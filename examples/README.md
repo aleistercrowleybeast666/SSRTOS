@@ -75,3 +75,7 @@ ss verify D:\Projects\Isolation --simulation --protected-dev
 ## 基准工程
 
 [benchmark](benchmark/README.md) 的 14 个测量区间覆盖调度、IPC、MPU、预算和重启。输出含样本量、最小值、中位数、P95、最大值及区间中的额外中断次数。
+
+## 检查全部模板
+
+`python tests/host/all_examples.py` 在各工程的 .ss 目录重建目标固件并运行 QEMU，再用 CLI 复核映像与证据。双核 virt 只有仿真，Protected 仅使用开发模式。需要 ARM、RISC-V、Xtensa 和 Lean 环境。一般测试不会访问探针。指定模板名可以缩小范围，例如 `python tests/host/all_examples.py minimal ipc realtime`。默认结果位于 target/acceptance/examples.json。带自检的模型核对返回码和预期异常，其他工程的仿真可能仅覆盖首次分派和时钟。外设实物和串口回环须另行验证。
