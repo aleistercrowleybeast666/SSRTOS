@@ -51,8 +51,8 @@ def prepare(board, case, base):
             "events": ["source.c", "consumers.rs"],
         }[case]
     if case in GUARD:
-        if board != "f407ve":
-            raise ValueError("dedicated guard fixtures require the F407VE memory layout")
+        if board not in ("f407ve", "g474rc", "h743zi"):
+            raise ValueError("guard bench needs one of the three declared MPU layouts")
         source = ROOT / "examples" / f"protected_{case}"
         system = (source / "system.toml").read_text(encoding="utf-8")
         desc = tomllib.loads(system)
@@ -116,22 +116,44 @@ ram_bytes = {ram * 1024}
         system = system.replace(f'name = "protected_{case}"', f'name = "bench_{case}"')
         system = system.replace("flash_bytes = 65536", "flash_bytes = 8192")
         system = system.replace("flash_bytes = 32768", "flash_bytes = 8192")
+        if board == "g474rc" and case in ("memory", "timing"):
+            # The G474 has 96 KiB of contiguous main SRAM. Leave kernel
+            # space and one private 4 KiB user stack per single-thread app.
+            system = system.replace("ram_bytes = 16384", "ram_bytes = 8192")
+            system = system.replace("stack_bytes = 8192", "stack_bytes = 4096")
+            if case == "timing":
+                # The first partition contains two 4 KiB stacks.
+                system = system.replace("ram_bytes = 8192", "ram_bytes = 16384", 1)
+        slot = 8192 if board == "g474rc" and case == "memory" else 16384
+        timer, irq, counter = {
+            "f407ve": ("TIM2", 28, 0x40000024),
+            "g474rc": ("TIM1", 25, 0x40012C24),
+            "h743zi": ("TIM1", 25, 0x40010024),
+        }[board]
+        if case == "device":
+            system = system.replace('device = "TIM2"', f'device = "{timer}"')
         (dest / "system.toml").write_text(system, encoding="utf-8", newline="\n")
         (dest / "stand_plan.h").write_text(f"""#ifndef __STAND_PLAN_H
 #define __STAND_PLAN_H
 #define STAND_SCENARIO {scenario}u
 #define STAND_RECORDS {records}u
+#if SS_SIMULATION
 #define STAND_KERNEL_BASE 0x20000000u
-#define STAND_PEER_BASE 0x2001c000u
-#define STAND_STACK_BOTTOM 0x20013000u
-#define STAND_TIMER_COUNTER 0x40000024u
+#else
+#define STAND_KERNEL_BASE {("0x24000000u" if board == "h743zi" else "0x20000000u")}
+#endif
+#define STAND_PEER_BASE (STAND_KERNEL_BASE + {ram*1024-slot}u)
+#define STAND_STACK_BOTTOM (STAND_KERNEL_BASE + {ram*1024-3*slot-4096}u)
+#define STAND_TIMER SS_DEVICE_{timer}
+#define STAND_TIMER_COUNTER 0x{counter:08x}u
 #endif
 """, encoding="ascii", newline="\n")
         for name in files:
             shutil.copyfile(SOURCE / "guard" / name, dest / name)
         if case == "device":
             with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as hw:
-                hw.write('\n[[devices]]\nname = "TIM2"\nirq = 28\nsettings = { init = 1, period_us = 1000 }\n')
+                hw.write(f'\n[[devices]]\nname = "{timer}"\nirq = {irq}\n')
+                hw.write('settings = { init = 1, period_us = 1000 }\n')
         return dest
     if case == "benchmark":
         source = ROOT / "examples" / case

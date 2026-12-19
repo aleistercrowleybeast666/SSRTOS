@@ -62,9 +62,9 @@ ss flash tests/hardware/f103
 
 [QEMU 的 STM32 机型](https://www.qemu.org/docs/master/system/arm/stm32.html) 中 netduino2 使用 F205。选用它覆盖 M3 CPU、Thumb 指令、异常和定时器，链接范围保留目标 F103 的 64/20 KiB 限制。本机 QEMU 10.0.2 的 stm32vldiscovery 模型只有 8 KiB SRAM，放不下以 20 KiB 顶部作为初始 MSP 的原始布局。不能通过此次运行认定 F103 时钟、引脚、总线、DMA 或实时时间已验证。
 
-## STM32G474RET6 · LQFP64
+## STM32G474RET6 与 STM32G474RCT6 · LQFP64
 
-[ST 数据手册 DS12288](https://www.st.com/resource/en/datasheet/stm32g474re.pdf) 和 [G474 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-g4/blob/master/Include/stm32g474xx.h) 对应 Cortex-M4F，102 个外部向量槽，HSI16，512 KiB Flash。RAM 只分配 SRAM1 和 SRAM2 的连续 96 KiB。另有 32 KiB CCM 及别名，当前链接脚本不分配，未把别名重复计入空闲容量。复用 F407 的 ARMv7E-M 异常、浮点现场、权限和静态分区机制。只开放 Standard。QEMU 使用 F405 作为 M4F 代理，无法运行 G474 特有外设。
+[ST 数据手册 DS12288](https://www.st.com/resource/en/datasheet/stm32g474re.pdf) 和 [G474 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-g4/blob/master/Include/stm32g474xx.h) 对应 Cortex-M4F，102 个外部向量槽，HSI16，RE 和 RC 的 Flash 上限分别为 512 和 256 KiB。三板隔离台架只使用前 128 KiB。RAM 只分配 SRAM1 和 SRAM2 的连续 96 KiB。另有 32 KiB CCM 及别名，当前链接脚本不分配，未把别名重复计入空闲容量。复用 F407 的 ARMv7E-M 异常、浮点现场、权限和静态分区机制。支持 Standard 和 [Protected 开发构建](PROTECTED.md)。QEMU 使用 F405 作为 M4F 代理，无法运行 G474 特有外设。
 
 * examples/g474 无活动引脚，tests/simulation/g474 使用 256 轮抢占及通知检查。tests/hardware/g474 配置 PA0 模拟输入、PA2/PA3 串口、无引脚的 TIM1 和内部 FDCAN 回环。需要明确核对供电、参考电压、PA0 电压和串口连接。
 * USART2 采用新式 ISR、RDR、TDR，DMA1 通道 1 对应 DMAMUX1 通道 0，使用 [ST 定义的请求号 27](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Inc/stm32g4xx_hal_dma.h)。传输源为内核中最多 64 字节的专用 SRAM 缓冲区，IRQ 11。此组合不支持 Tickless。
@@ -74,7 +74,7 @@ ss flash tests/hardware/f103
 
 ## STM32H743ZIT6 · LQFP144
 
-使用 [ST 数据手册 DS12110 §3.3.2](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=26) 中 H743 的容量与 [H743 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h)。不能将同一数据手册中 H742 的 SRAM 规格套用到 H743。冷复位 HSI64，参考配置不改 SYSCLK 和 APB 分频。编译目标为 Cortex-M7、fpv5-d16、硬浮点、150 个外部向量槽，向量表按 1024 字节对齐。仅开放 Standard。参考配置不依赖外部晶振。
+使用 [ST 数据手册 DS12110 §3.3.2](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=26) 中 H743 的容量与 [H743 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h)。不能将同一数据手册中 H742 的 SRAM 规格套用到 H743。冷复位 HSI64，参考配置不改 SYSCLK 和 APB 分频。编译目标为 Cortex-M7、fpv5-d16、硬浮点、150 个外部向量槽，向量表按 1024 字节对齐。支持 Standard 和 [Protected 开发构建](PROTECTED.md)。参考配置不依赖外部晶振。
 
 |内存|基址|容量|用途|
 |---|---|---:|---|

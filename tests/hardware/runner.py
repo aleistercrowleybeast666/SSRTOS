@@ -121,11 +121,11 @@ def main():
     if args.execute and not re.fullmatch(r"[A-Za-z0-9_-]{3,64}", args.probe or ""):
         raise SystemExit("SS714 specify the exact probe serial")
     guard_case = system["name"] in guard.CASES
-    if guard_case and (system["mode"] != "Protected" or model != "STM32F407VET6" or
-                       hw.get("pins") or hw.get("dcache") or
-                       [d.get("name") for d in hw.get("devices", [])] !=
-                       (["TIM2"] if system["name"] == "bench_device" else [])):
-        raise SystemExit("SS730 unexpected guard bench hardware or mode")
+    if guard_case:
+        try:
+            guard.validate_plan(hw, system)
+        except (ValueError, KeyError) as error:
+            raise SystemExit(f"SS730 {error}") from None
     dap = args.adapter == "cmsis-dap"
     if guard_case and not dap:
         raise SystemExit("SS730 select CMSIS-DAP for dedicated guard tests")
@@ -193,7 +193,7 @@ def main():
         raise SystemExit("SS720 image report changed after verification")
     image = json.loads(image_file)
     if guard_case:
-        guard.validate_layout(image, system["name"])
+        guard.validate_layout(image, system["name"], model)
     raw = (out / "firmware.elf").read_bytes()
     if evidence["simulation"] or hashlib.sha256(raw).hexdigest() != evidence["elf_sha256"]:
         raise SystemExit("SS720 firmware changed after verification")

@@ -53,8 +53,8 @@ def check_ranges():
 def check_projects(folder):
     for board, tests in [
         ("f407ve", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "fdcan", "dma"]),
-        ("h743zi", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma"]),
+        ("g474rc", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
+        ("h743zi", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -70,6 +70,18 @@ def check_projects(folder):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
+                guard.validate_plan(hardware, system)
+                for wrong in ({"flash_bytes": 262144}, {"pins": {"PA8": "TIM1_CH1"}},
+                              {"dcache": True}, {"ram_bank": "Dtcm"}, {"cpu_hz": 1000000}):
+                    rejects(lambda: guard.validate_plan(hardware | wrong, system))
+                if case == "device":
+                    timer, irq, address = guard.TIMERS[hardware["mcu"]]
+                    wrong = dict(hardware["devices"][0], name="TIM1" if timer == "TIM2" else "TIM2")
+                    rejects(lambda: guard.validate_plan(hardware | {"devices": [wrong]}, system))
+                    assert hardware["devices"][0]["irq"] == irq
+                    assert system["apps"][1]["permissions"][0]["device"] == timer
+                    plan = (p / "stand_plan.h").read_text()
+                    assert f"SS_DEVICE_{timer}" in plan and f"0x{address:08x}u" in plan
                 assert system["build"]["lean"] and not system["build"]["lto"]
             if case == "oled":
                 assert hardware["pins"] == {"PB10": "I2C2_SCL", "PB11": "I2C2_SDA"}
@@ -100,7 +112,7 @@ def check_projects(folder):
                 assert hardware["pins"] == {"PB8": "CAN1_RX"}
             if case in ("fdcan", "bxcan"):
                 assert hardware["devices"][0]["settings"]["external"] == 0
-    for board, case in [("h743zi", "bxcan"), ("g474rc", "uart"), ("f103c8", "dma"), ("h743zi", "oled"), ("f407ve", "fdcan"), ("g474rc", "qspi"), ("h743zi", "memory")]:
+    for board, case in [("h743zi", "bxcan"), ("g474rc", "uart"), ("f103c8", "dma"), ("h743zi", "oled"), ("f407ve", "fdcan"), ("g474rc", "qspi"), ("g474re", "memory")]:
         rejects(lambda: prepare.prepare(board, case, folder))
     (folder / "f103c8-boot").mkdir()
     rejects(lambda: prepare.prepare("f103c8", "boot", folder))

@@ -1,4 +1,4 @@
-"""Independent checks for the four pin-free, protected-dev F407VE fixtures."""
+"""Independent checks for the four pin-free, protected-dev M4/M7 fixtures."""
 import swd
 
 CASES = {"bench_memory": (1, 4), "bench_device": (2, 1),
@@ -7,21 +7,59 @@ FIELDS = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status", "
 WORDS = 8 + 5 * len(FIELDS)
 
 
-def validate_layout(image, case):
+# AXI / main SRAM base, bytes, first domain, stack guard, SysTick, CPU.
+# Independent of fixture generation and of the linker script.
+BOARDS = {
+    "STM32F407VET6": (0x20000000, 131072, 0x2001c000, 0x20013000, 31999, "cortex-m4"),
+    "STM32G474RCT6": (0x20000000, 98304, 0x20016000, 0x20011000, 31999, "cortex-m4"),
+    "STM32H743ZIT6": (0x24000000, 524288, 0x2407c000, 0x24073000, 127999, "cortex-m7"),
+}
+
+# Pin-free counters supported by the individual platform backends.
+TIMERS = {
+    "STM32F407VET6": ("TIM2", 28, 0x40000024),
+    "STM32G474RCT6": ("TIM1", 25, 0x40012C24),
+    "STM32H743ZIT6": ("TIM1", 25, 0x40010024),
+}
+
+
+def validate_plan(hw, system):
+    model = hw["mcu"]
+    if model not in BOARDS or system["name"] not in CASES or system["mode"] != "Protected":
+        raise ValueError("unknown guard fixture")
+    name, irq, _ = TIMERS[model]
+    devices = []
+    if system["name"] == "bench_device":
+        devices.append({"name": name, "irq": irq, "settings": {"init": 1, "period_us": 1000}})
+    _, ram, _, _, reload, _ = BOARDS[model]
+    if (hw.get("pins") or hw.get("dcache") or hw.get("devices", []) != devices
+            or hw.get("ram_bank", "Main") != "Main" or hw.get("sdram")
+            or hw.get("board") != "SWD-HSI" or hw.get("flash_bytes") != 131072
+            or hw.get("ram_bytes") != ram or hw.get("cpu_hz") != (reload + 1) * 500
+            or system["kernel"]["tick_hz"] != 500):
+        raise ValueError("unexpected guard bench device, clock or memory settings")
+
+
+def validate_layout(image, case, model):
+    if model not in BOARDS or case not in CASES:
+        raise ValueError("unknown guard fixture")
+    base, size, peer, stack, _, cpu = BOARDS[model]
     if image["simulation"] or image["verified_protected"]:
         raise ValueError("dedicated protected-dev bench image required")
     if image["flash"]["base"] != 0x08000000 or image["flash"]["capacity"] != 131072:
         raise ValueError("unexpected bench Flash plan")
-    if image["ram"]["base"] != 0x20000000 or image["ram"]["capacity"] != 131072:
+    if (image["ram"]["base"] != base or image["ram"]["capacity"] != size or
+            image["cpu"] != cpu or image["ram_bank"] != "Main"):
         raise ValueError("unexpected bench SRAM plan")
     if case == "bench_memory":
         parts = {a["name"]: a["partition"] for a in image["applications"]}
-        if (parts["kernel_read"]["ram"] != 0x2001c000 or
-                parts["stack"]["stacks"] != [0x20013000]):
+        if (parts["kernel_read"]["ram"] != peer or
+                parts["stack"]["stacks"] != [stack]):
             raise ValueError("unexpected isolation fixture layout")
 
 
-def verify_events(case, raw, image):
+def verify_events(case, raw, image, model):
+    base, _, peer, bottom, _, _ = BOARDS[model]
     scenario, count = CASES[case]
     faults = [dict(zip(FIELDS, raw[n:n + 10], strict=True)) for n in range(0, count * 10, 10)]
     if any(raw[count * 10:]):
@@ -39,7 +77,7 @@ def verify_events(case, raw, image):
             raise ValueError(f"saved PC is outside the application text {f}")
     if scenario == 1:
         by_name = {f["application"]: f for f in faults}
-        for name, addr in [("kernel_read", 0x20000000), ("peer_read", 0x2001c000)]:
+        for name, addr in [("kernel_read", base), ("peer_read", peer)]:
             f = by_name[name]
             if f["kind"] != 4 or f["status"] & 0x82 != 0x82 or f["address"] != addr:
                 raise ValueError("unexpected memory exception")
@@ -47,12 +85,13 @@ def verify_events(case, raw, image):
         bounds = by_name["bounds"]
         if (bounds["kind"] != 6 or not bounds["status"] & 0x10000
                 or stack["kind"] != 4 or not stack["status"] & 0x12
-                or not 0x20012f80 <= stack["sp"] < 0x20013080):
+                or not bottom - 128 <= stack["sp"] < bottom + 128):
             raise ValueError("unexpected bounds or stack exception")
     elif scenario == 2:
         f = faults[0]
+        _, _, counter = TIMERS[model]
         if (f["application"] != "untrusted" or f["kind"] != 4 or f["status"] & 0x82 != 0x82
-                or f["address"] != 0x40000024):
+                or f["address"] != counter):
             raise ValueError("unexpected timer exception")
     elif scenario == 3:
         if any(f["generation"] != 3 - i or f["kind"] != 6 or not f["status"] & 0x10000
@@ -66,12 +105,10 @@ def verify_events(case, raw, image):
 
 
 def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check):
-    if model != "STM32F407VET6":
-        raise ValueError("guard bench requires F407VE")
-    validate_layout(image, case)
+    validate_layout(image, case, model)
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", WORDS * 4)
     info, groups = swd.read_status(serial, model, address, WORDS, seconds, ranges, folder, halt_check)
-    if info["systick_load"] != 31999:
+    if info["systick_load"] != BOARDS[model][4]:
         raise ValueError("expected 500 Hz SysTick")
     scenario, count = CASES[case]
     snapshots = []
@@ -93,7 +130,7 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
     delta = {key: (snapshots[1][key] - snapshots[0][key]) & 0xffffffff for key in snapshots[0]}
     if any(not 0 < n < 0x80000000 for n in delta.values()):
         raise ValueError("supervisor failed to progress after handling faults")
-    faults = verify_events(case, raw, image)
+    faults = verify_events(case, raw, image, model)
     return dict(info, test=case, status_address=hex(address), interval_s=seconds, snapshots=snapshots,
                 delta=delta, result="PASS", frequency_measured=False, events=faults,
                 monitored="supervisor periods" if scenario == 4 else "heartbeat sequence and generation",

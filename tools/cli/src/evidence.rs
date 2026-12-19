@@ -424,7 +424,7 @@ pub(super) fn query(
     if protected {
         let cmds =
             serde_json::from_slice::<Vec<Vec<String>>>(&fs::read(out.join("commands.json"))?)?;
-        policy::audit(&out, &cmds)?;
+        policy::audit(&out, &cmds, project.chip()?)?;
     }
     let image = ss_verify::inspect(&dir, &out, sim)?;
     let image_report = fs::read(out.join("image.json"))?;

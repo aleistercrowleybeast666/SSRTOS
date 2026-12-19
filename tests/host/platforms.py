@@ -31,7 +31,7 @@ def check_bsp(family, expected):
     chip = package["profile"]
     assert package["configuration_valid"] and not package["hardware_verified"]
     assert chip["clock_hz"] == mhz * 1_000_000 and chip["mcu"] == part
-    assert not chip["protected_dev"] and chip["simulation"] == machine
+    assert chip["protected_dev"] == (family in ("g474","h743")) and chip["simulation"] == machine
     assert run("doctor")["targets"][chip["target"]]
     assert run("build", base)["image"] == "IMAGE_CONSISTENT"
     verified = image(base)
@@ -88,7 +88,7 @@ def rejected_profile(family, expected, project):
         file.write_text(base.replace(old, new), encoding="utf-8")
         run("validate", project, error=code)
         file.write_text(base, encoding="utf-8")
-    bad(system, sys, '"Standard"', '"Protected"', "SS407")
+    bad(system, sys, '"Standard"', '"Protected"', "SS407" if family=="f103" else "SS401")
     bad(hw, raw, f"flash_bytes = {expected[4]*1024}", "flash_bytes = 9999999")
     bad(hw, raw, f"ram_bytes = {expected[6]*1024}", "ram_bytes = 8193")
     bad(hw, raw, f"cpu_hz = {expected[3]*1000000}", "cpu_hz = 101000000")

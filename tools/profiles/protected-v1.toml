@@ -11,4 +11,7 @@ lean_commit = "6caaee842e9495688c1567e78c0e68dbb96942aa"
 [libraries]
 core = "27b1720fb51a7c376d210f66fe97a2ee8d6e194fd8bcda104cfd82408214d8d8"
 compiler_builtins = "67d58d41dd01a0e338d2c9dae05a93af11aa60de0f3edc140e6c0d6bbbab48f3"
-libgcc = "c5a56def10dcb12a0477e49d2a7af84049124132094738f2ef50c2fb5c4ae92d"
+
+[libgcc]
+cortex-m4 = "c5a56def10dcb12a0477e49d2a7af84049124132094738f2ef50c2fb5c4ae92d"
+cortex-m7 = "249fac28af414f9029c4fa793f53c9a48c81b1dff3e80c1f7c5dd7013dfca227"

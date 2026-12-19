@@ -43,13 +43,17 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 
 对 `f407ve`、`g474rc` 和 `h743zi` 分别运行 `python tests/hardware/prepare.py 板名 benchmark`。只用主 SRAM，关闭 D-cache，Flash 统一为前 128 KiB，四个应用各分配 8 KiB Flash。执行 build、verify、test、verify --simulation 后，通过已授权的 CMSIS-DAP 运行普通固件。用 `cycles` 替代 `observe`，采集会短暂停核。仅对照相同应用 ELF 的本地符号读取标记，只有应用完成且全部样本填满才记录 PASS。归档命令为 `python tests/hardware/record.py 板名-benchmark --observation cycles`。详见[周期报告](../../docs/PERFORMANCE_HARDWARE.md)。
 
-### F407VE 隔离台架
+### M4F 与 M7 隔离台架
 
 `python tests/hardware/prepare.py f407ve memory` 等命令用 [guard 独立源码](stand/guard) 和相应配置生成专用开发镜像，分别使用 memory、device、recovery、timing。复用示例的分区和预算契约，将 Flash 限制在前 128 KiB。此处包含主动制造的异常或故意不让出 CPU 的任务，只供隔离台架。示例本身的普通构建仍保持原有行为。四个测试不分配输出引脚。
 
-先执行 `ss build 目录 --protected-dev`、`ss verify 目录 --protected-dev`、`ss test 目录 --protected-dev` 和 `ss verify 目录 --protected-dev --simulation`。在授权的台架上给 runner.py 加 `--protected-dev` 并按前述步骤 flash、observe --halt-check。只选择已验证的 .ss/protected-dev，绝不烧写 .ss/simulation。采集时核对镜像报告 SHA-256、监督应用 ELF 和符号位置，解码独立分区中的故障记录及跨周期进度。未验证标记保持有效。
+板名可取 `f407ve`、`g474rc`、`h743zi`。前两者使用 16 MHz HSI，后者使用 64 MHz HSI。每秒 500 个节拍。M4F 的主 SRAM 起点为 0x20000000，H743 的 AXI SRAM 起点为 0x24000000。H743 的 AN500 模拟机使用 0x20000000。G474 的多应用场景按 96 KiB 重排，内存用例中的用户栈为 4096 B，栈底保护区 32 B。
 
-|用例|此板实测观察|
+三个设备测试均不分配 PWM 引脚。读取计数器的目标分别为 F407 的 TIM2_CNT 0x40000024、G474 的 TIM1_CNT 0x40012C24 和 H743 的 TIM1_CNT 0x40010024。监督者和主机分别核对地址。G474 和 H743 的代理机没有对应的 TIM1，设备测试的仿真会返回 SS512。
+
+先执行 `ss build 目录 --protected-dev` 和 `ss verify 目录 --protected-dev`，可仿真用例另执行 `ss test 目录 --protected-dev` 和 `ss verify 目录 --protected-dev --simulation`。在授权的台架上给 runner.py 加 `--protected-dev` 并按前述步骤 flash、observe --halt-check。只选择已验证的 .ss/protected-dev，绝不烧写 .ss/simulation。采集时核对镜像报告 SHA-256、监督应用 ELF 和符号位置，解码独立分区中的故障记录及跨周期进度。未验证标记保持有效。
+
+|用例|F407VE 实测观察|
 |---|---|
 |[memory](results/f407ve-memory.json)|读内核和其他应用的 SRAM 产生 MemManage。Rust 边界检查触发 UsageFault，栈边界异常未信任不完整的 PC。监督线程确认四个应用停机，独立心跳继续|
 |[device](results/f407ve-device.json)|无权限驱动调用被拒绝，直接读 TIM2_CNT 时捕获地址 0x40000024，保留权限的另一应用继续发布|

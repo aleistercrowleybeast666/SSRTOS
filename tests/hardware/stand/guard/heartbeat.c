@@ -13,11 +13,11 @@ void Heartbeat_Run(void)
         SsDelivery report;
 #if STAND_SCENARIO == 2
         uint32_t value;
-        if (ss_driver_device_check(SS_DEVICE_TIM2, SS_DRIVER_READ, 0u, 0u) != SS_OK ||
-            ss_driver_device_check(SS_DEVICE_TIM2, SS_DRIVER_READ, 1u, 1u) != SS_DENIED ||
-            ss_driver_device_check(SS_DEVICE_TIM2, SS_DRIVER_WRITE, 0u, 0u) != SS_DENIED ||
-            ss_driver_device_check(SS_DEVICE_TIM2, SS_DRIVER_DMA, 0u, 0u) != SS_DENIED ||
-            ss_driver_timer_read(SS_DEVICE_TIM2, &value) != SS_OK)
+        if (ss_driver_device_check(STAND_TIMER, SS_DRIVER_READ, 0u, 0u) != SS_OK ||
+            ss_driver_device_check(STAND_TIMER, SS_DRIVER_READ, 1u, 1u) != SS_DENIED ||
+            ss_driver_device_check(STAND_TIMER, SS_DRIVER_WRITE, 0u, 0u) != SS_DENIED ||
+            ss_driver_device_check(STAND_TIMER, SS_DRIVER_DMA, 0u, 0u) != SS_DENIED ||
+            ss_driver_timer_read(STAND_TIMER, &value) != SS_OK)
         {
             return;
         }

@@ -28,7 +28,16 @@ timing.json 中的 gross_supply_ticks 按最差起始相位算出给定区间内
 
 ## 构建限制与核查方法
 
-使用 `tools/profiles/protected-v1.toml` 固定编译器、Lean、目标架构和预编译库摘要。构建器直接调用 rustc 编译固件代码，逐条检查 Rust 和 ARM GCC 的真实参数。遇到 CFLAGS、RUSTFLAGS、Cargo profile/target、额外链接器参数等覆盖时中止。C 应用先生成逐单元 .i 并检查宏展开后的优化相关标识，再编译这份输入。词法检查保守拒绝 optimize 同名标识，不保证能识别手写汇编和所有编译器扩展。预编译库的来源参数、外部工具完整性和实际执行时间都没有证明。开发画像仅覆盖 F407。
+使用 `tools/profiles/protected-v1.toml` 固定编译器、Lean、目标架构和预编译库摘要。构建器直接调用 rustc 编译固件代码，逐条检查 Rust 和 ARM GCC 的真实参数。遇到 CFLAGS、RUSTFLAGS、Cargo profile/target、额外链接器参数等覆盖时中止。C 应用先生成逐单元 .i 并检查宏展开后的优化相关标识，再编译这份输入。词法检查保守拒绝 optimize 同名标识，不保证能识别手写汇编和所有编译器扩展。预编译库的来源参数、外部工具完整性和实际执行时间都没有证明。当前开发配置支持 F407、G474RC/RE 和 H743ZI。F103 未开放 MPU 和 Protected。
+
+|内核|Rust 的 CPU 参数|GCC 使用的硬浮点选项|
+|---|---|---|
+|Cortex-M4F|thumbv7em-none-eabihf 目标默认值|`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`|
+|Cortex-M7|相同目标，显式 `-Ctarget-cpu=cortex-m7`|`-mcpu=cortex-m7 -mfpu=fpv5-d16`|
+
+两行均要求 GCC 的 `-mthumb` 和 `-mfloat-abi=hard`。构建和重放时会按同一组参数查询并校验 libgcc 的独立摘要。错误或重复的 CPU/FPU 参数会使检查失败。Rust 的 core 与 compiler_builtins 共享相同的目标库。不得因此推断两个平台的编译结果、异常时序或浮点延迟相同。
+
+运行 `python tests/host/guard_profiles.py --matrix` 可以复测[三个台架的隔离配置](../tests/hardware/README.md)，不访问调试器。该检查覆盖内存访问、设备调用、恢复、时间预算和开发镜像标记。G474 与 H743 设备用例只构建并复核实板固件，另行检查代理机返回 SS512。`--inspect` 只核对已有产物，不运行证明。
 
 在 [增量示例](../examples/incremental/README.md) 中可复现单个头文件改动。需要审查输入假设、输出保证、调用栈、服务时间、共享资源、编译参数和最终映像。未经外部证实的应用契约不会提升状态。正式 Protected 的 build 和 verify 都返回 SS403。开发版需显式使用 --protected-dev。
 

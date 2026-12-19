@@ -176,7 +176,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
     }
     pub(super) fn run(&mut self, tool: &str, args: &[String]) -> Fallible<String> {
         if self.p.system.mode == Mode::Protected {
-            super::policy::check_command(tool, args)?;
+            super::policy::check_command(tool, args, self.p.chip()?)?;
         }
         self.commands.push(
             std::iter::once(tool.to_owned())
@@ -703,7 +703,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         let size = self.run("arm-none-eabi-size", &["firmware.elf".into()])?;
         if self.p.system.mode == Mode::Protected {
-            super::policy::audit(&self.out, &self.commands)?;
+            super::policy::audit(&self.out, &self.commands, self.p.chip()?)?;
         }
         let image = ss_verify::inspect(&self.dir, &self.out, self.sim)
             .map_err(|e| format!("SS430 image verification failed: {e}"))?;
