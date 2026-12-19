@@ -528,6 +528,23 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             )?;
             rust_deps.push("ss_service".into());
         }
+        // -ffreestanding permits GCC to emit these four helpers. In an MPU
+        // build the kernel's compiler_builtins are deliberately unreachable.
+        if self.p.system.kernel.mpu
+            && apps
+                .iter()
+                .any(|app| app.sources.iter().any(|p| p.ends_with(".c")))
+        {
+            let mut args = flags.clone();
+            args.extend([
+                "-fno-tree-loop-distribute-patterns".into(),
+                "-c".into(),
+                text(&root.join("sdk/c/src/ss_memory.c")),
+                "-o".into(),
+                "ss_memory.o".into(),
+            ]);
+            self.run("arm-none-eabi-gcc", &args)?;
+        }
         let mut sdk_built = false;
         for (ai, app) in apps.iter().enumerate() {
             if !app.libraries.is_empty() {
@@ -637,6 +654,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
             }
             if self.p.system.kernel.mpu {
+                if app.sources.iter().any(|p| p.ends_with(".c")) {
+                    local.push("ss_memory.o".into());
+                }
                 self.link_partition(ai, &flags, &mut local, &rust_sources)?;
             }
         }

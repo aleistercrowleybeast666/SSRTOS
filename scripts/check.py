@@ -15,9 +15,23 @@ def check_abi():
     run("gcc", *common)
     run("arm-none-eabi-gcc", "-mthumb", "-mcpu=cortex-m4", *common)
 
+def check_memory_helpers():
+    out = ROOT / "target/acceptance"
+    out.mkdir(exist_ok=True, parents=True)
+    obj = out / "freestanding.o"
+    binary = out / ("memory.exe" if os.name == "nt" else "memory")
+    flags = ["-std=c11", "-O2", "-Wall", "-Wextra", "-Werror"]
+    run("gcc", *flags, "-ffreestanding", "-fno-tree-loop-distribute-patterns",
+        "-Dmemset=Memory_Fill", "-Dmemcpy=Memory_Copy", "-Dmemmove=Memory_Move",
+        "-Dmemcmp=Memory_Compare", "-c", "sdk/c/src/ss_memory.c", "-o", obj)
+    run("gcc", *flags, "tests/host/memory.c", obj, "-o", binary)
+    run(binary)
+
+
 def main():
     os.environ["SSRTOS_SDK"] = str(ROOT)
     check_abi()
+    check_memory_helpers()
     run("python", "tests/host/bench.py")
     run("python", "tests/performance/hardware_report.py", "--check")
     run("cargo", "test", "--locked", "--workspace", "--all-features")
@@ -27,6 +41,7 @@ def main():
     run("cargo", "run", "--locked", "-p", "ss-config", "--bin", "ss-schema")
     run("cargo", "build", "--locked", "-p", "ss-cli", "-p", "ss-verify")
     cli = ROOT / "target/debug/ss"
+    run("python", "tests/host/bench_profiles.py")
     run("python", "tests/host/editor.py")
     run("python", "tests/host/platforms.py")
     run("python", "tests/host/amp.py")

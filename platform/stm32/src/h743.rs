@@ -14,6 +14,7 @@ const APB1L: u32 = RCC + 0xe8;
 const APB1H: u32 = RCC + 0xec;
 const APB2: u32 = RCC + 0xf0;
 const GPIO: u32 = 0x5802_0000;
+const UART1: u32 = 0x4001_1000;
 const UART: u32 = 0x4000_4400;
 const DMA: u32 = 0x4002_0000;
 const STREAM: u32 = DMA + 0x10;
@@ -99,6 +100,10 @@ impl<R: Registers> H743<'_, R> {
         }
         match d.kind {
             Kind::Gpio(bank) if bank <= 6 => ip::clock(&mut self.io, AHB4, bank),
+            Kind::Usart1 => {
+                ip::clock(&mut self.io, APB2, 4);
+                ip::uart_v2_init(&mut self.io, UART1, HSI, d.parameter)?;
+            }
             Kind::Usart2 => {
                 let io = &mut self.io;
                 ip::clock(io, APB1L, 17);
@@ -303,6 +308,7 @@ impl<R: Registers> Backend for H743<'_, R> {
             (Kind::Gpio(b), PinRead | PinWrite) if b <= 6 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
             }
+            (Kind::Usart1, UartTx | UartRx) => ip::uart_v2(&mut self.io, UART1, r),
             (Kind::Usart2, UartTx | UartRx) => ip::uart_v2(&mut self.io, UART, r),
             (Kind::Tim1, Timer) => Ok(self.io.read(TIM + 0x24) & 0xffff),
             (Kind::Tim1, Pwm) if x == 1 && d.outputs & 1 != 0 && v <= d.parameter => {

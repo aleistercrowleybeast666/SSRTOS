@@ -11,6 +11,9 @@ import sys
 import time
 import tomllib
 
+# ss invokes Python in isolated mode. Add only this SDK's helper directory,
+# never the project under test or the caller's current working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard
 import samples
 import swd
@@ -47,6 +50,28 @@ def serial_session(args):
                     del pending[:-4096]
     if args.expect:
         raise SystemExit("SS715 expected UART output missing")
+
+def uart_witness(port, probe):
+    """Count only exact test sentences on this probe's virtual serial port."""
+    import serial
+    from serial.tools.list_ports import comports
+    found = [p for p in comports() if p.device == port and p.serial_number == probe]
+    if len(found) != 1:
+        raise SystemExit("SS731 serial port does not belong to the selected probe")
+    payload = b"SSRTOS UART1 HSI\r\n"
+    data = bytearray()
+    with serial.Serial(port=None, baudrate=115200, timeout=0.2) as dev:
+        dev.dtr = False
+        dev.rts = False
+        dev.port = port
+        dev.open()
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:
+            data.extend(dev.read(64))
+    count = data.count(payload)
+    return dict(expected_frames_received=count, rx_octets=len(data), seconds=2.0,
+                serial_verified=count >= 2, host_tx=False)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
@@ -198,9 +223,12 @@ def main():
                     result = guard.observe(serial, model, out, folder, image, ranges, system["name"],
                                            args.seconds, args.halt_check)
                 else:
-                    if system["name"] not in ("bench_boot", "bench_core", "bench_oled", "bench_qspi", "bench_fdcan") or hw.get("dcache"):
+                    if system["name"] not in ("bench_boot", "bench_core", "bench_oled", "bench_qspi", "bench_fdcan", "bench_dma", "bench_uart", "bench_bxcan") or (
+                            hw.get("dcache") and system["name"] != "bench_dma"):
                         raise SystemExit("SS728 expected an uncached bench project")
-                    result = swd.observe(serial, model, local, ranges, system["name"], args.seconds, args.halt_check)
+                    result = swd.observe(serial, model, local, ranges, system["name"], args.seconds, args.halt_check, image)
+                    if system["name"] == "bench_uart" and args.port:
+                        result["serial_witness"] = uart_witness(args.port, serial)
                 print(json.dumps(dict(board=expected, probe=serial, model=model, **preflight,
                                       elf=evidence["elf_sha256"], **result,
                                       observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))))

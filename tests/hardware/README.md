@@ -60,4 +60,24 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 
 `python tests/hardware/prepare.py g474rc fdcan` 或 `h743zi fdcan`。仅普通 build、verify 和对应的实际台架步骤。无外部 CAN 引脚，使用 FDCAN1 内部回环和 TIM1 计数。每轮一帧经典 CAN 及 16 种 CAN FD 合法长度，拒绝 9 字节请求和另一个未授权 ID。检查接收长度、内容及未使用尾部清零。[G474 记录](results/g474rc-fdcan.json)和[H743 记录](results/h743zi-fdcan.json)均不覆盖外部收发器、实际波特率与仲裁。
 
-H743 进入睡眠后曾出现 AP0 的 CPUID 和密度均读为 0 的情况，烧录因此中止。本次经 AP2 再次读出同一 DBGMCU ID 后，按本机 OpenOCD stm32h7x.cfg 的 D1、D3 调试时钟及睡眠调试设置恢复 AP0，重新通过 CPU、密度、保护状态和镜像核验。该临时调试状态可能改变功耗，未修改选项字节。普通 identify 不主动设置该状态。
+H743 曾出现 AP0 的 CPUID 和密度均读为 0 的情况，烧录因此中止。台架供电曾短暂中断，恢复后工作正常。现有记录不能把异常唯一归因于睡眠或供电。本次经 AP2 再次读出同一 DBGMCU ID 后，按本机 OpenOCD stm32h7x.cfg 的 D1、D3 调试时钟及睡眠调试设置恢复 AP0，重新通过 CPU、密度、保护状态和镜像核验。该临时调试状态可能改变功耗，未修改选项字节。普通 identify 不主动设置该状态。
+
+### DMA、串口与经典 CAN
+
+- `prepare.py f407ve bxcan` 用 PB8 AF9 作为 CAN1_RX。保持 TX 未分配，使用静默回环、TIM2 和一条允许的标准 ID。最初未分配 RX，INAK 保持 1，启动报 0x801。按 [RM0090 的 INRQ 与 INAK 定义](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1102)，同步需连续 11 个隐性位。本板 PB8 读为高，接入后 INAK 清零。[复测](results/f407ve-bxcan.json) 观察到 606 帧增量、载荷匹配、空队列和权限检查。不覆盖外部总线。
+- `prepare.py f407ve uart` 和 `prepare.py h743zi uart` 只在 PA9/PA10 的 USART1 上发送 200 次 115200 8N1 短句。可在 observe 时指定同一探针的 `--port`。主机不开启流控且不发送字节。连续提交只说明外设接受写入。两次台架的 [F407](results/f407ve-uart.json) 和 [H743](results/h743zi-uart.json) 在两秒窗口内都未收到字节，serial_verified 为 false。需要核对虚拟串口连线。没有借用 G474 上的其他串口设备。
+- `prepare.py 板名 dma` 在三个型号上都使用 USART2 发送寄存器，不配置引脚。每轮依次检查 1 tick 超时、立即重复提交被拒、用户缓冲可改、内核通知及完成消费一次，再以 20 tick 上限完成相同长度的事务。观察区为 64 字节对齐载荷，H743 开启 I/D-cache，跨两条 D-cache 线检查签名。该结果不能确认引脚电平或外部收到的数据。
+
+F407 首版 DMA 在完成第 25 轮后返回 SS_IO。ISR 处 DMA_HISR 为 0x00310000，包含 TCIF6、HTIF6、FEIF6。[RM0090 的直接模式与欠载行为](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf#page=327)允许直接模式的内存到外设请求等待。F407 驱动保留 TEIF 和 DMEIF 失败，单独 FEIF 不结束传输，完成要求 TCIF 和剩余计数为零。该规则不直接外推到其它 DMA 控制器。
+
+暂停处理器会改变超时与完成的先后次序。F407 修正后一次两次快照之间增长 348 轮，第二次快照所在第 452 轮随后报告 43（1 tick 超时期待不符）。这与暂停期间外设继续工作相符，不能单凭快照确定因果。为此复位相同固件后不停核复测。当前 DMA 测试拒绝 `--halt-check`，每组至少要有两条完整的在线记录。读到跨轮提交或尾部更新时丢弃该条，其他签名错误拒绝。最后一组已完成轮次为 [F407 8,940](results/f407ve-dma-live.json)、[G474 40,636](results/g474rc-dma-live.json) 和 [H743 39,953](results/h743zi-dma-live.json)。保留早期带停核标志的短测记录，不能把三次记录合算为无干扰运行。
+
+### 不停核长测
+
+`prepare.py 板名 soak` 复用 core 自检。低优先级线程持续运转，高优先级线程按 tick 唤醒，检查上下文保存、浮点寄存器、队列、通知、事件、互斥量和信号量。使用普通 build、verify，再通过 test 和 verify --simulation 检查仿真镜像。获准后依次 flash、observe（省略 --halt-check）、record。再次采样示意如下。
+
+```powershell
+python tests/hardware/soak.py f407ve-soak --probe 探针序号 --confirm STM32F407VET6@SWD-HSI --label checkpoint1 --seconds 3
+```
+
+只有添加 `--execute` 才在线取样。脚本比对本地已归档 ELF 的摘要、所有已编程字节、板卡识别、状态地址、异常和计数。它不重新烧录，允许在另一个版本 SDK 开发期间采样。归档依赖原始 target/bench 目录，仓库仅保存脱敏结果。连续性须另行对照 UTC、tick 和轮次，局部进度不能排除两次观察间发生的复位。

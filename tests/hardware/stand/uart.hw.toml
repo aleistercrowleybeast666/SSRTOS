@@ -1,0 +1,10 @@
+
+[pins]
+PA9 = "USART1_TX"
+PA10 = "USART1_RX"
+
+[[devices]]
+name = "USART1"
+pins = ["PA9", "PA10"]
+irq = 37
+settings = { init = 1, baud = 115200 }

@@ -169,10 +169,26 @@ impl Project {
                 }
                 pins.push(pin);
             }
+            let no_pads = d.settings.get("internal_test").copied().unwrap_or(0);
+            if no_pads > 1
+                || (no_pads == 1 && (!pins.is_empty() || d.dma.is_none() || d.name != "USART2"))
+            {
+                return Err(issue(
+                    "internal_test=1 requires USART2 DMA with no pad assignments",
+                ));
+            }
             if enabled {
                 let required = match d.name.as_str() {
                     "ADC1" => !pins.is_empty(),
                     "TIM1" | "TIM2" | "FLASH" => true,
+                    "USART2" if no_pads == 1 => true,
+                    "CAN1" if d.settings.get("external").copied().unwrap_or(0) == 0 => {
+                        // F407 also samples CAN_RX during synchronization in
+                        // silent loopback. Leave TX unassigned if requested.
+                        d.pins
+                            .iter()
+                            .any(|p| self.hardware.pins.get(p).is_some_and(|s| s == "CAN1_RX"))
+                    }
                     "FDCAN1" if d.settings.get("external").copied().unwrap_or(0) == 0 => {
                         pins.is_empty()
                     }
@@ -183,12 +199,16 @@ impl Project {
                 }
             }
             let kind = match d.name.as_str() {
-                "USART2" => {
+                "USART1" | "USART2" => {
                     param = *d.settings.get("baud").unwrap_or(&115200);
                     if ss_stm32::baud_divisor(chip.clock_hz, param).is_err() {
                         return Err(issue("baud outside supported divisor or tolerance"));
                     }
-                    "Usart2".to_string()
+                    if d.name == "USART1" {
+                        "Usart1".into()
+                    } else {
+                        "Usart2".into()
+                    }
                 }
                 "SPI1" => {
                     param = *d.settings.get("mode").unwrap_or(&0);
@@ -251,7 +271,8 @@ impl Project {
                 if k != "init"
                     && !matches!(
                         (d.name.as_str(), k.as_str()),
-                        ("USART2", "baud")
+                        ("USART1" | "USART2", "baud")
+                            | ("USART2", "internal_test")
                             | ("SPI1", "mode")
                             | ("I2C1" | "I2C2", "bus_clear")
                             | ("TIM1" | "TIM2", "period_us")

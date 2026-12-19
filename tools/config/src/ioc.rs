@@ -346,13 +346,16 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                 .or_insert_with(|| peripheral(instance));
             import.parameters.insert(k.clone(), v.clone());
             match k.as_str() {
-                "USART2.BaudRate" | "USART2.BaudRate_Value" => {
+                "USART1.BaudRate"
+                | "USART1.BaudRate_Value"
+                | "USART2.BaudRate"
+                | "USART2.BaudRate_Value" => {
                     if let Ok(baud @ 1200..=1_000_000) = v.parse::<u32>() {
                         dev.settings.insert("baud".into(), baud);
                     } else {
                         import
                             .conflicts
-                            .push(format!("invalid USART2 baud at line {line}"));
+                            .push(format!("invalid {instance} baud at line {line}"));
                     }
                 }
                 "SPI1.CLKPolarity" | "SPI1.CLKPhase" => {

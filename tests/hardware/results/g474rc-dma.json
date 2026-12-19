@@ -1,0 +1,74 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "ed64e0589adf82c9c68771e7b11e47f9c5a126b04613f608fb8ba99b57f3c0db",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": null,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        13205
+      ],
+      [
+        "0x8003398",
+        588
+      ],
+      [
+        "0x801e000",
+        548
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:42:48Z"
+  },
+  "observation": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "elf": "ed64e0589adf82c9c68771e7b11e47f9c5a126b04613f608fb8ba99b57f3c0db",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x5",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "bus": "USART2 TX, DMA1",
+    "pads": false,
+    "copied_bytes": 64,
+    "timeout_then_completion": true,
+    "checked_cache_lines": 0,
+    "test": "bench_dma",
+    "status_address": "0x20000260",
+    "interval_s": 1.15,
+    "snapshots": [
+      {
+        "rounds": 106,
+        "ticks": 1060
+      },
+      {
+        "rounds": 221,
+        "ticks": 2208
+      }
+    ],
+    "delta": {
+      "rounds": 115,
+      "ticks": 1148
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-19T16:42:51Z"
+  }
+}

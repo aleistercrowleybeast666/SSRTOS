@@ -1,0 +1,78 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "c25b3e82fadb474609f9f9483cde7a408b2ceb794247fda3d8d7842b26ebbc01",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": null,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        13077
+      ],
+      [
+        "0x8003318",
+        588
+      ],
+      [
+        "0x801e000",
+        548
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:44:57Z"
+  },
+  "observation": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "flash_kib_observed": 512,
+    "elf": "c25b3e82fadb474609f9f9483cde7a408b2ceb794247fda3d8d7842b26ebbc01",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": null,
+    "matched_elf": true,
+    "halted_before_sampling": false,
+    "halted_for_snapshots": false,
+    "bus": "USART2 TX, DMA1",
+    "pads": false,
+    "copied_bytes": 64,
+    "timeout_then_completion": true,
+    "checked_cache_lines": 0,
+    "coherent_samples": [
+      5,
+      6
+    ],
+    "test": "bench_dma",
+    "status_address": "0x20000260",
+    "interval_s": 2.05,
+    "snapshots": [
+      {
+        "rounds": 8728,
+        "ticks": 87280
+      },
+      {
+        "rounds": 8940,
+        "ticks": 89400
+      }
+    ],
+    "delta": {
+      "rounds": 212,
+      "ticks": 2120
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-19T16:49:31Z"
+  }
+}

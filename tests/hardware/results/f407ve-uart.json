@@ -1,0 +1,81 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "fcb746458d03a660cd7286a254fbab72d30e0e61b952d27c4cb2dc3edf6a0bca",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": null,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        8052
+      ],
+      [
+        "0x8001f78",
+        172
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:49:53Z"
+  },
+  "observation": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "elf": "fcb746458d03a660cd7286a254fbab72d30e0e61b952d27c4cb2dc3edf6a0bca",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "bus": "USART1",
+    "pads": [
+      "PA9",
+      "PA10"
+    ],
+    "baud_configured": 115200,
+    "test": "bench_uart",
+    "status_address": "0x200000b0",
+    "interval_s": 1.2,
+    "snapshots": [
+      {
+        "rounds": 8,
+        "ticks": 1408,
+        "bytes_submitted": 144
+      },
+      {
+        "rounds": 14,
+        "ticks": 2614,
+        "bytes_submitted": 252
+      }
+    ],
+    "delta": {
+      "rounds": 6,
+      "ticks": 1206,
+      "bytes_submitted": 108
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "serial_witness": {
+      "expected_frames_received": 0,
+      "rx_octets": 0,
+      "seconds": 2.0,
+      "serial_verified": false,
+      "host_tx": false
+    },
+    "observed_utc": "2026-12-19T16:49:57Z"
+  }
+}

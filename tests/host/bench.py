@@ -52,9 +52,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "benchmark", "oled", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "benchmark", "fdcan"]),
-        ("h743zi", ["boot", "core", "benchmark", "fdcan", "qspi"]),
+        ("f407ve", ["boot", "core", "soak", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "soak", "benchmark", "fdcan", "dma"]),
+        ("h743zi", ["boot", "core", "soak", "benchmark", "fdcan", "qspi", "uart", "dma"]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -64,9 +64,9 @@ def check_projects(folder):
             for app in system["apps"]:
                 assert all((p / src).is_file() for src in app["sources"])
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
-            if case not in ("oled", "qspi"):
+            if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case == "benchmark":
+            if case in prepare.GUARD or case in ("benchmark", "dma"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
@@ -74,9 +74,17 @@ def check_projects(folder):
             if case == "oled":
                 assert hardware["pins"] == {"PB10": "I2C2_SCL", "PB11": "I2C2_SDA"}
                 assert "0xafu" not in (p / "oled.c").read_text().lower()
-            if case == "fdcan":
+            if case == "uart":
+                assert hardware["pins"] == {"PA9": "USART1_TX", "PA10": "USART1_RX"}
+            if case == "dma":
+                dev, = hardware["devices"]
+                assert dev["name"] == "USART2" and dev["dma"] and dev["settings"]["internal_test"] == 1
+                assert hardware.get("dcache", False) == (board == "h743zi")
+            if case == "bxcan":
+                assert hardware["pins"] == {"PB8": "CAN1_RX"}
+            if case in ("fdcan", "bxcan"):
                 assert hardware["devices"][0]["settings"]["external"] == 0
-    for board, case in [("h743zi", "oled"), ("f407ve", "fdcan"), ("g474rc", "qspi"), ("h743zi", "memory")]:
+    for board, case in [("h743zi", "bxcan"), ("g474rc", "uart"), ("f103c8", "dma"), ("h743zi", "oled"), ("f407ve", "fdcan"), ("g474rc", "qspi"), ("h743zi", "memory")]:
         rejects(lambda: prepare.prepare(board, case, folder))
     (folder / "f103c8-boot").mkdir()
     rejects(lambda: prepare.prepare("f103c8", "boot", folder))

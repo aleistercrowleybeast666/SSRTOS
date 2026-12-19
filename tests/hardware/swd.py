@@ -188,9 +188,9 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     sample = 'echo "SS_DATA [read_memory ' + hex(address) + ' 32 ' + str(words) + ']"'
     # Compare every byte with the clean ordinary ELF before accepting RAM data.
     commands = [f"dump_image part{i}.bin {a:#x} {len(b)}" for i, (a, b) in enumerate(ranges)]
-    commands += ['echo [format "SS_CPU %08x %08x %08x %08x" [ss_read 0xe000ed08 32] '
+    commands += ['echo [format "SS_CPU %08x %08x %08x %08x %08x" [ss_read 0xe000ed08 32] '
                  '[ss_read 0xe000e014 32] [ss_read 0xe000ed28 32] '
-                 f'[ss_read {part.rcc_cfgr:#x} 32]]']
+                 f'[ss_read {part.rcc_cfgr:#x} 32] [ss_read 0xe000ed14 32]]']
     batch = "for {set i 0} {$i < 8} {incr i} {" + sample + "}"
     commands += [batch, f"sleep {int(1000 * seconds)}", 'echo "SS_LATER"', batch]
     if halt_check:
@@ -214,10 +214,10 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     match = re.search(r"(?m)^SS_CPU ([0-9a-fA-F ]+)", log)
     if not match:
         raise ValueError("missing CPU status")
-    vtor, reload, cfsr, cfgr = [int(v, 16) for v in match.group(1).split()]
+    vtor, reload, cfsr, cfgr, ccr = [int(v, 16) for v in match.group(1).split()]
     if vtor != 0x08000000 or cfsr != 0:
         raise ValueError(f"unexpected VTOR {vtor:#x} or CFSR {cfsr:#x}")
-    info = {"vtor": hex(vtor), "systick_load": reload, "cfsr": cfsr, "rcc_cfgr_raw": hex(cfgr),
+    info = {"vtor": hex(vtor), "ccr": hex(ccr), "systick_load": reload, "cfsr": cfsr, "rcc_cfgr_raw": hex(cfgr),
             "hsi_field": None if not halt_check and part.device in (0x413, 0x469) else cfgr & part.sws_mask == part.hsi,
             "matched_elf": True}
     if halt_check:
@@ -236,13 +236,23 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     return info, groups
 
 
-def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
+def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=None):
     part = DEVICES[model]
     words = 12 if test == "bench_qspi" else 8
-    address = address_of(elf, "s_bench_report", words * 4, part.ram,
+    if test == "bench_dma":
+        words = 16
+        if halt_check or not image or not image["dma_staging"]:
+            raise ValueError("DMA requires an aligned allocation and non-halting observation")
+    symbol = "ss_dma_staging" if test == "bench_dma" else "s_bench_report"
+    address = address_of(elf, symbol, words * 4, part.ram,
                          part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
     info, groups = read_status(serial, model, address, words, seconds, ranges, elf.parent, halt_check)
-    expected = {"bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
+    if not halt_check:
+        info.update(halted_before_sampling=False, halted_for_snapshots=False)
+    if test == "bench_dma" and (address != image["dma_staging"]["address"] or address % 32
+            or (model == "STM32H743ZIT6" and int(info["ccr"], 16) & 0x30000 != 0x30000)):
+        raise ValueError("DMA region or H743 cache configuration mismatch")
+    expected = {"bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
                 "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
                 "bench_fdcan": (0x53534631, 0x7ffff)}[test]
     if info["systick_load"] != (63999 if part.part == 0xc27 else 15999):
@@ -255,7 +265,30 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
                 raise ValueError(f"board status failure={failure}, magic={magic:#x}, data={work:#x}, checks={checks:#x}, extra={extra}")
             if count == commit and count:
                 sample = dict(rounds=count, ticks=tick)
-                if test == "bench_fdcan":
+                if test == "bench_uart":
+                    if work != count * len(b"SSRTOS UART1 HSI\r\n"):
+                        raise ValueError("inconsistent UART submission count")
+                    sample.update(bytes_submitted=work)
+                    info.update(bus="USART1", pads=["PA9","PA10"], baud_configured=115200)
+                elif test == "bench_dma":
+                    # The live SWD read can take most of a 10 ms round.
+                    # Reject a split sample when the tail is from the next
+                    # transfer, but never accept an unrelated payload.
+                    sequence = [count, work, commit] + [
+                        x ^ 0x55aaf000 ^ (i << 8) for i, x in enumerate(extra, start=8)]
+                    if any(n != count for n in sequence):
+                        if sorted(sequence) == sequence and sequence[-1] == count + 1:
+                            continue
+                        raise ValueError("inconsistent DMA staging packet")
+                    info.update(bus="USART2 TX, DMA1", pads=False, copied_bytes=64,
+                                timeout_then_completion=True, checked_cache_lines=2 if part.device == 0x450 else 0)
+                elif test == "bench_bxcan":
+                    if work != count:
+                        raise ValueError("inconsistent bxCAN loopback count")
+                    sample.update(frames=work)
+                    info.update(bus="CAN1 silent loopback", pads=["PB8 RX"], external_tx=False,
+                                timer="TIM2", classical_bytes=4, id_scope_checked=True)
+                elif test == "bench_fdcan":
                     if work != (count * 17) & 0xffffffff:
                         raise ValueError("inconsistent FD and classical frame counts")
                     sample.update(frames=work)
@@ -284,8 +317,10 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
                 else:
                     sample.update(work=work)
                 complete.append(sample)
-        if not complete:
-            raise ValueError(f"no stable status sample {rows}")
+        if not complete or (not halt_check and test in ("bench_dma", "bench_core") and len(complete) < 2):
+            raise ValueError(f"insufficient coherent status samples {rows}")
+        if not halt_check:
+            info.setdefault("coherent_samples", []).append(len(complete))
         snapshots.append(complete[-1])
     delta = {key: (snapshots[1][key] - snapshots[0][key]) & 0xffffffff for key in snapshots[0]}
     if any(delta[key] == 0 for key in delta):

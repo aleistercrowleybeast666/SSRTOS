@@ -1,0 +1,17 @@
+version = 1
+name = "bench_uart"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "serial"
+sources = ["uart.c"]
+threads = [{ entry = "Serial_Run", priority = 2, stack_bytes = 1536 }]
+permissions = [{ device = "USART1", rights = ["write"], first = 0, last = 0 }]

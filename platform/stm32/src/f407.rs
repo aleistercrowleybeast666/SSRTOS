@@ -9,6 +9,7 @@ const AHB1: u32 = RCC + 0x30;
 const APB1: u32 = RCC + 0x40;
 const APB2: u32 = RCC + 0x44;
 const GPIO: u32 = 0x4002_0000;
+const UART1: u32 = 0x4001_1000;
 const UART: u32 = 0x4000_4400;
 const SPI: u32 = 0x4001_3000;
 const I2C: u32 = 0x4000_5400;
@@ -46,6 +47,10 @@ impl<R: Registers> F407<'_, R> {
         match d.kind {
             Kind::Gpio(bank) if bank <= 8 => self.clock(AHB1, bank),
             Kind::Gpio(_) => return Err(SsResult::Invalid),
+            Kind::Usart1 => {
+                self.clock(APB2, 4);
+                ip::uart_v1_init(&mut self.io, UART1, HSI, d.parameter)?;
+            }
             Kind::Usart2 => {
                 if !(1200..=1_000_000).contains(&d.parameter) {
                     return Err(SsResult::Invalid);
@@ -330,16 +335,23 @@ impl<R: Registers> F407<'_, R> {
         self.io.write(STREAM6, config);
         self.io.fence();
         self.io.write(STREAM6, config | 1);
+        self.io.fence();
         self.io.update(UART + 0x14, 0, 1 << 7);
         Ok(())
     }
     pub fn dma_irq(&mut self) -> Option<Ss> {
         let flags = self.io.read(DMA1 + 4) & DMA_MASK;
-        if flags & 0x2d0000 == 0 {
+        // RM0090 section 10.3. Direct-mode TX can assert FEIF on a
+        // transient underrun. The request remains pending until served.
+        // FEIE is disabled. FEIF alone must never complete a transaction.
+        let errors = flags & (0x0c << 16);
+        let complete = flags & (1 << 21) != 0;
+        if !complete && errors == 0 {
             return None;
         }
+        let remaining = self.io.read(STREAM6 + 4);
         self.io.write(DMA1 + 12, flags);
-        Some(if flags & 0x0d0000 != 0 {
+        Some(if errors != 0 || !complete || remaining != 0 {
             Err(SsResult::Io)
         } else {
             Ok(())
@@ -378,6 +390,7 @@ impl<R: Registers> Backend for F407<'_, R> {
                     r,
                 )
             }
+            (Kind::Usart1, UartTx | UartRx) => return ip::uart_v1(&mut self.io, UART1, r),
             (Kind::Usart2, UartTx | UartRx) => return ip::uart_v1(&mut self.io, UART, r),
             (Kind::Spi1, SpiByte) if x == 0 && v <= 255 => return self.spi(v, 1),
             (Kind::Spi1, SpiWord) if x == 0 && v <= 65535 => return self.spi(v, 2),
@@ -589,6 +602,18 @@ mod tests {
         assert_eq!(b.dma_irq(), None);
         b.io.write(DMA1 + 4, 1 << 19);
         assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
+        b.io.write(DMA1 + 4, 1 << 16);
+        assert_eq!(b.dma_irq(), None);
+        b.io.write(DMA1 + 4, 1 << 21);
+        assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
+        b.io.write(DMA1 + 4, 0x31 << 16);
+        assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
+        b.io.write(STREAM6 + 4, 0);
+        assert_eq!(b.dma_irq(), Some(Ok(())));
+        for flags in [0x24, 0x28, 0x29, 0x35] {
+            b.io.write(DMA1 + 4, flags << 16);
+            assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
+        }
         b.io.write(DMA1 + 4, 1 << 21);
         assert_eq!(b.dma_irq(), Some(Ok(())));
         b.dma_stop().unwrap();

@@ -34,6 +34,7 @@ pub enum Kind {
     Sdmmc1,
     I2c2,
     QuadSpi,
+    Usart1,
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]

@@ -1,46 +1,95 @@
-# SSRTOS V0.1
+# SSRTOS
 
-Static & Stable Real-Time Operating System · 静态稳定实时操作系统
+**Static & Stable Real-Time Operating System** · 静态稳定实时操作系统
 
-面向 MCU 的自研静态优先实时系统与工具链。开发状态见 [进度](docs/STATUS.md) 和 [路线](docs/ROADMAP.md)。没有得到正式 Protected 验证或第三方安全认证。
+面向机器人控制、工业设备和多传感器采集的自研 MCU 实时操作系统。内核使用 Rust `no_std`，应用可以使用 C、Rust，或通过 C ABI 混合编程。
 
-## 在 Windows 上开始
+[快速开始](#快速开始) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [实板数据](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [English](docs/QUICKSTART.en.md)
 
-在仓库根目录打开 PowerShell 7。使用 Rust 1.90、ARM GNU 14.3.Rel1、Python 3.11+、主机 GCC。已有独立工具链时可以直接在 PATH 中提供。环境脚本仅设置当前进程，支持以 SS_TOOLS 指向本机工具目录。
+> **V0.1 工程开发版**　Standard 已在三款 STM32 上运行。Protected 仍处于开发验证阶段，产物保留 `PROTECTED_DEV_UNVERIFIED` 标记。当前版本未通过功能安全认证。
 
-```powershell
-. .\scripts\env.ps1
-cargo test --workspace --locked
-python scripts/check.py
+## 设计思路
+
+一个控制器可能同时处理采样、状态估计、控制、日志和维护命令。采样希望及时唤醒，控制关心截止时间，日志则可能在存储忙时积压。SSRTOS 把这些工作分成应用，在构建时约定每个应用能占用的资源、可以操作的设备，以及数据沿哪条通道传递。
+
+| 设计选择 | 在工程里如何使用 |
+| --- | --- |
+| 线程参与调度 | 为采样和控制选择优先级。用通知、信号量或事件唤醒，可按需启用抢占阈值和时间片。 |
+| 应用划分资源和故障边界 | 分配独立栈、Flash、RAM 和设备权限。开启 MPU 后，应用在非特权态运行，可由监督应用处理故障和重启。 |
+| 端口定义接口，通道决定交付方式 | 控制环读取最新状态，记录器用有界队列保留历史。更改订阅关系只需修改配置。 |
+| 静态优先 | 两份 TOML 文件描述硬件与系统。构建器生成代码和分区布局，独立检查器复核映像。Standard 可显式启用配额受限的动态资源。 |
+| 时间约束可检查 | 线程和应用分别记账，固定时间窗限制运行资格。分析器区分已有界限和缺失的假设，实测周期单独报告。 |
+
+### 一个可运行的例子
+
+[六应用温控示例](examples/comprehensive/README.md) 生成模拟温度波形。估计器从队列逐个读取样本，控制器只读最新估计值。记录器和控制台订阅同一个发布者，分别使用适合自己的数据通道。示例不驱动外部负载。
+
+```mermaid
+flowchart LR
+    A["传感器 · C"] -->|采样队列| B["状态估计 · Rust"]
+    B -->|最新状态| C["控制计算 · C"]
+    C -->|指令队列| D["遥测编码"]
+    D -->|定长缓冲| F["控制台与监督"]
+    A -->|原始样本| E["记录器"]
+    C -->|控制记录| E
+    A -->|最新读数| F
+    C -->|最新输出| F
 ```
 
-查看 [系统层次](docs/ARCHITECTURE.md)、[公共 ABI](docs/API.md)、[配置](docs/CONFIGURATION.md)、[移植](docs/PORTING.md)。
+机器人的编码器采集与控制可沿用这条数据路径。工业节点可以按设备和应用分配权限。资源较少的采集板可从 [Minimal](examples/minimal) 开始，只选需要的内核组件。迁移到具体设备时需要重新确认时钟、引脚、电气条件、负载和最坏执行时间。
 
-## 第一个工程
+## 快速开始
+
+Windows 参考环境使用 PowerShell 7、Rust 1.90、Arm GNU Toolchain 14.3.Rel1、主机 GCC 和 Python 3.11 以上版本。运行 ARM 仿真另需 QEMU 与 Arm GDB。先把工具加入 PATH，或通过 `SS_TOOLS` 指定工具根目录。环境脚本只作用于当前进程。
 
 ```powershell
 . .\scripts\env.ps1
-cargo build -p ss-cli -p ss-verify --locked
+rustup target add thumbv7em-none-eabihf
+cargo build --locked -p ss-cli -p ss-verify
 ss doctor
-ss new D:\Work\my_control components
-ss validate D:\Work\my_control
-ss build D:\Work\my_control
-ss verify D:\Work\my_control
-ss report D:\Work\my_control --json
+ss new .\target\my_control components
+ss validate .\target\my_control
+ss build .\target\my_control
+ss verify .\target\my_control
+ss test .\target\my_control
+ss verify .\target\my_control --simulation
 ```
 
-将示例路径换成一个空目录。用户维护 hardware.toml 和 system.toml，编译输出、链接脚本和证据在工程的 .ss/build 中。板级信息是参考配置，实际硬件连接前需核对型号、时钟、存储和调试接口。查看 [应用开发](docs/APPLICATION_DEVELOPMENT.md)、[驱动开发](docs/DRIVER_DEVELOPMENT.md)、[Protected 开发版](docs/PROTECTED.md)、[验证与证据](docs/VERIFICATION.md)、[安全手册](docs/SAFETY_MANUAL.md) 和 [已知问题](docs/KNOWN_ISSUES.md)。
+首次创建请选一个尚不存在的目录。应用开发主要编辑 [hardware.toml](examples/components/hardware.toml)、[system.toml](examples/components/system.toml) 和应用源码。普通固件、链接布局和报告在 `.ss/build`。仿真产物位于 `.ss/simulation`，禁止烧入开发板。上述命令不会连接调试器。
+
+| 目标 | 入口 |
+| --- | --- |
+| 开发 C 或 Rust 应用 | [应用开发](docs/APPLICATION_DEVELOPMENT.md) · [公共 API](docs/API.md) · [示例索引](examples/README.md) |
+| 配置外设或迁移新板 | [配置文件](docs/CONFIGURATION.md) · [驱动](docs/DRIVER_DEVELOPMENT.md) · [移植](docs/PORTING.md) |
+| 检查权限和时限 | [Protected](docs/PROTECTED.md) · [Lean 4](proof/SSProof.lean) · [证据说明](docs/VERIFICATION.md) |
+| 复现实验 | [台架脚本](tests/hardware/README.md) · [性能报告](docs/PERFORMANCE_HARDWARE.md) · [已知问题](docs/KNOWN_ISSUES.md) |
+
+## 当前验证范围
+
+| 平台 | 已有证据 |
+| --- | --- |
+| STM32F407VET6 · Cortex-M4F | 实板抢占、浮点上下文、基础 IPC、MPU 异常、预算耗尽和应用恢复。I²C2 关屏命令获应答，CAN1 静默回环和 USART2 DMA 已测。 |
+| STM32G474RCT6 · Cortex-M4F | 实板调度、浮点、基础 IPC、FDCAN 内部回环、TIM1 和 USART2 DMA。 |
+| STM32H743ZIT6 · Cortex-M7 | 实板调度、浮点、基础 IPC、FDCAN 内部回环、带缓存 DMA 和外置 QUADSPI 闪存识别。 |
+| STM32F103C8T6 · Cortex-M3 | 交叉构建与 QEMU 代理仿真。尚无该型号实板记录。 |
+| RISC-V 与 Xtensa | 实验性移植和 [多核模型](docs/MULTICORE.md)。具体支持项按各自仿真记录查看。 |
+
+三块实板均保留了[可核对的测量记录](tests/hardware/results)。串口发送提交与主机收帧分别记录，F407 和 H743 的外部串口链路尚未证实。周期样本不能给出 WCET。Lean 检查数学模型和配置命题，尚未覆盖完整 Rust、汇编和编译器生成的机器码。
 
 ## 图形开发工具
 
-[SSStudio](tools/studio/README.md) 和 [VS Code 插件](tools/vscode/README.md) 共用 TypeScript 界面与同一个 ss 命令。桌面版需要 Windows x64 和 WebView2。配置文件、诊断和所有镜像复核均由 SDK 提供。首次在源码树中编译前端时运行以下命令。
+[SSStudio](tools/studio/README.md) 与 [VS Code 插件](tools/vscode/README.md) 共用 TypeScript 界面和 CLI。桌面版使用 Windows x64 与 WebView2。以下命令从源码构建两种前端。
 
 ```powershell
 . .\scripts\env.ps1
 .\scripts\setup-ui.ps1
 .\scripts\build-vscode.ps1
-.\scripts\check-studio.ps1
-.\scripts\check-vscode.ps1
 ```
 
-打包脚本同时生成 tools/studio/out/SSStudio.exe 和 dist/ssrtos-0.1.0.vsix。VS Code 安装验收使用隔离的临时用户数据与测试工作区，不修改日常使用的扩展列表。工具依赖默认存放在 D:\Tools\Environment 下。
+输出为 `tools/studio/out/SSStudio.exe` 和 `dist/ssrtos-0.1.0.vsix`。安装验收使用隔离的测试用户目录和工作区。
+
+## 测试与项目记录
+
+主机测试使用 `cargo test --workspace --locked`。包含交叉构建、QEMU、Lean 和示例在内的回归入口为 `python scripts/check.py`，需提前准备全部目标工具链。实板测试独立执行，具体约束见[安全手册](docs/SAFETY_MANUAL.md)。
+
+[阶段记录](docs/STATUS.md) · [路线图](docs/ROADMAP.md) · [技术决策](docs/DECISIONS.md)

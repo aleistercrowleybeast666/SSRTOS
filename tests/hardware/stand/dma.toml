@@ -1,0 +1,20 @@
+version = 1
+name = "bench_dma"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+mpu = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "sender"
+sources = ["dma.c"]
+flash_bytes = 8192
+ram_bytes = 8192
+threads = [{ entry = "Dma_Run", priority = 2, stack_bytes = 4096, notify = true }]
+permissions = [{ device = "USART2", rights = ["write", "dma"], first = 0, last = 0, exclusive = true }]

@@ -22,13 +22,24 @@ GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5
 
 def prepare(board, case, base):
     mcu, pins, mhz, flash, ram = BOARDS[board]
+    if case == "bxcan" and not board.startswith("f407"):
+        raise ValueError("bxCAN silent loopback requires F407")
+    if case == "uart" and board not in ("f407ve", "h743zi"):
+        raise ValueError("UART stand requires PA9/PA10 confirmation")
+    if case == "dma":
+        if board not in ("f407ve", "g474rc", "h743zi"):
+            raise ValueError("DMA stand requires a selected M4/M7 device")
+        flash = 128
     if case == "fdcan" and board not in ("g474rc", "g474re", "h743zi"):
         raise ValueError("FDCAN loopback requires G474 or H743")
     if case == "qspi" and board != "h743zi":
         raise ValueError("QUADSPI stand requires the LXB743ZI-P1 pad plan")
     if case == "oled" and not board.startswith("f407"):
         raise ValueError("OLED stand requires the F407 PB10/PB11 profile")
-    files = [f"{case}.c"]
+    if case == "soak" and board not in ("f407ve", "g474rc", "h743zi"):
+        raise ValueError("soak requires a selected M4/M7 device")
+    fixture = "core" if case == "soak" else case
+    files = [f"{fixture}.c"]
     if case in GUARD:
         if board != "f407ve":
             raise ValueError("dedicated guard fixtures require the F407VE memory layout")
@@ -96,18 +107,27 @@ ram_bytes = {ram * 1024}
         for name in files:
             shutil.copyfile(source / name, dest / name)
         return dest
+    if case == "dma":
+        route = {"g474rc": "DMA1_Channel1_DMAMUX1_Request27",
+                 "h743zi": "DMA1_Stream0_DMAMUX1_Request44",
+                 "f407ve": "DMA1_Stream6_Channel4"}[board]
+        with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as hw:
+            if board == "h743zi":
+                hw.write("icache = true\ndcache = true\n")
+            hw.write(f'\n[[devices]]\nname = "USART2"\nirq = 38\ndma = "{route}"\n')
+            hw.write("settings = { init = 1, internal_test = 1, baud = 115200 }\n")
     extra = SOURCE / f"{case}.hw.toml"
     if extra.is_file():
         with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as output:
             output.write(extra.read_text(encoding="ascii"))
-    shutil.copyfile(SOURCE / f"{case}.toml", dest / "system.toml")
-    shutil.copyfile(SOURCE / f"{case}.c", dest / f"{case}.c")
+    shutil.copyfile(SOURCE / f"{fixture}.toml", dest / "system.toml")
+    shutil.copyfile(SOURCE / f"{fixture}.c", dest / f"{fixture}.c")
     return dest
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core", "oled", "qspi", "benchmark", "fdcan", *GUARD])
+    parser.add_argument("case", choices=["boot", "core", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", *GUARD])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

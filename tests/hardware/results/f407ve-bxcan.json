@@ -1,0 +1,76 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "4198db3703f80fcad8a12070c647fd85c860b6e9968c33bd598a215c0725fe82",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": null,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        9740
+      ],
+      [
+        "0x8002610",
+        196
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:51:47Z"
+  },
+  "observation": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "elf": "4198db3703f80fcad8a12070c647fd85c860b6e9968c33bd598a215c0725fe82",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "bus": "CAN1 silent loopback",
+    "pads": [
+      "PB8 RX"
+    ],
+    "external_tx": false,
+    "timer": "TIM2",
+    "classical_bytes": 4,
+    "id_scope_checked": true,
+    "test": "bench_bxcan",
+    "status_address": "0x200000c8",
+    "interval_s": 1.2,
+    "snapshots": [
+      {
+        "rounds": 517,
+        "ticks": 1034,
+        "frames": 517
+      },
+      {
+        "rounds": 1123,
+        "ticks": 2246,
+        "frames": 1123
+      }
+    ],
+    "delta": {
+      "rounds": 606,
+      "ticks": 1212,
+      "frames": 606
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-19T16:51:50Z"
+  }
+}

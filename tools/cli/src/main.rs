@@ -166,7 +166,9 @@ ss analyze | verify | report | impact [project] [--simulation] [--protected-dev]
 ss import-ioc <file.ioc> [project] [--mcu <part>] [--enable A,B] [--out <new.toml> | --apply]
 ss port new <folder> [--mcu <part>] [--level pcb|part|family|arch]
 ss port inspect | generate | check | test | report [project] [--svd <file>]
-ss flash | debug [project] [--probe <serial>] [--execute --confirm <MCU@board>]
+ss flash | debug [project] [--adapter stlink|cmsis-dap] [--probe <serial>] [--execute --confirm <MCU@board>]
+ss identify | observe [project] --adapter cmsis-dap [--probe <serial>] [--execute --confirm <MCU@board>]
+    observe also accepts --seconds <n>, --halt-check and --port <name> for dedicated fixtures
 ss monitor [project] [--port <name>] [--baud <rate>] [--seconds <n>] [--send <line>] [--expect <text>] [--execute --confirm <MCU@board>]
 
 All commands accept --json. Omitted project means the current directory.
@@ -208,7 +210,9 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
         }
         "import-ioc" => return ioc::import(&sdk()?, list),
-        "flash" | "monitor" | "debug" => return bench::run(&sdk()?, command, list, structured),
+        "flash" | "monitor" | "debug" | "identify" | "observe" => {
+            return bench::run(&sdk()?, command, list, structured)
+        }
         "port" => return port::run(&sdk()?, list),
         "doctor" => Args::parse(list, &["--strict"], &[], 0, 0)?,
         "new" => Args::parse(list, &[], &[], 1, 2)?,

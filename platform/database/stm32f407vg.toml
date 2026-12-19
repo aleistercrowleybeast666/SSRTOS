@@ -46,3 +46,8 @@ pins = {}
 irq = 49
 pins = { PC8 = "SDIO_D0", PC12 = "SDIO_CK", PD2 = "SDIO_CMD" }
 af = 12
+
+[USART1]
+irq = 37
+pins = { PA9 = "USART1_TX", PA10 = "USART1_RX" }
+af = 7

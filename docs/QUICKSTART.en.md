@@ -1,0 +1,36 @@
+# Getting started with SSRTOS
+
+[中文首页](../README.md) · [Example index](../examples/README.md) · [Target measurements](PERFORMANCE_HARDWARE.md)
+
+SSRTOS is a static-first real-time operating system for microcontrollers. It has an independent Rust `no_std` kernel, a C ABI and C and Rust application SDKs. It targets embedded robotics, industrial controllers and sensor acquisition.
+
+A thread is a scheduling unit. An application groups threads, memory, resource limits and recovery policy. Ports describe the data an application expects. Static connections select how the data travels. A controller can read the latest estimate while a recorder buffers samples in a bounded queue. See the [six-application temperature controller](../examples/comprehensive/README.md).
+
+## Run the component example
+
+Use PowerShell 7 in the checkout. The reference setup uses Rust 1.90, Arm GNU Toolchain 14.3.Rel1 with GDB, host GCC and Python 3.11 or newer. The simulation below uses QEMU with the netduinoplus2 machine. Provide the tools on PATH or set SS_TOOLS before sourcing the environment script.
+
+```powershell
+. .\scripts\env.ps1
+rustup target add thumbv7em-none-eabihf
+cargo build --locked -p ss-cli -p ss-verify
+ss doctor
+ss new .\target\my_control components
+ss validate .\target\my_control
+ss build .\target\my_control
+ss verify .\target\my_control
+ss test .\target\my_control
+ss verify .\target\my_control --simulation
+```
+
+Use a new output folder. Open [hardware.toml](../examples/components/hardware.toml) to inspect the MCU, clock and memory. Use [system.toml](../examples/components/system.toml) to inspect applications, priorities and connections. The sensor is written in C and the consumer in Rust. The CLI writes the normal ELF, BIN, HEX and report to `.ss/build`. It writes a separate image to `.ss/simulation` for QEMU. Never flash the simulation image. No command above programs a board.
+
+## Evidence and limits
+
+* Standard supports static allocation, optional per-application dynamic quotas and selectable memory protection. Application isolation requires enabling the relevant enforcement and platform features.
+* Protected remains a development profile. Commands require `--protected-dev` and Lean 4.19.0. The tools retain the `PROTECTED_DEV_UNVERIFIED` status. No functional-safety certification is claimed.
+* [Hardware records](../tests/hardware/results) cover selected STM32F407VE, G474RC and H743ZI fixtures. The [cycle report](PERFORMANCE_HARDWARE.md) contains samples under one workload. Establish worst-case bounds for the actual clock, memory configuration, interrupts and load before relying on a deadline.
+* Lean checks abstract mathematical properties and generated numeric obligations. Correctness of the compiler, exception entry, assembly and physical timing are outside the current proof.
+* For the test suite, start with `cargo test --locked --workspace`. The full `python scripts/check.py` suite also needs the other cross targets, the Espressif tools and Lean. It does not require a probe.
+
+See the [design](ARCHITECTURE.md), [public API](API.md), [porting contract](PORTING.md), [safety notes](SAFETY_MANUAL.md) and [current limitations](KNOWN_ISSUES.md). Most detailed engineering documents are in Chinese.

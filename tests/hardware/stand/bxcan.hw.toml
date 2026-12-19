@@ -1,0 +1,14 @@
+
+[pins]
+PB8 = "CAN1_RX"
+
+[[devices]]
+name = "CAN1"
+pins = ["PB8"]
+irq = 20
+settings = { init = 1, external = 0 }
+
+[[devices]]
+name = "TIM2"
+irq = 28
+settings = { init = 1, period_us = 60000 }

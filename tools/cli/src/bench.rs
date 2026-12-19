@@ -13,10 +13,25 @@ pub(super) fn run(root: &Path, action: &str, list: &[String], structured: bool) 
             "--expect",
             "--send",
         ]
+    } else if action == "observe" {
+        &["--confirm", "--probe", "--adapter", "--seconds", "--port"]
     } else {
-        &["--confirm", "--probe"]
+        &["--confirm", "--probe", "--adapter"]
     };
-    let args = Args::parse(list, &["--execute", "--protected-dev"], options, 0, 1)?;
+    let mut flags = vec!["--execute", "--protected-dev"];
+    if action == "observe" {
+        flags.push("--halt-check");
+    }
+    let args = Args::parse(list, &flags, options, 0, 1)?;
+    if args
+        .value("--adapter")
+        .is_some_and(|a| !matches!(a, "stlink" | "cmsis-dap"))
+    {
+        return Err("SS003 unsupported debug adapter".into());
+    }
+    if matches!(action, "identify" | "observe") && args.value("--adapter") != Some("cmsis-dap") {
+        return Err("SS726 specify --adapter cmsis-dap for bench observations".into());
+    }
     let dir = args.dir().canonicalize()?;
     let p = Project::read(&dir)?;
     if p.chip()?.bare() {

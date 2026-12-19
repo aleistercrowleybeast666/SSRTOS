@@ -57,7 +57,12 @@ def c_checks():
     report = {"clang": run(compiler, "--version", env=env).splitlines()[0]}
     flags = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-O1", "-g", "-fno-omit-frame-pointer",
              "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-Isdk/c/include"]
+    obj = OUT / "freestanding-san.o"
+    run(compiler, *flags, "-ffreestanding", "-Dmemset=Memory_Fill", "-Dmemcpy=Memory_Copy",
+        "-Dmemmove=Memory_Move", "-Dmemcmp=Memory_Compare", "-c", "sdk/c/src/ss_memory.c",
+        "-o", obj, env=env)
     for name, inputs in {
+        "memory": [obj],
         "abi": [],
         "max6675": ["-Iexamples/driver", "examples/driver/max6675.c"],
         "shell_bounds": ["-Iexamples/shell/.ss/build/app_0", "sdk/c/src/ss_shell.c"],

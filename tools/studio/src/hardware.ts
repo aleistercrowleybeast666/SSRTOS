@@ -321,7 +321,7 @@ function addDevice() {
   const db = s.catalog.devices[hw.mcu]?.[name]
   update(() => {
     const settings: Record<string, number> = { init: 0 }
-    if (name === 'USART2') settings.baud = 115200
+    if (name === 'USART1' || name === 'USART2') settings.baud = 115200
     if (name === 'SPI1') settings.mode = 0
     if (name === 'I2C1' || name === 'I2C2') settings.bus_clear = 0
     if (name === 'TIM1' || name === 'TIM2') settings.period_us = 1000
