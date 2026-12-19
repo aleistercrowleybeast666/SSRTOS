@@ -11,3 +11,6 @@ lto = true
 name = "idle_probe"
 sources = ["probe.c"]
 threads = [{entry="IdleProbe_Run",priority=3,stack_bytes=1024,period_ticks=100,deadline_ticks=98}]
+
+[self_test]
+expected_faults = 0

@@ -7,3 +7,6 @@ name = "ss"
 
 [dependencies]
 ss-core.workspace = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ss_simulation)"] }

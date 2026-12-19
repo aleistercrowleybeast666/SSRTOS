@@ -4,8 +4,7 @@ use ss_config::Mode;
 use std::{
     fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
-    time::{Duration, Instant},
+    process::Command,
 };
 
 pub struct Builder {
@@ -374,7 +373,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         } else {
             abi.push("-mfloat-abi=soft".into());
         }
-        let flags: Vec<String> = abi
+        let mut flags: Vec<String> = abi
             .iter()
             .map(|s| s.to_string())
             .chain([
@@ -397,6 +396,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 format!("-ffile-prefix-map={}=/project", text(&self.dir)),
             ])
             .collect();
+        flags.push(format!("-DSS_SIMULATION={}", u8::from(self.sim)));
         let mut objects = vec![];
         for file in ["entry", "syscalls"] {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
@@ -675,59 +675,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         if self.p.chip()?.bare() {
             return super::bare::simulate(self);
         }
-        // Semihosting is intentionally restricted to the built-in fixtures.
         if !self.sim {
             return Err("SS506 simulation build required".into());
         }
-        if !self.dir.starts_with(self.root.join("tests/simulation")) {
-            return super::smoke::run(self);
-        }
-        let mut child = Command::new("qemu-system-arm")
-            .current_dir(&self.out)
-            .args([
-                "-M",
-                self.p
-                    .chip()?
-                    .simulation
-                    .ok_or("SS506 missing CPU simulator")?,
-                "-icount",
-                "shift=0,align=off,sleep=off",
-                "-nographic",
-                "-monitor",
-                "none",
-                "-serial",
-                "none",
-                "-no-reboot",
-                "-semihosting-config",
-                "enable=on,target=native",
-                "-kernel",
-                "firmware.elf",
-            ])
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
-        let start = Instant::now();
-        loop {
-            if child.try_wait()?.is_some() {
-                break;
-            }
-            if start.elapsed() > Duration::from_secs(12) {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err("SS507 QEMU timed out".into());
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        let output = child.wait_with_output()?;
-        let log = format!(
-            "{}{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-        fs::write(self.out.join("simulation.log"), &log)?;
-        if !output.status.success() || !log.contains("PASS SSRTOS") {
-            return Err(format!("SS508 QEMU failed {:?}: {log}", output.status.code()).into());
-        }
-        Ok(log)
+        super::smoke::run(self)
     }
 }

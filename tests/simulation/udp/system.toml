@@ -20,3 +20,6 @@ ram_bytes = 32768
 flash_bytes = 131072
 threads = [{entry="network_main",priority=2,stack_bytes=16384}]
 recovery = "stop_app"
+
+[self_test]
+expected_faults = 0

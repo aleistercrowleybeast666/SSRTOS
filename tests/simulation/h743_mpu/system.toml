@@ -45,3 +45,6 @@ flash_bytes = 32768
 ram_bytes = 8192
 recovery = "stop_app"
 threads = [{entry="Execute_Run",priority=4,stack_bytes=2048}]
+
+[self_test]
+expected_faults = 3

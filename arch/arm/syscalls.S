@@ -247,15 +247,6 @@ ss_driver_device_check:
     bx lr
 #endif
 
-#ifdef SS_SIMULATION
-.global ss_arch_simulation_end
-.thumb_func
-ss_arch_simulation_end:
-    mov.w r12, #250
-    svc #1
-    bx lr
-#endif
-
 #ifdef SS_TIME
 .global ss_kernel_job_complete
 .thumb_func
@@ -533,4 +524,14 @@ ss_service_command_collect_try:
     mov.w r12, #119
     svc #1
     bx lr
+#endif
+
+/* Last so simulation never shifts a real call's offset. */
+#ifdef SS_SIMULATION
+.global ss_arch_simulation_end
+.thumb_func
+ss_arch_simulation_end:
+    mov.w r12, #250
+    svc #1
+    udf #0
 #endif

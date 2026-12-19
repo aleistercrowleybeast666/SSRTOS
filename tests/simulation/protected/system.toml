@@ -73,3 +73,6 @@ length_ticks = 40
 app = "monitor"
 start_ticks = 80
 length_ticks = 40
+
+[self_test]
+expected_faults = 3

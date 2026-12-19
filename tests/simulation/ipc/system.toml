@@ -42,3 +42,6 @@ overflow = "block"
 [[apps.ipc]]
 name = "flags"
 kind = "Event"
+
+[self_test]
+expected_faults = 0

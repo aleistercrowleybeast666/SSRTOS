@@ -1,4 +1,4 @@
-/* Semihosting fixture, built only for simulation. */
+/* Exception fixture, built only for simulation. */
 #include "ss_kernel.h"
 #include "ss_comm.h"
 #include <stdatomic.h>
@@ -9,20 +9,11 @@
 static atomic_uint phase;
 static atomic_uint loops;
 
-static void Probe_HostCall(uint32_t op, const void *data)
-{
-    register uint32_t r0 __asm__("r0") = op;
-    register const void *r1 __asm__("r1") = data;
-    __asm__ volatile("bkpt 0xab" : "+r"(r0), "+r"(r1) : : "memory");
-}
+_Noreturn void ss_arch_simulation_end(uint32_t result);
 
 static _Noreturn void Probe_Finish(uint32_t code)
 {
-    const uint32_t result[] = {0x20026u, code};
-    Probe_HostCall(4, code == 0 ? "PASS SSRTOS SVC PendSV preemption notify timeout FPU mixed\n" :
-                                  "FAIL SSRTOS exception probe\n");
-    Probe_HostCall(0x20u, result);
-    for (;;) {}
+    ss_arch_simulation_end(code);
 }
 
 void Probe_Busy(void)

@@ -79,6 +79,8 @@ pub struct System {
     pub mode: Mode,
     pub kernel: Kernel,
     pub build: Build,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub self_test: Option<SelfTest>,
     pub apps: Vec<Application>,
     #[serde(default)]
     pub connections: Vec<Connection>,
@@ -90,6 +92,14 @@ pub struct System {
     pub services: Services,
     #[serde(default)]
     pub commands: Vec<ShellCommand>,
+}
+
+/// Opt into a terminal result via the simulation-only SVC. Omitting the
+/// table keeps the default boot and scheduler smoke test.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SelfTest {
+    pub expected_faults: u8,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

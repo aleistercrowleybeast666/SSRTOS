@@ -1,5 +1,16 @@
 import { Json, request } from './api'
-import { bytes, hex, hues, info, model, profile, protectedMode, ratio, state as s } from './state'
+import {
+  bytes,
+  hex,
+  hues,
+  info,
+  model,
+  update,
+  profile,
+  protectedMode,
+  ratio,
+  state as s,
+} from './state'
 import {
   action,
   blank,
@@ -30,6 +41,8 @@ export function compiler() {
   const cfg = model().system.build,
     p = protectedMode()
   const c = profile()
+  const sys = model().system
+  const selftest = sys.self_test
   const xtensa = c.driver === 'esp32s3'
   const esp = xtensa || c.driver === 'esp32c3'
   const toolList = esp
@@ -100,6 +113,35 @@ export function compiler() {
         : blank('点击检测，检查本机编译、验证和调试工具。'),
       runButton('检测', 'doctor', 'pulse'),
     )}</div>`,
+    !c.experimental || selftest
+      ? panel(
+          'ARM 仿真验收',
+          stack(
+            selftest
+              ? grid(
+                  field('预期处理器异常数', selftest, 'expected_faults', { min: 0, max: 32 }),
+                  note(
+                    '应用自检必须返回 0，实测异常次数必须匹配。非零次数要求启用 MPU 和故障恢复。',
+                  ),
+                )
+              : note(
+                  '默认检查启动、线程入口和三个节拍。固件调用 ss_arch_simulation_end 或 ss::finish_test 时，请启用应用自检。',
+                ),
+            s.report?.simulation && s.report.simulation_log
+              ? `<details><summary>最近一次仿真记录</summary><pre>${esc(s.report.simulation_log)}</pre></details>`
+              : '',
+          ),
+          btn(
+            selftest ? '改用启动检查' : '启用应用自检',
+            () =>
+              update(() => {
+                if (selftest) delete sys.self_test
+                else sys.self_test = { expected_faults: 0 }
+              }),
+            { id: 'self-test' },
+          ),
+        )
+      : '',
     panel(
       '操作日志',
       `<pre class="terminal" id="console">${esc(s.logs.join('\n') || '等待构建命令…')}</pre>`,

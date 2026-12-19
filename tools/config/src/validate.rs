@@ -62,6 +62,14 @@ impl Project {
             return Err(error("SS301", "version", "expected schema v1"));
         }
         let chip = self.chip()?;
+        if let Some(test) = &s.self_test {
+            if chip.bare()
+                || test.expected_faults > 32
+                || (test.expected_faults != 0 && (!k.mpu || !k.recovery))
+            {
+                return Err(error("SS331","self_test.expected_faults","ARM self-tests allow up to 32 expected exceptions with MPU and recovery, otherwise zero"));
+            }
+        }
         let mpu = chip.mpu;
         if h.ram_bank == RamBank::Dtcm && (chip.driver != "h743" || h.ram_bytes > 128 * 1024) {
             return Err(error(

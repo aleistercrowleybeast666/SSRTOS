@@ -51,6 +51,7 @@ const GUARD: u32 = 0xeffe_cace;
 const BOOT_FRAME: usize = 17;
 const PENDSVSET: u32 = 1 << 28;
 const ICSR: usize = 0xe000_ed04;
+#[cfg(any(ss_mpu, not(ss_simulation)))]
 const CFSR: usize = 0xe000_ed28;
 const SYSTICK: usize = 0xe000_e010;
 
@@ -315,7 +316,7 @@ impl Runtime {
             #[cfg(ss_mpu)]
             60..=61 => return self.mpu_call(frame, op, a, b),
             #[cfg(ss_simulation)]
-            250 => simulation_end(a),
+            250 => ss_arch_test_finish(a),
             #[cfg(ss_ports)]
             40..=44 => return self.port_call(frame, op, a, b),
             #[cfg(ss_lifecycle)]
@@ -475,18 +476,19 @@ extern "C" fn ss_arch_fault(_psp: usize, _exc: u32, kind: u32) -> ! {
     fatal(0x300 + kind)
 }
 #[cfg(ss_simulation)]
-fn simulation_end(code: u32) -> ! {
-    let msg: &[u8] = if code == 0 {
-        concat!("PASS SSRTOS ", env!("SS_FIXTURE"), "\n\0").as_bytes()
-    } else {
-        concat!("FAIL SSRTOS ", env!("SS_FIXTURE"), "\n\0").as_bytes()
-    };
-    let exit = [0x20026u32, code];
+#[no_mangle]
+#[inline(never)]
+extern "C" fn ss_arch_test_finish(code: u32) -> ! {
+    // Local GDB observes r0 on entry. This endpoint has no host file,
+    // command or memory transfer protocol. A missing observer halts here.
     unsafe {
-        asm!("bkpt 0xab",inout("r0") 4u32=>_,inout("r1") msg.as_ptr()=>_,options(nostack));
-        asm!("bkpt 0xab",inout("r0") 0x20u32=>_,inout("r1") exit.as_ptr()=>_,options(nostack));
+        asm!("cpsid i", options(nomem, nostack));
     }
-    fatal(0x700)
+    loop {
+        unsafe {
+            asm!("wfi",in("r0") code,options(nomem, nostack));
+        }
+    }
 }
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo) -> ! {
@@ -498,14 +500,11 @@ fn fatal(code: u32) -> ! {
     unsafe {
         asm!("cpsid i", options(nomem, nostack));
     }
-    let status = read(CFSR);
     #[cfg(ss_simulation)]
-    unsafe {
-        let error = b"SSRTOS KERNEL FAULT\n\0";
-        asm!("bkpt 0xab",inout("r0") 4u32=>_,inout("r1") error.as_ptr()=>_,options(nostack));
-        let exit = [0x20026u32, 1];
-        asm!("bkpt 0xab",inout("r0") 0x20u32=>_,inout("r1") exit.as_ptr()=>_,options(nostack));
-    }
+    ss_arch_test_finish(code | 0x8000_0000);
+    #[cfg(not(ss_simulation))]
+    let status = read(CFSR);
+    #[cfg(not(ss_simulation))]
     loop {
         unsafe {
             asm!("wfi",in("r0") code,in("r1") status,options(nomem,nostack));

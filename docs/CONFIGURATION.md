@@ -45,3 +45,16 @@ Standard 的 Rust 应用可显式选择 libraries = ["fat", "udp", "update"] 的
 ### 实验 CPU 选择
 
 SSStudio 和 VS Code 工作台以 CLI 的 catalog 为准。选择 amp 时只提供 virt 运行入口。使用 esp32c3 或 esp32s3 模板后，目标页列出晶振、片内数据与指令 RAM，两项容量固定。构建页分别列出 RISC-V 或 Xtensa 的编译器和对应的 Espressif QEMU。调试页只提供仿真和两份启动结果，不提供外部设备访问。资源页按 CPU 列出静态线程和栈地址。对已有 PCB 更换型号时，先检查残留的设备、权限、线程或服务配置，改为实验类型不会自动删除项目数据。参见 [多核说明](MULTICORE.md)。
+
+## ARM 自检终点
+
+普通工程的 `ss test` 确认首次调度、至少一条线程入口和随后三个节拍。需要完成特定业务断言时，在 system.toml 增加独立表，或在构建页启用应用自检。
+
+```toml
+[self_test]
+expected_faults = 0
+```
+
+C 源文件包含 ss_test.h，在 `#if SS_SIMULATION` 下调用 `ss_arch_simulation_end(code)`。Rust 使用 `#[cfg(ss_simulation)]` 下的 `ss::finish_test(code)`。结束调用不返回。使用 0 表示本例全部判据达成，非零数值标明第一个失败步骤。仅在线程里调用，测试入口不能出现在普通目标固件。不要用应用自报的状态作为独立安全证据。
+
+GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和自动加载，不启用半主机。脚本中的断点都来自已检查 ELF 的数值地址。自检要求线程确已启动、返回码为 0，且进入硬件故障处理函数的次数恰等于 expected_faults。支持 0 到 32。非零要求同时启用 MPU 与恢复。预算耗尽、软件拒绝等由应用检查，独立于这个计数。错误次数、缺少终点、超时、内核致命错误和先前未声明的结束都会中止。查看 .ss/simulation/debugger.log 中的 FIRST、THREAD、FAULT、RESULT 以及 simulation.log。handler_pc 是异常处理函数地址，原始故障 PC 应通过 ss_kernel_fault_read 读取。ESP 和 virt 采用各自的串口终点，不接受这个 ARM 表。

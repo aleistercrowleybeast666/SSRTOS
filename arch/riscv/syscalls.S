@@ -137,5 +137,5 @@ ss_app_port_wait:
 ss_arch_simulation_end:
     li a7, 250
     ecall
-    ret
+    unimp
 .size ss_arch_simulation_end, . - ss_arch_simulation_end

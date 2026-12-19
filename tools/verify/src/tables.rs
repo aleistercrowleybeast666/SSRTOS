@@ -38,7 +38,6 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (!s.connections.is_empty(), 40, 44),
         (lifecycle(p), 48, 53),
         (s.kernel.mpu, 60, 61),
-        (sim, 250, 250),
         (timed(p), 64, 65),
         (driver(p), 80, 95),
         (p.hardware.devices.iter().any(|d| d.dma.is_some()), 96, 97),
@@ -57,6 +56,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (v.work_queue != 0, 110, 113),
         (!v.parameters.is_empty(), 114, 115),
         (!s.commands.is_empty(), 116, 119),
+        (sim, 250, 250),
     ] {
         if active {
             calls.extend(lo..=hi);
@@ -65,7 +65,11 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
     let code = image.section(".ss_abi")?;
     check(code.len() == calls.len() * 8, "unexpected syscall set")?;
     for (ins, op) in code.chunks_exact(8).zip(calls) {
-        let tail = if op == 7 { [0, 0xde] } else { [0x70, 0x47] };
+        let tail = if matches!(op, 7 | 250) {
+            [0, 0xde]
+        } else {
+            [0x70, 0x47]
+        };
         check(
             ins[..6] == [0x4f, 0xf0, op, 0x0c, 1, 0xdf] && ins[6..] == tail,
             "unexpected Thumb SVC instruction",

@@ -57,3 +57,6 @@ from = "recorder.echo"
 to = "supervisor.logged"
 channel = "Queue"
 capacity = 2
+
+[self_test]
+expected_faults = 0

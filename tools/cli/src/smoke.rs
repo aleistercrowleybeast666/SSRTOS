@@ -1,6 +1,6 @@
 //! Exercise the actual generated image under a local QEMU debug session.
 //! No semihosting, GDB startup files, embedded debug scripts or project
-//! commands are permitted for ordinary application smoke tests.
+//! commands. Both boot smoke checks and firmware assertions use this path.
 use crate::{build::Builder, Fallible};
 use object::{Object, ObjectSymbol};
 use std::{
@@ -37,14 +37,25 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
             .filter(|addr| *addr != 0)
             .ok_or_else(|| format!("SS506 missing test symbol {name}"))
     };
-    let mut script = String::from(
-        "set confirm off\nset pagination off\nset $entered=0\nset $ticks=0\nset $first=0\n",
+    let expected =
+        b.p.system
+            .self_test
+            .as_ref()
+            .map(|test| test.expected_faults);
+    let allowed = expected.unwrap_or_default();
+    // All breakpoint addresses are numeric, derived from the verified ELF.
+    // No source strings, file names, startup scripts or user GDB expressions.
+    let mut script=String::from(
+        "set confirm off\nset pagination off\nset $entered=0\nset $ticks=0\nset $first=0\nset $faults=0\n"
     );
     script += &format!(
-        "hbreak *0x{:x}\ncommands\nsilent\nprintf \"FAIL exception PC=%#x\\n\", $pc\nquit 5\nend\n",
+        "hbreak *0x{:x}\ncommands\nsilent\nset $faults=$faults+1\nprintf \"FAULT %u kind=%u handler_pc=%#x sp=%#x\\n\", $faults, $r2, $pc, $r0\nif $faults > {allowed}\nquit 5\nend\ncontinue\nend\n",
         addr("ss_arch_fault")?
     );
-    script+=&format!("hbreak *0x{:x}\ncommands\nsilent\nset $first=1\nprintf \"FIRST pc=%#x\\n\", $pc\ncontinue\nend\n",addr("ss_arch_first")?);
+    script+=&format!(
+        "hbreak *0x{:x}\ncommands\nsilent\nset $first=1\nprintf \"FIRST pc=%#x\\n\", $pc\ndisable 2\ncontinue\nend\n",
+        addr("ss_arch_first")?
+    );
     for (i, t) in
         b.p.system
             .apps
@@ -57,11 +68,21 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
         } else {
             addr(&t.entry)?
         };
-        // The entry address is parsed from the verified ELF. Do not place
-        // symbolic expressions or user-provided strings in GDB commands.
         script+=&format!("hbreak *0x{entry:x}\ncommands\nsilent\nset $entered=1\nprintf \"THREAD {i} pc=%#x\\n\", $pc\ndisable {}\ncontinue\nend\n",i+3);
     }
-    script+=&format!("hbreak *0x{:x}\ncommands\nsilent\nif $entered && $first\nset $ticks=$ticks+1\nend\nif $ticks >= 3\nprintf \"TICKS %d\\n\", $ticks\nquit 0\nend\ncontinue\nend\ncontinue\nquit 7\n",addr("ss_arch_tick")?);
+    // The firmware supplies the assertion result via the simulation-only
+    // SVC. Self-tests are functional evidence, not independent attestation.
+    let terminal = addr("ss_arch_test_finish")?;
+    script+=&format!("hbreak *0x{terminal:x}\ncommands\nsilent\nprintf \"RESULT %u FAULTS %u\\n\", $r0, $faults\n");
+    if expected.is_some() {
+        script +=
+            &format!("if $entered && $first && $r0 == 0 && $faults == {allowed}\nquit 0\nend\n");
+    }
+    script += "quit 6\nend\n";
+    if expected.is_none() {
+        script+=&format!("hbreak *0x{:x}\ncommands\nsilent\nif $entered && $first\nset $ticks=$ticks+1\nend\nif $ticks >= 3\nprintf \"TICKS %d\\n\", $ticks\nquit 0\nend\ncontinue\nend\n",addr("ss_arch_tick")?);
+    }
+    script += "continue\nquit 7\n";
     fs::write(b.out.join("smoke.gdb"), script)?;
     let endpoint = TcpListener::bind(("127.0.0.1", 0))?
         .local_addr()?
@@ -109,8 +130,10 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
         ])
         .current_dir(&b.out)
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stdout(Stdio::from(fs::File::create(b.out.join("debugger.log"))?))
+        .stderr(Stdio::from(fs::File::create(
+            b.out.join("debugger-stderr.log"),
+        )?))
         .spawn()?;
     let clock = Instant::now();
     while gdb.try_wait()?.is_none() {
@@ -125,28 +148,37 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
         }
         std::thread::sleep(Duration::from_millis(20));
     }
-    let result = gdb.wait_with_output()?;
-    let log = format!(
-        "{}{}",
-        String::from_utf8_lossy(&result.stdout),
-        String::from_utf8_lossy(&result.stderr)
-    );
-    fs::write(b.out.join("debugger.log"), &log)?;
-    if !result.status.success()
-        || !log.contains("FIRST pc=")
-        || !log.contains("THREAD ")
-        || !log.contains("TICKS 3")
+    let status = gdb.wait()?;
+    let mut log = fs::read_to_string(b.out.join("debugger.log"))?;
+    let stderr = fs::read(b.out.join("debugger-stderr.log"))?;
+    let mark = expected
+        .map(|n| format!("RESULT 0 FAULTS {n}"))
+        .unwrap_or_else(|| "TICKS 3".into());
+    if !status.success()
+        || !log.lines().any(|l| l.starts_with("FIRST pc="))
+        || !log.lines().any(|l| l.starts_with("THREAD "))
+        || !log.lines().any(|l| l == mark)
     {
-        return Err(format!("SS508 smoke test failed: {log}").into());
+        log += &String::from_utf8_lossy(&stderr);
+        return Err(format!("SS508 QEMU test failed, expected {mark}: {log}").into());
     }
     drop(qemu);
     let visited = log
         .lines()
-        .filter(|s| s.starts_with("THREAD ") || s.starts_with("FIRST ") || s.starts_with("TICKS "))
+        .filter(|s| {
+            ["THREAD ", "FIRST ", "TICKS ", "FAULT ", "RESULT "]
+                .iter()
+                .any(|p| s.starts_with(p))
+        })
         .collect::<Vec<_>>()
         .join("\n");
+    let test = if expected.is_some() {
+        format!("{} firmware self-test", b.p.system.name)
+    } else {
+        "boot, thread entry and three ticks".into()
+    };
     let summary = format!(
-        "PASS SSRTOS boot, thread entry and three ticks on {machine} ({})\n{visited}\n",
+        "PASS SSRTOS {test} on {machine} ({})\n{visited}\n",
         chip.simulation_scope
     );
     fs::write(b.out.join("simulation.log"), &summary)?;

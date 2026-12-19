@@ -27,3 +27,6 @@ entries = ["Probe_Worker"]
 stack_bytes = 1024
 objects = 1
 total_bytes = 1536
+
+[self_test]
+expected_faults = 0

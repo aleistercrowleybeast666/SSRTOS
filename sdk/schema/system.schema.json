@@ -43,6 +43,16 @@
     "name": {
       "type": "string"
     },
+    "self_test": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/SelfTest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "services": {
       "default": {
         "files": {},
@@ -613,6 +623,21 @@
         "reset",
         "dma"
       ]
+    },
+    "SelfTest": {
+      "description": "Opt into a terminal result via the simulation-only SVC. Omitting the table keeps the default boot and scheduler smoke test.",
+      "type": "object",
+      "required": [
+        "expected_faults"
+      ],
+      "properties": {
+        "expected_faults": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
     },
     "Services": {
       "type": "object",

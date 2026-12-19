@@ -24,3 +24,6 @@ stack_bytes = 2048
 entry = "probe_low"
 priority = 12
 stack_bytes = 2048
+
+[self_test]
+expected_faults = 0

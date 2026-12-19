@@ -8,7 +8,11 @@
     entry a1, 32
     movi a7, \number
     syscall
+    .if \number == 250
+    ill
+    .else
     retw
+    .endif
     .size \name, . - \name
 .endm
 veneer ss_kernel_time_now, 1

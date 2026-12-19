@@ -16,3 +16,6 @@ threads = [
     {entry = "Probe_High", priority = 2, stack_bytes = 1024, notify = true},
     {entry = "Probe_Low", priority = 18, stack_bytes = 1024}
 ]
+
+[self_test]
+expected_faults = 0

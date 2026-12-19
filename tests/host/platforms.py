@@ -55,7 +55,7 @@ def check_bsp(family, expected):
     assert "TICKS 3" in smoke["simulation"] and machine in smoke["simulation"]
     assert run("verify", base, "--simulation")["simulation"]
     live = run("test", probe)
-    assert "x256" in live["simulation"]
+    assert "RESULT 0 FAULTS 0" in live["simulation"]
     assert image(probe, "simulation")["simulation"]
     assert run("build", board)["image"] == "IMAGE_CONSISTENT"
     detail = image(board)

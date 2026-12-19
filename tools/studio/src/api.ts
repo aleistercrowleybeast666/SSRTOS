@@ -14,8 +14,19 @@ export type Thread = {
   wcet_ticks: number | null
   notify: boolean
 }
-export type Port = { name: string; direction: 'Input' | 'Output'; data_type: string; accepts: string[] }
-export type Grant = { device: string; rights: string[]; first: number; last: number; exclusive: boolean }
+export type Port = {
+  name: string
+  direction: 'Input' | 'Output'
+  data_type: string
+  accepts: string[]
+}
+export type Grant = {
+  device: string
+  rights: string[]
+  first: number
+  last: number
+  exclusive: boolean
+}
 export type Ipc = {
   name: string
   kind: string
@@ -88,6 +99,7 @@ export type Model = {
     mode: 'Standard' | 'Protected'
     kernel: Json
     build: Json
+    self_test?: { expected_faults: number }
     apps: App[]
     windows: Slot[]
     connections: Link[]

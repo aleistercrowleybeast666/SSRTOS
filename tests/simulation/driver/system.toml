@@ -15,3 +15,6 @@ permissions = [
  {device="USART2",rights=["read","write"]},
  {device="FLASH",rights=["read"],first=134217728,last=134217731}
 ]
+
+[self_test]
+expected_faults = 0

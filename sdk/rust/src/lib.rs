@@ -46,6 +46,17 @@ fn checked(status: i32) -> Result {
         Err(Error(status))
     }
 }
+/// Terminate a simulated firmware self-test with a numeric status.
+/// Available only under the builder's simulation configuration.
+#[cfg(ss_simulation)]
+pub fn finish_test(code: u32) -> ! {
+    extern "C" {
+        fn ss_arch_simulation_end(code: u32) -> !;
+    }
+    // SAFETY: the ABI accepts any u32 and does not borrow user memory.
+    unsafe { ss_arch_simulation_end(code) }
+}
+
 pub fn now() -> u32 {
     unsafe { ss_kernel_time_now() }
 }

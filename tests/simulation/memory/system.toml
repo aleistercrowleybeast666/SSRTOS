@@ -52,3 +52,6 @@ flash_bytes = 32768
 ram_bytes = 8192
 recovery = "stop_app"
 threads = [{entry="guard_write_main",priority=5,stack_bytes=2048}]
+
+[self_test]
+expected_faults = 4

@@ -128,3 +128,6 @@ length_ticks = 60
 app = "supervisor"
 start_ticks = 240
 length_ticks = 60
+
+[self_test]
+expected_faults = 0

@@ -29,6 +29,7 @@ def main():
     run("python", "tests/host/platforms.py")
     run("python", "tests/host/amp.py")
     run("python", "tests/host/esp.py")
+    run("python", "tests/host/self_test.py")
     run(cli, "build", "examples/minimal")
     decoder = ROOT / "target" / ("max6675.exe" if os.name == "nt" else "max6675")
     run("gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Iexamples/driver",
