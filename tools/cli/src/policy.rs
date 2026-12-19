@@ -136,8 +136,9 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
         let objcopy = text(&super::bare::objcopy()?);
         return Ok(json!({"policy":"experimental-standard","tools":{
             "rustc":command("rustc",&["-vV"])?,"objcopy":command(&objcopy,&["--version"])?,
-            "gcc":if cc {Some(command("riscv32-esp-elf-gcc",&["--version"])?)} else {None},
-            "qemu":if sim{Some(command("qemu-system-riscv32",&["--version"])?)}else{None}},
+            "gcc":if cc {Some(command(&crate::esp::rvcc(),&["--version"])?)} else {None},
+            "packer":if p.chip()?.driver.starts_with("esp32"){Some(command(&crate::esp::packer(),&["version"])?)}else{None},
+            "qemu":if sim{Some(command(&crate::esp::qemu(p.chip()?.driver),&["--version"])?)}else{None}},
             "environment_keys":overrides}));
     }
     let versions = json!({

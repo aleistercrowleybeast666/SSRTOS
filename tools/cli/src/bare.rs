@@ -172,7 +172,13 @@ static JOBS:[Job;COUNT]=MAP.jobs();
         "shared_bus_latency":null,"max_ipi_latency":null,"wireless_enabled":false}),
     )?;
     fs::write(out.join("bindings.rs"), source)?;
-    fs::copy(b.root.join("platform/virt/link.ld"), out.join("link.ld"))?;
+    fs::copy(
+        b.root.join(match chip.driver {
+            "esp32c3" => "platform/esp32/c3/link.ld",
+            _ => "platform/virt/link.ld",
+        }),
+        out.join("link.ld"),
+    )?;
     Ok(())
 }
 
@@ -203,7 +209,13 @@ pub(super) fn compile(b: &mut Builder) -> Fallible<Value> {
             } else {
                 let mut options = vec![
                     "-std=c11".to_owned(),
-                    "-march=rv32imac_zicsr".into(),
+                    if b.p.chip()?.driver == "esp32c3" {
+                        "-march=rv32imc_zicsr"
+                    } else {
+                        "-march=rv32imac_zicsr"
+                    }
+                    .into(),
+                    format!("-DSS_SIMULATION={}", u8::from(b.sim)),
                     "-mabi=ilp32".into(),
                     "-ffreestanding".into(),
                     "-fno-common".into(),
@@ -222,7 +234,7 @@ pub(super) fn compile(b: &mut Builder) -> Fallible<Value> {
                     format!("-O{}", b.p.system.build.opt),
                 ];
                 options.extend(["-c".into(), text(&source), "-o".into(), format!("{name}.o")]);
-                b.run("riscv32-esp-elf-gcc", &options)?;
+                b.run(&crate::esp::rvcc(), &options)?;
             }
         }
     }
@@ -234,6 +246,10 @@ pub(super) fn compile(b: &mut Builder) -> Fallible<Value> {
     )?;
     let convert = text(&objcopy()?);
     for (format, ext) in [("binary", "bin"), ("ihex", "hex")] {
+        if ext == "bin" && b.p.chip()?.driver.starts_with("esp32") {
+            crate::esp::pack(b)?;
+            continue;
+        }
         b.run(
             &convert,
             &[
@@ -255,6 +271,9 @@ pub(super) fn compile(b: &mut Builder) -> Fallible<Value> {
 }
 
 pub(super) fn simulate(b: &Builder) -> Fallible<String> {
+    if b.p.chip()?.driver.starts_with("esp32") {
+        return crate::esp::simulate(b);
+    }
     let log = b.out.join("simulation.log");
     let file = fs::File::create(&log)?;
     let mut child = Command::new("qemu-system-riscv32")

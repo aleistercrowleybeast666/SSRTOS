@@ -163,6 +163,12 @@ fn markdown(report: &Value) -> String {
             .replace("Flash 编程内容", "仿真代码与常量")
             .replace("运行时结构体", "栈以外的可写段");
     }
+    if flash["rom_boot_image"] == true {
+        md = md.replace("运行时结构体", "数据段扣除栈区");
+        md += &format!("ROM 启动镜像使用两段装载。IRAM 基址 `0x{:08X}`，代码占 {} / {} 字节。DRAM 容量 {} 字节。HEX 对应 RAM 地址，BIN 使用带校验的 ROM 格式。\n\n",
+            ram["iram_base"].as_u64().unwrap_or_default(),ram["iram_loaded"],ram["iram_capacity"],ram["dram_capacity"]);
+        md += "仅支持可信 Standard 线程。未集成无线协议栈，未检查外部 Flash、引脚、启动配置、看门狗和实际时钟。禁止据此推断实板可用性。\n\n";
+    }
     let cache = &image["cache"];
     md += &format!(
         "处理器 {}，外部中断向量 {} 个。Flash 基址 `0x{:08X}`，RAM 基址 `0x{:08X}`，硬件选区 {}。\n\n",
@@ -171,7 +177,9 @@ fn markdown(report: &Value) -> String {
         image["ram_bank"].as_str().unwrap_or("unknown")
     );
     if image["cores"].as_u64().unwrap_or_default() > 1 {
-        md = md.replace("Flash 基址", "代码基址");
+        if flash["simulated_code_memory"] == true {
+            md = md.replace("Flash 基址", "代码基址");
+        }
         md += "## 静态分核\n\n|应用|CPU|线程|栈起点|\n|---|---:|---|---|\n";
         for a in image["applications"].as_array().unwrap() {
             for t in a["threads"].as_array().unwrap() {

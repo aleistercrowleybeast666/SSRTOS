@@ -43,7 +43,10 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
     let mut missing = Vec::<String>::new();
     let mut candidates = vec!["core", "kernel", "comm", "app", "sdk/c", "sdk/rust"];
     if let Some(c) = chip {
-        if c.driver == "rvvirt" {
+        if c.driver.starts_with("esp32") {
+            candidates.extend(["arch/riscv", "platform/esp32"]);
+            missing.push("no wireless, board or production boot validation".into());
+        } else if c.driver == "rvvirt" {
             candidates.extend(["arch/riscv", "platform/virt", "multicore"]);
             missing.push(
                 "QEMU-only shared memory and CLINT, no physical board or wireless component".into(),
@@ -183,7 +186,9 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
     project::create(
         root,
         dir,
-        if part == "QEMU_RV32_VIRT" {
+        if part == "ESP32C3" {
+            "esp32c3"
+        } else if part == "QEMU_RV32_VIRT" {
             "amp"
         } else {
             "minimal"

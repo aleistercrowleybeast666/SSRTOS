@@ -17,6 +17,13 @@ impl Project {
                 "experimental profile uses a fixed memory layout and no external devices",
             ));
         }
+        if chip.driver == "esp32c3" && !1_000_000u32.is_multiple_of(s.kernel.tick_hz) {
+            return Err(error(
+                "SS330",
+                "kernel.tick_hz",
+                "TIMG0 requires an exact microsecond interval",
+            ));
+        }
         if s.kernel.tickless
             || s.kernel.recovery
             || s.kernel.enforce_permissions

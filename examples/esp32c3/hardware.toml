@@ -1,0 +1,7 @@
+version = 1
+mcu = "ESP32C3"
+package = "QFN32"
+board = "Reference-RAM"
+cpu_hz = 40000000
+flash_bytes = 2097152
+ram_bytes = 131072

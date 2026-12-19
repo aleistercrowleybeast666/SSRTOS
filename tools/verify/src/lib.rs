@@ -2,6 +2,7 @@
 //! Does not trust a build summary, generated Rust, linker map or compiler log.
 #![forbid(unsafe_code)]
 mod bare;
+mod esp;
 mod hex;
 mod image;
 mod tables;

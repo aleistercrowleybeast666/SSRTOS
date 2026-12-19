@@ -1,0 +1,20 @@
+version = 1
+name = "c3_mixed"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+quantum_ticks = 1
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "probe"
+cpu = 0
+sources = ["primary.c", "worker.rs"]
+threads = [
+    {entry = "Primary_Run", priority = 2, stack_bytes = 2048, notify = true},
+    {entry = "Work_Run", priority = 19, stack_bytes = 2048, notify = true}
+]

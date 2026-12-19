@@ -81,3 +81,7 @@ SS210 校验、CLI、桌面与 VS Code 共用 H743 SDRAM 规划。控制器接�
 ## M2 · 双核 RV32 真实异常切换、核间中断与 CLI 闭环
 
 QEMU virt 以两颗 hart、独立异常栈和 CLINT 运行。双向队列与固定块完成 512 轮收发，两个寄存器探针、通知权限、等待超时、并行窗口和错误 CPU 归属反例通过。三次 BIN 一致。当前示例代码映像 16020 B、数据及栈 43008 B。工作区 90 项 Rust 测试、Clippy、F407 恢复和混合应用、桌面与 Edge 端到端通过。仅支持实验 Standard，模拟机没有物理 Flash、PMP 隔离或实板证据。下一步 ESP32-C3 与 S3 裸机。
+
+## M3 · ESP32-C3 裸机移植与双路径启动
+
+C/Rust 混合示例的普通构建为 11648 B ROM 文件、33008 B 片上 RAM 含装载代码和栈。Espressif QEMU 从 ELF 和模拟 Flash 经 ROM 启动均通过，覆盖独立定时器抢占、超时和 256 次通知往返。CLI、11 个镜像反例、错误配置、双核 RV32 回归和 Clippy 通过。见 [移植说明](PORTING.md)。未经实板验证，未集成无线，未声称正式 Protected。下一步 Xtensa S3 基础适配与多核边界。

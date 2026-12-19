@@ -7,16 +7,27 @@ pub(super) fn inspect(p: &Project, out: &Path, simulation: bool) -> Result<Value
     let s = &p.system;
     let h = &p.hardware;
     let chip = p.chip()?;
+    let c3 = chip.driver == "esp32c3";
     check(
-        chip.driver == "rvvirt" && simulation && s.mode == Mode::Standard,
+        (c3 || chip.driver == "rvvirt" && simulation) && s.mode == Mode::Standard,
         "invalid RV32 profile",
     )?;
-    let code = chip.flash..chip.flash + h.flash_bytes;
+    let flash = chip.flash..chip.flash + h.flash_bytes;
+    let code = if c3 {
+        0x4038_0000..0x403a_0000
+    } else {
+        flash.clone()
+    };
     let ram = chip.ram..chip.ram + h.ram_bytes;
     let kernel_stacks = 16_384 * u32::from(chip.cores());
     let bottom = ram.end - kernel_stacks;
     let elf = fs::read(out.join("firmware.elf"))?;
-    let main = Image::read_for(&elf, code.clone(), ram.start..bottom, Architecture::Riscv32)?;
+    let load = if c3 {
+        ram.start..code.end
+    } else {
+        code.clone()
+    };
+    let main = Image::read_for(&elf, load.clone(), ram.start..bottom, Architecture::Riscv32)?;
     check(
         main.entry == code.start && main.symbol("_start")? == code.start,
         "RV32 boot",
@@ -33,6 +44,13 @@ pub(super) fn inspect(p: &Project, out: &Path, simulation: bool) -> Result<Value
         main.symbol("__kernel_top")? == ram.end && main.symbol("__kernel_bottom")? == bottom,
         "RV32 private kernel stacks",
     )?;
+    if c3 {
+        check(
+            code.end - 0x70_0000 <= ram.start,
+            "C3 IRAM and DRAM aliases",
+        )?;
+        esp::c3_vectors(&main, trap)?;
+    }
     let config = main.section(".ss_config")?;
     let total = s.apps.iter().map(|a| a.threads.len()).sum::<usize>();
     check(
@@ -58,7 +76,11 @@ pub(super) fn inspect(p: &Project, out: &Path, simulation: bool) -> Result<Value
             && limit <= bottom
             && limit > base
             && main.address(".stacks")? == base
-            && main.symbol("__boot_word")?.checked_add(16) == Some(base),
+            && if c3 {
+                main.symbol("__bss_end")? == base
+            } else {
+                main.symbol("__boot_word")?.checked_add(16) == Some(base)
+            },
         "RV32 stack extent",
     )?;
     let (mut count, mut offset) = (0, 0u32);
@@ -91,19 +113,31 @@ pub(super) fn inspect(p: &Project, out: &Path, simulation: bool) -> Result<Value
         "RV32 user and idle stack layout",
     )?;
     let bin = fs::read(out.join("firmware.bin"))?;
-    check(main.expected == bin, "RV32 binary differs from ELF")?;
+    let (bank, iram, rom, programmed) = if c3 {
+        let used = esp::inspect(&main, &bin, 5, code.clone(), ram.start..bottom)?;
+        ("IRAM + DRAM", used, code.end - code.start, bin.len())
+    } else {
+        check(main.expected == bin, "RV32 binary differs from ELF")?;
+        ("QEMU RAM", 0, 0, main.occupied())
+    };
     let hex_file = fs::read_to_string(out.join("firmware.hex"))?;
-    hex::verify(&hex_file, code.start, &bin, &main.present, main.entry)?;
-    let programmed = main.present.iter().filter(|&&v| v).count();
+    hex::verify(
+        &hex_file,
+        load.start,
+        &main.expected,
+        &main.present,
+        main.entry,
+    )?;
     Ok(
-        json!({"outcome":"IMAGE_CONSISTENT","simulation":simulation,"cpu":chip.cpu,"cores":chip.cores(),"interrupts":0,
-        "entry":main.entry,"fpu":null,"trap":trap,"applications":apps,"segments":main.spans,"ram_bank":"QEMU RAM",
+        json!({"outcome":"IMAGE_CONSISTENT","simulation":simulation,"cpu":chip.cpu,"cores":chip.cores(),"interrupts":chip.irq_count,
+        "entry":main.entry,"fpu":null,"trap":trap,"applications":apps,"segments":main.spans,"ram_bank":bank,
         "elf_sha256":hash(&elf),"bin_sha256":hash(&bin),"hex_sha256":hash(hex_file.as_bytes()),
         "configuration_sha256":hash(&serde_json::to_vec(p)?),
-        "flash":{"base":code.start,"capacity":h.flash_bytes,"programmed_bytes":programmed,
-            "kernel_limit":code.end,"raw_bin_bytes":bin.len(),"padding_bytes":bin.len()-programmed,
-            "simulated_code_memory":true,"headroom_before_partitions":h.flash_bytes as usize-bin.len()},
-        "ram":{"base":ram.start,"capacity":h.ram_bytes,"loaded_or_reserved":main.ram+kernel_stacks,
+        "flash":{"base":flash.start,"capacity":h.flash_bytes,"programmed_bytes":programmed,
+            "kernel_limit":flash.end,"raw_bin_bytes":bin.len(),"padding_bytes":bin.len()-programmed,
+            "simulated_code_memory":!c3,"rom_boot_image":c3,"headroom_before_partitions":h.flash_bytes as usize-bin.len()},
+        "ram":{"base":ram.start,"capacity":h.ram_bytes+rom,"loaded_or_reserved":main.ram+kernel_stacks+iram,
+            "dram_capacity":h.ram_bytes,"iram_capacity":rom,"iram_loaded":iram,"iram_base":if c3 {Some(code.start)} else {None},
             "kernel_headroom":bottom-limit,"thread_stacks":offset,"idle_stack":idle,"application_partitions":0,
             "msp":kernel_stacks,"compiler_layout":{"runtime":main.ram-offset-idle,"stacks":offset+idle,"services":0}},
         "trusted_machine_mode":true,"hardware_verified":false,"verified_protected":false}),

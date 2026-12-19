@@ -14,6 +14,9 @@ use ss_kernel::{
     time::{Job, Limit, Schedule, Window},
     Wake, NOTIFY_KEY,
 };
+#[cfg(ss_esp32c3)]
+#[path = "../../platform/esp32/c3/board.rs"]
+mod board;
 #[cfg(ss_rvvirt)]
 #[path = "../../platform/virt/board.rs"]
 mod board;
@@ -122,6 +125,14 @@ impl Processor {
     fn current(&self) -> usize {
         self.local.scheduler().current().map_or(IDLE, usize::from)
     }
+    fn timer(&mut self, cpu: usize) {
+        if self.clock.advance(cpu) {
+            self.elapsed = self.elapsed.wrapping_add(1);
+            if self.local.tick().is_err() {
+                board::finish(0x401)
+            }
+        }
+    }
     fn call(&mut self, id: usize, f: &Frame) -> Ss<u32> {
         if id == IDLE {
             return Err(SsResult::Context);
@@ -228,17 +239,15 @@ unsafe extern "C" fn ss_arch_trap(cpu: usize, incoming: *const Frame, cause: u32
         11 => {
             f.pc = f.pc.wrapping_add(4); // ecall has no compressed form
             f.r[10] = p.call(id, &f).unwrap_or_else(|e| e as u32);
+            // Drain a level already asserted while MIE was masked. The
+            // Espressif QEMU matrix can leave it pending across mret.
+            // advance() consumes a latched alarm at most once.
+            #[cfg(ss_esp32c3)]
+            p.timer(cpu);
         }
         #[cfg(ss_rvvirt)]
         0x80000003 => p.interrupt(board::acknowledge(cpu)),
-        board::TIMER_IRQ => {
-            if p.clock.advance(cpu) {
-                p.elapsed = p.elapsed.wrapping_add(1);
-                if p.local.tick().is_err() {
-                    board::finish(0x401)
-                }
-            }
-        }
+        board::TIMER_IRQ => p.timer(cpu),
         _ => board::finish(0x300 + (cause & 255)),
     }
     frames[id] = f;

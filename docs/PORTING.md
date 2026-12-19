@@ -120,3 +120,25 @@ Get-Content .ss/port/sdram.json
 - sdcr_mask_value 和 sdtr_mask_value 每项为掩码和写入值，两项依次对应 Bank 1、2。Bank 2 仍使用 Bank 1 的公共位。sdrtr_count 为未移位计数。命令按时钟启用、上电等待、全部预充电、连续 8 次自动刷新、装载模式寄存器、设置刷新计数的顺序执行。模式为顺序访问、突发长度 1、单次写。一个步骤失败立即终止。
 
 [无堆初始化顺序与控制器接口](../platform/stm32/src/sdram.rs) 可供编写板级适配器时使用。适配器需要实现供电和复位前提、FMC 时钟和引脚、寄存器掩码、带超时的命令完成判断及可靠延时等。完成控制器初始化后还要验证地址线、数据线、刷新保持、高温、缓存属性、DMA 并发和系统复位。SDK 默认不调用板外初始化，不猜测封装布线，不创建 MPU 授权，不分配链接空间。工具输出始终列出 linked_bytes 为 0。试算仅支持一个器件，不能叠加两份独立试算配置双 Bank。
+
+## ESP32-C3 实验裸机
+
+```powershell
+. .\scripts\env.ps1
+.\scripts\setup-esp.ps1 -Packages esptool,qemu-riscv32,riscv32-esp-elf
+rustup target add riscv32imc-unknown-none-elf
+ss doctor
+ss build examples/esp32c3
+ss verify examples/esp32c3
+ss test examples/esp32c3
+ss verify examples/esp32c3 --simulation
+python tests/host/esp.py
+```
+
+Windows x64 默认使用 D:\Tools\Environment\Espressif。设置 SS_TOOLS 可替换父目录，SS_ESP_TOOLS 可指定运行时工具子目录。脚本使用 CPython 3.14 以及独立 venv，按 [IDF 工具清单](https://github.com/espressif/esp-idf/blob/v5.5.2/tools/tools.json) 固定交叉 GCC 和 Espressif QEMU，下载项带 SHA-256。esptool 5.1.0 仅用于版本查询和离线 elf2image。生成镜像和测试都不打开设备。其他主机需自行提供同版本工具，可指定 SS_ESPTOOL、SS_ESP_RISCV_GCC 与 SS_ESP_QEMU_C3。仿真要求 QEMU 含 esp32c3 机型。
+
+- 使用同一个 Rust CoreState 和 RV32 整数异常入口。单核、可信 M 模式、不需要原子读改写扩展。硬件配置的 40 MHz 表示参考晶振，CPU 实际频率、Flash 芯片及启动状态尚待确认。静态线程支持睡眠、抢占、退出、时间片、应用内通知、固定预算和时间窗。端口连接、服务、扩展库、引脚驱动、PMP、动态配置和 Protected 未开放。
+- 入口 0x40380000，IRAM 前 128 KiB 存放指令，对应数据别名 0x3fc80000 至 0x3fc9ffff。DRAM 从 0x3fca0000 起使用 128 KiB，顶部保留 16 KiB 异常栈。保持两个物理区无重叠。参考 [C3 技术手册](https://documentation.espressif.com/esp32-c3_technical_reference_manual_en.pdf#page=94) 和 [寄存器定义](https://github.com/espressif/esp-idf/tree/v5.5.2/components/soc/esp32c3/register/soc)。
+- 通过 TIMG0 T0 以 40 分频计时，使用中断矩阵第 32 个源（从 0 编号）和 CPU 中断 1。异常过程中屏蔽嵌套。按 [QEMU C3 模型](https://github.com/espressif/qemu/blob/esp-develop-9.2.2-20250817/hw/riscv/esp32c3.c) 测试。等待通知时，低优先级线程在连续 440 万条循环指令内无系统调用，时钟仍须使高优先级线程恢复。系统调用临近返回时也检查已锁存的闹钟，防止屏蔽中断期间的事件在模拟器中滞留。长关中断区可能合并闹钟，不能从此测试得出最坏时延。
+- 校验器逐项解码 32 个入口跳转、ELF 程序头、线程表和稀疏 HEX。HEX 为 RAM 装载地址。BIN 为 [Espressif ROM 格式](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/firmware-image-format.html)，含两段、校验字节、摘要。两个段的内容必须逐字节等于 ELF。报告分别计算 ROM 文件、IRAM 和 DRAM。摘要只检测一致性。
+- 仿真先直接加载 ELF，再经芯片模型的 ROM 从临时 2 MiB Flash 模型加载 BIN。测试程序需在 SS_SIMULATION 条件下调用 ss_arch_simulation_end。两份 UART0 输出分别存入 .ss/simulation/qemu-ram.log 和 qemu-rom.log。普通构建不会通过 UART 写诊断，未接管无线、看门狗、eFuse 或板级电源。测试结束后终止本工具启动的仿真子进程。固件文件不能直接作为通用量产镜像。实板烧录、监控和调试命令拒绝实验机型。

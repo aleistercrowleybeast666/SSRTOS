@@ -108,6 +108,14 @@ pub const PROFILES: &[Chip] = &[
         simulation_scope:"Two RV32 harts in QEMU virt, M mode, coherent shared RAM, no physical MCU",
         driver:"rvvirt", gpio:[0;5],
     },
+    Chip {
+        mcu:"ESP32C3", package:"QFN32", cpu:"rv32imc",
+        target:"riscv32imc-unknown-none-elf",clock_hz:40_000_000,
+        flash:0,flash_bytes:2*1024*1024,ram:0x3fca_0000,ram_bytes:128*1024,
+        irq_count:31, fpu:None,mpu:false,protected_dev:false,simulation:Some("esp32c3"),
+        simulation_scope:"Espressif QEMU ESP32-C3, M mode, TIMG0, UART0. No radio, flash writing or board validation.",
+        driver:"esp32c3",gpio:[0;5],
+    },
 ];
 pub fn profile(name: &str) -> Option<&'static Chip> {
     PROFILES.iter().find(|c| c.mcu == name)
@@ -125,7 +133,7 @@ impl Chip {
         }
     }
     pub fn bare(&self) -> bool {
-        matches!(self.driver, "rvvirt")
+        matches!(self.driver, "rvvirt" | "esp32c3")
     }
     pub fn memory(&self, simulation: bool, bank: crate::RamBank) -> Mapping {
         if simulation && self.simulation == Some("mps2-an500") {

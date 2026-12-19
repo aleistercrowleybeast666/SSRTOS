@@ -5,6 +5,7 @@ mod bare;
 mod bench;
 mod build;
 mod editor;
+mod esp;
 mod evidence;
 mod gen;
 mod impact;
@@ -72,14 +73,44 @@ fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
         ("gdb", "arm-none-eabi-gdb", false),
         ("qemu", "qemu-system-arm", false),
         ("qemu_rv32", "qemu-system-riscv32", false),
-        ("riscv_gcc", "riscv32-esp-elf-gcc", false),
+        ("riscv_gcc", &*esp::rvcc(), false),
+        ("esptool", &*esp::packer(), false),
+        ("qemu_c3", &*esp::qemu("esp32c3"), false),
+        ("qemu_s3", &*esp::qemu("esp32s3"), false),
         ("python", "python", false),
         ("lean", "lean", false),
         ("openocd", "openocd", false),
     ] {
-        let item = version(tool);
+        let item = if key == "esptool" {
+            Command::new(tool)
+                .arg("version")
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .map(|o| {
+                    String::from_utf8_lossy(&o.stdout)
+                        .lines()
+                        .next()
+                        .unwrap_or("")
+                        .trim()
+                        .to_owned()
+                })
+        } else if matches!(key, "qemu_c3" | "qemu_s3") {
+            version(tool).filter(|_| {
+                esp::has_model(
+                    tool,
+                    if key == "qemu_c3" {
+                        "esp32c3"
+                    } else {
+                        "esp32s3"
+                    },
+                )
+            })
+        } else {
+            version(tool)
+        };
         if required && item.is_none() {
-            missing.push(tool)
+            missing.push(tool.to_owned())
         }
         data[key] = json!(item);
     }
@@ -100,7 +131,7 @@ fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
         });
     }
     if !targets["thumbv7em-none-eabihf"] {
-        missing.push("thumbv7em-none-eabihf")
+        missing.push("thumbv7em-none-eabihf".to_owned())
     }
     data["targets"] = json!(targets);
     data["missing_required"] = json!(missing);
