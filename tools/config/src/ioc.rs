@@ -1,0 +1,448 @@
+//! Read CubeMX key/value data without executing generators or HAL code.
+//! Only signals in the selected device database may become active routes.
+use crate::{chip, hardware, Device, Hardware};
+use serde::Serialize;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Serialize, Debug)]
+pub struct Note {
+    key: String,
+    line: usize,
+    value: String,
+    reason: String,
+}
+#[derive(Serialize, Debug)]
+pub struct Import {
+    pub hardware: Hardware,
+    pub requested_clocks: BTreeMap<String, String>,
+    pub interrupts: BTreeMap<String, String>,
+    pub dma: BTreeMap<String, String>,
+    pub parameters: BTreeMap<String, String>,
+    pub unknown: Vec<Note>,
+    pub conflicts: Vec<String>,
+    pub warnings: Vec<String>,
+    pub owner: &'static str,
+}
+type Fields = BTreeMap<String, (usize, String)>;
+
+fn fields(raw: &str) -> Result<Fields, String> {
+    let mut fields = Fields::new();
+    for (i, line) in raw.trim_start_matches('\u{feff}').lines().enumerate() {
+        let line = line.trim();
+        let n = i + 1;
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (key, value) = line
+            .split_once('=')
+            .ok_or_else(|| format!("SS610 line {n}: expected key=value"))?;
+        let key = key
+            .trim()
+            .replace("\\: ", ": ")
+            .replace("\\:", ":")
+            .replace("\\ ", " ");
+        if key.is_empty() || key.len() > 256 || value.len() > 65536 || fields.len() > 32768 {
+            return Err(format!("SS610 invalid or oversized IOC entry at line {n}"));
+        }
+        if let Some((old, _)) = fields.insert(key.clone(), (n, value.trim().replace("\\:", ":"))) {
+            return Err(format!("SS611 duplicate {key} at lines {old} and {n}"));
+        }
+    }
+    Ok(fields)
+}
+
+fn part(data: &Fields, selected: Option<&str>) -> Result<&'static chip::Chip, String> {
+    let mut chip = selected
+        .map(|name| {
+            chip::profile(name).ok_or_else(|| format!("SS612 unsupported selected part {name}"))
+        })
+        .transpose()?;
+    for key in ["Mcu.CPN", "Mcu.UserName", "Mcu.Name"] {
+        let Some((_, v)) = data.get(key) else {
+            continue;
+        };
+        if !v.starts_with("STM32") {
+            continue;
+        }
+        let matching = chip::PROFILES.iter().find(|c| {
+            c.mcu == v
+                || (v.ends_with('x')
+                    && c.mcu.len() == v.len()
+                    && c.mcu.starts_with(&v[..v.len() - 1]))
+        });
+        if let Some(known) = matching {
+            if chip.is_some_and(|c| c.mcu != known.mcu) {
+                return Err(format!("SS613 inconsistent model in {key}"));
+            }
+            chip = Some(known);
+        } else if key == "Mcu.CPN" || !v.contains('(') && !v.contains('x') && !v.contains('X') {
+            return Err(format!("SS612 unsupported part {v}"));
+        }
+    }
+    let chip = chip.ok_or("SS612 no supported unambiguous order code, specify --mcu")?;
+    for key in ["Mcu.Name", "Mcu.UserName"] {
+        if let Some((_, v)) = data.get(key) {
+            let prefix = v.split(['(', 'x', 'X']).next().unwrap_or_default();
+            if prefix.starts_with("STM32") && !chip.mcu.starts_with(prefix) {
+                return Err(format!("SS613 {key} disagrees with the selected MCU"));
+            }
+        }
+    }
+    if let Some((_, v)) = data.get("Mcu.Package") {
+        if v != chip.package {
+            return Err(format!("SS613 package {v} does not match {}", chip.mcu));
+        }
+    }
+    Ok(chip)
+}
+
+fn peripheral(name: &str) -> Device {
+    Device {
+        name: name.into(),
+        irq: None,
+        dma: None,
+        pins: vec![],
+        settings: BTreeMap::from([("init".into(), 0)]),
+    }
+}
+fn numbered(s: &str, prefix: &str) -> bool {
+    s.strip_prefix(prefix)
+        .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
+}
+fn gpio(pad: &str) -> Option<String> {
+    let bank = pad.strip_prefix('P')?.chars().next()?;
+    if ('A'..='E').contains(&bank) && pad.get(2..)?.parse::<u8>().ok()? < 16 {
+        Some(format!("GPIO{bank}"))
+    } else {
+        None
+    }
+}
+fn normalized(s: &str) -> &str {
+    match s {
+        "S_TIM2_CH1" | "S_TIM2_CH1_ETR" => "TIM2_CH1",
+        "SPI1_NSS" => "SPI1_CS",
+        "ADCx_IN0" => "ADC1_IN0",
+        "ADCx_IN1" => "ADC1_IN1",
+        _ => s,
+    }
+}
+
+pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Import, String> {
+    let data = fields(raw)?;
+    let chip = part(&data, selected)?;
+    let db = hardware::database(chip.mcu);
+    let mut import=Import{
+        hardware:chip.reference("IOC-review"),requested_clocks:BTreeMap::new(),interrupts:BTreeMap::new(),
+        dma:BTreeMap::new(),parameters:BTreeMap::new(),unknown:vec![],conflicts:vec![],
+        warnings:vec!["Review the exact part, PCB, reset clock and debugger before use. No HAL code imported.".into()],
+        owner:"Kernel owns SysTick, PendSV, SVC and vectors. SSRTOS initializes only devices with settings.init = 1.",
+    };
+    let mut devices = BTreeMap::new();
+    let mut requests = BTreeSet::new();
+    let mut ip = BTreeSet::new();
+    let mut used_irq = BTreeSet::new();
+    let mut pins = BTreeSet::new();
+    let mut streams = BTreeMap::new();
+    for (k, (line, v)) in &data {
+        let mut unknown = |reason: &str| {
+            import.unknown.push(Note {
+                key: k.clone(),
+                line: *line,
+                value: v.clone(),
+                reason: reason.into(),
+            })
+        };
+        if numbered(k, "Mcu.IP") {
+            ip.insert(v.clone());
+            if db.contains_key(v) {
+                devices.entry(v.clone()).or_insert_with(|| peripheral(v));
+            } else if !matches!(
+                v.as_str(),
+                "SYS" | "RCC" | "NVIC" | "GPIO" | "DMA" | "CORTEX_M4" | "CORTEX_M3" | "CORTEX_M7"
+            ) {
+                unknown("no IP driver for this part");
+            }
+            continue;
+        }
+        if matches!(
+            k.as_str(),
+            "Mcu.CPN"
+                | "Mcu.Name"
+                | "Mcu.UserName"
+                | "Mcu.Package"
+                | "Mcu.Family"
+                | "Mcu.PinsNb"
+                | "Mcu.IPNb"
+                | "File.Version"
+                | "MxCube.Version"
+                | "MxDb.Version"
+        ) || numbered(k, "Mcu.Pin")
+        {
+            continue;
+        }
+        if k.starts_with("RCC.") {
+            import.requested_clocks.insert(k.clone(), v.clone());
+            if matches!(
+                k.as_str(),
+                "RCC.HCLKFreq_Value"
+                    | "RCC.CortexFreq_Value"
+                    | "RCC.SYSCLKFreq_VALUE"
+                    | "RCC.SYSCLKFreq_Value"
+            ) {
+                match v.parse::<u32>() {
+                    Ok(clock) if clock != chip.clock_hz => {
+                        import.warnings.push(format!("{k} requests {clock} Hz, using supported reset clock {} Hz. Recalculate peripheral divisors.",chip.clock_hz));
+                        import
+                            .hardware
+                            .external
+                            .insert(format!("ioc.{k}"), v.clone());
+                    }
+                    Err(_) => unknown("expected clock in Hz"),
+                    _ => (),
+                }
+            } else if !k.contains("Freq") && !k.ends_with("_VALUE") {
+                unknown("clock-tree parameter requires manual clock review");
+            }
+            continue;
+        }
+        if let Some(irq) = k
+            .strip_prefix("NVIC.")
+            .and_then(|key| key.strip_suffix("_IRQn"))
+        {
+            import.interrupts.insert(irq.into(), v.clone());
+            if v.split(':').next() != Some("true") {
+                continue;
+            }
+            match irq {
+                "SysTick" | "PendSV" | "SVCall" | "SVC" => {
+                    import.warnings.push(format!("Reserved {irq} conflicts with HAL ownership, ignoring CubeMX handler and priority"));
+                }
+                "MemoryManagement" | "HardFault" | "UsageFault" | "BusFault" | "NonMaskableInt"
+                | "DebugMonitor" => (),
+                _ => {
+                    let name = match irq {
+                        "CAN1_RX0" => "CAN1",
+                        "TIM6_DAC" => "DAC",
+                        "ADC" => "ADC1",
+                        other => other,
+                    };
+                    if let Some(profile) = db.get(name) {
+                        if !used_irq.insert(profile.irq) {
+                            import
+                                .conflicts
+                                .push(format!("IRQ {} has multiple owners", profile.irq));
+                        }
+                        devices
+                            .entry(name.to_owned())
+                            .or_insert_with(|| peripheral(name))
+                            .irq = Some(profile.irq);
+                        import.warnings.push(format!(
+                            "IRQ {} mapped for {name}, no CubeMX ISR or NVIC priority installed",
+                            profile.irq
+                        ));
+                    } else if irq != "DMA1_Stream6" {
+                        unknown("IRQ not in driver database");
+                    }
+                }
+            }
+            continue;
+        }
+        if k.starts_with("Dma.") || k.starts_with("DMA.") {
+            import.dma.insert(k.clone(), v.clone());
+            let mut parts = k.split('.');
+            let request = parts.nth(1).unwrap_or("");
+            if k.ends_with(".Instance") {
+                if let Some(first) = streams.insert(v.clone(), request.to_owned()) {
+                    if first != request {
+                        import
+                            .conflicts
+                            .push(format!("DMA {v} requested by {first} and {request}"));
+                    }
+                }
+                if request == "USART2_TX"
+                    && v == "DMA1_Stream6"
+                    && db.get("USART2").and_then(|d| d.dma.as_deref())
+                        == Some("DMA1_Stream6_Channel4")
+                {
+                    requests.insert(("USART2", "DMA1_Stream6_Channel4"));
+                } else {
+                    unknown("DMA mapping not available");
+                }
+            } else if k.ends_with(".Channel") && request == "USART2_TX" {
+                if !matches!(v.as_str(), "DMA_CHANNEL_4" | "4") {
+                    import
+                        .conflicts
+                        .push("USART2_TX requires DMA channel 4".into());
+                }
+            } else if !numbered(request, "Request") && request != "RequestsNb" {
+                unknown("DMA parameter not applied by the fixed TX driver");
+            }
+            continue;
+        }
+        if let Some(label) = k.strip_suffix(".GPIO_Label") {
+            import
+                .hardware
+                .external
+                .insert(format!("label.{label}"), v.clone());
+            continue;
+        }
+        if let Some(name) = k.strip_suffix(".Signal") {
+            if name.starts_with("VP_SYS") && v.to_ascii_lowercase().contains("systick") {
+                import.warnings.push("CubeMX SYS timebase conflicts with the kernel SysTick. Configure a separate HAL timebase before integration.".into());
+                continue;
+            }
+            let pad = name.split(['-', ' ', '(']).next().unwrap_or("");
+            if !pins.insert(pad.to_owned()) {
+                import.conflicts.push(format!("duplicate pin {pad}"));
+                continue;
+            }
+            if matches!(pad, "PA13" | "PA14") {
+                if !matches!(
+                    v.as_str(),
+                    "SYS_JTMS-SWDIO" | "SYS_JTCK-SWCLK" | "SYS_SWDIO" | "SYS_SWCLK"
+                ) {
+                    import.conflicts.push(format!("reserved SWD pad {pad}"));
+                }
+                continue;
+            }
+            let signal = normalized(v);
+            let owner = if matches!(signal, "GPIO_Input" | "GPIO_Output") && chip.driver == "f407" {
+                gpio(pad)
+            } else {
+                db.iter()
+                    .find(|(_, d)| d.pins.get(pad).is_some_and(|s| s == signal))
+                    .map(|(name, _)| name.clone())
+            };
+            if let Some(owner) = owner {
+                import.hardware.pins.insert(pad.into(), signal.into());
+                devices
+                    .entry(owner.clone())
+                    .or_insert_with(|| peripheral(&owner))
+                    .pins
+                    .push(pad.into());
+                if v == "SPI1_NSS" {
+                    import
+                        .warnings
+                        .push("SPI1_NSS is mapped to software-controlled SPI1_CS".into());
+                }
+            } else {
+                unknown("unavailable pin/alternate function, retained as annotation only");
+                import
+                    .hardware
+                    .external
+                    .insert(format!("ioc.{pad}"), signal.into());
+            }
+            continue;
+        }
+        let instance = k.split('.').next().unwrap_or_default();
+        if db.contains_key(instance) {
+            let dev = devices
+                .entry(instance.into())
+                .or_insert_with(|| peripheral(instance));
+            import.parameters.insert(k.clone(), v.clone());
+            match k.as_str() {
+                "USART2.BaudRate" | "USART2.BaudRate_Value" => {
+                    if let Ok(baud @ 1200..=1_000_000) = v.parse::<u32>() {
+                        dev.settings.insert("baud".into(), baud);
+                    } else {
+                        import
+                            .conflicts
+                            .push(format!("invalid USART2 baud at line {line}"));
+                    }
+                }
+                "SPI1.CLKPolarity" | "SPI1.CLKPhase" => {
+                    let mode = dev.settings.entry("mode".into()).or_default();
+                    match v.as_str() {
+                        "SPI_POLARITY_HIGH" => *mode |= 2,
+                        "SPI_PHASE_2EDGE" => *mode |= 1,
+                        "SPI_POLARITY_LOW" | "SPI_PHASE_1EDGE" => (),
+                        _ => unknown("not a supported SPI mode"),
+                    }
+                }
+                "CAN1.Mode" if matches!(v.as_str(), "CAN_MODE_NORMAL" | "CAN_MODE_LOOPBACK") => {
+                    dev.settings
+                        .insert("external".into(), (v == "CAN_MODE_NORMAL") as u32);
+                }
+                _ => unknown("peripheral property requires explicit driver review"),
+            }
+        } else {
+            unknown("unmapped CubeMX property");
+        }
+    }
+    if ip.iter().any(|id| id.starts_with("ADC") && id != "ADC1")
+        && data.values().any(|(_, v)| v.starts_with("ADCx_"))
+    {
+        import
+            .conflicts
+            .push("ambiguous ADC instance, select a single explicit ADC route".into());
+    }
+    for &name in activate {
+        if let Some(dev) = devices.get_mut(name) {
+            dev.settings.insert("init".into(), 1);
+        } else {
+            import
+                .conflicts
+                .push(format!("cannot enable unrecognized or absent {name}"));
+        }
+    }
+    for (name, route) in requests {
+        let dev = devices
+            .entry(name.into())
+            .or_insert_with(|| peripheral(name));
+        if dev.settings["init"] == 1 {
+            dev.dma = Some(route.into());
+        } else {
+            import
+                .hardware
+                .external
+                .insert(format!("ioc.dma.{name}"), route.into());
+            import.warnings.push(format!(
+                "{route} preserved as inactive until {name} is explicitly enabled"
+            ));
+        }
+    }
+    import.hardware.devices = devices.into_values().collect();
+    if import
+        .hardware
+        .devices
+        .iter()
+        .any(|d| d.settings["init"] != 1)
+    {
+        import.warnings.push("Inactive devices retain pins but do not initialize hardware. Review settings before enabling.".into());
+    }
+    Ok(import)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const INPUT:&str="Mcu.CPN=STM32F407VGT6\nMcu.UserName=STM32F407VGTx\nMcu.Name=STM32F407V(E-G)Tx\nMcu.Package=LQFP100\nMcu.IP0=USART2\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\nUSART2.BaudRate=57600\nNVIC.USART2_IRQn=true\\:3\\:0\nDma.USART2_TX.0.Instance=DMA1_Stream6\nNVIC.SysTick_IRQn=true\\:0\\:0\n";
+    #[test]
+    fn no_automatic_init_or_dma() {
+        let p = parse(INPUT, None, &[]).unwrap();
+        assert_eq!(p.hardware.devices[0].settings["init"], 0);
+        assert_eq!(p.hardware.devices[0].dma, None);
+        assert_eq!(p.hardware.devices[0].irq, Some(38));
+        assert_eq!(p.hardware.devices[0].settings["baud"], 57600);
+        assert!(p.warnings.iter().any(|s| s.contains("SysTick")));
+        let p = parse(INPUT, None, &["USART2"]).unwrap();
+        assert_eq!(
+            p.hardware.devices[0].dma.as_deref(),
+            Some("DMA1_Stream6_Channel4")
+        );
+    }
+    #[test]
+    fn catches_ambiguity_and_resource_conflicts() {
+        assert!(parse("Mcu.Name=STM32F407V(E-G)Tx", None, &[]).is_err());
+        assert!(parse(&(INPUT.to_owned() + "PA2.Signal=GPIO_Output\n"), None, &[]).is_err());
+        let p = parse(
+            &(INPUT.to_owned()
+                + "PA13.Signal=GPIO_Output\nDma.SPI1_TX.0.Instance=DMA1_Stream6\nTool.X=Y"),
+            None,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(p.conflicts.len(), 2);
+        assert!(p.unknown.iter().any(|n| n.key == "Tool.X"));
+    }
+}

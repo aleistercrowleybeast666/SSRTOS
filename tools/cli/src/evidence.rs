@@ -94,6 +94,7 @@ fn output_hashes(out: &Path) -> Fallible<Digests> {
                         | "map"
                         | "d"
                         | "i"
+                        | "gdb"
                         | "rs"
                         | "S"
                         | "c"

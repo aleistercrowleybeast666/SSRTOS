@@ -21,3 +21,23 @@ Schema 由 Rust 类型导出，使用 `cargo run -p ss-config --bin ss-schema` �
 work_queue 为每应用槽数 0..16。watchdog_ticks 和 watchdog_apps 配合使用，启用时要求固定 tick。parameters 最多 32 项，owner 决定读写权，minimum、maximum、initial 均为 u32。filesystem 只启用随控制台编入的只读文件集，files 最多 16 个文件，每个不超过 512 UTF-8 字节。log 和 trace 默认关闭。
 
 Standard 的 Rust 应用可显式选择 libraries = ["fat", "udp", "update"] 的子集，生成器按应用用 Cargo.lock 独立编译 ss_extensions。未选功能不编入该库。Protected 拒绝这些尚未审定的第三方服务。静态 Shell 和内核服务在开发映像中仍然属于待审查代码。
+
+## 命令行及双向编辑
+
+运行 `ss help` 查看支持的选项。--json 在标准输出返回一个 UTF-8 对象，成功时 ok 为 true，结果在 data。失败时 ok 为 false，包含 code、message 与可空的 diagnostic。语法错误和线程字段错误可定位至值，跨字段约束定位至最接近的表。行列从 1 开始，列按 Unicode 字符计。退出码 0 表示成功，2 表示结构化配置错误，4 表示其他 SS4xx 验证或证据错误，1 表示其他错误。未知或重复选项拒绝执行。
+
+|命令|用途|
+|---|---|
+|doctor --strict、catalog|检查工具、已装 Rust 目标，列出可用模板、芯片及生成的 JSON Schema|
+|new 路径 模板|从 examples 的独立工程新建，目标必须为空|
+|editor 工程|读取两份原文 raw、归一化 model、分区及 revision。语法损坏仍返回原文和 diagnostic|
+|draft 工程、save 工程|从标准输入读取 revision 与 raw 或 model。可附带上次有效的 base 原文来保留尚未写盘的注释。draft 只预览，save 校验后保存|
+|scaffold 工程|预览尚无源文件的单文件应用，--apply 仅创建新源文件，不重写已有代码。多文件、动态、定制命令需手工指定入口|
+|configure、validate|读取和检查两份文件。configure 展开默认值，validate 适合持续集成|
+|generate、build、test|生成配置表，构建真实固件，或单独构建仿真固件并运行|
+|analyze、verify、impact、report|查询调度或资源、复核结果、检查变更及读取报告，可加 --simulation|
+|flash、debug、monitor|默认只打印预演计划，需显式确认才能接触硬件|
+
+编辑器保存时复查磁盘 revision，拒绝覆盖外部改动。两个原文件保留在工程 .ss/backups 中。每个文件单独原子替换，第二个失败会尝试恢复第一个。跨文件不提供断电事务。修改普通字段时尽量保留原格式与注释。增加或删除复杂表可能触发单文件重新排版，建议通过版本控制审阅差异。配置内容应为 UTF-8，每个文件最多 4 MiB。
+
+`ss migrate 工程` 只预览，可加 --apply。V0 是明确的兼容输入约定，必须显式标为 version 或 schema_version 等于 0。转换 clock_hz、flash_kib、ram_kib、tick_rate_hz、opt_level 与线程 stack_words，KiB 乘 1024，字长按 32 位处理。冲突字段、未知版本、数值溢出和未满足 v1 约束都会中止。不推断缺失的模式与权限。v1 重复迁移保持不变。

@@ -1,17 +1,23 @@
 mod analysis;
 mod apps;
+mod args;
+mod bench;
 mod build;
+mod editor;
 mod evidence;
 mod gen;
 mod impact;
 mod inputs;
+mod ioc;
 mod metadata;
 mod output;
 mod partition;
 mod policy;
+mod port;
 mod project;
 mod proof;
 mod services;
+mod smoke;
 use serde_json::{json, Value};
 use ss_config::Project;
 use std::{
@@ -43,81 +49,203 @@ fn version(tool: &str) -> Option<String> {
     if !o.status.success() {
         return None;
     }
-    Some(String::from_utf8_lossy(&o.stdout).lines().next()?.into())
+    let bytes = if o.stdout.is_empty() {
+        o.stderr
+    } else {
+        o.stdout
+    };
+    Some(String::from_utf8_lossy(&bytes).lines().next()?.into())
 }
-fn execute(args: &[String]) -> Fallible<Value> {
-    let command = args.first().map(String::as_str).unwrap_or("help");
-    let dir = args
-        .iter()
-        .skip(1)
-        .find(|a| !a.starts_with("--"))
-        .map(Path::new)
-        .unwrap_or(Path::new("."));
+fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
+    let mut data =
+        json!({"sdk":build::text(root),"ss":env!("CARGO_PKG_VERSION"),"protected_release":false});
+    let mut missing = Vec::new();
+    for (key, tool, required) in [
+        ("rustc", "rustc", true),
+        ("cargo", "cargo", true),
+        ("arm", "arm-none-eabi-gcc", true),
+        ("ld", "arm-none-eabi-ld", true),
+        ("objcopy", "arm-none-eabi-objcopy", true),
+        ("nm", "arm-none-eabi-nm", true),
+        ("size", "arm-none-eabi-size", true),
+        ("gdb", "arm-none-eabi-gdb", false),
+        ("qemu", "qemu-system-arm", false),
+        ("python", "python", false),
+        ("lean", "lean", false),
+        ("openocd", "openocd", false),
+    ] {
+        let item = version(tool);
+        if required && item.is_none() {
+            missing.push(tool)
+        }
+        data[key] = json!(item);
+    }
+    let mut targets = std::collections::BTreeMap::new();
+    for chip in ss_config::chip::PROFILES {
+        targets.entry(chip.target).or_insert_with(|| {
+            Command::new("rustc")
+                .args(["--target", chip.target, "--print", "target-libdir"])
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .and_then(|o| std::fs::read_dir(String::from_utf8_lossy(&o.stdout).trim()).ok())
+                .is_some_and(|entries| {
+                    entries
+                        .flatten()
+                        .any(|e| e.file_name().to_string_lossy().starts_with("libcore-"))
+                })
+        });
+    }
+    if !targets["thumbv7em-none-eabihf"] {
+        missing.push("thumbv7em-none-eabihf")
+    }
+    data["targets"] = json!(targets);
+    data["missing_required"] = json!(missing);
+    data["standard_ready"] = missing.is_empty().into();
+    if strict && !missing.is_empty() {
+        return Err(format!("SS004 missing build tools: {}", missing.join(", ")).into());
+    }
+    Ok(data)
+}
+
+const USAGE: &str = r#"SSRTOS 0.1  –  Static & Stable Real-Time Operating System
+
+ss new <folder> [template]                        ss catalog
+ss doctor [--strict]                              ss version
+ss configure | validate | clean [project]
+ss editor | draft | save [project]                draft/save read JSON from stdin
+ss scaffold [project] [--apply]                   create missing single-source app starters
+ss migrate [project] [--apply]                    v0 to v1, default preview
+ss generate | build | test [project] [--protected-dev]
+ss analyze | verify | report | impact [project] [--simulation] [--protected-dev]
+ss import-ioc <file.ioc> [project] [--mcu <part>] [--enable A,B] [--out <new.toml> | --apply]
+ss port new <folder> [--mcu <part>] [--level pcb|part|family|arch]
+ss port inspect | generate | check | test | report [project] [--svd <file>]
+ss flash | debug [project] [--probe <serial>] [--execute --confirm <MCU@board>]
+ss monitor [project] [--port <name>] [--baud <rate>] [--seconds <n>] [--send <line>] [--expect <text>] [--execute --confirm <MCU@board>]
+
+All commands accept --json. Omitted project means the current directory.
+Hardware operations are dry runs until --execute and explicit identity confirmation.
+Protected development builds and live sessions require --protected-dev. Official Protected is unavailable."#;
+
+fn firmware(root: &Path, dir: &Path, command: &str, dev: bool) -> Fallible<Value> {
+    let mut builder =
+        build::Builder::new(root, dir, command == "test", dev, command == "generate")?;
+    let inputs = inputs::capture(&builder.root, &builder.dir, builder.sim)?;
+    builder.generate()?;
+    if command == "generate" {
+        output::publish(&builder.out, &builder.destination)?;
+        return Ok(
+            json!({"output":build::text(&builder.destination),"compiled":false,"verified_protected":false}),
+        );
+    }
+    let mut report = builder.compile()?;
+    let result = if command == "test" {
+        Some(builder.simulate()?)
+    } else {
+        None
+    };
+    evidence::complete(&builder, inputs, &mut report, result.as_deref())?;
+    if let Some(log) = result {
+        report["simulation"] = log.into();
+    }
+    output::publish(&builder.out, &builder.destination)?;
+    Ok(report)
+}
+
+fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
+    use args::Args;
+    let command = argv.first().map(String::as_str).unwrap_or("help");
+    let list = argv.get(1..).unwrap_or_default();
+    let args = match command {
+        "help" | "--help" | "-h" => return Ok(json!({"usage":USAGE})),
+        "version" | "--version" | "-V" => {
+            return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
+        }
+        "import-ioc" => return ioc::import(&sdk()?, list),
+        "flash" | "monitor" | "debug" => return bench::run(&sdk()?, command, list, structured),
+        "port" => return port::run(&sdk()?, list),
+        "doctor" => Args::parse(list, &["--strict"], &[], 0, 0)?,
+        "new" => Args::parse(list, &[], &[], 1, 2)?,
+        "catalog" => Args::parse(list, &[], &[], 0, 0)?,
+        "generate" | "build" | "test" => Args::parse(list, &["--protected-dev"], &[], 0, 1)?,
+        "analyze" | "report" | "impact" | "verify" => {
+            Args::parse(list, &["--protected-dev", "--simulation"], &[], 0, 1)?
+        }
+        "migrate" | "scaffold" => Args::parse(list, &["--apply"], &[], 0, 1)?,
+        "editor" | "draft" | "save" | "validate" | "configure" | "clean" => {
+            Args::parse(list, &[], &[], 0, 1)?
+        }
+        _ => return Err(format!("SS002 unknown command {command}").into()),
+    };
+    let dir = args.dir();
+    let dev = args.has("--protected-dev");
     match command {
         "new" => project::create(
             &sdk()?,
             dir,
-            args.get(2).map(String::as_str).unwrap_or("minimal"),
+            args.words.get(1).copied().unwrap_or("minimal"),
         ),
         "clean" => project::clean(dir),
-        "doctor" => Ok(
-            json!({"sdk":sdk()?,"rustc":version("rustc"),"cargo":version("cargo"),
-            "arm":version("arm-none-eabi-gcc"),"qemu":version("qemu-system-arm"),"lean":version("lean")}),
-        ),
-        "help" | "--help" | "-h" => Ok(
-            json!({"usage":"ss new <folder> [template] | doctor | configure | validate | generate | build | test | clean [project] [--json]"}),
-        ),
-        "analyze" | "report" | "impact" | "verify" => evidence::query(
-            &sdk()?,
-            dir,
-            command,
-            args.iter().any(|v| v == "--simulation"),
-            args.iter().any(|v| v == "--protected-dev"),
-        ),
-        "validate" | "configure" => {
-            let p = Project::read(dir)?;
-            Ok(serde_json::to_value(p)?)
+        "catalog" => editor::catalog(&sdk()?),
+        "editor" | "draft" | "save" => editor::edit(dir, command),
+        "scaffold" => project::scaffold(dir, args.has("--apply")),
+        "migrate" => editor::migrate(dir, args.has("--apply")),
+        "doctor" => doctor(&sdk()?, args.has("--strict")),
+        "analyze" | "report" | "impact" | "verify" => {
+            evidence::query(&sdk()?, dir, command, args.has("--simulation"), dev)
         }
-        "generate" | "build" | "test" => {
-            let mut builder = build::Builder::new(
-                &sdk()?,
-                dir,
-                command == "test",
-                args.iter().any(|v| v == "--protected-dev"),
-                command == "generate",
-            )?;
-            let inputs = inputs::capture(&builder.root, &builder.dir, builder.sim)?;
-            builder.generate()?;
-            if command == "generate" {
-                output::publish(&builder.out, &builder.destination)?;
-                return Ok(json!({"output":builder.destination}));
-            }
-            let mut report = builder.compile()?;
-            let result = if command == "test" {
-                Some(builder.simulate()?)
-            } else {
-                None
-            };
-            evidence::complete(&builder, inputs, &mut report, result.as_deref())?;
-            if let Some(log) = result {
-                report["simulation"] = log.into();
-            }
-            output::publish(&builder.out, &builder.destination)?;
-            Ok(report)
+        "validate" | "configure" => Ok(serde_json::to_value(Project::read(dir)?)?),
+        "generate" | "build" | "test" => firmware(&sdk()?, dir, command, dev),
+        _ => unreachable!(),
+    }
+}
+
+fn human(command: &str, data: &Value) {
+    if let Some(usage) = data["usage"].as_str() {
+        println!("{usage}")
+    } else if matches!(command, "build" | "test") {
+        println!(
+            "{}   {}   {}",
+            data["status"].as_str().unwrap_or_default(),
+            data["image"].as_str().unwrap_or_default(),
+            data["elf"].as_str().unwrap_or_default()
+        );
+        println!(
+            "Flash {} B   RAM {} B   Impact {}",
+            data["flash_programmed"],
+            data["ram_reserved"],
+            data["impact"].as_str().unwrap_or_default()
+        );
+        if let Some(n) = data["lean_theorems"].as_u64() {
+            println!("Lean checked {n} theorems")
         }
-        _ => Err(format!("SS002 unknown command {command}").into()),
+        if let Some(log) = data["simulation"].as_str() {
+            println!("{}", log.trim())
+        }
+        println!("{}", data["report"].as_str().unwrap_or_default());
+    } else if command == "validate" {
+        println!(
+            "OK  {}  {}  {}  {} apps",
+            data["system"]["name"].as_str().unwrap(),
+            data["hardware"]["mcu"].as_str().unwrap(),
+            data["system"]["mode"].as_str().unwrap(),
+            data["system"]["apps"].as_array().unwrap().len()
+        );
+    } else {
+        println!("{}", serde_json::to_string_pretty(data).unwrap());
     }
 }
 fn main() -> ExitCode {
     let mut args: Vec<String> = env::args().skip(1).collect();
     let structured = args.iter().any(|a| a == "--json");
     args.retain(|a| a != "--json");
-    match execute(&args) {
+    match execute(&args, structured) {
         Ok(value) => {
             if structured {
                 println!("{}", json!({"ok":true,"data":value}));
             } else {
-                println!("{}", serde_json::to_string_pretty(&value).unwrap());
+                human(args.first().map(String::as_str).unwrap_or_default(), &value);
             }
             ExitCode::SUCCESS
         }

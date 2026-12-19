@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<device>
+  <name>SyntheticPortInventory</name>
+  <version>0.1</version>
+  <cpu><name>CM4</name></cpu>
+  <peripherals>
+    <peripheral><name>GPIOD</name><baseAddress>0x40020C00</baseAddress></peripheral>
+    <peripheral>
+      <name>USART2</name><baseAddress>0x40004400</baseAddress>
+      <interrupt><name>USART2</name><value>38</value></interrupt>
+    </peripheral>
+  </peripherals>
+</device>

@@ -393,6 +393,7 @@ dependencies = [
  "ss-config",
  "ss-verify",
  "toml",
+ "toml_edit",
 ]
 
 [[package]]
@@ -412,6 +413,7 @@ dependencies = [
  "serde_json",
  "ss-core",
  "toml",
+ "toml_edit",
 ]
 
 [[package]]

@@ -7,7 +7,8 @@ use std::{
 };
 
 const SIGNATURE: &str = "SSRTOS/1\n";
-pub(super) const PROFILES: [&str; 4] = ["build", "protected-dev", "simulation", "generated"];
+pub(super) const PROFILES: [&str; 5] =
+    ["build", "protected-dev", "simulation", "generated", "port"];
 
 pub(super) fn lock(dir: &Path) -> Fallible<fs::File> {
     let parent = dir.join(".ss");

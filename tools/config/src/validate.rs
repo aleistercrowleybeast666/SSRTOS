@@ -57,21 +57,37 @@ impl Project {
         if s.version != 1 {
             return Err(error("SS301", "version", "expected schema v1"));
         }
-        let (package, clock, flash, ram, mpu) = match h.mcu.as_str() {
-            "STM32F407VGT6" => ("LQFP100", 16_000_000, 1_048_576, 131_072, true),
-            _ => return Err(error("SS202", "mcu", "unsupported reference part")),
-        };
-        if h.package != package
-            || h.cpu_hz != clock
-            || h.flash_bytes > flash
-            || h.ram_bytes > ram
-            || h.ram_bytes < 4096
-            || h.flash_bytes < 4096
-        {
+        let chip = chip::profile(&h.mcu)
+            .ok_or_else(|| error("SS202", "mcu", "unsupported reference part"))?;
+        let mpu = chip.mpu;
+        for (key, ok) in [
+            ("package", h.package == chip.package),
+            ("cpu_hz", h.cpu_hz == chip.clock_hz),
+            (
+                "flash_bytes",
+                (4096..=chip.flash_bytes).contains(&h.flash_bytes),
+            ),
+            ("ram_bytes", (4096..=chip.ram_bytes).contains(&h.ram_bytes)),
+            (
+                "board",
+                !h.board.trim().is_empty()
+                    && h.board.len() <= 128
+                    && !h.board.chars().any(char::is_control),
+            ),
+        ] {
+            if !ok {
+                return Err(error(
+                    "SS203",
+                    key,
+                    "invalid board name, package, reset clock or memory outside reference profile",
+                ));
+            }
+        }
+        if protected && !chip.protected_dev {
             return Err(error(
-                "SS203",
-                "mcu",
-                "package, reset clock or memory outside reference profile",
+                "SS407",
+                "mode",
+                "this target has no Protected development profile",
             ));
         }
         let mut dma = BTreeSet::new();
@@ -87,7 +103,8 @@ impl Project {
                     "invalid, duplicate or kernel-reserved peripheral",
                 ));
             }
-            if d.irq.is_some_and(|n| n >= 82 || !irqs.insert(n))
+            if d.irq
+                .is_some_and(|n| n >= chip.irq_count || !irqs.insert(n))
                 || d.dma.as_ref().is_some_and(|d| !dma.insert(d))
             {
                 return Err(error(
@@ -272,17 +289,32 @@ impl Project {
             let mut stacks = 0u64;
             for (j, t) in a.threads.iter().enumerate() {
                 let path = format!("{field}.threads[{j}]");
-                if t.priority >= 32
-                    || t.threshold.is_some_and(|v| v > t.priority)
-                    || t.stack_bytes < 256
-                    || t.stack_bytes % 8 != 0
-                    || !identifier(&t.entry)
-                    || !entries.insert(&t.entry)
-                {
+                if t.priority >= 32 {
                     return Err(error(
                         "SS312",
-                        path,
-                        "invalid priority, threshold, stack or entry symbol",
+                        format!("{path}.priority"),
+                        "priority must be 0..31",
+                    ));
+                }
+                if t.threshold.is_some_and(|v| v > t.priority) {
+                    return Err(error(
+                        "SS312",
+                        format!("{path}.threshold"),
+                        "threshold must not exceed priority",
+                    ));
+                }
+                if t.stack_bytes < 256 || t.stack_bytes % 8 != 0 {
+                    return Err(error(
+                        "SS312",
+                        format!("{path}.stack_bytes"),
+                        "stack must be at least 256 B and 8-byte aligned",
+                    ));
+                }
+                if !identifier(&t.entry) || !entries.insert(&t.entry) {
+                    return Err(error(
+                        "SS312",
+                        format!("{path}.entry"),
+                        "invalid or duplicate entry symbol",
                     ));
                 }
                 if !valid_budget(t.budget_ticks, t.replenish_ticks, protected)

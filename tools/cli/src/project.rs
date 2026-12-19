@@ -23,7 +23,12 @@ pub fn create(root: &Path, dest: &Path, template: &str) -> Fallible<Value> {
         .write(true)
         .create_new(true)
         .open(dest.join("system.toml"))?;
-    system.write_all(toml::to_string_pretty(&project.system)?.as_bytes())?;
+    let mut original =
+        fs::read_to_string(source.join("system.toml"))?.parse::<toml_edit::DocumentMut>()?;
+    original["name"] = toml_edit::value(&project.system.name);
+    system.write_all(original.to_string().as_bytes())?;
+    system.sync_all()?;
+    drop(system);
     // Copy only ordinary project inputs. Never copy the source build directory.
     for file in fs::read_dir(&source)? {
         let item = file?;
@@ -39,7 +44,7 @@ pub fn create(root: &Path, dest: &Path, template: &str) -> Fallible<Value> {
         }
     }
     Project::read(dest)?;
-    Ok(json!({"project":dest,"template":template}))
+    Ok(json!({"project":super::build::text(&dest.canonicalize()?),"template":template}))
 }
 
 pub fn clean(dir: &Path) -> Fallible<Value> {
@@ -60,4 +65,66 @@ pub fn clean(dir: &Path) -> Fallible<Value> {
         }
     }
     Ok(json!({"cleared":cleared}))
+}
+
+/// Create only new, unambiguous single-source applications. An existing
+/// translation unit always belongs to the developer and is never replaced.
+pub(super) fn scaffold(dir: &Path, apply: bool) -> Fallible<Value> {
+    let dir = dir.canonicalize()?;
+    let _guard = super::output::lock(&dir)?;
+    let p = Project::read(&dir)?;
+    let mut created = vec![];
+    let mut manual = vec![];
+    let mut preview = vec![];
+    for app in &p.system.apps {
+        if app.sources.iter().all(|name| dir.join(name).is_file()) {
+            continue;
+        }
+        if app.sources.len() != 1
+            || app.dynamic.is_some()
+            || p.system.commands.iter().any(|c| c.app == app.name)
+            || app.sources[0].contains('/')
+            || app.sources[0].starts_with('.')
+        {
+            manual.push(app.name.clone());
+            continue;
+        }
+        let file = &app.sources[0];
+        let rust = file.ends_with(".rs");
+        let mut code = if rust {
+            String::from("#![no_std]\ninclude!(env!(\"SS_APP_CONFIG\"));\n")
+        } else {
+            String::from("#include \"ss_kernel.h\"\n#include \"ss_config.h\"\n")
+        };
+        for thread in &app.threads {
+            let name = &thread.entry;
+            let job = thread.period_ticks != 0;
+            if rust {
+                let call = if job {
+                    "ss::complete()"
+                } else {
+                    "ss::sleep(100)"
+                };
+                code+=&format!("\n#[no_mangle]\npub extern \"C\" fn {name}() {{\n    loop {{\n        core::hint::black_box(ss::now());\n        if {call}.is_err() {{ return; }}\n    }}\n}}\n");
+            } else {
+                let call = if job {
+                    "ss_kernel_job_complete()"
+                } else {
+                    "ss_kernel_time_sleep(100u)"
+                };
+                code+=&format!("\nvoid {name}(void)\n{{\n    for (;;)\n    {{\n        (void)ss_kernel_time_now();\n        if ({call} != SS_OK)\n        {{\n            return;\n        }}\n    }}\n}}\n");
+            }
+        }
+        if apply {
+            let mut out = fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(dir.join(file))?;
+            out.write_all(code.as_bytes())?;
+            out.sync_all()?;
+            created.push(file);
+        }
+        preview.push(json!({"app":app.name,"file":file,"code":code}));
+    }
+    Ok(json!({"applied":apply,"created":created,"preview":preview,"manual":manual}))
 }

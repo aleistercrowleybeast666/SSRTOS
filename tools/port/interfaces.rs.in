@@ -1,0 +1,36 @@
+//! Copy the required contracts into the new platform module.
+//! This checklist is never linked to firmware by the generator.
+#![no_std]
+
+pub enum PortError { Unsupported, BadAddress, Busy, Timeout, Hardware }
+
+/// Implement in privileged boot code before scheduling. No allocation or
+/// blocking waits. Any error prevents the first dispatch.
+pub trait Platform {
+    fn reset_clock_hz(&self) -> Result<u32, PortError>;
+    fn configure_tick(&mut self, cycles: u32) -> Result<(), PortError>;
+    fn acknowledge_irq(&mut self, irq: u16) -> Result<(), PortError>;
+    fn dma_reachable(&self, start: usize, bytes: usize) -> bool;
+    fn clean_before_dma_read(&mut self, start: usize, bytes: usize) -> Result<(), PortError>;
+    fn invalidate_after_dma_write(&mut self, start: usize, bytes: usize) -> Result<(), PortError>;
+}
+
+/// Architecture boundary. The port must define frame layout, privilege
+/// return and interrupt nesting rules before providing implementations.
+pub trait Architecture {
+    type InterruptState;
+    fn initialize_frame(stack: &mut [u32], entry: extern "C" fn()) -> Result<usize, PortError>;
+    fn lock_interrupts(&self) -> Self::InterruptState;
+    fn restore_interrupts(&self, state: Self::InterruptState);
+    fn request_context_switch(&self);
+    fn load_protection(&mut self, application: u16) -> Result<(), PortError>;
+    fn signal_core(&self, core: u16) -> Result<(), PortError>;
+}
+
+/// Run only in a controlled integration test, including failure cases.
+pub trait BoardVerification {
+    fn check_identity_and_clock(&self) -> Result<(), PortError>;
+    fn check_reset_and_vectors(&self) -> Result<(), PortError>;
+    fn check_memory_and_dma(&self) -> Result<(), PortError>;
+    fn check_pin_ownership(&self) -> Result<(), PortError>;
+}

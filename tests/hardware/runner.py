@@ -28,6 +28,8 @@ def serial_session(args):
         stream.rts = False
         stream.port = args.port
         stream.open()
+        if args.send:
+            stream.write(args.send.encode('ascii') + b'\r\n')
         while time.monotonic() < deadline:
             data = stream.read(max(1, min(4096, stream.in_waiting)))
             if data:
@@ -42,10 +44,12 @@ def serial_session(args):
         raise SystemExit("SS715 expected UART output missing")
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("action", choices=["flash", "debug", "monitor"])
     parser.add_argument("project", type=Path)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--protected-dev", action="store_true")
+    parser.add_argument("--send", help="one ASCII Shell command after serial open")
     parser.add_argument("--confirm", help="exact MCU@board under test")
     parser.add_argument("--probe", help="confirmed ST-Link serial number")
     parser.add_argument("--port", help="confirmed serial device")
@@ -58,6 +62,8 @@ def main():
         raise SystemExit("SS710 simulation fixtures cannot be used on hardware")
     hw = read_toml(path / "hardware.toml")
     system = read_toml(path / "system.toml")
+    if args.execute and system["mode"] == "Protected" and not args.protected_dev:
+        raise SystemExit("SS722 Protected development operation needs --protected-dev")
     model = hw["mcu"]
     target = TARGETS.get(model)
     if not target:
@@ -66,10 +72,15 @@ def main():
     if args.execute and args.confirm != expected:
         raise SystemExit("SS712 confirm the exact test MCU and board")
     if args.action == "monitor":
+        if not (0 < args.seconds <= 3600 and 300 <= args.baud <= 4000000):
+            raise SystemExit("SS723 out of range duration or baud")
+        if args.send and not re.fullmatch(r"[ -~]{1,96}", args.send):
+            raise SystemExit("SS724 expected one printable ASCII command")
         if args.execute and not args.port:
             raise SystemExit("SS713 specify the serial port")
         if not args.execute:
-            print(json.dumps(dict(dry_run=True, board=expected, port=args.port, baud=args.baud)))
+            print(json.dumps(dict(dry_run=True, board=expected, port=args.port, baud=args.baud,
+                                  seconds=args.seconds, send=args.send, expect=args.expect)))
             return
         serial_session(args)
         return

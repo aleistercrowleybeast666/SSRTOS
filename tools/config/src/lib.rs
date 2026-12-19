@@ -6,7 +6,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+pub mod chip;
+mod diagnostics;
 pub mod hardware;
+pub mod ioc;
 mod services;
 mod validate;
 pub use validate::*;
@@ -362,6 +365,7 @@ pub struct Connection {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Project {
     pub hardware: Hardware,
     pub system: System,
@@ -417,6 +421,7 @@ impl Project {
     }
 
     pub fn parse(hardware: &str, system: &str) -> Result<Self, Diagnostic> {
+        let (hw_text, sys_text) = (hardware, system);
         let hardware = parse("hardware.toml", hardware)?;
         let mut system: System = parse("system.toml", system)?;
         for app in &mut system.apps {
@@ -436,7 +441,7 @@ impl Project {
             }
         }
         let p = Self { hardware, system };
-        p.validate()?;
+        p.validate().map_err(|d| d.locate(hw_text, sys_text))?;
         Ok(p)
     }
 }

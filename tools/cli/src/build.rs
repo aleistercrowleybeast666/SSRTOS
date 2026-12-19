@@ -601,8 +601,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
 
     pub fn simulate(&self) -> Fallible<String> {
         // Semihosting is intentionally restricted to the built-in fixtures.
-        if !self.sim || !self.dir.starts_with(self.root.join("tests/simulation")) {
-            return Err("SS506 only SDK simulation fixtures may use semihosting".into());
+        if !self.sim {
+            return Err("SS506 simulation build required".into());
+        }
+        if !self.dir.starts_with(self.root.join("tests/simulation")) {
+            return super::smoke::run(self);
         }
         let mut child = Command::new("qemu-system-arm")
             .current_dir(&self.out)

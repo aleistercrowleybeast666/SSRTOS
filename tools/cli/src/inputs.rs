@@ -111,6 +111,7 @@ pub(super) fn capture(root: &Path, dir: &Path, sim: bool) -> Fallible<Inputs> {
         "tools/verify",
         "tools/config",
         "tools/profiles",
+        "tools/port",
         "proof",
     ] {
         walk(root, &root.join(path), &mut sdk)?;

@@ -7,6 +7,12 @@ pub struct Peripheral {
     pub af: Option<u8>,
     pub dma: Option<String>,
 }
+pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
+    match part {
+        "STM32F407VGT6" => f407(),
+        _ => BTreeMap::new(),
+    }
+}
 pub fn f407() -> BTreeMap<String, Peripheral> {
     toml::from_str(include_str!("../../../platform/database/stm32f407vg.toml"))
         .expect("SDK peripheral database")
