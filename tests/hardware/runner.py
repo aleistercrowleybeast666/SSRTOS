@@ -11,6 +11,7 @@ import sys
 import time
 import tomllib
 
+import guard
 import samples
 import swd
 
@@ -94,7 +95,15 @@ def main():
         return
     if args.execute and not re.fullmatch(r"[A-Za-z0-9_-]{3,64}", args.probe or ""):
         raise SystemExit("SS714 specify the exact probe serial")
+    guard_case = system["name"] in guard.CASES
+    if guard_case and (system["mode"] != "Protected" or model != "STM32F407VET6" or
+                       hw.get("pins") or hw.get("dcache") or
+                       [d.get("name") for d in hw.get("devices", [])] !=
+                       (["TIM2"] if system["name"] == "bench_device" else [])):
+        raise SystemExit("SS730 unexpected guard bench hardware or mode")
     dap = args.adapter == "cmsis-dap"
+    if guard_case and not dap:
+        raise SystemExit("SS730 select CMSIS-DAP for dedicated guard tests")
     serial = args.probe or "SERIAL"
     if dap and model not in swd.DEVICES:
         raise SystemExit("SS726 CMSIS-DAP identity profile unavailable")
@@ -158,6 +167,8 @@ def main():
     if hashlib.sha256(image_file).hexdigest() != evidence["image_sha256"]:
         raise SystemExit("SS720 image report changed after verification")
     image = json.loads(image_file)
+    if guard_case:
+        guard.validate_layout(image, system["name"])
     raw = (out / "firmware.elf").read_bytes()
     if evidence["simulation"] or hashlib.sha256(raw).hexdigest() != evidence["elf_sha256"]:
         raise SystemExit("SS720 firmware changed after verification")
@@ -177,14 +188,19 @@ def main():
                     raise SystemExit("SS727 verify or identity mismatch")
                 print(log, file=sys.stderr)
                 print(json.dumps(dict(board=expected, probe=serial, model=model, **held,
-                                      elf=evidence["elf_sha256"], verified=True,
+                                      elf=evidence["elf_sha256"], verified=True, status=evidence["status"],
+                                      lean_theorems=evidence["lean_theorems"], verified_protected=False,
                                       segments=[(hex(a), len(b)) for a, b in ranges],
                                       observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))))
                 return
             if args.action == "observe":
-                if system["name"] not in ("bench_boot", "bench_core", "bench_oled", "bench_qspi") or hw.get("dcache"):
-                    raise SystemExit("SS728 expected an uncached bench project")
-                result = swd.observe(serial, model, local, ranges, system["name"], args.seconds, args.halt_check)
+                if guard_case:
+                    result = guard.observe(serial, model, out, folder, image, ranges, system["name"],
+                                           args.seconds, args.halt_check)
+                else:
+                    if system["name"] not in ("bench_boot", "bench_core", "bench_oled", "bench_qspi", "bench_fdcan") or hw.get("dcache"):
+                        raise SystemExit("SS728 expected an uncached bench project")
+                    result = swd.observe(serial, model, local, ranges, system["name"], args.seconds, args.halt_check)
                 print(json.dumps(dict(board=expected, probe=serial, model=model, **preflight,
                                       elf=evidence["elf_sha256"], **result,
                                       observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))))

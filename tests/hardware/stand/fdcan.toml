@@ -1,0 +1,20 @@
+version = 1
+name = "bench_fdcan"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "loopback"
+sources = ["fdcan.c"]
+threads = [{ entry = "Can_Run", priority = 2, stack_bytes = 3072 }]
+permissions = [
+    { device = "FDCAN1", rights = ["read", "write"], first = 291, last = 291 },
+    { device = "TIM1", rights = ["read"], first = 0, last = 0 }
+]

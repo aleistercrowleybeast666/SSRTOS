@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import shutil
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).resolve().parent / "stand"
@@ -16,13 +17,30 @@ BOARDS = {
 }
 
 
+GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5)}
+
+
 def prepare(board, case, base):
     mcu, pins, mhz, flash, ram = BOARDS[board]
+    if case == "fdcan" and board not in ("g474rc", "g474re", "h743zi"):
+        raise ValueError("FDCAN loopback requires G474 or H743")
     if case == "qspi" and board != "h743zi":
         raise ValueError("QUADSPI stand requires the LXB743ZI-P1 pad plan")
     if case == "oled" and not board.startswith("f407"):
         raise ValueError("OLED stand requires the F407 PB10/PB11 profile")
     files = [f"{case}.c"]
+    if case in GUARD:
+        if board != "f407ve":
+            raise ValueError("dedicated guard fixtures require the F407VE memory layout")
+        source = ROOT / "examples" / f"protected_{case}"
+        system = (source / "system.toml").read_text(encoding="utf-8")
+        desc = tomllib.loads(system)
+        files = [item for app in desc["apps"] for item in app["sources"]]
+        if case == "timing":
+            files.append("job.h")
+        if any(Path(p).name != p or not (SOURCE / "guard" / p).is_file() for p in files):
+            raise ValueError("unexpected guard source")
+        flash = 128
     if case == "benchmark":
         if board == "f103c8":
             raise ValueError("cycle tracing requires an M4 or M7 profile")
@@ -36,7 +54,7 @@ def prepare(board, case, base):
     if dest.resolve() != dest.absolute():
         raise SystemExit("Redirected stand output directory")
     dest.mkdir(parents=True, exist_ok=True)
-    for name in [".bench-generated", "hardware.toml", "system.toml", *files]:
+    for name in [".bench-generated", "hardware.toml", "system.toml", "stand_plan.h", *files]:
         if (dest / name).resolve() != (dest / name).absolute():
             raise SystemExit("Redirected stand output file")
     marker.write_text("SSRTOS stand v1", encoding="ascii")
@@ -48,6 +66,28 @@ cpu_hz = {mhz * 1000000}
 flash_bytes = {flash * 1024}
 ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
+    if case in GUARD:
+        scenario, records = GUARD[case]
+        system = system.replace(f'name = "protected_{case}"', f'name = "bench_{case}"')
+        system = system.replace("flash_bytes = 65536", "flash_bytes = 8192")
+        system = system.replace("flash_bytes = 32768", "flash_bytes = 8192")
+        (dest / "system.toml").write_text(system, encoding="utf-8", newline="\n")
+        (dest / "stand_plan.h").write_text(f"""#ifndef __STAND_PLAN_H
+#define __STAND_PLAN_H
+#define STAND_SCENARIO {scenario}u
+#define STAND_RECORDS {records}u
+#define STAND_KERNEL_BASE 0x20000000u
+#define STAND_PEER_BASE 0x2001c000u
+#define STAND_STACK_BOTTOM 0x20013000u
+#define STAND_TIMER_COUNTER 0x40000024u
+#endif
+""", encoding="ascii", newline="\n")
+        for name in files:
+            shutil.copyfile(SOURCE / "guard" / name, dest / name)
+        if case == "device":
+            with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as hw:
+                hw.write('\n[[devices]]\nname = "TIM2"\nirq = 28\nsettings = { init = 1, period_us = 1000 }\n')
+        return dest
     if case == "benchmark":
         source = ROOT / "examples" / case
         system = (source / "system.toml").read_text(encoding="utf-8")
@@ -68,6 +108,6 @@ ram_bytes = {ram * 1024}
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core", "oled", "qspi", "benchmark"])
+    parser.add_argument("case", choices=["boot", "core", "oled", "qspi", "benchmark", "fdcan", *GUARD])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

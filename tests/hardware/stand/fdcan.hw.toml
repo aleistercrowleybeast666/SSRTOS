@@ -1,0 +1,9 @@
+
+[[devices]]
+name = "FDCAN1"
+settings = { init = 1, external = 0, rx_id = 291 }
+
+[[devices]]
+name = "TIM1"
+irq = 25
+settings = { init = 1, period_us = 60000 }

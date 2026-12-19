@@ -20,7 +20,11 @@ def record(name, observation="observe"):
     if not observed["matched_elf"] or observed["result"] != "PASS":
         raise ValueError("unverified observation")
     project = ROOT / "target/boards" / name
-    build = project / ".ss/build"
+    protected = flashed.get("status") == "PROTECTED_DEV_UNVERIFIED"
+    if protected and (not flashed["lean_theorems"] or flashed["verified_protected"]
+                      or observed["verified_protected"] or observed["status"] != flashed["status"]):
+        raise ValueError("missing protected-dev evidence")
+    build = project / ".ss" / ("protected-dev" if protected else "build")
     elf = (build / "firmware.elf").read_bytes()
     if hashlib.sha256(elf).hexdigest() != flashed["elf"]:
         raise ValueError("ELF no longer available")
@@ -30,10 +34,13 @@ def record(name, observation="observe"):
               "resolved.json", "toolchain.json", "report.json", "evidence.json", "commands.json"):
         shutil.copyfile(build / p, capture / p)
     for sub in build.glob("app_*"):
-        if sub.is_dir() and sub.name[4:].isnumeric():
+        if sub.is_dir() and sub.name[4:].isnumeric() and (sub / "app.elf").is_file():
             (capture / sub.name).mkdir(exist_ok=True)
             for part in ("app.elf", "app.bin", "app.map"):
                 shutil.copyfile(sub / part, capture / sub.name / part)
+    if protected:
+        for p in ("lean.log", "Evidence.lean", "proof.json"):
+            shutil.copyfile(build / p, capture / p)
     for p in project.iterdir():
         if p.is_file() and not p.name.startswith("."):
             shutil.copyfile(p, capture / p.name)

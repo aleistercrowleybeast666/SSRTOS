@@ -1,0 +1,94 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "b72da0be89da52280b54d890b47f46e9d02ea97d4c73633ea041d7c9d5bb8b65",
+    "verified": true,
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "lean_theorems": 55,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        71709
+      ],
+      [
+        "0x8011820",
+        960
+      ],
+      [
+        "0x801a000",
+        684
+      ],
+      [
+        "0x801c000",
+        468
+      ],
+      [
+        "0x801e000",
+        408
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:36:52Z"
+  },
+  "observation": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "elf": "b72da0be89da52280b54d890b47f46e9d02ea97d4c73633ea041d7c9d5bb8b65",
+    "vtor": "0x8000000",
+    "systick_load": 31999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "test": "bench_device",
+    "status_address": "0x20014000",
+    "interval_s": 1.85,
+    "snapshots": [
+      {
+        "rounds": 57,
+        "ticks": 10200
+      },
+      {
+        "rounds": 62,
+        "ticks": 11100
+      }
+    ],
+    "delta": {
+      "rounds": 5,
+      "ticks": 900
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "events": [
+      {
+        "kind": 4,
+        "app": 0,
+        "thread": 0,
+        "generation": 1,
+        "tick": 0,
+        "pc": 134341000,
+        "sp": 537001936,
+        "status": 130,
+        "address": 1073741860,
+        "exception_return": 4294967293,
+        "application": "untrusted"
+      }
+    ],
+    "monitored": "heartbeat sequence and generation",
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "verified_protected": false,
+    "observed_utc": "2026-12-19T16:37:16Z"
+  }
+}

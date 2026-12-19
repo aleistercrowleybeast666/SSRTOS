@@ -1,0 +1,91 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "0493ffe9f1d01e1bc603c0897081bd294da92c0159ca3ae77936a17aa73dab61",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": null,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        10524
+      ],
+      [
+        "0x8002920",
+        196
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:37:27Z"
+  },
+  "observation": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "elf": "0493ffe9f1d01e1bc603c0897081bd294da92c0159ca3ae77936a17aa73dab61",
+    "vtor": "0x8000000",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x5",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "bus": "FDCAN1 internal loopback",
+    "external_transceiver": false,
+    "timer": "TIM1",
+    "fd_payload_sizes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      12,
+      16,
+      20,
+      24,
+      32,
+      48,
+      64
+    ],
+    "classical_bytes": 4,
+    "invalid_length_rejected": true,
+    "id_scope_checked": true,
+    "test": "bench_fdcan",
+    "status_address": "0x200000c8",
+    "interval_s": 1.2,
+    "snapshots": [
+      {
+        "rounds": 100,
+        "ticks": 2000,
+        "frames": 1700
+      },
+      {
+        "rounds": 161,
+        "ticks": 3220,
+        "frames": 2737
+      }
+    ],
+    "delta": {
+      "rounds": 61,
+      "ticks": 1220,
+      "frames": 1037
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-19T16:37:31Z"
+  }
+}

@@ -1,0 +1,124 @@
+"""Offline bench contract. No calls to a target, debugger or serial device."""
+from pathlib import Path
+import json
+import re
+import struct
+import sys
+import tempfile
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[2]
+HARDWARE = ROOT / "tests/hardware"
+sys.path.insert(0, str(HARDWARE))
+import guard
+import prepare
+import swd
+
+
+def rejects(fn):
+    try:
+        fn()
+    except (ValueError, SystemExit):
+        return
+    raise AssertionError("invalid board or ELF plan accepted")
+
+
+def check_ranges():
+    def elf(base, n, offset=96):
+        buf = bytearray(112)
+        buf[:6] = b"\x7fELF\x01\x01"
+        struct.pack_into("<I", buf, 28, 52)
+        struct.pack_into("<HH", buf, 42, 32, 1)
+        struct.pack_into("<5I", buf, 52, 1, offset, base, base, n)
+        return buf
+    part = "STM32G474RCT6"
+    def verify(buf):
+        return swd.flash_ranges(buf, part, 262144)
+    base = 0x08000000
+    assert verify(elf(base, 16)) == [(base, bytes(16))]
+    for bad in [elf(0, 8), elf(base, 17), elf(base + 0x20000, 4), elf(base, 0), elf(base, 4, 111)]:
+        rejects(lambda: verify(bad))
+    rejects(lambda: swd.flash_ranges(elf(base, 4), part, 524288))
+    rejects(lambda: swd.interface("invalid probe"))
+    for model in swd.DEVICES:
+        plan = swd.program_command("BENCH", model)[-1]
+        assert plan.index("CPU mismatch") < plan.index("reset halt") < plan.index("Flash density")
+        assert plan.index("Flash read or write protection active") < plan.index("flash write_image erase")
+        assert plan.index("verify_image") < plan.index("reset run")
+        assert "mass_erase" not in plan and "unlock" not in plan
+        read = swd.memory_command("BENCH", model)[-1]
+        assert all(x not in read for x in ("halt", "reset", "write_memory", "mww "))
+
+
+def check_projects(folder):
+    for board, tests in [
+        ("f407ve", ["boot", "core", "benchmark", "oled", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "benchmark", "fdcan"]),
+        ("h743zi", ["boot", "core", "benchmark", "fdcan", "qspi"]),
+    ]:
+        for case in tests:
+            p = prepare.prepare(board, case, folder)
+            system = tomllib.loads((p / "system.toml").read_text())
+            hardware = tomllib.loads((p / "hardware.toml").read_text())
+            assert hardware["mcu"] == prepare.BOARDS[board][0]
+            for app in system["apps"]:
+                assert all((p / src).is_file() for src in app["sources"])
+            assert (system["mode"] == "Protected") == (case in prepare.GUARD)
+            if case not in ("oled", "qspi"):
+                assert not hardware.get("pins")
+            if case in prepare.GUARD or case == "benchmark":
+                assert hardware["flash_bytes"] == 131072
+            if case in prepare.GUARD:
+                assert system["name"] in guard.CASES
+                assert system["build"]["lean"] and not system["build"]["lto"]
+            if case == "oled":
+                assert hardware["pins"] == {"PB10": "I2C2_SCL", "PB11": "I2C2_SDA"}
+                assert "0xafu" not in (p / "oled.c").read_text().lower()
+            if case == "fdcan":
+                assert hardware["devices"][0]["settings"]["external"] == 0
+    for board, case in [("h743zi", "oled"), ("f407ve", "fdcan"), ("g474rc", "qspi"), ("h743zi", "memory")]:
+        rejects(lambda: prepare.prepare(board, case, folder))
+    (folder / "f103c8-boot").mkdir()
+    rejects(lambda: prepare.prepare("f103c8", "boot", folder))
+
+
+def check_archive():
+    reports = list((HARDWARE / "results").glob("*.json"))
+    seen = set()
+    for file in reports:
+        row = json.loads(file.read_bytes())
+        flashed, observed = row["program"], row["observation"]
+        assert row["hardware"] and flashed["verified"] and observed["matched_elf"]
+        assert "probe" not in flashed and "probe" not in observed
+        assert flashed["rdp"] == "aa" and not flashed["write_protection"]
+        assert observed["result"] == "PASS" and observed["cfsr"] == 0
+        for k in ("elf", "board", "model", "cpuid", "idcode", "flash_kib_observed"):
+            assert flashed[k] == observed[k]
+        assert re.fullmatch("[0-9a-f]{64}", flashed["elf"])
+        model = flashed["model"]
+        part = swd.DEVICES[model]
+        assert (int(flashed["cpuid"], 16) >> 4) & 4095 == part.part
+        assert int(flashed["idcode"], 16) & 4095 == part.device
+        for addr, length in flashed["segments"]:
+            maximum = 128 if model == "STM32G474RCT6" else part.kib
+            assert 0x8000000 <= int(addr, 16) < int(addr, 16) + length <= 0x8000000 + maximum * 1024
+        if "snapshots" in observed:
+            first, second = observed["snapshots"]
+            for name in first:
+                assert (second[name] - first[name]) & 0xffffffff == observed["delta"][name] > 0
+        case = observed.get("test")
+        if case in guard.CASES:
+            assert not observed["verified_protected"] and not flashed["verified_protected"]
+            assert observed["status"] == flashed["status"] == "PROTECTED_DEV_UNVERIFIED"
+            assert flashed["lean_theorems"] > 0
+            assert len(observed["events"]) == guard.CASES[case][1]
+            seen.add(case)
+    assert seen == set(guard.CASES)
+    print(f"PASS {len(reports)} physical measurement records, probe plans and ELF boundaries checked offline")
+
+
+if __name__ == "__main__":
+    check_ranges()
+    with tempfile.TemporaryDirectory(prefix="ss-fixtures-") as tmp:
+        check_projects(Path(tmp))
+    check_archive()

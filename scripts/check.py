@@ -18,6 +18,8 @@ def check_abi():
 def main():
     os.environ["SSRTOS_SDK"] = str(ROOT)
     check_abi()
+    run("python", "tests/host/bench.py")
+    run("python", "tests/performance/hardware_report.py", "--check")
     run("cargo", "test", "--locked", "--workspace", "--all-features")
     run("cargo", "check", "--locked", "-p", "ss-core", "--target", "thumbv7em-none-eabihf")
     run("cargo", "build", "--locked", "--release", "-p", "ss-extensions",

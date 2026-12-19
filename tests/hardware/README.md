@@ -19,11 +19,11 @@ F407 工程只描述 HSI、PA2 TX、PA3 RX、115200 8N1 与 USART2_TX DMA，未�
 
 `python tests/hardware/runner.py identify target/boards/f407ve-boot --adapter cmsis-dap` 预演连接。只在获准的隔离台架上指定 `--probe 序号 --confirm STM32F407VET6@SWD-HSI --execute`。identify 使用 [OpenOCD mem_ap](https://openocd.org/doc/html/CPU-Configuration.html) 读取 CPU、DBGMCU 和芯片密度，不复位。flash 会复位、停止、核对当前读保护和写保护、[擦写镜像涉及的扇区并校验](https://openocd.org/doc/html/Flash-Commands.html)，再复位运行。被擦扇区内未包含在镜像中的原有字节同样会丢失。禁止在存在需保留内容的板上直接使用。没有解除保护、选项字节编程或整片擦除流程。
 
-observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段，再从符号表解析 32 字节 RAM 状态。两组快照各采多次，丢弃跨越提交的读数。实际间隔含主机和 SWD 开销。H743 的 CPU 与封装、存储容量参见 [RM0433](https://www.st.com/resource/en/reference_manual/dm00314099-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=561)，F407 参见 [DS8626](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf)。F407 的 WFI 期间实测外设读数可能无效，因此在线读取只报告原始 RCC 值，hsi_field 为 null。保护位只在停核后作为写入依据。实际烧入的 ELF 和日志保存在本机 target/bench，去除探针序号的结果存放在 [results](results)。
+observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段，再从符号表解析相应用例的 RAM 状态。两组快照各采多次，丢弃跨越提交的读数。实际间隔含主机和 SWD 开销。H743 的 CPU 与封装、存储容量参见 [RM0433](https://www.st.com/resource/en/reference_manual/dm00314099-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=561)，F407 参见 [DS8626](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf)。F407 的 WFI 期间实测外设读数可能无效，因此在线读取只报告原始 RCC 值，hsi_field 为 null。保护位只在停核后作为写入依据。实际烧入的 ELF 和日志保存在本机 target/bench，去除探针序号的结果存放在 [results](results)。
 
 ### G474RC 和短暂停核模式
 
-`python tests/hardware/prepare.py g474rc core` 按 [STM32G474RC](https://www.st.com/en/microcontrollers-microprocessors/stm32g474rc.html) 的 256 KiB 生成。本台架读到 512 KiB，未据此扩大容量。实际编程区间还限制在前 128 KiB。烧录先核对内核和系列，复位停核后再读取容量和保护状态。原固件或 SSRTOS 进入 WFI 时，G4 的在线 Flash 与容量寄存器可能读成 0。此时只读 identify 可能失败。授权后，observe 可加 `--halt-check`，在采样前短暂停核复核密度、Flash、系统时钟选择和异常状态，恢复后才开始两组 RAM 采样。它影响原运行时序，不用于无扰动测量。普通 observe 继续使用在线只读方式。
+`python tests/hardware/prepare.py g474rc core` 按 [STM32G474RC](https://www.st.com/en/microcontrollers-microprocessors/stm32g474rc.html) 的 256 KiB 生成。本台架读到 512 KiB，未据此扩大容量。实际编程区间还限制在前 128 KiB。烧录先核对内核和系列，复位停核后再读取容量和保护状态。原固件或 SSRTOS 进入 WFI 时，G4 的在线 Flash 与容量寄存器可能读成 0。此时只读 identify 可能失败。授权后，observe 可加 `--halt-check`，短暂停核复核密度、Flash、系统时钟选择和异常状态。初版恢复执行后在线采样，后发现 F407 休眠时长记录会混入旧值。现改为分别停核取两次快照，两次之间恢复运行，结果带 halted_for_snapshots 字段。它影响原运行时序，不用于无扰动测量。普通 observe 继续使用在线只读方式。
 
 ### F407 OLED 关屏
 
@@ -42,3 +42,22 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 ### 三板 DWT
 
 对 `f407ve`、`g474rc` 和 `h743zi` 分别运行 `python tests/hardware/prepare.py 板名 benchmark`。只用主 SRAM，关闭 D-cache，Flash 统一为前 128 KiB，四个应用各分配 8 KiB Flash。执行 build、verify、test、verify --simulation 后，通过已授权的 CMSIS-DAP 运行普通固件。用 `cycles` 替代 `observe`，采集会短暂停核。仅对照相同应用 ELF 的本地符号读取标记，只有应用完成且全部样本填满才记录 PASS。归档命令为 `python tests/hardware/record.py 板名-benchmark --observation cycles`。详见[周期报告](../../docs/PERFORMANCE_HARDWARE.md)。
+
+### F407VE 隔离台架
+
+`python tests/hardware/prepare.py f407ve memory` 等命令用 [guard 独立源码](stand/guard) 和相应配置生成专用开发镜像，分别使用 memory、device、recovery、timing。复用示例的分区和预算契约，将 Flash 限制在前 128 KiB。此处包含主动制造的异常或故意不让出 CPU 的任务，只供隔离台架。示例本身的普通构建仍保持原有行为。四个测试不分配输出引脚。
+
+先执行 `ss build 目录 --protected-dev`、`ss verify 目录 --protected-dev`、`ss test 目录 --protected-dev` 和 `ss verify 目录 --protected-dev --simulation`。在授权的台架上给 runner.py 加 `--protected-dev` 并按前述步骤 flash、observe --halt-check。只选择已验证的 .ss/protected-dev，绝不烧写 .ss/simulation。采集时核对镜像报告 SHA-256、监督应用 ELF 和符号位置，解码独立分区中的故障记录及跨周期进度。未验证标记保持有效。
+
+|用例|此板实测观察|
+|---|---|
+|[memory](results/f407ve-memory.json)|读内核和其他应用的 SRAM 产生 MemManage。Rust 边界检查触发 UsageFault，栈边界异常未信任不完整的 PC。监督线程确认四个应用停机，独立心跳继续|
+|[device](results/f407ve-device.json)|无权限驱动调用被拒绝，直接读 TIM2_CNT 时捕获地址 0x40000024，保留权限的另一应用继续发布|
+|[recovery](results/f407ve-recovery.json)|持锁和未消费队列时发生 UsageFault，重新初始化私有数据，两次重启后第三次故障停止，已撤销上代输出|
+|[timing](results/f407ve-timing.json)|第 6 tick 耗尽线程预算，第 12 tick 耗尽应用预算。保留现场、重做、重启及停止均由监督应用检查。这些是软件预算事件|
+
+### G474 与 H743 内部 CAN FD
+
+`python tests/hardware/prepare.py g474rc fdcan` 或 `h743zi fdcan`。仅普通 build、verify 和对应的实际台架步骤。无外部 CAN 引脚，使用 FDCAN1 内部回环和 TIM1 计数。每轮一帧经典 CAN 及 16 种 CAN FD 合法长度，拒绝 9 字节请求和另一个未授权 ID。检查接收长度、内容及未使用尾部清零。[G474 记录](results/g474rc-fdcan.json)和[H743 记录](results/h743zi-fdcan.json)均不覆盖外部收发器、实际波特率与仲裁。
+
+H743 进入睡眠后曾出现 AP0 的 CPUID 和密度均读为 0 的情况，烧录因此中止。本次经 AP2 再次读出同一 DBGMCU ID 后，按本机 OpenOCD stm32h7x.cfg 的 D1、D3 调试时钟及睡眠调试设置恢复 AP0，重新通过 CPU、密度、保护状态和镜像核验。该临时调试状态可能改变功耗，未修改选项字节。普通 identify 不主动设置该状态。

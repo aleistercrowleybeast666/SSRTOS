@@ -194,12 +194,15 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     batch = "for {set i 0} {$i < 8} {incr i} {" + sample + "}"
     commands += [batch, f"sleep {int(1000 * seconds)}", 'echo "SS_LATER"', batch]
     if halt_check:
-        # Flash and RCC can be inaccessible in WFI. Resume before reading
-        # streaming RAM counters, including after a failed identity check.
-        during = ["halt", *identity(model), *commands[:len(ranges)+1]]
-        code = ["init", *identity(model, core_only=True),
-                "set err [catch {" + "; ".join(during) + "} why]", "resume",
-                "if {$err} {error $why}", "sleep 75", *commands[len(ranges)+1:], "shutdown"]
+        # During WFI even RAM reads can be stale. Pause for the snapshots,
+        # always resume on errors and run without probe polls between them.
+        def snapshot(body):
+            return ["halt 3000", "set err [catch {" + "; ".join(body) + "} why]",
+                    "resume", "if {$err} {error $why}"]
+        during = [*identity(model), *commands[:len(ranges)+1], sample, sample]
+        code = ["init", *identity(model, core_only=True), *snapshot(during),
+                f"sleep {int(1000 * seconds)}", 'echo "SS_LATER"',
+                *snapshot([sample, sample]), "shutdown"]
         cmd = interface(serial) + ["-f", "target/" + part.target + ".cfg",
                                    "-c", "reset_config none", "-c", "; ".join(code)]
     else:
@@ -221,7 +224,7 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
         sizes = re.findall(r"(?m)^SS_LIVE [0-9a-fA-F]+ [0-9a-fA-F]+ (\d+)\s*$", log)
         if len(sizes) != 1 or not info["hsi_field"]:
             raise ValueError("unconfirmed density or unexpected SYSCLK")
-        info.update(flash_kib_observed=int(sizes[0]), halted_before_sampling=True)
+        info.update(flash_kib_observed=int(sizes[0]), halted_before_sampling=True, halted_for_snapshots=True)
     groups = []
     for block in log.split("SS_LATER"):
         rows = [[int(w, 0) for w in line.split()] for line in re.findall(r"(?m)^SS_DATA ([0-9a-fA-Fx ]+)", block)]
@@ -240,7 +243,8 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
                          part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
     info, groups = read_status(serial, model, address, words, seconds, ranges, elf.parent, halt_check)
     expected = {"bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
-                "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653)}[test]
+                "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
+                "bench_fdcan": (0x53534631, 0x7ffff)}[test]
     if info["systick_load"] != (63999 if part.part == 0xc27 else 15999):
         raise ValueError("unexpected SysTick reload")
     snapshots = []
@@ -251,7 +255,14 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
                 raise ValueError(f"board status failure={failure}, magic={magic:#x}, data={work:#x}, checks={checks:#x}, extra={extra}")
             if count == commit and count:
                 sample = dict(rounds=count, ticks=tick)
-                if test == "bench_qspi":
+                if test == "bench_fdcan":
+                    if work != (count * 17) & 0xffffffff:
+                        raise ValueError("inconsistent FD and classical frame counts")
+                    sample.update(frames=work)
+                    info.update(bus="FDCAN1 internal loopback", external_transceiver=False,
+                                timer="TIM1", fd_payload_sizes=[0,1,2,3,4,5,6,7,8,12,16,20,24,32,48,64],
+                                classical_bytes=4, invalid_length_rejected=True, id_scope_checked=True)
+                elif test == "bench_qspi":
                     header, param, pointer, density = extra
                     if (model != "STM32H743ZIT6" or work in (0, 0xffffff) or param & 255
                             or pointer & 3 or not 16 <= pointer <= 248 or density >= 0x80000000

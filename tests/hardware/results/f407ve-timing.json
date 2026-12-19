@@ -1,0 +1,154 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "62865693c7036cc2b8764879fee14584c6957101b6899e3d02d71d4b2967cf8f",
+    "verified": true,
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "lean_theorems": 55,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        52577
+      ],
+      [
+        "0x800cd68",
+        1320
+      ],
+      [
+        "0x8016000",
+        788
+      ],
+      [
+        "0x8018000",
+        200
+      ],
+      [
+        "0x801a000",
+        236
+      ],
+      [
+        "0x801c000",
+        244
+      ],
+      [
+        "0x801e000",
+        296
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:38:10Z"
+  },
+  "observation": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "elf": "62865693c7036cc2b8764879fee14584c6957101b6899e3d02d71d4b2967cf8f",
+    "vtor": "0x8000000",
+    "systick_load": 31999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "test": "bench_timing",
+    "status_address": "0x2000c000",
+    "interval_s": 1.85,
+    "snapshots": [
+      {
+        "rounds": 11,
+        "ticks": 3840
+      },
+      {
+        "rounds": 14,
+        "ticks": 4740
+      }
+    ],
+    "delta": {
+      "rounds": 3,
+      "ticks": 900
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "events": [
+      {
+        "kind": 128,
+        "app": 3,
+        "thread": 4,
+        "generation": 1,
+        "tick": 186,
+        "pc": 134316220,
+        "sp": 536952784,
+        "status": 0,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "stop"
+      },
+      {
+        "kind": 128,
+        "app": 2,
+        "thread": 3,
+        "generation": 1,
+        "tick": 126,
+        "pc": 134324414,
+        "sp": 536969168,
+        "status": 0,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "reset"
+      },
+      {
+        "kind": 128,
+        "app": 1,
+        "thread": 2,
+        "generation": 1,
+        "tick": 66,
+        "pc": 134332604,
+        "sp": 536985536,
+        "status": 0,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "job"
+      },
+      {
+        "kind": 129,
+        "app": 0,
+        "thread": 1,
+        "generation": 1,
+        "tick": 12,
+        "pc": 134340796,
+        "sp": 536997840,
+        "status": 0,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "spin"
+      },
+      {
+        "kind": 128,
+        "app": 0,
+        "thread": 0,
+        "generation": 1,
+        "tick": 6,
+        "pc": 134340790,
+        "sp": 537001896,
+        "status": 0,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "spin"
+      }
+    ],
+    "monitored": "supervisor periods",
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "verified_protected": false,
+    "observed_utc": "2026-12-19T16:38:21Z"
+  }
+}
