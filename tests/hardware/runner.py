@@ -1,5 +1,8 @@
 """Dry-run first bench interface. No automatic board discovery or mass erase."""
 import argparse
+import hashlib
+import os
+import tempfile
 import json
 from pathlib import Path
 import re
@@ -92,7 +95,26 @@ def main():
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
     if report["simulation"] or resolved["hardware"]["mcu"] != model or resolved["hardware"]["board"] != hw["board"]:
         raise SystemExit("SS717 unexpected or simulated firmware")
-    subprocess.run(cmd, cwd=out, check=True)
+    exe = "ss.exe" if os.name == "nt" else "ss"
+    choices = [ROOT / "dist" / exe, ROOT / "target/debug" / exe]
+    cli = os.environ.get("SSRTOS_CLI") or next((str(p) for p in choices if p.is_file()), None)
+    if not cli:
+        raise SystemExit("SS718 build or install the SSRTOS verifier first")
+    verify = [cli, "verify", str(path), "--json"]
+    if system["mode"] == "Protected":
+        verify.append("--protected-dev")
+    checked = subprocess.run(verify, capture_output=True, env=dict(os.environ, SSRTOS_SDK=str(ROOT)))
+    if checked.returncode:
+        raise SystemExit("SS719 build is stale, modified or unverified")
+    evidence = json.loads(checked.stdout)["data"]
+    raw = (out / "firmware.elf").read_bytes()
+    if evidence["simulation"] or hashlib.sha256(raw).hexdigest() != evidence["elf_sha256"]:
+        raise SystemExit("SS720 firmware changed after verification")
+    # Keep a private copy for OpenOCD so that a concurrent rebuild cannot
+    # substitute a different image while a programming session is running.
+    with tempfile.TemporaryDirectory(prefix="ss-bench-") as tmp:
+        (Path(tmp) / "firmware.elf").write_bytes(raw)
+        subprocess.run(cmd, cwd=tmp, check=True)
 
 if __name__ == "__main__":
     main()

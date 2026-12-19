@@ -15,3 +15,18 @@ python scripts/check.py
 ```
 
 查看 [系统层次](docs/ARCHITECTURE.md)、[公共 ABI](docs/API.md)、[配置](docs/CONFIGURATION.md)、[移植](docs/PORTING.md)。
+
+## 第一个工程
+
+```powershell
+. .\scripts\env.ps1
+cargo build -p ss-cli -p ss-verify --locked
+ss doctor
+ss new D:\Work\my_control components
+ss validate D:\Work\my_control
+ss build D:\Work\my_control
+ss verify D:\Work\my_control
+ss report D:\Work\my_control --json
+```
+
+将示例路径换成一个空目录。用户维护 hardware.toml 和 system.toml，编译输出、链接脚本和证据在工程的 .ss/build 中。板级信息是参考配置，实际硬件连接前需核对型号、时钟、存储和调试接口。查看 [应用开发](docs/APPLICATION_DEVELOPMENT.md)、[驱动开发](docs/DRIVER_DEVELOPMENT.md)、[Protected 开发版](docs/PROTECTED.md)、[验证与证据](docs/VERIFICATION.md)、[安全手册](docs/SAFETY_MANUAL.md) 和 [已知问题](docs/KNOWN_ISSUES.md)。

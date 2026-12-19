@@ -12,6 +12,8 @@ pub struct Builder {
     pub(super) root: PathBuf,
     pub(super) dir: PathBuf,
     pub out: PathBuf,
+    pub(super) destination: PathBuf,
+    _lock: fs::File,
     pub(super) p: Project,
     pub(super) sim: bool,
     pub(super) commands: Vec<Vec<String>>,
@@ -27,7 +29,13 @@ pub(super) fn write_json(path: &Path, value: &impl serde::Serialize) -> Fallible
 }
 
 impl Builder {
-    pub fn new(root: &Path, dir: &Path, sim: bool, dev: bool) -> Fallible<Self> {
+    pub fn new(
+        root: &Path,
+        dir: &Path,
+        sim: bool,
+        dev: bool,
+        generate_only: bool,
+    ) -> Fallible<Self> {
         let dir = dir.canonicalize()?;
         let p = Project::read(&dir)?;
         if !sim
@@ -42,30 +50,20 @@ impl Builder {
         if dev && p.system.mode != Mode::Protected {
             return Err("SS406 --protected-dev requires mode Protected".into());
         }
-        let out = dir.join(".ss").join(if sim {
+        let _lock = super::output::lock(&dir)?;
+        let profile = if generate_only {
+            "generated"
+        } else if sim {
             "simulation"
         } else if dev {
             "protected-dev"
         } else {
             "build"
-        });
-        let parent = dir.join(".ss");
-        if parent.exists() && parent.canonicalize()? != parent {
-            return Err("SS501 linked output parent".into());
-        }
-        if out.exists()
-            && out.read_dir()?.next().is_some()
-            && !out.join(".generated").exists()
-            && !out.join("commands.json").is_file()
-        {
-            return Err("SS501 refusing unmanaged build directory".into());
-        }
-        fs::create_dir_all(&out)?;
-        if out.canonicalize()? != out {
-            return Err("SS501 output outside project".into());
-        }
-        fs::write(out.join(".generated"), "SSRTOS/1\n")?;
+        };
+        let (out, destination) = super::output::prepare(&dir, profile)?;
         Ok(Self {
+            _lock,
+            destination,
             dir,
             root: root.to_owned(),
             out,
@@ -241,6 +239,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             .strip_prefix("user_")
             .and_then(|s| s.split('_').next())
             .and_then(|s| s.parse::<usize>().ok());
+        if user.is_some() {
+            flags.push(format!("--emit=link,dep-info={name}.d"));
+        }
         for (i, app) in self.p.system.apps.iter().enumerate() {
             if app.libraries.is_empty() {
                 continue;
@@ -294,7 +295,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         Ok(())
     }
     pub fn compile(&mut self) -> Fallible<Value> {
-        let toolchain = super::policy::inspect(self)?;
+        let toolchain = super::policy::inspect(&self.root, &self.dir, &self.p, self.sim)?;
         write_json(&self.out.join("toolchain.json"), &toolchain)?;
         let proof = if self.p.system.build.lean || self.p.system.mode == Mode::Protected {
             Some(super::proof::run(self)?)
@@ -475,13 +476,32 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 if src.ends_with(".c") {
                     let mut args = flags.clone();
                     args.push(format!("-Iapp_{ai}"));
+                    args.extend(["-MMD".into(), "-MF".into(), format!("{name}.d")]);
                     if self.sim {
                         args.push(format!(
                             "-I{}",
                             text(&root.join("tests/simulation/include"))
                         ));
                     }
-                    args.extend(["-c".into(), text(&source), "-o".into(), format!("{name}.o")]);
+                    let unit = if self.p.system.mode == Mode::Protected {
+                        // Inspect and compile the very same preprocessor output. Keep
+                        // the line markers for source diagnostics, and retain .i as evidence.
+                        let unit = format!("{name}.i");
+                        args.extend([
+                            "-Wdate-time".into(),
+                            "-E".into(),
+                            text(&source),
+                            "-o".into(),
+                            unit.clone(),
+                        ]);
+                        self.run("arm-none-eabi-gcc", &args)?;
+                        super::policy::check_c(&fs::read(self.out.join(&unit))?)?;
+                        args = flags.clone();
+                        unit
+                    } else {
+                        text(&source)
+                    };
+                    args.extend(["-c".into(), unit, "-o".into(), format!("{name}.o")]);
                     self.run("arm-none-eabi-gcc", &args)?;
                     if self.p.system.kernel.mpu {
                         local.push(format!("{name}.o"));
@@ -573,10 +593,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let image = ss_verify::inspect(&self.dir, &self.out, self.sim)
             .map_err(|e| format!("SS430 image verification failed: {e}"))?;
         write_json(&self.out.join("image.json"), &image)?;
-        let report = json!({"elf":text(&self.out.join("firmware.elf")),"size":size,
+        let report = json!({"elf":text(&self.destination.join("firmware.elf")),"size":size,
             "flash_programmed":image["flash"]["programmed_bytes"],"ram_reserved":image["ram"]["loaded_or_reserved"],"image":image["outcome"],
             "mode":self.p.system.mode,"status":if self.p.system.mode==Mode::Protected{"PROTECTED_DEV_UNVERIFIED"}else{"STANDARD"},"simulation":self.sim,"verified_protected":false,"lean_theorems":proof.as_ref().map(|v|&v["theorems"])});
-        write_json(&self.out.join("report.json"), &report)?;
         Ok(report)
     }
 

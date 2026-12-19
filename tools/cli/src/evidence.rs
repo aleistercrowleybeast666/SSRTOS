@@ -1,0 +1,358 @@
+//! Build provenance, post-link reports and conservative baseline selection.
+use crate::{
+    analysis,
+    build::{text, write_json, Builder},
+    impact,
+    inputs::{self, Digests, Inputs},
+    output, policy, proof, Fallible, Project,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use ss_config::Mode;
+use std::{collections::BTreeMap, fs, path::Path};
+const SCHEMA: u32 = 1;
+
+#[derive(Serialize, Deserialize)]
+pub(super) struct Manifest {
+    schema: u32,
+    pub project: Project,
+    pub inputs: Inputs,
+    pub dependencies: BTreeMap<String, Digests>,
+    pub toolchain: String,
+    pub command_digest: String,
+    pub images: Digests,
+    pub simulation: bool,
+    pub kernel: String,
+    files: Digests,
+}
+
+fn read_json(file: &Path) -> Fallible<Value> {
+    Ok(serde_json::from_slice(&fs::read(file)?)?)
+}
+fn baseline(out: &Path) -> Fallible<Manifest> {
+    if !output::managed(out)? {
+        return Err("SS452 no build baseline".into());
+    }
+    let data =
+        fs::read(inputs::local(out, "evidence.json")?).map_err(|_| "SS452 no build evidence")?;
+    if fs::read_to_string(inputs::local(out, ".complete")?)?.trim() != ss_verify::hash(&data) {
+        return Err("SS452 incomplete or altered evidence".into());
+    }
+    let record: Manifest = serde_json::from_slice(&data)?;
+    if record.schema != SCHEMA || record.project.validate().is_err() {
+        return Err("SS452 invalid baseline version or project".into());
+    }
+    for required in [
+        "firmware.elf",
+        "firmware.bin",
+        "firmware.hex",
+        "resolved.json",
+        "image.json",
+        "report.json",
+        "impact.json",
+        "commands.json",
+        "toolchain.json",
+    ] {
+        if !record.files.contains_key(required) {
+            return Err(format!("SS452 missing {required} fingerprint").into());
+        }
+    }
+    for (name, digest) in &record.files {
+        let file =
+            inputs::local(out, name).map_err(|_| format!("SS452 missing or redirected {name}"))?;
+        if &inputs::sha(&file)? != digest {
+            return Err(format!("SS452 evidence differs: {name}").into());
+        }
+    }
+    Ok(record)
+}
+fn output_hashes(out: &Path) -> Fallible<Digests> {
+    let mut result = Digests::new();
+    let mut dirs = vec![out.to_owned()];
+    while let Some(dir) = dirs.pop() {
+        for item in fs::read_dir(&dir)? {
+            let item = item?;
+            let path = item.path();
+            let label = item.file_name().to_string_lossy().to_string();
+            if item.file_type()?.is_dir() && label.starts_with("app_") && dir == out {
+                dirs.push(path);
+                continue;
+            }
+            if !item.file_type()?.is_file() {
+                continue;
+            }
+            if matches!(
+                path.extension().and_then(|x| x.to_str()),
+                Some(
+                    "json"
+                        | "log"
+                        | "lean"
+                        | "ld"
+                        | "bin"
+                        | "hex"
+                        | "elf"
+                        | "map"
+                        | "d"
+                        | "i"
+                        | "rs"
+                        | "S"
+                        | "c"
+                        | "h"
+                        | "md"
+                )
+            ) && label != "evidence.json"
+            {
+                result.insert(inputs::relative(out, &path)?, inputs::sha(&path)?);
+            }
+        }
+    }
+    Ok(result)
+}
+fn contracts(p: &Project) -> Value {
+    let mut result = Vec::new();
+    for a in &p.system.apps {
+        let edges = p
+            .system
+            .connections
+            .iter()
+            .filter(|c| {
+                p.source(&c.from)
+                    .and_then(|v| p.port(v))
+                    .is_some_and(|(app, _)| app.name == a.name)
+                    || p.port(&c.to).is_some_and(|(app, _)| app.name == a.name)
+            })
+            .collect::<Vec<_>>();
+        let supply = p
+            .system
+            .windows
+            .iter()
+            .filter(|w| w.app == a.name)
+            .map(|w| u64::from(w.length_ticks))
+            .sum::<u64>();
+        result.push(json!({"name":a.name,"cpu":a.cpu,"flash_ceiling":a.flash_bytes,"ram_ceiling":a.ram_bytes,
+            "ports":a.ports,"channels":edges,"threads":a.threads,"device_permissions":a.permissions,
+            "inputs_require":a.inputs_require,"outputs_ensure":a.outputs_ensure,
+            "recovery":a.recovery,"restart_safe":a.restart_safe,"max_block_ticks":a.max_block_ticks,
+            "budget":a.budget_ticks,"replenishment":a.replenish_ticks,
+            "gross_window_ticks_per_frame":supply,"supervises":a.supervises,"shell_control":a.shell_control,
+            "ipc":a.ipc,"private_dynamic":a.dynamic,"libraries":a.libraries,
+            "contract_complete":false}));
+    }
+    json!(result)
+}
+
+fn markdown(report: &Value) -> String {
+    let image = &report["image"];
+    let flash = &image["flash"];
+    let ram = &image["ram"];
+    let status = report["status"].as_str().unwrap_or("");
+    let mut md = format!(
+        "# SSRTOS · {}\n\n**{status}** · {} · {}\n\n",
+        report["project"].as_str().unwrap_or(""),
+        report["mcu"].as_str().unwrap_or(""),
+        if report["simulation"] == true {
+            "仿真专用"
+        } else {
+            "未验证实板"
+        }
+    );
+    md+=&format!("|资源|字节|\n|---|---:|\n|Flash 编程内容|{}|\n|BIN（包含填充）|{}|\n|RAM 装载与预留|{}|\n|异常栈|{}|\n|应用线程栈合计|{}|\n|运行时结构体|{}|\n|其中系统服务|{}|\n\n",flash["programmed_bytes"],flash["raw_bin_bytes"],ram["loaded_or_reserved"],ram["msp"],ram["thread_stacks"],ram["compiler_layout"]["runtime"],ram["compiler_layout"]["services"]);
+    md += "|应用|线程预留|独立映像|私有数据及 BSS|\n|---|---:|---:|---:|\n";
+    for a in image["applications"].as_array().unwrap() {
+        let amount = |v: &Value| {
+            v.as_u64()
+                .map_or_else(|| "未分离".into(), |x| x.to_string())
+        };
+        md += &format!(
+            "|{}|{}|{}|{}|\n",
+            a["name"].as_str().unwrap(),
+            a["stack_reservation"],
+            amount(&a["flash_image_bytes"]),
+            amount(&a["private_data_bss"])
+        );
+    }
+    md += "\n## 条件时间分析\n\n|线程|已知需求 tick|窗口最差供给 tick|判定|\n|---|---:|---:|---|\n";
+    for t in report["timing"]["rows"].as_array().unwrap() {
+        md += &format!(
+            "|{}|{}|{}|{}|\n",
+            t["entry"].as_str().unwrap(),
+            t["known_demand_ticks"],
+            t["gross_supply_ticks"],
+            t["status"].as_str().unwrap()
+        );
+    }
+    md+=&format!("\n## 检查证据\n\n影响范围 `{}`。受影响应用 `{}`。\n\n二进制未变 `{}`。本次未跳过任何强制检查。\n\n固件 SHA-256 `{}`。\n\n",report["impact"]["review"].as_str().unwrap(),report["impact"]["affected"],report["impact"]["unchanged_component_images"],image["bin_sha256"].as_str().unwrap());
+    if let Some(n) = report["lean"]["theorems"].as_u64() {
+        md += &format!("Lean 通过 {n} 条数学模型和配置检查。\n\n");
+    }
+    md+="真实硬件时间、实际栈峰值、编译器和实现精化尚未证明。没有正式 Protected 结论或第三方认证。报告字段含义见 SDK 的 docs/VERIFICATION.md。\n";
+    md
+}
+
+pub(super) fn complete(
+    b: &Builder,
+    before: Inputs,
+    summary: &mut Value,
+    test: Option<&str>,
+) -> Fallible<()> {
+    let mut inputs = inputs::capture(&b.root, &b.dir, b.sim)?;
+    if before != inputs || json!(Project::read(&b.dir)?) != json!(b.p) {
+        return Err("SS453 source or configuration changed during build".into());
+    }
+    let dependencies = inputs::includes(b, &mut inputs)?;
+    let out = &b.out;
+    let image = read_json(&out.join("image.json"))?;
+    let toolchain = read_json(&out.join("toolchain.json"))?;
+    let bin = fs::read(out.join("firmware.bin"))?;
+    let limit =
+        image["flash"]["kernel_limit"].as_u64().unwrap() - image["flash"]["base"].as_u64().unwrap();
+    let mut record = Manifest {
+        schema: SCHEMA,
+        project: b.p.clone(),
+        inputs,
+        dependencies,
+        toolchain: inputs::sha(&out.join("toolchain.json"))?,
+        command_digest: inputs::sha(&out.join("commands.json"))?,
+        simulation: b.sim,
+        kernel: ss_verify::hash(&bin[..bin.len().min(limit as usize)]),
+        images: image["applications"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|a| {
+                Some((
+                    a["name"].as_str()?.to_owned(),
+                    a["bin_sha256"].as_str()?.to_owned(),
+                ))
+            })
+            .collect(),
+        files: Digests::new(),
+    };
+    let old = baseline(&b.destination);
+    let why = old
+        .as_ref()
+        .err()
+        .map(|e| format!("no usable baseline ({e})"));
+    let changes = impact::compare(
+        &b.p,
+        &record.inputs,
+        old.as_ref().ok(),
+        Some(&record),
+        why.as_deref(),
+    );
+    write_json(&out.join("impact.json"), &changes)?;
+    let proof = if out.join("proof.json").exists() {
+        read_json(&out.join("proof.json"))?
+    } else {
+        Value::Null
+    };
+    let report = json!({"project":b.p.system.name,"mcu":b.p.hardware.mcu,"mode":b.p.system.mode,"status":summary["status"],
+        "image":image,"timing":analysis::timing(&b.p),"toolchain":toolchain,"lean":proof,
+        "contracts":contracts(&b.p),"impact":changes,"simulation":b.sim,"simulation_log":test,
+        "hardware_verified":false,"verified_protected":false,"services":b.p.system.services,
+        "windows":b.p.system.windows,"connections":b.p.system.connections,"topics":b.p.system.topics,
+        "devices":b.p.hardware.devices,"firmware":"firmware.elf","commands":"commands.json"});
+    write_json(&out.join("report.json"), &report)?;
+    fs::write(out.join("report.md"), markdown(&report))?;
+    record.files = output_hashes(out)?;
+    write_json(&out.join("evidence.json"), &record)?;
+    fs::write(
+        out.join(".complete"),
+        format!("{}\n", inputs::sha(&out.join("evidence.json"))?),
+    )?;
+    summary["impact"] = changes["review"].clone();
+    summary["affected"] = changes["affected"].clone();
+    summary["report"] = text(&b.destination.join("report.md")).into();
+    Ok(())
+}
+
+pub(super) fn query(
+    root: &Path,
+    dir: &Path,
+    action: &str,
+    sim: bool,
+    dev: bool,
+) -> Fallible<Value> {
+    let dir = dir.canonicalize()?;
+    let project = Project::read(&dir)?;
+    let protected = project.system.mode == Mode::Protected;
+    if action == "verify" && protected && !dev {
+        return Err("SS403 official Protected verification unavailable".into());
+    }
+    if dev && !protected {
+        return Err("SS406 --protected-dev requires mode Protected".into());
+    }
+    let _lock = output::lock(&dir)?;
+    let out = dir.join(".ss").join(if sim {
+        "simulation"
+    } else if protected {
+        "protected-dev"
+    } else {
+        "build"
+    });
+    let prior = baseline(&out);
+    let mut current = inputs::capture(root, &dir, sim)?;
+    if let Ok(old) = &prior {
+        for path in old.inputs.project.keys() {
+            if !current.project.contains_key(path) {
+                if let Ok(f) = inputs::local(&dir, path) {
+                    current.project.insert(path.clone(), inputs::sha(&f)?);
+                }
+            }
+        }
+    }
+    let fresh = prior
+        .as_ref()
+        .is_ok_and(|old| old.inputs == current && old.simulation == sim);
+    if action == "impact" {
+        if fresh {
+            return read_json(&out.join("impact.json"));
+        }
+        let why = prior.as_ref().err().map(ToString::to_string);
+        return Ok(impact::compare(
+            &project,
+            &current,
+            prior.as_ref().ok(),
+            None,
+            why.as_deref(),
+        ));
+    }
+    if action == "analyze" {
+        let mut value = analysis::timing(&project);
+        value["image_current"] = fresh.into();
+        if fresh {
+            value["image"] = read_json(&out.join("image.json"))?;
+        }
+        return Ok(value);
+    }
+    let old = prior.map_err(|e| format!("SS452 no consistent build for this profile: {e}"))?;
+    if !fresh {
+        return Err("SS454 build is stale, inputs changed".into());
+    }
+    if action == "report" {
+        return read_json(&out.join("report.json"));
+    }
+    let tools = policy::inspect(root, &dir, &project, sim)?;
+    if tools != read_json(&out.join("toolchain.json"))? {
+        return Err("SS455 current toolchain differs from evidence".into());
+    }
+    if protected {
+        let cmds =
+            serde_json::from_slice::<Vec<Vec<String>>>(&fs::read(out.join("commands.json"))?)?;
+        policy::audit(&out, &cmds)?;
+    }
+    let image = ss_verify::inspect(&dir, &out, sim)?;
+    if image != read_json(&out.join("image.json"))? {
+        return Err("SS456 post-link report differs from independent decode".into());
+    }
+    let theorems = if protected || project.system.build.lean {
+        Some(proof::recheck(root, &out, &project)?)
+    } else {
+        None
+    };
+    Ok(
+        json!({"project":project.system.name,"status":if protected{"PROTECTED_DEV_UNVERIFIED"}else{"STANDARD"},
+        "image":image["outcome"],"bin_sha256":image["bin_sha256"],"elf_sha256":image["elf_sha256"],"files_checked":old.files.len(),"lean_theorems":theorems,
+        "simulation":sim,"verified_protected":false,"hardware_verified":false}),
+    )
+}

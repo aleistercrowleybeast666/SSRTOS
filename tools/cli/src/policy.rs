@@ -1,9 +1,6 @@
 //! Validation of the actual process inputs. The protected build uses rustc
 //! directly for every project crate and a fixed ARM GCC link command.
-use crate::{
-    build::{text, Builder},
-    Fallible,
-};
+use crate::{build::text, Fallible, Project};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use ss_config::Mode;
@@ -84,12 +81,11 @@ fn affects_compilation(key: &str) -> bool {
         || key.starts_with("CARGO_TARGET_THUMB")
         || key.starts_with("CFLAGS_")
 }
-fn cargo_configs(builder: &Builder) -> Fallible<BTreeMap<String, String>> {
+fn cargo_configs(root: &Path, dir: &Path) -> Fallible<BTreeMap<String, String>> {
     let mut files = BTreeMap::new();
-    let mut candidates: Vec<PathBuf> = builder
-        .dir
+    let mut candidates: Vec<PathBuf> = dir
         .ancestors()
-        .chain(builder.root.ancestors())
+        .chain(root.ancestors())
         .map(|d| d.join(".cargo"))
         .collect();
     if let Some(path) = env::var_os("CARGO_HOME") {
@@ -116,8 +112,8 @@ fn cargo_configs(builder: &Builder) -> Fallible<BTreeMap<String, String>> {
     }
     Ok(files)
 }
-pub(super) fn inspect(builder: &Builder) -> Fallible<Value> {
-    let protected = builder.p.system.mode == Mode::Protected;
+pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallible<Value> {
+    let protected = p.system.mode == Mode::Protected;
     let overrides = env::vars_os()
         .filter_map(|(k, v)| {
             let name = k.to_string_lossy().to_ascii_uppercase();
@@ -137,15 +133,14 @@ pub(super) fn inspect(builder: &Builder) -> Fallible<Value> {
         "ld":command("arm-none-eabi-ld",&["--version"])?.lines().next(),
         "objcopy":command("arm-none-eabi-objcopy",&["--version"])?.lines().next(),
         "assembler":command("arm-none-eabi-as",&["--version"])?.lines().next(),
-        "lean":if protected||builder.p.system.build.lean {Some(command("lean",&["--version"])?)}else{None},
-        "qemu":if builder.sim {command("qemu-system-arm",&["--version"]).ok().and_then(|v|v.lines().next().map(str::to_owned))}else{None},
+        "lean":if protected||p.system.build.lean {Some(command("lean",&["--version"])?)}else{None},
+        "qemu":if sim {command("qemu-system-arm",&["--version"]).ok().and_then(|v|v.lines().next().map(str::to_owned))}else{None},
     });
     if !protected {
         return Ok(json!({"policy":"standard","tools":versions,"environment_keys":overrides}));
     }
     let profile: Profile = toml::from_str(POLICY)?;
-    if fs::read_to_string(builder.root.join("tools/profiles/protected-v1.toml"))?
-        .replace("\r\n", "\n")
+    if fs::read_to_string(root.join("tools/profiles/protected-v1.toml"))?.replace("\r\n", "\n")
         != POLICY.replace("\r\n", "\n")
     {
         return Err("SS442 installed profile differs from builder profile".into());
@@ -164,7 +159,7 @@ pub(super) fn inspect(builder: &Builder) -> Fallible<Value> {
     {
         return Err("SS442 toolchain version or commit does not match protected-v1".into());
     }
-    let configs = cargo_configs(builder)?;
+    let configs = cargo_configs(root, dir)?;
     let path = PathBuf::from(command(
         "rustc",
         &["--print", "target-libdir", "--target", &profile.target],
@@ -215,6 +210,36 @@ pub(super) fn inspect(builder: &Builder) -> Fallible<Value> {
         "production_blockers":["runtime library build flags not independently attested","unproved code generation, assembly and hardware assumptions","no certified WCET, IRQ or shared-resource limits"],
         "verified_protected":false}),
     )
+}
+
+/// Reject GCC per-function optimisation tokens after macro and _Pragma
+/// expansion. This conservative lexical gate does not audit arbitrary asm.
+pub(super) fn check_c(expanded: &[u8]) -> Fallible<()> {
+    let mut quoted = None;
+    let mut skip = false;
+    let mut token = Vec::new();
+    for &byte in expanded.iter().chain(b"\n") {
+        if let Some(delimiter) = quoted {
+            if skip {
+                skip = false;
+            } else if byte == b'\\' {
+                skip = true;
+            } else if byte == delimiter {
+                quoted = None;
+            }
+        } else if byte.is_ascii_alphanumeric() || byte == b'_' {
+            token.push(byte);
+        } else {
+            if matches!(token.as_slice(), b"optimize" | b"__optimize__" | b"_Pragma") {
+                return Err("SS446 protected translation unit contains an optimization override or residual pragma".into());
+            }
+            token.clear();
+            if matches!(byte, b'"' | b'\'') {
+                quoted = Some(byte);
+            }
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn check_command(tool: &str, args: &[String]) -> Fallible<()> {
@@ -312,6 +337,16 @@ pub(super) fn audit(dir: &Path, actual: &[Vec<String>]) -> Fallible<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn protected_c_rejects_local_overrides() {
+        for text in [
+            "#pragma GCC optimize (\"O3\")",
+            "__attribute__((__optimize__\n(\"Os\")))",
+        ] {
+            assert!(check_c(text.as_bytes()).is_err());
+        }
+        check_c(br#"const char *s = "optimize \"yes\""; int optimized = 0;"#).unwrap();
+    }
     #[test]
     fn hidden_or_competing_optimization_flags_are_rejected() {
         let rust = [

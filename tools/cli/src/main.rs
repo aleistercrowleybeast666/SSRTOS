@@ -1,8 +1,12 @@
 mod analysis;
 mod apps;
 mod build;
+mod evidence;
 mod gen;
+mod impact;
+mod inputs;
 mod metadata;
+mod output;
 mod partition;
 mod policy;
 mod project;
@@ -63,7 +67,13 @@ fn execute(args: &[String]) -> Fallible<Value> {
         "help" | "--help" | "-h" => Ok(
             json!({"usage":"ss new <folder> [template] | doctor | configure | validate | generate | build | test | clean [project] [--json]"}),
         ),
-        "analyze" => Ok(analysis::timing(&Project::read(dir)?)),
+        "analyze" | "report" | "impact" | "verify" => evidence::query(
+            &sdk()?,
+            dir,
+            command,
+            args.iter().any(|v| v == "--simulation"),
+            args.iter().any(|v| v == "--protected-dev"),
+        ),
         "validate" | "configure" => {
             let p = Project::read(dir)?;
             Ok(serde_json::to_value(p)?)
@@ -74,15 +84,25 @@ fn execute(args: &[String]) -> Fallible<Value> {
                 dir,
                 command == "test",
                 args.iter().any(|v| v == "--protected-dev"),
+                command == "generate",
             )?;
+            let inputs = inputs::capture(&builder.root, &builder.dir, builder.sim)?;
             builder.generate()?;
             if command == "generate" {
-                return Ok(json!({"output":builder.out}));
+                output::publish(&builder.out, &builder.destination)?;
+                return Ok(json!({"output":builder.destination}));
             }
             let mut report = builder.compile()?;
-            if command == "test" {
-                report["simulation"] = builder.simulate()?.into();
+            let result = if command == "test" {
+                Some(builder.simulate()?)
+            } else {
+                None
+            };
+            evidence::complete(&builder, inputs, &mut report, result.as_deref())?;
+            if let Some(log) = result {
+                report["simulation"] = log.into();
             }
+            output::publish(&builder.out, &builder.destination)?;
             Ok(report)
         }
         _ => Err(format!("SS002 unknown command {command}").into()),

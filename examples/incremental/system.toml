@@ -1,0 +1,83 @@
+version = 1
+name = "incremental"
+mode = "Protected"
+
+# Illustrative assumptions for the conditional arithmetic screen only.
+# No physical WCET, ISR or kernel overhead has been measured.
+[kernel]
+tick_hz = 1000
+frame_ticks = 60
+mpu = true
+recovery = true
+enforce_permissions = true
+irq_bound_ticks = 1
+overhead_ticks = 1
+
+[build]
+opt = "0"
+lto = false
+lean = true
+impact = true
+
+[[apps]]
+name = "source"
+sources = ["source.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 10
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+inputs_require = "periodic release"
+outputs_ensure = "sample in 0..4095"
+threads = [{entry="Source_Run",priority=2,stack_bytes=8192,budget_ticks=8,replenish_ticks=60,period_ticks=60,deadline_ticks=60,wcet_ticks=4}]
+ports = [{name="sample",direction="Output",data_type="u32",accepts=["State"]}]
+
+[[apps]]
+name = "filter"
+sources = ["filter.rs"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 10
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+inputs_require = "fresh u32 sample within 60 ticks"
+outputs_ensure = "bounded local running average"
+threads = [{entry="filter_main",priority=3,stack_bytes=8192,budget_ticks=8,replenish_ticks=60,period_ticks=60,deadline_ticks=60,wcet_ticks=4}]
+ports = [{name="sample",direction="Input",data_type="u32",accepts=["State"]}]
+
+[[apps]]
+name = "clock"
+sources = ["clock.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 10
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+inputs_require = "periodic release"
+outputs_ensure = "local monotonic observation"
+threads = [{entry="Clock_Run",priority=4,stack_bytes=8192,budget_ticks=8,replenish_ticks=60,period_ticks=60,deadline_ticks=60,wcet_ticks=4}]
+
+[[connections]]
+from = "source.sample"
+to = "filter.sample"
+channel = "State"
+capacity = 1
+max_age_ticks = 60
+
+[[windows]]
+app = "source"
+start_ticks = 0
+length_ticks = 20
+
+[[windows]]
+app = "filter"
+start_ticks = 20
+length_ticks = 20
+
+[[windows]]
+app = "clock"
+start_ticks = 40
+length_ticks = 20

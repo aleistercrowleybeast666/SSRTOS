@@ -264,10 +264,47 @@ fn facts(p: &Project) -> Fallible<Facts> {
             let demand = row["known_demand_ticks"].as_u64().unwrap();
             let supply = row["gross_supply_ticks"].as_u64().unwrap();
             let net = row["net_supply_if_stated_bounds_hold"].as_u64().unwrap();
-            let reserve = supply - net;
+            let app = &s.apps[app_id(row["app"].as_str().unwrap())];
+            let t = app
+                .threads
+                .iter()
+                .find(|t| row["entry"] == t.entry)
+                .unwrap();
+            let (frame, span, block) = (
+                k.frame_ticks,
+                t.deadline_ticks,
+                app.max_block_ticks.unwrap(),
+            );
+            let (irq, os) = (k.irq_bound_ticks.unwrap(), k.overhead_ticks.unwrap());
+            let mut costs = vec![block.to_string()];
+            let mut load = vec!["0".to_string()];
+            for peer in &app.threads {
+                let wcet = peer.wcet_ticks.unwrap();
+                load.push(wcet.to_string());
+                f.add(
+                    "AlignedJob",
+                    format!(
+                        "{} = {frame} ∧ {} = {frame} ∧ 0 < {wcet} ∧ {wcet} ≤ {}",
+                        peer.period_ticks, peer.replenish_ticks, peer.budget_ticks
+                    ),
+                );
+                if peer.priority <= t.priority {
+                    // Constrained deadlines and synchronous jobs give one release each.
+                    costs.push(wcet.to_string());
+                }
+            }
+            let gross = s
+                .windows
+                .iter()
+                .filter(|w| w.app == app.name)
+                .map(|w| w.length_ticks.to_string())
+                .collect::<Vec<_>>()
+                .join(" + ");
+            f.add("FrameLoad", format!("0 < {span} ∧ {span} ≤ {frame} ∧ {frame} = {} ∧ {} ≤ {} ∧ {supply} ≤ {gross} ∧ ({frame} = {span} → {supply} = {gross})",
+                app.replenish_ticks,load.join(" + "),app.budget_ticks));
             f.add(
                 "ConditionalDemand",
-                format!("{reserve} ≤ {supply} ∧ {demand} ≤ {supply} - {reserve}"),
+                format!("{} = {demand} ∧ (({span} + {frame} - 1) / {frame} + 1) * ({irq} + {os}) + {net} = {supply} ∧ {demand} ≤ {net}",costs.join(" + ")),
             );
         } else {
             f.unsupported.push(format!(
@@ -370,6 +407,30 @@ pub(super) fn run(builder: &mut Builder) -> Fallible<Value> {
         "schedulability_proven":false});
     write_json(&builder.out.join("proof.json"), &report)?;
     Ok(report)
+}
+
+pub(super) fn recheck(
+    root: &std::path::Path,
+    out: &std::path::Path,
+    p: &Project,
+) -> Fallible<usize> {
+    let model = fs::read_to_string(root.join("proof/SSProof.lean"))?;
+    let expected = model + &facts(p)?.source();
+    if fs::read_to_string(out.join("Evidence.lean"))? != expected {
+        return Err("SS422 stale configuration certificate".into());
+    }
+    let result = std::process::Command::new("lean")
+        .args(["-t0", "-DwarningAsError=true", "-j2", "Evidence.lean"])
+        .current_dir(out)
+        .output()?;
+    if !result.status.success() {
+        return Err("SS422 Lean replay failed".into());
+    }
+    let deps = audit(&expected, &String::from_utf8(result.stdout)?)?;
+    if deps != audit(&expected, &fs::read_to_string(out.join("lean.log"))?)? {
+        return Err("SS422 proof dependency list changed".into());
+    }
+    Ok(deps.len())
 }
 
 #[cfg(test)]

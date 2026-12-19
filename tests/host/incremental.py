@@ -1,0 +1,92 @@
+"""Controlled changes to a private copy, including a path with spaces."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+CLI = ROOT / "target/debug/ss"
+
+def call(action, path, *, fail=None, dev=True, env=None):
+    args = [CLI, action, path, "--json"]
+    if dev:
+        args.append("--protected-dev")
+    result = subprocess.run(args, capture_output=True, env=env)
+    data = json.loads(result.stdout.decode("utf-8"))
+    if fail is not None:
+        if result.returncode == 0 or data.get("code") != fail:
+            raise AssertionError((action, data, result.stderr))
+        return
+    if result.returncode != 0 or not data["ok"]:
+        raise AssertionError((action, data, result.stderr))
+    return data["data"]
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="SSRTOS test ") as tmp:
+        path=Path(tmp)/"example"
+        shutil.copytree(ROOT/"examples/incremental",path,ignore=shutil.ignore_patterns(".ss"))
+        out=path/".ss/protected-dev"
+        call("build",path,dev=False,fail="SS403")
+        call("verify",path,dev=False,fail="SS403")
+        first=call("build",path)
+        assert first["impact"]=="full"
+        assert first["status"]=="PROTECTED_DEV_UNVERIFIED"
+        report=call("report",path)
+        assert all(row["status"]=="conditional" for row in report["timing"]["rows"])
+        assert not report["timing"]["schedulability_proven"]
+        before=[(out/f"app_{i}/app.bin").read_bytes() for i in range(3)]
+        before_elf=[(out/f"app_{i}/app.elf").read_bytes() for i in range(3)]
+        layout=(out/"partitions.json").read_bytes()
+        print("PASS baseline and formal release denial",flush=True)
+        header=path/"tuning.h"
+        header.write_text(header.read_text().replace("STEP 3u","STEP 7u"),encoding="utf-8")
+        estimate=call("impact",path)
+        assert estimate["direct"]==["source"] and estimate["affected"]==["filter","source"],estimate
+        call("verify",path,fail="SS454")
+        second=call("build",path)
+        diff=call("impact",path)
+        assert second["impact"]=="dependency_closure",diff
+        assert diff["changed_component_images"]==["source"],diff
+        assert diff["unchanged_component_images"]==["clock","filter"],diff
+        assert diff["outside_detected_scope"]==["clock"],diff
+        for i in range(3):
+            assert ((out/f"app_{i}/app.bin").read_bytes()==before[i])==(i!=0)
+            assert ((out/f"app_{i}/app.elf").read_bytes()==before_elf[i])==(i!=0)
+        assert (out/"partitions.json").read_bytes()==layout
+        checked=call("verify",path)
+        assert not checked["verified_protected"] and checked["lean_theorems"]>=38
+        print("PASS source header changed, consumer reviewed, unrelated ELF/BIN and partitions identical",flush=True)
+        assert len(checked["elf_sha256"]) == 64 and (out/"user_0_0.i").is_file()
+        baseline=(out/".complete").read_bytes()
+        original_header=header.read_bytes()
+        header.write_bytes(b'#define LOCAL_OPT _Pragma("GCC optimize (\\"O3\\")")\nLOCAL_OPT\n'+original_header)
+        call("build",path,fail="SS446")
+        header.write_bytes(original_header)
+        for key,value in [("RUSTFLAGS","-Copt-level=3"),("CFLAGS","-Os"),("CARGO_INCREMENTAL","1")]:
+            call("build",path,env=dict(os.environ,**{key:value}),fail="SS441")
+        override=path/".cargo/config.toml"
+        override.parent.mkdir()
+        override.write_text('[build]\nrustflags=["-O"]\n',encoding="utf-8")
+        call("build",path,fail="SS441")
+        override.unlink()
+        assert (out/".complete").read_bytes()==baseline
+        config=path/"system.toml"
+        original=config.read_text(encoding="utf-8")
+        config.write_text(original.replace("budget_ticks = 10","budget_ticks = 11",1),encoding="utf-8")
+        assert call("impact",path)["review"]=="full"
+        config.write_text(original.replace('opt = "0"','opt = "2"'),encoding="utf-8")
+        call("build",path,fail="SS401")
+        config.write_text(original,encoding="utf-8")
+        print("PASS environment, Cargo and O0 gates; prior successful artifact preserved",flush=True)
+        (out/"commands.json").write_text("[]",encoding="utf-8")
+        call("verify",path,fail="SS452")
+        assert call("impact",path)["review"]=="full"
+        rebuilt=call("build",path)
+        assert rebuilt["impact"]=="full"
+        assert call("verify",path)["bin_sha256"]==checked["bin_sha256"]
+        print("PASS damaged evidence forces full review and reproducible rebuild",flush=True)
+
+if __name__=="__main__":
+    main()

@@ -25,3 +25,9 @@ Cortex-M 使用不可由非特权线程关停的 SysTick 和 PendSV。采用 tic
 超限时已经保存 PSP。resume 在允许时使用保存的现场；restart_job 仅对显式 restart_safe 的静态入口重建栈，持有静态锁时扩大为应用停止；restart_app 走受控清理和重新初始化；stop_app 等待监督者。重启不回滚外部事务。应用重启风暴连续超过两次后转为停止。
 
 timing.json 中的 gross_supply_ticks 按最差起始相位算出给定区间内的窗口供给。静态筛查只在同步、同主帧释放、独立周期、无自挂起、有可信的 WCET、阻塞、IRQ 及内核开销上限等假设成立时有意义。未提供必要参数时返回 unknown。条件充分性、最大占用限制和绝对截止期保证是三个不同结论。
+
+## 构建限制与核查方法
+
+使用 `tools/profiles/protected-v1.toml` 固定编译器、Lean、目标架构和预编译库摘要。构建器直接调用 rustc 编译固件代码，逐条检查 Rust 和 ARM GCC 的真实参数。遇到 CFLAGS、RUSTFLAGS、Cargo profile/target、额外链接器参数等覆盖时中止。C 应用先生成逐单元 .i 并检查宏展开后的优化相关标识，再编译这份输入。词法检查保守拒绝 optimize 同名标识，不保证能识别手写汇编和所有编译器扩展。预编译库的来源参数、外部工具完整性和实际执行时间都没有证明。开发画像仅覆盖 F407。
+
+在 [增量示例](../examples/incremental/README.md) 中可复现单个头文件改动。需要审查输入假设、输出保证、调用栈、服务时间、共享资源、编译参数和最终映像。未经外部证实的应用契约不会提升状态。正式 Protected 的 build 和 verify 都返回 SS403。开发版需显式使用 --protected-dev。

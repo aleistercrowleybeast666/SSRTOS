@@ -54,3 +54,23 @@ image.json 的 programmed_bytes 包括数据初值，raw_bin_bytes 含空洞。R
 |[ISO 26262-6](https://www.iso.org/standard/68388.html)|汽车软件安全需求分解、免受干扰论证、目标平台集成和结构覆盖|
 |[FAA AC 20-115D 与 DO-178C](https://www.faa.gov/regulations_policies/advisory_circulars/index.cfm/go/document.information/documentID/1032046)|需求至代码和测试的双向追踪、适用等级覆盖、独立验证、DO-330 工具及 DO-333 形式化方法适用性|
 |[FAA AC 20-170A 与 DO-297](https://www.faa.gov/regulations_policies/advisory_circulars/index.cfm/go/document.information/documentID/1046116)|平台、托管应用、集成角色分工，分区资源和变更影响的可复核证据|
+
+## 增量实验与复查
+
+在库根目录执行以下命令。正式 Protected 不能生成可放行构建，示例中的开发参数不可省略。
+
+```powershell
+ss build examples/incremental --protected-dev
+ss report examples/incremental --json
+ss impact examples/incremental --json
+ss verify examples/incremental --protected-dev --json
+python tests/host/incremental.py
+```
+
+构建器分别保留 .ss/build、.ss/protected-dev、.ss/simulation。查询仿真产物需带 --simulation。输出写入同卷临时目录，检查全部成功才发布。构建失败后，上一次成功产物仍在，但若输入已变，verify 和 report 将拒绝使用它。ss clean 仅清理带生成标志且路径未重定向的 SDK 输出。
+
+* evidence.json 保存 SDK 与工程输入哈希、实际编译依赖、工具链和命令指纹、各应用与内核映像身份和逐文件校验表。.complete 是清单的 SHA-256。它用于发现意外损坏，没有签名和外部可信根。不能抵抗同时改写证据与摘要的攻击者。
+* commands.json 记录进程参数，toolchain.json 含工具版本、编译环境覆盖变量名和 Protected 运行库身份。每个应用有编译器生成的 .d，Protected C 源另保留预处理后的 .i。图中以源文件和真实头文件为起点，检查主题、直连、反压、共用设备、监督和命令关系。
+* impact.json 区分直接变更、依赖传播、需要全量检查的全局变更、映像变化和复查范围。缺失基线、命令和工具变化、SDK 或硬件变化、不可归属的输入及全局资源变化会扩大复查。构建前的 impact 只能预估，未检查尚未生成的产物。构建后的报告增加二进制对照。
+* report.json 中 contracts 逐应用列出资源、接口、时效、故障策略和假设。contract_complete、hardware_verified 和 verified_protected 均为 false。当前执行完整重建与全部强制检查，未自动复用任何历史安全结论。verify 重读清单、工具与工程，重新解码装载数据，启用 Lean 时重新执行证明。
+* 对 conditional 条目，Lean 按同帧同步释放假设检查每个作业的 WCET 与预算、一帧负载、同级和更高优先级干扰、阻塞、跨越帧数与 IRQ 和内核开销扣减。满帧还核对窗口长度总和。非满帧最小供给仍由 Rust 分析器给出，其离散算法在小规模下与穷举核对。所有计算只对输入的假设值成立。

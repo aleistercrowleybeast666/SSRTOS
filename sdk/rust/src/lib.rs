@@ -2,6 +2,8 @@
 #![no_std]
 extern "C" {
     fn ss_kernel_time_now() -> u32;
+    fn ss_kernel_job_complete() -> i32;
+    fn ss_kernel_thread_budget(out: *mut Budget) -> i32;
     fn ss_kernel_time_sleep(ticks: u32) -> i32;
     fn ss_kernel_thread_yield() -> i32;
     fn ss_kernel_thread_id() -> u16;
@@ -23,6 +25,26 @@ fn checked(status: i32) -> Result {
 }
 pub fn now() -> u32 {
     unsafe { ss_kernel_time_now() }
+}
+#[derive(Debug, Clone, Copy, Default)]
+#[repr(C)]
+pub struct Budget {
+    pub thread_remaining: u32,
+    pub app_remaining: u32,
+    pub thread_exhaustions: u32,
+    pub app_exhaustions: u32,
+    pub missed_deadlines: u32,
+    pub frame_phase: u32,
+    pub thread_used_low: u32,
+    pub app_used_low: u32,
+}
+pub fn complete() -> Result {
+    checked(unsafe { ss_kernel_job_complete() })
+}
+pub fn budget() -> Result<Budget> {
+    let mut value = Budget::default();
+    checked(unsafe { ss_kernel_thread_budget(&mut value) })?;
+    Ok(value)
 }
 pub fn sleep(ticks: u32) -> Result {
     checked(unsafe { ss_kernel_time_sleep(ticks) })

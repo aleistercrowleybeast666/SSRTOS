@@ -47,19 +47,17 @@ pub fn clean(dir: &Path) -> Fallible<Value> {
     if !root.join("system.toml").is_file() || !root.join("hardware.toml").is_file() {
         return Err("SS013 not an SSRTOS project".into());
     }
+    let _lock = super::output::lock(&root)?;
     let mut cleared = Vec::new();
-    for name in ["build", "simulation", "protected-dev"] {
-        let p = root.join(".ss").join(name);
-        if !p.exists() {
-            continue;
+    for profile in super::output::PROFILES {
+        for suffix in ["", ".pending", ".previous"] {
+            let name = format!("{profile}{suffix}");
+            let path = root.join(".ss").join(&name);
+            if super::output::managed(&path)? {
+                fs::remove_dir_all(path)?;
+                cleared.push(name);
+            }
         }
-        if p.canonicalize()? != p
-            || fs::read_to_string(p.join(".generated")).as_deref().ok() != Some("SSRTOS/1\n")
-        {
-            return Err(format!("SS014 refusing unmanaged output {}", p.display()).into());
-        }
-        fs::remove_dir_all(&p)?;
-        cleared.push(name);
     }
     Ok(json!({"cleared":cleared}))
 }
