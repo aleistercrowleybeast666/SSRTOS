@@ -11,6 +11,7 @@ pub mod chip;
 mod diagnostics;
 mod events;
 mod packages;
+mod permissions;
 pub use events::{EventHop, EventLinkError};
 pub use packages::{driver_path, portable_source, DriverInterface, DriverPackage, DriverUse};
 pub mod hardware;

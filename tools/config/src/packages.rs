@@ -85,19 +85,23 @@ impl DriverUse {
         }
     }
     fn compatible(&self, d: &ResolvedDevice, device: &Device) -> bool {
-        use DriverInterface::*;
-        let (a, b) = (self.first, self.last);
-        if !d.enabled
-            || a > b
-            || !self
+        self.interface
+            .supports(&self.device, d, self.first, self.last)
+            && self
                 .settings
                 .iter()
                 .all(|(k, v)| device.settings.get(k) == Some(v))
-        {
+    }
+}
+
+impl DriverInterface {
+    pub(super) fn supports(self, name: &str, d: &ResolvedDevice, a: u32, b: u32) -> bool {
+        use DriverInterface::*;
+        if !d.enabled || a > b {
             return false;
         }
         let channels = |mask: u16| b < 16 && (a..=b).all(|n| mask & (1 << n) != 0);
-        match (self.interface, self.device.as_str()) {
+        match (self, name) {
             (GpioRead, dev) if dev.starts_with("GPIO") => channels(d.mask),
             (GpioWrite, dev) if dev.starts_with("GPIO") => channels(d.outputs),
             (UartSendTry | UartReceiveTry, "USART1" | "USART2") => b == 0,

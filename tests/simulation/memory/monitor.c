@@ -16,10 +16,10 @@ void monitor_main(void)
     {
         ss_arch_simulation_end(1);
     }
-    if (ss_driver_device_check(0, SS_DRIVER_READ, 2, 2) != SS_OK ||
-        ss_driver_device_check(0, SS_DRIVER_WRITE, 2, 2) != SS_DENIED ||
-        ss_driver_device_check(0, SS_DRIVER_READ, 3, 3) != SS_DENIED ||
-        ss_driver_device_check(0, SS_DRIVER_DMA, 2, 2) != SS_DENIED)
+    if (ss_driver_device_check(0, SS_DRIVER_READ, 0, 0) != SS_OK ||
+        ss_driver_device_check(0, SS_DRIVER_WRITE, 0, 0) != SS_DENIED ||
+        ss_driver_device_check(0, SS_DRIVER_READ, 1, 1) != SS_DENIED ||
+        ss_driver_device_check(0, SS_DRIVER_DMA, 0, 0) != SS_DENIED)
     {
         ss_arch_simulation_end(2);
     }

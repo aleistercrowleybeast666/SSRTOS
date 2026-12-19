@@ -1,0 +1,93 @@
+//! Match application capabilities to the operations supported by this board.
+//! Package requirements and explicit grants share the same endpoint rules.
+use crate::{hardware::ResolvedDevice, DriverInterface, Permission, Right};
+
+impl Permission {
+    pub(super) fn validate_target(
+        &self,
+        d: &ResolvedDevice,
+        flash: std::ops::Range<u32>,
+        mpu: bool,
+    ) -> Result<(), &'static str> {
+        use DriverInterface::*;
+        use Right::*;
+        let (first, last) = (self.first, self.last);
+        let has = |r| self.rights.contains(&r);
+        let (read, write, dma) = (has(Read), has(Write), has(Dma));
+        if !d.enabled {
+            return Err("permissions require an active device (settings.init = 1)");
+        }
+        if first > last || self.rights.is_empty() {
+            return Err("select at least one right and a nonempty inclusive range");
+        }
+        if self
+            .rights
+            .iter()
+            .enumerate()
+            .any(|(i, r)| self.rights[..i].contains(r))
+        {
+            return Err("do not grant the same right twice");
+        }
+        if has(Manage) || has(Reset) || has(Configure) {
+            if !self.exclusive || first != 0 || last != 0 {
+                return Err("controller rights require an exclusive grant at endpoint 0");
+            }
+            // Administrative authority is checked separately. It never implies I/O.
+            if !read && !write && !dma {
+                return Ok(());
+            }
+        }
+        let name = self.device.as_str();
+        let supports = |op: DriverInterface| op.supports(name, d, first, last);
+        if dma && (!write || !supports(UartTransmitAsync)) {
+            return Err(
+                "DMA requires write access to a configured USART2 TX DMA channel at endpoint 0",
+            );
+        }
+        let (ok, reason) = match name {
+            n if n.starts_with("GPIO") => (
+                (!read || supports(GpioRead)) && (!write || supports(GpioWrite)),
+                "each GPIO pin must be assigned to this bank, with GPIO_Output for write",
+            ),
+            "USART1" | "USART2" => (
+                supports(UartSendTry),
+                "UART read and write use endpoint 0",
+            ),
+            "SPI1" => (
+                read && write && supports(SpiTransfer),
+                "SPI1 requires both read and write for the configured chip select 0",
+            ),
+            "I2C1" | "I2C2" => (
+                supports(I2cRead),
+                "use unshifted I2C addresses in 0x08..0x77",
+            ),
+            "CAN1" | "FDCAN1" => (
+                (!read || supports(CanReceiveTry)) && (!write || supports(CanSend)),
+                "CAN IDs must be standard (0..0x7ff), FDCAN read requires the exact rx_id",
+            ),
+            "TIM1" | "TIM2" => (
+                (!read || supports(TimerRead)) && (!write || supports(PwmWrite)),
+                "grant timer read on 0 and configured PWM CH1 write on 1 in separate entries",
+            ),
+            "ADC1" | "ADC3" => (
+                read && !write && supports(AdcRead),
+                "ADC grants require read access to selected pad channels or the enabled internal reference",
+            ),
+            "DAC" => (write && !read && supports(DacWrite), "DAC is write-only on channel 1"),
+            "FLASH" => (
+                !mpu && read && !write && flash.contains(&first) && flash.contains(&last) && supports(FlashRead),
+                "FLASH needs whole aligned read-only words within configured Flash in a flat image",
+            ),
+            "QUADSPI" => (
+                read && !write && supports(QspiIdentify),
+                "QUADSPI identification is read-only on indices 0..64",
+            ),
+            "SDIO" | "SDMMC1" => (
+                read && write && supports(SdioCommand),
+                "grant read and write together for one identification command (0, 8, 13, 41 or 55)",
+            ),
+            _ => return Err("device has no supported driver operations"),
+        };
+        ok.then_some(()).ok_or(reason)
+    }
+}

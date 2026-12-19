@@ -20,7 +20,7 @@ ram_bytes = 8192
 recovery = "stop_app"
 threads = [{entry="monitor_main",priority=1,stack_bytes=2048}]
 supervises = ["kernel_read","peer_read","device_write","guard_write"]
-permissions = [{device="USART2",rights=["read"],first=2,last=2}]
+permissions = [{device="USART2",rights=["read"],first=0,last=0}]
 [[apps]]
 name = "kernel_read"
 sources = ["kernel_read.c"]

@@ -40,7 +40,14 @@ impl Facts {
             "\nnamespace SS\nset_option maxRecDepth 4096\nset_option maxHeartbeats 1600000\n",
         );
         for (name, facts) in &self.groups {
-            for (n, chunk) in facts.chunks(8).enumerate() {
+            // Keep Decidable instance search small even for long permission
+            // matrices. Each grant contains several nested implications.
+            let width = if matches!(*name, "Endpoints" | "Grants") {
+                3
+            } else {
+                8
+            };
+            for (n, chunk) in facts.chunks(width).enumerate() {
                 let props = chunk
                     .iter()
                     .map(|x| format!("({x})"))
@@ -206,6 +213,73 @@ fn communication(f: &mut Facts, p: &Project, partitions: &[ss_config::Partition]
     Ok(())
 }
 
+/// Re-express peripheral restrictions as ground arithmetic. Only integers and
+/// boolean literals reach Lean. No device name from a project enters the term.
+fn endpoint_facts(
+    f: &mut Facts,
+    g: &ss_config::Permission,
+    d: &ss_config::hardware::ResolvedDevice,
+    bits: u8,
+    flash: std::ops::Range<u32>,
+    mpu: bool,
+) -> Fallible<()> {
+    let (lo, hi) = (g.first, g.last);
+    let rw = bits % 4;
+    let rx = d.parameter;
+    f.add("Endpoints", format!(
+        "{} = true ∧ {lo} ≤ {hi} ∧ {hi} < 4294967296 ∧ ({bits} / 4 % 8 > 0 → {hi} = 0) ∧ ({bits} ≥ 32 → {} = true ∧ {hi} = 0) ∧ {bits} % 4 = {rw}",
+        d.enabled, d.dma
+    ));
+    if rw == 0 {
+        f.add(
+            "Endpoints",
+            format!("{bits} / 4 % 8 > 0 ∧ {bits} < 32 ∧ {hi} = 0"),
+        );
+        return Ok(());
+    }
+    let check = match g.device.as_str() {
+        "USART1" | "USART2" => format!("{hi} = 0"),
+        "SPI1" => format!("{hi} = 0 ∧ {rw} = 3"),
+        "I2C1" | "I2C2" => format!("8 ≤ {lo} ∧ {hi} ≤ 119"),
+        "CAN1" => format!("{hi} < 2048"),
+        "FDCAN1" => format!("{hi} < 2048 ∧ ({rw} % 2 = 1 → {lo} = {hi} ∧ {lo} = {rx} / 2)"),
+        "TIM1" | "TIM2" => format!(
+            "({rw} = 1 ∧ {hi} = 0) ∨ ({rw} = 2 ∧ {lo} = 1 ∧ {hi} = 1 ∧ {} % 2 = 1)",
+            d.outputs
+        ),
+        "DAC" => format!("{lo} = 1 ∧ {hi} = 1 ∧ {rw} = 2"),
+        "FLASH" => format!(
+            "{mpu} = false ∧ {rw} = 1 ∧ {} ≤ {lo} ∧ {hi} < {} ∧ {lo} % 4 = 0 ∧ {hi} % 4 = 3",
+            flash.start, flash.end
+        ),
+        "QUADSPI" => format!("{rw} = 1 ∧ {hi} ≤ 64"),
+        "SDIO" | "SDMMC1" => format!(
+            "{rw} = 3 ∧ {lo} = {hi} ∧ ({lo} = 0 ∨ {lo} = 8 ∨ {lo} = 13 ∨ {lo} = 41 ∨ {lo} = 55)"
+        ),
+        "ADC1" | "ADC3" if lo >= 17 => {
+            format!("{rw} = 1 ∧ {lo} = {hi} ∧ {hi} = {rx} ∧ 17 ≤ {rx} ∧ {rx} ≤ 19")
+        }
+        name if matches!(name, "ADC1" | "ADC3") || name.starts_with("GPIO") => {
+            for n in lo..=hi.min(15) {
+                f.add(
+                    "Endpoints",
+                    format!(
+                        "{} / (2 ^ {n}) % 2 = 1 ∧ ({rw} ≥ 2 → {} / (2 ^ {n}) % 2 = 1)",
+                        d.mask, d.outputs
+                    ),
+                );
+            }
+            format!(
+                "{hi} < 16 ∧ ({} = true → {rw} = 1)",
+                name.starts_with("ADC")
+            )
+        }
+        _ => return Err("SS421 endpoint constraints missing for device".into()),
+    };
+    f.add("Endpoints", check);
+    Ok(())
+}
+
 fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     let s = &p.system;
     let k = &s.kernel;
@@ -307,7 +381,9 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
         );
         until = start + len;
     }
-    let mut used = BTreeMap::<usize, bool>::new();
+    let mut used = BTreeMap::<usize, (usize, bool)>::new();
+    let devices = p.resolve_devices()?;
+    let base = p.chip()?.flash;
     let mut caps = 0usize;
     for (ai, a) in s.apps.iter().enumerate() {
         for grant in &a.permissions {
@@ -319,9 +395,20 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
             let mask = grant.rights.iter().fold(0u8, |mask, r| mask | right_bit(r));
             let exclusive = grant.exclusive;
             let dma = h.devices[d].dma.is_some();
+            endpoint_facts(
+                &mut f,
+                grant,
+                &devices[d],
+                mask,
+                base..base + h.flash_bytes,
+                k.mpu,
+            )?;
             f.add("Grants",format!("{ai} < {count} ∧ {d} < {} ∧ {} ≤ {} ∧ 0 < {mask} ∧ {mask} < 64 ∧ ({mask} / 4 % 8 > 0 → {exclusive} = true) ∧ ({mask} ≥ 32 → {dma} = true ∧ {mask} / 2 % 2 = 1)",h.devices.len(),grant.first,grant.last));
-            if let Some(prev) = used.insert(d, exclusive) {
-                f.add("Grants", format!("{prev} = false ∧ {exclusive} = false"));
+            if let Some((owner, prev)) = used.insert(d, (ai, exclusive)) {
+                f.add(
+                    "Grants",
+                    format!("{prev} = {exclusive} ∧ ({exclusive} = true → {owner} = {ai})"),
+                );
             }
             caps += 1;
         }

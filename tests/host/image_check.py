@@ -76,7 +76,7 @@ def main():
             ("ss_arch_vectors",4,"vector reset"),
             ("ss_table_CONTROL",0,"supervisor mask"),
             ("ss_table_THREADS",1,"thread table"),
-            ("ss_table_GRANTS",4,"authority"),
+            *(("ss_table_GRANTS",off,"authority") for off in (0,2,4,8,12,16)),
             ("ss_table_JOBS",4,"budget"),
             ("ss_table_REGIONS",0,"MPU region"),
             ("ss_table_ROUTES",4,"routing table"),
@@ -84,7 +84,7 @@ def main():
         ]:
             alter(out, original, label, delta)
             reject(reason)
-        print("PASS SSRTOS standalone image check, original plus 12 rejections")
+        print("PASS SSRTOS standalone image check, original plus 17 rejections")
 
 if __name__=="__main__":
     main()

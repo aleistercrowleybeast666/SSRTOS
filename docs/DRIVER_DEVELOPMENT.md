@@ -1,5 +1,7 @@
 # 设备与外部驱动
 
+实际端点、方向、共享与独占规则见[设备授权表](DEVICE_PERMISSIONS.md)。用户驱动的源码、初始化与授权需求见[驱动包](DRIVER_PACKAGES.md)。
+
 芯片无关的权限和并发管理在 driver，F407 IP 事务在 platform/stm32，MMIO 和 DMA 缓冲区隔离在 arch/arm/driver.rs。配置器读取 [映射子集](../platform/database/stm32f407vg.toml)。只有 settings.init = 1 才配置对应时钟及引脚。复位 HSI 16 MHz，APB1/2 不分频。设备未初始化时不会主动启用。禁止复用 SWD 引脚。板级接线、上拉、复用、电平及供电必须按实际板确认。
 
 |实例|当前能力|约束|

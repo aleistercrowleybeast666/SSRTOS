@@ -318,6 +318,9 @@ impl Project {
         let mut bytes = 0u64;
         let mut flash_bytes = 0u64;
         let mut count = 0;
+        // Check package requirements before any permissions derived from them,
+        // so a mismatch points to the manifest interface that must be fixed.
+        self.validate_drivers(chip, &devices)?;
         let mut used = BTreeMap::new();
         let mut ipc_count = 0;
         let mut event_link_count = 0usize;
@@ -583,58 +586,31 @@ impl Project {
                     ));
                 }
             }
-            for p in &a.permissions {
-                if matches!(p.device.as_str(), "ADC1" | "ADC3") {
-                    let adc = h
-                        .devices
-                        .iter()
-                        .zip(&devices)
-                        .find(|(d, _)| d.name == p.device)
-                        .map(|(_, d)| d);
-                    if p.rights != [Right::Read]
-                        || p.first > p.last
-                        || p.last > 19
-                        || adc.is_none_or(|d| {
-                            !d.enabled
-                                || !(p.first..=p.last).all(|ch| {
-                                    (ch < 16 && d.mask & (1 << ch) != 0)
-                                        || (ch >= 17 && d.parameter == ch)
-                                })
-                        })
-                    {
-                        return Err(error("SS316",format!("{field}.permissions"),
-                            "ADC grants require read access to selected pad channels or the enabled internal reference"));
-                    }
-                }
-                if (p.rights.contains(&Right::Dma)
-                    && (!h
-                        .devices
-                        .iter()
-                        .any(|d| d.name == p.device && d.dma.is_some())
-                        || !p.rights.contains(&Right::Write)))
-                    || (p.device == "QUADSPI" && (p.rights != [Right::Read] || p.last > 64))
-                    || (p.device == "FLASH"
-                        && (k.mpu
-                            || p.first < chip.flash
-                            || p.last >= chip.flash + h.flash_bytes
-                            || p.rights != [Right::Read]))
-                    || !names.contains(&p.device)
-                    || p.rights.is_empty()
-                    || p.last < p.first
-                    || (p
-                        .rights
-                        .iter()
-                        .any(|r| matches!(r, Right::Manage | Right::Reset | Right::Configure))
-                        && !p.exclusive)
-                    || used
-                        .insert(&p.device, p.exclusive)
-                        .is_some_and(|ex| ex || p.exclusive)
-                {
-                    return Err(error(
+            for (j, p) in a.permissions.iter().enumerate() {
+                let issue = |msg: &str| {
+                    error(
                         "SS316",
-                        format!("{field}.permissions"),
-                        "missing device, invalid rights or exclusivity conflict",
-                    ));
+                        format!("{field}.permissions[{j}]"),
+                        format!("{}: {msg}", p.device),
+                    )
+                };
+                let device = h
+                    .devices
+                    .iter()
+                    .zip(&devices)
+                    .find(|(d, _)| d.name == p.device)
+                    .map(|(_, d)| d)
+                    .ok_or_else(|| issue("device not declared in hardware.toml"))?;
+                p.validate_target(device, chip.flash..chip.flash + h.flash_bytes, k.mpu)
+                    .map_err(issue)?;
+                // The owner of an exclusive controller may declare several disjoint
+                // ranges (for example a receive filter and a transmit interval).
+                if let Some((owner, exclusive)) = used.insert(&p.device, (i, p.exclusive)) {
+                    if exclusive != p.exclusive || (exclusive && owner != i) {
+                        return Err(issue(
+                            "all grants must be shared or exclusive to the same application",
+                        ));
+                    }
                 }
             }
         }
@@ -706,7 +682,6 @@ impl Project {
             return Err(error("SS326", "connections", "message storage exceeds RAM"));
         }
         self.partitions()?;
-        self.validate_drivers(chip, &devices)?;
         self.validate_services()?;
         if chip.bare() {
             self.validate_bare(chip)?;
