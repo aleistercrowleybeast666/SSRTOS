@@ -62,6 +62,25 @@ impl Project {
             return Err(error("SS301", "version", "expected schema v1"));
         }
         let chip = self.chip()?;
+        if let Some(b) = &k.latency {
+            if chip.bare()
+                || k.tickless
+                || b.min_cpu_hz == 0
+                || b.min_cpu_hz > h.cpu_hz
+                || b.stop_limit_ns == 0
+                || b.max_intervals_per_budget == 0
+                || b.exception_cycles == 0
+                || b.masked_cycles == 0
+                || b.tick_body_cycles == 0
+                || b.dispatch_cycles == 0
+                || b.memory_cycles == 0
+                || (chip.fpu.is_some() && b.fpu_cycles == 0)
+                || (k.mpu && b.mpu_cycles == 0)
+            {
+                return Err(error("SS333","kernel.latency",
+                    "periodic Cortex-M profile, positive rate, interval count, time limit and bounds for active paths required"));
+            }
+        }
         if k.cycle_trace
             && (!matches!(chip.driver, "f407" | "g474" | "h743")
                 || protected

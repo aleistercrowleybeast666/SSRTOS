@@ -1,0 +1,64 @@
+version = 1
+name = "realtime"
+mode = "Standard"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 40
+mpu = true
+enforce_permissions = true
+irq_bound_ticks = 1
+overhead_ticks = 1
+
+# Teaching assumptions only. Establish bounds for your own platform,
+# workload, interrupt traffic, compiler and memory system before use.
+[kernel.latency]
+min_cpu_hz = 15000000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 100
+masked_cycles = 2000
+higher_irq_cycles = 2000
+exception_cycles = 300
+tick_body_cycles = 2500
+dispatch_cycles = 13000
+fpu_cycles = 500
+mpu_cycles = 700
+memory_cycles = 1000
+contention_cycles = 1000
+
+[build]
+opt = "s"
+lto = false
+lean = true
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "control"
+sources = ["control.c"]
+flash_bytes = 8192
+ram_bytes = 8192
+budget_ticks = 16
+replenish_ticks = 40
+max_block_ticks = 1
+threads = [
+  { entry = "Sample_Run", priority = 2, stack_bytes = 2048, budget_ticks = 6, replenish_ticks = 40, period_ticks = 40, deadline_ticks = 30, wcet_ticks = 3 },
+  { entry = "Adjust_Run", priority = 4, stack_bytes = 2048, budget_ticks = 8, replenish_ticks = 40, period_ticks = 40, deadline_ticks = 32, wcet_ticks = 6 }
+]
+
+[[windows]]
+app = "control"
+start_ticks = 0
+length_ticks = 8
+
+[[windows]]
+app = "control"
+start_ticks = 18
+length_ticks = 10
+
+[[windows]]
+app = "control"
+start_ticks = 35
+length_ticks = 4

@@ -394,6 +394,12 @@ fn evidence_source(root: &std::path::Path, p: &Project, facts: &Facts) -> Fallib
         source.push_str(rt.trim_start_matches("import Std\n"));
         source.push_str(&timing.text);
     }
+    let clock = crate::clock::project(p)?;
+    if !clock.text.is_empty() {
+        let ct = model(root, "SSClock")?;
+        source.push_str(ct.trim_start_matches("import Std\n"));
+        source.push_str(&clock.text);
+    }
     Ok(source)
 }
 
@@ -421,7 +427,7 @@ pub(super) fn run(builder: &mut Builder) -> Fallible<Value> {
     let deps = audit(&source, &output)?;
     let report = json!({"status":"MODEL_AND_NUMERIC_CHECKS_PASSED","theorems":deps.len(),
         "transitive_axioms":deps,"facts":facts.groups.iter().map(|(k,v)|(k,v.len())).collect::<BTreeMap<_,_>>(),
-        "unresolved_timing":facts.unsupported,"assumptions":["configuration to integers translation","machine behavior and finite bounds","overheads, WCET, IRQ and blocking bounds are declarations"],
+        "unresolved_timing":facts.unsupported,"latency":crate::clock::project(&builder.p)?.report,"assumptions":["configuration to integers translation","machine behavior and finite bounds","overheads, WCET, IRQ and blocking bounds are declarations"],
         "implementation_refinement_proven":false,"binary_semantics_proven":false,"hardware_time_proven":false,
         "schedulability_proven":false});
     write_json(&builder.out.join("proof.json"), &report)?;

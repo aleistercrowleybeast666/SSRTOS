@@ -64,6 +64,10 @@ ss verify D:\Projects\Isolation --simulation --protected-dev
 
 [comprehensive](comprehensive/README.md) 将采集、估算、控制、记录、内部帧通信和 Shell 组合在六个 MPU 分区中。支持普通镜像的虚拟串口交互、仿真记录应用故障、单独停止与重启采集以及反馈超时归零测试。
 
+## 双任务时间分析
+
+[realtime](realtime) 包含两个周期作业、三个时间窗口、可运行的 C 程序和一套显式的时钟与切换假设。执行 `ss realtime examples/realtime --strict --require-latency` 生成[条件证明](../docs/REALTIME.md)。`ss test examples/realtime` 执行 16 轮，在帧内核对采样值发布先后、预算及任务时限。具体板卡须重新确定成本。
+
 ## 基准工程
 
 [benchmark](benchmark/README.md) 的 14 个测量区间覆盖调度、IPC、MPU、预算和重启。输出含样本量、最小值、中位数、P95、最大值及区间中的额外中断次数。

@@ -81,3 +81,15 @@ python tests/hardware/soak.py f407ve-soak --probe 探针序号 --confirm STM32F4
 ```
 
 只有添加 `--execute` 才在线取样。脚本比对本地已归档 ELF 的摘要、所有已编程字节、板卡识别、状态地址、异常和计数。它不重新烧录，允许在另一个版本 SDK 开发期间采样。归档依赖原始 target/bench 目录，仓库仅保存脱敏结果。连续性须另行对照 UTC、tick 和轮次，局部进度不能排除两次观察间发生的复位。
+
+### 500 Hz 双任务台架
+
+`python tests/hardware/prepare.py f407ve realtime` 生成双任务时间样例，也可换为 g474rc 或 h743zi。先运行 `ss realtime 目录 --strict --require-latency` 和同一命令加 `--check`。如需上板，依次执行 build、verify、test、verify --simulation，审核板型和供电，使用普通镜像。以下命令保持预演。
+
+```powershell
+ss identify target/boards/f407ve-realtime --adapter cmsis-dap
+ss flash target/boards/f407ve-realtime --adapter cmsis-dap
+ss observe target/boards/f407ve-realtime --adapter cmsis-dap --seconds 3
+```
+
+实际连接需指定经过确认的 `--probe`、`--confirm MCU@板名` 和 `--execute`。观测用应用 ELF 中的报告符号，按 40 tick 帧距检查先后两次发布的作业序号、完成标记、时限和预算。仿真终点在第 16 轮，实际固件持续循环。此检查不使用 GPIO，不验证声明的周期成本或外部响应时间。另见[时间契约](../../docs/REALTIME_TARGETS.md)。

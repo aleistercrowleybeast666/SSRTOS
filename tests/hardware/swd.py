@@ -236,7 +236,7 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     return info, groups
 
 
-def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=None):
+def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=None, out=None):
     part = DEVICES[model]
     words = 12 if test == "bench_qspi" else 8
     if test == "bench_dma":
@@ -244,18 +244,24 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
         if halt_check or not image or not image["dma_staging"]:
             raise ValueError("DMA requires an aligned allocation and non-halting observation")
     symbol = "ss_dma_staging" if test == "bench_dma" else "s_bench_report"
-    address = address_of(elf, symbol, words * 4, part.ram,
-                         part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
+    if test == "bench_realtime":
+        if image is None or out is None:
+            raise ValueError("missing real-time application identity")
+        address = application_symbol(out, elf.parent, image, "control", symbol, words * 4)
+    else:
+        address = address_of(elf, symbol, words * 4, part.ram,
+                             part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
     info, groups = read_status(serial, model, address, words, seconds, ranges, elf.parent, halt_check)
     if not halt_check:
         info.update(halted_before_sampling=False, halted_for_snapshots=False)
     if test == "bench_dma" and (address != image["dma_staging"]["address"] or address % 32
             or (model == "STM32H743ZIT6" and int(info["ccr"], 16) & 0x30000 != 0x30000)):
         raise ValueError("DMA region or H743 cache configuration mismatch")
-    expected = {"bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
+    expected = {"bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
                 "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
                 "bench_fdcan": (0x53534631, 0x7ffff)}[test]
-    if info["systick_load"] != (63999 if part.part == 0xc27 else 15999):
+    per_ms = 64000 if part.part == 0xc27 else 16000
+    if info["systick_load"] != per_ms * (2 if test == "bench_realtime" else 1) - 1:
         raise ValueError("unexpected SysTick reload")
     snapshots = []
     for rows in groups:
@@ -265,7 +271,14 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                 raise ValueError(f"board status failure={failure}, magic={magic:#x}, data={work:#x}, checks={checks:#x}, extra={extra}")
             if count == commit and count:
                 sample = dict(rounds=count, ticks=tick)
-                if test == "bench_uart":
+                if test == "bench_realtime":
+                    phase = (tick - (count - 1) * 40) & 0xffffffff
+                    if count != work or phase >= 32:
+                        raise ValueError("unmatched frame publication or late sample")
+                    info.update(period_ticks=40, tick_hz=500, jobs_per_frame=2, sampled_deadline_misses=0,
+                                sampled_exhaustions=0, physical_wcet_proven=False)
+                    sample.update(sequence=work)
+                elif test == "bench_uart":
                     if work != count * len(b"SSRTOS UART1 HSI\r\n"):
                         raise ValueError("inconsistent UART submission count")
                     sample.update(bytes_submitted=work)

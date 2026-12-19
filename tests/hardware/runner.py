@@ -223,10 +223,10 @@ def main():
                     result = guard.observe(serial, model, out, folder, image, ranges, system["name"],
                                            args.seconds, args.halt_check)
                 else:
-                    if system["name"] not in ("bench_boot", "bench_core", "bench_oled", "bench_qspi", "bench_fdcan", "bench_dma", "bench_uart", "bench_bxcan") or (
+                    if system["name"] not in ("bench_boot", "bench_core", "bench_oled", "bench_qspi", "bench_fdcan", "bench_dma", "bench_uart", "bench_bxcan", "bench_realtime") or (
                             hw.get("dcache") and system["name"] != "bench_dma"):
                         raise SystemExit("SS728 expected an uncached bench project")
-                    result = swd.observe(serial, model, local, ranges, system["name"], args.seconds, args.halt_check, image)
+                    result = swd.observe(serial, model, local, ranges, system["name"], args.seconds, args.halt_check, image, out)
                     if system["name"] == "bench_uart" and args.port:
                         result["serial_witness"] = uart_witness(args.port, serial)
                 print(json.dumps(dict(board=expected, probe=serial, model=model, **preflight,

@@ -1,0 +1,282 @@
+{
+  "cpu": "cortex-m7",
+  "deadline_certificates": 2,
+  "deadline_status": "conditional",
+  "gross_shortfall_witnesses": 0,
+  "hardware_time_proven": false,
+  "implementation_proven": false,
+  "inputs": {
+    "Realtime.lean": "99d41348d3d241cbbd5373712f941c3c279c014ce1da3a7734a757d5c96467a7",
+    "clock_model": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+    "hardware.toml": "eef9cc357b5caafbfdaa706c794acc5b78de6130023fcb541c1ce7f5e9cb0f49",
+    "model": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+    "system.toml": "76f48c25dd249c148d9f01c08d55ca046dc28c84e319069ab71a2a2abb4fc9b2"
+  },
+  "latency": {
+    "assumption": "Constant cycles per tick, bounded event delivery, no missed ticks or unaccounted switches. Declared bounds are hypotheses.",
+    "cycles_per_tick": 128000,
+    "declared": {
+      "contention_cycles": 4000,
+      "delivery_cycles": 400,
+      "dispatch_cycles": 52000,
+      "exception_cycles": 1200,
+      "fpu_cycles": 2000,
+      "higher_irq_cycles": 8000,
+      "masked_cycles": 8000,
+      "max_intervals_per_budget": 4,
+      "memory_cycles": 4000,
+      "min_cpu_hz": 60000000,
+      "mpu_cycles": 2800,
+      "stop_limit_ns": 4000000,
+      "tick_body_cycles": 10000
+    },
+    "edge_response_cycles": 92400,
+    "epoch_bounds": [
+      {
+        "budget_ticks": 6,
+        "cycles_decimal": "1649596",
+        "max_intervals": 4,
+        "ns_decimal": "27493267"
+      },
+      {
+        "budget_ticks": 8,
+        "cycles_decimal": "1905596",
+        "max_intervals": 4,
+        "ns_decimal": "31759934"
+      },
+      {
+        "budget_ticks": 16,
+        "cycles_decimal": "2929596",
+        "max_intervals": 4,
+        "ns_decimal": "48826600"
+      }
+    ],
+    "hardware_time_proven": false,
+    "nominal_cpu_hz": 64000000,
+    "periodic": true,
+    "sampling_cycles": 127999,
+    "source_hz": 64000000,
+    "status": "conditional",
+    "stop_cycles": 220399,
+    "stop_ns": 3673317,
+    "stop_ns_decimal": "3673317",
+    "strictly_before_next_edge": true,
+    "systick_reload": 127999,
+    "target": {
+      "cpu": "cortex-m7",
+      "dcache": false,
+      "fpu": "fpv5-d16",
+      "icache": true,
+      "mcu": "STM32H743ZIT6",
+      "mpu": true
+    },
+    "tick_hz": 500,
+    "timer": "sysTick",
+    "timer_counts_per_tick": 128000,
+    "timer_ratio_checked": true,
+    "within_stop_limit": true
+  },
+  "lean_commit": "6caaee842e94",
+  "mcu": "STM32H743ZIT6",
+  "minimum_certificates": 2,
+  "mode": "Standard",
+  "project": "bench_realtime",
+  "schema": 1,
+  "scope": "CONDITIONAL_MODEL_ONLY",
+  "status": "conditional",
+  "theorems": 34,
+  "timing": {
+    "basis": "synchronous, frame-aligned releases, no self-suspension or independent jitter, stated WCET, blocking and overhead bounds",
+    "hardware_bounds_proven": false,
+    "rows": [
+      {
+        "app": "control",
+        "app_budget_ticks": 16,
+        "deadline_ticks": 30,
+        "entry": "Sample_Run",
+        "frame_load_ticks": 9,
+        "gross_supply_ticks": 12,
+        "known_demand_ticks": 4,
+        "minimum_phase_ticks": 28,
+        "missing_or_unsupported": [],
+        "net_supply_if_stated_bounds_hold": 8,
+        "period_ticks": 40,
+        "reserve_ticks": 4,
+        "status": "conditional",
+        "thread_budget_ticks": 6
+      },
+      {
+        "app": "control",
+        "app_budget_ticks": 16,
+        "deadline_ticks": 32,
+        "entry": "Adjust_Run",
+        "frame_load_ticks": 9,
+        "gross_supply_ticks": 14,
+        "known_demand_ticks": 10,
+        "minimum_phase_ticks": 8,
+        "missing_or_unsupported": [],
+        "net_supply_if_stated_bounds_hold": 10,
+        "period_ticks": 40,
+        "reserve_ticks": 4,
+        "status": "conditional",
+        "thread_budget_ticks": 8
+      }
+    ],
+    "schedulability_proven": false,
+    "stop_latency_bound_ticks": null
+  },
+  "transitive_axioms": {
+    "SS.cfgDeadline0_0": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.cfgDeadline0_1": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.cfgDelay0": [],
+    "SS.cfgEpoch0_16": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.cfgEpoch0_6": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.cfgEpoch0_8": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.cfgLatency0": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.cfgTimer0": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtAllPhases": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtBeforeNextEdge": [
+      "propext",
+      "Quot.sound"
+    ],
+    "SS.rtBeforeWindows": [
+      "propext",
+      "Quot.sound"
+    ],
+    "SS.rtConservativeNs": [
+      "propext",
+      "Quot.sound"
+    ],
+    "SS.rtDeadline": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtDelayBound": [
+      "propext",
+      "Quot.sound"
+    ],
+    "SS.rtDoubleStep": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtEpochBound": [],
+    "SS.rtExactMinimum": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtFallingEdge": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtFragmentBound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtLatencySound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtOpenRunBound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtPendingBalance": [
+      "propext",
+      "Quot.sound"
+    ],
+    "SS.rtPrefixStep": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtRoundUp": [
+      "propext",
+      "Quot.sound"
+    ],
+    "SS.rtServiceRequired": [
+      "propext",
+      "Quot.sound"
+    ],
+    "SS.rtShortfallWitness": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtSliceBound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtSlide": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtSound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtSubTickExample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "SS.rtTimerSound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtTraceExists": [
+      "propext"
+    ],
+    "SS.rtTraceSupply": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SS.rtWorkDecreases": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "verified_protected": false
+}

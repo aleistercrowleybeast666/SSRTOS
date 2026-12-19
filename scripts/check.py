@@ -43,6 +43,8 @@ def main():
     cli = ROOT / "target/debug/ss"
     run("python", "tests/host/bench_profiles.py")
     run("python", "tests/host/realtime.py")
+    run("python", "tests/host/latency.py")
+    run("python", "tests/performance/realtime_report.py", "--check")
     run("python", "tests/host/editor.py")
     run("python", "tests/host/platforms.py")
     run("python", "tests/host/amp.py")

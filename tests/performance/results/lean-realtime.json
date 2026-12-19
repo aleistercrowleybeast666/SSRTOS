@@ -1,0 +1,52 @@
+{
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "host_threads": 12,
+  "lean_jobs": 2,
+  "scope": "Fresh processes, warm file caches possible. Includes imports, excludes CLI, firmware build and GDB.",
+  "results": [
+    {
+      "file": "SSRealtime.lean",
+      "sha256": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+      "elapsed_s": [
+        3.68,
+        3.661,
+        3.8166
+      ],
+      "median_s": 3.68,
+      "max_s": 3.8166
+    },
+    {
+      "file": "SSClock.lean",
+      "sha256": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+      "elapsed_s": [
+        1.6485,
+        1.6108,
+        1.576
+      ],
+      "median_s": 1.6108,
+      "max_s": 1.6485
+    },
+    {
+      "file": "Realtime.lean",
+      "sha256": "fc96803edd54883ea24ed528e5e282edd605571880b5a2827b498645dc25c695",
+      "elapsed_s": [
+        5.4028,
+        5.4588,
+        5.5221
+      ],
+      "median_s": 5.4588,
+      "max_s": 5.5221
+    },
+    {
+      "file": "Evidence.lean",
+      "sha256": "ff8c32b65d8270c79bb01ec269c321b39de0cdcb8497ccfeda1e8f83ab337581",
+      "elapsed_s": [
+        8.2569,
+        10.6194,
+        9.9737
+      ],
+      "median_s": 9.9737,
+      "max_s": 10.6194
+    }
+  ]
+}

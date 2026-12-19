@@ -124,6 +124,28 @@ pub struct Kernel {
     pub irq_bound_ticks: Option<u32>,
     #[serde(default)]
     pub overhead_ticks: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latency: Option<Latency>,
+}
+
+/// Explicit assumptions for the physical response model. CPU cycles, except
+/// for the named rate, interval count and nanosecond limit. No implicit costs.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Latency {
+    pub min_cpu_hz: u32,
+    pub stop_limit_ns: u32,
+    pub max_intervals_per_budget: u32,
+    pub delivery_cycles: u32,
+    pub masked_cycles: u32,
+    pub higher_irq_cycles: u32,
+    pub exception_cycles: u32,
+    pub tick_body_cycles: u32,
+    pub dispatch_cycles: u32,
+    pub fpu_cycles: u32,
+    pub mpu_cycles: u32,
+    pub memory_cycles: u32,
+    pub contention_cycles: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

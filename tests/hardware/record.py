@@ -38,7 +38,7 @@ def record(name, observation="observe"):
             (capture / sub.name).mkdir(exist_ok=True)
             for part in ("app.elf", "app.bin", "app.map"):
                 shutil.copyfile(sub / part, capture / sub.name / part)
-    if protected:
+    if protected or flashed.get("lean_theorems"):
         for p in ("lean.log", "Evidence.lean", "proof.json"):
             shutil.copyfile(build / p, capture / p)
     for p in project.iterdir():

@@ -52,9 +52,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "soak", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "soak", "benchmark", "fdcan", "dma"]),
-        ("h743zi", ["boot", "core", "soak", "benchmark", "fdcan", "qspi", "uart", "dma"]),
+        ("f407ve", ["boot", "core", "soak", "realtime", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "soak", "realtime", "benchmark", "fdcan", "dma"]),
+        ("h743zi", ["boot", "core", "soak", "realtime", "benchmark", "fdcan", "qspi", "uart", "dma"]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -66,7 +66,7 @@ def check_projects(folder):
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
             if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case in ("benchmark", "dma"):
+            if case in prepare.GUARD or case in ("benchmark", "dma", "realtime"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
@@ -80,6 +80,11 @@ def check_projects(folder):
                 dev, = hardware["devices"]
                 assert dev["name"] == "USART2" and dev["dma"] and dev["settings"]["internal_test"] == 1
                 assert hardware.get("dcache", False) == (board == "h743zi")
+            if case == "realtime":
+                costs = system["kernel"]["latency"]
+                assert costs["min_cpu_hz"] * 16 == hardware["cpu_hz"] * 15
+                assert costs["tick_body_cycles"] * 6400 == hardware["cpu_hz"]
+                assert not hardware.get("dcache", False) and system["build"]["lean"]
             if case == "bxcan":
                 assert hardware["pins"] == {"PB8": "CAN1_RX"}
             if case in ("fdcan", "bxcan"):

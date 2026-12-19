@@ -12,7 +12,7 @@ pub(super) struct Certificate {
     shortfalls: usize,
 }
 
-fn statement(dst: &mut String, name: &str, prop: &str, proof: &str) {
+pub(super) fn statement(dst: &mut String, name: &str, prop: &str, proof: &str) {
     dst.push_str(&format!(
         "theorem {name} :\n    {prop} :=\n  {proof}\n#print axioms {name}\n"
     ));
@@ -152,7 +152,13 @@ fn config(dir: &Path) -> Fallible<(String, String)> {
 }
 
 pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
-    let args = Args::parse(list, &["--check", "--strict"], &[], 0, 1)?;
+    let args = Args::parse(
+        list,
+        &["--check", "--strict", "--require-latency"],
+        &[],
+        0,
+        1,
+    )?;
     let check = args.has("--check");
     let dir = args.dir().canonicalize()?;
     let _lock = output::lock(&dir)?;
@@ -161,7 +167,7 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     let timing = analysis::timing(&p);
     let cert = certificate(&p, &timing)?;
     let count = timing["rows"].as_array().unwrap().len();
-    let status = if count != 0 && cert.deadlines == count {
+    let deadline_status = if count != 0 && cert.deadlines == count {
         "conditional"
     } else if timing["rows"]
         .as_array()
@@ -174,7 +180,19 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         "unknown"
     };
     let model = proof::model(root, "SSRealtime")?;
-    let source = format!("{model}{}", cert.text);
+    let clock_model = proof::model(root, "SSClock")?;
+    let clock = crate::clock::project(&p)?;
+    let status = if clock.report["status"] == "insufficient" {
+        "insufficient"
+    } else {
+        deadline_status
+    };
+    let source = format!(
+        "{model}{}{}{}",
+        cert.text,
+        clock_model.trim_start_matches("import Std\n"),
+        clock.text
+    );
     let (out, destination) = if check {
         let path = dir.join(".ss/realtime");
         if !output::managed(&path)? {
@@ -201,17 +219,19 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     let deps = proof::audit(&source, &log)?;
     let report = json!({
         "schema":1,"project":p.system.name,"mcu":p.hardware.mcu,"cpu":p.chip()?.cpu,
-        "status":status, "mode":p.system.mode, "scope":"DISCRETE_MODEL_ONLY",
+        "status":status, "deadline_status":deadline_status, "mode":p.system.mode, "scope":"CONDITIONAL_MODEL_ONLY",
+        "latency":clock.report,
         "lean":version.trim(),"flags":flags,"log_sha256":ss_verify::hash(log.as_bytes()),"theorems":deps.len(),"transitive_axioms":deps,
         "deadline_certificates":cert.deadlines, "minimum_certificates":cert.minima,
         "gross_shortfall_witnesses":cert.shortfalls,
         "timing":timing,"verified_protected":false, "implementation_proven":false,
         "hardware_time_proven":false,
         "inputs":{"hardware.toml":ss_verify::hash(hw.as_bytes()),"system.toml":ss_verify::hash(sys.as_bytes()),
-          "model":ss_verify::hash(model.as_bytes()),"Realtime.lean":ss_verify::hash(source.as_bytes())}
+          "clock_model":ss_verify::hash(clock_model.as_bytes()), "model":ss_verify::hash(model.as_bytes()),"Realtime.lean":ss_verify::hash(source.as_bytes())}
     });
     if config(&dir)? != (hw, sys)
         || proof::model(root, "SSRealtime")? != model
+        || proof::model(root, "SSClock")? != clock_model
         || fs::read_to_string(inputs::local(&out, "Realtime.lean")?)? != source
     {
         return Err("SS426 real-time inputs changed while proving".into());
@@ -227,6 +247,11 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         fs::write(out.join("lean.log"), log)?;
         write_json(&out.join("report.json"), &report)?;
         output::publish(&out, &destination)?;
+    }
+    if args.has("--require-latency") && clock.report["status"] != "conditional" {
+        return Err(
+            "SS427 latency is unknown or insufficient, see .ss/realtime/report.json".into(),
+        );
     }
     if args.has("--strict") && status != "conditional" {
         return Err(format!("SS427 {status} timing, see .ss/realtime/report.json").into());

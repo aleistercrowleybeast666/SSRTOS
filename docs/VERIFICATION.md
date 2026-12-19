@@ -73,7 +73,7 @@ python tests/host/incremental.py
 * commands.json 记录进程参数，toolchain.json 含工具版本、编译环境覆盖变量名和 Protected 运行库身份。每个应用有编译器生成的 .d，Protected C 源另保留预处理后的 .i。图中以源文件和真实头文件为起点，检查主题、直连、反压、共用设备、监督和命令关系。
 * impact.json 区分直接变更、依赖传播、需要全量检查的全局变更、映像变化和复查范围。缺失基线、命令和工具变化、SDK 或硬件变化、不可归属的输入及全局资源变化会扩大复查。构建前的 impact 只能预估，未检查尚未生成的产物。构建后的报告增加二进制对照。
 * report.json 中 contracts 逐应用列出资源、接口、时效、故障策略和假设。contract_complete、hardware_verified 和 verified_protected 均为 false。当前执行完整重建与全部强制检查，未自动复用任何历史安全结论。verify 重读清单、工具与工程，重新解码装载数据，启用 Lean 时重新执行证明。
-* 对 conditional 条目，Lean 按同帧同步释放假设检查每个作业的 WCET 与预算、一帧负载、同级和更高优先级干扰、阻塞、跨越帧数与 IRQ 和内核开销扣减。满帧还核对窗口长度总和。非满帧最小供给仍由 Rust 分析器给出，其离散算法在小规模下与穷举核对。所有计算只对输入的假设值成立。
+* 对 conditional 条目，Lean 按同帧同步释放假设检查每个作业的 WCET 与预算、一帧负载、同级和更高优先级干扰、阻塞、跨越帧数与 IRQ 和内核开销扣减。对不长于一帧的时限，Rust 分析器给出最小供给及相位，Lean 独立验证所有相位及达到下界的见证，主机测试再用小规模穷举交叉检查。周期 Cortex-M 项目校验 SysTick 计数。如有 `kernel.latency`，还会核对停止和分段执行判据。所有计算只对输入的假设值成立。参见[时间模型](REALTIME.md)和[实测对照](REALTIME_TARGETS.md)。
 
 ## 附加主机内存检查
 
@@ -82,3 +82,7 @@ PowerShell 中先载入 `. .\scripts\env.ps1`，再执行 `.\scripts\setup-memor
 - [LLVM-MinGW UCRT x64 20261215](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) 的 Clang 以 O1 打开地址与未定义行为检查。除纯 ABI 断言外，检查器还查看 PE 导入表中的 ASan、UBSan 调用。Shell 解析器使用 Shell 示例本次构建所生成的命令和文件表，用主机函数模拟 SVC。对每条有效命令分别测试容量 0 至完整响应长度加 2。输入包括 10 万条可复现的字节序列、无终止符的整行、整数上下限、时钟回绕和同一缓冲区收发。外部传感器样例穷举 16 位 SPI 帧，错误时要求保留调用者原值。
 - [Miri](https://github.com/rust-lang/miri) 使用 nightly-2025-11-18、独立的 MIRI_SYSROOT 和目标目录，测试 x86_64 和 i686 两种 Linux 数据布局。解释运行时打开 strict provenance。为限制解释开销，调度状态机执行 1024 步，时间窗口与双核窗口各 160 帧，单生产者单消费者传输 512 组，16 个发送方各置位 32 次，工作队列轮转 512 次。普通主机压力测试仍按原规模执行。
 - 解释器与主机插桩只覆盖执行到的路径。没有验证实际 MPU 配置、设备寄存器、DMA、异常入口汇编、所有并发交错或真实目标运行库。固件的发布工具链不依赖这些测试工具。
+
+## Lean 运行成本
+
+在当前 Windows 开发机上每项独立启动 Lean 4.19.0 三次，用两个作业并行。基础模型和先前 55 条定理的配置样例中位数为 [2.433 s 与 4.7693 s](../tests/performance/results/lean-before.json)。新增的全相位模型、时钟模型、F407 双任务时间证书（34 条）和 H743 完整构建证书（88 条）分别为 [3.6800、1.6108、5.4588 和 9.9737 s](../tests/performance/results/lean-realtime.json)。记录包括导入、可能热缓存以及同时进行的主机工作，不计应用编译、烧录或调试。配置不同、证明数量增长、工具版本变化都会影响结果。用 `python tests/performance/lean_timing.py 路径1 路径2` 对本地实际生成的源文件复测。开发时可在改配置后单独检查时间契约，完整构建、复核和批量回归仍须按对应模式执行。

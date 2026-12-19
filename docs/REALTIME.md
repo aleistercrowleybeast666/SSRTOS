@@ -48,3 +48,36 @@ python tests/host/realtime.py
 `wcet_ticks` 必须足以覆盖程序至完成调用的需求、分段取整和实作中的扣费偏差。在一次补充周期内，已对本线程扣费的 tick 加剩余工作不得超过这个声明，已对其他线程扣费的量不得超过其总声明。工作守恒、实际完成调用顺序、阻塞与中断界限未由源代码自动推导。分段执行可能在多个 tick 边界间避开采样。单纯的 tick 余额不能证明墙钟时间或累计物理 CPU 占用上界。
 
 对应实作见 [时间账户和窗口](../kernel/src/time.rs)、[异常入口](../arch/arm/entry.S) 与 [调度及扣费](../arch/arm/runtime.rs)。禁止把代理仿真、[台架最大样本](PERFORMANCE_HARDWARE.md) 或有界配置的数学命题当作实际芯片 WCET。
+
+## 从节拍到物理时间
+
+[SSClock.lean](../proof/SSClock.lean) 单独证明周期、延迟及扣费的算术契约。在[双任务工程](../examples/realtime)里，线程调用 `ss_kernel_job_complete`，并在下次释放时继续执行。配置采用 500 Hz 的周期节拍，不启用 tickless。运行以下命令分别重建配置命题和固件证据。
+
+```powershell
+ss realtime examples/realtime --strict --require-latency
+ss realtime examples/realtime --strict --require-latency --check --json
+ss build examples/realtime
+ss verify examples/realtime
+ss test examples/realtime
+python tests/host/latency.py
+python tests/performance/realtime_report.py --check
+```
+
+**计数周期。** 设处理器每 tick 的周期数为 P，计时源每 tick 的计数为 N。要求两者在各自频域内均为正整数。`rtTimerSound` 证明任意 k 个 tick 的计数乘积按频率相等。本工程的 SysTick 使用内核时钟，N = P，重装值 P − 1 必须在 1 到 0xffffff 之间。参考 ST [M4 编程手册](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf#page=226)及 [M7 编程手册](https://www.st.com/resource/en/programming_manual/pm0253-stm32f7-series-and-stm32h7-series-cortexm7-processor-programming-manual-stmicroelectronics.pdf#page=214)。取时钟下界是为了覆盖频率偏差，周期数按目标设置确定。变频、暂停计数或完全独立漂移的时钟超出模型。
+
+**单次停止。** 令 L 为表中十项最大成本之和。从一个理想节拍边沿到异常、记账和调度切换结束，所有可能的路径必须被这十项覆盖。要求 L 严格小于 P。`rtBeforeNextEdge` 证明每次响应能在下一边沿前结束。一个需要等到下一采样点才能生效的停止条件，在整数周期模型内最多再等待 P − 1 个周期。设 f 为 CPU 频率下界，则
+
+```text
+B = P − 1 + L
+T = ceil(B × 1,000,000,000 / f) ns
+```
+
+`rtRoundUp` 和 `rtConservativeNs` 证明了向上取整及选取较低频率的保守性。`rtLatencySound` 还检查 T 不大于声明的目标。这里的停止是已经满足停止条件的任务被切出。它不包括外设执行器动作、调度器尚未判断任务应该停止的时间或物理信号检测前的延迟。必须假设没有漏采或丢失节拍，成本按整条路径累加并覆盖所有嵌套和缓存状态。`ss realtime` 不解析应用程序来推导这些成本。
+
+**分段累计。** 在一次补充周期内，将执行划分为若干连续片段 [start, stop)。如果第 k 个理想边沿加上最迟响应时间不晚于 stop，则 k 不得大于 floor(start/P) 加该片段已扣的 tick。这是 `RtAccounted` 的假设。`rtSliceBound` 和 `rtFragmentBound` 证明，若总扣费不超过 Q，片段数不超过 K，累计执行量至多 Q × P + K × B 周期。此处 K 必须包括抢占、让出、等待和窗口关闭造成的重新进入，也要对整个应用的额度成立。`rtSubTickExample` 给出单个片段消耗 P − 1 周期而不扣费的反例。缺乏分段数上界时，不能将 Q 直接换算为物理占用上限。
+
+## 判定与实测
+
+`--strict` 会拒绝未知的任务时限、时限条件不足或已经声明却无法满足的停止条件。`--require-latency` 还要求具备合格的周期停止契约。两者配合使用。未填延迟字段时停止时间保持未知，缺少任务成本时停止界也无法代替时限证明。具备输入而不满足界限时，报告包含一条判据为假的 Lean 命题。脚本用比上界少 1 ns 以及响应成本恰好等于下一周期来验证拒绝分支。
+
+参见[三板配置重放与台架样本对照](REALTIME_TARGETS.md)。硬件观测保留独立镜像和负载。使用者还须验证汇编入口、编译后控制流、临界区、异常屏蔽、总线竞争及外部时钟的对应关系。正式 Protected 发布门禁保持关闭。

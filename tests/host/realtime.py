@@ -102,13 +102,13 @@ def exercise(path):
     # Reject an exaggerated supply even when feeding the altered proposition
     # directly to Lean without comparing the surrounding report.
     source = (out / "Realtime.lean").read_text(encoding="utf-8")
-    needle = "rtExactMinimum 40 30 12 "
-    assert needle in source
+    assert "rtExactMinimum 40 30 12 " in source
     negative = path / "Wrong.lean"
-    negative.write_text(source.replace(needle, "rtExactMinimum 40 30 13 "), encoding="utf-8")
+    false_claim = "\nexample : SS.rtFloor 40 30 13 SS.rtWindows0 = true := by decide\n"
+    negative.write_text(source + false_claim, encoding="utf-8")
     lean = subprocess.run(["lean", "-t0", "-DwarningAsError=true", "-j2", negative.name],
                           capture_output=True, cwd=path, timeout=90)
-    assert lean.returncode and b"error:" in lean.stdout
+    assert lean.returncode and b"error:" in lean.stdout and b"decide" in lean.stdout, lean.stdout
     run("clean", path)
     assert not out.exists()
     print("PASS Lean itself rejected a false minimum and SDK outputs were cleanable")

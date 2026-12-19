@@ -453,6 +453,16 @@
           "format": "uint32",
           "minimum": 0.0
         },
+        "latency": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Latency"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "mpu": {
           "default": false,
           "type": "boolean"
@@ -484,6 +494,93 @@
         "tickless": {
           "default": false,
           "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Latency": {
+      "description": "Explicit assumptions for the physical response model. CPU cycles, except for the named rate, interval count and nanosecond limit. No implicit costs.",
+      "type": "object",
+      "required": [
+        "contention_cycles",
+        "delivery_cycles",
+        "dispatch_cycles",
+        "exception_cycles",
+        "fpu_cycles",
+        "higher_irq_cycles",
+        "masked_cycles",
+        "max_intervals_per_budget",
+        "memory_cycles",
+        "min_cpu_hz",
+        "mpu_cycles",
+        "stop_limit_ns",
+        "tick_body_cycles"
+      ],
+      "properties": {
+        "contention_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "delivery_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "dispatch_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "exception_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "fpu_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "higher_irq_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "masked_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "max_intervals_per_budget": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "memory_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "min_cpu_hz": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "mpu_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "stop_limit_ns": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "tick_body_cycles": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
         }
       },
       "additionalProperties": false

@@ -36,10 +36,13 @@ def prepare(board, case, base):
         raise ValueError("QUADSPI stand requires the LXB743ZI-P1 pad plan")
     if case == "oled" and not board.startswith("f407"):
         raise ValueError("OLED stand requires the F407 PB10/PB11 profile")
-    if case == "soak" and board not in ("f407ve", "g474rc", "h743zi"):
-        raise ValueError("soak requires a selected M4/M7 device")
+    if case in ("soak", "realtime") and board not in ("f407ve", "g474rc", "h743zi"):
+        raise ValueError("time bench requires a selected M4/M7 device")
     fixture = "core" if case == "soak" else case
     files = [f"{fixture}.c"]
+    if case == "realtime":
+        flash = 128
+        files = ["control.c"]
     if case in GUARD:
         if board != "f407ve":
             raise ValueError("dedicated guard fixtures require the F407VE memory layout")
@@ -77,6 +80,22 @@ cpu_hz = {mhz * 1000000}
 flash_bytes = {flash * 1024}
 ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
+    if case == "realtime":
+        src = ROOT / "examples" / case
+        base_system = (src / "system.toml").read_text(encoding="utf-8")
+        system = base_system.replace('name = "realtime"', 'name = "bench_realtime"')
+        if board == "h743zi":
+            # Keep the sample assumptions in roughly the same wall time at
+            # four times the nominal frequency. These are not measurements.
+            limits = tomllib.loads(base_system)["kernel"]["latency"]
+            for key, value in limits.items():
+                if key.endswith("_cycles") or key == "min_cpu_hz":
+                    system = system.replace(f"\n{key} = {value}\n", f"\n{key} = {value*4}\n")
+            with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as hw:
+                hw.write("icache = true\n")
+        (dest / "system.toml").write_text(system, encoding="utf-8", newline="\n")
+        shutil.copyfile(src / "control.c", dest / "control.c")
+        return dest
     if case in GUARD:
         scenario, records = GUARD[case]
         system = system.replace(f'name = "protected_{case}"', f'name = "bench_{case}"')
@@ -128,6 +147,6 @@ ram_bytes = {ram * 1024}
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", *GUARD])
+    parser.add_argument("case", choices=["boot", "core", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "realtime", *GUARD])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

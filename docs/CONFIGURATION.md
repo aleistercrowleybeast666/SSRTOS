@@ -36,6 +36,8 @@ Standard 的 Rust 应用可显式选择 libraries = ["fat", "udp", "update"] 的
 |configure、validate|读取和检查两份文件。configure 展开默认值，validate 适合持续集成|
 |generate、build、test|生成配置表，构建真实固件，或单独构建仿真固件并运行|
 |analyze、verify、impact、report|查询调度或资源、复核结果、检查变更及读取报告，可加 --simulation|
+|realtime 工程|独立检查时间假设。--check 重新运行 Lean，--strict 要求所有作业都有条件时限证明，--require-latency 要求停止界证明|
+|identify、observe|使用 --adapter cmsis-dap 时识别目标或读取台架的观测区。先预演，实际连接需要明确确认|
 |flash、debug、monitor|默认只打印预演计划，需显式确认才能接触硬件|
 
 编辑器保存时复查磁盘 revision，拒绝覆盖外部改动。两个原文件保留在工程 .ss/backups 中。每个文件单独原子替换，第二个失败会尝试恢复第一个。跨文件不提供断电事务。修改普通字段时尽量保留原格式与注释。增加或删除复杂表可能触发单文件重新排版，建议通过版本控制审阅差异。配置内容应为 UTF-8，每个文件最多 4 MiB。
@@ -61,4 +63,20 @@ GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和�
 
 ### 可选周期采集
 
-`[kernel]` 的 `cycle_trace` 默认关闭。仅在 F407、Standard、已启用 MPU、未开启 tickless 时接受，其他组合报告 SS332。选择后仅普通构建包含内核周期采样和 `SS_CYCLE_TRACE=1`。仿真和普通关闭时均为 0。`image.json` 的 `cycle_trace` 给出 SSC1 记录地址与 1872 字节长度，未链接时为空。参见 [基准工程](../examples/benchmark/README.md)。
+`[kernel]` 的 `cycle_trace` 默认关闭。仅在 F407、G474、H743 的 Standard 配置下，已启用 MPU 且未开启 tickless 时接受，其他组合报告 SS332。选择后仅普通构建包含内核周期采样和 `SS_CYCLE_TRACE=1`。仿真和普通关闭时均为 0。`image.json` 的 `cycle_trace` 给出 SSC1 记录地址与 1872 字节长度，未链接时为空。参见 [基准工程](../examples/benchmark/README.md)。
+
+### 显式时间假设
+
+`[kernel.latency]` 可整体省略。填写时十三项均为必填的非负整数，仅适用于采用周期 SysTick 的 Cortex-M 工程。以下按单位分组，可参考[示例](../examples/realtime/system.toml)及[推导过程](REALTIME.md)。
+
+| 字段 | 单位与范围 |
+|---|---|
+| `min_cpu_hz` | 假设下界，Hz，正数且不超过 hardware.toml 的 cpu_hz |
+| `stop_limit_ns` | 可接受的采样加切换上界，纳秒，正数 |
+| `max_intervals_per_budget` | 单次补充间隔内最多允许的执行片段数，正数，同样作用于应用总额度 |
+| `delivery_cycles`、`masked_cycles`、`higher_irq_cycles` | 事件传递、屏蔽等待、其他可干扰中断的累计上界，单位均为 CPU 周期 |
+| `exception_cycles`、`tick_body_cycles`、`dispatch_cycles` | 异常进出、节拍和记账、选择和上下文切换的最大成本 |
+| `fpu_cycles`、`mpu_cycles` | 浮点与内存保护附加成本，启用对应路径时必须为正 |
+| `memory_cycles`、`contention_cycles` | 存储器失速、总线及并发争用的成本 |
+
+屏蔽、异常进出、节拍、切换和存储器项都要求正值。假设不能取样本均值。对整个不可中断区间、所有重入次数、最坏缓存状态和可能的总线主设备都应给出来源。非法设置返回 SS333。判据不成立时可以生成诊断，`--strict` 与 `--require-latency` 用于在集成测试中拒绝此类结果。
