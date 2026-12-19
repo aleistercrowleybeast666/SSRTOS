@@ -29,17 +29,34 @@ const options = () =>
 export function compiler() {
   const cfg = model().system.build,
     p = protectedMode()
-  const toolList = [
-    ['rustc', 'Rust'],
-    ['cargo', 'Cargo'],
-    ['arm', 'ARM GCC'],
-    ['ld', '链接器'],
-    [profile().simulation_only ? 'qemu_rv32' : 'qemu', 'QEMU'],
-    ['gdb', 'GDB'],
-    ['openocd', 'OpenOCD'],
-    ['lean', 'Lean'],
-    ['python', 'Python'],
-  ]
+  const c = profile()
+  const xtensa = c.driver === 'esp32s3'
+  const esp = xtensa || c.driver === 'esp32c3'
+  const toolList = esp
+    ? [
+        [xtensa ? 'xtensa_rustc' : 'rustc', xtensa ? 'Xtensa Rust' : 'Rust'],
+        [xtensa ? 'xtensa_gcc' : 'riscv_gcc', xtensa ? 'Xtensa GCC' : 'RISC-V GCC'],
+        [xtensa ? 'qemu_s3' : 'qemu_c3', 'Espressif QEMU'],
+        ['esptool', 'esptool'],
+        ['python', 'Python'],
+      ]
+    : c.simulation_only
+      ? [
+          ['rustc', 'Rust'],
+          ['cargo', 'Cargo'],
+          ['qemu_rv32', 'QEMU RV32'],
+        ]
+      : [
+          ['rustc', 'Rust'],
+          ['cargo', 'Cargo'],
+          ['arm', 'ARM GCC'],
+          ['ld', '链接器'],
+          ['qemu', 'QEMU'],
+          ['gdb', 'GDB'],
+          ['openocd', 'OpenOCD'],
+          ['lean', 'Lean'],
+          ['python', 'Python'],
+        ]
   return stack(
     options(),
     panel(
@@ -56,7 +73,10 @@ export function compiler() {
           ? row(
               tag(s.report.status, 'green'),
               tag(s.report.image.outcome),
-              tag(bytes(s.report.image.flash.programmed_bytes) + ' Flash'),
+              tag(
+                bytes(s.report.image.flash.programmed_bytes) +
+                  (esp ? ' ROM BIN' : c.simulation_only ? ' 代码' : ' Flash'),
+              ),
               tag(bytes(s.report.image.ram.loaded_or_reserved) + ' RAM'),
             )
           : '',
@@ -68,7 +88,9 @@ export function compiler() {
       stack(
         field('优化等级', cfg, 'opt', { choices: ['0', '1', '2', '3', 's', 'z'], disabled: p }),
         toggle('链接时优化', cfg, 'lto', '跨单元优化受分区与恢复要求限制。', { disabled: p }),
-        toggle('Lean 4', cfg, 'lean', '检查抽象模型与本次配置的数值命题。', { disabled: p }),
+        toggle('Lean 4', cfg, 'lean', '检查抽象模型与本次配置的数值命题。', {
+          disabled: p || (c.experimental && !cfg.lean),
+        }),
         toggle('影响分析', cfg, 'impact', '关联实际编译依赖和应用契约。', { disabled: p }),
       ),
     )}${panel(
@@ -206,10 +228,19 @@ export function analysis() {
       image
         ? stack(
             grid(
-              meter('已编程 Flash', f.programmed_bytes, f.capacity, hues[0]),
+              meter(
+                f.rom_boot_image
+                  ? 'ROM 镜像'
+                  : f.simulated_code_memory
+                    ? '仿真代码'
+                    : '已编程 Flash',
+                f.programmed_bytes,
+                f.capacity,
+                hues[0],
+              ),
               meter('已分配或保留 RAM', r.loaded_or_reserved, r.capacity, hues[1]),
             ),
-            `<div class="overview-stats">${stat('BIN 含空洞', bytes(f.raw_bin_bytes))}${stat('异常栈', bytes(r.msp))}${stat('线程栈', bytes(r.thread_stacks))}${stat('实测 RAM 峰值', bytes(r.measured_peak))}</div>`,
+            `<div class="overview-stats">${stat(f.rom_boot_image ? 'BIN 含文件头' : 'BIN 含空洞', bytes(f.raw_bin_bytes))}${stat('异常栈', bytes(r.msp))}${stat('线程栈', bytes(r.thread_stacks))}${stat('实测 RAM 峰值', bytes(r.measured_peak))}</div>`,
             table(
               ['应用', 'Flash 映像', '私有数据', '静态栈预留', '动态栈', '堆', 'RAM 起点'],
               image.applications.map((a: Json) => [
@@ -226,6 +257,61 @@ export function analysis() {
         : blank('构建后读取报告，可查看实际固件和预留资源。'),
       reportPicker(),
     ),
+    f?.rom_boot_image
+      ? panel(
+          '双段装载',
+          stack(
+            grid(
+              meter('IRAM · 指令', r.iram_loaded, r.iram_capacity, hues[0]),
+              meter(
+                'DRAM · 数据与栈',
+                r.loaded_or_reserved - r.iram_loaded,
+                r.dram_capacity,
+                hues[1],
+              ),
+            ),
+            row(
+              tag('IRAM ' + hex(r.iram_base)),
+              tag('DRAM ' + hex(r.base)),
+              tag('入口 ' + hex(image.entry)),
+            ),
+            note('ELF 和 HEX 使用 RAM 地址。ROM 文件包含两段装载记录和校验信息，未验证实体板。'),
+          ),
+          tag(image.xtensa_windowed_abi ? 'Xtensa LX7' : 'RV32IMC'),
+        )
+      : '',
+    image?.cores > 1
+      ? panel(
+          '静态分核',
+          stack(
+            grid(
+              ...Array.from({ length: image.cores }, (_, cpu) =>
+                stack(
+                  heading('CPU ' + cpu, '', tag('固定')),
+                  table(
+                    ['应用', '线程', '栈起点', '预留'],
+                    image.applications
+                      .filter((a: Json) => a.cpu === cpu)
+                      .flatMap((a: Json) =>
+                        a.threads.map((t: Json) => [
+                          esc(a.name),
+                          esc(t.name),
+                          hex(t.base),
+                          bytes(t.bytes),
+                        ]),
+                      ),
+                  ),
+                ),
+              ),
+            ),
+            note(
+              image.xtensa_windowed_abi
+                ? '独立 TIMG0 / TIMG1 和 CPU 中断。共享总线、DMA 和中断延迟上界未知。'
+                : 'QEMU virt 使用 CLINT 和共享 RAM。未验证实际多核器件。',
+            ),
+          ),
+        )
+      : '',
     image?.cpu === 'cortex-m7'
       ? panel(
           'M7 地址映射',
@@ -349,6 +435,25 @@ async function bench(action: string, execute: boolean) {
   await s.command('bench', { action, execute, data: b })
 }
 export function debug() {
+  if (profile().experimental) {
+    const sim = s.report?.simulation ? s.report.simulation_log : null
+    return panel(
+      '仿真诊断',
+      stack(
+        note(
+          profile().simulation_only
+            ? '仅支持双核 virt 仿真。没有关联实体开发板。'
+            : '仿真分别检查 ELF 入口和 ROM 从临时 Flash 启动。当前机型未开放实板烧录或串口连接。',
+        ),
+        row(
+          runButton('QEMU 测试', 'test', 'run', true),
+          btn('资源报告', () => s.navigate('analysis'), { icon: 'next' }),
+        ),
+        sim ? `<pre id="simulation-log">${esc(sim)}</pre>` : blank('运行仿真后在这里查看结果。'),
+      ),
+      tag(model().hardware.mcu),
+    )
+  }
   const b = s.bench,
     hw = model().hardware
   const identity = hw.mcu + '@' + hw.board

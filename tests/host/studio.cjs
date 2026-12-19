@@ -288,6 +288,44 @@ async function main() {
     await go('analysis')
     await screenshot('amp')
     console.log('PASS dual CPU template, static CPU assignment and live RV32 simulation')
+    for (const [template, label] of [
+      ['esp32c3', 'ESP32-C3'],
+      ['esp32s3', 'ESP32-S3'],
+    ]) {
+      await page.getByRole('button', { name: '新建工程' }).click()
+      await page.locator(`[data-template=${template}]`).click()
+      await page.locator('[data-key=newName]').fill(template + '_sample')
+      await trigger('[data-id=create]')
+      await page.locator('.board-banner').waitFor()
+      await validate()
+      assert((await page.locator('#workspace').innerText()).includes('指令 IRAM'))
+      await go('pcb')
+      assert.equal(await page.getByRole('button', { name: '导入 IOC' }).count(), 0)
+      await go('kernel')
+      assert(await page.locator('[data-key=tickless]').isDisabled())
+      assert(await page.locator('[data-id=protected]').isDisabled())
+      await go('build')
+      assert(await page.locator('[data-key=lean]').isDisabled())
+      await trigger('[data-id=doctor]')
+      assert((await page.locator('#workspace').innerText()).includes('Espressif QEMU'))
+      await go('debug')
+      assert.equal(await page.locator('[data-key=probe]').count(), 0)
+      await trigger('[data-id=test]')
+      await page.locator('#simulation-log').waitFor()
+      const logs = await page.locator('#simulation-log').textContent()
+      assert(logs.includes(label + ' (ram boot)') && logs.includes(label + ' (rom boot)'), logs)
+      await go('analysis')
+      await page.getByText('双段装载', { exact: true }).waitFor()
+      if (template === 'esp32s3') {
+        await page.getByText('静态分核', { exact: true }).waitFor()
+        await screenshot('s3')
+      }
+      console.log(
+        'PASS',
+        template,
+        'template, supported tools, live QEMU boots and IRAM/DRAM report',
+      )
+    }
     assert.deepEqual(errors, [])
     console.log(
       'PASS build, analysis, independent verification, narrow panel layout and project creation',

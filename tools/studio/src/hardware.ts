@@ -127,18 +127,28 @@ export function hardware() {
   const hw = model().hardware,
     c = profile(),
     sys = model().system
-  const cpu = String(c.cpu ?? '').replace('cortex-m', 'Cortex-M') + (c.fpu ? 'F' : '')
+  const esp = String(c.driver).startsWith('esp32')
+  const cpu =
+    c.driver === 'esp32s3'
+      ? 'Xtensa LX7'
+      : String(c.cpu ?? '').replace('cortex-m', 'Cortex-M') + (c.fpu ? 'F' : '')
   const assigned = Object.keys(hw.pins).length
   const banks: Json[] = s.catalog.memory?.[hw.mcu] ?? []
   const selected = banks.find((v) => v.link === hw.ram_bank)
   const active = hw.devices.filter((d) => d.settings.init === 1).length
   const virtual = c.simulation_only
-  const tiles = `<div class="overview-stats">${stat(virtual ? '计时基准' : '主频', hw.cpu_hz / 1e6 + ' MHz', virtual ? 'CLINT' : '参考复位时钟')}${stat(virtual ? '代码空间' : '可用 Flash', bytes(hw.flash_bytes), hex(c.flash || 0))}${stat('连续 RAM', bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${stat('外设实例', String(hw.devices.length), `${active} 个启用 · ${assigned} 个引脚`)}</div>`
+  const tiles = `<div class="overview-stats">${stat(virtual || esp ? '计时基准' : '主频', hw.cpu_hz / 1e6 + ' MHz', virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : '参考复位时钟')}${stat(virtual ? '代码空间' : '可用 Flash', bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? '片内 DRAM' : '连续 RAM', bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat('指令 IRAM', bytes(128 * 1024), '0x40380000') : stat('外设实例', String(hw.devices.length), `${active} 个启用 · ${assigned} 个引脚`)}</div>`
   return stack(
     `<section class="board-banner"><div class="board-copy"><small>REFERENCE PROFILE　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
     <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : '无 MPU', c.fpu ? 'FPU' : '软浮点'].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
     <p>${esc(hw.board)}　·　${virtual ? '仅限仿真' : '板级验证待完成'}</p></div><div class="chip-silhouette">${virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
     tiles,
+    esp
+      ? note(
+          '实验 Standard · 可信静态线程。ELF 与 HEX 装入片内 RAM，BIN 用于 ROM 仿真。无线、外部引脚和上板操作未启用。',
+          'warn',
+        )
+      : '',
     virtual ? note('双核 QEMU virt · 仅供 CPU、核间中断和共享内存验证。使用 QEMU 测试。') : '',
     `<div class="split equal">${panel(
       '目标与板卡',
@@ -152,10 +162,19 @@ export function hardware() {
           }),
           field('封装', hw, 'package', { disabled: true }),
         ),
-        field(virtual ? 'CLINT 频率' : 'CPU 时钟', hw, 'cpu_hz', { unit: 'Hz' }),
+        field(virtual ? 'CLINT 频率' : esp ? '参考晶振' : 'CPU 时钟', hw, 'cpu_hz', {
+          unit: 'Hz',
+          disabled: c.experimental,
+        }),
         grid(
-          field(virtual ? '代码区上限' : 'Flash 上限', hw, 'flash_bytes', { unit: 'B' }),
-          field('RAM 上限', hw, 'ram_bytes', { unit: 'B' }),
+          field(virtual ? '代码区上限' : 'Flash 上限', hw, 'flash_bytes', {
+            unit: 'B',
+            disabled: c.experimental,
+          }),
+          field(esp ? 'DRAM 上限' : 'RAM 上限', hw, 'ram_bytes', {
+            unit: 'B',
+            disabled: c.experimental,
+          }),
         ),
       ),
       tag('hardware.toml'),
@@ -174,21 +193,38 @@ export function hardware() {
           .join('')}</dl>`,
         btn('检查移植', () => s.command('port-check')),
       ),
-      virtual
+      esp
         ? panel(
-            '核间通信',
-            note('每个应用静态绑定 CPU 0 或 1，使用直接队列或固定缓冲池。核间通知由 CLINT 触发。'),
-          )
-        : panel(
-            '硬件连接',
+            c.cores === 2 ? '双核静态分配' : '单核调度',
             stack(
-              `<p class="muted">按原理图核对引脚、复用功能、DMA 和总线。只有显式启用的实例才会初始化。</p>`,
+              note(
+                c.cores === 2
+                  ? '应用固定在 CPU 0 或 1。两核使用独立时钟中断和异常栈，通过队列或固定缓冲区直连。'
+                  : 'RV32IMC 使用 TIMG0。应用内可用线程通知，尚未开放跨应用端口。',
+              ),
               row(
-                btn('编辑引脚与外设', () => s.navigate('pcb'), { icon: 'circuit', kind: 'soft' }),
-                btn('导入 IOC', pickIoc, { icon: 'download' }),
+                btn('查看线程分配', () => s.navigate('apps'), { icon: 'next' }),
+                btn('构建与仿真', () => s.navigate('build'), { icon: 'run', kind: 'soft' }),
               ),
             ),
-          ),
+          )
+        : virtual
+          ? panel(
+              '核间通信',
+              note(
+                '每个应用静态绑定 CPU 0 或 1，使用直接队列或固定缓冲池。核间通知由 CLINT 触发。',
+              ),
+            )
+          : panel(
+              '硬件连接',
+              stack(
+                `<p class="muted">按原理图核对引脚、复用功能、DMA 和总线。只有显式启用的实例才会初始化。</p>`,
+                row(
+                  btn('编辑引脚与外设', () => s.navigate('pcb'), { icon: 'circuit', kind: 'soft' }),
+                  btn('导入 IOC', pickIoc, { icon: 'download' }),
+                ),
+              ),
+            ),
     )}</div>`,
     c.cpu === 'cortex-m7'
       ? panel(
@@ -373,6 +409,20 @@ export function pcb() {
     ...Array.from('ABCDE', (l) => 'GPIO' + l).filter((_, i) => profile().gpio?.[i]),
   ].filter((name) => !h.devices.some((d) => d.name === name))
   const pins = Object.entries(h.pins)
+  if (profile().experimental && !pins.length && !h.devices.length && !s.ioc) {
+    return panel(
+      '仿真外设',
+      stack(
+        note(
+          profile().simulation_only
+            ? '本机型使用模拟机 CLINT 和调试终端。'
+            : '裸机示例只操作系统定时器、中断控制器及仿真诊断串口。板级引脚、复用和无线组件尚未适配。',
+        ),
+        btn('查看目标配置', () => s.navigate('hardware'), { icon: 'circuit' }),
+      ),
+      tag(h.mcu),
+    )
+  }
   return stack(
     s.ioc ? importPreview(s.ioc) : '',
     panel(
@@ -476,7 +526,8 @@ export function kernel() {
   const sys = model().system,
     k = sys.kernel,
     p = protectedMode()
-  const lock = { disabled: p }
+  const experimental = profile().experimental
+  const lock = { disabled: p || experimental }
   return stack(
     panel(
       '系统模式',
@@ -495,9 +546,13 @@ export function kernel() {
               '仅能生成 PROTECTED_DEV_UNVERIFIED。MPU、权限、恢复、固定窗口、O0、Lean 和影响分析为强制项。通用动态分配、LTO 和未审定库不可用。',
               'warn',
             )
-          : note(
-              '默认静态分配。可按需要启用隔离、预算、动态配额和形式化检查。切换回 Standard 后保留可选保护设置。',
-            ),
+          : experimental
+            ? note(
+                '实验目标仅支持可信静态线程、时间片、睡眠、通知、预算和固定窗口。双核可添加直接队列和固定缓冲区。',
+              )
+            : note(
+                '默认静态分配。可按需要启用隔离、预算、动态配额和形式化检查。切换回 Standard 后保留可选保护设置。',
+              ),
       ),
       tag('system.toml'),
     ),
@@ -508,7 +563,9 @@ export function kernel() {
           field('系统节拍', k, 'tick_hz', { unit: 'Hz' }),
           field('同级时间片', k, 'quantum_ticks', { unit: 'tick' }),
         ),
-        toggle('空闲节拍抑制', k, 'tickless', '只在可预知的下一事件前抑制节拍'),
+        toggle('空闲节拍抑制', k, 'tickless', '只在可预知的下一事件前抑制节拍', {
+          disabled: experimental && !k.tickless,
+        }),
         btn('编辑时间窗口', () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
       ),
     )}${panel(
@@ -517,8 +574,14 @@ export function kernel() {
         toggle('MPU 内存保护', k, 'mpu', '启用应用独立链接与非特权运行', {
           disabled: p || !profile().mpu,
         }),
-        toggle('权限强制检查', k, 'enforce_permissions', '设备、应用控制与端口', lock),
-        toggle('故障恢复', k, 'recovery', '允许按应用设置故障响应', lock),
+        toggle(
+          '权限强制检查',
+          k,
+          'enforce_permissions',
+          '设备、应用控制与端口',
+          k.enforce_permissions && !p ? {} : lock,
+        ),
+        toggle('故障恢复', k, 'recovery', '允许按应用设置故障响应', k.recovery && !p ? {} : lock),
         btn('编辑分区与授权', () => s.navigate('permissions'), { icon: 'lock', kind: 'soft' }),
       ),
     )}</div>`,

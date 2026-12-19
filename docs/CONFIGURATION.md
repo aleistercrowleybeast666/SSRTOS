@@ -41,3 +41,7 @@ Standard 的 Rust 应用可显式选择 libraries = ["fat", "udp", "update"] 的
 编辑器保存时复查磁盘 revision，拒绝覆盖外部改动。两个原文件保留在工程 .ss/backups 中。每个文件单独原子替换，第二个失败会尝试恢复第一个。跨文件不提供断电事务。修改普通字段时尽量保留原格式与注释。增加或删除复杂表可能触发单文件重新排版，建议通过版本控制审阅差异。配置内容应为 UTF-8，每个文件最多 4 MiB。
 
 `ss migrate 工程` 只预览，可加 --apply。V0 是明确的兼容输入约定，必须显式标为 version 或 schema_version 等于 0。转换 clock_hz、flash_kib、ram_kib、tick_rate_hz、opt_level 与线程 stack_words，KiB 乘 1024，字长按 32 位处理。冲突字段、未知版本、数值溢出和未满足 v1 约束都会中止。不推断缺失的模式与权限。v1 重复迁移保持不变。
+
+### 实验 CPU 选择
+
+SSStudio 和 VS Code 工作台以 CLI 的 catalog 为准。选择 amp 时只提供 virt 运行入口。使用 esp32c3 或 esp32s3 模板后，目标页列出晶振、片内数据与指令 RAM，两项容量固定。构建页分别列出 RISC-V 或 Xtensa 的编译器和对应的 Espressif QEMU。调试页只提供仿真和两份启动结果，不提供外部设备访问。资源页按 CPU 列出静态线程和栈地址。对已有 PCB 更换型号时，先检查残留的设备、权限、线程或服务配置，改为实验类型不会自动删除项目数据。参见 [多核说明](MULTICORE.md)。
