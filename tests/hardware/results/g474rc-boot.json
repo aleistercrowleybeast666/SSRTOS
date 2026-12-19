@@ -1,0 +1,63 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "1c811f6c28a9319e10cc9a6ef906745af60485a7ab06501ab8f74d6c9d2a573b",
+    "verified": true,
+    "segments": [
+      [
+        "0x8000000",
+        5976
+      ],
+      [
+        "0x8001758",
+        140
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:22:07Z"
+  },
+  "observation": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "elf": "1c811f6c28a9319e10cc9a6ef906745af60485a7ab06501ab8f74d6c9d2a573b",
+    "vtor": "0x8000000",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x5",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "test": "bench_boot",
+    "status_address": "0x20000090",
+    "interval_s": 1.0,
+    "snapshots": [
+      {
+        "rounds": 8359,
+        "ticks": 41795,
+        "work": 8359
+      },
+      {
+        "rounds": 8563,
+        "ticks": 42815,
+        "work": 8563
+      }
+    ],
+    "delta": {
+      "rounds": 204,
+      "ticks": 1020,
+      "work": 204
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-19T16:22:50Z"
+  }
+}

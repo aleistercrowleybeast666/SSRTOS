@@ -52,6 +52,7 @@ def main():
     parser.add_argument("action", choices=["identify", "flash", "debug", "monitor", "cycles", "observe"])
     parser.add_argument("project", type=Path)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--halt-check", action="store_true", help="pause CPU to verify sleeping Flash before live sampling")
     parser.add_argument("--protected-dev", action="store_true")
     parser.add_argument("--send", help="one ASCII Shell command after serial open")
     parser.add_argument("--confirm", help="exact MCU@board under test")
@@ -62,6 +63,8 @@ def main():
     parser.add_argument("--seconds", type=float, default=30)
     parser.add_argument("--expect")
     args = parser.parse_args()
+    if args.halt_check and args.action != "observe":
+        raise SystemExit("SS729 --halt-check applies to observe only")
     path = args.project.resolve(strict=True)
     if path.is_relative_to(ROOT / "tests/simulation"):
         raise SystemExit("SS710 simulation fixtures cannot be used on hardware")
@@ -122,7 +125,7 @@ def main():
     elif args.action == "observe":
         if not args.execute:
             print(json.dumps(dict(dry_run=True, board=expected, probe=serial, writes=False,
-                                  action="read checked bench status")))
+                                  halts_temporarily=args.halt_check, action="read checked bench status")))
             return
     else:
         if dap:
@@ -162,7 +165,7 @@ def main():
         local.write_bytes(raw)
         if dap and args.execute:
             ranges = swd.flash_ranges(raw, model, hw["flash_bytes"])
-            preflight = swd.identify(serial, model)
+            preflight = (swd.confirm_core(serial, model) if args.action == 'flash' or args.halt_check else swd.identify(serial, model))
             if args.action == "flash":
                 log = swd.invoke(cmd, cwd=tmp, timeout=120)
                 held = swd.summary(log)
@@ -177,7 +180,7 @@ def main():
             if args.action == "observe":
                 if system["name"] not in ("bench_boot", "bench_core") or hw.get("dcache"):
                     raise SystemExit("SS728 expected an uncached bench project")
-                result = swd.observe(serial, model, local, ranges, system["name"], args.seconds)
+                result = swd.observe(serial, model, local, ranges, system["name"], args.seconds, args.halt_check)
                 print(json.dumps(dict(board=expected, probe=serial, model=model, **preflight,
                                       elf=evidence["elf_sha256"], **result,
                                       observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))))

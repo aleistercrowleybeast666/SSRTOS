@@ -20,3 +20,7 @@ F407 工程只描述 HSI、PA2 TX、PA3 RX、115200 8N1 与 USART2_TX DMA，未�
 `python tests/hardware/runner.py identify target/boards/f407ve-boot --adapter cmsis-dap` 预演连接。只在获准的隔离台架上指定 `--probe 序号 --confirm STM32F407VET6@SWD-HSI --execute`。identify 使用 [OpenOCD mem_ap](https://openocd.org/doc/html/CPU-Configuration.html) 读取 CPU、DBGMCU 和芯片密度，不复位。flash 会复位、停止、核对当前读保护和写保护、[擦写镜像涉及的扇区并校验](https://openocd.org/doc/html/Flash-Commands.html)，再复位运行。被擦扇区内未包含在镜像中的原有字节同样会丢失。禁止在存在需保留内容的板上直接使用。没有解除保护、选项字节编程或整片擦除流程。
 
 observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段，再从符号表解析 32 字节 RAM 状态。两组快照各采多次，丢弃跨越提交的读数。实际间隔含主机和 SWD 开销。H743 的 CPU 与封装、存储容量参见 [RM0433](https://www.st.com/resource/en/reference_manual/dm00314099-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=561)，F407 参见 [DS8626](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf)。F407 的 WFI 期间实测外设读数可能无效，因此在线读取只报告原始 RCC 值，hsi_field 为 null。保护位只在停核后作为写入依据。实际烧入的 ELF 和日志保存在本机 target/bench，去除探针序号的结果存放在 [results](results)。
+
+### G474RC 和短暂停核模式
+
+`python tests/hardware/prepare.py g474rc core` 按 [STM32G474RC](https://www.st.com/en/microcontrollers-microprocessors/stm32g474rc.html) 的 256 KiB 生成。本台架读到 512 KiB，未据此扩大容量。实际编程区间还限制在前 128 KiB。烧录先核对内核和系列，复位停核后再读取容量和保护状态。原固件或 SSRTOS 进入 WFI 时，G4 的在线 Flash 与容量寄存器可能读成 0。此时只读 identify 可能失败。授权后，observe 可加 `--halt-check`，在采样前短暂停核复核密度、Flash、系统时钟选择和异常状态，恢复后才开始两组 RAM 采样。它影响原运行时序，不用于无扰动测量。普通 observe 继续使用在线只读方式。

@@ -13,7 +13,9 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
             include_str!("../../../platform/database/stm32f407vg.toml")
         }
         "STM32F103C8T6" => include_str!("../../../platform/database/stm32f103c8.toml"),
-        "STM32G474RET6" => include_str!("../../../platform/database/stm32g474re.toml"),
+        "STM32G474RET6" | "STM32G474RCT6" => {
+            include_str!("../../../platform/database/stm32g474re.toml")
+        }
         "STM32H743ZIT6" => include_str!("../../../platform/database/stm32h743zi.toml"),
         _ => return BTreeMap::new(),
     };

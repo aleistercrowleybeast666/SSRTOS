@@ -44,6 +44,26 @@ const F407_VG: Chip = Chip {
     gpio: [0x9fff, 0xffff, 0xffff, 0xffff, 0xffff],
 };
 
+const G474_RE: Chip = Chip {
+    mcu: "STM32G474RET6",
+    package: "LQFP64",
+    cpu: "cortex-m4",
+    target: "thumbv7em-none-eabihf",
+    clock_hz: 16_000_000,
+    flash: 0x0800_0000,
+    flash_bytes: 512 * 1024,
+    ram: 0x2000_0000,
+    ram_bytes: 96 * 1024,
+    irq_count: 102,
+    fpu: Some("fpv4-sp-d16"),
+    mpu: true,
+    protected_dev: false,
+    simulation: Some("netduinoplus2"),
+    simulation_scope: "STM32F405 Cortex-M4F proxy, no G4 peripheral, board or timing validation",
+    driver: "g474",
+    gpio: [0x9fff, 0xffff, 0x3fff, 0, 0],
+};
+
 pub const PROFILES: &[Chip] = &[
     F407_VG,
     Chip {
@@ -76,25 +96,11 @@ pub const PROFILES: &[Chip] = &[
         driver: "f103",
         gpio: [0x1fff, 0xffe3, 0x2000, 0, 0],
     },
+    G474_RE,
     Chip {
-        mcu: "STM32G474RET6",
-        package: "LQFP64",
-        cpu: "cortex-m4",
-        target: "thumbv7em-none-eabihf",
-        clock_hz: 16_000_000,
-        flash: 0x0800_0000,
-        flash_bytes: 512 * 1024,
-        ram: 0x2000_0000,
-        ram_bytes: 96 * 1024,
-        irq_count: 102,
-        fpu: Some("fpv4-sp-d16"),
-        mpu: true,
-        protected_dev: false,
-        simulation: Some("netduinoplus2"),
-        simulation_scope:
-            "STM32F405 Cortex-M4F proxy, no G4 peripheral, board or timing validation",
-        driver: "g474",
-        gpio: [0x9fff, 0xffff, 0x3fff, 0, 0],
+        mcu: "STM32G474RCT6",
+        flash_bytes: 256 * 1024,
+        ..G474_RE
     },
     Chip {
         mcu:"STM32H743ZIT6",

@@ -52,7 +52,7 @@ def require(expression, what):
     return 'if {!(' + expression + ')} {error "SSRTOS ' + what + '"}'
 
 
-def identity(mcu, writing=False):
+def identity(mcu, writing=False, core_only=False):
     d = DEVICES[mcu]
     code = [
         "proc ss_read {addr bits} {return [lindex [read_memory $addr $bits 1] 0]}",
@@ -60,8 +60,14 @@ def identity(mcu, writing=False):
         require(f"(($part >> 4) & 4095) == {d.part}", "CPU mismatch"),
         f"set device [ss_read {d.id_register:#x} 32]",
         require(f"($device & 4095) == {d.device}", "device family mismatch"),
-        f"set size [ss_read {d.size_register:#x} 16]",
     ]
+    if core_only:
+        return code + ['echo [format "SS_CORE %08x %08x" $part $device]']
+    if writing:
+        # G4 can read as zero during sleep. Validate the density while halted
+        # before any erase, after checking the selected core and family twice.
+        code.append("reset halt")
+    code.append(f"set size [ss_read {d.size_register:#x} 16]")
     allowed = "$size == 256 || $size == 512" if mcu == "STM32G474RCT6" else f"$size == {d.kib}"
     code.append(require(allowed, "Flash density mismatch"))
     if not writing:
@@ -69,7 +75,6 @@ def identity(mcu, writing=False):
         # Live observations only claim core ID, family and the factory density.
         code.append('echo [format "SS_LIVE %08x %08x %u" $part $device $size]')
         return code
-    code.append("reset halt")
     if d.device == 0x413:
         code.extend(["set opt [ss_read 0x40023c14 32]", "set rdp [expr {($opt >> 8) & 255}]",
                      "set wp [expr {(($opt >> 16) & 4095) != 4095}]"])
@@ -90,11 +95,11 @@ def identity(mcu, writing=False):
     return code
 
 
-def memory_command(serial, mcu, extra=()):
+def memory_command(serial, mcu, extra=(), core_only=False):
     # No target-specific examine event, no halt, reset, or target memory writes.
     code = ["swd newdap ss cpu", "dap create ss.dap -chain-position ss.cpu",
             "target create ss.mem mem_ap -dap ss.dap -ap-num 0", "init",
-            *identity(mcu), *extra, "shutdown"]
+            *identity(mcu, core_only=core_only), *extra, "shutdown"]
     return interface(serial) + ["-c", "; ".join(code)]
 
 
@@ -113,6 +118,14 @@ def summary(log):
     cpu, device, size, rdp, wp = found[0]
     return {"cpuid": cpu, "idcode": device, "flash_kib_observed": int(size),
             "rdp": rdp, "write_protection": wp == "1"}
+
+
+def confirm_core(serial, mcu):
+    log = invoke(memory_command(serial, mcu, core_only=True))
+    rows = re.findall(r"(?m)^SS_CORE ([0-9a-fA-F]+) ([0-9a-fA-F]+)\s*$", log)
+    if len(rows) != 1:
+        raise ValueError("missing or ambiguous SWD core identity")
+    return {"cpuid": rows[0][0], "idcode": rows[0][1]}
 
 
 def identify(serial, mcu):
@@ -168,7 +181,7 @@ def address_of(elf, symbol, length, lo, hi):
     return addr
 
 
-def read_status(serial, model, address, words, seconds, ranges, folder):
+def read_status(serial, model, address, words, seconds, ranges, folder, halt_check=False):
     if not 0.1 <= seconds <= 3600 or not 1 <= words <= 64:
         raise ValueError("invalid board observation interval or report width")
     part = DEVICES[model]
@@ -180,7 +193,18 @@ def read_status(serial, model, address, words, seconds, ranges, folder):
                  f'[ss_read {part.rcc_cfgr:#x} 32]]']
     batch = "for {set i 0} {$i < 8} {incr i} {" + sample + "}"
     commands += [batch, f"sleep {int(1000 * seconds)}", 'echo "SS_LATER"', batch]
-    log = invoke(memory_command(serial, model, commands), cwd=folder, timeout=int(seconds) + 65)
+    if halt_check:
+        # Flash and RCC can be inaccessible in WFI. Resume before reading
+        # streaming RAM counters, including after a failed identity check.
+        during = ["halt", *identity(model), *commands[:len(ranges)+1]]
+        code = ["init", *identity(model, core_only=True),
+                "set err [catch {" + "; ".join(during) + "} why]", "resume",
+                "if {$err} {error $why}", "sleep 75", *commands[len(ranges)+1:], "shutdown"]
+        cmd = interface(serial) + ["-f", "target/" + part.target + ".cfg",
+                                   "-c", "reset_config none", "-c", "; ".join(code)]
+    else:
+        cmd = memory_command(serial, model, commands)
+    log = invoke(cmd, cwd=folder, timeout=int(seconds) + 65)
     for i, (_, segment) in enumerate(ranges):
         if (folder / f"part{i}.bin").read_bytes() != segment:
             raise ValueError("target differs from the verified ELF")
@@ -191,8 +215,13 @@ def read_status(serial, model, address, words, seconds, ranges, folder):
     if vtor != 0x08000000 or cfsr != 0:
         raise ValueError(f"unexpected VTOR {vtor:#x} or CFSR {cfsr:#x}")
     info = {"vtor": hex(vtor), "systick_load": reload, "cfsr": cfsr, "rcc_cfgr_raw": hex(cfgr),
-            "hsi_field": None if part.device == 0x413 else cfgr & part.sws_mask == part.hsi,
+            "hsi_field": None if not halt_check and part.device in (0x413, 0x469) else cfgr & part.sws_mask == part.hsi,
             "matched_elf": True}
+    if halt_check:
+        sizes = re.findall(r"(?m)^SS_LIVE [0-9a-fA-F]+ [0-9a-fA-F]+ (\d+)\s*$", log)
+        if len(sizes) != 1 or not info["hsi_field"]:
+            raise ValueError("unconfirmed density or unexpected SYSCLK")
+        info.update(flash_kib_observed=int(sizes[0]), halted_before_sampling=True)
     groups = []
     for block in log.split("SS_LATER"):
         rows = [[int(w, 0) for w in line.split()] for line in re.findall(r"(?m)^SS_DATA ([0-9a-fA-Fx ]+)", block)]
@@ -204,11 +233,11 @@ def read_status(serial, model, address, words, seconds, ranges, folder):
     return info, groups
 
 
-def observe(serial, model, elf, ranges, test, seconds):
+def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
     part = DEVICES[model]
     address = address_of(elf, "s_bench_report", 32, part.ram,
                          part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
-    info, groups = read_status(serial, model, address, 8, seconds, ranges, elf.parent)
+    info, groups = read_status(serial, model, address, 8, seconds, ranges, elf.parent, halt_check)
     expected = (0x53534231, 1) if test == "bench_boot" else (0x53534331, 255)
     if info["systick_load"] != (63999 if part.part == 0xc27 else 15999):
         raise ValueError("unexpected SysTick reload")
