@@ -16,6 +16,8 @@ mod apps;
 mod driver;
 #[cfg(ss_dynamic)]
 mod dynamic;
+#[cfg(any(ss_driver, ss_cache))]
+mod io;
 #[cfg(ss_ipc)]
 mod ipc;
 #[cfg(ss_mpu)]
@@ -330,6 +332,10 @@ impl Runtime {
 
 #[no_mangle]
 extern "C" fn ss_arch_init() {
+    #[cfg(ss_cache)]
+    if ss_arm::cache::start(&mut io::Io, cfg!(ss_icache), cfg!(ss_dcache)).is_err() {
+        fatal(0x850);
+    }
     // SVC above the tick handler. PendSV has lowest urgency.
     write(0xe000_ed1c, 0x4000_0000);
     write(0xe000_ed20, 0x80ff_0000);

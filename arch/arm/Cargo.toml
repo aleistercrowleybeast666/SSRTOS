@@ -1,0 +1,10 @@
+[package]
+name = "ss-arm"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ss-core.workspace = true

@@ -158,6 +158,32 @@ fn markdown(report: &Value) -> String {
         }
     );
     md+=&format!("|资源|字节|\n|---|---:|\n|Flash 编程内容|{}|\n|BIN（包含填充）|{}|\n|RAM 装载与预留|{}|\n|异常栈|{}|\n|应用线程栈合计|{}|\n|运行时结构体|{}|\n|其中系统服务|{}|\n\n",flash["programmed_bytes"],flash["raw_bin_bytes"],ram["loaded_or_reserved"],ram["msp"],ram["thread_stacks"],ram["compiler_layout"]["runtime"],ram["compiler_layout"]["services"]);
+    let cache = &image["cache"];
+    md += &format!(
+        "处理器 {}，外部中断向量 {} 个。Flash 基址 `0x{:08X}`，RAM 基址 `0x{:08X}`，硬件选区 {}。\n\n",
+        image["cpu"].as_str().unwrap_or("unknown"), image["interrupts"],
+        flash["base"].as_u64().unwrap_or_default(), ram["base"].as_u64().unwrap_or_default(),
+        image["ram_bank"].as_str().unwrap_or("unknown")
+    );
+    if cache["instruction_requested"] == true || cache["data_requested"] == true {
+        md += &format!(
+            "配置 I-Cache {}，D-Cache {}。{}。\n\n",
+            cache["instruction_requested"],
+            cache["data_requested"],
+            if cache["compiled"] == true {
+                "已编入冷启动初始化，尚待硬件验证"
+            } else {
+                "代理机关闭缓存，以上地址属于仿真映射"
+            }
+        );
+    }
+    if let Some(address) = image["dma_staging"]["address"].as_u64() {
+        let dma = &image["dma_staging"];
+        md += &format!(
+            "DMA 独占缓冲区 `0x{address:08X}`，长度 {} B，对齐 {} B，需要缓存维护 {}。\n\n",
+            dma["bytes"], dma["alignment"], dma["coherency_required"]
+        );
+    }
     md += "|应用|线程预留|独立映像|私有数据及 BSS|\n|---|---:|---:|---:|\n";
     for a in image["applications"].as_array().unwrap() {
         let amount = |v: &Value| {

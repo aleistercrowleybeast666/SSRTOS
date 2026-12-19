@@ -12,6 +12,7 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
         "STM32F407VGT6" => include_str!("../../../platform/database/stm32f407vg.toml"),
         "STM32F103C8T6" => include_str!("../../../platform/database/stm32f103c8.toml"),
         "STM32G474RET6" => include_str!("../../../platform/database/stm32g474re.toml"),
+        "STM32H743ZIT6" => include_str!("../../../platform/database/stm32h743zi.toml"),
         _ => return BTreeMap::new(),
     };
     toml::from_str(input).expect("SDK peripheral database")
@@ -83,11 +84,12 @@ impl Project {
             }
             if let Some(s) = &d.dma {
                 if !enabled
+                    || self.hardware.ram_bank == RamBank::Dtcm
                     || desc.and_then(|v| v.dma.as_ref()) != Some(s)
                     || self.system.kernel.tickless
                 {
                     return Err(issue(
-                        "unsupported DMA mapping, inactive device or tickless with DMA",
+                        "unsupported DMA mapping, inactive device, DTCM or tickless with DMA",
                     ));
                 }
             }
@@ -222,6 +224,7 @@ impl Project {
                 "DAC" => "Dac".into(),
                 "FLASH" => "Flash".into(),
                 "SDIO" => "Sdio".into(),
+                "SDMMC1" => "Sdmmc1".into(),
                 _ => format!(
                     "Gpio({})",
                     gpio.ok_or_else(|| issue("missing peripheral implementation"))?

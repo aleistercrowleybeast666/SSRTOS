@@ -5,3 +5,4 @@ edition.workspace = true
 [dependencies]
 ss-core.workspace = true
 ss-driver.workspace = true
+ss-arm.workspace = true

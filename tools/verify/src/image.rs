@@ -223,6 +223,21 @@ impl<'a> Image<'a> {
             .map(|s| s.0)
             .ok_or_else(|| format!("missing symbol {name}").into())
     }
+    pub(super) fn allocation(&self, name: &str) -> Result<(u32, u32)> {
+        let (start, len) = self
+            .symbols
+            .get(name)
+            .copied()
+            .ok_or_else(|| format!("missing allocation {name}"))?;
+        let sec = self.elf.section_by_name(".bss").ok_or("missing .bss")?;
+        check(
+            sec.kind() == SectionKind::UninitializedData
+                && u64::from(start) >= sec.address()
+                && u64::from(start) + u64::from(len) <= sec.address() + sec.size(),
+            "DMA allocation outside .bss",
+        )?;
+        Ok((start, len))
+    }
     pub(super) fn section(&self, name: &str) -> Result<&'a [u8]> {
         Ok(self
             .elf

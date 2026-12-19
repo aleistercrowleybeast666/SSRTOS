@@ -13,6 +13,24 @@ pub struct MpuRegion {
     pub rasr: u32,
 }
 impl MpuRegion {
+    /// Mirror the Cortex-M7 default Code (WT) and SRAM (WBWA) attributes.
+    /// A privileged access with the MPU disabled must not switch cache type.
+    pub fn encode_m7(region: Region, access: Access) -> Ss<Self> {
+        let mut config = Self::encode(region, access)?;
+        let last = region
+            .base
+            .checked_add(region.size - 1)
+            .ok_or(SsResult::Invalid)?;
+        let policy = match access {
+            Access::Code if last < 0x2000_0000 => 1 << 17,
+            Access::Data | Access::Guard if region.base >= 0x2000_0000 && last < 0x4000_0000 => {
+                (1 << 19) | (1 << 17) | (1 << 16)
+            }
+            _ => return Err(SsResult::Invalid),
+        };
+        config.rasr = (config.rasr & !(0x3f << 16)) | policy;
+        Ok(config)
+    }
     /// ARMv7-M normal, non-cacheable memory. The guard is privileged RW only.
     pub fn encode(region: Region, access: Access) -> Ss<Self> {
         if !region.valid()
@@ -204,5 +222,32 @@ impl<const N: usize> FaultLog<N> {
 impl<const N: usize> Default for FaultLog<N> {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn m7_access_controls_survive_cache_attribute_selection() {
+        for (base, access, attributes) in [
+            (0x08000000, Access::Code, 2),
+            (0x24000000, Access::Data, 11),
+            (0x24000000, Access::Guard, 11),
+        ] {
+            let region = Region { base, size: 4096 };
+            let base_spec = MpuRegion::encode(region, access).unwrap();
+            let cached = MpuRegion::encode_m7(region, access).unwrap();
+            assert_eq!((cached.rasr >> 16) & 63, attributes);
+            assert_eq!((base_spec.rasr ^ cached.rasr) & !(63 << 16), 0);
+            assert!(MpuRegion::encode_m7(
+                Region {
+                    base: 0x40000000,
+                    size: 32
+                },
+                access
+            )
+            .is_err());
+        }
     }
 }

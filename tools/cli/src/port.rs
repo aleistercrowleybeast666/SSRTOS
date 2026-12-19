@@ -99,7 +99,7 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
         }
     }
     Ok(
-        json!({"part":hw.mcu,"level":level,"board":hw.board,"profile":chip,"database":db,
+        json!({"part":hw.mcu,"level":level,"board":hw.board,"profile":chip,"database":db,"memory":chip.map(|c|c.banks()),
         "candidates":candidates,"missing":missing,"hardware_verified":false,"verified_protected":false,
         "configuration_valid":parsed.is_ok(),"diagnostic":parsed.err(),"svd":description,"differences":differences,
         "requires_bench":["exact order code, package, flash and errata","power, SWD and reset clock","alternate functions and safe output state",
@@ -148,6 +148,9 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
             cpu_hz: 0,
             flash_bytes: 0,
             ram_bytes: 0,
+            ram_bank: Default::default(),
+            icache: false,
+            dcache: false,
             pins: Default::default(),
             devices: vec![],
             external: Default::default(),

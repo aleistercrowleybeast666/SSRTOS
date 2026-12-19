@@ -45,6 +45,9 @@ function mcuSwap(value: string) {
     package: chip.package,
     flash_bytes: chip.flash_bytes,
     ram_bytes: chip.ram_bytes,
+    ram_bank: 'Main',
+    icache: chip.cpu === 'cortex-m7' && hw.icache,
+    dcache: chip.cpu === 'cortex-m7' && hw.dcache,
   })
   if (hw.devices.length) s.notice = '已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。'
 }
@@ -54,8 +57,10 @@ export function hardware() {
     sys = model().system
   const cpu = String(c.cpu ?? '').replace('cortex-m', 'Cortex-M') + (c.fpu ? 'F' : '')
   const assigned = Object.keys(hw.pins).length
+  const banks: Json[] = s.catalog.memory?.[hw.mcu] ?? []
+  const selected = banks.find((v) => v.link === hw.ram_bank)
   const active = hw.devices.filter((d) => d.settings.init === 1).length
-  const tiles = `<div class="overview-stats">${stat('主频', hw.cpu_hz / 1e6 + ' MHz', '参考复位时钟')}${stat('可用 Flash', bytes(hw.flash_bytes), hex(c.flash || 0))}${stat('连续 RAM', bytes(hw.ram_bytes), hex(c.ram || 0))}${stat('外设实例', String(hw.devices.length), `${active} 个启用 · ${assigned} 个引脚`)}</div>`
+  const tiles = `<div class="overview-stats">${stat('主频', hw.cpu_hz / 1e6 + ' MHz', '参考复位时钟')}${stat('可用 Flash', bytes(hw.flash_bytes), hex(c.flash || 0))}${stat('连续 RAM', bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${stat('外设实例', String(hw.devices.length), `${active} 个启用 · ${assigned} 个引脚`)}</div>`
   return stack(
     `<section class="board-banner"><div class="board-copy"><small>REFERENCE PROFILE　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
     <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : '无 MPU', c.fpu ? 'FPU' : '软浮点'].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
@@ -105,6 +110,38 @@ export function hardware() {
         ),
       ),
     )}</div>`,
+    c.cpu === 'cortex-m7'
+      ? panel(
+          '片内存储与一级缓存',
+          stack(
+            grid(
+              field('链接 RAM', hw, 'ram_bank', {
+                choices: banks.filter((b) => b.link).map((b) => b.link),
+                render: true,
+                onChange: (v) => {
+                  hw.ram_bytes = banks.find((b) => b.link === v)?.capacity ?? c.ram_bytes
+                },
+              }),
+              '<p class="muted">Main 使用 AXI SRAM。DTCM 不允许串口 DMA。</p>',
+            ),
+            table(
+              ['存储区', '域', '起点', '容量', 'DMA1/2', 'MDMA', 'BDMA'],
+              banks.map((b) => [
+                esc(b.name),
+                'D' + b.domain,
+                hex(b.base),
+                bytes(b.capacity),
+                ...[b.dma12, b.mdma, b.bdma].map((v) => (b.reserved ? '保留' : v ? '可达' : '—')),
+              ]),
+            ),
+            grid(
+              toggle('指令缓存', hw, 'icache', '冷启动时使 ICache 失效并开启'),
+              toggle('数据缓存', hw, 'dcache', 'DCache 按组和路初始化，DMA 独占完整缓存行'),
+            ),
+            note('M7 仿真采用独立地址映射，跳过缓存初始化。DMA 和缓存一致性仍需实板复核。'),
+          ),
+        )
+      : '',
     note('封装图仅示意器件外形。参考配置不包含已确认的实际 PCB 接线。'),
   )
 }

@@ -383,6 +383,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-arm"
+version = "0.1.0"
+dependencies = [
+ "ss-core",
+]
+
+[[package]]
 name = "ss-cli"
 version = "0.1.0"
 dependencies = [
@@ -469,6 +476,7 @@ dependencies = [
 name = "ss-stm32"
 version = "0.1.0"
 dependencies = [
+ "ss-arm",
  "ss-core",
  "ss-driver",
 ]

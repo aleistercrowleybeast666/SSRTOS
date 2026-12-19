@@ -126,7 +126,7 @@ impl Builder {
         }
         declarations += &super::gen::dynamic(&self.p, &mut objects, &mut count, &mut stacks);
         let chip = self.p.chip()?;
-        let map = chip.memory(self.sim);
+        let map = chip.memory(self.sim, hw.ram_bank);
         let areas = self.p.partitions_for(self.sim)?;
         if sys.kernel.mpu {
             declarations += &self.partition_sources(&areas)?;
@@ -244,6 +244,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             "-o".into(),
             format!("lib{name}.{}", if runtime { "a" } else { "rlib" }),
         ];
+        if chip.cpu == "cortex-m7" {
+            flags.push("-Ctarget-cpu=cortex-m7".into());
+        }
         let user = name
             .strip_prefix("user_")
             .and_then(|s| s.split('_').next())
@@ -280,6 +283,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.system.kernel.tickless, "ss_tickless"),
                 (super::gen::drivers(&self.p), "ss_driver"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
+                (
+                    !self.sim && (self.p.hardware.icache || self.p.hardware.dcache),
+                    "ss_cache",
+                ),
+                (!self.sim && self.p.hardware.icache, "ss_icache"),
+                (!self.sim && self.p.hardware.dcache, "ss_dcache"),
                 (
                     self.p.hardware.devices.iter().any(|d| d.dma.is_some()),
                     "ss_dma",
@@ -428,6 +437,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             self.rust("ss_app", &root.join("app/src/lib.rs"), &["ss_core"], false)?;
             rust_deps.push("ss_app".into());
         }
+        if super::gen::drivers(&self.p)
+            || (!self.sim && (self.p.hardware.icache || self.p.hardware.dcache))
+        {
+            self.rust("ss_arm", &root.join("arch/arm/lib.rs"), &["ss_core"], false)?;
+            rust_deps.push("ss_arm".into());
+        }
         if super::gen::drivers(&self.p) {
             self.rust(
                 "ss_driver",
@@ -438,7 +453,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             self.rust(
                 "ss_stm32",
                 &root.join("platform/stm32/src/lib.rs"),
-                &["ss_core", "ss_driver"],
+                &["ss_core", "ss_driver", "ss_arm"],
                 false,
             )?;
             rust_deps.extend(["ss_driver".into(), "ss_stm32".into()]);

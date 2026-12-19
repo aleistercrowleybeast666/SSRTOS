@@ -63,6 +63,13 @@ impl Project {
         }
         let chip = self.chip()?;
         let mpu = chip.mpu;
+        if h.ram_bank == RamBank::Dtcm && (chip.driver != "h743" || h.ram_bytes > 128 * 1024) {
+            return Err(error(
+                "SS209",
+                "ram_bank",
+                "DTCM requires H743 and at most 128 KiB of RAM",
+            ));
+        }
         for (key, ok) in [
             ("package", h.package == chip.package),
             ("cpu_hz", h.cpu_hz == chip.clock_hz),
@@ -88,6 +95,13 @@ impl Project {
                     "invalid board name, package, reset clock or memory outside reference profile",
                 ));
             }
+        }
+        if chip.cpu != "cortex-m7" && (h.icache || h.dcache) {
+            return Err(error(
+                "SS209",
+                if h.icache { "icache" } else { "dcache" },
+                "cache configuration requires a Cortex-M7 profile",
+            ));
         }
         if protected && !chip.protected_dev {
             return Err(error(
@@ -549,7 +563,7 @@ impl Project {
                 "isolated application linking does not support LTO",
             ));
         }
-        let map = self.chip()?.memory(simulation);
+        let map = self.chip()?.memory(simulation, self.hardware.ram_bank);
         let mut flash = map.flash + self.hardware.flash_bytes;
         let mut ram = map.ram + self.hardware.ram_bytes;
         let mut result = Vec::new();

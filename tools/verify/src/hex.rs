@@ -60,6 +60,15 @@ pub(super) fn verify(
                 upper = u32::from(u16::from_be_bytes([data[0], data[1]]))
                     << if raw[3] == 4 { 16 } else { 4 };
             }
+            3 if local == 0 && data.len() == 4 => {
+                let cs = u32::from(u16::from_be_bytes([data[0], data[1]]));
+                let ip = u32::from(u16::from_be_bytes([data[2], data[3]]));
+                check(
+                    !start && (cs << 4) + ip == entry,
+                    "bad HEX segment entry address",
+                )?;
+                start = true;
+            }
             5 if local == 0 && data.len() == 4 => {
                 check(
                     !start && u32::from_be_bytes(data.try_into()?) == entry,
@@ -76,6 +85,15 @@ pub(super) fn verify(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn accepts_segment_entry_only_when_it_agrees_with_the_elf() {
+        let text = ":0100000000FF\n:0400000300010001F7\n:00000001FF\n";
+        verify(text, 0, &[0], &[true], 17).unwrap();
+        assert!(verify(text, 0, &[0], &[true], 1).is_err());
+        let two = text.replace(":00000001FF", ":0400000500000011E6\n:00000001FF");
+        assert!(verify(&two, 0, &[0], &[true], 17).is_err());
+    }
+
     #[test]
     fn validates_programmed_zeroes_record_termination_and_duplicate_data() {
         let good = ":020000040800F2\n:0100000000FF\n:0400000508000001EE\n:00000001FF\n";

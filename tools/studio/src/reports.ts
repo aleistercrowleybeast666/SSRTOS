@@ -226,6 +226,27 @@ export function analysis() {
         : blank('构建后读取报告，可查看实际固件和预留资源。'),
       reportPicker(),
     ),
+    image?.cpu === 'cortex-m7'
+      ? panel(
+          'M7 地址映射',
+          stack(
+            row(
+              tag('代码 ' + hex(f.base)),
+              tag('RAM ' + hex(r.base)),
+              tag(image.simulation ? 'CPU 代理' : '目标固件'),
+            ),
+            image.simulation
+              ? note('仿真布局仅供 CPU 检查。未启用缓存，不可烧录。', 'warn')
+              : note(
+                  '指令缓存' +
+                    (image.cache.instruction_requested ? '已配置' : '关闭') +
+                    '，数据缓存' +
+                    (image.cache.data_requested ? '已配置' : '关闭') +
+                    '。实板状态待验证。',
+                ),
+          ),
+        )
+      : '',
     image
       ? panel(
           '运行时布局',

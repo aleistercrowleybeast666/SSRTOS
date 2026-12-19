@@ -20,6 +20,10 @@
       "format": "uint32",
       "minimum": 0.0
     },
+    "dcache": {
+      "default": false,
+      "type": "boolean"
+    },
     "devices": {
       "default": [],
       "type": "array",
@@ -39,6 +43,10 @@
       "format": "uint32",
       "minimum": 0.0
     },
+    "icache": {
+      "default": false,
+      "type": "boolean"
+    },
     "mcu": {
       "type": "string"
     },
@@ -51,6 +59,14 @@
       "additionalProperties": {
         "type": "string"
       }
+    },
+    "ram_bank": {
+      "default": "Main",
+      "allOf": [
+        {
+          "$ref": "#/definitions/RamBank"
+        }
+      ]
     },
     "ram_bytes": {
       "type": "integer",
@@ -108,6 +124,13 @@
         }
       },
       "additionalProperties": false
+    },
+    "RamBank": {
+      "type": "string",
+      "enum": [
+        "Main",
+        "DTCM"
+      ]
     }
   }
 }

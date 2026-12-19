@@ -83,6 +83,21 @@ pub const PROFILES: &[Chip] = &[
         driver: "g474",
         gpio: [0x9fff, 0xffff, 0x3fff, 0, 0],
     },
+    Chip {
+        mcu:"STM32H743ZIT6",
+        package:"LQFP144",
+        cpu:"cortex-m7",
+        target:"thumbv7em-none-eabihf",
+        clock_hz:64_000_000,
+        flash:0x0800_0000, flash_bytes:2*1024*1024,
+        ram:0x2400_0000, ram_bytes:512*1024,
+        irq_count:150,fpu:Some("fpv5-d16"),
+        mpu:true,protected_dev:false,
+        simulation:Some("mps2-an500"),
+        simulation_scope:"MPS2 AN500 Cortex-M7, remapped RAM and code; no STM32 peripherals, caches, board or timing validation",
+        driver:"h743",
+        gpio:[0x9fff,0xffff,0x3fff,0xffff,0xffff],
+    },
 ];
 pub fn profile(name: &str) -> Option<&'static Chip> {
     PROFILES.iter().find(|c| c.mcu == name)
@@ -93,7 +108,7 @@ pub struct Mapping {
     pub ram: u32,
 }
 impl Chip {
-    pub fn memory(&self, simulation: bool) -> Mapping {
+    pub fn memory(&self, simulation: bool, bank: crate::RamBank) -> Mapping {
         if simulation && self.simulation == Some("mps2-an500") {
             Mapping {
                 flash: 0,
@@ -102,7 +117,11 @@ impl Chip {
         } else {
             Mapping {
                 flash: self.flash,
-                ram: self.ram,
+                ram: if bank == crate::RamBank::Dtcm {
+                    0x2000_0000
+                } else {
+                    self.ram
+                },
             }
         }
     }
@@ -122,9 +141,40 @@ impl Chip {
             cpu_hz: self.clock_hz,
             flash_bytes: self.flash_bytes,
             ram_bytes: self.ram_bytes,
+            ram_bank: crate::RamBank::Main,
+            icache: false,
+            dcache: false,
             pins: Default::default(),
             devices: vec![],
             external: Default::default(),
         }
+    }
+}
+
+impl Chip {
+    pub fn banks(&self) -> Vec<serde_json::Value> {
+        use serde_json::json;
+        if self.driver == "h743" {
+            use ss_stm32::h7_memory::{Master, BANKS};
+            return BANKS.iter().map(|bank|json!({
+                "name":bank.name,"domain":bank.domain,"base":bank.range.base,"capacity":bank.range.size,
+                "link": match bank.name{"AXI SRAM"=>Some("Main"),"DTCM"=>Some("DTCM"),_=>None},
+                "tcm":bank.tcm,"reserved":bank.retained,
+                "dma12":bank.reachable(Master::Dma12),
+                "mdma":bank.reachable(Master::Mdma),
+                "bdma":bank.reachable(Master::Bdma)
+            })).collect();
+        }
+        let mut list =
+            vec![json!({"name":"SRAM","base":self.ram,"capacity":self.ram_bytes,"link":"Main"})];
+        if self.driver == "g474" || self.driver == "f407" {
+            let capacity = if self.driver == "g474" {
+                32 * 1024
+            } else {
+                64 * 1024
+            };
+            list.push(json!({"name":"CCM","base":0x1000_0000u32,"capacity":capacity,"link":null}));
+        }
+        list
     }
 }

@@ -52,7 +52,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let s = &p.system;
     let protected = s.mode == Mode::Protected;
     let chip = p.chip()?;
-    let map = chip.memory(sim);
+    let map = chip.memory(sim, hw.ram_bank);
     let flash_base = map.flash;
     let flash_end = flash_base + hw.flash_bytes;
     let ram_base = map.ram;
@@ -102,6 +102,20 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             )?;
         }
     }
+    let dma = if hw.devices.iter().any(|d| d.dma.is_some()) {
+        let (addr, span) = main.allocation("ss_dma_staging")?;
+        check(
+            span == 64
+                && addr.is_multiple_of(32)
+                && addr >= ram_base
+                && addr <= kernel_limit - msp - span
+                && (chip.driver != "h743" || (0x2400_0000..=0x2407_ffc0).contains(&addr)),
+            "DMA location or cache-line overlap",
+        )?;
+        Some(json!({"address":addr,"bytes":span,"alignment":32,"coherency_required":hw.dcache}))
+    } else {
+        None
+    };
     let config = main.section(".ss_config")?;
     let digest = Sha256::digest(serde_json::to_vec(&p)?);
     check(
@@ -288,6 +302,8 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
+        "dma_staging":dma,"ram_bank":hw.ram_bank,
+        "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_verified":false},
         "simulation":sim,"verified_protected":false
     }))
 }

@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 pub struct Model {
     pub map: BTreeMap<u32, u32>,
     pub writes: usize,
+    pub trace: std::vec::Vec<(u32, u32)>,
     pub reads: usize,
     pub sequence: BTreeMap<u32, std::collections::VecDeque<u32>>,
 }
@@ -19,6 +20,7 @@ impl Registers for Model {
     }
     fn write(&mut self, a: u32, v: u32) {
         self.writes += 1;
+        self.trace.push((a, v));
         self.map.insert(a, v);
     }
     fn read_byte(&mut self, a: u32) -> u8 {

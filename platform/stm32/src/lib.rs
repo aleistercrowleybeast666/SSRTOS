@@ -6,21 +6,13 @@ pub mod f103;
 pub mod f407;
 mod fdcan;
 pub mod g474;
+pub mod h743;
+pub mod h7_memory;
 mod ip;
 pub use ip::baud_divisor;
 #[cfg(test)]
 mod model;
-pub trait Registers {
-    fn read(&mut self, address: u32) -> u32;
-    fn write(&mut self, address: u32, value: u32);
-    fn write_byte(&mut self, address: u32, value: u8);
-    fn read_byte(&mut self, address: u32) -> u8;
-    fn fence(&mut self);
-    fn update(&mut self, address: u32, clear: u32, set: u32) {
-        let old = self.read(address);
-        self.write(address, (old & !clear) | set);
-    }
-}
+pub use ss_arm::Registers;
 
 // Stable discriminants and field layout are checked in the linked image.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +30,7 @@ pub enum Kind {
     Sdio,
     Tim1,
     Fdcan1,
+    Sdmmc1,
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]

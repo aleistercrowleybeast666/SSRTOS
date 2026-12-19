@@ -14,6 +14,14 @@ mod services;
 mod validate;
 pub use validate::*;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+pub enum RamBank {
+    #[default]
+    Main,
+    #[serde(rename = "DTCM")]
+    Dtcm,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Hardware {
@@ -24,6 +32,12 @@ pub struct Hardware {
     pub cpu_hz: u32,
     pub flash_bytes: u32,
     pub ram_bytes: u32,
+    #[serde(default)]
+    pub ram_bank: RamBank,
+    #[serde(default)]
+    pub icache: bool,
+    #[serde(default)]
+    pub dcache: bool,
     #[serde(default)]
     pub pins: BTreeMap<String, String>,
     #[serde(default)]

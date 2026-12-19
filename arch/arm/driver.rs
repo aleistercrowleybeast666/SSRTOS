@@ -1,4 +1,5 @@
 //! Trusted MMIO adapter. All application requests pass the device table first.
+use super::io::Io;
 use super::*;
 use ss_driver::{Manager, Operation, Request};
 #[cfg(ss_f103)]
@@ -7,26 +8,8 @@ use ss_stm32::f103::F103 as Board;
 use ss_stm32::f407::F407 as Board;
 #[cfg(ss_g474)]
 use ss_stm32::g474::G474 as Board;
-use ss_stm32::Registers;
-
-pub(super) struct Io;
-impl Registers for Io {
-    fn read(&mut self, a: u32) -> u32 {
-        read(a as usize)
-    }
-    fn write(&mut self, a: u32, v: u32) {
-        write(a as usize, v)
-    }
-    fn read_byte(&mut self, a: u32) -> u8 {
-        unsafe { read_volatile(a as *const u8) }
-    }
-    fn write_byte(&mut self, a: u32, v: u8) {
-        unsafe { write_volatile(a as *mut u8, v) }
-    }
-    fn fence(&mut self) {
-        barriers()
-    }
-}
+#[cfg(ss_h743)]
+use ss_stm32::h743::H743 as Board;
 pub(super) fn backend() -> Board<'static, Io> {
     Board {
         io: Io,
@@ -35,6 +18,8 @@ pub(super) fn backend() -> Board<'static, Io> {
 }
 pub(super) fn init() -> Ss {
     let mut board = backend();
+    #[cfg(ss_h743)]
+    board.reset_tree()?;
     for pin in PINS {
         board.configure_pin(pin)?;
     }
@@ -45,12 +30,20 @@ pub(super) fn init() -> Ss {
 }
 
 #[cfg(ss_dma)]
-static DMA_BUFFER: SingleCore<[u8; 64]> = SingleCore(UnsafeCell::new([0; 64]));
+#[repr(C, align(32))]
+struct Staging([u8; 64]);
+#[cfg(ss_dma)]
+#[used]
+#[link_section = ".bss.ss_dma_staging"]
+#[export_name = "ss_dma_staging"]
+static DMA_BUFFER: SingleCore<Staging> = SingleCore(UnsafeCell::new(Staging([0; 64])));
 
 pub(super) struct Devices {
     pub(super) manager: Manager<DEVICE_COUNT>,
     #[cfg(ss_dma)]
     active: Option<ss_driver::Transaction>,
+    #[cfg(all(ss_dma, ss_h743))]
+    cache_lease: Option<ss_arm::cache::Transfer>,
     #[cfg(ss_dma)]
     completion: [Option<(ss_driver::Transaction, SsResult)>; THREAD_COUNT],
 }
@@ -60,6 +53,8 @@ impl Devices {
             manager: Manager::new(),
             #[cfg(ss_dma)]
             active: None,
+            #[cfg(all(ss_dma, ss_h743))]
+            cache_lease: None,
             #[cfg(ss_dma)]
             completion: [None; THREAD_COUNT],
         }
@@ -237,9 +232,15 @@ impl Runtime {
         unsafe {
             core::ptr::copy_nonoverlapping(ptr as *const u8, staging, len as usize);
         }
-        if let Err(e) = backend().dma_start(staging as u32, len) {
-            self.driver.manager.finish(token, e != SsResult::Busy)?;
-            return Err(e);
+        match backend().dma_start(staging as u32, len) {
+            #[cfg(ss_h743)]
+            Ok(lease) => self.driver.cache_lease = Some(lease),
+            #[cfg(not(ss_h743))]
+            Ok(()) => (),
+            Err(e) => {
+                self.driver.manager.finish(token, e != SsResult::Busy)?;
+                return Err(e);
+            }
         }
         self.driver.active = Some(token);
         Ok(0)
@@ -248,6 +249,12 @@ impl Runtime {
         let token = self.driver.active.ok_or(SsResult::State)?;
         let idle = backend().dma_stop().is_ok();
         self.driver.manager.finish(token, idle)?;
+        #[cfg(ss_h743)]
+        self.driver
+            .cache_lease
+            .take()
+            .ok_or(SsResult::State)?
+            .complete(&mut Io);
         self.driver.active = None;
         self.driver.completion[token.thread as usize] = Some((token, status));
         if let Ok(slot) = self.note(token.thread as usize) {

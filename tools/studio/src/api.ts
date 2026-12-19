@@ -72,6 +72,9 @@ export type Hardware = {
   cpu_hz: number
   flash_bytes: number
   ram_bytes: number
+  ram_bank: 'Main' | 'DTCM'
+  icache: boolean
+  dcache: boolean
   devices: Device[]
   pins: Record<string, string>
   external: Record<string, string>

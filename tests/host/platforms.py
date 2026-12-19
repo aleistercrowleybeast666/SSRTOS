@@ -16,6 +16,7 @@ VERIFIER = Path(os.environ.get("SSRTOS_VERIFIER", ROOT / "target/debug/ss-verify
 PARTS = {
     "f103": ("STM32F103C8T6", "cortex-m3", 43, 8, 64, 0x20000000, 20, "netduino2"),
     "g474": ("STM32G474RET6", "cortex-m4", 102, 16, 512, 0x20000000, 96, "netduinoplus2"),
+    "h743": ("STM32H743ZIT6", "cortex-m7", 150, 64, 2048, 0x24000000, 512, "mps2-an500"),
 }
 
 def image(project, profile="build"):
@@ -57,6 +58,18 @@ def check_bsp(family, expected):
     assert "x256" in live["simulation"]
     assert image(probe, "simulation")["simulation"]
     assert run("build", board)["image"] == "IMAGE_CONSISTENT"
+    detail = image(board)
+    if family in ("h743", "g474"):
+        dma = detail["dma_staging"]
+        assert dma["bytes"] == 64 and dma["address"] % 32 == 0
+        assert ram_start <= dma["address"] <= ram_start + ram_k*1024 - 64
+    if family == "h743":
+        assert verified["cache"]["compiled"] and detail["dma_staging"]["coherency_required"]
+        virtual = image(base, "simulation")
+        assert not virtual["cache"]["compiled"] and virtual["flash"]["base"] == 0
+        assert virtual["ram"]["base"] == 0x20000000
+        assert not next(b for b in package["memory"] if b["name"]=="DTCM")["dma12"]
+        assert len(package["memory"]) == 8
     assert run("flash", board)["dry_run"]
     run("test", board, error="SS512")
     print("PASS", part, "minimal, cross-link, ABI, GDB smoke,", live["simulation"].strip(),
@@ -87,6 +100,24 @@ def rejected_profile(family, expected, project):
         bad(hw, bench, "irq = 38", "irq = 43", "SS205")
         bad(hw, bench, "PA2", "PA15", "SS208")
         bad(hw, bench, "USART2", "SDIO", "SS208")
+    if family != "h743":
+        bad(hw, raw, "icache = false", "icache = true", "SS209")
+    if family == "h743":
+        limited = raw.replace('ram_bank = "Main"', 'ram_bank = "DTCM"')
+        hw.write_text(limited)
+        run("validate",project,error="SS209")
+        hw.write_text(limited.replace("ram_bytes = 524288","ram_bytes = 131072"))
+        assert run("build",project)["image"] == "IMAGE_CONSISTENT"
+        assert image(project)["ram"]["base"] == 0x20000000
+        bench = (ROOT / "tests/hardware/h743/hardware.toml").read_text()
+        bad(hw, bench, "ram_bytes = 524288", 'ram_bytes = 131072\nram_bank = "DTCM"', "SS208")
+        bad(hw, bench, "DMAMUX1_Request44", "DMAMUX1_Request27", "SS208")
+        hw.write_text(raw.replace("dcache = false", "dcache = true"))
+        applied = run("import-ioc", ROOT / "tests/host/fixtures/h743.ioc",project,
+                      "--enable", "USART2,SDMMC1,FDCAN1", "--apply")
+        assert applied["applied"] and applied["hardware"]["dcache"]
+        assert run("build",project)["image"] == "IMAGE_CONSISTENT"
+        assert image(project)["dma_staging"]["coherency_required"]
     if family == "g474":
         bench = (ROOT / "tests/hardware/g474/hardware.toml").read_text()
         bad(hw, bench, "external=0", "external=1", "SS208")
@@ -105,6 +136,30 @@ def rejected_profile(family, expected, project):
         assert devices["TIM1"]["pins"] == ["PA8"] and devices["USART2"]["dma"].endswith("Request27")
         assert run("build", project)["image"] == "IMAGE_CONSISTENT"
     print("PASS", part, "rejected unsupported memory, clocks, features and profile")
+
+def check_h743_mpu_and_dma(tmp):
+    probe = ROOT/"tests/simulation/h743_mpu"
+    assert "h743_mpu" in run("test", probe)["simulation"]
+    out = probe/".ss/simulation"
+    assert (out/"proof.json").exists()
+    parts = json.loads((out/"partitions.json").read_bytes())
+    assert parts[0]["ram"] == 0x2007E000 and parts[0]["flash"] == 0x1F8000
+    assert run("verify", probe, "--simulation")["simulation"]
+    assert "0x20000000" in (out/"report.md").read_text(encoding="utf-8")
+    base = ROOT/"tests/hardware/h743"
+    copy = tmp/"dma"
+    copy.mkdir()
+    for name in ("hardware.toml", "system.toml"):
+        shutil.copyfile(base/name, copy/name)
+    shutil.copytree(base/".ss/build", copy/".ss/build")
+    elf = copy/".ss/build/firmware.elf"
+    assert "DMA 独占缓冲区" in elf.with_name("report.md").read_text(encoding="utf-8")
+    before = elf.read_bytes()
+    assert b"ss_dma_staging" in before
+    elf.write_bytes(before.replace(b"ss_dma_staging", b"xs_dma_staging"))
+    result = subprocess.run([VERIFIER, copy], capture_output=True)
+    assert result.returncode == 4 and b"missing allocation ss_dma_staging" in result.stderr, result
+    print("PASS M7 MPU peer read, XN execution, kernel read and missing DMA allocation")
 
 def reject_wrong_abi(tmp):
     base = ROOT / "examples/f103"
@@ -127,3 +182,4 @@ if __name__ == "__main__":
             check_bsp(name, profile)
             rejected_profile(name, profile, Path(tmp) / name)
         reject_wrong_abi(Path(tmp))
+        check_h743_mpu_and_dma(Path(tmp))

@@ -25,6 +25,7 @@ SECTIONS {
     __data_load = LOADADDR(.data);
     .bss (NOLOAD) : ALIGN(8) {
         __bss_start = .;
+        KEEP(*(.bss.ss_dma_staging))
         *(.bss .bss.* COMMON)
         . = ALIGN(8);
         __bss_end = .;

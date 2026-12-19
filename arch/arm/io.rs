@@ -1,0 +1,23 @@
+//! Privileged volatile register access. MMIO addresses are selected by
+//! the pinned platform profile, never directly by application pointers.
+use super::{barriers, read, read_volatile, write, write_volatile};
+use ss_arm::Registers;
+
+pub(super) struct Io;
+impl Registers for Io {
+    fn read(&mut self, a: u32) -> u32 {
+        read(a as usize)
+    }
+    fn write(&mut self, a: u32, v: u32) {
+        write(a as usize, v)
+    }
+    fn read_byte(&mut self, a: u32) -> u8 {
+        unsafe { read_volatile(a as *const u8) }
+    }
+    fn write_byte(&mut self, a: u32, v: u8) {
+        unsafe { write_volatile(a as *mut u8, v) }
+    }
+    fn fence(&mut self) {
+        barriers()
+    }
+}

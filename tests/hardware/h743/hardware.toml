@@ -1,0 +1,41 @@
+version = 1
+mcu = "STM32H743ZIT6"
+package = "LQFP144"
+board = "Reference-UART2-AXI-HSI"
+cpu_hz = 64000000
+flash_bytes = 2097152
+ram_bytes = 524288
+icache = true
+dcache = true
+
+# Opt-in reference harness. USART2 uses PA2/PA3. No CAN output pads.
+[pins]
+PA2 = "USART2_TX"
+PA3 = "USART2_RX"
+PC8 = "SDMMC1_D0"
+PC12 = "SDMMC1_CK"
+PD2 = "SDMMC1_CMD"
+
+[[devices]]
+name = "USART2"
+pins = ["PA2","PA3"]
+irq = 38
+dma = "DMA1_Stream0_DMAMUX1_Request44"
+settings = {init=1,baud=115200}
+
+[[devices]]
+name = "FDCAN1"
+irq = 19
+settings = {init=1,external=0,rx_id=0x123}
+
+[[devices]]
+name = "TIM1"
+irq = 25
+settings = {init=1,period_us=20000}
+
+# Requires a confirmed, separately supplied card and pull-ups.
+[[devices]]
+name = "SDMMC1"
+pins = ["PC8","PC12","PD2"]
+irq = 49
+settings = {init=0}

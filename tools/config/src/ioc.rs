@@ -241,7 +241,7 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                             "IRQ {} mapped for {name}, no CubeMX ISR or NVIC priority installed",
                             profile.irq
                         ));
-                    } else if !matches!(irq, "DMA1_Stream6" | "DMA1_Channel1") {
+                    } else if !matches!(irq, "DMA1_Stream6" | "DMA1_Channel1" | "DMA1_Stream0") {
                         unknown("IRQ not in driver database");
                     }
                 }
@@ -268,6 +268,8 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                     requests.insert(("USART2", "DMA1_Stream6_Channel4"));
                 } else if request == "USART2_TX" && v == "DMA1_Channel1" && chip.driver == "g474" {
                     requests.insert(("USART2", "DMA1_Channel1_DMAMUX1_Request27"));
+                } else if request == "USART2_TX" && v == "DMA1_Stream0" && chip.driver == "h743" {
+                    requests.insert(("USART2", "DMA1_Stream0_DMAMUX1_Request44"));
                 } else {
                     unknown("DMA mapping not available");
                 }

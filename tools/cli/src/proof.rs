@@ -90,7 +90,7 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
             h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz
         ),
     );
-    let map = p.chip()?.memory(sim);
+    let map = p.chip()?.memory(sim, h.ram_bank);
     let mut high_flash = map.flash + h.flash_bytes;
     let mut high_ram = map.ram + h.ram_bytes;
     let partitions = p.partitions_for(sim)?;

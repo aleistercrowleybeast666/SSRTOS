@@ -5,7 +5,11 @@
 .thumb
 
 .section .vectors,"a",%progbits
+#if SS_IRQ_COUNT > 112
+.balign 1024
+#else
 .balign 512
+#endif
 .global ss_arch_vectors
 ss_arch_vectors:
     .word __msp_top, Reset_Handler

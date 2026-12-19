@@ -1,0 +1,47 @@
+version = 1
+name = "h743_mpu"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+recovery = true
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+lean = true
+
+[[apps]]
+name = "monitor"
+sources = ["monitor.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="Monitor_Run",priority=1,stack_bytes=2048}]
+supervises = ["kernel", "peer", "execute"]
+
+[[apps]]
+name = "kernel"
+sources = ["kernel.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="Kernel_Run",priority=2,stack_bytes=2048}]
+
+[[apps]]
+name = "peer"
+sources = ["peer.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="Peer_Run",priority=3,stack_bytes=2048}]
+
+[[apps]]
+name = "execute"
+sources = ["execute.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="Execute_Run",priority=4,stack_bytes=2048}]

@@ -1,0 +1,25 @@
+# STM32H743ZIT6 LQFP144, selected IP only.
+[USART2]
+irq = 38
+pins = { PA2 = "USART2_TX", PA3 = "USART2_RX" }
+af = 7
+dma = "DMA1_Stream0_DMAMUX1_Request44"
+
+[TIM1]
+irq = 25
+pins = { PA8 = "TIM1_CH1" }
+af = 1
+
+[FDCAN1]
+irq = 19
+pins = { PA11 = "FDCAN1_RX", PA12 = "FDCAN1_TX" }
+af = 9
+
+[FLASH]
+irq = 4
+pins = {}
+
+[SDMMC1]
+irq = 49
+pins = { PC8 = "SDMMC1_D0", PC12 = "SDMMC1_CK", PD2 = "SDMMC1_CMD" }
+af = 12

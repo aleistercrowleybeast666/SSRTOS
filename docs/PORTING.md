@@ -71,3 +71,32 @@ ss flash tests/hardware/f103
 * TIM1 为 1 µs 基准，周期范围 1 到 65535 µs。显式分配 PA8 复用 6 才开放 CH1 与主输出使能。未接管死区、互补输出和制动信号。ADC1 使用 PA0/PA1 通道 1/2，同步 HCLK/2，先稳定内部稳压器再校准和使能。依据 [ST ADC LL 时序常量](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Inc/stm32g4xx_ll_adc.h) 留出延迟，等待有次数上限。实际采样时间、源阻抗和误差需上板测量。
 * FDCAN1 采用 PCLK1 及时钟默认分频，固定消息 RAM 布局参考 [ST G4 FDCAN 驱动定义](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Src/stm32g4xx_hal_fdcan.c)。内部回环配置不占引脚。外部模式需要 PA11/PA12、独立收发器和匹配的网络时序。未验证 HSI 作为实车或工业总线时钟的适用性。
 * tests/host/fixtures/g474.ioc 演示从外部 CAN 及 PWM 配置导入，默认全部停用。运行 python tests/host/platforms.py 仅对临时工程应用配置并编译，不连接硬件。
+
+## STM32H743ZIT6 · LQFP144
+
+使用 [ST 数据手册 DS12110 §3.3.2](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=26) 中 H743 的容量与 [H743 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h)。不能将同一数据手册中 H742 的 SRAM 规格套用到 H743。冷复位 HSI64，参考配置不改 SYSCLK 和 APB 分频。编译目标为 Cortex-M7、fpv5-d16、硬浮点、150 个外部向量槽，向量表按 1024 字节对齐。仅开放 Standard。参考配置不依赖外部晶振。
+
+|内存|基址|容量|用途|
+|---|---|---:|---|
+|ITCM|0x00000000|64 KiB|记录指令 TCM 边界，当前不放置代码|
+|DTCM|0x20000000|128 KiB|可选主 RAM，仅用于无串口 DMA 的配置|
+|AXI SRAM|0x24000000|512 KiB|默认主 RAM，内核、线程、应用分区和 DMA 暂存区|
+|SRAM1|0x30000000|128 KiB|D2，可达性模型|
+|SRAM2|0x30020000|128 KiB|D2，可达性模型|
+|SRAM3|0x30040000|32 KiB|D2，可达性模型|
+|SRAM4|0x38000000|64 KiB|D3，可达性模型|
+|Backup SRAM|0x38800000|4 KiB|保留，不用于 DMA|
+
+在 hardware.toml 顶级设置 ram_bank 为 "Main" 或 "DTCM"。选 DTCM 时同时把 ram_bytes 限制在 131072 以内。默认不把其它内存域、别名和板外存储器计入主 RAM。ss port inspect 和两个图形宿主提供可达性表。按照 [ST 关于不同 DMA 控制器及数据缓存的说明](https://community.st.com/t5/stm32-mcus/dma-is-not-working-on-stm32h7-devices/ta-p/49498) 处理 DMA1/2、BDMA、MDMA。可达性表只描述芯片总线和 SDK 保留限制，已接入实际事务的是 DMA1 Stream0 的 USART2_TX，使用 [DMAMUX 请求号 44](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_hal_dma.h)。其余控制器未接入传输。
+
+### 缓存与地址一致性
+
+icache 和 dcache 分别控制一级指令和数据缓存，缺省为 false。examples/h743 显式启用两者。最低前提为冷启动、无其它启动代码留下的脏缓存。初始化检测缓存组数、四路结构及 32 字节缓存行。依据 [PM0253 表 17](https://www.st.com/resource/en/programming_manual/pm0253-stm32f7-series-and-stm32h7-series-cortexm7-processor-programming-manual-stmicroelectronics.pdf#page=35) 匹配默认区和 MPU 区属性，代码为 WT，SRAM 为 WBWA。应用数据和栈保护区仍设为禁止执行。
+
+DMA 事务的有效负载长度和缓存维护覆盖范围分开计算。单独保留对齐的 64 字节暂存区。发送前整行写回至一致点，屏障后才能交给 DMA。接收维护原语在移交前执行整行写回并失效，确认硬件停机后再次失效。该接收原语已做模型测试，当前 UART RX 使用轮询。不能对任意未对齐的用户地址直接取整并失效，否则会影响其它对象。参考 [AN4839](https://www.st.com/resource/en/application_note/an4839-level-1-cache-on-stm32f7-series-and-stm32h7-series-stmicroelectronics.pdf) 和 [Arm Cortex-M7 缓存接口](https://arm-software.github.io/CMSIS_6/main/Core/group__Dcache__functions__m7.html)。实际缓存一致性仍待使用逻辑分析仪和循环校验数据验证。
+
+### 外设与仿真
+
+tests/hardware/h743 使用串口 DMA、TIM1 计数及 FDCAN1 内部回环。FDCAN 使用 H7 的可编程消息 RAM 布局。FDCAN1 和 SDMMC1 共用 PLL1Q，HSI64 经 M=10、N=50、Q=10 得到 32 MHz。若存在其它 PLL 所有者或频率不符，拒绝初始化。SDMMC1 默认禁用，候选为 PC8、PC12、PD2，单线 200 kHz。仅接受 0、8、13、41、55 号识别或状态命令，无擦写、锁卡或数据块路径。供电、外部上拉、卡检测和时钟稳定条件应先行确认。时钟选择见 [ST RCC LL 定义](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_ll_rcc.h)，卡接口见 [ST SDMMC LL 定义](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_ll_sdmmc.h)。
+
+[QEMU MPS2-AN500](https://www.qemu.org/docs/master/system/arm/mps2.html) 是独立的 Cortex-M7 代理平台。测试镜像代码和 RAM 分别位于 0x00000000 和 0x20000000，测试构建依据这一映射重算分区、栈和证明输入。独立检查器从命令行选择的构建类别重新推导地址，核对镜像中的仿真标识和 HEX 入口。M7 仿真不开缓存，不模拟 STM32 的 RCC、DMA 或内存时序。硬件入口只接受目标构建类别。

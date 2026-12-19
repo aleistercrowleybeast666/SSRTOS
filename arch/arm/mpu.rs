@@ -19,7 +19,12 @@ pub(super) struct RegionPair {
     pub restart: bool,
 }
 fn region(slot: u32, range: Region, access: Access) {
-    let Ok(encoded) = MpuRegion::encode(range, access) else {
+    let value = if cfg!(ss_h743) {
+        MpuRegion::encode_m7(range, access)
+    } else {
+        MpuRegion::encode(range, access)
+    };
+    let Ok(encoded) = value else {
         fatal(0x601);
     };
     write(RNR, slot);

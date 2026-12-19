@@ -1,0 +1,18 @@
+version = 1
+name = "h743_internal_fdcan"
+mode = "Standard"
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+[build]
+opt = "s"
+lto = true
+[[apps]]
+name = "bench"
+sources = ["bench.c"]
+threads = [{entry="Bench_Run", priority=8, stack_bytes=2048, notify=true}]
+permissions = [
+   {device="USART2", rights=["read","write","dma"],exclusive=true},
+   {device="FDCAN1", rights=["read","write"], first=0x123, last=0x123},
+   {device="TIM1", rights=["read"]}
+]

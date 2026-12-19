@@ -298,7 +298,7 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
         for (r, d) in rows.chunks_exact(16).zip(&devices) {
             let kind = [
                 "Gpio", "Usart2", "Spi1", "I2c1", "Can1", "Tim2", "Adc1", "Dac", "Flash", "Sdio",
-                "Tim1", "Fdcan1",
+                "Tim1", "Fdcan1", "Sdmmc1",
             ]
             .get(r[0] as usize)
             .ok_or("invalid device kind")?;

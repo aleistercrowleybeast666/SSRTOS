@@ -91,6 +91,7 @@ pub(super) fn catalog(root: &Path) -> Fallible<Value> {
     };
     Ok(
         json!({"sdk":text(root),"version":env!("CARGO_PKG_VERSION"),"profiles":ss_config::chip::PROFILES,
+        "memory":ss_config::chip::PROFILES.iter().map(|c| (c.mcu,c.banks())).collect::<std::collections::BTreeMap<_,_>>(),
         "devices":ss_config::chip::PROFILES.iter().map(|c| (c.mcu, ss_config::hardware::database(c.mcu))).collect::<std::collections::BTreeMap<_,_>>(),"templates":templates,
         "schema":{"system":schema("system.schema.json")?,"hardware":schema("hardware.schema.json")?}}),
     )
