@@ -120,12 +120,18 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |spi_transfer / spi_transfer_word|片选号，发送数据，接收指针，单次片选下交换 8/16 位|读写，轮询|
 |i2c_read / i2c_write|7 位从机地址，8 位寄存器，读出指针或写入值|按读写方向授权，有界同步|
 |can_send / can_receive_try|11 位 ID 和数据或指针|写或读，邮箱占用或未匹配 WOULD_BLOCK|
+|timer_configure|设备 ID、周期微秒数，2 到配置上限。仅内部比较，运行中 BUSY|独占 configure，端点 0，更新时有界轮询|
+|timer_run|设备 ID、0 停止或 1 重新开始。重复相同状态不重计。超出 0 和 1 返回 INVALID|独占 manage，端点 0，启动时有界轮询|
+|timer_reset|设备 ID，停表并恢复配置周期、清零脉宽和状态|独占 reset，端点 0，有界轮询|
+|timer_query|设备 ID、SsTimerField、u32 输出。读取周期、脉宽、运行、比较或回绕标志|内部比较，read 端点 0，立即|
 |timer_read / pwm_write|计数指针或通道和脉宽（µs）|读或写，立即|
 |adc_read / dac_write|通道，读出或写入原始 12 位值|读轮询或写立即|
 |flash_read|物理字节地址，值指针，4 字节整体须在授权范围内|读，立即|
 |sdio_command|命令号，参数，短响应指针|读写，轮询|
 |uart_transmit_async|当前栈的字节数组、长度 1..64、有限超时 tick|DMA + 写，复制后返回，完成或超时可触发调度|
 |uart_completion_try|取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|
+
+[无外部引脚的定时器控制](TIMER_CONTROL.md)说明了暂停和复位语义、配置上限、更新超时及权限。板级参考均使用内部比较，不产生外部脉冲。
 
 DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，发起线程取走结果后可再次发起，配置 notify 的线程还收到 bit31。线程退出清理自己的事务，暂停保存结果，停止或重启整应用才清理其全部事务。无法确认硬件停机时隔离缓冲区并拒绝复用。完成指 DMA 读完缓冲区，串口移位寄存器仍可能在发送。
 

@@ -297,6 +297,14 @@ static POLICIES:[Policy;APP_COUNT]=[{policies}];\n",
     )
 }
 
+pub fn timer_control(p: &Project) -> bool {
+    p.hardware.devices.iter().any(|d| {
+        matches!(d.name.as_str(), "TIM1" | "TIM2")
+            && d.settings.get("internal_pwm") == Some(&1)
+            && d.settings.get("init") == Some(&1)
+    })
+}
+
 pub fn qspi(p: &Project) -> bool {
     p.hardware
         .devices

@@ -256,6 +256,18 @@ impl Project {
                     {
                         return Err(issue("unsupported timer period"));
                     }
+                    // Bit 0 in the timer mask denotes internal CH1 only.
+                    // Routed channels use outputs and must never be combined.
+                    let internal = d.settings.get("internal_pwm").copied().unwrap_or(0);
+                    if internal > 1
+                        || (internal == 1
+                            && (!enabled || !pins.is_empty() || !(2..=65535).contains(&param)))
+                    {
+                        return Err(issue("internal_pwm=1 requires an enabled pinless timer and period_us in 2..65535"));
+                    }
+                    if internal == 1 {
+                        mask = 1;
+                    }
                     if d.name == "TIM1" {
                         "Tim1".into()
                     } else {
@@ -292,7 +304,7 @@ impl Project {
                             | ("ADC1" | "ADC3", "vrefint")
                             | ("SPI1", "mode")
                             | ("I2C1" | "I2C2", "bus_clear")
-                            | ("TIM1" | "TIM2", "period_us")
+                            | ("TIM1" | "TIM2", "period_us" | "internal_pwm")
                             | ("FDCAN1", "external" | "rx_id")
                             | ("CAN1", "external")
                     )

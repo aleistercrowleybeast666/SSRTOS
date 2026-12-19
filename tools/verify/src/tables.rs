@@ -73,6 +73,15 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             120,
         ),
         (v.debug_snapshot, 121, 121),
+        (
+            p.hardware.devices.iter().any(|d| {
+                matches!(d.name.as_str(), "TIM1" | "TIM2")
+                    && d.settings.get("init") == Some(&1)
+                    && d.settings.get("internal_pwm") == Some(&1)
+            }),
+            122,
+            125,
+        ),
         (sim, 250, 250),
     ] {
         if active {

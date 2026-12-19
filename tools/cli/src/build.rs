@@ -308,6 +308,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 flags.push(format!("-Ldependency={path}/deps"));
             }
         }
+        if name == "ss_stm32" && super::gen::timer_control(&self.p) {
+            flags.extend(["--cfg".into(), "feature=\"timer-control\"".into()]);
+        }
         if runtime {
             flags.extend(["--cfg".into(), format!("ss_{}", chip.driver)]);
             for feature in super::services::features(&self.p) {
@@ -325,6 +328,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::drivers(&self.p), "ss_driver"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
                 (super::gen::qspi(&self.p), "ss_qspi"),
+                (super::gen::timer_control(&self.p), "ss_timer_control"),
                 (
                     !self.sim && (self.p.hardware.icache || self.p.hardware.dcache),
                     "ss_cache",
@@ -431,6 +435,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             if super::gen::drivers(&self.p) {
                 a.push("-DSS_DRIVER".into());
+                if super::gen::timer_control(&self.p) {
+                    a.push("-DSS_TIMER_CONTROL".into());
+                }
                 if super::gen::qspi(&self.p) {
                     a.push("-DSS_QSPI".into());
                 }

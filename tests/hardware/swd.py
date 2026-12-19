@@ -239,6 +239,8 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
 def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=None, out=None):
     part = DEVICES[model]
     words = 12 if test == "bench_qspi" else 8
+    if test == "bench_timer":
+        words = 14
     if test == "bench_adc":
         words = 43
     if test == "bench_dma":
@@ -257,6 +259,10 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
         app, = image["applications"]
         if app.get("ipc_pool_payload") != 208 or address < app["ipc_pool_base"] + 208:
             raise ValueError("unexpected private block pool layout")
+    elif test == "bench_timer":
+        if image is None or out is None:
+            raise ValueError("missing timer application identity")
+        address = application_symbol(out, elf.parent, image, "clocked", symbol, words * 4)
     elif test == "bench_adc":
         if image is None or out is None:
             raise ValueError("missing reference application identity")
@@ -274,7 +280,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     if test == "bench_dma" and (address != image["dma_staging"]["address"] or address % 32
             or (model == "STM32H743ZIT6" and int(info["ccr"], 16) & 0x30000 != 0x30000)):
         raise ValueError("DMA region or H743 cache configuration mismatch")
-    expected = {"bench_adc": (0x53534131, 31), "bench_events": (0x53534556, 255), "bench_blocks": (0x5353424c, 255), "bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
+    expected = {"bench_timer": (0x53535431, 127), "bench_adc": (0x53534131, 31), "bench_events": (0x53534556, 255), "bench_blocks": (0x5353424c, 255), "bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
                 "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
                 "bench_fdcan": (0x53534631, 0x7ffff)}[test]
     per_ms = 64000 if part.part == 0xc27 else 16000
@@ -289,7 +295,22 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                 raise ValueError(f"board status failure={failure}, magic={magic:#x}, data={work:#x}, checks={checks:#x}, extra={extra}")
             if count == commit and count:
                 sample = dict(rounds=count, ticks=tick)
-                if test == "bench_adc":
+                if test == "bench_timer":
+                    if len(extra) != 6:
+                        raise ValueError("missing internal compare state")
+                    period, pulse, stopped, compared, updated, generation = extra
+                    if generation != count:
+                        continue
+                    if (period != 1000 + 250 * (count % 4) or pulse != period * (1 + count % 7) // 8
+                            or not 0 <= stopped < period or compared != 1 or updated != 1 or not work):
+                        raise ValueError("unexpected timer period, duty, paused counter, flags or peer sequence")
+                    sample.update(peer_sequence=work)
+                    last_batch = dict(rounds=count, period_us=period, pulse_us=pulse,
+                                      stopped=stopped, compared=compared, updated=updated)
+                    timer = {"STM32F407VET6":"TIM2", "STM32G474RCT6":"TIM1", "STM32H743ZIT6":"TIM1"}[model]
+                    info.update(timer=timer, channel=1, routed_pads=[], external_waveform_measured=False,
+                                peer_checks_per_publication=6, internal_compare=True)
+                elif test == "bench_adc":
                     if len(extra) != 35:
                         raise ValueError("missing ADC samples or trailing generation")
                     if extra[-1] != count:
@@ -385,7 +406,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                 else:
                     sample.update(work=work)
                 complete.append(sample)
-        if not complete or (not halt_check and test in ("bench_adc", "bench_dma", "bench_core", "bench_frames", "bench_blocks", "bench_events") and len(complete) < 2):
+        if not complete or (not halt_check and test in ("bench_timer", "bench_adc", "bench_dma", "bench_core", "bench_frames", "bench_blocks", "bench_events") and len(complete) < 2):
             raise ValueError(f"insufficient coherent status samples {rows}")
         if not halt_check:
             info.setdefault("coherent_samples", []).append(len(complete))

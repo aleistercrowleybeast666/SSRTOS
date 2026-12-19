@@ -10,6 +10,8 @@ pub mod h743;
 pub mod h7_memory;
 mod ip;
 pub mod sdram;
+#[cfg(any(test, feature = "timer-control"))]
+mod timer;
 pub use ip::baud_divisor;
 #[cfg(test)]
 mod model;

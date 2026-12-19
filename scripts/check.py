@@ -46,6 +46,7 @@ def main():
     run("python", "tests/host/adc.py", "--matrix")
     run("python", "tests/host/packages.py", "--matrix")
     run("python", "tests/host/device_grants.py", "--matrix")
+    run("python", "tests/host/timer_control.py", "--matrix")
     run("python", "tests/host/realtime.py")
     run("python", "tests/host/latency.py")
     run("python", "tests/performance/realtime_report.py", "--check")

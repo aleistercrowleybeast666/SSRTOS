@@ -66,6 +66,26 @@ impl Runtime {
         let caller = u16::from(THREADS[self.actual].app);
         let c = read(frame + 8);
         let d = read(frame + 12);
+        #[cfg(ss_timer_control)]
+        if (122..=125).contains(&op) {
+            use ss_driver::TimerCommand;
+            let command = match op {
+                122 => TimerCommand::Configure(b),
+                123 if b <= 1 => TimerCommand::Run(b != 0),
+                124 => TimerCommand::Reset,
+                125 => {
+                    self.output_word(self.actual, frame, c as usize)?;
+                    TimerCommand::Query(b)
+                }
+                _ => return Err(SsResult::Invalid),
+            };
+            self.driver.manager.check_timer(&GRANTS, caller, device, command)?;
+            let result = backend().timer_command(device, command)?;
+            if op == 125 {
+                write(c as usize, result);
+            }
+            return Ok(0);
+        }
         use Operation::*;
         let (operation, endpoint, value, out) = match op {
             80 => (PinRead, b, 0, Some(c)),

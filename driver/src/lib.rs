@@ -50,6 +50,28 @@ pub struct Request {
     pub value: u32,
 }
 
+/// Operations for a timer with routed outputs disabled. A command carries
+/// exactly one required privilege and never contains a raw register address.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TimerCommand {
+    Configure(u32),
+    Run(bool),
+    Reset,
+    Query(u32),
+}
+
+impl TimerCommand {
+    pub const fn rights(self) -> u8 {
+        use ss_kernel::protection::{CONFIGURE, MANAGE, RESET};
+        match self {
+            Self::Configure(_) => CONFIGURE,
+            Self::Run(_) => MANAGE,
+            Self::Reset => RESET,
+            Self::Query(_) => READ,
+        }
+    }
+}
+
 pub trait Backend {
     fn transfer(&mut self, request: Request) -> Ss<u32>;
 }
@@ -104,6 +126,31 @@ impl<const N: usize> Manager<N> {
             }; N],
         }
     }
+    pub fn check_timer(
+        &self,
+        grants: &[Capability],
+        owner: Id,
+        device: Id,
+        command: TimerCommand,
+    ) -> Ss {
+        if !grants
+            .iter()
+            .any(|c| c.check(owner, device, command.rights(), 0, 0).is_ok())
+        {
+            return Err(SsResult::Denied);
+        }
+        self.check_idle(device)
+    }
+
+    fn check_idle(&self, device: Id) -> Ss {
+        let slot = self.slots.get(device as usize).ok_or(SsResult::Invalid)?;
+        if matches!(slot.state, State::Idle) {
+            Ok(())
+        } else {
+            Err(SsResult::Busy)
+        }
+    }
+
     pub fn execute<B: Backend>(
         &self,
         backend: &mut B,
@@ -119,10 +166,7 @@ impl<const N: usize> Manager<N> {
     /// the dispatch critical section until the transfer is submitted.
     pub fn check_transfer(&self, grants: &[Capability], owner: Id, r: Request) -> Ss {
         authorize(grants, owner, r)?;
-        let slot = self.slots.get(r.device as usize).ok_or(SsResult::Invalid)?;
-        if !matches!(slot.state, State::Idle) {
-            return Err(SsResult::Busy);
-        }
+        self.check_idle(r.device)?;
         if r.op == Operation::UartDma {
             return Err(SsResult::Invalid);
         }
@@ -217,6 +261,57 @@ mod tests {
         endpoint: 0,
         value: 1,
     };
+    #[test]
+    fn timer_privileges_are_independent() {
+        use ss_kernel::protection::{CONFIGURE, MANAGE, RESET};
+        use TimerCommand::*;
+        let mut manager = Manager::<1>::new();
+        for (op, right) in [
+            (Configure(1000), CONFIGURE),
+            (Run(true), MANAGE),
+            (Run(false), MANAGE),
+            (Reset, RESET),
+            (Query(3), READ),
+        ] {
+            for rights in 0..=63 {
+                for exclusive in [false, true] {
+                    let grant = Capability {
+                        owner: 1,
+                        device: 0,
+                        rights,
+                        first: 0,
+                        last: 0,
+                        exclusive,
+                    };
+                    let ok = rights & right != 0 && (exclusive || right == READ);
+                    let checked = manager.check_timer(&[grant], 1, 0, op);
+                    assert_eq!(checked, if ok { Ok(()) } else { Err(SsResult::Denied) });
+                    assert_eq!(
+                        manager.check_timer(&[grant], 2, 0, op),
+                        Err(SsResult::Denied)
+                    );
+                    assert_eq!(
+                        manager.check_timer(&[grant], 1, 1, op),
+                        Err(SsResult::Denied)
+                    );
+                }
+            }
+        }
+        let token = manager.begin(&GRANTS, 1, 0, TX, 0, 10).unwrap();
+        let exclusive = Capability {
+            rights: MANAGE,
+            first: 0,
+            last: 0,
+            ..GRANTS[0]
+        };
+        assert_eq!(
+            manager.check_timer(&[exclusive], 1, 0, Run(true)),
+            Err(SsResult::Busy)
+        );
+        manager.finish(token, true).unwrap();
+        assert_eq!(manager.check_timer(&[exclusive], 1, 0, Run(true)), Ok(()));
+    }
+
     #[test]
     fn stale_completion_cannot_release_new_transaction() {
         let mut m = Manager::<1>::new();

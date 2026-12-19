@@ -354,6 +354,8 @@ function deviceCard(d: Device) {
   const hw = model().hardware,
     db = s.catalog.devices[hw.mcu]?.[d.name]
   const gpio = d.name.startsWith('GPIO')
+  const timer = ['TIM1', 'TIM2'].includes(d.name)
+  const internal = timer && d.settings.internal_pwm === 1
   const available = profile().gpio?.[d.name.charCodeAt(4) - 65] ?? 0
   const choices: Record<string, string> = gpio
     ? Object.fromEntries(
@@ -377,7 +379,7 @@ function deviceCard(d: Device) {
             hw.pins[pin] = signal
           }
         })
-      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || (reserved && !active), title: reserved ? 'SWD 保留' : assigned ? '其他实例已占用' : pin })}
+      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? 'SWD 保留' : assigned ? '其他实例已占用' : internal ? pin + '，内部比较模式不连接引脚' : pin })}
       ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned ? hw.pins[pin] : gpio ? 'GPIO' : signal)}</span>`}</div>`
     })
     .join('')
@@ -391,7 +393,7 @@ function deviceCard(d: Device) {
   const fields = [
     field('IRQ 编号', d, 'irq', { type: 'nullable' }),
     ...Object.keys(d.settings)
-      .filter((k) => k !== 'init' && k !== 'vrefint')
+      .filter((k) => k !== 'init' && k !== 'vrefint' && k !== 'internal_pwm')
       .map((k) => field(k, d.settings, k)),
   ]
   if (db?.dma)
@@ -406,6 +408,23 @@ function deviceCard(d: Device) {
     d.name,
     stack(
       grid(...fields),
+      timer
+        ? toggle(
+            '仅内部 PWM 比较',
+            { internalPwm: internal },
+            'internalPwm',
+            internal
+              ? '计数器初始暂停，周期上限 2 到 65535 µs。启停、配置、复位各需独占权限。'
+              : '先开启初始化并取消该定时器的引脚分配。内部比较不会驱动输出引脚。',
+            {
+              disabled: !internal && (d.settings.init !== 1 || d.pins.length > 0),
+              onChange: (enabled: boolean) => {
+                d.settings.internal_pwm = enabled ? 1 : 0
+              },
+              render: true,
+            },
+          )
+        : '',
       ['ADC1', 'ADC3'].includes(d.name)
         ? toggle(
             '内部参考电压 VREFINT',

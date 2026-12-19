@@ -36,6 +36,15 @@ impl<R: Registers> G474<'_, R> {
         }
         ip::pin_v2(&mut self.io, AHB2, GPIO, p)
     }
+    #[cfg(any(test, feature = "timer-control"))]
+    /// Only internal compare mode can be reconfigured dynamically.
+    pub fn timer_command(&mut self, id: u16, command: ss_driver::TimerCommand) -> Ss<u32> {
+        let d = *self.devices.get(id as usize).ok_or(SsResult::Invalid)?;
+        if !d.enabled || d.kind != Kind::Tim1 || d.mask != 1 || d.outputs != 0 {
+            return Err(SsResult::Unsupported);
+        }
+        super::timer::command(&mut self.io, TIM, d.parameter, true, command)
+    }
     pub fn init(&mut self, d: Device) -> Ss {
         if !d.enabled {
             return Ok(());
@@ -168,6 +177,10 @@ impl<R: Registers> Backend for G474<'_, R> {
             }
             (Kind::Usart2, UartTx | UartRx) => ip::uart_v2(&mut self.io, UART, r),
             (Kind::Tim1, Timer) => Ok(self.io.read(TIM + 0x24) & 0xffff),
+            #[cfg(any(test, feature = "timer-control"))]
+            (Kind::Tim1, Pwm) if x == 1 && d.mask == 1 && d.outputs == 0 => {
+                super::timer::write_pulse(&mut self.io, TIM, d.parameter, true, v)
+            }
             (Kind::Tim1, Pwm) if x == 1 && d.outputs & 1 != 0 && v <= d.parameter => {
                 self.io.write(TIM + 0x34, v);
                 Ok(0)

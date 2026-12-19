@@ -56,6 +56,10 @@ pub enum DriverInterface {
     FdcanReceiveTry,
     PwmWrite,
     TimerRead,
+    TimerConfigure,
+    TimerRun,
+    TimerReset,
+    TimerQuery,
     AdcRead,
     DacWrite,
     FlashRead,
@@ -69,7 +73,10 @@ impl DriverUse {
         use Right::*;
         let rights = match self.interface {
             GpioRead | UartReceiveTry | I2cRead | CanReceiveTry | FdcanReceiveTry | TimerRead
-            | AdcRead | FlashRead | QspiIdentify => vec![Read],
+            | TimerQuery | AdcRead | FlashRead | QspiIdentify => vec![Read],
+            TimerConfigure => vec![Configure],
+            TimerRun => vec![Manage],
+            TimerReset => vec![Reset],
             GpioWrite | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite => {
                 vec![Write]
             }
@@ -85,8 +92,11 @@ impl DriverUse {
         }
     }
     fn compatible(&self, d: &ResolvedDevice, device: &Device) -> bool {
-        self.interface
-            .supports(&self.device, d, self.first, self.last)
+        use DriverInterface::*;
+        (self.exclusive || !matches!(self.interface, TimerConfigure | TimerRun | TimerReset))
+            && self
+                .interface
+                .supports(&self.device, d, self.first, self.last)
             && self
                 .settings
                 .iter()
@@ -112,7 +122,10 @@ impl DriverInterface {
             (CanSend | FdcanSendTry, "FDCAN1") => b <= 0x7ff,
             (CanReceiveTry | FdcanReceiveTry, "FDCAN1") => a == b && a == d.parameter >> 1,
             (TimerRead, "TIM1" | "TIM2") => b == 0,
-            (PwmWrite, "TIM1" | "TIM2") => a == 1 && b == 1 && d.outputs & 1 != 0,
+            (TimerConfigure | TimerRun | TimerReset | TimerQuery, "TIM1" | "TIM2") => {
+                b == 0 && d.mask == 1 && d.outputs == 0
+            }
+            (PwmWrite, "TIM1" | "TIM2") => a == 1 && b == 1 && (d.outputs | d.mask) & 1 != 0,
             (DacWrite, "DAC") => a == 1 && b == 1,
             (AdcRead, "ADC1" | "ADC3") => {
                 channels(d.mask) || (a == b && a >= 17 && a == d.parameter)

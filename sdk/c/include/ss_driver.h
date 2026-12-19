@@ -5,6 +5,15 @@
 #define SS_DRIVER_DMA_DONE UINT32_C(0x80000000)
 #define SS_DRIVER_DMA_MAX_BYTES 64u
 
+typedef enum
+{
+    SS_TIMER_PERIOD_US = 0,
+    SS_TIMER_PULSE_US = 1,
+    SS_TIMER_RUNNING = 2,
+    SS_TIMER_COMPARED = 3,
+    SS_TIMER_UPDATED = 4
+} SsTimerField;
+
 typedef struct
 {
     uint32_t length;
@@ -32,6 +41,11 @@ SsResult ss_driver_pwm_write(SsId id, uint32_t channel, uint32_t pulse_us);
 SsResult ss_driver_adc_read(SsId id, uint32_t channel, uint32_t *value);
 SsResult ss_driver_dac_write(SsId id, uint32_t channel, uint32_t value);
 SsResult ss_driver_timer_read(SsId id, uint32_t *counter);
+/* Internal compare only. Configuration and reset leave the counter paused. */
+SsResult ss_driver_timer_configure(SsId id, uint32_t period_us);
+SsResult ss_driver_timer_run(SsId id, uint32_t running);
+SsResult ss_driver_timer_reset(SsId id);
+SsResult ss_driver_timer_query(SsId id, SsTimerField field, uint32_t *value);
 SsResult ss_driver_flash_read(SsId id, uint32_t address, uint32_t *value);
 /* Index 0 is the 24-bit JEDEC ID, manufacturer first in bits 23:16.
  * Indices 1..64 select little-endian SFDP words at (index - 1) * 4. */

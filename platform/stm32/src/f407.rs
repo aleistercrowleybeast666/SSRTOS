@@ -40,6 +40,15 @@ impl<R: Registers> F407<'_, R> {
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
         ip::pin_v2(&mut self.io, AHB1, GPIO, p)
     }
+    #[cfg(any(test, feature = "timer-control"))]
+    /// Only internal compare mode can be reconfigured dynamically.
+    pub fn timer_command(&mut self, id: u16, command: ss_driver::TimerCommand) -> Ss<u32> {
+        let d = *self.devices.get(id as usize).ok_or(SsResult::Invalid)?;
+        if !d.enabled || d.kind != Kind::Tim2 || d.mask != 1 || d.outputs != 0 {
+            return Err(SsResult::Unsupported);
+        }
+        super::timer::command(&mut self.io, TIM, d.parameter, false, command)
+    }
     pub fn init(&mut self, d: Device) -> Ss {
         if !d.enabled {
             return Ok(());
@@ -442,6 +451,10 @@ impl<R: Registers> Backend for F407<'_, R> {
                 };
             }
             (Kind::Tim2, Timer) => return Ok(self.io.read(TIM + 0x24)),
+            #[cfg(any(test, feature = "timer-control"))]
+            (Kind::Tim2, Pwm) if x == 1 && d.mask == 1 && d.outputs == 0 => {
+                return super::timer::write_pulse(&mut self.io, TIM, d.parameter, false, v);
+            }
             (Kind::Tim2, Pwm) if x == 1 && d.outputs & 1 != 0 && v <= d.parameter => {
                 self.io.write(TIM + 0x34, v)
             }

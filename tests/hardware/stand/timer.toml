@@ -1,0 +1,43 @@
+version = 1
+name = "bench_timer"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+mpu = true
+recovery = true
+
+[build]
+opt = "s"
+lto = false
+lean = true
+
+[[apps]]
+name = "clocked"
+sources = ["timer.c"]
+flash_bytes = 8192
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{ entry = "Timer_Run", priority = 4, stack_bytes = 2048 }]
+permissions = [
+    { device = "TIM2", rights = ["read", "configure", "manage", "reset"], exclusive = true },
+    { device = "TIM2", rights = ["write"], first = 1, last = 1, exclusive = true }
+]
+ports = [{name = "proof", direction = "Input", data_type = "u32", accepts = ["State"]}]
+
+[[apps]]
+name = "peer"
+sources = ["timer_peer.rs"]
+flash_bytes = 8192
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{ entry = "Peer_Run", priority = 2, stack_bytes = 2048 }]
+ports = [{name = "checked", direction = "Output", data_type = "u32", accepts = ["State"]}]
+
+[[connections]]
+from = "peer.checked"
+to = "clocked.proof"
+channel = "State"
+capacity = 1
+max_age_ticks = 20

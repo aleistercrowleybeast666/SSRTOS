@@ -230,6 +230,17 @@ fn endpoint_facts(
         "{} = true ∧ {lo} ≤ {hi} ∧ {hi} < 4294967296 ∧ ({bits} / 4 % 8 > 0 → {hi} = 0) ∧ ({bits} ≥ 32 → {} = true ∧ {hi} = 0) ∧ {bits} % 4 = {rw}",
         d.enabled, d.dma
     ));
+    if matches!(g.device.as_str(), "TIM1" | "TIM2") && d.mask != 0 {
+        f.add(
+            "Endpoints",
+            format!(
+                "{} = 1 ∧ {} = 0 ∧ {} = 0 ∧ 2 ≤ {rx} ∧ {rx} ≤ 65535",
+                d.mask,
+                d.outputs,
+                d.pins.len()
+            ),
+        );
+    }
     if rw == 0 {
         f.add(
             "Endpoints",
@@ -244,8 +255,8 @@ fn endpoint_facts(
         "CAN1" => format!("{hi} < 2048"),
         "FDCAN1" => format!("{hi} < 2048 ∧ ({rw} % 2 = 1 → {lo} = {hi} ∧ {lo} = {rx} / 2)"),
         "TIM1" | "TIM2" => format!(
-            "({rw} = 1 ∧ {hi} = 0) ∨ ({rw} = 2 ∧ {lo} = 1 ∧ {hi} = 1 ∧ {} % 2 = 1)",
-            d.outputs
+            "({rw} = 1 ∧ {hi} = 0) ∨ ({rw} = 2 ∧ {lo} = 1 ∧ {hi} = 1 ∧ ({} = 1 ∨ {} = 1))",
+            d.outputs, d.mask
         ),
         "DAC" => format!("{lo} = 1 ∧ {hi} = 1 ∧ {rw} = 2"),
         "FLASH" => format!(

@@ -293,6 +293,18 @@ pub mod driver {
     #[derive(Clone, Copy, Debug)]
     pub struct Device(pub u16);
 
+    /// Readable internal timer properties. Values are reported in
+    /// microseconds, or as a boolean encoded by 0 and 1.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum TimerField {
+        PeriodUs = 0,
+        PulseUs = 1,
+        Running = 2,
+        Compared = 3,
+        Updated = 4,
+    }
+
     #[repr(C)]
     #[derive(Clone, Copy, Debug)]
     pub struct CanFdPayload {
@@ -318,6 +330,10 @@ pub mod driver {
         fn ss_driver_pwm_write(id: u16, channel: u32, pulse: u32) -> i32;
         fn ss_driver_qspi_identify(id: u16, index: u32, value: *mut u32) -> i32;
         fn ss_driver_timer_read(id: u16, ticks: *mut u32) -> i32;
+        fn ss_driver_timer_configure(id: u16, period_us: u32) -> i32;
+        fn ss_driver_timer_run(id: u16, running: u32) -> i32;
+        fn ss_driver_timer_reset(id: u16) -> i32;
+        fn ss_driver_timer_query(id: u16, field: u32, value: *mut u32) -> i32;
     }
     impl Device {
         pub fn set_pin(self, pin: u8, high: bool) -> Result {
@@ -393,6 +409,20 @@ pub mod driver {
         }
         pub fn dac(self, ch: u8, v: u16) -> Result {
             checked(unsafe { ss_driver_dac_write(self.0, ch.into(), v.into()) })
+        }
+        pub fn timer_configure(self, period_us: u32) -> Result {
+            checked(unsafe { ss_driver_timer_configure(self.0, period_us) })
+        }
+        pub fn timer_run(self, running: bool) -> Result {
+            checked(unsafe { ss_driver_timer_run(self.0, u32::from(running)) })
+        }
+        pub fn timer_reset(self) -> Result {
+            checked(unsafe { ss_driver_timer_reset(self.0) })
+        }
+        pub fn timer_query(self, field: TimerField) -> Result<u32> {
+            let mut value = 0;
+            checked(unsafe { ss_driver_timer_query(self.0, field as u32, &mut value) })?;
+            Ok(value)
         }
         pub fn pwm(self, ch: u8, pulse_us: u32) -> Result {
             checked(unsafe { ss_driver_pwm_write(self.0, ch.into(), pulse_us) })

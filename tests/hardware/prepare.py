@@ -28,9 +28,9 @@ GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5
 
 def prepare(board, case, base):
     mcu, pins, mhz, flash, ram = BOARDS[board]
-    if case == "adc":
+    if case in ("adc", "timer"):
         if board not in ANALOG:
-            raise ValueError("internal ADC test requires a selected M4/M7 device")
+            raise ValueError("internal peripheral test requires a selected M4/M7 device")
         flash = 128
     if case == "bxcan" and not board.startswith("f407"):
         raise ValueError("bxCAN silent loopback requires F407")
@@ -50,6 +50,8 @@ def prepare(board, case, base):
         raise ValueError("time bench requires a selected M4/M7 device")
     fixture = "core" if case == "soak" else case
     files = [f"{fixture}.c"]
+    if case == "timer":
+        files.append("timer_peer.rs")
     if case == "realtime":
         flash = 128
         files = ["control.c"]
@@ -99,6 +101,20 @@ cpu_hz = {mhz * 1000000}
 flash_bytes = {flash * 1024}
 ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
+    if case == "timer":
+        timer, irq = ANALOG[board][-2:]
+        with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as hw:
+            hw.write(f'\n[[devices]]\nname = "{timer}"\nirq = {irq}\nsettings = {{init=1, internal_pwm=1, period_us=60000}}\n')
+        system = (SOURCE / "timer.toml").read_text(encoding="utf-8").replace('"TIM2"', f'"{timer}"')
+        (dest / "system.toml").write_text(system, encoding="utf-8", newline="\n")
+        (dest / "stand_plan.h").write_text(f"""#ifndef __STAND_PLAN_H
+#define __STAND_PLAN_H
+#define STAND_TIMER SS_DEVICE_{timer}
+#endif
+""", encoding="ascii", newline="\n")
+        for src in files:
+            shutil.copyfile(SOURCE / src, dest / src)
+        return dest
     if case == "adc":
         adc, irq, channel, timer, timer_irq = ANALOG[board]
         with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as hw:
@@ -214,6 +230,6 @@ ram_bytes = {ram * 1024}
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core", "adc", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", *GUARD])
+    parser.add_argument("case", choices=["boot", "core", "adc", "timer", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", *GUARD])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

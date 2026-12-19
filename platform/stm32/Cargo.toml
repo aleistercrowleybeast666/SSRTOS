@@ -2,6 +2,9 @@
 name = "ss-stm32"
 version.workspace = true
 edition.workspace = true
+[features]
+timer-control = []
+
 [dependencies]
 ss-core.workspace = true
 ss-driver.workspace = true

@@ -63,6 +63,10 @@ pub fn timer_init(io: &mut impl Registers, base: u32, hz: u32, d: Device, advanc
     }
     io.write(base, 0);
     io.write(base + 0x28, hz / 1_000_000 - 1);
+    #[cfg(any(test, feature = "timer-control"))]
+    if d.mask == 1 && d.outputs == 0 {
+        return super::timer::initialize(io, base, d.parameter, advanced);
+    }
     io.write(base + 0x2c, d.parameter - 1);
     if d.outputs & 1 != 0 {
         io.write(base + 0x34, 0);

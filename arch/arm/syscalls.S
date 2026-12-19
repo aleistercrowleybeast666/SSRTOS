@@ -543,6 +543,30 @@ ss_service_debug_publish:
     bx lr
 #endif
 
+
+#ifdef SS_TIMER_CONTROL
+.global ss_driver_timer_configure
+.thumb_func
+ss_driver_timer_configure:
+    ss_call 122
+    bx lr
+.global ss_driver_timer_run
+.thumb_func
+ss_driver_timer_run:
+    ss_call 123
+    bx lr
+.global ss_driver_timer_reset
+.thumb_func
+ss_driver_timer_reset:
+    ss_call 124
+    bx lr
+.global ss_driver_timer_query
+.thumb_func
+ss_driver_timer_query:
+    ss_call 125
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end
