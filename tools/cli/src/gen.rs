@@ -8,6 +8,9 @@ pub(super) fn ipc_features(p: &Project) -> impl Iterator<Item = &'static str> + 
         (IpcKind::Mutex, "ss_mutex"),
         (IpcKind::Queue, "ss_queue"),
         (IpcKind::Event, "ss_event"),
+        (IpcKind::Stream, "ss_stream"),
+        (IpcKind::Message, "ss_message"),
+        (IpcKind::WaitSet, "ss_waitset"),
     ]
     .into_iter()
     .filter_map(|(kind, name)| {
@@ -26,41 +29,65 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
     let mut locks = String::new();
     let mut semaphores = String::new();
     let mut table = String::new();
+    let mut members = Vec::<u8>::new();
     let (mut m, mut s, mut q, mut ev, mut words, mut total) = (0u32, 0u32, 0u32, 0u32, 0u32, 0u32);
+    let (mut rings, mut bytes) = (0u32, 0u32);
     for (ai, app) in p.system.apps.iter().enumerate() {
         let dir = out.join(format!("app_{ai}"));
         fs::create_dir_all(&dir)?;
         let mut header =
             String::from("#ifndef __SS_CONFIG_H\n#define __SS_CONFIG_H\n#include <stdint.h>\n");
         let mut rust = String::new();
+        let first = total;
         for obj in &app.ipc {
             let name = obj.name.to_ascii_uppercase();
             header += &format!("#define SS_IPC_{name} UINT16_C({total})\n");
             rust += &format!("pub const IPC_{name}:u16={total};\n");
-            let cap = obj.capacity;
-            let offset = words;
-            let index = match obj.kind {
+            let mut cap = obj.capacity;
+            let mut flags = 0;
+            let (index, offset) = match obj.kind {
                 IpcKind::Semaphore => {
-                    semaphores+=&format!("match ss_comm::Semaphore::new({},{cap}){{Ok(v)=>v,Err(_)=>panic!(\"invalid semaphore\")}},",obj.initial);
+                    semaphores += &format!("ipc::initial_sem(IPC[{total}]),");
                     s += 1;
-                    s - 1
+                    (s - 1, u32::from(obj.initial))
                 }
                 IpcKind::Mutex => {
-                    locks += &format!("ss_comm::Mutex::new({},{:?}),", obj.recursive, obj.ceiling);
+                    flags = (obj.ceiling.unwrap_or(32) << 1) | u8::from(obj.recursive);
+                    locks += &format!("ipc::initial_lock(IPC[{total}]),");
                     m += 1;
-                    m - 1
+                    (m - 1, 0)
                 }
                 IpcKind::Queue => {
+                    let start = words;
                     words += u32::from(cap);
                     q += 1;
-                    q - 1
+                    (q - 1, start)
                 }
                 IpcKind::Event => {
                     ev += 1;
-                    ev - 1
+                    (ev - 1, 0)
+                }
+                IpcKind::Stream | IpcKind::Message => {
+                    let start = bytes;
+                    bytes += u32::from(cap);
+                    rings += 1;
+                    (rings - 1, start)
+                }
+                IpcKind::WaitSet => {
+                    let start = members.len() as u32;
+                    cap = u16::try_from(obj.members.len())?;
+                    for member in &obj.members {
+                        let local = app
+                            .ipc
+                            .iter()
+                            .position(|v| v.name == *member)
+                            .ok_or("SS322 unknown wait set source")?;
+                        members.push(u8::try_from(first as usize + local)?);
+                    }
+                    (0, start)
                 }
             };
-            table+=&format!("ipc::Def{{owner:{ai},kind:ipc::Kind::{:?},slot:{index},offset:{offset},capacity:{cap},policy:ss_comm::Overflow::{:?}}},\n",obj.kind,obj.overflow);
+            table+=&format!("ipc::Def{{owner:{ai},kind:ipc::Kind::{:?},flags:{flags},slot:{index},offset:{offset},capacity:{cap},policy:ss_comm::Overflow::{:?}}},\n",obj.kind,obj.overflow);
             total += 1;
         }
         header += "#endif\n";
@@ -70,6 +97,7 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
     if total == 0 {
         return Ok(String::new());
     }
+    let sources = members.len();
     Ok(format!(
         "
 const IPC_LOCKS:usize={m};
@@ -77,9 +105,13 @@ const IPC_SEMS:usize={s};
 const IPC_EVENTS:usize={ev};
 const IPC_QUEUES:usize={q};
 const IPC_WORDS:usize={words};
+const IPC_RINGS:usize={rings};
+const IPC_BYTES:usize={bytes};
 const LOCK_INIT:[ss_comm::Mutex;IPC_LOCKS]=[{locks}];
 const SEM_INIT:[ss_comm::Semaphore;IPC_SEMS]=[{semaphores}];
-const IPC:[ipc::Def;{total}]=[{table}];
+static IPC:[ipc::Def;{total}]=[{table}];
+#[cfg(ss_waitset)]
+static IPC_MEMBERS:[u8;{sources}]={members:?};
 "
     ))
 }

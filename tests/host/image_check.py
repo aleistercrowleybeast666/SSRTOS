@@ -10,6 +10,30 @@ ROOT = Path(__file__).resolve().parents[2]
 def execute(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout
 
+def alter(out, original, label, delta):
+    elf = out / "firmware.elf"
+    labels = {}
+    for line in execute("arm-none-eabi-nm",elf).splitlines():
+        parts = line.split()
+        if len(parts)==3:
+            labels[parts[2]] = int(parts[0],16)
+    address = labels[label]+delta
+    modified = bytearray(original)
+    offset = struct.unpack_from("<I",original,28)[0]
+    size,count = struct.unpack_from("<HH",original,42)
+    for i in range(count):
+        kind,src,virt,_,length = struct.unpack_from("<5I",original,offset+i*size)
+        if kind==1 and virt<=address<virt+length:
+            modified[src+address-virt] ^= 1
+            break
+    else:
+        raise AssertionError(label)
+    elf.write_bytes(modified)
+    # Keep BIN and HEX consistent with the altered ELF. The independent
+    # schema and ABI checks must catch the modified table itself.
+    execute("arm-none-eabi-objcopy","-O","binary",elf,out/"firmware.bin")
+    execute("arm-none-eabi-objcopy","-O","ihex",elf,out/"firmware.hex")
+
 def main():
     verifier = ROOT / "target/debug/ss-verify"
     source = ROOT / "examples/shell"
@@ -40,11 +64,6 @@ def main():
         toml.write_text(before.replace("initial=2","initial=5"),encoding="utf-8")
         reject("stale configuration")
         toml.write_text(before,encoding="utf-8")
-        labels = {}
-        for line in execute("arm-none-eabi-nm",elf).splitlines():
-            parts = line.split()
-            if len(parts)==3:
-                labels[parts[2]] = int(parts[0],16)
         for label, delta, reason in [
             ("ss_arch_vectors",4,"vector reset"),
             ("ss_table_CONTROL",0,"supervisor mask"),
@@ -55,22 +74,7 @@ def main():
             ("ss_table_ROUTES",4,"routing table"),
             ("ss_kernel_thread_exit",2,"Thumb SVC"),
         ]:
-            address = labels[label]+delta
-            modified = bytearray(original)
-            offset = struct.unpack_from("<I",original,28)[0]
-            size,count = struct.unpack_from("<HH",original,42)
-            for i in range(count):
-                kind,src,virt,_,length = struct.unpack_from("<5I",original,offset+i*size)
-                if kind==1 and virt<=address<virt+length:
-                    modified[src+address-virt] ^= 1
-                    break
-            else:
-                raise AssertionError(label)
-            elf.write_bytes(modified)
-            # Keep BIN and HEX consistent with the altered ELF. The independent
-            # schema and ABI checks must catch the modified table itself.
-            execute("arm-none-eabi-objcopy","-O","binary",elf,out/"firmware.bin")
-            execute("arm-none-eabi-objcopy","-O","ihex",elf,out/"firmware.hex")
+            alter(out, original, label, delta)
             reject(reason)
         print("PASS SSRTOS standalone image check, original plus 12 rejections")
 

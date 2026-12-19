@@ -284,6 +284,9 @@ pub struct Ipc {
     pub ceiling: Option<u8>,
     #[serde(default)]
     pub overflow: Overflow,
+    /// Ordered, app-local readiness sources. Position i maps to bit i.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -292,6 +295,9 @@ pub enum IpcKind {
     Mutex,
     Queue,
     Event,
+    Stream,
+    Message,
+    WaitSet,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

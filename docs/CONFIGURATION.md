@@ -10,7 +10,24 @@ Schema 由 Rust 类型导出，使用 `cargo run -p ss-config --bin ss-schema` �
 
 ## 应用资源
 
-参考 [应用内通信](../tests/simulation/ipc/system.toml) 及 [动态资源](../tests/simulation/dynamic/system.toml)。IPC 类型为 Semaphore、Mutex、Queue、Event。动态配置仅 Standard 可用。总额度至少覆盖 heap_bytes、stack_bytes、每个分配槽 24 B、每个对象槽 96 B 和每个动态线程 128 B。槽的估算是保守的额度检查，最终开销以实际 ELF 为准。线程栈均分，8 字节对齐。allocations 限制同时存活的私有堆分配次数。entries 是应用自己的候选入口。
+参考 [基础 IPC](../tests/simulation/ipc/system.toml) 及 [混合语言数据传输](../examples/frames/system.toml)。系统静态 IPC 合计最多 256 个。应用内对象名转换成大写后仍须唯一。在单个 `[[apps]]` 中可以添加以下配置。
+
+```toml
+ipc = [
+  { name = "input", kind = "WaitSet", members = ["packet", "raw", "done"] },
+  { name = "packet", kind = "Message", capacity = 258 },
+  { name = "raw", kind = "Stream", capacity = 128 },
+  { name = "done", kind = "Event" }
+]
+```
+
+- Semaphore 的 capacity 是 1 到 65535 个令牌，initial 默认 0。Mutex 可选 recursive 和优先级 ceiling。Event 是 32 位标志。
+- Queue 容量按 u32 项数计算，可选 reject、drop_oldest、block、fault。其他类型只接受默认 reject。
+- Stream 容量 1 至 65535 B。Message 容量 3 至 65535 B，包含每条 2 B 的小端长度前缀。单次读写最大 256 B。至少保留 258 B 才能装下一个最大消息。
+- WaitSet 按声明顺序为同应用的 Semaphore、Queue、Event、Stream 和 Message 编位。必须精确匹配 1 至 32 个不重复的名称。顺序影响 ABI，不能嵌套。等待集自身无读写容量。示例中 packet、raw 和 done 的掩码分别为 1、2、4。
+- 资源报告中 `ipc_queue_payload` 和 `ipc_byte_payload` 是预留数据字节数，`ipc_wait_sources` 是等待集累计成员数。内核控制信息另计，`ram.compiler_layout.ipc` 包含实际对象和存储。开启等待集后需要重新评估中断延迟。详见 [API](API.md)。
+
+[动态资源](../tests/simulation/dynamic/system.toml) 仅 Standard 可用。总额度至少覆盖 heap_bytes、stack_bytes、每个分配槽 24 B、每个对象槽 96 B 和每个动态线程 128 B。槽的估算是保守的额度检查，最终开销以实际 ELF 为准。线程栈均分，8 字节对齐。allocations 限制同时存活的私有堆分配次数。entries 是应用自己的候选入口。
 
 ## 服务与命令
 

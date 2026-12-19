@@ -196,7 +196,8 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         all_stacks += stacks;
         let mut row = json!({"name":a.name,"stack_reservation":stacks,"dynamic_stacks":dynamic_stacks,
             "threads":a.threads.iter().map(|t|json!({"name":t.entry,"bytes":t.stack_bytes,"peak":null})).collect::<Vec<_>>(),
-            "heap":a.dynamic.as_ref().map_or(0,|d|d.heap_bytes),"ipc_queue_payload":a.ipc.iter().filter(|o|o.kind==ss_config::IpcKind::Queue).map(|o|u32::from(o.capacity)*4).sum::<u32>(),
+            "heap":a.dynamic.as_ref().map_or(0,|d|d.heap_bytes),"ipc_byte_payload":a.ipc.iter().filter(|o|matches!(o.kind,ss_config::IpcKind::Stream | ss_config::IpcKind::Message)).map(|o|u32::from(o.capacity)).sum::<u32>(),
+            "ipc_wait_sources":a.ipc.iter().map(|o|o.members.len()).sum::<usize>(),"ipc_queue_payload":a.ipc.iter().filter(|o|o.kind==ss_config::IpcKind::Queue).map(|o|u32::from(o.capacity)*4).sum::<u32>(),
             "private_data_bss":null,"flash_image_bytes":null});
         if let Some(part) = parts.get(i) {
             let data_end = *part.stacks.iter().min().ok_or("missing MPU stack")?;

@@ -19,6 +19,8 @@ pub fn tables(p: &Project, simulation: bool, mut code: String) -> Fallible<Strin
     );
     for name in [
         "THREADS",
+        "IPC",
+        "IPC_MEMBERS",
         "CONTROL",
         "REGIONS",
         "STACK_BASE",

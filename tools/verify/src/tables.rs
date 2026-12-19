@@ -38,6 +38,9 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (selected(IpcKind::Mutex), 18, 20),
         (selected(IpcKind::Queue), 21, 22),
         (selected(IpcKind::Event), 23, 25),
+        (selected(IpcKind::Stream), 26, 27),
+        (selected(IpcKind::Message), 28, 29),
+        (selected(IpcKind::WaitSet), 30, 30),
         (s.apps.iter().any(|a| a.dynamic.is_some()), 32, 38),
         (!s.connections.is_empty(), 40, 44),
         (lifecycle(p), 48, 53),
@@ -272,7 +275,87 @@ pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32], sim: bool)
         )?;
         offset += u32::from(c.capacity);
     }
+    verify_ipc(p, image)?;
     verify_devices(p, image)
+}
+
+/// Independently derive all source IDs and byte ranges in the linked
+/// descriptor table. Do not trust the generator's count or object offsets.
+fn verify_ipc(p: &Project, image: &Image<'_>) -> Result<()> {
+    let apps = &p.system.apps;
+    let objects = apps.iter().map(|a| a.ipc.len()).sum::<usize>();
+    let entries = image.table("IPC", objects * 16)?;
+    let count = apps
+        .iter()
+        .flat_map(|a| &a.ipc)
+        .map(|o| o.members.len())
+        .sum::<usize>();
+    let sources = image.table("IPC_MEMBERS", count)?;
+    let mut slot = [0u32; 5];
+    let (mut word_offset, mut byte_offset, mut member) = (0u32, 0u32, 0usize);
+    let mut first = 0;
+    for (owner, app) in apps.iter().enumerate() {
+        for (local, obj) in app.ipc.iter().enumerate() {
+            let row = &entries[(first + local) * 16..][..16];
+            let mut meta = 0;
+            let mut capacity = u32::from(obj.capacity);
+            let (kind, group, offset) = match obj.kind {
+                IpcKind::Semaphore => (0, Some(0), u32::from(obj.initial)),
+                IpcKind::Mutex => {
+                    meta = obj.ceiling.map_or(64, |v| 2 * v) + u8::from(obj.recursive);
+                    (1, Some(1), 0)
+                }
+                IpcKind::Queue => {
+                    word_offset += capacity;
+                    (2, Some(2), word_offset - capacity)
+                }
+                IpcKind::Event => (3, Some(3), 0),
+                IpcKind::Stream | IpcKind::Message => {
+                    byte_offset += capacity;
+                    (
+                        if obj.kind == IpcKind::Stream { 4 } else { 5 },
+                        Some(4),
+                        byte_offset - capacity,
+                    )
+                }
+                IpcKind::WaitSet => {
+                    let start = member;
+                    for name in &obj.members {
+                        let id = usize::from(sources[member]);
+                        check(
+                            id >= first
+                                && app.ipc.get(id - first).is_some_and(|src| src.name == *name),
+                            "IPC wait set source mismatch",
+                        )?;
+                        member += 1;
+                    }
+                    capacity = (member - start) as u32;
+                    (6, None, start as u32)
+                }
+            };
+            let index = if let Some(g) = group {
+                slot[g] += 1;
+                slot[g] - 1
+            } else {
+                0
+            };
+            let policy = match obj.overflow {
+                Overflow::Reject => 0,
+                Overflow::DropOldest => 1,
+                Overflow::Block => 2,
+                Overflow::Fault => 3,
+            };
+            check(
+                row[..4] == [owner as u8, kind, policy, meta]
+                    && word(row, 4) == index
+                    && word(row, 8) == capacity
+                    && word(row, 12) == offset,
+                "IPC descriptor mismatch",
+            )?;
+        }
+        first += app.ipc.len();
+    }
+    Ok(())
 }
 
 fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {

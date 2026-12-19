@@ -7,27 +7,53 @@ use ss_comm::Lock;
 use ss_comm::Match;
 use ss_comm::{Flags, Mutexes, Overflow, Semaphore};
 
-// The generated table contains just the requested subset of these kinds.
+// Discriminants remain stable when unrelated object families are omitted.
+#[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {
     #[cfg(ss_semaphore)]
-    Semaphore,
+    Semaphore = 0,
     #[cfg(ss_mutex)]
-    Mutex,
+    Mutex = 1,
     #[cfg(ss_queue)]
-    Queue,
+    Queue = 2,
     #[cfg(ss_event)]
-    Event,
+    Event = 3,
+    #[cfg(ss_stream)]
+    Stream = 4,
+    #[cfg(ss_message)]
+    Message = 5,
+    #[cfg(ss_waitset)]
+    WaitSet = 6,
 }
-#[cfg_attr(not(ss_queue), allow(dead_code))]
+#[repr(C)]
 #[derive(Clone, Copy)]
 pub(super) struct Def {
     pub owner: u8,
     pub kind: Kind,
+    pub policy: Overflow,
+    pub flags: u8,
     pub slot: usize,
     pub capacity: usize,
     pub offset: usize,
-    pub policy: Overflow,
+}
+const _: () = assert!(core::mem::size_of::<Def>() == 16);
+
+#[cfg(ss_semaphore)]
+pub(super) const fn initial_sem(d: Def) -> Semaphore {
+    match Semaphore::new(d.offset as u16, d.capacity as u16) {
+        Ok(v) => v,
+        Err(_) => panic!("invalid semaphore"),
+    }
+}
+
+#[cfg(ss_mutex)]
+pub(super) const fn initial_lock(d: Def) -> ss_comm::Mutex {
+    let level = d.flags >> 1;
+    ss_comm::Mutex::new(
+        d.flags & 1 != 0,
+        if level < 32 { Some(level) } else { None },
+    )
 }
 #[allow(dead_code)] // Non-selected kinds have zero-length arrays.
 pub(super) struct Objects {
@@ -37,6 +63,8 @@ pub(super) struct Objects {
     head: [usize; IPC_QUEUES],
     len: [usize; IPC_QUEUES],
     words: [u32; IPC_WORDS],
+    rings: [ss_comm::ByteCursor; IPC_RINGS],
+    bytes: [u8; IPC_BYTES],
 }
 impl Objects {
     pub(super) const fn new() -> Self {
@@ -47,6 +75,8 @@ impl Objects {
             head: [0; IPC_QUEUES],
             len: [0; IPC_QUEUES],
             words: [0; IPC_WORDS],
+            rings: [ss_comm::ByteCursor::new(); IPC_RINGS],
+            bytes: [0; IPC_BYTES],
         }
     }
     #[cfg(all(ss_time, ss_mutex))]
@@ -63,7 +93,7 @@ impl Objects {
     }
     #[cfg(ss_lifecycle)]
     pub(super) fn reset(&mut self, owner: u8) -> Ss {
-        for d in IPC {
+        for &d in &IPC {
             if d.owner == owner {
                 match d.kind {
                     #[cfg(ss_semaphore)]
@@ -78,10 +108,21 @@ impl Objects {
                     }
                     #[cfg(ss_event)]
                     Kind::Event => self.flags[d.slot] = Flags::new(),
+                    #[cfg(ss_stream)]
+                    Kind::Stream => self.clear_ring(d),
+                    #[cfg(ss_message)]
+                    Kind::Message => self.clear_ring(d),
+                    #[cfg(ss_waitset)]
+                    Kind::WaitSet => {}
                 }
             }
         }
         Ok(())
+    }
+    #[cfg(all(ss_lifecycle, any(ss_stream, ss_message)))]
+    fn clear_ring(&mut self, d: Def) {
+        self.rings[d.slot] = ss_comm::ByteCursor::new();
+        self.bytes[d.offset..d.offset + d.capacity].fill(0);
     }
     #[cfg(ss_queue)]
     fn push(&mut self, d: Def, value: u32) {
@@ -112,8 +153,151 @@ fn test(f: &mut Flags, mask: u32, options: u32) -> Ss<u32> {
         options & 2 != 0,
     )
 }
+#[cfg(ss_waitset)]
+impl Objects {
+    fn members(d: Def) -> &'static [u8] {
+        &IPC_MEMBERS[d.offset..d.offset + d.capacity]
+    }
+    /// Level-triggered readiness, tested after direct deliveries and event
+    /// clears. Waiting does not reserve or consume the underlying resource.
+    fn ready(&self, d: Def) -> u32 {
+        let mut mask = 0;
+        for (i, &index) in Self::members(d).iter().enumerate() {
+            let item = IPC[index as usize];
+            let set = match item.kind {
+                #[cfg(ss_semaphore)]
+                Kind::Semaphore => self.sem[item.slot].count() != 0,
+                #[cfg(ss_queue)]
+                Kind::Queue => self.len[item.slot] != 0,
+                #[cfg(ss_event)]
+                Kind::Event => self.flags[item.slot].bits() != 0,
+                #[cfg(ss_stream)]
+                Kind::Stream => self.rings[item.slot].available() != 0,
+                #[cfg(ss_message)]
+                Kind::Message => self.rings[item.slot].available() != 0,
+                _ => false,
+            };
+            if set {
+                mask |= 1 << i;
+            }
+        }
+        mask
+    }
+}
+
+#[cfg(ss_waitset)]
 impl Runtime {
-    #[cfg(any(ss_event, ss_queue, ss_semaphore))]
+    fn wake_sets(&mut self, source: usize) -> Ss {
+        // Iterate threads, never all configured sets. At most 32 source
+        // indices per subscribed waiter. No heap or subscription lists.
+        for id in 0..THREAD_COUNT {
+            let Some(key) = self.core.thread(id as u8)?.waiting_key() else {
+                continue;
+            };
+            if !(0x100..0x300).contains(&key) || key & 1 != 0 {
+                continue;
+            }
+            let Some(&d) = IPC.get(usize::from((key - 0x100) / 2)) else {
+                continue;
+            };
+            if d.kind != Kind::WaitSet
+                || d.owner != THREADS[id].app
+                || !Objects::members(d).contains(&(source as u8))
+            {
+                continue;
+            }
+            let ready = self.ipc.ready(d);
+            if ready == 0 {
+                continue;
+            }
+            let frame = self.saved[id].pending;
+            let ptr = read(frame + 4) as usize;
+            let reason = if self.output_word(id, frame, ptr).is_ok() {
+                write(ptr, ready);
+                Wake::Signalled
+            } else {
+                // A sibling can change the stacked argument while this
+                // thread sleeps. Never roll back an already committed post.
+                Wake::Cancelled
+            };
+            self.core.wake(id as u8, reason)?;
+            schedule();
+        }
+        Ok(())
+    }
+}
+
+#[cfg(any(ss_stream, ss_message))]
+impl Runtime {
+    /// Length and output count are the third and fourth AAPCS arguments.
+    /// The entire transfer runs inside this SVC. No borrowed app pointers
+    /// survive it, and the kernel never creates a reference to app memory.
+    #[inline(never)]
+    fn transfer_bytes(&mut self, frame: usize, d: Def, op: u32, addr: usize) -> Ss {
+        let size = read(frame + 8) as usize;
+        if !(1..=256).contains(&size) {
+            return Err(SsResult::Invalid);
+        }
+        let context = &self.saved[self.actual];
+        if addr < context.user_sp || !context.contains(addr, size) {
+            return Err(SsResult::Denied);
+        }
+        let out = read(frame + 12) as usize;
+        if op != 28 {
+            self.output_word(self.actual, frame, out)?;
+            if out < addr + size && addr < out + 4 {
+                return Err(SsResult::Denied);
+            }
+            write(out, 0);
+        }
+        let mut scratch = [0u8; 256];
+        let data = &mut scratch[..size];
+        let send = op == 26 || op == 28;
+        if send {
+            // SAFETY: checked active stack span, disjoint from handler MSP.
+            unsafe {
+                core::ptr::copy_nonoverlapping(addr as *const u8, data.as_mut_ptr(), size);
+            }
+        }
+        let mut ring =
+            self.ipc.rings[d.slot].bind(&mut self.ipc.bytes[d.offset..d.offset + d.capacity])?;
+        let n = match op {
+            #[cfg(ss_stream)]
+            26 => match ring.write(data) {
+                0 => return Err(SsResult::Full),
+                len => len,
+            },
+            #[cfg(ss_stream)]
+            27 => match ring.read(data) {
+                0 => return Err(SsResult::Empty),
+                len => len,
+            },
+            #[cfg(ss_message)]
+            28 => return ring.push(data),
+            #[cfg(ss_message)]
+            29 => {
+                let need = ring.next_len()?;
+                if need > size {
+                    write(out, need as u32);
+                    return Err(SsResult::Overflow);
+                }
+                ring.pop(data)?
+            }
+            _ => return Err(SsResult::Invalid),
+        };
+        if !send {
+            // SAFETY: n is bounded by size, the count cannot alias data.
+            unsafe {
+                core::ptr::copy_nonoverlapping(data.as_ptr(), addr as *mut u8, n);
+            }
+        }
+        write(out, n as u32);
+        Ok(())
+    }
+}
+
+impl Runtime {
+    #[cfg(any(ss_event, ss_queue, ss_semaphore, ss_waitset))]
     fn park(&mut self, frame: usize, key: u16, timeout: u32) -> Ss {
         self.core.wait(self.actual as u8, key, timeout)?;
         self.saved[self.actual].pending = frame;
@@ -125,10 +309,11 @@ impl Runtime {
         if THREADS[self.actual].app != d.owner {
             return Err(SsResult::Denied);
         }
-        #[cfg(any(ss_event, ss_queue, ss_semaphore))]
+        #[cfg(any(ss_event, ss_queue, ss_semaphore, ss_waitset))]
         let key = 0x100 + object as u16 * 2;
+        #[cfg(any(ss_event, ss_queue, ss_semaphore, ss_mutex))]
         let slot = d.slot;
-        #[cfg(any(ss_queue, ss_event))]
+        #[cfg(any(ss_queue, ss_event, ss_waitset))]
         let extra = read(frame + 8);
         match (op, d.kind) {
             #[cfg(ss_semaphore)]
@@ -228,7 +413,24 @@ impl Runtime {
             },
             #[cfg(ss_event)]
             (25, Kind::Event) => self.ipc.flags[slot].clear(arg),
+            #[cfg(ss_stream)]
+            (26 | 27, Kind::Stream) => self.transfer_bytes(frame, d, op, arg as usize)?,
+            #[cfg(ss_message)]
+            (28 | 29, Kind::Message) => self.transfer_bytes(frame, d, op, arg as usize)?,
+            #[cfg(ss_waitset)]
+            (30, Kind::WaitSet) => {
+                self.output_word(self.actual, frame, arg as usize)?;
+                let ready = self.ipc.ready(d);
+                write(arg as usize, ready);
+                if ready == 0 {
+                    self.park(frame, key, extra)?;
+                }
+            }
             _ => return Err(SsResult::Invalid),
+        }
+        #[cfg(ss_waitset)]
+        if matches!(op, 17 | 21 | 23 | 26 | 28) {
+            self.wake_sets(object)?;
         }
         Ok(0)
     }

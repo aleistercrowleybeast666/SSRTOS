@@ -112,7 +112,82 @@ pub mod comm {
         fn ss_comm_event_post(id: u16, bits: u32) -> i32;
         fn ss_comm_event_wait(id: u16, mask: u32, options: u32, timeout: u32) -> i32;
         fn ss_comm_event_clear(id: u16, bits: u32) -> i32;
+        fn ss_comm_stream_write_try(id: u16, data: *const u8, len: u32, used: *mut u32) -> i32;
+        fn ss_comm_stream_read_try(id: u16, data: *mut u8, len: u32, used: *mut u32) -> i32;
+        fn ss_comm_message_send_try(id: u16, data: *const u8, len: u32) -> i32;
+        fn ss_comm_message_receive_try(id: u16, data: *mut u8, len: u32, used: *mut u32) -> i32;
+        fn ss_comm_waitset_wait(id: u16, ready: *mut u32, timeout: u32) -> i32;
     }
+    pub const MAX_BYTES: usize = 256;
+
+    fn count(len: usize) -> Result<u32> {
+        if (1..=MAX_BYTES).contains(&len) {
+            Ok(len as u32)
+        } else {
+            Err(super::Error::INVALID)
+        }
+    }
+
+    /// Copy even a flash literal through the current stack. No application
+    /// pointer is retained across a successful transfer or a failed one.
+    #[inline(never)]
+    pub fn write_stream(id: u16, data: &[u8]) -> Result<usize> {
+        let len = count(data.len())?;
+        let mut local = [0u8; MAX_BYTES];
+        local[..data.len()].copy_from_slice(data);
+        let mut used = 0;
+        checked(unsafe { ss_comm_stream_write_try(id, local.as_ptr(), len, &mut used) })?;
+        Ok(used as usize)
+    }
+
+    /// The output slice must be in the calling thread's active stack.
+    pub fn read_stream(id: u16, out: &mut [u8]) -> Result<usize> {
+        let len = count(out.len())?;
+        let mut used = 0;
+        checked(unsafe { ss_comm_stream_read_try(id, out.as_mut_ptr(), len, &mut used) })?;
+        Ok(used as usize)
+    }
+
+    #[inline(never)]
+    pub fn send_message(id: u16, data: &[u8]) -> Result {
+        let len = count(data.len())?;
+        let mut local = [0u8; MAX_BYTES];
+        local[..data.len()].copy_from_slice(data);
+        checked(unsafe { ss_comm_message_send_try(id, local.as_ptr(), len) })
+    }
+
+    #[must_use]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum MessageReceiveResult {
+        Received(usize),
+        TooSmall { required: usize },
+        Failed(super::Error),
+    }
+
+    /// A short buffer leaves the entire message queued for a later attempt.
+    pub fn receive_message(id: u16, out: &mut [u8]) -> MessageReceiveResult {
+        let len = match count(out.len()) {
+            Ok(value) => value,
+            Err(e) => return MessageReceiveResult::Failed(e),
+        };
+        let mut used = 0;
+        match checked(unsafe { ss_comm_message_receive_try(id, out.as_mut_ptr(), len, &mut used) })
+        {
+            Ok(()) => MessageReceiveResult::Received(used as usize),
+            Err(super::Error::OVERFLOW) => MessageReceiveResult::TooSmall {
+                required: used as usize,
+            },
+            Err(e) => MessageReceiveResult::Failed(e),
+        }
+    }
+
+    /// Snapshot of readable members in configuration order, without consuming.
+    pub fn wait_set(id: u16, timeout: u32) -> Result<u32> {
+        let mut ready = 0;
+        checked(unsafe { ss_comm_waitset_wait(id, &mut ready, timeout) })?;
+        Ok(ready)
+    }
+
     pub fn take(id: u16, timeout: u32) -> Result {
         checked(unsafe { ss_comm_semaphore_take(id, timeout) })
     }

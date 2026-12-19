@@ -408,6 +408,19 @@ export function analysis() {
                 a.partition ? hex(a.partition.ram) : '—',
               ]),
             ),
+            image.applications.some(
+              (a: Json) => a.ipc_byte_payload || a.ipc_queue_payload || a.ipc_wait_sources,
+            )
+              ? table(
+                  ['应用', '队列数据', '字节流与消息', '等待集成员总数'],
+                  image.applications.map((a: Json) => [
+                    esc(a.name),
+                    bytes(a.ipc_queue_payload),
+                    bytes(a.ipc_byte_payload),
+                    esc(a.ipc_wait_sources),
+                  ]),
+                )
+              : '',
           )
         : blank('构建后读取报告，可查看实际固件和预留资源。'),
       reportPicker(),

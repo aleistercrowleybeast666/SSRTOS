@@ -1,4 +1,4 @@
-import { App, Json, Thread } from './api'
+import { App, Ipc, Json, Thread } from './api'
 import {
   bytes,
   currentApp,
@@ -211,6 +211,24 @@ function ports(app: App) {
     ),
   )
 }
+function waitSources(app: App, object: Ipc) {
+  const members = object.members ?? []
+  const available = app.ipc
+    .filter((o) => ['Semaphore', 'Queue', 'Event', 'Stream', 'Message'].includes(o.kind))
+    .map((o) => o.name)
+  const choices = [...new Set([...available, ...members])]
+  return stack(
+    note('选中 1 至 32 个可读对象。按选中顺序分配位号，取消后再次勾选会将对象移到末尾。'),
+    choices.length
+      ? checks(members, choices, false, () => {
+          object.members = [...members]
+        })
+      : blank('先添加信号量、队列、事件、字节流或消息。'),
+    row(
+      ...members.map((name, bit) => tag(`位 ${bit} · ${name}`, available.includes(name) ? '' : 'warn')),
+    ),
+  )
+}
 function communication(app: App) {
   return panel(
     '应用内 IPC',
@@ -219,13 +237,27 @@ function communication(app: App) {
       ...app.ipc.map(
         (o, i) => `<div class="inner-card">
       ${row(
-        field('名称', o, 'name'),
+        field('名称', o, 'name', {
+          render: true,
+          onChange: (name: string, previous: string) => {
+            for (const set of app.ipc) {
+              if (set.kind === 'WaitSet' && set.members) {
+                set.members = set.members.map((n) => (n === previous ? name : n))
+              }
+            }
+          },
+        }),
         field('对象', o, 'kind', {
           choices: enumValues('IpcKind'),
           render: true,
           onChange: (kind: string) => {
             Object.assign(o, {
-              capacity: ['Mutex', 'Event'].includes(kind) ? 0 : 1,
+              capacity: ['Mutex', 'Event', 'WaitSet'].includes(kind)
+                ? 0
+                : ['Message', 'Stream'].includes(kind)
+                  ? 64
+                  : 1,
+              members: kind === 'WaitSet' ? [] : undefined,
               initial: 0,
               recursive: false,
               ceiling: null,
@@ -243,12 +275,27 @@ function communication(app: App) {
             )
           : o.kind === 'Event'
             ? ''
-            : grid(
-                field('容量', o, 'capacity'),
-                o.kind === 'Semaphore'
-                  ? field('初始令牌', o, 'initial')
-                  : field('溢出策略', o, 'overflow', { choices: ['reject'] }),
-              )
+            : o.kind === 'WaitSet'
+              ? waitSources(app, o)
+              : ['Stream', 'Message'].includes(o.kind)
+                ? grid(
+                    field('字节容量', o, 'capacity', {
+                      unit: 'B',
+                      min: o.kind === 'Message' ? 3 : 1,
+                      max: 65535,
+                    }),
+                    note(
+                      o.kind === 'Message'
+                        ? '每条消息额外占 2 B。空间不足时保留原队列。'
+                        : '单次最多传输 256 B，调用方处理剩余字节。',
+                    ),
+                  )
+                : grid(
+                    field('容量', o, 'capacity'),
+                    o.kind === 'Semaphore'
+                      ? field('初始令牌', o, 'initial')
+                      : field('溢出策略', o, 'overflow', { choices: enumValues('Overflow') }),
+                  )
       }
     </div>`,
       ),
@@ -347,10 +394,7 @@ function recovery(app: App) {
     ),
     panel(
       '契约',
-      stack(
-        field('对输入的假设', app, 'inputs_require'),
-        field('对输出的保证', app, 'outputs_ensure'),
-      ),
+      stack(field('对输入的假设', app, 'inputs_require'), field('对输出的保证', app, 'outputs_ensure')),
       tag('需人工论证', 'amber'),
     ),
   )
@@ -515,9 +559,7 @@ export function timing() {
     const len = f > end ? Math.min(10, f - end) : 10
     update(() => {
       sys.windows.push({
-        app:
-          sys.apps.find((a) => !sys.windows.some((w) => w.app === a.name))?.name ??
-          sys.apps[0].name,
+        app: sys.apps.find((a) => !sys.windows.some((w) => w.app === a.name))?.name ?? sys.apps[0].name,
         start_ticks: end,
         length_ticks: len,
       })

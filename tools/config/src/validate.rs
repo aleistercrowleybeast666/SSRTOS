@@ -447,11 +447,33 @@ impl Project {
                 ipc_count += 1;
                 let valid = match obj.kind {
                     IpcKind::Semaphore => obj.capacity > 0 && obj.initial <= obj.capacity,
-                    IpcKind::Queue => obj.capacity > 0 && obj.initial == 0,
+                    IpcKind::Queue | IpcKind::Stream => obj.capacity > 0 && obj.initial == 0,
+                    IpcKind::Message => obj.capacity >= 3 && obj.initial == 0,
+                    IpcKind::WaitSet => {
+                        let mut seen = BTreeSet::new();
+                        obj.initial == 0
+                            && obj.capacity == 0
+                            && (1..=32).contains(&obj.members.len())
+                            && obj.members.iter().all(|name| {
+                                seen.insert(name)
+                                    && a.ipc.iter().any(|item| {
+                                        item.name == *name
+                                            && matches!(
+                                                item.kind,
+                                                IpcKind::Semaphore
+                                                    | IpcKind::Queue
+                                                    | IpcKind::Event
+                                                    | IpcKind::Stream
+                                                    | IpcKind::Message
+                                            )
+                                    })
+                            })
+                    }
                     IpcKind::Mutex | IpcKind::Event => obj.capacity == 0 && obj.initial == 0,
                 };
                 if !valid
                     || ipc_count > 256
+                    || (obj.kind != IpcKind::WaitSet && !obj.members.is_empty())
                     || !identifier(&obj.name)
                     || !ipc_names.insert(obj.name.to_ascii_uppercase())
                     || obj.ceiling.is_some_and(|v| v >= 32)
@@ -461,12 +483,14 @@ impl Project {
                     return Err(error(
                         "SS322",
                         format!("{field}.ipc[{j}]"),
-                        "invalid object kind, name, capacity, policy or quota",
+                        "invalid IPC name, capacity, policy or quota. WaitSet needs 1..32 distinct local readable members",
                     ));
                 }
-                if obj.kind == IpcKind::Queue {
-                    bytes += u64::from(obj.capacity) * 4;
-                }
+                bytes += match obj.kind {
+                    IpcKind::Queue => u64::from(obj.capacity) * 4,
+                    IpcKind::Stream | IpcKind::Message => u64::from(obj.capacity),
+                    _ => 0,
+                };
             }
             let mut ports = BTreeSet::new();
             for p in &a.ports {

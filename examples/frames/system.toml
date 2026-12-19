@@ -1,0 +1,33 @@
+version = 1
+name = "frames"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "link"
+sources = ["frames.c", "responder.rs"]
+threads = [
+    {entry = "Frames_Run", priority = 2, stack_bytes = 2048},
+    {entry = "Responder_Run", priority = 10, stack_bytes = 2048}
+]
+ipc = [
+    {name = "reply", kind = "WaitSet", members = ["packet", "bytes", "mail", "token", "flags"]},
+    {name = "request", kind = "WaitSet", members = ["request_packet", "request_bytes"]},
+    {name = "packet", kind = "Message", capacity = 13},
+    {name = "bytes", kind = "Stream", capacity = 7},
+    {name = "mail", kind = "Queue", capacity = 1},
+    {name = "token", kind = "Semaphore", capacity = 1},
+    {name = "flags", kind = "Event"},
+    {name = "request_packet", kind = "Message", capacity = 13},
+    {name = "request_bytes", kind = "Stream", capacity = 7},
+    {name = "go", kind = "Semaphore", capacity = 1}
+]

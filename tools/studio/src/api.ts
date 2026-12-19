@@ -30,6 +30,7 @@ export type Grant = {
 export type Ipc = {
   name: string
   kind: string
+  members?: string[]
   capacity: number
   initial: number
   recursive: boolean

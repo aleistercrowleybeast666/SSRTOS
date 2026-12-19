@@ -244,6 +244,8 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
         if halt_check or not image or not image["dma_staging"]:
             raise ValueError("DMA requires an aligned allocation and non-halting observation")
     symbol = "ss_dma_staging" if test == "bench_dma" else "s_bench_report"
+    if test == "bench_frames":
+        symbol = "s_frames_report"
     if test == "bench_realtime":
         if image is None or out is None:
             raise ValueError("missing real-time application identity")
@@ -257,7 +259,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     if test == "bench_dma" and (address != image["dma_staging"]["address"] or address % 32
             or (model == "STM32H743ZIT6" and int(info["ccr"], 16) & 0x30000 != 0x30000)):
         raise ValueError("DMA region or H743 cache configuration mismatch")
-    expected = {"bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
+    expected = {"bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
                 "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
                 "bench_fdcan": (0x53534631, 0x7ffff)}[test]
     per_ms = 64000 if part.part == 0xc27 else 16000
@@ -278,6 +280,12 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                     info.update(period_ticks=40, tick_hz=500, jobs_per_frame=2, sampled_deadline_misses=0,
                                 sampled_exhaustions=0, physical_wcet_proven=False)
                     sample.update(sequence=work)
+                elif test == "bench_frames":
+                    if work != 31 or count < 5 or tick < count:
+                        raise ValueError("mixed IPC report missing completed sources or ticks")
+                    info.update(languages=["C", "Rust"], transfer_bytes=5, sources=work,
+                                checks=checks, short_read_retry=True, timeout_checked=True,
+                                non_consuming_wait=True, partial_stream=True, tick_hz=1000)
                 elif test == "bench_uart":
                     if work != count * len(b"SSRTOS UART1 HSI\r\n"):
                         raise ValueError("inconsistent UART submission count")
@@ -330,7 +338,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                 else:
                     sample.update(work=work)
                 complete.append(sample)
-        if not complete or (not halt_check and test in ("bench_dma", "bench_core") and len(complete) < 2):
+        if not complete or (not halt_check and test in ("bench_dma", "bench_core", "bench_frames") and len(complete) < 2):
             raise ValueError(f"insufficient coherent status samples {rows}")
         if not halt_check:
             info.setdefault("coherent_samples", []).append(len(complete))

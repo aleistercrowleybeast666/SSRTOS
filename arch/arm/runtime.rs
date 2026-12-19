@@ -88,7 +88,9 @@ struct Context {
     pending: usize,
     #[cfg(ss_shell)]
     peak: usize,
-    #[cfg(any(ss_queue, ss_apps, ss_driver, ss_dynamic))]
+    #[cfg(any(
+        ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset
+    ))]
     user_sp: usize,
 }
 impl Context {
@@ -101,7 +103,9 @@ impl Context {
         pending: 0,
         #[cfg(ss_shell)]
         peak: 0,
-        #[cfg(any(ss_queue, ss_apps, ss_driver, ss_dynamic))]
+        #[cfg(any(
+            ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset
+        ))]
         user_sp: 0,
     };
     fn contains(&self, addr: usize, len: usize) -> bool {
@@ -335,7 +339,9 @@ impl Runtime {
             c.sp
         }
     }
-    #[cfg(any(ss_queue, ss_apps, ss_driver, ss_dynamic))]
+    #[cfg(any(
+        ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset
+    ))]
     fn output_word(&self, id: usize, frame: usize, addr: usize) -> Ss {
         if addr & 3 == 0
             && addr >= frame + 32
@@ -424,7 +430,7 @@ impl Runtime {
             #[cfg(ss_dynamic)]
             32..=38 => return self.dynamic_call(frame, op, a, b),
             #[cfg(ss_ipc)]
-            16..=25 => return self.ipc_call(frame, op, a as usize, b),
+            16..=30 => return self.ipc_call(frame, op, a as usize, b),
             _ => return Err(SsResult::Unsupported),
         }
         Ok(0)
@@ -535,7 +541,9 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> Restore {
         }
         fatal(0x102);
     }
-    #[cfg(any(ss_queue, ss_apps, ss_driver, ss_dynamic))]
+    #[cfg(any(
+        ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset
+    ))]
     {
         let alignment = (read(psp + 28) >> 9 & 1) as usize * 4;
         rt.saved[rt.actual].user_sp = psp + if exc & 16 == 0 { 104 } else { 32 } + alignment;

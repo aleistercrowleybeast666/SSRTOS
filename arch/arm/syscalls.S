@@ -117,6 +117,38 @@ ss_comm_event_clear:
     bx lr
 #endif
 
+#ifdef SS_STREAM
+.global ss_comm_stream_write_try
+.thumb_func
+ss_comm_stream_write_try:
+    ss_call 26
+    bx lr
+.global ss_comm_stream_read_try
+.thumb_func
+ss_comm_stream_read_try:
+    ss_call 27
+    bx lr
+#endif
+#ifdef SS_MESSAGE
+.global ss_comm_message_send_try
+.thumb_func
+ss_comm_message_send_try:
+    ss_call 28
+    bx lr
+.global ss_comm_message_receive_try
+.thumb_func
+ss_comm_message_receive_try:
+    ss_call 29
+    bx lr
+#endif
+#ifdef SS_WAITSET
+.global ss_comm_waitset_wait
+.thumb_func
+ss_comm_waitset_wait:
+    ss_call 30
+    bx lr
+#endif
+
 #ifdef SS_DYNAMIC
 .global ss_app_heap_allocate
 .thumb_func

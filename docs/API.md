@@ -41,6 +41,20 @@
 |ss_comm_queue_receive|ID、对齐的当前线程栈上 u32 输出地址、timeout。等待期间不得挪用该地址。空队列可睡眠|O(N)|
 |ss_comm_event_post / clear|ID、置位或清除的掩码。post 按静态线程 ID 仲裁消费|post O(N)，clear O(1)|
 |ss_comm_event_wait|ID、非零掩码、ANY 或 ALL，可按位并 CONSUME、timeout。匹配后按配置清除|O(1)|
+|ss_comm_stream_write_try / read_try|ID、字节地址、长度、实际长度输出。允许部分成功。未传入任何字节时返回 FULL 或 EMPTY|O(B)|
+|ss_comm_message_send_try|ID、字节地址、长度。FULL 时整条拒绝|O(B)|
+|ss_comm_message_receive_try|ID、可写地址、容量、长度输出。EMPTY 无消息，OVERFLOW 保留消息并给出所需长度|O(B)|
+|ss_comm_waitset_wait|ID、可写 u32 位图、timeout。未就绪且 timeout 为零时返回 WOULD_BLOCK，否则等待可读事件或 TIMEOUT|检查 O(S)，可能触发调度|
+
+### 字节流、消息与等待集
+
+[frames](../examples/frames) 有完整的 C 和 Rust 调用。字节数组和独立的对齐 u32 输出放在当前线程活动栈内，不能重叠。每次 1 至 256 B，长度越界返回 INVALID，位置不合法返回 DENIED。写入时调用者先初始化源字节。空间不足或无数据时流接口将实际长度置零，部分成功返回 OK 及已传输的长度。消息接收在成功时写入实际长度，EMPTY 时写 0，OVERFLOW 时保持目标数组不变。其余错误不要依赖输出值。SVC 在一次临界区内完成复制，内核栈临时数据上限为 256 B，另计调用帧和异常嵌套。
+
+`ss::comm::{write_stream, read_stream, send_message, receive_message, wait_set}` 对应这五个入口。Rust 发送包装器通过 256 B 栈数组中转，支持只读常量。接收者提供栈上的可变切片。`MessageReceiveResult` 区分 `Received(n)`、`TooSmall { required }` 和 `Failed(error)`。
+
+等待集按 `members` 顺序返回位图，最低位对应第一项。信号量有令牌、队列非空、事件存在任意置位、流有字节、消息有完整记录时可读。直接交接和事件消费优先。一次提交唤醒全部符合条件的等待者，唤醒时只提供快照，不预留资源。竞争读取仍可能返回 EMPTY 或 WOULD_BLOCK，需要用剩余超时重试。取消或超时后不可把旧位图当成可读承诺。
+
+B 为传输长度，S 为最长成员数，N 为线程总数。配置等待集后，每次信号量释放、队列发送、事件发布和字节写入还需要 O(N·S) 的最坏扫描。实现限制 N 和 S 各不大于 32。评估关中断开销时需包含扫描、等待者唤醒、上下文切换和拷贝成本。现有周期样例不能替代本工程的费用测量。
 
 ### Rust 固定容量组件
 

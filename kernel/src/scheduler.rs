@@ -64,8 +64,11 @@ impl Thread {
     pub fn wake(&self) -> Wake {
         self.wake
     }
+    pub fn waiting_key(&self) -> Option<Id> {
+        (self.state == State::Waiting).then_some(self.key)
+    }
     pub fn waiting_for(&self, key: Id) -> bool {
-        self.state == State::Waiting && self.key == key
+        self.waiting_key() == Some(key)
     }
 }
 

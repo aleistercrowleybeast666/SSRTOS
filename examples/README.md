@@ -21,6 +21,7 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | [c_app](c_app) | encoder.c | 2 tick 一次边沿通知，检查完整 64 个脉冲和状态交替 |
 | [rust_app](rust_app) | filter.rs | 安全 Rust 的八点均值和 tick 回绕差值，最后八点的均值为 73 |
 | [mixed](mixed) | servo.c、controller.rs | C 经 C ABI 调用 Rust，Rust 回调 C，覆盖 i32 极值、饱和与零偏差 |
+| [frames](frames) | frames.c、responder.rs | C 端发起请求，Rust 端选择五种应答。验证字节流、完整消息、容量边界、等待超时和非消费读取 |
 | [ipc](ipc) | pipeline.c | 信号量启动、事件组合与消费、队列阻塞、互斥统计和完成通知，校验平方和 89440 |
 | [dynamic](dynamic) | frames.c | 32 次按帧分配工作线程、队列和私有缓冲，检查配额、清零、旧句柄与输出 |
 | [components](components) | sensor.c、filter.rs | C 发布、Rust 过滤，读取序号和代数，配置决定通道 |

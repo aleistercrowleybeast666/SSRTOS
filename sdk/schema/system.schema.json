@@ -397,6 +397,13 @@
         "kind": {
           "$ref": "#/definitions/IpcKind"
         },
+        "members": {
+          "description": "Ordered, app-local readiness sources. Position i maps to bit i.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "name": {
           "type": "string"
         },
@@ -421,7 +428,10 @@
         "Semaphore",
         "Mutex",
         "Queue",
-        "Event"
+        "Event",
+        "Stream",
+        "Message",
+        "WaitSet"
       ]
     },
     "Kernel": {
