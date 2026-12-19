@@ -11,6 +11,7 @@ ss realtime examples/realtime --matrix --strict --require-latency
 ss realtime examples/realtime --matrix --strict --require-latency --check --json
 python tests/performance/architecture_report.py --check
 python tests/host/target_timing.py
+python tests/architecture/run.py
 ```
 
 `--matrix` 保留工程原有的[时间证明](REALTIME.md)，额外以[架构场景](../proof/targets.toml)分析相同节拍率、静态线程的最小栈和各级预算。原配置的 WCET、阻塞、窗口和费用仍作为假设，不能自动从一种 CPU 迁移到另一种 CPU。场景表是 SDK 的测试输入，不是用户要维护的工程配置。普通运行与跨架构运行分别使用 `.ss/realtime` 和 `.ss/realtime-matrix`，均可通过 `ss clean` 清理。必须提供周期 Cortex-M 参考工程。若场景的计数周期、栈或延迟条件不足，跨架构运行会拒绝生成新报告，不会更改原工程的硬件类型。

@@ -1,0 +1,107 @@
+{
+  "scope": "QEMU_INTEGER_TRACE_ONLY",
+  "contract": {
+    "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+    "source": "374ebb0ceadc3f5a34282acec8ae9d9bdd04fe8d29fb6ba6b90a13feb2c497f6",
+    "theorems": 9,
+    "frame_hex": "00142903020202ca"
+  },
+  "targets": [
+    {
+      "cpu": "cortex-r52",
+      "target": "armv7r-none-eabi",
+      "model": "mps3-an536",
+      "qemu": "QEMU emulator version 10.0.2",
+      "elf_sha256": "ce1d3a2e8762c340dad6e1dc179fb9f53c996f15af8485bf462d4a2bd038413c",
+      "trace_sha256": "4177f48cad8892153e98acfbdba66a687eb1d5b49d9de1cf7871a4d2d5ddeff4",
+      "irq": 30,
+      "counts_per_tick": 125000,
+      "tick_hz": 500,
+      "ticks": 1024,
+      "final_tick": 512,
+      "switches": 512,
+      "charges": [
+        256,
+        128,
+        512,
+        128
+      ],
+      "expected_deadline_events": 384,
+      "frame_repetitions": 128,
+      "context_error_rejected": true,
+      "hardware_verified": false
+    },
+    {
+      "cpu": "cortex-r5",
+      "target": "armv7r-none-eabi",
+      "model": "realview-eb",
+      "qemu": "QEMU emulator version 10.0.2",
+      "elf_sha256": "fec9c7ab29953925b2eeb072e7b51c9a728299a1c929a45b6d1277d3d35ec114",
+      "trace_sha256": "4177f48cad8892153e98acfbdba66a687eb1d5b49d9de1cf7871a4d2d5ddeff4",
+      "irq": 36,
+      "counts_per_tick": 2000,
+      "tick_hz": 500,
+      "ticks": 1024,
+      "final_tick": 512,
+      "switches": 512,
+      "charges": [
+        256,
+        128,
+        512,
+        128
+      ],
+      "expected_deadline_events": 384,
+      "frame_repetitions": 128,
+      "context_error_rejected": true,
+      "hardware_verified": false
+    },
+    {
+      "cpu": "rv32",
+      "target": "riscv32imac-unknown-none-elf",
+      "model": "virt",
+      "qemu": "QEMU emulator version 10.0.2",
+      "elf_sha256": "472fabe8ae8c0962004cfb6e1116f9ec53742900c32265231e56c99c80b3b6e6",
+      "trace_sha256": "4177f48cad8892153e98acfbdba66a687eb1d5b49d9de1cf7871a4d2d5ddeff4",
+      "irq": 7,
+      "counts_per_tick": 20000,
+      "tick_hz": 500,
+      "ticks": 1024,
+      "final_tick": 512,
+      "switches": 512,
+      "charges": [
+        256,
+        128,
+        512,
+        128
+      ],
+      "expected_deadline_events": 384,
+      "frame_repetitions": 128,
+      "context_error_rejected": true,
+      "hardware_verified": false
+    },
+    {
+      "cpu": "rv64",
+      "target": "riscv64imac-unknown-none-elf",
+      "model": "virt",
+      "qemu": "QEMU emulator version 10.0.2",
+      "elf_sha256": "5d1f4bf4742dd81716d050f60a33f52ca138deb6e26b4ab4407d13139359d40a",
+      "trace_sha256": "4177f48cad8892153e98acfbdba66a687eb1d5b49d9de1cf7871a4d2d5ddeff4",
+      "irq": 7,
+      "counts_per_tick": 20000,
+      "tick_hz": 500,
+      "ticks": 1024,
+      "final_tick": 512,
+      "switches": 512,
+      "charges": [
+        256,
+        128,
+        512,
+        128
+      ],
+      "expected_deadline_events": 384,
+      "frame_repetitions": 128,
+      "context_error_rejected": true,
+      "hardware_verified": false
+    }
+  ]
+}

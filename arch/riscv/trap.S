@@ -1,60 +1,79 @@
-/* RV32 bare machine traps. mscratch is the top of a private trap stack.
+/* RV32 / RV64 bare machine traps. mscratch is the top of a private trap stack.
  * No nested interrupts. Spill integer state before calling the Rust kernel.
- * Frame layout is asserted in runtime.rs. */
+ * Frame layout is asserted by the caller. Integer width defaults to RV32. */
 .section .text.trap,"ax",@progbits
 .option push
 .option norelax
+
+.ifdef SS_RV64
+.set SS_REGBYTES, 8
+.macro ss_store reg, slot
+    sd \reg, (\slot * SS_REGBYTES)(sp)
+.endm
+.macro ss_load reg, slot
+    ld \reg, (\slot * SS_REGBYTES)(sp)
+.endm
+.else
+.set SS_REGBYTES, 4
+.macro ss_store reg, slot
+    sw \reg, (\slot * SS_REGBYTES)(sp)
+.endm
+.macro ss_load reg, slot
+    lw \reg, (\slot * SS_REGBYTES)(sp)
+.endm
+.endif
+
 .balign 4
 .globl ss_arch_trap_entry
 .type ss_arch_trap_entry,@function
 ss_arch_trap_entry:
     csrrw sp, mscratch, sp
-    addi sp, sp, -144
-    sw zero, 0(sp)
-    sw ra, 4(sp)
-    sw gp, 12(sp)
-    sw tp, 16(sp)
-    sw t0, 20(sp)
-    sw t1, 24(sp)
-    sw t2, 28(sp)
-    sw s0, 32(sp)
-    sw s1, 36(sp)
-    sw a0, 40(sp)
-    sw a1, 44(sp)
-    sw a2, 48(sp)
-    sw a3, 52(sp)
-    sw a4, 56(sp)
-    sw a5, 60(sp)
-    sw a6, 64(sp)
-    sw a7, 68(sp)
-    sw s2, 72(sp)
-    sw s3, 76(sp)
-    sw s4, 80(sp)
-    sw s5, 84(sp)
-    sw s6, 88(sp)
-    sw s7, 92(sp)
-    sw s8, 96(sp)
-    sw s9, 100(sp)
-    sw s10, 104(sp)
-    sw s11, 108(sp)
-    sw t3, 112(sp)
-    sw t4, 116(sp)
-    sw t5, 120(sp)
-    sw t6, 124(sp)
+    addi sp, sp, -(36 * SS_REGBYTES)
+    ss_store zero, 0
+    ss_store ra, 1
+    ss_store gp, 3
+    ss_store tp, 4
+    ss_store t0, 5
+    ss_store t1, 6
+    ss_store t2, 7
+    ss_store s0, 8
+    ss_store s1, 9
+    ss_store a0, 10
+    ss_store a1, 11
+    ss_store a2, 12
+    ss_store a3, 13
+    ss_store a4, 14
+    ss_store a5, 15
+    ss_store a6, 16
+    ss_store a7, 17
+    ss_store s2, 18
+    ss_store s3, 19
+    ss_store s4, 20
+    ss_store s5, 21
+    ss_store s6, 22
+    ss_store s7, 23
+    ss_store s8, 24
+    ss_store s9, 25
+    ss_store s10, 26
+    ss_store s11, 27
+    ss_store t3, 28
+    ss_store t4, 29
+    ss_store t5, 30
+    ss_store t6, 31
     csrr t0, mscratch
-    sw t0, 8(sp)
+    ss_store t0, 2
     csrr t0, mepc
-    sw t0, 128(sp)
+    ss_store t0, 32
     csrr t0, mstatus
-    sw t0, 132(sp)
-    sw zero, 136(sp)
-    sw zero, 140(sp)
+    ss_store t0, 33
+    ss_store zero, 34
+    ss_store zero, 35
     la gp, __global_pointer$
     csrr a0, mhartid
     mv a1, sp
     csrr a2, mcause
     call ss_arch_trap
-    addi sp, sp, 144
+    addi sp, sp, (36 * SS_REGBYTES)
     csrw mscratch, sp
     j ss_arch_restore
 .size ss_arch_trap_entry, . - ss_arch_trap_entry
@@ -64,41 +83,43 @@ ss_arch_trap_entry:
 .type ss_arch_restore,@function
 ss_arch_restore:
     mv sp, a0
-    lw t0, 128(sp)
+    ss_load t0, 32
     csrw mepc, t0
-    lw t0, 132(sp)
+    ss_load t0, 33
     csrw mstatus, t0
-    lw ra, 4(sp)
-    lw gp, 12(sp)
-    lw tp, 16(sp)
-    lw t0, 20(sp)
-    lw t1, 24(sp)
-    lw t2, 28(sp)
-    lw s0, 32(sp)
-    lw s1, 36(sp)
-    lw a0, 40(sp)
-    lw a1, 44(sp)
-    lw a2, 48(sp)
-    lw a3, 52(sp)
-    lw a4, 56(sp)
-    lw a5, 60(sp)
-    lw a6, 64(sp)
-    lw a7, 68(sp)
-    lw s2, 72(sp)
-    lw s3, 76(sp)
-    lw s4, 80(sp)
-    lw s5, 84(sp)
-    lw s6, 88(sp)
-    lw s7, 92(sp)
-    lw s8, 96(sp)
-    lw s9, 100(sp)
-    lw s10, 104(sp)
-    lw s11, 108(sp)
-    lw t3, 112(sp)
-    lw t4, 116(sp)
-    lw t5, 120(sp)
-    lw t6, 124(sp)
-    lw sp, 8(sp)
+    ss_load ra, 1
+    ss_load gp, 3
+    ss_load tp, 4
+    ss_load t0, 5
+    ss_load t1, 6
+    ss_load t2, 7
+    ss_load s0, 8
+    ss_load s1, 9
+    ss_load a0, 10
+    ss_load a1, 11
+    ss_load a2, 12
+    ss_load a3, 13
+    ss_load a4, 14
+    ss_load a5, 15
+    ss_load a6, 16
+    ss_load a7, 17
+    ss_load s2, 18
+    ss_load s3, 19
+    ss_load s4, 20
+    ss_load s5, 21
+    ss_load s6, 22
+    ss_load s7, 23
+    ss_load s8, 24
+    ss_load s9, 25
+    ss_load s10, 26
+    ss_load s11, 27
+    ss_load t3, 28
+    ss_load t4, 29
+    ss_load t5, 30
+    ss_load t6, 31
+    ss_load sp, 2
     mret
 .size ss_arch_restore, . - ss_arch_restore
+.purgem ss_load
+.purgem ss_store
 .option pop

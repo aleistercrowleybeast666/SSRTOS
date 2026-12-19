@@ -75,6 +75,7 @@ ss verify .\target\my_control --simulation
 | Cortex-M33、M55 | MPS2 AN505 和 MPS3 AN547 仿真。已检查线程栈下限、标量浮点上下文和周期任务。 |
 | M1、M23、M35P、M52、M85 | 目标编译与兼容内核代理运行。[配置与限制](docs/PORTING.md)和[逐项记录](tests/performance/results/cortex-m.json)。 |
 | STM32F103C8T6 · Cortex-M3 | 交叉构建与 QEMU 代理仿真。尚无该型号实板记录。 |
+| Cortex-R5、R52、RV32、RV64 | [处理器实验](tests/architecture)用 500 Hz 中断运行同一调度器。每个模型 1,024 个节拍的记录与 Lean 分区模型一致。 |
 | RISC-V 与 Xtensa | 实验性移植和 [多核模型](docs/MULTICORE.md)。具体支持项按各自仿真记录查看。 |
 
 三块实板均保留了[可核对的测量记录](tests/hardware/results)和[长测快照](docs/SOAK.md)。串口发送提交与主机收帧分别记录，F407 和 H743 的外部串口链路尚未证实。周期样本不能给出 WCET。Lean 检查数学模型和配置命题，尚未覆盖完整 Rust、汇编和编译器生成的机器码。
