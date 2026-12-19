@@ -15,6 +15,7 @@ mod ioc;
 mod matrix;
 mod metadata;
 mod output;
+mod packages;
 mod partition;
 mod policy;
 mod port;
@@ -161,6 +162,8 @@ const USAGE: &str = r#"SSRTOS 0.1  –  Static & Stable Real-Time Operating Syst
 ss new <folder> [template]                        ss catalog
 ss doctor [--strict]                              ss version
 ss configure | validate | clean [project]
+ss driver list [project]
+ss driver add <project> <relative-path/driver.toml> --app <owner> [--grant] [--apply] [--expect <plan>]
 ss editor | draft | save [project]                draft/save read JSON from stdin
 ss scaffold [project] [--apply]                   create missing single-source app starters
 ss migrate [project] [--apply]                    v0 to v1, default preview
@@ -219,6 +222,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "flash" | "monitor" | "debug" | "identify" | "observe" | "cycles" | "inspect" => {
             return bench::run(&sdk()?, command, list, structured)
         }
+        "driver" => return packages::run(list),
         "port" => return port::run(&sdk()?, list),
         "realtime" => return realtime::run(&sdk()?, list),
         "doctor" => Args::parse(list, &["--strict"], &[], 0, 0)?,

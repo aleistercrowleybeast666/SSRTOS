@@ -113,6 +113,12 @@
           "format": "uint8",
           "minimum": 0.0
         },
+        "drivers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DriverPackage"
+          }
+        },
         "dynamic": {
           "default": null,
           "anyOf": [
@@ -314,6 +320,150 @@
         "Input",
         "Output"
       ]
+    },
+    "DriverInterface": {
+      "description": "Names match C API suffixes after ss_driver_. Both SDKs use the same SVC.",
+      "type": "string",
+      "enum": [
+        "gpio_read",
+        "gpio_write",
+        "uart_send_try",
+        "uart_receive_try",
+        "uart_transmit_async",
+        "uart_completion_try",
+        "spi_transfer",
+        "spi_transfer_word",
+        "i2c_read",
+        "i2c_write",
+        "can_send",
+        "can_receive_try",
+        "fdcan_send_try",
+        "fdcan_receive_try",
+        "pwm_write",
+        "timer_read",
+        "adc_read",
+        "dac_write",
+        "flash_read",
+        "qspi_identify",
+        "sdio_command"
+      ]
+    },
+    "DriverPackage": {
+      "type": "object",
+      "required": [
+        "conditions",
+        "format",
+        "license",
+        "name",
+        "requires",
+        "sources",
+        "targets",
+        "version"
+      ],
+      "properties": {
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dependencies": {
+          "default": {},
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "format": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "init": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "license": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DriverUse"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tick_hz": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DriverUse": {
+      "type": "object",
+      "required": [
+        "device",
+        "first",
+        "interface",
+        "last"
+      ],
+      "properties": {
+        "device": {
+          "type": "string"
+        },
+        "exclusive": {
+          "default": false,
+          "type": "boolean"
+        },
+        "first": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "interface": {
+          "$ref": "#/definitions/DriverInterface"
+        },
+        "last": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "settings": {
+          "description": "Key/value settings that must appear explicitly on the hardware instance.",
+          "default": {},
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0.0
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "Dynamic": {
       "type": "object",

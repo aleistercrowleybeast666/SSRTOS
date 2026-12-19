@@ -41,6 +41,9 @@ export const state = {
   notice: '',
   selectedApp: 0,
   appTab: 'threads',
+  driverManifest: 'driver.toml',
+  driverGrant: false,
+  driverPlan: null as Json | null,
   dev: false,
   sim: false,
   showNew: false,
@@ -105,6 +108,7 @@ export function enumValues(type: string): string[] {
 }
 export function dirty(text = false) {
   state.version++
+  state.driverPlan = null
   state.isText = text
   if (!state.dirty) signal('dirty', { dirty: true })
   state.dirty = true

@@ -10,7 +10,9 @@ mod bare;
 pub mod chip;
 mod diagnostics;
 mod events;
+mod packages;
 pub use events::{EventHop, EventLinkError};
+pub use packages::{driver_path, portable_source, DriverInterface, DriverPackage, DriverUse};
 pub mod hardware;
 pub mod ioc;
 mod sdram;
@@ -24,6 +26,7 @@ pub fn schemas() -> BTreeMap<&'static str, schemars::schema::RootSchema> {
     BTreeMap::from([
         ("hardware", schemars::schema_for!(Hardware)),
         ("system", schemars::schema_for!(System)),
+        ("driver", schemars::schema_for!(DriverPackage)),
     ])
 }
 
@@ -216,6 +219,8 @@ pub struct ShellCommand {
 pub struct Application {
     pub name: String,
     pub sources: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drivers: Vec<DriverPackage>,
     #[serde(default)]
     pub libraries: Vec<Library>,
     #[serde(default)]

@@ -345,15 +345,7 @@ impl Project {
             {
                 return Err(error("SS329",format!("{field}.libraries"),"third-party extensions require a Standard Rust application and distinct library names"));
             }
-            if a.sources.iter().any(|src| {
-                !src.ends_with(".c") && !src.ends_with(".rs")
-                    || src.split('/').any(|c| {
-                        !portable_component(c)
-                            || !c
-                                .bytes()
-                                .all(|v| v.is_ascii_alphanumeric() || b"._-".contains(&v))
-                    })
-            }) {
+            if a.sources.iter().any(|src| !portable_source(src)) {
                 return Err(error(
                     "SS309",
                     format!("{field}.sources"),
@@ -714,6 +706,7 @@ impl Project {
             return Err(error("SS326", "connections", "message storage exceeds RAM"));
         }
         self.partitions()?;
+        self.validate_drivers(chip, &devices)?;
         self.validate_services()?;
         if chip.bare() {
             self.validate_bare(chip)?;

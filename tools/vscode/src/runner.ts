@@ -147,6 +147,7 @@ export const commands = new Set([
   'validate',
   'configure',
   'scaffold',
+  'driver-preview',
   'generate',
   'build',
   'test',
@@ -163,6 +164,18 @@ export const commands = new Set([
 ])
 export function toolArguments(action: string, project: string | undefined, options: Data) {
   if (!commands.has(action)) throw new Error('未知的 SSRTOS 编辑器操作。')
+  if (action === 'driver-preview') {
+    const { manifest, owner, grant } = options.data || {}
+    if (
+      !project ||
+      typeof manifest !== 'string' ||
+      !/^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*\/)*driver\.toml$/.test(manifest) ||
+      typeof owner !== 'string' ||
+      !/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(owner)
+    )
+      throw new Error('需要工程内的 driver.toml 相对路径和应用名。')
+    return ['driver', 'add', project, manifest, '--app', owner, ...(grant === true ? ['--grant'] : [])]
+  }
   const timing = action.startsWith('realtime')
   const args = action === 'port-check' ? ['port', 'check'] : [timing ? 'realtime' : action]
   if (!['catalog', 'doctor'].includes(action)) {

@@ -63,7 +63,8 @@
         ],
         "filenames": [
           "hardware.toml",
-          "system.toml"
+          "system.toml",
+          "driver.toml"
         ],
         "configuration": "./language-configuration.json"
       }

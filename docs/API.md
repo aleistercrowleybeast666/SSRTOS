@@ -158,3 +158,5 @@ DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，�
 ## 只读调试快照
 
 当 `[services]` 中指定了 Shell 所属应用并开启 `debug_snapshot = true`，这个应用可以调用 C 接口 `ss_service_debug_publish()` 或 Rust 接口 `ss::service::debug_publish()`。其他应用收到 `SS_DENIED`。该调用将线程、预算、应用状态和可见的故障记录发布到内核固定缓冲区。调用者不能指定内存地址或改变发布范围。一次调用期间会屏蔽可屏蔽中断，请限制发布频率。条件和读取方法见 [调试快照](INSPECTION.md)。
+
+注册包的所属应用还会生成 `ss_drivers.h`，提供内联入口 `ss_driver_package_init()`。Rust 对应 `drivers_initialize()`，返回 `ss::Result<()>`。两者均由应用线程显式调用，按依赖顺序执行，第一个错误会阻止后续初始化。没有自动重试或自动回滚。见[驱动包](DRIVER_PACKAGES.md)。

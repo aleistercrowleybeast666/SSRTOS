@@ -312,6 +312,49 @@ impl<'a> Image<'a> {
     pub(super) fn occupied(&self) -> usize {
         self.present.iter().filter(|x| **x).count()
     }
+    /// A named object in .rodata and a local function in another translation
+    /// unit are not valid package initializers. Only the application owns it.
+    pub(super) fn driver_hooks(&self, app: &ss_config::Application, row: &mut Value) -> Result<()> {
+        if app.drivers.is_empty() {
+            return Ok(());
+        }
+        let mut verified = Vec::new();
+        for index in app.driver_order()? {
+            let package = &app.drivers[index];
+            let mut entry = None;
+            if let Some(name) = &package.init {
+                let mut candidates = self
+                    .elf
+                    .symbols()
+                    .filter(|s| s.name().ok() == Some(name.as_str()) && !s.is_undefined());
+                let symbol = candidates
+                    .next()
+                    .ok_or_else(|| format!("missing driver hook {name}"))?;
+                check(
+                    candidates.next().is_none()
+                        && symbol.is_global()
+                        && !symbol.is_weak()
+                        && symbol.kind() == SymbolKind::Text
+                        && symbol.size() >= 2,
+                    "invalid or ambiguous driver initializer",
+                )?;
+                let code = u32::try_from(symbol.address())?;
+                self.check_entry(code)?;
+                let start = self.address(".text")?;
+                let end = start
+                    .checked_add(u32::try_from(self.section(".text")?.len())?)
+                    .ok_or("text overflow")?;
+                check(
+                    within(&(start..end), code & !1, u32::try_from(symbol.size())?),
+                    "driver initializer outside text",
+                )?;
+                entry = Some(code);
+            }
+            verified.push(json!({"name":package.name,"version":package.version,"license":package.license,"init":package.init,"entry":entry,"conditions":package.conditions,"requires":package.requires}));
+        }
+        row["drivers"] = json!(verified);
+        Ok(())
+    }
     pub(super) fn check_entry(&self, entry: u32) -> Result<()> {
         let start = self.address(".text")?;
         let size = u32::try_from(self.section(".text")?.len())?;

@@ -451,6 +451,112 @@ function recovery(app: App) {
     ),
   )
 }
+function driverDetails(d: Json) {
+  return stack(
+    row(tag(d.name, 'blue'), tag(d.version), tag(d.license), tag(d.init || '无初始化函数')),
+    note('源码  ' + d.sources.join(' · ')),
+    d.tick_hz ? note('需要 ' + d.tick_hz + ' Hz 系统节拍') : '',
+    Object.keys(d.dependencies).length
+      ? note(
+          '同应用依赖  ' +
+            Object.entries(d.dependencies)
+              .map(([name, v]) => name + ' @ ' + v)
+              .join(' · '),
+        )
+      : '',
+    table(
+      ['实例', '接口', '范围', '独占', '外设设置'],
+      d.requires.map((r: Json) => [
+        esc(r.device),
+        esc('ss_driver_' + r.interface),
+        esc(r.first + '..' + r.last),
+        r.exclusive ? '是' : '否',
+        esc(
+          Object.entries(r.settings)
+            .map(([name, v]) => name + ' = ' + v)
+            .join(' · ') || '—',
+        ),
+      ]),
+      '没有新增的外设要求',
+    ),
+    ...d.conditions.map((c: string) => note(c, 'warn')),
+  )
+}
+function drivers(a: App) {
+  const invalidate = () => {
+    s.driverPlan = null
+  }
+  const preview =
+    s.driverPlan?.app === a.name && s.driverPlan?.manifest === s.driverManifest ? s.driverPlan : null
+  const installed = a.drivers ?? []
+  const plan = preview
+    ? stack(
+        driverDetails(preview.package),
+        note('将新增源码  ' + (preview.added_sources.join(' · ') || '无')),
+        note(
+          '安装后的初始化顺序  ' +
+            (preview.inventory.applications
+              .find((it: Json) => it.app === a.name)
+              .initialization.join(' → ') || '无'),
+        ),
+        table(
+          ['新增权限', '范围', '操作', '独占'],
+          preview.added_permissions.map((r: Json) => [
+            esc(r.device),
+            esc(r.first + '..' + r.last),
+            esc(r.rights.join(' · ')),
+            r.exclusive ? '是' : '否',
+          ]),
+          '沿用现有权限',
+        ),
+        note('预览只读取文件。构建和烧录前请核对源码、许可、接线和执行时间。'),
+        btn('加入草稿', () => s.command('driver-stage'), { id: 'driver-stage', kind: 'primary' }),
+      )
+    : ''
+  return stack(
+    panel(
+      '本地驱动包',
+      stack(
+        field('清单相对路径', s, 'driverManifest', {
+          local: true,
+          render: true,
+          onChange: invalidate,
+          placeholder: 'drivers/sensor/driver.toml',
+        }),
+        toggle('提议补充缺少的权限', s, 'driverGrant', '权限范围将在预览中单独列出。', {
+          local: true,
+          render: true,
+          onChange: invalidate,
+        }),
+        row(
+          btn('预览驱动', () => s.command('driver-preview'), {
+            id: 'driver-preview',
+            kind: 'soft',
+            disabled: s.dirty,
+          }),
+          s.dirty ? tag('请先保存当前草稿', 'amber') : tag('所属应用 · ' + a.name),
+        ),
+        plan,
+      ),
+      '',
+      '把源文件和 driver.toml 放在工程内，路径使用 /。注册信息写入 system.toml。',
+    ),
+    panel(
+      '已声明的驱动',
+      stack(
+        ...(installed.length
+          ? installed.map((d) => driverDetails(d))
+          : [blank('尚未声明可复用驱动包。普通驱动也可直接列在应用源码中。')]),
+        installed.length
+          ? note('在应用线程中显式调用 ss_driver_package_init() 或 drivers_initialize()，并检查返回值。')
+          : '',
+      ),
+      tag(installed.length),
+      '按配置顺序列出。生成代码会先初始化依赖项。',
+    ),
+  )
+}
+
 export function applications() {
   const apps = model().system.apps
   s.selectedApp = Math.min(s.selectedApp, apps.length - 1)
@@ -462,6 +568,8 @@ export function applications() {
         (item, i) =>
           `<button type="button" class="app-item ${item === a ? 'active' : ''}" ${action(() => {
             s.selectedApp = i
+            s.driverPlan = null
+            s.driverGrant = false
             s.render()
           })}><i style="background:${hues[i % hues.length]}"></i><span><b>${esc(item.name)}</b><small>${item.threads.length} 线程 · ${item.ports.length} 端口</small></span></button>`,
       )
@@ -496,6 +604,7 @@ export function applications() {
           ['threads', '线程'],
           ['ports', '端口'],
           ['ipc', 'IPC'],
+          ['drivers', '驱动包'],
           ['dynamic', '动态与库'],
           ['recovery', '恢复与契约'],
         ],
@@ -505,7 +614,7 @@ export function applications() {
           s.render()
         },
       )}
-      ${({ threads, ports, ipc: communication, dynamic: resources, recovery }[s.appTab] || threads)(a)}
+      ${({ threads, ports, ipc: communication, drivers, dynamic: resources, recovery }[s.appTab] || threads)(a)}
     </div></div>`
 }
 
@@ -523,7 +632,9 @@ export function permissions() {
               sys.apps.map((a) => [
                 esc(a.name),
                 ...hw.devices.map((d) => {
-                  const grant = a.permissions.find((g) => g.device === d.name)
+                  const ranges = a.permissions.filter((g) => g.device === d.name)
+                  const grant = ranges[0]
+                  if (ranges.length > 1) return tag(ranges.length + ' 段授权')
                   return btn(
                     grant ? grant.rights.join(' · ') || '待选择' : '+ 授权',
                     () =>
@@ -556,6 +667,13 @@ export function permissions() {
                     `<div class="inner-card">${row(
                       tag(g.device),
                       checks(g.rights, rights),
+                      !g.exclusive
+                        ? btn(
+                            '添加范围',
+                            () => update(() => a.permissions.push({ ...g, rights: [...g.rights] })),
+                            { kind: 'soft small' },
+                          )
+                        : '',
                       del(() => update(() => a.permissions.splice(i, 1))),
                     )}
         ${grid(field('范围起点', g, 'first', { type: 'hex' }), field('范围终点，包含', g, 'last', { type: 'hex' }), toggle('独占设备', g, 'exclusive'))}</div>`,
@@ -565,7 +683,7 @@ export function permissions() {
         ),
       ),
       btn('编辑外设', () => s.navigate('pcb'), { kind: 'soft', icon: 'circuit' }),
-      '点击矩阵中的授权可撤销。读写范围的含义由各驱动定义。',
+      '单段授权可点击矩阵撤销。多段授权请在下方逐段编辑。',
     ),
     panel(
       '应用内存边界',

@@ -26,7 +26,7 @@ namespace SSStudio
         private bool shuttingDown;
         private CoreWebView2 Browser { get { return view.CoreWebView2; } }
         private static readonly HashSet<string> Commands = new HashSet<string>(new[] {
-            "catalog","doctor","editor","draft","save","validate","configure","scaffold","generate",
+            "catalog","doctor","editor","draft","save","validate","configure","scaffold","driver-preview","generate",
             "build","test","analyze","verify","impact","report","clean","port-check",
             "realtime","realtime-check","realtime-matrix","realtime-matrix-check"
         });
@@ -166,6 +166,16 @@ namespace SSStudio
                 }
             }
             if (op == "cli" && Commands.Contains(action)) {
+                if (action == "driver-preview") {
+                    NeedProject();
+                    string manifest = Get(data,"manifest"), owner = Get(data,"owner");
+                    if (!Regex.IsMatch(manifest, @"\A(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*driver\.toml\z") ||
+                        !Regex.IsMatch(owner, @"\A[A-Za-z][A-Za-z0-9_]{0,47}\z"))
+                        throw new InvalidDataException("需要工程内的 driver.toml 相对路径和应用名。");
+                    var preview = new List<string> {"driver","add",project,manifest,"--app",owner};
+                    if (Flag(data,"grant")) preview.Add("--grant");
+                    return await cli.Run(preview);
+                }
                 bool timing = action.StartsWith("realtime", StringComparison.Ordinal);
                 var args = action == "port-check" ? new List<string> {"port","check"} : new List<string>{timing ? "realtime" : action};
                 if (action != "catalog" && action != "doctor") {

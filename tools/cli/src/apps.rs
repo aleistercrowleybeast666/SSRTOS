@@ -71,6 +71,13 @@ pub fn layout(p: &Project, script: String) -> String {
     if p.system.kernel.mpu {
         return script;
     }
+    let script = p
+        .system
+        .apps
+        .iter()
+        .map(super::packages::keep)
+        .collect::<String>()
+        + &script;
     // Reserve the prefix in one linked image even if the compiler combines
     // application objects under LTO. The kernel scrubs blocks on revocation.
     let mut pools = String::new();
@@ -174,6 +181,7 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
                 "pub const HANDLE_{name}:ss::driver::Device=ss::driver::Device(DEVICE_{name});\n"
             );
         }
+        super::packages::headers(a, &app, &mut rust)?;
         fs::write(app.join("config.rs"), rust)?;
     }
     Ok(())

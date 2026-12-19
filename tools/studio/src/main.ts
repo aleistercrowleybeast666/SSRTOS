@@ -60,6 +60,9 @@ function proposal() {
     : { model: model(), base: s.raw, revision: s.revision }
 }
 function assign(snapshot: Snapshot) {
+  s.driverPlan = null
+  s.driverGrant = false
+  s.driverManifest = 'driver.toml'
   s.path = snapshot.path
   s.raw = snapshot.raw
   s.realtime = null
@@ -263,6 +266,8 @@ const labels: Record<string, string> = {
   report: '读取报告',
   'port-check': '移植检查',
   scaffold: '生成应用入口',
+  'driver-preview': '预览驱动包',
+  'driver-stage': '核对并加入草稿',
   impact: '分析变更',
   realtime: '验证实时性假设',
   'realtime-check': '复核实时性证据',
@@ -365,6 +370,26 @@ async function command(name: string, options: Json = {}) {
       await switchProject(name)
     } else if (name === 'save') {
       await save()
+    } else if (name === 'driver-preview' || name === 'driver-stage') {
+      const stamp = s.version
+      if (s.dirty) throw new Error('导入前请先保存工程。')
+      const pending = s.driverPlan
+      s.driverPlan = null
+      const app = model().system.apps[s.selectedApp].name
+      const data = { owner: app, manifest: s.driverManifest, grant: s.driverGrant }
+      const result = await cli('driver-preview', { data })
+      if (s.dirty || stamp !== s.version || s.revision !== result.revision || app !== result.app)
+        throw new Error('配置与磁盘版本不同。重新载入后再预览。')
+      if (name === 'driver-stage') {
+        if (!pending || pending.plan !== result.plan || pending.app !== app)
+          throw new Error('驱动内容有变化，请再次预览。')
+        s.model = result.model
+        s.driverGrant = false
+        dirty()
+        info('驱动已加入草稿。保存后再构建。')
+      } else {
+        s.driverPlan = result
+      }
     } else if (name === 'bench') {
       s.terminal += '\n> ss ' + options.action + (options.execute ? ' --execute' : '  [预演]') + '\n'
       const result = await request('bench', { ...options, dev: protectedMode() })

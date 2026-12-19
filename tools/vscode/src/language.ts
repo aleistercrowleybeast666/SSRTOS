@@ -5,7 +5,14 @@ import { Data, Runner } from './runner'
 import { files, projectAt, same } from './projects'
 
 const notes: Record<string, string> = {
-  version: '配置格式版本。当前支持 1。',
+  version: '配置格式版本为整数 1。驱动包的 version 是由三段数字组成的版本字符串。',
+  format: '驱动清单格式，当前为 1。',
+  drivers: '本应用的驱动注册。构建只读取工程配置中已展开的配方。',
+  targets: '兼容的完整 MCU 型号。',
+  conditions: '驱动使用者需要核对的条件，不作为自动验证结果。',
+  interface: '标准 ss_driver_ 接口去掉前缀后的名称。',
+  requires: '需要的设备实例、操作、端点闭区间、独占要求和外设设置。',
+  dependencies: '同一应用内的其他包名以及精确版本。',
   mode: 'Standard 可独立启用保护，Protected 仅提供显式开发构建。',
   cpu_hz: 'CPU 频率，Hz。必须和目标启动时钟匹配。',
   ram_bytes: '可用连续 RAM 或应用 RAM 配额，单位为字节。',
@@ -57,7 +64,7 @@ const notes: Record<string, string> = {
   lean: '构建时运行 Lean 4 抽象模型与配置检查。',
   impact: '构建证据和变更影响。Protected 强制启用。',
   lto: '链接时优化。与独立应用分区、部分重启配置不兼容。',
-  init: '1 由内置驱动初始化。0 只保留设备描述。',
+  init: '设备设置中用 1 启用内置驱动。驱动包中用字符串指定所属应用调用的无参数 SsResult 初始化函数。',
 }
 
 function deref(schema: Data, field: Data): Data {
@@ -101,9 +108,10 @@ export function registerLanguage(ctx: vscode.ExtensionContext) {
   const schemas: Record<string, Data> = {
     'hardware.toml': load('hardware.schema.json'),
     'system.toml': load('system.schema.json'),
+    'driver.toml': load('driver.schema.json'),
   }
   const docs: Record<string, { signature: string; summary: string; file: string }> = load('api.json')
-  const selectors = files.map((file) => ({ scheme: 'file', pattern: '**/' + file }))
+  const selectors = Object.keys(schemas).map((file) => ({ scheme: 'file', pattern: '**/' + file }))
   const languages = ['c', 'cpp', 'rust'].map((language) => ({ scheme: 'file', language }))
   ctx.subscriptions.push(
     vscode.languages.registerCompletionItemProvider(

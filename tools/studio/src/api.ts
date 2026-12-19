@@ -53,6 +53,7 @@ export type App = {
   recovery: string
   restart_safe: boolean
   libraries: string[]
+  drivers?: Json[]
   cpu: number
   inputs_require: string
   outputs_ensure: string

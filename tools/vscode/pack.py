@@ -85,7 +85,7 @@ def pack():
                js="application/javascript",png="image/png",html="text/html",md="text/markdown")
     mime=('<?xml version="1.0" encoding="utf-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
           "".join(f'<Default Extension="{key}" ContentType="{value}"/>' for key,value in types.items())+"</Types>\n")
-    src=list(assets.values())+["out/extension.js","out/api.json","out/hardware.schema.json","out/system.schema.json",
+    src=list(assets.values())+["out/extension.js","out/api.json","out/hardware.schema.json","out/system.schema.json","out/driver.schema.json",
         "out/web/studio.css","out/web/index.html","out/web/studio.js","snippets/ssrtos.json",
         "syntaxes/ssrtos.tmLanguage.json","language-configuration.json"]
     data={"[Content_Types].xml":mime.encode(),"extension.vsixmanifest":manifest.encode()}
@@ -106,7 +106,7 @@ def pack():
 if __name__=="__main__":
     (HERE/"media").mkdir(exist_ok=True)
     shutil.copyfile(SDK/"tools/studio/out/logo.png",HERE/"media/logo.png")
-    for file in ["hardware.schema.json","system.schema.json"]:
+    for file in ["hardware.schema.json","system.schema.json","driver.schema.json"]:
         shutil.copyfile(SDK/"sdk/schema"/file,OUT/file)
     (OUT/"web").mkdir(exist_ok=True)
     for file in ["studio.css","studio.js","index.html"]:

@@ -44,6 +44,7 @@ def main():
     cli = ROOT / "target/debug/ss"
     run("python", "tests/host/bench_profiles.py")
     run("python", "tests/host/adc.py", "--matrix")
+    run("python", "tests/host/packages.py", "--matrix")
     run("python", "tests/host/realtime.py")
     run("python", "tests/host/latency.py")
     run("python", "tests/performance/realtime_report.py", "--check")

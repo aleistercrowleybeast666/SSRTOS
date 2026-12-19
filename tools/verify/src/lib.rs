@@ -297,6 +297,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 "independent application ABI mismatch",
             )?;
             unit.check_entry(unit.entry)?;
+            unit.driver_hooks(a, &mut row)?;
             check(
                 unit.symbol(&a.threads[0].entry)? | 1 == unit.entry,
                 "application ELF entry differs from configuration",
@@ -331,6 +332,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 row["ipc_pool_base"] = base.into();
                 pool_offset += payload;
             }
+            main.driver_hooks(a, &mut row)?;
             kernel_stacks += stacks;
             for t in &a.threads {
                 let address = main.symbol(&t.entry)? | 1;

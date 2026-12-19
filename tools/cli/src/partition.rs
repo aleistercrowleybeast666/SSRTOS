@@ -27,7 +27,7 @@ impl Builder {
                 String::new()
             };
             let bytes = *lowest - part.ram;
-            let mut keep = String::new();
+            let mut keep = super::packages::keep(app);
             for t in &app.threads {
                 keep += &format!("EXTERN({})\n", t.entry);
             }

@@ -70,6 +70,27 @@ async function suite() {
     doc.positionAt(doc.getText().indexOf('mode =')),
   )
   assert(completion.items.some((item) => item.label === 'mode'))
+  const manifestFile = file('driver.toml')
+  fs.writeFileSync(manifestFile.fsPath, 'format = 1\n[[requires]]\ninterface = "spi"\n')
+  const manifest = await vscode.workspace.openTextDocument(manifestFile)
+  const manifestOptions = await vscode.commands.executeCommand(
+    'vscode.executeCompletionItemProvider',
+    manifest.uri,
+    manifest.positionAt(manifest.getText().indexOf('spi') + 3),
+  )
+  assert(manifestOptions.items.some((item) => item.label === 'spi_transfer_word'))
+  const manifestDocs = await vscode.commands.executeCommand(
+    'vscode.executeHoverProvider',
+    manifest.uri,
+    new vscode.Position(2, 1),
+  )
+  const documentation = manifestDocs.map(hoverText).join(' ').replaceAll('\\_', '_')
+  assert(
+    documentation.includes('ss_driver_') && documentation.includes('spi_transfer_word'),
+    documentation,
+  )
+  assert.equal((await api.discover()).length, 1)
+  log('PASS optional driver.toml interface completion and hover')
   const hints = await vscode.commands.executeCommand(
     'vscode.executeHoverProvider',
     doc.uri,
