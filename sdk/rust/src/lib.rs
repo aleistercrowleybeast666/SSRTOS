@@ -97,3 +97,58 @@ pub mod comm {
         })
     }
 }
+
+pub mod app {
+    use super::{checked, Error, Result};
+    #[repr(C)]
+    #[derive(Debug, Default, Clone, Copy)]
+    pub struct Delivery {
+        pub delivered: u32,
+        pub failed: u32,
+        pub first_error: i32,
+    }
+    #[repr(C)]
+    #[derive(Debug, Default, Clone, Copy)]
+    pub struct Sample {
+        pub value: u32,
+        pub sequence: u32,
+        pub tick_low: u32,
+        pub tick_high: u32,
+        pub generation: u32,
+    }
+    impl Sample {
+        pub fn timestamp(self) -> u64 {
+            (u64::from(self.tick_high) << 32) | u64::from(self.tick_low)
+        }
+    }
+    extern "C" {
+        fn ss_app_port_write(port: u16, value: u32, result: *mut Delivery) -> i32;
+        fn ss_app_port_read_try(port: u16, value: *mut Sample) -> i32;
+        fn ss_app_port_wait(port: u16, timeout: u32) -> i32;
+        fn ss_app_port_reply(port: u16, sequence: u32, value: u32) -> i32;
+        fn ss_app_port_collect_try(port: u16, value: *mut Sample) -> i32;
+    }
+    pub fn write(port: u16, value: u32) -> core::result::Result<Delivery, (Error, Delivery)> {
+        let mut report = Delivery::default();
+        match checked(unsafe { ss_app_port_write(port, value, &mut report) }) {
+            Ok(()) => Ok(report),
+            Err(e) => Err((e, report)),
+        }
+    }
+    pub fn read(port: u16) -> Result<Sample> {
+        let mut msg = Sample::default();
+        checked(unsafe { ss_app_port_read_try(port, &mut msg) })?;
+        Ok(msg)
+    }
+    pub fn wait(port: u16, timeout: u32) -> Result {
+        checked(unsafe { ss_app_port_wait(port, timeout) })
+    }
+    pub fn reply(port: u16, sequence: u32, value: u32) -> Result {
+        checked(unsafe { ss_app_port_reply(port, sequence, value) })
+    }
+    pub fn collect(port: u16) -> Result<Sample> {
+        let mut msg = Sample::default();
+        checked(unsafe { ss_app_port_collect_try(port, &mut msg) })?;
+        Ok(msg)
+    }
+}

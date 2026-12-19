@@ -49,6 +49,15 @@ impl<const M: usize> Mutexes<M> {
     pub fn get(&self, index: usize) -> Ss<&Mutex> {
         self.locks.get(index).ok_or(SsResult::Invalid)
     }
+    /// Owner domain has stopped and all its waiters have been removed.
+    pub fn reset(&mut self, index: usize) -> Ss {
+        let m = self.locks.get_mut(index).ok_or(SsResult::Invalid)?;
+        if m.owner != NONE {
+            return Err(SsResult::Busy);
+        }
+        m.poisoned = false;
+        Ok(())
+    }
     pub fn held(&self, thread: u8) -> bool {
         thread != NONE && self.locks.iter().any(|m| m.owner == thread)
     }

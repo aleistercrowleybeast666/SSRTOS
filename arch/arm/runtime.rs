@@ -10,6 +10,8 @@ use core::{
 use ss_core::{Ss, SsResult, Tick};
 use ss_kernel::{CoreState, Notification, Wake, NONE, NOTIFY_KEY};
 
+#[cfg(ss_apps)]
+mod apps;
 #[cfg(ss_dynamic)]
 mod dynamic;
 #[cfg(ss_ipc)]
@@ -59,7 +61,7 @@ struct Context {
     low: usize,
     high: usize,
     pending: usize,
-    #[cfg(any(ss_ipc, ss_ports, ss_driver, ss_dynamic))]
+    #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
     user_sp: usize,
 }
 impl Context {
@@ -68,7 +70,7 @@ impl Context {
         low: 0,
         high: 0,
         pending: 0,
-        #[cfg(any(ss_ipc, ss_ports, ss_driver, ss_dynamic))]
+        #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
         user_sp: 0,
     };
     fn contains(&self, addr: usize, len: usize) -> bool {
@@ -114,6 +116,8 @@ struct Runtime {
     ipc: ipc::Objects,
     #[cfg(ss_dynamic)]
     dynamic: dynamic::Resources,
+    #[cfg(ss_apps)]
+    apps: apps::Applications,
 }
 static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     core: CoreState::new(0, QUANTUM),
@@ -124,6 +128,8 @@ static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     ipc: ipc::Objects::new(),
     #[cfg(ss_dynamic)]
     dynamic: dynamic::Resources::new(),
+    #[cfg(ss_apps)]
+    apps: apps::Applications::new(),
 }));
 
 fn write(address: usize, value: u32) {
@@ -145,7 +151,15 @@ impl Runtime {
         if self.ipc.refresh(&mut self.core).is_err() {
             fatal(0x501);
         }
-        let next = self.core.select().map_or(IDLE, usize::from);
+        #[cfg(ss_lifecycle)]
+        if self.finish_control().is_err() {
+            fatal(0x510);
+        }
+        #[cfg(ss_apps)]
+        let allowed = self.apps.eligible();
+        #[cfg(not(ss_apps))]
+        let allowed = u32::MAX;
+        let next = self.core.select_allowed(allowed).map_or(IDLE, usize::from);
         self.actual = next;
         let c = &mut self.saved[next];
         if c.pending != 0 {
@@ -161,7 +175,7 @@ impl Runtime {
         }
         c.sp
     }
-    #[cfg(any(ss_ipc, ss_ports, ss_driver, ss_dynamic))]
+    #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
     fn output_word(&self, id: usize, frame: usize, addr: usize) -> Ss {
         if addr & 3 == 0
             && addr >= frame + 32
@@ -227,6 +241,10 @@ impl Runtime {
                 schedule();
             }
             8 => return Ok(id as u32),
+            #[cfg(ss_ports)]
+            40..=44 => return self.port_call(frame, op, a, b),
+            #[cfg(ss_lifecycle)]
+            48..=53 => return self.control_call(frame, op, a, b),
             #[cfg(ss_dynamic)]
             32..=38 => return self.dynamic_call(frame, op, a, b),
             #[cfg(ss_ipc)]
@@ -292,7 +310,7 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) {
     if !rt.saved[rt.actual].check(psp, exc) {
         fatal(0x102);
     }
-    #[cfg(any(ss_ipc, ss_ports, ss_driver, ss_dynamic))]
+    #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
     {
         let alignment = (read(psp + 28) >> 9 & 1) as usize * 4;
         rt.saved[rt.actual].user_sp = psp + if exc & 16 == 0 { 104 } else { 32 } + alignment;
@@ -303,6 +321,8 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) {
 #[no_mangle]
 extern "C" fn ss_arch_tick() {
     let rt = unsafe { &mut *RUNTIME.0.get() };
+    #[cfg(ss_ports)]
+    rt.apps.advance(1);
     if rt.core.advance(1).is_err() {
         fatal(0x103);
     }

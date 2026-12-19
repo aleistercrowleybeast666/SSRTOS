@@ -1,0 +1,59 @@
+version = 1
+name = "component_probe"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "supervisor"
+sources = ["check.c"]
+supervises = ["sensor"]
+ports = [
+  { name = "latest", direction = "Input", data_type = "u32", accepts = ["State"] },
+  { name = "logged", direction = "Input", data_type = "u32", accepts = ["Queue"] }
+]
+threads = [{entry="Monitor_Run", priority=1, stack_bytes=2048}]
+
+[[apps]]
+name = "sensor"
+sources = ["sensor.c"]
+ports = [{name="sample", direction="Output", data_type="u32", accepts=["State","Queue"]}]
+threads = [{entry="Sensor_Run", priority=4, stack_bytes=2048}]
+
+[[apps]]
+name = "recorder"
+sources = ["record.rs"]
+ports = [
+  {name="input", direction="Input", data_type="u32", accepts=["Queue"]},
+  {name="echo", direction="Output", data_type="u32", accepts=["Queue"]}
+]
+threads = [{entry="record_main", priority=6, stack_bytes=2048}]
+
+[[topics]]
+name = "measures"
+source = "sensor.sample"
+
+[[connections]]
+from = "sensor.sample"
+to = "supervisor.latest"
+channel = "State"
+shared = true
+capacity = 1
+max_age_ticks = 50
+
+[[connections]]
+from = "@measures"
+to = "recorder.input"
+channel = "Queue"
+capacity = 1
+
+[[connections]]
+from = "recorder.echo"
+to = "supervisor.logged"
+channel = "Queue"
+capacity = 2

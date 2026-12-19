@@ -43,6 +43,13 @@ impl Resources {
             threads: Slots::new(Domain::Thread),
         }
     }
+    #[cfg(ss_lifecycle)]
+    pub(super) fn reset(&mut self, owner: u8) {
+        self.heap.reclaim(owner);
+        self.threads.reclaim(owner);
+        self.objects.reclaim(owner);
+        clear(LIMITS[owner as usize].bank);
+    }
     pub(super) fn on_exit(&mut self, id: usize, owner: u8) -> Ss {
         self.objects.abandon(id as u8);
         if id >= STATIC_COUNT {

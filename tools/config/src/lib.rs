@@ -156,6 +156,8 @@ pub struct Application {
     #[serde(default)]
     pub shell_control: bool,
     #[serde(default)]
+    pub supervises: Vec<String>,
+    #[serde(default)]
     pub inputs_require: String,
     #[serde(default)]
     pub outputs_ensure: String,

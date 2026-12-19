@@ -187,6 +187,13 @@
             "type": "string"
           }
         },
+        "supervises": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "threads": {
           "default": [],
           "type": "array",

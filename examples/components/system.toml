@@ -1,0 +1,32 @@
+version = 1
+name = "components"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+recovery = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "sensor"
+sources = ["sensor.c"]
+ports = [{name = "sample", direction = "Output", data_type = "u32", accepts = ["State", "Queue"]}]
+threads = [{entry = "Sensor_Run", priority = 5, stack_bytes = 1024}]
+
+[[apps]]
+name = "filter"
+sources = ["filter.rs"]
+ports = [{name = "reading", direction = "Input", data_type = "u32", accepts = ["State", "Queue"]}]
+threads = [{entry = "filter_main", priority = 8, stack_bytes = 1536}]
+
+[[connections]]
+from = "sensor.sample"
+to = "filter.reading"
+channel = "State"
+capacity = 1
+max_age_ticks = 50
+shared = true

@@ -1,5 +1,7 @@
+mod apps;
 mod build;
 mod gen;
+mod project;
 use serde_json::{json, Value};
 use ss_config::Project;
 use std::{
@@ -37,13 +39,19 @@ fn execute(args: &[String]) -> Fallible<Value> {
     let command = args.first().map(String::as_str).unwrap_or("help");
     let dir = args.get(1).map(Path::new).unwrap_or(Path::new("."));
     match command {
+        "new" => project::create(
+            &sdk()?,
+            dir,
+            args.get(2).map(String::as_str).unwrap_or("minimal"),
+        ),
+        "clean" => project::clean(dir),
         "doctor" => Ok(
             json!({"sdk":sdk()?,"rustc":version("rustc"),"cargo":version("cargo"),
             "arm":version("arm-none-eabi-gcc"),"qemu":version("qemu-system-arm"),"lean":version("lean")}),
         ),
-        "help" | "--help" | "-h" => {
-            Ok(json!({"usage":"ss doctor | validate | generate | build | test [project] [--json]"}))
-        }
+        "help" | "--help" | "-h" => Ok(
+            json!({"usage":"ss new <folder> [template] | doctor | configure | validate | generate | build | test | clean [project] [--json]"}),
+        ),
         "validate" | "configure" => {
             let p = Project::read(dir)?;
             Ok(serde_json::to_value(p)?)

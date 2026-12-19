@@ -60,3 +60,15 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |ss_comm_object_apply_try(ticket,op,arg,out)|按头文件操作码读写或管理对象。定时器支持一次、周期、轮询到期次数和取消。动态互斥锁只支持非阻塞尝试与修复。空满、忙、所有者死亡均有明确状态|O(1)|
 
 释放与清零并不使保留的 C 裸指针变得安全。Standard 下调用者必须自行停止所有引用和 DMA。
+
+## 应用端口与生命周期
+
+[ss_app.h](../sdk/c/include/ss_app.h) 使用每应用的局部端口号。限线程调用，输出地址为当前线程栈上对齐对象。C 为 SsSample 的 5 个 32 位字段依次是值、序号、64 位时间低高字和发布代数。每个静态连接独立保存一份数据。State 读取不消费，Queue 按 FIFO，Event 位合并，Stream 每次一字节，Buffer 每项为 4 字节，Rpc 单个在途请求。时间超过 max_age_ticks 返回 EXPIRED，零表示关闭。共享 State 选择受控复制。
+
+|接口|行为、权限与错误|调度与上界|
+|---|---|---|
+|ss_app_port_write|输出 ID、值、报告。delivered 和 failed 的第 i 位对应连接 i。部分投递 PARTIAL，first_error 是第一个失败。没有授权路由 DENIED|非阻塞，可调度，O(线程数×连接数)|
+|ss_app_port_read_try / wait|输入 ID，read 输出样本，空 EMPTY。wait 传 timeout，醒后重读，发布者重启可能 CANCELLED|只有 wait 可睡眠和调度，O(连接数)|
+|ss_app_port_reply / collect_try|服务端输入、序号、返回值，或客户端输出、回复指针。过期序号 STALE|均立即，O(连接数)|
+|ss_app_start / stop / pause / resume / restart|目标应用 ID，要求显式监督权限，非法转换 STATE，另有操作时 BUSY|提交后触发调度，清理含线程、锁、路由和重装内存代价|
+|ss_app_status|目标 ID、状态指针，返回阶段、代数及故障计数|限监督者，立即 O(1)|

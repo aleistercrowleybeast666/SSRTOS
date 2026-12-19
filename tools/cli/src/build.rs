@@ -1,4 +1,4 @@
-use super::{Fallible, Project};
+use super::{apps, Fallible, Project};
 use serde_json::{json, Value};
 use ss_config::Mode;
 use std::{
@@ -36,10 +36,22 @@ impl Builder {
         let out = dir
             .join(".ss")
             .join(if sim { "simulation" } else { "build" });
+        let parent = dir.join(".ss");
+        if parent.exists() && parent.canonicalize()? != parent {
+            return Err("SS501 linked output parent".into());
+        }
+        if out.exists()
+            && out.read_dir()?.next().is_some()
+            && !out.join(".generated").exists()
+            && !out.join("commands.json").is_file()
+        {
+            return Err("SS501 refusing unmanaged build directory".into());
+        }
         fs::create_dir_all(&out)?;
-        if !out.canonicalize()?.starts_with(&dir) {
+        if out.canonicalize()? != out {
             return Err("SS501 output outside project".into());
         }
+        fs::write(out.join(".generated"), "SSRTOS/1\n")?;
         Ok(Self {
             dir,
             root: root.to_owned(),
@@ -57,6 +69,8 @@ impl Builder {
         let mut objects = String::new();
         let mut notes = 0;
         declarations += &super::gen::ipc(&self.p, &self.out)?;
+        apps::headers(&self.p, &self.out)?;
+        declarations += &apps::tables(&self.p);
         let mut count = 0;
         let mut stacks = 0;
         for (app, a) in sys.apps.iter().enumerate() {
@@ -106,7 +120,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             .replace("@FLASH_BYTES@", &hw.flash_bytes.to_string())
             .replace("@RAM_BYTES@", &hw.ram_bytes.to_string())
             .replace("@MSP_BYTES@", "4096");
-        fs::write(self.out.join("link.ld"), script)?;
+        fs::write(self.out.join("link.ld"), apps::layout(&self.p, script))?;
         Ok(())
     }
     fn run(&mut self, tool: &str, args: &[String]) -> Fallible<String> {
@@ -116,7 +130,20 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 .collect(),
         );
         write_json(&self.out.join("commands.json"), &self.commands)?;
-        let result = Command::new(tool)
+        let mut command = Command::new(tool);
+        if tool == "rustc" {
+            if let Some(id) = args
+                .get(3)
+                .and_then(|n| n.strip_prefix("user_"))
+                .and_then(|n| n.split('_').next())
+            {
+                command.env(
+                    "SS_APP_CONFIG",
+                    text(&self.out.join(format!("app_{id}/config.rs"))),
+                );
+            }
+        }
+        let result = command
             .current_dir(&self.out)
             .args(args)
             .env("SS_BINDINGS", text(&self.out.join("bindings.rs")))
@@ -163,6 +190,17 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             "-o".into(),
             format!("lib{name}.{}", if runtime { "a" } else { "rlib" }),
         ];
+        if runtime {
+            for (active, feature) in [
+                (apps::enabled(&self.p), "ss_apps"),
+                (apps::lifecycle(&self.p), "ss_lifecycle"),
+                (apps::ports(&self.p), "ss_ports"),
+            ] {
+                if active {
+                    flags.extend(["--cfg".into(), feature.into()]);
+                }
+            }
+        }
         if runtime && self.p.system.apps.iter().any(|a| a.dynamic.is_some()) {
             flags.extend(["--cfg".into(), "ss_dynamic".into()]);
         }
@@ -214,6 +252,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let mut objects = vec![];
         for file in ["entry", "syscalls"] {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
+            if apps::ports(&self.p) {
+                a.push("-DSS_PORTS".into());
+            }
+            if apps::lifecycle(&self.p) {
+                a.push("-DSS_LIFECYCLE".into());
+            }
             if apps.iter().any(|a| a.dynamic.is_some()) {
                 a.push("-DSS_DYNAMIC".into());
             }
@@ -258,6 +302,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 false,
             )?;
             rust_deps.push("ss_dynamic".into());
+        }
+        if apps::enabled(&self.p) {
+            self.rust("ss_app", &root.join("app/src/lib.rs"), &["ss_core"], false)?;
+            rust_deps.push("ss_app".into());
         }
         let mut sdk_built = false;
         for (ai, app) in apps.iter().enumerate() {

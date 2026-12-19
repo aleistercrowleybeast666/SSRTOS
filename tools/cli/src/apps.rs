@@ -1,0 +1,112 @@
+use super::Fallible;
+use ss_config::{Project, Recovery};
+use std::fs;
+use std::path::Path;
+
+pub fn lifecycle(p: &Project) -> bool {
+    p.system
+        .apps
+        .iter()
+        .any(|a| !a.supervises.is_empty() || a.shell_control || a.recovery == Recovery::RestartApp)
+}
+pub fn ports(p: &Project) -> bool {
+    !p.system.connections.is_empty()
+}
+pub fn enabled(p: &Project) -> bool {
+    lifecycle(p) || ports(p)
+}
+
+pub fn tables(p: &Project) -> String {
+    if !enabled(p) {
+        return String::new();
+    }
+    let apps = &p.system.apps;
+    let mut src = format!("const APP_COUNT:usize={};\n", apps.len());
+    if lifecycle(p) {
+        let mut access = String::new();
+        let mut memory = String::new();
+        for (i, a) in apps.iter().enumerate() {
+            let mut mask = 0u32;
+            for (j, b) in apps.iter().enumerate() {
+                if a.supervises.contains(&b.name) {
+                    mask |= 1 << j;
+                }
+            }
+            access += &format!("{mask},");
+            src+=&format!("extern \"C\" {{ static mut __a{i}_ds:u8; static mut __a{i}_de:u8; static __a{i}_load:u8;
+                static mut __a{i}_bs:u8; static mut __a{i}_be:u8; }}\n");
+            memory+=&format!("apps::Memory{{data:core::ptr::addr_of_mut!(__a{i}_ds),end:core::ptr::addr_of_mut!(__a{i}_de),
+                load:core::ptr::addr_of!(__a{i}_load),bss:core::ptr::addr_of_mut!(__a{i}_bs),zero_end:core::ptr::addr_of_mut!(__a{i}_be)}},\n");
+        }
+        src+=&format!("const CONTROL:[u32;APP_COUNT]=[{access}];\nconst MEMORY:[apps::Memory;APP_COUNT]=[{memory}];\n");
+    }
+    if ports(p) {
+        let endpoint = |path: &str| {
+            let (a, port) = p.port(path).expect("validated endpoint");
+            let ai = apps.iter().position(|v| v.name == a.name).unwrap();
+            let pi = a.ports.iter().position(|v| v.name == port.name).unwrap();
+            (ai, pi)
+        };
+        let mut offset = 0;
+        let mut routes = String::new();
+        for c in &p.system.connections {
+            let (writer, source) = endpoint(p.source(&c.from).unwrap());
+            let (reader, target) = endpoint(&c.to);
+            routes+=&format!("ss_app::Route{{writer:{writer},source:{source},reader:{reader},target:{target},offset:{offset},
+                capacity:{},mode:ss_app::Mode::{:?},policy:ss_app::Policy::{:?},max_age:{}}},\n",
+                c.capacity,c.channel,c.overflow,c.max_age_ticks);
+            offset += u32::from(c.capacity);
+        }
+        src+=&format!("const ROUTE_COUNT:usize={};\nconst PORT_WORDS:usize={offset};\nstatic ROUTES:[ss_app::Route;ROUTE_COUNT]=[{routes}];\n",p.system.connections.len());
+    }
+    src
+}
+
+pub fn layout(p: &Project, script: String) -> String {
+    if !lifecycle(p) {
+        return script;
+    }
+    let mut data = String::new();
+    let mut bss = String::new();
+    let mut symbols = String::new();
+    for i in 0..p.system.apps.len() {
+        data +=
+            &format!(" . = ALIGN(8); __a{i}_ds = .; *user_{i}_*.o(.data .data.*) __a{i}_de = .;\n");
+        bss += &format!(
+            " . = ALIGN(8); __a{i}_bs = .; *user_{i}_*.o(.bss .bss.* COMMON) __a{i}_be = .;\n"
+        );
+        symbols += &format!("__a{i}_load = LOADADDR(.data) + __a{i}_ds - ADDR(.data);\n");
+    }
+    script
+        .replace("__data_start = .;", &format!("__data_start = .;\n{data}"))
+        .replace("__bss_start = .;", &format!("__bss_start = .;\n{bss}"))
+        + &symbols
+}
+
+pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
+    for (i, a) in p.system.apps.iter().enumerate() {
+        let app = dir.join(format!("app_{i}"));
+        let header = app.join("ss_config.h");
+        let mut rust = fs::read_to_string(app.join("config.rs"))?;
+        let mut c = String::new();
+        let mut constant = |prefix: &str, name: &str, value: usize| {
+            let n = format!("{prefix}_{}", name.to_ascii_uppercase());
+            c += &format!("#define SS_{n} UINT16_C({value})\n");
+            rust += &format!("pub const {n}:u16={value};\n");
+        };
+        for (pi, port) in a.ports.iter().enumerate() {
+            constant("PORT", &port.name, pi);
+        }
+        for (j, peer) in p.system.apps.iter().enumerate() {
+            if a.supervises.contains(&peer.name) {
+                constant("APP", &peer.name, j);
+            }
+        }
+        fs::write(
+            &header,
+            fs::read_to_string(&header)?.replace("#endif", &(c + "#endif")),
+        )?;
+        fs::write(app.join("config.rs"), rust)?;
+    }
+    Ok(())
+}

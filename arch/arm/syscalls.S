@@ -159,3 +159,75 @@ ss_comm_object_apply_try:
     svc #1
     bx lr
 #endif
+
+#ifdef SS_PORTS
+.global ss_app_port_write
+.thumb_func
+ss_app_port_write:
+    mov.w r12, #40
+    svc #1
+    bx lr
+.global ss_app_port_read_try
+.thumb_func
+ss_app_port_read_try:
+    mov.w r12, #41
+    svc #1
+    bx lr
+.global ss_app_port_wait
+.thumb_func
+ss_app_port_wait:
+    mov.w r12, #42
+    svc #1
+    bx lr
+.global ss_app_port_reply
+.thumb_func
+ss_app_port_reply:
+    mov.w r12, #43
+    svc #1
+    bx lr
+.global ss_app_port_collect_try
+.thumb_func
+ss_app_port_collect_try:
+    mov.w r12, #44
+    svc #1
+    bx lr
+#endif
+
+#ifdef SS_LIFECYCLE
+.global ss_app_start
+.thumb_func
+ss_app_start:
+    mov.w r12, #48
+    svc #1
+    bx lr
+.global ss_app_stop
+.thumb_func
+ss_app_stop:
+    mov.w r12, #49
+    svc #1
+    bx lr
+.global ss_app_pause
+.thumb_func
+ss_app_pause:
+    mov.w r12, #50
+    svc #1
+    bx lr
+.global ss_app_resume
+.thumb_func
+ss_app_resume:
+    mov.w r12, #51
+    svc #1
+    bx lr
+.global ss_app_restart
+.thumb_func
+ss_app_restart:
+    mov.w r12, #52
+    svc #1
+    bx lr
+.global ss_app_status
+.thumb_func
+ss_app_status:
+    mov.w r12, #53
+    svc #1
+    bx lr
+#endif

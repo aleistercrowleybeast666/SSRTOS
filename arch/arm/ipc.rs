@@ -50,6 +50,24 @@ impl Objects {
         }
         Ok(())
     }
+    #[cfg(ss_lifecycle)]
+    pub(super) fn reset(&mut self, owner: u8) -> Ss {
+        for d in IPC {
+            if d.owner == owner {
+                match d.kind {
+                    Kind::Semaphore => self.sem[d.slot] = SEM_INIT[d.slot],
+                    Kind::Mutex => self.locks.reset(d.slot)?,
+                    Kind::Queue => {
+                        self.head[d.slot] = 0;
+                        self.len[d.slot] = 0;
+                        self.words[d.offset..d.offset + d.capacity].fill(0);
+                    }
+                    Kind::Event => self.flags[d.slot] = Flags::new(),
+                }
+            }
+        }
+        Ok(())
+    }
     fn push(&mut self, d: Def, value: u32) {
         let tail = (self.head[d.slot] + self.len[d.slot]) % d.capacity;
         self.words[d.offset + tail] = value;

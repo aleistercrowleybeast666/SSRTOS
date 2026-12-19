@@ -228,6 +228,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-app"
+version = "0.1.0"
+dependencies = [
+ "ss-core",
+]
+
+[[package]]
 name = "ss-cli"
 version = "0.1.0"
 dependencies = [

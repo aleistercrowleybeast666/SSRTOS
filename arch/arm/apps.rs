@@ -1,0 +1,253 @@
+use super::*;
+#[cfg(ss_ports)]
+use ss_app::Fabric;
+#[cfg(ss_lifecycle)]
+use ss_app::{Action, Hazards};
+use ss_app::{Life, Phase};
+
+#[cfg(ss_lifecycle)]
+pub(super) struct Memory {
+    pub data: *mut u8,
+    pub end: *mut u8,
+    pub load: *const u8,
+    pub bss: *mut u8,
+    pub zero_end: *mut u8,
+}
+#[cfg(ss_lifecycle)]
+impl Memory {
+    fn restore(&self) {
+        // Linker symbols delimit non-overlapping, privileged image regions.
+        unsafe {
+            core::ptr::copy_nonoverlapping(
+                self.load,
+                self.data,
+                self.end as usize - self.data as usize,
+            );
+            core::ptr::write_bytes(self.bss, 0, self.zero_end as usize - self.bss as usize);
+        }
+    }
+}
+pub(super) struct Applications {
+    pub(super) life: [Life; APP_COUNT],
+    #[cfg(ss_lifecycle)]
+    pub(super) pending: Option<(u8, Action)>,
+    #[cfg(ss_ports)]
+    pub(super) ports: Fabric<ROUTE_COUNT, PORT_WORDS>,
+    #[cfg(ss_ports)]
+    time: u64,
+}
+impl Applications {
+    pub(super) const fn new() -> Self {
+        Self {
+            life: [Life::running(); APP_COUNT],
+            #[cfg(ss_lifecycle)]
+            pending: None,
+            #[cfg(ss_ports)]
+            ports: Fabric::new(&ROUTES),
+            #[cfg(ss_ports)]
+            time: 0,
+        }
+    }
+    pub(super) fn eligible(&self) -> u32 {
+        let mut mask = 0;
+        for (id, t) in THREADS.iter().enumerate() {
+            if self.life[t.app as usize].phase() == Phase::Running {
+                mask |= 1 << id;
+            }
+        }
+        mask
+    }
+    #[cfg(ss_ports)]
+    pub(super) fn advance(&mut self, elapsed: u32) {
+        self.time = self.time.saturating_add(u64::from(elapsed));
+    }
+    #[cfg(ss_ports)]
+    fn receivers(&self) -> u32 {
+        self.life.iter().enumerate().fold(0, |m, (i, a)| {
+            if matches!(a.phase(), Phase::Running | Phase::Paused) {
+                m | (1 << i)
+            } else {
+                m
+            }
+        })
+    }
+}
+
+impl Runtime {
+    fn check_words(&self, frame: usize, addr: u32, words: u32) -> Ss {
+        self.output_word(self.actual, frame, addr as usize)?;
+        self.output_word(
+            self.actual,
+            frame,
+            addr.checked_add(4 * (words - 1)).ok_or(SsResult::Denied)? as usize,
+        )
+    }
+    #[cfg(ss_ports)]
+    fn wake_ports(&mut self, mask: u32, why: Wake) -> Ss {
+        for id in 0..THREAD_COUNT as u8 {
+            for i in 0..ROUTE_COUNT {
+                if mask & (1 << i) != 0 && self.core.thread(id)?.waiting_for(0x400 + i as u16) {
+                    self.core.wake(id, why)?;
+                    break;
+                }
+            }
+        }
+        Ok(())
+    }
+    #[cfg(ss_ports)]
+    pub(super) fn port_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
+        let id = self.actual;
+        let app = THREADS[id].app;
+        let port = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        let now = self.apps.time;
+        match op {
+            40 => {
+                let ptr = read(frame + 8);
+                self.check_words(frame, ptr, 3)?;
+                let generation = self.apps.life[app as usize].generation();
+                let receivers = self.apps.receivers();
+                let result = self
+                    .apps
+                    .ports
+                    .publish(app, port, b, now, generation, receivers);
+                write(ptr as usize, result.delivered);
+                write(ptr as usize + 4, result.failed);
+                write(ptr as usize + 8, result.first_error as u32);
+                self.wake_ports(result.delivered, Wake::Signalled)?;
+                if result.delivered != 0 {
+                    schedule();
+                }
+                result.status()?;
+            }
+            41 | 44 => {
+                self.check_words(frame, b, 5)?;
+                let msg = if op == 41 {
+                    self.apps.ports.take(app, port, now)?
+                } else {
+                    self.apps.ports.collect(app, port, now)?
+                };
+                for (i, value) in [
+                    msg.value,
+                    msg.sequence,
+                    msg.timestamp as u32,
+                    (msg.timestamp >> 32) as u32,
+                    msg.generation,
+                ]
+                .iter()
+                .enumerate()
+                {
+                    write(b as usize + 4 * i, *value);
+                }
+            }
+            42 => {
+                if !self.apps.ports.ready(app, port)? {
+                    let key = 0x400 + self.apps.ports.input(app, port)? as u16;
+                    self.core.wait(id as u8, key, b)?;
+                    self.saved[id].pending = frame;
+                    schedule();
+                }
+            }
+            43 => self.apps.ports.reply(app, port, b, read(frame + 8), now)?,
+            _ => return Err(SsResult::Unsupported),
+        }
+        Ok(0)
+    }
+
+    #[cfg(ss_lifecycle)]
+    pub(super) fn control_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
+        let target = a as usize;
+        let caller = THREADS[self.actual].app as usize;
+        let life = *self.apps.life.get(target).ok_or(SsResult::Invalid)?;
+        if CONTROL[caller] & (1 << target) == 0 {
+            return Err(SsResult::Denied);
+        }
+        if op == 53 {
+            self.check_words(frame, b, 3)?;
+            write(b as usize, life.phase() as u32);
+            write(b as usize + 4, life.generation());
+            write(b as usize + 8, life.faults());
+            return Ok(0);
+        }
+        let action = match op {
+            48 => Action::Start,
+            49 => Action::Stop,
+            50 => Action::Pause,
+            51 => Action::Resume,
+            52 => Action::Restart,
+            _ => return Err(SsResult::Unsupported),
+        };
+        self.request_control(target as u8, action)?;
+        Ok(0)
+    }
+    #[cfg(ss_lifecycle)]
+    pub(super) fn request_control(&mut self, target: u8, action: Action) -> Ss {
+        if self.apps.pending.is_some() {
+            return Err(SsResult::Busy);
+        }
+        if !self
+            .apps
+            .life
+            .get(target as usize)
+            .ok_or(SsResult::Invalid)?
+            .permits(action)
+        {
+            return Err(SsResult::State);
+        }
+        self.apps.pending = Some((target, action));
+        schedule();
+        Ok(())
+    }
+    /// Runs only on the kernel stack, never inside an application callback.
+    #[cfg(ss_lifecycle)]
+    pub(super) fn finish_control(&mut self) -> Ss {
+        let Some((app, action)) = self.apps.pending.take() else {
+            return Ok(());
+        };
+        let index = app as usize;
+        self.apps.life[index].begin(action, Hazards::default())?;
+        if matches!(action, Action::Stop | Action::Restart) {
+            for (i, t) in THREADS.iter().enumerate() {
+                if t.app != app {
+                    continue;
+                }
+                let id = i as u8;
+                if self.core.thread(id)?.state() != ss_kernel::State::Dormant {
+                    #[cfg(ss_ipc)]
+                    self.ipc.abandon(&mut self.core, id)?;
+                    self.core.remove(id)?;
+                }
+                if t.notify != NONE {
+                    self.notes[t.notify as usize] = Notification::new();
+                }
+                self.saved[i].pending = 0;
+            }
+            #[cfg(ss_ports)]
+            {
+                let invalid = self.apps.ports.reset_app(app);
+                self.wake_ports(invalid, Wake::Cancelled)?;
+            }
+            #[cfg(ss_ipc)]
+            self.ipc.reset(app)?;
+            #[cfg(ss_dynamic)]
+            self.dynamic.reset(app);
+            self.apps.life[index].cleaned(action == Action::Restart)?;
+        }
+        if self.apps.life[index].phase() == Phase::Starting {
+            MEMORY[index].restore();
+            for (i, t) in THREADS.iter().enumerate() {
+                if t.app != app {
+                    continue;
+                }
+                let base = self.saved[i].low;
+                self.saved[i].init(base, t.stack_bytes, t.entry);
+                #[cfg(ss_dynamic)]
+                if i >= STATIC_COUNT {
+                    continue;
+                }
+                self.core.start(i as u8, app, t.priority, t.threshold)?;
+            }
+            self.apps.life[index].initialized()?;
+        }
+        Ok(())
+    }
+}

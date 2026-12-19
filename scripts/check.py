@@ -24,7 +24,7 @@ def main():
     run("cargo", "build", "--locked", "-p", "ss-cli")
     cli = ROOT / "target/debug/ss"
     run(cli, "build", "examples/minimal")
-    for fixture in ("f407", "ipc", "dynamic"):
+    for fixture in ("f407", "ipc", "dynamic", "components"):
         run(cli, "test", f"tests/simulation/{fixture}")
     image = ROOT / "examples/minimal/.ss/build/firmware.elf"
     symbols = run("arm-none-eabi-nm", image, capture_output=True, text=True).stdout

@@ -287,6 +287,27 @@ impl Project {
             }
             bytes += min.max(u64::from(a.ram_bytes));
             flash_bytes += u64::from(a.flash_bytes);
+            if a.supervises
+                .iter()
+                .any(|peer| peer == &a.name || !s.apps.iter().any(|b| &b.name == peer))
+            {
+                return Err(error(
+                    "SS323",
+                    format!("{field}.supervises"),
+                    "unknown or self-directed supervisor edge",
+                ));
+            }
+            if s.build.lto
+                && (a.shell_control
+                    || !a.supervises.is_empty()
+                    || a.recovery == Recovery::RestartApp)
+            {
+                return Err(error(
+                    "SS324",
+                    "build.lto",
+                    "application reinitialization requires independent data sections, disable LTO",
+                ));
+            }
             let mut ipc_names = BTreeSet::new();
             for (j, obj) in a.ipc.iter().enumerate() {
                 ipc_count += 1;
@@ -367,6 +388,14 @@ impl Project {
             }
         }
         let mut inputs = BTreeSet::new();
+        let mut clients = BTreeSet::new();
+        if s.connections.len() > 32 || s.apps.iter().any(|a| a.ports.len() > 256) {
+            return Err(error(
+                "SS325",
+                "connections",
+                "V1 allows 32 routes and 256 ports per application",
+            ));
+        }
         for (i, c) in s.connections.iter().enumerate() {
             let field = format!("connections[{i}]");
             let src = self.source(&c.from).and_then(|p| self.port(p));
@@ -382,7 +411,13 @@ impl Project {
                 || !inputs.insert(&c.to)
                 || c.capacity == 0
                 || c.max_age_ticks > MAX_INTERVAL
-                || (matches!(c.channel, Channel::State | Channel::Event) && c.capacity != 1)
+                || (matches!(c.channel, Channel::State | Channel::Event | Channel::Rpc)
+                    && c.capacity != 1)
+                || (c.channel == Channel::Rpc && !clients.insert(self.source(&c.from)))
+                || (c.channel == Channel::Stream && out.data_type != "u8")
+                || (c.channel == Channel::Buffer && out.data_type != "bytes4")
+                || (!matches!(c.channel, Channel::Stream | Channel::Buffer)
+                    && out.data_type != "u32")
                 || (c.shared && c.channel != Channel::State)
                 || (protected && c.overflow == Overflow::Block)
             {
@@ -392,6 +427,14 @@ impl Project {
                     "contract, capacity, single-writer or blocking policy violation",
                 ));
             }
+        }
+        let payload: u64 = s
+            .connections
+            .iter()
+            .map(|c| u64::from(c.capacity) * 24)
+            .sum();
+        if payload + bytes > u64::from(h.ram_bytes) {
+            return Err(error("SS326", "connections", "message storage exceeds RAM"));
         }
         let mut commands = BTreeSet::new();
         for cmd in &s.commands {
