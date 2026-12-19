@@ -41,6 +41,11 @@ def main():
     for action in ("flash", "monitor", "debug"):
         run("python", "tests/hardware/runner.py", action, "tests/hardware/f407")
     run(cli, "build", "examples/shell")
+    parser = ROOT / "target" / ("shell-bounds.exe" if os.name == "nt" else "shell-bounds")
+    run("gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Isdk/c/include",
+        "-Iexamples/shell/.ss/build/app_0", "tests/host/shell_bounds.c",
+        "sdk/c/src/ss_shell.c", "-o", parser)
+    run(parser)
     run("python", "tests/simulation/uart_shell.py")
     run(cli, "build", "examples/comprehensive")
     run("python", "tests/simulation/uart_loop.py")

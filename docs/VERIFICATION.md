@@ -74,3 +74,11 @@ python tests/host/incremental.py
 * impact.json 区分直接变更、依赖传播、需要全量检查的全局变更、映像变化和复查范围。缺失基线、命令和工具变化、SDK 或硬件变化、不可归属的输入及全局资源变化会扩大复查。构建前的 impact 只能预估，未检查尚未生成的产物。构建后的报告增加二进制对照。
 * report.json 中 contracts 逐应用列出资源、接口、时效、故障策略和假设。contract_complete、hardware_verified 和 verified_protected 均为 false。当前执行完整重建与全部强制检查，未自动复用任何历史安全结论。verify 重读清单、工具与工程，重新解码装载数据，启用 Lean 时重新执行证明。
 * 对 conditional 条目，Lean 按同帧同步释放假设检查每个作业的 WCET 与预算、一帧负载、同级和更高优先级干扰、阻塞、跨越帧数与 IRQ 和内核开销扣减。满帧还核对窗口长度总和。非满帧最小供给仍由 Rust 分析器给出，其离散算法在小规模下与穷举核对。所有计算只对输入的假设值成立。
+
+## 附加主机内存检查
+
+PowerShell 中先载入 `. .\scripts\env.ps1`，再执行 `.\scripts\setup-memory.ps1` 和 `python scripts/check_memory.py`。可分别选择 `--c-only` 或 `--rust-only`。执行日志和成功摘要在 `target/acceptance`。默认工具目录是 D 盘的 Tools\Environment。用 `SS_TOOLS` 可改根目录。
+
+- [LLVM-MinGW UCRT x64 20261215](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) 的 Clang 以 O1 打开地址与未定义行为检查。除纯 ABI 断言外，检查器还查看 PE 导入表中的 ASan、UBSan 调用。Shell 解析器使用 Shell 示例本次构建所生成的命令和文件表，用主机函数模拟 SVC。对每条有效命令分别测试容量 0 至完整响应长度加 2。输入包括 10 万条可复现的字节序列、无终止符的整行、整数上下限、时钟回绕和同一缓冲区收发。外部传感器样例穷举 16 位 SPI 帧，错误时要求保留调用者原值。
+- [Miri](https://github.com/rust-lang/miri) 使用 nightly-2025-11-18、独立的 MIRI_SYSROOT 和目标目录，测试 x86_64 和 i686 两种 Linux 数据布局。解释运行时打开 strict provenance。为限制解释开销，调度状态机执行 1024 步，时间窗口与双核窗口各 160 帧，单生产者单消费者传输 512 组，16 个发送方各置位 32 次，工作队列轮转 512 次。普通主机压力测试仍按原规模执行。
+- 解释器与主机插桩只覆盖执行到的路径。没有验证实际 MPU 配置、设备寄存器、DMA、异常入口汇编、所有并发交错或真实目标运行库。固件的发布工具链不依赖这些测试工具。

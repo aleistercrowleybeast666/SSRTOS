@@ -241,13 +241,14 @@ mod tests {
         let bell = Bell(AtomicU32::new(0));
         let flags = Signals::new();
         assert_eq!(flags.post(0, &bell), Err(SsResult::Invalid));
+        const POSTS: u32 = if cfg!(miri) { 32 } else { 1000 };
         let mut seen = 0;
         thread::scope(|s| {
             for bit in 0..16 {
                 let flags = &flags;
                 let bell = &bell;
                 s.spawn(move || {
-                    for _ in 0..1000 {
+                    for _ in 0..POSTS {
                         flags.post(1 << bit, bell).unwrap()
                     }
                 });
@@ -257,11 +258,12 @@ mod tests {
         seen |= flags.take();
         assert_eq!(seen, 65535);
         assert_eq!(flags.take(), 0);
-        assert_eq!(bell.0.load(Relaxed), 16000);
+        assert_eq!(bell.0.load(Relaxed), 16 * POSTS);
     }
 
     #[test]
-    fn concurrent_fifo_ordering_and_state_for_100k_packets() {
+    fn concurrent_fifo_ordering_and_state() {
+        const PACKETS: u32 = if cfg!(miri) { 512 } else { 100_000 };
         let mut channel = Pool::<8, 4>::new();
         let mut state = State::new(0);
         let (mut tx, mut rx) = channel.split();
@@ -269,7 +271,7 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(30);
         thread::scope(|s| {
             s.spawn(move || {
-                for i in 1u32..=100_000 {
+                for i in 1u32..=PACKETS {
                     writer.publish(i);
                     let packet = [i, !i, i.rotate_left(9), i ^ 0x98765432];
                     loop {
@@ -284,7 +286,7 @@ mod tests {
                     }
                 }
             });
-            for i in 1u32..=100_000 {
+            for i in 1u32..=PACKETS {
                 let packet = loop {
                     match rx.receive() {
                         Ok(value) => break value,
@@ -299,6 +301,6 @@ mod tests {
                 assert!(latest.load() >= i);
             }
         });
-        assert_eq!(state.load(), 100_000);
+        assert_eq!(state.load(), PACKETS);
     }
 }

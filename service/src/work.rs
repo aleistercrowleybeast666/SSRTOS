@@ -151,7 +151,8 @@ mod tests {
         for key in 0..4 {
             q.schedule(0, key, 0, 0, 1).unwrap();
         }
-        for n in 0..20_000 {
+        let rounds = if cfg!(miri) { 512 } else { 20_000 };
+        for n in 0..rounds {
             q.signal(1).unwrap();
             assert_eq!(q.take(n).unwrap().key, n as u32 % 4);
         }

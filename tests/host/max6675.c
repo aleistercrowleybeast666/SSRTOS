@@ -24,5 +24,21 @@ int main(void)
     result = SS_TIMEOUT;
     assert(Max6675_ReadQuarterDegrees(0, 0, &q2) == MAX6675_IO_ERROR);
     assert(Max6675_ReadQuarterDegrees(0, 0, NULL) == MAX6675_INVALID);
+    result = SS_OK;
+    for (frame = 0; frame <= UINT16_MAX; ++frame)
+    {
+        q2 = UINT16_MAX;
+        const Max6675ReadResult status = Max6675_ReadQuarterDegrees(0, 0, &q2);
+        if ((frame & 0x8002u) != 0 || (frame & 4u) != 0)
+        {
+            assert(status == ((frame & 0x8002u) != 0 ? MAX6675_FRAME_ERROR : MAX6675_OPEN));
+            assert(q2 == UINT16_MAX);
+        }
+        else
+        {
+            assert(status == MAX6675_OK && q2 == frame / 8u);
+        }
+    }
+    assert(Max6675_ReadQuarterDegrees(0, 0, &q2) == MAX6675_FRAME_ERROR);
     return 0;
 }

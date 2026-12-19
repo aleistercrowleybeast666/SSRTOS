@@ -85,7 +85,8 @@ fn many_frames_cannot_overspend() {
         s.activate(id).unwrap();
     }
     let mut counts = [0; 2];
-    for tick in 0..100_000 {
+    let frames = if cfg!(miri) { 160 } else { 10_000 };
+    for tick in 0..frames * 10 {
         let mask = s.eligible();
         let id = (mask != 0).then(|| mask.trailing_zeros() as usize);
         if let Some(i) = id {
@@ -99,6 +100,6 @@ fn many_frames_cannot_overspend() {
             counts = [0; 2];
         }
     }
-    assert_eq!(s.total(0).unwrap().used(), 50_000);
-    assert_eq!(s.total(1).unwrap().used(), 30_000);
+    assert_eq!(s.total(0).unwrap().used(), frames * 5);
+    assert_eq!(s.total(1).unwrap().used(), frames * 3);
 }

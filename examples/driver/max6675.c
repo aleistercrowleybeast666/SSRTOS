@@ -16,7 +16,7 @@ Max6675ReadResult Max6675_ReadQuarterDegrees(SsId spi, uint32_t chip_select, uin
     {
         return MAX6675_IO_ERROR;
     }
-    if ((frame & MAX6675_FIXED_ZERO_MASK) != 0)
+    if (frame > UINT16_MAX || (frame & MAX6675_FIXED_ZERO_MASK) != 0)
     {
         return MAX6675_FRAME_ERROR;
     }

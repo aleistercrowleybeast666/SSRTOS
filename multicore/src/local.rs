@@ -386,13 +386,14 @@ mod tests {
         );
         let mut a = MAP.local(0, 0, 0, s0).unwrap();
         let mut b = MAP.local(1, 0, 0, s1).unwrap();
-        for i in 0..30_000 {
+        let frames = if cfg!(miri) { 160 } else { 10_000 };
+        for i in 0..frames * 3 {
             assert_eq!(a.scheduler().current(), (i % 3 == 0).then_some(2));
             assert_eq!(b.scheduler().current(), (i % 3 != 2).then_some(1));
             a.tick().unwrap();
             b.tick().unwrap();
         }
-        assert_eq!(a.budgets().total(2).unwrap().used(), 10000);
-        assert_eq!(b.budgets().total(1).unwrap().used(), 20000);
+        assert_eq!(a.budgets().total(2).unwrap().used(), frames);
+        assert_eq!(b.budgets().total(1).unwrap().used(), frames * 2);
     }
 }

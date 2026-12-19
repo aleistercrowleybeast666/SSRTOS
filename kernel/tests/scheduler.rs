@@ -73,7 +73,8 @@ fn timers_coalesce_missed_periods() {
 fn deterministic_state_machine_stress() {
     let mut c = CoreState::<32>::new(u32::MAX - 123, 4);
     let mut seed = 0x12345678u32;
-    for i in 0..100_000 {
+    let steps = if cfg!(miri) { 1024 } else { 100_000 };
+    for i in 0..steps {
         seed ^= seed << 13;
         seed ^= seed >> 17;
         seed ^= seed << 5;
