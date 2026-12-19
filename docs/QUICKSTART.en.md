@@ -30,6 +30,7 @@ Use a new output folder. Open [hardware.toml](../examples/components/hardware.to
 * Standard supports static allocation, optional per-application dynamic quotas and selectable memory protection. Application isolation requires enabling the relevant enforcement and platform features.
 * Protected remains a development profile. Commands require `--protected-dev` and Lean 4.19.0. The tools retain the `PROTECTED_DEV_UNVERIFIED` status. No functional-safety certification is claimed.
 * [Hardware records](../tests/hardware/results) cover selected STM32F407VE, G474RC and H743ZI fixtures. The [cycle report](PERFORMANCE_HARDWARE.md) contains samples under one workload. Establish worst-case bounds for the actual clock, memory configuration, interrupts and load before relying on a deadline.
+* `ss realtime examples/incremental` generates a conditional timing proof directly from the project settings. Add `--check` to replay it. [The model](../proof/SSRealtime.lean) computes a lower bound valid at every discrete release phase and checks a witness attaining it. A job completion proof requires declared execution, interference and blocking bounds.
 * Lean checks abstract mathematical properties and generated numeric obligations. Correctness of the compiler, exception entry, assembly and physical timing are outside the current proof.
 * For the test suite, start with `cargo test --locked --workspace`. The full `python scripts/check.py` suite also needs the other cross targets, the Espressif tools and Lean. It does not require a probe.
 

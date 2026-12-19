@@ -86,7 +86,7 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     f.add(
         "Clock",
         format!(
-            "{} % {} = 0 ∧ 0 < {} / {} ∧ {} / {} ≤ 16777216",
+            "{} % {} = 0 ∧ 2 ≤ {} / {} ∧ {} / {} ≤ 16777216",
             h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz
         ),
     );
@@ -317,7 +317,7 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     Ok(f)
 }
 
-fn audit(source: &str, log: &str) -> Fallible<BTreeMap<String, Vec<String>>> {
+pub(super) fn audit(source: &str, log: &str) -> Fallible<BTreeMap<String, Vec<String>>> {
     let mut required = BTreeSet::new();
     for line in source.lines() {
         if let Some(t) = line.trim().strip_prefix("theorem ") {
@@ -370,9 +370,11 @@ fn audit(source: &str, log: &str) -> Fallible<BTreeMap<String, Vec<String>>> {
     Ok(results)
 }
 
-pub(super) fn run(builder: &mut Builder) -> Fallible<Value> {
-    let facts = facts(&builder.p, builder.sim)?;
-    let base = fs::read_to_string(builder.root.join("proof/SSProof.lean"))?;
+pub(super) fn model(root: &std::path::Path, id: &str) -> Fallible<String> {
+    let base = fs::read_to_string(root.join("proof").join(format!("{id}.lean")))?;
+    if !base.starts_with("import Std\n") {
+        return Err("SS421 unexpected proof prelude".into());
+    }
     for word in base.split(|c: char| !c.is_alphanumeric() && c != '_') {
         if matches!(
             word,
@@ -381,7 +383,23 @@ pub(super) fn run(builder: &mut Builder) -> Fallible<Value> {
             return Err(format!("SS421 forbidden declaration or tactic {word}").into());
         }
     }
-    let source = base + &facts.source();
+    Ok(base)
+}
+
+fn evidence_source(root: &std::path::Path, p: &Project, facts: &Facts) -> Fallible<String> {
+    let mut source = model(root, "SSProof")? + &facts.source();
+    let timing = crate::realtime::certificate(p, &analysis::timing(p))?;
+    if !timing.text.is_empty() {
+        let rt = model(root, "SSRealtime")?;
+        source.push_str(rt.trim_start_matches("import Std\n"));
+        source.push_str(&timing.text);
+    }
+    Ok(source)
+}
+
+pub(super) fn run(builder: &mut Builder) -> Fallible<Value> {
+    let facts = facts(&builder.p, builder.sim)?;
+    let source = evidence_source(&builder.root, &builder.p, &facts)?;
     fs::write(builder.out.join("Evidence.lean"), &source)?;
     let path = builder.out.join("lean.log");
     let output = match builder.run(
@@ -416,8 +434,7 @@ pub(super) fn recheck(
     p: &Project,
     sim: bool,
 ) -> Fallible<usize> {
-    let model = fs::read_to_string(root.join("proof/SSProof.lean"))?;
-    let expected = model + &facts(p, sim)?.source();
+    let expected = evidence_source(root, p, &facts(p, sim)?)?;
     if fs::read_to_string(out.join("Evidence.lean"))? != expected {
         return Err("SS422 stale configuration certificate".into());
     }

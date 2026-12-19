@@ -172,7 +172,10 @@ impl Project {
         }
         if k.tick_hz == 0
             || !h.cpu_hz.is_multiple_of(k.tick_hz)
-            || !(1..=0x1000000).contains(&(h.cpu_hz / k.tick_hz))
+            // RELOAD=0 never produces the 1-to-0 transition.
+            || !(2..=0x1000000).contains(&(h.cpu_hz / k.tick_hz))
+            || k.irq_bound_ticks.is_some_and(|v| v > MAX_INTERVAL)
+            || k.overhead_ticks.is_some_and(|v| v > MAX_INTERVAL)
             || k.quantum_ticks > MAX_INTERVAL
             || k.frame_ticks > MAX_INTERVAL
         {

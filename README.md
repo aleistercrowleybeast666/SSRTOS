@@ -61,7 +61,7 @@ ss verify .\target\my_control --simulation
 | --- | --- |
 | 开发 C 或 Rust 应用 | [应用开发](docs/APPLICATION_DEVELOPMENT.md) · [公共 API](docs/API.md) · [示例索引](examples/README.md) |
 | 配置外设或迁移新板 | [配置文件](docs/CONFIGURATION.md) · [驱动](docs/DRIVER_DEVELOPMENT.md) · [移植](docs/PORTING.md) |
-| 检查权限和时限 | [Protected](docs/PROTECTED.md) · [Lean 4](proof/SSProof.lean) · [证据说明](docs/VERIFICATION.md) |
+| 检查权限和时限 | [Protected](docs/PROTECTED.md) · [实时性证明](docs/REALTIME.md) · [验证说明](docs/VERIFICATION.md) |
 | 复现实验 | [台架脚本](tests/hardware/README.md) · [性能报告](docs/PERFORMANCE_HARDWARE.md) · [已知问题](docs/KNOWN_ISSUES.md) |
 
 ## 当前验证范围

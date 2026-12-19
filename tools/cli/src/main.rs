@@ -18,6 +18,7 @@ mod policy;
 mod port;
 mod project;
 mod proof;
+mod realtime;
 mod services;
 mod smoke;
 use serde_json::{json, Value};
@@ -163,6 +164,7 @@ ss scaffold [project] [--apply]                   create missing single-source a
 ss migrate [project] [--apply]                    v0 to v1, default preview
 ss generate | build | test [project] [--protected-dev]
 ss analyze | verify | report | impact [project] [--simulation] [--protected-dev]
+ss realtime [project] [--check] [--strict]        prove or replay discrete timing contracts
 ss import-ioc <file.ioc> [project] [--mcu <part>] [--enable A,B] [--out <new.toml> | --apply]
 ss port new <folder> [--mcu <part>] [--level pcb|part|family|arch]
 ss port inspect | generate | check | test | report [project] [--svd <file>]
@@ -214,6 +216,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
             return bench::run(&sdk()?, command, list, structured)
         }
         "port" => return port::run(&sdk()?, list),
+        "realtime" => return realtime::run(&sdk()?, list),
         "doctor" => Args::parse(list, &["--strict"], &[], 0, 0)?,
         "new" => Args::parse(list, &[], &[], 1, 2)?,
         "catalog" => Args::parse(list, &[], &[], 0, 0)?,

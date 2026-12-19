@@ -9,11 +9,11 @@ fn overlap(start: u64, end: u64, lo: u64, hi: u64) -> u64 {
 /// Minimum gross supply over every possible start phase. For the partial
 /// frame, intersection length is piecewise linear with breakpoints when the
 /// start or end of the interval coincides with a window edge.
-pub fn supply(frame: u32, windows: &[Window], owner: &str, span: u32) -> u64 {
+pub fn minimum(frame: u32, windows: &[Window], owner: &str, span: u32) -> (u64, u32) {
     let f = u64::from(frame);
     let span = u64::from(span);
     if f == 0 {
-        return span;
+        return (span, 0);
     }
     let tail = span % f;
     let slots: Vec<_> = windows
@@ -25,7 +25,7 @@ pub fn supply(frame: u32, windows: &[Window], owner: &str, span: u32) -> u64 {
         })
         .collect();
     let full = span / f * slots.iter().map(|(a, b)| b - a).sum::<u64>();
-    let mut minimum = tail;
+    let mut minimum = (tail, 0u32);
     for &(lo, hi) in &slots {
         for phase in [lo, hi, (lo + f - tail) % f, (hi + f - tail) % f] {
             let service = slots
@@ -34,13 +34,13 @@ pub fn supply(frame: u32, windows: &[Window], owner: &str, span: u32) -> u64 {
                     overlap(phase, phase + tail, a, b) + overlap(phase, phase + tail, a + f, b + f)
                 })
                 .sum::<u64>();
-            minimum = minimum.min(service);
+            minimum = minimum.min((service, (phase % f) as u32));
         }
     }
     if slots.is_empty() {
-        0
+        (0, 0)
     } else {
-        full + minimum
+        (full + minimum.0, minimum.1)
     }
 }
 pub fn timing(p: &Project) -> Value {
@@ -50,13 +50,16 @@ pub fn timing(p: &Project) -> Value {
     for app in &s.apps {
         for t in &app.threads {
             let span = t.deadline_ticks;
-            let gross = supply(k.frame_ticks, &s.windows, &app.name, span);
+            let (gross, witness) = minimum(k.frame_ticks, &s.windows, &app.name, span);
             let mut unknown = Vec::new();
             if p.chip().is_ok_and(|c| c.cores() > 1) {
                 unknown.push("inter-core IPI, atomic retry and shared-bus interference bounds");
             }
             if span == 0 || t.period_ticks == 0 {
                 unknown.push("no constrained periodic deadline");
+            }
+            if k.tickless {
+                unknown.push("variable tick intervals");
             }
             if app.dynamic.is_some() {
                 unknown.push("dynamic arrivals");
@@ -91,7 +94,10 @@ pub fn timing(p: &Project) -> Value {
                 u64::from(t.wcet_ticks.unwrap_or(0)) + u64::from(app.max_block_ticks.unwrap_or(0));
             let mut frame_load = 0u64;
             for other in &app.threads {
-                if other.period_ticks == 0 || other.wcet_ticks.is_none() {
+                if other.period_ticks == 0
+                    || other.deadline_ticks == 0
+                    || other.wcet_ticks.is_none()
+                {
                     unknown.push("peer execution or arrival bound");
                     continue;
                 }
@@ -133,7 +139,8 @@ pub fn timing(p: &Project) -> Value {
             };
             rows.push(json!({"app":app.name,"entry":t.entry,"period_ticks":t.period_ticks,"deadline_ticks":span,
                 "thread_budget_ticks":t.budget_ticks,"app_budget_ticks":app.budget_ticks,
-                "gross_supply_ticks":gross,"net_supply_if_stated_bounds_hold":net,
+                "gross_supply_ticks":gross,"minimum_phase_ticks":witness,"net_supply_if_stated_bounds_hold":net,
+                "reserve_ticks":reserve,"frame_load_ticks":frame_load,
                 "known_demand_ticks":demand,"status":result,"missing_or_unsupported":unknown}));
         }
     }
@@ -144,6 +151,27 @@ pub fn timing(p: &Project) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn long_intervals_use_wide_sums_without_unfolding_the_period() {
+        let max = 0x7fff_ffff;
+        let windows = [
+            Window {
+                app: "a".into(),
+                start_ticks: 0,
+                length_ticks: 1,
+            },
+            Window {
+                app: "a".into(),
+                start_ticks: max - 23,
+                length_ticks: 23,
+            },
+        ];
+        let (value, phase) = minimum(max, &windows, "a", max - 4);
+        assert_eq!(value, 20);
+        assert!(phase < max);
+        assert_eq!(minimum(max, &windows, "a", max), (24, 0));
+        assert_eq!(minimum(0, &[], "a", max), (u64::from(max), 0));
+    }
     #[test]
     fn supply_matches_exhaustive_integral() {
         for f in 2..=10 {
@@ -161,7 +189,13 @@ mod tests {
                         .map(|i| (i..i + span).filter(|t| mask & (1 << (t % f)) != 0).count())
                         .min()
                         .unwrap();
-                    assert_eq!(supply(f, &windows, "p", span), expected as u64);
+                    let (gross, phase) = minimum(f, &windows, "p", span);
+                    assert!(phase < f);
+                    let witnessed = (phase..phase + span)
+                        .filter(|t| mask & (1 << (t % f)) != 0)
+                        .count();
+                    assert_eq!(gross, expected as u64);
+                    assert_eq!(witnessed, expected);
                 }
             }
         }

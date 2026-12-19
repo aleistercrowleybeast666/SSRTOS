@@ -34,7 +34,7 @@ python tests/host/image_check.py
 |uniqueWindow、conditionalService|窗口掩码、tools/cli/src/analysis.rs|排序互斥、在给定需求和开销上界下的算术充分条件|
 |stopNeedsCleanup、unsafeRecoveryBlocked、restartRequiresNewGeneration、boundedRetry|app::Life、arch/arm/apps.rs、arch/arm/mpu.rs|生命周期转移与重试上界，依赖实际清理、硬件停止和镜像恢复正确|
 
-每个 Protected 工程附带分区对齐、栈、标识范围、时钟、授权、单输入单写者、路由契约、窗口及预算的**配置数值检查**。配置到整数的映射、最小供应算法和分析器本身仍在可信边界。报告中 conditional 仅适用于所列前提，unknown 必须按未证明处理。WCET、ISR、阻塞和内核开销若由工程提供，只验证数值约束，绝不据此把物理上界标为已证。调度测试、故障注入和时钟测量都不是机器码精化证明。
+每个 Protected 工程附带分区对齐、栈、标识范围、时钟、授权、单输入单写者、路由契约、窗口及预算的**配置数值检查**。配置到整数的映射和分析器中未形式化的假设选择仍在可信边界。对不超过一帧的正时限，已由 [SSRealtime.lean](../proof/SSRealtime.lean) 独立验证每项窗口供应下界和一个达到该值的相位。16 条通用定理及工程生成命题的适用条件见[实时性验证](REALTIME.md)。报告中 conditional 仅适用于所列前提，unknown 必须按未证明处理。WCET、ISR、阻塞和内核开销若由工程提供，只验证数值约束，绝不据此把物理上界标为已证。调度测试、故障注入和时钟测量都不是机器码精化证明。
 
 ## 固件检查器
 

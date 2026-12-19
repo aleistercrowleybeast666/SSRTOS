@@ -1,5 +1,8 @@
 name = "SSProof"
 version = "0.1.0"
-defaultTargets = ["SSProof"]
+defaultTargets = ["SSProof", "SSRealtime"]
 [[lean_lib]]
 name = "SSProof"
+
+[[lean_lib]]
+name = "SSRealtime"
