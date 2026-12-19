@@ -1,0 +1,363 @@
+use super::*;
+use ss_core::MAX_INTERVAL;
+use std::collections::BTreeSet;
+
+fn error(code: &'static str, field: impl Into<String>, msg: impl Into<String>) -> Diagnostic {
+    Diagnostic {
+        code,
+        file: if code.starts_with("SS2") {
+            "hardware.toml"
+        } else {
+            "system.toml"
+        },
+        field: field.into(),
+        message: msg.into(),
+        line: None,
+        column: None,
+    }
+}
+pub fn identifier(s: &str) -> bool {
+    s.len() <= 48
+        && s.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+        && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+}
+fn valid_budget(b: u32, r: u32, required: bool) -> bool {
+    (!required && b == 0 && r == 0) || (b > 0 && b <= r && r <= MAX_INTERVAL)
+}
+
+impl Project {
+    pub fn source<'a>(&'a self, from: &'a str) -> Option<&'a str> {
+        match from.strip_prefix('@') {
+            Some(name) => self
+                .system
+                .topics
+                .iter()
+                .find(|t| t.name == name)
+                .map(|t| t.source.as_str()),
+            None => Some(from),
+        }
+    }
+    pub fn port(&self, path: &str) -> Option<(&Application, &Port)> {
+        let (app, port) = path.split_once('.')?;
+        let a = self.system.apps.iter().find(|a| a.name == app)?;
+        Some((a, a.ports.iter().find(|p| p.name == port)?))
+    }
+    pub fn validate(&self) -> Result<(), Diagnostic> {
+        let h = &self.hardware;
+        let s = &self.system;
+        let k = &s.kernel;
+        let protected = s.mode == Mode::Protected;
+        if h.version != 1 {
+            return Err(error("SS201", "version", "expected schema v1"));
+        }
+        if s.version != 1 {
+            return Err(error("SS301", "version", "expected schema v1"));
+        }
+        let (package, clock, flash, ram, mpu) = match h.mcu.as_str() {
+            "STM32F407VGT6" => ("LQFP100", 16_000_000, 1_048_576, 131_072, true),
+            _ => return Err(error("SS202", "mcu", "unsupported reference part")),
+        };
+        if h.package != package
+            || h.cpu_hz != clock
+            || h.flash_bytes > flash
+            || h.ram_bytes > ram
+            || h.ram_bytes < 4096
+            || h.flash_bytes < 4096
+        {
+            return Err(error(
+                "SS203",
+                "mcu",
+                "package, reset clock or memory outside reference profile",
+            ));
+        }
+        let mut dma = BTreeSet::new();
+        let mut pins = BTreeSet::new();
+        let mut names = BTreeSet::new();
+        let mut irqs = BTreeSet::new();
+        for (i, d) in h.devices.iter().enumerate() {
+            let field = format!("devices[{i}]");
+            if !identifier(&d.name) || !names.insert(&d.name) || d.name == "SysTick" {
+                return Err(error(
+                    "SS204",
+                    field,
+                    "invalid, duplicate or kernel-reserved peripheral",
+                ));
+            }
+            if d.irq.is_some_and(|n| n >= 82 || !irqs.insert(n))
+                || d.dma.as_ref().is_some_and(|d| !dma.insert(d))
+            {
+                return Err(error(
+                    "SS205",
+                    field,
+                    "invalid or conflicting IRQ/DMA resource",
+                ));
+            }
+            for pin in &d.pins {
+                if !h.pins.contains_key(pin) || !pins.insert(pin) {
+                    return Err(error("SS206", field, "undeclared or conflicting pin"));
+                }
+            }
+        }
+        if !identifier(&s.name) || s.apps.is_empty() || s.apps.len() > 32 {
+            return Err(error(
+                "SS302",
+                "name/apps",
+                "expected a valid identifier and 1..32 applications",
+            ));
+        }
+        if k.tick_hz == 0
+            || !h.cpu_hz.is_multiple_of(k.tick_hz)
+            || !(1..=0x1000000).contains(&(h.cpu_hz / k.tick_hz))
+            || k.quantum_ticks > MAX_INTERVAL
+            || k.frame_ticks > MAX_INTERVAL
+        {
+            return Err(error(
+                "SS303",
+                "kernel",
+                "invalid SysTick divider or tick interval",
+            ));
+        }
+        if !matches!(s.build.opt.as_str(), "0" | "1" | "2" | "3" | "s" | "z") {
+            return Err(error("SS304", "build.opt", "invalid optimization level"));
+        }
+        if k.mpu && !mpu {
+            return Err(error("SS305", "kernel.mpu", "MPU unavailable"));
+        }
+        if protected
+            && (!k.mpu
+                || !k.enforce_permissions
+                || !k.recovery
+                || k.frame_ticks == 0
+                || s.build.opt != "0"
+                || s.build.lto
+                || !s.build.lean
+                || !s.build.impact)
+        {
+            return Err(error("SS401","mode","Protected requires MPU, permissions, recovery, windows, O0, no LTO, Lean and impact analysis"));
+        }
+        if s.windows.is_empty() != (k.frame_ticks == 0) {
+            return Err(error(
+                "SS306",
+                "windows",
+                "a frame and its windows must be specified together",
+            ));
+        }
+        let mut end = 0;
+        for (i, w) in s.windows.iter().enumerate() {
+            if w.length_ticks == 0
+                || w.start_ticks < end
+                || w.start_ticks
+                    .checked_add(w.length_ticks)
+                    .is_none_or(|e| e > k.frame_ticks)
+                || !s.apps.iter().any(|a| a.name == w.app)
+            {
+                return Err(error(
+                    "SS307",
+                    format!("windows[{i}]"),
+                    "unknown owner, overlap, unsorted or outside frame",
+                ));
+            }
+            end = w.start_ticks + w.length_ticks;
+        }
+        let mut apps = BTreeSet::new();
+        let mut entries = BTreeSet::new();
+        let mut bytes = 0u64;
+        let mut flash_bytes = 0u64;
+        let mut count = 0;
+        let mut used = BTreeMap::new();
+        for (i, a) in s.apps.iter().enumerate() {
+            let field = format!("apps[{i}]");
+            if !identifier(&a.name)
+                || !apps.insert(a.name.to_ascii_uppercase())
+                || a.cpu != 0
+                || a.sources.is_empty()
+                || a.threads.is_empty()
+            {
+                return Err(error("SS308",field,"invalid or duplicate app, missing source/thread, or nonzero CPU on single core"));
+            }
+            if a.sources.iter().any(|src| {
+                !src.ends_with(".c") && !src.ends_with(".rs")
+                    || src.split('/').any(|c| {
+                        c.is_empty()
+                            || c == "."
+                            || c == ".."
+                            || !c
+                                .bytes()
+                                .all(|v| v.is_ascii_alphanumeric() || b"._-".contains(&v))
+                    })
+            }) {
+                return Err(error(
+                    "SS309",
+                    format!("{field}.sources"),
+                    "expected relative .c or .rs project path",
+                ));
+            }
+            if !valid_budget(a.budget_ticks, a.replenish_ticks, protected)
+                || (k.frame_ticks > 0 && !s.windows.iter().any(|w| w.app == a.name))
+            {
+                return Err(error(
+                    "SS310",
+                    field,
+                    "invalid application budget/replenishment or no CPU supply",
+                ));
+            }
+            if protected
+                && (a.dynamic.is_some()
+                    || !a.ram_bytes.is_power_of_two()
+                    || !a.flash_bytes.is_power_of_two()
+                    || a.flash_bytes < 256
+                    || a.ram_bytes < 256)
+            {
+                return Err(error(
+                    "SS402",
+                    field,
+                    "Protected requires fixed power-of-two partitions and no dynamic resources",
+                ));
+            }
+            if let Some(d) = &a.dynamic {
+                if u64::from(d.total_bytes) < u64::from(d.heap_bytes) + u64::from(d.stack_bytes)
+                    || (d.threads == 0) != (d.stack_bytes == 0)
+                    || d.total_bytes == 0
+                {
+                    return Err(error(
+                        "SS311",
+                        format!("{field}.dynamic"),
+                        "invalid resource quota",
+                    ));
+                }
+                count += usize::from(d.threads);
+            }
+            let mut stacks = 0u64;
+            for (j, t) in a.threads.iter().enumerate() {
+                let path = format!("{field}.threads[{j}]");
+                if t.priority >= 32
+                    || t.threshold.is_some_and(|v| v > t.priority)
+                    || t.stack_bytes < 256
+                    || t.stack_bytes % 8 != 0
+                    || !identifier(&t.entry)
+                    || !entries.insert(&t.entry)
+                {
+                    return Err(error(
+                        "SS312",
+                        path,
+                        "invalid priority, threshold, stack or entry symbol",
+                    ));
+                }
+                if !valid_budget(t.budget_ticks, t.replenish_ticks, protected)
+                    || t.period_ticks > MAX_INTERVAL
+                    || t.deadline_ticks > MAX_INTERVAL
+                    || (protected && t.deadline_ticks == 0)
+                    || (t.period_ticks > 0 && t.deadline_ticks > t.period_ticks)
+                {
+                    return Err(error(
+                        "SS313",
+                        path,
+                        "invalid thread budget, period or deadline",
+                    ));
+                }
+                count += 1;
+                stacks += u64::from(t.stack_bytes);
+            }
+            let min = stacks + u64::from(a.dynamic.as_ref().map_or(0, |d| d.total_bytes));
+            if a.ram_bytes > 0 && u64::from(a.ram_bytes) < min {
+                return Err(error("SS314", field, "stacks/pools exceed application RAM"));
+            }
+            bytes += min.max(u64::from(a.ram_bytes));
+            flash_bytes += u64::from(a.flash_bytes);
+            let mut ports = BTreeSet::new();
+            for p in &a.ports {
+                if !identifier(&p.name)
+                    || !ports.insert(p.name.to_ascii_uppercase())
+                    || p.accepts.is_empty()
+                    || !identifier(&p.data_type)
+                {
+                    return Err(error(
+                        "SS315",
+                        format!("{field}.ports"),
+                        "invalid port contract or duplicate name",
+                    ));
+                }
+            }
+            for p in &a.permissions {
+                if !names.contains(&p.device)
+                    || p.rights.is_empty()
+                    || p.last < p.first
+                    || (p
+                        .rights
+                        .iter()
+                        .any(|r| matches!(r, Right::Manage | Right::Reset | Right::Configure))
+                        && !p.exclusive)
+                    || used
+                        .insert(&p.device, p.exclusive)
+                        .is_some_and(|ex| ex || p.exclusive)
+                {
+                    return Err(error(
+                        "SS316",
+                        format!("{field}.permissions"),
+                        "missing device, invalid rights or exclusivity conflict",
+                    ));
+                }
+            }
+        }
+        if count > 32 || bytes > u64::from(h.ram_bytes) || flash_bytes > u64::from(h.flash_bytes) {
+            return Err(error(
+                "SS317",
+                "apps",
+                "thread limit or physical memory exceeded",
+            ));
+        }
+        let mut topics = BTreeSet::new();
+        for t in &s.topics {
+            if !identifier(&t.name)
+                || !topics.insert(&t.name)
+                || self
+                    .port(&t.source)
+                    .is_none_or(|(_, p)| p.direction != Direction::Output)
+            {
+                return Err(error("SS318", "topics", "invalid topic or publisher"));
+            }
+        }
+        let mut inputs = BTreeSet::new();
+        for (i, c) in s.connections.iter().enumerate() {
+            let field = format!("connections[{i}]");
+            let src = self.source(&c.from).and_then(|p| self.port(p));
+            let dst = self.port(&c.to);
+            let (Some((_, out)), Some((_, input))) = (src, dst) else {
+                return Err(error("SS319", field, "unknown topic or endpoint"));
+            };
+            if out.direction != Direction::Output
+                || input.direction != Direction::Input
+                || out.data_type != input.data_type
+                || !input.accepts.contains(&c.channel)
+                || !out.accepts.contains(&c.channel)
+                || !inputs.insert(&c.to)
+                || c.capacity == 0
+                || c.max_age_ticks > MAX_INTERVAL
+                || (matches!(c.channel, Channel::State | Channel::Event) && c.capacity != 1)
+                || (c.shared && c.channel != Channel::State)
+                || (protected && c.overflow == Overflow::Block)
+            {
+                return Err(error(
+                    "SS320",
+                    field,
+                    "contract, capacity, single-writer or blocking policy violation",
+                ));
+            }
+        }
+        let mut commands = BTreeSet::new();
+        for cmd in &s.commands {
+            if !s.apps.iter().any(|a| a.name == cmd.app)
+                || !identifier(&cmd.handler)
+                || !identifier(&cmd.command)
+                || !commands.insert((&cmd.app, &cmd.command))
+            {
+                return Err(error(
+                    "SS321",
+                    "commands",
+                    "invalid command, handler or owner",
+                ));
+            }
+        }
+        Ok(())
+    }
+}

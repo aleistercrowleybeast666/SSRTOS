@@ -1,0 +1,14 @@
+/.tools/
+/target/
+/dist/
+**/.ss/
+**/node_modules/
+**/.lake/
+**/__pycache__/
+*.pyc
+*.olean
+*.ilean
+*.vsix
+/tools/vscode/out/
+/tools/studio/out/
+*.log

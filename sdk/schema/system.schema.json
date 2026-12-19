@@ -1,0 +1,642 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "System",
+  "type": "object",
+  "required": [
+    "apps",
+    "build",
+    "kernel",
+    "mode",
+    "name",
+    "version"
+  ],
+  "properties": {
+    "apps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Application"
+      }
+    },
+    "build": {
+      "$ref": "#/definitions/Build"
+    },
+    "commands": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ShellCommand"
+      }
+    },
+    "connections": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Connection"
+      }
+    },
+    "kernel": {
+      "$ref": "#/definitions/Kernel"
+    },
+    "mode": {
+      "$ref": "#/definitions/Mode"
+    },
+    "name": {
+      "type": "string"
+    },
+    "services": {
+      "default": {
+        "filesystem": false,
+        "log": false,
+        "shell": null,
+        "trace": false,
+        "watchdog_ticks": 0,
+        "work_queue": 0
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/Services"
+        }
+      ]
+    },
+    "topics": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Topic"
+      }
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint16",
+      "minimum": 0.0
+    },
+    "windows": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Window"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "Application": {
+      "type": "object",
+      "required": [
+        "name",
+        "sources"
+      ],
+      "properties": {
+        "budget_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "cpu": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "dynamic": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Dynamic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flash_bytes": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "inputs_require": {
+          "default": "",
+          "type": "string"
+        },
+        "max_block_ticks": {
+          "default": null,
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "name": {
+          "type": "string"
+        },
+        "outputs_ensure": {
+          "default": "",
+          "type": "string"
+        },
+        "permissions": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Permission"
+          }
+        },
+        "ports": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Port"
+          }
+        },
+        "ram_bytes": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "recovery": {
+          "default": "resume",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Recovery"
+            }
+          ]
+        },
+        "replenish_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "shell_control": {
+          "default": false,
+          "type": "boolean"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "threads": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Thread"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Build": {
+      "type": "object",
+      "required": [
+        "opt"
+      ],
+      "properties": {
+        "impact": {
+          "default": false,
+          "type": "boolean"
+        },
+        "lean": {
+          "default": false,
+          "type": "boolean"
+        },
+        "lto": {
+          "default": false,
+          "type": "boolean"
+        },
+        "opt": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Channel": {
+      "type": "string",
+      "enum": [
+        "State",
+        "Queue",
+        "Event",
+        "Stream",
+        "Rpc",
+        "Buffer"
+      ]
+    },
+    "Connection": {
+      "type": "object",
+      "required": [
+        "capacity",
+        "channel",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "capacity": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        },
+        "channel": {
+          "$ref": "#/definitions/Channel"
+        },
+        "from": {
+          "type": "string"
+        },
+        "max_age_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "overflow": {
+          "default": "reject",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Overflow"
+            }
+          ]
+        },
+        "shared": {
+          "default": false,
+          "type": "boolean"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Direction": {
+      "type": "string",
+      "enum": [
+        "Input",
+        "Output"
+      ]
+    },
+    "Dynamic": {
+      "type": "object",
+      "required": [
+        "heap_bytes",
+        "objects",
+        "stack_bytes",
+        "threads",
+        "total_bytes"
+      ],
+      "properties": {
+        "heap_bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "objects": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        },
+        "stack_bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "threads": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        },
+        "total_bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "Kernel": {
+      "type": "object",
+      "required": [
+        "tick_hz"
+      ],
+      "properties": {
+        "enforce_permissions": {
+          "default": false,
+          "type": "boolean"
+        },
+        "frame_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "irq_bound_ticks": {
+          "default": null,
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "mpu": {
+          "default": false,
+          "type": "boolean"
+        },
+        "overhead_ticks": {
+          "default": null,
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "quantum_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "recovery": {
+          "default": false,
+          "type": "boolean"
+        },
+        "tick_hz": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "tickless": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Mode": {
+      "type": "string",
+      "enum": [
+        "Standard",
+        "Protected"
+      ]
+    },
+    "Overflow": {
+      "type": "string",
+      "enum": [
+        "reject",
+        "drop_oldest",
+        "block",
+        "fault"
+      ]
+    },
+    "Permission": {
+      "type": "object",
+      "required": [
+        "device",
+        "rights"
+      ],
+      "properties": {
+        "device": {
+          "type": "string"
+        },
+        "exclusive": {
+          "default": false,
+          "type": "boolean"
+        },
+        "first": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "last": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "rights": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Right"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Port": {
+      "type": "object",
+      "required": [
+        "accepts",
+        "data_type",
+        "direction",
+        "name"
+      ],
+      "properties": {
+        "accepts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Channel"
+          }
+        },
+        "data_type": {
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/definitions/Direction"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Recovery": {
+      "type": "string",
+      "enum": [
+        "resume",
+        "restart_job",
+        "restart_app",
+        "stop_app"
+      ]
+    },
+    "Right": {
+      "type": "string",
+      "enum": [
+        "read",
+        "write",
+        "configure",
+        "manage",
+        "reset",
+        "dma"
+      ]
+    },
+    "Services": {
+      "type": "object",
+      "properties": {
+        "filesystem": {
+          "default": false,
+          "type": "boolean"
+        },
+        "log": {
+          "default": false,
+          "type": "boolean"
+        },
+        "shell": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trace": {
+          "default": false,
+          "type": "boolean"
+        },
+        "watchdog_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "work_queue": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "ShellCommand": {
+      "type": "object",
+      "required": [
+        "app",
+        "command",
+        "handler",
+        "help"
+      ],
+      "properties": {
+        "admin": {
+          "default": false,
+          "type": "boolean"
+        },
+        "app": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "handler": {
+          "type": "string"
+        },
+        "help": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Thread": {
+      "type": "object",
+      "required": [
+        "entry",
+        "priority",
+        "stack_bytes"
+      ],
+      "properties": {
+        "budget_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "deadline_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "entry": {
+          "type": "string"
+        },
+        "notify": {
+          "default": false,
+          "type": "boolean"
+        },
+        "period_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "priority": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "replenish_ticks": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "stack_bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "threshold": {
+          "default": null,
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "Topic": {
+      "type": "object",
+      "required": [
+        "name",
+        "source"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Window": {
+      "type": "object",
+      "required": [
+        "app",
+        "length_ticks",
+        "start_ticks"
+      ],
+      "properties": {
+        "app": {
+          "type": "string"
+        },
+        "length_ticks": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "start_ticks": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

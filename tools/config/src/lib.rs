@@ -1,0 +1,366 @@
+//! Single source of truth for the CLI, desktop editor and VS Code.
+#![forbid(unsafe_code)]
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+mod validate;
+pub use validate::*;
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Hardware {
+    pub version: u16,
+    pub mcu: String,
+    pub package: String,
+    pub board: String,
+    pub cpu_hz: u32,
+    pub flash_bytes: u32,
+    pub ram_bytes: u32,
+    #[serde(default)]
+    pub pins: BTreeMap<String, String>,
+    #[serde(default)]
+    pub devices: Vec<Device>,
+    #[serde(default)]
+    pub external: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Device {
+    pub name: String,
+    #[serde(default)]
+    pub irq: Option<u16>,
+    #[serde(default)]
+    pub dma: Option<String>,
+    #[serde(default)]
+    pub pins: Vec<String>,
+    #[serde(default)]
+    pub settings: BTreeMap<String, u32>,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Mode {
+    Standard,
+    Protected,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct System {
+    pub version: u16,
+    pub name: String,
+    pub mode: Mode,
+    pub kernel: Kernel,
+    pub build: Build,
+    pub apps: Vec<Application>,
+    #[serde(default)]
+    pub connections: Vec<Connection>,
+    #[serde(default)]
+    pub topics: Vec<Topic>,
+    #[serde(default)]
+    pub windows: Vec<Window>,
+    #[serde(default)]
+    pub services: Services,
+    #[serde(default)]
+    pub commands: Vec<ShellCommand>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Kernel {
+    pub tick_hz: u32,
+    #[serde(default)]
+    pub quantum_ticks: u32,
+    #[serde(default)]
+    pub frame_ticks: u32,
+    #[serde(default)]
+    pub tickless: bool,
+    #[serde(default)]
+    pub mpu: bool,
+    #[serde(default)]
+    pub enforce_permissions: bool,
+    #[serde(default)]
+    pub recovery: bool,
+    #[serde(default)]
+    pub irq_bound_ticks: Option<u32>,
+    #[serde(default)]
+    pub overhead_ticks: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Build {
+    pub opt: String,
+    #[serde(default)]
+    pub lto: bool,
+    #[serde(default)]
+    pub lean: bool,
+    #[serde(default)]
+    pub impact: bool,
+}
+
+#[derive(Default, Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, default)]
+pub struct Services {
+    pub shell: Option<String>,
+    pub log: bool,
+    pub work_queue: u16,
+    pub filesystem: bool,
+    pub watchdog_ticks: u32,
+    pub trace: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ShellCommand {
+    pub app: String,
+    pub command: String,
+    pub handler: String,
+    pub help: String,
+    #[serde(default)]
+    pub admin: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Application {
+    pub name: String,
+    pub sources: Vec<String>,
+    #[serde(default)]
+    pub cpu: u8,
+    #[serde(default)]
+    pub threads: Vec<Thread>,
+    #[serde(default)]
+    pub ports: Vec<Port>,
+    #[serde(default)]
+    pub permissions: Vec<Permission>,
+    #[serde(default)]
+    pub dynamic: Option<Dynamic>,
+    #[serde(default)]
+    pub budget_ticks: u32,
+    #[serde(default)]
+    pub replenish_ticks: u32,
+    #[serde(default)]
+    pub flash_bytes: u32,
+    #[serde(default)]
+    pub ram_bytes: u32,
+    #[serde(default)]
+    pub max_block_ticks: Option<u32>,
+    #[serde(default)]
+    pub recovery: Recovery,
+    #[serde(default)]
+    pub shell_control: bool,
+    #[serde(default)]
+    pub inputs_require: String,
+    #[serde(default)]
+    pub outputs_ensure: String,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Recovery {
+    #[default]
+    Resume,
+    RestartJob,
+    RestartApp,
+    StopApp,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Permission {
+    pub device: String,
+    pub rights: Vec<Right>,
+    #[serde(default)]
+    pub first: u32,
+    #[serde(default)]
+    pub last: u32,
+    #[serde(default)]
+    pub exclusive: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Right {
+    Read,
+    Write,
+    Configure,
+    Manage,
+    Reset,
+    Dma,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Dynamic {
+    pub heap_bytes: u32,
+    pub threads: u16,
+    pub stack_bytes: u32,
+    pub objects: u16,
+    pub total_bytes: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Thread {
+    pub entry: String,
+    pub priority: u8,
+    pub stack_bytes: u32,
+    #[serde(default)]
+    pub threshold: Option<u8>,
+    #[serde(default)]
+    pub period_ticks: u32,
+    #[serde(default)]
+    pub budget_ticks: u32,
+    #[serde(default)]
+    pub replenish_ticks: u32,
+    #[serde(default)]
+    pub deadline_ticks: u32,
+    #[serde(default)]
+    pub notify: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Window {
+    pub app: String,
+    pub start_ticks: u32,
+    pub length_ticks: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Direction {
+    Input,
+    Output,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Channel {
+    State,
+    Queue,
+    Event,
+    Stream,
+    Rpc,
+    Buffer,
+}
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Overflow {
+    #[default]
+    Reject,
+    DropOldest,
+    Block,
+    Fault,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Port {
+    pub name: String,
+    pub direction: Direction,
+    pub data_type: String,
+    pub accepts: Vec<Channel>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Topic {
+    pub name: String,
+    pub source: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Connection {
+    pub from: String,
+    pub to: String,
+    pub channel: Channel,
+    pub capacity: u16,
+    #[serde(default)]
+    pub overflow: Overflow,
+    #[serde(default)]
+    pub max_age_ticks: u32,
+    #[serde(default)]
+    pub shared: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Project {
+    pub hardware: Hardware,
+    pub system: System,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Diagnostic {
+    pub code: &'static str,
+    pub file: &'static str,
+    pub field: String,
+    pub message: String,
+    pub line: Option<usize>,
+    pub column: Option<usize>,
+}
+impl std::fmt::Display for Diagnostic {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} {}", self.code, self.file)?;
+        if let (Some(line), Some(column)) = (self.line, self.column) {
+            write!(f, ":{line}:{column}")?;
+        }
+        write!(f, " [{}] {}", self.field, self.message)
+    }
+}
+impl std::error::Error for Diagnostic {}
+
+fn parse<T: serde::de::DeserializeOwned>(file: &'static str, s: &str) -> Result<T, Diagnostic> {
+    toml::from_str(s).map_err(|e| {
+        let loc = e.span().and_then(|r| s.get(..r.start));
+        Diagnostic {
+            code: "SS101",
+            file,
+            field: "TOML".into(),
+            message: e.message().into(),
+            line: loc.map(|p| p.matches('\n').count() + 1),
+            column: loc.map(|p| p.rsplit('\n').next().unwrap_or("").chars().count() + 1),
+        }
+    })
+}
+
+impl Project {
+    pub fn read(dir: &Path) -> Result<Self, Diagnostic> {
+        let read = |file: &'static str| {
+            std::fs::read_to_string(dir.join(file)).map_err(|e| Diagnostic {
+                code: "SS100",
+                file,
+                field: "path".into(),
+                message: e.to_string(),
+                line: None,
+                column: None,
+            })
+        };
+        Self::parse(&read("hardware.toml")?, &read("system.toml")?)
+    }
+
+    pub fn parse(hardware: &str, system: &str) -> Result<Self, Diagnostic> {
+        let hardware = parse("hardware.toml", hardware)?;
+        let mut system: System = parse("system.toml", system)?;
+        for app in &mut system.apps {
+            if app.threads.is_empty() {
+                app.threads.push(Thread {
+                    entry: format!("{}_main", app.name),
+                    priority: 16,
+                    stack_bytes: 1024,
+                    threshold: None,
+                    period_ticks: 0,
+                    budget_ticks: 0,
+                    replenish_ticks: 0,
+                    deadline_ticks: 0,
+                    notify: false,
+                });
+            }
+        }
+        let p = Self { hardware, system };
+        p.validate()?;
+        Ok(p)
+    }
+}

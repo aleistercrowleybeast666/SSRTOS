@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Hardware",
+  "type": "object",
+  "required": [
+    "board",
+    "cpu_hz",
+    "flash_bytes",
+    "mcu",
+    "package",
+    "ram_bytes",
+    "version"
+  ],
+  "properties": {
+    "board": {
+      "type": "string"
+    },
+    "cpu_hz": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0.0
+    },
+    "devices": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Device"
+      }
+    },
+    "external": {
+      "default": {},
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "flash_bytes": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0.0
+    },
+    "mcu": {
+      "type": "string"
+    },
+    "package": {
+      "type": "string"
+    },
+    "pins": {
+      "default": {},
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "ram_bytes": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0.0
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint16",
+      "minimum": 0.0
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "Device": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "dma": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "irq": {
+          "default": null,
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint16",
+          "minimum": 0.0
+        },
+        "name": {
+          "type": "string"
+        },
+        "pins": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "settings": {
+          "default": {},
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0.0
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
