@@ -62,6 +62,7 @@ function proposal() {
 function assign(snapshot: Snapshot) {
   s.path = snapshot.path
   s.raw = snapshot.raw
+  s.realtime = null
   s.revision = snapshot.revision
   s.preview = snapshot
   s.model = snapshot.model!
@@ -165,13 +166,7 @@ async function loadReport(silent = false, external?: Json) {
     page = s.page
   try {
     const r = await cli('report', { sim })
-    if (
-      attempt === reading &&
-      revision === s.revision &&
-      !s.dirty &&
-      sim === s.sim &&
-      s.page === page
-    ) {
+    if (attempt === reading && revision === s.revision && !s.dirty && sim === s.sim && s.page === page) {
       s.report = r
       if (external?.action !== 'impact') s.impact = r.impact
       const confirmed = external?.action === 'verify' ? external.result : s.verified
@@ -240,6 +235,10 @@ const labels: Record<string, string> = {
   'port-check': '移植检查',
   scaffold: '生成应用入口',
   impact: '分析变更',
+  realtime: '验证实时性假设',
+  'realtime-check': '复核实时性证据',
+  'realtime-matrix': '验证多架构假设',
+  'realtime-matrix-check': '复核多架构证据',
   clean: '清理输出',
   bench: '台架操作',
   validate: '校验配置',
@@ -290,10 +289,13 @@ async function command(name: string, options: Json = {}) {
     if (await check()) info('草稿校验通过')
     return
   }
+  const timing = name.startsWith('realtime')
   const beforeSave =
-    ['build', 'test', 'generate', 'verify', 'scaffold', 'impact', 'report', 'port-check'].includes(
-      name,
-    ) && s.dirty
+    (timing ||
+      ['build', 'test', 'generate', 'verify', 'scaffold', 'impact', 'report', 'port-check'].includes(
+        name,
+      )) &&
+    s.dirty
   if (
     beforeSave &&
     !(await confirm(
@@ -329,8 +331,7 @@ async function command(name: string, options: Json = {}) {
     } else if (name === 'save') {
       await save()
     } else if (name === 'bench') {
-      s.terminal +=
-        '\n> ss ' + options.action + (options.execute ? ' --execute' : '  [预演]') + '\n'
+      s.terminal += '\n> ss ' + options.action + (options.execute ? ' --execute' : '  [预演]') + '\n'
       const result = await request('bench', { ...options, dev: protectedMode() })
       s.terminal +=
         (result.output ?? '') +
@@ -344,21 +345,26 @@ async function command(name: string, options: Json = {}) {
       if (name === 'scaffold') {
         const plan = await cli('scaffold')
         if (!plan.preview.length) {
-          info(
-            plan.manual.length ? '需手工建立入口  ' + plan.manual.join('、') : '入口文件均已存在。',
-          )
+          info(plan.manual.length ? '需手工建立入口  ' + plan.manual.join('、') : '入口文件均已存在。')
           return
         }
-        if (
-          !(await confirm(
-            '创建应用源码？',
-            plan.preview.map((v: Json) => v.file).join('\n'),
-            '创建',
-          ))
-        )
+        if (!(await confirm('创建应用源码？', plan.preview.map((v: Json) => v.file).join('\n'), '创建')))
           return
       }
+      const revision = s.revision
+      if (timing) {
+        s.realtime = null
+        if ((await cli<Snapshot>('editor')).revision !== revision)
+          throw new Error('磁盘配置已改动。重新载入后才能验证实时性。')
+      }
       const result = await cli(name, { dev, sim, apply: name === 'scaffold' })
+      if (timing) {
+        const current = await cli<Snapshot>('editor')
+        if (s.dirty || current.revision !== revision || s.revision !== revision)
+          throw new Error('验证期间配置有变化。请重新载入并检查。')
+        s.realtime = result
+        info(label + '完成 · ' + result.theorems + ' 条定理 · 请分别核对时限和延迟条件')
+      }
       if (name !== 'doctor') s.last = result
       log('ss ' + name + '  ✓')
       if (name === 'doctor') s.doctor = result
@@ -396,7 +402,7 @@ async function command(name: string, options: Json = {}) {
         await loadReport(true)
       }
       if (name === 'clean') {
-        s.report = s.impact = s.last = s.verified = null
+        s.report = s.impact = s.last = s.verified = s.realtime = null
         info('已清理生成目录。')
       }
     }
@@ -461,6 +467,10 @@ function home() {
     minimal_led: 'GPIO 指示灯参考',
     driver: 'MAX6675 传感器驱动',
     shell: '串口命令与服务',
+    m0: 'Cortex-M0 抢占验证',
+    m0plus: 'Cortex-M0+ Rust 通信',
+    m33: 'Cortex-M33 浮点与栈下限',
+    realtime: '周期任务与停止延迟',
     incremental: '独立分区变更验证',
   }
   const cards = s.catalog.templates
@@ -543,10 +553,7 @@ function header() {
   ${
     project
       ? tools(
-          tag(
-            protectedMode() ? 'Protected · 开发版' : 'Standard',
-            protectedMode() ? 'amber' : 'green',
-          ),
+          tag(protectedMode() ? 'Protected · 开发版' : 'Standard', protectedMode() ? 'amber' : 'green'),
           btn('保存', () => command('save'), {
             icon: 'save',
             id: 'save',
@@ -638,6 +645,7 @@ function render() {
     image: s.report?.image.elf_sha256,
     verified: s.verified?.elf_sha256,
     review: s.impact?.review,
+    realtime: s.realtime?.theorems,
   })
 }
 async function start() {
@@ -671,6 +679,11 @@ async function start() {
   window.addEventListener('studio-result', (e) => {
     const update = (e as CustomEvent).detail
     if (s.dirty || s.busy || !s.path || update.revision !== s.revision) return
+    if (update.action?.startsWith('realtime')) {
+      s.realtime = update.result ?? null
+      render()
+      return
+    }
     reading++
     s.report = s.impact = s.verified = null
     if (update.result) {
@@ -682,9 +695,9 @@ async function start() {
   })
   window.addEventListener('studio-changed', () => {
     reading++
-    s.report = s.impact = s.verified = null
+    s.report = s.impact = s.verified = s.realtime = null
     s.notice = '磁盘文件已改动。请在配置源码中重新载入，避免覆盖外部修改。'
-    status()
+    render()
   })
   window.addEventListener('studio-output', (e) => {
     s.terminal = (s.terminal + String((e as CustomEvent).detail.text)).slice(-131072)

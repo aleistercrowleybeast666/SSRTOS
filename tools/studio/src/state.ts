@@ -46,6 +46,7 @@ export const state = {
   showNew: false,
   report: null as Json | null,
   impact: null as Json | null,
+  realtime: null as Json | null,
   doctor: null as Json | null,
   verified: null as Json | null,
   logs: [] as string[],
@@ -97,7 +98,7 @@ export function dirty(text = false) {
   state.notice = ''
   state.error = ''
   state.diagnostic = null
-  state.report = state.impact = state.verified = null
+  state.report = state.impact = state.realtime = state.verified = null
   state.status()
   state.schedule()
 }

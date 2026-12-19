@@ -156,14 +156,21 @@ export const commands = new Set([
   'report',
   'clean',
   'port-check',
+  'realtime',
+  'realtime-check',
+  'realtime-matrix',
+  'realtime-matrix-check',
 ])
 export function toolArguments(action: string, project: string | undefined, options: Data) {
   if (!commands.has(action)) throw new Error('未知的 SSRTOS 编辑器操作。')
-  const args = action === 'port-check' ? ['port', 'check'] : [action]
+  const timing = action.startsWith('realtime')
+  const args = action === 'port-check' ? ['port', 'check'] : [timing ? 'realtime' : action]
   if (!['catalog', 'doctor'].includes(action)) {
     if (!project) throw new Error('请先打开工程。')
     args.push(project)
   }
+  if (timing && action.includes('-matrix')) args.push('--matrix')
+  if (timing && action.endsWith('-check')) args.push('--check')
   if (options.dev === true && ['build', 'generate', 'test', 'verify'].includes(action))
     args.push('--protected-dev')
   if (options.sim === true && ['analyze', 'impact', 'report', 'verify'].includes(action))

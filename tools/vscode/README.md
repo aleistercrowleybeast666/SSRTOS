@@ -16,3 +16,16 @@
 * 受限工作区只提供静态提示，不启动工具链。不要构建来源不明的 SDK 或工程。VSIX 不附带编译器和目标库。
 
 重新打包运行 `scripts/build-vscode.ps1`。宿主与安装验收运行 `scripts/check-vscode.ps1`，采用临时用户数据和独立扩展目录。
+
+## 实时性
+
+命令面板和工作台“安全验证”页均提供实时性入口。命令使用当前磁盘配置。可先通过“内核”页编辑 `kernel.latency`，再保存并运行。
+
+| 命令 | CLI |
+| --- | --- |
+| SSRTOS 验证实时性假设 | `ss realtime <project>` |
+| SSRTOS 复核实时性证据 | `ss realtime <project> --check` |
+| SSRTOS 验证多架构假设 | `ss realtime <project> --matrix` |
+| SSRTOS 复核多架构证据 | `ss realtime <project> --matrix --check` |
+
+执行成功表示已检查报告中列出的命题。时限和停止延迟的结果分别查看。来源不完整时会显示“尚未证明”。多架构表给出参考时钟和中断假设下的不动点及停止上界。范围详见[实时性文档](../../docs/REALTIME.md)。

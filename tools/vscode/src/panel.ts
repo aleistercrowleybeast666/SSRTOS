@@ -31,6 +31,7 @@ export class Editor implements vscode.Disposable {
   private verified = ''
   private image = ''
   private review = ''
+  private realtime = 0
   private writing = false
   private revision = ''
   private delayed?: NodeJS.Timeout
@@ -129,6 +130,7 @@ export class Editor implements vscode.Disposable {
       image: this.image,
       verified: this.verified,
       review: this.review,
+      realtime: this.realtime,
     }
   }
   private async reply(packet: Data) {
@@ -160,6 +162,7 @@ export class Editor implements vscode.Disposable {
         this.image = String(data.image ?? '')
         this.verified = String(data.verified ?? '')
         this.review = String(data.review ?? '')
+        this.realtime = Number(data.realtime ?? 0)
         if (this.ready && this.received) {
           this.post({ event: 'result', data: this.received })
           this.received = undefined

@@ -147,6 +147,30 @@
         "enablement": "isWorkspaceTrusted"
       },
       {
+        "command": "ssrtos.realtime",
+        "title": "验证实时性假设",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.realtime-check",
+        "title": "复核实时性证据",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.realtime-matrix",
+        "title": "验证多架构假设",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.realtime-matrix-check",
+        "title": "复核多架构证据",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
         "command": "ssrtos.impact",
         "title": "分析变更影响",
         "category": "SSRTOS",

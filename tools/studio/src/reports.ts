@@ -88,7 +88,7 @@ export function compiler() {
               tag(s.report.image.outcome),
               tag(
                 bytes(s.report.image.flash.programmed_bytes) +
-                  (esp ? ' ROM BIN' : c.simulation_only ? ' 代码' : ' Flash'),
+                  (esp ? ' ROM BIN' : c.simulation_only || c.cpu_reference ? ' 代码' : ' Flash'),
               ),
               tag(bytes(s.report.image.ram.loaded_or_reserved) + ' RAM'),
             )
@@ -120,9 +120,7 @@ export function compiler() {
             selftest
               ? grid(
                   field('预期处理器异常数', selftest, 'expected_faults', { min: 0, max: 32 }),
-                  note(
-                    '应用自检必须返回 0，实测异常次数必须匹配。非零次数要求启用 MPU 和故障恢复。',
-                  ),
+                  note('应用自检必须返回 0，实测异常次数必须匹配。非零次数要求启用 MPU 和故障恢复。'),
                 )
               : note(
                   '默认检查启动、线程入口和三个节拍。固件调用 ss_arch_simulation_end 或 ss::finish_test 时，请启用应用自检。',
@@ -176,6 +174,124 @@ function reportPicker() {
     runButton('读取报告', 'report', 'reset'),
   )
 }
+function timingResult(status: string) {
+  if (status === 'conditional') return tag('假设下成立', 'green')
+  if (status === 'insufficient') return tag('不足或超限', 'amber')
+  return tag('尚未证明', 'amber')
+}
+function realtimePanel(firmware?: Json) {
+  const rt = s.realtime
+  const latency = rt?.latency ?? firmware?.latency
+  const rows: Json[] = rt?.matrix?.targets ?? []
+  return panel(
+    '实时性验证',
+    stack(
+      row(
+        runButton('验证工程', 'realtime', 'time', true),
+        runButton('复核工程', 'realtime-check', 'shield'),
+        runButton('验证多架构', 'realtime-matrix', 'bar'),
+        runButton('复核多架构', 'realtime-matrix-check', 'shield'),
+      ),
+      note(
+        'Lean 按磁盘配置验证窗口供给和停止延迟。复核会重新运行证明并比较归档。多架构使用独立的参考假设，不能确认真实芯片的 WCET。',
+      ),
+      rt
+        ? stack(
+            row(tag(rt.mcu), tag(rt.theorems + ' 条定理'), tag(rt.matrix ? '含参考架构' : '当前工程')),
+            table(
+              ['模型', '结果', '已检查的条件'],
+              [
+                [
+                  '线程时限',
+                  timingResult(rt.deadline_status),
+                  esc(
+                    rt.deadline_certificates +
+                      ' / ' +
+                      rt.timing.rows.length +
+                      ' 条时限，' +
+                      rt.minimum_certificates +
+                      ' 条最小供给，' +
+                      rt.gross_shortfall_witnesses +
+                      ' 个供给不足见证',
+                  ),
+                ],
+                [
+                  '停止延迟',
+                  timingResult(latency.status),
+                  esc(
+                    latency.declared
+                      ? '每 tick ' +
+                          latency.cycles_per_tick +
+                          ' 周期，最低 ' +
+                          latency.declared.min_cpu_hz +
+                          ' Hz'
+                      : latency.reason || '未声明 kernel.latency',
+                  ),
+                ],
+              ],
+            ),
+            ...(rt.timing.rows as Json[])
+              .filter((t) => t.status !== 'conditional')
+              .map((t) =>
+                note(
+                  t.app +
+                    ' / ' +
+                    t.entry +
+                    ' · ' +
+                    (t.missing_or_unsupported.join('、') || '需求超过已知供给'),
+                  'warn',
+                ),
+              ),
+          )
+        : latency
+          ? row(tag('当前固件报告'), tag('停止延迟'), timingResult(latency.status))
+          : blank('验证可独立运行，无需先构建固件。'),
+      latency?.declared
+        ? stack(
+            `<div class="overview-stats three" data-id="stop-summary">${stat('采样误差上界', latency.sampling_cycles + ' 周期')}${stat('节拍响应上界', latency.edge_response_cycles + ' 周期', latency.strictly_before_next_edge ? '严格早于下一节拍' : '响应可能跨节拍')}${stat('停止延迟上界', latency.stop_ns_decimal + ' ns', '限值 ' + latency.declared.stop_limit_ns + ' ns')}</div>`,
+            latency.status === 'insufficient'
+              ? note('当前假设不能保证按时停止。请复查费用、节拍和限值。', 'warn')
+              : '',
+            latency.epoch_bounds?.length
+              ? table(
+                  ['预算 / tick', '最多执行段数', '执行周期上界', '时间上界 / ns'],
+                  latency.epoch_bounds.map((v: Json) => [
+                    esc(v.budget_ticks),
+                    esc(v.max_intervals),
+                    esc(v.cycles_decimal),
+                    esc(v.ns_decimal),
+                  ]),
+                )
+              : '',
+            `<details><summary>声明假设与计时器</summary><pre>${esc(JSON.stringify(latency, null, 2))}</pre></details>`,
+          )
+        : '',
+      rows.length
+        ? stack(
+            heading(
+              '参考架构 · ' + rows.length + ' 项',
+              '以下为条件模型。每行独立使用该架构的时钟、费用和中断假设。',
+            ),
+            `<div data-id="architecture-table">${table(
+              ['CPU', '计时器', '响应不动点 / 周期', '停止上界 / ns', '模型'],
+              rows.map((t) => [
+                esc(t.cpu),
+                esc(t.architecture.timer),
+                esc(t.interference.least_fixed_point_cycles),
+                esc(t.interference.stop_ns),
+                timingResult(t.status),
+              ]),
+            )}</div>`,
+          )
+        : '',
+      rt
+        ? `<details><summary>完整实时性证据</summary><pre>${esc(JSON.stringify(rt, null, 2))}</pre></details>`
+        : '',
+    ),
+    tag('Lean 4'),
+  )
+}
+
 export function verification() {
   const r = s.report,
     lean = r?.lean,
@@ -205,6 +321,7 @@ export function verification() {
       ),
       reportPicker(),
     ),
+    realtimePanel(lean),
     impact
       ? panel(
           '增量影响',
@@ -271,11 +388,7 @@ export function analysis() {
         ? stack(
             grid(
               meter(
-                f.rom_boot_image
-                  ? 'ROM 镜像'
-                  : f.simulated_code_memory
-                    ? '仿真代码'
-                    : '已编程 Flash',
+                f.rom_boot_image ? 'ROM 镜像' : f.simulated_code_memory ? '仿真代码' : '已编程 Flash',
                 f.programmed_bytes,
                 f.capacity,
                 hues[0],
@@ -305,12 +418,7 @@ export function analysis() {
           stack(
             grid(
               meter('IRAM · 指令', r.iram_loaded, r.iram_capacity, hues[0]),
-              meter(
-                'DRAM · 数据与栈',
-                r.loaded_or_reserved - r.iram_loaded,
-                r.dram_capacity,
-                hues[1],
-              ),
+              meter('DRAM · 数据与栈', r.loaded_or_reserved - r.iram_loaded, r.dram_capacity, hues[1]),
             ),
             row(
               tag('IRAM ' + hex(r.iram_base)),
@@ -363,9 +471,7 @@ export function analysis() {
               tag('RAM ' + hex(r.base)),
               tag(image.simulation ? 'CPU 代理' : '目标固件'),
             ),
-            image.sdram
-              ? note('SDRAM 规划 ' + bytes(image.sdram.bytes) + '，链接 0 B，未启动')
-              : '',
+            image.sdram ? note('SDRAM 规划 ' + bytes(image.sdram.bytes) + '，链接 0 B，未启动') : '',
             image.dma_staging
               ? note(
                   'DMA 暂存区 ' +
@@ -406,12 +512,7 @@ export function analysis() {
           table(
             ['应用', '线程', '静态预留', '实测峰值'],
             image.applications.flatMap((a: Json) =>
-              a.threads.map((th: Json) => [
-                esc(a.name),
-                esc(th.name),
-                bytes(th.bytes),
-                bytes(th.peak),
-              ]),
+              a.threads.map((th: Json) => [esc(a.name), esc(th.name), bytes(th.bytes), bytes(th.peak)]),
             ),
           ),
         )
@@ -477,15 +578,17 @@ async function bench(action: string, execute: boolean) {
   await s.command('bench', { action, execute, data: b })
 }
 export function debug() {
-  if (profile().experimental) {
+  if (profile().experimental || profile().cpu_reference) {
     const sim = s.report?.simulation ? s.report.simulation_log : null
     return panel(
       '仿真诊断',
       stack(
         note(
-          profile().simulation_only
-            ? '仅支持双核 virt 仿真。没有关联实体开发板。'
-            : '仿真分别检查 ELF 入口和 ROM 从临时 Flash 启动。当前机型未开放实板烧录或串口连接。',
+          profile().cpu_reference
+            ? '仅支持 CPU 参考仿真 · ' + profile().simulation_scope
+            : profile().simulation_only
+              ? '仅支持双核 virt 仿真。没有关联实体开发板。'
+              : '仿真分别检查 ELF 入口和 ROM 从临时 Flash 启动。当前机型未开放实板烧录或串口连接。',
         ),
         row(
           runButton('QEMU 测试', 'test', 'run', true),

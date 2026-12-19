@@ -54,10 +54,12 @@ async function message(p) {
     return { id: p.id, ...(await command([p.action, project])) }
   }
   if (p.op !== 'cli') return ok(null)
-  const args = p.action === 'port-check' ? ['port', 'check'] : [p.action]
+  const timing = p.action.startsWith('realtime')
+  const args = p.action === 'port-check' ? ['port', 'check'] : [timing ? 'realtime' : p.action]
   if (!['catalog', 'doctor'].includes(p.action)) args.push(project)
-  if (p.dev && ['build', 'generate', 'test', 'verify'].includes(p.action))
-    args.push('--protected-dev')
+  if (p.dev && ['build', 'generate', 'test', 'verify'].includes(p.action)) args.push('--protected-dev')
+  if (timing && p.action.includes('-matrix')) args.push('--matrix')
+  if (timing && p.action.endsWith('-check')) args.push('--check')
   if (p.sim) args.push('--simulation')
   if (p.apply) args.push('--apply')
   return { id: p.id, ...(await command(args, p.data)) }
@@ -74,9 +76,7 @@ async function main() {
       viewport: { width: 1430, height: 900 },
       deviceScaleFactor: 1,
     })
-    await page.route('**/*', (r) =>
-      r.request().url().startsWith('file:') ? r.continue() : r.abort(),
-    )
+    await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()))
     const errors = []
     page.on('pageerror', (e) => {
       console.error(e)
@@ -143,9 +143,7 @@ async function main() {
     for (const name of screens) {
       await go(name)
       await screenshot(name)
-      const excess = await page
-        .locator('#workspace')
-        .evaluate((el) => el.scrollWidth - el.clientWidth)
+      const excess = await page.locator('#workspace').evaluate((el) => el.scrollWidth - el.clientWidth)
       assert(excess < 3, `${name} horizontal overflow ${excess}`)
     }
     console.log('PASS all 13 editor pages rendered with the CLI snapshot')
@@ -224,9 +222,7 @@ async function main() {
     await page.setViewportSize({ width: 650, height: 790 })
     for (const name of screens) {
       await go(name)
-      const excess = await page
-        .locator('#workspace')
-        .evaluate((el) => el.scrollWidth - el.clientWidth)
+      const excess = await page.locator('#workspace').evaluate((el) => el.scrollWidth - el.clientWidth)
       assert(excess < 3, `narrow ${name} overflow ${excess}`)
     }
     await go('hardware')
@@ -246,9 +242,7 @@ async function main() {
     await go('hardware')
     await target.selectOption('STM32G474RET6')
     await go('pcb')
-    assert(
-      (await page.locator('#workspace option').allTextContents()).some((x) => x.includes('FDCAN1')),
-    )
+    assert((await page.locator('#workspace option').allTextContents()).some((x) => x.includes('FDCAN1')))
     await go('hardware')
     await target.selectOption('STM32H743ZIT6')
     await page.locator('[data-key=ram_bank]').selectOption('DTCM')
@@ -320,12 +314,75 @@ async function main() {
         await page.getByText('静态分核', { exact: true }).waitFor()
         await screenshot('s3')
       }
-      console.log(
-        'PASS',
-        template,
-        'template, supported tools, live QEMU boots and IRAM/DRAM report',
-      )
+      console.log('PASS', template, 'template, supported tools, live QEMU boots and IRAM/DRAM report')
     }
+    await page.getByRole('button', { name: '新建工程' }).click()
+    await page.locator('[data-template=m33]').click()
+    await page.locator('[data-key=newName]').fill('cpu_reference')
+    await trigger('[data-id=create]')
+    await page.locator('.board-banner').waitFor()
+    await validate()
+    assert((await page.locator('#workspace').innerText()).includes('mps2-an505'))
+    assert.equal(await page.locator('.chip-silhouette svg').count(), 0)
+    await go('pcb')
+    assert.equal(await page.getByRole('button', { name: '导入 IOC' }).count(), 0)
+    await go('debug')
+    assert.equal(await page.locator('[data-key=probe]').count(), 0)
+    await trigger('[data-id=test]')
+    await page.locator('#simulation-log').filter({ hasText: 'RESULT 0 FAULTS 0' }).waitFor()
+    console.log('PASS M33 simulation, no physical controls')
+
+    await page.getByRole('button', { name: '新建工程' }).click()
+    await page.locator('[data-template=realtime]').click()
+    await page.locator('[data-key=newName]').fill('periodic')
+    await trigger('[data-id=create]')
+    await page.locator('.board-banner').waitFor()
+    await validate()
+    await go('kernel')
+    assert.equal(await page.locator('[data-key=stop_limit_ns]').inputValue(), '4000000')
+    await page.locator('[data-key=stop_limit_ns]').fill('4100000')
+    await validate()
+    await trigger('[data-id=save]')
+    assert(
+      fs.readFileSync(path.join(project, 'system.toml'), 'utf8').includes('stop_limit_ns = 4100000'),
+    )
+    await go('verify')
+    for (const command of ['realtime', 'realtime-check', 'realtime-matrix', 'realtime-matrix-check']) {
+      await trigger('[data-id=' + command + ']')
+      await page.locator('[data-id=stop-summary]').filter({ hasText: '3673267 ns' }).waitFor()
+      assert.equal(await page.locator('#issue.error').count(), 0)
+      assert((await page.locator('#workspace').innerText()).includes('2 / 2 条时限'))
+      const n = command.includes('matrix') ? 16 : 0
+      assert.equal(await page.locator('[data-id=architecture-table] tbody tr').count(), n)
+      assert((await page.locator('#workspace').evaluate((el) => el.scrollWidth - el.clientWidth)) < 3)
+    }
+    await page.locator('[data-id=stop-summary]').scrollIntoViewIfNeeded()
+    await screenshot('realtime')
+    const archive = path.join(project, '.ss', 'realtime', 'report.json')
+    const original = fs.readFileSync(archive, 'utf8')
+    fs.writeFileSync(archive, JSON.stringify({ ...JSON.parse(original), deadline_certificates: 64 }))
+    await trigger('[data-id=realtime-check]')
+    await page.locator('#issue.error').waitFor()
+    assert.equal(await page.locator('[data-id=stop-summary]').count(), 0)
+    fs.writeFileSync(archive, original)
+    await trigger('[data-id=realtime-check]')
+    await page.locator('[data-id=stop-summary]').waitFor()
+    await go('kernel')
+    await trigger('[data-id=latency-remove]')
+    await validate()
+    await trigger('[data-id=save]')
+    assert(!fs.readFileSync(path.join(project, 'system.toml'), 'utf8').includes('stop_limit_ns'))
+    await go('verify')
+    assert.equal(await page.locator('[data-id=stop-summary]').count(), 0)
+    await trigger('[data-id=realtime]')
+    await page.getByText('尚未证明', { exact: true }).first().waitFor()
+    await go('kernel')
+    await trigger('[data-id=latency-add]')
+    await page.locator('#issue.error').waitFor()
+    assert.equal(await page.locator('[data-key=min_cpu_hz]').inputValue(), '0')
+    console.log(
+      'PASS conditional, unknown and stale timing, 16 architecture assumptions, missing inputs',
+    )
     assert.deepEqual(errors, [])
     console.log(
       'PASS build, analysis, independent verification, narrow panel layout and project creation',

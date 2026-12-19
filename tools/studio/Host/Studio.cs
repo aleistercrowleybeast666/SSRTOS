@@ -27,7 +27,8 @@ namespace SSStudio
         private CoreWebView2 Browser { get { return view.CoreWebView2; } }
         private static readonly HashSet<string> Commands = new HashSet<string>(new[] {
             "catalog","doctor","editor","draft","save","validate","configure","scaffold","generate",
-            "build","test","analyze","verify","impact","report","clean","port-check"
+            "build","test","analyze","verify","impact","report","clean","port-check",
+            "realtime","realtime-check","realtime-matrix","realtime-matrix-check"
         });
 
         public Studio(Cli sdk, string directory, string initialPage, bool selfTest)
@@ -165,11 +166,14 @@ namespace SSStudio
                 }
             }
             if (op == "cli" && Commands.Contains(action)) {
-                var args = action == "port-check" ? new List<string> {"port","check"} : new List<string>{action};
+                bool timing = action.StartsWith("realtime", StringComparison.Ordinal);
+                var args = action == "port-check" ? new List<string> {"port","check"} : new List<string>{timing ? "realtime" : action};
                 if (action != "catalog" && action != "doctor") {
                     NeedProject();
                     args.Add(project);
                 }
+                if (timing && action.Contains("-matrix")) args.Add("--matrix");
+                if (timing && action.EndsWith("-check", StringComparison.Ordinal)) args.Add("--check");
                 if (Flag(packet,"dev") && new[] {"test","build","verify","generate"}.Contains(action)) args.Add("--protected-dev");
                 if (Flag(packet,"sim") && new[] {"analyze","report","impact","verify"}.Contains(action)) args.Add("--simulation");
                 if (action == "scaffold" && Flag(packet,"apply")) args.Add("--apply");
@@ -273,9 +277,14 @@ namespace SSStudio
             await Browser.ExecuteScriptAsync("document.querySelector('[data-page=verify]').click();document.querySelector('[data-id=verify]').click()");
             await WaitFor("document.querySelector('#busy').hidden && document.body.innerText.includes('已复核')",40);
             await Screenshot("verification");
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-id=realtime]').click()");
+            await WaitFor("document.querySelector('#busy').hidden && document.body.innerText.includes('条定理') && document.body.innerText.includes('尚未证明')",55);
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-id=realtime-check]').click()");
+            await WaitFor("document.querySelector('#busy').hidden && !document.querySelector('#issue.error') && document.body.innerText.includes('尚未证明')",55);
+            if (!File.Exists(Path.Combine(project,".ss","realtime","report.json"))) throw new InvalidDataException("Missing timing certificate");
             File.WriteAllText(Path.Combine(cli.Cache,"native-check.json"), cli.Json.Serialize(new {
                 ok=true,cli=cli.FileName,project=project,version=Browser.Environment.BrowserVersionString,
-                @checked=new[]{"new","load","modify","save","connections","doctor","build","analysis","verify"}
+                @checked=new[]{"new","load","modify","save","connections","doctor","build","analysis","verify","realtime","realtime-check"}
             }));
             finished=true;
             Close();

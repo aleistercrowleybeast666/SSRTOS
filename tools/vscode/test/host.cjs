@@ -137,6 +137,16 @@ async function suite() {
         ),
     'matched verification and report in webview',
   )
+  const timing = await call('realtime')
+  assert.equal(timing.deadline_status, 'unknown')
+  assert.equal(timing.latency.status, 'unknown')
+  assert(timing.theorems > 0 && !timing.hardware_time_proven)
+  assert.deepEqual(await call('realtime-check'), timing)
+  await waitFor(
+    () => api.views().some((v) => v.page === 'verify' && v.ready && v.realtime === timing.theorems),
+    'realtime replay',
+  )
+  log('PASS unknown timing shown after replay')
   assert((await call('analyze')).image_current)
   await waitFor(() => api.views().some((v) => v.page === 'analysis' && v.ready), 'analysis page')
   assert((await call('impact')).review)

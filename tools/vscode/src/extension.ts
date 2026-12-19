@@ -107,10 +107,18 @@ export function activate(ctx: vscode.ExtensionContext) {
       }
     }
     if (!reply.ok) {
-      if (['verify', 'report', 'build', 'test'].includes(action)) reflect()
+      if (action.startsWith('realtime') || ['verify', 'report', 'build', 'test'].includes(action))
+        reflect()
       throw new Error(reply.message ?? 'SSRTOS 命令失败')
     }
     const data = reply.data
+    if (
+      action.startsWith('realtime') &&
+      (await runner.data(['editor', dir])).revision !== snapshot.revision
+    ) {
+      reflect()
+      throw new Error('验证期间配置有变化。请重新载入并检查。')
+    }
     if (action === 'validate') out.appendLine('配置有效 · ' + data.system.name)
     else if (action !== 'report') out.appendLine(JSON.stringify(data, null, 2))
     if (action === 'report') {
@@ -118,7 +126,12 @@ export function activate(ctx: vscode.ExtensionContext) {
       await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), {
         preview: true,
       })
-    } else if (action === 'analyze' || action === 'verify' || action === 'impact') {
+    } else if (
+      action.startsWith('realtime') ||
+      action === 'analyze' ||
+      action === 'verify' ||
+      action === 'impact'
+    ) {
       out.show(true)
       show(dir, action === 'analyze' ? 'analysis' : 'verify')
       reflect(data)
