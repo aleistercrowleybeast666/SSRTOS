@@ -10,6 +10,8 @@ use core::{
 use ss_core::{Ss, SsResult, Tick};
 use ss_kernel::{CoreState, Notification, Wake, NONE, NOTIFY_KEY};
 
+#[cfg(ss_dynamic)]
+mod dynamic;
 #[cfg(ss_ipc)]
 mod ipc;
 type Entry = unsafe extern "C" fn();
@@ -57,7 +59,7 @@ struct Context {
     low: usize,
     high: usize,
     pending: usize,
-    #[cfg(any(ss_ipc, ss_ports, ss_driver))]
+    #[cfg(any(ss_ipc, ss_ports, ss_driver, ss_dynamic))]
     user_sp: usize,
 }
 impl Context {
@@ -66,7 +68,7 @@ impl Context {
         low: 0,
         high: 0,
         pending: 0,
-        #[cfg(any(ss_ipc, ss_ports, ss_driver))]
+        #[cfg(any(ss_ipc, ss_ports, ss_driver, ss_dynamic))]
         user_sp: 0,
     };
     fn contains(&self, addr: usize, len: usize) -> bool {
@@ -110,6 +112,8 @@ struct Runtime {
     notes: [Notification; NOTIFY_COUNT],
     #[cfg(ss_ipc)]
     ipc: ipc::Objects,
+    #[cfg(ss_dynamic)]
+    dynamic: dynamic::Resources,
 }
 static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     core: CoreState::new(0, QUANTUM),
@@ -118,6 +122,8 @@ static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     notes: [Notification::new(); NOTIFY_COUNT],
     #[cfg(ss_ipc)]
     ipc: ipc::Objects::new(),
+    #[cfg(ss_dynamic)]
+    dynamic: dynamic::Resources::new(),
 }));
 
 fn write(address: usize, value: u32) {
@@ -155,7 +161,7 @@ impl Runtime {
         }
         c.sp
     }
-    #[cfg(any(ss_ipc, ss_ports, ss_driver))]
+    #[cfg(any(ss_ipc, ss_ports, ss_driver, ss_dynamic))]
     fn output_word(&self, id: usize, frame: usize, addr: usize) -> Ss {
         if addr & 3 == 0
             && addr >= frame + 32
@@ -215,10 +221,14 @@ impl Runtime {
             7 => {
                 #[cfg(ss_ipc)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
+                #[cfg(ss_dynamic)]
+                self.dynamic.on_exit(id, THREADS[id].app)?;
                 self.core.remove(id as u8)?;
                 schedule();
             }
             8 => return Ok(id as u32),
+            #[cfg(ss_dynamic)]
+            32..=38 => return self.dynamic_call(frame, op, a, b),
             #[cfg(ss_ipc)]
             16..=25 => return self.ipc_call(frame, op, a as usize, b),
             _ => return Err(SsResult::Unsupported),
@@ -240,6 +250,10 @@ extern "C" fn ss_arch_init() {
     for (i, t) in THREADS.iter().enumerate() {
         rt.saved[i].init(base, t.stack_bytes, t.entry);
         base += t.stack_bytes;
+        #[cfg(ss_dynamic)]
+        if i >= STATIC_COUNT {
+            continue;
+        }
         if rt
             .core
             .start(i as u8, t.app, t.priority, t.threshold)
@@ -278,7 +292,7 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) {
     if !rt.saved[rt.actual].check(psp, exc) {
         fatal(0x102);
     }
-    #[cfg(any(ss_ipc, ss_ports, ss_driver))]
+    #[cfg(any(ss_ipc, ss_ports, ss_driver, ss_dynamic))]
     {
         let alignment = (read(psp + 28) >> 9 & 1) as usize * 4;
         rt.saved[rt.actual].user_sp = psp + if exc & 16 == 0 { 104 } else { 32 } + alignment;

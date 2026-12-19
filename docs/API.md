@@ -47,3 +47,16 @@
 ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc。接口见 [测试](../comm/tests/semantics.rs)。只有持有对象的唯一可变访问权时才可修改。主机多生产者用互斥区串行化，单核异常路径使用 PRIMASK。ISR 请求只能立即完成或返回 WOULD_BLOCK。使用 Request::Thread 的通用等待接口在唤醒后须以剩余时限重查条件，硬件 SVC 队列和信号量则直接交接。等待键由可信调用者分配，0x8000 起保留给互斥锁，0xfffe、0xffff 给通知和睡眠。
 
 块池返回带所有者和代数的句柄。归还、转移或撤销后旧句柄失效，代数耗尽时退休。池中的缓冲区通过借用访问，禁止在借用结束后继续使用裸地址。RPC 仅允许授权客户请求和服务端应答，取消后迟到的回复返回 STALE。Shared 采用单写多读受控复制，必须序列化整个发布与读取操作。
+
+## Standard 动态资源
+
+[ss_dynamic.h](../sdk/c/include/ss_dynamic.h) 中的线程入口限当前应用。指针输出须指向调用线程栈上可写对齐空间。除线程创建/销毁会引发调度外，均立即返回，全部禁止在 ISR 调用。票据的高 2 位区分资源域，22 位代数和 8 位槽号检测过期和类型错误。用尽代数后不再复用。未配置动态资源的映像不提供这些入口。
+
+|接口|行为与错误|代价|
+|---|---|---|
+|ss_app_heap_allocate(bytes,out) / free(ticket)|8 字节对齐，按首个连续空闲区分配。释放后地址失效。只允许本应用，错误含 INVALID、OVERFLOW、EXHAUSTED、DENIED、STALE|H 个槽，最坏 O(H²+字节数)，释放 O(字节数)|
+|ss_kernel_thread_create(entry,priority,out) / destroy(ticket)|entry 是本应用候选入口索引，栈均分；销毁自己返回 BUSY，主动退出使用 thread_exit。持锁时触发放弃锁与修复流程|创建 O(动态线程数+栈大小)，销毁含锁继承刷新|
+|ss_comm_object_create(kind,parameter,out) / destroy(ticket)|信号量参数为上限且初值 0，队列固定 8 个 u32，互斥锁和软件定时器参数为 0。持有中的锁拒绝销毁|O(对象数) / O(1)|
+|ss_comm_object_apply_try(ticket,op,arg,out)|按头文件操作码读写或管理对象。定时器支持一次、周期、轮询到期次数和取消。动态互斥锁只支持非阻塞尝试与修复。空满、忙、所有者死亡均有明确状态|O(1)|
+
+释放与清零并不使保留的 C 裸指针变得安全。Standard 下调用者必须自行停止所有引用和 DMA。

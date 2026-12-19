@@ -65,3 +65,69 @@ const IPC:[ipc::Def;{total}]=[{table}];
 "
     ))
 }
+
+pub fn dynamic(
+    p: &Project,
+    objects: &mut String,
+    thread_count: &mut usize,
+    stacks: &mut u32,
+) -> String {
+    if !p.system.apps.iter().any(|a| a.dynamic.is_some()) {
+        return String::new();
+    }
+    let mut body = String::new();
+    let mut quotas = String::new();
+    let mut entries = String::new();
+    let (mut heap, mut alloc, mut threads, mut slots, mut entry) = (0u32, 0u32, 0u32, 0u32, 0u32);
+    let static_threads = *thread_count;
+    for (app, a) in p.system.apps.iter().enumerate() {
+        if let Some(d) = &a.dynamic {
+            let count = d.threads;
+            let bytes = d.heap_bytes;
+            let allocations = d.allocations;
+            let ipc = d.objects;
+            let start = entry;
+            for symbol in &d.entries {
+                body += &format!(
+                    "extern \"C\" {{ #[link_name=\"{symbol}\"] fn dynamic_{entry}(); }}\n"
+                );
+                entries += &format!("dynamic_{entry},");
+                entry += 1;
+            }
+            let num = entry - start;
+            if count != 0 {
+                let size = d.stack_bytes / u32::from(count);
+                for _ in 0..count {
+                    *thread_count += 1;
+                    *objects+=&format!("ThreadDef{{app:{app},priority:31,threshold:31,notify:255,entry:dynamic_{start},stack_bytes:{size}}},\n");
+                }
+            }
+            quotas += &format!(
+                "dynamic::Limits{{bank:ss_dynamic::Span{{offset:{heap},bytes:{bytes}}},
+                allocations:ss_dynamic::Quota{{first:{alloc},count:{allocations}}},
+                objects:ss_dynamic::Quota{{first:{slots},count:{ipc}}},
+                threads:ss_dynamic::Quota{{first:{threads},count:{count}}},
+                entries:ss_dynamic::Quota{{first:{start},count:{num}}}}},\n"
+            );
+            heap += bytes;
+            alloc += u32::from(allocations);
+            threads += u32::from(count);
+            slots += u32::from(ipc);
+            *stacks += d.stack_bytes;
+        } else {
+            quotas += "dynamic::Limits::EMPTY,\n";
+        }
+    }
+    let apps = p.system.apps.len();
+    format!(
+        "{body}
+const STATIC_COUNT:usize={static_threads};
+const HEAP_BYTES:usize={heap};
+const ALLOCATIONS:usize={alloc};
+const DYN_THREADS:usize={threads};
+const DYN_OBJECTS:usize={slots};
+static LIMITS:[dynamic::Limits;{apps}]=[{quotas}];
+static DYN_ENTRIES:[Entry;{entry}]=[{entries}];
+"
+    )
+}

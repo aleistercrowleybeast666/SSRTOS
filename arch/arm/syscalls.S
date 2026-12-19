@@ -114,3 +114,48 @@ ss_comm_event_clear:
     svc #1
     bx lr
 #endif
+
+#ifdef SS_DYNAMIC
+.global ss_app_heap_allocate
+.thumb_func
+ss_app_heap_allocate:
+    mov.w r12, #32
+    svc #1
+    bx lr
+.global ss_app_heap_free
+.thumb_func
+ss_app_heap_free:
+    mov.w r12, #33
+    svc #1
+    bx lr
+.global ss_kernel_thread_create
+.thumb_func
+ss_kernel_thread_create:
+    mov.w r12, #34
+    svc #1
+    bx lr
+.global ss_kernel_thread_destroy
+.thumb_func
+ss_kernel_thread_destroy:
+    mov.w r12, #35
+    svc #1
+    bx lr
+.global ss_comm_object_create
+.thumb_func
+ss_comm_object_create:
+    mov.w r12, #36
+    svc #1
+    bx lr
+.global ss_comm_object_destroy
+.thumb_func
+ss_comm_object_destroy:
+    mov.w r12, #37
+    svc #1
+    bx lr
+.global ss_comm_object_apply_try
+.thumb_func
+ss_comm_object_apply_try:
+    mov.w r12, #38
+    svc #1
+    bx lr
+#endif

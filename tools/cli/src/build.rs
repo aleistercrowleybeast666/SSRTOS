@@ -85,6 +85,7 @@ impl Builder {
                 stacks += bytes;
             }
         }
+        declarations += &super::gen::dynamic(&self.p, &mut objects, &mut count, &mut stacks);
         let cycles = hw.cpu_hz / sys.kernel.tick_hz;
         let quantum = sys.kernel.quantum_ticks;
         fs::write(
@@ -162,6 +163,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             "-o".into(),
             format!("lib{name}.{}", if runtime { "a" } else { "rlib" }),
         ];
+        if runtime && self.p.system.apps.iter().any(|a| a.dynamic.is_some()) {
+            flags.extend(["--cfg".into(), "ss_dynamic".into()]);
+        }
         if runtime && self.p.system.apps.iter().any(|a| !a.ipc.is_empty()) {
             flags.extend(["--cfg".into(), "ss_ipc".into()]);
         }
@@ -210,6 +214,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let mut objects = vec![];
         for file in ["entry", "syscalls"] {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
+            if apps.iter().any(|a| a.dynamic.is_some()) {
+                a.push("-DSS_DYNAMIC".into());
+            }
             if apps.iter().any(|a| !a.ipc.is_empty()) {
                 a.push("-DSS_IPC".into());
             }
@@ -231,7 +238,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             false,
         )?;
         let mut rust_deps = vec!["ss_core".to_owned(), "ss_kernel".to_owned()];
-        if apps.iter().any(|a| !a.ipc.is_empty()) {
+        if apps
+            .iter()
+            .any(|a| !a.ipc.is_empty() || a.dynamic.is_some())
+        {
             self.rust(
                 "ss_comm",
                 &root.join("comm/src/lib.rs"),
@@ -239,6 +249,15 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 false,
             )?;
             rust_deps.push("ss_comm".into());
+        }
+        if apps.iter().any(|a| a.dynamic.is_some()) {
+            self.rust(
+                "ss_dynamic",
+                &root.join("dynamic/src/lib.rs"),
+                &["ss_core", "ss_kernel", "ss_comm"],
+                false,
+            )?;
+            rust_deps.push("ss_dynamic".into());
         }
         let mut sdk_built = false;
         for (ai, app) in apps.iter().enumerate() {

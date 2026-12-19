@@ -1,0 +1,9 @@
+[package]
+name = "ss-dynamic"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-core.workspace = true
+ss-kernel.workspace = true
+ss-comm.workspace = true

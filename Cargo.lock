@@ -263,6 +263,15 @@ name = "ss-core"
 version = "0.1.0"
 
 [[package]]
+name = "ss-dynamic"
+version = "0.1.0"
+dependencies = [
+ "ss-comm",
+ "ss-core",
+ "ss-kernel",
+]
+
+[[package]]
 name = "ss-kernel"
 version = "0.1.0"
 dependencies = [

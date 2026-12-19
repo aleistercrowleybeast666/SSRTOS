@@ -293,6 +293,19 @@
         "total_bytes"
       ],
       "properties": {
+        "allocations": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        },
+        "entries": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "heap_bytes": {
           "type": "integer",
           "format": "uint32",

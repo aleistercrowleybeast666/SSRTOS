@@ -224,6 +224,10 @@ pub enum Right {
 #[serde(deny_unknown_fields)]
 pub struct Dynamic {
     pub heap_bytes: u32,
+    #[serde(default)]
+    pub allocations: u16,
+    #[serde(default)]
+    pub entries: Vec<String>,
     pub threads: u16,
     pub stack_bytes: u32,
     pub objects: u16,

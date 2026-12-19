@@ -166,6 +166,8 @@ impl Project {
         let mut count = 0;
         let mut used = BTreeMap::new();
         let mut ipc_count = 0;
+        let mut allocations = 0usize;
+        let mut dyn_objects = 0usize;
         for (i, a) in s.apps.iter().enumerate() {
             let field = format!("apps[{i}]");
             if !identifier(&a.name)
@@ -216,7 +218,27 @@ impl Project {
                 ));
             }
             if let Some(d) = &a.dynamic {
-                if u64::from(d.total_bytes) < u64::from(d.heap_bytes) + u64::from(d.stack_bytes)
+                allocations += usize::from(d.allocations);
+                dyn_objects += usize::from(d.objects);
+                let slots = u32::from(d.threads);
+                let minimum = u64::from(d.heap_bytes)
+                    + u64::from(d.stack_bytes)
+                    + u64::from(d.allocations) * 24
+                    + u64::from(d.objects) * 96
+                    + u64::from(d.threads) * 128;
+                if u64::from(d.total_bytes) < minimum
+                    || allocations > 256
+                    || dyn_objects > 256
+                    || d.entries.len() > 256
+                    || d.entries
+                        .iter()
+                        .any(|e| !identifier(e) || !entries.insert(e))
+                    || (d.heap_bytes == 0) != (d.allocations == 0)
+                    || !d.heap_bytes.is_multiple_of(8)
+                    || (slots == 0) != d.entries.is_empty()
+                    || (slots != 0
+                        && (!d.stack_bytes.is_multiple_of(8 * slots)
+                            || d.stack_bytes / slots < 256))
                     || (d.threads == 0) != (d.stack_bytes == 0)
                     || d.total_bytes == 0
                 {

@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "kernel", "comm", "sdk/rust", "tools/config", "tools/cli"]
+members = ["core", "kernel", "comm", "dynamic", "sdk/rust", "tools/config", "tools/cli"]
 resolver = "2"
 
 [workspace.package]

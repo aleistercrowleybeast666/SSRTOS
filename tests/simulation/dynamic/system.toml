@@ -1,0 +1,29 @@
+version = 1
+name = "dynamic_probe"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = true
+
+[[apps]]
+name = "owner"
+sources = ["probe.c"]
+
+[[apps.threads]]
+entry = "Probe_Main"
+priority = 10
+stack_bytes = 2048
+notify = true
+
+[apps.dynamic]
+heap_bytes = 64
+allocations = 2
+threads = 1
+entries = ["Probe_Worker"]
+stack_bytes = 1024
+objects = 1
+total_bytes = 1536

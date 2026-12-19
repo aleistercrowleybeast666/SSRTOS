@@ -49,6 +49,8 @@ fn windows_and_quotas() {
     p.system.windows.pop();
     p.system.apps[0].dynamic = Some(Dynamic {
         heap_bytes: u32::MAX,
+        allocations: 1,
+        entries: vec![],
         threads: 1,
         stack_bytes: 1000,
         objects: 0,
