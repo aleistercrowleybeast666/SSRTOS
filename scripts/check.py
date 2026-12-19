@@ -46,6 +46,8 @@ def main():
     run("python", "tests/host/realtime.py")
     run("python", "tests/host/latency.py")
     run("python", "tests/performance/realtime_report.py", "--check")
+    run("python", "tests/performance/architecture_report.py", "--check")
+    run("python", "tests/host/target_timing.py")
     run("python", "tests/host/editor.py")
     run("python", "tests/host/platforms.py")
     run("python", "tests/host/amp.py")

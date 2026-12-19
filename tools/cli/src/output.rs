@@ -7,13 +7,14 @@ use std::{
 };
 
 const SIGNATURE: &str = "SSRTOS/1\n";
-pub(super) const PROFILES: [&str; 6] = [
+pub(super) const PROFILES: [&str; 7] = [
     "build",
     "protected-dev",
     "simulation",
     "generated",
     "port",
     "realtime",
+    "realtime-matrix",
 ];
 
 fn lockfile(dir: &Path) -> Fallible<fs::File> {

@@ -1,0 +1,799 @@
+{
+  "implementation_proven": false,
+  "inputs": {
+    "Realtime.lean": "83f915c9ff8b33731e2566b431326d5cba3ae325b55321b77c33c3657300c81a",
+    "clock_model": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+    "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+    "model": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+    "system.toml": "a0408ba6e6795dee2c801ecbbd412e9b15675bf23fd104c54f8262e5727f35ac"
+  },
+  "matrix": [
+    {
+      "architecture": {
+        "architecture": "Armv7E-M",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 4,
+        "fp_context": true,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 208,
+        "mve_context": false,
+        "nvic_bits": 4,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          4,
+          8,
+          15
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m4",
+      "hardware_time_proven": false,
+      "index": 1,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 500,
+            "jitter": 0,
+            "period": 16000
+          },
+          {
+            "carry": 1,
+            "cost": 450,
+            "jitter": 4000,
+            "period": 32000
+          }
+        ],
+        "cycles_at_limit": 1900,
+        "irq_allowance_cycles": 2000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 23000,
+        "non_irq_cycles": 21100,
+        "stop_ns": 3666600
+      },
+      "profile": "m4f",
+      "reserved_stop_ns": 3673267,
+      "timer_counts": 32000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv7E-M",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 4,
+        "fp_context": true,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 208,
+        "mve_context": false,
+        "nvic_bits": 4,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          4,
+          8,
+          15
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m7",
+      "hardware_time_proven": false,
+      "index": 2,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 2000,
+            "jitter": 0,
+            "period": 64000
+          },
+          {
+            "carry": 1,
+            "cost": 1800,
+            "jitter": 16000,
+            "period": 128000
+          }
+        ],
+        "cycles_at_limit": 7600,
+        "irq_allowance_cycles": 8000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 92000,
+        "non_irq_cycles": 84400,
+        "stop_ns": 3666650
+      },
+      "profile": "m7f",
+      "reserved_stop_ns": 3673317,
+      "timer_counts": 128000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv6-M",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 2,
+        "fp_context": false,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 72,
+        "mve_context": false,
+        "nvic_bits": 2,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          1,
+          2,
+          3
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m0",
+      "hardware_time_proven": false,
+      "index": 3,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 500,
+            "jitter": 0,
+            "period": 16000
+          },
+          {
+            "carry": 1,
+            "cost": 450,
+            "jitter": 4000,
+            "period": 32000
+          }
+        ],
+        "cycles_at_limit": 1900,
+        "irq_allowance_cycles": 2000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 24920,
+        "non_irq_cycles": 23020,
+        "stop_ns": 3794600
+      },
+      "profile": "v6m",
+      "reserved_stop_ns": 3801267,
+      "timer_counts": 32000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv6-M",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 2,
+        "fp_context": false,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 72,
+        "mve_context": false,
+        "nvic_bits": 2,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          1,
+          2,
+          3
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m0plus",
+      "hardware_time_proven": false,
+      "index": 4,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 500,
+            "jitter": 0,
+            "period": 16000
+          },
+          {
+            "carry": 1,
+            "cost": 450,
+            "jitter": 4000,
+            "period": 32000
+          }
+        ],
+        "cycles_at_limit": 1900,
+        "irq_allowance_cycles": 2000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 24920,
+        "non_irq_cycles": 23020,
+        "stop_ns": 3794600
+      },
+      "profile": "v6m",
+      "reserved_stop_ns": 3801267,
+      "timer_counts": 32000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv7-M",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 4,
+        "fp_context": false,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 72,
+        "mve_context": false,
+        "nvic_bits": 4,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          4,
+          8,
+          15
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m3",
+      "hardware_time_proven": false,
+      "index": 5,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 250,
+            "jitter": 0,
+            "period": 8000
+          },
+          {
+            "carry": 1,
+            "cost": 225,
+            "jitter": 2000,
+            "period": 16000
+          }
+        ],
+        "cycles_at_limit": 950,
+        "irq_allowance_cycles": 1000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 11050,
+        "non_irq_cycles": 10100,
+        "stop_ns": 3606534
+      },
+      "profile": "m3",
+      "reserved_stop_ns": 3613200,
+      "timer_counts": 16000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv6-M",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 2,
+        "fp_context": false,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 72,
+        "mve_context": false,
+        "nvic_bits": 2,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          1,
+          2,
+          3
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m1",
+      "hardware_time_proven": false,
+      "index": 6,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 500,
+            "jitter": 0,
+            "period": 16000
+          },
+          {
+            "carry": 1,
+            "cost": 450,
+            "jitter": 4000,
+            "period": 32000
+          }
+        ],
+        "cycles_at_limit": 1900,
+        "irq_allowance_cycles": 2000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 24920,
+        "non_irq_cycles": 23020,
+        "stop_ns": 3794600
+      },
+      "profile": "v6m",
+      "reserved_stop_ns": 3801267,
+      "timer_counts": 32000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv8-M Baseline",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 2,
+        "fp_context": false,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 72,
+        "mve_context": false,
+        "nvic_bits": 2,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          1,
+          2,
+          3
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m23",
+      "hardware_time_proven": false,
+      "index": 7,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 1000,
+            "jitter": 0,
+            "period": 32000
+          },
+          {
+            "carry": 1,
+            "cost": 900,
+            "jitter": 8000,
+            "period": 64000
+          }
+        ],
+        "cycles_at_limit": 3800,
+        "irq_allowance_cycles": 4000,
+        "iterations": 2,
+        "least_fixed_point_cycles": 34880,
+        "non_irq_cycles": 31080,
+        "stop_ns": 3295967
+      },
+      "profile": "baseline",
+      "reserved_stop_ns": 3302634,
+      "timer_counts": 64000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv8-M Mainline",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 3,
+        "fp_context": true,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 208,
+        "mve_context": false,
+        "nvic_bits": 3,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          2,
+          4,
+          7
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m33",
+      "hardware_time_proven": false,
+      "index": 8,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 2000,
+            "jitter": 0,
+            "period": 64000
+          },
+          {
+            "carry": 1,
+            "cost": 1800,
+            "jitter": 16000,
+            "period": 128000
+          }
+        ],
+        "cycles_at_limit": 7600,
+        "irq_allowance_cycles": 8000,
+        "iterations": 2,
+        "least_fixed_point_cycles": 67650,
+        "non_irq_cycles": 60050,
+        "stop_ns": 3260817
+      },
+      "profile": "v8mf",
+      "reserved_stop_ns": 3267484,
+      "timer_counts": 128000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv8-M Mainline",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 3,
+        "fp_context": true,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 208,
+        "mve_context": false,
+        "nvic_bits": 3,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          2,
+          4,
+          7
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m35p",
+      "hardware_time_proven": false,
+      "index": 9,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 2000,
+            "jitter": 0,
+            "period": 64000
+          },
+          {
+            "carry": 1,
+            "cost": 1800,
+            "jitter": 16000,
+            "period": 128000
+          }
+        ],
+        "cycles_at_limit": 7600,
+        "irq_allowance_cycles": 8000,
+        "iterations": 2,
+        "least_fixed_point_cycles": 67650,
+        "non_irq_cycles": 60050,
+        "stop_ns": 3260817
+      },
+      "profile": "v8mf",
+      "reserved_stop_ns": 3267484,
+      "timer_counts": 128000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv8.1-M Mainline",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 4,
+        "fp_context": true,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 208,
+        "mve_context": false,
+        "nvic_bits": 4,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          4,
+          8,
+          15
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m52",
+      "hardware_time_proven": false,
+      "index": 10,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 5000,
+            "jitter": 0,
+            "period": 160000
+          },
+          {
+            "carry": 1,
+            "cost": 4500,
+            "jitter": 40000,
+            "period": 320000
+          }
+        ],
+        "cycles_at_limit": 14000,
+        "irq_allowance_cycles": 20000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 118350,
+        "non_irq_cycles": 104350,
+        "stop_ns": 2922327
+      },
+      "profile": "v81mf",
+      "reserved_stop_ns": 2962327,
+      "timer_counts": 320000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv8.1-M Mainline",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 4,
+        "fp_context": true,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 208,
+        "mve_context": false,
+        "nvic_bits": 4,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          4,
+          8,
+          15
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m55",
+      "hardware_time_proven": false,
+      "index": 11,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 5000,
+            "jitter": 0,
+            "period": 160000
+          },
+          {
+            "carry": 1,
+            "cost": 4500,
+            "jitter": 40000,
+            "period": 320000
+          }
+        ],
+        "cycles_at_limit": 14000,
+        "irq_allowance_cycles": 20000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 118350,
+        "non_irq_cycles": 104350,
+        "stop_ns": 2922327
+      },
+      "profile": "v81mf",
+      "reserved_stop_ns": 2962327,
+      "timer_counts": 320000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv8.1-M Mainline",
+        "assumed_stack_use_bytes": 512,
+        "effective_group_bits": 4,
+        "fp_context": true,
+        "handler_stack_checked": false,
+        "mask": "PRIMASK",
+        "max_context_bytes": 208,
+        "mve_context": false,
+        "nvic_bits": 4,
+        "one_domain": true,
+        "reserve_bytes": 32,
+        "svc_tick_pendsv": [
+          4,
+          8,
+          15
+        ],
+        "thread_stack_bytes": 2048,
+        "timer": "SysTick"
+      },
+      "cpu": "cortex-m85",
+      "hardware_time_proven": false,
+      "index": 12,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 5000,
+            "jitter": 0,
+            "period": 160000
+          },
+          {
+            "carry": 1,
+            "cost": 4500,
+            "jitter": 40000,
+            "period": 320000
+          }
+        ],
+        "cycles_at_limit": 14000,
+        "irq_allowance_cycles": 20000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 118350,
+        "non_irq_cycles": 104350,
+        "stop_ns": 2922327
+      },
+      "profile": "v81mf",
+      "reserved_stop_ns": 2962327,
+      "timer_counts": 320000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv7-R",
+        "assumed_aligned_edges": true,
+        "checks_split_update": false,
+        "counter_usable_bits": 32,
+        "fp_context": false,
+        "gic": {
+          "group_bits": 4,
+          "mask": 240,
+          "ordinary": 128,
+          "timer": 64
+        },
+        "handler_stack_checked": false,
+        "horizon_ticks_from_zero": 1000,
+        "mask": "IRQ. FIQ and exceptions must be bounded separately",
+        "timer": "BSP free-running compare",
+        "wrap_supported": false
+      },
+      "cpu": "cortex-r5",
+      "hardware_time_proven": false,
+      "index": 13,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 6250,
+            "jitter": 0,
+            "period": 200000
+          },
+          {
+            "carry": 1,
+            "cost": 5625,
+            "jitter": 50000,
+            "period": 400000
+          }
+        ],
+        "cycles_at_limit": 17500,
+        "irq_allowance_cycles": 25000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 174500,
+        "non_irq_cycles": 157000,
+        "stop_ns": 3063995
+      },
+      "profile": "r5",
+      "reserved_stop_ns": 3103995,
+      "timer_counts": 50000
+    },
+    {
+      "architecture": {
+        "architecture": "Armv8-R",
+        "assumed_aligned_edges": true,
+        "checks_split_update": false,
+        "counter_usable_bits": 56,
+        "fp_context": false,
+        "gic": {
+          "group_bits": 4,
+          "mask": 240,
+          "ordinary": 128,
+          "timer": 64
+        },
+        "handler_stack_checked": false,
+        "horizon_ticks_from_zero": 1000,
+        "mask": "IRQ. FIQ and exceptions must be bounded separately",
+        "timer": "generic physical timer",
+        "wrap_supported": false
+      },
+      "cpu": "cortex-r52",
+      "hardware_time_proven": false,
+      "index": 14,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 12500,
+            "jitter": 0,
+            "period": 400000
+          },
+          {
+            "carry": 1,
+            "cost": 11250,
+            "jitter": 100000,
+            "period": 800000
+          }
+        ],
+        "cycles_at_limit": 35000,
+        "irq_allowance_cycles": 50000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 325800,
+        "non_irq_cycles": 290800,
+        "stop_ns": 3002131
+      },
+      "profile": "r52",
+      "reserved_stop_ns": 3042131,
+      "timer_counts": 100000
+    },
+    {
+      "architecture": {
+        "architecture": "RV32IMAC",
+        "assumed_aligned_edges": true,
+        "checks_split_update": true,
+        "counter_usable_bits": 64,
+        "fp_context": false,
+        "gic": null,
+        "handler_stack_checked": false,
+        "horizon_ticks_from_zero": 1000,
+        "mask": "MIE/MTIE",
+        "timer": "mtimecmp split write",
+        "wrap_supported": false
+      },
+      "cpu": "rv32imac",
+      "hardware_time_proven": false,
+      "index": 15,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 3125,
+            "jitter": 0,
+            "period": 100000
+          },
+          {
+            "carry": 1,
+            "cost": 2813,
+            "jitter": 25000,
+            "period": 200000
+          }
+        ],
+        "cycles_at_limit": 11876,
+        "irq_allowance_cycles": 12500,
+        "iterations": 1,
+        "least_fixed_point_cycles": 99451,
+        "non_irq_cycles": 90700,
+        "stop_ns": 3194134
+      },
+      "profile": "rv32",
+      "reserved_stop_ns": 3234123,
+      "timer_counts": 20000
+    },
+    {
+      "architecture": {
+        "architecture": "RV64IMAC",
+        "assumed_aligned_edges": true,
+        "checks_split_update": false,
+        "counter_usable_bits": 64,
+        "fp_context": false,
+        "gic": null,
+        "handler_stack_checked": false,
+        "horizon_ticks_from_zero": 1000,
+        "mask": "MIE/MTIE",
+        "timer": "mtimecmp aligned write",
+        "wrap_supported": false
+      },
+      "cpu": "rv64imac",
+      "hardware_time_proven": false,
+      "index": 16,
+      "interference": {
+        "arrivals": [
+          {
+            "carry": 0,
+            "cost": 6250,
+            "jitter": 0,
+            "period": 200000
+          },
+          {
+            "carry": 1,
+            "cost": 5625,
+            "jitter": 50000,
+            "period": 400000
+          }
+        ],
+        "cycles_at_limit": 17500,
+        "irq_allowance_cycles": 25000,
+        "iterations": 1,
+        "least_fixed_point_cycles": 184000,
+        "non_irq_cycles": 166500,
+        "stop_ns": 3114662
+      },
+      "profile": "rv64",
+      "reserved_stop_ns": 3154662,
+      "timer_counts": 20000
+    }
+  ],
+  "model_sha256": "c9660c4c789870775225d9535f8371294c7c1f62e7f73f839de4720baf643557",
+  "scenarios_sha256": "eca5d9ac2c00cc9fe7f4705a9a19110f1752f57086a57b9b3df018e6a5c08d25",
+  "scope": "REFERENCE_SCENARIOS_ONLY",
+  "theorems": 203,
+  "verified_protected": false
+}

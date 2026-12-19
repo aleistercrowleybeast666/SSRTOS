@@ -61,7 +61,7 @@ ss verify .\target\my_control --simulation
 | --- | --- |
 | 开发 C 或 Rust 应用 | [应用开发](docs/APPLICATION_DEVELOPMENT.md) · [公共 API](docs/API.md) · [示例索引](examples/README.md) |
 | 配置外设或迁移新板 | [配置文件](docs/CONFIGURATION.md) · [驱动](docs/DRIVER_DEVELOPMENT.md) · [移植](docs/PORTING.md) |
-| 检查权限和时限 | [Protected](docs/PROTECTED.md) · [实时性证明](docs/REALTIME.md) · [验证说明](docs/VERIFICATION.md) |
+| 检查权限和时限 | [Protected](docs/PROTECTED.md) · [实时性证明](docs/REALTIME.md) · [架构条件](docs/ARCHITECTURE_TIMING.md) · [验证说明](docs/VERIFICATION.md) |
 | 复现实验 | [台架脚本](tests/hardware/README.md) · [性能报告](docs/PERFORMANCE_HARDWARE.md) · [已知问题](docs/KNOWN_ISSUES.md) |
 
 ## 当前验证范围
@@ -74,7 +74,7 @@ ss verify .\target\my_control --simulation
 | STM32F103C8T6 · Cortex-M3 | 交叉构建与 QEMU 代理仿真。尚无该型号实板记录。 |
 | RISC-V 与 Xtensa | 实验性移植和 [多核模型](docs/MULTICORE.md)。具体支持项按各自仿真记录查看。 |
 
-三块实板均保留了[可核对的测量记录](tests/hardware/results)。串口发送提交与主机收帧分别记录，F407 和 H743 的外部串口链路尚未证实。周期样本不能给出 WCET。Lean 检查数学模型和配置命题，尚未覆盖完整 Rust、汇编和编译器生成的机器码。
+三块实板均保留了[可核对的测量记录](tests/hardware/results)和[长测快照](docs/SOAK.md)。串口发送提交与主机收帧分别记录，F407 和 H743 的外部串口链路尚未证实。周期样本不能给出 WCET。Lean 检查数学模型和配置命题，尚未覆盖完整 Rust、汇编和编译器生成的机器码。
 
 ## 图形开发工具
 
@@ -89,6 +89,8 @@ ss verify .\target\my_control --simulation
 输出为 `tools/studio/out/SSStudio.exe` 和 `dist/ssrtos-0.1.0.vsix`。安装验收使用隔离的测试用户目录和工作区。
 
 ## 测试与项目记录
+
+如需复核线程时限，运行 `ss realtime examples/realtime --strict --require-latency`。加 `--matrix` 可在同一作业模型下比较 [16 组架构假设](docs/ARCHITECTURE_TARGETS.md)，覆盖 Cortex-M、Cortex-R、RV32 和 RV64。该检查不声明这些架构均已移植或通过实板验收。
 
 主机测试使用 `cargo test --workspace --locked`。包含交叉构建、QEMU、Lean 和示例在内的回归入口为 `python scripts/check.py`，需提前准备全部目标工具链。实板测试独立执行，具体约束见[安全手册](docs/SAFETY_MANUAL.md)。
 

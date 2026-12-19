@@ -1,0 +1,30 @@
+{
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "host_threads": 12,
+  "lean_jobs": 2,
+  "scope": "Fresh processes, warm file caches possible. Includes imports, excludes CLI, firmware build and GDB.",
+  "results": [
+    {
+      "file": "SSArch.lean",
+      "sha256": "c9660c4c789870775225d9535f8371294c7c1f62e7f73f839de4720baf643557",
+      "elapsed_s": [
+        2.8951,
+        2.8537,
+        2.806
+      ],
+      "median_s": 2.8537,
+      "max_s": 2.8951
+    },
+    {
+      "file": "Realtime.lean",
+      "sha256": "83f915c9ff8b33731e2566b431326d5cba3ae325b55321b77c33c3657300c81a",
+      "elapsed_s": [
+        14.1491,
+        14.0614,
+        14.2499
+      ],
+      "median_s": 14.1491,
+      "max_s": 14.2499
+    }
+  ]
+}

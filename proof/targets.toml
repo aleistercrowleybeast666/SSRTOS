@@ -1,0 +1,354 @@
+# Reference scenarios used only by 'ss realtime --matrix'. All timings,
+# preempt-priority widths, stack use, optional features and arrival curves
+# are hypotheses. No clock or cost is a silicon specification.
+version = 1
+stack_used_bytes = 512
+stack_reserve_bytes = 32
+horizon_ticks = 1000
+
+[[targets]]
+cpu = "cortex-m4"
+profile = "m4f"
+implemented_bits = 4
+preempt_bits = 4
+
+[[targets]]
+cpu = "cortex-m7"
+profile = "m7f"
+implemented_bits = 4
+preempt_bits = 4
+
+[[targets]]
+cpu = "cortex-m0"
+profile = "v6m"
+implemented_bits = 2
+preempt_bits = 2
+
+[[targets]]
+cpu = "cortex-m0plus"
+profile = "v6m"
+implemented_bits = 2
+preempt_bits = 2
+
+[[targets]]
+cpu = "cortex-m3"
+profile = "m3"
+implemented_bits = 4
+preempt_bits = 4
+
+[[targets]]
+cpu = "cortex-m1"
+profile = "v6m"
+implemented_bits = 2
+preempt_bits = 2
+
+[[targets]]
+cpu = "cortex-m23"
+profile = "baseline"
+implemented_bits = 2
+preempt_bits = 2
+
+[[targets]]
+cpu = "cortex-m33"
+profile = "v8mf"
+implemented_bits = 3
+preempt_bits = 3
+
+[[targets]]
+cpu = "cortex-m35p"
+profile = "v8mf"
+implemented_bits = 3
+preempt_bits = 3
+
+[[targets]]
+cpu = "cortex-m52"
+profile = "v81mf"
+implemented_bits = 4
+preempt_bits = 4
+
+[[targets]]
+cpu = "cortex-m55"
+profile = "v81mf"
+implemented_bits = 4
+preempt_bits = 4
+
+[[targets]]
+cpu = "cortex-m85"
+profile = "v81mf"
+implemented_bits = 4
+preempt_bits = 4
+
+[[targets]]
+cpu = "cortex-r5"
+profile = "r5"
+counter_bits = 32
+gic = { group_bits = 4, timer = 64, ordinary = 128, mask = 240 }
+
+[[targets]]
+cpu = "cortex-r52"
+profile = "r52"
+counter_bits = 56
+gic = { group_bits = 4, timer = 64, ordinary = 128, mask = 240 }
+
+[[targets]]
+cpu = "rv32imac"
+profile = "rv32"
+counter_bits = 64
+
+[[targets]]
+cpu = "rv64imac"
+profile = "rv64"
+counter_bits = 64
+
+[profiles.m4f]
+core_hz = 16000000
+source_hz = 16000000
+irqs = [
+  { cost = 500, period = 16000, jitter = 0, carry = 0 },
+  { cost = 450, period = 32000, jitter = 4000, carry = 1 }
+]
+
+[profiles.m4f.bounds]
+min_cpu_hz = 15000000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 100
+masked_cycles = 2000
+higher_irq_cycles = 2000
+exception_cycles = 300
+tick_body_cycles = 2500
+dispatch_cycles = 13000
+fpu_cycles = 500
+mpu_cycles = 700
+memory_cycles = 1000
+contention_cycles = 1000
+
+[profiles.m7f]
+core_hz = 64000000
+source_hz = 64000000
+irqs = [
+  { cost = 2000, period = 64000, jitter = 0, carry = 0 },
+  { cost = 1800, period = 128000, jitter = 16000, carry = 1 }
+]
+
+[profiles.m7f.bounds]
+min_cpu_hz = 60000000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 400
+masked_cycles = 8000
+higher_irq_cycles = 8000
+exception_cycles = 1200
+tick_body_cycles = 10000
+dispatch_cycles = 52000
+fpu_cycles = 2000
+mpu_cycles = 2800
+memory_cycles = 4000
+contention_cycles = 4000
+
+[profiles.v6m]
+core_hz = 16000000
+source_hz = 16000000
+irqs = [
+  { cost = 500, period = 16000, jitter = 0, carry = 0 },
+  { cost = 450, period = 32000, jitter = 4000, carry = 1 }
+]
+
+[profiles.v6m.bounds]
+min_cpu_hz = 15000000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 120
+masked_cycles = 2450
+higher_irq_cycles = 2000
+exception_cycles = 400
+tick_body_cycles = 3450
+dispatch_cycles = 14200
+fpu_cycles = 0
+mpu_cycles = 0
+memory_cycles = 1300
+contention_cycles = 1100
+
+[profiles.m3]
+core_hz = 8000000
+source_hz = 8000000
+irqs = [
+  { cost = 250, period = 8000, jitter = 0, carry = 0 },
+  { cost = 225, period = 16000, jitter = 2000, carry = 1 }
+]
+
+[profiles.m3.bounds]
+min_cpu_hz = 7500000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 50
+masked_cycles = 1000
+higher_irq_cycles = 1000
+exception_cycles = 250
+tick_body_cycles = 1300
+dispatch_cycles = 6400
+fpu_cycles = 0
+mpu_cycles = 0
+memory_cycles = 600
+contention_cycles = 500
+
+[profiles.baseline]
+core_hz = 32000000
+source_hz = 32000000
+irqs = [
+  { cost = 1000, period = 32000, jitter = 0, carry = 0 },
+  { cost = 900, period = 64000, jitter = 8000, carry = 1 }
+]
+
+[profiles.baseline.bounds]
+min_cpu_hz = 30000000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 180
+masked_cycles = 2500
+higher_irq_cycles = 4000
+exception_cycles = 500
+tick_body_cycles = 4400
+dispatch_cycles = 18400
+fpu_cycles = 0
+mpu_cycles = 900
+memory_cycles = 2300
+contention_cycles = 1900
+
+[profiles.v8mf]
+core_hz = 64000000
+source_hz = 64000000
+irqs = [
+  { cost = 2000, period = 64000, jitter = 0, carry = 0 },
+  { cost = 1800, period = 128000, jitter = 16000, carry = 1 }
+]
+
+[profiles.v8mf.bounds]
+min_cpu_hz = 60000000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 350
+masked_cycles = 5500
+higher_irq_cycles = 8000
+exception_cycles = 1000
+tick_body_cycles = 7800
+dispatch_cycles = 32800
+fpu_cycles = 1900
+mpu_cycles = 2600
+memory_cycles = 4900
+contention_cycles = 3200
+
+[profiles.v81mf]
+core_hz = 160000000
+source_hz = 160000000
+irqs = [
+  { cost = 5000, period = 160000, jitter = 0, carry = 0 },
+  { cost = 4500, period = 320000, jitter = 40000, carry = 1 }
+]
+
+[profiles.v81mf.bounds]
+min_cpu_hz = 150000000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 950
+masked_cycles = 11400
+higher_irq_cycles = 20000
+exception_cycles = 1700
+tick_body_cycles = 9000
+dispatch_cycles = 48500
+fpu_cycles = 3800
+mpu_cycles = 4000
+memory_cycles = 14000
+contention_cycles = 11000
+
+[profiles.r5]
+core_hz = 200000000
+source_hz = 25000000
+irqs = [
+  { cost = 6250, period = 200000, jitter = 0, carry = 0 },
+  { cost = 5625, period = 400000, jitter = 50000, carry = 1 }
+]
+
+[profiles.r5.bounds]
+min_cpu_hz = 187500000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 3600
+masked_cycles = 15800
+higher_irq_cycles = 25000
+exception_cycles = 4100
+tick_body_cycles = 18000
+dispatch_cycles = 82000
+fpu_cycles = 0
+mpu_cycles = 0
+memory_cycles = 18500
+contention_cycles = 15000
+
+[profiles.r52]
+core_hz = 400000000
+source_hz = 50000000
+irqs = [
+  { cost = 12500, period = 400000, jitter = 0, carry = 0 },
+  { cost = 11250, period = 800000, jitter = 100000, carry = 1 }
+]
+
+[profiles.r52.bounds]
+min_cpu_hz = 375000000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 6300
+masked_cycles = 22500
+higher_irq_cycles = 50000
+exception_cycles = 6000
+tick_body_cycles = 32000
+dispatch_cycles = 155000
+fpu_cycles = 0
+mpu_cycles = 0
+memory_cycles = 35000
+contention_cycles = 34000
+
+[profiles.rv32]
+core_hz = 100000000
+source_hz = 10000000
+irqs = [
+  { cost = 3125, period = 100000, jitter = 0, carry = 0 },
+  { cost = 2813, period = 200000, jitter = 25000, carry = 1 }
+]
+
+[profiles.rv32.bounds]
+min_cpu_hz = 93750000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 1500
+masked_cycles = 9600
+higher_irq_cycles = 12500
+exception_cycles = 2600
+tick_body_cycles = 12200
+dispatch_cycles = 48000
+fpu_cycles = 0
+mpu_cycles = 0
+memory_cycles = 9000
+contention_cycles = 7800
+
+[profiles.rv64]
+core_hz = 200000000
+source_hz = 10000000
+irqs = [
+  { cost = 6250, period = 200000, jitter = 0, carry = 0 },
+  { cost = 5625, period = 400000, jitter = 50000, carry = 1 }
+]
+
+[profiles.rv64.bounds]
+min_cpu_hz = 187500000
+stop_limit_ns = 4000000
+max_intervals_per_budget = 4
+delivery_cycles = 3000
+masked_cycles = 18000
+higher_irq_cycles = 25000
+exception_cycles = 5100
+tick_body_cycles = 24000
+dispatch_cycles = 84000
+fpu_cycles = 0
+mpu_cycles = 0
+memory_cycles = 17000
+contention_cycles = 15400

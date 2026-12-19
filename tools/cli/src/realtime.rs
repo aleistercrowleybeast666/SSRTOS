@@ -154,7 +154,7 @@ fn config(dir: &Path) -> Fallible<(String, String)> {
 pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     let args = Args::parse(
         list,
-        &["--check", "--strict", "--require-latency"],
+        &["--check", "--strict", "--require-latency", "--matrix"],
         &[],
         0,
         1,
@@ -187,20 +187,29 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     } else {
         deadline_status
     };
-    let source = format!(
+    let mut source = format!(
         "{model}{}{}{}",
         cert.text,
         clock_model.trim_start_matches("import Std\n"),
         clock.text
     );
+    let mut extra = None;
+    let folder = if args.has("--matrix") {
+        let matrix = crate::matrix::generate(root, &p)?;
+        source.push_str(&matrix.source);
+        extra = Some(matrix.report);
+        "realtime-matrix"
+    } else {
+        "realtime"
+    };
     let (out, destination) = if check {
-        let path = dir.join(".ss/realtime");
+        let path = dir.join(".ss").join(folder);
         if !output::managed(&path)? {
             return Err("SS426 no real-time evidence, run ss realtime".into());
         }
         (path.clone(), path)
     } else {
-        output::prepare(&dir, "realtime")?
+        output::prepare(&dir, folder)?
     };
     if check {
         if fs::read_to_string(inputs::local(&out, "Realtime.lean")?)? != source {
@@ -217,7 +226,7 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     let flags = ["-t0", "-DwarningAsError=true", "-j2", "Realtime.lean"];
     let log = tool(&flags, &out)?;
     let deps = proof::audit(&source, &log)?;
-    let report = json!({
+    let mut report = json!({
         "schema":1,"project":p.system.name,"mcu":p.hardware.mcu,"cpu":p.chip()?.cpu,
         "status":status, "deadline_status":deadline_status, "mode":p.system.mode, "scope":"CONDITIONAL_MODEL_ONLY",
         "latency":clock.report,
@@ -229,6 +238,12 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         "inputs":{"hardware.toml":ss_verify::hash(hw.as_bytes()),"system.toml":ss_verify::hash(sys.as_bytes()),
           "clock_model":ss_verify::hash(clock_model.as_bytes()), "model":ss_verify::hash(model.as_bytes()),"Realtime.lean":ss_verify::hash(source.as_bytes())}
     });
+    if let Some(details) = extra {
+        if !crate::matrix::unchanged(root, &details)? {
+            return Err("SS426 architecture assumptions changed while proving".into());
+        }
+        report["matrix"] = details;
+    }
     if config(&dir)? != (hw, sys)
         || proof::model(root, "SSRealtime")? != model
         || proof::model(root, "SSClock")? != clock_model
@@ -249,12 +264,13 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         output::publish(&out, &destination)?;
     }
     if args.has("--require-latency") && clock.report["status"] != "conditional" {
-        return Err(
-            "SS427 latency is unknown or insufficient, see .ss/realtime/report.json".into(),
-        );
+        return Err(format!(
+            "SS427 latency is unknown or insufficient, see .ss/{folder}/report.json"
+        )
+        .into());
     }
     if args.has("--strict") && status != "conditional" {
-        return Err(format!("SS427 {status} timing, see .ss/realtime/report.json").into());
+        return Err(format!("SS427 {status} timing, see .ss/{folder}/report.json").into());
     }
     Ok(report)
 }

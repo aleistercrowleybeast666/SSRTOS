@@ -12,6 +12,7 @@ mod gen;
 mod impact;
 mod inputs;
 mod ioc;
+mod matrix;
 mod metadata;
 mod output;
 mod partition;
@@ -165,7 +166,7 @@ ss scaffold [project] [--apply]                   create missing single-source a
 ss migrate [project] [--apply]                    v0 to v1, default preview
 ss generate | build | test [project] [--protected-dev]
 ss analyze | verify | report | impact [project] [--simulation] [--protected-dev]
-ss realtime [project] [--check] [--strict] [--require-latency]  prove or replay timing contracts
+ss realtime [project] [--matrix] [--check] [--strict] [--require-latency]  prove or replay timing contracts
 ss import-ioc <file.ioc> [project] [--mcu <part>] [--enable A,B] [--out <new.toml> | --apply]
 ss port new <folder> [--mcu <part>] [--level pcb|part|family|arch]
 ss port inspect | generate | check | test | report [project] [--svd <file>]

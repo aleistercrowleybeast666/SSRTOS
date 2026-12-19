@@ -49,6 +49,8 @@ python tests/host/realtime.py
 
 对应实作见 [时间账户和窗口](../kernel/src/time.rs)、[异常入口](../arch/arm/entry.S) 与 [调度及扣费](../arch/arm/runtime.rs)。禁止把代理仿真、[台架最大样本](PERFORMANCE_HARDWARE.md) 或有界配置的数学命题当作实际芯片 WCET。
 
+针对各内核的优先级编码、线程栈帧、中断开销递推、计数器重装及回绕问题，见[跨架构时间验证](ARCHITECTURE_TIMING.md)。
+
 ## 从节拍到物理时间
 
 [SSClock.lean](../proof/SSClock.lean) 单独证明周期、延迟及扣费的算术契约。在[双任务工程](../examples/realtime)里，线程调用 `ss_kernel_job_complete`，并在下次释放时继续执行。配置采用 500 Hz 的周期节拍，不启用 tickless。运行以下命令分别重建配置命题和固件证据。
