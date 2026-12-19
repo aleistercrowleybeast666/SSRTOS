@@ -1,0 +1,109 @@
+version = 1
+name = "benchmark"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+recovery = true
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "bench"
+sources = ["exercise.c"]
+flash_bytes = 32768
+ram_bytes = 16384
+recovery = "stop_app"
+supervises = ["responder", "limiter"]
+threads = [
+    { entry = "Bench_Receive", priority = 2, stack_bytes = 3072, notify = true },
+    { entry = "Bench_Run", priority = 8, stack_bytes = 4096, notify = true }
+]
+ipc = [
+    { name = "permit", kind = "Semaphore", capacity = 1 },
+    { name = "mutex", kind = "Mutex" },
+    { name = "values", kind = "Queue", capacity = 4 }
+]
+ports = [
+    { name = "sample", direction = "Output", data_type = "u32", accepts = ["State"] },
+    { name = "publish", direction = "Output", data_type = "u32", accepts = ["State", "Queue"] },
+    { name = "enable", direction = "Output", data_type = "u32", accepts = ["Event"] }
+]
+
+[[apps]]
+name = "responder"
+sources = ["responder.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{ entry = "Responder_Run", priority = 4, stack_bytes = 2048 }]
+ports = [
+    { name = "sample", direction = "Input", data_type = "u32", accepts = ["State"] },
+    { name = "copy", direction = "Input", data_type = "u32", accepts = ["Queue"] }
+]
+
+[[apps]]
+name = "observer"
+sources = ["observer.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{ entry = "Observer_Run", priority = 6, stack_bytes = 2048 }]
+ports = [
+    { name = "live", direction = "Input", data_type = "u32", accepts = ["State"] },
+    { name = "samples", direction = "Input", data_type = "u32", accepts = ["Queue"] }
+]
+
+[[apps]]
+name = "limiter"
+sources = ["limiter.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "resume"
+threads = [{ entry = "Limiter_Run", priority = 1, stack_bytes = 2048, budget_ticks = 1, replenish_ticks = 4 }]
+ports = [{ name = "enable", direction = "Input", data_type = "u32", accepts = ["Event"] }]
+
+[[topics]]
+name = "mirror"
+source = "bench.publish"
+
+[[connections]]
+from = "bench.sample"
+to = "responder.sample"
+channel = "State"
+shared = true
+capacity = 1
+
+[[connections]]
+from = "@mirror"
+to = "responder.copy"
+channel = "Queue"
+capacity = 4
+overflow = "drop_oldest"
+
+[[connections]]
+from = "@mirror"
+to = "observer.live"
+channel = "State"
+shared = true
+capacity = 1
+
+[[connections]]
+from = "@mirror"
+to = "observer.samples"
+channel = "Queue"
+capacity = 4
+overflow = "drop_oldest"
+
+[[connections]]
+from = "bench.enable"
+to = "limiter.enable"
+channel = "Event"
+capacity = 1

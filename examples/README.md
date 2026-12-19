@@ -63,3 +63,7 @@ ss verify D:\Projects\Isolation --simulation --protected-dev
 ## 综合工程
 
 [comprehensive](comprehensive/README.md) 将采集、估算、控制、记录、内部帧通信和 Shell 组合在六个 MPU 分区中。支持普通镜像的虚拟串口交互、仿真记录应用故障、单独停止与重启采集以及反馈超时归零测试。
+
+## 基准工程
+
+[benchmark](benchmark/README.md) 的 14 个测量区间覆盖调度、IPC、MPU、预算和重启。输出含样本量、最小值、中位数、P95、最大值及区间中的额外中断次数。
