@@ -1,0 +1,42 @@
+{
+  "name": "SSRTOS TOML",
+  "scopeName": "source.toml.ssrtos",
+  "patterns": [
+    {
+      "name": "comment.line.number-sign.toml",
+      "match": "#.*$"
+    },
+    {
+      "name": "entity.name.section.toml",
+      "match": "^\\s*\\[\\[?[\\w.-]+\\]\\]?"
+    },
+    {
+      "name": "variable.other.key.toml",
+      "match": "[A-Za-z_][A-Za-z0-9_\\-]*(?=\\s*=)"
+    },
+    {
+      "name": "string.quoted.double.toml",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.toml",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.single.toml",
+      "begin": "'",
+      "end": "'"
+    },
+    {
+      "name": "constant.language.boolean.toml",
+      "match": "\\b(true|false)\\b"
+    },
+    {
+      "name": "constant.numeric.integer.toml",
+      "match": "\\b(0x[\\da-fA-F_]+|[\\d_]+)\\b"
+    }
+  ]
+}

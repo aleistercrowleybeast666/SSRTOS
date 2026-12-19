@@ -1,0 +1,6 @@
+SSRTOS V0.1 · Local development extension
+
+This package is made from the SSRTOS project sources and follows the
+project owner's licensing terms. No separate public redistribution grant
+is made by this package. It does not contain VS Code, the MCU toolchains
+or a third-party RTOS.

@@ -154,18 +154,32 @@ async function navigate(page: Page) {
 function pickedPage(page: string): Page {
   return pages.find((p) => p[0] === page)?.[0] ?? 'hardware'
 }
-async function loadReport(silent = false) {
+let reading = 0
+async function loadReport(silent = false, external?: Json) {
+  const attempt = ++reading
   const revision = s.revision,
     sim = s.sim,
     page = s.page
   try {
     const r = await cli('report', { sim })
-    if (revision === s.revision && !s.dirty && sim === s.sim && s.page === page) {
+    if (attempt === reading && revision === s.revision && !s.dirty && sim === s.sim && s.page === page) {
       s.report = r
-      s.impact = r.impact
+      if (external?.action !== 'impact') s.impact = r.impact
+      const confirmed = external?.action === 'verify' ? external.result : s.verified
+      s.verified =
+        confirmed &&
+        confirmed.elf_sha256 === r.image.elf_sha256 &&
+        confirmed.bin_sha256 === r.image.bin_sha256
+          ? confirmed
+          : null
       render()
     }
   } catch (e) {
+    if (attempt === reading && revision === s.revision && sim === s.sim && s.page === page) {
+      s.report = s.verified = null
+      if (external?.action !== 'impact') s.impact = null
+      render()
+    }
     if (!silent) throw e
   }
 }
@@ -575,7 +589,14 @@ function render() {
   if ($('#console')) $('#console').scrollTop = $('#console').scrollHeight
   document.title = active ? title(s.path) + ' · SSStudio' : 'SSStudio'
   status()
-  signal('view', { page: active ? s.page : 'home', ready: !s.busy, dirty: s.dirty })
+  signal('view', {
+    page: active ? s.page : 'home',
+    ready: !s.busy,
+    dirty: s.dirty,
+    image: s.report?.image.elf_sha256,
+    verified: s.verified?.elf_sha256,
+    review: s.impact?.review,
+  })
 }
 async function start() {
   Object.assign(s, { render, status, schedule, navigate, command, confirm })
@@ -605,7 +626,20 @@ async function start() {
   window.addEventListener('studio-navigate', (e) => {
     void navigate(pickedPage((e as CustomEvent).detail.page))
   })
+  window.addEventListener('studio-result', (e) => {
+    const update = (e as CustomEvent).detail
+    if (s.dirty || s.busy || !s.path || update.revision !== s.revision) return
+    reading++
+    s.report = s.impact = s.verified = null
+    if (update.result) {
+      s.sim = update.action === 'test'
+      if (update.action === 'impact') s.impact = update.result
+      if (['analysis', 'verify'].includes(s.page)) void loadReport(true, update)
+    }
+    render()
+  })
   window.addEventListener('studio-changed', () => {
+    reading++
     s.report = s.impact = s.verified = null
     s.notice = '磁盘文件已改动。请在配置源码中重新载入，避免覆盖外部修改。'
     status()

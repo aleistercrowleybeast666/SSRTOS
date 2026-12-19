@@ -1,0 +1,235 @@
+{
+  "name": "ssrtos",
+  "displayName": "SSRTOS Studio",
+  "version": "0.1.0",
+  "publisher": "ssrtos",
+  "description": "SSRTOS 工程配置、应用连接、固件构建、仿真与开发验证。",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "categories": [
+    "Programming Languages",
+    "Debuggers",
+    "Other"
+  ],
+  "icon": "media/logo.png",
+  "activationEvents": [
+    "workspaceContains:**/system.toml",
+    "onLanguage:ssrtos-toml"
+  ],
+  "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "受限模式只提供静态语法和 SDK 提示，不调用编译器、调试器或本机 CLI。",
+      "restrictedConfigurations": [
+        "ssrtos.sdkPath",
+        "ssrtos.toolRoot"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "configuration": {
+      "title": "SSRTOS",
+      "properties": {
+        "ssrtos.sdkPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "完整 SSRTOS SDK 根目录，包含 dist/ss.exe 或开发版 target/debug/ss。默认优先读取 SSRTOS_SDK。"
+        },
+        "ssrtos.toolRoot": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "本机工具目录。默认读取 SS_TOOLS，Windows 默认 D:\\Tools\\Environment。"
+        },
+        "ssrtos.validateOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "保存任一 SSRTOS 配置时通过 CLI 检查两份配置。"
+        }
+      }
+    },
+    "languages": [
+      {
+        "id": "ssrtos-toml",
+        "aliases": [
+          "SSRTOS TOML"
+        ],
+        "filenames": [
+          "hardware.toml",
+          "system.toml"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "ssrtos-toml",
+        "scopeName": "source.toml.ssrtos",
+        "path": "./syntaxes/ssrtos.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "ssrtos.open",
+        "title": "打开配置工作台",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "ssrtos.connections",
+        "title": "应用连接图",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "ssrtos.new",
+        "title": "新建工程",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.select",
+        "title": "选择工程",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.doctor",
+        "title": "检查工具链",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.validate",
+        "title": "校验工程配置",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted",
+        "icon": "$(check)"
+      },
+      {
+        "command": "ssrtos.generate",
+        "title": "生成代码",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.build",
+        "title": "构建固件",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "ssrtos.test",
+        "title": "运行仿真",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.analyze",
+        "title": "资源与调度分析",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.verify",
+        "title": "复核构建证据",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.impact",
+        "title": "分析变更影响",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.report",
+        "title": "打开构建报告",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.flash",
+        "title": "烧录固件",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.debug",
+        "title": "调试目标",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.monitor",
+        "title": "串口与 Shell",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.importIoc",
+        "title": "导入 CubeMX IOC",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "ssrtos.cancel",
+        "title": "停止当前操作",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "ssrtos.open",
+          "when": "resourceFilename == system.toml || resourceFilename == hardware.toml",
+          "group": "navigation@1"
+        },
+        {
+          "command": "ssrtos.build",
+          "when": "resourceFilename == system.toml || resourceFilename == hardware.toml",
+          "group": "navigation@2"
+        },
+        {
+          "command": "ssrtos.validate",
+          "when": "resourceFilename == system.toml || resourceFilename == hardware.toml",
+          "group": "navigation@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "ssrtos.open",
+          "when": "resourceFilename == system.toml || resourceFilename == hardware.toml",
+          "group": "ssrtos@1"
+        },
+        {
+          "command": "ssrtos.connections",
+          "when": "resourceFilename == system.toml || resourceFilename == hardware.toml",
+          "group": "ssrtos@2"
+        },
+        {
+          "command": "ssrtos.build",
+          "when": "resourceFilename == system.toml || resourceFilename == hardware.toml",
+          "group": "ssrtos@3"
+        }
+      ]
+    },
+    "snippets": [
+      {
+        "language": "ssrtos-toml",
+        "path": "./snippets/ssrtos.json"
+      }
+    ]
+  }
+}

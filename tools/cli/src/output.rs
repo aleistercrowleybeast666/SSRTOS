@@ -10,7 +10,7 @@ const SIGNATURE: &str = "SSRTOS/1\n";
 pub(super) const PROFILES: [&str; 5] =
     ["build", "protected-dev", "simulation", "generated", "port"];
 
-pub(super) fn lock(dir: &Path) -> Fallible<fs::File> {
+fn lockfile(dir: &Path) -> Fallible<fs::File> {
     let parent = dir.join(".ss");
     fs::create_dir_all(&parent)?;
     if parent.canonicalize()? != parent {
@@ -26,8 +26,19 @@ pub(super) fn lock(dir: &Path) -> Fallible<fs::File> {
         .read(true)
         .write(true)
         .open(path)?;
-    file.try_lock()
-        .map_err(|_| "SS510 another build or clean is in progress")?;
+    Ok(file)
+}
+
+/// Read-only evidence consumers coexist, while rotation and edits stay exclusive.
+pub(super) fn inspect(dir: &Path) -> Fallible<fs::File> {
+    let file = lockfile(dir)?;
+    file.try_lock_shared()
+        .map_err(|_| "SS510 project is being modified")?;
+    Ok(file)
+}
+pub(super) fn lock(dir: &Path) -> Fallible<fs::File> {
+    let file = lockfile(dir)?;
+    file.try_lock().map_err(|_| "SS510 project is busy")?;
     Ok(file)
 }
 
@@ -87,4 +98,28 @@ pub(super) fn publish(pending: &Path, destination: &Path) -> Fallible<()> {
         return Err(error.into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn allow_concurrent_readers_but_exclude_publication() {
+        let path = std::env::temp_dir().join(format!("ss-lock-test-{}", std::process::id()));
+        fs::create_dir(&path).unwrap();
+        let dir = path.canonicalize().unwrap();
+        let first = inspect(&dir).unwrap();
+        let second = inspect(&dir).unwrap();
+        assert!(lock(&dir).is_err());
+        drop(first);
+        assert!(lock(&dir).is_err());
+        drop(second);
+        let writer = lock(&dir).unwrap();
+        assert!(inspect(&dir).is_err());
+        assert!(lock(&dir).is_err());
+        drop(writer);
+        fs::remove_file(dir.join(".ss/builder.lock")).unwrap();
+        fs::remove_dir(dir.join(".ss")).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
 }

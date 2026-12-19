@@ -30,3 +30,17 @@ ss report D:\Work\my_control --json
 ```
 
 将示例路径换成一个空目录。用户维护 hardware.toml 和 system.toml，编译输出、链接脚本和证据在工程的 .ss/build 中。板级信息是参考配置，实际硬件连接前需核对型号、时钟、存储和调试接口。查看 [应用开发](docs/APPLICATION_DEVELOPMENT.md)、[驱动开发](docs/DRIVER_DEVELOPMENT.md)、[Protected 开发版](docs/PROTECTED.md)、[验证与证据](docs/VERIFICATION.md)、[安全手册](docs/SAFETY_MANUAL.md) 和 [已知问题](docs/KNOWN_ISSUES.md)。
+
+## 图形开发工具
+
+[SSStudio](tools/studio/README.md) 和 [VS Code 插件](tools/vscode/README.md) 共用 TypeScript 界面与同一个 ss 命令。桌面版需要 Windows x64 和 WebView2。配置文件、诊断和所有镜像复核均由 SDK 提供。首次在源码树中编译前端时运行以下命令。
+
+```powershell
+. .\scripts\env.ps1
+.\scripts\setup-ui.ps1
+.\scripts\build-vscode.ps1
+.\scripts\check-studio.ps1
+.\scripts\check-vscode.ps1
+```
+
+打包脚本同时生成 tools/studio/out/SSStudio.exe 和 dist/ssrtos-0.1.0.vsix。VS Code 安装验收使用隔离的临时用户数据与测试工作区，不修改日常使用的扩展列表。工具依赖默认存放在 D:\Tools\Environment 下。

@@ -1,0 +1,254 @@
+import * as vscode from 'vscode'
+import * as path from 'node:path'
+import { readFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { Data, Runner, requireTrust, fail, Result, toolArguments } from './runner'
+import { Projects, requireSaved, same } from './projects'
+import { Checks } from './language'
+
+function editorHtml(root: vscode.Uri, web: vscode.Webview) {
+  const from = (name: string) => web.asWebviewUri(vscode.Uri.joinPath(root, name)).toString()
+  const nonce = randomBytes(18).toString('base64')
+  const original = readFileSync(vscode.Uri.joinPath(root, 'index.html').fsPath, 'utf8')
+  return original
+    .replace(
+      /content="default-src[^"]*"/,
+      `content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${web.cspSource} 'unsafe-inline'; img-src ${web.cspSource} data:; connect-src 'none'; base-uri 'none'; form-action 'none'"`,
+    )
+    .replace('href="studio.css"', `href="${from('studio.css')}"`)
+    .replace('src="studio.js"', `nonce="${nonce}" src="${from('studio.js')}"`)
+}
+export class Editor implements vscode.Disposable {
+  private panel: vscode.WebviewPanel
+  private readonly runner: Runner
+  private readonly subscriptions: vscode.Disposable[] = []
+  private pending: Promise<void> = Promise.resolve()
+  private dirty = false
+  private disposed = false
+  private page = ''
+  private ready = false
+  private received?: Data
+  private verified = ''
+  private image = ''
+  private review = ''
+  private writing = false
+  private revision = ''
+  private delayed?: NodeJS.Timeout
+  constructor(
+    ctx: vscode.ExtensionContext,
+    private projects: Projects,
+    private checks: Checks,
+    private folder: string | undefined,
+    private initial: string,
+    onDispose: () => void,
+  ) {
+    const web = vscode.Uri.joinPath(ctx.extensionUri, 'out', 'web')
+    this.runner = new Runner(projects.runner.output)
+    this.panel = vscode.window.createWebviewPanel(
+      'ssrtos.studio',
+      'SSStudio',
+      vscode.ViewColumn.Active,
+      {
+        enableScripts: true,
+        retainContextWhenHidden: true,
+        localResourceRoots: [web],
+        enableCommandUris: false,
+      },
+    )
+    this.panel.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'media', 'logo.png')
+    this.updateTitle()
+    this.subscriptions.push(
+      this.panel.onDidDispose(() => {
+        this.disposed = true
+        this.runner.dispose()
+        clearTimeout(this.delayed)
+        for (const sub of this.subscriptions) sub.dispose()
+        onDispose()
+      }),
+      this.panel.webview.onDidReceiveMessage((p: Data) => {
+        if (!p || typeof p.op !== 'string' || !Number.isSafeInteger(p.id)) return
+        if (p.op === 'cancel') {
+          this.runner.cancel()
+          this.post({ id: p.id, ok: true })
+          return
+        }
+        this.pending = this.pending
+          .then(() => this.reply(p))
+          .catch((e) => this.runner.output.appendLine(String(e)))
+      }),
+    )
+    const watcher = vscode.workspace.createFileSystemWatcher('**/{hardware,system}.toml')
+    const changed = (uri: vscode.Uri) => {
+      if (this.writing || !this.folder || !same(path.dirname(uri.fsPath), this.folder)) return
+      clearTimeout(this.delayed)
+      this.delayed = setTimeout(() => void this.checkDisk(), 300)
+    }
+    this.subscriptions.push(
+      watcher,
+      watcher.onDidChange(changed),
+      watcher.onDidCreate(changed),
+      watcher.onDidDelete(changed),
+    )
+    this.panel.webview.html = editorHtml(web, this.panel.webview)
+  }
+  private async checkDisk() {
+    if (!this.folder || this.writing || this.disposed || !this.revision) return
+    try {
+      const now = await this.runner.data(['editor', this.folder])
+      if (now.revision !== this.revision) this.post({ event: 'changed' })
+    } catch {
+      this.post({ event: 'changed' })
+    }
+  }
+  private updateTitle() {
+    this.panel.title =
+      (this.dirty ? '● ' : '') + 'SSStudio' + (this.folder ? ' · ' + path.basename(this.folder) : '')
+  }
+  private post(value: Data) {
+    if (!this.disposed) void this.panel.webview.postMessage(value)
+  }
+  show(page: string) {
+    this.panel.reveal()
+    this.initial = page
+    if (this.ready) this.post({ event: 'navigate', data: { page } })
+  }
+  reflect(action: string, revision: string, result?: Data) {
+    const data = { action, revision, result }
+    if (this.ready) this.post({ event: 'result', data })
+    else this.received = data
+  }
+  matches(folder?: string) {
+    return this.folder && folder ? same(this.folder, folder) : !this.folder && !folder
+  }
+  get configuration() {
+    return {
+      page: this.page,
+      folder: this.folder,
+      ready: this.ready,
+      dirty: this.dirty,
+      image: this.image,
+      verified: this.verified,
+      review: this.review,
+    }
+  }
+  private async reply(packet: Data) {
+    if (this.disposed) return
+    let reply: Result
+    try {
+      requireTrust()
+      reply = await this.handle(packet)
+    } catch (e) {
+      reply = fail(e)
+    }
+    if (packet.id > 0) this.post({ ...reply, id: packet.id })
+  }
+  private async handle(p: Data): Promise<Result> {
+    const action = String(p.action ?? ''),
+      data = p.data ?? {}
+    const ok = (data: any = null) => ({ ok: true, data })
+    const dir = this.folder
+    switch (p.op) {
+      case 'init':
+        return ok({ project: dir, host: 'VS Code', page: this.initial })
+      case 'dirty':
+        this.dirty = !!data.dirty
+        this.updateTitle()
+        return ok()
+      case 'view':
+        this.page = String(data.page)
+        this.ready = data.ready === true
+        this.image = String(data.image ?? '')
+        this.verified = String(data.verified ?? '')
+        this.review = String(data.review ?? '')
+        if (this.ready && this.received) {
+          this.post({ event: 'result', data: this.received })
+          this.received = undefined
+        }
+        return ok()
+      case 'failed':
+        this.runner.output.appendLine(String(data.message))
+        return ok()
+      case 'new':
+      case 'pick': {
+        const chosen =
+          p.op === 'new'
+            ? await this.projects.create(String(data.name), String(data.template))
+            : await this.projects.choose(undefined, true)
+        if (!chosen) return ok()
+        const result = await this.runner.run(['editor', chosen])
+        if (!result.ok) return result
+        this.folder = chosen
+        this.updateTitle()
+        return ok({ project: chosen })
+      }
+      case 'ioc': {
+        if (!dir) throw new Error('请先打开工程。')
+        requireSaved(dir)
+        const file = await vscode.window.showOpenDialog({
+          filters: { STM32CubeMX: ['ioc'] },
+          canSelectMany: false,
+        })
+        if (!file || file[0].scheme !== 'file') return ok()
+        return this.runner.run(['import-ioc', file[0].fsPath, dir])
+      }
+      case 'cli': {
+        const args = toolArguments(action, dir, p)
+        if (dir && !['editor', 'catalog', 'doctor', 'draft'].includes(action)) requireSaved(dir)
+        if (action === 'save') this.writing = true
+        try {
+          const result = await this.runner.run(
+            args,
+            ['save', 'draft'].includes(action) ? data : undefined,
+          )
+          if (dir && result.ok && ['save', 'editor'].includes(action)) {
+            this.revision = result.data.revision
+            this.checks.publish(dir, result.data.diagnostic)
+          }
+          if (dir && result.diagnostic && action !== 'draft') this.checks.publish(dir, result.diagnostic)
+          if (!['draft', 'catalog', 'editor'].includes(action))
+            this.runner.output.appendLine(`ss ${action}  ${result.ok ? 'OK' : result.message}`)
+          return result
+        } finally {
+          this.writing = false
+        }
+      }
+      case 'bench': {
+        if (!dir || !['flash', 'debug', 'monitor'].includes(action)) throw new Error('未知的台架操作。')
+        requireSaved(dir)
+        const args = [action, dir]
+        for (const key of action === 'monitor' ? ['port', 'baud', 'seconds', 'send'] : ['probe']) {
+          if (data[key] !== undefined && data[key] !== '') args.push('--' + key, String(data[key]))
+        }
+        if (!p.execute) return this.runner.run(args)
+        const plan = await this.runner.data(args)
+        if (plan.board !== data.confirm) throw new Error('目标确认不符。')
+        const answer = await vscode.window.showWarningMessage(
+          `执行 ${action} · ${plan.board}？`,
+          {
+            modal: true,
+            detail:
+              '请确认目标、探针或串口及操作内容。实际烧录会写 Flash 和复位，调试会暂停目标。\n' +
+              args.slice(2).join(' '),
+          },
+          '执行实机操作',
+        )
+        if (!answer) return ok({ output: '已取消' })
+        if (p.dev) args.push('--protected-dev')
+        args.push('--execute', '--confirm', data.confirm)
+        this.runner.output.show(true)
+        return this.runner.run(args, undefined, (text) => {
+          this.runner.output.append(text)
+          this.post({ event: 'output', data: { text } })
+        })
+      }
+      default:
+        throw new Error('未定义的编辑器消息。')
+    }
+  }
+  cancel() {
+    this.runner.cancel()
+  }
+  dispose() {
+    if (!this.disposed) this.panel.dispose()
+  }
+}

@@ -275,6 +275,7 @@ pub(super) fn query(
     dev: bool,
 ) -> Fallible<Value> {
     let dir = dir.canonicalize()?;
+    let _lock = output::inspect(&dir)?;
     let project = Project::read(&dir)?;
     let protected = project.system.mode == Mode::Protected;
     if action == "verify" && protected && !dev {
@@ -283,7 +284,6 @@ pub(super) fn query(
     if dev && !protected {
         return Err("SS406 --protected-dev requires mode Protected".into());
     }
-    let _lock = output::lock(&dir)?;
     let out = dir.join(".ss").join(if sim {
         "simulation"
     } else if protected {

@@ -1,0 +1,35 @@
+{
+  "静态应用与入口": {
+    "prefix": "ss-app",
+    "body": [
+      "[[apps]]",
+      "name = \"${1:worker}\"",
+      "sources = [\"${1:worker}.c\"]",
+      "",
+      "[[apps.threads]]",
+      "entry = \"${2:Worker_Run}\"",
+      "priority = ${3:12}",
+      "stack_bytes = ${4:2048}"
+    ]
+  },
+  "输入输出端口": {
+    "prefix": "ss-port",
+    "body": [
+      "[[apps.ports]]",
+      "name = \"${1:sample}\"",
+      "direction = \"${2|Input,Output|}\"",
+      "data_type = \"u32\"",
+      "accepts = [\"State\", \"Queue\"]"
+    ]
+  },
+  "静态连接": {
+    "prefix": "ss-link",
+    "body": [
+      "[[connections]]",
+      "from = \"${1:source.sample}\"",
+      "to = \"${2:filter.reading}\"",
+      "channel = \"${3|State,Queue,Event,Rpc|}\"",
+      "capacity = ${4:1}"
+    ]
+  }
+}

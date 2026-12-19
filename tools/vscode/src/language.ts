@@ -1,0 +1,257 @@
+import * as vscode from 'vscode'
+import * as path from 'node:path'
+import { readFileSync } from 'node:fs'
+import { Data, Runner } from './runner'
+import { files, projectAt, same } from './projects'
+
+const notes: Record<string, string> = {
+  version: '配置格式版本。当前支持 1。',
+  mode: 'Standard 可独立启用保护，Protected 仅提供显式开发构建。',
+  cpu_hz: 'CPU 频率，Hz。必须和目标启动时钟匹配。',
+  ram_bytes: '可用连续 RAM 或应用 RAM 配额，单位为字节。',
+  flash_bytes: 'Flash 区域容量，单位为字节。',
+  tick_hz: '每秒系统 tick 数，必须可整除 CPU 频率。',
+  quantum_ticks: '同级轮转长度，0 关闭。',
+  frame_ticks: '循环主帧周期。与 windows 一起配置。',
+  priority: '调度优先级 0..31，0 最高。',
+  threshold: '抢占阈值不能大于本线程的优先级数值。',
+  stack_bytes: '静态线程栈按 8 字节对齐。动态配额中为所有动态线程的总栈。',
+  notify: '为该线程保留直接通知槽。',
+  budget_ticks: '预算和 replenish_ticks 应配套。Standard 中 0/0 表示不限制。',
+  period_ticks: '工作发布周期，配合 ss_kernel_job_complete 使用。',
+  deadline_ticks: '相对截止期，单位 tick。',
+  wcet_ticks: '声明的最坏执行时间假设。没有实测或证明时应保留空缺。',
+  irq_bound_ticks: '每帧 IRQ 总开销假设。',
+  overhead_ticks: '每帧内核与恢复成本假设。',
+  from: '输出端点 app.port 或 @topic。',
+  to: '输入端点 app.port，要求单写者。',
+  channel: '与两端 accepts 和数据类型兼容的通道。',
+  max_age_ticks: '数据有效期，0 表示不检查过期。',
+  shared: '仅支持 State 的受控共享。',
+  entry: '唯一的 C ABI 入口符号，Rust 需导出未改名的 extern "C" 函数。',
+  opt: '0 / 1 / 2 / 3 / s / z。Protected 强制 0。',
+  lean: '构建时运行 Lean 4 抽象模型与配置检查。',
+  impact: '构建证据和变更影响。Protected 强制启用。',
+  lto: '链接时优化。与独立应用分区、部分重启配置不兼容。',
+  init: '1 由内置驱动初始化。0 只保留设备描述。',
+}
+
+function deref(schema: Data, field: Data): Data {
+  if (!field) return {}
+  if (field.$ref) return schema.definitions?.[field.$ref.split('/').pop()] ?? {}
+  if (field.allOf) return { ...field, ...deref(schema, field.allOf[0]) }
+  if (field.anyOf)
+    return deref(
+      schema,
+      field.anyOf.find((n: Data) => n.type !== 'null'),
+    )
+  return field
+}
+function section(doc: vscode.TextDocument, position: vscode.Position, schema: Data) {
+  const section = /^\s*\[{1,2}([A-Za-z_0-9.]+)\]{1,2}/
+  let current = schema
+  for (let i = position.line; i >= 0; i--) {
+    const parts = doc.lineAt(i).text.match(section)?.[1].split('.')
+    if (!parts) continue
+    for (const part of parts) {
+      current = deref(schema, current.properties?.[part])
+      if (current.items) current = deref(schema, current.items)
+    }
+    break
+  }
+  return current.properties ?? {}
+}
+function detail(name: string, property: Data) {
+  const desc = (property.enum ?? [property.format ?? property.type ?? 'table']).join(' | ')
+  return [
+    notes[name],
+    desc,
+    property.default != null ? '默认值 ' + JSON.stringify(property.default) : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+}
+export function registerLanguage(ctx: vscode.ExtensionContext) {
+  const load = (name: string) =>
+    JSON.parse(readFileSync(path.join(ctx.extensionPath, 'out', name), 'utf-8'))
+  const schemas: Record<string, Data> = {
+    'hardware.toml': load('hardware.schema.json'),
+    'system.toml': load('system.schema.json'),
+  }
+  const docs: Record<string, { signature: string; summary: string; file: string }> = load('api.json')
+  const selectors = files.map((file) => ({ scheme: 'file', pattern: '**/' + file }))
+  const languages = ['c', 'cpp', 'rust'].map((language) => ({ scheme: 'file', language }))
+  ctx.subscriptions.push(
+    vscode.languages.registerCompletionItemProvider(
+      selectors,
+      {
+        provideCompletionItems(document, pos) {
+          const schema = schemas[path.basename(document.fileName)]
+          if (!schema) return []
+          const fields = section(document, pos, schema)
+          const prefix = document.lineAt(pos.line).text.substring(0, pos.character)
+          const key = prefix.match(/^\s*(\w+)\s*=\s*(?:\[[^\]]*)?["']?\w*$/)?.[1]
+          if (key) {
+            let prop = deref(schema, fields[key])
+            if (prop.items) prop = deref(schema, prop.items)
+            const choices =
+              prop.enum ??
+              (prop.type === 'boolean'
+                ? ['true', 'false']
+                : key === 'opt'
+                  ? ['0', '1', '2', '3', 's', 'z']
+                  : [])
+            return choices.map((v: string) => {
+              const item = new vscode.CompletionItem(v, vscode.CompletionItemKind.EnumMember)
+              item.insertText =
+                /["']\w*$/.test(prefix) || prop.type === 'boolean' ? v : JSON.stringify(v)
+              return item
+            })
+          }
+          return Object.keys(fields).map((name) => {
+            const prop = deref(schema, fields[name])
+            const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Property)
+            item.documentation = detail(name, prop)
+            const value =
+              prop.default ??
+              prop.enum?.[0] ??
+              ({ boolean: false, integer: 0, array: [], string: '' } as Data)[prop.type]
+            item.insertText = new vscode.SnippetString()
+              .appendText(name + ' = ')
+              .appendPlaceholder(value === undefined ? '{}' : JSON.stringify(value))
+            return item
+          })
+        },
+      },
+      '=',
+      '"',
+      ' ',
+    ),
+    vscode.languages.registerHoverProvider(selectors, {
+      provideHover(document, pos) {
+        const range = document.getWordRangeAtPosition(pos, /[\w]+/)
+        if (!range) return
+        const key = document.getText(range)
+        const schema = schemas[path.basename(document.fileName)]
+        if (!schema) return
+        const field = section(document, pos, schema)[key]
+        if (field || notes[key])
+          return new vscode.Hover(
+            new vscode.MarkdownString()
+              .appendCodeblock(key, 'toml')
+              .appendText(detail(key, deref(schema, field))),
+          )
+      },
+    }),
+    vscode.languages.registerHoverProvider(languages, {
+      provideHover(doc, pos) {
+        const range = doc.getWordRangeAtPosition(
+          pos,
+          /(?:ss::(?:[A-Za-z_0-9]+::)*[A-Za-z_0-9]+|ss_[a-z0-9_]+)/,
+        )
+        if (!range) return
+        const item = docs[doc.getText(range)]
+        if (!item) return
+        return new vscode.Hover(
+          new vscode.MarkdownString()
+            .appendCodeblock(item.signature, doc.languageId)
+            .appendText(item.summary + '\n\n' + item.file),
+          range,
+        )
+      },
+    }),
+    vscode.languages.registerCompletionItemProvider(
+      languages,
+      {
+        provideCompletionItems(doc, pos) {
+          const before = doc.lineAt(pos.line).text.slice(0, pos.character)
+          const prefix = before.match(/(?:ss_([a-z0-9_]*)|ss::([a-z0-9_:]*))$/)?.[0]
+          if (!prefix) return []
+          return Object.keys(docs)
+            .filter((name) => name.startsWith(prefix))
+            .map((name) => {
+              const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Function)
+              item.range = new vscode.Range(pos.translate(0, -prefix.length), pos)
+              item.detail = docs[name].signature
+              item.documentation = docs[name].summary
+              return item
+            })
+        },
+      },
+      '_',
+      ':',
+    ),
+  )
+}
+export class Checks implements vscode.Disposable {
+  readonly collection = vscode.languages.createDiagnosticCollection('ssrtos')
+  private readonly pending = new Map<string, NodeJS.Timeout>()
+  private readonly sequence = new Map<string, number>()
+  constructor(private runner: Runner) {}
+  publish(folder: string, d?: Data) {
+    for (const name of files) {
+      const uri = vscode.Uri.file(path.join(folder, name))
+      this.collection.delete(uri)
+      if (!d || d.file !== name) continue
+      const row = Math.max(0, (d.line || 1) - 1)
+      const current = vscode.workspace.textDocuments.find((doc) => same(doc.fileName, uri.fsPath))
+      const line = current && row < current.lineCount ? current.lineAt(row).text : ''
+      const col = Math.max(0, (d.column || 1) - 1)
+      const char = line ? [...line].slice(0, col).join('').length : col
+      const diagnostic = new vscode.Diagnostic(
+        new vscode.Range(row, char, row, char + 1),
+        `${d.field} · ${d.message}`,
+        vscode.DiagnosticSeverity.Error,
+      )
+      diagnostic.source = 'SSRTOS'
+      diagnostic.code = d.code
+      this.collection.set(uri, [diagnostic])
+    }
+  }
+  schedule(document: vscode.TextDocument, delay: number) {
+    if (
+      !vscode.workspace.isTrusted ||
+      document.uri.scheme !== 'file' ||
+      !files.includes(path.basename(document.fileName))
+    )
+      return
+    if (!vscode.workspace.getConfiguration('ssrtos').get('validateOnSave', true)) return
+    const folder = path.dirname(document.fileName)
+    if (!projectAt(folder)) return
+    const n = (this.sequence.get(folder) ?? 0) + 1
+    this.sequence.set(folder, n)
+    clearTimeout(this.pending.get(folder))
+    this.pending.set(
+      folder,
+      setTimeout(() => {
+        this.pending.delete(folder)
+        this.check(folder, n).catch((e) => this.runner.output.appendLine('配置诊断 · ' + String(e)))
+      }, delay),
+    )
+  }
+  private async check(folder: string, sequence: number) {
+    const snapshot = await this.runner.data(['editor', folder])
+    if (this.sequence.get(folder) !== sequence) return
+    let diagnostic = snapshot.diagnostic
+    const open = vscode.workspace.textDocuments.filter(
+      (d) =>
+        d.isDirty && files.includes(path.basename(d.fileName)) && same(path.dirname(d.fileName), folder),
+    )
+    if (open.length) {
+      for (const document of open)
+        snapshot.raw[path.basename(document.fileName, '.toml')] = document.getText()
+      const result = await this.runner.run(['draft', folder], {
+        revision: snapshot.revision,
+        raw: snapshot.raw,
+      })
+      diagnostic = result.diagnostic
+    }
+    if (this.sequence.get(folder) === sequence) this.publish(folder, diagnostic)
+  }
+  dispose() {
+    for (const t of this.pending.values()) clearTimeout(t)
+    this.pending.clear()
+    this.sequence.clear()
+    this.collection.dispose()
+  }
+}

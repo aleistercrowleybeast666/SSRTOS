@@ -39,3 +39,9 @@
 本机有 Windows .NET Framework 编译器和 WebView2，Rust 为 GNU 主机，未发现 MSVC C++ 构建工具。依据 [Tauri Windows 环境要求](https://v2.tauri.app/start/prerequisites/) 比较依赖后选用 C# WinForms 作为薄宿主，避免额外安装一套 C++ 构建环境。核心 CLI、TOML 仓库和 TypeScript 界面不依赖 WinForms。桌面负责本地选择文件、启动白名单命令及窗口生命周期。使用 [WebView2 本地虚拟主机](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/working-with-local-content) 并按 [WebView2 安全建议](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security) 检查来源、关闭宿主对象和外部导航、设置内容安全策略。该边界不能替代对本机 SDK 和工程源码的信任。
 
 编辑协议由 CLI 定义，表单修改、TOML 预览、迁移和保存都重新进入 Rust 校验器。编辑时只保留内存中的连接图布局，无需维护第三份工程配置。首轮原生测试在 WebView2 159.0.4402.55 上完成新建、读取、保存、显示连接、检测、构建、分析和复核。桌面用户数据放在工具缓存，构建器只将实际产品和中间素材置于工程。
+
+## K · VS Code 工作区与报告一致性
+
+扩展采用 [Webview](https://code.visualstudio.com/api/extension-guides/webview) 加载相同的静态界面，只允许扩展内的 web 资源，脚本使用一次性随机值。按 [工作区信任接口](https://code.visualstudio.com/api/extension-guides/workspace-trust) 区分静态语言提示与执行权限。未授信工作区不运行命令行或项目代码。[集成测试](https://code.visualstudio.com/api/working-with-extensions/testing-extension) 在隔离目录安装 VSIX 后使用扩展测试宿主分别验证受限行为和完整功能。[测试进程的信任开关](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust) 仅用于脚本本次建立的 Minimal 工程，不设置全局信任。
+
+命令面板和工作台可能同时请求报告。原有独占锁使两次只读请求相互拒绝，扩展安装测试中连续执行影响分析和打开报告时复现。现在只读查询在读取配置前取得共享锁，生成、保存、发布和清理仍使用独占锁。工作台在收到外部命令结果时按配置版本重新读取证据，仅在 ELF 与 BIN 摘要同时匹配时显示复核通过。未保存的工作台草稿不会被命令覆盖。

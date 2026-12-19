@@ -1,0 +1,183 @@
+import * as vscode from 'vscode'
+import * as path from 'node:path'
+import { Data, fail, Runner, toolArguments, requireTrust } from './runner'
+import { Projects, requireSaved, fromFile } from './projects'
+import { registerLanguage, Checks } from './language'
+import { Editor } from './panel'
+
+export function activate(ctx: vscode.ExtensionContext) {
+  registerLanguage(ctx)
+  const out = vscode.window.createOutputChannel('SSRTOS')
+  const runner = new Runner(out)
+  const checks = new Checks(runner)
+  const projects = new Projects(runner)
+  const editors = new Set<Editor>()
+  const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 35)
+  status.command = 'ssrtos.open'
+  const refresh = () => {
+    const uri = vscode.window.activeTextEditor?.document.uri
+    const dir = vscode.workspace.isTrusted ? fromFile(uri) || projects.current : undefined
+    if (!dir) {
+      status.hide()
+      return
+    }
+    status.text = '$(circuit-board) SSRTOS · ' + path.basename(dir)
+    status.tooltip = '打开 SSRTOS 配置工作台\n' + dir
+    status.show()
+  }
+  function show(dir?: string, page = 'hardware') {
+    let editor = [...editors].find((item) => item.matches(dir))
+    if (editor) editor.show(page)
+    else {
+      const created: Editor = new Editor(ctx, projects, checks, dir, page, () => editors.delete(created))
+      editors.add(created)
+      editor = created
+    }
+    return editor.configuration
+  }
+  async function execute(action: string, uri?: vscode.Uri) {
+    requireTrust()
+    if (action === 'cancel') {
+      runner.cancel()
+      for (const editor of editors) editor.cancel()
+      return
+    }
+    if (action === 'doctor') {
+      const result = await runner.data(['doctor'])
+      out.appendLine(JSON.stringify(result, null, 2))
+      out.show(true)
+      return result
+    }
+    if (action === 'new') {
+      const dir = await projects.create()
+      if (dir) show(dir)
+      return dir
+    }
+    const dir = await projects.choose(uri, action === 'select')
+    if (!dir) return
+    if (action === 'select') return dir
+    const pages: Record<string, string> = {
+      open: 'hardware',
+      connections: 'connections',
+      importIoc: 'pcb',
+      debug: 'debug',
+      monitor: 'debug',
+      flash: 'debug',
+    }
+    if (pages[action]) {
+      if (['flash', 'debug', 'monitor'].includes(action)) {
+        const plan = await runner.data([action, dir])
+        out.appendLine('硬件预演\n' + JSON.stringify(plan, null, 2))
+        show(dir, pages[action])
+        return plan
+      }
+      return show(dir, pages[action])
+    }
+    requireSaved(dir)
+    if ([...editors].some((item) => item.matches(dir) && item.configuration.dirty)) {
+      throw new Error('SSStudio 有未保存的草稿。请先在工作台保存或重载。')
+    }
+    const snapshot = await runner.data(['editor', dir])
+    const dev = snapshot.model?.system.mode === 'Protected'
+    if (dev && ['generate', 'test', 'verify', 'build'].includes(action)) {
+      const answer = await vscode.window.showWarningMessage(
+        '只能操作未验证的 Protected 开发镜像。',
+        { modal: true, detail: '此操作会向 ss 添加 --protected-dev，不产生正式验证或认证结论。' },
+        '使用开发构建',
+      )
+      if (!answer) return
+    }
+    const args = toolArguments(action, dir, { dev })
+    out.appendLine('ss ' + args.join(' '))
+    const reply = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: 'SSRTOS · ' + action, cancellable: true },
+      async (_progress, token) => {
+        const stop = token.onCancellationRequested(() => runner.cancel())
+        try {
+          return await runner.run(args)
+        } finally {
+          stop.dispose()
+        }
+      },
+    )
+    checks.publish(dir, reply.diagnostic)
+    const reflect = (result?: Data) => {
+      for (const editor of editors) {
+        if (editor.matches(dir)) editor.reflect(action, snapshot.revision, result)
+      }
+    }
+    if (!reply.ok) {
+      if (['verify', 'report', 'build', 'test'].includes(action)) reflect()
+      throw new Error(reply.message ?? 'SSRTOS 命令失败')
+    }
+    const data = reply.data
+    if (action === 'validate') out.appendLine('配置有效 · ' + data.system.name)
+    else if (action !== 'report') out.appendLine(JSON.stringify(data, null, 2))
+    if (action === 'report') {
+      const uri = vscode.Uri.file(path.join(dir, '.ss', dev ? 'protected-dev' : 'build', 'report.md'))
+      await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), {
+        preview: true,
+      })
+    } else if (action === 'analyze' || action === 'verify' || action === 'impact') {
+      out.show(true)
+      show(dir, action === 'analyze' ? 'analysis' : 'verify')
+      reflect(data)
+    } else if (action === 'build' || action === 'test' || action === 'generate') {
+      if (action !== 'generate') reflect(data)
+      out.show(true)
+      void vscode.window.showInformationMessage(
+        'SSRTOS · ' + (data.status || '生成完成') + ' · ' + (data.elf || data.output),
+      )
+    } else {
+      void vscode.window.showInformationMessage('SSRTOS · 配置有效')
+    }
+    return data
+  }
+  for (const item of ctx.extension.packageJSON.contributes.commands as Data[]) {
+    ctx.subscriptions.push(
+      vscode.commands.registerCommand(item.command, async (uri?: vscode.Uri) => {
+        try {
+          return await execute(item.command.split('.')[1], uri?.scheme === 'file' ? uri : undefined)
+        } catch (error) {
+          const reason = fail(error)
+          out.appendLine(reason.message ?? 'error')
+          void vscode.window.showErrorMessage(reason.message ?? 'SSRTOS 命令失败')
+          return reason
+        } finally {
+          refresh()
+        }
+      }),
+    )
+  }
+  ctx.subscriptions.push(
+    status,
+    out,
+    runner,
+    checks,
+    {
+      dispose() {
+        for (const editor of editors) editor.dispose()
+      },
+    },
+    vscode.workspace.onDidOpenTextDocument((d) => checks.schedule(d, 80)),
+    vscode.workspace.onDidSaveTextDocument((d) => checks.schedule(d, 80)),
+    vscode.workspace.onDidChangeTextDocument((e) => checks.schedule(e.document, 400)),
+    vscode.window.onDidChangeActiveTextEditor(refresh),
+    vscode.workspace.onDidGrantWorkspaceTrust(refresh),
+  )
+  for (const d of vscode.workspace.textDocuments) checks.schedule(d, 100)
+  refresh()
+  if (vscode.workspace.isTrusted) {
+    void projects
+      .discover()
+      .then((matches) => {
+        if (matches.length === 1 && !projects.current) {
+          projects.current = matches[0]
+          refresh()
+        }
+      })
+      .catch((e) => out.appendLine(String(e)))
+  }
+  // Read-only discovery and view state for integrations. No execution API.
+  return { discover: () => projects.discover(), views: () => [...editors].map((e) => e.configuration) }
+}
