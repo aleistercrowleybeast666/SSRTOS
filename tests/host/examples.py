@@ -8,7 +8,8 @@ from pathlib import Path
 from editor import ROOT, run
 
 TUTORIALS = ("c_app", "rust_app", "mixed", "ipc", "dynamic", "components", "bus",
-             "protected_memory", "protected_timing", "protected_device", "protected_recovery")
+             "protected_memory", "protected_timing", "protected_device", "protected_recovery",
+             "comprehensive")
 
 
 def check(home, name):

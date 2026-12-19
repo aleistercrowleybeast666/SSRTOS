@@ -59,3 +59,7 @@ ss verify D:\Projects\Isolation --simulation --protected-dev
 `protected_memory` 的读地址和第四分区的栈下界针对本配置，改动应用顺序、内存或栈大小后，应在 `partitions.json` 复核后同步调整检查。32 字节保护区可捕获按小步增长触及它的栈，不能保证捕获越过整个保护区的大步栈分配，也无法阻止应用自身的同分区越界写。Rust 越界由语言的安全检查触发。异常压栈不完整时不能信任现场 PC。
 
 `protected_timing` 里的 `0x80` 和 `0x81` 是调度器写入的预算记录。它们不计入 CPU 异常数。`restart_job` 只用于声明为可重试的静态入口。作业重试保留私有数据，应用重启重建整个分区。示例的超时任务有意不提供 WCET，不能据此推断可调度性。
+
+## 综合工程
+
+[comprehensive](comprehensive/README.md) 将采集、估算、控制、记录、内部帧通信和 Shell 组合在六个 MPU 分区中。支持普通镜像的虚拟串口交互、仿真记录应用故障、单独停止与重启采集以及反馈超时归零测试。

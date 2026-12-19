@@ -53,9 +53,9 @@ CHECKS = [
     ("sys info", "SSRTOS 0.1"),
 ]
 
-def run():
+def run(firmware=FIRMWARE, checks=CHECKS, name="shell"):
     cmd = ["qemu-system-arm", "-M", "netduinoplus2", "-nographic", "-monitor", "none",
-           "-serial", "null", "-serial", "stdio", "-no-reboot", "-kernel", str(FIRMWARE)]
+           "-serial", "null", "-serial", "stdio", "-no-reboot", "-kernel", str(firmware)]
     process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, bufsize=0)
     incoming = queue.Queue()
@@ -82,11 +82,12 @@ def run():
             buf.extend(item)
         value = buf.decode("utf-8", errors="replace").replace("\r", "")
         transcript.append(command + "\n" + value)
-        if pattern not in value:
+        matches = pattern in value if isinstance(pattern, str) else pattern.search(value)
+        if not matches:
             raise AssertionError((command, pattern, value))
     try:
         expect("", "SSRTOS console 0.1")
-        for command, expected in CHECKS:
+        for command, expected in checks:
             for byte in (command + "\n").encode():
                 process.stdin.write(bytes([byte]))
                 time.sleep(0.009)
@@ -96,8 +97,8 @@ def run():
             process.kill()
         process.wait(timeout=5)
         reader.join(timeout=1)
-        FIRMWARE.with_name("uart.log").write_text("".join(transcript), encoding="utf-8")
-    print(f"PASS SSRTOS UART2 shell {len(CHECKS)} requests")
+        firmware.with_name("uart.log").write_text("".join(transcript), encoding="utf-8")
+    print(f"PASS SSRTOS UART2 {name} {len(checks)} requests")
 
 if __name__ == "__main__":
     run()

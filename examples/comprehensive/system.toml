@@ -1,0 +1,215 @@
+version = 1
+name = "comprehensive"
+mode = "Standard"
+
+[kernel]
+tick_hz = 500
+mpu = true
+recovery = true
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 1
+
+[services]
+shell = "console"
+shell_admin = true
+log = true
+trace = true
+work_queue = 2
+watchdog_ticks = 250
+watchdog_apps = ["sensor", "control"]
+filesystem = true
+files = { "loop.txt" = "sensor -> estimate -> control -> telemetry. No physical actuator." }
+parameters = [{ owner = "control", name = "target", minimum = 400, maximum = 900, initial = 700 }]
+
+[[apps]]
+name = "console"
+sources = ["console.c", "monitor.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+recovery = "stop_app"
+supervises = ["sensor", "estimate", "control", "recorder", "telemetry"]
+threads = [
+    { entry = "Console_Run", priority = 9, stack_bytes = 8192 },
+    { entry = "Monitor_Run", priority = 10, stack_bytes = 3072 }
+]
+permissions = [{ device = "USART2", rights = ["read", "write"], exclusive = true }]
+ports = [
+    { name = "latest", direction = "Input", data_type = "u32", accepts = ["State"] },
+    { name = "output", direction = "Input", data_type = "u32", accepts = ["State"] },
+    { name = "frames", direction = "Input", data_type = "bytes4", accepts = ["Buffer"] }
+]
+
+[[apps]]
+name = "sensor"
+sources = ["sensor.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+shell_control = true
+recovery = "stop_app"
+threads = [{ entry = "Sensor_Run", priority = 2, stack_bytes = 3072 }]
+ports = [{ name = "reading", direction = "Output", data_type = "u32", accepts = ["Queue", "State"] }]
+
+[[apps]]
+name = "estimate"
+sources = ["estimate.rs"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{ entry = "Estimate_Run", priority = 3, stack_bytes = 4096 }]
+ports = [
+    { name = "raw", direction = "Input", data_type = "u32", accepts = ["Queue"] },
+    { name = "filtered", direction = "Output", data_type = "u32", accepts = ["State"] }
+]
+
+[[apps]]
+name = "control"
+sources = ["control.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{ entry = "Control_Run", priority = 4, stack_bytes = 4096 }]
+ports = [
+    { name = "feedback", direction = "Input", data_type = "u32", accepts = ["State"] },
+    { name = "command", direction = "Output", data_type = "u32", accepts = ["Queue", "State"] }
+]
+
+[[apps]]
+name = "recorder"
+sources = ["recorder.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+shell_control = true
+recovery = "stop_app"
+threads = [{ entry = "Recorder_Run", priority = 7, stack_bytes = 3072 }]
+ports = [
+    { name = "raw", direction = "Input", data_type = "u32", accepts = ["Queue"] },
+    { name = "applied", direction = "Input", data_type = "u32", accepts = ["Queue"] }
+]
+
+[[apps]]
+name = "telemetry"
+sources = ["telemetry.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{ entry = "Telemetry_Run", priority = 6, stack_bytes = 3072 }]
+ports = [
+    { name = "command", direction = "Input", data_type = "u32", accepts = ["Queue"] },
+    { name = "frame", direction = "Output", data_type = "bytes4", accepts = ["Buffer"] }
+]
+
+[[topics]]
+name = "samples"
+source = "sensor.reading"
+
+[[topics]]
+name = "commands"
+source = "control.command"
+
+[[connections]]
+from = "sensor.reading"
+to = "estimate.raw"
+channel = "Queue"
+capacity = 4
+max_age_ticks = 20
+overflow = "drop_oldest"
+
+[[connections]]
+from = "@samples"
+to = "recorder.raw"
+channel = "Queue"
+capacity = 8
+max_age_ticks = 60
+overflow = "drop_oldest"
+
+[[connections]]
+from = "@samples"
+to = "console.latest"
+channel = "State"
+capacity = 1
+max_age_ticks = 30
+shared = true
+
+[[connections]]
+from = "estimate.filtered"
+to = "control.feedback"
+channel = "State"
+capacity = 1
+max_age_ticks = 25
+shared = true
+
+[[connections]]
+from = "control.command"
+to = "telemetry.command"
+channel = "Queue"
+capacity = 4
+max_age_ticks = 25
+overflow = "drop_oldest"
+
+[[connections]]
+from = "@commands"
+to = "recorder.applied"
+channel = "Queue"
+capacity = 8
+max_age_ticks = 60
+overflow = "drop_oldest"
+
+[[connections]]
+from = "@commands"
+to = "console.output"
+channel = "State"
+capacity = 1
+max_age_ticks = 25
+shared = true
+
+[[connections]]
+from = "telemetry.frame"
+to = "console.frames"
+channel = "Buffer"
+capacity = 4
+max_age_ticks = 25
+overflow = "drop_oldest"
+
+[[commands]]
+app = "sensor"
+command = "latest"
+handler = "Sensor_GetReading"
+help = "Simulated temperature in tenths of a degree"
+
+[[commands]]
+app = "control"
+command = "target"
+handler = "Control_SetTarget"
+argument = "u32"
+admin = true
+help = "Set the target from 400 to 900"
+
+[[commands]]
+app = "control"
+command = "setpoint"
+handler = "Control_GetTarget"
+help = "Read the configured setpoint"
+
+[[commands]]
+app = "control"
+command = "output"
+handler = "Control_GetOutput"
+help = "Read the simulated command in permille"
+
+[[commands]]
+app = "recorder"
+command = "count"
+handler = "Recorder_GetCount"
+help = "Read the number of records since application start"
+
+[[commands]]
+app = "telemetry"
+command = "count"
+handler = "Telemetry_GetCount"
+help = "Read the number of frames sent to the console"
