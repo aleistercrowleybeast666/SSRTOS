@@ -7,6 +7,7 @@
 |所有静态对象|应用区间、编号上限、容量与参数范围|按 TOML 顺序重算全局对象编号，逐项比较 ELF 描述符|
 |流和消息|跨尾部的两段访问不相交，部分读写不越界，长度头往返，短读可重试|独立 FIFO 对照，1 到 509 B 容量抽样，C/Rust 及 MPU 仿真|
 |等待集|第 k 位等于成员 k 的可读谓词，最多 32 位，成员索引局部且去重|重建成员表，检查直接交接、事件消费、多等待者、跨应用拒绝和位 31|
+|[事件链](EVENTS.md)|有序性、一次遍历得到唯一解、无新发布不触发、掩码和路径长度|双域同名事件、255 跳路径、重排连接拒绝、最高位触发、消费顺序|
 |块池|代数单调、不复活、单拥有者、同接收者 FIFO、撤销保持顺序、容量与内存区间|主机测试、链接符号与基址表复算、静态与动态线程回收、应用和作业重启|
 
 数学模型假定一次成功操作不可分割，失败不改变持有状态。内核在单核 Cortex-M 的监督调用期间屏蔽可屏蔽中断。未形式化证明编译器、异常入口、DMA、原生指针和应用对生命周期约束的遵守情况。此处没有给出任何路径的 WCET。
@@ -33,6 +34,7 @@ lake build
 Pop-Location
 python tests/host/block_ipc.py validation
 python tests/host/byte_ipc.py
+python tests/host/event_ipc.py
 ```
 
-在带有 `Pool` 的工程中启用 `[build]` 下的 `lean = true` 会加入块池模型。包含 Stream、Message 或 WaitSet 的工程会加入字节模型。配置证书检查输入的数值约束，验证器另行解析链接结果，检查载荷、符号位置、归属、描述符和等待集顺序。查看 `.ss/simulation/Evidence.lean`、`proof.json`、`lean.log` 及 `image.json` 可以区分两类证据。`ss verify 工程 --simulation` 会依据工程重新生成证明并调用 Lean，开发态 Protected 需另加 `--protected-dev`。
+在带有 `Pool` 的工程中启用 `[build]` 下的 `lean = true` 会加入块池模型。包含 Stream、Message 或 WaitSet 的工程会加入字节模型。有事件链时加入 SSEvents 模型。配置证书检查输入的数值约束，验证器另行解析链接结果，检查载荷、符号位置、归属、描述符和等待集顺序。查看 `.ss/simulation/Evidence.lean`、`proof.json`、`lean.log` 及 `image.json` 可以区分两类证据。`ss verify 工程 --simulation` 会依据工程重新生成证明并调用 Lean，开发态 Protected 需另加 `--protected-dev`。

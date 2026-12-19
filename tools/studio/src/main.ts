@@ -469,6 +469,7 @@ function home() {
     shell: '串口命令与服务',
     m0: 'Cortex-M0 抢占验证',
     blocks: '固定块池与零拷贝传递',
+    events: '事件链与多源聚合',
     frames: 'C / Rust 消息、字节流与等待集',
     m0plus: 'Cortex-M0+ Rust 通信',
     m33: 'Cortex-M33 浮点与栈下限',

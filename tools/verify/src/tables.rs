@@ -286,6 +286,7 @@ fn verify_ipc(p: &Project, image: &Image<'_>) -> Result<()> {
     let apps = &p.system.apps;
     let objects = apps.iter().map(|a| a.ipc.len()).sum::<usize>();
     let entries = image.table("IPC", objects * 16)?;
+    verify_links(p, image)?;
     let count = apps
         .iter()
         .flat_map(|a| &a.ipc)
@@ -382,6 +383,44 @@ fn verify_ipc(p: &Project, image: &Image<'_>) -> Result<()> {
         first += app.ipc.len();
     }
     Ok(())
+}
+
+/// Decode slots without calling the builder or trusting its ordering.
+/// A forward pass is sufficient iff no later edge feeds an earlier source.
+fn verify_links(p: &Project, image: &Image<'_>) -> Result<()> {
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut expected = BTreeSet::new();
+    let mut next = 0usize;
+    for a in &p.system.apps {
+        let mut ids = BTreeMap::new();
+        for obj in &a.ipc {
+            if obj.kind == IpcKind::Event {
+                ids.insert(&obj.name, u8::try_from(next)?);
+                next += 1;
+            }
+        }
+        for obj in &a.ipc {
+            for link in &obj.links {
+                let src = *ids.get(&obj.name).ok_or("non-event route source")?;
+                let dst = *ids
+                    .get(&link.target)
+                    .ok_or("non-event or foreign route target")?;
+                let key = (src, dst, u16::from(link.all), link.mask, link.bits);
+                check(expected.insert(key), "duplicate event route")?;
+            }
+        }
+    }
+    let mut used = BTreeSet::new();
+    for row in image
+        .table("EVENT_LINKS", expected.len() * 12)?
+        .chunks_exact(12)
+    {
+        let edge = (row[0], row[1], half(row, 2), word(row, 4), word(row, 8));
+        check(expected.remove(&edge), "event route mismatch")?;
+        used.insert(edge.0);
+        check(!used.contains(&edge.1), "event route order mismatch")?;
+    }
+    check(expected.is_empty(), "missing event route")
 }
 
 fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {

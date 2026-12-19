@@ -67,6 +67,8 @@ pub(super) struct Objects {
     sem: [Semaphore; IPC_SEMS],
     locks: Mutexes<IPC_LOCKS>,
     flags: [Flags; IPC_EVENTS],
+    #[cfg(ss_event_links)]
+    posted: [u32; IPC_EVENTS],
     head: [usize; IPC_QUEUES],
     len: [usize; IPC_QUEUES],
     words: [u32; IPC_WORDS],
@@ -81,6 +83,8 @@ impl Objects {
             sem: SEM_INIT,
             locks: Mutexes::new(LOCK_INIT),
             flags: [Flags::new(); IPC_EVENTS],
+            #[cfg(ss_event_links)]
+            posted: [0; IPC_EVENTS],
             head: [0; IPC_QUEUES],
             len: [0; IPC_QUEUES],
             words: [0; IPC_WORDS],
@@ -171,6 +175,16 @@ impl Objects {
     fn members(d: Def) -> &'static [u8] {
         &IPC_MEMBERS[d.offset..d.offset + d.capacity]
     }
+    fn affected(&self, d: Def, source: usize, _op: u32) -> bool {
+        #[cfg(ss_event_links)]
+        if _op == 23 {
+            return Self::members(d).iter().any(|&n| {
+                let object = IPC[n as usize];
+                object.kind == Kind::Event && self.posted[object.slot] != 0
+            });
+        }
+        Self::members(d).contains(&(source as u8))
+    }
     /// Level-triggered readiness, tested after direct deliveries and event
     /// clears. Waiting does not reserve or consume the underlying resource.
     fn ready(&self, d: Def, _caller: u16) -> u32 {
@@ -202,7 +216,7 @@ impl Objects {
 
 #[cfg(ss_waitset)]
 impl Runtime {
-    fn wake_sets(&mut self, source: usize) -> Ss {
+    fn wake_sets(&mut self, source: usize, op: u32) -> Ss {
         // Iterate threads, never all configured sets. At most 32 source
         // indices per subscribed waiter. No heap or subscription lists.
         for id in 0..THREAD_COUNT {
@@ -217,7 +231,7 @@ impl Runtime {
             };
             if d.kind != Kind::WaitSet
                 || d.owner != THREADS[id].app
-                || !Objects::members(d).contains(&(source as u8))
+                || !self.ipc.affected(d, source, op)
             {
                 continue;
             }
@@ -319,6 +333,35 @@ impl Runtime {
         schedule();
         Ok(())
     }
+    /// Finish the whole graph before evaluating consuming waits. Only one
+    /// pass over threads is needed, even with multiple paths to one target.
+    #[cfg(ss_event_links)]
+    fn post_events(&mut self, slot: usize, set: u32) -> Ss {
+        EVENT_LINKS.post(&mut self.ipc.flags, &mut self.ipc.posted, slot, set)?;
+        for i in 0..THREAD_COUNT {
+            let Some(key) = self.core.thread(i as u8)?.waiting_key() else {
+                continue;
+            };
+            if !(0x100..0x300).contains(&key) || key & 1 != 0 {
+                continue;
+            }
+            let Some(&obj) = IPC.get(usize::from((key - 0x100) / 2)) else {
+                continue;
+            };
+            if obj.kind != Kind::Event
+                || obj.owner != THREADS[i].app
+                || self.ipc.posted[obj.slot] == 0
+            {
+                continue;
+            }
+            let dst = self.saved[i].pending;
+            if test(&mut self.ipc.flags[obj.slot], read(dst + 4), read(dst + 8)).is_ok() {
+                self.core.wake(i as u8, Wake::Signalled)?;
+                schedule();
+            }
+        }
+        Ok(())
+    }
     pub(super) fn ipc_call(&mut self, frame: usize, op: u32, object: usize, arg: u32) -> Ss<u32> {
         let d = *IPC.get(object).ok_or(SsResult::Invalid)?;
         if THREADS[self.actual].app != d.owner {
@@ -403,7 +446,9 @@ impl Runtime {
                     }
                 }
             }
-            #[cfg(ss_event)]
+            #[cfg(ss_event_links)]
+            (23, Kind::Event) => self.post_events(slot, arg)?,
+            #[cfg(all(ss_event, not(ss_event_links)))]
             (23, Kind::Event) => {
                 if arg == 0 {
                     return Err(SsResult::Invalid);
@@ -447,7 +492,7 @@ impl Runtime {
         }
         #[cfg(ss_waitset)]
         if matches!(op, 17 | 21 | 23 | 26 | 28 | 72) {
-            self.wake_sets(object)?;
+            self.wake_sets(object, op)?;
         }
         Ok(0)
     }

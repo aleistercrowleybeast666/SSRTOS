@@ -25,6 +25,7 @@ ipc = [
 - Queue 容量按 u32 项数计算，可选 reject、drop_oldest、block、fault。其他类型只接受默认 reject。
 - Stream 容量 1 至 65535 B。Message 容量 3 至 65535 B，包含每条 2 B 的小端长度前缀。单次读写最大 256 B。至少保留 258 B 才能装下一个最大消息。
 - Pool 例如 `{ name = "slabs", kind = "Pool", capacity = 3, block_bytes = 64 }`。capacity 按块数计算，单池至少 1 块，系统最多 256 块。每块 4 至 1024 B，大小是 4 B 的倍数。应用内提供池时，各线程入口大写后仍须唯一。载荷计入所属应用的 RAM 配额。在报告中见 `ipc_pool_base` 和 `ipc_pool_payload`。[示例与内存布局](../examples/blocks)
+- Event 可以增加 `links = [{target="ready", mask=3, bits=4, all=true}]`。要求本次发布与来源掩码相交。`all` 默认为 false，启用后还要求全部掩码位均已置位。目标必须是同一应用的 Event。全系统最多 512 条，禁止重复和回路。[顺序与示例](EVENTS.md)
 - WaitSet 按声明顺序为同应用的 Semaphore、Queue、Event、Stream、Message 和 Pool 编位。必须精确匹配 1 至 32 个不重复的名称。顺序影响 ABI，不能嵌套。等待集自身无读写容量。示例中 packet、raw 和 done 的掩码分别为 1、2、4。
 - 资源报告中 `ipc_queue_payload` 和 `ipc_byte_payload` 是预留数据字节数，`ipc_wait_sources` 是等待集累计成员数。内核控制信息另计，`ram.compiler_layout.ipc` 包含内核对象、队列与环形数据和块池控制记录。块池的数据另行放在应用可写内存。开启等待集后需要重新评估中断延迟。详见 [API](API.md)。
 

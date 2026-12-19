@@ -244,6 +244,8 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
         if halt_check or not image or not image["dma_staging"]:
             raise ValueError("DMA requires an aligned allocation and non-halting observation")
     symbol = "ss_dma_staging" if test == "bench_dma" else "s_bench_report"
+    if test == "bench_events":
+        symbol = "s_events_report"
     if test == "bench_frames":
         symbol = "s_frames_report"
     if test == "bench_blocks":
@@ -266,7 +268,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     if test == "bench_dma" and (address != image["dma_staging"]["address"] or address % 32
             or (model == "STM32H743ZIT6" and int(info["ccr"], 16) & 0x30000 != 0x30000)):
         raise ValueError("DMA region or H743 cache configuration mismatch")
-    expected = {"bench_blocks": (0x5353424c, 255), "bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
+    expected = {"bench_events": (0x53534556, 255), "bench_blocks": (0x5353424c, 255), "bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
                 "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
                 "bench_fdcan": (0x53534631, 0x7ffff)}[test]
     per_ms = 64000 if part.part == 0xc27 else 16000
@@ -287,6 +289,12 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                     info.update(period_ticks=40, tick_hz=500, jobs_per_frame=2, sampled_deadline_misses=0,
                                 sampled_exhaustions=0, physical_wcet_proven=False)
                     sample.update(sequence=work)
+                elif test == "bench_events":
+                    if work != (2 * count) & 0xffffffff or tick < count - 1:
+                        raise ValueError("unexpected completed event count")
+                    sample.update(deliveries=work)
+                    info.update(languages=["C","Rust"], links=7, consumers=2,
+                                consume_before_waitset=True, aggregate=True)
                 elif test == "bench_blocks":
                     if work != (3 * count) & 0xffffffff or tick < count - 1:
                         raise ValueError("unexpected completed block count")
@@ -351,7 +359,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                 else:
                     sample.update(work=work)
                 complete.append(sample)
-        if not complete or (not halt_check and test in ("bench_dma", "bench_core", "bench_frames", "bench_blocks") and len(complete) < 2):
+        if not complete or (not halt_check and test in ("bench_dma", "bench_core", "bench_frames", "bench_blocks", "bench_events") and len(complete) < 2):
             raise ValueError(f"insufficient coherent status samples {rows}")
         if not halt_check:
             info.setdefault("coherent_samples", []).append(len(complete))

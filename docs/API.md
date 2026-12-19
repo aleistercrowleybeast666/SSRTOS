@@ -39,7 +39,7 @@
 |ss_comm_mutex_lock / unlock / repair|对象 ID，lock 另带 timeout。死锁 DEADLOCK，递归溢出 OVERFLOW。OWNER_DIED 时已接管不一致的锁，修复数据后调用 repair|M 个互斥锁的继承传播保守上界 O(M·N²)|
 |ss_comm_queue_send|ID、u32 值、timeout。reject 返回 FULL，fault 返回 FAULT，drop_oldest 覆盖最旧，block 可睡眠|O(N)|
 |ss_comm_queue_receive|ID、对齐的当前线程栈上 u32 输出地址、timeout。等待期间不得挪用该地址。空队列可睡眠|O(N)|
-|ss_comm_event_post / clear|ID、置位或清除的掩码。post 按静态线程 ID 仲裁消费|post O(N)，clear O(1)|
+|ss_comm_event_post / clear|ID、置位或清除的掩码。先传播[事件链](EVENTS.md)，再按线程 ID 仲裁消费，最后处理等待集。clear 不传播|未接线时 post 扫描 N 个线程，接线后另计事件组、连接和等待集。clear O(1)|
 |ss_comm_event_wait|ID、非零掩码、ANY 或 ALL，可按位并 CONSUME、timeout。匹配后按配置清除|O(1)|
 |ss_comm_stream_write_try / read_try|ID、字节地址、长度、实际长度输出。允许部分成功。未传入任何字节时返回 FULL 或 EMPTY|O(B)|
 |ss_comm_message_send_try|ID、字节地址、长度。FULL 时整条拒绝|O(B)|

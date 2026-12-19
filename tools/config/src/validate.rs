@@ -266,6 +266,7 @@ impl Project {
         let mut count = 0;
         let mut used = BTreeMap::new();
         let mut ipc_count = 0;
+        let mut event_link_count = 0usize;
         let mut block_count = 0u64;
         let mut allocations = 0usize;
         let mut dyn_objects = 0usize;
@@ -512,6 +513,17 @@ impl Project {
                     IpcKind::Stream | IpcKind::Message => u64::from(obj.capacity),
                     _ => 0,
                 };
+            }
+            let links = a
+                .event_links()
+                .map_err(|msg| error("SS322", format!("{field}.{}", msg.field), msg.reason))?;
+            event_link_count += links.len();
+            if event_link_count > 512 {
+                return Err(error(
+                    "SS322",
+                    format!("{field}.ipc"),
+                    "maximum 512 event links per image",
+                ));
             }
             let mut ports = BTreeSet::new();
             for p in &a.ports {

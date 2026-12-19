@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def execute(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout
 
-def alter(out, original, label, delta):
+def alter(out, original, label, delta, *, exchange=None):
     elf = out / "firmware.elf"
     labels = {}
     for line in execute("arm-none-eabi-nm",elf).splitlines():
@@ -24,7 +24,15 @@ def alter(out, original, label, delta):
     for i in range(count):
         kind,src,virt,_,length = struct.unpack_from("<5I",original,offset+i*size)
         if kind==1 and virt<=address<virt+length:
-            modified[src+address-virt] ^= 1
+            at = src + address - virt
+            if exchange is None:
+                modified[at] ^= 1
+            else:
+                distance, width = exchange
+                assert 0 < width <= distance and at + distance + width <= src + length
+                other = at + distance
+                modified[at:at+width], modified[other:other+width] = (
+                    modified[other:other+width], modified[at:at+width])
             break
     else:
         raise AssertionError(label)

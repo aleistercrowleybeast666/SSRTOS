@@ -22,6 +22,7 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | [rust_app](rust_app) | filter.rs | 安全 Rust 的八点均值和 tick 回绕差值，最后八点的均值为 73 |
 | [mixed](mixed) | servo.c、controller.rs | C 经 C ABI 调用 Rust，Rust 回调 C，覆盖 i32 极值、饱和与零偏差 |
 | [blocks](blocks) | source.c、transform.rs | MPU 分区内在 C 和 Rust 之间原址交接数据块，检查代数、排队顺序、旧句柄和回收 |
+| [events](events) | source.c、consumers.rs | C 线程发布两路采样，Rust 控制线程消费命令，记录线程检查事件链汇合结果 |
 | [frames](frames) | frames.c、responder.rs | C 端发起请求，Rust 端选择五种应答。验证字节流、完整消息、容量边界、等待超时和非消费读取 |
 | [ipc](ipc) | pipeline.c | 信号量启动、事件组合与消费、队列阻塞、互斥统计和完成通知，校验平方和 89440 |
 | [dynamic](dynamic) | frames.c | 32 次按帧分配工作线程、队列和私有缓冲，检查配额、清零、旧句柄与输出 |

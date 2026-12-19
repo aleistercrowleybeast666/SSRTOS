@@ -22,6 +22,14 @@ pub(super) fn ipc_features(p: &Project) -> impl Iterator<Item = &'static str> + 
             .any(|v| v.kind == kind)
             .then_some(name)
     })
+    .chain(
+        p.system
+            .apps
+            .iter()
+            .flat_map(|a| &a.ipc)
+            .any(|o| !o.links.is_empty())
+            .then_some("ss_event_links"),
+    )
 }
 
 /// Resolve object names before compilation. Only the owning app receives
@@ -34,6 +42,8 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
     let (mut m, mut s, mut q, mut ev, mut words, mut total) = (0u32, 0u32, 0u32, 0u32, 0u32, 0u32);
     let (mut rings, mut bytes) = (0u32, 0u32);
     let mut blocks = 0u32;
+    let mut event_links = String::new();
+    let mut nlinks = 0usize;
     let mut regions = String::new();
     let mut bases = String::new();
     for (ai, app) in p.system.apps.iter().enumerate() {
@@ -43,6 +53,7 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
             String::from("#ifndef __SS_CONFIG_H\n#define __SS_CONFIG_H\n#include <stdint.h>\n");
         let mut rust = String::new();
         let first = total;
+        let event_base = ev;
         let mut payload = 0u32;
         for obj in &app.ipc {
             let name = obj.name.to_ascii_uppercase();
@@ -103,6 +114,23 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
             table+=&format!("ipc::Def{{owner:{ai},kind:ipc::Kind::{:?},flags:{flags},slot:{index},offset:{offset},capacity:{cap},policy:ss_comm::Overflow::{:?}}},\n",obj.kind,obj.overflow);
             total += 1;
         }
+        let index = |local: usize| {
+            event_base as usize
+                + app.ipc[..local]
+                    .iter()
+                    .filter(|o| o.kind == IpcKind::Event)
+                    .count()
+        };
+        for hop in app.event_links()? {
+            let (src, dst) = (index(hop.source), index(hop.target));
+            event_links += &format!(
+                "ss_comm::EventLink{{source:{src},target:{dst},mask:{},bits:{},all:{}}},",
+                hop.mask,
+                hop.bits,
+                u16::from(hop.all)
+            );
+            nlinks += 1;
+        }
         if payload != 0 {
             regions += &format!("extern \"C\" {{ static mut __a{ai}_pool:[u8;{payload}]; }}\n");
             bases += &format!("ipc::Base(core::ptr::addr_of_mut!(__a{ai}_pool).cast()),");
@@ -117,6 +145,9 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
         return Ok(String::new());
     }
     let sources = members.len();
+    if nlinks != 0 {
+        regions += &format!("static EVENT_LINKS:ss_comm::EventRoutes<IPC_EVENTS,{nlinks}>=match ss_comm::EventRoutes::new([{event_links}]) {{ Ok(v)=>v, Err(_)=>panic!(\"event order\") }};\n");
+    }
     if blocks != 0 {
         let apps = p.system.apps.len();
         regions += &format!(

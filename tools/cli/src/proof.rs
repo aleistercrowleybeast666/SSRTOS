@@ -74,6 +74,7 @@ fn communication(f: &mut Facts, p: &Project, partitions: &[ss_config::Partition]
     let mut words = 0u64;
     let mut source_count = 0usize;
     let mut member_words = 0usize;
+    let mut event_links = 0usize;
     let available = p.hardware.ram_bytes;
     let count = apps.len();
     for (ai, app) in apps.iter().enumerate() {
@@ -137,6 +138,19 @@ fn communication(f: &mut Facts, p: &Project, partitions: &[ss_config::Partition]
                     slots += cap;
                 }
             }
+        }
+        let mut previous = 0;
+        for hop in app.event_links()? {
+            let src = first + hop.source;
+            let dest = first + hop.target;
+            let a = first + hop.source_rank;
+            let b = first + hop.target_rank;
+            let events = app.ipc[hop.source].kind == Event && app.ipc[hop.target].kind == Event;
+            event_links += 1;
+            let (mask, bits) = (hop.mask, hop.bits);
+            f.add("EventLinks", format!("{first} ≤ {src} ∧ {src} < {stop} ∧ {first} ≤ {dest} ∧ {dest} < {stop} ∧ {src} ≠ {dest} ∧ {events} = true ∧ {event_links} ≤ 512"));
+            f.add("EventOrder", format!("{previous} ≤ {a} ∧ {first} ≤ {a} ∧ {a} < {b} ∧ {b} < {stop} ∧ 0 < {mask} ∧ {mask} < 4294967296 ∧ 0 < {bits} ∧ {bits} < 4294967296"));
+            previous = a;
         }
         if payload > 0 {
             let stacks = app
@@ -511,6 +525,7 @@ fn evidence_source(root: &std::path::Path, p: &Project, facts: &Facts) -> Fallib
     let mut source = model(root, "SSProof")? + &facts.source();
     for (needed, file) in [
         (facts.groups.contains_key("BlockSlots"), "SSBlocks"),
+        (facts.groups.contains_key("EventLinks"), "SSEvents"),
         (
             facts.groups.contains_key("ByteRings") || facts.groups.contains_key("WaitSets"),
             "SSBuffers",

@@ -9,6 +9,8 @@ use std::path::Path;
 mod bare;
 pub mod chip;
 mod diagnostics;
+mod events;
+pub use events::{EventHop, EventLinkError};
 pub mod hardware;
 pub mod ioc;
 mod sdram;
@@ -290,6 +292,19 @@ pub struct Ipc {
     /// App-private block payload in bytes. Required only for Pool.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub block_bytes: Option<u16>,
+    /// Static, acyclic app-local routes. Allowed only on Event objects.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<EventLink>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EventLink {
+    pub target: String,
+    pub mask: u32,
+    pub bits: u32,
+    #[serde(default)]
+    pub all: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

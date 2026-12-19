@@ -410,10 +410,23 @@ export function analysis() {
             ),
             image.applications.some(
               (a: Json) =>
-                a.ipc_byte_payload || a.ipc_queue_payload || a.ipc_pool_payload || a.ipc_wait_sources,
+                a.ipc_byte_payload ||
+                a.ipc_queue_payload ||
+                a.ipc_pool_payload ||
+                a.ipc_wait_sources ||
+                a.ipc_event_links,
             )
               ? table(
-                  ['应用', '队列数据', '字节流与消息', '私有块池', '块池起点', '等待集成员总数'],
+                  [
+                    '应用',
+                    '队列数据',
+                    '字节流与消息',
+                    '私有块池',
+                    '块池起点',
+                    '等待集成员总数',
+                    '事件链数',
+                    '最长路径',
+                  ],
                   image.applications.map((a: Json) => [
                     esc(a.name),
                     bytes(a.ipc_queue_payload),
@@ -421,6 +434,8 @@ export function analysis() {
                     bytes(a.ipc_pool_payload),
                     a.ipc_pool_base == null ? '—' : hex(a.ipc_pool_base),
                     esc(a.ipc_wait_sources),
+                    esc(a.ipc_event_links ?? 0),
+                    esc(a.ipc_event_depth ?? 0),
                   ]),
                 )
               : '',

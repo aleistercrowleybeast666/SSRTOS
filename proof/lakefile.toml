@@ -1,6 +1,6 @@
 name = "SSProof"
 version = "0.1.0"
-defaultTargets = ["SSProof", "SSRealtime", "SSClock", "SSArch", "SSPartition", "SSBlocks", "SSBuffers"]
+defaultTargets = ["SSProof", "SSRealtime", "SSClock", "SSArch", "SSPartition", "SSBlocks", "SSBuffers", "SSEvents"]
 [[lean_lib]]
 name = "SSProof"
 
@@ -21,3 +21,6 @@ name = "SSBlocks"
 
 [[lean_lib]]
 name = "SSBuffers"
+
+[[lean_lib]]
+name = "SSEvents"

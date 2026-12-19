@@ -207,6 +207,13 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             .map(|o| u32::from(o.capacity) * u32::from(o.block_bytes.unwrap_or(0)))
             .sum::<u32>();
         row["ipc_pool_payload"] = payload.into();
+        let links = a.event_links()?;
+        let mut depths = vec![0usize; a.ipc.len()];
+        for edge in &links {
+            depths[edge.target] = depths[edge.target].max(depths[edge.source] + 1);
+        }
+        row["ipc_event_links"] = links.len().into();
+        row["ipc_event_depth"] = depths.into_iter().max().unwrap_or_default().into();
         if let Some(part) = parts.get(i) {
             let data_end = *part.stacks.iter().min().ok_or("missing MPU stack")?;
             let dir = out.join(format!("app_{i}"));

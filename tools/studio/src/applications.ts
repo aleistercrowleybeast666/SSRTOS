@@ -229,11 +229,42 @@ function waitSources(app: App, object: Ipc) {
     ),
   )
 }
+function eventLinks(app: App, source: Ipc) {
+  const links = source.links ?? []
+  const targets = app.ipc.filter((o) => o.kind === 'Event' && o !== source).map((o) => o.name)
+  return stack(
+    ...links.map((link, i) =>
+      row(
+        field('目标事件', link, 'target', { choices: targets }),
+        field('来源掩码', link, 'mask', { type: 'hex' }),
+        field('目标置位', link, 'bits', { type: 'hex' }),
+        toggle('全部满足', link, 'all', '关闭时任一位即可触发'),
+        del(() =>
+          update(() => {
+            links.splice(i, 1)
+          }),
+        ),
+      ),
+    ),
+    targets.length
+      ? add('添加事件链', () =>
+          update(() => {
+            source.links = [...links, { target: targets[0], mask: 1, bits: 1, all: false }]
+          }),
+        )
+      : note('再添加一个事件组即可连到下游。'),
+  )
+}
 function communication(app: App) {
   return panel(
     '应用内 IPC',
     stack(
       app.ipc.length ? '' : blank('尚未声明静态通信对象。'),
+      app.ipc.some((o) => o.kind === 'Event')
+        ? note(
+            '事件链只连接本应用的事件组。来源掩码必须与本次发布有交集，全部满足允许合并先前保留的位。可汇合多路事件，不能形成环路。',
+          )
+        : '',
       ...app.ipc.map(
         (o, i) => `<div class="inner-card">
       ${row(
@@ -241,6 +272,9 @@ function communication(app: App) {
           render: true,
           onChange: (name: string, previous: string) => {
             for (const set of app.ipc) {
+              for (const link of set.links ?? []) {
+                if (link.target === previous) link.target = name
+              }
               if (set.kind === 'WaitSet' && set.members) {
                 set.members = set.members.map((n) => (n === previous ? name : n))
               }
@@ -258,6 +292,7 @@ function communication(app: App) {
                   ? 64
                   : 1,
               members: kind === 'WaitSet' ? [] : undefined,
+              links: kind === 'Event' ? [] : undefined,
               block_bytes: kind === 'Pool' ? 64 : undefined,
               initial: 0,
               recursive: false,
@@ -275,7 +310,7 @@ function communication(app: App) {
               toggle('可递归', o, 'recursive'),
             )
           : o.kind === 'Event'
-            ? ''
+            ? eventLinks(app, o)
             : o.kind === 'WaitSet'
               ? waitSources(app, o)
               : o.kind === 'Pool'

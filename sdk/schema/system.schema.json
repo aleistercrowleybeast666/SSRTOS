@@ -366,6 +366,34 @@
       },
       "additionalProperties": false
     },
+    "EventLink": {
+      "type": "object",
+      "required": [
+        "bits",
+        "mask",
+        "target"
+      ],
+      "properties": {
+        "all": {
+          "default": false,
+          "type": "boolean"
+        },
+        "bits": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "mask": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "Ipc": {
       "type": "object",
       "required": [
@@ -405,6 +433,13 @@
         },
         "kind": {
           "$ref": "#/definitions/IpcKind"
+        },
+        "links": {
+          "description": "Static, acyclic app-local routes. Allowed only on Event objects.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EventLink"
+          }
         },
         "members": {
           "description": "Ordered, app-local readiness sources. Position i maps to bit i.",

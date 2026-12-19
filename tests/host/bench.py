@@ -52,9 +52,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "soak", "realtime", "frames", "blocks", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "soak", "realtime", "frames", "blocks", "benchmark", "fdcan", "dma"]),
-        ("h743zi", ["boot", "core", "soak", "realtime", "frames", "blocks", "benchmark", "fdcan", "qspi", "uart", "dma"]),
+        ("f407ve", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "fdcan", "dma"]),
+        ("h743zi", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma"]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -66,7 +66,7 @@ def check_projects(folder):
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
             if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case in ("benchmark", "dma", "realtime", "frames", "blocks"):
+            if case in prepare.GUARD or case in ("benchmark", "dma", "realtime", "frames", "blocks", "events"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
@@ -80,6 +80,10 @@ def check_projects(folder):
                 dev, = hardware["devices"]
                 assert dev["name"] == "USART2" and dev["dma"] and dev["settings"]["internal_test"] == 1
                 assert hardware.get("dcache", False) == (board == "h743zi")
+            if case == "events":
+                assert system["apps"][0]["sources"] == ["source.c","consumers.rs"]
+                assert sum(len(o.get("links", [])) for o in system["apps"][0]["ipc"]) == 7
+                assert system["name"] == "bench_events"
             if case == "blocks":
                 assert system["apps"][0]["sources"] == ["source.c", "transform.rs"]
                 assert system["name"] == "bench_blocks" and system["kernel"]["mpu"]
@@ -127,6 +131,9 @@ def check_archive():
             for name in first:
                 assert (second[name] - first[name]) & 0xffffffff == observed["delta"][name] > 0
         case = observed.get("test")
+        if case == "bench_events":
+            assert observed["links"] == 7 and observed["consume_before_waitset"] and observed["aggregate"]
+            assert observed["delta"]["deliveries"] == observed["delta"]["rounds"] * 2
         if case == "bench_blocks":
             assert observed["mpu"] and observed["checked_addresses"] and observed["generation_checks"]
             assert observed["delta"]["returned_blocks"] == observed["delta"]["rounds"] * 3
