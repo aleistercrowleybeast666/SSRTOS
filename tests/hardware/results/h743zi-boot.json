@@ -1,0 +1,62 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "76fe171c640b55e8eeea958a92c841cffae2b88fe7a649c029d701891580acac",
+    "verified": true,
+    "segments": [
+      [
+        "0x8000000",
+        6192
+      ],
+      [
+        "0x8001830",
+        140
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:13:56Z"
+  },
+  "observation": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "elf": "76fe171c640b55e8eeea958a92c841cffae2b88fe7a649c029d701891580acac",
+    "vtor": "0x8000000",
+    "systick_load": 63999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "test": "bench_boot",
+    "status_address": "0x24000090",
+    "interval_s": 0.4,
+    "snapshots": [
+      {
+        "rounds": 22368,
+        "ticks": 111840,
+        "work": 22368
+      },
+      {
+        "rounds": 22455,
+        "ticks": 112275,
+        "work": 22455
+      }
+    ],
+    "delta": {
+      "rounds": 87,
+      "ticks": 435,
+      "work": 87
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-19T16:15:48Z"
+  }
+}

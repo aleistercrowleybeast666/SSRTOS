@@ -24,25 +24,38 @@ pub struct Chip {
     pub gpio: [u16; 5],
 }
 
+const F407_VG: Chip = Chip {
+    mcu: "STM32F407VGT6",
+    package: "LQFP100",
+    cpu: "cortex-m4",
+    target: "thumbv7em-none-eabihf",
+    clock_hz: 16_000_000,
+    flash: 0x0800_0000,
+    flash_bytes: 1_048_576,
+    ram: 0x2000_0000,
+    ram_bytes: 131_072,
+    irq_count: 82,
+    fpu: Some("fpv4-sp-d16"),
+    mpu: true,
+    protected_dev: true,
+    simulation: Some("netduinoplus2"),
+    simulation_scope: "STM32F405 Cortex-M4F proxy, no board or timing validation",
+    driver: "f407",
+    gpio: [0x9fff, 0xffff, 0xffff, 0xffff, 0xffff],
+};
+
 pub const PROFILES: &[Chip] = &[
+    F407_VG,
     Chip {
-        mcu: "STM32F407VGT6",
-        package: "LQFP100",
-        cpu: "cortex-m4",
-        target: "thumbv7em-none-eabihf",
-        clock_hz: 16_000_000,
-        flash: 0x0800_0000,
-        flash_bytes: 1_048_576,
-        ram: 0x2000_0000,
-        ram_bytes: 131_072,
-        irq_count: 82,
-        fpu: Some("fpv4-sp-d16"),
-        mpu: true,
-        protected_dev: true,
-        simulation: Some("netduinoplus2"),
-        simulation_scope: "STM32F405 Cortex-M4F proxy, no board or timing validation",
-        driver: "f407",
-        gpio: [0x9fff, 0xffff, 0xffff, 0xffff, 0xffff],
+        mcu: "STM32F407VET6",
+        flash_bytes: 512 * 1024,
+        ..F407_VG
+    },
+    Chip {
+        mcu: "STM32F407ZET6",
+        package: "LQFP144",
+        flash_bytes: 512 * 1024,
+        ..F407_VG
     },
     Chip {
         mcu: "STM32F103C8T6",

@@ -9,7 +9,9 @@ pub struct Peripheral {
 }
 pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
     let input = match part {
-        "STM32F407VGT6" => include_str!("../../../platform/database/stm32f407vg.toml"),
+        "STM32F407VGT6" | "STM32F407VET6" | "STM32F407ZET6" => {
+            include_str!("../../../platform/database/stm32f407vg.toml")
+        }
         "STM32F103C8T6" => include_str!("../../../platform/database/stm32f103c8.toml"),
         "STM32G474RET6" => include_str!("../../../platform/database/stm32g474re.toml"),
         "STM32H743ZIT6" => include_str!("../../../platform/database/stm32h743zi.toml"),

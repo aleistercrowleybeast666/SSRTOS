@@ -1,0 +1,230 @@
+"""Explicit CMSIS-DAP selection for the SSRTOS bench. No option-byte writes."""
+from dataclasses import dataclass
+import re
+import struct
+import subprocess
+
+
+@dataclass(frozen=True)
+class Device:
+    target: str
+    part: int
+    device: int
+    kib: int
+    size_register: int
+    rcc_cfgr: int
+    sws_mask: int
+    hsi: int
+    ram: int
+
+    @property
+    def id_register(self):
+        return 0x5c001000 if self.device == 0x450 else 0xe0042000
+
+
+def f407(size):
+    return Device("stm32f4x", 0xc24, 0x413, size, 0x1fff7a22, 0x40023808, 12, 0, 0x20000000)
+
+
+def g474(size):
+    return Device("stm32g4x", 0xc24, 0x469, size, 0x1fff75e0, 0x40021008, 12, 4, 0x20000000)
+
+
+DEVICES = {
+    "STM32F407VGT6": f407(1024), "STM32F407VET6": f407(512), "STM32F407ZET6": f407(512),
+    "STM32G474RET6": g474(512), "STM32G474RCT6": g474(256),
+    "STM32H743ZIT6": Device("stm32h7x_dual_bank", 0xc27, 0x450, 2048,
+                            0x1ff1e880, 0x58024410, 56, 0, 0x24000000),
+}
+
+
+def interface(serial, speed=500):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{3,64}", serial) or speed not in (500, 1000, 2000):
+        raise ValueError("invalid CMSIS-DAP probe selection")
+    return ["openocd", "-c", "bindto 127.0.0.1", "-c", "gdb port disabled",
+            "-c", "tcl port disabled", "-c", "telnet port disabled",
+            "-f", "interface/cmsis-dap.cfg", "-c", "cmsis-dap backend usb_bulk",
+            "-c", f"adapter serial {serial}", "-c", "transport select swd",
+            "-c", f"adapter speed {speed}", "-c", "reset_config none"]
+
+
+def require(expression, what):
+    return 'if {!(' + expression + ')} {error "SSRTOS ' + what + '"}'
+
+
+def identity(mcu, writing=False):
+    d = DEVICES[mcu]
+    code = [
+        "proc ss_read {addr bits} {return [lindex [read_memory $addr $bits 1] 0]}",
+        "set part [ss_read 0xe000ed00 32]",
+        require(f"(($part >> 4) & 4095) == {d.part}", "CPU mismatch"),
+        f"set device [ss_read {d.id_register:#x} 32]",
+        require(f"($device & 4095) == {d.device}", "device family mismatch"),
+        f"set size [ss_read {d.size_register:#x} 16]",
+    ]
+    allowed = "$size == 256 || $size == 512" if mcu == "STM32G474RCT6" else f"$size == {d.kib}"
+    code.append(require(allowed, "Flash density mismatch"))
+    if not writing:
+        # During WFI the F4 can return stale AHB values for peripheral reads.
+        # Live observations only claim core ID, family and the factory density.
+        code.append('echo [format "SS_LIVE %08x %08x %u" $part $device $size]')
+        return code
+    code.append("reset halt")
+    if d.device == 0x413:
+        code.extend(["set opt [ss_read 0x40023c14 32]", "set rdp [expr {($opt >> 8) & 255}]",
+                     "set wp [expr {(($opt >> 16) & 4095) != 4095}]"])
+    elif d.device == 0x450:
+        code.extend(["set opt [ss_read 0x5200201c 32]", "set rdp [expr {($opt >> 8) & 255}]",
+                     "set wp [expr {([ss_read 0x52002038 32] & [ss_read 0x52002138 32] & 255) != 255}]"])
+        if writing:
+            code.append(require("($opt & 0x80000000) == 0", "unexpected H7 bank swap"))
+    elif d.device == 0x469:
+        code.extend(["set opt [ss_read 0x40022020 32]", "set rdp [expr {$opt & 255}]",
+                     "set wp 0",
+                     "foreach a {0x4002202c 0x40022030 0x4002204c 0x40022050} {"
+                     "set zone [ss_read $a 32]; if {($zone & 127) <= (($zone >> 16) & 127)} {set wp 1}}"])
+    else:
+        raise ValueError("missing protection-status rule")
+    code.append('echo [format "SS_ID %08x %08x %u %02x %u" $part $device $size $rdp $wp]')
+    code.append(require("$rdp == 170 && $wp == 0", "Flash read or write protection active"))
+    return code
+
+
+def memory_command(serial, mcu, extra=()):
+    # No target-specific examine event, no halt, reset, or target memory writes.
+    code = ["swd newdap ss cpu", "dap create ss.dap -chain-position ss.cpu",
+            "target create ss.mem mem_ap -dap ss.dap -ap-num 0", "init",
+            *identity(mcu), *extra, "shutdown"]
+    return interface(serial) + ["-c", "; ".join(code)]
+
+
+def invoke(cmd, cwd=None, timeout=25):
+    result = subprocess.run(cmd, cwd=cwd, capture_output=True, timeout=timeout)
+    log = (result.stdout + result.stderr).decode("utf-8", "replace")
+    if result.returncode or "Error:" in log:
+        raise RuntimeError(log[-3500:])
+    return log
+
+
+def summary(log):
+    found = re.findall(r"(?m)^SS_ID ([0-9a-fA-F]+) ([0-9a-fA-F]+) (\d+) ([0-9a-fA-F]+) ([01])\s*$", log)
+    if len(found) != 1:
+        raise ValueError("missing or ambiguous SWD identity")
+    cpu, device, size, rdp, wp = found[0]
+    return {"cpuid": cpu, "idcode": device, "flash_kib_observed": int(size),
+            "rdp": rdp, "write_protection": wp == "1"}
+
+
+def identify(serial, mcu):
+    log = invoke(memory_command(serial, mcu))
+    found = re.findall(r"(?m)^SS_LIVE ([0-9a-fA-F]+) ([0-9a-fA-F]+) (\d+)\s*$", log)
+    if len(found) != 1:
+        raise ValueError("missing or ambiguous live SWD identity")
+    cpu, device, size = found[0]
+    return {"cpuid": cpu, "idcode": device, "flash_kib_observed": int(size)}
+
+
+def flash_ranges(raw, mcu, declared):
+    d = DEVICES[mcu]
+    if raw[:6] != b"\x7fELF\x01\x01" or not 4096 <= declared <= d.kib * 1024:
+        raise ValueError("unexpected image or declared capacity")
+    table, = struct.unpack_from("<I", raw, 28)
+    width, count = struct.unpack_from("<HH", raw, 42)
+    if width != 32 or not 1 <= count <= 128:
+        raise ValueError("unexpected program header table")
+    ranges = []
+    for i in range(count):
+        kind, offset, _, base, length = struct.unpack_from("<5I", raw, table + i * width)
+        if kind == 1 and length:
+            if not (0x08000000 <= base < base + length <= 0x08000000 + declared
+                    and offset + length <= len(raw)):
+                raise ValueError("non-Flash segment or segment outside nominal MCU density")
+            # RC dual-bank geometry varies. This profile only programs the
+            # common, contiguous first 128 KiB, including the reset vector.
+            if mcu == "STM32G474RCT6" and base + length > 0x08020000:
+                raise ValueError("RC board bench is limited to first 128 KiB")
+            ranges.append((base, raw[offset:offset + length]))
+    if not ranges or min(a for a, _ in ranges) != 0x08000000:
+        raise ValueError("missing reset image")
+    return sorted(ranges)
+
+
+def program_command(serial, mcu):
+    # Use the reset HSI. Do not request the default reset-init PLL change.
+    code = ["init", *identity(mcu, True), "flash write_image erase firmware.elf",
+            "verify_image firmware.elf", "echo SS_VERIFIED", "reset run", "shutdown"]
+    return interface(serial) + ["-f", "target/" + DEVICES[mcu].target + ".cfg",
+                                "-c", "reset_config none", "-c", "adapter speed 1000",
+                                "-c", "; ".join(code)]
+
+def address_of(elf, symbol, length, lo, hi):
+    nm = subprocess.check_output(["arm-none-eabi-nm", "-S", elf], text=True, timeout=10)
+    matches = [line.split() for line in nm.splitlines() if line.endswith(" " + symbol)]
+    if len(matches) != 1 or len(matches[0]) != 4:
+        raise ValueError("missing or ambiguous RAM report")
+    addr, size = [int(x, 16) for x in matches[0][:2]]
+    if size != length or addr % 4 or not lo <= addr < addr + size <= hi:
+        raise ValueError("unexpected report allocation")
+    return addr
+
+
+def read_status(serial, model, address, words, seconds, ranges, folder):
+    if not 0.1 <= seconds <= 3600 or not 1 <= words <= 64:
+        raise ValueError("invalid board observation interval or report width")
+    part = DEVICES[model]
+    sample = 'echo "SS_DATA [read_memory ' + hex(address) + ' 32 ' + str(words) + ']"'
+    # Compare every byte with the clean ordinary ELF before accepting RAM data.
+    commands = [f"dump_image part{i}.bin {a:#x} {len(b)}" for i, (a, b) in enumerate(ranges)]
+    commands += ['echo [format "SS_CPU %08x %08x %08x %08x" [ss_read 0xe000ed08 32] '
+                 '[ss_read 0xe000e014 32] [ss_read 0xe000ed28 32] '
+                 f'[ss_read {part.rcc_cfgr:#x} 32]]']
+    batch = "for {set i 0} {$i < 8} {incr i} {" + sample + "}"
+    commands += [batch, f"sleep {int(1000 * seconds)}", 'echo "SS_LATER"', batch]
+    log = invoke(memory_command(serial, model, commands), cwd=folder, timeout=int(seconds) + 65)
+    for i, (_, segment) in enumerate(ranges):
+        if (folder / f"part{i}.bin").read_bytes() != segment:
+            raise ValueError("target differs from the verified ELF")
+    match = re.search(r"(?m)^SS_CPU ([0-9a-fA-F ]+)", log)
+    if not match:
+        raise ValueError("missing CPU status")
+    vtor, reload, cfsr, cfgr = [int(v, 16) for v in match.group(1).split()]
+    if vtor != 0x08000000 or cfsr != 0:
+        raise ValueError(f"unexpected VTOR {vtor:#x} or CFSR {cfsr:#x}")
+    info = {"vtor": hex(vtor), "systick_load": reload, "cfsr": cfsr, "rcc_cfgr_raw": hex(cfgr),
+            "hsi_field": None if part.device == 0x413 else cfgr & part.sws_mask == part.hsi,
+            "matched_elf": True}
+    groups = []
+    for block in log.split("SS_LATER"):
+        rows = [[int(w, 0) for w in line.split()] for line in re.findall(r"(?m)^SS_DATA ([0-9a-fA-Fx ]+)", block)]
+        if not rows or any(len(row) != words for row in rows):
+            raise ValueError("missing board status")
+        groups.append(rows)
+    if len(groups) != 2:
+        raise ValueError("missing second observation")
+    return info, groups
+
+
+def observe(serial, model, elf, ranges, test, seconds):
+    part = DEVICES[model]
+    address = address_of(elf, "s_bench_report", 32, part.ram,
+                         part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
+    info, groups = read_status(serial, model, address, 8, seconds, ranges, elf.parent)
+    expected = (0x53534231, 1) if test == "bench_boot" else (0x53534331, 255)
+    if info["systick_load"] != (63999 if part.part == 0xc27 else 15999):
+        raise ValueError("unexpected SysTick reload")
+    snapshots = []
+    for rows in groups:
+        complete = []
+        for magic, version, failure, count, tick, work, checks, commit in rows:
+            if (magic, checks) != expected or version != 1 or failure:
+                raise ValueError(f"board status failure={failure}, magic={magic:#x}, checks={checks:#x}")
+            if count == commit and count:
+                complete.append(dict(rounds=count, ticks=tick, work=work))
+        if not complete:
+            raise ValueError(f"no stable status sample {rows}")
+        snapshots.append(complete[-1])
+    delta = {key: (snapshots[1][key] - snapshots[0][key]) & 0xffffffff for key in snapshots[0]}
+    if any(delta[key] == 0 for key in delta):
+        raise ValueError(f"no progress in one or more counters {snapshots}")
+    return dict(info, test=test, status_address=hex(address), interval_s=seconds, snapshots=snapshots,
+                delta=delta, result="PASS", frequency_measured=False)

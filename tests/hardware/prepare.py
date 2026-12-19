@@ -1,0 +1,49 @@
+"""Materialize a pin-free two-file test project. Never connects to a probe."""
+import argparse
+from pathlib import Path
+import shutil
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = Path(__file__).resolve().parent / "stand"
+BOARDS = {
+    "f407ve": ("STM32F407VET6", 100, 16, 512, 128),
+    "f407ze": ("STM32F407ZET6", 144, 16, 512, 128),
+    "f407vg": ("STM32F407VGT6", 100, 16, 1024, 128),
+    "h743zi": ("STM32H743ZIT6", 144, 64, 2048, 512),
+    "g474re": ("STM32G474RET6", 64, 16, 512, 96),
+    "f103c8": ("STM32F103C8T6", 48, 8, 64, 20),
+}
+
+
+def prepare(board, case, base):
+    mcu, pins, mhz, flash, ram = BOARDS[board]
+    dest = base / f"{board}-{case}"
+    marker = dest / ".bench-generated"
+    if dest.exists() and (not marker.is_file() or marker.read_text() != "SSRTOS stand v1"):
+        raise SystemExit(f"Unmanaged output directory {dest}")
+    if dest.resolve() != dest.absolute():
+        raise SystemExit("Redirected stand output directory")
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in [".bench-generated", "hardware.toml", "system.toml", f"{case}.c"]:
+        if (dest / name).resolve() != (dest / name).absolute():
+            raise SystemExit("Redirected stand output file")
+    marker.write_text("SSRTOS stand v1", encoding="ascii")
+    (dest / "hardware.toml").write_text(f"""version = 1
+mcu = "{mcu}"
+package = "LQFP{pins}"
+board = "SWD-HSI"
+cpu_hz = {mhz * 1000000}
+flash_bytes = {flash * 1024}
+ram_bytes = {ram * 1024}
+""", encoding="ascii", newline="\n")
+    shutil.copyfile(SOURCE / f"{case}.toml", dest / "system.toml")
+    shutil.copyfile(SOURCE / f"{case}.c", dest / f"{case}.c")
+    return dest
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("board", choices=BOARDS)
+    parser.add_argument("case", choices=["boot", "core"])
+    args = parser.parse_args()
+    print(prepare(args.board, args.case, ROOT / "target/boards"))

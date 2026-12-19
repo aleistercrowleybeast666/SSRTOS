@@ -1,0 +1,18 @@
+version = 1
+name = "bench_boot"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "clock"
+sources = ["boot.c"]
+threads = [{ entry = "Boot_Run", priority = 2, stack_bytes = 1024 }]

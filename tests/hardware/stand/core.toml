@@ -1,0 +1,27 @@
+version = 1
+name = "bench_core"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "check"
+sources = ["core.c"]
+threads = [
+    { entry = "Bench_Verify", priority = 2, stack_bytes = 2048, notify = true },
+    { entry = "Bench_Work", priority = 9, stack_bytes = 2048 }
+]
+ipc = [
+    { name = "go", kind = "Semaphore", capacity = 1 },
+    { name = "guard", kind = "Mutex", recursive = true },
+    { name = "stream", kind = "Queue", capacity = 3, overflow = "block" },
+    { name = "ready", kind = "Event" }
+]

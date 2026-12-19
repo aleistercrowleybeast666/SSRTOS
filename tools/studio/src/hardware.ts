@@ -567,7 +567,7 @@ export function kernel() {
           disabled: experimental && !k.tickless,
         }),
         toggle('DWT 周期采样', k, 'cycle_trace', '仅 F407 Standard，需开启 MPU 和固定节拍。仿真自动排除。', {
-          disabled: !k.cycle_trace && (p || model().hardware.mcu !== 'STM32F407VGT6' || !k.mpu || !!k.tickless),
+          disabled: !k.cycle_trace && (p || !model().hardware.mcu.startsWith('STM32F407') || !k.mpu || !!k.tickless),
         }),
         btn('编辑时间窗口', () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
       ),

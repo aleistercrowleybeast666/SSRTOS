@@ -1,4 +1,4 @@
-# Selected reference pins, not an exhaustive silicon alternate-function table.
+# Selected reference pins common to the supported F407 LQFP100/144 profiles.
 [USART2]
 irq = 38
 pins = { PA2 = "USART2_TX", PA3 = "USART2_RX" }

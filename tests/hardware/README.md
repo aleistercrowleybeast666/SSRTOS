@@ -12,3 +12,11 @@ python tests/hardware/runner.py monitor tests/hardware/f407
 F407 工程只描述 HSI、PA2 TX、PA3 RX、115200 8N1 与 USART2_TX DMA，未确认时不可烧录。仅供 QEMU 的仿真镜像不可烧到硬件。验收顺序为只读识别与时钟、UART、线程抢占、FPU、IPC、MPU、时间预算、应用恢复、设备权限、隔离故障注入、周期测量与长稳运行。缺少回环和测量器件时保留未测项。F103 去掉 FPU，G474 增加 DMAMUX，H743 增加 Cache 和 RAM 域可达性。
 
 `python tests/hardware/runner.py cycles examples/benchmark` 复核普通 ELF，输出暂停、读取和恢复计划，不默认连接探针。仅经确认的隔离台架可使用 `--execute --confirm MCU@board --probe 序列号`。这会临时暂停已经运行相同固件的 CPU，影响时钟、看门狗和外设时序。真实样本只在 Flash 各段逐字节一致且计数器有效时输出。参见 [DWT 周期采样](../../examples/benchmark/README.md)。
+
+## CMSIS-DAP v2 的无引脚实测
+
+`python tests/hardware/prepare.py f407ve boot` 在 target/boards/f407ve-boot 生成单线程项目。将 boot 换为 core 生成双线程抢占与 IPC 压力项目。两种测试均先用 ss build、ss verify、ss test、ss verify --simulation。实际烧录只读取普通 build 目录。H743 采用 HSI64 和 AXI SRAM，关闭数据缓存便于 SWD 采样。F407 使用 HSI16。两者都不配置 GPIO、串口、外部时钟或无线模块。
+
+`python tests/hardware/runner.py identify target/boards/f407ve-boot --adapter cmsis-dap` 预演连接。只在获准的隔离台架上指定 `--probe 序号 --confirm STM32F407VET6@SWD-HSI --execute`。identify 使用 [OpenOCD mem_ap](https://openocd.org/doc/html/CPU-Configuration.html) 读取 CPU、DBGMCU 和芯片密度，不复位。flash 会复位、停止、核对当前读保护和写保护、[擦写镜像涉及的扇区并校验](https://openocd.org/doc/html/Flash-Commands.html)，再复位运行。被擦扇区内未包含在镜像中的原有字节同样会丢失。禁止在存在需保留内容的板上直接使用。没有解除保护、选项字节编程或整片擦除流程。
+
+observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段，再从符号表解析 32 字节 RAM 状态。两组快照各采多次，丢弃跨越提交的读数。实际间隔含主机和 SWD 开销。H743 的 CPU 与封装、存储容量参见 [RM0433](https://www.st.com/resource/en/reference_manual/dm00314099-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=561)，F407 参见 [DS8626](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf)。F407 的 WFI 期间实测外设读数可能无效，因此在线读取只报告原始 RCC 值，hsi_field 为 null。保护位只在停核后作为写入依据。实际烧入的 ELF 和日志保存在本机 target/bench，去除探针序号的结果存放在 [results](results)。

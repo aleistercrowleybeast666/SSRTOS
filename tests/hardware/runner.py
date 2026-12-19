@@ -12,9 +12,11 @@ import time
 import tomllib
 
 import samples
+import swd
 
 TARGETS = {"STM32F407VGT6": "stm32f4x", "STM32F103C8T6": "stm32f1x",
            "STM32G474RET6": "stm32g4x", "STM32H743ZIT6": "stm32h7x"}
+TARGETS.update({name: device.target for name, device in swd.DEVICES.items()})
 ROOT = Path(__file__).resolve().parents[2]
 
 def read_toml(path):
@@ -47,13 +49,14 @@ def serial_session(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=["flash", "debug", "monitor", "cycles"])
+    parser.add_argument("action", choices=["identify", "flash", "debug", "monitor", "cycles", "observe"])
     parser.add_argument("project", type=Path)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--protected-dev", action="store_true")
     parser.add_argument("--send", help="one ASCII Shell command after serial open")
     parser.add_argument("--confirm", help="exact MCU@board under test")
-    parser.add_argument("--probe", help="confirmed ST-Link serial number")
+    parser.add_argument("--adapter", choices=["stlink", "cmsis-dap"], default="stlink")
+    parser.add_argument("--probe", help="confirmed probe serial number")
     parser.add_argument("--port", help="confirmed serial device")
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument("--seconds", type=float, default=30)
@@ -88,18 +91,42 @@ def main():
         return
     if args.execute and not re.fullmatch(r"[A-Za-z0-9_-]{3,64}", args.probe or ""):
         raise SystemExit("SS714 specify the exact probe serial")
+    dap = args.adapter == "cmsis-dap"
+    serial = args.probe or "SERIAL"
+    if dap and model not in swd.DEVICES:
+        raise SystemExit("SS726 CMSIS-DAP identity profile unavailable")
+    if args.action in ("observe", "identify") and not dap:
+        raise SystemExit("SS726 select --adapter cmsis-dap for live memory observations")
+    if args.action == "identify":
+        plan = {"dry_run": not args.execute, "board": expected, "probe": serial, "writes": False}
+        if args.execute:
+            plan.update(swd.identify(serial, model))
+        print(json.dumps(plan))
+        return
     out = path / ".ss" / ("protected-dev" if system["mode"] == "Protected" else "build")
     cmd = ["openocd", "-c", "bindto 127.0.0.1", "-c", "tcl port disabled",
            "-c", "telnet port disabled", "-f", "interface/stlink.cfg",
            "-c", "adapter serial " + (args.probe or "<serial>"), "-f", "target/" + target + ".cfg",
            "-c", "adapter speed 1000"]
+    if dap:
+        cmd = swd.interface(serial) + ["-f", "target/" + target + ".cfg", "-c", "adapter speed 1000"]
     if args.action == "cycles":
-        if model != "STM32F407VGT6" or system["mode"] != "Standard" or not system["kernel"].get("cycle_trace"):
+        if not model.startswith("STM32F407") or system["mode"] != "Standard" or not system["kernel"].get("cycle_trace"):
             raise SystemExit("SS725 cycle tracing must be explicitly selected on Standard F407")
         cmd += ["-c", "gdb port disabled", "-f", "capture.cfg"]
     elif args.action == "flash":
-        cmd += ["-c", "program firmware.elf verify reset exit"]
+        if dap:
+            cmd = swd.program_command(serial, model)
+        else:
+            cmd += ["-c", "program firmware.elf verify reset exit"]
+    elif args.action == "observe":
+        if not args.execute:
+            print(json.dumps(dict(dry_run=True, board=expected, probe=serial, writes=False,
+                                  action="read checked bench status")))
+            return
     else:
+        if dap:
+            cmd += ["-c", "gdb port 3333"]
         cmd += ["-c", "init", "-c", "reset halt"]
     if not args.execute and args.action != "cycles":
         print(json.dumps(dict(dry_run=True, board=expected, cwd=str(out), command=cmd,
@@ -133,6 +160,28 @@ def main():
         folder = Path(tmp)
         local = folder / "firmware.elf"
         local.write_bytes(raw)
+        if dap and args.execute:
+            ranges = swd.flash_ranges(raw, model, hw["flash_bytes"])
+            preflight = swd.identify(serial, model)
+            if args.action == "flash":
+                log = swd.invoke(cmd, cwd=tmp, timeout=120)
+                held = swd.summary(log)
+                if "SS_VERIFIED" not in log or any(held[k] != v for k, v in preflight.items()):
+                    raise SystemExit("SS727 verify or identity mismatch")
+                print(log, file=sys.stderr)
+                print(json.dumps(dict(board=expected, probe=serial, model=model, **held,
+                                      elf=evidence["elf_sha256"], verified=True,
+                                      segments=[(hex(a), len(b)) for a, b in ranges],
+                                      observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))))
+                return
+            if args.action == "observe":
+                if system["name"] not in ("bench_boot", "bench_core") or hw.get("dcache"):
+                    raise SystemExit("SS728 expected an uncached bench project")
+                result = swd.observe(serial, model, local, ranges, system["name"], args.seconds)
+                print(json.dumps(dict(board=expected, probe=serial, model=model, **preflight,
+                                      elf=evidence["elf_sha256"], **result,
+                                      observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))))
+                return
         if args.action == "cycles":
             address, segments = samples.range_plan(local)
             plan = samples.commands(address, segments)
