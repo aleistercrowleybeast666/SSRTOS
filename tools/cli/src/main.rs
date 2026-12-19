@@ -4,6 +4,7 @@ mod build;
 mod gen;
 mod partition;
 mod project;
+mod services;
 use serde_json::{json, Value};
 use ss_config::Project;
 use std::{

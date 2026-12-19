@@ -183,6 +183,13 @@ impl Project {
             {
                 return Err(error("SS308",field,"invalid or duplicate app, missing source/thread, or nonzero CPU on single core"));
             }
+            if !a.libraries.is_empty()
+                && (protected
+                    || !a.sources.iter().any(|x| x.ends_with(".rs"))
+                    || a.libraries.iter().collect::<BTreeSet<_>>().len() != a.libraries.len())
+            {
+                return Err(error("SS329",format!("{field}.libraries"),"third-party extensions require a Standard Rust application and distinct library names"));
+            }
             if a.sources.iter().any(|src| {
                 !src.ends_with(".c") && !src.ends_with(".rs")
                     || src.split('/').any(|c| {
@@ -461,6 +468,7 @@ impl Project {
             return Err(error("SS326", "connections", "message storage exceeds RAM"));
         }
         self.partitions()?;
+        self.validate_services()?;
         let mut commands = BTreeSet::new();
         for cmd in &s.commands {
             if !s.apps.iter().any(|a| a.name == cmd.app)

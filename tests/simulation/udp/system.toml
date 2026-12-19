@@ -1,0 +1,22 @@
+version = 1
+name = "udp_loopback"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+enforce_permissions = true
+recovery = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "network"
+sources = ["endpoint.rs"]
+libraries = ["udp"]
+ram_bytes = 32768
+flash_bytes = 131072
+threads = [{entry="network_main",priority=2,stack_bytes=16384}]
+recovery = "stop_app"

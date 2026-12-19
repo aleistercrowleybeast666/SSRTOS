@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 pub mod hardware;
+mod services;
 mod validate;
 pub use validate::*;
 
@@ -112,6 +113,19 @@ pub struct Services {
     pub filesystem: bool,
     pub watchdog_ticks: u32,
     pub trace: bool,
+    pub shell_admin: bool,
+    pub watchdog_apps: Vec<String>,
+    pub parameters: Vec<Parameter>,
+    pub files: BTreeMap<String, String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Parameter {
+    pub owner: String,
+    pub name: String,
+    pub minimum: u32,
+    pub maximum: u32,
+    pub initial: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -123,6 +137,8 @@ pub struct ShellCommand {
     pub help: String,
     #[serde(default)]
     pub admin: bool,
+    #[serde(default)]
+    pub argument: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -130,6 +146,8 @@ pub struct ShellCommand {
 pub struct Application {
     pub name: String,
     pub sources: Vec<String>,
+    #[serde(default)]
+    pub libraries: Vec<Library>,
     #[serde(default)]
     pub cpu: u8,
     #[serde(default)]
@@ -164,6 +182,25 @@ pub struct Application {
     pub outputs_ensure: String,
     #[serde(default)]
     pub restart_safe: bool,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum Library {
+    Fat,
+    Udp,
+    Update,
+}
+impl Library {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Fat => "fat",
+            Self::Udp => "udp",
+            Self::Update => "update",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

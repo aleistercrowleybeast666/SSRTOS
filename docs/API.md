@@ -100,3 +100,23 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |uart_completion_try|取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|
 
 DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，发起线程取走结果后可再次发起，配置 notify 的线程还收到 bit31。线程退出清理自己的事务，暂停保存结果，停止或重启整应用才清理其全部事务。无法确认硬件停机时隔离缓冲区并拒绝复用。完成指 DMA 读完缓冲区，串口移位寄存器仍可能在发送。
+
+## 系统服务
+
+[ss_service.h](../sdk/c/include/ss_service.h) 使用公共 SsResult，均仅限线程上下文。除执行一条自定义 Shell 命令或申请生命周期操作外不等待、不主动调度。SVC 输出参数为当前线程栈上的对齐对象，越界返回 DENIED。普通应用处理函数不可传入内核。禁用子系统时不生成相应 SVC 入口。
+
+|ss_service_ 后缀|参数、行为与权限|复杂度和主要错误|
+|---|---|---|
+|shell_execute|以 NUL 结尾的命令，输出和容量，限控制台应用。最多 111 字节，三词，输出保证以 NUL 结尾。自定义命令按 1 tick 等待回复|遍历静态表加输出长度，可能等待至 COMMAND_TTL。INVALID、OVERFLOW、TIMEOUT、CANCELLED|
+|shell_query|控制台读取应用、线程、预算、总线或时间的指定序号，返回 8 字快照|O(1)，INVALID 或 UNSUPPORTED|
+|shell_control|仅控制台，目标 ID、动作。双向授权，接受后触发 PendSV|O(1) 提交，拒绝 DENIED，非法阶段 STATE，已有操作 BUSY|
+|log_write / log_read / log_level_set|1..5 级、事件码、值。按应用独立 8 条，读取自身或控制台按应用查询，age=0 最新。控制台调整级别 0..5，0 静默|写读 O(1)，设置 O(应用数)。空 EMPTY，非法级别 INVALID|
+|trace_enable / trace_read|仅控制台，开关 0/1 或 age 和记录指针，保留 32 次切换。source 为前一线程，value 为下一线程，空闲线程编号为线程总数|O(1)，非法开关 INVALID，空 EMPTY|
+|work_submit / work_signal / work_cancel / work_take_try|本应用键、延迟、周期、事件掩码。掩码非零时延迟和周期必须为 0。位合并，周期累计错过次数，轮转领取。取消按键，取回 SsWork 后由调用者处理|O(每应用槽数)，重复 BUSY、满 FULL、无工作 EMPTY|
+|watchdog_feed / watchdog_status|被监督者喂本应用软件看门狗。当前应用读自身告警位，控制台读取全部。只在 Running 消耗，超期保持到重启|O(1)，未配置 DENIED，迟到 EXPIRED|
+|parameter_get / parameter_set|本应用的参数 ID 和读出指针或 u32 新值，闭区间校验，重启恢复初值|O(1)，越界 INVALID，跨应用 DENIED|
+|command_submit_try / command_collect_try|控制台提交命令序号和可选 u32，返回票据。凭票取 SsResponse，含处理状态和值|O(1)，单在途 BUSY，无回复 WOULD_BLOCK，停止 STATE，旧票 STALE|
+|command_take_try / command_reply|归属应用领取 SsCommand，凭票据回复状态和值。配置生成普通 ss_service_应用名_dispatch_try() 调用业务处理函数|传输 O(1)，分发上界为命令数加处理函数。空 EMPTY，过期 STALE，越权 DENIED|
+|fs_read|控制台只读文件名、偏移、输出、精确字节数。文件编入该应用 ROM，非系统调用|O(目录项数 + 文件长度)，不存在 EMPTY，跨界 OVERFLOW|
+
+日志与切换记录用覆盖计数标明丢失。命令超时只作废回执，不能撤回已执行的外设操作。统计中的 sampled_peak 是切换和 SVC 时采样到的已用栈字节，可能低于真实峰值。CPU ticks 由节拍采样，含部分内核时间。

@@ -1,0 +1,16 @@
+[package]
+name = "ss-extensions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+fat = ["dep:embedded-sdmmc"]
+udp = ["dep:smoltcp"]
+update = ["dep:ed25519-dalek"]
+
+[dependencies]
+embedded-sdmmc = { version = "=0.9.0", optional = true, default-features = false }
+smoltcp = { version = "=0.12.0", optional = true, default-features = false, features = ["medium-ip","proto-ipv4","socket-udp"] }
+ed25519-dalek = { version = "=2.2.0", optional = true, default-features = false }

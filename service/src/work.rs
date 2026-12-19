@@ -1,0 +1,159 @@
+use ss_core::{Ss, SsResult, MAX_INTERVAL};
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Work {
+    pub key: u32,
+    pub releases: u32,
+    pub events: u32,
+}
+#[derive(Clone, Copy, Debug)]
+struct Armed {
+    key: u32,
+    at: u64,
+    period: u32,
+    filter: u32,
+    pending: u32,
+}
+
+/// One queue per application. Jobs with an event filter persist until
+/// cancelled. Missed periodic releases coalesce and never phase-drift.
+#[derive(Clone, Copy)]
+pub struct WorkQueue<const N: usize> {
+    jobs: [Option<Armed>; N],
+    cursor: usize,
+}
+impl<const N: usize> Default for WorkQueue<N> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl<const N: usize> WorkQueue<N> {
+    pub const fn new() -> Self {
+        Self {
+            jobs: [None; N],
+            cursor: 0,
+        }
+    }
+    pub fn schedule(&mut self, now: u64, key: u32, delay: u32, period: u32, filter: u32) -> Ss {
+        if period > MAX_INTERVAL
+            || delay > MAX_INTERVAL
+            || (filter != 0 && (delay != 0 || period != 0))
+        {
+            return Err(SsResult::Invalid);
+        }
+        if self.jobs.iter().flatten().any(|j| j.key == key) {
+            return Err(SsResult::Busy);
+        }
+        let at = now
+            .checked_add(u64::from(delay))
+            .ok_or(SsResult::Overflow)?;
+        let free = self
+            .jobs
+            .iter_mut()
+            .find(|j| j.is_none())
+            .ok_or(SsResult::Full)?;
+        *free = Some(Armed {
+            key,
+            at,
+            period,
+            filter,
+            pending: 0,
+        });
+        Ok(())
+    }
+    pub fn signal(&mut self, bits: u32) -> Ss {
+        if bits == 0 {
+            return Err(SsResult::Invalid);
+        }
+        for job in self.jobs.iter_mut().flatten() {
+            job.pending |= job.filter & bits;
+        }
+        Ok(())
+    }
+    pub fn cancel(&mut self, key: u32) -> Ss {
+        let slot = self
+            .jobs
+            .iter_mut()
+            .find(|j| j.is_some_and(|x| x.key == key))
+            .ok_or(SsResult::Empty)?;
+        *slot = None;
+        Ok(())
+    }
+    pub fn take(&mut self, now: u64) -> Ss<Work> {
+        for offset in 0..N {
+            let id = (self.cursor + offset) % N;
+            let Some(job) = &mut self.jobs[id] else {
+                continue;
+            };
+            let mut work = Work {
+                key: job.key,
+                releases: 1,
+                events: job.pending,
+            };
+            if job.filter != 0 {
+                if job.pending == 0 {
+                    continue;
+                }
+                job.pending = 0;
+            } else if now < job.at {
+                continue;
+            } else if job.period == 0 {
+                self.jobs[id] = None;
+            } else {
+                let period = u64::from(job.period);
+                let lag = now - job.at;
+                let count = (lag / period).saturating_add(1);
+                work.releases = u32::try_from(count).unwrap_or(u32::MAX);
+                job.at = now
+                    .checked_add(period - lag % period)
+                    .ok_or(SsResult::Overflow)?;
+            }
+            self.cursor = (id + 1) % N;
+            return Ok(work);
+        }
+        Err(SsResult::Empty)
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn coalesce_periods_signals_and_honor_quota() {
+        let mut q = WorkQueue::<3>::new();
+        let now = u32::MAX as u64;
+        q.schedule(now, 1, 0, 0, 0).unwrap();
+        q.schedule(now, 2, 3, 4, 0).unwrap();
+        q.schedule(now, 3, 0, 0, 5).unwrap();
+        assert_eq!(q.schedule(now, 1, 0, 0, 0), Err(SsResult::Busy));
+        assert_eq!(q.schedule(now, 4, 0, 0, 0), Err(SsResult::Full));
+        assert_eq!(q.take(now).unwrap().key, 1);
+        assert_eq!(q.take(now + 2), Err(SsResult::Empty));
+        q.signal(3).unwrap();
+        q.signal(4).unwrap();
+        assert_eq!(
+            q.take(now + 12).unwrap(),
+            Work {
+                key: 2,
+                releases: 3,
+                events: 0
+            }
+        );
+        assert_eq!(q.take(now + 12).unwrap().events, 5);
+        assert_eq!(q.take(now + 14), Err(SsResult::Empty));
+        assert_eq!(q.take(now + 15).unwrap().releases, 1);
+        q.cancel(2).unwrap();
+        assert_eq!(q.cancel(2), Err(SsResult::Empty));
+        assert_eq!(q.schedule(now, 2, 2, 0, 1), Err(SsResult::Invalid));
+        assert_eq!(q.take(now + 100), Err(SsResult::Empty));
+    }
+    #[test]
+    fn rotating_cursor_prevents_permanently_ready_source_starvation() {
+        let mut q = WorkQueue::<4>::new();
+        for key in 0..4 {
+            q.schedule(0, key, 0, 0, 1).unwrap();
+        }
+        for n in 0..20_000 {
+            q.signal(1).unwrap();
+            assert_eq!(q.take(n).unwrap().key, n as u32 % 4);
+        }
+    }
+}

@@ -81,6 +81,7 @@ impl Builder {
         let mut notes = 0;
         declarations += &super::gen::ipc(&self.p, &self.out)?;
         apps::headers(&self.p, &self.out)?;
+        declarations += &super::services::generate(&self.p, &self.out)?;
         declarations += &apps::tables(&self.p);
         declarations += &super::gen::devices(&self.p, &self.out)?;
         let mut count = 0;
@@ -175,6 +176,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let result = command
             .current_dir(&self.out)
             .args(args)
+            .env("SS_FIXTURE", &self.p.system.name)
             .env("SS_BINDINGS", text(&self.out.join("bindings.rs")))
             .output()
             .map_err(|e| format!("SS502 cannot launch {tool}: {e}"))?;
@@ -225,7 +227,29 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             "-o".into(),
             format!("lib{name}.{}", if runtime { "a" } else { "rlib" }),
         ];
+        let user = name
+            .strip_prefix("user_")
+            .and_then(|s| s.split('_').next())
+            .and_then(|s| s.parse::<usize>().ok());
+        for (i, app) in self.p.system.apps.iter().enumerate() {
+            if app.libraries.is_empty() {
+                continue;
+            }
+            let path = format!("app_{i}/extensions/thumbv7em-none-eabihf/release");
+            if user == Some(i) {
+                flags.extend([
+                    "--extern".into(),
+                    format!("ss_extensions={path}/libss_extensions.rlib"),
+                ]);
+            }
+            if user == Some(i) || runtime {
+                flags.push(format!("-Ldependency={path}/deps"));
+            }
+        }
         if runtime {
+            for feature in super::services::features(&self.p) {
+                flags.extend(["--cfg".into(), feature.into()]);
+            }
             for (active, feature) in [
                 (apps::enabled(&self.p), "ss_apps"),
                 (self.p.system.kernel.mpu, "ss_mpu"),
@@ -295,6 +319,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let mut objects = vec![];
         for file in ["entry", "syscalls"] {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
+            for feature in super::services::features(&self.p) {
+                a.push(format!("-D{}", feature.to_ascii_uppercase()));
+            }
             if self.p.system.kernel.mpu {
                 a.push("-DSS_MPU".into());
             }
@@ -380,8 +407,39 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             )?;
             rust_deps.extend(["ss_driver".into(), "ss_stm32".into()]);
         }
+        if self.p.services_enabled() {
+            self.rust(
+                "ss_service",
+                &root.join("service/src/lib.rs"),
+                &["ss_core"],
+                false,
+            )?;
+            rust_deps.push("ss_service".into());
+        }
         let mut sdk_built = false;
         for (ai, app) in apps.iter().enumerate() {
+            if !app.libraries.is_empty() {
+                let libraries = app
+                    .libraries
+                    .iter()
+                    .map(|l| l.name())
+                    .collect::<Vec<_>>()
+                    .join(",");
+                self.run(
+                    "cargo",
+                    &[
+                        "build".into(),
+                        "--manifest-path".into(),
+                        text(&root.join("service/extensions/Cargo.toml")),
+                        "--locked".into(),
+                        "--release".into(),
+                        "--target=thumbv7em-none-eabihf".into(),
+                        format!("--target-dir=app_{ai}/extensions"),
+                        "--no-default-features".into(),
+                        format!("--features={libraries}"),
+                    ],
+                )?;
+            }
             let mut local = Vec::new();
             let mut rust_sources = Vec::new();
             for (i, src) in app.sources.iter().enumerate() {
@@ -421,6 +479,30 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     } else {
                         rust_deps.push(name);
                     }
+                }
+            }
+            let mut generated = vec![];
+            if self.p.shell_owner() == Some(ai) {
+                generated.push(("shell", root.join("sdk/c/src/ss_shell.c")));
+            }
+            if self.p.system.commands.iter().any(|cmd| cmd.app == app.name) {
+                generated.push(("dispatch", self.out.join(format!("app_{ai}/ss_dispatch.c"))));
+            }
+            for (suffix, src) in generated {
+                let mut args = flags.clone();
+                let obj = format!("user_{ai}_{suffix}.o");
+                args.extend([
+                    format!("-Iapp_{ai}"),
+                    "-c".into(),
+                    text(&src),
+                    "-o".into(),
+                    obj.clone(),
+                ]);
+                self.run("arm-none-eabi-gcc", &args)?;
+                if self.p.system.kernel.mpu {
+                    local.push(obj);
+                } else {
+                    objects.push(obj);
                 }
             }
             if self.p.system.kernel.mpu {

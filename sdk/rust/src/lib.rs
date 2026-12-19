@@ -236,3 +236,95 @@ pub mod driver {
         }
     }
 }
+
+pub mod service {
+    use super::{checked, Result};
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct Work {
+        pub key: u32,
+        pub releases: u32,
+        pub events: u32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct Record {
+        pub tick: u32,
+        pub source: u32,
+        pub level: u32,
+        pub code: u32,
+        pub value: u32,
+        pub overwritten: u32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct Request {
+        pub ticket: u32,
+        pub command: u32,
+        pub argument: u32,
+    }
+    extern "C" {
+        fn ss_service_log_write(level: u32, code: u32, value: u32) -> i32;
+        fn ss_service_log_read(app: u16, age: u32, out: *mut Record) -> i32;
+        fn ss_service_watchdog_feed() -> i32;
+        fn ss_service_watchdog_status(mask: *mut u32) -> i32;
+        fn ss_service_work_submit(key: u32, delay: u32, period: u32, filter: u32) -> i32;
+        fn ss_service_work_signal(events: u32) -> i32;
+        fn ss_service_work_cancel(key: u32) -> i32;
+        fn ss_service_work_take_try(work: *mut Work) -> i32;
+        fn ss_service_parameter_get(id: u16, value: *mut u32) -> i32;
+        fn ss_service_parameter_set(id: u16, value: u32) -> i32;
+        fn ss_service_command_take_try(command: *mut Request) -> i32;
+        fn ss_service_command_reply(ticket: u32, status: i32, value: u32) -> i32;
+    }
+    pub fn log(level: u32, code: u32, value: u32) -> Result {
+        checked(unsafe { ss_service_log_write(level, code, value) })
+    }
+    pub fn read_log(owner: u16, age: u32) -> Result<Record> {
+        let mut r = Record::default();
+        checked(unsafe { ss_service_log_read(owner, age, &mut r) })?;
+        Ok(r)
+    }
+    pub fn feed() -> Result {
+        checked(unsafe { ss_service_watchdog_feed() })
+    }
+    pub fn alarms() -> Result<u32> {
+        let mut mask = 0;
+        checked(unsafe { ss_service_watchdog_status(&mut mask) })?;
+        Ok(mask)
+    }
+    pub fn submit(key: u32, delay: u32, period: u32, filter: u32) -> Result {
+        checked(unsafe { ss_service_work_submit(key, delay, period, filter) })
+    }
+    pub fn signal(events: u32) -> Result {
+        checked(unsafe { ss_service_work_signal(events) })
+    }
+    pub fn cancel(key: u32) -> Result {
+        checked(unsafe { ss_service_work_cancel(key) })
+    }
+    pub fn take() -> Result<Work> {
+        let mut w = Work::default();
+        checked(unsafe { ss_service_work_take_try(&mut w) })?;
+        Ok(w)
+    }
+    pub fn parameter(id: u16) -> Result<u32> {
+        let mut value = 0;
+        checked(unsafe { ss_service_parameter_get(id, &mut value) })?;
+        Ok(value)
+    }
+    pub fn set_parameter(id: u16, value: u32) -> Result {
+        checked(unsafe { ss_service_parameter_set(id, value) })
+    }
+    pub fn request() -> Result<Request> {
+        let mut req = Request::default();
+        checked(unsafe { ss_service_command_take_try(&mut req) })?;
+        Ok(req)
+    }
+    pub fn reply(request: Request, reply: Result<u32>) -> Result {
+        let (status, value) = match reply {
+            Ok(v) => (0, v),
+            Err(e) => (e.0, 0),
+        };
+        checked(unsafe { ss_service_command_reply(request.ticket, status, value) })
+    }
+}

@@ -384,3 +384,138 @@ ss_driver_uart_completion_try:
     svc #1
     bx lr
 #endif
+
+#ifdef SS_SHELL
+.global ss_service_shell_query
+.thumb_func
+ss_service_shell_query:
+    mov.w r12, #100
+    svc #1
+    bx lr
+.global ss_service_shell_control
+.thumb_func
+ss_service_shell_control:
+    mov.w r12, #101
+    svc #1
+    bx lr
+#endif
+
+#ifdef SS_LOG
+.global ss_service_log_write
+.thumb_func
+ss_service_log_write:
+    mov.w r12, #102
+    svc #1
+    bx lr
+.global ss_service_log_level_set
+.thumb_func
+ss_service_log_level_set:
+    mov.w r12, #103
+    svc #1
+    bx lr
+.global ss_service_log_read
+.thumb_func
+ss_service_log_read:
+    mov.w r12, #104
+    svc #1
+    bx lr
+#endif
+
+#ifdef SS_TRACE
+.global ss_service_trace_enable
+.thumb_func
+ss_service_trace_enable:
+    mov.w r12, #105
+    svc #1
+    bx lr
+.global ss_service_trace_read
+.thumb_func
+ss_service_trace_read:
+    mov.w r12, #106
+    svc #1
+    bx lr
+#endif
+
+#ifdef SS_WATCHDOG
+.global ss_service_watchdog_feed
+.thumb_func
+ss_service_watchdog_feed:
+    mov.w r12, #107
+    svc #1
+    bx lr
+.global ss_service_watchdog_status
+.thumb_func
+ss_service_watchdog_status:
+    mov.w r12, #108
+    svc #1
+    bx lr
+#endif
+
+#ifdef SS_WORK
+.global ss_service_work_submit
+.thumb_func
+ss_service_work_submit:
+    mov.w r12, #110
+    svc #1
+    bx lr
+.global ss_service_work_signal
+.thumb_func
+ss_service_work_signal:
+    mov.w r12, #111
+    svc #1
+    bx lr
+.global ss_service_work_cancel
+.thumb_func
+ss_service_work_cancel:
+    mov.w r12, #112
+    svc #1
+    bx lr
+.global ss_service_work_take_try
+.thumb_func
+ss_service_work_take_try:
+    mov.w r12, #113
+    svc #1
+    bx lr
+#endif
+
+#ifdef SS_PARAMETERS
+.global ss_service_parameter_get
+.thumb_func
+ss_service_parameter_get:
+    mov.w r12, #114
+    svc #1
+    bx lr
+.global ss_service_parameter_set
+.thumb_func
+ss_service_parameter_set:
+    mov.w r12, #115
+    svc #1
+    bx lr
+#endif
+
+#ifdef SS_COMMANDS
+.global ss_service_command_submit_try
+.thumb_func
+ss_service_command_submit_try:
+    mov.w r12, #116
+    svc #1
+    bx lr
+.global ss_service_command_take_try
+.thumb_func
+ss_service_command_take_try:
+    mov.w r12, #117
+    svc #1
+    bx lr
+.global ss_service_command_reply
+.thumb_func
+ss_service_command_reply:
+    mov.w r12, #118
+    svc #1
+    bx lr
+.global ss_service_command_collect_try
+.thumb_func
+ss_service_command_collect_try:
+    mov.w r12, #119
+    svc #1
+    bx lr
+#endif

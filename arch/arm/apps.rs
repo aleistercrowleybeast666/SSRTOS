@@ -74,6 +74,7 @@ impl Applications {
 }
 
 impl Runtime {
+    #[cfg(any(ss_lifecycle, ss_time, ss_ports, ss_log, ss_work, ss_shell))]
     pub(super) fn check_words(&self, frame: usize, addr: u32, words: u32) -> Ss {
         self.output_word(self.actual, frame, addr as usize)?;
         self.output_word(
@@ -168,6 +169,10 @@ impl Runtime {
             write(b as usize + 8, life.faults());
             return Ok(0);
         }
+        #[cfg(ss_shell)]
+        if caller == CONSOLE as usize && SHELL_CONTROL & (1 << target) == 0 {
+            return Err(SsResult::Denied);
+        }
         let action = match op {
             48 => Action::Start,
             49 => Action::Stop,
@@ -234,6 +239,8 @@ impl Runtime {
             self.ipc.reset(app)?;
             #[cfg(ss_dynamic)]
             self.dynamic.reset(app);
+            #[cfg(ss_service)]
+            self.services.reset(app);
             self.apps.life[index].cleaned(action == Action::Restart)?;
         }
         if self.apps.life[index].phase() == Phase::Starting {
@@ -263,6 +270,8 @@ impl Runtime {
                 self.core.start(i as u8, app, t.priority, t.threshold)?;
             }
             self.apps.life[index].initialized()?;
+            #[cfg(ss_watchdog)]
+            self.services.initialized(index);
         }
         Ok(())
     }

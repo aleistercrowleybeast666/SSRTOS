@@ -5,6 +5,7 @@
 #include "ss_protection.h"
 #include "ss_dynamic.h"
 #include "ss_driver.h"
+#include "ss_service.h"
 
 _Static_assert(sizeof(SsFault)==40 && sizeof(SsSample)==20, "fault and sample ABI");
 _Static_assert(sizeof(SsAppStatus)==12 && sizeof(SsDelivery)==12, "status ABI");

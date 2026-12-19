@@ -20,6 +20,8 @@ mod dynamic;
 mod ipc;
 #[cfg(ss_mpu)]
 mod mpu;
+#[cfg(ss_service)]
+mod services;
 #[cfg(ss_time)]
 mod timing;
 type Entry = unsafe extern "C" fn();
@@ -67,6 +69,8 @@ struct Context {
     low: usize,
     high: usize,
     pending: usize,
+    #[cfg(ss_shell)]
+    peak: usize,
     #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
     user_sp: usize,
 }
@@ -76,6 +80,8 @@ impl Context {
         low: 0,
         high: 0,
         pending: 0,
+        #[cfg(ss_shell)]
+        peak: 0,
         #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
         user_sp: 0,
     };
@@ -87,6 +93,10 @@ impl Context {
         self.high = low + size;
         self.sp = self.high - BOOT_FRAME * 4;
         self.pending = 0;
+        #[cfg(ss_shell)]
+        {
+            self.peak = BOOT_FRAME * 4;
+        }
         // These addresses are derived from disjoint, generated stack ranges.
         unsafe {
             core::ptr::write_bytes(low as *mut u8, 0xa5, size);
@@ -133,6 +143,8 @@ struct Runtime {
     armed: u32,
     #[cfg(ss_driver)]
     driver: driver::Devices,
+    #[cfg(ss_service)]
+    services: services::Services,
 }
 static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     core: CoreState::new(0, QUANTUM),
@@ -153,6 +165,8 @@ static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     armed: 1,
     #[cfg(ss_driver)]
     driver: driver::Devices::new(),
+    #[cfg(ss_service)]
+    services: services::Services::new(),
 }));
 
 fn write(address: usize, value: u32) {
@@ -189,6 +203,8 @@ impl Runtime {
         #[cfg(ss_time)]
         let allowed = allowed & self.time.schedule.eligible();
         let next = self.core.select_allowed(allowed).map_or(IDLE, usize::from);
+        #[cfg(ss_shell)]
+        self.services.switched(self.actual, next, self.core.now());
         self.actual = next;
         #[cfg(ss_tickless)]
         if next == IDLE {
@@ -287,6 +303,8 @@ impl Runtime {
                 schedule();
             }
             8 => return Ok(id as u32),
+            #[cfg(ss_service)]
+            100..=119 => return self.service_call(frame, op, a, b),
             #[cfg(ss_driver)]
             80..=97 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_time)]
@@ -378,6 +396,11 @@ extern "C" fn ss_arch_check_stack(psp: usize, exc: u32) -> u32 {
 extern "C" fn ss_arch_switch(sp: usize) -> usize {
     let rt = unsafe { &mut *RUNTIME.0.get() };
     rt.saved[rt.actual].sp = sp;
+    #[cfg(ss_shell)]
+    {
+        let c = &mut rt.saved[rt.actual];
+        c.peak = c.peak.max(c.high.saturating_sub(sp));
+    }
     rt.choose()
 }
 #[no_mangle]
@@ -394,6 +417,11 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> usize {
     {
         let alignment = (read(psp + 28) >> 9 & 1) as usize * 4;
         rt.saved[rt.actual].user_sp = psp + if exc & 16 == 0 { 104 } else { 32 } + alignment;
+    }
+    #[cfg(ss_shell)]
+    {
+        let c = &mut rt.saved[rt.actual];
+        c.peak = c.peak.max(c.high.saturating_sub(psp));
     }
     let r = rt.syscall(psp, read(psp + 16), read(psp), read(psp + 4));
     write(psp, r.unwrap_or_else(|e| e as u32));
@@ -416,6 +444,8 @@ extern "C" fn ss_arch_tick() {
     let dt = 1;
     #[cfg(ss_ports)]
     rt.apps.advance(dt);
+    #[cfg(ss_service)]
+    rt.service_tick(dt);
     #[cfg(ss_time)]
     if rt.charge(dt).is_err() {
         fatal(0x522);
@@ -440,9 +470,9 @@ extern "C" fn ss_arch_fault(_psp: usize, _exc: u32, kind: u32) -> ! {
 #[cfg(ss_simulation)]
 fn simulation_end(code: u32) -> ! {
     let msg: &[u8] = if code == 0 {
-        b"PASS SSRTOS protected fixture\n\0"
+        concat!("PASS SSRTOS ", env!("SS_FIXTURE"), "\n\0").as_bytes()
     } else {
-        b"FAIL SSRTOS protected fixture\n\0"
+        concat!("FAIL SSRTOS ", env!("SS_FIXTURE"), "\n\0").as_bytes()
     };
     let exit = [0x20026u32, code];
     unsafe {

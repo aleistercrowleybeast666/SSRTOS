@@ -45,10 +45,14 @@
     },
     "services": {
       "default": {
+        "files": {},
         "filesystem": false,
         "log": false,
+        "parameters": [],
         "shell": null,
+        "shell_admin": false,
         "trace": false,
+        "watchdog_apps": [],
         "watchdog_ticks": 0,
         "work_queue": 0
       },
@@ -125,6 +129,13 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/Ipc"
+          }
+        },
+        "libraries": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Library"
           }
         },
         "max_block_ticks": {
@@ -463,6 +474,14 @@
       },
       "additionalProperties": false
     },
+    "Library": {
+      "type": "string",
+      "enum": [
+        "fat",
+        "udp",
+        "update"
+      ]
+    },
     "Mode": {
       "type": "string",
       "enum": [
@@ -478,6 +497,40 @@
         "block",
         "fault"
       ]
+    },
+    "Parameter": {
+      "type": "object",
+      "required": [
+        "initial",
+        "maximum",
+        "minimum",
+        "name",
+        "owner"
+      ],
+      "properties": {
+        "initial": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "maximum": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "minimum": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "name": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     },
     "Permission": {
       "type": "object",
@@ -564,6 +617,13 @@
     "Services": {
       "type": "object",
       "properties": {
+        "files": {
+          "default": {},
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
         "filesystem": {
           "default": false,
           "type": "boolean"
@@ -572,6 +632,13 @@
           "default": false,
           "type": "boolean"
         },
+        "parameters": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Parameter"
+          }
+        },
         "shell": {
           "default": null,
           "type": [
@@ -579,9 +646,20 @@
             "null"
           ]
         },
+        "shell_admin": {
+          "default": false,
+          "type": "boolean"
+        },
         "trace": {
           "default": false,
           "type": "boolean"
+        },
+        "watchdog_apps": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "watchdog_ticks": {
           "default": 0,
@@ -613,6 +691,13 @@
         },
         "app": {
           "type": "string"
+        },
+        "argument": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "command": {
           "type": "string"

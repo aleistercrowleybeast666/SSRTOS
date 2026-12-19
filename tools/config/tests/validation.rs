@@ -88,3 +88,36 @@ fn device_routes_require_matching_pads_irqs_and_dma_channels() {
         "SS316"
     );
 }
+
+#[test]
+fn shell_registry_and_optional_services_obey_policy() {
+    const HW: &str = include_str!("../../../tests/simulation/shell/hardware.toml");
+    const SYS: &str = include_str!("../../../tests/simulation/shell/system.toml");
+    let p = Project::parse(HW, SYS).unwrap();
+    assert_eq!(p.shell_owner(), Some(0));
+    for (from, to, code) in [
+        ("shell_admin = true", "shell_admin = false", "SS321"),
+        ("shell = \"console\"", "shell = \"missing\"", "SS328"),
+        ("work_queue = 4", "work_queue = 65535", "SS328"),
+        ("welcome.txt", "../flash", "SS328"),
+        ("initial=2", "initial=20", "SS328"),
+        ("argument = \"u32\"", "argument = \"pointer\"", "SS321"),
+        ("Sensor_SetScale", "ss_arch_fault", "SS321"),
+        (
+            "watchdog_apps = [\"sensor\"]",
+            "watchdog_apps = []",
+            "SS328",
+        ),
+        (
+            "sources = [\"sensor.c\"]",
+            "sources = [\"sensor.rs\"]\nlibraries=[\"udp\"]",
+            "SS329",
+        ),
+    ] {
+        assert_eq!(
+            Project::parse(HW, &SYS.replace(from, to)).unwrap_err().code,
+            code,
+            "{from}"
+        );
+    }
+}

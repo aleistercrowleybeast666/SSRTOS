@@ -18,7 +18,7 @@ pub fn ports(p: &Project) -> bool {
     !p.system.connections.is_empty()
 }
 pub fn enabled(p: &Project) -> bool {
-    lifecycle(p) || ports(p) || super::gen::timed(p)
+    lifecycle(p) || ports(p) || super::gen::timed(p) || p.services_enabled()
 }
 
 pub fn tables(p: &Project) -> String {
@@ -101,6 +101,11 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
         };
         for (pi, port) in a.ports.iter().enumerate() {
             constant("PORT", &port.name, pi);
+        }
+        for (param_id, param) in p.system.services.parameters.iter().enumerate() {
+            if param.owner == a.name {
+                constant("PARAM", &param.name, param_id);
+            }
         }
         for grant in &a.permissions {
             let id = p

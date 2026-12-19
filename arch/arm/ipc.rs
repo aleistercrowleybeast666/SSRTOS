@@ -3,6 +3,8 @@
 use super::*;
 use ss_comm::{Flags, Lock, Match, Mutexes, Overflow, Semaphore};
 
+// The generated table contains just the requested subset of these kinds.
+#[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {
     Semaphore,

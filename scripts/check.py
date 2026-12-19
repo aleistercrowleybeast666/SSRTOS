@@ -18,8 +18,10 @@ def check_abi():
 def main():
     os.environ["SSRTOS_SDK"] = str(ROOT)
     check_abi()
-    run("cargo", "test", "--locked", "--workspace")
+    run("cargo", "test", "--locked", "--workspace", "--all-features")
     run("cargo", "check", "--locked", "-p", "ss-core", "--target", "thumbv7em-none-eabihf")
+    run("cargo", "build", "--locked", "--release", "-p", "ss-extensions",
+        "--all-features", "--target", "thumbv7em-none-eabihf")
     run("cargo", "run", "--locked", "-p", "ss-config", "--bin", "ss-schema")
     run("cargo", "build", "--locked", "-p", "ss-cli")
     cli = ROOT / "target/debug/ss"
@@ -32,7 +34,10 @@ def main():
         run(cli, "build", project)
     for action in ("flash", "monitor", "debug"):
         run("python", "tests/hardware/runner.py", action, "tests/hardware/f407")
-    for fixture in ("f407", "ipc", "dynamic", "components", "memory", "tickless", "driver"):
+    run(cli, "build", "examples/shell")
+    run("python", "tests/simulation/uart_shell.py")
+    run("python", "tests/host/service_matrix.py")
+    for fixture in ("f407", "ipc", "dynamic", "components", "memory", "tickless", "driver", "udp"):
         run(cli, "test", f"tests/simulation/{fixture}")
     dev = ROOT / "tests/simulation/protected"
     rejected = subprocess.run([cli, "build", dev, "--json"], capture_output=True, text=True)
@@ -40,12 +45,14 @@ def main():
         raise RuntimeError("Protected release must fail closed")
     run(cli, "test", dev, "--protected-dev")
     run(cli, "test", "tests/simulation/timing", "--protected-dev")
+    run(cli, "test", "tests/simulation/shell", "--protected-dev")
     if b"PROTECTED_DEV_UNVERIFIED" not in (dev / ".ss/simulation/firmware.bin").read_bytes():
         raise RuntimeError("unverified binary lacks development marker")
     image = ROOT / "examples/minimal/.ss/build/firmware.elf"
     symbols = run("arm-none-eabi-nm", image, capture_output=True, text=True).stdout
     for name in ("ss_comm_mutex_lock", "ss_comm_queue_send", "ss_comm_semaphore_take",
-                 "ss_app_heap_allocate", "ss_comm_object_create", "ss_kernel_thread_create"):
+                 "ss_app_heap_allocate", "ss_comm_object_create", "ss_kernel_thread_create",
+                 "ss_service_shell_query", "ss_service_log_write","ss_service_work_submit"):
         if name in symbols:
             raise RuntimeError(f"{name} unexpectedly present in Minimal")
     run("lake", "build", cwd=ROOT / "proof")

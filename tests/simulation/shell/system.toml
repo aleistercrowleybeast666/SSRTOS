@@ -1,0 +1,105 @@
+version = 1
+name = "shell_domains"
+mode = "Protected"
+
+[kernel]
+tick_hz = 1000
+frame_ticks = 120
+irq_bound_ticks = 1
+overhead_ticks = 1
+mpu = true
+recovery = true
+enforce_permissions = true
+[build]
+opt = "0"
+impact = true
+lean = true
+lto = false
+
+[services]
+shell = "console"
+shell_admin = true
+log = true
+trace = true
+work_queue = 4
+watchdog_ticks = 500
+watchdog_apps = ["sensor"]
+filesystem = true
+files = {"welcome.txt"="SSRTOS console on UART2", "board.txt"="F407 reference HSI"}
+parameters = [{owner="sensor",name="scale",minimum=1,maximum=10,initial=2}]
+
+[[apps]]
+name = "console"
+sources = ["console.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+recovery = "stop_app"
+budget_ticks = 36
+replenish_ticks = 120
+max_block_ticks = 0
+supervises = ["sensor","defect"]
+threads = [{entry="Console_Run",priority=5,stack_bytes=8192,budget_ticks=30,replenish_ticks=120,deadline_ticks=120}]
+permissions = [{device="USART2",rights=["read","write"],exclusive=true}]
+ports = [{name="latest",direction="Input",data_type="u32",accepts=["State"]}]
+
+[[apps]]
+name = "sensor"
+sources = ["sensor.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+recovery = "stop_app"
+budget_ticks = 36
+replenish_ticks = 120
+max_block_ticks = 0
+shell_control = true
+threads = [{entry="Sensor_Run",priority=3,stack_bytes=8192,budget_ticks=30,replenish_ticks=120,deadline_ticks=120}]
+ports = [{name="sample",direction="Output",data_type="u32",accepts=["State"]}]
+ipc = [{name="changed",kind="Event"}]
+
+[[topics]]
+name = "sample"
+source = "sensor.sample"
+[[connections]]
+from = "@sample"
+to = "console.latest"
+channel = "State"
+capacity = 1
+shared = true
+
+[[commands]]
+app = "sensor"
+command = "status"
+handler = "Sensor_GetScale"
+help = "Read scale"
+
+[[commands]]
+app = "sensor"
+command = "scale"
+handler = "Sensor_SetScale"
+argument = "u32"
+help = "Set scale from 1 to 10"
+admin = true
+
+[[apps]]
+name = "defect"
+sources = ["defect.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+budget_ticks = 30
+replenish_ticks = 120
+max_block_ticks = 0
+threads = [{entry="Defect_Run",priority=2,stack_bytes=4096,budget_ticks=25,replenish_ticks=120,deadline_ticks=120}]
+
+[[windows]]
+app = "defect"
+start_ticks = 0
+length_ticks = 40
+[[windows]]
+app = "sensor"
+start_ticks = 40
+length_ticks = 40
+[[windows]]
+app = "console"
+start_ticks = 80
+length_ticks = 40
