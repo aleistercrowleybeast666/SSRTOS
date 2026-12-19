@@ -165,9 +165,14 @@ fault_entry:
 .global ss_arch_irq
 .thumb_func
 ss_arch_irq:
+    cpsid i
     mrs r0, ipsr
     subs r0, r0, #16
-    b ss_platform_irq
+    push {r2,lr}
+    bl ss_platform_irq
+    pop {r2,lr}
+    cpsie i
+    bx lr
 
 .section .text.idle,"ax",%progbits
 .global ss_arch_idle

@@ -1,0 +1,14 @@
+version = 1
+name = "f407_uart_bench"
+mode = "Standard"
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+[build]
+opt = "s"
+lto = false
+[[apps]]
+name = "bench"
+sources = ["bench.c"]
+threads = [{entry="Bench_Run", priority=8,stack_bytes=1536,notify=true}]
+permissions = [{device="USART2",rights=["read","write","dma"],exclusive=true}]

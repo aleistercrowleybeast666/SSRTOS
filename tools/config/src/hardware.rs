@@ -1,0 +1,216 @@
+use super::*;
+use crate::validate::error;
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Peripheral {
+    pub irq: u16,
+    pub pins: BTreeMap<String, String>,
+    pub af: Option<u8>,
+    pub dma: Option<String>,
+}
+pub fn f407() -> BTreeMap<String, Peripheral> {
+    toml::from_str(include_str!("../../../platform/database/stm32f407vg.toml"))
+        .expect("SDK peripheral database")
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct ResolvedPin {
+    pub bank: u8,
+    pub index: u8,
+    pub mode: u8,
+    pub af: u8,
+    pub open_drain: bool,
+    pub high: bool,
+}
+#[derive(Clone, Debug, Serialize)]
+pub struct ResolvedDevice {
+    pub kind: String,
+    pub enabled: bool,
+    pub parameter: u32,
+    pub pins: Vec<ResolvedPin>,
+    pub mask: u16,
+    pub outputs: u16,
+    pub dma: bool,
+}
+fn pin_id(s: &str) -> Option<(u8, u8)> {
+    let bytes = s.as_bytes();
+    if !(3..=4).contains(&s.len()) || bytes[0] != b'P' || !(b'A'..=b'E').contains(&bytes[1]) {
+        return None;
+    }
+    let number = s.get(2..)?.parse::<u8>().ok()?;
+    if number > 15 || s[2..] != number.to_string() {
+        return None;
+    }
+    Some((bytes[1] - b'A', number))
+}
+
+impl Project {
+    pub fn resolve_devices(&self) -> Result<Vec<ResolvedDevice>, Diagnostic> {
+        if self.hardware.devices.is_empty() {
+            return Ok(vec![]);
+        }
+        if self.hardware.mcu != "STM32F407VGT6" {
+            return Err(error("SS207", "devices", "no device profile for this part"));
+        }
+        let db = f407();
+        let mut result = Vec::new();
+        for (i, d) in self.hardware.devices.iter().enumerate() {
+            let issue = |s: &str| error("SS208", format!("devices[{i}]"), s);
+            let init = d.settings.get("init").copied().unwrap_or(0);
+            if init > 1 {
+                return Err(issue("init must be 0 or 1"));
+            }
+            let enabled = init == 1;
+            let mut param = 0;
+            let gpio = match d.name.as_bytes() {
+                [b'G', b'P', b'I', b'O', bank @ b'A'..=b'E'] => Some(bank - b'A'),
+                _ => None,
+            };
+            let desc = db.get(&d.name);
+            if desc.is_none() && gpio.is_none() {
+                return Err(issue("unsupported peripheral instance"));
+            }
+            if d.irq.is_some_and(|irq| desc.is_none_or(|v| v.irq != irq)) {
+                return Err(issue("IRQ does not match the selected instance"));
+            }
+            if let Some(s) = &d.dma {
+                if !enabled
+                    || desc.and_then(|v| v.dma.as_ref()) != Some(s)
+                    || self.system.kernel.tickless
+                {
+                    return Err(issue(
+                        "unsupported DMA mapping, inactive device or tickless with DMA",
+                    ));
+                }
+            }
+            let mut pins = vec![];
+            let mut outputs = 0;
+            let mut mask = 0;
+            for name in &d.pins {
+                let (bank, index) = pin_id(name).ok_or_else(|| issue("unsupported pad"))?;
+                let signal = self
+                    .hardware
+                    .pins
+                    .get(name)
+                    .ok_or_else(|| issue("unassigned pin"))?;
+                if matches!(name.as_str(), "PA13" | "PA14") {
+                    return Err(issue("SWD pads reserved"));
+                }
+                let mut pin = ResolvedPin {
+                    bank,
+                    index,
+                    mode: 2,
+                    af: 0,
+                    open_drain: false,
+                    high: false,
+                };
+                if let Some(port) = gpio {
+                    if port != bank {
+                        return Err(issue("GPIO bank mismatch"));
+                    }
+                    pin.mode = match signal.as_str() {
+                        "GPIO_Input" => 0,
+                        "GPIO_Output" => {
+                            outputs |= 1 << index;
+                            1
+                        }
+                        _ => return Err(issue("GPIO requires explicit GPIO_Input or GPIO_Output")),
+                    };
+                    mask |= 1 << index;
+                } else {
+                    let spec = desc.unwrap();
+                    if spec.pins.get(name) != Some(signal) {
+                        return Err(issue("pin/alternate-function mismatch"));
+                    }
+                    pin.af = spec.af.unwrap_or(0);
+                    if signal == "SPI1_CS" {
+                        pin.mode = 1;
+                        pin.high = true;
+                    }
+                    if d.name == "I2C1" {
+                        pin.open_drain = true;
+                    }
+                    if d.name == "TIM2" {
+                        outputs = 1;
+                    }
+                    if d.name == "ADC1" {
+                        pin.mode = 3;
+                        mask |= 1 << (if bank == 1 { index + 8 } else { index });
+                    }
+                    if d.name == "DAC" {
+                        pin.mode = 3;
+                    }
+                }
+                pins.push(pin);
+            }
+            if enabled {
+                let required = match d.name.as_str() {
+                    "ADC1" => !pins.is_empty(),
+                    "TIM2" | "FLASH" => true,
+                    _ => desc.map_or(!pins.is_empty(), |p| p.pins.len() == pins.len()),
+                };
+                if !required {
+                    return Err(issue("enabled instance is missing its pin set"));
+                }
+            }
+            let kind = match d.name.as_str() {
+                "USART2" => {
+                    param = *d.settings.get("baud").unwrap_or(&115200);
+                    if !(1200..=1_000_000).contains(&param) {
+                        return Err(issue("unsupported baud"));
+                    }
+                    "Usart2".to_string()
+                }
+                "SPI1" => {
+                    param = *d.settings.get("mode").unwrap_or(&0);
+                    if param > 3 {
+                        return Err(issue("SPI mode must be 0..3"));
+                    }
+                    "Spi1".to_string()
+                }
+                "I2C1" => "I2c1".into(),
+                "CAN1" => {
+                    param = *d.settings.get("external").unwrap_or(&0);
+                    if param > 1 {
+                        return Err(issue("invalid CAN mode"));
+                    }
+                    "Can1".into()
+                }
+                "TIM2" => {
+                    param = *d.settings.get("period_us").unwrap_or(&1000);
+                    if param == 0 {
+                        return Err(issue("zero timer period"));
+                    }
+                    "Tim2".into()
+                }
+                "ADC1" => "Adc1".into(),
+                "DAC" => "Dac".into(),
+                "FLASH" => "Flash".into(),
+                "SDIO" => "Sdio".into(),
+                _ => format!("Gpio({})", gpio.unwrap()),
+            };
+            for k in d.settings.keys() {
+                if k != "init"
+                    && !matches!(
+                        (d.name.as_str(), k.as_str()),
+                        ("USART2", "baud")
+                            | ("SPI1", "mode")
+                            | ("TIM2", "period_us")
+                            | ("CAN1", "external")
+                    )
+                {
+                    return Err(issue("unsupported peripheral setting"));
+                }
+            }
+            result.push(ResolvedDevice {
+                kind,
+                enabled,
+                parameter: param,
+                pins,
+                mask,
+                outputs,
+                dma: d.dma.is_some(),
+            });
+        }
+        Ok(result)
+    }
+}

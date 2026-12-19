@@ -1,0 +1,239 @@
+//! Trusted MMIO adapter. All application requests pass the device table first.
+use super::*;
+use ss_driver::{Manager, Operation, Request};
+use ss_stm32::{f407::F407, Registers};
+
+pub(super) struct Io;
+impl Registers for Io {
+    fn read(&mut self, a: u32) -> u32 {
+        read(a as usize)
+    }
+    fn write(&mut self, a: u32, v: u32) {
+        write(a as usize, v)
+    }
+    fn read_byte(&mut self, a: u32) -> u8 {
+        unsafe { read_volatile(a as *const u8) }
+    }
+    fn write_byte(&mut self, a: u32, v: u8) {
+        unsafe { write_volatile(a as *mut u8, v) }
+    }
+    fn fence(&mut self) {
+        barriers()
+    }
+}
+pub(super) fn backend() -> F407<'static, Io> {
+    F407 {
+        io: Io,
+        devices: &DEVICES,
+    }
+}
+pub(super) fn init() -> Ss {
+    let mut board = backend();
+    for pin in PINS {
+        board.configure_pin(pin)?;
+    }
+    for d in DEVICES {
+        board.init(d)?;
+    }
+    Ok(())
+}
+
+#[cfg(ss_dma)]
+static DMA_BUFFER: SingleCore<[u8; 64]> = SingleCore(UnsafeCell::new([0; 64]));
+
+pub(super) struct Devices {
+    pub(super) manager: Manager<DEVICE_COUNT>,
+    #[cfg(ss_dma)]
+    active: Option<ss_driver::Transaction>,
+    #[cfg(ss_dma)]
+    completion: [Option<(ss_driver::Transaction, SsResult)>; THREAD_COUNT],
+}
+impl Devices {
+    pub(super) const fn new() -> Self {
+        Self {
+            manager: Manager::new(),
+            #[cfg(ss_dma)]
+            active: None,
+            #[cfg(ss_dma)]
+            completion: [None; THREAD_COUNT],
+        }
+    }
+}
+impl Runtime {
+    pub(super) fn driver_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
+        let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        let caller = u16::from(THREADS[self.actual].app);
+        let c = read(frame + 8);
+        let d = read(frame + 12);
+        use Operation::*;
+        let (operation, endpoint, value, out) = match op {
+            80 => (PinRead, b, 0, Some(c)),
+            81 => (PinWrite, b, c, None),
+            82 => (UartTx, 0, b, None),
+            83 => (UartRx, 0, 0, Some(b)),
+            84 => (SpiByte, b, c, Some(d)),
+            85 => (SpiWord, b, c, Some(d)),
+            86 => (I2cRead, b, c, Some(d)),
+            87 if c <= 255 && d <= 255 => (I2cWrite, b, c | (d << 8), None),
+            88 => (CanSend, b, c, None),
+            89 => (CanReceive, b, 0, Some(c)),
+            90 => (Pwm, b, c, None),
+            91 => (Adc, b, 0, Some(c)),
+            92 => (Dac, b, c, None),
+            93 => (Timer, 0, 0, Some(b)),
+            94 => (FlashRead, b, 0, Some(c)),
+            95 => (SdCommand, b, c, Some(d)),
+            #[cfg(ss_dma)]
+            96 => return self.transmit(frame, device, b as usize, c, d),
+            #[cfg(ss_dma)]
+            97 => {
+                let Some((token, status)) = self.driver.completion[self.actual] else {
+                    return if self
+                        .driver
+                        .active
+                        .is_some_and(|t| t.thread == self.actual as u8 && t.device == device)
+                    {
+                        Err(SsResult::Busy)
+                    } else {
+                        Err(SsResult::Empty)
+                    };
+                };
+                if token.owner != caller
+                    || token.thread != self.actual as u8
+                    || token.device != device
+                {
+                    return Err(SsResult::Denied);
+                }
+                self.driver.completion[self.actual] = None;
+                return Ok(status as u32);
+            }
+            _ => return Err(SsResult::Invalid),
+        };
+        if let Some(ptr) = out {
+            self.output_word(self.actual, frame, ptr as usize)?;
+        }
+        let request = Request {
+            device,
+            op: operation,
+            endpoint,
+            value,
+        };
+        let result = self
+            .driver
+            .manager
+            .execute(&mut backend(), &GRANTS, caller, request)?;
+        if let Some(ptr) = out {
+            write(ptr as usize, result);
+        }
+        Ok(0)
+    }
+}
+
+#[cfg(ss_dma)]
+impl Runtime {
+    fn transmit(
+        &mut self,
+        frame: usize,
+        device: u16,
+        ptr: usize,
+        len: u32,
+        timeout: u32,
+    ) -> Ss<u32> {
+        let id = self.actual;
+        let app = THREADS[id].app;
+        let context = &self.saved[id];
+        if !(1..=64).contains(&len)
+            || ptr < frame + 32
+            || ptr < context.user_sp
+            || !context.contains(ptr, len as usize)
+        {
+            return Err(SsResult::Denied);
+        }
+        let dev = DEVICES.get(device as usize).ok_or(SsResult::Invalid)?;
+        if !dev.dma || !dev.enabled || dev.kind != Kind::Usart2 {
+            return Err(SsResult::Unsupported);
+        }
+        if self.driver.active.is_some() || self.driver.completion[id].is_some() {
+            return Err(SsResult::Busy);
+        }
+        let request = Request {
+            device,
+            op: Operation::UartDma,
+            endpoint: 0,
+            value: len,
+        };
+        let token = self.driver.manager.begin(
+            &GRANTS,
+            app as u16,
+            id as u8,
+            request,
+            self.core.now(),
+            timeout,
+        )?;
+        // After the copy no caller pointer survives. DMA sees only the trusted
+        // buffer in main SRAM, never a PSP or application-owned DMA descriptor.
+        let staging = DMA_BUFFER.0.get().cast::<u8>();
+        unsafe {
+            core::ptr::copy_nonoverlapping(ptr as *const u8, staging, len as usize);
+        }
+        if let Err(e) = backend().dma_start(staging as u32, len) {
+            self.driver.manager.finish(token, e != SsResult::Busy)?;
+            return Err(e);
+        }
+        self.driver.active = Some(token);
+        Ok(0)
+    }
+    fn finish_dma(&mut self, status: SsResult) -> Ss {
+        let token = self.driver.active.ok_or(SsResult::State)?;
+        let idle = backend().dma_stop().is_ok();
+        self.driver.manager.finish(token, idle)?;
+        self.driver.active = None;
+        self.driver.completion[token.thread as usize] = Some((token, status));
+        if let Ok(slot) = self.note(token.thread as usize) {
+            self.notes[slot].send(&mut self.core, token.thread, 1 << 31)?;
+            schedule();
+        }
+        Ok(())
+    }
+    pub(super) fn dma_tick(&mut self) {
+        if let Some(t) = self.driver.active {
+            if self.driver.manager.expired(t, self.core.now()) == Ok(true)
+                && self.finish_dma(SsResult::Timeout).is_err()
+            {
+                fatal(0x802);
+            }
+        }
+    }
+    pub(super) fn cancel_dma(&mut self, owner: u8, thread: Option<u8>) -> Ss {
+        let relevant = |t: ss_driver::Transaction| {
+            t.owner == owner as u16 && thread.is_none_or(|id| id == t.thread)
+        };
+        if self.driver.active.is_some_and(relevant) {
+            self.finish_dma(SsResult::Cancelled)?;
+        }
+        for slot in &mut self.driver.completion {
+            if slot.is_some_and(|(t, _)| relevant(t)) {
+                *slot = None;
+            }
+        }
+        if self.driver.manager.busy(owner as u16, thread) {
+            return Err(SsResult::Busy);
+        }
+        Ok(())
+    }
+}
+#[cfg(ss_dma)]
+#[no_mangle]
+extern "C" fn ss_platform_irq(irq: u32) {
+    if irq != 17 {
+        fatal(0x200 + irq);
+    }
+    if let Some(result) = backend().dma_irq() {
+        let rt = unsafe { &mut *RUNTIME.0.get() };
+        if rt.driver.active.is_some()
+            && rt.finish_dma(result.err().unwrap_or(SsResult::Ok)).is_err()
+        {
+            fatal(0x803);
+        }
+    }
+}

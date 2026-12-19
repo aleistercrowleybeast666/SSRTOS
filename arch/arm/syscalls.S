@@ -270,3 +270,117 @@ ss_kernel_thread_budget:
     svc #1
     bx lr
 #endif
+
+#ifdef SS_DRIVER
+.global ss_driver_gpio_read
+.thumb_func
+ss_driver_gpio_read:
+    mov.w r12, #80
+    svc #1
+    bx lr
+.global ss_driver_gpio_write
+.thumb_func
+ss_driver_gpio_write:
+    mov.w r12, #81
+    svc #1
+    bx lr
+.global ss_driver_uart_send_try
+.thumb_func
+ss_driver_uart_send_try:
+    mov.w r12, #82
+    svc #1
+    bx lr
+.global ss_driver_uart_receive_try
+.thumb_func
+ss_driver_uart_receive_try:
+    mov.w r12, #83
+    svc #1
+    bx lr
+.global ss_driver_spi_transfer
+.thumb_func
+ss_driver_spi_transfer:
+    mov.w r12, #84
+    svc #1
+    bx lr
+.global ss_driver_spi_transfer_word
+.thumb_func
+ss_driver_spi_transfer_word:
+    mov.w r12, #85
+    svc #1
+    bx lr
+.global ss_driver_i2c_read
+.thumb_func
+ss_driver_i2c_read:
+    mov.w r12, #86
+    svc #1
+    bx lr
+.global ss_driver_i2c_write
+.thumb_func
+ss_driver_i2c_write:
+    mov.w r12, #87
+    svc #1
+    bx lr
+.global ss_driver_can_send
+.thumb_func
+ss_driver_can_send:
+    mov.w r12, #88
+    svc #1
+    bx lr
+.global ss_driver_can_receive_try
+.thumb_func
+ss_driver_can_receive_try:
+    mov.w r12, #89
+    svc #1
+    bx lr
+.global ss_driver_pwm_write
+.thumb_func
+ss_driver_pwm_write:
+    mov.w r12, #90
+    svc #1
+    bx lr
+.global ss_driver_adc_read
+.thumb_func
+ss_driver_adc_read:
+    mov.w r12, #91
+    svc #1
+    bx lr
+.global ss_driver_dac_write
+.thumb_func
+ss_driver_dac_write:
+    mov.w r12, #92
+    svc #1
+    bx lr
+.global ss_driver_timer_read
+.thumb_func
+ss_driver_timer_read:
+    mov.w r12, #93
+    svc #1
+    bx lr
+.global ss_driver_flash_read
+.thumb_func
+ss_driver_flash_read:
+    mov.w r12, #94
+    svc #1
+    bx lr
+.global ss_driver_sdio_command
+.thumb_func
+ss_driver_sdio_command:
+    mov.w r12, #95
+    svc #1
+    bx lr
+#endif
+
+#ifdef SS_DMA
+.global ss_driver_uart_transmit_async
+.thumb_func
+ss_driver_uart_transmit_async:
+    mov.w r12, #96
+    svc #1
+    bx lr
+.global ss_driver_uart_completion_try
+.thumb_func
+ss_driver_uart_completion_try:
+    mov.w r12, #97
+    svc #1
+    bx lr
+#endif

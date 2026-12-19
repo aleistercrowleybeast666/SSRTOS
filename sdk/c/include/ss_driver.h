@@ -1,0 +1,32 @@
+#ifndef __SS_DRIVER_H
+#define __SS_DRIVER_H
+
+#include "ss_core.h"
+#define SS_DRIVER_DMA_DONE UINT32_C(0x80000000)
+#define SS_DRIVER_DMA_MAX_BYTES 64u
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+SsResult ss_driver_gpio_read(SsId id, uint32_t pin, uint32_t *level);
+SsResult ss_driver_gpio_write(SsId id, uint32_t pin, uint32_t level);
+SsResult ss_driver_uart_send_try(SsId id, uint32_t byte);
+SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);
+SsResult ss_driver_spi_transfer(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);
+SsResult ss_driver_spi_transfer_word(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);
+SsResult ss_driver_i2c_read(SsId id, uint32_t address, uint32_t reg, uint32_t *value);
+SsResult ss_driver_i2c_write(SsId id, uint32_t address, uint32_t reg, uint32_t value);
+SsResult ss_driver_can_send(SsId id, uint32_t frame_id, uint32_t data);
+SsResult ss_driver_can_receive_try(SsId id, uint32_t frame_id, uint32_t *data);
+SsResult ss_driver_pwm_write(SsId id, uint32_t channel, uint32_t pulse_us);
+SsResult ss_driver_adc_read(SsId id, uint32_t channel, uint32_t *value);
+SsResult ss_driver_dac_write(SsId id, uint32_t channel, uint32_t value);
+SsResult ss_driver_timer_read(SsId id, uint32_t *counter);
+SsResult ss_driver_flash_read(SsId id, uint32_t address, uint32_t *value);
+SsResult ss_driver_sdio_command(SsId id, uint32_t index, uint32_t arg, uint32_t *response);
+SsResult ss_driver_uart_transmit_async(SsId id, const uint8_t *data, uint32_t bytes, SsTick timeout);
+SsResult ss_driver_uart_completion_try(SsId id);
+#ifdef __cplusplus
+}
+#endif
+#endif

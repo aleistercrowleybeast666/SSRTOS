@@ -58,3 +58,33 @@ fn windows_and_quotas() {
     });
     assert_eq!(p.validate().unwrap_err().code, "SS311");
 }
+
+#[test]
+fn device_routes_require_matching_pads_irqs_and_dma_channels() {
+    const HW: &str = include_str!("../../../tests/hardware/f407/hardware.toml");
+    const SYS: &str = include_str!("../../../tests/hardware/f407/system.toml");
+    let p = Project::parse(HW, SYS).unwrap();
+    let uart = p.resolve_devices().unwrap().remove(0);
+    assert_eq!(uart.pins[0].af, 7);
+    assert!(uart.dma);
+    for (source, bad) in [
+        ("USART2_TX", "USART2_RX"),
+        ("DMA1_Stream6_Channel4", "DMA1_Stream6_Channel5"),
+        ("irq = 38", "irq = 17"),
+        ("init=1", "init=0"),
+        ("baud=115200", "freq=115200"),
+    ] {
+        assert_eq!(
+            Project::parse(&HW.replace(source, bad), SYS)
+                .unwrap_err()
+                .code,
+            "SS208"
+        );
+    }
+    assert_eq!(
+        Project::parse(HW, &SYS.replace("\"write\",", ""))
+            .unwrap_err()
+            .code,
+        "SS316"
+    );
+}

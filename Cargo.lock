@@ -270,6 +270,14 @@ name = "ss-core"
 version = "0.1.0"
 
 [[package]]
+name = "ss-driver"
+version = "0.1.0"
+dependencies = [
+ "ss-core",
+ "ss-kernel",
+]
+
+[[package]]
 name = "ss-dynamic"
 version = "0.1.0"
 dependencies = [
@@ -288,6 +296,14 @@ dependencies = [
 [[package]]
 name = "ss-sdk"
 version = "0.1.0"
+
+[[package]]
+name = "ss-stm32"
+version = "0.1.0"
+dependencies = [
+ "ss-core",
+ "ss-driver",
+]
 
 [[package]]
 name = "syn"

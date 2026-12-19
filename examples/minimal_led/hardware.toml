@@ -1,0 +1,13 @@
+version = 1
+mcu = "STM32F407VGT6"
+package = "LQFP100"
+board = "Reference-LED-PD12"
+cpu_hz = 16000000
+flash_bytes = 1048576
+ram_bytes = 131072
+[pins]
+PD12 = "GPIO_Output"
+[[devices]]
+name = "GPIOD"
+pins = ["PD12"]
+settings = {init=1}

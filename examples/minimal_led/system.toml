@@ -1,0 +1,13 @@
+version = 1
+name = "minimal_led"
+mode = "Standard"
+[kernel]
+tick_hz = 1000
+[build]
+opt = "s"
+lto = true
+[[apps]]
+name = "led"
+sources = ["led.c"]
+threads = [{entry="Led_Run",priority=16,stack_bytes=768}]
+permissions = [{device="GPIOD",rights=["write"],first=12,last=12}]

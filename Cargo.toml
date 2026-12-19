@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "kernel", "comm", "dynamic", "app", "sdk/rust", "tools/config", "tools/cli"]
+members = ["core", "kernel", "comm", "dynamic", "app", "driver", "platform/stm32", "sdk/rust", "tools/config", "tools/cli"]
 resolver = "2"
 
 [workspace.package]
@@ -13,6 +13,8 @@ ss-config = { path = "tools/config" }
 ss-kernel = { path = "kernel" }
 ss-comm = { path = "comm" }
 ss-app = { path = "app" }
+ss-driver = { path = "driver" }
+ss-stm32 = { path = "platform/stm32" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1"
 toml = "0.8.23"

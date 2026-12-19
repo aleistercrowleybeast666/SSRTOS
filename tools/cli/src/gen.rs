@@ -189,3 +189,67 @@ static POLICIES:[Policy;APP_COUNT]=[{policies}];\n",
         sys.windows.len()
     )
 }
+
+pub fn drivers(p: &Project) -> bool {
+    p.hardware
+        .devices
+        .iter()
+        .any(|d| d.settings.get("init") == Some(&1))
+}
+pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
+    use ss_config::Right;
+    let devs = p.resolve_devices()?;
+    super::build::write_json(&out.join("devices.json"), &devs)?;
+    let mut result = String::new();
+    if !drivers(p) && !p.system.kernel.mpu {
+        return Ok(result);
+    }
+    let mut grants = String::new();
+    let mut count = 0;
+    for (i, app) in p.system.apps.iter().enumerate() {
+        for cap in &app.permissions {
+            let id = p
+                .hardware
+                .devices
+                .iter()
+                .position(|d| d.name == cap.device)
+                .unwrap();
+            let bits = cap.rights.iter().fold(0u8, |b, r| {
+                b | match r {
+                    Right::Read => 1,
+                    Right::Write => 2,
+                    Right::Configure => 4,
+                    Right::Manage => 8,
+                    Right::Reset => 16,
+                    Right::Dma => 32,
+                }
+            });
+            grants+=&format!("ss_kernel::protection::Capability{{owner:{i},device:{id},rights:{bits},first:{},last:{},exclusive:{}}},\n",cap.first,cap.last,cap.exclusive);
+            count += 1;
+        }
+    }
+    result += &format!("static GRANTS:[ss_kernel::protection::Capability;{count}]=[{grants}];\n");
+    if !drivers(p) {
+        return Ok(result);
+    }
+    let mut pins = String::new();
+    let mut devices = String::new();
+    let mut pin_count = 0;
+    for dev in &devs {
+        devices += &format!(
+            "Device{{kind:Kind::{},enabled:{},parameter:{},mask:{},outputs:{},dma:{}}},\n",
+            dev.kind, dev.enabled, dev.parameter, dev.mask, dev.outputs, dev.dma
+        );
+        if dev.enabled {
+            for pad in &dev.pins {
+                pins += &format!(
+                    "Pin{{bank:{},index:{},mode:{},af:{},open_drain:{},high:{}}},\n",
+                    pad.bank, pad.index, pad.mode, pad.af, pad.open_drain, pad.high
+                );
+                pin_count += 1;
+            }
+        }
+    }
+    result+=&format!("use ss_stm32::f407::{{Device,Kind,Pin}};\nconst DEVICE_COUNT:usize={};\nstatic DEVICES:[Device;DEVICE_COUNT]=[{devices}];\nstatic PINS:[Pin;{pin_count}]=[{pins}];\n",devs.len());
+    Ok(result)
+}

@@ -1,0 +1,18 @@
+version = 1
+mcu = "STM32F407VGT6"
+package = "LQFP100"
+board = "Reference-SPI1-HSI"
+cpu_hz = 16000000
+flash_bytes = 1048576
+ram_bytes = 131072
+[pins]
+PA4 = "SPI1_CS"
+PA5 = "SPI1_SCK"
+PA6 = "SPI1_MISO"
+PA7 = "SPI1_MOSI"
+[external]
+thermocouple = "MAX6675 SPI1 CS0"
+[[devices]]
+name = "SPI1"
+pins = ["PA4","PA5","PA6","PA7"]
+settings = {init=1,mode=1}

@@ -1,0 +1,7 @@
+[package]
+name = "ss-driver"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+ss-core.workspace = true
+ss-kernel.workspace = true

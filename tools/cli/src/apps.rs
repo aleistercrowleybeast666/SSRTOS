@@ -102,6 +102,15 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
         for (pi, port) in a.ports.iter().enumerate() {
             constant("PORT", &port.name, pi);
         }
+        for grant in &a.permissions {
+            let id = p
+                .hardware
+                .devices
+                .iter()
+                .position(|d| d.name == grant.device)
+                .unwrap();
+            constant("DEVICE", &grant.device, id);
+        }
         for (j, peer) in p.system.apps.iter().enumerate() {
             if a.supervises.contains(&peer.name) {
                 constant("APP", &peer.name, j);
@@ -111,6 +120,12 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
             &header,
             fs::read_to_string(&header)?.replace("#endif", &(c + "#endif")),
         )?;
+        for grant in &a.permissions {
+            let name = grant.device.to_ascii_uppercase();
+            rust += &format!(
+                "pub const HANDLE_{name}:ss::driver::Device=ss::driver::Device(DEVICE_{name});\n"
+            );
+        }
         fs::write(app.join("config.rs"), rust)?;
     }
     Ok(())

@@ -12,6 +12,8 @@ use ss_kernel::{CoreState, Notification, Wake, NONE, NOTIFY_KEY};
 
 #[cfg(ss_apps)]
 mod apps;
+#[cfg(ss_driver)]
+mod driver;
 #[cfg(ss_dynamic)]
 mod dynamic;
 #[cfg(ss_ipc)]
@@ -129,6 +131,8 @@ struct Runtime {
     time: timing::Timing,
     #[cfg(ss_tickless)]
     armed: u32,
+    #[cfg(ss_driver)]
+    driver: driver::Devices,
 }
 static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     core: CoreState::new(0, QUANTUM),
@@ -147,6 +151,8 @@ static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     time: timing::Timing::new(),
     #[cfg(ss_tickless)]
     armed: 1,
+    #[cfg(ss_driver)]
+    driver: driver::Devices::new(),
 }));
 
 fn write(address: usize, value: u32) {
@@ -269,6 +275,8 @@ impl Runtime {
                     .unwrap_or(0))
             }
             7 => {
+                #[cfg(ss_dma)]
+                self.cancel_dma(THREADS[id].app, Some(id as u8))?;
                 #[cfg(ss_ipc)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
                 #[cfg(ss_dynamic)]
@@ -279,6 +287,8 @@ impl Runtime {
                 schedule();
             }
             8 => return Ok(id as u32),
+            #[cfg(ss_driver)]
+            80..=97 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_time)]
             64..=65 => return self.time_call(frame, op, a),
             #[cfg(ss_mpu)]
@@ -310,6 +320,10 @@ extern "C" fn ss_arch_init() {
     let rt = unsafe { &mut *RUNTIME.0.get() };
     #[cfg(ss_mpu)]
     mpu::init();
+    #[cfg(ss_driver)]
+    if driver::init().is_err() {
+        fatal(0x801);
+    }
     let stack_start = unsafe { core::ptr::addr_of_mut!((*STACKS.0.get()).0) as usize };
     #[cfg(not(ss_mpu))]
     let mut base = stack_start;
@@ -409,8 +423,11 @@ extern "C" fn ss_arch_tick() {
     if rt.core.advance(dt).is_err() {
         fatal(0x103);
     }
+    #[cfg(ss_dma)]
+    rt.dma_tick();
     schedule();
 }
+#[cfg(not(ss_dma))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) -> ! {
     fatal(0x200 + irq)

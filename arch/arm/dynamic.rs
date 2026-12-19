@@ -121,6 +121,8 @@ impl Runtime {
                 }
                 #[cfg(ss_ipc)]
                 self.ipc.abandon(&mut self.core, thread as u8)?;
+                #[cfg(ss_dma)]
+                self.cancel_dma(app, Some(thread as u8))?;
                 self.dynamic.on_exit(thread, app)?;
                 #[cfg(ss_time)]
                 self.time.schedule.deactivate(thread)?;

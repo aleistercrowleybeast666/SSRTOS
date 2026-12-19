@@ -1,0 +1,43 @@
+# Selected reference pins, not an exhaustive silicon alternate-function table.
+[USART2]
+irq = 38
+pins = { PA2 = "USART2_TX", PA3 = "USART2_RX" }
+af = 7
+dma = "DMA1_Stream6_Channel4"
+
+[SPI1]
+irq = 35
+pins = { PA4 = "SPI1_CS", PA5 = "SPI1_SCK", PA6 = "SPI1_MISO", PA7 = "SPI1_MOSI" }
+af = 5
+
+[I2C1]
+irq = 31
+pins = { PB6 = "I2C1_SCL", PB7 = "I2C1_SDA" }
+af = 4
+
+[CAN1]
+irq = 20
+pins = { PB8 = "CAN1_RX", PB9 = "CAN1_TX" }
+af = 9
+
+[TIM2]
+irq = 28
+pins = { PA0 = "TIM2_CH1" }
+af = 1
+
+[ADC1]
+irq = 18
+pins = { PA0 = "ADC1_IN0", PA1 = "ADC1_IN1", PA2 = "ADC1_IN2", PA3 = "ADC1_IN3", PA4 = "ADC1_IN4", PA5 = "ADC1_IN5", PA6 = "ADC1_IN6", PA7 = "ADC1_IN7", PB0 = "ADC1_IN8", PB1 = "ADC1_IN9" }
+
+[DAC]
+irq = 54
+pins = { PA4 = "DAC_OUT1" }
+
+[FLASH]
+irq = 4
+pins = {}
+
+[SDIO]
+irq = 49
+pins = { PC8 = "SDIO_D0", PC12 = "SDIO_CK", PD2 = "SDIO_CMD" }
+af = 12

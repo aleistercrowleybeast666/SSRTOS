@@ -82,6 +82,7 @@ impl Builder {
         declarations += &super::gen::ipc(&self.p, &self.out)?;
         apps::headers(&self.p, &self.out)?;
         declarations += &apps::tables(&self.p);
+        declarations += &super::gen::devices(&self.p, &self.out)?;
         let mut count = 0;
         let mut stacks = 0;
         for (app, a) in sys.apps.iter().enumerate() {
@@ -232,6 +233,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (apps::ports(&self.p), "ss_ports"),
                 (super::gen::timed(&self.p), "ss_time"),
                 (self.p.system.kernel.tickless, "ss_tickless"),
+                (super::gen::drivers(&self.p), "ss_driver"),
+                (
+                    self.p.hardware.devices.iter().any(|d| d.dma.is_some()),
+                    "ss_dma",
+                ),
             ] {
                 if active {
                     flags.extend(["--cfg".into(), feature.into()]);
@@ -295,6 +301,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             if self.sim {
                 a.push("-DSS_SIMULATION".into());
             }
+            if super::gen::drivers(&self.p) {
+                a.push("-DSS_DRIVER".into());
+            }
+            if self.p.hardware.devices.iter().any(|d| d.dma.is_some()) {
+                a.push("-DSS_DMA".into());
+            }
             if super::gen::timed(&self.p) {
                 a.push("-DSS_TIME".into());
             }
@@ -352,6 +364,21 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         if apps::enabled(&self.p) {
             self.rust("ss_app", &root.join("app/src/lib.rs"), &["ss_core"], false)?;
             rust_deps.push("ss_app".into());
+        }
+        if super::gen::drivers(&self.p) {
+            self.rust(
+                "ss_driver",
+                &root.join("driver/src/lib.rs"),
+                &["ss_core", "ss_kernel"],
+                false,
+            )?;
+            self.rust(
+                "ss_stm32",
+                &root.join("platform/stm32/src/lib.rs"),
+                &["ss_core", "ss_driver"],
+                false,
+            )?;
+            rust_deps.extend(["ss_driver".into(), "ss_stm32".into()]);
         }
         let mut sdk_built = false;
         for (ai, app) in apps.iter().enumerate() {

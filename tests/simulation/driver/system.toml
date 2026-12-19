@@ -1,0 +1,17 @@
+version = 1
+name = "driver_probe"
+mode = "Standard"
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+[build]
+opt = "s"
+lto = true
+[[apps]]
+name = "client"
+sources = ["probe.c"]
+threads = [{ entry="Driver_Run", priority=4, stack_bytes=1536 }]
+permissions = [
+ {device="USART2",rights=["read","write"]},
+ {device="FLASH",rights=["read"],first=134217728,last=134217731}
+]

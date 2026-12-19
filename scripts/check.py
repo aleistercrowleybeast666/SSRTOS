@@ -24,7 +24,15 @@ def main():
     run("cargo", "build", "--locked", "-p", "ss-cli")
     cli = ROOT / "target/debug/ss"
     run(cli, "build", "examples/minimal")
-    for fixture in ("f407", "ipc", "dynamic", "components", "memory", "tickless"):
+    decoder = ROOT / "target" / ("max6675.exe" if os.name == "nt" else "max6675")
+    run("gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Iexamples/driver",
+        "-Isdk/c/include", "tests/host/max6675.c", "examples/driver/max6675.c", "-o", decoder)
+    run(decoder)
+    for project in ("examples/minimal_led", "examples/driver", "tests/hardware/f407"):
+        run(cli, "build", project)
+    for action in ("flash", "monitor", "debug"):
+        run("python", "tests/hardware/runner.py", action, "tests/hardware/f407")
+    for fixture in ("f407", "ipc", "dynamic", "components", "memory", "tickless", "driver"):
         run(cli, "test", f"tests/simulation/{fixture}")
     dev = ROOT / "tests/simulation/protected"
     rejected = subprocess.run([cli, "build", dev, "--json"], capture_output=True, text=True)

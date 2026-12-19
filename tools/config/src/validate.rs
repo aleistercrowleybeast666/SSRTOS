@@ -2,7 +2,11 @@ use super::*;
 use ss_core::MAX_INTERVAL;
 use std::collections::BTreeSet;
 
-fn error(code: &'static str, field: impl Into<String>, msg: impl Into<String>) -> Diagnostic {
+pub(super) fn error(
+    code: &'static str,
+    field: impl Into<String>,
+    msg: impl Into<String>,
+) -> Diagnostic {
     Diagnostic {
         code,
         file: if code.starts_with("SS2") {
@@ -98,6 +102,7 @@ impl Project {
                 }
             }
         }
+        self.resolve_devices()?;
         if !identifier(&s.name) || s.apps.is_empty() || s.apps.len() > 32 {
             return Err(error(
                 "SS302",
@@ -357,7 +362,18 @@ impl Project {
                 }
             }
             for p in &a.permissions {
-                if !names.contains(&p.device)
+                if (p.rights.contains(&Right::Dma)
+                    && (!h
+                        .devices
+                        .iter()
+                        .any(|d| d.name == p.device && d.dma.is_some())
+                        || !p.rights.contains(&Right::Write)))
+                    || (p.device == "FLASH"
+                        && (k.mpu
+                            || p.first < 0x08000000
+                            || p.last >= 0x08000000 + h.flash_bytes
+                            || p.rights != [Right::Read]))
+                    || !names.contains(&p.device)
                     || p.rights.is_empty()
                     || p.last < p.first
                     || (p

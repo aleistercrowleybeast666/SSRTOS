@@ -152,3 +152,87 @@ pub mod app {
         Ok(msg)
     }
 }
+
+pub mod driver {
+    use super::{checked, Result};
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct Device(pub u16);
+
+    extern "C" {
+        fn ss_driver_gpio_write(id: u16, pin: u32, high: u32) -> i32;
+        fn ss_driver_gpio_read(id: u16, pin: u32, level: *mut u32) -> i32;
+        fn ss_driver_uart_send_try(id: u16, byte: u32) -> i32;
+        fn ss_driver_uart_receive_try(id: u16, byte: *mut u32) -> i32;
+        fn ss_driver_spi_transfer(id: u16, cs: u32, tx: u32, rx: *mut u32) -> i32;
+        fn ss_driver_spi_transfer_word(id: u16, cs: u32, tx: u32, rx: *mut u32) -> i32;
+        fn ss_driver_i2c_read(id: u16, address: u32, reg: u32, value: *mut u32) -> i32;
+        fn ss_driver_i2c_write(id: u16, address: u32, reg: u32, value: u32) -> i32;
+        fn ss_driver_can_send(id: u16, frame: u32, data: u32) -> i32;
+        fn ss_driver_can_receive_try(id: u16, frame: u32, data: *mut u32) -> i32;
+        fn ss_driver_adc_read(id: u16, channel: u32, sample: *mut u32) -> i32;
+        fn ss_driver_dac_write(id: u16, channel: u32, value: u32) -> i32;
+        fn ss_driver_pwm_write(id: u16, channel: u32, pulse: u32) -> i32;
+        fn ss_driver_timer_read(id: u16, ticks: *mut u32) -> i32;
+    }
+    impl Device {
+        pub fn set_pin(self, pin: u8, high: bool) -> Result {
+            checked(unsafe { ss_driver_gpio_write(self.0, pin.into(), high.into()) })
+        }
+        pub fn pin(self, pin: u8) -> Result<bool> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_gpio_read(self.0, pin.into(), &mut v) })?;
+            Ok(v != 0)
+        }
+        pub fn send_byte(self, v: u8) -> Result {
+            checked(unsafe { ss_driver_uart_send_try(self.0, v.into()) })
+        }
+        pub fn receive_byte(self) -> Result<u8> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
+            Ok(v as u8)
+        }
+        pub fn spi_byte(self, cs: u8, tx: u8) -> Result<u8> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_spi_transfer(self.0, cs.into(), tx.into(), &mut v) })?;
+            Ok(v as u8)
+        }
+        pub fn spi_word(self, cs: u8, tx: u16) -> Result<u16> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_spi_transfer_word(self.0, cs.into(), tx.into(), &mut v) })?;
+            Ok(v as u16)
+        }
+        pub fn read_register(self, address: u8, reg: u8) -> Result<u8> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_i2c_read(self.0, address.into(), reg.into(), &mut v) })?;
+            Ok(v as u8)
+        }
+        pub fn write_register(self, address: u8, reg: u8, v: u8) -> Result {
+            checked(unsafe { ss_driver_i2c_write(self.0, address.into(), reg.into(), v.into()) })
+        }
+        pub fn can_send(self, id: u16, data: u32) -> Result {
+            checked(unsafe { ss_driver_can_send(self.0, id.into(), data) })
+        }
+        pub fn can_receive(self, id: u16) -> Result<u32> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_can_receive_try(self.0, id.into(), &mut v) })?;
+            Ok(v)
+        }
+        pub fn adc(self, ch: u8) -> Result<u16> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_adc_read(self.0, ch.into(), &mut v) })?;
+            Ok(v as u16)
+        }
+        pub fn dac(self, ch: u8, v: u16) -> Result {
+            checked(unsafe { ss_driver_dac_write(self.0, ch.into(), v.into()) })
+        }
+        pub fn pwm(self, ch: u8, pulse_us: u32) -> Result {
+            checked(unsafe { ss_driver_pwm_write(self.0, ch.into(), pulse_us) })
+        }
+        pub fn timer(self) -> Result<u32> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_timer_read(self.0, &mut v) })?;
+            Ok(v)
+        }
+    }
+}

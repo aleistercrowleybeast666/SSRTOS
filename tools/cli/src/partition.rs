@@ -4,7 +4,7 @@ use super::{
     build::{text, write_json, Builder},
     Fallible,
 };
-use ss_config::{Mode, Partition, Recovery, Right};
+use ss_config::{Mode, Partition, Recovery};
 use std::{collections::BTreeMap, fs};
 
 impl Builder {
@@ -12,35 +12,12 @@ impl Builder {
         write_json(&self.out.join("partitions.json"), &areas)?;
         let mut regions = String::new();
         let mut stacks = String::new();
-        let mut grants = String::new();
-        let mut count = 0;
         for (i, part) in areas.iter().enumerate() {
             let app = &self.p.system.apps[i];
             regions+=&format!("mpu::RegionPair{{code:ss_core::Region{{base:{},size:{}}},data:ss_core::Region{{base:{},size:{}}},restart:{}}},\n",
                 part.flash,part.flash_bytes,part.ram,part.ram_bytes,app.recovery==Recovery::RestartApp);
             for addr in &part.stacks {
                 stacks += &format!("{addr},");
-            }
-            for cap in &app.permissions {
-                let id = self
-                    .p
-                    .hardware
-                    .devices
-                    .iter()
-                    .position(|d| d.name == cap.device)
-                    .unwrap();
-                let bits = cap.rights.iter().fold(0u8, |b, r| {
-                    b | match r {
-                        Right::Read => 1,
-                        Right::Write => 2,
-                        Right::Configure => 4,
-                        Right::Manage => 8,
-                        Right::Reset => 16,
-                        Right::Dma => 32,
-                    }
-                });
-                grants+=&format!("ss_kernel::protection::Capability{{owner:{i},device:{id},rights:{bits},first:{},last:{},exclusive:{}}},\n",cap.first,cap.last,cap.exclusive);
-                count += 1;
             }
             let lowest = part.stacks.iter().min().unwrap();
             let bytes = *lowest - part.ram;
@@ -73,7 +50,7 @@ ASSERT(__be <= {lowest}, \"application overlaps stack\")
             );
             fs::write(self.out.join(format!("app_{i}/app.ld")), link)?;
         }
-        Ok(format!("static REGIONS:[mpu::RegionPair;APP_COUNT]=[{regions}];\nstatic STACK_BASE:[usize;THREAD_COUNT]=[{stacks}];\nstatic GRANTS:[ss_kernel::protection::Capability;{count}]=[{grants}];\n"))
+        Ok(format!("static REGIONS:[mpu::RegionPair;APP_COUNT]=[{regions}];\nstatic STACK_BASE:[usize;THREAD_COUNT]=[{stacks}];\n"))
     }
 
     pub(super) fn partition_script(&self, script: String, parts: &[Partition]) -> String {
