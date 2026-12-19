@@ -28,7 +28,8 @@ python tests/host/image_check.py
 |模型|对应实现|明确的前提或未覆盖项|
 |---|---|---|
 |step、readyOrigins、onlyReadyCanWait、removal|kernel/src/scheduler.rs 的 start/wait/wake/suspend/resume/remove|不证明调用方遵循锁和超时规则|
-|coherent、laneUpdate、enqueueBitmap、unlinkBitmap|同文件中的优先级队列与 u32 位图|已有一致性。列表和逐位函数抽象，未机械证明链表索引与实际位操作对应|
+|coherent、laneUpdate、enqueueBitmap、unlinkBitmap|同文件中的优先级队列与 u32 位图|基础模型中的列表和逐位函数抽象。下行模型覆盖实际位运算|
+|SSReady 的 rqPeel、rqAllLevels、rqDispatch、rqLinearCost 与 SS.cfgReadyCost|同文件 select_allowed、生成的 Evidence.lean|[32 位字、优先级/FIFO、资格、阈值和次数界](READY_QUEUE.md)。假定轮转后链表与位图一致、线程编号唯一且资格掩码正确。Rust 链表与模型的对应、周期和 WCET 未证明|
 |firstPriority、dispatchSafe、cannotRunBlocked、cannotRunExhausted|select_allowed、kernel/src/time.rs 中 eligible|按优先级有序的候选队列，前一线程由运行时维护。阈值可保留符合资格的线程|
 |successfulPushBounded、popBounded、ringIndex、boundedReservation|comm 和 dynamic 中有界队列与池|正常插入、取出及剩余量检查，不涵盖全部溢出策略|
 |noDoubleAllocation、oldHandleCannotRelease|comm/src/transfer.rs 的分配和归还|单个槽位代数、无并发修改。动态对象的代数位宽需单独处理|

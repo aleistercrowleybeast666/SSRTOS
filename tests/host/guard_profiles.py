@@ -103,6 +103,9 @@ def audit(path, board, case, sim):
     assert img["flash"]["capacity"] == 131072
     assert not proof["binary_semantics_proven"] and not proof["user_stack_usage_proven"]
     assert proof["theorems"] > 100
+    queue = proof["ready_queue"]
+    assert queue["thread_slots"] == queue["priority_visits_at_most"] == queue["thread_tests_at_most"] == len(proof["mpu_stacks"])
+    assert queue["theorem"] in proof["transitive_axioms"] and not queue["cycles_measured"]
     apps = img["applications"]
     assert len(proof["mpu_stacks"]) == sum(len(a["partition"]["stacks"]) for a in apps)
     for row in proof["mpu_stacks"]:

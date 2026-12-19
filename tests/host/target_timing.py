@@ -55,6 +55,10 @@ def exercise(path, template, profile):
         verify = run("verify", path, *(["--simulation"] if kind == "simulation" else []))
         assert not verify["hardware_verified"] and not verify["verified_protected"]
         assert result["lean_theorems"] == verify["lean_theorems"] > 0
+        model = run("report", path, *(["--simulation"] if kind == "simulation" else []))["lean"]
+        queue = model["ready_queue"]
+        assert queue["thread_slots"] == queue["priority_visits_at_most"] == queue["thread_tests_at_most"] == 2
+        assert queue["theorem"] in model["transitive_axioms"] and not queue["cycles_measured"]
         print("PASS", r["mcu"], r["cpu"], kind, result["flash_programmed"], "B flash,",
               result["ram_reserved"], "B RAM,", result["lean_theorems"], "theorems", flush=True)
 

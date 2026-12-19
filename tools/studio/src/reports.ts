@@ -327,6 +327,27 @@ export function verification() {
     ),
     dispatchPanel(r),
     realtimePanel(lean),
+    lean?.ready_queue
+      ? panel(
+          '调度器每次选择的上界',
+          stack(
+            table(
+              ['预留线程槽', '非空队列访问', '线程检查', '条件定理'],
+              [
+                [
+                  esc(lean.ready_queue.thread_slots),
+                  esc(lean.ready_queue.priority_visits_at_most),
+                  esc(lean.ready_queue.thread_tests_at_most),
+                  esc(lean.ready_queue.theorem),
+                ],
+              ],
+            ),
+            note(
+              '要求轮转后就绪队列无重复，位图一致，资格掩码正确。此处统计操作次数。换算时间还需固定开销、访存等待及各步的周期上界。',
+            ),
+          ),
+        )
+      : '',
     lean?.mpu_stacks?.length
       ? panel(
           '异常现场与用户栈',

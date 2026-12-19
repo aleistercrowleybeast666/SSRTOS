@@ -719,6 +719,13 @@ async function main() {
     assert.equal(await stackTable.locator('tbody tr').count(), 2)
     assert((await stackTable.innerText()).includes('Sample_Run'))
     assert((await stackTable.innerText()).includes('Adjust_Run'))
+    const readyCost = page.locator('table').filter({ hasText: 'SS.cfgReadyCost' })
+    assert.deepEqual(await readyCost.locator('tbody td').allTextContents(), [
+      '2',
+      '2',
+      '2',
+      'SS.cfgReadyCost',
+    ])
     await stackTable.scrollIntoViewIfNeeded()
     await screenshot('context')
     console.log('PASS per-thread exception allowance and conditional user stack bounds')

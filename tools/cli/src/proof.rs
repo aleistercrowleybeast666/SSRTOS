@@ -26,6 +26,7 @@ struct MpuStack {
 
 #[derive(Default)]
 struct Facts {
+    thread_slots: usize,
     mpu_stacks: Vec<MpuStack>,
     groups: BTreeMap<&'static str, Vec<String>>,
     unsupported: Vec<String>,
@@ -223,6 +224,7 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
         .iter()
         .map(|a| a.threads.len() + a.dynamic.as_ref().map_or(0, |d| d.threads as usize))
         .sum();
+    f.thread_slots = total;
     f.add(
         "Resources",
         format!(
@@ -551,6 +553,23 @@ pub(super) fn model(root: &std::path::Path, id: &str) -> Fallible<String> {
 
 fn evidence_source(root: &std::path::Path, p: &Project, facts: &Facts) -> Fallible<String> {
     let mut source = model(root, "SSProof")? + &facts.source();
+    let ready = model(root, "SSReady")?;
+    source.push_str(ready.trim_start_matches("import Std\n"));
+    let slots = facts.thread_slots;
+    source.push_str(&format!(
+        "
+namespace SS
+theorem cfgReadyCost (x mask : ReadyWord) (lanes : RqLanes)
+    (shape : RqShape x lanes {slots}) (unique : ((rqLevels x 32).flatMap lanes).Nodup)
+    (fixed perLevel perThread : Nat) :
+    fixed + (rqProbes {slots} mask lanes (rqLevels x 32)).1 * perLevel +
+      (rqProbes {slots} mask lanes (rqLevels x 32)).2 * perThread ≤
+    fixed + {slots} * (perLevel + perThread) :=
+  rqCycleEnvelope {slots} x mask lanes shape unique fixed perLevel perThread
+#print axioms cfgReadyCost
+end SS
+"
+    ));
     for (needed, file) in [
         (facts.groups.contains_key("BlockSlots"), "SSBlocks"),
         (facts.groups.contains_key("EventLinks"), "SSEvents"),
@@ -598,6 +617,11 @@ fn proof_report(
         json!({"status":"MODEL_AND_NUMERIC_CHECKS_PASSED","theorems":deps.len(),
         "transitive_axioms":deps,"facts":facts.groups.iter().map(|(k,v)|(k,v.len())).collect::<BTreeMap<_,_>>(),
         "mpu_stacks":facts.mpu_stacks,"user_stack_usage_proven":false,
+        "ready_queue":{"model":"SSReady", "theorem":"SS.cfgReadyCost",
+            "thread_slots":facts.thread_slots, "priority_visits_at_most":facts.thread_slots,
+            "thread_tests_at_most":facts.thread_slots, "cycles_measured":false,
+            "requires":["well-formed post-rotation lanes","no repeated ready thread","bitmap matches nonempty lanes",
+                "correct thread eligibility word","platform per-step bounds including memory stalls"]},
         "unresolved_timing":facts.unsupported,"latency":crate::clock::project(p)?.report,"assumptions":["configuration to integers translation","machine behavior and finite bounds","overheads, WCET, IRQ and blocking bounds are declarations"],
         "implementation_refinement_proven":false,"binary_semantics_proven":false,"hardware_time_proven":false,
         "schedulability_proven":false}),

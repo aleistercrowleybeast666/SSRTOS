@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "inputs": {
+    "kernel/src/scheduler.rs": "a78be7eda63b201c7199d2b7b68a6020c7387018d6ca9675c3ca8d770a805193",
+    "kernel/tests/ready_word.rs": "ad8280efcd6eb77ad0d3b4ec8b6fcc772fcd1a0a19fb925919c927e532370396",
+    "proof/SSReady.lean": "34797b5c4721d00f0d88f7fa270da1e31723740340beb608695b0ae3ae6b2962",
+    "tests/performance/ReadyGrid.lean": "76a8c5cacc80c597a8835aaa29e3dbb5da32787b9184313b9aa8317dbc346905",
+    "tests/performance/ready_report.py": "de021b526f0ed85d49fc22efece8fd42e5adef5b089a77758bb0a3b7773870a4"
+  },
+  "model": "SSReady",
+  "differential_grid": {
+    "agreements": 4096,
+    "distinct_winners": 32,
+    "overlapping_cases": {
+      "idle": 1215,
+      "alternate": 2623,
+      "retain_over_candidate": 48,
+      "rotate": 2048,
+      "masked_previous": 1428,
+      "no_thread_allowed": 508,
+      "all_levels": 5
+    },
+    "max_modeled_levels": 32,
+    "max_modeled_thread_tests": 32,
+    "common_trace_sha256": "3853487a1a8e7a7703060aec48e013528a4dc9f1ac995d0c27186fd0c3932b83",
+    "full_model_sha256": "7223f1e8a1f89d7b5a393e3f57a061c62501e4be8c50eb2968785eca69e59ef7"
+  },
+  "negative_controls": 12,
+  "transitive_axioms": {
+    "rqOne": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqInsertBit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqRemoveBit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqWordAccess": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqCarry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqClearBit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqRange": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqLeastIn": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqEmpty": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqLowest": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqPeel": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqNextFuel": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqEnumeration": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqAllLevels": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqSkipAll": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqWalkChoice": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqLineExact": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqOnWord": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqIdle": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqPriorityAndFifo": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqAdjustEmpty": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqAdjustChoice": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqRotationPicks": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqMaskedPredecessor": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqThresholdPreempt": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqDispatch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqProbeBound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqCardinality": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqOccupied": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqLinearCost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqCycleEnvelope": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "rqDecrementValid": [
+      "Quot.sound",
+      "propext"
+    ],
+    "rqUpdateShape": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "rust_state_transitions": 150000,
+  "formal_implementation_correspondence": false,
+  "hardware_wcet": false
+}

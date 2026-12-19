@@ -307,6 +307,9 @@ fn markdown(report: &Value) -> String {
     md+=&format!("\n## 检查证据\n\n影响范围 `{}`。受影响应用 `{}`。\n\n二进制未变 `{}`。本次未跳过任何强制检查。\n\n固件 SHA-256 `{}`。\n\n",report["impact"]["review"].as_str().unwrap(),report["impact"]["affected"],report["impact"]["unchanged_component_images"],image["bin_sha256"].as_str().unwrap());
     if let Some(n) = report["lean"]["theorems"].as_u64() {
         md += &format!("Lean 通过 {n} 条数学模型和配置检查。\n\n");
+        if let Some(slots) = report["lean"]["ready_queue"]["thread_slots"].as_u64() {
+            md += &format!("调度器共预留 {slots} 个线程槽。在轮转后的就绪链表无重复、位图一致且资格掩码正确的条件下，一次选择至多进入 {slots} 个非空优先级队列，检查 {slots} 个就绪线程。SS.cfgReadyCost 只给出条件费用公式，未测量周期或证明最坏执行时间。\n\n");
+        }
     }
     md+="真实硬件时间、实际栈峰值、编译器和实现精化尚未证明。没有正式 Protected 结论或第三方认证。报告字段含义见 SDK 的 docs/VERIFICATION.md。\n";
     md
