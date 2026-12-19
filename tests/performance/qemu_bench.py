@@ -26,7 +26,7 @@ DESCRIPTION = {
     "Bus": "主题扇出到两条队列和一个 State",
     "Wake": "通知发送前至高优先级等待者返回",
     "Switch": "上述唤醒路径最后一次 PendSV 入口至等待者返回",
-    "Mpu": "上述切换中三次 MPU 区域编码与写入",
+    "Mpu": "唤醒最后一次 PendSV 中三次 MPU 区域编码与写入",
     "Restart": "申请重启至被重启应用第一条指令",
     "TickPrologue": "SysTick 入口至 Rust 处理函数，未含硬件响应",
     "TimerWake": "睡眠到期 SysTick 入口至调用者恢复",
@@ -95,9 +95,12 @@ class Intervals:
         self.begin = {}
         self.results = defaultdict(list)
         self.ticks = 0
+        self.systick_records = []
         self.tick_count = {}
         self.interruptions = defaultdict(int)
         self.accepted = False
+        self.wake_segments = []
+        self.pending = []
         self.limiter = range(parts[-1]["flash"], parts[-1]["flash"] + parts[-1]["flash_bytes"])
         self.app_first = parts[-1]["flash"]
         self.app_last = parts[0]["flash"] + parts[0]["flash_bytes"]
@@ -137,11 +140,26 @@ class Intervals:
                 self.tick_count.pop("Sleep")
                 self.close("TimerWake", n)
             else:
-                self.close(name, n)
                 if name == "Wake":
+                    if not self.pending or "mpu_end" not in self.pending[-1] or "Mpu" in self.begin:
+                        raise RuntimeError("wake ended without a complete MPU span")
+                    # Switch measures the last PendSV. Attribute its MPU span
+                    # to that dispatch and preserve every earlier span as well.
+                    final = self.pending[-1]
+                    if not (self.begin["Wake"] < final["pendsv"] == self.begin["Switch"] < final["mpu_begin"]
+                            < final["mpu_end"] < n):
+                        raise RuntimeError("invalid final wake interval order")
+                    self.wake_segments.append({"start": self.begin["Wake"], "end": n, "segments": self.pending})
+                    self.results["Mpu"].append(final["mpu_end"] - final["mpu_begin"])
+                    self.interruptions["Mpu"] += int(final["mpu_end_tick"] > final["mpu_begin_tick"])
+                    self.pending = []
                     self.close("Switch", n)
+                self.close(name, n)
         elif pc == loc["SysTick_Handler"]:
+            if "TickPrologue" in self.begin:
+                raise RuntimeError("incomplete SysTick prologue")
             self.ticks += 1
+            self.systick_records.append(n)
             self.open("TickPrologue", n)
             if "Sleep" in self.begin:
                 self.open("TimerWake", n)
@@ -150,11 +168,23 @@ class Intervals:
         elif pc == loc["ss_arch_tick"]:
             self.close("TickPrologue", n)
         elif pc == loc["PendSV_Handler"] and "Wake" in self.begin:
+            if self.pending:
+                prior = self.pending[-1]
+                if "mpu_end" not in prior or n <= prior["mpu_end"] or self.ticks <= prior["tick"]:
+                    raise RuntimeError("duplicate PendSV without a complete prior span and intervening tick")
+            elif n <= self.begin["Wake"]:
+                raise RuntimeError("invalid PendSV position")
             self.open("Switch", n)
+            self.pending.append({"pendsv": n, "tick": self.ticks})
         elif pc == loc["MpuBegin"] and "Switch" in self.begin:
+            if "mpu_end" in self.pending[-1] or "Mpu" in self.begin or n <= self.begin["Switch"]:
+                raise RuntimeError("duplicate MPU programming in one PendSV")
             self.open("Mpu", n)
-        elif pc == loc["MpuEnd"] and "Mpu" in self.begin:
-            self.close("Mpu", n)
+        elif pc == loc["MpuEnd"] and "Switch" in self.begin:
+            if "Mpu" not in self.begin or n <= self.begin["Mpu"]:
+                raise RuntimeError("unmatched MPU end")
+            self.pending[-1].update(mpu_begin=self.begin.pop("Mpu"), mpu_begin_tick=self.tick_count.pop("Mpu"),
+                                    mpu_end=n, mpu_end_tick=self.ticks)
         elif pc == loc["Bench_Accept"]:
             self.accepted = True
         elif pc == loc["ss_arch_fault"]:
@@ -172,6 +202,8 @@ class Intervals:
         for name, count in counts.items():
             if count < SAMPLES or (name not in ("TickPrologue", "BudgetStop") and count != SAMPLES):
                 raise RuntimeError(f"incomplete trace {counts}")
+        if self.pending or len(self.wake_segments) != SAMPLES:
+            raise RuntimeError("incomplete wake history")
         return {k: self.results[k] for k in DESCRIPTION}
 
 
@@ -240,8 +272,8 @@ def collect(out, path, intervals, flags, loc):
         process.wait(timeout=5)
         process.stderr.close()
     values = intervals.finish()
-    return {"raw": values, "with_systick": dict(intervals.interruptions),
-            "records": n, "trace_flags": flags, "addresses": loc}
+    return {"raw": values, "wake_segments": intervals.wake_segments, "with_systick": dict(intervals.interruptions),
+            "records": n, "systick_records": intervals.systick_records, "trace_flags": flags, "addresses": loc}
 
 
 def summarize(values):
@@ -285,7 +317,11 @@ def main():
         interrupts = sum(r["with_systick"].get(key, 0) for r in runs)
         rows.append(f"| {DESCRIPTION[key]} | {stat['count']} | {stat['min']} | {stat['median']:g} "
                     f"| {stat['p95']} | {stat['max']} | {interrupts} |")
-    rows += ["", "## 镜像和边界", "",
+    dispatches = sum(len(wake["segments"]) for r in runs for wake in r["wake_segments"])
+    rows += ["", f"共 {summary['Wake']['count']} 次唤醒，区间内共 {dispatches} 次 PendSV。"
+             "唤醒耗时包含期间全部调度和打断。Switch 和 Mpu 每轮只取最后一次 PendSV 及其中的 MPU 区间。"
+             "各段记录位置与 SysTick 序号见 JSON 的 runs[].wake_segments 和 runs[].systick_records。",
+             "", "## 镜像和边界", "",
              "| 镜像 | 已编程 Flash | 含填充 BIN | 预留 RAM | ELF SHA-256 |",
              "| --- | ---: | ---: | ---: | --- |"]
     for label, image in [("普通", norm), ("仿真", sim)]:

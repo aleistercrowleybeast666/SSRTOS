@@ -89,6 +89,8 @@ def main():
     run(cli, "build", "examples/benchmark")
     run(cli, "test", "examples/benchmark")
     run("python", "tests/performance/qemu_bench.py")
+    run("python", "tests/host/qemu_intervals.py", "target/acceptance/benchmark.json",
+        "tests/performance/results/qemu/benchmark.json")
     run("python", "tests/host/cycles.py")
     run("python", "tests/host/service_matrix.py")
     run("python", "tests/host/ipc_matrix.py")
