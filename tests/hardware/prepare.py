@@ -1,4 +1,4 @@
-"""Materialize a pin-free two-file test project. Never connects to a probe."""
+"""Materialize a two-file test project. Never connects to a probe."""
 import argparse
 from pathlib import Path
 import shutil
@@ -18,6 +18,8 @@ BOARDS = {
 
 def prepare(board, case, base):
     mcu, pins, mhz, flash, ram = BOARDS[board]
+    if case == "oled" and not board.startswith("f407"):
+        raise ValueError("OLED stand requires the F407 PB10/PB11 profile")
     dest = base / f"{board}-{case}"
     marker = dest / ".bench-generated"
     if dest.exists() and (not marker.is_file() or marker.read_text() != "SSRTOS stand v1"):
@@ -37,6 +39,10 @@ cpu_hz = {mhz * 1000000}
 flash_bytes = {flash * 1024}
 ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
+    extra = SOURCE / f"{case}.hw.toml"
+    if extra.is_file():
+        with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as output:
+            output.write(extra.read_text(encoding="ascii"))
     shutil.copyfile(SOURCE / f"{case}.toml", dest / "system.toml")
     shutil.copyfile(SOURCE / f"{case}.c", dest / f"{case}.c")
     return dest
@@ -45,6 +51,6 @@ ram_bytes = {ram * 1024}
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core"])
+    parser.add_argument("case", choices=["boot", "core", "oled"])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

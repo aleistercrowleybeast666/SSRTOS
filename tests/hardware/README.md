@@ -24,3 +24,9 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 ### G474RC 和短暂停核模式
 
 `python tests/hardware/prepare.py g474rc core` 按 [STM32G474RC](https://www.st.com/en/microcontrollers-microprocessors/stm32g474rc.html) 的 256 KiB 生成。本台架读到 512 KiB，未据此扩大容量。实际编程区间还限制在前 128 KiB。烧录先核对内核和系列，复位停核后再读取容量和保护状态。原固件或 SSRTOS 进入 WFI 时，G4 的在线 Flash 与容量寄存器可能读成 0。此时只读 identify 可能失败。授权后，observe 可加 `--halt-check`，在采样前短暂停核复核密度、Flash、系统时钟选择和异常状态，恢复后才开始两组 RAM 采样。它影响原运行时序，不用于无扰动测量。普通 observe 继续使用在线只读方式。
+
+### F407 OLED 关屏
+
+`python tests/hardware/prepare.py f407ve oled` 生成 [PB10/PB11 AF4](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=65) 开漏配置。普通固件启动等待 100 tick，尝试一次写 7 位地址 0x3C、控制字 00、[SSD1306 关屏 AE](https://buydisplay.com/download/ic/SSD1306.pdf#page=39)。无显示初始化或亮屏操作。仅在确认接线、外部上拉及独占总线后使用。使用 build、verify、flash、observe --halt-check 流程。代理仿真不模拟此设备。
+
+第一次实板运行返回 SS_TIMEOUT，SR2 BUSY 置位，PB11 弱上拉仍为低。诊断时保留 SWD 和时钟引脚，对其余候选线做输入采样，仅在 PB10/PB11 开漏操作。一个 SCL 脉冲后 SDA 释放，生成 STOP 并重启同一固件，得到 [关屏应答](results/f407ve-oled-after-clear.json)。驱动新增默认关闭的 [UM10204 §3.1.16 总线恢复](https://www.nxp.com/docs/en/user-guide/UM10204.pdf#page=19)，当 bus_clear=1 且传输前 BUSY 时，检查开漏、最多给出九个 SCL 脉冲、发送 STOP 并恢复外设。寄存器模型检查卡线、超时和晚到的 NACK。[新驱动实板复测](results/f407ve-oled.json) 时总线已正常，没有人为制造卡线。应答和 BUSY 清零不等同于目视检查。

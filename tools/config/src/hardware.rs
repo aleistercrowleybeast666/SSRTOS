@@ -146,7 +146,7 @@ impl Project {
                         pin.mode = 1;
                         pin.high = true;
                     }
-                    if d.name == "I2C1" {
+                    if matches!(d.name.as_str(), "I2C1" | "I2C2") {
                         pin.open_drain = true;
                     }
                     if matches!(d.name.as_str(), "TIM1" | "TIM2") {
@@ -195,7 +195,17 @@ impl Project {
                     }
                     "Spi1".to_string()
                 }
-                "I2C1" => "I2c1".into(),
+                "I2C1" | "I2C2" => {
+                    param = *d.settings.get("bus_clear").unwrap_or(&0);
+                    if param > 1 {
+                        return Err(issue("bus_clear must be 0 or 1"));
+                    }
+                    if d.name == "I2C1" {
+                        "I2c1".into()
+                    } else {
+                        "I2c2".into()
+                    }
+                }
                 "CAN1" => {
                     param = *d.settings.get("external").unwrap_or(&0);
                     if param > 1 {
@@ -240,6 +250,7 @@ impl Project {
                         (d.name.as_str(), k.as_str()),
                         ("USART2", "baud")
                             | ("SPI1", "mode")
+                            | ("I2C1" | "I2C2", "bus_clear")
                             | ("TIM1" | "TIM2", "period_us")
                             | ("FDCAN1", "external" | "rx_id")
                             | ("CAN1", "external")

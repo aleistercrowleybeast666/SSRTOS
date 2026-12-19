@@ -238,7 +238,8 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
     address = address_of(elf, "s_bench_report", 32, part.ram,
                          part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
     info, groups = read_status(serial, model, address, 8, seconds, ranges, elf.parent, halt_check)
-    expected = (0x53534231, 1) if test == "bench_boot" else (0x53534331, 255)
+    expected = {"bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
+                "bench_oled": (0x53534f31, 0xae)}[test]
     if info["systick_load"] != (63999 if part.part == 0xc27 else 15999):
         raise ValueError("unexpected SysTick reload")
     snapshots = []
@@ -248,7 +249,16 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
             if (magic, checks) != expected or version != 1 or failure:
                 raise ValueError(f"board status failure={failure}, magic={magic:#x}, checks={checks:#x}")
             if count == commit and count:
-                complete.append(dict(rounds=count, ticks=tick, work=work))
+                sample = dict(rounds=count, ticks=tick)
+                if test == "bench_oled":
+                    if work != 0x3c or model[:9] != "STM32F407":
+                        raise ValueError("unexpected OLED address or board")
+                    info.update(bus="I2C2", pins=["PB10", "PB11"], address_7bit=hex(work),
+                                control=0, command=hex(checks), transfer="ACK and bus idle",
+                                visual_confirmation=False)
+                else:
+                    sample.update(work=work)
+                complete.append(sample)
         if not complete:
             raise ValueError(f"no stable status sample {rows}")
         snapshots.append(complete[-1])

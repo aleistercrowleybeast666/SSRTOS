@@ -1,0 +1,17 @@
+version = 1
+name = "bench_oled"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "display"
+sources = ["oled.c"]
+threads = [{ entry = "Oled_TurnOff", priority = 2, stack_bytes = 1536 }]
+permissions = [{ device = "I2C2", rights = ["write"], first = 60, last = 60 }]

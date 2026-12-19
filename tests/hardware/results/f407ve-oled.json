@@ -1,0 +1,70 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "ea3fb1963cd21535db347ad41b200805c1fa4528b1faaf55049e36c1893c5102",
+    "verified": true,
+    "segments": [
+      [
+        "0x8000000",
+        8688
+      ],
+      [
+        "0x80021f0",
+        172
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:26:13Z"
+  },
+  "observation": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "elf": "ea3fb1963cd21535db347ad41b200805c1fa4528b1faaf55049e36c1893c5102",
+    "vtor": "0x8000000",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "bus": "I2C2",
+    "pins": [
+      "PB10",
+      "PB11"
+    ],
+    "address_7bit": "0x3c",
+    "control": 0,
+    "command": "0xae",
+    "transfer": "ACK and bus idle",
+    "visual_confirmation": false,
+    "test": "bench_oled",
+    "status_address": "0x200000b0",
+    "interval_s": 0.65,
+    "snapshots": [
+      {
+        "rounds": 50,
+        "ticks": 1080
+      },
+      {
+        "rounds": 84,
+        "ticks": 1760
+      }
+    ],
+    "delta": {
+      "rounds": 34,
+      "ticks": 680
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-19T16:26:15Z"
+  }
+}
