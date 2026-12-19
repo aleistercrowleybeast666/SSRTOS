@@ -108,6 +108,8 @@ impl Runtime {
                 }
                 let base = self.saved[thread].low;
                 self.saved[thread].init(base, THREADS[thread].stack_bytes, entry);
+                #[cfg(ss_time)]
+                self.time.schedule.activate(thread)?;
                 write(c as usize, ticket);
                 schedule();
             }
@@ -120,6 +122,8 @@ impl Runtime {
                 #[cfg(ss_ipc)]
                 self.ipc.abandon(&mut self.core, thread as u8)?;
                 self.dynamic.on_exit(thread, app)?;
+                #[cfg(ss_time)]
+                self.time.schedule.deactivate(thread)?;
                 self.core.remove(thread as u8)?;
                 schedule();
             }

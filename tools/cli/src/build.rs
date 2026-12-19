@@ -72,6 +72,10 @@ impl Builder {
         let sys = &self.p.system;
         let hw = &self.p.hardware;
         write_json(&self.out.join("resolved.json"), &self.p)?;
+        write_json(
+            &self.out.join("timing.json"),
+            &super::analysis::timing(&self.p),
+        )?;
         let mut declarations = String::new();
         let mut objects = String::new();
         let mut notes = 0;
@@ -114,6 +118,7 @@ impl Builder {
             declarations += &self.partition_sources(&areas)?;
             stacks = 0;
         }
+        declarations += &super::gen::timing(&self.p);
         let cycles = hw.cpu_hz / sys.kernel.tick_hz;
         let quantum = sys.kernel.quantum_ticks;
         fs::write(
@@ -225,6 +230,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.system.kernel.mpu, "ss_mpu"),
                 (apps::lifecycle(&self.p), "ss_lifecycle"),
                 (apps::ports(&self.p), "ss_ports"),
+                (super::gen::timed(&self.p), "ss_time"),
+                (self.p.system.kernel.tickless, "ss_tickless"),
             ] {
                 if active {
                     flags.extend(["--cfg".into(), feature.into()]);
@@ -287,6 +294,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             if self.sim {
                 a.push("-DSS_SIMULATION".into());
+            }
+            if super::gen::timed(&self.p) {
+                a.push("-DSS_TIME".into());
             }
             if apps::ports(&self.p) {
                 a.push("-DSS_PORTS".into());
@@ -444,6 +454,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             .args([
                 "-M",
                 "netduinoplus2",
+                "-icount",
+                "shift=0,align=off,sleep=off",
                 "-nographic",
                 "-monitor",
                 "none",

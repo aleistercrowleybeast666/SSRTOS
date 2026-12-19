@@ -38,6 +38,10 @@ impl Objects {
             words: [0; IPC_WORDS],
         }
     }
+    #[cfg(ss_time)]
+    pub(super) fn held(&self, id: u8) -> bool {
+        self.locks.held(id)
+    }
     pub(super) fn refresh(&self, core: &mut CoreState<THREAD_COUNT>) -> Ss {
         if IPC_LOCKS > 0 {
             self.locks.refresh(core)?;

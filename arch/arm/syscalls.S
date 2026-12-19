@@ -255,3 +255,18 @@ ss_arch_simulation_end:
     svc #1
     bx lr
 #endif
+
+#ifdef SS_TIME
+.global ss_kernel_job_complete
+.thumb_func
+ss_kernel_job_complete:
+    mov.w r12, #64
+    svc #1
+    bx lr
+.global ss_kernel_thread_budget
+.thumb_func
+ss_kernel_thread_budget:
+    mov.w r12, #65
+    svc #1
+    bx lr
+#endif

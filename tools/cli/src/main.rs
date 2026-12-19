@@ -1,3 +1,4 @@
+mod analysis;
 mod apps;
 mod build;
 mod gen;
@@ -58,6 +59,7 @@ fn execute(args: &[String]) -> Fallible<Value> {
         "help" | "--help" | "-h" => Ok(
             json!({"usage":"ss new <folder> [template] | doctor | configure | validate | generate | build | test | clean [project] [--json]"}),
         ),
+        "analyze" => Ok(analysis::timing(&Project::read(dir)?)),
         "validate" | "configure" => {
             let p = Project::read(dir)?;
             Ok(serde_json::to_value(p)?)

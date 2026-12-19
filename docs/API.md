@@ -76,3 +76,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 ## MPU 监督接口
 
 `ss_kernel_fault_read(age, out)` 读取最近第 age 条记录，0 最新，O(1)，仅当前应用或具备监督权的调用者。空槽 EMPTY，非法序号 INVALID，非法输出地址 DENIED。`ss_driver_device_check(device, rights, first, last)` 按当前身份、权限掩码和闭区间查询设备授权，无匹配返回 DENIED，最坏 O(授权数)。查询不授予新访问权。两者仅限线程，不阻塞、不触发调度。
+
+## 周期与预算
+
+在启用时序的映像中，ss_kernel_job_complete() 在本线程周期工作完成后阻塞到下一次释放，非周期或重复完成返回 STATE。ss_kernel_thread_budget(out) 返回本线程与所属应用的剩余额度、耗尽次数、截止期失约、当前窗口相位和累计使用低 32 位。关闭预算时剩余量为 UINT32_MAX。输出须为栈上对齐 SsBudget。两者仅用于线程，接口操作 O(1)，只有完成操作触发调度。

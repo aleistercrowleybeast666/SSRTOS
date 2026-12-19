@@ -161,6 +161,8 @@ pub struct Application {
     pub inputs_require: String,
     #[serde(default)]
     pub outputs_ensure: String,
+    #[serde(default)]
+    pub restart_safe: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -254,6 +256,8 @@ pub struct Thread {
     pub deadline_ticks: u32,
     #[serde(default)]
     pub notify: bool,
+    #[serde(default)]
+    pub wcet_ticks: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -389,6 +393,7 @@ impl Project {
                     replenish_ticks: 0,
                     deadline_ticks: 0,
                     notify: false,
+                    wcet_ticks: None,
                 });
             }
         }

@@ -214,6 +214,8 @@ impl Runtime {
                 if self.core.thread(id)?.state() != ss_kernel::State::Dormant {
                     #[cfg(ss_ipc)]
                     self.ipc.abandon(&mut self.core, id)?;
+                    #[cfg(ss_time)]
+                    self.time.schedule.deactivate(i)?;
                     self.core.remove(id)?;
                 }
                 if t.notify != NONE {
@@ -254,6 +256,8 @@ impl Runtime {
                 if i >= STATIC_COUNT {
                     continue;
                 }
+                #[cfg(ss_time)]
+                self.time.schedule.activate(i)?;
                 self.core.start(i as u8, app, t.priority, t.threshold)?;
             }
             self.apps.life[index].initialized()?;

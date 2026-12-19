@@ -18,6 +18,8 @@ mod dynamic;
 mod ipc;
 #[cfg(ss_mpu)]
 mod mpu;
+#[cfg(ss_time)]
+mod timing;
 type Entry = unsafe extern "C" fn();
 struct ThreadDef {
     app: u8,
@@ -123,6 +125,10 @@ struct Runtime {
     apps: apps::Applications,
     #[cfg(ss_mpu)]
     faults: ss_kernel::protection::FaultLog<8>,
+    #[cfg(ss_time)]
+    time: timing::Timing,
+    #[cfg(ss_tickless)]
+    armed: u32,
 }
 static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     core: CoreState::new(0, QUANTUM),
@@ -137,6 +143,10 @@ static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     apps: apps::Applications::new(),
     #[cfg(ss_mpu)]
     faults: ss_kernel::protection::FaultLog::new(),
+    #[cfg(ss_time)]
+    time: timing::Timing::new(),
+    #[cfg(ss_tickless)]
+    armed: 1,
 }));
 
 fn write(address: usize, value: u32) {
@@ -154,6 +164,10 @@ fn barriers() {
 
 impl Runtime {
     fn choose(&mut self) -> usize {
+        #[cfg(ss_time)]
+        if self.overrun().is_err() {
+            fatal(0x520);
+        }
         #[cfg(ss_ipc)]
         if self.ipc.refresh(&mut self.core).is_err() {
             fatal(0x501);
@@ -166,8 +180,21 @@ impl Runtime {
         let allowed = self.apps.eligible();
         #[cfg(not(ss_apps))]
         let allowed = u32::MAX;
+        #[cfg(ss_time)]
+        let allowed = allowed & self.time.schedule.eligible();
         let next = self.core.select_allowed(allowed).map_or(IDLE, usize::from);
         self.actual = next;
+        #[cfg(ss_tickless)]
+        if next == IDLE {
+            let step = self.core.next_event().min(0x01000000 / TICK_CYCLES).max(1);
+            #[cfg(ss_time)]
+            let step = step.min(self.time.schedule.next_event(None));
+            if step > 1 {
+                self.armed = step;
+                write(SYSTICK + 4, TICK_CYCLES * step - 1);
+                write(SYSTICK + 8, 0);
+            }
+        }
         #[cfg(ss_mpu)]
         mpu::activate(next);
         let c = &mut self.saved[next];
@@ -246,10 +273,14 @@ impl Runtime {
                 self.ipc.abandon(&mut self.core, id as u8)?;
                 #[cfg(ss_dynamic)]
                 self.dynamic.on_exit(id, THREADS[id].app)?;
+                #[cfg(ss_time)]
+                self.time.schedule.deactivate(id)?;
                 self.core.remove(id as u8)?;
                 schedule();
             }
             8 => return Ok(id as u32),
+            #[cfg(ss_time)]
+            64..=65 => return self.time_call(frame, op, a),
             #[cfg(ss_mpu)]
             60..=61 => return self.mpu_call(frame, op, a, b),
             #[cfg(ss_simulation)]
@@ -299,6 +330,10 @@ extern "C" fn ss_arch_init() {
         if i >= STATIC_COUNT {
             continue;
         }
+        #[cfg(ss_time)]
+        if rt.time.schedule.activate(i).is_err() {
+            fatal(0x521);
+        }
         if rt
             .core
             .start(i as u8, t.app, t.priority, t.threshold)
@@ -314,9 +349,9 @@ extern "C" fn ss_arch_init() {
 #[no_mangle]
 extern "C" fn ss_arch_first() -> usize {
     let rt = unsafe { &mut *RUNTIME.0.get() };
-    let sp = rt.choose();
     write(SYSTICK + 4, TICK_CYCLES - 1);
     write(SYSTICK + 8, 0);
+    let sp = rt.choose();
     write(SYSTICK, 7);
     sp
 }
@@ -353,9 +388,25 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> usize {
 #[no_mangle]
 extern "C" fn ss_arch_tick() {
     let rt = unsafe { &mut *RUNTIME.0.get() };
+    #[cfg(ss_tickless)]
+    let dt = {
+        let step = rt.armed;
+        if step > 1 {
+            rt.armed = 1;
+            write(SYSTICK + 4, TICK_CYCLES - 1);
+            write(SYSTICK + 8, 0);
+        }
+        step
+    };
+    #[cfg(not(ss_tickless))]
+    let dt = 1;
     #[cfg(ss_ports)]
-    rt.apps.advance(1);
-    if rt.core.advance(1).is_err() {
+    rt.apps.advance(dt);
+    #[cfg(ss_time)]
+    if rt.charge(dt).is_err() {
+        fatal(0x522);
+    }
+    if rt.core.advance(dt).is_err() {
         fatal(0x103);
     }
     schedule();

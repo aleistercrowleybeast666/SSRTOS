@@ -1,0 +1,13 @@
+version = 1
+name = "idle_sleep"
+mode = "Standard"
+[kernel]
+tick_hz = 1000
+tickless = true
+[build]
+opt = "s"
+lto = true
+[[apps]]
+name = "idle_probe"
+sources = ["probe.c"]
+threads = [{entry="IdleProbe_Run",priority=3,stack_bytes=1024,period_ticks=100,deadline_ticks=98}]

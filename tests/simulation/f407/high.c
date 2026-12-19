@@ -74,7 +74,11 @@ void Probe_High(void)
             Probe_Finish(3);
         }
         __asm__ volatile("vmov %0, s16\n vmov %1, s31" : "=r"(a), "=r"(b));
-        if (a != value || b != value || before == atomic_load(&loops))
+        if (before == atomic_load(&loops))
+        {
+            Probe_Finish(6);
+        }
+        if (a != value || b != value)
         {
             Probe_Finish(4);
         }

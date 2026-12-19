@@ -1,0 +1,130 @@
+version = 1
+name = "timing"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 300
+mpu = true
+recovery = true
+enforce_permissions = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[[apps]]
+name = "spin"
+sources = ["spin.c"]
+flash_bytes = 32768
+ram_bytes = 16384
+budget_ticks = 12
+replenish_ticks = 300
+recovery = "resume"
+max_block_ticks = 0
+threads = [
+  {entry="spin_main", priority=2, stack_bytes=4096, budget_ticks=6, replenish_ticks=300, deadline_ticks=300, period_ticks=300},
+  {entry="spin_peer", priority=3, stack_bytes=4096, budget_ticks=12, replenish_ticks=300, deadline_ticks=300, period_ticks=300}
+]
+ports = [{name="count",direction="Output",data_type="u32",accepts=["State"]}]
+
+[[apps]]
+name = "job"
+sources = ["job.c"]
+flash_bytes = 32768
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 300
+recovery = "restart_job"
+restart_safe = true
+max_block_ticks = 0
+threads = [
+  {entry="job_main", priority=2, stack_bytes=4096, budget_ticks=6, replenish_ticks=300, deadline_ticks=300, period_ticks=300}
+]
+ports = [{name="count",direction="Output",data_type="u32",accepts=["State"]}]
+
+[[apps]]
+name = "reset"
+sources = ["reset.c"]
+flash_bytes = 32768
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 300
+recovery = "restart_app"
+max_block_ticks = 0
+threads = [
+  {entry="reset_main", priority=2, stack_bytes=4096, budget_ticks=6, replenish_ticks=300, deadline_ticks=300, period_ticks=300}
+]
+
+
+[[apps]]
+name = "stop"
+sources = ["stop.c"]
+flash_bytes = 32768
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 300
+recovery = "stop_app"
+max_block_ticks = 0
+threads = [
+  {entry="stop_main", priority=2, stack_bytes=4096, budget_ticks=6, replenish_ticks=300, deadline_ticks=300, period_ticks=300}
+]
+
+
+[[apps]]
+name = "supervisor"
+sources = ["supervisor.c"]
+flash_bytes = 32768
+ram_bytes = 16384
+budget_ticks = 48
+replenish_ticks = 300
+recovery = "resume"
+max_block_ticks = 0
+threads = [
+  {entry="supervisor_main", priority=2, stack_bytes=4096, budget_ticks=40, replenish_ticks=300, deadline_ticks=300, period_ticks=300}
+]
+ports = [
+  {name="resumed",direction="Input",data_type="u32",accepts=["State"]},
+  {name="retried",direction="Input",data_type="u32",accepts=["State"]}
+]
+supervises = ["spin","job","reset","stop"]
+[[connections]]
+from = "spin.count"
+to = "supervisor.resumed"
+channel = "State"
+capacity = 1
+
+[[connections]]
+from = "job.count"
+to = "supervisor.retried"
+channel = "State"
+capacity = 1
+
+[[windows]]
+app = "spin"
+start_ticks = 0
+length_ticks = 60
+
+[[windows]]
+app = "job"
+start_ticks = 60
+length_ticks = 60
+
+[[windows]]
+app = "reset"
+start_ticks = 120
+length_ticks = 60
+
+[[windows]]
+app = "stop"
+start_ticks = 180
+length_ticks = 60
+
+[[windows]]
+app = "supervisor"
+start_ticks = 240
+length_ticks = 60

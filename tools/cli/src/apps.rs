@@ -6,14 +6,19 @@ use std::path::Path;
 pub fn lifecycle(p: &Project) -> bool {
     p.system.kernel.mpu
         || p.system.apps.iter().any(|a| {
-            !a.supervises.is_empty() || a.shell_control || a.recovery == Recovery::RestartApp
+            !a.supervises.is_empty()
+                || a.shell_control
+                || matches!(
+                    a.recovery,
+                    Recovery::RestartApp | Recovery::RestartJob | Recovery::StopApp
+                )
         })
 }
 pub fn ports(p: &Project) -> bool {
     !p.system.connections.is_empty()
 }
 pub fn enabled(p: &Project) -> bool {
-    lifecycle(p) || ports(p)
+    lifecycle(p) || ports(p) || super::gen::timed(p)
 }
 
 pub fn tables(p: &Project) -> String {

@@ -135,7 +135,7 @@ impl Project {
         {
             return Err(error("SS401","mode","Protected requires MPU, permissions, recovery, windows, O0, no LTO, Lean and impact analysis"));
         }
-        if s.windows.is_empty() != (k.frame_ticks == 0) {
+        if s.windows.len() > 128 || s.windows.is_empty() != (k.frame_ticks == 0) {
             return Err(error(
                 "SS306",
                 "windows",
@@ -193,6 +193,13 @@ impl Project {
                     "SS309",
                     format!("{field}.sources"),
                     "expected relative .c or .rs project path",
+                ));
+            }
+            if a.recovery == Recovery::RestartJob && (!a.restart_safe || a.dynamic.is_some()) {
+                return Err(error(
+                    "SS327",
+                    format!("{field}.recovery"),
+                    "restart_job requires a declared idempotent static entry boundary",
                 ));
             }
             if !valid_budget(a.budget_ticks, a.replenish_ticks, protected)
@@ -267,6 +274,7 @@ impl Project {
                     ));
                 }
                 if !valid_budget(t.budget_ticks, t.replenish_ticks, protected)
+                    || t.wcet_ticks.is_some_and(|v| v == 0 || v > MAX_INTERVAL)
                     || t.period_ticks > MAX_INTERVAL
                     || t.deadline_ticks > MAX_INTERVAL
                     || (protected && t.deadline_ticks == 0)

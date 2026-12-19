@@ -131,3 +131,61 @@ static DYN_ENTRIES:[Entry;{entry}]=[{entries}];
 "
     )
 }
+
+pub fn timed(p: &Project) -> bool {
+    p.system.kernel.frame_ticks > 0
+        || p.system.apps.iter().any(|a| {
+            a.budget_ticks > 0
+                || a.threads
+                    .iter()
+                    .any(|t| t.budget_ticks > 0 || t.deadline_ticks > 0 || t.period_ticks > 0)
+        })
+}
+pub fn timing(p: &Project) -> String {
+    if !timed(p) {
+        return String::new();
+    }
+    let mut budgets = String::new();
+    let mut policies = String::new();
+    let mut jobs = String::new();
+    let mut windows = String::new();
+    let sys = &p.system;
+    for (i, a) in sys.apps.iter().enumerate() {
+        budgets += &format!(
+            "Limit{{budget:{},replenish:{}}},",
+            a.budget_ticks, a.replenish_ticks
+        );
+        policies += &format!("Policy::{:?},", a.recovery);
+        for t in &a.threads {
+            jobs += &format!(
+                "Job{{app:{i},limit:Limit{{budget:{},replenish:{}}},period:{},deadline:{}}},\n",
+                t.budget_ticks, t.replenish_ticks, t.period_ticks, t.deadline_ticks
+            );
+        }
+    }
+    for (i, a) in sys.apps.iter().enumerate() {
+        if let Some(d) = &a.dynamic {
+            for _ in 0..d.threads {
+                jobs += &format!("Job{{app:{i},limit:Limit::OFF,period:0,deadline:0}},\n");
+            }
+        }
+    }
+    for w in &sys.windows {
+        let app = sys.apps.iter().position(|a| a.name == w.app).unwrap();
+        windows += &format!(
+            "Window{{app:{app},start:{},length:{}}},\n",
+            w.start_ticks, w.length_ticks
+        );
+    }
+    format!(
+        "use ss_kernel::time::{{Limit,Job,Policy,Window}};
+const FRAME:u32={};
+const WINDOW_COUNT:usize={};
+static WINDOWS:[Window;WINDOW_COUNT]=[{windows}];
+static BUDGETS:[Limit;APP_COUNT]=[{budgets}];
+static JOBS:[Job;THREAD_COUNT]=[{jobs}];
+static POLICIES:[Policy;APP_COUNT]=[{policies}];\n",
+        sys.kernel.frame_ticks,
+        sys.windows.len()
+    )
+}
