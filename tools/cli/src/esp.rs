@@ -48,6 +48,83 @@ pub(super) fn rvcc() -> String {
         "riscv32-esp-elf-gcc",
     )
 }
+pub(super) fn xtcc() -> String {
+    tool(
+        "SS_ESP_XTENSA_GCC",
+        "xtensa-esp-elf-14.2.0_20251107/bin",
+        "xtensa-esp32s3-elf-gcc",
+    )
+}
+pub(super) fn xtcopy() -> String {
+    tool(
+        "SS_ESP_XTENSA_OBJCOPY",
+        "xtensa-esp-elf-14.2.0_20251107/bin",
+        "xtensa-esp32s3-elf-objcopy",
+    )
+}
+pub(super) fn xtrust() -> String {
+    tool("SS_ESP_RUSTC", "rust-1.100.0.0/bin", "rustc")
+}
+pub(super) fn xtsysroot() -> String {
+    text(
+        &env::var_os("SS_ESP_SYSROOT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| root().join("sysroot-1.100.0.0")),
+    )
+}
+pub(super) fn xtlibs() -> PathBuf {
+    PathBuf::from(xtsysroot()).join("lib/rustlib/xtensa-esp32s3-none-elf/lib")
+}
+
+pub(super) fn link_s3(b: &mut Builder) -> Fallible<()> {
+    let mut args = vec![
+        "-nostdlib".to_owned(),
+        "-nostartfiles".into(),
+        "-Tlink.ld".into(),
+        "-Wl,--gc-sections".into(),
+        "-Wl,--no-relax".into(),
+        "-Wl,-Map=firmware.map".into(),
+        "-Wl,-z,noexecstack".into(),
+        "-Wl,--build-id=none".into(),
+    ];
+    for (name, source) in [
+        ("boot", "platform/esp32/s3/boot.S"),
+        ("vectors", "arch/xtensa/vectors.S"),
+        ("trap", "arch/xtensa/trap.S"),
+        ("syscalls", "arch/xtensa/syscalls.S"),
+    ] {
+        let file = format!("{name}.o");
+        b.run(
+            &xtcc(),
+            &[
+                "-mtext-section-literals".into(),
+                format!("-DSS_SIMULATION={}", u8::from(b.sim)),
+                "-c".into(),
+                text(&b.root.join(source)),
+                "-o".into(),
+                file.clone(),
+            ],
+        )?;
+        args.push(file);
+    }
+    for (i, app) in b.p.system.apps.iter().enumerate() {
+        for (j, source) in app.sources.iter().enumerate() {
+            if source.ends_with(".c") {
+                args.push(format!("user_{i}_{j}.o"));
+            }
+        }
+    }
+    args.extend([
+        "-Wl,--start-group".into(),
+        "libss_runtime.a".into(),
+        "-lgcc".into(),
+        "-Wl,--end-group".into(),
+        "-o".into(),
+        "firmware.elf".into(),
+    ]);
+    b.run(&xtcc(), &args)?;
+    Ok(())
+}
 pub(super) fn qemu(driver: &str) -> String {
     match driver {
         "esp32c3" => tool(
@@ -121,7 +198,11 @@ fn execute(b: &Builder, rom: bool) -> Fallible<String> {
         "-nic",
         "none",
         "-icount",
-        "shift=0,align=off,sleep=off",
+        if part == "esp32s3" {
+            "shift=4,align=off,sleep=off"
+        } else {
+            "shift=0,align=off,sleep=off"
+        },
     ]);
     let tmp = b.out.join("simulated-flash.img");
     if rom {
@@ -136,6 +217,12 @@ fn execute(b: &Builder, rom: bool) -> Fallible<String> {
         ]);
     } else {
         command.args(["-kernel", "firmware.elf"]);
+        // Espressif's S3 ELF path installs a trampoline on CPU0 only.
+        // Start CPU1 at the same entry. The initialized gate serializes
+        // BSS, the interrupt matrix and the two SPSC endpoints.
+        if part == "esp32s3" {
+            command.args(["-device", "loader,addr=0x40380000,cpu-num=1"]);
+        }
     }
     let mut child = command
         .stdin(Stdio::null())

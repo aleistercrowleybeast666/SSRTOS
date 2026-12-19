@@ -142,3 +142,21 @@ Windows x64 默认使用 D:\Tools\Environment\Espressif。设置 SS_TOOLS 可替
 - 通过 TIMG0 T0 以 40 分频计时，使用中断矩阵第 32 个源（从 0 编号）和 CPU 中断 1。异常过程中屏蔽嵌套。按 [QEMU C3 模型](https://github.com/espressif/qemu/blob/esp-develop-9.2.2-20250817/hw/riscv/esp32c3.c) 测试。等待通知时，低优先级线程在连续 440 万条循环指令内无系统调用，时钟仍须使高优先级线程恢复。系统调用临近返回时也检查已锁存的闹钟，防止屏蔽中断期间的事件在模拟器中滞留。长关中断区可能合并闹钟，不能从此测试得出最坏时延。
 - 校验器逐项解码 32 个入口跳转、ELF 程序头、线程表和稀疏 HEX。HEX 为 RAM 装载地址。BIN 为 [Espressif ROM 格式](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/firmware-image-format.html)，含两段、校验字节、摘要。两个段的内容必须逐字节等于 ELF。报告分别计算 ROM 文件、IRAM 和 DRAM。摘要只检测一致性。
 - 仿真先直接加载 ELF，再经芯片模型的 ROM 从临时 2 MiB Flash 模型加载 BIN。测试程序需在 SS_SIMULATION 条件下调用 ss_arch_simulation_end。两份 UART0 输出分别存入 .ss/simulation/qemu-ram.log 和 qemu-rom.log。普通构建不会通过 UART 写诊断，未接管无线、看门狗、eFuse 或板级电源。测试结束后终止本工具启动的仿真子进程。固件文件不能直接作为通用量产镜像。实板烧录、监控和调试命令拒绝实验机型。
+
+## ESP32-S3 实验裸机
+
+```powershell
+. .\scripts\env.ps1
+.\scripts\setup-esp.ps1
+ss doctor
+ss build examples/esp32s3
+ss verify examples/esp32s3
+ss test examples/esp32s3
+ss verify examples/esp32s3 --simulation
+ss port new D:\Work\s3_demo --mcu ESP32S3 --level arch
+ss port test D:\Work\s3_demo
+```
+
+使用 [esp-rs Rust 1.100.0.0](https://github.com/esp-rs/rust-build/releases/tag/v1.100.0.0) 的 Xtensa 编译器及随附源码直接构建 core 和 compiler_builtins。工具包位于独立 Espressif 子目录，避免替换桌面与 ARM 使用的 Rust。Windows 脚本不需要通过 MSVC 编译主机构建脚本。CLI 可读取 SS_ESP_RUSTC、SS_ESP_SYSROOT、SS_ESP_XTENSA_GCC、SS_ESP_XTENSA_OBJCOPY 和 SS_ESP_QEMU_S3。toolchain.json 记录版本和两个目标库的 SHA-256。
+
+系统调用采用窗口 ABI，适配器先建立栈帧，再使用 a7 表示操作，a2 至 a4 表示参数，通过 a2 返回结果。使用专有扩展的应用不在本配置范围内。运行前检查 RAM、时钟和启动路径，参见 [多核说明](MULTICORE.md) 及 [S3 系统寄存器](https://documentation.espressif.com/esp32-s3_technical_reference_manual_en.pdf#page=828)。仅提供 RAM 装载镜像，参考 2 MiB Flash 不表明目标板实际容量。物理烧录入口禁用。建议在包含空格的测试目录先运行 `python tests/host/esp.py`，它还覆盖 C3，需要两个目标的工具。

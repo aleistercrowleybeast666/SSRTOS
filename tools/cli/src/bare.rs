@@ -1,4 +1,4 @@
-//! Configuration and tool selection for the bare RV32 experimental target.
+//! Configuration and tool selection for the experimental bare targets.
 //! Shared validation, app headers, dependencies, evidence and output locks
 //! are the same as on Cortex-M.
 use crate::{
@@ -122,7 +122,12 @@ pub(super) fn generate(b: &Builder) -> Fallible<()> {
         );
     }
     let lists = slots.iter().map(|v| format!("[{v}],")).collect::<String>();
-    let mut digest = b"SSRV3201".to_vec();
+    let mut digest = if chip.driver == "esp32s3" {
+        *b"SSXT3201"
+    } else {
+        *b"SSRV3201"
+    }
+    .to_vec();
     digest.extend([
         u8::from(b.sim),
         chip.cores(),
@@ -161,7 +166,7 @@ static JOBS:[Job;COUNT]=MAP.jobs();
         k.frame_ticks,
         k.quantum_ticks
     );
-    if chip.driver == "rvvirt" {
+    if chip.cores() > 1 {
         source += &routes(p)?;
     }
     write_json(
@@ -175,6 +180,7 @@ static JOBS:[Job;COUNT]=MAP.jobs();
     fs::copy(
         b.root.join(match chip.driver {
             "esp32c3" => "platform/esp32/c3/link.ld",
+            "esp32s3" => "platform/esp32/s3/link.ld",
             _ => "platform/virt/link.ld",
         }),
         out.join("link.ld"),
@@ -186,6 +192,7 @@ pub(super) fn compile(b: &mut Builder) -> Fallible<Value> {
     let toolchain = policy::inspect(&b.root, &b.dir, &b.p, b.sim)?;
     write_json(&b.out.join("toolchain.json"), &toolchain)?;
     let root = b.root.clone();
+    let xtensa = b.p.chip()?.driver == "esp32s3";
     for (name, file, deps) in [
         ("ss_core", "core/src/lib.rs", &[] as &[&str]),
         ("ss_kernel", "kernel/src/lib.rs", &["ss_core"]),
@@ -209,14 +216,7 @@ pub(super) fn compile(b: &mut Builder) -> Fallible<Value> {
             } else {
                 let mut options = vec![
                     "-std=c11".to_owned(),
-                    if b.p.chip()?.driver == "esp32c3" {
-                        "-march=rv32imc_zicsr"
-                    } else {
-                        "-march=rv32imac_zicsr"
-                    }
-                    .into(),
                     format!("-DSS_SIMULATION={}", u8::from(b.sim)),
-                    "-mabi=ilp32".into(),
                     "-ffreestanding".into(),
                     "-fno-common".into(),
                     "-fno-short-enums".into(),
@@ -234,17 +234,36 @@ pub(super) fn compile(b: &mut Builder) -> Fallible<Value> {
                     format!("-O{}", b.p.system.build.opt),
                 ];
                 options.extend(["-c".into(), text(&source), "-o".into(), format!("{name}.o")]);
-                b.run(&crate::esp::rvcc(), &options)?;
+                if xtensa {
+                    options.push("-mtext-section-literals".into());
+                    b.run(&crate::esp::xtcc(), &options)?;
+                } else {
+                    options.push(
+                        if b.p.chip()?.driver == "esp32c3" {
+                            "-march=rv32imc_zicsr"
+                        } else {
+                            "-march=rv32imac_zicsr"
+                        }
+                        .into(),
+                    );
+                    options.push("-mabi=ilp32".into());
+                    b.run(&crate::esp::rvcc(), &options)?;
+                }
             }
         }
     }
     b.rust(
         "ss_runtime",
-        &root.join("arch/riscv/runtime.rs"),
+        &root.join("arch/common/runtime.rs"),
         &deps.iter().map(String::as_str).collect::<Vec<_>>(),
         true,
     )?;
-    let convert = text(&objcopy()?);
+    let convert = if xtensa {
+        crate::esp::link_s3(b)?;
+        crate::esp::xtcopy()
+    } else {
+        text(&objcopy()?)
+    };
     for (format, ext) in [("binary", "bin"), ("ihex", "hex")] {
         if ext == "bin" && b.p.chip()?.driver.starts_with("esp32") {
             crate::esp::pack(b)?;

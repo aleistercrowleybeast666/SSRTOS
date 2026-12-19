@@ -192,7 +192,11 @@ fn markdown(report: &Value) -> String {
                 );
             }
         }
-        md+="\n静态分核，禁止迁移。该代理使用共享一致内存与 CLINT。未启用无线组件。未建立物理总线、原子重试、核间中断与 DMA 干扰上界。\n\n";
+        if image["xtensa_windowed_abi"] == true {
+            md+="\n静态分核，禁止迁移。使用片内 DRAM、TIMG0/1 和 CPU 间中断。ELF 仿真额外指定 CPU1 入口，ROM 启动经控制寄存器发布地址。未启用 PIE 向量扩展。未建立物理总线、原子重试、核间中断与 DMA 干扰上界。\n\n";
+        } else {
+            md+="\n静态分核，禁止迁移。该代理使用共享一致内存与 CLINT。未启用无线组件。未建立物理总线、原子重试、核间中断与 DMA 干扰上界。\n\n";
+        }
     }
     if cache["instruction_requested"] == true || cache["data_requested"] == true {
         md += &format!(

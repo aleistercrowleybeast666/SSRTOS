@@ -44,7 +44,15 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
     let mut candidates = vec!["core", "kernel", "comm", "app", "sdk/c", "sdk/rust"];
     if let Some(c) = chip {
         if c.driver.starts_with("esp32") {
-            candidates.extend(["arch/riscv", "platform/esp32"]);
+            candidates.extend([
+                "arch/common",
+                if c.driver == "esp32s3" {
+                    "arch/xtensa"
+                } else {
+                    "arch/riscv"
+                },
+                "platform/esp32",
+            ]);
             missing.push("no wireless, board or production boot validation".into());
         } else if c.driver == "rvvirt" {
             candidates.extend(["arch/riscv", "platform/virt", "multicore"]);
@@ -188,6 +196,8 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
         dir,
         if part == "ESP32C3" {
             "esp32c3"
+        } else if part == "ESP32S3" {
+            "esp32s3"
         } else if part == "QEMU_RV32_VIRT" {
             "amp"
         } else {

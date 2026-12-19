@@ -56,8 +56,8 @@ pub(super) struct Route {
 impl Processor {
     pub(super) fn port(&mut self, op: u32, id: usize, f: &Frame) -> Ss<u32> {
         let app = JOBS[id].app;
-        let key = (app, f.r[10]);
-        let ptr = f.r[11];
+        let key = (app, f.r[ARG]);
+        let ptr = f.r[ARG + 1];
         let (i, route) = ROUTES
             .iter()
             .enumerate()
@@ -70,7 +70,7 @@ impl Processor {
         }
         match op {
             40 => {
-                let reply = f.r[12];
+                let reply = f.r[ARG + 2];
                 check_words(id, f, reply, 3)?;
                 let result = unsafe { route.channel.send(ptr, self.elapsed) };
                 let mask = 1u32 << i;

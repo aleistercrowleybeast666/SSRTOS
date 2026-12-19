@@ -74,6 +74,8 @@ fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
         ("qemu", "qemu-system-arm", false),
         ("qemu_rv32", "qemu-system-riscv32", false),
         ("riscv_gcc", &*esp::rvcc(), false),
+        ("xtensa_gcc", &*esp::xtcc(), false),
+        ("xtensa_rustc", &*esp::xtrust(), false),
         ("esptool", &*esp::packer(), false),
         ("qemu_c3", &*esp::qemu("esp32c3"), false),
         ("qemu_s3", &*esp::qemu("esp32s3"), false),
@@ -117,6 +119,15 @@ fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
     let mut targets = std::collections::BTreeMap::new();
     for chip in ss_config::chip::PROFILES {
         targets.entry(chip.target).or_insert_with(|| {
+            if chip.driver == "esp32s3" {
+                return ["libcore.rlib", "libcompiler_builtins.rlib"]
+                    .iter()
+                    .all(|n| esp::xtlibs().join(n).is_file())
+                    && Command::new(esp::xtrust())
+                        .args(["--target", chip.target, "--print", "cfg"])
+                        .output()
+                        .is_ok_and(|o| o.status.success());
+            }
             Command::new("rustc")
                 .args(["--target", chip.target, "--print", "target-libdir"])
                 .output()

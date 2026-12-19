@@ -183,7 +183,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         );
         write_json(&self.out.join("commands.json"), &self.commands)?;
         let mut command = Command::new(tool);
-        if tool == "rustc" {
+        if tool == "rustc" || tool == crate::esp::xtrust() {
             if let Some(id) = args
                 .get(3)
                 .and_then(|n| n.strip_prefix("user_"))
@@ -250,7 +250,14 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             "-o".into(),
             format!("lib{name}.{}", if runtime { "a" } else { "rlib" }),
         ];
-        if runtime && chip.bare() {
+        let xtensa = chip.driver == "esp32s3";
+        if xtensa {
+            flags.extend([
+                format!("--sysroot={}", crate::esp::xtsysroot()),
+                "-Crelocation-model=static".into(),
+            ]);
+        }
+        if runtime && chip.bare() && !xtensa {
             let kind = flags
                 .iter_mut()
                 .find(|s| s.as_str() == "--crate-type=staticlib")
@@ -339,7 +346,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         for dep in deps {
             flags.extend(["--extern".into(), format!("{dep}=lib{dep}.rlib")]);
         }
-        self.run("rustc", &flags)?;
+        if xtensa {
+            self.run(&crate::esp::xtrust(), &flags)?;
+        } else {
+            self.run("rustc", &flags)?;
+        }
         Ok(())
     }
     pub fn compile(&mut self) -> Fallible<Value> {

@@ -17,7 +17,7 @@ impl Project {
                 "experimental profile uses a fixed memory layout and no external devices",
             ));
         }
-        if chip.driver == "esp32c3" && !1_000_000u32.is_multiple_of(s.kernel.tick_hz) {
+        if chip.driver.starts_with("esp32") && !1_000_000u32.is_multiple_of(s.kernel.tick_hz) {
             return Err(error(
                 "SS330",
                 "kernel.tick_hz",
@@ -52,7 +52,7 @@ impl Project {
                 return Err(error(
                     "SS330",
                     "windows",
-                    "RV32 static schedule requires the same number of windows per CPU",
+                    "a static schedule requires the same number of windows per CPU",
                 ));
             }
         }
@@ -72,6 +72,18 @@ impl Project {
                 return Err(error("SS330",format!("apps[{index}]"),
                     "experimental target requires static threads, 16-byte stack alignment, >=512 bytes, no periodic job API, dynamic, local IPC, third-party libraries or supervision"));
             }
+        }
+        if chip.driver == "esp32s3"
+            && s.apps
+                .iter()
+                .flat_map(|a| &a.threads)
+                .any(|t| t.stack_bytes < 1024)
+        {
+            return Err(error(
+                "SS330",
+                "apps",
+                "Xtensa windowed ABI requires >=1024 byte static stacks on this port",
+            ));
         }
         let mut senders = std::collections::BTreeSet::new();
         for (i, c) in s.connections.iter().enumerate() {

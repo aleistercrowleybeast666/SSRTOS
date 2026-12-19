@@ -67,6 +67,13 @@ impl<'a> Image<'a> {
         )?;
         let endian = elf.endian();
         let entry = u32::try_from(elf.entry())?;
+        if arch == Architecture::Xtensa {
+            let object::FileFlags::Elf { e_flags, .. } = elf.flags() else {
+                return Err("missing Xtensa flags".into());
+            };
+            // GNU/LLVM mixed builds have no GNU-only relaxation metadata.
+            check(e_flags == 0, "unexpected Xtensa ELF flags")?;
+        }
         if arch == Architecture::Riscv32 {
             let object::FileFlags::Elf { e_flags, .. } = elf.flags() else {
                 return Err("missing RV32 ELF flags".into());

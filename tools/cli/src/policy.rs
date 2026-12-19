@@ -133,10 +133,32 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
             .apps
             .iter()
             .any(|a| a.sources.iter().any(|s| s.ends_with(".c")));
-        let objcopy = text(&super::bare::objcopy()?);
+        let xt = p.chip()?.driver == "esp32s3";
+        let (objcopy, rustc, gcc) = if xt {
+            (
+                crate::esp::xtcopy(),
+                crate::esp::xtrust(),
+                crate::esp::xtcc(),
+            )
+        } else {
+            (
+                text(&super::bare::objcopy()?),
+                "rustc".into(),
+                crate::esp::rvcc(),
+            )
+        };
+        let libraries = if xt {
+            let root = crate::esp::xtlibs();
+            Some(
+                json!({"core":super::inputs::sha(&root.join("libcore.rlib"))?,
+                "builtins":super::inputs::sha(&root.join("libcompiler_builtins.rlib"))?}),
+            )
+        } else {
+            None
+        };
         return Ok(json!({"policy":"experimental-standard","tools":{
-            "rustc":command("rustc",&["-vV"])?,"objcopy":command(&objcopy,&["--version"])?,
-            "gcc":if cc {Some(command(&crate::esp::rvcc(),&["--version"])?)} else {None},
+            "rustc":command(&rustc,&["-vV"])?,"objcopy":command(&objcopy,&["--version"])?,
+            "libraries":libraries,"gcc":if cc || xt {Some(command(&gcc,&["--version"])?)} else {None},
             "packer":if p.chip()?.driver.starts_with("esp32"){Some(command(&crate::esp::packer(),&["version"])?)}else{None},
             "qemu":if sim{Some(command(&crate::esp::qemu(p.chip()?.driver),&["--version"])?)}else{None}},
             "environment_keys":overrides}));

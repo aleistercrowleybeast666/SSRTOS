@@ -116,6 +116,13 @@ pub const PROFILES: &[Chip] = &[
         simulation_scope:"Espressif QEMU ESP32-C3, M mode, TIMG0, UART0. No radio, flash writing or board validation.",
         driver:"esp32c3",gpio:[0;5],
     },
+    Chip {
+        mcu:"ESP32S3",package:"QFN56",cpu:"xtensa-lx7",target:"xtensa-esp32s3-none-elf",
+        clock_hz:40_000_000,flash:0,flash_bytes:2*1024*1024,ram:0x3fcb_0000,ram_bytes:128*1024,
+        irq_count:32,fpu:Some("xtensa-fp"),mpu:false,protected_dev:false,simulation:Some("esp32s3"),
+        simulation_scope:"Espressif QEMU ESP32-S3, two LX7 cores and TIMG0/1, no radio or physical validation",
+        driver:"esp32s3",gpio:[0;5],
+    },
 ];
 pub fn profile(name: &str) -> Option<&'static Chip> {
     PROFILES.iter().find(|c| c.mcu == name)
@@ -128,12 +135,12 @@ pub struct Mapping {
 impl Chip {
     pub fn cores(&self) -> u8 {
         match self.driver {
-            "rvvirt" => 2,
+            "rvvirt" | "esp32s3" => 2,
             _ => 1,
         }
     }
     pub fn bare(&self) -> bool {
-        matches!(self.driver, "rvvirt" | "esp32c3")
+        matches!(self.driver, "rvvirt" | "esp32c3" | "esp32s3")
     }
     pub fn memory(&self, simulation: bool, bank: crate::RamBank) -> Mapping {
         if simulation && self.simulation == Some("mps2-an500") {

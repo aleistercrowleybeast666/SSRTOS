@@ -96,3 +96,46 @@ pub(super) fn c3_vectors(image: &Image, trap: u32) -> Result<()> {
     }
     Ok(())
 }
+
+pub(super) fn s3_vectors(image: &Image, trap: u32) -> Result<()> {
+    let start = image.symbol("__vectors")?;
+    let text = image.section(".text")?;
+    check(
+        start == image.entry + 1024 && text.len() >= 2048,
+        "S3 vector page",
+    )?;
+    for (i, name) in ["spill4", "fill4", "spill8", "fill8", "spill12", "fill12"]
+        .iter()
+        .enumerate()
+    {
+        let pos = i * 64;
+        let ret = 1024 + pos + [12, 27, 39][i / 2];
+        let op = if i % 2 == 0 { 0x34 } else { 0x35 };
+        check(
+            image.symbol(&format!("ss_window_{name}"))? == start + pos as u32
+                && text[ret..ret + 3] == [0, op, 0],
+            "S3 window vector or return opcode",
+        )?;
+    }
+    for (off, name) in [
+        (0x300, "ss_arch_kernel_vector"),
+        (0x340, "ss_arch_user_vector"),
+    ] {
+        let addr = start + off;
+        let op = word(text, 1024 + off as usize);
+        let offset = ((op << 8) as i32) >> 14;
+        check(
+            image.symbol(name)? == addr
+                && op & 0x3f == 6
+                && (addr + 4).wrapping_add_signed(offset) == trap,
+            "S3 exception vector target",
+        )?;
+    }
+    let boot = image.symbol("__boot_word")?;
+    let data = image.section(".data")?;
+    check(
+        boot == image.address(".data")? && data.starts_with(&[0; 4]),
+        "S3 secondary boot gate",
+    )?;
+    Ok(())
+}

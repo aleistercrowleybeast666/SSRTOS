@@ -1,13 +1,9 @@
-//! RV32 integer context port. Trusted machine-mode Standard configuration.
-//! Neither PMP isolation nor coprocessor context is claimed.
+//! Fixed bindings, one kernel stack and one local scheduler per CPU.
+//! All threads on these experimental ports are trusted. No PMP or MPU.
 #![no_std]
 #![no_main]
 
-use core::{
-    arch::{asm, global_asm},
-    cell::UnsafeCell,
-    mem::size_of,
-};
+use core::cell::UnsafeCell;
 use ss_amp::local::{Binding, Local, Partition};
 use ss_core::{Ss, SsResult};
 use ss_kernel::{
@@ -20,42 +16,20 @@ mod board;
 #[cfg(ss_rvvirt)]
 #[path = "../../platform/virt/board.rs"]
 mod board;
-#[cfg(ss_rvvirt)]
+#[cfg(ss_esp32s3)]
+#[path = "../../platform/esp32/s3/board.rs"]
+mod board;
+#[cfg(target_arch = "riscv32")]
+#[path = "../riscv/frame.rs"]
+mod frame;
+#[cfg(target_arch = "xtensa")]
+#[path = "../xtensa/frame.rs"]
+mod frame;
+#[cfg(any(ss_rvvirt, ss_esp32s3))]
 mod port;
-global_asm!(include_str!("trap.S"));
-global_asm!(include_str!("syscalls.S"));
+use frame::{idle, Frame, ARG, OP, SP};
 
 type Entry = unsafe extern "C" fn();
-#[repr(C, align(16))]
-#[derive(Clone, Copy)]
-pub struct Frame {
-    r: [u32; 32],
-    pc: u32,
-    status: u32,
-    reserved: [u32; 2],
-}
-const _: () = assert!(size_of::<Frame>() == 144 && core::mem::offset_of!(Frame, pc) == 128);
-impl Frame {
-    const ZERO: Self = Self {
-        r: [0; 32],
-        pc: 0,
-        status: 0,
-        reserved: [0; 2],
-    };
-    fn new(cpu: usize, entry: Entry, top: u32) -> Self {
-        extern "C" {
-            fn ss_kernel_thread_exit();
-        }
-        let mut f = Self::ZERO;
-        f.r[1] = ss_kernel_thread_exit as *const () as u32;
-        f.r[2] = top;
-        unsafe { asm!("mv {out},gp",out=out(reg) f.r[3],options(nomem,nostack)) }
-        f.r[4] = cpu as u32;
-        f.pc = entry as u32;
-        f.status = 0x1880; // return to M-mode with MPIE set
-        f
-    }
-}
 #[repr(C)]
 struct Task {
     entry: Entry,
@@ -75,7 +49,7 @@ impl<T> Cell<T> {
 }
 // All access is private to this module. The boot CPU alone initializes
 // shared state. Each cell is then permanently owned by one non-nesting
-// hart, or split once into endpoints that use atomic shared payloads.
+// core, or split once into endpoints that use atomic shared payloads.
 unsafe impl<T: Send> Sync for Cell<T> {}
 include!(env!("SS_BINDINGS"));
 
@@ -96,24 +70,18 @@ fn stack_bounds(id: usize, cpu: usize) -> (u32, u32) {
     };
     (origin + start, origin + start + n)
 }
-#[cfg(ss_rvvirt)]
+#[cfg(any(ss_rvvirt, ss_esp32s3))]
 fn check_words(id: usize, frame: &Frame, ptr: u32, n: u32) -> Ss {
     let (_, top) = stack_bounds(id, 0);
-    if ptr & 3 != 0 || ptr < frame.r[2] || ptr > top || top - ptr < n * 4 {
+    if ptr & 3 != 0 || ptr < frame.r[SP] || ptr > top || top - ptr < n * 4 {
         return Err(SsResult::Denied);
     }
     Ok(())
 }
-#[cfg(ss_rvvirt)]
+#[cfg(any(ss_rvvirt, ss_esp32s3))]
 fn copy_words(ptr: u32, data: &[u32]) {
     unsafe { core::ptr::copy_nonoverlapping(data.as_ptr(), ptr as *mut u32, data.len()) }
 }
-extern "C" fn idle() {
-    loop {
-        unsafe { asm!("wfi", options(nostack)) }
-    }
-}
-
 struct Processor {
     local: Local<COUNT, APPS, WINDOWS, NOTES, 0>,
     clock: board::Clock,
@@ -137,9 +105,9 @@ impl Processor {
         if id == IDLE {
             return Err(SsResult::Context);
         }
-        let op = f.r[17];
-        let a = f.r[10];
-        let b = f.r[11];
+        let op = f.r[OP];
+        let a = f.r[ARG];
+        let b = f.r[ARG + 1];
         match op {
             1 => return Ok(self.local.scheduler().now()),
             2 => self.local.sleep(a)?,
@@ -168,7 +136,7 @@ impl Processor {
             6 => return Ok(self.local.take(id as u8).unwrap_or(0)),
             7 => self.local.exit()?,
             8 => return Ok(id as u32),
-            #[cfg(ss_rvvirt)]
+            #[cfg(any(ss_rvvirt, ss_esp32s3))]
             40..=42 => return self.port(op, id, f),
             120 => return Ok(self.local.cpu() as u32),
             121 => return Ok(self.ipis),
@@ -189,7 +157,7 @@ extern "C" fn ss_arch_boot(cpu: usize) -> *const Frame {
         board::finish(0x100)
     }
     if cpu == 0 {
-        #[cfg(ss_rvvirt)]
+        #[cfg(any(ss_rvvirt, ss_esp32s3))]
         for r in ROUTES.iter() {
             unsafe { r.channel.split() }
         }
@@ -228,17 +196,17 @@ unsafe extern "C" fn ss_arch_trap(cpu: usize, incoming: *const Frame, cause: u32
     let id = p.current();
     let mut f = incoming.read();
     let (base, top) = stack_bounds(id, cpu);
-    if f.r[2] & 15 != 0
-        || f.r[2] <= base
-        || f.r[2] > top
+    if f.r[SP] & 15 != 0
+        || f.r[SP] <= base
+        || f.r[SP] > top
         || (base as *const u32).read_volatile() != GUARD
     {
         board::finish(0x200 + id as u32)
     }
     match cause {
-        11 => {
-            f.pc = f.pc.wrapping_add(4); // ecall has no compressed form
-            f.r[10] = p.call(id, &f).unwrap_or_else(|e| e as u32);
+        frame::SYSCALL => {
+            f.pc = f.pc.wrapping_add(frame::STEP);
+            f.r[ARG] = p.call(id, &f).unwrap_or_else(|e| e as u32);
             // Drain a level already asserted while MIE was masked. The
             // Espressif QEMU matrix can leave it pending across mret.
             // advance() consumes a latched alarm at most once.
@@ -247,14 +215,21 @@ unsafe extern "C" fn ss_arch_trap(cpu: usize, incoming: *const Frame, cause: u32
         }
         #[cfg(ss_rvvirt)]
         0x80000003 => p.interrupt(board::acknowledge(cpu)),
-        board::TIMER_IRQ => p.timer(cpu),
+        board::TIMER_IRQ => {
+            // Xtensa uses a shared level-1 vector for timer and CPU IRQ.
+            #[cfg(ss_esp32s3)]
+            if let Some(mask) = board::acknowledge(cpu) {
+                p.interrupt(mask);
+            }
+            p.timer(cpu);
+        }
         _ => board::finish(0x300 + (cause & 255)),
     }
     frames[id] = f;
     let next = p.current();
     if next != IDLE && p.blocked[next] {
         p.blocked[next] = false;
-        frames[next].r[10] = match p.local.scheduler().thread(next as u8).unwrap().wake() {
+        frames[next].r[ARG] = match p.local.scheduler().thread(next as u8).unwrap().wake() {
             Wake::TimedOut => SsResult::Timeout as u32,
             Wake::Signalled => 0,
             _ => SsResult::Cancelled as u32,

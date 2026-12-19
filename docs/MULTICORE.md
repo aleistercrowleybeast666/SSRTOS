@@ -54,3 +54,20 @@ ss port test D:\Work\two_harts
 - 只有 `ss test` 和 `ss port test` 运行此代理。模拟镜像包含配置摘要和实际线程表，`ss-verify examples/amp simulation` 独立检查 ELF、ABI、装载范围、入口、栈、线程绑定和 BIN/HEX。cpu.json 给出迁移策略、映射和未知干扰项。物理构建、烧录、调试和串口入口拒绝此机型。中断响应和总线时延上界保持未知，无无线栈。
 
 用 `python tests/host/amp.py` 在包含空格的临时路径创建工程，执行 512 轮双向通信、两个低优先级寄存器探针、核间中断、权限拒绝、空队列等待超时、复核、重复镜像摘要、双核并行时间窗和线程表篡改检查。探针使用 Rust 内联汇编，检查常规与被调用者保存寄存器的活跃值。该测试在 virt 双核执行，真实器件、H7 异构处理器和 ESP32-S3 双核另需验证。
+
+## ESP32-S3 双核实验
+
+[ESP32-S3 示例](../examples/esp32s3) 使用两颗模拟 LX7。Rust 控制线程与 C 寄存器探针在 CPU0，C 服务线程与独立探针在 CPU1。每核有一组 16 KiB 异常栈、512 B idle 栈、一组就绪及预算状态、一套 TIMG 和 CPU 中断。线程静态栈至少 1024 B，示例使用 4096 B。通道为片内 DRAM 上的单生产单消费队列和四字节固定块。读者先清本地中断，再用原子交换提取所有新发布的位。端点发布使用 Release，读取使用 Acquire，硬件门铃前后执行 MEMW。线程不能迁移，不依赖无线、外部 RAM 或供应商调度器。
+
+### 启动与上下文
+
+- 执行区域从 0x40380000 起使用 128 KiB。按 [芯片的别名范围](https://github.com/espressif/esp-idf/blob/v5.5.2/components/soc/esp32s3/include/soc/soc.h) 检查数据别名在 0x3fcb0000 之前结束。静态数据和栈位于 0x3fcb0000 起的 128 KiB。两个区独立报告。
+- CPU0 清零 BSS，初始化通道与两个中断矩阵，执行内存屏障，发布共享启动字和 CPU1 入口。按 [Espressif QEMU S3 机型](https://github.com/espressif/qemu/blob/esp-develop-9.2.2-20250817/hw/xtensa/esp32s3.c) 的 ELF 路径，只有 CPU0 有入口跳板。RAM 测试额外使用 [通用加载器](https://www.qemu.org/docs/master/system/generic-loader.html) 指定 CPU1 的 PC。第二条测试运行芯片模型的 ROM，CPU1 从系统控制寄存器取得启动地址，没有加载器辅助。两核用 PRID 位 13 区分。初始化时设置 ATOMCTL 为模拟 ROM 的 0x15。直接装载时曾观察到复位值 0x28 导致 S32C1I 异常。
+- 依据 [Xtensa 指令手册](https://www.cadence.com/content/dam/cadence-www/global/en_US/documents/tools/silicon-solutions/compute-ip/isa-summary.pdf#page=252) 实现 4、8、12 寄存器窗口的六个溢出与回填入口。底层栈帧单独初始化上级 SP。中断时使用 EXCSAVE1 取得每核私有保存区，分四次旋转捕获全部 64 个寄存器。保存区 400 B，另含 EPC1、PS、窗口映射、硬件循环、SAR、SCOMPARE1、线程指针、布尔、MAC16、FCR、FSR 和 16 个单精度寄存器。内核另起窗口链。RFE 回到选中线程。仅开放 level 1 定时器和跨核中断，禁用嵌套。没有 PIE 向量扩展、多级可抢占中断、调试寄存器、动态栈调整异常、PMP 或 MPU 支持。应用不得使用 alloca、变长栈数组或未保存的专有扩展。
+- 运行时不打开实体串口或 GPIO。测试终点仅在仿真构建写入 UART0 诊断。两个低优先级探针在深度 27 的调用链内保持 f3 和零开销硬件循环值。故障注入仅修改临时 ELF 副本，把 f3 的恢复源改成 f2 的槽，要求探针报 0x81。正常路径还检查通知唤醒、越权拒绝、等待超时、两个方向的中断、256 轮序列和载荷。用 SS_S3_REPEAT 控制额外并行 TCG 重复次数。
+
+### 约束与未验证项
+
+两种多核机型的 cpu.json 包含线程与 CPU、时间窗、连接和干扰上界的状态。QEMU 的指令计数时间便于复现，另用两个宿主线程核对并发交错。两者均不能给出硅片上的总线互斥、缓存一致性、时钟漂移、中断、DMA、原子重试或执行上界。尚未接入异构 H745/H747 或 P4。应用必须通过静态通道通信，不得跨核读写普通共享变量。超时参数基于接收核心的本地 tick，发送时间戳只在发送核心有定义。中断合并不保留逐个通知次数，时间窗内也可能有外部干扰。
+
+Wi-Fi 和 BLE 均未编入。接入前至少需要明确协议栈许可证与无外部 RTOS 运行条件，限制动态资源和回调，声明中断、栈峰值、DMA 与共享 RAM 所有权，实测服务延迟和射频共存干扰，并在异常、关闭及资源耗尽场景验证回收。当前无线组件没有 Protected 证据。禁止从模拟机的通过结论推断芯片级隔离、实际无线功能或量产可用性。
