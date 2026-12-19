@@ -48,6 +48,8 @@ export const state = {
   impact: null as Json | null,
   realtime: null as Json | null,
   realtimeFailed: false,
+  traceDigest: '',
+  traceStep: 0,
   doctor: null as Json | null,
   verified: null as Json | null,
   logs: [] as string[],

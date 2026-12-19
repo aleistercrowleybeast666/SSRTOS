@@ -84,6 +84,10 @@ GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和�
 
 `[kernel]` 的 `cycle_trace` 默认关闭。仅在 F407、G474、H743 的 Standard 配置下，已启用 MPU 且未开启 tickless 时接受，其他组合报告 SS332。选择后仅普通构建包含内核周期采样和 `SS_CYCLE_TRACE=1`。仿真和普通关闭时均为 0。`image.json` 的 `cycle_trace` 给出 SSC1 记录地址与 1872 字节长度，未链接时为空。参见 [基准工程](../examples/benchmark/README.md)。
 
+### 逐节拍调度记录
+
+`[kernel]` 的 `schedule_trace` 默认关闭。启用时预留 28,704 B 私有内核 RAM，记录前 1024 个 SysTick 及随后首次分派。需要 Standard、F407/G474/H743、MPU、正数主帧、固定节拍、主 SRAM，并关闭数据缓存及 `cycle_trace`。不合法组合报告 SS334。`ss test` 生成 `.ss/simulation/schedule.bin`，同时在报告中提供已提交前缀的计费与事件计数。`ss cycles` 在指定 CMSIS-DAP 时支持实板调度采集，默认只预演。详见[逐节拍复核](DISPATCH.md)。
+
 ### 显式时间假设
 
 `[kernel.latency]` 可整体省略。填写时十三项均为必填的非负整数，仅适用于采用周期 SysTick 的 Cortex-M 工程。以下按单位分组，可参考[示例](../examples/realtime/system.toml)及[推导过程](REALTIME.md)。

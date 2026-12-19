@@ -57,6 +57,12 @@ fn baseline(out: &Path) -> Fallible<Manifest> {
             return Err(format!("SS452 missing {required} fingerprint").into());
         }
     }
+    if record.simulation
+        && record.project.system.kernel.schedule_trace
+        && !record.files.contains_key("schedule.bin")
+    {
+        return Err("SS452 missing schedule.bin fingerprint".into());
+    }
     for (name, digest) in &record.files {
         let file =
             inputs::local(out, name).map_err(|_| format!("SS452 missing or redirected {name}"))?;
@@ -235,6 +241,17 @@ fn markdown(report: &Value) -> String {
             amount(&a["private_data_bss"])
         );
     }
+    if let Some(size) = image["schedule_trace"]["bytes"].as_u64() {
+        md += &format!("\n## 逐节拍调度记录\n\n内核预留 {size} B，最多记录 1024 个节拍。\n\n");
+        let log = &report["schedule_capture"];
+        if !log.is_null() {
+            md += &format!("仿真提交 {} 条，节拍后切换 {} 次。线程计费 {}，空闲或未计费 {}。\n\n超期 {}，预算耗尽 {}，周期释放 {}。仿真未测量硬件时间。\n\n",
+                log["count"],log["tick_switches"],log["thread_charges"],log["idle_or_uncharged"],
+                log["deadline_events"],log["exhaustion_events"],log["released_jobs"]);
+        } else {
+            md += "实板采样需要独立执行 ss cycles 并核对板上固件。\n\n";
+        }
+    }
     if let Some(stacks) = report["lean"]["mpu_stacks"]
         .as_array()
         .filter(|rows| !rows.is_empty())
@@ -272,6 +289,17 @@ fn markdown(report: &Value) -> String {
     }
     md+="真实硬件时间、实际栈峰值、编译器和实现精化尚未证明。没有正式 Protected 结论或第三方认证。报告字段含义见 SDK 的 docs/VERIFICATION.md。\n";
     md
+}
+
+fn read_schedule(p: &Project, out: &Path, sim: bool) -> Fallible<Value> {
+    if !sim || !p.system.kernel.schedule_trace {
+        return Ok(Value::Null);
+    }
+    let file = inputs::local(out, "schedule.bin")?;
+    if file.metadata()?.len() != 28704 {
+        return Err("SS456 simulation schedule dump length".into());
+    }
+    ss_verify::simulated_schedule(p, &fs::read(file)?)
 }
 
 pub(super) fn complete(
@@ -331,7 +359,8 @@ pub(super) fn complete(
     } else {
         Value::Null
     };
-    let report = json!({"project":b.p.system.name,"mcu":b.p.hardware.mcu,"mode":b.p.system.mode,"status":summary["status"],
+    let schedule = read_schedule(&b.p, out, b.sim)?;
+    let report = json!({"schedule_capture":schedule,"project":b.p.system.name,"mcu":b.p.hardware.mcu,"mode":b.p.system.mode,"status":summary["status"],
         "image":image,"timing":analysis::timing(&b.p),"toolchain":toolchain,"lean":proof,
         "contracts":contracts(&b.p),"impact":changes,"simulation":b.sim,"simulation_log":test,
         "hardware_verified":false,"verified_protected":false,"services":b.p.system.services,
@@ -430,6 +459,10 @@ pub(super) fn query(
     let image_report = fs::read(out.join("image.json"))?;
     if image != serde_json::from_slice::<serde_json::Value>(&image_report)? {
         return Err("SS456 post-link report differs from independent decode".into());
+    }
+    let capture = read_schedule(&project, &out, sim)?;
+    if read_json(&out.join("report.json"))?["schedule_capture"] != capture {
+        return Err("SS456 schedule report differs from independent decode".into());
     }
     let theorems = if protected || project.system.build.lean {
         Some(proof::recheck(root, &out, &project, sim)?)

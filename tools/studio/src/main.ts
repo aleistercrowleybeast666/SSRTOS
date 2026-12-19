@@ -494,6 +494,7 @@ function home() {
     m0plus: 'Cortex-M0+ Rust 通信',
     m33: 'Cortex-M33 浮点与栈下限',
     realtime: '周期任务与停止延迟',
+    partition: '时间分区与逐节拍记录',
     incremental: '独立分区变更验证',
   }
   const cards = s.catalog.templates

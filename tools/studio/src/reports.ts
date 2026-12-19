@@ -31,6 +31,7 @@ import {
   tools,
 } from './widgets'
 import { icon } from './icons'
+import { dispatchPanel } from './schedule'
 
 const run = (name: string) => () => s.command(name)
 const runButton = (label: string, command: string, iconName: string, primary = false) =>
@@ -323,6 +324,7 @@ export function verification() {
       ),
       reportPicker(),
     ),
+    dispatchPanel(r),
     realtimePanel(lean),
     lean?.mpu_stacks?.length
       ? panel(

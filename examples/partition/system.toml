@@ -1,0 +1,54 @@
+version = 1
+name = "partition"
+mode = "Standard"
+
+# Diagnostic workload. All three jobs deliberately overrun.
+[kernel]
+tick_hz = 500
+frame_ticks = 8
+mpu = true
+enforce_permissions = true
+schedule_trace = true
+
+[build]
+opt = "s"
+lto = false
+lean = true
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "first"
+sources = ["first.c"]
+flash_bytes = 8192
+ram_bytes = 8192
+budget_ticks = 3
+replenish_ticks = 8
+recovery = "resume"
+threads = [
+  { entry = "High_Run", priority = 2, stack_bytes = 2048, budget_ticks = 2, replenish_ticks = 8, period_ticks = 8, deadline_ticks = 2 },
+  { entry = "Low_Run", priority = 8, stack_bytes = 2048, period_ticks = 8, deadline_ticks = 3 },
+]
+
+[[apps]]
+name = "second"
+sources = ["second.c"]
+flash_bytes = 8192
+ram_bytes = 8192
+budget_ticks = 4
+replenish_ticks = 8
+recovery = "resume"
+threads = [
+  { entry = "Other_Run", priority = 4, stack_bytes = 2048, period_ticks = 8, deadline_ticks = 8 },
+]
+
+[[windows]]
+app = "first"
+start_ticks = 0
+length_ticks = 4
+
+[[windows]]
+app = "second"
+start_ticks = 4
+length_ticks = 4

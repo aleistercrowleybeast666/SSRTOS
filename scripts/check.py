@@ -55,6 +55,8 @@ def main():
     run("python", "tests/host/editor.py")
     run("python", "tests/host/platforms.py")
     run("python", "tests/host/guard_profiles.py", "--smoke")
+    run("python", "tests/host/partition_trace.py", "--check")
+    run("python", "tests/host/partition_trace.py")
     run("python", "tests/host/amp.py")
     run("python", "tests/host/esp.py")
     run("python", "tests/host/self_test.py")

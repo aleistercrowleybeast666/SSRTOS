@@ -12,11 +12,18 @@ use ss_kernel::{CoreState, Notification, Wake, NONE, NOTIFY_KEY};
 
 #[cfg(ss_apps)]
 mod apps;
+#[cfg(ss_schedule_trace)]
+mod dispatch_trace;
 #[cfg(ss_driver)]
 mod driver;
 #[cfg(ss_dynamic)]
 mod dynamic;
-#[cfg(any(ss_driver, ss_cache, ss_cycles))]
+#[cfg(any(
+    ss_driver,
+    ss_cache,
+    ss_cycles,
+    all(ss_schedule_trace, not(ss_simulation))
+))]
 mod io;
 #[cfg(ss_ipc)]
 mod ipc;
@@ -445,6 +452,8 @@ impl Runtime {
 extern "C" fn ss_arch_init() {
     #[cfg(ss_cycles)]
     profile::init();
+    #[cfg(ss_schedule_trace)]
+    dispatch_trace::init();
     #[cfg(ss_cache)]
     if ss_arm::cache::start(&mut io::Io, cfg!(ss_icache), cfg!(ss_dcache)).is_err() {
         fatal(0x850);
@@ -533,6 +542,8 @@ extern "C" fn ss_arch_switch(sp: usize, #[cfg(ss_mpu)] exc: u32) -> Restore {
     let next = rt.choose();
     #[cfg(ss_cycles)]
     profile::switched(before.0, before.1, rt.actual);
+    #[cfg(ss_schedule_trace)]
+    dispatch_trace::dispatched(rt.actual);
     next
 }
 #[no_mangle]
@@ -573,6 +584,8 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> Restore {
 extern "C" fn ss_arch_tick() {
     #[cfg(ss_cycles)]
     let before = profile::tick_entry();
+    #[cfg(ss_schedule_trace)]
+    let sample = dispatch_trace::entry();
     let rt = unsafe { &mut *RUNTIME.0.get() };
     #[cfg(ss_tickless)]
     let dt = {
@@ -591,7 +604,14 @@ extern "C" fn ss_arch_tick() {
     #[cfg(ss_service)]
     rt.service_tick(dt);
     #[cfg(ss_time)]
-    if rt.charge(dt).is_err() {
+    if rt
+        .charge(
+            dt,
+            #[cfg(ss_schedule_trace)]
+            sample,
+        )
+        .is_err()
+    {
         fatal(0x522);
     }
     #[cfg(all(ss_cycles, ss_time))]

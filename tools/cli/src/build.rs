@@ -138,7 +138,7 @@ impl Builder {
             stacks = 0;
         }
         declarations += &super::gen::timing(&self.p);
-        if sys.kernel.cycle_trace && !self.sim {
+        if (sys.kernel.cycle_trace && !self.sim) || sys.kernel.schedule_trace {
             declarations += &format!("const CYCLE_HZ:u32={};\n", hw.cpu_hz);
         }
         let cycles = hw.cpu_hz / sys.kernel.tick_hz;
@@ -321,6 +321,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::timed(&self.p), "ss_time"),
                 (self.p.system.kernel.tickless, "ss_tickless"),
                 (!self.sim && self.p.system.kernel.cycle_trace, "ss_cycles"),
+                (self.p.system.kernel.schedule_trace, "ss_schedule_trace"),
                 (super::gen::drivers(&self.p), "ss_driver"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
                 (super::gen::qspi(&self.p), "ss_qspi"),

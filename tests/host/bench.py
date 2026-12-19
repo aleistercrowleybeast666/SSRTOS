@@ -13,6 +13,7 @@ sys.path.insert(0, str(HARDWARE))
 import guard
 import prepare
 import swd
+import schedule_trace
 
 
 def rejects(fn):
@@ -52,9 +53,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
-        ("h743zi", ["boot", "core", "soak", "realtime", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
+        ("f407ve", ["boot", "core", "soak", "realtime", "partition", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "soak", "realtime", "partition", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
+        ("h743zi", ["boot", "core", "soak", "realtime", "partition", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -66,7 +67,7 @@ def check_projects(folder):
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
             if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case in ("benchmark", "dma", "realtime", "frames", "blocks", "events"):
+            if case in prepare.GUARD or case in ("benchmark", "dma", "realtime", "partition", "frames", "blocks", "events"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
@@ -92,6 +93,10 @@ def check_projects(folder):
                 dev, = hardware["devices"]
                 assert dev["name"] == "USART2" and dev["dma"] and dev["settings"]["internal_test"] == 1
                 assert hardware.get("dcache", False) == (board == "h743zi")
+            if case == "partition":
+                assert system["kernel"]["schedule_trace"] and system["kernel"]["mpu"]
+                assert not hardware.get("dcache") and not hardware.get("devices")
+                assert system["name"] == "bench_partition"
             if case == "events":
                 assert system["apps"][0]["sources"] == ["source.c","consumers.rs"]
                 assert sum(len(o.get("links", [])) for o in system["apps"][0]["ipc"]) == 7
@@ -143,6 +148,11 @@ def check_archive():
             for name in first:
                 assert (second[name] - first[name]) & 0xffffffff == observed["delta"][name] > 0
         case = observed.get("test")
+        if case == "bench_partition":
+            hz = 64_000_000 if model == "STM32H743ZIT6" else 16_000_000
+            check = schedule_trace.replay(observed, hz, simulated=False)
+            assert check["deadline_events"] == check["exhaustion_events"] == 384
+            assert check["tick_switches"] == 512 and observed["halted_for_sampling"]
         if case == "bench_events":
             assert observed["links"] == 7 and observed["consume_before_waitset"] and observed["aggregate"]
             assert observed["delta"]["deliveries"] == observed["delta"]["rounds"] * 2

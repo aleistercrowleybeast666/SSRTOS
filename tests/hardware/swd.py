@@ -392,7 +392,8 @@ def application_symbol(out, folder, image, application, name, length):
 
 def cycle_plan(model, address, length, segments, finish):
     device = DEVICES[model]
-    # This bench is only used on an idle, already-booted application.
+    # Capture an already-booted application. This briefly halts the target,
+    # so only the complete, pre-halt prefix contributes timing samples.
     held = [*identity(model), f"dump_image capture.bin {address:#x} {length}",
             'echo [format "SS_CLOCK %08x %08x %08x %08x" [ss_read 0xe000ed08 32] '
             '[ss_read 0xe000e014 32] [ss_read 0xe000ed28 32] '

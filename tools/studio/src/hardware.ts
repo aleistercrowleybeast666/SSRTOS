@@ -523,6 +523,7 @@ function defaults() {
       recovery: true,
       enforce_permissions: true,
       cycle_trace: false,
+      schedule_trace: false,
     })
     Object.assign(sys.build, { opt: '0', lto: false, lean: true, impact: true })
     if (!sys.kernel.frame_ticks && !sys.windows.length) {
@@ -653,6 +654,7 @@ export function kernel() {
           field('同级时间片', k, 'quantum_ticks', { unit: 'tick' }),
         ),
         toggle('空闲节拍抑制', k, 'tickless', '只在可预知的下一事件前抑制节拍', {
+          render: true,
           disabled: experimental && !k.tickless,
         }),
         toggle(
@@ -661,13 +663,34 @@ export function kernel() {
           'cycle_trace',
           'F407、G474 或 H743 的 Standard 工程，使用 MPU、固定节拍和主 SRAM，禁用数据缓存。仿真自动排除。',
           {
+            render: true,
             disabled:
               !k.cycle_trace &&
               (p ||
+                !!k.schedule_trace ||
                 !['f407', 'g474', 'h743'].includes(profile().driver) ||
                 model().hardware.dcache ||
                 model().hardware.ram_bank !== 'Main' ||
                 !k.mpu ||
+                !!k.tickless),
+          },
+        ),
+        toggle(
+          '逐节拍调度记录',
+          k,
+          'schedule_trace',
+          '记录前 1024 个节拍的计费、超期和分派，固定占用 28,704 B 内核 RAM。需主帧与 MPU，和 DWT 周期采样二选一。',
+          {
+            render: true,
+            disabled:
+              !k.schedule_trace &&
+              (p ||
+                !!k.cycle_trace ||
+                !['f407', 'g474', 'h743'].includes(profile().driver) ||
+                model().hardware.dcache ||
+                model().hardware.ram_bank !== 'Main' ||
+                !k.mpu ||
+                !k.frame_ticks ||
                 !!k.tickless),
           },
         ),
@@ -677,6 +700,7 @@ export function kernel() {
       '隔离与恢复',
       stack(
         toggle('MPU 内存保护', k, 'mpu', '启用应用独立链接与非特权运行', {
+          render: true,
           disabled: p || !profile().mpu,
         }),
         toggle(

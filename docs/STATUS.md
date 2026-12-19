@@ -223,3 +223,7 @@ Cortex-R5（RealView EB 代理）、R52（AN536）、RV32IMAC 和 RV64IMAC（vir
 ## B11 · G474 和 H743 开发构建、隔离台架与分目标工具链复核
 
 F407VE、G474RC 与 H743ZI 的 memory、device、recovery、timing 共 12 个目标开发映像和 10 个模拟映像通过构建和独立复核。每项分别重放 110、104、107、110 条 Lean 定理。G474 和 H743 的 TIM1 外设在代理机上预期拒绝 SS512。新增 [guard_profiles 检查](../tests/host/guard_profiles.py)，复查应用栈、芯片地址、编译参数、库摘要和错误配置。三系列 BSP、M7 MPU、增量构建、开发版限制、13 个编辑页和 WebView2 159 通过。此前的 F407 隔离实测仍保留。G474 与 H743 的新隔离实测待连续运行结束，状态保持 PROTECTED_DEV_UNVERIFIED。下一步在真实调度路径采集逐节拍数据。
+
+## R9 · 完整固件逐节拍复核与可交互调度记录
+
+实现可裁剪的 SSP1 记录器、独立复核与调度图。F407VE、G474RC、H743ZI 的 Standard 例程各通过 QEMU 1024 拍、98 条配置和模型定理，每份记录含 512 次切换、384 次故意超期。离线重放三份完整归档，并对每种配置执行 83 项负测、前缀与计数器回卷检查。SSDispatch 新增 17 条 Lean 定理。F407VE 此示例开启采样增加 RAM 28704 B 和 Flash 616 B。SSC1 兼容回归、Edge 13 页、原生 WebView2 与 VS Code 通过。未声称机器码级时限证明或 WCET，三块实板仍在独立长测，SSP1 上板待后续。见 [调度记录](DISPATCH.md)。

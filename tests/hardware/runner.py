@@ -16,6 +16,7 @@ import tomllib
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard
 import samples
+import schedule_trace
 import swd
 
 TARGETS = {"STM32F407VGT6": "stm32f4x", "STM32F103C8T6": "stm32f1x",
@@ -147,9 +148,13 @@ def main():
            "-c", "adapter speed 1000"]
     if dap:
         cmd = swd.interface(serial) + ["-f", "target/" + target + ".cfg", "-c", "adapter speed 1000"]
+    schedule = system["kernel"].get("schedule_trace", False)
     if args.action == "cycles":
-        if model not in swd.DEVICES or system["mode"] != "Standard" or not system["kernel"].get("cycle_trace"):
-            raise SystemExit("SS725 cycle tracing requires an enabled Standard M4/M7 profile")
+        if (model not in swd.DEVICES or system["mode"] != "Standard"
+                or schedule == system["kernel"].get("cycle_trace", False)):
+            raise SystemExit("SS725 select one Standard M4/M7 trace option")
+        if schedule and not dap:
+            raise SystemExit("SS725 select CMSIS-DAP for schedule traces")
         cmd += ["-c", "gdb port disabled", "-f", "capture.cfg"]
     elif args.action == "flash":
         if dap:
@@ -235,14 +240,15 @@ def main():
                 return
         if args.action == "cycles":
             if dap:
-                area = image["cycle_trace"]
-                if area["bytes"] != samples.LENGTH:
+                area = image["schedule_trace" if schedule else "cycle_trace"]
+                size = schedule_trace.LENGTH if schedule else samples.LENGTH
+                if not area or area["bytes"] != size:
                     raise ValueError("unexpected linked trace ABI")
                 segments = swd.flash_ranges(raw, model, hw["flash_bytes"])
                 finish = None
-                if system["name"] == "benchmark":
+                if not schedule and system["name"] == "benchmark":
                     finish = swd.application_symbol(out, folder, image, "bench", "s_bench_finish", 4)
-                plan = swd.cycle_plan(model, area["address"], samples.LENGTH, segments, finish)
+                plan = swd.cycle_plan(model, area["address"], size, segments, finish)
             else:
                 if not model.startswith("STM32F407"):
                     raise SystemExit("SS725 select CMSIS-DAP for this chip")
@@ -261,7 +267,10 @@ def main():
             else:
                 subprocess.run(cmd, cwd=tmp, check=True, stdout=sys.stderr)
                 status = {}
-            capture = samples.compare(folder, segments, hw["cpu_hz"])
+            if schedule:
+                capture = schedule_trace.compare(folder, segments, hw, resolved["system"])
+            else:
+                capture = samples.compare(folder, segments, hw["cpu_hz"])
             capture.update(model=model, matched_elf=True, **status)
             if dap and finish is not None:
                 capture.update(result="PASS" if capture["all_slots_filled"] else "PARTIAL")

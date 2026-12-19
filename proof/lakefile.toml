@@ -27,3 +27,6 @@ name = "SSEvents"
 
 [[lean_lib]]
 name = "SSFrame"
+
+[[lean_lib]]
+name = "SSDispatch"

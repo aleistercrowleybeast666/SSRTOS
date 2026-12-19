@@ -6,6 +6,8 @@ mod bare;
 mod esp;
 mod hex;
 mod image;
+mod schedule;
+pub use schedule::simulated_schedule;
 mod tables;
 use image::Image;
 use serde_json::{json, Value};
@@ -114,6 +116,28 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             )?;
         }
     }
+    let trace = if s.kernel.schedule_trace {
+        let (address, bytes) = main.allocation("ss_arch_schedule_samples")?;
+        check(
+            bytes == 32 + 1024 * 28
+                && address.is_multiple_of(4)
+                && address >= ram_base
+                && address
+                    .checked_add(bytes)
+                    .is_some_and(|v| v <= kernel_limit - msp),
+            "schedule sample allocation outside kernel RAM",
+        )?;
+        Some(
+            json!({"address":address,"bytes":bytes,"format":"SSP1","capacity":1024,
+            "row_bytes":28,"hardware_verified":false,"samples_cycles":!sim}),
+        )
+    } else {
+        check(
+            main.symbol("ss_arch_schedule_samples").is_err(),
+            "unexpected schedule sampler",
+        )?;
+        None
+    };
     let cycles = if s.kernel.cycle_trace && !sim {
         let (address, bytes) = main.allocation("ss_arch_cycle_samples")?;
         check(
@@ -368,7 +392,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "cycle_trace":cycles,"dma_staging":dma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
+        "schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_verified":false},
         "simulation":sim,"verified_protected":false
     }))

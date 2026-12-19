@@ -97,3 +97,7 @@ ss observe target/boards/f407ve-realtime --adapter cmsis-dap --seconds 3
 ```
 
 实际连接需指定经过确认的 `--probe`、`--confirm MCU@板名` 和 `--execute`。观测用应用 ELF 中的报告符号，按 40 tick 帧距检查先后两次发布的作业序号、完成标记、时限和预算。仿真终点在第 16 轮，实际固件持续循环。此检查不使用 GPIO，不验证声明的周期成本或外部响应时间。另见[时间契约](../../docs/REALTIME_TARGETS.md)。
+
+### 逐节拍记录
+
+专用工程 `partition` 的三个不主动让出 CPU 的线程在两个应用中运行。F407VE、G474RC 和 H743ZI 均不占用外部引脚，应用刻意超期。运行 `python tests/hardware/prepare.py 板名 partition` 后构建、复核，并按前述受控步骤烧录。标称 500 Hz 下填满 1024 个样本需 2.048 s。应留出启动余量，采集太早时会拒绝不完整记录。`ss cycles 目录 --adapter cmsis-dap` 只预演，实际加上对应确认参数时会短暂停核，读取 SSP1 后恢复。核对目标映像、计费、分派和事件顺序，测量定义见[逐节拍记录](../../docs/DISPATCH.md)。

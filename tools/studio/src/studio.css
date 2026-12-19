@@ -741,9 +741,14 @@ input[type='checkbox'] {
 .toggle input {
   position: absolute;
   opacity: 0;
-  right: 6px;
+  right: 0;
+  margin: 0;
+  width: 33px;
+  height: 19px;
+  cursor: inherit;
 }
 .toggle i {
+  pointer-events: none;
   display: inline-block;
   flex: none;
   width: 33px;
@@ -1750,5 +1755,102 @@ dialog .tools {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+/* Bounded tick viewer. The thread name and event letters carry the same
+   information as the color strips, including in high-contrast mode. */
+.trace-legend,
+.trace-key,
+.trace-step span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.trace-legend {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font: 12px var(--mono);
+}
+.trace-key {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.trace-key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.trace-strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  min-width: 0;
+}
+.trace-step {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: 12px var(--mono);
+}
+.trace-step:hover {
+  background: var(--bg);
+}
+.trace-step[aria-pressed='true'] {
+  background: var(--wash);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.trace-step i {
+  height: 5px;
+  border-radius: 2px;
+}
+.trace-step b {
+  margin-right: auto;
+}
+.trace-step em {
+  font: 11px 'Microsoft YaHei UI', sans-serif;
+  color: var(--err);
+}
+.trace-step strong {
+  font-weight: normal;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.trace-selection {
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--bg);
+}
+.trace-selection dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 8px 0 0;
+}
+.trace-selection dt {
+  font-size: 12px;
+  color: var(--dim);
+}
+.trace-selection dd {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+  font: 13px var(--mono);
+}
+@media (max-width: 1090px) {
+  .trace-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .trace-strip,
+  .trace-selection dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -44,7 +44,11 @@ impl Runtime {
 
     /// Tick-sampled accounting, including time spent in the interrupted
     /// thread's system calls. This does not establish a physical stop bound.
-    pub(super) fn charge(&mut self, dt: Tick) -> Ss {
+    pub(super) fn charge(
+        &mut self,
+        dt: Tick,
+        #[cfg(ss_schedule_trace)] sample: Option<(u32, u32)>,
+    ) -> Ss {
         let id = self.actual;
         let running = if id != IDLE && self.time.schedule.eligible() & (1 << id) != 0 {
             Some(id)
@@ -52,6 +56,14 @@ impl Runtime {
             None
         };
         let events = self.time.schedule.advance(running, dt)?;
+        #[cfg(ss_schedule_trace)]
+        dispatch_trace::charged(
+            sample,
+            self.core.now().wrapping_add(dt),
+            id,
+            running,
+            events,
+        );
         if events.thread_exhausted || events.app_exhausted {
             self.time.exhausted = Some((id, events.app_exhausted));
         }
