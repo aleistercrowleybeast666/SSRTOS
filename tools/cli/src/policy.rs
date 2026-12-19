@@ -127,6 +127,19 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
         )
         .into());
     }
+    if p.chip()?.bare() {
+        let cc = p
+            .system
+            .apps
+            .iter()
+            .any(|a| a.sources.iter().any(|s| s.ends_with(".c")));
+        let objcopy = text(&super::bare::objcopy()?);
+        return Ok(json!({"policy":"experimental-standard","tools":{
+            "rustc":command("rustc",&["-vV"])?,"objcopy":command(&objcopy,&["--version"])?,
+            "gcc":if cc {Some(command("riscv32-esp-elf-gcc",&["--version"])?)} else {None},
+            "qemu":if sim{Some(command("qemu-system-riscv32",&["--version"])?)}else{None}},
+            "environment_keys":overrides}));
+    }
     let versions = json!({
         "rustc":command("rustc",&["-vV"])?,
         "gcc":command("arm-none-eabi-gcc",&["--version"])?.lines().next(),

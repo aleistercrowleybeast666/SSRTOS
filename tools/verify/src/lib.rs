@@ -1,6 +1,7 @@
 //! Post-link verifier. Reads the two source TOMLs and executable files.
 //! Does not trust a build summary, generated Rust, linker map or compiler log.
 #![forbid(unsafe_code)]
+mod bare;
 mod hex;
 mod image;
 mod tables;
@@ -52,6 +53,9 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let s = &p.system;
     let protected = s.mode == Mode::Protected;
     let chip = p.chip()?;
+    if chip.bare() {
+        return bare::inspect(&p, out, sim);
+    }
     let map = chip.memory(sim, hw.ram_bank);
     let flash_base = map.flash;
     let flash_end = flash_base + hw.flash_bytes;

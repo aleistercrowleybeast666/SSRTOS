@@ -42,6 +42,9 @@ impl Builder {
         }
         let _lock = super::output::lock(&dir)?;
         let p = Project::read(&dir)?;
+        if !sim && !generate_only && p.chip()?.driver == "rvvirt" {
+            return Err("SS531 QEMU_RV32_VIRT is simulation-only, use ss test".into());
+        }
         if !sim
             && dir.starts_with(root.join("tests/simulation"))
             && (p.system.mode != Mode::Protected || dev)
@@ -54,7 +57,7 @@ impl Builder {
         if dev && p.system.mode != Mode::Protected {
             return Err("SS406 --protected-dev requires mode Protected".into());
         }
-        if sim && p.chip()?.driver != "f407" && super::gen::drivers(&p) {
+        if sim && p.chip()?.driver != "f407" && !p.chip()?.bare() && super::gen::drivers(&p) {
             return Err("SS512 this CPU proxy cannot execute the configured peripheral IP".into());
         }
         let profile = if generate_only {
@@ -79,6 +82,9 @@ impl Builder {
         })
     }
     pub fn generate(&self) -> Fallible<()> {
+        if self.p.chip()?.bare() {
+            return super::bare::generate(self);
+        }
         let sys = &self.p.system;
         let hw = &self.p.hardware;
         write_json(&self.out.join("resolved.json"), &self.p)?;
@@ -244,6 +250,28 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             "-o".into(),
             format!("lib{name}.{}", if runtime { "a" } else { "rlib" }),
         ];
+        if runtime && chip.bare() {
+            let kind = flags
+                .iter_mut()
+                .find(|s| s.as_str() == "--crate-type=staticlib")
+                .unwrap();
+            *kind = "--crate-type=bin".into();
+            *flags.last_mut().unwrap() = "firmware.elf".into();
+            flags.extend([
+                "-Crelocation-model=static".into(),
+                "-Clink-arg=-Tlink.ld".into(),
+                "-Clink-arg=--no-relax".into(),
+                "-Clink-arg=--threads=1".into(),
+                "-Clink-arg=-Map=firmware.map".into(),
+            ]);
+            for (ai, a) in self.p.system.apps.iter().enumerate() {
+                for (si, path) in a.sources.iter().enumerate() {
+                    if path.ends_with(".c") {
+                        flags.push(format!("-Clink-arg=user_{ai}_{si}.o"));
+                    }
+                }
+            }
+        }
         if chip.cpu == "cortex-m7" {
             flags.push("-Ctarget-cpu=cortex-m7".into());
         }
@@ -315,6 +343,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         Ok(())
     }
     pub fn compile(&mut self) -> Fallible<Value> {
+        if self.p.chip()?.bare() {
+            return super::bare::compile(self);
+        }
         let toolchain = super::policy::inspect(&self.root, &self.dir, &self.p, self.sim)?;
         write_json(&self.out.join("toolchain.json"), &toolchain)?;
         let proof = if self.p.system.build.lean || self.p.system.mode == Mode::Protected {
@@ -540,7 +571,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     }
                 } else {
                     if !sdk_built {
-                        self.rust("ss", &root.join("sdk/rust/src/lib.rs"), &[], false)?;
+                        self.rust("ss", &root.join("sdk/rust/src/lib.rs"), &["ss_core"], false)?;
                         sdk_built = true;
                     }
                     self.rust(&name, &source, &["ss"], false)?;
@@ -630,6 +661,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
     }
 
     pub fn simulate(&self) -> Fallible<String> {
+        if self.p.chip()?.bare() {
+            return super::bare::simulate(self);
+        }
         // Semihosting is intentionally restricted to the built-in fixtures.
         if !self.sim {
             return Err("SS506 simulation build required".into());

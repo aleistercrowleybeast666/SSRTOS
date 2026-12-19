@@ -98,6 +98,7 @@ pub(super) fn capture(root: &Path, dir: &Path, sim: bool) -> Fallible<Inputs> {
     for path in [
         "core",
         "kernel",
+        "multicore",
         "app",
         "comm",
         "driver",

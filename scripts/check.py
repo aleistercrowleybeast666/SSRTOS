@@ -27,6 +27,7 @@ def main():
     cli = ROOT / "target/debug/ss"
     run("python", "tests/host/editor.py")
     run("python", "tests/host/platforms.py")
+    run("python", "tests/host/amp.py")
     run(cli, "build", "examples/minimal")
     decoder = ROOT / "target" / ("max6675.exe" if os.name == "nt" else "max6675")
     run("gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Iexamples/driver",

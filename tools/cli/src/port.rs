@@ -43,8 +43,15 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
     let mut missing = Vec::<String>::new();
     let mut candidates = vec!["core", "kernel", "comm", "app", "sdk/c", "sdk/rust"];
     if let Some(c) = chip {
-        candidates.push("arch/arm");
-        candidates.push("platform/stm32");
+        if c.driver == "rvvirt" {
+            candidates.extend(["arch/riscv", "platform/virt", "multicore"]);
+            missing.push(
+                "QEMU-only shared memory and CLINT, no physical board or wireless component".into(),
+            );
+        } else {
+            candidates.push("arch/arm");
+            candidates.push("platform/stm32");
+        }
         if !c.mpu {
             missing.push("MPU isolation unavailable".into())
         }
@@ -148,7 +155,11 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
         return Err("SS630 invalid MCU or port level".into());
     }
     let mut hw = if let Some(chip) = chip::profile(part) {
-        chip.reference("Reference-HSI")
+        chip.reference(if chip.bare() {
+            "Experimental"
+        } else {
+            "Reference-HSI"
+        })
     } else {
         Hardware {
             version: 1,
@@ -169,7 +180,15 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
     };
     hw.external.insert("port.level".into(), level.into());
     let dir = args.dir();
-    project::create(root, dir, "minimal")?;
+    project::create(
+        root,
+        dir,
+        if part == "QEMU_RV32_VIRT" {
+            "amp"
+        } else {
+            "minimal"
+        },
+    )?;
     let dir = dir.canonicalize()?;
     fs::write(dir.join("hardware.toml"), toml::to_string_pretty(&hw)?)?;
     let inspection = inspect(root, &dir, None)?;

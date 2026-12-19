@@ -15,6 +15,29 @@ extern "C" {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(transparent)]
 pub struct Error(pub i32);
+pub use ss_core::{SsResult, FOREVER, INVALID_ID, MAX_INTERVAL};
+impl Error {
+    pub const INVALID: Self = Self(SsResult::Invalid as i32);
+    pub const FULL: Self = Self(SsResult::Full as i32);
+    pub const EMPTY: Self = Self(SsResult::Empty as i32);
+    pub const TIMEOUT: Self = Self(SsResult::Timeout as i32);
+    pub const DENIED: Self = Self(SsResult::Denied as i32);
+    pub const BUSY: Self = Self(SsResult::Busy as i32);
+    pub const STALE: Self = Self(SsResult::Stale as i32);
+    pub const STATE: Self = Self(SsResult::State as i32);
+    pub const OVERFLOW: Self = Self(SsResult::Overflow as i32);
+    pub const CONTEXT: Self = Self(SsResult::Context as i32);
+    pub const FAULT: Self = Self(SsResult::Fault as i32);
+    pub const UNSUPPORTED: Self = Self(SsResult::Unsupported as i32);
+    pub const EXHAUSTED: Self = Self(SsResult::Exhausted as i32);
+    pub const OWNER_DIED: Self = Self(SsResult::OwnerDied as i32);
+    pub const PARTIAL: Self = Self(SsResult::Partial as i32);
+    pub const DEADLOCK: Self = Self(SsResult::Deadlock as i32);
+    pub const CANCELLED: Self = Self(SsResult::Cancelled as i32);
+    pub const WOULD_BLOCK: Self = Self(SsResult::WouldBlock as i32);
+    pub const EXPIRED: Self = Self(SsResult::Expired as i32);
+    pub const IO: Self = Self(SsResult::Io as i32);
+}
 pub type Result<T = ()> = core::result::Result<T, Error>;
 fn checked(status: i32) -> Result {
     if status == 0 {
@@ -251,7 +274,7 @@ pub mod driver {
         }
         pub fn fdcan_send(self, id: u16, data: &[u8]) -> Result {
             if data.len() > 64 {
-                return Err(super::Error(-1));
+                return Err(super::Error::INVALID);
             }
             let mut local = [0u8; 64];
             local[..data.len()].copy_from_slice(data);

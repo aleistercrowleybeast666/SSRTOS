@@ -1,0 +1,111 @@
+//! Independent RV32 verifier. Read the actual task descriptors and load
+//! addresses, never the generated bindings or cpu.json.
+use super::*;
+use object::Architecture;
+
+pub(super) fn inspect(p: &Project, out: &Path, simulation: bool) -> Result<Value> {
+    let s = &p.system;
+    let h = &p.hardware;
+    let chip = p.chip()?;
+    check(
+        chip.driver == "rvvirt" && simulation && s.mode == Mode::Standard,
+        "invalid RV32 profile",
+    )?;
+    let code = chip.flash..chip.flash + h.flash_bytes;
+    let ram = chip.ram..chip.ram + h.ram_bytes;
+    let kernel_stacks = 16_384 * u32::from(chip.cores());
+    let bottom = ram.end - kernel_stacks;
+    let elf = fs::read(out.join("firmware.elf"))?;
+    let main = Image::read_for(&elf, code.clone(), ram.start..bottom, Architecture::Riscv32)?;
+    check(
+        main.entry == code.start && main.symbol("_start")? == code.start,
+        "RV32 boot",
+    )?;
+    let text = main.section(".text")?;
+    let start = main.address(".text")?;
+    let end = start + text.len() as u32;
+    let trap = main.symbol("ss_arch_trap_entry")?;
+    check(
+        start == main.entry && (start..end).contains(&trap) && trap.is_multiple_of(4),
+        "RV32 trap vector",
+    )?;
+    check(
+        main.symbol("__kernel_top")? == ram.end && main.symbol("__kernel_bottom")? == bottom,
+        "RV32 private kernel stacks",
+    )?;
+    let config = main.section(".ss_config")?;
+    let total = s.apps.iter().map(|a| a.threads.len()).sum::<usize>();
+    check(
+        config.len() == 44
+            && &config[..8] == b"SSRV3201"
+            && config[8..12]
+                == [
+                    u8::from(simulation),
+                    chip.cores(),
+                    total as u8,
+                    s.apps.len() as u8,
+                ]
+            && config[12..] == Sha256::digest(serde_json::to_vec(p)?)[..],
+        "RV32 embedded configuration differs",
+    )?;
+    let descriptors = main.section(".ss_tasks")?;
+    check(descriptors.len() == total * 16, "RV32 thread table size")?;
+    let base = main.symbol("__stacks_start")?;
+    let limit = main.symbol("__stacks_end")?;
+    check(
+        base >= ram.start
+            && base.is_multiple_of(16)
+            && limit <= bottom
+            && limit > base
+            && main.address(".stacks")? == base
+            && main.symbol("__boot_word")?.checked_add(16) == Some(base),
+        "RV32 stack extent",
+    )?;
+    let (mut count, mut offset) = (0, 0u32);
+    let mut apps = Vec::new();
+    for (index, a) in s.apps.iter().enumerate() {
+        let before = offset;
+        let mut tasks = Vec::new();
+        for t in &a.threads {
+            let d = &descriptors[count * 16..][..16];
+            let entry = word(d, 0);
+            check(
+                (start..end).contains(&entry)
+                    && entry & 1 == 0
+                    && main.symbol(&t.entry)? == entry
+                    && word(d, 4) == offset
+                    && word(d, 8) == t.stack_bytes
+                    && d[12..] == [index as u8, a.cpu, t.priority, u8::from(t.notify)],
+                "RV32 thread binding",
+            )?;
+            tasks.push(json!({"name":t.entry,"entry":entry,"cpu":a.cpu,"base":base+offset,"bytes":t.stack_bytes,"peak":null}));
+            offset += t.stack_bytes;
+            count += 1;
+        }
+        apps.push(json!({"name":a.name,"cpu":a.cpu,"stack_reservation":offset-before,"threads":tasks,
+            "flash_image_bytes":null,"private_data_bss":null,"heap":0,"dynamic_stacks":0,"ipc_queue_payload":0}));
+    }
+    let idle = u32::from(chip.cores()) * 512;
+    check(
+        limit - base == offset + idle && main.ram >= offset + idle,
+        "RV32 user and idle stack layout",
+    )?;
+    let bin = fs::read(out.join("firmware.bin"))?;
+    check(main.expected == bin, "RV32 binary differs from ELF")?;
+    let hex_file = fs::read_to_string(out.join("firmware.hex"))?;
+    hex::verify(&hex_file, code.start, &bin, &main.present, main.entry)?;
+    let programmed = main.present.iter().filter(|&&v| v).count();
+    Ok(
+        json!({"outcome":"IMAGE_CONSISTENT","simulation":simulation,"cpu":chip.cpu,"cores":chip.cores(),"interrupts":0,
+        "entry":main.entry,"fpu":null,"trap":trap,"applications":apps,"segments":main.spans,"ram_bank":"QEMU RAM",
+        "elf_sha256":hash(&elf),"bin_sha256":hash(&bin),"hex_sha256":hash(hex_file.as_bytes()),
+        "configuration_sha256":hash(&serde_json::to_vec(p)?),
+        "flash":{"base":code.start,"capacity":h.flash_bytes,"programmed_bytes":programmed,
+            "kernel_limit":code.end,"raw_bin_bytes":bin.len(),"padding_bytes":bin.len()-programmed,
+            "simulated_code_memory":true,"headroom_before_partitions":h.flash_bytes as usize-bin.len()},
+        "ram":{"base":ram.start,"capacity":h.ram_bytes,"loaded_or_reserved":main.ram+kernel_stacks,
+            "kernel_headroom":bottom-limit,"thread_stacks":offset,"idle_stack":idle,"application_partitions":0,
+            "msp":kernel_stacks,"compiler_layout":{"runtime":main.ram-offset-idle,"stacks":offset+idle,"services":0}},
+        "trusted_machine_mode":true,"hardware_verified":false,"verified_protected":false}),
+    )
+}

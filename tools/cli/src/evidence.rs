@@ -158,6 +158,11 @@ fn markdown(report: &Value) -> String {
         }
     );
     md+=&format!("|资源|字节|\n|---|---:|\n|Flash 编程内容|{}|\n|BIN（包含填充）|{}|\n|RAM 装载与预留|{}|\n|异常栈|{}|\n|应用线程栈合计|{}|\n|运行时结构体|{}|\n|其中系统服务|{}|\n\n",flash["programmed_bytes"],flash["raw_bin_bytes"],ram["loaded_or_reserved"],ram["msp"],ram["thread_stacks"],ram["compiler_layout"]["runtime"],ram["compiler_layout"]["services"]);
+    if flash["simulated_code_memory"] == true {
+        md = md
+            .replace("Flash 编程内容", "仿真代码与常量")
+            .replace("运行时结构体", "栈以外的可写段");
+    }
     let cache = &image["cache"];
     md += &format!(
         "处理器 {}，外部中断向量 {} 个。Flash 基址 `0x{:08X}`，RAM 基址 `0x{:08X}`，硬件选区 {}。\n\n",
@@ -165,6 +170,22 @@ fn markdown(report: &Value) -> String {
         flash["base"].as_u64().unwrap_or_default(), ram["base"].as_u64().unwrap_or_default(),
         image["ram_bank"].as_str().unwrap_or("unknown")
     );
+    if image["cores"].as_u64().unwrap_or_default() > 1 {
+        md = md.replace("Flash 基址", "代码基址");
+        md += "## 静态分核\n\n|应用|CPU|线程|栈起点|\n|---|---:|---|---|\n";
+        for a in image["applications"].as_array().unwrap() {
+            for t in a["threads"].as_array().unwrap() {
+                md += &format!(
+                    "|{}|{}|{}|`0x{:08X}`|\n",
+                    a["name"].as_str().unwrap(),
+                    a["cpu"],
+                    t["name"].as_str().unwrap(),
+                    t["base"].as_u64().unwrap()
+                );
+            }
+        }
+        md+="\n静态分核，禁止迁移。该代理使用共享一致内存与 CLINT。未启用无线组件。未建立物理总线、原子重试、核间中断与 DMA 干扰上界。\n\n";
+    }
     if cache["instruction_requested"] == true || cache["data_requested"] == true {
         md += &format!(
             "配置 I-Cache {}，D-Cache {}。{}。\n\n",
@@ -382,7 +403,7 @@ pub(super) fn query(
         None
     };
     Ok(
-        json!({"project":project.system.name,"status":if protected{"PROTECTED_DEV_UNVERIFIED"}else{"STANDARD"},
+        json!({"project":project.system.name,"status":if protected{"PROTECTED_DEV_UNVERIFIED"}else if project.chip()?.bare(){"STANDARD_EXPERIMENTAL"}else{"STANDARD"},
         "image":image["outcome"],"bin_sha256":image["bin_sha256"],"elf_sha256":image["elf_sha256"],"files_checked":old.files.len(),"lean_theorems":theorems,
         "simulation":sim,"verified_protected":false,"hardware_verified":false}),
     )

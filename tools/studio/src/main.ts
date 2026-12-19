@@ -9,6 +9,7 @@ import {
   pageName,
   pages,
   protectedMode,
+  profile,
   showError,
   state as s,
 } from './state'
@@ -552,12 +553,16 @@ function header() {
             title: '保存配置 (Ctrl+S)',
           }),
           btn('校验', () => command('validate'), { icon: 'check', id: 'validate' }),
-          btn(protectedMode() ? '构建开发版' : '构建', () => command('build'), {
-            icon: 'run',
-            kind: 'primary',
-            id: 'quick-build',
-            title: '构建固件 (Ctrl+Shift+B)',
-          }),
+          btn(
+            profile().simulation_only ? '运行仿真' : protectedMode() ? '构建开发版' : '构建',
+            () => command(profile().simulation_only ? 'test' : 'build'),
+            {
+              icon: 'run',
+              kind: 'primary',
+              id: 'quick-build',
+              title: '构建固件 (Ctrl+Shift+B)',
+            },
+          ),
         )
       : tag('V0.1 · ' + s.host)
   }</header>`
@@ -652,7 +657,7 @@ async function start() {
       }
       if (e.key.toLowerCase() === 'b' && e.shiftKey) {
         e.preventDefault()
-        void command('build')
+        void command(profile().simulation_only ? 'test' : 'build')
       }
     }
     if (e.key === 'Escape' && s.wireSource) {

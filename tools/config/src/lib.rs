@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+mod bare;
 pub mod chip;
 mod diagnostics;
 pub mod hardware;

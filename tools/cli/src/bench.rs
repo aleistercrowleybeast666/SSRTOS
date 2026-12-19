@@ -19,6 +19,9 @@ pub(super) fn run(root: &Path, action: &str, list: &[String], structured: bool) 
     let args = Args::parse(list, &["--execute", "--protected-dev"], options, 0, 1)?;
     let dir = args.dir().canonicalize()?;
     let p = Project::read(&dir)?;
+    if p.chip()?.bare() {
+        return Err("SS722 experimental architecture has no live bench entry".into());
+    }
     let live = args.has("--execute");
     let dev = p.system.mode == ss_config::Mode::Protected;
     if live && dev && !args.has("--protected-dev") {

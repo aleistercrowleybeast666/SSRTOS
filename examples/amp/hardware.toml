@@ -1,0 +1,7 @@
+version = 1
+mcu = "QEMU_RV32_VIRT"
+package = "VIRTUAL"
+board = "Two-hart model"
+cpu_hz = 10000000
+flash_bytes = 1048576
+ram_bytes = 1048576

@@ -185,10 +185,16 @@ impl Project {
                 "a frame and its windows must be specified together",
             ));
         }
-        let mut end = 0;
+        let mut ends = vec![0; usize::from(chip.cores())];
         for (i, w) in s.windows.iter().enumerate() {
-            if w.length_ticks == 0
-                || w.start_ticks < end
+            let cpu = s
+                .apps
+                .iter()
+                .find(|a| a.name == w.app)
+                .map_or(0, |a| usize::from(a.cpu));
+            if cpu >= ends.len()
+                || w.length_ticks == 0
+                || w.start_ticks < ends[cpu]
                 || w.start_ticks
                     .checked_add(w.length_ticks)
                     .is_none_or(|e| e > k.frame_ticks)
@@ -200,7 +206,7 @@ impl Project {
                     "unknown owner, overlap, unsorted or outside frame",
                 ));
             }
-            end = w.start_ticks + w.length_ticks;
+            ends[cpu] = w.start_ticks + w.length_ticks;
         }
         let mut apps = BTreeSet::new();
         let mut entries = BTreeSet::new();
@@ -215,11 +221,15 @@ impl Project {
             let field = format!("apps[{i}]");
             if !identifier(&a.name)
                 || !apps.insert(a.name.to_ascii_uppercase())
-                || a.cpu != 0
+                || a.cpu >= chip.cores()
                 || a.sources.is_empty()
                 || a.threads.is_empty()
             {
-                return Err(error("SS308",field,"invalid or duplicate app, missing source/thread, or nonzero CPU on single core"));
+                return Err(error(
+                    "SS308",
+                    field,
+                    "invalid or duplicate app, missing source/thread, or CPU outside target",
+                ));
             }
             if !a.libraries.is_empty()
                 && (protected
@@ -522,6 +532,9 @@ impl Project {
         }
         self.partitions()?;
         self.validate_services()?;
+        if chip.bare() {
+            self.validate_bare(chip)?;
+        }
         let mut commands = BTreeSet::new();
         for cmd in &s.commands {
             if !s.apps.iter().any(|a| a.name == cmd.app)

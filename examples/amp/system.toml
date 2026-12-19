@@ -1,0 +1,53 @@
+version = 1
+name = "amp"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+quantum_ticks = 1
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "origin"
+cpu = 0
+sources = ["origin.rs"]
+budget_ticks = 9
+replenish_ticks = 10
+threads = [
+    { entry="Origin_Run", priority=3, stack_bytes=2048, notify=true },
+    { entry="Origin_Probe", priority=21, stack_bytes=1024 }
+]
+ports = [
+    { name="request", direction="Output", data_type="u32", accepts=["Queue"] },
+    { name="response", direction="Input", data_type="bytes4", accepts=["Buffer"] }
+]
+
+[[apps]]
+name = "worker"
+cpu = 1
+sources = ["worker.rs"]
+budget_ticks = 9
+replenish_ticks = 10
+threads = [
+    { entry="Worker_Run", priority=2, stack_bytes=2048 },
+    { entry="Worker_Probe", priority=20, stack_bytes=1024 }
+]
+ports = [
+    { name="input", direction="Input", data_type="u32", accepts=["Queue"] },
+    { name="result", direction="Output", data_type="bytes4", accepts=["Buffer"] }
+]
+
+[[connections]]
+from = "origin.request"
+to = "worker.input"
+channel = "Queue"
+capacity = 4
+
+[[connections]]
+from = "worker.result"
+to = "origin.response"
+channel = "Buffer"
+capacity = 2

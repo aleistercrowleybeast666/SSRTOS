@@ -9,6 +9,7 @@ import {
   model,
   names,
   protectedMode,
+  profile,
   state as s,
   unique,
   update,
@@ -346,7 +347,10 @@ function recovery(app: App) {
     ),
     panel(
       '契约',
-      stack(field('对输入的假设', app, 'inputs_require'), field('对输出的保证', app, 'outputs_ensure')),
+      stack(
+        field('对输入的假设', app, 'inputs_require'),
+        field('对输出的保证', app, 'outputs_ensure'),
+      ),
       tag('需人工论证', 'amber'),
     ),
   )
@@ -376,7 +380,12 @@ export function applications() {
               render: true,
               onChange: (v: string, old: string) => rename(old, v),
             }),
-            field('CPU', a, 'cpu', { disabled: true }),
+            field('CPU', a, 'cpu', {
+              type: 'number',
+              disabled: profile().cores < 2 && a.cpu === 0,
+              min: 0,
+              max: profile().cores - 1,
+            }),
           ),
           field('应用源码，逗号分隔', a, 'sources', { placeholder: 'entry.c, worker.rs' }),
           row(
@@ -506,7 +515,9 @@ export function timing() {
     const len = f > end ? Math.min(10, f - end) : 10
     update(() => {
       sys.windows.push({
-        app: sys.apps.find((a) => !sys.windows.some((w) => w.app === a.name))?.name ?? sys.apps[0].name,
+        app:
+          sys.apps.find((a) => !sys.windows.some((w) => w.app === a.name))?.name ??
+          sys.apps[0].name,
         start_ticks: end,
         length_ticks: len,
       })

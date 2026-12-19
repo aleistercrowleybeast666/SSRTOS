@@ -1,5 +1,5 @@
 import { Json, request } from './api'
-import { bytes, hex, hues, info, model, protectedMode, ratio, state as s } from './state'
+import { bytes, hex, hues, info, model, profile, protectedMode, ratio, state as s } from './state'
 import {
   action,
   blank,
@@ -34,7 +34,7 @@ export function compiler() {
     ['cargo', 'Cargo'],
     ['arm', 'ARM GCC'],
     ['ld', '链接器'],
-    ['qemu', 'QEMU'],
+    [profile().simulation_only ? 'qemu_rv32' : 'qemu', 'QEMU'],
     ['gdb', 'GDB'],
     ['openocd', 'OpenOCD'],
     ['lean', 'Lean'],
@@ -48,8 +48,8 @@ export function compiler() {
         `<div class="build-steps">${['解析配置', '资源校验', '生成', '编译', '链接', '映像核对', '报告'].map((item) => `<span>${item}</span>`).join(icon('next', 14))}</div>`,
         row(
           runButton('生成', 'generate', 'file'),
-          runButton('构建固件', 'build', 'build', true),
-          runButton('QEMU 测试', 'test', 'run'),
+          profile().simulation_only ? '' : runButton('构建固件', 'build', 'build', true),
+          runButton('QEMU 测试', 'test', 'run', !!profile().simulation_only),
           runButton('清理输出', 'clean', 'trash'),
         ),
         s.report

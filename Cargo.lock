@@ -472,6 +472,9 @@ dependencies = [
 [[package]]
 name = "ss-sdk"
 version = "0.1.0"
+dependencies = [
+ "ss-core",
+]
 
 [[package]]
 name = "ss-service"

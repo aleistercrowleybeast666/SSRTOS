@@ -157,6 +157,9 @@ impl<const N: usize, const W: usize> WriteLease<'_, N, W> {
     }
 }
 impl<const N: usize, const W: usize> Receiver<'_, N, W> {
+    pub fn pending(&self) -> bool {
+        self.0.head.0.load(Acquire) != self.0.tail.0.load(Relaxed)
+    }
     pub fn acquire(&mut self) -> Ss<ReadLease<'_, N, W>> {
         let pool = self.0;
         let cursor = pool.tail.0.load(Relaxed);

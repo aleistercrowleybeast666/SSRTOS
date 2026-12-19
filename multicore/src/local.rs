@@ -20,7 +20,7 @@ pub struct Partition<const C: usize, const A: usize, const N: usize> {
 }
 impl<const C: usize, const A: usize, const N: usize> Partition<C, A, N> {
     pub const fn new(owners: [u8; A], bindings: [Binding; N]) -> Ss<Self> {
-        if C < 2 || C > 32 || N == 0 || N > 32 || A == 0 || A > 32 {
+        if C == 0 || C > 32 || N == 0 || N > 32 || A == 0 || A > 32 {
             return Err(SsResult::Invalid);
         }
         let mut masks = [0; C];
@@ -83,7 +83,25 @@ impl<const C: usize, const A: usize, const N: usize> Partition<C, A, N> {
         quantum: Tick,
         budgets: Schedule<N, A, W>,
     ) -> Ss<Local<N, A, W>> {
+        self.with_storage(cpu, now, quantum, budgets, u32::MAX)
+    }
+    /// S and T size optional notification and software timer storage.
+    pub fn with_storage<const W: usize, const S: usize, const T: usize>(
+        &self,
+        cpu: u8,
+        now: Tick,
+        quantum: Tick,
+        budgets: Schedule<N, A, W>,
+        enabled: u32,
+    ) -> Ss<Local<N, A, W, S, T>> {
         let mask = self.mask(cpu)?;
+        let enabled = enabled & mask;
+        if S < enabled.count_ones() as usize
+            || (T != 0 && T != N)
+            || quantum > ss_core::MAX_INTERVAL
+        {
+            return Err(SsResult::Invalid);
+        }
         if budgets
             .windows()
             .iter()
@@ -96,8 +114,9 @@ impl<const C: usize, const A: usize, const N: usize> Partition<C, A, N> {
             mask,
             core: CoreState::new(now, quantum),
             budgets,
-            timers: [Timer::default(); N],
-            signals: [const { Notification::new() }; N],
+            enabled,
+            timers: [Timer::default(); T],
+            signals: [const { Notification::new() }; S],
         };
         for (i, b) in self.bindings.iter().enumerate() {
             if unit.budgets.job(i)? != b.job {
@@ -116,15 +135,24 @@ impl<const C: usize, const A: usize, const N: usize> Partition<C, A, N> {
     }
 }
 
-pub struct Local<const N: usize, const A: usize, const W: usize> {
+pub struct Local<
+    const N: usize,
+    const A: usize,
+    const W: usize,
+    const S: usize = N,
+    const T: usize = N,
+> {
     cpu: u8,
     mask: u32,
     core: CoreState<N>,
     budgets: Schedule<N, A, W>,
-    timers: [Timer; N],
-    signals: [Notification; N],
+    enabled: u32,
+    timers: [Timer; T],
+    signals: [Notification; S],
 }
-impl<const N: usize, const A: usize, const W: usize> Local<N, A, W> {
+impl<const N: usize, const A: usize, const W: usize, const S: usize, const T: usize>
+    Local<N, A, W, S, T>
+{
     pub fn cpu(&self) -> u8 {
         self.cpu
     }
@@ -143,28 +171,44 @@ impl<const N: usize, const A: usize, const W: usize> Local<N, A, W> {
         }
         Ok(id as usize)
     }
+    fn slot(&self, id: u8) -> Ss<usize> {
+        self.owned(id)?;
+        let bit = 1u32 << id;
+        if self.enabled & bit == 0 {
+            return Err(SsResult::Unsupported);
+        }
+        Ok((self.enabled & (bit - 1)).count_ones() as usize)
+    }
     pub fn schedule(&mut self) -> Option<u8> {
         self.core
             .select_allowed(self.mask & self.budgets.eligible())
     }
     pub fn arm(&mut self, id: u8, delay: Tick, period: Tick) -> Ss {
         let index = self.owned(id)?;
-        self.timers[index].arm(self.core.now(), delay, period)
+        self.timers
+            .get_mut(index)
+            .ok_or(SsResult::Unsupported)?
+            .arm(self.core.now(), delay, period)
     }
     pub fn poll(&mut self, id: u8) -> Ss<u32> {
         let index = self.owned(id)?;
-        Ok(self.timers[index].poll(self.core.now()))
+        Ok(self
+            .timers
+            .get_mut(index)
+            .ok_or(SsResult::Unsupported)?
+            .poll(self.core.now()))
     }
     pub fn notify(&mut self, id: u8, bits: u32) -> Ss {
-        let index = self.owned(id)?;
+        let index = self.slot(id)?;
         self.signals[index].send(&mut self.core, id, bits)?;
         self.schedule();
         Ok(())
     }
     pub fn wait(&mut self, ticks: Tick) -> Ss<Option<u32>> {
         let id = self.core.current().ok_or(SsResult::Context)?;
-        if self.signals[id as usize].pending() {
-            return self.signals[id as usize].take().map(Some);
+        let slot = self.slot(id)?;
+        if self.signals[slot].pending() {
+            return self.signals[slot].take().map(Some);
         }
         if ticks == 0 {
             return Err(SsResult::Empty);
@@ -172,6 +216,37 @@ impl<const N: usize, const A: usize, const W: usize> Local<N, A, W> {
         self.core.wait(id, NOTIFY_KEY, ticks)?;
         self.schedule();
         Ok(None)
+    }
+    pub fn sleep(&mut self, ticks: Tick) -> Ss {
+        self.core.sleep(ticks)?;
+        self.schedule();
+        Ok(())
+    }
+    pub fn block(&mut self, key: u16, ticks: Tick) -> Ss {
+        let id = self.core.current().ok_or(SsResult::Context)?;
+        self.core.wait(id, key, ticks)?;
+        self.schedule();
+        Ok(())
+    }
+    pub fn wake_one(&mut self, key: u16) -> Option<u8> {
+        let id = self.core.signal(key)?;
+        self.schedule();
+        Some(id)
+    }
+    pub fn pending(&self, id: u8) -> Ss<bool> {
+        let i = self.slot(id)?;
+        Ok(self.signals[i].pending())
+    }
+    pub fn take(&mut self, id: u8) -> Ss<u32> {
+        let i = self.slot(id)?;
+        self.signals[i].take()
+    }
+    pub fn exit(&mut self) -> Ss {
+        let id = self.core.current().ok_or(SsResult::Context)?;
+        self.core.remove(id)?;
+        self.budgets.deactivate(id as usize)?;
+        self.schedule();
+        Ok(())
     }
     pub fn tick(&mut self) -> Ss<Events> {
         let events = self
@@ -252,6 +327,19 @@ mod tests {
         assert_eq!(a.scheduler().current(), Some(0));
         assert_eq!(a.scheduler().now(), 3);
         assert!(a.scheduler().consistent() && b.scheduler().consistent());
+    }
+    #[test]
+    fn absent_notification_and_timer_slots_consume_no_array_storage() {
+        let mut x: Local<4, 3, 0, 0, 0> = MAP.with_storage(0, 0, 0, clock(), 0).unwrap();
+        assert_eq!(x.notify(0, 1), Err(SsResult::Unsupported));
+        assert_eq!(x.wait(1), Err(SsResult::Unsupported));
+        assert_eq!(x.arm(0, 1, 1), Err(SsResult::Unsupported));
+        assert!(MAP.with_storage::<0, 0, 0>(0, 0, 0, clock(), 1).is_err());
+        assert!(core::mem::size_of_val(&x) < core::mem::size_of::<Local<4, 3, 0>>());
+        let mut one: Local<4, 3, 0, 1, 0> = MAP.with_storage(0, 0, 0, clock(), 4).unwrap();
+        one.notify(2, 3).unwrap();
+        assert_eq!(one.take(2), Ok(3));
+        assert_eq!(one.take(0), Err(SsResult::Unsupported));
     }
     #[test]
     fn malformed_and_inconsistent_static_assignments_are_rejected() {

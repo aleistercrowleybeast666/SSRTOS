@@ -1,6 +1,7 @@
 mod analysis;
 mod apps;
 mod args;
+mod bare;
 mod bench;
 mod build;
 mod editor;
@@ -70,6 +71,8 @@ fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
         ("size", "arm-none-eabi-size", true),
         ("gdb", "arm-none-eabi-gdb", false),
         ("qemu", "qemu-system-arm", false),
+        ("qemu_rv32", "qemu-system-riscv32", false),
+        ("riscv_gcc", "riscv32-esp-elf-gcc", false),
         ("python", "python", false),
         ("lean", "lean", false),
         ("openocd", "openocd", false),

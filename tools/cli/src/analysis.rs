@@ -52,6 +52,9 @@ pub fn timing(p: &Project) -> Value {
             let span = t.deadline_ticks;
             let gross = supply(k.frame_ticks, &s.windows, &app.name, span);
             let mut unknown = Vec::new();
+            if p.chip().is_ok_and(|c| c.cores() > 1) {
+                unknown.push("inter-core IPI, atomic retry and shared-bus interference bounds");
+            }
             if span == 0 || t.period_ticks == 0 {
                 unknown.push("no constrained periodic deadline");
             }

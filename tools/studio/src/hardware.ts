@@ -132,12 +132,14 @@ export function hardware() {
   const banks: Json[] = s.catalog.memory?.[hw.mcu] ?? []
   const selected = banks.find((v) => v.link === hw.ram_bank)
   const active = hw.devices.filter((d) => d.settings.init === 1).length
-  const tiles = `<div class="overview-stats">${stat('主频', hw.cpu_hz / 1e6 + ' MHz', '参考复位时钟')}${stat('可用 Flash', bytes(hw.flash_bytes), hex(c.flash || 0))}${stat('连续 RAM', bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${stat('外设实例', String(hw.devices.length), `${active} 个启用 · ${assigned} 个引脚`)}</div>`
+  const virtual = c.simulation_only
+  const tiles = `<div class="overview-stats">${stat(virtual ? '计时基准' : '主频', hw.cpu_hz / 1e6 + ' MHz', virtual ? 'CLINT' : '参考复位时钟')}${stat(virtual ? '代码空间' : '可用 Flash', bytes(hw.flash_bytes), hex(c.flash || 0))}${stat('连续 RAM', bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${stat('外设实例', String(hw.devices.length), `${active} 个启用 · ${assigned} 个引脚`)}</div>`
   return stack(
     `<section class="board-banner"><div class="board-copy"><small>REFERENCE PROFILE　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
     <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : '无 MPU', c.fpu ? 'FPU' : '软浮点'].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
-    <p>${esc(hw.board)}　·　板级验证待完成</p></div><div class="chip-silhouette">${packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
+    <p>${esc(hw.board)}　·　${virtual ? '仅限仿真' : '板级验证待完成'}</p></div><div class="chip-silhouette">${virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
     tiles,
+    virtual ? note('双核 QEMU virt · 仅供 CPU、核间中断和共享内存验证。使用 QEMU 测试。') : '',
     `<div class="split equal">${panel(
       '目标与板卡',
       stack(
@@ -150,9 +152,9 @@ export function hardware() {
           }),
           field('封装', hw, 'package', { disabled: true }),
         ),
-        field('CPU 时钟', hw, 'cpu_hz', { unit: 'Hz' }),
+        field(virtual ? 'CLINT 频率' : 'CPU 时钟', hw, 'cpu_hz', { unit: 'Hz' }),
         grid(
-          field('Flash 上限', hw, 'flash_bytes', { unit: 'B' }),
+          field(virtual ? '代码区上限' : 'Flash 上限', hw, 'flash_bytes', { unit: 'B' }),
           field('RAM 上限', hw, 'ram_bytes', { unit: 'B' }),
         ),
       ),
@@ -163,6 +165,7 @@ export function hardware() {
         '平台能力',
         `<dl class="facts">${[
           ['编译目标', c.target],
+          ['核心数', c.cores],
           ['外部 IRQ', c.irq_count],
           ['仿真平台', c.simulation ?? '无'],
           ['Protected 开发', c.protected_dev ? '可生成未验证镜像' : '不支持'],
@@ -171,16 +174,21 @@ export function hardware() {
           .join('')}</dl>`,
         btn('检查移植', () => s.command('port-check')),
       ),
-      panel(
-        '硬件连接',
-        stack(
-          `<p class="muted">按原理图核对引脚、复用功能、DMA 和总线。只有显式启用的实例才会初始化。</p>`,
-          row(
-            btn('编辑引脚与外设', () => s.navigate('pcb'), { icon: 'circuit', kind: 'soft' }),
-            btn('导入 IOC', pickIoc, { icon: 'download' }),
+      virtual
+        ? panel(
+            '核间通信',
+            note('每个应用静态绑定 CPU 0 或 1，使用直接队列或固定缓冲池。核间通知由 CLINT 触发。'),
+          )
+        : panel(
+            '硬件连接',
+            stack(
+              `<p class="muted">按原理图核对引脚、复用功能、DMA 和总线。只有显式启用的实例才会初始化。</p>`,
+              row(
+                btn('编辑引脚与外设', () => s.navigate('pcb'), { icon: 'circuit', kind: 'soft' }),
+                btn('导入 IOC', pickIoc, { icon: 'download' }),
+              ),
+            ),
           ),
-        ),
-      ),
     )}</div>`,
     c.cpu === 'cortex-m7'
       ? panel(
@@ -215,7 +223,7 @@ export function hardware() {
         )
       : '',
     c.driver === 'h743' || hw.sdram ? sdramPanel(hw) : '',
-    note('封装图仅示意器件外形。参考配置不包含已确认的实际 PCB 接线。'),
+    virtual ? '' : note('封装图仅示意器件外形。参考配置不包含已确认的实际 PCB 接线。'),
   )
 }
 

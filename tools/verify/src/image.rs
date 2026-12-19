@@ -50,18 +50,32 @@ impl<'a> Image<'a> {
         )
     }
     pub(super) fn read(bytes: &'a [u8], flash: Range<u32>, ram: Range<u32>) -> Result<Self> {
+        Self::read_for(bytes, flash, ram, Architecture::Arm)
+    }
+    pub(super) fn read_for(
+        bytes: &'a [u8],
+        flash: Range<u32>,
+        ram: Range<u32>,
+        arch: Architecture,
+    ) -> Result<Self> {
         let elf = ElfFile32::parse(bytes)?;
         check(
-            elf.architecture() == Architecture::Arm
+            elf.architecture() == arch
                 && elf.is_little_endian()
                 && elf.kind() == ObjectKind::Executable,
-            "expected little-endian executable ARM ELF32",
+            "expected little-endian executable ELF32 for target ISA",
         )?;
         let endian = elf.endian();
         let entry = u32::try_from(elf.entry())?;
+        if arch == Architecture::Riscv32 {
+            let object::FileFlags::Elf { e_flags, .. } = elf.flags() else {
+                return Err("missing RV32 ELF flags".into());
+            };
+            check(e_flags == 1, "RV32 compressed integer ABI required")?;
+        }
         check(
-            entry & 1 == 1 && flash.contains(&entry),
-            "non-Thumb or out-of-range entry",
+            entry & 1 == u32::from(arch == Architecture::Arm) && flash.contains(&entry),
+            "invalid entry alignment or range",
         )?;
         let mut symbols = BTreeMap::new();
         for sym in elf.symbols() {

@@ -98,6 +98,16 @@ pub const PROFILES: &[Chip] = &[
         driver:"h743",
         gpio:[0x9fff,0xffff,0x3fff,0xffff,0xffff],
     },
+    Chip {
+        mcu:"QEMU_RV32_VIRT", package:"VIRTUAL", cpu:"rv32imac",
+        target:"riscv32imac-unknown-none-elf",
+        // CLINT frequency. No cycle-time claim about emulated instructions.
+        clock_hz:10_000_000, flash:0x8000_0000, flash_bytes:1024*1024,
+        ram:0x8010_0000, ram_bytes:1024*1024, irq_count:0, fpu:None,mpu:false,
+        protected_dev:false,simulation:Some("virt"),
+        simulation_scope:"Two RV32 harts in QEMU virt, M mode, coherent shared RAM, no physical MCU",
+        driver:"rvvirt", gpio:[0;5],
+    },
 ];
 pub fn profile(name: &str) -> Option<&'static Chip> {
     PROFILES.iter().find(|c| c.mcu == name)
@@ -108,6 +118,15 @@ pub struct Mapping {
     pub ram: u32,
 }
 impl Chip {
+    pub fn cores(&self) -> u8 {
+        match self.driver {
+            "rvvirt" => 2,
+            _ => 1,
+        }
+    }
+    pub fn bare(&self) -> bool {
+        matches!(self.driver, "rvvirt")
+    }
     pub fn memory(&self, simulation: bool, bank: crate::RamBank) -> Mapping {
         if simulation && self.simulation == Some("mps2-an500") {
             Mapping {
