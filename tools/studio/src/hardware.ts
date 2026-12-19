@@ -1,0 +1,412 @@
+import { Device, Hardware, Json, request } from './api'
+import { icon } from './icons'
+import { state as s, profile, model, update, protectedMode, bytes, hex, info } from './state'
+import {
+  add,
+  btn,
+  del,
+  esc,
+  field,
+  grid,
+  heading,
+  input,
+  note,
+  panel,
+  row,
+  stack,
+  stat,
+  table,
+  tag,
+  toggle,
+  tools,
+} from './widgets'
+
+function packageDrawing(count: number) {
+  // Package silhouette only. Do not present arbitrary pads as physical routes.
+  const n = Math.min(48, Math.floor(count / 4))
+  const edge = Array.from(
+    { length: n },
+    (_, i) => `<path d="M${48 + (104 * i) / (n - 1)} 26v13" />`,
+  ).join('')
+  return `<svg class="package" viewBox="0 0 200 200" aria-label="封装示意"><g stroke="#b2cbc8" stroke-width="${76 / n}">${[0, 90, 180, 270].map((d) => `<g transform="rotate(${d} 100 100)">${edge}</g>`).join('')}</g>
+    <rect x="36" y="36" width="128" height="128" rx="6" fill="#192930" stroke="#70938e"/>
+    <rect x="41" y="41" width="118" height="118" rx="4" fill="#263941" stroke="#476067"/>
+    <circle cx="50" cy="50" r="3" fill="#5ad8bb"/>
+    <g text-anchor="middle" fill="#bdcecf" font-family="Consolas, monospace"><text x="100" y="93" font-size="13" font-weight="bold">${esc(model().hardware.mcu.slice(0, 9))}</text>
+    <text x="100" y="111" fill="#89a6ab" font-size="10">${esc(model().hardware.package)}</text></g>
+    <path d="M79 128h42" stroke="#668387" stroke-width="3" stroke-dasharray="1 2"/></svg>`
+}
+function mcuSwap(value: string) {
+  const chip = s.catalog.profiles.find((c: Json) => c.mcu === value)
+  if (!chip) return
+  const hw = model().hardware
+  Object.assign(hw, {
+    cpu_hz: chip.clock_hz,
+    package: chip.package,
+    flash_bytes: chip.flash_bytes,
+    ram_bytes: chip.ram_bytes,
+  })
+  if (hw.devices.length) s.notice = '已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。'
+}
+export function hardware() {
+  const hw = model().hardware,
+    c = profile(),
+    sys = model().system
+  const cpu = String(c.cpu ?? '').replace('cortex-m', 'Cortex-M') + (c.fpu ? 'F' : '')
+  const assigned = Object.keys(hw.pins).length
+  const active = hw.devices.filter((d) => d.settings.init === 1).length
+  const tiles = `<div class="overview-stats">${stat('主频', hw.cpu_hz / 1e6 + ' MHz', '参考复位时钟')}${stat('可用 Flash', bytes(hw.flash_bytes), hex(c.flash || 0))}${stat('连续 RAM', bytes(hw.ram_bytes), hex(c.ram || 0))}${stat('外设实例', String(hw.devices.length), `${active} 个启用 · ${assigned} 个引脚`)}</div>`
+  return stack(
+    `<section class="board-banner"><div class="board-copy"><small>REFERENCE PROFILE　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
+    <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : '无 MPU', c.fpu ? 'FPU' : '软浮点'].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
+    <p>${esc(hw.board)}　·　板级验证待完成</p></div><div class="chip-silhouette">${packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
+    tiles,
+    `<div class="split equal">${panel(
+      '目标与板卡',
+      stack(
+        grid(field('工程标识', sys, 'name'), field('PCB 名称', hw, 'board')),
+        grid(
+          field('MCU 型号', hw, 'mcu', {
+            choices: s.catalog.profiles.map((p: Json) => p.mcu),
+            render: true,
+            onChange: mcuSwap,
+          }),
+          field('封装', hw, 'package', { disabled: true }),
+        ),
+        field('CPU 时钟', hw, 'cpu_hz', { unit: 'Hz' }),
+        grid(
+          field('Flash 上限', hw, 'flash_bytes', { unit: 'B' }),
+          field('RAM 上限', hw, 'ram_bytes', { unit: 'B' }),
+        ),
+      ),
+      tag('hardware.toml'),
+    )}
+    ${stack(
+      panel(
+        '平台能力',
+        `<dl class="facts">${[
+          ['编译目标', c.target],
+          ['外部 IRQ', c.irq_count],
+          ['仿真平台', c.simulation ?? '无'],
+          ['Protected 开发', c.protected_dev ? '可生成未验证镜像' : '不支持'],
+        ]
+          .map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(value)}</dd>`)
+          .join('')}</dl>`,
+        btn('检查移植', () => s.command('port-check')),
+      ),
+      panel(
+        '硬件连接',
+        stack(
+          `<p class="muted">按原理图核对引脚、复用功能、DMA 和总线。只有显式启用的实例才会初始化。</p>`,
+          row(
+            btn('编辑引脚与外设', () => s.navigate('pcb'), { icon: 'circuit', kind: 'soft' }),
+            btn('导入 IOC', pickIoc, { icon: 'download' }),
+          ),
+        ),
+      ),
+    )}</div>`,
+    note('封装图仅示意器件外形。参考配置不包含已确认的实际 PCB 接线。'),
+  )
+}
+
+async function pickIoc() {
+  if (s.dirty) {
+    info('请先保存修改，再导入 IOC。')
+    return
+  }
+  const result = await request<Json | null>('ioc')
+  if (!result) return
+  s.ioc = result
+  await s.navigate('pcb')
+}
+function importPreview(ioc: Json) {
+  const h = ioc.hardware as Hardware
+  const messages = [...ioc.conflicts, ...ioc.warnings]
+    .map((v: string, i: number) => note(v, i < ioc.conflicts.length ? 'warn' : ''))
+    .join('')
+  const adopt = () =>
+    update(() => {
+      model().hardware = h
+      s.ioc = null
+    })
+  return panel(
+    'IOC 导入预览',
+    stack(
+      row(
+        tag(h.mcu),
+        tag(`${Object.keys(h.pins).length} 个引脚`),
+        tag(`${h.devices.length} 个设备`),
+        tag(`${Object.keys(ioc.interrupts).length} 个 IRQ`),
+      ),
+      messages,
+      `<details><summary>查看建议的 hardware.toml</summary><pre>${esc(ioc.hardware_toml)}</pre></details>`,
+      `<details><summary>未映射字段 · ${ioc.unknown.length}</summary>${table(
+        ['行', '属性', '原值', '说明'],
+        ioc.unknown.map((v: Json) => [esc(v.line), esc(v.key), esc(v.value), esc(v.reason)]),
+      )}</details>`,
+      `<details><summary>时钟、IRQ 和 DMA 意图</summary><pre>${esc(JSON.stringify({ clocks: ioc.requested_clocks, irq: ioc.interrupts, dma: ioc.dma }, null, 2))}</pre></details>`,
+      row(
+        btn('采用到草稿', adopt, { kind: 'primary', disabled: !ioc.can_apply }),
+        btn('取消', () => {
+          s.ioc = null
+          s.render()
+        }),
+      ),
+    ),
+    tag('尚未写入', 'amber'),
+  )
+}
+
+function addDevice() {
+  const hw = model().hardware
+  const name = s.newDevice
+  if (!name || hw.devices.some((d) => d.name === name)) {
+    info('请选择未添加的实例。')
+    return
+  }
+  const db = s.catalog.devices[hw.mcu]?.[name]
+  update(() => {
+    const settings: Record<string, number> = { init: 0 }
+    if (name === 'USART2') settings.baud = 115200
+    if (name === 'SPI1') settings.mode = 0
+    if (name === 'TIM2') settings.period_us = 1000
+    if (name === 'CAN1') settings.external = 0
+    hw.devices.push({ name, irq: db?.irq ?? null, dma: null, pins: [], settings })
+    s.newDevice = ''
+  })
+}
+function removeDevice(d: Device) {
+  const hw = model().hardware
+  update(() => {
+    hw.devices.splice(hw.devices.indexOf(d), 1)
+    for (const pad of d.pins) delete hw.pins[pad]
+  })
+}
+function deviceCard(d: Device) {
+  const hw = model().hardware,
+    db = s.catalog.devices[hw.mcu]?.[d.name]
+  const gpio = d.name.startsWith('GPIO')
+  const choices: Record<string, string> = gpio
+    ? Object.fromEntries(
+        Array.from({ length: 16 }, (_, i) => ['P' + d.name.slice(-1) + i, 'GPIO_Output']),
+      )
+    : (db?.pins ?? {})
+  const signals = Object.entries(choices)
+    .map(([pin, signal]) => {
+      const active = d.pins.includes(pin),
+        assigned = Object.hasOwn(hw.pins, pin) && !active
+      const reserved = pin === 'PA13' || pin === 'PA14'
+      const switchPad = () =>
+        update(() => {
+          if (active) {
+            d.pins.splice(d.pins.indexOf(pin), 1)
+            delete hw.pins[pin]
+          } else {
+            d.pins.push(pin)
+            hw.pins[pin] = signal
+          }
+        })
+      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || reserved, title: reserved ? 'SWD 保留' : assigned ? '其他实例已占用' : pin })}
+      ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned ? hw.pins[pin] : gpio ? 'GPIO' : signal)}</span>`}</div>`
+    })
+    .join('')
+  const toggleInit = toggle('启动时初始化', { enabled: d.settings.init === 1 }, 'enabled', '', {
+    onChange: (v: boolean) => {
+      d.settings.init = v ? 1 : 0
+      if (!v) d.dma = null
+    },
+    render: true,
+  })
+  const fields = [
+    field('IRQ 编号', d, 'irq', { type: 'nullable' }),
+    ...Object.keys(d.settings)
+      .filter((k) => k !== 'init')
+      .map((k) => field(k, d.settings, k)),
+  ]
+  if (db?.dma)
+    fields.push(
+      field('DMA 路由', d, 'dma', {
+        type: 'optional',
+        choices: ['', db.dma],
+        disabled: d.settings.init !== 1,
+      }),
+    )
+  return panel(
+    d.name,
+    stack(grid(...fields), signals ? `<div class="pin-grid">${signals}</div>` : ''),
+    tools(
+      toggleInit,
+      del(() => removeDevice(d), '删除外设'),
+    ),
+    '',
+    'device-card',
+  )
+}
+export function pcb() {
+  const h = model().hardware,
+    db = s.catalog.devices[h.mcu] ?? {}
+  const names = [
+    ...Object.keys(db),
+    ...(profile().driver === 'f407' ? Array.from('ABCDE', (l) => 'GPIO' + l) : []),
+  ].filter((name) => !h.devices.some((d) => d.name === name))
+  const pins = Object.entries(h.pins)
+  return stack(
+    s.ioc ? importPreview(s.ioc) : '',
+    panel(
+      '引脚分配',
+      table(
+        ['引脚', '信号', '所属实例', '状态'],
+        pins.map(([pad, v]) => {
+          const dev = h.devices.find((d) => d.pins.includes(pad))
+          return [
+            tag(pad),
+            esc(v),
+            esc(dev?.name ?? '未分配'),
+            dev?.settings.init === 1 ? tag('已启用', 'green') : tag('未启用'),
+          ]
+        }),
+        '暂未分配引脚。可导入 STM32CubeMX 的 IOC 或逐个添加实例。',
+      ),
+      btn('导入 IOC', pickIoc, { kind: 'soft', icon: 'download', id: 'import-ioc' }),
+    ),
+    heading(
+      '外设实例',
+      '按设备核对复用。点击引脚可分配或释放。',
+      tools(
+        input(s, 'newDevice', { local: true, choices: ['', ...names], placeholder: '选择实例' }),
+        add('添加实例', addDevice),
+      ),
+    ),
+    ...h.devices.map(deviceCard),
+    panel(
+      '外部器件与连接注解',
+      stack(
+        table(
+          ['键', '描述', ''],
+          Object.keys(h.external).map((k) => [
+            esc(k),
+            input(h.external, k, { type: 'text' }),
+            del(() =>
+              update(() => {
+                delete h.external[k]
+              }),
+            ),
+          ]),
+        ),
+        row(
+          input(s, 'newExternal', { local: true, placeholder: '如 sensor.cs' }),
+          add('添加注解', () => {
+            const key = s.newExternal.trim()
+            if (!key || key in h.external) {
+              info('请选择新的注解键名。')
+              return
+            }
+            update(() => {
+              h.external[key] = ''
+              s.newExternal = ''
+            })
+          }),
+        ),
+      ),
+    ),
+    note(
+      'PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。',
+    ),
+  )
+}
+
+function defaults() {
+  const sys = model().system
+  const chip = profile()
+  if (!chip.protected_dev) {
+    info('当前参考芯片没有 Protected 开发画像。')
+    return
+  }
+  update(() => {
+    sys.mode = 'Protected'
+    s.dev = true
+    Object.assign(sys.kernel, { mpu: true, recovery: true, enforce_permissions: true })
+    Object.assign(sys.build, { opt: '0', lto: false, lean: true, impact: true })
+    if (!sys.kernel.frame_ticks && !sys.windows.length) {
+      sys.kernel.frame_ticks = 20 * sys.apps.length
+      sys.windows = sys.apps.map((a, i) => ({ app: a.name, start_ticks: i * 20, length_ticks: 20 }))
+    }
+    for (const app of sys.apps) {
+      if (!app.ram_bytes) app.ram_bytes = 16384
+      if (!app.flash_bytes) app.flash_bytes = 65536
+      if (!app.budget_ticks) {
+        app.budget_ticks = 16
+        app.replenish_ticks = sys.kernel.frame_ticks
+      }
+      for (const t of app.threads) {
+        if (!t.budget_ticks) {
+          t.budget_ticks = Math.max(1, Math.floor(16 / app.threads.length))
+          t.replenish_ticks = sys.kernel.frame_ticks
+        }
+        if (!t.deadline_ticks) t.deadline_ticks = t.period_ticks || sys.kernel.frame_ticks
+      }
+    }
+    s.notice = '已为缺失项填入开发起点。请复查分区、预算和时限。不会推测 WCET 或中断上界。'
+  })
+}
+export function kernel() {
+  const sys = model().system,
+    k = sys.kernel,
+    p = protectedMode()
+  const lock = { disabled: p }
+  return stack(
+    panel(
+      '系统模式',
+      stack(
+        `<div class="modes">${btn(
+          'Standard',
+          () =>
+            update(() => {
+              sys.mode = 'Standard'
+              s.dev = false
+            }),
+          { kind: !p ? 'selected' : '', id: 'standard' },
+        )}${btn('Protected', defaults, { kind: p ? 'selected' : '', id: 'protected', disabled: !profile().protected_dev })}</div>`,
+        p
+          ? note(
+              '仅能生成 PROTECTED_DEV_UNVERIFIED。MPU、权限、恢复、固定窗口、O0、Lean 和影响分析为强制项。通用动态分配、LTO 和未审定库不可用。',
+              'warn',
+            )
+          : note(
+              '默认静态分配。可按需要启用隔离、预算、动态配额和形式化检查。切换回 Standard 后保留可选保护设置。',
+            ),
+      ),
+      tag('system.toml'),
+    ),
+    `<div class="split equal">${panel(
+      '调度器',
+      stack(
+        grid(
+          field('系统节拍', k, 'tick_hz', { unit: 'Hz' }),
+          field('同级时间片', k, 'quantum_ticks', { unit: 'tick' }),
+        ),
+        toggle('空闲节拍抑制', k, 'tickless', '只在可预知的下一事件前抑制节拍'),
+        btn('编辑时间窗口', () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
+      ),
+    )}${panel(
+      '隔离与恢复',
+      stack(
+        toggle('MPU 内存保护', k, 'mpu', '启用应用独立链接与非特权运行', {
+          disabled: p || !profile().mpu,
+        }),
+        toggle('权限强制检查', k, 'enforce_permissions', '设备、应用控制与端口', lock),
+        toggle('故障恢复', k, 'recovery', '允许按应用设置故障响应', lock),
+        btn('编辑分区与授权', () => s.navigate('permissions'), { icon: 'lock', kind: 'soft' }),
+      ),
+    )}</div>`,
+    panel(
+      '分析假设',
+      grid(
+        field('每帧 IRQ 上界', k, 'irq_bound_ticks', { type: 'nullable', unit: 'tick' }),
+        field('每帧内核及恢复开销', k, 'overhead_ticks', { type: 'nullable', unit: 'tick' }),
+      ),
+      '',
+      '未提供时分析返回 unknown。输入假设不等同于实测或证明。',
+    ),
+  )
+}

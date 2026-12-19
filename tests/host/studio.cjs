@@ -1,0 +1,247 @@
+/* Test our built static editor with the real CLI, using the same messages as
+   both hosts. No user browser profile, probes, UI workspaces or network. */
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { pathToFileURL } = require('node:url')
+const { spawn } = require('node:child_process')
+const { chromium } = require('playwright-core')
+const root = path.resolve(__dirname, '../..')
+const cli = process.env.SSRTOS_CLI || path.join(root, 'target/debug/ss.exe')
+const evidence = path.join(process.env.TEMP, 'ss-studio-views')
+fs.mkdirSync(evidence, { recursive: true })
+const workspace = fs.mkdtempSync(path.join(process.env.TEMP, 'ss-editor-'))
+const primary = path.join(workspace, 'test_console')
+let project = primary
+function command(args, input) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cli, [...args, '--json'], {
+      cwd: root,
+      windowsHide: true,
+      env: { ...process.env, SSRTOS_SDK: root },
+    })
+    const out = [],
+      err = []
+    child.stdout.on('data', (b) => out.push(b))
+    child.stderr.on('data', (b) => err.push(b))
+    child.once('error', reject)
+    child.once('close', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(out).toString('utf8')))
+      } catch (e) {
+        reject(new Error(`${args} ${e} ${Buffer.concat(err)}`))
+      }
+    })
+    child.stdin.end(input ? JSON.stringify(input) : '')
+  })
+}
+async function message(p) {
+  const ok = (data) => ({ id: p.id, ok: true, data })
+  if (p.op === 'init') return ok({ host: 'WebView2 · 自动检查', project, page: 'hardware' })
+  if (p.op === 'new') {
+    const dest = path.join(workspace, p.data.name)
+    const r = await command(['new', dest, p.data.template])
+    if (r.ok) project = dest
+    return { id: p.id, ...r }
+  }
+  if (p.op === 'ioc')
+    return { id: p.id, ...(await command(['import-ioc', 'tests/host/fixtures/reference.ioc', project])) }
+  if (p.op === 'bench') {
+    assert(!p.execute)
+    return { id: p.id, ...(await command([p.action, project])) }
+  }
+  if (p.op !== 'cli') return ok(null)
+  const args = p.action === 'port-check' ? ['port', 'check'] : [p.action]
+  if (!['catalog', 'doctor'].includes(p.action)) args.push(project)
+  if (p.dev && ['build', 'generate', 'test', 'verify'].includes(p.action)) args.push('--protected-dev')
+  if (p.sim) args.push('--simulation')
+  if (p.apply) args.push('--apply')
+  return { id: p.id, ...(await command(args, p.data)) }
+}
+async function main() {
+  assert((await command(['new', primary, process.env.SS_TEST_TEMPLATE || 'components'])).ok)
+  const browser = await chromium.launch({
+    channel: 'msedge',
+    headless: true,
+    args: ['--disable-background-networking', '--no-first-run'],
+  })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1430, height: 900 }, deviceScaleFactor: 1 })
+    await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()))
+    const errors = []
+    page.on('pageerror', (e) => {
+      console.error(e)
+      errors.push(e.message)
+    })
+    page.on('console', (e) => {
+      if (e.type() === 'error') {
+        console.error(e.text())
+        errors.push(e.text())
+      }
+    })
+    await page.exposeFunction('ssEditorBackend', message)
+    await page.addInitScript(() => {
+      window.chrome ??= {}
+      const listeners = []
+      window.chrome.webview = {
+        addEventListener: (_evt, cb) => listeners.push(cb),
+        postMessage: (p) => {
+          window.ssEditorBackend(p).then((data) => {
+            if (data.id) for (const cb of listeners) cb({ data })
+          })
+        },
+      }
+    })
+    page.setDefaultTimeout(8000)
+    await page.goto(pathToFileURL(path.join(root, 'tools/studio/out/web/index.html')).href)
+    const screenshot = async (name) => page.screenshot({ path: path.join(evidence, name + '.png') })
+    const idle = async () => page.locator('#busy').waitFor({ state: 'hidden', timeout: 90000 })
+    const go = async (pageName) => {
+      await idle()
+      await page.locator(`[data-page="${pageName}"]`).click()
+      await page.locator(`.page-${pageName}`).waitFor()
+      await idle()
+    }
+    const validate = async () => {
+      await page.waitForFunction(() =>
+        document.querySelector('#status')?.textContent.includes('配置就绪'),
+      )
+      assert(
+        !(await page.locator('#issue.error').count()),
+        await page.locator('#issue-text').textContent(),
+      )
+    }
+    const trigger = async (selector) => {
+      await page.locator(selector).first().click()
+      await idle()
+    }
+    await page.locator('.board-banner').waitFor()
+    const screens = [
+      'hardware',
+      'pcb',
+      'kernel',
+      'apps',
+      'connections',
+      'permissions',
+      'timing',
+      'services',
+      'build',
+      'analysis',
+      'verify',
+      'debug',
+      'toml',
+    ]
+    for (const name of screens) {
+      await go(name)
+      await screenshot(name)
+      const excess = await page.locator('#workspace').evaluate((el) => el.scrollWidth - el.clientWidth)
+      assert(excess < 3, `${name} horizontal overflow ${excess}`)
+    }
+    console.log('PASS all 13 editor pages rendered with the CLI snapshot')
+    await go('hardware')
+    await page.locator('[data-key=board]').fill('测试 · WebView')
+    await validate()
+    await go('toml')
+    await page.getByRole('button', { name: 'hardware.toml', exact: true }).click()
+    assert((await page.locator('#source').inputValue()).includes('测试 · WebView'))
+    await trigger('[data-id=save]')
+    assert(fs.readFileSync(path.join(primary, 'hardware.toml'), 'utf8').includes('测试 · WebView'))
+    await go('apps')
+    const priority = page.locator('[data-key=priority]').first()
+    await priority.fill('32')
+    await page.locator('#issue-text').filter({ hasText: 'SS312' }).waitFor()
+    await priority.fill('7')
+    await validate()
+    await trigger('[data-id=save]')
+    console.log('PASS form to TOML to disk, invalid priority diagnostics and repair')
+    await go('connections')
+    await page.locator('.link-item').first().click()
+    await page.getByRole('button', { name: '删除连接', exact: true }).click()
+    assert.equal(await page.locator('g.wire:not(.publisher)').count(), 0)
+    const a = page.locator('.socket.out').first(),
+      b = page.locator('.socket.in').first()
+    await a.dragTo(b)
+    await page.locator('.wire.chosen').waitFor()
+    const drag = page.locator('[data-drag]').first()
+    const box = await drag.boundingBox()
+    await page.mouse.move(box.x + 35, box.y + 17)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 80, box.y + 104, { steps: 6 })
+    await page.mouse.up()
+    assert((await drag.boundingBox()).y > box.y + 50)
+    await page.getByRole('button', { name: '主题', exact: true }).click()
+    await page.locator('.topic-node').waitFor()
+    await page.locator('.link-item').first().click()
+    await page.locator('[data-key=from]').selectOption('@bus1')
+    await validate()
+    await trigger('[data-id=save]')
+    assert(fs.readFileSync(path.join(primary, 'system.toml'), 'utf8').includes('@bus1'))
+    console.log('PASS socket reconnection, moving an app, creating and subscribing to a topic')
+    await page.getByRole('button', { name: '布局', exact: true }).click()
+    await screenshot('routed')
+    await go('kernel')
+    await trigger('[data-id=protected]')
+    assert(await page.locator('[data-key=mpu]').isDisabled())
+    await go('build')
+    for (const key of ['opt', 'lean', 'impact', 'lto'])
+      assert(await page.locator(`[data-key=${key}]`).isDisabled())
+    await go('toml')
+    await page.locator('.raw-editor .btn').filter({ hasText: '重新载入' }).click()
+    await page.locator('#confirm button[value=yes]').click()
+    await idle()
+    await go('pcb')
+    await page.locator('[data-id=import-ioc]').click()
+    await page.getByRole('button', { name: '采用到草稿' }).waitFor()
+    await page.getByRole('button', { name: '取消', exact: true }).click()
+    await go('debug')
+    await page.getByRole('button', { name: '烧录预演' }).click()
+    await page.locator('#console').filter({ hasText: '"dry_run": true' }).waitFor()
+    console.log('PASS protected locks, IOC preview and board dry-run')
+    await go('build')
+    await trigger('[data-id=build]')
+    await page.locator('#console').filter({ hasText: 'firmware.elf' }).waitFor()
+    await go('analysis')
+    await page.locator('.meter').first().waitFor()
+    await screenshot('compiled')
+    await go('verify')
+    await trigger('[data-id=verify]')
+    await page
+      .getByText(/已复核/)
+      .first()
+      .waitFor()
+    await screenshot('verified')
+    await page.setViewportSize({ width: 650, height: 790 })
+    for (const name of screens) {
+      await go(name)
+      const excess = await page.locator('#workspace').evaluate((el) => el.scrollWidth - el.clientWidth)
+      assert(excess < 3, `narrow ${name} overflow ${excess}`)
+    }
+    await go('hardware')
+    await screenshot('narrow')
+    await page.getByRole('button', { name: '新建工程' }).click()
+    await page.locator('[data-template=minimal]').click()
+    await page.locator('[data-key=newName]').fill('new_project')
+    await trigger('[data-id=create]')
+    await page.locator('.board-banner').waitFor()
+    assert(fs.existsSync(path.join(workspace, 'new_project', 'hardware.toml')))
+    assert.deepEqual(errors, [])
+    console.log(
+      'PASS build, analysis, independent verification, narrow panel layout and project creation',
+    )
+  } finally {
+    await browser.close()
+  }
+}
+main()
+  .catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+  })
+  .finally(() => {
+    const folder = fs.realpathSync(workspace)
+    if (
+      path.dirname(folder) === fs.realpathSync(process.env.TEMP) &&
+      path.basename(folder).startsWith('ss-editor-')
+    )
+      fs.rmSync(folder, { recursive: true, force: true })
+  })

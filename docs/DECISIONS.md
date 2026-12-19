@@ -33,3 +33,9 @@
 早期构建直接写入输出目录，中途失败可能留下互不匹配的 ELF、配置和应用映像。现为单工程文件锁加同卷暂存目录，全部检查后轮换，保留上一次成功产物。清理只处理有签名标志的自有目录。串口与调试之外的固件读取先用 verify 复核，再比较私有副本摘要。多文件断电一致性和外部篡改不能仅由本机摘要保证。
 
 影响分析以实际编译依赖、权限、时间与通信关系为依据。机器码稳定只作为一项证据。未建立签名基线和契约充分性证明前，每次重做全套检查。单头文件变更实验确认两份无机器码变动的 ELF 与 BIN 保持一致，但其中的消费者仍进入复查范围。异常优化参数、预处理宏注入和损坏证据均有独立反例。
+
+## K · Windows 独立宿主与共享编辑器
+
+本机有 Windows .NET Framework 编译器和 WebView2，Rust 为 GNU 主机，未发现 MSVC C++ 构建工具。依据 [Tauri Windows 环境要求](https://v2.tauri.app/start/prerequisites/) 比较依赖后选用 C# WinForms 作为薄宿主，避免额外安装一套 C++ 构建环境。核心 CLI、TOML 仓库和 TypeScript 界面不依赖 WinForms。桌面负责本地选择文件、启动白名单命令及窗口生命周期。使用 [WebView2 本地虚拟主机](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/working-with-local-content) 并按 [WebView2 安全建议](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security) 检查来源、关闭宿主对象和外部导航、设置内容安全策略。该边界不能替代对本机 SDK 和工程源码的信任。
+
+编辑协议由 CLI 定义，表单修改、TOML 预览、迁移和保存都重新进入 Rust 校验器。编辑时只保留内存中的连接图布局，无需维护第三份工程配置。首轮原生测试在 WebView2 159.0.4402.55 上完成新建、读取、保存、显示连接、检测、构建、分析和复核。桌面用户数据放在工具缓存，构建器只将实际产品和中间素材置于工程。

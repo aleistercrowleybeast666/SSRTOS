@@ -1,0 +1,377 @@
+import { Json, request } from './api'
+import { bytes, hex, hues, info, model, protectedMode, ratio, state as s } from './state'
+import {
+  action,
+  blank,
+  btn,
+  esc,
+  field,
+  grid,
+  heading,
+  input,
+  note,
+  panel,
+  row,
+  stack,
+  stat,
+  table,
+  tag,
+  toggle,
+  tools,
+} from './widgets'
+import { icon } from './icons'
+
+const run = (name: string) => () => s.command(name)
+const runButton = (label: string, command: string, iconName: string, primary = false) =>
+  btn(label, run(command), { icon: iconName, kind: primary ? 'primary' : '', id: command })
+const options = () =>
+  protectedMode() ? note('使用 --protected-dev 开发镜像。正式 Protected 无法放行。', 'warn') : ''
+export function compiler() {
+  const cfg = model().system.build,
+    p = protectedMode()
+  const toolList = [
+    ['rustc', 'Rust'],
+    ['cargo', 'Cargo'],
+    ['arm', 'ARM GCC'],
+    ['ld', '链接器'],
+    ['qemu', 'QEMU'],
+    ['gdb', 'GDB'],
+    ['openocd', 'OpenOCD'],
+    ['lean', 'Lean'],
+    ['python', 'Python'],
+  ]
+  return stack(
+    options(),
+    panel(
+      '构建工作区',
+      stack(
+        `<div class="build-steps">${['解析配置', '资源校验', '生成', '编译', '链接', '映像核对', '报告'].map((item) => `<span>${item}</span>`).join(icon('next', 14))}</div>`,
+        row(
+          runButton('生成', 'generate', 'file'),
+          runButton('构建固件', 'build', 'build', true),
+          runButton('QEMU 测试', 'test', 'run'),
+          runButton('清理输出', 'clean', 'trash'),
+        ),
+        s.report
+          ? row(
+              tag(s.report.status, 'green'),
+              tag(s.report.image.outcome),
+              tag(bytes(s.report.image.flash.programmed_bytes) + ' Flash'),
+              tag(bytes(s.report.image.ram.loaded_or_reserved) + ' RAM'),
+            )
+          : '',
+      ),
+      tag(model().system.mode),
+    ),
+    `<div class="split equal">${panel(
+      '编译选项',
+      stack(
+        field('优化等级', cfg, 'opt', { choices: ['0', '1', '2', '3', 's', 'z'], disabled: p }),
+        toggle('链接时优化', cfg, 'lto', '跨单元优化受分区与恢复要求限制。', { disabled: p }),
+        toggle('Lean 4', cfg, 'lean', '检查抽象模型与本次配置的数值命题。', { disabled: p }),
+        toggle('影响分析', cfg, 'impact', '关联实际编译依赖和应用契约。', { disabled: p }),
+      ),
+    )}${panel(
+      '工具链',
+      s.doctor
+        ? `<dl class="facts compact">${toolList.map(([k, n]) => `<dt>${n}</dt><dd class="tool-version" title="${esc(s.doctor![k])}">${esc(s.doctor![k] || '未发现')}</dd>`).join('')}</dl>`
+        : blank('点击检测，检查本机编译、验证和调试工具。'),
+      runButton('检测', 'doctor', 'pulse'),
+    )}</div>`,
+    panel(
+      '操作日志',
+      `<pre class="terminal" id="console">${esc(s.logs.join('\n') || '等待构建命令…')}</pre>`,
+      btn(
+        '清空',
+        () => {
+          s.logs = []
+          s.render()
+        },
+        { kind: 'quiet small' },
+      ),
+    ),
+    s.last
+      ? `<details><summary>查看上次操作的 JSON</summary><pre>${esc(JSON.stringify(s.last, null, 2))}</pre></details>`
+      : '',
+  )
+}
+const scopes: Record<string, string> = {
+  full: '全量复查',
+  dependency_closure: '检查依赖范围',
+  global_checks_only: '全局检查',
+}
+function reportPicker() {
+  return tools(
+    toggle('仿真结果', s, 'sim', '', {
+      local: true,
+      onChange: () => {
+        s.report = s.impact = s.verified = null
+        setTimeout(run('report'), 0)
+      },
+    }),
+    runButton('读取报告', 'report', 'reset'),
+  )
+}
+export function verification() {
+  const r = s.report,
+    lean = r?.lean,
+    v = s.verified
+  const impact = s.impact ?? r?.impact
+  const list = (items: string[]) => (items?.length ? items.map((v) => tag(v)).join(' ') : '—')
+  const hash = (r?.image.bin_sha256 ?? '') as string
+  return stack(
+    options(),
+    panel(
+      '证据核对',
+      stack(
+        row(
+          runButton('复核本次构建', 'verify', 'shield', true),
+          runButton('分析变更', 'impact', 'wire'),
+        ),
+        v
+          ? note(
+              `${v.image} · 已复核 ${v.files_checked} 个文件。${v.lean_theorems ? 'Lean 已重新运行。' : ''}`,
+              'good',
+            )
+          : note('复核会检查源文件、工具版本、编译记录及 ELF、BIN 和 HEX。需要已有构建结果。'),
+        r
+          ? `<div class="overview-stats three">${stat('固件一致性', r.image.outcome === 'IMAGE_CONSISTENT' ? '一致' : '待核对', r.simulation ? '仿真镜像' : '目标镜像')}${stat('Lean 定理', String(lean?.theorems ?? '未启用'), '含模型与配置')}${stat('实板证据', '未验证', '不具备认证结论')}</div>`
+          : '',
+        hash ? `<div class="digest"><small>BIN SHA-256</small><code>${esc(hash)}</code></div>` : '',
+      ),
+      reportPicker(),
+    ),
+    impact
+      ? panel(
+          '增量影响',
+          stack(
+            row(
+              tag(scopes[impact.review] ?? impact.review, 'amber'),
+              tag(impact.baseline_intact ? '基线完整' : '无可靠基线'),
+            ),
+            table(
+              ['复查依据', '应用或文件'],
+              [
+                ['直接变动', list(impact.direct)],
+                ['复查范围', list(impact.affected)],
+                ['映像已变', list(impact.changed_component_images)],
+                ['映像稳定', list(impact.unchanged_component_images)],
+                ['未检测到依赖', list(impact.outside_detected_scope)],
+                ['输入变化', list(impact.changed_project_inputs)],
+                ['全局检查原因', list(impact.global_reasons)],
+              ],
+            ),
+            (impact.graph?.length ?? 0) > 0
+              ? table(
+                  ['源', '依赖方', '关系'],
+                  impact.graph.map((edge: string[]) => edge.map(esc)),
+                )
+              : '',
+            note('即使映像未变，也需重新检查共享资源和集成环境。不会自动复用历史安全结论。'),
+          ),
+        )
+      : '',
+    lean
+      ? panel(
+          'Lean 证明范围',
+          stack(
+            table(
+              ['配置约束', '命题数量'],
+              Object.entries(lean.facts).map(([name, n]) => [esc(name), esc(n)]),
+            ),
+            ...lean.unresolved_timing.map((item: string) => note(item, 'warn')),
+            `<details><summary>传递公理与声明假设</summary><pre>${esc(JSON.stringify({ assumptions: lean.assumptions, axioms: lean.transitive_axioms }, null, 2))}</pre></details>`,
+          ),
+        )
+      : '',
+    note('模型定理不覆盖编译器、汇编、完整实现精化或硬件时序。此版本未取得第三方认证。', 'warn'),
+  )
+}
+function meter(name: string, n: number, total: number, color: string) {
+  return `<div class="meter">${heading(name, bytes(n) + ' / ' + bytes(total), tag(ratio(n, total).toFixed(1) + '%'))}<div><i style="width:${ratio(n, total)}%;background:${color}"></i></div></div>`
+}
+export function analysis() {
+  const image = s.report?.image,
+    t = s.report?.timing ?? s.preview?.timing
+  const f = image?.flash,
+    r = image?.ram
+  const status: Record<string, string> = {
+    conditional: '条件成立',
+    unknown: '条件不足',
+    insufficient: '供给不足',
+  }
+  return stack(
+    panel(
+      '静态资源',
+      image
+        ? stack(
+            grid(
+              meter('已编程 Flash', f.programmed_bytes, f.capacity, hues[0]),
+              meter('已分配或保留 RAM', r.loaded_or_reserved, r.capacity, hues[1]),
+            ),
+            `<div class="overview-stats">${stat('BIN 含空洞', bytes(f.raw_bin_bytes))}${stat('异常栈', bytes(r.msp))}${stat('线程栈', bytes(r.thread_stacks))}${stat('实测 RAM 峰值', bytes(r.measured_peak))}</div>`,
+            table(
+              ['应用', 'Flash 映像', '私有数据', '静态栈预留', '动态栈', '堆', 'RAM 起点'],
+              image.applications.map((a: Json) => [
+                esc(a.name),
+                a.flash_image_bytes == null ? '未拆分' : bytes(a.flash_image_bytes),
+                a.private_data_bss == null ? '未拆分' : bytes(a.private_data_bss),
+                bytes(a.stack_reservation),
+                bytes(a.dynamic_stacks),
+                bytes(a.heap),
+                a.partition ? hex(a.partition.ram) : '—',
+              ]),
+            ),
+          )
+        : blank('构建后读取报告，可查看实际固件和预留资源。'),
+      reportPicker(),
+    ),
+    image
+      ? panel(
+          '运行时布局',
+          `<div class="layout-bars">${Object.entries(r.compiler_layout as Record<string, number>)
+            .filter(([, n]) => n > 0)
+            .map(
+              ([key, n]) =>
+                `<div><span>${esc(key)}</span><i><b style="width:${ratio(n, Math.max(r.compiler_layout.runtime, n))}%"></b></i><strong>${bytes(n)}</strong></div>`,
+            )
+            .join('')}</div>`,
+          '',
+          '以下为固件中的结构体或字段尺寸。存在父子关系，不可直接相加。',
+        )
+      : '',
+    image
+      ? panel(
+          '线程栈',
+          table(
+            ['应用', '线程', '静态预留', '实测峰值'],
+            image.applications.flatMap((a: Json) =>
+              a.threads.map((th: Json) => [esc(a.name), esc(th.name), bytes(th.bytes), bytes(th.peak)]),
+            ),
+          ),
+        )
+      : '',
+    t
+      ? panel(
+          '时间供给',
+          stack(
+            table(
+              ['应用 / 线程', '周期', '截止', '需求', '毛供给', '净供给', '筛查'],
+              t.rows.map((v: Json) => [
+                esc(v.app) + ' / ' + esc(v.entry),
+                esc(v.period_ticks),
+                esc(v.deadline_ticks),
+                esc(v.known_demand_ticks),
+                esc(v.gross_supply_ticks),
+                esc(v.net_supply_if_stated_bounds_hold),
+                tag(status[v.status] || v.status, v.status === 'conditional' ? 'green' : 'amber'),
+              ]),
+            ),
+            ...t.rows
+              .filter((v: Json) => v.missing_or_unsupported.length)
+              .map(
+                (v: Json) =>
+                  `<details><summary>${esc(v.entry)} · 缺失的假设</summary><p>${esc(v.missing_or_unsupported.join(' · '))}</p></details>`,
+              ),
+            note(
+              '仅检查给定假设下的离散时间约束。尚未证明 WCET、物理停止延迟和全系统可调度性。',
+              'warn',
+            ),
+          ),
+          tag('单位 · tick'),
+        )
+      : '',
+    runButton('构建并刷新', 'build', 'build', true),
+  )
+}
+async function bench(action: string, execute: boolean) {
+  const b = s.bench,
+    hw = model().hardware
+  if (s.dirty) {
+    info('硬件操作前请保存并重新构建。')
+    return
+  }
+  if (execute) {
+    if (b.confirm !== hw.mcu + '@' + hw.board) {
+      info('请输入完整的 MCU@板名。')
+      return
+    }
+    if (action === 'monitor' ? !b.port : !b.probe) {
+      info('请指定目标串口或探针序列号。')
+      return
+    }
+    if (
+      !(await s.confirm(
+        '执行实机操作？',
+        `${action} · ${b.confirm}\n${action === 'flash' ? '将写入 Flash、验证并复位。' : action === 'debug' ? '将复位并暂停目标，启动本地 GDB 服务。' : '将连接串口。发送内容为 ' + (b.send || '空，仅接收')}`,
+        '继续',
+      ))
+    )
+      return
+  }
+  await s.command('bench', { action, execute, data: b })
+}
+export function debug() {
+  const b = s.bench,
+    hw = model().hardware
+  const identity = hw.mcu + '@' + hw.board
+  return stack(
+    options(),
+    panel(
+      '台架连接',
+      stack(
+        grid(
+          field('ST-Link 序列号', b, 'probe', { local: true }),
+          field('板卡确认', b, 'confirm', { placeholder: identity, local: true }),
+        ),
+        note(
+          '目标为 ' + identity + '。请核对芯片、容量、电源、时钟和 SWD 接线。预演不访问硬件。',
+          'warn',
+        ),
+        row(
+          btn('烧录预演', () => bench('flash', false)),
+          btn('调试预演', () => bench('debug', false)),
+          btn('实际烧录…', () => bench('flash', true), { kind: 'danger' }),
+          btn('启动调试…', () => bench('debug', true), { icon: 'debug' }),
+        ),
+      ),
+      tag('OpenOCD · GDB'),
+    ),
+    panel(
+      '串口与 Shell',
+      stack(
+        grid(
+          field('端口', b, 'port', { local: true, placeholder: 'COM3' }),
+          field('波特率', b, 'baud', { local: true }),
+          field('接收时长', b, 'seconds', { unit: '秒', local: true }),
+        ),
+        tools(
+          ...['sys info', 'thread list', 'thread stack', 'thread budget', 'fault list'].map((cmd) =>
+            btn(
+              cmd,
+              () => {
+                b.send = cmd
+                s.render()
+              },
+              { kind: 'small mono' },
+            ),
+          ),
+        ),
+        row(
+          input(b, 'send', { local: true, placeholder: '留空只接收。点击上方命令填入内容' }),
+          btn('预演', () => bench('monitor', false)),
+          btn('连接串口…', () => bench('monitor', true), { kind: 'soft' }),
+        ),
+        `<pre class="terminal" id="console">${esc(s.terminal || '未连接串口或探针。')}</pre>`,
+      ),
+      btn(
+        '清空',
+        () => {
+          s.terminal = ''
+          s.render()
+        },
+        { kind: 'quiet small' },
+      ),
+    ),
+  )
+}

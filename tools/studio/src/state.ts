@@ -1,0 +1,153 @@
+import { Model, Raw, Json, Snapshot, signal, cleanError, CliError } from './api'
+export type Job = () => void | Promise<void>
+export const pages = [
+  ['hardware', 'chip', '硬件', 'Hardware'],
+  ['pcb', 'circuit', '引脚与外设', 'PCB'],
+  ['kernel', 'kernel', '内核', 'Kernel'],
+  ['apps', 'apps', '应用与线程', 'Applications'],
+  ['connections', 'wire', '应用连接', 'Connections'],
+  ['permissions', 'lock', '资源权限', 'Permissions'],
+  ['timing', 'time', '时间调度', 'Timing'],
+  ['services', 'service', '系统服务', 'Services'],
+  ['build', 'build', '构建', 'Build'],
+  ['verify', 'shield', '安全验证', 'Verification'],
+  ['analysis', 'bar', '资源分析', 'Analysis'],
+  ['debug', 'debug', '调试与串口', 'Debug'],
+  ['toml', 'file', '配置源码', 'TOML'],
+] as const
+export type Page = (typeof pages)[number][0]
+export function pageName(id: string) {
+  return pages.find((p) => p[0] === id)?.[2] ?? ''
+}
+export const state = {
+  path: '',
+  host: '',
+  page: 'hardware' as Page,
+  sidebar: true,
+  revision: '',
+  raw: { hardware: '', system: '' } as Raw,
+  rawFile: 'system' as keyof Raw,
+  isText: false,
+  model: undefined as unknown as Model,
+  catalog: {} as Json,
+  preview: undefined as Snapshot | undefined,
+  dirty: false,
+  version: 0,
+  checking: false,
+  error: '',
+  diagnostic: null as Json | null,
+  busy: '',
+  toast: '',
+  notice: '',
+  selectedApp: 0,
+  appTab: 'threads',
+  dev: false,
+  sim: false,
+  showNew: false,
+  report: null as Json | null,
+  impact: null as Json | null,
+  doctor: null as Json | null,
+  verified: null as Json | null,
+  logs: [] as string[],
+  last: null as Json | null,
+  ioc: null as Json | null,
+  positions: new Map<string, { x: number; y: number }>(),
+  zoom: 1,
+  selectedLink: -1,
+  wireSource: '',
+  connectorTarget: '',
+  topicName: '',
+  graphScroll: { x: 0, y: 0 },
+  bench: { port: '', baud: 115200, seconds: 4, probe: '', send: '', confirm: '', live: false },
+  terminal: '',
+  newName: 'my_control',
+  template: 'components',
+  newDevice: '',
+  newPin: '',
+  newExternal: '',
+  newFile: '',
+  render: () => {},
+  status: () => {},
+  schedule: () => {},
+  navigate: async (_page: Page) => {},
+  command: async (_name: string, _options?: Json) => {},
+  confirm: async (_title: string, _detail: string, _button: string) => false,
+}
+export const $ = <T extends Element = HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!
+export const all = <T extends Element = HTMLElement>(selector: string) => [
+  ...document.querySelectorAll<T>(selector),
+]
+export const model = () => state.model
+export const protectedMode = () => model()?.system.mode === 'Protected'
+export const currentApp = () => model().system.apps[state.selectedApp]
+export const names = () => model().system.apps.map((a) => a.name)
+export const profile = (): Json =>
+  state.catalog.profiles.find((p: Json) => p.mcu === model().hardware.mcu) ?? {}
+export function enumValues(type: string): string[] {
+  const v = state.catalog.schema?.system?.definitions?.[type]
+  return v?.enum || v?.oneOf?.map((it: Json) => it.const) || []
+}
+export function dirty(text = false) {
+  state.version++
+  state.isText = text
+  if (!state.dirty) signal('dirty', { dirty: true })
+  state.dirty = true
+  state.checking = true
+  state.notice = ''
+  state.error = ''
+  state.diagnostic = null
+  state.report = state.impact = state.verified = null
+  state.status()
+  state.schedule()
+}
+export function update(mutate: () => void) {
+  mutate()
+  dirty()
+  state.render()
+}
+export function showError(error: unknown) {
+  state.error = cleanError(error)
+  state.diagnostic = error instanceof CliError ? (error.reply.diagnostic ?? null) : null
+  state.checking = false
+  state.status()
+}
+export function info(message: string) {
+  state.toast = message
+  state.status()
+  setTimeout(() => {
+    if (state.toast === message) {
+      state.toast = ''
+      state.status()
+    }
+  }, 3800)
+}
+export function log(text: string) {
+  state.logs.push(`[${new Date().toLocaleTimeString('zh-CN', { hour12: false })}] ${text}`)
+  if (state.logs.length > 120) state.logs.shift()
+}
+export function unique(prefix: string, existing: string[]) {
+  let i = 1
+  while (existing.some((v) => v.toLowerCase() === (prefix + i).toLowerCase())) i++
+  return prefix + i
+}
+export function hex(n: number) {
+  return '0x' + n.toString(16).toUpperCase().padStart(8, '0')
+}
+export function bytes(n: number | null | undefined) {
+  if (n == null) return '未测'
+  return n >= 1024 ? (n / 1024).toFixed(n % 1024 ? 2 : 0) + ' KiB' : n + ' B'
+}
+export function ratio(n: number, max: number) {
+  return max > 0 ? Math.min(100, Math.max(0, (n / max) * 100)) : 0
+}
+export const hues = [
+  '#167b74',
+  '#4972c0',
+  '#ab6542',
+  '#8461af',
+  '#598550',
+  '#bc5273',
+  '#18758f',
+  '#806538',
+]
