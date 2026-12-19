@@ -1,0 +1,140 @@
+version = 1
+name = "protected_memory"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 360
+mpu = true
+enforce_permissions = true
+recovery = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[self_test]
+expected_faults = 4
+
+[[apps]]
+name = "kernel_read"
+sources = ["kernel_read.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 45
+replenish_ticks = 360
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "KernelProbe_Run", priority = 3, stack_bytes = 8192, budget_ticks = 40, replenish_ticks = 360, deadline_ticks = 360, period_ticks = 360 }
+]
+
+[[apps]]
+name = "peer_read"
+sources = ["peer_read.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 45
+replenish_ticks = 360
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "PeerProbe_Run", priority = 3, stack_bytes = 8192, budget_ticks = 40, replenish_ticks = 360, deadline_ticks = 360, period_ticks = 360 }
+]
+
+[[apps]]
+name = "bounds"
+sources = ["bounds.rs"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 45
+replenish_ticks = 360
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Bounds_Run", priority = 3, stack_bytes = 8192, budget_ticks = 40, replenish_ticks = 360, deadline_ticks = 360, period_ticks = 360 }
+]
+
+[[apps]]
+name = "stack"
+sources = ["stack.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 45
+replenish_ticks = 360
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Stack_Run", priority = 3, stack_bytes = 4096, budget_ticks = 40, replenish_ticks = 360, deadline_ticks = 360, period_ticks = 360 }
+]
+
+[[apps]]
+name = "heartbeat"
+sources = ["heartbeat.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 45
+replenish_ticks = 360
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Heartbeat_Run", priority = 3, stack_bytes = 8192, budget_ticks = 40, replenish_ticks = 360, deadline_ticks = 360, period_ticks = 360 }
+]
+ports = [{ name = "live", direction = "Output", data_type = "u32", accepts = ["State"] }]
+
+[[apps]]
+name = "supervisor"
+sources = ["supervisor.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 45
+replenish_ticks = 360
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Supervisor_Run", priority = 3, stack_bytes = 8192, budget_ticks = 40, replenish_ticks = 360, deadline_ticks = 360, period_ticks = 360 }
+]
+supervises = ["kernel_read", "peer_read", "bounds", "stack"]
+ports = [{ name = "beat", direction = "Input", data_type = "u32", accepts = ["State"] }]
+
+[[connections]]
+from = "heartbeat.live"
+to = "supervisor.beat"
+channel = "State"
+capacity = 1
+max_age_ticks = 150
+shared = true
+
+[[windows]]
+app = "kernel_read"
+start_ticks = 0
+length_ticks = 60
+
+[[windows]]
+app = "peer_read"
+start_ticks = 60
+length_ticks = 60
+
+[[windows]]
+app = "bounds"
+start_ticks = 120
+length_ticks = 60
+
+[[windows]]
+app = "stack"
+start_ticks = 180
+length_ticks = 60
+
+[[windows]]
+app = "heartbeat"
+start_ticks = 240
+length_ticks = 60
+
+[[windows]]
+app = "supervisor"
+start_ticks = 300
+length_ticks = 60

@@ -36,3 +36,26 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 ## 平台
 
 [f103](f103)、[g474](g474) 和 [h743](h743) 提供 STM32 移植参考，配合 [硬件测试](../tests/hardware) 和 [架构仿真](../tests/simulation) 使用。[amp](amp) 是双核 RV32 virt 实验工程。[esp32c3](esp32c3) 和 [esp32s3](esp32s3) 的仿真入口同时执行 RAM 与 ROM 启动。参见 [多核说明](../docs/MULTICORE.md)。
+
+## Protected 开发工程
+
+四个工程都不依赖外部引脚。正式 `ss build` 保持拒绝。开发镜像始终带 `PROTECTED_DEV_UNVERIFIED`。故障注入和结束调用仅在 `ss test` 的条件编译分支中。普通开发镜像只做有限工作和周期让出。
+
+```powershell
+ss new D:\Projects\Isolation protected_memory
+ss build D:\Projects\Isolation --protected-dev
+ss verify D:\Projects\Isolation --protected-dev
+ss test D:\Projects\Isolation --protected-dev
+ss verify D:\Projects\Isolation --simulation --protected-dev
+```
+
+| 模板 | CPU 异常数 | 应用自检 |
+| --- | ---: | --- |
+| [protected_memory](protected_memory) | 4 | 读取内核和其他分区、Rust 边界检查进入 panic、递归小栈帧触碰保护区，逐项核对异常并检查两帧心跳 |
+| [protected_device](protected_device) | 1 | 拒绝未授权 SVC 与越权端点，拒绝直接读 TIM2_CNT，授权的 API 继续工作 |
+| [protected_recovery](protected_recovery) | 3 | 持锁故障、私有队列清理、data/bss 重装、输出失效、停止重启风暴和两帧独立心跳 |
+| [protected_timing](protected_timing) | 0 | 线程和应用预算均耗尽，检查现场恢复、作业重试、分区重置和停机，连续三帧监督 |
+
+`protected_memory` 的读地址和第四分区的栈下界针对本配置，改动应用顺序、内存或栈大小后，应在 `partitions.json` 复核后同步调整检查。32 字节保护区可捕获按小步增长触及它的栈，不能保证捕获越过整个保护区的大步栈分配，也无法阻止应用自身的同分区越界写。Rust 越界由语言的安全检查触发。异常压栈不完整时不能信任现场 PC。
+
+`protected_timing` 里的 `0x80` 和 `0x81` 是调度器写入的预算记录。它们不计入 CPU 异常数。`restart_job` 只用于声明为可重试的静态入口。作业重试保留私有数据，应用重启重建整个分区。示例的超时任务有意不提供 WCET，不能据此推断可调度性。

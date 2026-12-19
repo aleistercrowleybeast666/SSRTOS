@@ -7,7 +7,8 @@ from pathlib import Path
 
 from editor import ROOT, run
 
-TUTORIALS = ("c_app", "rust_app", "mixed", "ipc", "dynamic", "components", "bus")
+TUTORIALS = ("c_app", "rust_app", "mixed", "ipc", "dynamic", "components", "bus",
+             "protected_memory", "protected_timing", "protected_device", "protected_recovery")
 
 
 def check(home, name):
@@ -36,6 +37,11 @@ def check(home, name):
         if protected:
             assert result["status"] == "PROTECTED_DEV_UNVERIFIED"
             assert result["lean_theorems"] > 0
+            for app in range(len(system["apps"])):
+                app_elf = target / f"app_{app}" / "app.elf"
+                symbols = subprocess.check_output(["arm-none-eabi-nm", app_elf])
+                assert (b"ss_arch_simulation_end" in symbols) == sim
+                assert (b"Stack_Descend" in symbols) == (sim and system["apps"][app]["name"] == "stack")
         checked = run("verify", project, *flags, *(["--simulation"] if sim else []))
         assert not checked["verified_protected"] and not checked["hardware_verified"]
         assert checked["bin_sha256"] == json.loads((target / "image.json").read_bytes())["bin_sha256"]

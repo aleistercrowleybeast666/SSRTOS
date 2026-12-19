@@ -1,0 +1,87 @@
+version = 1
+name = "protected_device"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 180
+mpu = true
+enforce_permissions = true
+recovery = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[self_test]
+expected_faults = 1
+
+[[apps]]
+name = "untrusted"
+sources = ["untrusted.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 45
+replenish_ticks = 180
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Client_Run", priority = 3, stack_bytes = 8192, budget_ticks = 40, replenish_ticks = 180, deadline_ticks = 180, period_ticks = 180 }
+]
+
+[[apps]]
+name = "heartbeat"
+sources = ["heartbeat.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 45
+replenish_ticks = 180
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Heartbeat_Run", priority = 3, stack_bytes = 8192, budget_ticks = 40, replenish_ticks = 180, deadline_ticks = 180, period_ticks = 180 }
+]
+ports = [{ name = "live", direction = "Output", data_type = "u32", accepts = ["State"] }]
+permissions = [{ device = "TIM2", rights = ["read"], first = 0, last = 0 }]
+
+[[apps]]
+name = "supervisor"
+sources = ["supervisor.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 45
+replenish_ticks = 180
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Supervisor_Run", priority = 3, stack_bytes = 8192, budget_ticks = 40, replenish_ticks = 180, deadline_ticks = 180, period_ticks = 180 }
+]
+supervises = ["untrusted"]
+ports = [{ name = "beat", direction = "Input", data_type = "u32", accepts = ["State"] }]
+
+[[connections]]
+from = "heartbeat.live"
+to = "supervisor.beat"
+channel = "State"
+capacity = 1
+max_age_ticks = 150
+shared = true
+
+[[windows]]
+app = "untrusted"
+start_ticks = 0
+length_ticks = 60
+
+[[windows]]
+app = "heartbeat"
+start_ticks = 60
+length_ticks = 60
+
+[[windows]]
+app = "supervisor"
+start_ticks = 120
+length_ticks = 60

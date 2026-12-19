@@ -1,0 +1,13 @@
+version = 1
+mcu = "STM32F407VGT6"
+package = "LQFP100"
+board = "Reference-HSI"
+cpu_hz = 16000000
+flash_bytes = 1048576
+ram_bytes = 131072
+
+# Internal timer only. No alternate function, interrupt enable or output pin.
+[[devices]]
+name = "TIM2"
+irq = 28
+settings = { init = 1, period_us = 1000 }
