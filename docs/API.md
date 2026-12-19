@@ -154,3 +154,7 @@ DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，�
 具备 FDCAN1 且 init 为 1 的工程提供 ss_driver_fdcan_send_try 和 ss_driver_fdcan_receive_try，Rust 对应 Device::fdcan_send 和 Device::fdcan_receive。仅允许线程上下文。11 位标准 ID 同时受应用 read/write 授权区间约束。settings.rx_id 默认为 0x123，硬件使用单个精确 ID 过滤器，默认内部回环。若要外部总线，需显式设置 external = 1 并指定全部引脚。名义速率固定 500 kbit/s，未启用 BRS 或自动重发。
 
 发送数据为当前栈中的连续字节，长度允许 0 至 8、12、16、20、24、32、48 和 64，不自动补长。接收参数为四字节对齐的栈内 SsCanFdPayload，含 u32 长度及 64 个字节。同步复制后不保留调用者指针。发送成功表示已提交硬件队列，不代表远端确认。无匹配待收帧或队列满时返回 SS_WOULD_BLOCK。错误 ID 或帧类型不会取走队首，应用必须按约定接收。传统 can_send 与 can_receive_try 继续处理四字节经典 CAN 帧。仅在固件包含该外设时链接 CAN FD 入口。
+
+## 只读调试快照
+
+当 `[services]` 中指定了 Shell 所属应用并开启 `debug_snapshot = true`，这个应用可以调用 C 接口 `ss_service_debug_publish()` 或 Rust 接口 `ss::service::debug_publish()`。其他应用收到 `SS_DENIED`。该调用将线程、预算、应用状态和可见的故障记录发布到内核固定缓冲区。调用者不能指定内存地址或改变发布范围。一次调用期间会屏蔽可屏蔽中断，请限制发布频率。条件和读取方法见 [调试快照](INSPECTION.md)。

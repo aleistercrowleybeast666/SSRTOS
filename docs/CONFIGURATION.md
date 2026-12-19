@@ -56,6 +56,7 @@ Standard 的 Rust 应用可显式选择 libraries = ["fat", "udp", "update"] 的
 |generate、build、test|生成配置表，构建真实固件，或单独构建仿真固件并运行|
 |analyze、verify、impact、report|查询调度或资源、复核结果、检查变更及读取报告，可加 --simulation|
 |realtime 工程|独立检查时间假设。--check 重新运行 Lean，--strict 要求所有作业都有条件时限证明，--require-latency 要求停止界证明|
+|inspect|读取已发布的 [SSD1 线程与故障快照](INSPECTION.md)，要求普通构建通过复核并指定 cmsis-dap。仅在明确执行时访问硬件|
 |identify、observe|使用 --adapter cmsis-dap 时识别目标或读取台架的观测区。先预演，实际连接需要明确确认|
 |flash、debug、monitor|默认只打印预演计划，需显式确认才能接触硬件|
 

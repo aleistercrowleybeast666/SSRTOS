@@ -130,7 +130,7 @@ impl Runtime {
         self.services.mailbox.expire(self.services.now);
     }
     #[cfg(ss_shell)]
-    fn snapshot(&self, kind: u32, index: usize) -> Ss<[u32; 8]> {
+    pub(super) fn snapshot(&self, kind: u32, index: usize) -> Ss<[u32; 8]> {
         let mut words = [0u32; 8];
         match kind {
             0 => {

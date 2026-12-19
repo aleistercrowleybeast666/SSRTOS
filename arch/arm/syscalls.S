@@ -535,6 +535,14 @@ ss_driver_qspi_identify:
     bx lr
 #endif
 
+#ifdef SS_DEBUG_SNAPSHOT
+.global ss_service_debug_publish
+.thumb_func
+ss_service_debug_publish:
+    ss_call 121
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

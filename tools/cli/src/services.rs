@@ -8,6 +8,7 @@ pub(super) fn features(p: &Project) -> Vec<&'static str> {
     [
         (p.services_enabled(), "ss_service"),
         (s.shell.is_some(), "ss_shell"),
+        (s.debug_snapshot, "ss_debug_snapshot"),
         (!p.system.commands.is_empty(), "ss_commands"),
         (s.work_queue != 0, "ss_work"),
         (s.log, "ss_log"),

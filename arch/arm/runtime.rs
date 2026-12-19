@@ -25,6 +25,8 @@ mod dynamic;
     all(ss_schedule_trace, not(ss_simulation))
 ))]
 mod io;
+#[cfg(ss_debug_snapshot)]
+mod inspection;
 #[cfg(ss_ipc)]
 mod ipc;
 #[cfg(ss_mpu)]
@@ -420,6 +422,8 @@ impl Runtime {
                 schedule();
             }
             8 => return Ok(id as u32),
+            #[cfg(ss_debug_snapshot)]
+            121 => return self.publish_inspection(),
             #[cfg(ss_service)]
             100..=119 => return self.service_call(frame, op, a, b),
             #[cfg(ss_driver)]

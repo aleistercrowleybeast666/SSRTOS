@@ -12,7 +12,7 @@ pub(super) fn lifecycle(p: &Project) -> bool {
             .iter()
             .any(|a| !a.supervises.is_empty() || a.shell_control || a.recovery != Recovery::Resume)
 }
-fn timed(p: &Project) -> bool {
+pub(super) fn timed(p: &Project) -> bool {
     p.system.kernel.frame_ticks != 0
         || p.system.apps.iter().any(|a| {
             a.budget_ticks != 0
@@ -72,6 +72,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             120,
             120,
         ),
+        (v.debug_snapshot, 121, 121),
         (sim, 250, 250),
     ] {
         if active {

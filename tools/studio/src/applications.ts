@@ -742,6 +742,13 @@ export function services() {
           choices: ['', ...names()],
           placeholder: '关闭',
         }),
+        toggle(
+          '调试快照',
+          c,
+          'debug_snapshot',
+          '控制台调用 ss_service_debug_publish 发布线程和故障记录。限 Standard、MPU、主 SRAM 和关闭 D-cache 的静态工程。',
+          { disabled: protectedMode() && !c.debug_snapshot },
+        ),
         toggle('管理命令', c, 'shell_admin', '需明确应用权限和监督关系。'),
         toggle('只读文件集', c, 'filesystem', '命令行访问随固件编入的静态文件。'),
         note('串口访问者可使用所有已启用的命令。接入外部设备前请检查调试接口。', 'warn'),

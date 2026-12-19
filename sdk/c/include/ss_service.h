@@ -59,6 +59,8 @@ typedef enum
 #ifdef __cplusplus
 extern "C" {
 #endif
+/* Only the configured console can publish. No I/O or debugger is required. */
+SsResult ss_service_debug_publish(void);
 SsResult ss_service_shell_execute(const char *line, char *out, uint32_t capacity);
 SsResult ss_service_shell_query(SsQuery kind, uint32_t index, SsSnapshot *out);
 SsResult ss_service_shell_control(SsId target, SsControl control);

@@ -171,7 +171,7 @@ ss import-ioc <file.ioc> [project] [--mcu <part>] [--enable A,B] [--out <new.tom
 ss port new <folder> [--mcu <part>] [--level pcb|part|family|arch]
 ss port inspect | generate | check | test | report [project] [--svd <file>]
 ss flash | debug [project] [--adapter stlink|cmsis-dap] [--probe <serial>] [--execute --confirm <MCU@board>]
-ss identify | observe [project] --adapter cmsis-dap [--probe <serial>] [--execute --confirm <MCU@board>]
+ss identify | observe | inspect [project] --adapter cmsis-dap [--probe <serial>] [--execute --confirm <MCU@board>]
     observe also accepts --seconds <n>, --halt-check and --port <name> for dedicated fixtures
 ss cycles [project] [--adapter stlink|cmsis-dap] [--probe <serial>] [--execute --confirm <MCU@board>]
     captures the selected cycle_trace or schedule_trace buffer and briefly halts the target on execution
@@ -216,7 +216,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
         }
         "import-ioc" => return ioc::import(&sdk()?, list),
-        "flash" | "monitor" | "debug" | "identify" | "observe" | "cycles" => {
+        "flash" | "monitor" | "debug" | "identify" | "observe" | "cycles" | "inspect" => {
             return bench::run(&sdk()?, command, list, structured)
         }
         "port" => return port::run(&sdk()?, list),

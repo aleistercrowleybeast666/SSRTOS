@@ -81,6 +81,20 @@ impl Project {
                     "periodic Cortex-M profile, positive rate, interval count, time limit and bounds for active paths required"));
             }
         }
+        if s.services.debug_snapshot
+            && (protected
+                || !k.mpu
+                || self.shell_owner().is_none()
+                || !matches!(chip.driver, "f407" | "g474" | "h743")
+                || h.dcache
+                || h.ram_bank != RamBank::Main
+                || s.apps.iter().any(|a| a.dynamic.is_some())
+                || s.apps.len() > 8
+                || s.apps.iter().map(|a| a.threads.len()).sum::<usize>() > 16)
+        {
+            return Err(error("SS335","services.debug_snapshot",
+                "snapshot needs Standard F407, G474 or H743 with MPU and Shell, main SRAM, D-cache off, up to 8 static apps and 16 threads"));
+        }
         if k.schedule_trace
             && (!matches!(chip.driver, "f407" | "g474" | "h743")
                 || protected

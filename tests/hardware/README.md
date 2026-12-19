@@ -101,3 +101,7 @@ ss observe target/boards/f407ve-realtime --adapter cmsis-dap --seconds 3
 ### 逐节拍记录
 
 专用工程 `partition` 的三个不主动让出 CPU 的线程在两个应用中运行。F407VE、G474RC 和 H743ZI 均不占用外部引脚，应用刻意超期。运行 `python tests/hardware/prepare.py 板名 partition` 后构建、复核，并按前述受控步骤烧录。标称 500 Hz 下填满 1024 个样本需 2.048 s。应留出启动余量，采集太早时会拒绝不完整记录。`ss cycles 目录 --adapter cmsis-dap` 只预演，实际加上对应确认参数时会短暂停核，读取 SSP1 后恢复。核对目标映像、计费、分派和事件顺序，测量定义见[逐节拍记录](../../docs/DISPATCH.md)。
+
+## 查看 SSD1 快照
+
+`prepare.py f407ve observer` 可生成无串口、无外部引脚的普通系统测试，g474rc 和 h743zi 同样支持。使用 `ss inspect PROJECT --adapter cmsis-dap` 预演，实机另加准确的 `--probe`、`--confirm`、`--execute` 和 `--json`。请使用 ss，完整的字段解码由 Rust 复核器完成。台架脚本只取已核验镜像中指定的 RAM 记录，采集时读取 VTOR、CFSR、Flash 段、发布序号和快照，不改程序或暂停处理器。近 8 条故障中预期 load 占 4 条，peer 的条目必须不可见。见 [调试快照](../../docs/INSPECTION.md)。

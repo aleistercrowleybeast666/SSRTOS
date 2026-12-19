@@ -1,0 +1,49 @@
+version = 1
+name = "observer"
+mode = "Standard"
+
+[kernel]
+tick_hz = 500
+mpu = true
+enforce_permissions = true
+recovery = true
+
+[build]
+opt = "s"
+lto = false
+lean = true
+
+[services]
+shell = "console"
+debug_snapshot = true
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "console"
+sources = ["observer.c"]
+flash_bytes = 16384
+ram_bytes = 8192
+recovery = "stop_app"
+supervises = ["load"]
+threads = [{entry="Observer_Run", priority=5, stack_bytes=4096}]
+
+[[apps]]
+name = "load"
+sources = ["load.rs"]
+flash_bytes = 8192
+ram_bytes = 4096
+recovery = "resume"
+threads = [{entry="Load_Run", priority=2, stack_bytes=2048, budget_ticks=2, replenish_ticks=20}]
+
+[[apps]]
+name = "peer"
+sources = ["peer.c"]
+flash_bytes = 8192
+ram_bytes = 8192
+recovery = "resume"
+threads = [
+    {entry="Aux_Run", priority=3, stack_bytes=2048, budget_ticks=1, replenish_ticks=20},
+    {entry="Background_Run", priority=14, stack_bytes=2048}
+]

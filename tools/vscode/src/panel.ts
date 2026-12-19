@@ -219,7 +219,10 @@ export class Editor implements vscode.Disposable {
         }
       }
       case 'bench': {
-        if (!dir || !['flash', 'debug', 'monitor', 'identify', 'observe', 'cycles'].includes(action))
+        if (
+          !dir ||
+          !['flash', 'debug', 'monitor', 'identify', 'observe', 'cycles', 'inspect'].includes(action)
+        )
           throw new Error('未知的台架操作。')
         requireSaved(dir)
         const args = [action, dir]
@@ -249,6 +252,7 @@ export class Editor implements vscode.Disposable {
         if (!answer) return ok({ output: '已取消' })
         if (p.dev) args.push('--protected-dev')
         args.push('--execute', '--confirm', data.confirm)
+        if (action === 'inspect') return this.runner.run(args)
         this.runner.output.show(true)
         return this.runner.run(args, undefined, (text) => {
           this.runner.output.append(text)

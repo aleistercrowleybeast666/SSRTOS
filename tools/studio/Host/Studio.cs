@@ -179,7 +179,7 @@ namespace SSStudio
                 if (action == "scaffold" && Flag(packet,"apply")) args.Add("--apply");
                 return await cli.Run(args, action == "draft" || action == "save" ? data : null);
             }
-            if (op == "bench" && new[] {"flash","debug","monitor","identify","observe","cycles"}.Contains(action)) {
+            if (op == "bench" && new[] {"flash","debug","monitor","identify","observe","cycles","inspect"}.Contains(action)) {
                 NeedProject();
                 var args = new List<string> {action,project};
                 bool live = Flag(packet,"execute");
@@ -205,7 +205,7 @@ namespace SSStudio
                     string value = Get(data,key);
                     if (!string.IsNullOrEmpty(value)) { args.Add("--"+key); args.Add(value); }
                 }
-                return await cli.Run(args,null,live);
+                return await cli.Run(args,null,live && action!="inspect");
             }
             throw new InvalidDataException("拒绝未定义的编辑器请求。");
         }

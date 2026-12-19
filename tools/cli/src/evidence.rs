@@ -241,6 +241,27 @@ fn markdown(report: &Value) -> String {
             amount(&a["private_data_bss"])
         );
     }
+    if let Some(size) = image["debug_snapshot"]["bytes"].as_u64() {
+        md+=&format!("\n## 调试快照 SSD1\n\n控制台显式发布，内核预留 {size} B。栈统计只表示采样时观察到的深度。\n\n");
+        let snap = &report["inspection"];
+        if snap["available"] == true {
+            md+=&format!("仿真节拍 {}，可见故障 {} 条。\n\n| 线程 | 状态 | 观测栈深 / 分配 B | 调入 | CPU 节拍 | 超期 |\n|---|---|---:|---:|---:|---:|\n",snap["ticks"].as_str().unwrap_or("?"),snap["faults"].as_array().map_or(0, Vec::len));
+            for t in snap["threads"].as_array().into_iter().flatten() {
+                md += &format!(
+                    "| {} | {} | {} / {} | {} | {} | {} |\n",
+                    t["entry"].as_str().unwrap_or("?"),
+                    t["state"].as_str().unwrap_or("?"),
+                    t["observed_bytes"],
+                    t["stack_bytes"],
+                    t["switches"],
+                    t["cpu_ticks"],
+                    t["missed"]
+                );
+            }
+        } else if snap["available"] == false {
+            md += "仿真停止时还没有发布记录。\n\n";
+        }
+    }
     if let Some(size) = image["schedule_trace"]["bytes"].as_u64() {
         md += &format!("\n## 逐节拍调度记录\n\n内核预留 {size} B，最多记录 1024 个节拍。\n\n");
         let log = &report["schedule_capture"];
@@ -291,6 +312,16 @@ fn markdown(report: &Value) -> String {
     md
 }
 
+fn read_inspection(p: &Project, out: &Path, sim: bool) -> Fallible<Value> {
+    if !sim || !p.system.services.debug_snapshot {
+        return Ok(Value::Null);
+    }
+    let file = inputs::local(out, "inspection.bin")?;
+    if file.metadata()?.len() != u64::from(ss_verify::inspection_bytes(p)) {
+        return Err("SS456 simulation SSD1 dump length".into());
+    }
+    ss_verify::decode_inspection(p, &fs::read(file)?, true)
+}
 fn read_schedule(p: &Project, out: &Path, sim: bool) -> Fallible<Value> {
     if !sim || !p.system.kernel.schedule_trace {
         return Ok(Value::Null);
@@ -360,7 +391,8 @@ pub(super) fn complete(
         Value::Null
     };
     let schedule = read_schedule(&b.p, out, b.sim)?;
-    let report = json!({"schedule_capture":schedule,"project":b.p.system.name,"mcu":b.p.hardware.mcu,"mode":b.p.system.mode,"status":summary["status"],
+    let inspection = read_inspection(&b.p, out, b.sim)?;
+    let report = json!({"inspection":inspection,"schedule_capture":schedule,"project":b.p.system.name,"mcu":b.p.hardware.mcu,"mode":b.p.system.mode,"status":summary["status"],
         "image":image,"timing":analysis::timing(&b.p),"toolchain":toolchain,"lean":proof,
         "contracts":contracts(&b.p),"impact":changes,"simulation":b.sim,"simulation_log":test,
         "hardware_verified":false,"verified_protected":false,"services":b.p.system.services,
@@ -460,8 +492,13 @@ pub(super) fn query(
     if image != serde_json::from_slice::<serde_json::Value>(&image_report)? {
         return Err("SS456 post-link report differs from independent decode".into());
     }
+    let inspection = read_inspection(&project, &out, sim)?;
+    let primary = read_json(&out.join("report.json"))?;
+    if primary["inspection"] != inspection {
+        return Err("SS456 SSD1 report differs from independent decode".into());
+    }
     let capture = read_schedule(&project, &out, sim)?;
-    if read_json(&out.join("report.json"))?["schedule_capture"] != capture {
+    if primary["schedule_capture"] != capture {
         return Err("SS456 schedule report differs from independent decode".into());
     }
     let theorems = if protected || project.system.build.lean {

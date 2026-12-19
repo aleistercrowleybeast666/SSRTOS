@@ -432,6 +432,7 @@ pub mod service {
         pub argument: u32,
     }
     extern "C" {
+        fn ss_service_debug_publish() -> i32;
         fn ss_service_log_write(level: u32, code: u32, value: u32) -> i32;
         fn ss_service_log_read(app: u16, age: u32, out: *mut Record) -> i32;
         fn ss_service_watchdog_feed() -> i32;
@@ -444,6 +445,10 @@ pub mod service {
         fn ss_service_parameter_set(id: u16, value: u32) -> i32;
         fn ss_service_command_take_try(command: *mut Request) -> i32;
         fn ss_service_command_reply(ticket: u32, status: i32, value: u32) -> i32;
+    }
+    /// Publish one read-only snapshot from the configured console (Standard only).
+    pub fn debug_publish() -> Result {
+        checked(unsafe { ss_service_debug_publish() })
     }
     pub fn log(level: u32, code: u32, value: u32) -> Result {
         checked(unsafe { ss_service_log_write(level, code, value) })

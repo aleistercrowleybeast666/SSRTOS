@@ -541,6 +541,9 @@
           "default": false,
           "type": "boolean"
         },
+        "schedule_trace": {
+          "type": "boolean"
+        },
         "tick_hz": {
           "type": "integer",
           "format": "uint32",
@@ -798,6 +801,9 @@
     "Services": {
       "type": "object",
       "properties": {
+        "debug_snapshot": {
+          "type": "boolean"
+        },
         "files": {
           "default": {},
           "type": "object",

@@ -168,6 +168,8 @@ pub struct Build {
 #[serde(deny_unknown_fields, default)]
 pub struct Services {
     pub shell: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub debug_snapshot: bool,
     pub log: bool,
     pub work_queue: u16,
     pub filesystem: bool,

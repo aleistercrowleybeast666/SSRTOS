@@ -496,6 +496,48 @@ async function main() {
     console.log('PASS seven static event links, cycle repair, high-bit mask and four-hop path')
 
     await page.getByRole('button', { name: '新建工程' }).click()
+    await page.locator('[data-template=observer]').click()
+    await page.locator('[data-key=newName]').fill('inspection')
+    await trigger('[data-id=create]')
+    await page.locator('.board-banner').waitFor()
+    await validate()
+    await go('services')
+    assert(await page.locator('[data-key=debug_snapshot]').isChecked())
+    await go('debug')
+    await adapter.selectOption('cmsis-dap')
+    await page.locator('[data-id=inspect-plan]').waitFor()
+    await go('build')
+    await trigger('[data-id=test]')
+    assert.equal(
+      await page.locator('#issue.error').count(),
+      0,
+      await page.locator('#issue-text').textContent(),
+    )
+    await go('debug')
+    const inspection = page.locator('[data-id=inspection-threads]')
+    const faultList = page.locator('[data-id=inspection-faults]')
+    await inspection.filter({ hasText: 'Observer_Run' }).waitFor()
+    assert.equal(await inspection.locator('tbody tr').count(), 4)
+    assert.equal(await faultList.locator('tbody tr').count(), 4)
+    assert((await faultList.innerText()).includes('Load_Run'))
+    assert(!(await faultList.innerText()).includes('Aux_Run'))
+    await inspection.scrollIntoViewIfNeeded()
+    await screenshot('inspection')
+    await page.setViewportSize({ width: 610, height: 820 })
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    await page.setViewportSize({ width: 1360, height: 860 })
+    await go('services')
+    await page.locator('[data-key=debug_snapshot]').uncheck()
+    await validate()
+    await go('debug')
+    assert.equal(await page.locator('[data-id=inspect-live]').count(), 0)
+    assert.equal(await inspection.count(), 0)
+    await trigger('[data-id=save]')
+    console.log(
+      'PASS SSD1 dashboard, four threads, filtered faults, narrow layout and disabling clears evidence',
+    )
+
+    await page.getByRole('button', { name: '新建工程' }).click()
     await page.locator('[data-template=partition]').click()
     await page.locator('[data-key=newName]').fill('timeline')
     await trigger('[data-id=create]')

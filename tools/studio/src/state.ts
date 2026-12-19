@@ -45,6 +45,7 @@ export const state = {
   sim: false,
   showNew: false,
   report: null as Json | null,
+  observation: null as Json | null,
   impact: null as Json | null,
   realtime: null as Json | null,
   realtimeFailed: false,
@@ -112,7 +113,7 @@ export function dirty(text = false) {
   state.error = ''
   state.diagnostic = null
   state.realtimeFailed = false
-  state.report = state.impact = state.realtime = state.verified = null
+  state.observation = state.report = state.impact = state.realtime = state.verified = null
   state.status()
   state.schedule()
 }

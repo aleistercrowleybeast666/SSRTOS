@@ -15,6 +15,7 @@ import tomllib
 # never the project under test or the caller's current working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard
+import inspection
 import samples
 import schedule_trace
 import swd
@@ -76,7 +77,7 @@ def uart_witness(port, probe):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=["identify", "flash", "debug", "monitor", "cycles", "observe"])
+    parser.add_argument("action", choices=["identify", "flash", "debug", "monitor", "cycles", "observe", "inspect"])
     parser.add_argument("project", type=Path)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--halt-check", action="store_true", help="pause CPU to verify sleeping Flash before live sampling")
@@ -133,7 +134,7 @@ def main():
     serial = args.probe or "SERIAL"
     if dap and model not in swd.DEVICES:
         raise SystemExit("SS726 CMSIS-DAP identity profile unavailable")
-    if args.action in ("observe", "identify") and not dap:
+    if args.action in ("observe", "identify", "inspect") and not dap:
         raise SystemExit("SS726 select --adapter cmsis-dap for live memory observations")
     if args.action == "identify":
         plan = {"dry_run": not args.execute, "board": expected, "probe": serial, "writes": False}
@@ -156,6 +157,9 @@ def main():
         if schedule and not dap:
             raise SystemExit("SS725 select CMSIS-DAP for schedule traces")
         cmd += ["-c", "gdb port disabled", "-f", "capture.cfg"]
+    elif args.action == "inspect":
+        if system["mode"] != "Standard" or not system.get("services", {}).get("debug_snapshot"):
+            raise SystemExit("SS732 enable debug_snapshot in a Standard console")
     elif args.action == "flash":
         if dap:
             cmd = swd.program_command(serial, model)
@@ -170,7 +174,7 @@ def main():
         if dap:
             cmd += ["-c", "gdb port 3333"]
         cmd += ["-c", "init", "-c", "reset halt"]
-    if not args.execute and args.action != "cycles":
+    if not args.execute and args.action not in ("cycles", "inspect"):
         print(json.dumps(dict(dry_run=True, board=expected, cwd=str(out), command=cmd,
                               debug_client=["arm-none-eabi-gdb", "firmware.elf",
                                             "-ex", "target extended-remote localhost:3333"])))
@@ -208,6 +212,21 @@ def main():
         folder = Path(tmp)
         local = folder / "firmware.elf"
         local.write_bytes(raw)
+        if args.action == "inspect":
+            try:
+                address, length = inspection.plan(local, image, hw, system)
+                result = dict(dry_run=not args.execute, board=expected, probe=serial, model=model,
+                              elf=evidence["elf_sha256"], writes=False, halted_for_sampling=False,
+                              format="SSD1", bytes=length, test=system["name"])
+                if args.execute:
+                    ranges = swd.flash_ranges(raw, model, hw["flash_bytes"])
+                    result.update(swd.identify(serial, model))
+                    result.update(inspection.fetch(serial, model, folder, address, length, ranges))
+                    result["observed_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
+                raise SystemExit(f"SS732 {error}") from None
+            print(json.dumps(result))
+            return
         if dap and args.execute:
             ranges = swd.flash_ranges(raw, model, hw["flash_bytes"])
             preflight = (swd.confirm_core(serial, model) if args.action in ('flash', 'cycles') or args.halt_check else swd.identify(serial, model))

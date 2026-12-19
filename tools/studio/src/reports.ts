@@ -32,6 +32,7 @@ import {
 } from './widgets'
 import { icon } from './icons'
 import { dispatchPanel } from './schedule'
+import { publication } from './inspection'
 
 const run = (name: string) => () => s.command(name)
 const runButton = (label: string, command: string, iconName: string, primary = false) =>
@@ -636,6 +637,7 @@ async function bench(action: string, execute: boolean) {
       identify: '将读取 CPUID、器件 ID 和 Flash 容量，不复位。',
       observe: b.halt ? '将短暂停核读取测试状态并恢复。' : '将在线读取测试状态，不停核。',
       cycles: '将短暂停核读取内核采样记录，随后恢复。',
+      inspect: '将在线核对程序并读取上次发布的快照，不停核。',
     }
     const target = action === 'monitor' ? b.port : b.adapter + ' · ' + b.probe
     if (
@@ -675,6 +677,7 @@ export function debug() {
     hw = model().hardware
   const identity = hw.mcu + '@' + hw.board
   if (b.target !== identity) {
+    s.observation = null
     Object.assign(b, { target: identity, confirm: '', probe: '', port: '', send: '', halt: false })
     s.terminal = ''
   }
@@ -704,6 +707,7 @@ export function debug() {
             render: true,
             choices: supported ? ['stlink', 'cmsis-dap'] : ['stlink'],
             onChange: () => {
+              s.observation = null
               b.probe = b.confirm = ''
               b.halt = false
               s.terminal = ''
@@ -712,6 +716,11 @@ export function debug() {
           field('探针序列号', b, 'probe', {
             local: true,
             placeholder: dap ? 'DAPLink · USB Bulk' : 'ST-Link',
+            render: true,
+            onChange: () => {
+              s.observation = null
+              b.confirm = ''
+            },
           }),
           field('板卡确认', b, 'confirm', { placeholder: identity, local: true }),
         ),
@@ -733,6 +742,13 @@ export function debug() {
           ? row(
               btn('识别预演', () => bench('identify', false), { id: 'identify-plan' }),
               btn('读取芯片信息…', () => bench('identify', true), { id: 'identify-live' }),
+            )
+          : '',
+        dap && model().system.services.debug_snapshot
+          ? row(
+              btn('快照预演', () => bench('inspect', false), { id: 'inspect-plan' }),
+              btn('在线读取快照…', () => bench('inspect', true), { id: 'inspect-live', kind: 'soft' }),
+              tag('SSD1 · 不停核'),
             )
           : '',
         dap && fixture
@@ -765,6 +781,7 @@ export function debug() {
       ),
       tag('OpenOCD · GDB'),
     ),
+    model().system.services.debug_snapshot ? publication(reportPicker()) : '',
     panel(
       '串口与 Shell',
       stack(

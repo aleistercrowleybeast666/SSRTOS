@@ -43,7 +43,7 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
             .as_ref()
             .map(|test| test.expected_faults);
     let allowed = expected.unwrap_or_default();
-    let capture = if b.p.system.kernel.schedule_trace {
+    let mut capture = if b.p.system.kernel.schedule_trace {
         let start = addr("ss_arch_schedule_samples")?;
         let end = start
             .checked_add(32 + 1024 * 28)
@@ -52,6 +52,13 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
     } else {
         String::new()
     };
+    if b.p.system.services.debug_snapshot {
+        let start = addr("ss_arch_debug_snapshot")?;
+        let end = start
+            .checked_add(u64::from(ss_verify::inspection_bytes(&b.p)))
+            .ok_or("SS506 SSD1 address overflow")?;
+        capture += &format!("dump binary memory inspection.bin 0x{start:x} 0x{end:x}\n");
+    }
     // All breakpoint addresses are numeric, derived from the verified ELF.
     // No source strings, file names, startup scripts or user GDB expressions.
     let mut script=String::from(
@@ -145,13 +152,15 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
             b.out.join("debugger-stderr.log"),
         )?))
         .spawn()?;
-    // A full 1024-tick log runs for billions of virtual instructions on
-    // AN500. This wall clock bounds the host process, not a guest deadline.
-    let timeout = Duration::from_secs(if b.p.system.kernel.schedule_trace {
-        60
-    } else {
-        20
-    });
+    // The two diagnostic workloads can execute hundreds of millions of
+    // instructions under AN500 icount. This bounds the host debugger only.
+    let timeout = Duration::from_secs(
+        if b.p.system.kernel.schedule_trace || b.p.system.services.debug_snapshot {
+            60
+        } else {
+            20
+        },
+    );
     let clock = Instant::now();
     while gdb.try_wait()?.is_none() {
         if clock.elapsed() > timeout || qemu.0.try_wait()?.is_some() {

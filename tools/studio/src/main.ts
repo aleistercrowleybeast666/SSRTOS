@@ -159,6 +159,7 @@ async function navigate(page: Page) {
 function pickedPage(page: string): Page {
   if (page === 'dap' && model() && !s.busy && ['f407', 'g474', 'h743'].includes(profile().driver)) {
     if (s.bench.adapter !== 'cmsis-dap') {
+      s.observation = null
       Object.assign(s.bench, { adapter: 'cmsis-dap', probe: '', confirm: '', halt: false })
       s.terminal = ''
     }
@@ -218,7 +219,7 @@ async function openProject() {
   s.graphScroll = { x: 0, y: 0 }
   s.logs = []
   s.sim = false
-  s.last = s.report = s.verified = s.impact = null
+  s.observation = s.last = s.report = s.verified = s.impact = null
   s.terminal = ''
   s.notice = ''
   Object.assign(s.bench, {
@@ -347,6 +348,11 @@ async function command(name: string, options: Json = {}) {
   const label = labels[name] ?? name
   const previousError = s.error
   const previousVersion = s.version
+  if (
+    ['test', 'build', 'clean', 'verify', 'report', 'generate', 'save'].includes(name) ||
+    (name === 'bench' && options.execute)
+  )
+    s.observation = null
   s.busy = label
   s.error = ''
   s.notice = ''
@@ -362,6 +368,12 @@ async function command(name: string, options: Json = {}) {
     } else if (name === 'bench') {
       s.terminal += '\n> ss ' + options.action + (options.execute ? ' --execute' : '  [预演]') + '\n'
       const result = await request('bench', { ...options, dev: protectedMode() })
+      if (options.action === 'inspect' && options.execute && result.inspection) {
+        if (s.sim) s.report = s.impact = s.verified = null
+        s.sim = false
+        s.observation = result
+        s.terminal += 'SSD1 · ' + result.observed_utc + ' · 第 ' + result.inspection.ticks + ' 拍'
+      }
       s.terminal +=
         (result.output ?? '') +
         (result.log ?? '') +
@@ -510,6 +522,7 @@ function home() {
     m33: 'Cortex-M33 浮点与栈下限',
     realtime: '周期任务与停止延迟',
     partition: '时间分区与逐节拍记录',
+    observer: '在线查看线程、预算与故障',
     incremental: '独立分区变更验证',
   }
   const cards = s.catalog.templates
@@ -726,7 +739,7 @@ async function start() {
       return
     }
     reading++
-    s.report = s.impact = s.verified = null
+    s.observation = s.report = s.impact = s.verified = null
     if (update.result) {
       s.sim = update.action === 'test'
       if (update.action === 'impact') s.impact = update.result
@@ -736,7 +749,7 @@ async function start() {
   })
   window.addEventListener('studio-changed', () => {
     reading++
-    s.report = s.impact = s.verified = s.realtime = null
+    s.observation = s.report = s.impact = s.verified = s.realtime = null
     s.realtimeFailed = false
     s.notice = '磁盘文件已改动。请在配置源码中重新载入，避免覆盖外部修改。'
     render()
