@@ -1,0 +1,293 @@
+//! Trusted single-core Cortex-M adapter. All entry points except reset and fatal
+//! faults are serialized by PRIMASK in entry.S. No references cross an exit.
+#![no_std]
+#![deny(unsafe_op_in_unsafe_fn)]
+use core::{
+    arch::asm,
+    cell::UnsafeCell,
+    ptr::{read_volatile, write_volatile},
+};
+use ss_core::{Ss, SsResult, Tick};
+use ss_kernel::{CoreState, Notification, Wake, NONE, NOTIFY_KEY};
+
+type Entry = unsafe extern "C" fn();
+struct ThreadDef {
+    app: u8,
+    priority: u8,
+    threshold: u8,
+    notify: u8,
+    entry: Entry,
+    stack_bytes: usize,
+}
+include!(env!("SS_BINDINGS"));
+
+extern "C" {
+    fn ss_arch_idle();
+    fn ss_kernel_thread_exit();
+    static mut __stacks_start: u32;
+}
+
+const IDLE: usize = THREAD_COUNT;
+const CONTEXTS: usize = THREAD_COUNT + 1;
+const IDLE_BYTES: usize = 256;
+const GUARD: u32 = 0xeffe_cace;
+const BOOT_FRAME: usize = 17;
+const PENDSVSET: u32 = 1 << 28;
+const ICSR: usize = 0xe000_ed04;
+const CFSR: usize = 0xe000_ed28;
+const SYSTICK: usize = 0xe000_e010;
+
+#[repr(align(8))]
+struct Stacks([u8; STACK_BYTES + IDLE_BYTES]);
+
+/// Owned only by the serialized exception path. NMI and kernel faults fail stop.
+struct SingleCore<T>(UnsafeCell<T>);
+unsafe impl<T> Sync for SingleCore<T> {}
+
+#[link_section = ".stacks"]
+#[used]
+static STACKS: SingleCore<Stacks> =
+    SingleCore(UnsafeCell::new(Stacks([0; STACK_BYTES + IDLE_BYTES])));
+
+#[derive(Clone, Copy)]
+struct Context {
+    sp: usize,
+    low: usize,
+    high: usize,
+    pending: usize,
+}
+impl Context {
+    const EMPTY: Self = Self {
+        sp: 0,
+        low: 0,
+        high: 0,
+        pending: 0,
+    };
+    fn contains(&self, addr: usize, len: usize) -> bool {
+        addr >= self.low + 4 && addr <= self.high && len <= self.high - addr
+    }
+    fn init(&mut self, low: usize, size: usize, entry: Entry) {
+        self.low = low;
+        self.high = low + size;
+        self.sp = self.high - BOOT_FRAME * 4;
+        self.pending = 0;
+        // These addresses are derived from disjoint, generated stack ranges.
+        unsafe {
+            core::ptr::write_bytes(low as *mut u8, 0xa5, size);
+            write_volatile(low as *mut u32, GUARD);
+            let frame = self.sp as *mut u32;
+            core::ptr::write_bytes(frame, 0, BOOT_FRAME);
+            frame.add(8).write(0xffff_fffd);
+            frame
+                .add(14)
+                .write(ss_kernel_thread_exit as *const () as u32);
+            frame.add(15).write(entry as *const () as u32 & !1);
+            frame.add(16).write(1 << 24);
+        }
+    }
+    fn check(&self, psp: usize, exc: u32) -> bool {
+        let fp = exc & 16 == 0;
+        let before = if fp { 100 } else { 36 };
+        let after = if fp { 104 } else { 32 };
+        psp & 7 == 0
+            && psp
+                .checked_sub(before)
+                .is_some_and(|p| self.contains(p, before + after))
+            && unsafe { read_volatile(self.low as *const u32) } == GUARD
+    }
+}
+
+struct Runtime {
+    core: CoreState<THREAD_COUNT>,
+    saved: [Context; CONTEXTS],
+    actual: usize,
+    notes: [Notification; NOTIFY_COUNT],
+}
+static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
+    core: CoreState::new(0, QUANTUM),
+    saved: [Context::EMPTY; CONTEXTS],
+    actual: IDLE,
+    notes: [Notification::new(); NOTIFY_COUNT],
+}));
+
+fn write(address: usize, value: u32) {
+    unsafe { write_volatile(address as *mut u32, value) }
+}
+fn read(address: usize) -> u32 {
+    unsafe { read_volatile(address as *const u32) }
+}
+fn schedule() {
+    write(ICSR, PENDSVSET);
+}
+fn barriers() {
+    unsafe { asm!("dsb", "isb", options(nostack, preserves_flags)) }
+}
+
+impl Runtime {
+    fn choose(&mut self) -> usize {
+        let next = self.core.select().map_or(IDLE, usize::from);
+        self.actual = next;
+        let c = &mut self.saved[next];
+        if c.pending != 0 {
+            let status = match self.core.thread(next as u8).map(|t| t.wake()) {
+                Ok(Wake::TimedOut) => SsResult::Timeout,
+                Ok(Wake::Cancelled) => SsResult::Cancelled,
+                Ok(Wake::OwnerDied) => SsResult::OwnerDied,
+                _ => SsResult::Ok,
+            };
+            // Saved return slot, never supplied by the caller.
+            write(c.pending, status as u32);
+            c.pending = 0;
+        }
+        c.sp
+    }
+    fn note(&self, id: usize) -> Ss<usize> {
+        let slot = THREADS.get(id).ok_or(SsResult::Invalid)?.notify;
+        if slot == NONE {
+            return Err(SsResult::Unsupported);
+        }
+        Ok(slot as usize)
+    }
+    fn syscall(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
+        let id = self.actual;
+        if id == IDLE {
+            return Err(SsResult::Context);
+        }
+        match op {
+            1 => return Ok(self.core.now()),
+            2 => {
+                self.core.sleep(a)?;
+                schedule();
+            }
+            3 => {
+                self.core.yield_current();
+                schedule();
+            }
+            4 => {
+                let slot = self.note(a as usize)?;
+                if THREADS[id].app != THREADS[a as usize].app {
+                    return Err(SsResult::Denied);
+                }
+                self.notes[slot].send(&mut self.core, a as u8, b)?;
+                schedule();
+            }
+            5 => {
+                let slot = self.note(id)?;
+                if !self.notes[slot].pending() {
+                    self.core.wait(id as u8, NOTIFY_KEY, a)?;
+                    self.saved[id].pending = frame;
+                    schedule();
+                }
+            }
+            6 => {
+                return Ok(self
+                    .note(id)
+                    .ok()
+                    .and_then(|slot| self.notes[slot].take().ok())
+                    .unwrap_or(0))
+            }
+            7 => {
+                self.core.remove(id as u8)?;
+                schedule();
+            }
+            8 => return Ok(id as u32),
+            _ => return Err(SsResult::Unsupported),
+        }
+        Ok(0)
+    }
+}
+
+#[no_mangle]
+extern "C" fn ss_arch_init() {
+    // SVC above the tick handler. PendSV has lowest urgency.
+    write(0xe000_ed1c, 0x4000_0000);
+    write(0xe000_ed20, 0x80ff_0000);
+    write(0xe000_ed14, read(0xe000_ed14) | (1 << 9));
+    // Enable configurable faults before entering any application.
+    write(0xe000_ed24, read(0xe000_ed24) | 0x0007_0000);
+    let rt = unsafe { &mut *RUNTIME.0.get() };
+    let mut base = unsafe { core::ptr::addr_of_mut!((*STACKS.0.get()).0) as usize };
+    for (i, t) in THREADS.iter().enumerate() {
+        rt.saved[i].init(base, t.stack_bytes, t.entry);
+        base += t.stack_bytes;
+        if rt
+            .core
+            .start(i as u8, t.app, t.priority, t.threshold)
+            .is_err()
+        {
+            fatal(0x101);
+        }
+    }
+    rt.saved[IDLE].init(base, IDLE_BYTES, ss_arch_idle);
+    barriers();
+}
+
+#[no_mangle]
+extern "C" fn ss_arch_first() -> usize {
+    let rt = unsafe { &mut *RUNTIME.0.get() };
+    let sp = rt.choose();
+    write(SYSTICK + 4, TICK_CYCLES - 1);
+    write(SYSTICK + 8, 0);
+    write(SYSTICK, 7);
+    sp
+}
+#[no_mangle]
+extern "C" fn ss_arch_check_stack(psp: usize, exc: u32) -> u32 {
+    let rt = unsafe { &*RUNTIME.0.get() };
+    rt.saved[rt.actual].check(psp, exc) as u32
+}
+#[no_mangle]
+extern "C" fn ss_arch_switch(sp: usize) -> usize {
+    let rt = unsafe { &mut *RUNTIME.0.get() };
+    rt.saved[rt.actual].sp = sp;
+    rt.choose()
+}
+#[no_mangle]
+extern "C" fn ss_arch_svc(psp: usize, exc: u32) {
+    let rt = unsafe { &mut *RUNTIME.0.get() };
+    if !rt.saved[rt.actual].check(psp, exc) {
+        fatal(0x102);
+    }
+    let r = rt.syscall(psp, read(psp + 16), read(psp), read(psp + 4));
+    write(psp, r.unwrap_or_else(|e| e as u32));
+}
+#[no_mangle]
+extern "C" fn ss_arch_tick() {
+    let rt = unsafe { &mut *RUNTIME.0.get() };
+    if rt.core.advance(1).is_err() {
+        fatal(0x103);
+    }
+    schedule();
+}
+#[no_mangle]
+extern "C" fn ss_platform_irq(irq: u32) -> ! {
+    fatal(0x200 + irq)
+}
+#[no_mangle]
+extern "C" fn ss_arch_fault(_psp: usize, _exc: u32, kind: u32) -> ! {
+    fatal(0x300 + kind)
+}
+#[panic_handler]
+fn panic(_info: &core::panic::PanicInfo) -> ! {
+    fatal(0x400)
+}
+
+#[inline(never)]
+fn fatal(code: u32) -> ! {
+    unsafe {
+        asm!("cpsid i", options(nomem, nostack));
+    }
+    let status = read(CFSR);
+    #[cfg(ss_simulation)]
+    unsafe {
+        let error = b"SSRTOS KERNEL FAULT\n\0";
+        asm!("bkpt 0xab",inout("r0") 4u32=>_,inout("r1") error.as_ptr()=>_,options(nostack));
+        let exit = [0x20026u32, 1];
+        asm!("bkpt 0xab",inout("r0") 0x20u32=>_,inout("r1") exit.as_ptr()=>_,options(nostack));
+    }
+    loop {
+        unsafe {
+            asm!("wfi",in("r0") code,in("r1") status,options(nomem,nostack));
+        }
+    }
+}

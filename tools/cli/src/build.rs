@@ -1,0 +1,342 @@
+use super::{Fallible, Project};
+use serde_json::{json, Value};
+use ss_config::Mode;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
+
+pub struct Builder {
+    root: PathBuf,
+    dir: PathBuf,
+    pub out: PathBuf,
+    p: Project,
+    sim: bool,
+    commands: Vec<Vec<String>>,
+}
+
+fn text(path: &Path) -> String {
+    let s = path.to_string_lossy();
+    s.strip_prefix(r"\\?\").unwrap_or(&s).to_string()
+}
+fn write_json(path: &Path, value: &impl serde::Serialize) -> Fallible<()> {
+    fs::write(path, format!("{}\n", serde_json::to_string_pretty(value)?))?;
+    Ok(())
+}
+
+impl Builder {
+    pub fn new(root: &Path, dir: &Path, sim: bool) -> Fallible<Self> {
+        let dir = dir.canonicalize()?;
+        let p = Project::read(&dir)?;
+        if p.system.mode == Mode::Protected {
+            return Err("SS403 official Protected verification unavailable".into());
+        }
+        let out = dir
+            .join(".ss")
+            .join(if sim { "simulation" } else { "build" });
+        fs::create_dir_all(&out)?;
+        if !out.canonicalize()?.starts_with(&dir) {
+            return Err("SS501 output outside project".into());
+        }
+        Ok(Self {
+            dir,
+            root: root.to_owned(),
+            out,
+            p,
+            sim,
+            commands: vec![],
+        })
+    }
+    pub fn generate(&self) -> Fallible<()> {
+        let sys = &self.p.system;
+        let hw = &self.p.hardware;
+        write_json(&self.out.join("resolved.json"), &self.p)?;
+        let mut declarations = String::new();
+        let mut objects = String::new();
+        let mut notes = 0;
+        let mut count = 0;
+        let mut stacks = 0;
+        for (app, a) in sys.apps.iter().enumerate() {
+            for (i, source) in a.sources.iter().enumerate() {
+                if source.ends_with(".rs") {
+                    declarations += &format!("extern crate user_{app}_{i};\n");
+                }
+            }
+            for t in &a.threads {
+                let (name, priority, threshold, bytes) = (
+                    &t.entry,
+                    t.priority,
+                    t.threshold.unwrap_or(t.priority),
+                    t.stack_bytes,
+                );
+                let slot = if t.notify {
+                    notes += 1;
+                    notes - 1
+                } else {
+                    255
+                };
+                declarations +=
+                    &format!("extern \"C\" {{ #[link_name=\"{name}\"] fn thread_{count}(); }}\n");
+                objects+=&format!("ThreadDef{{app:{app},priority:{priority},threshold:{threshold},notify:{slot},entry:thread_{count},stack_bytes:{bytes}}},\n");
+                count += 1;
+                stacks += bytes;
+            }
+        }
+        let cycles = hw.cpu_hz / sys.kernel.tick_hz;
+        let quantum = sys.kernel.quantum_ticks;
+        fs::write(
+            self.out.join("bindings.rs"),
+            format!(
+                "{declarations}
+const THREAD_COUNT:usize={count};
+const NOTIFY_COUNT:usize={notes};
+const STACK_BYTES:usize={stacks};
+const TICK_CYCLES:u32={cycles};
+const QUANTUM:Tick={quantum};
+static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
+            ),
+        )?;
+        let script = fs::read_to_string(self.root.join("arch/arm/link.ld.in"))?
+            .replace("@FLASH_BASE@", "0x08000000")
+            .replace("@RAM_BASE@", "0x20000000")
+            .replace("@FLASH_BYTES@", &hw.flash_bytes.to_string())
+            .replace("@RAM_BYTES@", &hw.ram_bytes.to_string())
+            .replace("@MSP_BYTES@", "4096");
+        fs::write(self.out.join("link.ld"), script)?;
+        Ok(())
+    }
+    fn run(&mut self, tool: &str, args: &[String]) -> Fallible<String> {
+        self.commands.push(
+            std::iter::once(tool.to_owned())
+                .chain(args.iter().cloned())
+                .collect(),
+        );
+        write_json(&self.out.join("commands.json"), &self.commands)?;
+        let result = Command::new(tool)
+            .current_dir(&self.out)
+            .args(args)
+            .env("SS_BINDINGS", text(&self.out.join("bindings.rs")))
+            .output()
+            .map_err(|e| format!("SS502 cannot launch {tool}: {e}"))?;
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        if !result.status.success() {
+            return Err(format!(
+                "SS503 {tool} failed ({})\n{stderr}\n{}",
+                result.status,
+                String::from_utf8_lossy(&result.stdout)
+            )
+            .into());
+        }
+        if !stderr.is_empty() {
+            eprint!("{stderr}");
+        }
+        Ok(String::from_utf8(result.stdout)?)
+    }
+    fn rust(&mut self, name: &str, path: &Path, deps: &[&str], runtime: bool) -> Fallible<()> {
+        let opt = &self.p.system.build.opt;
+        let mut flags = vec![
+            text(path),
+            "--edition=2021".into(),
+            "--crate-name".into(),
+            name.into(),
+            "--target=thumbv7em-none-eabihf".into(),
+            "-Cpanic=abort".into(),
+            "-Ccodegen-units=1".into(),
+            format!("-Copt-level={opt}"),
+            "-Ldependency=.".into(),
+            format!("--remap-path-prefix={}=/sdk", text(&self.root)),
+            format!("--remap-path-prefix={}=/project", text(&self.dir)),
+            if runtime {
+                "--crate-type=staticlib".into()
+            } else {
+                "--crate-type=rlib".into()
+            },
+            if runtime && self.p.system.build.lto {
+                "-Clto=fat".into()
+            } else {
+                "-Clto=off".into()
+            },
+            "-o".into(),
+            format!("lib{name}.{}", if runtime { "a" } else { "rlib" }),
+        ];
+        if self.sim {
+            flags.extend(["--cfg".into(), "ss_simulation".into()]);
+        }
+        for dep in deps {
+            flags.extend(["--extern".into(), format!("{dep}=lib{dep}.rlib")]);
+        }
+        self.run("rustc", &flags)?;
+        Ok(())
+    }
+    pub fn compile(&mut self) -> Fallible<Value> {
+        let root = self.root.clone();
+        let apps = self.p.system.apps.clone();
+        let build = self.p.system.build.clone();
+        let abi = [
+            "-mthumb",
+            "-mcpu=cortex-m4",
+            "-mfpu=fpv4-sp-d16",
+            "-mfloat-abi=hard",
+        ];
+        let flags: Vec<String> = abi
+            .iter()
+            .map(|s| s.to_string())
+            .chain([
+                format!("-O{}", build.opt),
+                if build.lto {
+                    "-flto".into()
+                } else {
+                    "-fno-lto".into()
+                },
+                "-ffreestanding".into(),
+                "-fno-short-enums".into(),
+                "-ffunction-sections".into(),
+                "-fdata-sections".into(),
+                "-Wall".into(),
+                "-Wextra".into(),
+                "-Werror".into(),
+                "-std=c11".into(),
+                format!("-I{}", text(&root.join("sdk/c/include"))),
+                "-I.".into(),
+                format!("-ffile-prefix-map={}=/project", text(&self.dir)),
+            ])
+            .collect();
+        let mut objects = vec![];
+        for file in ["entry", "syscalls"] {
+            let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
+            a.extend([
+                "-c".into(),
+                "-DSS_IRQ_COUNT=82".into(),
+                text(&root.join(format!("arch/arm/{file}.S"))),
+                "-o".into(),
+                format!("{file}.o"),
+            ]);
+            self.run("arm-none-eabi-gcc", &a)?;
+            objects.push(format!("{file}.o"));
+        }
+        self.rust("ss_core", &root.join("core/src/lib.rs"), &[], false)?;
+        self.rust(
+            "ss_kernel",
+            &root.join("kernel/src/lib.rs"),
+            &["ss_core"],
+            false,
+        )?;
+        let mut rust_deps = vec!["ss_core".to_owned(), "ss_kernel".to_owned()];
+        let mut sdk_built = false;
+        for (ai, app) in apps.iter().enumerate() {
+            for (i, src) in app.sources.iter().enumerate() {
+                let source = self
+                    .dir
+                    .join(src)
+                    .canonicalize()
+                    .map_err(|e| format!("SS504 {src}: {e}"))?;
+                if !source.starts_with(&self.dir) {
+                    return Err("SS505 source escapes project".into());
+                }
+                let name = format!("user_{ai}_{i}");
+                if src.ends_with(".c") {
+                    let mut args = flags.clone();
+                    args.extend(["-c".into(), text(&source), "-o".into(), format!("{name}.o")]);
+                    self.run("arm-none-eabi-gcc", &args)?;
+                    objects.push(format!("{name}.o"));
+                } else {
+                    if !sdk_built {
+                        self.rust("ss", &root.join("sdk/rust/src/lib.rs"), &[], false)?;
+                        sdk_built = true;
+                    }
+                    self.rust(&name, &source, &["ss"], false)?;
+                    rust_deps.push(name);
+                }
+            }
+        }
+        self.rust(
+            "runtime",
+            &root.join("arch/arm/runtime.rs"),
+            &rust_deps.iter().map(String::as_str).collect::<Vec<_>>(),
+            true,
+        )?;
+        let mut link = flags;
+        link.extend([
+            "-nostdlib".into(),
+            "-Tlink.ld".into(),
+            "-Wl,--gc-sections,--build-id=none,-z,noexecstack,-Map=firmware.map".into(),
+            "-o".into(),
+            "firmware.elf".into(),
+        ]);
+        link.extend(objects);
+        link.extend([
+            "-Wl,--start-group".into(),
+            "libruntime.a".into(),
+            "-lgcc".into(),
+            "-Wl,--end-group".into(),
+        ]);
+        self.run("arm-none-eabi-gcc", &link)?;
+        for (format, ext) in [("binary", "bin"), ("ihex", "hex")] {
+            self.run(
+                "arm-none-eabi-objcopy",
+                &[
+                    "-O".into(),
+                    format.into(),
+                    "firmware.elf".into(),
+                    format!("firmware.{ext}"),
+                ],
+            )?;
+        }
+        let size = self.run("arm-none-eabi-size", &["firmware.elf".into()])?;
+        let report = json!({"elf":self.out.join("firmware.elf"),"size":size,
+            "mode":self.p.system.mode,"simulation":self.sim,"verified_protected":false});
+        write_json(&self.out.join("report.json"), &report)?;
+        Ok(report)
+    }
+
+    pub fn simulate(&self) -> Fallible<String> {
+        // Semihosting is intentionally restricted to the built-in fixtures.
+        if !self.sim || !self.dir.starts_with(self.root.join("tests/simulation")) {
+            return Err("SS506 only SDK simulation fixtures may use semihosting".into());
+        }
+        let mut child = Command::new("qemu-system-arm")
+            .current_dir(&self.out)
+            .args([
+                "-M",
+                "netduinoplus2",
+                "-nographic",
+                "-monitor",
+                "none",
+                "-serial",
+                "none",
+                "-no-reboot",
+                "-semihosting-config",
+                "enable=on,target=native",
+                "-kernel",
+                "firmware.elf",
+            ])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()?;
+        let start = Instant::now();
+        loop {
+            if child.try_wait()?.is_some() {
+                break;
+            }
+            if start.elapsed() > Duration::from_secs(12) {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("SS507 QEMU timed out".into());
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let output = child.wait_with_output()?;
+        let log = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        fs::write(self.out.join("simulation.log"), &log)?;
+        if !output.status.success() || !log.contains("PASS SSRTOS") {
+            return Err(format!("SS508 QEMU failed {:?}: {log}", output.status.code()).into());
+        }
+        Ok(log)
+    }
+}

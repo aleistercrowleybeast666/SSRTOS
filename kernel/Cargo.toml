@@ -1,0 +1,7 @@
+[package]
+name = "ss-kernel"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-core.workspace = true

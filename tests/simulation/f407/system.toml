@@ -1,0 +1,26 @@
+version = 1
+name = "exception_probe"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+quantum_ticks = 2
+
+[build]
+opt = "s"
+lto = true
+
+[[apps]]
+name = "probe"
+sources = ["high.c","low.rs"]
+
+[[apps.threads]]
+entry = "Probe_High"
+priority = 1
+notify = true
+stack_bytes = 2048
+
+[[apps.threads]]
+entry = "probe_low"
+priority = 12
+stack_bytes = 2048

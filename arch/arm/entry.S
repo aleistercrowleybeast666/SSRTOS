@@ -1,0 +1,165 @@
+/* ARMv7-M / ARMv7E-M, unified syntax. MSP belongs to exceptions only.
+ * Software frame (low to high): r4..r11, EXC_RETURN, optional s16..s31.
+ * Hardware frame starts at PSP. We disable lazy FP stacking at boot. */
+.syntax unified
+.thumb
+
+.section .vectors,"a",%progbits
+.balign 512
+.global ss_arch_vectors
+ss_arch_vectors:
+    .word __msp_top, Reset_Handler
+    .word NMI_Handler, HardFault_Handler, MemManage_Handler
+    .word BusFault_Handler, UsageFault_Handler
+    .word 0, 0, 0, 0
+    .word SVC_Handler, DebugMon_Handler, 0, PendSV_Handler, SysTick_Handler
+    .rept SS_IRQ_COUNT
+    .word ss_arch_irq
+    .endr
+
+.section .text.Reset_Handler,"ax",%progbits
+.global Reset_Handler
+.thumb_func
+Reset_Handler:
+    cpsid i
+    ldr r0, =__data_load
+    ldr r1, =__data_start
+    ldr r2, =__data_end
+1:  cmp r1, r2
+    bhs 2f
+    ldr r3, [r0], #4
+    str r3, [r1], #4
+    b 1b
+2:  ldr r1, =__bss_start
+    ldr r2, =__bss_end
+    movs r3, #0
+3:  cmp r1, r2
+    bhs 4f
+    str r3, [r1], #4
+    b 3b
+4:
+#ifdef __ARM_FP
+    ldr r0, =0xe000ed88
+    ldr r1, [r0]
+    orr r1, r1, #0x00f00000
+    str r1, [r0]
+    dsb
+    isb
+    ldr r0, =0xe000ef34
+    ldr r1, [r0]
+    orr r1, r1, #0x80000000
+    bic r1, r1, #0x40000000
+    str r1, [r0]
+#endif
+    ldr r0, =0xe000ed08
+    ldr r1, =ss_arch_vectors
+    str r1, [r0]
+    dsb
+    isb
+    bl ss_arch_init
+    cpsie i
+    svc #0
+    udf #0
+
+.section .text.exceptions,"ax",%progbits
+.global SVC_Handler
+.thumb_func
+SVC_Handler:
+    cpsid i
+    tst lr, #4
+    bne 1f
+    /* First exception starts in privileged thread mode on MSP. */
+    bl ss_arch_first
+    ldr r1, =__msp_top
+    msr msp, r1
+    b restore
+1:  mrs r0, psp
+    mov r1, lr
+    push {r2,lr}
+    bl ss_arch_svc
+    pop {r2,lr}
+    cpsie i
+    bx lr
+
+.global SysTick_Handler
+.thumb_func
+SysTick_Handler:
+    cpsid i
+    push {r2,lr}
+    bl ss_arch_tick
+    pop {r2,lr}
+    cpsie i
+    bx lr
+
+.global PendSV_Handler
+.thumb_func
+PendSV_Handler:
+    cpsid i
+    mrs r0, psp
+    mov r1, lr
+    push {r0,lr}
+    bl ss_arch_check_stack
+    cmp r0, #0
+    pop {r0,lr}
+    beq bad_stack
+#ifdef __ARM_FP
+    tst lr, #16
+    it eq
+    vstmdbeq r0!, {s16-s31}
+#endif
+    stmdb r0!, {r4-r11,lr}
+    bl ss_arch_switch
+restore:
+    ldmia r0!, {r4-r11,lr}
+#ifdef __ARM_FP
+    tst lr, #16
+    it eq
+    vldmiaeq r0!, {s16-s31}
+#endif
+    msr psp, r0
+    isb
+    cpsie i
+    bx lr
+
+bad_stack:
+    movs r2, #0
+    b fault_entry
+
+.global NMI_Handler, HardFault_Handler, MemManage_Handler
+.global BusFault_Handler, UsageFault_Handler, DebugMon_Handler
+.thumb_func
+NMI_Handler:
+.thumb_func
+HardFault_Handler:
+.thumb_func
+MemManage_Handler:
+.thumb_func
+BusFault_Handler:
+.thumb_func
+UsageFault_Handler:
+.thumb_func
+DebugMon_Handler:
+    cpsid i
+    tst lr, #4
+    ite eq
+    mrseq r0, msp
+    mrsne r0, psp
+    mov r1, lr
+    mrs r2, ipsr
+fault_entry:
+    bl ss_arch_fault
+    b restore
+
+.global ss_arch_irq
+.thumb_func
+ss_arch_irq:
+    mrs r0, ipsr
+    subs r0, r0, #16
+    b ss_platform_irq
+
+.section .text.idle,"ax",%progbits
+.global ss_arch_idle
+.thumb_func
+ss_arch_idle:
+    wfi
+    b ss_arch_idle

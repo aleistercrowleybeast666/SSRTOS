@@ -1,0 +1,6 @@
+[package]
+name = "ss-sdk"
+version.workspace = true
+edition.workspace = true
+[lib]
+name = "ss"

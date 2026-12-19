@@ -5,3 +5,7 @@
 ## A · 工程基础
 
 已实现工作区、公共 ABI、时间/区域类型、双 TOML 解析与校验、JSON Schema 导出、移植契约和测试入口。Rust 1.90.0 主机 5 项测试通过，ss-core 通过 thumbv7em-none-eabihf 检查。主机 GCC 和 ARM GNU 14.3 通过 ABI 静态断言。Clippy 无警告。Lean 仅建立项目，待执行。下一步验证 F407 参考调度与混合 ABI。
+
+## B · Cortex-M 抢占调度、异常现场与首个混合构建
+
+工作区 10 项测试通过，含 10 万步就绪队列审计、回绕和超时。F407VGT6 参考 Minimal 已交叉编译，text/data/bss 为 2716/140/1032 B，另留 4096 B MSP。QEMU 10.0.2 netduinoplus2（F405）通过 C/Rust 混合抢占、通知、超时和 128 次浮点睡眠恢复，低优先级忙循环不主动让出。Lean 4.19.0 检查了自然数区域端点引理，未证明实现。实板待确认。下一步为通信和资源回收。
