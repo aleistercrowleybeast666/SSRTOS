@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "kernel", "comm", "dynamic", "app", "service", "service/extensions", "driver", "platform/stm32", "sdk/rust", "tools/config", "tools/cli"]
+members = ["core", "kernel", "comm", "dynamic", "app", "service", "service/extensions", "driver", "platform/stm32", "sdk/rust", "tools/config", "tools/verify", "tools/cli"]
 resolver = "2"
 
 [workspace.package]
@@ -10,6 +10,7 @@ rust-version = "1.90"
 [workspace.dependencies]
 ss-core = { path = "core" }
 ss-config = { path = "tools/config" }
+ss-verify = { path = "tools/verify" }
 ss-kernel = { path = "kernel" }
 ss-comm = { path = "comm" }
 ss-app = { path = "app" }

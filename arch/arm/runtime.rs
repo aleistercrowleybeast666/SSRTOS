@@ -25,6 +25,7 @@ mod services;
 #[cfg(ss_time)]
 mod timing;
 type Entry = unsafe extern "C" fn();
+#[repr(C)]
 struct ThreadDef {
     app: u8,
     priority: u8,

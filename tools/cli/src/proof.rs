@@ -1,0 +1,395 @@
+//! Ground integer certificates checked independently by the Lean kernel.
+//! No application text, identifiers or paths are interpolated into a proof.
+use crate::{
+    analysis,
+    build::{write_json, Builder},
+    Fallible, Project,
+};
+use serde_json::{json, Value};
+use ss_config::{Channel, Direction, Mode, Right};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+};
+
+#[derive(Default)]
+struct Facts {
+    groups: BTreeMap<&'static str, Vec<String>>,
+    unsupported: Vec<String>,
+}
+impl Facts {
+    fn add(&mut self, name: &'static str, term: String) {
+        self.groups.entry(name).or_default().push(term);
+    }
+    fn source(&self) -> String {
+        let mut s = String::from(
+            "\nnamespace SS\nset_option maxRecDepth 4096\nset_option maxHeartbeats 1600000\n",
+        );
+        for (name, facts) in &self.groups {
+            for (n, chunk) in facts.chunks(8).enumerate() {
+                let props = chunk
+                    .iter()
+                    .map(|x| format!("({x})"))
+                    .collect::<Vec<_>>()
+                    .join(" ∧\n    ");
+                s+=&format!("theorem cfg{name}{n} :\n    {props} := by decide\n#print axioms cfg{name}{n}\n");
+            }
+        }
+        s + "end SS\n"
+    }
+}
+fn right_bit(r: &Right) -> u8 {
+    match r {
+        Right::Read => 1,
+        Right::Write => 2,
+        Right::Configure => 4,
+        Right::Manage => 8,
+        Right::Reset => 16,
+        Right::Dma => 32,
+    }
+}
+fn transport(c: Channel) -> u8 {
+    match c {
+        Channel::State => 1,
+        Channel::Queue => 2,
+        Channel::Event => 3,
+        Channel::Stream => 4,
+        Channel::Rpc => 5,
+        Channel::Buffer => 6,
+    }
+}
+fn facts(p: &Project) -> Fallible<Facts> {
+    let s = &p.system;
+    let k = &s.kernel;
+    let h = &p.hardware;
+    let count = s.apps.len();
+    let protected = s.mode == Mode::Protected;
+    let app_id = |name: &str| {
+        s.apps
+            .iter()
+            .position(|a| a.name == name)
+            .expect("validated app")
+    };
+    let mut f = Facts::default();
+    let total: usize = s
+        .apps
+        .iter()
+        .map(|a| a.threads.len() + a.dynamic.as_ref().map_or(0, |d| d.threads as usize))
+        .sum();
+    f.add(
+        "Resources",
+        format!(
+            "0 < {count} ∧ {count} ≤ 32 ∧ {count} ≤ {total} ∧ {total} ≤ 32 ∧ {} ≤ 32",
+            s.connections.len()
+        ),
+    );
+    f.add(
+        "Clock",
+        format!(
+            "{} % {} = 0 ∧ 0 < {} / {} ∧ {} / {} ≤ 16777216",
+            h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz
+        ),
+    );
+    let mut high_flash = 0x0800_0000 + h.flash_bytes;
+    let mut high_ram = 0x2000_0000 + h.ram_bytes;
+    let partitions = p.partitions()?;
+    if protected {
+        f.add(
+            "Fixed",
+            format!(
+                "{} = {count} ∧ {} = true ∧ {} = true ∧ {} = false ∧ {} = true ∧ {} = true",
+                partitions.len(),
+                k.mpu,
+                k.enforce_permissions,
+                s.build.lto,
+                s.build.lean,
+                s.build.impact
+            ),
+        );
+    }
+    for part in &partitions {
+        for (base, bytes, low, high) in [
+            (part.flash, part.flash_bytes, 0x0800_4000u32, high_flash),
+            (part.ram, part.ram_bytes, 0x2000_6000, high_ram),
+        ] {
+            f.add("Memory",format!("{low} ≤ {base} ∧ {base} + {bytes} ≤ {high} ∧ {base} % {bytes} = 0 ∧ {bytes} = 2 ^ {}",bytes.trailing_zeros()));
+        }
+        high_flash = part.flash;
+        high_ram = part.ram;
+        let mut top = part.ram + part.ram_bytes;
+        for (addr, t) in part.stacks.iter().zip(&s.apps[app_id(&part.app)].threads) {
+            let len = t.stack_bytes;
+            f.add(
+                "Stacks",
+                format!(
+                    "{} + 32 ≤ {addr} ∧ {addr} + {len} = {top} ∧ {addr} % 32 = 0 ∧ 512 ≤ {len}",
+                    part.ram
+                ),
+            );
+            top = *addr;
+        }
+    }
+    let mut until = 0u32;
+    for w in &s.windows {
+        let (owner, start, len) = (app_id(&w.app), w.start_ticks, w.length_ticks);
+        f.add(
+            "Windows",
+            format!(
+                "{owner} < {count} ∧ {until} ≤ {start} ∧ 0 < {len} ∧ {start} + {len} ≤ {}",
+                k.frame_ticks
+            ),
+        );
+        until = start + len;
+    }
+    let mut used = BTreeMap::<usize, bool>::new();
+    let mut caps = 0usize;
+    for (ai, a) in s.apps.iter().enumerate() {
+        for grant in &a.permissions {
+            let d = h
+                .devices
+                .iter()
+                .position(|d| d.name == grant.device)
+                .unwrap();
+            let mask = grant.rights.iter().fold(0u8, |mask, r| mask | right_bit(r));
+            let exclusive = grant.exclusive;
+            let dma = h.devices[d].dma.is_some();
+            f.add("Grants",format!("{ai} < {count} ∧ {d} < {} ∧ {} ≤ {} ∧ 0 < {mask} ∧ {mask} < 64 ∧ ({mask} / 4 % 8 > 0 → {exclusive} = true) ∧ ({mask} ≥ 32 → {dma} = true ∧ {mask} / 2 % 2 = 1)",h.devices.len(),grant.first,grant.last));
+            if let Some(prev) = used.insert(d, exclusive) {
+                f.add("Grants", format!("{prev} = false ∧ {exclusive} = false"));
+            }
+            caps += 1;
+        }
+        if k.frame_ticks > 0 {
+            let sum = s
+                .windows
+                .iter()
+                .filter(|w| w.app == a.name)
+                .map(|w| w.length_ticks.to_string())
+                .collect::<Vec<_>>()
+                .join(" + ");
+            f.add("Supply", format!("0 < {sum} ∧ {sum} ≤ {}", k.frame_ticks));
+        }
+        if protected || a.budget_ticks != 0 {
+            f.add(
+                "AppBudget",
+                format!(
+                    "0 < {} ∧ {} ≤ {} ∧ {} ≤ 2147483647",
+                    a.budget_ticks, a.budget_ticks, a.replenish_ticks, a.replenish_ticks
+                ),
+            );
+        }
+        for t in &a.threads {
+            if protected || t.budget_ticks != 0 {
+                f.add(
+                    "ThreadBudget",
+                    format!(
+                        "0 < {} ∧ {} ≤ {} ∧ {} ≤ 2147483647",
+                        t.budget_ticks, t.budget_ticks, t.replenish_ticks, t.replenish_ticks
+                    ),
+                );
+            }
+            f.add(
+                "Priority",
+                format!(
+                    "{} ≤ {} ∧ {} < 32",
+                    t.threshold.unwrap_or(t.priority),
+                    t.priority,
+                    t.priority
+                ),
+            );
+            if protected {
+                f.add(
+                    "Deadline",
+                    format!(
+                        "0 < {} ∧ ({} = 0 ∨ {} ≤ {})",
+                        t.deadline_ticks, t.period_ticks, t.deadline_ticks, t.period_ticks
+                    ),
+                );
+            }
+        }
+        if let Some(bound) = a.max_block_ticks {
+            f.add("Blocking", format!("{bound} ≤ 2147483647"));
+        } else {
+            f.unsupported
+                .push(format!("{}: missing blocking bound", a.name));
+        }
+    }
+    f.add(
+        "Permissions",
+        format!(
+            "{} ≤ 65535 ∧ ({caps} > 0 → 0 < {})",
+            h.devices.len(),
+            h.devices.len()
+        ),
+    );
+    let mut targets = Vec::new();
+    let mut mtypes = BTreeMap::new();
+    let mut kind = |name: &str| {
+        let n = mtypes.len();
+        *mtypes.entry(name.to_owned()).or_insert(n)
+    };
+    for c in &s.connections {
+        let (writer, from) = p.port(p.source(&c.from).unwrap()).unwrap();
+        let (reader, to) = p.port(&c.to).unwrap();
+        let (w, r) = (app_id(&writer.name), app_id(&reader.name));
+        let src = writer
+            .ports
+            .iter()
+            .position(|v| v.name == from.name)
+            .unwrap();
+        let dst = reader.ports.iter().position(|v| v.name == to.name).unwrap();
+        targets.push(r * 256 + dst);
+        let mode = transport(c.channel);
+        let accepts = |port: &ss_config::Port| {
+            port.accepts
+                .iter()
+                .map(|c| transport(*c))
+                .collect::<Vec<_>>()
+        };
+        f.add("Route",format!("{w} < {count} ∧ {r} < {count} ∧ {src} < {} ∧ {dst} < {} ∧ {} = true ∧ {} = true ∧ {} = {} ∧ {mode} ∈ {:?} ∧ {mode} ∈ {:?} ∧ 0 < {} ∧ ({} = true → {mode} = 1)",
+            writer.ports.len(),reader.ports.len(),from.direction==Direction::Output,to.direction==Direction::Input,kind(&from.data_type),kind(&to.data_type),accepts(from),accepts(to),c.capacity,c.shared));
+    }
+    f.add("SingleWriter", format!("({targets:?} : List Nat).Nodup"));
+    if let (Some(irq), Some(overhead)) = (k.irq_bound_ticks, k.overhead_ticks) {
+        f.add(
+            "IrqAssumptions",
+            format!("{irq} ≤ 2147483647 ∧ {overhead} ≤ 2147483647"),
+        );
+    } else {
+        f.unsupported.push("no IRQ/overhead bound".into());
+    }
+    let timing = analysis::timing(p);
+    for row in timing["rows"].as_array().unwrap() {
+        if row["status"] == "conditional" {
+            let demand = row["known_demand_ticks"].as_u64().unwrap();
+            let supply = row["gross_supply_ticks"].as_u64().unwrap();
+            let net = row["net_supply_if_stated_bounds_hold"].as_u64().unwrap();
+            let reserve = supply - net;
+            f.add(
+                "ConditionalDemand",
+                format!("{reserve} ≤ {supply} ∧ {demand} ≤ {supply} - {reserve}"),
+            );
+        } else {
+            f.unsupported.push(format!(
+                "{}: {} {}",
+                row["entry"], row["status"], row["missing_or_unsupported"]
+            ));
+        }
+    }
+    Ok(f)
+}
+
+fn audit(source: &str, log: &str) -> Fallible<BTreeMap<String, Vec<String>>> {
+    let mut required = BTreeSet::new();
+    for line in source.lines() {
+        if let Some(t) = line.trim().strip_prefix("theorem ") {
+            required.insert(format!(
+                "SS.{}",
+                t.split_whitespace().next().ok_or("SS420 unnamed theorem")?
+            ));
+        }
+    }
+    let mut results = BTreeMap::new();
+    for row in log.lines() {
+        let Some((_, rest)) = row.split_once('\'') else {
+            continue;
+        };
+        let Some((name, tail)) = rest.split_once('\'') else {
+            continue;
+        };
+        let axioms = if tail.trim() == "does not depend on any axioms" {
+            Vec::new()
+        } else if let Some(list) = tail
+            .trim()
+            .strip_prefix("depends on axioms: [")
+            .and_then(|v| v.strip_suffix(']'))
+        {
+            list.split(',')
+                .map(|s| s.trim().to_string())
+                .collect::<Vec<_>>()
+        } else {
+            continue;
+        };
+        if !required.contains(name)
+            || axioms
+                .iter()
+                .any(|a| !matches!(a.as_str(), "propext" | "Quot.sound" | "Classical.choice"))
+        {
+            return Err(format!("SS421 unapproved axiom or declaration {row}").into());
+        }
+        if results.insert(name.into(), axioms).is_some() {
+            return Err("SS420 duplicate theorem evidence".into());
+        }
+    }
+    if results.len() != required.len() || results.is_empty() {
+        return Err(format!(
+            "SS420 missing transitive axiom checks ({}/{})",
+            results.len(),
+            required.len()
+        )
+        .into());
+    }
+    Ok(results)
+}
+
+pub(super) fn run(builder: &mut Builder) -> Fallible<Value> {
+    let facts = facts(&builder.p)?;
+    let base = fs::read_to_string(builder.root.join("proof/SSProof.lean"))?;
+    for word in base.split(|c: char| !c.is_alphanumeric() && c != '_') {
+        if matches!(
+            word,
+            "sorry" | "admit" | "axiom" | "native_decide" | "unsafe" | "run_tac"
+        ) {
+            return Err(format!("SS421 forbidden declaration or tactic {word}").into());
+        }
+    }
+    let source = base + &facts.source();
+    fs::write(builder.out.join("Evidence.lean"), &source)?;
+    let path = builder.out.join("lean.log");
+    let output = match builder.run(
+        "lean",
+        &[
+            "-t0".into(),
+            "-DwarningAsError=true".into(),
+            "-j2".into(),
+            "Evidence.lean".into(),
+        ],
+    ) {
+        Ok(log) => log,
+        Err(e) => {
+            fs::write(path, e.to_string())?;
+            return Err(format!("SS422 Lean rejected model or project certificate: {e}").into());
+        }
+    };
+    fs::write(path, &output)?;
+    let deps = audit(&source, &output)?;
+    let report = json!({"status":"MODEL_AND_NUMERIC_CHECKS_PASSED","theorems":deps.len(),
+        "transitive_axioms":deps,"facts":facts.groups.iter().map(|(k,v)|(k,v.len())).collect::<BTreeMap<_,_>>(),
+        "unresolved_timing":facts.unsupported,"assumptions":["configuration to integers translation","machine behavior and finite bounds","overheads, WCET, IRQ and blocking bounds are declarations"],
+        "implementation_refinement_proven":false,"binary_semantics_proven":false,"hardware_time_proven":false,
+        "schedulability_proven":false});
+    write_json(&builder.out.join("proof.json"), &report)?;
+    Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejects_incomplete_or_unapproved_transitive_proof_dependencies() {
+        const SOURCE: &str = "theorem invariant : True := by trivial";
+        for log in [
+            "",
+            "'SS.invariant' depends on axioms: [sorryAx]",
+            "'SS.invariant' depends on axioms: [propext, My.Axiom]",
+            "'SS.other' does not depend on any axioms",
+        ] {
+            assert!(audit(SOURCE, log).is_err());
+        }
+        assert!(audit(
+            SOURCE,
+            "'SS.invariant' depends on axioms: [propext, Quot.sound]"
+        )
+        .is_ok());
+    }
+}

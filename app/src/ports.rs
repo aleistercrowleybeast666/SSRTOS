@@ -1,6 +1,7 @@
 use ss_core::{Ss, SsResult};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u8)]
 pub enum Mode {
     State,
     Queue,
@@ -10,6 +11,7 @@ pub enum Mode {
     Buffer,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u8)]
 pub enum Policy {
     Reject,
     DropOldest,
@@ -18,6 +20,7 @@ pub enum Policy {
 }
 
 #[derive(Clone, Copy, Debug)]
+#[repr(C)]
 pub struct Route {
     pub writer: u8,
     pub source: u16,

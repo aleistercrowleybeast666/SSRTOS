@@ -35,6 +35,7 @@ impl MpuRegion {
     }
 }
 #[derive(Debug, Clone, Copy)]
+#[repr(C)]
 pub struct Capability {
     pub owner: Id,
     pub device: Id,

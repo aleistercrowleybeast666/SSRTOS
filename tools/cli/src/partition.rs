@@ -99,7 +99,9 @@ ASSERT(__be <= {lowest}, \"application overlaps stack\")
         args.extend([
             "-nostdlib".into(),
             format!("-T{dir}/app.ld"),
-            format!("-Wl,--gc-sections,--build-id=none,-z,noexecstack,-Map={dir}/app.map"),
+            format!(
+                "-Wl,--gc-sections,--build-id=none,--no-relax,-z,noexecstack,-Map={dir}/app.map"
+            ),
             "-o".into(),
             format!("{dir}/app.elf"),
             "syscalls.o".into(),

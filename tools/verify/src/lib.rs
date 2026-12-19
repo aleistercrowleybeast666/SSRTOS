@@ -1,0 +1,288 @@
+//! Post-link verifier. Reads the two source TOMLs and executable files.
+//! Does not trust a build summary, generated Rust, linker map or compiler log.
+#![forbid(unsafe_code)]
+mod hex;
+mod image;
+mod tables;
+use image::Image;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use ss_config::{Mode, Project};
+use std::{fs, path::Path};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+fn check(ok: bool, reason: &str) -> Result<()> {
+    if !ok {
+        return Err(format!("SS430 {reason}").into());
+    }
+    Ok(())
+}
+fn word(data: &[u8], i: usize) -> u32 {
+    u32::from_le_bytes([data[i], data[i + 1], data[i + 2], data[i + 3]])
+}
+pub fn hash(data: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(data))
+}
+
+const SIZE_NAMES: [&str; 19] = [
+    "runtime",
+    "scheduler",
+    "saved_contexts",
+    "notifications",
+    "ipc",
+    "dynamic_metadata",
+    "applications",
+    "fault_log",
+    "timing",
+    "device_manager",
+    "services",
+    "logs",
+    "trace",
+    "work_queues",
+    "command_mailbox",
+    "parameters",
+    "watchdog",
+    "port_fabric",
+    "stacks",
+];
+
+pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
+    let p = Project::read(project)?;
+    let hw = &p.hardware;
+    let s = &p.system;
+    let protected = s.mode == Mode::Protected;
+    let flash_base = 0x08000000u32;
+    let flash_end = flash_base + hw.flash_bytes;
+    let ram_base = 0x20000000u32;
+    let ram_end = ram_base + hw.ram_bytes;
+    let parts = p.partitions()?;
+    let msp = if s.kernel.mpu { 16384 } else { 4096 };
+    let kernel_limit = parts.last().map_or(ram_end, |x| x.ram);
+    let code_limit = parts.last().map_or(flash_end, |x| x.flash);
+    let bytes = fs::read(out.join("firmware.elf"))?;
+    let main = Image::read(&bytes, flash_base..flash_end, ram_base..kernel_limit - msp)?;
+    main.check_entry(main.entry)?;
+    check(
+        main.symbol("Reset_Handler")? | 1 == main.entry,
+        "reset entry mismatch",
+    )?;
+    let vectors = main.section(".vectors")?;
+    check(
+        main.address(".vectors")? == flash_base && vectors.len() == (16 + 82) * 4,
+        "vector base or length",
+    )?;
+    check(
+        word(vectors, 0) == kernel_limit
+            && word(vectors, 4) == main.entry
+            && main.symbol("__msp_top")? == kernel_limit
+            && main.symbol("__msp_floor")? == kernel_limit - msp,
+        "MSP or vector reset mismatch",
+    )?;
+    for (id, raw) in vectors.chunks_exact(4).enumerate().skip(1) {
+        if matches!(id, 7..=10 | 13) {
+            check(word(raw, 0) == 0, "reserved vector in use")?;
+        } else {
+            let addr = word(raw, 0);
+            main.check_entry(addr)?;
+            let name = match id {
+                1 => "Reset_Handler",
+                11 => "SVC_Handler",
+                14 => "PendSV_Handler",
+                15 => "SysTick_Handler",
+                16.. => "ss_arch_irq",
+                _ => continue,
+            };
+            check(
+                addr == main.symbol(name)? | 1,
+                "unexpected interrupt vector",
+            )?;
+        }
+    }
+    let config = main.section(".ss_config")?;
+    let digest = Sha256::digest(serde_json::to_vec(&p)?);
+    check(
+        config.len() == 44
+            && &config[..8] == b"SSCFG01\0"
+            && config[8..12] == [sim as u8, protected as u8, s.kernel.mpu as u8, 1]
+            && config[12..] == digest[..],
+        "stale configuration or simulation marker",
+    )?;
+    if s.kernel.mpu {
+        let marker = if protected {
+            "PROTECTED_DEV_UNVERIFIED\0"
+        } else {
+            "STANDARD_MPU\0"
+        };
+        check(
+            main.section(".ss_manifest")? == marker.as_bytes(),
+            "missing MPU development marker",
+        )?;
+    }
+    tables::abi(&p, sim, &main)?;
+    let bin = fs::read(out.join("firmware.bin"))?;
+    check(bin == main.expected, "BIN differs from ELF load image")?;
+    let hex_file = fs::read_to_string(out.join("firmware.hex"))?;
+    hex::verify(&hex_file, flash_base, &bin, &main.present, main.entry)?;
+    let size_table = main.section(".ss_sizes")?;
+    check(
+        size_table.len() == SIZE_NAMES.len() * 4,
+        "invalid target memory report",
+    )?;
+    let sizes = SIZE_NAMES
+        .iter()
+        .enumerate()
+        .map(|(i, k)| (*k, word(size_table, 4 * i)))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let mut app_rows = Vec::new();
+    let mut entries = Vec::new();
+    let mut app_ranges = Vec::new();
+    let mut total_app_ram = 0u32;
+    let mut total_app_flash = 0usize;
+    let mut all_stacks = 0u32;
+    let mut kernel_stacks = 256u32;
+    let mut private_ram = 0u32;
+    for (i, a) in s.apps.iter().enumerate() {
+        let dynamic_stacks = a.dynamic.as_ref().map_or(0, |d| d.stack_bytes);
+        let stacks = dynamic_stacks + a.threads.iter().map(|t| t.stack_bytes).sum::<u32>();
+        all_stacks += stacks;
+        let mut row = json!({"name":a.name,"stack_reservation":stacks,"dynamic_stacks":dynamic_stacks,
+            "threads":a.threads.iter().map(|t|json!({"name":t.entry,"bytes":t.stack_bytes,"peak":null})).collect::<Vec<_>>(),
+            "heap":a.dynamic.as_ref().map_or(0,|d|d.heap_bytes),"ipc_queue_payload":a.ipc.iter().filter(|o|o.kind==ss_config::IpcKind::Queue).map(|o|u32::from(o.capacity)*4).sum::<u32>(),
+            "private_data_bss":null,"flash_image_bytes":null});
+        if let Some(part) = parts.get(i) {
+            let data_end = *part.stacks.iter().min().ok_or("missing MPU stack")?;
+            let dir = out.join(format!("app_{i}"));
+            let raw = fs::read(dir.join("app.elf"))?;
+            let unit = Image::read(
+                &raw,
+                part.flash..part.flash + part.flash_bytes,
+                part.ram..data_end,
+            )?;
+            let app_bin = fs::read(dir.join("app.bin"))?;
+            check(
+                unit.expected == app_bin
+                    && main.section(&format!(".app{i}"))? == app_bin
+                    && main.address(&format!(".app{i}"))? == part.flash,
+                "application binary not embedded at assigned location",
+            )?;
+            tables::abi(&p, sim, &unit)?;
+            check(
+                unit.section(".ss_abi")? == main.section(".ss_abi")?
+                    && unit.address(".ss_abi")? == part.flash,
+                "independent application ABI mismatch",
+            )?;
+            unit.check_entry(unit.entry)?;
+            check(
+                unit.symbol(&a.threads[0].entry)? | 1 == unit.entry,
+                "application ELF entry differs from configuration",
+            )?;
+            for key in ["ds", "de", "bs", "be", "load"] {
+                check(
+                    main.symbol(&format!("__a{i}_{key}"))? == unit.symbol(&format!("__{key}"))?,
+                    "application restore symbol mismatch",
+                )?;
+            }
+            for t in &a.threads {
+                let address = unit.symbol(&t.entry)? | 1;
+                unit.check_entry(address)?;
+                check(
+                    main.symbol(&format!("__ss_entry_{}", entries.len()))? | 1 == address,
+                    "application entry relocation mismatch",
+                )?;
+                entries.push(address);
+            }
+            total_app_ram += part.ram_bytes;
+            total_app_flash += app_bin.len();
+            app_ranges.push((part.flash, app_bin.len() as u32));
+            row["private_data_bss"] = unit.ram.into();
+            row["flash_image_bytes"] = app_bin.len().into();
+            row["partition"] = json!(part);
+            row["elf_sha256"] = hash(&raw).into();
+            row["bin_sha256"] = hash(&app_bin).into();
+            row["segments"] = json!(unit.spans);
+        } else {
+            kernel_stacks += stacks;
+            for t in &a.threads {
+                let address = main.symbol(&t.entry)? | 1;
+                main.check_entry(address)?;
+                entries.push(address);
+            }
+            if tables::lifecycle(&p) {
+                let addr = |key: &str| main.symbol(&format!("__a{i}_{key}"));
+                let data = addr("de")?
+                    .checked_sub(addr("ds")?)
+                    .ok_or("invalid data ordering")?;
+                let bss = addr("be")?
+                    .checked_sub(addr("bs")?)
+                    .ok_or("invalid bss ordering")?;
+                let used = data.checked_add(bss).ok_or("private data overflow")?;
+                private_ram = private_ram.checked_add(used).ok_or("RAM sum overflow")?;
+                row["private_data_bss"] = used.into();
+            }
+        }
+        app_rows.push(row);
+    }
+    for a in &s.apps {
+        if let Some(d) = &a.dynamic {
+            for _ in 0..d.threads {
+                let addr = main.symbol(&d.entries[0])? | 1;
+                main.check_entry(addr)?;
+                entries.push(addr);
+            }
+        }
+    }
+    for (i, used) in main
+        .present
+        .iter()
+        .enumerate()
+        .skip((code_limit - flash_base) as usize)
+    {
+        if !used {
+            continue;
+        }
+        let addr = flash_base + i as u32;
+        check(
+            app_ranges
+                .iter()
+                .any(|&(base, len)| addr >= base && addr - base < len),
+            "non-application data in partition gap",
+        )?;
+    }
+    tables::verify(&p, &main, &entries)?;
+    check(
+        main.symbol("__stacks_end")?
+            .checked_sub(main.symbol("__stacks_start")?)
+            == Some(kernel_stacks)
+            && sizes["stacks"] == kernel_stacks,
+        "stack reservation mismatch",
+    )?;
+    check(
+        main.symbol("__stacks_end")? <= kernel_limit - msp
+            && main.symbol("__stacks_start")? >= ram_base,
+        "stack symbols outside kernel RAM",
+    )?;
+    let occupied = main.occupied();
+    check(
+        occupied >= total_app_flash,
+        "invalid embedded application byte count",
+    )?;
+    let allocated = main.ram + msp + total_app_ram;
+    check(
+        allocated <= hw.ram_bytes && private_ram <= main.ram,
+        "total physical memory",
+    )?;
+    Ok(json!({
+        "outcome":"IMAGE_CONSISTENT","configuration_sha256":hash(&serde_json::to_vec(&p)?),
+        "elf_sha256":hash(&bytes),"bin_sha256":hash(&bin),"hex_sha256":hash(hex_file.as_bytes()),
+        "entry":main.entry,"segments":main.spans,"applications":app_rows,
+        "flash":{"base":flash_base,"capacity":hw.flash_bytes,"programmed_bytes":occupied,"raw_bin_bytes":bin.len(),
+            "kernel_and_unpartitioned":occupied-total_app_flash,"kernel_limit":code_limit,"partition_span":flash_end-code_limit,
+            "padding_bytes":bin.len()-occupied,"headroom_before_partitions":code_limit-flash_base-(main.present[..((code_limit-flash_base) as usize).min(main.present.len())].iter().rposition(|b|*b).map_or(0,|i|i as u32+1))},
+        "ram":{"base":ram_base,"capacity":hw.ram_bytes,"loaded_or_reserved":allocated,
+            "kernel_and_unpartitioned_segments":main.ram,"msp":msp,"thread_stacks":all_stacks,"idle_stack":256,
+            "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
+            "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
+            "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
+        "simulation":sim,"verified_protected":false
+    }))
+}

@@ -1,0 +1,260 @@
+use crate::{check, Result};
+use object::{
+    elf,
+    read::elf::{ElfFile32, ProgramHeader},
+    Architecture, Object, ObjectKind, ObjectSection, ObjectSymbol, SectionFlags, SectionKind,
+    SymbolKind,
+};
+use serde_json::{json, Value};
+use std::{collections::BTreeMap, ops::Range};
+
+pub(super) struct Image<'a> {
+    elf: ElfFile32<'a>,
+    symbols: BTreeMap<String, (u32, u32)>,
+    pub(super) expected: Vec<u8>,
+    pub(super) present: Vec<bool>,
+    pub(super) ram: u32,
+    pub(super) spans: Vec<Value>,
+    pub(super) entry: u32,
+}
+fn within(range: &Range<u32>, start: u32, len: u32) -> bool {
+    start >= range.start && start <= range.end && len <= range.end - start
+}
+fn nonoverlap(others: &mut Vec<Range<u32>>, start: u32, size: u32) -> Result<()> {
+    if size == 0 {
+        return Ok(());
+    }
+    let end = start.checked_add(size).ok_or("ELF segment overflow")?;
+    check(
+        !others.iter().any(|r| start < r.end && r.start < end),
+        "ELF overlap",
+    )?;
+    others.push(start..end);
+    Ok(())
+}
+impl<'a> Image<'a> {
+    pub(super) fn read(bytes: &'a [u8], flash: Range<u32>, ram: Range<u32>) -> Result<Self> {
+        let elf = ElfFile32::parse(bytes)?;
+        check(
+            elf.architecture() == Architecture::Arm
+                && elf.is_little_endian()
+                && elf.kind() == ObjectKind::Executable,
+            "expected little-endian executable ARM ELF32",
+        )?;
+        let endian = elf.endian();
+        let entry = u32::try_from(elf.entry())?;
+        check(
+            entry & 1 == 1 && flash.contains(&entry),
+            "non-Thumb or out-of-range entry",
+        )?;
+        let mut symbols = BTreeMap::new();
+        for sym in elf.symbols() {
+            if sym.is_undefined() {
+                check(
+                    sym.is_weak() || sym.name()?.is_empty(),
+                    "undefined ELF symbol",
+                )?;
+                continue;
+            }
+            if matches!(sym.kind(), SymbolKind::File | SymbolKind::Section) {
+                continue;
+            }
+            let name = sym.name()?;
+            if name.starts_with('$') || name.is_empty() {
+                continue;
+            }
+            let old = symbols.insert(
+                name.to_owned(),
+                (sym.address().try_into()?, sym.size().try_into()?),
+            );
+            if sym.is_global()
+                && old.is_some()
+                && (name.starts_with("ss_") || name.starts_with("__ss_"))
+            {
+                return Err(format!("duplicate reserved symbol {name}").into());
+            }
+        }
+        let mut expected = vec![0u8; (flash.end - flash.start) as usize];
+        let mut present = vec![false; expected.len()];
+        let mut load = Vec::new();
+        let mut memory = Vec::new();
+        let mut physical = Vec::new();
+        let mut spans = Vec::new();
+        let mut ram_used = 0u32;
+        let mut stack = false;
+        let mut executable = false;
+        let mut high = 0;
+        for ph in elf.elf_program_headers() {
+            let flags = ph.p_flags(endian);
+            match ph.p_type(endian) {
+                elf::PT_GNU_STACK => {
+                    check(flags & elf::PF_X == 0, "executable stack")?;
+                    stack = true;
+                    continue;
+                }
+                elf::PT_LOAD => {}
+                elf::PT_DYNAMIC | elf::PT_INTERP | elf::PT_TLS => {
+                    return Err("dynamic loader or TLS not supported".into())
+                }
+                _ => continue,
+            }
+            let (va, pa, fs, ms) = (
+                ph.p_vaddr(endian),
+                ph.p_paddr(endian),
+                ph.p_filesz(endian),
+                ph.p_memsz(endian),
+            );
+            let offset = ph.p_offset(endian);
+            check(
+                fs <= ms
+                    && offset
+                        .checked_add(fs)
+                        .is_some_and(|n| n as usize <= bytes.len()),
+                "truncated ELF load",
+            )?;
+            check(
+                fs == 0 || within(&flash, pa, fs),
+                "ELF load address outside flash",
+            )?;
+            check(
+                flags & elf::PF_R != 0
+                    && flags & (elf::PF_X | elf::PF_W) != (elf::PF_X | elf::PF_W),
+                "invalid ELF permissions",
+            )?;
+            if flags & elf::PF_W != 0 {
+                check(within(&ram, va, ms), "RAM or reserved stack overlap")?;
+                ram_used = ram_used.checked_add(ms).ok_or("RAM size overflow")?;
+            } else {
+                check(
+                    within(&flash, va, ms) && va == pa && fs == ms,
+                    "invalid flash segment",
+                )?;
+                executable |= flags & elf::PF_X != 0 && within(&(va..va + ms), entry & !1, 2);
+            }
+            nonoverlap(&mut memory, va, ms)?;
+            nonoverlap(&mut physical, pa, fs)?;
+            load.push((va, pa, offset, fs, ms, flags));
+            spans.push(json!({"vma":va,"lma":pa,"file_bytes":fs,"memory_bytes":ms,"flags":flags}));
+        }
+        check(
+            stack && executable,
+            "missing stack policy or invalid entry segment",
+        )?;
+        let mut ranges = Vec::new();
+        for sec in elf.sections() {
+            let SectionFlags::Elf { sh_flags: flags } = sec.flags() else {
+                continue;
+            };
+            if flags & u64::from(elf::SHF_ALLOC) == 0 || sec.size() == 0 {
+                continue;
+            }
+            let start = u32::try_from(sec.address())?;
+            let size = u32::try_from(sec.size())?;
+            nonoverlap(&mut ranges, start, size)?;
+            let &(va, pa, offset, fs, _, perm) = load
+                .iter()
+                .find(|&&(va, _, _, _, ms, _)| within(&(va..va + ms), start, size))
+                .ok_or("unmapped allocated section")?;
+            check(
+                (flags & u64::from(elf::SHF_WRITE) == 0 || perm & elf::PF_W != 0)
+                    && (flags & u64::from(elf::SHF_EXECINSTR) == 0 || perm & elf::PF_X != 0),
+                "section permissions mismatch",
+            )?;
+            if sec.kind() == SectionKind::UninitializedData {
+                continue;
+            }
+            let rel = start - va;
+            check(
+                rel <= fs
+                    && size <= fs - rel
+                    && sec.file_range() == Some((u64::from(offset + rel), u64::from(size))),
+                "section not backed by load segment",
+            )?;
+            let location = (pa + rel - flash.start) as usize;
+            let end = location + size as usize;
+            let data = sec.data()?;
+            check(data.len() == size as usize, "short section contents")?;
+            expected[location..end].copy_from_slice(data);
+            present[location..end].fill(true);
+            high = high.max(end);
+        }
+        for (_, pa, offset, fs, _, _) in load {
+            if fs == 0 {
+                continue;
+            }
+            let start = (pa - flash.start) as usize;
+            check(
+                bytes[offset as usize..(offset + fs) as usize]
+                    == expected[start..start + fs as usize],
+                "nonzero bytes outside section map",
+            )?;
+        }
+        expected.truncate(high);
+        present.truncate(high);
+        Ok(Self {
+            elf,
+            symbols,
+            expected,
+            present,
+            ram: ram_used,
+            spans,
+            entry,
+        })
+    }
+    pub(super) fn symbol(&self, name: &str) -> Result<u32> {
+        self.symbols
+            .get(name)
+            .map(|s| s.0)
+            .ok_or_else(|| format!("missing symbol {name}").into())
+    }
+    pub(super) fn section(&self, name: &str) -> Result<&'a [u8]> {
+        Ok(self
+            .elf
+            .section_by_name(name)
+            .ok_or_else(|| format!("missing section {name}"))?
+            .data()?)
+    }
+    pub(super) fn address(&self, name: &str) -> Result<u32> {
+        Ok(self
+            .elf
+            .section_by_name(name)
+            .ok_or_else(|| format!("missing section {name}"))?
+            .address()
+            .try_into()?)
+    }
+    pub(super) fn table(&self, name: &str, size: usize) -> Result<&'a [u8]> {
+        let id = format!("ss_table_{name}");
+        let Some(&(addr, len)) = self.symbols.get(&id) else {
+            if size == 0 {
+                return Ok(&[]);
+            }
+            return Err(format!("missing runtime table {id}").into());
+        };
+        check(len as usize == size, &format!("unexpected size of {id}"))?;
+        if size == 0 {
+            return Ok(&[]);
+        }
+        let offset = addr
+            .checked_sub(self.address(".ss_tables")?)
+            .ok_or("table address")? as usize;
+        self.section(".ss_tables")?
+            .get(offset..offset + size)
+            .ok_or_else(|| format!("invalid table range {id}").into())
+    }
+    pub(super) fn occupied(&self) -> usize {
+        self.present.iter().filter(|x| **x).count()
+    }
+    pub(super) fn check_entry(&self, entry: u32) -> Result<()> {
+        let start = self.address(".text")?;
+        let size = u32::try_from(self.section(".text")?.len())?;
+        check(
+            entry & 1 == 1
+                && within(
+                    &(start..start.checked_add(size).ok_or("text overflow")?),
+                    entry & !1,
+                    2,
+                ),
+            "entry outside executable .text",
+        )
+    }
+}

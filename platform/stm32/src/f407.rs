@@ -23,6 +23,7 @@ const HSI: u32 = 16_000_000;
 const POLLS: usize = 2048;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
 pub enum Kind {
     Gpio(u8),
     Usart2,
@@ -36,6 +37,7 @@ pub enum Kind {
     Sdio,
 }
 #[derive(Clone, Copy, Debug)]
+#[repr(C)]
 pub struct Device {
     pub kind: Kind,
     pub enabled: bool,
@@ -45,6 +47,7 @@ pub struct Device {
     pub dma: bool,
 }
 #[derive(Clone, Copy, Debug)]
+#[repr(C)]
 pub struct Pin {
     pub bank: u8,
     pub index: u8,

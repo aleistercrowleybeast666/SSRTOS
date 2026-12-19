@@ -2,6 +2,7 @@
 //! ticks. A charge describes the interval ending at the new timestamp.
 use ss_core::{Ss, SsResult, Tick, MAX_INTERVAL};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
 pub enum Policy {
     Resume,
     RestartJob,
@@ -9,6 +10,7 @@ pub enum Policy {
     StopApp,
 }
 #[derive(Clone, Copy, Debug)]
+#[repr(C)]
 pub struct Limit {
     pub budget: Tick,
     pub replenish: Tick,
@@ -20,6 +22,7 @@ impl Limit {
     };
 }
 #[derive(Clone, Copy, Debug)]
+#[repr(C)]
 pub struct Job {
     pub app: u8,
     pub limit: Limit,
@@ -27,6 +30,7 @@ pub struct Job {
     pub deadline: Tick,
 }
 #[derive(Clone, Copy, Debug)]
+#[repr(C)]
 pub struct Window {
     pub app: u8,
     pub start: Tick,

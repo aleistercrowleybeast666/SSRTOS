@@ -43,7 +43,7 @@ pub fn tables(p: &Project) -> String {
             memory+=&format!("apps::Memory{{data:core::ptr::addr_of_mut!(__a{i}_ds),end:core::ptr::addr_of_mut!(__a{i}_de),
                 load:core::ptr::addr_of!(__a{i}_load),bss:core::ptr::addr_of_mut!(__a{i}_bs),zero_end:core::ptr::addr_of_mut!(__a{i}_be)}},\n");
         }
-        src+=&format!("const CONTROL:[u32;APP_COUNT]=[{access}];\nconst MEMORY:[apps::Memory;APP_COUNT]=[{memory}];\n");
+        src+=&format!("static CONTROL:[u32;APP_COUNT]=[{access}];\nconst MEMORY:[apps::Memory;APP_COUNT]=[{memory}];\n");
     }
     if ports(p) {
         let endpoint = |path: &str| {

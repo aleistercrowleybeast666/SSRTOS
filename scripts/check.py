@@ -23,7 +23,7 @@ def main():
     run("cargo", "build", "--locked", "--release", "-p", "ss-extensions",
         "--all-features", "--target", "thumbv7em-none-eabihf")
     run("cargo", "run", "--locked", "-p", "ss-config", "--bin", "ss-schema")
-    run("cargo", "build", "--locked", "-p", "ss-cli")
+    run("cargo", "build", "--locked", "-p", "ss-cli", "-p", "ss-verify")
     cli = ROOT / "target/debug/ss"
     run(cli, "build", "examples/minimal")
     decoder = ROOT / "target" / ("max6675.exe" if os.name == "nt" else "max6675")
@@ -37,6 +37,7 @@ def main():
     run(cli, "build", "examples/shell")
     run("python", "tests/simulation/uart_shell.py")
     run("python", "tests/host/service_matrix.py")
+    run("python","tests/host/image_check.py")
     for fixture in ("f407", "ipc", "dynamic", "components", "memory", "tickless", "driver", "udp"):
         run(cli, "test", f"tests/simulation/{fixture}")
     dev = ROOT / "tests/simulation/protected"

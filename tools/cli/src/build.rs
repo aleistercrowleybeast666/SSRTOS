@@ -10,11 +10,11 @@ use std::{
 
 pub struct Builder {
     pub(super) root: PathBuf,
-    dir: PathBuf,
+    pub(super) dir: PathBuf,
     pub out: PathBuf,
     pub(super) p: Project,
-    sim: bool,
-    commands: Vec<Vec<String>>,
+    pub(super) sim: bool,
+    pub(super) commands: Vec<Vec<String>>,
 }
 
 pub(super) fn text(path: &Path) -> String {
@@ -30,6 +30,12 @@ impl Builder {
     pub fn new(root: &Path, dir: &Path, sim: bool, dev: bool) -> Fallible<Self> {
         let dir = dir.canonicalize()?;
         let p = Project::read(&dir)?;
+        if !sim
+            && dir.starts_with(root.join("tests/simulation"))
+            && (p.system.mode != Mode::Protected || dev)
+        {
+            return Err("SS509 use ss test for simulation-only fixtures".into());
+        }
         if p.system.mode == Mode::Protected && !dev {
             return Err("SS403 official Protected verification unavailable".into());
         }
@@ -123,17 +129,18 @@ impl Builder {
         declarations += &super::gen::timing(&self.p);
         let cycles = hw.cpu_hz / sys.kernel.tick_hz;
         let quantum = sys.kernel.quantum_ticks;
-        fs::write(
-            self.out.join("bindings.rs"),
-            format!(
-                "{declarations}
+        let bindings = format!(
+            "{declarations}
 const THREAD_COUNT:usize={count};
 const NOTIFY_COUNT:usize={notes};
 const STACK_BYTES:usize={stacks};
 const TICK_CYCLES:u32={cycles};
 const QUANTUM:Tick={quantum};
 static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
-            ),
+        );
+        fs::write(
+            self.out.join("bindings.rs"),
+            super::metadata::tables(&self.p, self.sim, bindings)?,
         )?;
         let script = fs::read_to_string(self.root.join("arch/arm/link.ld.in"))?
             .replace("@FLASH_BASE@", "0x08000000")
@@ -154,6 +161,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         Ok(())
     }
     pub(super) fn run(&mut self, tool: &str, args: &[String]) -> Fallible<String> {
+        if self.p.system.mode == Mode::Protected {
+            super::policy::check_command(tool, args)?;
+        }
         self.commands.push(
             std::iter::once(tool.to_owned())
                 .chain(args.iter().cloned())
@@ -284,6 +294,13 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         Ok(())
     }
     pub fn compile(&mut self) -> Fallible<Value> {
+        let toolchain = super::policy::inspect(self)?;
+        write_json(&self.out.join("toolchain.json"), &toolchain)?;
+        let proof = if self.p.system.build.lean || self.p.system.mode == Mode::Protected {
+            Some(super::proof::run(self)?)
+        } else {
+            None
+        };
         let root = self.root.clone();
         let apps = self.p.system.apps.clone();
         let build = self.p.system.build.clone();
@@ -321,6 +338,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
             for feature in super::services::features(&self.p) {
                 a.push(format!("-D{}", feature.to_ascii_uppercase()));
+            }
+            if self.p.system.mode == Mode::Protected {
+                a.extend(["-O0".into(), "-fno-lto".into()]);
             }
             if self.p.system.kernel.mpu {
                 a.push("-DSS_MPU".into());
@@ -523,7 +543,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         link.extend([
             "-nostdlib".into(),
             "-Tlink.ld".into(),
-            "-Wl,--gc-sections,--build-id=none,-z,noexecstack,-Map=firmware.map".into(),
+            "-Wl,--gc-sections,--build-id=none,--no-relax,-z,noexecstack,-Map=firmware.map".into(),
             "-o".into(),
             "firmware.elf".into(),
         ]);
@@ -547,8 +567,15 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             )?;
         }
         let size = self.run("arm-none-eabi-size", &["firmware.elf".into()])?;
-        let report = json!({"elf":self.out.join("firmware.elf"),"size":size,
-            "mode":self.p.system.mode,"status":if self.p.system.mode==Mode::Protected{"PROTECTED_DEV_UNVERIFIED"}else{"STANDARD"},"simulation":self.sim,"verified_protected":false});
+        if self.p.system.mode == Mode::Protected {
+            super::policy::audit(&self.out, &self.commands)?;
+        }
+        let image = ss_verify::inspect(&self.dir, &self.out, self.sim)
+            .map_err(|e| format!("SS430 image verification failed: {e}"))?;
+        write_json(&self.out.join("image.json"), &image)?;
+        let report = json!({"elf":text(&self.out.join("firmware.elf")),"size":size,
+            "flash_programmed":image["flash"]["programmed_bytes"],"ram_reserved":image["ram"]["loaded_or_reserved"],"image":image["outcome"],
+            "mode":self.p.system.mode,"status":if self.p.system.mode==Mode::Protected{"PROTECTED_DEV_UNVERIFIED"}else{"STANDARD"},"simulation":self.sim,"verified_protected":false,"lean_theorems":proof.as_ref().map(|v|&v["theorems"])});
         write_json(&self.out.join("report.json"), &report)?;
         Ok(report)
     }

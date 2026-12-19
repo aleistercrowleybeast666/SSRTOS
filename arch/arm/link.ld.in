@@ -8,6 +8,8 @@ __msp_floor = __msp_top - @MSP_BYTES@;
 SECTIONS {
     .vectors : { KEEP(*(.vectors)) } > FLASH
     .ss_abi : ALIGN(32) { KEEP(*(.ss_abi)) } > FLASH
+    .ss_config : ALIGN(4) { KEEP(*(.ss.config)) } > FLASH
+    .ss_tables : ALIGN(4) { KEEP(*(.ss.table.*)) } > FLASH
     .text : ALIGN(4) {
         *(.text .text.*)
         *(.rodata .rodata.*)
@@ -33,6 +35,7 @@ SECTIONS {
         . = ALIGN(8);
         __stacks_end = .;
     } > RAM
+    .ss_sizes 0 (INFO) : { KEEP(*(.ss.sizes)) }
     /DISCARD/ : { *(.comment) *(.note*) }
 }
 ASSERT(__stacks_end <= __msp_floor, "kernel RAM or interrupt stack overflow")

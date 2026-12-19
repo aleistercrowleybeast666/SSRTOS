@@ -12,6 +12,7 @@ const MMFAR: usize = 0xe000_ed34;
 const BFAR: usize = 0xe000_ed38;
 
 #[derive(Clone, Copy)]
+#[repr(C)]
 pub(super) struct RegionPair {
     pub code: Region,
     pub data: Region,

@@ -391,6 +391,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "ss-config",
+ "ss-verify",
  "toml",
 ]
 
@@ -467,6 +468,16 @@ version = "0.1.0"
 dependencies = [
  "ss-core",
  "ss-driver",
+]
+
+[[package]]
+name = "ss-verify"
+version = "0.1.0"
+dependencies = [
+ "object",
+ "serde_json",
+ "sha2",
+ "ss-config",
 ]
 
 [[package]]

@@ -1,0 +1,327 @@
+//! Independent decoder for the little-endian repr(C) target layout.
+use super::{check, image::Image, word, Result};
+use ss_config::{Channel, Overflow, Project, Recovery, Right};
+fn half(src: &[u8], i: usize) -> u16 {
+    u16::from_le_bytes([src[i], src[i + 1]])
+}
+
+pub(super) fn lifecycle(p: &Project) -> bool {
+    p.system.kernel.mpu
+        || p.system
+            .apps
+            .iter()
+            .any(|a| !a.supervises.is_empty() || a.shell_control || a.recovery != Recovery::Resume)
+}
+fn timed(p: &Project) -> bool {
+    p.system.kernel.frame_ticks != 0
+        || p.system.apps.iter().any(|a| {
+            a.budget_ticks != 0
+                || a.threads
+                    .iter()
+                    .any(|t| t.period_ticks != 0 || t.deadline_ticks != 0 || t.budget_ticks != 0)
+        })
+}
+fn driver(p: &Project) -> bool {
+    p.hardware
+        .devices
+        .iter()
+        .any(|d| d.settings.get("init") == Some(&1))
+}
+
+pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
+    let s = &p.system;
+    let v = &s.services;
+    let mut calls: Vec<u8> = (1..=8).collect();
+    for (active, lo, hi) in [
+        (s.apps.iter().any(|a| !a.ipc.is_empty()), 16, 25),
+        (s.apps.iter().any(|a| a.dynamic.is_some()), 32, 38),
+        (!s.connections.is_empty(), 40, 44),
+        (lifecycle(p), 48, 53),
+        (s.kernel.mpu, 60, 61),
+        (sim, 250, 250),
+        (timed(p), 64, 65),
+        (driver(p), 80, 95),
+        (p.hardware.devices.iter().any(|d| d.dma.is_some()), 96, 97),
+        (v.shell.is_some(), 100, 101),
+        (v.log, 102, 104),
+        (v.trace, 105, 106),
+        (v.watchdog_ticks != 0, 107, 108),
+        (v.work_queue != 0, 110, 113),
+        (!v.parameters.is_empty(), 114, 115),
+        (!s.commands.is_empty(), 116, 119),
+    ] {
+        if active {
+            calls.extend(lo..=hi);
+        }
+    }
+    let code = image.section(".ss_abi")?;
+    check(code.len() == calls.len() * 8, "unexpected syscall set")?;
+    for (ins, op) in code.chunks_exact(8).zip(calls) {
+        let tail = if op == 7 { [0, 0xde] } else { [0x70, 0x47] };
+        check(
+            ins[..6] == [0x4f, 0xf0, op, 0x0c, 1, 0xdf] && ins[6..] == tail,
+            "unexpected Thumb SVC instruction",
+        )?;
+    }
+    check(
+        (image.symbol("ss_kernel_thread_exit")? & !1) == image.address(".ss_abi")? + 48,
+        "unstable exit veneer",
+    )
+}
+
+pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32]) -> Result<()> {
+    let apps = &p.system.apps;
+    let app_id = |name: &str| apps.iter().position(|a| a.name == name).unwrap();
+    let expected: usize = apps
+        .iter()
+        .map(|a| a.threads.len() + a.dynamic.as_ref().map_or(0, |d| d.threads as usize))
+        .sum();
+    check(entries.len() == expected, "missing entry points")?;
+    let threads = image.table("THREADS", 12 * expected)?;
+    let jobs = if timed(p) {
+        image.table("JOBS", 20 * expected)?
+    } else {
+        &[]
+    };
+    let mut cursor = 0;
+    let mut slot = 0;
+    let mut check_thread = |ai: usize,
+                            priority: u8,
+                            threshold: u8,
+                            bytes: u32,
+                            notify: bool,
+                            budget: [u32; 4]|
+     -> Result<()> {
+        let row = &threads[cursor * 12..][..12];
+        let note = if notify {
+            slot += 1;
+            slot - 1
+        } else {
+            255
+        };
+        check(
+            row[0..4] == [ai as u8, priority, threshold, note]
+                && word(row, 4) == entries[cursor]
+                && word(row, 8) == bytes,
+            "thread table mismatch",
+        )?;
+        if !jobs.is_empty() {
+            let job = &jobs[cursor * 20..][..20];
+            check(
+                job[0] == ai as u8
+                    && [word(job, 4), word(job, 8), word(job, 12), word(job, 16)] == budget,
+                "job budget or deadline mismatch",
+            )?;
+        }
+        cursor += 1;
+        Ok(())
+    };
+    for (ai, a) in apps.iter().enumerate() {
+        for t in &a.threads {
+            check_thread(
+                ai,
+                t.priority,
+                t.threshold.unwrap_or(t.priority),
+                t.stack_bytes,
+                t.notify,
+                [
+                    t.budget_ticks,
+                    t.replenish_ticks,
+                    t.period_ticks,
+                    t.deadline_ticks,
+                ],
+            )?;
+        }
+    }
+    for (ai, a) in apps.iter().enumerate() {
+        if let Some(d) = &a.dynamic {
+            for _ in 0..d.threads {
+                check_thread(
+                    ai,
+                    31,
+                    31,
+                    d.stack_bytes / u32::from(d.threads),
+                    false,
+                    [0; 4],
+                )?;
+            }
+        }
+    }
+    if timed(p) {
+        let rows = image.table("BUDGETS", apps.len() * 8)?;
+        let policies = image.table("POLICIES", apps.len())?;
+        for (i, a) in apps.iter().enumerate() {
+            let policy = match a.recovery {
+                Recovery::Resume => 0,
+                Recovery::RestartJob => 1,
+                Recovery::RestartApp => 2,
+                Recovery::StopApp => 3,
+            };
+            check(
+                word(rows, i * 8) == a.budget_ticks
+                    && word(rows, i * 8 + 4) == a.replenish_ticks
+                    && policies[i] == policy,
+                "application budget or recovery mismatch",
+            )?;
+        }
+        let windows = &p.system.windows;
+        let rows = image.table("WINDOWS", windows.len() * 12)?;
+        for (r, w) in rows.chunks_exact(12).zip(windows) {
+            check(
+                r[0] as usize == app_id(&w.app)
+                    && word(r, 4) == w.start_ticks
+                    && word(r, 8) == w.length_ticks,
+                "window table mismatch",
+            )?;
+        }
+    }
+    if lifecycle(p) {
+        let rows = image.table("CONTROL", apps.len() * 4)?;
+        for (i, a) in apps.iter().enumerate() {
+            let mask = a.supervises.iter().fold(0u32, |m, n| m | (1 << app_id(n)));
+            check(word(rows, i * 4) == mask, "supervisor mask mismatch")?;
+        }
+    }
+    if p.system.kernel.mpu {
+        let parts = p.partitions()?;
+        let rows = image.table("REGIONS", parts.len() * 20)?;
+        let stacks = image.table("STACK_BASE", expected * 4)?;
+        let mut j = 0;
+        for (i, part) in parts.iter().enumerate() {
+            let r = &rows[i * 20..][..20];
+            check(
+                [word(r, 0), word(r, 4), word(r, 8), word(r, 12)]
+                    == [part.flash, part.flash_bytes, part.ram, part.ram_bytes]
+                    && r[16] == u8::from(apps[i].recovery == Recovery::RestartApp),
+                "MPU region mismatch",
+            )?;
+            for addr in &part.stacks {
+                check(word(stacks, j * 4) == *addr, "MPU stack mismatch")?;
+                j += 1;
+            }
+        }
+    }
+    let routes = &p.system.connections;
+    let rows = image.table("ROUTES", routes.len() * 24)?;
+    let mut offset = 0;
+    for (r, c) in rows.chunks_exact(24).zip(routes) {
+        let (w, src) = p.port(p.source(&c.from).unwrap()).unwrap();
+        let (reader, dst) = p.port(&c.to).unwrap();
+        let mode = match c.channel {
+            Channel::State => 0,
+            Channel::Queue => 1,
+            Channel::Event => 2,
+            Channel::Stream => 3,
+            Channel::Rpc => 4,
+            Channel::Buffer => 5,
+        };
+        let policy = match c.overflow {
+            Overflow::Reject => 0,
+            Overflow::DropOldest => 1,
+            Overflow::Block => 2,
+            Overflow::Fault => 3,
+        };
+        check(
+            r[0] as usize == app_id(&w.name)
+                && w.ports
+                    .get(half(r, 2) as usize)
+                    .is_some_and(|v| v.name == src.name)
+                && r[4] as usize == app_id(&reader.name)
+                && reader
+                    .ports
+                    .get(half(r, 6) as usize)
+                    .is_some_and(|v| v.name == dst.name)
+                && word(r, 8) == offset
+                && word(r, 12) == u32::from(c.capacity)
+                && r[16] == mode
+                && r[17] == policy
+                && word(r, 20) == c.max_age_ticks,
+            "routing table mismatch",
+        )?;
+        offset += u32::from(c.capacity);
+    }
+    verify_devices(p, image)
+}
+
+fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
+    if !p.system.kernel.mpu && !driver(p) {
+        return Ok(());
+    }
+    let grants = p
+        .system
+        .apps
+        .iter()
+        .enumerate()
+        .flat_map(|(i, a)| a.permissions.iter().map(move |v| (i, v)))
+        .collect::<Vec<_>>();
+    let rows = image.table("GRANTS", grants.len() * 20)?;
+    for (r, (ai, grant)) in rows.chunks_exact(20).zip(grants) {
+        let mask = grant.rights.iter().fold(0u8, |v, right| {
+            v | match right {
+                Right::Read => 1,
+                Right::Write => 2,
+                Right::Configure => 4,
+                Right::Manage => 8,
+                Right::Reset => 16,
+                Right::Dma => 32,
+            }
+        });
+        check(
+            half(r, 0) as usize == ai
+                && p.hardware
+                    .devices
+                    .get(half(r, 2) as usize)
+                    .is_some_and(|d| d.name == grant.device)
+                && r[4] == mask
+                && word(r, 8) == grant.first
+                && word(r, 12) == grant.last
+                && r[16] == u8::from(grant.exclusive),
+            "device authority mismatch",
+        )?;
+    }
+    if driver(p) {
+        let devices = p.resolve_devices()?;
+        let rows = image.table("DEVICES", devices.len() * 16)?;
+        let pads = devices
+            .iter()
+            .filter(|d| d.enabled)
+            .flat_map(|d| d.pins.iter())
+            .collect::<Vec<_>>();
+        for (r, d) in rows.chunks_exact(16).zip(&devices) {
+            let kind = [
+                "Gpio", "Usart2", "Spi1", "I2c1", "Can1", "Tim2", "Adc1", "Dac", "Flash", "Sdio",
+            ]
+            .get(r[0] as usize)
+            .ok_or("invalid device kind")?;
+            let name = if r[0] == 0 {
+                format!("Gpio({})", r[1])
+            } else {
+                kind.to_string()
+            };
+            check(
+                name == d.kind
+                    && r[2] == d.enabled as u8
+                    && word(r, 4) == d.parameter
+                    && half(r, 8) == d.mask
+                    && half(r, 10) == d.outputs
+                    && r[12] == d.dma as u8,
+                "device table mismatch",
+            )?;
+        }
+        let rows = image.table("PINS", pads.len() * 6)?;
+        for (row, pin) in rows.chunks_exact(6).zip(pads) {
+            check(
+                row == [
+                    pin.bank,
+                    pin.index,
+                    pin.mode,
+                    pin.af,
+                    pin.open_drain as u8,
+                    pin.high as u8,
+                ],
+                "pad table mismatch",
+            )?;
+        }
+    }
+    Ok(())
+}
