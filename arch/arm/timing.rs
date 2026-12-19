@@ -101,7 +101,7 @@ impl Runtime {
                     self.apps.pending = Some((t.app, ss_app::Action::Stop));
                     return Ok(());
                 }
-                #[cfg(ss_ipc)]
+                #[cfg(ss_mutex)]
                 if self.ipc.held(id as u8) {
                     self.apps.life[app].fault(0);
                     self.apps.pending = Some((t.app, ss_app::Action::Stop));

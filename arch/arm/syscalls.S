@@ -52,7 +52,7 @@ ss_kernel_thread_id:
     svc #1
     bx lr
 
-#ifdef SS_IPC
+#ifdef SS_SEMAPHORE
 .global ss_comm_semaphore_take
 .thumb_func
 ss_comm_semaphore_take:
@@ -65,6 +65,8 @@ ss_comm_semaphore_give:
     mov.w r12, #17
     svc #1
     bx lr
+#endif
+#ifdef SS_MUTEX
 .global ss_comm_mutex_lock
 .thumb_func
 ss_comm_mutex_lock:
@@ -83,6 +85,8 @@ ss_comm_mutex_repair:
     mov.w r12, #20
     svc #1
     bx lr
+#endif
+#ifdef SS_QUEUE
 .global ss_comm_queue_send
 .thumb_func
 ss_comm_queue_send:
@@ -95,6 +99,8 @@ ss_comm_queue_receive:
     mov.w r12, #22
     svc #1
     bx lr
+#endif
+#ifdef SS_EVENT
 .global ss_comm_event_post
 .thumb_func
 ss_comm_event_post:

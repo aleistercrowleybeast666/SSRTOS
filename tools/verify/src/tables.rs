@@ -1,6 +1,6 @@
 //! Independent decoder for the little-endian repr(C) target layout.
 use super::{check, image::Image, word, Result};
-use ss_config::{Channel, Overflow, Project, Recovery, Right};
+use ss_config::{Channel, IpcKind, Overflow, Project, Recovery, Right};
 fn half(src: &[u8], i: usize) -> u16 {
     u16::from_le_bytes([src[i], src[i + 1]])
 }
@@ -31,9 +31,13 @@ fn driver(p: &Project) -> bool {
 pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
     let s = &p.system;
     let v = &s.services;
+    let selected = |kind| s.apps.iter().flat_map(|a| &a.ipc).any(|v| v.kind == kind);
     let mut calls: Vec<u8> = (1..=8).collect();
     for (active, lo, hi) in [
-        (s.apps.iter().any(|a| !a.ipc.is_empty()), 16, 25),
+        (selected(IpcKind::Semaphore), 16, 17),
+        (selected(IpcKind::Mutex), 18, 20),
+        (selected(IpcKind::Queue), 21, 22),
+        (selected(IpcKind::Event), 23, 25),
         (s.apps.iter().any(|a| a.dynamic.is_some()), 32, 38),
         (!s.connections.is_empty(), 40, 44),
         (lifecycle(p), 48, 53),

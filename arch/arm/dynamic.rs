@@ -119,7 +119,7 @@ impl Runtime {
                 if thread == id {
                     return Err(SsResult::Busy);
                 }
-                #[cfg(ss_ipc)]
+                #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, thread as u8)?;
                 #[cfg(ss_dma)]
                 self.cancel_dma(app, Some(thread as u8))?;

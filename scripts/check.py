@@ -50,6 +50,8 @@ def main():
     run("python", "tests/performance/qemu_bench.py")
     run("python", "tests/host/cycles.py")
     run("python", "tests/host/service_matrix.py")
+    run("python", "tests/host/ipc_matrix.py")
+    run("python", "tests/performance/size_matrix.py")
     run("python", "tests/host/image_check.py")
     run("python", "tests/host/incremental.py")
     for fixture in ("f407", "ipc", "dynamic", "components", "memory", "tickless", "driver", "udp"):

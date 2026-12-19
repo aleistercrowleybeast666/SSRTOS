@@ -342,6 +342,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         if runtime && self.p.system.apps.iter().any(|a| !a.ipc.is_empty()) {
             flags.extend(["--cfg".into(), "ss_ipc".into()]);
+            for feature in super::gen::ipc_features(&self.p) {
+                flags.extend(["--cfg".into(), feature.into()]);
+            }
         }
         if self.sim {
             flags.extend(["--cfg".into(), "ss_simulation".into()]);
@@ -441,8 +444,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             if apps.iter().any(|a| a.dynamic.is_some()) {
                 a.push("-DSS_DYNAMIC".into());
             }
-            if apps.iter().any(|a| !a.ipc.is_empty()) {
-                a.push("-DSS_IPC".into());
+            for feature in super::gen::ipc_features(&self.p) {
+                a.push(format!("-D{}", feature.to_ascii_uppercase()));
             }
             a.extend([
                 "-c".into(),

@@ -85,3 +85,9 @@ RV32 virt 的平坦 BIN 不适用于 C3，两种片上 RAM 在指令与数据总
 [Arm Cortex-M4 寄存器定义](https://github.com/ARM-software/CMSIS_6/blob/main/CMSIS/Core/Include/core_cm4.h) 和 [STM32F407 参考手册第 38 章](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1702) 用作 DWT 适配依据。实板路径选择可裁剪的内核记录，不给应用开放计数器寄存器。每项前 32 次样本写一次，读板时暂停目标。采集占用额外资源并影响时序，限定 Standard 实验室使用。普通镜像运行于 QEMU 时，在内核 SVC 上停住读取到计数器不可用，未产生任何伪周期值。
 
 [OpenOCD 目标状态](https://openocd.org/doc/html/CPU-Configuration.html) 与 [内存导出](https://openocd.org/doc/html/General-Commands.html) 组成只读采集计划。比对已验证镜像的所有有内容 Flash 段，避免依赖板上旧缓存或重新烧录。脚本已验证离线分支和读失败时恢复运行的路径，尚未在物理探针执行。
+
+## N6a · 按对象种类选择 IPC
+
+原先启用任意应用内 IPC 就会保留四组汇编入口；长度为零的数组虽不消耗对象存储，关闭种类的分派路径仍可能进入 O0 开发版。改为编译前按种类选择汇编入口、运行时处理和互斥锁维护逻辑。调用号保持不变，分类选择改变后重新链接各应用。未选择种类的调用会在链接时失败，不能依赖地址偏移。基本线程 ABI 保留 1 到 8，线程返回地址和无通知槽的错误行为保持兼容。
+
+15 个非空组合分别以静态调用验证，关掉的入口须不在 ELF 符号中。独立验证器按配置重建应有调用号并逐字节复核指令。Protected 开发版的持锁恢复也已复测。31 种普通构建对照中，单订阅主题和同一条直连的编程字节与 RAM 预留相同，增加 8 项队列订阅后增加 224 B RAM。结果只适用于对应源码、配置和工具链。

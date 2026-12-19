@@ -2,6 +2,24 @@ use super::Fallible;
 use ss_config::{IpcKind, Project};
 use std::{fs, path::Path};
 
+pub(super) fn ipc_features(p: &Project) -> impl Iterator<Item = &'static str> + '_ {
+    [
+        (IpcKind::Semaphore, "ss_semaphore"),
+        (IpcKind::Mutex, "ss_mutex"),
+        (IpcKind::Queue, "ss_queue"),
+        (IpcKind::Event, "ss_event"),
+    ]
+    .into_iter()
+    .filter_map(|(kind, name)| {
+        p.system
+            .apps
+            .iter()
+            .flat_map(|a| &a.ipc)
+            .any(|v| v.kind == kind)
+            .then_some(name)
+    })
+}
+
 /// Resolve object names before compilation. Only the owning app receives
 /// constants for its objects. Runtime checks the calling thread independently.
 pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {

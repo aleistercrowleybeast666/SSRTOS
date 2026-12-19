@@ -77,7 +77,7 @@ struct Context {
     pending: usize,
     #[cfg(ss_shell)]
     peak: usize,
-    #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
+    #[cfg(any(ss_queue, ss_apps, ss_driver, ss_dynamic))]
     user_sp: usize,
 }
 impl Context {
@@ -88,7 +88,7 @@ impl Context {
         pending: 0,
         #[cfg(ss_shell)]
         peak: 0,
-        #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
+        #[cfg(any(ss_queue, ss_apps, ss_driver, ss_dynamic))]
         user_sp: 0,
     };
     fn contains(&self, addr: usize, len: usize) -> bool {
@@ -194,7 +194,7 @@ impl Runtime {
         if self.overrun().is_err() {
             fatal(0x520);
         }
-        #[cfg(ss_ipc)]
+        #[cfg(ss_mutex)]
         if self.ipc.refresh(&mut self.core).is_err() {
             fatal(0x501);
         }
@@ -245,7 +245,7 @@ impl Runtime {
         }
         c.sp
     }
-    #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
+    #[cfg(any(ss_queue, ss_apps, ss_driver, ss_dynamic))]
     fn output_word(&self, id: usize, frame: usize, addr: usize) -> Ss {
         if addr & 3 == 0
             && addr >= frame + 32
@@ -305,7 +305,7 @@ impl Runtime {
             7 => {
                 #[cfg(ss_dma)]
                 self.cancel_dma(THREADS[id].app, Some(id as u8))?;
-                #[cfg(ss_ipc)]
+                #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
                 #[cfg(ss_dynamic)]
                 self.dynamic.on_exit(id, THREADS[id].app)?;
@@ -436,7 +436,7 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> usize {
         }
         fatal(0x102);
     }
-    #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
+    #[cfg(any(ss_queue, ss_apps, ss_driver, ss_dynamic))]
     {
         let alignment = (read(psp + 28) >> 9 & 1) as usize * 4;
         rt.saved[rt.actual].user_sp = psp + if exc & 16 == 0 { 104 } else { 32 } + alignment;

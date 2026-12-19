@@ -219,7 +219,7 @@ impl Runtime {
                 }
                 let id = i as u8;
                 if self.core.thread(id)?.state() != ss_kernel::State::Dormant {
-                    #[cfg(ss_ipc)]
+                    #[cfg(ss_mutex)]
                     self.ipc.abandon(&mut self.core, id)?;
                     #[cfg(ss_time)]
                     self.time.schedule.deactivate(i)?;
