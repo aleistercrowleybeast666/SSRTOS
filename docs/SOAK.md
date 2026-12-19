@@ -14,6 +14,7 @@
 | [2026-12-19T16:58:08Z](../tests/hardware/results/f407ve-soak-early.json) | 328 | 330,254 | 82,563 | 145,835,040 |
 | [2026-12-19T17:07:59Z](../tests/hardware/results/f407ve-soak-quarter.json) | 919 | 924,426 | 231,106 | 408,211,514 |
 | [2026-12-19T17:22:44Z](../tests/hardware/results/f407ve-soak-half.json) | 1,804 | 1,814,750 | 453,687 | 801,363,775 |
+| [2026-12-19T17:52:56Z](../tests/hardware/results/f407ve-soak-hour1.json) | 3,616 | 3,636,310 | 909,077 | 1,605,734,330 |
 
 ## STM32G474RCT6
 
@@ -25,6 +26,7 @@
 | [2026-12-19T16:58:13Z](../tests/hardware/results/g474rc-soak-early.json) | 325 | 325,462 | 81,365 | 138,402,786 |
 | [2026-12-19T17:08:04Z](../tests/hardware/results/g474rc-soak-quarter.json) | 916 | 916,062 | 229,015 | 389,555,274 |
 | [2026-12-19T17:22:49Z](../tests/hardware/results/g474rc-soak-half.json) | 1,801 | 1,801,206 | 450,301 | 765,962,596 |
+| [2026-12-19T17:53:02Z](../tests/hardware/results/g474rc-soak-hour1.json) | 3,614 | 3,612,946 | 903,236 | 1,536,404,865 |
 
 ## STM32H743ZIT6
 
@@ -36,6 +38,7 @@
 | [2026-12-19T16:58:18Z](../tests/hardware/results/h743zi-soak-early.json) | 322 | 322,322 | 107,440 | 309,966,109 |
 | [2026-12-19T17:08:09Z](../tests/hardware/results/h743zi-soak-quarter.json) | 913 | 913,556 | 304,518 | 878,535,435 |
 | [2026-12-19T17:22:54Z](../tests/hardware/results/h743zi-soak-half.json) | 1,798 | 1,799,597 | 599,865 | 1,730,610,808 |
+| [2026-12-19T17:53:07Z](../tests/hardware/results/h743zi-soak-hour1.json) | 3,611 | 3,613,256 | 1,204,418 | 3,474,745,494 |
 
 ## 复核方法与范围
 
