@@ -169,6 +169,20 @@ impl Project {
                 }
                 pins.push(pin);
             }
+            // External channels occupy the 16-bit pad mask. Reserve the
+            // parameter for the selected internal reference channel (or 0).
+            let reference = d.settings.get("vrefint").copied().unwrap_or(0);
+            if reference > 1 {
+                return Err(issue("vrefint must be 0 or 1"));
+            }
+            if reference == 1 {
+                param = match (chip.driver, d.name.as_str()) {
+                    ("f407", "ADC1") => 17,
+                    ("g474", "ADC1") => 18,
+                    ("h743", "ADC3") => 19,
+                    _ => return Err(issue("internal ADC reference unavailable on this device")),
+                };
+            }
             let no_pads = d.settings.get("internal_test").copied().unwrap_or(0);
             if no_pads > 1
                 || (no_pads == 1 && (!pins.is_empty() || d.dma.is_none() || d.name != "USART2"))
@@ -179,7 +193,8 @@ impl Project {
             }
             if enabled {
                 let required = match d.name.as_str() {
-                    "ADC1" => !pins.is_empty(),
+                    "ADC1" => !pins.is_empty() || reference == 1,
+                    "ADC3" => pins.is_empty() && reference == 1,
                     "TIM1" | "TIM2" | "FLASH" => true,
                     "USART2" if no_pads == 1 => true,
                     "CAN1" if d.settings.get("external").copied().unwrap_or(0) == 0 => {
@@ -257,6 +272,7 @@ impl Project {
                     "Fdcan1".into()
                 }
                 "ADC1" => "Adc1".into(),
+                "ADC3" => "Adc3".into(),
                 "DAC" => "Dac".into(),
                 "FLASH" => "Flash".into(),
                 "SDIO" => "Sdio".into(),
@@ -273,6 +289,7 @@ impl Project {
                         (d.name.as_str(), k.as_str()),
                         ("USART1" | "USART2", "baud")
                             | ("USART2", "internal_test")
+                            | ("ADC1" | "ADC3", "vrefint")
                             | ("SPI1", "mode")
                             | ("I2C1" | "I2C2", "bus_clear")
                             | ("TIM1" | "TIM2", "period_us")

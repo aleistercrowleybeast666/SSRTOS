@@ -100,6 +100,22 @@ pub fn gpio(
     }
 }
 
+/// Regular sequence of one 12-bit sample, G4 and H7 register layout.
+/// Callers have already checked the instance's actual channel selection.
+pub fn adc_single(io: &mut impl Registers, adc: u32, channel: u32) -> Ss<u32> {
+    if io.read(adc + 8) & 4 != 0 {
+        return Err(SsResult::Busy);
+    }
+    io.write(adc + 0x30, channel << 6);
+    io.write(adc, 0x1c); // W1C: EOC, EOS, OVR
+    io.update(adc + 8, 0, 4);
+    wait(io, adc, 4, 4)?;
+    if io.read(adc) & (1 << 4) != 0 {
+        return Err(SsResult::Overflow);
+    }
+    Ok(io.read(adc + 0x40) & 4095)
+}
+
 pub fn wait(io: &mut impl Registers, reg: u32, mask: u32, expected: u32) -> Ss {
     for _ in 0..2048 {
         if io.read(reg) & mask == expected {

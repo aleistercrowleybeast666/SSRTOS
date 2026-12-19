@@ -239,6 +239,8 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
 def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=None, out=None):
     part = DEVICES[model]
     words = 12 if test == "bench_qspi" else 8
+    if test == "bench_adc":
+        words = 43
     if test == "bench_dma":
         words = 16
         if halt_check or not image or not image["dma_staging"]:
@@ -255,6 +257,10 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
         app, = image["applications"]
         if app.get("ipc_pool_payload") != 208 or address < app["ipc_pool_base"] + 208:
             raise ValueError("unexpected private block pool layout")
+    elif test == "bench_adc":
+        if image is None or out is None:
+            raise ValueError("missing reference application identity")
+        address = application_symbol(out, elf.parent, image, "reference", symbol, words * 4)
     elif test == "bench_realtime":
         if image is None or out is None:
             raise ValueError("missing real-time application identity")
@@ -268,7 +274,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     if test == "bench_dma" and (address != image["dma_staging"]["address"] or address % 32
             or (model == "STM32H743ZIT6" and int(info["ccr"], 16) & 0x30000 != 0x30000)):
         raise ValueError("DMA region or H743 cache configuration mismatch")
-    expected = {"bench_events": (0x53534556, 255), "bench_blocks": (0x5353424c, 255), "bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
+    expected = {"bench_adc": (0x53534131, 31), "bench_events": (0x53534556, 255), "bench_blocks": (0x5353424c, 255), "bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
                 "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
                 "bench_fdcan": (0x53534631, 0x7ffff)}[test]
     per_ms = 64000 if part.part == 0xc27 else 16000
@@ -277,12 +283,32 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     snapshots = []
     for rows in groups:
         complete = []
+        last_batch = None
         for magic, version, failure, count, tick, work, checks, commit, *extra in rows:
             if (magic, checks) != expected or version != 1 or failure:
                 raise ValueError(f"board status failure={failure}, magic={magic:#x}, data={work:#x}, checks={checks:#x}, extra={extra}")
             if count == commit and count:
                 sample = dict(rounds=count, ticks=tick)
-                if test == "bench_realtime":
+                if test == "bench_adc":
+                    if len(extra) != 35:
+                        raise ValueError("missing ADC samples or trailing generation")
+                    if extra[-1] != count:
+                        continue
+                    endpoint, elapsed, *raw = extra[:-1]
+                    channel = {"STM32F407VET6":17, "STM32G474RCT6":18, "STM32H743ZIT6":19}[model]
+                    if endpoint != channel or work != (32 * count) & 0xffffffff:
+                        raise ValueError("inconsistent ADC channel or conversion count")
+                    if not 0 < elapsed < 60000 or (count - 1) * 20 > tick:
+                        raise ValueError("inconsistent ADC time or sample period")
+                    if any(not 900 <= v <= 3200 for v in raw):
+                        raise ValueError("internal reference sample outside sanity band")
+                    sample.update(conversions=work)
+                    info.update(adc="ADC3" if channel == 19 else "ADC1", source="VREFINT",
+                                endpoint=channel, timer="TIM2" if channel == 17 else "TIM1",
+                                pins=[], bits=12, denied_neighbor=True, calibrated_voltage=False)
+                    last_batch = dict(rounds=count, elapsed_us=elapsed, samples=raw,
+                                      mean=sum(raw) / len(raw), minimum=min(raw), maximum=max(raw))
+                elif test == "bench_realtime":
                     phase = (tick - (count - 1) * 40) & 0xffffffff
                     if count != work or phase >= 32:
                         raise ValueError("unmatched frame publication or late sample")
@@ -359,11 +385,13 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                 else:
                     sample.update(work=work)
                 complete.append(sample)
-        if not complete or (not halt_check and test in ("bench_dma", "bench_core", "bench_frames", "bench_blocks", "bench_events") and len(complete) < 2):
+        if not complete or (not halt_check and test in ("bench_adc", "bench_dma", "bench_core", "bench_frames", "bench_blocks", "bench_events") and len(complete) < 2):
             raise ValueError(f"insufficient coherent status samples {rows}")
         if not halt_check:
             info.setdefault("coherent_samples", []).append(len(complete))
         snapshots.append(complete[-1])
+        if last_batch is not None:
+            info.setdefault("batches", []).append(last_batch)
     delta = {key: (snapshots[1][key] - snapshots[0][key]) & 0xffffffff for key in snapshots[0]}
     if any(delta[key] == 0 for key in delta):
         raise ValueError(f"no progress in one or more counters {snapshots}")

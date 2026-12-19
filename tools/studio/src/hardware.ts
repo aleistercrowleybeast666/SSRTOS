@@ -334,6 +334,7 @@ function addDevice() {
     const settings: Record<string, number> = { init: 0 }
     if (name === 'USART1' || name === 'USART2') settings.baud = 115200
     if (name === 'SPI1') settings.mode = 0
+    if (name === 'ADC3') settings.vrefint = 1
     if (name === 'I2C1' || name === 'I2C2') settings.bus_clear = 0
     if (name === 'TIM1' || name === 'TIM2') settings.period_us = 1000
     if (name === 'CAN1' || name === 'FDCAN1') settings.external = 0
@@ -390,7 +391,7 @@ function deviceCard(d: Device) {
   const fields = [
     field('IRQ 编号', d, 'irq', { type: 'nullable' }),
     ...Object.keys(d.settings)
-      .filter((k) => k !== 'init')
+      .filter((k) => k !== 'init' && k !== 'vrefint')
       .map((k) => field(k, d.settings, k)),
   ]
   if (db?.dma)
@@ -403,7 +404,26 @@ function deviceCard(d: Device) {
     )
   return panel(
     d.name,
-    stack(grid(...fields), signals ? `<div class="pin-grid">${signals}</div>` : ''),
+    stack(
+      grid(...fields),
+      ['ADC1', 'ADC3'].includes(d.name)
+        ? toggle(
+            '内部参考电压 VREFINT',
+            { vrefintEnabled: d.settings.vrefint === 1 },
+            'vrefintEnabled',
+            '无需外部引脚。读取通道 ' +
+              ({ f407: 17, g474: 18, h743: 19 } as Record<string, number>)[profile().driver] +
+              '，需在资源权限中授予该通道读权限。',
+            {
+              onChange: (enabled: boolean) => {
+                d.settings.vrefint = enabled ? 1 : 0
+              },
+              render: true,
+            },
+          )
+        : '',
+      signals ? `<div class="pin-grid">${signals}</div>` : '',
+    ),
     tools(
       toggleInit,
       del(() => removeDevice(d), '删除外设'),

@@ -34,3 +34,8 @@ pin_af = { PG6 = 10, PF10 = 9, PF8 = 10, PF9 = 10, PF7 = 9, PF6 = 9 }
 irq = 37
 pins = { PA9 = "USART1_TX", PA10 = "USART1_RX" }
 af = 7
+
+# H743 internal VREFINT on ADC3_IN19 only. No external ADC3 pad routes.
+[ADC3]
+irq = 127
+pins = {}

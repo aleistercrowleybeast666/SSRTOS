@@ -20,6 +20,8 @@ const DMA: u32 = 0x4002_0000;
 const STREAM: u32 = DMA + 0x10;
 const MUX: u32 = 0x4002_0800;
 const TIM: u32 = 0x4001_0000;
+const ADC3: u32 = 0x5802_6000;
+const DBGMCU_IDCODE: u32 = 0x5C00_1000;
 const QSPI: u32 = 0x5200_5000;
 const Q_SR: u32 = QSPI + 8;
 const Q_FCR: u32 = QSPI + 12;
@@ -154,10 +156,46 @@ impl<R: Registers> H743<'_, R> {
                 io.write(Q_FCR, 0x1b);
                 io.write(QSPI, (63 << 24) | 1);
             }
+            Kind::Adc3 if d.parameter == 19 && d.mask == 0 => self.reference_init()?,
             Kind::Flash => {}
             _ => return Err(SsResult::Unsupported),
         }
         Ok(())
+    }
+    // H743 VREFINT is internal to ADC3. Use only HCLK4 and no GPIO.
+    fn reference_init(&mut self) -> Ss {
+        let io = &mut self.io;
+        ip::clock(io, AHB4, 24);
+        let cr = ADC3 + 8;
+        if io.read(cr) & (1 | 4 | (1 << 31)) != 0 {
+            return Err(SsResult::Busy);
+        }
+        // Synchronous HCLK/4 = 16 MHz. After rev Y the converter has
+        // another /2 divider and uses BOOST=01 for its 8 MHz clock.
+        let boost = if io.read(DBGMCU_IDCODE) >> 16 > 0x1003 {
+            1 << 8
+        } else {
+            0
+        };
+        io.update(ADC3 + 0x308, 3 << 16, (3 << 16) | (1 << 22));
+        io.update(cr, 1 << 29, 0);
+        io.update(cr, 3 << 8, (1 << 28) | boost);
+        for _ in 0..2048 {
+            let _ = io.read(ADC3 + 0x308);
+        }
+        ip::wait(io, ADC3, 1 << 12, 1 << 12)?;
+        // Single-ended offset calibration with ADEN clear.
+        io.update(cr, (1 << 30) | (1 << 16), 1 << 31);
+        ip::wait(io, cr, 1 << 31, 0)?;
+        for _ in 0..64 {
+            let _ = io.read(ADC3 + 0x308);
+        }
+        io.update(ADC3 + 0x0c, 7 << 2, 2 << 2); // RES = 12 bits
+        io.write(ADC3 + 0x1c, 1 << 19); // preselect channel 19
+        io.update(ADC3 + 0x18, 7 << 27, 7 << 27); // 810.5 cycles
+        io.write(ADC3, 1);
+        io.update(cr, 0, 1);
+        ip::wait(io, ADC3, 1, 1)
     }
     // RM0433 indirect read, single-bit SDR, bank 1. No application-supplied
     // opcode and no memory-array access. Never read DR with an empty FIFO.
@@ -329,6 +367,9 @@ impl<R: Registers> Backend for H743<'_, R> {
             (Kind::Flash, FlashRead) if (0x0800_0000..=0x081f_fffc).contains(&x) && x & 3 == 0 => {
                 Ok(self.io.read(x))
             }
+            (Kind::Adc3, Adc) if x == 19 && d.parameter == 19 && d.mask == 0 => {
+                ip::adc_single(&mut self.io, ADC3, x)
+            }
             (Kind::QuadSpi, QspiIdentify) => self.qspi_identify(x),
             (Kind::Sdmmc1, SdCommand) => self.sd_command(x, v),
             _ => Err(SsResult::Invalid),
@@ -340,6 +381,55 @@ impl<R: Registers> Backend for H743<'_, R> {
 mod tests {
     use super::*;
     use crate::model::*;
+    #[test]
+    fn reference_calibration_clock_revision_and_permissions() {
+        let d = Device {
+            kind: Kind::Adc3,
+            parameter: 19,
+            mask: 0,
+            outputs: 0,
+            ..D
+        };
+        let mut b = H743 {
+            io: Model::default(),
+            devices: &[d],
+        };
+        assert_eq!(b.init(d), Err(SsResult::Timeout)); // regulator is not ready
+        b.io.map.insert(ADC3 + 8, 1);
+        assert_eq!(b.init(d), Err(SsResult::Busy));
+        for rev in [0x1003u32, 0x2003] {
+            b.io = Model::default();
+            b.io.map.insert(DBGMCU_IDCODE, (rev << 16) | 0x450);
+            b.io.map.insert(ADC3, 1 << 12);
+            assert_eq!(b.init(d), Err(SsResult::Timeout)); // calibration never clears
+            let boost = if rev == 0x1003 { 0 } else { 1 << 8 };
+            let ready = (1 << 28) | boost;
+            b.io.sequence
+                .insert(ADC3 + 8, [0, 1 << 29, 0, ready, ready, ready].into());
+            b.init(d).unwrap();
+            assert_eq!(b.io.map[&AHB4], 1 << 24);
+            assert_eq!(b.io.map[&(ADC3 + 0x308)], (3 << 16) | (1 << 22));
+            assert_eq!(b.io.map[&(ADC3 + 0x0c)] & 0x1c, 8);
+            assert_eq!(b.io.map[&(ADC3 + 0x1c)], 1 << 19);
+            assert_eq!(b.io.map[&(ADC3 + 0x18)], 7 << 27);
+            assert_eq!(b.io.map[&(ADC3 + 8)], ready | 1);
+            assert_eq!(
+                b.transfer(req(Operation::Adc, 18, 0)),
+                Err(SsResult::Invalid)
+            );
+            b.io.map.insert(ADC3 + 0x40, 0x4567);
+            b.io.sequence.insert(ADC3, [0, 4, 4].into());
+            assert_eq!(b.transfer(req(Operation::Adc, 19, 0)), Ok(0x567));
+            assert_eq!(b.io.map[&(ADC3 + 0x30)], 19 << 6);
+            assert_eq!(b.transfer(req(Operation::Adc, 19, 0)), Err(SsResult::Busy));
+            b.io.map.insert(ADC3 + 8, ready | 1);
+            b.io.sequence.insert(ADC3, [4, 20].into());
+            assert_eq!(
+                b.transfer(req(Operation::Adc, 19, 0)),
+                Err(SsResult::Overflow)
+            );
+        }
+    }
     #[test]
     fn hsi_pll_cold_lock_reuse_timeout_and_foreign_clock() {
         let mut b = H743 {

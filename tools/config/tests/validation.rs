@@ -209,3 +209,60 @@ ram_bytes = 524288
     )
     .is_err());
 }
+
+#[test]
+fn internal_reference_requires_exact_configured_read_channels() {
+    let hardware = r#"version=1
+mcu="STM32G474RCT6"
+package="LQFP64"
+board="stand"
+cpu_hz=16000000
+flash_bytes=131072
+ram_bytes=98304
+[pins]
+PA0="ADC1_IN1"
+[[devices]]
+name="ADC1"
+irq=18
+pins=["PA0"]
+settings={init=1,vrefint=1}
+"#;
+    let system = r#"version=1
+name="sampling"
+mode="Standard"
+[kernel]
+tick_hz=1000
+enforce_permissions=true
+[build]
+opt="s"
+lto=false
+lean=false
+[[apps]]
+name="sensor"
+sources=["adc.c"]
+flash_bytes=8192
+ram_bytes=8192
+threads=[{entry="Reference_Run",priority=2,stack_bytes=2048}]
+permissions=[
+{device="ADC1",rights=["read"],first=1,last=1},
+{device="ADC1",rights=["read"],first=18,last=18}]
+"#;
+    let p = Project::parse(hardware, system).unwrap();
+    let d = p.resolve_devices().unwrap();
+    assert_eq!((d[0].parameter, d[0].mask, d[0].pins[0].mode), (18, 2, 3));
+    for bad in [
+        system.replace("first=1,last=1", "first=2,last=2"),
+        system.replace("first=18", "first=1"),
+        system.replace("last=18", "last=19"),
+        system.replace(r#""read""#, r#""write""#),
+    ] {
+        assert_eq!(Project::parse(hardware, &bad).unwrap_err().code, "SS316");
+    }
+    for (bad, code) in [
+        (hardware.replace("vrefint=1", "vrefint=2"), "SS208"),
+        (hardware.replace("vrefint=1", "vrefint=0"), "SS316"),
+        (hardware.replace("init=1", "init=0"), "SS316"),
+    ] {
+        assert_eq!(Project::parse(&bad, system).unwrap_err().code, code);
+    }
+}

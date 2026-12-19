@@ -17,11 +17,21 @@ BOARDS = {
 }
 
 
+ANALOG = {  # ADC, IRQ, internal channel, counter, IRQ (no output pad)
+    "f407ve": ("ADC1", 18, 17, "TIM2", 28),
+    "g474rc": ("ADC1", 18, 18, "TIM1", 25),
+    "h743zi": ("ADC3", 127, 19, "TIM1", 25),
+}
+
 GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5)}
 
 
 def prepare(board, case, base):
     mcu, pins, mhz, flash, ram = BOARDS[board]
+    if case == "adc":
+        if board not in ANALOG:
+            raise ValueError("internal ADC test requires a selected M4/M7 device")
+        flash = 128
     if case == "bxcan" and not board.startswith("f407"):
         raise ValueError("bxCAN silent loopback requires F407")
     if case == "uart" and board not in ("f407ve", "h743zi"):
@@ -89,6 +99,24 @@ cpu_hz = {mhz * 1000000}
 flash_bytes = {flash * 1024}
 ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
+    if case == "adc":
+        adc, irq, channel, timer, timer_irq = ANALOG[board]
+        with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as hw:
+            hw.write(f'\n[[devices]]\nname = "{adc}"\nirq = {irq}\nsettings = {{init=1, vrefint=1}}\n')
+            hw.write(f'\n[[devices]]\nname = "{timer}"\nirq = {timer_irq}\nsettings = {{init=1, period_us=60000}}\n')
+        system = (SOURCE / "adc.toml").read_text(encoding="utf-8")
+        system = system.replace('"ADC1"', f'"{adc}"').replace('"TIM2"', f'"{timer}"')
+        system = system.replace("first = 17, last = 17", f"first = {channel}, last = {channel}")
+        (dest / "system.toml").write_text(system, encoding="utf-8", newline="\n")
+        (dest / "stand_plan.h").write_text(f"""#ifndef __STAND_PLAN_H
+#define __STAND_PLAN_H
+#define STAND_ADC SS_DEVICE_{adc}
+#define STAND_TIMER SS_DEVICE_{timer}
+#define STAND_CHANNEL {channel}u
+#endif
+""", encoding="ascii", newline="\n")
+        shutil.copyfile(SOURCE / "adc.c", dest / "adc.c")
+        return dest
     if case in ("frames", "blocks", "events", "partition", "observer"):
         src = ROOT / "examples" / case
         system = (src / "system.toml").read_text(encoding="utf-8")
@@ -186,6 +214,6 @@ ram_bytes = {ram * 1024}
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", *GUARD])
+    parser.add_argument("case", choices=["boot", "core", "adc", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", *GUARD])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

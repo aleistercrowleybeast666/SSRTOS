@@ -105,3 +105,7 @@ ss observe target/boards/f407ve-realtime --adapter cmsis-dap --seconds 3
 ## 查看 SSD1 快照
 
 `prepare.py f407ve observer` 可生成无串口、无外部引脚的普通系统测试，g474rc 和 h743zi 同样支持。使用 `ss inspect PROJECT --adapter cmsis-dap` 预演，实机另加准确的 `--probe`、`--confirm`、`--execute` 和 `--json`。请使用 ss，完整的字段解码由 Rust 复核器完成。台架脚本只取已核验镜像中指定的 RAM 记录，采集时读取 VTOR、CFSR、Flash 段、发布序号和快照，不改程序或暂停处理器。近 8 条故障中预期 load 占 4 条，peer 的条目必须不可见。见 [调试快照](../../docs/INSPECTION.md)。
+
+## ADC 内部参考
+
+`prepare.py f407ve adc` 同样适用于 `g474rc` 和 `h743zi`。在无外接信号的条件下采集 VREFINT，验证未授权的邻近通道会被拒绝。采用 Standard 的 MPU 版本。优先用不停核的 `observe`，如需暂停读取则保留实际停核标记。对每一阶段保留一批原始值，`python tests/host/bench.py` 复算统计值和计数差。详见[限制及操作](../../docs/ANALOG.md)。

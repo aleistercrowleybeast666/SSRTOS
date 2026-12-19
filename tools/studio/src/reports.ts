@@ -691,7 +691,7 @@ export function debug() {
   const k = model().system.kernel
   const trace = !!k.schedule_trace || !!k.cycle_trace
   const fixture =
-    /^bench_(boot|core|oled|qspi|fdcan|dma|uart|bxcan|realtime|frames|blocks|events|memory|device|recovery|timing)$/.test(
+    /^bench_(boot|core|adc|oled|qspi|fdcan|dma|uart|bxcan|realtime|frames|blocks|events|memory|device|recovery|timing)$/.test(
       model().system.name,
     )
   const allowHalt = model().system.name !== 'bench_dma'

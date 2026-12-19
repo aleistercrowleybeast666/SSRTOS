@@ -25,3 +25,7 @@
 ### H743 QUADSPI 识别
 
 在硬件配置中选择 [QUADSPI 的六根 Bank 1 引脚](../tests/hardware/stand/qspi.hw.toml)，只分配 read。应用通过 `ss_driver_qspi_identify(id, index, &word)` 或 Rust `Device::qspi_identify` 读取。索引 0 为 JEDEC ID，厂家代码位于 23..16。1 至 64 对应 SFDP 参数表的前 64 个小端字。独立检查器核对 AF、权限和 SVC 120，内核运行时核对应用栈输出。没有任意指令接口或用户区读写。测试边界见[实板说明](../tests/hardware/README.md)。
+
+### 内部参考和 ADC 权限
+
+F407 ADC1 通道 17、G474 ADC1 通道 18、H743 ADC3 通道 19 支持 `settings.vrefint=1`。仅声明选中的通道并分配 read。外部引脚与内部通道可分别授权，区间不可穿过未配置通道。详见[采样程序、计时与复核](ANALOG.md)。

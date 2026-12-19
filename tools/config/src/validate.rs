@@ -242,7 +242,7 @@ impl Project {
                 }
             }
         }
-        self.resolve_devices()?;
+        let devices = self.resolve_devices()?;
         if !identifier(&s.name) || s.apps.is_empty() || s.apps.len() > 32 {
             return Err(error(
                 "SS302",
@@ -592,6 +592,28 @@ impl Project {
                 }
             }
             for p in &a.permissions {
+                if matches!(p.device.as_str(), "ADC1" | "ADC3") {
+                    let adc = h
+                        .devices
+                        .iter()
+                        .zip(&devices)
+                        .find(|(d, _)| d.name == p.device)
+                        .map(|(_, d)| d);
+                    if p.rights != [Right::Read]
+                        || p.first > p.last
+                        || p.last > 19
+                        || adc.is_none_or(|d| {
+                            !d.enabled
+                                || !(p.first..=p.last).all(|ch| {
+                                    (ch < 16 && d.mask & (1 << ch) != 0)
+                                        || (ch >= 17 && d.parameter == ch)
+                                })
+                        })
+                    {
+                        return Err(error("SS316",format!("{field}.permissions"),
+                            "ADC grants require read access to selected pad channels or the enabled internal reference"));
+                    }
+                }
                 if (p.rights.contains(&Right::Dma)
                     && (!h
                         .devices

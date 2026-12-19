@@ -72,7 +72,8 @@ impl<R: Registers> G474<'_, R> {
                     return Err(SsResult::Busy);
                 }
                 // HCLK/2. Exit deep power-down before enabling the regulator.
-                io.update(ADC + 0x308, 3 << 16, 2 << 16);
+                let reference = if d.parameter == 18 { 1 << 22 } else { 0 };
+                io.update(ADC + 0x308, (3 << 16) | (1 << 22), (2 << 16) | reference);
                 io.update(ADC + 8, 1 << 29, 0);
                 io.update(ADC + 8, 0, 1 << 28);
                 // 512 ordered MMIO reads exceed the required 20 us at HSI16.
@@ -86,6 +87,9 @@ impl<R: Registers> G474<'_, R> {
                     let _ = io.read(ADC);
                 }
                 io.write(ADC + 0x14, (6 << 3) | (6 << 6)); // channels 1,2
+                if d.parameter == 18 {
+                    io.update(ADC + 0x18, 7 << 24, 7 << 24); // 640.5 cycles for VREFINT
+                }
                 io.write(ADC, 1);
                 io.update(ADC + 8, 0, 1);
                 ip::wait(io, ADC, 1, 1)?;
@@ -94,20 +98,6 @@ impl<R: Registers> G474<'_, R> {
             _ => return Err(SsResult::Unsupported),
         }
         Ok(())
-    }
-    fn sample(&mut self, ch: u32) -> Ss<u32> {
-        let io = &mut self.io;
-        if io.read(ADC + 8) & 4 != 0 {
-            return Err(SsResult::Busy);
-        }
-        io.write(ADC + 0x30, ch << 6);
-        io.write(ADC, 0x1c);
-        io.update(ADC + 8, 0, 1 << 2);
-        ip::wait(io, ADC, 4, 4)?;
-        if io.read(ADC) & (1 << 4) != 0 {
-            return Err(SsResult::Overflow);
-        }
-        Ok(io.read(ADC + 0x40) & 4095)
     }
     pub fn dma_start(&mut self, source: u32, len: u32) -> Ss {
         if !(1..=64).contains(&len) || source < 0x2000_0000 || source > 0x2001_8000 - len {
@@ -182,7 +172,12 @@ impl<R: Registers> Backend for G474<'_, R> {
                 self.io.write(TIM + 0x34, v);
                 Ok(0)
             }
-            (Kind::Adc1, Adc) if (1..=2).contains(&x) && d.mask & (1 << x) != 0 => self.sample(x),
+            (Kind::Adc1, Adc)
+                if ((1..=2).contains(&x) && d.mask & (1 << x) != 0)
+                    || (x == 18 && d.parameter == 18) =>
+            {
+                ip::adc_single(&mut self.io, ADC, x)
+            }
             (Kind::Fdcan1, CanSend) => {
                 CAN.send(&mut self.io, x, &v.to_le_bytes(), false)?;
                 Ok(0)
@@ -264,6 +259,39 @@ mod tests {
         assert_eq!(b.transfer(req(Operation::Adc, 1, 0)), Ok(0xbcd));
         assert_eq!(b.io.map[&(ADC + 0x30)], 1 << 6);
         assert_eq!(b.transfer(req(Operation::Adc, 1, 0)), Err(SsResult::Busy));
+    }
+    #[test]
+    fn reference_is_opt_in_and_uses_channel_eighteen() {
+        let d = Device {
+            kind: Kind::Adc1,
+            parameter: 18,
+            mask: 0,
+            outputs: 0,
+            ..D
+        };
+        let mut b = G474 {
+            io: Model::default(),
+            devices: &[d],
+        };
+        b.io.sequence
+            .insert(ADC + 8, [0, 0, 0, 1 << 28, 1 << 28, 1 << 28].into());
+        b.init(d).unwrap();
+        assert_eq!(b.io.map[&(ADC + 0x308)], (2 << 16) | (1 << 22));
+        assert_eq!(b.io.map[&(ADC + 0x18)], 7 << 24);
+        assert_eq!(
+            b.transfer(req(Operation::Adc, 1, 0)),
+            Err(SsResult::Invalid)
+        );
+        b.io.map.insert(ADC + 0x40, 0xa586);
+        b.io.sequence.insert(ADC, [4, 4].into());
+        assert_eq!(b.transfer(req(Operation::Adc, 18, 0)), Ok(0x586));
+        assert_eq!(b.io.map[&(ADC + 0x30)], 18 << 6);
+        let disabled = [Device { parameter: 0, ..d }];
+        b.devices = &disabled;
+        assert_eq!(
+            b.transfer(req(Operation::Adc, 18, 0)),
+            Err(SsResult::Invalid)
+        );
     }
     #[test]
     fn advanced_timer_and_fdcan_clock() {

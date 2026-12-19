@@ -54,9 +54,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
-        ("h743zi", ["boot", "core", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
+        ("f407ve", ["boot", "core", "adc", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "adc", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
+        ("h743zi", ["boot", "core", "adc", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -68,7 +68,7 @@ def check_projects(folder):
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
             if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case in ("benchmark", "dma", "realtime", "partition", "observer", "frames", "blocks", "events"):
+            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "realtime", "partition", "observer", "frames", "blocks", "events"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
@@ -94,6 +94,14 @@ def check_projects(folder):
                 dev, = hardware["devices"]
                 assert dev["name"] == "USART2" and dev["dma"] and dev["settings"]["internal_test"] == 1
                 assert hardware.get("dcache", False) == (board == "h743zi")
+            if case == "adc":
+                adc, irq, endpoint, timer, irq_timer = prepare.ANALOG[board]
+                unit, counter = hardware["devices"]
+                assert unit == {"name":adc, "irq":irq, "settings":{"init":1, "vrefint":1}}
+                assert counter == {"name":timer, "irq":irq_timer, "settings":{"init":1, "period_us":60000}}
+                grant, tick = system["apps"][0]["permissions"]
+                assert grant == {"device":adc, "rights":["read"], "first":endpoint, "last":endpoint}
+                assert tick == {"device":timer, "rights":["read"]}
             if case == "observer":
                 assert system["services"]["debug_snapshot"] and system["kernel"]["mpu"]
                 assert system["name"] == "bench_observer" and system["services"]["shell"] == "console"
@@ -153,6 +161,23 @@ def check_archive():
             for name in first:
                 assert (second[name] - first[name]) & 0xffffffff == observed["delta"][name] > 0
         case = observed.get("test")
+        if case == "bench_adc":
+            adc, endpoint, timer = {
+                "STM32F407VET6": ("ADC1", 17, "TIM2"),
+                "STM32G474RCT6": ("ADC1", 18, "TIM1"),
+                "STM32H743ZIT6": ("ADC3", 19, "TIM1"),
+            }[model]
+            assert (observed["adc"], observed["endpoint"], observed["timer"]) == (adc, endpoint, timer)
+            assert not observed["pins"] and observed["source"] == "VREFINT" and observed["bits"] == 12
+            assert observed["denied_neighbor"] and not observed["calibrated_voltage"]
+            assert observed["delta"]["conversions"] == observed["delta"]["rounds"] * 32
+            assert len(observed["batches"]) == len(observed["snapshots"]) == 2
+            for batch, snap in zip(observed["batches"], observed["snapshots"]):
+                samples = batch["samples"]
+                assert batch["rounds"] == snap["rounds"] and 0 < batch["elapsed_us"] < 60000
+                assert snap["conversions"] == snap["rounds"] * 32 and snap["ticks"] >= 20 * (snap["rounds"] - 1)
+                assert len(samples) == 32 and sum(samples) / 32 == batch["mean"]
+                assert 900 <= batch["minimum"] == min(samples) <= max(samples) == batch["maximum"] <= 3200
         if case == "bench_observer":
             check = observed["inspection"]
             assert not observed["halted_for_sampling"] and not observed["writes"]

@@ -1,0 +1,26 @@
+version = 1
+name = "bench_adc"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+mpu = true
+recovery = true
+
+[build]
+opt = "s"
+lto = false
+lean = true
+
+[[apps]]
+name = "reference"
+sources = ["adc.c"]
+flash_bytes = 8192
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{ entry = "Reference_Run", priority = 2, stack_bytes = 2048 }]
+permissions = [
+    { device = "ADC1", rights = ["read"], first = 17, last = 17 },
+    { device = "TIM2", rights = ["read"] }
+]

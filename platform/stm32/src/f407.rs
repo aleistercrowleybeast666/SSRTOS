@@ -110,6 +110,15 @@ impl<R: Registers> F407<'_, R> {
             }
             Kind::Adc1 => {
                 self.clock(APB2, 8);
+                if d.parameter == 17 {
+                    // TSVREFE in the common CCR. Channel 17 uses the longest
+                    // sampling window (480 clocks at PCLK2/2).
+                    self.io.update(ADC + 0x304, 0, 1 << 23);
+                    self.io.update(ADC + 0x0c, 7 << 21, 7 << 21);
+                    for _ in 0..512 {
+                        let _ = self.io.read(ADC);
+                    }
+                }
                 self.io.write(ADC + 0x10, 0x1b6d_b6db);
                 self.io.write(ADC + 8, 1);
                 // Read back ADON. The first sample is requested by a thread.
@@ -436,12 +445,26 @@ impl<R: Registers> Backend for F407<'_, R> {
             (Kind::Tim2, Pwm) if x == 1 && d.outputs & 1 != 0 && v <= d.parameter => {
                 self.io.write(TIM + 0x34, v)
             }
-            (Kind::Adc1, Adc) if x < 10 && d.mask & (1 << x) != 0 => {
+            (Kind::Adc1, Adc)
+                if (x < 10 && d.mask & (1 << x) != 0) || (x == 17 && d.parameter == 17) =>
+            {
+                // A previous request can time out before hardware finishes.
+                // Never reprogram SQR3 while its conversion is in flight.
+                if self.io.read(ADC) & 0x12 == 0x10 {
+                    return Err(SsResult::Busy);
+                }
                 self.io.write(ADC + 0x34, x);
                 self.io.write(ADC, 0);
                 self.io.update(ADC + 8, 0, 1 << 30);
                 self.wait(ADC, 2, 2)?;
-                return Ok(self.io.read(ADC + 0x4c) & 0xfff);
+                let overrun = self.io.read(ADC) & (1 << 5) != 0;
+                let sample = self.io.read(ADC + 0x4c) & 0xfff;
+                self.io.write(ADC, 0); // clear STRT and any overrun
+                return if overrun {
+                    Err(SsResult::Overflow)
+                } else {
+                    Ok(sample)
+                };
             }
             (Kind::Dac, Dac) if x == 1 && v <= 4095 => self.io.write(DAC + 8, v),
             (Kind::Flash, FlashRead) if (0x0800_0000..=0x080f_fffc).contains(&x) && x & 3 == 0 => {
@@ -618,6 +641,45 @@ mod tests {
         assert_eq!(b.dma_irq(), Some(Ok(())));
         b.dma_stop().unwrap();
         assert_eq!(b.io.read(STREAM6) & 1, 0);
+    }
+    #[test]
+    fn reference_is_opt_in_and_uses_channel_seventeen() {
+        let d = Device {
+            kind: Kind::Adc1,
+            parameter: 17,
+            mask: 0,
+            outputs: 0,
+            ..D
+        };
+        let mut b = F407 {
+            io: Model::default(),
+            devices: &[d],
+        };
+        b.init(d).unwrap();
+        assert_eq!(b.io.map[&(ADC + 0x304)], 1 << 23);
+        assert_eq!(b.io.map[&(ADC + 0x0c)], 7 << 21);
+        assert_eq!(
+            b.transfer(req(Operation::Adc, 16, 0)),
+            Err(SsResult::Invalid)
+        );
+        b.io.sequence.insert(ADC, [0, 2].into());
+        b.io.map.insert(ADC + 0x4c, 0xf596);
+        assert_eq!(b.transfer(req(Operation::Adc, 17, 0)), Ok(0x596));
+        assert_eq!(b.io.map[&(ADC + 0x34)], 17);
+        b.io.sequence.insert(ADC, [0x10].into());
+        assert_eq!(b.transfer(req(Operation::Adc, 17, 0)), Err(SsResult::Busy));
+        b.io.sequence.insert(ADC, [0x12, 0x32, 0x32].into());
+        assert_eq!(
+            b.transfer(req(Operation::Adc, 17, 0)),
+            Err(SsResult::Overflow)
+        );
+        assert_eq!(b.io.map[&ADC], 0);
+        let disabled = [Device { parameter: 0, ..d }];
+        b.devices = &disabled;
+        assert_eq!(
+            b.transfer(req(Operation::Adc, 17, 0)),
+            Err(SsResult::Invalid)
+        );
     }
     #[test]
     fn can_adc_timer_sdio_and_flash_limits() {

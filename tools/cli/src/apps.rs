@@ -134,7 +134,15 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
                 constant("PARAM", &param.name, param_id);
             }
         }
-        for grant in &a.permissions {
+        // One device can have multiple disjoint endpoint grants. Preserve
+        // each capability in the kernel table but name the device only once.
+        let mut seen = std::collections::BTreeSet::new();
+        let devices: Vec<_> = a
+            .permissions
+            .iter()
+            .filter(|g| seen.insert(&g.device))
+            .collect();
+        for grant in &devices {
             let id = p
                 .hardware
                 .devices
@@ -160,7 +168,7 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
             &header,
             fs::read_to_string(&header)?.replace("#endif", &(c + "#endif")),
         )?;
-        for grant in &a.permissions {
+        for grant in devices {
             let name = grant.device.to_ascii_uppercase();
             rust += &format!(
                 "pub const HANDLE_{name}:ss::driver::Device=ss::driver::Device(DEVICE_{name});\n"
