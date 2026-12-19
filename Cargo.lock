@@ -376,6 +376,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-amp"
+version = "0.1.0"
+dependencies = [
+ "ss-core",
+ "ss-kernel",
+]
+
+[[package]]
 name = "ss-app"
 version = "0.1.0"
 dependencies = [

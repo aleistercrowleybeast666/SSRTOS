@@ -9,7 +9,7 @@ pub enum Policy {
     RestartApp,
     StopApp,
 }
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(C)]
 pub struct Limit {
     pub budget: Tick,
@@ -21,7 +21,7 @@ impl Limit {
         replenish: 0,
     };
 }
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(C)]
 pub struct Job {
     pub app: u8,
@@ -204,6 +204,12 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
         }
         self.active &= !(1 << id);
         Ok(())
+    }
+    pub fn job(&self, id: usize) -> Ss<Job> {
+        self.jobs.get(id).copied().ok_or(SsResult::Invalid)
+    }
+    pub fn windows(&self) -> &[Window] {
+        self.windows
     }
     pub fn account(&self, id: usize) -> Ss<Account> {
         self.accounts.get(id).copied().ok_or(SsResult::Invalid)

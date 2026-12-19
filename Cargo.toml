@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "kernel", "comm", "dynamic", "app", "service", "service/extensions", "driver", "arch/arm", "platform/stm32", "sdk/rust", "tools/config", "tools/verify", "tools/cli"]
+members = ["core", "kernel", "multicore", "comm", "dynamic", "app", "service", "service/extensions", "driver", "arch/arm", "platform/stm32", "sdk/rust", "tools/config", "tools/verify", "tools/cli"]
 resolver = "2"
 
 [workspace.package]
@@ -12,6 +12,7 @@ ss-core = { path = "core" }
 ss-config = { path = "tools/config" }
 ss-verify = { path = "tools/verify" }
 ss-kernel = { path = "kernel" }
+ss-amp = { path = "multicore" }
 ss-comm = { path = "comm" }
 ss-app = { path = "app" }
 ss-service = { path = "service" }
