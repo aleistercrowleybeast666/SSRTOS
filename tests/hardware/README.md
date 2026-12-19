@@ -30,3 +30,11 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 `python tests/hardware/prepare.py f407ve oled` 生成 [PB10/PB11 AF4](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=65) 开漏配置。普通固件启动等待 100 tick，尝试一次写 7 位地址 0x3C、控制字 00、[SSD1306 关屏 AE](https://buydisplay.com/download/ic/SSD1306.pdf#page=39)。无显示初始化或亮屏操作。仅在确认接线、外部上拉及独占总线后使用。使用 build、verify、flash、observe --halt-check 流程。代理仿真不模拟此设备。
 
 第一次实板运行返回 SS_TIMEOUT，SR2 BUSY 置位，PB11 弱上拉仍为低。诊断时保留 SWD 和时钟引脚，对其余候选线做输入采样，仅在 PB10/PB11 开漏操作。一个 SCL 脉冲后 SDA 释放，生成 STOP 并重启同一固件，得到 [关屏应答](results/f407ve-oled-after-clear.json)。驱动新增默认关闭的 [UM10204 §3.1.16 总线恢复](https://www.nxp.com/docs/en/user-guide/UM10204.pdf#page=19)，当 bus_clear=1 且传输前 BUSY 时，检查开漏、最多给出九个 SCL 脉冲、发送 STOP 并恢复外设。寄存器模型检查卡线、超时和晚到的 NACK。[新驱动实板复测](results/f407ve-oled.json) 时总线已正常，没有人为制造卡线。应答和 BUSY 清零不等同于目视检查。
+
+### 鹿小班 H743ZI 外置 Flash
+
+`python tests/hardware/prepare.py h743zi qspi` 用于 [鹿小班资料页](https://www.xinlucity.com/?s=resourcedetail%2Findex%2Fid%2F43.html) 的 LXB743ZI-P1。查阅资料包 LXB743ZI-P1原理图.pdf，U6 标注 [W25Q64JVSSIQ](https://www.winbond.com/hq/product/code-storage-flash/qspi-nor/w25q-jv/?__locale=ja&partNo=W25Q64JVSSIQ)。本次下载包 SHA-256 为 `eb721fa0b969782f7f2656f4d5ca2de89e3fbfb1dd0b2372c3a87d1389f6aa90`。未将第三方资料打包进 SDK。
+
+按 [ST 数据手册 AF 表](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=95) 配置 PG6/NCS AF10、PF10/CLK AF9、PF8/IO0 AF10、PF9/IO1 AF10、PF7/IO2 AF9、PF6/IO3 AF9。使用 [QUADSPI 间接读取](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=883)。普通固件配置 HSI64，分频 64，单线 SDR。代理仿真不能验证外置硬件。
+
+[实测记录](results/h743zi-qspi.json) 给出三次相同的 JEDEC ID EF 40 17、参数表签名 SFDP、基本参数表起始 0x80 和密度 0x03ffffff。线性编码为 67,108,864 bit，换算 8 MiB，与 ID 和图纸一致。ID 不区分全部封装和批次。没有发送写使能、编程、擦除、状态寄存器修改或用户区读取指令。

@@ -19,6 +19,12 @@ const DMA: u32 = 0x4002_0000;
 const STREAM: u32 = DMA + 0x10;
 const MUX: u32 = 0x4002_0800;
 const TIM: u32 = 0x4001_0000;
+const QSPI: u32 = 0x5200_5000;
+const Q_SR: u32 = QSPI + 8;
+const Q_FCR: u32 = QSPI + 12;
+const Q_DR: u32 = QSPI + 0x20;
+const Q_BUSY: u32 = 1 << 5;
+const Q_COUNT: u32 = 0x3f << 8;
 const SD: u32 = 0x5200_7000;
 const CAN: Controller = Controller {
     base: 0x4000_a000,
@@ -82,7 +88,7 @@ impl<R: Registers> H743<'_, R> {
         Err(SsResult::Timeout)
     }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
-        if p.bank > 4 {
+        if !matches!((p.bank, p.index), (0..=4, _) | (5, 6..=10) | (6, 6)) {
             return Err(SsResult::Invalid);
         }
         ip::pin_v2(&mut self.io, AHB4, GPIO, p)
@@ -92,7 +98,7 @@ impl<R: Registers> H743<'_, R> {
             return Ok(());
         }
         match d.kind {
-            Kind::Gpio(bank) if bank <= 4 => ip::clock(&mut self.io, AHB4, bank),
+            Kind::Gpio(bank) if bank <= 6 => ip::clock(&mut self.io, AHB4, bank),
             Kind::Usart2 => {
                 let io = &mut self.io;
                 ip::clock(io, APB1L, 17);
@@ -130,10 +136,73 @@ impl<R: Registers> H743<'_, R> {
                     let _ = self.io.read(SD);
                 }
             }
+            Kind::QuadSpi => {
+                let io = &mut self.io;
+                // Source HCLK3. Prescaler 63 selects 1 MHz at reset HSI64.
+                io.update(RCC + 0x4c, 3 << 4, 0);
+                ip::clock(io, AHB3, 14);
+                if io.read(Q_SR) & Q_BUSY != 0 {
+                    return Err(SsResult::Busy);
+                }
+                io.write(QSPI, 63 << 24);
+                io.write(QSPI + 4, (22 << 16) | (7 << 8));
+                io.write(Q_FCR, 0x1b);
+                io.write(QSPI, (63 << 24) | 1);
+            }
             Kind::Flash => {}
             _ => return Err(SsResult::Unsupported),
         }
         Ok(())
+    }
+    // RM0433 indirect read, single-bit SDR, bank 1. No application-supplied
+    // opcode and no memory-array access. Never read DR with an empty FIFO.
+    fn qspi_identify(&mut self, index: u32) -> Ss<u32> {
+        let (count, ccr) = match index {
+            0 => (3, 0x9f),
+            1..=64 => (4, 0x5a | (1 << 10) | (2 << 12) | (8 << 18)),
+            _ => return Err(SsResult::Invalid),
+        };
+        let io = &mut self.io;
+        if io.read(Q_SR) & (Q_BUSY | Q_COUNT) != 0 {
+            return Err(SsResult::Busy);
+        }
+        io.write(Q_FCR, 0x1b);
+        io.write(QSPI + 0x10, count - 1);
+        io.write(QSPI + 0x14, ccr | (1 << 8) | (1 << 24) | (1 << 26));
+        if index != 0 {
+            io.write(QSPI + 0x18, (index - 1) * 4);
+        }
+        let result = (|| {
+            for _ in 0..2048 {
+                let sr = io.read(Q_SR);
+                if sr & 1 != 0 {
+                    return Err(SsResult::Io);
+                }
+                if sr & 2 == 0 {
+                    continue;
+                }
+                if sr & Q_COUNT != count << 8 {
+                    return Err(SsResult::Io);
+                }
+                let mut data = [0u8; 4];
+                for b in &mut data[..count as usize] {
+                    *b = io.read_byte(Q_DR);
+                }
+                ip::wait(io, Q_SR, Q_BUSY | Q_COUNT, 0)?;
+                return Ok(if index == 0 {
+                    u32::from_be_bytes(data) >> 8
+                } else {
+                    u32::from_le_bytes(data)
+                });
+            }
+            Err(SsResult::Timeout)
+        })();
+        if result.is_err() {
+            io.update(QSPI, 0, 2);
+            ip::wait(io, Q_SR, Q_BUSY | Q_COUNT, 0)?;
+        }
+        io.write(Q_FCR, 0x1b);
+        result
     }
     fn sd_command(&mut self, index: u32, arg: u32) -> Ss<u32> {
         // Identification/status only. No data path, writes or card lock.
@@ -231,7 +300,7 @@ impl<R: Registers> Backend for H743<'_, R> {
         let v = r.value;
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if b <= 4 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if b <= 6 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
             }
             (Kind::Usart2, UartTx | UartRx) => ip::uart_v2(&mut self.io, UART, r),
@@ -254,6 +323,7 @@ impl<R: Registers> Backend for H743<'_, R> {
             (Kind::Flash, FlashRead) if (0x0800_0000..=0x081f_fffc).contains(&x) && x & 3 == 0 => {
                 Ok(self.io.read(x))
             }
+            (Kind::QuadSpi, QspiIdentify) => self.qspi_identify(x),
             (Kind::Sdmmc1, SdCommand) => self.sd_command(x, v),
             _ => Err(SsResult::Invalid),
         }
@@ -296,6 +366,49 @@ mod tests {
         assert_eq!(b.io.map[&(SD + 4)], 80);
         b.io.map.insert(RCC + 0x30, 0);
         assert_eq!(b.ensure_pll(), Err(SsResult::Busy));
+    }
+    #[test]
+    fn qspi_id_sfdp_bounds_busy_and_recovery() {
+        let devices = [Device {
+            kind: Kind::QuadSpi,
+            ..D
+        }];
+        let mut b = H743 {
+            io: Model::default(),
+            devices: &devices,
+        };
+        b.init(devices[0]).unwrap();
+        assert_eq!(b.io.map[&AHB3], 1 << 14);
+        assert_eq!(b.io.map[&QSPI], (63 << 24) | 1);
+        let read = |n| req(Operation::QspiIdentify, n, 0);
+        b.io.sequence.insert(Q_SR, [0, 0x302, 0].into());
+        b.io.sequence.insert(Q_DR, [0xef, 0x40, 0x17].into());
+        assert_eq!(b.transfer(read(0)), Ok(0xef4017));
+        assert_eq!(b.io.map[&(QSPI + 0x14)], 0x0500_019f);
+        assert!(!b.io.map.contains_key(&(QSPI + 0x18)));
+        b.io.sequence.insert(Q_SR, [0, 0x402, 0].into());
+        b.io.sequence.insert(Q_DR, [0x53, 0x46, 0x44, 0x50].into());
+        assert_eq!(b.transfer(read(1)), Ok(0x5044_4653));
+        assert_eq!(b.io.map[&(QSPI + 0x14)], 0x0520_255a);
+        assert_eq!(b.io.map[&(QSPI + 0x18)], 0);
+        b.io.sequence.insert(Q_SR, [0, 0x402, 0].into());
+        assert_eq!(b.transfer(read(64)), Ok(0));
+        assert_eq!(b.io.map[&(QSPI + 0x18)], 252);
+        let writes = b.io.writes;
+        assert_eq!(b.transfer(read(65)), Err(SsResult::Invalid));
+        assert_eq!(
+            b.transfer(req(Operation::FlashRead, 0, 0)),
+            Err(SsResult::Invalid)
+        );
+        b.io.sequence.insert(Q_SR, [Q_BUSY].into());
+        assert_eq!(b.transfer(read(0)), Err(SsResult::Busy));
+        assert_eq!(b.io.writes, writes);
+        for sr in [1, 0x202] {
+            b.io.sequence.insert(Q_SR, [0, sr, 0].into());
+            assert_eq!(b.transfer(read(0)), Err(SsResult::Io));
+        }
+        assert_eq!(b.transfer(read(0)), Err(SsResult::Timeout));
+        assert!(!b.io.map.contains_key(&Q_DR));
     }
     #[test]
     fn sdmmc_id_only_busy_crc_and_timeout() {

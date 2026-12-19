@@ -178,7 +178,7 @@ def main():
                                       observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))))
                 return
             if args.action == "observe":
-                if system["name"] not in ("bench_boot", "bench_core", "bench_oled") or hw.get("dcache"):
+                if system["name"] not in ("bench_boot", "bench_core", "bench_oled", "bench_qspi") or hw.get("dcache"):
                     raise SystemExit("SS728 expected an uncached bench project")
                 result = swd.observe(serial, model, local, ranges, system["name"], args.seconds, args.halt_check)
                 print(json.dumps(dict(board=expected, probe=serial, model=model, **preflight,

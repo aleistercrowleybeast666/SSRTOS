@@ -18,6 +18,8 @@ BOARDS = {
 
 def prepare(board, case, base):
     mcu, pins, mhz, flash, ram = BOARDS[board]
+    if case == "qspi" and board != "h743zi":
+        raise ValueError("QUADSPI stand requires the LXB743ZI-P1 pad plan")
     if case == "oled" and not board.startswith("f407"):
         raise ValueError("OLED stand requires the F407 PB10/PB11 profile")
     dest = base / f"{board}-{case}"
@@ -51,6 +53,6 @@ ram_bytes = {ram * 1024}
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core", "oled"])
+    parser.add_argument("case", choices=["boot", "core", "oled", "qspi"])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

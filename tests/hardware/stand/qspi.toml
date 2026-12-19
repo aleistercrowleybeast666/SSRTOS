@@ -1,0 +1,17 @@
+version = 1
+name = "bench_qspi"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "identity"
+sources = ["qspi.c"]
+threads = [{ entry = "Flash_ReadIdentity", priority = 2, stack_bytes = 2048 }]
+permissions = [{ device = "QUADSPI", rights = ["read"], first = 0, last = 64 }]

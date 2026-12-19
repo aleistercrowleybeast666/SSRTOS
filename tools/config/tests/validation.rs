@@ -121,3 +121,50 @@ fn shell_registry_and_optional_services_obey_policy() {
         );
     }
 }
+
+#[test]
+fn qspi_pin_map_is_per_pad_and_read_only() {
+    let hardware = format!(
+        r#"version = 1
+mcu = "STM32H743ZIT6"
+package = "LQFP144"
+board = "LXB743ZI-P1"
+cpu_hz = 64000000
+flash_bytes = 2097152
+ram_bytes = 524288
+{}"#,
+        include_str!("../../../tests/hardware/stand/qspi.hw.toml")
+    );
+    let system = include_str!("../../../tests/hardware/stand/qspi.toml");
+    let project = Project::parse(&hardware, system).unwrap();
+    let qspi = &project.resolve_devices().unwrap()[0];
+    assert_eq!(qspi.kind, "QuadSpi");
+    let pins = qspi
+        .pins
+        .iter()
+        .map(|p| (p.bank, p.index, p.af))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        pins,
+        [
+            (6, 6, 10),
+            (5, 6, 9),
+            (5, 7, 9),
+            (5, 8, 10),
+            (5, 9, 10),
+            (5, 10, 9)
+        ]
+    );
+    for bad in [
+        system.replace("read\"", "write\""),
+        system.replace("last = 64", "last = 65"),
+    ] {
+        assert!(Project::parse(&hardware, &bad).is_err());
+    }
+    assert!(Project::parse(&hardware.replace("PF10", "PG10"), system).is_err());
+    assert!(Project::parse(
+        &hardware.replace("PF9 = \"QUADSPI_BK1_IO1\"", "PF9 = \"QUADSPI_BK1_IO0\""),
+        system
+    )
+    .is_err());
+}

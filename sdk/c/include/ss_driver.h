@@ -33,6 +33,9 @@ SsResult ss_driver_adc_read(SsId id, uint32_t channel, uint32_t *value);
 SsResult ss_driver_dac_write(SsId id, uint32_t channel, uint32_t value);
 SsResult ss_driver_timer_read(SsId id, uint32_t *counter);
 SsResult ss_driver_flash_read(SsId id, uint32_t address, uint32_t *value);
+/* Index 0 is the 24-bit JEDEC ID, manufacturer first in bits 23:16.
+ * Indices 1..64 select little-endian SFDP words at (index - 1) * 4. */
+SsResult ss_driver_qspi_identify(SsId id, uint32_t index, uint32_t *value);
 SsResult ss_driver_sdio_command(SsId id, uint32_t index, uint32_t arg, uint32_t *response);
 SsResult ss_driver_uart_transmit_async(SsId id, const uint8_t *data, uint32_t bytes, SsTick timeout);
 SsResult ss_driver_uart_completion_try(SsId id);

@@ -83,6 +83,8 @@ impl Runtime {
             92 => (Dac, b, c, None),
             93 => (Timer, 0, 0, Some(b)),
             94 => (FlashRead, b, 0, Some(c)),
+            #[cfg(ss_qspi)]
+            120 => (QspiIdentify, b, 0, Some(c)),
             95 => (SdCommand, b, c, Some(d)),
             #[cfg(ss_dma)]
             96 => return self.transmit(frame, device, b as usize, c, d),

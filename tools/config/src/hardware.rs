@@ -5,6 +5,8 @@ pub struct Peripheral {
     pub irq: u16,
     pub pins: BTreeMap<String, String>,
     pub af: Option<u8>,
+    #[serde(default)]
+    pub pin_af: BTreeMap<String, u8>,
     pub dma: Option<String>,
 }
 pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
@@ -43,7 +45,7 @@ pub struct ResolvedDevice {
 }
 pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
     let bytes = s.as_bytes();
-    if !(3..=4).contains(&s.len()) || bytes[0] != b'P' || !(b'A'..=b'E').contains(&bytes[1]) {
+    if !(3..=4).contains(&s.len()) || bytes[0] != b'P' || !(b'A'..=b'G').contains(&bytes[1]) {
         return None;
     }
     let number = s.get(2..)?.parse::<u8>().ok()?;
@@ -73,7 +75,7 @@ impl Project {
             let enabled = init == 1;
             let mut param = 0;
             let gpio = match d.name.as_bytes() {
-                [b'G', b'P', b'I', b'O', bank @ b'A'..=b'E'] => Some(bank - b'A'),
+                [b'G', b'P', b'I', b'O', bank @ b'A'..=b'G'] => Some(bank - b'A'),
                 _ => None,
             };
             if gpio.is_some_and(|b| chip.gpio[b as usize] == 0) {
@@ -141,7 +143,7 @@ impl Project {
                     if spec.pins.get(name) != Some(signal) {
                         return Err(issue("pin/alternate-function mismatch"));
                     }
-                    pin.af = spec.af.unwrap_or(0);
+                    pin.af = spec.pin_af.get(name).copied().or(spec.af).unwrap_or(0);
                     if signal == "SPI1_CS" {
                         pin.mode = 1;
                         pin.high = true;
@@ -239,6 +241,7 @@ impl Project {
                 "FLASH" => "Flash".into(),
                 "SDIO" => "Sdio".into(),
                 "SDMMC1" => "Sdmmc1".into(),
+                "QUADSPI" => "QuadSpi".into(),
                 _ => format!(
                     "Gpio({})",
                     gpio.ok_or_else(|| issue("missing peripheral implementation"))?

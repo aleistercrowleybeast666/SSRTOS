@@ -323,6 +323,7 @@ function addDevice() {
     const settings: Record<string, number> = { init: 0 }
     if (name === 'USART2') settings.baud = 115200
     if (name === 'SPI1') settings.mode = 0
+    if (name === 'I2C1' || name === 'I2C2') settings.bus_clear = 0
     if (name === 'TIM1' || name === 'TIM2') settings.period_us = 1000
     if (name === 'CAN1' || name === 'FDCAN1') settings.external = 0
     if (name === 'FDCAN1') settings.rx_id = 0x123
@@ -406,7 +407,7 @@ export function pcb() {
     db = s.catalog.devices[h.mcu] ?? {}
   const names = [
     ...Object.keys(db),
-    ...Array.from('ABCDE', (l) => 'GPIO' + l).filter((_, i) => profile().gpio?.[i]),
+    ...Array.from('ABCDEFG', (l) => 'GPIO' + l).filter((_, i) => profile().gpio?.[i]),
   ].filter((name) => !h.devices.some((d) => d.name === name))
   const pins = Object.entries(h.pins)
   if (profile().experimental && !pins.length && !h.devices.length && !s.ioc) {

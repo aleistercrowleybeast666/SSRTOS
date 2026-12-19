@@ -141,3 +141,7 @@ N6b 启动的解释检查已经完成，Miri 64 位和 32 位各通过 69 项，
 ## B3 · F407 I²C2、单主机总线恢复与 OLED 关屏
 
 PB10/PB11 首次发现 SDA 低，经开漏脉冲和 STOP 释放。两版 SSRTOS 普通固件在地址 0x3C 完成关屏命令，实测 ACK 和总线释放，未开启屏幕，未目视确认。22 项 STM32 寄存器测试、配置及镜像验证通过。说明与可复用台架入口见 tests/hardware/README.md。
+
+## B4 · H743 外置 QUADSPI 闪存识别
+
+按厂家原理图接入外置 Flash，支持不同引脚选择不同 AF。C 和 Rust 的只读接口核对权限、输出地址和参数范围。23 项 STM32 寄存器测试及 6 项配置集成测试通过，普通镜像通过独立检查。实测三次 JEDEC ID EF4017，SFDP 核对 8 MiB。原始记录见 tests/hardware/results/h743zi-qspi.json。

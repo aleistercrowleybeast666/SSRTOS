@@ -21,3 +21,7 @@
 [示例](../examples/driver) 仅调用标准 SPI API。参考 [MAX6675 数据手册](https://www.analog.com/media/en/technical-documentation/data-sheets/max6675.pdf)，片选保持低电平读 16 个时钟，检查断偶与保留位，返回以 0.25 °C 为单位的整数，间隔 250 ms。示例配置 PA4/5/6/7 为 CS/SCK/MISO/MOSI，传感器无需 MOSI。该接线只用于说明。已测试主机模拟帧；没有传感器和逻辑分析仪的实测。普通驱动可列在 apps.sources，独立线程或独立应用使用相同权限规则。
 
 参考 [ST RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f4xx-reference-manual-stmicroelectronics.pdf) 及 [CMSIS Device F4 v2.6.10](https://github.com/STMicroelectronics/cmsis-device-f4/blob/v2.6.10/Include/stm32f407xx.h) 核对寄存器。未链接厂商 HAL 或 RTOS。USB、Ethernet、外部存储控制器及完整 SD 卡数据路径尚未适配。
+
+### H743 QUADSPI 识别
+
+在硬件配置中选择 [QUADSPI 的六根 Bank 1 引脚](../tests/hardware/stand/qspi.hw.toml)，只分配 read。应用通过 `ss_driver_qspi_identify(id, index, &word)` 或 Rust `Device::qspi_identify` 读取。索引 0 为 JEDEC ID，厂家代码位于 23..16。1 至 64 对应 SFDP 参数表的前 64 个小端字。独立检查器核对 AF、权限和 SVC 120，内核运行时核对应用栈输出。没有任意指令接口或用户区读写。测试边界见[实板说明](../tests/hardware/README.md)。

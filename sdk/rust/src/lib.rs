@@ -238,6 +238,7 @@ pub mod driver {
         fn ss_driver_adc_read(id: u16, channel: u32, sample: *mut u32) -> i32;
         fn ss_driver_dac_write(id: u16, channel: u32, value: u32) -> i32;
         fn ss_driver_pwm_write(id: u16, channel: u32, pulse: u32) -> i32;
+        fn ss_driver_qspi_identify(id: u16, index: u32, value: *mut u32) -> i32;
         fn ss_driver_timer_read(id: u16, ticks: *mut u32) -> i32;
     }
     impl Device {
@@ -300,6 +301,12 @@ pub mod driver {
             };
             checked(unsafe { ss_driver_fdcan_receive_try(self.0, id.into(), &mut output) })?;
             Ok(output)
+        }
+        /// Index 0 gives the JEDEC ID. Indices 1..=64 read SFDP words.
+        pub fn qspi_identify(self, index: u8) -> Result<u32> {
+            let mut value = 0;
+            checked(unsafe { ss_driver_qspi_identify(self.0, index.into(), &mut value) })?;
+            Ok(value)
         }
         pub fn adc(self, ch: u8) -> Result<u16> {
             let mut v = 0;

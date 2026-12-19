@@ -235,22 +235,36 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
 
 def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
     part = DEVICES[model]
-    address = address_of(elf, "s_bench_report", 32, part.ram,
+    words = 12 if test == "bench_qspi" else 8
+    address = address_of(elf, "s_bench_report", words * 4, part.ram,
                          part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
-    info, groups = read_status(serial, model, address, 8, seconds, ranges, elf.parent, halt_check)
+    info, groups = read_status(serial, model, address, words, seconds, ranges, elf.parent, halt_check)
     expected = {"bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
-                "bench_oled": (0x53534f31, 0xae)}[test]
+                "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653)}[test]
     if info["systick_load"] != (63999 if part.part == 0xc27 else 15999):
         raise ValueError("unexpected SysTick reload")
     snapshots = []
     for rows in groups:
         complete = []
-        for magic, version, failure, count, tick, work, checks, commit in rows:
+        for magic, version, failure, count, tick, work, checks, commit, *extra in rows:
             if (magic, checks) != expected or version != 1 or failure:
-                raise ValueError(f"board status failure={failure}, magic={magic:#x}, checks={checks:#x}")
+                raise ValueError(f"board status failure={failure}, magic={magic:#x}, data={work:#x}, checks={checks:#x}, extra={extra}")
             if count == commit and count:
                 sample = dict(rounds=count, ticks=tick)
-                if test == "bench_oled":
+                if test == "bench_qspi":
+                    header, param, pointer, density = extra
+                    if (model != "STM32H743ZIT6" or work in (0, 0xffffff) or param & 255
+                            or pointer & 3 or not 16 <= pointer <= 248 or density >= 0x80000000
+                            or not 16 <= (work & 255) <= 28 or density + 1 != (8 << (work & 255))):
+                        raise ValueError(f"unexpected SFDP data {rows[0]}")
+                    previous = info.get("jedec")
+                    if previous and previous != f"{work:06x}":
+                        raise ValueError("inconsistent JEDEC ID")
+                    info.update(bus="QUADSPI", mode="indirect single SDR", jedec=f"{work:06x}",
+                                sfdp_signature=hex(checks), sfdp_header=hex(header),
+                                basic_header=hex(param), basic_offset=pointer,
+                                density_raw=hex(density), capacity_bytes=(density + 1) // 8)
+                elif test == "bench_oled":
                     if work != 0x3c or model[:9] != "STM32F407":
                         raise ValueError("unexpected OLED address or board")
                     info.update(bus="I2C2", pins=["PB10", "PB11"], address_7bit=hex(work),

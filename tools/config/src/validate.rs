@@ -453,6 +453,7 @@ impl Project {
                         .iter()
                         .any(|d| d.name == p.device && d.dma.is_some())
                         || !p.rights.contains(&Right::Write)))
+                    || (p.device == "QUADSPI" && (p.rights != [Right::Read] || p.last > 64))
                     || (p.device == "FLASH"
                         && (k.mpu
                             || p.first < chip.flash

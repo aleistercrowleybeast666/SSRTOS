@@ -23,3 +23,9 @@ pins = {}
 irq = 49
 pins = { PC8 = "SDMMC1_D0", PC12 = "SDMMC1_CK", PD2 = "SDMMC1_CMD" }
 af = 12
+
+# QUADSPI Bank 1 on LXB743ZI-P1. Commands limited to JEDEC ID and SFDP.
+[QUADSPI]
+irq = 92
+pins = { PG6 = "QUADSPI_BK1_NCS", PF10 = "QUADSPI_CLK", PF8 = "QUADSPI_BK1_IO0", PF9 = "QUADSPI_BK1_IO1", PF7 = "QUADSPI_BK1_IO2", PF6 = "QUADSPI_BK1_IO3" }
+pin_af = { PG6 = 10, PF10 = 9, PF8 = 10, PF9 = 10, PF7 = 9, PF6 = 9 }

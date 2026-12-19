@@ -208,6 +208,12 @@ static POLICIES:[Policy;APP_COUNT]=[{policies}];\n",
     )
 }
 
+pub fn qspi(p: &Project) -> bool {
+    p.hardware
+        .devices
+        .iter()
+        .any(|d| d.name == "QUADSPI" && d.settings.get("init") == Some(&1))
+}
 pub fn fdcan(p: &Project) -> bool {
     p.hardware
         .devices

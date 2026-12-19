@@ -60,6 +60,14 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (v.work_queue != 0, 110, 113),
         (!v.parameters.is_empty(), 114, 115),
         (!s.commands.is_empty(), 116, 119),
+        (
+            p.hardware
+                .devices
+                .iter()
+                .any(|d| d.name == "QUADSPI" && d.settings.get("init") == Some(&1)),
+            120,
+            120,
+        ),
         (sim, 250, 250),
     ] {
         if active {
@@ -306,7 +314,7 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
         for (r, d) in rows.chunks_exact(16).zip(&devices) {
             let kind = [
                 "Gpio", "Usart2", "Spi1", "I2c1", "Can1", "Tim2", "Adc1", "Dac", "Flash", "Sdio",
-                "Tim1", "Fdcan1", "Sdmmc1", "I2c2",
+                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi",
             ]
             .get(r[0] as usize)
             .ok_or("invalid device kind")?;

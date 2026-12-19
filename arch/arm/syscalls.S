@@ -532,6 +532,15 @@ ss_service_command_collect_try:
     bx lr
 #endif
 
+#ifdef SS_QSPI
+.global ss_driver_qspi_identify
+.thumb_func
+ss_driver_qspi_identify:
+    mov.w r12, #120
+    svc #1
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

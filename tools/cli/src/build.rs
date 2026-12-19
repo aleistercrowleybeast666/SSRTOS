@@ -321,6 +321,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (!self.sim && self.p.system.kernel.cycle_trace, "ss_cycles"),
                 (super::gen::drivers(&self.p), "ss_driver"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
+                (super::gen::qspi(&self.p), "ss_qspi"),
                 (
                     !self.sim && (self.p.hardware.icache || self.p.hardware.dcache),
                     "ss_cache",
@@ -425,6 +426,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             if super::gen::drivers(&self.p) {
                 a.push("-DSS_DRIVER".into());
+                if super::gen::qspi(&self.p) {
+                    a.push("-DSS_QSPI".into());
+                }
                 if super::gen::fdcan(&self.p) {
                     a.push("-DSS_FDCAN".into());
                 }

@@ -1,0 +1,68 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "d950f6b2501b637c2d29e00f0226b3623e7d3439d33df7438e528eac126c2e8e",
+    "verified": true,
+    "segments": [
+      [
+        "0x8000000",
+        8840
+      ],
+      [
+        "0x8002288",
+        172
+      ]
+    ],
+    "observed_utc": "2026-12-19T16:28:55Z"
+  },
+  "observation": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "elf": "d950f6b2501b637c2d29e00f0226b3623e7d3439d33df7438e528eac126c2e8e",
+    "vtor": "0x8000000",
+    "systick_load": 63999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "bus": "QUADSPI",
+    "mode": "indirect single SDR",
+    "jedec": "ef4017",
+    "sfdp_signature": "0x50444653",
+    "sfdp_header": "0xff000105",
+    "basic_header": "0x10010500",
+    "basic_offset": 128,
+    "density_raw": "0x3ffffff",
+    "capacity_bytes": 8388608,
+    "test": "bench_qspi",
+    "status_address": "0x240000b0",
+    "interval_s": 0.8,
+    "snapshots": [
+      {
+        "rounds": 81,
+        "ticks": 1700
+      },
+      {
+        "rounds": 124,
+        "ticks": 2560
+      }
+    ],
+    "delta": {
+      "rounds": 43,
+      "ticks": 860
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-19T16:28:58Z"
+  }
+}

@@ -23,6 +23,7 @@ pub enum Operation {
     FlashRead,
     SdCommand,
     UartDma,
+    QspiIdentify,
 }
 impl Operation {
     pub const fn rights(self) -> u8 {
@@ -32,6 +33,7 @@ impl Operation {
             | Self::I2cRead
             | Self::Adc
             | Self::Timer
+            | Self::QspiIdentify
             | Self::FlashRead
             | Self::CanReceive => READ,
             Self::SpiByte | Self::SpiWord | Self::SdCommand => READ | WRITE,
