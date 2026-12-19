@@ -45,3 +45,7 @@
 扩展采用 [Webview](https://code.visualstudio.com/api/extension-guides/webview) 加载相同的静态界面，只允许扩展内的 web 资源，脚本使用一次性随机值。按 [工作区信任接口](https://code.visualstudio.com/api/extension-guides/workspace-trust) 区分静态语言提示与执行权限。未授信工作区不运行命令行或项目代码。[集成测试](https://code.visualstudio.com/api/working-with-extensions/testing-extension) 在隔离目录安装 VSIX 后使用扩展测试宿主分别验证受限行为和完整功能。[测试进程的信任开关](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust) 仅用于脚本本次建立的 Minimal 工程，不设置全局信任。
 
 命令面板和工作台可能同时请求报告。原有独占锁使两次只读请求相互拒绝，扩展安装测试中连续执行影响分析和打开报告时复现。现在只读查询在读取配置前取得共享锁，生成、保存、发布和清理仍使用独占锁。工作台在收到外部命令结果时按配置版本重新读取证据，仅在 ELF 与 BIN 摘要同时匹配时显示复核通过。未保存的工作台草稿不会被命令覆盖。
+
+## L1 · 架构目标与外围 IP 分开选择
+
+过去 C、Rust、链接脚本、向量表和固件检查器分别假定 F407，换成 M3 后会选择错误的浮点 ABI。现在用明确的订货号配置目标、复位时钟、有效 RAM 区域和 IRQ 范围，验证器另从实际 ELF 检查 EABI、向量数、异常栈和地址。修改硬浮点标志但保留全部可烧录字节的反例已被拒绝。GPIO 按 IP 区分，定时器基准和老式 USART 的分频、状态处理在 F1/F4 间共用。桌面端与 IOC 通过同一引脚掩码限制候选引脚。构建读取两份 TOML 前即取得锁，防止与保存并发造成配置和证据取自不同版本。

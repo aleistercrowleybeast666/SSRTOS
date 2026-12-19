@@ -347,7 +347,7 @@ pub(super) fn query(
         return Err("SS456 post-link report differs from independent decode".into());
     }
     let theorems = if protected || project.system.build.lean {
-        Some(proof::recheck(root, &out, &project)?)
+        Some(proof::recheck(root, &out, &project, sim)?)
     } else {
         None
     };

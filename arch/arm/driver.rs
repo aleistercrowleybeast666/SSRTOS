@@ -1,7 +1,11 @@
 //! Trusted MMIO adapter. All application requests pass the device table first.
 use super::*;
 use ss_driver::{Manager, Operation, Request};
-use ss_stm32::{f407::F407, Registers};
+#[cfg(ss_f103)]
+use ss_stm32::f103::F103 as Board;
+#[cfg(ss_f407)]
+use ss_stm32::f407::F407 as Board;
+use ss_stm32::Registers;
 
 pub(super) struct Io;
 impl Registers for Io {
@@ -21,8 +25,8 @@ impl Registers for Io {
         barriers()
     }
 }
-pub(super) fn backend() -> F407<'static, Io> {
-    F407 {
+pub(super) fn backend() -> Board<'static, Io> {
+    Board {
         io: Io,
         devices: &DEVICES,
     }

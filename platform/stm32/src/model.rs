@@ -1,0 +1,43 @@
+extern crate std;
+use super::*;
+use ss_driver::{Operation, Request};
+use std::collections::BTreeMap;
+#[derive(Default)]
+pub struct Model {
+    pub map: BTreeMap<u32, u32>,
+    pub writes: usize,
+    pub reads: usize,
+}
+impl Registers for Model {
+    fn read(&mut self, a: u32) -> u32 {
+        self.reads += 1;
+        *self.map.get(&a).unwrap_or(&0)
+    }
+    fn write(&mut self, a: u32, v: u32) {
+        self.writes += 1;
+        self.map.insert(a, v);
+    }
+    fn read_byte(&mut self, a: u32) -> u8 {
+        self.read(a) as u8
+    }
+    fn write_byte(&mut self, a: u32, v: u8) {
+        self.write(a, u32::from(v))
+    }
+    fn fence(&mut self) {}
+}
+pub const D: Device = Device {
+    kind: Kind::Usart2,
+    enabled: true,
+    parameter: 115200,
+    mask: 1,
+    outputs: 1,
+    dma: false,
+};
+pub fn req(op: Operation, x: u32, v: u32) -> Request {
+    Request {
+        device: 0,
+        op,
+        endpoint: x,
+        value: v,
+    }
+}

@@ -1,0 +1,19 @@
+version = 1
+name = "f103"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = true
+
+[[apps]]
+name = "blink"
+sources = ["blink.c"]
+
+[[apps.threads]]
+entry = "Blink_Run"
+priority = 8
+stack_bytes = 768

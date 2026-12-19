@@ -20,30 +20,79 @@ pub struct Chip {
     pub simulation: Option<&'static str>,
     pub simulation_scope: &'static str,
     pub driver: &'static str,
+    /// Pads exposed in this reference package. Reserve SWD and board clocks.
+    pub gpio: [u16; 5],
 }
 
-pub const PROFILES: &[Chip] = &[Chip {
-    mcu: "STM32F407VGT6",
-    package: "LQFP100",
-    cpu: "cortex-m4",
-    target: "thumbv7em-none-eabihf",
-    clock_hz: 16_000_000,
-    flash: 0x0800_0000,
-    flash_bytes: 1_048_576,
-    ram: 0x2000_0000,
-    ram_bytes: 131_072,
-    irq_count: 82,
-    fpu: Some("fpv4-sp-d16"),
-    mpu: true,
-    protected_dev: true,
-    simulation: Some("netduinoplus2"),
-    simulation_scope: "STM32F405 Cortex-M4F proxy, no board or timing validation",
-    driver: "f407",
-}];
+pub const PROFILES: &[Chip] = &[
+    Chip {
+        mcu: "STM32F407VGT6",
+        package: "LQFP100",
+        cpu: "cortex-m4",
+        target: "thumbv7em-none-eabihf",
+        clock_hz: 16_000_000,
+        flash: 0x0800_0000,
+        flash_bytes: 1_048_576,
+        ram: 0x2000_0000,
+        ram_bytes: 131_072,
+        irq_count: 82,
+        fpu: Some("fpv4-sp-d16"),
+        mpu: true,
+        protected_dev: true,
+        simulation: Some("netduinoplus2"),
+        simulation_scope: "STM32F405 Cortex-M4F proxy, no board or timing validation",
+        driver: "f407",
+        gpio: [0x9fff, 0xffff, 0xffff, 0xffff, 0xffff],
+    },
+    Chip {
+        mcu: "STM32F103C8T6",
+        package: "LQFP48",
+        cpu: "cortex-m3",
+        target: "thumbv7m-none-eabi",
+        clock_hz: 8_000_000,
+        flash: 0x0800_0000,
+        flash_bytes: 64 * 1024,
+        ram: 0x2000_0000,
+        ram_bytes: 20 * 1024,
+        irq_count: 43,
+        fpu: None,
+        mpu: false,
+        protected_dev: false,
+        simulation: Some("netduino2"),
+        simulation_scope: "STM32F205 Cortex-M3 proxy, no F1 peripheral, board or timing validation",
+        driver: "f103",
+        gpio: [0x1fff, 0xffe3, 0x2000, 0, 0],
+    },
+];
 pub fn profile(name: &str) -> Option<&'static Chip> {
     PROFILES.iter().find(|c| c.mcu == name)
 }
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Mapping {
+    pub flash: u32,
+    pub ram: u32,
+}
 impl Chip {
+    pub fn memory(&self, simulation: bool) -> Mapping {
+        if simulation && self.simulation == Some("mps2-an500") {
+            Mapping {
+                flash: 0,
+                ram: 0x2000_0000,
+            }
+        } else {
+            Mapping {
+                flash: self.flash,
+                ram: self.ram,
+            }
+        }
+    }
+    pub fn allows_pad(&self, bank: u8, index: u8) -> bool {
+        index < 16
+            && self
+                .gpio
+                .get(bank as usize)
+                .is_some_and(|m| m & (1 << index) != 0)
+    }
     pub fn reference(&self, board: &str) -> Hardware {
         Hardware {
             version: 1,

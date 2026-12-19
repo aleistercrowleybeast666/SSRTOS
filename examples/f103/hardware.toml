@@ -1,0 +1,13 @@
+version = 1
+mcu = "STM32F103C8T6"
+package = "LQFP48"
+board = "Reference-HSI"
+cpu_hz = 8000000
+flash_bytes = 65536
+ram_bytes = 20480
+devices = []
+
+[pins]
+
+[external]
+"port.level" = "family"

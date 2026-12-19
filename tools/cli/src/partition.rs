@@ -131,7 +131,7 @@ ASSERT(__be <= {lowest}, \"application overlaps stack\")
         let mut asm = format!(".section .ss.manifest,\"a\",%progbits\n.asciz \"{marker}\"\n");
         let mut symbols = String::new();
         let mut thread = 0;
-        for (i, part) in self.p.partitions()?.iter().enumerate() {
+        for (i, part) in self.p.partitions_for(self.sim)?.iter().enumerate() {
             let file = format!("app_{i}/app.elf");
             let nm = self.run("arm-none-eabi-nm", &["--defined-only".into(), file])?;
             let sym: BTreeMap<_, _> = nm

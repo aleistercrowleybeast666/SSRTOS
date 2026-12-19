@@ -1,0 +1,21 @@
+version = 1
+mcu = "STM32F103C8T6"
+package = "LQFP48"
+board = "Reference-UART2-TIM2-HSI"
+cpu_hz = 8000000
+flash_bytes = 65536
+ram_bytes = 20480
+
+# Optional bench configuration, not an assertion about a user's board.
+[pins]
+PA2 = "USART2_TX"
+PA3 = "USART2_RX"
+[[devices]]
+name = "USART2"
+pins = ["PA2", "PA3"]
+irq = 38
+settings = {init=1,baud=115200}
+[[devices]]
+name = "TIM2"
+irq = 28
+settings = {init=1,period_us=50000}

@@ -33,6 +33,22 @@ fn nonoverlap(others: &mut Vec<Range<u32>>, start: u32, size: u32) -> Result<()>
     Ok(())
 }
 impl<'a> Image<'a> {
+    pub(super) fn check_abi(&self, hard: bool) -> Result<()> {
+        let object::FileFlags::Elf { e_flags, .. } = self.elf.flags() else {
+            return Err("SS430 missing ARM flags".into());
+        };
+        let float = if hard {
+            elf::EF_ARM_ABI_FLOAT_HARD
+        } else {
+            elf::EF_ARM_ABI_FLOAT_SOFT
+        };
+        check(
+            e_flags
+                & (elf::EF_ARM_EABIMASK | elf::EF_ARM_ABI_FLOAT_HARD | elf::EF_ARM_ABI_FLOAT_SOFT)
+                == elf::EF_ARM_EABI_VER5 | float,
+            "ARM EABI or floating-point convention mismatch",
+        )
+    }
     pub(super) fn read(bytes: &'a [u8], flash: Range<u32>, ram: Range<u32>) -> Result<Self> {
         let elf = ElfFile32::parse(bytes)?;
         check(

@@ -109,13 +109,10 @@ fn numbered(s: &str, prefix: &str) -> bool {
     s.strip_prefix(prefix)
         .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
 }
-fn gpio(pad: &str) -> Option<String> {
-    let bank = pad.strip_prefix('P')?.chars().next()?;
-    if ('A'..='E').contains(&bank) && pad.get(2..)?.parse::<u8>().ok()? < 16 {
-        Some(format!("GPIO{bank}"))
-    } else {
-        None
-    }
+fn gpio(chip: &chip::Chip, pad: &str) -> Option<String> {
+    let (bank, index) = hardware::pin_id(pad)?;
+    chip.allows_pad(bank, index)
+        .then(|| format!("GPIO{}", char::from(b'A' + bank)))
 }
 fn normalized(s: &str) -> &str {
     match s {
@@ -306,8 +303,8 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                 continue;
             }
             let signal = normalized(v);
-            let owner = if matches!(signal, "GPIO_Input" | "GPIO_Output") && chip.driver == "f407" {
-                gpio(pad)
+            let owner = if matches!(signal, "GPIO_Input" | "GPIO_Output") {
+                gpio(chip, pad)
             } else {
                 db.iter()
                     .find(|(_, d)| d.pins.get(pad).is_some_and(|s| s == signal))

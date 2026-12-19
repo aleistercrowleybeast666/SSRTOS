@@ -186,9 +186,12 @@ function deviceCard(d: Device) {
   const hw = model().hardware,
     db = s.catalog.devices[hw.mcu]?.[d.name]
   const gpio = d.name.startsWith('GPIO')
+  const available = profile().gpio?.[d.name.charCodeAt(4) - 65] ?? 0
   const choices: Record<string, string> = gpio
     ? Object.fromEntries(
-        Array.from({ length: 16 }, (_, i) => ['P' + d.name.slice(-1) + i, 'GPIO_Output']),
+        Array.from({ length: 16 }, (_, i) => ['P' + d.name.slice(-1) + i, 'GPIO_Output']).filter(
+          ([pin], i) => available & (1 << i) || d.pins.includes(pin) || pin === 'PA13' || pin === 'PA14',
+        ),
       )
     : (db?.pins ?? {})
   const signals = Object.entries(choices)
@@ -206,7 +209,7 @@ function deviceCard(d: Device) {
             hw.pins[pin] = signal
           }
         })
-      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || reserved, title: reserved ? 'SWD 保留' : assigned ? '其他实例已占用' : pin })}
+      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || (reserved && !active), title: reserved ? 'SWD 保留' : assigned ? '其他实例已占用' : pin })}
       ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned ? hw.pins[pin] : gpio ? 'GPIO' : signal)}</span>`}</div>`
     })
     .join('')
@@ -247,7 +250,7 @@ export function pcb() {
     db = s.catalog.devices[h.mcu] ?? {}
   const names = [
     ...Object.keys(db),
-    ...(profile().driver === 'f407' ? Array.from('ABCDE', (l) => 'GPIO' + l) : []),
+    ...Array.from('ABCDE', (l) => 'GPIO' + l).filter((_, i) => profile().gpio?.[i]),
   ].filter((name) => !h.devices.some((d) => d.name === name))
   const pins = Object.entries(h.pins)
   return stack(

@@ -8,14 +8,12 @@ pub struct Peripheral {
     pub dma: Option<String>,
 }
 pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
-    match part {
-        "STM32F407VGT6" => f407(),
-        _ => BTreeMap::new(),
-    }
-}
-pub fn f407() -> BTreeMap<String, Peripheral> {
-    toml::from_str(include_str!("../../../platform/database/stm32f407vg.toml"))
-        .expect("SDK peripheral database")
+    let input = match part {
+        "STM32F407VGT6" => include_str!("../../../platform/database/stm32f407vg.toml"),
+        "STM32F103C8T6" => include_str!("../../../platform/database/stm32f103c8.toml"),
+        _ => return BTreeMap::new(),
+    };
+    toml::from_str(input).expect("SDK peripheral database")
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -37,7 +35,7 @@ pub struct ResolvedDevice {
     pub outputs: u16,
     pub dma: bool,
 }
-fn pin_id(s: &str) -> Option<(u8, u8)> {
+pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
     let bytes = s.as_bytes();
     if !(3..=4).contains(&s.len()) || bytes[0] != b'P' || !(b'A'..=b'E').contains(&bytes[1]) {
         return None;
@@ -54,10 +52,11 @@ impl Project {
         if self.hardware.devices.is_empty() {
             return Ok(vec![]);
         }
-        if self.hardware.mcu != "STM32F407VGT6" {
+        let chip = self.chip()?;
+        let db = database(&self.hardware.mcu);
+        if db.is_empty() {
             return Err(error("SS207", "devices", "no device profile for this part"));
         }
-        let db = f407();
         let mut result = Vec::new();
         for (i, d) in self.hardware.devices.iter().enumerate() {
             let issue = |s: &str| error("SS208", format!("devices[{i}]"), s);
@@ -71,6 +70,9 @@ impl Project {
                 [b'G', b'P', b'I', b'O', bank @ b'A'..=b'E'] => Some(bank - b'A'),
                 _ => None,
             };
+            if gpio.is_some_and(|b| chip.gpio[b as usize] == 0) {
+                return Err(issue("GPIO bank unavailable on this package"));
+            }
             let desc = db.get(&d.name);
             if desc.is_none() && gpio.is_none() {
                 return Err(issue("unsupported peripheral instance"));
@@ -100,6 +102,11 @@ impl Project {
                     .ok_or_else(|| issue("unassigned pin"))?;
                 if matches!(name.as_str(), "PA13" | "PA14") {
                     return Err(issue("SWD pads reserved"));
+                }
+                if !chip.allows_pad(bank, index) {
+                    return Err(issue(
+                        "pad is reserved or unavailable in this package profile",
+                    ));
                 }
                 let mut pin = ResolvedPin {
                     bank,
@@ -161,8 +168,8 @@ impl Project {
             let kind = match d.name.as_str() {
                 "USART2" => {
                     param = *d.settings.get("baud").unwrap_or(&115200);
-                    if !(1200..=1_000_000).contains(&param) {
-                        return Err(issue("unsupported baud"));
+                    if ss_stm32::baud_divisor(chip.clock_hz, param).is_err() {
+                        return Err(issue("baud outside supported divisor or tolerance"));
                     }
                     "Usart2".to_string()
                 }
@@ -183,8 +190,8 @@ impl Project {
                 }
                 "TIM2" => {
                     param = *d.settings.get("period_us").unwrap_or(&1000);
-                    if param == 0 {
-                        return Err(issue("zero timer period"));
+                    if param == 0 || (chip.driver == "f103" && param > 65535) {
+                        return Err(issue("unsupported timer period"));
                     }
                     "Tim2".into()
                 }

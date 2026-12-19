@@ -1,0 +1,17 @@
+version = 1
+name = "f103_uart_bench"
+mode = "Standard"
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+[build]
+opt = "s"
+lto = true
+[[apps]]
+name = "bench"
+sources = ["bench.c"]
+threads = [{entry="Bench_Run", priority=8, stack_bytes=1024}]
+permissions = [
+   {device="USART2", rights=["read","write"]},
+   {device="TIM2", rights=["read"]}
+]

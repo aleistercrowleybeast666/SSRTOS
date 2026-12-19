@@ -46,6 +46,10 @@ impl Project {
         let a = self.system.apps.iter().find(|a| a.name == app)?;
         Some((a, a.ports.iter().find(|p| p.name == port)?))
     }
+    pub fn chip(&self) -> Result<&'static chip::Chip, Diagnostic> {
+        chip::profile(&self.hardware.mcu)
+            .ok_or_else(|| error("SS202", "mcu", "unsupported reference part"))
+    }
     pub fn validate(&self) -> Result<(), Diagnostic> {
         let h = &self.hardware;
         let s = &self.system;
@@ -57,8 +61,7 @@ impl Project {
         if s.version != 1 {
             return Err(error("SS301", "version", "expected schema v1"));
         }
-        let chip = chip::profile(&h.mcu)
-            .ok_or_else(|| error("SS202", "mcu", "unsupported reference part"))?;
+        let chip = self.chip()?;
         let mpu = chip.mpu;
         for (key, ok) in [
             ("package", h.package == chip.package),
@@ -67,7 +70,10 @@ impl Project {
                 "flash_bytes",
                 (4096..=chip.flash_bytes).contains(&h.flash_bytes),
             ),
-            ("ram_bytes", (4096..=chip.ram_bytes).contains(&h.ram_bytes)),
+            (
+                "ram_bytes",
+                (4096..=chip.ram_bytes).contains(&h.ram_bytes) && h.ram_bytes.is_multiple_of(8),
+            ),
             (
                 "board",
                 !h.board.trim().is_empty()
@@ -409,8 +415,8 @@ impl Project {
                         || !p.rights.contains(&Right::Write)))
                     || (p.device == "FLASH"
                         && (k.mpu
-                            || p.first < 0x08000000
-                            || p.last >= 0x08000000 + h.flash_bytes
+                            || p.first < chip.flash
+                            || p.last >= chip.flash + h.flash_bytes
                             || p.rights != [Right::Read]))
                     || !names.contains(&p.device)
                     || p.rights.is_empty()
@@ -530,6 +536,9 @@ pub struct Partition {
 }
 impl Project {
     pub fn partitions(&self) -> Result<Vec<Partition>, Diagnostic> {
+        self.partitions_for(false)
+    }
+    pub fn partitions_for(&self, simulation: bool) -> Result<Vec<Partition>, Diagnostic> {
         if !self.system.kernel.mpu {
             return Ok(Vec::new());
         }
@@ -540,8 +549,9 @@ impl Project {
                 "isolated application linking does not support LTO",
             ));
         }
-        let mut flash = 0x0800_0000 + self.hardware.flash_bytes;
-        let mut ram = 0x2000_0000 + self.hardware.ram_bytes;
+        let map = self.chip()?.memory(simulation);
+        let mut flash = map.flash + self.hardware.flash_bytes;
+        let mut ram = map.ram + self.hardware.ram_bytes;
         let mut result = Vec::new();
         for (i, app) in self.system.apps.iter().enumerate() {
             let f = app.flash_bytes;
@@ -559,7 +569,7 @@ impl Project {
             }
             flash = flash.checked_sub(f).ok_or_else(issue)? & !(f - 1);
             ram = ram.checked_sub(r).ok_or_else(issue)? & !(r - 1);
-            if flash < 0x0800_4000 || ram < 0x2000_6000 {
+            if flash < map.flash + 0x4000 || ram < map.ram + 0x6000 {
                 return Err(issue());
             }
             let mut high = ram + r;

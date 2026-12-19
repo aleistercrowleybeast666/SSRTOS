@@ -1,0 +1,12 @@
+# STM32F103C8T6 LQFP48, APB clocks = HSI. AFIO reset routes only.
+[USART2]
+irq = 38
+pins = { PA2 = "USART2_TX", PA3 = "USART2_RX" }
+
+[TIM2]
+irq = 28
+pins = { PA0 = "TIM2_CH1" }
+
+[FLASH]
+irq = 4
+pins = {}

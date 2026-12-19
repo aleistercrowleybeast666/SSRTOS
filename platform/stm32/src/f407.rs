@@ -1,6 +1,7 @@
 //! STM32F407VG reference profile. Reset HSI = 16 MHz, APB1/2 undivided.
 //! Bounded register polling. No pad, clock or DMA changes for disabled devices.
-use super::Registers;
+use super::{ip, Registers};
+pub use super::{Device, Kind, Pin};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 const RCC: u32 = 0x4002_3800;
@@ -21,41 +22,6 @@ const STREAM6: u32 = DMA1 + 0xa0;
 const DMA_MASK: u32 = 0x3d << 16;
 const HSI: u32 = 16_000_000;
 const POLLS: usize = 2048;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
-pub enum Kind {
-    Gpio(u8),
-    Usart2,
-    Spi1,
-    I2c1,
-    Can1,
-    Tim2,
-    Adc1,
-    Dac,
-    Flash,
-    Sdio,
-}
-#[derive(Clone, Copy, Debug)]
-#[repr(C)]
-pub struct Device {
-    pub kind: Kind,
-    pub enabled: bool,
-    pub parameter: u32,
-    pub mask: u16,
-    pub outputs: u16,
-    pub dma: bool,
-}
-#[derive(Clone, Copy, Debug)]
-#[repr(C)]
-pub struct Pin {
-    pub bank: u8,
-    pub index: u8,
-    pub mode: u8,
-    pub af: u8,
-    pub open_drain: bool,
-    pub high: bool,
-}
 
 pub struct F407<'a, R: Registers> {
     pub io: R,
@@ -111,10 +77,7 @@ impl<R: Registers> F407<'_, R> {
                     return Err(SsResult::Invalid);
                 }
                 self.clock(APB1, 17);
-                self.io.write(UART + 12, 0);
-                self.io
-                    .write(UART + 8, (HSI + d.parameter / 2) / d.parameter);
-                self.io.write(UART + 12, (1 << 13) | (1 << 3) | (1 << 2));
+                ip::uart_v1_init(&mut self.io, UART, HSI, d.parameter)?;
                 if d.dma {
                     self.clock(AHB1, 21);
                     self.io.update(0xe000_e410, 255 << 8, 0xa0 << 8);
@@ -164,16 +127,7 @@ impl<R: Registers> F407<'_, R> {
                     return Err(SsResult::Invalid);
                 }
                 self.clock(APB1, 0);
-                self.io.write(TIM, 0);
-                self.io.write(TIM + 0x28, 15);
-                self.io.write(TIM + 0x2c, d.parameter - 1);
-                if d.outputs & 1 != 0 {
-                    self.io.write(TIM + 0x34, 0);
-                    self.io.write(TIM + 0x18, 0x68);
-                    self.io.write(TIM + 0x20, 1);
-                }
-                self.io.write(TIM + 0x14, 1);
-                self.io.write(TIM, 0x81);
+                ip::timer_init(&mut self.io, TIM, HSI, d, false)?;
             }
             Kind::Adc1 => {
                 self.clock(APB2, 8);
@@ -202,17 +156,6 @@ impl<R: Registers> F407<'_, R> {
             Kind::Flash => {}
         }
         Ok(())
-    }
-    fn uart_rx(&mut self) -> Ss<u32> {
-        let sr = self.io.read(UART);
-        if sr & 15 != 0 {
-            let _ = self.io.read(UART + 4);
-            return Err(SsResult::Io);
-        }
-        if sr & (1 << 5) == 0 {
-            return Err(SsResult::WouldBlock);
-        }
-        Ok(self.io.read(UART + 4) & 255)
     }
     fn spi(&mut self, value: u32, n: u8) -> Ss<u32> {
         self.io.write(GPIO + 0x18, 1 << (4 + 16));
@@ -388,13 +331,7 @@ impl<R: Registers> Backend for F407<'_, R> {
                 self.io
                     .write(base + 0x18, 1 << (x + if v == 0 { 16 } else { 0 }));
             }
-            (Kind::Usart2, UartTx) if v <= 255 => {
-                if self.io.read(UART) & (1 << 7) == 0 {
-                    return Err(SsResult::WouldBlock);
-                }
-                self.io.write(UART + 4, v);
-            }
-            (Kind::Usart2, UartRx) => return self.uart_rx(),
+            (Kind::Usart2, UartTx | UartRx) => return ip::uart_v1(&mut self.io, UART, r),
             (Kind::Spi1, SpiByte) if x == 0 && v <= 255 => return self.spi(v, 1),
             (Kind::Spi1, SpiWord) if x == 0 && v <= 65535 => return self.spi(v, 2),
             (Kind::I2c1, I2cRead) if v <= 255 => return self.i2c(x, v, true),
@@ -448,48 +385,8 @@ impl<R: Registers> Backend for F407<'_, R> {
 }
 #[cfg(test)]
 mod tests {
-    extern crate std;
     use super::*;
-    use std::collections::BTreeMap;
-    #[derive(Default)]
-    struct Model {
-        map: BTreeMap<u32, u32>,
-        writes: usize,
-        reads: usize,
-    }
-    impl Registers for Model {
-        fn read(&mut self, a: u32) -> u32 {
-            self.reads += 1;
-            *self.map.get(&a).unwrap_or(&0)
-        }
-        fn write(&mut self, a: u32, v: u32) {
-            self.writes += 1;
-            self.map.insert(a, v);
-        }
-        fn read_byte(&mut self, a: u32) -> u8 {
-            self.read(a) as u8
-        }
-        fn write_byte(&mut self, a: u32, v: u8) {
-            self.write(a, u32::from(v))
-        }
-        fn fence(&mut self) {}
-    }
-    const D: Device = Device {
-        kind: Kind::Usart2,
-        enabled: true,
-        parameter: 115200,
-        mask: 1,
-        outputs: 1,
-        dma: false,
-    };
-    fn req(op: Operation, x: u32, v: u32) -> Request {
-        Request {
-            device: 0,
-            op,
-            endpoint: x,
-            value: v,
-        }
-    }
+    use crate::model::*;
     #[test]
     fn gpio_brr_baud_error_and_unconfigured() {
         let mut b = F407 {

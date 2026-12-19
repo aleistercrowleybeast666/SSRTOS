@@ -44,3 +44,20 @@ ss import-ioc tests/host/fixtures/reference.ioc D:\Work\control_board --apply
 * 默认预览。--out 写入一个全新的 TOML 文件。--apply 替换工程的引脚和设备表，保留同型号工程板名及内存限额，先校验并备份。
 * 默认 init = 0。--enable USART2,GPIOD 只将列出的设备标为由 SSRTOS 初始化。未启用时 DMA 请求只记入 external 的注解。启用时再检查固定映射。时钟保持受支持的复位配置，不直接套用 PLL 分频。
 * 本版不运行 CubeMX、HAL 源或任意初始化脚本。引入自行审阅的厂商初始化代码时，必须先划分所有权。内核独占异常向量、SysTick、SVC 与 PendSV。同一硬件不得在两个初始化流程中重复启用。已识别 IRQ 编号只代表配置分配，实际 ISR 覆盖见驱动说明。
+
+## STM32F103C8T6 · LQFP48
+
+[ST 数据手册 DS5319](https://www.st.com/resource/en/datasheet/stm32f103c8.pdf) 和 [ST CMSIS 设备定义](https://github.com/STMicroelectronics/cmsis-device-f1/blob/master/Include/stm32f103xb.h) 对应中容量 Cortex-M3。配置限定 Flash 64 KiB、SRAM 20 KiB、复位 HSI 8 MHz、43 个外部向量槽、软浮点 ABI。C 使用 -mcpu=cortex-m3 -mfloat-abi=soft，Rust 使用 thumbv7m-none-eabi。此型号缺少 MPU，拒绝开启 MPU 和 Protected。
+
+```powershell
+ss port new D:\Work\m3_control --mcu STM32F103C8T6 --level family
+ss build examples/f103
+ss port test examples/f103
+ss test tests/simulation/f103
+ss build tests/hardware/f103
+ss flash tests/hardware/f103
+```
+
+默认 examples/f103 不更改引脚。最后一条仅预演。台架工程使用 PA2/PA3 上的 USART2 和内部 TIM2。可选 TIM2_CH1 为 PA0。GPIO 使用默认复用和 CRL/CRH，保留调试、时钟及 BOOT1，PC13 使用前应核对数据手册对输出驱动和负载的限制。串口按 16 倍采样，校验分频器与不超过 2% 的理论分频误差，实际链路另计 HSI 误差。TIM2 采用 1 µs 时间基和 1 到 65535 µs 周期。Flash 接口只允许对齐读取。
+
+[QEMU 的 STM32 机型](https://www.qemu.org/docs/master/system/arm/stm32.html) 中 netduino2 使用 F205。选用它覆盖 M3 CPU、Thumb 指令、异常和定时器，链接范围保留目标 F103 的 64/20 KiB 限制。本机 QEMU 10.0.2 的 stm32vldiscovery 模型只有 8 KiB SRAM，放不下以 20 KiB 顶部作为初始 MSP 的原始布局。不能通过此次运行认定 F103 时钟、引脚、总线、DMA 或实时时间已验证。

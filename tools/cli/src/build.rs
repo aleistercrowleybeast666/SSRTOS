@@ -37,6 +37,10 @@ impl Builder {
         generate_only: bool,
     ) -> Fallible<Self> {
         let dir = dir.canonicalize()?;
+        if !dir.join("system.toml").is_file() || !dir.join("hardware.toml").is_file() {
+            return Err("SS013 not an SSRTOS project".into());
+        }
+        let _lock = super::output::lock(&dir)?;
         let p = Project::read(&dir)?;
         if !sim
             && dir.starts_with(root.join("tests/simulation"))
@@ -50,7 +54,9 @@ impl Builder {
         if dev && p.system.mode != Mode::Protected {
             return Err("SS406 --protected-dev requires mode Protected".into());
         }
-        let _lock = super::output::lock(&dir)?;
+        if sim && p.chip()?.driver != "f407" && super::gen::drivers(&p) {
+            return Err("SS512 this CPU proxy cannot execute the configured peripheral IP".into());
+        }
         let profile = if generate_only {
             "generated"
         } else if sim {
@@ -119,7 +125,9 @@ impl Builder {
             }
         }
         declarations += &super::gen::dynamic(&self.p, &mut objects, &mut count, &mut stacks);
-        let areas = self.p.partitions()?;
+        let chip = self.p.chip()?;
+        let map = chip.memory(self.sim);
+        let areas = self.p.partitions_for(self.sim)?;
         if sys.kernel.mpu {
             declarations += &self.partition_sources(&areas)?;
             stacks = 0;
@@ -141,14 +149,14 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             super::metadata::tables(&self.p, self.sim, bindings)?,
         )?;
         let script = fs::read_to_string(self.root.join("arch/arm/link.ld.in"))?
-            .replace("@FLASH_BASE@", "0x08000000")
-            .replace("@RAM_BASE@", "0x20000000")
+            .replace("@FLASH_BASE@", &format!("{:#x}", map.flash))
+            .replace("@RAM_BASE@", &format!("{:#x}", map.ram))
             .replace("@FLASH_BYTES@", &hw.flash_bytes.to_string())
             .replace(
                 "@RAM_BYTES@",
                 &areas
                     .last()
-                    .map_or(hw.ram_bytes, |a| a.ram - 0x20000000)
+                    .map_or(hw.ram_bytes, |a| a.ram - map.ram)
                     .to_string(),
             )
             .replace("@MSP_BYTES@", if sys.kernel.mpu { "16384" } else { "4096" });
@@ -209,13 +217,14 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         deps: &[&str],
         runtime: bool,
     ) -> Fallible<()> {
+        let chip = self.p.chip()?;
         let opt = &self.p.system.build.opt;
         let mut flags = vec![
             text(path),
             "--edition=2021".into(),
             "--crate-name".into(),
             name.into(),
-            "--target=thumbv7em-none-eabihf".into(),
+            format!("--target={}", chip.target),
             "-Cpanic=abort".into(),
             "-Ccodegen-units=1".into(),
             format!("-Copt-level={opt}"),
@@ -246,7 +255,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             if app.libraries.is_empty() {
                 continue;
             }
-            let path = format!("app_{i}/extensions/thumbv7em-none-eabihf/release");
+            let path = format!("app_{i}/extensions/{}/release", chip.target);
             if user == Some(i) {
                 flags.extend([
                     "--extern".into(),
@@ -258,6 +267,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
         }
         if runtime {
+            flags.extend(["--cfg".into(), format!("ss_{}", chip.driver)]);
             for feature in super::services::features(&self.p) {
                 flags.extend(["--cfg".into(), feature.into()]);
             }
@@ -305,12 +315,13 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let root = self.root.clone();
         let apps = self.p.system.apps.clone();
         let build = self.p.system.build.clone();
-        let abi = [
-            "-mthumb",
-            "-mcpu=cortex-m4",
-            "-mfpu=fpv4-sp-d16",
-            "-mfloat-abi=hard",
-        ];
+        let chip = self.p.chip()?;
+        let mut abi = vec!["-mthumb".to_owned(), format!("-mcpu={}", chip.cpu)];
+        if let Some(fpu) = chip.fpu {
+            abi.extend([format!("-mfpu={fpu}"), "-mfloat-abi=hard".into()]);
+        } else {
+            abi.push("-mfloat-abi=soft".into());
+        }
         let flags: Vec<String> = abi
             .iter()
             .map(|s| s.to_string())
@@ -372,7 +383,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             a.extend([
                 "-c".into(),
-                "-DSS_IRQ_COUNT=82".into(),
+                format!("-DSS_IRQ_COUNT={}", chip.irq_count),
                 text(&root.join(format!("arch/arm/{file}.S"))),
                 "-o".into(),
                 format!("{file}.o"),
@@ -454,7 +465,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                         text(&root.join("service/extensions/Cargo.toml")),
                         "--locked".into(),
                         "--release".into(),
-                        "--target=thumbv7em-none-eabihf".into(),
+                        format!("--target={}", chip.target),
                         format!("--target-dir=app_{ai}/extensions"),
                         "--no-default-features".into(),
                         format!("--features={libraries}"),
@@ -611,7 +622,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             .current_dir(&self.out)
             .args([
                 "-M",
-                "netduinoplus2",
+                self.p
+                    .chip()?
+                    .simulation
+                    .ok_or("SS506 missing CPU simulator")?,
                 "-icount",
                 "shift=0,align=off,sleep=off",
                 "-nographic",

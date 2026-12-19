@@ -10,3 +10,4 @@ schemars.workspace = true
 toml.workspace = true
 toml_edit.workspace = true
 ss-core.workspace = true
+ss-stm32.workspace = true

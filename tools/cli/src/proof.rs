@@ -58,7 +58,7 @@ fn transport(c: Channel) -> u8 {
         Channel::Buffer => 6,
     }
 }
-fn facts(p: &Project) -> Fallible<Facts> {
+fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     let s = &p.system;
     let k = &s.kernel;
     let h = &p.hardware;
@@ -90,9 +90,10 @@ fn facts(p: &Project) -> Fallible<Facts> {
             h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz
         ),
     );
-    let mut high_flash = 0x0800_0000 + h.flash_bytes;
-    let mut high_ram = 0x2000_0000 + h.ram_bytes;
-    let partitions = p.partitions()?;
+    let map = p.chip()?.memory(sim);
+    let mut high_flash = map.flash + h.flash_bytes;
+    let mut high_ram = map.ram + h.ram_bytes;
+    let partitions = p.partitions_for(sim)?;
     if protected {
         f.add(
             "Fixed",
@@ -109,8 +110,8 @@ fn facts(p: &Project) -> Fallible<Facts> {
     }
     for part in &partitions {
         for (base, bytes, low, high) in [
-            (part.flash, part.flash_bytes, 0x0800_4000u32, high_flash),
-            (part.ram, part.ram_bytes, 0x2000_6000, high_ram),
+            (part.flash, part.flash_bytes, map.flash + 0x4000, high_flash),
+            (part.ram, part.ram_bytes, map.ram + 0x6000, high_ram),
         ] {
             f.add("Memory",format!("{low} ≤ {base} ∧ {base} + {bytes} ≤ {high} ∧ {base} % {bytes} = 0 ∧ {bytes} = 2 ^ {}",bytes.trailing_zeros()));
         }
@@ -370,7 +371,7 @@ fn audit(source: &str, log: &str) -> Fallible<BTreeMap<String, Vec<String>>> {
 }
 
 pub(super) fn run(builder: &mut Builder) -> Fallible<Value> {
-    let facts = facts(&builder.p)?;
+    let facts = facts(&builder.p, builder.sim)?;
     let base = fs::read_to_string(builder.root.join("proof/SSProof.lean"))?;
     for word in base.split(|c: char| !c.is_alphanumeric() && c != '_') {
         if matches!(
@@ -413,9 +414,10 @@ pub(super) fn recheck(
     root: &std::path::Path,
     out: &std::path::Path,
     p: &Project,
+    sim: bool,
 ) -> Fallible<usize> {
     let model = fs::read_to_string(root.join("proof/SSProof.lean"))?;
-    let expected = model + &facts(p)?.source();
+    let expected = model + &facts(p, sim)?.source();
     if fs::read_to_string(out.join("Evidence.lean"))? != expected {
         return Err("SS422 stale configuration certificate".into());
     }

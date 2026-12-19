@@ -69,7 +69,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
     )
 }
 
-pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32]) -> Result<()> {
+pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32], sim: bool) -> Result<()> {
     let apps = &p.system.apps;
     let app_id = |name: &str| apps.iter().position(|a| a.name == name).unwrap();
     let expected: usize = apps
@@ -183,7 +183,7 @@ pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32]) -> Result<
         }
     }
     if p.system.kernel.mpu {
-        let parts = p.partitions()?;
+        let parts = p.partitions_for(sim)?;
         let rows = image.table("REGIONS", parts.len() * 20)?;
         let stacks = image.table("STACK_BASE", expected * 4)?;
         let mut j = 0;

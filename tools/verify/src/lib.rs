@@ -51,16 +51,19 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let hw = &p.hardware;
     let s = &p.system;
     let protected = s.mode == Mode::Protected;
-    let flash_base = 0x08000000u32;
+    let chip = p.chip()?;
+    let map = chip.memory(sim);
+    let flash_base = map.flash;
     let flash_end = flash_base + hw.flash_bytes;
-    let ram_base = 0x20000000u32;
+    let ram_base = map.ram;
     let ram_end = ram_base + hw.ram_bytes;
-    let parts = p.partitions()?;
+    let parts = p.partitions_for(sim)?;
     let msp = if s.kernel.mpu { 16384 } else { 4096 };
     let kernel_limit = parts.last().map_or(ram_end, |x| x.ram);
     let code_limit = parts.last().map_or(flash_end, |x| x.flash);
     let bytes = fs::read(out.join("firmware.elf"))?;
     let main = Image::read(&bytes, flash_base..flash_end, ram_base..kernel_limit - msp)?;
+    main.check_abi(chip.fpu.is_some())?;
     main.check_entry(main.entry)?;
     check(
         main.symbol("Reset_Handler")? | 1 == main.entry,
@@ -68,7 +71,8 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     )?;
     let vectors = main.section(".vectors")?;
     check(
-        main.address(".vectors")? == flash_base && vectors.len() == (16 + 82) * 4,
+        main.address(".vectors")? == flash_base
+            && vectors.len() == (16 + usize::from(chip.irq_count)) * 4,
         "vector base or length",
     )?;
     check(
@@ -165,6 +169,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                     && main.address(&format!(".app{i}"))? == part.flash,
                 "application binary not embedded at assigned location",
             )?;
+            unit.check_abi(chip.fpu.is_some())?;
             tables::abi(&p, sim, &unit)?;
             check(
                 unit.section(".ss_abi")? == main.section(".ss_abi")?
@@ -248,7 +253,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "non-application data in partition gap",
         )?;
     }
-    tables::verify(&p, &main, &entries)?;
+    tables::verify(&p, &main, &entries, sim)?;
     check(
         main.symbol("__stacks_end")?
             .checked_sub(main.symbol("__stacks_start")?)
@@ -274,7 +279,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     Ok(json!({
         "outcome":"IMAGE_CONSISTENT","configuration_sha256":hash(&serde_json::to_vec(&p)?),
         "elf_sha256":hash(&bytes),"bin_sha256":hash(&bin),"hex_sha256":hash(hex_file.as_bytes()),
-        "entry":main.entry,"segments":main.spans,"applications":app_rows,
+        "entry":main.entry,"cpu":chip.cpu,"fpu":chip.fpu,"interrupts":chip.irq_count,"segments":main.spans,"applications":app_rows,
         "flash":{"base":flash_base,"capacity":hw.flash_bytes,"programmed_bytes":occupied,"raw_bin_bytes":bin.len(),
             "kernel_and_unpartitioned":occupied-total_app_flash,"kernel_limit":code_limit,"partition_span":flash_end-code_limit,
             "padding_bytes":bin.len()-occupied,"headroom_before_partitions":code_limit-flash_base-(main.present[..((code_limit-flash_base) as usize).min(main.present.len())].iter().rposition(|b|*b).map_or(0,|i|i as u32+1))},
