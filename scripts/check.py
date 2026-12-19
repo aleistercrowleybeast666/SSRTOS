@@ -50,6 +50,7 @@ def main():
     run(cli, "build", "examples/comprehensive")
     run("python", "tests/simulation/uart_loop.py")
     run("python", "tests/host/control.py")
+    run("python", "tests/host/frames.py")
     run(cli, "build", "examples/benchmark")
     run(cli, "test", "examples/benchmark")
     run("python", "tests/performance/qemu_bench.py")

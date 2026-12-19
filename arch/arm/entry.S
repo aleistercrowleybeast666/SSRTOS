@@ -1,6 +1,7 @@
 /* ARMv7-M / ARMv7E-M, unified syntax. MSP belongs to exceptions only.
  * Software frame (low to high): r4..r11, EXC_RETURN, optional s16..s31.
- * Hardware frame starts at PSP. We disable lazy FP stacking at boot. */
+ * EXC_RETURN in the PSP frame is diagnostic only with an MPU. The kernel
+ * returns the protected value in r1. Lazy FP stacking is disabled. */
 .syntax unified
 .thumb
 
@@ -74,8 +75,8 @@ SVC_Handler:
     bne 1f
     /* First exception starts in privileged thread mode on MSP. */
     bl ss_arch_first
-    ldr r1, =__msp_top
-    msr msp, r1
+    ldr r2, =__msp_top
+    msr msp, r2
     b restore
 1:  mrs r0, psp
     mov r1, lr
@@ -114,9 +115,19 @@ PendSV_Handler:
     vstmdbeq r0!, {s16-s31}
 #endif
     stmdb r0!, {r4-r11,lr}
+#ifdef SS_MPU
+    mov r1, lr
+#endif
     bl ss_arch_switch
 restore:
+#ifdef SS_MPU
+    /* AAPCS32 u64 result: r0 is the software frame, r1 is kernel-owned. */
+    mov lr, r1
+    ldmia r0!, {r4-r11}
+    adds r0, #4
+#else
     ldmia r0!, {r4-r11,lr}
+#endif
 #ifdef __ARM_FP
     tst lr, #16
     it eq
@@ -138,6 +149,8 @@ restore:
     bx lr
 
 bad_stack:
+    /* r1 was caller-saved across ss_arch_check_stack. */
+    mov r1, lr
     movs r2, #0
     b fault_entry
 

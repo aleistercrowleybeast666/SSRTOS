@@ -121,7 +121,30 @@ impl Runtime {
         }
         Ok(0)
     }
-    pub(super) fn isolate(&mut self, sp: usize, exc: u32, kind: u32) -> usize {
+    fn quarantine(&mut self, app: usize) {
+        let retry = self.apps.life[app].fault(RESTART_LIMIT) && REGIONS[app].restart;
+        self.apps.pending = Some((
+            app as u8,
+            if retry { Action::Restart } else { Action::Stop },
+        ));
+    }
+    pub(super) fn reject_saved_frame(&mut self, id: usize) {
+        let app = THREADS[id].app as usize;
+        self.faults.push(Fault {
+            kind: 0x82,
+            app: app as u32,
+            thread: id as u32,
+            generation: self.apps.life[app].generation(),
+            tick: self.core.now(),
+            pc: 0,
+            sp: self.saved[id].sp as u32,
+            status: 0,
+            address: 0,
+            exception_return: self.saved[id].exception_return,
+        });
+        self.quarantine(app);
+    }
+    pub(super) fn isolate(&mut self, sp: usize, exc: u32, kind: u32) -> Restore {
         let id = self.actual;
         let app = THREADS[id].app as usize;
         let status = read(CFSR);
@@ -148,17 +171,22 @@ impl Runtime {
         });
         write(CFSR, status);
         barriers();
-        let retry = self.apps.life[app].fault(2) && REGIONS[app].restart;
-        self.apps.pending = Some((
-            app as u8,
-            if retry { Action::Restart } else { Action::Stop },
-        ));
+        // A rejected PendSV stack has no newly saved thread frame. Preserve
+        // the accounting counters but never restart a job from stale state.
+        #[cfg(ss_time)]
+        {
+            self.time.exhausted = None;
+        }
+        if self.finish_control().is_err() {
+            fatal(0x510);
+        }
+        self.quarantine(app);
         self.choose()
     }
 }
 
 #[no_mangle]
-extern "C" fn ss_arch_fault(sp: usize, exc: u32, kind: u32) -> usize {
+extern "C" fn ss_arch_fault(sp: usize, exc: u32, kind: u32) -> Restore {
     // No second mutable borrow from faults which interrupted the kernel.
     if !matches!(exc, 0xffff_fffd | 0xffff_ffed) || !matches!(kind, 0 | 4..=6) {
         fatal(0x300 + kind);

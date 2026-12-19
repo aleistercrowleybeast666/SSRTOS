@@ -15,3 +15,7 @@ ss build D:\Projects\MyController
 控制其他应用须在 supervises 中列出其名称，并关闭 LTO，保留私有段边界。停止和重新启动在 PendSV 的异常栈上进行。停止时清空等待、通知、应用内对象和动态票据，使旧端口内容失效并唤醒相关等待者。启动重装 data、清 bss、重建线程栈和入口，更新代数。pause 仅暂停调度，时间继续推进。重启不撤销已经发出的设备操作。
 
 Standard 的静态可见性和运行时权限不构成硬件隔离。不要在其他应用里引用外部私有符号。
+
+### 监督目标命名
+
+在 `supervises` 中声明资源后，C 使用 `SS_PEER_<大写应用名>` 作为目标编号，Rust 使用 `PEER_<大写应用名>`。旧的 `SS_APP_` 与 `APP_` 名称在不与生命周期状态重名时仍可用。比如监督名为 `running` 的应用时，C 端以 `SS_PEER_RUNNING` 访问应用，`SS_APP_RUNNING` 仍然表示运行状态。

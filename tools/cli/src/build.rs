@@ -491,6 +491,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             rust_deps.push("ss_app".into());
         }
         if super::gen::drivers(&self.p)
+            || self.p.system.kernel.mpu
             || (!self.sim
                 && (self.p.system.kernel.cycle_trace
                     || self.p.hardware.icache

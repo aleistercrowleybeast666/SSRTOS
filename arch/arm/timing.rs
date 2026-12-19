@@ -64,12 +64,17 @@ impl Runtime {
         let Some((id, whole)) = self.time.exhausted.take() else {
             return Ok(());
         };
+        // A tick can tail-chain after a supervisor SVC and before PendSV.
+        // Its accepted operation targets a different app. Complete it before
+        // the current app's budget policy uses the same pending slot.
+        #[cfg(ss_lifecycle)]
+        self.finish_control()?;
         let t = &THREADS[id];
         let app = t.app as usize;
         #[cfg(ss_mpu)]
         {
             let sp = self.saved[id].sp;
-            let exc = read(sp + 32);
+            let exc = self.saved[id].exception_return;
             let frame = sp + 36 + if exc & 16 == 0 { 64 } else { 0 };
             let pc = if self.saved[id].contains(frame, 32) {
                 read(frame + 24)
@@ -125,7 +130,8 @@ impl Runtime {
             }
             #[cfg(ss_lifecycle)]
             action => {
-                let restart = self.apps.life[app].fault(2) && action == Policy::RestartApp;
+                let restart =
+                    self.apps.life[app].fault(RESTART_LIMIT) && action == Policy::RestartApp;
                 self.apps.pending = Some((
                     t.app,
                     if restart {

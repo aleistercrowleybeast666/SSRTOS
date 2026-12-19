@@ -46,6 +46,15 @@ extern "C" {
     static mut __stacks_start: u32;
 }
 
+// The MPU adapter returns an AAPCS32 pair (sp, exception_return) in r0:r1.
+// Non-MPU targets keep their compact single-register return ABI.
+#[cfg(ss_mpu)]
+type Restore = u64;
+#[cfg(not(ss_mpu))]
+type Restore = usize;
+
+#[cfg(any(ss_mpu, ss_time))]
+const RESTART_LIMIT: u8 = 2;
 const IDLE: usize = THREAD_COUNT;
 const CONTEXTS: usize = THREAD_COUNT + 1;
 const IDLE_BYTES: usize = 256;
@@ -72,6 +81,8 @@ static STACKS: SingleCore<Stacks> =
 #[derive(Clone, Copy)]
 struct Context {
     sp: usize,
+    #[cfg(ss_mpu)]
+    exception_return: u32,
     low: usize,
     high: usize,
     pending: usize,
@@ -83,6 +94,8 @@ struct Context {
 impl Context {
     const EMPTY: Self = Self {
         sp: 0,
+        #[cfg(ss_mpu)]
+        exception_return: ss_arm::frame::BASIC,
         low: 0,
         high: 0,
         pending: 0,
@@ -98,6 +111,10 @@ impl Context {
         self.low = low;
         self.high = low + size;
         self.sp = self.high - BOOT_FRAME * 4;
+        #[cfg(ss_mpu)]
+        {
+            self.exception_return = ss_arm::frame::BASIC;
+        }
         self.pending = 0;
         #[cfg(ss_shell)]
         {
@@ -117,6 +134,38 @@ impl Context {
             frame.add(16).write(1 << 24);
         }
     }
+    #[cfg(ss_mpu)]
+    fn check(&self, psp: usize, exc: u32) -> bool {
+        let Some(layout) = ss_arm::frame::Layout::decode(exc) else {
+            return false;
+        };
+        if !layout.contains(self.low, self.high, psp) || read(self.low) != GUARD {
+            return false;
+        }
+        let padding = ((read(psp + 28) >> 9) & 1) as usize * 4;
+        self.high - psp >= layout.hardware + padding
+    }
+    #[cfg(ss_mpu)]
+    fn restorable(&self, id: usize) -> bool {
+        let Some(layout) = ss_arm::frame::Layout::decode(self.exception_return) else {
+            return false;
+        };
+        let Some(psp) = self.sp.checked_add(layout.software) else {
+            return false;
+        };
+        self.check(psp, self.exception_return)
+            && read(self.sp + 32) == self.exception_return
+            && (self.pending == 0 || self.pending == psp)
+            && (id == IDLE
+                || layout.valid_thread(
+                    self.high,
+                    psp,
+                    read(psp + 28),
+                    read(psp + 24),
+                    REGIONS[THREADS[id].app as usize].code,
+                ))
+    }
+    #[cfg(not(ss_mpu))]
     fn check(&self, psp: usize, exc: u32) -> bool {
         let fp = exc & 16 == 0;
         let before = if fp { 100 } else { 36 };
@@ -125,7 +174,6 @@ impl Context {
             && psp
                 .checked_sub(before)
                 .is_some_and(|p| self.contains(p, before + after))
-            && (!cfg!(ss_mpu) || psp >= self.low + 32 + before)
             && unsafe { read_volatile(self.low as *const u32) } == GUARD
     }
 }
@@ -189,7 +237,7 @@ fn barriers() {
 }
 
 impl Runtime {
-    fn choose(&mut self) -> usize {
+    fn candidate(&mut self) -> usize {
         #[cfg(ss_time)]
         if self.overrun().is_err() {
             fatal(0x520);
@@ -208,7 +256,28 @@ impl Runtime {
         let allowed = u32::MAX;
         #[cfg(ss_time)]
         let allowed = allowed & self.time.schedule.eligible();
-        let next = self.core.select_allowed(allowed).map_or(IDLE, usize::from);
+        self.core.select_allowed(allowed).map_or(IDLE, usize::from)
+    }
+    fn choose(&mut self) -> Restore {
+        #[cfg(not(ss_mpu))]
+        let next = self.candidate();
+        #[cfg(ss_mpu)]
+        let next = {
+            let mut invalid = 0;
+            loop {
+                let id = self.candidate();
+                if self.saved[id].restorable(id) {
+                    break id;
+                }
+                // No recursion on the exception stack. Each rejected application
+                // is stopped or reinitialized before another candidate is read.
+                if id == IDLE || invalid >= APP_COUNT * (RESTART_LIMIT as usize + 1) {
+                    fatal(0x103);
+                }
+                self.reject_saved_frame(id);
+                invalid += 1;
+            }
+        };
         #[cfg(ss_shell)]
         self.services.switched(self.actual, next, self.core.now());
         self.actual = next;
@@ -243,7 +312,14 @@ impl Runtime {
             write(c.pending, status as u32);
             c.pending = 0;
         }
-        c.sp
+        #[cfg(ss_mpu)]
+        {
+            (u64::from(c.exception_return) << 32) | c.sp as u64
+        }
+        #[cfg(not(ss_mpu))]
+        {
+            c.sp
+        }
     }
     #[cfg(any(ss_queue, ss_apps, ss_driver, ss_dynamic))]
     fn output_word(&self, id: usize, frame: usize, addr: usize) -> Ss {
@@ -397,7 +473,7 @@ extern "C" fn ss_arch_init() {
 }
 
 #[no_mangle]
-extern "C" fn ss_arch_first() -> usize {
+extern "C" fn ss_arch_first() -> Restore {
     let rt = unsafe { &mut *RUNTIME.0.get() };
     write(SYSTICK + 4, TICK_CYCLES - 1);
     write(SYSTICK + 8, 0);
@@ -411,11 +487,15 @@ extern "C" fn ss_arch_check_stack(psp: usize, exc: u32) -> u32 {
     rt.saved[rt.actual].check(psp, exc) as u32
 }
 #[no_mangle]
-extern "C" fn ss_arch_switch(sp: usize) -> usize {
+extern "C" fn ss_arch_switch(sp: usize, #[cfg(ss_mpu)] exc: u32) -> Restore {
     let rt = unsafe { &mut *RUNTIME.0.get() };
     #[cfg(ss_cycles)]
     let before = (profile::stamp(), rt.actual);
     rt.saved[rt.actual].sp = sp;
+    #[cfg(ss_mpu)]
+    {
+        rt.saved[rt.actual].exception_return = exc;
+    }
     #[cfg(ss_shell)]
     {
         let c = &mut rt.saved[rt.actual];
@@ -427,7 +507,7 @@ extern "C" fn ss_arch_switch(sp: usize) -> usize {
     next
 }
 #[no_mangle]
-extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> usize {
+extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> Restore {
     let rt = unsafe { &mut *RUNTIME.0.get() };
     if !rt.saved[rt.actual].check(psp, exc) {
         #[cfg(ss_mpu)]

@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 pub mod cache;
 pub mod cycles;
+pub mod frame;
 
 pub trait Registers {
     fn read(&mut self, address: u32) -> u32;

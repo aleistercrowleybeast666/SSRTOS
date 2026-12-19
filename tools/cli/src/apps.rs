@@ -118,7 +118,15 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
         }
         for (j, peer) in p.system.apps.iter().enumerate() {
             if a.supervises.contains(&peer.name) {
-                constant("APP", &peer.name, j);
+                // An application named "running" would shadow the C phase
+                // SS_APP_RUNNING. PEER_ is unambiguous for every legal name.
+                constant("PEER", &peer.name, j);
+                if !matches!(
+                    peer.name.to_ascii_uppercase().as_str(),
+                    "STOPPED" | "STARTING" | "RUNNING" | "PAUSED" | "STOPPING" | "FAULTED"
+                ) {
+                    constant("APP", &peer.name, j);
+                }
             }
         }
         fs::write(
