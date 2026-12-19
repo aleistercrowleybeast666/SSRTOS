@@ -4,10 +4,10 @@ use std::fs;
 use std::path::Path;
 
 pub fn lifecycle(p: &Project) -> bool {
-    p.system
-        .apps
-        .iter()
-        .any(|a| !a.supervises.is_empty() || a.shell_control || a.recovery == Recovery::RestartApp)
+    p.system.kernel.mpu
+        || p.system.apps.iter().any(|a| {
+            !a.supervises.is_empty() || a.shell_control || a.recovery == Recovery::RestartApp
+        })
 }
 pub fn ports(p: &Project) -> bool {
     !p.system.connections.is_empty()
@@ -63,7 +63,7 @@ pub fn tables(p: &Project) -> String {
 }
 
 pub fn layout(p: &Project, script: String) -> String {
-    if !lifecycle(p) {
+    if !lifecycle(p) || p.system.kernel.mpu {
         return script;
     }
     let mut data = String::new();

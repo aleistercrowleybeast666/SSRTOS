@@ -72,3 +72,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |ss_app_port_reply / collect_try|服务端输入、序号、返回值，或客户端输出、回复指针。过期序号 STALE|均立即，O(连接数)|
 |ss_app_start / stop / pause / resume / restart|目标应用 ID，要求显式监督权限，非法转换 STATE，另有操作时 BUSY|提交后触发调度，清理含线程、锁、路由和重装内存代价|
 |ss_app_status|目标 ID、状态指针，返回阶段、代数及故障计数|限监督者，立即 O(1)|
+
+## MPU 监督接口
+
+`ss_kernel_fault_read(age, out)` 读取最近第 age 条记录，0 最新，O(1)，仅当前应用或具备监督权的调用者。空槽 EMPTY，非法序号 INVALID，非法输出地址 DENIED。`ss_driver_device_check(device, rights, first, last)` 按当前身份、权限掩码和闭区间查询设备授权，无匹配返回 DENIED，最坏 O(授权数)。查询不授予新访问权。两者仅限线程，不阻塞、不触发调度。

@@ -24,8 +24,15 @@ def main():
     run("cargo", "build", "--locked", "-p", "ss-cli")
     cli = ROOT / "target/debug/ss"
     run(cli, "build", "examples/minimal")
-    for fixture in ("f407", "ipc", "dynamic", "components"):
+    for fixture in ("f407", "ipc", "dynamic", "components", "memory"):
         run(cli, "test", f"tests/simulation/{fixture}")
+    dev = ROOT / "tests/simulation/protected"
+    rejected = subprocess.run([cli, "build", dev, "--json"], capture_output=True, text=True)
+    if rejected.returncode != 4 or "SS403" not in rejected.stdout:
+        raise RuntimeError("Protected release must fail closed")
+    run(cli, "test", dev, "--protected-dev")
+    if b"PROTECTED_DEV_UNVERIFIED" not in (dev / ".ss/simulation/firmware.bin").read_bytes():
+        raise RuntimeError("unverified binary lacks development marker")
     image = ROOT / "examples/minimal/.ss/build/firmware.elf"
     symbols = run("arm-none-eabi-nm", image, capture_output=True, text=True).stdout
     for name in ("ss_comm_mutex_lock", "ss_comm_queue_send", "ss_comm_semaphore_take",

@@ -16,6 +16,8 @@ mod apps;
 mod dynamic;
 #[cfg(ss_ipc)]
 mod ipc;
+#[cfg(ss_mpu)]
+mod mpu;
 type Entry = unsafe extern "C" fn();
 struct ThreadDef {
     app: u8,
@@ -103,6 +105,7 @@ impl Context {
             && psp
                 .checked_sub(before)
                 .is_some_and(|p| self.contains(p, before + after))
+            && (!cfg!(ss_mpu) || psp >= self.low + 32 + before)
             && unsafe { read_volatile(self.low as *const u32) } == GUARD
     }
 }
@@ -118,6 +121,8 @@ struct Runtime {
     dynamic: dynamic::Resources,
     #[cfg(ss_apps)]
     apps: apps::Applications,
+    #[cfg(ss_mpu)]
+    faults: ss_kernel::protection::FaultLog<8>,
 }
 static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     core: CoreState::new(0, QUANTUM),
@@ -130,6 +135,8 @@ static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     dynamic: dynamic::Resources::new(),
     #[cfg(ss_apps)]
     apps: apps::Applications::new(),
+    #[cfg(ss_mpu)]
+    faults: ss_kernel::protection::FaultLog::new(),
 }));
 
 fn write(address: usize, value: u32) {
@@ -161,6 +168,8 @@ impl Runtime {
         let allowed = u32::MAX;
         let next = self.core.select_allowed(allowed).map_or(IDLE, usize::from);
         self.actual = next;
+        #[cfg(ss_mpu)]
+        mpu::activate(next);
         let c = &mut self.saved[next];
         if c.pending != 0 {
             let status = match self.core.thread(next as u8).map(|t| t.wake()) {
@@ -241,6 +250,10 @@ impl Runtime {
                 schedule();
             }
             8 => return Ok(id as u32),
+            #[cfg(ss_mpu)]
+            60..=61 => return self.mpu_call(frame, op, a, b),
+            #[cfg(ss_simulation)]
+            250 => simulation_end(a),
             #[cfg(ss_ports)]
             40..=44 => return self.port_call(frame, op, a, b),
             #[cfg(ss_lifecycle)]
@@ -264,10 +277,24 @@ extern "C" fn ss_arch_init() {
     // Enable configurable faults before entering any application.
     write(0xe000_ed24, read(0xe000_ed24) | 0x0007_0000);
     let rt = unsafe { &mut *RUNTIME.0.get() };
-    let mut base = unsafe { core::ptr::addr_of_mut!((*STACKS.0.get()).0) as usize };
+    #[cfg(ss_mpu)]
+    mpu::init();
+    let stack_start = unsafe { core::ptr::addr_of_mut!((*STACKS.0.get()).0) as usize };
+    #[cfg(not(ss_mpu))]
+    let mut base = stack_start;
     for (i, t) in THREADS.iter().enumerate() {
+        #[cfg(ss_mpu)]
+        let base = STACK_BASE[i];
         rt.saved[i].init(base, t.stack_bytes, t.entry);
-        base += t.stack_bytes;
+        #[cfg(ss_mpu)]
+        write(
+            rt.saved[i].sp + 14 * 4,
+            REGIONS[t.app as usize].code.base + 49,
+        );
+        #[cfg(not(ss_mpu))]
+        {
+            base += t.stack_bytes;
+        }
         #[cfg(ss_dynamic)]
         if i >= STATIC_COUNT {
             continue;
@@ -280,7 +307,7 @@ extern "C" fn ss_arch_init() {
             fatal(0x101);
         }
     }
-    rt.saved[IDLE].init(base, IDLE_BYTES, ss_arch_idle);
+    rt.saved[IDLE].init(stack_start + STACK_BYTES, IDLE_BYTES, ss_arch_idle);
     barriers();
 }
 
@@ -305,9 +332,13 @@ extern "C" fn ss_arch_switch(sp: usize) -> usize {
     rt.choose()
 }
 #[no_mangle]
-extern "C" fn ss_arch_svc(psp: usize, exc: u32) {
+extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> usize {
     let rt = unsafe { &mut *RUNTIME.0.get() };
     if !rt.saved[rt.actual].check(psp, exc) {
+        #[cfg(ss_mpu)]
+        if rt.actual != IDLE {
+            return rt.isolate(psp, exc, 0);
+        }
         fatal(0x102);
     }
     #[cfg(any(ss_ipc, ss_apps, ss_driver, ss_dynamic))]
@@ -317,6 +348,7 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) {
     }
     let r = rt.syscall(psp, read(psp + 16), read(psp), read(psp + 4));
     write(psp, r.unwrap_or_else(|e| e as u32));
+    0
 }
 #[no_mangle]
 extern "C" fn ss_arch_tick() {
@@ -332,9 +364,24 @@ extern "C" fn ss_arch_tick() {
 extern "C" fn ss_platform_irq(irq: u32) -> ! {
     fatal(0x200 + irq)
 }
+#[cfg(not(ss_mpu))]
 #[no_mangle]
 extern "C" fn ss_arch_fault(_psp: usize, _exc: u32, kind: u32) -> ! {
     fatal(0x300 + kind)
+}
+#[cfg(ss_simulation)]
+fn simulation_end(code: u32) -> ! {
+    let msg: &[u8] = if code == 0 {
+        b"PASS SSRTOS protected fixture\n\0"
+    } else {
+        b"FAIL SSRTOS protected fixture\n\0"
+    };
+    let exit = [0x20026u32, code];
+    unsafe {
+        asm!("bkpt 0xab",inout("r0") 4u32=>_,inout("r1") msg.as_ptr()=>_,options(nostack));
+        asm!("bkpt 0xab",inout("r0") 0x20u32=>_,inout("r1") exit.as_ptr()=>_,options(nostack));
+    }
+    fatal(0x700)
 }
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo) -> ! {

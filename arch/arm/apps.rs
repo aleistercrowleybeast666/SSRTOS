@@ -15,7 +15,7 @@ pub(super) struct Memory {
 }
 #[cfg(ss_lifecycle)]
 impl Memory {
-    fn restore(&self) {
+    pub(super) fn restore(&self) {
         // Linker symbols delimit non-overlapping, privileged image regions.
         unsafe {
             core::ptr::copy_nonoverlapping(
@@ -74,7 +74,7 @@ impl Applications {
 }
 
 impl Runtime {
-    fn check_words(&self, frame: usize, addr: u32, words: u32) -> Ss {
+    pub(super) fn check_words(&self, frame: usize, addr: u32, words: u32) -> Ss {
         self.output_word(self.actual, frame, addr as usize)?;
         self.output_word(
             self.actual,
@@ -233,6 +233,14 @@ impl Runtime {
             self.apps.life[index].cleaned(action == Action::Restart)?;
         }
         if self.apps.life[index].phase() == Phase::Starting {
+            #[cfg(ss_mpu)]
+            unsafe {
+                core::ptr::write_bytes(
+                    REGIONS[index].data.base as *mut u8,
+                    0,
+                    REGIONS[index].data.size as usize,
+                );
+            }
             MEMORY[index].restore();
             for (i, t) in THREADS.iter().enumerate() {
                 if t.app != app {
@@ -240,6 +248,8 @@ impl Runtime {
                 }
                 let base = self.saved[i].low;
                 self.saved[i].init(base, t.stack_bytes, t.entry);
+                #[cfg(ss_mpu)]
+                write(self.saved[i].sp + 14 * 4, REGIONS[index].code.base + 49);
                 #[cfg(ss_dynamic)]
                 if i >= STATIC_COUNT {
                     continue;

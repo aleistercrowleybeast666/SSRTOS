@@ -77,7 +77,9 @@ SVC_Handler:
     mov r1, lr
     push {r2,lr}
     bl ss_arch_svc
+    cmp r0, #0
     pop {r2,lr}
+    bne restore
     cpsie i
     bx lr
 
@@ -115,6 +117,16 @@ restore:
     tst lr, #16
     it eq
     vldmiaeq r0!, {s16-s31}
+#ifdef SS_MPU
+    /* A fresh basic frame has no FP state. Do not expose the previous
+     * application's FP registers to its first floating point instruction. */
+    beq 5f
+    ldr r1, =fp_zero
+    vldmia r1, {s0-s31}
+    movs r1, #0
+    vmsr fpscr, r1
+5:
+#endif
 #endif
     msr psp, r0
     isb
@@ -163,3 +175,10 @@ ss_arch_irq:
 ss_arch_idle:
     wfi
     b ss_arch_idle
+
+#if defined(__ARM_FP) && defined(SS_MPU)
+.section .rodata.fp_zero,"a",%progbits
+.balign 8
+fp_zero:
+    .space 128,0
+#endif

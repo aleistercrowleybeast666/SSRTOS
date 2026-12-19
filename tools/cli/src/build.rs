@@ -9,33 +9,40 @@ use std::{
 };
 
 pub struct Builder {
-    root: PathBuf,
+    pub(super) root: PathBuf,
     dir: PathBuf,
     pub out: PathBuf,
-    p: Project,
+    pub(super) p: Project,
     sim: bool,
     commands: Vec<Vec<String>>,
 }
 
-fn text(path: &Path) -> String {
+pub(super) fn text(path: &Path) -> String {
     let s = path.to_string_lossy();
     s.strip_prefix(r"\\?\").unwrap_or(&s).to_string()
 }
-fn write_json(path: &Path, value: &impl serde::Serialize) -> Fallible<()> {
+pub(super) fn write_json(path: &Path, value: &impl serde::Serialize) -> Fallible<()> {
     fs::write(path, format!("{}\n", serde_json::to_string_pretty(value)?))?;
     Ok(())
 }
 
 impl Builder {
-    pub fn new(root: &Path, dir: &Path, sim: bool) -> Fallible<Self> {
+    pub fn new(root: &Path, dir: &Path, sim: bool, dev: bool) -> Fallible<Self> {
         let dir = dir.canonicalize()?;
         let p = Project::read(&dir)?;
-        if p.system.mode == Mode::Protected {
+        if p.system.mode == Mode::Protected && !dev {
             return Err("SS403 official Protected verification unavailable".into());
         }
-        let out = dir
-            .join(".ss")
-            .join(if sim { "simulation" } else { "build" });
+        if dev && p.system.mode != Mode::Protected {
+            return Err("SS406 --protected-dev requires mode Protected".into());
+        }
+        let out = dir.join(".ss").join(if sim {
+            "simulation"
+        } else if dev {
+            "protected-dev"
+        } else {
+            "build"
+        });
         let parent = dir.join(".ss");
         if parent.exists() && parent.canonicalize()? != parent {
             return Err("SS501 linked output parent".into());
@@ -75,7 +82,7 @@ impl Builder {
         let mut stacks = 0;
         for (app, a) in sys.apps.iter().enumerate() {
             for (i, source) in a.sources.iter().enumerate() {
-                if source.ends_with(".rs") {
+                if !sys.kernel.mpu && source.ends_with(".rs") {
                     declarations += &format!("extern crate user_{app}_{i};\n");
                 }
             }
@@ -86,6 +93,8 @@ impl Builder {
                     t.threshold.unwrap_or(t.priority),
                     t.stack_bytes,
                 );
+                let entry_alias = format!("__ss_entry_{count}");
+                let name = if sys.kernel.mpu { &entry_alias } else { name };
                 let slot = if t.notify {
                     notes += 1;
                     notes - 1
@@ -100,6 +109,11 @@ impl Builder {
             }
         }
         declarations += &super::gen::dynamic(&self.p, &mut objects, &mut count, &mut stacks);
+        let areas = self.p.partitions()?;
+        if sys.kernel.mpu {
+            declarations += &self.partition_sources(&areas)?;
+            stacks = 0;
+        }
         let cycles = hw.cpu_hz / sys.kernel.tick_hz;
         let quantum = sys.kernel.quantum_ticks;
         fs::write(
@@ -118,12 +132,21 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             .replace("@FLASH_BASE@", "0x08000000")
             .replace("@RAM_BASE@", "0x20000000")
             .replace("@FLASH_BYTES@", &hw.flash_bytes.to_string())
-            .replace("@RAM_BYTES@", &hw.ram_bytes.to_string())
-            .replace("@MSP_BYTES@", "4096");
-        fs::write(self.out.join("link.ld"), apps::layout(&self.p, script))?;
+            .replace(
+                "@RAM_BYTES@",
+                &areas
+                    .last()
+                    .map_or(hw.ram_bytes, |a| a.ram - 0x20000000)
+                    .to_string(),
+            )
+            .replace("@MSP_BYTES@", if sys.kernel.mpu { "16384" } else { "4096" });
+        fs::write(
+            self.out.join("link.ld"),
+            apps::layout(&self.p, self.partition_script(script, &areas)),
+        )?;
         Ok(())
     }
-    fn run(&mut self, tool: &str, args: &[String]) -> Fallible<String> {
+    pub(super) fn run(&mut self, tool: &str, args: &[String]) -> Fallible<String> {
         self.commands.push(
             std::iter::once(tool.to_owned())
                 .chain(args.iter().cloned())
@@ -163,7 +186,13 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         Ok(String::from_utf8(result.stdout)?)
     }
-    fn rust(&mut self, name: &str, path: &Path, deps: &[&str], runtime: bool) -> Fallible<()> {
+    pub(super) fn rust(
+        &mut self,
+        name: &str,
+        path: &Path,
+        deps: &[&str],
+        runtime: bool,
+    ) -> Fallible<()> {
         let opt = &self.p.system.build.opt;
         let mut flags = vec![
             text(path),
@@ -193,6 +222,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         if runtime {
             for (active, feature) in [
                 (apps::enabled(&self.p), "ss_apps"),
+                (self.p.system.kernel.mpu, "ss_mpu"),
                 (apps::lifecycle(&self.p), "ss_lifecycle"),
                 (apps::ports(&self.p), "ss_ports"),
             ] {
@@ -252,6 +282,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let mut objects = vec![];
         for file in ["entry", "syscalls"] {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
+            if self.p.system.kernel.mpu {
+                a.push("-DSS_MPU".into());
+            }
+            if self.sim {
+                a.push("-DSS_SIMULATION".into());
+            }
             if apps::ports(&self.p) {
                 a.push("-DSS_PORTS".into());
             }
@@ -309,6 +345,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         let mut sdk_built = false;
         for (ai, app) in apps.iter().enumerate() {
+            let mut local = Vec::new();
+            let mut rust_sources = Vec::new();
             for (i, src) in app.sources.iter().enumerate() {
                 let source = self
                     .dir
@@ -330,16 +368,31 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     }
                     args.extend(["-c".into(), text(&source), "-o".into(), format!("{name}.o")]);
                     self.run("arm-none-eabi-gcc", &args)?;
-                    objects.push(format!("{name}.o"));
+                    if self.p.system.kernel.mpu {
+                        local.push(format!("{name}.o"));
+                    } else {
+                        objects.push(format!("{name}.o"));
+                    }
                 } else {
                     if !sdk_built {
                         self.rust("ss", &root.join("sdk/rust/src/lib.rs"), &[], false)?;
                         sdk_built = true;
                     }
                     self.rust(&name, &source, &["ss"], false)?;
-                    rust_deps.push(name);
+                    if self.p.system.kernel.mpu {
+                        rust_sources.push(name);
+                    } else {
+                        rust_deps.push(name);
+                    }
                 }
             }
+            if self.p.system.kernel.mpu {
+                self.link_partition(ai, &flags, &mut local, &rust_sources)?;
+            }
+        }
+        if self.p.system.kernel.mpu {
+            self.embed_partitions(&flags)?;
+            objects.push("partition_images.o".into());
         }
         self.rust(
             "runtime",
@@ -376,7 +429,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         let size = self.run("arm-none-eabi-size", &["firmware.elf".into()])?;
         let report = json!({"elf":self.out.join("firmware.elf"),"size":size,
-            "mode":self.p.system.mode,"simulation":self.sim,"verified_protected":false});
+            "mode":self.p.system.mode,"status":if self.p.system.mode==Mode::Protected{"PROTECTED_DEV_UNVERIFIED"}else{"STANDARD"},"simulation":self.sim,"verified_protected":false});
         write_json(&self.out.join("report.json"), &report)?;
         Ok(report)
     }

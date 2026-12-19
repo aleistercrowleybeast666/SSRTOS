@@ -1,4 +1,12 @@
 #include "ss_core.h"
+#include "ss_kernel.h"
+#include "ss_comm.h"
+#include "ss_app.h"
+#include "ss_protection.h"
+#include "ss_dynamic.h"
+
+_Static_assert(sizeof(SsFault)==40 && sizeof(SsSample)==20, "fault and sample ABI");
+_Static_assert(sizeof(SsAppStatus)==12 && sizeof(SsDelivery)==12, "status ABI");
 
 _Static_assert(offsetof(SsHandle, generation) == 4, "generation offset");
 _Static_assert(_Alignof(SsHandle) == 4, "handle alignment");

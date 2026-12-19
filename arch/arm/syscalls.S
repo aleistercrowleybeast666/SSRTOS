@@ -231,3 +231,27 @@ ss_app_status:
     svc #1
     bx lr
 #endif
+
+#ifdef SS_MPU
+.global ss_kernel_fault_read
+.thumb_func
+ss_kernel_fault_read:
+    mov.w r12, #60
+    svc #1
+    bx lr
+.global ss_driver_device_check
+.thumb_func
+ss_driver_device_check:
+    mov.w r12, #61
+    svc #1
+    bx lr
+#endif
+
+#ifdef SS_SIMULATION
+.global ss_arch_simulation_end
+.thumb_func
+ss_arch_simulation_end:
+    mov.w r12, #250
+    svc #1
+    bx lr
+#endif

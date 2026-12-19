@@ -1,0 +1,165 @@
+use super::*;
+use ss_app::Action;
+use ss_core::Region;
+use ss_kernel::protection::{Access, Fault, MpuRegion};
+
+const TYPE: usize = 0xe000_ed90;
+const CTRL: usize = 0xe000_ed94;
+const RNR: usize = 0xe000_ed98;
+const RBAR: usize = 0xe000_ed9c;
+const RASR: usize = 0xe000_eda0;
+const MMFAR: usize = 0xe000_ed34;
+const BFAR: usize = 0xe000_ed38;
+
+#[derive(Clone, Copy)]
+pub(super) struct RegionPair {
+    pub code: Region,
+    pub data: Region,
+    pub restart: bool,
+}
+fn region(slot: u32, range: Region, access: Access) {
+    let Ok(encoded) = MpuRegion::encode(range, access) else {
+        fatal(0x601);
+    };
+    write(RNR, slot);
+    write(RBAR, encoded.base);
+    write(RASR, encoded.rasr);
+}
+pub(super) fn init() {
+    if (read(TYPE) >> 8) & 255 < 3 {
+        fatal(0x600);
+    }
+    barriers();
+    write(CTRL, 0);
+    for i in 0..((read(TYPE) >> 8) & 255) {
+        write(RNR, i);
+        write(RASR, 0);
+    }
+    for (i, part) in REGIONS.iter().enumerate() {
+        unsafe {
+            core::ptr::write_bytes(part.data.base as *mut u8, 0, part.data.size as usize);
+        }
+        MEMORY[i].restore();
+    }
+    barriers();
+}
+/// Only called on MSP while masked. Default mapping is privileged only.
+/// A thread can use its own executable, XN RAM and no direct peripherals.
+pub(super) fn activate(next: usize) {
+    barriers();
+    write(CTRL, 0);
+    if next != IDLE {
+        let app = THREADS[next].app as usize;
+        let part = REGIONS[app];
+        region(0, part.code, Access::Code);
+        region(1, part.data, Access::Data);
+        region(
+            2,
+            Region {
+                base: STACK_BASE[next] as u32,
+                size: 32,
+            },
+            Access::Guard,
+        );
+        write(CTRL, 5);
+    }
+    barriers();
+    let privilege = u32::from(next != IDLE);
+    unsafe {
+        asm!("mrs r1, CONTROL","bic r1, r1, #1","orr r1, r1, {bit}",
+             "msr CONTROL, r1","isb",bit=in(reg) privilege,out("r1") _,options(nostack));
+    }
+}
+
+impl Runtime {
+    pub(super) fn mpu_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
+        let caller = THREADS[self.actual].app;
+        match op {
+            60 => {
+                let f = self.faults.get(a as usize)?;
+                if f.app != caller as u32 && CONTROL[caller as usize] & (1 << f.app) == 0 {
+                    return Err(SsResult::Denied);
+                }
+                self.check_words(frame, b, 10)?;
+                for (i, v) in [
+                    f.kind,
+                    f.app,
+                    f.thread,
+                    f.generation,
+                    f.tick,
+                    f.pc,
+                    f.sp,
+                    f.status,
+                    f.address,
+                    f.exception_return,
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    write(b as usize + 4 * i, v);
+                }
+            }
+            61 => {
+                let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+                let rights = u8::try_from(b).map_err(|_| SsResult::Invalid)?;
+                let first = read(frame + 8);
+                let last = read(frame + 12);
+                if !GRANTS
+                    .iter()
+                    .any(|g| g.check(caller as u16, device, rights, first, last).is_ok())
+                {
+                    return Err(SsResult::Denied);
+                }
+            }
+            _ => return Err(SsResult::Unsupported),
+        }
+        Ok(0)
+    }
+    pub(super) fn isolate(&mut self, sp: usize, exc: u32, kind: u32) -> usize {
+        let id = self.actual;
+        let app = THREADS[id].app as usize;
+        let status = read(CFSR);
+        let address = if status & 0x80 != 0 {
+            read(MMFAR)
+        } else if status & 0x8000 != 0 {
+            read(BFAR)
+        } else {
+            0
+        };
+        let complete = status & 0x3838 == 0 && sp & 3 == 0 && self.saved[id].contains(sp, 32);
+        let pc = if complete { read(sp + 24) } else { 0 };
+        self.faults.push(Fault {
+            kind,
+            app: app as u32,
+            thread: id as u32,
+            generation: self.apps.life[app].generation(),
+            tick: self.core.now(),
+            pc,
+            sp: sp as u32,
+            status,
+            address,
+            exception_return: exc,
+        });
+        write(CFSR, status);
+        barriers();
+        let retry = self.apps.life[app].fault(2) && REGIONS[app].restart;
+        self.apps.pending = Some((
+            app as u8,
+            if retry { Action::Restart } else { Action::Stop },
+        ));
+        self.choose()
+    }
+}
+
+#[no_mangle]
+extern "C" fn ss_arch_fault(sp: usize, exc: u32, kind: u32) -> usize {
+    // No second mutable borrow from faults which interrupted the kernel.
+    if !matches!(exc, 0xffff_fffd | 0xffff_ffed) || !matches!(kind, 0 | 4..=6) {
+        fatal(0x300 + kind);
+    }
+    let rt = unsafe { &mut *RUNTIME.0.get() };
+    if rt.actual == IDLE {
+        fatal(0x320);
+    }
+    rt.isolate(sp, exc, kind)
+}

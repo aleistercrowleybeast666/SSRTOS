@@ -1,0 +1,54 @@
+version = 1
+name = "memory"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+recovery = true
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "monitor"
+sources = ["monitor.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="monitor_main",priority=1,stack_bytes=2048}]
+supervises = ["kernel_read","peer_read","device_write","guard_write"]
+permissions = [{device="USART2",rights=["read"],first=2,last=2}]
+[[apps]]
+name = "kernel_read"
+sources = ["kernel_read.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="kernel_read_main",priority=2,stack_bytes=2048}]
+
+[[apps]]
+name = "peer_read"
+sources = ["peer_read.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="peer_read_main",priority=3,stack_bytes=2048}]
+
+[[apps]]
+name = "device_write"
+sources = ["device_write.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="device_write_main",priority=4,stack_bytes=2048}]
+
+[[apps]]
+name = "guard_write"
+sources = ["guard_write.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="guard_write_main",priority=5,stack_bytes=2048}]

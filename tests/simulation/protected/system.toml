@@ -1,0 +1,75 @@
+version = 1
+name = "protected_recovery"
+mode = "Protected"
+
+[kernel]
+tick_hz = 1000
+frame_ticks = 120
+mpu = true
+enforce_permissions = true
+recovery = true
+irq_bound_ticks = 1
+overhead_ticks = 1
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[[apps]]
+name = "defect"
+sources = ["defect.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 30
+replenish_ticks = 120
+max_block_ticks = 0
+recovery = "restart_app"
+threads = [{entry="defect_main",priority=1,stack_bytes=8192,budget_ticks=25,replenish_ticks=120,deadline_ticks=120,period_ticks=120}]
+
+
+[[apps]]
+name = "reader"
+sources = ["reader.rs"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 30
+replenish_ticks = 120
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [{entry="reader_main",priority=2,stack_bytes=8192,budget_ticks=25,replenish_ticks=120,deadline_ticks=120,period_ticks=120}]
+ports = [{name="status",direction="Output",data_type="u32",accepts=["State"]}]
+
+[[apps]]
+name = "monitor"
+sources = ["monitor.c"]
+flash_bytes = 65536
+ram_bytes = 16384
+budget_ticks = 30
+replenish_ticks = 120
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [{entry="monitor_main",priority=3,stack_bytes=8192,budget_ticks=25,replenish_ticks=120,deadline_ticks=120,period_ticks=120}]
+ports = [{name="alive",direction="Input",data_type="u32",accepts=["State"]}]
+supervises = ["defect","reader"]
+[[connections]]
+from = "reader.status"
+to = "monitor.alive"
+channel = "State"
+capacity = 1
+
+[[windows]]
+app = "defect"
+start_ticks = 0
+length_ticks = 40
+
+[[windows]]
+app = "reader"
+start_ticks = 40
+length_ticks = 40
+
+[[windows]]
+app = "monitor"
+start_ticks = 80
+length_ticks = 40

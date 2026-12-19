@@ -1,6 +1,7 @@
 mod apps;
 mod build;
 mod gen;
+mod partition;
 mod project;
 use serde_json::{json, Value};
 use ss_config::Project;
@@ -37,7 +38,12 @@ fn version(tool: &str) -> Option<String> {
 }
 fn execute(args: &[String]) -> Fallible<Value> {
     let command = args.first().map(String::as_str).unwrap_or("help");
-    let dir = args.get(1).map(Path::new).unwrap_or(Path::new("."));
+    let dir = args
+        .iter()
+        .skip(1)
+        .find(|a| !a.starts_with("--"))
+        .map(Path::new)
+        .unwrap_or(Path::new("."));
     match command {
         "new" => project::create(
             &sdk()?,
@@ -57,7 +63,12 @@ fn execute(args: &[String]) -> Fallible<Value> {
             Ok(serde_json::to_value(p)?)
         }
         "generate" | "build" | "test" => {
-            let mut builder = build::Builder::new(&sdk()?, dir, command == "test")?;
+            let mut builder = build::Builder::new(
+                &sdk()?,
+                dir,
+                command == "test",
+                args.iter().any(|v| v == "--protected-dev"),
+            )?;
             builder.generate()?;
             if command == "generate" {
                 return Ok(json!({"output":builder.out}));

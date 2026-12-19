@@ -436,6 +436,7 @@ impl Project {
         if payload + bytes > u64::from(h.ram_bytes) {
             return Err(error("SS326", "connections", "message storage exceeds RAM"));
         }
+        self.partitions()?;
         let mut commands = BTreeSet::new();
         for cmd in &s.commands {
             if !s.apps.iter().any(|a| a.name == cmd.app)
@@ -451,5 +452,76 @@ impl Project {
             }
         }
         Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Partition {
+    pub app: String,
+    pub flash: u32,
+    pub flash_bytes: u32,
+    pub ram: u32,
+    pub ram_bytes: u32,
+    pub stacks: Vec<u32>,
+}
+impl Project {
+    pub fn partitions(&self) -> Result<Vec<Partition>, Diagnostic> {
+        if !self.system.kernel.mpu {
+            return Ok(Vec::new());
+        }
+        if self.system.build.lto {
+            return Err(error(
+                "SS404",
+                "build.lto",
+                "isolated application linking does not support LTO",
+            ));
+        }
+        let mut flash = 0x0800_0000 + self.hardware.flash_bytes;
+        let mut ram = 0x2000_0000 + self.hardware.ram_bytes;
+        let mut result = Vec::new();
+        for (i, app) in self.system.apps.iter().enumerate() {
+            let f = app.flash_bytes;
+            let r = app.ram_bytes;
+            let issue = || {
+                error("SS405",format!("apps[{i}]"),"MPU partition must be static, power of two, fit the target and leave kernel space")
+            };
+            if app.dynamic.is_some()
+                || f < 1024
+                || r < 1024
+                || !f.is_power_of_two()
+                || !r.is_power_of_two()
+            {
+                return Err(issue());
+            }
+            flash = flash.checked_sub(f).ok_or_else(issue)? & !(f - 1);
+            ram = ram.checked_sub(r).ok_or_else(issue)? & !(r - 1);
+            if flash < 0x0800_4000 || ram < 0x2000_6000 {
+                return Err(issue());
+            }
+            let mut high = ram + r;
+            let mut stacks = Vec::new();
+            for t in &app.threads {
+                if !t.stack_bytes.is_multiple_of(32)
+                    || t.stack_bytes < 512
+                    || t.stack_bytes > high - ram
+                {
+                    return Err(issue());
+                }
+                high -= t.stack_bytes;
+                stacks.push(high);
+            }
+            if high - ram < 32 {
+                return Err(issue());
+            }
+            result.push(Partition {
+                app: app.name.clone(),
+                flash,
+                flash_bytes: f,
+                ram,
+                ram_bytes: r,
+                stacks,
+            });
+        }
+        Ok(result)
     }
 }
