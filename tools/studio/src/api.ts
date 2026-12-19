@@ -31,6 +31,7 @@ export type Ipc = {
   name: string
   kind: string
   members?: string[]
+  block_bytes?: number
   capacity: number
   initial: number
   recursive: boolean

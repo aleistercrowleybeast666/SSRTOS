@@ -114,6 +114,8 @@ impl Runtime {
                 }
                 #[cfg(ss_dma)]
                 self.cancel_dma(t.app, Some(id as u8))?;
+                #[cfg(ss_pool)]
+                self.ipc.revoke_blocks(t.app, id as u8)?;
                 if self.core.thread(id as u8)?.state() != ss_kernel::State::Dormant {
                     self.core.remove(id as u8)?;
                 }

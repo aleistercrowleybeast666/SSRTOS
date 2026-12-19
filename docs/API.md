@@ -52,9 +52,23 @@
 
 `ss::comm::{write_stream, read_stream, send_message, receive_message, wait_set}` 对应这五个入口。Rust 发送包装器通过 256 B 栈数组中转，支持只读常量。接收者提供栈上的可变切片。`MessageReceiveResult` 区分 `Received(n)`、`TooSmall { required }` 和 `Failed(error)`。
 
-等待集按 `members` 顺序返回位图，最低位对应第一项。信号量有令牌、队列非空、事件存在任意置位、流有字节、消息有完整记录时可读。直接交接和事件消费优先。一次提交唤醒全部符合条件的等待者，唤醒时只提供快照，不预留资源。竞争读取仍可能返回 EMPTY 或 WOULD_BLOCK，需要用剩余超时重试。取消或超时后不可把旧位图当成可读承诺。
+等待集按 `members` 顺序返回位图，最低位对应第一项。信号量有令牌、队列非空、事件存在任意置位、流有字节、消息有完整记录或池中有发给当前线程的块时可读。直接交接和事件消费优先。一次提交唤醒全部符合条件的等待者，唤醒时只提供快照，不预留资源。竞争读取仍可能返回 EMPTY 或 WOULD_BLOCK，需要用剩余超时重试。取消或超时后不可把旧位图当成可读承诺。
 
-B 为传输长度，S 为最长成员数，N 为线程总数。配置等待集后，每次信号量释放、队列发送、事件发布和字节写入还需要 O(N·S) 的最坏扫描。实现限制 N 和 S 各不大于 32。评估关中断开销时需包含扫描、等待者唤醒、上下文切换和拷贝成本。现有周期样例不能替代本工程的费用测量。
+B 为传输长度，S 为最长成员数，N 为线程总数。配置等待集后，每次信号量释放、队列发送、事件发布、字节写入和块转交还需要 O(N·(S+P)) 的最坏扫描。P 是成员池的总块数，未启用池时为零。实现限制 N 和 S 各不大于 32。评估关中断开销时需包含扫描、等待者唤醒、上下文切换和拷贝成本。现有周期样例不能替代本工程的费用测量。
+
+### 固定块池与零拷贝交接
+
+[SsBlockHandle](../sdk/c/include/ss_comm.h) 包含两个 u16 字段 slot、owner 和两个 u32 字段 generation_lo、generation_hi，占 12 B。它与 8 B 通用 SsHandle 不可互换。句柄、视图记录放在当前活动栈的不同对齐位置。下表所有调用都是线程专用的非阻塞入口，投递可能导致更高优先级线程立即运行。
+
+|入口|参数与行为|
+|---|---|
+|ss_comm_pool_acquire_try|池 ID、句柄输出。取得空闲块并清零。无可用槽返回 EXHAUSTED|
+|ss_comm_pool_view|池 ID、句柄指针、SsBlockView 输出。成功返回当前持有的可写 data 及字节数 len|
+|ss_comm_pool_send_try|池 ID、句柄指针、接收线程 ID。成功后立即放弃原指针和句柄。接收人已退出返回 STATE|
+|ss_comm_pool_receive_try|池 ID、句柄输出。领取发给自己的最早交付。没有待领块返回 EMPTY|
+|ss_comm_pool_release|池 ID、句柄指针。清零并归还，过期或重复归还返回 STALE|
+
+跨应用、伪造所有者或地址不合法返回 DENIED。槽不在指定池内、目标线程号不存在或对象类型错误返回 INVALID。代数、状态不匹配返回 STALE。应用中生成的 `SS_THREAD_入口名` 和 Rust `THREAD_入口名` 常量使用大写。Rust 通过 `ss::comm::Block::acquire` 和 `Block::receive` 取得块，用 `bytes_mut` 访问临时可变切片，用 `send` 或 `release` 结束持有期。Drop 自动尝试归还尚未交付的块。见[生命周期、复杂度与信任边界](BLOCKS.md)。
 
 ### Rust 固定容量组件
 

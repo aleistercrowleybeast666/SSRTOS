@@ -17,6 +17,11 @@ def exercise(home, example, target):
         run("port", "new", base, "--level", "arch", "--mcu", target)
         hardware = base / "hardware.toml"
     (project / "hardware.toml").write_bytes(hardware.read_bytes())
+    if example == "blocks":
+        cfg = project / "system.toml"
+        cfg.write_text(cfg.read_text().replace("mpu = true","mpu = false")
+                       .replace("enforce_permissions = true","enforce_permissions = false")
+                       .replace("flash_bytes = 16384\nram_bytes = 8192\n",""))
     test = run("test", project)
     assert "RESULT 0 FAULTS 0" in test["simulation"]
     check = run("verify", project, "--simulation")

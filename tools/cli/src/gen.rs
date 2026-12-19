@@ -11,6 +11,7 @@ pub(super) fn ipc_features(p: &Project) -> impl Iterator<Item = &'static str> + 
         (IpcKind::Stream, "ss_stream"),
         (IpcKind::Message, "ss_message"),
         (IpcKind::WaitSet, "ss_waitset"),
+        (IpcKind::Pool, "ss_pool"),
     ]
     .into_iter()
     .filter_map(|(kind, name)| {
@@ -32,6 +33,9 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
     let mut members = Vec::<u8>::new();
     let (mut m, mut s, mut q, mut ev, mut words, mut total) = (0u32, 0u32, 0u32, 0u32, 0u32, 0u32);
     let (mut rings, mut bytes) = (0u32, 0u32);
+    let mut blocks = 0u32;
+    let mut regions = String::new();
+    let mut bases = String::new();
     for (ai, app) in p.system.apps.iter().enumerate() {
         let dir = out.join(format!("app_{ai}"));
         fs::create_dir_all(&dir)?;
@@ -39,6 +43,7 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
             String::from("#ifndef __SS_CONFIG_H\n#define __SS_CONFIG_H\n#include <stdint.h>\n");
         let mut rust = String::new();
         let first = total;
+        let mut payload = 0u32;
         for obj in &app.ipc {
             let name = obj.name.to_ascii_uppercase();
             header += &format!("#define SS_IPC_{name} UINT16_C({total})\n");
@@ -73,6 +78,14 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
                     rings += 1;
                     (rings - 1, start)
                 }
+                IpcKind::Pool => {
+                    let span = obj.block_bytes.ok_or("SS322 missing block_bytes")?;
+                    flags = u8::try_from(span / 4 - 1)?;
+                    let start = (blocks, payload);
+                    blocks += u32::from(cap);
+                    payload += u32::from(cap) * u32::from(span);
+                    start
+                }
                 IpcKind::WaitSet => {
                     let start = members.len() as u32;
                     cap = u16::try_from(obj.members.len())?;
@@ -90,6 +103,12 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
             table+=&format!("ipc::Def{{owner:{ai},kind:ipc::Kind::{:?},flags:{flags},slot:{index},offset:{offset},capacity:{cap},policy:ss_comm::Overflow::{:?}}},\n",obj.kind,obj.overflow);
             total += 1;
         }
+        if payload != 0 {
+            regions += &format!("extern \"C\" {{ static mut __a{ai}_pool:[u8;{payload}]; }}\n");
+            bases += &format!("ipc::Base(core::ptr::addr_of_mut!(__a{ai}_pool).cast()),");
+        } else {
+            bases += "ipc::Base(core::ptr::null_mut()),";
+        }
         header += "#endif\n";
         fs::write(dir.join("ss_config.h"), header)?;
         fs::write(dir.join("config.rs"), rust)?;
@@ -98,8 +117,15 @@ pub fn ipc(p: &Project, out: &Path) -> Fallible<String> {
         return Ok(String::new());
     }
     let sources = members.len();
+    if blocks != 0 {
+        let apps = p.system.apps.len();
+        regions += &format!(
+            "const IPC_BLOCKS:usize={blocks};\nstatic POOL_BASE:[ipc::Base;{apps}]=[{bases}];\n"
+        );
+    }
     Ok(format!(
         "
+{regions}
 const IPC_LOCKS:usize={m};
 const IPC_SEMS:usize={s};
 const IPC_EVENTS:usize={ev};

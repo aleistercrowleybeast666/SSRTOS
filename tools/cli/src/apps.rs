@@ -68,8 +68,23 @@ pub fn tables(p: &Project) -> String {
 }
 
 pub fn layout(p: &Project, script: String) -> String {
-    if !lifecycle(p) || p.system.kernel.mpu {
+    if p.system.kernel.mpu {
         return script;
+    }
+    // Reserve the prefix in one linked image even if the compiler combines
+    // application objects under LTO. The kernel scrubs blocks on revocation.
+    let mut pools = String::new();
+    for (i, app) in p.system.apps.iter().enumerate() {
+        let bytes = app.pool_bytes();
+        if bytes != 0 {
+            pools += &format!(" __a{i}_pool = .; . += {bytes}; __a{i}_pool_end = .;\n");
+        }
+    }
+    if !lifecycle(p) {
+        if pools.is_empty() {
+            return script;
+        }
+        return script.replace("__bss_start = .;", &format!("__bss_start = .;\n{pools}"));
     }
     let mut data = String::new();
     let mut bss = String::new();
@@ -84,7 +99,10 @@ pub fn layout(p: &Project, script: String) -> String {
     }
     script
         .replace("__data_start = .;", &format!("__data_start = .;\n{data}"))
-        .replace("__bss_start = .;", &format!("__bss_start = .;\n{bss}"))
+        .replace(
+            "__bss_start = .;",
+            &format!("__bss_start = .;\n{pools}{bss}"),
+        )
         + &symbols
 }
 
@@ -99,6 +117,15 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
             c += &format!("#define SS_{n} UINT16_C({value})\n");
             rust += &format!("pub const {n}:u16={value};\n");
         };
+        if a.pool_bytes() > 0 {
+            let first = p.system.apps[..i]
+                .iter()
+                .map(|app| app.threads.len())
+                .sum::<usize>();
+            for (local, thread) in a.threads.iter().enumerate() {
+                constant("THREAD", &thread.entry, first + local);
+            }
+        }
         for (pi, port) in a.ports.iter().enumerate() {
             constant("PORT", &port.name, pi);
         }

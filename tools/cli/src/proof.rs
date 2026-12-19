@@ -58,6 +58,126 @@ fn transport(c: Channel) -> u8 {
         Channel::Buffer => 6,
     }
 }
+/// Ground obligations for the statically emitted, owner-local tables. The
+/// ELF checker separately decodes the actual addresses and numeric offsets.
+fn communication(f: &mut Facts, p: &Project, partitions: &[ss_config::Partition]) -> Fallible<()> {
+    use ss_config::IpcKind::*;
+    let apps = &p.system.apps;
+    let total = apps.iter().map(|a| a.ipc.len()).sum::<usize>();
+    if total == 0 {
+        return Ok(());
+    }
+    let mut first = 0usize;
+    let mut slots = 0u64;
+    let mut bytes = 0u64;
+    let mut rings = 0usize;
+    let mut words = 0u64;
+    let mut source_count = 0usize;
+    let mut member_words = 0usize;
+    let available = p.hardware.ram_bytes;
+    let count = apps.len();
+    for (ai, app) in apps.iter().enumerate() {
+        let stop = first + app.ipc.len();
+        let mut payload = 0u64;
+        for (local, obj) in app.ipc.iter().enumerate() {
+            let id = first + local;
+            f.add("IpcOwners", format!("{ai} < {count} ∧ {first} ≤ {id} ∧ {id} < {stop} ∧ {stop} ≤ {total} ∧ {total} ≤ 256"));
+            let cap = u64::from(obj.capacity);
+            match obj.kind {
+                Semaphore => f.add(
+                    "Semaphore",
+                    format!("{} ≤ {cap} ∧ 0 < {cap} ∧ {cap} ≤ 65535", obj.initial),
+                ),
+                Mutex => f.add(
+                    "Mutex",
+                    format!("{} < 32 ∧ {cap} = 0", obj.ceiling.unwrap_or(0)),
+                ),
+                Event => f.add("Event", format!("{cap} = 0")),
+                Queue => {
+                    f.add(
+                        "Queue",
+                        format!("0 < {cap} ∧ {cap} ≤ 65535 ∧ ({words} + {cap}) * 4 ≤ {available}"),
+                    );
+                    words += cap;
+                }
+                Message | Stream => {
+                    let min = if obj.kind == Message { 3 } else { 1 };
+                    f.add("ByteRings", format!("{min} ≤ {cap} ∧ {cap} ≤ 65535 ∧ {bytes} + {cap} ≤ {available} ∧ {rings} < {total}"));
+                    rings += 1;
+                    bytes += cap;
+                }
+                WaitSet => {
+                    let size = obj.members.len();
+                    let mut ids = Vec::new();
+                    for (bit, name) in obj.members.iter().enumerate() {
+                        let (index, item) = app
+                            .ipc
+                            .iter()
+                            .enumerate()
+                            .find(|(_, item)| item.name == *name)
+                            .ok_or("SS422 missing wait set source")?;
+                        let source = first + index;
+                        let readable = matches!(
+                            item.kind,
+                            Semaphore | Queue | Event | Stream | Message | Pool
+                        );
+                        f.add("WaitMembers",format!("{bit} < {size} ∧ {first} ≤ {source} ∧ {source} < {stop} ∧ {source} ≠ {id} ∧ {readable} = true"));
+                        ids.push(source);
+                    }
+                    f.add("WaitSets",format!("0 < {size} ∧ {size} ≤ 32 ∧ {source_count} + {size} ≤ 8192 ∧ ({ids:?} : List Nat).Nodup"));
+                    source_count += size;
+                    member_words += 1;
+                }
+                Pool => {
+                    let stride = u64::from(obj.block_bytes.ok_or("SS422 missing pool stride")?);
+                    let code = stride / 4 - 1;
+                    f.add("BlockSlots",format!("0 < {cap} ∧ {slots} + {cap} ≤ 256 ∧ {code} ≤ 255 ∧ {stride} = ({code}+1) * 4"));
+                    f.add("BlockStorage",format!("{payload} % 4 = 0 ∧ {payload} + {cap} * {stride} ≤ {} ∧ {} ≤ {available}",app.pool_bytes(),app.pool_bytes()));
+                    payload += cap * stride;
+                    slots += cap;
+                }
+            }
+        }
+        if payload > 0 {
+            let stacks = app
+                .threads
+                .iter()
+                .map(|t| u64::from(t.stack_bytes))
+                .sum::<u64>();
+            let dynamic = app.dynamic.as_ref().map_or(0, |d| d.total_bytes);
+            let limit = if app.ram_bytes == 0 {
+                available
+            } else {
+                app.ram_bytes
+            };
+            f.add(
+                "PrivateBlocks",
+                format!(
+                    "{payload} = {} ∧ {payload} + {stacks} + {dynamic} ≤ {limit}",
+                    app.pool_bytes()
+                ),
+            );
+            if let Some(part) = partitions.get(ai) {
+                let high = part
+                    .stacks
+                    .iter()
+                    .min()
+                    .ok_or("SS422 missing stack boundary")?;
+                f.add(
+                    "PartitionCapacity",
+                    format!(
+                        "{} + {payload} ≤ {high} ∧ {high} ≤ {} + {}",
+                        part.ram, part.ram, part.ram_bytes
+                    ),
+                );
+            }
+        }
+        first = stop;
+    }
+    f.add("IpcCapacity",format!("{first} = {total} ∧ {slots} ≤ 256 ∧ {bytes} + 4 * {words} ≤ {available} ∧ {source_count} ≤ 32 * {member_words}"));
+    Ok(())
+}
+
 fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     let s = &p.system;
     let k = &s.kernel;
@@ -94,6 +214,7 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     let mut high_flash = map.flash + h.flash_bytes;
     let mut high_ram = map.ram + h.ram_bytes;
     let partitions = p.partitions_for(sim)?;
+    communication(&mut f, p, &partitions)?;
     if protected {
         f.add(
             "Fixed",
@@ -388,6 +509,18 @@ pub(super) fn model(root: &std::path::Path, id: &str) -> Fallible<String> {
 
 fn evidence_source(root: &std::path::Path, p: &Project, facts: &Facts) -> Fallible<String> {
     let mut source = model(root, "SSProof")? + &facts.source();
+    for (needed, file) in [
+        (facts.groups.contains_key("BlockSlots"), "SSBlocks"),
+        (
+            facts.groups.contains_key("ByteRings") || facts.groups.contains_key("WaitSets"),
+            "SSBuffers",
+        ),
+    ] {
+        if needed {
+            let extra = model(root, file)?;
+            source.push_str(extra.trim_start_matches("import Std\n"));
+        }
+    }
     let timing = crate::realtime::certificate(p, &analysis::timing(p))?;
     if !timing.text.is_empty() {
         let rt = model(root, "SSRealtime")?;

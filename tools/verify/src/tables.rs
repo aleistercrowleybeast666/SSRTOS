@@ -46,6 +46,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (lifecycle(p), 48, 53),
         (s.kernel.mpu, 60, 61),
         (timed(p), 64, 65),
+        (selected(IpcKind::Pool), 70, 74),
         (driver(p), 80, 95),
         (p.hardware.devices.iter().any(|d| d.dma.is_some()), 96, 97),
         (
@@ -291,10 +292,17 @@ fn verify_ipc(p: &Project, image: &Image<'_>) -> Result<()> {
         .map(|o| o.members.len())
         .sum::<usize>();
     let sources = image.table("IPC_MEMBERS", count)?;
+    let pooled = apps
+        .iter()
+        .flat_map(|a| &a.ipc)
+        .any(|o| o.kind == IpcKind::Pool);
+    let bases = image.table("POOL_BASE", if pooled { apps.len() * 4 } else { 0 })?;
+    let mut block_slot = 0u32;
     let mut slot = [0u32; 5];
     let (mut word_offset, mut byte_offset, mut member) = (0u32, 0u32, 0usize);
     let mut first = 0;
     for (owner, app) in apps.iter().enumerate() {
+        let mut payload = 0u32;
         for (local, obj) in app.ipc.iter().enumerate() {
             let row = &entries[(first + local) * 16..][..16];
             let mut meta = 0;
@@ -318,6 +326,13 @@ fn verify_ipc(p: &Project, image: &Image<'_>) -> Result<()> {
                         byte_offset - capacity,
                     )
                 }
+                IpcKind::Pool => {
+                    let stride = obj.block_bytes.ok_or("missing block size")?;
+                    let offset = payload;
+                    payload += capacity * u32::from(stride);
+                    meta = u8::try_from(stride / 4 - 1)?;
+                    (7, None, offset)
+                }
                 IpcKind::WaitSet => {
                     let start = member;
                     for name in &obj.members {
@@ -333,7 +348,10 @@ fn verify_ipc(p: &Project, image: &Image<'_>) -> Result<()> {
                     (6, None, start as u32)
                 }
             };
-            let index = if let Some(g) = group {
+            let index = if obj.kind == IpcKind::Pool {
+                block_slot += capacity;
+                block_slot - capacity
+            } else if let Some(g) = group {
                 slot[g] += 1;
                 slot[g] - 1
             } else {
@@ -352,6 +370,14 @@ fn verify_ipc(p: &Project, image: &Image<'_>) -> Result<()> {
                     && word(row, 12) == offset,
                 "IPC descriptor mismatch",
             )?;
+        }
+        if pooled {
+            let base = if payload == 0 {
+                0
+            } else {
+                image.symbol(&format!("__a{owner}_pool"))?
+            };
+            check(word(bases, owner * 4) == base, "block pool base mismatch")?;
         }
         first += app.ipc.len();
     }

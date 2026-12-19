@@ -266,6 +266,7 @@ impl Project {
         let mut count = 0;
         let mut used = BTreeMap::new();
         let mut ipc_count = 0;
+        let mut block_count = 0u64;
         let mut allocations = 0usize;
         let mut dyn_objects = 0usize;
         for (i, a) in s.apps.iter().enumerate() {
@@ -369,6 +370,7 @@ impl Project {
                 count += usize::from(d.threads);
             }
             let mut stacks = 0u64;
+            let mut recipients = BTreeSet::new();
             for (j, t) in a.threads.iter().enumerate() {
                 let path = format!("{field}.threads[{j}]");
                 if t.priority >= 32 {
@@ -392,7 +394,10 @@ impl Project {
                         "stack must be at least 256 B and 8-byte aligned",
                     ));
                 }
-                if !identifier(&t.entry) || !entries.insert(&t.entry) {
+                if !identifier(&t.entry)
+                    || !entries.insert(&t.entry)
+                    || (a.pool_bytes() > 0 && !recipients.insert(t.entry.to_ascii_uppercase()))
+                {
                     return Err(error(
                         "SS312",
                         format!("{path}.entry"),
@@ -415,7 +420,9 @@ impl Project {
                 count += 1;
                 stacks += u64::from(t.stack_bytes);
             }
-            let min = stacks + u64::from(a.dynamic.as_ref().map_or(0, |d| d.total_bytes));
+            let min = stacks
+                + a.pool_bytes()
+                + u64::from(a.dynamic.as_ref().map_or(0, |d| d.total_bytes));
             if a.ram_bytes > 0 && u64::from(a.ram_bytes) < min {
                 return Err(error("SS314", field, "stacks/pools exceed application RAM"));
             }
@@ -449,6 +456,15 @@ impl Project {
                     IpcKind::Semaphore => obj.capacity > 0 && obj.initial <= obj.capacity,
                     IpcKind::Queue | IpcKind::Stream => obj.capacity > 0 && obj.initial == 0,
                     IpcKind::Message => obj.capacity >= 3 && obj.initial == 0,
+                    IpcKind::Pool => {
+                        block_count += u64::from(obj.capacity);
+                        obj.initial == 0
+                            && obj.capacity > 0
+                            && block_count <= 256
+                            && obj
+                                .block_bytes
+                                .is_some_and(|n| (4..=1024).contains(&n) && n.is_multiple_of(4))
+                    }
                     IpcKind::WaitSet => {
                         let mut seen = BTreeSet::new();
                         obj.initial == 0
@@ -465,13 +481,18 @@ impl Project {
                                                     | IpcKind::Event
                                                     | IpcKind::Stream
                                                     | IpcKind::Message
+                                                    | IpcKind::Pool
                                             )
                                     })
                             })
                     }
                     IpcKind::Mutex | IpcKind::Event => obj.capacity == 0 && obj.initial == 0,
                 };
+                if !valid && obj.kind == IpcKind::Pool {
+                    return Err(error("SS322",format!("{field}.ipc[{j}]"),"Pool needs 1..256 slots, total <= 256, block_bytes 4..1024 aligned to 4 and initial=0"));
+                }
                 if !valid
+                    || (obj.kind != IpcKind::Pool && obj.block_bytes.is_some())
                     || ipc_count > 256
                     || (obj.kind != IpcKind::WaitSet && !obj.members.is_empty())
                     || !identifier(&obj.name)

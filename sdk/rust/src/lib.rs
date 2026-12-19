@@ -99,7 +99,10 @@ pub fn take() -> Option<core::num::NonZeroU32> {
     core::num::NonZeroU32::new(unsafe { ss_comm_notify_take_try() })
 }
 
+mod block;
+
 pub mod comm {
+    pub use super::block::Block;
     use super::{checked, Result};
     extern "C" {
         fn ss_comm_semaphore_take(id: u16, timeout: u32) -> i32;

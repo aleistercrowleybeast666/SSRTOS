@@ -287,6 +287,9 @@ pub struct Ipc {
     /// Ordered, app-local readiness sources. Position i maps to bit i.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub members: Vec<String>,
+    /// App-private block payload in bytes. Required only for Pool.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_bytes: Option<u16>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -298,6 +301,18 @@ pub enum IpcKind {
     Stream,
     Message,
     WaitSet,
+    Pool,
+}
+
+impl Application {
+    /// Excludes kernel records. Each block is a multiple of four bytes.
+    pub fn pool_bytes(&self) -> u64 {
+        self.ipc
+            .iter()
+            .filter(|o| o.kind == IpcKind::Pool)
+            .map(|o| u64::from(o.capacity) * u64::from(o.block_bytes.unwrap_or(0)))
+            .sum()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

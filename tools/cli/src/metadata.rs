@@ -21,6 +21,7 @@ pub fn tables(p: &Project, simulation: bool, mut code: String) -> Fallible<Strin
         "THREADS",
         "IPC",
         "IPC_MEMBERS",
+        "POOL_BASE",
         "CONTROL",
         "REGIONS",
         "STACK_BASE",

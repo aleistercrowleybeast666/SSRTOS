@@ -246,7 +246,14 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     symbol = "ss_dma_staging" if test == "bench_dma" else "s_bench_report"
     if test == "bench_frames":
         symbol = "s_frames_report"
-    if test == "bench_realtime":
+    if test == "bench_blocks":
+        if image is None or out is None:
+            raise ValueError("missing block pool identity")
+        address = application_symbol(out, elf.parent, image, "exchange", "s_blocks_report", words * 4)
+        app, = image["applications"]
+        if app.get("ipc_pool_payload") != 208 or address < app["ipc_pool_base"] + 208:
+            raise ValueError("unexpected private block pool layout")
+    elif test == "bench_realtime":
         if image is None or out is None:
             raise ValueError("missing real-time application identity")
         address = application_symbol(out, elf.parent, image, "control", symbol, words * 4)
@@ -259,7 +266,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     if test == "bench_dma" and (address != image["dma_staging"]["address"] or address % 32
             or (model == "STM32H743ZIT6" and int(info["ccr"], 16) & 0x30000 != 0x30000)):
         raise ValueError("DMA region or H743 cache configuration mismatch")
-    expected = {"bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
+    expected = {"bench_blocks": (0x5353424c, 255), "bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
                 "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
                 "bench_fdcan": (0x53534631, 0x7ffff)}[test]
     per_ms = 64000 if part.part == 0xc27 else 16000
@@ -280,6 +287,12 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                     info.update(period_ticks=40, tick_hz=500, jobs_per_frame=2, sampled_deadline_misses=0,
                                 sampled_exhaustions=0, physical_wcet_proven=False)
                     sample.update(sequence=work)
+                elif test == "bench_blocks":
+                    if work != (3 * count) & 0xffffffff or tick < count - 1:
+                        raise ValueError("unexpected completed block count")
+                    sample.update(returned_blocks=work)
+                    info.update(languages=["C","Rust"], bytes_per_block=64, private_pool_bytes=208,
+                                checked_addresses=True, generation_checks=True, mpu=True)
                 elif test == "bench_frames":
                     if work != 31 or count < 5 or tick < count:
                         raise ValueError("mixed IPC report missing completed sources or ticks")
@@ -338,7 +351,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                 else:
                     sample.update(work=work)
                 complete.append(sample)
-        if not complete or (not halt_check and test in ("bench_dma", "bench_core", "bench_frames") and len(complete) < 2):
+        if not complete or (not halt_check and test in ("bench_dma", "bench_core", "bench_frames", "bench_blocks") and len(complete) < 2):
             raise ValueError(f"insufficient coherent status samples {rows}")
         if not halt_check:
             info.setdefault("coherent_samples", []).append(len(complete))

@@ -39,6 +39,32 @@ SsResult ss_comm_message_receive_try(SsId object, uint8_t *data, uint32_t len, u
  * Recheck the object on use. Another thread may already have consumed it. */
 SsResult ss_comm_waitset_wait(SsId object, uint32_t *ready, SsTick timeout);
 
+/* Block tokens are three aligned words. Keep both generation words
+ * unchanged. A lease never survives a reset of the processor. */
+typedef struct
+{
+    SsId slot;
+    SsId owner;
+    uint32_t generation_lo;
+    uint32_t generation_hi;
+} SsBlockHandle;
+
+/* Kernel-managed, app-local block ownership. Handle and view records must
+ * be distinct stack objects. Use data only while the calling thread owns
+ * this exact generation. Never retain or dereference a view after a
+ * successful send, release or revocation. Payloads are not DMA buffers. */
+typedef struct
+{
+    uint8_t *data;
+    uint32_t len;
+} SsBlockView;
+
+SsResult ss_comm_pool_acquire_try(SsId object, SsBlockHandle *lease);
+SsResult ss_comm_pool_view(SsId object, const SsBlockHandle *lease, SsBlockView *view);
+SsResult ss_comm_pool_send_try(SsId object, const SsBlockHandle *lease, SsId target);
+SsResult ss_comm_pool_receive_try(SsId object, SsBlockHandle *lease);
+SsResult ss_comm_pool_release(SsId object, const SsBlockHandle *lease);
+
 #ifdef __cplusplus
 }
 #endif

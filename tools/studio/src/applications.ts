@@ -214,7 +214,7 @@ function ports(app: App) {
 function waitSources(app: App, object: Ipc) {
   const members = object.members ?? []
   const available = app.ipc
-    .filter((o) => ['Semaphore', 'Queue', 'Event', 'Stream', 'Message'].includes(o.kind))
+    .filter((o) => ['Semaphore', 'Queue', 'Event', 'Stream', 'Message', 'Pool'].includes(o.kind))
     .map((o) => o.name)
   const choices = [...new Set([...available, ...members])]
   return stack(
@@ -223,7 +223,7 @@ function waitSources(app: App, object: Ipc) {
       ? checks(members, choices, false, () => {
           object.members = [...members]
         })
-      : blank('先添加信号量、队列、事件、字节流或消息。'),
+      : blank('先添加信号量、队列、事件、字节流、消息或块池。'),
     row(
       ...members.map((name, bit) => tag(`位 ${bit} · ${name}`, available.includes(name) ? '' : 'warn')),
     ),
@@ -258,6 +258,7 @@ function communication(app: App) {
                   ? 64
                   : 1,
               members: kind === 'WaitSet' ? [] : undefined,
+              block_bytes: kind === 'Pool' ? 64 : undefined,
               initial: 0,
               recursive: false,
               ceiling: null,
@@ -277,25 +278,41 @@ function communication(app: App) {
             ? ''
             : o.kind === 'WaitSet'
               ? waitSources(app, o)
-              : ['Stream', 'Message'].includes(o.kind)
-                ? grid(
-                    field('字节容量', o, 'capacity', {
-                      unit: 'B',
-                      min: o.kind === 'Message' ? 3 : 1,
-                      max: 65535,
-                    }),
+              : o.kind === 'Pool'
+                ? stack(
+                    grid(
+                      field('数据块数量', o, 'capacity', { min: 1, max: 256, render: true }),
+                      field('每块大小', o, 'block_bytes', {
+                        type: 'number',
+                        unit: 'B',
+                        min: 4,
+                        max: 1024,
+                        render: true,
+                      }),
+                    ),
                     note(
-                      o.kind === 'Message'
-                        ? '每条消息额外占 2 B。空间不足时保留原队列。'
-                        : '单次最多传输 256 B，调用方处理剩余字节。',
+                      `应用数据区 ${bytes(o.capacity * (o.block_bytes ?? 0))}。块大小按 4 B 对齐，系统最多 256 块。等待集只报告投递给当前线程的块。`,
                     ),
                   )
-                : grid(
-                    field('容量', o, 'capacity'),
-                    o.kind === 'Semaphore'
-                      ? field('初始令牌', o, 'initial')
-                      : field('溢出策略', o, 'overflow', { choices: enumValues('Overflow') }),
-                  )
+                : ['Stream', 'Message'].includes(o.kind)
+                  ? grid(
+                      field('字节容量', o, 'capacity', {
+                        unit: 'B',
+                        min: o.kind === 'Message' ? 3 : 1,
+                        max: 65535,
+                      }),
+                      note(
+                        o.kind === 'Message'
+                          ? '每条消息额外占 2 B。空间不足时保留原队列。'
+                          : '单次最多传输 256 B，调用方处理剩余字节。',
+                      ),
+                    )
+                  : grid(
+                      field('容量', o, 'capacity'),
+                      o.kind === 'Semaphore'
+                        ? field('初始令牌', o, 'initial')
+                        : field('溢出策略', o, 'overflow', { choices: enumValues('Overflow') }),
+                    )
       }
     </div>`,
       ),

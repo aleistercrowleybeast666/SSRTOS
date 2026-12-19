@@ -89,7 +89,7 @@ struct Context {
     #[cfg(ss_shell)]
     peak: usize,
     #[cfg(any(
-        ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset
+        ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset, ss_pool
     ))]
     user_sp: usize,
 }
@@ -104,7 +104,7 @@ impl Context {
         #[cfg(ss_shell)]
         peak: 0,
         #[cfg(any(
-            ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset
+            ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset, ss_pool
         ))]
         user_sp: 0,
     };
@@ -340,7 +340,7 @@ impl Runtime {
         }
     }
     #[cfg(any(
-        ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset
+        ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset, ss_pool
     ))]
     fn output_word(&self, id: usize, frame: usize, addr: usize) -> Ss {
         if addr & 3 == 0
@@ -403,6 +403,8 @@ impl Runtime {
                 self.cancel_dma(THREADS[id].app, Some(id as u8))?;
                 #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
+                #[cfg(ss_pool)]
+                self.ipc.revoke_blocks(THREADS[id].app, id as u8)?;
                 #[cfg(ss_dynamic)]
                 self.dynamic.on_exit(id, THREADS[id].app)?;
                 #[cfg(ss_time)]
@@ -429,6 +431,8 @@ impl Runtime {
             48..=53 => return self.control_call(frame, op, a, b),
             #[cfg(ss_dynamic)]
             32..=38 => return self.dynamic_call(frame, op, a, b),
+            #[cfg(ss_pool)]
+            70..=74 => return self.ipc_call(frame, op, a as usize, b),
             #[cfg(ss_ipc)]
             16..=30 => return self.ipc_call(frame, op, a as usize, b),
             _ => return Err(SsResult::Unsupported),
@@ -542,7 +546,7 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> Restore {
         fatal(0x102);
     }
     #[cfg(any(
-        ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset
+        ss_queue, ss_apps, ss_driver, ss_dynamic, ss_stream, ss_message, ss_waitset, ss_pool
     ))]
     {
         let alignment = (read(psp + 28) >> 9 & 1) as usize * 4;

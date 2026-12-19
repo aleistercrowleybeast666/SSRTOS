@@ -83,8 +83,11 @@ def main():
     run("python", "tests/host/cycles.py")
     run("python", "tests/host/service_matrix.py")
     run("python", "tests/host/ipc_matrix.py")
+    run("python", "tests/performance/ipc_report.py", "--check")
     run("python", "tests/host/byte_ipc.py")
+    run("python", "tests/host/block_ipc.py")
     run("python", "tests/host/communication_targets.py")
+    run("python", "tests/host/communication_targets.py", "--example", "blocks")
     run("python", "tests/performance/size_matrix.py")
     run("python", "tests/host/image_check.py")
     run("python", "tests/host/incremental.py")
@@ -101,7 +104,8 @@ def main():
         raise RuntimeError("unverified binary lacks development marker")
     image = ROOT / "examples/minimal/.ss/build/firmware.elf"
     symbols = run("arm-none-eabi-nm", image, capture_output=True, text=True).stdout
-    for name in ("ss_comm_stream_read_try", "ss_comm_message_send_try", "ss_comm_waitset_wait",
+    for name in ("ss_table_POOL_BASE", "ss_comm_pool_acquire_try", "ss_comm_pool_send_try",
+                 "ss_comm_stream_read_try", "ss_comm_message_send_try", "ss_comm_waitset_wait",
                  "ss_table_IPC_MEMBERS", "ss_comm_mutex_lock", "ss_comm_queue_send", "ss_comm_semaphore_take",
                  "ss_app_heap_allocate", "ss_comm_object_create", "ss_kernel_thread_create",
                  "ss_service_shell_query", "ss_service_log_write","ss_service_work_submit"):

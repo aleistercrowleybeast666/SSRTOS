@@ -409,14 +409,17 @@ export function analysis() {
               ]),
             ),
             image.applications.some(
-              (a: Json) => a.ipc_byte_payload || a.ipc_queue_payload || a.ipc_wait_sources,
+              (a: Json) =>
+                a.ipc_byte_payload || a.ipc_queue_payload || a.ipc_pool_payload || a.ipc_wait_sources,
             )
               ? table(
-                  ['应用', '队列数据', '字节流与消息', '等待集成员总数'],
+                  ['应用', '队列数据', '字节流与消息', '私有块池', '块池起点', '等待集成员总数'],
                   image.applications.map((a: Json) => [
                     esc(a.name),
                     bytes(a.ipc_queue_payload),
                     bytes(a.ipc_byte_payload),
+                    bytes(a.ipc_pool_payload),
+                    a.ipc_pool_base == null ? '—' : hex(a.ipc_pool_base),
                     esc(a.ipc_wait_sources),
                   ]),
                 )

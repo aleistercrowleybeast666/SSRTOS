@@ -84,6 +84,24 @@ pub struct Handle {
     pub generation: u32,
 }
 
+/// Dedicated 12-byte block transfer ABI. Both 32-bit words are required,
+/// including on targets without native 64-bit loads. Generic Handle is unchanged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(C)]
+pub struct BlockHandle {
+    pub slot: Id,
+    pub owner: Id,
+    pub generation_lo: u32,
+    pub generation_hi: u32,
+}
+
+impl BlockHandle {
+    pub const fn generation(self) -> u64 {
+        ((self.generation_hi as u64) << 32) | self.generation_lo as u64
+    }
+}
+const _: () = assert!(core::mem::size_of::<BlockHandle>() == 12);
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(C)]
 pub struct Region {

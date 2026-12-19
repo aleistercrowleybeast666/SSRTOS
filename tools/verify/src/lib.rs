@@ -190,6 +190,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let mut all_stacks = 0u32;
     let mut kernel_stacks = 256u32;
     let mut private_ram = 0u32;
+    let mut pool_offset = 0u32;
     for (i, a) in s.apps.iter().enumerate() {
         let dynamic_stacks = a.dynamic.as_ref().map_or(0, |d| d.stack_bytes);
         let stacks = dynamic_stacks + a.threads.iter().map(|t| t.stack_bytes).sum::<u32>();
@@ -199,6 +200,13 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "heap":a.dynamic.as_ref().map_or(0,|d|d.heap_bytes),"ipc_byte_payload":a.ipc.iter().filter(|o|matches!(o.kind,ss_config::IpcKind::Stream | ss_config::IpcKind::Message)).map(|o|u32::from(o.capacity)).sum::<u32>(),
             "ipc_wait_sources":a.ipc.iter().map(|o|o.members.len()).sum::<usize>(),"ipc_queue_payload":a.ipc.iter().filter(|o|o.kind==ss_config::IpcKind::Queue).map(|o|u32::from(o.capacity)*4).sum::<u32>(),
             "private_data_bss":null,"flash_image_bytes":null});
+        let payload = a
+            .ipc
+            .iter()
+            .filter(|o| o.kind == ss_config::IpcKind::Pool)
+            .map(|o| u32::from(o.capacity) * u32::from(o.block_bytes.unwrap_or(0)))
+            .sum::<u32>();
+        row["ipc_pool_payload"] = payload.into();
         if let Some(part) = parts.get(i) {
             let data_end = *part.stacks.iter().min().ok_or("missing MPU stack")?;
             let dir = out.join(format!("app_{i}"));
@@ -208,6 +216,19 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 part.flash..part.flash + part.flash_bytes,
                 part.ram..data_end,
             )?;
+            if payload != 0 {
+                let base = unit.blocks("__pool", 0, payload)?;
+                check(
+                    main.symbol(&format!("__a{i}_pool"))? == base
+                        && main.symbol(&format!("__a{i}_pool_end"))? == base + payload
+                        && base >= part.ram
+                        && base + payload <= data_end
+                        && unit.symbol("__bs")? == base
+                        && unit.symbol("__be")? >= base + payload,
+                    "private block pool does not match application BSS",
+                )?;
+                row["ipc_pool_base"] = base.into();
+            }
             let app_bin = fs::read(dir.join("app.bin"))?;
             check(
                 unit.expected == app_bin
@@ -253,6 +274,11 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             row["bin_sha256"] = hash(&app_bin).into();
             row["segments"] = json!(unit.spans);
         } else {
+            if payload != 0 {
+                let base = main.blocks(&format!("__a{i}_pool"), pool_offset, payload)?;
+                row["ipc_pool_base"] = base.into();
+                pool_offset += payload;
+            }
             kernel_stacks += stacks;
             for t in &a.threads {
                 let address = main.symbol(&t.entry)? | 1;

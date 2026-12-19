@@ -24,8 +24,9 @@ ipc = [
 - Semaphore 的 capacity 是 1 到 65535 个令牌，initial 默认 0。Mutex 可选 recursive 和优先级 ceiling。Event 是 32 位标志。
 - Queue 容量按 u32 项数计算，可选 reject、drop_oldest、block、fault。其他类型只接受默认 reject。
 - Stream 容量 1 至 65535 B。Message 容量 3 至 65535 B，包含每条 2 B 的小端长度前缀。单次读写最大 256 B。至少保留 258 B 才能装下一个最大消息。
-- WaitSet 按声明顺序为同应用的 Semaphore、Queue、Event、Stream 和 Message 编位。必须精确匹配 1 至 32 个不重复的名称。顺序影响 ABI，不能嵌套。等待集自身无读写容量。示例中 packet、raw 和 done 的掩码分别为 1、2、4。
-- 资源报告中 `ipc_queue_payload` 和 `ipc_byte_payload` 是预留数据字节数，`ipc_wait_sources` 是等待集累计成员数。内核控制信息另计，`ram.compiler_layout.ipc` 包含实际对象和存储。开启等待集后需要重新评估中断延迟。详见 [API](API.md)。
+- Pool 例如 `{ name = "slabs", kind = "Pool", capacity = 3, block_bytes = 64 }`。capacity 按块数计算，单池至少 1 块，系统最多 256 块。每块 4 至 1024 B，大小是 4 B 的倍数。应用内提供池时，各线程入口大写后仍须唯一。载荷计入所属应用的 RAM 配额。在报告中见 `ipc_pool_base` 和 `ipc_pool_payload`。[示例与内存布局](../examples/blocks)
+- WaitSet 按声明顺序为同应用的 Semaphore、Queue、Event、Stream、Message 和 Pool 编位。必须精确匹配 1 至 32 个不重复的名称。顺序影响 ABI，不能嵌套。等待集自身无读写容量。示例中 packet、raw 和 done 的掩码分别为 1、2、4。
+- 资源报告中 `ipc_queue_payload` 和 `ipc_byte_payload` 是预留数据字节数，`ipc_wait_sources` 是等待集累计成员数。内核控制信息另计，`ram.compiler_layout.ipc` 包含内核对象、队列与环形数据和块池控制记录。块池的数据另行放在应用可写内存。开启等待集后需要重新评估中断延迟。详见 [API](API.md)。
 
 [动态资源](../tests/simulation/dynamic/system.toml) 仅 Standard 可用。总额度至少覆盖 heap_bytes、stack_bytes、每个分配槽 24 B、每个对象槽 96 B 和每个动态线程 128 B。槽的估算是保守的额度检查，最终开销以实际 ELF 为准。线程栈均分，8 字节对齐。allocations 限制同时存活的私有堆分配次数。entries 是应用自己的候选入口。
 

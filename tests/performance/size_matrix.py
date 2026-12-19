@@ -108,6 +108,11 @@ CASES = {
     "Mutex": dict(app='ipc=[{name="lock",kind="Mutex"}]', field="ipc"),
     "Queue8": dict(app='ipc=[{name="words",kind="Queue",capacity=8}]', field="ipc"),
     "Events": dict(app='ipc=[{name="flags",kind="Event"}]', field="ipc"),
+    "Stream64": dict(app='ipc=[{name="data",kind="Stream",capacity=64}]',field="ipc"),
+    "Message64": dict(app='ipc=[{name="data",kind="Message",capacity=64}]',field="ipc"),
+    "Wait1": dict(base="Events",app='ipc=[{name="flags",kind="Event"},'
+                   '{name="watch",kind="WaitSet",members=["flags"]}]',field="ipc"),
+    "Pool4": dict(app='ipc=[{name="buffers",kind="Pool",capacity=4,block_bytes=64}]',field="ipc"),
     "Dynamic": dict(app='dynamic={heap_bytes=128,allocations=4,threads=0,stack_bytes=0,objects=2,total_bytes=512}',
                     field="dynamic_metadata"),
     "DynamicThread": dict(base="Dynamic", worker=True, field="dynamic_metadata",
@@ -200,6 +205,12 @@ def measure(case):
             assert not info["cycle_trace"]
         if case in ("Semaphore", "Mutex", "Queue8", "Events"):
             assert layout["ipc"] == dict(Semaphore=4, Mutex=8, Queue8=40, Events=4)[case]
+        if case in ("Stream64","Message64"):
+            assert layout["ipc"] == 72 and info["applications"][0]["ipc_byte_payload"] == 64
+        if case == "Wait1":
+            assert layout["ipc"] == 4 and info["applications"][0]["ipc_wait_sources"] == 1
+        if case == "Pool4":
+            assert layout["ipc"] == 60 and info["applications"][0]["ipc_pool_payload"] == 256
         if case == "Notify":
             assert layout["notifications"] == 4
         if case == "DWT":
@@ -210,7 +221,8 @@ def measure(case):
             raise AssertionError("ROM file retained while disabled")
         symbols = subprocess.check_output(["arm-none-eabi-nm", out / "firmware.elf"], text=True)
         if case.startswith("Minimal"):
-            for absent in ("ss_comm_mutex_lock", "ss_comm_queue_send", "ss_service_", "ss_app_heap",
+            for absent in ("ss_comm_stream_", "ss_comm_message_", "ss_comm_waitset_","ss_comm_pool_",
+                           "ss_table_IPC_MEMBERS","ss_table_POOL_BASE", "ss_comm_mutex_lock", "ss_comm_queue_send", "ss_service_", "ss_app_heap",
                            "ss_arch_cycle_samples", "ss_dma_staging", "ss_table_ROUTES"):
                 assert absent not in symbols, (case, absent)
         config = {p.name: p.read_text(encoding="utf-8") for p in path.iterdir() if p.suffix in (".toml", ".c")}
@@ -253,6 +265,8 @@ def main():
     rows += ["", "Minimal 使用对应模板。One 为 F407 单线程、2048 字节应用栈、-Os、LTO，NoLTO 仅关闭 LTO。"
              "除 Shell 工程执行 help 解析、DynamicThread 添加线程入口外，同组复用相同应用代码。"
              "TwoThreads 额外创建同优先级线程。选项只声明时，链接器可以去除未引用的普通辅助函数。", "",
+             "Stream64 和 Message64 各保留 64 B 字节空间，消息长度前缀计入容量。Wait1 监听一个事件。"
+             "Pool4 预留 4 个 64 B 的应用块，内核只存放所有权记录与队列。", "",
              "Topic1 把一条直连改为同一发布者和接收者的单订阅主题。Topic2 加入 8 项历史队列。"
              "MPU 包含独立 Flash/RAM、异常栈调整、恢复与保护日志。DWT 是只开采样开关的对照。"
              "Runtime 是目标编译器给出的内核运行状态结构尺寸，属于 RAM 总预留的一部分。"

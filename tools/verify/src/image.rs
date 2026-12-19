@@ -259,6 +259,22 @@ impl<'a> Image<'a> {
         )?;
         Ok((start, len))
     }
+    /// Verify an explicit linker reservation at the head of a writable BSS.
+    pub(super) fn blocks(&self, label: &str, offset: u32, len: u32) -> Result<u32> {
+        let section = self.elf.section_by_name(".bss").ok_or("missing pool BSS")?;
+        let base = self.symbol(label)?;
+        let end = self.symbol(&format!("{label}_end"))?;
+        check(
+            section.kind() == SectionKind::UninitializedData
+                && len != 0
+                && base.is_multiple_of(4)
+                && section.address() + u64::from(offset) == u64::from(base)
+                && end.checked_sub(base) == Some(len)
+                && u64::from(offset) + u64::from(len) <= section.size(),
+            "block pool BSS reservation mismatch",
+        )?;
+        Ok(base)
+    }
     pub(super) fn section(&self, name: &str) -> Result<&'a [u8]> {
         Ok(self
             .elf

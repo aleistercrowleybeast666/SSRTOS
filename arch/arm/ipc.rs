@@ -1,6 +1,11 @@
 //! SVC adapter for static, app-local IPC. A token handed directly to a waiter
 //! cannot be stolen by another thread before the awakened thread is scheduled.
 use super::*;
+#[cfg(ss_pool)]
+#[path = "blocks.rs"]
+mod blocks;
+#[cfg(ss_pool)]
+pub(super) use blocks::Base;
 #[cfg(ss_mutex)]
 use ss_comm::Lock;
 #[cfg(ss_event)]
@@ -25,6 +30,8 @@ pub(super) enum Kind {
     Message = 5,
     #[cfg(ss_waitset)]
     WaitSet = 6,
+    #[cfg(ss_pool)]
+    Pool = 7,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -65,6 +72,8 @@ pub(super) struct Objects {
     words: [u32; IPC_WORDS],
     rings: [ss_comm::ByteCursor; IPC_RINGS],
     bytes: [u8; IPC_BYTES],
+    #[cfg(ss_pool)]
+    blocks: ss_comm::BlockLedger<IPC_BLOCKS>,
 }
 impl Objects {
     pub(super) const fn new() -> Self {
@@ -77,6 +86,8 @@ impl Objects {
             words: [0; IPC_WORDS],
             rings: [ss_comm::ByteCursor::new(); IPC_RINGS],
             bytes: [0; IPC_BYTES],
+            #[cfg(ss_pool)]
+            blocks: ss_comm::BlockLedger::new(),
         }
     }
     #[cfg(all(ss_time, ss_mutex))]
@@ -114,6 +125,8 @@ impl Objects {
                     Kind::Message => self.clear_ring(d),
                     #[cfg(ss_waitset)]
                     Kind::WaitSet => {}
+                    #[cfg(ss_pool)]
+                    Kind::Pool => self.reset_pool(d)?,
                 }
             }
         }
@@ -160,7 +173,7 @@ impl Objects {
     }
     /// Level-triggered readiness, tested after direct deliveries and event
     /// clears. Waiting does not reserve or consume the underlying resource.
-    fn ready(&self, d: Def) -> u32 {
+    fn ready(&self, d: Def, _caller: u16) -> u32 {
         let mut mask = 0;
         for (i, &index) in Self::members(d).iter().enumerate() {
             let item = IPC[index as usize];
@@ -175,6 +188,8 @@ impl Objects {
                 Kind::Stream => self.rings[item.slot].available() != 0,
                 #[cfg(ss_message)]
                 Kind::Message => self.rings[item.slot].available() != 0,
+                #[cfg(ss_pool)]
+                Kind::Pool => self.blocks.pending(item.span(), _caller),
                 _ => false,
             };
             if set {
@@ -206,7 +221,7 @@ impl Runtime {
             {
                 continue;
             }
-            let ready = self.ipc.ready(d);
+            let ready = self.ipc.ready(d, id as u16);
             if ready == 0 {
                 continue;
             }
@@ -417,10 +432,12 @@ impl Runtime {
             (26 | 27, Kind::Stream) => self.transfer_bytes(frame, d, op, arg as usize)?,
             #[cfg(ss_message)]
             (28 | 29, Kind::Message) => self.transfer_bytes(frame, d, op, arg as usize)?,
+            #[cfg(ss_pool)]
+            (70..=74, Kind::Pool) => self.pool_call(frame, d, op, arg as usize)?,
             #[cfg(ss_waitset)]
             (30, Kind::WaitSet) => {
                 self.output_word(self.actual, frame, arg as usize)?;
-                let ready = self.ipc.ready(d);
+                let ready = self.ipc.ready(d, self.actual as u16);
                 write(arg as usize, ready);
                 if ready == 0 {
                     self.park(frame, key, extra)?;
@@ -429,7 +446,7 @@ impl Runtime {
             _ => return Err(SsResult::Invalid),
         }
         #[cfg(ss_waitset)]
-        if matches!(op, 17 | 21 | 23 | 26 | 28) {
+        if matches!(op, 17 | 21 | 23 | 26 | 28 | 72) {
             self.wake_sets(object)?;
         }
         Ok(0)

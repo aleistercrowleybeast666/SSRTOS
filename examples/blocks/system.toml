@@ -1,0 +1,30 @@
+version = 1
+name = "blocks"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "exchange"
+flash_bytes = 16384
+ram_bytes = 8192
+sources = ["source.c", "transform.rs"]
+threads = [
+    { entry = "Source_Run", priority = 2, stack_bytes = 2048 },
+    { entry = "Transform_Run", priority = 10, stack_bytes = 2048 }
+]
+ipc = [
+    { name = "ready", kind = "WaitSet", members = ["samples", "spare"] },
+    { name = "samples", kind = "Pool", capacity = 3, block_bytes = 64 },
+    { name = "spare", kind = "Pool", capacity = 1, block_bytes = 16 }
+]

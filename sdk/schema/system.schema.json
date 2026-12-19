@@ -373,6 +373,15 @@
         "name"
       ],
       "properties": {
+        "block_bytes": {
+          "description": "App-private block payload in bytes. Required only for Pool.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint16",
+          "minimum": 0.0
+        },
         "capacity": {
           "default": 0,
           "type": "integer",
@@ -431,7 +440,8 @@
         "Event",
         "Stream",
         "Message",
-        "WaitSet"
+        "WaitSet",
+        "Pool"
       ]
     },
     "Kernel": {

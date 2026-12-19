@@ -20,6 +20,12 @@ impl Builder {
                 stacks += &format!("{addr},");
             }
             let lowest = part.stacks.iter().min().unwrap();
+            let payload = app.pool_bytes();
+            let pool = if payload > 0 {
+                format!("__pool = .; . += {payload}; __pool_end = .;")
+            } else {
+                String::new()
+            };
             let bytes = *lowest - part.ram;
             let mut keep = String::new();
             for t in &app.threads {
@@ -40,7 +46,7 @@ SECTIONS {{
  }} > RAM AT> FLASH
  __load = LOADADDR(.data);
  .bss (NOLOAD) : ALIGN(8) {{
-   __bs = .; *(.bss .bss.* COMMON) . = ALIGN(4); __be = .;
+   __bs = .; {pool} *(.bss .bss.* COMMON) . = ALIGN(4); __be = .;
  }} > RAM
  /DISCARD/ : {{ *(.comment) *(.note*) }}
 }}
@@ -151,6 +157,12 @@ ASSERT(__be <= {lowest}, \"application overlaps stack\")
             for key in ["ds", "de", "bs", "be", "load"] {
                 let addr = address(&format!("__{key}"))?;
                 symbols += &format!("__a{i}_{key} = {addr:#x};\n");
+            }
+            if self.p.system.apps[i].pool_bytes() > 0 {
+                for key in ["pool", "pool_end"] {
+                    let addr = address(&format!("__{key}"))?;
+                    symbols += &format!("__a{i}_{key} = {addr:#x};\n");
+                }
             }
             for t in &self.p.system.apps[i].threads {
                 let entry = address(&t.entry)? | 1;

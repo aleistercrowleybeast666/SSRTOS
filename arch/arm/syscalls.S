@@ -274,6 +274,34 @@ ss_kernel_thread_budget:
     bx lr
 #endif
 
+#ifdef SS_POOL
+.global ss_comm_pool_acquire_try
+.thumb_func
+ss_comm_pool_acquire_try:
+    ss_call 70
+    bx lr
+.global ss_comm_pool_view
+.thumb_func
+ss_comm_pool_view:
+    ss_call 71
+    bx lr
+.global ss_comm_pool_send_try
+.thumb_func
+ss_comm_pool_send_try:
+    ss_call 72
+    bx lr
+.global ss_comm_pool_receive_try
+.thumb_func
+ss_comm_pool_receive_try:
+    ss_call 73
+    bx lr
+.global ss_comm_pool_release
+.thumb_func
+ss_comm_pool_release:
+    ss_call 74
+    bx lr
+#endif
+
 #ifdef SS_DRIVER
 .global ss_driver_gpio_read
 .thumb_func
