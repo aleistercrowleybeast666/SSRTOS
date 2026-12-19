@@ -1,4 +1,4 @@
-//! Optional, bounded diagnostic samples. The platform selects a known Cortex-M4
+//! Optional, bounded diagnostic samples. The platform selects a known Cortex-M4/M7
 //! profile. No application can program the counter or supply a memory address.
 use crate::Registers;
 use core::sync::atomic::{compiler_fence, Ordering};

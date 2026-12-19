@@ -1,4 +1,4 @@
-//! Explicit F407 lab option. No cycle counter services are exported to user mode.
+//! Explicit STM32 lab option. No cycle counter services are exported to user mode.
 //! These calls execute on MSP with PRIMASK set, including on the tick path.
 use super::*;
 use ss_arm::cycles::{self, Log, Metric, Status};

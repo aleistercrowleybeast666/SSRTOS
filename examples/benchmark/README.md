@@ -28,7 +28,7 @@ python tests/performance/qemu_bench.py
 python tests/hardware/runner.py cycles examples/benchmark
 ```
 
-默认仅检查普通固件并打印采集计划。实际读板需要明确的 MCU、板名、ST-Link 序列号和台架授权。目标应已运行同一普通固件，等基准完成后再采集。工具会临时暂停 CPU 读取样本和 Flash 段，恢复后比对已验证的 ELF。暂停会影响在途事务和真实时间，禁止在连接执行器、承担实时负载或正在调试的系统上执行。
+默认仅检查普通固件并打印采集计划。实际读板需要明确的 MCU、板名、探针序列号和台架授权。目标应已运行同一普通固件，等基准完成后再采集。工具会临时暂停 CPU 读取样本和 Flash 段，恢复后比对已验证的 ELF。暂停会影响在途事务和真实时间，禁止在连接执行器、承担实时负载或正在调试的系统上执行。
 
 | 项目 | 起止点或含义 |
 | --- | --- |
@@ -42,4 +42,4 @@ python tests/hardware/runner.py cycles examples/benchmark
 
 每项只保留前 32 个样本。中断序言、硬件压栈、恢复寄存器、返回用户态等区间与 QEMU 跟踪边界不同。采集代码本身也有开销。若计数器不可用、头部不符、正在发布未完成的样本或固件不匹配，则拒绝生成结果。`all_slots_filled` 区分已填满和部分样本。32 位周期差按模减计算，需保证单区间短于一个完整计数周期。外部 IRQ 延迟和物理停止上界仍未知。
 
-`tests/host/cycles.py` 的合成样本、Tcl 离线计划和 QEMU 普通固件检查都不连接开发板。真实 F407 仍待测试。
+`tests/host/cycles.py` 的合成样本、Tcl 离线计划和 QEMU 普通固件检查都不连接开发板。[F407、G474、H743 实测版](../../docs/PERFORMANCE_HARDWARE.md) 另外核对了 CMSIS-DAP 采集的应用完成标记和周期样本。

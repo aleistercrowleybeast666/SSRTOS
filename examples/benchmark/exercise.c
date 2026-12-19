@@ -9,16 +9,19 @@
 
 #define BENCH_SAMPLES 32u
 
+#if !SS_SIMULATION
+static volatile uint32_t s_bench_finish;
+#endif
+
 static _Noreturn void Bench_Finish(uint32_t code)
 {
 #if SS_SIMULATION
     ss_arch_simulation_end(code);
 #else
-    static volatile uint32_t result;
-    result = code;
+    s_bench_finish = UINT32_C(0x53530000) | code;
     for (;;)
     {
-        (void)ss_kernel_time_sleep(result == 0u ? 1000u : 100u);
+        (void)ss_kernel_time_sleep(code == 0u ? 1000u : 100u);
     }
 #endif
 }

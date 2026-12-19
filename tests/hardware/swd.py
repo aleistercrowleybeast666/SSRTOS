@@ -281,3 +281,57 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False):
         raise ValueError(f"no progress in one or more counters {snapshots}")
     return dict(info, test=test, status_address=hex(address), interval_s=seconds, snapshots=snapshots,
                 delta=delta, result="PASS", frequency_measured=False)
+
+
+def application_symbol(out, folder, image, application, name, length):
+    """Resolve a local symbol using the exact app ELF checked by ss verify."""
+    import hashlib
+    rows = [(i, a) for i, a in enumerate(image["applications"]) if a["name"] == application]
+    if len(rows) != 1:
+        raise ValueError("missing or ambiguous partition")
+    index, app = rows[0]
+    binary = (out / f"app_{index}/app.elf").read_bytes()
+    if hashlib.sha256(binary).hexdigest() != app["elf_sha256"]:
+        raise ValueError("application changed after verification")
+    local = folder / f"app-{index}.elf"
+    local.write_bytes(binary)
+    part = app["partition"]
+    limit = min(part["stacks"])
+    if not part["ram"] < limit <= part["ram"] + part["ram_bytes"]:
+        raise ValueError("missing private data allocation")
+    return address_of(local, name, length, part["ram"], limit)
+
+
+def cycle_plan(model, address, length, segments, finish):
+    device = DEVICES[model]
+    # This bench is only used on an idle, already-booted application.
+    held = [*identity(model), f"dump_image capture.bin {address:#x} {length}",
+            'echo [format "SS_CLOCK %08x %08x %08x %08x" [ss_read 0xe000ed08 32] '
+            '[ss_read 0xe000e014 32] [ss_read 0xe000ed28 32] '
+            f'[ss_read {device.rcc_cfgr:#x} 32]]']
+    if finish is not None:
+        held.append('echo [format "SS_FINISH %08x" [ss_read ' + hex(finish) + ' 32]]')
+    held.extend(f"dump_image part{i}.bin {a:#x} {len(b)}" for i, (a, b) in enumerate(segments))
+    return ["init", *identity(model, core_only=True), "poll", "set cpu [target current]",
+            'if {[$cpu curstate] ne "running"} {shutdown error}', "halt 3000",
+            "set failed [catch {" + "\n".join(held) + "} details]", "resume",
+            'if {$failed} {echo $details; shutdown error}', "shutdown"]
+
+
+def cycle_status(log, model, reload, finish, core):
+    device = DEVICES[model]
+    ids = re.findall(r"(?m)^SS_LIVE ([0-9a-fA-F]+) ([0-9a-fA-F]+) (\d+)\s*$", log)
+    times = re.findall(r"(?m)^SS_CLOCK ([0-9a-fA-F ]+)", log)
+    if len(times) != 1 or len(ids) != 1 or ids[0][:2] != (core["cpuid"], core["idcode"]):
+        raise ValueError("missing or inconsistent board/clock status")
+    vtor, timer, cfsr, cfgr = (int(x, 16) for x in times[0].split())
+    if vtor != 0x08000000 or timer != reload or cfsr or (cfgr & device.sws_mask) != device.hsi:
+        raise ValueError(f"unexpected clock or fault status {times}")
+    info = dict(core, flash_kib_observed=int(ids[0][2]), cfsr=cfsr, systick_load=timer,
+                hsi_field=True, rcc_cfgr_raw=hex(cfgr), vtor=hex(vtor), halted_for_sampling=True)
+    if finish is not None:
+        values = re.findall(r"(?m)^SS_FINISH ([0-9a-fA-F]+)\s*$", log)
+        if values != ["53530000"]:
+            raise ValueError(f"benchmark not completed successfully: {values}")
+        info.update(finish_address=hex(finish), benchmark_completed=True)
+    return info

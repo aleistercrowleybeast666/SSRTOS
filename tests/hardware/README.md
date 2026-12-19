@@ -38,3 +38,7 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 按 [ST 数据手册 AF 表](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=95) 配置 PG6/NCS AF10、PF10/CLK AF9、PF8/IO0 AF10、PF9/IO1 AF10、PF7/IO2 AF9、PF6/IO3 AF9。使用 [QUADSPI 间接读取](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=883)。普通固件配置 HSI64，分频 64，单线 SDR。代理仿真不能验证外置硬件。
 
 [实测记录](results/h743zi-qspi.json) 给出三次相同的 JEDEC ID EF 40 17、参数表签名 SFDP、基本参数表起始 0x80 和密度 0x03ffffff。线性编码为 67,108,864 bit，换算 8 MiB，与 ID 和图纸一致。ID 不区分全部封装和批次。没有发送写使能、编程、擦除、状态寄存器修改或用户区读取指令。
+
+### 三板 DWT
+
+对 `f407ve`、`g474rc` 和 `h743zi` 分别运行 `python tests/hardware/prepare.py 板名 benchmark`。只用主 SRAM，关闭 D-cache，Flash 统一为前 128 KiB，四个应用各分配 8 KiB Flash。执行 build、verify、test、verify --simulation 后，通过已授权的 CMSIS-DAP 运行普通固件。用 `cycles` 替代 `observe`，采集会短暂停核。仅对照相同应用 ELF 的本地符号读取标记，只有应用完成且全部样本填满才记录 PASS。归档命令为 `python tests/hardware/record.py 板名-benchmark --observation cycles`。详见[周期报告](../../docs/PERFORMANCE_HARDWARE.md)。

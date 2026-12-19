@@ -114,8 +114,8 @@ def main():
     if dap:
         cmd = swd.interface(serial) + ["-f", "target/" + target + ".cfg", "-c", "adapter speed 1000"]
     if args.action == "cycles":
-        if not model.startswith("STM32F407") or system["mode"] != "Standard" or not system["kernel"].get("cycle_trace"):
-            raise SystemExit("SS725 cycle tracing must be explicitly selected on Standard F407")
+        if model not in swd.DEVICES or system["mode"] != "Standard" or not system["kernel"].get("cycle_trace"):
+            raise SystemExit("SS725 cycle tracing requires an enabled Standard M4/M7 profile")
         cmd += ["-c", "gdb port disabled", "-f", "capture.cfg"]
     elif args.action == "flash":
         if dap:
@@ -154,6 +154,10 @@ def main():
     if checked.returncode:
         raise SystemExit("SS719 build is stale, modified or unverified")
     evidence = json.loads(checked.stdout)["data"]
+    image_file = (out / "image.json").read_bytes()
+    if hashlib.sha256(image_file).hexdigest() != evidence["image_sha256"]:
+        raise SystemExit("SS720 image report changed after verification")
+    image = json.loads(image_file)
     raw = (out / "firmware.elf").read_bytes()
     if evidence["simulation"] or hashlib.sha256(raw).hexdigest() != evidence["elf_sha256"]:
         raise SystemExit("SS720 firmware changed after verification")
@@ -165,7 +169,7 @@ def main():
         local.write_bytes(raw)
         if dap and args.execute:
             ranges = swd.flash_ranges(raw, model, hw["flash_bytes"])
-            preflight = (swd.confirm_core(serial, model) if args.action == 'flash' or args.halt_check else swd.identify(serial, model))
+            preflight = (swd.confirm_core(serial, model) if args.action in ('flash', 'cycles') or args.halt_check else swd.identify(serial, model))
             if args.action == "flash":
                 log = swd.invoke(cmd, cwd=tmp, timeout=120)
                 held = swd.summary(log)
@@ -186,15 +190,37 @@ def main():
                                       observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))))
                 return
         if args.action == "cycles":
-            address, segments = samples.range_plan(local)
-            plan = samples.commands(address, segments)
+            if dap:
+                area = image["cycle_trace"]
+                if area["bytes"] != samples.LENGTH:
+                    raise ValueError("unexpected linked trace ABI")
+                segments = swd.flash_ranges(raw, model, hw["flash_bytes"])
+                finish = None
+                if system["name"] == "benchmark":
+                    finish = swd.application_symbol(out, folder, image, "bench", "s_bench_finish", 4)
+                plan = swd.cycle_plan(model, area["address"], samples.LENGTH, segments, finish)
+            else:
+                if not model.startswith("STM32F407"):
+                    raise SystemExit("SS725 select CMSIS-DAP for this chip")
+                address, segments = samples.range_plan(local)
+                plan = samples.commands(address, segments)
             if not args.execute:
                 print(json.dumps(dict(dry_run=True, board=expected, command=cmd, capture=plan,
                                       elf=evidence["elf_sha256"], halts_temporarily=True)))
                 return
             (folder / "capture.cfg").write_text("\n".join(plan) + "\n", encoding="ascii")
-            subprocess.run(cmd, cwd=tmp, check=True, stdout=sys.stderr)
+            if dap:
+                log = swd.invoke(cmd, cwd=tmp, timeout=90)
+                print(log, file=sys.stderr)
+                status = swd.cycle_status(log, model, hw["cpu_hz"] // system["kernel"]["tick_hz"] - 1,
+                                          finish, preflight)
+            else:
+                subprocess.run(cmd, cwd=tmp, check=True, stdout=sys.stderr)
+                status = {}
             capture = samples.compare(folder, segments, hw["cpu_hz"])
+            capture.update(model=model, matched_elf=True, **status)
+            if dap and finish is not None:
+                capture.update(result="PASS" if capture["all_slots_filled"] else "PARTIAL")
             capture.update(board=expected, elf=evidence["elf_sha256"], probe=args.probe,
                            observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
             print(json.dumps(capture))

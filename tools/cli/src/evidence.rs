@@ -406,7 +406,8 @@ pub(super) fn query(
         policy::audit(&out, &cmds)?;
     }
     let image = ss_verify::inspect(&dir, &out, sim)?;
-    if image != read_json(&out.join("image.json"))? {
+    let image_report = fs::read(out.join("image.json"))?;
+    if image != serde_json::from_slice::<serde_json::Value>(&image_report)? {
         return Err("SS456 post-link report differs from independent decode".into());
     }
     let theorems = if protected || project.system.build.lean {
@@ -416,7 +417,7 @@ pub(super) fn query(
     };
     Ok(
         json!({"project":project.system.name,"status":if protected{"PROTECTED_DEV_UNVERIFIED"}else if project.chip()?.bare(){"STANDARD_EXPERIMENTAL"}else{"STANDARD"},
-        "image":image["outcome"],"bin_sha256":image["bin_sha256"],"elf_sha256":image["elf_sha256"],"files_checked":old.files.len(),"lean_theorems":theorems,
+        "image":image["outcome"],"image_sha256":ss_verify::hash(&image_report),"bin_sha256":image["bin_sha256"],"elf_sha256":image["elf_sha256"],"files_checked":old.files.len(),"lean_theorems":theorems,
         "simulation":sim,"verified_protected":false,"hardware_verified":false}),
     )
 }

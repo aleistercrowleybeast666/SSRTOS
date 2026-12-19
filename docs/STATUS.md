@@ -145,3 +145,7 @@ PB10/PB11 首次发现 SDA 低，经开漏脉冲和 STOP 释放。两版 SSRTOS 
 ## B4 · H743 外置 QUADSPI 闪存识别
 
 按厂家原理图接入外置 Flash，支持不同引脚选择不同 AF。C 和 Rust 的只读接口核对权限、输出地址和参数范围。23 项 STM32 寄存器测试及 6 项配置集成测试通过，普通镜像通过独立检查。实测三次 JEDEC ID EF4017，SFDP 核对 8 MiB。原始记录见 tests/hardware/results/h743zi-qspi.json。
+
+## B5 · 三块实板 DWT 周期与应用标记核验
+
+F407VE、G474RC、H743ZI 已通过四应用五线程基准的普通构建、独立核对、代理仿真与实际采样。每板 14 项各 32 个周期值，含 MPU、调度、预算、唤醒与重启，完整证据见 docs/PERFORMANCE_HARDWARE.md。独立重建三份原始二进制采样及校验摘要通过，未测物理中断源或输出端，未证明 WCET。

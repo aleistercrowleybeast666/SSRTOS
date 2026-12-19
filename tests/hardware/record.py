@@ -29,6 +29,11 @@ def record(name, observation="observe"):
     for p in ("firmware.elf", "firmware.bin", "firmware.hex", "firmware.map", "image.json",
               "resolved.json", "toolchain.json", "report.json", "evidence.json", "commands.json"):
         shutil.copyfile(build / p, capture / p)
+    for sub in build.glob("app_*"):
+        if sub.is_dir() and sub.name[4:].isnumeric():
+            (capture / sub.name).mkdir(exist_ok=True)
+            for part in ("app.elf", "app.bin", "app.map"):
+                shutil.copyfile(sub / part, capture / sub.name / part)
     for p in project.iterdir():
         if p.is_file() and not p.name.startswith("."):
             shutil.copyfile(p, capture / p.name)
