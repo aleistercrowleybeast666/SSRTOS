@@ -63,10 +63,17 @@ export function activate(ctx: vscode.ExtensionContext) {
       debug: 'debug',
       monitor: 'debug',
       flash: 'debug',
+      identify: 'dap',
     }
     if (pages[action]) {
-      if (['flash', 'debug', 'monitor'].includes(action)) {
-        const plan = await runner.data([action, dir])
+      if (['flash', 'debug', 'monitor', 'identify'].includes(action)) {
+        const adapter =
+          action === 'identify'
+            ? 'cmsis-dap'
+            : ([...editors].find((e) => e.matches(dir))?.adapter ?? 'stlink')
+        const plan = await runner.data(
+          action === 'monitor' ? [action, dir] : [action, dir, '--adapter', adapter],
+        )
         out.appendLine('硬件预演\n' + JSON.stringify(plan, null, 2))
         show(dir, pages[action])
         return plan

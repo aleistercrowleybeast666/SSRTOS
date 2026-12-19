@@ -157,6 +157,13 @@ async function navigate(page: Page) {
   if (page === 'build' && !s.doctor) await command('doctor')
 }
 function pickedPage(page: string): Page {
+  if (page === 'dap' && model() && !s.busy && ['f407', 'g474', 'h743'].includes(profile().driver)) {
+    if (s.bench.adapter !== 'cmsis-dap') {
+      Object.assign(s.bench, { adapter: 'cmsis-dap', probe: '', confirm: '', halt: false })
+      s.terminal = ''
+    }
+    return 'debug'
+  }
   return pages.find((p) => p[0] === page)?.[0] ?? 'hardware'
 }
 let reading = 0
@@ -214,7 +221,15 @@ async function openProject() {
   s.last = s.report = s.verified = s.impact = null
   s.terminal = ''
   s.notice = ''
-  s.bench.confirm = ''
+  Object.assign(s.bench, {
+    target: '',
+    confirm: '',
+    probe: '',
+    port: '',
+    send: '',
+    adapter: 'stlink',
+    halt: false,
+  })
   s.showNew = false
   s.page = 'hardware'
   assign(snapshot)
@@ -663,6 +678,7 @@ function render() {
   document.title = active ? title(s.path) + ' · SSStudio' : 'SSStudio'
   status()
   signal('view', {
+    adapter: s.bench.adapter,
     page: active ? s.page : 'home',
     ready: !s.busy,
     dirty: s.dirty,

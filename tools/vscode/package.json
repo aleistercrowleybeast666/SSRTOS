@@ -183,6 +183,12 @@
         "enablement": "isWorkspaceTrusted"
       },
       {
+        "command": "ssrtos.identify",
+        "title": "DAPLink 芯片识别预演",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
         "command": "ssrtos.flash",
         "title": "烧录固件",
         "category": "SSRTOS",

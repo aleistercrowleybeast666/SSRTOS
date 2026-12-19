@@ -616,6 +616,10 @@ async function bench(action: string, execute: boolean) {
     info('硬件操作前请保存并重新构建。')
     return
   }
+  if (action !== 'monitor' && b.probe && !/^[A-Za-z0-9_-]{3,64}$/.test(b.probe)) {
+    info('探针序列号需为 3–64 个字母、数字、下划线或连字符。')
+    return
+  }
   if (execute) {
     if (b.confirm !== hw.mcu + '@' + hw.board) {
       info('请输入完整的 MCU@板名。')
@@ -625,10 +629,19 @@ async function bench(action: string, execute: boolean) {
       info('请指定目标串口或探针序列号。')
       return
     }
+    const operation: Record<string, string> = {
+      flash: '将写入 Flash、验证并复位。',
+      debug: '将复位并暂停目标，启动本地 GDB 服务。',
+      monitor: '将连接串口。发送内容为 ' + (b.send || '空，仅接收'),
+      identify: '将读取 CPUID、器件 ID 和 Flash 容量，不复位。',
+      observe: b.halt ? '将短暂停核读取测试状态并恢复。' : '将在线读取测试状态，不停核。',
+      cycles: '将短暂停核读取内核采样记录，随后恢复。',
+    }
+    const target = action === 'monitor' ? b.port : b.adapter + ' · ' + b.probe
     if (
       !(await s.confirm(
         '执行实机操作？',
-        `${action} · ${b.confirm}\n${action === 'flash' ? '将写入 Flash、验证并复位。' : action === 'debug' ? '将复位并暂停目标，启动本地 GDB 服务。' : '将连接串口。发送内容为 ' + (b.send || '空，仅接收')}`,
+        `${action} · ${b.confirm}\n${target}\n${operation[action]}`,
         '继续',
       ))
     )
@@ -661,17 +674,53 @@ export function debug() {
   const b = s.bench,
     hw = model().hardware
   const identity = hw.mcu + '@' + hw.board
+  if (b.target !== identity) {
+    Object.assign(b, { target: identity, confirm: '', probe: '', port: '', send: '', halt: false })
+    s.terminal = ''
+  }
+  const supported = ['f407', 'g474', 'h743'].includes(profile().driver)
+  if (!supported && b.adapter !== 'stlink') {
+    b.adapter = 'stlink'
+    b.probe = b.confirm = ''
+    b.halt = false
+  }
+  const dap = b.adapter === 'cmsis-dap'
+  const k = model().system.kernel
+  const trace = !!k.schedule_trace || !!k.cycle_trace
+  const fixture =
+    /^bench_(boot|core|oled|qspi|fdcan|dma|uart|bxcan|realtime|frames|blocks|events|memory|device|recovery|timing)$/.test(
+      model().system.name,
+    )
+  const allowHalt = model().system.name !== 'bench_dma'
+  if (!allowHalt || !dap) b.halt = false
   return stack(
     options(),
     panel(
       '台架连接',
       stack(
         grid(
-          field('ST-Link 序列号', b, 'probe', { local: true }),
+          field('调试器', b, 'adapter', {
+            local: true,
+            render: true,
+            choices: supported ? ['stlink', 'cmsis-dap'] : ['stlink'],
+            onChange: () => {
+              b.probe = b.confirm = ''
+              b.halt = false
+              s.terminal = ''
+            },
+          }),
+          field('探针序列号', b, 'probe', {
+            local: true,
+            placeholder: dap ? 'DAPLink · USB Bulk' : 'ST-Link',
+          }),
           field('板卡确认', b, 'confirm', { placeholder: identity, local: true }),
         ),
         note(
-          '目标为 ' + identity + '。请核对芯片、容量、电源、时钟和 SWD 接线。预演不访问硬件。',
+          '目标为 ' +
+            identity +
+            '。' +
+            (dap ? '使用 CMSIS-DAP v2（DAPLink USB Bulk）。' : '使用 ST-Link。') +
+            '请核对芯片、容量、电源、时钟和 SWD 接线。预演不访问硬件。',
           'warn',
         ),
         row(
@@ -680,6 +729,39 @@ export function debug() {
           btn('实际烧录…', () => bench('flash', true), { kind: 'danger' }),
           btn('启动调试…', () => bench('debug', true), { icon: 'debug' }),
         ),
+        dap
+          ? row(
+              btn('识别预演', () => bench('identify', false), { id: 'identify-plan' }),
+              btn('读取芯片信息…', () => bench('identify', true), { id: 'identify-live' }),
+            )
+          : '',
+        dap && fixture
+          ? stack(
+              row(
+                field('两次读取间隔', b, 'seconds', { unit: '秒', local: true }),
+                toggle(
+                  '短暂停核',
+                  b,
+                  'halt',
+                  allowHalt ? '默认在线读取，停核会影响时序。' : 'DMA 测试只允许在线读取。',
+                  { local: true, disabled: !allowHalt },
+                ),
+              ),
+              row(
+                btn('状态预演', () => bench('observe', false), { id: 'observe-plan' }),
+                btn('读取台架状态…', () => bench('observe', true), { id: 'observe-live' }),
+              ),
+            )
+          : '',
+        trace && (dap || (!!k.cycle_trace && profile().driver === 'f407'))
+          ? row(
+              btn('采集预演', () => bench('cycles', false), { id: 'cycles-plan' }),
+              btn('暂停并采集…', () => bench('cycles', true), { id: 'cycles-live' }),
+              tag(k.schedule_trace ? 'SSP1 · 逐节拍' : 'SSC1 · DWT'),
+            )
+          : trace
+            ? note('切换到 cmsis-dap 后可采集此固件的内核记录。')
+            : '',
       ),
       tag('OpenOCD · GDB'),
     ),

@@ -26,6 +26,7 @@ export class Editor implements vscode.Disposable {
   private dirty = false
   private disposed = false
   private page = ''
+  adapter = 'stlink'
   private ready = false
   private received?: Data
   private verified = ''
@@ -124,6 +125,7 @@ export class Editor implements vscode.Disposable {
   get configuration() {
     return {
       page: this.page,
+      adapter: this.adapter,
       folder: this.folder,
       ready: this.ready,
       dirty: this.dirty,
@@ -158,6 +160,7 @@ export class Editor implements vscode.Disposable {
         return ok()
       case 'view':
         this.page = String(data.page)
+        this.adapter = data.adapter === 'cmsis-dap' ? 'cmsis-dap' : 'stlink'
         this.ready = data.ready === true
         this.image = String(data.image ?? '')
         this.verified = String(data.verified ?? '')
@@ -216,10 +219,18 @@ export class Editor implements vscode.Disposable {
         }
       }
       case 'bench': {
-        if (!dir || !['flash', 'debug', 'monitor'].includes(action)) throw new Error('未知的台架操作。')
+        if (!dir || !['flash', 'debug', 'monitor', 'identify', 'observe', 'cycles'].includes(action))
+          throw new Error('未知的台架操作。')
         requireSaved(dir)
         const args = [action, dir]
-        for (const key of action === 'monitor' ? ['port', 'baud', 'seconds', 'send'] : ['probe']) {
+        if (action === 'observe' && data.halt === true) args.push('--halt-check')
+        const keys =
+          action === 'monitor'
+            ? ['port', 'baud', 'seconds', 'send']
+            : action === 'observe'
+              ? ['adapter', 'probe', 'seconds']
+              : ['adapter', 'probe']
+        for (const key of keys) {
           if (data[key] !== undefined && data[key] !== '') args.push('--' + key, String(data[key]))
         }
         if (!p.execute) return this.runner.run(args)
@@ -230,7 +241,7 @@ export class Editor implements vscode.Disposable {
           {
             modal: true,
             detail:
-              '请确认目标、探针或串口及操作内容。实际烧录会写 Flash 和复位，调试会暂停目标。\n' +
+              '请确认目标、探针或串口及操作内容。实际烧录会写 Flash 和复位，调试会暂停目标。采样和停核观测会暂时中断执行。\n' +
               args.slice(2).join(' '),
           },
           '执行实机操作',

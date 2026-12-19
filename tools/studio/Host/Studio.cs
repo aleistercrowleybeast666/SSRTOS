@@ -179,14 +179,19 @@ namespace SSStudio
                 if (action == "scaffold" && Flag(packet,"apply")) args.Add("--apply");
                 return await cli.Run(args, action == "draft" || action == "save" ? data : null);
             }
-            if (op == "bench" && new[] {"flash","debug","monitor"}.Contains(action)) {
+            if (op == "bench" && new[] {"flash","debug","monitor","identify","observe","cycles"}.Contains(action)) {
                 NeedProject();
                 var args = new List<string> {action,project};
                 bool live = Flag(packet,"execute");
+                bool halt = action == "observe" && Flag(data, "halt");
+                if (halt) args.Add("--halt-check");
                 if (live) {
                     if (test) throw new InvalidOperationException("Self-test cannot open hardware.");
                     string confirmation = Get(data, "confirm");
-                    if (MessageBox.Show(this, action + "  " + confirmation + "\n确认目标型号、板卡、时钟和接口，并允许此实机操作？",
+                    string link = action == "monitor" ? Get(data,"port") : Get(data,"adapter") + " / " + Get(data,"probe");
+                    string effect = action == "flash" ? "将擦写程序并复位。" : action == "debug" ? "将复位并暂停。" :
+                        halt || action == "cycles" ? "将暂停处理器读取记录，随后恢复。" : "";
+                    if (MessageBox.Show(this, action + "  " + confirmation + "\n" + link + "\n" + effect + "确认目标型号、板卡、时钟和接口，并允许此实机操作？",
                         "SSStudio · 实机确认", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                         MessageBoxDefaultButton.Button2) != DialogResult.Yes) return Result(new { output = "已取消" });
                     args.Add("--execute");
@@ -194,7 +199,9 @@ namespace SSStudio
                     args.Add(confirmation);
                     if (Flag(packet, "dev")) args.Add("--protected-dev");
                 }
-                foreach (string key in action=="monitor" ? new[] {"port","baud","seconds","send"} : new[] {"probe"}) {
+                string[] keys = action=="monitor" ? new[] {"port","baud","seconds","send"} :
+                    action=="observe" ? new[] {"adapter","probe","seconds"} : new[] {"adapter","probe"};
+                foreach (string key in keys) {
                     string value = Get(data,key);
                     if (!string.IsNullOrEmpty(value)) { args.Add("--"+key); args.Add(value); }
                 }
@@ -282,9 +289,16 @@ namespace SSStudio
             await Browser.ExecuteScriptAsync("document.querySelector('[data-id=realtime-check]').click()");
             await WaitFor("document.querySelector('#busy').hidden && !document.querySelector('#issue.error') && document.body.innerText.includes('尚未证明')",55);
             if (!File.Exists(Path.Combine(project,".ss","realtime","report.json"))) throw new InvalidDataException("Missing timing certificate");
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-page=debug]').click()");
+            await WaitFor("document.querySelector('[data-key=adapter]')",5);
+            await Browser.ExecuteScriptAsync("(function(){var a=document.querySelector('[data-key=adapter]'); a.value='cmsis-dap'; a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}));})()");
+            await WaitFor("document.querySelector('[data-id=identify-plan]')",5);
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-id=identify-plan]').click()");
+            await WaitFor("document.querySelector('#console').textContent.includes('writes') && document.querySelector('#busy').hidden",15);
+            await Screenshot("dap");
             File.WriteAllText(Path.Combine(cli.Cache,"native-check.json"), cli.Json.Serialize(new {
                 ok=true,cli=cli.FileName,project=project,version=Browser.Environment.BrowserVersionString,
-                @checked=new[]{"new","load","modify","save","connections","doctor","build","analysis","verify","realtime","realtime-check"}
+                @checked=new[]{"new","load","modify","save","connections","doctor","build","analysis","verify","realtime","realtime-check","identify-plan"}
             }));
             finished=true;
             Close();

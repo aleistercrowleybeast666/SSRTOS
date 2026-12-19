@@ -54,7 +54,17 @@ async function message(p) {
     }
   if (p.op === 'bench') {
     assert(!p.execute)
-    return { id: p.id, ...(await command([p.action, project])) }
+    const args = [p.action, project]
+    const keys =
+      p.action === 'monitor'
+        ? ['port', 'baud', 'seconds', 'send']
+        : p.action === 'observe'
+          ? ['adapter', 'probe', 'seconds']
+          : ['adapter', 'probe']
+    for (const key of keys)
+      if (p.data[key] !== '' && p.data[key] !== undefined) args.push('--' + key, String(p.data[key]))
+    if (p.action === 'observe' && p.data.halt === true) args.push('--halt-check')
+    return { id: p.id, ...(await command(args)) }
   }
   if (p.op !== 'cli') return ok(null)
   const timing = p.action.startsWith('realtime')
@@ -218,7 +228,26 @@ async function main() {
     await go('debug')
     await page.getByRole('button', { name: '烧录预演' }).click()
     await page.locator('#console').filter({ hasText: '"dry_run": true' }).waitFor()
-    console.log('PASS protected locks, IOC preview and board dry-run')
+    await idle()
+    const adapter = page.locator('[data-key=adapter]')
+    const serial = page.locator('[data-key=probe]')
+    await adapter.selectOption('cmsis-dap')
+    await serial.fill('DEMO123')
+    await trigger('[data-id=identify-plan]')
+    const consoleText = page.locator('#console')
+    await consoleText.filter({ hasText: '"writes": false' }).waitFor()
+    assert((await consoleText.innerText()).includes('DEMO123'))
+    await screenshot('dap')
+    await page.getByRole('button', { name: '烧录预演' }).click()
+    await consoleText.filter({ hasText: 'interface/cmsis-dap.cfg' }).waitFor()
+    await idle()
+    await page.locator('[data-key=confirm]').fill('old-board')
+    await adapter.selectOption('stlink')
+    await page.locator('[data-id=identify-plan]').waitFor({ state: 'detached' })
+    assert.equal(await serial.inputValue(), '')
+    assert.equal(await page.locator('[data-key=confirm]').inputValue(), '')
+    assert(!(await consoleText.innerText()).includes('DEMO123'))
+    console.log('PASS protected locks, IOC preview, ST-Link and DAPLink dry runs and serial reset')
     await go('build')
     await trigger('[data-id=build]')
     await page.locator('#console').filter({ hasText: 'firmware.elf' }).waitFor()

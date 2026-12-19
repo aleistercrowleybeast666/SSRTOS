@@ -173,7 +173,15 @@ async function suite() {
   )
   for (const action of ['flash', 'debug', 'monitor']) assert((await call(action)).dry_run)
   await waitFor(() => api.views().some((v) => v.page === 'debug' && v.ready), 'debug page')
-  log('PASS three bench dry runs; no serial or probe access')
+  const identity = await call('identify')
+  assert(identity.dry_run && identity.writes === false)
+  await waitFor(
+    () => api.views().some((v) => v.page === 'debug' && v.ready && v.adapter === 'cmsis-dap'),
+    'DAPLink adapter',
+  )
+  const dap = await call('flash')
+  assert(dap.dry_run && dap.command.includes('interface/cmsis-dap.cfg'))
+  log('PASS ST-Link, DAPLink and serial dry runs including editor adapter selection')
   await vscode.commands.executeCommand('workbench.action.closeAllEditors')
   fs.writeFileSync(
     path.join(root, 'host-pass.json'),
