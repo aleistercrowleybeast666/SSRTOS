@@ -88,7 +88,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         "MSP or vector reset mismatch",
     )?;
     for (id, raw) in vectors.chunks_exact(4).enumerate().skip(1) {
-        if matches!(id, 7..=10 | 13) {
+        if matches!(id, 7..=10 | 13) || (chip.thumb1() && matches!(id, 4..=6 | 12)) {
             check(word(raw, 0) == 0, "reserved vector in use")?;
         } else {
             let addr = word(raw, 0);

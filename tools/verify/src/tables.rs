@@ -75,20 +75,28 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         }
     }
     let code = image.section(".ss_abi")?;
-    check(code.len() == calls.len() * 8, "unexpected syscall set")?;
-    for (ins, op) in code.chunks_exact(8).zip(calls) {
+    let small = p.chip()?.thumb1();
+    let width = if small { 12 } else { 8 };
+    check(code.len() == calls.len() * width, "unexpected syscall set")?;
+    for (ins, op) in code.chunks_exact(width).zip(calls) {
         let tail = if matches!(op, 7 | 250) {
             [0, 0xde]
         } else {
             [0x70, 0x47]
         };
+        let operation = if small {
+            ins[..10] == [0x03, 0xb4, op, 0x20, 0x84, 0x46, 0x03, 0xbc, 1, 0xdf]
+        } else {
+            ins[..6] == [0x4f, 0xf0, op, 0x0c, 1, 0xdf]
+        };
         check(
-            ins[..6] == [0x4f, 0xf0, op, 0x0c, 1, 0xdf] && ins[6..] == tail,
+            operation && ins[width - 2..] == tail,
             "unexpected Thumb SVC instruction",
         )?;
     }
     check(
-        (image.symbol("ss_kernel_thread_exit")? & !1) == image.address(".ss_abi")? + 48,
+        (image.symbol("ss_kernel_thread_exit")? & !1)
+            == image.address(".ss_abi")? + 6 * width as u32,
         "unstable exit veneer",
     )
 }

@@ -1,0 +1,21 @@
+version = 1
+name = "m0"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = true
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "watch"
+sources = ["watch.c"]
+threads = [
+    {entry = "Watch_Verify", priority = 2, stack_bytes = 1024, notify = true},
+    {entry = "Watch_Work", priority = 18, stack_bytes = 1024}
+]

@@ -160,3 +160,24 @@ ss port test D:\Work\s3_demo
 使用 [esp-rs Rust 1.100.0.0](https://github.com/esp-rs/rust-build/releases/tag/v1.100.0.0) 的 Xtensa 编译器及随附源码直接构建 core 和 compiler_builtins。工具包位于独立 Espressif 子目录，避免替换桌面与 ARM 使用的 Rust。Windows 脚本不需要通过 MSVC 编译主机构建脚本。CLI 可读取 SS_ESP_RUSTC、SS_ESP_SYSROOT、SS_ESP_XTENSA_GCC、SS_ESP_XTENSA_OBJCOPY 和 SS_ESP_QEMU_S3。toolchain.json 记录版本和两个目标库的 SHA-256。
 
 系统调用采用窗口 ABI，适配器先建立栈帧，再使用 a7 表示操作，a2 至 a4 表示参数，通过 a2 返回结果。使用专有扩展的应用不在本配置范围内。运行前检查 RAM、时钟和启动路径，参见 [多核说明](MULTICORE.md) 及 [S3 系统寄存器](https://documentation.espressif.com/esp32-s3_technical_reference_manual_en.pdf#page=828)。仅提供 RAM 装载镜像，参考 2 MiB Flash 不表明目标板实际容量。物理烧录入口禁用。建议在包含空格的测试目录先运行 `python tests/host/esp.py`，它还覆盖 C3，需要两个目标的工具。
+
+## Armv6-M 的 CPU 参考目标
+
+`QEMU_NRF51` 采用 [QEMU 10.0.2 的 nRF51 模型](https://github.com/qemu/qemu/blob/v10.0.2/hw/arm/nrf51_soc.c)，使用 16 MHz、零地址的 256 KiB 代码区、0x20000000 起始的 16 KiB RAM 和 32 路外部中断槽。`ARM_M0PLUS_REF` 复用该内存图，用 Cortex-M0+ 编译器选项，在 [microbit](https://www.qemu.org/docs/master/system/arm/nrf.html) 的 Cortex-M0 模型做指令集代理测试。两者均无引脚和设备映射，禁止通过这两个参考配置启动实板烧录或调试。转到具体芯片时需完成真实时钟、引脚、向量表和板级驱动适配。
+
+[启动和异常入口](../arch/arm/entry_v6m.S) 不重定位向量表，预留未实现的系统异常。线程使用 PSP，异常使用独立 MSP。进入 PendSV 后先检查栈范围与哨兵，保存 R4 到 R7，再用这四个低寄存器中转 R8 到 R11，最后保存 EXC_RETURN。恢复顺序相反。异常入口只使用 PRIMASK，不依赖 BASEPRI 或浮点。HardFault 使系统停机，不能在这些配置下承诺应用级硬件隔离与恢复。
+
+[公共调用入口](../arch/arm/syscalls.S) 在 Thumb-1 上借用 R0 装载调用号并移入 R12，临时成对保存和还原 R0、R1。SVC 触发前 SP 已还原，调用参数仍为 R0 至 R3。若被抢占，额外 8 字节临时栈也要计入线程栈深。调用入口为 12 字节，Thumb-2 仍为 8 字节。独立复核器按目标检查指令、返回方式、保留向量和线程退出地址。
+
+```powershell
+rustup target add thumbv6m-none-eabi
+ss new counter m0
+ss test counter
+ss verify counter --simulation
+ss new bridge m0plus
+ss test bridge
+python tests/host/thumb.py
+python tests/host/target_timing.py
+```
+
+C 示例只有低优先级线程写入活动计数，使用原子加载和存储，未要求 Armv6-M 提供原子读改写指令。Rust 示例通过事件与有界队列交换序号。对于依赖原子 CAS、复杂同步或特定设备的扩展，需单独评估目标支持。

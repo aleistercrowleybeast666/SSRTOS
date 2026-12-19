@@ -59,6 +59,11 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
             missing.push(
                 "QEMU-only shared memory and CLINT, no physical board or wireless component".into(),
             );
+        } else if c.cpu_reference() {
+            candidates.push("arch/arm");
+            missing.push(
+                "CPU reference only. No board peripheral bindings or live programming.".into(),
+            );
         } else {
             candidates.push("arch/arm");
             candidates.push("platform/stm32");
@@ -166,7 +171,9 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
         return Err("SS630 invalid MCU or port level".into());
     }
     let mut hw = if let Some(chip) = chip::profile(part) {
-        chip.reference(if chip.bare() {
+        chip.reference(if chip.cpu_reference() {
+            "CPU-Reference"
+        } else if chip.bare() {
             "Experimental"
         } else {
             "Reference-HSI"

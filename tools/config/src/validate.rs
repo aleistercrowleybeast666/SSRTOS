@@ -103,6 +103,13 @@ impl Project {
                 return Err(error("SS331","self_test.expected_faults","ARM self-tests allow up to 32 expected exceptions with MPU and recovery, otherwise zero"));
             }
         }
+        if chip.cpu_reference() && (!h.pins.is_empty() || !h.devices.is_empty()) {
+            return Err(error(
+                "SS207",
+                "devices",
+                "CPU reference models have no board pin or peripheral bindings",
+            ));
+        }
         let mpu = chip.mpu;
         if h.ram_bank == RamBank::Dtcm && (chip.driver != "h743" || h.ram_bytes > 128 * 1024) {
             return Err(error(

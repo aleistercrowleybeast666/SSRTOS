@@ -64,6 +64,10 @@ ss verify D:\Projects\Isolation --simulation --protected-dev
 
 [comprehensive](comprehensive/README.md) 将采集、估算、控制、记录、内部帧通信和 Shell 组合在六个 MPU 分区中。支持普通镜像的虚拟串口交互、仿真记录应用故障、单独停止与重启采集以及反馈超时归零测试。
 
+## Armv6-M
+
+[m0](m0) 在 QEMU 的 Cortex-M0 上让低优先级线程持续计数，高优先级线程每两个 tick 检查低线程进展、R4、R8 和 R11，共 256 轮。[m0plus](m0plus) 使用 Cortex-M0+ 编译选项，在 M0 指令集代理上运行纯 Rust 的事件与队列示例，检查 128 次发布。两种示例均无 GPIO 输出。更多信息见[移植说明](../docs/PORTING.md)。
+
 ## 双任务时间分析
 
 [realtime](realtime) 包含两个周期作业、三个时间窗口、可运行的 C 程序和一套显式的时钟与切换假设。执行 `ss realtime examples/realtime --strict --require-latency` 生成[条件证明](../docs/REALTIME.md)。`ss test examples/realtime` 执行 16 轮，在帧内核对采样值发布先后、预算及任务时限。具体板卡须重新确定成本。

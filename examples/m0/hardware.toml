@@ -1,0 +1,7 @@
+version = 1
+mcu = "QEMU_NRF51"
+package = "VIRTUAL"
+board = "microbit"
+cpu_hz = 16000000
+flash_bytes = 262144
+ram_bytes = 16384

@@ -64,6 +64,27 @@ const G474_RE: Chip = Chip {
     gpio: [0x9fff, 0xffff, 0x3fff, 0, 0, 0, 0],
 };
 
+// CPU reference layout. No board peripheral initialization or live flash plan.
+const NRF51_MODEL: Chip = Chip {
+    mcu: "QEMU_NRF51",
+    package: "VIRTUAL",
+    cpu: "cortex-m0",
+    target: "thumbv6m-none-eabi",
+    clock_hz: 16_000_000,
+    flash: 0,
+    flash_bytes: 256 * 1024,
+    ram: 0x2000_0000,
+    ram_bytes: 16 * 1024,
+    irq_count: 32,
+    fpu: None,
+    mpu: false,
+    protected_dev: false,
+    simulation: Some("microbit"),
+    simulation_scope: "nRF51 QEMU Cortex-M0, CPU and SysTick only, no hardware time evidence",
+    driver: "v6m",
+    gpio: [0; 7],
+};
+
 pub const PROFILES: &[Chip] = &[
     F407_VG,
     Chip {
@@ -117,6 +138,13 @@ pub const PROFILES: &[Chip] = &[
         driver:"h743",
         gpio:[0x9fff,0xffff,0x3fff,0xffff,0xffff,0x07c0,0x0040],
     },
+    NRF51_MODEL,
+    Chip {
+        mcu: "ARM_M0PLUS_REF",
+        cpu: "cortex-m0plus",
+        simulation_scope: "Cortex-M0+ cross-build, Cortex-M0 ISA proxy, no M0+ performance or board evidence",
+        ..NRF51_MODEL
+    },
     Chip {
         mcu:"QEMU_RV32_VIRT", package:"VIRTUAL", cpu:"rv32imac",
         target:"riscv32imac-unknown-none-elf",
@@ -157,6 +185,15 @@ impl Chip {
             "rvvirt" | "esp32s3" => 2,
             _ => 1,
         }
+    }
+    pub fn thumb1(&self) -> bool {
+        matches!(
+            self.target,
+            "thumbv6m-none-eabi" | "thumbv8m.base-none-eabi"
+        )
+    }
+    pub fn cpu_reference(&self) -> bool {
+        self.package == "VIRTUAL" && !self.bare()
     }
     pub fn bare(&self) -> bool {
         matches!(self.driver, "rvvirt" | "esp32c3" | "esp32s3")

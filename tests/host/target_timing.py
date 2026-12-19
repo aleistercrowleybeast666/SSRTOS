@@ -49,6 +49,6 @@ def exercise(path, template, profile):
 
 
 if __name__ == "__main__":
-    for name, key in [("f103", "m3")]:
+    for name, key in [("m0", "v6m"), ("m0plus", "v6m"), ("f103", "m3")]:
         with tempfile.TemporaryDirectory(prefix="SSRTOS periodic jobs ") as d:
             exercise(Path(d), name, key)

@@ -281,8 +281,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
             }
         }
-        if chip.cpu == "cortex-m7" {
-            flags.push("-Ctarget-cpu=cortex-m7".into());
+        if chip.cpu == "cortex-m7" || chip.cpu_reference() {
+            flags.push(format!("-Ctarget-cpu={}", chip.cpu));
         }
         let user = name
             .strip_prefix("user_")
@@ -410,7 +410,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             u8::from(!self.sim && self.p.system.kernel.cycle_trace)
         ));
         let mut objects = vec![];
-        for file in ["entry", "syscalls"] {
+        let reset = if chip.thumb1() { "entry_v6m" } else { "entry" };
+        for file in [reset, "syscalls"] {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
             for feature in super::services::features(&self.p) {
                 a.push(format!("-D{}", feature.to_ascii_uppercase()));

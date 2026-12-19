@@ -1,0 +1,154 @@
+/* Thumb-1 single-core entry. MSP is reserved for handlers. PSP stores the
+ * same 9 software words as the integer ARMv7-M adapter. No VTOR, CFSR,
+ * BASEPRI, MPU, FPU, relocation or configurable fault handler is assumed. */
+.syntax unified
+.thumb
+
+.section .vectors,"a",%progbits
+.balign 256
+.global ss_arch_vectors
+ss_arch_vectors:
+    .word __msp_top, Reset_Handler, NMI_Handler, HardFault_Handler
+    .word 0, 0, 0, 0, 0, 0, 0
+    .word SVC_Handler, 0, 0, PendSV_Handler, SysTick_Handler
+    .rept SS_IRQ_COUNT
+    .word ss_arch_irq
+    .endr
+
+.section .text.Reset_Handler,"ax",%progbits
+.global Reset_Handler
+.thumb_func
+Reset_Handler:
+    cpsid i
+    ldr r0, =__data_load
+    ldr r1, =__data_start
+    ldr r2, =__data_end
+1:  cmp r1, r2
+    bhs 2f
+    ldmia r0!, {r3}
+    stmia r1!, {r3}
+    b 1b
+2:  ldr r1, =__bss_start
+    ldr r2, =__bss_end
+    movs r3, #0
+3:  cmp r1, r2
+    bhs 4f
+    stmia r1!, {r3}
+    b 3b
+4:  bl ss_arch_init
+    cpsie i
+    svc #0
+    udf #0
+    .ltorg
+
+.section .text.exceptions,"ax",%progbits
+.global SVC_Handler
+.thumb_func
+SVC_Handler:
+    cpsid i
+    mov r1, lr
+    movs r2, #4
+    tst r1, r2
+    bne 1f
+    bl ss_arch_first
+    ldr r2, =__msp_top
+    msr msp, r2
+    b restore
+1:  mrs r0, psp
+    push {r2,lr}
+    bl ss_arch_svc
+    pop {r2,r3}
+    cmp r0, #0
+    bne restore
+    cpsie i
+    bx r3
+
+.global SysTick_Handler
+.thumb_func
+SysTick_Handler:
+    cpsid i
+    push {r2,lr}
+    bl ss_arch_tick
+    pop {r2,r3}
+    cpsie i
+    bx r3
+
+.global PendSV_Handler
+.thumb_func
+PendSV_Handler:
+    cpsid i
+    mrs r0, psp
+    mov r1, lr
+    push {r0,lr}
+    bl ss_arch_check_stack
+    cmp r0, #0
+    pop {r0,r1}
+    beq bad_stack
+    /* Save the low registers before borrowing them for the high half. */
+    subs r0, #36
+    stmia r0!, {r4-r7}
+    mov r4, r8
+    mov r5, r9
+    mov r6, r10
+    mov r7, r11
+    stmia r0!, {r4-r7}
+    str r1, [r0]
+    subs r0, #32
+    bl ss_arch_switch
+restore:
+    mov r1, r0
+    adds r1, #16
+    ldmia r1!, {r4-r7}
+    mov r8, r4
+    mov r9, r5
+    mov r10, r6
+    mov r11, r7
+    ldr r2, [r1]
+    adds r1, #4
+    ldmia r0!, {r4-r7}
+    msr psp, r1
+    isb
+    cpsie i
+    bx r2
+
+bad_stack:
+    movs r2, #0
+    b fault_entry
+
+.global NMI_Handler, HardFault_Handler
+.thumb_func
+NMI_Handler:
+.thumb_func
+HardFault_Handler:
+    cpsid i
+    mov r1, lr
+    movs r2, #4
+    tst r1, r2
+    bne 1f
+    mrs r0, msp
+    b 2f
+1:  mrs r0, psp
+2:  mrs r2, ipsr
+fault_entry:
+    bl ss_arch_fault
+    udf #0
+
+.global ss_arch_irq
+.thumb_func
+ss_arch_irq:
+    cpsid i
+    mrs r0, ipsr
+    subs r0, #16
+    push {r2,lr}
+    bl ss_platform_irq
+    pop {r2,r3}
+    cpsie i
+    bx r3
+    .ltorg
+
+.section .text.idle,"ax",%progbits
+.global ss_arch_idle
+.thumb_func
+ss_arch_idle:
+    wfi
+    b ss_arch_idle

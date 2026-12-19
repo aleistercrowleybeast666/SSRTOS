@@ -1,0 +1,25 @@
+version = 1
+name = "m0plus"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = true
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "bridge"
+sources = ["bridge.rs"]
+threads = [
+    {entry = "Bridge_Receive", priority = 2, stack_bytes = 1024, notify = true},
+    {entry = "Bridge_Send", priority = 18, stack_bytes = 1024}
+]
+ipc = [
+    {name = "samples", kind = "Queue", capacity = 2, overflow = "block"},
+    {name = "ready", kind = "Event"}
+]

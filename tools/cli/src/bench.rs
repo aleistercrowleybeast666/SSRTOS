@@ -34,7 +34,7 @@ pub(super) fn run(root: &Path, action: &str, list: &[String], structured: bool) 
     }
     let dir = args.dir().canonicalize()?;
     let p = Project::read(&dir)?;
-    if p.chip()?.bare() {
+    if p.chip()?.bare() || p.chip()?.cpu_reference() {
         return Err("SS722 experimental architecture has no live bench entry".into());
     }
     let live = args.has("--execute");

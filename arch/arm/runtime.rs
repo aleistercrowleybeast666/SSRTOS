@@ -62,7 +62,7 @@ const GUARD: u32 = 0xeffe_cace;
 const BOOT_FRAME: usize = 17;
 const PENDSVSET: u32 = 1 << 28;
 const ICSR: usize = 0xe000_ed04;
-#[cfg(any(ss_mpu, not(ss_simulation)))]
+#[cfg(all(not(ss_v6m), any(ss_mpu, not(ss_simulation))))]
 const CFSR: usize = 0xe000_ed28;
 const SYSTICK: usize = 0xe000_e010;
 
@@ -428,9 +428,12 @@ extern "C" fn ss_arch_init() {
     // SVC above the tick handler. PendSV has lowest urgency.
     write(0xe000_ed1c, 0x4000_0000);
     write(0xe000_ed20, 0x80ff_0000);
-    write(0xe000_ed14, read(0xe000_ed14) | (1 << 9));
-    // Enable configurable faults before entering any application.
-    write(0xe000_ed24, read(0xe000_ed24) | 0x0007_0000);
+    // Armv6-M has fixed stack alignment and only HardFault.
+    #[cfg(not(ss_v6m))]
+    {
+        write(0xe000_ed14, read(0xe000_ed14) | (1 << 9));
+        write(0xe000_ed24, read(0xe000_ed24) | 0x0007_0000);
+    }
     let rt = unsafe { &mut *RUNTIME.0.get() };
     #[cfg(ss_mpu)]
     mpu::init();
@@ -615,8 +618,10 @@ fn fatal(code: u32) -> ! {
     }
     #[cfg(ss_simulation)]
     ss_arch_test_finish(code | 0x8000_0000);
-    #[cfg(not(ss_simulation))]
+    #[cfg(all(not(ss_simulation), not(ss_v6m)))]
     let status = read(CFSR);
+    #[cfg(all(not(ss_simulation), ss_v6m))]
+    let status = 0u32;
     #[cfg(not(ss_simulation))]
     loop {
         unsafe {

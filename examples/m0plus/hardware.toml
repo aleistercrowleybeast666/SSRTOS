@@ -1,0 +1,7 @@
+version = 1
+mcu = "ARM_M0PLUS_REF"
+package = "VIRTUAL"
+board = "ARMv6M-Reference"
+cpu_hz = 16000000
+flash_bytes = 262144
+ram_bytes = 16384
