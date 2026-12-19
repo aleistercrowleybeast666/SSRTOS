@@ -1,0 +1,27 @@
+version = 1
+name = "ipc"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "acquisition"
+sources = ["pipeline.c"]
+threads = [
+    { entry = "Pipeline_Collect", priority = 3, stack_bytes = 1536, notify = true },
+    { entry = "Pipeline_Sample", priority = 9, stack_bytes = 1536 }
+]
+ipc = [
+    { name = "go", kind = "Semaphore", capacity = 1 },
+    { name = "counters", kind = "Mutex" },
+    { name = "measurements", kind = "Queue", capacity = 4, overflow = "block" },
+    { name = "ready", kind = "Event" }
+]

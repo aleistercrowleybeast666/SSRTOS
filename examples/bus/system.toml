@@ -1,0 +1,72 @@
+version = 1
+name = "bus"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "publisher"
+sources = ["publisher.c"]
+threads = [
+    { entry = "Publisher_Distribute", priority = 2, stack_bytes = 2048 }
+]
+ports = [
+    { name = "sample", direction = "Output", data_type = "u32", accepts = ["State", "Queue"] },
+    { name = "total", direction = "Output", data_type = "u32", accepts = ["Rpc"] }
+]
+
+[[apps]]
+name = "worker"
+sources = ["worker.c"]
+threads = [{ entry = "Worker_Accumulate", priority = 5, stack_bytes = 2048 }]
+ports = [
+    { name = "latest", direction = "Input", data_type = "u32", accepts = ["State"] },
+    { name = "stream", direction = "Input", data_type = "u32", accepts = ["Queue"] },
+    { name = "query", direction = "Input", data_type = "u32", accepts = ["Rpc"] }
+]
+
+[[apps]]
+name = "archive"
+sources = ["archive.c"]
+threads = [{ entry = "Archive_Defer", priority = 9, stack_bytes = 1536 }]
+ports = [{ name = "slow", direction = "Input", data_type = "u32", accepts = ["Queue"] }]
+
+[[topics]]
+name = "readings"
+source = "publisher.sample"
+
+[[connections]]
+from = "publisher.sample"
+to = "worker.latest"
+channel = "State"
+shared = true
+capacity = 1
+max_age_ticks = 20
+
+[[connections]]
+from = "@readings"
+to = "worker.stream"
+channel = "Queue"
+capacity = 2
+
+[[connections]]
+from = "@readings"
+to = "archive.slow"
+channel = "Queue"
+capacity = 1
+overflow = "reject"
+
+[[connections]]
+from = "publisher.total"
+to = "worker.query"
+channel = "Rpc"
+capacity = 1
+max_age_ticks = 100

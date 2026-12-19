@@ -1,0 +1,21 @@
+version = 1
+name = "c_app"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "encoder"
+sources = ["encoder.c"]
+threads = [
+    { entry = "Encoder_CountEdges", priority = 2, stack_bytes = 1024, notify = true },
+    { entry = "Encoder_GenerateEdges", priority = 9, stack_bytes = 1024 }
+]

@@ -11,6 +11,9 @@ recovery = true
 opt = "s"
 lto = false
 
+[self_test]
+expected_faults = 0
+
 [[apps]]
 name = "sensor"
 sources = ["sensor.c"]

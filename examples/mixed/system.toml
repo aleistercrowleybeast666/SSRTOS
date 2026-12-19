@@ -1,0 +1,20 @@
+version = 1
+name = "mixed"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "servo"
+sources = ["servo.c","controller.rs"]
+threads = [
+    { entry = "Servo_Run", priority = 3, stack_bytes = 2048 }
+]

@@ -1,0 +1,33 @@
+version = 1
+name = "dynamic"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "frames"
+sources = ["frames.c"]
+threads = [
+    { entry = "Frames_Run", priority = 8, stack_bytes = 2048, notify = true }
+]
+ipc = [
+    { name = "assignment", kind = "Queue", capacity = 1 },
+    { name = "output", kind = "Queue", capacity = 1 }
+]
+
+[apps.dynamic]
+heap_bytes = 64
+allocations = 1
+threads = 1
+entries = ["Frames_Worker"]
+stack_bytes = 1536
+objects = 1
+total_bytes = 2048
