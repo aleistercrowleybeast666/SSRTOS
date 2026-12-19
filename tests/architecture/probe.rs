@@ -12,7 +12,10 @@ use ss_kernel::{
     CoreState,
 };
 
-#[cfg(target_arch = "arm")]
+#[cfg(profile_m)]
+#[path = "arm_m.rs"]
+mod port;
+#[cfg(all(target_arch = "arm", not(profile_m)))]
 #[path = "arm_r.rs"]
 mod port;
 #[cfg(any(target_arch = "riscv32", target_arch = "riscv64"))]
@@ -222,11 +225,13 @@ impl Machine {
 // Single CPU with non-nested entry. Exceptions use a separate stack and
 // always copy the saved frame before restoring any worker.
 static mut MACHINE: Machine = Machine::new();
+#[cfg(not(profile_m))]
 #[no_mangle]
 extern "C" fn ss_arch_start() -> ! {
     let first = unsafe { (*ptr::addr_of_mut!(MACHINE)).start() };
     unsafe { port::ss_arch_restore(first) }
 }
+#[cfg(not(profile_m))]
 unsafe fn interrupt(frame: *const Frame) -> *const Frame {
     (*ptr::addr_of_mut!(MACHINE)).interrupt(frame.read())
 }

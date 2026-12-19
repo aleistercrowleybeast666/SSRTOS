@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 import subprocess
 import re
+import targets_m
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -15,6 +16,7 @@ PROFILES = {
     "r5": ("armv7r-none-eabi", "cortex-r5", 0, "arm", "realview-eb"),
     "rv32": ("riscv32imac-unknown-none-elf", None, 0x80000000, "riscv32", "virt"),
     "rv64": ("riscv64imac-unknown-none-elf", None, 0x80000000, "riscv64", "virt"),
+    **{name:(p.target,p.cpu,p.code,'arm',p.model) for name,p in targets_m.PROFILES.items()},
 }
 
 
@@ -37,6 +39,8 @@ def compile_guest(name, inject=False):
         extra += ["--extern", f"ss_{package}={lib}"]
     if inject:
         rust += ["--cfg", "inject_context"]
+    if name in targets_m.PROFILES:
+        return targets_m.build(folder,name,[*rust,source,"-L",folder,*extra],inject)
     elf = folder / ("bad-context.elf" if inject else "scheduler.elf")
     args = [*rust, source, "-L", folder, *extra, "-o", elf, "-Clink-arg=--threads=1",
             f"-Clink-arg=--defsym=CODE_BASE={origin}", f"-Clink-arg=-T{HERE/'model.ld'}"]
@@ -50,6 +54,8 @@ def compile_guest(name, inject=False):
 
 
 def machine(name, elf):
+    if name in targets_m.PROFILES:
+        return targets_m.machine(targets_m.PROFILES[name], elf)
     _, cpu, _, system, board = PROFILES[name]
     cmd = ["qemu-system-"+system, "-M", board, "-display", "none", "-monitor", "none",
            "-nic", "none", "-no-reboot", "-serial", "none" if cpu else "stdio",
@@ -72,7 +78,8 @@ def digest(path):
 def contract():
     """Check all proof dependencies, then evaluate the single-frame trace."""
     path = ROOT / "proof/SSPartition.lean"
-    src = path.read_text(encoding="utf-8")
+    frame = ROOT / "proof/SSFrame.lean"
+    src = path.read_text(encoding="utf-8") + "\n" + frame.read_text(encoding="utf-8").removeprefix("import Std\n")
     if re.search(r"\b(?:sorry|admit|axiom|unsafe|native_decide|run_tac)\b", src):
         raise ValueError("unresolved or unsupported proof")
     pin = (ROOT / "proof/lean-toolchain").read_text(encoding="utf-8").strip().split(":v")[1]
@@ -98,12 +105,13 @@ def contract():
         audited.add(match[1])
     assert names and set(names) == audited and len(oracle) == 8
     assert "probePeriodic" in audited and "probeQuotas" in audited
+    assert {"ctxTwoStacks","ctxBounds","ctxProvisionSound","ctxRoundTrip"} <= audited
     print("PASS", len(audited), "Lean declarations, trace", oracle.hex(), flush=True)
-    return dict(lean=version, source=digest(path), theorems=len(audited), frame_hex=oracle.hex())
+    return dict(lean=version, source=digest(path), frame_source=digest(frame), theorems=len(audited), frame_hex=oracle.hex())
 
 
 def simulate(name, elf):
-    if PROFILES[name][1]:
+    if PROFILES[name][1] and name not in targets_m.PROFILES:
         # The monitor deliberately leaves FP and SIMD disabled.
         code = subprocess.check_output(["arm-none-eabi-objdump", "-d", elf], encoding="utf-8")
         assert not re.search(r"^\s*[a-f0-9]+:\s+[a-f0-9]{8}\s+v[a-z0-9.]+\s", code, re.M), \
@@ -121,7 +129,8 @@ def check(name, evidence):
     assert rc == 0 and "SSRTOS PASS " in log and "FAIL" not in log, (name, log[-400:])
     expected = {"r52": ("d13", 30, 125000), "r5": ("c15", 36, 2000),
                 "rv32": ("rv32", 7, 20000), "rv64": ("rv64", 7, 20000)}
-    cpu_id, irq, counts = expected[name]
+    spec = targets_m.PROFILES.get(name)
+    cpu_id, irq, counts = (spec.part,15,spec.mhz*2000) if spec else expected[name]
     assert f"SSRTOS id={cpu_id} irq={irq} counts={counts}" in log
     found = re.findall(r"^SSRTOS TRACE ([0-9a-f]+)$", log, re.M)
     assert len(found) == 1
@@ -141,14 +150,26 @@ def check(name, evidence):
     bad = compile_guest(name, inject=True)
     failed, negative = simulate(name, bad)
     assert failed and "SSRTOS FAIL" in negative and "context marker" in negative and "PASS" not in negative, negative[-300:]
+    if spec and spec.fpu:
+        fp_image = compile_guest(name, inject="fp")
+        failed, feedback = simulate(name, fp_image)
+        assert failed and "SSRTOS FAIL" in feedback and "context marker S31" in feedback and "PASS" not in feedback, feedback[-300:]
     target, cpu, _, system, board = PROFILES[name]
     version = subprocess.check_output(["qemu-system-"+system, "--version"], text=True).splitlines()[0]
     print(f"PASS {name} {board} {len(trace)} ticks, {switches} switches, full trace and context rejection", flush=True)
-    return dict(cpu=cpu or name, target=target, model=board, qemu=version,
+    row = dict(cpu=cpu or name, target=target, model=board, qemu=version,
                 elf_sha256=digest(elf), trace_sha256=hashlib.sha256(trace).hexdigest(),
                 irq=irq, counts_per_tick=counts, tick_hz=500, ticks=len(trace), final_tick=512,
                 switches=switches, charges=charges, expected_deadline_events=deadlines,
                 frame_repetitions=128, context_error_rejected=True, hardware_verified=False)
+    if spec:
+        entry = ROOT/"arch/arm"/("entry_v6m.S" if spec.thumb1 else "entry.S")
+        row.update(entry_sha256=digest(entry),frame_sha256=digest(ROOT/"arch/arm/frame.rs"),
+                   model_cpu=spec.model_cpu,proxy=spec.model_cpu!=spec.cpu,
+                   integer_and_fp_markers=bool(spec.fpu),fp_error_rejected=bool(spec.fpu),
+                   exception_padding=[0,4],guard_bytes=32,production_frame_checks=True,
+                   fpu=spec.fpu or None,production_assembly=True,clock_hz=spec.mhz*1000000)
+    return row
 
 
 if __name__ == "__main__":
@@ -160,6 +181,12 @@ if __name__ == "__main__":
         raise SystemExit("Python assertions and supported profiles required")
     evidence = contract()
     rows = [check(key, evidence) for key in (args.profiles or PROFILES)]
-    data = {"scope": "QEMU_INTEGER_TRACE_ONLY", "contract": evidence, "targets": rows}
+    sources = [HERE/name for name in ("run.py","targets_m.py","probe.rs","arm_m.ld","arm_m.rs",
+               "worker_m.S","model.ld","arm_r.rs","arm_r.S","rvboot.S","riscv.rs")]
+    sources += [ROOT/"arch/riscv/trap.S",ROOT/"arch/arm/entry.S",ROOT/"arch/arm/entry_v6m.S",ROOT/"arch/arm/frame.rs"]
+    for folder in ("core/src","kernel/src"):
+        sources.extend(sorted((ROOT/folder).rglob("*.rs")))
+    data = {"scope": "QEMU_SCHEDULER_TRACE_ONLY", "contract": evidence, "targets": rows,
+            "sources":{p.relative_to(ROOT).as_posix():digest(p) for p in sources}}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(data, indent=2)+"\n", encoding="utf-8", newline="\n")

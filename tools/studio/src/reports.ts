@@ -181,7 +181,7 @@ function timingResult(status: string) {
 }
 function realtimePanel(firmware?: Json) {
   const rt = s.realtime
-  const latency = rt?.latency ?? firmware?.latency
+  const latency = s.realtimeFailed ? undefined : (rt?.latency ?? firmware?.latency)
   const rows: Json[] = rt?.matrix?.targets ?? []
   return panel(
     '实时性验证',
@@ -245,7 +245,9 @@ function realtimePanel(firmware?: Json) {
           )
         : latency
           ? row(tag('当前固件报告'), tag('停止延迟'), timingResult(latency.status))
-          : blank('验证可独立运行，无需先构建固件。'),
+          : s.realtimeFailed
+            ? note('实时性检查失败，已隐藏停止延迟结果。请修复问题后重新检查。', 'warn')
+            : blank('验证可独立运行，无需先构建固件。'),
       latency?.declared
         ? stack(
             `<div class="overview-stats three" data-id="stop-summary">${stat('采样误差上界', latency.sampling_cycles + ' 周期')}${stat('节拍响应上界', latency.edge_response_cycles + ' 周期', latency.strictly_before_next_edge ? '严格早于下一节拍' : '响应可能跨节拍')}${stat('停止延迟上界', latency.stop_ns_decimal + ' ns', '限值 ' + latency.declared.stop_limit_ns + ' ns')}</div>`,
@@ -322,6 +324,30 @@ export function verification() {
       reportPicker(),
     ),
     realtimePanel(lean),
+    lean?.mpu_stacks?.length
+      ? panel(
+          '异常现场与用户栈',
+          stack(
+            table(
+              ['应用 / 线程', '栈下界', '栈上界', '保护区', '最大现场', '用户栈上限'],
+              lean.mpu_stacks.map((v: Json) => {
+                const app = r?.image?.applications?.[v.app]
+                return [
+                  esc(`${app?.name ?? v.app} / ${app?.threads?.[v.thread]?.name ?? v.thread}`),
+                  hex(v.low),
+                  hex(v.high),
+                  bytes(v.guard_bytes),
+                  bytes(v.max_context_bytes),
+                  bytes(v.max_user_bytes),
+                ]
+              }),
+            ),
+            note(
+              '已扣除保护区和含对齐填充的最大异常现场。用户栈上限是可供应用使用的空间。实际峰值、递归深度和异常处理栈仍需核验。',
+            ),
+          ),
+        )
+      : '',
     impact
       ? panel(
           '增量影响',

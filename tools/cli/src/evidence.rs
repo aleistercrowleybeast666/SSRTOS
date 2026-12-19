@@ -235,6 +235,27 @@ fn markdown(report: &Value) -> String {
             amount(&a["private_data_bss"])
         );
     }
+    if let Some(stacks) = report["lean"]["mpu_stacks"]
+        .as_array()
+        .filter(|rows| !rows.is_empty())
+    {
+        md += "\n## 线程栈与异常现场\n\n|应用|线程|栈下界|栈上界|保护区|最大现场|用户栈上限|\n|---|---|---|---|---:|---:|---:|\n";
+        for row in stacks {
+            let app = &image["applications"][row["app"].as_u64().unwrap() as usize];
+            let thread = &app["threads"][row["thread"].as_u64().unwrap() as usize];
+            md += &format!(
+                "|{}|{}|`0x{:08X}`|`0x{:08X}`|{}|{}|{}|\n",
+                app["name"].as_str().unwrap(),
+                thread["name"].as_str().unwrap(),
+                row["low"].as_u64().unwrap(),
+                row["high"].as_u64().unwrap(),
+                row["guard_bytes"],
+                row["max_context_bytes"],
+                row["max_user_bytes"]
+            );
+        }
+        md += "\n栈上界为开区间。单位为字节。用户栈上限已扣除保护区与含填充的异常现场，程序实际栈深仍需核验。\n";
+    }
     md += "\n## 条件时间分析\n\n|线程|已知需求 tick|窗口最差供给 tick|判定|\n|---|---:|---:|---|\n";
     for t in report["timing"]["rows"].as_array().unwrap() {
         md += &format!(

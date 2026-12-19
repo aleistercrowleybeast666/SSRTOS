@@ -94,3 +94,18 @@ PowerShell 中先载入 `. .\scripts\env.ps1`，再执行 `.\scripts\setup-memor
 ### ARM 目标属性
 
 [独立复核器](../tools/verify/src/attributes.rs)按 [Arm 构建属性规范](https://github.com/ARM-software/abi-aa/blob/main/addenda32/addenda32.rst) 解析当前 GNU 链接器输出的 aeabi 文件级属性，检查 M profile、架构版本、Thumb、浮点参数传递和指令集声明，拒绝未支持的 SIMD、MVE 以及不明确的嵌套或重复属性。检查非装载节能发现仅靠 BIN 对比无法发现的目标属性错误。属性可能无法区分同一指令集的不同 CPU，也不能代替逐条指令验证。额外限制和代理机型见[移植说明](PORTING.md)。
+
+## Cortex-M 异常现场证书
+
+启用 Lean 且具有独立 MPU 栈区的 ARM 工程会加入 [SSFrame.lean](../proof/SSFrame.lean) 中的 16 条模型定理和每个静态线程一条 `cfgMpuStack` 定理。`proof.json` 的 `mpu_stacks` 采用从 0 起算的应用编号和应用内线程编号，地址为半开区间。工具从实际构建的分区计算 `low` 和 `high`。复核器另外解码固件和应用的栈布局。重放时重新生成定理与报告，比较存档的公理集、`proof.json` 和 `report.json` 的 Lean 部分。
+
+| 现场 | 软件入栈 | 硬件入栈 | 可选对齐 | 最大合计 |
+|---|---:|---:|---:|---:|
+| 整数 | 36 B | 32 B | 4 B | 72 B |
+| 标量浮点 | 100 B | 104 B | 4 B | 208 B |
+
+每个独立 MPU 线程预留 32 B 栈底保护区，按芯片采用的浮点 ABI 预留最大现场。因此应用可用上限为 `high − low − 32 − max_context_bytes`。示例的 2048 B 线程栈分配在 M4F、M7 上得到 1808 B。该计算没有包含异常处理使用的 MSP，不能证明任意调用路径均不会超过 1808 B。`user_stack_usage_proven` 保持为 false。
+
+`ctxAreaExact` 关联下界的逐次减法和自然数区间。`ctxReadBeforePadding` 保证读取 xPSR 前有完整基础帧。`ctxBounds` 和 `ctxWord` 约束校验后的地址。`ctxProvisionSound` 证明在用户栈使用量不超过证书上限、PSP 对齐、帧类型与填充符合假设时区间可容纳该现场。`ctxTwoStacks` 在按字寻址的函数模型下证明保存一份合法现场，再写另一个不相交的栈，第一份现场仍可完整解码。
+
+模型中的弱点是硬件异常入栈必须符合声明布局，保存和恢复顺序必须符合列表编码。未覆盖异常嵌套、惰性浮点、MVE、跨安全域返回、硬件勘误及编译器。另用[定时中断实验](SCHEDULER_TRACES.md)比对模型，执行真实 SDK 汇编、两种对齐和寄存器检查。它只覆盖给定样本。

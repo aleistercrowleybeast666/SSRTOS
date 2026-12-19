@@ -57,6 +57,13 @@ def validation(project):
     assert proof["facts"]["BlockSlots"] == 2 and proof["facts"]["WaitMembers"] == 2
     assert proof["facts"]["PrivateBlocks"] == 1 and proof["facts"]["PartitionCapacity"] == 1
     deps = proof["transitive_axioms"]
+    assert not proof["user_stack_usage_proven"] and len(proof["mpu_stacks"]) == 2
+    for i, row in enumerate(proof["mpu_stacks"]):
+        assert row["app"] == 0 and row["thread"] == i and row["fp"]
+        assert row["guard_bytes"] == 32 and row["max_context_bytes"] == 208
+        assert row["low"] == app["partition"]["stacks"][i]
+        assert row["max_user_bytes"] + 240 == row["high"] - row["low"]
+        assert f"SS.cfgMpuStack{i}" in deps and "SS.ctxTwoStacks" in deps
     for lemma in ("leaseOldTokenNeverReturns", "leaseWordCarry", "leaseReceiveSafe",
                   "leaseRevokeSafe", "waitMaskBit", "frameReadExact"):
         assert "SS." + lemma in deps

@@ -13,6 +13,9 @@ fs.mkdirSync(evidence, { recursive: true })
 const workspace = fs.mkdtempSync(path.join(process.env.TEMP, 'ss-editor-'))
 const primary = path.join(workspace, 'test_console')
 let project = primary
+let pendingReports = 0
+let checkReportOrder = false
+let overlap = false
 function command(args, input) {
   return new Promise((resolve, reject) => {
     const child = spawn(cli, [...args, '--json'], {
@@ -62,6 +65,16 @@ async function message(p) {
   if (timing && p.action.endsWith('-check')) args.push('--check')
   if (p.sim) args.push('--simulation')
   if (p.apply) args.push('--apply')
+  if (timing && pendingReports) overlap = true
+  if (checkReportOrder && p.action === 'report') {
+    ++pendingReports
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 700))
+      return { id: p.id, ...(await command(args, p.data)) }
+    } finally {
+      --pendingReports
+    }
+  }
   return { id: p.id, ...(await command(args, p.data)) }
 }
 async function main() {
@@ -458,12 +471,25 @@ async function main() {
     }
     await page.locator('[data-id=stop-summary]').scrollIntoViewIfNeeded()
     await screenshot('realtime')
+    await go('build')
+    await trigger('[data-id=build]')
+    await go('verify')
+    const stackTable = page.locator('table').filter({ hasText: '用户栈上限' })
+    await stackTable.getByText('208 B', { exact: true }).first().waitFor()
+    assert.equal(await stackTable.locator('tbody tr').count(), 2)
+    assert((await stackTable.innerText()).includes('Sample_Run'))
+    assert((await stackTable.innerText()).includes('Adjust_Run'))
+    await stackTable.scrollIntoViewIfNeeded()
+    await screenshot('context')
+    console.log('PASS per-thread exception allowance and conditional user stack bounds')
     const archive = path.join(project, '.ss', 'realtime', 'report.json')
     const original = fs.readFileSync(archive, 'utf8')
     fs.writeFileSync(archive, JSON.stringify({ ...JSON.parse(original), deadline_certificates: 64 }))
     await trigger('[data-id=realtime-check]')
     await page.locator('#issue.error').waitFor()
     assert.equal(await page.locator('[data-id=stop-summary]').count(), 0)
+    await page.getByText('实时性检查失败，已隐藏停止延迟结果。', { exact: false }).waitFor()
+    assert.equal(await stackTable.locator('tbody tr').count(), 2)
     fs.writeFileSync(archive, original)
     await trigger('[data-id=realtime-check]')
     await page.locator('[data-id=stop-summary]').waitFor()
@@ -472,9 +498,16 @@ async function main() {
     await validate()
     await trigger('[data-id=save]')
     assert(!fs.readFileSync(path.join(project, 'system.toml'), 'utf8').includes('stop_limit_ns'))
+    checkReportOrder = true
     await go('verify')
     assert.equal(await page.locator('[data-id=stop-summary]').count(), 0)
     await trigger('[data-id=realtime]')
+    assert.equal(overlap, false, 'timing operation raced an outstanding report request')
+    assert.equal(
+      await page.locator('#issue.error').count(),
+      0,
+      await page.locator('#issue-text').textContent(),
+    )
     await page.getByText('尚未证明', { exact: true }).first().waitFor()
     await go('kernel')
     await trigger('[data-id=latency-add]')

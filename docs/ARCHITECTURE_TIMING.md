@@ -18,6 +18,8 @@ python tests/architecture/run.py
 
 [数值结果](ARCHITECTURE_TARGETS.md)记录的定时器、优先级位数、可选扩展和费用都是明确选定的参考参数。项目验证的目标仅为具体 TOML 中的原芯片。可用固件、仿真范围和实板状态另见[移植](PORTING.md)与[实板](../tests/hardware/README.md)。相同配置条件不会产生额外的独立实测。
 
+[中断与调度轨迹](SCHEDULER_TRACES.md) 是另一组可复查的运行证据。M 系列在仿真机型的时钟下检查 SDK 异常汇编，R 系列和 RISC-V 通过各自的定时器驱动同一调度器。这些样本不改变上面的数值假设。
+
 ## 中断费用的来源
 
 [SSArch.lean](../proof/SSArch.lean) 和 [matrix.rs](../tools/cli/src/matrix.rs) 用核心周期作为单位。对每个可能延迟内核的中断源给出单次成本 C、最短间隔 T、抖动 J 和额外积压次数 H。假设经抖动扩展后的候选到达序列满足最小间距，单次服务也有独立上界。每类中断在长度 x 内最多计入 H + ceil((x + J)/T) 次。`rtSpacedLast` 通过列表归纳限制最后一个到达，`rtSpacedCount` 证明上述个数界限，`rtInterferenceBound` 将各源的服务成本相加。

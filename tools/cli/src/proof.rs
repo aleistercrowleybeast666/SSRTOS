@@ -12,8 +12,21 @@ use std::{
     fs,
 };
 
+#[derive(serde::Serialize)]
+struct MpuStack {
+    app: usize,
+    thread: usize,
+    low: u32,
+    high: u32,
+    guard_bytes: u32,
+    fp: bool,
+    max_context_bytes: u32,
+    max_user_bytes: u32,
+}
+
 #[derive(Default)]
 struct Facts {
+    mpu_stacks: Vec<MpuStack>,
     groups: BTreeMap<&'static str, Vec<String>>,
     unsupported: Vec<String>,
 }
@@ -253,8 +266,23 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
         high_flash = part.flash;
         high_ram = part.ram;
         let mut top = part.ram + part.ram_bytes;
-        for (addr, t) in part.stacks.iter().zip(&s.apps[app_id(&part.app)].threads) {
+        let app = app_id(&part.app);
+        let fp = p.chip()?.fpu.is_some();
+        let max_context_bytes = if fp { 208 } else { 72 };
+        for (thread, (addr, t)) in part.stacks.iter().zip(&s.apps[app].threads).enumerate() {
             let len = t.stack_bytes;
+            f.mpu_stacks.push(MpuStack {
+                app,
+                thread,
+                low: *addr,
+                high: top,
+                guard_bytes: 32,
+                fp,
+                max_context_bytes,
+                max_user_bytes: len
+                    .checked_sub(32 + max_context_bytes)
+                    .ok_or("SS422 stack too small for context")?,
+            });
             f.add(
                 "Stacks",
                 format!(
@@ -536,6 +564,16 @@ fn evidence_source(root: &std::path::Path, p: &Project, facts: &Facts) -> Fallib
             source.push_str(extra.trim_start_matches("import Std\n"));
         }
     }
+    if !facts.mpu_stacks.is_empty() {
+        let extra = model(root, "SSFrame")?;
+        source.push_str(extra.trim_start_matches("import Std\n"));
+        source.push_str("\nnamespace SS\n");
+        for (i, s) in facts.mpu_stacks.iter().enumerate() {
+            let args = format!("{} {} {} {}", s.low, s.high, s.max_user_bytes, s.fp);
+            source.push_str(&format!("theorem cfgMpuStack{i} : CtxProvision {args} := ctxProvisionSound {args} (by decide)\n#print axioms cfgMpuStack{i}\n"));
+        }
+        source.push_str("end SS\n");
+    }
     let timing = crate::realtime::certificate(p, &analysis::timing(p))?;
     if !timing.text.is_empty() {
         let rt = model(root, "SSRealtime")?;
@@ -549,6 +587,21 @@ fn evidence_source(root: &std::path::Path, p: &Project, facts: &Facts) -> Fallib
         source.push_str(&clock.text);
     }
     Ok(source)
+}
+
+fn proof_report(
+    p: &Project,
+    facts: &Facts,
+    deps: &BTreeMap<String, Vec<String>>,
+) -> Fallible<Value> {
+    Ok(
+        json!({"status":"MODEL_AND_NUMERIC_CHECKS_PASSED","theorems":deps.len(),
+        "transitive_axioms":deps,"facts":facts.groups.iter().map(|(k,v)|(k,v.len())).collect::<BTreeMap<_,_>>(),
+        "mpu_stacks":facts.mpu_stacks,"user_stack_usage_proven":false,
+        "unresolved_timing":facts.unsupported,"latency":crate::clock::project(p)?.report,"assumptions":["configuration to integers translation","machine behavior and finite bounds","overheads, WCET, IRQ and blocking bounds are declarations"],
+        "implementation_refinement_proven":false,"binary_semantics_proven":false,"hardware_time_proven":false,
+        "schedulability_proven":false}),
+    )
 }
 
 pub(super) fn run(builder: &mut Builder) -> Fallible<Value> {
@@ -573,11 +626,7 @@ pub(super) fn run(builder: &mut Builder) -> Fallible<Value> {
     };
     fs::write(path, &output)?;
     let deps = audit(&source, &output)?;
-    let report = json!({"status":"MODEL_AND_NUMERIC_CHECKS_PASSED","theorems":deps.len(),
-        "transitive_axioms":deps,"facts":facts.groups.iter().map(|(k,v)|(k,v.len())).collect::<BTreeMap<_,_>>(),
-        "unresolved_timing":facts.unsupported,"latency":crate::clock::project(&builder.p)?.report,"assumptions":["configuration to integers translation","machine behavior and finite bounds","overheads, WCET, IRQ and blocking bounds are declarations"],
-        "implementation_refinement_proven":false,"binary_semantics_proven":false,"hardware_time_proven":false,
-        "schedulability_proven":false});
+    let report = proof_report(&builder.p, &facts, &deps)?;
     write_json(&builder.out.join("proof.json"), &report)?;
     Ok(report)
 }
@@ -588,7 +637,8 @@ pub(super) fn recheck(
     p: &Project,
     sim: bool,
 ) -> Fallible<usize> {
-    let expected = evidence_source(root, p, &facts(p, sim)?)?;
+    let facts = facts(p, sim)?;
+    let expected = evidence_source(root, p, &facts)?;
     if fs::read_to_string(out.join("Evidence.lean"))? != expected {
         return Err("SS422 stale configuration certificate".into());
     }
@@ -602,6 +652,12 @@ pub(super) fn recheck(
     let deps = audit(&expected, &String::from_utf8(result.stdout)?)?;
     if deps != audit(&expected, &fs::read_to_string(out.join("lean.log"))?)? {
         return Err("SS422 proof dependency list changed".into());
+    }
+    let reconstructed = proof_report(p, &facts, &deps)?;
+    let archived: Value = serde_json::from_slice(&fs::read(out.join("proof.json"))?)?;
+    let full: Value = serde_json::from_slice(&fs::read(out.join("report.json"))?)?;
+    if reconstructed != archived || full["lean"] != reconstructed {
+        return Err("SS422 regenerated proof report differs from archived evidence".into());
     }
     Ok(deps.len())
 }

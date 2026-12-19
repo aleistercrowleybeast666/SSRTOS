@@ -1,7 +1,7 @@
 import Std
 
 /-!
-A small executable scheduling contract for the four bare CPU probes.
+A small executable scheduling contract for the bare CPU probes.
 One step charges the previous worker, records deadline/limit events,
 and replenishes at the right edge. Three always-ready, non-cooperative
 jobs deliberately miss every deadline. The idle code is 3.

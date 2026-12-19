@@ -63,6 +63,7 @@ function assign(snapshot: Snapshot) {
   s.path = snapshot.path
   s.raw = snapshot.raw
   s.realtime = null
+  s.realtimeFailed = false
   s.revision = snapshot.revision
   s.preview = snapshot
   s.model = snapshot.model!
@@ -159,7 +160,19 @@ function pickedPage(page: string): Page {
   return pages.find((p) => p[0] === page)?.[0] ?? 'hardware'
 }
 let reading = 0
+// Automatic report reads take a shared CLI project lock. A subsequent
+// command may need the exclusive lock even if this page has changed.
+const reportReads = new Set<Promise<void>>()
 async function loadReport(silent = false, external?: Json) {
+  const pending = readReport(silent, external)
+  reportReads.add(pending)
+  try {
+    await pending
+  } finally {
+    reportReads.delete(pending)
+  }
+}
+async function readReport(silent: boolean, external?: Json) {
   const attempt = ++reading
   const revision = s.revision,
     sim = s.sim,
@@ -325,6 +338,7 @@ async function command(name: string, options: Json = {}) {
   s.diagnostic = null
   status()
   try {
+    await Promise.allSettled(reportReads)
     if (beforeSave) await save()
     if (name === 'pick' || name === 'new' || name === 'reload') {
       await switchProject(name)
@@ -363,6 +377,7 @@ async function command(name: string, options: Json = {}) {
         if (s.dirty || current.revision !== revision || s.revision !== revision)
           throw new Error('验证期间配置有变化。请重新载入并检查。')
         s.realtime = result
+        s.realtimeFailed = false
         info(label + '完成 · ' + result.theorems + ' 条定理 · 请分别核对时限和延迟条件')
       }
       if (name !== 'doctor') s.last = result
@@ -403,12 +418,17 @@ async function command(name: string, options: Json = {}) {
       }
       if (name === 'clean') {
         s.report = s.impact = s.last = s.verified = s.realtime = null
+        s.realtimeFailed = false
         info('已清理生成目录。')
       }
     }
   } catch (e) {
     showError(e)
     log(cleanError(e))
+    if (timing) {
+      s.realtime = null
+      s.realtimeFailed = true
+    }
     if (name === 'bench') s.terminal += cleanError(e) + '\n'
     if (name === 'report') {
       s.report = s.impact = s.verified = null
@@ -684,6 +704,7 @@ async function start() {
     if (s.dirty || s.busy || !s.path || update.revision !== s.revision) return
     if (update.action?.startsWith('realtime')) {
       s.realtime = update.result ?? null
+      s.realtimeFailed = !s.realtime
       render()
       return
     }
@@ -699,6 +720,7 @@ async function start() {
   window.addEventListener('studio-changed', () => {
     reading++
     s.report = s.impact = s.verified = s.realtime = null
+    s.realtimeFailed = false
     s.notice = '磁盘文件已改动。请在配置源码中重新载入，避免覆盖外部修改。'
     render()
   })
