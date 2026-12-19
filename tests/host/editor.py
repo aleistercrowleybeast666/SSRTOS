@@ -128,6 +128,9 @@ def main():
     assert run("catalog")["schema"]["system"]["properties"]["apps"]
     with tempfile.TemporaryDirectory(prefix="ss editor ") as tmp:
         parent=Path(tmp)
+        for name in ['aux', 'CoM7.txt','lpt1.rs','PRN.control','channel.']:
+            run('new',parent/name, 'minimal',error='SS014')
+        assert list(parent.iterdir())==[]
         project=parent/"control path"
         edit(project)
         migration(parent/"v0")
@@ -137,7 +140,10 @@ def main():
         assert run("verify",project)["image"] == "IMAGE_CONSISTENT"
         run("build",project,"--skip-validation",error="SS003")
         test=run("port","test",project)
-        assert "TICKS 3" in test["simulation"]["simulation"],test
+        guest = test["simulation"]["simulation"]
+        assert "RESULT 0 FAULTS 0" in guest and all(f"THREAD {i} " in guest for i in range(4)), guest
+        smoke = run("port", "test", parent/"v0")["simulation"]["simulation"]
+        assert "TICKS 3" in smoke, smoke
         assert run("report",project,"--simulation")["simulation"]
         run("clean",project)
         assert (project/".ss/backups").is_dir()
@@ -147,7 +153,7 @@ def main():
         (suspect/"manual.txt").write_text("unmanaged")
         run("clean",project,error="SS501")
         assert (suspect/"manual.txt").read_text()=="unmanaged"
-    print("PASS GUI-edited project compiled and verified, QEMU/GDB smoke, managed clean",flush=True)
+    print("PASS GUI-edited project compiled and verified, QEMU/GDB self-test and smoke, managed clean",flush=True)
 
 if __name__=="__main__":
     main()

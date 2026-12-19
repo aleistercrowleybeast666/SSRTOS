@@ -19,6 +19,14 @@ pub use sdram::Sdram;
 mod validate;
 pub use validate::*;
 
+/// One schema source for live editors, the published SDK and offline IDEs.
+pub fn schemas() -> BTreeMap<&'static str, schemars::schema::RootSchema> {
+    BTreeMap::from([
+        ("hardware", schemars::schema_for!(Hardware)),
+        ("system", schemars::schema_for!(System)),
+    ])
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 pub enum RamBank {
     #[default]

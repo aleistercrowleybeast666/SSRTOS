@@ -25,6 +25,30 @@ pub fn identifier(s: &str) -> bool {
         && s.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
         && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
 }
+/// Git for Windows cannot check out a DOS device name, even with an extension.
+/// Apply this to filesystem components, not to arbitrary symbol names.
+pub fn portable_component(name: &str) -> bool {
+    if name.is_empty() || name.ends_with(['.', ' ']) {
+        return false;
+    }
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches(' ')
+        .to_ascii_uppercase();
+    if matches!(
+        stem.as_str(),
+        "AUX" | "PRN" | "CON" | "NUL" | "CONIN$" | "CONOUT$"
+    ) {
+        return false;
+    }
+    !matches!(
+        stem.strip_prefix("COM")
+            .or_else(|| stem.strip_prefix("LPT")),
+        Some("1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³")
+    )
+}
 fn valid_budget(b: u32, r: u32, required: bool) -> bool {
     (!required && b == 0 && r == 0) || (b > 0 && b <= r && r <= MAX_INTERVAL)
 }
@@ -324,9 +348,7 @@ impl Project {
             if a.sources.iter().any(|src| {
                 !src.ends_with(".c") && !src.ends_with(".rs")
                     || src.split('/').any(|c| {
-                        c.is_empty()
-                            || c == "."
-                            || c == ".."
+                        !portable_component(c)
                             || !c
                                 .bytes()
                                 .all(|v| v.is_ascii_alphanumeric() || b"._-".contains(&v))
@@ -335,7 +357,7 @@ impl Project {
                 return Err(error(
                     "SS309",
                     format!("{field}.sources"),
-                    "expected relative .c or .rs project path",
+                    "expected a portable relative .c or .rs path without reserved device names",
                 ));
             }
             if a.recovery == Recovery::RestartJob && (!a.restart_safe || a.dynamic.is_some()) {

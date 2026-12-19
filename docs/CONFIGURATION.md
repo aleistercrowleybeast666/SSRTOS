@@ -4,11 +4,13 @@
 
 [system.toml](../examples/minimal/system.toml) 描述两种模式、构建选项、静态应用、端口、服务和时序。统一 version = 1，未知字段、负容量和单位类型错误均拒绝。字段后缀 _bytes、_hz、_ticks 分别表示字节、赫兹和系统 tick。优先级 0 最高，31 最低。省略应用 threads 时自动生成 `应用名_main`，优先级 16，栈 1024 字节。
 
-Schema 由 Rust 类型导出，使用 `cargo run -p ss-config --bin ss-schema` 再生。JSON Schema 用于形状与提示，跨表规则由同一 Rust 校验器完成。资源的数学约束不应仅依靠前端控件。
+Schema 由 Rust 类型导出，使用 `cargo run -p ss-config --bin ss-schema` 再生。命令 `ss catalog --json` 从当前 CLI 的类型直接导出，离线文件和 VSIX 通过 `cargo run -p ss-config --bin ss-schema -- --check` 核对。JSON Schema 用于形状与提示，跨表规则由同一 Rust 校验器完成。资源的数学约束不应仅依靠前端控件。
 
 端点用 `应用.端口`，主题引用用 `@主题`。一个输入只允许一个生产者。State 和 Event 容量为 1。窗口按开始时间升序，无重叠，允许空隙。每项预算必须配套补充周期，0/0 代表在 Standard 中关闭。
 
 ## 应用资源
+
+源码路径使用工程内相对路径和 `/` 分隔符，仅含英文字母、数字、点、下划线和连字符，文件以 `.c` 或 `.rs` 结束。组件不能以点结尾，也不能使用 Windows 设备名，例如 `aux.c`、`CON`、`COM1.rs` 或 `lpt2.log.c`。源码路径错误报 SS309。`ss new` 在创建目录之前检查保留名，报 SS014。应用内部符号与文件名分开校验。
 
 参考 [基础 IPC](../tests/simulation/ipc/system.toml) 及 [混合语言数据传输](../examples/frames/system.toml)。系统静态 IPC 合计最多 256 个。应用内对象名转换成大写后仍须唯一。在单个 `[[apps]]` 中可以添加以下配置。
 

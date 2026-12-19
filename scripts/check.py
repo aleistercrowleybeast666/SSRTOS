@@ -39,7 +39,7 @@ def main():
     run("cargo", "check", "--locked", "-p", "ss-core", "--target", "thumbv7em-none-eabihf")
     run("cargo", "build", "--locked", "--release", "-p", "ss-extensions",
         "--all-features", "--target", "thumbv7em-none-eabihf")
-    run("cargo", "run", "--locked", "-p", "ss-config", "--bin", "ss-schema")
+    run("cargo", "run", "--locked", "-p", "ss-config", "--bin", "ss-schema", "--", "--check")
     run("cargo", "build", "--locked", "-p", "ss-cli", "-p", "ss-verify")
     cli = ROOT / "target/debug/ss"
     run("python", "tests/host/bench_profiles.py")

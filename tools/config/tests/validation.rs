@@ -13,6 +13,47 @@ fn round_trip() {
     );
 }
 #[test]
+fn portable_input_files() {
+    for name in [
+        "aux.c",
+        "PRN.rs",
+        "driver/NuL.bin.c",
+        "con/module.c",
+        "test/COM5.rs",
+        "Lpt9.c",
+        "dotted./init.c",
+    ] {
+        let error = Project::parse(H, &S.replace("blink.c", name)).unwrap_err();
+        assert_eq!(error.code, "SS309");
+        assert_eq!(error.field, "apps[0].sources");
+    }
+    for name in [
+        "auxiliary.c",
+        "Com10.rs",
+        "driver/serial.c",
+        "lpt10/module.rs",
+        "app.nul.c",
+    ] {
+        Project::parse(H, &S.replace("blink.c", name)).unwrap();
+    }
+}
+
+#[test]
+fn exported_schemas_are_current() {
+    for (name, schema) in schemas() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../sdk/schema")
+            .join(format!("{name}.schema.json"));
+        let saved = std::fs::read_to_string(path).unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&saved).unwrap(),
+            serde_json::to_value(schema).unwrap(),
+            "run cargo run -p ss-config --bin ss-schema to update {name}"
+        );
+    }
+}
+
+#[test]
 fn rejects_downgrades() {
     for (key, val, code) in [
         ("Standard", "Protected", "SS401"),

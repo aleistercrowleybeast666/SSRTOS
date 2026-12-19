@@ -3,8 +3,14 @@ use serde_json::{json, Value};
 use std::{fs, io::Write, path::Path};
 
 pub fn create(root: &Path, dest: &Path, template: &str) -> Fallible<Value> {
-    if !ss_config::identifier(template) {
+    if !ss_config::identifier(template) || !ss_config::portable_component(template) {
         return Err("SS011 invalid template".into());
+    }
+    if dest.components().any(|c| {
+        matches!(c,std::path::Component::Normal(s)
+        if !s.to_str().is_some_and(ss_config::portable_component))
+    }) {
+        return Err("SS014 reserved or non-portable project folder name".into());
     }
     let source = root.join("examples").join(template);
     let mut project = Project::read(&source)?;

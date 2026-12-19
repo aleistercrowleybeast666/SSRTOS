@@ -2,6 +2,8 @@ param([switch]$SkipStudioBuild)
 . (Join-Path $PSScriptRoot 'ui-tools.ps1')
 Push-Location $env:SSRTOS_SDK
 try {
+    cargo run --quiet --locked -p ss-config --bin ss-schema -- --check
+    Assert-SSRTOSCommand 'Published SDK schemas'
     if(-not $SkipStudioBuild){ & (Join-Path $PSScriptRoot 'build-studio.ps1') }
     & $tscPath --pretty false --strict --skipLibCheck --target ES2022 --module commonjs --moduleResolution node --typeRoots "$env:NODE_PATH\@types" --types 'node,vscode' --noEmit (Get-ChildItem tools/vscode/src/*.ts).FullName
     Assert-SSRTOSCommand 'VS Code TypeScript'
