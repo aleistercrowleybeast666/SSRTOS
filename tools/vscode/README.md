@@ -2,6 +2,12 @@
 
 面向 SSRTOS V0.1 的 TypeScript 扩展。使用与独立 SSStudio 相同的配置组件，通过 `ss` 处理两份 TOML、校验、生成、构建、仿真和证据复核。
 
+## SDK 悬浮帮助和补全
+
+C 调用按 `ss_` 补全，Rust 支持 `ss::`、`ss::comm::Block::` 和 `ss::driver::Device::` 等路径。生成的设备句柄可直接输入 `HANDLE_TIM1.` 或 `HANDLE_USART2.` 查看对应设备的方法。补全只替换点号后的方法名，筛选按控制器类型进行。是否已授权、实际启用的功能和引脚以工程校验为准。
+
+打包时检查 C 头文件、Rust 公开包装器及接口文档，帮助内容可以在未信任工作区离线读取。工程生成的专属命令与初始化函数按各项目的生成文件查阅。
+
 ## 安装
 
 在扩展视图选择“从 VSIX 安装”，指定 SDK 的 dist/ssrtos-0.1.0.vsix。SDK 需保留完整目录。在用户设置中将 ssrtos.sdkPath 设为绝对路径，或在启动 VS Code 前设置 SSRTOS_SDK。Windows 默认查找 D:\SSRTOS。ssrtos.toolRoot 默认读取 SS_TOOLS，Windows 默认 D:\Tools\Environment。使用 dist 下的 ss.exe 或本地 target/debug/ss.exe。使用前运行 SSRTOS 的“检查工具链”。

@@ -110,7 +110,9 @@ export function registerLanguage(ctx: vscode.ExtensionContext) {
     'system.toml': load('system.schema.json'),
     'driver.toml': load('driver.schema.json'),
   }
-  const docs: Record<string, { signature: string; summary: string; file: string }> = load('api.json')
+  const docs: Record<string, { signature: string; summary: string; file: string; devices?: string[] }> =
+    load('api.json')
+  const methods = 'ss::driver::Device::'
   const selectors = Object.keys(schemas).map((file) => ({ scheme: 'file', pattern: '**/' + file }))
   const languages = ['c', 'cpp', 'rust'].map((language) => ({ scheme: 'file', language }))
   ctx.subscriptions.push(
@@ -179,11 +181,14 @@ export function registerLanguage(ctx: vscode.ExtensionContext) {
       provideHover(doc, pos) {
         const range = doc.getWordRangeAtPosition(
           pos,
-          /(?:ss::(?:[A-Za-z_0-9]+::)*[A-Za-z_0-9]+|ss_[a-z0-9_]+)/,
+          /\b(?:ss::(?:[A-Za-z_0-9]+::)*[A-Za-z_0-9]+|ss_[a-z0-9_]+|HANDLE_[A-Z0-9_]+\.[a-z0-9_]+)\b/,
         )
         if (!range) return
-        const item = docs[doc.getText(range)]
-        if (!item) return
+        const text = doc.getText(range)
+        const receiver = text.match(/^HANDLE_([A-Z0-9_]+)\.([a-z0-9_]+)$/)
+        if (receiver && doc.languageId !== 'rust') return
+        const item = docs[receiver ? methods + receiver[2] : text]
+        if (!item || (receiver && !item.devices?.includes(receiver[1]))) return
         return new vscode.Hover(
           new vscode.MarkdownString()
             .appendCodeblock(item.signature, doc.languageId)
@@ -197,12 +202,23 @@ export function registerLanguage(ctx: vscode.ExtensionContext) {
       {
         provideCompletionItems(doc, pos) {
           const before = doc.lineAt(pos.line).text.slice(0, pos.character)
-          const prefix = before.match(/(?:ss_([a-z0-9_]*)|ss::([a-z0-9_:]*))$/)?.[0]
-          if (!prefix) return []
+          const receiver =
+            doc.languageId === 'rust' && before.match(/\bHANDLE_([A-Z0-9_]+)\.([a-z0-9_]*)$/)
+          const prefix = receiver
+            ? receiver[2]
+            : before.match(/\b(?:ss_[a-z0-9_]*|ss::[A-Za-z0-9_:]*)$/)?.[0]
+          if (prefix === undefined) return []
           return Object.keys(docs)
-            .filter((name) => name.startsWith(prefix))
+            .filter((name) =>
+              receiver
+                ? name.startsWith(methods + prefix) && docs[name].devices?.includes(receiver[1])
+                : name.startsWith(prefix),
+            )
             .map((name) => {
-              const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Function)
+              const item = new vscode.CompletionItem(
+                receiver ? name.slice(methods.length) : name,
+                receiver ? vscode.CompletionItemKind.Method : vscode.CompletionItemKind.Function,
+              )
               item.range = new vscode.Range(pos.translate(0, -prefix.length), pos)
               item.detail = docs[name].signature
               item.documentation = docs[name].summary
@@ -212,6 +228,7 @@ export function registerLanguage(ctx: vscode.ExtensionContext) {
       },
       '_',
       ':',
+      '.',
     ),
   )
 }

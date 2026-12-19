@@ -31,6 +31,7 @@ def check_memory_helpers():
 def main():
     os.environ["SSRTOS_SDK"] = str(ROOT)
     check_abi()
+    run("python", "tools/vscode/sdk_docs.py", "--check")
     check_memory_helpers()
     run("python", "tests/host/bench.py")
     run("python", "tests/performance/hardware_report.py", "--check")

@@ -3,7 +3,7 @@ from pathlib import Path
 from html import escape
 import hashlib
 import json
-import re
+import sdk_docs
 import shutil
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
@@ -12,41 +12,11 @@ SDK = HERE.parents[1]
 OUT = HERE / "out"
 
 def api_docs():
-    api = {}
-    hints = {}
-    for line in (SDK/"docs/API.md").read_text(encoding="utf-8").splitlines():
-        if not line.startswith("|ss_"):
-            continue
-        left, *right = line.strip("|").split("|")
-        names = left.split(" / ")
-        first = names[0].split("(")[0]
-        for name in names:
-            key = name.split("(")[0]
-            if not key.startswith("ss_"):
-                key = first.rsplit("_", 1)[0] + "_" + key
-            hints[key] = " · ".join(right)
-    for filename in sorted((SDK/"sdk/c/include").glob("ss_*.h")):
-        raw = re.sub(r"/\*.*?\*/", "", filename.read_text(encoding="utf-8"), flags=re.S)
-        for result, name, args in re.findall(r"(?m)^([A-Za-z_]\w*\s*\*?)\s*(ss_\w+)\s*\(([^;{}]*)\);", raw):
-            signature = " ".join((result.strip()+" "+name+"("+args+");").split())
-            summary = hints.get(name, "SSRTOS C ABI · 请核对对象归属、权限与超时条件。")
-            api[name] = dict(file=filename.relative_to(SDK).as_posix(),signature=signature,summary=summary)
-    raw = (SDK/"sdk/rust/src/lib.rs").read_text(encoding="utf-8")
-    module = ""
-    for match in re.finditer(r"(?m)^pub mod (\w+) \{|^(\s*)pub fn (\w+)([^\{]+)\{|^\}", raw):
-        if match[1]:
-            module = match[1]+"::"
-        elif match[3]:
-            if len(match[2].replace("\n", "")) > 4:
-                continue
-            key="ss::"+module+match[3]
-            api[key] = dict(file="sdk/rust/src/lib.rs",signature=" ".join(match[0].strip()[:-1].split()),
-                            summary="SSRTOS Rust SDK · "+key+"。返回 Result 的调用应处理错误。")
-        else:
-            module = ""
-    assert "ss_kernel_time_sleep" in api and "ss::app::read" in api
-    (OUT/"api.json").write_text(json.dumps(api,ensure_ascii=False,indent=2)+"\n",encoding="utf-8",newline="\n")
+    api = sdk_docs.index()
+    (OUT / "api.json").write_text(json.dumps(api, ensure_ascii=False, indent=2) + "\n",
+                                 encoding="utf-8", newline="\n")
     print(f"{len(api)} API signatures")
+
 
 def pack():
     p=json.loads((HERE/"package.json").read_text(encoding="utf-8"))

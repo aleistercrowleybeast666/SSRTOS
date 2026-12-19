@@ -1,5 +1,7 @@
 # SSRTOS ABI v1
 
+[按头文件查找 C 签名和对应 Rust 方法](API_INDEX.md)。索引随 SDK 生成。具体工程的可用调用由配置和最终链接结果决定。
+
 公开函数按 `ss_层级_对象_动作` 命名。C11 使用 [ss_core.h](../sdk/c/include/ss_core.h)，Rust 使用 [ss-core](../core/src/lib.rs)。C 编译使用 -fno-short-enums。32 位小端 ARM AAPCS，带 FPU 的参考目标使用 hard float。跨 ABI 不展开异常，不传 Rust 引用、切片、枚举负载或 C 位域。
 
 |类型|布局与语义|
@@ -22,6 +24,11 @@
 |ss_kernel_time_sleep(ticks)|相对延时，0 让出，超半周期 INVALID|是|本线程，入队 O(1)|
 |ss_kernel_thread_yield()|移到同优先级尾部|是|本线程，O(1)|
 |ss_kernel_thread_id()|返回 0 起的构建期 ID|否|本线程，O(1)|
+|ss_kernel_job_complete()|仅周期线程。完成本次任务并等待下次释放，非法状态 STATE|是|本线程，提交 O(1)|
+|ss_kernel_thread_budget(out)|读本线程及应用剩余预算与失约，输出须为栈上 SsBudget|否|本线程，O(1)|
+|ss_kernel_fault_read(age,out)|0 为最新记录。空槽 EMPTY，非法序号 INVALID，栈上输出无效 DENIED|否|本应用或监督者，O(1)|
+|ss_driver_device_check(device,rights,first,last)|按当前身份查询闭区间授权，未匹配 DENIED。查询不授予额外权限|否|本应用，O(授权条目数)|
+|ss_arch_simulation_end(result)|仅仿真镜像，停止测试且不返回。0 表示请求成功，仍要满足配置的故障数等条件|终止|线程专用，测试入口|
 |ss_kernel_thread_exit()|终止，不返回|是|本线程，O(1)|
 |ss_comm_notify_send(target,bits)|非阻塞按位或，0 位 INVALID，无槽 UNSUPPORTED，越权 DENIED|是|同应用，O(1)|
 |ss_comm_notify_wait(timeout)|等待任意位，不消费，0 无位 WOULD_BLOCK，超时 TIMEOUT|是|自己的槽，入队 O(1)|
@@ -41,7 +48,7 @@
 |ss_comm_queue_receive|ID、对齐的当前线程栈上 u32 输出地址、timeout。等待期间不得挪用该地址。空队列可睡眠|O(N)|
 |ss_comm_event_post / clear|ID、置位或清除的掩码。先传播[事件链](EVENTS.md)，再按线程 ID 仲裁消费，最后处理等待集。clear 不传播|未接线时 post 扫描 N 个线程，接线后另计事件组、连接和等待集。clear O(1)|
 |ss_comm_event_wait|ID、非零掩码、ANY 或 ALL，可按位并 CONSUME、timeout。匹配后按配置清除|O(1)|
-|ss_comm_stream_write_try / read_try|ID、字节地址、长度、实际长度输出。允许部分成功。未传入任何字节时返回 FULL 或 EMPTY|O(B)|
+|ss_comm_stream_write_try / ss_comm_stream_read_try|ID、字节地址、长度、实际长度输出。允许部分成功。未传入任何字节时返回 FULL 或 EMPTY|O(B)|
 |ss_comm_message_send_try|ID、字节地址、长度。FULL 时整条拒绝|O(B)|
 |ss_comm_message_receive_try|ID、可写地址、容量、长度输出。EMPTY 无消息，OVERFLOW 保留消息并给出所需长度|O(B)|
 |ss_comm_waitset_wait|ID、可写 u32 位图、timeout。未就绪且 timeout 为零时返回 WOULD_BLOCK，否则等待可读事件或 TIMEOUT|检查 O(S)，可能触发调度|
@@ -96,7 +103,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |接口|行为、权限与错误|调度与上界|
 |---|---|---|
 |ss_app_port_write|输出 ID、值、报告。delivered 和 failed 的第 i 位对应连接 i。部分投递 PARTIAL，first_error 是第一个失败。没有授权路由 DENIED|非阻塞，可调度，O(线程数×连接数)|
-|ss_app_port_read_try / wait|输入 ID，read 输出样本，空 EMPTY。wait 传 timeout，醒后重读，发布者重启可能 CANCELLED|只有 wait 可睡眠和调度，O(连接数)|
+|ss_app_port_read_try / ss_app_port_wait|输入 ID，read 输出样本，空 EMPTY。wait 传 timeout，醒后重读，发布者重启可能 CANCELLED|只有 wait 可睡眠和调度，O(连接数)|
 |ss_app_port_reply / collect_try|服务端输入、序号、返回值，或客户端输出、回复指针。过期序号 STALE|均立即，O(连接数)|
 |ss_app_start / stop / pause / resume / restart|目标应用 ID，要求显式监督权限，非法转换 STATE，另有操作时 BUSY|提交后触发调度，清理含线程、锁、路由和重装内存代价|
 |ss_app_status|目标 ID、状态指针，返回阶段、代数及故障计数|限监督者，立即 O(1)|
@@ -127,6 +134,9 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |timer_read / pwm_write|计数指针或通道和脉宽（µs）|读或写，立即|
 |adc_read / dac_write|通道，读出或写入原始 12 位值|读轮询或写立即|
 |flash_read|物理字节地址，值指针，4 字节整体须在授权范围内|读，立即|
+|qspi_identify|索引 0 返回 JEDEC ID，1 到 64 读 SFDP 小端字。只允许 H743 QUADSPI，输出为对齐 u32|read，按索引授权，有界轮询|
+|fdcan_send_try|11 位 ID、当前栈数据指针与合法 FD 长度。提交到发送队列，满时 WOULD_BLOCK|write，立即，复制至多 64 B|
+|fdcan_receive_try|11 位 ID、栈上 SsCanFdPayload 输出，必须匹配 rx_id。无匹配帧 WOULD_BLOCK|read，立即，复制至多 64 B|
 |sdio_command|命令号，参数，短响应指针|读写，轮询|
 |uart_transmit_async|当前栈的字节数组、长度 1..64、有限超时 tick|DMA + 写，复制后返回，完成或超时可触发调度|
 |uart_completion_try|取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|
@@ -141,6 +151,7 @@ DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，�
 
 |ss_service_ 后缀|参数、行为与权限|复杂度和主要错误|
 |---|---|---|
+|debug_publish|仅 Standard 的指定控制台。发布只读线程、预算、应用与可见故障快照。未授权 DENIED|不阻塞，按线程数、应用数及故障容量扫描，屏蔽可屏蔽中断|
 |shell_execute|以 NUL 结尾的命令，输出和容量，限控制台应用。最多 111 字节，三词，输出保证以 NUL 结尾。自定义命令按 1 tick 等待回复|遍历静态表加输出长度，可能等待至 COMMAND_TTL。INVALID、OVERFLOW、TIMEOUT、CANCELLED|
 |shell_query|控制台读取应用、线程、预算、总线或时间的指定序号，返回 8 字快照|O(1)，INVALID 或 UNSUPPORTED|
 |shell_control|仅控制台，目标 ID、动作。双向授权，接受后触发 PendSV|O(1) 提交，拒绝 DENIED，非法阶段 STATE，已有操作 BUSY|

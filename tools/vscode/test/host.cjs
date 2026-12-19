@@ -104,7 +104,18 @@ async function suite() {
     source.positionAt(source.getText().indexOf('ss_kernel_time_sleep') + 4),
   )
   assert(functions.some((h) => hoverText(h).includes('SsResult ss_kernel_time_sleep')))
-  fs.writeFileSync(file('sample.rs').fsPath, 'fn read_sample() { let _ = ss::app::read(1); }')
+  fs.writeFileSync(
+    file('sample.rs').fsPath,
+    [
+      'fn read_sample() { let _ = ss::app::read(1); }',
+      'fn timer() { let _ = HANDLE_TIM1.timer_run(true); }',
+      'fn message() { let _ = ss::comm::Block::acquire(0); }',
+      'fn serial() { let _ = HANDLE_USART2.send_byte(1); }',
+      'fn unknown() { let _ = HANDLE_MISSING.timer_run(false); }',
+      'fn inspect() { let _ = ss::driver::Device::timer_query; }',
+      'fn clock() { let _ = ss::app::Sample::timestamp; }',
+    ].join('\n'),
+  )
   const rust = await vscode.workspace.openTextDocument(file('sample.rs'))
   const rustHover = await vscode.commands.executeCommand(
     'vscode.executeHoverProvider',
@@ -114,6 +125,65 @@ async function suite() {
   assert(
     rustHover.some((h) => hoverText(h).includes('pub fn read(port: u16)')),
     JSON.stringify(rustHover),
+  )
+  async function docsAt(text, needle, offset = 1) {
+    const i = text.getText().indexOf(needle)
+    assert(i >= 0, needle)
+    const hover = await vscode.commands.executeCommand(
+      'vscode.executeHoverProvider',
+      text.uri,
+      text.positionAt(i + offset),
+    )
+    return hover
+      .map(hoverText)
+      .join(' ')
+      .replaceAll('\\_', '_')
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('\u00a0', ' ')
+  }
+  const timerDoc = await docsAt(rust, 'HANDLE_TIM1.timer_run', 16)
+  assert(
+    timerDoc.includes('pub fn timer_run') && timerDoc.includes('独占') && timerDoc.includes('manage'),
+    timerDoc,
+  )
+  const blockDoc = await docsAt(rust, 'ss::comm::Block::acquire', 19)
+  assert(blockDoc.includes('ss_comm_pool_acquire_try') && blockDoc.includes('EXHAUSTED'), blockDoc)
+  assert((await docsAt(rust, 'ss::app::Sample::timestamp')).includes('64'))
+  assert(!(await docsAt(rust, 'HANDLE_MISSING.timer_run', 18)).includes('pub fn timer_run'))
+  async function suggestions(prefix) {
+    const start = rust.getText().indexOf(prefix)
+    assert(start >= 0, prefix)
+    const batch = await vscode.commands.executeCommand(
+      'vscode.executeCompletionItemProvider',
+      rust.uri,
+      rust.positionAt(start + prefix.length),
+    )
+    return batch.items.filter((i) => i.detail?.startsWith('pub fn '))
+  }
+  const methods = await suggestions('HANDLE_TIM1.timer_')
+  const runItem = methods.find((i) => i.label === 'timer_run')
+  assert(runItem && runItem.detail.includes('running: bool'), JSON.stringify(methods))
+  assert.equal(rust.getText(runItem.range.replacing ?? runItem.range), 'timer_')
+  const serial = await suggestions('HANDLE_USART2.')
+  assert(
+    serial.some((i) => i.label === 'send_byte') && !serial.some((i) => i.label.startsWith('timer')),
+    JSON.stringify(serial),
+  )
+  assert(
+    (await suggestions('ss::driver::Device::timer_')).some(
+      (i) => i.label === 'ss::driver::Device::timer_query',
+    ),
+  )
+  fs.writeFileSync(
+    file('drivers.c').fsPath,
+    'ss_driver_i2c_write(d, addr, reg, value);\nss_service_fs_read(x);',
+  )
+  const drivers = await vscode.workspace.openTextDocument(file('drivers.c'))
+  const i2c = await docsAt(drivers, 'ss_driver_i2c_write')
+  assert(i2c.includes('7 位') && i2c.includes('有界同步'), i2c)
+  assert((await docsAt(drivers, 'ss_service_fs_read')).includes('只读'))
+  log(
+    'PASS generated handle completions, method replacement range, C service, Rust block and device hovers',
   )
   log('PASS toolchain, CLI validation, syntax, schema completions, field and C/Rust API hovers')
   await vscode.window.showTextDocument(doc)
