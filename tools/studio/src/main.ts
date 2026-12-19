@@ -122,7 +122,9 @@ async function save() {
   }
   window.clearTimeout(timer)
   if (checking) await checking
-  const saved = await cli<Snapshot & { saved: string[]; backup?: string }>('save', { data: proposal() })
+  const saved = await cli<Snapshot & { saved: string[]; backup?: string }>('save', {
+    data: proposal(),
+  })
   assign(saved)
   if (saved.backup) log('保存前备份  ' + saved.backup)
   info(saved.saved.length ? '已保存 ' + saved.saved.join('、') : '内容未改变')
@@ -162,7 +164,13 @@ async function loadReport(silent = false, external?: Json) {
     page = s.page
   try {
     const r = await cli('report', { sim })
-    if (attempt === reading && revision === s.revision && !s.dirty && sim === s.sim && s.page === page) {
+    if (
+      attempt === reading &&
+      revision === s.revision &&
+      !s.dirty &&
+      sim === s.sim &&
+      s.page === page
+    ) {
       s.report = r
       if (external?.action !== 'impact') s.impact = r.impact
       const confirmed = external?.action === 'verify' ? external.result : s.verified
@@ -241,6 +249,15 @@ function status() {
     bar = $('#status'),
     toast = $('#toast')
   if (!modal || !bar || !issue || !toast) return
+  const result = $('#sdram-summary')
+  if (result) {
+    const p = s.preview?.sdram
+    result.textContent = s.checking
+      ? '正在试算…'
+      : s.error || !p
+        ? '等待有效配置'
+        : `容量 ${p.bytes / 1048576} MiB　·　SDCLK ${p.sdclk_floor_hz} Hz　·　刷新计数 ${p.sdrtr_count}　·　链接 0 B`
+  }
   const d = s.diagnostic
   modal.hidden = !s.busy
   $('#busy-label').textContent = s.busy + '…'
@@ -311,7 +328,8 @@ async function command(name: string, options: Json = {}) {
     } else if (name === 'save') {
       await save()
     } else if (name === 'bench') {
-      s.terminal += '\n> ss ' + options.action + (options.execute ? ' --execute' : '  [预演]') + '\n'
+      s.terminal +=
+        '\n> ss ' + options.action + (options.execute ? ' --execute' : '  [预演]') + '\n'
       const result = await request('bench', { ...options, dev: protectedMode() })
       s.terminal +=
         (result.output ?? '') +
@@ -325,10 +343,18 @@ async function command(name: string, options: Json = {}) {
       if (name === 'scaffold') {
         const plan = await cli('scaffold')
         if (!plan.preview.length) {
-          info(plan.manual.length ? '需手工建立入口  ' + plan.manual.join('、') : '入口文件均已存在。')
+          info(
+            plan.manual.length ? '需手工建立入口  ' + plan.manual.join('、') : '入口文件均已存在。',
+          )
           return
         }
-        if (!(await confirm('创建应用源码？', plan.preview.map((v: Json) => v.file).join('\n'), '创建')))
+        if (
+          !(await confirm(
+            '创建应用源码？',
+            plan.preview.map((v: Json) => v.file).join('\n'),
+            '创建',
+          ))
+        )
           return
       }
       const result = await cli(name, { dev, sim, apply: name === 'scaffold' })
@@ -464,7 +490,11 @@ function home() {
       stack(
         row(
           field('工程名称', s, 'newName', { local: true, placeholder: 'my_control' }),
-          btn('选择父目录并创建', () => command('new'), { icon: 'new', kind: 'primary', id: 'create' }),
+          btn('选择父目录并创建', () => command('new'), {
+            icon: 'new',
+            kind: 'primary',
+            id: 'create',
+          }),
         ),
         note('工程名以英文字母开头，可使用字母、数字和下划线。已有文件的目录不会被覆盖。'),
       ),
@@ -512,8 +542,15 @@ function header() {
   ${
     project
       ? tools(
-          tag(protectedMode() ? 'Protected · 开发版' : 'Standard', protectedMode() ? 'amber' : 'green'),
-          btn('保存', () => command('save'), { icon: 'save', id: 'save', title: '保存配置 (Ctrl+S)' }),
+          tag(
+            protectedMode() ? 'Protected · 开发版' : 'Standard',
+            protectedMode() ? 'amber' : 'green',
+          ),
+          btn('保存', () => command('save'), {
+            icon: 'save',
+            id: 'save',
+            title: '保存配置 (Ctrl+S)',
+          }),
           btn('校验', () => command('validate'), { icon: 'check', id: 'validate' }),
           btn(protectedMode() ? '构建开发版' : '构建', () => command('build'), {
             icon: 'run',

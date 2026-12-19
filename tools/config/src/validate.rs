@@ -103,6 +103,7 @@ impl Project {
                 "cache configuration requires a Cortex-M7 profile",
             ));
         }
+        h.sdram_plan()?;
         if protected && !chip.protected_dev {
             return Err(error(
                 "SS407",

@@ -73,6 +73,16 @@
       "format": "uint32",
       "minimum": 0.0
     },
+    "sdram": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Sdram"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "version": {
       "type": "integer",
       "format": "uint16",
@@ -131,6 +141,128 @@
         "Main",
         "DTCM"
       ]
+    },
+    "Sdram": {
+      "type": "object",
+      "required": [
+        "bank",
+        "cas",
+        "columns",
+        "divider",
+        "internal_banks",
+        "max_clock_hz",
+        "refresh_cycles",
+        "refresh_window_us",
+        "rows",
+        "startup_us",
+        "tmrd_clocks",
+        "tras_ns",
+        "trc_ns",
+        "trcd_ns",
+        "trfc_ns",
+        "trp_ns",
+        "twr_ns",
+        "txsr_ns",
+        "width"
+      ],
+      "properties": {
+        "bank": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "cas": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "columns": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "divider": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "internal_banks": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "max_clock_hz": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "refresh_cycles": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        },
+        "refresh_window_us": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "rows": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "startup_us": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "tmrd_clocks": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "tras_ns": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "trc_ns": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "trcd_ns": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "trfc_ns": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "trp_ns": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "twr_ns": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "txsr_ns": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "width": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

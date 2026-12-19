@@ -1,0 +1,21 @@
+# Synthetic FMC input. No board wiring or part number is inferred.
+[sdram]
+bank = 1
+width = 16
+rows = 12
+columns = 8
+internal_banks = 4
+cas = 2
+divider = 2
+max_clock_hz = 32000000
+refresh_window_us = 64000
+refresh_cycles = 4096
+startup_us = 200
+tmrd_clocks = 2
+txsr_ns = 71
+tras_ns = 45
+trc_ns = 64
+trfc_ns = 66
+twr_ns = 14
+trp_ns = 20
+trcd_ns = 20

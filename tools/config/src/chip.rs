@@ -144,6 +144,7 @@ impl Chip {
             ram_bank: crate::RamBank::Main,
             icache: false,
             dcache: false,
+            sdram: None,
             pins: Default::default(),
             devices: vec![],
             external: Default::default(),

@@ -92,6 +92,11 @@ def rejected_profile(family, expected, project):
     bad(hw, raw, f"flash_bytes = {expected[4]*1024}", "flash_bytes = 9999999")
     bad(hw, raw, f"ram_bytes = {expected[6]*1024}", "ram_bytes = 8193")
     bad(hw, raw, f"cpu_hz = {expected[3]*1000000}", "cpu_hz = 101000000")
+    sdram = "\n" + (ROOT / "tests/host/fixtures/sdram.toml").read_text()
+    if family != "h743":
+        hw.write_text(raw + sdram)
+        run("validate", project, error="SS210")
+        hw.write_text(raw)
     if family == "f103":
         bad(system, sys, "[kernel]", "[kernel]\nmpu = true", "SS305")
         bench = (ROOT / "tests/hardware/f103/hardware.toml").read_text()
@@ -112,12 +117,21 @@ def rejected_profile(family, expected, project):
         bench = (ROOT / "tests/hardware/h743/hardware.toml").read_text()
         bad(hw, bench, "ram_bytes = 524288", 'ram_bytes = 131072\nram_bank = "DTCM"', "SS208")
         bad(hw, bench, "DMAMUX1_Request44", "DMAMUX1_Request27", "SS208")
-        hw.write_text(raw.replace("dcache = false", "dcache = true"))
+        for key, val in [("width = 16","width = 24"), ("refresh_window_us = 64000","refresh_window_us = 7"),
+                         ("trp_ns = 20","trp_ns = 550"), ("rows = 12","rows = 14")]:
+            bad(hw, raw+sdram, key, val, "SS210")
+        hw.write_text(raw.replace("dcache = false", "dcache = true") + sdram)
+        generated = run("port", "generate", project)
+        plan = generated["inspection"]["sdram"]
+        assert plan == json.loads((project/".ss/port/sdram.json").read_bytes())
+        assert plan["bytes"] == 8388608 and plan["linked_bytes"] == 0 and not plan["startup_enabled"]
+        assert plan["sdrtr_count"] == 480 and plan["sdcmr_sequence"] == [17,18,243,278548]
         applied = run("import-ioc", ROOT / "tests/host/fixtures/h743.ioc",project,
                       "--enable", "USART2,SDMMC1,FDCAN1", "--apply")
         assert applied["applied"] and applied["hardware"]["dcache"]
         assert run("build",project)["image"] == "IMAGE_CONSISTENT"
         assert image(project)["dma_staging"]["coherency_required"]
+        assert image(project)["sdram"] == plan and image(project)["ram"]["capacity"] == 524288
     if family == "g474":
         bench = (ROOT / "tests/hardware/g474/hardware.toml").read_text()
         bad(hw, bench, "external=0", "external=1", "SS208")

@@ -81,6 +81,10 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
             missing.push(format!("no database entry for {}", dev.name))
         }
     }
+    let sdram = hw.sdram_plan().ok().flatten();
+    if hw.sdram.is_some() {
+        missing.push("SDRAM requires a reviewed PCB pinout, FMC controller adapter, memory attributes and physical refresh test".into());
+    }
     let mut differences = vec![];
     let description = svd.map(|s| read_svd(root, s)).transpose()?;
     if let Some(data) = &description {
@@ -100,7 +104,7 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
     }
     Ok(
         json!({"part":hw.mcu,"level":level,"board":hw.board,"profile":chip,"database":db,"memory":chip.map(|c|c.banks()),
-        "candidates":candidates,"missing":missing,"hardware_verified":false,"verified_protected":false,
+        "sdram":sdram,"candidates":candidates,"missing":missing,"hardware_verified":false,"verified_protected":false,
         "configuration_valid":parsed.is_ok(),"diagnostic":parsed.err(),"svd":description,"differences":differences,
         "requires_bench":["exact order code, package, flash and errata","power, SWD and reset clock","alternate functions and safe output state",
         "interrupt nesting and context register integrity","DMA domain and cache maintenance","fault recovery and deadline measurements"]}),
@@ -124,6 +128,12 @@ fn generate(dir: &Path, report: &Value) -> Fallible<Value> {
                 item.as_str().unwrap().replace(['\n', '\r'], " ")
             );
         }
+    }
+    if !report["sdram"].is_null() {
+        let ext = &report["sdram"];
+        md += &format!("\n## SDRAM 规划\n\n{} B，SDCLK 下取整 {} Hz，刷新计数 {}。时序及掩码见 sdram.json。未校验板级引脚，未启动，计入链接 0 B。\n",
+            ext["bytes"],ext["sdclk_floor_hz"],ext["sdrtr_count"]);
+        write_json(&pending.join("sdram.json"), ext)?;
     }
     fs::write(pending.join("checklist.md"), md)?;
     fs::write(pending.join("required.rs"), CONTRACT)?;
@@ -151,6 +161,7 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
             ram_bank: Default::default(),
             icache: false,
             dcache: false,
+            sdram: None,
             pins: Default::default(),
             devices: vec![],
             external: Default::default(),

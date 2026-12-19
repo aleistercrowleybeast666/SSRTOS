@@ -184,6 +184,10 @@ fn markdown(report: &Value) -> String {
             dma["bytes"], dma["alignment"], dma["coherency_required"]
         );
     }
+    if let Some(capacity) = image["sdram"]["bytes"].as_u64() {
+        md += &format!("外部 SDRAM 规划容量 {capacity} B，刷新计数 {}，计入链接 0 B。未初始化，尚需核对器件和 PCB。\n\n",
+            image["sdram"]["sdrtr_count"]);
+    }
     md += "|应用|线程预留|独立映像|私有数据及 BSS|\n|---|---:|---:|---:|\n";
     for a in image["applications"].as_array().unwrap() {
         let amount = |v: &Value| {

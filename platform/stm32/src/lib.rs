@@ -9,6 +9,7 @@ pub mod g474;
 pub mod h743;
 pub mod h7_memory;
 mod ip;
+pub mod sdram;
 pub use ip::baud_divisor;
 #[cfg(test)]
 mod model;

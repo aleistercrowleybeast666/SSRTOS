@@ -45,7 +45,10 @@ async function message(p) {
     return { id: p.id, ...r }
   }
   if (p.op === 'ioc')
-    return { id: p.id, ...(await command(['import-ioc', 'tests/host/fixtures/reference.ioc', project])) }
+    return {
+      id: p.id,
+      ...(await command(['import-ioc', 'tests/host/fixtures/reference.ioc', project])),
+    }
   if (p.op === 'bench') {
     assert(!p.execute)
     return { id: p.id, ...(await command([p.action, project])) }
@@ -53,7 +56,8 @@ async function message(p) {
   if (p.op !== 'cli') return ok(null)
   const args = p.action === 'port-check' ? ['port', 'check'] : [p.action]
   if (!['catalog', 'doctor'].includes(p.action)) args.push(project)
-  if (p.dev && ['build', 'generate', 'test', 'verify'].includes(p.action)) args.push('--protected-dev')
+  if (p.dev && ['build', 'generate', 'test', 'verify'].includes(p.action))
+    args.push('--protected-dev')
   if (p.sim) args.push('--simulation')
   if (p.apply) args.push('--apply')
   return { id: p.id, ...(await command(args, p.data)) }
@@ -66,8 +70,13 @@ async function main() {
     args: ['--disable-background-networking', '--no-first-run'],
   })
   try {
-    const page = await browser.newPage({ viewport: { width: 1430, height: 900 }, deviceScaleFactor: 1 })
-    await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()))
+    const page = await browser.newPage({
+      viewport: { width: 1430, height: 900 },
+      deviceScaleFactor: 1,
+    })
+    await page.route('**/*', (r) =>
+      r.request().url().startsWith('file:') ? r.continue() : r.abort(),
+    )
     const errors = []
     page.on('pageerror', (e) => {
       console.error(e)
@@ -134,7 +143,9 @@ async function main() {
     for (const name of screens) {
       await go(name)
       await screenshot(name)
-      const excess = await page.locator('#workspace').evaluate((el) => el.scrollWidth - el.clientWidth)
+      const excess = await page
+        .locator('#workspace')
+        .evaluate((el) => el.scrollWidth - el.clientWidth)
       assert(excess < 3, `${name} horizontal overflow ${excess}`)
     }
     console.log('PASS all 13 editor pages rendered with the CLI snapshot')
@@ -213,7 +224,9 @@ async function main() {
     await page.setViewportSize({ width: 650, height: 790 })
     for (const name of screens) {
       await go(name)
-      const excess = await page.locator('#workspace').evaluate((el) => el.scrollWidth - el.clientWidth)
+      const excess = await page
+        .locator('#workspace')
+        .evaluate((el) => el.scrollWidth - el.clientWidth)
       assert(excess < 3, `narrow ${name} overflow ${excess}`)
     }
     await go('hardware')
@@ -233,7 +246,9 @@ async function main() {
     await go('hardware')
     await target.selectOption('STM32G474RET6')
     await go('pcb')
-    assert((await page.locator('#workspace option').allTextContents()).some((x) => x.includes('FDCAN1')))
+    assert(
+      (await page.locator('#workspace option').allTextContents()).some((x) => x.includes('FDCAN1')),
+    )
     await go('hardware')
     await target.selectOption('STM32H743ZIT6')
     await page.locator('[data-key=ram_bank]').selectOption('DTCM')
@@ -243,9 +258,14 @@ async function main() {
     assert.equal(await page.locator('[data-key=ram_bytes]').inputValue(), '131072')
     assert((await page.locator('#workspace').innerText()).includes('AXI SRAM'))
     await screenshot('banks')
+    await page.getByRole('button', { name: '添加试算' }).click()
+    await page.locator('[data-key=refresh_window_us]').fill('32000')
+    await validate()
+    assert((await page.locator('#sdram-summary').textContent()).includes('刷新计数 230'))
     await trigger('[data-id=save]')
     const saved = fs.readFileSync(path.join(workspace, 'new_project', 'hardware.toml'), 'utf8')
     assert(saved.includes('DTCM') && saved.includes('dcache = true'), saved)
+    assert(saved.includes('refresh_window_us = 32000'), saved)
     console.log('PASS MCU switching, F103 interlocks, G4 IP, H7 memory selection and cache options')
     assert.deepEqual(errors, [])
     console.log(

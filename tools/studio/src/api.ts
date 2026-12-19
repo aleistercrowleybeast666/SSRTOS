@@ -75,6 +75,7 @@ export type Hardware = {
   ram_bank: 'Main' | 'DTCM'
   icache: boolean
   dcache: boolean
+  sdram?: Record<string, number>
   devices: Device[]
   pins: Record<string, string>
   external: Record<string, string>
@@ -103,6 +104,7 @@ export type Snapshot = {
   diagnostic?: Json
   timing?: Json
   partitions?: Json[]
+  sdram?: Json | null
 }
 export type Packet = {
   id: number

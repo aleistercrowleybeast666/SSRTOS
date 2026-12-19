@@ -10,7 +10,9 @@ pub mod chip;
 mod diagnostics;
 pub mod hardware;
 pub mod ioc;
+mod sdram;
 mod services;
+pub use sdram::Sdram;
 mod validate;
 pub use validate::*;
 
@@ -38,6 +40,8 @@ pub struct Hardware {
     pub icache: bool,
     #[serde(default)]
     pub dcache: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sdram: Option<Sdram>,
     #[serde(default)]
     pub pins: BTreeMap<String, String>,
     #[serde(default)]

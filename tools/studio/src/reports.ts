@@ -235,6 +235,17 @@ export function analysis() {
               tag('RAM ' + hex(r.base)),
               tag(image.simulation ? 'CPU 代理' : '目标固件'),
             ),
+            image.sdram
+              ? note('SDRAM 规划 ' + bytes(image.sdram.bytes) + '，链接 0 B，未启动')
+              : '',
+            image.dma_staging
+              ? note(
+                  'DMA 暂存区 ' +
+                    hex(image.dma_staging.address) +
+                    '，独占 ' +
+                    bytes(image.dma_staging.bytes),
+                )
+              : '',
             image.simulation
               ? note('仿真布局仅供 CPU 检查。未启用缓存，不可烧录。', 'warn')
               : note(
@@ -267,7 +278,12 @@ export function analysis() {
           table(
             ['应用', '线程', '静态预留', '实测峰值'],
             image.applications.flatMap((a: Json) =>
-              a.threads.map((th: Json) => [esc(a.name), esc(th.name), bytes(th.bytes), bytes(th.peak)]),
+              a.threads.map((th: Json) => [
+                esc(a.name),
+                esc(th.name),
+                bytes(th.bytes),
+                bytes(th.peak),
+              ]),
             ),
           ),
         )

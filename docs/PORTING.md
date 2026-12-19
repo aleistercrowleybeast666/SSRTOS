@@ -100,3 +100,23 @@ DMA 事务的有效负载长度和缓存维护覆盖范围分开计算。单独�
 tests/hardware/h743 使用串口 DMA、TIM1 计数及 FDCAN1 内部回环。FDCAN 使用 H7 的可编程消息 RAM 布局。FDCAN1 和 SDMMC1 共用 PLL1Q，HSI64 经 M=10、N=50、Q=10 得到 32 MHz。若存在其它 PLL 所有者或频率不符，拒绝初始化。SDMMC1 默认禁用，候选为 PC8、PC12、PD2，单线 200 kHz。仅接受 0、8、13、41、55 号识别或状态命令，无擦写、锁卡或数据块路径。供电、外部上拉、卡检测和时钟稳定条件应先行确认。时钟选择见 [ST RCC LL 定义](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_ll_rcc.h)，卡接口见 [ST SDMMC LL 定义](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_ll_sdmmc.h)。
 
 [QEMU MPS2-AN500](https://www.qemu.org/docs/master/system/arm/mps2.html) 是独立的 Cortex-M7 代理平台。测试镜像代码和 RAM 分别位于 0x00000000 和 0x20000000，测试构建依据这一映射重算分区、栈和证明输入。独立检查器从命令行选择的构建类别重新推导地址，核对镜像中的仿真标识和 HEX 入口。M7 仿真不开缓存，不模拟 STM32 的 RCC、DMA 或内存时序。硬件入口只接受目标构建类别。
+
+### H743 外接 SDRAM 试算
+
+在硬件页添加试算，或把 [测试输入](../tests/host/fixtures/sdram.toml) 中的 `[sdram]` 表加入 H743 工程的 hardware.toml。测试值只用于演示，实际参数须来自所选 SDR SDRAM 及其温度等级、板级时钟范围和布线。保存前 CLI 和两个编辑器共用 SS210 检查。可按下列顺序复核。
+
+```powershell
+ss validate . --json
+ss port inspect . --json
+ss port generate .
+Get-Content .ss/port/sdram.json
+```
+
+试算针对默认映射、单颗器件、单个 Bank、64 MHz FMC 输入、分频 2 或 3。第 1 和第 2 个 Bank 的控制器地址分别为 0xC0000000 和 0xD0000000。rows 和 columns 分别是行、列地址位数，width 是数据位宽。容量以字节表示，计算式为 `2^(rows + columns) × internal_banks × width / 8`。计算结果不代表封装已引出足够引脚。控制器地址和共享字段见 [ST RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [ST FMC 配置代码](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_ll_fmc.c)。
+
+- max_clock_hz 要满足所选 CAS 与器件速度等级。选取标称频率仅适用于试算，评审时还须覆盖时钟公差。
+- startup_us 为启用时钟后等待时间，tmrd_clocks 为装载模式寄存器后的周期数。其余最短时间用 ns，换算为 SDCLK 时向上取整。cycles 按 tMRD、tXSR、tRAS、tRC、tWR、tRP、tRCD 排列。tRC 覆盖 tRFC 和 tRAS 与 tRP 之和。tWR 还受 [FMC_SDTR 约束](https://community.st.com/ysqtg83639/attachments/ysqtg83639/stm32-mcu-products-forum/58237/1/RM0433.pdf#page=863)。
+- refresh_window_us 和 refresh_cycles 应取自温度范围内最严格的刷新窗口及其刷新次数。使用完整分式向下取整每次刷新间隔，再扣除 20 周期。检查 [FMC_SDRTR 计数下限与冲突值](https://community.st.com/ysqtg83639/attachments/ysqtg83639/stm32-mcu-products-forum/58237/1/RM0433.pdf#page=866)。样例 64 ms、4096 次、32 MHz 对应 COUNT=480。减半窗口得到 230。
+- sdcr_mask_value 和 sdtr_mask_value 每项为掩码和写入值，两项依次对应 Bank 1、2。Bank 2 仍使用 Bank 1 的公共位。sdrtr_count 为未移位计数。命令按时钟启用、上电等待、全部预充电、连续 8 次自动刷新、装载模式寄存器、设置刷新计数的顺序执行。模式为顺序访问、突发长度 1、单次写。一个步骤失败立即终止。
+
+[无堆初始化顺序与控制器接口](../platform/stm32/src/sdram.rs) 可供编写板级适配器时使用。适配器需要实现供电和复位前提、FMC 时钟和引脚、寄存器掩码、带超时的命令完成判断及可靠延时等。完成控制器初始化后还要验证地址线、数据线、刷新保持、高温、缓存属性、DMA 并发和系统复位。SDK 默认不调用板外初始化，不猜测封装布线，不创建 MPU 授权，不分配链接空间。工具输出始终列出 linked_bytes 为 0。试算仅支持一个器件，不能叠加两份独立试算配置双 Bank。

@@ -51,6 +51,78 @@ function mcuSwap(value: string) {
   })
   if (hw.devices.length) s.notice = '已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。'
 }
+function sdramPanel(hw: Hardware) {
+  const plan = hw.sdram
+  if (!plan)
+    return panel(
+      '外部 SDRAM',
+      note('可按器件手册规划 FMC 时序。示例参数仅供试算，不分配链接空间或初始化引脚。'),
+      add('添加试算', () =>
+        update(() => {
+          hw.sdram = {
+            bank: 1,
+            width: 16,
+            rows: 12,
+            columns: 8,
+            internal_banks: 4,
+            cas: 2,
+            divider: 2,
+            max_clock_hz: 32000000,
+            refresh_window_us: 64000,
+            refresh_cycles: 4096,
+            startup_us: 200,
+            tmrd_clocks: 2,
+            txsr_ns: 71,
+            tras_ns: 45,
+            trc_ns: 64,
+            trfc_ns: 66,
+            twr_ns: 14,
+            trp_ns: 20,
+            trcd_ns: 20,
+          }
+        }),
+      ),
+    )
+  const fields: [string, string][] = [
+    ['bank', 'FMC Bank'],
+    ['width', '数据位宽'],
+    ['rows', '行地址位'],
+    ['columns', '列地址位'],
+    ['internal_banks', '器件内部 Bank'],
+    ['cas', 'CAS 周期'],
+    ['divider', 'SDCLK 分频'],
+    ['max_clock_hz', '最高时钟 Hz'],
+    ['refresh_window_us', '刷新窗口 μs'],
+    ['refresh_cycles', '窗口刷新次数'],
+    ['startup_us', '上电等待 μs'],
+    ['tmrd_clocks', 'tMRD 周期'],
+    ['txsr_ns', 'tXSR ns'],
+    ['tras_ns', 'tRAS ns'],
+    ['trc_ns', 'tRC ns'],
+    ['trfc_ns', 'tRFC ns'],
+    ['twr_ns', 'tWR ns'],
+    ['trp_ns', 'tRP ns'],
+    ['trcd_ns', 'tRCD ns'],
+  ]
+  return panel(
+    '外部 SDRAM · 仅规划',
+    stack(
+      note(
+        '请按器件手册填写。默认映射，单颗 SDR SDRAM。完整寄存器掩码可通过 ss port generate 导出。引脚和板级时序待验证。',
+      ),
+      '<div id="sdram-summary" class="note" aria-live="polite"></div>',
+      grid(...fields.map(([key, label]) => field(label, plan, key, { type: 'number', min: 1 }))),
+    ),
+    del(
+      () =>
+        update(() => {
+          delete hw.sdram
+        }),
+      '移除 SDRAM 试算',
+    ),
+  )
+}
+
 export function hardware() {
   const hw = model().hardware,
     c = profile(),
@@ -142,6 +214,7 @@ export function hardware() {
           ),
         )
       : '',
+    c.driver === 'h743' || hw.sdram ? sdramPanel(hw) : '',
     note('封装图仅示意器件外形。参考配置不包含已确认的实际 PCB 接线。'),
   )
 }
@@ -228,7 +301,8 @@ function deviceCard(d: Device) {
   const choices: Record<string, string> = gpio
     ? Object.fromEntries(
         Array.from({ length: 16 }, (_, i) => ['P' + d.name.slice(-1) + i, 'GPIO_Output']).filter(
-          ([pin], i) => available & (1 << i) || d.pins.includes(pin) || pin === 'PA13' || pin === 'PA14',
+          ([pin], i) =>
+            available & (1 << i) || d.pins.includes(pin) || pin === 'PA13' || pin === 'PA14',
         ),
       )
     : (db?.pins ?? {})

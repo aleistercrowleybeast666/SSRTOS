@@ -52,6 +52,7 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
             report.hardware.ram_bank = old.hardware.ram_bank;
             report.hardware.icache = old.hardware.icache;
             report.hardware.dcache = old.hardware.dcache;
+            report.hardware.sdram = old.hardware.sdram;
             report.hardware.flash_bytes = old.hardware.flash_bytes;
             for (k, v) in old.hardware.external {
                 if !k.starts_with("ioc.") {
