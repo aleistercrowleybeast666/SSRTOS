@@ -181,6 +181,13 @@ pub mod driver {
     #[derive(Clone, Copy, Debug)]
     pub struct Device(pub u16);
 
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct CanFdPayload {
+        pub length: u32,
+        pub data: [u8; 64],
+    }
+
     extern "C" {
         fn ss_driver_gpio_write(id: u16, pin: u32, high: u32) -> i32;
         fn ss_driver_gpio_read(id: u16, pin: u32, level: *mut u32) -> i32;
@@ -192,6 +199,8 @@ pub mod driver {
         fn ss_driver_i2c_write(id: u16, address: u32, reg: u32, value: u32) -> i32;
         fn ss_driver_can_send(id: u16, frame: u32, data: u32) -> i32;
         fn ss_driver_can_receive_try(id: u16, frame: u32, data: *mut u32) -> i32;
+        fn ss_driver_fdcan_send_try(id: u16, frame: u32, data: *const u8, len: u32) -> i32;
+        fn ss_driver_fdcan_receive_try(id: u16, frame: u32, out: *mut CanFdPayload) -> i32;
         fn ss_driver_adc_read(id: u16, channel: u32, sample: *mut u32) -> i32;
         fn ss_driver_dac_write(id: u16, channel: u32, value: u32) -> i32;
         fn ss_driver_pwm_write(id: u16, channel: u32, pulse: u32) -> i32;
@@ -239,6 +248,24 @@ pub mod driver {
             let mut v = 0;
             checked(unsafe { ss_driver_can_receive_try(self.0, id.into(), &mut v) })?;
             Ok(v)
+        }
+        pub fn fdcan_send(self, id: u16, data: &[u8]) -> Result {
+            if data.len() > 64 {
+                return Err(super::Error(-1));
+            }
+            let mut local = [0u8; 64];
+            local[..data.len()].copy_from_slice(data);
+            checked(unsafe {
+                ss_driver_fdcan_send_try(self.0, id.into(), local.as_ptr(), data.len() as u32)
+            })
+        }
+        pub fn fdcan_receive(self, id: u16) -> Result<CanFdPayload> {
+            let mut output = CanFdPayload {
+                length: 0,
+                data: [0; 64],
+            };
+            checked(unsafe { ss_driver_fdcan_receive_try(self.0, id.into(), &mut output) })?;
+            Ok(output)
         }
         pub fn adc(self, ch: u8) -> Result<u16> {
             let mut v = 0;

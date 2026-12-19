@@ -1,0 +1,24 @@
+# STM32G474RET6. Deliberately narrow LQFP64 routing choices.
+[USART2]
+irq = 38
+pins = { PA2 = "USART2_TX", PA3 = "USART2_RX" }
+af = 7
+dma = "DMA1_Channel1_DMAMUX1_Request27"
+
+[TIM1]
+irq = 25
+pins = { PA8 = "TIM1_CH1" }
+af = 6
+
+[ADC1]
+irq = 18
+pins = { PA0 = "ADC1_IN1", PA1 = "ADC1_IN2" }
+
+[FDCAN1]
+irq = 21
+pins = { PA11 = "FDCAN1_RX", PA12 = "FDCAN1_TX" }
+af = 9
+
+[FLASH]
+irq = 4
+pins = {}

@@ -1,0 +1,36 @@
+version = 1
+mcu = "STM32G474RET6"
+package = "LQFP64"
+board = "Reference-UART2-ADC1-HSI"
+cpu_hz = 16000000
+flash_bytes = 524288
+ram_bytes = 98304
+
+# Opt-in reference harness. USART2 uses PA2/PA3. No CAN output pads.
+[pins]
+PA2 = "USART2_TX"
+PA3 = "USART2_RX"
+PA0 = "ADC1_IN1"
+
+[[devices]]
+name = "USART2"
+pins = ["PA2","PA3"]
+irq = 38
+dma = "DMA1_Channel1_DMAMUX1_Request27"
+settings = {init=1,baud=115200}
+
+[[devices]]
+name = "FDCAN1"
+irq = 21
+settings = {init=1,external=0,rx_id=0x123}
+
+[[devices]]
+name = "TIM1"
+irq = 25
+settings = {init=1,period_us=20000}
+
+[[devices]]
+name = "ADC1"
+pins = ["PA0"]
+irq = 18
+settings = {init=1}

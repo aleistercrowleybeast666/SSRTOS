@@ -5,6 +5,12 @@
 #define SS_DRIVER_DMA_DONE UINT32_C(0x80000000)
 #define SS_DRIVER_DMA_MAX_BYTES 64u
 
+typedef struct
+{
+    uint32_t length;
+    uint8_t data[64];
+} SsCanFdPayload;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -18,6 +24,10 @@ SsResult ss_driver_i2c_read(SsId id, uint32_t address, uint32_t reg, uint32_t *v
 SsResult ss_driver_i2c_write(SsId id, uint32_t address, uint32_t reg, uint32_t value);
 SsResult ss_driver_can_send(SsId id, uint32_t frame_id, uint32_t data);
 SsResult ss_driver_can_receive_try(SsId id, uint32_t frame_id, uint32_t *data);
+/* 11-bit identifier. Payloads are copied during the call. Stack objects only.
+ * Valid lengths are 0 through 8, 12, 16, 20, 24, 32, 48 and 64. */
+SsResult ss_driver_fdcan_send_try(SsId id, uint32_t frame_id, const uint8_t *data, uint32_t length);
+SsResult ss_driver_fdcan_receive_try(SsId id, uint32_t frame_id, SsCanFdPayload *payload);
 SsResult ss_driver_pwm_write(SsId id, uint32_t channel, uint32_t pulse_us);
 SsResult ss_driver_adc_read(SsId id, uint32_t channel, uint32_t *value);
 SsResult ss_driver_dac_write(SsId id, uint32_t channel, uint32_t value);

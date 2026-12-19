@@ -4,6 +4,8 @@
 #![forbid(unsafe_code)]
 pub mod f103;
 pub mod f407;
+mod fdcan;
+pub mod g474;
 mod ip;
 pub use ip::baud_divisor;
 #[cfg(test)]
@@ -34,6 +36,8 @@ pub enum Kind {
     Dac,
     Flash,
     Sdio,
+    Tim1,
+    Fdcan1,
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]

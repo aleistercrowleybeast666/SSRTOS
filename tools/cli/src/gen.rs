@@ -190,6 +190,12 @@ static POLICIES:[Policy;APP_COUNT]=[{policies}];\n",
     )
 }
 
+pub fn fdcan(p: &Project) -> bool {
+    p.hardware
+        .devices
+        .iter()
+        .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1))
+}
 pub fn drivers(p: &Project) -> bool {
     p.hardware
         .devices

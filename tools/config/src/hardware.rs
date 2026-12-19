@@ -11,6 +11,7 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
     let input = match part {
         "STM32F407VGT6" => include_str!("../../../platform/database/stm32f407vg.toml"),
         "STM32F103C8T6" => include_str!("../../../platform/database/stm32f103c8.toml"),
+        "STM32G474RET6" => include_str!("../../../platform/database/stm32g474re.toml"),
         _ => return BTreeMap::new(),
     };
     toml::from_str(input).expect("SDK peripheral database")
@@ -142,12 +143,17 @@ impl Project {
                     if d.name == "I2C1" {
                         pin.open_drain = true;
                     }
-                    if d.name == "TIM2" {
+                    if matches!(d.name.as_str(), "TIM1" | "TIM2") {
                         outputs = 1;
                     }
                     if d.name == "ADC1" {
                         pin.mode = 3;
-                        mask |= 1 << (if bank == 1 { index + 8 } else { index });
+                        let channel = signal
+                            .strip_prefix("ADC1_IN")
+                            .and_then(|s| s.parse::<u8>().ok())
+                            .filter(|n| *n < 16)
+                            .ok_or_else(|| issue("ADC channel unavailable"))?;
+                        mask |= 1 << channel;
                     }
                     if d.name == "DAC" {
                         pin.mode = 3;
@@ -158,7 +164,10 @@ impl Project {
             if enabled {
                 let required = match d.name.as_str() {
                     "ADC1" => !pins.is_empty(),
-                    "TIM2" | "FLASH" => true,
+                    "TIM1" | "TIM2" | "FLASH" => true,
+                    "FDCAN1" if d.settings.get("external").copied().unwrap_or(0) == 0 => {
+                        pins.is_empty()
+                    }
                     _ => desc.map_or(!pins.is_empty(), |p| p.pins.len() == pins.len()),
                 };
                 if !required {
@@ -188,18 +197,35 @@ impl Project {
                     }
                     "Can1".into()
                 }
-                "TIM2" => {
+                "TIM1" | "TIM2" => {
                     param = *d.settings.get("period_us").unwrap_or(&1000);
-                    if param == 0 || (chip.driver == "f103" && param > 65535) {
+                    if param == 0 || ((chip.driver == "f103" || d.name == "TIM1") && param > 65535)
+                    {
                         return Err(issue("unsupported timer period"));
                     }
-                    "Tim2".into()
+                    if d.name == "TIM1" {
+                        "Tim1".into()
+                    } else {
+                        "Tim2".into()
+                    }
+                }
+                "FDCAN1" => {
+                    let rx = *d.settings.get("rx_id").unwrap_or(&0x123);
+                    let external = *d.settings.get("external").unwrap_or(&0);
+                    if rx > 0x7ff || external > 1 {
+                        return Err(issue("FDCAN requires an 11-bit ID and external = 0 or 1"));
+                    }
+                    param = rx << 1 | external;
+                    "Fdcan1".into()
                 }
                 "ADC1" => "Adc1".into(),
                 "DAC" => "Dac".into(),
                 "FLASH" => "Flash".into(),
                 "SDIO" => "Sdio".into(),
-                _ => format!("Gpio({})", gpio.unwrap()),
+                _ => format!(
+                    "Gpio({})",
+                    gpio.ok_or_else(|| issue("missing peripheral implementation"))?
+                ),
             };
             for k in d.settings.keys() {
                 if k != "init"
@@ -207,7 +233,8 @@ impl Project {
                         (d.name.as_str(), k.as_str()),
                         ("USART2", "baud")
                             | ("SPI1", "mode")
-                            | ("TIM2", "period_us")
+                            | ("TIM1" | "TIM2", "period_us")
+                            | ("FDCAN1", "external" | "rx_id")
                             | ("CAN1", "external")
                     )
                 {

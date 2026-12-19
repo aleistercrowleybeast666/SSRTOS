@@ -120,3 +120,9 @@ DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，�
 |fs_read|控制台只读文件名、偏移、输出、精确字节数。文件编入该应用 ROM，非系统调用|O(目录项数 + 文件长度)，不存在 EMPTY，跨界 OVERFLOW|
 
 日志与切换记录用覆盖计数标明丢失。命令超时只作废回执，不能撤回已执行的外设操作。统计中的 sampled_peak 是切换和 SVC 时采样到的已用栈字节，可能低于真实峰值。CPU ticks 由节拍采样，含部分内核时间。
+
+## CAN FD
+
+具备 FDCAN1 且 init 为 1 的工程提供 ss_driver_fdcan_send_try 和 ss_driver_fdcan_receive_try，Rust 对应 Device::fdcan_send 和 Device::fdcan_receive。仅允许线程上下文。11 位标准 ID 同时受应用 read/write 授权区间约束。settings.rx_id 默认为 0x123，硬件使用单个精确 ID 过滤器，默认内部回环。若要外部总线，需显式设置 external = 1 并指定全部引脚。名义速率固定 500 kbit/s，未启用 BRS 或自动重发。
+
+发送数据为当前栈中的连续字节，长度允许 0 至 8、12、16、20、24、32、48 和 64，不自动补长。接收参数为四字节对齐的栈内 SsCanFdPayload，含 u32 长度及 64 个字节。同步复制后不保留调用者指针。发送成功表示已提交硬件队列，不代表远端确认。无匹配待收帧或队列满时返回 SS_WOULD_BLOCK。错误 ID 或帧类型不会取走队首，应用必须按约定接收。传统 can_send 与 can_receive_try 继续处理四字节经典 CAN 帧。仅在固件包含该外设时链接 CAN FD 入口。

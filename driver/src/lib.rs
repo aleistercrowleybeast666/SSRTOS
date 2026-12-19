@@ -109,6 +109,13 @@ impl<const N: usize> Manager<N> {
         owner: Id,
         r: Request,
     ) -> Ss<u32> {
+        self.check_transfer(grants, owner, r)?;
+        backend.transfer(r)
+    }
+    /// All synchronous transfers, including stack-copied payloads, require
+    /// the same endpoint permission and an idle device. The caller keeps
+    /// the dispatch critical section until the transfer is submitted.
+    pub fn check_transfer(&self, grants: &[Capability], owner: Id, r: Request) -> Ss {
         authorize(grants, owner, r)?;
         let slot = self.slots.get(r.device as usize).ok_or(SsResult::Invalid)?;
         if !matches!(slot.state, State::Idle) {
@@ -117,7 +124,7 @@ impl<const N: usize> Manager<N> {
         if r.op == Operation::UartDma {
             return Err(SsResult::Invalid);
         }
-        backend.transfer(r)
+        Ok(())
     }
     pub fn begin(
         &mut self,

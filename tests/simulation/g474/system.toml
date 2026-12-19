@@ -1,0 +1,18 @@
+version = 1
+name = "cpu_g474"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = true
+
+[[apps]]
+name = "test"
+sources = ["probe.c"]
+threads = [
+    {entry = "Probe_High", priority = 2, stack_bytes = 1024, notify = true},
+    {entry = "Probe_Low", priority = 18, stack_bytes = 1024}
+]

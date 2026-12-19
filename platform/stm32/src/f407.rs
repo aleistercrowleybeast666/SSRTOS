@@ -28,42 +28,15 @@ pub struct F407<'a, R: Registers> {
     pub devices: &'a [Device],
 }
 impl<R: Registers> F407<'_, R> {
+    pub const DMA_IRQ: u32 = 17;
     fn clock(&mut self, reg: u32, bit: u8) {
-        self.io.update(reg, 0, 1 << bit);
-        let _ = self.io.read(reg);
-        self.io.fence();
+        ip::clock(&mut self.io, reg, bit);
     }
     fn wait(&mut self, address: u32, mask: u32, expected: u32) -> Ss {
-        for _ in 0..POLLS {
-            if self.io.read(address) & mask == expected {
-                return Ok(());
-            }
-        }
-        Err(SsResult::Timeout)
+        ip::wait(&mut self.io, address, mask, expected)
     }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
-        if p.bank > 8 || p.index >= 16 || p.mode > 3 || p.af >= 16 {
-            return Err(SsResult::Invalid);
-        }
-        let base = GPIO + 0x400 * u32::from(p.bank);
-        let pin = p.index;
-        self.clock(AHB1, p.bank);
-        if p.mode == 1 {
-            self.io
-                .write(base + 0x18, 1 << (if p.high { pin } else { pin + 16 }));
-        }
-        self.io
-            .update(base + 4, 1 << pin, u32::from(p.open_drain) << pin);
-        self.io.update(base + 8, 3 << (pin * 2), 2 << (pin * 2));
-        self.io.update(base + 12, 3 << (pin * 2), 0);
-        if p.mode == 2 {
-            let af = base + 0x20 + u32::from(pin / 8) * 4;
-            let shift = (pin % 8) * 4;
-            self.io.update(af, 15 << shift, u32::from(p.af) << shift);
-        }
-        self.io
-            .update(base, 3 << (pin * 2), u32::from(p.mode) << (pin * 2));
-        Ok(())
+        ip::pin_v2(&mut self.io, AHB1, GPIO, p)
     }
     pub fn init(&mut self, d: Device) -> Ss {
         if !d.enabled {
@@ -80,8 +53,7 @@ impl<R: Registers> F407<'_, R> {
                 ip::uart_v1_init(&mut self.io, UART, HSI, d.parameter)?;
                 if d.dma {
                     self.clock(AHB1, 21);
-                    self.io.update(0xe000_e410, 255 << 8, 0xa0 << 8);
-                    self.io.write(0xe000_e100, 1 << 17);
+                    ip::enable_irq(&mut self.io, Self::DMA_IRQ);
                 }
             }
             Kind::Spi1 => {
@@ -154,6 +126,7 @@ impl<R: Registers> F407<'_, R> {
                 self.io.write(SD + 4, (1 << 8) | 118);
             }
             Kind::Flash => {}
+            _ => return Err(SsResult::Unsupported),
         }
         Ok(())
     }
@@ -315,21 +288,15 @@ impl<R: Registers> Backend for F407<'_, R> {
         let v = r.value;
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(bank), PinRead | PinWrite)
-                if bank <= 8 && x < 16 && d.mask & (1 << x) != 0 =>
-            {
-                let base = GPIO + 0x400 * u32::from(bank);
-                if r.op == PinRead {
-                    return Ok((self.io.read(base + 0x10) >> x) & 1);
-                }
-                if d.outputs & (1 << x) == 0 {
-                    return Err(SsResult::Denied);
-                }
-                if v > 1 {
-                    return Err(SsResult::Invalid);
-                }
-                self.io
-                    .write(base + 0x18, 1 << (x + if v == 0 { 16 } else { 0 }));
+            (Kind::Gpio(bank), PinRead | PinWrite) if bank <= 8 => {
+                return ip::gpio(
+                    &mut self.io,
+                    GPIO + 0x400 * u32::from(bank),
+                    0x10,
+                    0x18,
+                    d,
+                    r,
+                )
             }
             (Kind::Usart2, UartTx | UartRx) => return ip::uart_v1(&mut self.io, UART, r),
             (Kind::Spi1, SpiByte) if x == 0 && v <= 255 => return self.spi(v, 1),

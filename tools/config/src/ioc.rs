@@ -117,9 +117,11 @@ fn gpio(chip: &chip::Chip, pad: &str) -> Option<String> {
 fn normalized(s: &str) -> &str {
     match s {
         "S_TIM2_CH1" | "S_TIM2_CH1_ETR" => "TIM2_CH1",
+        "S_TIM1_CH1" | "S_TIM1_CH1_ETR" => "TIM1_CH1",
         "SPI1_NSS" => "SPI1_CS",
         "ADCx_IN0" => "ADC1_IN0",
-        "ADCx_IN1" => "ADC1_IN1",
+        "ADCx_IN1" | "ADC12_IN1" => "ADC1_IN1",
+        "ADCx_IN2" | "ADC12_IN2" => "ADC1_IN2",
         _ => s,
     }
 }
@@ -220,7 +222,9 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                     let name = match irq {
                         "CAN1_RX0" => "CAN1",
                         "TIM6_DAC" => "DAC",
-                        "ADC" => "ADC1",
+                        "ADC" | "ADC1_2" => "ADC1",
+                        "TIM1_UP_TIM16" | "TIM1_UP" => "TIM1",
+                        "FDCAN1_IT0" => "FDCAN1",
                         other => other,
                     };
                     if let Some(profile) = db.get(name) {
@@ -237,7 +241,7 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                             "IRQ {} mapped for {name}, no CubeMX ISR or NVIC priority installed",
                             profile.irq
                         ));
-                    } else if irq != "DMA1_Stream6" {
+                    } else if !matches!(irq, "DMA1_Stream6" | "DMA1_Channel1") {
                         unknown("IRQ not in driver database");
                     }
                 }
@@ -262,10 +266,12 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                         == Some("DMA1_Stream6_Channel4")
                 {
                     requests.insert(("USART2", "DMA1_Stream6_Channel4"));
+                } else if request == "USART2_TX" && v == "DMA1_Channel1" && chip.driver == "g474" {
+                    requests.insert(("USART2", "DMA1_Channel1_DMAMUX1_Request27"));
                 } else {
                     unknown("DMA mapping not available");
                 }
-            } else if k.ends_with(".Channel") && request == "USART2_TX" {
+            } else if k.ends_with(".Channel") && request == "USART2_TX" && chip.driver == "f407" {
                 if !matches!(v.as_str(), "DMA_CHANNEL_4" | "4") {
                     import
                         .conflicts
@@ -355,6 +361,15 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                         "SPI_POLARITY_LOW" | "SPI_PHASE_1EDGE" => (),
                         _ => unknown("not a supported SPI mode"),
                     }
+                }
+                "FDCAN1.Mode"
+                    if matches!(
+                        v.as_str(),
+                        "FDCAN_MODE_NORMAL" | "FDCAN_MODE_INTERNAL_LOOPBACK"
+                    ) =>
+                {
+                    dev.settings
+                        .insert("external".into(), (v == "FDCAN_MODE_NORMAL") as u32);
                 }
                 "CAN1.Mode" if matches!(v.as_str(), "CAN_MODE_NORMAL" | "CAN_MODE_LOOPBACK") => {
                     dev.settings

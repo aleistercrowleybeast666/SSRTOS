@@ -7,10 +7,14 @@ pub struct Model {
     pub map: BTreeMap<u32, u32>,
     pub writes: usize,
     pub reads: usize,
+    pub sequence: BTreeMap<u32, std::collections::VecDeque<u32>>,
 }
 impl Registers for Model {
     fn read(&mut self, a: u32) -> u32 {
         self.reads += 1;
+        if let Some(v) = self.sequence.get_mut(&a).and_then(|q| q.pop_front()) {
+            return v;
+        }
         *self.map.get(&a).unwrap_or(&0)
     }
     fn write(&mut self, a: u32, v: u32) {

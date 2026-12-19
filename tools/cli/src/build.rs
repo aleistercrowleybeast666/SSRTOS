@@ -279,6 +279,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::timed(&self.p), "ss_time"),
                 (self.p.system.kernel.tickless, "ss_tickless"),
                 (super::gen::drivers(&self.p), "ss_driver"),
+                (super::gen::fdcan(&self.p), "ss_fdcan"),
                 (
                     self.p.hardware.devices.iter().any(|d| d.dma.is_some()),
                     "ss_dma",
@@ -362,6 +363,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             if super::gen::drivers(&self.p) {
                 a.push("-DSS_DRIVER".into());
+                if super::gen::fdcan(&self.p) {
+                    a.push("-DSS_FDCAN".into());
+                }
             }
             if self.p.hardware.devices.iter().any(|d| d.dma.is_some()) {
                 a.push("-DSS_DMA".into());

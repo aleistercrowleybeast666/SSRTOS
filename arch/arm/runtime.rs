@@ -307,7 +307,7 @@ impl Runtime {
             #[cfg(ss_service)]
             100..=119 => return self.service_call(frame, op, a, b),
             #[cfg(ss_driver)]
-            80..=97 => return self.driver_call(frame, op, a, b),
+            80..=99 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_time)]
             64..=65 => return self.time_call(frame, op, a),
             #[cfg(ss_mpu)]

@@ -5,6 +5,8 @@ use ss_driver::{Manager, Operation, Request};
 use ss_stm32::f103::F103 as Board;
 #[cfg(ss_f407)]
 use ss_stm32::f407::F407 as Board;
+#[cfg(ss_g474)]
+use ss_stm32::g474::G474 as Board;
 use ss_stm32::Registers;
 
 pub(super) struct Io;
@@ -111,6 +113,8 @@ impl Runtime {
                 self.driver.completion[self.actual] = None;
                 return Ok(status as u32);
             }
+            #[cfg(ss_fdcan)]
+            98 | 99 => return self.fdcan_call(op, device, b, c as usize, d),
             _ => return Err(SsResult::Invalid),
         };
         if let Some(ptr) = out {
@@ -128,6 +132,59 @@ impl Runtime {
             .execute(&mut backend(), &GRANTS, caller, request)?;
         if let Some(ptr) = out {
             write(ptr as usize, result);
+        }
+        Ok(0)
+    }
+}
+
+#[cfg(ss_fdcan)]
+impl Runtime {
+    fn fdcan_call(&self, op: u32, device: u16, sid: u32, ptr: usize, len: u32) -> Ss<u32> {
+        let receive = op == 99;
+        if sid > 0x7ff || (!receive && len > 64) {
+            return Err(SsResult::Invalid);
+        }
+        let caller = self.actual;
+        let context = &self.saved[caller];
+        let req = Request {
+            device,
+            op: if receive {
+                Operation::CanReceive
+            } else {
+                Operation::CanSend
+            },
+            endpoint: sid,
+            value: 0,
+        };
+        self.driver
+            .manager
+            .check_transfer(&GRANTS, u16::from(THREADS[caller].app), req)?;
+        let dev = &DEVICES[device as usize];
+        if !dev.enabled || dev.kind != Kind::Fdcan1 {
+            return Err(SsResult::Unsupported);
+        }
+        let size = if receive { 68 } else { len as usize };
+        if (receive && ptr & 3 != 0)
+            || (size != 0 && (ptr < context.user_sp || !context.contains(ptr, size)))
+        {
+            return Err(SsResult::Denied);
+        }
+        // The user PSP and the whole byte range are checked above. No
+        // pointers cross into the peripheral backend or survive this SVC.
+        let mut payload = [0u8; 64];
+        if receive {
+            let count = backend().fd_receive(sid, &mut payload)?;
+            unsafe {
+                core::ptr::copy_nonoverlapping(payload.as_ptr(), (ptr + 4) as *mut u8, 64);
+            }
+            write(ptr, count as u32);
+        } else {
+            if size != 0 {
+                unsafe {
+                    core::ptr::copy_nonoverlapping(ptr as *const u8, payload.as_mut_ptr(), size);
+                }
+            }
+            backend().fd_send(sid, &payload[..size])?;
         }
         Ok(0)
     }
@@ -229,7 +286,7 @@ impl Runtime {
 #[cfg(ss_dma)]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) {
-    if irq != 17 {
+    if irq != Board::<Io>::DMA_IRQ {
         fatal(0x200 + irq);
     }
     if let Some(result) = backend().dma_irq() {

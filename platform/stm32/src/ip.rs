@@ -99,3 +99,75 @@ pub fn gpio(
         _ => Err(SsResult::Invalid),
     }
 }
+
+pub fn wait(io: &mut impl Registers, reg: u32, mask: u32, expected: u32) -> Ss {
+    for _ in 0..2048 {
+        if io.read(reg) & mask == expected {
+            return Ok(());
+        }
+    }
+    Err(SsResult::Timeout)
+}
+
+pub fn pin_v2(io: &mut impl Registers, enable: u32, bank0: u32, p: super::Pin) -> Ss {
+    if p.bank > 8 || p.index >= 16 || p.mode > 3 || p.af >= 16 {
+        return Err(SsResult::Invalid);
+    }
+    let base = bank0 + 0x400 * u32::from(p.bank);
+    let pin = p.index;
+    clock(io, enable, p.bank);
+    if p.mode == 1 {
+        io.write(base + 0x18, 1 << (if p.high { pin } else { pin + 16 }));
+    }
+    io.update(base + 4, 1 << pin, u32::from(p.open_drain) << pin);
+    io.update(base + 8, 3 << (pin * 2), 2 << (pin * 2));
+    io.update(base + 12, 3 << (pin * 2), 0);
+    if p.mode == 2 {
+        let af = base + 0x20 + u32::from(pin / 8) * 4;
+        let shift = (pin % 8) * 4;
+        io.update(af, 15 << shift, u32::from(p.af) << shift);
+    }
+    io.update(base, 3 << (pin * 2), u32::from(p.mode) << (pin * 2));
+    Ok(())
+}
+
+pub fn uart_v2_init(io: &mut impl Registers, base: u32, hz: u32, baud: u32) -> Ss {
+    let div = baud_divisor(hz, baud)?;
+    io.write(base, 0);
+    io.write(base + 0x0c, div);
+    io.write(base, 1 | (1 << 3) | (1 << 2));
+    wait(io, base + 0x1c, 3 << 21, 3 << 21)
+}
+
+pub fn uart_v2(io: &mut impl Registers, base: u32, r: Request) -> Ss<u32> {
+    let sr = io.read(base + 0x1c);
+    match r.op {
+        Operation::UartTx if r.value <= 255 => {
+            if sr & (1 << 7) == 0 {
+                return Err(SsResult::WouldBlock);
+            }
+            io.write(base + 0x28, r.value);
+            Ok(0)
+        }
+        Operation::UartRx => {
+            if sr & 15 != 0 {
+                io.write(base + 0x20, sr & 15);
+                let _ = io.read(base + 0x24);
+                return Err(SsResult::Io);
+            }
+            if sr & (1 << 5) == 0 {
+                return Err(SsResult::WouldBlock);
+            }
+            Ok(io.read(base + 0x24) & 255)
+        }
+        _ => Err(SsResult::Invalid),
+    }
+}
+
+pub fn enable_irq(io: &mut impl Registers, irq: u32) {
+    let shift = (irq % 4) * 8;
+    io.update(0xe000_e400 + (irq / 4) * 4, 255 << shift, 0xa0 << shift);
+    io.write(0xe000_e280 + (irq / 32) * 4, 1 << (irq % 32));
+    io.write(0xe000_e100 + (irq / 32) * 4, 1 << (irq % 32));
+    io.fence();
+}

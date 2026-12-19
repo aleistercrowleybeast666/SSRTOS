@@ -169,8 +169,9 @@ function addDevice() {
     const settings: Record<string, number> = { init: 0 }
     if (name === 'USART2') settings.baud = 115200
     if (name === 'SPI1') settings.mode = 0
-    if (name === 'TIM2') settings.period_us = 1000
-    if (name === 'CAN1') settings.external = 0
+    if (name === 'TIM1' || name === 'TIM2') settings.period_us = 1000
+    if (name === 'CAN1' || name === 'FDCAN1') settings.external = 0
+    if (name === 'FDCAN1') settings.rx_id = 0x123
     hw.devices.push({ name, irq: db?.irq ?? null, dma: null, pins: [], settings })
     s.newDevice = ''
   })

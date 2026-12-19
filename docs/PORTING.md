@@ -61,3 +61,13 @@ ss flash tests/hardware/f103
 默认 examples/f103 不更改引脚。最后一条仅预演。台架工程使用 PA2/PA3 上的 USART2 和内部 TIM2。可选 TIM2_CH1 为 PA0。GPIO 使用默认复用和 CRL/CRH，保留调试、时钟及 BOOT1，PC13 使用前应核对数据手册对输出驱动和负载的限制。串口按 16 倍采样，校验分频器与不超过 2% 的理论分频误差，实际链路另计 HSI 误差。TIM2 采用 1 µs 时间基和 1 到 65535 µs 周期。Flash 接口只允许对齐读取。
 
 [QEMU 的 STM32 机型](https://www.qemu.org/docs/master/system/arm/stm32.html) 中 netduino2 使用 F205。选用它覆盖 M3 CPU、Thumb 指令、异常和定时器，链接范围保留目标 F103 的 64/20 KiB 限制。本机 QEMU 10.0.2 的 stm32vldiscovery 模型只有 8 KiB SRAM，放不下以 20 KiB 顶部作为初始 MSP 的原始布局。不能通过此次运行认定 F103 时钟、引脚、总线、DMA 或实时时间已验证。
+
+## STM32G474RET6 · LQFP64
+
+[ST 数据手册 DS12288](https://www.st.com/resource/en/datasheet/stm32g474re.pdf) 和 [G474 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-g4/blob/master/Include/stm32g474xx.h) 对应 Cortex-M4F，102 个外部向量槽，HSI16，512 KiB Flash。RAM 只分配 SRAM1 和 SRAM2 的连续 96 KiB。另有 32 KiB CCM 及别名，当前链接脚本不分配，未把别名重复计入空闲容量。复用 F407 的 ARMv7E-M 异常、浮点现场、权限和静态分区机制。只开放 Standard。QEMU 使用 F405 作为 M4F 代理，无法运行 G474 特有外设。
+
+* examples/g474 无活动引脚，tests/simulation/g474 使用 256 轮抢占及通知检查。tests/hardware/g474 配置 PA0 模拟输入、PA2/PA3 串口、无引脚的 TIM1 和内部 FDCAN 回环。需要明确核对供电、参考电压、PA0 电压和串口连接。
+* USART2 采用新式 ISR、RDR、TDR，DMA1 通道 1 对应 DMAMUX1 通道 0，使用 [ST 定义的请求号 27](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Inc/stm32g4xx_hal_dma.h)。传输源为内核中最多 64 字节的专用 SRAM 缓冲区，IRQ 11。此组合不支持 Tickless。
+* TIM1 为 1 µs 基准，周期范围 1 到 65535 µs。显式分配 PA8 复用 6 才开放 CH1 与主输出使能。未接管死区、互补输出和制动信号。ADC1 使用 PA0/PA1 通道 1/2，同步 HCLK/2，先稳定内部稳压器再校准和使能。依据 [ST ADC LL 时序常量](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Inc/stm32g4xx_ll_adc.h) 留出延迟，等待有次数上限。实际采样时间、源阻抗和误差需上板测量。
+* FDCAN1 采用 PCLK1 及时钟默认分频，固定消息 RAM 布局参考 [ST G4 FDCAN 驱动定义](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Src/stm32g4xx_hal_fdcan.c)。内部回环配置不占引脚。外部模式需要 PA11/PA12、独立收发器和匹配的网络时序。未验证 HSI 作为实车或工业总线时钟的适用性。
+* tests/host/fixtures/g474.ioc 演示从外部 CAN 及 PWM 配置导入，默认全部停用。运行 python tests/host/platforms.py 仅对临时工程应用配置并编译，不连接硬件。

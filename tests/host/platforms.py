@@ -15,6 +15,7 @@ VERIFIER = Path(os.environ.get("SSRTOS_VERIFIER", ROOT / "target/debug/ss-verify
 # Do not derive these expectations from ss catalog.
 PARTS = {
     "f103": ("STM32F103C8T6", "cortex-m3", 43, 8, 64, 0x20000000, 20, "netduino2"),
+    "g474": ("STM32G474RET6", "cortex-m4", 102, 16, 512, 0x20000000, 96, "netduinoplus2"),
 }
 
 def image(project, profile="build"):
@@ -86,6 +87,23 @@ def rejected_profile(family, expected, project):
         bad(hw, bench, "irq = 38", "irq = 43", "SS205")
         bad(hw, bench, "PA2", "PA15", "SS208")
         bad(hw, bench, "USART2", "SDIO", "SS208")
+    if family == "g474":
+        bench = (ROOT / "tests/hardware/g474/hardware.toml").read_text()
+        bad(hw, bench, "external=0", "external=1", "SS208")
+        bad(hw, bench, "0x123", "0x800", "SS208")
+        bad(hw, bench, "DMAMUX1_Request27", "DMAMUX1_Request26", "SS208")
+        bad(hw, bench, "ADC1_IN1", "ADC1_IN2", "SS208")
+        bad(hw, bench, "period_us=20000", "period_us=65536", "SS208")
+        hw.write_text(raw)
+        source = ROOT / "tests/host/fixtures/g474.ioc"
+        preview = run("import-ioc", source, project)
+        assert preview["can_apply"] and not any(d["settings"]["init"] for d in preview["hardware"]["devices"])
+        applied = run("import-ioc", source, project, "--enable", "ADC1,FDCAN1,TIM1,USART2", "--apply")
+        assert applied["applied"]
+        devices = {d["name"]: d for d in run("validate", project)["hardware"]["devices"]}
+        assert devices["FDCAN1"]["settings"]["external"] == 1 and devices["FDCAN1"]["irq"] == 21
+        assert devices["TIM1"]["pins"] == ["PA8"] and devices["USART2"]["dma"].endswith("Request27")
+        assert run("build", project)["image"] == "IMAGE_CONSISTENT"
     print("PASS", part, "rejected unsupported memory, clocks, features and profile")
 
 def reject_wrong_abi(tmp):

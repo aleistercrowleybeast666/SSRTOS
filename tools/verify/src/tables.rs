@@ -42,6 +42,14 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (timed(p), 64, 65),
         (driver(p), 80, 95),
         (p.hardware.devices.iter().any(|d| d.dma.is_some()), 96, 97),
+        (
+            p.hardware
+                .devices
+                .iter()
+                .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1)),
+            98,
+            99,
+        ),
         (v.shell.is_some(), 100, 101),
         (v.log, 102, 104),
         (v.trace, 105, 106),
@@ -290,6 +298,7 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
         for (r, d) in rows.chunks_exact(16).zip(&devices) {
             let kind = [
                 "Gpio", "Usart2", "Spi1", "I2c1", "Can1", "Tim2", "Adc1", "Dac", "Flash", "Sdio",
+                "Tim1", "Fdcan1",
             ]
             .get(r[0] as usize)
             .ok_or("invalid device kind")?;

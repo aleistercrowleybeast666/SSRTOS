@@ -1,0 +1,293 @@
+//! STM32G474RE, reset HSI16. Only peripherals explicitly selected in the
+//! board description are initialized. DMA1 channel 1 owns DMAMUX1 channel 0.
+use super::{fdcan::Controller, ip, Device, Kind, Pin, Registers};
+use ss_core::{Ss, SsResult};
+use ss_driver::{Backend, Operation, Request};
+
+const HSI: u32 = 16_000_000;
+const RCC: u32 = 0x4002_1000;
+const AHB1: u32 = RCC + 0x48;
+const AHB2: u32 = RCC + 0x4c;
+const APB1: u32 = RCC + 0x58;
+const APB2: u32 = RCC + 0x60;
+const GPIO: u32 = 0x4800_0000;
+const UART: u32 = 0x4000_4400;
+const DMA: u32 = 0x4002_0000;
+const CH1: u32 = DMA + 8;
+const MUX: u32 = 0x4002_0800;
+const TIM: u32 = 0x4001_2c00;
+const ADC: u32 = 0x5000_0000;
+const CAN: Controller = Controller {
+    base: 0x4000_6400,
+    ram: 0x4000_a400,
+    hz: HSI,
+    configurable: false,
+};
+
+pub struct G474<'a, R: Registers> {
+    pub io: R,
+    pub devices: &'a [Device],
+}
+impl<R: Registers> G474<'_, R> {
+    pub const DMA_IRQ: u32 = 11;
+    pub fn configure_pin(&mut self, p: Pin) -> Ss {
+        if p.bank > 2 {
+            return Err(SsResult::Invalid);
+        }
+        ip::pin_v2(&mut self.io, AHB2, GPIO, p)
+    }
+    pub fn init(&mut self, d: Device) -> Ss {
+        if !d.enabled {
+            return Ok(());
+        }
+        let io = &mut self.io;
+        match d.kind {
+            Kind::Gpio(bank) if bank <= 2 => ip::clock(io, AHB2, bank),
+            Kind::Usart2 => {
+                ip::clock(io, APB1, 17);
+                ip::uart_v2_init(io, UART, HSI, d.parameter)?;
+                if d.dma {
+                    ip::clock(io, AHB1, 0);
+                    ip::clock(io, AHB1, 2);
+                    if io.read(CH1) & 1 != 0 {
+                        return Err(SsResult::Busy);
+                    }
+                    io.write(MUX, 27); // USART2_TX
+                    io.write(DMA + 4, 15);
+                    ip::enable_irq(io, Self::DMA_IRQ);
+                }
+            }
+            Kind::Tim1 if (1..=65535).contains(&d.parameter) => {
+                ip::clock(io, APB2, 11);
+                ip::timer_init(io, TIM, HSI, d, true)?;
+            }
+            Kind::Fdcan1 => {
+                io.update(RCC + 0x88, 3 << 24, 2 << 24); // PCLK1
+                ip::clock(io, APB1, 25);
+                CAN.init(io, d.parameter >> 1, d.parameter & 1 != 0)?;
+            }
+            Kind::Adc1 => {
+                ip::clock(io, AHB2, 13);
+                if io.read(ADC + 8) & 1 != 0 {
+                    return Err(SsResult::Busy);
+                }
+                // HCLK/2. Exit deep power-down before enabling the regulator.
+                io.update(ADC + 0x308, 3 << 16, 2 << 16);
+                io.update(ADC + 8, 1 << 29, 0);
+                io.update(ADC + 8, 0, 1 << 28);
+                // 512 ordered MMIO reads exceed the required 20 us at HSI16.
+                for _ in 0..512 {
+                    let _ = io.read(ADC);
+                }
+                io.update(ADC + 8, 1 << 30, 1 << 31);
+                ip::wait(io, ADC + 8, 1 << 31, 0)?;
+                // Additional delay after calibration, at least 4 ADC clocks.
+                for _ in 0..32 {
+                    let _ = io.read(ADC);
+                }
+                io.write(ADC + 0x14, (6 << 3) | (6 << 6)); // channels 1,2
+                io.write(ADC, 1);
+                io.update(ADC + 8, 0, 1);
+                ip::wait(io, ADC, 1, 1)?;
+            }
+            Kind::Flash => {}
+            _ => return Err(SsResult::Unsupported),
+        }
+        Ok(())
+    }
+    fn sample(&mut self, ch: u32) -> Ss<u32> {
+        let io = &mut self.io;
+        if io.read(ADC + 8) & 4 != 0 {
+            return Err(SsResult::Busy);
+        }
+        io.write(ADC + 0x30, ch << 6);
+        io.write(ADC, 0x1c);
+        io.update(ADC + 8, 0, 1 << 2);
+        ip::wait(io, ADC, 4, 4)?;
+        if io.read(ADC) & (1 << 4) != 0 {
+            return Err(SsResult::Overflow);
+        }
+        Ok(io.read(ADC + 0x40) & 4095)
+    }
+    pub fn dma_start(&mut self, source: u32, len: u32) -> Ss {
+        if !(1..=64).contains(&len) || source < 0x2000_0000 || source > 0x2001_8000 - len {
+            return Err(SsResult::Invalid);
+        }
+        let io = &mut self.io;
+        if io.read(CH1) & 1 != 0 {
+            return Err(SsResult::Busy);
+        }
+        if io.read(MUX) != 27 {
+            return Err(SsResult::Fault);
+        }
+        io.write(DMA + 4, 15);
+        io.write(CH1 + 4, len);
+        io.write(CH1 + 8, UART + 0x28);
+        io.write(CH1 + 12, source);
+        let config = (1 << 7) | (1 << 4) | (1 << 3) | (1 << 1);
+        io.write(CH1, config);
+        io.fence();
+        io.write(CH1, config | 1);
+        io.update(UART + 8, 0, 1 << 7);
+        Ok(())
+    }
+    pub fn dma_irq(&mut self) -> Option<Ss> {
+        let flags = self.io.read(DMA) & 0xf;
+        if flags & 10 == 0 {
+            return None;
+        }
+        self.io.write(DMA + 4, 15);
+        Some(if flags & 8 != 0 {
+            Err(SsResult::Io)
+        } else {
+            Ok(())
+        })
+    }
+    pub fn dma_stop(&mut self) -> Ss {
+        let io = &mut self.io;
+        io.update(UART + 8, 1 << 7, 0);
+        io.update(CH1, 1, 0);
+        ip::wait(io, CH1, 1, 0)?;
+        io.write(DMA + 4, 15);
+        io.fence();
+        Ok(())
+    }
+    pub fn fd_send(&mut self, id: u32, payload: &[u8]) -> Ss {
+        CAN.send(&mut self.io, id, payload, true)
+    }
+    pub fn fd_receive(&mut self, id: u32, bytes: &mut [u8; 64]) -> Ss<usize> {
+        CAN.receive(&mut self.io, id, true, bytes)
+    }
+}
+
+impl<R: Registers> Backend for G474<'_, R> {
+    fn transfer(&mut self, r: Request) -> Ss<u32> {
+        let d = *self
+            .devices
+            .get(r.device as usize)
+            .ok_or(SsResult::Invalid)?;
+        if !d.enabled {
+            return Err(SsResult::State);
+        }
+        let x = r.endpoint;
+        let v = r.value;
+        use Operation::*;
+        match (d.kind, r.op) {
+            (Kind::Gpio(b), PinRead | PinWrite) if b <= 2 => {
+                ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
+            }
+            (Kind::Usart2, UartTx | UartRx) => ip::uart_v2(&mut self.io, UART, r),
+            (Kind::Tim1, Timer) => Ok(self.io.read(TIM + 0x24) & 0xffff),
+            (Kind::Tim1, Pwm) if x == 1 && d.outputs & 1 != 0 && v <= d.parameter => {
+                self.io.write(TIM + 0x34, v);
+                Ok(0)
+            }
+            (Kind::Adc1, Adc) if (1..=2).contains(&x) && d.mask & (1 << x) != 0 => self.sample(x),
+            (Kind::Fdcan1, CanSend) => {
+                CAN.send(&mut self.io, x, &v.to_le_bytes(), false)?;
+                Ok(0)
+            }
+            (Kind::Fdcan1, CanReceive) => {
+                let mut data = [0; 64];
+                if CAN.receive(&mut self.io, x, false, &mut data)? != 4 {
+                    return Err(SsResult::Io);
+                }
+                Ok(u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
+            }
+            (Kind::Flash, FlashRead) if (0x0800_0000..=0x0807_fffc).contains(&x) && x & 3 == 0 => {
+                Ok(self.io.read(x))
+            }
+            _ => Err(SsResult::Invalid),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::*;
+    #[test]
+    fn uart_dmamux_route_limits_completion_and_error() {
+        let d = Device { dma: true, ..D };
+        let mut b = G474 {
+            io: Model::default(),
+            devices: &[d],
+        };
+        assert_eq!(b.init(d), Err(SsResult::Timeout));
+        b.io.map.insert(UART + 0x1c, 3 << 21);
+        b.init(d).unwrap();
+        assert_eq!(b.io.map[&MUX], 27);
+        assert_eq!(b.io.map[&(UART + 12)], 139);
+        assert_eq!(b.io.map[&0xe000_e100], 1 << 11);
+        for (start, n) in [
+            (0x10000000, 4),
+            (0x20017fc1, 64),
+            (0x20000000, 0),
+            (0x20000000, 65),
+        ] {
+            assert_eq!(b.dma_start(start, n), Err(SsResult::Invalid))
+        }
+        b.dma_start(0x20017fc0, 64).unwrap();
+        assert_eq!(b.io.map[&(CH1 + 8)], UART + 0x28);
+        assert_eq!(b.io.map[&CH1], 0x9b);
+        assert_eq!(b.dma_start(0x20000000, 1), Err(SsResult::Busy));
+        assert_eq!(b.dma_irq(), None);
+        b.io.map.insert(DMA, 2);
+        assert_eq!(b.dma_irq(), Some(Ok(())));
+        b.dma_stop().unwrap();
+        b.io.map.insert(DMA, 10);
+        assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
+        b.io.map.insert(MUX, 26);
+        assert_eq!(b.dma_start(0x20000000, 2), Err(SsResult::Fault));
+    }
+    #[test]
+    fn adc_calibration_deadline_and_single_conversion() {
+        let d = Device {
+            kind: Kind::Adc1,
+            mask: 2,
+            ..D
+        };
+        let mut b = G474 {
+            io: Model::default(),
+            devices: &[d],
+        };
+        assert_eq!(b.init(d), Err(SsResult::Timeout));
+        b.io.sequence
+            .insert(ADC + 8, [0, 0, 0, 1 << 28, 1 << 28, 1 << 28].into());
+        b.init(d).unwrap();
+        assert_eq!(
+            b.transfer(req(Operation::Adc, 0, 0)),
+            Err(SsResult::Invalid)
+        );
+        b.io.map.insert(ADC + 0x40, 0xabcd);
+        b.io.sequence.insert(ADC, [0, 4, 4].into());
+        assert_eq!(b.transfer(req(Operation::Adc, 1, 0)), Ok(0xbcd));
+        assert_eq!(b.io.map[&(ADC + 0x30)], 1 << 6);
+        assert_eq!(b.transfer(req(Operation::Adc, 1, 0)), Err(SsResult::Busy));
+    }
+    #[test]
+    fn advanced_timer_and_fdcan_clock() {
+        let d = Device {
+            kind: Kind::Tim1,
+            parameter: 20000,
+            ..D
+        };
+        let mut b = G474 {
+            io: Model::default(),
+            devices: &[d],
+        };
+        b.init(d).unwrap();
+        assert_eq!(b.io.map[&(TIM + 0x44)], 1 << 15);
+        assert_eq!(b.io.map[&(TIM + 0x28)], 15);
+        assert!(b.transfer(req(Operation::Pwm, 1, 20001)).is_err());
+        assert_eq!(b.transfer(req(Operation::Pwm, 1, 1000)), Ok(0));
+        b.init(Device {
+            kind: Kind::Fdcan1,
+            parameter: 0x321 << 1,
+            ..D
+        })
+        .unwrap();
+        assert_eq!(b.io.map[&(RCC + 0x88)], 2 << 24);
+        b.fd_send(0x321, &[0x67; 64]).unwrap();
+    }
+}

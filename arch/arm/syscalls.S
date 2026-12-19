@@ -385,6 +385,21 @@ ss_driver_uart_completion_try:
     bx lr
 #endif
 
+#ifdef SS_FDCAN
+.global ss_driver_fdcan_send_try
+.thumb_func
+ss_driver_fdcan_send_try:
+    mov.w r12, #98
+    svc #1
+    bx lr
+.global ss_driver_fdcan_receive_try
+.thumb_func
+ss_driver_fdcan_receive_try:
+    mov.w r12, #99
+    svc #1
+    bx lr
+#endif
+
 #ifdef SS_SHELL
 .global ss_service_shell_query
 .thumb_func

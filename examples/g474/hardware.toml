@@ -1,0 +1,7 @@
+version = 1
+mcu = "STM32G474RET6"
+package = "LQFP64"
+board = "Reference-HSI"
+cpu_hz = 16000000
+flash_bytes = 524288
+ram_bytes = 98304
