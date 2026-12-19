@@ -255,7 +255,7 @@ impl<'a> Image<'a> {
             sec.kind() == SectionKind::UninitializedData
                 && u64::from(start) >= sec.address()
                 && u64::from(start) + u64::from(len) <= sec.address() + sec.size(),
-            "DMA allocation outside .bss",
+            "allocation outside .bss",
         )?;
         Ok((start, len))
     }

@@ -107,6 +107,25 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             )?;
         }
     }
+    let cycles = if s.kernel.cycle_trace && !sim {
+        let (address, bytes) = main.allocation("ss_arch_cycle_samples")?;
+        check(
+            bytes == 1872
+                && address.is_multiple_of(4)
+                && address >= ram_base
+                && address
+                    .checked_add(bytes)
+                    .is_some_and(|v| v <= kernel_limit - msp),
+            "cycle sample allocation outside kernel RAM",
+        )?;
+        Some(json!({"address":address, "bytes":bytes, "format":"SSC1", "hardware_verified":false}))
+    } else {
+        check(
+            main.symbol("ss_arch_cycle_samples").is_err(),
+            "unexpected cycle sampler",
+        )?;
+        None
+    };
     let dma = if hw.devices.iter().any(|d| d.dma.is_some()) {
         let (addr, span) = main.allocation("ss_dma_staging")?;
         check(
@@ -307,7 +326,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "dma_staging":dma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
+        "cycle_trace":cycles,"dma_staging":dma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_verified":false},
         "simulation":sim,"verified_protected":false
     }))

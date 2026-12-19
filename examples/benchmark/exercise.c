@@ -128,7 +128,7 @@ void Bench_Run(void)
             Bench_Finish(11u);
         }
     }
-#if SS_SIMULATION
+#if SS_SIMULATION || SS_CYCLE_TRACE
     SsDelivery delivery;
     SsFault fault;
     if (ss_app_port_write(SS_PORT_ENABLE, 1u, &delivery) != SS_OK ||

@@ -16,12 +16,14 @@ mod apps;
 mod driver;
 #[cfg(ss_dynamic)]
 mod dynamic;
-#[cfg(any(ss_driver, ss_cache))]
+#[cfg(any(ss_driver, ss_cache, ss_cycles))]
 mod io;
 #[cfg(ss_ipc)]
 mod ipc;
 #[cfg(ss_mpu)]
 mod mpu;
+#[cfg(ss_cycles)]
+mod profile;
 #[cfg(ss_service)]
 mod services;
 #[cfg(ss_time)]
@@ -221,8 +223,14 @@ impl Runtime {
                 write(SYSTICK + 8, 0);
             }
         }
+        #[cfg(ss_cycles)]
+        let from = profile::stamp();
         #[cfg(ss_mpu)]
         mpu::activate(next);
+        #[cfg(ss_cycles)]
+        if next != IDLE {
+            profile::mpu(from);
+        }
         let c = &mut self.saved[next];
         if c.pending != 0 {
             let status = match self.core.thread(next as u8).map(|t| t.wake()) {
@@ -333,6 +341,8 @@ impl Runtime {
 
 #[no_mangle]
 extern "C" fn ss_arch_init() {
+    #[cfg(ss_cycles)]
+    profile::init();
     #[cfg(ss_cache)]
     if ss_arm::cache::start(&mut io::Io, cfg!(ss_icache), cfg!(ss_dcache)).is_err() {
         fatal(0x850);
@@ -403,13 +413,18 @@ extern "C" fn ss_arch_check_stack(psp: usize, exc: u32) -> u32 {
 #[no_mangle]
 extern "C" fn ss_arch_switch(sp: usize) -> usize {
     let rt = unsafe { &mut *RUNTIME.0.get() };
+    #[cfg(ss_cycles)]
+    let before = (profile::stamp(), rt.actual);
     rt.saved[rt.actual].sp = sp;
     #[cfg(ss_shell)]
     {
         let c = &mut rt.saved[rt.actual];
         c.peak = c.peak.max(c.high.saturating_sub(sp));
     }
-    rt.choose()
+    let next = rt.choose();
+    #[cfg(ss_cycles)]
+    profile::switched(before.0, before.1, rt.actual);
+    next
 }
 #[no_mangle]
 extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> usize {
@@ -431,12 +446,22 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> usize {
         let c = &mut rt.saved[rt.actual];
         c.peak = c.peak.max(c.high.saturating_sub(psp));
     }
-    let r = rt.syscall(psp, read(psp + 16), read(psp), read(psp + 4));
+    let op = read(psp + 16);
+    let arg = read(psp);
+    #[cfg(ss_cycles)]
+    let before = profile::stamp();
+    let r = rt.syscall(psp, op, arg, read(psp + 4));
+    #[cfg(ss_cycles)]
+    if r.is_ok() {
+        profile::syscall(before, rt.actual, op, arg);
+    }
     write(psp, r.unwrap_or_else(|e| e as u32));
     0
 }
 #[no_mangle]
 extern "C" fn ss_arch_tick() {
+    #[cfg(ss_cycles)]
+    let before = profile::tick_entry();
     let rt = unsafe { &mut *RUNTIME.0.get() };
     #[cfg(ss_tickless)]
     let dt = {
@@ -458,12 +483,18 @@ extern "C" fn ss_arch_tick() {
     if rt.charge(dt).is_err() {
         fatal(0x522);
     }
+    #[cfg(all(ss_cycles, ss_time))]
+    if rt.time.exhausted.is_some() {
+        profile::exhausted(rt.actual, before);
+    }
     if rt.core.advance(dt).is_err() {
         fatal(0x103);
     }
     #[cfg(ss_dma)]
     rt.dma_tick();
     schedule();
+    #[cfg(ss_cycles)]
+    profile::tick_return(before);
 }
 #[cfg(not(ss_dma))]
 #[no_mangle]

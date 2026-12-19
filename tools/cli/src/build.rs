@@ -138,6 +138,9 @@ impl Builder {
             stacks = 0;
         }
         declarations += &super::gen::timing(&self.p);
+        if sys.kernel.cycle_trace && !self.sim {
+            declarations += &format!("const CYCLE_HZ:u32={};\n", hw.cpu_hz);
+        }
         let cycles = hw.cpu_hz / sys.kernel.tick_hz;
         let quantum = sys.kernel.quantum_ticks;
         let bindings = format!(
@@ -315,6 +318,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (apps::ports(&self.p), "ss_ports"),
                 (super::gen::timed(&self.p), "ss_time"),
                 (self.p.system.kernel.tickless, "ss_tickless"),
+                (!self.sim && self.p.system.kernel.cycle_trace, "ss_cycles"),
                 (super::gen::drivers(&self.p), "ss_driver"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
                 (
@@ -397,6 +401,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             ])
             .collect();
         flags.push(format!("-DSS_SIMULATION={}", u8::from(self.sim)));
+        flags.push(format!(
+            "-DSS_CYCLE_TRACE={}",
+            u8::from(!self.sim && self.p.system.kernel.cycle_trace)
+        ));
         let mut objects = vec![];
         for file in ["entry", "syscalls"] {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
@@ -480,7 +488,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             rust_deps.push("ss_app".into());
         }
         if super::gen::drivers(&self.p)
-            || (!self.sim && (self.p.hardware.icache || self.p.hardware.dcache))
+            || (!self.sim
+                && (self.p.system.kernel.cycle_trace
+                    || self.p.hardware.icache
+                    || self.p.hardware.dcache))
         {
             self.rust("ss_arm", &root.join("arch/arm/lib.rs"), &["ss_core"], false)?;
             rust_deps.push("ss_arm".into());

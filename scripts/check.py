@@ -48,6 +48,7 @@ def main():
     run(cli, "build", "examples/benchmark")
     run(cli, "test", "examples/benchmark")
     run("python", "tests/performance/qemu_bench.py")
+    run("python", "tests/host/cycles.py")
     run("python", "tests/host/service_matrix.py")
     run("python", "tests/host/image_check.py")
     run("python", "tests/host/incremental.py")

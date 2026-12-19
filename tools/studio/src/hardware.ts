@@ -498,7 +498,7 @@ function defaults() {
   update(() => {
     sys.mode = 'Protected'
     s.dev = true
-    Object.assign(sys.kernel, { mpu: true, recovery: true, enforce_permissions: true })
+    Object.assign(sys.kernel, { mpu: true, recovery: true, enforce_permissions: true, cycle_trace: false })
     Object.assign(sys.build, { opt: '0', lto: false, lean: true, impact: true })
     if (!sys.kernel.frame_ticks && !sys.windows.length) {
       sys.kernel.frame_ticks = 20 * sys.apps.length
@@ -565,6 +565,9 @@ export function kernel() {
         ),
         toggle('空闲节拍抑制', k, 'tickless', '只在可预知的下一事件前抑制节拍', {
           disabled: experimental && !k.tickless,
+        }),
+        toggle('DWT 周期采样', k, 'cycle_trace', '仅 F407 Standard，需开启 MPU 和固定节拍。仿真自动排除。', {
+          disabled: !k.cycle_trace && (p || model().hardware.mcu !== 'STM32F407VGT6' || !k.mpu || !!k.tickless),
         }),
         btn('编辑时间窗口', () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
       ),

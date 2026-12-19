@@ -113,6 +113,8 @@ pub struct Kernel {
     #[serde(default)]
     pub tickless: bool,
     #[serde(default)]
+    pub cycle_trace: bool,
+    #[serde(default)]
     pub mpu: bool,
     #[serde(default)]
     pub enforce_permissions: bool,

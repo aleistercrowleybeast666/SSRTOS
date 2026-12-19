@@ -5,6 +5,7 @@ mode = "Standard"
 [kernel]
 tick_hz = 1000
 mpu = true
+cycle_trace = true
 recovery = true
 enforce_permissions = true
 

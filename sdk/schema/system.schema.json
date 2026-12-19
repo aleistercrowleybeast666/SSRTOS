@@ -430,6 +430,10 @@
         "tick_hz"
       ],
       "properties": {
+        "cycle_trace": {
+          "default": false,
+          "type": "boolean"
+        },
         "enforce_permissions": {
           "default": false,
           "type": "boolean"

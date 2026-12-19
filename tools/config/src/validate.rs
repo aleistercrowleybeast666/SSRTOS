@@ -62,6 +62,13 @@ impl Project {
             return Err(error("SS301", "version", "expected schema v1"));
         }
         let chip = self.chip()?;
+        if k.cycle_trace && (chip.driver != "f407" || protected || !k.mpu || k.tickless) {
+            return Err(error(
+                "SS332",
+                "kernel.cycle_trace",
+                "cycle trace requires a Standard F407 profile with MPU and periodic ticks",
+            ));
+        }
         if let Some(test) = &s.self_test {
             if chip.bare()
                 || test.expected_faults > 32

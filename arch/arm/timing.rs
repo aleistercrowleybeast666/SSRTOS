@@ -3,7 +3,7 @@ use ss_kernel::time::Schedule;
 
 pub(super) struct Timing {
     pub(super) schedule: Schedule<THREAD_COUNT, APP_COUNT, WINDOW_COUNT>,
-    exhausted: Option<(usize, bool)>,
+    pub(super) exhausted: Option<(usize, bool)>,
 }
 impl Timing {
     pub(super) const fn new() -> Self {

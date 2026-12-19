@@ -77,3 +77,11 @@ RV32 virt 的平坦 BIN 不适用于 C3，两种片上 RAM 在指令与数据总
 ## N1 · 显式终点与预期异常数
 
 目录位置不适合作为开启半主机能力的判据。原有内置仿真程序迁到统一 GDB 观察路径。普通应用保留启动检查，声明 self_test 后，必须等到固件主动报告结束。主机还会独立数出硬件异常次数。仿真专用调用放到 ABI 表末尾，避免改变真实调用偏移。验证器要求不返回的调用后接未定义指令保护。临时复制工程中结束码 73、预期次数多一或少一均失败，原有成功证据仍可复核。测试结果仍然依赖仿真模型与断言本身。
+
+## N5 · 区分目标指令块路径与实板采样
+
+[QEMU 指令计数](https://www.qemu.org/docs/master/devel/tcg-icount.html) 不能保证物理周期精度。本工程从可复核的镜像读取符号，以单指令翻译块入口记录软件区间，完整保留中途发生的中断。Windows 管道逐条传输成本较高，改为在工具缓存的临时目录分块读取完整日志。成功后只保留各区间原始样本与地址。以两个 icount 参数验证，固定参数下重复采样一致，变换条件时可见中断相位影响。
+
+[Arm Cortex-M4 寄存器定义](https://github.com/ARM-software/CMSIS_6/blob/main/CMSIS/Core/Include/core_cm4.h) 和 [STM32F407 参考手册第 38 章](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1702) 用作 DWT 适配依据。实板路径选择可裁剪的内核记录，不给应用开放计数器寄存器。每项前 32 次样本写一次，读板时暂停目标。采集占用额外资源并影响时序，限定 Standard 实验室使用。普通镜像运行于 QEMU 时，在内核 SVC 上停住读取到计数器不可用，未产生任何伪周期值。
+
+[OpenOCD 目标状态](https://openocd.org/doc/html/CPU-Configuration.html) 与 [内存导出](https://openocd.org/doc/html/General-Commands.html) 组成只读采集计划。比对已验证镜像的所有有内容 Flash 段，避免依赖板上旧缓存或重新烧录。脚本已验证离线分支和读失败时恢复运行的路径，尚未在物理探针执行。

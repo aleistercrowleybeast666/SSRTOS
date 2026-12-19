@@ -11,6 +11,8 @@ import sys
 import time
 import tomllib
 
+import samples
+
 TARGETS = {"STM32F407VGT6": "stm32f4x", "STM32F103C8T6": "stm32f1x",
            "STM32G474RET6": "stm32g4x", "STM32H743ZIT6": "stm32h7x"}
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,7 +47,7 @@ def serial_session(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=["flash", "debug", "monitor"])
+    parser.add_argument("action", choices=["flash", "debug", "monitor", "cycles"])
     parser.add_argument("project", type=Path)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--protected-dev", action="store_true")
@@ -91,11 +93,15 @@ def main():
            "-c", "telnet port disabled", "-f", "interface/stlink.cfg",
            "-c", "adapter serial " + (args.probe or "<serial>"), "-f", "target/" + target + ".cfg",
            "-c", "adapter speed 1000"]
-    if args.action == "flash":
+    if args.action == "cycles":
+        if model != "STM32F407VGT6" or system["mode"] != "Standard" or not system["kernel"].get("cycle_trace"):
+            raise SystemExit("SS725 cycle tracing must be explicitly selected on Standard F407")
+        cmd += ["-c", "gdb port disabled", "-f", "capture.cfg"]
+    elif args.action == "flash":
         cmd += ["-c", "program firmware.elf verify reset exit"]
     else:
         cmd += ["-c", "init", "-c", "reset halt"]
-    if not args.execute:
+    if not args.execute and args.action != "cycles":
         print(json.dumps(dict(dry_run=True, board=expected, cwd=str(out), command=cmd,
                               debug_client=["arm-none-eabi-gdb", "firmware.elf",
                                             "-ex", "target extended-remote localhost:3333"])))
@@ -124,8 +130,24 @@ def main():
     # Keep a private copy for OpenOCD so that a concurrent rebuild cannot
     # substitute a different image while a programming session is running.
     with tempfile.TemporaryDirectory(prefix="ss-bench-") as tmp:
-        (Path(tmp) / "firmware.elf").write_bytes(raw)
-        subprocess.run(cmd, cwd=tmp, check=True)
+        folder = Path(tmp)
+        local = folder / "firmware.elf"
+        local.write_bytes(raw)
+        if args.action == "cycles":
+            address, segments = samples.range_plan(local)
+            plan = samples.commands(address, segments)
+            if not args.execute:
+                print(json.dumps(dict(dry_run=True, board=expected, command=cmd, capture=plan,
+                                      elf=evidence["elf_sha256"], halts_temporarily=True)))
+                return
+            (folder / "capture.cfg").write_text("\n".join(plan) + "\n", encoding="ascii")
+            subprocess.run(cmd, cwd=tmp, check=True, stdout=sys.stderr)
+            capture = samples.compare(folder, segments, hw["cpu_hz"])
+            capture.update(board=expected, elf=evidence["elf_sha256"], probe=args.probe,
+                           observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+            print(json.dumps(capture))
+        else:
+            subprocess.run(cmd, cwd=tmp, check=True)
 
 if __name__ == "__main__":
     main()
