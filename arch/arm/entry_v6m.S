@@ -5,7 +5,11 @@
 .thumb
 
 .section .vectors,"a",%progbits
+#if SS_IRQ_COUNT > 112
+.balign 1024
+#else
 .balign 256
+#endif
 .global ss_arch_vectors
 ss_arch_vectors:
     .word __msp_top, Reset_Handler, NMI_Handler, HardFault_Handler
@@ -20,6 +24,11 @@ ss_arch_vectors:
 .thumb_func
 Reset_Handler:
     cpsid i
+#ifdef __ARM_ARCH_8M_BASE__
+    ldr r0, =__msp_floor
+    msr msplim, r0
+    isb
+#endif
     ldr r0, =__data_load
     ldr r1, =__data_start
     ldr r2, =__data_end

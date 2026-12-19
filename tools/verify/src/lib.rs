@@ -1,6 +1,7 @@
 //! Post-link verifier. Reads the two source TOMLs and executable files.
 //! Does not trust a build summary, generated Rust, linker map or compiler log.
 #![forbid(unsafe_code)]
+mod attributes;
 mod bare;
 mod esp;
 mod hex;
@@ -69,6 +70,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let bytes = fs::read(out.join("firmware.elf"))?;
     let main = Image::read(&bytes, flash_base..flash_end, ram_base..kernel_limit - msp)?;
     main.check_abi(chip.fpu.is_some())?;
+    attributes::verify(main.section(".ARM.attributes")?, chip)?;
     main.check_entry(main.entry)?;
     check(
         main.symbol("Reset_Handler")? | 1 == main.entry,
@@ -87,14 +89,19 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             && main.symbol("__msp_floor")? == kernel_limit - msp,
         "MSP or vector reset mismatch",
     )?;
+    let secure_fault = chip.target.starts_with("thumbv8m.main-");
     for (id, raw) in vectors.chunks_exact(4).enumerate().skip(1) {
-        if matches!(id, 7..=10 | 13) || (chip.thumb1() && matches!(id, 4..=6 | 12)) {
+        if matches!(id, 8..=10 | 13)
+            || (id == 7 && !secure_fault)
+            || (chip.thumb1() && matches!(id, 4..=6 | 12))
+        {
             check(word(raw, 0) == 0, "reserved vector in use")?;
         } else {
             let addr = word(raw, 0);
             main.check_entry(addr)?;
             let name = match id {
                 1 => "Reset_Handler",
+                7 => "SecureFault_Handler",
                 11 => "SVC_Handler",
                 14 => "PendSV_Handler",
                 15 => "SysTick_Handler",
@@ -208,6 +215,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 "application binary not embedded at assigned location",
             )?;
             unit.check_abi(chip.fpu.is_some())?;
+            attributes::verify(unit.section(".ARM.attributes")?, chip)?;
             tables::abi(&p, sim, &unit)?;
             check(
                 unit.section(".ss_abi")? == main.section(".ss_abi")?

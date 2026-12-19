@@ -181,3 +181,33 @@ python tests/host/target_timing.py
 ```
 
 C 示例只有低优先级线程写入活动计数，使用原子加载和存储，未要求 Armv6-M 提供原子读改写指令。Rust 示例通过事件与有界队列交换序号。对于依赖原子 CAS、复杂同步或特定设备的扩展，需单独评估目标支持。
+
+## Cortex-M 参考目标
+
+`ss catalog` 的 `cpu_reference` 标记只提供指令集、异常和定时器的实验环境。它们没有板级引脚、烧录计划或硬件计时结论。CPU 列是编译选项，执行列给出 QEMU 实际使用的内核。
+
+| 配置 | 编译 CPU | 执行 | 代码起点 / KiB | 数据起点 / KiB | 外部 IRQ |
+| --- | --- | --- | --- | --- | --- |
+| QEMU_NRF51 | M0 | microbit M0 | 0 / 256 | 0x20000000 / 16 | 32 |
+| ARM_M0PLUS_REF、ARM_M1_REF | M0+、M1 | microbit M0 代理 | 0 / 256 | 0x20000000 / 16 | 32 |
+| QEMU_AN505 | M33 | mps2-an505 M33 | 0x10000000 / 512 | 0x30000000 / 32 | 124 |
+| ARM_M23_REF、ARM_M35P_REF | M23、M35P | mps2-an505 M33 代理 | 0x10000000 / 512 | 0x30000000 / 32 | 124 |
+| QEMU_AN547 | M55 | mps3-an547 M55 | 0 / 512 | 0x20000000 / 512 | 128 |
+| ARM_M52_REF、ARM_M85_REF | M52、M85 | mps3-an547 M55 代理 | 0 / 512 | 0x20000000 / 512 | 128 |
+
+范围和中断数按 QEMU 10.0.2 的 [nRF51](https://github.com/qemu/qemu/blob/v10.0.2/hw/arm/nrf51_soc.c)、[MPS 模型](https://github.com/qemu/qemu/blob/v10.0.2/hw/arm/mps2-tz.c#L1215-L1348)与 [SSE](https://github.com/qemu/qemu/blob/v10.0.2/hw/arm/armsse.c#L927-L955) 选择，代码容量沿用工具中的 flash_bytes 名称，包括使用 TCM 的模型。代理仅覆盖公共指令与在该模型上实际走过的异常路径，不能说明目标芯片存在相同的扩展、外设、存储或时序。计时示例按配置标称频率调整假设，未校准虚拟机的墙钟。
+
+Armv8-M 以安全状态单域启动，使用独立主栈和线程栈下限。在调度时写入并回读所选线程的 PSPLIM。M23 使用基线指令集，不启用浮点。主线使用单精度标量浮点和独立的 SecureFault 入口，向量位置参考 [CMSIS 启动模板](https://github.com/ARM-software/CMSIS_6/blob/main/CMSIS/Core/Template/Device_M/Source/startup_Device.c)。M52、M55、M85 的 C 编译禁用 MVE，Rust 使用兼容的标量目标。尚未支持 MVE 上下文、TrustZone 跨域切换及这些参考配置的 MPU 隔离。
+
+```powershell
+rustup target add thumbv6m-none-eabi thumbv8m.base-none-eabi thumbv8m.main-none-eabihf
+ss new dual m33
+ss test dual
+ss verify dual --simulation
+ss port new timers --mcu QEMU_AN547 --level arch
+ss test timers
+python tests/host/cortex_models.py
+python tests/host/target_timing.py QEMU_AN505 QEMU_AN547 ARM_M23_REF
+```
+
+[上下文测试](../tests/host/cortex_models.py)对每个配置构建普通和仿真固件，在实际模型上执行 256 轮。每次生成的仿真映像还要经过三次属性不一致的拒绝测试。[周期任务测试](../tests/host/target_timing.py)会校验两条时限的条件证明，运行 16 帧，独立复核两个映像。测试均不接触实板。

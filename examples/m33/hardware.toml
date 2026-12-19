@@ -1,0 +1,7 @@
+version = 1
+mcu = "QEMU_AN505"
+package = "VIRTUAL"
+board = "MPS2-AN505"
+cpu_hz = 20000000
+flash_bytes = 524288
+ram_bytes = 32768

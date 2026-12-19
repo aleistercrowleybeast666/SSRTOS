@@ -1,4 +1,4 @@
-/* ARMv7-M / ARMv7E-M, unified syntax. MSP belongs to exceptions only.
+/* ARMv7-M, ARMv7E-M and single-domain ARMv8-M Mainline, unified syntax. MSP belongs to exceptions only.
  * Software frame (low to high): r4..r11, EXC_RETURN, optional s16..s31.
  * EXC_RETURN in the PSP frame is diagnostic only with an MPU. The kernel
  * returns the protected value in r1. Lazy FP stacking is disabled. */
@@ -16,7 +16,11 @@ ss_arch_vectors:
     .word __msp_top, Reset_Handler
     .word NMI_Handler, HardFault_Handler, MemManage_Handler
     .word BusFault_Handler, UsageFault_Handler
+#ifdef __ARM_ARCH_8M_MAIN__
+    .word SecureFault_Handler, 0, 0, 0
+#else
     .word 0, 0, 0, 0
+#endif
     .word SVC_Handler, DebugMon_Handler, 0, PendSV_Handler, SysTick_Handler
     .rept SS_IRQ_COUNT
     .word ss_arch_irq
@@ -27,6 +31,11 @@ ss_arch_vectors:
 .thumb_func
 Reset_Handler:
     cpsid i
+#ifdef __ARM_ARCH_8M_MAIN__
+    ldr r0, =__msp_floor
+    msr msplim, r0
+    isb
+#endif
     ldr r0, =__data_load
     ldr r1, =__data_start
     ldr r2, =__data_end
@@ -168,6 +177,11 @@ BusFault_Handler:
 UsageFault_Handler:
 .thumb_func
 DebugMon_Handler:
+#ifdef __ARM_ARCH_8M_MAIN__
+.global SecureFault_Handler
+.thumb_func
+SecureFault_Handler:
+#endif
     cpsid i
     tst lr, #4
     ite eq

@@ -72,6 +72,8 @@ ss verify .\target\my_control --simulation
 | STM32G474RCT6 · Cortex-M4F | 实板调度、浮点、基础 IPC、FDCAN 内部回环、TIM1 和 USART2 DMA。 |
 | STM32H743ZIT6 · Cortex-M7 | 实板调度、浮点、基础 IPC、FDCAN 内部回环、带缓存 DMA 和外置 QUADSPI 闪存识别。 |
 | Cortex-M0、M0+ | Thumb-1 固件，C 与 Rust 示例。microbit 仿真，M0+ 使用 M0 指令集代理。 |
+| Cortex-M33、M55 | MPS2 AN505 和 MPS3 AN547 仿真。已检查线程栈下限、标量浮点上下文和周期任务。 |
+| M1、M23、M35P、M52、M85 | 目标编译与兼容内核代理运行。[配置与限制](docs/PORTING.md)和[逐项记录](tests/performance/results/cortex-m.json)。 |
 | STM32F103C8T6 · Cortex-M3 | 交叉构建与 QEMU 代理仿真。尚无该型号实板记录。 |
 | RISC-V 与 Xtensa | 实验性移植和 [多核模型](docs/MULTICORE.md)。具体支持项按各自仿真记录查看。 |
 

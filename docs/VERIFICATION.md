@@ -86,3 +86,7 @@ PowerShell 中先载入 `. .\scripts\env.ps1`，再执行 `.\scripts\setup-memor
 ## Lean 运行成本
 
 在当前 Windows 开发机上每项独立启动 Lean 4.19.0 三次，用两个作业并行。基础模型和先前 55 条定理的配置样例中位数为 [2.433 s 与 4.7693 s](../tests/performance/results/lean-before.json)。新增的全相位模型、时钟模型、F407 双任务时间证书（34 条）和 H743 完整构建证书（88 条）分别为 [3.6800、1.6108、5.4588 和 9.9737 s](../tests/performance/results/lean-realtime.json)。记录包括导入、可能热缓存以及同时进行的主机工作，不计应用编译、烧录或调试。配置不同、证明数量增长、工具版本变化都会影响结果。用 `python tests/performance/lean_timing.py 路径1 路径2` 对本地实际生成的源文件复测。开发时可在改配置后单独检查时间契约，完整构建、复核和批量回归仍须按对应模式执行。
+
+### ARM 目标属性
+
+[独立复核器](../tools/verify/src/attributes.rs)按 [Arm 构建属性规范](https://github.com/ARM-software/abi-aa/blob/main/addenda32/addenda32.rst) 解析当前 GNU 链接器输出的 aeabi 文件级属性，检查 M profile、架构版本、Thumb、浮点参数传递和指令集声明，拒绝未支持的 SIMD、MVE 以及不明确的嵌套或重复属性。检查非装载节能发现仅靠 BIN 对比无法发现的目标属性错误。属性可能无法区分同一指令集的不同 CPU，也不能代替逐条指令验证。额外限制和代理机型见[移植说明](PORTING.md)。

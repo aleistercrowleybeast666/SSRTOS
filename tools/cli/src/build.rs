@@ -281,7 +281,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
             }
         }
-        if chip.cpu == "cortex-m7" || chip.cpu_reference() {
+        // v8.1-M uses the scalar Armv8-M Mainline Rust target. Avoid enabling
+        // MVE state until the context adapter explicitly supports it.
+        if chip.cpu == "cortex-m7" || (chip.cpu_reference() && chip.driver != "v81m") {
             flags.push(format!("-Ctarget-cpu={}", chip.cpu));
         }
         let user = name
@@ -375,7 +377,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let apps = self.p.system.apps.clone();
         let build = self.p.system.build.clone();
         let chip = self.p.chip()?;
-        let mut abi = vec!["-mthumb".to_owned(), format!("-mcpu={}", chip.cpu)];
+        let feature = if chip.driver == "v81m" { "+nomve" } else { "" };
+        let mut abi = vec!["-mthumb".to_owned(), format!("-mcpu={}{feature}", chip.cpu)];
         if let Some(fpu) = chip.fpu {
             abi.extend([format!("-mfpu={fpu}"), "-mfloat-abi=hard".into()]);
         } else {

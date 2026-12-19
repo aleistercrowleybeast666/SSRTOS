@@ -1,0 +1,21 @@
+version = 1
+name = "m33"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = true
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "context"
+sources = ["context.c"]
+threads = [
+    {entry = "Context_Verify", priority = 2, stack_bytes = 1024, notify = true},
+    {entry = "Context_Work", priority = 18, stack_bytes = 1024}
+]

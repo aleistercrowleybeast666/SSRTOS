@@ -66,7 +66,7 @@ ss verify D:\Projects\Isolation --simulation --protected-dev
 
 ## Armv6-M
 
-[m0](m0) 在 QEMU 的 Cortex-M0 上让低优先级线程持续计数，高优先级线程每两个 tick 检查低线程进展、R4、R8 和 R11，共 256 轮。[m0plus](m0plus) 使用 Cortex-M0+ 编译选项，在 M0 指令集代理上运行纯 Rust 的事件与队列示例，检查 128 次发布。两种示例均无 GPIO 输出。更多信息见[移植说明](../docs/PORTING.md)。
+[m0](m0) 在 QEMU 的 Cortex-M0 上让低优先级线程持续计数，高优先级线程每两个 tick 检查低线程进展、R4、R8 和 R11，共 256 轮。[m0plus](m0plus) 使用 Cortex-M0+ 编译选项，在 M0 指令集代理上运行纯 Rust 的事件与队列示例，检查 128 次发布。两种示例均无 GPIO 输出。[m33](m33) 在 MPS2 AN505 上创建两个带不同栈下限的线程，检查 PSPLIM、MSPLIM、通知以及抢占前后的浮点寄存器。运行 `ss test examples/m33` 后可用 `ss verify examples/m33 --simulation` 独立复核。更多信息见[移植说明](../docs/PORTING.md)。
 
 ## 双任务时间分析
 

@@ -49,6 +49,7 @@ def main():
     run("python", "tests/performance/architecture_report.py", "--check")
     run("python", "tests/host/target_timing.py")
     run("python", "tests/host/thumb.py")
+    run("python", "tests/host/cortex_models.py")
     run("python", "tests/host/editor.py")
     run("python", "tests/host/platforms.py")
     run("python", "tests/host/amp.py")

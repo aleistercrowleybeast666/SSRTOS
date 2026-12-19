@@ -62,7 +62,7 @@ const GUARD: u32 = 0xeffe_cace;
 const BOOT_FRAME: usize = 17;
 const PENDSVSET: u32 = 1 << 28;
 const ICSR: usize = 0xe000_ed04;
-#[cfg(all(not(ss_v6m), any(ss_mpu, not(ss_simulation))))]
+#[cfg(all(not(any(ss_v6m, ss_v8base)), any(ss_mpu, not(ss_simulation))))]
 const CFSR: usize = 0xe000_ed28;
 const SYSTICK: usize = 0xe000_e010;
 
@@ -301,6 +301,20 @@ impl Runtime {
             profile::mpu(from);
         }
         let c = &mut self.saved[next];
+        #[cfg(any(ss_v8m, ss_v81m, ss_v8base))]
+        {
+            // Single-domain profiles switch PSP in privileged Handler mode.
+            // Guard the low 32 bytes in addition to the common software check.
+            let limit = c.low + 32;
+            let active: usize;
+            unsafe {
+                asm!("msr psplim, {0}", "isb", "mrs {1}, psplim", in(reg) limit, out(reg) active,
+                     options(nostack, preserves_flags));
+            }
+            if active != limit {
+                fatal(0x107);
+            }
+        }
         if c.pending != 0 {
             let status = match self.core.thread(next as u8).map(|t| t.wake()) {
                 Ok(Wake::TimedOut) => SsResult::Timeout,
@@ -428,8 +442,8 @@ extern "C" fn ss_arch_init() {
     // SVC above the tick handler. PendSV has lowest urgency.
     write(0xe000_ed1c, 0x4000_0000);
     write(0xe000_ed20, 0x80ff_0000);
-    // Armv6-M has fixed stack alignment and only HardFault.
-    #[cfg(not(ss_v6m))]
+    // Baseline profiles use fixed stack alignment and no configurable faults.
+    #[cfg(not(any(ss_v6m, ss_v8base)))]
     {
         write(0xe000_ed14, read(0xe000_ed14) | (1 << 9));
         write(0xe000_ed24, read(0xe000_ed24) | 0x0007_0000);
@@ -618,9 +632,9 @@ fn fatal(code: u32) -> ! {
     }
     #[cfg(ss_simulation)]
     ss_arch_test_finish(code | 0x8000_0000);
-    #[cfg(all(not(ss_simulation), not(ss_v6m)))]
+    #[cfg(all(not(ss_simulation), not(any(ss_v6m, ss_v8base))))]
     let status = read(CFSR);
-    #[cfg(all(not(ss_simulation), ss_v6m))]
+    #[cfg(all(not(ss_simulation), any(ss_v6m, ss_v8base)))]
     let status = 0u32;
     #[cfg(not(ss_simulation))]
     loop {

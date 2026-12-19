@@ -85,6 +85,38 @@ const NRF51_MODEL: Chip = Chip {
     gpio: [0; 7],
 };
 
+// Secure reset aliases on AN505 and the internal TCMs on AN547.
+// These profiles run in one domain, with no TrustZone or MPU transition.
+const AN505: Chip = Chip {
+    mcu: "QEMU_AN505",
+    cpu: "cortex-m33",
+    target: "thumbv8m.main-none-eabihf",
+    clock_hz: 20_000_000,
+    flash: 0x1000_0000,
+    flash_bytes: 512 * 1024,
+    ram: 0x3000_0000,
+    ram_bytes: 32 * 1024,
+    irq_count: 124,
+    fpu: Some("fpv5-sp-d16"),
+    simulation: Some("mps2-an505"),
+    simulation_scope: "MPS2 AN505 Cortex-M33, single domain, no board timing evidence",
+    driver: "v8m",
+    ..NRF51_MODEL
+};
+const AN547: Chip = Chip {
+    mcu: "QEMU_AN547",
+    cpu: "cortex-m55",
+    clock_hz: 32_000_000,
+    flash: 0x0000_0000,
+    ram: 0x2000_0000,
+    ram_bytes: 512 * 1024,
+    irq_count: 128,
+    simulation: Some("mps3-an547"),
+    simulation_scope: "MPS3 AN547 Cortex-M55, scalar FP only, no board timing evidence",
+    driver: "v81m",
+    ..AN505
+};
+
 pub const PROFILES: &[Chip] = &[
     F407_VG,
     Chip {
@@ -144,6 +176,41 @@ pub const PROFILES: &[Chip] = &[
         cpu: "cortex-m0plus",
         simulation_scope: "Cortex-M0+ cross-build, Cortex-M0 ISA proxy, no M0+ performance or board evidence",
         ..NRF51_MODEL
+    },
+    Chip {
+        mcu: "ARM_M1_REF",
+        cpu: "cortex-m1",
+        simulation_scope: "Cortex-M1 cross-build, Cortex-M0 instruction proxy only",
+        ..NRF51_MODEL
+    },
+    Chip {
+        mcu: "ARM_M23_REF",
+        cpu: "cortex-m23",
+        driver: "v8base",
+        target: "thumbv8m.base-none-eabi",
+        fpu: None,
+        simulation_scope: "Cortex-M23 cross-build, M33 instruction proxy in one domain",
+        ..AN505
+    },
+    AN505,
+    Chip {
+        mcu: "ARM_M35P_REF",
+        cpu: "cortex-m35p",
+        simulation_scope: "Cortex-M35P cross-build, M33 instruction proxy in one domain",
+        ..AN505
+    },
+    Chip {
+        mcu: "ARM_M52_REF",
+        cpu: "cortex-m52",
+        simulation_scope: "Cortex-M52 scalar cross-build, M55 instruction proxy, MVE not used",
+        ..AN547
+    },
+    AN547,
+    Chip {
+        mcu: "ARM_M85_REF",
+        cpu: "cortex-m85",
+        simulation_scope: "Cortex-M85 scalar cross-build, M55 instruction proxy, MVE not used",
+        ..AN547
     },
     Chip {
         mcu:"QEMU_RV32_VIRT", package:"VIRTUAL", cpu:"rv32imac",

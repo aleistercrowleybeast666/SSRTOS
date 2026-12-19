@@ -9,7 +9,7 @@ from editor import ROOT, run
 
 TUTORIALS = ("c_app", "rust_app", "mixed", "ipc", "dynamic", "components", "bus",
              "protected_memory", "protected_timing", "protected_device", "protected_recovery",
-             "comprehensive", "realtime", "m0", "m0plus")
+             "comprehensive", "realtime", "m0", "m0plus", "m33")
 
 
 def check(home, name):

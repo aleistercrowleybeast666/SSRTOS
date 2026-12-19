@@ -1,0 +1,182 @@
+[
+  {
+    "profile": "QEMU_AN505",
+    "cpu": "cortex-m33",
+    "machine": "mps2-an505",
+    "scope": "MPS2 AN505 Cortex-M33, single domain, no board timing evidence",
+    "entry": "m33",
+    "context_rounds": 256,
+    "fp_registers": true,
+    "psplim": true,
+    "target_flash": 4824,
+    "target_ram": 6592,
+    "simulation_elf": "bd306c3fa7ee714aad5f9c467b0199695250ae75f0f9209687ab324b21f0476a",
+    "simulation_trace": [
+      "FIRST pc=0x10000b30",
+      "THREAD 0 pc=0x100004b8",
+      "THREAD 1 pc=0x10000514",
+      "RESULT 0 FAULTS 0"
+    ],
+    "hardware_verified": false
+  },
+  {
+    "profile": "QEMU_AN547",
+    "cpu": "cortex-m55",
+    "machine": "mps3-an547",
+    "scope": "MPS3 AN547 Cortex-M55, scalar FP only, no board timing evidence",
+    "entry": "m33",
+    "context_rounds": 256,
+    "fp_registers": true,
+    "psplim": true,
+    "target_flash": 4328,
+    "target_ram": 6592,
+    "simulation_elf": "3ff73299be196254f19f03644f003fcda2d51376bf7c2009f6b9e40541f589e6",
+    "simulation_trace": [
+      "FIRST pc=0xacc",
+      "THREAD 0 pc=0x4bc",
+      "THREAD 1 pc=0x518",
+      "RESULT 0 FAULTS 0"
+    ],
+    "hardware_verified": false
+  },
+  {
+    "profile": "ARM_M23_REF",
+    "cpu": "cortex-m23",
+    "machine": "mps2-an505",
+    "scope": "Cortex-M23 cross-build, M33 instruction proxy in one domain",
+    "entry": "m0",
+    "context_rounds": 256,
+    "fp_registers": false,
+    "psplim": true,
+    "target_flash": 4664,
+    "target_ram": 6592,
+    "simulation_elf": "e42e1c5c4fa95bd796d62e3547022b24ce06f3fa341fd4bfe5a61495f91efd0e",
+    "simulation_trace": [
+      "FIRST pc=0x10000aa0",
+      "THREAD 0 pc=0x1000045c",
+      "THREAD 1 pc=0x100004c0",
+      "RESULT 0 FAULTS 0"
+    ],
+    "hardware_verified": false
+  },
+  {
+    "profile": "ARM_M1_REF",
+    "cpu": "cortex-m1",
+    "machine": "microbit",
+    "scope": "Cortex-M1 cross-build, Cortex-M0 instruction proxy only",
+    "entry": "m0",
+    "context_rounds": 256,
+    "fp_registers": false,
+    "psplim": false,
+    "target_flash": 4232,
+    "target_ram": 6592,
+    "simulation_elf": "149fd8aedc0525e1a30a06f4d6598b4a960acfa62e29d04c8a630dae6e25617a",
+    "simulation_trace": [
+      "FIRST pc=0x8f8",
+      "THREAD 0 pc=0x2d0",
+      "THREAD 1 pc=0x338",
+      "RESULT 0 FAULTS 0"
+    ],
+    "hardware_verified": false
+  },
+  {
+    "profile": "ARM_M35P_REF",
+    "cpu": "cortex-m35p",
+    "machine": "mps2-an505",
+    "scope": "Cortex-M35P cross-build, M33 instruction proxy in one domain",
+    "entry": "m33",
+    "context_rounds": 256,
+    "fp_registers": true,
+    "psplim": true,
+    "target_flash": 4824,
+    "target_ram": 6592,
+    "simulation_elf": "3f0df39aa3f0eac3f81c050afa5c93cb45d25a74efebee706d6f19c2bfc752e7",
+    "simulation_trace": [
+      "FIRST pc=0x10000b30",
+      "THREAD 0 pc=0x100004b8",
+      "THREAD 1 pc=0x10000514",
+      "RESULT 0 FAULTS 0"
+    ],
+    "hardware_verified": false
+  },
+  {
+    "profile": "ARM_M52_REF",
+    "cpu": "cortex-m52",
+    "machine": "mps3-an547",
+    "scope": "Cortex-M52 scalar cross-build, M55 instruction proxy, MVE not used",
+    "entry": "m33",
+    "context_rounds": 256,
+    "fp_registers": true,
+    "psplim": true,
+    "target_flash": 4328,
+    "target_ram": 6592,
+    "simulation_elf": "75e6aae45f656d9fed06327566a254e9a9b3f7ad7620a23af5e652faad7dd6dc",
+    "simulation_trace": [
+      "FIRST pc=0xacc",
+      "THREAD 0 pc=0x4bc",
+      "THREAD 1 pc=0x518",
+      "RESULT 0 FAULTS 0"
+    ],
+    "hardware_verified": false
+  },
+  {
+    "profile": "ARM_M85_REF",
+    "cpu": "cortex-m85",
+    "machine": "mps3-an547",
+    "scope": "Cortex-M85 scalar cross-build, M55 instruction proxy, MVE not used",
+    "entry": "m33",
+    "context_rounds": 256,
+    "fp_registers": true,
+    "psplim": true,
+    "target_flash": 4328,
+    "target_ram": 6592,
+    "simulation_elf": "2d426d8fbd1328463c675f79346a5f8b1f7903a3275cad11089b8eef68ed66d1",
+    "simulation_trace": [
+      "FIRST pc=0xacc",
+      "THREAD 0 pc=0x4bc",
+      "THREAD 1 pc=0x518",
+      "RESULT 0 FAULTS 0"
+    ],
+    "hardware_verified": false
+  },
+  {
+    "profile": "QEMU_NRF51",
+    "cpu": "cortex-m0",
+    "machine": "microbit",
+    "scope": "nRF51 QEMU Cortex-M0, CPU and SysTick only, no hardware time evidence",
+    "entry": "m0",
+    "context_rounds": 256,
+    "fp_registers": false,
+    "psplim": false,
+    "target_flash": 4232,
+    "target_ram": 6592,
+    "simulation_elf": "bec3edcc2b0f359d291087edd60136ad63da56705a8c87aa79bd8114ff2038d1",
+    "simulation_trace": [
+      "FIRST pc=0x8f8",
+      "THREAD 0 pc=0x2d0",
+      "THREAD 1 pc=0x338",
+      "RESULT 0 FAULTS 0"
+    ],
+    "hardware_verified": false
+  },
+  {
+    "profile": "ARM_M0PLUS_REF",
+    "cpu": "cortex-m0plus",
+    "machine": "microbit",
+    "scope": "Cortex-M0+ cross-build, Cortex-M0 ISA proxy, no M0+ performance or board evidence",
+    "entry": "m0",
+    "context_rounds": 256,
+    "fp_registers": false,
+    "psplim": false,
+    "target_flash": 4232,
+    "target_ram": 6592,
+    "simulation_elf": "47d9f43038635344da0a594f2a7be975542cde9d24882280c758f9b04225eeec",
+    "simulation_trace": [
+      "FIRST pc=0x8f8",
+      "THREAD 0 pc=0x2d0",
+      "THREAD 1 pc=0x338",
+      "RESULT 0 FAULTS 0"
+    ],
+    "hardware_verified": false
+  }
+]
