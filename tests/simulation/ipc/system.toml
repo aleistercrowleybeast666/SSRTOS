@@ -1,0 +1,44 @@
+version = 1
+name = "ipc_probe"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = true
+
+[[apps]]
+name = "ipc"
+sources = ["probe.c"]
+
+[[apps.threads]]
+entry = "Probe_High"
+priority = 2
+stack_bytes = 1536
+
+[[apps.threads]]
+entry = "Probe_Low"
+priority = 10
+stack_bytes = 1536
+
+[[apps.ipc]]
+name = "gate"
+kind = "Semaphore"
+capacity = 1
+
+[[apps.ipc]]
+name = "guard"
+kind = "Mutex"
+recursive = true
+
+[[apps.ipc]]
+name = "samples"
+kind = "Queue"
+capacity = 1
+overflow = "block"
+
+[[apps.ipc]]
+name = "flags"
+kind = "Event"

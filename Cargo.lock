@@ -240,6 +240,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-comm"
+version = "0.1.0"
+dependencies = [
+ "ss-core",
+ "ss-kernel",
+]
+
+[[package]]
 name = "ss-config"
 version = "0.1.0"
 dependencies = [

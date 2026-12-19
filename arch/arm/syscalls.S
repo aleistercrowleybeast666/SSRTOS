@@ -51,3 +51,66 @@ ss_kernel_thread_id:
     mov.w r12, #8
     svc #1
     bx lr
+
+#ifdef SS_IPC
+.global ss_comm_semaphore_take
+.thumb_func
+ss_comm_semaphore_take:
+    mov.w r12, #16
+    svc #1
+    bx lr
+.global ss_comm_semaphore_give
+.thumb_func
+ss_comm_semaphore_give:
+    mov.w r12, #17
+    svc #1
+    bx lr
+.global ss_comm_mutex_lock
+.thumb_func
+ss_comm_mutex_lock:
+    mov.w r12, #18
+    svc #1
+    bx lr
+.global ss_comm_mutex_unlock
+.thumb_func
+ss_comm_mutex_unlock:
+    mov.w r12, #19
+    svc #1
+    bx lr
+.global ss_comm_mutex_repair
+.thumb_func
+ss_comm_mutex_repair:
+    mov.w r12, #20
+    svc #1
+    bx lr
+.global ss_comm_queue_send
+.thumb_func
+ss_comm_queue_send:
+    mov.w r12, #21
+    svc #1
+    bx lr
+.global ss_comm_queue_receive
+.thumb_func
+ss_comm_queue_receive:
+    mov.w r12, #22
+    svc #1
+    bx lr
+.global ss_comm_event_post
+.thumb_func
+ss_comm_event_post:
+    mov.w r12, #23
+    svc #1
+    bx lr
+.global ss_comm_event_wait
+.thumb_func
+ss_comm_event_wait:
+    mov.w r12, #24
+    svc #1
+    bx lr
+.global ss_comm_event_clear
+.thumb_func
+ss_comm_event_clear:
+    mov.w r12, #25
+    svc #1
+    bx lr
+#endif

@@ -136,6 +136,8 @@ pub struct Application {
     #[serde(default)]
     pub ports: Vec<Port>,
     #[serde(default)]
+    pub ipc: Vec<Ipc>,
+    #[serde(default)]
     pub permissions: Vec<Permission>,
     #[serde(default)]
     pub dynamic: Option<Dynamic>,
@@ -167,6 +169,31 @@ pub enum Recovery {
     RestartJob,
     RestartApp,
     StopApp,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Ipc {
+    pub name: String,
+    pub kind: IpcKind,
+    #[serde(default)]
+    pub capacity: u16,
+    #[serde(default)]
+    pub initial: u16,
+    #[serde(default)]
+    pub recursive: bool,
+    #[serde(default)]
+    pub ceiling: Option<u8>,
+    #[serde(default)]
+    pub overflow: Overflow,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum IpcKind {
+    Semaphore,
+    Mutex,
+    Queue,
+    Event,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

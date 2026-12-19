@@ -24,7 +24,13 @@ def main():
     run("cargo", "build", "--locked", "-p", "ss-cli")
     cli = ROOT / "target/debug/ss"
     run(cli, "build", "examples/minimal")
-    run(cli, "test", "tests/simulation/f407")
+    for fixture in ("f407", "ipc"):
+        run(cli, "test", f"tests/simulation/{fixture}")
+    image = ROOT / "examples/minimal/.ss/build/firmware.elf"
+    symbols = run("arm-none-eabi-nm", image, capture_output=True, text=True).stdout
+    for name in ("ss_comm_mutex_lock", "ss_comm_queue_send", "ss_comm_semaphore_take"):
+        if name in symbols:
+            raise RuntimeError(f"{name} unexpectedly present in Minimal")
     run("lake", "build", cwd=ROOT / "proof")
 
 if __name__ == "__main__":

@@ -28,3 +28,22 @@
 |ss_comm_notify_take_try()|取出并清零，空或没有槽返回 0|否|自己的槽，O(1)|
 
 调度选择在无掩码过滤时通过优先级位图取队首。启用分区后最多遍历 P 级和 N 个线程。超时处理 O(N)。运行线程仍在就绪队列中。Idle 独立使用 256 字节 PSP，异常使用单独的 MSP。
+
+## 应用内 IPC
+
+在 system.toml 的 `[[apps.ipc]]` 中按名称声明对象。Builder 为所有者生成 ss_config.h，包含 SS_IPC_ 大写常量，Rust 对应 config.rs。下表中的对象必须属于当前应用，类型与操作一致。错误含 INVALID、DENIED、WOULD_BLOCK、TIMEOUT。等待允许 FOREVER。所有入口均限线程，均可能在产生唤醒或阻塞时调度。
+
+|接口|参数、阻塞和额外错误|上界|
+|---|---|---|
+|ss_comm_semaphore_take / give|对象 ID，take 另带 timeout。give 优先直接授予等待者，超容量 FULL|take O(1)，give O(N)|
+|ss_comm_mutex_lock / unlock / repair|对象 ID，lock 另带 timeout。死锁 DEADLOCK，递归溢出 OVERFLOW。OWNER_DIED 时已接管不一致的锁，修复数据后调用 repair|M 个互斥锁的继承传播保守上界 O(M·N²)|
+|ss_comm_queue_send|ID、u32 值、timeout。reject 返回 FULL，fault 返回 FAULT，drop_oldest 覆盖最旧，block 可睡眠|O(N)|
+|ss_comm_queue_receive|ID、对齐的当前线程栈上 u32 输出地址、timeout。等待期间不得挪用该地址。空队列可睡眠|O(N)|
+|ss_comm_event_post / clear|ID、置位或清除的掩码。post 按静态线程 ID 仲裁消费|post O(N)，clear O(1)|
+|ss_comm_event_wait|ID、非零掩码、ANY 或 ALL，可按位并 CONSUME、timeout。匹配后按配置清除|O(1)|
+
+### Rust 固定容量组件
+
+ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc。接口见 [测试](../comm/tests/semantics.rs)。只有持有对象的唯一可变访问权时才可修改。主机多生产者用互斥区串行化，单核异常路径使用 PRIMASK。ISR 请求只能立即完成或返回 WOULD_BLOCK。使用 Request::Thread 的通用等待接口在唤醒后须以剩余时限重查条件，硬件 SVC 队列和信号量则直接交接。等待键由可信调用者分配，0x8000 起保留给互斥锁，0xfffe、0xffff 给通知和睡眠。
+
+块池返回带所有者和代数的句柄。归还、转移或撤销后旧句柄失效，代数耗尽时退休。池中的缓冲区通过借用访问，禁止在借用结束后继续使用裸地址。RPC 仅允许授权客户请求和服务端应答，取消后迟到的回复返回 STALE。Shared 采用单写多读受控复制，必须序列化整个发布与读取操作。

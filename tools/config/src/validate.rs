@@ -165,6 +165,7 @@ impl Project {
         let mut flash_bytes = 0u64;
         let mut count = 0;
         let mut used = BTreeMap::new();
+        let mut ipc_count = 0;
         for (i, a) in s.apps.iter().enumerate() {
             let field = format!("apps[{i}]");
             if !identifier(&a.name)
@@ -264,6 +265,32 @@ impl Project {
             }
             bytes += min.max(u64::from(a.ram_bytes));
             flash_bytes += u64::from(a.flash_bytes);
+            let mut ipc_names = BTreeSet::new();
+            for (j, obj) in a.ipc.iter().enumerate() {
+                ipc_count += 1;
+                let valid = match obj.kind {
+                    IpcKind::Semaphore => obj.capacity > 0 && obj.initial <= obj.capacity,
+                    IpcKind::Queue => obj.capacity > 0 && obj.initial == 0,
+                    IpcKind::Mutex | IpcKind::Event => obj.capacity == 0 && obj.initial == 0,
+                };
+                if !valid
+                    || ipc_count > 256
+                    || !identifier(&obj.name)
+                    || !ipc_names.insert(obj.name.to_ascii_uppercase())
+                    || obj.ceiling.is_some_and(|v| v >= 32)
+                    || (obj.kind != IpcKind::Mutex && (obj.ceiling.is_some() || obj.recursive))
+                    || (obj.kind != IpcKind::Queue && obj.overflow != Overflow::Reject)
+                {
+                    return Err(error(
+                        "SS322",
+                        format!("{field}.ipc[{j}]"),
+                        "invalid object kind, name, capacity, policy or quota",
+                    ));
+                }
+                if obj.kind == IpcKind::Queue {
+                    bytes += u64::from(obj.capacity) * 4;
+                }
+            }
             let mut ports = BTreeSet::new();
             for p in &a.ports {
                 if !identifier(&p.name)

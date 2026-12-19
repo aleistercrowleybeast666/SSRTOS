@@ -56,6 +56,7 @@ impl Builder {
         let mut declarations = String::new();
         let mut objects = String::new();
         let mut notes = 0;
+        declarations += &super::gen::ipc(&self.p, &self.out)?;
         let mut count = 0;
         let mut stacks = 0;
         for (app, a) in sys.apps.iter().enumerate() {
@@ -161,6 +162,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             "-o".into(),
             format!("lib{name}.{}", if runtime { "a" } else { "rlib" }),
         ];
+        if runtime && self.p.system.apps.iter().any(|a| !a.ipc.is_empty()) {
+            flags.extend(["--cfg".into(), "ss_ipc".into()]);
+        }
         if self.sim {
             flags.extend(["--cfg".into(), "ss_simulation".into()]);
         }
@@ -206,6 +210,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let mut objects = vec![];
         for file in ["entry", "syscalls"] {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
+            if apps.iter().any(|a| !a.ipc.is_empty()) {
+                a.push("-DSS_IPC".into());
+            }
             a.extend([
                 "-c".into(),
                 "-DSS_IRQ_COUNT=82".into(),
@@ -224,6 +231,15 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             false,
         )?;
         let mut rust_deps = vec!["ss_core".to_owned(), "ss_kernel".to_owned()];
+        if apps.iter().any(|a| !a.ipc.is_empty()) {
+            self.rust(
+                "ss_comm",
+                &root.join("comm/src/lib.rs"),
+                &["ss_core", "ss_kernel"],
+                false,
+            )?;
+            rust_deps.push("ss_comm".into());
+        }
         let mut sdk_built = false;
         for (ai, app) in apps.iter().enumerate() {
             for (i, src) in app.sources.iter().enumerate() {
@@ -238,6 +254,13 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 let name = format!("user_{ai}_{i}");
                 if src.ends_with(".c") {
                     let mut args = flags.clone();
+                    args.push(format!("-Iapp_{ai}"));
+                    if self.sim {
+                        args.push(format!(
+                            "-I{}",
+                            text(&root.join("tests/simulation/include"))
+                        ));
+                    }
                     args.extend(["-c".into(), text(&source), "-o".into(), format!("{name}.o")]);
                     self.run("arm-none-eabi-gcc", &args)?;
                     objects.push(format!("{name}.o"));
