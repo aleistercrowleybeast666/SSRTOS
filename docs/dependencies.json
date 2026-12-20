@@ -1,0 +1,1020 @@
+{
+  "schema": 1,
+  "cargo": [
+    {
+      "name": "bitflags",
+      "version": "1.3.2",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT/Apache-2.0",
+      "sha256": "bef38d45163c2f1dde094a7dfd33ccf595c92905c8f8f4fdc18d06fb1037718a",
+      "source": "https://crates.io/crates/bitflags/1.3.2",
+      "upstream": "https://github.com/bitflags/bitflags"
+    },
+    {
+      "name": "block-buffer",
+      "version": "0.10.4",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71",
+      "source": "https://crates.io/crates/block-buffer/0.10.4",
+      "upstream": "https://github.com/RustCrypto/utils"
+    },
+    {
+      "name": "byteorder",
+      "version": "1.5.1",
+      "uses": [
+        "optional"
+      ],
+      "license": "Unlicense OR MIT",
+      "sha256": "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816",
+      "source": "https://crates.io/crates/byteorder/1.5.1",
+      "upstream": "https://github.com/BurntSushi/byteorder"
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "source": "https://crates.io/crates/cfg-if/1.0.5",
+      "upstream": "https://github.com/rust-lang/cfg-if"
+    },
+    {
+      "name": "cpufeatures",
+      "version": "0.2.17",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280",
+      "source": "https://crates.io/crates/cpufeatures/0.2.17",
+      "upstream": "https://github.com/RustCrypto/utils"
+    },
+    {
+      "name": "crypto-common",
+      "version": "0.1.7",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a",
+      "source": "https://crates.io/crates/crypto-common/0.1.7",
+      "upstream": "https://github.com/RustCrypto/traits"
+    },
+    {
+      "name": "curve25519-dalek",
+      "version": "4.1.3",
+      "uses": [
+        "optional"
+      ],
+      "license": "BSD-3-Clause",
+      "sha256": "97fb8b7c4503de7d6ae7b42ab72a5a59857b4c937ec27a3d4539dba95b5ab2be",
+      "source": "https://crates.io/crates/curve25519-dalek/4.1.3",
+      "upstream": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek"
+    },
+    {
+      "name": "curve25519-dalek-derive",
+      "version": "0.1.1",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT/Apache-2.0",
+      "sha256": "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3",
+      "source": "https://crates.io/crates/curve25519-dalek-derive/0.1.1",
+      "upstream": "https://github.com/dalek-cryptography/curve25519-dalek"
+    },
+    {
+      "name": "digest",
+      "version": "0.10.7",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292",
+      "source": "https://crates.io/crates/digest/0.10.7",
+      "upstream": "https://github.com/RustCrypto/traits"
+    },
+    {
+      "name": "dyn-clone",
+      "version": "1.0.20",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555",
+      "source": "https://crates.io/crates/dyn-clone/1.0.20",
+      "upstream": "https://github.com/dtolnay/dyn-clone"
+    },
+    {
+      "name": "ed25519",
+      "version": "2.2.3",
+      "uses": [
+        "optional"
+      ],
+      "license": "Apache-2.0 OR MIT",
+      "sha256": "115531babc129696a58c64a4fef0a8bf9e9698629fb97e9e40767d235cfbcd53",
+      "source": "https://crates.io/crates/ed25519/2.2.3",
+      "upstream": "https://github.com/RustCrypto/signatures/tree/master/ed25519"
+    },
+    {
+      "name": "ed25519-dalek",
+      "version": "2.2.0",
+      "uses": [
+        "optional"
+      ],
+      "license": "BSD-3-Clause",
+      "sha256": "70e796c081cee67dc755e1a36a0a172b897fab85fc3f6bc48307991f64e4eca9",
+      "source": "https://crates.io/crates/ed25519-dalek/2.2.0",
+      "upstream": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek"
+    },
+    {
+      "name": "embedded-hal",
+      "version": "1.0.0",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "361a90feb7004eca4019fb28352a9465666b24f840f5c3cddf0ff13920590b89",
+      "source": "https://crates.io/crates/embedded-hal/1.0.0",
+      "upstream": "https://github.com/rust-embedded/embedded-hal"
+    },
+    {
+      "name": "embedded-io",
+      "version": "0.6.1",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+      "source": "https://crates.io/crates/embedded-io/0.6.1",
+      "upstream": "https://github.com/rust-embedded/embedded-hal"
+    },
+    {
+      "name": "embedded-sdmmc",
+      "version": "0.9.0",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "ce3c7f9ea039eeafc4a49597b7bd5ae3a1c8e51b2803a381cb0f29ce90fe1ec6",
+      "source": "https://crates.io/crates/embedded-sdmmc/0.9.0",
+      "upstream": "https://github.com/rust-embedded-community/embedded-sdmmc-rs"
+    },
+    {
+      "name": "equivalent",
+      "version": "1.0.3",
+      "uses": [
+        "cli"
+      ],
+      "license": "Apache-2.0 OR MIT",
+      "sha256": "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826",
+      "source": "https://crates.io/crates/equivalent/1.0.3",
+      "upstream": "https://github.com/indexmap-rs/equivalent"
+    },
+    {
+      "name": "fiat-crypto",
+      "version": "0.2.9",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0 OR BSD-1-Clause",
+      "sha256": "28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d",
+      "source": "https://crates.io/crates/fiat-crypto/0.2.9",
+      "upstream": "https://github.com/mit-plv/fiat-crypto"
+    },
+    {
+      "name": "generic-array",
+      "version": "0.14.7",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT",
+      "sha256": "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a",
+      "source": "https://crates.io/crates/generic-array/0.14.7",
+      "upstream": "https://github.com/fizyk20/generic-array.git"
+    },
+    {
+      "name": "hash32",
+      "version": "0.3.1",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "47d60b12902ba28e2730cd37e95b8c9223af2808df9e902d4df49588d1470606",
+      "source": "https://crates.io/crates/hash32/0.3.1",
+      "upstream": "https://github.com/japaric/hash32"
+    },
+    {
+      "name": "hashbrown",
+      "version": "0.17.2",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+      "source": "https://crates.io/crates/hashbrown/0.17.2",
+      "upstream": "https://github.com/rust-lang/hashbrown"
+    },
+    {
+      "name": "heapless",
+      "version": "0.8.0",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "0bfb9eb618601c89945a70e254898da93b13be0388091d42117462b265bb3fad",
+      "source": "https://crates.io/crates/heapless/0.8.0",
+      "upstream": "https://github.com/rust-embedded/heapless"
+    },
+    {
+      "name": "indexmap",
+      "version": "2.15.0",
+      "uses": [
+        "cli"
+      ],
+      "license": "Apache-2.0 OR MIT",
+      "sha256": "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78",
+      "source": "https://crates.io/crates/indexmap/2.15.0",
+      "upstream": "https://github.com/indexmap-rs/indexmap"
+    },
+    {
+      "name": "itoa",
+      "version": "1.0.19",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+      "source": "https://crates.io/crates/itoa/1.0.19",
+      "upstream": "https://github.com/dtolnay/itoa"
+    },
+    {
+      "name": "libc",
+      "version": "0.2.191",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "source": "https://crates.io/crates/libc/0.2.191",
+      "upstream": "https://github.com/rust-lang/libc"
+    },
+    {
+      "name": "managed",
+      "version": "0.8.0",
+      "uses": [
+        "optional"
+      ],
+      "license": "0BSD",
+      "sha256": "0ca88d725a0a943b096803bd34e73a4437208b6077654cc4ecb2947a5f91618d",
+      "source": "https://crates.io/crates/managed/0.8.0",
+      "upstream": "https://github.com/m-labs/rust-managed.git"
+    },
+    {
+      "name": "memchr",
+      "version": "2.8.4",
+      "uses": [
+        "cli"
+      ],
+      "license": "Unlicense OR MIT",
+      "sha256": "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36",
+      "source": "https://crates.io/crates/memchr/2.8.4",
+      "upstream": "https://github.com/BurntSushi/memchr"
+    },
+    {
+      "name": "object",
+      "version": "0.37.3",
+      "uses": [
+        "cli"
+      ],
+      "license": "Apache-2.0 OR MIT",
+      "sha256": "ff76201f031d8863c38aa7f905eca4f53abbfa15f609db4277d44cd8938f33fe",
+      "source": "https://crates.io/crates/object/0.37.3",
+      "upstream": "https://github.com/gimli-rs/object"
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "source": "https://crates.io/crates/proc-macro2/1.0.107",
+      "upstream": "https://github.com/dtolnay/proc-macro2"
+    },
+    {
+      "name": "quote",
+      "version": "1.0.47",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "source": "https://crates.io/crates/quote/1.0.47",
+      "upstream": "https://github.com/dtolnay/quote"
+    },
+    {
+      "name": "rustc_version",
+      "version": "0.4.1",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92",
+      "source": "https://crates.io/crates/rustc_version/0.4.1",
+      "upstream": "https://github.com/djc/rustc-version-rs"
+    },
+    {
+      "name": "schemars",
+      "version": "0.8.22",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT",
+      "sha256": "3fbf2ae1b8bc8e02df939598064d22402220cd5bbcca1c76f7d6a310974d5615",
+      "source": "https://crates.io/crates/schemars/0.8.22",
+      "upstream": "https://github.com/GREsau/schemars"
+    },
+    {
+      "name": "schemars_derive",
+      "version": "0.8.22",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT",
+      "sha256": "32e265784ad618884abaea0600a9adf15393368d840e0222d101a072f3f7534d",
+      "source": "https://crates.io/crates/schemars_derive/0.8.22",
+      "upstream": "https://github.com/GREsau/schemars"
+    },
+    {
+      "name": "semver",
+      "version": "1.0.28",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd",
+      "source": "https://crates.io/crates/semver/1.0.28",
+      "upstream": "https://github.com/dtolnay/semver"
+    },
+    {
+      "name": "serde",
+      "version": "1.0.230",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
+      "source": "https://crates.io/crates/serde/1.0.230",
+      "upstream": "https://github.com/serde-rs/serde"
+    },
+    {
+      "name": "serde_core",
+      "version": "1.0.230",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
+      "source": "https://crates.io/crates/serde_core/1.0.230",
+      "upstream": "https://github.com/serde-rs/serde"
+    },
+    {
+      "name": "serde_derive",
+      "version": "1.0.230",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e",
+      "source": "https://crates.io/crates/serde_derive/1.0.230",
+      "upstream": "https://github.com/serde-rs/serde"
+    },
+    {
+      "name": "serde_derive_internals",
+      "version": "0.29.1",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "18d26a20a969b9e3fdf2fc2d9f21eda6c40e2de84c9408bb5d3b05d499aae711",
+      "source": "https://crates.io/crates/serde_derive_internals/0.29.1",
+      "upstream": "https://github.com/serde-rs/serde"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.157",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+      "source": "https://crates.io/crates/serde_json/1.0.157",
+      "upstream": "https://github.com/serde-rs/json"
+    },
+    {
+      "name": "serde_spanned",
+      "version": "0.6.9",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "bf41e0cfaf7226dca15e8197172c295a782857fcb97fad1808a166870dee75a3",
+      "source": "https://crates.io/crates/serde_spanned/0.6.9",
+      "upstream": "https://github.com/toml-rs/toml"
+    },
+    {
+      "name": "sha2",
+      "version": "0.10.9",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283",
+      "source": "https://crates.io/crates/sha2/0.10.9",
+      "upstream": "https://github.com/RustCrypto/hashes"
+    },
+    {
+      "name": "signature",
+      "version": "2.2.0",
+      "uses": [
+        "optional"
+      ],
+      "license": "Apache-2.0 OR MIT",
+      "sha256": "77549399552de45a898a580c1b41d445bf730df867cc44e6c0233bbc4b8329de",
+      "source": "https://crates.io/crates/signature/2.2.0",
+      "upstream": "https://github.com/RustCrypto/traits/tree/master/signature"
+    },
+    {
+      "name": "smoltcp",
+      "version": "0.12.0",
+      "uses": [
+        "optional"
+      ],
+      "license": "0BSD",
+      "sha256": "dad095989c1533c1c266d9b1e8d70a1329dd3723c3edac6d03bbd67e7bf6f4bb",
+      "source": "https://crates.io/crates/smoltcp/0.12.0",
+      "upstream": "https://github.com/smoltcp-rs/smoltcp.git"
+    },
+    {
+      "name": "stable_deref_trait",
+      "version": "1.2.1",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596",
+      "source": "https://crates.io/crates/stable_deref_trait/1.2.1",
+      "upstream": "https://github.com/storyyeller/stable_deref_trait"
+    },
+    {
+      "name": "subtle",
+      "version": "2.6.1",
+      "uses": [
+        "optional"
+      ],
+      "license": "BSD-3-Clause",
+      "sha256": "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292",
+      "source": "https://crates.io/crates/subtle/2.6.1",
+      "upstream": "https://github.com/dalek-cryptography/subtle"
+    },
+    {
+      "name": "syn",
+      "version": "2.0.119",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297",
+      "source": "https://crates.io/crates/syn/2.0.119",
+      "upstream": "https://github.com/dtolnay/syn"
+    },
+    {
+      "name": "syn",
+      "version": "3.0.10",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+      "source": "https://crates.io/crates/syn/3.0.10",
+      "upstream": "https://github.com/dtolnay/syn"
+    },
+    {
+      "name": "toml",
+      "version": "0.8.23",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "dc1beb996b9d83529a9e75c17a1686767d148d70663143c7854d8b4a09ced362",
+      "source": "https://crates.io/crates/toml/0.8.23",
+      "upstream": "https://github.com/toml-rs/toml"
+    },
+    {
+      "name": "toml_datetime",
+      "version": "0.6.11",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "22cddaf88f4fbc13c51aebbf5f8eceb5c7c5a9da2ac40a13519eb5b0a0e8f11c",
+      "source": "https://crates.io/crates/toml_datetime/0.6.11",
+      "upstream": "https://github.com/toml-rs/toml"
+    },
+    {
+      "name": "toml_edit",
+      "version": "0.22.27",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "41fe8c660ae4257887cf66394862d21dbca4a6ddd26f04a3560410406a2f819a",
+      "source": "https://crates.io/crates/toml_edit/0.22.27",
+      "upstream": "https://github.com/toml-rs/toml"
+    },
+    {
+      "name": "toml_write",
+      "version": "0.1.2",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "5d99f8c9a7727884afe522e9bd5edbfc91a3312b36a77b5fb8926e4c31a41801",
+      "source": "https://crates.io/crates/toml_write/0.1.2",
+      "upstream": "https://github.com/toml-rs/toml"
+    },
+    {
+      "name": "typenum",
+      "version": "1.20.1",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20",
+      "source": "https://crates.io/crates/typenum/1.20.1",
+      "upstream": "https://github.com/paholg/typenum"
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "sha256": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "source": "https://crates.io/crates/unicode-ident/1.0.27",
+      "upstream": "https://github.com/dtolnay/unicode-ident"
+    },
+    {
+      "name": "version_check",
+      "version": "0.9.5",
+      "uses": [
+        "cli",
+        "optional"
+      ],
+      "license": "MIT/Apache-2.0",
+      "sha256": "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a",
+      "source": "https://crates.io/crates/version_check/0.9.5",
+      "upstream": "https://github.com/SergioBenitez/version_check"
+    },
+    {
+      "name": "winnow",
+      "version": "0.7.15",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT",
+      "sha256": "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945",
+      "source": "https://crates.io/crates/winnow/0.7.15",
+      "upstream": "https://github.com/winnow-rs/winnow"
+    },
+    {
+      "name": "zmij",
+      "version": "1.0.23",
+      "uses": [
+        "cli"
+      ],
+      "license": "MIT",
+      "sha256": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+      "source": "https://crates.io/crates/zmij/1.0.23",
+      "upstream": "https://github.com/dtolnay/zmij"
+    }
+  ],
+  "npm": [
+    {
+      "name": "@esbuild/aix-ppc64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-Hhmwd6CInZ3dwpuGTF8fJG6yoWmsToE+vYgD4nytZVxcu1ulHpUQRAB1UJ8+N1Am3Mz4+xOByoQoSZf4D+CpkA==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/aix-ppc64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/android-arm",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-VJ+sKvNA/GE7Ccacc9Cha7bpS8nyzVv0jdVgwNDaR4gDMC/2TTRc33Ip8qrNYUcpkOHUT5OZ0bUcNNVZQ9RLlg==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/android-arm/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/android-arm64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-6AAmLG7zwD1Z159jCKPvAxZd4y/VTO0VkprYy+3N2FtJ8+BQWFXU+OxARIwA46c5tdD9SsKGZ/1ocqBS/gAKHg==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/android-arm64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/android-x64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-5jbb+2hhDHx5phYR2By8GTWEzn6I9UqR11Kwf22iKbNpYrsmRB18aX/9ivc5cabcUiAT/wM+YIZ6SG9QO6a8kg==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/android-x64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/darwin-arm64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-N3zl+lxHCifgIlcMUP5016ESkeQjLj/959RxxNYIthIg+CQHInujFuXeWbWMgnTo4cp5XVHqFPmpyu9J65C1Yg==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/darwin-arm64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/darwin-x64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-HQ9ka4Kx21qHXwtlTUVbKJOAnmG1ipXhdWTmNXiPzPfWKpXqASVcWdnf2bnL73wgjNrFXAa3yYvBSd9pzfEIpA==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/darwin-x64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/freebsd-arm64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-gA0Bx759+7Jve03K1S0vkOu5Lg/85dou3EseOGUes8flVOGxbhDDh/iZaoek11Y8mtyKPGF3vP8XhnkDEAmzeg==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/freebsd-arm64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/freebsd-x64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-TGbO26Yw2xsHzxtbVFGEXBFH0FRAP7gtcPE7P5yP7wGy7cXK2oO7RyOhL5NLiqTlBh47XhmIUXuGciXEqYFfBQ==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/freebsd-x64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-arm",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-lPDGyC1JPDou8kGcywY0YILzWlhhnRjdof3UlcoqYmS9El818LLfJJc3PXXgZHrHCAKs/Z2SeZtDJr5MrkxtOw==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/linux-arm/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-arm64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-8bwX7a8FghIgrupcxb4aUmYDLp8pX06rGh5HqDT7bB+8Rdells6mHvrFHHW2JAOPZUbnjUpKTLg6ECyzvas2AQ==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/linux-arm64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-ia32",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-0y9KrdVnbMM2/vG8KfU0byhUN+EFCny9+8g202gYqSSVMonbsCfLjUO+rCci7pM0WBEtz+oK/PIwHkzxkyharA==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/linux-ia32/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-loong64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-h///Lr5a9rib/v1GGqXVGzjL4TMvVTv+s1DPoxQdz7l/AYv6LDSxdIwzxkrPW438oUXiDtwM10o9PmwS/6Z0Ng==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/linux-loong64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-mips64el",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-iyRrM1Pzy9GFMDLsXn1iHUm18nhKnNMWscjmp4+hpafcZjrr2WbT//d20xaGljXDBYHqRcl8HnxbX6uaA/eGVw==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/linux-mips64el/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-ppc64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-9meM/lRXxMi5PSUqEXRCtVjEZBGwB7P/D4yT8UG/mwIdze2aV4Vo6U5gD3+RsoHXKkHCfSxZKzmDssVlRj1QQA==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/linux-ppc64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-riscv64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-Zr7KR4hgKUpWAwb1f3o5ygT04MzqVrGEGXGLnj15YQDJErYu/BGg+wmFlIDOdJp0PmB0lLvxFIOXZgFRrdjR0w==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/linux-riscv64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-s390x",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-MsKncOcgTNvdtiISc/jZs/Zf8d0cl/t3gYWX8J9ubBnVOwlk65UIEEvgBORTiljloIWnBzLs4qhzPkJcitIzIg==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/linux-s390x/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/linux-x64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-uqZMTLr/zR/ed4jIGnwSLkaHmPjOjJvnm6TVVitAa08SLS9Z0VM8wIRx7gWbJB5/J54YuIMInDquWyYvQLZkgw==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/linux-x64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/netbsd-arm64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-xXwcTq4GhRM7J9A8Gv5boanHhRa/Q9KLVmcyXHCTaM4wKfIpWkdXiMog/KsnxzJ0A1+nD+zoecuzqPmCRyBGjg==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/netbsd-arm64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/netbsd-x64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-Ld5pTlzPy3YwGec4OuHh1aCVCRvOXdH8DgRjfDy/oumVovmuSzWfnSJg+VtakB9Cm0gxNO9BzWkj6mtO1FMXkQ==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/netbsd-x64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/openbsd-arm64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-fF96T6KsBo/pkQI950FARU9apGNTSlZGsv1jZBAlcLL1MLjLNIWPBkj5NlSz8aAzYKg+eNqknrUJ24QBybeR5A==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/openbsd-arm64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/openbsd-x64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-MZyXUkZHjQxUvzK7rN8DJ3SRmrVrke8ZyRusHlP+kuwqTcfWLyqMOE3sScPPyeIXN/mDJIfGXvcMqCgYKekoQw==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/openbsd-x64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/openharmony-arm64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-rm0YWsqUSRrjncSXGA7Zv78Nbnw4XL6/dzr20cyrQf7ZmRcsovpcRBdhD43Nuk3y7XIoW2OxMVvwuRvk9XdASg==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/openharmony-arm64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/sunos-x64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-3wGSCDyuTHQUzt0nV7bocDy72r2lI33QL3gkDNGkod22EsYl04sMf0qLb8luNKTOmgF/eDEDP5BFNwoBKH441w==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/sunos-x64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/win32-arm64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-rMmLrur64A7+DKlnSuwqUdRKyd3UE7oPJZmnljqEptesKM8wx9J8gx5u0+9Pq0fQQW8vqeKebwNXdfOyP+8Bsg==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/win32-arm64/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/win32-ia32",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-HkqnmmBoCbCwxUKKNPBixiWDGCpQGVsrQfJoVGYLPT41XWF8lHuE5N6WhVia2n4o5QK5M4tYr21827fNhi4byQ==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/win32-ia32/v/0.25.12"
+    },
+    {
+      "name": "@esbuild/win32-x64",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/@esbuild/win32-x64/v/0.25.12"
+    },
+    {
+      "name": "@types/node",
+      "version": "22.18.6",
+      "license": "MIT",
+      "integrity": "sha512-r8uszLPpeIWbNKtvWRt/DbVi5zbqZyj1PTmhRMqBMvDnaz1QpmSKujUtJLrqGZeoM8v72MfYggDceY4K1itzWQ==",
+      "direct": true,
+      "source": "https://www.npmjs.com/package/@types/node/v/22.18.6"
+    },
+    {
+      "name": "@types/vscode",
+      "version": "1.95.0",
+      "license": "MIT",
+      "integrity": "sha512-0LBD8TEiNbet3NvWsmn59zLzOFu/txSlGxnv5yAFHCrhG9WvAnR3IvfHzMOs2aeWqgvNjq9pO99IUw8d3n+unw==",
+      "direct": true,
+      "source": "https://www.npmjs.com/package/@types/vscode/v/1.95.0"
+    },
+    {
+      "name": "esbuild",
+      "version": "0.25.12",
+      "license": "MIT",
+      "integrity": "sha512-bbPBYYrtZbkt6Os6FiTLCTFxvq4tt3JKall1vRwshA3fdVztsLAatFaZobhkBC8/BrPetoa0oksYoKXoG4ryJg==",
+      "direct": true,
+      "source": "https://www.npmjs.com/package/esbuild/v/0.25.12"
+    },
+    {
+      "name": "playwright-core",
+      "version": "1.56.1",
+      "license": "Apache-2.0",
+      "integrity": "sha512-hutraynyn31F+Bifme+Ps9Vq59hKuUCz7H1kDOcBs+2oGguKkWTU50bBWrtz34OUWmIwpBTWDxaRPXrIXkgvmQ==",
+      "direct": true,
+      "source": "https://www.npmjs.com/package/playwright-core/v/1.56.1"
+    },
+    {
+      "name": "prettier",
+      "version": "3.6.2",
+      "license": "MIT",
+      "integrity": "sha512-I7AIg5boAr5R0FFtJ6rCfD+LFsWHp81dolrFD8S79U9tb8Az2nGrJncnMSnys+bpQJfRUzqs9hnA81OAA3hCuQ==",
+      "direct": true,
+      "source": "https://www.npmjs.com/package/prettier/v/3.6.2"
+    },
+    {
+      "name": "typescript",
+      "version": "5.9.3",
+      "license": "Apache-2.0",
+      "integrity": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+      "direct": true,
+      "source": "https://www.npmjs.com/package/typescript/v/5.9.3"
+    },
+    {
+      "name": "undici-types",
+      "version": "6.21.0",
+      "license": "MIT",
+      "integrity": "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==",
+      "direct": false,
+      "source": "https://www.npmjs.com/package/undici-types/v/6.21.0"
+    }
+  ],
+  "webview": [
+    {
+      "name": "Microsoft.Web.WebView2",
+      "version": "1.0.3537.50",
+      "sha256": "5ea526bbd728adda0da4d31219267e96460494a427e4894c4e09d9f320f4b9aa",
+      "source": "https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3537.50",
+      "license": "Microsoft WebView2 SDK LICENSE.txt / NOTICE.txt"
+    }
+  ],
+  "esptool": [
+    {
+      "name": "bitstring",
+      "version": "5.0.0",
+      "sha256": "c247398845ae1ca6cadde0158d04a825f8ef1ad7487b473766a0bb17b1fded68",
+      "source": "https://pypi.org/project/bitstring/5.0.0/",
+      "license": "MIT"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "sha256": "3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48",
+      "source": "https://pypi.org/project/cffi/2.1.1/",
+      "license": "MIT-0"
+    },
+    {
+      "name": "click",
+      "version": "8.5.1",
+      "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+      "source": "https://pypi.org/project/click/8.5.1/",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+      "source": "https://pypi.org/project/colorama/0.4.6/",
+      "license": "BSD License"
+    },
+    {
+      "name": "cryptography",
+      "version": "51.0.1",
+      "sha256": "4cff43c6fde29acf0466adca952a9be5832e08fc4486d2e2bc500578b15c4854",
+      "source": "https://pypi.org/project/cryptography/51.0.1/",
+      "license": "Apache-2.0 OR BSD-3-Clause"
+    },
+    {
+      "name": "esptool",
+      "version": "5.1.0",
+      "sha256": "2ea9bcd7eb263d380a4fe0170856a10e4c65e3f38c757ebdc73584c8dd8322da",
+      "source": "https://pypi.org/project/esptool/5.1.0/",
+      "license": "GPLv2+"
+    },
+    {
+      "name": "intelhex",
+      "version": "2.3.0",
+      "sha256": "87cc5225657524ec6361354be928adfd56bcf2a3dcc646c40f8f094c39c07db4",
+      "source": "https://pypi.org/project/intelhex/2.3.0/",
+      "license": "BSD"
+    },
+    {
+      "name": "markdown-it-py",
+      "version": "4.4.0",
+      "sha256": "54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad",
+      "source": "https://pypi.org/project/markdown-it-py/4.4.0/",
+      "license": "MIT License"
+    },
+    {
+      "name": "mdurl",
+      "version": "0.1.2",
+      "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
+      "source": "https://pypi.org/project/mdurl/0.1.2/",
+      "license": "MIT License"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+      "source": "https://pypi.org/project/pycparser/3.12/",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Pygments",
+      "version": "2.21.0",
+      "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+      "source": "https://pypi.org/project/Pygments/2.21.0/",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "name": "pyserial",
+      "version": "3.5",
+      "sha256": "c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0",
+      "source": "https://pypi.org/project/pyserial/3.5/",
+      "license": "BSD"
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.5",
+      "sha256": "141dbb7ddd9207ca020721adc8e4ab8ace1e05303a9c92d0d22f1a40201d30e1",
+      "source": "https://pypi.org/project/PyYAML/6.0.5/",
+      "license": "MIT"
+    },
+    {
+      "name": "reedsolo",
+      "version": "1.7.0",
+      "sha256": "2b6a3e402a1ee3e1eea3f932f81e6c0b7bbc615588074dca1dbbcdeb055002bd",
+      "source": "https://pypi.org/project/reedsolo/1.7.0/",
+      "license": "Public Domain"
+    },
+    {
+      "name": "rich",
+      "version": "15.0.0",
+      "sha256": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb",
+      "source": "https://pypi.org/project/rich/15.0.0/",
+      "license": "MIT"
+    },
+    {
+      "name": "rich-click",
+      "version": "1.9.9",
+      "sha256": "365e7a9d0adb42e41ea832a0a12e02c44c079a26536dee688125eb9814f97274",
+      "source": "https://pypi.org/project/rich-click/1.9.9/",
+      "license": "MIT License"
+    },
+    {
+      "name": "tibs",
+      "version": "2.0.2",
+      "sha256": "6cb55b274a5ca4da5729b7c68a1aa6b865cd53169b6a458d7c7475f6e4b2f39e",
+      "source": "https://pypi.org/project/tibs/2.0.2/",
+      "license": "MIT License"
+    }
+  ]
+}

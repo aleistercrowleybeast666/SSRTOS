@@ -32,6 +32,7 @@ def main():
     os.environ["SSRTOS_SDK"] = str(ROOT)
     check_abi()
     run("python", "tools/vscode/sdk_docs.py", "--check")
+    run("python", "scripts/dependencies.py", "--check")
     check_memory_helpers()
     run("python", "tests/host/rust_sdk.py")
     run("python", "tests/host/bench.py")
