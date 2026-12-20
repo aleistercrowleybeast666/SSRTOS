@@ -712,18 +712,21 @@ function latencyPanel(k: Json, experimental: boolean) {
 }
 
 function traceSelector(k: Json) {
-  const modes = ['cycle_trace', 'schedule_trace', 'job_trace']
+  const modes = ['cycle_trace', 'schedule_trace', 'job_trace', 'budget_trace']
   const chosen = modes.filter((key) => k[key])
   const value = chosen.length > 1 ? 'conflict' : (chosen[0] ?? 'off')
   const hw = model().hardware
-  const supported =
-    !protectedMode() &&
+  const physical =
     ['f407', 'g474', 'h743'].includes(profile().driver) &&
     !hw.dcache &&
     hw.ram_bank === 'Main' &&
     k.mpu &&
     !k.tickless
+  const supported = physical && !protectedMode()
+  const budget =
+    s.catalog.schema?.system?.definitions?.Kernel?.properties?.budget_trace?.type === 'boolean'
   const options = ['off']
+  if (physical && protectedMode() && budget) options.push('budget_trace')
   if (supported) {
     options.push('cycle_trace')
     if (k.frame_ticks) {
@@ -742,11 +745,19 @@ function traceSelector(k: Json) {
     cycle_trace: tr('DWT 周期采样'),
     schedule_trace: tr('逐节拍调度记录'),
     job_trace: tr('周期任务执行记录'),
+    budget_trace: tr('TIM5 预算观测'),
   }
   const details: Record<string, string> = {
-    off: tr(
-      '采样功能仅适用于 F407、G474 和 H743 的 Standard 工程，需启用 MPU 和固定节拍，使用主 SRAM 并关闭数据缓存。',
+    budget_trace: tr(
+      'TIM5 记录连续 512 个计费区间和 SVC、PendSV 等屏蔽段，额外占 16,480 B 内核 RAM。用 SWD 读取，实测值不能替代 WCET。仿真将返回 SS512。',
     ),
+    off: protectedMode()
+      ? budget
+        ? tr('预算观测仅限 F407、G474 和 H743 的 Protected 实板，需使用主 SRAM 并关闭数据缓存。')
+        : tr('当前 CLI 未提供预算观测配置。')
+      : tr(
+          '采样功能仅适用于 F407、G474 和 H743 的 Standard 工程，需启用 MPU 和固定节拍，使用主 SRAM 并关闭数据缓存。',
+        ),
     cycle_trace: tr('采集系统调用、调度和重启等区间，每项最多 32 次。仿真不采集。'),
     schedule_trace: tr('记录前 1024 个节拍的计费、超期和分派，内核预留 28,704 B。'),
     job_trace: tr('实板记录前 64 次周期任务完成，包含抢占和中断。内核预留 2,848 B，每个线程另需 44 B。'),
@@ -758,7 +769,10 @@ function traceSelector(k: Json) {
       disabled: value === 'off' && options.length === 1,
       render: true,
       onChange: (next: string) => {
-        for (const key of modes) k[key] = key === next
+        for (const key of modes) {
+          if (key === next) k[key] = true
+          else if (k[key]) k[key] = false
+        }
       },
     }),
     options.includes(value)
@@ -785,6 +799,7 @@ export function kernel() {
           () =>
             update(() => {
               sys.mode = 'Standard'
+              if (k.budget_trace) k.budget_trace = false
             }),
           { kind: !p ? 'selected' : '', id: 'standard' },
         )}${btn('Protected', defaults, { kind: p ? 'selected' : '', id: 'protected', disabled: !profile().protected })}</div>`,

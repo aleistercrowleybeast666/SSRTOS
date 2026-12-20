@@ -191,6 +191,41 @@ async function main() {
       assert.deepEqual(errors, [])
       return
     }
+    const budgetTrace = async () => {
+      await go('kernel')
+      const field = page.locator('[data-key=traceMode]')
+      const trace = field.locator('option[value=budget_trace]')
+      const file = () => fs.readFileSync(path.join(project, 'system.toml'), 'utf8')
+      assert.equal(await trace.count(), 0)
+      await trigger('[data-id=protected]')
+      await page.locator('[data-id=kernel-tracing] summary').click()
+      assert.equal(await trace.count(), 1)
+      assert.equal(await field.inputValue(), 'off')
+      await field.selectOption('budget_trace')
+      await page.locator('[data-id=kernel-tracing]').filter({ hasText: '16,480 B' }).waitFor()
+      await validate()
+      await trigger('[data-id=save]')
+      assert.match(file(), /budget_trace\s*=\s*true/)
+      const sim = await command(['test', project])
+      assert.equal(sim.ok, false)
+      assert.match(JSON.stringify(sim), /SS512/)
+      await field.selectOption('off')
+      await validate()
+      await trigger('[data-id=save]')
+      assert.doesNotMatch(file(), /budget_trace\s*=/)
+      await field.selectOption('budget_trace')
+      await trigger('[data-id=standard]')
+      assert.equal(await trace.count(), 0)
+      assert.equal(await field.inputValue(), 'off')
+      console.log(
+        'PASS TIM5 budget_trace, physical-only selection, simulated target rejection and default omission',
+      )
+    }
+    if (process.argv.includes('--budget-trace')) {
+      await budgetTrace()
+      assert.deepEqual(errors, [])
+      return
+    }
     const checkPort = async () => {
       await trigger('[data-id=port-check]')
       const result = (await command(['port', 'check', project])).data

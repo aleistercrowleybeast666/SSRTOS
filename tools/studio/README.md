@@ -21,7 +21,8 @@ cargo build --locked -p ss-cli -p ss-verify
 
 - 宽窗口用左上角菜单折叠导航栏。窄窗口同一按钮临时展开文字导航，按 Esc 关闭。
 - 新建工程时可先填名称，再按用途、模板 ID 或芯片查找。筛选不会自动更换已选模板。创建前核对按钮旁显示的模板 ID。
-- 内核页默认折叠未启用的“采样与调度记录”。勾选 DWT 或逐节拍记录后再进入此页会显示相应配置。
+- 内核页默认折叠未启用的“采样与调度记录”。选定记录类型后再次进入此页会展开相应配置。
+- Protected 实板可选“TIM5 预算观测”（`kernel.budget_trace`，默认关闭）。F407、G474、H743 须使用主 SRAM 并关闭 DCache。额外预留 16,480 B 内核 RAM，使用 SWD 读取连续 512 个计费区间及 SVC、PendSV 等屏蔽段。`ss cycles` 不采集此记录，`ss test` 会返回 SS512。观测可能改变执行时间，不能将实测最大值作为 WCET。
 - 在“验证结果 → 实时性验证”中，可以分别查看当前工程的 WCET 声明和三块板上归档基准固件的实测最大值。数值由[周期记录](../../docs/PERFORMANCE_HARDWARE.md)生成。测量与当前应用互相独立，不能直接替代 WCET。停止延迟上界仅在列出的假设成立时有效。
 
 ## Language and appearance
@@ -49,7 +50,7 @@ Use the menu button to collapse the sidebar or show the labels in a narrow windo
 node tests/host/studio.cjs --cortex-m
 ```
 
-快速复查可将参数改为 `--review`（界面、Standard 构建与旧结果失效）、`--port-check`（移植检查）、`--ports`（定长消息）或 `--devices`（分步传输与串口中断）。无头测试运行打包后的网页和真实 CLI，烧录只执行 dry run。桌面 WebView2、VS Code 宿主及实板操作需要另外验证。
+快速复查可将参数改为 `--review`（界面、Standard 构建与旧结果失效）、`--port-check`（移植检查）、`--budget-trace`（实板预算观测配置和仿真拒绝）、`--ports`（定长消息）或 `--devices`（分步传输与串口中断）。无头测试运行打包后的网页和真实 CLI，烧录只执行 dry run。桌面 WebView2、VS Code 宿主及实板操作需要另外验证。
 
 ## 声明定长消息
 

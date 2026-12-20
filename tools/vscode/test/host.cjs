@@ -73,7 +73,10 @@ async function suite() {
   const hintsFolder = path.join(root, 'port-hints')
   fs.mkdirSync(hintsFolder, { recursive: true })
   const portFile = vscode.Uri.file(path.join(hintsFolder, 'system.toml'))
-  fs.writeFileSync(portFile.fsPath, '[[apps.ports]]\nmessage_bytes = 64\nschema_version = 1\n')
+  fs.writeFileSync(
+    portFile.fsPath,
+    '[[apps.ports]]\nmessage_bytes = 64\nschema_version = 1\n[kernel]\nbudget_trace = true\n',
+  )
   const portDoc = await vscode.workspace.openTextDocument(portFile)
   const portFields = await vscode.commands.executeCommand(
     'vscode.executeCompletionItemProvider',
@@ -87,7 +90,14 @@ async function suite() {
     )
   assert((await docsAt(portDoc, 'message_bytes')).includes('1024'))
   assert((await docsAt(portDoc, 'schema_version')).includes('65535'))
-  log('PASS fixed-size port field completions and hover')
+  const kernelFields = await vscode.commands.executeCommand(
+    'vscode.executeCompletionItemProvider',
+    portDoc.uri,
+    new vscode.Position(4, 0),
+  )
+  assert(kernelFields.items.some((item) => item.label === 'budget_trace'))
+  assert((await docsAt(portDoc, 'budget_trace')).includes('SS512'))
+  log('PASS fixed-size port and physical budget trace completions and hover')
   const manifestFile = file('driver.toml')
   fs.writeFileSync(manifestFile.fsPath, 'format = 1\n[[requires]]\ninterface = "spi"\n')
   const manifest = await vscode.workspace.openTextDocument(manifestFile)

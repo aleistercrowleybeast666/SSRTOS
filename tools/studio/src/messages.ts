@@ -1,6 +1,12 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
   采样与调度记录: 'Sampling and dispatch logs',
+  'TIM5 预算观测': 'TIM5 budget trace',
+  'TIM5 记录连续 512 个计费区间和 SVC、PendSV 等屏蔽段，额外占 16,480 B 内核 RAM。用 SWD 读取，实测值不能替代 WCET。仿真将返回 SS512。':
+    'TIM5 logs 512 consecutive charge intervals and masked sections including SVC and PendSV. Uses 16,480 B of extra kernel RAM. Read via SWD. Measurements do not bound WCET. Simulation returns SS512.',
+  '预算观测仅限 F407、G474 和 H743 的 Protected 实板，需使用主 SRAM 并关闭数据缓存。':
+    'Budget tracing requires a physical Protected F407, G474 or H743 with main SRAM and D-cache off.',
+  '当前 CLI 未提供预算观测配置。': 'This CLI does not expose budget tracing.',
   记录类型: 'Trace mode',
   采样选项冲突: 'Conflicting trace modes',
   周期任务执行记录: 'Periodic jobs',

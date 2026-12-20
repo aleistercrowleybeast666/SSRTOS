@@ -33,6 +33,8 @@ C 调用按 `ss_` 补全，Rust 支持 `ss::`、`ss::comm::Block::` 和 `ss::dri
 
 在 C 中输入 `ss_kernel_thread_meter`，或在 Rust 中输入 `ss::meter`，可查看预算计数接口。该接口限支持它的 Protected 实板目标，返回已结算区间的计数和观测峰值。当前执行区间尚未结算，观测峰值不能作为 WCET。
 
+在工作台“内核 → 采样与调度记录”或 `system.toml` 设置 `kernel.budget_trace`，默认关闭。此 TIM5 观测只用于 F407、G474、H743 的 Protected 实板，须使用主 SRAM 并关闭 DCache，额外占用 16,480 B 内核 RAM。通过 SWD 读取 512 个连续计费区间及屏蔽段，仿真返回 SS512。
+
 命令面板和工作台“验证结果”页均提供实时性入口。命令使用当前磁盘配置。可先通过“内核”页编辑 `kernel.latency`，再保存并运行。
 
 | 命令 | CLI |

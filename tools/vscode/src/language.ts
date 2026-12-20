@@ -48,6 +48,8 @@ const notes: Record<string, string> = {
   capacity: '队列和块池使用元素个数。Stream 和 Message 使用字节数，每条消息另占 2 B。',
   overflow: '静态队列支持 reject、drop_oldest、block 和 fault。其他应用内对象只接受 reject。',
   notify: '为该线程保留直接通知槽。',
+  budget_trace:
+    '可选，默认 false。Protected 实板的 TIM5 预算观测仅支持主 SRAM 和关闭数据缓存，额外占用 16,480 B。仿真返回 SS512。',
   budget_ticks: '预算和 replenish_ticks 应配套。Standard 中 0/0 表示不限制。',
   period_ticks: '工作发布周期，配合 ss_kernel_job_complete 使用。',
   deadline_ticks: '相对截止期，单位 tick。',
