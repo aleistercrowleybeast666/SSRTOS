@@ -50,12 +50,10 @@ impl Runtime {
         #[cfg(ss_schedule_trace)] sample: Option<(u32, u32)>,
     ) -> Ss {
         let id = self.actual;
-        let running = if id != IDLE && self.time.schedule.eligible() & (1 << id) != 0 {
-            Some(id)
-        } else {
-            None
-        };
-        let events = self.time.schedule.advance(running, dt)?;
+        let (_running, events) = self
+            .time
+            .schedule
+            .advance_sampled((id != IDLE).then_some(id), dt)?;
         #[cfg(ss_job_trace)]
         if events.deadlines != 0 || events.thread_exhausted || events.app_exhausted {
             job_trace::reject();
@@ -65,7 +63,7 @@ impl Runtime {
             sample,
             self.core.now().wrapping_add(dt),
             id,
-            running,
+            _running,
             events,
         );
         if events.thread_exhausted || events.app_exhausted {

@@ -223,9 +223,10 @@ def main():
     parser.add_argument("--halt-check", action="store_true", help="briefly pause during ordinary snapshots")
     args = parser.parse_args()
     validate_options(args)
-    if args.baseline and (args.cases != ["latency"] or (args.execute and
-            (ROOT / "tests/hardware/results" / f"{args.board}-latency-baseline.json").exists())):
-        raise ValueError("baseline requires a new latency fixture")
+    if args.baseline:
+        require(args.cases in (["latency"], ["service_load"]), "baseline requires one latency or service_load fixture")
+        baseline = ROOT / "tests/hardware/results" / f"{args.board}-{args.cases[0]}-baseline.json"
+        require(not args.execute or not baseline.exists(), "a baseline is already archived")
     plans = {c: offline(args.board, c) for c in args.cases}
     if args.execute:
         BENCH.mkdir(exist_ok=True, parents=True)

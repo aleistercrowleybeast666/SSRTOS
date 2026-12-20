@@ -97,7 +97,9 @@ impl Account {
             self.left -= dt;
             return;
         }
-        self.left = l.replenish - (dt - self.left) % l.replenish;
+        // All callers stop on or before the first replenishment.
+        debug_assert_eq!(dt, self.left);
+        self.left = l.replenish;
         self.remaining = l.budget;
     }
 }
@@ -238,26 +240,35 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
         r.due = 0;
         Ok(r.until)
     }
+    // Construction checks ordered disjoint windows. Their exclusive ends
+    // strictly increase, including when several windows have the same owner.
+    fn next_window(&self) -> Option<&Window> {
+        let edge = self
+            .windows
+            .partition_point(|w| w.start + w.length <= self.phase);
+        self.windows.get(edge)
+    }
     pub fn window_mask(&self) -> u32 {
         if W == 0 {
             return u32::MAX;
         }
-        for w in self.windows {
-            if self.phase >= w.start && self.phase - w.start < w.length {
-                return 1 << w.app;
-            }
+        match self.next_window() {
+            Some(w) if w.start <= self.phase => 1 << w.app,
+            _ => 0,
         }
-        0
+    }
+    fn supplied(&self, id: usize, supply: u32) -> bool {
+        let app = self.jobs[id].app;
+        supply & (1 << app) != 0
+            && self.totals[app as usize].remaining() != 0
+            && self.accounts[id].remaining() != 0
+            && !self.releases[id].complete
     }
     pub fn eligible(&self) -> u32 {
         let supply = self.window_mask();
         let mut result = 0;
-        for (i, j) in self.jobs.iter().enumerate() {
-            if supply & (1 << j.app) != 0
-                && self.totals[j.app as usize].remaining() != 0
-                && self.accounts[i].remaining() != 0
-                && !self.releases[i].complete
-            {
+        for i in 0..N {
+            if self.supplied(i, supply) {
                 result |= 1 << i;
             }
         }
@@ -267,12 +278,12 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
         let mut step = MAX_INTERVAL;
         if self.frame != 0 {
             step = self.frame - self.phase;
-            for w in self.windows {
-                if w.start > self.phase {
-                    step = step.min(w.start - self.phase);
-                } else if w.start + w.length > self.phase {
-                    step = step.min(w.start + w.length - self.phase);
-                }
+            if let Some(w) = self.next_window() {
+                step = if w.start > self.phase {
+                    w.start - self.phase
+                } else {
+                    w.start + w.length - self.phase
+                };
             }
         }
         for a in self.accounts.iter().chain(self.totals.iter()) {
@@ -298,20 +309,52 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
         }
         step
     }
+    /// Bill only the interrupted job if it was still eligible at entry.
+    /// An SVC may have completed it just before the pending context switch.
+    /// The result also identifies the billed thread for the optional trace.
+    #[inline]
+    pub fn advance_sampled(
+        &mut self,
+        interrupted: Option<usize>,
+        dt: Tick,
+    ) -> Ss<(Option<usize>, Events)> {
+        if interrupted.is_some_and(|id| id >= N) || dt == 0 {
+            return Err(SsResult::Invalid);
+        }
+        let running = interrupted
+            .filter(|&id| self.active & (1 << id) != 0 && self.supplied(id, self.window_mask()));
+        // The next event is at least one tick away: phase is inside the
+        // frame, inactive countdowns are skipped and a billed job has supply.
+        // Longer, tickless intervals must still observe every boundary.
+        if dt != 1 && dt > self.next_event(running) {
+            return Err(SsResult::Invalid);
+        }
+        Ok((running, self.apply(running, dt)))
+    }
+
+    /// Strict interface for explicit charges. An ineligible job is an error.
     pub fn advance(&mut self, running: Option<usize>, dt: Tick) -> Ss<Events> {
         if running.is_some_and(|i| i >= N) || dt == 0 || dt > self.next_event(running) {
             return Err(SsResult::Invalid);
         }
+        if running.is_some_and(|id| self.eligible() & (1 << id) == 0) {
+            return Err(SsResult::State);
+        }
+        Ok(self.apply(running, dt))
+    }
+
+    fn apply(&mut self, running: Option<usize>, dt: Tick) -> Events {
         let mut events = Events::default();
         if let Some(id) = running {
-            if self.eligible() & (1 << id) == 0 {
-                return Err(SsResult::State);
-            }
             events.thread_exhausted = self.accounts[id].charge(dt);
             events.app_exhausted = self.totals[self.jobs[id].app as usize].charge(dt);
         }
         if self.frame != 0 {
-            self.phase = (self.phase + dt) % self.frame;
+            self.phase += dt;
+            debug_assert!(self.phase <= self.frame);
+            if self.phase == self.frame {
+                self.phase = 0;
+            }
         }
         for (acc, l) in self.totals.iter_mut().zip(self.apps) {
             acc.advance(*l, dt);
@@ -339,6 +382,6 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
                 }
             }
         }
-        Ok(events)
+        events
     }
 }

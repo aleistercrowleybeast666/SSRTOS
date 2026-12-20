@@ -1,0 +1,62 @@
+{
+  "f407ve-service_load-baseline.json": {
+    "elf": "5b42a709078e421f7607cf3c73ab97284120791708f601aa7b6425cc692d4bfc",
+    "applications": {
+      "updater": {
+        "sha256": "fd84e4c3e18d1187a3d02cee17b559461a19e36c25187bfcdf014a90cd8cc80f",
+        "length": 60548
+      },
+      "control": {
+        "sha256": "de5d11896405ea56b34c5af713ee1a33d12af064a5519c6722be1c570f6ea704",
+        "length": 364
+      }
+    },
+    "flash": 75565,
+    "ram": 87040
+  },
+  "f407ve-service_load-cycles.json": {
+    "elf": "42a3d4b8e0325357472974449d31020dde4569f14d03df33593916b164f9f310",
+    "applications": {
+      "updater": {
+        "sha256": "fd84e4c3e18d1187a3d02cee17b559461a19e36c25187bfcdf014a90cd8cc80f",
+        "length": 60548
+      },
+      "control": {
+        "sha256": "de5d11896405ea56b34c5af713ee1a33d12af064a5519c6722be1c570f6ea704",
+        "length": 364
+      }
+    },
+    "flash": 75193,
+    "ram": 87040
+  },
+  "g474rc-service_load-baseline.json": {
+    "elf": "594984a422bf4406c32fd00e1a15d301982a2b91883a087548fed3dba3022dce",
+    "applications": {
+      "updater": {
+        "sha256": "dd27e35b2e9acec912751fcd9691319c37ae6d58101eef3a4eebabb47cf2a323",
+        "length": 60548
+      },
+      "control": {
+        "sha256": "cf2c44bdba40bef14ffc2c3e749f8ed91e77cabc6cc4717a34d78894915c4a2f",
+        "length": 364
+      }
+    },
+    "flash": 75645,
+    "ram": 87040
+  },
+  "g474rc-service_load-cycles.json": {
+    "elf": "7298aabc182555b8c1849b571388497135d49bea1d537053463bf6138d134e19",
+    "applications": {
+      "updater": {
+        "sha256": "dd27e35b2e9acec912751fcd9691319c37ae6d58101eef3a4eebabb47cf2a323",
+        "length": 60548
+      },
+      "control": {
+        "sha256": "cf2c44bdba40bef14ffc2c3e749f8ed91e77cabc6cc4717a34d78894915c4a2f",
+        "length": 364
+      }
+    },
+    "flash": 75273,
+    "ram": 87040
+  }
+}

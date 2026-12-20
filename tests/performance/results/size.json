@@ -840,8 +840,8 @@
     }
   },
   "Timed": {
-    "flash": 3892,
-    "bin": 3920,
+    "flash": 3636,
+    "bin": 3664,
     "padding": 28,
     "ram": 6656,
     "msp": 4096,
@@ -869,7 +869,7 @@
       "work_queues": 0
     },
     "system_sha256": "66c2196219070e936b99f5e117d18fce6741eaf185ea512f190d144f0515b09a",
-    "elf_sha256": "e9e232e30447a9c0163079cb9f014a40f2596179d1e259c0bac211f87e13cb1d",
+    "elf_sha256": "edd2e5dad08e59e25b1b8b3c7432492ec6ec54f3d92ffa74f171ed796b55e0b3",
     "input": {
       "hardware.toml": "version = 1\nmcu = \"STM32F407VGT6\"\npackage = \"LQFP100\"\nboard = \"Reference-HSI\"\ncpu_hz = 16000000\nflash_bytes = 1048576\nram_bytes = 131072\n",
       "sample.c": "#include \"ss_kernel.h\"\n#include \"ss_config.h\"\n\nvoid Sample_Run(void)\n{\n    for (;;)\n    {\n        (void)ss_kernel_time_sleep(10u);\n    }\n}\n",
@@ -877,13 +877,13 @@
     },
     "base": "One",
     "delta": {
-      "flash": 1516,
+      "flash": 1260,
       "ram": 120
     }
   },
   "Window": {
-    "flash": 4008,
-    "bin": 4032,
+    "flash": 3760,
+    "bin": 3784,
     "padding": 24,
     "ram": 6656,
     "msp": 4096,
@@ -911,7 +911,7 @@
       "work_queues": 0
     },
     "system_sha256": "064b5132191dc8ca99fb01992ba43d9c0a53abd4c0c773371783246382034d11",
-    "elf_sha256": "82baba4752768e31f192a6e493f0f264c6ba538c3e60900bdd4483e678f67be8",
+    "elf_sha256": "65c3720caa03aa4ced7e1205c6d0a9bc5320cf121ef3d9ebe193516e4e0c0cbc",
     "input": {
       "hardware.toml": "version = 1\nmcu = \"STM32F407VGT6\"\npackage = \"LQFP100\"\nboard = \"Reference-HSI\"\ncpu_hz = 16000000\nflash_bytes = 1048576\nram_bytes = 131072\n",
       "sample.c": "#include \"ss_kernel.h\"\n#include \"ss_config.h\"\n\nvoid Sample_Run(void)\n{\n    for (;;)\n    {\n        (void)ss_kernel_time_sleep(10u);\n    }\n}\n",
@@ -919,7 +919,7 @@
     },
     "base": "Timed",
     "delta": {
-      "flash": 116,
+      "flash": 124,
       "ram": 0
     }
   },
@@ -1260,8 +1260,8 @@
     }
   },
   "Trace": {
-    "flash": 6340,
-    "bin": 6368,
+    "flash": 6492,
+    "bin": 6520,
     "padding": 28,
     "ram": 7248,
     "msp": 4096,
@@ -1289,7 +1289,7 @@
       "work_queues": 0
     },
     "system_sha256": "97fb619026ffaab0081724c71b4bab22c9bdbce7b39ba3befc0465f864519aa6",
-    "elf_sha256": "adfa518bd1d00238c6d43d6f6df22e886af64c4b0a2d98da2da514c5f1ee2312",
+    "elf_sha256": "a5f50ecf36a93253fd0a5bc8c94d8103ba1941e508395b4df6274da3a3af6c09",
     "input": {
       "hardware.toml": "version = 1\nmcu = \"STM32F407VGT6\"\npackage = \"LQFP100\"\nboard = \"Reference-HSI\"\ncpu_hz = 16000000\nflash_bytes = 1048576\nram_bytes = 131072\n",
       "sample.c": "#include \"ss_kernel.h\"\n#include \"ss_service.h\"\n\nvoid Sample_Run(void)\n{\n    char buffer[1024];\n    for (;;)\n    {\n        (void)ss_service_shell_execute(\"help\", buffer, sizeof(buffer));\n        (void)ss_kernel_time_sleep(100u);\n    }\n}\n",
@@ -1297,7 +1297,7 @@
     },
     "base": "Shell",
     "delta": {
-      "flash": 1220,
+      "flash": 1372,
       "ram": 656
     }
   },
