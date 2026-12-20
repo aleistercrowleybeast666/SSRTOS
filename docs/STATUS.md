@@ -538,3 +538,7 @@ F407VE、G474RC 按原探针核对同一烧录记录、ELF 和首批 SSJ1 摘要
 ## A2 · 双向核对增量契约字段并拒绝不完整的应用证据
 
 检查 system.self_test 和删除最后一个驱动等被省略的字段，校验工具链、命令、各应用源依赖与 MPU 分离镜像之间的关联。cargo test -p ss-cli 16 项及 clippy 通过。tests/host/incremental.py 在私有副本中通过新增策略与八项证据对照，独立 ELF、依赖闭包、损坏复建和原有正式门禁仍通过。摘要和结构检查只针对一致性，不构成来源签名。
+
+## A3 · 修复饱和计数重试边界并逐行比对 Lean 与 Rust 生命周期
+
+先用 limit=255、prior=255 复现原判断错误，再改用递增前计数。原 ARM 上限 2 不变。新增 9 条定理含原策略在 255 以下的一致性。cargo test -p ss-app、clippy、lake build 及 python tests/assurance/lifecycle.py --check 通过。480 组状态/请求/危险位与 65,792 组重试输入一致。硬件危险位采集和机器码不在结论内。

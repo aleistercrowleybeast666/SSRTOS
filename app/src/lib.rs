@@ -111,8 +111,11 @@ impl Life {
     pub fn fault(&mut self, limit: u8) -> bool {
         self.phase = Phase::Faulted;
         self.faults = self.faults.saturating_add(1);
+        // Check the previous count. Comparing after saturation would allow
+        // an unbounded number of retries when the caller sets limit = 255.
+        let retry = self.consecutive < limit;
         self.consecutive = self.consecutive.saturating_add(1);
-        self.consecutive <= limit
+        retry
     }
     pub fn acknowledge_health(&mut self) {
         self.consecutive = 0;

@@ -1,0 +1,55 @@
+{
+  "axioms": {
+    "counterExact": [
+      "Quot.sound",
+      "propext"
+    ],
+    "forbiddenPreserves": [
+      "propext"
+    ],
+    "hazardQuarantines": [
+      "propext"
+    ],
+    "oldPolicyAgreesBelowMax": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "restartNeedsCleanup": [
+      "propext"
+    ],
+    "resumeNeedsPaused": [
+      "propext"
+    ],
+    "retryClosed": [
+      "Quot.sound",
+      "propext"
+    ],
+    "retryExact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "saturatedBoundary": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "identical": true,
+  "inputs": {
+    "app/src/lib.rs": "7631a9219bb18353fb55e4965861c04a20a0f57985439c6b407ce9969bbc3eeb",
+    "app/tests/assurance.rs": "abb0da4f090662cf061ac63af38e61395ac01051fc7c7693a87e60b5786669af",
+    "proof/SSAssurance.lean": "d81d49b5c575dacd94996815924bf4bfaa2ac2a6b1683c8d8ab46dff33ade24e",
+    "proof/SSProof.lean": "8e57880fdf9bfe406e01a5c2601623aadf2187b1490927b164b27968dd665075",
+    "proof/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "tests/assurance/LifecycleRows.lean": "e132a90a411367e8921f1d702fd8caa8b990033a0faa15b08d9fad9c4ade2603",
+    "tests/assurance/common.py": "1c0cc432c7ad39313dfb7368af30b9e8e89ba44b714b8e25f2fc7626daa81c13",
+    "tests/assurance/lifecycle.py": "60586268fd49ad300469bf893d64440104c8b54f87ce985d806f22949dcd1564"
+  },
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "retry_pairs": 65792,
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "scope": "Lean model and public Rust API, no target instructions or hardware hazards",
+  "trace_sha256": "1c690daa844326c28cf02fe51d4092cff946f7e7070fdf1342214507d9f25d40",
+  "transitions": 480
+}
