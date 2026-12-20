@@ -1,0 +1,227 @@
+"""Assemble or check R1 host reports, including unsuccessful earlier attempts."""
+import argparse
+from collections import Counter
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import runpy
+
+import baseline
+import replay
+from replay import require
+
+ROOT = baseline.ROOT
+DEFAULT = baseline.DEFAULT.parent
+RUNNER = ROOT / "scripts/check-cortex-m.py"
+EXTRA = ROOT / "scripts/check-runtime.py"
+RUNTIME = runpy.run_path(str(EXTRA))["GROUPS"]
+GROUPS = {**runpy.run_path(str(RUNNER))["GROUPS"], **RUNTIME}
+COMMANDS = {c: group for group, commands in GROUPS.items() for c in commands}
+EXAMPLES, STARTERS = GROUPS["templates"]
+PHYSICAL = {"f103_adc", "sd_read", "sd_fat", "stepped_io"}
+GENERIC = ("minimal", "components", "bus", "mixed", "rust_app", "services", "control_loop",
+           "protected_records")
+MCUS = ("STM32F407VET6", "STM32G474RCT6", "STM32H743ZIT6", "STM32F103C8T6")
+STARTER_PATTERN = r"PASS ([a-z_0-9]+) (STM32[A-Z0-9]+) (\d+) (\d+) ([a-f0-9]{64})"
+STARTER_END = "PASS 25 starter configurations, defaults, unsupported migrations and existing files"
+
+
+def sha_file(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def stdout_match(item, lines):
+    """Check extracted printed rows against the bytes observed by the host runner."""
+    require(any(sha256((end.join(lines) + end).encode()).hexdigest() == item["stdout_sha256"]
+                for end in ("\r\n", "\n")), "stdout mismatch " + item["command"])
+
+
+def check_checks(sessions):
+    """Use last attempt by start time. Never select the last *successful* one."""
+    latest = {}
+    seen = set()
+    for batch in sessions:
+        require(batch["schema"] == 1 and batch["board_execution"] is False
+                and re.fullmatch("[0-9a-f]{40}", batch["git"])
+                and batch["runner"] == sha_file(RUNNER) and batch["checks"], "runner mismatch")
+        for row in batch["checks"]:
+            command = row["command"]
+            if row["group"] in RUNTIME:
+                require(batch["extension"] == sha_file(EXTRA), "additional runtime checks changed")
+            start, end = replay.utc(row["started"]), replay.utc(row["ended"])
+            require(row["group"] == COMMANDS[command] and start <= end
+                    and (command, start) not in seen, "ambiguous attempt " + command)
+            seen.add((command, start))
+            require(row["status"] in {"PASS", "FAIL", "UNKNOWN"}, "unknown status tag")
+            if row["status"] != "UNKNOWN":
+                require(type(row["exit_code"]) is int and (row["exit_code"] == 0) == (row["status"] == "PASS")
+                        and all(replay.digest(row[k]) for k in ("stdout_sha256", "stderr_sha256")),
+                        "inconsistent process result " + command)
+            if command not in latest or start > replay.utc(latest[command]["started"]):
+                latest[command] = row
+    require(COMMANDS.keys() == latest.keys(), "missing commands " + str(sorted(COMMANDS.keys() - latest.keys())))
+    for name, row in latest.items():
+        script = name.split()[0]
+        if script.endswith(".py"):
+            require(row["script_sha256"] == sha_file(ROOT / script), "test has changed " + script)
+        if row["status"] == "PASS" and name.startswith("cargo test "):
+            counts = row["rust_tests"]
+            require(counts["failed"] == 0 and counts["passed"] > 0, "unexpected Rust results")
+    return latest
+
+
+def check_starters(rows, item):
+    expected = {(t, m) for t in GENERIC for m in MCUS[:4 if t == "minimal" else 3]}
+    require(len(rows) == len(expected) and {(r["template"], r["mcu"]) for r in rows} == expected,
+            "missing starter target")
+    lines = []
+    for row in rows:
+        require(replay.digest(row["elf"]) and min(row["flash"], row["ram"]) > 0, "bad starter")
+        lines.append("PASS {template} {mcu} {flash} {ram} {elf}".format(**row))
+    stdout_match(item, lines + [STARTER_END])
+
+
+def check_templates(images, item):
+    builds, sims = {}, {}
+    for row in images:
+        name = row["example"]
+        require(re.fullmatch("[a-z0-9_]+", name) and row["target"].startswith(("STM32F103", "STM32F407",
+                "STM32G474", "STM32H743")) and row["mode"] in ("Standard", "Protected")
+                and row["output"] in ("build", "simulation") and row["artifact"] == "PASS"
+                and row["consistency"] == "IMAGE_CONSISTENT" and replay.digest(row["elf_sha256"])
+                and replay.digest(row["bin_sha256"]) and min(row["flash_programmed"], row["ram_reserved"]) > 0,
+                "bad template " + name)
+        if row["mode"] == "Protected":
+            require(row["theorems"] > 0 and row["status"] == "PROTECTED", "missing Protected checks")
+        group = builds if row["output"] == "build" else sims
+        require(name not in group, "duplicate template " + name)
+        group[name] = row
+    require(len(builds) == 39 and set(sims) == set(builds) - PHYSICAL and len(sims) == 35, "template set")
+    lines = []
+    for name in sorted(builds):
+        for group in (builds, sims):
+            if name not in group:
+                lines.append(f"PASS {name} device initialization requires hardware (SS512)")
+                continue
+            row = group[name]
+            require(all(row[k] == builds[name][k] for k in ("mode", "target")), "different target for " + name)
+            lines.append("PASS {example} {output} {flash_programmed} B code, {ram_reserved} B RAM, "
+                         "{theorems} theorems".format(**row))
+    stdout_match(item, lines + [f"Verified {len(images)} images"])
+    return builds, sims
+
+
+def template_inputs(rows):
+    sources = {}
+    for name in sorted({r["example"] for r in rows}):
+        require(re.fullmatch("[a-z0-9_]+", name), "bad template source path")
+        folder = ROOT / "examples" / name
+        files = [f for f in folder.rglob("*") if f.suffix in (".toml", ".c", ".h", ".rs")
+                 and not any(s.startswith(".") for s in f.relative_to(folder).parts)]
+        require((folder / "system.toml") in files and (folder / "hardware.toml") in files,
+                "missing template source " + name)
+        sources.update({p.relative_to(ROOT).as_posix(): sha_file(p) for p in files})
+    return sources
+
+
+def check_details(latest, details):
+    expected = {Path(c.split()[0]).stem for c, row in latest.items()
+                if c.endswith("--json") and row["status"] == "PASS"}
+    require(expected == set(details), "missing structured results")
+    for command, item in latest.items():
+        if not command.endswith("--json") or item["status"] != "PASS":
+            continue
+        key = Path(command.split()[0]).stem
+        result = details[key]
+        require(baseline.identity(result) == item["result_sha256"], "invalid " + key)
+        if key == "check-port-sources":
+            require(result["firmware_execution"] == "N/A" and result["lean_execution"] == "N/A"
+                    and result["hardware_status"] == "UNKNOWN" and result["status"] == "PASS",
+                    "static port check scope changed")
+        elif key == "replay":
+            records = baseline.reference()
+            require(result["recorded"] == Counter(r["observation"]["result"] for r in records.values())
+                    and result["board_execution"] is False and result["replay"] == "PASS"
+                    and result["files"] == len(replay.catalog(replay.CHECKPOINTS)), "different archive")
+        elif key.endswith("_model"):
+            baseline.file_map(ROOT, result["sources"], key)
+            require(result["rows"] > 0 and (result["status"] == "PASS" if key == "ram_model"
+                    else result["identical"] is True), "missing model agreement " + key)
+
+
+def check_pack(pack):
+    manifest = pack["host"]
+    require(manifest["schema"] == "ssrtos-host-v1", "wrong host report")
+    latest = check_checks(manifest["sessions"])
+    check_details(latest, {k: v for k, v in pack.items() if k not in ("host", "STM32", "starters")})
+    require(all(latest[c]["status"] == "PASS" for c in (EXAMPLES, STARTERS)),
+            "a passing template batch is required to attest the template tables")
+    check_starters(pack["starters"], latest[STARTERS])
+    check_templates(pack["STM32"], latest[EXAMPLES])
+    require(manifest["examples"] == template_inputs(pack["STM32"]), "template inputs changed")
+    require(manifest["artifacts"] == {k: baseline.identity(v) for k, v in pack.items() if k != "host"},
+            "invalid attachments")
+    return latest
+
+
+def read_pack(directory=DEFAULT):
+    host = replay.read(directory / "host.json")
+    result = {"host": host}
+    for name in host["artifacts"]:
+        require(re.fullmatch("[a-zA-Z0-9_-]+", name) and name != "host", "bad attachment")
+        result[name] = replay.read(directory / (name + ".json"))
+    return result
+
+
+def collect(directories, examples, log):
+    sessions = [replay.read(d / "checks.json") for d in directories]
+    latest = check_checks(sessions)
+    raw = log.read_text(encoding="utf-8-sig").splitlines()
+    starters = []
+    for line in raw:
+        match = re.fullmatch(STARTER_PATTERN, line)
+        if match:
+            name, mcu, flash, ram, elf = match.groups()
+            starters.append(dict(template=name, mcu=mcu, flash=int(flash), ram=int(ram), elf=elf))
+    require(raw.count(STARTER_END) == 1, "incomplete or concatenated starter output")
+    bundle = {"STM32": replay.read(examples), "starters": starters}
+    for d, batch in zip(directories, sessions, strict=True):
+        for row in batch["checks"]:
+            if row is latest[row["command"]] and "result_sha256" in row:
+                key = Path(row["command"].split()[0]).stem
+                bundle[key] = replay.read(d / (key + ".json"))
+    bundle["host"] = dict(schema="ssrtos-host-v1", sessions=sessions,
+                          examples=template_inputs(bundle["STM32"]),
+                          artifacts={k: baseline.identity(v) for k, v in bundle.items()})
+    return bundle
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--directory", type=Path, default=DEFAULT)
+    parser.add_argument("--collect", type=Path, nargs="+", help="one or more output directories from check-cortex-m")
+    parser.add_argument("--examples", type=Path, default=ROOT / "target/acceptance/STM32.json")
+    parser.add_argument("--starter-log", type=Path)
+    opts = parser.parse_args()
+    if not __debug__ or bool(opts.collect) != bool(opts.starter_log):
+        parser.error("enable assertions and supply --collect and --starter-log together")
+    pack = collect(opts.collect, opts.examples, opts.starter_log) if opts.collect else read_pack(opts.directory)
+    latest = check_pack(pack)
+    if opts.collect:
+        opts.directory.mkdir(exist_ok=True, parents=True)
+        paths = {k: opts.directory / (k + ".json") for k in pack}
+        require(not any(p.exists() for p in paths.values()), "use a new or unpopulated output directory")
+        for key, path in paths.items():
+            with path.open("x", encoding="utf8", newline="\n") as file:
+                json.dump(pack[key], file, indent=2, sort_keys=True)
+                file.write("\n")
+    all_rows = [r for batch in pack["host"]["sessions"] for r in batch["checks"]]
+    counts = Counter(r["status"] for r in latest.values())
+    print("Attempts", dict(Counter(r["status"] for r in all_rows)), "latest", dict(counts))
+    if set(counts) != {"PASS"}:
+        raise SystemExit("incomplete host acceptance")
+
+
+if __name__ == "__main__":
+    main()

@@ -86,3 +86,7 @@ F407VE、G474RC、H743ZI 的 Standard 内部 ADC、只读线程快照和周期�
 ## R1-D20 · 合并 104 个实板工况与构建基线
 
 D19e 三板的 jobs、partition 和 timer 九项完成。当前每块板有 15 个 Protected 工况，Standard 依次为 19、20、20 个。100 个工况的输入、工具链及制品与实板运行一致。F407VE 与 G474RC 各两个 compact 和 latency 仅按同制品复用。40 个检查点文件保存了 298 个通过和 8 个历史失败。独立核对 tests/acceptance/validation/firmware.json 的 104 个配置与证据，未串接断电前后时长，未改变芯片保护。
+
+## R1-E6 · 分别记录主机、模型、示例与补充功能检查
+
+Rust 全功能工作区 261 项通过，无忽略，Clippy 零告警。A26 在独立历史树按原版复核。tests/acceptance/host_evidence.py 按时间保留失败记录和后续结果，核对 40 个已完成的命令和结构化附件。新增 scripts/check-runtime.py 的外围接口、IPC、时限、轨迹四组 22 项，列表和语法已检查，执行另记。换目录重建 8 个镜像的 ELF、工具链、配置和用量一致，命令清单包含绝对路径，原严格摘要检查失败，须另行处理。
