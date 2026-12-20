@@ -163,6 +163,12 @@ impl Context {
             let frame = self.sp as *mut u32;
             #[cfg(any(ss_mpu, ss_dynamic, ss_lifecycle))]
             {
+                // MPU boot verifies 32-byte stack granularity. The 256-byte
+                // idle stack follows the aligned application storage. Preserve
+                // the same byte pattern while exposing word alignment to EABI.
+                #[cfg(ss_mpu)]
+                core::ptr::write_bytes(low as *mut u32, 0xa5, size / 4);
+                #[cfg(not(ss_mpu))]
                 core::ptr::write_bytes(low as *mut u8, 0xa5, size);
                 core::ptr::write_bytes(frame, 0, BOOT_FRAME);
             }

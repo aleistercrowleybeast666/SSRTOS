@@ -325,9 +325,9 @@ impl Runtime {
         #[cfg(ss_mpu)]
         unsafe {
             core::ptr::write_bytes(
-                REGIONS[index].data.base as *mut u8,
+                REGIONS[index].data.base as *mut u32,
                 0,
-                self.attrs[index].wipe_bytes() as usize,
+                self.attrs[index].wipe_bytes() as usize / 4,
             );
         }
         MEMORY[index].restore();
