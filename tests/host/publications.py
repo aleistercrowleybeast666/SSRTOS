@@ -6,6 +6,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/hardware"))
 import adc_window
+import guard
+import records
 import swd
 
 
@@ -59,7 +61,19 @@ def main():
     damaged[9] = 0
     validated, = decode([new, *damaged, new])
     rejected(lambda: validate(validated), "unexpected job")
-    print("PASS retained split ADC record, stable publications and 16 rejection controls")
+    # Also exercise the four supervisor report widths and header layouts.
+    for words, scenario in ((guard.ACCESS_WORDS, 5), (guard.LIFECYCLE_WORDS, 6),
+                            (records.WORDS, 7), (guard.LIFECYCLE_WORDS + len(guard.DMA_FIELDS), 9)):
+        row = [0] * words
+        row[3] = row[7] = row[-1] = 25
+        row[6] = scenario
+        full = [25, *row, 25]
+        assert swd.stable_publications([[24, *row, 25], full], words) == [row]
+        row[-1] = 24
+        rejected(lambda: swd.stable_publications([[25, *row, 25]], words), "inconsistent report")
+        row[2] = 0x80000001
+        rejected(lambda: swd.stable_publications([[0, *row, 0]], words), "failure during")
+    print("PASS retained split ADC record, four supervisor layouts and 24 rejection controls")
 
 
 if __name__ == "__main__":

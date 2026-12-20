@@ -214,7 +214,7 @@ def address_of(elf, symbol, length, lo, hi):
 def stable_publications(rows, words):
     """Accept complete reports only between two equal, nonzero commit reads.
 
-    Layout for lock_recovery, stepped and adc_window. Word 2 is a sticky
+    Partition, lock, stepped and ADC reports. Word 2 is a sticky
     error. Word 7 is cleared before publishing and written last. Its copy
     at the tail and the raw round counter are independent integrity checks.
     """

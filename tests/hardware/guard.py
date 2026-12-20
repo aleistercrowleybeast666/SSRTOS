@@ -262,7 +262,10 @@ def observe_partition(serial, model, out, folder, image, ranges, case, seconds, 
         "bench_records": (records.WORDS, records.snapshots),
     }[case]
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", count * 4)
-    info, groups = swd.read_status(serial, model, address, count, seconds, ranges, folder, halt_check)
+    # All four reports use word 7 as the final commit and duplicate it
+    # in their last word. Reject a changing publication before decoding.
+    info, groups = swd.read_status(serial, model, address, count, seconds, ranges, folder, halt_check,
+                                   phase_scan=True, bracket_commit=True)
     if info["systick_load"] != BOARDS[model][4]:
         raise ValueError("expected 500 Hz SysTick")
     snapshots, raw = decoder(groups)
@@ -351,7 +354,7 @@ def replay(program, result, system):
     if "publication_checks" in result:
         groups = result["publication_checks"]
         expected = 2 if result["halted_for_snapshots"] else 32
-        if (scenario not in (10, 11, 12, 13, 14, 15) or not isinstance(groups, list) or len(groups) != 2
+        if (scenario not in (5, 6, 7, 9, 10, 11, 12, 13, 14, 15) or not isinstance(groups, list) or len(groups) != 2
                 or not all(isinstance(g, dict) and set(g) == {"attempts", "stable"}
                            and type(g["attempts"]) is type(g["stable"]) is int
                            and 0 < g["stable"] <= g["attempts"] == expected for g in groups)):
