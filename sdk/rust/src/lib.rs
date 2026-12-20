@@ -6,6 +6,7 @@ extern "C" {
     fn ss_kernel_time_now() -> u32;
     fn ss_kernel_job_complete() -> i32;
     fn ss_kernel_thread_budget(out: *mut Budget) -> i32;
+    fn ss_kernel_thread_meter(out: *mut Meter) -> i32;
     fn ss_kernel_time_sleep(ticks: u32) -> i32;
     fn ss_kernel_thread_yield() -> i32;
     fn ss_kernel_thread_id() -> u16;
@@ -107,6 +108,32 @@ pub struct Budget {
     pub thread_used_low: u32,
     pub app_used_low: u32,
 }
+/// Counts of settled intervals. The running interval is still open.
+#[derive(Debug, Clone, Copy, Default)]
+#[repr(C)]
+pub struct Meter {
+    pub counts_per_tick: u32,
+    pub thread_counts_low: u32,
+    pub thread_counts_high: u32,
+    pub app_counts_low: u32,
+    pub app_counts_high: u32,
+    pub thread_partial: u32,
+    pub app_partial: u32,
+    pub thread_intervals: u32,
+    pub app_intervals: u32,
+    pub thread_peak_excess: u32,
+    pub app_peak_excess: u32,
+    pub app_budget_irqs: u32,
+    pub app_peak_svc: u32,
+}
+
+pub fn meter() -> Result<Meter> {
+    let mut value = Meter::default();
+    // SAFETY: the kernel copies thirteen aligned words during this call.
+    checked(unsafe { ss_kernel_thread_meter(&mut value) })?;
+    Ok(value)
+}
+
 pub fn complete() -> Result {
     checked(unsafe { ss_kernel_job_complete() })
 }

@@ -22,7 +22,15 @@ ss_arch_vectors:
     .word 0, 0, 0, 0
 #endif
     .word SVC_Handler, DebugMon_Handler, 0, PendSV_Handler, SysTick_Handler
+#ifdef SS_CYCLE_BUDGET
+    .rept 50
+    .word ss_arch_irq
+    .endr
+    .word ss_budget_irq
+    .rept (SS_IRQ_COUNT - 51)
+#else
     .rept SS_IRQ_COUNT
+#endif
     .word ss_arch_irq
     .endr
 
@@ -207,6 +215,18 @@ SecureFault_Handler:
 fault_entry:
     bl ss_arch_fault
     b restore
+
+#ifdef SS_CYCLE_BUDGET
+.global ss_budget_irq
+.thumb_func
+ss_budget_irq:
+    cpsid i
+    push {r2,lr}
+    bl ss_arch_budget
+    pop {r2,lr}
+    cpsie i
+    bx lr
+#endif
 
 .global ss_arch_irq
 .thumb_func

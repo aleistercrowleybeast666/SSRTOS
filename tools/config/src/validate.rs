@@ -278,7 +278,7 @@ impl Project {
             ));
         }
         h.sdram_plan()?;
-        if protected && (!chip.protected || !chip.mpu) {
+        if protected && (!chip.protected || !chip.mpu || chip.budget_timer().is_none()) {
             return Err(error(
                 "SS407",
                 "mode",
@@ -289,12 +289,30 @@ impl Project {
                 },
             ));
         }
+        if protected && k.tickless {
+            return Err(error(
+                "SS407",
+                "kernel.tickless",
+                "Protected requires a periodic window clock independent of the budget compare",
+            ));
+        }
         let mut dma = BTreeSet::new();
         let mut pins = BTreeSet::new();
         let mut names = BTreeSet::new();
         let mut irqs = BTreeSet::new();
         for (i, d) in h.devices.iter().enumerate() {
             let field = format!("devices[{i}]");
+            if protected
+                && chip
+                    .budget_timer()
+                    .is_some_and(|(name, irq)| d.name == name || d.irq == Some(irq))
+            {
+                return Err(error(
+                    "SS205",
+                    field,
+                    "Protected reserves TIM5 and IRQ 50 for the budget interrupt",
+                ));
+            }
             if !identifier(&d.name) || !names.insert(&d.name) || d.name == "SysTick" {
                 return Err(error(
                     "SS204",

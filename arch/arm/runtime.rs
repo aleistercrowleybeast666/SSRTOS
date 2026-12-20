@@ -22,6 +22,7 @@ mod dynamic;
 mod inspection;
 #[cfg(any(
     ss_driver,
+    ss_cycle_budget,
     ss_cache,
     ss_cycles,
     ss_job_trace,
@@ -36,6 +37,8 @@ mod job_trace;
 mod mpu;
 #[cfg(ss_cycles)]
 mod profile;
+#[cfg(ss_cycle_budget)]
+mod quota;
 #[cfg(ss_service)]
 mod services;
 #[cfg(ss_time)]
@@ -229,6 +232,8 @@ struct Runtime {
     faults: ss_kernel::protection::FaultLog<8>,
     #[cfg(ss_time)]
     time: timing::Timing,
+    #[cfg(ss_cycle_budget)]
+    quota: quota::Quota,
     #[cfg(ss_tickless)]
     armed: u32,
     #[cfg(ss_driver)]
@@ -251,6 +256,8 @@ static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     faults: ss_kernel::protection::FaultLog::new(),
     #[cfg(ss_time)]
     time: timing::Timing::new(),
+    #[cfg(ss_cycle_budget)]
+    quota: quota::Quota::new(),
     #[cfg(ss_tickless)]
     armed: 1,
     #[cfg(ss_driver)]
@@ -373,7 +380,10 @@ impl Runtime {
         }
         #[cfg(ss_mpu)]
         {
-            (u64::from(c.exception_return) << 32) | c.sp as u64
+            let restore = (u64::from(c.exception_return) << 32) | c.sp as u64;
+            #[cfg(ss_cycle_budget)]
+            self.begin_interval(next);
+            restore
         }
         #[cfg(not(ss_mpu))]
         {
@@ -468,6 +478,10 @@ impl Runtime {
             120 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_time)]
             64..=65 => return self.time_call(frame, op, a),
+            #[cfg(ss_cycle_budget)]
+            66 => return self.meter_call(frame, a),
+            #[cfg(all(ss_time, not(ss_cycle_budget)))]
+            66 => return Err(SsResult::Unsupported),
             #[cfg(ss_mpu)]
             60..=61 => return self.mpu_call(frame, op, a, b),
             #[cfg(ss_simulation)]
@@ -516,6 +530,8 @@ extern "C" fn ss_arch_init() {
     if driver::init().is_err() {
         fatal(0x801);
     }
+    #[cfg(ss_cycle_budget)]
+    quota::init();
     let stack_start = unsafe { core::ptr::addr_of_mut!((*STACKS.0.get()).0) as usize };
     #[cfg(not(ss_mpu))]
     let mut base = stack_start;
@@ -560,6 +576,8 @@ extern "C" fn ss_arch_first() -> Restore {
     let sp = rt.choose();
     #[cfg(ss_compact_stack)]
     check_exception_stack();
+    #[cfg(ss_cycle_budget)]
+    rt.quota.epoch();
     write(SYSTICK, 7);
     #[cfg(ss_job_trace)]
     job_trace::dispatched(rt.actual, rt.core.now());
@@ -585,6 +603,8 @@ extern "C" fn ss_arch_switch(sp: usize, #[cfg(ss_mpu)] exc: u32) -> Restore {
         let c = &mut rt.saved[rt.actual];
         c.peak = c.peak.max(c.high.saturating_sub(sp));
     }
+    #[cfg(ss_cycle_budget)]
+    rt.end_interval();
     let next = rt.choose();
     #[cfg(ss_cycles)]
     profile::switched(before.0, before.1, rt.actual);
@@ -596,6 +616,8 @@ extern "C" fn ss_arch_switch(sp: usize, #[cfg(ss_mpu)] exc: u32) -> Restore {
 }
 #[no_mangle]
 extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> Restore {
+    #[cfg(ss_cycle_budget)]
+    let entry = quota::stamp();
     let rt = unsafe { &mut *RUNTIME.0.get() };
     if !rt.saved[rt.actual].check(psp, exc) {
         #[cfg(ss_mpu)]
@@ -630,6 +652,8 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> Restore {
         profile::syscall(before, rt.actual, op, arg);
     }
     write(psp, r.unwrap_or_else(|e| e as u32));
+    #[cfg(ss_cycle_budget)]
+    rt.quota.svc(rt.actual, entry);
     0
 }
 #[no_mangle]
@@ -641,6 +665,11 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
     #[cfg(ss_schedule_trace)]
     let sample = dispatch_trace::entry();
     let rt = unsafe { &mut *RUNTIME.0.get() };
+    #[cfg(ss_cycle_budget)]
+    let due = {
+        rt.end_interval();
+        rt.periods_due()
+    };
     #[cfg(ss_tickless)]
     let dt = {
         let step = rt.armed;
@@ -653,44 +682,62 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
     };
     #[cfg(not(ss_tickless))]
     let dt = 1;
-    #[cfg(ss_ports)]
-    rt.apps.advance(dt);
-    #[cfg(ss_service)]
-    rt.service_tick(dt);
-    #[cfg(ss_time)]
-    if rt
-        .charge(
-            dt,
-            #[cfg(ss_schedule_trace)]
-            sample,
-        )
-        .is_err()
+    #[cfg(ss_cycle_budget)]
+    for _ in 0..due {
+        #[cfg(ss_ports)]
+        rt.apps.advance(dt);
+        #[cfg(ss_service)]
+        rt.service_tick(dt);
+        rt.replenish();
+        if rt.core.advance(dt).is_err() {
+            fatal(0x103);
+        }
+        #[cfg(ss_dma)]
+        rt.dma_tick();
+        #[cfg(ss_sd_read)]
+        rt.sd_tick();
+    }
+    #[cfg(not(ss_cycle_budget))]
     {
-        fatal(0x522);
+        #[cfg(ss_ports)]
+        rt.apps.advance(dt);
+        #[cfg(ss_service)]
+        rt.service_tick(dt);
+        #[cfg(ss_time)]
+        if rt
+            .charge(
+                dt,
+                #[cfg(ss_schedule_trace)]
+                sample,
+            )
+            .is_err()
+        {
+            fatal(0x522);
+        }
+        #[cfg(ss_direct_tick)]
+        {
+            let Ok(dispatch) = rt.core.advance_with_events(dt) else {
+                fatal(0x103);
+            };
+            // Never clear a pending PendSV. Validate the entire context reserve
+            // even on a plain exception return, just as a PendSV would do.
+            if !dispatch && exc & 12 == 12 && rt.saved[rt.actual].check(psp, exc) {
+                return;
+            }
+        }
+        #[cfg(not(ss_direct_tick))]
+        if rt.core.advance(dt).is_err() {
+            fatal(0x103);
+        }
+        #[cfg(ss_dma)]
+        rt.dma_tick();
+        #[cfg(ss_sd_read)]
+        rt.sd_tick();
     }
     #[cfg(all(ss_cycles, ss_time))]
     if rt.time.exhausted.is_some() {
         profile::exhausted(rt.actual, before);
     }
-    #[cfg(ss_direct_tick)]
-    {
-        let Ok(dispatch) = rt.core.advance_with_events(dt) else {
-            fatal(0x103);
-        };
-        // Never clear a pending PendSV. Validate the entire context reserve
-        // even on a plain exception return, just as a PendSV would do.
-        if !dispatch && exc & 12 == 12 && rt.saved[rt.actual].check(psp, exc) {
-            return;
-        }
-    }
-    #[cfg(not(ss_direct_tick))]
-    if rt.core.advance(dt).is_err() {
-        fatal(0x103);
-    }
-    #[cfg(ss_dma)]
-    rt.dma_tick();
-    #[cfg(ss_sd_read)]
-    rt.sd_tick();
     schedule();
     #[cfg(ss_cycles)]
     profile::tick_return(before);

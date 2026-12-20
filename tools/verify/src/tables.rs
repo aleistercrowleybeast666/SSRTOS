@@ -45,7 +45,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (!s.connections.is_empty(), 40, 44),
         (lifecycle(p), 48, 53),
         (s.kernel.mpu, 60, 61),
-        (timed(p), 64, 65),
+        (timed(p), 64, 66),
         (selected(IpcKind::Pool), 70, 74),
         (driver(p), 80, 95),
         (p.hardware.devices.iter().any(|d| d.dma.is_some()), 96, 97),

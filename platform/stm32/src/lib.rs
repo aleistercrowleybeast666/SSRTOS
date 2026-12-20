@@ -2,6 +2,7 @@
 //! transaction sequences can be checked on a host register model.
 #![no_std]
 #![forbid(unsafe_code)]
+pub mod budget;
 mod bus_v1;
 mod dma;
 pub mod f103;

@@ -312,6 +312,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (apps::lifecycle(&self.p), "ss_lifecycle"),
                 (apps::ports(&self.p), "ss_ports"),
                 (super::gen::timed(&self.p), "ss_time"),
+                (
+                    !self.sim && self.p.system.mode == Mode::Protected,
+                    "ss_cycle_budget",
+                ),
                 (self.p.system.kernel.tickless, "ss_tickless"),
                 (!self.sim && self.p.system.kernel.cycle_trace, "ss_cycles"),
                 (self.p.system.kernel.schedule_trace, "ss_schedule_trace"),
@@ -451,6 +455,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             if super::gen::timed(&self.p) {
                 a.push("-DSS_TIME".into());
+                if !self.sim && self.p.system.mode == Mode::Protected {
+                    a.push("-DSS_CYCLE_BUDGET".into());
+                }
             }
             if apps::ports(&self.p) {
                 a.push("-DSS_PORTS".into());
@@ -517,7 +524,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             self.rust("ss_arm", &root.join("arch/arm/lib.rs"), &["ss_core"], false)?;
             rust_deps.push("ss_arm".into());
         }
-        if super::gen::drivers(&self.p) {
+        if super::gen::drivers(&self.p) || (!self.sim && self.p.system.mode == Mode::Protected) {
             self.rust(
                 "ss_driver",
                 &root.join("driver/src/lib.rs"),

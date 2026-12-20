@@ -44,6 +44,7 @@ impl Runtime {
 
     /// Tick-sampled accounting, including time spent in the interrupted
     /// thread's system calls. This does not establish a physical stop bound.
+    #[cfg(not(ss_cycle_budget))]
     pub(super) fn charge(
         &mut self,
         dt: Tick,

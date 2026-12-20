@@ -3,6 +3,8 @@
 use ss_core::{Ss, SsResult, Tick, MAX_INTERVAL};
 #[path = "meter.rs"]
 pub mod meter;
+#[path = "wall.rs"]
+pub mod wall;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Policy {

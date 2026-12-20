@@ -25,6 +25,7 @@
 |ss_kernel_thread_yield()|移到同优先级尾部|是|本线程，O(1)|
 |ss_kernel_thread_id()|返回 0 起的构建期 ID|否|本线程，O(1)|
 |ss_kernel_job_complete()|仅周期线程。完成本次任务并等待下次释放，非法状态 STATE|是|本线程，提交 O(1)|
+|ss_kernel_thread_meter(out)|栈上 SsMeter，读本线程与应用已结算的累计计数、余量、超额峰值、中断次数及 SVC 处理峰值。限物理 Protected，其他启用时间服务的 ARM 配置返回 UNSUPPORTED|否|本线程，O(1)|
 |ss_kernel_thread_budget(out)|读本线程及应用剩余预算与失约，输出须为栈上 SsBudget|否|本线程，O(1)|
 |ss_kernel_fault_read(age,out)|0 为最新记录。空槽 EMPTY，非法序号 INVALID，栈上输出无效 DENIED|否|本应用或监督者，O(1)|
 |ss_driver_device_check(device,rights,first,last)|按当前身份查询闭区间授权，未匹配 DENIED。查询不授予额外权限|否|本应用，O(授权条目数)|

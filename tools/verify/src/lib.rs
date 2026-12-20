@@ -115,6 +115,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 11 => "SVC_Handler",
                 14 => "PendSV_Handler",
                 15 => "SysTick_Handler",
+                66 if protected && !sim => "ss_budget_irq",
                 16.. => "ss_arch_irq",
                 _ => continue,
             };
@@ -446,7 +447,23 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         allocated <= hw.ram_bytes && private_ram <= main.ram,
         "total physical memory",
     )?;
+    let timing = if protected && !sim {
+        check(
+            chip.budget_timer().is_some(),
+            "missing physical budget clock",
+        )?;
+        main.check_entry(main.symbol("ss_arch_budget")? | 1)?;
+        json!({"source":"TIM5_CH1","unit_counts":hw.cpu_hz/s.kernel.tick_hz,
+            "irq":50,"billing":"dispatch intervals","hardware_status":"UNKNOWN",
+            "forced_compare_vector":true,"proven_stop_bound":null})
+    } else if tables::timed(&p) {
+        json!({"source":"SysTick","billing":"tick sampling","hardware_status":"N/A",
+            "forced_compare_vector":false,"proven_stop_bound":null})
+    } else {
+        serde_json::Value::Null
+    };
     Ok(json!({
+        "time_enforcement": timing,
         "outcome":"IMAGE_CONSISTENT","configuration_sha256":hash(&serde_json::to_vec(&p)?),
         "elf_sha256":hash(&bytes),"bin_sha256":hash(&bin),"hex_sha256":hash(hex_file.as_bytes()),
         "entry":main.entry,"cpu":chip.cpu,"fpu":chip.fpu,"interrupts":chip.irq_count,"segments":main.spans,"applications":app_rows,

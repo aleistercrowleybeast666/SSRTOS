@@ -247,6 +247,13 @@ pub struct Mapping {
     pub ram: u32,
 }
 impl Chip {
+    /// A declared, privileged compare source, never a CPU proxy.
+    pub fn budget_timer(&self) -> Option<(&'static str, u16)> {
+        match self.driver {
+            "f407" | "g474" | "h743" if self.irq_count > 50 => Some(("TIM5", 50)),
+            _ => None,
+        }
+    }
     pub fn cores(&self) -> u8 {
         match self.driver {
             "rvvirt" | "esp32s3" => 2,

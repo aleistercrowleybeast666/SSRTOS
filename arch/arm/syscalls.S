@@ -272,6 +272,11 @@ ss_kernel_job_complete:
 ss_kernel_thread_budget:
     ss_call 65
     bx lr
+.global ss_kernel_thread_meter
+.thumb_func
+ss_kernel_thread_meter:
+    ss_call 66
+    bx lr
 #endif
 
 #ifdef SS_POOL
