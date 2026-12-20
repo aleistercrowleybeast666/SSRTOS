@@ -53,6 +53,7 @@ def smoke(archive, desktop, extension):
         invoke("python", sdk/"tests/host/cli_help.py", "--cli", tools/"ss.exe")
         invoke("python", sdk/"tools/vscode/sdk_docs.py", "--check", "--vsix", tools/kit.VSIX)
         invoke("python", sdk/"tests/performance/review.py", "--check")
+        invoke("python", sdk/"tests/performance/example_report.py", "--check")
         print("PASS offline review rebuilt from archived evidence", flush=True)
         for name in ("minimal", "control_loop", "services", "telemetry", "firmware_check"):
             folder = work / "用户工程 with space" / ("Check_" + name)

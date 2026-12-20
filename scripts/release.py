@@ -29,6 +29,7 @@ REQUIRED = {"dist/" + f for f in BINARIES + STUDIO + (VSIX,)} | {
     "docs/WINDOWS.md", "notices/rust/COPYRIGHT-library.html",
     "docs/REVIEW.md", "docs/REVIEW.html", "tests/performance/review.py",
     "examples/control_loop/system.toml", "examples/services/system.toml",
+    "docs/EXAMPLE_RESULTS.md", "tests/performance/results/examples.json", "tests/performance/example_report.py",
 }
 
 

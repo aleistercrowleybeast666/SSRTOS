@@ -1,6 +1,6 @@
 # SSRTOS 示例工程
 
-每个子目录都是独立工程。先在仓库根目录执行 `. .\scripts\env.ps1` 和 `cargo build --locked -p ss-cli`。`ss catalog` 输出供 Studio 与 VS Code 共用的模板列表。下列示例没有输出实际电机控制信号。
+从[构建与仿真清单](../docs/EXAMPLE_RESULTS.md)可按模板查阅目标芯片、Flash、RAM 和仿真范围。每个子目录都是独立工程。先在仓库根目录执行 `. .\scripts\env.ps1` 和 `cargo build --locked -p ss-cli`。`ss catalog` 输出供 Studio 与 VS Code 共用的模板列表。下列示例没有输出实际电机控制信号。
 
 ```powershell
 ss new "D:\Projects\Learning SSRTOS\FirstPipeline" ipc
@@ -36,7 +36,8 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | [telemetry](telemetry) | recorder.rs | Rust 定长采样、UDP 内存回环、FAT16 追加与重新挂载，无外设 |
 | [rust_console](rust_console) | console.rs、sensor.c | Rust 串口控制台监督 C 应用，检查命令、资源权限、重启和日志 |
 | [shell](shell) | system.toml | USART2 控制台、应用命令、日志、参数、工作队列、静态文件和生命周期 |
-| [incremental](incremental) | system.toml | 变更源应用头文件，比较依赖闭包、独立镜像和全局检查 |
+| [observer](observer/README.md) | observer.c、load.rs | 三应用四线程的 SSD1 无串口调试快照，观察运行状态与故障记录 |
+| [partition](partition/README.md) | first.c、second.c | 故意不提交作业完成，检查时间分区、供给耗尽和调度记录 |
 
 `bus` 的投递掩码对应 `[[connections]]` 声明顺序。第二次写入的 `delivered = 3` 表示直连状态和工作队列成功，`failed = 4` 对应已满的归档队列。应用收到 `SS_PARTIAL` 时直接重试整个扇出会导致重复处理。实例通过 RPC 在独立通道上读取总和 42。
 
@@ -46,9 +47,17 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 
 [f103](f103)、[g474](g474) 和 [h743](h743) 提供 STM32 移植参考，配合 [硬件测试](../tests/hardware) 和 [架构仿真](../tests/simulation) 使用。[amp](amp) 是双核 RV32 virt 实验工程。[esp32c3](esp32c3) 和 [esp32s3](esp32s3) 的仿真入口同时执行 RAM 与 ROM 启动。参见 [多核说明](../docs/MULTICORE.md)。
 
+| 实物模板 | 入口 | 验收范围 |
+| --- | --- | --- |
+| [f103_adc](f103_adc/README.md) | reference.c | F103C8 内部参考电压通道，交叉构建与权限检查 |
+| [sd_read](sd_read/README.md) | card.c | F407VE 读取 SD 卡第零扇区，需实卡 |
+| [sd_fat](sd_fat/README.md) | reader.rs | H743 的 Rust 应用只读打开 FAT 文件 STATUS.TXT，需实卡 |
+
 ## Protected 开发工程
 
-四个工程都不依赖外部引脚。正式 `ss build` 保持拒绝。开发镜像始终带 `PROTECTED_DEV_UNVERIFIED`。故障注入和结束调用仅在 `ss test` 的条件编译分支中。普通开发镜像只做有限工作和周期让出。
+以下六个工程使用 `--protected-dev`。正式 `ss build` 保持拒绝。开发镜像始终带 `PROTECTED_DEV_UNVERIFIED`。内存、设备、恢复和时限四个模板仅在仿真分支注入测试故障。
+
+**上板前注意**　`protected_access` 的目标镜像也会主动触发一次 UsageFault，以检查所属应用停止后其他应用是否继续运行。仅在隔离台架上使用。
 
 ```powershell
 ss new D:\Projects\Isolation protected_memory
@@ -58,8 +67,10 @@ ss test D:\Projects\Isolation --protected-dev
 ss verify D:\Projects\Isolation --simulation --protected-dev
 ```
 
-| 模板 | CPU 异常数 | 应用自检 |
+| 模板 | 预期 CPU 异常数 | 验收要点 |
 | --- | ---: | --- |
+| [incremental](incremental) | — | 变更源应用头文件，比较依赖闭包、独立镜像和全局检查。内置仿真只检查启动 |
+| [protected_access](protected_access/README.md) | 1 | 检查通信拒绝和审计，触发故障后继续核对发布者与监督者进度 |
 | [protected_memory](protected_memory) | 4 | 读取内核和其他分区、Rust 边界检查进入 panic、递归小栈帧触碰保护区，逐项核对异常并检查两帧心跳 |
 | [protected_device](protected_device) | 1 | 拒绝未授权 SVC 与越权端点，拒绝直接读 TIM2_CNT，授权的 API 继续工作 |
 | [protected_recovery](protected_recovery) | 3 | 持锁故障、私有队列清理、data/bss 重装、输出失效、停止重启风暴和两帧独立心跳 |
