@@ -29,7 +29,24 @@ permissions = [{device="ADC3", rights=["read"], first=19, last=19}]
 
 应用使用 `ss_driver_adc_read(SS_DEVICE_ADC3, 19, &sample)` 或 Rust 设备句柄的 `adc(19)`。检查返回值后再使用结果。F407 与 G474 上若同时使用外部模拟输入，应另列引脚映射和对应通道的授权。验证器会逐个检查闭区间中每个通道。未启用的实例、未分配的通道、跨过空洞或加入写权限会被拒绝。H743 当前只开放 ADC3 内部参考。
 
-驱动在复位 HSI 频率下使用长采样时间。F407 检查 STRT、EOC 与 OVR。G474、H743 使用稳压器启动等待、单端校准及就绪检查。H743 还按芯片版本决定 BOOST 设置，见 [ST H7 校准和时钟处理](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_adc.c#L3707-L3736)。转换轮询有迭代上限，忙、超时或溢出时应用收到错误。同步 SVC 会占用异常处理时间，必须在响应时间分析中计入。布局和配置复核不能证明模拟外设可用。
+驱动在复位 HSI 频率下使用长采样时间。F407 检查 STRT、EOC 与 OVR。G474、H743 使用稳压器启动等待、单端校准及就绪检查。H743 还按芯片版本决定 BOOST 设置，见 [ST H7 校准和时钟处理](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_adc.c#L3707-L3736)。布局和配置复核不能证明模拟外设可用。
+
+## 同步与分步采样
+
+Standard 默认保留同步读取。一次 SVC 最多轮询 EOC 2048 次，须将整个临界区计入响应时间分析。配置 `settings = { init=1, vrefint=1, stepped=1 }` 可切换到分步读取。Protected 对已启用的 ADC 自动选用分步读取，拒绝 `stepped=0`。分步读取要求周期 tick 和设备授权检查。两种模式使用同一个 C / Rust 接口，只有成功才更新样本。
+
+1. 第一次调用提交一次转换，返回 `SS_WOULD_BLOCK`。同一线程用相同的设备和通道重试，每次重新检查授权和当前线程栈上的输出地址。每次只取一次硬件状态，未完成时返回 `SS_WOULD_BLOCK`。应用应及时重试，可以在两次调用之间处理其他工作。
+2. 收到 `SS_OK` 后才使用 12 位样本。硬件报告溢出时返回 `SS_OVERFLOW`。另一个线程或不同通道不能接收在途结果，返回 `SS_BUSY`。越权通道始终返回 `SS_DENIED`。
+3. 超时为 `ceil(tick_hz / 1000) + 1` 个 tick，500 Hz 时为 2 tick。每个配置线程有独立的超时回执，须用原通道取走 `SS_TIMEOUT` 后才能切换通道。线程退出、应用停止或重启会清理对应请求和回执。
+4. 超时或撤销后，控制器保留在丢弃状态。下一个获准请求先检查旧转换，未完成时返回 `SS_BUSY`，已完成时先丢弃旧值，再开启新的转换。若硬件永久无法完成，需要平台维护或复位。此规则仅用于无 DMA、无中断、无外部触发、无应用内存目标的单次输入。不能用来授权回收 DMA 内存。
+
+[主机状态机](../driver/src/adc.rs)、[STM32 寄存器处理](../platform/stm32/src/adc.rs)和[ARM 入口](../arch/arm/driver/adc.rs)分别处理线程归属、控制器状态与用户地址。另见[驱动临界区审查](DRIVER_TIMING.md)。
+
+## Protected 内部采样台架
+
+运行 `python tests/host/adc_window.py --matrix` 会在临时目录构建三种双应用镜像和一个 F103 Standard 分步镜像，检查编译参数，并用合成数据检查报告拒绝逻辑。设备复核脚本不会自动连接硬件。
+
+[台架工程](../tests/hardware/stand/adc_window)使用 500 Hz tick，40 tick 一帧，两个应用各占 20 tick。worker 每帧验证一个内部参考值，故意放弃下一次转换，在下一帧验证超时及新样本。同时使能纯内部定时器比较，检查前帧比较和溢出标志、停机后计数和重新配置。supervisor 验证六字队列、任务进度和没有授权时的拒绝。采集至少等到两帧完成。两组一致的 SWD 快照应有递增帧号，超时和计时器检查次数均为已完成帧数减一。完整验收条件见[解码器](../tests/hardware/adc_window.py)。900..3200 是原始码的筛选区间，不能推导电源精度或外部通道校准结论。
 
 ## 复现
 

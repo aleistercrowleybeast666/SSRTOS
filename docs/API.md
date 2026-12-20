@@ -140,7 +140,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |timer_reset|设备 ID，停表并恢复配置周期、清零脉宽和状态|独占 reset，端点 0，有界轮询|
 |timer_query|设备 ID、SsTimerField、u32 输出。读取周期、脉宽、运行、比较或回绕标志|内部比较，read 端点 0，立即|
 |timer_read / pwm_write|计数指针或通道和脉宽（µs）|读或写，立即|
-|adc_read / dac_write|通道，读出或写入原始 12 位值|读轮询或写立即|
+|adc_read / dac_write|通道，读出或写入原始 12 位值|Protected 或 stepped=1 时 ADC 首次及未就绪返回 WOULD_BLOCK，同线程同通道重试。其余 ADC 同步，DAC 写立即|
 |flash_read|物理字节地址，值指针，4 字节整体须在授权范围内|读，立即|
 |qspi_identify|索引 0 返回 JEDEC ID，1 到 64 读 SFDP 小端字。只允许 H743 QUADSPI，输出为对齐 u32|read，按索引授权，有界轮询|
 |fdcan_send_try|11 位 ID、当前栈数据指针与合法 FD 长度。提交到发送队列，满时 WOULD_BLOCK|write，立即，复制至多 64 B|
@@ -154,7 +154,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 
 [分步总线与连续接收](STEPPED_IO.md)说明配置、接线及使用限制。分步模式下旧 SPI、I²C 同步调用对相应设备返回 UNSUPPORTED。每笔分步事务要求 1 到 tick_hz 个 tick 的超时，应用负责及时轮询。
 
-DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，发起线程取走结果后可再次发起，配置 notify 的线程还收到 bit31。线程退出清理自己的事务，暂停保存结果，停止或重启整应用才清理其全部事务。无法确认硬件停机时隔离缓冲区并拒绝复用。完成指 DMA 读完缓冲区，串口移位寄存器仍可能在发送。
+[设备等待点](DRIVER_TIMING.md)说明 ADC 超时回执、定时器锁存与 DMA 停止条件。DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，发起线程取走结果后可再次发起，配置 notify 的线程还收到 bit31。线程退出清理自己的事务，暂停保存结果，停止或重启整应用才清理其全部事务。无法确认硬件停机时隔离缓冲区并拒绝复用。完成指 DMA 读完缓冲区，串口移位寄存器仍可能在发送。
 
 ## 系统服务
 

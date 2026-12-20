@@ -18,7 +18,7 @@
 
 外设访问由已生成的 SS_DEVICE_ 常量和 Rust HANDLE_ 句柄标识。first 与 last 为含端点范围。串口和计时器使用 0，SPI 为片选号，GPIO 为端口内引脚号，I2C 为裸 7 位地址，CAN 为标准 ID，ADC、PWM 和 DAC 为通道号。Flash 必须覆盖整个读取长度。管理、配置和复位权限需要独占。同一设备的非阻塞调用在单核异常临界区内串行化。读写和配置权分开，普通应用没有直接重设外设的 API。
 
-分步 SPI、I²C 和中断接收的 C/Rust 接口、适用芯片、时间影响、复位与隔离规则见[事务契约](STEPPED_IO.md)。
+分步 SPI、I²C 和中断接收的 C/Rust 接口、适用芯片、时间影响、复位与隔离规则见[事务契约](STEPPED_IO.md)。ADC 分步采样和其余控制器等待条件见[同步等待审查](DRIVER_TIMING.md)。
 
 ## 外部器件
 
@@ -26,7 +26,7 @@
 
 参考 [ST RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f4xx-reference-manual-stmicroelectronics.pdf) 及 [CMSIS Device F4 v2.6.10](https://github.com/STMicroelectronics/cmsis-device-f4/blob/v2.6.10/Include/stm32f407xx.h) 核对寄存器。未链接厂商 HAL 或 RTOS。USB、Ethernet、外部存储器的通用读写和 SD 卡写入尚未适配。
 
-### H743 QUADSPI 识别
+### H743 Standard QUADSPI 识别
 
 在硬件配置中选择 [QUADSPI 的六根 Bank 1 引脚](../tests/hardware/stand/qspi.hw.toml)，只分配 read。应用通过 `ss_driver_qspi_identify(id, index, &word)` 或 Rust `Device::qspi_identify` 读取。索引 0 为 JEDEC ID，厂家代码位于 23..16。1 至 64 对应 SFDP 参数表的前 64 个小端字。独立检查器核对 AF、权限和 SVC 120，内核运行时核对应用栈输出。没有任意指令接口或用户区读写。测试边界见[实板说明](../tests/hardware/README.md)。
 

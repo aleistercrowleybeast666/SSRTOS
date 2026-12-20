@@ -24,7 +24,7 @@ permissions = [
 
 ## 调用约定
 
-头文件为 [ss_driver.h](../sdk/c/include/ss_driver.h)，Rust 使用 [Device](../sdk/rust/src/lib.rs)。下表省略首个设备 ID。所有调用限线程，不阻塞、不主动触发调度，外设事务在驱动临界区串行执行。检查授权最坏扫描 `G` 项，寄存器工作量有界。更新等待最多读取 2048 次状态寄存器，此上限是轮询次数。没有推算硬件时间界。
+头文件为 [ss_driver.h](../sdk/c/include/ss_driver.h)，Rust 使用 [Device](../sdk/rust/src/lib.rs)。下表省略首个设备 ID。所有调用限线程，不阻塞、不主动触发调度，外设事务在驱动临界区串行执行。检查授权最坏扫描 `G` 项，寄存器工作量有界。更新锁存的等待点在 Protected 最多读取 32 次 UIF，在 Standard 最多读取 2048 次。次数是软件放弃等待的阈值。硬件能否在该阈值内确认依赖具体时钟与负载，详见[同步等待审查](DRIVER_TIMING.md)。
 
 |C 接口|Rust 方法|权利与端点|行为|
 |---|---|---|---|
