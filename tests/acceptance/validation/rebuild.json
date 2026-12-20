@@ -1,0 +1,350 @@
+{
+  "hardware": "N/A",
+  "index": "877114d6568f4f576d19ffbf1c30a0cb02847ac23c5ff375e8a6ebefa9e66ad5",
+  "runs": {
+    "f407ve-compact": {
+      "build": {
+        "config": "023a6a2bcfc342fb6438168c588b47213805c196ebb26873ca5d7d1045a8056e",
+        "elf": "a1741a11bd0d2c2cc5dc8176ae4f5f3e7da356536c19d1178d53dc8435c83135",
+        "image": {
+          "cache": {
+            "compiled": false,
+            "data_requested": false,
+            "hardware_status": "UNKNOWN",
+            "instruction_requested": false
+          },
+          "flash": 3744,
+          "ram": 8152,
+          "timer": null
+        },
+        "mode": "Standard",
+        "project": {
+          "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+          "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+          "system.toml": "220138b8b2ef116e240b2ebb0a6810c6549d52eb90d27386698ff1783e69461a"
+        },
+        "source": {
+          "commands": "acce2a602e1a9fb863ef7105a344bf13428e225fd2bf290b00e3ac47403843df",
+          "inputs": "fb6cc135334b59827a164c3752792d5c72f9c532fe5174c33d2dbcbbcf97d1e1",
+          "kernel": "62be9432798e84c7c5c40d5b4218fe5231866d7bdcbde4181706346239a8e33b",
+          "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+        }
+      },
+      "classification": "roots_changed",
+      "commands": {
+        "canonical": "60fe969ee4d60b2790982f07bb2d538c0e6df744cf83362793ea7864a09041c1",
+        "raw": "acce2a602e1a9fb863ef7105a344bf13428e225fd2bf290b00e3ac47403843df",
+        "row": "cfdf0c5149c33d004a9255f9385db2e0bc71ec5d6275fce8cdd4b69259d88444",
+        "rows": 10,
+        "substitutions": 16
+      },
+      "verified": true
+    },
+    "f407ve-latency": {
+      "build": {
+        "config": "e95976221e64b65660f07a065e6b99c8c39626c0905c8862262777ef19ffe9b9",
+        "elf": "9306c52dd841c028060a1a292285c7798f5298edab85e8ecef644c71170fb245",
+        "image": {
+          "cache": {
+            "compiled": false,
+            "data_requested": false,
+            "hardware_status": "UNKNOWN",
+            "instruction_requested": false
+          },
+          "flash": 3664,
+          "ram": 10712,
+          "timer": null
+        },
+        "mode": "Standard",
+        "project": {
+          "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+          "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+          "system.toml": "8b7964b9f7955a2b4ea4a409b1b1e29067d7d8c363c983e8f7c1919968b6111b"
+        },
+        "source": {
+          "commands": "37a20710d93263b44747516dd90f583baba69076fa98576b66f03765fcb84656",
+          "inputs": "d446927a599dff9c7a4821109ac9e86403ab77c9823f9d6cfd98994fcb3f8be7",
+          "kernel": "2efccb07673ea7fb180350283432426aa1e6e1f6bb9e6a523487493cd263c33e",
+          "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+        }
+      },
+      "classification": "roots_changed",
+      "commands": {
+        "canonical": "661a1d49cc9d81bd88f7e0eddbc78592f79101836fc1db658ce28f080266b500",
+        "raw": "37a20710d93263b44747516dd90f583baba69076fa98576b66f03765fcb84656",
+        "row": "0239104bb631f8b78cc42b2cb8c032c44f16de809b32083878916a919a6b0086",
+        "rows": 10,
+        "substitutions": 16
+      },
+      "verified": true
+    },
+    "f407ve-lifecycle": {
+      "build": {
+        "config": "e99a4822d81375b7599a26fe8c919fd5c664ba944bb9afc098b9e96e510d839d",
+        "elf": "546973813055ee00cdd81552f81397e75a9adc3c0cd608f09de43e4c8adef671",
+        "image": {
+          "cache": {
+            "compiled": false,
+            "data_requested": false,
+            "hardware_status": "UNKNOWN",
+            "instruction_requested": false
+          },
+          "flash": 66230,
+          "ram": 50416,
+          "timer": {
+            "billing": "dispatch intervals",
+            "forced_compare_vector": true,
+            "hardware_status": "UNKNOWN",
+            "irq": 50,
+            "proven_stop_bound": null,
+            "source": "TIM5_CH1",
+            "unit_counts": 32000
+          }
+        },
+        "mode": "Protected",
+        "project": {
+          "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+          "stand_plan.h": "ea8e78e59ef726c5ce3cb53ed2cdb23d93301e3468b51b080bd3d3a4d2e6a242",
+          "supervisor.c": "193d4d12ba4cfed2e28a1e3ba89767efdc7e43c92f1b4752d4447da4754862fc",
+          "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+          "worker.c": "6bd465a09365b193e656ab89a9ec1bf293cfbb0fc034e00b7744b9093b362111"
+        },
+        "source": {
+          "commands": "7b4f93a4b462f6c67058a1a5154f7649f4ab8fae58cd119dabfd507b3e2369de",
+          "inputs": "db9774acefc7763ba49b034c9ecd5366b8f6aecbda2de7eabc7a5e648cd9ed59",
+          "kernel": "6707f8922733501e03a56873b52e18dbca7c56bac58b901b7a1df5a38062bec6",
+          "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+        }
+      },
+      "classification": "roots_changed",
+      "commands": {
+        "canonical": "86de6ad6120cd2af2391f789292b4f2b4bec81f57d077be2b5c64bdd76561a67",
+        "raw": "7b4f93a4b462f6c67058a1a5154f7649f4ab8fae58cd119dabfd507b3e2369de",
+        "row": "3cf55dcec46e74c690bc3e60c4842629013fe8d8af6cf68de23ea396c24bbdce",
+        "rows": 26,
+        "substitutions": 44
+      },
+      "verified": true
+    },
+    "g474rc-compact": {
+      "build": {
+        "config": "0b5de62d4283532629846ac5d7f90659c708129d4f49f8c1710df94f6e1b1ef7",
+        "elf": "8e069e800ca51704ee3c85a0bf9f9d03e26bd00a6e73d82f66571dae492748c4",
+        "image": {
+          "cache": {
+            "compiled": false,
+            "data_requested": false,
+            "hardware_status": "UNKNOWN",
+            "instruction_requested": false
+          },
+          "flash": 3824,
+          "ram": 8152,
+          "timer": null
+        },
+        "mode": "Standard",
+        "project": {
+          "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+          "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+          "system.toml": "220138b8b2ef116e240b2ebb0a6810c6549d52eb90d27386698ff1783e69461a"
+        },
+        "source": {
+          "commands": "0122d740874a797ff7f6a214dcf23d6c28f0016a1f4ecec5b1e7ee4d112e9c39",
+          "inputs": "0ac1234a51d7d1ed3a5054aeaaacbab0f7f0422e5b0f9bfe0c0ffd42ae741877",
+          "kernel": "6ee2052774be71097a8f483e1979f358ae6bbb3e8c665513d5cc13ae84d52c77",
+          "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+        }
+      },
+      "classification": "roots_changed",
+      "commands": {
+        "canonical": "d629f11c8b740d5400cda5b2bb4310d353244384e714185c16cac64d64bc2c67",
+        "raw": "0122d740874a797ff7f6a214dcf23d6c28f0016a1f4ecec5b1e7ee4d112e9c39",
+        "row": "eb513f55241d4a84282ec9183d5b91846a2e78230fc02e2d79547849a4d50c4e",
+        "rows": 10,
+        "substitutions": 16
+      },
+      "verified": true
+    },
+    "g474rc-latency": {
+      "build": {
+        "config": "5ff9fa960bb8c745d7048f8395def7b64008083c363d5f0f55d00b1812aa5da8",
+        "elf": "7d9ea48fa102f6cee8dcde2043632bd56343dd57cda0b10373eca2b921a20449",
+        "image": {
+          "cache": {
+            "compiled": false,
+            "data_requested": false,
+            "hardware_status": "UNKNOWN",
+            "instruction_requested": false
+          },
+          "flash": 3744,
+          "ram": 10712,
+          "timer": null
+        },
+        "mode": "Standard",
+        "project": {
+          "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+          "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+          "system.toml": "8b7964b9f7955a2b4ea4a409b1b1e29067d7d8c363c983e8f7c1919968b6111b"
+        },
+        "source": {
+          "commands": "f856dd15edd6ac9e4ffbf38f964e3ffa37c789235941a8b222196e3e6e204219",
+          "inputs": "5e40fb043591ef4736b18ba7c3043c4e5cbd63e61b7ff4ee14a754d151ea7780",
+          "kernel": "cdfc9ae65e55e39ae8c309f440eada7681feeb85a347b32195f50acde9cd7abb",
+          "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+        }
+      },
+      "classification": "roots_changed",
+      "commands": {
+        "canonical": "285f91eb6030ed62c9917179eb229cb06640f9f7d2ba7bd376a896dbc89b3dcf",
+        "raw": "f856dd15edd6ac9e4ffbf38f964e3ffa37c789235941a8b222196e3e6e204219",
+        "row": "38d7ba4de40b39d45c0945885de9e6af9b5306952ecd67ce6a23ce34bf073ed8",
+        "rows": 10,
+        "substitutions": 16
+      },
+      "verified": true
+    },
+    "g474rc-records": {
+      "build": {
+        "config": "44762126c08f73bbef1b9912cc85f4a5cedacfbe038a41dc04db20ad8be60119",
+        "elf": "6c3971c1bea3bbc2c193162ba543978e4e2c0c3d50f785e6abff55588c35ebfc",
+        "image": {
+          "cache": {
+            "compiled": false,
+            "data_requested": false,
+            "hardware_status": "UNKNOWN",
+            "instruction_requested": false
+          },
+          "flash": 80198,
+          "ram": 67440,
+          "timer": {
+            "billing": "dispatch intervals",
+            "forced_compare_vector": true,
+            "hardware_status": "UNKNOWN",
+            "irq": 50,
+            "proven_stop_bound": null,
+            "source": "TIM5_CH1",
+            "unit_counts": 32000
+          }
+        },
+        "mode": "Protected",
+        "project": {
+          "candidate.rs": "6f521b983c1b489ecb95877c288e095167bb05df270a7fd29ac6d27890ab1f0d",
+          "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+          "publisher.c": "775103fcad81f466f5de48e028ef944d96ada04c92dacb2ba230bdbfd8d1e4d3",
+          "records.h": "f4aed511ffb3fbe3ac17a73ca5b536e80ff262f3a2cee6bd3dc1370145dc0edd",
+          "stand_plan.h": "c2b7ab654c9b89eb571077d133eec4a6265172eba9dd9a090c162422dd36b38f",
+          "supervisor.c": "1a8f41d9d30014aaefcb339efb6c45dedb7f8cf80fc721fe956757c6c0396981",
+          "system.toml": "caadb599d04473f41fcef545940ad6c1eed4855b0dc455acb704c54f0cee8ff2"
+        },
+        "source": {
+          "commands": "f8b6e6ae5e3316fada783c89e64749477d1dec79470a28b2360ce1babd984963",
+          "inputs": "e63099c3b60d4eb01fa1beb29c8e0816f11ec1944bfce799b748f1151dca7907",
+          "kernel": "ebeaf3381b893464d010fb8767ca0d1056a045d3008cc6e546099dd3103f7df8",
+          "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+        }
+      },
+      "classification": "roots_changed",
+      "commands": {
+        "canonical": "5f2530a4a87d610f948fe775a733c71e8563adb37631486845a990e6a162e23f",
+        "raw": "f8b6e6ae5e3316fada783c89e64749477d1dec79470a28b2360ce1babd984963",
+        "row": "79960faa84bd9321649b334a3946fd21f7ea941d9673e03d23a264c1bc249996",
+        "rows": 32,
+        "substitutions": 55
+      },
+      "verified": true
+    },
+    "h743zi-dma_recovery": {
+      "build": {
+        "config": "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+        "elf": "fce3e3b0032e605555f1c0072620b87aac80d0296b267af5c86f4584732c159b",
+        "image": {
+          "cache": {
+            "compiled": false,
+            "data_requested": false,
+            "hardware_status": "UNKNOWN",
+            "instruction_requested": false
+          },
+          "flash": 93454,
+          "ram": 50560,
+          "timer": {
+            "billing": "dispatch intervals",
+            "forced_compare_vector": true,
+            "hardware_status": "UNKNOWN",
+            "irq": 50,
+            "proven_stop_bound": null,
+            "source": "TIM5_CH1",
+            "unit_counts": 128000
+          }
+        },
+        "mode": "Protected",
+        "project": {
+          "dma_evidence.h": "86663b987b494d5f65c852373fce341ad7541229fa9300c4ed1d91069b7d997d",
+          "dma_worker.c": "db7ca42c4a775a0a662cd89cede214880a29f9cc470eb08684cc3c1795b0bfd5",
+          "hardware.toml": "6c082b5519121ff7c316fba6ffea4009a1637add3f1fc33d3eaf32eacf1f8d4d",
+          "stand_plan.h": "3eb62ea212ec3c2ea005d19190d7a97e50a2871cd60355be0b24364f63ff4d69",
+          "supervisor.c": "193d4d12ba4cfed2e28a1e3ba89767efdc7e43c92f1b4752d4447da4754862fc",
+          "system.toml": "7beab227b6e5185581239cc552e2f4dc6e5ef7fc0d260c6c7f77c495b1a2b0a4"
+        },
+        "source": {
+          "commands": "0f8d369ca6ff554b1ef7d4dc98c86f9f0e8fc652ef346352f114785f11d579df",
+          "inputs": "ed2caef7e4bd71b550fe76c9927d9e3006beb41d4f44aaa5c82a2becb1524c21",
+          "kernel": "19d7d1a96e49808f6d49525e5bca2d31b82f0c965d325aa315bae4fdc09cb535",
+          "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+        }
+      },
+      "classification": "roots_changed",
+      "commands": {
+        "canonical": "9dfb77001cc79cc502624859c7b96cd29690f73502894f037297c8c6495707cf",
+        "raw": "0f8d369ca6ff554b1ef7d4dc98c86f9f0e8fc652ef346352f114785f11d579df",
+        "row": "5d59bb0ccfaa5a705457d462307a6d9898ae357162eca066a6a1a2ea0c372bc1",
+        "rows": 26,
+        "substitutions": 44
+      },
+      "verified": true
+    },
+    "h743zi-services": {
+      "build": {
+        "config": "332138a3857198ca4143fc1431f1689cfcb069fbd782bdfe3a26748d5c8ddcd8",
+        "elf": "3908204b6648e8f8ad3050c27d95b54d907c66bdddbd37cb5b4546128347356d",
+        "image": {
+          "cache": {
+            "compiled": false,
+            "data_requested": false,
+            "hardware_status": "UNKNOWN",
+            "instruction_requested": false
+          },
+          "flash": 33689,
+          "ram": 43488,
+          "timer": {
+            "billing": "tick sampling",
+            "forced_compare_vector": false,
+            "hardware_status": "N/A",
+            "proven_stop_bound": null,
+            "source": "SysTick"
+          }
+        },
+        "mode": "Standard",
+        "project": {
+          "console.c": "917b7f5329e42d9dd13f38be40206ce25382124a36353dffef8a73466481d2e2",
+          "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+          "sensor.c": "d1abeb1a9a53cd3837dee6effe2927d2a8ea97fe39c34e11b22a2492181aa0c5",
+          "system.toml": "919bebec6e7142dd099b99ec1bd369c278ef211aa4c08fe917b141569f43d398"
+        },
+        "source": {
+          "commands": "43f2d282bcdda9694e33b2c900b9e94be3fd0f8362a993279a09ca72410946b2",
+          "inputs": "24ca6e6bb8d6262c4a791bc348d822ef1eebb2b358bf61db324d05963eb038ab",
+          "kernel": "02dc5464c88d7de4a5749ce5b605f64343a3b80e53cce2bc820cbbf79ab218bf",
+          "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+        }
+      },
+      "classification": "roots_changed",
+      "commands": {
+        "canonical": "bf9a455f1694033226b6789e5bb0d260fc7fc78bdc85bcd83dd82b625a23e0a7",
+        "raw": "43f2d282bcdda9694e33b2c900b9e94be3fd0f8362a993279a09ca72410946b2",
+        "row": "8ff641648dd398c5c60d8941c206989bf69819bf09c14ec522a53c95492985c0",
+        "rows": 25,
+        "substitutions": 46
+      },
+      "verified": true
+    }
+  }
+}

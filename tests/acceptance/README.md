@@ -5,7 +5,7 @@
 |命令|核对内容|
 |---|---|
 |`python tests/acceptance/replay.py --json`|程序和配置摘要、CPU 与芯片、目标范围、读回、受测状态、进展、预期故障、失败现场、回绕、模型与静态结果的保留范围|
-|`python tests/host/checkpoint_replay.py`|37 个现场、元数据、计费及恢复反例，另有 4 个 JSON 与索引反例|
+|`python tests/host/checkpoint_replay.py`|52 个现场、元数据、计费及恢复反例，另有 4 个 JSON 与索引反例|
 |`python scripts/check-review.py --records-only --assurance`|当前归档、原示例和 A26 的 185 个历史结果文件，不要求访问 Git 历史|
 |`python scripts/check-review.py --records-only --history`|以上内容及从本地完整 Git 历史解出 6c06dda，在其原环境约束下用原脚本复核 295 项文件和 49 条要求|
 |`python tests/acceptance/meter_model.py --json`|实际运行 Lean 与 Rust 计费差分|
@@ -19,3 +19,23 @@
 - 重放返回 PASS 意味着留存的判据、结果和索引一致。输出的 recorded 独立统计曾经发生的 PASS 和 FAIL。没有中断证据的观察段不能联成长期运行。时间峰值属于样本。处理器速度、温度、电源变化和外部链路还需要相应设备与验证计划。
 - 公开记录删除了探针号和主机路径。目标板正常镜像校验还会使用实际 ELF、段内容、应用符号和完整构建清单。重新链接或变更系统后须运行相应的构建、制品核对及受影响的硬件用例。
 - 本目录的离线复核和历史重放均不改变正式构建。原 A26 检查器主动拒绝与 5029f77 输入不一致的 SDK，在当前源码上直接运行旧检查器会得到版本不匹配。不要为新源码改写历史索引。
+
+## 当前镜像和换目录重建
+
+[构建基线](validation/firmware.json)覆盖三块 P0 各 15 个 Protected 工况及 59 个 Standard 工况。未执行长时试验。`board-case` 标识配置，完整 ELF 摘要与配置、模式、工具链、用量、缓存及计费声明用于核查同一工况的适用性。同一 ELF 与配置的有效失败优先于通过。来源摘要也一致的记录标为同输入，只有制品一致的旧运行单列。报告不把旧运行计为新烧录。
+
+```powershell
+# 核对当前 SDK 文件、重新生成的输入与实板归档，不编译
+python tests/acceptance/baseline.py
+# 核对八项换根记录的内部一致性，不重新运行
+python tests/acceptance/relocate.py --replay tests/acceptance/validation/rebuild.json
+python tests/host/build_routes.py
+# 使用一个新目录重新生成、编译、独立核对制品并比较
+python tests/acceptance/relocate.py --build target/rebuild-a --case f407ve-lifecycle --case g474rc-records --case h743zi-dma_recovery
+```
+
+原始 `commands.json` 记录绝对目录。首次在不同路径运行 `baseline.py --build`，八项均已构建并通过独立制品核对，随后逐行严格比较在 `f407ve-compact` 首次报 `rebuild mismatch`。严格检查保留。若要复查同一地址的原始结果，可用 `baseline.py --existing <原工程父目录> --case <板型-工况>`。该命令要求每个原始字段完全一致。
+
+[路径对照](validation/commands.json)从 104 份原始命令表建立，保留原始文件摘要、完整基线行的摘要、参数向量的换根摘要和计数。`relocate.py` 要求原始证据记录与实际 ELF、命令字节、输入清单一致。在独立核对新 ELF 后，仅将绝对路径起始处的 SDK 和工程根标记为不同角色。保留源文件后缀、路径分隔符、`-I`、两种路径映射的目标、参数顺序、选项和重复次数。字典里所有其他字段都必须与基线一致。换根复核不得覆盖原始记录，不能用于绕过 `ss verify` 或放宽增量复用。
+
+[八项结果](validation/rebuild.json)为两块 M4 的 compact、latency，H743 的 services，以及三个示范命令中的 Protected 工况。只重建，不接探针。原始严格摘要仍然不同。对照表沿用建立时审核的原始输入，离线一致性检查不能单独证明原始数据来源或替代重编。
