@@ -60,7 +60,7 @@ fn release_lease(_lease: DmaLease) {
 
 pub(super) struct Devices {
     #[cfg(ss_adc_step)]
-    adc: ss_driver::adc::Sampler,
+    adc: ss_driver::adc::Sampler<THREAD_COUNT>,
     #[cfg(ss_bus)]
     buses: [serial::BusService; BUS_COUNT],
     #[cfg(ss_uart_rx)]

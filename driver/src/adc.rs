@@ -50,17 +50,19 @@ enum State {
     Discarding,
 }
 
-pub struct Sampler {
+pub struct Sampler<const THREADS: usize> {
     state: State,
-    expired: Option<Sample>,
+    // A peer timing out later must not erase another thread's outcome.
+    // No side table is allocated on targets without a staged ADC.
+    expired: [Option<Sample>; THREADS],
     timeout: Tick,
 }
 
-impl Sampler {
+impl<const THREADS: usize> Sampler<THREADS> {
     pub const fn new(timeout: Tick) -> Self {
         Self {
             state: State::Idle,
-            expired: None,
+            expired: [None; THREADS],
             timeout,
         }
     }
@@ -68,7 +70,8 @@ impl Sampler {
     pub fn tick(&mut self, now: Tick) {
         if let State::Sampling(op, until) = self.state {
             if until.due(now) {
-                self.expired = Some(op);
+                // read() validates the thread index before starting hardware.
+                self.expired[op.thread as usize] = Some(op);
                 self.state = State::Discarding;
             }
         }
@@ -84,8 +87,15 @@ impl Sampler {
     ) -> Ss<u32> {
         op.authorize(grants)?;
         self.tick(now);
-        if self.expired == Some(op) {
-            self.expired = None;
+        let receipt = self
+            .expired
+            .get_mut(op.thread as usize)
+            .ok_or(SsResult::Invalid)?;
+        if let Some(previous) = receipt {
+            if *previous != op {
+                return Err(SsResult::Busy);
+            }
+            *receipt = None;
             return Err(SsResult::Timeout);
         }
         match self.state {
@@ -117,7 +127,11 @@ impl Sampler {
 
     pub fn pending(&self, owner: Id, thread: Option<u8>) -> bool {
         matches!(self.state, State::Sampling(op, _) if op.belongs_to(owner, thread))
-            || self.expired.is_some_and(|op| op.belongs_to(owner, thread))
+            || self
+                .expired
+                .iter()
+                .flatten()
+                .any(|op| op.belongs_to(owner, thread))
     }
 
     /// Keep the converter reserved for draining, but sever all application
@@ -126,8 +140,10 @@ impl Sampler {
         if matches!(self.state, State::Sampling(op, _) if op.belongs_to(owner, thread)) {
             self.state = State::Discarding;
         }
-        if self.expired.is_some_and(|op| op.belongs_to(owner, thread)) {
-            self.expired = None;
+        for receipt in &mut self.expired {
+            if receipt.is_some_and(|op| op.belongs_to(owner, thread)) {
+                *receipt = None;
+            }
         }
     }
 }
@@ -168,7 +184,7 @@ mod tests {
         }
     }
 
-    fn state() -> (Sampler, Source) {
+    fn state() -> (Sampler<4>, Source) {
         (
             Sampler::new(3),
             Source {
@@ -182,7 +198,7 @@ mod tests {
     #[test]
     fn only_the_issuer_collects_the_requested_channel() {
         let (mut s, mut c) = state();
-        let read = |s: &mut Sampler, c: &mut Source, op| s.read(c, &[GRANT], op, 12);
+        let read = |s: &mut Sampler<4>, c: &mut Source, op| s.read(c, &[GRANT], op, 12);
         assert_eq!(read(&mut s, &mut c, OP), Err(SsResult::WouldBlock));
         c.result = Completion::Ready(0x321);
         for op in [
@@ -244,10 +260,41 @@ mod tests {
     }
 
     #[test]
+    fn one_timeout_receipt_per_thread_survives_a_peers_timeout() {
+        let (mut s, mut c) = state();
+        let grants = [GRANT, Capability { owner: 3, ..GRANT }];
+        let peer = Sample {
+            owner: 3,
+            thread: 3,
+            ..OP
+        };
+        let bogus = Sample { thread: 4, ..OP };
+        assert_eq!(s.read(&mut c, &grants, bogus, 0), Err(SsResult::Invalid));
+        assert_eq!(c.starts, 0);
+        assert_eq!(s.read(&mut c, &grants, OP, 0), Err(SsResult::WouldBlock));
+        c.result = Completion::Ready(1234);
+        assert_eq!(s.read(&mut c, &grants, peer, 3), Err(SsResult::WouldBlock));
+        s.tick(6);
+        assert!(s.pending(1, Some(2)) && s.pending(3, Some(3)));
+        assert_eq!(
+            s.read(&mut c, &grants, Sample { channel: 2, ..OP }, 6),
+            Err(SsResult::Busy)
+        );
+        assert_eq!(s.read(&mut c, &grants, OP, 6), Err(SsResult::Timeout));
+        assert_eq!(s.read(&mut c, &grants, peer, 6), Err(SsResult::Timeout));
+        assert!(!s.pending(1, None) && !s.pending(3, None));
+        assert_eq!(c.starts, 2);
+    }
+
+    #[test]
     fn timeout_is_application_local_and_cleared_on_restart() {
         let (mut s, mut c) = state();
         let grants = [GRANT, Capability { owner: 3, ..GRANT }];
-        let other = Sample { owner: 3, ..OP };
+        let other = Sample {
+            owner: 3,
+            thread: 3,
+            ..OP
+        };
         assert_eq!(s.read(&mut c, &grants, OP, 0), Err(SsResult::WouldBlock));
         c.result = Completion::Overrun;
         assert_eq!(s.read(&mut c, &grants, other, 3), Err(SsResult::WouldBlock));
