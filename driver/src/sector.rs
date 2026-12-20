@@ -68,6 +68,15 @@ impl<H: Hardware, const T: usize> Service<H, T> {
         }
     }
 
+    pub fn pending(&self, owner: Id, thread: Option<u8>) -> bool {
+        self.active.is_some_and(|(op, _)| op.matches(owner, thread))
+            || self
+                .expired
+                .iter()
+                .flatten()
+                .any(|op| op.matches(owner, thread))
+    }
+
     pub fn cancel<const N: usize>(
         &mut self,
         manager: &mut Manager<N>,

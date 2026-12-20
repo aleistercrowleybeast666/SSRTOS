@@ -31,6 +31,18 @@ pub struct F407<'a, R: Registers> {
 }
 impl<R: Registers> F407<'_, R> {
     pub const DMA_IRQ: u32 = 17;
+    const TX: super::dma::TxRoute = super::dma::TxRoute {
+        request: UART + 0x14,
+        control: STREAM6,
+        status: DMA1 + 4,
+        clear: DMA1 + 12,
+        flags: DMA_MASK,
+        interrupts: 0x1e,
+        irq: Self::DMA_IRQ,
+    };
+    pub fn dma_idle(&mut self) -> bool {
+        Self::TX.idle(&mut self.io)
+    }
     fn clock(&mut self, reg: u32, bit: u8) {
         ip::clock(&mut self.io, reg, bit);
     }
@@ -223,7 +235,7 @@ impl<R: Registers> F407<'_, R> {
         if !(1..=64).contains(&len) || source < 0x2000_0000 || source > 0x2002_0000 - len {
             return Err(SsResult::Invalid);
         }
-        if self.io.read(STREAM6) & 1 != 0 {
+        if !self.dma_idle() {
             return Err(SsResult::Busy);
         }
         self.io.write(DMA1 + 12, DMA_MASK);
@@ -258,12 +270,7 @@ impl<R: Registers> F407<'_, R> {
         })
     }
     pub fn dma_stop(&mut self) -> Ss {
-        self.io.update(UART + 0x14, 1 << 7, 0);
-        self.io.update(STREAM6, 1, 0);
-        self.wait(STREAM6, 1, 0)?;
-        self.io.write(DMA1 + 12, DMA_MASK);
-        self.io.fence();
-        Ok(())
+        Self::TX.stop(&mut self.io)
     }
 }
 
@@ -538,7 +545,9 @@ mod tests {
         }
         b.io.write(DMA1 + 4, 1 << 21);
         assert_eq!(b.dma_irq(), Some(Ok(())));
+        b.io.w1c.insert(DMA1 + 12, DMA1 + 4);
         b.dma_stop().unwrap();
+        assert!(b.dma_idle());
         assert_eq!(b.io.read(STREAM6) & 1, 0);
     }
     #[test]

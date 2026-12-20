@@ -30,6 +30,18 @@ pub struct G474<'a, R: Registers> {
 }
 impl<R: Registers> G474<'_, R> {
     pub const DMA_IRQ: u32 = 11;
+    const TX: super::dma::TxRoute = super::dma::TxRoute {
+        request: UART + 8,
+        control: CH1,
+        status: DMA,
+        clear: DMA + 4,
+        flags: 15,
+        interrupts: 0x0e,
+        irq: Self::DMA_IRQ,
+    };
+    pub fn dma_idle(&mut self) -> bool {
+        Self::TX.idle(&mut self.io)
+    }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
         if p.bank > 2 {
             return Err(SsResult::Invalid);
@@ -115,7 +127,7 @@ impl<R: Registers> G474<'_, R> {
             return Err(SsResult::Invalid);
         }
         let io = &mut self.io;
-        if io.read(CH1) & 1 != 0 {
+        if !Self::TX.idle(io) {
             return Err(SsResult::Busy);
         }
         if io.read(MUX) != 27 {
@@ -138,20 +150,14 @@ impl<R: Registers> G474<'_, R> {
             return None;
         }
         self.io.write(DMA + 4, 15);
-        Some(if flags & 8 != 0 {
+        Some(if flags & 8 != 0 || self.io.read(CH1 + 4) != 0 {
             Err(SsResult::Io)
         } else {
             Ok(())
         })
     }
     pub fn dma_stop(&mut self) -> Ss {
-        let io = &mut self.io;
-        io.update(UART + 8, 1 << 7, 0);
-        io.update(CH1, 1, 0);
-        ip::wait(io, CH1, 1, 0)?;
-        io.write(DMA + 4, 15);
-        io.fence();
-        Ok(())
+        Self::TX.stop(&mut self.io)
     }
     pub fn fd_send(&mut self, id: u32, payload: &[u8]) -> Ss {
         CAN.send(&mut self.io, id, payload, true)
@@ -243,8 +249,13 @@ mod tests {
         assert_eq!(b.dma_start(0x20000000, 1), Err(SsResult::Busy));
         assert_eq!(b.dma_irq(), None);
         b.io.map.insert(DMA, 2);
+        assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
+        b.io.map.insert(CH1 + 4, 0);
+        b.io.map.insert(DMA, 2);
         assert_eq!(b.dma_irq(), Some(Ok(())));
+        b.io.w1c.insert(DMA + 4, DMA);
         b.dma_stop().unwrap();
+        assert!(b.dma_idle());
         b.io.map.insert(DMA, 10);
         assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
         b.io.map.insert(MUX, 26);

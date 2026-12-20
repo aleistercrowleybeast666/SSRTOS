@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 pub struct Model {
     pub map: BTreeMap<u32, u32>,
     pub writes: usize,
+    /// Explicit fixture mapping from a write-one-to-clear address to its status register.
+    pub w1c: BTreeMap<u32, u32>,
     pub trace: std::vec::Vec<(u32, u32)>,
     pub reads: usize,
     pub sequence: BTreeMap<u32, std::collections::VecDeque<u32>>,
@@ -21,7 +23,11 @@ impl Registers for Model {
     fn write(&mut self, a: u32, v: u32) {
         self.writes += 1;
         self.trace.push((a, v));
-        self.map.insert(a, v);
+        if let Some(status) = self.w1c.get(&a) {
+            *self.map.entry(*status).or_default() &= !v;
+        } else {
+            self.map.insert(a, v);
+        }
     }
     fn read_byte(&mut self, a: u32) -> u8 {
         self.read(a) as u8

@@ -1,6 +1,7 @@
 //! Device arbitration independent of the peripheral register layout.
 #![no_std]
 #![forbid(unsafe_code)]
+pub mod dma;
 pub mod sector;
 use ss_core::{Id, Ss, SsResult, Tick, Timeout, MAX_INTERVAL};
 use ss_kernel::protection::{Capability, DMA, READ, WRITE};
@@ -209,6 +210,12 @@ impl<const N: usize> Manager<N> {
         slot.state = State::InFlight(token, Timeout::after(now, timeout)?);
         Ok(token)
     }
+    fn live(&self, t: Transaction) -> bool {
+        self.slots
+            .get(t.device as usize)
+            .is_some_and(|s| matches!(s.state, State::InFlight(active, _) if active == t))
+    }
+
     pub fn expired(&self, t: Transaction, now: Tick) -> Ss<bool> {
         match self
             .slots

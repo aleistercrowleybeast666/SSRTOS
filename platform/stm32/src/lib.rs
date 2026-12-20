@@ -3,6 +3,7 @@
 #![no_std]
 #![forbid(unsafe_code)]
 mod bus_v1;
+mod dma;
 pub mod f103;
 pub mod f407;
 mod fdcan;

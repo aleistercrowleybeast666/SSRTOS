@@ -47,6 +47,18 @@ pub struct H743<'a, R: Registers> {
 }
 impl<R: Registers> H743<'_, R> {
     pub const DMA_IRQ: u32 = 11;
+    const TX: super::dma::TxRoute = super::dma::TxRoute {
+        request: UART + 8,
+        control: STREAM,
+        status: DMA,
+        clear: DMA + 8,
+        flags: 0x3d,
+        interrupts: 0x1e,
+        irq: Self::DMA_IRQ,
+    };
+    pub fn dma_idle(&mut self) -> bool {
+        Self::TX.idle(&mut self.io)
+    }
     /// Reject clocks from a loader. This BSP does not own other PLL users.
     pub fn reset_tree(&mut self) -> Ss {
         let io = &mut self.io;
@@ -291,7 +303,7 @@ impl<R: Registers> H743<'_, R> {
     pub fn dma_start(&mut self, source: u32, len: u32) -> Ss<Transfer> {
         h7_memory::check_tx(source, len)?;
         let io = &mut self.io;
-        if io.read(STREAM) & 1 != 0 {
+        if !Self::TX.idle(io) {
             return Err(SsResult::Busy);
         }
         if io.read(MUX) != 44 {
@@ -316,20 +328,14 @@ impl<R: Registers> H743<'_, R> {
             return None;
         }
         self.io.write(DMA + 8, flags);
-        Some(if flags & 0xd != 0 {
+        Some(if flags & 0xd != 0 || self.io.read(STREAM + 4) != 0 {
             Err(SsResult::Io)
         } else {
             Ok(())
         })
     }
     pub fn dma_stop(&mut self) -> Ss {
-        let io = &mut self.io;
-        io.update(UART + 8, 1 << 7, 0);
-        io.update(STREAM, 1, 0);
-        ip::wait(io, STREAM, 1, 0)?;
-        io.write(DMA + 8, 0x3d);
-        io.fence();
-        Ok(())
+        Self::TX.stop(&mut self.io)
     }
     pub fn fd_send(&mut self, id: u32, payload: &[u8]) -> Ss {
         CAN.send(&mut self.io, id, payload, true)
@@ -581,8 +587,13 @@ mod tests {
                 .unwrap();
         assert!(line1 < line2 && line2 < enabled);
         b.io.map.insert(DMA, 1 << 5);
+        assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
+        b.io.map.insert(STREAM + 4, 0);
+        b.io.map.insert(DMA, 1 << 5);
         assert_eq!(b.dma_irq(), Some(Ok(())));
+        b.io.w1c.insert(DMA + 8, DMA);
         b.dma_stop().unwrap();
+        assert!(b.dma_idle());
         tx.complete(&mut b.io);
         b.io.map.insert(DMA, 0x2d);
         assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
