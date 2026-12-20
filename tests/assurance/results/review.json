@@ -15,9 +15,9 @@
       }
     },
     "common": {
-      "functions": 369,
-      "max": 24,
-      "over15": 6,
+      "functions": 377,
+      "max": 15,
+      "over15": 0,
       "review": {}
     },
     "other-ports": {
@@ -91,17 +91,17 @@
     "comm/src/events.rs": "d5a602a9f757ff118510087dafe6136d4a777f18bfd216371d21914debb27f14",
     "comm/src/leases.rs": "a85701799a33f3d41a42d1f84ed6c5022c7fc550399a59426475a8d17780afe9",
     "comm/src/lib.rs": "54016b0446a6e79cabfd8de43425b6722ea77bf2df61e3520614dbd3f1ff74dc",
-    "comm/src/mutex.rs": "c773404659e116e583528804c57d05bf3412538eb5f7f08e6c3866de0477de73",
+    "comm/src/mutex.rs": "e5dd906fb694e4a8004d1e9457447ad2a782b30e0ec3c95853b404d0cc267261",
     "comm/src/sync.rs": "a53d7757c51a8a50a67ae70dbe15fdb1bfae87ba4b88c09941d1b5093154a967",
     "comm/src/transfer.rs": "2f24b1f9f4d1eae1f6ae976567e643e425137c11a61111aee01599885cab7566",
     "core/src/lib.rs": "211412af6fe74969822cc983c5d78af794e6d79fffa0a31cd733bff83aa7df40",
     "core/src/usb.rs": "f17787aecc5fc0df453ff82c5688bea2249e006c023f8c6314bae161341c4328",
     "driver/src/lib.rs": "1dc0b788702f80219055421ab90ad851330a304f09b4c9e3e18c4bffba89c5ba",
     "driver/src/sector.rs": "f556ecf0e213fa80d9b14403f36ce40d541eb2dc438a949d7ac4915b96d90333",
-    "dynamic/src/lib.rs": "4b453fe003082a42c85983493fdc892661c82048ce77efeff6d71f670119e1c6",
+    "dynamic/src/lib.rs": "95bb256d9da4085036b31fdcbbecd56fb320d77ca22aa081e2fb38b05ff1ee11",
     "kernel/src/lib.rs": "b238faf72dbc695ebbab367f4815ea682fe49c96357291d002898d1e796152df",
     "kernel/src/protection.rs": "37863853279b115e113fa560737aa8c7e2608e18bf5fe112021c2df27d7d72e4",
-    "kernel/src/scheduler.rs": "716ad5ba714ebb553ad5e6199213703c75f723eccb226332ba8c69fb8fca1ce5",
+    "kernel/src/scheduler.rs": "80363acdf2067fe1e1a985f41b757f5b2b5290483015f1ef7d0e732748cf492e",
     "kernel/src/time.rs": "46aba1fd1cefcc7bbf5c189722b3675b878cbb125a4e10736c4b7cf6a6b8a932",
     "kernel/src/timers.rs": "2e537b49b633932a25ade0501a3e823abf84efec4fe45f97a8dc2da6a4e61fa3",
     "multicore/src/channel.rs": "786f7d5bc42c68d8b38b3725df8a151deaa1231fac2f33acd3585ff9f496227a",
@@ -137,7 +137,7 @@
     "service/extensions/src/fat/ram.rs": "723f3490143a44436f09b70ce8aae35aeebce991287149c0a73270e6a0f2e8f1",
     "service/extensions/src/fat/readonly.rs": "df153424d1c0f3a65d6edf68ce2ccc3b17a2c901c7f73af094bc7ef8063c97e9",
     "service/extensions/src/lib.rs": "90514181f217635a8d69d996cab6c62ae5ab0b2f9bd4b6fcaacd064c4373748e",
-    "service/extensions/src/udp.rs": "9a5f7fed0b18418d96da0b9132241ef67506d654eca0879cf2e30b8a9eb8be8a",
+    "service/extensions/src/udp.rs": "b04c6a22799265b75f626822320008afb3cbb4ae169d70a5b776b6bce544eb17",
     "service/extensions/src/update.rs": "5b9d7ccc0c6aca7d3bf71977249629716da9024edcaa424d42399e6e24f23f3e",
     "service/extensions/src/usb.rs": "0a178a121a39b898116916bbf3d1e874e952560abdf609c42dd8707cc4cf177e",
     "service/src/command.rs": "773a0ae3b98ca3ce9c6aa2d36fe49479e6226afc0c7c18e10acc9e05030e82f6",
@@ -196,7 +196,7 @@
     "tools/verify/src/schedule.rs": "867c5e23a19bd27d2d8c5955cbb98cf2e2fc47214b1f3aba2d94a057fe39caaf",
     "tools/verify/src/tables.rs": "cf3248cc83c82119ca5e96ac87ce0f1d97629a9944a4bb49fb2eddd21842f9c1"
   },
-  "functions_sha256": "fc587b151c1ff7ab7f4dfc34699c392ff0431047b7cac3ee05c1f600576c533c",
+  "functions_sha256": "212518fc09e34e14a754877e9bebb6cd31a2ff75baaf268c31a92ae7d9700482",
   "rule": "source-union-v1, no macro expansion, unqualified estimate",
   "tools": {
     "tree-sitter": "0.27.0",

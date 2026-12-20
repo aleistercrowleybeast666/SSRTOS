@@ -118,6 +118,19 @@ pub struct Span {
 /// First fit within one statically assigned address range. Storage is held
 /// outside the book to avoid creating Rust aliases to live C allocations.
 impl<const N: usize> Slots<Span, N> {
+    fn skip_overlaps(&self, start: u32, end: u32) -> Ss<u32> {
+        let mut next = start;
+        for c in &self.slots {
+            if let Some(span) = c.value {
+                let high = span.offset.checked_add(span.bytes).ok_or(SsResult::Fault)?;
+                if span.offset < end && start < high {
+                    next = next.max(high);
+                }
+            }
+        }
+        Ok(next)
+    }
+
     pub fn reserve(&mut self, owner: u8, range: Quota, bank: Span, size: u32) -> Ss<(u32, Span)> {
         if self.kind != Domain::Heap || size == 0 || !bank.offset.is_multiple_of(8) {
             return Err(SsResult::Invalid);
@@ -133,15 +146,7 @@ impl<const N: usize> Slots<Span, N> {
             if start > end || need > end - start {
                 return Err(SsResult::Exhausted);
             }
-            let mut next = start;
-            for c in &self.slots {
-                if let Some(span) = c.value {
-                    let high = span.offset.checked_add(span.bytes).ok_or(SsResult::Fault)?;
-                    if span.offset < start + need && start < high {
-                        next = next.max(high);
-                    }
-                }
-            }
+            let next = self.skip_overlaps(start, start + need)?;
             if next == start {
                 let segment = Span {
                     offset: start,
@@ -178,6 +183,42 @@ impl Object {
     pub fn busy(&self) -> bool {
         matches!(self,Self::Mutex{holder,..} if *holder!=NONE)
     }
+    fn mutex_operation(holder: &mut u8, poison: &mut bool, thread: u8, op: u32) -> Ss {
+        match op {
+            1 if *holder == thread => Err(SsResult::Deadlock),
+            1 if *holder != NONE => Err(SsResult::WouldBlock),
+            1 => {
+                *holder = thread;
+                if *poison {
+                    Err(SsResult::OwnerDied)
+                } else {
+                    Ok(())
+                }
+            }
+            2 | 3 if *holder != thread => Err(SsResult::Denied),
+            2 => {
+                *holder = NONE;
+                Ok(())
+            }
+            3 => {
+                *poison = false;
+                Ok(())
+            }
+            _ => Err(SsResult::Invalid),
+        }
+    }
+
+    fn timer_operation(t: &mut Timer, op: u32, arg: u32, now: Tick) -> Ss<u32> {
+        match op {
+            1 => t.arm(now, arg, 0)?,
+            2 => return Ok(t.poll(now)),
+            3 => t.cancel(),
+            4 if arg > 0 => t.arm(now, arg, arg)?,
+            _ => return Err(SsResult::Invalid),
+        }
+        Ok(0)
+    }
+
     pub fn apply(&mut self, thread: u8, op: u32, arg: u32, now: Tick) -> Ss<u32> {
         if thread == NONE {
             return Err(SsResult::Context);
@@ -185,38 +226,14 @@ impl Object {
         match (self, op) {
             (Self::Semaphore(s), 1) => s.give()?,
             (Self::Semaphore(s), 2) => s.take()?,
-            (Self::Mutex { holder, poison }, 1) => {
-                if *holder == thread {
-                    return Err(SsResult::Deadlock);
-                }
-                if *holder != NONE {
-                    return Err(SsResult::WouldBlock);
-                }
-                *holder = thread;
-                if *poison {
-                    return Err(SsResult::OwnerDied);
-                }
-            }
-            (Self::Mutex { holder, .. }, 2) => {
-                if *holder != thread {
-                    return Err(SsResult::Denied);
-                }
-                *holder = NONE;
-            }
-            (Self::Mutex { holder, poison }, 3) => {
-                if *holder != thread {
-                    return Err(SsResult::Denied);
-                }
-                *poison = false;
+            (Self::Mutex { holder, poison }, _) => {
+                Self::mutex_operation(holder, poison, thread, op)?;
             }
             (Self::Queue(q), 1) => {
                 q.push(arg)?;
             }
             (Self::Queue(q), 2) => return q.pop(),
-            (Self::Timer(t), 1) => t.arm(now, arg, 0)?,
-            (Self::Timer(t), 2) => return Ok(t.poll(now)),
-            (Self::Timer(t), 3) => t.cancel(),
-            (Self::Timer(t), 4) if arg > 0 => t.arm(now, arg, arg)?,
+            (Self::Timer(t), _) => return Self::timer_operation(t, op, arg, now),
             _ => return Err(SsResult::Invalid),
         }
         Ok(0)
@@ -282,6 +299,32 @@ mod tests {
         threads.slots[0].generation = LAST_GENERATION;
         assert_eq!(threads.allocate(0, q, 10), Err(SsResult::Exhausted));
     }
+    #[test]
+    fn owner_errors_and_timer_commands_preserve_state() {
+        let mut lock = Object::create(2, 0).unwrap();
+        assert_eq!(lock.apply(NONE, 1, 0, 0), Err(SsResult::Context));
+        assert_eq!(lock.apply(0, 0, 0, 0), Err(SsResult::Invalid));
+        assert_eq!(lock.apply(0, 1, 0, 0), Ok(0));
+        assert_eq!(lock.apply(0, 1, 0, 0), Err(SsResult::Deadlock));
+        assert_eq!(lock.apply(1, 1, 0, 0), Err(SsResult::WouldBlock));
+        for op in [2, 3] {
+            assert_eq!(lock.apply(1, op, 0, 0), Err(SsResult::Denied));
+            assert!(lock.busy());
+        }
+        assert_eq!(lock.apply(0, 2, 0, 0), Ok(0));
+        assert!(!lock.busy());
+
+        let mut timer = Object::create(4, 0).unwrap();
+        assert_eq!(timer.apply(0, 1, 2, u32::MAX), Ok(0));
+        assert_eq!(timer.apply(0, 4, 0, 0), Err(SsResult::Invalid));
+        assert_eq!(timer.apply(0, 2, 0, 0), Ok(0));
+        assert_eq!(timer.apply(0, 2, 0, 1), Ok(1));
+        assert_eq!(timer.apply(0, 2, 0, 1), Ok(0));
+        assert_eq!(timer.apply(0, 4, 1, 1), Ok(0));
+        assert_eq!(timer.apply(0, 3, 0, 1), Ok(0));
+        assert_eq!(timer.apply(0, 2, 0, 5), Ok(0));
+    }
+
     #[test]
     fn object_quota_and_owner_cleanup() {
         let mut s = Slots::<Object, 1>::new(Domain::Object);

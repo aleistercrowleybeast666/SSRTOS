@@ -117,13 +117,23 @@ impl<const M: usize> Mutexes<M> {
                 Lock::Acquired
             });
         }
-        if c.thread(m.owner)?.app() != c.thread(id)?.app() {
+        self.wait_for_lock(c, index, id, m.owner, timeout)
+    }
+    fn wait_for_lock<const N: usize>(
+        &mut self,
+        c: &mut CoreState<N>,
+        index: usize,
+        id: u8,
+        owner: u8,
+        timeout: Tick,
+    ) -> Ss<Lock> {
+        if c.thread(owner)?.app() != c.thread(id)?.app() {
             return Err(SsResult::Denied);
         }
         if timeout == 0 {
             return Err(SsResult::WouldBlock);
         }
-        if self.would_cycle(c, m.owner, id)? {
+        if self.would_cycle(c, owner, id)? {
             return Err(SsResult::Deadlock);
         }
         c.wait(id, KEY_BASE + index as Id, timeout)?;
@@ -184,6 +194,39 @@ impl<const M: usize> Mutexes<M> {
         }
         self.refresh(c)
     }
+    fn apply_ceilings(&self, priority: &mut [u8]) -> Ss {
+        for m in &self.locks {
+            if let Some(id) = m.owner() {
+                let v = priority.get_mut(id as usize).ok_or(SsResult::Fault)?;
+                if *v == NONE {
+                    return Err(SsResult::OwnerDied);
+                }
+                *v = (*v).min(m.ceiling.unwrap_or(NONE));
+            }
+        }
+        Ok(())
+    }
+    /// Owners have already been checked by apply_ceilings. Preserve the
+    /// original in-place donation order within each propagation pass.
+    fn propagate<const N: usize>(&self, c: &CoreState<N>, priority: &mut [u8; N]) -> Ss<bool> {
+        let mut changed = false;
+        for (i, m) in self.locks.iter().enumerate() {
+            let Some(id) = m.owner() else {
+                continue;
+            };
+            let owner = id as usize;
+            for j in 0..N {
+                if c.thread(j as u8)?.waiting_for(KEY_BASE + i as Id)
+                    && priority[j] < priority[owner]
+                {
+                    priority[owner] = priority[j];
+                    changed = true;
+                }
+            }
+        }
+        Ok(changed)
+    }
+
     /// Fixed-point propagation over at most N-1 wait edges. The foreground
     /// switch path need not do this when no lock or waiting state changed.
     pub fn refresh<const N: usize>(&self, c: &mut CoreState<N>) -> Ss {
@@ -194,32 +237,9 @@ impl<const M: usize> Mutexes<M> {
                 *p = t.base();
             }
         }
-        for m in self.locks {
-            if let Some(id) = m.owner() {
-                let v = priority.get_mut(id as usize).ok_or(SsResult::Fault)?;
-                if *v == NONE {
-                    return Err(SsResult::OwnerDied);
-                }
-                *v = (*v).min(m.ceiling.unwrap_or(NONE));
-            }
-        }
+        self.apply_ceilings(&mut priority)?;
         for _ in 0..N {
-            let mut changed = false;
-            for (i, m) in self.locks.iter().enumerate() {
-                let Some(id) = m.owner() else {
-                    continue;
-                };
-                let owner = id as usize;
-                for j in 0..N {
-                    if c.thread(j as u8)?.waiting_for(KEY_BASE + i as Id)
-                        && priority[j] < priority[owner]
-                    {
-                        priority[owner] = priority[j];
-                        changed = true;
-                    }
-                }
-            }
-            if !changed {
+            if !self.propagate(c, &mut priority)? {
                 break;
             }
         }

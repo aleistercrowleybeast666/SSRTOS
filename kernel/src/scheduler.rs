@@ -40,6 +40,14 @@ pub struct Thread {
     wake: Wake,
 }
 impl Thread {
+    fn matches_queue(&self, level: usize) -> bool {
+        if level == PRIORITIES {
+            self.state == State::Waiting
+        } else {
+            self.state == State::Ready && level == self.priority as usize
+        }
+    }
+
     const EMPTY: Self = Self {
         app: NONE,
         base: 0,
@@ -454,11 +462,7 @@ impl<const N: usize> CoreState<N> {
                 if seen & (1 << id) != 0 || t.prev != prev {
                     return false;
                 }
-                if level == PRIORITIES {
-                    if t.state != State::Waiting {
-                        return false;
-                    }
-                } else if t.state != State::Ready || level != t.priority as usize {
+                if !t.matches_queue(level) {
                     return false;
                 }
                 seen |= 1 << id;

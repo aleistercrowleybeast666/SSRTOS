@@ -70,6 +70,16 @@ impl Endpoint {
         );
         Ok(size)
     }
+    fn check_peer(&self, hdr: &Ipv4Repr) -> Result<(), Error> {
+        if hdr.src_addr != self.remote || hdr.dst_addr != self.local {
+            return Err(Error::Address);
+        }
+        if hdr.hop_limit == 0 || hdr.next_header != IpProtocol::Udp {
+            return Err(Error::Protocol);
+        }
+        Ok(())
+    }
+
     pub fn receive<'a>(&self, input: &'a [u8]) -> Result<&'a [u8], Error> {
         if !(28..=MAX_DATAGRAM).contains(&input.len()) {
             return Err(Error::Length);
@@ -80,12 +90,7 @@ impl Endpoint {
             return Err(Error::Length);
         }
         let hdr = Ipv4Repr::parse(&ip, &caps).map_err(|_| Error::Header)?;
-        if hdr.src_addr != self.remote || hdr.dst_addr != self.local {
-            return Err(Error::Address);
-        }
-        if hdr.hop_limit == 0 || hdr.next_header != IpProtocol::Udp {
-            return Err(Error::Protocol);
-        }
+        self.check_peer(&hdr)?;
         let udp = UdpPacket::new_checked(ip.payload()).map_err(|_| Error::Header)?;
         if udp.len() as usize != hdr.payload_len || udp.checksum() == 0 {
             return Err(Error::Header);
