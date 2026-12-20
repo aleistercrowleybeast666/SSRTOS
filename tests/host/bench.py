@@ -16,6 +16,7 @@ sys.path.insert(0, str(HARDWARE))
 import accept
 import guard
 import job_trace
+import latency
 import prepare
 import swd
 import schedule_trace
@@ -122,9 +123,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "adc", "timer", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "adc", "timer", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
-        ("h743zi", ["boot", "core", "adc", "timer", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
+        ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
+        ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -136,7 +137,7 @@ def check_projects(folder):
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
             if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "realtime", "partition", "observer", "frames", "blocks", "events"):
+            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "latency", "realtime", "partition", "observer", "frames", "blocks", "events"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
@@ -189,6 +190,10 @@ def check_projects(folder):
                 assert system["apps"][0]["sources"] == ["frames.c", "responder.rs"]
                 assert len(system["apps"][0]["ipc"][0]["members"]) == 5
                 assert system["name"] == "bench_frames"
+            if case == "latency":
+                latency.validate(hardware, system)
+                rejects(lambda: latency.validate(hardware | {"icache": True}, system))
+                rejects(lambda: latency.validate(hardware, system | {"mode": "Protected"}))
             if case == "realtime":
                 costs = system["kernel"]["latency"]
                 assert costs["min_cpu_hz"] * 16 == hardware["cpu_hz"] * 15
@@ -273,6 +278,8 @@ def check_archive():
             assert check["available"] and len(check["threads"]) == 4 and int(check["ticks"]) >= 100
             assert [f["age"] for f in check["faults"]] == [1, 3, 5, 7]
             assert all(f["entry"] == "Load_Run" and f["kind"] == 128 for f in check["faults"])
+        if case == "bench_latency":
+            assert latency.replay(observed)["count"] == 256
         if case == "bench_jobs":
             hz = 64_000_000 if model == "STM32H743ZIT6" else 16_000_000
             check = job_trace.replay(observed, hz)

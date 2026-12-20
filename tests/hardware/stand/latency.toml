@@ -1,0 +1,21 @@
+version = 1
+name = "bench_latency"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = true
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "clock"
+sources = ["latency.c"]
+threads = [
+    { entry = "Latency_Run", priority = 2, stack_bytes = 1024, notify = true },
+    { entry = "Latency_Work", priority = 9, stack_bytes = 1024 }
+]

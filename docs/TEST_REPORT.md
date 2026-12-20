@@ -1,6 +1,6 @@
 # SSRTOS V0.1 测试报告
 
-截至 2026-12-20T06:38:39Z，三块实板归档 108 份观测记录，对应 68 个不同的固件 ELF。一个固件可有多次观测。各行链接到原始结果，保留芯片型号、烧录镜像摘要、时钟和观测方式，移除了探针序号。新增代码在独立复核或重新上板前不继承旧镜像的结论。
+截至 2026-12-20T06:49:09Z，三块实板归档 112 份观测记录，对应 72 个不同的固件 ELF。一个固件可有多次观测。各行链接到原始结果，保留芯片型号、烧录镜像摘要、时钟和观测方式，移除了探针序号。新增代码在独立复核或重新上板前不继承旧镜像的结论。
 
 ## 实板与验收口径
 
@@ -23,7 +23,7 @@
 | 周期任务 SSJ1 | [64 次完成](../tests/hardware/results/f407ve-jobs-cycles.json) | [64 次完成](../tests/hardware/results/g474rc-jobs-cycles.json) | [64 次完成](../tests/hardware/results/h743zi-jobs-cycles.json) |
 | 收尾休眠检查 | [+480 轮](../tests/hardware/results/f407ve-boot-quiet.json) | [+477 轮](../tests/hardware/results/g474rc-boot-quiet.json) | [+478 轮](../tests/hardware/results/h743zi-boot-quiet.json) |
 
-内核区间的原始周期和按标称频率换算的最大值见 [DWT 基准](PERFORMANCE_HARDWARE.md)。周期任务的指令路径、额外开销与实测值见[路径检查](JOB_PATHS.md)、[采样范围](JOB_TRACE.md)和[任务测量](JOB_MEASUREMENTS.md)。样本最大值不能证明 WCET。ADC 未连接标准源，TIM 只验证内部比较，DMA 使用内部测试模式。
+[双线程实时响应](LATENCY.md)记录普通节拍间隔、睡眠到期唤醒和通知恢复的跨线程耗时。内核区间的原始周期和按标称频率换算的最大值见 [DWT 基准](PERFORMANCE_HARDWARE.md)。周期任务的指令路径、额外开销与实测值见[路径检查](JOB_PATHS.md)、[采样范围](JOB_TRACE.md)和[任务测量](JOB_MEASUREMENTS.md)。样本最大值不能证明 WCET。ADC 未连接标准源，TIM 只验证内部比较，DMA 使用内部测试模式。
 
 ## 隔离与恢复
 

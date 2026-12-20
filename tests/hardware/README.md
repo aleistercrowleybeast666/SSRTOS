@@ -43,6 +43,10 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 
 对 `f407ve`、`g474rc` 和 `h743zi` 分别运行 `python tests/hardware/prepare.py 板名 benchmark`。只用主 SRAM，关闭 D-cache，Flash 统一为前 128 KiB，四个应用各分配 8 KiB Flash。执行 build、verify、test、verify --simulation 后，通过已授权的 CMSIS-DAP 运行普通固件。用 `cycles` 替代 `observe`，采集会短暂停核。仅对照相同应用 ELF 的本地符号读取标记，只有应用完成且全部样本填满才记录 PASS。归档命令为 `python tests/hardware/record.py 板名-benchmark --observation cycles`。详见[周期报告](../../docs/PERFORMANCE_HARDWARE.md)。
 
+### 两线程定时与抢占
+
+`latency` 是 Standard、无 MPU 的内部测量，不分配引脚。只有此台架程序读取平台既有 SysTick 的 RVR 和 CVR，不改时钟配置。见[测量口径](../../docs/LATENCY.md)。使用相应 board 运行 prepare、build、verify、test 和 verify --simulation。硬件运行走 `accept.py 板名 latency`，受授权执行时按上文指定适配器序号和 MCU。首次基线归档使用 `--baseline`，同板不能重复覆盖。正式对照保留默认 cycles 后缀。仿真只核对通知和唤醒行为，不使用仿真时间。
+
 ### M4F 与 M7 隔离台架
 
 `python tests/hardware/prepare.py f407ve memory` 等命令用 [guard 独立源码](stand/guard) 和相应配置生成专用开发镜像，分别使用 memory、device、recovery、timing。复用示例的分区和预算契约，将 Flash 限制在前 128 KiB。此处包含主动制造的异常或故意不让出 CPU 的任务，只供隔离台架。示例本身的普通构建仍保持原有行为。上述四个测试不分配输出引脚。第五个 `access` 直接使用[通信权限示例](../../examples/protected_access)，按目标选择芯片和分区，不添加新引脚。`accept.py` 在烧录后预留 3.25 秒等待完整 25 轮，F407 和 G474 采用 `--halt-check`。

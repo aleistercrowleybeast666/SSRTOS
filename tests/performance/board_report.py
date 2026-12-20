@@ -151,7 +151,7 @@ def report(preview=False):
 
 {table(LOADS, preview)}
 
-内核区间的原始周期和按标称频率换算的最大值见 [DWT 基准](PERFORMANCE_HARDWARE.md)。周期任务的指令路径、额外开销与实测值见[路径检查](JOB_PATHS.md)、[采样范围](JOB_TRACE.md)和[任务测量](JOB_MEASUREMENTS.md)。样本最大值不能证明 WCET。ADC 未连接标准源，TIM 只验证内部比较，DMA 使用内部测试模式。
+[双线程实时响应](LATENCY.md)记录普通节拍间隔、睡眠到期唤醒和通知恢复的跨线程耗时。内核区间的原始周期和按标称频率换算的最大值见 [DWT 基准](PERFORMANCE_HARDWARE.md)。周期任务的指令路径、额外开销与实测值见[路径检查](JOB_PATHS.md)、[采样范围](JOB_TRACE.md)和[任务测量](JOB_MEASUREMENTS.md)。样本最大值不能证明 WCET。ADC 未连接标准源，TIM 只验证内部比较，DMA 使用内部测试模式。
 
 ## 隔离与恢复
 

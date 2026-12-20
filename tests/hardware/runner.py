@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard
 import inspection
 import job_trace
+import latency
 import samples
 import schedule_trace
 import swd
@@ -152,11 +153,14 @@ def main():
         cmd = swd.interface(serial) + ["-f", "target/" + target + ".cfg", "-c", "adapter speed 1000"]
     schedule = system["kernel"].get("schedule_trace", False)
     jobs = system["kernel"].get("job_trace", False)
+    timing = system["name"] == "bench_latency"
+    if timing:
+        latency.validate(hw, system)
     if args.action == "cycles":
         if (model not in swd.DEVICES or system["mode"] != "Standard"
-                or sum((schedule, jobs, system["kernel"].get("cycle_trace", False))) != 1):
+                or sum((schedule, jobs, timing, system["kernel"].get("cycle_trace", False))) != 1):
             raise SystemExit("SS725 select one Standard M4/M7 trace option")
-        if (schedule or jobs) and not dap:
+        if (schedule or jobs or timing) and not dap:
             raise SystemExit("SS725 select CMSIS-DAP for schedule and job traces")
         cmd += ["-c", "gdb port disabled", "-f", "capture.cfg"]
     elif args.action == "inspect":
@@ -261,8 +265,11 @@ def main():
                 return
         if args.action == "cycles":
             if dap:
-                area = image["schedule_trace" if schedule else "job_trace" if jobs else "cycle_trace"]
-                size = schedule_trace.LENGTH if schedule else job_trace.LENGTH if jobs else samples.LENGTH
+                if timing:
+                    area, size = latency.area(local, image), latency.LENGTH
+                else:
+                    area = image["schedule_trace" if schedule else "job_trace" if jobs else "cycle_trace"]
+                    size = schedule_trace.LENGTH if schedule else job_trace.LENGTH if jobs else samples.LENGTH
                 if not area or area["bytes"] != size:
                     raise ValueError("unexpected linked trace ABI")
                 segments = swd.flash_ranges(raw, model, hw["flash_bytes"])
@@ -288,7 +295,9 @@ def main():
             else:
                 subprocess.run(cmd, cwd=tmp, check=True, stdout=sys.stderr)
                 status = {}
-            if jobs:
+            if timing:
+                capture = latency.compare(folder, segments, hw, image, path)
+            elif jobs:
                 capture = job_trace.compare(folder, segments, hw, resolved["system"])
                 if system["name"] == "bench_jobs":
                     app, = image["applications"]

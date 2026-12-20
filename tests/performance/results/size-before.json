@@ -1,0 +1,375 @@
+{
+  "kernel_revision": "4951195",
+  "results": {
+    "Minimal407": {
+      "flash": 2932,
+      "ram": 5272,
+      "msp": 4096,
+      "thread_stacks": 768,
+      "idle": 256,
+      "elf_sha256": "590bc5842d79ebf4fbbdddd98def217d3819b96345822961a7e27328420ad11f",
+      "system_sha256": "ff87c56ebb311fd1e8c736cab010a82dbaa09f72c54d0f983177f778c0580cbc",
+      "runtime": 140
+    },
+    "Minimal103": {
+      "flash": 2728,
+      "ram": 5272,
+      "msp": 4096,
+      "thread_stacks": 768,
+      "idle": 256,
+      "elf_sha256": "cf40f87a86d3dd6493d0b6ea991acdfe8459802146cf106098a25aaa9c4dcd31",
+      "system_sha256": "1878032e157835775f75515b87686444c89658367dc2146cb7a3f088f229476a",
+      "runtime": 140
+    },
+    "One": {
+      "flash": 2920,
+      "ram": 6544,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "bc46e00d3d77b9b6733f229918867cc1c30f2b94209a4e8941373f7b0e9d11ed",
+      "system_sha256": "9845f1e116fd4c370e93f3d2421b70c6b0580dc940969398286681319beca079",
+      "runtime": 140
+    },
+    "NoLTO": {
+      "flash": 5956,
+      "ram": 6544,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "67f41cd35c248b44d4e10fc2aed3d173217503e2f23ae9426b73be8b6c189080",
+      "system_sha256": "673b3162c7979c0d6ce4c3dbdf266ec27ab3296272efa48ed8e2302bc8a36fc0",
+      "runtime": 140
+    },
+    "TwoThreads": {
+      "flash": 3440,
+      "ram": 8624,
+      "msp": 4096,
+      "thread_stacks": 4096,
+      "idle": 256,
+      "elf_sha256": "e1eb82013466ca5d5e3777f14c3fa409157c4a686c732b2d5e3e8dac72121b50",
+      "system_sha256": "217332730759bf0e022432ead92eee285534ee29dfccb41538fca5e700031831",
+      "runtime": 176
+    },
+    "Notify": {
+      "flash": 3128,
+      "ram": 6544,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "9290e71fe24b880fbc02d6d80d4f90036cf2b1b2611f94956c44ddde97987a45",
+      "system_sha256": "6702e396421ad50b2ae8466ed347042c1b7a852f3d4b6ab1b4d8cc3778fb36c2",
+      "runtime": 144
+    },
+    "Tickless": {
+      "flash": 3056,
+      "ram": 6544,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "96ac1420606e4c27eed917230da1819c4cb6318e1abd5ba6e701b830a2b0c2bf",
+      "system_sha256": "241d3b6afc85c983911cfae18d1041eb32ef2db199365886652f4ef6f323055b",
+      "runtime": 144
+    },
+    "Quantum": {
+      "flash": 3440,
+      "ram": 8624,
+      "msp": 4096,
+      "thread_stacks": 4096,
+      "idle": 256,
+      "elf_sha256": "48eaeff8fe64a638bfd0f833f73178e32f38576107a9d5f29f3c69ec8cc69c34",
+      "system_sha256": "183a59a8a27c523e01463f83115fa4f3cc08756fdbaa1530649ba004c87067d8",
+      "runtime": 176
+    },
+    "Semaphore": {
+      "flash": 3200,
+      "ram": 6544,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "a23e73dc2a9047a87f13ef415942b06706890391745ef50bf05ef5f727921838",
+      "system_sha256": "e49fc801fadd422706dd4a9853a1cdc3cf337feec2e0a1bd7d2532872e97a112",
+      "runtime": 144
+    },
+    "Mutex": {
+      "flash": 3704,
+      "ram": 6552,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "602e52b8e142e722941d8e1188d19e258bfa2f2a68d82524a1777cbe34efc323",
+      "system_sha256": "b8bdf878a6c33eb997a4a3981ba8f0ad269073cbaaab7fcd6b2cfb33ee8df385",
+      "runtime": 148
+    },
+    "Queue8": {
+      "flash": 3600,
+      "ram": 6592,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "ef2d77ca67aa4abc650014e37ae9fcb8e14454cb599c715e8675d9f4938546d3",
+      "system_sha256": "b688dc72bdb680a300e762db03bd99f99e9a446df4cff8d42286d9b5bb573cc0",
+      "runtime": 188
+    },
+    "Events": {
+      "flash": 3368,
+      "ram": 6544,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "dcf24770021c66e9edfc24eaa843705a10a687f43dcfd82e418eb2f539306afd",
+      "system_sha256": "2927dfa41f9f7e63acbc60b3f2b8402e033d580203ff9bd6ac34b3d704201962",
+      "runtime": 144
+    },
+    "Stream64": {
+      "flash": 4480,
+      "ram": 6624,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "bb27b59e5fc0baae6c45c8c7abcb04daf4acfea09a02efa8cc9baa98ca88e66f",
+      "system_sha256": "dd3f4bd3a42c43d99318ff2642ab96632baaf3ceafb90d14bb4b8653468a4ad1",
+      "runtime": 220
+    },
+    "Message64": {
+      "flash": 4772,
+      "ram": 6624,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "a20a1d8350b4095acd4bbc07022352a1e29bac615a80f5e8562b9d752c2280cb",
+      "system_sha256": "de1a27113ebb2b6a5cda082ac47bcc8c7c49b7c777334d95d011f8ebdce7be58",
+      "runtime": 220
+    },
+    "Wait1": {
+      "flash": 4128,
+      "ram": 6552,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "fe981a1a2a8ac07df64297ffbc590048293f42496d54cdb49372bd0b1d739f86",
+      "system_sha256": "dadfec6655b370b87c45db6dadf43bd3e132d719c3211e7d59e73ec2ffde2ec1",
+      "runtime": 152
+    },
+    "Pool4": {
+      "flash": 5968,
+      "ram": 6864,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "57e4acb5d2c6edb7477dd101542ed0bf51612d5fd9775e1527b40d4f136e6cc5",
+      "system_sha256": "9d9035f9c9cafd435b06f22a3603be4216a3d1eefe023723bc9ff7440598d636",
+      "runtime": 208
+    },
+    "Dynamic": {
+      "flash": 6128,
+      "ram": 6944,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "00741921cdc34f91e3e5f3ab62fdb5729e751609fb53e7ed8cd18751f22c9db9",
+      "system_sha256": "f396287138dba212bcc93e53cee8e6aaa0465452c07134c22cc98ff1bd456a26",
+      "runtime": 416
+    },
+    "DynamicThread": {
+      "flash": 7108,
+      "ram": 8016,
+      "msp": 4096,
+      "thread_stacks": 3072,
+      "idle": 256,
+      "elf_sha256": "c31d15df1885ec2014e04d3c386f37f5b23ad532d432801b9907f9c6a1df9688",
+      "system_sha256": "b71e35eb699086d691e17893a1a17ec7335ba6247c100214b2b0215424f7ee06",
+      "runtime": 464
+    },
+    "Timed": {
+      "flash": 4396,
+      "ram": 6656,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "85c747fd855d2620c64a9080727f1e6b4f0e76c7f721df83fa4e9de64516821a",
+      "system_sha256": "66c2196219070e936b99f5e117d18fce6741eaf185ea512f190d144f0515b09a",
+      "runtime": 256
+    },
+    "Window": {
+      "flash": 4508,
+      "ram": 6656,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "6a6e3c3cfba565c056f5673b6654f51078668ceedc7e41601c41851735fb0bf7",
+      "system_sha256": "064b5132191dc8ca99fb01992ba43d9c0a53abd4c0c773371783246382034d11",
+      "runtime": 256
+    },
+    "Timer2": {
+      "flash": 3612,
+      "ram": 6576,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "b0f5121aa38d4bec0ddae4b0fab475b87d08bb2728e2b656a3263f0abe02ce7c",
+      "system_sha256": "de0fa0be4597f7a1c987f524bb31146b0e57b00164173e266831cd5509b50627",
+      "runtime": 172
+    },
+    "SDIdentify": {
+      "flash": 4892,
+      "ram": 6576,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "e38bb90289c31b96768bf6f159391021f7c61d490771f650c3def68a5b0a8c29",
+      "system_sha256": "6830637e079f8cca4deac6d82299619ef1f30d3d60950a48b9c399ac1457b286",
+      "runtime": 172
+    },
+    "SDRead": {
+      "flash": 8104,
+      "ram": 7160,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "515480c6194b0eb686ff61d49480aebf8653aead056faacd599da3ee555c0bfb",
+      "system_sha256": "55a85ea48c7b55b9f5d825db087d5a80acd2288c720ad833e88688685620b701",
+      "runtime": 760
+    },
+    "Work4": {
+      "flash": 4928,
+      "ram": 6704,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "3518e29e1d5f89daf2675bae1e9505f591518b18647b2f07f03a34b60e93ecf1",
+      "system_sha256": "6156dc868b786e2e5598f824cce1371f254b0ac13c0dc6ff9db5bc743a02523e",
+      "runtime": 304
+    },
+    "Log": {
+      "flash": 3676,
+      "ram": 6736,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "33686a66eae0602aaa8147e3639f13ea2126a018382939507cab44548d159c3c",
+      "system_sha256": "a39b65aaaf7a67a1dbe710586912c652de712be1f6438b12b933ab90a1ae6830",
+      "runtime": 336
+    },
+    "Watchdog": {
+      "flash": 3284,
+      "ram": 6576,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "b2fc3be33ffaf8f6fbbf604fd9c181e6371e49d21a47cc1f81f016f73aafa02a",
+      "system_sha256": "66a0d0d8f3b9c571a6d6c7de3166788cbb72c9cdfbc0490ae786272371d1a8fa",
+      "runtime": 176
+    },
+    "Parameter": {
+      "flash": 3256,
+      "ram": 6576,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "88f2a08b8944f32516784385f26cb17b58063c1d76fe62ca0bfd12872d4f55e7",
+      "system_sha256": "096388eafe36206f230cdbe42fd2c677021f17f31a14b51b7378e499287297aa",
+      "runtime": 176
+    },
+    "Shell": {
+      "flash": 5620,
+      "ram": 6592,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "9c6da3b34ae1e6d88a49c9cf95ad8949c3c51f186c675400f8072aa102ad7a01",
+      "system_sha256": "76046a72d4719a98650de758684130db5d0568909bb88a2ae3b345b1d2b80783",
+      "runtime": 192
+    },
+    "Trace": {
+      "flash": 6876,
+      "ram": 7248,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "39725cb0f0c4f7050ebdcb825f40f4584fafd2512021e03b389878db6fd74541",
+      "system_sha256": "97fb619026ffaab0081724c71b4bab22c9bdbce7b39ba3befc0465f864519aa6",
+      "runtime": 848
+    },
+    "RomFS": {
+      "flash": 5792,
+      "ram": 6592,
+      "msp": 4096,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "0945e90fc4599bc9cb225340abfbe47de1b9a9b6846f0edb6c2d1190285bbf0f",
+      "system_sha256": "7867c1c225a9f943e64dd118d41dd868310b4db562fb3550f5f6383295ffd2e5",
+      "runtime": 192
+    },
+    "TwoApps": {
+      "flash": 6476,
+      "ram": 8624,
+      "msp": 4096,
+      "thread_stacks": 4096,
+      "idle": 256,
+      "elf_sha256": "5abd9e6dd39c4afe11d64bfd09fbb5f1afd3ffeb38670a2581d2bfb196940e92",
+      "system_sha256": "775aa9d10e7fd90b56fd764db9290c18a55a30a73ebd86d9297ac2f99fbd67d6",
+      "runtime": 176
+    },
+    "State": {
+      "flash": 8860,
+      "ram": 8736,
+      "msp": 4096,
+      "thread_stacks": 4096,
+      "idle": 256,
+      "elf_sha256": "62f08bd54e5476a16aac6b4cd7a50bcf108d0330986294cc37f0e29a3f53cf5e",
+      "system_sha256": "35c252296679409d299b9f371d2d2e7b86cc62bd64f2567abf5c0d42b7dda187",
+      "runtime": 288
+    },
+    "Topic1": {
+      "flash": 8860,
+      "ram": 8736,
+      "msp": 4096,
+      "thread_stacks": 4096,
+      "idle": 256,
+      "elf_sha256": "db5a8b09c74f682396d3018c1ae0c58dfa44e46a29a4cb77c315543754795a56",
+      "system_sha256": "087790b9f84b807b021e46f0656cf6fac2eb69b681b88d245a729c5f931d6033",
+      "runtime": 288
+    },
+    "Topic2": {
+      "flash": 9472,
+      "ram": 8960,
+      "msp": 4096,
+      "thread_stacks": 4096,
+      "idle": 256,
+      "elf_sha256": "e252560bf61bace681de458c12c418877685bc1fd2b6a340964f327afb4de4d9",
+      "system_sha256": "3eb80052e01e67acbece6d61e8057a35382fa1dd839c5f286cf9f5ff0e98a9bc",
+      "runtime": 512
+    },
+    "Lifecycle": {
+      "flash": 8936,
+      "ram": 8664,
+      "msp": 4096,
+      "thread_stacks": 4096,
+      "idle": 256,
+      "elf_sha256": "5a42c631085fc0f6e56dfa7eed77e3cf4b11fac8df3f2c275f59b7c93ac75541",
+      "system_sha256": "e4d4591f0b355e63c26dd552f415f4289d1a7ef28f0c618eaa6d820918a71610",
+      "runtime": 216
+    },
+    "MPU": {
+      "flash": 10997,
+      "ram": 25360,
+      "msp": 16384,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "225263559bc7fbf2e01eb5e730ed4eb5b518ed584166a034642f3f667bab612e",
+      "system_sha256": "450a72281065d095b4a507433353f9c4749cfd392f1a4aee3f5df311a62f1d9a",
+      "runtime": 528
+    },
+    "DWT": {
+      "flash": 12045,
+      "ram": 27264,
+      "msp": 16384,
+      "thread_stacks": 2048,
+      "idle": 256,
+      "elf_sha256": "051af3ae1165e639f3074ed681d7b02cb179a4db38f02aa3d09b37d5c97650cf",
+      "system_sha256": "ce59e961f88cba3d1d05eb0edb40a65de0c479f30c7ba9b923491741e508c2ca",
+      "runtime": 528
+    }
+  }
+}
