@@ -44,6 +44,6 @@
 ## 复查与交付
 
 1. 用 [Windows 安装说明](../WINDOWS.md)确认 SDK 清单和所需工具。选择[应用与示例](../APPLICATION_DEVELOPMENT.md)并对照[模板结果](TEMPLATES.md)。
-2. 阅读[主机、仿真与模型证据](HOST.md)、[制品指令](OBJECTS.md)、[源码审查清单](SOURCE.md)和[主机条件覆盖](COVERAGE.md)。移植维护者可单独运行[静态检查](../PORT_STATIC.md)，无须接板或运行 Lean。新增芯片请按[移植指南](../PORTING.md)声明能力。
+2. 阅读[主机、仿真与模型证据](HOST.md)、[制品指令](OBJECTS.md)、[异常入口至计数器读数](IRQ.md)、[源码审查清单](SOURCE.md)和[主机条件覆盖](COVERAGE.md)。移植维护者可单独运行[静态检查](../PORT_STATIC.md)，无须接板或运行 Lean。新增芯片请按[移植指南](../PORTING.md)声明能力。
 3. 用[离线回放](../../tests/acceptance/README.md)核对版本、判据和结果。需要更换制品或重新接线时，先检查[变更影响](../INCREMENTAL.md)，再按[实板流程](../BENCH_RUNS.md)安排受影响的用例。
 4. 查看[安全手册](../SAFETY_MANUAL.md)、[开放组件与依赖](../DEPENDENCIES.md)和[后续长期验证](../LONG_VERIFICATION.md)。应用算法、具体产品时限、环境适应性及认证属于集成方。维护者负责所声明的 OS 功能和保护边界。

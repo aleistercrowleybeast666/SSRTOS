@@ -27,7 +27,7 @@ def objects(data, board):
     rust, gcc = [sum(row["compilers"][i] for row in subsets) for i in (0, 1)]
     return "\n\n".join([
         "# Protected 实板制品的选定指令核对",
-        "[保护矩阵](PROTECTION.md#p35) · [源码检查](SOURCE.md) · [计费采样](TIMING.md) · [判定程序](../../tests/acceptance/protected_elf.py) · [完整位置与摘要](../../tests/acceptance/validation/protected_elf.json)",
+        "[保护矩阵](PROTECTION.md#p35) · [源码检查](SOURCE.md) · [计费采样](TIMING.md) · [异常入口到读数](IRQ.md) · [判定程序](../../tests/acceptance/protected_elf.py) · [完整位置与摘要](../../tests/acceptance/validation/protected_elf.json)",
         f"对三板 45 个 Protected 工况的最终 ELF、BIN、独立应用、生成文件及编译命令进行离线复查。全部对应同输入的板上记录，固件输入修订 `{data['revision'][:12]}`。此步没有重新烧录。反汇编工具为 {data['disassembler']}。",
         md_table(["平台", "镜像", "含插桩", "独立应用", "线程", "不同调用号", "入口副本", "选定指令", "反例"], summary),
         "表中应用和线程按镜像计数，同一源文件在多个工程中会出现多次。入口副本包括主映像和每个应用的 .ss_abi 表。选定指令为逐条核对的入口和辅助例程指令数，未统计指令运行次数。反例数量单列。",

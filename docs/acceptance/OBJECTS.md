@@ -1,6 +1,6 @@
 # Protected 实板制品的选定指令核对
 
-[保护矩阵](PROTECTION.md#p35) · [源码检查](SOURCE.md) · [计费采样](TIMING.md) · [判定程序](../../tests/acceptance/protected_elf.py) · [完整位置与摘要](../../tests/acceptance/validation/protected_elf.json)
+[保护矩阵](PROTECTION.md#p35) · [源码检查](SOURCE.md) · [计费采样](TIMING.md) · [异常入口到读数](IRQ.md) · [判定程序](../../tests/acceptance/protected_elf.py) · [完整位置与摘要](../../tests/acceptance/validation/protected_elf.json)
 
 对三板 45 个 Protected 工况的最终 ELF、BIN、独立应用、生成文件及编译命令进行离线复查。全部对应同输入的板上记录，固件输入修订 `ab6e3897ab98`。此步没有重新烧录。反汇编工具为 GNU objdump (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 2.44.0.20250616。
 
