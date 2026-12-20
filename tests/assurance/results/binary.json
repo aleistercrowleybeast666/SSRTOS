@@ -1,0 +1,233 @@
+{
+  "exhaustive_reachability": false,
+  "fixtures": {
+    "f407ve": {
+      "abi": "badc84a0f31aa6286bc04d5f1492d500fefeb06c4d34d61523cbabe0bff0060a",
+      "application_ranges": {
+        "supervisor": [
+          134332416,
+          134340608,
+          536969216,
+          536985600
+        ],
+        "worker": [
+          134340608,
+          134348800,
+          536985600,
+          537001984
+        ]
+      },
+      "control_write": 134243826,
+      "elf": "3edee92b361a270c3bbe2c2fae711c94f89f9ff86062c03ca99f38765167c349",
+      "mask_sites": {
+        "BusFault_Handler": 134218844,
+        "PendSV_Handler": 134218752,
+        "Reset_Handler": 134218560,
+        "SVC_Handler": 134218692,
+        "SysTick_Handler": 134218736,
+        "fatal": 134252910,
+        "ss_arch_irq": 134218872
+      },
+      "msp": [
+        536952832,
+        536969216
+      ],
+      "recorded_udf_pc": 134340896,
+      "selected_calls": {
+        "PendSV_Handler": [
+          "ss_arch_check_stack",
+          "ss_arch_switch"
+        ],
+        "SVC_Handler": [
+          "ss_arch_first",
+          "ss_arch_svc"
+        ],
+        "SysTick_Handler": [
+          "ss_arch_tick"
+        ],
+        "fault_entry": [
+          "ss_arch_fault"
+        ],
+        "ss_arch_irq": [
+          "ss_platform_irq"
+        ]
+      },
+      "text": "f8dd201c6f6e55b6f023dedff873c80d96e4be01fc686bf5bafb1f1d26c1ca5f",
+      "unmask_sites": {
+        "Reset_Handler": 134218648,
+        "SVC_Handler": 134218732,
+        "SysTick_Handler": 134218748,
+        "restore": 134218834,
+        "ss_arch_irq": 134218890
+      },
+      "vector_count": 98,
+      "vectors": "380648686c604cfc3b5b5478514c32823a072dde703b602a1541af4accbc76d2"
+    },
+    "g474rc": {
+      "abi": "badc84a0f31aa6286bc04d5f1492d500fefeb06c4d34d61523cbabe0bff0060a",
+      "application_ranges": {
+        "supervisor": [
+          134332416,
+          134340608,
+          536936448,
+          536952832
+        ],
+        "worker": [
+          134340608,
+          134348800,
+          536952832,
+          536969216
+        ]
+      },
+      "control_write": 134243890,
+      "elf": "9ca805b85ade1386492737a1e925368256e337e32c44c59a3123eb2533b10821",
+      "mask_sites": {
+        "BusFault_Handler": 134218908,
+        "PendSV_Handler": 134218816,
+        "Reset_Handler": 134218624,
+        "SVC_Handler": 134218756,
+        "SysTick_Handler": 134218800,
+        "fatal": 134252974,
+        "ss_arch_irq": 134218936
+      },
+      "msp": [
+        536920064,
+        536936448
+      ],
+      "recorded_udf_pc": 134340896,
+      "selected_calls": {
+        "PendSV_Handler": [
+          "ss_arch_check_stack",
+          "ss_arch_switch"
+        ],
+        "SVC_Handler": [
+          "ss_arch_first",
+          "ss_arch_svc"
+        ],
+        "SysTick_Handler": [
+          "ss_arch_tick"
+        ],
+        "fault_entry": [
+          "ss_arch_fault"
+        ],
+        "ss_arch_irq": [
+          "ss_platform_irq"
+        ]
+      },
+      "text": "c56ac1cf409f2243edb0c11af9f1f5766e4d1ff0c7c8a10db8e3b90fd3ddeee7",
+      "unmask_sites": {
+        "Reset_Handler": 134218712,
+        "SVC_Handler": 134218796,
+        "SysTick_Handler": 134218812,
+        "restore": 134218898,
+        "ss_arch_irq": 134218954
+      },
+      "vector_count": 118,
+      "vectors": "b00214243b71015e23de8bd6c88cae621d5954e56a025f7b5a50a954125490ac"
+    },
+    "h743zi": {
+      "abi": "badc84a0f31aa6286bc04d5f1492d500fefeb06c4d34d61523cbabe0bff0060a",
+      "application_ranges": {
+        "supervisor": [
+          134332416,
+          134340608,
+          604471296,
+          604487680
+        ],
+        "worker": [
+          134340608,
+          134348800,
+          604487680,
+          604504064
+        ]
+      },
+      "control_write": 134244930,
+      "elf": "a259daf383bb53d0225d60224b45fe8b53b60ea4ed7e688cc1468a3dbc05d4f9",
+      "mask_sites": {
+        "BusFault_Handler": 134219100,
+        "PendSV_Handler": 134219008,
+        "Reset_Handler": 134218816,
+        "SVC_Handler": 134218948,
+        "SysTick_Handler": 134218992,
+        "fatal": 134254144,
+        "ss_arch_irq": 134219128
+      },
+      "msp": [
+        604454912,
+        604471296
+      ],
+      "recorded_udf_pc": 134340896,
+      "selected_calls": {
+        "PendSV_Handler": [
+          "ss_arch_check_stack",
+          "ss_arch_switch"
+        ],
+        "SVC_Handler": [
+          "ss_arch_first",
+          "ss_arch_svc"
+        ],
+        "SysTick_Handler": [
+          "ss_arch_tick"
+        ],
+        "fault_entry": [
+          "ss_arch_fault"
+        ],
+        "ss_arch_irq": [
+          "ss_platform_irq"
+        ]
+      },
+      "text": "b159d14a057a6a43c52de33aa8def9347fdbbc2b4f5d2033837f3215138afc2b",
+      "unmask_sites": {
+        "Reset_Handler": 134218904,
+        "SVC_Handler": 134218988,
+        "SysTick_Handler": 134219004,
+        "restore": 134219090,
+        "ss_arch_irq": 134219146
+      },
+      "vector_count": 166,
+      "vectors": "d50e397a6afa6d0119d6b6c17e5b8b449ec707f0daafb5236a0e035c21da0d25"
+    }
+  },
+  "inputs": {
+    "arch/arm/entry.S": "7e34252c95dba8be57f0eb24db155c876c0c5c16091c1dbf64b3c1bdefdffc2e",
+    "arch/arm/frame.rs": "bd77d5628eecf882ee5b38b4760fc9cce41c1dc5793f65667d29728896dbd54d",
+    "arch/arm/mpu.rs": "e90dcc52c432dcd22cf8e242fc8eb25f2e01723d253a3c24fb43ab0a2deec670",
+    "arch/arm/runtime.rs": "ede86534289bfe273b5ae343d0a905565e312981d0d5b0de4b24b2885999238e",
+    "arch/arm/syscalls.S": "75b88fe4023b727e7bfd2893cfd8b0f44a4bd92f83b64d128f59d13d531d912f",
+    "tests/assurance/binary.py": "b6228d58631ac00b13c51d66182cccb1a3a668f208a023ea4d1fcf9946abf37c",
+    "tests/assurance/results/admission.json": "a7aa2af66fd89148c4cdd00a4c3748ed75a70cebd9ee18df5bad3ed08d52a019",
+    "tests/assurance/results/targets.json": "11be0aafc082e5f99805eecb2664db5e95bed89d4f4dd77408c2b45d5da7458f",
+    "tests/hardware/results/f407ve-lifecycle-delta.json": "9427560f9731ed91e758830ac916b3765a30fb7a2a2a222a5039061b834d9b08",
+    "tests/hardware/results/g474rc-lifecycle-delta.json": "7e1259271faaed202a26fec6375a93540de994fae028821cfcb241f8cc2bd28c",
+    "tests/hardware/results/h743zi-lifecycle-delta.json": "e89cd371024e6cdb046991a73c1159051f7c7c1fca6429777b7fcacbec85fbf0"
+  },
+  "machine_code_proof": false,
+  "maximum_nonpreemptible": null,
+  "objdump": "GNU objdump (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 2.44.0.20250616",
+  "operations": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    40,
+    41,
+    42,
+    43,
+    44,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    60,
+    61,
+    64,
+    65
+  ],
+  "scope": "three lifecycle firmware images only, static inspection"
+}

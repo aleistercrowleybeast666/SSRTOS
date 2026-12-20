@@ -58,11 +58,39 @@ def validate_policy(system, tool, proof):
 
 def take_range(base, size, memory, occupied):
     end = base + size
-    require(size >= 32 and (size & (size-1)) == 0 and base % size == 0 and
+    require(type(base) is int and type(size) is int and size >= 1024 and (size & (size-1)) == 0 and base % size == 0 and
             memory["base"] <= base < end <= min(2**32, memory["base"] + memory["capacity"]),
             "bad partition range")
     require(all(end <= lo or base >= hi for lo, hi in occupied), "overlapping partitions")
     occupied.append((base, end))
+
+
+def check_partitions(project, image):
+    # Independently pack each power-of-two allocation from the upper end.
+    maximum = {}
+    floor = {"flash": 0x4000, "ram": 0x6000}
+    for key in floor:
+        target = image[key]
+        require(target["capacity"] == project["hardware"][key+"_bytes"], "wrong memory size")
+        maximum[key] = target["base"] + target["capacity"]
+    for spec, item in zip(project["system"]["apps"], image["applications"], strict=True):
+        region = item["partition"]
+        for key in maximum:
+            length = spec[key + "_bytes"]
+            require(type(length) is int and length >= 1024, "partition size")
+            maximum[key] = (maximum[key] // length - 1) * length
+            require(region[key] == maximum[key] >= image[key]["base"] + floor[key], "partition layout")
+        top = maximum["ram"] + spec["ram_bytes"]
+        require(len(region["stacks"]) == len(spec["threads"]) > 0, "stack count")
+        for base, thread in zip(region["stacks"], spec["threads"], strict=True):
+            n = thread["stack_bytes"]
+            top -= n
+            require(top == base and n >= 512 and n % 32 == 0, "stack placement")
+        require(top >= maximum["ram"] + max(32, item["private_data_bss"]), "data overlaps stack")
+    ram = image["ram"]
+    require(image["flash"]["kernel_limit"] == maximum["flash"] and ram["msp"] == 16384 and
+            ram["base"] + ram["kernel_and_unpartitioned_segments"] <= maximum["ram"] - ram["msp"],
+            "privileged reservation")
 
 
 def dossier(data, assets, checked):
@@ -93,6 +121,7 @@ def dossier(data, assets, checked):
     count = len(system["apps"])
     require(count == len(image["applications"]) == len(data["images"]) == len(data["dependencies"]) > 0,
             "incomplete set")
+    check_partitions(project, image)
     apps = {}
     for i, (app, part) in enumerate(zip(system["apps"], image["applications"], strict=True)):
         name, region = app["name"], part["partition"]
@@ -155,12 +184,20 @@ def controls(data, assets, checked):
     expect_denial(lambda: validate_policy(system, tool, proof | {"hardware_time_proven":True}))
     # Even internally rehashed inputs must not hide a partition overlap or
     # a difference between a standalone app and its embedded copy.
-    for edit in ("overlap", "byte"):
+    for edit in ("overlap", "byte", "kernel_ram", "stack", "msp", "capacity"):
         test, items, summary = deepcopy(data), dict(assets), dict(checked)
         image = json.loads(items["image.json"])
         parts = [p["partition"] for p in image["applications"]]
         if edit == "overlap":
             parts[1]["ram"] = parts[0]["ram"]
+        elif edit == "kernel_ram":
+            parts[0]["ram"] = image["ram"]["base"]
+        elif edit == "stack":
+            parts[0]["stacks"][0] -= 32
+        elif edit == "msp":
+            image["ram"]["msp"] = 0
+        elif edit == "capacity":
+            image["flash"]["capacity"] *= 2
         else:
             blob = bytearray(items["firmware.bin"])
             blob[parts[0]["flash"] - image["flash"]["base"]] ^= 1
@@ -181,7 +218,7 @@ def main(args):
         source = load(LOCAL / "targets" / (board + "-lifecycle"))
         results[board] = dossier(*source)
         controls(*source)
-        print("PASS", board, "two application byte comparisons and 19 denial controls", flush=True)
+        print("PASS", board, "two application byte comparisons and 23 denial controls", flush=True)
     save("admission.json", {"fixtures":results, "inputs":fingerprints(["tests/assurance/admission.py",
          "tools/profiles/protected-v1.toml"]), "automatic_credit":False}, args.check)
 
