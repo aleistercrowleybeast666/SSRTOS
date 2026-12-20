@@ -1,0 +1,89 @@
+"""Cross-check register arithmetic, priority and compare arming before target use."""
+from . import require
+from .source import attrs, compact, field, item, number, require_sequence, single, text, walk
+
+
+def constants(timer):
+    values = {"u32::MAX": 0xffffffff}
+    for node in timer.named_children:
+        if node.type == "const_item":
+            values[text(field(node, "name"))] = number(field(node, "value"), values)
+    expected = {"BASE": 0x40000c00, "CR1": 0x40000c00, "DIER": 0x40000c0c,
+                "SR": 0x40000c10, "CNT": 0x40000c24, "CCR1": 0x40000c34,
+                "TIM5": 8, "CC1": 2, "ISER": 0xe000e104, "ISPR": 0xe000e204,
+                "ICPR": 0xe000e284, "IPR": 0xe000e432, "IRQ": 1 << 18}
+    for name, want in expected.items():
+        require(values.get(name) == want, f"TIM5 {name}: expected {want:#x}")
+    return values
+
+
+def clocks(tree, timer):
+    cfg = tree("arch/arm/quota.rs")
+    variants = [(attrs(n), compact(field(n, "value"))) for n in walk(cfg, "const_item")
+                if compact(field(n, "name")) == "CLOCK"]
+    names = ("f407", "g474", "h743")
+    require(variants == [([f"#[cfg(ss_{driver})]"], f"Clock::{driver.upper()}") for driver in names],
+            "Cortex-M clock selector mismatch")
+    addresses = {}
+    for driver in names:
+        rcc = item(tree(f"platform/stm32/src/{driver}.rs"), "RCC", "const_item")
+        addresses[f"{driver}::RCC"] = number(field(rcc, "value"))
+    banks = {}
+    for arm in walk(item(timer, "registers"), "match_arm"):
+        key = compact(field(arm, "pattern"))
+        banks[key] = tuple(number(n, addresses) for n in field(arm, "value").named_children)
+    require(banks == {"Self::F407": (0x40023840, 0x40023820, 0xe0042008),
+                      "Self::G474": (0x40021058, 0x40021038, 0xe0042008),
+                      "Self::H743": (0x580244e8, 0x58024490, 0x5c00103c)}, "TIM5 clock/reset bank drift")
+    require_sequence(item(cfg, "periods_due"), ["CLOCK.check(&mutio::Io)", "self.quota.wall.due(stamp(),TICK_CYCLES)"])
+    require_sequence(item(cfg, "ss_arch_budget"), ["rt.end_interval(End::Compare)", "schedule()"])
+
+
+def init(timer, values):
+    fn = item(timer, "init")
+    calls = list(walk(fn, "call_expression"))
+    require_sequence(fn, ["self.check(io)", "io.update(enable,0,TIM5)", "io.update(reset,0,TIM5)",
+                          "io.update(reset,TIM5,0)", "disarm(io)", "io.write_byte(IPR,0x60)", "io.write(ISER,IRQ)"])
+    writes = []
+    for call in calls:
+        if compact(field(call, "function")) in ("io.write", "io.write_byte"):
+            writes.append(tuple(number(n, values) for n in field(call, "arguments").named_children))
+    base = values["BASE"]
+    expected = [(base + offset, value) for offset, value in [
+        (0, 0), (0x0c, 0), (0x20, 0), (0x18, 0), (0x28, 0), (0x2c, 0xffffffff),
+        (0x14, 1), (0x34, 32), (0x10, 0), (0, 1)]]
+    expected += [(0xe000e432, 0x60), (0xe000e104, 1 << 18)]
+    require(writes == expected, "TIM5 output, prescaler, width, interrupt priority or enable drift")
+    compare = single(walk(fn, "for_expression"), "TIM5 self-test")
+    require(compact(field(compare, "value")) == "0..256", "TIM5 self-test bound")
+
+
+def edge(timer):
+    require_sequence(item(timer, "now"), ["io.read(CNT)"])
+    disarm = item(timer, "disarm")
+    require_sequence(disarm, ["io.write(DIER,0)", "io.write(SR,0)", "io.fence()",
+                              "io.write(ICPR,IRQ)", "io.fence()"])
+    arm = item(timer, "arm")
+    writes = [compact(n) for n in walk(arm, "call_expression")
+              if compact(field(n, "function")) in ("io.write", "io.write_byte", "io.update")]
+    require(writes == ["io.write(CCR1,start.wrapping_add(grant))", "io.write(SR,0)",
+                       "io.write(DIER,CC1)", "io.write(ISPR,IRQ)"], "TIM5 arm sequence or DMA request")
+    require_sequence(arm, ["now(io)", *writes[:3], "io.fence()", "now(io)", writes[3], "io.fence()"])
+    branch = single(walk(arm, "if_expression"), "TIM5 missed-compare branch")
+    require(compact(field(branch, "condition")) == "now(io).wrapping_sub(start)>=grant",
+            "a deadline exactly at arming must pend even at wrap")
+    require_sequence(field(branch, "consequence"), [writes[3], "io.fence()"])
+
+
+def check(tree):
+    timer = tree("platform/stm32/src/budget.rs")
+    init(timer, constants(timer))
+    edge(timer)
+    clocks(tree, timer)
+    rt = tree("arch/arm/runtime.rs")
+    require_sequence(item(rt, "ss_arch_init"), ["write(0xe000_ed1c,0x4000_0000)",
+                                               "write(0xe000_ed20,0x80ff_0000)", "quota::init()"])
+    require_sequence(item(rt, "ss_arch_switch"), ["rt.end_interval(quota::End::Switch)", "rt.choose()"])
+    require_sequence(item(rt, "ss_arch_tick"), ["rt.end_interval(quota::End::Tick)", "rt.periods_due()"])
+    return {"irq": 50, "channel": 1, "counter_bits": 32,
+            "priority_bytes": {"svc": 64, "budget": 96, "systick": 128, "pendsv": 255}}
