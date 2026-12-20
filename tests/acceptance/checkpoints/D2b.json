@@ -1,0 +1,236 @@
+{
+  "revision": "653ff12",
+  "runs": {
+    "g474rc-dma_recovery": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 101226,
+        "ram": 50536,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "pulse": 31,
+          "rounds": 31,
+          "ticks": 1240
+        },
+        "elf": "4893af78f29b07d0695ae3def59e8286beb8a21cfcc6ca6c6c318f626f7631e4",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "application": "worker",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134341886,
+            "sp": 536969160,
+            "status": 65536,
+            "thread": 0,
+            "tick": 202
+          }
+        ],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 2.5,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "monitored": "UART DMA during pause, UDF, restart, stop and timeout reuse",
+        "observed_utc": "2026-12-20T17:17:45Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "busy": 2,
+            "cleaned": 3,
+            "denied": 268,
+            "fresh": 4,
+            "generation": 4,
+            "held": 1,
+            "paused": 2,
+            "pulse": 257,
+            "resumed": 2,
+            "rounds": 268,
+            "success": 130,
+            "ticks": 10701,
+            "timeouts": 128
+          },
+          {
+            "busy": 2,
+            "cleaned": 3,
+            "denied": 299,
+            "fresh": 4,
+            "generation": 4,
+            "held": 1,
+            "paused": 2,
+            "pulse": 288,
+            "resumed": 2,
+            "rounds": 299,
+            "success": 145,
+            "ticks": 11941,
+            "timeouts": 144
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20010000",
+        "systick_load": 31999,
+        "test": "bench_dma_recovery",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "98440b34c741038ae62fbb9842a32931abcb36873f5922fbcfad733f293e7882",
+        "cpuid": "410fc241",
+        "elf": "4893af78f29b07d0695ae3def59e8286beb8a21cfcc6ca6c6c318f626f7631e4",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": 137,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T17:17:13Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            97182
+          ],
+          [
+            "0x8017ba0",
+            1064
+          ],
+          [
+            "0x801c000",
+            1668
+          ],
+          [
+            "0x801e000",
+            1324
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "source": {
+        "commands": "c7a8824c92b5b4fbd9ff6d12365a214dedee423e02a07340479bc152e0cad412",
+        "inputs": "827726d165dcf6aa0fd0247b316b448865cbd89eaa6392f863aeb85bb88657eb",
+        "kernel": "99d92826290a3df82a22fdb02e89db2817bbf547abe61a163e7e2a95bc491dc0",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "h743zi-dma_recovery": {
+      "observation": {
+        "elf": "ac7882a79dba9ac15f666c721f2cd8005e970931d08583991dc20dbdd0a828d3",
+        "info": {
+          "ccr": "0x40200",
+          "cfsr": 0,
+          "halted_before_sampling": false,
+          "halted_for_snapshots": false,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 127999,
+          "vtor": "0x8000000"
+        },
+        "model": "STM32H743ZIT6",
+        "reads": [
+          8,
+          8
+        ],
+        "result": "FAIL",
+        "status_address": "0x24078000",
+        "words": [
+          1397965881,
+          1,
+          2181103636,
+          7,
+          260,
+          1,
+          9,
+          0,
+          6,
+          0,
+          0,
+          1,
+          201,
+          134341886,
+          604504008,
+          65536,
+          0,
+          4294967293,
+          2,
+          2,
+          1,
+          2,
+          1,
+          2,
+          1,
+          1,
+          0,
+          0,
+          8,
+          0
+        ]
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+        "cpuid": "411fc271",
+        "elf": "ac7882a79dba9ac15f666c721f2cd8005e970931d08583991dc20dbdd0a828d3",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 137,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T17:15:58Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            105370
+          ],
+          [
+            "0x8019ba0",
+            1072
+          ],
+          [
+            "0x801c000",
+            1668
+          ],
+          [
+            "0x801e000",
+            1324
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      }
+    }
+  },
+  "scope": "G474 success. H743 generation 2 expected SS_OK and got SS_IO (-20). Notification matched SS_DRIVER_DMA_DONE."
+}

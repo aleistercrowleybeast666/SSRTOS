@@ -112,6 +112,45 @@ fn unauthorized_submit_cannot_observe_channel_occupancy() {
 }
 
 #[test]
+fn invalid_timeout_is_independent_of_activity_and_retained_receipts() {
+    for (timeout, invalid) in [
+        (0, true),
+        (1, false),
+        (ss_core::MAX_INTERVAL, false),
+        (ss_core::MAX_INTERVAL + 1, true),
+        (u32::MAX, true),
+    ] {
+        let (mut tx, mut manager, active) = started();
+        for phase in 0..3 {
+            for thread in [0, 1] {
+                let request = Send {
+                    owner: 2,
+                    thread,
+                    timeout,
+                    ..SEND
+                };
+                assert_eq!(
+                    tx.submit(&mut manager, &GRANTS, request, 0, || panic!(), || panic!()),
+                    Err(if invalid {
+                        SsResult::Invalid
+                    } else {
+                        SsResult::Denied
+                    })
+                );
+            }
+            if phase == 0 {
+                tx.complete(&mut manager, active, SsResult::Ok, || Ok(()), |_| {})
+                    .unwrap();
+            } else if phase == 1 {
+                assert_eq!(tx.take(&GRANTS, 0, 0, 0), Ok(SsResult::Ok));
+            } else {
+                assert_eq!(tx.take(&GRANTS, 0, 0, 0), Err(SsResult::Empty));
+            }
+        }
+    }
+}
+
+#[test]
 fn failed_start_confirms_release_or_leaves_the_device_quarantined() {
     for fault in [SsResult::Busy, SsResult::Io, SsResult::Fault] {
         for stopped in [false, true] {

@@ -71,7 +71,12 @@ impl<L, const T: usize> Transmitter<L, T> {
         mut idle: impl FnMut() -> bool,
         stage_and_start: impl FnOnce() -> Ss<L>,
     ) -> Ss {
-        if !(1..=64).contains(&send.bytes) || send.thread as usize >= T {
+        // Validate public scalars before occupancy-dependent paths. A
+        // malformed timeout must never reveal another sender's live slot.
+        if !(1..=64).contains(&send.bytes)
+            || send.thread as usize >= T
+            || !(1..=ss_core::MAX_INTERVAL).contains(&send.timeout)
+        {
             return Err(SsResult::Invalid);
         }
         let request = Request {
