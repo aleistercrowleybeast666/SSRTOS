@@ -175,8 +175,8 @@ footer{border-top:1px solid var(--hair);padding:16px 0 32px;margin-top:28px}
 <article id="B01" data-group="B" data-status="some">
 <div class="summary"><a class="num" href="#B01">B01</a>
 <span class="badge">部分验证</span><span class="risk">H01</span></div>
-<div class="fact"><h2>特权代码边界</h2>可信计算基（TCB）包含内核、异常/MPU/SVC、平台初始化、中断、官方特权驱动和生成表。已按<a href="ASSURANCE_CASE.md">信任边界</a>抽查调用路径，另查<a href="../tests/assurance/results/binary.json">三份实板 ELF</a>的 382 个向量条目、装载权限、屏蔽指令及现场恢复片段</div>
-<div class="limit"><h3>边界与待办</h3>还需从每个最终 ELF 枚举特权可达符号、数据、插桩和编译器运行库，逐项审查</div></article>
+<div class="fact"><h2>特权代码边界</h2>可信计算基（TCB）包含内核、异常/MPU/SVC、平台初始化、中断、官方特权驱动和生成表。已按<a href="ASSURANCE_CASE.md">信任边界</a>抽查调用路径，另查<a href="../tests/assurance/results/binary.json">三份实板 ELF</a>的 382 个向量条目、装载权限、屏蔽指令及现场恢复片段。<a href="../tests/assurance/results/privileged.csv">直接引用清单</a>逐板列出 414 / 414 / 420 个代码标签</div>
+<div class="limit"><h3>边界与待办</h3>每板仍有 26 处间接转移待复核。需审查异常、数据指针、插桩和编译器运行库，不能以直接引用排除可达性</div></article>
 <article id="B02" data-group="B" data-status="yes">
 <div class="summary"><a class="num" href="#B02">B02</a>
 <span class="badge">已验证</span><span class="risk">H01</span></div>
@@ -230,13 +230,13 @@ footer{border-top:1px solid var(--hair);padding:16px 0 32px;margin-top:28px}
 <article id="T02" data-group="T" data-status="open">
 <div class="summary"><a class="num" href="#T02">T02</a>
 <span class="badge">未验证</span><span class="risk">H02</span></div>
-<div class="fact"><h2>外部中断响应</h2>外部中断响应。<a href="PERFORMANCE_HARDWARE.md">SysTick 相位</a>为 6,435 / 12,354 / 17,931，只说明内部采样相位</div>
-<div class="limit"><h3>边界与待办</h3>需要外部触发边沿到 ISR 入口、嵌套与屏蔽条件、测量扰动和校准不确定度</div></article>
+<div class="fact"><h2>外部中断响应</h2>外部中断响应。<a href="PERFORMANCE_HARDWARE.md">SysTick 相位</a>为 6,435 / 12,354 / 17,931，只说明内部采样相位。本轮生命周期固件的<a href="ASSURANCE_CASE.md">外设 IRQ 默认停机</a></div>
+<div class="limit"><h3>边界与待办</h3>另建有正常返回路径的计时镜像，需要外部触发边沿到 ISR 入口、嵌套与屏蔽条件、测量扰动和校准不确定度</div></article>
 <article id="T03" data-group="T" data-status="open">
 <div class="summary"><a class="num" href="#T03">T03</a>
 <span class="badge">未验证</span><span class="risk">H02</span></div>
-<div class="fact"><h2>最长不可抢占时间</h2>最大不可抢占时间。<a href="../arch/arm/entry.S">汇编</a>有中断屏蔽，<a href="../proof/SSClock.lean">模型</a>将开销视为输入</div>
-<div class="limit"><h3>边界与待办</h3>列全屏蔽、异常优先级、内核临界区和设备轮询路径，区分可屏蔽 IRQ、NMI 及线程调度阻塞</div></article>
+<div class="fact"><h2>最长不可抢占时间</h2>最大不可抢占时间。每板在<a href="../arch/arm/entry.S">汇编</a>和 Rust 代码中共识别 7 处屏蔽、5 处解屏蔽。<a href="../tests/assurance/results/privileged.json">六类入口的直接引用</a>均涉及无正常返回的停机路径。<a href="../proof/SSClock.lean">模型</a>将开销视为输入</div>
+<div class="limit"><h3>边界与待办</h3>分开正常调度和停机工况。逐项界定临界区、优先级、设备轮询、可屏蔽 IRQ、NMI 及线程调度阻塞</div></article>
 <article id="T04" data-group="T" data-status="some">
 <div class="summary"><a class="num" href="#T04">T04</a>
 <span class="badge">部分验证</span><span class="risk">H02</span></div>
@@ -373,7 +373,7 @@ footer{border-top:1px solid var(--hair);padding:16px 0 32px;margin-top:28px}
 <div class="fact"><h2>正式认证</h2>本轮不申请汽车、民航、航天或工业认证。参考范围见<a href="ASSURANCE_GAP.md#参考依据和采用程度">报告说明</a>和<a href="SAFETY_MANUAL.md">使用边界</a></div>
 <div class="limit"><h3>边界与待办</h3>未来若选定任务标准，应重新裁剪适用清单、分类、独立性与正式交付要求</div></article><p id="empty" hidden>没有匹配的检查项。可以换一个关键词或清除筛选。</p></div>
 </section></div>
-<footer>报告内容来自 <a href="ASSURANCE_GAP.md">ASSURANCE_GAP.md</a>　<span class="stamp">SHA-256　2bc3d4a5b1421e22…</span>　<a href="#">回到顶部</a></footer>
+<footer>报告内容来自 <a href="ASSURANCE_GAP.md">ASSURANCE_GAP.md</a>　<span class="stamp">SHA-256　d6669799f6d2ad66…</span>　<a href="#">回到顶部</a></footer>
 </main>
 <script>
 "use strict";

@@ -12,6 +12,7 @@ from urllib.parse import unquote
 
 from common import ROOT, RESULTS, fingerprints, require, save, sha
 import layers
+import privileged
 
 SOURCE = "5029f77316910748582f123424f0b057c916ec16"
 PRIOR = "ed1c65b93e7d9321f9bc5cbcfdf720dd9ffb53df"
@@ -308,10 +309,11 @@ def static_review():
 
 
 def provenance(targets):
-    for file in ("admission","binary","c_coverage","campaign","drivers","host","lifecycle","targets"):
+    for file in ("admission","binary","c_coverage","campaign","drivers","host","lifecycle","privileged","targets"):
         rehash(result(file)["inputs"])
     for name in ("proofs","timing"):
         rehash(result(name)["sources"])
+    privileged.replay(result("privileged"),result("binary"))
     rehash(result("review")["files"])
     rehash(result("delta")["tool"])
     data = result("layers")

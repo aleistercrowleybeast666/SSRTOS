@@ -75,9 +75,10 @@ python tests/assurance/targets.py --build --jobs 3 --check
 python tests/assurance/targets.py --jobs 3 --check
 python tests/assurance/admission.py --check
 python tests/assurance/binary.py --check
+python tests/assurance/privileged.py --check
 ```
 
-目标输出在 `target/assurance/targets`。`admission.py --project 工程目录` 复核已有 Protected 开发工程的配置和制品并输出审查资料。`binary.py` 只接受三份已绑定的生命周期目标固件，使用 GNU Arm nm/objdump。`delta.py --check` 另需历史 Git 对象和本机 `target/bench/artifacts` 两批原始归档，公开 JSON 无法重建未随仓库分发的旧 ELF。这里没有探针写入命令。新增实测须按[授权台架流程](../hardware/README.md)执行。
+目标输出在 `target/assurance/targets`。`admission.py --project 工程目录` 复核已有 Protected 开发工程的配置和制品并输出审查资料。`binary.py` 只接受三份已绑定的生命周期目标固件，使用 GNU Arm nm/objdump。`privileged.py` 只检查这三份实板 ELF 的代码标签、编译配置和直接引用。公开的 [CSV](results/privileged.csv) 地址均为十六进制，`address` 至 `limit` 为左闭右开区间。`calls`、`jumps` 和 `falls` 分别记录直接调用、跨标签分支、两处汇编顺序衔接。`nonforward` 列出本标签内回跳或自跳。`computed` 和 `events` 分别列出待解的间接转移和屏蔽、等待等事件。各项格式为地址、冒号和目标或类型。离线总检查会重算引用关系，但只有重建和反汇编才会重新提取指令位置。`delta.py --check` 另需历史 Git 对象和本机 `target/bench/artifacts` 两批原始归档，公开 JSON 无法重建未随仓库分发的旧 ELF。这里没有探针写入命令。新增实测须按[授权台架流程](../hardware/README.md)执行。
 
 ## 判定失败时
 

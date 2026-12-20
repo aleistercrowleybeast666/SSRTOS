@@ -31,6 +31,7 @@
     ],
     "docs/ASSURANCE_CASE.md": [
       "B01",
+      "T02",
       "F05",
       "Q01"
     ],
@@ -153,6 +154,12 @@
     "tests/assurance/results/lifecycle.json": [
       "P07"
     ],
+    "tests/assurance/results/privileged.csv": [
+      "B01"
+    ],
+    "tests/assurance/results/privileged.json": [
+      "T03"
+    ],
     "tests/assurance/results/proofs.json": [
       "F01"
     ],
@@ -227,9 +234,9 @@
     "arch/arm/mpu.rs": "e90dcc52c432dcd22cf8e242fc8eb25f2e01723d253a3c24fb43ab0a2deec670",
     "arch/arm/runtime.rs": "ede86534289bfe273b5ae343d0a905565e312981d0d5b0de4b24b2885999238e",
     "arch/arm/timing.rs": "273c5423818d748a8a8d0f22a09098f3d656eebb9dbb342f2b9082f1959c5489",
-    "docs/ASSURANCE_CASE.md": "d10839285b7a666a08c36234e7ec76a92e4a7ba8f98e48e2d3fbafeb68580041",
-    "docs/ASSURANCE_GAP.html": "67bfdf892b2c9ad40737cdf5d18886ab9b39b781f23c19a9b9670c230c2d198e",
-    "docs/ASSURANCE_GAP.md": "2bc3d4a5b1421e22c39e52131d22ca857316afe9024fdf173fa96ed55c22b0c1",
+    "docs/ASSURANCE_CASE.md": "1fc1f44cd7a9d35e1a4a3491a7e6d891c8c0bad987b729b9eac348191a30df2a",
+    "docs/ASSURANCE_GAP.html": "6f060358c11fd67251ff5a8c83332eca77a621435899f1345b2bdefc4b70a3a4",
+    "docs/ASSURANCE_GAP.md": "d6669799f6d2ad6642f440864ceab5b6d008917b09324d9f9f8a8d67c21a218e",
     "docs/DEPENDENCIES.md": "b6285d0779bf16608329708b313e875e86f609528d43096832aa956b00dd8f09",
     "docs/DISPATCH.md": "91752104240364467fdc6e90d2cb519f68f31486b2877c1c4c3b75a931cea859",
     "docs/DRIVER_PACKAGES.md": "a9db160a74cf380900688d208484b1cbe4fbf4ba97f9b98da9562d97f1d5e710",
@@ -245,7 +252,7 @@
     "docs/QUICKSTART.en.md": "fdbfa8781a914ffcf9da27da25daf772852a310dae763a67ce0ac1bfd2fa0aa3",
     "docs/REALTIME_TARGETS.md": "fd64c909de4f84f2319ba7e7e41ad6a1561817398a7cf204a0cd73a3af254627",
     "docs/REVIEW.html": "03db1d98ee338acb169ac2ed29415026ee44186eb12a2d7b62f1c8bc6588f4d9",
-    "docs/SAFETY_MANUAL.md": "bcaa99fe32a4f7911beaefecbbab96be084bad5781513e0a08be0d3e7bc3ffa0",
+    "docs/SAFETY_MANUAL.md": "189a4bb92bfdf5d65b7886a30c513f4139f8fbad785b827bd9d66a22196c6f08",
     "docs/SCHEDULER_TRACES.md": "7f31f61136c5d7fee1cf1e2b547cfe873e18334e6aa8b7042363e0e06ee1a44d",
     "docs/SOAK.md": "bc3b82212deb9e2a6980685f78f5eb459e62a1b6f81fe2a99b70dd3a36b17982",
     "docs/TEST_REPORT.md": "99eb358db596d821443247c1c4c1a268325a1b4f39ff1fc59d4c620f59bdf20e",
@@ -292,12 +299,12 @@
     "scripts/dependencies.py": "d1c13b929892c0cd3bcd39c0d6c5ef02fc459f34ba2eda79dd9bafc7be3668fd",
     "tests/assurance/Incremental.lean": "aceeae68b9d5ac336cef37a7b0fc9cad6451e3a36788336abb0be2db1779133a",
     "tests/assurance/LifecycleRows.lean": "e132a90a411367e8921f1d702fd8caa8b990033a0faa15b08d9fad9c4ade2603",
-    "tests/assurance/README.md": "4180c6e1aa2a6d5a76b600438b41b468315c84d50a39753f9c008699e30d35f1",
+    "tests/assurance/README.md": "df74a8cef22abb651e7ee8f7bc615fe91727614a3f50d2688f05b83ed1481125",
     "tests/assurance/admission.py": "fa0c836bbadae7138abeb06999e9c26735154d155cd8de063b6325901c2b0b74",
     "tests/assurance/binary.py": "b6228d58631ac00b13c51d66182cccb1a3a668f208a023ea4d1fcf9946abf37c",
     "tests/assurance/c_coverage.py": "ba489f93bd813aa9051ea51de5cd7f8cd9da028a3d3750518d0f0864d7716cad",
     "tests/assurance/campaign.py": "e1c58fc4ea09609a5587e2fcbc88397af7d5b3946d3f72de81bd8a5149e732b7",
-    "tests/assurance/check.py": "14874ea0acd55fe7c3b75c058e5e47c06429ec96700f891287f7a5c1f9e72477",
+    "tests/assurance/check.py": "a94ff4b05c7362124a12d8d10a06e1627ea2998e15884760bebd9f6a2ce63f80",
     "tests/assurance/common.py": "1c0cc432c7ad39313dfb7368af30b9e8e89ba44b714b8e25f2fc7626daa81c13",
     "tests/assurance/contracts.py": "3ee6c304971d85b016eb4374e3cf4b423756e4f2f2151f956b46afc270fa0c94",
     "tests/assurance/delta.py": "07fa52b4f69ad386452383997a8f82711f857d16622cf698919f03cfa88cd7db",
@@ -306,6 +313,7 @@
     "tests/assurance/incremental.py": "c696cb1f981d167a23499164c6ca2da0111e417794dc5c5e9751df5d260ff9f7",
     "tests/assurance/layers.py": "c67ab013e6086c3b4d2e9fa6b9c2f1ea50e4ccd521bc18021eecc55a2aacde47",
     "tests/assurance/lifecycle.py": "60586268fd49ad300469bf893d64440104c8b54f87ce985d806f22949dcd1564",
+    "tests/assurance/privileged.py": "78a00e236e0db4d486b9e1525113f280a5b67ab453ea0cbecf5e618b43310218",
     "tests/assurance/proofs.py": "65dacd21bfad131c18af2488c6d7c31f186cc47ce935b281af64ba8ede79cc41",
     "tests/assurance/requirements-win.lock": "2c241fbf1f17c42411c9c8cbbd40e6f31c673127b50676351d5182a32d4c3558",
     "tests/assurance/requirements.txt": "9734f1ad8ba02669a605f19d95e7491bba7e3e36f6b462b36436e6badbbbf91c",
@@ -321,6 +329,8 @@
     "tests/assurance/results/incremental.json": "b5bd97b92f43478e42c125fd37ed78b730fb3e92a973bb5bb485e32f5c8a58f0",
     "tests/assurance/results/layers.json": "1cdefec1a275037a3d03e520934b6ba6c9d0342eae488e97d88673a5b813a827",
     "tests/assurance/results/lifecycle.json": "2b3a0bb7d9095dc3ec0cd987dbbde29dfb788956bc28923fab84bbd347dea2f4",
+    "tests/assurance/results/privileged.csv": "4d64f0cad4d015f72d376924e7675d409bd8dd84a8f77aaaeb434fff5deea6bd",
+    "tests/assurance/results/privileged.json": "e8322cd3c54c742326f62e8dd5b10f77b5159b6747465f1831a70378804c0f84",
     "tests/assurance/results/proofs.json": "8598095eec01c6d52987480c5f79bb676d0ae1d536b8c2308ad933ba3bc476a0",
     "tests/assurance/results/review.json": "aaa38c1bf9856f519ee37e56bb4cf87551bbe5d8887e8811e0cfe015525a4864",
     "tests/assurance/results/targets.json": "11be0aafc082e5f99805eecb2664db5e95bed89d4f4dd77408c2b45d5da7458f",
@@ -521,7 +531,8 @@
     "B01": {
       "references": [
         "docs/ASSURANCE_CASE.md",
-        "tests/assurance/results/binary.json"
+        "tests/assurance/results/binary.json",
+        "tests/assurance/results/privileged.csv"
       ],
       "risks": [
         "H01"
@@ -928,6 +939,7 @@
     },
     "T02": {
       "references": [
+        "docs/ASSURANCE_CASE.md",
         "docs/PERFORMANCE_HARDWARE.md"
       ],
       "risks": [
@@ -938,7 +950,8 @@
     "T03": {
       "references": [
         "arch/arm/entry.S",
-        "proof/SSClock.lean"
+        "proof/SSClock.lean",
+        "tests/assurance/results/privileged.json"
       ],
       "risks": [
         "H02"

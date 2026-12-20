@@ -1,0 +1,435 @@
+{
+  "complete_reachability": false,
+  "controls": 30,
+  "fixtures": {
+    "f407ve": {
+      "code_range": [
+        134218560,
+        134261928
+      ],
+      "cross_symbol_branches": 8,
+      "direct_call_sites": 1055,
+      "elf": "3edee92b361a270c3bbe2c2fae711c94f89f9ff86062c03ca99f38765167c349",
+      "fallthrough": {
+        "BusFault_Handler": "fault_entry",
+        "PendSV_Handler": "restore"
+      },
+      "from_mask_entries": 400,
+      "indirect_counts": {
+        "blx": 14,
+        "bx": 4,
+        "tbb": 8
+      },
+      "labels": 414,
+      "outside_direct_search": [
+        "_ZN42_$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$3fmt17h4c54c716a87ad435E",
+        "_ZN42_$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$3fmt17h6a6a76f97051a32eE",
+        "_ZN44_$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$3fmt17he04d6f0f568d1bd9E",
+        "_ZN4core3fmt3num3imp52_$LT$impl$u20$core..fmt..Display$u20$for$u20$u32$GT$3fmt17h2a24293612e14ffcE",
+        "_ZN4core3fmt3num50_$LT$impl$u20$core..fmt..Debug$u20$for$u20$u32$GT$3fmt17h9a2d55e9c2e6c220E",
+        "_ZN4core3fmt3num53_$LT$impl$u20$core..fmt..LowerHex$u20$for$u20$i32$GT$3fmt17h13d7c3ddc9052af4E",
+        "_ZN4core3fmt3num53_$LT$impl$u20$core..fmt..UpperHex$u20$for$u20$i32$GT$3fmt17h3592b81659096077E",
+        "_ZN4core3fmt5write17h3f468392bfe3606eE",
+        "_ZN4core3fmt9Formatter12pad_integral12write_prefix17hf67256b59cde0c50E",
+        "_ZN4core3fmt9Formatter12pad_integral17hcf3d48f172ea5f63E",
+        "_ZN4core3fmt9Formatter3pad17h8b86dcd287b6c1c4E",
+        "_ZN4core3str5count14do_count_chars17h67d1bb08b6487e6dE",
+        "_ZN59_$LT$core..fmt..Arguments$u20$as$u20$core..fmt..Display$GT$3fmt17h1e805d38c51ee192E",
+        "ss_arch_idle"
+      ],
+      "roots": {
+        "BusFault_Handler": {
+          "enable_labels": [
+            "restore"
+          ],
+          "fatal_example": [
+            "BusFault_Handler",
+            "fault_entry",
+            "ss_arch_fault",
+            "fatal"
+          ],
+          "indirect_counts": {
+            "tbb": 2
+          },
+          "labels": 166,
+          "local_nonforward_sites": 120
+        },
+        "PendSV_Handler": {
+          "enable_labels": [
+            "restore"
+          ],
+          "fatal_example": [
+            "PendSV_Handler",
+            "ss_arch_switch",
+            "_ZN7runtime7Runtime6choose17hc6e1ce9b32be8a0eE",
+            "fatal"
+          ],
+          "indirect_counts": {
+            "tbb": 2
+          },
+          "labels": 169,
+          "local_nonforward_sites": 120
+        },
+        "Reset_Handler": {
+          "enable_labels": [
+            "Reset_Handler"
+          ],
+          "fatal_example": [
+            "Reset_Handler",
+            "ss_arch_init",
+            "fatal"
+          ],
+          "indirect_counts": {},
+          "labels": 66,
+          "local_nonforward_sites": 30
+        },
+        "SVC_Handler": {
+          "enable_labels": [
+            "SVC_Handler",
+            "restore"
+          ],
+          "fatal_example": [
+            "SVC_Handler",
+            "ss_arch_svc",
+            "fatal"
+          ],
+          "indirect_counts": {
+            "tbb": 6
+          },
+          "labels": 311,
+          "local_nonforward_sites": 236
+        },
+        "SysTick_Handler": {
+          "enable_labels": [
+            "SysTick_Handler"
+          ],
+          "fatal_example": [
+            "SysTick_Handler",
+            "ss_arch_tick",
+            "fatal"
+          ],
+          "indirect_counts": {},
+          "labels": 115,
+          "local_nonforward_sites": 51
+        },
+        "ss_arch_irq": {
+          "enable_labels": [
+            "ss_arch_irq"
+          ],
+          "fatal_example": [
+            "ss_arch_irq",
+            "ss_platform_irq",
+            "fatal"
+          ],
+          "indirect_counts": {},
+          "labels": 10,
+          "local_nonforward_sites": 1
+        }
+      },
+      "text": "f8dd201c6f6e55b6f023dedff873c80d96e4be01fc686bf5bafb1f1d26c1ca5f"
+    },
+    "g474rc": {
+      "code_range": [
+        134218624,
+        134261992
+      ],
+      "cross_symbol_branches": 8,
+      "direct_call_sites": 1055,
+      "elf": "9ca805b85ade1386492737a1e925368256e337e32c44c59a3123eb2533b10821",
+      "fallthrough": {
+        "BusFault_Handler": "fault_entry",
+        "PendSV_Handler": "restore"
+      },
+      "from_mask_entries": 400,
+      "indirect_counts": {
+        "blx": 14,
+        "bx": 4,
+        "tbb": 8
+      },
+      "labels": 414,
+      "outside_direct_search": [
+        "_ZN42_$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$3fmt17h4c54c716a87ad435E",
+        "_ZN42_$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$3fmt17h6a6a76f97051a32eE",
+        "_ZN44_$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$3fmt17he04d6f0f568d1bd9E",
+        "_ZN4core3fmt3num3imp52_$LT$impl$u20$core..fmt..Display$u20$for$u20$u32$GT$3fmt17h2a24293612e14ffcE",
+        "_ZN4core3fmt3num50_$LT$impl$u20$core..fmt..Debug$u20$for$u20$u32$GT$3fmt17h9a2d55e9c2e6c220E",
+        "_ZN4core3fmt3num53_$LT$impl$u20$core..fmt..LowerHex$u20$for$u20$i32$GT$3fmt17h13d7c3ddc9052af4E",
+        "_ZN4core3fmt3num53_$LT$impl$u20$core..fmt..UpperHex$u20$for$u20$i32$GT$3fmt17h3592b81659096077E",
+        "_ZN4core3fmt5write17h3f468392bfe3606eE",
+        "_ZN4core3fmt9Formatter12pad_integral12write_prefix17hf67256b59cde0c50E",
+        "_ZN4core3fmt9Formatter12pad_integral17hcf3d48f172ea5f63E",
+        "_ZN4core3fmt9Formatter3pad17h8b86dcd287b6c1c4E",
+        "_ZN4core3str5count14do_count_chars17h67d1bb08b6487e6dE",
+        "_ZN59_$LT$core..fmt..Arguments$u20$as$u20$core..fmt..Display$GT$3fmt17h1e805d38c51ee192E",
+        "ss_arch_idle"
+      ],
+      "roots": {
+        "BusFault_Handler": {
+          "enable_labels": [
+            "restore"
+          ],
+          "fatal_example": [
+            "BusFault_Handler",
+            "fault_entry",
+            "ss_arch_fault",
+            "fatal"
+          ],
+          "indirect_counts": {
+            "tbb": 2
+          },
+          "labels": 166,
+          "local_nonforward_sites": 120
+        },
+        "PendSV_Handler": {
+          "enable_labels": [
+            "restore"
+          ],
+          "fatal_example": [
+            "PendSV_Handler",
+            "ss_arch_switch",
+            "_ZN7runtime7Runtime6choose17hc6e1ce9b32be8a0eE",
+            "fatal"
+          ],
+          "indirect_counts": {
+            "tbb": 2
+          },
+          "labels": 169,
+          "local_nonforward_sites": 120
+        },
+        "Reset_Handler": {
+          "enable_labels": [
+            "Reset_Handler"
+          ],
+          "fatal_example": [
+            "Reset_Handler",
+            "ss_arch_init",
+            "fatal"
+          ],
+          "indirect_counts": {},
+          "labels": 66,
+          "local_nonforward_sites": 30
+        },
+        "SVC_Handler": {
+          "enable_labels": [
+            "SVC_Handler",
+            "restore"
+          ],
+          "fatal_example": [
+            "SVC_Handler",
+            "ss_arch_svc",
+            "fatal"
+          ],
+          "indirect_counts": {
+            "tbb": 6
+          },
+          "labels": 311,
+          "local_nonforward_sites": 236
+        },
+        "SysTick_Handler": {
+          "enable_labels": [
+            "SysTick_Handler"
+          ],
+          "fatal_example": [
+            "SysTick_Handler",
+            "ss_arch_tick",
+            "fatal"
+          ],
+          "indirect_counts": {},
+          "labels": 115,
+          "local_nonforward_sites": 51
+        },
+        "ss_arch_irq": {
+          "enable_labels": [
+            "ss_arch_irq"
+          ],
+          "fatal_example": [
+            "ss_arch_irq",
+            "ss_platform_irq",
+            "fatal"
+          ],
+          "indirect_counts": {},
+          "labels": 10,
+          "local_nonforward_sites": 1
+        }
+      },
+      "text": "c56ac1cf409f2243edb0c11af9f1f5766e4d1ff0c7c8a10db8e3b90fd3ddeee7"
+    },
+    "h743zi": {
+      "code_range": [
+        134218816,
+        134263856
+      ],
+      "cross_symbol_branches": 8,
+      "direct_call_sites": 1063,
+      "elf": "a259daf383bb53d0225d60224b45fe8b53b60ea4ed7e688cc1468a3dbc05d4f9",
+      "fallthrough": {
+        "BusFault_Handler": "fault_entry",
+        "PendSV_Handler": "restore"
+      },
+      "from_mask_entries": 406,
+      "indirect_counts": {
+        "blx": 14,
+        "bx": 4,
+        "tbb": 8
+      },
+      "labels": 420,
+      "outside_direct_search": [
+        "_ZN42_$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$3fmt17h4c54c716a87ad435E",
+        "_ZN42_$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$3fmt17h6a6a76f97051a32eE",
+        "_ZN44_$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$3fmt17he04d6f0f568d1bd9E",
+        "_ZN4core3fmt3num3imp52_$LT$impl$u20$core..fmt..Display$u20$for$u20$u32$GT$3fmt17h2a24293612e14ffcE",
+        "_ZN4core3fmt3num50_$LT$impl$u20$core..fmt..Debug$u20$for$u20$u32$GT$3fmt17h9a2d55e9c2e6c220E",
+        "_ZN4core3fmt3num53_$LT$impl$u20$core..fmt..LowerHex$u20$for$u20$i32$GT$3fmt17h13d7c3ddc9052af4E",
+        "_ZN4core3fmt3num53_$LT$impl$u20$core..fmt..UpperHex$u20$for$u20$i32$GT$3fmt17h3592b81659096077E",
+        "_ZN4core3fmt5write17h3f468392bfe3606eE",
+        "_ZN4core3fmt9Formatter12pad_integral12write_prefix17hf67256b59cde0c50E",
+        "_ZN4core3fmt9Formatter12pad_integral17hcf3d48f172ea5f63E",
+        "_ZN4core3fmt9Formatter3pad17h8b86dcd287b6c1c4E",
+        "_ZN4core3str5count14do_count_chars17h67d1bb08b6487e6dE",
+        "_ZN59_$LT$core..fmt..Arguments$u20$as$u20$core..fmt..Display$GT$3fmt17h1e805d38c51ee192E",
+        "ss_arch_idle"
+      ],
+      "roots": {
+        "BusFault_Handler": {
+          "enable_labels": [
+            "restore"
+          ],
+          "fatal_example": [
+            "BusFault_Handler",
+            "fault_entry",
+            "ss_arch_fault",
+            "fatal"
+          ],
+          "indirect_counts": {
+            "tbb": 2
+          },
+          "labels": 172,
+          "local_nonforward_sites": 124
+        },
+        "PendSV_Handler": {
+          "enable_labels": [
+            "restore"
+          ],
+          "fatal_example": [
+            "PendSV_Handler",
+            "ss_arch_switch",
+            "_ZN7runtime7Runtime6choose17hc6e1ce9b32be8a0eE",
+            "fatal"
+          ],
+          "indirect_counts": {
+            "tbb": 2
+          },
+          "labels": 175,
+          "local_nonforward_sites": 124
+        },
+        "Reset_Handler": {
+          "enable_labels": [
+            "Reset_Handler"
+          ],
+          "fatal_example": [
+            "Reset_Handler",
+            "ss_arch_init",
+            "fatal"
+          ],
+          "indirect_counts": {},
+          "labels": 66,
+          "local_nonforward_sites": 30
+        },
+        "SVC_Handler": {
+          "enable_labels": [
+            "SVC_Handler",
+            "restore"
+          ],
+          "fatal_example": [
+            "SVC_Handler",
+            "ss_arch_svc",
+            "fatal"
+          ],
+          "indirect_counts": {
+            "tbb": 6
+          },
+          "labels": 317,
+          "local_nonforward_sites": 240
+        },
+        "SysTick_Handler": {
+          "enable_labels": [
+            "SysTick_Handler"
+          ],
+          "fatal_example": [
+            "SysTick_Handler",
+            "ss_arch_tick",
+            "fatal"
+          ],
+          "indirect_counts": {},
+          "labels": 115,
+          "local_nonforward_sites": 51
+        },
+        "ss_arch_irq": {
+          "enable_labels": [
+            "ss_arch_irq"
+          ],
+          "fatal_example": [
+            "ss_arch_irq",
+            "ss_platform_irq",
+            "fatal"
+          ],
+          "indirect_counts": {},
+          "labels": 10,
+          "local_nonforward_sites": 1
+        }
+      },
+      "text": "b159d14a057a6a43c52de33aa8def9347fdbbc2b4f5d2033837f3215138afc2b"
+    }
+  },
+  "inputs": {
+    "arch/arm/entry.S": "7e34252c95dba8be57f0eb24db155c876c0c5c16091c1dbf64b3c1bdefdffc2e",
+    "arch/arm/mpu.rs": "e90dcc52c432dcd22cf8e242fc8eb25f2e01723d253a3c24fb43ab0a2deec670",
+    "arch/arm/runtime.rs": "ede86534289bfe273b5ae343d0a905565e312981d0d5b0de4b24b2885999238e",
+    "tests/assurance/binary.py": "b6228d58631ac00b13c51d66182cccb1a3a668f208a023ea4d1fcf9946abf37c",
+    "tests/assurance/privileged.py": "78a00e236e0db4d486b9e1525113f280a5b67ab453ea0cbecf5e618b43310218",
+    "tests/assurance/results/binary.json": "54c29028eca7ab87864615b3f31921656a55a05277796fd4456c60a82aae6f5c",
+    "tests/assurance/results/privileged.csv": "4d64f0cad4d015f72d376924e7675d409bd8dd84a8f77aaaeb434fff5deea6bd",
+    "tests/assurance/results/targets.json": "11be0aafc082e5f99805eecb2664db5e95bed89d4f4dd77408c2b45d5da7458f"
+  },
+  "inventory_sha256": "4d64f0cad4d015f72d376924e7675d409bd8dd84a8f77aaaeb434fff5deea6bd",
+  "maximum_nonpreemptible": null,
+  "nm": "GNU nm (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 2.44.0.20250616",
+  "objdump": "GNU objdump (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 2.44.0.20250616",
+  "profiles": {
+    "f407ve": {
+      "cfg": [
+        "ss_f407",
+        "ss_apps",
+        "ss_mpu",
+        "ss_lifecycle",
+        "ss_ports",
+        "ss_time"
+      ],
+      "commands": "cae878eb4e8de1d6879de2da1f469de28b3096b3590049cd22da8700fea2cae1"
+    },
+    "g474rc": {
+      "cfg": [
+        "ss_g474",
+        "ss_apps",
+        "ss_mpu",
+        "ss_lifecycle",
+        "ss_ports",
+        "ss_time"
+      ],
+      "commands": "d8e1ee27a23570f58fa4e26357da1a80ba64d5a53d897e124d2f22d667ac9577"
+    },
+    "h743zi": {
+      "cfg": [
+        "ss_h743",
+        "ss_apps",
+        "ss_mpu",
+        "ss_lifecycle",
+        "ss_ports",
+        "ss_time"
+      ],
+      "commands": "79a64a5f76b82f0f2f62795cd726fa6799ffe15d645dc6a9be13d9ad78307188"
+    }
+  },
+  "safe_shutdown_time": null,
+  "scope": "Lifecycle only. Direct symbol references, no feasibility or time bound."
+}
