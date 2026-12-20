@@ -80,6 +80,26 @@ python tests/assurance/privileged.py --check
 
 目标输出在 `target/assurance/targets`。`admission.py --project 工程目录` 复核已有 Protected 开发工程的配置和制品并输出审查资料。`binary.py` 只接受三份已绑定的生命周期目标固件，使用 GNU Arm nm/objdump。`privileged.py` 只检查这三份实板 ELF 的代码标签、编译配置和直接引用。公开的 [CSV](results/privileged.csv) 地址均为十六进制，`address` 至 `limit` 为左闭右开区间。`calls`、`jumps` 和 `falls` 分别记录直接调用、跨标签分支、两处汇编顺序衔接。`nonforward` 列出本标签内回跳或自跳。`computed` 和 `events` 分别列出待解的间接转移和屏蔽、等待等事件。各项格式为地址、冒号和目标或类型。离线总检查会重算引用关系，但只有重建和反汇编才会重新提取指令位置。`delta.py --check` 另需历史 Git 对象和本机 `target/bench/artifacts` 两批原始归档，公开 JSON 无法重建未随仓库分发的旧 ELF。这里没有探针写入命令。新增实测须按[授权台架流程](../hardware/README.md)执行。
 
+## 本机实测镜像复核包
+
+[36 项文件摘要](results/specimens.json)按实板 ELF、应用 ELF 和 BIN、编译命令、平台工具、配置、生成的 Lean 输入和报告定位三份实测固件。公开源码归档仅含摘要和记录，不含原始镜像。持有镜像的复核者可在仓库根目录检查。打包命令只在 Git 工作树干净、历史和账本一致时使用。
+
+```powershell
+python tests/assurance/specimens.py --check
+python tests/assurance/specimens.py --pack
+```
+
+第二条命令生成 `target/assurance/SSRTOS-local-review-<修订>.zip` 和同名 SHA-256 校验文件。**只供本机或经授权的内部复核。** 包括原始工具路径和可执行固件，使用前另核许可和保密范围，勿上传到 GitHub。解压到空目录，进入解压后的项目根目录。不要覆盖原工作树。先运行以下前两条标准库检查。具备本版 GNU Arm 工具时再做后两项反汇编复查。
+
+```powershell
+python tests/assurance/check.py
+python tests/assurance/specimens.py --check
+python tests/assurance/binary.py --check
+python tests/assurance/privileged.py --check
+```
+
+`specimens.py` 直接核对镜像身份、应用分区和装载字节，并对互换应用 ELF、截短固件和改写地址做拒绝对照。归档有选择地保留 36 个文件，不包括完整构建目录、CLI、Git 历史或先前版本的所有产物。不能代替 `admission.py` 的工程复验、Lean 重跑或台架复测。摘要不证明提供者身份。本包不用于部署。
+
 ## 判定失败时
 
 停止对相应材料赋予信用。保留首个失败命令、工具版本、输入、原镜像与差异。区分计量环境不一致、实现回归、旧结果过期和脚本错误。修复后用失败用例和相邻边界复验，更新[问题清单](../../docs/KNOWN_ISSUES.md)与复核意见。`--check` 之外的生成脚本通常会写入结果文件，不能以重写基线代替调查。

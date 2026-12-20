@@ -1,0 +1,55 @@
+{
+  "approved": false,
+  "fixtures": {
+    "f407ve": {
+      "Evidence.lean": "95f6d4c24937baa4237ebadb25a5edfe2bc4b290db6ac737a74061270b94c2ef",
+      "app_0/app.bin": "6dffe8fef800cd81f05e9ad5faf29354a0916b5d25297135f78caf888f7e52b2",
+      "app_0/app.elf": "2208f110895c17aa5242a4e42e5d877ecceb8ff031788760966a105efd143a24",
+      "app_1/app.bin": "d3b94e92c9f078b00ebb3909e2e4d830a168fdda4d2dfbfffbb276706c741662",
+      "app_1/app.elf": "b814c61ec6b1459dae7980cc8758619e4698992c2958e1113bc24e2e31d372e5",
+      "commands.json": "cae878eb4e8de1d6879de2da1f469de28b3096b3590049cd22da8700fea2cae1",
+      "firmware.bin": "59a09d3393bc7e15e802e59989868b2985e16ac3bb00f56b4b2468e26a7a9214",
+      "firmware.elf": "3edee92b361a270c3bbe2c2fae711c94f89f9ff86062c03ca99f38765167c349",
+      "image.json": "76938b48bdba68ff6e9e068c43de794fb2df5289f7f23c83864db2db81e6b75f",
+      "proof.json": "90604cc5febaa5a9ce23be73f88d5fd9d1fa3adcdda3c18321328f2872b5dc02",
+      "resolved.json": "b68bb7379bc6eab36091f3765fb3e8a2dadc3a8a190a77cf657f6f3ca24c3462",
+      "toolchain.json": "a447794e160be9b36a1f74456423f963b22aea442f2f60e7f553345dc5fbf440"
+    },
+    "g474rc": {
+      "Evidence.lean": "f73090f56e4fca43df75128a681e1bde87437c19bdebd32d1284775272e06a9e",
+      "app_0/app.bin": "bb1bf39d5ce9070406ee0f8cae6d959403660c630cefd5fdc791d4f36fa81bfa",
+      "app_0/app.elf": "9cfe136c6ae6793d5f6ab181a5a9e9c1b8e8f8436ed63304257901a595dcb58e",
+      "app_1/app.bin": "82de917aac8d2e598d97379d2b1360d2e476870c547c27f7606fded74d5117f2",
+      "app_1/app.elf": "92feab91e26b070f1d7c9b9f3e4eadff5aef4cad6dadd7bfb73cbb5e26f1b5ae",
+      "commands.json": "d8e1ee27a23570f58fa4e26357da1a80ba64d5a53d897e124d2f22d667ac9577",
+      "firmware.bin": "31a69ef132efabe5a7f91a71543a71894f9c221430ebdd53bd96d46f3a24c7d8",
+      "firmware.elf": "9ca805b85ade1386492737a1e925368256e337e32c44c59a3123eb2533b10821",
+      "image.json": "419ad2834cb5823ac4ac9f5072baa86a1eb0aae88d4361ffcb3be2252a06d100",
+      "proof.json": "f6da001c82c90ae9d714eaed5951733e2dbbd8497aa5361d04f8c94b26d34d1b",
+      "resolved.json": "c10923ddfd5c9bcdedf458120b14932a32d0f6e0403885e071aef488feeeaa5d",
+      "toolchain.json": "a447794e160be9b36a1f74456423f963b22aea442f2f60e7f553345dc5fbf440"
+    },
+    "h743zi": {
+      "Evidence.lean": "26e5145db56179fcf10f1f9d82debd6d139e77fb82d8d508a49ae35b26d45639",
+      "app_0/app.bin": "5180f456650d324aa47440c6708a87dd45eb14a77e15fa9bf1ede00467face1d",
+      "app_0/app.elf": "4b5ebb5c8cc50e39d9a6997f4845bdde5889543d87f8f2325619083e98e44eb9",
+      "app_1/app.bin": "da953e4e52f94c7bed69787a19825dd3d74130c83d113571c08312ed0b19def2",
+      "app_1/app.elf": "2701618746d04ff4ebdb5a45b55ab9659752f18bfa14e454ba021aa354555c55",
+      "commands.json": "79a64a5f76b82f0f2f62795cd726fa6799ffe15d645dc6a9be13d9ad78307188",
+      "firmware.bin": "b1996f2776e1ec28266e4098e156d834c590df333ee6037c6bb60258524167c8",
+      "firmware.elf": "a259daf383bb53d0225d60224b45fe8b53b60ea4ed7e688cc1468a3dbc05d4f9",
+      "image.json": "7733337c1291f2d5893270f91bd54c2e5485ac29686cf4bb116e9b8d4763dbe6",
+      "proof.json": "62817a9b9b6787675e33d7d4385c333677c06779c70c18d8af126a0c03179cb6",
+      "resolved.json": "e8ffb27adb5c1f2e5231117c7e81af20255e6394dc503b1b5369b44376f7042f",
+      "toolchain.json": "c4862a00b1a003839891788999b4103b41a1f996e2fc541edffa99b2f7f0a064"
+    }
+  },
+  "inputs": {
+    "tests/assurance/binary.py": "b6228d58631ac00b13c51d66182cccb1a3a668f208a023ea4d1fcf9946abf37c",
+    "tests/assurance/results/admission.json": "a7aa2af66fd89148c4cdd00a4c3748ed75a70cebd9ee18df5bad3ed08d52a019",
+    "tests/assurance/results/targets.json": "11be0aafc082e5f99805eecb2664db5e95bed89d4f4dd77408c2b45d5da7458f",
+    "tests/assurance/specimens.py": "7261312d1904077c7e9ad36236c9c08a14cd0ba27be6c147637aca380d01822a"
+  },
+  "negative_controls": 9,
+  "private_review_only": true
+}

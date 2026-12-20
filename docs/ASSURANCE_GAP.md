@@ -70,7 +70,7 @@ F407VE、G474RC、H743ZI 都能构建、烧录并运行隔离开发镜像，且�
 
 | 编号 | 状态 | 要求和可复核结果 | 残余风险与关闭条件 |
 |---|---|---|---|
-| I01 | 已验证 | 三份固件、六个应用按地址核对独立 ELF 和 BIN 身份、装载副本、分区、权限与预算，逐板拒绝 23 种变体。[应用记录](../tests/assurance/results/admission.json) | 只验证相符性。没有验证每个应用的业务正确性、来源及执行时间 |
+| I01 | 已验证 | 三份固件、六个应用按地址核对独立 ELF 和 BIN 身份、装载副本、分区、权限与预算，逐板拒绝 23 种变体。见[应用记录](../tests/assurance/results/admission.json)和[36 项本机镜像复核摘要](../tests/assurance/results/specimens.json) | 只验证相符性。没有验证每个应用的业务正确性、来源及执行时间 |
 | I02 | 已验证 | [增量回归](../tests/host/incremental.py)与[影响分析](../tools/cli/src/impact.rs)区分头文件依赖、消费者、无关应用、权限、预算和工具链差异，覆盖字段删除和 `system.self_test`。八项重算摘要后的异常材料被拒绝 | 共享服务、物理环境、编译器可信性和未声明依赖仍需独立调查 |
 | I03 | 部分验证 | [前后对比](../tests/assurance/results/delta.json)中三板各自的两个应用 ELF、BIN、已解析配置、工具链和项目证明不变。整机 BIN 各变动 33 B，可对应调度器 32 个源码位置的行号变化 | 未证明机器指令等价。配置、平台、驱动仍可编入共同镜像，更换其中一个仍需再链接、对照段和实板回归 |
 | I04 | 部分验证 | [四层失效试验](../tests/assurance/layers.py)验证相同基线和 21 个变体。[替换契约](../tests/assurance/Incremental.lean)证明给定输入、输出、权限和负载假设下的复用条件。新增、删除、破损或范围不明时保守失效 | 摘要用于定位，无法证明授权来源。缺独立批准、受控保存和真实任务下变更影响的双向审查 |
@@ -130,7 +130,7 @@ F407VE、G474RC、H743ZI 都能构建、烧录并运行隔离开发镜像，且�
 
 | 编号 | 状态 | 要求和可复核结果 | 残余风险与关闭条件 |
 |---|---|---|---|
-| O01 | 部分验证 | [Safety Manual](SAFETY_MANUAL.md)、[贡献说明](../CONTRIBUTING.md)、[复现步骤](../tests/assurance/README.md)划分维护者、应用、集成、独立审查及社区职责 | 缺正式维护承诺、独立版本签署、可长期读取的二进制与原始台架归档。Git 摘要只能识别材料 |
+| O01 | 部分验证 | [Safety Manual](SAFETY_MANUAL.md)、[贡献说明](../CONTRIBUTING.md)、[复现步骤](../tests/assurance/README.md)划分维护者、应用、集成、独立审查及社区职责 | 已有三份实测镜像的[本地打包与复核流程](../tests/assurance/README.md)，仍缺正式维护承诺、独立版本签署、受控长期二进制与台架归档。Git 摘要只能识别材料 |
 | O02 | 未验证 | 仓库根许可尚未确定。[第三方许可](DEPENDENCIES.md)不能授予 SSRTOS 自有源码的使用权 | 权利人选择适合的许可证后再声明开源授权，核对历史贡献、示例和分发包。可参考 [GitHub 仓库许可说明](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) |
 | O03 | 未验证 | 已准备[长期门槛与数据校验](LONG_VERIFICATION.md)。本轮未运行 24 小时以上试验、大规模重复、环境或辐射试验 | 任务约束、合格环境、仪器、验收限值与审查人确定后执行。历史 [分段观察](SOAK.md)不能拼接为连续达标 |
 | O04 | 不适用 | 本轮不申请汽车、民航、航天或工业认证。参考范围见[报告说明](#参考依据和采用程度)和[使用边界](SAFETY_MANUAL.md) | 未来若选定任务标准，应重新裁剪适用清单、分类、独立性与正式交付要求 |

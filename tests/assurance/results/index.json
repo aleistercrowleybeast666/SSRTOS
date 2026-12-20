@@ -166,6 +166,9 @@
     "tests/assurance/results/review.json": [
       "Q04"
     ],
+    "tests/assurance/results/specimens.json": [
+      "I01"
+    ],
     "tests/assurance/results/targets.json": [
       "R05"
     ],
@@ -235,8 +238,8 @@
     "arch/arm/runtime.rs": "ede86534289bfe273b5ae343d0a905565e312981d0d5b0de4b24b2885999238e",
     "arch/arm/timing.rs": "273c5423818d748a8a8d0f22a09098f3d656eebb9dbb342f2b9082f1959c5489",
     "docs/ASSURANCE_CASE.md": "1fc1f44cd7a9d35e1a4a3491a7e6d891c8c0bad987b729b9eac348191a30df2a",
-    "docs/ASSURANCE_GAP.html": "6f060358c11fd67251ff5a8c83332eca77a621435899f1345b2bdefc4b70a3a4",
-    "docs/ASSURANCE_GAP.md": "d6669799f6d2ad6642f440864ceab5b6d008917b09324d9f9f8a8d67c21a218e",
+    "docs/ASSURANCE_GAP.html": "1b32143a05fc5d4203036ba135feb451285408b807c9ff1ac62c97af204e07a7",
+    "docs/ASSURANCE_GAP.md": "6ed75c1164186a7eef4d05e150c53da91e9fed2bf108776e2711ca0deda3c33b",
     "docs/DEPENDENCIES.md": "b6285d0779bf16608329708b313e875e86f609528d43096832aa956b00dd8f09",
     "docs/DISPATCH.md": "91752104240364467fdc6e90d2cb519f68f31486b2877c1c4c3b75a931cea859",
     "docs/DRIVER_PACKAGES.md": "a9db160a74cf380900688d208484b1cbe4fbf4ba97f9b98da9562d97f1d5e710",
@@ -299,12 +302,12 @@
     "scripts/dependencies.py": "d1c13b929892c0cd3bcd39c0d6c5ef02fc459f34ba2eda79dd9bafc7be3668fd",
     "tests/assurance/Incremental.lean": "aceeae68b9d5ac336cef37a7b0fc9cad6451e3a36788336abb0be2db1779133a",
     "tests/assurance/LifecycleRows.lean": "e132a90a411367e8921f1d702fd8caa8b990033a0faa15b08d9fad9c4ade2603",
-    "tests/assurance/README.md": "df74a8cef22abb651e7ee8f7bc615fe91727614a3f50d2688f05b83ed1481125",
+    "tests/assurance/README.md": "287fee979080aeaee8aa35cbd40d48ff63b55b945415a1634f3845d5dc0a5789",
     "tests/assurance/admission.py": "fa0c836bbadae7138abeb06999e9c26735154d155cd8de063b6325901c2b0b74",
     "tests/assurance/binary.py": "b6228d58631ac00b13c51d66182cccb1a3a668f208a023ea4d1fcf9946abf37c",
     "tests/assurance/c_coverage.py": "ba489f93bd813aa9051ea51de5cd7f8cd9da028a3d3750518d0f0864d7716cad",
     "tests/assurance/campaign.py": "4129a1c64756cb95a66f3fea3b727f8fd3c1cbda41218393bc91484ee8c08c29",
-    "tests/assurance/check.py": "06af2de9610af81eae4eb9c76f9632fe5c1bed472af154256c98fe8b6b383d7a",
+    "tests/assurance/check.py": "2986c08f55247708bddc52a479246abf7f73eaa66b52bbca28274bb5afaa2ca8",
     "tests/assurance/common.py": "1c0cc432c7ad39313dfb7368af30b9e8e89ba44b714b8e25f2fc7626daa81c13",
     "tests/assurance/contracts.py": "3ee6c304971d85b016eb4374e3cf4b423756e4f2f2151f956b46afc270fa0c94",
     "tests/assurance/delta.py": "07fa52b4f69ad386452383997a8f82711f857d16622cf698919f03cfa88cd7db",
@@ -333,10 +336,12 @@
     "tests/assurance/results/privileged.json": "e8322cd3c54c742326f62e8dd5b10f77b5159b6747465f1831a70378804c0f84",
     "tests/assurance/results/proofs.json": "8598095eec01c6d52987480c5f79bb676d0ae1d536b8c2308ad933ba3bc476a0",
     "tests/assurance/results/review.json": "aaa38c1bf9856f519ee37e56bb4cf87551bbe5d8887e8811e0cfe015525a4864",
+    "tests/assurance/results/specimens.json": "d369560bc6ce02efc90b57e36e68baba320f3365a4df8b0f13c21d323cd97b56",
     "tests/assurance/results/targets.json": "11be0aafc082e5f99805eecb2664db5e95bed89d4f4dd77408c2b45d5da7458f",
     "tests/assurance/results/timing.json": "64ef1d541e4b7f3586fd249122532f012f52ccdad81ef17839c0e51057a359b3",
     "tests/assurance/results/unsafe_asm.csv": "d26c17fa9197266a5a52059f04e60b3b29eefe2825d09c0dea61374f5818fb84",
     "tests/assurance/review.py": "8a534a22484e946c8e08eed28aefeeed336c3f9ce960448e93a9371081c8be09",
+    "tests/assurance/specimens.py": "7261312d1904077c7e9ad36236c9c08a14cd0ba27be6c147637aca380d01822a",
     "tests/assurance/targets.py": "f293591e4bef827cf8c3e9f7d8426e8becaf13ac44f861e8dc2f53f8b692f338",
     "tests/assurance/timing.py": "92c15766b369f245796bf0b15fc1aa4a6bbcced85da1be0afa6f73731dc60656",
     "tests/assurance/view.cjs": "a296d36314d6d6110d772ba9fd8c8505dddc5b7eef904ed5dc5e656a1508e5e6",
@@ -625,7 +630,8 @@
     },
     "I01": {
       "references": [
-        "tests/assurance/results/admission.json"
+        "tests/assurance/results/admission.json",
+        "tests/assurance/results/specimens.json"
       ],
       "risks": [
         "H01"
