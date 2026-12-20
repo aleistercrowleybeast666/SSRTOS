@@ -76,7 +76,7 @@ def check_pair(board, case, mode, project, files, work, baseline, results):
     inputs = dict(project={k: release.digest(v) for k, v in names.items()},
                   config=image["configuration_sha256"], elf=image["elf_sha256"])
     reference = None
-    if case in ("control_loop", "services", "records"):
+    if case in ("control_loop", "services", "records", "pipeline"):
         reference = board + "-" + case
         require(all(baseline["runs"][reference][k] == v for k, v in inputs.items()),
                 key + " source/configuration/ELF not at board baseline")
@@ -98,14 +98,16 @@ def check_files(files, mode):
     require(mode in ("Standard", "Protected"), "unexpected package mode")
     sums = {k: release.digest(v) for k, v in files.items() if k != "sha256.json"}
     require(json.loads(files["sha256.json"]) == sums, "individual file checksum mismatch")
-    baseline = json.loads(protected["BASELINE"].read_bytes())
+    baseline = (protected["reference_data"]() if mode == "Protected" else
+                json.loads(protected["BASELINE"].read_bytes()))
     expected = {"README.md", "sha256.json"}
     results = {}
     if mode == "Protected":
         expected.add("results.json")
         index = json.loads(files["results.json"])
         require(index["mode"] == mode and index["version"] == release.VERSION and index["schema"] == 1
-                and index["baseline_revision"] == baseline["revision"], "wrong Protected index")
+                and index["baseline_revision"] == baseline["revision"]
+                and index["demo_revision"] == baseline["demo_revision"], "wrong Protected index")
         results = index["projects"]
         require(protected["readme"](results).encode("utf-8") == files["README.md"], "wrong summary")
     keys, references, rows = set(), set(), []

@@ -19,6 +19,7 @@ cli, invoke = common["cli"], common["invoke"]
 NAME = f"SSRTOS-{release.VERSION}-protected-boards"
 TEMPLATE = ROOT / "tests/acceptance/pipeline"
 BASELINE = ROOT / "tests/acceptance/validation/firmware.json"
+DEMO_DATA = BASELINE.with_name("pipeline.json")
 EXPECTED = {"records": 1, "pipeline": 0}
 PIPELINE = ("source.c", "observer.c", "filter.rs", "system.toml")
 
@@ -83,6 +84,20 @@ def check(project, simulation, faults):
                 ram=result["ram_reserved"], theorems=result["lean_theorems"])
 
 
+def reference_data():
+    # Attach the independent demonstration by name. Never change the 104 original entries on disk.
+    baseline = json.loads(BASELINE.read_bytes())
+    demo = json.loads(DEMO_DATA.read_bytes())
+    require(demo["schema"] == "ssrtos-pipeline-checkpoints-v1" and demo["board_inputs"] == baseline["revision"]
+            and set(demo["boards"]) == set(common["BOARDS"]), "unrelated demo records")
+    baseline["demo_revision"] = demo["build_revision"]
+    for board, record in demo["boards"].items():
+        ref = board + "-pipeline"
+        require(ref not in baseline["runs"] and record["board"] == board, "wrong demo identity")
+        baseline["runs"][ref] = record["image"]
+    return baseline
+
+
 def collect(board, case, project, baseline, files):
     model = prepare.BOARDS[board][0]
     key = f"{model}/{case}"
@@ -93,12 +108,10 @@ def collect(board, case, project, baseline, files):
     print("Building", key, flush=True)
     result = check(project, False, EXPECTED[case])
     require(result["project"] == inputs, "packaged inputs differ from build inputs")
-    result["reference"] = None
-    if case == "records":
-        ref = board + "-records"
-        require(all(baseline["runs"][ref][k] == result[k] for k in ("elf", "config", "project")),
-                key + " differs from the board baseline")
-        result["reference"] = ref
+    ref = board + "-" + case
+    require(all(baseline["runs"][ref][k] == result[k] for k in ("elf", "config", "project")),
+            key + " differs from the board baseline")
+    result["reference"] = ref
     result.update(check(project, True, EXPECTED[case]))
     files.update({key + "/" + name: data for name, data in sources.items()})
     for name in common["ARTIFACTS"]:
@@ -118,7 +131,7 @@ def readme(results):
                     f"|{row['qemu']}|{row['theorems']}|")
     return f"""# SSRTOS {release.VERSION} · Protected 工程
 
-先打开芯片目录里的 `pipeline`。三个独立应用每 60 个节拍各有 20 个节拍的窗口。C 产生 12 位样本，Rust 计算均值，另一个 C 应用读取 State 并检查前 16 帧，覆盖输入回绕。仿真应以零故障结束。目标上继续运行，可通过调试符号观察 `s_pipeline` 的样本数、最近均值和错误编号。该新示例仅构建和仿真。
+先打开芯片目录里的 `pipeline`。三个独立应用每 60 个节拍各有 20 个节拍的窗口。C 产生 12 位样本，Rust 计算均值，另一个 C 应用读取 State 并检查前 16 帧，覆盖输入回绕。仿真应以零故障结束。目标上继续运行，可通过调试符号观察 `s_pipeline` 的样本数、最近均值和错误编号。三板目标都做过短时实测，条件和数值见同版 SDK 的 `docs/acceptance/PIPELINE.md`。
 
 `records` 用于故障与通信验收。C 发布 64 字节消息，Rust 应用在第 5 帧故意触发一次异常。监督应用检查队列、共享 State、失效消息和其他应用的后续进展。预期故障恰为一次，不能把这个工程当作零故障入门模板。
 
@@ -130,7 +143,7 @@ def readme(results):
 
 1. 在配好工具链的完整 Windows SDK 中运行 `. .\\scripts\\env.ps1`。将工作目录切到本包选定的工程目录，或在 SSStudio 直接打开含两个 TOML 的目录。
 2. 依次执行 `ss build .`、`ss verify .`、`ss test .` 和 `ss verify . --simulation`。新制品写入 `.ss`。更改应用后先运行影响分析并重新复核。`prebuilt` 仅包含原始目标 ELF、HEX、BIN、镜像清单和报告。
-3. `results.json` 分列目标及代理仿真 ELF 摘要。`records` 的目标 ELF、配置和源文件摘要须与同版 SDK 的 `tests/acceptance/validation/firmware.json` 对应项相同。历史板测细节见 `docs/acceptance`。本次打包没有接触硬件。`sha256.json` 仅用于核对文件内容。
+3. `results.json` 分列目标及代理仿真 ELF 摘要。每份目标的 ELF、配置和源文件摘要须与同版 SDK 对应记录相同。`tests/acceptance/validation` 下的 `firmware.json` 记录 `records`，`pipeline.json` 记录 `pipeline`。历史板测细节见 `docs/acceptance`。本次打包没有接触硬件。`sha256.json` 仅用于核对文件内容。
 
 采用内部时钟，Flash 始于 0x08000000，布局为 128 KiB。无应用 GPIO 输出。仅在确认板型、供电、接线、负载隔离并允许覆盖固件后使用。仿真使用代理机，模型只覆盖给定前提。这里没有证明硬件最坏时间、用户应用正确性或整机安全性。
 """
@@ -138,7 +151,7 @@ def readme(results):
 
 def main():
     require(__debug__, "use Python without -O to enable flash layout assertions")
-    baseline = json.loads(BASELINE.read_bytes())
+    baseline = reference_data()
     files, rows = {}, {}
     with tempfile.TemporaryDirectory(prefix="ss-protected-") as tmp:
         for board in common["BOARDS"]:
@@ -148,7 +161,8 @@ def main():
     require(len(rows) == len(EXPECTED) * len(common["BOARDS"]), "missing projects")
     files["README.md"] = readme(rows).encode("utf-8")
     files["results.json"] = encode(dict(schema=1, version=release.VERSION, mode="Protected",
-                                        baseline_revision=baseline["revision"], projects=rows))
+                                        baseline_revision=baseline["revision"],
+                                        demo_revision=baseline["demo_revision"], projects=rows))
     files["sha256.json"] = encode({k: sha256(v).hexdigest() for k, v in files.items()})
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)

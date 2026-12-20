@@ -1,0 +1,506 @@
+{
+  "board_inputs": "ab6e3897ab98c84caff76b660e577d55c831d38d",
+  "boards": {
+    "f407ve": {
+      "address": 536952832,
+      "again": {
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 31999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 2150,
+        "samples": [
+          [
+            [
+              887,
+              1698,
+              0
+            ],
+            [
+              887,
+              1698,
+              0
+            ]
+          ],
+          [
+            [
+              905,
+              3097,
+              0
+            ],
+            [
+              905,
+              3097,
+              0
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T22:24:27Z"
+      },
+      "board": "f407ve",
+      "cpu": {
+        "ccr": "0x200",
+        "cfsr": 0,
+        "flash_kib_observed": 512,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "matched_elf": true,
+        "rcc_cfgr_raw": "0x0",
+        "systick_load": 31999,
+        "vtor": "0x8000000"
+      },
+      "gap_ms": 2150,
+      "image": {
+        "bin": "550ce6275f006883280788b64901ed1e45cb76869b3f5eb9a6db79100bad3182",
+        "config": "0ec9d0b81e2b37a6a5eb23c597a214fdeabf6b8467e0156930d7fcfbc7b5738e",
+        "elf": "4a2c9ce91605e29ee511603083a5adcdc63a81b3f75c187bae9fd51776b84ade",
+        "flash": 67290,
+        "observer": "7c8554ebb35ba2ff58e40d15e37ad9bf85bd8c2e1d692babd6f7e8b768e90861",
+        "project": {
+          "filter.rs": "4554b897a787c05fdfe2a008b61d7d3ff03a8fc34f1207eef7fae58cf5d90251",
+          "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+          "observer.c": "cc9867605a61c7ec2843e9ee1ea233a8147a88c6160f477de0be6353feb5b940",
+          "source.c": "c2d80334555f2110c2f553df1b056c7e7f6ea0da40d76ac6887cc8111d44e774",
+          "system.toml": "218766c55f74e4b44b7ae80c5fb814002465c01dca6a543ddba3998b52ab430d"
+        },
+        "ram": 67040,
+        "ram_bank": 131072,
+        "segments": [
+          [
+            "0x8000000",
+            63726
+          ],
+          [
+            "0x800f8f0",
+            1248
+          ],
+          [
+            "0x801a000",
+            436
+          ],
+          [
+            "0x801c000",
+            1636
+          ],
+          [
+            "0x801e000",
+            268
+          ]
+        ],
+        "unit": 32000
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "0ec9d0b81e2b37a6a5eb23c597a214fdeabf6b8467e0156930d7fcfbc7b5738e",
+        "cpuid": "410fc241",
+        "elf": "4a2c9ce91605e29ee511603083a5adcdc63a81b3f75c187bae9fd51776b84ade",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": 137,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T22:22:28Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            63726
+          ],
+          [
+            "0x800f8f0",
+            1248
+          ],
+          [
+            "0x801a000",
+            436
+          ],
+          [
+            "0x801c000",
+            1636
+          ],
+          [
+            "0x801e000",
+            268
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "samples": [
+        [
+          [
+            25,
+            3273,
+            0
+          ],
+          [
+            25,
+            3273,
+            0
+          ]
+        ],
+        [
+          [
+            43,
+            1118,
+            0
+          ],
+          [
+            43,
+            1118,
+            0
+          ]
+        ]
+      ],
+      "schema": "ssrtos-pipeline-v1",
+      "utc": "2026-12-20T22:22:39Z"
+    },
+    "g474rc": {
+      "address": 536920064,
+      "again": {
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x5",
+          "systick_load": 31999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 2150,
+        "samples": [
+          [
+            [
+              640,
+              3661,
+              0
+            ],
+            [
+              640,
+              3661,
+              0
+            ]
+          ],
+          [
+            [
+              658,
+              1123,
+              0
+            ],
+            [
+              658,
+              1123,
+              0
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T22:24:38Z"
+      },
+      "board": "g474rc",
+      "cpu": {
+        "ccr": "0x200",
+        "cfsr": 0,
+        "flash_kib_observed": 512,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "matched_elf": true,
+        "rcc_cfgr_raw": "0x5",
+        "systick_load": 31999,
+        "vtor": "0x8000000"
+      },
+      "gap_ms": 2150,
+      "image": {
+        "bin": "f774d3a928d5f8bc3e5df099120b2c57dd39b15e291b96092eb505dc5c96f171",
+        "config": "a02b77fbd7bf0b1f4665ba74ccb3f8df38a771f312cbbd40b70611e01ddf6a07",
+        "elf": "de3ca12a20ed7814575220fbe75a4e7a9abba417dbf71c347c762c38cbc95c93",
+        "flash": 67370,
+        "observer": "ac26099981ce589df5343b723ac23618eb02076df07ed5047253f648e0a25d20",
+        "project": {
+          "filter.rs": "4554b897a787c05fdfe2a008b61d7d3ff03a8fc34f1207eef7fae58cf5d90251",
+          "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+          "observer.c": "cc9867605a61c7ec2843e9ee1ea233a8147a88c6160f477de0be6353feb5b940",
+          "source.c": "c2d80334555f2110c2f553df1b056c7e7f6ea0da40d76ac6887cc8111d44e774",
+          "system.toml": "218766c55f74e4b44b7ae80c5fb814002465c01dca6a543ddba3998b52ab430d"
+        },
+        "ram": 67040,
+        "ram_bank": 98304,
+        "segments": [
+          [
+            "0x8000000",
+            63790
+          ],
+          [
+            "0x800f930",
+            1248
+          ],
+          [
+            "0x801a000",
+            436
+          ],
+          [
+            "0x801c000",
+            1636
+          ],
+          [
+            "0x801e000",
+            268
+          ]
+        ],
+        "unit": 32000
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "a02b77fbd7bf0b1f4665ba74ccb3f8df38a771f312cbbd40b70611e01ddf6a07",
+        "cpuid": "410fc241",
+        "elf": "de3ca12a20ed7814575220fbe75a4e7a9abba417dbf71c347c762c38cbc95c93",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": 137,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T22:23:09Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            63790
+          ],
+          [
+            "0x800f930",
+            1248
+          ],
+          [
+            "0x801a000",
+            436
+          ],
+          [
+            "0x801c000",
+            1636
+          ],
+          [
+            "0x801e000",
+            268
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "samples": [
+        [
+          [
+            24,
+            2967,
+            0
+          ],
+          [
+            24,
+            2967,
+            0
+          ]
+        ],
+        [
+          [
+            42,
+            1323,
+            0
+          ],
+          [
+            42,
+            1323,
+            0
+          ]
+        ]
+      ],
+      "schema": "ssrtos-pipeline-v1",
+      "utc": "2026-12-20T22:23:19Z"
+    },
+    "h743zi": {
+      "address": 604454912,
+      "again": {
+        "cpu": {
+          "ccr": "0x40200",
+          "cfsr": 0,
+          "flash_kib_observed": 2048,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 127999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 2150,
+        "samples": [
+          [
+            [
+              582,
+              2247,
+              0
+            ],
+            [
+              582,
+              2247,
+              0
+            ]
+          ],
+          [
+            [
+              600,
+              3669,
+              0
+            ],
+            [
+              600,
+              3669,
+              0
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T22:24:50Z"
+      },
+      "board": "h743zi",
+      "cpu": {
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "flash_kib_observed": 2048,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "matched_elf": true,
+        "rcc_cfgr_raw": "0x0",
+        "systick_load": 127999,
+        "vtor": "0x8000000"
+      },
+      "gap_ms": 2150,
+      "image": {
+        "bin": "00743cf415b7183395a9468bf7f34091870f5f375a0c46c075abfc57de79eef7",
+        "config": "60bf17729be2b8f711291504b5017fad74e38d20aa5a43b52246670bca00cf23",
+        "elf": "7c5aa5d3fd73ecdbb1632d51b7a9c6f416c5cc7568a6df10b50f672a82680648",
+        "flash": 68902,
+        "observer": "767a5f70de56f664f3a916dbcce5d0960ede849be36a94c625ba10d81e029d8d",
+        "project": {
+          "filter.rs": "4554b897a787c05fdfe2a008b61d7d3ff03a8fc34f1207eef7fae58cf5d90251",
+          "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+          "observer.c": "cc9867605a61c7ec2843e9ee1ea233a8147a88c6160f477de0be6353feb5b940",
+          "source.c": "c2d80334555f2110c2f553df1b056c7e7f6ea0da40d76ac6887cc8111d44e774",
+          "system.toml": "218766c55f74e4b44b7ae80c5fb814002465c01dca6a543ddba3998b52ab430d"
+        },
+        "ram": 67040,
+        "ram_bank": 524288,
+        "segments": [
+          [
+            "0x8000000",
+            65302
+          ],
+          [
+            "0x800ff18",
+            1248
+          ],
+          [
+            "0x801a000",
+            436
+          ],
+          [
+            "0x801c000",
+            1656
+          ],
+          [
+            "0x801e000",
+            268
+          ]
+        ],
+        "unit": 128000
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "60bf17729be2b8f711291504b5017fad74e38d20aa5a43b52246670bca00cf23",
+        "cpuid": "411fc271",
+        "elf": "7c5aa5d3fd73ecdbb1632d51b7a9c6f416c5cc7568a6df10b50f672a82680648",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 137,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T22:23:27Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            65302
+          ],
+          [
+            "0x800ff18",
+            1248
+          ],
+          [
+            "0x801a000",
+            436
+          ],
+          [
+            "0x801c000",
+            1656
+          ],
+          [
+            "0x801e000",
+            268
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "samples": [
+        [
+          [
+            25,
+            3273,
+            0
+          ],
+          [
+            25,
+            3273,
+            0
+          ]
+        ],
+        [
+          [
+            43,
+            1118,
+            0
+          ],
+          [
+            43,
+            1118,
+            0
+          ]
+        ]
+      ],
+      "schema": "ssrtos-pipeline-v1",
+      "utc": "2026-12-20T22:23:38Z"
+    }
+  },
+  "build_revision": "56068bd5508f88c89b8270ea5748297264dfa0bc",
+  "schema": "ssrtos-pipeline-checkpoints-v1",
+  "tools": {
+    "ss-verify.exe": "3518d538aefce81117d3d5c9ba5923c491058ce8d929ca1462019aee6de10592",
+    "ss.exe": "f8c4eb2d945977b4306b0b343b3bbaed2fe69d4a00b5f671bbf778e2cf96dce3"
+  }
+}

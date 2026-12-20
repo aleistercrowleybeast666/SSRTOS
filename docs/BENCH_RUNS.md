@@ -67,3 +67,35 @@ python tests/acceptance/bench.py f407ve boot --run-id boot-02 --probe $serial --
 旧 `tests/hardware/accept.py` 仍可查看兼容计划。它在整批首次烧录前检查历史目标和归档冲突，`record.py` 也拒绝覆盖。新实验请使用独立编号入口，避免复用老式固定文件名。
 
 主机回归用 `python tests/host/bench_runs.py`。它在临时目录使用合成 ELF、公开样本的字段形状和模拟进程，检查预演、冲突、路径脱敏、错误回执、只观察重试、并发锁和独立快照复核路径，不运行板上程序。
+
+## 使用已交付的 Protected 数据流示例
+
+[三板示例短测](acceptance/PIPELINE.md)使用单独的[脚本](../tests/acceptance/pipeline_bench.py)。仅限原始 `pipeline` 工程。通用工程的开发、烧录与调试仍用 `ss`。脚本要求构建源码、配置、参考目录和实际输出完全匹配。更改应用后请从工程重新生成验证资料，不能沿用这个示例的结论。
+
+在同版 SDK 根目录加载环境并核对示例包。下面以 F407 为例，`$project` 指向[工程包](WINDOWS.md)解出的完整目录。预检会读取应用 ELF 的局部符号地址，但不会访问探针。使用本机确实对应所选芯片的探针号，编号每次执行都要不同。
+
+```powershell
+. .\scripts\env.ps1
+$project = 'D:\Projects\SSRTOS-0.1.0-protected-boards\STM32F407VET6\pipeline'
+$serial = Read-Host 'CMSIS-DAP serial'
+ss build $project
+if ($LASTEXITCODE) { throw 'Build failed' }
+ss verify $project
+if ($LASTEXITCODE) { throw 'Verification failed' }
+$selection = @('--board','f407ve','--project',$project,'--probe',$serial)
+$plan = python tests/acceptance/pipeline_bench.py @selection --run-id demo-01 | ConvertFrom-Json
+if ($LASTEXITCODE -or -not $plan.dry_run) { throw 'No valid offline plan' }
+$plan
+Get-FileHash "$project\prebuilt\firmware.elf"
+```
+
+核对芯片、预检结果 `expected_elf` 与独立保存的摘要。只有获准覆盖对应扇区、确认稳定供电、已隔离负载和外部设备后，才运行下面的实际操作。第一条 Python 命令会调用 `ss flash`。第二条只使用同一支探针的首次烧录回执和同一目标镜像。两轮都用 SWD 短暂暂停并恢复 CPU，不能用于测量最坏时间或证明连续运行。
+
+```powershell
+$live = @('--confirm','STM32F407VET6@SWD-HSI','--expect-elf',$plan.expected_elf,'--execute')
+python tests/acceptance/pipeline_bench.py @selection --run-id demo-01 @live
+if ($LASTEXITCODE) { throw 'Check the first attempt before proceeding' }
+python tests/acceptance/pipeline_bench.py @selection --run-id demo-02 --observe-only demo-01 @live
+```
+
+G474 和 H743 请同时更换芯片目录、`--board`、`--confirm`、探针编号及运行编号，重新获取预检结果。确认值见本页开头。保留第一次失败的目录，只有确实写入并验证的首次回执可用于复查。`target/bench-runs` 下的本地原始文件可能含探针标识，公开复现时使用[精简记录](../tests/acceptance/validation/pipeline.json)。

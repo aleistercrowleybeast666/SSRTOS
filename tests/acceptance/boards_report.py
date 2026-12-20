@@ -164,7 +164,7 @@ class Evidence:
         totals = Counter(r["observation"]["result"] for _, _, r in history)
         lines = [
             f"# {model} 实板报告",
-            "[返回验收](README.md) · [功能](FUNCTIONS.md) · [保护](PROTECTION.md) · [时序](TIMING.md)",
+            "[返回验收](README.md) · [功能](FUNCTIONS.md) · [保护](PROTECTION.md) · [时序](TIMING.md) · [另测的 Protected 示例](PIPELINE.md)",
             f"**{cpu} · HSI 标称 {mhz} MHz · CMSIS-DAP / SWD**　当前 {sum(types.values())} 种工况，同输入 {types['same_inputs']}，同制品复用 {types['same_artifact']}，FAIL {types['FAIL']}，UNKNOWN {types['UNKNOWN']}。",
             f"板型由实物信息与 SWD 读回共同确认。CPUID `{', '.join(sorted(parts))}`，IDCODE `{', '.join(sorted(ids))}`，密度读回 {', '.join(map(str, sorted(densities)))} KiB。每次烧写先检查身份、保护状态和镜像，再核对实际 Flash。公开材料不含探针号。没有修改保护选项。",
             notes,

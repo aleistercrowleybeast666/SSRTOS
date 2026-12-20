@@ -60,7 +60,7 @@ ss verify D:\Projects\Demo --simulation
 python scripts/check-boards.py D:\Kits\SSRTOS-0.1.0-boards.zip D:\Kits\SSRTOS-0.1.0-protected-boards.zip --unpack D:\Projects
 ```
 
-离线脚本核对侧边摘要、每个文件、同版 SDK 可生成的源码、模式和型号、ELF / HEX / BIN 的装载关系及资源摘要。`control_loop`、`services` 和 `records` 还要与[硬件输入基线](../tests/acceptance/validation/firmware.json)的源文件、配置和 ELF 摘要一致。`minimal` 和 `pipeline` 无此实板声明。历史观测仍受[各板条件](acceptance/README.md)限制。摘要用于发现内容变化，请另行确认文件来源。此命令不执行压缩包中的代码，不重跑证明或仿真。
+离线脚本核对侧边摘要、每个文件、同版 SDK 可生成的源码、模式和型号、ELF / HEX / BIN 的装载关系及资源摘要。`control_loop`、`services` 和 `records` 还要与[硬件输入基线](../tests/acceptance/validation/firmware.json)的源文件、配置和 ELF 摘要一致。`pipeline` 对应[独立板测](acceptance/PIPELINE.md)与[输入和观测](../tests/acceptance/validation/pipeline.json)。只有 `minimal` 未在本包作实板声明。历史观测仍受[各板条件](acceptance/README.md)限制。摘要用于发现内容变化，请另行确认文件来源。此命令不执行压缩包中的代码，不重跑证明或仿真。
 
 ### 从 SDK 重建
 
@@ -73,6 +73,8 @@ python scripts/build-protected.py
 python scripts/check-boards.py
 python tests/host/board_archives.py
 ```
+
+同时有 SDK 和两个工程包时，可以在 SDK 根目录用 `python tests/host/installed_examples.py --dir D:\Kits` 做更完整的离线试用。该目录需放置三个同版 ZIP 和摘要文件。脚本在临时目录解压，使用解出的 CLI 和独立复核器，默认重建 H743 的 `pipeline`、G474 的 `services`、F407 的 `records`。使用 `--all` 重建并仿真全部 15 个示例。这需要本机交叉编译与 Lean、QEMU 等工具。H743 测试会临时改变示例副本的一处采样步长，检查直接改动、传播影响和旧镜像拒绝。不会修改工作副本或使用探针。
 
 `prebuilt` 只提供目标 ELF、HEX、BIN、镜像清单及资源报告。重新构建写入 `.ss`，保留原参考文件。两个系列均使用内部时钟和 128 KiB Flash 布局，未配置应用输出引脚。构建和核对过程中不访问探针。仅在确认板型、接线、隔离条件和固件覆盖范围后上板，启动新固件会改变原程序与外设状态。
 

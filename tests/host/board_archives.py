@@ -33,7 +33,7 @@ def expect_mismatch(files, mode, changes):
 
 
 def run(parent, kind):
-    mode, count, matched = ("Standard", 9, 6) if kind == "standard" else ("Protected", 6, 3)
+    mode, count, matched = ("Standard", 9, 6) if kind == "standard" else ("Protected", 6, 6)
     name = checks[kind]["NAME"]
     archive = parent / (name + ".zip")
     files = checks["read_pack"](archive, name)
