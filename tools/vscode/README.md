@@ -31,6 +31,8 @@ C 调用按 `ss_` 补全，Rust 支持 `ss::`、`ss::comm::Block::` 和 `ss::dri
 
 ## 实时性
 
+在 C 中输入 `ss_kernel_thread_meter`，或在 Rust 中输入 `ss::meter`，可查看预算计数接口。该接口限支持它的 Protected 实板目标，返回已结算区间的计数和观测峰值。当前执行区间尚未结算，观测峰值不能作为 WCET。
+
 命令面板和工作台“验证结果”页均提供实时性入口。命令使用当前磁盘配置。可先通过“内核”页编辑 `kernel.latency`，再保存并运行。
 
 | 命令 | CLI |

@@ -2,6 +2,7 @@ import { tr } from './locale'
 import { Device, Hardware, Json, request } from './api'
 import { icon } from './icons'
 import { deviceOptions } from './io'
+import { portReview } from './checks'
 import { state as s, profile, model, update, protectedMode, bytes, hex, info } from './state'
 import {
   add,
@@ -146,7 +147,7 @@ export function hardware() {
   return stack(
     `<section class="board-banner"><div class="board-copy"><small>${tr('参考芯片')}　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
     <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
-    <p>${esc(hw.board)}　·　${virtual || reference ? tr('仅限仿真') : tr('板级验证待完成')}</p></div><div class="chip-silhouette">${reference ? '<strong>' + esc(cpu) + '</strong>' : virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
+    <p>${esc(hw.board)}　·　${virtual || reference ? tr('仅限仿真') : tr('板级状态见移植检查')}</p></div><div class="chip-silhouette">${reference ? '<strong>' + esc(cpu) + '</strong>' : virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
     tiles,
     esp
       ? note(
@@ -201,7 +202,14 @@ export function hardware() {
         ]
           .map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(value)}</dd>`)
           .join('')}</dl>`,
-        btn(tr('检查移植'), () => s.command('port-check')),
+        btn(
+          tr('检查移植'),
+          async () => {
+            await s.command('port-check')
+            document.querySelector('[data-id=port-review]')?.scrollIntoView({ block: 'nearest' })
+          },
+          { id: 'port-check' },
+        ),
       ),
       esp
         ? panel(
@@ -250,6 +258,7 @@ export function hardware() {
                 ),
               ),
     )}</div>`,
+    s.portCheck ? portReview(s.portCheck) : '',
     c.cpu === 'cortex-m7'
       ? panel(
           tr('片内存储与一级缓存'),

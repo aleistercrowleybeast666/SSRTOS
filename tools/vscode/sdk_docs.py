@@ -217,4 +217,9 @@ if __name__ == "__main__":
         with ZipFile(args.vsix) as z:
             if json.loads(z.read("extension/out/api.json")) != docs:
                 raise SystemExit("Packaged API index differs from SDK")
+            for name in ("hardware", "driver", "system"):
+                file = f"{name}.schema.json"
+                schema = json.loads((SDK / "sdk/schema" / file).read_text(encoding="utf-8"))
+                if json.loads(z.read(f"extension/out/{file}")) != schema:
+                    raise SystemExit(f"Packaged {file} differs from SDK")
     print(f"PASS {len(docs)} documented C and Rust signatures")

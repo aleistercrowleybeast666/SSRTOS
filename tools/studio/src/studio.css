@@ -653,6 +653,18 @@ details p {
   gap: 10px 24px;
   font-weight: 550;
 }
+[data-id='port-review'] {
+  min-width: 0;
+}
+[data-id='port-review'] td:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-id='target-checks'] td .tag,
+[data-id='verification-checks'] td .tag {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 [data-id='verification-checks'] td {
   vertical-align: top;
 }

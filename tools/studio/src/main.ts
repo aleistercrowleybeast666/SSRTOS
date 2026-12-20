@@ -50,6 +50,7 @@ function proposal() {
 function assign(snapshot: Snapshot) {
   s.driverPlan = null
   s.driverGrant = false
+  s.portCheck = null
   s.driverManifest = 'driver.toml'
   s.path = snapshot.path
   s.raw = snapshot.raw
@@ -321,6 +322,8 @@ function status() {
   $('#issue-text').textContent = diag
   const summary = s.busy || (s.checking ? tr('检查中') : s.error ? tr('请检查') : tr('配置就绪'))
   bar.innerHTML = `<span>${icon('pulse', 14)} SSRTOS ${esc(s.catalog.version ?? '0.1')}</span>${s.path ? `<span>${esc(model()?.hardware.mcu ?? 'TOML')}</span><span>${esc(summary)}</span><span class="save-state">${s.dirty ? tr('● 有未保存的更改') : tr('已载入磁盘版本')}</span>` : ''}<span class="host-tag">${esc(s.host)}</span>`
+  const review = $<HTMLElement>('[data-id=port-review]')
+  if (review) review.hidden = !s.portCheck || s.dirty
   toast.hidden = !s.toast
   toast.textContent = s.toast
   const saveButton = $<HTMLButtonElement>('[data-id=save]')
@@ -340,6 +343,7 @@ async function command(name: string, options: Json = {}) {
   }
   const timing = name.startsWith('realtime')
   const artifact = ['build', 'test', 'verify', 'report', 'impact'].includes(name)
+  const inspect = artifact || name === 'port-check'
   const beforeSave =
     (timing ||
       ['build', 'test', 'generate', 'verify', 'scaffold', 'impact', 'report', 'port-check'].includes(
@@ -377,6 +381,7 @@ async function command(name: string, options: Json = {}) {
   )
     s.observation = null
   s.busy = label
+  if (name === 'port-check') s.portCheck = s.last = null
   s.toast = ''
   s.error = ''
   s.notice = ''
@@ -385,7 +390,7 @@ async function command(name: string, options: Json = {}) {
   try {
     await Promise.allSettled(reportReads)
     if (beforeSave) await save()
-    if (artifact && (await cli<Snapshot>('editor')).revision !== s.revision)
+    if (inspect && (await cli<Snapshot>('editor')).revision !== s.revision)
       throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
     if (name === 'pick' || name === 'new' || name === 'reload') {
       await switchProject(name)
@@ -462,7 +467,7 @@ async function command(name: string, options: Json = {}) {
           throw new Error(tr('磁盘配置已改动。重新载入后才能验证实时性。'))
       }
       const result = await cli(name, { sim, apply: name === 'scaffold' })
-      if (artifact && (s.dirty || (await cli<Snapshot>('editor')).revision !== revision))
+      if (inspect && (s.dirty || (await cli<Snapshot>('editor')).revision !== revision))
         throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
       if (timing) {
         const current = await cli<Snapshot>('editor')
@@ -494,7 +499,15 @@ async function command(name: string, options: Json = {}) {
         info(tr('构建检查') + ' · ' + reviewStatus(result))
       }
       if (name === 'port-check') {
-        info(tr('移植配置检查通过，实板仍待验证。'))
+        const { hardware, system } = model()
+        const c = result.capabilities
+        if (
+          result.part !== hardware.mcu ||
+          result.board !== hardware.board ||
+          (c && (c.mcu !== hardware.mcu || c.board !== hardware.board || c.mode !== system.mode))
+        )
+          throw new Error(tr('报告与当前工程或目标不匹配。请重新载入并检查。'))
+        s.portCheck = result
       }
       if (name === 'scaffold') info(tr('已生成') + ' ' + result.created.join('、'))
       if (name === 'generate') {
@@ -768,7 +781,7 @@ function render() {
     ready: !s.busy,
     dirty: s.dirty,
     image: s.report?.image.elf_sha256,
-    verified: s.verified?.elf_sha256,
+    verified: s.verified && reviewStatus(s.verified) === 'PASS' ? s.verified.elf_sha256 : undefined,
     checkStatus:
       s.verified || s.report || s.checkError
         ? reviewStatus(s.verified ?? s.report ?? s.checkError!)
@@ -836,6 +849,7 @@ async function start() {
     s.toast = ''
     s.observation = s.last = s.report = s.impact = s.verified = s.realtime = s.checkError = null
     s.realtimeFailed = false
+    s.portCheck = null
     s.notice = tr('磁盘文件已改动。请在配置源码中重新载入，避免覆盖外部修改。')
     render()
   })

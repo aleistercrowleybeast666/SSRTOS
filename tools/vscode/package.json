@@ -40,7 +40,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "完整 SSRTOS SDK 根目录，包含 dist/ss.exe 或开发版 target/debug/ss。默认优先读取 SSRTOS_SDK。"
+          "description": "完整 SSRTOS SDK 根目录，包含 dist/ss.exe 或本地构建的 target/debug/ss。默认优先读取 SSRTOS_SDK。"
         },
         "ssrtos.toolRoot": {
           "type": "string",

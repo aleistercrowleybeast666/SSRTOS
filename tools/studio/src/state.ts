@@ -58,6 +58,7 @@ export const state = {
   doctor: null as Json | null,
   verified: null as Json | null,
   checkError: null as Json | null,
+  portCheck: null as Json | null,
   logs: [] as string[],
   last: null as Json | null,
   ioc: null as Json | null,
@@ -111,6 +112,7 @@ export function enumValues(type: string): string[] {
 export function dirty(text = false) {
   state.version++
   state.driverPlan = null
+  state.portCheck = null
   state.isText = text
   if (!state.dirty) signal('dirty', { dirty: true })
   state.dirty = true

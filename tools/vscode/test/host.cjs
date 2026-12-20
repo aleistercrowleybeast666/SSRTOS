@@ -146,6 +146,7 @@ async function suite() {
       'fn grant() { let _ = HANDLE_USART2.check(1, 0, 0); }',
       'fn inspect() { let _ = ss::driver::Device::timer_query; }',
       'fn clock() { let _ = ss::app::Sample::timestamp; }',
+      'fn meter() { let _ = ss::meter; }',
       'fn sent() { let _ = ss::app::RecordInfo::timestamp; }',
       'fn record() { let _ = ss::app::write_bytes; let _ = ss::app::read_bytes; }',
     ].join('\n'),
@@ -188,6 +189,8 @@ async function suite() {
   assert(heapDoc.includes('ss_app_heap_allocate'), heapDoc)
   const grantDoc = await docsAt(rust, 'HANDLE_USART2.check', 16)
   assert(grantDoc.includes('ss_driver_device_check'), grantDoc)
+  const meterDoc = await docsAt(rust, 'ss::meter', 5)
+  assert(meterDoc.includes('ss_kernel_thread_meter') && meterDoc.includes('Protected'), meterDoc)
   assert((await docsAt(rust, 'ss::app::Sample::timestamp')).includes('64'))
   assert((await docsAt(rust, 'ss::app::RecordInfo::timestamp')).includes('64'))
   assert(!(await docsAt(rust, 'HANDLE_MISSING.timer_run', 18)).includes('pub fn timer_run'))

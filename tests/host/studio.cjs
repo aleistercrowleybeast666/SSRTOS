@@ -191,6 +191,64 @@ async function main() {
       assert.deepEqual(errors, [])
       return
     }
+    const checkPort = async () => {
+      await trigger('[data-id=port-check]')
+      const result = (await command(['port', 'check', project])).data
+      const review = page.locator('[data-id=port-review]')
+      const statuses = review.locator('[data-id=port-summary] .tag')
+      assert.equal(result.hardware_status, 'UNKNOWN')
+      assert.deepEqual(await statuses.allTextContents(), [
+        'PASS',
+        result.capabilities?.status ?? 'UNKNOWN',
+        'UNKNOWN',
+      ])
+      if (result.capabilities) {
+        await review.locator('[data-id=target-checks] summary').click()
+        const rows = review.locator('[data-id=target-checks] tbody tr')
+        assert.equal(await rows.count(), Object.keys(result.capabilities.checks).length)
+        const context = rows.filter({ hasText: 'context_switch' })
+        assert.equal(
+          await context.locator('.tag').innerText(),
+          result.capabilities.checks.context_switch.status,
+        )
+        const timer = result.capabilities.budget_timer
+        if (timer) assert((await review.innerText()).includes(`${timer.name} CH${timer.channel}`))
+        await review.locator('[data-id=port-impact] summary').click()
+        assert((await review.innerText()).includes(result.port_impact.review))
+      }
+      await review.locator('[data-id=board-steps] summary').click()
+      assert.equal(await review.locator('li').count(), result.requires_bench.length)
+      await trigger('[data-id=language]')
+      await review.getByText('Hardware evidence', { exact: true }).waitFor()
+      await review.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+      const badges = review.locator('[data-id=target-checks] td .tag')
+      assert(
+        await badges.evaluateAll((tags) =>
+          tags.every(
+            (tag) => tag.scrollWidth <= tag.clientWidth && tag.getBoundingClientRect().height < 30,
+          ),
+        ),
+      )
+      await screenshot('port-review')
+      const size = page.viewportSize()
+      await page.setViewportSize({ width: 434, height: 790 })
+      assert((await page.locator('#workspace').evaluate((e) => e.scrollWidth - e.clientWidth)) < 3)
+      await page.setViewportSize(size)
+      await trigger('[data-id=language]')
+      await page.locator('[data-key=board]').fill('Changed')
+      assert(await review.isHidden(), 'dirty port check remained visible')
+      await page.reload()
+      await page.locator('.board-banner').waitFor()
+      console.log(
+        'PASS port checklist, separate board status and stale result invalidation, schema',
+        result.capabilities?.schema ?? 'legacy',
+      )
+    }
+    if (process.argv.includes('--port-check')) {
+      await checkPort()
+      assert.deepEqual(errors, [])
+      return
+    }
     const screens = [
       'hardware',
       'pcb',
@@ -217,6 +275,7 @@ async function main() {
       },
     })
     if (process.env.SS_STUDIO_APPEARANCE_ONLY === '1') return
+    await checkPort()
     for (const name of screens) {
       await go(name)
       await screenshot(name)
@@ -352,6 +411,10 @@ async function main() {
     assert.equal(await page.getByText(/已复核/).count(), 0)
     assert.equal(await statusChips.count(), 0)
     await page.getByText('当前没有可读取的逐项结果。', { exact: false }).waitFor()
+    await trigger('[data-id=verify]')
+    await page.locator('#issue.error').filter({ hasText: '复核结果与当前映像不匹配' }).waitFor()
+    assert.equal(await page.locator('.digest').count(), 0)
+    assert.equal(await page.getByText(/已复核/).count(), 0)
     corruptReport = false
     const src = (await command(['editor', project])).data.model.system.apps[0].sources[0]
     const input = path.join(project, src)
@@ -370,6 +433,10 @@ async function main() {
     assert.equal(await page.getByText(/已复核/).count(), 0)
     assert.equal(await statusOf('image'), 'PASS')
     console.log('PASS four-state results, changed source rejected, manual report clears verification')
+    if (process.argv.includes('--review')) {
+      assert.deepEqual(errors, [])
+      return
+    }
     await page.setViewportSize({ width: 650, height: 790 })
     for (const name of screens) {
       await go(name)
