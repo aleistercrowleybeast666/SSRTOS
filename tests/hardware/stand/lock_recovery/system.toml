@@ -1,0 +1,113 @@
+version = 1
+name = "bench_lock_recovery"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 64
+mpu = true
+recovery = true
+enforce_permissions = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[self_test]
+expected_faults = 1
+
+[[apps]]
+name = "worker"
+sources = ["worker.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 32
+replenish_ticks = 64
+# Nominal waits of the high thread can sum to 32 + 7 + 20 ticks.
+# No WCET or completion bound is claimed by this fault fixture.
+max_block_ticks = 59
+recovery = "stop_app"
+threads = [
+    { entry = "Worker_High", priority = 2, stack_bytes = 4096, budget_ticks = 10, replenish_ticks = 64, deadline_ticks = 64, period_ticks = 64 },
+    { entry = "Worker_Middle", priority = 5, stack_bytes = 4096, budget_ticks = 6, replenish_ticks = 64, deadline_ticks = 64, period_ticks = 64 },
+    { entry = "Worker_Owner", priority = 8, stack_bytes = 4096, budget_ticks = 14, replenish_ticks = 64, deadline_ticks = 64, period_ticks = 64 }
+]
+ipc = [
+    { name = "guard", kind = "Mutex" },
+    { name = "gate", kind = "Event" }
+]
+ports = [
+    { name = "burst", direction = "Output", data_type = "u32", accepts = ["Queue"] },
+    { name = "proof", direction = "Output", data_type = "u32", accepts = ["Queue"] }
+]
+
+[[apps]]
+name = "beacon"
+sources = ["beacon.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 5
+replenish_ticks = 64
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Beacon_Run", priority = 4, stack_bytes = 8192, budget_ticks = 4, replenish_ticks = 64, deadline_ticks = 64, period_ticks = 64 }
+]
+ports = [{ name = "pulse", direction = "Output", data_type = "u32", accepts = ["Queue"] }]
+
+[[apps]]
+name = "supervisor"
+sources = ["supervisor.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 13
+replenish_ticks = 64
+max_block_ticks = 0
+recovery = "stop_app"
+supervises = ["worker"]
+threads = [
+    { entry = "Supervisor_Run", priority = 4, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 64, deadline_ticks = 64, period_ticks = 64 }
+]
+ports = [
+    { name = "inbox", direction = "Input", data_type = "u32", accepts = ["Queue"] },
+    { name = "receipt", direction = "Input", data_type = "u32", accepts = ["Queue"] },
+    { name = "heartbeat", direction = "Input", data_type = "u32", accepts = ["Queue"] }
+]
+
+[[connections]]
+from = "worker.burst"
+to = "supervisor.inbox"
+channel = "Queue"
+capacity = 2
+overflow = "reject"
+
+[[connections]]
+from = "worker.proof"
+to = "supervisor.receipt"
+channel = "Queue"
+capacity = 1
+
+[[connections]]
+from = "beacon.pulse"
+to = "supervisor.heartbeat"
+channel = "Queue"
+capacity = 1
+
+[[windows]]
+app = "worker"
+start_ticks = 0
+length_ticks = 40
+
+[[windows]]
+app = "beacon"
+start_ticks = 40
+length_ticks = 8
+
+[[windows]]
+app = "supervisor"
+start_ticks = 48
+length_ticks = 16

@@ -1,0 +1,16 @@
+#ifndef __STAND_PLAN_H
+#define __STAND_PLAN_H
+
+#include <stdint.h>
+
+#define LOCK_FRAME_TICKS 64u
+#define LOCK_BURST_REJECTS 4u
+#define LOCK_TIMEOUT_TICKS 7u
+#define LOCK_TIMEOUT_LIMIT 15u
+#define LOCK_FAULT_FRAME 2u
+#define LOCK_STOPPED_FRAME 3u
+#define LOCK_TIMEOUT_FRAME 4u
+#define LOCK_LOCAL_MASK UINT32_C(0x000fffff)
+#define LOCK_ERROR_FLAG UINT32_C(0x80000000)
+
+#endif
