@@ -115,3 +115,25 @@ ss observe target/boards/f407ve-realtime --adapter cmsis-dap --seconds 3
 USB 读取与每 3 或 4 个 tick 提交的报告可能同相。在线读取核心自检时，连续四组各读八遍，组间错开 1 ms。只接受首尾代数相同的已提交报告，每个窗口至少两份，两个窗口必须有进展。固件错误标记始终使本次观察失败。
 
 `python tests/performance/soak_report.py --check` 核对组内与段内进展，并保留[已知中断](../performance/results/soak-gaps.json)。每处中断记录绑定前后两份原始报告的规范化 JSON SHA-256，检查相邻关系和实际回退。上一段在回退前的最后一份记录结束，下一段从回退后的第一份记录起算。原始采样不改写。使用 `--require-continuity` 时，任何回退都会导致非零退出，包括已登记的回退。
+
+## 多用例实板验收
+
+[accept.py](accept.py) 用于已经构建的无外部引脚用例，按一次一个探针执行。需要 Python 3.11 或更高版本，以及本 SDK 的调试版 ss 与 ss-verify。在 SDK 根目录使用 PowerShell，下面默认只核对本地计划，不连接板卡。
+
+```powershell
+. .\scripts\env.ps1
+cargo build --locked -p ss-cli -p ss-verify
+foreach ($case in 'realtime','frames','blocks','events','adc','timer','partition','observer','boot') {
+    python tests/hardware/prepare.py f407ve $case
+    if ($LASTEXITCODE) { throw 'fixture preparation failed' }
+    ss build "target/boards/f407ve-$case"
+    if ($LASTEXITCODE) { throw 'board build failed' }
+}
+python tests/hardware/accept.py f407ve realtime frames blocks events adc timer partition observer boot
+```
+
+可选目标还有 `g474rc` 与 `h743zi`。仅对已隔离负载、有明确烧录授权的板卡，在计划命令后加 `--execute --probe $serial --confirm STM32F407VET6@SWD-HSI`，并按所选目标替换型号和序号。执行会覆盖各镜像占用的内部 Flash 扇区，最后一个镜像会保持运行。boot 用例不初始化外设，每次休眠 5 tick。脚本不会打开 ESP32 连接或初始化 OLED。
+
+执行前重建一份只读对照配置，比较所有输入文件、型号、引脚与 ELF 摘要。实际操作经过 runner.py 的构建复核、探针选择、芯片识别、Flash 校验和保护状态检查。分区跟踪使用短暂停核读取；运行快照全程不停核并用 ss-verify 再解码。普通进度观测默认不停核，若休眠时取数不可靠，可显式用 `--halt-check` 在两次快照期间暂停。一次观测失败会停止后续用例，`--observe-only` 可复查同一探针上最后一次已验证的单个镜像，无需重烧。
+
+memory、device、recovery、timing 是 Protected 开发测试，构建和执行都需要 `--protected-dev`。归档保持 `PROTECTED_DEV_UNVERIFIED`。探针序号和原始调试日志留在本机 target/bench，下游复核读取 tests/hardware/results 中的脱敏文件。

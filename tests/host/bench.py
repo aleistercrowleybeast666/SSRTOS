@@ -1,6 +1,7 @@
 """Offline bench contract. No calls to a target, debugger or serial device."""
 from pathlib import Path
 import hashlib
+from types import SimpleNamespace
 import json
 import re
 import struct
@@ -11,6 +12,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[2]
 HARDWARE = ROOT / "tests/hardware"
 sys.path.insert(0, str(HARDWARE))
+import accept
 import guard
 import prepare
 import swd
@@ -23,6 +25,39 @@ def rejects(fn):
     except (ValueError, SystemExit):
         return
     raise AssertionError("invalid board or ELF plan accepted")
+
+
+def check_acceptance(folder):
+    options = dict(board="f407ve", cases=["realtime"], seconds=1.0, execute=True,
+                   confirm="STM32F407VET6@SWD-HSI", probe="FAKE_DAP",
+                   protected_dev=False, observe_only=False)
+    def check(**override):
+        accept.validate_options(SimpleNamespace(**(options | override)))
+    check()
+    check(execute=False, confirm=None, probe=None)
+    check(cases=["memory"], protected_dev=True)
+    for bad in (dict(board="g474rc"), dict(confirm=""), dict(probe=None),
+                dict(probe="in valid"), dict(seconds=0), dict(seconds=float("nan")),
+                dict(cases=["device"]), dict(cases=["realtime"] * 2),
+                dict(cases=["frames", "events"], observe_only=True)):
+        rejects(lambda: check(**bad))
+    for board in accept.BOARDS:
+        for case in accept.CASES:
+            p = prepare.prepare(board, case, folder)
+            assert accept.fixture(board, case, folder) == p
+    sample = folder / "h743zi-adc/hardware.toml"
+    sample.write_bytes(sample.read_bytes()+b'\n[pins]\nPA0="GPIO_Output"\n')
+    rejects(lambda: accept.fixture("h743zi", "adc", folder))
+    program = folder / "g474rc-realtime/control.c"
+    program.write_bytes(program.read_bytes()+b"\n/* changed */\n")
+    rejects(lambda: accept.fixture("g474rc", "realtime", folder))
+    data = dict(test="bench_realtime", matched_elf=True, result="PASS", elf="abc",
+                cfsr=0, delta={"ticks": 80, "rounds": 2})
+    accept.validate_observation("realtime", "g474rc", data, "abc")
+    for bad in (dict(elf="abc0"), dict(test="bench_frames"), dict(cfsr=1), dict(result="PARTIAL"),
+                dict(matched_elf=False), dict(delta={}), dict(delta={"ticks": 0}), dict(delta={"rounds": 0xffffffff})):
+        rejects(lambda: accept.validate_observation("realtime", "g474rc", data | bad, "abc"))
+    print("PASS 39 pin-free fixture comparisons and 19 selection, identity and result controls")
 
 
 def check_ranges():
@@ -211,6 +246,8 @@ def check_archive():
 
 if __name__ == "__main__":
     check_ranges()
+    with tempfile.TemporaryDirectory(prefix="ss-plans-") as tmp:
+        check_acceptance(Path(tmp).resolve())
     with tempfile.TemporaryDirectory(prefix="ss-fixtures-") as tmp:
         check_projects(Path(tmp))
     check_archive()
