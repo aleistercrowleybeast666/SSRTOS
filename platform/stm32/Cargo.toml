@@ -5,6 +5,7 @@ edition.workspace = true
 [features]
 timer-control = []
 sd-read = []
+usb-fs = []
 
 [dependencies]
 ss-core.workspace = true

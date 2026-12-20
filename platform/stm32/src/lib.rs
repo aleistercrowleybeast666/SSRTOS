@@ -15,6 +15,8 @@ pub mod sd;
 pub mod sdram;
 #[cfg(any(test, feature = "timer-control"))]
 mod timer;
+#[cfg(any(test, feature = "usb-fs"))]
+pub mod usb;
 pub use ip::baud_divisor;
 #[cfg(test)]
 mod model;
@@ -41,6 +43,7 @@ pub enum Kind {
     QuadSpi,
     Usart1,
     Adc3,
+    Usb,
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]

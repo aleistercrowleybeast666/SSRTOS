@@ -5,10 +5,10 @@ use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
 const HSI: u32 = 16_000_000;
-const RCC: u32 = 0x4002_1000;
+pub(super) const RCC: u32 = 0x4002_1000;
 const AHB1: u32 = RCC + 0x48;
 const AHB2: u32 = RCC + 0x4c;
-const APB1: u32 = RCC + 0x58;
+pub(super) const APB1: u32 = RCC + 0x58;
 const APB2: u32 = RCC + 0x60;
 const GPIO: u32 = 0x4800_0000;
 const UART: u32 = 0x4000_4400;
@@ -70,6 +70,8 @@ impl<R: Registers> G474<'_, R> {
                 ip::clock(io, APB2, 11);
                 ip::timer_init(io, TIM, HSI, d, true)?;
             }
+            #[cfg(any(test, feature = "usb-fs"))]
+            Kind::Usb if d.parameter == 0 && !d.dma => super::usb::clocks(io)?,
             Kind::Fdcan1 => {
                 io.update(RCC + 0x88, 3 << 24, 2 << 24); // PCLK1
                 ip::clock(io, APB1, 25);
