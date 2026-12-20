@@ -44,7 +44,14 @@ typedef enum
     SS_QUERY_THREAD,
     SS_QUERY_BUDGET,
     SS_QUERY_BUS,
-    SS_QUERY_TIME
+    SS_QUERY_TIME,
+    /* Per-app fields: capacity, used, ready, periodic, event-triggered. */
+    SS_QUERY_WORK,
+    /* Per-app log / global trace (index 0): capacity, retained, lost, level. */
+    SS_QUERY_LOG,
+    SS_QUERY_TRACE,
+    /* Per-app fields: monitored, period, remaining, expired. */
+    SS_QUERY_WATCHDOG
 } SsQuery;
 
 typedef enum

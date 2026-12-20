@@ -109,6 +109,22 @@ fn exercise() -> Result {
     if service::shell_query(Query::Time, 0)?[0] < 3 {
         ss::finish_test(12);
     }
+    let work = service::shell_query(Query::Work, PEER_SENSOR.into())?;
+    let log = service::shell_query(Query::Log, PEER_SENSOR.into())?;
+    let trace = service::shell_query(Query::Trace, 0)?;
+    let watchdog = service::shell_query(Query::Watchdog, PEER_SENSOR.into())?;
+    if work[..2] != [4, 2]
+        || work[3..5] != [1, 1]
+        || log[0] != 8
+        || log[3] != 3
+        || trace[0] != 32
+        || trace[1] == 0
+        || trace[3] != 0
+        || watchdog[..2] != [1, 500]
+        || watchdog[3] != 0
+    {
+        ss::finish_test(19);
+    }
     // The command table is declared in system.toml, status first, scale second.
     let update = command(1, 7)?;
     let query = command(0, 0)?;

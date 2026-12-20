@@ -630,6 +630,14 @@ pub mod service {
         Budget,
         Bus,
         Time,
+        /// Per app: capacity, used, ready, periodic, event-triggered.
+        Work,
+        /// Per app: capacity, retained records, overwritten records, log level.
+        Log,
+        /// Index 0: capacity, retained records, overwritten records, enabled.
+        Trace,
+        /// Per app: monitored, period, remaining ticks, expired.
+        Watchdog,
     }
     #[repr(u32)]
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]

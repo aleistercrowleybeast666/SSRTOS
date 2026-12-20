@@ -5,6 +5,14 @@ pub struct Work {
     pub releases: u32,
     pub events: u32,
 }
+/// Summary only. Private job keys and event masks stay in their owner's domain.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WorkStatus {
+    pub used: u32,
+    pub ready: u32,
+    pub periodic: u32,
+    pub triggered: u32,
+}
 #[derive(Clone, Copy, Debug)]
 struct Armed {
     key: u32,
@@ -78,6 +86,23 @@ impl<const N: usize> WorkQueue<N> {
         *slot = None;
         Ok(())
     }
+    /// Inspect slots without consuming a release or moving the fairness cursor.
+    pub fn status(&self, now: u64) -> WorkStatus {
+        let mut view = WorkStatus::default();
+        for job in self.jobs.iter().flatten() {
+            let triggered = job.filter != 0;
+            let ready = if triggered {
+                job.pending != 0
+            } else {
+                now >= job.at
+            };
+            view.used += 1;
+            view.ready += u32::from(ready);
+            view.periodic += u32::from(job.period != 0);
+            view.triggered += u32::from(triggered);
+        }
+        view
+    }
     pub fn take(&mut self, now: u64) -> Ss<Work> {
         for offset in 0..N {
             let id = (self.cursor + offset) % N;
@@ -144,6 +169,35 @@ mod tests {
         assert_eq!(q.cancel(2), Err(SsResult::Empty));
         assert_eq!(q.schedule(now, 2, 2, 0, 1), Err(SsResult::Invalid));
         assert_eq!(q.take(now + 100), Err(SsResult::Empty));
+    }
+    #[test]
+    fn status_counts_slots_once_and_leaves_work_untouched() {
+        let mut q = WorkQueue::<4>::new();
+        let now = u64::from(u32::MAX);
+        q.schedule(now, 1, 3, 0, 0).unwrap();
+        q.schedule(now, 2, 1, 2, 0).unwrap();
+        q.schedule(now, 3, 0, 0, 3).unwrap();
+        let mut expected = WorkStatus {
+            used: 3,
+            ready: 0,
+            periodic: 1,
+            triggered: 1,
+        };
+        assert_eq!(q.status(now), expected);
+        q.signal(7).unwrap();
+        expected.ready = 2;
+        assert_eq!(q.status(now + 1), expected);
+        expected.ready = 3;
+        assert_eq!(q.status(now + 7), expected);
+        assert_eq!(q.take(now + 7).unwrap().key, 1);
+        assert_eq!(q.take(now + 7).unwrap().releases, 4);
+        assert_eq!(q.take(now + 7).unwrap().events, 3);
+        expected.used = 2;
+        expected.ready = 0;
+        assert_eq!(q.status(now + 7), expected);
+        q.cancel(2).unwrap();
+        q.cancel(3).unwrap();
+        assert_eq!(q.status(now + 9), WorkStatus::default());
     }
     #[test]
     fn rotating_cursor_prevents_permanently_ready_source_starvation() {

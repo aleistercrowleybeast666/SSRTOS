@@ -61,5 +61,9 @@ void Console_Run(void)
     Probe_Check("app start sensor", SS_OK, "accepted", 25);
     Probe_Check("sensor status", SS_OK, "value=2", 26);
     Probe_Check("watchdog status", SS_OK, "expired_mask=0", 27);
+    Probe_Check("work status sensor", SS_OK, "periodic=1 events=1", 28);
+    Probe_Check("log status console", SS_OK, "capacity=8", 29);
+    Probe_Check("watchdog status sensor", SS_OK, "monitored=1 period=500", 30);
+    Probe_Check("trace status", SS_OK, "enabled=0", 31);
     ss_arch_simulation_end(0);
 }

@@ -411,6 +411,30 @@ static SsResult Shell_Custom(ShellWriter *writer, const char *app, const char *c
 }
 #endif
 
+#if defined(SS_WORK) || defined(SS_LOG) || defined(SS_TRACE) || defined(SS_WATCHDOG)
+static SsResult Shell_PrintStatus(ShellWriter *writer, SsQuery kind, const char *app,
+                                  const char *const *fields)
+{
+    const uint32_t index = app ? Shell_Find(s_apps, app) : 0u;
+    if (index == UINT32_MAX)
+    {
+        return SS_INVALID;
+    }
+    SsSnapshot snapshot;
+    const SsResult status = ss_service_shell_query(kind, index, &snapshot);
+    if (status != SS_OK)
+    {
+        return status;
+    }
+    for (uint32_t i = 0u; fields[i] && writer->status == SS_OK; ++i)
+    {
+        Shell_Field(writer, fields[i], snapshot.fields[i]);
+    }
+    Shell_Put(writer, '\n');
+    return writer->status;
+}
+#endif
+
 static SsResult Shell_Execute(const ShellInput *input, ShellWriter *writer)
 {
     const char *group = input->word[0];
@@ -475,7 +499,21 @@ static SsResult Shell_Execute(const ShellInput *input, ShellWriter *writer)
         return Shell_Faults(writer, arg);
     }
 #endif
+#ifdef SS_WORK
+    else if (arg && Shell_Equals(group, "work") && Shell_Equals(action, "status"))
+    {
+        static const char *const fields[] = {
+            "capacity=", " used=", " ready=", " periodic=", " events=", NULL
+        };
+        return Shell_PrintStatus(writer, SS_QUERY_WORK, arg, fields);
+    }
+#endif
 #ifdef SS_LOG
+    else if (arg && Shell_Equals(group, "log") && Shell_Equals(action, "status"))
+    {
+        static const char *const fields[] = {"capacity=", " retained=", " overwritten=", " level=", NULL};
+        return Shell_PrintStatus(writer, SS_QUERY_LOG, arg, fields);
+    }
     else if (arg && Shell_Equals(group, "log") && Shell_Equals(action, "level"))
     {
         uint32_t level;
@@ -507,6 +545,11 @@ static SsResult Shell_Execute(const ShellInput *input, ShellWriter *writer)
 #ifdef SS_TRACE
     else if (!arg && Shell_Equals(group, "trace"))
     {
+        if (Shell_Equals(action, "status"))
+        {
+            static const char *const fields[] = {"capacity=", " retained=", " overwritten=", " enabled=", NULL};
+            return Shell_PrintStatus(writer, SS_QUERY_TRACE, NULL, fields);
+        }
         if (Shell_Equals(action, "start") || Shell_Equals(action, "stop"))
         {
             return ss_service_trace_enable((uint32_t)Shell_Equals(action, "start"));
@@ -532,8 +575,13 @@ static SsResult Shell_Execute(const ShellInput *input, ShellWriter *writer)
     }
 #endif
 #ifdef SS_WATCHDOG
-    else if (!arg && Shell_Equals(group, "watchdog") && Shell_Equals(action, "status"))
+    else if (Shell_Equals(group, "watchdog") && Shell_Equals(action, "status"))
     {
+        if (arg)
+        {
+            static const char *const fields[] = {"monitored=", " period=", " remaining=", " expired=", NULL};
+            return Shell_PrintStatus(writer, SS_QUERY_WATCHDOG, arg, fields);
+        }
         uint32_t mask;
         const SsResult status = ss_service_watchdog_status(&mask);
         if (status != SS_OK)

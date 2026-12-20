@@ -89,6 +89,11 @@ impl Services {
     }
 }
 
+#[cfg(all(ss_shell, any(ss_log, ss_trace)))]
+fn journal_view<const N: usize>(journal: &ss_service::Journal<N>) -> [u32; 8] {
+    [N as u32, journal.retained() as u32, journal.overwritten, journal.level, 0, 0, 0, 0]
+}
+
 impl Runtime {
     pub(super) fn service_tick(&mut self, _dt: u32) {
         #[cfg(any(ss_shell, ss_commands, ss_work))]
@@ -186,6 +191,38 @@ impl Runtime {
                 words[1] = (self.services.now >> 32) as u32;
                 words[2] = self.services.idle as u32;
                 words[3] = (self.services.idle >> 32) as u32;
+            }
+            #[cfg(ss_work)]
+            5 => {
+                let queue = self.services.work.get(index).ok_or(SsResult::Invalid)?;
+                let view = queue.status(self.services.now);
+                words[0] = WORK_SLOTS as u32;
+                words[1] = view.used;
+                words[2] = view.ready;
+                words[3] = view.periodic;
+                words[4] = view.triggered;
+            }
+            #[cfg(ss_log)]
+            6 => {
+                let log = self.services.logs.get(index).ok_or(SsResult::Invalid)?;
+                words = journal_view(log);
+            }
+            #[cfg(ss_trace)]
+            7 => {
+                if index != 0 {
+                    return Err(SsResult::Invalid);
+                }
+                words = journal_view(&self.services.trace);
+            }
+            #[cfg(ss_watchdog)]
+            8 => {
+                let watchdog = &self.services.watchdog;
+                if let Some(remaining) = watchdog.remaining(index)? {
+                    words[0] = 1;
+                    words[1] = WATCHDOG_TICKS;
+                    words[2] = remaining;
+                    words[3] = (watchdog.alarm >> index) & 1;
+                }
             }
             _ => return Err(SsResult::Unsupported),
         }

@@ -61,6 +61,9 @@ impl<const N: usize> Journal<N> {
         }
         Ok(())
     }
+    pub fn retained(&self) -> usize {
+        self.count
+    }
     pub fn get(&self, age: usize) -> Ss<Event> {
         if age >= self.count {
             return Err(SsResult::Empty);
@@ -132,6 +135,13 @@ impl<const N: usize> Watchdog<N> {
         self.alarm |= raised;
         raised
     }
+    /// Only monitored applications have a countdown. Reading never feeds it.
+    pub fn remaining(&self, app: usize) -> Ss<Option<u32>> {
+        if app >= N || app >= 32 {
+            return Err(SsResult::Invalid);
+        }
+        Ok((self.monitored & (1 << app) != 0).then_some(self.remaining[app]))
+    }
     pub fn feed(&mut self, app: usize) -> Ss {
         if app >= N || app >= 32 || self.monitored & (1 << app) == 0 {
             return Err(SsResult::Denied);
@@ -153,6 +163,35 @@ impl<const N: usize> Watchdog<N> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn supervision_and_log_views_do_not_hide_old_events() {
+        let mut w = Watchdog::<2>::new(2, 10);
+        assert_eq!(w.remaining(0), Ok(None));
+        assert_eq!(w.remaining(2), Err(SsResult::Invalid));
+        assert_eq!(w.remaining(32), Err(SsResult::Invalid));
+        assert_eq!(w.advance(2, 6), 0);
+        assert_eq!(w.remaining(1), Ok(Some(4)));
+        assert_eq!(w.advance(1, 8), 0);
+        assert_eq!(w.remaining(1), Ok(Some(4)));
+        assert_eq!(w.advance(2, 4), 2);
+        assert_eq!(w.remaining(1), Ok(Some(0)));
+        assert_eq!(w.feed(1), Err(SsResult::Expired));
+        w.reset(1);
+        assert_eq!(w.remaining(1), Ok(Some(10)));
+
+        let mut logs = Journal::<2>::new(2);
+        for code in 1..=3 {
+            logs.push(Event {
+                code,
+                level: 1,
+                ..Event::default()
+            })
+            .unwrap();
+            assert_eq!(logs.retained(), code.min(2) as usize);
+        }
+        assert_eq!(logs.overwritten, 1);
+        assert_eq!(logs.get(1).unwrap().code, 2);
+    }
     #[test]
     fn journal_loss_and_filter_are_distinct() {
         let mut log = Journal::<2>::new(2);

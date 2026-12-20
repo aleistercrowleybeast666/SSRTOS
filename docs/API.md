@@ -154,7 +154,7 @@ DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，�
 |---|---|---|
 |debug_publish|仅 Standard 的指定控制台。发布只读线程、预算、应用与可见故障快照。未授权 DENIED|不阻塞，按线程数、应用数及故障容量扫描，屏蔽可屏蔽中断|
 |shell_execute|以 NUL 结尾的命令，输出和容量，限控制台应用。最多 111 字节，三词，输出保证以 NUL 结尾。自定义命令按 1 tick 等待回复|遍历静态表加输出长度，可能等待至 COMMAND_TTL。INVALID、OVERFLOW、TIMEOUT、CANCELLED|
-|shell_query|控制台读取应用、线程、预算、总线或时间的指定序号，返回 8 字快照|O(1)，INVALID 或 UNSUPPORTED|
+|shell_query|控制台查询应用、线程、预算、总线、时间、工作队列、日志、追踪或看门狗，返回 8 个 u32，未使用位置零|工作队列 O(单应用槽数 ≤16)，其余 O(1)，INVALID、UNSUPPORTED 或 DENIED|
 |shell_control|仅控制台，目标 ID、动作。双向授权，接受后触发 PendSV|O(1) 提交，拒绝 DENIED，非法阶段 STATE，已有操作 BUSY|
 |log_write / log_read / log_level_set|1..5 级、事件码、值。按应用独立 8 条，读取自身或控制台按应用查询，age=0 最新。控制台调整级别 0..5，0 静默|写读 O(1)，设置 O(应用数)。空 EMPTY，非法级别 INVALID|
 |trace_enable / trace_read|仅控制台，开关 0/1 或 age 和记录指针，保留 32 次切换。source 为前一线程，value 为下一线程，空闲线程编号为线程总数|O(1)，非法开关 INVALID，空 EMPTY|
@@ -166,6 +166,17 @@ DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，�
 |fs_read|控制台只读文件名、偏移、输出、精确字节数。文件编入该应用 ROM，非系统调用|O(目录项数 + 文件长度)，不存在 EMPTY，跨界 OVERFLOW|
 
 日志与切换记录用覆盖计数标明丢失。命令超时只作废回执，不能撤回已执行的外设操作。统计中的 sampled_peak 是切换和 SVC 时采样到的已用栈字节，可能低于真实峰值。CPU ticks 由节拍采样，含部分内核时间。
+
+控制台可用以下命令读取状态。对应 C 接口为 `ss_service_shell_query`，Rust 为 `service::shell_query`。查询不领取工作、不清除日志、不重置看门狗。只有开启对应服务时才生成命令。按应用查询时使用应用索引，追踪的索引必须为 0。
+
+|Shell|C 查询枚举|从第 0 项起的字段|
+|---|---|---|
+|`work status sensor`|SS_QUERY_WORK|总槽数、占用数、现在可领取的槽数、周期槽数、事件槽数。积压同一周期任务仍只算一个就绪槽|
+|`log status sensor`|SS_QUERY_LOG|容量、有效记录数、累计覆盖数、当前日志级别|
+|`trace status`|SS_QUERY_TRACE|容量、有效记录数、累计覆盖数、追踪开关|
+|`watchdog status sensor`|SS_QUERY_WATCHDOG|是否监控、周期、剩余 tick、是否已告警。未监控时四项为零|
+
+`watchdog status` 不带应用名称时仍显示全部告警位。分次查询可能跨越调度或时钟节拍，每个快照只对应一次 SVC。
 
 ## CAN FD
 

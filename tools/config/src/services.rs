@@ -90,6 +90,7 @@ impl Project {
             for cmd in &sys.commands {
                 if cmd.app == console.name
                     || cmd.handler.starts_with("ss_")
+                    || (s.work_queue > 0 && cmd.app == "work" && cmd.command == "status")
                     || [
                         "app", "thread", "sys", "device", "comm", "bus", "fault", "log", "trace",
                         "fs", "help", "watchdog",

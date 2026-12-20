@@ -167,13 +167,16 @@ pub(super) fn generate(p: &Project, out: &Path) -> Fallible<String> {
         help += "fault list | show <age>\n";
     }
     if s.log {
-        help += "log level <0..5> | show <app>\n";
+        help += "log level <0..5> | show <app> | status <app>\n";
+    }
+    if s.work_queue > 0 {
+        help += "work status <app>\n";
     }
     if s.trace {
-        help += "trace start | stop | show\n";
+        help += "trace start | stop | show | status\n";
     }
     if s.watchdog_ticks > 0 {
-        help += "watchdog status\n";
+        help += "watchdog status [app]\n";
     }
     if s.filesystem {
         help += "fs ls | cat <name>\n";

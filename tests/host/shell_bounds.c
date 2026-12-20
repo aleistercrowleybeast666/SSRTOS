@@ -35,7 +35,8 @@ SsResult ss_kernel_time_sleep(SsTick count)
 
 SsResult ss_service_shell_query(SsQuery kind, uint32_t index, SsSnapshot *out)
 {
-    assert(kind <= SS_QUERY_TIME && index < 2);
+    assert(kind <= SS_QUERY_WATCHDOG && index < 2);
+    assert(kind != SS_QUERY_TRACE || index == 0);
     for (size_t i = 0; i < 8; ++i)
     {
         out->fields[i] = (i == 7u) ? 0 : UINT32_MAX;
@@ -133,6 +134,9 @@ static void Bounds_CheckInputs(void)
     assert(Bounds_Execute("\t  ", 1) == SS_INVALID);
     assert(Bounds_Execute("sys info\n", 1) == SS_INVALID);
     assert(Bounds_Execute("fault show 8", 512) == SS_INVALID);
+    assert(Bounds_Execute("watchdog status unknown", 16) == SS_INVALID);
+    assert(Bounds_Execute("work status unknown", 16) == SS_INVALID);
+    assert(Bounds_Execute("log status unknown", 16) == SS_INVALID);
     assert(Bounds_Execute("sensor scale -1", 64) == SS_INVALID);
     assert(Bounds_Execute("sensor scale 4294967296", 64) == SS_INVALID);
     assert(Bounds_Execute("sensor scale 4294967295", 64) == SS_OK && s_argument == UINT32_MAX);
@@ -166,6 +170,7 @@ int main(void)
         "app pause sensor", "app resume sensor", "app restart sensor", "thread list", "thread stack",
         "thread budget", "device list", "comm list", "bus list", "bus status", "fault list",
         "fault show 7", "log level 5", "log show sensor", "trace start", "trace stop", "trace show",
+        "log status console", "trace status", "work status sensor", "watchdog status sensor",
         "watchdog status", "fs ls", "fs cat welcome.txt", "sensor status", "sensor scale 4294967295"
     };
     Bounds_CheckInputs();
