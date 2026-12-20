@@ -151,13 +151,13 @@ def replay(result, model):
         raise ValueError("inconsistent internal I/O evidence")
 
 
-def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check):
+def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check, *, frozen_trace=None):
     import swd
     if case != "bench_stepped" or model not in NAMES:
         raise ValueError("wrong program or model for pin-free I/O observation")
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", WORDS * 4)
     info, groups = swd.read_status(serial, model, address, WORDS, seconds, ranges, folder,
-                                   halt_check, phase_scan=True)
+                                   halt_check, phase_scan=True, frozen_trace=frozen_trace)
     rows = snapshots(groups, model)
     result = dict(info, test=case, status_address=hex(address), interval_s=seconds, snapshots=rows,
                   delta=progress(rows, model), result="PASS", frequency_measured=False, events=[],

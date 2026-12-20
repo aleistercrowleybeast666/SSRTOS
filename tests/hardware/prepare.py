@@ -24,7 +24,9 @@ ANALOG = {  # ADC, IRQ, internal channel, counter, IRQ (no output pad)
 }
 
 GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5), "access": (5, 1), "lifecycle": (6, 1),
-         "records": (7, 1), "quota": (8, 3), "dma_recovery": (9, 1), "stepped": (10, 0), "adc_window": (11, 0), "lock_recovery": (12, 1)}
+         "records": (7, 1), "quota": (8, 3), "dma_recovery": (9, 1), "stepped": (10, 0), "adc_window": (11, 0), "lock_recovery": (12, 1),
+         "io_trace": (13, 0), "lock_trace": (14, 1), "adc_trace": (15, 0)}
+TRACE = {"io_trace": "stepped", "lock_trace": "lock_recovery", "adc_trace": "adc_window"}
 
 
 def prepare(board, case, base):
@@ -76,7 +78,7 @@ def prepare(board, case, base):
     if case in GUARD:
         if board not in ("f407ve", "g474rc", "h743zi"):
             raise ValueError("guard bench needs one of the three declared MPU layouts")
-        template = "lifecycle" if case == "dma_recovery" else case
+        template = "lifecycle" if case == "dma_recovery" else TRACE.get(case, case)
         source = SOURCE / template if template in ("lock_recovery", "lifecycle", "quota", "stepped", "adc_window") else ROOT / "examples" / f"protected_{case}"
         system = (source / "system.toml").read_text(encoding="utf-8")
         if case == "dma_recovery":
@@ -121,6 +123,9 @@ cpu_hz = {mhz * 1000000}
 flash_bytes = {flash * 1024}
 ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
+    if case in TRACE:
+        import interval_trace
+        return interval_trace.materialize(board, case, dest)
     if case == "lock_recovery":
         import lock_recovery
         return lock_recovery.materialize(board, dest)

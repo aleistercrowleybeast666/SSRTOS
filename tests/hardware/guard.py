@@ -4,11 +4,13 @@ import records
 import stepped
 import adc_window
 import lock_recovery
+import interval_trace
 
 CASES = {"bench_memory": (1, 4), "bench_device": (2, 1),
          "bench_recovery": (3, 3), "bench_timing": (4, 5), "bench_access": (5, 1),
          "bench_lifecycle": (6, 1), "bench_records": (7, 1), "bench_quota": (8, 3), "bench_dma_recovery": (9, 1), "bench_stepped": (10, 0),
-         "bench_adc_window": (11, 0), "bench_lock_recovery": (12, 1)}
+         "bench_adc_window": (11, 0), "bench_lock_recovery": (12, 1),
+         "bench_io_trace": (13, 0), "bench_lock_trace": (14, 1), "bench_adc_trace": (15, 0)}
 FIELDS = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status", "address", "exception_return")
 WORDS = 8 + 5 * len(FIELDS)
 
@@ -33,6 +35,8 @@ def validate_plan(hw, system):
     model = hw["mcu"]
     if model not in BOARDS or system["name"] not in CASES or system["mode"] != "Protected":
         raise ValueError("unknown guard fixture")
+    if system["name"] in interval_trace.FIXTURES:
+        return interval_trace.validate_plan(hw, system)
     if system["name"] == "bench_lock_recovery":
         return lock_recovery.validate_plan(hw, system)
     if system["name"] == "bench_adc_window":
@@ -73,7 +77,7 @@ def validate_layout(image, case, model):
             unit_counts=BOARDS[model][4] + 1, forced_compare_vector=True, hardware_status="UNKNOWN",
             proven_stop_bound=None):
         raise ValueError("missing physical budget compare")
-    if case == "bench_quota":
+    if case == "bench_quota" or case in interval_trace.FIXTURES:
         trace = image.get("budget_trace")
         if (not trace or trace.get("bytes") != 16480 or trace.get("format") != "SSBT1"
                 or trace.get("capacity") != 512 or trace.get("source") != "TIM5_CH1"
@@ -281,6 +285,9 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
         import quota
         data = quota.observe(serial, model, out, folder, image, ranges, case, seconds, halt_check)
         return dict(data, status="PROTECTED", mode="Protected")
+    if case in interval_trace.FIXTURES:
+        data = interval_trace.observe(serial, model, out, folder, image, ranges, case, seconds, halt_check)
+        return dict(data, status="PROTECTED", mode="Protected")
     decoders = {"bench_stepped": stepped, "bench_adc_window": adc_window, "bench_lock_recovery": lock_recovery}
     if case in decoders:
         module = decoders[case]
@@ -344,6 +351,9 @@ def replay(program, result, system):
     events = result["events"]
     if len(events) != count:
         raise ValueError("missing or extra diagnostic events")
+    if case in interval_trace.FIXTURES:
+        interval_trace.replay(result, model, program["segments"], system)
+        return
     if scenario == 8:
         import quota
         quota.replay(result, model, program["segments"])

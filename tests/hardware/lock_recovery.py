@@ -190,7 +190,7 @@ def replay(result, model, segments):
             and all(word(v) for v in result["delta"].values()), "wrong lock recovery event or progress")
 
 
-def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check):
+def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check, *, frozen_trace=None):
     import swd
     require(case == CASE and model in stepped.NAMES and image.get("mode") == "Protected"
             and image.get("simulation") is False, "wrong physical lock fixture")
@@ -198,7 +198,7 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
     status = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", WORDS * 4)
     require(status == top(model) - 3 * 16384, "unexpected supervisor status address")
     info, groups = swd.read_status(serial, model, status, WORDS, seconds, ranges, folder,
-                                   halt_check, phase_scan=True)
+                                   halt_check, phase_scan=True, frozen_trace=frozen_trace)
     pair = snapshots(groups, model, site)
     result = dict(info, test=case, status_address=hex(status), interval_s=seconds, snapshots=pair,
                   delta=progress(pair, model, site), result="PASS", frequency_measured=False,
