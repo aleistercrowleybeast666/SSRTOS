@@ -1,0 +1,191 @@
+{
+  "hardware": "N/A",
+  "images": [
+    {
+      "elf_sha256": "9d28b1d3482b8f235bb67283a850ad545c5c8bc222deaa21efbd64d15bc6e165",
+      "example": "shell",
+      "output": "build"
+    },
+    {
+      "elf_sha256": "3433a3a25ea431da72fc3a5faeac3860a5349ef03b5db6f031fae042bb548ef9",
+      "example": "rust_console",
+      "output": "build"
+    },
+    {
+      "elf_sha256": "f49175c3a798f9251ff01a51bd05e7c33da3cc5146484aacb84bf4ea39d82b7c",
+      "example": "comprehensive",
+      "output": "build"
+    },
+    {
+      "elf_sha256": "74ef8d271870833c070836cf63bd6b64832b8a5f5b2bb1af92c1b2f4855299ac",
+      "example": "protected_records",
+      "output": "simulation"
+    }
+  ],
+  "inputs": {
+    "tests/acceptance/application_suite.py": "05b410bbba2271e55ad339fde3e30b7fb88ed343683c077229ffa2eda13786bc",
+    "tests/hardware/accept.py": "c6b32d22965a68361b6543c75bf5cc1c90e72613594e21da980cc61cd0fba8fb",
+    "tests/hardware/adc_window.py": "b4f5b8b4ef845b4e6725ba2a4c89b210925ff2a1bcbe11ef9cbe76f8eb51283a",
+    "tests/hardware/control_loop.py": "82a36437e3698e5c87a9a5f0b712a67985a68e6b6875b853654b33491b58a280",
+    "tests/hardware/guard.py": "4f36b1ab1732ebf751d6eef1b8128a9354b03b62c8d64a7268068fce71d1ece5",
+    "tests/hardware/inspection.py": "88edc972c2fa25efe61f979032c8e5f3ea6401f7c86c873e86c8d70b3f66ee7c",
+    "tests/hardware/interval_trace.py": "4a2f96429934e6b3c5dcbd6d01b07ae64d5a64e4b1edd591613b605ffb48769a",
+    "tests/hardware/job_trace.py": "8603facb3f474417dcd11f2e4048e200e01492383d61f09339f119075c1699bf",
+    "tests/hardware/latency.py": "990f2868328d357e20222a1726d945c43d81c6c1f8bf22c65892bb8c7906a3bb",
+    "tests/hardware/lock_recovery.py": "570e27c8c9293f85c88397f7d432651cbb2942e9346a78e1b413fb6ac76bcd83",
+    "tests/hardware/prepare.py": "207f7cd155a9e0854eedd33a0c7a1a802ad675e4866b5acc0e877590abf05a39",
+    "tests/hardware/quota.py": "8a7e2b151c9ca95a489c7670bc7f11490f0780b1aba5d44c499874dde1a11b2d",
+    "tests/hardware/record.py": "16e44bd493a7c3f7c7a91e0f92094a87038370598db26359a3861521d70707d0",
+    "tests/hardware/records.py": "34a18ce13dc08921d860b2980494ca5968e059e6868f937b6d4c3d4272e5b79f",
+    "tests/hardware/rollover.py": "46b710d8da315a9f46a246ad1bb347df058b7c81d4b3beff1292e19e37677e8c",
+    "tests/hardware/runner.py": "3c8e83564c6a6f753dd14c429a607eeb10af4e4dd818f13926d097b145585824",
+    "tests/hardware/samples.py": "e12353e88ec6761fafe5d95af5ef2f401cdc0cb7e25bbd0b70b0e61db92c9fc5",
+    "tests/hardware/schedule_trace.py": "967657f27ff051c1ae6cf9220d06078dcfcacd19c12479d13421358fcd19ed87",
+    "tests/hardware/service_load.py": "bae9d9dd2944212ca944cb7e85cac62dc360a9230a66901e7535219dfd8ccc6c",
+    "tests/hardware/service_probe.py": "0c93eaa888d868d916b0da19dddf168f0692c7ce970cbdbdd29b63f745ba1543",
+    "tests/hardware/soak.py": "d0aa5d46364d14a41b5829ee032ed8b4e40d641e6202c0811e7eed6e60274530",
+    "tests/hardware/stepped.py": "1b7c9792e2a17610e0ba37e8eb53fd2cb5b041fde16542dfa6959749e9a81c7f",
+    "tests/hardware/swd.py": "aa00175cf36bddfe859e0a65a818dd38f3d21be0f5ce12233c6af8a120d03e90",
+    "tests/host/editor.py": "a2348f4c0f37d4b21c42d0eba679b404297e0d38fe6bf25276dfeb01cec882fa",
+    "tests/host/image_check.py": "f81c544650551ffa6a29ba94a0fca71b294576ff77e83bf3d40557e833a19d4d",
+    "tests/host/record_ports.py": "ae2da140210541e972d21be98d28c15b222bd899c786adefb8fe2469ea12c64d",
+    "tests/host/shell_bounds.c": "4cc0ee6642e9e45b286ba188ab37728738b0254453a44dd8cc2a93d027b2cd53",
+    "tests/simulation/uart_loop.py": "b454779004f6627af717908d074b88091ec5df65db0d47b1062e3859f70f0476",
+    "tests/simulation/uart_shell.py": "676af6dacbc7d25ab7a549d12acb10aa78cbb002b265c8925e48695f3651b4c5"
+  },
+  "schema": "ssrtos-applications-v1",
+  "tests": [
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "5c6d4d68e363f444df9aa117f50caa7b76cd2af6f80c2ec1747c9027dd0c2e5a",
+      "test": "build shell"
+    },
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "ef3d53c30f2ea2a3b6859f9a08b98527ea6b62a6b359d00864ee7105b216dfc2",
+      "test": "verify shell"
+    },
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "c246e1c806d71a6cb80f597b3af3806801544ff1c6dc6cb5fb50b73e6ecbf584",
+      "test": "build rust_console"
+    },
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "6f547e7a92fec4be0eb1a43315be96198ebd1d101a9bf0c2c6c7b35e4fdc4aeb",
+      "test": "verify rust_console"
+    },
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "bb8e367ce59f689b1b5a15e7ee0a397cea02ebd9b45645123e4537585afaa03d",
+      "test": "build comprehensive"
+    },
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "dad8e7288606f6104b4b226e721d78127b21abefb4d1b42dff9def75a39b2c49",
+      "test": "verify comprehensive"
+    },
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "96a2f94c7e5f846552bf873a6f979065ce2e7e095fd79f6b42162f64a0e6fc5e",
+      "test": "test protected_records"
+    },
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "dd6c93ab8153cded6294eb33a7dd343153cfd4661ab828dcfa9f943f481c4d70",
+      "test": "verify protected_records"
+    },
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test": "compile shell parser"
+    },
+    {
+      "assertions": [],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test": "shell parser bounds"
+    },
+    {
+      "assertions": [
+        "PASS SSRTOS UART2 shell 51 requests"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "98c41e8aab969cbee0cf0d315a4103afbd91a0fa583f7ba75808d335610562fb",
+      "test": "tests/simulation/uart_shell.py"
+    },
+    {
+      "assertions": [
+        "PASS SSRTOS UART2 rust_console 54 requests"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "2aba4508efc42f1c101408ffe8c178ac3836d09350fb30bfed027da60476899f",
+      "test": "tests/simulation/uart_shell.py --rust"
+    },
+    {
+      "assertions": [
+        "PASS SSRTOS UART2 six-application control 40 requests"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "694b0a2f8a1e9ff635ef3abb1f96536b1cf90851a1b4771f300564ce90f93976",
+      "test": "tests/simulation/uart_loop.py"
+    },
+    {
+      "assertions": [
+        "PASS SSRTOS standalone image check, original plus 17 rejections"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "1f7d11c0b9ceeda544ffd94132d9f0cdc8f319c370ff91963098e0f9172d58f1",
+      "test": "tests/host/image_check.py"
+    },
+    {
+      "assertions": [
+        "PASS two coherent synthetic groups and 28 record decoder rejections",
+        "PASS custom record model and incompatible editor draft rejection",
+        "PASS fixed record Lean facts, simulation result and 12 independently rejected ELF alterations"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "5cb89b61bac908dbb2559c798e2727a9ed4e823779f869190500f78a5d2a401d",
+      "test": "tests/host/record_ports.py --elf"
+    }
+  ]
+}
