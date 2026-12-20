@@ -9,6 +9,7 @@ import coverage_report
 import objects_report
 import prefix_report
 import pipeline_report
+import complexity_report
 import baseline
 from boards_report import BOARDS, Evidence, md_table
 import host_evidence as host
@@ -108,7 +109,7 @@ def source_report(inv, over):
                f'`{r["source"]}` L{r["line"]}'] for r in sorted(over, key=lambda r: -int(r["estimate"]))]
     lines = [
         "# 内核和移植源码复核",
-        "[验收导航](README.md) · [范围与摘要](" + VAL + "source_review.json) · [函数表](" + VAL + "functions.csv) · [unsafe 和汇编位置](" + VAL + "unsafe_asm.csv)",
+        "[验收导航](README.md) · [按目标配置拆分](COMPLEXITY.md) · [范围与摘要](" + VAL + "source_review.json) · [函数表](" + VAL + "functions.csv) · [unsafe 和汇编位置](" + VAL + "unsafe_asm.csv)",
         "## 分层结果",
         "圈复杂度估计一个函数中独立控制流路径的数量。这里用语法树估算，起点为 1，条件、循环、短路逻辑、问号传播、匹配分支和守卫等会增加计数。超过 15 是本次复核线，不代表测得时延或一定存在错误。下表把主机工具、应用侧 SDK 和运行时分开。",
         md_table(["层", "文件", "函数", "超过 15", "最大", "最高项示例", "待审位置"], rows),
@@ -257,6 +258,7 @@ def collect():
     files["OBJECTS.md"] = objects_report.objects(refs, board)
     files["IRQ.md"] = prefix_report.render(read("irq_prefix"), refs)
     files["PIPELINE.md"] = pipeline_report.render(read("pipeline"))
+    files["COMPLEXITY.md"] = complexity_report.render(read("config_complexity"), board)
     files["index.html"] = viewer.render(functions, protection, board, HOST_IDS)
     return files, functions, protection, board
 

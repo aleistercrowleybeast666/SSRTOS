@@ -48,6 +48,7 @@ python tests/acceptance/relocate.py --build target/rebuild-a --case f407ve-lifec
 python tests/acceptance/host_evidence.py
 python tests/acceptance/application_suite.py --check
 python tests/acceptance/source_inventory.py
+python tests/acceptance/config_complexity.py --check
 python tests/acceptance/trace_certificates.py --check
 python tests/acceptance/protected_elf.py --check
 python tests/acceptance/irq_prefix.py --check
@@ -59,6 +60,7 @@ python tests/host/report_checks.py
 ```
 
 - `host_evidence.py` 核对归档与命令身份，按开始时间取同一条命令的最后一次尝试，保留所有失败记录。`application_suite.py --check` 核对混合应用结果与指定构建表，`source_inventory.py` 重新生成语法树统计并比对。
+- `config_complexity.py --check` 核对[高复杂度函数与已测构建](../../docs/acceptance/COMPLEXITY.md)。`--projections` 按原配置重新解析语法树。使用 `python tests/host/config_screen.py` 检查条件组合和输入反例。
 - `trace_certificates.py --check` 只按[轨迹](validation/trace_certificates.json)重建输入。去掉 `--check` 才会调用 Lean 编译模型、逐账户核对字面值并复核定理依赖。使用基线工具链，指定 `--work` 时须选择一个不存在的输出目录。
 - `protected_elf.py --check` 核对[目标指令记录](../../docs/acceptance/OBJECTS.md)与板测身份。`irq_prefix.py --check` 比对[异常入口到计数器读数](../../docs/acceptance/IRQ.md)的指令图与费用关系。加 `--prove` 运行 Lean 证明。`prefix_paths.py` 在压缩图上逐条枚举完整路径。这些命令均不读实板，重新反汇编需要保有或重建对应 ELF。
 - `pipeline_bench.py --check` 重新计算[三板工程包短测](../../docs/acceptance/PIPELINE.md)的每个采样值，另用 `pipeline_checks.py` 复核样本、设备、制品和实际运行条件的错误输入。三板补充检查独立于 104 个基线工况。

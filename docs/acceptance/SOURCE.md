@@ -1,6 +1,6 @@
 # 内核和移植源码复核
 
-[验收导航](README.md) · [范围与摘要](../../tests/acceptance/validation/source_review.json) · [函数表](../../tests/acceptance/validation/functions.csv) · [unsafe 和汇编位置](../../tests/acceptance/validation/unsafe_asm.csv)
+[验收导航](README.md) · [按目标配置拆分](COMPLEXITY.md) · [范围与摘要](../../tests/acceptance/validation/source_review.json) · [函数表](../../tests/acceptance/validation/functions.csv) · [unsafe 和汇编位置](../../tests/acceptance/validation/unsafe_asm.csv)
 
 ## 分层结果
 

@@ -22,7 +22,7 @@
 | 定位 | 已有结果 | 剩余工作和影响 |
 | --- | --- | --- |
 | [F44](FUNCTIONS.md#f44) · FAIL | 八个工程异目录重建，八份 ELF 逐一相同，原始命令文件中绝对路径变化 | 不能声称原始命令也逐字节一致。保留严格结果。[F45](FUNCTIONS.md#f45) 单独比较路径角色和其他字段，不能用于放松制品核查 |
-| [P43](PROTECTION.md#p43) · FAIL | 通用 kernel 层最高 14。ARM 12 个函数、STM32 14 个、SDK 1 个超过参考值 15 | 按[文件与函数](SOURCE.md)复核权限分派和设备状态机。更改这些路径后须重新确认行为、栈、耗时和相关板级记录 |
+| [P43](PROTECTION.md#p43) · FAIL | 通用 kernel 层最高 14。ARM 12 个函数、STM32 14 个、SDK 1 个超过参考值 15 | 按[文件与函数](SOURCE.md)和[实际构建与符号](COMPLEXITY.md)复核权限分派和设备状态机。更改这些路径后须重新确认行为、栈、耗时和相关板级记录 |
 | [F22](FUNCTIONS.md#f22) · [F28](FUNCTIONS.md#f28) · [F30](FUNCTIONS.md#f30) | 外接 SPI、I²C、串口、CAN 及 SD 卡链路 UNKNOWN | 需要已知接线、已知数据的设备或外部观测。内部回环、寄存器操作和模型只支持其本身的结论 |
 | [P13](PROTECTION.md#p13) · [P24](PROTECTION.md#p24) · [P25](PROTECTION.md#p25) | 全部在途设备静止、数值 T + Δ、八项硬件时间界限 UNKNOWN | 逐设备核对停止协议，约束中断、存储和总线等待。不能从有限次运行推导所有执行路径 |
 | [P33](PROTECTION.md#p33) · [P41](PROTECTION.md#p41) · [P44](PROTECTION.md#p44) | 长测、从模型到机器码的全面对应、完整独立审查与覆盖 UNKNOWN | 跟进 H743 历史计数回退、关键入口指令对应、MC/DC 与逐处审查。未拼接断电前后时段 |
