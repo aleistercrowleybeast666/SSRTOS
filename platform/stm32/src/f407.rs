@@ -1,5 +1,6 @@
 //! STM32F407VG reference profile. Reset HSI = 16 MHz, APB1/2 undivided.
 //! Bounded register polling. No pad, clock or DMA changes for disabled devices.
+use super::selected;
 use super::{bus_v1, ip, Registers};
 pub use super::{Device, Kind, Pin};
 use ss_core::{Ss, SsResult};
@@ -66,13 +67,13 @@ impl<R: Registers> F407<'_, R> {
             return Ok(());
         }
         match d.kind {
-            Kind::Gpio(bank) if bank <= 8 => self.clock(AHB1, bank),
-            Kind::Gpio(_) => return Err(SsResult::Invalid),
-            Kind::Usart1 => {
+            Kind::Gpio(bank) if selected::GPIO && bank <= 8 => self.clock(AHB1, bank),
+            Kind::Gpio(_) if selected::GPIO => return Err(SsResult::Invalid),
+            Kind::Usart1 if selected::UART => {
                 self.clock(APB2, 4);
                 ip::uart_v1_init(&mut self.io, UART1, HSI, d.parameter)?;
             }
-            Kind::Usart2 => {
+            Kind::Usart2 if selected::UART => {
                 if !(1200..=1_000_000).contains(&d.parameter) {
                     return Err(SsResult::Invalid);
                 }
@@ -83,14 +84,14 @@ impl<R: Registers> F407<'_, R> {
                     ip::enable_irq(&mut self.io, Self::DMA_IRQ);
                 }
             }
-            Kind::Spi1 => {
+            Kind::Spi1 if selected::SPI => {
                 if d.parameter > 3 {
                     return Err(SsResult::Invalid);
                 }
                 self.clock(APB2, 12);
                 bus_v1::spi_init(&mut self.io, SPI, d.parameter);
             }
-            Kind::I2c1 | Kind::I2c2 => {
+            Kind::I2c1 | Kind::I2c2 if selected::I2C => {
                 let (base, gate) = if d.kind == Kind::I2c1 {
                     (I2C, 21)
                 } else {
@@ -99,7 +100,7 @@ impl<R: Registers> F407<'_, R> {
                 self.clock(APB1, gate);
                 bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
             }
-            Kind::Can1 => {
+            Kind::Can1 if selected::CAN => {
                 self.clock(APB1, 25);
                 self.io.write(CAN, 1);
                 self.wait(CAN + 4, 1, 1)?;
@@ -120,14 +121,14 @@ impl<R: Registers> F407<'_, R> {
                 self.io.write(CAN, 1 << 4);
                 self.wait(CAN + 4, 1, 0)?;
             }
-            Kind::Tim2 => {
+            Kind::Tim2 if selected::TIMER => {
                 if d.parameter == 0 {
                     return Err(SsResult::Invalid);
                 }
                 self.clock(APB1, 0);
                 ip::timer_init(&mut self.io, TIM, HSI, d, false)?;
             }
-            Kind::Adc1 => {
+            Kind::Adc1 if selected::ADC => {
                 self.clock(APB2, 8);
                 if d.parameter == 17 {
                     // TSVREFE in the common CCR. Channel 17 uses the longest
@@ -143,12 +144,12 @@ impl<R: Registers> F407<'_, R> {
                 // Read back ADON. The first sample is requested by a thread.
                 let _ = self.io.read(ADC + 8);
             }
-            Kind::Dac => {
+            Kind::Dac if selected::DAC => {
                 self.clock(APB1, 29);
                 self.io.write(DAC + 8, 0);
                 self.io.write(DAC, 1);
             }
-            Kind::Sdio if d.parameter <= 1 => {
+            Kind::Sdio if selected::SD && d.parameter <= 1 => {
                 // Dedicated 48 MHz PLLQ. SYSCLK remains HSI throughout.
                 if self.io.read(RCC) & (1 << 24) != 0 {
                     return Err(SsResult::Busy);
@@ -161,7 +162,7 @@ impl<R: Registers> F407<'_, R> {
                 self.io
                     .write(SD + 4, (1 << 8) | if d.parameter == 1 { 238 } else { 118 });
             }
-            Kind::Flash => {}
+            Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
         }
         Ok(())
@@ -293,7 +294,7 @@ impl<R: Registers> Backend for F407<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(bank), PinRead | PinWrite) if bank <= 8 => {
+            (Kind::Gpio(bank), PinRead | PinWrite) if selected::GPIO && bank <= 8 => {
                 return ip::gpio(
                     &mut self.io,
                     GPIO + 0x400 * u32::from(bank),
@@ -303,27 +304,31 @@ impl<R: Registers> Backend for F407<'_, R> {
                     r,
                 )
             }
-            (Kind::Usart1, UartTx | UartRx) => return ip::uart_v1(&mut self.io, UART1, r),
-            (Kind::Usart2, UartTx | UartRx) => return ip::uart_v1(&mut self.io, UART, r),
-            (Kind::Spi1, SpiByte) if x == 0 && v <= 255 => {
+            (Kind::Usart1, UartTx | UartRx) if selected::UART => {
+                return ip::uart_v1(&mut self.io, UART1, r)
+            }
+            (Kind::Usart2, UartTx | UartRx) if selected::UART => {
+                return ip::uart_v1(&mut self.io, UART, r)
+            }
+            (Kind::Spi1, SpiByte) if selected::SCALAR_SPI && x == 0 && v <= 255 => {
                 return bus_v1::spi(&mut self.io, SPI, GPIO + 0x18, v, 1)
             }
-            (Kind::Spi1, SpiWord) if x == 0 && v <= 65535 => {
+            (Kind::Spi1, SpiWord) if selected::SCALAR_SPI && x == 0 && v <= 65535 => {
                 return bus_v1::spi(&mut self.io, SPI, GPIO + 0x18, v, 2)
             }
-            (Kind::I2c1, I2cRead) if v <= 255 => {
+            (Kind::I2c1, I2cRead) if selected::SCALAR_I2C && v <= 255 => {
                 return self.i2c(I2C, d.parameter == 1, x, v, true)
             }
-            (Kind::I2c1, I2cWrite) if v <= 65535 => {
+            (Kind::I2c1, I2cWrite) if selected::SCALAR_I2C && v <= 65535 => {
                 return self.i2c(I2C, d.parameter == 1, x, v, false)
             }
-            (Kind::I2c2, I2cRead) if v <= 255 => {
+            (Kind::I2c2, I2cRead) if selected::SCALAR_I2C && v <= 255 => {
                 return self.i2c(I2C2, d.parameter == 1, x, v, true)
             }
-            (Kind::I2c2, I2cWrite) if v <= 65535 => {
+            (Kind::I2c2, I2cWrite) if selected::SCALAR_I2C && v <= 65535 => {
                 return self.i2c(I2C2, d.parameter == 1, x, v, false)
             }
-            (Kind::Can1, CanSend) if x <= 0x7ff => {
+            (Kind::Can1, CanSend) if selected::CAN && x <= 0x7ff => {
                 if self.io.read(CAN + 8) & (1 << 26) == 0 {
                     return Err(SsResult::WouldBlock);
                 }
@@ -331,7 +336,7 @@ impl<R: Registers> Backend for F407<'_, R> {
                 self.io.write(CAN + 0x188, v);
                 self.io.write(CAN + 0x180, (x << 21) | 1);
             }
-            (Kind::Can1, CanReceive) if x <= 0x7ff => {
+            (Kind::Can1, CanReceive) if selected::CAN && x <= 0x7ff => {
                 if self.io.read(CAN + 12) & 3 == 0 {
                     return Err(SsResult::WouldBlock);
                 }
@@ -349,16 +354,19 @@ impl<R: Registers> Backend for F407<'_, R> {
                     Err(SsResult::Io)
                 };
             }
-            (Kind::Tim2, Timer) => return Ok(self.io.read(TIM + 0x24)),
+            (Kind::Tim2, Timer) if selected::TIMER => return Ok(self.io.read(TIM + 0x24)),
             #[cfg(any(test, feature = "timer-control"))]
-            (Kind::Tim2, Pwm) if x == 1 && d.mask == 1 && d.outputs == 0 => {
+            (Kind::Tim2, Pwm) if selected::TIMER && x == 1 && d.mask == 1 && d.outputs == 0 => {
                 return super::timer::write_pulse(&mut self.io, TIM, d.parameter, false, v);
             }
-            (Kind::Tim2, Pwm) if x == 1 && d.outputs & 1 != 0 && v <= d.parameter => {
+            (Kind::Tim2, Pwm)
+                if selected::TIMER && x == 1 && d.outputs & 1 != 0 && v <= d.parameter =>
+            {
                 self.io.write(TIM + 0x34, v)
             }
             (Kind::Adc1, Adc)
-                if (x < 10 && d.mask & (1 << x) != 0) || (x == 17 && d.parameter == 17) =>
+                if selected::SCALAR_ADC
+                    && ((x < 10 && d.mask & (1 << x) != 0) || (x == 17 && d.parameter == 17)) =>
             {
                 // A previous request can time out before hardware finishes.
                 // Never reprogram SQR3 while its conversion is in flight.
@@ -378,11 +386,15 @@ impl<R: Registers> Backend for F407<'_, R> {
                     Ok(sample)
                 };
             }
-            (Kind::Dac, Dac) if x == 1 && v <= 4095 => self.io.write(DAC + 8, v),
-            (Kind::Flash, FlashRead) if (0x0800_0000..=0x080f_fffc).contains(&x) && x & 3 == 0 => {
+            (Kind::Dac, Dac) if selected::DAC && x == 1 && v <= 4095 => self.io.write(DAC + 8, v),
+            (Kind::Flash, FlashRead)
+                if selected::FLASH && (0x0800_0000..=0x080f_fffc).contains(&x) && x & 3 == 0 =>
+            {
                 return Ok(self.io.read(x))
             }
-            (Kind::Sdio, SdCommand) if d.parameter == 0 => return self.sd_command(x, v),
+            (Kind::Sdio, SdCommand) if selected::SD && d.parameter == 0 => {
+                return self.sd_command(x, v)
+            }
             _ => return Err(SsResult::Invalid),
         }
         Ok(0)

@@ -296,23 +296,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 flags.push(format!("-Ldependency={path}/deps"));
             }
         }
-        if name == "ss_stm32" && self.p.system.mode == Mode::Protected {
-            flags.extend(["--cfg".into(), "feature=\"guarded-control\"".into()]);
-        }
-        if name == "ss_stm32" && super::gen::stepped_adc(&self.p) {
-            flags.extend(["--cfg".into(), "feature=\"stepped-adc\"".into()]);
-        }
-        if name == "ss_stm32" && super::gen::stepped_bus(&self.p) {
-            flags.extend(["--cfg".into(), "feature=\"stepped-bus\"".into()]);
-        }
-        if name == "ss_stm32" && super::gen::uart_rx_irq(&self.p) {
-            flags.extend(["--cfg".into(), "feature=\"uart-rx\"".into()]);
-        }
-        if name == "ss_stm32" && super::gen::sd_read(&self.p) {
-            flags.extend(["--cfg".into(), "feature=\"sd-read\"".into()]);
-        }
-        if name == "ss_stm32" && super::gen::timer_control(&self.p) {
-            flags.extend(["--cfg".into(), "feature=\"timer-control\"".into()]);
+        if name == "ss_stm32" {
+            for feature in super::gen::selection::features(&self.p)? {
+                flags.extend(["--cfg".into(), feature]);
+            }
         }
         if runtime {
             flags.extend(["--cfg".into(), format!("ss_{}", chip.driver)]);
@@ -755,6 +742,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 ],
             )?;
         }
+        super::gen::selection::audit(&self.p, self.sim, &self.commands)?;
         let size = self.run("arm-none-eabi-size", &["firmware.elf".into()])?;
         if self.p.system.mode == Mode::Protected {
             super::policy::audit(&self.out, &self.commands, self.p.chip()?)?;

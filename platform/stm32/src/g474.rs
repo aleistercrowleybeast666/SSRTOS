@@ -1,5 +1,6 @@
 //! STM32G474RE, reset HSI16. Only peripherals explicitly selected in the
 //! board description are initialized. DMA1 channel 1 owns DMAMUX1 channel 0.
+use super::selected;
 use super::{fdcan::Controller, ip, Device, Kind, Pin, Registers};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
@@ -63,8 +64,8 @@ impl<R: Registers> G474<'_, R> {
         }
         let io = &mut self.io;
         match d.kind {
-            Kind::Gpio(bank) if bank <= 2 => ip::clock(io, AHB2, bank),
-            Kind::Usart2 => {
+            Kind::Gpio(bank) if selected::GPIO && bank <= 2 => ip::clock(io, AHB2, bank),
+            Kind::Usart2 if selected::UART => {
                 ip::clock(io, APB1, 17);
                 ip::uart_v2_init(io, UART, HSI, d.parameter, d.mask == 3 && d.dma)?;
                 if d.dma {
@@ -78,18 +79,18 @@ impl<R: Registers> G474<'_, R> {
                     ip::enable_irq(io, Self::DMA_IRQ);
                 }
             }
-            Kind::Tim1 if (1..=65535).contains(&d.parameter) => {
+            Kind::Tim1 if selected::TIMER && (1..=65535).contains(&d.parameter) => {
                 ip::clock(io, APB2, 11);
                 ip::timer_init(io, TIM, HSI, d, true)?;
             }
             #[cfg(any(test, feature = "usb-fs"))]
-            Kind::Usb if d.parameter == 0 && !d.dma => super::usb::clocks(io)?,
-            Kind::Fdcan1 => {
+            Kind::Usb if selected::USB && d.parameter == 0 && !d.dma => super::usb::clocks(io)?,
+            Kind::Fdcan1 if selected::CAN => {
                 io.update(RCC + 0x88, 3 << 24, 2 << 24); // PCLK1
                 ip::clock(io, APB1, 25);
                 CAN.init(io, d.parameter >> 1, d.parameter & 1 != 0)?;
             }
-            Kind::Adc1 => {
+            Kind::Adc1 if selected::ADC => {
                 ip::clock(io, AHB2, 13);
                 if io.read(ADC + 8) & 1 != 0 {
                     return Err(SsResult::Busy);
@@ -117,7 +118,7 @@ impl<R: Registers> G474<'_, R> {
                 io.update(ADC + 8, 0, 1);
                 ip::wait(io, ADC, 1, 1)?;
             }
-            Kind::Flash => {}
+            Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
         }
         Ok(())
@@ -183,37 +184,42 @@ impl<R: Registers> Backend for G474<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if b <= 2 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 2 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
             }
-            (Kind::Usart2, UartTx | UartRx) => ip::uart_v2(&mut self.io, UART, r),
-            (Kind::Tim1, Timer) => Ok(self.io.read(TIM + 0x24) & 0xffff),
+            (Kind::Usart2, UartTx | UartRx) if selected::UART => ip::uart_v2(&mut self.io, UART, r),
+            (Kind::Tim1, Timer) if selected::TIMER => Ok(self.io.read(TIM + 0x24) & 0xffff),
             #[cfg(any(test, feature = "timer-control"))]
-            (Kind::Tim1, Pwm) if x == 1 && d.mask == 1 && d.outputs == 0 => {
+            (Kind::Tim1, Pwm) if selected::TIMER && x == 1 && d.mask == 1 && d.outputs == 0 => {
                 super::timer::write_pulse(&mut self.io, TIM, d.parameter, true, v)
             }
-            (Kind::Tim1, Pwm) if x == 1 && d.outputs & 1 != 0 && v <= d.parameter => {
+            (Kind::Tim1, Pwm)
+                if selected::TIMER && x == 1 && d.outputs & 1 != 0 && v <= d.parameter =>
+            {
                 self.io.write(TIM + 0x34, v);
                 Ok(0)
             }
             (Kind::Adc1, Adc)
-                if ((1..=2).contains(&x) && d.mask & (1 << x) != 0)
-                    || (x == 18 && d.parameter == 18) =>
+                if selected::SCALAR_ADC
+                    && (((1..=2).contains(&x) && d.mask & (1 << x) != 0)
+                        || (x == 18 && d.parameter == 18)) =>
             {
                 ip::adc_single(&mut self.io, ADC, x)
             }
-            (Kind::Fdcan1, CanSend) => {
+            (Kind::Fdcan1, CanSend) if selected::CAN => {
                 CAN.send(&mut self.io, x, &v.to_le_bytes(), false)?;
                 Ok(0)
             }
-            (Kind::Fdcan1, CanReceive) => {
+            (Kind::Fdcan1, CanReceive) if selected::CAN => {
                 let mut data = [0; 64];
                 if CAN.receive(&mut self.io, x, false, &mut data)? != 4 {
                     return Err(SsResult::Io);
                 }
                 Ok(u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
             }
-            (Kind::Flash, FlashRead) if (0x0800_0000..=0x0807_fffc).contains(&x) && x & 3 == 0 => {
+            (Kind::Flash, FlashRead)
+                if selected::FLASH && (0x0800_0000..=0x0807_fffc).contains(&x) && x & 3 == 0 =>
+            {
                 Ok(self.io.read(x))
             }
             _ => Err(SsResult::Invalid),

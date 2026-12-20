@@ -1,0 +1,560 @@
+{
+  "runs": {
+    "f407ve-lock_recovery": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 79286,
+        "ram": 67320,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "burst_sequence": 40,
+          "denied": 20,
+          "handoffs": 20,
+          "local": 20,
+          "proof_sequence": 20,
+          "pulse": 20,
+          "received": 40,
+          "rejected": 80,
+          "rounds": 20,
+          "ticks": 1280
+        },
+        "elf": "2cccac7f5f457951ab9b86365505d6b25fda059e31a0ec703981d538f1eec4fd",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134341996,
+            "sp": 536993696,
+            "status": 65536,
+            "thread": 2,
+            "tick": 79
+          }
+        ],
+        "fault_site": {
+          "inject_bytes": 96,
+          "inject_start": 134341916,
+          "opcode_le": "00de",
+          "pc": 134341996,
+          "text_bytes": 1868,
+          "worker_sha256": "52055661f8cebde9097f53b04379e3e59171ab8f730eba784608c3fe9ededff4"
+        },
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 2.5,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "monitored": "priority donation order, mutex handoff and timeout, owner UDF, fault stop, two-slot queue pressure, restart and an independent heartbeat",
+        "observed_utc": "2026-12-20T17:46:04Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "burst_sequence": 286,
+            "denied": 144,
+            "fault": {
+              "address": 0,
+              "app": 0,
+              "exception_return": 4294967293,
+              "generation": 1,
+              "kind": 6,
+              "pc": 134341996,
+              "sp": 536993696,
+              "status": 65536,
+              "thread": 2,
+              "tick": 79
+            },
+            "generation": 2,
+            "handoffs": 142,
+            "local": 141,
+            "proof_sequence": 142,
+            "pulse": 144,
+            "received": 284,
+            "rejected": 568,
+            "rounds": 144,
+            "stopped": 2,
+            "ticks": 9203,
+            "timeouts": 1,
+            "wait_ticks": 7
+          },
+          {
+            "burst_sequence": 326,
+            "denied": 164,
+            "fault": {
+              "address": 0,
+              "app": 0,
+              "exception_return": 4294967293,
+              "generation": 1,
+              "kind": 6,
+              "pc": 134341996,
+              "sp": 536993696,
+              "status": 65536,
+              "thread": 2,
+              "tick": 79
+            },
+            "generation": 2,
+            "handoffs": 162,
+            "local": 161,
+            "proof_sequence": 162,
+            "pulse": 164,
+            "received": 324,
+            "rejected": 648,
+            "rounds": 164,
+            "stopped": 2,
+            "ticks": 10483,
+            "timeouts": 1,
+            "wait_ticks": 7
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20014000",
+        "systick_load": 31999,
+        "test": "bench_lock_recovery",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "842335cfeef2bf61d5bdbbfac5862ac1b92de2100861f09ceadec9f85aa9a6e0",
+        "cpuid": "410fc241",
+        "elf": "2cccac7f5f457951ab9b86365505d6b25fda059e31a0ec703981d538f1eec4fd",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": 145,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T17:45:37Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            74106
+          ],
+          [
+            "0x8012180",
+            1528
+          ],
+          [
+            "0x801a000",
+            1488
+          ],
+          [
+            "0x801c000",
+            312
+          ],
+          [
+            "0x801e000",
+            1876
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "b814d41",
+      "source": {
+        "commands": "2ef51bb03ae23dddf4a347465ce92f643a4de772c8cb67cc1ec9f4ef99eea837",
+        "inputs": "48b521cc54be424ae63efa057b5f8c66c6e5de1f16783355ec88cdfb3c1fb1fa",
+        "kernel": "e57295dff3cb80e6a78f8301bb4ce2fa45f2e7f085aaecdf5458685ef2274f10",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-lock_recovery": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 79366,
+        "ram": 67320,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "burst_sequence": 40,
+          "denied": 20,
+          "handoffs": 20,
+          "local": 20,
+          "proof_sequence": 20,
+          "pulse": 20,
+          "received": 40,
+          "rejected": 80,
+          "rounds": 20,
+          "ticks": 1280
+        },
+        "elf": "b1b3e61c1a6a732a555402c1d19e1e233f6d69ee6d8c14afe581cb208fc8a643",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134341996,
+            "sp": 536960928,
+            "status": 65536,
+            "thread": 2,
+            "tick": 80
+          }
+        ],
+        "fault_site": {
+          "inject_bytes": 96,
+          "inject_start": 134341916,
+          "opcode_le": "00de",
+          "pc": 134341996,
+          "text_bytes": 1868,
+          "worker_sha256": "7cda7987b48344af21d2735a7f84112785a579537127df9234bee3905eeb79c5"
+        },
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 2.5,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "monitored": "priority donation order, mutex handoff and timeout, owner UDF, fault stop, two-slot queue pressure, restart and an independent heartbeat",
+        "observed_utc": "2026-12-20T17:46:51Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "burst_sequence": 278,
+            "denied": 140,
+            "fault": {
+              "address": 0,
+              "app": 0,
+              "exception_return": 4294967293,
+              "generation": 1,
+              "kind": 6,
+              "pc": 134341996,
+              "sp": 536960928,
+              "status": 65536,
+              "thread": 2,
+              "tick": 80
+            },
+            "generation": 2,
+            "handoffs": 138,
+            "local": 137,
+            "proof_sequence": 138,
+            "pulse": 140,
+            "received": 276,
+            "rejected": 552,
+            "rounds": 140,
+            "stopped": 2,
+            "ticks": 8947,
+            "timeouts": 1,
+            "wait_ticks": 8
+          },
+          {
+            "burst_sequence": 318,
+            "denied": 160,
+            "fault": {
+              "address": 0,
+              "app": 0,
+              "exception_return": 4294967293,
+              "generation": 1,
+              "kind": 6,
+              "pc": 134341996,
+              "sp": 536960928,
+              "status": 65536,
+              "thread": 2,
+              "tick": 80
+            },
+            "generation": 2,
+            "handoffs": 158,
+            "local": 157,
+            "proof_sequence": 158,
+            "pulse": 160,
+            "received": 316,
+            "rejected": 632,
+            "rounds": 160,
+            "stopped": 2,
+            "ticks": 10227,
+            "timeouts": 1,
+            "wait_ticks": 8
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x2000c000",
+        "systick_load": 31999,
+        "test": "bench_lock_recovery",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "bb2436b43cf93d082bc7acd602cb4a98df07cd418141ffb3aa2ddc881cfef973",
+        "cpuid": "410fc241",
+        "elf": "b1b3e61c1a6a732a555402c1d19e1e233f6d69ee6d8c14afe581cb208fc8a643",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": 145,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T17:46:25Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            74170
+          ],
+          [
+            "0x80121c0",
+            1528
+          ],
+          [
+            "0x801a000",
+            1488
+          ],
+          [
+            "0x801c000",
+            312
+          ],
+          [
+            "0x801e000",
+            1876
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "b814d41",
+      "source": {
+        "commands": "5c881d020d29463ac4142f108210bc54c246ec594df1028fed0e4b89fec520eb",
+        "inputs": "826221a8505e986e0e4b822100576df4b26bed72f6f639c3ecb22d35e745ec52",
+        "kernel": "ad19ad83b3fcef6f8982b6b33a5af12bb74d54e198ff7a517564029641d6bd65",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "h743zi-lock_recovery": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 81110,
+        "ram": 67320,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "cpuid": "411fc271",
+        "delta": {
+          "burst_sequence": 44,
+          "denied": 22,
+          "handoffs": 22,
+          "local": 22,
+          "proof_sequence": 22,
+          "pulse": 22,
+          "received": 44,
+          "rejected": 88,
+          "rounds": 22,
+          "ticks": 1408
+        },
+        "elf": "4d0f8fb6806aa21516be34b42e6e85a473493e0433096bb48d52c0f99bae0017",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134341996,
+            "sp": 604495776,
+            "status": 65536,
+            "thread": 2,
+            "tick": 70
+          }
+        ],
+        "fault_site": {
+          "inject_bytes": 96,
+          "inject_start": 134341916,
+          "opcode_le": "00de",
+          "pc": 134341996,
+          "text_bytes": 1868,
+          "worker_sha256": "cd97d33e1c75f7b824807d056348e247c5947eb391b5fe05eee1685e28ff9427"
+        },
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "halted_before_sampling": false,
+        "halted_for_snapshots": false,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "interval_s": 2.5,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "monitored": "priority donation order, mutex handoff and timeout, owner UDF, fault stop, two-slot queue pressure, restart and an independent heartbeat",
+        "observed_utc": "2026-12-20T17:46:21Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "burst_sequence": 388,
+            "denied": 195,
+            "fault": {
+              "address": 0,
+              "app": 0,
+              "exception_return": 4294967293,
+              "generation": 1,
+              "kind": 6,
+              "pc": 134341996,
+              "sp": 604495776,
+              "status": 65536,
+              "thread": 2,
+              "tick": 70
+            },
+            "generation": 2,
+            "handoffs": 193,
+            "local": 192,
+            "proof_sequence": 193,
+            "pulse": 195,
+            "received": 386,
+            "rejected": 772,
+            "rounds": 195,
+            "stopped": 2,
+            "ticks": 12465,
+            "timeouts": 1,
+            "wait_ticks": 7
+          },
+          {
+            "burst_sequence": 432,
+            "denied": 217,
+            "fault": {
+              "address": 0,
+              "app": 0,
+              "exception_return": 4294967293,
+              "generation": 1,
+              "kind": 6,
+              "pc": 134341996,
+              "sp": 604495776,
+              "status": 65536,
+              "thread": 2,
+              "tick": 70
+            },
+            "generation": 2,
+            "handoffs": 215,
+            "local": 214,
+            "proof_sequence": 215,
+            "pulse": 217,
+            "received": 430,
+            "rejected": 860,
+            "rounds": 217,
+            "stopped": 2,
+            "ticks": 13873,
+            "timeouts": 1,
+            "wait_ticks": 7
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x24074000",
+        "systick_load": 127999,
+        "test": "bench_lock_recovery",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "c096bfb218812a40b50bd1317b095cfd1aaef093b4da3b598e9ba244b23fc42c",
+        "cpuid": "411fc271",
+        "elf": "4d0f8fb6806aa21516be34b42e6e85a473493e0433096bb48d52c0f99bae0017",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 145,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T17:45:53Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            75914
+          ],
+          [
+            "0x8012890",
+            1528
+          ],
+          [
+            "0x801a000",
+            1488
+          ],
+          [
+            "0x801c000",
+            312
+          ],
+          [
+            "0x801e000",
+            1876
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "b814d41",
+      "source": {
+        "commands": "2575d904b9a01497ea81b163e9e9b54d3c3ef05b884c9dbb3b170a2b24c94f00",
+        "inputs": "a940d5dcfea53daa1307a90c9ea7b8d73b2a076ba9447ec7f3c4b6e7433d10c4",
+        "kernel": "69ed1c904a8f473441c7ac3f242a7721858322c9d47bd494c47594ac0e0bf2df",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    }
+  },
+  "scope": "Separated the waiter timeout receipt from the holder phase. Three physical no-pad retests at 500 Hz."
+}

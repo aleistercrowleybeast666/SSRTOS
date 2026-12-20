@@ -1,6 +1,6 @@
 //! STM32F103/F407 SPI1 and I2C1/2 at reset bus clocks. Each service step
 //! advances a single hardware event. No wait loops or application pointers.
-use super::{bus_v1, Device, Kind, Registers};
+use super::{bus_v1, selected, Device, Kind, Registers};
 use ss_core::{Ss, SsResult};
 use ss_driver::bus::{Bus, Port, Transfer, CAPACITY};
 
@@ -122,11 +122,16 @@ impl<'a, R: Registers> Controller<'a, R> {
         self.internal = internal;
         self.mode = d.parameter;
         self.base = match (op.bus, d.kind) {
-            (Bus::Spi, Kind::Spi1) if op.endpoint == 0 && tx == op.receive && d.parameter <= 3 => {
+            (Bus::Spi, Kind::Spi1)
+                if selected::STEP_SPI
+                    && op.endpoint == 0
+                    && tx == op.receive
+                    && d.parameter <= 3 =>
+            {
                 SPI
             }
             (Bus::I2c, Kind::I2c1 | Kind::I2c2)
-                if (8..=119).contains(&op.endpoint) && d.parameter == 0 =>
+                if selected::STEP_I2C && (8..=119).contains(&op.endpoint) && d.parameter == 0 =>
             {
                 if d.kind == Kind::I2c1 {
                     I2C1
@@ -374,8 +379,11 @@ impl<R: Registers> Port for Controller<'_, R> {
         self.received = 0;
         self.address = op.endpoint;
         self.data[..bytes.len()].copy_from_slice(bytes);
-        if self.base == SPI {
+        if selected::STEP_SPI && self.base == SPI {
             return self.select();
+        }
+        if !selected::STEP_I2C || !matches!(self.base, I2C1 | I2C2) {
+            return Err(SsResult::State);
         }
         if self.io.read(self.base + 0x18) & (BUSY | MASTER) != 0
             || self.io.read(self.base) & (STOP | START | 1) != 1
@@ -390,10 +398,12 @@ impl<R: Registers> Port for Controller<'_, R> {
         if self.phase == Phase::Idle {
             return Err(SsResult::State);
         }
-        if self.base == SPI {
+        if selected::STEP_SPI && self.base == SPI {
             self.spi()?;
-        } else {
+        } else if selected::STEP_I2C && matches!(self.base, I2C1 | I2C2) {
             self.i2c()?;
+        } else {
+            return Err(SsResult::State);
         }
         if self.phase == Phase::Idle {
             Ok(Some(&self.data[..self.received]))
@@ -406,10 +416,12 @@ impl<R: Registers> Port for Controller<'_, R> {
         if self.phase == Phase::Idle {
             return Ok(());
         }
-        if self.base == SPI {
+        if selected::STEP_SPI && self.base == SPI {
             self.abort_spi()?;
-        } else {
+        } else if selected::STEP_I2C && matches!(self.base, I2C1 | I2C2) {
             self.abort_i2c()?;
+        } else {
+            return Err(SsResult::State);
         }
         self.phase = Phase::Idle;
         Ok(())

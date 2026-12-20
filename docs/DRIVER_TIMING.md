@@ -56,3 +56,11 @@ python tests/host/adc_window.py --matrix
 按 [ST RM0433 Rev 6 §14.3.20，第 642–643 页](https://community.st.com/ysqtg83639/attachments/ysqtg83639/stm32-mcu-products-forum/58237/1/RM0433.pdf#page=642)，直接模式的内存到外设请求等待总线时可以出现暂时欠载。旧实现将 FEIF 与 TEIF、DMEIF 一并计为失败。本后端既不启用 FIFO 模式也不启用 FEIE。现在单独的 FEIF、HTIF 均不能结束租约。成功必须有 TCIF，TEIF、DMEIF 均未置位，NDTR 为零，且复读 DMA 控制字、直接模式配置、外设地址与 DMAMUX 路由一致。后续撤销、停止和重新采样依旧执行。寄存器模型遍历 64 个标志组合、两种剩余量和六处控制或路由变异。
 
 保证止于内部传输和暂存区释放。UART 的发送移位寄存器可能尚未发完，未验证外部线路、接收数据或对端设备。不可将此规则套用于外设到存储器、突发或 FIFO 模式。
+
+## 根据设备清单裁剪特权代码
+
+构建器先用芯片和引脚配置校验设备。然后从 hardware.toml 中 init = 1 的设备生成平台所需的外设族。没有声明的设备族不进入固件的入口分派。SPI 与 I²C 各自区分单次调用和分步传输。同族实例可以分别使用这两种路径。Protected 使用分步方式运行 SPI、I²C 及 ADC，保留有界控制、时钟、引脚和复位检查。直接作为 Cargo 库使用时默认保留全部通用后端。
+
+可以查看工程 .ss/build/commands.json 中 ss_stm32 的编译命令、devices.json 中的资源表及 firmware.elf 中的符号。ss verify 独立重新推导一次所需选项，拒绝重复、缺失、增加或内联注入的选项。检查编号为 SS447。权限仍取决于运行时请求的设备实例、操作、端点及合法范围。同族外设或一段底层通用代码仍可能共享一个编译单元。仅凭 ELF 符号缺失无法证明机器码中不存在某一操作。
+
+复查可运行 `python tests/host/stepped_io.py --matrix`、`python tests/host/stepped_stand.py --matrix` 和 `python tests/host/adc_window.py --matrix`。它们从工程输入独立生成预期集合，并检查目标符号和命令。测试中的命令变更作用于临时项目，变更后重算清单摘要，检验配置约束本身。

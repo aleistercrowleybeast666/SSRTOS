@@ -1,3 +1,4 @@
+pub(crate) mod selection;
 use super::Fallible;
 use ss_config::{IpcKind, Project};
 use std::{fs, path::Path};

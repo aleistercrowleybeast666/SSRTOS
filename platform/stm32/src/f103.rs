@@ -1,5 +1,6 @@
 //! STM32F103C8 reference. Reset HSI and undivided APB1/2.
 //! GPIO uses CRL/CRH, not the MODER/AFR layout of newer STM32 parts.
+use super::selected;
 use super::{bus_v1, ip, Device, Kind, Pin, Registers};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
@@ -144,19 +145,19 @@ impl<R: Registers> F103<'_, R> {
             return Err(SsResult::Unsupported);
         }
         match d.kind {
-            Kind::Gpio(b) if b <= 2 => ip::clock(&mut self.io, APB2, b + 2),
-            Kind::Usart1 => {
+            Kind::Gpio(b) if selected::GPIO && b <= 2 => ip::clock(&mut self.io, APB2, b + 2),
+            Kind::Usart1 if selected::UART => {
                 ip::clock(&mut self.io, APB2, 14);
                 ip::uart_v1_init(&mut self.io, UART1, HSI, d.parameter)?;
             }
-            Kind::Spi1 => {
+            Kind::Spi1 if selected::SPI => {
                 if d.parameter > 3 {
                     return Err(SsResult::Invalid);
                 }
                 ip::clock(&mut self.io, APB2, 12);
                 bus_v1::spi_init(&mut self.io, SPI, d.parameter);
             }
-            Kind::I2c1 | Kind::I2c2 => {
+            Kind::I2c1 | Kind::I2c2 if selected::I2C => {
                 if d.parameter > 1 {
                     return Err(SsResult::Invalid);
                 }
@@ -168,16 +169,16 @@ impl<R: Registers> F103<'_, R> {
                 ip::clock(&mut self.io, APB1, gate);
                 bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
             }
-            Kind::Adc1 => self.adc_init(d.parameter)?,
-            Kind::Usart2 => {
+            Kind::Adc1 if selected::ADC => self.adc_init(d.parameter)?,
+            Kind::Usart2 if selected::UART => {
                 ip::clock(&mut self.io, APB1, 17);
                 ip::uart_v1_init(&mut self.io, UART, HSI, d.parameter)?;
             }
-            Kind::Tim2 if (1..=65535).contains(&d.parameter) => {
+            Kind::Tim2 if selected::TIMER && (1..=65535).contains(&d.parameter) => {
                 ip::clock(&mut self.io, APB1, 0);
                 ip::timer_init(&mut self.io, TIM, HSI, d, false)?;
             }
-            Kind::Flash => {}
+            Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
         }
         Ok(())
@@ -200,11 +201,13 @@ impl<R: Registers> Backend for F103<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if b <= 2 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 2 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 8, 0x10, d, r)
             }
-            (Kind::Usart1, UartTx | UartRx) => ip::uart_v1(&mut self.io, UART1, r),
-            (Kind::Spi1, SpiByte | SpiWord) if r.endpoint == 0 => {
+            (Kind::Usart1, UartTx | UartRx) if selected::UART => {
+                ip::uart_v1(&mut self.io, UART1, r)
+            }
+            (Kind::Spi1, SpiByte | SpiWord) if selected::SCALAR_SPI && r.endpoint == 0 => {
                 let n = if r.op == SpiByte { 1 } else { 2 };
                 if r.value >= 1 << (8 * n) {
                     return Err(SsResult::Invalid);
@@ -212,7 +215,8 @@ impl<R: Registers> Backend for F103<'_, R> {
                 bus_v1::spi(&mut self.io, SPI, GPIO + 0x10, r.value, n)
             }
             (Kind::I2c1 | Kind::I2c2, I2cRead | I2cWrite)
-                if (8..=119).contains(&r.endpoint)
+                if selected::SCALAR_I2C
+                    && (8..=119).contains(&r.endpoint)
                     && r.value <= if r.op == I2cRead { 255 } else { 65535 } =>
             {
                 let base = if d.kind == Kind::I2c1 { I2C } else { I2C2 };
@@ -222,25 +226,33 @@ impl<R: Registers> Backend for F103<'_, R> {
                 bus_v1::i2c(&mut self.io, base, r.endpoint, r.value, r.op == I2cRead)
             }
             (Kind::Adc1, Adc)
-                if (r.endpoint < 10 && d.mask & (1 << r.endpoint) != 0)
-                    || (r.endpoint == 17 && d.parameter == 17) =>
+                if selected::SCALAR_ADC
+                    && ((r.endpoint < 10 && d.mask & (1 << r.endpoint) != 0)
+                        || (r.endpoint == 17 && d.parameter == 17)) =>
             {
                 self.adc_read(r.endpoint)
             }
-            (Kind::Usart2, UartTx | UartRx) => ip::uart_v1(&mut self.io, UART, r),
-            (Kind::Tim2, Timer) => Ok(self.io.read(TIM + 0x24) & 0xffff),
+            (Kind::Usart2, UartTx | UartRx) if selected::UART => ip::uart_v1(&mut self.io, UART, r),
+            (Kind::Tim2, Timer) if selected::TIMER => Ok(self.io.read(TIM + 0x24) & 0xffff),
             #[cfg(any(test, feature = "timer-control"))]
-            (Kind::Tim2, Pwm) if r.endpoint == 1 && d.mask == 1 && d.outputs == 0 => {
+            (Kind::Tim2, Pwm)
+                if selected::TIMER && r.endpoint == 1 && d.mask == 1 && d.outputs == 0 =>
+            {
                 super::timer::write_pulse(&mut self.io, TIM, d.parameter, false, r.value)
             }
             (Kind::Tim2, Pwm)
-                if r.endpoint == 1 && d.outputs & 1 != 0 && r.value <= d.parameter =>
+                if selected::TIMER
+                    && r.endpoint == 1
+                    && d.outputs & 1 != 0
+                    && r.value <= d.parameter =>
             {
                 self.io.write(TIM + 0x34, r.value);
                 Ok(0)
             }
             (Kind::Flash, FlashRead)
-                if (0x0800_0000..=0x0800_fffc).contains(&r.endpoint) && r.endpoint & 3 == 0 =>
+                if selected::FLASH
+                    && (0x0800_0000..=0x0800_fffc).contains(&r.endpoint)
+                    && r.endpoint & 3 == 0 =>
             {
                 Ok(self.io.read(r.endpoint))
             }

@@ -19,6 +19,7 @@ mod ip;
 #[cfg(any(test, feature = "sd-read"))]
 pub mod sd;
 pub mod sdram;
+mod selected;
 #[cfg(any(test, feature = "timer-control"))]
 mod timer;
 #[cfg(any(test, feature = "uart-rx"))]

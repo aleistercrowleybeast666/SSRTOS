@@ -6,7 +6,7 @@ import tempfile
 
 from device_grants import board, grant, project
 from editor import ROOT, run
-from stepped_build import check_features
+from stepped_build import check_features, reject_changes
 from image_check import alter
 from packages import attach, store
 
@@ -158,6 +158,7 @@ def main(base, matrix):
     run("test", sample, error="SS512")
     if matrix:
         linked(sample, BUS | RX)
+        reject_changes(sample)
         corrupt(sample)
     for family, buses, uart in [
         ("f103", ["SPI1", "I2C1", "I2C2"], "USART2"), ("f407", ["I2C2"], None),

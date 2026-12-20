@@ -1,5 +1,6 @@
 //! STM32H743ZI. Reset HSI64 and undivided APB clocks. PLL1Q is used only
 //! by FDCAN and SDMMC; it never changes SYSCLK. No external oscillator assumed.
+use super::selected;
 use super::{fdcan::Controller, h7_memory, ip, Device, Kind, Pin, Registers};
 use ss_arm::cache::{Direction, Transfer};
 use ss_core::{Ss, SsResult};
@@ -126,12 +127,12 @@ impl<R: Registers> H743<'_, R> {
             return Ok(());
         }
         match d.kind {
-            Kind::Gpio(bank) if bank <= 6 => ip::clock(&mut self.io, AHB4, bank),
-            Kind::Usart1 => {
+            Kind::Gpio(bank) if selected::GPIO && bank <= 6 => ip::clock(&mut self.io, AHB4, bank),
+            Kind::Usart1 if selected::UART => {
                 ip::clock(&mut self.io, APB2, 4);
                 ip::uart_v2_init(&mut self.io, UART1, HSI, d.parameter, false)?;
             }
-            Kind::Usart2 => {
+            Kind::Usart2 if selected::UART => {
                 let io = &mut self.io;
                 ip::clock(io, APB1L, 17);
                 ip::uart_v2_init(io, UART, HSI, d.parameter, d.mask == 3 && d.dma)?;
@@ -145,17 +146,17 @@ impl<R: Registers> H743<'_, R> {
                     ip::enable_irq(io, Self::DMA_IRQ);
                 }
             }
-            Kind::Tim1 if (1..=65535).contains(&d.parameter) => {
+            Kind::Tim1 if selected::TIMER && (1..=65535).contains(&d.parameter) => {
                 ip::clock(&mut self.io, APB2, 0);
                 ip::timer_init(&mut self.io, TIM, HSI, d, true)?;
             }
-            Kind::Fdcan1 => {
+            Kind::Fdcan1 if selected::CAN => {
                 self.ensure_pll()?;
                 self.io.update(RCC + 0x50, 3 << 28, 1 << 28);
                 ip::clock(&mut self.io, APB1H, 8);
                 CAN.init(&mut self.io, d.parameter >> 1, d.parameter & 1 != 0)?;
             }
-            Kind::Sdmmc1 if d.parameter <= 1 => {
+            Kind::Sdmmc1 if selected::SD && d.parameter <= 1 => {
                 self.ensure_pll()?;
                 self.io.update(RCC + 0x4c, 1 << 16, 0);
                 ip::clock(&mut self.io, AHB3, 16);
@@ -168,7 +169,7 @@ impl<R: Registers> H743<'_, R> {
                     let _ = self.io.read(SD);
                 }
             }
-            Kind::QuadSpi => {
+            Kind::QuadSpi if selected::QSPI => {
                 let io = &mut self.io;
                 // Source HCLK3. Prescaler 63 selects 1 MHz at reset HSI64.
                 io.update(RCC + 0x4c, 3 << 4, 0);
@@ -181,8 +182,10 @@ impl<R: Registers> H743<'_, R> {
                 io.write(Q_FCR, 0x1b);
                 io.write(QSPI, (63 << 24) | 1);
             }
-            Kind::Adc3 if d.parameter == 19 && d.mask == 0 => self.reference_init()?,
-            Kind::Flash => {}
+            Kind::Adc3 if selected::ADC && d.parameter == 19 && d.mask == 0 => {
+                self.reference_init()?
+            }
+            Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
         }
         Ok(())
@@ -370,39 +373,47 @@ impl<R: Registers> Backend for H743<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if b <= 6 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 6 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
             }
-            (Kind::Usart1, UartTx | UartRx) => ip::uart_v2(&mut self.io, UART1, r),
-            (Kind::Usart2, UartTx | UartRx) => ip::uart_v2(&mut self.io, UART, r),
-            (Kind::Tim1, Timer) => Ok(self.io.read(TIM + 0x24) & 0xffff),
+            (Kind::Usart1, UartTx | UartRx) if selected::UART => {
+                ip::uart_v2(&mut self.io, UART1, r)
+            }
+            (Kind::Usart2, UartTx | UartRx) if selected::UART => ip::uart_v2(&mut self.io, UART, r),
+            (Kind::Tim1, Timer) if selected::TIMER => Ok(self.io.read(TIM + 0x24) & 0xffff),
             #[cfg(any(test, feature = "timer-control"))]
-            (Kind::Tim1, Pwm) if x == 1 && d.mask == 1 && d.outputs == 0 => {
+            (Kind::Tim1, Pwm) if selected::TIMER && x == 1 && d.mask == 1 && d.outputs == 0 => {
                 super::timer::write_pulse(&mut self.io, TIM, d.parameter, true, v)
             }
-            (Kind::Tim1, Pwm) if x == 1 && d.outputs & 1 != 0 && v <= d.parameter => {
+            (Kind::Tim1, Pwm)
+                if selected::TIMER && x == 1 && d.outputs & 1 != 0 && v <= d.parameter =>
+            {
                 self.io.write(TIM + 0x34, v);
                 Ok(0)
             }
-            (Kind::Fdcan1, CanSend) => {
+            (Kind::Fdcan1, CanSend) if selected::CAN => {
                 CAN.send(&mut self.io, x, &v.to_le_bytes(), false)?;
                 Ok(0)
             }
-            (Kind::Fdcan1, CanReceive) => {
+            (Kind::Fdcan1, CanReceive) if selected::CAN => {
                 let mut data = [0; 64];
                 if CAN.receive(&mut self.io, x, false, &mut data)? != 4 {
                     return Err(SsResult::Io);
                 }
                 Ok(u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
             }
-            (Kind::Flash, FlashRead) if (0x0800_0000..=0x081f_fffc).contains(&x) && x & 3 == 0 => {
+            (Kind::Flash, FlashRead)
+                if selected::FLASH && (0x0800_0000..=0x081f_fffc).contains(&x) && x & 3 == 0 =>
+            {
                 Ok(self.io.read(x))
             }
-            (Kind::Adc3, Adc) if x == 19 && d.parameter == 19 && d.mask == 0 => {
+            (Kind::Adc3, Adc)
+                if selected::SCALAR_ADC && x == 19 && d.parameter == 19 && d.mask == 0 =>
+            {
                 ip::adc_single(&mut self.io, ADC3, x)
             }
-            (Kind::QuadSpi, QspiIdentify) => self.qspi_identify(x),
-            (Kind::Sdmmc1, SdCommand) if d.parameter == 0 => self.sd_command(x, v),
+            (Kind::QuadSpi, QspiIdentify) if selected::QSPI => self.qspi_identify(x),
+            (Kind::Sdmmc1, SdCommand) if selected::SD && d.parameter == 0 => self.sd_command(x, v),
             _ => Err(SsResult::Invalid),
         }
     }

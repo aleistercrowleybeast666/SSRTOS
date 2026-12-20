@@ -724,3 +724,7 @@ B4.json 对应 2e30a8a。三板 × 配额、越界、超限、权限和结构化
 ## R1-D6 · 分离竞争试验的持锁者阶段与等待者超时凭据
 
 F407 诊断镜像在第 4 帧得到 0x8003d104，见 tests/acceptance/checkpoints/B5diag.json 中的补丁和现场。等待成功后读到 RETRY，此时持锁者仍在睡眠。保持超时、睡眠、阶段及移交判据，改为分别记录两个并发状态。三组主机重放及反例通过，实板待复测。另合入 af3b1bd 后执行 python tests/acceptance/dma_model.py --glue --json，835 序列的 4399 行 × 21 字段一致，23 条模型定理、7 个结果负例、6 个接线负例通过，见 docs/DMA_MODEL.md 和 tests/acceptance/checkpoints/dma.json。硬件解除占用及时限独立验证。
+
+## R1-C3 · 按设备族和访问方式裁剪平台实现并复核实板持锁恢复
+
+F407、G474、H743 经 b814d41 持锁复测全部通过，第 4 帧等待分别为 7、8、7 tick，后续采样间各推进 20、20、22 帧，见 tests/acceptance/checkpoints/D6.json。当前平台编译添加显式配置和 SS447 复核。CLI、STM32 的 89 项单元测试、Clippy、五个重算摘要的改动反例、九个设备表及 SVC 反例通过。内核与移植层的独立静态检查 24 PASS，F103 Protected N/A，另有 37 个源码、类型和链接反例，见 tests/acceptance/checkpoints/static.json。新裁剪后实板和其余示例矩阵另记。

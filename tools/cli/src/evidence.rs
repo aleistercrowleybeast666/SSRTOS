@@ -585,9 +585,11 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
     if tools != read_json(&out.join("toolchain.json"))? {
         return Err("SS455 current toolchain differs from evidence".into());
     }
+    let cmds = serde_json::from_slice::<Vec<Vec<String>>>(&fs::read(out.join("commands.json"))?)?;
+    if matches!(project.chip()?.driver, "f103" | "f407" | "g474" | "h743") {
+        crate::gen::selection::audit(&project, sim, &cmds)?;
+    }
     if protected {
-        let cmds =
-            serde_json::from_slice::<Vec<Vec<String>>>(&fs::read(out.join("commands.json"))?)?;
         policy::audit(&out, &cmds, project.chip()?)?;
     }
     let image = ss_verify::inspect(&dir, &out, sim)?;

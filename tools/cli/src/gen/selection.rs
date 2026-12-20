@@ -1,0 +1,126 @@
+//! Only the matching backends are linked into a project's privileged image.
+//! Device enablement comes from hardware.toml, never from a user-provided rustc flag.
+use super::{
+    drivers, sd_read, stepped_adc, stepped_bus, timer_control, uart_rx_irq, Fallible, Project,
+};
+use ss_config::Mode;
+use std::collections::BTreeSet;
+
+fn family(name: &str) -> Fallible<&'static str> {
+    match name {
+        "USART1" | "USART2" => Ok("ip-uart"),
+        "SPI1" => Ok("ip-spi"),
+        "I2C1" | "I2C2" => Ok("ip-i2c"),
+        "ADC1" | "ADC3" => Ok("ip-adc"),
+        "CAN1" | "FDCAN1" => Ok("ip-can"),
+        "TIM1" | "TIM2" => Ok("ip-timer"),
+        "DAC" => Ok("ip-dac"),
+        "FLASH" => Ok("ip-flash"),
+        "SDIO" | "SDMMC1" => Ok("ip-sd"),
+        "QUADSPI" => Ok("ip-qspi"),
+        "USB" => Ok("ip-usb"),
+        s if s.starts_with("GPIO") => Ok("ip-gpio"),
+        _ => Err(format!("SS447 no compiled device family for {name}").into()),
+    }
+}
+
+pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
+    let mode = p.system.mode;
+    let mut selected = BTreeSet::from(["fixed-ip"]);
+    for d in &p.hardware.devices {
+        if d.settings.get("init") != Some(&1) {
+            continue;
+        }
+        let kind = family(&d.name)?;
+        selected.insert(kind);
+        match kind {
+            "ip-spi" if !d.stepped_bus(mode) => {
+                selected.insert("ip-scalar-spi");
+            }
+            "ip-i2c" if !d.stepped_bus(mode) => {
+                selected.insert("ip-scalar-i2c");
+            }
+            "ip-spi" => {
+                selected.insert("ip-step-spi");
+            }
+            "ip-i2c" => {
+                selected.insert("ip-step-i2c");
+            }
+            "ip-adc" if !d.stepped_adc(mode) => {
+                selected.insert("ip-scalar-adc");
+            }
+            _ => {}
+        }
+    }
+    for (on, flag) in [
+        (mode == Mode::Protected, "guarded-control"),
+        (stepped_adc(p), "stepped-adc"),
+        (stepped_bus(p), "stepped-bus"),
+        (uart_rx_irq(p), "uart-rx"),
+        (sd_read(p), "sd-read"),
+        (timer_control(p), "timer-control"),
+    ] {
+        if on {
+            selected.insert(flag);
+        }
+    }
+    Ok(selected
+        .into_iter()
+        .map(|f| format!("feature=\"{f}\""))
+        .collect())
+}
+
+fn check_flags(command: &[String], expected: &[String]) -> Fallible<()> {
+    let flags: Vec<_> = command
+        .windows(2)
+        .filter(|pair| pair[0] == "--cfg")
+        .map(|pair| &pair[1])
+        .collect();
+    if command.iter().any(|s| s.starts_with("--cfg="))
+        || command.last().is_some_and(|s| s == "--cfg")
+        || !flags.into_iter().eq(expected.iter())
+    {
+        return Err(
+            "SS447 platform feature selection differs from the configured device set".into(),
+        );
+    }
+    Ok(())
+}
+
+pub(crate) fn audit(p: &Project, sim: bool, commands: &[Vec<String>]) -> Fallible<()> {
+    let mut stm = commands.iter().filter(|cmd| {
+        cmd.first().is_some_and(|s| s == "rustc")
+            && cmd.windows(2).any(|v| v == ["--crate-name", "ss_stm32"])
+    });
+    let row = stm.next();
+    let needed = drivers(p) || (!sim && p.system.mode == Mode::Protected);
+    if needed != row.is_some() || stm.next().is_some() {
+        return Err("SS447 missing, duplicate or unexpected platform compilation".into());
+    }
+    if let Some(c) = row {
+        check_flags(c, &features(p)?)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn selection_is_explicit_and_the_log_cannot_silently_change_it() {
+        assert_eq!(family("GPIOB").unwrap(), "ip-gpio");
+        assert_eq!(family("TIM1").unwrap(), family("TIM2").unwrap());
+        assert!(family("unmapped").is_err());
+        let flag = "feature=\"fixed-ip\"".to_string();
+        let command = vec!["rustc".into(), "--cfg".into(), flag.clone()];
+        let expected = [flag];
+        check_flags(&command, &expected).unwrap();
+        for extra in ["--cfg", "--cfg=feature=\"ip-uart\""] {
+            let mut bad = command.clone();
+            bad.push(extra.into());
+            assert!(check_flags(&bad, &expected).is_err());
+        }
+        assert!(check_flags(&[], &expected).is_err());
+        assert!(check_flags(&[command.clone(), command].concat(), &expected).is_err());
+    }
+}
