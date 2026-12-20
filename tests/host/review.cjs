@@ -68,7 +68,16 @@ async function check(){
     await shot('services-dark')
     await page.locator('#services [data-board=f407ve]').click()
     assert.equal(await page.locator('#timing [data-board=f407ve]').getAttribute('aria-pressed'),'true')
-    await page.locator('details summary').click()
+    await page.locator('#timing details summary').click()
+    await page.locator('#recheck summary').click()
+    const commands=await page.locator('#recheck code').allTextContents()
+    assert.deepEqual(commands,['python scripts/check-review.py --records-only','. .\\scripts\\env.ps1',
+      'python scripts/check-review.py','python scripts/build-boards.py'])
+    for(const cmd of commands.filter(s=>s.startsWith('python '))){
+      assert(fs.statSync(path.resolve(root,cmd.split(' ')[1])).isFile())
+    }
+    await page.locator('#recheck').scrollIntoViewIfNeeded()
+    await shot('recheck')
     for(const width of [960,768,640,390,320]){
       await page.setViewportSize({width,height:840})
       await page.locator('a[href="#timing"]').click()
@@ -76,6 +85,10 @@ async function check(){
       const excess=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)
       assert(excess<=1,'horizontal overflow '+width+' +'+excess)
       if(width===390)await shot('mobile')
+      if(width===320){
+        await page.locator('#recheck').scrollIntoViewIfNeeded()
+        await shot('recheck-mobile')
+      }
     }
     assert.deepEqual(errors,[])
     console.log('PASS offline review, 39 profiles, 2 boards, 3 timing intervals, raw counts, links, narrow and dark layouts')
