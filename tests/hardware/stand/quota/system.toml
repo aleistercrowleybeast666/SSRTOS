@@ -1,0 +1,73 @@
+version = 1
+name = "protected_quota"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 100
+mpu = true
+recovery = true
+enforce_permissions = true
+budget_trace = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[[apps]]
+name = "pair"
+sources = ["pair.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 3
+replenish_ticks = 100
+recovery = "resume"
+max_block_ticks = 0
+threads = [
+  {entry="Pair_Left", priority=3, stack_bytes=4096, budget_ticks=1, replenish_ticks=100, deadline_ticks=100, period_ticks=100},
+  {entry="Pair_Right", priority=3, stack_bytes=4096, budget_ticks=6, replenish_ticks=100, deadline_ticks=100, period_ticks=100}
+]
+
+[[apps]]
+name = "spinner"
+sources = ["spinner.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 6
+replenish_ticks = 100
+recovery = "resume"
+max_block_ticks = 0
+threads = [
+  {entry="Spinner_Run", priority=3, stack_bytes=4096, budget_ticks=3, replenish_ticks=100, deadline_ticks=100, period_ticks=100}
+]
+
+[[apps]]
+name = "supervisor"
+sources = ["supervisor.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 14
+replenish_ticks = 100
+recovery = "stop_app"
+max_block_ticks = 0
+supervises = ["pair", "spinner"]
+threads = [
+  {entry="Supervisor_Run", priority=2, stack_bytes=8192, budget_ticks=12, replenish_ticks=100, deadline_ticks=100, period_ticks=100}
+]
+
+[[windows]]
+app = "pair"
+start_ticks = 0
+length_ticks = 60
+[[windows]]
+app = "spinner"
+start_ticks = 60
+length_ticks = 20
+[[windows]]
+app = "supervisor"
+start_ticks = 80
+length_ticks = 20

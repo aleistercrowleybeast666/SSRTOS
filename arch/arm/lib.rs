@@ -1,6 +1,7 @@
 //! Testable architecture operations. Only the target adapter performs MMIO.
 #![no_std]
 #![forbid(unsafe_code)]
+pub mod budget_log;
 pub mod cache;
 pub mod cycles;
 pub mod frame;

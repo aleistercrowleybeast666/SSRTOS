@@ -181,7 +181,7 @@ def address_of(elf, symbol, length, lo, hi):
     return addr
 
 
-def read_status(serial, model, address, words, seconds, ranges, folder, halt_check=False, *, phase_scan=False):
+def read_status(serial, model, address, words, seconds, ranges, folder, halt_check=False, *, phase_scan=False, frozen_trace=None):
     if not 0.1 <= seconds <= 3600 or not 1 <= words <= 64:
         raise ValueError("invalid board observation interval or report width")
     part = DEVICES[model]
@@ -191,6 +191,16 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     commands += ['echo [format "SS_CPU %08x %08x %08x %08x %08x" [ss_read 0xe000ed08 32] '
                  '[ss_read 0xe000e014 32] [ss_read 0xe000ed28 32] '
                  f'[ss_read {part.rcc_cfgr:#x} 32] [ss_read 0xe000ed14 32]]']
+    if frozen_trace is not None:
+        # Dedicated SSBT1 kernel allocation. Under --halt-check the stopped
+        # target cannot finish gathering data: the decoder still requires
+        # both copies to be identical, complete and sealed before use.
+        lo, size = frozen_trace
+        if size != 16480 or lo % 4 or not (0x20000000 <= lo < lo + size <= 0x20020000
+                                          or 0x24000000 <= lo < lo + size <= 0x24080000):
+            raise ValueError("bad SSBT1 allocation")
+        commands += [f"dump_image sample{i}.bin {lo:#x} {size}" for i in (0, 1)]
+    initial = list(commands)
     batch = "for {set i 0} {$i < 8} {incr i} {" + sample + "}"
     if phase_scan:
         # A USB read and a periodic producer can become phase locked.
@@ -204,7 +214,7 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
         def snapshot(body):
             return ["halt 3000", "set err [catch {" + "; ".join(body) + "} why]",
                     "resume", "if {$err} {error $why}"]
-        during = [*identity(model), *commands[:len(ranges)+1], sample, sample]
+        during = [*identity(model), *initial, sample, sample]
         code = ["init", *identity(model, core_only=True), *snapshot(during),
                 f"sleep {int(1000 * seconds)}", 'echo "SS_LATER"',
                 *snapshot([sample, sample]), "shutdown"]

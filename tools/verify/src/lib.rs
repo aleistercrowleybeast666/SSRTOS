@@ -197,6 +197,33 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         None
     };
+    let budget_trace = if s.kernel.budget_trace {
+        let (address, bytes) = main.allocation("ss_arch_budget_samples")?;
+        check(
+            protected
+                && !sim
+                && bytes == 16480
+                && address.is_multiple_of(4)
+                && address >= ram_base
+                && address
+                    .checked_add(bytes)
+                    .is_some_and(|v| v <= kernel_limit - msp),
+            "budget trace outside privileged SRAM or wrong size",
+        )?;
+        for symbol in ["ss_arch_mask_enter", "ss_arch_mask_leave"] {
+            main.check_entry(main.symbol(symbol)? | 1)?;
+        }
+        Some(
+            json!({"address":address,"bytes":bytes,"format":"SSBT1","capacity":512,
+            "hardware_status":"UNKNOWN","source":"TIM5_CH1"}),
+        )
+    } else {
+        check(
+            main.symbol("ss_arch_budget_samples").is_err(),
+            "unexpected budget trace",
+        )?;
+        None
+    };
     let cycles = if s.kernel.cycle_trace && !sim {
         let (address, bytes) = main.allocation("ss_arch_cycle_samples")?;
         check(
@@ -463,7 +490,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         serde_json::Value::Null
     };
     Ok(json!({
-        "time_enforcement": timing,
+        "time_enforcement": timing, "budget_trace":budget_trace,
         "outcome":"IMAGE_CONSISTENT","configuration_sha256":hash(&serde_json::to_vec(&p)?),
         "elf_sha256":hash(&bytes),"bin_sha256":hash(&bin),"hex_sha256":hash(hex_file.as_bytes()),
         "entry":main.entry,"cpu":chip.cpu,"fpu":chip.fpu,"interrupts":chip.irq_count,"segments":main.spans,"applications":app_rows,

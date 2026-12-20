@@ -20,9 +20,25 @@ struct Statistics {
     svc_peak: u32,
 }
 
+#[repr(u32)]
+#[derive(Clone, Copy)]
+pub(super) enum End {
+    Switch = 1,
+    Tick,
+    Compare,
+    Fault,
+}
+
+struct Interval {
+    id: usize,
+    start: u32,
+    #[cfg(ss_budget_trace)]
+    grant: u32,
+}
+
 pub(super) struct Quota {
     meter: Meter<THREAD_COUNT, APP_COUNT>,
-    active: Option<(usize, u32)>,
+    active: Option<Interval>,
     stats: [Statistics; APP_COUNT],
     wall: Wall,
 }
@@ -64,6 +80,8 @@ pub(super) fn init() {
     if CLOCK.init(&mut io::Io).is_err() {
         fatal(0x530);
     }
+    #[cfg(ss_budget_trace)]
+    quota_trace::init();
 }
 
 pub(super) fn stamp() -> u32 {
@@ -85,17 +103,23 @@ impl Runtime {
                 fatal(0x533);
             }
             let start = budget::arm(&mut io::Io, grant);
-            self.quota.active = Some((id, start));
+            self.quota.active = Some(Interval {
+                id,
+                start,
+                #[cfg(ss_budget_trace)]
+                grant,
+            });
         }
     }
 
     /// A tick, compare IRQ, fault or PendSV may win the race. Only the first
     /// owns the debit. All paths select again before any thread can return.
-    pub(super) fn end_interval(&mut self) {
+    pub(super) fn end_interval(&mut self, _reason: End) {
         let end = stamp();
-        let Some((id, start)) = self.quota.active.take() else {
+        let Some(interval) = self.quota.active.take() else {
             return;
         };
+        let (id, start) = (interval.id, interval.start);
         budget::disarm(&mut io::Io);
         if self.actual != id || self.time.exhausted.is_some() {
             fatal(0x534);
@@ -106,9 +130,47 @@ impl Runtime {
         let Ok(events) = self.quota.meter.charge(&mut self.time.schedule, id, dt) else {
             fatal(0x536);
         };
+        #[cfg(ss_budget_trace)]
+        self.record_interval(interval, end, _reason, events);
         if events.thread_exhausted || events.app_exhausted {
             self.time.exhausted = Some((id, events.app_exhausted));
         }
+    }
+
+    #[cfg(ss_budget_trace)]
+    fn record_interval(
+        &self,
+        interval: Interval,
+        end: u32,
+        reason: End,
+        e: ss_kernel::time::Events,
+    ) {
+        let id = interval.id;
+        let app = THREADS[id].app;
+        let flags = (id as u32)
+            | (u32::from(app) << 8)
+            | ((reason as u32) << 16)
+            | (u32::from(e.thread_exhausted) << 24)
+            | (u32::from(e.app_exhausted) << 25);
+        let (Ok(job), Ok(total)) = (
+            self.quota.meter.thread(id),
+            self.quota.meter.app(app as usize),
+        ) else {
+            fatal(0x539)
+        };
+        quota_trace::record(
+            [
+                self.core.now(),
+                flags,
+                interval.start,
+                end,
+                interval.grant,
+                job.partial,
+                total.partial,
+                total.counts as u32,
+            ],
+            &self.quota.wall,
+        );
     }
 
     pub(super) fn periods_due(&mut self) -> u32 {
@@ -164,7 +226,7 @@ extern "C" fn ss_arch_budget() {
         budget::disarm(&mut io::Io);
         return;
     }
-    rt.end_interval();
+    rt.end_interval(End::Compare);
     rt.quota.interrupt(rt.actual);
     #[cfg(ss_cycles)]
     if rt.time.exhausted.is_some() {

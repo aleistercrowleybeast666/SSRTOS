@@ -95,6 +95,25 @@ Reset_Handler:
     udf #0
 
 .section .text.exceptions,"ax",%progbits
+/* Only the instrumented image pays for these calls. Hardware has
+ * already stacked the caller-saved registers. Preserve LR and AAPCS
+ * stack alignment; do not invoke a probe between TST and its branch. */
+.macro measure_entry slot
+#ifdef SS_BUDGET_TRACE
+    push {r2,lr}
+    movs r0, #\slot
+    bl ss_arch_mask_enter
+    pop {r2,lr}
+#endif
+.endm
+.macro measure_exit
+#ifdef SS_BUDGET_TRACE
+    push {r2,lr}
+    bl ss_arch_mask_leave
+    pop {r2,lr}
+#endif
+.endm
+
 .global SVC_Handler
 .thumb_func
 SVC_Handler:
@@ -106,13 +125,15 @@ SVC_Handler:
     ldr r2, =__msp_top
     msr msp, r2
     b restore
-1:  mrs r0, psp
+1:  measure_entry 0
+    mrs r0, psp
     mov r1, lr
     push {r2,lr}
     bl ss_arch_svc
     cmp r0, #0
     pop {r2,lr}
     bne restore
+    measure_exit
     cpsie i
     bx lr
 
@@ -120,6 +141,7 @@ SVC_Handler:
 .thumb_func
 SysTick_Handler:
     cpsid i
+    measure_entry 1
 #ifdef SS_DIRECT_TICK
     mrs r0, psp
     mov r1, lr
@@ -127,6 +149,7 @@ SysTick_Handler:
     push {r2,lr}
     bl ss_arch_tick
     pop {r2,lr}
+    measure_exit
     cpsie i
     bx lr
 
@@ -134,6 +157,7 @@ SysTick_Handler:
 .thumb_func
 PendSV_Handler:
     cpsid i
+    measure_entry 2
     mrs r0, psp
     mov r1, lr
     push {r0,lr}
@@ -177,6 +201,7 @@ restore:
 #endif
     msr psp, r0
     isb
+    measure_exit
     cpsie i
     bx lr
 
@@ -206,6 +231,7 @@ DebugMon_Handler:
 SecureFault_Handler:
 #endif
     cpsid i
+    measure_entry 4
     tst lr, #4
     ite eq
     mrseq r0, msp
@@ -221,9 +247,11 @@ fault_entry:
 .thumb_func
 ss_budget_irq:
     cpsid i
+    measure_entry 3
     push {r2,lr}
     bl ss_arch_budget
     pop {r2,lr}
+    measure_exit
     cpsie i
     bx lr
 #endif
@@ -232,11 +260,13 @@ ss_budget_irq:
 .thumb_func
 ss_arch_irq:
     cpsid i
+    measure_entry 5
     mrs r0, ipsr
     subs r0, r0, #16
     push {r2,lr}
     bl ss_platform_irq
     pop {r2,lr}
+    measure_exit
     cpsie i
     bx lr
 

@@ -643,6 +643,9 @@
         "tick_hz"
       ],
       "properties": {
+        "budget_trace": {
+          "type": "boolean"
+        },
         "compact_stack": {
           "description": "Prefer a smaller exception stack on audited, simple ARM profiles. Expansion of the workload restores the normal reservation.",
           "type": "boolean"

@@ -207,6 +207,18 @@ impl Project {
                 "schedule trace needs Standard F407, G474 or H743, MPU, periodic frame, main SRAM, D-cache and cycle_trace off",
             ));
         }
+        if k.budget_trace
+            && (!protected
+                || chip.budget_timer().is_none()
+                || h.dcache
+                || h.ram_bank != RamBank::Main)
+        {
+            return Err(error(
+                "SS332",
+                "kernel.budget_trace",
+                "budget trace needs Protected hardware compare, main SRAM and D-cache disabled",
+            ));
+        }
         if k.cycle_trace
             && (!matches!(chip.driver, "f407" | "g474" | "h743")
                 || protected

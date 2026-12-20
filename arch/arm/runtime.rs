@@ -39,6 +39,8 @@ mod mpu;
 mod profile;
 #[cfg(ss_cycle_budget)]
 mod quota;
+#[cfg(ss_budget_trace)]
+mod quota_trace;
 #[cfg(ss_service)]
 mod services;
 #[cfg(ss_time)]
@@ -614,7 +616,7 @@ extern "C" fn ss_arch_switch(sp: usize, #[cfg(ss_mpu)] exc: u32) -> Restore {
         c.peak = c.peak.max(c.high.saturating_sub(sp));
     }
     #[cfg(ss_cycle_budget)]
-    rt.end_interval();
+    rt.end_interval(quota::End::Switch);
     let next = rt.choose();
     #[cfg(ss_cycles)]
     profile::switched(before.0, before.1, rt.actual);
@@ -677,7 +679,7 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
     let rt = unsafe { &mut *RUNTIME.0.get() };
     #[cfg(ss_cycle_budget)]
     let due = {
-        rt.end_interval();
+        rt.end_interval(quota::End::Tick);
         rt.periods_due()
     };
     #[cfg(ss_tickless)]

@@ -39,7 +39,7 @@ def plans(root):
                 assert plan["dry_run"] and plan["board"] == model + "@SWD-HSI"
             run("flash", path, "--execute", error="SS712")
             run("flash", path, "--adapter", "stlink", error="SS730")
-            if case == "device" and board != "f407ve":
+            if case == "quota" or (case == "device" and board != "f407ve"):
                 run("test", path, error="SS512")
         if board == "g474rc":
             # Same core and RAM, different flash density. No live fixture for RE.
@@ -138,7 +138,7 @@ def main():
             if not args.inspect:
                 path = prepare.prepare(board, case, parent)
             for sim in (False, True):
-                if sim and (case == "stepped" or (case == "device" and board != "f407ve")):
+                if sim and (case in ("stepped", "quota") or (case == "device" and board != "f407ve")):
                     continue
                 if not args.inspect:
                     run("test" if sim else "build", path)

@@ -135,6 +135,8 @@ pub struct Kernel {
     #[serde(default)]
     pub cycle_trace: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub budget_trace: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub schedule_trace: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub job_trace: bool,

@@ -5,7 +5,7 @@ import stepped
 
 CASES = {"bench_memory": (1, 4), "bench_device": (2, 1),
          "bench_recovery": (3, 3), "bench_timing": (4, 5), "bench_access": (5, 1),
-         "bench_lifecycle": (6, 1), "bench_records": (7, 1), "bench_stepped": (10, 0)}
+         "bench_lifecycle": (6, 1), "bench_records": (7, 1), "bench_quota": (8, 3), "bench_stepped": (10, 0)}
 FIELDS = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status", "address", "exception_return")
 WORDS = 8 + 5 * len(FIELDS)
 
@@ -55,6 +55,13 @@ def validate_layout(image, case, model):
             unit_counts=BOARDS[model][4] + 1, forced_compare_vector=True, hardware_status="UNKNOWN",
             proven_stop_bound=None):
         raise ValueError("missing physical budget compare")
+    if case == "bench_quota":
+        trace = image.get("budget_trace")
+        if (not trace or trace.get("bytes") != 16480 or trace.get("format") != "SSBT1"
+                or trace.get("capacity") != 512 or trace.get("source") != "TIM5_CH1"
+                or not base <= trace["address"] < trace["address"] + trace["bytes"] <= base + size
+                or trace["address"] % 4):
+            raise ValueError("invalid privileged budget trace layout")
     if image["flash"]["base"] != 0x08000000 or image["flash"]["capacity"] != 131072:
         raise ValueError("unexpected bench Flash plan")
     if (image["ram"]["base"] != base or image["ram"]["capacity"] != size or
@@ -237,6 +244,10 @@ def observe_partition(serial, model, out, folder, image, ranges, case, seconds, 
 
 def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check):
     validate_layout(image, case, model)
+    if case == "bench_quota":
+        import quota
+        data = quota.observe(serial, model, out, folder, image, ranges, case, seconds, halt_check)
+        return dict(data, status="PROTECTED", mode="Protected")
     if case == "bench_stepped":
         data = stepped.observe(serial, model, out, folder, image, ranges, case, seconds, halt_check)
         return dict(data, status="PROTECTED", mode="Protected")
@@ -298,6 +309,10 @@ def replay(program, result, system):
     events = result["events"]
     if len(events) != count:
         raise ValueError("missing or extra diagnostic events")
+    if scenario == 8:
+        import quota
+        quota.replay(result, model, program["segments"])
+        return
     if scenario == 10:
         stepped.replay(result, model)
         return

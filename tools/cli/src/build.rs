@@ -41,6 +41,9 @@ impl Builder {
         if !sim && dir.starts_with(root.join("tests/simulation")) {
             return Err("SS509 use ss test for simulation-only fixtures".into());
         }
+        if sim && p.system.kernel.budget_trace {
+            return Err("SS512 budget_trace requires the physical compare timer; disable this measurement for CPU simulation".into());
+        }
         if sim && super::gen::requires_board(&p)? {
             return Err("SS512 this CPU proxy cannot execute the configured peripheral IP".into());
         }
@@ -323,6 +326,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     !self.sim && self.p.system.mode == Mode::Protected,
                     "ss_cycle_budget",
                 ),
+                (
+                    !self.sim && self.p.system.kernel.budget_trace,
+                    "ss_budget_trace",
+                ),
                 (self.p.system.kernel.tickless, "ss_tickless"),
                 (!self.sim && self.p.system.kernel.cycle_trace, "ss_cycles"),
                 (self.p.system.kernel.schedule_trace, "ss_schedule_trace"),
@@ -475,6 +482,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 a.push("-DSS_TIME".into());
                 if !self.sim && self.p.system.mode == Mode::Protected {
                     a.push("-DSS_CYCLE_BUDGET".into());
+                    if self.p.system.kernel.budget_trace {
+                        a.push("-DSS_BUDGET_TRACE".into());
+                    }
                 }
             }
             if apps::ports(&self.p) {

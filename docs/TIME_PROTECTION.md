@@ -32,3 +32,19 @@ python tests/host/budget_timer.py --elf
 ```
 
 寄存器与中断表按 ST 的 [F407](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-f4/master/Include/stm32f407xx.h)、[G474](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-g4/master/Include/stm32g474xx.h)、[H743](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-h7/master/Include/stm32h743xx.h) 核对。不同料号和修订需要复核参考手册、勘误及实际板级时钟。
+
+## B3 实板区间实验
+
+在 `[kernel]` 中显式设置 `budget_trace = true`，只支持 Protected、主 SRAM、关闭数据缓存。命令 `ss test` 对此需求返回 SS512。关闭开关后无追踪存储或探头调用。开启后额外静态申请 16,480 B 的特权缓冲区。`image.json` 的 `budget_trace` 给出在 ELF 校验过的地址和容量。该选项会改变开销，测量结果只覆盖本配置。取证使用 `tests/hardware/prepare.py` 的 `quota` 夹具、`runner.py` 的 flash 和 observe 动作。执行前核对目标、引脚、ELF 和探针，等待缓冲区冻结。`rollover.py` 可读取同一次实验的本地 flash.json 与 observe.json 见证自然回绕。原始文件含探针号，仅在本地留存。
+
+`SSBT1` 头 24 个小端 u32，依次为魔数、版本、容量、每 tick 计数、已提交数、额外补处理周期、最大日历延迟、最后终点、两个暂存字，随后六对调用次数与峰值，末尾为魔数补码和容量。六个入口依次为 SVC、SysTick、PendSV、比较中断、故障和普通外部中断。每行八个字，分别是结算前的日历 tick、标志、起点、终点、授予数、线程余数、应用余数、应用累计低字。标志的四个字节依次为线程、应用、原因（切换 1、周期 2、比较 3、故障 4）、耗尽位（线程 1、应用 2）。512 行后停止写入，用两次完整相同的读取离线复算。对 WFI 时读取不一致的 F407 使用已冻结缓冲区的短暂停机读回。轨迹包含采样前已经结束的部分，最后一个仍在执行的中断不计入完整临界区样本。
+
+[三板轨迹及回绕见证](../tests/acceptance/checkpoints/B3.json)按 `python tests/host/quota_trace.py` 重算。双线程同优先级反复 yield，单线程 1 tick 和应用合计 3 tick 分别耗尽。第二个应用死循环，第三个应用每帧查三条故障记录和自身窗口。判据要求逐次授权、所有者、余数、总量、窗口和耗尽位一致，至少两次 tick 内交替，硬件比较确实截停死循环，无合并 tick，每个观测区间超额小于半 tick，观测屏蔽段短于一 tick。最后两项是这组夹具的实测门槛。
+
+|MCU|同 tick 内交替|比较到期|最大超额|SVC|SysTick|PendSV|比较处理|日历延迟|相邻线程切换空隙|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|F407VE|116|36|1302|6765|9439|13236|3287|16793|11112–11293|
+|G474RC|104|36|2245|6976|9763|14353|3463|17836|11637–12433|
+|H743ZI|171|33|6836|15755|24608|36630|8322|46809|31083–38072|
+
+后七列为 TIM5 计数，时钟标称 16、16、64 MHz，tick 为 500 Hz。屏蔽段列是汇编关中断后首个探头至开中断前末个探头之间的样本最大值，不含完整硬件入栈、探头前后指令或尾链。日历延迟含结算至日历读取的时间。切换空隙仅指双线程在同一 tick 内先后结算终点与下一起点之差。三板实测最大超额分别约 81.4、140.3、106.8 µs。故障与外部中断计数为零的指标在本测试中无样本，不能报告为零耗时。

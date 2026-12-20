@@ -189,6 +189,8 @@ def execute(args, case, project, digest):
         if workload(case) in service_probe.PLANS:
             # Allow the first batch or the scripted fault and recovery to finish.
             time.sleep(1.0 if case == "services" else 3.0)
+        if case == "quota":
+            time.sleep(6.0)  # Complete and freeze the first 512 dispatch intervals.
         if case == "lifecycle":
             time.sleep(2.25)  # At least 25 complete 40-tick frames at 500 Hz.
         if case in ("access", "records"):
