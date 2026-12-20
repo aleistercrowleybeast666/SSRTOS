@@ -1,0 +1,73 @@
+{
+  "base": "4e260a2",
+  "patch": "--- 4e260a2/worker.c\n+++ diag/worker.c\n@@ -99,11 +99,13 @@\n     {\n         /* A single non-consuming event makes both contenders ready. The\n          * owner must run before this thread once the high waiter blocks. */\n-        if (s_stage != STAGE_IDLE ||\n-            ss_comm_event_wait(SS_IPC_GATE, 1u, SS_COMM_EVENT_ANY, 32u) != SS_OK ||\n-            s_stage != (s_frame == LOCK_TIMEOUT_FRAME ? STAGE_SLEEPING : STAGE_ACQUIRED))\n-        {\n-            Worker_Fail(17u);\n+        if (s_stage != STAGE_IDLE) { Worker_Fail(0x10000u | s_stage); }\n+        const uint32_t ret = ss_comm_event_wait(SS_IPC_GATE, 1u, SS_COMM_EVENT_ANY, 32u);\n+        if (ret != SS_OK) { Worker_Fail(0x20000u | ret); }\n+        uint32_t seen = s_stage;\n+        if (seen != (s_frame == LOCK_TIMEOUT_FRAME ? STAGE_SLEEPING : STAGE_ACQUIRED))\n+        {\n+            Worker_Fail(0x30000u | ((ss_kernel_time_now() & 0xffu) << 8) | seen);\n         }\n         s_middle = local;\n         if (ss_kernel_job_complete() != SS_OK) { Worker_Fail(18u); }\n",
+  "runs": {
+    "f407ve-lock_recovery": {
+      "observation": {
+        "elf": "a5a2858d9657534269ed00c0ed292cc8ef4b54783db5c95ff53917e843e16d01",
+        "info": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 31999,
+          "vtor": "0x8000000"
+        },
+        "model": "STM32F407VET6",
+        "reads": [
+          2,
+          2
+        ],
+        "result": "FAIL",
+        "status_address": "0x20014000",
+        "words": [1397967939,1,2147733764,3,181,1,12,0,6,0,2,1,79,134342076,536993696,65536,0,4294967293,4,4,2,2,1,1,0,0,2,4,2,1,0]
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "842335cfeef2bf61d5bdbbfac5862ac1b92de2100861f09ceadec9f85aa9a6e0",
+        "cpuid": "410fc241",
+        "elf": "a5a2858d9657534269ed00c0ed292cc8ef4b54783db5c95ff53917e843e16d01",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": 145,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T17:41:58Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            74106
+          ],
+          [
+            "0x8012180",
+            1528
+          ],
+          [
+            "0x801a000",
+            1488
+          ],
+          [
+            "0x801c000",
+            312
+          ],
+          [
+            "0x801e000",
+            1908
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "4e260a2+probe"
+    }
+  },
+  "scope": "Instrumented Worker_Middle. Exact patch below. Phase 4 loaded before tick read 0xd1 mod 256, fourth frame.",
+  "worker_sha256": "3e085cf599ec5c85d8c50bbc73e67f3fd7238e93c1853cf2f5361335867ea974"
+}

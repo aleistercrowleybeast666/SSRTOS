@@ -15,7 +15,6 @@ enum
     STAGE_HELD,
     STAGE_WAITING,
     STAGE_SLEEPING,
-    STAGE_RETRY,
     STAGE_HANDOFF,
     STAGE_ACQUIRED
 };
@@ -61,8 +60,10 @@ static void Worker_WaitTimeout(void)
     {
         Worker_Fail(13u);
     }
+    /* Only the owner can end its sleeping phase. The timeout can occur
+     * on either side of Middle's first instruction after the event.
+     * Nonzero wait is an independent, single-attempt retry receipt. */
     s_wait = elapsed;
-    s_stage = STAGE_RETRY;
 }
 
 void Worker_High(void)
@@ -174,8 +175,8 @@ static void Worker_Transfer(uint32_t local)
     if (s_frame == LOCK_TIMEOUT_FRAME)
     {
         s_stage = STAGE_SLEEPING;
-        if (ss_kernel_time_sleep(11u) != SS_OK || s_stage != STAGE_RETRY ||
-            s_middle != local)
+        if (ss_kernel_time_sleep(11u) != SS_OK || s_stage != STAGE_SLEEPING ||
+            s_middle != local || s_wait < LOCK_TIMEOUT_TICKS || s_wait > LOCK_TIMEOUT_LIMIT)
         {
             Worker_Fail(28u);
         }
