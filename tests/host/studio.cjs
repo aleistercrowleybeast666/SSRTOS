@@ -51,7 +51,7 @@ async function message(p) {
     })
   if (p.op === 'new') {
     const dest = path.join(workspace, p.data.name)
-    const r = await command(['new', dest, p.data.template])
+    const r = await command(['new', dest, p.data.template, ...(p.data.mcu ? ['--mcu', p.data.mcu] : [])])
     if (r.ok) project = dest
     return { id: p.id, ...r }
   }
@@ -110,8 +110,13 @@ async function message(p) {
   }
   const reply = await command(args, p.data)
   // Exercise the UI response to a damaged record without changing the on-disk evidence.
-  if (corruptReport && p.action === 'report' && reply.ok)
-    reply.data.verification.checks.find((c) => c.id === 'image').status = 'UNKNOWN'
+  if (corruptReport && p.action === 'report' && reply.ok) {
+    const v = reply.data.verification
+    if (corruptReport === 'duplicate') v.checks.push(v.checks[0])
+    else if (corruptReport === 'missing') v.checks = v.checks.filter((c) => c.id !== 'hardware')
+    else if (corruptReport === 'scope') v.scopes.platform = 'PASS'
+    else v.checks.find((c) => c.id === 'image').status = 'UNKNOWN'
+  }
   return { id: p.id, ...reply }
 }
 async function main() {
@@ -450,11 +455,14 @@ async function main() {
     await screenshot('verified-en-dark')
     await trigger('[data-id=language]')
     await trigger('[data-id=theme]')
-    corruptReport = true
-    await trigger('[data-id=report]')
-    assert.equal(await page.getByText(/已复核/).count(), 0)
-    assert.equal(await statusChips.count(), 0)
-    await page.getByText('当前没有可读取的逐项结果。', { exact: false }).waitFor()
+    for (const damage of ['missing', 'duplicate', 'scope', 'status']) {
+      corruptReport = damage
+      await trigger('[data-id=report]')
+      assert.equal(await page.getByText(/已复核/).count(), 0)
+      assert.equal(await statusChips.count(), 0)
+      assert.equal(await page.locator('[data-id=impact-reuse]').count(), 0)
+      await page.getByText('当前没有可读取的逐项结果。', { exact: false }).waitFor()
+    }
     await trigger('[data-id=verify]')
     await page.locator('#issue.error').filter({ hasText: '复核结果与当前映像不匹配' }).waitFor()
     assert.equal(await page.locator('.digest').count(), 0)
@@ -491,11 +499,18 @@ async function main() {
     await screenshot('narrow')
     await page.getByRole('button', { name: '新建工程' }).click()
     await page.locator('[data-template=minimal]').click()
+    await page.locator('[data-key=starterMcu]').selectOption('STM32G474RCT6')
+    await page.locator('[data-template=sd_read]').click()
+    assert.equal(await page.locator('[data-key=starterMcu]').count(), 0)
+    await page.locator('[data-template=minimal]').click()
+    assert.equal(await page.locator('[data-key=starterMcu]').inputValue(), '')
+    await page.locator('[data-key=starterMcu]').selectOption('STM32F407VET6')
     await page.locator('[data-key=newName]').fill('new_project')
     await trigger('[data-id=create]')
     await page.locator('.board-banner').waitFor()
     assert(fs.existsSync(path.join(workspace, 'new_project', 'hardware.toml')))
     const target = page.locator('[data-key=mcu]')
+    assert.equal(await target.inputValue(), 'STM32F407VET6')
     await target.selectOption('STM32F103C8T6')
     await validate()
     await go('pcb')

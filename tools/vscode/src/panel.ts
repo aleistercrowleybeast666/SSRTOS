@@ -199,7 +199,7 @@ export class Editor implements vscode.Disposable {
       case 'pick': {
         const chosen =
           p.op === 'new'
-            ? await this.projects.create(String(data.name), String(data.template))
+            ? await this.projects.create(String(data.name), String(data.template), String(data.mcu ?? ''))
             : await this.projects.choose(undefined, true)
         if (!chosen) return ok()
         const result = await this.runner.run(['editor', chosen])

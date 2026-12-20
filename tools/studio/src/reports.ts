@@ -2,7 +2,7 @@ import { incrementalImpact } from './impact'
 import { tr } from './locale'
 import { Json, request } from './api'
 import { measurements } from './measurements'
-import { checkDetails, checkSummary, reviewStatus, scopeResults } from './checks'
+import { checkDetails, checkSummary, hasArtifactReport, reviewStatus, scopeResults } from './checks'
 import {
   bytes,
   hex,
@@ -334,7 +334,7 @@ export function verification() {
   const r = s.report,
     lean = r?.lean,
     v = s.verified
-  const impact = s.impact ?? r?.impact
+  const impact = r && !hasArtifactReport(r) ? undefined : s.impact ?? r?.impact
   const hash = (r?.image.bin_sha256 ?? '') as string
   return stack(
     panel(

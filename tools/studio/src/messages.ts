@@ -230,6 +230,8 @@ export const en = {
   打开已有工程: 'Open existing project',
   工程名称: 'Project name',
   已选模板: 'Selected template',
+  目标芯片: 'Target MCU',
+  模板默认: 'Template default',
   选择父目录并创建: 'Choose folder and create',
   '工程名以字母开头，可含数字和下划线。目标目录必须为空。':
     'Start with a letter. Use letters, digits and underscores. The target directory must be empty.',
@@ -895,7 +897,7 @@ export const en = {
   '本工具无法识别证据复用范围。': 'Unrecognized scope for evidence reuse.',
   '复用记录不完整或不一致，请重新检查。':
     'Reuse records are incomplete or inconsistent. Run the checks again.',
-  '复用仅限已复核的应用装载占用和静态栈参数。仍需重建、检查最终映像并执行要求的 Lean 检查。':
+  '仅可复用通过检查的应用装载量和静态栈配置。每次都需重建、检查最终映像并运行规定的 Lean 验证。':
     'Reuse covers checked load sizes and static stack settings only. Rebuild, inspect the final image and run the required Lean checks.',
   基线完整: 'Baseline available',
   无可靠基线: 'No reliable baseline',

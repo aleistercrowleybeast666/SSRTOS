@@ -83,6 +83,7 @@ export const state = {
   terminal: '',
   newName: 'my_control',
   template: 'components',
+  starterMcu: '',
   newDevice: '',
   newPin: '',
   newExternal: '',

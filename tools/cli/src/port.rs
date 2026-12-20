@@ -264,6 +264,7 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
         } else {
             "minimal"
         },
+        None,
     )?;
     let dir = dir.canonicalize()?;
     fs::write(dir.join("hardware.toml"), toml::to_string_pretty(&hw)?)?;

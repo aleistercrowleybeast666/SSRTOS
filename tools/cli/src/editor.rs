@@ -82,6 +82,7 @@ pub(super) fn catalog(root: &Path) -> Fallible<Value> {
         if let Ok(p) = Project::read(&entry.path()) {
             templates.push(json!({"id":name,"mode":p.system.mode,"mcu":p.hardware.mcu,
             "apps":p.system.apps.len(),"connections":p.system.connections.len(),
+            "starter_mcus":super::project::starter_mcus(&name, &p),
             "requires_board":super::gen::requires_board(&p)?}));
         }
     }

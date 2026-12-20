@@ -164,11 +164,16 @@ namespace SSStudio
                 if (!Regex.IsMatch(name, @"\A[A-Za-z][A-Za-z0-9_]{0,47}\z") ||
                     !Regex.IsMatch(template, @"\A[A-Za-z][A-Za-z0-9_]{0,47}\z"))
                     throw new InvalidDataException(Localize("请使用字母开头的工程名，最多 48 个字符。", "Start with a letter. Use up to 48 letters, digits and underscores."));
+                string mcu = Get(data,"mcu");
+                if (mcu.Length > 0 && !Regex.IsMatch(mcu, @"\A[A-Za-z][A-Za-z0-9_]{0,47}\z"))
+                    throw new InvalidDataException(Localize("无效的目标芯片。", "Invalid target MCU."));
                 using (var picker = new FolderBrowserDialog()) {
                     picker.Description = Localize("选择 " + name + " 的上级目录", "Choose the parent directory for " + name);
                     if (picker.ShowDialog(this) != DialogResult.OK) return Result(null);
                     string folder = Path.Combine(picker.SelectedPath,name);
-                    var result = await cli.Run(new List<string> {"new",folder,template});
+                    var create = new List<string> {"new",folder,template};
+                    if (mcu.Length > 0) create.AddRange(new[] {"--mcu",mcu});
+                    var result = await cli.Run(create);
                     if ((bool)result["ok"]) project = CheckProject(folder);
                     return result;
                 }

@@ -34,21 +34,35 @@ function checksFrom(value: Json | undefined): Verification | undefined {
     )
   )
     return
-  const scope = typeof value.scope === 'string' ? value.scope : 'artifact'
+  const scope = value.scope
   if (!['artifact', 'operation'].includes(scope)) return
-  // Never show a green summary for a missing or inconsistent scope.
+  // The CLI chooses applicability. All schema-1 rows must still be present.
+  const fields: Record<string, string[]> = {
+    artifact: ['configuration', 'image', 'partitions', 'protected_policy', 'lean', 'impact', 'simulation'],
+    platform: ['hardware', 'budget_overrun_bound'],
+    project: ['declared_supply', 'job_deadlines'],
+  }
+  const checks: Check[] = value.checks
+  if (new Set(checks.map((c) => c.id)).size !== checks.length) return
+  if (scope === 'artifact') {
+    if (value.schema !== 1 || !value.scopes || Array.isArray(value.scopes)) return
+    for (const [group, keys] of Object.entries(fields)) {
+      if (!keys.every((id) => checks.some((c) => c.scope === group && c.id === id))) return
+    }
+    if (checks.some((c) => !Object.hasOwn(fields, c.scope))) return
+  } else if (checks.some((c) => c.scope !== 'operation')) return
   const scopes: Record<string, unknown> = value.scopes ?? { [scope]: value.status }
   if (scopes[scope] !== value.status) return
-  for (const [name, status] of Object.entries(scopes)) {
-    if (status !== 'PASS') continue
-    const local = value.checks.filter((c: Check) => c.scope === name)
-    if (
-      !local.some((c: Check) => c.status === 'PASS') ||
-      local.some((c: Check) => c.status === 'UNKNOWN' || c.status === 'FAIL')
-    )
-      return
+  for (const name of scope === 'artifact' ? Object.keys(fields) : [scope]) {
+    const local = checks.filter((c) => c.scope === name)
+    const aggregate = states.find((state) => local.some((c) => c.status === state))
+    if (!aggregate || aggregate !== scopes[name]) return
   }
   return { status: value.status, scope, scopes: value.scopes, checks: value.checks }
+}
+
+export function hasArtifactReport(data: Json): boolean {
+  return checksFrom(data.verification)?.scope === 'artifact'
 }
 
 export function reviewStatus(data: Json): CheckState {
@@ -57,6 +71,8 @@ export function reviewStatus(data: Json): CheckState {
 
 export function matchesImage(result: Json, report: Json): boolean {
   return (
+    hasArtifactReport(result) &&
+    hasArtifactReport(report) &&
     result.project === report.project &&
     result.mode === report.mode &&
     result.simulation === report.simulation &&

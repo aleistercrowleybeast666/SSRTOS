@@ -2,7 +2,46 @@ use super::{Fallible, Project};
 use serde_json::{json, Value};
 use std::{fs, io::Write, path::Path};
 
-pub fn create(root: &Path, dest: &Path, template: &str) -> Fallible<Value> {
+// These starter projects use internal clocks and do not claim any pads.
+// Port workspaces and examples that depend on a device keep their own layouts.
+pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'static str] {
+    let hw = &project.hardware;
+    if !hw.pins.is_empty()
+        || !hw.devices.is_empty()
+        || !hw.external.is_empty()
+        || hw.icache
+        || hw.dcache
+        || hw.sdram.is_some()
+        || hw.ram_bank != ss_config::RamBank::Main
+    {
+        return &[];
+    }
+    match template {
+        "minimal" => &[
+            "STM32F407VET6",
+            "STM32G474RCT6",
+            "STM32H743ZIT6",
+            "STM32F103C8T6",
+        ],
+        "components" | "rust_app" | "mixed" | "bus" | "services" | "control_loop"
+        | "protected_records" => &["STM32F407VET6", "STM32G474RCT6", "STM32H743ZIT6"],
+        _ => &[],
+    }
+}
+
+fn starter_hardware(template: &str, project: &Project, target: &str) -> Fallible<String> {
+    let Some(profile) = ss_config::chip::profile(target)
+        .filter(|_| starter_mcus(template, project).contains(&target))
+    else {
+        return Err(format!("SS015 {template} does not offer the requested pin-free MCU. See ss catalog or use ss port new.").into());
+    };
+    let mut hw = profile.reference("SWD-HSI");
+    // Use the common SWD layout and the smaller nominal density on C8.
+    hw.flash_bytes = hw.flash_bytes.min(128 * 1024);
+    Ok(toml::to_string_pretty(&hw)?)
+}
+
+pub fn create(root: &Path, dest: &Path, template: &str, mcu: Option<&str>) -> Fallible<Value> {
     if !ss_config::identifier(template) || !ss_config::portable_component(template) {
         return Err("SS011 invalid template".into());
     }
@@ -24,6 +63,13 @@ pub fn create(root: &Path, dest: &Path, template: &str) -> Fallible<Value> {
     {
         project.system.name = name.to_owned();
     }
+    let hardware = mcu
+        .map(|part| starter_hardware(template, &project, part))
+        .transpose()?;
+    if let Some(text) = &hardware {
+        let system = fs::read_to_string(source.join("system.toml"))?;
+        Project::parse(text, &system)?.validate()?;
+    }
     fs::create_dir_all(dest)?;
     let mut system = fs::OpenOptions::new()
         .write(true)
@@ -41,6 +87,18 @@ pub fn create(root: &Path, dest: &Path, template: &str) -> Fallible<Value> {
         if !item.file_type()?.is_file() || item.file_name() == "system.toml" {
             continue;
         }
+        if let Some(text) = hardware
+            .as_ref()
+            .filter(|_| item.file_name() == "hardware.toml")
+        {
+            let mut file = fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(dest.join("hardware.toml"))?;
+            file.write_all(text.as_bytes())?;
+            file.sync_all()?;
+            continue;
+        }
         let path = item.path();
         if matches!(
             path.extension().and_then(|s| s.to_str()),
@@ -49,8 +107,11 @@ pub fn create(root: &Path, dest: &Path, template: &str) -> Fallible<Value> {
             fs::copy(&path, dest.join(item.file_name()))?;
         }
     }
-    Project::read(dest)?;
-    Ok(json!({"project":super::build::text(&dest.canonicalize()?),"template":template}))
+    let created = Project::read(dest)?;
+    Ok(
+        json!({"project":super::build::text(&dest.canonicalize()?),"template":template,
+        "mcu":created.hardware.mcu,"board":created.hardware.board}),
+    )
 }
 
 pub fn clean(dir: &Path) -> Fallible<Value> {

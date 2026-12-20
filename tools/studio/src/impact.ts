@@ -64,7 +64,7 @@ function evidence(impact: Json) {
         [tr('本次已复用'), valid ? list(used) : 'UNKNOWN'],
       ],
     ),
-    note(tr('复用仅限已复核的应用装载占用和静态栈参数。仍需重建、检查最终映像并执行要求的 Lean 检查。')),
+    note(tr('仅可复用通过检查的应用装载量和静态栈配置。每次都需重建、检查最终映像并运行规定的 Lean 验证。')),
     !valid ? note(tr('复用记录不完整或不一致，请重新检查。'), 'warn') : '',
     valid && typeof reuse.reason === 'string' ? note(reuse.reason) : '',
     valid && records.length

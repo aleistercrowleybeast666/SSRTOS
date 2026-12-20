@@ -91,7 +91,7 @@ export class Projects {
     if (!projectAt(directory)) throw new Error('该目录需同时包含 hardware.toml 和 system.toml。')
     return (this.current = directory)
   }
-  async create(name?: string, template?: string) {
+  async create(name?: string, template?: string, mcu = '') {
     requireTrust()
     if (!template) {
       const catalog = await this.runner.data(['catalog'])
@@ -111,10 +111,11 @@ export class Projects {
       })
     if (!name) return
     if (!pattern.test(name) || !pattern.test(template)) throw new Error('无效的工程名或模板。')
+    if (mcu && !pattern.test(mcu)) throw new Error('无效的目标芯片。')
     const parent = await folderDialog('选择 ' + name + ' 的上级目录')
     if (!parent) return
     const dir = path.join(parent, name)
-    await this.runner.data(['new', dir, template])
+    await this.runner.data(['new', dir, template, ...(mcu ? ['--mcu', mcu] : [])])
     return (this.current = dir)
   }
 }

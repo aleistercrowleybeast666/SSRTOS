@@ -152,6 +152,8 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
     assert(!(await control.isChecked()))
     await card(instance).locator('button[title="删除外设"]').click()
     await validate()
+    await trigger('[data-id=save]')
+    assert(!(await editor()).data.model.hardware.devices.some((d) => d.name === instance))
     await go('hardware')
   }
   console.log('PASS Protected implicit ADC and optional four-family ADC reference sampling')

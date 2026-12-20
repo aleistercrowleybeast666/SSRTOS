@@ -1609,6 +1609,25 @@ tbody tr:hover {
   align-items: end;
   gap: 12px 22px;
 }
+.project-start.with-target {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.6fr) auto;
+}
+.project-start.with-target > label {
+  min-width: 0;
+}
+@media (min-width: 641px) and (max-width: 1040px) {
+  .project-start.with-target {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .project-start.with-target > :first-child {
+    grid-column: auto;
+  }
+}
+@media (max-width: 640px) {
+  .project-start.with-target {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .project-start p {
   grid-column: 1/-1;
   color: var(--dim);

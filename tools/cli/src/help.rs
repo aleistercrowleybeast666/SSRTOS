@@ -25,7 +25,7 @@ const MODES: &str = "Set mode in system.toml. Both Standard and Protected use th
 
 // Name, arguments, purpose. Keep the short index and per-command usage together.
 const COMMANDS: &[(&str, &str, &str)] = &[
-    ("new", "<folder> [template]", "Create a project. The default template is minimal. Use ss catalog to list choices."),
+    ("new", "<folder> [template] [--mcu <part>]", "Create a project. The default template is minimal. See ss catalog for each template’s starter_mcus. An explicit MCU selects a pin-free HSI profile."),
     ("catalog", "", "List templates and target profiles."),
     ("doctor", "[--strict]", "Check local tools, versions and installed targets."),
     ("version", "", "Show CLI and schema versions."),

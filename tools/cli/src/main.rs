@@ -207,7 +207,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "port" => return port::run(&sdk()?, list),
         "realtime" => return realtime::run(&sdk()?, list),
         "doctor" => Args::parse(list, &["--strict"], &[], 0, 0)?,
-        "new" => Args::parse(list, &[], &[], 1, 2)?,
+        "new" => Args::parse(list, &[], &["--mcu"], 1, 2)?,
         "catalog" => Args::parse(list, &[], &[], 0, 0)?,
         "generate" | "build" | "test" => Args::parse(list, &[], &[], 0, 1)?,
         "analyze" | "report" | "impact" | "verify" => {
@@ -225,6 +225,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
             &sdk()?,
             dir,
             args.words.get(1).copied().unwrap_or("minimal"),
+            args.value("--mcu"),
         ),
         "clean" => project::clean(dir),
         "catalog" => editor::catalog(&sdk()?),

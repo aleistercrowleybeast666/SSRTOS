@@ -260,7 +260,7 @@ async function switchProject(op: 'pick' | 'new' | 'reload') {
     return
   if (op !== 'reload') {
     const chosen = await request<Json | null>(op, {
-      data: op === 'new' ? { template: s.template, name: s.newName } : {},
+      data: op === 'new' ? { template: s.template, name: s.newName, mcu: s.starterMcu } : {},
     })
     if (!chosen) return
   }

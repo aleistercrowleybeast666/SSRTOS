@@ -10,6 +10,7 @@ let filter = 'all'
 export function resetHome() {
   query = ''
   filter = 'all'
+  s.starterMcu = ''
 }
 
 function search() {
@@ -96,9 +97,12 @@ export function home() {
       const [group, name] = descriptions[id] ?? ['apps', id]
       const selected = s.template === id
       const glyph = item.mode === 'Protected' ? 'shield' : item.connections ? 'wire' : 'chip'
-      const keywords = [name, item.id, item.mcu, item.mode].join(' ').toLocaleLowerCase()
+      const keywords = [name, item.id, item.mcu, item.mode, ...(item.starter_mcus ?? [])]
+        .join(' ')
+        .toLocaleLowerCase()
       return `<button type="button" class="template ${selected ? 'selected' : ''}" aria-pressed="${selected}" data-template="${esc(id)}" data-group="${esc(group)}" data-search="${esc(keywords)}" ${action(
         () => {
+          if (s.template !== id) s.starterMcu = ''
           s.template = id
           s.render()
           document.getElementById('chosen-template')?.scrollIntoView({ block: 'nearest' })
@@ -124,6 +128,15 @@ export function home() {
     .join('')
   const selected = list.get(s.template)
   const hint = tr('查找模板或芯片')
+  const targets: string[] = selected?.starter_mcus ?? []
+  if (!targets.includes(s.starterMcu)) s.starterMcu = ''
+  const starter = targets.length
+    ? field(tr('目标芯片'), s, 'starterMcu', {
+        choices: ['', ...targets],
+        local: true,
+        choiceLabels: { '': tr('模板默认') + ' · ' + selected?.mcu },
+      })
+    : ''
   const create = () => s.command('new')
   return `<div class="welcome">
     <div class="welcome-title"><h1>${tr('新建工程')}</h1>${tools(
@@ -139,9 +152,10 @@ export function home() {
         : '',
       btn(tr('打开已有工程'), () => s.command('pick'), { icon: 'open', id: 'open' }),
     )}</div>
-    <div class="project-start panel">
+    <div class="project-start panel${starter ? ' with-target' : ''}">
       ${field(tr('工程名称'), s, 'newName', { local: true, placeholder: 'my_control' })}
       <div id="chosen-template" class="field"><span>${tr('已选模板')}</span><b>${icon('file', 16)}${esc(s.template)}</b></div>
+      ${starter}
       ${btn(tr('选择父目录并创建'), create, { icon: 'new', kind: 'primary', id: 'create', disabled: !selected })}
       <p>${selected?.requires_board ? tr('此模板需要实板验证外设，QEMU 仅支持 CPU 测试。') : tr('工程名以字母开头，可含数字和下划线。目标目录必须为空。')}</p>
     </div>
