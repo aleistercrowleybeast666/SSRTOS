@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -47,6 +48,17 @@ def check(cli):
         ask("port", "bad", "--help", expected="SS002")
         ask("new", "Demo", "--help", expected="SS003")
         assert not any(folder.iterdir())
+        ask("catalog", expected="SS001")
+        source = cli if cli.is_file() else cli.with_suffix(".exe")
+        # Outside the distribution the executable cannot fall back to
+        # the SDK on the machine where it was compiled.
+        cli = folder / source.name
+        shutil.copy2(source, cli)
+        env.pop("SSRTOS_SDK")
+        if not any((p / "arch/arm/entry.S").is_file() for p in folder.parents):
+            ask("catalog", expected="SS001")
+        env["SSRTOS_SDK"] = str(ROOT)
+        assert ask("catalog")["templates"]
         print("PASS", len(commands), "CLI command references, aliases, no project or SDK access")
 
 

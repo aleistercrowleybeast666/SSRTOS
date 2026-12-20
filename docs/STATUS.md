@@ -728,3 +728,7 @@ F407 诊断镜像在第 4 帧得到 0x8003d104，见 tests/acceptance/checkpoint
 ## R1-C3 · 按设备族和访问方式裁剪平台实现并复核实板持锁恢复
 
 F407、G474、H743 经 b814d41 持锁复测全部通过，第 4 帧等待分别为 7、8、7 tick，后续采样间各推进 20、20、22 帧，见 tests/acceptance/checkpoints/D6.json。当前平台编译添加显式配置和 SS447 复核。CLI、STM32 的 89 项单元测试、Clippy、五个重算摘要的改动反例、九个设备表及 SVC 反例通过。内核与移植层的独立静态检查 24 PASS，F103 Protected N/A，另有 37 个源码、类型和链接反例，见 tests/acceptance/checkpoints/static.json。新裁剪后实板和其余示例矩阵另记。
+
+## R1-E0 · 分开历史示例记录并移除 CLI 编译机回落
+
+历史 43 组模板按原校验口径保留，模板索引与新增功能分开核查。SDK 根目录只从 SSRTOS_SDK 或当前可执行文件的父目录解析。单独拷走 ss 可显示帮助，找不到工程根时 catalog 报 SS001。python tests/host/cli_help.py 覆盖 37 个命令和独立目录，全部通过。此变更在主目录一次交叉构建中被 SS453 检出，改用 80653ae 独立快照复测。

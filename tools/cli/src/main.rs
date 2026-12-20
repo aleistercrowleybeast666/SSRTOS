@@ -46,10 +46,8 @@ fn sdk() -> Fallible<PathBuf> {
                 .find(|p| p.join("arch/arm/entry.S").is_file())
                 .map(Path::to_path_buf)
         })
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."));
-    if !root.join("arch/arm/entry.S").is_file() {
-        return Err("SS001 set SSRTOS_SDK to the SDK root".into());
-    }
+        .filter(|p| p.join("arch/arm/entry.S").is_file())
+        .ok_or("SS001 set SSRTOS_SDK to the SDK root")?;
     Ok(root.canonicalize()?)
 }
 fn version(tool: &str) -> Option<String> {
