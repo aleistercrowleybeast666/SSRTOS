@@ -1,0 +1,191 @@
+//! Standalone, allocation-free port scaffold. Copy both Rust files out of
+//! .ss/port before editing. No boot vectors, MMIO or automatic registration.
+#![no_std]
+#![forbid(unsafe_code)]
+
+#[path = "required.rs"]
+pub mod required;
+use required::{BudgetClock, FaultHandling, Platform, PortError};
+
+#[derive(Clone, Copy)]
+pub struct TickPlan {
+    pub clock_hz: u32,
+    pub tick_hz: u32,
+    pub max_cycles: u32,
+}
+
+impl TickPlan {
+    /// The draft never assumes a clock, a timer width or a working board.
+    pub const UNCONFIGURED: Self = Self {
+        clock_hz: 0,
+        tick_hz: 0,
+        max_cycles: 0,
+    };
+
+    pub fn divider(self, observed_hz: u32) -> Result<u32, PortError> {
+        if self.tick_hz == 0
+            || self.clock_hz != observed_hz
+            || !observed_hz.is_multiple_of(self.tick_hz)
+        {
+            return Err(PortError::Clock);
+        }
+        let cycles = observed_hz / self.tick_hz;
+        if !(2..=self.max_cycles).contains(&cycles) {
+            return Err(PortError::Clock);
+        }
+        Ok(cycles)
+    }
+}
+
+/// The caller must keep interrupts masked until all startup checks succeed.
+/// A Standard target can use this entry without a budget clock or MPU.
+pub fn configure_tick(port: &mut impl Platform, plan: TickPlan) -> Result<(), PortError> {
+    let cycles = plan.divider(port.reset_clock_hz()?)?;
+    port.configure_tick(cycles)
+}
+
+/// Additional checks for the fixed-frequency, 32-bit compare adapter.
+/// The caller reserves this IRQ and rejects clock, sleep or DMA conflicts.
+/// Success returns the Meter unit. It grants no permission to dispatch.
+pub fn prepare_meter<P: BudgetClock + FaultHandling>(
+    port: &mut P,
+    irq: u16,
+    vector_count: u16,
+    tick_hz: u32,
+) -> Result<u32, PortError> {
+    if irq >= vector_count {
+        return Err(PortError::InvalidIrq);
+    }
+    if tick_hz == 0 {
+        return Err(PortError::Clock);
+    }
+    port.check_privilege_and_regions()?;
+    let frequency = port.prepare_counter(irq)?;
+    let unit = frequency / tick_hz;
+    if !frequency.is_multiple_of(tick_hz) || !(1..=1 << 24).contains(&unit) {
+        port.cancel_and_acknowledge()?;
+        return Err(PortError::Clock);
+    }
+    Ok(unit)
+}
+
+/// Sample once on dispatch. Save the returned start for Meter.charge at
+/// switch-out, even if the outgoing thread has already been deactivated.
+pub fn arm(port: &mut impl BudgetClock, grant: u32) -> Result<u32, PortError> {
+    if !(1..=i32::MAX as u32).contains(&grant) {
+        return Err(PortError::InvalidInterval);
+    }
+    let start = port.sample();
+    if let Err(error) = port.arm_or_pend(start.wrapping_add(grant)) {
+        port.cancel_and_acknowledge()?;
+        return Err(error);
+    }
+    Ok(start)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clock_is_exact_and_in_range() {
+        let plan = TickPlan {
+            clock_hz: 16_000_000,
+            tick_hz: 1000,
+            max_cycles: 1 << 24,
+        };
+        assert_eq!(plan.divider(16_000_000), Ok(16_000));
+        assert_eq!(plan.divider(8_000_000), Err(PortError::Clock));
+        assert_eq!(TickPlan::UNCONFIGURED.divider(0), Err(PortError::Clock));
+        for invalid in [
+            TickPlan { tick_hz: 3, ..plan },
+            TickPlan {
+                tick_hz: plan.clock_hz,
+                ..plan
+            },
+            TickPlan {
+                max_cycles: 15_999,
+                ..plan
+            },
+        ] {
+            assert_eq!(invalid.divider(plan.clock_hz), Err(PortError::Clock));
+        }
+    }
+
+    struct Fake {
+        deadline: Option<u32>,
+        isolated: bool,
+        write_error: bool,
+        hz: u32,
+    }
+
+    impl BudgetClock for Fake {
+        fn prepare_counter(&mut self, _: u16) -> Result<u32, PortError> {
+            Ok(self.hz)
+        }
+        fn sample(&self) -> u32 {
+            u32::MAX - 3
+        }
+        fn arm_or_pend(&mut self, deadline: u32) -> Result<(), PortError> {
+            self.deadline = Some(deadline);
+            if self.write_error {
+                Err(PortError::Hardware)
+            } else {
+                Ok(())
+            }
+        }
+        fn cancel_and_acknowledge(&mut self) -> Result<(), PortError> {
+            self.deadline = None;
+            Ok(())
+        }
+    }
+
+    impl FaultHandling for Fake {
+        fn check_privilege_and_regions(&self) -> Result<(), PortError> {
+            if self.isolated {
+                Ok(())
+            } else {
+                Err(PortError::Unsupported)
+            }
+        }
+        fn capture_checked(&mut self, _: usize, _: u32) -> Result<(), PortError> {
+            Err(PortError::Unsupported)
+        }
+        fn quarantine(&mut self, _: u16) -> Result<(), PortError> {
+            Err(PortError::Unsupported)
+        }
+    }
+
+    #[test]
+    fn isolation_and_compare_fail_closed() {
+        let mut port = Fake {
+            deadline: None,
+            isolated: false,
+            write_error: false,
+            hz: 16_000_000,
+        };
+        assert_eq!(
+            prepare_meter(&mut port, 50, 50, 1000),
+            Err(PortError::InvalidIrq)
+        );
+        assert_eq!(
+            prepare_meter(&mut port, 50, 82, 1000),
+            Err(PortError::Unsupported)
+        );
+        port.isolated = true;
+        assert_eq!(prepare_meter(&mut port, 50, 82, 0), Err(PortError::Clock));
+        assert_eq!(prepare_meter(&mut port, 50, 82, 3), Err(PortError::Clock));
+        assert_eq!(prepare_meter(&mut port, 50, 82, 1000), Ok(16_000));
+        for grant in [0, 0x8000_0000] {
+            assert_eq!(arm(&mut port, grant), Err(PortError::InvalidInterval));
+            assert_eq!(port.deadline, None);
+        }
+        assert_eq!(arm(&mut port, 5), Ok(u32::MAX - 3));
+        assert_eq!(port.deadline, Some(1));
+        port.cancel_and_acknowledge().unwrap();
+        assert_eq!(port.deadline, None);
+        port.write_error = true;
+        assert_eq!(arm(&mut port, 5), Err(PortError::Hardware));
+        assert_eq!(port.deadline, None);
+    }
+}

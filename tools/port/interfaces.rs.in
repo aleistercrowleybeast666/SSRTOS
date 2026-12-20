@@ -1,8 +1,17 @@
-//! Copy the required contracts into the new platform module.
-//! This checklist is never linked to firmware by the generator.
-#![no_std]
+//! Architecture, chip and board contracts used by minimal.rs. No default
+//! success paths. The parent crate supplies no_std and the reviewed adapter.
 
-pub enum PortError { Unsupported, BadAddress, Busy, Timeout, Hardware }
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PortError {
+    Unsupported,
+    BadAddress,
+    Busy,
+    Timeout,
+    Hardware,
+    Clock,
+    InvalidIrq,
+    InvalidInterval,
+}
 
 /// Implement in privileged boot code before scheduling. No allocation or
 /// blocking waits. Any error prevents the first dispatch.
@@ -25,6 +34,34 @@ pub trait Architecture {
     fn request_context_switch(&self);
     fn load_protection(&mut self, application: u16) -> Result<(), PortError>;
     fn signal_core(&self, core: u16) -> Result<(), PortError>;
+}
+
+/// Shared-state updates must be atomic with respect to all participating
+/// agents. A local interrupt mask cannot serialize another CPU or a DMA engine.
+pub trait Ordering {
+    fn publish_writes(&self);
+    fn acquire_reads(&self);
+    fn sync_instruction_stream(&self);
+}
+
+/// Separate from Platform so a Standard port needs no dummy compare clock.
+/// Configure a non-stopping 32-bit up-counter before allowing dispatch.
+/// Read back the effective frequency and prevent the application from
+/// reprogramming this resource. Leave compare and IRQ disabled on failure.
+/// An already passed deadline must pend now.
+pub trait BudgetClock {
+    fn prepare_counter(&mut self, irq: u16) -> Result<u32, PortError>;
+    fn sample(&self) -> u32;
+    fn arm_or_pend(&mut self, deadline: u32) -> Result<(), PortError>;
+    fn cancel_and_acknowledge(&mut self) -> Result<(), PortError>;
+}
+
+/// Reject untrusted or incomplete frames before any stack read. Recovery
+/// requires fault containment, DMA quiescence and cleanup of shared state.
+pub trait FaultHandling {
+    fn check_privilege_and_regions(&self) -> Result<(), PortError>;
+    fn capture_checked(&mut self, sp: usize, cause: u32) -> Result<(), PortError>;
+    fn quarantine(&mut self, application: u16) -> Result<(), PortError>;
 }
 
 /// Run only in a controlled integration test, including failure cases.

@@ -1,35 +1,104 @@
-# 移植契约
+# 移植指南
 
-1. 更换 PCB 时确认封装、时钟、引脚、引脚冲突、外部设备和测试负载。
-2. 同系列 MCU 核对内存、IRQ、勘误和外设实例，不能只替换名称。
-3. 新系列按 IP 类型实现 PLATFORM，再接通现有 ARCH。
-4. 新架构实现中断入口、初始现场、上下文保存、异常返回和特权机制，独立验证。
+先区分工作范围，再选择一块没有接入危险负载的板。先用内部时钟、调试口、一个线程和零活动引脚验证最小系统。每次只增加一类硬件，保留能回到上一状态的配置与镜像。本文使用 Cortex-M 作为参考实现，移植契约本身不要求特定指令集。
 
-|操作|输入与结果|约束|验证|
+|变更|向导级别|优先检查|需要重新确认|
 |---|---|---|---|
-|构造上下文|入口、对齐栈、退出陷阱到初始 SP|仅启动或安全重启时，检查边界|寄存器回读、栈哨兵|
-|切换|旧 SP 和异常返回状态到新 SP|不可阻塞，最低优先级，保存所有非易失寄存器|抢占、嵌套及 FPU 压力|
-|临界区|保存和恢复中断屏蔽值|支持嵌套，不能恢复到错误级别|并发唤醒|
-|计时|单调经过量及下一绝对事件|最大间隔小于半周期，不能丢失溢出|回绕、超时、预算|
-|保护|应用分区和权限到寄存器|特权态配置，切换前同步，非法配置拒绝|未授权读写及执行|
-|故障|异常号、现场及状态到记录|不可信栈需先验界，不能安全恢复时扩大隔离|故障注入|
+|同料号换板|pcb|工程的 hardware.toml、原理图、供电和复位|封装、复用、外设实际连线、上电输出和调试保留脚|
+|同系列换料号|part|tools/config/src/chip.rs、platform/database|可用容量、IRQ 表、DMA 路由和勘误|
+|新 MCU 系列|family|platform、tools/config、tools/cli、tools/verify|复位时钟、存储域、中断、设备 IP、启动链接与镜像独立复核|
+|新 CPU|arch|arch、汇编入口、ABI 和工具链|现场、特权、异常、访存顺序和计时原语|
 
-平台限制必须由构建器拒绝或在开发证据中显式列出。不提供默认成功的替代驱动。
+通用调度与计费状态在 kernel 中，CPU 异常入口放在 arch。片内控制器放在 platform，板上连线归工程配置，板外设备由对应应用或驱动维护。新板无需为了 GPIO 复用更改调度器。平台维护者记录芯片修订和已知问题，说明哪些型号或功能要禁用。设备协议、业务逻辑、任务时限和整机环境验证由集成方负责。
 
-## 移植向导
+## 从已有平台开始
+
+在仓库根目录使用已配置的 [Windows 工具环境](WINDOWS.md)。以下 PowerShell 命令不连接硬件。每次运行会生成一个新目录。
 
 ```powershell
-ss port new D:\Work\control_board --mcu STM32F407VGT6 --level pcb
-ss port inspect D:\Work\control_board
-ss port generate D:\Work\control_board
-ss port check D:\Work\control_board --svd D:\DevicePack\chip.svd
-ss port test D:\Work\control_board
-ss port report D:\Work\control_board
+. .\scripts\env.ps1
+cargo build --locked --offline -p ss-cli -p ss-verify
+$ss = (Resolve-Path .\target\debug\ss.exe).Path
+$dir = Join-Path $env:TEMP ("ss-board-" + [guid]::NewGuid())
+& $ss port new $dir --mcu STM32F407VET6 --level pcb
+$plan = & $ss port inspect $dir --json | ConvertFrom-Json
+$plan.data.capabilities.checks
+$plan.data.port_impact
+& $ss port check $dir
+& $ss build $dir
+& $ss verify $dir
+& $ss port test $dir
+& $ss port report $dir
 ```
 
-选择 pcb、part、family 或 arch。new 要求空目录，使用无外部引脚的参考配置。未知芯片只能生成带零容量的移植草案，check 和 build 都拒绝。inspect 展示当前芯片、驱动子集、复用候选和检查缺口。generate 在 .ss/port 下生成 required.rs 接口契约、inspection.json 与 checklist.md。模板只有 trait 声明，不能作为已实现的驱动链接到固件。
+- new 创建无活动外设的参考工程和 .ss/port 下的核对单。已有工程从 inspect 开始。修改前先查看 hardware.toml 的料号、封装、复位时钟及可分配区域。system.toml 选择 Standard 或 Protected。
+- inspect 读取当前稿。check 要求工程通过配置检查和当前适配能力检查。可在两条命令末尾加上 `--svd D:\DevicePack\chip.svd`。使用 SVD 后，后续检查与生成传入同一文件，便于比较。
+- generate 显式更新 .ss/port 下的参考快照、模板和复查清单。先保存待复核差异，再运行 `& $ss port generate $dir`。此操作会替换旧的生成目录。手写代码应放到生成目录外。
+- build 与 verify 针对目标制品。test 在有代理的目标上调用本机 QEMU。默认观察首次分派、应用入口和三次 SysTick，自测工程按自己的终止条件判定。report 分列固件和模拟器记录。缺少其中一项时保留该项的原因。
 
-SVD 可选。读取本地 UTF-8 的设备名称、外设基地址和中断清单，比较配置中已选实例与 IRQ。当前不展开派生寄存器、别名或数组，也不会由 SVD 推断 PCB 连线。含外部定义的文件拒绝。check 仅证明静态约束通过。test 在支持的模拟芯片上启动普通项目，利用本地 GDB 观察首次分派、至少一个应用入口和之后三个 SysTick。它不证明所有线程健康，也不证明外设或实时时序。report 分开显示真实构建与模拟构建的证据可用性。
+## 从未知处理器开始
+
+先用占位料号生成草案。若尚不清楚 MCU，使用独立名称，避免意外继承某款已支持芯片的寄存器地址。
+
+```powershell
+$draft = Join-Path $env:TEMP ("ss-port-" + [guid]::NewGuid())
+$created = & $ss port new $draft --mcu Future32 --level arch --json | ConvertFrom-Json
+$created.data.inspection.missing
+$folder = $created.data.output
+rustc --edition=2021 -Dwarnings --test "$folder\minimal.rs" -o "$draft\template.exe"
+& "$draft\template.exe"
+rustc --edition=2021 -Dwarnings --crate-type=lib --target thumbv7em-none-eabihf "$folder\minimal.rs" -o "$draft\template.rlib"
+```
+
+最后一条要求预装对应的 Rust target，只检查无标准库的编译。生成的 required.rs 给出 CPU、芯片、时序和板级接口。minimal.rs 给出分频检查、实际时钟读回、比较计时器准备和回绕截止时刻示例。示例中的 Fake 只在主机测试中编译。未配置的 TickPlan 拒绝启动。两个文件都不会自动链接到固件。模板禁止 unsafe，实际寄存器访问及上下文汇编由单独的底层适配包提供。
+
+对于上面的草案，预期 Flash、RAM 和时钟为零，capabilities.supports 的两个值为空，静态状态 FAIL。`ss port check` 和 `ss build` 返回 SS202。登记前不能从草案烧录。按以下顺序接入真实实现。
+
+1. 持有器件资料、勘误表和板级原理图后，给出精确料号、指令集、浮点 ABI、可用的物理内存区及寄存器复位值。登记 tools/config/src/chip.rs，映射到 tools/cli/src/port/capabilities.rs 中经审查的适配器。未知能力保持空值，缺失项保持禁用。改写 hardware.toml 的 external 注解、SVD 或快照不会授予能力。
+2. 在独立平台目录实现复位、时钟、中断应答和存储器配置。先只实现 Standard 所需的路径。掩蔽普通中断后读回时钟，验证分频，初始化向量与栈，确认首帧可恢复，再允许分派。可选的远端核、DMA 或保护接口缺失时返回 Unsupported 或不可达。启动路径任一步失败都保持安全状态。
+3. 同一 CPU 优先复用 arch 中的入口与切换。新 CPU 按下表逐项实现。核对 tools/cli/src/build.rs、编译目标、链接文件、ABI、向量表及 tools/verify 中独立读取 ELF 的规则。失配时补负例。SSRTOS 的例程不会为未知平台推断异常格式。
+4. 加入片内外设实例时更新 platform/database、tools/config/src/hardware.rs 和对应驱动。先配置 init = 0 核对路由，再逐个启用。每次检查实际占用、失败返回、无阻塞期限和异常退出时的资源回收。
+5. 需要 Protected 时，先实现硬件特权、隔离、可恢复异常和独占比较源。保持原有静态资源、权限、时间窗口、编译、Lean、增量与最终镜像检查。按[时间保护](TIME_PROTECTION.md) 重新验证该平台的计时假设和中断延迟。缺少必需项时拒绝该配置。能力有限的平台可显式选用支持的 Standard 子集。
+
+|能力|适配约束|应当运行的正例和反例|
+|---|---|---|
+|上下文切换|定义栈对齐、初帧、入口参数、退出陷阱、保存集和异常返回方式|首帧、切换、嵌套抢占、浮点现场、栈边界、非法帧|
+|中断及临界区|保存并恢复进入时的屏蔽值，规定嵌套次序，列出无法屏蔽的来源|嵌套退出不提前开中断，临界区内并发唤醒，测量最长屏蔽区间|
+|原子性及顺序|说明谁能修改每项共享状态，区分普通内存、外设寄存器及指令同步|抢占下更新、发布后读取、屏障与重排审查。局部关中断仅能约束本核|
+|高精度计时|记录单位、位宽、采样界限、睡眠与变频约束。比较值写入时若截止已过须立即挂起|零授权、回绕、切换碎片、双重扣费、超限停机、唤醒和频率异常|
+|内存和特权|每次切换前装载分区，完成必要同步，再以受限权限返回|合法首尾字节、越界、跨区、只读写入、禁止执行、非法系统调用指针|
+|缓存和 DMA|声明总线可达性、缓冲区独占、行对齐及清理顺序|不可达地址、邻接缓冲区、超时、取消、故障时仍在途的事务|
+|异常和恢复|先校验不可信栈范围再读现场，先隔离再撤销设备访问。无法证明停止时保留隔离|应用故障后健康任务持续前进，失效现场、重复重启、内核故障安全停机|
+
+## 读取自检和增量结果
+
+向导和自动化读取 `--json` 输出的 ok 与 data，错误时保留 code 和诊断。new、generate 的检查结果在 data.inspection 下，其他操作在 data 下。配置无效时可先用 inspect 读取 diagnostic，修复后重新运行 check。不要只依据进程退出码判断实板能力。
+
+|字段|判读方法|
+|---|---|
+|capabilities.scope|board_plan 是目标配置，cpu_reference 是 CPU 模型，experimental 为既有非 Cortex-M 实验配置，draft 为未知目标|
+|capabilities.supports|静态平台支持范围。true 只表示适配器已登记，false 表示不支持，null 表示未知|
+|capabilities.checks|每项列 supported、required、active、status 和 source。active 指校验过的目标配置计划启用该路径，寄存器状态需另行读回|
+|capabilities.status|PASS 表示本配置需要的静态适配项通过，FAIL 表示已知不匹配，UNKNOWN 表示所需资料不足，N/A 表示本范围不适用|
+|capabilities.active_devices|只列出配置校验后 init = 1 的设备。停用的声明仍可能占用引脚和 IRQ|
+|capabilities.budget_timer|使用与配置器相同的计时器表。可选硬件存在时仍需看 active。物理 F407、G474、H743 的 Protected 计划独占 TIM5 CH1 和 IRQ 50，Standard 不占用|
+|hardware_status 与 execution|缺少匹配的实板记录时保留 UNKNOWN。port test 成功只产生 simulation 范围的结果，实物计时器与实板在该次运行中均为 N/A|
+|port_impact|对照上次生成的 capabilities.json，列出变化的输入域和建议复查项目。首次检查、快照损坏、目标变化或适配契约变化都提示全面复查|
+
+SVD 只解析本地 UTF-8 设备名称、外设基地址和中断清单。核对已选实例和配置的 IRQ，Protected 还核对独占计时器。派生寄存器、别名、数组、寄存器语义及实际连线需人工确认。SS631 表示资料被拒绝，SS632 表示实例或 IRQ 有差异。SS633 表示静态适配缺项，SS634 提醒检查期间配置发生变化。
+
+port_impact 只比较目标、板级、时钟、内存、设备、system.toml 及向导契约。摘要用于发现误改。每次重新从配置和 SDK 表推导当前能力。源码、工具链、应用二进制和实际台架的变化还需独立检查。运行 `ss impact`、`ss build` 和 `ss verify` 复核制品依赖及差异。相同 CPU 的不同 MCU 应分别保存基线。
+
+### 开发者与自动化回归
+
+```powershell
+python tests/host/port_contract.py --cross --qemu
+python tests/acceptance/meter_model.py
+```
+
+第一条在临时目录核对四个 MCU、未知草案、模板、SVD、实际启用的外设和增量范围。可省略 --cross 跳过 M3、M4/M7 的模板交叉编译，省略 --qemu 跳过 Standard 和 Protected 的代理试验。第二条检查计费数学模型并与 Rust 重放相同输入。两条都不操作开发板。
+
+真实板上先记录完整料号、板号、供电、调试探针、固件与配置摘要，确认功率输出隔离后按[台架流程](../tests/hardware/README.md)执行。记录每项判据、观测值、未接线设备和未覆盖路径。内部回环与外部链路单列，实测最大耗时和经论证的上界单列。
 
 ## IOC 导入
 
@@ -66,7 +135,7 @@ F103 的 SPI1、I²C、双串口和 ADC1 见 [F103 外设表及测试边界](F10
 
 ## STM32G474RET6 与 STM32G474RCT6 · LQFP64
 
-[ST 数据手册 DS12288](https://www.st.com/resource/en/datasheet/stm32g474re.pdf) 和 [G474 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-g4/blob/master/Include/stm32g474xx.h) 对应 Cortex-M4F，102 个外部向量槽，HSI16，RE 和 RC 的 Flash 上限分别为 512 和 256 KiB。三板隔离台架只使用前 128 KiB。RAM 只分配 SRAM1 和 SRAM2 的连续 96 KiB。另有 32 KiB CCM 及别名，当前链接脚本不分配，未把别名重复计入空闲容量。复用 F407 的 ARMv7E-M 异常、浮点现场、权限和静态分区机制。支持 Standard 和 [Protected 开发构建](PROTECTED.md)。QEMU 使用 F405 作为 M4F 代理，无法运行 G474 特有外设。
+[ST 数据手册 DS12288](https://www.st.com/resource/en/datasheet/stm32g474re.pdf) 和 [G474 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-g4/blob/master/Include/stm32g474xx.h) 对应 Cortex-M4F，102 个外部向量槽，HSI16，RE 和 RC 的 Flash 上限分别为 512 和 256 KiB。三板隔离台架只使用前 128 KiB。RAM 只分配 SRAM1 和 SRAM2 的连续 96 KiB。另有 32 KiB CCM 及别名，当前链接脚本不分配，未把别名重复计入空闲容量。复用 F407 的 ARMv7E-M 异常、浮点现场、权限和静态分区机制。支持 Standard 和 [Protected](PROTECTED.md)。QEMU 使用 F405 作为 M4F 代理，无法运行 G474 特有外设。
 
 * examples/g474 无活动引脚，tests/simulation/g474 使用 256 轮抢占及通知检查。tests/hardware/g474 配置 PA0 模拟输入、PA2/PA3 串口、无引脚的 TIM1 和内部 FDCAN 回环。需要明确核对供电、参考电压、PA0 电压和串口连接。
 * USART2 采用新式 ISR、RDR、TDR，DMA1 通道 1 对应 DMAMUX1 通道 0，使用 [ST 定义的请求号 27](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Inc/stm32g4xx_hal_dma.h)。传输源为内核中最多 64 字节的专用 SRAM 缓冲区，IRQ 11。此组合不支持 Tickless。
@@ -76,7 +145,7 @@ F103 的 SPI1、I²C、双串口和 ADC1 见 [F103 外设表及测试边界](F10
 
 ## STM32H743ZIT6 · LQFP144
 
-使用 [ST 数据手册 DS12110 §3.3.2](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=26) 中 H743 的容量与 [H743 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h)。不能将同一数据手册中 H742 的 SRAM 规格套用到 H743。冷复位 HSI64，参考配置不改 SYSCLK 和 APB 分频。编译目标为 Cortex-M7、fpv5-d16、硬浮点、150 个外部向量槽，向量表按 1024 字节对齐。支持 Standard 和 [Protected 开发构建](PROTECTED.md)。参考配置不依赖外部晶振。
+使用 [ST 数据手册 DS12110 §3.3.2](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=26) 中 H743 的容量与 [H743 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h)。不能将同一数据手册中 H742 的 SRAM 规格套用到 H743。冷复位 HSI64，参考配置不改 SYSCLK 和 APB 分频。编译目标为 Cortex-M7、fpv5-d16、硬浮点、150 个外部向量槽，向量表按 1024 字节对齐。支持 Standard 和 [Protected](PROTECTED.md)。参考配置不依赖外部晶振。
 
 |内存|基址|容量|用途|
 |---|---|---:|---|
@@ -123,7 +192,11 @@ Get-Content .ss/port/sdram.json
 
 [无堆初始化顺序与控制器接口](../platform/stm32/src/sdram.rs) 可供编写板级适配器时使用。适配器需要实现供电和复位前提、FMC 时钟和引脚、寄存器掩码、带超时的命令完成判断及可靠延时等。完成控制器初始化后还要验证地址线、数据线、刷新保持、高温、缓存属性、DMA 并发和系统复位。SDK 默认不调用板外初始化，不猜测封装布线，不创建 MPU 授权，不分配链接空间。工具输出始终列出 linked_bytes 为 0。试算仅支持一个器件，不能叠加两份独立试算配置双 Bank。
 
-## ESP32-C3 实验裸机
+## 既有实验平台
+
+以下资料保留既有非 Cortex-M 实验配置和复现实验入口。本轮平台验收只覆盖前文所述的 Cortex-M 范围。
+
+### ESP32-C3 实验裸机
 
 ```powershell
 . .\scripts\env.ps1
@@ -145,7 +218,7 @@ Windows x64 默认使用 D:\Tools\Environment\Espressif。设置 SS_TOOLS 可替
 - 校验器逐项解码 32 个入口跳转、ELF 程序头、线程表和稀疏 HEX。HEX 为 RAM 装载地址。BIN 为 [Espressif ROM 格式](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/firmware-image-format.html)，含两段、校验字节、摘要。两个段的内容必须逐字节等于 ELF。报告分别计算 ROM 文件、IRAM 和 DRAM。摘要只检测一致性。
 - 仿真先直接加载 ELF，再经芯片模型的 ROM 从临时 2 MiB Flash 模型加载 BIN。测试程序需在 SS_SIMULATION 条件下调用 ss_arch_simulation_end。两份 UART0 输出分别存入 .ss/simulation/qemu-ram.log 和 qemu-rom.log。普通构建不会通过 UART 写诊断，未接管无线、看门狗、eFuse 或板级电源。测试结束后终止本工具启动的仿真子进程。固件文件不能直接作为通用量产镜像。实板烧录、监控和调试命令拒绝实验机型。
 
-## ESP32-S3 实验裸机
+### ESP32-S3 实验裸机
 
 ```powershell
 . .\scripts\env.ps1

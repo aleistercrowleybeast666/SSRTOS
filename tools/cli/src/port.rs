@@ -1,5 +1,8 @@
 //! Offline reference-port wizard. Unknown parts can be inventoried and
 //! scaffolded but cannot become buildable by passing an inspection.
+mod capabilities;
+mod review;
+
 use crate::{
     args::Args,
     build::{text, write_json},
@@ -11,6 +14,7 @@ use ss_config::{chip, hardware, Hardware};
 use std::{fs, path::Path, process::Command};
 
 const CONTRACT: &str = include_str!("../../port/interfaces.rs.in");
+const TEMPLATE: &str = include_str!("../../port/minimal.rs.in");
 fn read_svd(root: &Path, path: &str) -> Fallible<Value> {
     let source = Path::new(path).canonicalize()?;
     let result = Command::new("python")
@@ -29,6 +33,20 @@ fn read_svd(root: &Path, path: &str) -> Fallible<Value> {
     v["sha256"] = crate::inputs::sha(&source)?.into();
     Ok(v)
 }
+fn compare_irq(data: &Value, name: &str, irq: Option<u16>, differences: &mut Vec<String>) {
+    let reference = &data["peripherals"][name];
+    if reference.is_null() {
+        differences.push(format!("{name} missing from SVD (check aliases)"));
+    } else if let Some(irq) = irq {
+        if !reference["interrupts"]
+            .as_object()
+            .is_some_and(|v| v.values().any(|v| v.as_u64() == Some(irq.into())))
+        {
+            differences.push(format!("{name} IRQ {irq} does not match SVD"));
+        }
+    }
+}
+
 fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
     let raw = Text::read(dir)?;
     let hw: Hardware = toml::from_str(&raw.hardware)?;
@@ -71,8 +89,8 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
         if !c.mpu {
             missing.push("MPU isolation unavailable".into())
         }
-        if !c.protected {
-            missing.push("Protected exception, MPU or budget timer support unavailable".into())
+        if !c.protected || c.budget_timer().is_none() {
+            missing.push("No privileged budget compare adapter for physical Protected".into())
         }
         if c.simulation.is_none() {
             missing.push("no applicable CPU simulator".into())
@@ -112,32 +130,66 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
     let description = svd.map(|s| read_svd(root, s)).transpose()?;
     if let Some(data) = &description {
         for device in &hw.devices {
-            let reference = &data["peripherals"][&device.name];
-            if reference.is_null() {
-                differences.push(format!("{} missing from SVD (check aliases)", device.name));
-            } else if let Some(irq) = device.irq {
-                if !reference["interrupts"]
-                    .as_object()
-                    .is_some_and(|v| v.values().any(|v| v.as_u64() == Some(irq.into())))
-                {
-                    differences.push(format!("{} IRQ {irq} does not match SVD", device.name))
-                }
+            compare_irq(data, &device.name, device.irq, &mut differences);
+        }
+        if parsed
+            .as_ref()
+            .is_ok_and(|p| p.system.mode == ss_config::Mode::Protected)
+        {
+            if let Some((name, irq)) = chip.and_then(chip::Chip::budget_timer) {
+                compare_irq(data, name, Some(irq), &mut differences);
             }
         }
     }
+    let capabilities = capabilities::describe(
+        &hw,
+        &raw.system,
+        parsed.as_ref().ok(),
+        description.as_ref(),
+        &differences,
+    );
+    let review = review::compare(dir, &capabilities);
     Ok(
         json!({"part":hw.mcu,"level":level,"board":hw.board,"profile":chip,"database":db,"memory":chip.map(|c|c.banks()),
         "sdram":sdram,"candidates":candidates,"missing":missing,"hardware_status":"UNKNOWN",
+        "revision":raw.revision(),"capabilities":capabilities,"port_impact":review,
         "configuration_valid":parsed.is_ok(),"diagnostic":parsed.err(),"svd":description,"differences":differences,
         "requires_bench":["exact order code, package, flash and errata","power, SWD and reset clock","alternate functions and safe output state",
         "interrupt nesting and context register integrity","DMA domain and cache maintenance","fault recovery and deadline measurements"]}),
     )
 }
+fn check_revision(dir: &Path, report: &Value) -> Fallible<()> {
+    if Text::read(dir)?.revision() != report["revision"] {
+        return Err("SS634 port configuration changed during inspection".into());
+    }
+    Ok(())
+}
+
 fn generate(dir: &Path, report: &Value) -> Fallible<Value> {
     let _guard = output::lock(dir)?;
+    check_revision(dir, report)?;
     let (pending, dest) = output::prepare(dir, "port")?;
     let mut md =
-        String::from("# SSRTOS 移植核对单\n\n仅用于工程检查。实板及正式 Protected 未验证。\n");
+        String::from("# SSRTOS 移植核对单\n\n仅核对当前静态设计。实板观察须另行绑定配置和镜像。\n");
+    md += "\n## 适配能力\n\n|能力|已实现|本配置需要|计划启用|静态检查|\n|---|---|---|---|---|\n";
+    for (name, item) in report["capabilities"]["checks"].as_object().unwrap() {
+        let flag = |key: &str| match item[key].as_bool() {
+            Some(true) => "是",
+            Some(false) => "否",
+            None => "未知",
+        };
+        md += &format!(
+            "|{name}|{}|{}|{}|{}|\n",
+            flag("supported"),
+            flag("required"),
+            flag("active"),
+            item["status"].as_str().unwrap()
+        );
+    }
+    md += "\n## 本次建议复查\n\n";
+    for test in report["port_impact"]["repeat"].as_array().unwrap() {
+        md += &format!("- [ ] {}\n", test.as_str().unwrap());
+    }
     for (title, key) in [
         ("可复用模块", "candidates"),
         ("适配缺口", "missing"),
@@ -160,6 +212,8 @@ fn generate(dir: &Path, report: &Value) -> Fallible<Value> {
     }
     fs::write(pending.join("checklist.md"), md)?;
     fs::write(pending.join("required.rs"), CONTRACT)?;
+    fs::write(pending.join("minimal.rs"), TEMPLATE)?;
+    write_json(&pending.join("capabilities.json"), &report["capabilities"])?;
     write_json(&pending.join("inspection.json"), report)?;
     output::publish(&pending, &dest)?;
     Ok(json!({"output":text(&dest),"inspection":report,"implements_drivers":false}))
@@ -216,13 +270,23 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
     let inspection = inspect(root, &dir, None)?;
     generate(&dir, &inspection)
 }
+fn simulation_scope(result: &Value) -> Value {
+    let status = result["verification"]["checks"]
+        .as_array()
+        .and_then(|checks| checks.iter().find(|c| c["id"] == "simulation"))
+        .and_then(|check| check["status"].as_str())
+        .unwrap_or("UNKNOWN");
+    json!({"scope":"simulation","status":status,"physical_timer":"N/A","physical_board":"N/A"})
+}
+
 pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     let (action, list) = list.split_first().ok_or("SS003 missing port operation")?;
     let action = action.as_str();
     let args = match action {
         "new" => return new(root, Args::parse(list, &[], &["--mcu", "--level"], 1, 1)?),
-        "inspect" | "generate" | "check" | "report" => Args::parse(list, &[], &["--svd"], 0, 1)?,
-        "test" => Args::parse(list, &[], &["--svd"], 0, 1)?,
+        "inspect" | "generate" | "check" | "report" | "test" => {
+            Args::parse(list, &[], &["--svd"], 0, 1)?
+        }
         _ => return Err("SS003 unknown port operation".into()),
     };
     let dir = args.dir().canonicalize()?;
@@ -231,14 +295,25 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         "generate" => return generate(&dir, &report),
         "check" | "test" => {
             Project::read(&dir)?;
+            check_revision(&dir, &report)?;
             if report["differences"]
                 .as_array()
                 .is_some_and(|v| !v.is_empty())
             {
                 return Err(format!("SS632 SVD review required: {}", report["differences"]).into());
             }
+            if !matches!(
+                report["capabilities"]["status"].as_str(),
+                Some("PASS" | "N/A")
+            ) {
+                return Err(
+                    "SS633 active target lacks a required capability, see ss port inspect".into(),
+                );
+            }
             if action == "test" {
                 report["simulation"] = firmware(root, &dir, "test")?;
+                check_revision(&dir, &report)?;
+                report["execution"] = simulation_scope(&report["simulation"]);
             }
         }
         "report" => {
@@ -248,6 +323,8 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
                     Err(e) => json!({"available":false,"reason":e.to_string()}),
                 };
             }
+            report["execution"] = simulation_scope(&report["simulation"]);
+            check_revision(&dir, &report)?;
         }
         _ => (),
     }
