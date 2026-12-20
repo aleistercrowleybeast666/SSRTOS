@@ -97,6 +97,16 @@ async function suite() {
     manifest.positionAt(manifest.getText().indexOf('spi') + 3),
   )
   assert(manifestOptions.items.some((item) => item.label === 'spi_transfer_word'))
+  const interfaces = await vscode.commands.executeCommand(
+    'vscode.executeCompletionItemProvider',
+    manifest.uri,
+    manifest.positionAt(manifest.getText().indexOf('spi')),
+  )
+  for (const key of ['spi_start', 'i2c_start', 'uart_read_try'])
+    assert(
+      interfaces.items.some((item) => item.label === key),
+      key,
+    )
   const manifestDocs = await vscode.commands.executeCommand(
     'vscode.executeHoverProvider',
     manifest.uri,
@@ -129,6 +139,8 @@ async function suite() {
       'fn timer() { let _ = HANDLE_TIM1.timer_run(true); }',
       'fn message() { let _ = ss::comm::Block::acquire(0); }',
       'fn serial() { let _ = HANDLE_USART2.send_byte(1); }',
+      'fn stepped() { let _ = HANDLE_SPI1.spi_start; let _ = HANDLE_I2C2.i2c_start; }',
+      'fn payload() { let _ = ss::driver::DriverPacket::bytes; }',
       'fn unknown() { let _ = HANDLE_MISSING.timer_run(false); }',
       'fn heap() { let _ = ss::dynamic::Allocation::allocate(4); }',
       'fn grant() { let _ = HANDLE_USART2.check(1, 0, 0); }',
@@ -187,14 +199,27 @@ async function suite() {
     )
     return batch.items.filter((i) => i.detail?.startsWith('pub fn '))
   }
+  assert((await docsAt(rust, 'ss::driver::DriverPacket::bytes')).includes('64'))
+  for (const [name, wanted, excluded] of [
+    ['SPI1', 'spi_start', 'i2c_start'],
+    ['I2C2', 'i2c_start', 'spi_start'],
+  ]) {
+    const names = (await suggestions('HANDLE_' + name + '.')).map((x) => x.label)
+    assert(
+      [wanted, 'bus_cancel', 'bus_poll_try'].every((value) => names.includes(value)),
+      JSON.stringify(names),
+    )
+    assert(!names.includes(excluded) && !names.includes('uart_read_try'), JSON.stringify(names))
+  }
   const methods = await suggestions('HANDLE_TIM1.timer_')
   const runItem = methods.find((i) => i.label === 'timer_run')
   assert(runItem && runItem.detail.includes('running: bool'), JSON.stringify(methods))
   assert.equal(rust.getText(runItem.range.replacing ?? runItem.range), 'timer_')
   const serial = await suggestions('HANDLE_USART2.')
   assert(
-    ['send_byte', 'transmit_async', 'check'].every((name) => serial.some((i) => i.label === name)) &&
-      !serial.some((i) => i.label.startsWith('timer')),
+    ['send_byte', 'transmit_async', 'uart_read_try', 'check'].every((name) =>
+      serial.some((i) => i.label === name),
+    ) && !serial.some((i) => i.label.startsWith('timer') || i.label.startsWith('bus_')),
     JSON.stringify(serial),
   )
   assert(

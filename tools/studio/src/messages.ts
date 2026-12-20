@@ -350,6 +350,19 @@ export const en = {
   其他实例已占用: 'In use by another device',
   '，内部比较模式不连接引脚': ', internal compare uses no pins',
   启动时初始化: 'Initialize at boot',
+  分步总线和串口接收中断: 'Stepped buses and UART RX interrupts',
+  分步传输: 'Stepped transfers',
+  '需启用周期节拍和设备权限检查。Protected 强制使用分步传输。':
+    'Requires periodic ticks and device permission checks. Protected requires stepped transfers.',
+  '恢复 I2C 总线': 'I2C bus recovery',
+  '使用 GPIO 脉冲恢复总线，与分步传输互斥。':
+    'Bus recovery pulses the GPIO pins. Disable stepped transfers to use it.',
+  接收中断: 'Receive interrupt',
+  '仅限一个串口。请启用权限检查并授予一个应用独占读权限。正常接线需分配 TX 和 RX。':
+    'Select one UART. Enable permission checks and grant exclusive read access to one app. Wire both TX and RX for normal use.',
+  '已有其他串口使用接收中断，请先关闭该选项。': 'Disable receive interrupts on the other UART first.',
+  '当前使用芯片内部测试路径。连接外部硬件前请按目标手册恢复引脚和设备配置。':
+    'Internal test routing is enabled. Restore the documented pin and device settings before connecting hardware.',
   'IRQ 编号': 'IRQ number',
   'DMA 路由': 'DMA route',
   只读扇区: 'Read-only sectors',

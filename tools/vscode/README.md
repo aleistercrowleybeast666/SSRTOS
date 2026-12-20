@@ -6,6 +6,8 @@
 
 C 调用按 `ss_` 补全，Rust 支持 `ss::`、`ss::comm::Block::` 和 `ss::driver::Device::` 等路径。生成的设备句柄可直接输入 `HANDLE_TIM1.` 或 `HANDLE_USART2.` 查看对应设备的方法。补全只替换点号后的方法名，筛选按控制器类型进行。是否已授权、实际启用的功能和引脚以工程校验为准。
 
+例如，`HANDLE_SPI1.` 可补全 `spi_start`，`HANDLE_I2C2.` 可补全 `i2c_start`。两个控制器均可补全 `bus_poll_try` 和 `bus_cancel`。串口接收中断配合 `uart_read_try`，配置步骤见 [SSStudio](../studio/README.md#分步传输和串口中断)。
+
 打包时检查 C 头文件、Rust 公开包装器及接口文档，帮助内容可以在未信任工作区离线读取。工程生成的专属命令与初始化函数按各项目的生成文件查阅。
 
 配置面板与桌面版共用蓝色界面。右上角可以即时切换语言和深浅主题，导航栏支持折叠。VS Code 用扩展用户状态记录偏好，不向工作区添加设置文件。此设置只改变 SSStudio 配置面板，VS Code 自身界面和命令面板使用各自的语言与主题。

@@ -12,17 +12,19 @@ INDIRECT = {
 LOCAL = {
     "ss::dynamic::Allocation::bytes_mut": "独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。",
     "ss::app::Sample::timestamp": "将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。",
+    "ss::driver::DriverPacket::bytes": "借用本次接收包的有效字节，不读取设备，返回切片长度最多 64 B。",
 }
 
 
 DEVICE_METHODS = {
     ("set_pin", "pin"): ["GPIO" + name for name in "ABCDEFG"],
-    ("send_byte", "receive_byte"): ["USART1", "USART2"],
+    ("send_byte", "receive_byte", "uart_read_try"): ["USART1", "USART2"],
     ("transmit_async", "completion_try"): ["USART2"],
     ("flash_read",): ["FLASH"],
     ("sdio_command", "sd_read_try"): ["SDIO", "SDMMC1"],
-    ("spi_byte", "spi_word"): ["SPI1"],
-    ("read_register", "write_register"): ["I2C1", "I2C2"],
+    ("spi_byte", "spi_word", "spi_start"): ["SPI1"],
+    ("read_register", "write_register", "i2c_start"): ["I2C1", "I2C2"],
+    ("bus_poll_try", "bus_cancel"): ["SPI1", "I2C1", "I2C2"],
     ("can_send", "can_receive"): ["CAN1", "FDCAN1"],
     ("fdcan_send", "fdcan_receive"): ["FDCAN1"],
     ("qspi_identify",): ["QUADSPI"],

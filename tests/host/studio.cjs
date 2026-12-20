@@ -175,17 +175,19 @@ async function main() {
       await idle()
     }
     await page.locator('.board-banner').waitFor()
-    const ports = () =>
-      require('./studio_ports.cjs')({
-        page,
-        go,
-        trigger,
-        screenshot,
-        validate,
-        editor: () => command(['editor', project]),
-      })
-    if (process.argv.includes('--ports')) {
-      await ports()
+    const form = {
+      page,
+      go,
+      trigger,
+      screenshot,
+      validate,
+      editor: () => command(['editor', project]),
+    }
+    const ports = () => require('./studio_ports.cjs')(form)
+    const busCases = () => require('./studio_devices.cjs')(form)
+    if (process.argv.includes('--ports') || process.argv.includes('--devices')) {
+      if (process.argv.includes('--ports')) await ports()
+      if (process.argv.includes('--devices')) await busCases()
       assert.deepEqual(errors, [])
       return
     }
@@ -542,6 +544,7 @@ async function main() {
 
     await page.setViewportSize({ width: 1360, height: 860 })
     await ports()
+    await busCases()
     for (const mcu of ['STM32G474RCT6', 'STM32G474RET6', 'STM32H743ZIT6']) {
       const name = 'isolated_' + mcu.toLowerCase()
       await page.getByRole('button', { name: '新建工程' }).click()

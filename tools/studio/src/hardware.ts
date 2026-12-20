@@ -1,6 +1,7 @@
 import { tr } from './locale'
 import { Device, Hardware, Json, request } from './api'
 import { icon } from './icons'
+import { deviceOptions } from './io'
 import { state as s, profile, model, update, protectedMode, bytes, hex, info } from './state'
 import {
   add,
@@ -401,14 +402,19 @@ function deviceCard(d: Device) {
   const toggleInit = toggle(tr('启动时初始化'), { enabled: d.settings.init === 1 }, 'enabled', '', {
     onChange: (v: boolean) => {
       d.settings.init = v ? 1 : 0
-      if (!v) d.dma = null
+      if (!v) {
+        d.dma = null
+        delete d.settings.rx_irq
+        delete d.settings.stepped
+      }
     },
     render: true,
   })
+  const { special, controls } = deviceOptions(d, db)
   const fields = [
     field(tr('IRQ 编号'), d, 'irq', { type: 'nullable' }),
     ...Object.keys(d.settings)
-      .filter((k) => k !== 'init' && k !== 'vrefint' && k !== 'internal_pwm' && k !== 'read_blocks')
+      .filter((k) => !special.has(k))
       .map((k) => field(k, d.settings, k)),
   ]
   if (db?.dma)
@@ -423,6 +429,7 @@ function deviceCard(d: Device) {
     d.name,
     stack(
       grid(...fields),
+      ...controls,
       sd
         ? toggle(
             tr('只读扇区'),
