@@ -590,3 +590,7 @@ layers.py 分离公共、三个 CPU、四个 MCU、40 个按板分组的驱动�
 ## A15 · 按调度器源变更重放 16 个架构配置并分开核算时间证据
 
 原 `ready-grid.json` 和 `architecture-traces.json` 引用旧调度器，重新执行 `tests/performance/ready_report.py` 与 `tests/architecture/run.py`。4,096 组 Rust/Lean 决策、150,000 次状态转换、12 个反例和 16 组 QEMU 上下文正反例均通过。轨迹与前次一致，源和镜像摘要变化，`trace_report.py --check` 八个反例均拒绝。`tests/assurance/timing.py --check` 重放 11 份旧版 Standard 实板原始记录、三份时间模型及 18 个负对照。八项无条件硬件上界保持 null，不能外推到本轮 Protected 开发固件。
+
+## A16 · 固定全功能主机回归清单并复核历史记录
+
+`python tests/assurance/host.py` 离线通过 fmt、clippy、CLI 和独立验证器构建、全工作区全功能 177 项主机测试，0 失败、忽略或筛除。另离线检查 18 个开发计划、145 份物理归档、16 份仿真轨迹、1,024 轮延迟与 192 个工作样本及 H743 独立观测。结果只说明相应代码和已归档镜像。另已刷新本机 release 版命令行工具，未改写旧分发包。
