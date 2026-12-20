@@ -270,6 +270,32 @@ ss_arch_irq:
     cpsie i
     bx lr
 
+#ifdef SS_MPU
+/* r0: aligned SRAM destination, r1: count of complete 32-byte blocks,
+ * r2: repeated word. Called only from serialized kernel initialization.
+ * Two store-multiples cover one block. Preserve r4/r5 and 8-byte MSP
+ * alignment, leave the interrupt mask and the destination bounds alone. */
+.section .text.ss_arch_fill_blocks,"ax",%progbits
+.global ss_arch_fill_blocks
+.type ss_arch_fill_blocks, %function
+.thumb_func
+ss_arch_fill_blocks:
+    cbz r1, .Lfill_return
+    push {r4,r5}
+    mov r3, r2
+    mov r4, r2
+    mov r5, r2
+.Lfill_block:
+    stmia r0!, {r2-r5}
+    stmia r0!, {r2-r5}
+    subs r1, #1
+    bne .Lfill_block
+    pop {r4,r5}
+.Lfill_return:
+    bx lr
+.size ss_arch_fill_blocks, . - ss_arch_fill_blocks
+#endif
+
 .section .text.idle,"ax",%progbits
 .global ss_arch_idle
 .thumb_func
