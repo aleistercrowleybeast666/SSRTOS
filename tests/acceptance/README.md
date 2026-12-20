@@ -75,3 +75,16 @@ python tests/acceptance/ram_model.py --json
 `ports` 只进行移植静态检查、类型和链接复核。模型、仿真和硬件另选。`recheck.py` 默认挑选未通过项，`--command` 可指定完整命令，去掉 `--list` 才会复测。新运行使用新目录，保留原始输出。汇集完整主机检查时，给 `host_evidence.py` 指定 `--collect` 后的各轮结果目录、`--examples` 对应的 STM32 表、`--starter-log` 启动示例输出和 `--directory` 新归档目录。不要把新版本的结果直接覆盖到[现有记录](validation)上。
 
 实际接板前读[台架约束](../../docs/BENCH_RUNS.md)。确认芯片、探针、板级连接、运行模式和最终镜像。异常复位、失联或电源中断后重新开始，按试验段分别保留记录。
+
+## 主机覆盖与条件证明环境
+
+[C 与 Rust 覆盖报告](../../docs/acceptance/COVERAGE.md)把源码位置、原始方向、MC/DC 和未覆盖项分开。复核归档只用 `--check`。执行最新公共接口和队列边界测试可直接用 `python tests/acceptance/coverage_kernel.py --stable`，无需插件、额外运行库或硬件。
+
+重新采集 Rust 条件方向需要独立的 Windows GNU x64 主机环境。该环境从未用于编译实板固件。LLVM 的计数器格式必须匹配编译器。主机 C 插桩使用 LLVM 23，Rust nightly 插桩使用它自带的 LLVM 21 工具。
+
+1. 保持项目固定版 Rust 1.90.0。另用 `rustup toolchain install nightly-2025-11-18-x86_64-pc-windows-gnu --profile minimal --component llvm-tools`。已安装该 nightly 时用 `rustup component add llvm-tools --toolchain nightly-2025-11-18-x86_64-pc-windows-gnu`。
+2. 通过 `--clang-bin` 指向 LLVM MinGW 23.1.8 的 bin，保证 PATH 有 UCRT64 GCC 16.1.0。只用 clang 链接，计数处理程序与编译器使用同一套 Rust 工具链。安装 SDK 本身不需要为此调整 PATH。
+3. Windows GNU 的本机 nightly 没有内置 profiler_builtins。此次从 [MSYS2 compiler-rt 21.1.5](https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-compiler-rt-21.1.5-1-any.pkg.tar.zst) 提取 `ucrt64/lib/clang/21/lib/windows/libclang_rt.profile-x86_64.a` 与随附 LICENSE。用本机 MSYS2 包信任库核过[签名](https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-compiler-rt-21.1.5-1-any.pkg.tar.zst.sig)。包 SHA-256 为 `05875f714ce60871da72ccc0f54d8ab2e47f59384426a8fe9cae70f9344b8fe4`。用 `--profile-dir` 指向提取出来的库所在目录。脚本还独立检查该文件的摘要。SDK 不分发此主机运行库。
+4. 运行 `python tests/acceptance/coverage_kernel.py`。用 `--work` 指定一个新目录可以保留计数原始文件及 LLVM 导出。默认只用临时目录。版本、输出摘要和每个方向均需匹配。另用 `python tests/acceptance/condition_guards.py` 真实执行相应的 Lean 模型。
+
+第一次校准时发现编译器与 LLVM 23 原始记录格式不匹配，随后发现主机链接器丢弃了计数映射。两次都未作为测试结果。使用同版本的编译器运行库、处理工具和独立的主机链接选项后，实际校准得到预期的 3/4。固件仍由原配置控制。

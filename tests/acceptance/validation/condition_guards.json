@@ -1,0 +1,76 @@
+{
+  "axioms": {
+    "chargePositive": [
+      "propext",
+      "Quot.sound"
+    ],
+    "deadlinePending": [
+      "propext"
+    ],
+    "fastFinds": [
+      "propext",
+      "Quot.sound"
+    ],
+    "firstFinds": [
+      "propext",
+      "Quot.sound"
+    ],
+    "preserved": [
+      "propext"
+    ],
+    "scanFinds": [
+      "propext"
+    ],
+    "sequence": [
+      "propext"
+    ]
+  },
+  "coverage_credit": 0,
+  "links": {
+    "kernel/src/scheduler.rs": [
+      [
+        349,
+        66,
+        "false",
+        "pick != NONE",
+        [
+          "firstFinds",
+          "fastFinds"
+        ]
+      ]
+    ],
+    "kernel/src/time.rs": [
+      [
+        86,
+        30,
+        "true",
+        "self.remaining == 0",
+        [
+          "chargePositive"
+        ]
+      ],
+      [
+        394,
+        34,
+        "false",
+        "!r.complete",
+        [
+          "deadlinePending"
+        ]
+      ]
+    ]
+  },
+  "schema": 1,
+  "sources": {
+    "kernel/src/meter.rs": "8dd3e44b26ca3679be1ec58fa3dd8f8b5ff3d3e1cb282c636db72870492df08b",
+    "kernel/src/scheduler.rs": "8e4e4e09758b5989202b1a800af1ba2cdb9aa5ad067d1e98304238f989f5e0d1",
+    "kernel/src/time.rs": "ae00ab53d6fd85fa15ea6f30f1347f68e57d35093aa625b1e36107bb2af5e95f",
+    "proof/SSMeter.lean": "5e438737f2514aeedae9932af7f8d01837746ab290c1de2630a5f50dc9d1b07a",
+    "proof/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "tests/acceptance/SSConditions.lean": "5a27e410478e3ed3bfba52b12b45239e1175cacfa01c9b3eacb0df815645d9c1",
+    "tests/acceptance/condition_guards.py": "d0947bb93fbe8004522b9c4759d0e15ac435a124e084736fcf6f359d46c86baa",
+    "tests/acceptance/trace_certificates.py": "167668a31a03b67c3a525806443cd6da9a3a5c9332708b03c4fcc1dc537e4ea2",
+    "tests/acceptance/validation/coverage_kernel.json": "8f981122c6a5db15a238448f5f5c7d490e0afefcb60fb3b2bb693ece2cbd6dac"
+  },
+  "version": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)"
+}

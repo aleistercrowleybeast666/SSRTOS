@@ -249,6 +249,7 @@ def collect():
                   "FUNCTIONS.md": render(functions, "第一类 · 操作系统功能"),
                   "PROTECTION.md": render(protection, "第二类 · 操作系统保护")})
     files["COVERAGE.md"] = coverage_report.scope(read("coverage_c"))
+    files["COVERAGE.md"] += coverage_report.kernel_scope(read("coverage_kernel"), read("condition_guards"))
     files["index.html"] = viewer.render(functions, protection, board, HOST_IDS)
     return files, functions, protection, board
 
