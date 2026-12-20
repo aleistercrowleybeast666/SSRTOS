@@ -1,6 +1,8 @@
 //! Fixed-window supply, periodic budgets and job deadlines. Time in kernel
 //! ticks. A charge describes the interval ending at the new timestamp.
 use ss_core::{Ss, SsResult, Tick, MAX_INTERVAL};
+#[path = "meter.rs"]
+pub mod meter;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Policy {
