@@ -13,6 +13,23 @@ cargo build --locked -p ss-cli -p ss-verify
 
 需要 Windows x64、.NET Framework 4.8、WebView2 Runtime、PowerShell 7 和 Node.js。构建依赖锁定在 tools/frontend，安装到 `D:\Tools\Environment\SSRTOS-UI`。可用 SS_TOOLS 指定工具总目录，SS_UI_TOOLS 指定 UI 依赖目录，SSRTOS_SDK 指定 SDK 根，SSRTOS_STUDIO_DATA 指定可写的本地浏览器资料目录。独立运行时保留 web、WebView2*.txt、相关 DLL、CLI 和 SDK 源文件。分发物在 dist。
 
+## 语言与外观
+
+[中文浅色截图](../../docs/images/studio-zh-light.png) · [English dark screenshot](../../docs/images/studio-en-dark.png)
+
+右上角 `EN` 或“中文”切换界面语言。月亮图标启用蓝色深色主题，太阳图标恢复蓝色浅色主题。首次启动使用中文浅色，桌面版和 VS Code 各自保存偏好，不改动工程。系统文件选择器的系统按钮由 Windows 决定。用户文件、配置键、编译错误、串口输出和工具日志保留原文。
+
+- 宽窗口用左上角菜单折叠导航栏。窄窗口同一按钮临时展开文字导航，按 Esc 关闭。
+- 新建工程时可先填名称，再按用途、模板 ID 或芯片查找。筛选不会自动更换已选模板。创建前核对按钮旁显示的模板 ID。
+- 内核页默认折叠未启用的“采样与调度记录”。勾选 DWT 或逐节拍记录后再进入此页会显示相应配置。
+- 在“安全验证 → 实时性验证”中，可以分别查看当前工程的 WCET 声明和三块板上归档基准固件的实测最大值。数值由[周期记录](../../docs/PERFORMANCE_HARDWARE.md)生成。测量与当前应用互相独立，不能直接替代 WCET。停止延迟上界仅在列出的假设成立时有效。
+
+## Language and appearance
+
+Select **EN** or **中文** in the top right to change the interface language. The moon and sun switch between dark and light blue themes. The desktop app and VS Code remember their own view settings. Neither edits project files. Source text, device names and raw tool output keep their original spelling.
+
+Use the menu button to collapse the sidebar or show the labels in a narrow window. Search templates by name, ID or MCU, check the selected ID and choose a parent folder. To review timing, open **Verification → Timing verification**. The declared task times come from the project. The measured maxima come from separate benchmark images. A conditional stop bound is valid only under its stated assumptions.
+
 ## 工作流
 
 1. 新建工程，选择模板和空的目标位置。硬件页选择精确芯片，填入板名与复位参数。引脚页可预览 IOC，采用后仍是草稿。

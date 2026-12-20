@@ -13,6 +13,7 @@ fs.mkdirSync(evidence, { recursive: true })
 const workspace = fs.mkdtempSync(path.join(process.env.TEMP, 'ss-editor-'))
 const primary = path.join(workspace, 'test_console')
 let project = primary
+let emptyWindow = false
 let pendingReports = 0
 let checkReportOrder = false
 let overlap = false
@@ -40,7 +41,12 @@ function command(args, input) {
 }
 async function message(p) {
   const ok = (data) => ({ id: p.id, ok: true, data })
-  if (p.op === 'init') return ok({ host: 'WebView2 · 自动检查', project, page: 'hardware' })
+  if (p.op === 'init')
+    return ok({
+      host: 'WebView2 · 自动检查',
+      project: emptyWindow ? undefined : project,
+      page: 'hardware',
+    })
   if (p.op === 'new') {
     const dest = path.join(workspace, p.data.name)
     const r = await command(['new', dest, p.data.template])
@@ -178,6 +184,17 @@ async function main() {
       'debug',
       'toml',
     ]
+    await require('./studio_appearance.cjs')({
+      page,
+      go,
+      screenshot,
+      screens,
+      errors,
+      empty: (value) => {
+        emptyWindow = value
+      },
+    })
+    if (process.env.SS_STUDIO_APPEARANCE_ONLY === '1') return
     for (const name of screens) {
       await go(name)
       await screenshot(name)
@@ -216,7 +233,7 @@ async function main() {
     await page.mouse.move(box.x + 80, box.y + 104, { steps: 6 })
     await page.mouse.up()
     assert((await drag.boundingBox()).y > box.y + 50)
-    await page.getByRole('button', { name: '主题', exact: true }).click()
+    await page.getByRole('button', { name: '新增主题', exact: true }).click()
     await page.locator('.topic-node').waitFor()
     await page.locator('.link-item').first().click()
     await page.locator('[data-key=from]').selectOption('@bus1')

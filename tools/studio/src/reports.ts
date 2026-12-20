@@ -1,4 +1,6 @@
+import { tr } from './locale'
 import { Json, request } from './api'
+import { measurements } from './measurements'
 import {
   bytes,
   hex,
@@ -38,7 +40,7 @@ const run = (name: string) => () => s.command(name)
 const runButton = (label: string, command: string, iconName: string, primary = false) =>
   btn(label, run(command), { icon: iconName, kind: primary ? 'primary' : '', id: command })
 const options = () =>
-  protectedMode() ? note('使用 --protected-dev 开发镜像。正式 Protected 无法放行。', 'warn') : ''
+  protectedMode() ? note(tr('使用 --protected-dev 开发镜像。正式 Protected 无法放行。'), 'warn') : ''
 export function compiler() {
   const cfg = model().system.build,
     p = protectedMode()
@@ -65,7 +67,7 @@ export function compiler() {
           ['rustc', 'Rust'],
           ['cargo', 'Cargo'],
           ['arm', 'ARM GCC'],
-          ['ld', '链接器'],
+          ['ld', tr('链接器')],
           ['qemu', 'QEMU'],
           ['gdb', 'GDB'],
           ['openocd', 'OpenOCD'],
@@ -75,14 +77,14 @@ export function compiler() {
   return stack(
     options(),
     panel(
-      '构建工作区',
+      tr('构建工作区'),
       stack(
-        `<div class="build-steps">${['解析配置', '资源校验', '生成', '编译', '链接', '映像核对', '报告'].map((item) => `<span>${item}</span>`).join(icon('next', 14))}</div>`,
+        `<div class="build-steps">${[tr('解析配置'), tr('资源校验'), tr('生成'), tr('编译'), tr('链接'), tr('映像核对'), tr('报告')].map((item) => `<span>${item}</span>`).join(icon('next', 14))}</div>`,
         row(
-          runButton('生成', 'generate', 'file'),
-          profile().simulation_only ? '' : runButton('构建固件', 'build', 'build', true),
-          runButton('QEMU 测试', 'test', 'run', !!profile().simulation_only),
-          runButton('清理输出', 'clean', 'trash'),
+          runButton(tr('生成'), 'generate', 'file'),
+          profile().simulation_only ? '' : runButton(tr('构建固件'), 'build', 'build', true),
+          runButton(tr('QEMU 测试'), 'test', 'run', !!profile().simulation_only),
+          runButton(tr('清理输出'), 'clean', 'trash'),
         ),
         s.report
           ? row(
@@ -90,7 +92,11 @@ export function compiler() {
               tag(s.report.image.outcome),
               tag(
                 bytes(s.report.image.flash.programmed_bytes) +
-                  (esp ? ' ROM BIN' : c.simulation_only || c.cpu_reference ? ' 代码' : ' Flash'),
+                  (esp
+                    ? ' ROM BIN'
+                    : c.simulation_only || c.cpu_reference
+                      ? ' ' + tr('代码')
+                      : ' Flash'),
               ),
               tag(bytes(s.report.image.ram.loaded_or_reserved) + ' RAM'),
             )
@@ -99,40 +105,44 @@ export function compiler() {
       tag(model().system.mode),
     ),
     `<div class="split equal">${panel(
-      '编译选项',
+      tr('编译选项'),
       stack(
-        field('优化等级', cfg, 'opt', { choices: ['0', '1', '2', '3', 's', 'z'], disabled: p }),
-        toggle('链接时优化', cfg, 'lto', '跨单元优化受分区与恢复要求限制。', { disabled: p }),
-        toggle('Lean 4', cfg, 'lean', '检查抽象模型与本次配置的数值命题。', {
+        field(tr('优化等级'), cfg, 'opt', { choices: ['0', '1', '2', '3', 's', 'z'], disabled: p }),
+        toggle(tr('链接时优化'), cfg, 'lto', tr('跨单元优化受分区与恢复要求限制。'), { disabled: p }),
+        toggle('Lean 4', cfg, 'lean', tr('检查抽象模型与本次配置的数值命题。'), {
           disabled: p || (c.experimental && !cfg.lean),
         }),
-        toggle('影响分析', cfg, 'impact', '关联实际编译依赖和应用契约。', { disabled: p }),
+        toggle(tr('影响分析'), cfg, 'impact', tr('关联实际编译依赖和应用契约。'), { disabled: p }),
       ),
     )}${panel(
-      '工具链',
+      tr('工具链'),
       s.doctor
-        ? `<dl class="facts compact">${toolList.map(([k, n]) => `<dt>${n}</dt><dd class="tool-version" title="${esc(s.doctor![k])}">${esc(s.doctor![k] || '未发现')}</dd>`).join('')}</dl>`
-        : blank('点击检测，检查本机编译、验证和调试工具。'),
-      runButton('检测', 'doctor', 'pulse'),
+        ? `<dl class="facts compact">${toolList.map(([k, n]) => `<dt>${n}</dt><dd class="tool-version" title="${esc(s.doctor![k])}">${esc(s.doctor![k] || tr('未发现'))}</dd>`).join('')}</dl>`
+        : blank(tr('点击检测，检查本机编译、验证和调试工具。')),
+      runButton(tr('检测'), 'doctor', 'pulse'),
     )}</div>`,
     !c.experimental || selftest
       ? panel(
-          'ARM 仿真验收',
+          tr('ARM 仿真验收'),
           stack(
             selftest
               ? grid(
-                  field('预期处理器异常数', selftest, 'expected_faults', { min: 0, max: 32 }),
-                  note('应用自检必须返回 0，实测异常次数必须匹配。非零次数要求启用 MPU 和故障恢复。'),
+                  field(tr('预期处理器异常数'), selftest, 'expected_faults', { min: 0, max: 32 }),
+                  note(
+                    tr('应用自检必须返回 0，实测异常次数必须匹配。非零次数要求启用 MPU 和故障恢复。'),
+                  ),
                 )
               : note(
-                  '默认检查启动、线程入口和三个节拍。固件调用 ss_arch_simulation_end 或 ss::finish_test 时，请启用应用自检。',
+                  tr(
+                    '默认检查启动、线程入口和三个节拍。固件调用 ss_arch_simulation_end 或 ss::finish_test 时，请启用应用自检。',
+                  ),
                 ),
             s.report?.simulation && s.report.simulation_log
-              ? `<details><summary>最近一次仿真记录</summary><pre>${esc(s.report.simulation_log)}</pre></details>`
+              ? `<details><summary>${tr('最近一次仿真记录')}</summary><pre>${esc(s.report.simulation_log)}</pre></details>`
               : '',
           ),
           btn(
-            selftest ? '改用启动检查' : '启用应用自检',
+            selftest ? tr('改用启动检查') : tr('启用应用自检'),
             () =>
               update(() => {
                 if (selftest) delete sys.self_test
@@ -143,10 +153,10 @@ export function compiler() {
         )
       : '',
     panel(
-      '操作日志',
-      `<pre class="terminal" id="console">${esc(s.logs.join('\n') || '等待构建命令…')}</pre>`,
+      tr('操作日志'),
+      `<pre class="terminal" id="console">${esc(s.logs.join('\n') || tr('等待构建命令…'))}</pre>`,
       btn(
-        '清空',
+        tr('清空'),
         () => {
           s.logs = []
           s.render()
@@ -155,79 +165,92 @@ export function compiler() {
       ),
     ),
     s.last
-      ? `<details><summary>查看上次操作的 JSON</summary><pre>${esc(JSON.stringify(s.last, null, 2))}</pre></details>`
+      ? `<details><summary>${tr('查看上次操作的 JSON')}</summary><pre>${esc(JSON.stringify(s.last, null, 2))}</pre></details>`
       : '',
   )
 }
-const scopes: Record<string, string> = {
-  full: '全量复查',
-  dependency_closure: '检查依赖范围',
-  global_checks_only: '全局检查',
-}
+const scopes = (): Record<string, string> => ({
+  full: tr('全量复查'),
+  dependency_closure: tr('检查依赖范围'),
+  global_checks_only: tr('全局检查'),
+})
 function reportPicker() {
   return tools(
-    toggle('仿真结果', s, 'sim', '', {
+    toggle(tr('仿真结果'), s, 'sim', '', {
       local: true,
       onChange: () => {
         s.report = s.impact = s.verified = null
         setTimeout(run('report'), 0)
       },
     }),
-    runButton('读取报告', 'report', 'reset'),
+    runButton(tr('读取报告'), 'report', 'reset'),
   )
 }
 function timingResult(status: string) {
-  if (status === 'conditional') return tag('假设下成立', 'green')
-  if (status === 'insufficient') return tag('不足或超限', 'amber')
-  return tag('尚未证明', 'amber')
+  if (status === 'conditional') return tag(tr('假设下成立'), 'green')
+  if (status === 'insufficient') return tag(tr('不足或超限'), 'amber')
+  return tag(tr('尚未证明'), 'amber')
 }
 function realtimePanel(firmware?: Json) {
   const rt = s.realtime
   const latency = s.realtimeFailed ? undefined : (rt?.latency ?? firmware?.latency)
   const rows: Json[] = rt?.matrix?.targets ?? []
   return panel(
-    '实时性验证',
+    tr('实时性验证'),
     stack(
       row(
-        runButton('验证工程', 'realtime', 'time', true),
-        runButton('复核工程', 'realtime-check', 'shield'),
-        runButton('验证多架构', 'realtime-matrix', 'bar'),
-        runButton('复核多架构', 'realtime-matrix-check', 'shield'),
+        runButton(tr('验证工程'), 'realtime', 'time', true),
+        runButton(tr('复核工程'), 'realtime-check', 'shield'),
+        runButton(tr('验证多架构'), 'realtime-matrix', 'bar'),
+        runButton(tr('复核多架构'), 'realtime-matrix-check', 'shield'),
       ),
       note(
-        'Lean 按磁盘配置验证窗口供给和停止延迟。复核会重新运行证明并比较归档。多架构使用独立的参考假设，不能确认真实芯片的 WCET。',
+        tr(
+          'Lean 按磁盘配置验证窗口供给和停止延迟。复核会重新运行证明并比较归档。多架构使用独立的参考假设，不能确认真实芯片的 WCET。',
+        ),
       ),
+      measurements(),
       rt
         ? stack(
-            row(tag(rt.mcu), tag(rt.theorems + ' 条定理'), tag(rt.matrix ? '含参考架构' : '当前工程')),
+            row(
+              tag(rt.mcu),
+              tag(rt.theorems + ' ' + tr('条定理')),
+              tag(rt.matrix ? tr('含参考架构') : tr('当前工程')),
+            ),
             table(
-              ['模型', '结果', '已检查的条件'],
+              [tr('模型'), tr('结果'), tr('已检查的条件')],
               [
                 [
-                  '线程时限',
+                  tr('线程时限'),
                   timingResult(rt.deadline_status),
                   esc(
                     rt.deadline_certificates +
                       ' / ' +
                       rt.timing.rows.length +
-                      ' 条时限，' +
+                      ' ' +
+                      tr('条时限，') +
                       rt.minimum_certificates +
-                      ' 条最小供给，' +
+                      ' ' +
+                      tr('条最小供给，') +
                       rt.gross_shortfall_witnesses +
-                      ' 个供给不足见证',
+                      ' ' +
+                      tr('个供给不足见证'),
                   ),
                 ],
                 [
-                  '停止延迟',
+                  tr('停止延迟'),
                   timingResult(latency.status),
                   esc(
                     latency.declared
-                      ? '每 tick ' +
+                      ? tr('每 tick') +
+                          ' ' +
                           latency.cycles_per_tick +
-                          ' 周期，最低 ' +
+                          ' ' +
+                          tr('周期，最低') +
+                          ' ' +
                           latency.declared.min_cpu_hz +
                           ' Hz'
-                      : latency.reason || '未声明 kernel.latency',
+                      : latency.reason || tr('未声明 kernel.latency'),
                   ),
                 ],
               ],
@@ -240,25 +263,25 @@ function realtimePanel(firmware?: Json) {
                     ' / ' +
                     t.entry +
                     ' · ' +
-                    (t.missing_or_unsupported.join('、') || '需求超过已知供给'),
+                    (t.missing_or_unsupported.join('、') || tr('需求超过已知供给')),
                   'warn',
                 ),
               ),
           )
         : latency
-          ? row(tag('当前固件报告'), tag('停止延迟'), timingResult(latency.status))
+          ? row(tag(tr('当前固件报告')), tag(tr('停止延迟')), timingResult(latency.status))
           : s.realtimeFailed
-            ? note('实时性检查失败，已隐藏停止延迟结果。请修复问题后重新检查。', 'warn')
-            : blank('验证可独立运行，无需先构建固件。'),
+            ? note(tr('实时性检查失败，已隐藏停止延迟结果。请修复问题后重新检查。'), 'warn')
+            : blank(tr('验证可独立运行，无需先构建固件。')),
       latency?.declared
         ? stack(
-            `<div class="overview-stats three" data-id="stop-summary">${stat('采样误差上界', latency.sampling_cycles + ' 周期')}${stat('节拍响应上界', latency.edge_response_cycles + ' 周期', latency.strictly_before_next_edge ? '严格早于下一节拍' : '响应可能跨节拍')}${stat('停止延迟上界', latency.stop_ns_decimal + ' ns', '限值 ' + latency.declared.stop_limit_ns + ' ns')}</div>`,
+            `<div class="overview-stats three" data-id="stop-summary">${stat(tr('采样误差上界'), latency.sampling_cycles + ' ' + tr('周期'))}${stat(tr('节拍响应上界'), latency.edge_response_cycles + ' ' + tr('周期'), latency.strictly_before_next_edge ? tr('严格早于下一节拍') : tr('响应可能跨节拍'))}${stat(tr('条件停止延迟上界'), latency.stop_ns_decimal + ' ns', tr('限值') + ' ' + latency.declared.stop_limit_ns + ' ns')}</div>`,
             latency.status === 'insufficient'
-              ? note('当前假设不能保证按时停止。请复查费用、节拍和限值。', 'warn')
+              ? note(tr('当前假设不能保证按时停止。请复查费用、节拍和限值。'), 'warn')
               : '',
             latency.epoch_bounds?.length
               ? table(
-                  ['预算 / tick', '最多执行段数', '执行周期上界', '时间上界 / ns'],
+                  [tr('预算 / tick'), tr('最多执行段数'), tr('执行周期上界'), tr('时间上界 / ns')],
                   latency.epoch_bounds.map((v: Json) => [
                     esc(v.budget_ticks),
                     esc(v.max_intervals),
@@ -267,17 +290,17 @@ function realtimePanel(firmware?: Json) {
                   ]),
                 )
               : '',
-            `<details><summary>声明假设与计时器</summary><pre>${esc(JSON.stringify(latency, null, 2))}</pre></details>`,
+            `<details><summary>${tr('声明假设与计时器')}</summary><pre>${esc(JSON.stringify(latency, null, 2))}</pre></details>`,
           )
         : '',
       rows.length
         ? stack(
             heading(
-              '参考架构 · ' + rows.length + ' 项',
-              '以下为条件模型。每行独立使用该架构的时钟、费用和中断假设。',
+              tr('参考架构 ·') + ' ' + rows.length + ' ' + tr('项'),
+              tr('以下为条件模型。每行独立使用该架构的时钟、费用和中断假设。'),
             ),
             `<div data-id="architecture-table">${table(
-              ['CPU', '计时器', '响应不动点 / 周期', '停止上界 / ns', '模型'],
+              ['CPU', tr('计时器'), tr('响应不动点 / 周期'), tr('停止上界 / ns'), tr('模型')],
               rows.map((t) => [
                 esc(t.cpu),
                 esc(t.architecture.timer),
@@ -289,7 +312,7 @@ function realtimePanel(firmware?: Json) {
           )
         : '',
       rt
-        ? `<details><summary>完整实时性证据</summary><pre>${esc(JSON.stringify(rt, null, 2))}</pre></details>`
+        ? `<details><summary>${tr('完整实时性证据')}</summary><pre>${esc(JSON.stringify(rt, null, 2))}</pre></details>`
         : '',
     ),
     tag('Lean 4'),
@@ -306,20 +329,20 @@ export function verification() {
   return stack(
     options(),
     panel(
-      '证据核对',
+      tr('证据核对'),
       stack(
         row(
-          runButton('复核本次构建', 'verify', 'shield', true),
-          runButton('分析变更', 'impact', 'wire'),
+          runButton(tr('复核本次构建'), 'verify', 'shield', true),
+          runButton(tr('分析变更'), 'impact', 'wire'),
         ),
         v
           ? note(
-              `${v.image} · 已复核 ${v.files_checked} 个文件。${v.lean_theorems ? 'Lean 已重新运行。' : ''}`,
+              `${v.image} ${tr('· 已复核')} ${v.files_checked} ${tr('个文件。')}${v.lean_theorems ? tr('Lean 已重新运行。') : ''}`,
               'good',
             )
-          : note('复核会检查源文件、工具版本、编译记录及 ELF、BIN 和 HEX。需要已有构建结果。'),
+          : note(tr('复核会检查源文件、工具版本、编译记录及 ELF、BIN 和 HEX。需要已有构建结果。')),
         r
-          ? `<div class="overview-stats three">${stat('固件一致性', r.image.outcome === 'IMAGE_CONSISTENT' ? '一致' : '待核对', r.simulation ? '仿真镜像' : '目标镜像')}${stat('Lean 定理', String(lean?.theorems ?? '未启用'), '含模型与配置')}${stat('实板证据', '未验证', '不具备认证结论')}</div>`
+          ? `<div class="overview-stats three">${stat(tr('固件一致性'), r.image.outcome === 'IMAGE_CONSISTENT' ? tr('一致') : tr('待核对'), r.simulation ? tr('仿真镜像') : tr('目标镜像'))}${stat(tr('Lean 定理'), String(lean?.theorems ?? tr('未启用')), tr('含模型与配置'))}${stat(tr('实板证据'), tr('未验证'), tr('不具备认证结论'))}</div>`
           : '',
         hash ? `<div class="digest"><small>BIN SHA-256</small><code>${esc(hash)}</code></div>` : '',
       ),
@@ -329,10 +352,10 @@ export function verification() {
     realtimePanel(lean),
     lean?.ready_queue
       ? panel(
-          '调度器每次选择的上界',
+          tr('调度器每次选择的上界'),
           stack(
             table(
-              ['预留线程槽', '非空队列访问', '线程检查', '条件定理'],
+              [tr('预留线程槽'), tr('非空队列访问'), tr('线程检查'), tr('条件定理')],
               [
                 [
                   esc(lean.ready_queue.thread_slots),
@@ -343,17 +366,26 @@ export function verification() {
               ],
             ),
             note(
-              '要求轮转后就绪队列无重复，位图一致，资格掩码正确。此处统计操作次数。换算时间还需固定开销、访存等待及各步的周期上界。',
+              tr(
+                '要求轮转后就绪队列无重复，位图一致，资格掩码正确。此处统计操作次数。换算时间还需固定开销、访存等待及各步的周期上界。',
+              ),
             ),
           ),
         )
       : '',
     lean?.mpu_stacks?.length
       ? panel(
-          '异常现场与用户栈',
+          tr('异常现场与用户栈'),
           stack(
             table(
-              ['应用 / 线程', '栈下界', '栈上界', '保护区', '最大现场', '用户栈上限'],
+              [
+                tr('应用 / 线程'),
+                tr('栈下界'),
+                tr('栈上界'),
+                tr('保护区'),
+                tr('最大现场'),
+                tr('用户栈上限'),
+              ],
               lean.mpu_stacks.map((v: Json) => {
                 const app = r?.image?.applications?.[v.app]
                 return [
@@ -367,55 +399,57 @@ export function verification() {
               }),
             ),
             note(
-              '已扣除保护区和含对齐填充的最大异常现场。用户栈上限是可供应用使用的空间。实际峰值、递归深度和异常处理栈仍需核验。',
+              tr(
+                '已扣除保护区和含对齐填充的最大异常现场。用户栈上限是可供应用使用的空间。实际峰值、递归深度和异常处理栈仍需核验。',
+              ),
             ),
           ),
         )
       : '',
     impact
       ? panel(
-          '增量影响',
+          tr('增量影响'),
           stack(
             row(
-              tag(scopes[impact.review] ?? impact.review, 'amber'),
-              tag(impact.baseline_intact ? '基线完整' : '无可靠基线'),
+              tag(scopes()[impact.review] ?? impact.review, 'amber'),
+              tag(impact.baseline_intact ? tr('基线完整') : tr('无可靠基线')),
             ),
             table(
-              ['复查依据', '应用或文件'],
+              [tr('复查依据'), tr('应用或文件')],
               [
-                ['直接变动', list(impact.direct)],
-                ['复查范围', list(impact.affected)],
-                ['映像已变', list(impact.changed_component_images)],
-                ['映像稳定', list(impact.unchanged_component_images)],
-                ['未检测到依赖', list(impact.outside_detected_scope)],
-                ['输入变化', list(impact.changed_project_inputs)],
-                ['全局检查原因', list(impact.global_reasons)],
+                [tr('直接变动'), list(impact.direct)],
+                [tr('复查范围'), list(impact.affected)],
+                [tr('映像已变'), list(impact.changed_component_images)],
+                [tr('映像稳定'), list(impact.unchanged_component_images)],
+                [tr('未检测到依赖'), list(impact.outside_detected_scope)],
+                [tr('输入变化'), list(impact.changed_project_inputs)],
+                [tr('全局检查原因'), list(impact.global_reasons)],
               ],
             ),
             (impact.graph?.length ?? 0) > 0
               ? table(
-                  ['源', '依赖方', '关系'],
+                  [tr('源'), tr('依赖方'), tr('关系')],
                   impact.graph.map((edge: string[]) => edge.map(esc)),
                 )
               : '',
-            note('即使映像未变，也需重新检查共享资源和集成环境。不会自动复用历史安全结论。'),
+            note(tr('即使映像未变，也需重新检查共享资源和集成环境。不会自动复用历史安全结论。')),
           ),
         )
       : '',
     lean
       ? panel(
-          'Lean 证明范围',
+          tr('Lean 证明范围'),
           stack(
             table(
-              ['配置约束', '命题数量'],
+              [tr('配置约束'), tr('命题数量')],
               Object.entries(lean.facts).map(([name, n]) => [esc(name), esc(n)]),
             ),
             ...lean.unresolved_timing.map((item: string) => note(item, 'warn')),
-            `<details><summary>传递公理与声明假设</summary><pre>${esc(JSON.stringify({ assumptions: lean.assumptions, axioms: lean.transitive_axioms }, null, 2))}</pre></details>`,
+            `<details><summary>${tr('传递公理与声明假设')}</summary><pre>${esc(JSON.stringify({ assumptions: lean.assumptions, axioms: lean.transitive_axioms }, null, 2))}</pre></details>`,
           ),
         )
       : '',
-    note('模型定理不覆盖编译器、汇编、完整实现精化或硬件时序。此版本未取得第三方认证。', 'warn'),
+    note(tr('模型定理不覆盖编译器、汇编、完整实现精化或硬件时序。此版本未取得第三方认证。'), 'warn'),
   )
 }
 function meter(name: string, n: number, total: number, color: string) {
@@ -427,31 +461,43 @@ export function analysis() {
   const f = image?.flash,
     r = image?.ram
   const status: Record<string, string> = {
-    conditional: '条件成立',
-    unknown: '条件不足',
-    insufficient: '供给不足',
+    conditional: tr('条件成立'),
+    unknown: tr('条件不足'),
+    insufficient: tr('供给不足'),
   }
   return stack(
     panel(
-      '静态资源',
+      tr('静态资源'),
       image
         ? stack(
             grid(
               meter(
-                f.rom_boot_image ? 'ROM 镜像' : f.simulated_code_memory ? '仿真代码' : '已编程 Flash',
+                f.rom_boot_image
+                  ? tr('ROM 镜像')
+                  : f.simulated_code_memory
+                    ? tr('仿真代码')
+                    : tr('已编程 Flash'),
                 f.programmed_bytes,
                 f.capacity,
                 hues[0],
               ),
-              meter('已分配或保留 RAM', r.loaded_or_reserved, r.capacity, hues[1]),
+              meter(tr('已分配或保留 RAM'), r.loaded_or_reserved, r.capacity, hues[1]),
             ),
-            `<div class="overview-stats">${stat(f.rom_boot_image ? 'BIN 含文件头' : 'BIN 含空洞', bytes(f.raw_bin_bytes))}${stat('异常栈', bytes(r.msp))}${stat('线程栈', bytes(r.thread_stacks))}${stat('实测 RAM 峰值', bytes(r.measured_peak))}</div>`,
+            `<div class="overview-stats">${stat(f.rom_boot_image ? tr('BIN 含文件头') : tr('BIN 含空洞'), bytes(f.raw_bin_bytes))}${stat(tr('异常栈'), bytes(r.msp))}${stat(tr('线程栈'), bytes(r.thread_stacks))}${stat(tr('实测 RAM 峰值'), bytes(r.measured_peak))}</div>`,
             table(
-              ['应用', 'Flash 映像', '私有数据', '静态栈预留', '动态栈', '堆', 'RAM 起点'],
+              [
+                tr('应用'),
+                tr('Flash 映像'),
+                tr('私有数据'),
+                tr('静态栈预留'),
+                tr('动态栈'),
+                tr('堆'),
+                tr('RAM 起点'),
+              ],
               image.applications.map((a: Json) => [
                 esc(a.name),
-                a.flash_image_bytes == null ? '未拆分' : bytes(a.flash_image_bytes),
-                a.private_data_bss == null ? '未拆分' : bytes(a.private_data_bss),
+                a.flash_image_bytes == null ? tr('未拆分') : bytes(a.flash_image_bytes),
+                a.private_data_bss == null ? tr('未拆分') : bytes(a.private_data_bss),
                 bytes(a.stack_reservation),
                 bytes(a.dynamic_stacks),
                 bytes(a.heap),
@@ -468,14 +514,14 @@ export function analysis() {
             )
               ? table(
                   [
-                    '应用',
-                    '队列数据',
-                    '字节流与消息',
-                    '私有块池',
-                    '块池起点',
-                    '等待集成员总数',
-                    '事件链数',
-                    '最长路径',
+                    tr('应用'),
+                    tr('队列数据'),
+                    tr('字节流与消息'),
+                    tr('私有块池'),
+                    tr('块池起点'),
+                    tr('等待集成员总数'),
+                    tr('事件链数'),
+                    tr('最长路径'),
                   ],
                   image.applications.map((a: Json) => [
                     esc(a.name),
@@ -490,37 +536,42 @@ export function analysis() {
                 )
               : '',
           )
-        : blank('构建后读取报告，可查看实际固件和预留资源。'),
+        : blank(tr('构建后读取报告，可查看实际固件和预留资源。')),
       reportPicker(),
     ),
     f?.rom_boot_image
       ? panel(
-          '双段装载',
+          tr('双段装载'),
           stack(
             grid(
-              meter('IRAM · 指令', r.iram_loaded, r.iram_capacity, hues[0]),
-              meter('DRAM · 数据与栈', r.loaded_or_reserved - r.iram_loaded, r.dram_capacity, hues[1]),
+              meter(tr('IRAM · 指令'), r.iram_loaded, r.iram_capacity, hues[0]),
+              meter(
+                tr('DRAM · 数据与栈'),
+                r.loaded_or_reserved - r.iram_loaded,
+                r.dram_capacity,
+                hues[1],
+              ),
             ),
             row(
               tag('IRAM ' + hex(r.iram_base)),
               tag('DRAM ' + hex(r.base)),
-              tag('入口 ' + hex(image.entry)),
+              tag(tr('入口') + ' ' + hex(image.entry)),
             ),
-            note('ELF 和 HEX 使用 RAM 地址。ROM 文件包含两段装载记录和校验信息，未验证实体板。'),
+            note(tr('ELF 和 HEX 使用 RAM 地址。ROM 文件包含两段装载记录和校验信息，未验证实体板。')),
           ),
           tag(image.xtensa_windowed_abi ? 'Xtensa LX7' : 'RV32IMC'),
         )
       : '',
     image?.cores > 1
       ? panel(
-          '静态分核',
+          tr('静态分核'),
           stack(
             grid(
               ...Array.from({ length: image.cores }, (_, cpu) =>
                 stack(
-                  heading('CPU ' + cpu, '', tag('固定')),
+                  heading('CPU ' + cpu, '', tag(tr('固定'))),
                   table(
-                    ['应用', '线程', '栈起点', '预留'],
+                    [tr('应用'), tr('线程'), tr('栈起点'), tr('预留')],
                     image.applications
                       .filter((a: Json) => a.cpu === cpu)
                       .flatMap((a: Json) =>
@@ -537,45 +588,49 @@ export function analysis() {
             ),
             note(
               image.xtensa_windowed_abi
-                ? '独立 TIMG0 / TIMG1 和 CPU 中断。共享总线、DMA 和中断延迟上界未知。'
-                : 'QEMU virt 使用 CLINT 和共享 RAM。未验证实际多核器件。',
+                ? tr('独立 TIMG0 / TIMG1 和 CPU 中断。共享总线、DMA 和中断延迟上界未知。')
+                : tr('QEMU virt 使用 CLINT 和共享 RAM。未验证实际多核器件。'),
             ),
           ),
         )
       : '',
     image?.cpu === 'cortex-m7'
       ? panel(
-          'M7 地址映射',
+          tr('M7 地址映射'),
           stack(
             row(
-              tag('代码 ' + hex(f.base)),
+              tag(tr('代码') + ' ' + hex(f.base)),
               tag('RAM ' + hex(r.base)),
-              tag(image.simulation ? 'CPU 代理' : '目标固件'),
+              tag(image.simulation ? tr('CPU 代理') : tr('目标固件')),
             ),
-            image.sdram ? note('SDRAM 规划 ' + bytes(image.sdram.bytes) + '，链接 0 B，未启动') : '',
+            image.sdram
+              ? note(tr('SDRAM 规划') + ' ' + bytes(image.sdram.bytes) + tr('，链接 0 B，未启动'))
+              : '',
             image.dma_staging
               ? note(
-                  'DMA 暂存区 ' +
+                  tr('DMA 暂存区') +
+                    ' ' +
                     hex(image.dma_staging.address) +
-                    '，独占 ' +
+                    tr('，独占') +
+                    ' ' +
                     bytes(image.dma_staging.bytes),
                 )
               : '',
             image.simulation
-              ? note('仿真布局仅供 CPU 检查。未启用缓存，不可烧录。', 'warn')
+              ? note(tr('仿真布局仅供 CPU 检查。未启用缓存，不可烧录。'), 'warn')
               : note(
-                  '指令缓存' +
-                    (image.cache.instruction_requested ? '已配置' : '关闭') +
-                    '，数据缓存' +
-                    (image.cache.data_requested ? '已配置' : '关闭') +
-                    '。实板状态待验证。',
+                  tr('指令缓存') +
+                    (image.cache.instruction_requested ? tr('已配置') : tr('关闭')) +
+                    tr('，数据缓存') +
+                    (image.cache.data_requested ? tr('已配置') : tr('关闭')) +
+                    tr('。实板状态待验证。'),
                 ),
           ),
         )
       : '',
     image
       ? panel(
-          '运行时布局',
+          tr('运行时布局'),
           `<div class="layout-bars">${Object.entries(r.compiler_layout as Record<string, number>)
             .filter(([, n]) => n > 0)
             .map(
@@ -584,14 +639,14 @@ export function analysis() {
             )
             .join('')}</div>`,
           '',
-          '以下为固件中的结构体或字段尺寸。存在父子关系，不可直接相加。',
+          tr('以下为固件中的结构体或字段尺寸。存在父子关系，不可直接相加。'),
         )
       : '',
     image
       ? panel(
-          '线程栈',
+          tr('线程栈'),
           table(
-            ['应用', '线程', '静态预留', '实测峰值'],
+            [tr('应用'), tr('线程'), tr('静态预留'), tr('实测峰值')],
             image.applications.flatMap((a: Json) =>
               a.threads.map((th: Json) => [esc(a.name), esc(th.name), bytes(th.bytes), bytes(th.peak)]),
             ),
@@ -600,10 +655,18 @@ export function analysis() {
       : '',
     t
       ? panel(
-          '时间供给',
+          tr('时间供给'),
           stack(
             table(
-              ['应用 / 线程', '周期', '截止', '需求', '毛供给', '净供给', '筛查'],
+              [
+                tr('应用 / 线程'),
+                tr('周期'),
+                tr('截止'),
+                tr('需求'),
+                tr('毛供给'),
+                tr('净供给'),
+                tr('筛查'),
+              ],
               t.rows.map((v: Json) => [
                 esc(v.app) + ' / ' + esc(v.entry),
                 esc(v.period_ticks),
@@ -618,54 +681,54 @@ export function analysis() {
               .filter((v: Json) => v.missing_or_unsupported.length)
               .map(
                 (v: Json) =>
-                  `<details><summary>${esc(v.entry)} · 缺失的假设</summary><p>${esc(v.missing_or_unsupported.join(' · '))}</p></details>`,
+                  `<details><summary>${esc(v.entry)} ${tr('· 缺失的假设')}</summary><p>${esc(v.missing_or_unsupported.join(' · '))}</p></details>`,
               ),
             note(
-              '仅检查给定假设下的离散时间约束。尚未证明 WCET、物理停止延迟和全系统可调度性。',
+              tr('仅检查给定假设下的离散时间约束。尚未证明 WCET、物理停止延迟和全系统可调度性。'),
               'warn',
             ),
           ),
-          tag('单位 · tick'),
+          tag(tr('单位 · tick')),
         )
       : '',
-    runButton('构建并刷新', 'build', 'build', true),
+    runButton(tr('构建并刷新'), 'build', 'build', true),
   )
 }
 async function bench(action: string, execute: boolean) {
   const b = s.bench,
     hw = model().hardware
   if (s.dirty) {
-    info('硬件操作前请保存并重新构建。')
+    info(tr('硬件操作前请保存并重新构建。'))
     return
   }
   if (action !== 'monitor' && b.probe && !/^[A-Za-z0-9_-]{3,64}$/.test(b.probe)) {
-    info('探针序列号需为 3–64 个字母、数字、下划线或连字符。')
+    info(tr('探针序列号需为 3–64 个字母、数字、下划线或连字符。'))
     return
   }
   if (execute) {
     if (b.confirm !== hw.mcu + '@' + hw.board) {
-      info('请输入完整的 MCU@板名。')
+      info(tr('请输入完整的 MCU@板名。'))
       return
     }
     if (action === 'monitor' ? !b.port : !b.probe) {
-      info('请指定目标串口或探针序列号。')
+      info(tr('请指定目标串口或探针序列号。'))
       return
     }
     const operation: Record<string, string> = {
-      flash: '将写入 Flash、验证并复位。',
-      debug: '将复位并暂停目标，启动本地 GDB 服务。',
-      monitor: '将连接串口。发送内容为 ' + (b.send || '空，仅接收'),
-      identify: '将读取 CPUID、器件 ID 和 Flash 容量，不复位。',
-      observe: b.halt ? '将短暂停核读取测试状态并恢复。' : '将在线读取测试状态，不停核。',
-      cycles: '将短暂停核读取内核采样记录，随后恢复。',
-      inspect: '将在线核对程序并读取上次发布的快照，不停核。',
+      flash: tr('将写入 Flash、验证并复位。'),
+      debug: tr('将复位并暂停目标，启动本地 GDB 服务。'),
+      monitor: tr('将连接串口。发送内容为') + ' ' + (b.send || tr('空，仅接收')),
+      identify: tr('将读取 CPUID、器件 ID 和 Flash 容量，不复位。'),
+      observe: b.halt ? tr('将短暂停核读取测试状态并恢复。') : tr('将在线读取测试状态，不停核。'),
+      cycles: tr('将短暂停核读取内核采样记录，随后恢复。'),
+      inspect: tr('将在线核对程序并读取上次发布的快照，不停核。'),
     }
     const target = action === 'monitor' ? b.port : b.adapter + ' · ' + b.probe
     if (
       !(await s.confirm(
-        '执行实机操作？',
+        tr('执行实机操作？'),
         `${action} · ${b.confirm}\n${target}\n${operation[action]}`,
-        '继续',
+        tr('继续'),
       ))
     )
       return
@@ -676,20 +739,20 @@ export function debug() {
   if (profile().experimental || profile().cpu_reference) {
     const sim = s.report?.simulation ? s.report.simulation_log : null
     return panel(
-      '仿真诊断',
+      tr('仿真诊断'),
       stack(
         note(
           profile().cpu_reference
-            ? '仅支持 CPU 参考仿真 · ' + profile().simulation_scope
+            ? tr('仅支持 CPU 参考仿真 ·') + ' ' + profile().simulation_scope
             : profile().simulation_only
-              ? '仅支持双核 virt 仿真。没有关联实体开发板。'
-              : '仿真分别检查 ELF 入口和 ROM 从临时 Flash 启动。当前机型未开放实板烧录或串口连接。',
+              ? tr('仅支持双核 virt 仿真。没有关联实体开发板。')
+              : tr('仿真分别检查 ELF 入口和 ROM 从临时 Flash 启动。当前机型未开放实板烧录或串口连接。'),
         ),
         row(
-          runButton('QEMU 测试', 'test', 'run', true),
-          btn('资源报告', () => s.navigate('analysis'), { icon: 'next' }),
+          runButton(tr('QEMU 测试'), 'test', 'run', true),
+          btn(tr('资源报告'), () => s.navigate('analysis'), { icon: 'next' }),
         ),
-        sim ? `<pre id="simulation-log">${esc(sim)}</pre>` : blank('运行仿真后在这里查看结果。'),
+        sim ? `<pre id="simulation-log">${esc(sim)}</pre>` : blank(tr('运行仿真后在这里查看结果。')),
       ),
       tag(model().hardware.mcu),
     )
@@ -720,10 +783,10 @@ export function debug() {
   return stack(
     options(),
     panel(
-      '台架连接',
+      tr('台架连接'),
       stack(
         grid(
-          field('调试器', b, 'adapter', {
+          field(tr('调试器'), b, 'adapter', {
             local: true,
             render: true,
             choices: supported ? ['stlink', 'cmsis-dap'] : ['stlink'],
@@ -734,7 +797,7 @@ export function debug() {
               s.terminal = ''
             },
           }),
-          field('探针序列号', b, 'probe', {
+          field(tr('探针序列号'), b, 'probe', {
             local: true,
             placeholder: dap ? 'DAPLink · USB Bulk' : 'ST-Link',
             render: true,
@@ -743,73 +806,77 @@ export function debug() {
               b.confirm = ''
             },
           }),
-          field('板卡确认', b, 'confirm', { placeholder: identity, local: true }),
+          field(tr('板卡确认'), b, 'confirm', { placeholder: identity, local: true }),
         ),
         note(
-          '目标为 ' +
+          tr('目标为') +
+            ' ' +
             identity +
             '。' +
-            (dap ? '使用 CMSIS-DAP v2（DAPLink USB Bulk）。' : '使用 ST-Link。') +
-            '请核对芯片、容量、电源、时钟和 SWD 接线。预演不访问硬件。',
+            (dap ? tr('使用 CMSIS-DAP v2（DAPLink USB Bulk）。') : tr('使用 ST-Link。')) +
+            tr('请核对芯片、容量、电源、时钟和 SWD 接线。预演不访问硬件。'),
           'warn',
         ),
         row(
-          btn('烧录预演', () => bench('flash', false)),
-          btn('调试预演', () => bench('debug', false)),
-          btn('实际烧录…', () => bench('flash', true), { kind: 'danger' }),
-          btn('启动调试…', () => bench('debug', true), { icon: 'debug' }),
+          btn(tr('烧录预演'), () => bench('flash', false)),
+          btn(tr('调试预演'), () => bench('debug', false)),
+          btn(tr('实际烧录…'), () => bench('flash', true), { kind: 'danger' }),
+          btn(tr('启动调试…'), () => bench('debug', true), { icon: 'debug' }),
         ),
         dap
           ? row(
-              btn('识别预演', () => bench('identify', false), { id: 'identify-plan' }),
-              btn('读取芯片信息…', () => bench('identify', true), { id: 'identify-live' }),
+              btn(tr('识别预演'), () => bench('identify', false), { id: 'identify-plan' }),
+              btn(tr('读取芯片信息…'), () => bench('identify', true), { id: 'identify-live' }),
             )
           : '',
         dap && model().system.services.debug_snapshot
           ? row(
-              btn('快照预演', () => bench('inspect', false), { id: 'inspect-plan' }),
-              btn('在线读取快照…', () => bench('inspect', true), { id: 'inspect-live', kind: 'soft' }),
-              tag('SSD1 · 不停核'),
+              btn(tr('快照预演'), () => bench('inspect', false), { id: 'inspect-plan' }),
+              btn(tr('在线读取快照…'), () => bench('inspect', true), {
+                id: 'inspect-live',
+                kind: 'soft',
+              }),
+              tag(tr('SSD1 · 不停核')),
             )
           : '',
         dap && fixture
           ? stack(
               row(
-                field('两次读取间隔', b, 'seconds', { unit: '秒', local: true }),
+                field(tr('两次读取间隔'), b, 'seconds', { unit: tr('秒'), local: true }),
                 toggle(
-                  '短暂停核',
+                  tr('短暂停核'),
                   b,
                   'halt',
-                  allowHalt ? '默认在线读取，停核会影响时序。' : 'DMA 测试只允许在线读取。',
+                  allowHalt ? tr('默认在线读取，停核会影响时序。') : tr('DMA 测试只允许在线读取。'),
                   { local: true, disabled: !allowHalt },
                 ),
               ),
               row(
-                btn('状态预演', () => bench('observe', false), { id: 'observe-plan' }),
-                btn('读取台架状态…', () => bench('observe', true), { id: 'observe-live' }),
+                btn(tr('状态预演'), () => bench('observe', false), { id: 'observe-plan' }),
+                btn(tr('读取台架状态…'), () => bench('observe', true), { id: 'observe-live' }),
               ),
             )
           : '',
         trace && (dap || (!!k.cycle_trace && profile().driver === 'f407'))
           ? row(
-              btn('采集预演', () => bench('cycles', false), { id: 'cycles-plan' }),
-              btn('暂停并采集…', () => bench('cycles', true), { id: 'cycles-live' }),
-              tag(k.schedule_trace ? 'SSP1 · 逐节拍' : 'SSC1 · DWT'),
+              btn(tr('采集预演'), () => bench('cycles', false), { id: 'cycles-plan' }),
+              btn(tr('暂停并采集…'), () => bench('cycles', true), { id: 'cycles-live' }),
+              tag(k.schedule_trace ? tr('SSP1 · 逐节拍') : 'SSC1 · DWT'),
             )
           : trace
-            ? note('切换到 cmsis-dap 后可采集此固件的内核记录。')
+            ? note(tr('切换到 cmsis-dap 后可采集此固件的内核记录。'))
             : '',
       ),
       tag('OpenOCD · GDB'),
     ),
     model().system.services.debug_snapshot ? publication(reportPicker()) : '',
     panel(
-      '串口与 Shell',
+      tr('串口与 Shell'),
       stack(
         grid(
-          field('端口', b, 'port', { local: true, placeholder: 'COM3' }),
-          field('波特率', b, 'baud', { local: true }),
-          field('接收时长', b, 'seconds', { unit: '秒', local: true }),
+          field(tr('端口'), b, 'port', { local: true, placeholder: 'COM3' }),
+          field(tr('波特率'), b, 'baud', { local: true }),
+          field(tr('接收时长'), b, 'seconds', { unit: tr('秒'), local: true }),
         ),
         tools(
           ...['sys info', 'thread list', 'thread stack', 'thread budget', 'fault list'].map((cmd) =>
@@ -824,14 +891,14 @@ export function debug() {
           ),
         ),
         row(
-          input(b, 'send', { local: true, placeholder: '留空只接收。点击上方命令填入内容' }),
-          btn('预演', () => bench('monitor', false)),
-          btn('连接串口…', () => bench('monitor', true), { kind: 'soft' }),
+          input(b, 'send', { local: true, placeholder: tr('留空只接收。点击上方命令填入内容') }),
+          btn(tr('预演'), () => bench('monitor', false)),
+          btn(tr('连接串口…'), () => bench('monitor', true), { kind: 'soft' }),
         ),
-        `<pre class="terminal" id="console">${esc(s.terminal || '未连接串口或探针。')}</pre>`,
+        `<pre class="terminal" id="console">${esc(s.terminal || tr('未连接串口或探针。'))}</pre>`,
       ),
       btn(
-        '清空',
+        tr('清空'),
         () => {
           s.terminal = ''
           s.render()

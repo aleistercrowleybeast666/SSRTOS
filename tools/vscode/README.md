@@ -8,6 +8,8 @@ C 调用按 `ss_` 补全，Rust 支持 `ss::`、`ss::comm::Block::` 和 `ss::dri
 
 打包时检查 C 头文件、Rust 公开包装器及接口文档，帮助内容可以在未信任工作区离线读取。工程生成的专属命令与初始化函数按各项目的生成文件查阅。
 
+配置面板与桌面版共用蓝色界面。右上角可以即时切换语言和深浅主题，导航栏支持折叠。VS Code 用扩展用户状态记录偏好，不向工作区添加设置文件。此设置只改变 SSStudio 配置面板，VS Code 自身界面和命令面板使用各自的语言与主题。
+
 ## 安装
 
 在扩展视图选择“从 VSIX 安装”，指定 SDK 的 dist/ssrtos-0.1.0.vsix。SDK 需保留完整目录。在用户设置中将 ssrtos.sdkPath 设为绝对路径，或在启动 VS Code 前设置 SSRTOS_SDK。Windows 默认查找 D:\SSRTOS。ssrtos.toolRoot 默认读取 SS_TOOLS，Windows 默认 D:\Tools\Environment。使用 dist 下的 ss.exe 或本地 target/debug/ss.exe。使用前运行 SSRTOS 的“检查工具链”。

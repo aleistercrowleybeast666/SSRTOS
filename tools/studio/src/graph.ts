@@ -1,3 +1,4 @@
+import { tr } from './locale'
 import { Link, Port } from './api'
 import { icon } from './icons'
 import {
@@ -72,7 +73,7 @@ function resolve(key: string) {
 }
 function newLink(from: string, to: string) {
   if (!from || !to) {
-    info('请先添加输出端口和输入端口。')
+    info(tr('请先添加输出端口和输入端口。'))
     return
   }
   const a = resolve(from),
@@ -83,7 +84,7 @@ function newLink(from: string, to: string) {
     s.selectedLink = existing
     s.wireSource = ''
     s.render()
-    info('此输入已有连接，请编辑原有路由。')
+    info(tr('此输入已有连接，请编辑原有路由。'))
     return
   }
   update(() => {
@@ -104,7 +105,7 @@ function linkNext() {
   const src = s.wireSource || outputOptions()[0]
   const dst = inputOptions().find((name) => !sys().connections.some((c) => c.to === name))
   if (!src || !dst) {
-    info('还需一个输出端口和一个空闲输入端口。')
+    info(tr('还需一个输出端口和一个空闲输入端口。'))
     return
   }
   newLink(src, dst)
@@ -115,7 +116,7 @@ function topic() {
       ? s.wireSource
       : outputOptions().find((o) => !o.startsWith('@'))
   if (!source) {
-    info('为应用声明输出端口后可创建命名主题。')
+    info(tr('为应用声明输出端口后可创建命名主题。'))
     return
   }
   const name = unique(
@@ -173,8 +174,14 @@ function layout() {
       index,
       height: 124,
       pins: [
-        { key: key + '/in', input: true, label: '发布者', channels: [], type: p?.data_type ?? '?' },
-        { key, input: false, label: '订阅端', channels: p?.accepts ?? [], type: p?.data_type ?? '?' },
+        { key: key + '/in', input: true, label: tr('发布者'), channels: [], type: p?.data_type ?? '?' },
+        {
+          key,
+          input: false,
+          label: tr('订阅端'),
+          channels: p?.accepts ?? [],
+          type: p?.data_type ?? '?',
+        },
       ],
     })
   }
@@ -230,7 +237,7 @@ function lines() {
   }
   return (
     sys()
-      .topics.map((t) => path(t.source, '@' + t.name + '/in', '发布', -1))
+      .topics.map((t) => path(t.source, '@' + t.name + '/in', tr('发布'), -1))
       .join('') +
     sys()
       .connections.map((l, i) => path(l.from, l.to, l.channel, i))
@@ -255,7 +262,7 @@ function block(b: Block) {
              s.selectedApp = b.index
              s.appTab = 'ports'
              return s.navigate('apps')
-           })}>＋ 添加端口</button>`
+           })}>${tr('＋ 添加端口')}</button>`
      }
     </div></article>`
 }
@@ -269,26 +276,26 @@ function canvas() {
   const d = dimensions()
   return `<section class="canvas-card"><div class="canvas-tools">
     ${tools(
-      btn('布局', fit, { icon: 'layout', kind: 'quiet small' }),
-      btn('', () => zoom(-1), { icon: 'zoomOut', kind: 'quiet square', title: '缩小' }),
+      btn(tr('布局'), fit, { icon: 'layout', kind: 'quiet small' }),
+      btn('', () => zoom(-1), { icon: 'zoomOut', kind: 'quiet square', title: tr('缩小') }),
       tag(Math.round(s.zoom * 100) + '%'),
-      btn('', () => zoom(1), { icon: 'zoomIn', kind: 'quiet square', title: '放大' }),
+      btn('', () => zoom(1), { icon: 'zoomIn', kind: 'quiet square', title: tr('放大') }),
     )}
-    ${tools(add('主题', topic), add('连线', linkNext))}</div>
+    ${tools(add(tr('新增主题'), topic), add(tr('新增连线'), linkNext))}</div>
     <div class="viewport" id="viewport"><div class="bounds" style="width:${d.x * s.zoom}px;height:${d.y * s.zoom}px">
     <div class="surface" id="surface" style="width:${d.x}px;height:${d.y}px;transform:scale(${s.zoom})">
     <svg id="wires" width="100%" height="100%">${lines()}</svg>${nodes.map(block).join('')}</div></div></div>
     <div class="canvas-foot">${
       s.wireSource
-        ? `<span>已选 <b>${esc(s.wireSource)}</b>，点击目标输入</span>${btn(
-            '取消',
+        ? `<span>${tr('已选')} <b>${esc(s.wireSource)}</b>${tr('，点击目标输入')}</span>${btn(
+            tr('取消'),
             () => {
               s.wireSource = ''
               s.render()
             },
             { kind: 'small quiet' },
           )}`
-        : '<span>拖动标题移动模块，从右侧输出拖至左侧输入。布局仅在本次编辑中保留。</span>'
+        : `<span>${tr('拖动标题移动模块，从右侧输出拖至左侧输入。布局仅在本次编辑中保留。')}</span>`
     }</div></section>`
 }
 function zoom(step: number) {
@@ -316,7 +323,7 @@ function inspector() {
     .join('')
   const topicEditor = sys().topics.map(
     (t, i) => `<div class="inner-card">${row(
-      field('主题名', t, 'name', {
+      field(tr('主题名'), t, 'name', {
         render: true,
         onChange: (v, old) => {
           for (const l of sys().connections) if (l.from === '@' + old) l.from = '@' + v
@@ -330,21 +337,21 @@ function inspector() {
         }),
       ),
     )}
-    ${field('发布端口', t, 'source', { choices: outputOptions().filter((v) => !v.startsWith('@')), render: true })}</div>`,
+    ${field(tr('发布端口'), t, 'source', { choices: outputOptions().filter((v) => !v.startsWith('@')), render: true })}</div>`,
   )
   return stack(
     c
       ? panel(
-          '连接属性',
+          tr('连接属性'),
           stack(
-            field('源端口或主题', c, 'from', {
+            field(tr('源端口或主题'), c, 'from', {
               choices: outputOptions(),
               render: true,
               onChange: reroute,
             }),
-            field('接收端口', c, 'to', { choices: inputOptions(), render: true, onChange: reroute }),
+            field(tr('接收端口'), c, 'to', { choices: inputOptions(), render: true, onChange: reroute }),
             grid(
-              field('通道', c, 'channel', {
+              field(tr('通道'), c, 'channel', {
                 choices: enumValues('Channel'),
                 render: true,
                 onChange: (v) => {
@@ -352,21 +359,23 @@ function inspector() {
                   if (['State', 'Event', 'Rpc'].includes(v)) c.capacity = 1
                 },
               }),
-              field('容量', c, 'capacity', { disabled: ['State', 'Event', 'Rpc'].includes(c.channel) }),
+              field(tr('容量'), c, 'capacity', {
+                disabled: ['State', 'Event', 'Rpc'].includes(c.channel),
+              }),
             ),
-            field('溢出处理', c, 'overflow', {
+            field(tr('溢出处理'), c, 'overflow', {
               choices: enumValues('Overflow').filter((v) => !protectedMode() || v !== 'block'),
             }),
-            field('有效期', c, 'max_age_ticks', { unit: 'tick' }),
-            toggle('静态共享 State', c, 'shared', '', { disabled: c.channel !== 'State' }),
+            field(tr('有效期'), c, 'max_age_ticks', { unit: 'tick' }),
+            toggle(tr('静态共享 State'), c, 'shared', '', { disabled: c.channel !== 'State' }),
           ),
-          del(() => removeLink(c), '删除连接'),
+          del(() => removeLink(c), tr('删除连接')),
         )
       : '',
-    panel('路由', links || blank('暂无路由'), tag(sys().connections.length)),
+    panel(tr('路由'), links || blank(tr('暂无路由')), tag(sys().connections.length)),
     ...topicEditor,
     btn(
-      '编辑端口',
+      tr('编辑端口'),
       () => {
         s.appTab = 'ports'
         return s.navigate('apps')
@@ -460,7 +469,7 @@ export function mountGraph() {
           if (index >= 0) {
             s.selectedLink = index
             s.render()
-          } else info('先选择一个输出端口。')
+          } else info(tr('先选择一个输出端口。'))
         }
         return
       }

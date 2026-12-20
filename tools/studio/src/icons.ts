@@ -27,6 +27,9 @@ const paths: Record<string, string> = {
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   zoomIn: 'M3 10a7 7 0 1 1 14 0 7 7 0 1 1-14 0M15 15l6 6M7 10h6M10 7v6',
   zoomOut: 'M3 10a7 7 0 1 1 14 0 7 7 0 1 1-14 0M15 15l6 6M7 10h6',
+  search: 'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
+  moon: 'M20.8 14.5A9 9 0 0 1 9.5 3.2a9 9 0 1 0 11.3 11.3Z',
   menu: 'M4 6h16M4 12h16M4 18h16',
   dot: 'M9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0',
   pulse: 'M2 12h5l3-8 4 16 3-8h5',
@@ -39,5 +42,5 @@ export function icon(name: string, size = 17) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.dot}"/></svg>`
 }
 export function logo() {
-  return `<svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="9" fill="#56e0c2"/><path d="M26 9H14l-5 5 5 4h8l5 4-5 5H10M8 22l4 5m12-18 4 5" stroke="#102630" stroke-width="3.2" stroke-linejoin="round"/></svg>`
+  return `<svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="9" fill="#2875f5"/><path d="M26 9H14l-5 5 5 4h8l5 4-5 5H10M8 22l4 5m12-18 4 5" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/></svg>`
 }

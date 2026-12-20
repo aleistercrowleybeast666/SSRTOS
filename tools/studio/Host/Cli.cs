@@ -32,13 +32,13 @@ namespace SSStudio
                 if (dir != null) candidate = dir.FullName;
             }
             if (string.IsNullOrWhiteSpace(candidate) || !File.Exists(Path.Combine(candidate, "arch/arm/entry.S")))
-                throw new InvalidOperationException("找不到完整 SDK。请设置 SSRTOS_SDK 或将 SSStudio 放在 SDK 的 dist 目录。");
+                throw new InvalidOperationException("找不到完整 SDK。请设置 SSRTOS_SDK 或将 SSStudio 放在 SDK 的 dist 目录。\nSDK missing. Set SSRTOS_SDK or place SSStudio in the SDK dist directory.");
             Sdk = Path.GetFullPath(candidate);
             foreach (string name in new[] { Path.Combine(home, "ss.exe"), Path.Combine(Sdk, "dist/ss.exe"),
                        Path.Combine(Sdk, "target/debug/ss.exe"), Path.Combine(Sdk, "target/release/ss.exe") }) {
                 if (File.Exists(name)) { FileName = name; break; }
             }
-            if (FileName == null) throw new FileNotFoundException("找不到 ss.exe。请先构建或安装命令行工具。");
+            if (FileName == null) throw new FileNotFoundException("找不到 ss.exe。请先构建或安装命令行工具。\nBuild or install ss.exe first.");
             tools = Environment.GetEnvironmentVariable("SS_TOOLS") ?? @"D:\Tools\Environment";
             Cache = Environment.GetEnvironmentVariable("SSRTOS_STUDIO_DATA") ??
                     (Directory.Exists(tools) ? Path.Combine(tools, "SSRTOS-Cache") :
@@ -102,7 +102,7 @@ namespace SSStudio
             await serial.WaitAsync();
             try {
                 using (var child = new Process { StartInfo = start }) {
-                    if (!child.Start()) throw new IOException("无法启动 ss.exe");
+                    if (!child.Start()) throw new IOException("无法启动 / Failed to start ss.exe");
                     active = child;
                     var stdout = streaming ? null : child.StandardOutput.ReadToEndAsync();
                     var stderr = streaming ? null : child.StandardError.ReadToEndAsync();
@@ -117,16 +117,16 @@ namespace SSStudio
                     if (streaming) {
                         await Task.WhenAll(first, second);
                         return new Dictionary<string, object> {
-                            {"ok", child.ExitCode == 0}, {"message", "会话已结束，退出码 " + child.ExitCode},
+                            {"ok", child.ExitCode == 0}, {"message", "会话结束 / Exit code " + child.ExitCode},
                             {"data", new { status = child.ExitCode, output = "" }}
                         };
                     }
                     string output = await stdout;
                     string error = await stderr;
-                    if (string.IsNullOrWhiteSpace(output)) throw new IOException("CLI 无返回值 " + error);
+                    if (string.IsNullOrWhiteSpace(output)) throw new IOException("CLI 无返回值 / No CLI output " + error);
                     var result = Json.Deserialize<Dictionary<string,object>>(output);
                     if (child.ExitCode != 0 && result.ContainsKey("ok") && (bool)result["ok"])
-                        throw new IOException("CLI 返回状态不一致。");
+                        throw new IOException("CLI 返回状态不一致。 / Inconsistent CLI exit status.");
                     return result;
                 }
             } finally {

@@ -1,3 +1,4 @@
+import { tr } from './locale'
 import { Device, Hardware, Json, request } from './api'
 import { icon } from './icons'
 import { state as s, profile, model, update, protectedMode, bytes, hex, info } from './state'
@@ -28,13 +29,13 @@ function packageDrawing(count: number) {
     { length: n },
     (_, i) => `<path d="M${48 + (104 * i) / (n - 1)} 26v13" />`,
   ).join('')
-  return `<svg class="package" viewBox="0 0 200 200" aria-label="封装示意"><g stroke="#b2cbc8" stroke-width="${76 / n}">${[0, 90, 180, 270].map((d) => `<g transform="rotate(${d} 100 100)">${edge}</g>`).join('')}</g>
-    <rect x="36" y="36" width="128" height="128" rx="6" fill="#192930" stroke="#70938e"/>
-    <rect x="41" y="41" width="118" height="118" rx="4" fill="#263941" stroke="#476067"/>
-    <circle cx="50" cy="50" r="3" fill="#5ad8bb"/>
-    <g text-anchor="middle" fill="#bdcecf" font-family="Consolas, monospace"><text x="100" y="93" font-size="13" font-weight="bold">${esc(model().hardware.mcu.slice(0, 9))}</text>
-    <text x="100" y="111" fill="#89a6ab" font-size="10">${esc(model().hardware.package)}</text></g>
-    <path d="M79 128h42" stroke="#668387" stroke-width="3" stroke-dasharray="1 2"/></svg>`
+  return `<svg class="package" viewBox="0 0 200 200" aria-label="${tr('封装示意')}"><g stroke="#b6d4ff" stroke-width="${76 / n}">${[0, 90, 180, 270].map((d) => `<g transform="rotate(${d} 100 100)">${edge}</g>`).join('')}</g>
+    <rect x="36" y="36" width="128" height="128" rx="6" fill="#101d39" stroke="#739bd3"/>
+    <rect x="41" y="41" width="118" height="118" rx="4" fill="#1a3154" stroke="#45618b"/>
+    <circle cx="50" cy="50" r="3" fill="#62beff"/>
+    <g text-anchor="middle" fill="#e1efff" font-family="Consolas, monospace"><text x="100" y="93" font-size="13" font-weight="bold">${esc(model().hardware.mcu.slice(0, 9))}</text>
+    <text x="100" y="111" fill="#afcaec" font-size="10">${esc(model().hardware.package)}</text></g>
+    <path d="M79 128h42" stroke="#668ac0" stroke-width="3" stroke-dasharray="1 2"/></svg>`
 }
 function mcuSwap(value: string) {
   const chip = s.catalog.profiles.find((c: Json) => c.mcu === value)
@@ -49,15 +50,15 @@ function mcuSwap(value: string) {
     icache: chip.cpu === 'cortex-m7' && hw.icache,
     dcache: chip.cpu === 'cortex-m7' && hw.dcache,
   })
-  if (hw.devices.length) s.notice = '已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。'
+  if (hw.devices.length) s.notice = tr('已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。')
 }
 function sdramPanel(hw: Hardware) {
   const plan = hw.sdram
   if (!plan)
     return panel(
-      '外部 SDRAM',
-      note('可按器件手册规划 FMC 时序。示例参数仅供试算，不分配链接空间或初始化引脚。'),
-      add('添加试算', () =>
+      tr('外部 SDRAM'),
+      note(tr('可按器件手册规划 FMC 时序。示例参数仅供试算，不分配链接空间或初始化引脚。')),
+      add(tr('添加试算'), () =>
         update(() => {
           hw.sdram = {
             bank: 1,
@@ -85,17 +86,17 @@ function sdramPanel(hw: Hardware) {
     )
   const fields: [string, string][] = [
     ['bank', 'FMC Bank'],
-    ['width', '数据位宽'],
-    ['rows', '行地址位'],
-    ['columns', '列地址位'],
-    ['internal_banks', '器件内部 Bank'],
-    ['cas', 'CAS 周期'],
-    ['divider', 'SDCLK 分频'],
-    ['max_clock_hz', '最高时钟 Hz'],
-    ['refresh_window_us', '刷新窗口 μs'],
-    ['refresh_cycles', '窗口刷新次数'],
-    ['startup_us', '上电等待 μs'],
-    ['tmrd_clocks', 'tMRD 周期'],
+    ['width', tr('数据位宽')],
+    ['rows', tr('行地址位')],
+    ['columns', tr('列地址位')],
+    ['internal_banks', tr('器件内部 Bank')],
+    ['cas', tr('CAS 周期')],
+    ['divider', tr('SDCLK 分频')],
+    ['max_clock_hz', tr('最高时钟 Hz')],
+    ['refresh_window_us', tr('刷新窗口 μs')],
+    ['refresh_cycles', tr('窗口刷新次数')],
+    ['startup_us', tr('上电等待 μs')],
+    ['tmrd_clocks', tr('tMRD 周期')],
     ['txsr_ns', 'tXSR ns'],
     ['tras_ns', 'tRAS ns'],
     ['trc_ns', 'tRC ns'],
@@ -105,10 +106,12 @@ function sdramPanel(hw: Hardware) {
     ['trcd_ns', 'tRCD ns'],
   ]
   return panel(
-    '外部 SDRAM · 仅规划',
+    tr('外部 SDRAM · 仅规划'),
     stack(
       note(
-        '请按器件手册填写。默认映射，单颗 SDR SDRAM。完整寄存器掩码可通过 ss port generate 导出。引脚和板级时序待验证。',
+        tr(
+          '请按器件手册填写。默认映射，单颗 SDR SDRAM。完整寄存器掩码可通过 ss port generate 导出。引脚和板级时序待验证。',
+        ),
       ),
       '<div id="sdram-summary" class="note" aria-live="polite"></div>',
       grid(...fields.map(([key, label]) => field(label, plan, key, { type: 'number', min: 1 }))),
@@ -118,7 +121,7 @@ function sdramPanel(hw: Hardware) {
         update(() => {
           delete hw.sdram
         }),
-      '移除 SDRAM 试算',
+      tr('移除 SDRAM 试算'),
     ),
   )
 }
@@ -138,42 +141,46 @@ export function hardware() {
   const active = hw.devices.filter((d) => d.settings.init === 1).length
   const virtual = c.simulation_only
   const reference = c.cpu_reference
-  const tiles = `<div class="overview-stats">${stat(virtual || esp ? '计时基准' : '主频', hw.cpu_hz / 1e6 + ' MHz', reference ? '标称仿真时钟' : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : '参考复位时钟')}${stat(virtual || reference ? '代码空间' : '可用 Flash', bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? '片内 DRAM' : '连续 RAM', bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat('指令 IRAM', bytes(128 * 1024), '0x40380000') : stat('外设实例', String(hw.devices.length), `${active} 个启用 · ${assigned} 个引脚`)}</div>`
+  const tiles = `<div class="overview-stats">${stat(virtual || esp ? tr('计时基准') : tr('主频'), hw.cpu_hz / 1e6 + ' MHz', reference ? tr('标称仿真时钟') : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : tr('参考复位时钟'))}${stat(virtual || reference ? tr('代码空间') : tr('可用 Flash'), bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? tr('片内 DRAM') : tr('连续 RAM'), bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat(tr('指令 IRAM'), bytes(128 * 1024), '0x40380000') : stat(tr('外设实例'), String(hw.devices.length), `${active} ${tr('个启用 ·')} ${assigned} ${tr('个引脚')}`)}</div>`
   return stack(
-    `<section class="board-banner"><div class="board-copy"><small>REFERENCE PROFILE　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
-    <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : '无 MPU', c.fpu ? 'FPU' : '软浮点'].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
-    <p>${esc(hw.board)}　·　${virtual || reference ? '仅限仿真' : '板级验证待完成'}</p></div><div class="chip-silhouette">${reference ? '<strong>' + esc(cpu) + '</strong>' : virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
+    `<section class="board-banner"><div class="board-copy"><small>${tr('参考芯片')}　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
+    <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
+    <p>${esc(hw.board)}　·　${virtual || reference ? tr('仅限仿真') : tr('板级验证待完成')}</p></div><div class="chip-silhouette">${reference ? '<strong>' + esc(cpu) + '</strong>' : virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
     tiles,
     esp
       ? note(
-          '实验 Standard · 可信静态线程。ELF 与 HEX 装入片内 RAM，BIN 用于 ROM 仿真。无线、外部引脚和上板操作未启用。',
+          tr(
+            '实验 Standard · 可信静态线程。ELF 与 HEX 装入片内 RAM，BIN 用于 ROM 仿真。无线、外部引脚和上板操作未启用。',
+          ),
           'warn',
         )
       : '',
-    reference ? note('CPU 参考目标 · ' + c.simulation + ' · ' + c.simulation_scope, 'warn') : '',
-    virtual ? note('双核 QEMU virt · 仅供 CPU、核间中断和共享内存验证。使用 QEMU 测试。') : '',
+    reference
+      ? note(tr('CPU 参考目标 ·') + ' ' + c.simulation + ' · ' + c.simulation_scope, 'warn')
+      : '',
+    virtual ? note(tr('双核 QEMU virt · 仅供 CPU、核间中断和共享内存验证。使用 QEMU 测试。')) : '',
     `<div class="split equal">${panel(
-      '目标与板卡',
+      tr('目标与板卡'),
       stack(
-        grid(field('工程标识', sys, 'name'), field('PCB 名称', hw, 'board')),
+        grid(field(tr('工程标识'), sys, 'name'), field(tr('PCB 名称'), hw, 'board')),
         grid(
-          field('MCU 型号', hw, 'mcu', {
+          field(tr('MCU 型号'), hw, 'mcu', {
             choices: s.catalog.profiles.map((p: Json) => p.mcu),
             render: true,
             onChange: mcuSwap,
           }),
-          field('封装', hw, 'package', { disabled: true }),
+          field(tr('封装'), hw, 'package', { disabled: true }),
         ),
-        field(virtual ? 'CLINT 频率' : esp ? '参考晶振' : 'CPU 时钟', hw, 'cpu_hz', {
+        field(virtual ? tr('CLINT 频率') : esp ? tr('参考晶振') : tr('CPU 时钟'), hw, 'cpu_hz', {
           unit: 'Hz',
           disabled: c.experimental,
         }),
         grid(
-          field(virtual || reference ? '代码区上限' : 'Flash 上限', hw, 'flash_bytes', {
+          field(virtual || reference ? tr('代码区上限') : tr('Flash 上限'), hw, 'flash_bytes', {
             unit: 'B',
             disabled: c.experimental,
           }),
-          field(esp ? 'DRAM 上限' : 'RAM 上限', hw, 'ram_bytes', {
+          field(esp ? tr('DRAM 上限') : tr('RAM 上限'), hw, 'ram_bytes', {
             unit: 'B',
             disabled: c.experimental,
           }),
@@ -183,100 +190,107 @@ export function hardware() {
     )}
     ${stack(
       panel(
-        '平台能力',
+        tr('平台能力'),
         `<dl class="facts">${[
-          ['编译目标', c.target],
-          ['核心数', c.cores],
-          ['外部 IRQ', c.irq_count],
-          ['仿真平台', c.simulation ?? '无'],
-          ['Protected 开发', c.protected_dev ? '可生成未验证镜像' : '不支持'],
+          [tr('编译目标'), c.target],
+          [tr('核心数'), c.cores],
+          [tr('外部 IRQ'), c.irq_count],
+          [tr('仿真平台'), c.simulation ?? tr('无')],
+          [tr('Protected 开发'), c.protected_dev ? tr('可生成未验证镜像') : tr('不支持')],
         ]
           .map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(value)}</dd>`)
           .join('')}</dl>`,
-        btn('检查移植', () => s.command('port-check')),
+        btn(tr('检查移植'), () => s.command('port-check')),
       ),
       esp
         ? panel(
-            c.cores === 2 ? '双核静态分配' : '单核调度',
+            c.cores === 2 ? tr('双核静态分配') : tr('单核调度'),
             stack(
               note(
                 c.cores === 2
-                  ? '应用固定在 CPU 0 或 1。两核使用独立时钟中断和异常栈，通过队列或固定缓冲区直连。'
-                  : 'RV32IMC 使用 TIMG0。应用内可用线程通知，尚未开放跨应用端口。',
+                  ? tr('应用固定在 CPU 0 或 1。两核使用独立时钟中断和异常栈，通过队列或固定缓冲区直连。')
+                  : tr('RV32IMC 使用 TIMG0。应用内可用线程通知，尚未开放跨应用端口。'),
               ),
               row(
-                btn('查看线程分配', () => s.navigate('apps'), { icon: 'next' }),
-                btn('构建与仿真', () => s.navigate('build'), { icon: 'run', kind: 'soft' }),
+                btn(tr('查看线程分配'), () => s.navigate('apps'), { icon: 'next' }),
+                btn(tr('构建与仿真'), () => s.navigate('build'), { icon: 'run', kind: 'soft' }),
               ),
             ),
           )
         : reference
           ? panel(
-              '执行环境',
+              tr('执行环境'),
               stack(
-                note('只提供处理器、异常和 SysTick 验证。未分配实板引脚和外设。'),
+                note(tr('只提供处理器、异常和 SysTick 验证。未分配实板引脚和外设。')),
                 row(
                   tag(c.simulation),
-                  btn('查看仿真', () => s.navigate('debug'), { icon: 'run', kind: 'soft' }),
+                  btn(tr('查看仿真'), () => s.navigate('debug'), { icon: 'run', kind: 'soft' }),
                 ),
               ),
             )
           : virtual
             ? panel(
-                '核间通信',
-                note('每个应用静态绑定 CPU 0 或 1，使用直接队列或固定缓冲池。核间通知由 CLINT 触发。'),
+                tr('核间通信'),
+                note(
+                  tr('每个应用静态绑定 CPU 0 或 1，使用直接队列或固定缓冲池。核间通知由 CLINT 触发。'),
+                ),
               )
             : panel(
-                '硬件连接',
+                tr('硬件连接'),
                 stack(
-                  `<p class="muted">按原理图核对引脚、复用功能、DMA 和总线。只有显式启用的实例才会初始化。</p>`,
+                  `<p class="muted">${tr('按原理图核对引脚、复用功能、DMA 和总线。只有显式启用的实例才会初始化。')}</p>`,
                   row(
-                    btn('编辑引脚与外设', () => s.navigate('pcb'), { icon: 'circuit', kind: 'soft' }),
-                    btn('导入 IOC', pickIoc, { icon: 'download' }),
+                    btn(tr('编辑引脚与外设'), () => s.navigate('pcb'), {
+                      icon: 'circuit',
+                      kind: 'soft',
+                    }),
+                    btn(tr('导入 IOC'), pickIoc, { icon: 'download' }),
                   ),
                 ),
               ),
     )}</div>`,
     c.cpu === 'cortex-m7'
       ? panel(
-          '片内存储与一级缓存',
+          tr('片内存储与一级缓存'),
           stack(
             grid(
-              field('链接 RAM', hw, 'ram_bank', {
+              field(tr('链接 RAM'), hw, 'ram_bank', {
                 choices: banks.filter((b) => b.link).map((b) => b.link),
                 render: true,
                 onChange: (v) => {
                   hw.ram_bytes = banks.find((b) => b.link === v)?.capacity ?? c.ram_bytes
                 },
               }),
-              '<p class="muted">Main 使用 AXI SRAM。DTCM 不允许串口 DMA。</p>',
+              `<p class="muted">${tr('Main 使用 AXI SRAM。DTCM 不允许串口 DMA。')}</p>`,
             ),
             table(
-              ['存储区', '域', '起点', '容量', 'DMA1/2', 'MDMA', 'BDMA'],
+              [tr('存储区'), tr('域'), tr('起点'), tr('容量'), 'DMA1/2', 'MDMA', 'BDMA'],
               banks.map((b) => [
                 esc(b.name),
                 'D' + b.domain,
                 hex(b.base),
                 bytes(b.capacity),
-                ...[b.dma12, b.mdma, b.bdma].map((v) => (b.reserved ? '保留' : v ? '可达' : '—')),
+                ...[b.dma12, b.mdma, b.bdma].map((v) =>
+                  b.reserved ? tr('保留') : v ? tr('可达') : '—',
+                ),
               ]),
             ),
             grid(
-              toggle('指令缓存', hw, 'icache', '冷启动时使 ICache 失效并开启'),
-              toggle('数据缓存', hw, 'dcache', 'DCache 按组和路初始化，DMA 独占完整缓存行'),
+              toggle(tr('指令缓存'), hw, 'icache', tr('冷启动时使 ICache 失效并开启')),
+              toggle(tr('数据缓存'), hw, 'dcache', tr('DCache 按组和路初始化，DMA 独占完整缓存行')),
             ),
-            note('M7 仿真采用独立地址映射，跳过缓存初始化。DMA 和缓存一致性仍需实板复核。'),
+            note(tr('M7 仿真采用独立地址映射，跳过缓存初始化。DMA 和缓存一致性仍需实板复核。')),
           ),
         )
       : '',
     c.driver === 'h743' || hw.sdram ? sdramPanel(hw) : '',
-    virtual ? '' : note('封装图仅示意器件外形。参考配置不包含已确认的实际 PCB 接线。'),
+    virtual ? '' : note(tr('封装图仅示意器件外形。参考配置不包含已确认的实际 PCB 接线。')),
   )
 }
 
 async function pickIoc() {
   if (s.dirty) {
-    info('请先保存修改，再导入 IOC。')
+    info(tr('请先保存修改，再导入 IOC。'))
     return
   }
   const result = await request<Json | null>('ioc')
@@ -295,30 +309,30 @@ function importPreview(ioc: Json) {
       s.ioc = null
     })
   return panel(
-    'IOC 导入预览',
+    tr('IOC 导入预览'),
     stack(
       row(
         tag(h.mcu),
-        tag(`${Object.keys(h.pins).length} 个引脚`),
-        tag(`${h.devices.length} 个设备`),
-        tag(`${Object.keys(ioc.interrupts).length} 个 IRQ`),
+        tag(`${Object.keys(h.pins).length} ${tr('个引脚')}`),
+        tag(`${h.devices.length} ${tr('个设备')}`),
+        tag(`${Object.keys(ioc.interrupts).length} ${tr('个 IRQ')}`),
       ),
       messages,
-      `<details><summary>查看建议的 hardware.toml</summary><pre>${esc(ioc.hardware_toml)}</pre></details>`,
-      `<details><summary>未映射字段 · ${ioc.unknown.length}</summary>${table(
-        ['行', '属性', '原值', '说明'],
+      `<details><summary>${tr('查看建议的 hardware.toml')}</summary><pre>${esc(ioc.hardware_toml)}</pre></details>`,
+      `<details><summary>${tr('未映射字段 ·')} ${ioc.unknown.length}</summary>${table(
+        [tr('行'), tr('属性'), tr('原值'), tr('说明')],
         ioc.unknown.map((v: Json) => [esc(v.line), esc(v.key), esc(v.value), esc(v.reason)]),
       )}</details>`,
-      `<details><summary>时钟、IRQ 和 DMA 意图</summary><pre>${esc(JSON.stringify({ clocks: ioc.requested_clocks, irq: ioc.interrupts, dma: ioc.dma }, null, 2))}</pre></details>`,
+      `<details><summary>${tr('时钟、IRQ 和 DMA 意图')}</summary><pre>${esc(JSON.stringify({ clocks: ioc.requested_clocks, irq: ioc.interrupts, dma: ioc.dma }, null, 2))}</pre></details>`,
       row(
-        btn('采用到草稿', adopt, { kind: 'primary', disabled: !ioc.can_apply }),
-        btn('取消', () => {
+        btn(tr('采用到草稿'), adopt, { kind: 'primary', disabled: !ioc.can_apply }),
+        btn(tr('取消'), () => {
           s.ioc = null
           s.render()
         }),
       ),
     ),
-    tag('尚未写入', 'amber'),
+    tag(tr('尚未写入'), 'amber'),
   )
 }
 
@@ -326,7 +340,7 @@ function addDevice() {
   const hw = model().hardware
   const name = s.newDevice
   if (!name || hw.devices.some((d) => d.name === name)) {
-    info('请选择未添加的实例。')
+    info(tr('请选择未添加的实例。'))
     return
   }
   const db = s.catalog.devices[hw.mcu]?.[name]
@@ -379,11 +393,11 @@ function deviceCard(d: Device) {
             hw.pins[pin] = signal
           }
         })
-      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? 'SWD 保留' : assigned ? '其他实例已占用' : internal ? pin + '，内部比较模式不连接引脚' : pin })}
+      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? tr('SWD 保留') : assigned ? tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : pin })}
       ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned ? hw.pins[pin] : gpio ? 'GPIO' : signal)}</span>`}</div>`
     })
     .join('')
-  const toggleInit = toggle('启动时初始化', { enabled: d.settings.init === 1 }, 'enabled', '', {
+  const toggleInit = toggle(tr('启动时初始化'), { enabled: d.settings.init === 1 }, 'enabled', '', {
     onChange: (v: boolean) => {
       d.settings.init = v ? 1 : 0
       if (!v) d.dma = null
@@ -391,14 +405,14 @@ function deviceCard(d: Device) {
     render: true,
   })
   const fields = [
-    field('IRQ 编号', d, 'irq', { type: 'nullable' }),
+    field(tr('IRQ 编号'), d, 'irq', { type: 'nullable' }),
     ...Object.keys(d.settings)
       .filter((k) => k !== 'init' && k !== 'vrefint' && k !== 'internal_pwm')
       .map((k) => field(k, d.settings, k)),
   ]
   if (db?.dma)
     fields.push(
-      field('DMA 路由', d, 'dma', {
+      field(tr('DMA 路由'), d, 'dma', {
         type: 'optional',
         choices: ['', db.dma],
         disabled: d.settings.init !== 1,
@@ -410,12 +424,12 @@ function deviceCard(d: Device) {
       grid(...fields),
       timer
         ? toggle(
-            '仅内部 PWM 比较',
+            tr('仅内部 PWM 比较'),
             { internalPwm: internal },
             'internalPwm',
             internal
-              ? '计数器初始暂停，周期上限 2 到 65535 µs。启停、配置、复位各需独占权限。'
-              : '先开启初始化并取消该定时器的引脚分配。内部比较不会驱动输出引脚。',
+              ? tr('计数器初始暂停，周期上限 2 到 65535 µs。启停、配置、复位各需独占权限。')
+              : tr('先开启初始化并取消该定时器的引脚分配。内部比较不会驱动输出引脚。'),
             {
               disabled: !internal && (d.settings.init !== 1 || d.pins.length > 0),
               onChange: (enabled: boolean) => {
@@ -427,12 +441,13 @@ function deviceCard(d: Device) {
         : '',
       ['ADC1', 'ADC3'].includes(d.name)
         ? toggle(
-            '内部参考电压 VREFINT',
+            tr('内部参考电压 VREFINT'),
             { vrefintEnabled: d.settings.vrefint === 1 },
             'vrefintEnabled',
-            '无需外部引脚。读取通道 ' +
+            tr('无需外部引脚。读取通道') +
+              ' ' +
               ({ f407: 17, g474: 18, h743: 19 } as Record<string, number>)[profile().driver] +
-              '，需在资源权限中授予该通道读权限。',
+              tr('，需在资源权限中授予该通道读权限。'),
             {
               onChange: (enabled: boolean) => {
                 d.settings.vrefint = enabled ? 1 : 0
@@ -445,7 +460,7 @@ function deviceCard(d: Device) {
     ),
     tools(
       toggleInit,
-      del(() => removeDevice(d), '删除外设'),
+      del(() => removeDevice(d), tr('删除外设')),
     ),
     '',
     'device-card',
@@ -461,23 +476,25 @@ export function pcb() {
   const pins = Object.entries(h.pins)
   if (profile().cpu_reference && !pins.length && !h.devices.length && !s.ioc)
     return panel(
-      'CPU 参考目标',
+      tr('CPU 参考目标'),
       stack(
-        note('当前仿真目标不接受板级引脚或外设绑定。'),
-        btn('查看目标配置', () => s.navigate('hardware'), { icon: 'circuit' }),
+        note(tr('当前仿真目标不接受板级引脚或外设绑定。')),
+        btn(tr('查看目标配置'), () => s.navigate('hardware'), { icon: 'circuit' }),
       ),
       tag(h.mcu),
     )
   if (profile().experimental && !pins.length && !h.devices.length && !s.ioc) {
     return panel(
-      '仿真外设',
+      tr('仿真外设'),
       stack(
         note(
           profile().simulation_only
-            ? '本机型使用模拟机 CLINT 和调试终端。'
-            : '裸机示例只操作系统定时器、中断控制器及仿真诊断串口。板级引脚、复用和无线组件尚未适配。',
+            ? tr('本机型使用模拟机 CLINT 和调试终端。')
+            : tr(
+                '裸机示例只操作系统定时器、中断控制器及仿真诊断串口。板级引脚、复用和无线组件尚未适配。',
+              ),
         ),
-        btn('查看目标配置', () => s.navigate('hardware'), { icon: 'circuit' }),
+        btn(tr('查看目标配置'), () => s.navigate('hardware'), { icon: 'circuit' }),
       ),
       tag(h.mcu),
     )
@@ -485,36 +502,36 @@ export function pcb() {
   return stack(
     s.ioc ? importPreview(s.ioc) : '',
     panel(
-      '引脚分配',
+      tr('引脚分配'),
       table(
-        ['引脚', '信号', '所属实例', '状态'],
+        [tr('引脚'), tr('信号'), tr('所属实例'), tr('状态')],
         pins.map(([pad, v]) => {
           const dev = h.devices.find((d) => d.pins.includes(pad))
           return [
             tag(pad),
             esc(v),
-            esc(dev?.name ?? '未分配'),
-            dev?.settings.init === 1 ? tag('已启用', 'green') : tag('未启用'),
+            esc(dev?.name ?? tr('未分配')),
+            dev?.settings.init === 1 ? tag(tr('已启用'), 'green') : tag(tr('未启用')),
           ]
         }),
-        '暂未分配引脚。可导入 STM32CubeMX 的 IOC 或逐个添加实例。',
+        tr('暂未分配引脚。可导入 STM32CubeMX 的 IOC 或逐个添加实例。'),
       ),
-      btn('导入 IOC', pickIoc, { kind: 'soft', icon: 'download', id: 'import-ioc' }),
+      btn(tr('导入 IOC'), pickIoc, { kind: 'soft', icon: 'download', id: 'import-ioc' }),
     ),
     heading(
-      '外设实例',
-      '按设备核对复用。点击引脚可分配或释放。',
+      tr('外设实例'),
+      tr('按设备核对复用。点击引脚可分配或释放。'),
       tools(
-        input(s, 'newDevice', { local: true, choices: ['', ...names], placeholder: '选择实例' }),
-        add('添加实例', addDevice),
+        input(s, 'newDevice', { local: true, choices: ['', ...names], placeholder: tr('选择实例') }),
+        add(tr('添加实例'), addDevice),
       ),
     ),
     ...h.devices.map(deviceCard),
     panel(
-      '外部器件与连接注解',
+      tr('外部器件与连接注解'),
       stack(
         table(
-          ['键', '描述', ''],
+          [tr('键'), tr('描述'), ''],
           Object.keys(h.external).map((k) => [
             esc(k),
             input(h.external, k, { type: 'text' }),
@@ -526,11 +543,11 @@ export function pcb() {
           ]),
         ),
         row(
-          input(s, 'newExternal', { local: true, placeholder: '如 sensor.cs' }),
-          add('添加注解', () => {
+          input(s, 'newExternal', { local: true, placeholder: tr('如 sensor.cs') }),
+          add(tr('添加注解'), () => {
             const key = s.newExternal.trim()
             if (!key || key in h.external) {
-              info('请选择新的注解键名。')
+              info(tr('请选择新的注解键名。'))
               return
             }
             update(() => {
@@ -542,7 +559,9 @@ export function pcb() {
       ),
     ),
     note(
-      'PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。',
+      tr(
+        'PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。',
+      ),
     ),
   )
 }
@@ -551,7 +570,7 @@ function defaults() {
   const sys = model().system
   const chip = profile()
   if (!chip.protected_dev) {
-    info('当前参考芯片没有 Protected 开发画像。')
+    info(tr('当前参考芯片没有 Protected 开发画像。'))
     return
   }
   update(() => {
@@ -584,61 +603,64 @@ function defaults() {
         if (!t.deadline_ticks) t.deadline_ticks = t.period_ticks || sys.kernel.frame_ticks
       }
     }
-    s.notice = '已为缺失项填入开发起点。请复查分区、预算和时限。不会推测 WCET 或中断上界。'
+    s.notice = tr('已为缺失项填入开发起点。请复查分区、预算和时限。不会推测 WCET 或中断上界。')
   })
 }
-const latencyFields = [
-  ['min_cpu_hz', '最低 CPU 频率', 'Hz'],
-  ['stop_limit_ns', '停止延迟上限', 'ns'],
-  ['max_intervals_per_budget', '每个预算周期最多执行段数', '段'],
-  ['delivery_cycles', '定时器传递'],
-  ['masked_cycles', '中断屏蔽'],
-  ['higher_irq_cycles', '高优先级中断累计'],
-  ['exception_cycles', '异常入口与返回'],
-  ['tick_body_cycles', '节拍处理'],
-  ['dispatch_cycles', '调度与切换'],
-  ['fpu_cycles', '浮点保存与恢复'],
-  ['mpu_cycles', 'MPU 重配置'],
-  ['memory_cycles', '存储等待与缓存'],
-  ['contention_cycles', '总线和资源争用'],
-] as const
+const latencyFields = () =>
+  [
+    ['min_cpu_hz', tr('最低 CPU 频率'), 'Hz'],
+    ['stop_limit_ns', tr('停止延迟上限'), 'ns'],
+    ['max_intervals_per_budget', tr('每个预算周期最多执行段数'), tr('段')],
+    ['delivery_cycles', tr('定时器传递')],
+    ['masked_cycles', tr('中断屏蔽')],
+    ['higher_irq_cycles', tr('高优先级中断累计')],
+    ['exception_cycles', tr('异常入口与返回')],
+    ['tick_body_cycles', tr('节拍处理')],
+    ['dispatch_cycles', tr('调度与切换')],
+    ['fpu_cycles', tr('浮点保存与恢复')],
+    ['mpu_cycles', tr('MPU 重配置')],
+    ['memory_cycles', tr('存储等待与缓存')],
+    ['contention_cycles', tr('总线和资源争用')],
+  ] as const
 
 function latencyPanel(k: Json, experimental: boolean) {
   if (!k.latency)
     return experimental
       ? ''
       : panel(
-          '停止延迟假设',
-          note('可为周期节拍声明运行频率和各段耗时上界。未声明时，停止延迟保持未知。'),
+          tr('停止延迟假设'),
+          note(tr('可为周期节拍声明运行频率和各段耗时上界。未声明时，停止延迟保持未知。')),
           btn(
-            '添加假设',
+            tr('添加假设'),
             () =>
               update(() => {
-                k.latency = Object.fromEntries(latencyFields.map(([key]) => [key, 0]))
+                k.latency = Object.fromEntries(latencyFields().map(([key]) => [key, 0]))
               }),
             { id: 'latency-add', icon: 'new', disabled: !!k.tickless },
           ),
         )
   return panel(
-    '停止延迟假设',
+    tr('停止延迟假设'),
     stack(
       note(
-        '所有数值均为工程假设。新建时的零值只是占位，请逐项核定。必填路径不能为零，停用的路径和确认为零的附加延迟可填零。',
+        tr(
+          '所有数值均为工程假设。新建时的零值只是占位，请逐项核定。必填路径不能为零，停用的路径和确认为零的附加延迟可填零。',
+        ),
         'warn',
       ),
       grid(
-        ...latencyFields.map(([key, title, unit]) =>
+        ...latencyFields().map(([key, title, unit]) =>
           field(title, k.latency, key, {
             type: 'number',
-            unit: unit ?? '周期',
+            unit: unit ?? tr('周期'),
             title: title + ' · ' + key,
           }),
         ),
       ),
       row(
-        btn('查看实时性验证', () => s.navigate('verify'), { icon: 'time', kind: 'soft' }),
+        btn(tr('查看实时性验证'), () => s.navigate('verify'), { icon: 'time', kind: 'soft' }),
         btn(
-          '移除假设',
+          tr('移除假设'),
           () =>
             update(() => {
               delete k.latency
@@ -659,7 +681,7 @@ export function kernel() {
   const lock = { disabled: p || experimental }
   return stack(
     panel(
-      '系统模式',
+      tr('系统模式'),
       stack(
         `<div class="modes">${btn(
           'Standard',
@@ -672,95 +694,113 @@ export function kernel() {
         )}${btn('Protected', defaults, { kind: p ? 'selected' : '', id: 'protected', disabled: !profile().protected_dev })}</div>`,
         p
           ? note(
-              '仅能生成 PROTECTED_DEV_UNVERIFIED。MPU、权限、恢复、固定窗口、O0、Lean 和影响分析为强制项。通用动态分配、LTO 和未审定库不可用。',
+              tr(
+                '仅能生成 PROTECTED_DEV_UNVERIFIED。MPU、权限、恢复、固定窗口、O0、Lean 和影响分析为强制项。通用动态分配、LTO 和未审定库不可用。',
+              ),
               'warn',
             )
           : experimental
             ? note(
-                '实验目标仅支持可信静态线程、时间片、睡眠、通知、预算和固定窗口。双核可添加直接队列和固定缓冲区。',
+                tr(
+                  '实验目标仅支持可信静态线程、时间片、睡眠、通知、预算和固定窗口。双核可添加直接队列和固定缓冲区。',
+                ),
               )
             : note(
-                '默认静态分配。可按需要启用隔离、预算、动态配额和形式化检查。切换回 Standard 后保留可选保护设置。',
+                tr(
+                  '默认静态分配。可按需要启用隔离、预算、动态配额和形式化检查。切换回 Standard 后保留可选保护设置。',
+                ),
               ),
       ),
       tag('system.toml'),
     ),
     `<div class="split equal">${panel(
-      '调度器',
+      tr('调度器'),
       stack(
         grid(
-          field('系统节拍', k, 'tick_hz', { unit: 'Hz' }),
-          field('同级时间片', k, 'quantum_ticks', { unit: 'tick' }),
+          field(tr('系统节拍'), k, 'tick_hz', { unit: 'Hz' }),
+          field(tr('同级时间片'), k, 'quantum_ticks', { unit: 'tick' }),
         ),
-        toggle('空闲节拍抑制', k, 'tickless', '只在可预知的下一事件前抑制节拍', {
+        toggle(tr('空闲节拍抑制'), k, 'tickless', tr('只在可预知的下一事件前抑制节拍'), {
           render: true,
           disabled: experimental && !k.tickless,
         }),
-        toggle(
-          'DWT 周期采样',
-          k,
-          'cycle_trace',
-          'F407、G474 或 H743 的 Standard 工程，使用 MPU、固定节拍和主 SRAM，禁用数据缓存。仿真自动排除。',
-          {
-            render: true,
-            disabled:
-              !k.cycle_trace &&
-              (p ||
-                !!k.schedule_trace ||
-                !['f407', 'g474', 'h743'].includes(profile().driver) ||
-                model().hardware.dcache ||
-                model().hardware.ram_bank !== 'Main' ||
-                !k.mpu ||
-                !!k.tickless),
-          },
-        ),
-        toggle(
-          '逐节拍调度记录',
-          k,
-          'schedule_trace',
-          '记录前 1024 个节拍的计费、超期和分派，固定占用 28,704 B 内核 RAM。需主帧与 MPU，和 DWT 周期采样二选一。',
-          {
-            render: true,
-            disabled:
-              !k.schedule_trace &&
-              (p ||
-                !!k.cycle_trace ||
-                !['f407', 'g474', 'h743'].includes(profile().driver) ||
-                model().hardware.dcache ||
-                model().hardware.ram_bank !== 'Main' ||
-                !k.mpu ||
-                !k.frame_ticks ||
-                !!k.tickless),
-          },
-        ),
-        btn('编辑时间窗口', () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
+        `<details class="disclosure" data-id="kernel-tracing" ${k.schedule_trace || k.cycle_trace ? 'open' : ''}><summary>${tr('采样与调度记录')}</summary>${stack(
+          toggle(
+            tr('DWT 周期采样'),
+            k,
+            'cycle_trace',
+            tr(
+              'F407、G474 或 H743 的 Standard 工程，使用 MPU、固定节拍和主 SRAM，禁用数据缓存。仿真自动排除。',
+            ),
+            {
+              render: true,
+              disabled:
+                !k.cycle_trace &&
+                (p ||
+                  !!k.schedule_trace ||
+                  !['f407', 'g474', 'h743'].includes(profile().driver) ||
+                  model().hardware.dcache ||
+                  model().hardware.ram_bank !== 'Main' ||
+                  !k.mpu ||
+                  !!k.tickless),
+            },
+          ),
+          toggle(
+            tr('逐节拍调度记录'),
+            k,
+            'schedule_trace',
+            tr(
+              '记录前 1024 个节拍的计费、超期和分派，固定占用 28,704 B 内核 RAM。需主帧与 MPU，和 DWT 周期采样二选一。',
+            ),
+            {
+              render: true,
+              disabled:
+                !k.schedule_trace &&
+                (p ||
+                  !!k.cycle_trace ||
+                  !['f407', 'g474', 'h743'].includes(profile().driver) ||
+                  model().hardware.dcache ||
+                  model().hardware.ram_bank !== 'Main' ||
+                  !k.mpu ||
+                  !k.frame_ticks ||
+                  !!k.tickless),
+            },
+          ),
+        )}</details>`,
+        btn(tr('编辑时间窗口'), () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
       ),
     )}${panel(
-      '隔离与恢复',
+      tr('隔离与恢复'),
       stack(
-        toggle('MPU 内存保护', k, 'mpu', '启用应用独立链接与非特权运行', {
+        toggle(tr('MPU 内存保护'), k, 'mpu', tr('启用应用独立链接与非特权运行'), {
           render: true,
           disabled: p || !profile().mpu,
         }),
         toggle(
-          '权限强制检查',
+          tr('权限强制检查'),
           k,
           'enforce_permissions',
-          '设备、应用控制与端口',
+          tr('设备、应用控制与端口'),
           k.enforce_permissions && !p ? {} : lock,
         ),
-        toggle('故障恢复', k, 'recovery', '允许按应用设置故障响应', k.recovery && !p ? {} : lock),
-        btn('编辑分区与授权', () => s.navigate('permissions'), { icon: 'lock', kind: 'soft' }),
+        toggle(
+          tr('故障恢复'),
+          k,
+          'recovery',
+          tr('允许按应用设置故障响应'),
+          k.recovery && !p ? {} : lock,
+        ),
+        btn(tr('编辑分区与授权'), () => s.navigate('permissions'), { icon: 'lock', kind: 'soft' }),
       ),
     )}</div>`,
     panel(
-      '分析假设',
+      tr('分析假设'),
       grid(
-        field('每帧 IRQ 上界', k, 'irq_bound_ticks', { type: 'nullable', unit: 'tick' }),
-        field('每帧内核及恢复开销', k, 'overhead_ticks', { type: 'nullable', unit: 'tick' }),
+        field(tr('每帧 IRQ 上界'), k, 'irq_bound_ticks', { type: 'nullable', unit: 'tick' }),
+        field(tr('每帧内核及恢复开销'), k, 'overhead_ticks', { type: 'nullable', unit: 'tick' }),
       ),
       '',
-      '未提供时分析返回 unknown。输入假设不等同于实测或证明。',
+      tr('未提供时分析返回 unknown。输入假设不等同于实测或证明。'),
     ),
     latencyPanel(k, experimental),
   )

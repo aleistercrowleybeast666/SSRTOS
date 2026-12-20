@@ -1,3 +1,4 @@
+import { tr, count } from './locale'
 import { App, Ipc, Json, Thread } from './api'
 import {
   bytes,
@@ -80,7 +81,7 @@ function newApp() {
     s.selectedApp = system.apps.length
     system.apps.push(app)
     s.appTab = 'threads'
-    s.notice = '已添加源文件声明。保存配置后可用“生成入口”创建缺失的单文件应用。'
+    s.notice = tr('已添加源文件声明。保存配置后可用“生成入口”创建缺失的单文件应用。')
   })
 }
 function rename(old: string, name: string) {
@@ -107,14 +108,14 @@ function rename(old: string, name: string) {
 async function remove(app: App) {
   const sys = model().system
   if (sys.apps.length < 2) {
-    info('系统至少需要一个应用。')
+    info(tr('系统至少需要一个应用。'))
     return
   }
   if (
     !(await s.confirm(
-      '从工程移除 ' + app.name + '？',
-      '同时移除它的路由、主题、窗口、参数、命令和监督关系。磁盘上的应用源码会保留。',
-      '移除',
+      tr('从工程移除') + ' ' + app.name + '？',
+      tr('同时移除它的路由、主题、窗口、参数、命令和监督关系。磁盘上的应用源码会保留。'),
+      tr('移除'),
     ))
   )
     return
@@ -141,20 +142,20 @@ async function remove(app: App) {
 }
 function threads(app: App) {
   return panel(
-    '静态线程',
+    tr('静态线程'),
     stack(
       ...app.threads.map(
         (t, i) => `<div class="inner-card">
-      ${heading(t.entry || '线程', `T${i} · 优先级 0 最高`, tools(toggle('直接通知', t, 'notify'), app.threads.length > 1 ? del(() => update(() => app.threads.splice(i, 1))) : ''))}
-      ${grid(field('入口符号', t, 'entry', { render: true }), field('优先级', t, 'priority', { max: 31 }), field('抢占阈值', t, 'threshold', { type: 'nullable', max: 31 }), field('静态栈', t, 'stack_bytes', { unit: 'B' }))}
+      ${heading(t.entry || tr('线程'), `T${i} ${tr('· 优先级 0 最高')}`, tools(toggle(tr('直接通知'), t, 'notify'), app.threads.length > 1 ? del(() => update(() => app.threads.splice(i, 1))) : ''))}
+      ${grid(field(tr('入口符号'), t, 'entry', { render: true }), field(tr('优先级'), t, 'priority', { max: 31 }), field(tr('抢占阈值'), t, 'threshold', { type: 'nullable', max: 31 }), field(tr('静态栈'), t, 'stack_bytes', { unit: 'B' }))}
     </div>`,
       ),
       row(
-        btn('预算与截止时间', () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
-        tag(`${bytes(app.threads.reduce((n, t) => n + t.stack_bytes, 0))} 预留`),
+        btn(tr('预算与截止时间'), () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
+        tag(`${bytes(app.threads.reduce((n, t) => n + t.stack_bytes, 0))} ${tr('预留')}`),
       ),
     ),
-    add('添加线程', () =>
+    add(tr('添加线程'), () =>
       update(() =>
         app.threads.push(
           thread(
@@ -170,13 +171,13 @@ function threads(app: App) {
 }
 function ports(app: App) {
   return panel(
-    '输入输出端口',
+    tr('输入输出端口'),
     stack(
-      !app.ports.length ? blank('添加输入或输出后，在应用连接页配置直连和主题。') : '',
+      !app.ports.length ? blank(tr('添加输入或输出后，在应用连接页配置直连和主题。')) : '',
       ...app.ports.map(
         (p, i) => `<div class="inner-card">
       ${row(
-        field('端口名', p, 'name', {
+        field(tr('端口名'), p, 'name', {
           onChange: (v: string, old: string) => {
             const prefix = app.name + '.',
               source = prefix + old
@@ -187,16 +188,16 @@ function ports(app: App) {
             for (const t of model().system.topics) if (t.source === source) t.source = prefix + v
           },
         }),
-        field('方向', p, 'direction', { choices: enumValues('Direction') }),
-        field('数据类型', p, 'data_type', { choices: ['u32', 'u8', 'bytes4'] }),
+        field(tr('方向'), p, 'direction', { choices: enumValues('Direction') }),
+        field(tr('数据类型'), p, 'data_type', { choices: ['u32', 'u8', 'bytes4'] }),
         del(() => update(() => app.ports.splice(i, 1))),
       )}
       ${checks(p.accepts, enumValues('Channel'))}
     </div>`,
       ),
-      btn('打开应用连接图', () => s.navigate('connections'), { icon: 'wire', kind: 'soft' }),
+      btn(tr('打开应用连接图'), () => s.navigate('connections'), { icon: 'wire', kind: 'soft' }),
     ),
-    add('添加端口', () =>
+    add(tr('添加端口'), () =>
       update(() =>
         app.ports.push({
           name: unique(
@@ -218,14 +219,16 @@ function waitSources(app: App, object: Ipc) {
     .map((o) => o.name)
   const choices = [...new Set([...available, ...members])]
   return stack(
-    note('选中 1 至 32 个可读对象。按选中顺序分配位号，取消后再次勾选会将对象移到末尾。'),
+    note(tr('选中 1 至 32 个可读对象。按选中顺序分配位号，取消后再次勾选会将对象移到末尾。')),
     choices.length
       ? checks(members, choices, false, () => {
           object.members = [...members]
         })
-      : blank('先添加信号量、队列、事件、字节流、消息或块池。'),
+      : blank(tr('先添加信号量、队列、事件、字节流、消息或块池。')),
     row(
-      ...members.map((name, bit) => tag(`位 ${bit} · ${name}`, available.includes(name) ? '' : 'warn')),
+      ...members.map((name, bit) =>
+        tag(`${tr('位')} ${bit} · ${name}`, available.includes(name) ? '' : 'warn'),
+      ),
     ),
   )
 }
@@ -235,10 +238,10 @@ function eventLinks(app: App, source: Ipc) {
   return stack(
     ...links.map((link, i) =>
       row(
-        field('目标事件', link, 'target', { choices: targets }),
-        field('来源掩码', link, 'mask', { type: 'hex' }),
-        field('目标置位', link, 'bits', { type: 'hex' }),
-        toggle('全部满足', link, 'all', '关闭时任一位即可触发'),
+        field(tr('目标事件'), link, 'target', { choices: targets }),
+        field(tr('来源掩码'), link, 'mask', { type: 'hex' }),
+        field(tr('目标置位'), link, 'bits', { type: 'hex' }),
+        toggle(tr('全部满足'), link, 'all', tr('关闭时任一位即可触发')),
         del(() =>
           update(() => {
             links.splice(i, 1)
@@ -247,28 +250,30 @@ function eventLinks(app: App, source: Ipc) {
       ),
     ),
     targets.length
-      ? add('添加事件链', () =>
+      ? add(tr('添加事件链'), () =>
           update(() => {
             source.links = [...links, { target: targets[0], mask: 1, bits: 1, all: false }]
           }),
         )
-      : note('再添加一个事件组即可连到下游。'),
+      : note(tr('再添加一个事件组即可连到下游。')),
   )
 }
 function communication(app: App) {
   return panel(
-    '应用内 IPC',
+    tr('应用内 IPC'),
     stack(
-      app.ipc.length ? '' : blank('尚未声明静态通信对象。'),
+      app.ipc.length ? '' : blank(tr('尚未声明静态通信对象。')),
       app.ipc.some((o) => o.kind === 'Event')
         ? note(
-            '事件链只连接本应用的事件组。来源掩码必须与本次发布有交集，全部满足允许合并先前保留的位。可汇合多路事件，不能形成环路。',
+            tr(
+              '事件链只连接本应用的事件组。来源掩码必须与本次发布有交集，全部满足允许合并先前保留的位。可汇合多路事件，不能形成环路。',
+            ),
           )
         : '',
       ...app.ipc.map(
         (o, i) => `<div class="inner-card">
       ${row(
-        field('名称', o, 'name', {
+        field(tr('名称'), o, 'name', {
           render: true,
           onChange: (name: string, previous: string) => {
             for (const set of app.ipc) {
@@ -281,7 +286,7 @@ function communication(app: App) {
             }
           },
         }),
-        field('对象', o, 'kind', {
+        field(tr('对象'), o, 'kind', {
           choices: enumValues('IpcKind'),
           render: true,
           onChange: (kind: string) => {
@@ -306,8 +311,8 @@ function communication(app: App) {
       ${
         o.kind === 'Mutex'
           ? grid(
-              field('优先级上限', o, 'ceiling', { type: 'nullable' }),
-              toggle('可递归', o, 'recursive'),
+              field(tr('优先级上限'), o, 'ceiling', { type: 'nullable' }),
+              toggle(tr('可递归'), o, 'recursive'),
             )
           : o.kind === 'Event'
             ? eventLinks(app, o)
@@ -316,8 +321,8 @@ function communication(app: App) {
               : o.kind === 'Pool'
                 ? stack(
                     grid(
-                      field('数据块数量', o, 'capacity', { min: 1, max: 256, render: true }),
-                      field('每块大小', o, 'block_bytes', {
+                      field(tr('数据块数量'), o, 'capacity', { min: 1, max: 256, render: true }),
+                      field(tr('每块大小'), o, 'block_bytes', {
                         type: 'number',
                         unit: 'B',
                         min: 4,
@@ -326,33 +331,33 @@ function communication(app: App) {
                       }),
                     ),
                     note(
-                      `应用数据区 ${bytes(o.capacity * (o.block_bytes ?? 0))}。块大小按 4 B 对齐，系统最多 256 块。等待集只报告投递给当前线程的块。`,
+                      `${tr('应用数据区')} ${bytes(o.capacity * (o.block_bytes ?? 0))}${tr('。块大小按 4 B 对齐，系统最多 256 块。等待集只报告投递给当前线程的块。')}`,
                     ),
                   )
                 : ['Stream', 'Message'].includes(o.kind)
                   ? grid(
-                      field('字节容量', o, 'capacity', {
+                      field(tr('字节容量'), o, 'capacity', {
                         unit: 'B',
                         min: o.kind === 'Message' ? 3 : 1,
                         max: 65535,
                       }),
                       note(
                         o.kind === 'Message'
-                          ? '每条消息额外占 2 B。空间不足时保留原队列。'
-                          : '单次最多传输 256 B，调用方处理剩余字节。',
+                          ? tr('每条消息额外占 2 B。空间不足时保留原队列。')
+                          : tr('单次最多传输 256 B，调用方处理剩余字节。'),
                       ),
                     )
                   : grid(
-                      field('容量', o, 'capacity'),
+                      field(tr('容量'), o, 'capacity'),
                       o.kind === 'Semaphore'
-                        ? field('初始令牌', o, 'initial')
-                        : field('溢出策略', o, 'overflow', { choices: enumValues('Overflow') }),
+                        ? field(tr('初始令牌'), o, 'initial')
+                        : field(tr('溢出策略'), o, 'overflow', { choices: enumValues('Overflow') }),
                     )
       }
     </div>`,
       ),
     ),
-    add('添加对象', () =>
+    add(tr('添加对象'), () =>
       update(() =>
         app.ipc.push({
           name: unique(
@@ -375,26 +380,26 @@ function resources(app: App) {
   const denied = protectedMode() || model().system.kernel.mpu
   return stack(
     panel(
-      '有限动态配额',
+      tr('有限动态配额'),
       stack(
         denied
-          ? note('Protected 和当前 MPU 分区实现只允许静态对象。请先处理已有的动态声明。', 'warn')
+          ? note(tr('Protected 和当前 MPU 分区实现只允许静态对象。请先处理已有的动态声明。'), 'warn')
           : '',
         d
           ? grid(
-              field('私有堆', d, 'heap_bytes', { unit: 'B' }),
-              field('分配槽', d, 'allocations'),
-              field('线程槽', d, 'threads'),
-              field('动态栈总额', d, 'stack_bytes', { unit: 'B' }),
-              field('对象槽', d, 'objects'),
-              field('总额度', d, 'total_bytes', { unit: 'B' }),
+              field(tr('私有堆'), d, 'heap_bytes', { unit: 'B' }),
+              field(tr('分配槽'), d, 'allocations'),
+              field(tr('线程槽'), d, 'threads'),
+              field(tr('动态栈总额'), d, 'stack_bytes', { unit: 'B' }),
+              field(tr('对象槽'), d, 'objects'),
+              field(tr('总额度'), d, 'total_bytes', { unit: 'B' }),
             )
           : '',
-        d ? field('候选入口，逗号分隔', d, 'entries') : blank('当前应用使用静态资源。'),
+        d ? field(tr('候选入口，逗号分隔'), d, 'entries') : blank(tr('当前应用使用静态资源。')),
       ),
       d
         ? btn(
-            '移除配额',
+            tr('移除配额'),
             () =>
               update(() => {
                 app.dynamic = null
@@ -402,7 +407,7 @@ function resources(app: App) {
             { kind: 'quiet danger' },
           )
         : btn(
-            '启用动态资源',
+            tr('启用动态资源'),
             () =>
               update(() => {
                 app.dynamic = {
@@ -419,25 +424,25 @@ function resources(app: App) {
           ),
     ),
     panel(
-      'Rust 应用库',
+      tr('Rust 应用库'),
       checks(app.libraries, enumValues('Library'), protectedMode() && !app.libraries.length),
       '',
-      '仅 Standard 中的 Rust 应用可选，具体范围见服务说明。',
+      tr('仅 Standard 中的 Rust 应用可选，具体范围见服务说明。'),
     ),
   )
 }
 function recovery(app: App) {
   return stack(
     panel(
-      '故障响应',
+      tr('故障响应'),
       stack(
         grid(
-          field('超限策略', app, 'recovery', { choices: enumValues('Recovery') }),
-          field('最大阻塞', app, 'max_block_ticks', { type: 'nullable', unit: 'tick' }),
+          field(tr('超限策略'), app, 'recovery', { choices: enumValues('Recovery') }),
+          field(tr('最大阻塞'), app, 'max_block_ticks', { type: 'nullable', unit: 'tick' }),
         ),
-        toggle('工作可安全重做', app, 'restart_safe', '仅在入口具有明确幂等边界时声明。'),
-        toggle('允许 Shell 控制', app, 'shell_control', '还须给控制台显式监督权。'),
-        heading('允许监督的应用'),
+        toggle(tr('工作可安全重做'), app, 'restart_safe', tr('仅在入口具有明确幂等边界时声明。')),
+        toggle(tr('允许 Shell 控制'), app, 'shell_control', tr('还须给控制台显式监督权。')),
+        heading(tr('允许监督的应用')),
         checks(
           app.supervises,
           names().filter((n) => n !== app.name),
@@ -445,39 +450,43 @@ function recovery(app: App) {
       ),
     ),
     panel(
-      '契约',
-      stack(field('对输入的假设', app, 'inputs_require'), field('对输出的保证', app, 'outputs_ensure')),
-      tag('需人工论证', 'amber'),
+      tr('契约'),
+      stack(
+        field(tr('对输入的假设'), app, 'inputs_require'),
+        field(tr('对输出的保证'), app, 'outputs_ensure'),
+      ),
+      tag(tr('需人工论证'), 'amber'),
     ),
   )
 }
 function driverDetails(d: Json) {
   return stack(
-    row(tag(d.name, 'blue'), tag(d.version), tag(d.license), tag(d.init || '无初始化函数')),
-    note('源码  ' + d.sources.join(' · ')),
-    d.tick_hz ? note('需要 ' + d.tick_hz + ' Hz 系统节拍') : '',
+    row(tag(d.name, 'blue'), tag(d.version), tag(d.license), tag(d.init || tr('无初始化函数'))),
+    note(tr('源码') + '  ' + d.sources.join(' · ')),
+    d.tick_hz ? note(tr('需要') + ' ' + d.tick_hz + ' ' + tr('Hz 系统节拍')) : '',
     Object.keys(d.dependencies).length
       ? note(
-          '同应用依赖  ' +
+          tr('同应用依赖') +
+            '  ' +
             Object.entries(d.dependencies)
               .map(([name, v]) => name + ' @ ' + v)
               .join(' · '),
         )
       : '',
     table(
-      ['实例', '接口', '范围', '独占', '外设设置'],
+      [tr('实例'), tr('接口'), tr('范围'), tr('独占'), tr('外设设置')],
       d.requires.map((r: Json) => [
         esc(r.device),
         esc('ss_driver_' + r.interface),
         esc(r.first + '..' + r.last),
-        r.exclusive ? '是' : '否',
+        r.exclusive ? tr('是') : tr('否'),
         esc(
           Object.entries(r.settings)
             .map(([name, v]) => name + ' = ' + v)
             .join(' · ') || '—',
         ),
       ]),
-      '没有新增的外设要求',
+      tr('没有新增的外设要求'),
     ),
     ...d.conditions.map((c: string) => note(c, 'warn')),
   )
@@ -492,67 +501,72 @@ function drivers(a: App) {
   const plan = preview
     ? stack(
         driverDetails(preview.package),
-        note('将新增源码  ' + (preview.added_sources.join(' · ') || '无')),
+        note(tr('将新增源码') + '  ' + (preview.added_sources.join(' · ') || tr('无'))),
         note(
-          '安装后的初始化顺序  ' +
+          tr('安装后的初始化顺序') +
+            '  ' +
             (preview.inventory.applications
               .find((it: Json) => it.app === a.name)
-              .initialization.join(' → ') || '无'),
+              .initialization.join(' → ') || tr('无')),
         ),
         table(
-          ['新增权限', '范围', '操作', '独占'],
+          [tr('新增权限'), tr('范围'), tr('操作'), tr('独占')],
           preview.added_permissions.map((r: Json) => [
             esc(r.device),
             esc(r.first + '..' + r.last),
             esc(r.rights.join(' · ')),
-            r.exclusive ? '是' : '否',
+            r.exclusive ? tr('是') : tr('否'),
           ]),
-          '沿用现有权限',
+          tr('沿用现有权限'),
         ),
-        note('预览只读取文件。构建和烧录前请核对源码、许可、接线和执行时间。'),
-        btn('加入草稿', () => s.command('driver-stage'), { id: 'driver-stage', kind: 'primary' }),
+        note(tr('预览只读取文件。构建和烧录前请核对源码、许可、接线和执行时间。')),
+        btn(tr('加入草稿'), () => s.command('driver-stage'), { id: 'driver-stage', kind: 'primary' }),
       )
     : ''
   return stack(
     panel(
-      '本地驱动包',
+      tr('本地驱动包'),
       stack(
-        field('清单相对路径', s, 'driverManifest', {
+        field(tr('清单相对路径'), s, 'driverManifest', {
           local: true,
           render: true,
           onChange: invalidate,
           placeholder: 'drivers/sensor/driver.toml',
         }),
-        toggle('提议补充缺少的权限', s, 'driverGrant', '权限范围将在预览中单独列出。', {
+        toggle(tr('提议补充缺少的权限'), s, 'driverGrant', tr('权限范围将在预览中单独列出。'), {
           local: true,
           render: true,
           onChange: invalidate,
         }),
         row(
-          btn('预览驱动', () => s.command('driver-preview'), {
+          btn(tr('预览驱动'), () => s.command('driver-preview'), {
             id: 'driver-preview',
             kind: 'soft',
             disabled: s.dirty,
           }),
-          s.dirty ? tag('请先保存当前草稿', 'amber') : tag('所属应用 · ' + a.name),
+          s.dirty ? tag(tr('请先保存当前草稿'), 'amber') : tag(tr('所属应用 ·') + ' ' + a.name),
         ),
         plan,
       ),
       '',
-      '把源文件和 driver.toml 放在工程内，路径使用 /。注册信息写入 system.toml。',
+      tr('把源文件和 driver.toml 放在工程内，路径使用 /。注册信息写入 system.toml。'),
     ),
     panel(
-      '已声明的驱动',
+      tr('已声明的驱动'),
       stack(
         ...(installed.length
           ? installed.map((d) => driverDetails(d))
-          : [blank('尚未声明可复用驱动包。普通驱动也可直接列在应用源码中。')]),
+          : [blank(tr('尚未声明可复用驱动包。普通驱动也可直接列在应用源码中。'))]),
         installed.length
-          ? note('在应用线程中显式调用 ss_driver_package_init() 或 drivers_initialize()，并检查返回值。')
+          ? note(
+              tr(
+                '在应用线程中显式调用 ss_driver_package_init() 或 drivers_initialize()，并检查返回值。',
+              ),
+            )
           : '',
       ),
       tag(installed.length),
-      '按配置顺序列出。生成代码会先初始化依赖项。',
+      tr('按配置顺序列出。生成代码会先初始化依赖项。'),
     ),
   )
 }
@@ -562,7 +576,7 @@ export function applications() {
   s.selectedApp = Math.min(s.selectedApp, apps.length - 1)
   const a = currentApp()
   return `<div class="app-grid">
-    <aside class="app-list panel">${heading('应用', '', tag(apps.length))}
+    <aside class="app-list panel">${heading(tr('应用'), '', tag(apps.length))}
     ${apps
       .map(
         (item, i) =>
@@ -571,16 +585,16 @@ export function applications() {
             s.driverPlan = null
             s.driverGrant = false
             s.render()
-          })}><i style="background:${hues[i % hues.length]}"></i><span><b>${esc(item.name)}</b><small>${item.threads.length} 线程 · ${item.ports.length} 端口</small></span></button>`,
+          })}><i style="background:${hues[i % hues.length]}"></i><span><b>${esc(item.name)}</b><small>${count(item.threads.length, '线程')} · ${count(item.ports.length, '端口')}</small></span></button>`,
       )
       .join('')}
-    ${add('添加应用', newApp)}</aside>
+    ${add(tr('添加应用'), newApp)}</aside>
     <div class="stack">
       ${panel(
         a.name,
         stack(
           grid(
-            field('应用名', a, 'name', {
+            field(tr('应用名'), a, 'name', {
               render: true,
               onChange: (v: string, old: string) => rename(old, v),
             }),
@@ -591,22 +605,22 @@ export function applications() {
               max: profile().cores - 1,
             }),
           ),
-          field('应用源码，逗号分隔', a, 'sources', { placeholder: 'entry.c, worker.rs' }),
+          field(tr('应用源码，逗号分隔'), a, 'sources', { placeholder: 'entry.c, worker.rs' }),
           row(
-            btn('生成入口', () => s.command('scaffold'), { icon: 'file', kind: 'soft small' }),
-            `<small>只创建缺失的单文件应用</small>`,
+            btn(tr('生成入口'), () => s.command('scaffold'), { icon: 'file', kind: 'soft small' }),
+            `<small>${tr('只创建缺失的单文件应用')}</small>`,
           ),
         ),
-        del(() => remove(a), '移除应用'),
+        del(() => remove(a), tr('移除应用')),
       )}
       ${tabbar(
         [
-          ['threads', '线程'],
-          ['ports', '端口'],
+          ['threads', tr('线程')],
+          ['ports', tr('端口')],
           ['ipc', 'IPC'],
-          ['drivers', '驱动包'],
-          ['dynamic', '动态与库'],
-          ['recovery', '恢复与契约'],
+          ['drivers', tr('驱动包')],
+          ['dynamic', tr('动态与库')],
+          ['recovery', tr('恢复与契约')],
         ],
         s.appTab,
         (id) => {
@@ -624,19 +638,19 @@ export function permissions() {
   const partitions = s.preview?.partitions ?? []
   return stack(
     panel(
-      '设备授权矩阵',
+      tr('设备授权矩阵'),
       stack(
         hw.devices.length
           ? table(
-              ['应用', ...hw.devices.map((d) => d.name)],
+              [tr('应用'), ...hw.devices.map((d) => d.name)],
               sys.apps.map((a) => [
                 esc(a.name),
                 ...hw.devices.map((d) => {
                   const ranges = a.permissions.filter((g) => g.device === d.name)
                   const grant = ranges[0]
-                  if (ranges.length > 1) return tag(ranges.length + ' 段授权')
+                  if (ranges.length > 1) return tag(ranges.length + ' ' + tr('段授权'))
                   return btn(
-                    grant ? grant.rights.join(' · ') || '待选择' : '+ 授权',
+                    grant ? grant.rights.join(' · ') || tr('待选择') : tr('+ 授权'),
                     () =>
                       update(() => {
                         if (grant) a.permissions.splice(a.permissions.indexOf(grant), 1)
@@ -651,13 +665,13 @@ export function permissions() {
                       }),
                     {
                       kind: grant ? 'soft small' : 'quiet small',
-                      title: grant ? '移除此项授权' : '新增只读授权',
+                      title: grant ? tr('移除此项授权') : tr('新增只读授权'),
                     },
                   )
                 }),
               ]),
             )
-          : blank('硬件清单中暂无设备。'),
+          : blank(tr('硬件清单中暂无设备。')),
         ...sys.apps.map((a) =>
           a.permissions.length
             ? stack(
@@ -669,26 +683,26 @@ export function permissions() {
                       checks(g.rights, rights),
                       !g.exclusive
                         ? btn(
-                            '添加范围',
+                            tr('添加范围'),
                             () => update(() => a.permissions.push({ ...g, rights: [...g.rights] })),
                             { kind: 'soft small' },
                           )
                         : '',
                       del(() => update(() => a.permissions.splice(i, 1))),
                     )}
-        ${grid(field('范围起点', g, 'first', { type: 'hex' }), field('范围终点，包含', g, 'last', { type: 'hex' }), toggle('独占设备', g, 'exclusive'))}</div>`,
+        ${grid(field(tr('范围起点'), g, 'first', { type: 'hex' }), field(tr('范围终点，包含'), g, 'last', { type: 'hex' }), toggle(tr('独占设备'), g, 'exclusive'))}</div>`,
                 ),
               )
             : '',
         ),
       ),
-      btn('编辑外设', () => s.navigate('pcb'), { kind: 'soft', icon: 'circuit' }),
-      '单段授权可点击矩阵撤销。多段授权请在下方逐段编辑。',
+      btn(tr('编辑外设'), () => s.navigate('pcb'), { kind: 'soft', icon: 'circuit' }),
+      tr('单段授权可点击矩阵撤销。多段授权请在下方逐段编辑。'),
     ),
     panel(
-      '应用内存边界',
+      tr('应用内存边界'),
       table(
-        ['应用', 'Flash / B', 'RAM / B', 'Flash 起点', 'RAM 起点'],
+        [tr('应用'), 'Flash / B', 'RAM / B', tr('Flash 起点'), tr('RAM 起点')],
         sys.apps.map((a) => {
           const p = partitions.find((p) => p.app === a.name)
           return [
@@ -700,10 +714,10 @@ export function permissions() {
           ]
         }),
       ),
-      tag(sys.kernel.mpu ? 'MPU' : '平坦地址空间', sys.kernel.mpu ? 'green' : 'amber'),
-      '启用 MPU 时容量须为二次幂。合法的分区地址由 CLI 解析。',
+      tag(sys.kernel.mpu ? 'MPU' : tr('平坦地址空间'), sys.kernel.mpu ? 'green' : 'amber'),
+      tr('启用 MPU 时容量须为二次幂。合法的分区地址由 CLI 解析。'),
     ),
-    note('MPU 约束 CPU 对私有区域的访问。DMA、共享资源干扰与输出正确性需独立评估。'),
+    note(tr('MPU 约束 CPU 对私有区域的访问。DMA、共享资源干扰与输出正确性需独立评估。')),
   )
 }
 
@@ -738,15 +752,15 @@ export function timing() {
   }
   return stack(
     panel(
-      '固定时间窗口',
+      tr('固定时间窗口'),
       stack(
         grid(
-          field('主帧周期', k, 'frame_ticks', { unit: 'tick', render: true }),
-          field('节拍频率', k, 'tick_hz', { unit: 'Hz' }),
+          field(tr('主帧周期'), k, 'frame_ticks', { unit: 'tick', render: true }),
+          field(tr('节拍频率'), k, 'tick_hz', { unit: 'Hz' }),
         ),
-        f ? chart : note('主帧为 0，未启用固定应用窗口。'),
+        f ? chart : note(tr('主帧为 0，未启用固定应用窗口。')),
         table(
-          ['应用', '开始 tick', '长度 tick', ''],
+          [tr('应用'), tr('开始 tick'), tr('长度 tick'), ''],
           sys.windows.map((w, i) => [
             input(w, 'app', { choices: names(), render: true }),
             input(w, 'start_ticks', { render: true }),
@@ -758,22 +772,22 @@ export function timing() {
               }),
             ),
           ]),
-          '暂无窗口',
+          tr('暂无窗口'),
         ),
       ),
       tools(
         btn(
-          '按开始时间排序',
+          tr('按开始时间排序'),
           () => update(() => sys.windows.sort((a, b) => a.start_ticks - b.start_ticks)),
           { kind: 'small' },
         ),
-        add('添加窗口', slot),
+        add(tr('添加窗口'), slot),
       ),
     ),
     panel(
-      '应用总预算',
+      tr('应用总预算'),
       table(
-        ['应用', '预算 tick', '补充周期', '阻塞上限'],
+        [tr('应用'), tr('预算 tick'), tr('补充周期'), tr('阻塞上限')],
         sys.apps.map((a) => [
           esc(a.name),
           input(a, 'budget_ticks'),
@@ -782,12 +796,12 @@ export function timing() {
         ]),
       ),
       '',
-      'Standard 可用 0 / 0 关闭预算。',
+      tr('Standard 可用 0 / 0 关闭预算。'),
     ),
     panel(
-      '线程的周期与时限',
+      tr('线程的周期与时限'),
       table(
-        ['线程', '周期', '预算', '补充', '截止期', 'WCET 假设'],
+        [tr('线程'), tr('任务周期'), tr('预算'), tr('补充'), tr('截止期'), tr('WCET 假设')],
         sys.apps.flatMap((a) =>
           a.threads.map((t) => [
             esc(t.entry),
@@ -799,15 +813,15 @@ export function timing() {
           ]),
         ),
       ),
-      tag('单位 · tick'),
+      tag(tr('单位 · tick')),
     ),
-    btn('查看调度分析', () => s.navigate('analysis'), { icon: 'bar', kind: 'soft' }),
+    btn(tr('查看调度分析'), () => s.navigate('analysis'), { icon: 'bar', kind: 'soft' }),
   )
 }
 
 function servicesFile(files: Json) {
   return panel(
-    '静态只读文件',
+    tr('静态只读文件'),
     stack(
       ...Object.keys(files).map(
         (key) =>
@@ -819,14 +833,14 @@ function servicesFile(files: Json) {
                 delete files[key]
               }),
             ),
-          )}${field('内容', files, key)}</div>`,
+          )}${field(tr('内容'), files, key)}</div>`,
       ),
       row(
         input(s, 'newFile', { local: true, placeholder: 'welcome.txt' }),
-        add('添加文件', () => {
+        add(tr('添加文件'), () => {
           const key = s.newFile.trim()
           if (!key || key in files) {
-            info('请选择新的文件名。')
+            info(tr('请选择新的文件名。'))
             return
           }
           update(() => {
@@ -843,52 +857,54 @@ export function services() {
     c = sys.services
   return stack(
     `<div class="split equal">${panel(
-      '基础服务',
+      tr('基础服务'),
       stack(
-        toggle('结构化日志', c, 'log', '每应用有界记录'),
-        toggle('事件追踪', c, 'trace', '保留调度和服务事件'),
-        field('每应用工作队列', c, 'work_queue', { max: 16, unit: '槽' }),
-        field('软件看门狗', c, 'watchdog_ticks', { unit: 'tick' }),
-        heading('看门狗监测对象'),
+        toggle(tr('结构化日志'), c, 'log', tr('每应用有界记录')),
+        toggle(tr('事件追踪'), c, 'trace', tr('保留调度和服务事件')),
+        field(tr('每应用工作队列'), c, 'work_queue', { max: 16, unit: tr('槽') }),
+        field(tr('软件看门狗'), c, 'watchdog_ticks', { unit: 'tick' }),
+        heading(tr('看门狗监测对象')),
         checks(c.watchdog_apps, names()),
       ),
     )}${panel(
-      'Shell 控制台',
+      tr('Shell 控制台'),
       stack(
-        field('控制台应用', c, 'shell', {
+        field(tr('控制台应用'), c, 'shell', {
           type: 'optional',
           choices: ['', ...names()],
-          placeholder: '关闭',
+          placeholder: tr('关闭'),
         }),
         toggle(
-          '调试快照',
+          tr('调试快照'),
           c,
           'debug_snapshot',
-          '控制台调用 ss_service_debug_publish 发布线程和故障记录。限 Standard、MPU、主 SRAM 和关闭 D-cache 的静态工程。',
+          tr(
+            '控制台调用 ss_service_debug_publish 发布线程和故障记录。限 Standard、MPU、主 SRAM 和关闭 D-cache 的静态工程。',
+          ),
           { disabled: protectedMode() && !c.debug_snapshot },
         ),
-        toggle('管理命令', c, 'shell_admin', '需明确应用权限和监督关系。'),
-        toggle('只读文件集', c, 'filesystem', '命令行访问随固件编入的静态文件。'),
-        note('串口访问者可使用所有已启用的命令。接入外部设备前请检查调试接口。', 'warn'),
+        toggle(tr('管理命令'), c, 'shell_admin', tr('需明确应用权限和监督关系。')),
+        toggle(tr('只读文件集'), c, 'filesystem', tr('命令行访问随固件编入的静态文件。')),
+        note(tr('串口访问者可使用所有已启用的命令。接入外部设备前请检查调试接口。'), 'warn'),
       ),
     )}</div>`,
     panel(
-      '应用命令',
+      tr('应用命令'),
       stack(
-        !sys.commands.length ? blank('未注册扩展命令。') : '',
+        !sys.commands.length ? blank(tr('未注册扩展命令。')) : '',
         ...sys.commands.map(
           (cmd, i) => `<div class="inner-card">
       ${row(
-        field('接收应用', cmd, 'app', { choices: names() }),
-        field('命令', cmd, 'command'),
-        field('C 处理函数', cmd, 'handler'),
+        field(tr('接收应用'), cmd, 'app', { choices: names() }),
+        field(tr('命令'), cmd, 'command'),
+        field(tr('C 处理函数'), cmd, 'handler'),
         del(() => update(() => sys.commands.splice(i, 1))),
       )}
-      ${grid(field('帮助', cmd, 'help'), field('参数', cmd, 'argument', { choices: ['', 'u32'], type: 'optional', placeholder: '无参数' }), toggle('管理权限', cmd, 'admin'))}
+      ${grid(field(tr('帮助'), cmd, 'help'), field(tr('参数'), cmd, 'argument', { choices: ['', 'u32'], type: 'optional', placeholder: tr('无参数') }), toggle(tr('管理权限'), cmd, 'admin'))}
     </div>`,
         ),
       ),
-      add('注册命令', () =>
+      add(tr('注册命令'), () =>
         update(() =>
           sys.commands.push({
             app: names().find((n) => n !== c.shell) ?? names()[0],
@@ -902,9 +918,9 @@ export function services() {
       ),
     ),
     panel(
-      '共享参数',
+      tr('共享参数'),
       table(
-        ['所有者', '参数名', '最小', '最大', '初始', ''],
+        [tr('所有者'), tr('参数名'), tr('最小'), tr('最大'), tr('初始'), ''],
         c.parameters.map((p: Json, i: number) => [
           input(p, 'owner', { choices: names() }),
           input(p, 'name'),
@@ -914,7 +930,7 @@ export function services() {
           del(() => update(() => c.parameters.splice(i, 1))),
         ]),
       ),
-      add('添加参数', () =>
+      add(tr('添加参数'), () =>
         update(() =>
           c.parameters.push({
             owner: names()[0],
@@ -931,7 +947,9 @@ export function services() {
     ),
     servicesFile(c.files),
     note(
-      'UDP 帧编解码、FAT16 内存盘和更新签名校验由应用按需选择。物理网口、量产文件系统和升级写入需另行适配。',
+      tr(
+        'UDP 帧编解码、FAT16 内存盘和更新签名校验由应用按需选择。物理网口、量产文件系统和升级写入需另行适配。',
+      ),
     ),
   )
 }

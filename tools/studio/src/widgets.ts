@@ -1,3 +1,4 @@
+import { tr } from './locale'
 import { Json } from './api'
 import { icon } from './icons'
 import { Job, state, dirty, showError } from './state'
@@ -76,7 +77,7 @@ export function btn(label: string, cb: Job, options: ButtonOptions = {}) {
   return `<button type="button" class="btn ${esc(options.kind)}" ${action(cb)} ${options.id ? `data-id="${esc(options.id)}"` : ''} ${options.disabled ? 'disabled' : ''} ${options.busy ? 'data-allow-busy' : ''}
     title="${esc(options.title ?? label)}" aria-label="${esc(options.title ?? label)}">${options.icon ? icon(options.icon, 16) : ''}${esc(label)}</button>`
 }
-export const del = (cb: Job, title = '删除') =>
+export const del = (cb: Job, title = tr('删除')) =>
   btn('', cb, { icon: 'trash', kind: 'quiet square danger', title })
 export const add = (label: string, cb: Job) => btn(label, cb, { icon: 'new', kind: 'soft small' })
 export const stack = (...html: string[]) => `<div class="stack">${html.join('')}</div>`
@@ -92,7 +93,7 @@ export const heading = (title: string, explain = '', more = '') =>
 export function panel(name: string, body: string, extra = '', sub = '', kind = '') {
   return `<section class="panel ${kind}">${name ? heading(name, sub, extra) : ''}${body}</section>`
 }
-export function table(titles: string[], rows: string[][], empty = '暂无记录') {
+export function table(titles: string[], rows: string[][], empty = tr('暂无记录')) {
   return !rows.length
     ? blank(empty)
     : `<div class="table-wrap"><table><thead><tr>${titles.map((s) => `<th>${esc(s)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
@@ -146,7 +147,7 @@ export function input(obj: Json, key: string, opt: FieldOptions = {}) {
     const options = opt.choices.includes(String(value ?? ''))
       ? opt.choices
       : [String(value ?? ''), ...opt.choices]
-    html = `<select ${common}>${options.map((s) => `<option value="${esc(s)}" ${s === (value ?? '') ? 'selected' : ''}>${esc(s || opt.placeholder || '未指定')}</option>`).join('')}</select>`
+    html = `<select ${common}>${options.map((s) => `<option value="${esc(s)}" ${s === (value ?? '') ? 'selected' : ''}>${esc(s || opt.placeholder || tr('未指定'))}</option>`).join('')}</select>`
   } else {
     const display =
       type === 'strings'
@@ -154,7 +155,7 @@ export function input(obj: Json, key: string, opt: FieldOptions = {}) {
         : type === 'hex' && value != null
           ? '0x' + value.toString(16)
           : value
-    html = `<input ${common} type="${numeric ? 'number' : 'text'}" ${numeric ? `min="${opt.min ?? 0}" max="${opt.max ?? 4294967295}" step="1"` : ''} value="${esc(display)}" placeholder="${esc(opt.placeholder ?? (type === 'nullable' ? '未声明' : ''))}" autocomplete="off" spellcheck="false">`
+    html = `<input ${common} type="${numeric ? 'number' : 'text'}" ${numeric ? `min="${opt.min ?? 0}" max="${opt.max ?? 4294967295}" step="1"` : ''} value="${esc(display)}" placeholder="${esc(opt.placeholder ?? (type === 'nullable' ? tr('未声明') : ''))}" autocomplete="off" spellcheck="false">`
   }
   return opt.unit ? `<span class="unit">${html}<small>${esc(opt.unit)}</small></span>` : html
 }

@@ -21,6 +21,8 @@ namespace SSStudio
         private string project;
         private string page;
         private bool dirty;
+        private bool english;
+        private string Localize(string zh, string en) { return english ? en : zh; }
         private bool started;
         private bool finished;
         private bool shuttingDown;
@@ -60,7 +62,7 @@ namespace SSStudio
         {
             try {
                 string web = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "web");
-                if (!File.Exists(Path.Combine(web,"index.html"))) throw new FileNotFoundException("缺少 web/index.html。");
+                if (!File.Exists(Path.Combine(web,"index.html"))) throw new FileNotFoundException("缺少 web/index.html。 / Missing web/index.html.");
                 if (test) {
                     project = Path.Combine(cli.Cache, "tmp", "ss-native-" + Guid.NewGuid().ToString("N"));
                     var created = await cli.Run(new List<string> { "new", project, "components" });
@@ -112,14 +114,14 @@ namespace SSStudio
         }
         private void NeedProject()
         {
-            if (string.IsNullOrEmpty(project)) throw new InvalidOperationException("请先打开工程。");
+            if (string.IsNullOrEmpty(project)) throw new InvalidOperationException(Localize("请先打开工程。", "Open a project first."));
         }
         private static string CheckProject(string path)
         {
             path = Path.GetFullPath(path);
             if (File.Exists(path)) path = Path.GetDirectoryName(path);
             foreach (var file in new[] {"hardware.toml","system.toml"})
-                if (!File.Exists(Path.Combine(path, file))) throw new InvalidDataException("缺少 " + file);
+                if (!File.Exists(Path.Combine(path, file))) throw new InvalidDataException("缺少文件 / Missing file " + file);
             return path;
         }
         private async Task<Dictionary<string,object>> DispatchPacket(Dictionary<string,object> packet)
@@ -129,14 +131,20 @@ namespace SSStudio
             var data = packet.ContainsKey("data") ? packet["data"] as Dictionary<string,object> : null;
             if (data == null) data = new Dictionary<string,object>();
             if (op == "init") return Result(new { host = "SSStudio · Windows", project = project, page = page });
+            if (op == "appearance") {
+                english = Get(data,"language") == "en";
+                BackColor = Get(data,"theme") == "dark" ? Color.FromArgb(12,20,34) : Color.FromArgb(244,247,252);
+                view.DefaultBackgroundColor = BackColor;
+                return Result(null);
+            }
             if (op == "view") return Result(null);
             if (op == "dirty") { dirty = Flag(data,"dirty"); return Result(null); }
             if (op == "failed") { Fail(Get(data, "message")); return Result(null); }
             if (op == "cancel") { cli.Cancel(); return Result(null); }
             if (op == "pick" || op == "ioc") {
                 using (var picker = new OpenFileDialog()) {
-                    picker.Filter = op == "pick" ? "SSRTOS 工程|system.toml;hardware.toml" : "STM32CubeMX|*.ioc";
-                    picker.Title = op == "pick" ? "选择 SSRTOS 配置文件" : "选择 IOC 文件";
+                    picker.Filter = op == "pick" ? Localize("SSRTOS 工程", "SSRTOS project") + "|system.toml;hardware.toml" : "STM32CubeMX|*.ioc";
+                    picker.Title = op == "pick" ? Localize("选择 SSRTOS 配置文件", "Select an SSRTOS configuration file") : Localize("选择 IOC 文件", "Select an IOC file");
                     picker.RestoreDirectory = true;
                     picker.InitialDirectory = project ?? Path.Combine(cli.Sdk, "examples");
                     if (picker.ShowDialog(this) != DialogResult.OK) return Result(null);
@@ -155,9 +163,9 @@ namespace SSStudio
                 string name = Get(data,"name"), template = Get(data,"template");
                 if (!Regex.IsMatch(name, @"\A[A-Za-z][A-Za-z0-9_]{0,47}\z") ||
                     !Regex.IsMatch(template, @"\A[A-Za-z][A-Za-z0-9_]{0,47}\z"))
-                    throw new InvalidDataException("请使用字母开头的工程名，最多 48 个字符。");
+                    throw new InvalidDataException(Localize("请使用字母开头的工程名，最多 48 个字符。", "Start with a letter. Use up to 48 letters, digits and underscores."));
                 using (var picker = new FolderBrowserDialog()) {
-                    picker.Description = "选择 " + name + " 的上级目录";
+                    picker.Description = Localize("选择 " + name + " 的上级目录", "Choose the parent directory for " + name);
                     if (picker.ShowDialog(this) != DialogResult.OK) return Result(null);
                     string folder = Path.Combine(picker.SelectedPath,name);
                     var result = await cli.Run(new List<string> {"new",folder,template});
@@ -171,7 +179,7 @@ namespace SSStudio
                     string manifest = Get(data,"manifest"), owner = Get(data,"owner");
                     if (!Regex.IsMatch(manifest, @"\A(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*driver\.toml\z") ||
                         !Regex.IsMatch(owner, @"\A[A-Za-z][A-Za-z0-9_]{0,47}\z"))
-                        throw new InvalidDataException("需要工程内的 driver.toml 相对路径和应用名。");
+                        throw new InvalidDataException(Localize("需要工程内的 driver.toml 相对路径和应用名。","Enter an app name and a project-relative path to driver.toml."));
                     var preview = new List<string> {"driver","add",project,manifest,"--app",owner};
                     if (Flag(data,"grant")) preview.Add("--grant");
                     return await cli.Run(preview);
@@ -199,11 +207,11 @@ namespace SSStudio
                     if (test) throw new InvalidOperationException("Self-test cannot open hardware.");
                     string confirmation = Get(data, "confirm");
                     string link = action == "monitor" ? Get(data,"port") : Get(data,"adapter") + " / " + Get(data,"probe");
-                    string effect = action == "flash" ? "将擦写程序并复位。" : action == "debug" ? "将复位并暂停。" :
-                        halt || action == "cycles" ? "将暂停处理器读取记录，随后恢复。" : "";
-                    if (MessageBox.Show(this, action + "  " + confirmation + "\n" + link + "\n" + effect + "确认目标型号、板卡、时钟和接口，并允许此实机操作？",
-                        "SSStudio · 实机确认", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
-                        MessageBoxDefaultButton.Button2) != DialogResult.Yes) return Result(new { output = "已取消" });
+                    string effect = action == "flash" ? Localize("将擦写程序并复位。", "The firmware will be overwritten and the board reset. ") : action == "debug" ? Localize("将复位并暂停。", "The target will reset and halt. ") :
+                        halt || action == "cycles" ? Localize("将暂停处理器读取记录，随后恢复。", "The processor will halt briefly for capture and then resume. ") : "";
+                    if (MessageBox.Show(this, action + "  " + confirmation + "\n" + link + "\n" + effect + Localize("确认目标型号、板卡、时钟和接口，并允许此实机操作？", "Have you checked the MCU, board, clock and interface and approved this hardware operation?"),
+                        Localize("SSStudio · 实机确认","SSStudio · Confirm hardware operation"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                        MessageBoxDefaultButton.Button2) != DialogResult.Yes) return Result(new { output = Localize("已取消","Cancelled") });
                     args.Add("--execute");
                     args.Add("--confirm");
                     args.Add(confirmation);
@@ -217,7 +225,7 @@ namespace SSStudio
                 }
                 return await cli.Run(args,null,live && action!="inspect");
             }
-            throw new InvalidDataException("拒绝未定义的编辑器请求。");
+            throw new InvalidDataException(Localize("拒绝未定义的编辑器请求。","Unknown editor request."));
         }
 
         private async void Message(object sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -238,7 +246,7 @@ namespace SSStudio
 
         private void ClosingStudio(object sender, FormClosingEventArgs e)
         {
-            if (!test && (dirty || cli.Running) && MessageBox.Show(this, "存在尚未保存的更改或正在运行的操作。确认关闭？",
+            if (!test && (dirty || cli.Running) && MessageBox.Show(this, Localize("存在尚未保存的更改或正在运行的操作。确认关闭？","There are unsaved changes or an operation is running. Close SSStudio?"),
                 "SSStudio", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) {
                 e.Cancel=true;
                 return;
@@ -276,6 +284,12 @@ namespace SSStudio
         {
             await WaitFor("document.querySelector('.board-banner')",30);
             await Screenshot("hardware");
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-id=theme]').click();document.querySelector('[data-id=language]').click()");
+            await WaitFor("document.documentElement.lang==='en' && document.documentElement.dataset.theme==='dark' && document.body.innerText.includes('Target board')",5);
+            if (!english || BackColor != Color.FromArgb(12,20,34)) throw new InvalidDataException("Native appearance state");
+            await Screenshot("english-dark");
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-id=theme]').click();document.querySelector('[data-id=language]').click()");
+            await WaitFor("document.documentElement.lang==='zh-CN' && document.documentElement.dataset.theme==='light'",5);
             await Browser.ExecuteScriptAsync("(function(){var b=document.querySelector('[data-key=board]'); b.value='SSStudio-Test'; b.dispatchEvent(new Event('input',{bubbles:true}));})()");
             await WaitFor("document.querySelector('#status').textContent.includes('配置就绪') && !document.querySelector('[data-id=save]').disabled",10);
             await Browser.ExecuteScriptAsync("document.querySelector('[data-id=save]').click()");
@@ -308,7 +322,7 @@ namespace SSStudio
             await Screenshot("dap");
             File.WriteAllText(Path.Combine(cli.Cache,"native-check.json"), cli.Json.Serialize(new {
                 ok=true,cli=cli.FileName,project=project,version=Browser.Environment.BrowserVersionString,
-                @checked=new[]{"new","load","modify","save","connections","doctor","build","analysis","verify","realtime","realtime-check","identify-plan"}
+                @checked=new[]{"new","load","language","light-dark","modify","save","connections","doctor","build","analysis","verify","realtime","realtime-check","identify-plan"}
             }));
             finished=true;
             Close();

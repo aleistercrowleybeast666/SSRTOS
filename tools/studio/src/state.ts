@@ -1,23 +1,25 @@
+import { tr } from './locale'
 import { Model, Raw, Json, Snapshot, signal, cleanError, CliError } from './api'
 export type Job = () => void | Promise<void>
-export const pages = [
-  ['hardware', 'chip', '硬件', 'Hardware'],
-  ['pcb', 'circuit', '引脚与外设', 'PCB'],
-  ['kernel', 'kernel', '内核', 'Kernel'],
-  ['apps', 'apps', '应用与线程', 'Applications'],
-  ['connections', 'wire', '应用连接', 'Connections'],
-  ['permissions', 'lock', '资源权限', 'Permissions'],
-  ['timing', 'time', '时间调度', 'Timing'],
-  ['services', 'service', '系统服务', 'Services'],
-  ['build', 'build', '构建', 'Build'],
-  ['verify', 'shield', '安全验证', 'Verification'],
-  ['analysis', 'bar', '资源分析', 'Analysis'],
-  ['debug', 'debug', '调试与串口', 'Debug'],
-  ['toml', 'file', '配置源码', 'TOML'],
-] as const
-export type Page = (typeof pages)[number][0]
+export const pages = () =>
+  [
+    ['hardware', 'chip', tr('硬件'), 'Hardware'],
+    ['pcb', 'circuit', tr('引脚与外设'), 'PCB'],
+    ['kernel', 'kernel', tr('内核'), 'Kernel'],
+    ['apps', 'apps', tr('应用与线程'), 'Applications'],
+    ['connections', 'wire', tr('应用连接'), 'Connections'],
+    ['permissions', 'lock', tr('资源权限'), 'Permissions'],
+    ['timing', 'time', tr('时间调度'), 'Timing'],
+    ['services', 'service', tr('系统服务'), 'Services'],
+    ['build', 'build', tr('构建'), 'Build'],
+    ['verify', 'shield', tr('安全验证'), 'Verification'],
+    ['analysis', 'bar', tr('资源分析'), 'Analysis'],
+    ['debug', 'debug', tr('调试与串口'), 'Debug'],
+    ['toml', 'file', tr('配置源码'), 'TOML'],
+  ] as const
+export type Page = ReturnType<typeof pages>[number][0]
 export function pageName(id: string) {
-  return pages.find((p) => p[0] === id)?.[2] ?? ''
+  return pages().find((p) => p[0] === id)?.[2] ?? ''
 }
 export const state = {
   path: '',
@@ -155,15 +157,15 @@ export function hex(n: number) {
   return '0x' + n.toString(16).toUpperCase().padStart(8, '0')
 }
 export function bytes(n: number | null | undefined) {
-  if (n == null) return '未测'
+  if (n == null) return tr('未测')
   return n >= 1024 ? (n / 1024).toFixed(n % 1024 ? 2 : 0) + ' KiB' : n + ' B'
 }
 export function ratio(n: number, max: number) {
   return max > 0 ? Math.min(100, Math.max(0, (n / max) * 100)) : 0
 }
 export const hues = [
-  '#167b74',
-  '#4972c0',
+  '#225fc8',
+  '#147771',
   '#ab6542',
   '#8461af',
   '#598550',

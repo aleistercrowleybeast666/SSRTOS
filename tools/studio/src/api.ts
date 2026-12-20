@@ -1,3 +1,4 @@
+import { tr } from './locale'
 // The configuration types describe the normalized JSON protocol. Schema values
 // and semantic rules come from ss catalog and ss draft in both hosts.
 export type Json = Record<string, any>
@@ -157,7 +158,7 @@ let index = 0
 const pending = new Map<number, { resolve: (value: any) => void; reject: (err: unknown) => void }>()
 export class CliError extends Error {
   constructor(readonly reply: Reply) {
-    super(reply.message || '操作未完成')
+    super(reply.message || tr('操作未完成'))
   }
 }
 function accept(event: MessageEvent<Reply>) {
@@ -177,7 +178,7 @@ else window.addEventListener('message', accept)
 export function request<T = any>(op: string, options: Omit<Packet, 'op' | 'id'> = {}): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     if (!host) {
-      reject(new Error('请通过 SSStudio 或 VS Code 打开编辑器。'))
+      reject(new Error(tr('请通过 SSStudio 或 VS Code 打开编辑器。')))
       return
     }
     const id = ++index

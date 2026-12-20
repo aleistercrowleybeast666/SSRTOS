@@ -83,7 +83,11 @@ ss verify .\target\my_control --simulation
 
 ## 图形开发工具
 
-[SSStudio](tools/studio/README.md) 与 [VS Code 插件](tools/vscode/README.md) 共用 TypeScript 界面和 CLI。桌面版使用 Windows x64 与 WebView2。以下命令从源码构建两种前端。
+| 中文 · 浅色 | English · Dark |
+|---|---|
+| [![SSStudio 浅色界面](docs/images/studio-zh-light.png)](docs/images/studio-zh-light.png) | [![SSStudio in English](docs/images/studio-en-dark.png)](docs/images/studio-en-dark.png) |
+
+[SSStudio](tools/studio/README.md) 与 [VS Code 插件](tools/vscode/README.md) 共用 TypeScript 界面和 CLI。桌面版使用 Windows x64 与 WebView2。右上角可切换中文、英文和蓝色深浅主题。创建工程时可按用途或芯片搜索模板，验证页可对照任务执行时间假设与独立基准样本。以下命令从源码构建两种前端。
 
 ```powershell
 . .\scripts\env.ps1

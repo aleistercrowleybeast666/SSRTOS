@@ -6,9 +6,9 @@ $icons = [Collections.Generic.List[byte[]]]::new()
 foreach($size in $sizes){
     $bmp=[Drawing.Bitmap]::new($size,$size)
     $graphics=[Drawing.Graphics]::FromImage($bmp)
-    $pen=[Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#102630'),3.2)
+    $pen=[Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#ffffff'),3.2)
     $pen.LineJoin=[Drawing.Drawing2D.LineJoin]::Round
-    $brush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#56e0c2'))
+    $brush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#2875f5'))
     $path=[Drawing.Drawing2D.GraphicsPath]::new()
     $mem=[IO.MemoryStream]::new()
     try {

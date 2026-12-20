@@ -37,7 +37,7 @@ export class Editor implements vscode.Disposable {
   private revision = ''
   private delayed?: NodeJS.Timeout
   constructor(
-    ctx: vscode.ExtensionContext,
+    private ctx: vscode.ExtensionContext,
     private projects: Projects,
     private checks: Checks,
     private folder: string | undefined,
@@ -153,7 +153,25 @@ export class Editor implements vscode.Disposable {
     const dir = this.folder
     switch (p.op) {
       case 'init':
-        return ok({ project: dir, host: 'VS Code', page: this.initial })
+        return ok({
+          project: dir,
+          host: 'VS Code',
+          page: this.initial,
+          appearance: this.ctx.globalState.get('ssstudio.appearance.v1'),
+        })
+      case 'appearance':
+        if (
+          ['zh-CN', 'en'].includes(data.language) &&
+          ['light', 'dark'].includes(data.theme) &&
+          typeof data.compact === 'boolean'
+        ) {
+          await this.ctx.globalState.update('ssstudio.appearance.v1', {
+            language: data.language,
+            theme: data.theme,
+            compact: data.compact,
+          })
+        }
+        return ok()
       case 'dirty':
         this.dirty = !!data.dirty
         this.updateTitle()
