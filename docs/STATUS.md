@@ -110,3 +110,7 @@ Rust 全功能工作区 261 项通过，无忽略，Clippy 零告警。A26 在�
 ## R1-E11 · 按实际工况生成两类矩阵和三板资源时序报告
 
 报告生成器逐条关联主机命令、模型、配置、ELF 和实板记录。功能 49 项中 42 PASS、1 FAIL、3 UNKNOWN、3 N/A。保护与补充保证 45 项中 34 PASS、1 FAIL、6 UNKNOWN、4 N/A。两处 FAIL 为跨目录原始命令摘要、移植与 SDK 的复杂度复核线。9 份 Markdown 已生成并通过独立重建比对。
+
+## R1-E12 · 将三板真实计费区间逐周期交给 Lean 核对
+
+三块板的 D15、D16 和 D17 共 12 份 SSBT1，按线程和应用分别核对 6,144 段。Lean 4.19 内核检查了 1,380 个线程周期及 1,191 个应用周期，并拒绝 15 个故意错误。计费上界只针对已投影区间，依赖输入、归属与时基，不能外推成指令级证明或硬件 WCET。`trace_certificates.py --check` 重建与 `report.py --check` 10 份报告一致。新增 [区间证明](acceptance/TRACE.md)、[能力清单](acceptance/CAPABILITIES.md)、[变更索引](acceptance/CHANGES.md)。

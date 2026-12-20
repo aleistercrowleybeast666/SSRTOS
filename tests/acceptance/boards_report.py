@@ -269,7 +269,7 @@ class Evidence:
                              o["entry_to_dispatch"]["maximum"], active, self.observed(b, c)])
         lines += [md_table(["板", "负载", "tick", "发布", "截止事件", "分派区间峰值", "校验中 / 后峰值", "证据"], rows),
                   "## Protected 预算与窗口样本",
-                  "SSBT1 只冻结最初 512 个已结算区间。线程和应用共用一次区间的执行量，不能把两者相加。下表以 TIM5 计数给出切换结算间隙和当次超额的峰值。计费超额至结算为止，未包括下一个应用开始运行之前的全部处理。"]
+                  "SSBT1 只冻结最初 512 个已结算区间。[分账户 Lean 核对](TRACE.md)覆盖本页 12 组真实轨迹。线程和应用共用一次区间的执行量，不能把两者相加。下表以 TIM5 计数给出切换结算间隙和当次超额的峰值。计费超额至结算为止，未包括下一个应用开始运行之前的全部处理。"]
         rows = []
         for b, (short, _, _, mhz, _) in BOARDS.items():
             o = self.sample(b, "quota")
