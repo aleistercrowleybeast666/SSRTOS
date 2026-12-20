@@ -59,6 +59,7 @@ export function home() {
     dynamic: ['apps', tr('C 动态线程与队列')],
     rust_dynamic: ['apps', tr('Rust 动态资源')],
     observer: ['apps', tr('线程与故障快照')],
+    sd_read: ['board', tr('SD 卡只读扇区')],
     driver: ['board', tr('MAX6675 驱动')],
     f103: ['board', tr('F103 低资源示例')],
     f103_adc: ['board', tr('F103 内部参考采样')],

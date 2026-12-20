@@ -137,7 +137,8 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |qspi_identify|索引 0 返回 JEDEC ID，1 到 64 读 SFDP 小端字。只允许 H743 QUADSPI，输出为对齐 u32|read，按索引授权，有界轮询|
 |fdcan_send_try|11 位 ID、当前栈数据指针与合法 FD 长度。提交到发送队列，满时 WOULD_BLOCK|write，立即，复制至多 64 B|
 |fdcan_receive_try|11 位 ID、栈上 SsCanFdPayload 输出，必须匹配 rx_id。无匹配帧 WOULD_BLOCK|read，立即，复制至多 64 B|
-|sdio_command|命令号，参数，短响应指针|读写，轮询|
+|sdio_command|命令号，参数，短响应指针|仅识别模式，读写，轮询|
+|sd_read_try|设备、扇区号、当前线程栈内 512 字节输出。WOULD_BLOCK 时用原扇区继续，只有成功才写回整个块|read_blocks=1，独占只读，2 秒节拍超时|
 |uart_transmit_async|当前栈的字节数组、长度 1..64、有限超时 tick|DMA + 写，复制后返回，完成或超时可触发调度|
 |uart_completion_try|取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|
 

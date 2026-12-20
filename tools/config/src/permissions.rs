@@ -28,6 +28,16 @@ impl Permission {
         {
             return Err("do not grant the same right twice");
         }
+        if matches!(self.device.as_str(), "SDIO" | "SDMMC1") && d.parameter == 1 {
+            return if self.exclusive
+                && self.rights == [Read]
+                && SdReadTry.supports(&self.device, d, first, last)
+            {
+                Ok(())
+            } else {
+                Err("SD read_blocks requires exclusive read-only sector ranges")
+            };
+        }
         if has(Manage) || has(Reset) || has(Configure) {
             if !self.exclusive || first != 0 || last != 0 {
                 return Err("controller rights require an exclusive grant at endpoint 0");

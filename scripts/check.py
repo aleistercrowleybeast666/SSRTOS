@@ -56,6 +56,7 @@ def main():
     run("python", "tests/host/packages.py", "--matrix")
     run("python", "tests/host/device_grants.py", "--matrix")
     run("python", "tests/host/timer_control.py", "--matrix")
+    run("python", "tests/host/sd_read.py")
     run("python", "tests/host/realtime.py")
     run("python", "tests/host/latency.py")
     run("python", "tests/performance/realtime_report.py", "--check")
@@ -131,7 +132,7 @@ def main():
         raise RuntimeError("unverified binary lacks development marker")
     image = ROOT / "examples/minimal/.ss/build/firmware.elf"
     symbols = run("arm-none-eabi-nm", image, capture_output=True, text=True).stdout
-    for name in ("ss_table_EVENT_LINKS", "ss_table_POOL_BASE", "ss_comm_pool_acquire_try", "ss_comm_pool_send_try",
+    for name in ("ss_driver_sd_read_try", "ss_table_EVENT_LINKS", "ss_table_POOL_BASE", "ss_comm_pool_acquire_try", "ss_comm_pool_send_try",
                  "ss_comm_stream_read_try", "ss_comm_message_send_try", "ss_comm_waitset_wait",
                  "ss_table_IPC_MEMBERS", "ss_comm_mutex_lock", "ss_comm_queue_send", "ss_comm_semaphore_take",
                  "ss_app_heap_allocate", "ss_comm_object_create", "ss_kernel_thread_create",

@@ -1,6 +1,7 @@
 //! Device arbitration independent of the peripheral register layout.
 #![no_std]
 #![forbid(unsafe_code)]
+pub mod sector;
 use ss_core::{Id, Ss, SsResult, Tick, Timeout, MAX_INTERVAL};
 use ss_kernel::protection::{Capability, DMA, READ, WRITE};
 
@@ -22,6 +23,7 @@ pub enum Operation {
     Timer,
     FlashRead,
     SdCommand,
+    SdRead,
     UartDma,
     QspiIdentify,
 }
@@ -34,6 +36,7 @@ impl Operation {
             | Self::Adc
             | Self::Timer
             | Self::QspiIdentify
+            | Self::SdRead
             | Self::FlashRead
             | Self::CanReceive => READ,
             Self::SpiByte | Self::SpiWord | Self::SdCommand => READ | WRITE,
@@ -81,8 +84,9 @@ pub fn authorize(grants: &[Capability], owner: Id, r: Request) -> Ss {
         _ => r.endpoint,
     };
     if grants.iter().any(|c| {
-        c.check(owner, r.device, r.op.rights(), r.endpoint, last)
-            .is_ok()
+        (r.op != Operation::SdRead || (c.exclusive && c.rights == READ))
+            && c.check(owner, r.device, r.op.rights(), r.endpoint, last)
+                .is_ok()
     }) {
         Ok(())
     } else {
@@ -167,7 +171,7 @@ impl<const N: usize> Manager<N> {
     pub fn check_transfer(&self, grants: &[Capability], owner: Id, r: Request) -> Ss {
         authorize(grants, owner, r)?;
         self.check_idle(r.device)?;
-        if r.op == Operation::UartDma {
+        if matches!(r.op, Operation::UartDma | Operation::SdRead) {
             return Err(SsResult::Invalid);
         }
         Ok(())
@@ -181,7 +185,10 @@ impl<const N: usize> Manager<N> {
         now: Tick,
         timeout: Tick,
     ) -> Ss<Transaction> {
-        if timeout == 0 || timeout > MAX_INTERVAL || r.op != Operation::UartDma {
+        if timeout == 0
+            || timeout > MAX_INTERVAL
+            || !matches!(r.op, Operation::UartDma | Operation::SdRead)
+        {
             return Err(SsResult::Invalid);
         }
         authorize(grants, owner, r)?;

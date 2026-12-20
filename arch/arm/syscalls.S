@@ -567,6 +567,14 @@ ss_driver_timer_query:
     bx lr
 #endif
 
+#ifdef SS_SD_READ
+.global ss_driver_sd_read_try
+.thumb_func
+ss_driver_sd_read_try:
+    ss_call 126
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

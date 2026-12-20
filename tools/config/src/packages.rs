@@ -65,6 +65,7 @@ pub enum DriverInterface {
     FlashRead,
     QspiIdentify,
     SdioCommand,
+    SdReadTry,
 }
 
 impl DriverUse {
@@ -73,7 +74,7 @@ impl DriverUse {
         use Right::*;
         let rights = match self.interface {
             GpioRead | UartReceiveTry | I2cRead | CanReceiveTry | FdcanReceiveTry | TimerRead
-            | TimerQuery | AdcRead | FlashRead | QspiIdentify => vec![Read],
+            | TimerQuery | AdcRead | FlashRead | QspiIdentify | SdReadTry => vec![Read],
             TimerConfigure => vec![Configure],
             TimerRun => vec![Manage],
             TimerReset => vec![Reset],
@@ -93,7 +94,11 @@ impl DriverUse {
     }
     fn compatible(&self, d: &ResolvedDevice, device: &Device) -> bool {
         use DriverInterface::*;
-        (self.exclusive || !matches!(self.interface, TimerConfigure | TimerRun | TimerReset))
+        (self.exclusive
+            || !matches!(
+                self.interface,
+                TimerConfigure | TimerRun | TimerReset | SdReadTry
+            ))
             && self
                 .interface
                 .supports(&self.device, d, self.first, self.last)
@@ -132,7 +137,10 @@ impl DriverInterface {
             }
             (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3,
             (QspiIdentify, "QUADSPI") => b <= 64,
-            (SdioCommand, "SDIO" | "SDMMC1") => a == b && matches!(a, 0 | 8 | 13 | 41 | 55),
+            (SdReadTry, "SDIO" | "SDMMC1") => d.parameter == 1,
+            (SdioCommand, "SDIO" | "SDMMC1") => {
+                d.parameter == 0 && a == b && matches!(a, 0 | 8 | 13 | 41 | 55)
+            }
             _ => false,
         }
     }

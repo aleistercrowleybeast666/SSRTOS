@@ -287,8 +287,25 @@ impl Project {
                 "ADC3" => "Adc3".into(),
                 "DAC" => "Dac".into(),
                 "FLASH" => "Flash".into(),
-                "SDIO" => "Sdio".into(),
-                "SDMMC1" => "Sdmmc1".into(),
+                "SDIO" | "SDMMC1" => {
+                    param = d.settings.get("read_blocks").copied().unwrap_or(0);
+                    let k = &self.system.kernel;
+                    if param > 1
+                        || (param == 1
+                            && (!enabled
+                                || self.system.mode != crate::Mode::Standard
+                                || !k.enforce_permissions
+                                || k.tickless
+                                || !(100..=10_000).contains(&k.tick_hz)))
+                    {
+                        return Err(issue("read_blocks=1 requires an enabled Standard SD host, enforced permissions and periodic tick_hz in 100..10000"));
+                    }
+                    if d.name == "SDIO" {
+                        "Sdio".into()
+                    } else {
+                        "Sdmmc1".into()
+                    }
+                }
                 "QUADSPI" => "QuadSpi".into(),
                 _ => format!(
                     "Gpio({})",
@@ -306,6 +323,7 @@ impl Project {
                             | ("I2C1" | "I2C2", "bus_clear")
                             | ("TIM1" | "TIM2", "period_us" | "internal_pwm")
                             | ("FDCAN1", "external" | "rx_id")
+                            | ("SDIO" | "SDMMC1", "read_blocks")
                             | ("CAN1", "external")
                     )
                 {

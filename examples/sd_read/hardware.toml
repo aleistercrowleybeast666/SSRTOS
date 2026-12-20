@@ -1,0 +1,17 @@
+version = 1
+mcu = "STM32F407VET6"
+package = "LQFP100"
+board = "SDIO-1bit-3V3"
+cpu_hz = 16000000
+flash_bytes = 524288
+ram_bytes = 131072
+
+[pins]
+PC8 = "SDIO_D0"
+PC12 = "SDIO_CK"
+PD2 = "SDIO_CMD"
+
+[[devices]]
+name = "SDIO"
+pins = ["PC8", "PC12", "PD2"]
+settings = { init = 1, read_blocks = 1 }

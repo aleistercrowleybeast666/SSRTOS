@@ -20,7 +20,7 @@ DEVICE_METHODS = {
     ("send_byte", "receive_byte"): ["USART1", "USART2"],
     ("transmit_async", "completion_try"): ["USART2"],
     ("flash_read",): ["FLASH"],
-    ("sdio_command",): ["SDIO", "SDMMC1"],
+    ("sdio_command", "sd_read_try"): ["SDIO", "SDMMC1"],
     ("spi_byte", "spi_word"): ["SPI1"],
     ("read_register", "write_register"): ["I2C1", "I2C2"],
     ("can_send", "can_receive"): ["CAN1", "FDCAN1"],

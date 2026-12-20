@@ -2,6 +2,15 @@
 
 目前有寄存器模型与 Thumb 交叉构建证据，尚未接入真实卡座。外围需稳定的 3.3 V 电源、合适的上拉以及匹配的引脚走线。默认配置不触发卡访问。
 
+## 工程接入
+
+运行 `ss new CardDemo sd_read` 创建 [F407VE 只读示例](../examples/sd_read)，再执行 `ss build CardDemo` 和 `ss verify CardDemo`。示例只检查扇区 0 最后的两个字节。H743ZI 使用 `SDMMC1` 及同名前缀的信号。两个目标均拒绝 `ss test`，错误码为 SS512，避免把通用 CPU 模拟器当作卡座。
+
+1. 在硬件页设置启动时初始化并选择“只读扇区”，或写入 `settings = { init = 1, read_blocks = 1 }`。未开启时仍为原识别模式。
+2. 使用 Standard、`enforce_permissions = true` 和 100 到 10000 Hz 的周期节拍。只允许一个独占应用，`rights = ["read"]`，`first` 和 `last` 为闭区间扇区号。切换模式时检查原授权，命令号与扇区号含义不同。
+3. C 使用 `ss_driver_sd_read_try(id, lba, sector)`，Rust 使用 `Device::sd_read_try(lba, &mut sector)`。输出为当前线程栈上的连续 512 字节。收到 `SS_WOULD_BLOCK` 后由同一线程继续请求相同扇区。低速轮询可能来不及清空 FIFO，示例以 1 kHz 持续推进。只有 `SS_OK` 会写入调用方数据。
+4. 整次事务从首个请求起最多占用两个标称秒的节拍，超时按内核时钟计数。硬件错误可能更早返回。线程退出、动态线程回收、应用停机或重启均先取消相关请求。跨节拍只保存受信缓冲区和事务标识，不留用户指针。超时后若继续请求同一扇区，会一次性收到 `SS_TIMEOUT`。无法复位时隔离设备，待生命周期清理再次确认。
+
 ## 平台逻辑
 
 [控制器实现](../platform/stm32/src/sd.rs)使用 PC8/D0、PC12/CK、PD2/CMD，AF12，单线 200 kHz。F407 取 PLLQ 的 48 MHz 除以 240，H743 取 32 MHz 除以 160。两个平台的响应编码、命令启动、FIFO 可读位和错误位不同。控制器复位只作用于选定的 SDIO 或 SDMMC1。
@@ -13,6 +22,8 @@
 - 需要调用方持续推进。低频轮询和高抢占负载可能导致溢出。200 kHz 下单块的纯数据时间为 20.48 ms，未计命令、卡内部延迟和调度。该算式不能用于 WCET。
 
 ## 验证与参考资料
+
+执行 `python tests/host/sd_read.py` 检查配置和镜像。F407VE 的 C 示例与同时启用 USART2 DMA 的 H743ZI Rust 工程都经过链接后复核。每份镜像有六个反例，分别修改系统调用、设备模式、扇区起点、终点、独占位或引脚并同步重建 BIN 和 HEX。H743 还运行 Lean 配置检查。用 `cargo test -p ss-driver sector::tests` 检查权限、超时、取消和复位失败后的隔离。
 
 运行 `cargo test -p ss-stm32 --all-features sd::tests`。模型覆盖两种命令格式、初始化重试、接收字节序、再次选块、计数回绕、容量边界、超时、CRC、短读、过量数据、异常状态与控制器复位失败。模型无法验证时钟质量、卡兼容性、真实 FIFO 时序、热拔插或布线。
 

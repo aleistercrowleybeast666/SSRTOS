@@ -103,7 +103,8 @@
         "dac_write",
         "flash_read",
         "qspi_identify",
-        "sdio_command"
+        "sdio_command",
+        "sd_read_try"
       ]
     },
     "DriverUse": {

@@ -369,6 +369,7 @@ function deviceCard(d: Device) {
     db = s.catalog.devices[hw.mcu]?.[d.name]
   const gpio = d.name.startsWith('GPIO')
   const timer = ['TIM1', 'TIM2'].includes(d.name)
+  const sd = ['SDIO', 'SDMMC1'].includes(d.name)
   const internal = timer && d.settings.internal_pwm === 1
   const available = profile().gpio?.[d.name.charCodeAt(4) - 65] ?? 0
   const choices: Record<string, string> = gpio
@@ -407,7 +408,7 @@ function deviceCard(d: Device) {
   const fields = [
     field(tr('IRQ 编号'), d, 'irq', { type: 'nullable' }),
     ...Object.keys(d.settings)
-      .filter((k) => k !== 'init' && k !== 'vrefint' && k !== 'internal_pwm')
+      .filter((k) => k !== 'init' && k !== 'vrefint' && k !== 'internal_pwm' && k !== 'read_blocks')
       .map((k) => field(k, d.settings, k)),
   ]
   if (db?.dma)
@@ -422,6 +423,23 @@ function deviceCard(d: Device) {
     d.name,
     stack(
       grid(...fields),
+      sd
+        ? toggle(
+            tr('只读扇区'),
+            { readBlocks: d.settings.read_blocks === 1 },
+            'readBlocks',
+            d.settings.read_blocks === 1
+              ? tr('每次读取 512 字节。请为一个应用分配独占读权限，范围填写扇区号。')
+              : tr('当前仅允许识别命令。读取 SDHC 或 SDXC 需要开启初始化和权限检查。'),
+            {
+              disabled: d.settings.read_blocks !== 1 && d.settings.init !== 1,
+              onChange: (enabled: boolean) => {
+                d.settings.read_blocks = enabled ? 1 : 0
+              },
+              render: true,
+            },
+          )
+        : '',
       timer
         ? toggle(
             tr('仅内部 PWM 比较'),

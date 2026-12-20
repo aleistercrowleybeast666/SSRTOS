@@ -211,8 +211,8 @@ impl Runtime {
         let index = app as usize;
         self.apps.life[index].begin(action, Hazards::default())?;
         if matches!(action, Action::Stop | Action::Restart) {
-            #[cfg(ss_dma)]
-            self.cancel_dma(app, None)?;
+            #[cfg(any(ss_dma, ss_sd_read))]
+            self.cancel_transfers(app, None)?;
             for (i, t) in THREADS.iter().enumerate() {
                 if t.app != app {
                     continue;

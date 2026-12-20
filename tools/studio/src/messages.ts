@@ -163,6 +163,7 @@ export const en = {
   多应用控制系统: 'Control system',
   'C 串口控制台': 'C serial console',
   'Rust 控制台与 C 采样': 'Rust console, C sensor',
+  'SD 卡只读扇区': 'Read an SD card sector',
   'UDP 遥测与 FAT 记录': 'UDP telemetry & FAT logging',
   'C 动态线程与队列': 'Dynamic C threads',
   'Rust 动态资源': 'Dynamic Rust resources',
@@ -323,6 +324,11 @@ export const en = {
   启动时初始化: 'Initialize at boot',
   'IRQ 编号': 'IRQ number',
   'DMA 路由': 'DMA route',
+  '只读扇区': 'Read-only sectors',
+  '每次读取 512 字节。请为一个应用分配独占读权限，范围填写扇区号。':
+    'Read 512 bytes at a time. Grant one app exclusive read access and specify the sector range.',
+  '当前仅允许识别命令。读取 SDHC 或 SDXC 需要开启初始化和权限检查。':
+    'Identification commands only. Enable initialization and permissions to read SDHC or SDXC cards.',
   '仅内部 PWM 比较': 'Internal PWM compare only',
   '计数器初始暂停，周期上限 2 到 65535 µs。启停、配置、复位各需独占权限。':
     'The counter starts paused. The period ranges from 2 to 65535 µs. Start, stop, configuration and reset require exclusive grants.',

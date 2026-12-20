@@ -264,6 +264,7 @@ fn endpoint_facts(
             flash.start, flash.end
         ),
         "QUADSPI" => format!("{rw} = 1 ∧ {hi} ≤ 64"),
+        "SDIO" | "SDMMC1" if rx == 1 => format!("{rx} = 1 ∧ {bits} = 1 ∧ {} = true", g.exclusive),
         "SDIO" | "SDMMC1" => format!(
             "{rw} = 3 ∧ {lo} = {hi} ∧ ({lo} = 0 ∨ {lo} = 8 ∨ {lo} = 13 ∨ {lo} = 41 ∨ {lo} = 55)"
         ),

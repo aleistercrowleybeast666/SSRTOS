@@ -14,7 +14,7 @@
 |TIM2|1 MHz 计数，CH1 PWM|period_us 为重装周期。外部输出需声明 PA0，[内部比较模式](TIMER_CONTROL.md) 禁止配置输出引脚|
 |ADC1 / DAC|单次 12 位 ADC、DAC 通道 1|模拟引脚按数据库约束|
 |FLASH|对齐的 32 位地址范围读取|仅 Standard 非 MPU，无擦写接口|
-|SDIO|初始 400 kHz 和有限识别命令|复位时 PLL 未占用。无完整块读写或卡初始化保证|
+|SDIO|400 kHz 有限识别命令，或 200 kHz [只读单块](SD_READ.md)|复位时 PLL 未占用。需外接卡座和上拉，实卡未测|
 
 外设访问由已生成的 SS_DEVICE_ 常量和 Rust HANDLE_ 句柄标识。first 与 last 为含端点范围。串口和计时器使用 0，SPI 为片选号，GPIO 为端口内引脚号，I2C 为裸 7 位地址，CAN 为标准 ID，ADC、PWM 和 DAC 为通道号。Flash 必须覆盖整个读取长度。管理、配置和复位权限需要独占。同一设备的非阻塞调用在单核异常临界区内串行化。读写和配置权分开，普通应用没有直接重设外设的 API。
 
@@ -22,7 +22,7 @@
 
 [示例](../examples/driver) 仅调用标准 SPI API。参考 [MAX6675 数据手册](https://www.analog.com/media/en/technical-documentation/data-sheets/max6675.pdf)，片选保持低电平读 16 个时钟，检查断偶与保留位，返回以 0.25 °C 为单位的整数，间隔 250 ms。示例配置 PA4/5/6/7 为 CS/SCK/MISO/MOSI，传感器无需 MOSI。该接线只用于说明。已测试主机模拟帧；没有传感器和逻辑分析仪的实测。普通驱动可列在 apps.sources，独立线程或独立应用使用相同权限规则。
 
-参考 [ST RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f4xx-reference-manual-stmicroelectronics.pdf) 及 [CMSIS Device F4 v2.6.10](https://github.com/STMicroelectronics/cmsis-device-f4/blob/v2.6.10/Include/stm32f407xx.h) 核对寄存器。未链接厂商 HAL 或 RTOS。USB、Ethernet、外部存储控制器及完整 SD 卡数据路径尚未适配。
+参考 [ST RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f4xx-reference-manual-stmicroelectronics.pdf) 及 [CMSIS Device F4 v2.6.10](https://github.com/STMicroelectronics/cmsis-device-f4/blob/v2.6.10/Include/stm32f407xx.h) 核对寄存器。未链接厂商 HAL 或 RTOS。USB、Ethernet、外部存储器的通用读写和 SD 卡写入尚未适配。
 
 ### H743 QUADSPI 识别
 

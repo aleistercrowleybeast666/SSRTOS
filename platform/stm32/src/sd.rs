@@ -337,5 +337,31 @@ impl Reader {
     }
 }
 
+/// Privileged bus adapter for the platform-independent transaction owner.
+pub struct Port<R> {
+    io: R,
+    reader: Reader,
+}
+impl<R: Registers> Port<R> {
+    pub const fn new(host: Host, io: R) -> Self {
+        Self {
+            io,
+            reader: Reader::new(host),
+        }
+    }
+}
+
+impl<R: Registers> ss_driver::sector::Hardware for Port<R> {
+    fn start(&mut self, lba: u32, now: Tick, tick_hz: u32) -> Ss {
+        self.reader.begin(lba, now, tick_hz)
+    }
+    fn poll(&mut self, now: Tick) -> Ss<Option<&[u8; 512]>> {
+        self.reader.poll(&mut self.io, now)
+    }
+    fn abort(&mut self) -> Ss {
+        self.reader.abort(&mut self.io)
+    }
+}
+
 #[cfg(test)]
 mod tests;

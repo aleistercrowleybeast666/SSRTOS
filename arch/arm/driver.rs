@@ -38,7 +38,14 @@ struct Staging([u8; 64]);
 #[export_name = "ss_dma_staging"]
 static DMA_BUFFER: SingleCore<Staging> = SingleCore(UnsafeCell::new(Staging([0; 64])));
 
+#[cfg(all(ss_sd_read, ss_f407))]
+const SD_HOST: ss_stm32::sd::Host = ss_stm32::sd::Host::F407;
+#[cfg(all(ss_sd_read, ss_h743))]
+const SD_HOST: ss_stm32::sd::Host = ss_stm32::sd::Host::H743;
+
 pub(super) struct Devices {
+    #[cfg(ss_sd_read)]
+    sd: ss_driver::sector::Service<ss_stm32::sd::Port<Io>, THREAD_COUNT>,
     pub(super) manager: Manager<DEVICE_COUNT>,
     #[cfg(ss_dma)]
     active: Option<ss_driver::Transaction>,
@@ -51,6 +58,8 @@ impl Devices {
     pub(super) const fn new() -> Self {
         Self {
             manager: Manager::new(),
+            #[cfg(ss_sd_read)]
+            sd: ss_driver::sector::Service::new(ss_stm32::sd::Port::new(SD_HOST, Io), SD_TICK_HZ),
             #[cfg(ss_dma)]
             active: None,
             #[cfg(all(ss_dma, ss_h743))]
@@ -106,6 +115,8 @@ impl Runtime {
             #[cfg(ss_qspi)]
             120 => (QspiIdentify, b, 0, Some(c)),
             95 => (SdCommand, b, c, Some(d)),
+            #[cfg(ss_sd_read)]
+            126 => return self.sd_read(frame, device, b, c as usize),
             #[cfg(ss_dma)]
             96 => return self.transmit(frame, device, b as usize, c, d),
             #[cfg(ss_dma)]
@@ -150,6 +161,54 @@ impl Runtime {
         if let Some(ptr) = out {
             write(ptr as usize, result);
         }
+        Ok(0)
+    }
+}
+
+#[cfg(any(ss_dma, ss_sd_read))]
+impl Runtime {
+    pub(super) fn cancel_transfers(&mut self, owner: u8, thread: Option<u8>) -> Ss {
+        #[cfg(ss_sd_read)]
+        self.driver.sd.cancel(&mut self.driver.manager, u16::from(owner), thread)?;
+        #[cfg(ss_dma)]
+        self.cancel_dma(owner, thread)?;
+        if self.driver.manager.busy(u16::from(owner), thread) {
+            return Err(SsResult::Busy);
+        }
+        Ok(())
+    }
+}
+
+#[cfg(ss_sd_read)]
+impl Runtime {
+    pub(super) fn sd_tick(&mut self) {
+        self.driver.sd.tick(&mut self.driver.manager, self.core.now());
+    }
+
+    fn sd_read(&mut self, frame: usize, device: u16, lba: u32, ptr: usize) -> Ss<u32> {
+        let id = self.actual;
+        let context = &self.saved[id];
+        if ptr < frame + 32 || ptr < context.user_sp || !context.contains(ptr, 512) {
+            return Err(SsResult::Denied);
+        }
+        let dev = DEVICES.get(device as usize).ok_or(SsResult::Invalid)?;
+        if !dev.enabled || dev.parameter != 1 || !matches!(dev.kind, Kind::Sdio | Kind::Sdmmc1) {
+            return Err(SsResult::Unsupported);
+        }
+        let read = ss_driver::sector::Read {
+            owner: u16::from(THREADS[id].app),
+            thread: id as u8,
+            device,
+            lba,
+        };
+        self.driver.sd.read(&mut self.driver.manager, &GRANTS, read, self.core.now(), |block| {
+            // SAFETY: the entire live output range is above the exception
+            // frame in this thread's stack. The service owns disjoint kernel
+            // storage and invokes this closure synchronously on success only.
+            unsafe {
+                core::ptr::copy_nonoverlapping(block.as_ptr(), ptr as *mut u8, block.len());
+            }
+        })?;
         Ok(0)
     }
 }
@@ -294,7 +353,7 @@ impl Runtime {
             }
         }
     }
-    pub(super) fn cancel_dma(&mut self, owner: u8, thread: Option<u8>) -> Ss {
+    fn cancel_dma(&mut self, owner: u8, thread: Option<u8>) -> Ss {
         let relevant = |t: ss_driver::Transaction| {
             t.owner == owner as u16 && thread.is_none_or(|id| id == t.thread)
         };
@@ -305,9 +364,6 @@ impl Runtime {
             if slot.is_some_and(|(t, _)| relevant(t)) {
                 *slot = None;
             }
-        }
-        if self.driver.manager.busy(owner as u16, thread) {
-            return Err(SsResult::Busy);
         }
         Ok(())
     }

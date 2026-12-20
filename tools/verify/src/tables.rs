@@ -82,6 +82,15 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             122,
             125,
         ),
+        (
+            p.hardware.devices.iter().any(|d| {
+                matches!(d.name.as_str(), "SDIO" | "SDMMC1")
+                    && d.settings.get("init") == Some(&1)
+                    && d.settings.get("read_blocks") == Some(&1)
+            }),
+            126,
+            126,
+        ),
         (sim, 250, 250),
     ] {
         if active {

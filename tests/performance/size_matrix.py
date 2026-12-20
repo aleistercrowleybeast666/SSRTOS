@@ -83,6 +83,16 @@ name="TIM2"
 irq=28
 settings={init=1,period_us=1000}
 """
+SD = """
+[pins]
+PC8="SDIO_D0"
+PC12="SDIO_CK"
+PD2="SDIO_CMD"
+[[devices]]
+name="SDIO"
+pins=["PC8","PC12","PD2"]
+settings={init=1,read_blocks=0}
+"""
 TIMING = "budget_ticks=15\nreplenish_ticks=100"
 DEADLINE = ", budget_ticks=10, replenish_ticks=100, period_ticks=100, deadline_ticks=100"
 WINDOW = """
@@ -121,6 +131,12 @@ CASES = {
     "Window": dict(base="Timed", app=TIMING, thread=DEADLINE, kernel="frame_ticks=100", extra=WINDOW, field="timing"),
     "Timer2": dict(hardware=TIMER, app='permissions=[{device="TIM2",rights=["read"]}]',
                    field="device_manager"),
+    "SDIdentify": dict(hardware=SD, kernel="enforce_permissions=true",
+                       app='permissions=[{device="SDIO",rights=["read","write"],first=0,last=0,exclusive=true}]',
+                       field="device_manager"),
+    "SDRead": dict(hardware=SD.replace("read_blocks=0","read_blocks=1"), kernel="enforce_permissions=true",
+                   app='permissions=[{device="SDIO",rights=["read"],first=0,last=0,exclusive=true}]',
+                   base="SDIdentify",field="device_manager"),
     "Work4": dict(services="work_queue=4", field="work_queues"),
     "Log": dict(services="log=true", field="logs"),
     "Watchdog": dict(services='watchdog_ticks=50\nwatchdog_apps=["sample"]', field="watchdog"),
@@ -220,6 +236,9 @@ def measure(case):
         elif b"SSRTOS demo" in (out / "firmware.bin").read_bytes():
             raise AssertionError("ROM file retained while disabled")
         symbols = subprocess.check_output(["arm-none-eabi-nm", out / "firmware.elf"], text=True)
+        assert ("ss_driver_sd_read_try" in symbols) == (case == "SDRead"), case
+        if case in ("SDIdentify", "SDRead"):
+            assert (layout["device_manager"] >= 512) == (case == "SDRead"), case
         if case.startswith("Minimal"):
             for absent in ("ss_comm_stream_", "ss_comm_message_", "ss_comm_waitset_","ss_comm_pool_",
                            "ss_table_IPC_MEMBERS","ss_table_POOL_BASE", "ss_comm_mutex_lock", "ss_comm_queue_send", "ss_service_", "ss_app_heap",

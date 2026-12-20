@@ -435,6 +435,7 @@ pub mod driver {
     extern "C" {
         fn ss_driver_device_check(device: u16, rights: u32, first: u32, last: u32) -> i32;
         fn ss_driver_flash_read(id: u16, address: u32, out: *mut u32) -> i32;
+        fn ss_driver_sd_read_try(id: u16, lba: u32, block: *mut u8) -> i32;
         fn ss_driver_sdio_command(id: u16, index: u32, arg: u32, out: *mut u32) -> i32;
         fn ss_driver_uart_transmit_async(id: u16, source: *const u8, len: u32, timeout: u32)
             -> i32;
@@ -450,6 +451,13 @@ pub mod driver {
             // SAFETY: the address is an endpoint checked by the driver.
             checked(unsafe { ss_driver_flash_read(self.0, address, &mut out) })?;
             Ok(out)
+        }
+        /// Poll the same sector until success or a terminal error.
+        /// The destination must be on this thread's stack.
+        pub fn sd_read_try(self, lba: u32, block: &mut [u8; 512]) -> Result<()> {
+            // SAFETY: exclusive borrow covers the synchronous copy, and
+            // no application pointer survives the syscall.
+            checked(unsafe { ss_driver_sd_read_try(self.0, lba, block.as_mut_ptr()) })
         }
         pub fn sdio_command(self, index: u8, arg: u32) -> Result<u32> {
             let mut out = 0;

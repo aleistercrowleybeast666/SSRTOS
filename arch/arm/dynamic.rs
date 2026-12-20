@@ -121,8 +121,8 @@ impl Runtime {
                 }
                 #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, thread as u8)?;
-                #[cfg(ss_dma)]
-                self.cancel_dma(app, Some(thread as u8))?;
+                #[cfg(any(ss_dma, ss_sd_read))]
+                self.cancel_transfers(app, Some(thread as u8))?;
                 #[cfg(ss_pool)]
                 self.ipc.revoke_blocks(app, thread as u8)?;
                 self.dynamic.on_exit(thread, app)?;

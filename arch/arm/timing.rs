@@ -116,7 +116,7 @@ impl Runtime {
             Policy::Resume => Ok(()),
             #[cfg(ss_lifecycle)]
             Policy::RestartJob => {
-                #[cfg(ss_dma)]
+                #[cfg(any(ss_dma, ss_sd_read))]
                 if self.driver.manager.active(t.app as u16) {
                     self.apps.life[app].fault(0);
                     self.apps.pending = Some((t.app, ss_app::Action::Stop));
@@ -128,8 +128,8 @@ impl Runtime {
                     self.apps.pending = Some((t.app, ss_app::Action::Stop));
                     return Ok(());
                 }
-                #[cfg(ss_dma)]
-                self.cancel_dma(t.app, Some(id as u8))?;
+                #[cfg(any(ss_dma, ss_sd_read))]
+                self.cancel_transfers(t.app, Some(id as u8))?;
                 #[cfg(ss_pool)]
                 self.ipc.revoke_blocks(t.app, id as u8)?;
                 if self.core.thread(id as u8)?.state() != ss_kernel::State::Dormant {

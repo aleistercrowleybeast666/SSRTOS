@@ -50,6 +50,9 @@ SsResult ss_driver_flash_read(SsId id, uint32_t address, uint32_t *value);
 /* Index 0 is the 24-bit JEDEC ID, manufacturer first in bits 23:16.
  * Indices 1..64 select little-endian SFDP words at (index - 1) * 4. */
 SsResult ss_driver_qspi_identify(SsId id, uint32_t index, uint32_t *value);
+/* Repeat the same request on SS_WOULD_BLOCK. Only SS_OK writes the entire
+ * 512-byte block to the current thread's stack. No pointer is retained. */
+SsResult ss_driver_sd_read_try(SsId id, uint32_t lba, uint8_t block[512]);
 SsResult ss_driver_sdio_command(SsId id, uint32_t index, uint32_t arg, uint32_t *response);
 SsResult ss_driver_uart_transmit_async(SsId id, const uint8_t *data, uint32_t bytes, SsTick timeout);
 SsResult ss_driver_uart_completion_try(SsId id);

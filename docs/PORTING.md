@@ -99,7 +99,7 @@ DMA 事务的有效负载长度和缓存维护覆盖范围分开计算。单独�
 
 ### 外设与仿真
 
-tests/hardware/h743 使用串口 DMA、TIM1 计数及 FDCAN1 内部回环。FDCAN 使用 H7 的可编程消息 RAM 布局。FDCAN1 和 SDMMC1 共用 PLL1Q，HSI64 经 M=10、N=50、Q=10 得到 32 MHz。若存在其它 PLL 所有者或频率不符，拒绝初始化。SDMMC1 默认禁用，候选为 PC8、PC12、PD2，单线 200 kHz。仅接受 0、8、13、41、55 号识别或状态命令，无擦写、锁卡或数据块路径。供电、外部上拉、卡检测和时钟稳定条件应先行确认。时钟选择见 [ST RCC LL 定义](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_ll_rcc.h)，卡接口见 [ST SDMMC LL 定义](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_ll_sdmmc.h)。
+tests/hardware/h743 使用串口 DMA、TIM1 计数及 FDCAN1 内部回环。FDCAN 使用 H7 的可编程消息 RAM 布局。FDCAN1 和 SDMMC1 共用 PLL1Q，HSI64 经 M=10、N=50、Q=10 得到 32 MHz。若存在其它 PLL 所有者或频率不符，拒绝初始化。SDMMC1 默认禁用，候选为 PC8、PC12、PD2，单线 200 kHz。识别模式仅接受 0、8、13、41、55 号识别或状态命令。启用[分步扇区读取](SD_READ.md)后改为独占只读，禁止应用直接提交卡命令。供电、外部上拉、卡检测和时钟稳定条件应先行确认。时钟选择见 [ST RCC LL 定义](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_ll_rcc.h)，卡接口见 [ST SDMMC LL 定义](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_ll_sdmmc.h)。
 
 [QEMU MPS2-AN500](https://www.qemu.org/docs/master/system/arm/mps2.html) 是独立的 Cortex-M7 代理平台。测试镜像代码和 RAM 分别位于 0x00000000 和 0x20000000，测试构建依据这一映射重算分区、栈和证明输入。独立检查器从命令行选择的构建类别重新推导地址，核对镜像中的仿真标识和 HEX 入口。M7 仿真不开缓存，不模拟 STM32 的 RCC、DMA 或内存时序。硬件入口只接受目标构建类别。
 

@@ -297,6 +297,14 @@ static POLICIES:[Policy;APP_COUNT]=[{policies}];\n",
     )
 }
 
+pub fn sd_read(p: &Project) -> bool {
+    p.hardware.devices.iter().any(|d| {
+        matches!(d.name.as_str(), "SDIO" | "SDMMC1")
+            && d.settings.get("read_blocks") == Some(&1)
+            && d.settings.get("init") == Some(&1)
+    })
+}
+
 pub fn timer_control(p: &Project) -> bool {
     p.hardware.devices.iter().any(|d| {
         matches!(d.name.as_str(), "TIM1" | "TIM2")
@@ -318,7 +326,7 @@ pub fn fdcan(p: &Project) -> bool {
         .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1))
 }
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
-    Ok(p.chip()?.proxy_excludes_devices() && drivers(p))
+    Ok(sd_read(p) || (p.chip()?.proxy_excludes_devices() && drivers(p)))
 }
 pub fn drivers(p: &Project) -> bool {
     p.hardware
@@ -333,6 +341,9 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     let mut result = String::new();
     if !drivers(p) && !p.system.kernel.mpu {
         return Ok(result);
+    }
+    if sd_read(p) {
+        result += &format!("const SD_TICK_HZ:u32={};\n", p.system.kernel.tick_hz);
     }
     let mut grants = String::new();
     let mut count = 0;

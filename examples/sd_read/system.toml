@@ -1,0 +1,22 @@
+version = 1
+name = "sd_read"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+enforce_permissions = true
+recovery = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "card"
+sources = ["card.c"]
+ram_bytes = 4096
+flash_bytes = 8192
+recovery = "stop_app"
+threads = [{entry = "Card_Run", priority = 12, stack_bytes = 2048}]
+permissions = [{device = "SDIO", rights = ["read"], first = 0, last = 0, exclusive = true}]

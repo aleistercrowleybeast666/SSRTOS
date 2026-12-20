@@ -411,8 +411,8 @@ impl Runtime {
                     .unwrap_or(0))
             }
             7 => {
-                #[cfg(ss_dma)]
-                self.cancel_dma(THREADS[id].app, Some(id as u8))?;
+                #[cfg(any(ss_dma, ss_sd_read))]
+                self.cancel_transfers(THREADS[id].app, Some(id as u8))?;
                 #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
                 #[cfg(ss_pool)]
@@ -433,6 +433,8 @@ impl Runtime {
             80..=99 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_timer_control)]
             122..=125 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_sd_read)]
+            126 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_qspi)]
             120 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_time)]
@@ -642,6 +644,8 @@ extern "C" fn ss_arch_tick() {
     }
     #[cfg(ss_dma)]
     rt.dma_tick();
+    #[cfg(ss_sd_read)]
+    rt.sd_tick();
     schedule();
     #[cfg(ss_cycles)]
     profile::tick_return(before);

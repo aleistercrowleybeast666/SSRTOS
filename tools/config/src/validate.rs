@@ -632,6 +632,18 @@ impl Project {
                 }
             }
         }
+        for (i, (source, resolved)) in h.devices.iter().zip(&devices).enumerate() {
+            if matches!(source.name.as_str(), "SDIO" | "SDMMC1")
+                && resolved.parameter == 1
+                && !used.contains_key(&source.name)
+            {
+                return Err(error(
+                    "SS208",
+                    format!("devices[{i}]"),
+                    "read_blocks requires a read-only owner",
+                ));
+            }
+        }
         if count > 32 || bytes > u64::from(h.ram_bytes) || flash_bytes > u64::from(h.flash_bytes) {
             return Err(error(
                 "SS317",
