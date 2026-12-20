@@ -48,14 +48,26 @@ static void Uart_StartRound(uint32_t round)
     }
     /* Receive must stay independent of the outbound DMA lease. */
     SsDriverPacket packet = { .length = UINT32_MAX };
-    if (ss_driver_uart_read_try(id, &packet) != SS_WOULD_BLOCK || packet.length != UINT32_MAX)
+    const SsResult received = ss_driver_uart_read_try(id, &packet);
+    if (received != SS_WOULD_BLOCK || packet.length != UINT32_MAX)
     {
-        Worker_Fail(14u);
+        /* Failure 8E rr bb ll gives -SsResult, first byte and length.
+         * FF means the sentinel survived. FE marks an invalid length. */
+        const uint32_t length = packet.length == UINT32_MAX ? 0xffu :
+                                (packet.length <= sizeof(packet.data) ? packet.length : 0xfeu);
+        const uint32_t first = (received == SS_OK && length > 0u) ? packet.data[0] : 0u;
+        Worker_Fail((14u << 24) | (((uint32_t)(-received) & 0xffu) << 16) |
+                    (first << 8) | length);
     }
     uint32_t byte = UINT32_MAX;
-    if (ss_driver_uart_receive_try(id, &byte) != SS_WOULD_BLOCK || byte != UINT32_MAX)
+    const SsResult single = ss_driver_uart_receive_try(id, &byte);
+    if (single != SS_WOULD_BLOCK || byte != UINT32_MAX)
     {
-        Worker_Fail(15u);
+        /* Failure 8F rr bb ll uses the same layout for the byte API. */
+        const uint32_t length = byte == UINT32_MAX ? 0xffu : (byte <= 255u ? 1u : 0xfeu);
+        const uint32_t first = (single == SS_OK) ? (byte & 0xffu) : 0u;
+        Worker_Fail((15u << 24) | (((uint32_t)(-single) & 0xffu) << 16) |
+                    (first << 8) | length);
     }
     if (ss_driver_uart_transmit_async(id, data, sizeof(data), UART_TIMEOUT_TICKS) != SS_BUSY)
     {
