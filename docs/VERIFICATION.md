@@ -88,6 +88,8 @@ python tests/host/incremental.py
 
 PowerShell 中先载入 `. .\scripts\env.ps1`，再执行 `.\scripts\setup-memory.ps1` 和 `python scripts/check_memory.py`。可分别选择 `--c-only` 或 `--rust-only`。执行日志和成功摘要在 `target/acceptance`。默认工具目录是 D 盘的 Tools\Environment。用 `SS_TOOLS` 可改根目录。
 
+日常复查可以运行 `python scripts/check_memory.py --quick`。C 检查不变。Rust 先按原生规模执行事件链逐轮对照、15 万步就绪队列状态机和 4,096 组调度对照，再在两个布局的 Miri 中跳过这三项。脚本要求三项名称均有原生通过记录，并检查每个布局实际过滤的项数。结果单列在 `target/acceptance/memory-quick.json`，`native_only` 列出仅用原生测试覆盖的项目。去掉 `--quick` 可让 Miri 按默认范围执行。
+
 - [LLVM-MinGW UCRT x64 20261215](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) 的 Clang 以 O1 打开地址与未定义行为检查。除纯 ABI 断言外，检查器还查看 PE 导入表中的 ASan、UBSan 调用。Shell 解析器使用 Shell 示例本次构建所生成的命令和文件表，用主机函数模拟 SVC。对每条有效命令分别测试容量 0 至完整响应长度加 2。输入包括 10 万条可复现的字节序列、无终止符的整行、整数上下限、时钟回绕和同一缓冲区收发。外部传感器样例穷举 16 位 SPI 帧，错误时要求保留调用者原值。
 - [Miri](https://github.com/rust-lang/miri) 使用 nightly-2025-11-18、独立的 MIRI_SYSROOT 和目标目录，测试 x86_64 和 i686 两种 Linux 数据布局。解释运行时打开 strict provenance。为限制解释开销，调度状态机执行 1024 步，时间窗口与双核窗口各 160 帧，单生产者单消费者传输 512 组，16 个发送方各置位 32 次，工作队列轮转 512 次。普通主机压力测试仍按原规模执行。
 - 解释器与主机插桩只覆盖执行到的路径。没有验证实际 MPU 配置、设备寄存器、DMA、异常入口汇编、所有并发交错或真实目标运行库。固件的发布工具链不依赖这些测试工具。

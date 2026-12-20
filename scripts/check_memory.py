@@ -27,23 +27,50 @@ def run(*cmd, env=None, log=None):
     return result.stdout
 
 
-def rust_checks():
+# These stress tests have a native reference at their full iteration counts.
+# Review mode requires the named tests to pass before filtering them from Miri.
+STRESS = {
+    ("ss-comm", "events"): ("compare_sequential_to_all_edges_at_once",),
+    ("ss-kernel", "ready_word"): ("live_state_transitions_match_sorted_reference", "paired_lean_grid"),
+}
+
+
+def native_stress():
+    passed = []
+    for (package, test), names in STRESS.items():
+        result = run("cargo", "test", "--locked", "-p", package, "--test", test, "--", "--exact", *names,
+                     log=f"native-{package}-{test}.log")
+        for name in names:
+            if not re.search(rf"^test {re.escape(name)} \.\.\. ok\s*$", result, flags=re.M):
+                raise SystemExit(f"Missing successful native stress test {name}")
+            passed.append(name)
+    return passed
+
+
+def rust_checks(quick):
+    native = native_stress() if quick else []
+    filters = ["--", "--exact", *(s for name in native for s in ("--skip", name))] if native else []
     cache = CACHE / "miri"
-    env = dict(os.environ, RUSTUP_TOOLCHAIN=NIGHT, CARGO_TARGET_DIR=str(cache / "target"),
+    env = dict(os.environ, RUSTUP_TOOLCHAIN=NIGHT, CARGO_TARGET_DIR=str(cache / ("target-review" if quick else "target")),
                MIRI_SYSROOT=str(cache / "sysroot"))
     packages = [flag for name in PACKAGES for flag in ("-p", "ss-" + name)]
     report = {"rustc": run("rustc", "--version", env=env).strip(), "packages": PACKAGES}
+    report["native_only"] = native
     if "0df64c578" not in report["rustc"]:
         raise SystemExit("Unexpected nightly compiler. Run scripts/setup-memory.ps1")
     for target, seed in (("x86_64-unknown-linux-gnu", 7), ("i686-unknown-linux-gnu", 19)):
         env["MIRIFLAGS"] = f"-Zmiri-strict-provenance -Zmiri-seed={seed}"
         run("cargo", "miri", "setup", "--target", target, "--print-sysroot", env=env)
         output = run("cargo", "miri", "test", "--locked", "--target", target, *packages,
-                     "--lib", "--tests", env=env, log=f"miri-{target}.log")
+                     "--lib", "--tests", *filters, env=env,
+                     log=f"miri-{'quick-' if quick else ''}{target}.log")
         count = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", output))
+        filtered = sum(int(n) for n in re.findall(r"(\d+) filtered out", output))
+        if filtered != len(native):
+            raise SystemExit(f"Unexpected filtered test count: {filtered} (expected {len(native)})")
         if not count or "test result: FAILED" in output:
             raise SystemExit("Miri did not complete its test suite")
-        report[target] = {"tests": count, "options": env["MIRIFLAGS"]}
+        report[target] = {"tests": count, "options": env["MIRIFLAGS"], "filtered": filtered}
         print(f"Miri {target} passed {count} tests", flush=True)
     return report
 
@@ -84,16 +111,23 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--c-only", action="store_true")
     group.add_argument("--rust-only", action="store_true")
+    parser.add_argument("--quick", action="store_true",
+                        help="run three heavy reference tests natively, interpret the rest on both layouts")
     args = parser.parse_args()
+    if args.quick and args.c_only:
+        parser.error("--quick only applies to Rust checks")
     OUT.mkdir(exist_ok=True, parents=True)
     os.environ["SSRTOS_SDK"] = str(ROOT)
     dest = OUT / ("memory-c.json" if args.c_only else "memory-rust.json" if args.rust_only else "memory.json")
+    if args.quick:
+        dest = dest.with_stem(dest.stem + "-quick")
     dest.unlink(missing_ok=True)
-    report = {"scope": "Host C mocks and Rust interpreter only. No MCU MMIO, exception handlers or DMA."}
+    report = {"scope": "Host checks only. No MCU MMIO, exception handlers or DMA.",
+              "quick": args.quick}
     if not args.rust_only:
         report["sanitizers"] = c_checks()
     if not args.c_only:
-        report["miri"] = rust_checks()
+        report["miri"] = rust_checks(args.quick)
     dest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(dest)
 
