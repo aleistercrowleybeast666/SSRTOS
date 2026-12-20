@@ -6,6 +6,7 @@ import runpy
 import subprocess
 import sys
 import tempfile
+from unittest.mock import patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,7 +25,34 @@ def reject(do):
     raise AssertionError("unexpected success")
 
 
+def line_endings():
+    matches = build["same_member"]
+    name = "tests/acceptance/validation/check.json"
+    expected = b'{"sample": 7}\n'
+    with tempfile.TemporaryDirectory(prefix="ss-portable-eol-") as tmp:
+        root = Path(tmp)
+        local = root / name
+        local.parent.mkdir(parents=True)
+        local.write_bytes(expected)
+        require(matches(root, name, expected), "lost exact match")
+        local.write_bytes(expected.replace(b"\n", b"\r\n"))
+        with patch.object(release, "git", side_effect=AssertionError("unexpected Git access")):
+            require(not matches(root, name, expected), "installed SDK changed")
+            (root / ".git").mkdir()
+            require(not matches(root, name, b'{"sample": 8}\n'), "different sample")
+            other = local.with_suffix(".py")
+            other.write_bytes(local.read_bytes())
+            require(not matches(root, name[:-4] + "py", expected), "source text drift")
+        with patch.object(release, "git", side_effect=[b"", expected]):
+            require(matches(root, name, expected), "lost clean Git checkout")
+        with patch.object(release, "git", return_value=b" M input"):
+            require(not matches(root, name, expected), "dirty checkout")
+        with patch.object(release, "git", side_effect=[b"", b"other\n"]):
+            require(not matches(root, name, expected), "different committed evidence")
+
+
 def controls():
+    line_endings()
     source = (ROOT / "docs/acceptance/index.html").read_bytes()
     slot = release.BASENAME + "/docs/acceptance/index.html"
     data = {slot: source}

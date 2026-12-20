@@ -102,6 +102,8 @@ python scripts/build-portable.py --dir D:\Kits --check
 python tests/host/portable.py --dir D:\Kits
 ```
 
+从 Git 运行时，少数归档 JSON 可能在工作区使用 CRLF。只有换行差异、该文件在 Git 中干净且提交中的原始字节与 SDK 一致时才可复用。解压后的 SDK 要求严格字节匹配。此规则只用于比对归档 JSON，不适用于编译输入和原始命令摘要。
+
 最后一条命令在临时目录复查解压、三个独立压缩包的字节一致性、重复清单和内容变化等。另可配置 Edge 和 playwright-core 后执行 `node tests/host/portable.cjs D:\Kits\SSRTOS-0.1.0-R1-windows-x64`，需要提前解压。这个测试检查 15 种选择、命令、界面宽度和本地链接，不连接硬件。生成便携包不会重新执行主机编译、证明或板测。
 
 ## 从本地 Git 源码构建

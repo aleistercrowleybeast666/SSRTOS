@@ -46,6 +46,23 @@ def read_archive(archive, scope):
     return manifest, info, files
 
 
+def same_member(root, name, archived):
+    local = root / name
+    if not local.is_file():
+        return False
+    data = local.read_bytes()
+    if data == archived:
+        return True
+    # Git archives store LF for the JSON evidence. A Windows checkout can be
+    # clean with CRLF. Only the exact committed blob may vindicate this case.
+    if not (name.startswith("tests/acceptance/") and name.endswith(".json")
+            and (root / ".git").exists() and b"\r" not in archived
+            and data.replace(b"\r\n", b"\n") == archived):
+        return False
+    return (release.git("status", "--porcelain", "--", name) == b""
+            and release.git("show", "HEAD:" + name) == archived)
+
+
 def same_inputs(files):
     # Use our verification code, never code from an unverified release.
     # Evidence, templates and the generated viewer must belong to this source.
@@ -54,8 +71,7 @@ def same_inputs(files):
         if name.startswith(prefix):
             path = name[len(prefix):]
             if path.startswith(("tests/acceptance/", "docs/acceptance/", "scripts/", "examples/")):
-                local = ROOT / path
-                require(local.is_file() and body == local.read_bytes(), "use the matching SDK for " + path)
+                require(same_member(ROOT, path, body), "use the matching SDK for " + path)
     for path in ("scripts/check-portable.py", "scripts/portable-guide.txt", "scripts/build-portable.py",
                  "docs/acceptance/MINIMAL.md", "docs/acceptance/index.html"):
         require(prefix + path in files, "incomplete SDK " + path)
