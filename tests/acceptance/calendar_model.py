@@ -78,7 +78,8 @@ def compare(expected, actual):
 def check_axioms(text):
     names = set(re.findall(r"^theorem (\w+)", PROOF.read_text(encoding="utf8"), re.M))
     require({"boundedAdvance", "residual", "hiddenTurn", "compareRace", "catchUp", "invalidUnchanged",
-             "noDoubleEarly", "usableWindow", "windowsDisjoint"} <= names, "missing theorem")
+             "noDoubleEarly", "usableWindow", "windowsDisjoint", "edgeStep", "frameReset",
+             "unitEdge", "indexFits", "activeWindow"} <= names, "missing theorem")
     entries = re.findall(r"'SS\.Calendar\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|"
                          r"does not depend on any axioms)", text)
     require(len(names) == len(entries) and names == {key for key, _ in entries}, "theorem ledger mismatch")

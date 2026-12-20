@@ -186,6 +186,83 @@ theorem windowsDisjoint (t : Nat) :
 theorem framePeriodic (t : Nat) : window (t + 11) = window t := by
   simp only [window, Nat.add_mod_right]
 
+-- A cursor is the cut immediately after all windows which have ended.
+-- The constructor checks ordered, nonempty windows. A unit step cannot
+-- skip a natural-number edge. Longer steps are checked by next_event.
+def cursor (stop : Nat → Nat) (n t k : Nat) : Prop :=
+  k ≤ n ∧ ∀ i, i < n → (i < k ↔ stop i ≤ t)
+
+def move (stop : Nat → Nat) (n u k : Nat) : Nat :=
+  if k < n ∧ u = stop k then k + 1 else k
+
+theorem frameReset (stop : Nat → Nat) (n : Nat) (positive : ∀ i, i < n → 0 < stop i) :
+    cursor stop n 0 0 := by
+  refine ⟨Nat.zero_le _, fun i hi => ?_⟩
+  have := positive i hi
+  omega
+
+theorem unitEdge (stop : Nat → Nat) (n t k : Nat)
+    (valid : cursor stop n t k) (live : k < n) : t + 1 ≤ stop k := by
+  have := valid.2 k live
+  omega
+
+theorem edgeStep (stop : Nat → Nat) (n t k u : Nat)
+    (valid : cursor stop n t k)
+    (ordered : ∀ i j, i < j → j < n → stop i < stop j)
+    (forward : t ≤ u) (edge : k < n → u ≤ stop k) :
+    cursor stop n u (move stop n u k) := by
+  obtain ⟨bound, cut⟩ := valid
+  unfold move
+  split
+  · rename_i ended
+    refine ⟨by omega, fun i hi => ?_⟩
+    have old := cut i hi
+    by_cases later : k < i
+    · have := ordered k i later hi
+      omega
+    by_cases same : i = k
+    · subst i
+      omega
+    omega
+  · rename_i active
+    refine ⟨bound, fun i hi => ?_⟩
+    have old := cut i hi
+    by_cases later : k < i
+    · have := ordered k i later hi
+      have := edge (by omega)
+      omega
+    by_cases same : i = k
+    · subst i
+      have := edge hi
+      omega
+    omega
+
+theorem indexFits (stop : Nat → Nat) (n t k : Nat)
+    (valid : cursor stop n t k) (size : n ≤ 128) : k < 256 := by
+  have := valid.1
+  omega
+
+theorem activeWindow (start stop : Nat → Nat) (n t k i : Nat)
+    (valid : cursor stop n t k)
+    (disjoint : ∀ a b, a < b → b < n → stop a ≤ start b)
+    (index : i < n) :
+    (start i ≤ t ∧ t < stop i) ↔ (i = k ∧ start k ≤ t) := by
+  have hi := valid.2 i index
+  by_cases later : k < i
+  · have first := valid.2 k (by omega)
+    have separated := disjoint k i later index
+    omega
+  by_cases same : i = k
+  · subst i
+    omega
+  omega
+
+#print axioms frameReset
+#print axioms unitEdge
+#print axioms edgeStep
+#print axioms indexFits
+#print axioms activeWindow
+
 -- Jobs remain active deliberately, generating deadline and release events
 -- with periods 3 and 5. Their deadlines are one tick before each release.
 def bits (t : Nat) : Nat :=

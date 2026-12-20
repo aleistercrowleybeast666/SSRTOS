@@ -201,6 +201,61 @@ fn ordered_windows_match_linear_scan_with_gaps_and_adjacent_edges() {
         assert_eq!(s.advance_sampled(None, 1), Ok((None, Events::default())));
     }
     assert_eq!(s.phase(), 0);
+    // Exercise both advance APIs across repeated frames, including the
+    // trailing gap after all 128 entries and a refused skip on each edge.
+    let mut absolute = 0u32;
+    for step in 0..4096 {
+        let phase = absolute % 516;
+        let window = TABLE.iter().find(|w| w.start + w.length > phase);
+        let (mask, end) = match window {
+            Some(w) if w.start > phase => (0, w.start),
+            Some(w) => (1 << w.app, w.start + w.length),
+            None => (0, 516),
+        };
+        let maximum = end - phase;
+        assert_eq!(
+            (s.phase(), s.window_mask(), s.next_event(None)),
+            (phase, mask, maximum)
+        );
+        assert_eq!(s.advance(None, maximum + 1), Err(SsResult::Invalid));
+        assert_eq!(s.advance_sampled(None, maximum + 1), Err(SsResult::Invalid));
+        assert_eq!(
+            (s.phase(), s.window_mask(), s.next_event(None)),
+            (phase, mask, maximum)
+        );
+        let delta = 1 + ((step * 19) % maximum);
+        if step % 2 == 0 {
+            s.advance_sampled(None, delta).unwrap();
+        } else {
+            s.advance(None, delta).unwrap();
+        }
+        absolute += delta;
+    }
+    assert!(absolute / 516 >= 8);
+}
+
+#[test]
+fn very_long_final_window_wraps_without_a_stale_cursor() {
+    use ss_core::MAX_INTERVAL;
+    static WINDOWS: [Window; 2] = [
+        Window {
+            app: 0,
+            start: 0,
+            length: 1,
+        },
+        Window {
+            app: 1,
+            start: 1,
+            length: MAX_INTERVAL - 1,
+        },
+    ];
+    let mut s = Schedule::new(&[], &[Limit::OFF; 2], &WINDOWS, MAX_INTERVAL);
+    for _ in 0..5 {
+        assert_eq!((s.phase(), s.window_mask()), (0, 1));
+        s.advance_sampled(None, 1).unwrap();
+        assert_eq!((s.phase(), s.window_mask()), (1, 2));
+        s.advance(None, MAX_INTERVAL - 1).unwrap();
+    }
 }
 
 #[test]

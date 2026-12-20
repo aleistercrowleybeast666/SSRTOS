@@ -134,6 +134,8 @@ pub struct Schedule<const N: usize, const A: usize, const W: usize> {
     windows: &'static [Window; W],
     frame: Tick,
     phase: Tick,
+    // First window whose exclusive end is strictly after phase, or W.
+    window_index: u8,
     accounts: [Account; N],
     totals: [Account; A],
     releases: [Release; N],
@@ -191,6 +193,7 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
             windows,
             frame,
             phase: 0,
+            window_index: 0,
             accounts,
             totals,
             releases,
@@ -246,13 +249,10 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
         r.due = 0;
         Ok(r.until)
     }
-    // Construction checks ordered disjoint windows. Their exclusive ends
-    // strictly increase, including when several windows have the same owner.
+    // new() checks 0 < end[0] < ... < end[W-1] <= frame and W <= 128.
+    // apply() advances up to the next edge, so at most one window can end.
     fn next_window(&self) -> Option<&Window> {
-        let edge = self
-            .windows
-            .partition_point(|w| w.start + w.length <= self.phase);
-        self.windows.get(edge)
+        self.windows.get(usize::from(self.window_index))
     }
     pub fn window_mask(&self) -> u32 {
         if W == 0 {
@@ -272,11 +272,16 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
     }
     pub fn eligible(&self) -> u32 {
         let supply = self.window_mask();
+        if supply == 0 {
+            return 0;
+        }
         let mut result = 0;
-        for i in 0..N {
+        let mut i = 0;
+        while i < N {
             if self.supplied(i, supply) {
                 result |= 1 << i;
             }
+            i += 1;
         }
         result & self.active
     }
@@ -360,6 +365,13 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
             debug_assert!(self.phase <= self.frame);
             if self.phase == self.frame {
                 self.phase = 0;
+                self.window_index = 0;
+            } else if let Some(window) = self.next_window() {
+                let end = window.start + window.length;
+                debug_assert!(self.phase <= end);
+                if self.phase == end {
+                    self.window_index += 1;
+                }
             }
         }
         let mut app = 0;
@@ -367,7 +379,10 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
             self.totals[app].advance(self.apps[app], dt);
             app += 1;
         }
-        for i in 0..N {
+        let mut thread = 0;
+        while thread < N {
+            let i = thread;
+            thread += 1;
             let j = &self.jobs[i];
             self.accounts[i].advance(j.limit, dt);
             if self.active & (1 << i) == 0 {

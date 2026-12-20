@@ -31,7 +31,7 @@ KNOWN_FAILURES = {
 }
 STAGES = {"R1-B2": "c14c661", "R1-B3": "bb0ae08", "R1-C0": "b7baf38"}
 IDENTITY = ("board", "model", "cpuid", "idcode", "flash_kib_observed", "elf")
-SUPPLEMENT = {"H7_TX", "meter", "meter-B5", "dma", "calendar", "static"}
+SUPPLEMENT = {"H7_TX", "meter", "meter-B5", "dma", "calendar", "calendar-B7", "meter-B7", "static"}
 
 
 def require(valid, why):
@@ -279,11 +279,14 @@ def check_supplements(records, directory):
             and h7["program"] == dated and diag["elf"] == failing["elf"] and
             diag["core"]["flags"] == diag["core"]["r0"] == "00000031" and
             diag["registers"]["40020014"] == "00000000", "H743 branch is not the same specimen")
-    for name in ("meter", "meter-B5", "dma", "calendar"):
+    for name in ("meter", "meter-B5", "meter-B7", "dma", "calendar", "calendar-B7"):
         m = read(directory / f"{name}.json")
         require(m["identical"] is True and m["rows"] > 0 and digest(m["trace_sha256"])
                 and digest(m["actions_sha256"]) and m["axioms"], "invalid archived model result")
-        if name == "calendar":
+        if name == "calendar-B7":
+            require({"edgeStep", "frameReset", "unitEdge", "indexFits", "activeWindow"} <= set(m["axioms"]),
+                    "missing window index argument")
+        if name.startswith("calendar"):
             require(m["hardware"] == "UNKNOWN" and m["physical_latency_bound"] is None
                     and set(m["statuses"]) == set("012345678") and sum(m["statuses"].values()) == m["rows"],
                     "inconsistent calendar scope")
