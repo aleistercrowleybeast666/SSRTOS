@@ -143,6 +143,10 @@ python tests/hardware/accept.py f407ve realtime jobs frames blocks events adc ti
 
 memory、device、recovery、timing 是 Protected 开发测试，构建和执行都需要 `--protected-dev`。归档保持 `PROTECTED_DEV_UNVERIFIED`。探针序号和原始调试日志留在本机 target/bench，下游复核读取 tests/hardware/results 中的脱敏文件。
 
+## 无引脚系统服务
+
+`prepare.py f407ve services` 从 `examples/services` 复制两个应用，使用 128 KiB Flash 范围。`g474rc`、`h743zi` 可用相同参数。按上文分别构建和仿真，离线预演 `python tests/hardware/accept.py f407ve services`。实际运行仍需选定对应探针和型号。使用 `--seconds 4.01 --halt-check` 时，两次读回短暂停核，中间允许正常运行。确认日志覆盖、周期释放、告警位、应用代次和业务进度后再归档。读回字段及结果见[系统服务验收](../../docs/SERVICES.md)。
+
 ## 独立持续运行复测
 
 `prepare.py h743zi endurance` 使用与 soak 相同的无外接引脚自检，但放入单独目录。按上文完成普通构建、仿真和复核，再用 `accept.py h743zi endurance` 查看预演计划。该用例只能单独启动，不支持 `--halt-check`，禁止覆盖已有的首组记录。后续用 `soak.py h743zi-endurance` 加不同的 `--label` 读回同一份已校验镜像。任何实际连接均须使用上文的探针、板型和执行参数。

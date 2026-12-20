@@ -17,6 +17,7 @@ import accept
 import guard
 import job_trace
 import latency
+import service_probe
 import prepare
 import swd
 import schedule_trace
@@ -123,9 +124,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
-        ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
+        ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
+        ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -137,7 +138,7 @@ def check_projects(folder):
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
             if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "latency", "compact", "realtime", "partition", "observer", "frames", "blocks", "events"):
+            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "latency", "compact", "services", "realtime", "partition", "observer", "frames", "blocks", "events"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
@@ -190,6 +191,10 @@ def check_projects(folder):
                 assert system["apps"][0]["sources"] == ["frames.c", "responder.rs"]
                 assert len(system["apps"][0]["ipc"][0]["members"]) == 5
                 assert system["name"] == "bench_frames"
+            if case == "services":
+                service_probe.validate(hardware, system)
+                rejects(lambda: service_probe.validate(hardware | {"pins": {"PA1": "GPIO"}}, system))
+                rejects(lambda: service_probe.validate(hardware, system | {"mode": "Protected"}))
             if case in ("latency", "compact"):
                 latency.validate(hardware, system)
                 rejects(lambda: latency.validate(hardware | {"icache": True}, system))
@@ -278,6 +283,13 @@ def check_archive():
             assert check["available"] and len(check["threads"]) == 4 and int(check["ticks"]) >= 100
             assert [f["age"] for f in check["faults"]] == [1, 3, 5, 7]
             assert all(f["entry"] == "Load_Run" and f["kind"] == 128 for f in check["faults"])
+        if case == "bench_services":
+            service_probe.replay(observed)
+            for row in range(2):
+                for i in range(service_probe.WORDS):
+                    bad = deepcopy(observed)
+                    bad["reports"][row][i] ^= 1
+                    rejects(lambda: service_probe.replay(bad))
         if case in ("bench_latency", "bench_compact"):
             assert latency.replay(observed)["count"] == 256
         if case == "bench_jobs":

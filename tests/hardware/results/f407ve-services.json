@@ -1,0 +1,124 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "f38ae06ed10f1b1ae2a01c26b2380d8b733683418da59650ddba5f908d147808",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": null,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        20889
+      ],
+      [
+        "0x80051a0",
+        2232
+      ],
+      [
+        "0x8016000",
+        724
+      ],
+      [
+        "0x8018000",
+        8176
+      ]
+    ],
+    "observed_utc": "2026-12-20T07:24:20Z"
+  },
+  "observation": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "elf": "f38ae06ed10f1b1ae2a01c26b2380d8b733683418da59650ddba5f908d147808",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "test": "bench_services",
+    "status_address": "0x2001c000",
+    "interval_s": 4.01,
+    "frequency_measured": false,
+    "reports": [
+      [
+        1397970481,
+        0,
+        49,
+        2,
+        4,
+        2,
+        3,
+        1516,
+        92,
+        2109,
+        407,
+        93,
+        124,
+        92
+      ],
+      [
+        1397970481,
+        0,
+        49,
+        2,
+        4,
+        2,
+        3,
+        1516,
+        294,
+        6149,
+        1215,
+        295,
+        326,
+        294
+      ]
+    ],
+    "result": "PASS",
+    "services": {
+      "commands": 49,
+      "overwritten": 2,
+      "releases": 4,
+      "alarm": 2,
+      "generation": 3,
+      "sampled_peak": 1516
+    },
+    "snapshots": [
+      {
+        "rounds": 92,
+        "ticks": 2109,
+        "published": 407,
+        "consumed": 93,
+        "switches": 124
+      },
+      {
+        "rounds": 294,
+        "ticks": 6149,
+        "published": 1215,
+        "consumed": 295,
+        "switches": 326
+      }
+    ],
+    "delta": {
+      "rounds": 202,
+      "ticks": 4040,
+      "published": 808,
+      "consumed": 202,
+      "switches": 202
+    },
+    "observed_utc": "2026-12-20T07:24:27Z"
+  }
+}

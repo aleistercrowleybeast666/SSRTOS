@@ -55,6 +55,7 @@ export function home() {
     comprehensive: ['apps', tr('多应用控制系统')],
     shell: ['apps', tr('C 串口控制台')],
     rust_console: ['apps', tr('Rust 控制台与 C 采样')],
+    services: ['apps', tr('系统服务自检')],
     telemetry: ['apps', tr('UDP 遥测与 FAT 记录')],
     dynamic: ['apps', tr('C 动态线程与队列')],
     rust_dynamic: ['apps', tr('Rust 动态资源')],

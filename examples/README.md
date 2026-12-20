@@ -30,6 +30,7 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | [components](components) | sensor.c、filter.rs | C 发布、Rust 过滤，读取序号和代数，配置决定通道 |
 | [bus](bus) | publisher.c、worker.c、archive.c | 状态直连、双队列主题、停读与部分投递、过期失效、RPC 的单请求和序号约束 |
 | [driver](driver) | max6675.c | [驱动包注册](../docs/DRIVER_PACKAGES.md)和 MAX6675 转换，主机检查译码，实板需指定 SPI 与片选接线 |
+| [services](services/README.md) | console.c、sensor.c | 无串口服务自检，检查工作队列、参数、日志、追踪、ROM 文件、看门狗与恢复 |
 | [telemetry](telemetry) | recorder.rs | Rust 定长采样、UDP 内存回环、FAT16 追加与重新挂载，无外设 |
 | [rust_console](rust_console) | console.rs、sensor.c | Rust 串口控制台监督 C 应用，检查命令、资源权限、重启和日志 |
 | [shell](shell) | system.toml | USART2 控制台、应用命令、日志、参数、工作队列、静态文件和生命周期 |

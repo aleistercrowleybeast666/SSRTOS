@@ -16,6 +16,7 @@ GUARDS = {"memory": ("内存与栈", 4), "device": ("设备访问", 1),
           "recovery": ("应用恢复", 3), "timing": ("预算超限", 5), "access": ("跨应用通信与故障后进度", 1)}
 LOADS = {"boot": "启动与休眠", "core": "浮点抢占、同步与 IPC", "realtime": "双周期任务",
          "frames": "消息、流与等待集", "blocks": "块池交接", "events": "级联事件与多源聚合",
+         "services": "Shell、工作队列、日志、追踪、参数、文件、看门狗恢复",
          "adc": "片内参考电压", "timer": "内部 PWM 和权限", "dma-live": "DMA 超时后完成",
          "partition-cycles": "时间分区 SSP1", "observer-inspect": "运行快照 SSD1",
          "benchmark-cycles": "内核周期基准 SSC1", "jobs-cycles": "周期任务 SSJ1", "boot-quiet": "收尾休眠检查"}
@@ -66,6 +67,8 @@ def value(case, data):
         return f'{delta["returned_blocks"]:,} 次归还'
     if case == "events":
         return f'{delta["deliveries"]:,} 次投递'
+    if case == "services":
+        return f'{data["services"]["commands"]} 次命令，恢复后 +{delta["rounds"]:,} 轮'
     if case == "access":
         return f'拒绝 {data["snapshots"][0]["acknowledged_denials"]} 项次，停止后 {data["snapshots"][1]["after_stop"]:,} 轮'
     if case in GUARDS:
@@ -78,7 +81,7 @@ def table(cases, preview):
     for case, label in cases.items():
         entries = [label]
         for board in BOARDS:
-            data = read(board, case, preview or (case == "access" and board == "h743zi"))
+            data = read(board, case, preview or (case in ("access", "services") and board == "h743zi"))
             if data is None:
                 entries.append("未归档")
             else:
