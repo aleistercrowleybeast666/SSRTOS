@@ -231,6 +231,8 @@ struct Runtime {
     #[cfg(ss_apps)]
     apps: apps::Applications,
     #[cfg(ss_mpu)]
+    attrs: [ss_arm::regions::Attributes; APP_COUNT],
+    #[cfg(ss_mpu)]
     faults: ss_kernel::protection::FaultLog<8>,
     #[cfg(ss_time)]
     time: timing::Timing,
@@ -254,6 +256,8 @@ static RUNTIME: SingleCore<Runtime> = SingleCore(UnsafeCell::new(Runtime {
     dynamic: dynamic::Resources::new(),
     #[cfg(ss_apps)]
     apps: apps::Applications::new(),
+    #[cfg(ss_mpu)]
+    attrs: [ss_arm::regions::Attributes::EMPTY; APP_COUNT],
     #[cfg(ss_mpu)]
     faults: ss_kernel::protection::FaultLog::new(),
     #[cfg(ss_time)]
@@ -349,7 +353,7 @@ impl Runtime {
         #[cfg(ss_cycles)]
         let from = profile::stamp();
         #[cfg(ss_mpu)]
-        mpu::activate(next);
+        mpu::activate(next, &self.attrs);
         #[cfg(ss_cycles)]
         if next != IDLE {
             profile::mpu(from);
@@ -533,7 +537,7 @@ extern "C" fn ss_arch_init() {
     }
     let rt = unsafe { &mut *RUNTIME.0.get() };
     #[cfg(ss_mpu)]
-    mpu::init();
+    mpu::init(&mut rt.attrs);
     #[cfg(ss_driver)]
     if driver::init().is_err() {
         fatal(0x801);

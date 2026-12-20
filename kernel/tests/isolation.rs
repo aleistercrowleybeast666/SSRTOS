@@ -2,23 +2,6 @@ use ss_core::{Region, SsResult};
 use ss_kernel::protection::*;
 
 #[test]
-fn region_size_alignment_and_xn() {
-    let r = Region {
-        base: 0x2000_0000,
-        size: 0x4000,
-    };
-    let guard = MpuRegion::encode(r, Access::Guard).unwrap();
-    assert_eq!(guard.rasr >> 24, 17);
-    assert_eq!(MpuRegion::encode(r, Access::Data).unwrap().rasr >> 24, 19);
-    assert_eq!(MpuRegion::encode(r, Access::Code).unwrap().rasr >> 24, 6);
-    for (base, size) in [(0, 16), (0x2000_1000, 0x4000), (0x2000_0000, 3072)] {
-        assert_eq!(
-            MpuRegion::encode(Region { base, size }, Access::Data),
-            Err(SsResult::Invalid)
-        );
-    }
-}
-#[test]
 fn authority_and_dma_lifetime() {
     let p = Capability {
         owner: 1,

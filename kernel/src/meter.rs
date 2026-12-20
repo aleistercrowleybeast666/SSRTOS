@@ -23,7 +23,7 @@ impl Counter {
         intervals: 0,
     };
 
-    fn allowance(self, account: &Account, unit: u32) -> u32 {
+    fn allowance(&self, account: &Account, unit: u32) -> u32 {
         if account.left == 0 {
             return MAX_INTERVAL;
         }

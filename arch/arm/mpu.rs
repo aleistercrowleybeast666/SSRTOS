@@ -1,7 +1,8 @@
 use super::*;
 use ss_app::Action;
+use ss_arm::regions::Attributes;
 use ss_core::Region;
-use ss_kernel::protection::{Access, Fault, MpuRegion};
+use ss_kernel::protection::Fault;
 
 const TYPE: usize = 0xe000_ed90;
 const CTRL: usize = 0xe000_ed94;
@@ -18,20 +19,45 @@ pub(super) struct RegionPair {
     pub data: Region,
     pub restart: bool,
 }
-fn region(slot: u32, range: Region, access: Access) {
-    let value = if cfg!(ss_h743) {
-        MpuRegion::encode_m7(range, access)
-    } else {
-        MpuRegion::encode(range, access)
-    };
-    let Ok(encoded) = value else {
-        fatal(0x601);
-    };
+fn region(slot: u32, base: u32, rasr: u32) {
     write(RNR, slot);
-    write(RBAR, encoded.base);
-    write(RASR, encoded.rasr);
+    write(RBAR, base);
+    write(RASR, rasr);
 }
-pub(super) fn init() {
+
+fn check_layout(attrs: &mut [Attributes; APP_COUNT]) {
+    for (i, part) in REGIONS.iter().enumerate() {
+        let Ok(rule) = Attributes::prepare(part.code, part.data, cfg!(ss_h743)) else {
+            fatal(0x601);
+        };
+        for prev in &REGIONS[..i] {
+            if prev.code.overlaps(part.code)
+                || prev.data.overlaps(part.data)
+                || prev.code.overlaps(part.data)
+                || prev.data.overlaps(part.code)
+            {
+                fatal(0x602);
+            }
+        }
+        attrs[i] = rule;
+    }
+    for (id, t) in THREADS.iter().enumerate() {
+        let app = t.app as usize;
+        let base = STACK_BASE[id] as u32;
+        if app >= APP_COUNT
+            || t.stack_bytes < 32
+            || !REGIONS[app].data.contains(base, t.stack_bytes as u32)
+            || attrs[app]
+                .check_guard(REGIONS[app].data, base, cfg!(ss_h743))
+                .is_err()
+        {
+            fatal(0x603);
+        }
+    }
+}
+
+pub(super) fn init(attrs: &mut [Attributes; APP_COUNT]) {
+    check_layout(attrs);
     if (read(TYPE) >> 8) & 255 < 3 {
         fatal(0x600);
     }
@@ -51,22 +77,16 @@ pub(super) fn init() {
 }
 /// Only called on MSP while masked. Default mapping is privileged only.
 /// A thread can use its own executable, XN RAM and no direct peripherals.
-pub(super) fn activate(next: usize) {
+pub(super) fn activate(next: usize, attrs: &[Attributes; APP_COUNT]) {
     barriers();
     write(CTRL, 0);
     if next != IDLE {
         let app = THREADS[next].app as usize;
-        let part = REGIONS[app];
-        region(0, part.code, Access::Code);
-        region(1, part.data, Access::Data);
-        region(
-            2,
-            Region {
-                base: STACK_BASE[next] as u32,
-                size: 32,
-            },
-            Access::Guard,
-        );
+        let part = &REGIONS[app];
+        let rule = &attrs[app];
+        region(0, part.code.base, rule.code);
+        region(1, part.data.base, rule.data);
+        region(2, STACK_BASE[next] as u32, rule.guard);
         write(CTRL, 5);
     }
     barriers();
