@@ -69,6 +69,40 @@ def check_protected(output, checked, linked, simulation):
         ensure(output["simulation"].splitlines()[-1] == "RESULT 0 FAULTS 4", "wrong protected_memory fault count")
 
 
+def check_windows_paths(sdk, work, env):
+    # A process with no globally installed Arm tools should behave like Studio.
+    root = work / "本地工具 [1]"
+    bins = [root / item for item in ("ArmGNU/14.3-rel1/bin", "OpenOCD/20250710-0.12.0/bin")]
+    for folder in bins:
+        folder.mkdir(parents=True)
+    ps = r"""
+$ErrorActionPreference = 'Stop'
+$script = Join-Path $env:TEST_SDK 'scripts\env.ps1'
+$env:Path = "$env:SystemRoot\System32"
+$oldTemp = $env:TEMP
+$root = $env:SS_TOOLS
+$env:SS_TOOLS = "$root\missing"
+. $script
+if ($env:Path.Contains($root) -or $env:TEMP -ne $oldTemp) { throw 'Missing root' }
+$env:SS_TOOLS = $root
+. $script
+$once = $env:Path
+. $script
+if ($once -cne $env:Path) { throw 'Duplicate tool paths' }
+if ($env:SSRTOS_SDK -ne $env:TEST_SDK) { throw 'Incorrect SDK' }
+if ((Get-Command ss.exe).Source -ne "$env:TEST_SDK\dist\ss.exe") { throw 'Incorrect CLI' }
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+Write-Output $env:Path
+"""
+    result = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-Command", ps], cwd=work,
+                            env=dict(env, TEST_SDK=str(sdk), SS_TOOLS=str(root)), timeout=60,
+                            check=True, stdout=subprocess.PIPE)
+    actual = result.stdout.decode("utf-8").strip().split(os.pathsep)
+    expected = [sdk / "dist", sdk / "target/debug", *bins, Path(env["SYSTEMROOT"]) / "System32"]
+    ensure([Path(item) for item in actual] == expected, "unexpected paths from env.ps1")
+    print("PASS PowerShell tool discovery, missing root and repeat loading", flush=True)
+
+
 def smoke(archive, desktop, extension, records_only=False):
     with tempfile.TemporaryDirectory(prefix="ss-rel-") as temp:
         work = Path(temp).resolve()
@@ -136,6 +170,7 @@ def smoke(archive, desktop, extension, records_only=False):
                and result["hardware_time_status"] == "UNKNOWN", "unexpected conditional timing replay")
         print("PASS conditional Lean timing replay, hardware bounds remain UNKNOWN", flush=True)
         if desktop:
+            check_windows_paths(sdk, work, env)
             invoke("pwsh", "-NoProfile", "-File", sdk / "scripts/check-studio.ps1",
                    "-Exe", tools / "SSStudio.exe", "-NativeOnly")
             print("PASS WebView2 native self-test", flush=True)

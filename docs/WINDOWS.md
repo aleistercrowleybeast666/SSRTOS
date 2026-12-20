@@ -37,7 +37,7 @@ ss verify D:\Projects\Demo --simulation
 ## 依赖和使用范围
 
 - 配置界面需要 Windows x64、.NET Framework 4.8 和 WebView2 Runtime。编译固件仍需 Rust 1.90、相应裸机标准库、Arm GNU Toolchain 14.3.Rel1 等。仿真需要 QEMU 和 Arm GDB，证明需要 Lean 4.19.0，可选库可能首次下载 Cargo.lock 中的依赖。详见[主说明](../README.md)。
-- `scripts/env.ps1` 默认工具根目录为 `D:\Tools\Environment`。可在加载脚本前设置 `SS_TOOLS`。原有工具也可从 PATH 发现。脚本只影响当前会话。
+- `scripts/env.ps1` 默认工具根目录为 `D:\Tools\Environment`。可在加载脚本前设置 `SS_TOOLS`。脚本和 SSStudio 都会查找工具根目录内现有的 `Rust\cargo\bin`、`Lean\4.19.0\bin`、`ArmGNU\14.3-rel1\bin`、`OpenOCD\20250710-0.12.0\bin` 和 `ZephyrSDK\zephyr-sdk-1.0.1\hosttools\qemu`。其他安装位置可通过已有 PATH 使用。重复加载同一 SDK 不会反复追加搜索目录，脚本只影响当前会话。
 - 开发工具、探针、板卡和外部库均有各自的使用条件。见[上游清单](DEPENDENCIES.md)和工具包内的 `notices`。工程包不代替工具链安装，运行已打包界面不需要前端开发用的 Node 模块。
 - 先核对硬件接线和负载。分别查看模式、构建复核结果和板级测试条件。历史实板样本不保证当前工程的硬实时指标。
 
@@ -99,7 +99,7 @@ python scripts/check-release.py --records-only
 python scripts/check-release.py --desktop --vscode
 ```
 
-解压后的完整检查覆盖模板目录、社区驱动授权预览和 `stepped_io` 的仿真拒绝。Standard 检查普通固件与仿真。Protected 使用 `protected_memory` 构建并分别复核两种镜像，核对仿真的 4 次预期异常、独立验镜摘要、Lean 和影响分析。`realtime` 重放只给出条件模型结论，硬件时间上界保留 UNKNOWN。
+桌面检查还会在独立 PowerShell 进程测试工具路径。覆盖缺失目录、含空格和方括号的工具根、重复加载和本地 CLI 选择。解压后的完整检查覆盖模板目录、社区驱动授权预览和 `stepped_io` 的仿真拒绝。Standard 检查普通固件与仿真。Protected 使用 `protected_memory` 构建并分别复核两种镜像，核对仿真的 4 次预期异常、独立验镜摘要、Lean 和影响分析。`realtime` 重放只给出条件模型结论，硬件时间上界保留 UNKNOWN。
 
 包内的 `notices`、WebView2 声明、扩展许可和 `docs/licenses` 各自对应原组件。社区示例的 `NOASSERTION` 不代表获得授权。随包提供第三方声明不会为 SSRTOS 自有代码选择许可证。
 
