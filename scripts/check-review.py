@@ -71,7 +71,8 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--records-only", action="store_true", help="only replay records, no toolchain required")
     group.add_argument("--all-services", action="store_true", help="also build and test telemetry and firmware_check")
-    parser.add_argument("--assurance", action="store_true", help="also check the offline assurance ledger")
+    parser.add_argument("--assurance", action="store_true", help="also check historical A26 result files")
+    parser.add_argument("--history", action="store_true", help="also replay A26 in its pinned Git tree")
     args = parser.parse_args()
     start = time.monotonic()
     env = dict(os.environ, SSRTOS_SDK=str(ROOT))
@@ -79,8 +80,10 @@ def main():
     for script in ("review.py", "example_report.py"):
         subprocess.run([sys.executable, ROOT / "tests/performance" / script, "--check"],
                        cwd=ROOT, env=env, check=True)
-    if args.assurance:
-        subprocess.run([sys.executable, ROOT / "tests/assurance/check.py"], cwd=ROOT, env=env, check=True)
+    subprocess.run([sys.executable, ROOT / "tests/acceptance/replay.py"], cwd=ROOT, env=env, check=True)
+    if args.assurance or args.history:
+        argv = ["--full"] if args.history else []
+        subprocess.run([sys.executable, ROOT / "tests/acceptance/history.py", *argv], cwd=ROOT, env=env, check=True)
     names = ()
     if not args.records_only:
         tools = ROOT / ("dist" if (ROOT / "manifest.json").is_file() else "target/debug")

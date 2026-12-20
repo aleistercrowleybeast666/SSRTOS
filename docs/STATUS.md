@@ -732,3 +732,7 @@ F407、G474、H743 经 b814d41 持锁复测全部通过，第 4 帧等待分别�
 ## R1-E0 · 分开历史示例记录并移除 CLI 编译机回落
 
 历史 43 组模板按原校验口径保留，模板索引与新增功能分开核查。SDK 根目录只从 SSRTOS_SDK 或当前可执行文件的父目录解析。单独拷走 ss 可显示帮助，找不到工程根时 catalog 报 SS001。python tests/host/cli_help.py 覆盖 37 个命令和独立目录，全部通过。此变更在主目录一次交叉构建中被 SS453 检出，改用 80653ae 独立快照复测。
+
+## R1-E1 · 增加实板证据重放、变异检查和独立历史复核
+
+首批 17 个文件保留 72 次通过与 6 次失败。python tests/host/checkpoint_replay.py 的 32+4 个拒绝对照和 python scripts/check-review.py --records-only --history 均通过。A26 的 185 份结果按原摘要核对，295 个引用文件、49 项检查与 13 个否定对照在原 Git 快照 6c06dda 运行。历史结论不转移到当前代码。重放与试验状态分栏报告。见 tests/acceptance/README.md。
