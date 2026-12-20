@@ -23,6 +23,7 @@ import schedule_trace
 import swd
 
 KNOWN_FAILURES = {
+    ("D9b", "f407ve-service_load"): "service load: missing or ambiguous control releases",
     ("D9a", "f407ve-service_load"): "service load: missing or ambiguous control releases",
     ("C0", "g474rc-stepped"): 0x8000000e, ("C0", "h743zi-stepped"): 0x8000000e,
     ("D2a", "h743zi-dma_recovery"): 0x80000002, ("D2b", "h743zi-dma_recovery"): 0x82010014,
@@ -104,7 +105,7 @@ def check_failure(label, key, p, record):
     o = record["observation"]
     code = KNOWN_FAILURES[label, key]
     require(o["result"] == "FAIL", "historical failure cannot be upgraded")
-    if label == "D9a":
+    if label in ("D9a", "D9b"):
         raw = bytes.fromhex(o["raw_hex"])
         u = bytes.fromhex(o["updater_hex"])
         c = bytes.fromhex(o["control_hex"])

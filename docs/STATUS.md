@@ -752,3 +752,7 @@ F407、G474、H743 经 b814d41 持锁复测全部通过，第 4 帧等待分别�
 ## R1-D9 · 归档三板应用与服务实测并合并结束时的重复读钟
 
 80653ae 的 frames、blocks、events、partition、services、firmware_check、telemetry、control_loop、observer 在三板通过。控制组的 SSD1 按原始快照独立解码。service_load 在 G474/H743 通过，F407 的原读回 D9a 保留，1024 条中唯独第 516 tick 背景线程仍为调度现场。完成和首心跳原本连续两次读钟，改为同一时刻，避免两次 SVC 分别进入两个周期。尚未把它认定为唯一原因。保持原判据，复验两类示例。H743 的 frames、events 存在运行中分裂读取，blocks、service_load 曾出现暂停超时，重读原镜像后只保留完整采样。新版 C 与 Rust 控制台在 3377c15 快照通过构建、两种验镜、IRQ 工程和 QEMU 串口 51/54 条交互。
+
+## R1-D9b · 分别回放服务负载分类与 256 次控制调度，保留第二次失败
+
+afc7946 固定镜像下三板 firmware_check 和 G474、H743 的 service_load 通过。F407 原分类再次 FAIL（D9b），不将终点一次读钟当作修复。tests/acceptance/dispatch.py 对 D9、D9a、D9b 共 6 份 SSP1 各 1,024 行独立重算，所有第 4n tick 覆盖 256 次控制释放，均当次选中且控制报告漏期 0。F407 两次均由更新任务报告完成 tick 515，但 516 记录上一个执行实体为更新任务；前一选择为它、后一 tick 中断的为空闲。这个差异足以使原分组失败，未精确定位后台休眠进入点。不能把选择时刻当应用首指令或 WCET。回放 147 通过与 8 失败均按原结论，37+4 篡改检查通过。
