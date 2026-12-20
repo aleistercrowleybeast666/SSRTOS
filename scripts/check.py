@@ -33,6 +33,7 @@ def main():
     check_abi()
     run("python", "tools/vscode/sdk_docs.py", "--check")
     run("python", "scripts/dependencies.py", "--check")
+    run("python", "tests/host/kit.py")
     check_memory_helpers()
     run("python", "tests/host/rust_sdk.py")
     run("python", "tests/host/bench.py")
