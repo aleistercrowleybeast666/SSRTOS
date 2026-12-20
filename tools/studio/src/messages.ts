@@ -152,6 +152,11 @@ export const en = {
   线程与故障快照: 'Thread and fault snapshots',
   'MAX6675 驱动': 'MAX6675 driver',
   'F103 低资源示例': 'Low-memory F103',
+  'F103 内部参考采样': 'F103 internal reference',
+  '此模板需要实板验证外设，QEMU 仅支持 CPU 测试。':
+    'Check peripherals on the board. QEMU covers the CPU only.',
+  '已启用片内外设。此芯片的 QEMU 模型只支持 CPU 测试，请构建固件并在实板上验证。':
+    'Peripherals enabled. QEMU covers only the CPU for this chip. Build the firmware and test it on the board.',
   'G474 参考板': 'G474 reference board',
   'H743 参考板': 'H743 reference board',
   'Cortex-M0 抢占': 'Cortex-M0 preemption',

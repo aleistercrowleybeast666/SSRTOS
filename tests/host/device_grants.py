@@ -21,7 +21,7 @@ def board(profile, names, dma=True):
     for name in names.split():
         spec = db[name]
         pads = spec["pins"] if name != "FDCAN1" else {}
-        if name == "ADC1" and profile == "f407":
+        if name == "ADC1" and profile in ("f103", "f407"):
             pads = {"PA1": "ADC1_IN1"}
         assert pins.keys().isdisjoint(pads)
         pins.update(pads)
@@ -87,6 +87,12 @@ def samples():
                                     grant("TIM2", "read"), grant("TIM2", "write", 1)]
     yield "f103", "USART2 TIM2 FLASH", [grant("USART2", "read"), grant("TIM2", "write", 1),
                                        grant("FLASH", "read", 0x0800fffc, 0x0800ffff)]
+    yield "f103", "USART1 USART2 SPI1 I2C1 I2C2 ADC1 TIM2 FLASH", [
+        grant("USART1", "read write"), grant("USART2", "write"),
+        grant("SPI1", "read write"), grant("I2C1", "read", 8, 119),
+        grant("I2C2", "write", 60), grant("ADC1", "read", 1),
+        grant("ADC1", "read", 17), grant("TIM2", "read"),
+        grant("FLASH", "read", 0x0800fffc, 0x0800ffff)]
     yield "g474", "FDCAN1 TIM1 ADC1 USART2", [
         grant("FDCAN1", "read", 0x123, exclusive=True),
         grant("FDCAN1", "write", 0, 2047, True),
@@ -133,6 +139,14 @@ def reject(path):
         ("SDIO", "read", 13), ("SDIO", "write", 41), ("MISSING", "read"),
     ]:
         invalid(hw, [grant(name, rights, *args)])
+    compact = board("f103", "USART1 USART2 SPI1 I2C1 I2C2 ADC1")
+    for name, rights, address in [
+        ("ADC1", "read", 0), ("ADC1", "read", 16), ("ADC1", "read", 18),
+        ("SPI1", "read write", 1), ("I2C2", "read", 120),
+        ("USART2", "write dma", 0), ("USART1", "write dma", 0)
+    ]:
+        invalid(compact, [grant(name, rights, address)])
+    invalid(compact.replace(",vrefint=1", ""), [grant("ADC1", "read", 17)])
     for profile in ("g474", "h743"):
         for args in (("read", 0x124), ("read", 0x123, 0x124), ("write", 2048)):
             invalid(board(profile, "FDCAN1"), [grant("FDCAN1", *args)])

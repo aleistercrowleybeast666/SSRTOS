@@ -317,6 +317,9 @@ pub fn fdcan(p: &Project) -> bool {
         .iter()
         .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1))
 }
+pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
+    Ok(p.chip()?.proxy_excludes_devices() && drivers(p))
+}
 pub fn drivers(p: &Project) -> bool {
     p.hardware
         .devices

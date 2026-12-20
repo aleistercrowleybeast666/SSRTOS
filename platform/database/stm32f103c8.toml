@@ -10,3 +10,23 @@ pins = { PA0 = "TIM2_CH1" }
 [FLASH]
 irq = 4
 pins = {}
+
+[USART1]
+irq = 37
+pins = { PA9 = "USART1_TX", PA10 = "USART1_RX" }
+
+[SPI1]
+irq = 35
+pins = { PA4 = "SPI1_CS", PA5 = "SPI1_SCK", PA6 = "SPI1_MISO", PA7 = "SPI1_MOSI" }
+
+[I2C1]
+irq = 31
+pins = { PB6 = "I2C1_SCL", PB7 = "I2C1_SDA" }
+
+[I2C2]
+irq = 33
+pins = { PB10 = "I2C2_SCL", PB11 = "I2C2_SDA" }
+
+[ADC1]
+irq = 18
+pins = { PA0 = "ADC1_IN0", PA1 = "ADC1_IN1", PA2 = "ADC1_IN2", PA3 = "ADC1_IN3", PA4 = "ADC1_IN4", PA5 = "ADC1_IN5", PA6 = "ADC1_IN6", PA7 = "ADC1_IN7", PB0 = "ADC1_IN8", PB1 = "ADC1_IN9" }

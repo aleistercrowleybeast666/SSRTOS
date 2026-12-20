@@ -72,6 +72,39 @@ def decoder(board, tmp):
     rejects(lambda: observe([[row(2)] * 2, [row(42), torn]]))
 
 
+def reference_f103(tmp, matrix):
+    project = tmp / "F103Reference"
+    run("new", project, "f103_adc")
+    hardware = project / "hardware.toml"
+    system = project / "system.toml"
+    data = run("validate", project)
+    assert data["hardware"]["mcu"] == "STM32F103C8T6" and not data["hardware"]["pins"]
+    device, = data["hardware"]["devices"]
+    assert device["name"] == "ADC1" and device["settings"] == {"init": 1, "vrefint": 1}
+    item, = [t for t in run("catalog")["templates"] if t["id"] == "f103_adc"]
+    assert item["requires_board"]
+    run("test", project, error="SS512")
+    for file, before, after, error in [
+        (hardware, "irq = 18", "irq = 19", "SS208"),
+        (hardware, "vrefint = 1", "vrefint = 0", "SS208"),
+        (system, "first = 17", "first = 16", "SS316"),
+        (system, "last = 17", "last = 18", "SS316"),
+        (system, 'rights = ["read"]', 'rights = ["write"]', "SS316")
+    ]:
+        original = file.read_bytes()
+        assert before.encode() in original
+        file.write_bytes(original.replace(before.encode(), after.encode(), 1))
+        run("validate", project, error=error)
+        file.write_bytes(original)
+    if matrix:
+        result = run("build", project)
+        checked = run("verify", project)
+        assert result["flash_programmed"] < 65536 and result["ram_reserved"] < 20480
+        assert checked["image"] == "IMAGE_CONSISTENT" and checked["lean_theorems"] > 0
+        assert not checked["hardware_verified"] and run("flash", project)["dry_run"]
+    print("PASS F103 internal ADC, 5 invalid plans, hardware-only execution gate")
+
+
 def mixed_channels(tmp):
     # A single typed handle can address two disjoint grants. Compilation only.
     project = prepare.prepare("g474rc", "adc", tmp / "split")
@@ -109,9 +142,10 @@ if __name__ == "__main__":
     parser.add_argument("--matrix", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="ss-analog-") as tmp:
+        reference_f103(Path(tmp), args.matrix)
         for part in prepare.ANALOG:
             decoder(part, Path(tmp))
             configuration(part, Path(tmp), args.matrix)
         if args.matrix:
             mixed_channels(Path(tmp))
-    print("PASS 3 ADC profiles and 72 negative controls, offline only")
+    print("PASS 3 M4/M7 ADC profiles and 72 negative controls, offline only")

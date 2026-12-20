@@ -177,7 +177,7 @@ impl Project {
             }
             if reference == 1 {
                 param = match (chip.driver, d.name.as_str()) {
-                    ("f407", "ADC1") => 17,
+                    ("f103" | "f407", "ADC1") => 17,
                     ("g474", "ADC1") => 18,
                     ("h743", "ADC3") => 19,
                     _ => return Err(issue("internal ADC reference unavailable on this device")),

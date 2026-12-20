@@ -48,7 +48,13 @@ def main():
     accepted, failures = [], []
     for name in options.examples or sorted(templates):
         item = templates[name]
+        # Do not silently lose coverage if an existing template stops working in QEMU.
+        assert item["requires_board"] == (name == "f103_adc"), name
         for simulation in [False, True]:
+            if simulation and item["requires_board"]:
+                run("test", ROOT / "examples" / name, error="SS512")
+                print(f"PASS {name} device initialization requires hardware (SS512)", flush=True)
+                continue
             if not simulation and item["mcu"] in sim_only:
                 continue
             try:

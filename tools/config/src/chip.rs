@@ -262,6 +262,10 @@ impl Chip {
     pub fn cpu_reference(&self) -> bool {
         self.package == "VIRTUAL" && !self.bare()
     }
+    /// The QEMU CPU proxy cannot run a program that initializes this MCU's IP.
+    pub fn proxy_excludes_devices(&self) -> bool {
+        self.driver != "f407" && !self.bare()
+    }
     pub fn bare(&self) -> bool {
         matches!(self.driver, "rvvirt" | "esp32c3" | "esp32s3")
     }

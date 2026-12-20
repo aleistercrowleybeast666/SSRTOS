@@ -47,6 +47,8 @@ export function compiler() {
   const c = profile()
   const sys = model().system
   const selftest = sys.self_test
+  const needsBoard =
+    c.proxy_excludes_devices && model().hardware.devices.some((d) => d.settings.init === 1)
   const xtensa = c.driver === 'esp32s3'
   const esp = xtensa || c.driver === 'esp32c3'
   const toolList = esp
@@ -83,9 +85,12 @@ export function compiler() {
         row(
           runButton(tr('生成'), 'generate', 'file'),
           profile().simulation_only ? '' : runButton(tr('构建固件'), 'build', 'build', true),
-          runButton(tr('QEMU 测试'), 'test', 'run', !!profile().simulation_only),
+          needsBoard ? '' : runButton(tr('QEMU 测试'), 'test', 'run', !!profile().simulation_only),
           runButton(tr('清理输出'), 'clean', 'trash'),
         ),
+        needsBoard
+          ? note(tr('已启用片内外设。此芯片的 QEMU 模型只支持 CPU 测试，请构建固件并在实板上验证。'))
+          : '',
         s.report
           ? row(
               tag(s.report.status, 'green'),

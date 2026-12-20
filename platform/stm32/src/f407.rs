@@ -1,6 +1,6 @@
 //! STM32F407VG reference profile. Reset HSI = 16 MHz, APB1/2 undivided.
 //! Bounded register polling. No pad, clock or DMA changes for disabled devices.
-use super::{ip, Registers};
+use super::{bus_v1, ip, Registers};
 pub use super::{Device, Kind, Pin};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
@@ -76,9 +76,7 @@ impl<R: Registers> F407<'_, R> {
                     return Err(SsResult::Invalid);
                 }
                 self.clock(APB2, 12);
-                // Master, software NSS, APB2/16, 8-bit MSB first.
-                self.io
-                    .write(SPI, 0x300 | (3 << 3) | (1 << 2) | (1 << 6) | d.parameter);
+                bus_v1::spi_init(&mut self.io, SPI, d.parameter);
             }
             Kind::I2c1 | Kind::I2c2 => {
                 let (base, gate) = if d.kind == Kind::I2c1 {
@@ -87,7 +85,7 @@ impl<R: Registers> F407<'_, R> {
                     (I2C2, 22)
                 };
                 self.clock(APB1, gate);
-                self.i2c_init(base);
+                bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
             }
             Kind::Can1 => {
                 self.clock(APB1, 25);
@@ -155,41 +153,6 @@ impl<R: Registers> F407<'_, R> {
         }
         Ok(())
     }
-    fn spi(&mut self, value: u32, n: u8) -> Ss<u32> {
-        self.io.write(GPIO + 0x18, 1 << (4 + 16));
-        let result = (|| {
-            let mut value_in = 0;
-            for i in (0..n).rev() {
-                self.wait(SPI + 8, 2, 2)?;
-                self.io.write_byte(SPI + 12, (value >> (8 * i)) as u8);
-                self.wait(SPI + 8, 1, 1)?;
-                value_in = (value_in << 8) | u32::from(self.io.read_byte(SPI + 12));
-            }
-            self.wait(SPI + 8, 1 << 7, 0)?;
-            if self.io.read(SPI + 8) & 0x70 != 0 {
-                return Err(SsResult::Io);
-            }
-            Ok(value_in)
-        })();
-        self.io.write(GPIO + 0x18, 1 << 4);
-        result
-    }
-    fn i2c_init(&mut self, base: u32) {
-        // PCLK1 = 16 MHz, standard mode 100 kHz, 1000 ns rise limit.
-        self.io.write(base, 0);
-        self.io.write(base + 4, 16);
-        self.io.write(base + 0x1c, 80);
-        self.io.write(base + 0x20, 17);
-        self.io.write(base, 1);
-    }
-
-    // AHB1 reads are volatile on target. Even at one cycle per iteration
-    // the 16 MHz profile provides more than a standard-mode half period.
-    fn i2c_delay(&mut self, idr: u32) {
-        for _ in 0..96 {
-            let _ = self.io.read(idr);
-        }
-    }
     // UM10204 3.1.16. Only for an explicitly declared single-master bus.
     // The pin plan already set OTYPER to open drain. Never force a line high.
     fn i2c_clear(&mut self, base: u32) -> Ss {
@@ -208,63 +171,13 @@ impl<R: Registers> F407<'_, R> {
         self.io.write(base, 0);
         self.io.write(bsrr, mask);
         self.io.update(gpio, 15 << (2 * first), 5 << (2 * first));
-        let result = (|| {
-            self.wait(idr, scl, scl)?;
-            for _ in 0..9 {
-                if self.io.read(idr) & sda != 0 {
-                    break;
-                }
-                self.io.write(bsrr, scl << 16);
-                self.i2c_delay(idr);
-                self.io.write(bsrr, scl);
-                self.wait(idr, scl, scl)?;
-                self.i2c_delay(idr);
-            }
-            if self.io.read(idr) & sda == 0 {
-                return Err(SsResult::Busy);
-            }
-            // STOP from an idle bus without a spurious START.
-            self.io.write(bsrr, scl << 16);
-            self.i2c_delay(idr);
-            self.io.write(bsrr, sda << 16);
-            self.i2c_delay(idr);
-            self.io.write(bsrr, scl);
-            self.wait(idr, scl, scl)?;
-            self.i2c_delay(idr);
-            self.io.write(bsrr, sda);
-            self.i2c_delay(idr);
-            self.wait(idr, mask, mask)
-        })();
+        let result = bus_v1::i2c_pulses(&mut self.io, idr, bsrr, scl);
         self.io.write(bsrr, mask);
         self.io.write(gpio, mode);
         self.io.write(bsrr, (odr & mask) | ((!odr & mask) << 16));
         self.io.write(base, 1 << 15);
-        self.i2c_init(base);
+        bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
         result
-    }
-    fn i2c_flag(&mut self, base: u32, mask: u32) -> Ss {
-        for _ in 0..POLLS {
-            let sr = self.io.read(base + 0x14);
-            if sr & 0xdf00 != 0 {
-                return Err(SsResult::Io);
-            }
-            if sr & mask == mask {
-                return Ok(());
-            }
-        }
-        Err(SsResult::Timeout)
-    }
-    fn i2c_address(&mut self, base: u32, address: u32, read: bool) -> Ss {
-        self.io.update(base, 0, 1 << 8);
-        self.i2c_flag(base, 1)?;
-        self.io.write(base + 0x10, address << 1 | u32::from(read));
-        self.i2c_flag(base, 2)?;
-        if read {
-            self.io.update(base, (1 << 10) | (1 << 11), 0);
-        }
-        // The preceding SR1 read followed by SR2 clears ADDR.
-        let _ = self.io.read(base + 0x18);
-        Ok(())
     }
     fn i2c(&mut self, base: u32, clear: bool, address: u32, value: u32, read: bool) -> Ss<u32> {
         if !(8..=119).contains(&address) {
@@ -273,39 +186,7 @@ impl<R: Registers> F407<'_, R> {
         if clear && self.io.read(base + 0x18) & 2 != 0 {
             self.i2c_clear(base)?;
         }
-        self.wait(base + 0x18, 2, 0)?;
-        let result = (|| {
-            self.i2c_address(base, address, false)?;
-            self.i2c_flag(base, 1 << 7)?;
-            self.io.write(base + 0x10, value & 255);
-            if read {
-                self.i2c_flag(base, 4)?;
-                self.i2c_address(base, address, true)?;
-                self.io.update(base, 0, 1 << 9);
-                self.i2c_flag(base, 1 << 6)?;
-                Ok(self.io.read(base + 0x10) & 255)
-            } else {
-                self.i2c_flag(base, 1 << 7)?;
-                self.io.write(base + 0x10, value >> 8 & 255);
-                self.i2c_flag(base, 4)?;
-                self.io.update(base, 0, 1 << 9);
-                Ok(0)
-            }
-        })();
-        if result.is_err() {
-            if self.io.read(base + 0x18) & 1 != 0 {
-                self.io.update(base, 0, 1 << 9);
-            }
-            self.io.write(base + 0x14, 0);
-        }
-        let value = result?;
-        // Wait for the STOP to release the bus, then reject a late AF/BERR.
-        self.wait(base + 0x18, 2, 0)?;
-        if self.io.read(base + 0x14) & 0xdf00 != 0 {
-            self.io.write(base + 0x14, 0);
-            return Err(SsResult::Io);
-        }
-        Ok(value)
+        bus_v1::i2c(&mut self.io, base, address, value, read)
     }
     fn sd_command(&mut self, index: u32, arg: u32) -> Ss<u32> {
         // Identification commands only. No block writes, erase or card lock.
@@ -410,8 +291,12 @@ impl<R: Registers> Backend for F407<'_, R> {
             }
             (Kind::Usart1, UartTx | UartRx) => return ip::uart_v1(&mut self.io, UART1, r),
             (Kind::Usart2, UartTx | UartRx) => return ip::uart_v1(&mut self.io, UART, r),
-            (Kind::Spi1, SpiByte) if x == 0 && v <= 255 => return self.spi(v, 1),
-            (Kind::Spi1, SpiWord) if x == 0 && v <= 65535 => return self.spi(v, 2),
+            (Kind::Spi1, SpiByte) if x == 0 && v <= 255 => {
+                return bus_v1::spi(&mut self.io, SPI, GPIO + 0x18, v, 1)
+            }
+            (Kind::Spi1, SpiWord) if x == 0 && v <= 65535 => {
+                return bus_v1::spi(&mut self.io, SPI, GPIO + 0x18, v, 2)
+            }
             (Kind::I2c1, I2cRead) if v <= 255 => {
                 return self.i2c(I2C, d.parameter == 1, x, v, true)
             }

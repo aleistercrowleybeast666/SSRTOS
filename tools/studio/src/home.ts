@@ -60,6 +60,7 @@ export function home() {
     observer: ['apps', tr('线程与故障快照')],
     driver: ['board', tr('MAX6675 驱动')],
     f103: ['board', tr('F103 低资源示例')],
+    f103_adc: ['board', tr('F103 内部参考采样')],
     g474: ['board', tr('G474 参考板')],
     h743: ['board', tr('H743 参考板')],
     m0: ['board', tr('Cortex-M0 抢占')],
@@ -133,7 +134,7 @@ export function home() {
       ${field(tr('工程名称'), s, 'newName', { local: true, placeholder: 'my_control' })}
       <div id="chosen-template" class="field"><span>${tr('已选模板')}</span><b>${icon('file', 16)}${esc(s.template)}</b></div>
       ${btn(tr('选择父目录并创建'), create, { icon: 'new', kind: 'primary', id: 'create', disabled: !selected })}
-      <p>${tr('工程名以字母开头，可含数字和下划线。目标目录必须为空。')}</p>
+      <p>${selected?.requires_board ? tr('此模板需要实板验证外设，QEMU 仅支持 CPU 测试。') : tr('工程名以字母开头，可含数字和下划线。目标目录必须为空。')}</p>
     </div>
     <div class="template-library">
       <div class="filter-bar"><h2>${tr('模板库')} <span id="template-count" aria-live="polite"></span></h2>

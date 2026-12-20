@@ -56,7 +56,7 @@ impl Builder {
         if dev && p.system.mode != Mode::Protected {
             return Err("SS406 --protected-dev requires mode Protected".into());
         }
-        if sim && p.chip()?.driver != "f407" && !p.chip()?.bare() && super::gen::drivers(&p) {
+        if sim && super::gen::requires_board(&p)? {
             return Err("SS512 this CPU proxy cannot execute the configured peripheral IP".into());
         }
         let profile = if generate_only {

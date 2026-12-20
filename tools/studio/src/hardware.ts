@@ -446,7 +446,7 @@ function deviceCard(d: Device) {
             'vrefintEnabled',
             tr('无需外部引脚。读取通道') +
               ' ' +
-              ({ f407: 17, g474: 18, h743: 19 } as Record<string, number>)[profile().driver] +
+              ({ f103: 17, f407: 17, g474: 18, h743: 19 } as Record<string, number>)[profile().driver] +
               tr('，需在资源权限中授予该通道读权限。'),
             {
               onChange: (enabled: boolean) => {

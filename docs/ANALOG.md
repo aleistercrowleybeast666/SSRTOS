@@ -8,6 +8,8 @@
 |G474RC|ADC1 IN18，VREFEN|TIM1|[G474 设备定义](https://github.com/STMicroelectronics/cmsis-device-g4/blob/master/Include/stm32g474xx.h) · [G4 ADC LL](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Inc/stm32g4xx_ll_adc.h)|
 |H743ZI|ADC3 IN19，VREFEN|TIM1|[H743 设备定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h) · [H7 ADC LL](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_ll_adc.h)|
 
+F103C8 使用独立的[低资源示例](../examples/f103_adc/README.md)，同样支持 ADC1 通道 17。F103 只做模型与构建检查，未纳入上述三板测量。
+
 ## 最小授权
 
 例如 H743ZI，先在 `hardware.toml` 中声明内部通道。`irq` 是设备映射的一部分。此例轮询转换结束，不打开 ADC 中断。Studio 的外设页支持勾选 `VREFINT`。
