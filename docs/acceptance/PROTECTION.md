@@ -14,8 +14,8 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | <a id="p01"></a>**P01** 内核与应用 | 非特权访问内核 RAM 触发 MemManage，保留可用的故障字段。 | PASS | PASS | PASS | PASS | **PASS** | [H48](HOST.md#h48) · [protected_memory](TEMPLATES.md#protected_memory) · [说明](../PROTECTED.md) · 实板 `memory` |
 | <a id="p02"></a>**P02** 应用之间 | 读另一应用 RAM 产生预期异常。独立监督线程继续工作。 | PASS | PASS | PASS | PASS | **PASS** | [H48](HOST.md#h48) · [说明](../PROTECTED.md) · 实板 `memory` |
-| <a id="p03"></a>**P03** 栈底和异常帧 | 检查 32 B 守卫、异常时不可信帧、初始栈布局及边界错误。 | PASS | PASS | PASS | PASS | **PASS** | [H49](HOST.md#h49) · [H35](HOST.md#h35) · [ram](../../tests/acceptance/validation/ram_model.json) · [说明](../RAM_RESTART.md) · 实板 `memory` / `lifecycle` |
-| <a id="p04"></a>**P04** SVC 与访问权限 | 核对非特权线程入口、系统调用编号、对象归属、调用者范围与无权限路径。 | PASS | PASS | PASS | PASS | **PASS** | [H03](HOST.md#h03) · [H04](HOST.md#h04) · [H45](HOST.md#h45) · [H01](HOST.md#h01) · [静态移植](../../tests/acceptance/validation/check-port-sources.json) · [说明](../PROTECTED.md) · 实板 `device` / `access` |
+| <a id="p03"></a>**P03** 栈底和异常帧 | 检查 32 B 守卫、异常时不可信帧、初始栈布局及边界错误。 | PASS | PASS | PASS | PASS | **PASS** | [制品指令](OBJECTS.md) · [H49](HOST.md#h49) · [H35](HOST.md#h35) · [ram](../../tests/acceptance/validation/ram_model.json) · [说明](../RAM_RESTART.md) · 实板 `memory` / `lifecycle` |
+| <a id="p04"></a>**P04** SVC 与访问权限 | 核对非特权线程入口、系统调用编号、对象归属、调用者范围与无权限路径。 | PASS | PASS | PASS | PASS | **PASS** | [制品指令](OBJECTS.md) · [H03](HOST.md#h03) · [H04](HOST.md#h04) · [H45](HOST.md#h45) · [H01](HOST.md#h01) · [静态移植](../../tests/acceptance/validation/check-port-sources.json) · [说明](../PROTECTED.md) · 实板 `device` / `access` |
 | <a id="p05"></a>**P05** 寄存器访问 | 未授权设备调用拒绝。直接读取 TIM2 时捕获异常地址，获准应用继续发布。 | PASS | PASS | PASS | PASS | **PASS** | [H45](HOST.md#h45) · [protected_device](TEMPLATES.md#protected_device) · [说明](../DEVICE_PERMISSIONS.md) · 实板 `device` |
 | <a id="p06"></a>**P06** IPC 和共享读者 | 相同本地编号互不越权。核对拒绝、隔离队列、State、版本、停止后进度和代数。 | PASS | PASS | PASS | PASS | **PASS** | [H51](HOST.md#h51) · [H53](HOST.md#h53) · [H20](HOST.md#h20) · [protected_access](TEMPLATES.md#protected_access) · [protected_records](TEMPLATES.md#protected_records) · [应用专项](../../tests/acceptance/validation/applications.json) · [说明](../RECORD_PORTS.md) · 实板 `access` / `records` |
 | <a id="p07"></a>**P07** 应用内部错误 | 共享同一地址空间的线程、合法缓冲区内的数据语义和任意用户算法不在应用间隔离承诺内。 | N/A | N/A | N/A | N/A | **N/A** | [说明](../SAFETY_MANUAL.md) |
@@ -36,7 +36,7 @@
 
 | 编号与项目 | 判据或缺口 | 主机 | [F407](F407.md) | [G474](G474.md) | [H743](H743.md) | 结论 | 依据 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| <a id="p15"></a>**P15** 预算硬件要求 | 三款 P0 强制使用 TIM5 和比较中断，拒绝占用、中断向量替换与不兼容休眠。 | PASS | PASS | PASS | PASS | **PASS** | [H30](HOST.md#h30) · [H03](HOST.md#h03) · [说明](../TIME_PROTECTION.md) · 实板 `quota` |
+| <a id="p15"></a>**P15** 预算硬件要求 | 三款 P0 强制使用 TIM5 和比较中断，拒绝占用、中断向量替换与不兼容休眠。 | PASS | PASS | PASS | PASS | **PASS** | [制品指令](OBJECTS.md) · [H30](HOST.md#h30) · [H03](HOST.md#h03) · [说明](../TIME_PROTECTION.md) · 实板 `quota` |
 | <a id="p16"></a>**P16** 线程与应用分账 | 分派授权、切换按真实计数结算，一段只向实际线程及所属应用各记一次。同 tick 多次切换有记录。 | PASS | PASS | PASS | PASS | **PASS** | [区间证明](TRACE.md) · [H13](HOST.md#h13) · [H37](HOST.md#h37) · [meter](../../tests/acceptance/validation/meter_model.json) · [说明](../TIME_PROTECTION.md) · 实板 `quota` |
 | <a id="p17"></a>**P17** 超额处置 | 故意死循环，检查比较到期、两级预算耗尽事件、暂停、重启和其他应用进度。 | PASS | PASS | PASS | PASS | **PASS** | [H13](HOST.md#h13) · [protected_timing](TEMPLATES.md#protected_timing) · [说明](../TIME_PROTECTION.md) · 实板 `quota` / `timing` |
 | <a id="p18"></a>**P18** 固定窗与补充 | 工作窗口、空隙、跨帧、延迟推进、固定相位补充和到期处置与逐步模型对照。 | PASS | PASS | PASS | PASS | **PASS** | [区间证明](TRACE.md) · [H36](HOST.md#h36) · [calendar](../../tests/acceptance/validation/calendar_model.json) · [H37](HOST.md#h37) · [meter](../../tests/acceptance/validation/meter_model.json) · [H14](HOST.md#h14) · [说明](../TIME_PROTECTION.md) · 实板 `lock_trace` / `io_trace` / `adc_trace` |
@@ -66,13 +66,13 @@
 | 编号与项目 | 判据或缺口 | 主机 | [F407](F407.md) | [G474](G474.md) | [H743](H743.md) | 结论 | 依据 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | <a id="p34"></a>**P34** 强制配置 | 缺少静态资源、MPU、权限、真实计费能力或必要验证时按具体约束拒绝。不以发行状态为条件。 | PASS | N/A | N/A | N/A | **PASS** | [H01](HOST.md#h01) · [H48](HOST.md#h48) · [H31](HOST.md#h31) · [H30](HOST.md#h30) · [说明](../PROTECTED.md) |
-| <a id="p35"></a>**P35** 构建与制品 | Protected 检查 O0、LTO 关闭、工具链、Lean 和段表。独立复核记录表、权限表与比较向量。 | PASS | N/A | N/A | N/A | **PASS** | [H32](HOST.md#h32) · [H31](HOST.md#h31) · [H45](HOST.md#h45) · [H30](HOST.md#h30) · [应用专项](../../tests/acceptance/validation/applications.json) · [说明](../VERIFICATION.md) |
+| <a id="p35"></a>**P35** 构建与制品 | Protected 检查 O0、LTO 关闭、工具链、Lean 和段表。独立复核记录表、权限表与比较向量。 | PASS | N/A | N/A | N/A | **PASS** | [制品指令](OBJECTS.md) · [H32](HOST.md#h32) · [H31](HOST.md#h31) · [H45](HOST.md#h45) · [H30](HOST.md#h30) · [应用专项](../../tests/acceptance/validation/applications.json) · [说明](../VERIFICATION.md) |
 | <a id="p36"></a>**P36** 模型与实现对照 | Lean 库可构建。逐项对照计费、日历、DMA 及 RAM 区间模型和选定 Rust 路径。 | PASS | N/A | N/A | N/A | **PASS** | [区间证明](TRACE.md) · [H34](HOST.md#h34) · [H37](HOST.md#h37) · [meter](../../tests/acceptance/validation/meter_model.json) · [H36](HOST.md#h36) · [calendar](../../tests/acceptance/validation/calendar_model.json) · [H38](HOST.md#h38) · [dma](../../tests/acceptance/validation/dma_model.json) · [H35](HOST.md#h35) · [ram](../../tests/acceptance/validation/ram_model.json) · [说明](../VERIFICATION.md) |
 | <a id="p37"></a>**P37** 独立应用与影响 | 区分源码、接口变化、资源与时限耦合、未变应用和全局检查。前次制品缺失或损坏时不可借用旧结论。 | PASS | N/A | N/A | N/A | **PASS** | [H01](HOST.md#h01) · [H32](HOST.md#h32) · [H17](HOST.md#h17) · [incremental](TEMPLATES.md#incremental) · [说明](../INCREMENTAL.md) |
 | <a id="p38"></a>**P38** 同制品复用 | 对完整目标 ID、配置、工具链、ELF、用量和硬件声明核对。匹配的失败优先于同一工况的通过。 | PASS | N/A | N/A | N/A | **PASS** | [H12](HOST.md#h12) · [H11](HOST.md#h11) · [H42](HOST.md#h42) · [回放](../../tests/acceptance/validation/replay.json) · [八项换根](../../tests/acceptance/validation/rebuild.json) |
 | <a id="p39"></a>**P39** 移植契约 | 独立检查 Rust 类型和依赖、目标汇编、链接、特权和计时。CPU 代理与板级验证另记。 | PASS | N/A | N/A | N/A | **PASS** | [H04](HOST.md#h04) · [H03](HOST.md#h03) · [静态移植](../../tests/acceptance/validation/check-port-sources.json) · [说明](../PORT_STATIC.md) |
 | <a id="p40"></a>**P40** F103 Protected | 没有对应的完整保护适配。当前只支持 Standard，拒绝行为已在功能表 F47 检查。 | N/A | N/A | N/A | N/A | **N/A** | [说明](../F103.md) |
-| <a id="p41"></a>**P41** 机器码完全对应 | 尚无从全部 Lean 语义经 Rust、汇编、工具链到最终硬件的端到端细化证明。 | UNKNOWN | N/A | N/A | N/A | **UNKNOWN** | [说明](../VERIFICATION.md) |
+| <a id="p41"></a>**P41** 机器码完全对应 | 尚无从全部 Lean 语义经 Rust、汇编、工具链到最终硬件的端到端细化证明。 | UNKNOWN | N/A | N/A | N/A | **UNKNOWN** | [制品指令](OBJECTS.md) · [说明](../VERIFICATION.md) |
 
 ## 补充保证检查
 
