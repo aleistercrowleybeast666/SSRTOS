@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>SSRTOS · 本地开发与验收</title>
+<link rel="icon" href="@sdk/dist/logo.png">
+<style>
+:root{color-scheme:light;--paper:#f4f7fc;--surface:white;--sub:#f5f8fc;--fg:#112542;--muted:#4d6381;--line:#d9e3f0;--accent:#155cce;--accent-bg:#eaf2ff;--tag:#0b55bb;--pass:#076e5a;--fail:#b33b2e;--unknown:#8d5608;--sh:0 3px 9px #22365305}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#091321;--surface:#101f31;--sub:#15283d;--fg:#e3effe;--muted:#abc0db;--line:#2b405a;--accent:#85baff;--accent-bg:#122f57;--tag:#97c5ff;--pass:#58d6b9;--fail:#ff958a;--unknown:#ffcc7f;--sh:none}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--fg);font:15px/1.65 "Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased}main,.wrap{width:min(1152px,92%);margin:auto}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}h1,h2,h3,p,pre{margin:0}h1{font-size:clamp(26px,3vw,34px);line-height:1.35;letter-spacing:-.5px}h2{font-size:20px;line-height:1.4}h3{font-size:15px}p,small,.muted{color:var(--muted)}small{font-size:13px}a,button,select,summary{touch-action:manipulation}button,select,summary{cursor:pointer;font:inherit}button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,pre:focus-visible{outline:3px solid var(--accent);outline-offset:3px}code,pre,.num{font:14px/1.65 Consolas,"Cascadia Mono",monospace}code{overflow-wrap:anywhere}button,select{color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px}select{width:100%;font-size:15px;font-weight:600;min-height:44px}button{font-size:14px;font-weight:600}button:hover,select:hover{border-color:var(--accent)}.pill{color:var(--tag);background:var(--accent-bg);padding:3px 9px;border-radius:7px;white-space:nowrap;font-weight:600;font-size:13px}.btn{display:inline-flex;align-items:center;justify-content:center;background:#155dcc;color:white;border-radius:9px;padding:10px 18px;font-weight:600;font-size:15px;gap:12px;min-height:44px}.btn:hover{background:#0d4fae;text-decoration:none}.flex,.between,nav,.brand,.row{display:flex;align-items:center;gap:12px}.between,.row{justify-content:space-between}.flex,.between,.row{flex-wrap:wrap}.brand{font-size:19px;font-weight:700;letter-spacing:.2px}.brand img{width:34px;height:34px}.top{background:var(--surface);border-bottom:1px solid var(--line)}.top .wrap{min-height:68px;padding:12px 0}nav{gap:24px;font-size:14px;font-weight:600;flex-wrap:wrap}nav a{color:var(--muted)}header{padding:30px 0 23px}header p{margin-top:5px}.primary{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(375px,1fr);gap:20px}.card{border-radius:15px;background:var(--surface);padding:24px;box-shadow:var(--sh);border:1px solid var(--line);min-width:0;scroll-margin-top:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:17px 0 12px}.pair label{font-size:13px;color:var(--muted);font-weight:600}.pair select{margin-top:4px}.desc{min-height:50px;margin-bottom:10px}.resource{background:var(--sub);padding:13px 16px;display:flex;gap:21px;align-items:center;border-radius:10px;flex-wrap:wrap}.resource b{font-size:17px;font-variant-numeric:tabular-nums}.resource div{display:grid;gap:2px}.resource a{margin-left:auto;font-size:14px}.path{padding:13px 0;font-size:14px}.path a{display:block;overflow-wrap:anywhere}details{border-top:1px solid var(--line)}summary{font-size:14px;padding:13px 0;color:var(--accent);font-weight:600}pre{padding:14px;background:#0e2038;color:#e5f1ff;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}#clip{font-size:13px;padding:6px 11px}.matrix{width:100%;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:15px 0 17px}.matrix th,.matrix td{border-bottom:1px solid var(--line);padding:10px 3px}.matrix th:first-child{text-align:left}.matrix thead{font:600 12px/1.6 "Segoe UI",sans-serif;color:var(--muted)}td{font-size:19px;font-weight:650}.matrix :is(td,th):nth-child(2){color:var(--pass)}.matrix :is(td,th):nth-child(3){color:var(--fail)}.matrix :is(td,th):nth-child(4){color:var(--unknown)}.matrix td:nth-child(5){color:var(--muted)}.gaps{list-style:none;padding:0;margin:14px 0 12px}.gaps li{display:grid;grid-template-columns:46px 1fr;gap:8px;margin:10px 0;font-size:14px}.gaps a{font-weight:650}.note{font-size:14px;border-radius:9px;background:var(--sub);padding:12px 15px}.links{font-size:14px;gap:9px 18px;margin-top:16px}.spaced{margin-top:20px}.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}.box{border-radius:11px;background:var(--sub);padding:15px 17px;min-width:0}.box .row{gap:4px}.box h3{font-size:17px}.box p{font-size:14px;margin:7px 0}.box strong{font-variant-numeric:tabular-nums}.subline{font-size:14px;line-height:1.7}.review{padding-top:14px;border-top:1px solid var(--line)}.pack{display:grid;grid-template-columns:1fr auto;align-items:start;gap:10px;margin-top:14px;padding:15px 0 0;border-top:1px solid var(--line)}.pack small{display:block}.pack a{overflow-wrap:anywhere}.pack code{font-size:13px}.pack details{border:none}.pack summary{padding:3px 0}footer{padding:21px 0 34px;font-size:13px;color:var(--muted)}
+@media(max-width:930px){.primary{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.box p{margin:3px 0}.card{padding:20px}.desc{min-height:0}.resource a{margin-left:0}.card .row{gap:8px}.brand{font-size:17px}}
+@media(max-width:590px){body{font-size:14px}.top .wrap{gap:9px}.brand img{width:28px;height:28px}header{padding:22px 0 17px}nav{font-size:13px;gap:15px}.btn{font-size:14px;padding:9px 14px}h2{font-size:18px}.card{padding:16px}.pair{grid-template-columns:1fr;gap:10px;margin-top:13px}.primary,.cols{gap:12px}.spaced{margin-top:12px}.matrix thead{font-size:11px}.matrix th,.matrix td{padding:8px 1px}.matrix td{font-size:17px}.num{font-size:13px}.resource{gap:10px 22px;padding:12px}.resource a{width:100%}.pack{grid-template-columns:1fr;gap:2px}.pack a{font-size:14px}.box{padding:13px}.brand .num{display:none}.note{font-size:13px}.card .row{gap:6px}.path a{font-size:13px}.matrix tbody th a{font-size:13px}}
+@media print{.primary,.cols{display:block}.card,.box{break-inside:avoid;box-shadow:none;margin-top:10px}.top nav,button,.btn{display:none}body{background:white;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap between"><div class="brand"><img alt="" src="@sdk/dist/logo.png">SSRTOS <span class="pill">0.1.0</span><span class="num muted">@rev</span></div>
+<nav aria-label="本地导航"><a href="#run">示例工程</a><a href="#boards">实板结果</a><a href="#packs">开发包</a><a href="@docs/README.md">开发文档 ↗</a></nav></div></div>
+<main>
+<header class="between"><div><h1>开发与验收</h1><p>本地检查点 R1 · Windows x64 · Cortex-M4 / M7</p></div>
+<a class="btn" href="@acc/index.html">打开验收报告 <span aria-hidden="true">↗</span></a></header>
+<div class="primary">
+<section class="card" id="run"><div class="row"><h2>运行一个示例</h2><span id="mode" class="pill">Protected</span></div>
+<div class="pair">
+<label>目标芯片<select id="chip"><option>STM32F407VET6</option><option>STM32G474RCT6</option><option>STM32H743ZIT6</option></select></label>
+<label>工程<select id="project"><optgroup label="Protected"><option value="pipeline">pipeline · 跨语言数据流</option><option value="records">records · 故障恢复</option></optgroup><optgroup label="Standard"><option value="minimal">minimal · 最小工程</option><option value="services">services · 本地服务</option><option value="control_loop">control_loop · 闭环控制</option></optgroup></select></label>
+</div>
+<div aria-live="polite"><p class="desc" id="desc"></p>
+<div class="resource"><div><small>Flash 有效内容</small><b id="flash"></b></div><div><small>RAM 装载与预留</small><b id="ram"></b></div><a id="view" href="@acc/TIMING.md">资源报告 ↗</a></div>
+<div class="path">用 <b>SSStudio</b> 打开工程目录<a class="num" id="folder" href="#run"></a></div></div>
+<div class="flex subline"><a id="hardware" href="#run">hardware.toml</a><a id="system" href="#run">system.toml</a><a id="trace" href="#boards">实板对应记录</a></div>
+<details class="spaced"><summary>用 PowerShell 7 构建和仿真</summary>
+<p class="subline">在本页所在的目录执行。只生成本地文件，不连接探针或烧录。</p>
+<div class="row" style="margin:10px 0"><span class="num" id="expected"></span><button id="clip" type="button">复制命令</button></div>
+<pre tabindex="0" id="cmd"></pre><small id="copyState" role="status"></small>
+</details>
+</section>
+<section class="card"><div class="row"><h2>两类验收</h2><small>逐项判定 · @total 项</small></div>
+<table class="matrix" aria-label="验收结果"><thead><tr><th>范围</th><th>PASS</th><th>FAIL</th><th>UNKNOWN</th><th>N/A</th></tr></thead><tbody>@grades</tbody></table>
+@gaps
+<div class="flex links"><a href="@acc/CAPABILITIES.md">能力与缺口</a><a href="@docs/KNOWN_ISSUES.md">已知问题</a><a href="@acc/CHANGES.md">架构与提交</a><a href="@docs/SAFETY_MANUAL.md">安全手册</a></div>
+</section>
+</div>
+<section class="card spaced" id="boards">
+<div class="row"><h2>实板记录</h2><a class="subline" href="@acc/TIMING.md">查看资源与时序 ↗</a></div>
+<div class="cols">@boards</div>
+<p class="subline">@baseline 个基线工况按板分别记录。D16 是预算超额至结算的观测最大值。硬件 T + Δ 和八项时间上界仍为 UNKNOWN。</p>
+<p class="subline" style="margin-top:6px">三板另测 <a href="@acc/PIPELINE.md">Protected 数据流</a> 与 <a href="@acc/MINIMAL.md">最小 Standard 心跳</a>，最后写回原 Protected 镜像并复查。断电前后分开记录，页面没有实时监控。</p>
+</section>
+<section class="card spaced" id="packs"><div class="row"><h2>开发包与校验</h2><a class="subline" href="PORTABLE.json">查看制品索引 ↗</a></div>
+<p class="subline" style="margin-top:9px">三个目录已就绪。启动 <code>@sdk\dist\SSStudio.exe</code>。保留完整 SDK 目录。编译、仿真和 Lean 检查需要相应的本地工具链。</p>
+@packages
+<div class="review spaced"><h3>检查本地副本</h3>
+<p class="subline" style="margin-top:6px">在本页所在目录执行 <code>python check-files.py</code>，核对 <a href="SHA256SUMS.txt">文件清单</a>。需要 Python 3.11 以上版本。只检查清单内文件，不执行固件或连接开发板。请另外确认来源并核对便携包的外部摘要。</p>
+<details style="margin-top:12px"><summary>需要原始三个 ZIP 时</summary>
+<p class="subline">可用以下命令在新目录重建三个同版压缩包和摘要，用它们运行 SDK 文档中的安装测试。输出须与记录的 SHA-256 一致。打包环境为 @packer。其他压缩实现可能生成不同字节。</p>
+<pre style="margin-top:10px">python check-files.py --archives OriginalKits</pre></details>
+</div><div class="review spaced"><h3>工程与实板</h3>
+<p class="subline" style="margin-top:6px">三个芯片各五个工程，全部能匹配对应的实板制品。点击工程中的实板记录查看测试条件。每个观察只适用于对应芯片、配置与固件。</p>
+<div class="flex links"><a href="@docs/WINDOWS.md">Windows 使用</a><a href="@docs/APPLICATION_DEVELOPMENT.md">创建应用</a><a href="@docs/SERVICE_GUIDE.md">总线与 Shell</a><a href="@docs/PORTING.md">平台移植</a><a href="@docs/PORT_STATIC.md">移植静态检查</a><a href="@sdk/tests/acceptance/README.md">验证复现</a></div>
+</div></section>
+<footer class="between"><span>本地开发检查点 · 未发布 · 无正式认证</span><span>SDK 源码 · @rev</span></footer>
+</main>
+<script>
+'use strict';
+const data=@projectData;
+const el=id=>document.getElementById(id);
+const description={
+pipeline:'C 采样、Rust 滤波、C 复核。三个应用按配置的时间窗口工作，演示正常的 Protected 数据流。',
+records:'C 与 Rust 传递定长消息，并故意触发一次 UsageFault，用于检查故障后其他应用能否继续工作。',
+minimal:'从单一小工程检查启动和节拍。仿真观察三个节拍，无外部引脚输出。实板检查内存心跳能否在反复休眠后继续推进。',
+services:'在内存中执行 Shell 命令，检查参数、日志、工作队列、应用启停和软件看门狗。',
+control_loop:'使用模拟输入和两个应用演示闭环控制。内部时钟，无外部功率输出。'
+};
+function setLink(id,url){el(id).setAttribute('href',url)}
+function update(){
+ const chip=el('chip').value,project=el('project').value,r=data[chip+'/'+project];
+ const path=r.path.replaceAll('/','\\');
+ el('mode').textContent=r.mode;
+ el('desc').textContent=description[project];
+ el('flash').textContent=r.flash.toLocaleString('en-US')+' B';
+ el('ram').textContent=r.ram.toLocaleString('en-US')+' B';
+ el('folder').textContent=path;
+ setLink('folder',r.path+'/');
+ setLink('view',r.path+'/prebuilt/report.md');
+ setLink('hardware',r.path+'/hardware.toml');
+ setLink('system',r.path+'/system.toml');
+ setLink('trace','@acc/'+(project==='pipeline'?'PIPELINE':project==='minimal'?'MINIMAL':chip.slice(5,9))+'.md');
+ el('expected').textContent='预期 '+r.expected_qemu;
+ el('cmd').textContent=[". .\\@sdk\\scripts\\env.ps1","$p = '.\\"+path+"'","ss doctor","ss build $p","ss verify $p","ss test $p","ss verify $p --simulation"].join('\n');
+ el('copyState').textContent='';
+}
+el('chip').addEventListener('change',update);
+el('project').addEventListener('change',update);
+el('clip').addEventListener('click',async()=>{
+ try{
+  await navigator.clipboard.writeText(el('cmd').textContent);
+  el('copyState').textContent='命令已复制。';
+ }catch(e){
+  const range=document.createRange();range.selectNodeContents(el('cmd'));
+  const s=window.getSelection();s.removeAllRanges();s.addRange(range);
+  el('copyState').textContent='浏览器限制了自动复制。命令已选中，按 Ctrl+C 复制。';
+ }
+});
+update();
+</script>
+</body></html>
