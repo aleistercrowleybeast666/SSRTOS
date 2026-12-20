@@ -1,0 +1,25 @@
+version = 1
+name = "telemetry"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+enforce_permissions = true
+recovery = true
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "recorder"
+sources = ["recorder.rs"]
+libraries = ["fat", "udp"]
+ram_bytes = 65536
+flash_bytes = 131072
+recovery = "stop_app"
+threads = [{entry="Recorder_Run", priority=4, stack_bytes=32768}]

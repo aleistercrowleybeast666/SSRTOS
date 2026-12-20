@@ -10,7 +10,7 @@ from editor import ROOT, run
 TUTORIALS = ("c_app", "rust_app", "mixed", "ipc", "dynamic", "components", "bus",
              "protected_memory", "protected_timing", "protected_device", "protected_recovery",
              "comprehensive", "realtime", "m0", "m0plus", "m33", "frames", "blocks", "events",
-             "rust_dynamic", "rust_console")
+             "rust_dynamic", "rust_console", "telemetry")
 
 
 def check(home, name):
@@ -22,6 +22,15 @@ def check(home, name):
     system = model["system"]
     assert system["name"] == project.name
     count = system["self_test"]["expected_faults"]
+    if name == "telemetry":
+        assert system["apps"][0]["libraries"] == ["fat", "udp"]
+        state = run("editor", project)
+        for field, value in (("sources", ["recorder.c"]), ("libraries", ["fat", "fat"])):
+            edit = json.loads(json.dumps(state["model"]))
+            edit["system"]["apps"][0][field] = value
+            run("save", project, data=dict(model=edit, base=state["raw"], revision=state["revision"]),
+                error="SS329")
+            assert run("editor", project) == state
     protected = system["mode"] == "Protected"
     flags = ["--protected-dev"] if protected else []
     if protected:

@@ -3,6 +3,8 @@
 pub use embedded_sdmmc::{Block, BlockCount, BlockDevice, BlockIdx, TimeSource, Timestamp};
 use embedded_sdmmc::{Mode, VolumeIdx, VolumeManager};
 
+pub mod ram;
+
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Error {
     Device,
@@ -150,6 +152,30 @@ mod tests {
         }
         Memory(RefCell::new(blocks))
     }
+    #[test]
+    fn sparse_fat16_remount_after_three_clusters() {
+        let disk = ram::RamDisk::<8>::formatted().unwrap();
+        for i in 0..40u8 {
+            Files::new(&disk, Clock, 1280)
+                .append("DATA.BIN", &[i; 32])
+                .unwrap();
+        }
+        let files = Files::new(&disk, Clock, 1280);
+        assert_eq!(disk.used_slots(), Ok(8));
+        assert_eq!(files.append("DATA.BIN", &[0]), Err(Error::Limit));
+        let mut data = [0; 66];
+        assert_eq!(files.read("DATA.BIN", 991, &mut data), Ok(66));
+        assert_eq!(data[0], 30);
+        assert_eq!(data[1..33], [31; 32]);
+        assert_eq!(data[33..65], [32; 32]);
+        assert_eq!(data[65], 33);
+        let mut block = [Block::new()];
+        for first in [2, 34] {
+            (&disk).read(&mut block, BlockIdx(first)).unwrap();
+            assert_eq!(block[0][4..8], [3, 0, 4, 0]);
+        }
+    }
+
     #[test]
     fn real_fat16_remount_and_cross_cluster_read() {
         let disk = format_disk();
