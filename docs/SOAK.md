@@ -18,6 +18,7 @@
 | [2026-12-19T18:52:57Z](../tests/hardware/results/f407ve-soak-hour2.json) | 7,217 | 7,258,310 | 1,814,577 | 3,205,149,183 |
 | [2026-12-19T19:53:04Z](../tests/hardware/results/f407ve-soak-hour3.json) | 10,824 | 10,885,994 | 2,721,498 | 512,106,696 |
 | [2026-12-19T20:53:04Z](../tests/hardware/results/f407ve-soak-hour4.json) | 14,424 | 14,507,646 | 3,626,911 | 2,111,367,878 |
+| [2026-12-20T03:31:28Z](../tests/hardware/results/f407ve-soak-hour10.json) | 38,328 | 38,545,982 | 9,636,495 | 4,136,361,838 |
 
 ## STM32G474RCT6
 
@@ -33,6 +34,7 @@
 | [2026-12-19T18:53:03Z](../tests/hardware/results/g474rc-soak-hour2.json) | 7,215 | 7,212,358 | 1,803,089 | 3,067,054,657 |
 | [2026-12-19T19:53:09Z](../tests/hardware/results/g474rc-soak-hour3.json) | 10,821 | 10,817,342 | 2,704,335 | 305,106,640 |
 | [2026-12-19T20:53:09Z](../tests/hardware/results/g474rc-soak-hour4.json) | 14,421 | 14,416,366 | 3,604,091 | 1,835,591,436 |
+| [2026-12-20T03:31:49Z](../tests/hardware/results/g474rc-soak-hour10.json) | 38,341 | 38,322,066 | 9,580,516 | 3,411,555,430 |
 
 ## STM32H743ZIT6
 
@@ -48,6 +50,7 @@
 | [2026-12-19T18:53:08Z](../tests/hardware/results/h743zi-soak-hour2.json) | 7,212 | 7,215,893 | 2,405,297 | 2,644,313,401 |
 | [2026-12-19T19:53:13Z](../tests/hardware/results/h743zi-soak-hour3.json) | 10,817 | 10,823,225 | 3,607,741 | 1,818,396,321 |
 | [2026-12-19T20:53:14Z](../tests/hardware/results/h743zi-soak-hour4.json) | 14,418 | 14,425,235 | 4,808,411 | 987,361,250 |
+| [2026-12-20T03:31:39Z](../tests/hardware/results/h743zi-soak-hour10.json) | 38,323 | 38,340,392 | 12,780,130 | 2,510,933,361 |
 
 ## 复核方法与范围
 
