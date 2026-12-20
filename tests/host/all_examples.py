@@ -50,7 +50,7 @@ def main():
     for name in options.examples or sorted(templates):
         item = templates[name]
         # Do not silently lose coverage if an existing template stops working in QEMU.
-        assert item["requires_board"] == (name in ("f103_adc", "sd_read", "sd_fat")), name
+        assert item["requires_board"] == (name in ("f103_adc", "sd_read", "sd_fat", "stepped_io")), name
         for simulation in [False, True]:
             if simulation and item["requires_board"]:
                 run("test", ROOT / "examples" / name, error="SS512")

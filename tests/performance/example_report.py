@@ -12,7 +12,7 @@ ARCHIVE = ROOT / "tests/performance/results/examples.json"
 DOC = ROOT / "docs/EXAMPLE_RESULTS.md"
 RECHECK = ROOT / "tests/assurance/results/examples.json"
 SCOPE = {"driver","shell","dynamic","rust_dynamic","ipc","telemetry"}
-NEEDS_DEVICE = {"f103_adc", "sd_read", "sd_fat"}
+NEEDS_DEVICE = {"f103_adc", "sd_read", "sd_fat", "stepped_io"}
 EXPERIMENTAL = {"esp32c3", "esp32s3", "amp"}
 
 

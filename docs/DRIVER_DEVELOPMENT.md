@@ -7,9 +7,9 @@
 |实例|当前能力|约束|
 |---|---|---|
 |GPIOA–E|输入和 BSRR 原子置复位|显式声明的输入或推挽输出|
-|USART2|8N1 收发，TX DMA|PA2/PA3；DMA1 Stream6 Channel4，最多 64 字节|
-|SPI1|模式 0..3，8/16 位主机事务|PA4 低有效片选，1 MHz|
-|I2C1、I2C2|100 kHz，7 位地址单字节寄存器读写。独占单主机总线可选 `bus_clear=1`|分别为 PB6/7 和 PB10/11，需外部上拉|
+|USART2|8N1 收发，支持中断连续接收及 TX DMA|PA2/PA3，DMA1 Stream6 Channel4，单次最多 64 字节|
+|SPI1|模式 0..3，Standard 同步 8/16 位或单次片选 1..64 字节分步事务|PA4 低有效片选，1 MHz|
+|I2C1、I2C2|100 kHz，7 位地址，每方向 0..64 字节组合事务。Standard 同步单字节独占单主机总线可选 `bus_clear=1`|分别为 PB6/7 和 PB10/11，需外部上拉|
 |CAN1|标准数据帧，4 字节，500 kbit/s|默认静默回环，非 FD。接收只取 FIFO0 头部匹配的 ID|
 |TIM2|1 MHz 计数，CH1 PWM|period_us 为重装周期。外部输出需声明 PA0，[内部比较模式](TIMER_CONTROL.md) 禁止配置输出引脚|
 |ADC1 / DAC|单次 12 位 ADC、DAC 通道 1|模拟引脚按数据库约束|
@@ -17,6 +17,8 @@
 |SDIO|400 kHz 有限识别命令，或 200 kHz [只读单块](SD_READ.md)|复位时 PLL 未占用。需外接卡座和上拉，实卡未测|
 
 外设访问由已生成的 SS_DEVICE_ 常量和 Rust HANDLE_ 句柄标识。first 与 last 为含端点范围。串口和计时器使用 0，SPI 为片选号，GPIO 为端口内引脚号，I2C 为裸 7 位地址，CAN 为标准 ID，ADC、PWM 和 DAC 为通道号。Flash 必须覆盖整个读取长度。管理、配置和复位权限需要独占。同一设备的非阻塞调用在单核异常临界区内串行化。读写和配置权分开，普通应用没有直接重设外设的 API。
+
+分步 SPI、I²C 和中断接收的 C/Rust 接口、适用芯片、时间影响、复位与隔离规则见[事务契约](STEPPED_IO.md)。
 
 ## 外部器件
 

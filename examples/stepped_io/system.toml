@@ -1,0 +1,30 @@
+version = 1
+name = "stepped_io"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+
+[build]
+lean = true
+opt = "s"
+lto = false
+
+[[apps]]
+name = "sensors"
+sources = ["flash.c", "console.rs"]
+threads = [
+    { entry = "Flash_Run", priority = 3, stack_bytes = 2048 },
+    { entry = "Console_Run", priority = 5, stack_bytes = 4096 }
+]
+ipc = [
+    { name = "request", kind = "Queue", capacity = 1 },
+    { name = "reply", kind = "Queue", capacity = 1 }
+]
+permissions = [
+    { device = "SPI1", rights = ["read", "write"], first = 0, last = 0, exclusive = true },
+    { device = "I2C1", rights = ["read", "write"], first = 72, last = 72, exclusive = true },
+    { device = "I2C2", rights = ["read", "write"], first = 72, last = 72, exclusive = true },
+    { device = "USART2", rights = ["read", "write", "dma"], first = 0, last = 0, exclusive = true }
+]

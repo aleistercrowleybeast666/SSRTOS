@@ -2,6 +2,8 @@
 
 已审阅的应用私有函数可以列入 `sources`。社区驱动优先使用下文的受控注册包，平坦 Standard 不适合混合信任代码。需要在多个项目中复用时，提供 [driver.toml 清单](../examples/driver/driver.toml) 和源文件。注册后可以移除清单。构建、编辑和复核以 `hardware.toml` 和 `system.toml` 为准。所有路径相对于工程，使用 `/`。
 
+分步控制器使用 `spi_start` 或 `i2c_start` 包接口，均按组合传输推导读写授权。中断连续接收通过 `uart_read_try` 请求独占读。轮询与撤销绑定原线程，不额外授予设备访问权。旧同步 SPI 和 I²C 包与所选分步控制器不兼容。见[分步总线](STEPPED_IO.md)。
+
 ## 先试现成的工程
 
 ```powershell
