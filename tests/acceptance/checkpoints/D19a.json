@@ -1,0 +1,3367 @@
+{
+  "runs": {
+    "f407ve-blocks": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 22369,
+        "ram": 25472,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "bytes_per_block": 64,
+        "ccr": "0x200",
+        "cfsr": 0,
+        "checked_addresses": true,
+        "cpuid": "410fc241",
+        "delta": {
+          "returned_blocks": 1833,
+          "rounds": 611,
+          "ticks": 1833
+        },
+        "elf": "a0c9ddb6a84e9dde3cbcbe07f0aa27313c4eb9fb1c7753206585ddea78d95020",
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "generation_checks": true,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 1.82,
+        "languages": [
+          "C",
+          "Rust"
+        ],
+        "matched_elf": true,
+        "model": "STM32F407VET6",
+        "mpu": true,
+        "observed_utc": "2026-12-20T19:53:16Z",
+        "private_pool_bytes": 208,
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "returned_blocks": 2964,
+            "rounds": 988,
+            "ticks": 2964
+          },
+          {
+            "returned_blocks": 4797,
+            "rounds": 1599,
+            "ticks": 4797
+          }
+        ],
+        "status_address": "0x2001e0d0",
+        "systick_load": 15999,
+        "test": "bench_blocks",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "dbe1e556caa1265907e65a89931455fb9336fa0d936fab7ba75c8a5240b3ebe2",
+        "cpuid": "410fc241",
+        "elf": "a0c9ddb6a84e9dde3cbcbe07f0aa27313c4eb9fb1c7753206585ddea78d95020",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T19:53:09Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            17137
+          ],
+          [
+            "0x80042f8",
+            640
+          ],
+          [
+            "0x801c000",
+            4620
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "00aba58e295b34961fdee4f9b0ef1bc4ac3ecacb73871dfd34ae460307ea7e4b",
+        "inputs": "c756caf090d853df13a55ecd85f897f12a652a70322d6c080163af01ea26be0b",
+        "kernel": "1bd844ce4b99e8883dbf178804875aea3244b8817af5ca5d7d6e5bea9c175fce",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-boot": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 5728,
+        "ram": 5544,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "rounds": 367,
+          "ticks": 1835,
+          "work": 367
+        },
+        "elf": "248efdfaaca1ff0bde9c49cdb45d071b86233594f8cbfd3759e7c0a18d4542bb",
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 1.82,
+        "matched_elf": true,
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T19:53:24Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 553,
+            "ticks": 2765,
+            "work": 553
+          },
+          {
+            "rounds": 920,
+            "ticks": 4600,
+            "work": 920
+          }
+        ],
+        "status_address": "0x20000088",
+        "systick_load": 15999,
+        "test": "bench_boot",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "af03960d5689a273329366305647111d3c2ab3af85e29361571da59683bdab31",
+        "cpuid": "410fc241",
+        "elf": "248efdfaaca1ff0bde9c49cdb45d071b86233594f8cbfd3759e7c0a18d4542bb",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T19:53:18Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            5616
+          ],
+          [
+            "0x80015f0",
+            136
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "e2a479d377687765a1b35ad116b45bdb40982e61567895977b40dfea08c118f0",
+        "inputs": "c78c5f70d12b66d6165e33b3c36bf00a767feaae5ac1ae85ceb4d18d37ef84a0",
+        "kernel": "6c4cb3873b61d085c23c9058aa9c7ca98b9a77dac0fd42ce8413f83016656ee7",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-control_loop": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 19617,
+        "ram": 28696,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "observation": {
+        "apps": {
+          "control": "81abfff6a1b1b69a98cfff28794656cfa181c42fa6ba93475983933ad6ced671",
+          "plant": "047fa11480d997936f2bb5b1568288a32b4fe51536c512f00fcf988649ce097b"
+        },
+        "board": "STM32F407VET6@SWD-HSI",
+        "cfsr": 0,
+        "controller": {
+          "checksum": 4213813088,
+          "command": 1146,
+          "complete": 2,
+          "integral": 12448,
+          "limited": 290,
+          "rounds": 3056,
+          "sample": 1229,
+          "sample_tick": 6110
+        },
+        "count": 64,
+        "cpuid": "410fc241",
+        "cycles_per_tick": 8000,
+        "dispatches_per_job": 1,
+        "elf": "a6deb2130711c37118c1e2253df562fe523ba11ab362c88be434f9116b3a2f1b",
+        "flash_kib_observed": 512,
+        "flash_programmed": 19617,
+        "format": "SSJ1",
+        "frames": 32,
+        "frequency_hz": 16000000,
+        "frequency_measured": false,
+        "grouped": [
+          {
+            "completion_body": {
+              "count": 32,
+              "maximum": 119,
+              "median_low": 119,
+              "minimum": 119,
+              "p99": 119
+            },
+            "crossed_tick": 0,
+            "elapsed_cycles": {
+              "count": 32,
+              "maximum": 2264,
+              "median_low": 2264,
+              "minimum": 1464,
+              "p99": 2264
+            },
+            "first_elapsed": 1464,
+            "jobs": 32,
+            "largest_syscall_body": {
+              "count": 32,
+              "maximum": 651,
+              "median_low": 651,
+              "minimum": 624,
+              "p99": 651
+            },
+            "later_elapsed": {
+              "count": 31,
+              "maximum": 2264,
+              "median_low": 2264,
+              "minimum": 2264,
+              "p99": 2264
+            },
+            "one_dispatch_same_tick": {
+              "count": 32,
+              "maximum": 2264,
+              "median_low": 2264,
+              "minimum": 1464,
+              "p99": 2264
+            },
+            "redispatched": 0,
+            "syscall_bodies": {
+              "count": 32,
+              "maximum": 1164,
+              "median_low": 1164,
+              "minimum": 743,
+              "p99": 1164
+            },
+            "thread": 0,
+            "to_completion_entry": {
+              "count": 32,
+              "maximum": 2145,
+              "median_low": 2145,
+              "minimum": 1345,
+              "p99": 2145
+            }
+          },
+          {
+            "completion_body": {
+              "count": 32,
+              "maximum": 119,
+              "median_low": 119,
+              "minimum": 119,
+              "p99": 119
+            },
+            "crossed_tick": 0,
+            "elapsed_cycles": {
+              "count": 32,
+              "maximum": 2719,
+              "median_low": 2715,
+              "minimum": 2701,
+              "p99": 2719
+            },
+            "first_elapsed": 2701,
+            "jobs": 32,
+            "largest_syscall_body": {
+              "count": 32,
+              "maximum": 651,
+              "median_low": 651,
+              "minimum": 626,
+              "p99": 651
+            },
+            "later_elapsed": {
+              "count": 31,
+              "maximum": 2719,
+              "median_low": 2715,
+              "minimum": 2715,
+              "p99": 2719
+            },
+            "one_dispatch_same_tick": {
+              "count": 32,
+              "maximum": 2719,
+              "median_low": 2715,
+              "minimum": 2701,
+              "p99": 2719
+            },
+            "redispatched": 0,
+            "syscall_bodies": {
+              "count": 32,
+              "maximum": 1215,
+              "median_low": 1215,
+              "minimum": 1190,
+              "p99": 1215
+            },
+            "thread": 1,
+            "to_completion_entry": {
+              "count": 32,
+              "maximum": 2600,
+              "median_low": 2596,
+              "minimum": 2582,
+              "p99": 2600
+            }
+          }
+        ],
+        "halted_for_sampling": true,
+        "header_hex": "53534a3101000000010000000024f400401f0000020000004000000000000000",
+        "hsi_field": true,
+        "idcode": "10076413",
+        "includes_preemption": true,
+        "matched_elf": true,
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T19:53:32Z",
+        "period_ticks": 2,
+        "physical_wcet_proven": false,
+        "ram_reserved": 28696,
+        "raw_sha256": "f4ad7f725f44e05a89d35559468d6bf57e6a119ff93dd685cba33b1b6c82f3d5",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "rows_hex": [
+          "000000000000000000000000225a5145635f5145da5f51450100000002000000e70200007002000028400000",
+          "010000000100000001000000b27e5145c88851453f8951450100000004000000a60400007202000029286b40",
+          "000000000200000002000000ca9d51452ba65145a2a6514501000000030000008c0400008b02000029284000",
+          "01000000030000000300000032bd51455ac75145d1c751450100000004000000bf0400008b02000029286b40",
+          "0000000004000000040000004adc5145abe4514522e5514501000000030000008c0400008b02000029284000",
+          "010000000500000005000000b2fb5145da055245510652450100000004000000bf0400008b02000029286b40",
+          "000000000600000006000000ca1a52452b235245a223524501000000030000008c0400008b02000029284000",
+          "010000000700000007000000323a52455a445245d14452450100000004000000bf0400008b02000029286b40",
+          "0000000008000000080000004a595245ab6152452262524501000000030000008c0400008b02000029284000",
+          "010000000900000009000000b2785245da825245518352450100000004000000bf0400008b02000029286b40",
+          "000000000a0000000a000000ca9752452ba05245a2a0524501000000030000008c0400008b02000029284000",
+          "010000000b0000000b00000032b7524556c15245cdc152450100000004000000bf0400008b02000029286b40",
+          "000000000c0000000c0000004ad65245abde524522df524501000000030000008c0400008b02000029284000",
+          "010000000d0000000d000000b2f55245d6ff52454d0053450100000004000000bf0400008b02000029286b40",
+          "000000000e0000000e000000ca1453452b1d5345a21d534501000000030000008c0400008b02000029284000",
+          "010000000f0000000f00000032345345563e5345cd3e53450100000004000000bf0400008b02000029286b40",
+          "0000000010000000100000004a535345ab5b5345225c534501000000030000008c0400008b02000029284000",
+          "010000001100000011000000b2725345d67c53454d7d53450100000004000000bf0400008b02000029286b40",
+          "000000001200000012000000ca9153452b9a5345a29a534501000000030000008c0400008b02000029284000",
+          "01000000130000001300000032b1534556bb5345cdbb53450100000004000000bf0400008b02000029286b40",
+          "0000000014000000140000004ad05345abd8534522d9534501000000030000008c0400008b02000029284000",
+          "010000001500000015000000b2ef5345d6f953454dfa53450100000004000000bf0400008b02000029286b40",
+          "000000001600000016000000ca0e54452b175445a217544501000000030000008c0400008b02000029284000",
+          "010000001700000017000000322e544556385445cd3854450100000004000000bf0400008b02000029286b40",
+          "0000000018000000180000004a4d5445ab5554452256544501000000030000008c0400008b02000029284000",
+          "010000001900000019000000b26c5445d67654454d7754450100000004000000bf0400008b02000029286b40",
+          "000000001a0000001a000000ca8b54452b945445a294544501000000030000008c0400008b02000029284000",
+          "010000001b0000001b00000032ab544556b55445cdb554450100000004000000bf0400008b02000029286b40",
+          "000000001c0000001c0000004aca5445abd2544522d3544501000000030000008c0400008b02000029284000",
+          "010000001d0000001d000000b2e95445d6f354454df454450100000004000000bf0400008b02000029286b40",
+          "000000001e0000001e000000ca0855452b115545a211554501000000030000008c0400008b02000029284000",
+          "010000001f0000001f0000003228554556325545cd3255450100000004000000bf0400008b02000029286b40",
+          "0000000020000000200000004a475545ab4f55452250554501000000030000008c0400008b02000029284000",
+          "010000002100000021000000b2665545d67055454d7155450100000004000000bf0400008b02000029286b40",
+          "000000002200000022000000ca8555452b8e5545a28e554501000000030000008c0400008b02000029284000",
+          "01000000230000002300000032a5554556af5545cdaf55450100000004000000bf0400008b02000029286b40",
+          "0000000024000000240000004ac45545abcc554522cd554501000000030000008c0400008b02000029284000",
+          "010000002500000025000000b2e35545d6ed55454dee55450100000004000000bf0400008b02000029286b40",
+          "000000002600000026000000ca0256452b0b5645a20b564501000000030000008c0400008b02000029284000",
+          "01000000270000002700000032225645562c5645cd2c56450100000004000000bf0400008b02000029286b40",
+          "0000000028000000280000004a415645ab495645224a564501000000030000008c0400008b02000029284000",
+          "010000002900000029000000b2605645d66a56454d6b56450100000004000000bf0400008b02000029286b40",
+          "000000002a0000002a000000ca7f56452b885645a288564501000000030000008c0400008b02000029284000",
+          "010000002b0000002b000000329f564556a95645cda956450100000004000000bf0400008b02000029286b40",
+          "000000002c0000002c0000004abe5645abc6564522c7564501000000030000008c0400008b02000029284000",
+          "010000002d0000002d000000b2dd5645d6e756454de856450100000004000000bf0400008b02000029286b40",
+          "000000002e0000002e000000cafc56452b055745a205574501000000030000008c0400008b02000029284000",
+          "010000002f0000002f000000321c574556265745cd2657450100000004000000bf0400008b02000029286b40",
+          "0000000030000000300000004a3b5745ab4357452244574501000000030000008c0400008b02000029284000",
+          "010000003100000031000000b25a5745d66457454d6557450100000004000000bf0400008b02000029286b40",
+          "000000003200000032000000ca7957452b825745a282574501000000030000008c0400008b02000029284000",
+          "0100000033000000330000003299574556a35745cda357450100000004000000bf0400008b02000029286b40",
+          "0000000034000000340000004ab85745abc0574522c1574501000000030000008c0400008b02000029284000",
+          "010000003500000035000000b2d75745d6e157454de257450100000004000000bf0400008b02000029286b40",
+          "000000003600000036000000caf657452bff5745a2ff574501000000030000008c0400008b02000029284000",
+          "0100000037000000370000003216584556205845cd2058450100000004000000bf0400008b02000029286b40",
+          "0000000038000000380000004a355845ab3d5845223e584501000000030000008c0400008b02000029284000",
+          "010000003900000039000000b2545845d65e58454d5f58450100000004000000bf0400008b02000029286b40",
+          "000000003a0000003a000000ca7358452b7c5845a27c584501000000030000008c0400008b02000029284000",
+          "010000003b0000003b00000032935845569d5845cd9d58450100000004000000bf0400008b02000029286b40",
+          "000000003c0000003c0000004ab25845abba584522bb584501000000030000008c0400008b02000029284000",
+          "010000003d0000003d000000b2d15845d6db58454ddc58450100000004000000bf0400008b02000029286b40",
+          "000000003e0000003e000000caf058452bf95845a2f9584501000000030000008c0400008b02000029284000",
+          "010000003f0000003f00000032105945561a5945cd1a59450100000004000000bf0400008b02000029286b40"
+        ],
+        "sample_to_completion": {
+          "count": 32,
+          "maximum": 12061,
+          "median_low": 10755,
+          "minimum": 10755,
+          "p99": 12061
+        },
+        "simulated": false,
+        "state_hex": "0000000000000000f00b0000cd0400007a040000a030000060af29fb22010000de170000f00b0000ef0b0000d90400007b0400006d310000930ae2fa22010000dc170000ef0b0000",
+        "state_sha256": "bb1c3630eb91b67aff4681a6fc50c0decae23a35f1910c952bbbd4d3f6b5e1f9",
+        "systick_load": 7999,
+        "test": "bench_control_loop",
+        "threads": 2,
+        "tick_hz": 2000,
+        "trace_reserved": 2936,
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "de6410ba9c26483876428dbfa029b7e85d1c90834f8330d5e7a381d25aef6ef4",
+        "cpuid": "410fc241",
+        "elf": "a6deb2130711c37118c1e2253df562fe523ba11ab362c88be434f9116b3a2f1b",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T19:53:28Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            17897
+          ],
+          [
+            "0x80045f0",
+            928
+          ],
+          [
+            "0x801e000",
+            4440
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "9c3507207d862146326a57007fc90294dae1643ab7edaa0e4499c197495bfe05",
+        "inputs": "f75bef0987112c9587ab1f27e88c8564c467964636d24daf579f85c3d6d66ca8",
+        "kernel": "4198b0c5bcf0c9990283ebde3e9417a06ebf638fd5dcd30f819c4dc159c88752",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-core": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 9936,
+        "ram": 8712,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "rounds": 610,
+          "ticks": 1830,
+          "work": 754570
+        },
+        "elf": "81b790353492ff61d2e0519c0d0e37bc3d79a478c0a434802e08453a0b4d1058",
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 1.82,
+        "matched_elf": true,
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T19:53:40Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 1073,
+            "ticks": 3221,
+            "work": 1328531
+          },
+          {
+            "rounds": 1683,
+            "ticks": 5051,
+            "work": 2083101
+          }
+        ],
+        "status_address": "0x200000e8",
+        "systick_load": 15999,
+        "test": "bench_core",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "c3dd234df12ee700923ba09afadb436db7d577488c0f5a03f498e905e2981d09",
+        "cpuid": "410fc241",
+        "elf": "81b790353492ff61d2e0519c0d0e37bc3d79a478c0a434802e08453a0b4d1058",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T19:53:35Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            9740
+          ],
+          [
+            "0x8002610",
+            220
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "1a0fd0a644408fdbc1f5adee9ebb0ab65e143c0905b335a487ef54596bc32e8d",
+        "inputs": "64d57a9cf2f5e30caf3cd6d40260466f548cd525b0e1b46543cca29b32143807",
+        "kernel": "a99636b6a6f540bdeb46ef046eeadea5ef31536590199c09594899568877f710",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-blocks": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 22449,
+        "ram": 25472,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "bytes_per_block": 64,
+        "ccr": "0x200",
+        "cfsr": 0,
+        "checked_addresses": true,
+        "cpuid": "410fc241",
+        "delta": {
+          "returned_blocks": 1377,
+          "rounds": 459,
+          "ticks": 1836
+        },
+        "elf": "52d4f2d361aa9de6f105fdf12c5e85efbce37ee3f143e7b005d0491d962f566f",
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "generation_checks": true,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 1.82,
+        "languages": [
+          "C",
+          "Rust"
+        ],
+        "matched_elf": true,
+        "model": "STM32G474RCT6",
+        "mpu": true,
+        "observed_utc": "2026-12-20T19:53:50Z",
+        "private_pool_bytes": 208,
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "returned_blocks": 2238,
+            "rounds": 746,
+            "ticks": 2984
+          },
+          {
+            "returned_blocks": 3615,
+            "rounds": 1205,
+            "ticks": 4820
+          }
+        ],
+        "status_address": "0x200160d0",
+        "systick_load": 15999,
+        "test": "bench_blocks",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "3a7d6c598ceabeaed6405aa8163ff3b68193a0fb2edca904e548692b9a31abcb",
+        "cpuid": "410fc241",
+        "elf": "52d4f2d361aa9de6f105fdf12c5e85efbce37ee3f143e7b005d0491d962f566f",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T19:53:44Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            17201
+          ],
+          [
+            "0x8004338",
+            640
+          ],
+          [
+            "0x801c000",
+            4620
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "f71c1e1c716c3a67fe61dbfcd0e99d7d4e9271a7d78c832667a0a6c50ff55ace",
+        "inputs": "b8f63e54d22af12a459641156e950ef0fa2751f255f4caa30e7e45dcd517cec8",
+        "kernel": "cd292e1e02771d0f9cfb8959efc0afd2c1081973c5e2e84baa4558d6c72f9952",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-boot": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 5808,
+        "ram": 5544,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "rounds": 367,
+          "ticks": 1835,
+          "work": 367
+        },
+        "elf": "80db8a25af72a75cbf0dcf1dbc6349fcc8c36e7fb7753aea38f1beef31075b98",
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 1.82,
+        "matched_elf": true,
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T19:53:57Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 549,
+            "ticks": 2745,
+            "work": 549
+          },
+          {
+            "rounds": 916,
+            "ticks": 4580,
+            "work": 916
+          }
+        ],
+        "status_address": "0x20000088",
+        "systick_load": 15999,
+        "test": "bench_boot",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "5f55b5f9278ecd52048cbcfa05d8fba46fd6d911e6efcf87f2253eba88295715",
+        "cpuid": "410fc241",
+        "elf": "80db8a25af72a75cbf0dcf1dbc6349fcc8c36e7fb7753aea38f1beef31075b98",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T19:53:52Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            5680
+          ],
+          [
+            "0x8001630",
+            136
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "62d8841f3b66fdd5d7b122cec15047c77a69f66c5198a343913d33d166350203",
+        "inputs": "7a506e10602f3c76f38d28b76669c327c55b1197f3492f6216d09b3e61eb37d7",
+        "kernel": "6a9ba788bdf9ef262568694791a6c25b490ee7ec9f7fa4f959f0213cebea7509",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-control_loop": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 19697,
+        "ram": 28696,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "observation": {
+        "apps": {
+          "control": "b3c0a145ab5dc61a0ed035823324a898d3aa59648c48735556189555f5b27d38",
+          "plant": "afc852183429894d2e99dc1ca4215ba5dfeb8609fece96a6211e6706292f002f"
+        },
+        "board": "STM32G474RCT6@SWD-HSI",
+        "cfsr": 0,
+        "controller": {
+          "checksum": 3091686750,
+          "command": 520,
+          "complete": 2,
+          "integral": 16034,
+          "limited": 326,
+          "rounds": 3429,
+          "sample": 1766,
+          "sample_tick": 6856
+        },
+        "count": 64,
+        "cpuid": "410fc241",
+        "cycles_per_tick": 8000,
+        "dispatches_per_job": 1,
+        "elf": "d5fa51c5f8604416d486fa567638e4eda6af8b7a2cdb52b1eecc3e3d813c4d9b",
+        "flash_kib_observed": 512,
+        "flash_programmed": 19697,
+        "format": "SSJ1",
+        "frames": 32,
+        "frequency_hz": 16000000,
+        "frequency_measured": false,
+        "grouped": [
+          {
+            "completion_body": {
+              "count": 32,
+              "maximum": 138,
+              "median_low": 138,
+              "minimum": 138,
+              "p99": 138
+            },
+            "crossed_tick": 0,
+            "elapsed_cycles": {
+              "count": 32,
+              "maximum": 2576,
+              "median_low": 2576,
+              "minimum": 1657,
+              "p99": 2576
+            },
+            "first_elapsed": 1657,
+            "jobs": 32,
+            "largest_syscall_body": {
+              "count": 32,
+              "maximum": 730,
+              "median_low": 730,
+              "minimum": 704,
+              "p99": 730
+            },
+            "later_elapsed": {
+              "count": 31,
+              "maximum": 2576,
+              "median_low": 2576,
+              "minimum": 2576,
+              "p99": 2576
+            },
+            "one_dispatch_same_tick": {
+              "count": 32,
+              "maximum": 2576,
+              "median_low": 2576,
+              "minimum": 1657,
+              "p99": 2576
+            },
+            "redispatched": 0,
+            "syscall_bodies": {
+              "count": 32,
+              "maximum": 1331,
+              "median_low": 1331,
+              "minimum": 842,
+              "p99": 1331
+            },
+            "thread": 0,
+            "to_completion_entry": {
+              "count": 32,
+              "maximum": 2438,
+              "median_low": 2438,
+              "minimum": 1519,
+              "p99": 2438
+            }
+          },
+          {
+            "completion_body": {
+              "count": 32,
+              "maximum": 138,
+              "median_low": 138,
+              "minimum": 138,
+              "p99": 138
+            },
+            "crossed_tick": 0,
+            "elapsed_cycles": {
+              "count": 32,
+              "maximum": 3082,
+              "median_low": 3076,
+              "minimum": 3058,
+              "p99": 3082
+            },
+            "first_elapsed": 3058,
+            "jobs": 32,
+            "largest_syscall_body": {
+              "count": 32,
+              "maximum": 729,
+              "median_low": 729,
+              "minimum": 703,
+              "p99": 729
+            },
+            "later_elapsed": {
+              "count": 31,
+              "maximum": 3082,
+              "median_low": 3076,
+              "minimum": 3076,
+              "p99": 3082
+            },
+            "one_dispatch_same_tick": {
+              "count": 32,
+              "maximum": 3082,
+              "median_low": 3076,
+              "minimum": 3058,
+              "p99": 3082
+            },
+            "redispatched": 0,
+            "syscall_bodies": {
+              "count": 32,
+              "maximum": 1390,
+              "median_low": 1390,
+              "minimum": 1364,
+              "p99": 1390
+            },
+            "thread": 1,
+            "to_completion_entry": {
+              "count": 32,
+              "maximum": 2944,
+              "median_low": 2938,
+              "minimum": 2920,
+              "p99": 2944
+            }
+          }
+        ],
+        "halted_for_sampling": true,
+        "header_hex": "53534a3101000000010000000024f400401f0000020000004000000000000000",
+        "hsi_field": true,
+        "idcode": "20036469",
+        "includes_preemption": true,
+        "matched_elf": true,
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T19:54:05Z",
+        "period_ticks": 2,
+        "physical_wcet_proven": false,
+        "ram_reserved": 28696,
+        "raw_sha256": "27e23e57665002eb84a344a2724c3f5ebdcba137ba8d1edd679e2174d611fe5c",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "rows_hex": [
+          "0000000000000000000000005a180fcd491e0fcdd31e0fcd01000000020000004a030000c002000028400000",
+          "010000000100000001000000863d0fcdee480fcd78490fcd010000000400000054050000bf02000029286b40",
+          "0000000002000000020000009e5c0fcd24660fcdae660fcd010000000300000033050000da02000029284000",
+          "010000000300000003000000037c0fcd83870fcd0d880fcd01000000040000006e050000d902000029286b40",
+          "0000000004000000040000001e9b0fcda4a40fcd2ea50fcd010000000300000033050000da02000029284000",
+          "01000000050000000500000083ba0fcd03c60fcd8dc60fcd01000000040000006e050000d902000029286b40",
+          "0000000006000000060000009ed90fcd24e30fcdaee30fcd010000000300000033050000da02000029284000",
+          "01000000070000000700000003f90fcd830410cd0d0510cd01000000040000006e050000d902000029286b40",
+          "0000000008000000080000001e1810cda42110cd2e2210cd010000000300000033050000da02000029284000",
+          "010000000900000009000000833710cd034310cd8d4310cd01000000040000006e050000d902000029286b40",
+          "000000000a0000000a0000009e5610cd246010cdae6010cd010000000300000033050000da02000029284000",
+          "010000000b0000000b000000037610cd7d8110cd078210cd01000000040000006e050000d902000029286b40",
+          "000000000c0000000c0000001e9510cda49e10cd2e9f10cd010000000300000033050000da02000029284000",
+          "010000000d0000000d00000083b410cdfdbf10cd87c010cd01000000040000006e050000d902000029286b40",
+          "000000000e0000000e0000009ed310cd24dd10cdaedd10cd010000000300000033050000da02000029284000",
+          "010000000f0000000f00000003f310cd7dfe10cd07ff10cd01000000040000006e050000d902000029286b40",
+          "0000000010000000100000001e1211cda41b11cd2e1c11cd010000000300000033050000da02000029284000",
+          "010000001100000011000000833111cdfd3c11cd873d11cd01000000040000006e050000d902000029286b40",
+          "0000000012000000120000009e5011cd245a11cdae5a11cd010000000300000033050000da02000029284000",
+          "010000001300000013000000037011cd7d7b11cd077c11cd01000000040000006e050000d902000029286b40",
+          "0000000014000000140000001e8f11cda49811cd2e9911cd010000000300000033050000da02000029284000",
+          "01000000150000001500000083ae11cdfdb911cd87ba11cd01000000040000006e050000d902000029286b40",
+          "0000000016000000160000009ecd11cd24d711cdaed711cd010000000300000033050000da02000029284000",
+          "01000000170000001700000003ed11cd7df811cd07f911cd01000000040000006e050000d902000029286b40",
+          "0000000018000000180000001e0c12cda41512cd2e1612cd010000000300000033050000da02000029284000",
+          "010000001900000019000000832b12cdfd3612cd873712cd01000000040000006e050000d902000029286b40",
+          "000000001a0000001a0000009e4a12cd245412cdae5412cd010000000300000033050000da02000029284000",
+          "010000001b0000001b000000036a12cd7d7512cd077612cd01000000040000006e050000d902000029286b40",
+          "000000001c0000001c0000001e8912cda49212cd2e9312cd010000000300000033050000da02000029284000",
+          "010000001d0000001d00000083a812cdfdb312cd87b412cd01000000040000006e050000d902000029286b40",
+          "000000001e0000001e0000009ec712cd24d112cdaed112cd010000000300000033050000da02000029284000",
+          "010000001f0000001f00000003e712cd7df212cd07f312cd01000000040000006e050000d902000029286b40",
+          "0000000020000000200000001e0613cda40f13cd2e1013cd010000000300000033050000da02000029284000",
+          "010000002100000021000000832513cdfd3013cd873113cd01000000040000006e050000d902000029286b40",
+          "0000000022000000220000009e4413cd244e13cdae4e13cd010000000300000033050000da02000029284000",
+          "010000002300000023000000036413cd7d6f13cd077013cd01000000040000006e050000d902000029286b40",
+          "0000000024000000240000001e8313cda48c13cd2e8d13cd010000000300000033050000da02000029284000",
+          "01000000250000002500000083a213cdfdad13cd87ae13cd01000000040000006e050000d902000029286b40",
+          "0000000026000000260000009ec113cd24cb13cdaecb13cd010000000300000033050000da02000029284000",
+          "01000000270000002700000003e113cd7dec13cd07ed13cd01000000040000006e050000d902000029286b40",
+          "0000000028000000280000001e0014cda40914cd2e0a14cd010000000300000033050000da02000029284000",
+          "010000002900000029000000831f14cdfd2a14cd872b14cd01000000040000006e050000d902000029286b40",
+          "000000002a0000002a0000009e3e14cd244814cdae4814cd010000000300000033050000da02000029284000",
+          "010000002b0000002b000000035e14cd7d6914cd076a14cd01000000040000006e050000d902000029286b40",
+          "000000002c0000002c0000001e7d14cda48614cd2e8714cd010000000300000033050000da02000029284000",
+          "010000002d0000002d000000839c14cdfda714cd87a814cd01000000040000006e050000d902000029286b40",
+          "000000002e0000002e0000009ebb14cd24c514cdaec514cd010000000300000033050000da02000029284000",
+          "010000002f0000002f00000003db14cd7de614cd07e714cd01000000040000006e050000d902000029286b40",
+          "0000000030000000300000001efa14cda40315cd2e0415cd010000000300000033050000da02000029284000",
+          "010000003100000031000000831915cdfd2415cd872515cd01000000040000006e050000d902000029286b40",
+          "0000000032000000320000009e3815cd244215cdae4215cd010000000300000033050000da02000029284000",
+          "010000003300000033000000035815cd7d6315cd076415cd01000000040000006e050000d902000029286b40",
+          "0000000034000000340000001e7715cda48015cd2e8115cd010000000300000033050000da02000029284000",
+          "010000003500000035000000839615cdfda115cd87a215cd01000000040000006e050000d902000029286b40",
+          "0000000036000000360000009eb515cd24bf15cdaebf15cd010000000300000033050000da02000029284000",
+          "01000000370000003700000003d515cd7de015cd07e115cd01000000040000006e050000d902000029286b40",
+          "0000000038000000380000001ef415cda4fd15cd2efe15cd010000000300000033050000da02000029284000",
+          "010000003900000039000000831316cdfd1e16cd871f16cd01000000040000006e050000d902000029286b40",
+          "000000003a0000003a0000009e3216cd243c16cdae3c16cd010000000300000033050000da02000029284000",
+          "010000003b0000003b000000035216cd7d5d16cd075e16cd01000000040000006e050000d902000029286b40",
+          "000000003c0000003c0000001e7116cda47a16cd2e7b16cd010000000300000033050000da02000029284000",
+          "010000003d0000003d000000839016cdfd9b16cd879c16cd01000000040000006e050000d902000029286b40",
+          "000000003e0000003e0000009eaf16cd24b916cdaeb916cd010000000300000033050000da02000029284000",
+          "010000003f0000003f00000003cf16cd7dda16cd07db16cd01000000040000006e050000d902000029286b40"
+        ],
+        "sample_to_completion": {
+          "count": 32,
+          "maximum": 12574,
+          "median_low": 11113,
+          "minimum": 11113,
+          "p99": 12574
+        },
+        "simulated": false,
+        "state_hex": "0000000000000000640d0000cd070000970000008841000078de26b846010000c61a0000640d0000650d0000e606000008020000a23e00005e6547b846010000c81a0000650d0000",
+        "state_sha256": "b790d1c6a9d1ed68691c3249012f6e99c21b8ed3f2e13e8718cf35ec9c326605",
+        "systick_load": 7999,
+        "test": "bench_control_loop",
+        "threads": 2,
+        "tick_hz": 2000,
+        "trace_reserved": 2936,
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "4d6b3f7765b8b52b14b40037e7fb44ce9d1e6b9707e394f40a2e2834712e57a7",
+        "cpuid": "410fc241",
+        "elf": "d5fa51c5f8604416d486fa567638e4eda6af8b7a2cdb52b1eecc3e3d813c4d9b",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T19:54:01Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            17961
+          ],
+          [
+            "0x8004630",
+            928
+          ],
+          [
+            "0x801e000",
+            4440
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "79de2907450994cced9dc55677e2199c6756305e8cfcf4320a0e1db9e90e678a",
+        "inputs": "0ee87e2845972704ef6064626432b5923f708e9fe1736e9747ed440e18f666e3",
+        "kernel": "4c5771a78e6903e06da500e1d842eaa417bf947b3a96e3fb1cf1d03dc306962f",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-core": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 10016,
+        "ram": 8712,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "rounds": 455,
+          "ticks": 1820,
+          "work": 814904
+        },
+        "elf": "c482737280a88ec4f2a4dbfd332c35309d3b51a2f7dc5bd437aff84b5253135c",
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 1.82,
+        "matched_elf": true,
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T19:54:13Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 735,
+            "ticks": 2942,
+            "work": 1317577
+          },
+          {
+            "rounds": 1190,
+            "ticks": 4762,
+            "work": 2132481
+          }
+        ],
+        "status_address": "0x200000e8",
+        "systick_load": 15999,
+        "test": "bench_core",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "47dc50874becfd2cd9f164f463658fc1e706ac60a60c5fb636b817e25169390b",
+        "cpuid": "410fc241",
+        "elf": "c482737280a88ec4f2a4dbfd332c35309d3b51a2f7dc5bd437aff84b5253135c",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T19:54:07Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            9804
+          ],
+          [
+            "0x8002650",
+            220
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "899d87a0e26850922536afdf9bab76bab2f8022af63a7be199c05fa793004eb3",
+        "inputs": "f7e1fedaddb45754e6334810af14f79c937a890ee5b527eb5c71b66db9338db4",
+        "kernel": "28cf4e2bbdcca2a57a8e563f0e839745794f00f2cae762d558df8f3af792172c",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-blocks": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 22889,
+        "ram": 25472,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "bytes_per_block": 64,
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "checked_addresses": true,
+        "coherent_samples": [
+          13,
+          14
+        ],
+        "cpuid": "411fc271",
+        "delta": {
+          "returned_blocks": 2937,
+          "rounds": 979,
+          "ticks": 1958
+        },
+        "elf": "76ddb23ae870be8f4fb1f76a09c48d6d9310bae51a7d94bc649ce72347100cfb",
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "generation_checks": true,
+        "halted_before_sampling": false,
+        "halted_for_snapshots": false,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "interval_s": 1.82,
+        "languages": [
+          "C",
+          "Rust"
+        ],
+        "matched_elf": true,
+        "model": "STM32H743ZIT6",
+        "mpu": true,
+        "observed_utc": "2026-12-20T19:53:34Z",
+        "private_pool_bytes": 208,
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "returned_blocks": 7140,
+            "rounds": 2380,
+            "ticks": 4760
+          },
+          {
+            "returned_blocks": 10077,
+            "rounds": 3359,
+            "ticks": 6718
+          }
+        ],
+        "status_address": "0x2407e0d0",
+        "systick_load": 63999,
+        "test": "bench_blocks",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "408ad3bd4da04ad339a7ed569b5b27f4b64c5751783d710520565ffd88458a19",
+        "cpuid": "411fc271",
+        "elf": "76ddb23ae870be8f4fb1f76a09c48d6d9310bae51a7d94bc649ce72347100cfb",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T19:53:27Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            17617
+          ],
+          [
+            "0x80044d8",
+            640
+          ],
+          [
+            "0x801c000",
+            4644
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "6e3f1032db677a845a0500723e5b5208707216048070d7f732a1b20819554fc7",
+        "inputs": "5143e8891b565caf7d06d4652f4a45ce5ab75c0d788a8f179bdc3a14127983cd",
+        "kernel": "42432784ec8407aabab52b6bdc36fa01bb2cd88b522c4dc9c9764248609079ec",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-boot": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 6028,
+        "ram": 5544,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "coherent_samples": [
+          6,
+          6
+        ],
+        "cpuid": "411fc271",
+        "delta": {
+          "rounds": 371,
+          "ticks": 1855,
+          "work": 371
+        },
+        "elf": "68815f921aed5bc8cf877d5dd8984ad494c71e6fc8034c2818474bb23b836e2f",
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "halted_before_sampling": false,
+        "halted_for_snapshots": false,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "interval_s": 1.82,
+        "matched_elf": true,
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T19:53:43Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 673,
+            "ticks": 3365,
+            "work": 673
+          },
+          {
+            "rounds": 1044,
+            "ticks": 5220,
+            "work": 1044
+          }
+        ],
+        "status_address": "0x24000088",
+        "systick_load": 63999,
+        "test": "bench_boot",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "1dee89b0bd86036fdf15778e93924fe066bf089fc1bb83925232c32fb3f08b5d",
+        "cpuid": "411fc271",
+        "elf": "68815f921aed5bc8cf877d5dd8984ad494c71e6fc8034c2818474bb23b836e2f",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T19:53:37Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            5900
+          ],
+          [
+            "0x8001710",
+            136
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "b4acf6c178506d1b918b35f3020f9d01ede2392c8041510a42d904cdad91c32d",
+        "inputs": "9790255203885a5397a0a5230d1d869885e44418ad0c16d377482bf53a5445fd",
+        "kernel": "2f4b347d285618c32841f7944ea044627b958187c12405403e1277f2c722e770",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-compact": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 4588,
+        "ram": 8152,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "cfsr": 0,
+        "count": 256,
+        "cpu_hz": 64000000,
+        "cpuid": "411fc271",
+        "elf": "a518866daee7c6a8912948bd4203a7f69eb043a2a2627a8ab32caadf421a56e6",
+        "first": 0,
+        "flash_kib_observed": 2048,
+        "flash_programmed": 4588,
+        "format": "SSL2",
+        "frequency_measured": false,
+        "halted_for_sampling": true,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "matched_elf": true,
+        "metrics": {
+          "gap": {
+            "max": 572,
+            "median": 546.0,
+            "min": 518,
+            "p99": 560
+          },
+          "notify": {
+            "max": 1448,
+            "median": 1439.0,
+            "min": 1433,
+            "p99": 1445
+          },
+          "wake": {
+            "max": 1183,
+            "median": 1176.0,
+            "min": 1133,
+            "p99": 1183
+          }
+        },
+        "model": "STM32H743ZIT6",
+        "msp": 1536,
+        "observed_utc": "2026-12-20T19:53:49Z",
+        "physical_wcet_proven": false,
+        "ram_reserved": 8152,
+        "raw_sha256": "2ef529d6a970f7d5cf7f46bc5b5760cb159ec7977b5888698db8dde7827e9282",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "samples": [
+          [
+            2,
+            572,
+            1133,
+            1448
+          ],
+          [
+            4,
+            518,
+            1183,
+            1433
+          ],
+          [
+            6,
+            560,
+            1169,
+            1445
+          ],
+          [
+            8,
+            532,
+            1183,
+            1433
+          ],
+          [
+            10,
+            560,
+            1169,
+            1445
+          ],
+          [
+            12,
+            532,
+            1183,
+            1433
+          ],
+          [
+            14,
+            560,
+            1169,
+            1445
+          ],
+          [
+            16,
+            532,
+            1183,
+            1433
+          ],
+          [
+            18,
+            560,
+            1169,
+            1445
+          ],
+          [
+            20,
+            532,
+            1183,
+            1433
+          ],
+          [
+            22,
+            560,
+            1169,
+            1445
+          ],
+          [
+            24,
+            532,
+            1183,
+            1433
+          ],
+          [
+            26,
+            560,
+            1169,
+            1445
+          ],
+          [
+            28,
+            532,
+            1183,
+            1433
+          ],
+          [
+            30,
+            560,
+            1169,
+            1445
+          ],
+          [
+            32,
+            532,
+            1183,
+            1433
+          ],
+          [
+            34,
+            560,
+            1169,
+            1445
+          ],
+          [
+            36,
+            532,
+            1183,
+            1433
+          ],
+          [
+            38,
+            560,
+            1169,
+            1445
+          ],
+          [
+            40,
+            532,
+            1183,
+            1433
+          ],
+          [
+            42,
+            560,
+            1169,
+            1445
+          ],
+          [
+            44,
+            532,
+            1183,
+            1433
+          ],
+          [
+            46,
+            560,
+            1169,
+            1445
+          ],
+          [
+            48,
+            532,
+            1183,
+            1433
+          ],
+          [
+            50,
+            560,
+            1169,
+            1445
+          ],
+          [
+            52,
+            532,
+            1183,
+            1433
+          ],
+          [
+            54,
+            560,
+            1169,
+            1445
+          ],
+          [
+            56,
+            532,
+            1183,
+            1433
+          ],
+          [
+            58,
+            560,
+            1169,
+            1445
+          ],
+          [
+            60,
+            532,
+            1183,
+            1433
+          ],
+          [
+            62,
+            560,
+            1169,
+            1445
+          ],
+          [
+            64,
+            532,
+            1183,
+            1433
+          ],
+          [
+            66,
+            560,
+            1169,
+            1445
+          ],
+          [
+            68,
+            532,
+            1183,
+            1433
+          ],
+          [
+            70,
+            560,
+            1169,
+            1445
+          ],
+          [
+            72,
+            532,
+            1183,
+            1433
+          ],
+          [
+            74,
+            560,
+            1169,
+            1445
+          ],
+          [
+            76,
+            532,
+            1183,
+            1433
+          ],
+          [
+            78,
+            560,
+            1169,
+            1445
+          ],
+          [
+            80,
+            532,
+            1183,
+            1433
+          ],
+          [
+            82,
+            560,
+            1169,
+            1445
+          ],
+          [
+            84,
+            532,
+            1183,
+            1433
+          ],
+          [
+            86,
+            560,
+            1169,
+            1445
+          ],
+          [
+            88,
+            532,
+            1183,
+            1433
+          ],
+          [
+            90,
+            560,
+            1169,
+            1445
+          ],
+          [
+            92,
+            532,
+            1183,
+            1433
+          ],
+          [
+            94,
+            560,
+            1169,
+            1445
+          ],
+          [
+            96,
+            532,
+            1183,
+            1433
+          ],
+          [
+            98,
+            560,
+            1169,
+            1445
+          ],
+          [
+            100,
+            532,
+            1183,
+            1433
+          ],
+          [
+            102,
+            560,
+            1169,
+            1445
+          ],
+          [
+            104,
+            532,
+            1183,
+            1433
+          ],
+          [
+            106,
+            560,
+            1169,
+            1445
+          ],
+          [
+            108,
+            532,
+            1183,
+            1433
+          ],
+          [
+            110,
+            560,
+            1169,
+            1445
+          ],
+          [
+            112,
+            532,
+            1183,
+            1433
+          ],
+          [
+            114,
+            560,
+            1169,
+            1445
+          ],
+          [
+            116,
+            532,
+            1183,
+            1433
+          ],
+          [
+            118,
+            560,
+            1169,
+            1445
+          ],
+          [
+            120,
+            532,
+            1183,
+            1433
+          ],
+          [
+            122,
+            560,
+            1169,
+            1445
+          ],
+          [
+            124,
+            532,
+            1183,
+            1433
+          ],
+          [
+            126,
+            560,
+            1169,
+            1445
+          ],
+          [
+            128,
+            532,
+            1183,
+            1433
+          ],
+          [
+            130,
+            560,
+            1169,
+            1445
+          ],
+          [
+            132,
+            532,
+            1183,
+            1433
+          ],
+          [
+            134,
+            560,
+            1169,
+            1445
+          ],
+          [
+            136,
+            532,
+            1183,
+            1433
+          ],
+          [
+            138,
+            560,
+            1169,
+            1445
+          ],
+          [
+            140,
+            532,
+            1183,
+            1433
+          ],
+          [
+            142,
+            560,
+            1169,
+            1445
+          ],
+          [
+            144,
+            532,
+            1183,
+            1433
+          ],
+          [
+            146,
+            560,
+            1169,
+            1445
+          ],
+          [
+            148,
+            532,
+            1183,
+            1433
+          ],
+          [
+            150,
+            560,
+            1169,
+            1445
+          ],
+          [
+            152,
+            532,
+            1183,
+            1433
+          ],
+          [
+            154,
+            560,
+            1169,
+            1445
+          ],
+          [
+            156,
+            532,
+            1183,
+            1433
+          ],
+          [
+            158,
+            560,
+            1169,
+            1445
+          ],
+          [
+            160,
+            532,
+            1183,
+            1433
+          ],
+          [
+            162,
+            560,
+            1169,
+            1445
+          ],
+          [
+            164,
+            532,
+            1183,
+            1433
+          ],
+          [
+            166,
+            560,
+            1169,
+            1445
+          ],
+          [
+            168,
+            532,
+            1183,
+            1433
+          ],
+          [
+            170,
+            560,
+            1169,
+            1445
+          ],
+          [
+            172,
+            532,
+            1183,
+            1433
+          ],
+          [
+            174,
+            560,
+            1169,
+            1445
+          ],
+          [
+            176,
+            532,
+            1183,
+            1433
+          ],
+          [
+            178,
+            560,
+            1169,
+            1445
+          ],
+          [
+            180,
+            532,
+            1183,
+            1433
+          ],
+          [
+            182,
+            560,
+            1169,
+            1445
+          ],
+          [
+            184,
+            532,
+            1183,
+            1433
+          ],
+          [
+            186,
+            560,
+            1169,
+            1445
+          ],
+          [
+            188,
+            532,
+            1183,
+            1433
+          ],
+          [
+            190,
+            560,
+            1169,
+            1445
+          ],
+          [
+            192,
+            532,
+            1183,
+            1433
+          ],
+          [
+            194,
+            560,
+            1169,
+            1445
+          ],
+          [
+            196,
+            532,
+            1183,
+            1433
+          ],
+          [
+            198,
+            560,
+            1169,
+            1445
+          ],
+          [
+            200,
+            532,
+            1183,
+            1433
+          ],
+          [
+            202,
+            560,
+            1169,
+            1445
+          ],
+          [
+            204,
+            532,
+            1183,
+            1433
+          ],
+          [
+            206,
+            560,
+            1169,
+            1445
+          ],
+          [
+            208,
+            532,
+            1183,
+            1433
+          ],
+          [
+            210,
+            560,
+            1169,
+            1445
+          ],
+          [
+            212,
+            532,
+            1183,
+            1433
+          ],
+          [
+            214,
+            560,
+            1169,
+            1445
+          ],
+          [
+            216,
+            532,
+            1183,
+            1433
+          ],
+          [
+            218,
+            560,
+            1169,
+            1445
+          ],
+          [
+            220,
+            532,
+            1183,
+            1433
+          ],
+          [
+            222,
+            560,
+            1169,
+            1445
+          ],
+          [
+            224,
+            532,
+            1183,
+            1433
+          ],
+          [
+            226,
+            560,
+            1169,
+            1445
+          ],
+          [
+            228,
+            532,
+            1183,
+            1433
+          ],
+          [
+            230,
+            560,
+            1169,
+            1445
+          ],
+          [
+            232,
+            532,
+            1183,
+            1433
+          ],
+          [
+            234,
+            560,
+            1169,
+            1445
+          ],
+          [
+            236,
+            532,
+            1183,
+            1433
+          ],
+          [
+            238,
+            560,
+            1169,
+            1445
+          ],
+          [
+            240,
+            532,
+            1183,
+            1433
+          ],
+          [
+            242,
+            560,
+            1169,
+            1445
+          ],
+          [
+            244,
+            532,
+            1183,
+            1433
+          ],
+          [
+            246,
+            560,
+            1169,
+            1445
+          ],
+          [
+            248,
+            532,
+            1183,
+            1433
+          ],
+          [
+            250,
+            560,
+            1169,
+            1445
+          ],
+          [
+            252,
+            532,
+            1183,
+            1433
+          ],
+          [
+            254,
+            560,
+            1169,
+            1445
+          ],
+          [
+            256,
+            532,
+            1183,
+            1433
+          ],
+          [
+            258,
+            560,
+            1169,
+            1445
+          ],
+          [
+            260,
+            532,
+            1183,
+            1433
+          ],
+          [
+            262,
+            560,
+            1169,
+            1445
+          ],
+          [
+            264,
+            532,
+            1183,
+            1433
+          ],
+          [
+            266,
+            560,
+            1169,
+            1445
+          ],
+          [
+            268,
+            532,
+            1183,
+            1433
+          ],
+          [
+            270,
+            560,
+            1169,
+            1445
+          ],
+          [
+            272,
+            532,
+            1183,
+            1433
+          ],
+          [
+            274,
+            560,
+            1169,
+            1445
+          ],
+          [
+            276,
+            532,
+            1183,
+            1433
+          ],
+          [
+            278,
+            560,
+            1169,
+            1445
+          ],
+          [
+            280,
+            532,
+            1183,
+            1433
+          ],
+          [
+            282,
+            560,
+            1169,
+            1445
+          ],
+          [
+            284,
+            532,
+            1183,
+            1433
+          ],
+          [
+            286,
+            560,
+            1169,
+            1445
+          ],
+          [
+            288,
+            532,
+            1183,
+            1433
+          ],
+          [
+            290,
+            560,
+            1169,
+            1445
+          ],
+          [
+            292,
+            532,
+            1183,
+            1433
+          ],
+          [
+            294,
+            560,
+            1169,
+            1445
+          ],
+          [
+            296,
+            532,
+            1183,
+            1433
+          ],
+          [
+            298,
+            560,
+            1169,
+            1445
+          ],
+          [
+            300,
+            532,
+            1183,
+            1433
+          ],
+          [
+            302,
+            560,
+            1169,
+            1445
+          ],
+          [
+            304,
+            532,
+            1183,
+            1433
+          ],
+          [
+            306,
+            560,
+            1169,
+            1445
+          ],
+          [
+            308,
+            532,
+            1183,
+            1433
+          ],
+          [
+            310,
+            560,
+            1169,
+            1445
+          ],
+          [
+            312,
+            532,
+            1183,
+            1433
+          ],
+          [
+            314,
+            560,
+            1169,
+            1445
+          ],
+          [
+            316,
+            532,
+            1183,
+            1433
+          ],
+          [
+            318,
+            560,
+            1169,
+            1445
+          ],
+          [
+            320,
+            532,
+            1183,
+            1433
+          ],
+          [
+            322,
+            560,
+            1169,
+            1445
+          ],
+          [
+            324,
+            532,
+            1183,
+            1433
+          ],
+          [
+            326,
+            560,
+            1169,
+            1445
+          ],
+          [
+            328,
+            532,
+            1183,
+            1433
+          ],
+          [
+            330,
+            560,
+            1169,
+            1445
+          ],
+          [
+            332,
+            532,
+            1183,
+            1433
+          ],
+          [
+            334,
+            560,
+            1169,
+            1445
+          ],
+          [
+            336,
+            532,
+            1183,
+            1433
+          ],
+          [
+            338,
+            560,
+            1169,
+            1445
+          ],
+          [
+            340,
+            532,
+            1183,
+            1433
+          ],
+          [
+            342,
+            560,
+            1169,
+            1445
+          ],
+          [
+            344,
+            532,
+            1183,
+            1433
+          ],
+          [
+            346,
+            560,
+            1169,
+            1445
+          ],
+          [
+            348,
+            532,
+            1183,
+            1433
+          ],
+          [
+            350,
+            560,
+            1169,
+            1445
+          ],
+          [
+            352,
+            532,
+            1183,
+            1433
+          ],
+          [
+            354,
+            560,
+            1169,
+            1445
+          ],
+          [
+            356,
+            532,
+            1183,
+            1433
+          ],
+          [
+            358,
+            560,
+            1169,
+            1445
+          ],
+          [
+            360,
+            532,
+            1183,
+            1433
+          ],
+          [
+            362,
+            560,
+            1169,
+            1445
+          ],
+          [
+            364,
+            532,
+            1183,
+            1433
+          ],
+          [
+            366,
+            560,
+            1169,
+            1445
+          ],
+          [
+            368,
+            532,
+            1183,
+            1433
+          ],
+          [
+            370,
+            560,
+            1169,
+            1445
+          ],
+          [
+            372,
+            532,
+            1183,
+            1433
+          ],
+          [
+            374,
+            560,
+            1169,
+            1445
+          ],
+          [
+            376,
+            532,
+            1183,
+            1433
+          ],
+          [
+            378,
+            560,
+            1169,
+            1445
+          ],
+          [
+            380,
+            532,
+            1183,
+            1433
+          ],
+          [
+            382,
+            560,
+            1169,
+            1445
+          ],
+          [
+            384,
+            532,
+            1183,
+            1433
+          ],
+          [
+            386,
+            560,
+            1169,
+            1445
+          ],
+          [
+            388,
+            532,
+            1183,
+            1433
+          ],
+          [
+            390,
+            560,
+            1169,
+            1445
+          ],
+          [
+            392,
+            532,
+            1183,
+            1433
+          ],
+          [
+            394,
+            560,
+            1169,
+            1445
+          ],
+          [
+            396,
+            532,
+            1183,
+            1433
+          ],
+          [
+            398,
+            560,
+            1169,
+            1445
+          ],
+          [
+            400,
+            532,
+            1183,
+            1433
+          ],
+          [
+            402,
+            560,
+            1169,
+            1445
+          ],
+          [
+            404,
+            532,
+            1183,
+            1433
+          ],
+          [
+            406,
+            560,
+            1169,
+            1445
+          ],
+          [
+            408,
+            532,
+            1183,
+            1433
+          ],
+          [
+            410,
+            560,
+            1169,
+            1445
+          ],
+          [
+            412,
+            532,
+            1183,
+            1433
+          ],
+          [
+            414,
+            560,
+            1169,
+            1445
+          ],
+          [
+            416,
+            532,
+            1183,
+            1433
+          ],
+          [
+            418,
+            560,
+            1169,
+            1445
+          ],
+          [
+            420,
+            532,
+            1183,
+            1433
+          ],
+          [
+            422,
+            560,
+            1169,
+            1445
+          ],
+          [
+            424,
+            532,
+            1183,
+            1433
+          ],
+          [
+            426,
+            560,
+            1169,
+            1445
+          ],
+          [
+            428,
+            532,
+            1183,
+            1433
+          ],
+          [
+            430,
+            560,
+            1169,
+            1445
+          ],
+          [
+            432,
+            532,
+            1183,
+            1433
+          ],
+          [
+            434,
+            560,
+            1169,
+            1445
+          ],
+          [
+            436,
+            532,
+            1183,
+            1433
+          ],
+          [
+            438,
+            560,
+            1169,
+            1445
+          ],
+          [
+            440,
+            532,
+            1183,
+            1433
+          ],
+          [
+            442,
+            560,
+            1169,
+            1445
+          ],
+          [
+            444,
+            532,
+            1183,
+            1433
+          ],
+          [
+            446,
+            560,
+            1169,
+            1445
+          ],
+          [
+            448,
+            532,
+            1183,
+            1433
+          ],
+          [
+            450,
+            560,
+            1169,
+            1445
+          ],
+          [
+            452,
+            532,
+            1183,
+            1433
+          ],
+          [
+            454,
+            560,
+            1169,
+            1445
+          ],
+          [
+            456,
+            532,
+            1183,
+            1433
+          ],
+          [
+            458,
+            560,
+            1169,
+            1445
+          ],
+          [
+            460,
+            532,
+            1183,
+            1433
+          ],
+          [
+            462,
+            560,
+            1169,
+            1445
+          ],
+          [
+            464,
+            532,
+            1183,
+            1433
+          ],
+          [
+            466,
+            560,
+            1169,
+            1445
+          ],
+          [
+            468,
+            532,
+            1183,
+            1433
+          ],
+          [
+            470,
+            560,
+            1169,
+            1445
+          ],
+          [
+            472,
+            532,
+            1183,
+            1433
+          ],
+          [
+            474,
+            560,
+            1169,
+            1445
+          ],
+          [
+            476,
+            532,
+            1183,
+            1433
+          ],
+          [
+            478,
+            560,
+            1169,
+            1445
+          ],
+          [
+            480,
+            532,
+            1183,
+            1433
+          ],
+          [
+            482,
+            560,
+            1169,
+            1445
+          ],
+          [
+            484,
+            532,
+            1183,
+            1433
+          ],
+          [
+            486,
+            560,
+            1169,
+            1445
+          ],
+          [
+            488,
+            532,
+            1183,
+            1433
+          ],
+          [
+            490,
+            560,
+            1169,
+            1445
+          ],
+          [
+            492,
+            532,
+            1183,
+            1433
+          ],
+          [
+            494,
+            560,
+            1169,
+            1445
+          ],
+          [
+            496,
+            532,
+            1183,
+            1433
+          ],
+          [
+            498,
+            560,
+            1169,
+            1445
+          ],
+          [
+            500,
+            532,
+            1183,
+            1433
+          ],
+          [
+            502,
+            560,
+            1169,
+            1445
+          ],
+          [
+            504,
+            532,
+            1183,
+            1433
+          ],
+          [
+            506,
+            560,
+            1169,
+            1445
+          ],
+          [
+            508,
+            532,
+            1183,
+            1433
+          ],
+          [
+            510,
+            560,
+            1169,
+            1445
+          ],
+          [
+            512,
+            532,
+            1183,
+            1433
+          ]
+        ],
+        "source_sha256": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+        "systick_load": 63999,
+        "test": "bench_compact",
+        "tick_hz": 1000,
+        "vtor": "0x8000000",
+        "watermark": {
+          "changed_suffix": 104,
+          "pattern_prefix": 1432,
+          "word_bitmap": "ffffffc00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "ba28a1c212ae2d256973d5d24c382d02d097e89b2af37e17dd567adc292ef1f6",
+        "cpuid": "411fc271",
+        "elf": "a518866daee7c6a8912948bd4203a7f69eb043a2a2627a8ab32caadf421a56e6",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T19:53:46Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            4428
+          ],
+          [
+            "0x8001150",
+            172
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "54c931e6b1bd05d110cb14a4bfb62bb0f8b1d01207c572bfbedc66f0d9e82a48",
+        "inputs": "5573987c1b3b8c2e922f53d64d9281170724d4c771ee26e37594c17cae045dec",
+        "kernel": "396ddab87e2d62a71e2409a326dd3be4e7c4d5bc3bac85a6ec93b34137b7a1b1",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-control_loop": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 20037,
+        "ram": 28696,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "observation": {
+        "apps": {
+          "control": "03df7770355673a07a36a509e960358b68ee601d05d7d21ec551dc671c5c0764",
+          "plant": "1bb35042d6640367fde2abd0f68104f6cf302cfaad960033e7de1d85e2c14a07"
+        },
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "cfsr": 0,
+        "controller": {
+          "checksum": 4208593555,
+          "command": 1147,
+          "complete": 2,
+          "integral": 12653,
+          "limited": 338,
+          "rounds": 3567,
+          "sample": 1241,
+          "sample_tick": 7132
+        },
+        "count": 64,
+        "cpuid": "411fc271",
+        "cycles_per_tick": 32000,
+        "dispatches_per_job": 1,
+        "elf": "1fd2f5fa455f4dc2af0d59f25b8d6a04c57fbea8ab2cc048ed423cd3d6b19c4e",
+        "flash_kib_observed": 2048,
+        "flash_programmed": 20037,
+        "format": "SSJ1",
+        "frames": 32,
+        "frequency_hz": 64000000,
+        "frequency_measured": false,
+        "grouped": [
+          {
+            "completion_body": {
+              "count": 32,
+              "maximum": 362,
+              "median_low": 362,
+              "minimum": 360,
+              "p99": 362
+            },
+            "crossed_tick": 0,
+            "elapsed_cycles": {
+              "count": 32,
+              "maximum": 5014,
+              "median_low": 5014,
+              "minimum": 3348,
+              "p99": 5014
+            },
+            "first_elapsed": 3348,
+            "jobs": 32,
+            "largest_syscall_body": {
+              "count": 32,
+              "maximum": 1606,
+              "median_low": 1573,
+              "minimum": 1573,
+              "p99": 1606
+            },
+            "later_elapsed": {
+              "count": 31,
+              "maximum": 5014,
+              "median_low": 5014,
+              "minimum": 5014,
+              "p99": 5014
+            },
+            "one_dispatch_same_tick": {
+              "count": 32,
+              "maximum": 5014,
+              "median_low": 5014,
+              "minimum": 3348,
+              "p99": 5014
+            },
+            "redispatched": 0,
+            "syscall_bodies": {
+              "count": 32,
+              "maximum": 2905,
+              "median_low": 2905,
+              "minimum": 1966,
+              "p99": 2905
+            },
+            "thread": 0,
+            "to_completion_entry": {
+              "count": 32,
+              "maximum": 4652,
+              "median_low": 4652,
+              "minimum": 2988,
+              "p99": 4652
+            }
+          },
+          {
+            "completion_body": {
+              "count": 32,
+              "maximum": 328,
+              "median_low": 328,
+              "minimum": 328,
+              "p99": 328
+            },
+            "crossed_tick": 0,
+            "elapsed_cycles": {
+              "count": 32,
+              "maximum": 5947,
+              "median_low": 5893,
+              "minimum": 5893,
+              "p99": 5947
+            },
+            "first_elapsed": 5922,
+            "jobs": 32,
+            "largest_syscall_body": {
+              "count": 32,
+              "maximum": 1574,
+              "median_low": 1574,
+              "minimum": 1574,
+              "p99": 1574
+            },
+            "later_elapsed": {
+              "count": 31,
+              "maximum": 5947,
+              "median_low": 5893,
+              "minimum": 5893,
+              "p99": 5947
+            },
+            "one_dispatch_same_tick": {
+              "count": 32,
+              "maximum": 5947,
+              "median_low": 5893,
+              "minimum": 5893,
+              "p99": 5947
+            },
+            "redispatched": 0,
+            "syscall_bodies": {
+              "count": 32,
+              "maximum": 3037,
+              "median_low": 3037,
+              "minimum": 3037,
+              "p99": 3037
+            },
+            "thread": 1,
+            "to_completion_entry": {
+              "count": 32,
+              "maximum": 5619,
+              "median_low": 5565,
+              "minimum": 5565,
+              "p99": 5619
+            }
+          }
+        ],
+        "halted_for_sampling": true,
+        "header_hex": "53534a3101000000010000000090d003007d0000020000004000000000000000",
+        "hsi_field": true,
+        "idcode": "20036450",
+        "includes_preemption": true,
+        "matched_elf": true,
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T19:54:07Z",
+        "period_ticks": 2,
+        "physical_wcet_proven": false,
+        "ram_reserved": 28696,
+        "raw_sha256": "7ff775f3db809b794c7fa94ac70780656ca94d79721c1aed8d10cc68668b1b3a",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "rows_hex": [
+          "000000000000000000000000da03c3f3860fc3f3ee10c3f30100000002000000ae0700004606000028400000",
+          "0100000001000000010000006f8dc3f349a3c3f391a4c3f30100000004000000dd0b00002606000029286b40",
+          "000000000200000002000000c909c4f3f51bc4f35f1dc4f30100000003000000590b00002506000029284000",
+          "0100000003000000030000006f87c4f3629dc4f3aa9ec4f30100000004000000dd0b00002606000029286b40",
+          "000000000400000004000000c903c5f3f515c5f35f17c5f30100000003000000590b00002506000029284000",
+          "0100000005000000050000006f81c5f36297c5f3aa98c5f30100000004000000dd0b00002606000029286b40",
+          "000000000600000006000000c9fdc5f3f50fc6f35f11c6f30100000003000000590b00002506000029284000",
+          "0100000007000000070000006f7bc6f36291c6f3aa92c6f30100000004000000dd0b00002606000029286b40",
+          "000000000800000008000000c9f7c6f3f509c7f35f0bc7f30100000003000000590b00002506000029284000",
+          "0100000009000000090000006f75c7f3628bc7f3aa8cc7f30100000004000000dd0b00002606000029286b40",
+          "000000000a0000000a000000c9f1c7f3f503c8f35f05c8f30100000003000000590b00002506000029284000",
+          "010000000b0000000b0000006f6fc8f32c85c8f37486c8f30100000004000000dd0b00002606000029286b40",
+          "000000000c0000000c000000c9ebc8f3f5fdc8f35fffc8f30100000003000000590b00002506000029284000",
+          "010000000d0000000d0000006f69c9f32c7fc9f37480c9f30100000004000000dd0b00002606000029286b40",
+          "000000000e0000000e000000c9e5c9f3f5f7c9f35ff9c9f30100000003000000590b00002506000029284000",
+          "010000000f0000000f0000006f63caf32c79caf3747acaf30100000004000000dd0b00002606000029286b40",
+          "000000001000000010000000c9dfcaf3f5f1caf35ff3caf30100000003000000590b00002506000029284000",
+          "0100000011000000110000006f5dcbf32c73cbf37474cbf30100000004000000dd0b00002606000029286b40",
+          "000000001200000012000000c9d9cbf3f5ebcbf35fedcbf30100000003000000590b00002506000029284000",
+          "0100000013000000130000006f57ccf32c6dccf3746eccf30100000004000000dd0b00002606000029286b40",
+          "000000001400000014000000c9d3ccf3f5e5ccf35fe7ccf30100000003000000590b00002506000029284000",
+          "0100000015000000150000006f51cdf32c67cdf37468cdf30100000004000000dd0b00002606000029286b40",
+          "000000001600000016000000c9cdcdf3f5dfcdf35fe1cdf30100000003000000590b00002506000029284000",
+          "0100000017000000170000006f4bcef32c61cef37462cef30100000004000000dd0b00002606000029286b40",
+          "000000001800000018000000c9c7cef3f5d9cef35fdbcef30100000003000000590b00002506000029284000",
+          "0100000019000000190000006f45cff32c5bcff3745ccff30100000004000000dd0b00002606000029286b40",
+          "000000001a0000001a000000c9c1cff3f5d3cff35fd5cff30100000003000000590b00002506000029284000",
+          "010000001b0000001b0000006f3fd0f32c55d0f37456d0f30100000004000000dd0b00002606000029286b40",
+          "000000001c0000001c000000c9bbd0f3f5cdd0f35fcfd0f30100000003000000590b00002506000029284000",
+          "010000001d0000001d0000006f39d1f32c4fd1f37450d1f30100000004000000dd0b00002606000029286b40",
+          "000000001e0000001e000000c9b5d1f3f5c7d1f35fc9d1f30100000003000000590b00002506000029284000",
+          "010000001f0000001f0000006f33d2f32c49d2f3744ad2f30100000004000000dd0b00002606000029286b40",
+          "000000002000000020000000c9afd2f3f5c1d2f35fc3d2f30100000003000000590b00002506000029284000",
+          "0100000021000000210000006f2dd3f32c43d3f37444d3f30100000004000000dd0b00002606000029286b40",
+          "000000002200000022000000c9a9d3f3f5bbd3f35fbdd3f30100000003000000590b00002506000029284000",
+          "0100000023000000230000006f27d4f32c3dd4f3743ed4f30100000004000000dd0b00002606000029286b40",
+          "000000002400000024000000c9a3d4f3f5b5d4f35fb7d4f30100000003000000590b00002506000029284000",
+          "0100000025000000250000006f21d5f32c37d5f37438d5f30100000004000000dd0b00002606000029286b40",
+          "000000002600000026000000c99dd5f3f5afd5f35fb1d5f30100000003000000590b00002506000029284000",
+          "0100000027000000270000006f1bd6f32c31d6f37432d6f30100000004000000dd0b00002606000029286b40",
+          "000000002800000028000000c997d6f3f5a9d6f35fabd6f30100000003000000590b00002506000029284000",
+          "0100000029000000290000006f15d7f32c2bd7f3742cd7f30100000004000000dd0b00002606000029286b40",
+          "000000002a0000002a000000c991d7f3f5a3d7f35fa5d7f30100000003000000590b00002506000029284000",
+          "010000002b0000002b0000006f0fd8f32c25d8f37426d8f30100000004000000dd0b00002606000029286b40",
+          "000000002c0000002c000000c98bd8f3f59dd8f35f9fd8f30100000003000000590b00002506000029284000",
+          "010000002d0000002d0000006f09d9f32c1fd9f37420d9f30100000004000000dd0b00002606000029286b40",
+          "000000002e0000002e000000c985d9f3f597d9f35f99d9f30100000003000000590b00002506000029284000",
+          "010000002f0000002f0000006f03daf32c19daf3741adaf30100000004000000dd0b00002606000029286b40",
+          "000000003000000030000000c97fdaf3f591daf35f93daf30100000003000000590b00002506000029284000",
+          "0100000031000000310000006ffddaf32c13dbf37414dbf30100000004000000dd0b00002606000029286b40",
+          "000000003200000032000000c979dbf3f58bdbf35f8ddbf30100000003000000590b00002506000029284000",
+          "0100000033000000330000006ff7dbf32c0ddcf3740edcf30100000004000000dd0b00002606000029286b40",
+          "000000003400000034000000c973dcf3f585dcf35f87dcf30100000003000000590b00002506000029284000",
+          "0100000035000000350000006ff1dcf32c07ddf37408ddf30100000004000000dd0b00002606000029286b40",
+          "000000003600000036000000c96dddf3f57fddf35f81ddf30100000003000000590b00002506000029284000",
+          "0100000037000000370000006febddf32c01def37402def30100000004000000dd0b00002606000029286b40",
+          "000000003800000038000000c967def3f579def35f7bdef30100000003000000590b00002506000029284000",
+          "0100000039000000390000006fe5def32cfbdef374fcdef30100000004000000dd0b00002606000029286b40",
+          "000000003a0000003a000000c961dff3f573dff35f75dff30100000003000000590b00002506000029284000",
+          "010000003b0000003b0000006fdfdff32cf5dff374f6dff30100000004000000dd0b00002606000029286b40",
+          "000000003c0000003c000000c95be0f3f56de0f35f6fe0f30100000003000000590b00002506000029284000",
+          "010000003d0000003d0000006fd9e0f32cefe0f374f0e0f30100000004000000dd0b00002606000029286b40",
+          "000000003e0000003e000000c955e1f3f567e1f35f69e1f30100000003000000590b00002506000029284000",
+          "010000003f0000003f0000006fd3e1f32ce9e1f374eae1f30100000004000000dd0b00002606000029286b40"
+        ],
+        "sample_to_completion": {
+          "count": 32,
+          "maximum": 41143,
+          "median_low": 38059,
+          "minimum": 38059,
+          "p99": 41143
+        },
+        "simulated": false,
+        "state_hex": "0000000000000000ee0d0000e60400007c04000046320000ba5592fa52010000da1b0000ee0d0000ef0d0000d90400007b0400006d310000930adafa52010000dc1b0000ef0d0000",
+        "state_sha256": "03df2880e2d9abd7b55d2c45d9fb713100c27a13fc69448018bd588bf7ac01e9",
+        "systick_load": 31999,
+        "test": "bench_control_loop",
+        "threads": 2,
+        "tick_hz": 2000,
+        "trace_reserved": 2936,
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "9764f8ec5d1b6d9819ccc62f2d5c239b91309275976885415c63526515ecaa2d",
+        "cpuid": "411fc271",
+        "elf": "1fd2f5fa455f4dc2af0d59f25b8d6a04c57fbea8ab2cc048ed423cd3d6b19c4e",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T19:54:03Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            18305
+          ],
+          [
+            "0x8004788",
+            928
+          ],
+          [
+            "0x801e000",
+            4440
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "d8d1f9a41446c3b3b6db5519d12dec68354df7625835bfab23a8dc53c17122b2",
+        "inputs": "3e4cd1fd48f1115abef0842dd08c0ac6fb61260886f2fa4ad1001ba9fd9e7920",
+        "kernel": "ed9b2bcbb42bd117428c245cb30a89aaf01943efc0956668c07f304fdf54b086",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-core": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 10320,
+        "ram": 8712,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "coherent_samples": [
+          21,
+          19
+        ],
+        "cpuid": "411fc271",
+        "delta": {
+          "rounds": 667,
+          "ticks": 2001,
+          "work": 1997661
+        },
+        "elf": "b468315ff4b4b19fb573f9c7d4586e999180a9925ab51a6a89d814a723a5e995",
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "halted_before_sampling": false,
+        "halted_for_snapshots": false,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "interval_s": 1.82,
+        "matched_elf": true,
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T19:54:17Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 1328,
+            "ticks": 3986,
+            "work": 3979956
+          },
+          {
+            "rounds": 1995,
+            "ticks": 5987,
+            "work": 5977617
+          }
+        ],
+        "status_address": "0x240000e8",
+        "systick_load": 63999,
+        "test": "bench_core",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "349a18fb626366cf7e473e8bc804a0e1c46b6e0e3355578822ceb1f24fdf2a5f",
+        "cpuid": "411fc271",
+        "elf": "b468315ff4b4b19fb573f9c7d4586e999180a9925ab51a6a89d814a723a5e995",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T19:54:11Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            10112
+          ],
+          [
+            "0x8002780",
+            220
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "ab6e389",
+      "source": {
+        "commands": "4d539eb7c3660db7bb2cf220a9c50cfa5a43fc21389725f9a6d2d45a570c48c7",
+        "inputs": "da477ab6dae9509dc521573d4b4e61f75c3b031f481942db07577c27e9218bd7",
+        "kernel": "f17beeb74d7b2fcfe94bccfdbb771a78882fcf7a1b28df76a97e382f6da630ef",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    }
+  },
+  "scope": "Standard. Boot, core, blocks, simulated plant and control, H743ZI compact cycle sample. F407VE and G474RC compact have unchanged D7 artifacts and are excluded."
+}
