@@ -1,0 +1,77 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "ad756abbcfedd1e6a23956fd376de7dc44f2afc629dd98dcf6c7514cd9f5d63a",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": null,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        13836
+      ],
+      [
+        "0x8003610",
+        284
+      ]
+    ],
+    "observed_utc": "2026-12-20T04:57:30Z"
+  },
+  "observation": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "elf": "ad756abbcfedd1e6a23956fd376de7dc44f2afc629dd98dcf6c7514cd9f5d63a",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x5",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "languages": [
+      "C",
+      "Rust"
+    ],
+    "transfer_bytes": 5,
+    "sources": 31,
+    "checks": 255,
+    "short_read_retry": true,
+    "timeout_checked": true,
+    "non_consuming_wait": true,
+    "partial_stream": true,
+    "tick_hz": 1000,
+    "test": "bench_frames",
+    "status_address": "0x20000120",
+    "interval_s": 2.383,
+    "snapshots": [
+      {
+        "rounds": 1059,
+        "ticks": 1062
+      },
+      {
+        "rounds": 3453,
+        "ticks": 3456
+      }
+    ],
+    "delta": {
+      "rounds": 2394,
+      "ticks": 2394
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-20T04:57:34Z"
+  }
+}
