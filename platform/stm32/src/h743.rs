@@ -125,12 +125,12 @@ impl<R: Registers> H743<'_, R> {
             Kind::Gpio(bank) if bank <= 6 => ip::clock(&mut self.io, AHB4, bank),
             Kind::Usart1 => {
                 ip::clock(&mut self.io, APB2, 4);
-                ip::uart_v2_init(&mut self.io, UART1, HSI, d.parameter)?;
+                ip::uart_v2_init(&mut self.io, UART1, HSI, d.parameter, false)?;
             }
             Kind::Usart2 => {
                 let io = &mut self.io;
                 ip::clock(io, APB1L, 17);
-                ip::uart_v2_init(io, UART, HSI, d.parameter)?;
+                ip::uart_v2_init(io, UART, HSI, d.parameter, d.mask == 3 && d.dma)?;
                 if d.dma {
                     ip::clock(io, AHB1, 0);
                     if io.read(STREAM) & 1 != 0 {

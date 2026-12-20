@@ -31,7 +31,11 @@ pub struct Line<R> {
 
 impl<R: Registers> Line<R> {
     pub fn new(host: Host, device: Device, io: R) -> Ss<Self> {
-        if !device.enabled || device.mask != 1 {
+        let disconnected = matches!(host, Host::G474 | Host::H743)
+            && device.kind == Kind::Usart2
+            && device.dma
+            && device.mask == 3;
+        if !device.enabled || (device.mask != 1 && !disconnected) {
             return Err(SsResult::Unsupported);
         }
         let (base, irq) = match (host, device.kind) {
@@ -192,6 +196,38 @@ mod tests {
                 assert_eq!(l.io.map[&request], 1 << 7);
             }
         }
+    }
+
+    #[test]
+    fn disconnected_rx_polarity_only_changes_before_enabling_v2_uart() {
+        let base = 0x4000_4400;
+        let mut io = Model::default();
+        io.map.insert(base + 0x1c, 3 << 21);
+        ip::uart_v2_init(&mut io, base, 16_000_000, 115200, true).unwrap();
+        assert_eq!(
+            io.trace[..4],
+            [(base, 0), (base + 4, 1 << 16), (base + 12, 139), (base, 13)]
+        );
+        io.trace.clear();
+        io.map.insert(base + 4, 0);
+        ip::uart_v2_init(&mut io, base, 16_000_000, 115200, false).unwrap();
+        assert!(!io.trace.iter().any(|(r, _)| *r == base + 4));
+        io.sequence.insert(base + 4, [0, 0].into());
+        assert_eq!(
+            ip::uart_v2_init(&mut io, base, 16_000_000, 115200, true),
+            Err(SsResult::Fault)
+        );
+        assert_eq!(io.map[&base], 0);
+        let d = Device {
+            dma: true,
+            mask: 3,
+            ..D
+        };
+        for host in [Host::G474, Host::H743] {
+            assert!(Line::new(host, d, Model::default()).is_ok());
+            assert!(Line::new(host, Device { dma: false, ..d }, Model::default()).is_err());
+        }
+        assert!(Line::new(Host::F407, d, Model::default()).is_err());
     }
 
     #[test]

@@ -151,9 +151,26 @@ pub fn pin_v2(io: &mut impl Registers, enable: u32, bank0: u32, p: super::Pin) -
     Ok(())
 }
 
-pub fn uart_v2_init(io: &mut impl Registers, base: u32, hz: u32, baud: u32) -> Ss {
+pub fn uart_v2_init(
+    io: &mut impl Registers,
+    base: u32,
+    hz: u32,
+    baud: u32,
+    internal_rx_low: bool,
+) -> Ss {
     let div = baud_divisor(hz, baud)?;
     io.write(base, 0);
+    if internal_rx_low {
+        // Only the pin-free G4/H7 USART2 bench has a low disconnected
+        // input. Set CR2.RXINV while UE=0 so that low means idle. Keep
+        // TX polarity and framing/error detection exactly as configured.
+        const RXINV: u32 = 1 << 16;
+        io.update(base + 4, 0, RXINV);
+        io.fence();
+        if io.read(base + 4) & RXINV == 0 {
+            return Err(SsResult::Fault);
+        }
+    }
     io.write(base + 0x0c, div);
     io.write(base, 1 | (1 << 3) | (1 << 2));
     wait(io, base + 0x1c, 3 << 21, 3 << 21)

@@ -66,7 +66,7 @@ impl<R: Registers> G474<'_, R> {
             Kind::Gpio(bank) if bank <= 2 => ip::clock(io, AHB2, bank),
             Kind::Usart2 => {
                 ip::clock(io, APB1, 17);
-                ip::uart_v2_init(io, UART, HSI, d.parameter)?;
+                ip::uart_v2_init(io, UART, HSI, d.parameter, d.mask == 3 && d.dma)?;
                 if d.dma {
                     ip::clock(io, AHB1, 0);
                     ip::clock(io, AHB1, 2);

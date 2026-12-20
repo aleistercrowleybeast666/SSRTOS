@@ -272,7 +272,13 @@ impl Project {
                         return Err(issue("rx_irq=1 requires one enabled USART with explicit IRQ and permission checks"));
                     }
                     if rx == 1 {
-                        mask = 1;
+                        // USART2 bit 1 identifies a pin-free v2 receiver.
+                        // Its idle polarity must not affect any routed pad.
+                        mask = if no_pads == 1 && matches!(chip.driver, "g474" | "h743") {
+                            3
+                        } else {
+                            1
+                        };
                         rx_assigned = true;
                     }
                     param = *d.settings.get("baud").unwrap_or(&115200);
