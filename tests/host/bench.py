@@ -124,9 +124,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
-        ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
+        ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
+        ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -138,7 +138,7 @@ def check_projects(folder):
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
             if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "latency", "compact", "services", "telemetry", "realtime", "partition", "observer", "frames", "blocks", "events"):
+            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "latency", "compact", "services", "telemetry", "firmware_check", "realtime", "partition", "observer", "frames", "blocks", "events"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES

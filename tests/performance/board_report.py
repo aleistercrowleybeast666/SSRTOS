@@ -18,6 +18,7 @@ LOADS = {"boot": "启动与休眠", "core": "浮点抢占、同步与 IPC", "rea
          "frames": "消息、流与等待集", "blocks": "块池交接", "events": "级联事件与多源聚合",
          "services": "Shell、工作队列、日志、追踪、参数、文件、看门狗恢复",
          "telemetry": "IPv4/UDP 内存回环与 FAT16 内存盘",
+         "firmware_check": "SSU1 分块接收与签名校验",
          "adc": "片内参考电压", "timer": "内部 PWM 和权限", "dma-live": "DMA 超时后完成",
          "partition-cycles": "时间分区 SSP1", "observer-inspect": "运行快照 SSD1",
          "benchmark-cycles": "内核周期基准 SSC1", "jobs-cycles": "周期任务 SSJ1", "boot-quiet": "收尾休眠检查"}
@@ -68,6 +69,8 @@ def value(case, data):
         return f'{delta["returned_blocks"]:,} 次归还'
     if case == "events":
         return f'{delta["deliveries"]:,} 次投递'
+    if case == "firmware_check":
+        return f'接受版本 {data["candidate"]["version"]}，+{delta["rounds"]} 次心跳'
     if case == "telemetry":
         return f'+{delta["packets"]:,} 条，{delta["file_bytes"]:,} B 追加与重读'
     if case == "services":
@@ -84,7 +87,7 @@ def table(cases, preview):
     for case, label in cases.items():
         entries = [label]
         for board in BOARDS:
-            data = read(board, case, preview or (case in ("access", "services", "telemetry") and board == "h743zi"))
+            data = read(board, case, preview or (case in ("access", "services", "telemetry", "firmware_check") and board == "h743zi"))
             if data is None:
                 entries.append("未归档")
             else:

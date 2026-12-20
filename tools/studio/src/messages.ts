@@ -166,6 +166,7 @@ export const en = {
   'SD 卡 FAT 文件读取': 'Read FAT files from an SD card',
   'SD 卡只读扇区': 'Read an SD card sector',
   '系统服务自检': 'System service self-test',
+  '固件分块接收与验签': 'Firmware staging & verification',
   'UDP 遥测与 FAT 记录': 'UDP telemetry & FAT logging',
   'C 动态线程与队列': 'Dynamic C threads',
   'Rust 动态资源': 'Dynamic Rust resources',

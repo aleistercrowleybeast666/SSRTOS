@@ -57,6 +57,7 @@ export function home() {
     rust_console: ['apps', tr('Rust 控制台与 C 采样')],
     services: ['apps', tr('系统服务自检')],
     telemetry: ['apps', tr('UDP 遥测与 FAT 记录')],
+    firmware_check: ['apps', tr('固件分块接收与验签')],
     dynamic: ['apps', tr('C 动态线程与队列')],
     rust_dynamic: ['apps', tr('Rust 动态资源')],
     observer: ['apps', tr('线程与故障快照')],

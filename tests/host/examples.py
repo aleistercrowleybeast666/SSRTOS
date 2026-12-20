@@ -10,7 +10,7 @@ from editor import ROOT, run
 TUTORIALS = ("c_app", "rust_app", "mixed", "ipc", "dynamic", "components", "bus",
              "protected_memory", "protected_timing", "protected_device", "protected_recovery", "protected_access",
              "comprehensive", "realtime", "m0", "m0plus", "m33", "frames", "blocks", "events",
-             "rust_dynamic", "rust_console", "services", "telemetry")
+             "rust_dynamic", "rust_console", "services", "telemetry", "firmware_check")
 
 
 def check(home, name):
@@ -22,6 +22,10 @@ def check(home, name):
     system = model["system"]
     assert system["name"] == project.name
     count = system["self_test"]["expected_faults"]
+    if name == "firmware_check":
+        assert system["apps"][0]["libraries"] == ["update"]
+        assert not system["apps"][0]["permissions"]
+        assert (project / "fixture.rs").is_file()
     if name == "telemetry":
         assert system["apps"][0]["libraries"] == ["fat", "udp"]
         state = run("editor", project)

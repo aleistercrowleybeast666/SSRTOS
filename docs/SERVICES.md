@@ -70,6 +70,17 @@ sensor status
 
 应用预留 RAM 从 64 KiB 降至 32 KiB，含 30 KiB 栈。两板该配置整套映像均预留 49,936 B RAM，已编程 Flash 分别为 62,553 和 62,633 B。只选择 `fat` 和 `udp` 的应用链接这些依赖，最小内核不包含它们。
 
+## 固件候选包验收
+
+[firmware_check 示例](../examples/firmware_check/README.md) 使用已配置的 `update` 库，运行在没有设备权限的应用域。128 B 缓冲接收 96 B 的 SSU1 演示包，校验通过后读取版本 4 和 16 B 的测试正文。检查了重叠和跳过、越界、取消后的缓冲范围、缺少最后一个字节、目标错误、旧版本、正文损坏，以及正常分块接收。
+
+|实板|整组检查消耗的节拍|校验后继续运行|
+|---|---:|---|
+|[F407VE](../tests/hardware/results/f407ve-firmware_check.json)|375|3,250 tick 内 13 次心跳|
+|[G474RC](../tests/hardware/results/g474rc-firmware_check.json)|385|3,000 tick 内 12 次心跳|
+
+两板均为内部 16 MHz 和 1 kHz 节拍。表中时间包含全部正反例、复制和多次调用，不能当作单次验签耗时或上界。一次检查结束后仅更新心跳。整个过程只试验候选数据接收和验收，没有安装、启动新固件或改写启动配置。
+
 ## 范围
 
 [遥测示例](../examples/telemetry/README.md) 使用应用私有 FAT16 内存盘和 IPv4/UDP 内存回环。SD 卡、物理链路、USB 枚举和启动加载器各有独立的硬件条件。系统软件看门狗只生成并保留告警。处理策略由监督应用决定。

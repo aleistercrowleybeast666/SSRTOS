@@ -1,0 +1,25 @@
+version = 1
+name = "firmware_check"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+enforce_permissions = true
+recovery = true
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "updater"
+sources = ["updater.rs"]
+libraries = ["update"]
+ram_bytes = 32768
+flash_bytes = 65536
+recovery = "stop_app"
+threads = [{entry="Updater_Run", priority=7, stack_bytes=28672}]

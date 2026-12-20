@@ -29,6 +29,11 @@ def validate(hw, cfg):
             and not k.get("tickless"), "unexpected kernel")
     apps = [(a["name"], a["sources"], a["flash_bytes"], a["ram_bytes"],
              [t["stack_bytes"] for t in a["threads"]]) for a in cfg["apps"]]
+    if cfg["name"] == "bench_firmware_check":
+        require(apps == [("updater", ["updater.rs"], 65536, 32768, [28672])]
+                and cfg["apps"][0]["libraries"] == ["update"]
+                and not cfg["apps"][0].get("permissions"), "unexpected candidate checker")
+        return
     if cfg["name"] == "bench_telemetry":
         require(apps == [("recorder", ["recorder.rs"], 65536, 32768, [30720])]
                 and cfg["apps"][0]["libraries"] == ["fat", "udp"]
@@ -93,6 +98,27 @@ def telemetry(rows):
                 telemetry=dict(batch_ticks=durations, sectors_per_remount=rows[0][7]))
 
 
+def firmware(rows):
+    require(len(rows) == 2, "expected two heartbeats")
+    snapshots = []
+    for row in rows:
+        require(len(row) == 8 and all(type(n) is int and 0 <= n <= 0xffffffff for n in row),
+                "damaged update report")
+        magic, error, n, ticks, version, length, duration, commit = row
+        require(magic == 0x53535531 and error == 0, f"candidate check error {error}")
+        require(commit == n > 0 and version == 4 and length == 16
+                and 0 < duration <= ticks and ticks >= duration + 250 * (n - 1),
+                "invalid acceptance, timing or heartbeat")
+        snapshots.append(dict(rounds=n, ticks=ticks))
+    first, last = snapshots
+    delta = {k: last[k] - first[k] for k in first}
+    require(all(0 < n < 0x80000000 for n in delta.values())
+            and rows[0][4:7] == rows[1][4:7] and delta["ticks"] >= 250 * delta["rounds"],
+            "inconsistent check or stalled application")
+    return dict(snapshots=snapshots, delta=delta,
+                candidate=dict(version=version, body_bytes=length, check_ticks=duration))
+
+
 class Plan(NamedTuple):
     owner: str
     symbol: str
@@ -105,6 +131,7 @@ class Plan(NamedTuple):
 
 PLANS = {
     "bench_services": Plan("console", "s_service_report", WORDS, 2 + len(DETAIL), 16384, 8192, analyze),
+    "bench_firmware_check": Plan("updater", "UPDATE_REPORT", 8, 2, 32768, 28672, firmware),
     "bench_telemetry": Plan("recorder", "TELEMETRY_REPORT", 10, 2, 32768, 30720, telemetry),
 }
 

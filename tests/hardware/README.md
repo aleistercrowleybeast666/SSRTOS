@@ -149,6 +149,8 @@ memory、device、recovery、timing 是 Protected 开发测试，构建和执行
 
 `telemetry` 使用相同流程。建议观察 5 秒以上以覆盖多个批次。它在 MCU 的 RAM 内创建 FAT16 卷和 UDP 回环，不写入外部存储。`TELEMETRY_REPORT` 只在整批校验成功后提交，读回必须同时匹配批号、记录条数、累计长度和扇区读取数。
 
+`firmware_check` 只在 RAM 内处理一份固定的已签名演示包。按相同步骤核对映像，检查 `UPDATE_REPORT` 的错误、版本、长度、整组耗时和两次心跳。上板时只写入测试工程本身，候选数据不能用于启动。
+
 ## 独立持续运行复测
 
 `prepare.py h743zi endurance` 使用与 soak 相同的无外接引脚自检，但放入单独目录。按上文完成普通构建、仿真和复核，再用 `accept.py h743zi endurance` 查看预演计划。该用例只能单独启动，不支持 `--halt-check`，禁止覆盖已有的首组记录。后续用 `soak.py h743zi-endurance` 加不同的 `--label` 读回同一份已校验镜像。任何实际连接均须使用上文的探针、板型和执行参数。
