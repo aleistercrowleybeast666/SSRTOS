@@ -46,6 +46,7 @@ def main():
     run("python", "tests/performance/latency_report.py", "--check")
     run("python", "tests/performance/service_load_report.py", "--check")
     run("python", "tests/performance/control_loop_report.py", "--check")
+    run("python", "tests/performance/review.py", "--check")
     run("python", "tests/performance/board_report.py", "--check")
     run("cargo", "test", "--locked", "--workspace", "--all-features")
     run("cargo", "check", "--locked", "-p", "ss-core", "--target", "thumbv7em-none-eabihf")

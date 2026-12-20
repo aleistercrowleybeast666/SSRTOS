@@ -4,7 +4,7 @@
 
 面向机器人控制、工业设备和多传感器采集的自研 MCU 实时操作系统。内核使用 Rust `no_std`，应用可以使用 C、Rust，或通过 C ABI 混合编程。
 
-[快速开始](#快速开始) · [Windows 工程包](docs/WINDOWS.md) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [测试报告](docs/TEST_REPORT.md) · [内核体积](docs/FOOTPRINT.md) · [实板周期](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [第三方依赖](docs/DEPENDENCIES.md) · [English](docs/QUICKSTART.en.md)
+[本轮验收](docs/REVIEW.md) · [快速开始](#快速开始) · [Windows 工程包](docs/WINDOWS.md) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [测试报告](docs/TEST_REPORT.md) · [内核体积](docs/FOOTPRINT.md) · [实板周期](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [第三方依赖](docs/DEPENDENCIES.md) · [English](docs/QUICKSTART.en.md)
 
 > **V0.1 工程开发版**　Standard 已在三款 STM32 上运行。Protected 仍处于开发验证阶段，产物保留 `PROTECTED_DEV_UNVERIFIED` 标记。当前版本未通过功能安全认证。
 
@@ -21,6 +21,8 @@
 | 时间约束可检查 | 线程和应用分别记账，固定时间窗限制运行资格。分析器区分已有界限和缺失的假设，实测周期单独报告。 |
 
 ### 一个可运行的例子
+
+[1 kHz 模拟闭环](examples/control_loop/README.md) 在两个独立 MPU 应用中运行模拟对象和整数 PI 控制器。可以同时观察时间窗、端口和看门狗。[实板对照](docs/CONTROL_LOOP.md)记录了 F407、G474 优化前后的 256 次任务完成。解压工程后可在浏览器打开 `docs/REVIEW.html`，逐轮查看周期数。
 
 [六应用温控示例](examples/comprehensive/README.md) 生成模拟温度波形。估计器从队列逐个读取样本，控制器只读最新估计值。记录器和控制台订阅同一个发布者，分别使用适合自己的数据通道。示例不驱动外部负载。
 

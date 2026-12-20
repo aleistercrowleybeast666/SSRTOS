@@ -4,6 +4,8 @@ Push-Location $env:SSRTOS_SDK
 $oldData = $env:SSRTOS_STUDIO_DATA
 try {
     if (-not $NativeOnly) {
+        node tests/host/review.cjs
+        Assert-SSRTOSCommand 'Offline resource and timing report'
         node tests/host/studio.cjs
         Assert-SSRTOSCommand 'Editor end-to-end tests'
     }

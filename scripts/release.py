@@ -27,6 +27,8 @@ REQUIRED = {"dist/" + f for f in BINARIES + STUDIO + (VSIX,)} | {
     "proof/lakefile.toml", "tests/hardware/runner.py", "examples/minimal/system.toml",
     "tools/cli/src/main.rs", "docs/TEST_REPORT.md", "docs/DEPENDENCIES.md",
     "docs/WINDOWS.md", "notices/rust/COPYRIGHT-library.html",
+    "docs/REVIEW.md", "docs/REVIEW.html", "tests/performance/review.py",
+    "examples/control_loop/system.toml", "examples/services/system.toml",
 }
 
 

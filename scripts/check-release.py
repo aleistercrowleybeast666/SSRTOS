@@ -48,11 +48,13 @@ def smoke(archive, desktop, extension):
         ensure(Path(cli("doctor")["sdk"]).samefile(sdk), "SDK resolution escaped the kit")
         templates = {e["id"] for e in cli("catalog")["templates"]}
         expected = {p.parent.name for p in (sdk / "examples").glob("*/system.toml")}
-        ensure(templates == expected and {"minimal", "telemetry", "realtime"} <= templates, "incomplete catalog")
+        ensure(templates == expected and {"minimal", "control_loop", "services", "telemetry", "firmware_check", "realtime"} <= templates, "incomplete catalog")
         print(f"PASS SDK relocation and {len(templates)} templates", flush=True)
         invoke("python", sdk/"tests/host/cli_help.py", "--cli", tools/"ss.exe")
         invoke("python", sdk/"tools/vscode/sdk_docs.py", "--check", "--vsix", tools/kit.VSIX)
-        for name in ("minimal", "telemetry"):
+        invoke("python", sdk/"tests/performance/review.py", "--check")
+        print("PASS offline review rebuilt from archived evidence", flush=True)
+        for name in ("minimal", "control_loop", "services", "telemetry", "firmware_check"):
             folder = work / "用户工程 with space" / ("Check_" + name)
             cli("new", folder, name)
             ensure(cli("validate", folder)["system"]["name"] == folder.name, "wrong project")
@@ -65,6 +67,10 @@ def smoke(archive, desktop, extension):
                        and linked["elf_sha256"] == checked["elf_sha256"] and not checked["hardware_verified"]
                        and checked["simulation"] == simulation, f"{name} {action} independent verification")
                 if simulation:
+                    if name == "control_loop":
+                        ensure("ENTRY QEMU exec,nochain" in output["simulation"]
+                               and all(f"THREAD {i} pc=" in output["simulation"] for i in range(2)),
+                               "incomplete timed thread entry evidence")
                     terminal = "TICKS 3" if name == "minimal" else "RESULT 0 FAULTS 0"
                     ensure(output["simulation"].splitlines()[-1] == terminal, f"{name} expected {terminal}")
                 print("PASS", name, action, checked["elf_sha256"][:16], flush=True)

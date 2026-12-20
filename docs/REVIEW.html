@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SSRTOS · 开发版验收</title>
+<style>
+:root{color-scheme:light;--bg:#f4f7fc;--paper:#fff;--ink:#0e2445;--muted:#516781;--line:#dce4f0;--blue:#1859d6;--tint:#eaf1ff;--axis:#8396b0;--older:#8094b2;--teal:#067b6e;--tip:#855808;--tipbg:#fff6df;--shade:0 4px 18px #243e6605}
+:root.dark{color-scheme:dark;--bg:#0b1422;--paper:#111f32;--ink:#e1ebfa;--muted:#a7b9d3;--line:#293e58;--blue:#85b5ff;--tint:#203752;--axis:#829bbc;--older:#9aacbd;--teal:#67dbc4;--tip:#ffcf7a;--tipbg:#352a19;--shade:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 "Segoe UI Variable","Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--blue);text-underline-offset:4px;text-decoration:none}
+a:hover{text-decoration:underline}
+button,select,input{font:inherit;color:inherit;cursor:pointer;accent-color:var(--blue)}
+button,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 12px;max-width:100%}
+button:hover,select:hover{border-color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:31px;letter-spacing:-.6px;line-height:1.28}
+h2{font-size:21px;letter-spacing:-.35px}
+h3{font-size:15px}
+small,.muted,p,footer{color:var(--muted)}
+small,.mini{font-size:12px}
+p{margin-top:5px}
+.wrap{width:min(1136px,calc(100% - 64px));margin-inline:auto}
+.row,.head,.legend,.logo,.actions{display:flex;align-items:center;gap:12px}
+.row,.head,.actions,.legend{flex-wrap:wrap}
+.head{justify-content:space-between}
+.logo{font-weight:750;font-size:18px;letter-spacing:-.7px;gap:9px}
+.logo svg{width:30px;height:30px}
+.logo small{font-size:11px;font-weight:600;border:1px solid var(--line);padding:0 6px;letter-spacing:.3px;border-radius:5px}
+header{border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:5}
+header .wrap{min-height:61px}
+nav{display:flex;gap:28px;align-items:center}
+nav a{color:var(--muted);font-size:13px;font-weight:600}
+nav a[aria-current]{color:var(--blue)}
+#theme{min-width:70px;font-size:13px;padding:4px 9px}
+main{padding:32px 0 12px}
+.kicker{font-size:11px;color:var(--blue);letter-spacing:1.6px;font-weight:750;margin-bottom:6px}
+.flag{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-size:12px;color:var(--muted)}
+.flag:before,.dot{display:inline-block;content:"";height:8px;width:8px;border-radius:50%;background:var(--teal)}
+section{scroll-margin-top:83px;margin-top:24px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shade);border-radius:16px;overflow:hidden}
+.pad{padding:24px 28px}
+.name{display:flex;gap:12px;align-items:center}
+.num{display:inline-grid;place-items:center;font-size:13px;line-height:1;color:var(--blue);background:var(--tint);font-weight:700;border-radius:8px;width:32px;height:32px}
+select{font-size:13px;font-weight:600;min-width:166px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.columns>*,.graphs>*{min-width:0}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:20px 0 14px}
+.cost:first-child{padding-right:30px;border-right:1px solid var(--line)}
+.cost:last-child{padding-left:30px}
+.metric{font-size:33px;font-weight:680;line-height:1.25;letter-spacing:-.9px}
+.unit{font-size:16px;font-weight:500;letter-spacing:0}
+.good,.diff{color:var(--teal);font-weight:650}
+.diff[data-up="true"]{color:var(--tip)}
+.track{height:9px;display:flex;border-radius:5px;background:var(--bg);overflow:hidden;margin:13px 0}
+.track i:first-child{background:var(--blue)}
+.track i:nth-child(2){background:var(--teal)}
+.track i:nth-child(3){background:var(--older)}
+.chip{color:var(--blue);background:var(--tint);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+.line{border-top:1px solid var(--line);padding-top:16px}
+.keyval{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px 14px}
+.keyval span{color:var(--muted)}
+.keyval b{text-align:right;font-weight:630}
+.summary{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding:14px 28px;font-size:13px}
+.sub{font-weight:500;color:var(--muted)}
+.legend{font-size:12px;gap:15px;color:var(--muted)}
+.dot{margin-right:6px}
+.dot.blue{background:var(--blue)}
+.dot.old{background:var(--older)}
+.selector{border-radius:9px;border:1px solid var(--line);display:inline-flex;padding:3px;gap:2px;background:var(--bg)}
+.selector button{padding:4px 15px;border:0;background:none;line-height:1.65;font-weight:600;font-size:13px;color:var(--muted);border-radius:6px}
+.selector button[aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.selector button:hover:not([aria-pressed=true]){color:var(--blue)}
+.graphs{display:grid;grid-template-columns:1fr 306px;gap:34px;margin-top:23px}
+#plot{display:block;width:100%;height:185px;touch-action:pan-y;cursor:crosshair;overflow:visible}
+input[type=range]{width:100%;margin:0;display:block}
+.chartfoot{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:12px 0;font-size:13px}
+aside{border-left:1px solid var(--line);padding-left:26px}
+aside .metric{color:var(--blue);margin:5px 0}
+aside .keyval{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.strip{margin-top:20px;font-size:13px;color:var(--muted);background:var(--bg);border-radius:10px;padding:12px 16px}
+.service-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 34px;margin-top:12px}
+.service-list article{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr;align-content:start}
+.service-list h3{display:flex;align-items:center;gap:9px}
+.service-list p{font-size:13px}
+.service-list a{margin-top:6px;font-size:13px;justify-self:start}
+.note{color:var(--tip);background:var(--tipbg);padding:14px 18px;border-radius:11px;font-size:13px;margin-top:20px}
+footer{font-size:12px;padding:6px 0 30px}
+@media(max-width:840px){
+ .wrap{width:calc(100% - 32px)}
+ .pad{padding:20px}.summary{padding:14px 20px}
+ .graphs{grid-template-columns:1fr;gap:16px}
+ aside{border:0;padding:12px 0 0;border-top:1px solid var(--line)}
+ .service-list,.columns{gap:12px 20px}
+ .cost:first-child{padding-right:18px}.cost:last-child{padding-left:18px}
+ nav{gap:12px}
+}
+@media(max-width:620px){
+ .wrap{width:calc(100% - 24px)}
+ header .wrap{gap:0;padding:10px 0 6px}nav{order:3;flex-basis:100%;padding-top:6px;gap:26px}
+ section{scroll-margin-top:105px;margin-top:16px;border-radius:12px}
+ .pad{padding:16px}.summary{padding:12px 16px}
+ main{padding-top:22px}.flag{display:none}
+ h1{font-size:27px}h2{font-size:19px}.columns,.cards,.service-list{grid-template-columns:1fr;gap:12px}
+ .cost:first-child,.cost:last-child{padding:0;border:0}
+ .cards{gap:22px}.metric{font-size:29px}
+ .actions{width:100%}.actions select{min-width:0;width:auto;flex:1}
+ #plot{height:157px}.legend{gap:10px}.service-list article{padding:10px 0}
+ .chartfoot{font-size:12px}.selector button{padding-inline:13px}
+}
+@media print{
+ header{position:static}nav,button,input{display:none!important}
+ body{background:white}.wrap{width:100%}section{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap head">
+  <div class="logo">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#1859d6"/>
+      <path d="M23 9H12a4 4 0 0 0 0 8h8a3 3 0 0 1 0 6H9" stroke="white" fill="none" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    SSRTOS <small>V0.1</small>
+  </div>
+  <nav aria-label="页内导航"><a href="#memory">内核占用</a><a href="#timing">实时性</a><a href="#services">系统服务</a></nav>
+  <button id="theme" type="button">深色模式</button>
+</div></header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <div class="kicker">STANDARD · ARM CORTEX-M</div>
+      <h1>开发版验收</h1>
+      <p>核对镜像大小、任务耗时和服务行为。所有数据都来自已归档的构建或实板记录。</p>
+    </div>
+    <span class="flag">离线查看 · 不连接开发板</span>
+  </div>
+  <noscript>请在浏览器中启用 JavaScript 查看本地记录，或阅读同目录的 REVIEW.md。</noscript>
+  <section id="memory">
+    <div class="pad">
+      <div class="head">
+        <div class="name"><span class="num">01</span><h2>内核与应用占用</h2></div>
+        <label class="row actions"><span class="muted">39 组配置</span><select id="profile" aria-label="选择裁剪配置"></select></label>
+      </div>
+      <p id="comparison"></p>
+      <div class="cards" aria-live="polite">
+        <article class="cost">
+          <h3>Flash <span class="sub">· HEX 有效数据</span></h3>
+          <div class="head"><div class="metric"><span id="flash"></span> <span class="unit">B</span></div><span class="diff" id="flash-delta"></span></div>
+          <div class="track" aria-hidden="true"><i id="flash-bar"></i></div>
+          <div class="keyval">
+            <span>ELF 装载长度</span><b id="elf"></b>
+            <span>BIN 文件大小</span><b id="bin"></b>
+            <span>段内填充 / 段间空洞</span><b id="padding"></b>
+          </div>
+        </article>
+        <article class="cost">
+          <h3>RAM <span class="sub">· 总预留</span></h3>
+          <div class="head"><div class="metric"><span id="ram"></span> <span class="unit">B</span></div><span class="diff" id="ram-delta"></span></div>
+          <div class="track" aria-hidden="true"><i id="msp-bar"></i><i id="app-bar"></i><i id="other-bar"></i></div>
+          <div class="keyval">
+            <span><i class="dot blue"></i>异常栈 MSP</span><b id="msp"></b>
+            <span><i class="dot"></i>应用线程栈</span><b id="stacks"></b>
+            <span><i class="dot old"></i>其他预留（含 Idle）</span><b id="other"></b>
+          </div>
+        </article>
+      </div>
+      <div class="strip" id="cost-detail"></div>
+    </div>
+    <div class="summary">
+      <span class="muted">Flash 图条按有效内容与对照中较大的值缩放，RAM 图条表示预留构成。</span>
+      <a href="../tests/performance/results/size.json">查看配置和原始字节数 ↗</a>
+    </div>
+  </section>
+  <section id="timing">
+    <div class="pad">
+      <div class="head">
+        <div class="name"><span class="num">02</span><h2>1 kHz 模拟闭环</h2></div>
+        <div class="selector" role="group" aria-label="计时和服务的实板">
+          <button data-board="f407ve">F407</button><button data-board="g474rc">G474</button>
+        </div>
+      </div>
+      <p><span data-chip></span> · 16 MHz 内部时钟 · 2 kHz 节拍 · 每毫秒分成两个 500 µs 窗口。</p>
+      <div class="graphs">
+        <div>
+          <div class="head">
+            <select id="metric" aria-label="计时区间">
+              <option value="0">模拟采样</option><option selected value="1">控制计算</option>
+              <option value="2">采样起点至控制完成</option>
+            </select>
+            <div class="legend"><span><i class="dot old"></i>调整前</span><span><i class="dot blue"></i>调整后</span></div>
+          </div>
+          <svg id="plot" role="img" aria-label="连续 32 轮调整前后的实测周期对照"></svg>
+          <input type="range" id="round" step="1" min="1" max="32" value="1" aria-label="查看某一轮的原始周期">
+          <div class="chartfoot"><strong id="round-title"></strong><span id="pair"></span></div>
+          <small>拖动滑块查看原始记录。调整前后为独立运行，横轴表示各自的轮次。</small>
+        </div>
+        <aside>
+          <h3>调整后的实测最大值</h3>
+          <div class="metric"><span id="maximum"></span> <span class="unit">µs</span></div>
+          <span id="gain" class="good"></span>
+          <div class="keyval">
+            <span>原最大值</span><b id="prior"></b>
+            <span>现中位数</span><b id="median"></b>
+            <span>每项作业分派次数</span><b>2 → 1</b>
+            <span>跨窗作业</span><b>0 / 64</b>
+          </div>
+          <div class="row" style="margin-top:18px"><a id="before">调整前记录 ↗</a><a id="after">调整后记录 ↗</a></div>
+        </aside>
+      </div>
+      <div class="strip" id="scope"></div>
+      <details style="margin-top:14px">
+        <summary style="cursor:pointer;color:var(--blue)">其他实测区间</summary>
+        <div class="columns" style="margin:12px 0 0">
+          <div><h3>双线程唤醒</h3><p id="wake"></p><a id="wake-link">双线程原始记录 ↗</a></div>
+          <div><h3>后台验签时的 250 Hz 任务</h3><p id="loaded"></p><a id="loaded-link">服务负载原始记录 ↗</a></div>
+        </div>
+      </details>
+    </div>
+    <div class="summary"><span class="muted">DWT 周期按标称频率折算。睡眠时可能停计，样本最大值无法证明 WCET。</span><a href="CONTROL_LOOP.md">查看测量方法 ↗</a></div>
+  </section>
+  <section id="services">
+    <div class="pad">
+      <div class="head">
+        <div class="name"><span class="num">03</span><h2>系统服务</h2></div>
+        <div class="selector" role="group" aria-label="服务和计时的实板">
+          <button data-board="f407ve">F407</button><button data-board="g474rc">G474</button>
+        </div>
+      </div>
+      <p><span data-chip></span> · 三套独立应用 · 故障注入、边界输入及恢复后状态。</p>
+      <div class="service-list" id="results"></div>
+    </div>
+    <div class="summary"><span class="muted">按项目名称可在 SSStudio 中新建同名示例。</span><a href="SERVICES.md">查看验收步骤 ↗</a></div>
+  </section>
+  <div class="note"><strong>适用范围</strong>　以上闭环和服务测量使用 Standard。Protected 开发模式可构建调试，仍标记为未验证。H743 的长时间记录单独保留，未参与本页两块 M4 的前后对照。</div>
+</main>
+<footer class="wrap head">
+  <span>SSRTOS V0.1 · 仅供开发验收</span>
+  <div class="row"><a href="REVIEW.md">快速复现</a><a href="TEST_REPORT.md">完整记录</a><a href="PROTECTED.md">Protected 状态</a></div>
+</footer>
+<script type="application/json" id="measurements">
+{"costs":{"Regular407":{"flash":2396,"elf_load":2420,"bin":2424,"ram":5264,"msp":4096,"thread_stacks":768,"base":null,"runtime":136},"Minimal407":{"flash":2484,"elf_load":2508,"bin":2512,"ram":2704,"msp":1536,"thread_stacks":768,"base":"Regular407","runtime":136},"Regular103":{"flash":2168,"elf_load":2188,"bin":2192,"ram":5264,"msp":4096,"thread_stacks":768,"base":null,"runtime":136},"Minimal103":{"flash":2252,"elf_load":2272,"bin":2272,"ram":2704,"msp":1536,"thread_stacks":768,"base":"Regular103","runtime":136},"One":{"flash":2376,"elf_load":2400,"bin":2400,"ram":6536,"msp":4096,"thread_stacks":2048,"base":null,"runtime":136},"NoLTO":{"flash":5624,"elf_load":5648,"bin":5648,"ram":6536,"msp":4096,"thread_stacks":2048,"base":"One","runtime":136},"TwoThreads":{"flash":2916,"elf_load":2940,"bin":2944,"ram":8616,"msp":4096,"thread_stacks":4096,"base":"One","runtime":168},"Notify":{"flash":2564,"elf_load":2588,"bin":2588,"ram":6544,"msp":4096,"thread_stacks":2048,"base":"One","runtime":140},"Tickless":{"flash":2516,"elf_load":2540,"bin":2540,"ram":6544,"msp":4096,"thread_stacks":2048,"base":"One","runtime":140},"Quantum":{"flash":2916,"elf_load":2940,"bin":2944,"ram":8616,"msp":4096,"thread_stacks":4096,"base":"TwoThreads","runtime":168},"Semaphore":{"flash":2668,"elf_load":2692,"bin":2692,"ram":6544,"msp":4096,"thread_stacks":2048,"base":"One","runtime":140},"Mutex":{"flash":3160,"elf_load":3184,"bin":3184,"ram":6544,"msp":4096,"thread_stacks":2048,"base":"One","runtime":144},"Queue8":{"flash":3108,"elf_load":3132,"bin":3136,"ram":6584,"msp":4096,"thread_stacks":2048,"base":"One","runtime":184},"Events":{"flash":2808,"elf_load":2832,"bin":2836,"ram":6544,"msp":4096,"thread_stacks":2048,"base":"One","runtime":140},"Stream64":{"flash":4172,"elf_load":4196,"bin":4200,"ram":6616,"msp":4096,"thread_stacks":2048,"base":"One","runtime":216},"Message64":{"flash":4464,"elf_load":4488,"bin":4488,"ram":6616,"msp":4096,"thread_stacks":2048,"base":"One","runtime":216},"Wait1":{"flash":3664,"elf_load":3688,"bin":3692,"ram":6552,"msp":4096,"thread_stacks":2048,"base":"Events","runtime":148},"Pool4":{"flash":5448,"elf_load":5472,"bin":5476,"ram":6864,"msp":4096,"thread_stacks":2048,"base":"One","runtime":204},"Dynamic":{"flash":6060,"elf_load":6084,"bin":6084,"ram":6944,"msp":4096,"thread_stacks":2048,"base":"One","runtime":412},"DynamicThread":{"flash":7152,"elf_load":7176,"bin":7176,"ram":8008,"msp":4096,"thread_stacks":3072,"base":"Dynamic","runtime":456},"Timed":{"flash":3636,"elf_load":3660,"bin":3664,"ram":6656,"msp":4096,"thread_stacks":2048,"base":"One","runtime":256},"Window":{"flash":3760,"elf_load":3784,"bin":3784,"ram":6656,"msp":4096,"thread_stacks":2048,"base":"Timed","runtime":256},"Timer2":{"flash":3092,"elf_load":3116,"bin":3120,"ram":6568,"msp":4096,"thread_stacks":2048,"base":"One","runtime":168},"SDIdentify":{"flash":4396,"elf_load":4420,"bin":4424,"ram":6568,"msp":4096,"thread_stacks":2048,"base":"One","runtime":168},"SDRead":{"flash":7616,"elf_load":7640,"bin":7644,"ram":7160,"msp":4096,"thread_stacks":2048,"base":"SDIdentify","runtime":756},"Work4":{"flash":4360,"elf_load":4384,"bin":4384,"ram":6704,"msp":4096,"thread_stacks":2048,"base":"One","runtime":304},"Log":{"flash":3148,"elf_load":3172,"bin":3172,"ram":6736,"msp":4096,"thread_stacks":2048,"base":"One","runtime":332},"Watchdog":{"flash":2764,"elf_load":2788,"bin":2788,"ram":6576,"msp":4096,"thread_stacks":2048,"base":"One","runtime":172},"Parameter":{"flash":2720,"elf_load":2744,"bin":2748,"ram":6576,"msp":4096,"thread_stacks":2048,"base":"One","runtime":172},"Shell":{"flash":5120,"elf_load":5144,"bin":5144,"ram":6592,"msp":4096,"thread_stacks":2048,"base":"One","runtime":192},"Trace":{"flash":6492,"elf_load":6516,"bin":6520,"ram":7248,"msp":4096,"thread_stacks":2048,"base":"Shell","runtime":848},"RomFS":{"flash":5292,"elf_load":5316,"bin":5320,"ram":6592,"msp":4096,"thread_stacks":2048,"base":"Shell","runtime":192},"TwoApps":{"flash":5908,"elf_load":5932,"bin":5936,"ram":8616,"msp":4096,"thread_stacks":4096,"base":"NoLTO","runtime":168},"State":{"flash":8316,"elf_load":8340,"bin":8344,"ram":8728,"msp":4096,"thread_stacks":4096,"base":"TwoApps","runtime":280},"Topic1":{"flash":8316,"elf_load":8340,"bin":8344,"ram":8728,"msp":4096,"thread_stacks":4096,"base":"State","runtime":280},"Topic2":{"flash":9000,"elf_load":9024,"bin":9024,"ram":8952,"msp":4096,"thread_stacks":4096,"base":"Topic1","runtime":504},"Lifecycle":{"flash":9096,"elf_load":9120,"bin":9120,"ram":8656,"msp":4096,"thread_stacks":4096,"base":"TwoApps","runtime":208},"MPU":{"flash":11101,"elf_load":11129,"bin":1015948,"ram":25360,"msp":16384,"thread_stacks":2048,"base":"NoLTO","runtime":524},"DWT":{"flash":12157,"elf_load":12185,"bin":1015948,"ram":27264,"msp":16384,"thread_stacks":2048,"base":"MPU","runtime":524}},"previous":{"Minimal407":{"flash":2932,"ram":5272},"Minimal103":{"flash":2728,"ram":5272}},"boards":{"f407ve":{"model":"STM32F407VET6","frames":[[[2995,4256,13986],[3796,4280,12296],[3796,4280,12296],[3796,4280,12296],[3796,4280,12296],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292],[3796,4276,12292]],[[1445,2673,12408],[2239,2687,10704],[2239,2687,10704],[2239,2687,10704],[2239,2687,10704],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700],[2239,2683,10700]]],"notify":616,"wake":522,"checking":1830,"checked":132,"checks":{"commands":49,"overwritten":2,"releases":4,"alarm":2,"generation":3,"sampled_peak":1516},"bus":{"rounds":202,"ticks":4040,"published":808,"consumed":202,"switches":202},"files":{"rounds":8,"ticks":5336,"packets":320,"file_bytes":10240,"sectors":1520},"update":{"version":4,"body_bytes":16,"check_ticks":375}},"g474rc":{"model":"STM32G474RCT6","frames":[[[3357,4771,14675],[4266,4800,12810],[4266,4800,12781],[4266,4800,12781],[4266,4800,12781],[4266,4794,12775],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781],[4266,4794,12781]],[[1641,3020,12929],[2549,3040,11064],[2549,3040,11064],[2549,3040,11064],[2549,3040,11064],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058],[2549,3034,11058]]],"notify":677,"wake":559,"checking":2027,"checked":137,"checks":{"commands":49,"overwritten":2,"releases":4,"alarm":2,"generation":3,"sampled_peak":1516},"bus":{"rounds":201,"ticks":4020,"published":804,"consumed":201,"switches":201},"files":{"rounds":9,"ticks":6021,"packets":360,"file_bytes":11520,"sectors":1710},"update":{"version":4,"body_bytes":16,"check_ticks":385}}}}
+</script>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const write = (id, value) => { el(id).textContent = value }
+const {costs,previous,boards} = JSON.parse(el('measurements').textContent)
+const f = n => n.toLocaleString('en-US')
+const fraction = new Intl.NumberFormat('en-US',{minimumFractionDigits:3,maximumFractionDigits:3,useGrouping:false,roundingMode:'halfEven'})
+const us = n => fraction.format(n/16)
+const micros = n => us(n)+' µs'
+const width = (id,a,b) => { el(id).style.width = (100*a/b)+'%' }
+const record = file => '../tests/hardware/results/'+board+'-'+file+'.json'
+let board = 'f407ve'
+let plotBox
+const dark = flag => {
+  document.documentElement.classList.toggle('dark',flag)
+  write('theme', flag ? '浅色模式' : '深色模式')
+}
+dark(window.matchMedia('(prefers-color-scheme:dark)').matches)
+el('theme').onclick = () => dark(!document.documentElement.classList.contains('dark'))
+for (const name of Object.keys(costs)) {
+  const opt = document.createElement('option')
+  opt.textContent = opt.value = name
+  el('profile').append(opt)
+}
+el('profile').value='Minimal407'
+function summary() {
+  const key = el('profile').value
+  const item = costs[key]
+  const old = previous[key] || costs[item.base]
+  const base = previous[key] ? '改动前 4951195 的 '+key : item.base
+  write('comparison', old ? '与 '+base+' 对比，原 Flash '+f(old.flash)+' B，RAM '+f(old.ram)+' B。' : '独立基准配置，没有指定对照。')
+  for (const name of ['flash','ram']) {
+    write(name, f(item[name]))
+    const diff = el(name+'-delta')
+    diff.textContent=''
+    if (old) {
+      const d = item[name]-old[name]
+      diff.dataset.up = String(d>0)
+      diff.textContent = d ? (d>0 ? '+' : '−')+f(Math.abs(d))+' B · '+(d>0?'增加 ':'降低 ')+(100*Math.abs(d)/old[name]).toFixed(1)+'%' : '无变化'
+    }
+  }
+  width('flash-bar',item.flash,Math.max(old?.flash || 0,item.flash))
+  write('bin',f(item.bin)+' B')
+  write('elf',f(item.elf_load)+' B')
+  write('padding',f(item.elf_load-item.flash)+' / '+f(item.bin-item.elf_load)+' B')
+  const other=item.ram-item.msp-item.thread_stacks
+  for (const [name,num] of [['msp',item.msp],['stacks',item.thread_stacks],['other',other]]) {
+    write(name,f(num)+' B')
+    width(name==='stacks' ? 'app-bar' : name+'-bar',num,item.ram)
+  }
+  let detail = '扣除应用线程栈后仍预留 '+f(item.ram-item.thread_stacks)+' B，包含 '+f(item.runtime)+' B 内核运行状态。'
+  if (previous[key]) detail += '主要节省来自异常栈预留从 4,096 B 降至 1,536 B。'
+  if (key.includes('103')) detail += 'F103 已交叉构建并完成代理仿真，未测实板。'
+  if (item.bin>item.flash*2) detail += '分区间的空洞会明显增大 BIN 文件。'
+  write('cost-detail',detail+'预留值不能代替实测峰值。')
+}
+el('profile').onchange = summary
+function draw() {
+  const index = Number(el('metric').value)
+  const active = Number(el('round').value)-1
+  const [before,after] = boards[board].frames.map(rows=>rows.map(row=>row[index]))
+  const a = Math.max(...before), b = Math.max(...after)
+  write('maximum',us(b))
+  write('prior',micros(a))
+  write('gain','比原最大值降低 '+(100*(a-b)/a).toFixed(1)+'%')
+  write('median',micros([...after].sort((x,y)=>x-y)[15]))
+  write('scope',index===2
+    ? '从模拟采样首次分派到控制作业完成服务结束，包含窗口间的等待。两个应用的 BIN 保持一致。'
+    : '从线程首次分派到作业完成服务结束，含采样开销。端口写入仅在唤醒等待读者时触发调度，两个应用的 BIN 保持一致。')
+  write('round-title','第 '+(active+1)+' / 32 轮')
+  write('pair',f(before[active])+' → '+f(after[active])+' 周期')
+  el('round').setAttribute('aria-valuetext',el('round-title').textContent+'，'+el('pair').textContent)
+  const plot=el('plot'), W=plot.clientWidth, H=plot.clientHeight
+  const low=42, high=W-12, foot=H-21, top=18
+  plotBox=[low,high]
+  const cap=Math.ceil(a/16/100)*100
+  const x=i=>low+i/31*(high-low)
+  const y=v=>foot-(foot-top)*v/(cap*16)
+  plot.setAttribute('viewBox',[0,0,W,H].join(' '))
+  let svg=''
+  for (let i=0;i<=4;i++) {
+    const v=cap*i/4, py=y(v*16)
+    svg+='<path d="M'+low+' '+py+'H'+high+'" stroke="var(--line)" stroke-dasharray="3 3"/><text x="0" y="'+(py+4)+'" fill="var(--muted)" font-size="11">'+v+(i===4?' µs':'')+'</text>'
+  }
+  for (const i of [0,7,15,23,31]) {
+    svg+='<text x="'+x(i)+'" y="'+(H-2)+'" fill="var(--muted)" text-anchor="middle" font-size="11">'+(i+1)+'</text>'
+  }
+  svg+='<path d="M'+x(active)+' '+top+'V'+foot+'" stroke="var(--axis)"/>'
+  for (const [values,color] of [[before,'var(--older)'],[after,'var(--blue)']]) {
+    const path=values.map((v,i)=>x(i)+','+y(v)).join(' ')
+    svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linejoin="round" points="'+path+'"/>'
+    svg+='<circle stroke="var(--paper)" stroke-width="2" fill="'+color+'" cx="'+x(active)+'" cy="'+y(values[active])+'" r="5.5"/>'
+  }
+  plot.innerHTML=svg
+}
+el('plot').onpointerdown = event => {
+  const [lo,hi]=plotBox
+  const p=event.clientX-el('plot').getBoundingClientRect().left
+  el('round').value=String(1+Math.round((p-lo)*31/(hi-lo)))
+  draw()
+}
+el('round').oninput=draw
+el('metric').onchange=draw
+new ResizeObserver(draw).observe(el('plot'))
+function updateBoard(key) {
+  board=key
+  const row=boards[key]
+  const {checks:svc,bus,files,update}=row
+  document.querySelectorAll('[data-board]').forEach(b=>b.setAttribute('aria-pressed',String(board===b.dataset.board)))
+  document.querySelectorAll('[data-chip]').forEach(b=>{b.textContent=row.model})
+  el('before').href=record('control_loop-baseline')
+  el('after').href=record('control_loop-cycles')
+  el('wake-link').href=record('latency-cycles')
+  el('loaded-link').href=record('service_load-cycles')
+  write('wake','256 轮内，睡眠到期唤醒最大 '+micros(row.wake)+'，直接通知到高优先级线程恢复最大 '+micros(row.notify)+'。未启用 MPU。')
+  write('loaded','256 次释放均符合时限。其中 '+row.checked+' 次发生在验签期间，SysTick 入口采样至选中控制线程最大 '+micros(row.checking)+'。')
+  const descriptions = [
+    ['命令与权限',svc.commands+' 次 Shell 调用，覆盖非法参数、越权读写和失效票据。命令由内存提供，控制台栈采样峰值 '+f(svc.sampled_peak)+' B。','services'],
+    ['消息总线与参数','传感器发布 '+f(bus.published)+' 次，控制台读取 '+f(bus.consumed)+' 次。修改比例后核对新样本，重启后恢复默认值。','services'],
+    ['工作队列与日志','验证满队列、取消和信号合并。积压工作合并了 '+svc.releases+' 次周期释放，日志环覆盖 '+svc.overwritten+' 条旧记录。','services'],
+    ['看门狗与故障恢复','暂停时冻结剩余时间，停喂后触发告警。迟到补喂返回 EXPIRED，重启后告警清除，应用代次变为 '+svc.generation+'。','services'],
+    ['UDP 回环与 FAT16','累计 '+f(files.packets)+' 条完整报文并拒绝损坏副本，追加后重新挂载读回 '+f(files.file_bytes)+' B。使用 RAM 模拟链路和介质。','telemetry'],
+    ['固件分块接收与验签','分块接收、取消、拒绝无效候选和签名校验合计 '+update.check_ticks+' 个节拍（1 ms/节拍）。只检查 '+update.body_bytes+' B 公开测试载荷，不写 Flash。','firmware_check']
+  ]
+  const list=el('results')
+  list.replaceChildren()
+  for(const [name,text,example] of descriptions) {
+    const article=document.createElement('article')
+    const title=document.createElement('h3'), mark=document.createElement('span')
+    mark.textContent='✓'
+    mark.className='good'
+    title.append(mark,name)
+    const note=document.createElement('p')
+    note.textContent=text
+    const a=document.createElement('a')
+    a.href=record(example)
+    a.textContent=example+' · 原始记录 ↗'
+    article.append(title,note,a)
+    list.append(article)
+  }
+  draw()
+}
+for (const button of document.querySelectorAll('[data-board]')) button.onclick=()=>updateBoard(button.dataset.board)
+function currentSection() {
+  let active='memory'
+  for (const section of document.querySelectorAll('main section')) {
+    if (section.getBoundingClientRect().top<innerHeight*0.4) active=section.id
+  }
+  if (scrollY+innerHeight>=document.documentElement.scrollHeight-4) active='services'
+  document.querySelectorAll('nav a').forEach(a=>{
+    if (a.hash==='#'+active) a.setAttribute('aria-current','location')
+    else a.removeAttribute('aria-current')
+  })
+}
+summary()
+updateBoard(board)
+currentSection()
+addEventListener('scroll',currentSection,{passive:true})
+</script>
+</body>
+</html>
