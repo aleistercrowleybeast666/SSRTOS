@@ -49,7 +49,7 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 
 ### M4F 与 M7 隔离台架
 
-`python tests/hardware/prepare.py f407ve memory` 等命令用 [guard 独立源码](stand/guard) 和相应配置生成专用开发镜像，分别使用 memory、device、recovery、timing。复用示例的分区和预算契约，将 Flash 限制在前 128 KiB。此处包含主动制造的异常或故意不让出 CPU 的任务，只供隔离台架。示例本身的普通构建仍保持原有行为。上述四个测试不分配输出引脚。第五个 `access` 直接使用[通信权限示例](../../examples/protected_access)，按目标选择芯片和分区，不添加新引脚。`accept.py` 在烧录后预留 3.25 秒等待完整 25 轮，F407 和 G474 采用 `--halt-check`。
+`python tests/hardware/prepare.py f407ve memory` 等命令用 [guard 独立源码](stand/guard) 和相应配置生成专用开发镜像，分别使用 memory、device、recovery、timing。复用示例的分区和预算契约，将 Flash 限制在前 128 KiB。此处包含主动制造的异常或故意不让出 CPU 的任务，只供隔离台架。示例本身的普通构建仍保持原有行为。上述四个测试不分配输出引脚。第五个 `access` 直接使用[通信权限示例](../../examples/protected_access)，按目标选择芯片和分区，不添加新引脚。`accept.py` 在烧录后预留 3.25 秒等待完整 25 轮，F407 和 G474 采用 `--halt-check`。H743 [通信与停止后进度记录](results/h743zi-access.json) 使用不停核采样，`--seconds 3.27`。
 
 板名可取 `f407ve`、`g474rc`、`h743zi`。前两者使用 16 MHz HSI，后者使用 64 MHz HSI。每秒 500 个节拍。M4F 的主 SRAM 起点为 0x20000000，H743 的 AXI SRAM 起点为 0x24000000。H743 的 AN500 模拟机使用 0x20000000。G474 的多应用场景按 96 KiB 重排，内存用例中的用户栈为 4096 B，栈底保护区 32 B。
 
@@ -141,7 +141,7 @@ python tests/hardware/accept.py f407ve realtime jobs frames blocks events adc ti
 
 执行前重建一份只读对照配置，比较所有输入文件、型号、引脚与 ELF 摘要。实际操作经过 runner.py 的构建复核、探针选择、芯片识别、Flash 校验和保护状态检查。分区跟踪和[周期任务采样](../../docs/JOB_TRACE.md)使用短暂停核读取；运行快照全程不停核并用 ss-verify 再解码。普通进度观测默认不停核，若休眠时取数不可靠，可显式用 `--halt-check` 在两次快照期间暂停。一次观测失败会停止后续用例，`--observe-only` 可复查同一探针上最后一次已验证的单个镜像，无需重烧。
 
-memory、device、recovery、timing 是 Protected 开发测试，构建和执行都需要 `--protected-dev`。归档保持 `PROTECTED_DEV_UNVERIFIED`。探针序号和原始调试日志留在本机 target/bench，下游复核读取 tests/hardware/results 中的脱敏文件。
+memory、device、recovery、timing、access 是 Protected 开发测试，构建和执行都需要 `--protected-dev`。归档保持 `PROTECTED_DEV_UNVERIFIED`。探针序号和原始调试日志留在本机 target/bench，下游复核读取 tests/hardware/results 中的脱敏文件。
 
 ## 无引脚系统服务
 

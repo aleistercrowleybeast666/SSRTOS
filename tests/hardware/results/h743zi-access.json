@@ -1,0 +1,105 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "d052be4c7f3e882bb05dabce36c38f9504ae8cc8075d9cfb9cca114e42998d87",
+    "verified": true,
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "lean_theorems": 137,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        57905
+      ],
+      [
+        "0x800e238",
+        1064
+      ],
+      [
+        "0x801a000",
+        828
+      ],
+      [
+        "0x801c000",
+        520
+      ],
+      [
+        "0x801e000",
+        416
+      ]
+    ],
+    "observed_utc": "2026-12-20T11:04:40Z"
+  },
+  "observation": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "elf": "d052be4c7f3e882bb05dabce36c38f9504ae8cc8075d9cfb9cca114e42998d87",
+    "vtor": "0x8000000",
+    "ccr": "0x40200",
+    "systick_load": 127999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "halted_before_sampling": false,
+    "halted_for_snapshots": false,
+    "test": "bench_access",
+    "status_address": "0x24074000",
+    "interval_s": 3.27,
+    "snapshots": [
+      {
+        "rounds": 209,
+        "ticks": 12520,
+        "acknowledged_denials": 36,
+        "queue": 209,
+        "state": 4294967086,
+        "after_stop": 204
+      },
+      {
+        "rounds": 237,
+        "ticks": 14200,
+        "acknowledged_denials": 36,
+        "queue": 237,
+        "state": 4294967058,
+        "after_stop": 232
+      }
+    ],
+    "delta": {
+      "rounds": 28,
+      "ticks": 1680,
+      "after_stop": 28,
+      "queue": 28
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "events": [
+      {
+        "kind": 6,
+        "app": 1,
+        "thread": 1,
+        "generation": 1,
+        "tick": 260,
+        "pc": 134332856,
+        "sp": 604487592,
+        "status": 65536,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "candidate"
+      }
+    ],
+    "monitored": "independent Queue and State delivery after candidate stop",
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "verified_protected": false,
+    "observed_utc": "2026-12-20T11:05:08Z"
+  }
+}

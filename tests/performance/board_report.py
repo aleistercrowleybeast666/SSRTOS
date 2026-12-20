@@ -93,7 +93,7 @@ def table(cases, preview):
     for case, label in cases.items():
         entries = [label]
         for board in BOARDS:
-            data = read(board, case, preview or (case in ("access", "services", "telemetry", "firmware_check", "service_load-cycles", "control_loop-cycles") and board == "h743zi"))
+            data = read(board, case, preview or (case in ("services", "telemetry", "firmware_check", "service_load-cycles", "control_loop-cycles") and board == "h743zi"))
             if data is None:
                 entries.append("未归档")
             else:
