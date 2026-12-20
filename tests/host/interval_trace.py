@@ -12,7 +12,7 @@ import interval_trace as it
 import prepare
 
 
-def synthetic(case, model):
+def synthetic(case, model, *, fault_tick=None):
     # Intentionally straddle the 32-bit counter boundary in the first row.
     unit = it.UNITS[model]
     config = it.reference(case, model)
@@ -35,6 +35,11 @@ def synthetic(case, model):
                 if len(rows) == it.COUNT:
                     break
                 tick = epoch * frame + config["windows"][app]["start_ticks"] + j
+                if case == "bench_lock_trace" and tid == 2 and epoch == 1 and fault_tick is not None:
+                    # An explicit witness is required when pairing a synthetic
+                    # trace with an independently observed supervisor record.
+                    assert tick <= fault_tick < epoch * frame + config["windows"][1]["start_ticks"]
+                    tick = fault_tick
                 start = tick * unit - 32
                 dt = unit // 2
                 occupied += dt

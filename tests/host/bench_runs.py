@@ -305,7 +305,8 @@ class BenchRuns(unittest.TestCase):
                 with self.subTest(board=board, case=case):
                     self.fixture(stage, board + "-" + original, case)
                     name, model = "bench_" + case, self.program["model"]
-                    header, rows = tools["synthetic"](name, model)
+                    fault_tick = self.observation["events"][0]["tick"] if case == "lock_trace" else None
+                    header, rows = tools["synthetic"](name, model, fault_tick=fault_tick)
                     raw = struct.pack("<24I", *header) + b"".join(struct.pack("<8I", *r) for r in rows)
                     summary = tools["it"].analyze(header, rows, name, model)
                     self.observation.update(test=name, trace=dict(header=header, rows=rows, summary=summary,
@@ -316,6 +317,20 @@ class BenchRuns(unittest.TestCase):
                     self.sleep.assert_called_once_with(12.0)
                     self.assertEqual(self.calls, ["flash", "observe"])
                     self.assertEqual(self.public(board + "-" + case)["status"], "PASS")
+
+    def test_ssbt1_unrelated_fault_tick_rejected(self):
+        tools = runpy.run_path(str(ROOT / "tests/host/interval_trace.py"))
+        self.fixture("D6", "f407ve-lock_recovery", "lock_trace")
+        name, model = "bench_lock_trace", self.program["model"]
+        fault = self.observation["events"][0]["tick"]
+        header, rows = tools["synthetic"](name, model, fault_tick=fault + 1)
+        raw = struct.pack("<24I", *header) + b"".join(struct.pack("<8I", *r) for r in rows)
+        summary = tools["it"].analyze(header, rows, name, model)
+        self.observation.update(test=name, trace=dict(header=header, rows=rows, summary=summary,
+                                                     sha256=sha256(raw).hexdigest()))
+        with self.assertRaisesRegex(ValueError, "FAIL at replay"):
+            self.launch("different-tick")
+        self.assertEqual(self.public("different-tick")["status"], "FAIL")
 
     def test_protected_cycles_inspection_and_settle(self):
         for label, name, actions in (("D6", "h743zi-lock_recovery", ["flash", "observe"]),

@@ -132,6 +132,8 @@ def instructions(work, syms):
         if branch := re.fullmatch(r"([0-9a-f]+)<[^<>]+>", args):
             target = int(branch[1], 16)
             args = names.get(target, f"@{target:x}")
+        if op in ("cbz", "cbnz") and (jump := re.fullmatch(r"(r[0-9]+),([0-9a-f]+)<[^<>]+>", args)):
+            args = f"{jump[1]},@{int(jump[2], 16):x}"
         if pc := re.fullmatch(r"(r[0-9]+),\[pc,#(\d+)\]", args):
             literal = ((addr + 4) & ~3) + int(pc[2])
             args = f"{pc[1]},={words[literal]:x}"
@@ -182,8 +184,19 @@ def context(rows, syms, ref, protected, trace):
     if protected:
         expect(rows, syms, "ss_budget_irq", "ss_arch_irq",
                ["cpsid i", *enter(3), *wrapped("ss_arch_budget"), *exit_irq])
-    expect(rows, syms, "ss_arch_irq", "ss_arch_idle", [
+    # The MPU-only fill helper is a separate function after the external IRQ.
+    # Do not consume any part of it as IRQ epilogue, or leave it unchecked.
+    fill = "ss_arch_fill_blocks"
+    require((fill in syms) == protected, "ss_arch_fill_blocks presence")
+    expect(rows, syms, "ss_arch_irq", fill if protected else "ss_arch_idle", [
         "cpsid i", *enter(5), "mrs r0,IPSR", "subs r0,#16", *wrapped("ss_platform_irq"), *exit_irq])
+    if protected:
+        base = syms[fill]
+        require(syms["ss_arch_idle"] == base + 22, "ss_arch_fill_blocks extent")
+        store = "stmia r0!,{r2,r3,r4,r5}"
+        expect(rows, syms, fill, "ss_arch_idle", [
+            f"cbz r1,@{base + 20:x}", "push {r4,r5}", "mov r3,r2", "mov r4,r2", "mov r5,r2",
+            store, store, "subs r1,#1", f"bne @{base + 10:x}", "pop {r4,r5}", "bx lr"])
     expect(rows, syms, "SysTick_Handler", "PendSV_Handler",
            ["cpsid i", *enter(1), *([] if protected else psp), *wrapped("ss_arch_tick"), *exit_irq])
     start = single_address(rows, syms, "SVC_Handler", "SysTick_Handler", "b restore") + 2
