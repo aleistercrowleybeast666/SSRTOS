@@ -343,8 +343,23 @@ pub fn fdcan(p: &Project) -> bool {
         .iter()
         .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1))
 }
+pub fn stepped_bus(p: &Project) -> bool {
+    p.hardware
+        .devices
+        .iter()
+        .any(|d| d.stepped_bus(p.system.mode))
+}
+pub fn uart_rx_irq(p: &Project) -> bool {
+    p.hardware
+        .devices
+        .iter()
+        .any(ss_config::Device::uart_rx_irq)
+}
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
-    Ok(sd_read(p) || (p.chip()?.proxy_excludes_devices() && drivers(p)))
+    Ok(sd_read(p)
+        || stepped_bus(p)
+        || uart_rx_irq(p)
+        || (p.chip()?.proxy_excludes_devices() && drivers(p)))
 }
 pub fn drivers(p: &Project) -> bool {
     p.hardware
@@ -390,6 +405,24 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     result += &format!("static GRANTS:[ss_kernel::protection::Capability;{count}]=[{grants}];\n");
     if !drivers(p) {
         return Ok(result);
+    }
+    if stepped_bus(p) {
+        let buses: Vec<_> = p
+            .hardware
+            .devices
+            .iter()
+            .enumerate()
+            .filter_map(|(index, d)| d.stepped_bus(p.system.mode).then_some(index))
+            .collect();
+        result+=&format!("const BUS_COUNT:usize={};\nconst BUS_IDS:[u16;BUS_COUNT]={buses:?};\nconst BUS_MAX_TICKS:u32={};\n",buses.len(),p.system.kernel.tick_hz);
+    }
+    if let Some(id) = p
+        .hardware
+        .devices
+        .iter()
+        .position(ss_config::Device::uart_rx_irq)
+    {
+        result += &format!("const RX_DEVICE:u16={id};\n");
     }
     let mut pins = String::new();
     let mut devices = String::new();

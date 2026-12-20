@@ -416,6 +416,37 @@ ss_driver_fdcan_receive_try:
     bx lr
 #endif
 
+#ifdef SS_BUS
+.global ss_driver_spi_start
+.thumb_func
+ss_driver_spi_start:
+    ss_call 150
+    bx lr
+.global ss_driver_i2c_start
+.thumb_func
+ss_driver_i2c_start:
+    ss_call 151
+    bx lr
+.global ss_driver_bus_poll_try
+.thumb_func
+ss_driver_bus_poll_try:
+    ss_call 152
+    bx lr
+.global ss_driver_bus_cancel
+.thumb_func
+ss_driver_bus_cancel:
+    ss_call 153
+    bx lr
+#endif
+
+#ifdef SS_UART_RX
+.global ss_driver_uart_read_try
+.thumb_func
+ss_driver_uart_read_try:
+    ss_call 154
+    bx lr
+#endif
+
 #ifdef SS_SHELL
 .global ss_service_shell_query
 .thumb_func

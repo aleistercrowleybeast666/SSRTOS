@@ -285,6 +285,9 @@ impl<R: Registers> Backend for F407<'_, R> {
         }
         let x = r.endpoint;
         let v = r.value;
+        if matches!(d.kind, Kind::Spi1 | Kind::I2c1 | Kind::I2c2) && d.mask != 0 {
+            return Err(SsResult::Unsupported);
+        }
         use Operation::*;
         match (d.kind, r.op) {
             (Kind::Gpio(bank), PinRead | PinWrite) if bank <= 8 => {
@@ -427,6 +430,7 @@ mod tests {
             io: Model::default(),
             devices: &[Device {
                 kind: Kind::Spi1,
+                mask: 0,
                 ..D
             }],
         };
@@ -447,6 +451,7 @@ mod tests {
     fn i2c2_only_selected_bus_off_bytes_and_status() {
         let devices = [Device {
             kind: Kind::I2c2,
+            mask: 0,
             ..D
         }];
         let mut b = F407 {

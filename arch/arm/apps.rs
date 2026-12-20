@@ -257,9 +257,9 @@ impl Runtime {
             dma_active: self.dma_pending(_app, None),
             #[cfg(not(ss_dma))]
             dma_active: false,
-            #[cfg(any(ss_dma, ss_sd_read))]
+            #[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx))]
             transaction_open: self.transfers_pending(_app, None),
-            #[cfg(not(any(ss_dma, ss_sd_read)))]
+            #[cfg(not(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx)))]
             transaction_open: false,
             shared_commit: ports || services,
             #[cfg(ss_mutex)]
@@ -274,7 +274,7 @@ impl Runtime {
 
     #[cfg(ss_lifecycle)]
     fn stop_resources(&mut self, app: u8) -> Ss {
-        #[cfg(any(ss_dma, ss_sd_read))]
+        #[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx))]
         self.cancel_transfers(app, None)?;
         self.remove_threads(app)?;
         #[cfg(ss_ports)]
@@ -341,6 +341,8 @@ impl Runtime {
             self.time.schedule.activate(i)?;
             self.core.start(i as u8, app, t.priority, t.threshold)?;
         }
+        #[cfg(ss_uart_rx)]
+        self.driver.restore_rx(app)?;
         self.apps.life[index].initialized()?;
         #[cfg(ss_watchdog)]
         self.services.initialized(index);

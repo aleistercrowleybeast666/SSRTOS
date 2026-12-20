@@ -57,6 +57,25 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             98,
             99,
         ),
+        (
+            p.hardware.devices.iter().any(|d| {
+                matches!(d.name.as_str(), "SPI1" | "I2C1" | "I2C2")
+                    && d.settings.get("init") == Some(&1)
+                    && (s.mode == ss_config::Mode::Protected
+                        || d.settings.get("stepped") == Some(&1))
+            }),
+            150,
+            153,
+        ),
+        (
+            p.hardware.devices.iter().any(|d| {
+                matches!(d.name.as_str(), "USART1" | "USART2")
+                    && d.settings.get("init") == Some(&1)
+                    && d.settings.get("rx_irq") == Some(&1)
+            }),
+            154,
+            154,
+        ),
         (v.shell.is_some(), 100, 101),
         (v.log, 102, 104),
         (v.trace, 105, 106),

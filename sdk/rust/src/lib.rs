@@ -487,7 +487,57 @@ pub mod driver {
         pub data: [u8; 64],
     }
 
+    pub const PACKET_BYTES: usize = 64;
+
+    #[repr(C)]
+    struct BusRequest {
+        tx_length: u32,
+        rx_length: u32,
+        generation: u32,
+        data: [u8; PACKET_BYTES],
+    }
+    impl BusRequest {
+        fn new(tx: &[u8], receive: usize) -> Result<Self> {
+            if tx.len() > PACKET_BYTES || receive > PACKET_BYTES || tx.len() + receive == 0 {
+                return Err(super::Error::INVALID);
+            }
+            let mut request = Self {
+                tx_length: tx.len() as u32,
+                rx_length: receive as u32,
+                generation: 0,
+                data: [0; PACKET_BYTES],
+            };
+            request.data[..tx.len()].copy_from_slice(tx);
+            Ok(request)
+        }
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct DriverPacket {
+        length: u32,
+        data: [u8; PACKET_BYTES],
+    }
+    impl DriverPacket {
+        fn empty() -> Self {
+            Self {
+                length: 0,
+                data: [0; PACKET_BYTES],
+            }
+        }
+        pub fn bytes(&self) -> &[u8] {
+            &self.data[..self.length as usize]
+        }
+    }
+    const _: () = assert!(core::mem::size_of::<BusRequest>() == 76);
+    const _: () = assert!(core::mem::size_of::<DriverPacket>() == 68);
+
     extern "C" {
+        fn ss_driver_spi_start(id: u16, cs: u32, req: *mut BusRequest, timeout: u32) -> i32;
+        fn ss_driver_i2c_start(id: u16, address: u32, req: *mut BusRequest, timeout: u32) -> i32;
+        fn ss_driver_bus_poll_try(id: u16, generation: u32, packet: *mut DriverPacket) -> i32;
+        fn ss_driver_bus_cancel(id: u16, generation: u32) -> i32;
+        fn ss_driver_uart_read_try(id: u16, packet: *mut DriverPacket) -> i32;
         fn ss_driver_gpio_write(id: u16, pin: u32, high: u32) -> i32;
         fn ss_driver_gpio_read(id: u16, pin: u32, level: *mut u32) -> i32;
         fn ss_driver_uart_send_try(id: u16, byte: u32) -> i32;
@@ -582,6 +632,44 @@ pub mod driver {
             let mut v = 0;
             checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
             Ok(v as u8)
+        }
+        /// Start 1..=64 full-duplex bytes under one active-low select.
+        pub fn spi_start(self, cs: u8, tx: &[u8], timeout: u32) -> Result<u32> {
+            let mut request = BusRequest::new(tx, tx.len())?;
+            // SAFETY: the service copies only the initialized request prefix.
+            checked(unsafe { ss_driver_spi_start(self.0, cs.into(), &mut request, timeout) })?;
+            Ok(request.generation)
+        }
+        /// Write, read, or write then read using a repeated START.
+        pub fn i2c_start(
+            self,
+            address: u8,
+            tx: &[u8],
+            receive: usize,
+            timeout: u32,
+        ) -> Result<u32> {
+            let mut request = BusRequest::new(tx, receive)?;
+            // SAFETY: request storage is borrowed only for this synchronous copy.
+            checked(unsafe { ss_driver_i2c_start(self.0, address.into(), &mut request, timeout) })?;
+            Ok(request.generation)
+        }
+        /// Advance one event. Retry WOULD_BLOCK with the original generation.
+        pub fn bus_poll_try(self, generation: u32) -> Result<DriverPacket> {
+            let mut packet = DriverPacket::empty();
+            // SAFETY: the output record lives through the SVC and is not retained.
+            checked(unsafe { ss_driver_bus_poll_try(self.0, generation, &mut packet) })?;
+            Ok(packet)
+        }
+        /// Cancel a stepped transaction from the issuing thread.
+        pub fn bus_cancel(self, generation: u32) -> Result {
+            checked(unsafe { ss_driver_bus_cancel(self.0, generation) })
+        }
+        /// Read the available FIFO prefix from an interrupt-fed UART.
+        pub fn uart_read_try(self) -> Result<DriverPacket> {
+            let mut packet = DriverPacket::empty();
+            // SAFETY: the service copies at most PACKET_BYTES and a length.
+            checked(unsafe { ss_driver_uart_read_try(self.0, &mut packet) })?;
+            Ok(packet)
         }
         pub fn spi_byte(self, cs: u8, tx: u8) -> Result<u8> {
             let mut v = 0;

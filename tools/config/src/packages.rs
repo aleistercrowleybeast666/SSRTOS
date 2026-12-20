@@ -44,8 +44,11 @@ pub enum DriverInterface {
     GpioWrite,
     UartSendTry,
     UartReceiveTry,
+    UartReadTry,
     UartTransmitAsync,
     UartCompletionTry,
+    SpiStart,
+    I2cStart,
     SpiTransfer,
     SpiTransferWord,
     I2cRead,
@@ -73,15 +76,15 @@ impl DriverUse {
         use DriverInterface::*;
         use Right::*;
         let rights = match self.interface {
-            GpioRead | UartReceiveTry | I2cRead | CanReceiveTry | FdcanReceiveTry | TimerRead
-            | TimerQuery | AdcRead | FlashRead | QspiIdentify | SdReadTry => vec![Read],
+            GpioRead | UartReceiveTry | UartReadTry | I2cRead | CanReceiveTry | FdcanReceiveTry
+            | TimerRead | TimerQuery | AdcRead | FlashRead | QspiIdentify | SdReadTry => vec![Read],
             TimerConfigure => vec![Configure],
             TimerRun => vec![Manage],
             TimerReset => vec![Reset],
             GpioWrite | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite => {
                 vec![Write]
             }
-            SpiTransfer | SpiTransferWord | SdioCommand => vec![Read, Write],
+            SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand => vec![Read, Write],
             UartTransmitAsync | UartCompletionTry => vec![Write, Dma],
         };
         Permission {
@@ -94,10 +97,18 @@ impl DriverUse {
     }
     fn compatible(&self, d: &ResolvedDevice, device: &Device) -> bool {
         use DriverInterface::*;
+        if d.mask != 0
+            && matches!(
+                self.interface,
+                SpiTransfer | SpiTransferWord | I2cRead | I2cWrite
+            )
+        {
+            return false;
+        }
         (self.exclusive
             || !matches!(
                 self.interface,
-                TimerConfigure | TimerRun | TimerReset | SdReadTry
+                TimerConfigure | TimerRun | TimerReset | SdReadTry | UartReadTry
             ))
             && self
                 .interface
@@ -120,6 +131,9 @@ impl DriverInterface {
             (GpioRead, dev) if dev.starts_with("GPIO") => channels(d.mask),
             (GpioWrite, dev) if dev.starts_with("GPIO") => channels(d.outputs),
             (UartSendTry | UartReceiveTry, "USART1" | "USART2") => b == 0,
+            (UartReadTry, "USART1" | "USART2") => b == 0 && d.mask == 1,
+            (SpiStart, "SPI1") => b == 0 && d.mask == 1,
+            (I2cStart, "I2C1" | "I2C2") => a >= 8 && b <= 119 && d.mask == 1,
             (UartTransmitAsync | UartCompletionTry, "USART2") => b == 0 && d.dma,
             (SpiTransfer | SpiTransferWord, "SPI1") => b == 0,
             (I2cRead | I2cWrite, "I2C1" | "I2C2") => a >= 8 && b <= 119,

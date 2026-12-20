@@ -4,6 +4,7 @@
 #include "ss_core.h"
 #define SS_DRIVER_DMA_DONE UINT32_C(0x80000000)
 #define SS_DRIVER_DMA_MAX_BYTES 64u
+#define SS_DRIVER_PACKET_BYTES 64u
 
 typedef enum
 {
@@ -20,6 +21,28 @@ typedef struct
     uint8_t data[64];
 } SsCanFdPayload;
 
+/* Stack records, little-endian u32 fields. Start copies tx_length bytes
+ * and writes generation only on success. No application pointer is saved. */
+typedef struct
+{
+    uint32_t tx_length;
+    uint32_t rx_length;
+    uint32_t generation;
+    uint8_t data[SS_DRIVER_PACKET_BYTES];
+} SsBusRequest;
+
+typedef struct
+{
+    uint32_t length;
+    uint8_t data[SS_DRIVER_PACKET_BYTES];
+} SsDriverPacket;
+
+#ifdef __cplusplus
+static_assert(sizeof(SsBusRequest) == 76 && sizeof(SsDriverPacket) == 68, "SSRTOS bus ABI");
+#else
+_Static_assert(sizeof(SsBusRequest) == 76 && sizeof(SsDriverPacket) == 68, "SSRTOS bus ABI");
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -27,6 +50,18 @@ SsResult ss_driver_gpio_read(SsId id, uint32_t pin, uint32_t *level);
 SsResult ss_driver_gpio_write(SsId id, uint32_t pin, uint32_t level);
 SsResult ss_driver_uart_send_try(SsId id, uint32_t byte);
 SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);
+/* Requires rx_irq = 1. Delivers a valid FIFO prefix, then reports any
+ * gap once before rearming reception. The output is a stack object. */
+SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet);
+/* Stepped controllers. Timeout is 1..tick_hz ticks. SPI requires equal
+ * tx_length and rx_length, 1..64, chip select 0. I2C supports write,
+ * read or write plus repeated START read, 0..64 bytes per direction. */
+SsResult ss_driver_spi_start(SsId id, uint32_t cs, SsBusRequest *request, SsTick timeout);
+SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, SsTick timeout);
+/* Poll from the issuing thread. SS_WOULD_BLOCK advances at most one bus
+ * event. Only SS_OK writes length and that many received bytes. */
+SsResult ss_driver_bus_poll_try(SsId id, uint32_t generation, SsDriverPacket *packet);
+SsResult ss_driver_bus_cancel(SsId id, uint32_t generation);
 SsResult ss_driver_spi_transfer(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);
 SsResult ss_driver_spi_transfer_word(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);
 SsResult ss_driver_i2c_read(SsId id, uint32_t address, uint32_t reg, uint32_t *value);

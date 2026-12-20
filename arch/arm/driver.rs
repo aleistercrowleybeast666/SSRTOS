@@ -2,6 +2,8 @@
 use super::io::Io;
 use super::*;
 use ss_driver::{Manager, Operation, Request};
+#[cfg(any(ss_bus, ss_uart_rx))]
+mod serial;
 #[cfg(ss_f103)]
 use ss_stm32::f103::F103 as Board;
 #[cfg(ss_f407)]
@@ -55,6 +57,10 @@ fn release_lease(_lease: DmaLease) {
 }
 
 pub(super) struct Devices {
+    #[cfg(ss_bus)]
+    buses: [serial::BusService; BUS_COUNT],
+    #[cfg(ss_uart_rx)]
+    rx: ss_driver::uart::Receiver,
     #[cfg(ss_sd_read)]
     sd: ss_driver::sector::Service<ss_stm32::sd::Port<Io>, THREAD_COUNT>,
     pub(super) manager: Manager<DEVICE_COUNT>,
@@ -65,6 +71,10 @@ impl Devices {
     pub(super) const fn new() -> Self {
         Self {
             manager: Manager::new(),
+            #[cfg(ss_bus)]
+            buses: [const { serial::service() }; BUS_COUNT],
+            #[cfg(ss_uart_rx)]
+            rx: ss_driver::uart::Receiver::new(),
             #[cfg(ss_sd_read)]
             sd: ss_driver::sector::Service::new(ss_stm32::sd::Port::new(SD_HOST, Io), SD_TICK_HZ),
             #[cfg(ss_dma)]
@@ -75,6 +85,18 @@ impl Devices {
 impl Runtime {
     pub(super) fn driver_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
         let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        #[cfg(ss_bus)]
+        if (150..=153).contains(&op) {
+            return self.bus_call(frame, op, device, b);
+        }
+        #[cfg(ss_uart_rx)]
+        if matches!(op, 83 | 154) && device == RX_DEVICE {
+            return self.receive_uart(frame, op, b);
+        }
+        #[cfg(ss_uart_rx)]
+        if op == 154 {
+            return Err(SsResult::Unsupported);
+        }
         let caller = u16::from(THREADS[self.actual].app);
         let c = read(frame + 8);
         let d = read(frame + 12);
@@ -139,6 +161,13 @@ impl Runtime {
             endpoint,
             value,
         };
+        #[cfg(ss_bus)]
+        if (84..=87).contains(&op) && BUS_IDS.contains(&device) {
+            // The legacy byte/word path polls while PRIMASK is set. A
+            // stepped controller must never silently fall back to it.
+            ss_driver::authorize(&GRANTS, caller, request)?;
+            return Err(SsResult::Unsupported);
+        }
         let result = self
             .driver
             .manager
@@ -150,7 +179,7 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read))]
+#[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
@@ -158,27 +187,51 @@ impl Runtime {
         if self.driver.sd.pending(id, thread) {
             return true;
         }
+        #[cfg(ss_bus)]
+        if self.driver.buses.iter().any(|s| s.pending(id, thread)) {
+            return true;
+        }
+        #[cfg(ss_uart_rx)]
+        if thread.is_none() && serial::rx_owner(owner) && self.driver.rx.active() {
+            return true;
+        }
         self.driver.manager.busy(id, thread)
     }
 
     pub(super) fn cancel_transfers(&mut self, owner: u8, thread: Option<u8>) -> Ss {
+        // Attempt every independent stop even if an earlier route is
+        // quarantined. Preserve the first error and forbid memory reuse.
+        let mut result: Ss = Ok(());
         #[cfg(ss_sd_read)]
-        self.driver
-            .sd
-            .cancel(&mut self.driver.manager, u16::from(owner), thread)?;
+        {
+            result = result.and(self.driver.sd.cancel(
+                &mut self.driver.manager,
+                u16::from(owner),
+                thread,
+            ));
+        }
         #[cfg(ss_dma)]
         {
-            self.driver.tx.cancel(
+            result = result.and(self.driver.tx.cancel(
                 &mut self.driver.manager,
                 u16::from(owner),
                 thread,
                 || backend().dma_stop(),
                 release_lease,
-            )?;
+            ));
             if self.dma_pending(owner, thread) {
-                return Err(SsResult::Busy);
+                result = result.and(Err(SsResult::Busy));
             }
         }
+        #[cfg(ss_bus)]
+        for service in &mut self.driver.buses {
+            result = result.and(service.revoke(&mut self.driver.manager, owner.into(), thread));
+        }
+        #[cfg(ss_uart_rx)]
+        if thread.is_none() && serial::rx_owner(owner) {
+            result = result.and(self.driver.stop_rx());
+        }
+        result?;
         if self.transfers_pending(owner, thread) {
             return Err(SsResult::Busy);
         }
@@ -361,22 +414,28 @@ impl Runtime {
         }
     }
 }
-#[cfg(ss_dma)]
+#[cfg(any(ss_dma, ss_uart_rx))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) {
-    if irq != Board::<Io>::DMA_IRQ {
-        fatal(0x200 + irq);
-    }
     // PRIMASK serializes this snapshot with SVC/PendSV cancellation.
-    // A bare NVIC pending bit without peripheral status cannot complete TX.
     let rt = unsafe { &mut *RUNTIME.0.get() };
-    let ticket = rt.driver.tx.active();
-    if let (Some(token), Some(result)) = (ticket, backend().dma_irq()) {
-        if rt
-            .finish_dma(token, result.err().unwrap_or(SsResult::Ok))
-            .is_err()
-        {
-            fatal(0x803);
+    #[cfg(ss_dma)]
+    if irq == Board::<Io>::DMA_IRQ {
+        // A bare NVIC pending bit without peripheral status cannot complete TX.
+        let ticket = rt.driver.tx.active();
+        if let (Some(token), Some(result)) = (ticket, backend().dma_irq()) {
+            if rt
+                .finish_dma(token, result.err().unwrap_or(SsResult::Ok))
+                .is_err()
+            {
+                fatal(0x803);
+            }
         }
+        return;
     }
+    #[cfg(ss_uart_rx)]
+    if rt.driver.rx_irq(irq).is_ok() {
+        return;
+    }
+    fatal(0x200 + irq);
 }

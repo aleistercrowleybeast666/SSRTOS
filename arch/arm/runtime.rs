@@ -450,7 +450,7 @@ impl Runtime {
                     .unwrap_or(0))
             }
             7 => {
-                #[cfg(any(ss_dma, ss_sd_read))]
+                #[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx))]
                 self.cancel_transfers(THREADS[id].app, Some(id as u8))?;
                 #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
@@ -470,6 +470,10 @@ impl Runtime {
             100..=119 => return self.service_call(frame, op, a, b),
             #[cfg(ss_driver)]
             80..=99 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_bus)]
+            150..=153 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_uart_rx)]
+            154 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_timer_control)]
             122..=125 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_sd_read)]
@@ -534,6 +538,10 @@ extern "C" fn ss_arch_init() {
     }
     #[cfg(ss_cycle_budget)]
     quota::init();
+    #[cfg(ss_uart_rx)]
+    if rt.driver.start_rx().is_err() {
+        fatal(0x804);
+    }
     let stack_start = unsafe { core::ptr::addr_of_mut!((*STACKS.0.get()).0) as usize };
     #[cfg(not(ss_mpu))]
     let mut base = stack_start;
@@ -698,6 +706,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.dma_tick();
         #[cfg(ss_sd_read)]
         rt.sd_tick();
+        #[cfg(ss_bus)]
+        rt.bus_tick();
     }
     #[cfg(not(ss_cycle_budget))]
     {
@@ -735,6 +745,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.dma_tick();
         #[cfg(ss_sd_read)]
         rt.sd_tick();
+        #[cfg(ss_bus)]
+        rt.bus_tick();
     }
     #[cfg(all(ss_cycles, ss_time))]
     if rt.time.exhausted.is_some() {
@@ -744,7 +756,7 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
     #[cfg(ss_cycles)]
     profile::tick_return(before);
 }
-#[cfg(not(ss_dma))]
+#[cfg(not(any(ss_dma, ss_uart_rx)))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) -> ! {
     fatal(0x200 + irq)

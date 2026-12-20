@@ -192,6 +192,9 @@ impl<R: Registers> Backend for F103<'_, R> {
         if !d.enabled {
             return Err(SsResult::State);
         }
+        if matches!(d.kind, Kind::Spi1 | Kind::I2c1 | Kind::I2c2) && d.mask != 0 {
+            return Err(SsResult::Unsupported);
+        }
         use Operation::*;
         match (d.kind, r.op) {
             (Kind::Gpio(b), PinRead | PinWrite) if b <= 2 => {
@@ -356,6 +359,7 @@ mod tests {
     fn spi1_default_mux_cs_levels_fault_release_and_word_order() {
         let spi = Device {
             kind: Kind::Spi1,
+            mask: 0,
             parameter: 3,
             ..D
         };
@@ -547,6 +551,7 @@ mod tests {
         for (kind, base, first, gate) in [(Kind::I2c1, I2C, 6u8, 21), (Kind::I2c2, I2C2, 10, 22)] {
             let d = Device {
                 kind,
+                mask: 0,
                 parameter: 1,
                 ..D
             };

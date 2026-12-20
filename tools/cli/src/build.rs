@@ -293,6 +293,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 flags.push(format!("-Ldependency={path}/deps"));
             }
         }
+        if name == "ss_stm32" && super::gen::stepped_bus(&self.p) {
+            flags.extend(["--cfg".into(), "feature=\"stepped-bus\"".into()]);
+        }
+        if name == "ss_stm32" && super::gen::uart_rx_irq(&self.p) {
+            flags.extend(["--cfg".into(), "feature=\"uart-rx\"".into()]);
+        }
         if name == "ss_stm32" && super::gen::sd_read(&self.p) {
             flags.extend(["--cfg".into(), "feature=\"sd-read\"".into()]);
         }
@@ -326,6 +332,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::qspi(&self.p), "ss_qspi"),
                 (super::gen::timer_control(&self.p), "ss_timer_control"),
                 (super::gen::sd_read(&self.p), "ss_sd_read"),
+                (super::gen::stepped_bus(&self.p), "ss_bus"),
+                (super::gen::uart_rx_irq(&self.p), "ss_uart_rx"),
                 (
                     !self.sim && (self.p.hardware.icache || self.p.hardware.dcache),
                     "ss_cache",
@@ -438,6 +446,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             if super::gen::drivers(&self.p) {
                 a.push("-DSS_DRIVER".into());
+                if super::gen::stepped_bus(&self.p) {
+                    a.push("-DSS_BUS".into());
+                }
+                if super::gen::uart_rx_irq(&self.p) {
+                    a.push("-DSS_UART_RX".into());
+                }
                 if super::gen::sd_read(&self.p) {
                     a.push("-DSS_SD_READ".into());
                 }

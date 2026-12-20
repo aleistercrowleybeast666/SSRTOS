@@ -253,3 +253,49 @@ fn missing_reset_or_deselect_confirmation_retains_active_state() {
     assert_eq!(c.start(op(0, 1), &[42]), Err(SsResult::Busy));
     c.abort().unwrap();
 }
+
+#[test]
+fn pin_free_spi_never_accesses_cs_including_cancel_and_legacy_attempts() {
+    use crate::f407::F407;
+    use crate::model::req;
+    use ss_driver::{Backend, Operation};
+
+    let devices = [Device {
+        kind: Kind::Spi1,
+        mask: 3,
+        parameter: 0,
+        outputs: 0,
+        ..D
+    }];
+    let mut board = F407 {
+        io: Model::default(),
+        devices: &devices,
+    };
+    board.init(devices[0]).unwrap();
+    assert_eq!(
+        board.transfer(req(Operation::SpiWord, 0, 0)),
+        Err(SsResult::Unsupported)
+    );
+    let mut c = Controller::new(Host::F407, board.io, &devices);
+    let (bsrr, odr) = Host::F407.gpio();
+    c.io.map.insert(SPI + 8, SPI_TXE);
+    c.io.sequence.insert(odr, [0, 0].into());
+    c.start(op(0, 1), &[0x31]).unwrap();
+    c.step().unwrap();
+    c.io.map.insert(SPI + 8, SPI_RXNE);
+    c.step().unwrap();
+    c.io.map.insert(SPI + 8, SPI_TXE);
+    assert_eq!(c.step().unwrap(), Some(&[0x31][..]));
+    c.start(op(0, 1), &[0x32]).unwrap();
+    c.abort().unwrap();
+    assert_eq!(c.io.sequence[&odr].len(), 2);
+    assert!(!c
+        .io
+        .trace
+        .iter()
+        .any(|(reg, _)| *reg == bsrr || *reg == odr));
+    // Fail closed on an accidental disconnected route on the other family.
+    let mut other = Controller::new(Host::F103, Model::default(), &devices);
+    assert_eq!(other.start(op(0, 1), &[5]), Err(SsResult::Unsupported));
+    assert!(other.io.trace.is_empty());
+}

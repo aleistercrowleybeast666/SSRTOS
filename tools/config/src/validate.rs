@@ -716,6 +716,17 @@ impl Project {
             }
         }
         for (i, (source, resolved)) in h.devices.iter().zip(&devices).enumerate() {
+            if source.uart_rx_irq()
+                && !s.apps.iter().flat_map(|a| &a.permissions).any(|p| {
+                    p.device == source.name && p.exclusive && p.rights.contains(&Right::Read)
+                })
+            {
+                return Err(error(
+                    "SS208",
+                    format!("devices[{i}]"),
+                    "rx_irq requires an exclusive application owner with UART read permission",
+                ));
+            }
             if matches!(source.name.as_str(), "SDIO" | "SDMMC1")
                 && resolved.parameter == 1
                 && !used.contains_key(&source.name)

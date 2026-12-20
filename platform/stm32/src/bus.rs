@@ -75,6 +75,7 @@ pub struct Controller<'a, R> {
     host: Host,
     devices: &'a [Device],
     phase: Phase,
+    internal: bool,
     base: u32,
     mode: u32,
     address: u32,
@@ -94,6 +95,7 @@ impl<'a, R: Registers> Controller<'a, R> {
             host,
             devices,
             phase: Phase::Idle,
+            internal: false,
             base: 0,
             mode: 0,
             address: 0,
@@ -113,9 +115,11 @@ impl<'a, R: Registers> Controller<'a, R> {
             .devices
             .get(op.device as usize)
             .ok_or(SsResult::Invalid)?;
-        if !d.enabled || d.mask != 1 || d.dma {
+        let internal = self.host == Host::F407 && d.kind == Kind::Spi1 && d.mask == 3;
+        if !d.enabled || (d.mask != 1 && !internal) || d.dma {
             return Err(SsResult::Unsupported);
         }
+        self.internal = internal;
         self.mode = d.parameter;
         self.base = match (op.bus, d.kind) {
             (Bus::Spi, Kind::Spi1) if op.endpoint == 0 && tx == op.receive && d.parameter <= 3 => {
@@ -138,19 +142,24 @@ impl<'a, R: Registers> Controller<'a, R> {
     fn select(&mut self) -> Ss {
         let (bsrr, odr) = self.host.gpio();
         let status = self.io.read(SPI + 8);
-        if status & SPI_BUSY != 0 || self.io.read(odr) & CS == 0 {
+        if status & SPI_BUSY != 0 || (!self.internal && self.io.read(odr) & CS == 0) {
             return Err(SsResult::Busy);
         }
         if status & (SPI_ERROR | SPI_RXNE) != 0 || self.io.read(SPI) & 0x44 != 0x44 {
             return Err(SsResult::Io);
         }
-        self.io.write(bsrr, CS << 16);
-        self.io.fence();
+        if !self.internal {
+            self.io.write(bsrr, CS << 16);
+            self.io.fence();
+        }
         self.phase = Phase::ShiftOut;
         Ok(())
     }
 
     fn deselect(&mut self) -> Ss {
+        if self.internal {
+            return Ok(());
+        }
         let (bsrr, odr) = self.host.gpio();
         self.io.write(bsrr, CS);
         self.io.fence();

@@ -124,7 +124,12 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |接口后缀（均以 ss_driver_ 开头）|参数和语义|权限与时序|
 |---|---|---|
 |gpio_read / gpio_write|端口内序号，输出电平指针或写入 0/1|读或写，立即|
-|uart_send_try / uart_receive_try|字节或接收指针|写或读，未就绪 WOULD_BLOCK|
+|uart_send_try / uart_receive_try|字节或接收指针。启用 rx_irq 时从同一接收队列读一个字节|写或读，未就绪 WOULD_BLOCK|
+|uart_read_try|设备、当前线程栈上的 SsDriverPacket，取连续接收队列的可用前缀，最多 64 字节|rx_irq=1，独占读，空返回 WOULD_BLOCK，丢字节后报告 OVERFLOW 或 IO|
+|spi_start|设备、片选 0、栈上 SsBusRequest、超时 tick。全双工等长 1..64 字节，成功填写 generation|分步 SPI1，读写，单次片选|
+|i2c_start|设备、未移位 7 位地址、栈上 SsBusRequest、超时 tick。写、读或重复 START 组合，每方向 0..64 字节，至少一字节|分步 I2C1/2，按方向授权，组合要求同条读写授权|
+|bus_poll_try|设备、generation、栈上 SsDriverPacket。每次至多推进一个事件，成功返回完整接收前缀|发起线程，未完成 WOULD_BLOCK，超时 TIMEOUT，陈旧代次 STALE|
+|bus_cancel|设备、generation。撤销在途事务，已发送字节不可撤回|发起线程，停机未确认返回 BUSY 并隔离|
 |spi_transfer / spi_transfer_word|片选号，发送数据，接收指针，单次片选下交换 8/16 位|读写，轮询|
 |i2c_read / i2c_write|7 位从机地址，8 位寄存器，读出指针或写入值|按读写方向授权，有界同步|
 |can_send / can_receive_try|11 位 ID 和数据或指针|写或读，邮箱占用或未匹配 WOULD_BLOCK|
@@ -144,6 +149,8 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |uart_completion_try|取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|
 
 [无外部引脚的定时器控制](TIMER_CONTROL.md)说明了暂停和复位语义、配置上限、更新超时及权限。板级参考均使用内部比较，不产生外部脉冲。
+
+[分步总线与连续接收](STEPPED_IO.md)说明配置、接线及使用限制。分步模式下旧 SPI、I²C 同步调用对相应设备返回 UNSUPPORTED。每笔分步事务要求 1 到 tick_hz 个 tick 的超时，应用负责及时轮询。
 
 DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，发起线程取走结果后可再次发起，配置 notify 的线程还收到 bit31。线程退出清理自己的事务，暂停保存结果，停止或重启整应用才清理其全部事务。无法确认硬件停机时隔离缓冲区并拒绝复用。完成指 DMA 读完缓冲区，串口移位寄存器仍可能在发送。
 

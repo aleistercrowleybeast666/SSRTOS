@@ -55,6 +55,20 @@ pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
     Some((bytes[1] - b'A', number))
 }
 
+impl Device {
+    pub fn stepped_bus(&self, mode: Mode) -> bool {
+        matches!(self.name.as_str(), "SPI1" | "I2C1" | "I2C2")
+            && self.settings.get("init") == Some(&1)
+            && (mode == Mode::Protected || self.settings.get("stepped") == Some(&1))
+    }
+
+    pub fn uart_rx_irq(&self) -> bool {
+        matches!(self.name.as_str(), "USART1" | "USART2")
+            && self.settings.get("init") == Some(&1)
+            && self.settings.get("rx_irq") == Some(&1)
+    }
+}
+
 impl Project {
     pub fn resolve_devices(&self) -> Result<Vec<ResolvedDevice>, Diagnostic> {
         if self.hardware.devices.is_empty() {
@@ -66,6 +80,7 @@ impl Project {
             return Err(error("SS207", "devices", "no device profile for this part"));
         }
         let mut result = Vec::new();
+        let mut rx_assigned = false;
         for (i, d) in self.hardware.devices.iter().enumerate() {
             let issue = |s: &str| error("SS208", format!("devices[{i}]"), s);
             let init = d.settings.get("init").copied().unwrap_or(0);
@@ -184,11 +199,14 @@ impl Project {
                 };
             }
             let no_pads = d.settings.get("internal_test").copied().unwrap_or(0);
-            if no_pads > 1
-                || (no_pads == 1 && (!pins.is_empty() || d.dma.is_none() || d.name != "USART2"))
-            {
+            let internal = match d.name.as_str() {
+                "USART2" => d.dma.is_some(),
+                "SPI1" => chip.driver == "f407" && d.stepped_bus(self.system.mode),
+                _ => false,
+            };
+            if no_pads > 1 || (no_pads == 1 && (!pins.is_empty() || !internal)) {
                 return Err(issue(
-                    "internal_test=1 requires USART2 DMA with no pad assignments",
+                    "internal_test=1 needs USART2 DMA or stepped F407 SPI1 with no pads",
                 ));
             }
             if enabled {
@@ -196,7 +214,7 @@ impl Project {
                     "ADC1" => !pins.is_empty() || reference == 1,
                     "ADC3" => pins.is_empty() && reference == 1,
                     "TIM1" | "TIM2" | "FLASH" => true,
-                    "USART2" if no_pads == 1 => true,
+                    "USART2" | "SPI1" if no_pads == 1 => true,
                     "CAN1" if d.settings.get("external").copied().unwrap_or(0) == 0 => {
                         // F407 also samples CAN_RX during synchronization in
                         // silent loopback. Leave TX unassigned if requested.
@@ -213,8 +231,50 @@ impl Project {
                     return Err(issue("enabled instance is missing its pin set"));
                 }
             }
+            let k = &self.system.kernel;
+            let stepped = d.settings.get("stepped").copied();
+            if stepped.is_some_and(|v| v > 1 || (v == 1 && !enabled)) {
+                return Err(issue(
+                    "stepped requires 0 or an enabled SPI/I2C controller with value 1",
+                ));
+            }
+            if d.stepped_bus(self.system.mode) {
+                if stepped == Some(0) || k.tickless || !k.enforce_permissions {
+                    return Err(issue("stepped SPI/I2C needs periodic ticks and device permissions. Protected cannot select synchronous polling"));
+                }
+                if d.settings.get("bus_clear") == Some(&1) {
+                    return Err(issue(
+                        "stepped I2C cannot pulse GPIO for bus_clear in the service call",
+                    ));
+                }
+                // Bit 0 selects the staged API. Bit 1 suppresses *all* GPIO
+                // accesses for the pin-free SPI register bench.
+                mask = if no_pads == 1 { 3 } else { 1 };
+            }
+            if enabled
+                && self.system.mode == Mode::Protected
+                && matches!(d.name.as_str(), "SDIO" | "SDMMC1" | "QUADSPI")
+            {
+                return Err(issue(
+                    "this SD or QSPI backend has no Protected non-polling command path",
+                ));
+            }
             let kind = match d.name.as_str() {
                 "USART1" | "USART2" => {
+                    let rx = d.settings.get("rx_irq").copied().unwrap_or(0);
+                    if rx > 1
+                        || (rx == 1
+                            && (!d.uart_rx_irq()
+                                || d.irq.is_none()
+                                || !k.enforce_permissions
+                                || rx_assigned))
+                    {
+                        return Err(issue("rx_irq=1 requires one enabled USART with explicit IRQ and permission checks"));
+                    }
+                    if rx == 1 {
+                        mask = 1;
+                        rx_assigned = true;
+                    }
                     param = *d.settings.get("baud").unwrap_or(&115200);
                     if ss_stm32::baud_divisor(chip.clock_hz, param).is_err() {
                         return Err(issue("baud outside supported divisor or tolerance"));
@@ -316,9 +376,10 @@ impl Project {
                 if k != "init"
                     && !matches!(
                         (d.name.as_str(), k.as_str()),
-                        ("USART1" | "USART2", "baud")
-                            | ("USART2", "internal_test")
+                        ("USART1" | "USART2", "baud" | "rx_irq")
+                            | ("USART2" | "SPI1", "internal_test")
                             | ("ADC1" | "ADC3", "vrefint")
+                            | ("SPI1" | "I2C1" | "I2C2", "stepped")
                             | ("SPI1", "mode")
                             | ("I2C1" | "I2C2", "bus_clear")
                             | ("TIM1" | "TIM2", "period_us" | "internal_pwm")
