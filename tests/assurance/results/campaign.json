@@ -2,7 +2,10 @@
   "executed_campaigns": [],
   "historical_h743zi_seconds_from_flash": 14415,
   "inputs": {
-    "tests/assurance/campaign.py": "e1c58fc4ea09609a5587e2fcbc88397af7d5b3946d3f72de81bd8a5149e732b7",
+    "tests/assurance/campaign.py": "4129a1c64756cb95a66f3fea3b727f8fd3c1cbda41218393bc91484ee8c08c29",
+    "tests/assurance/results/binary.json": "54c29028eca7ab87864615b3f31921656a55a05277796fd4456c60a82aae6f5c",
+    "tests/assurance/results/privileged.json": "e8322cd3c54c742326f62e8dd5b10f77b5159b6747465f1831a70378804c0f84",
+    "tests/assurance/results/targets.json": "11be0aafc082e5f99805eecb2664db5e95bed89d4f4dd77408c2b45d5da7458f",
     "tests/hardware/results/h743zi-endurance-hour1.json": "dff3cd7a3c63b98e8db6810e1da93b53b057ea3a1acb799e6672000aabbb6960",
     "tests/hardware/results/h743zi-endurance-hour2.json": "abdb82a51dcf2c1966a5967adbdc37bf6199444262ce39d43ee7224dfcc77e80",
     "tests/hardware/results/h743zi-endurance-hour4.json": "4f05cff79d2ee3df77f11c852f52572fc0dc7aa3e4a821378c5069efb4beb682",
@@ -14,7 +17,8 @@
     "tests/hardware/soak.py": "d0aa5d46364d14a41b5829ee032ed8b4e40d641e6202c0811e7eed6e60274530",
     "tests/performance/soak_report.py": "14058323a54ed92acf20e85e825c21428403f817bd8632e73708d6fa6c0b8e53"
   },
-  "negative_controls": 26,
+  "irq_field_controls": 19,
+  "negative_controls": 48,
   "qualified": false,
   "satisfies_24h": false,
   "synthetic_boundary_control": true,

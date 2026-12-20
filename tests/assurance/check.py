@@ -335,7 +335,8 @@ def provenance(targets):
     require([len(dependencies[k]) for k in ("cargo","npm","webview","esptool","review")] == [63,33,1,17,3],
             "dependency snapshot changed")
     campaign = result("campaign")
-    require(not campaign["executed_campaigns"] and campaign["satisfies_24h"] is False
+    require(campaign["negative_controls"] == 48 and campaign["irq_field_controls"] == 19
+            and not campaign["executed_campaigns"] and campaign["satisfies_24h"] is False
             and campaign["qualified"] is False, "long experiments are not part of this campaign")
 
 

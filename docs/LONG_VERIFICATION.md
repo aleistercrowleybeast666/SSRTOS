@@ -22,7 +22,7 @@ python tests/assurance/campaign.py --prepare target/plans/h7-lab --board h743zi 
 
 `plan.json` 绑定 board、mcu、板版次、固件 ELF 的 SHA-256（64 个十六进制字符）、模式、事先批准规程和独立审查记录编号。`evidence` 的键是同目录原件副本名，值填文件的 SHA-256 小写十六进制。`.bin` 只表示原始内容，格式说明写入规程。共同材料包含规程、校准、装置清单、供电与温度日志、复核记录。签字版规程应单独冻结。不得为通过检查临时放宽数值。
 
-在材料完成后运行 `python tests/assurance/campaign.py --evaluate target/plans/f4-long`。失败时以非零状态退出。通过时只给出资料摘要或观测极值，结果始终保留 `approved=false`。本轮[检查器记录](../tests/assurance/results/campaign.json)含 26 个拒绝对照、人工构造的解析边界以及旧 H743 记录的时长拒绝。人工数据不作为测量值提交。
+在材料完成后运行 `python tests/assurance/campaign.py --evaluate target/plans/f4-long`。失败时以非零状态退出。通过时只给出资料摘要或观测极值，结果始终保留 `approved=false`。本轮[检查器记录](../tests/assurance/results/campaign.json)含 48 个拒绝对照、人工构造的解析边界以及旧 H743 记录的时长拒绝。人工数据不作为测量值提交。
 
 ## L1 · 长时间连续性
 
@@ -37,6 +37,14 @@ python tests/assurance/campaign.py --prepare target/plans/h7-lab --board h743zi 
 ## L2 · 重复负载与物理时间
 
 每个负载组合单独归档。固定引脚复用和边沿定义，在任务负载和干扰上限下分别覆盖冷/热缓存、Flash 等待、FPU 帧、全部抢占相位、队满、超时、DMA 忙、外设无响应及错误恢复。先用未插桩对照估计观察效应。实验前指定要覆盖的组合与每组次数。无任务约束时保留空值并拒绝判定。
+
+**先核对外设 IRQ。** [三份生命周期 ELF](../tests/assurance/results/privileged.json)中的默认外设处理会停机，不能用于正常外部 IRQ 响应测量。检查器拒绝这三个摘要以及[目标表](../tests/assurance/results/targets.json)中列明的仿真 ELF。未列入的镜像仍须逐一审查。不能靠改名、重新编译或仅启用 DMA 取得资格。
+
+`stress` 会同时创建 `irq_review.json`，其摘要纳入 `plan.json` 的 `evidence`。使用新计时镜像前填写以下字段并保留独立复核原件。
+
+- `board`、`elf`、`firmware_mode` 必须与计划和实测制品一致。记录实际触发源 `source`、最终处理符号 `handler` 和审查记录位置 `review_reference`。
+- `irq_number` 是从 0 起的外部 IRQ 编号。按当前目标向量表，`vector_slot` 等于 16 加该编号且必须在表内。编号范围检查不能确认该槽在具体 MCU 上可用，仍要核对芯片手册、实物连接与最终向量。
+- 复核外设应答和清标志、合法来源、正常处理及返回路径后，才能分别填写 `acknowledgement_reviewed`、`normal_return_reviewed`。两者默认均为 false。检查器仅核对字段、范围、身份和已知不相容的制品，无法替代对反汇编和示波器记录的独立审阅。
 
 `stress` 模板的 `cycles_required` 为本场景至少完成的整组次数，`uncertainty_ns` 为保守测量不确定度。`limits` 中 7 项填上限，最后一项填下限。`intervals.csv` 一行代表一个完整的试验组，试验组可以包含多个子测试，规程必须定义同步方法和原始记录定位。先按预先约定的口径取组内最不利值。编号从 1 连续递增，board 与 elf 匹配，意外复位和与预期不符的事件数均为 0。预置的故障应按预期序列单列。
 
