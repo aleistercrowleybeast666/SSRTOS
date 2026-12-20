@@ -1,0 +1,27 @@
+{
+  "executed_campaigns": [],
+  "historical_h743zi_seconds_from_flash": 14415,
+  "inputs": {
+    "tests/assurance/campaign.py": "e1c58fc4ea09609a5587e2fcbc88397af7d5b3946d3f72de81bd8a5149e732b7",
+    "tests/hardware/results/h743zi-endurance-hour1.json": "dff3cd7a3c63b98e8db6810e1da93b53b057ea3a1acb799e6672000aabbb6960",
+    "tests/hardware/results/h743zi-endurance-hour2.json": "abdb82a51dcf2c1966a5967adbdc37bf6199444262ce39d43ee7224dfcc77e80",
+    "tests/hardware/results/h743zi-endurance-hour4.json": "4f05cff79d2ee3df77f11c852f52572fc0dc7aa3e4a821378c5069efb4beb682",
+    "tests/hardware/results/h743zi-endurance-minute1.json": "034e470a1f215cae74303408a4e16e2291ccd4beda6d2705c083372eeff578b5",
+    "tests/hardware/results/h743zi-endurance-minute15.json": "667255c86520a375a615b5bb88154783f737805988a636047a8f2f1435123c87",
+    "tests/hardware/results/h743zi-endurance-minute30.json": "9033074d745ae99b69ae9eee5271a7ef890b7c5bfb7871f0c04aa73e9a5dcdc0",
+    "tests/hardware/results/h743zi-endurance-minute5.json": "9e353d27c1aa0f33dd974390a5b575f1c62a7657b3c5288da9701a6bb178cece",
+    "tests/hardware/results/h743zi-endurance.json": "90a8e16a318289bf4a2fd5b4f9069e58386feb5c3045eaf66a04932915f2cca6",
+    "tests/hardware/soak.py": "d0aa5d46364d14a41b5829ee032ed8b4e40d641e6202c0811e7eed6e60274530",
+    "tests/performance/soak_report.py": "14058323a54ed92acf20e85e825c21428403f817bd8632e73708d6fa6c0b8e53"
+  },
+  "negative_controls": 26,
+  "qualified": false,
+  "satisfies_24h": false,
+  "synthetic_boundary_control": true,
+  "templates": [
+    "endurance",
+    "stress",
+    "environment",
+    "radiation"
+  ]
+}
