@@ -41,13 +41,40 @@ ss verify D:\Projects\Demo --simulation
 - 开发工具、探针、板卡和外部库均有各自的使用条件。见[上游清单](DEPENDENCIES.md)和工具包内的 `notices`。工程包不代替工具链安装，运行已打包界面不需要前端开发用的 Node 模块。
 - 先核对硬件接线和负载。分别查看模式、构建复核结果和板级测试条件。历史实板样本不保证当前工程的硬实时指标。
 
-## 导出三款 STM32 的工程与目标镜像
+## 三款 STM32 的示例工程包
 
-使用 SDK 根目录下的 `python scripts/build-boards.py`。对 STM32F407VET6、STM32G474RCT6、STM32H743ZIT6 分别创建 `minimal`、`control_loop` 与 `services`。九个工程都在临时目录独立构建、仿真和复核，再输出 `dist/SSRTOS-0.1.0-boards.zip` 及其 SHA-256 文件。脚本没有烧录或探针步骤。
+两个压缩包均按 STM32F407VET6、STM32G474RCT6 和 STM32H743ZIT6 分目录。先解压，选择对应芯片目录，使用 SSStudio 打开含 `hardware.toml` 和 `system.toml` 的工程。可以直接查看 `prebuilt/report.md`。改动源码后，按 [应用开发](APPLICATION_DEVELOPMENT.md) 重新构建和复核自己工程的 `.ss` 制品。
 
-解压后在 SSStudio 打开对应的芯片与工程子目录。模板均使用内部时钟和 128 KiB Flash 布局，未配置输出引脚。闭环工程保留 SSJ1，便于对照[实板测量](CONTROL_LOOP.md)。`prebuilt` 中为目标 ELF、HEX、BIN 和只读参考报告。工程的正常构建和验证使用 `.ss` 目录，不会改写参考文件。
+| 工程包 | 每款芯片的工程 | 如何判断结果 |
+| --- | --- | --- |
+| `SSRTOS-0.1.0-boards.zip` | `minimal`、`control_loop`、`services` | 最小内存心跳到第 3 个节拍。闭环和服务工程的仿真预期零故障。闭环保留 SSJ1，便于对照[实测](CONTROL_LOOP.md) |
+| `SSRTOS-0.1.0-protected-boards.zip` | `pipeline`、`records` | 入门优先打开 `pipeline`，仿真验证 16 帧并以零故障结束。`records` 在第 5 帧主动触发一次异常，继续检查消息和其他应用的进展 |
 
-固件属于开发测试用途。只有在板型、接线、隔离条件和固件覆盖范围都确认后才适合上板。无外设输出的示例也会改变整机原来运行的程序。包内全套工程的仿真结果不可外推为九份固件均已上板。
+`pipeline` 中三个应用各占 20 个节拍窗口，采用 500 Hz 的节拍。C 端按 307 递增，取 12 位模拟样本，Rust 用之前均值与新样本的整数平均值更新 State，第二个 C 端独立核对序号、代次和前 16 个预期值。第 14 帧输入从 3991 回绕到 202，均值应为 1943。真实目标固件不主动结束。可观察私有对象 `s_pipeline`。`failure` 为 1、2、3、4 分别表示读取失败、范围或代次异常、向量或序号不符、周期提交失败。需要同时看样本是否在推进，单看故障字段为零无法断定健康。
+
+### 无探针检查
+
+把两个 ZIP 和同名的 `.zip.sha256` 放在一起。从同版 SDK 根目录运行下面的命令，将示例路径改为自己的目录。省略 `--unpack` 只检查，提供时需使用已存在的父目录。解压目标子目录已存在会报错，避免覆盖工作副本。
+
+```powershell
+python scripts/check-boards.py D:\Kits\SSRTOS-0.1.0-boards.zip D:\Kits\SSRTOS-0.1.0-protected-boards.zip --unpack D:\Projects
+```
+
+离线脚本核对侧边摘要、每个文件、同版 SDK 可生成的源码、模式和型号、ELF / HEX / BIN 的装载关系及资源摘要。`control_loop`、`services` 和 `records` 还要与[硬件输入基线](../tests/acceptance/validation/firmware.json)的源文件、配置和 ELF 摘要一致。`minimal` 和 `pipeline` 无此实板声明。历史观测仍受[各板条件](acceptance/README.md)限制。摘要用于发现内容变化，请另行确认文件来源。此命令不执行压缩包中的代码，不重跑证明或仿真。
+
+### 从 SDK 重建
+
+准备好上文所列的交叉工具、QEMU、GDB 和 Lean。在完整解压的 SDK 根目录执行下列命令，从 Git 源码运行则先构建调试版 CLI 和独立复核器。脚本分别生成两个 ZIP 和摘要，覆盖 `dist` 下的同名包。全部工程分别执行目标构建、代理仿真和两类制品的独立复核。最后一条为可选的包一致性反例检查。
+
+```powershell
+. .\scripts\env.ps1
+python scripts/build-boards.py
+python scripts/build-protected.py
+python scripts/check-boards.py
+python tests/host/board_archives.py
+```
+
+`prebuilt` 只提供目标 ELF、HEX、BIN、镜像清单及资源报告。重新构建写入 `.ss`，保留原参考文件。两个系列均使用内部时钟和 128 KiB Flash 布局，未配置应用输出引脚。构建和核对过程中不访问探针。仅在确认板型、接线、隔离条件和固件覆盖范围后上板，启动新固件会改变原程序与外设状态。
 
 ## 从本地 Git 源码构建
 

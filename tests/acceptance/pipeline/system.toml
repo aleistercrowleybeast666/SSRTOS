@@ -1,0 +1,100 @@
+version = 1
+name = "pipeline"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 60
+mpu = true
+enforce_permissions = true
+recovery = true
+# Scenario assumptions for admission, not measured bounds.
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "source"
+sources = ["source.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Source_Run", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+ports = [
+    { name = "sample", direction = "Output", data_type = "u32", accepts = ["State"] }
+]
+
+[[apps]]
+name = "filter"
+sources = ["filter.rs"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "filter_main", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+ports = [
+    { name = "sample", direction = "Input", data_type = "u32", accepts = ["State"] },
+    { name = "average", direction = "Output", data_type = "u32", accepts = ["State"] }
+]
+
+[[apps]]
+name = "observer"
+sources = ["observer.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Observer_Run", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+ports = [
+    { name = "average", direction = "Input", data_type = "u32", accepts = ["State"] }
+]
+
+[[connections]]
+from = "source.sample"
+to = "filter.sample"
+channel = "State"
+capacity = 1
+max_age_ticks = 59
+
+[[connections]]
+from = "filter.average"
+to = "observer.average"
+channel = "State"
+capacity = 1
+max_age_ticks = 59
+
+[[windows]]
+app = "source"
+start_ticks = 0
+length_ticks = 20
+
+[[windows]]
+app = "filter"
+start_ticks = 20
+length_ticks = 20
+
+[[windows]]
+app = "observer"
+start_ticks = 40
+length_ticks = 20
