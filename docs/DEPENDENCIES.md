@@ -145,6 +145,16 @@ CPython 3.14 x64 参考工具环境。包中不附带 Python 解释器及这些�
 | [rich-click](https://pypi.org/project/rich-click/1.9.9/) | 1.9.9 | MIT License | ESP |
 | [tibs](https://pypi.org/project/tibs/2.0.2/) | 2.0.2 | MIT License | ESP |
 
+## 源码复核工具
+
+仅供主机源码分析。已按 [Windows CPython 3.14 x64 锁文件](../tests/assurance/requirements-win.lock) 核对 PyPI wheel 摘要。跨平台版本见[依赖声明](../tests/assurance/requirements.txt)。这些工具不链接进固件。
+
+| 来源 | 版本 | 许可标识或文件 | 范围 |
+|---|---|---|---|
+| [tree-sitter-c](https://pypi.org/project/tree-sitter-c/0.24.2/) | 0.24.2 | MIT | 源码复核 |
+| [tree-sitter-rust](https://pypi.org/project/tree-sitter-rust/0.24.2/) | 0.24.2 | MIT | 源码复核 |
+| [tree-sitter](https://pypi.org/project/tree-sitter/0.27.0/) | 0.27.0 | MIT | 源码复核 |
+
 ## 复核
 
 运行 `python scripts/dependencies.py --check`，从本地 Cargo 缓存和锁文件重算。更新 ESP 环境时向 `--esp-site` 传入 esptool 环境的 `Lib/site-packages`，以重新读取分发包元数据。需要联网准备的 Cargo 包可预先运行 `cargo fetch --locked`。

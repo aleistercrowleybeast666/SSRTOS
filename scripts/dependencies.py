@@ -145,6 +145,27 @@ def python_tools(site):
     return entries
 
 
+def review_tools():
+    base = ROOT / "tests/assurance"
+    pins = (base / "requirements.txt").read_text(encoding="ascii").splitlines()
+    locked = (base / "requirements-win.lock").read_text(encoding="ascii").splitlines()
+    require(len(pins) == len(locked) == len(set(pins)), "review inventory mismatch")
+    result = []
+    for line in locked:
+        match = re.fullmatch(r"(tree-sitter(?:-rust|-c)?)==([0-9.]+) --hash=sha256:([0-9a-f]{64})", line)
+        require(match is not None, "unexpected review dependency")
+        name, version, digest = match.groups()
+        require(f"{name}=={version}" in pins, "review lock and portable pins differ")
+        path = f"licenses/{name}-{version}/LICENSE"
+        notice = (ROOT / "docs" / path).read_bytes()
+        require(b"MIT License" in notice, "review dependency license needs review")
+        result.append(dict(name=name, version=version, license="MIT", wheel_sha256=digest,
+                           notice=path, notice_sha256=hashlib.sha256(notice).hexdigest(),
+                           source=f"https://pypi.org/project/{name}/{version}/"))
+    require(len(set(row["name"] for row in result)) == len(pins), "duplicate review dependency")
+    return result
+
+
 def webview():
     text = WEBVIEW.read_text(encoding="utf-8")
     version = re.search(r"\$WebVersion = '([\d.]+)'", text)[1]
@@ -166,20 +187,24 @@ def render(data):
            "void 1.0.2 的 crate 只声明了 MIT。项目另行保存并校验[上游原文]"
            "(https://github.com/reem/rust-void/blob/a6e061227f47ba8798b7e828ed0ac4e25382eb15/LICENSE-MIT)。"]
     for key, title in (("cargo", None), ("npm", "前端开发与测试"),
-                       ("webview", "桌面运行组件"), ("esptool", "可选 ESP 镜像构建工具")):
+                       ("webview", "桌面运行组件"), ("esptool", "可选 ESP 镜像构建工具"),
+                       ("review", "源码复核工具")):
         if title:
             out += ["", "## " + title, ""]
         if key == "npm":
             out.append("包含 npm 锁定的各平台可选构建器。包中不附带 node_modules。")
         if key == "webview":
             out.append("SSStudio 随附 WebView2 SDK 的运行库和两份上游声明，操作系统需提供 WebView2 Runtime。")
+        if key == "review":
+            out.append("仅供主机源码分析。已按 [Windows CPython 3.14 x64 锁文件](../tests/assurance/requirements-win.lock) "
+                       "核对 PyPI wheel 摘要。跨平台版本见[依赖声明](../tests/assurance/requirements.txt)。这些工具不链接进固件。")
         if key == "esptool":
             out.append("CPython 3.14 x64 参考工具环境。包中不附带 Python 解释器及这些工具。")
         out += ["", "| 来源 | 版本 | 许可标识或文件 | 范围 |", "|---|---|---|---|"]
         for row in data[key]:
             scope = {"cargo": ", ".join(row.get("uses", [])),
                      "npm": "直接" if row.get("direct") else "传递或平台可选",
-                     "webview": "SSStudio", "esptool": "ESP"}.get(key)
+                     "webview": "SSStudio", "esptool": "ESP", "review": "源码复核"}.get(key)
             out.append(f'| [{row["name"]}]({row["source"]}) | {row["version"]} | {row["license"]} | {scope} |')
     out += ["", "## 复核", "",
             "运行 `python scripts/dependencies.py --check`，从本地 Cargo 缓存和锁文件重算。"
@@ -195,7 +220,8 @@ def collect(site=None):
     rust, notices = crates()
     require(not json.loads((ROOT / "proof/lake-manifest.json").read_bytes())["packages"],
             "Lake dependencies require inventory entries")
-    external = {"schema": 1, "cargo": rust, "npm": npm(), "webview": [webview()], "esptool": python_tools(site)}
+    external = {"schema": 1, "cargo": rust, "npm": npm(), "webview": [webview()], "esptool": python_tools(site),
+                "review": review_tools()}
     return external, notices
 
 
@@ -207,7 +233,7 @@ def process(check, site=None):
             require(path.read_text(encoding="utf-8") == text, f"stale {path.name}")
         else:
             path.write_text(text, encoding="utf-8", newline="\n")
-    print("PASS", ", ".join(f"{len(data[k])} {k}" for k in ("cargo", "npm", "webview", "esptool")),
+    print("PASS", ", ".join(f"{len(data[k])} {k}" for k in ("cargo", "npm", "webview", "esptool", "review")),
           f"and {len(notices)} Cargo license files")
     return notices
 

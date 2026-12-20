@@ -1105,5 +1105,34 @@
       "source": "https://pypi.org/project/tibs/2.0.2/",
       "license": "MIT License"
     }
+  ],
+  "review": [
+    {
+      "name": "tree-sitter-c",
+      "version": "0.24.2",
+      "license": "MIT",
+      "wheel_sha256": "abb549225091f7b25df2dd3a0143ece6e208f7055d8bcb4700b41ee79b9ef1e1",
+      "notice": "licenses/tree-sitter-c-0.24.2/LICENSE",
+      "notice_sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1",
+      "source": "https://pypi.org/project/tree-sitter-c/0.24.2/"
+    },
+    {
+      "name": "tree-sitter-rust",
+      "version": "0.24.2",
+      "license": "MIT",
+      "wheel_sha256": "4529c125d928882ddfb879fdc6bc0704913261ecc078b6fa7902559e0daf200d",
+      "notice": "licenses/tree-sitter-rust-0.24.2/LICENSE",
+      "notice_sha256": "31d5b6f4243d5c7c6e1c4ebbbb9f6407bd1457a08bcc4f706521710341acba36",
+      "source": "https://pypi.org/project/tree-sitter-rust/0.24.2/"
+    },
+    {
+      "name": "tree-sitter",
+      "version": "0.27.0",
+      "license": "MIT",
+      "wheel_sha256": "9fd5b516aa6a499cc7bb43eb6e69694b41b8a09636c9bf201f9227391a013559",
+      "notice": "licenses/tree-sitter-0.27.0/LICENSE",
+      "notice_sha256": "1af0790543fffac99dd3bd290bf83ca963f4f8029065eb6f35638f4df863ae8e",
+      "source": "https://pypi.org/project/tree-sitter/0.27.0/"
+    }
   ]
 }

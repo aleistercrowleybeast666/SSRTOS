@@ -566,3 +566,7 @@ F407VE、G474RC 按原探针核对同一烧录记录、ELF 和首批 SSJ1 摘要
 ## A9 · 增加权限组合、DMA 保留、地址回绕和故障环边界验证
 
 cargo test --offline --locked -p ss-kernel --test assurance 与 clippy 通过。独立集合判定对照 32,768 组授权与请求，64 位算术对照 50,625 组 32 位地址边界。另测 DMA 两相邻区间、拒绝释放及确认空闲、八槽故障环十字段与 tick 回绕。为主机策略验证，无实物 DMA 停机与编译器 MC/DC 结论。
+
+## A10 · 锁定源码分析工具和三份 MIT 许可原文
+
+scripts/dependencies.py --check 对照 63 个 Cargo、33 个 npm、1 个 WebView2、17 个 ESP 相关和 3 个源码复核工具条目，并复核 120 份 Cargo 许可文件。Windows CPython 3.14 x64 新增的三份复核工具 wheel 与 PyPI 上游 SHA-256 一致。项目根许可仍由权利人决定。
