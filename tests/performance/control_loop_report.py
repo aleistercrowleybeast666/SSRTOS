@@ -66,6 +66,33 @@ def compare():
     return rows, checks, series
 
 
+def progress():
+    rows = []
+    for board, model in MODELS.items():
+        if not (HARDWARE / "results" / f"{board}-control_loop-progress.json").exists():
+            continue
+        start, before = read(board, "cycles")
+        name, after = read(board, "progress")
+        initial, latest = (json.loads((HARDWARE / "results" / path).read_bytes())["program"]
+                           for path in (start, name))
+        require(initial == latest, "different initial Flash verification")
+        seconds, delta = control_loop.progress(before, after)
+        now = after["controller"]
+        rows.append(f'|[{model}](../tests/hardware/results/{name})|{seconds:,}|{delta:,}|'
+                    f'{now["rounds"]:,}|{now["limited"]:,}|{now["checksum"]}|')
+    if not rows:
+        return ""
+    return f"""## 运行后再次读取控制状态
+
+|复查记录|主机间隔 s|新增轮次|累计轮次|累计限幅|累计校验值|
+|---|---:|---:|---:|---:|---:|
+{chr(10).join(rows)}
+
+只读回已运行的同一版程序。两次读取短暂停核，间隔按主机时间戳取整秒。离线模型重算后一次的采样位置、输出、积分、限幅次数和累积校验，两个故障码仍为零。冻结的 SSJ1 摘要须保持相同。因此这里统计的是控制状态的进展，耗时分布仍只使用最初 32 轮。两个时点不足以证明每一轮都按时完成或中间绝无复位。
+
+"""
+
+
 def render():
     rows, checks, _ = compare()
     return f"""# 1 kHz 闭环的任务耗时
@@ -92,7 +119,7 @@ def render():
 
 每块板前后两版的 `plant` 和 `control` 二进制摘要分别相同。表中的 RAM 含 SSJ1 记录与临时槽共 2,936 B。普通示例关闭周期记录。实际读回时机不同，控制轮次不用于估算吞吐率。两个故障码都为零。首次 64 次作业完成后周期记录冻结，SWD 读取时短暂停核，结束后恢复。F407 基线曾重新读取相同的冻结记录。
 
-[离线检查器](../tests/hardware/control_loop.py)独立计算控制输出和积分项，核对序号、采样时刻、限幅次数和累积值。另从原始 SSJ1 重新计算统计量，核对首轮及之后每轮的系统调用次序。运行以下命令无需探针。
+{progress()}[离线检查器](../tests/hardware/control_loop.py)独立计算控制输出和积分项，核对序号、采样时刻、限幅次数和累积值。另从原始 SSJ1 重新计算统计量，核对首轮及之后每轮的系统调用次序。运行以下命令无需探针。
 
 ```powershell
 python tests/performance/control_loop_report.py --check
@@ -110,4 +137,5 @@ if __name__ == "__main__":
         require(doc == DOC.read_text(encoding="utf-8"), "control loop report needs regeneration")
     else:
         DOC.write_text(doc, encoding="utf-8", newline="\n")
-    print("PASS 256 job measurements, four control histories and matching application binaries")
+    count = sum((HARDWARE / "results" / f"{b}-control_loop-progress.json").exists() for b in MODELS)
+    print(f"PASS 256 job measurements, {4 + count} control histories and matching application binaries")

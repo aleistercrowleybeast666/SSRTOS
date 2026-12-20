@@ -87,6 +87,9 @@ def validate_options(args):
     require(len(args.cases) == len(set(args.cases)), "duplicate fixture")
     require(0.25 <= args.seconds <= 120, "invalid sampling duration")
     require(not args.observe_only or len(args.cases) == 1, "retry exactly one observation")
+    if args.progress:
+        require(args.observe_only and args.cases == ["control_loop"] and not args.baseline,
+                "progress requires one control_loop --observe-only without --baseline")
     if "endurance" in args.cases:
         require(len(args.cases) == 1 and not args.halt_check, "dedicated non-halting run required")
         if args.execute:
@@ -171,6 +174,14 @@ def execute(args, case, project, digest):
         previous = read_json(BENCH / f"{name}-flash.json")
         require(previous["elf"] == digest and previous["probe"] == args.probe
                 and previous["board"] == args.confirm and previous["verified"], "wrong prior program")
+        if args.progress:
+            archive = ROOT / "tests/hardware/results"
+            require(not (archive / f"{name}-progress.json").exists(), "progress already archived")
+            first = read_json(archive / f"{name}-cycles.json")
+            require(first["program"] == {k: v for k, v in previous.items() if k != "probe"},
+                    "prior program is not the one archived with the initial observation")
+            initial = first["observation"]
+            validate_observation(case, args.board, initial, digest)
     else:
         print("PROGRAM", name, digest[:16], flush=True)
         programmed = run("flash")
@@ -210,6 +221,10 @@ def execute(args, case, project, digest):
     suffix = "quiet" if case == "boot" else action
     if args.baseline:
         suffix = "baseline"
+    if args.progress:
+        seconds, delta = control_loop.progress(initial, data)
+        print("ADVANCE", name, delta, "rounds in", seconds, "host seconds", flush=True)
+        suffix = "progress"
     save(suffix, data)
     record.record(name, suffix)
     print("PASS", name, data.get("delta", data.get("count", data.get("generation"))), flush=True)
@@ -222,6 +237,8 @@ def main():
     parser.add_argument("--execute", action="store_true", help="program and observe the selected fixtures")
     parser.add_argument("--observe-only", action="store_true", help="retry one observation without flashing")
     parser.add_argument("--baseline", action="store_true", help="store the initial latency benchmark separately")
+    parser.add_argument("--progress", action="store_true",
+                        help="archive a follow-up control_loop read, keeping the original cycles")
     parser.add_argument("--probe", help="exact CMSIS-DAP serial")
     parser.add_argument("--confirm", help="exact MCU@SWD-HSI")
     parser.add_argument("--protected-dev", action="store_true")

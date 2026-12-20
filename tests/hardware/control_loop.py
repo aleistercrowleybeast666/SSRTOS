@@ -1,4 +1,5 @@
 """Cross-check the 1 kHz software plant, PI state and all 64 SSJ1 records."""
+from datetime import datetime
 from hashlib import sha256
 import struct
 
@@ -129,6 +130,21 @@ def observe(folder, capture, image, hz):
                    ram_reserved=image["ram"]["loaded_or_reserved"],
                    trace_reserved=layout["bytes"] + layout["pending_bytes"],
                    apps={a["name"]: a["bin_sha256"] for a in image["applications"]})
+
+
+def progress(before, after):
+    """Relate two individually replayed snapshots without counting frozen jobs twice."""
+    for field in ("model", "board", "elf", "apps", "raw_sha256"):
+        check(before[field] == after[field], f"changed {field} between reads")
+    times = []
+    for observation in (before, after):
+        stamp = observation["observed_utc"]
+        check(stamp.endswith("Z"), "missing UTC timestamp")
+        times.append(datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ"))
+    seconds = int((times[1] - times[0]).total_seconds())
+    delta = after["controller"]["rounds"] - before["controller"]["rounds"]
+    check(seconds > 0 and delta > 0, "no forward progress between reads")
+    return seconds, delta
 
 
 def replay(data, hz):
