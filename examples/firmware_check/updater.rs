@@ -105,17 +105,21 @@ pub extern "C" fn Updater_Run() -> ! {
         UPDATE_REPORT[1].store(code, Ordering::Relaxed);
         UPDATE_REPORT[4].store(version, Ordering::Relaxed);
         UPDATE_REPORT[5].store(length, Ordering::Relaxed);
-        UPDATE_REPORT[6].store(ss::now().wrapping_sub(start), Ordering::Relaxed);
+        // Use one clock sample for completion and the first heartbeat.
+        // A second SVC between the two can cross a partition boundary.
+        let mut sampled = ss::now();
+        UPDATE_REPORT[6].store(sampled.wrapping_sub(start), Ordering::Relaxed);
         let mut heartbeat = 0u32;
         loop {
             heartbeat = heartbeat.wrapping_add(1);
             UPDATE_REPORT[2].store(heartbeat, Ordering::Relaxed);
             core::sync::atomic::fence(Ordering::Release);
-            UPDATE_REPORT[3].store(ss::now(), Ordering::Relaxed);
+            UPDATE_REPORT[3].store(sampled, Ordering::Relaxed);
             UPDATE_REPORT[7].store(heartbeat, Ordering::Release);
             if ss::sleep(250).is_err() {
                 UPDATE_REPORT[1].store(10, Ordering::Release);
             }
+            sampled = ss::now();
         }
     }
 }

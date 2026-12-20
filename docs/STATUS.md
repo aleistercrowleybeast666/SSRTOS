@@ -748,3 +748,7 @@ F407、G474、H743 经 b814d41 持锁复测全部通过，第 4 帧等待分别�
 ## R1-B6 · 补充墙钟回绕、延迟节拍与固定窗口的模型和差分验证
 
 14 条 SSCalendar 定理编译通过，lake build 同时纳入 SSMeter 与 SSDma。使用真实 Wall、Schedule 和 Meter 公共接口对照 Lean，8 种周期、4992 行 × 16 列一致，13 个改动反例被拒。详见 docs/TIME_PROTECTION.md。模型以计数时基、实际间隔、异常投递等假设为条件。另记录 G474 与 H743 内部 FDCAN 通过和 F407 service_load 原始分类失败，后者 256 次释放有且只有第 516 tick 的状态归类不符。原控制任务报告未漏期，仍保留 FAIL，见 D9a.json。
+
+## R1-D9 · 归档三板应用与服务实测并合并结束时的重复读钟
+
+80653ae 的 frames、blocks、events、partition、services、firmware_check、telemetry、control_loop、observer 在三板通过。控制组的 SSD1 按原始快照独立解码。service_load 在 G474/H743 通过，F407 的原读回 D9a 保留，1024 条中唯独第 516 tick 背景线程仍为调度现场。完成和首心跳原本连续两次读钟，改为同一时刻，避免两次 SVC 分别进入两个周期。尚未把它认定为唯一原因。保持原判据，复验两类示例。H743 的 frames、events 存在运行中分裂读取，blocks、service_load 曾出现暂停超时，重读原镜像后只保留完整采样。新版 C 与 Rust 控制台在 3377c15 快照通过构建、两种验镜、IRQ 工程和 QEMU 串口 51/54 条交互。
