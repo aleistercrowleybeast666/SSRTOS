@@ -14,7 +14,8 @@ FOLDER = HARDWARE / "results"
 PATH = ROOT / "docs/TEST_REPORT.md"
 GUARDS = {"memory": ("内存与栈", 4), "device": ("设备访问", 1),
           "recovery": ("应用恢复", 3), "timing": ("预算超限", 5), "access": ("跨应用通信与故障后进度", 1),
-          "lifecycle": ("暂停恢复、故障停机、重启及清理", 1)}
+          "lifecycle": ("暂停恢复、故障停机、重启及清理", 1),
+          "lifecycle-delta": ("公共代码调整后的生命周期复测", 1)}
 LOADS = {"boot": "启动与休眠", "core": "浮点抢占、同步与 IPC", "realtime": "双周期任务",
          "frames": "消息、流与等待集", "blocks": "块池交接", "events": "级联事件与多源聚合",
          "services": "Shell、工作队列、日志、追踪、参数、文件、看门狗恢复",
@@ -84,7 +85,7 @@ def value(case, data):
         return f'{data["services"]["commands"]} 次命令，恢复后 +{delta["rounds"]:,} 轮'
     if case == "access":
         return f'拒绝 {data["snapshots"][0]["acknowledged_denials"]} 项次，停止后 {data["snapshots"][1]["after_stop"]:,} 轮'
-    if case == "lifecycle":
+    if case in ("lifecycle", "lifecycle-delta"):
         return f'暂停 2 帧，清理 3 次，第 4 代 +{delta["pulse"]:,} 轮'
     if case in GUARDS:
         return f'{len(data["events"])} 条事件，监督 +{delta["rounds"]:,} 轮'

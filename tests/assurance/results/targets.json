@@ -1,0 +1,314 @@
+{
+  "automatic_credit": false,
+  "fixtures": {
+    "f103c8": [
+      {
+        "applications": {},
+        "bin": "c233f765723ff3b9346440f604861345b83e29b7149fb8a08fa1efc8373ce7ca",
+        "commands": "b27536c8a6f4bae86432a2c18e35f3565e160f6a5e073050d15c5f9e48dc1d6f",
+        "compiler_invocations": {
+          "arm-none-eabi-gcc": 4,
+          "arm-none-eabi-objcopy": 2,
+          "arm-none-eabi-size": 1,
+          "rustc": 6
+        },
+        "configuration": "0639d650af4122abcc5e9b50719ec20b6fba23fd5928247eaf72e4b156162693",
+        "cpu": "cortex-m3",
+        "cpu_test_terminal": null,
+        "elf": "9c0dd7748af2d733eac3b8a44148d3336b4d5f0c9ca625a36bfc334d0e944874",
+        "flash_programmed": 6564,
+        "inputs": {
+          "bench.c": "d8eee79d1ed2fc884570d68ca70462622ef543f0bbaee6053220cbc88463811f",
+          "hardware.toml": "15e943c4ff25093ebea52564db6c2debb75d99708bd8e5d6c401e740f570094a",
+          "system.toml": "3fa83392b7cf08c4e794c424e88e50b1d3cbfe7814a0a2f853bd9299f90acd33"
+        },
+        "kernel_load": "c233f765723ff3b9346440f604861345b83e29b7149fb8a08fa1efc8373ce7ca",
+        "model_theorems": null,
+        "officially_verified": false,
+        "proof_sha256": null,
+        "ram_loaded_reserved": 5576,
+        "sdk_inputs_digest": "6ba956e4b4ec3682d59cf0cabd05660cdabbc9403729b86f88b77b520dc1f422",
+        "simulation": false,
+        "status": "STANDARD",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      },
+      {
+        "applications": {},
+        "bin": "e68186a216b516347c1b71bfaa41b7f5976489599d336d0e5b64eee9f32c2d06",
+        "commands": "8b41bd4dbe3831002457f404dba2b2225ace7cc681f2fa8706658b302fc04f9a",
+        "compiler_invocations": {
+          "arm-none-eabi-gcc": 4,
+          "arm-none-eabi-objcopy": 2,
+          "arm-none-eabi-size": 1,
+          "rustc": 3
+        },
+        "configuration": "39c71807a85377b094aed52e4d099894138ecdcd6b5ff2690b18237b75fdc2db",
+        "cpu": "cortex-m3",
+        "cpu_test_terminal": "RESULT 0 FAULTS 0",
+        "elf": "2f3d18a6714b06a1593bfd7236689facaf5ca59a280920444d06b6376fd92fe0",
+        "flash_programmed": 3328,
+        "inputs": {
+          "hardware.toml": "01890317280ccc84d0889144ccc6656f5836963c05be4ecb7717c594bf8c3244",
+          "probe.c": "fb41b2c904f6c35d68c5100aeb55790388a86072dddf38a33d9bba5cb014efa4",
+          "system.toml": "f58464bef9ae0137ec949484244416fcd698d509a550cdee0b7005e626b24e1f"
+        },
+        "kernel_load": "e68186a216b516347c1b71bfaa41b7f5976489599d336d0e5b64eee9f32c2d06",
+        "model_theorems": null,
+        "officially_verified": false,
+        "proof_sha256": null,
+        "ram_loaded_reserved": 6584,
+        "sdk_inputs_digest": "4169d2ac223c586b7cd0a60880d6e9d6022dcbc08a08de505f197ef61a6ae455",
+        "simulation": true,
+        "status": "STANDARD",
+        "toolchain": "58aea781d200211db059e23a496cdb753563d2d711d098dc3800fa1eae71d7b3"
+      }
+    ],
+    "f407ve": [
+      {
+        "applications": {
+          "supervisor": "d3b94e92c9f078b00ebb3909e2e4d830a168fdda4d2dfbfffbb276706c741662",
+          "worker": "6dffe8fef800cd81f05e9ad5faf29354a0916b5d25297135f78caf888f7e52b2"
+        },
+        "bin": "59a09d3393bc7e15e802e59989868b2985e16ac3bb00f56b4b2468e26a7a9214",
+        "commands": "cae878eb4e8de1d6879de2da1f469de28b3096b3590049cd22da8700fea2cae1",
+        "compiler_invocations": {
+          "arm-none-eabi-gcc": 11,
+          "arm-none-eabi-nm": 2,
+          "arm-none-eabi-objcopy": 4,
+          "arm-none-eabi-size": 1,
+          "lean": 1,
+          "rustc": 5
+        },
+        "configuration": "e99a4822d81375b7599a26fe8c919fd5c664ba944bb9afc098b9e96e510d839d",
+        "cpu": "cortex-m4",
+        "cpu_test_terminal": null,
+        "elf": "3edee92b361a270c3bbe2c2fae711c94f89f9ff86062c03ca99f38765167c349",
+        "flash_programmed": 58069,
+        "hardware_record": "tests/hardware/results/f407ve-lifecycle-delta.json",
+        "inputs": {
+          "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+          "stand_plan.h": "ea8e78e59ef726c5ce3cb53ed2cdb23d93301e3468b51b080bd3d3a4d2e6a242",
+          "supervisor.c": "1bef55d2dd82a6e6c98341b29c96578df239739cdf77e08d063ea5ee9f8fa34b",
+          "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+          "worker.c": "78f3f5b7a2fed834588b3f61ec4a85bb8a445b42629a870147b6f5d0b93d7065"
+        },
+        "kernel_load": "4119cb8b047f33b0b3b2944e92e0d8bbbc28491b353f107763949e9e3f55a998",
+        "model_theorems": 135,
+        "observed_elf": "3edee92b361a270c3bbe2c2fae711c94f89f9ff86062c03ca99f38765167c349",
+        "officially_verified": false,
+        "proof_sha256": "90604cc5febaa5a9ce23be73f88d5fd9d1fa3adcdda3c18321328f2872b5dc02",
+        "ram_loaded_reserved": 50224,
+        "same_as_observed_elf": true,
+        "sdk_inputs_digest": "6ba956e4b4ec3682d59cf0cabd05660cdabbc9403729b86f88b77b520dc1f422",
+        "simulation": false,
+        "status": "PROTECTED_DEV_UNVERIFIED",
+        "toolchain": "a447794e160be9b36a1f74456423f963b22aea442f2f60e7f553345dc5fbf440"
+      },
+      {
+        "applications": {
+          "supervisor": "8d15ab401e20c958e73d95bd4ad34a632aa16a457635c1864456b3b8bf69377b",
+          "worker": "c6dce25f959614c1491bacbbb69934d3115581933cd0a0b954c2288103131b4e"
+        },
+        "bin": "2de167db0e23048f92825a630e7375cee3b43c230e1fdbccfa1ad96b659786fe",
+        "commands": "742f014a03a97ab782722d03a35c7bd40e5e29d46928c6dfcf3ccb1e72390966",
+        "compiler_invocations": {
+          "arm-none-eabi-gcc": 11,
+          "arm-none-eabi-nm": 2,
+          "arm-none-eabi-objcopy": 4,
+          "arm-none-eabi-size": 1,
+          "lean": 1,
+          "rustc": 5
+        },
+        "configuration": "e99a4822d81375b7599a26fe8c919fd5c664ba944bb9afc098b9e96e510d839d",
+        "cpu": "cortex-m4",
+        "cpu_test_terminal": "RESULT 0 FAULTS 1",
+        "elf": "cc08ee2a5b8d48ea5adb7529d04197665c362eba0571711ecef820b2747adecf",
+        "flash_programmed": 58149,
+        "inputs": {
+          "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+          "stand_plan.h": "ea8e78e59ef726c5ce3cb53ed2cdb23d93301e3468b51b080bd3d3a4d2e6a242",
+          "supervisor.c": "1bef55d2dd82a6e6c98341b29c96578df239739cdf77e08d063ea5ee9f8fa34b",
+          "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+          "worker.c": "78f3f5b7a2fed834588b3f61ec4a85bb8a445b42629a870147b6f5d0b93d7065"
+        },
+        "kernel_load": "cef67b2bdd636dafde058967c0a648661c0d5346c8e30bf76e2892bcc6206a63",
+        "model_theorems": 135,
+        "officially_verified": false,
+        "proof_sha256": "90604cc5febaa5a9ce23be73f88d5fd9d1fa3adcdda3c18321328f2872b5dc02",
+        "ram_loaded_reserved": 50224,
+        "sdk_inputs_digest": "4169d2ac223c586b7cd0a60880d6e9d6022dcbc08a08de505f197ef61a6ae455",
+        "simulation": true,
+        "status": "PROTECTED_DEV_UNVERIFIED",
+        "toolchain": "3efcf329ab2ae86685cd886f39b787a46f685004ae2159b3105952d4c94c510f"
+      }
+    ],
+    "g474rc": [
+      {
+        "applications": {
+          "supervisor": "82de917aac8d2e598d97379d2b1360d2e476870c547c27f7606fded74d5117f2",
+          "worker": "bb1bf39d5ce9070406ee0f8cae6d959403660c630cefd5fdc791d4f36fa81bfa"
+        },
+        "bin": "31a69ef132efabe5a7f91a71543a71894f9c221430ebdd53bd96d46f3a24c7d8",
+        "commands": "d8e1ee27a23570f58fa4e26357da1a80ba64d5a53d897e124d2f22d667ac9577",
+        "compiler_invocations": {
+          "arm-none-eabi-gcc": 11,
+          "arm-none-eabi-nm": 2,
+          "arm-none-eabi-objcopy": 4,
+          "arm-none-eabi-size": 1,
+          "lean": 1,
+          "rustc": 5
+        },
+        "configuration": "a99b0e00d2a00a09a27c5c7999e3ecc9e16098d54081b30e186f017c5379565a",
+        "cpu": "cortex-m4",
+        "cpu_test_terminal": null,
+        "elf": "9ca805b85ade1386492737a1e925368256e337e32c44c59a3123eb2533b10821",
+        "flash_programmed": 58149,
+        "hardware_record": "tests/hardware/results/g474rc-lifecycle-delta.json",
+        "inputs": {
+          "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+          "stand_plan.h": "6b75b7190bd2b5b2387fbbfd9d40407d18c04032363ad7c6bb66b7fb3d4bb21c",
+          "supervisor.c": "1bef55d2dd82a6e6c98341b29c96578df239739cdf77e08d063ea5ee9f8fa34b",
+          "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+          "worker.c": "78f3f5b7a2fed834588b3f61ec4a85bb8a445b42629a870147b6f5d0b93d7065"
+        },
+        "kernel_load": "8b452882dd49d1477a7d6ae97b6da8e40ed2009909cec6476812dae62fedca75",
+        "model_theorems": 135,
+        "observed_elf": "9ca805b85ade1386492737a1e925368256e337e32c44c59a3123eb2533b10821",
+        "officially_verified": false,
+        "proof_sha256": "f6da001c82c90ae9d714eaed5951733e2dbbd8497aa5361d04f8c94b26d34d1b",
+        "ram_loaded_reserved": 50224,
+        "same_as_observed_elf": true,
+        "sdk_inputs_digest": "6ba956e4b4ec3682d59cf0cabd05660cdabbc9403729b86f88b77b520dc1f422",
+        "simulation": false,
+        "status": "PROTECTED_DEV_UNVERIFIED",
+        "toolchain": "a447794e160be9b36a1f74456423f963b22aea442f2f60e7f553345dc5fbf440"
+      },
+      {
+        "applications": {
+          "supervisor": "9211891fa006de9315ac32a3d2258ff192f80cd109e0cf4cf18c1c8ab0f19c22",
+          "worker": "5e3c2d107bfb3632283ff3a4b1c5f8e6b47e4da4b441d9e7cb8d86fab5a2e623"
+        },
+        "bin": "e39272af16a951edfda92e466f609b2b8fcae3a578c54c17d1b19a8d5ac73309",
+        "commands": "a5df9c64421354903ccb01625c809aa36faa38864567ebe41afa1d6297c80861",
+        "compiler_invocations": {
+          "arm-none-eabi-gcc": 11,
+          "arm-none-eabi-nm": 2,
+          "arm-none-eabi-objcopy": 4,
+          "arm-none-eabi-size": 1,
+          "lean": 1,
+          "rustc": 5
+        },
+        "configuration": "a99b0e00d2a00a09a27c5c7999e3ecc9e16098d54081b30e186f017c5379565a",
+        "cpu": "cortex-m4",
+        "cpu_test_terminal": "RESULT 0 FAULTS 1",
+        "elf": "dc83bc696573965d7df31f39f9c7c3c25db5a44508e9f13172b7dc3fe9fb6c97",
+        "flash_programmed": 58229,
+        "inputs": {
+          "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+          "stand_plan.h": "6b75b7190bd2b5b2387fbbfd9d40407d18c04032363ad7c6bb66b7fb3d4bb21c",
+          "supervisor.c": "1bef55d2dd82a6e6c98341b29c96578df239739cdf77e08d063ea5ee9f8fa34b",
+          "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+          "worker.c": "78f3f5b7a2fed834588b3f61ec4a85bb8a445b42629a870147b6f5d0b93d7065"
+        },
+        "kernel_load": "72e5cf19b437e891402f300b2d60104e512f37b254557d77348cfa5d04a28ad7",
+        "model_theorems": 135,
+        "officially_verified": false,
+        "proof_sha256": "f6da001c82c90ae9d714eaed5951733e2dbbd8497aa5361d04f8c94b26d34d1b",
+        "ram_loaded_reserved": 50224,
+        "sdk_inputs_digest": "4169d2ac223c586b7cd0a60880d6e9d6022dcbc08a08de505f197ef61a6ae455",
+        "simulation": true,
+        "status": "PROTECTED_DEV_UNVERIFIED",
+        "toolchain": "3efcf329ab2ae86685cd886f39b787a46f685004ae2159b3105952d4c94c510f"
+      }
+    ],
+    "h743zi": [
+      {
+        "applications": {
+          "supervisor": "da953e4e52f94c7bed69787a19825dd3d74130c83d113571c08312ed0b19def2",
+          "worker": "5180f456650d324aa47440c6708a87dd45eb14a77e15fa9bf1ede00467face1d"
+        },
+        "bin": "b1996f2776e1ec28266e4098e156d834c590df333ee6037c6bb60258524167c8",
+        "commands": "79a64a5f76b82f0f2f62795cd726fa6799ffe15d645dc6a9be13d9ad78307188",
+        "compiler_invocations": {
+          "arm-none-eabi-gcc": 11,
+          "arm-none-eabi-nm": 2,
+          "arm-none-eabi-objcopy": 4,
+          "arm-none-eabi-size": 1,
+          "lean": 1,
+          "rustc": 5
+        },
+        "configuration": "177e53e9911dde5578a412ce810b16335ab54a56bf2c6c41753f631e8b7eaf32",
+        "cpu": "cortex-m7",
+        "cpu_test_terminal": null,
+        "elf": "a259daf383bb53d0225d60224b45fe8b53b60ea4ed7e688cc1468a3dbc05d4f9",
+        "flash_programmed": 60061,
+        "hardware_record": "tests/hardware/results/h743zi-lifecycle-delta.json",
+        "inputs": {
+          "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+          "stand_plan.h": "c5d00c33bc673ae1322c76f9c1b6f6dcf1d9097d150c34a3e21d4d60b3416974",
+          "supervisor.c": "1bef55d2dd82a6e6c98341b29c96578df239739cdf77e08d063ea5ee9f8fa34b",
+          "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+          "worker.c": "78f3f5b7a2fed834588b3f61ec4a85bb8a445b42629a870147b6f5d0b93d7065"
+        },
+        "kernel_load": "7c7d974e5f7628e1b2dc7a32661a094556a576211156f7353ea44dcf4d605f28",
+        "model_theorems": 135,
+        "observed_elf": "a259daf383bb53d0225d60224b45fe8b53b60ea4ed7e688cc1468a3dbc05d4f9",
+        "officially_verified": false,
+        "proof_sha256": "62817a9b9b6787675e33d7d4385c333677c06779c70c18d8af126a0c03179cb6",
+        "ram_loaded_reserved": 50224,
+        "same_as_observed_elf": true,
+        "sdk_inputs_digest": "6ba956e4b4ec3682d59cf0cabd05660cdabbc9403729b86f88b77b520dc1f422",
+        "simulation": false,
+        "status": "PROTECTED_DEV_UNVERIFIED",
+        "toolchain": "c4862a00b1a003839891788999b4103b41a1f996e2fc541edffa99b2f7f0a064"
+      },
+      {
+        "applications": {
+          "supervisor": "ca8c27a92b180c6e56cd3d9640930a244d06d24db0129ee837c2e26cef8fe013",
+          "worker": "986753d3c1d61f712f658160bb9373b3168c14d3ee55f6524f743bd346b24ed5"
+        },
+        "bin": "e615da0d635b024b074736420a4e506ac9e1fdda8292f50abdfa645c6fe450e7",
+        "commands": "841ce1303bad3b279cd58b0ed4465ca334a543db325277e9f255d7603cc243a8",
+        "compiler_invocations": {
+          "arm-none-eabi-gcc": 11,
+          "arm-none-eabi-nm": 2,
+          "arm-none-eabi-objcopy": 4,
+          "arm-none-eabi-size": 1,
+          "lean": 1,
+          "rustc": 5
+        },
+        "configuration": "177e53e9911dde5578a412ce810b16335ab54a56bf2c6c41753f631e8b7eaf32",
+        "cpu": "cortex-m7",
+        "cpu_test_terminal": "RESULT 0 FAULTS 1",
+        "elf": "174251426f83eb40dd7fbc1e0f335deb6a49c8c5a64a6e4368f47ca8f5a762f0",
+        "flash_programmed": 60141,
+        "inputs": {
+          "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+          "stand_plan.h": "c5d00c33bc673ae1322c76f9c1b6f6dcf1d9097d150c34a3e21d4d60b3416974",
+          "supervisor.c": "1bef55d2dd82a6e6c98341b29c96578df239739cdf77e08d063ea5ee9f8fa34b",
+          "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+          "worker.c": "78f3f5b7a2fed834588b3f61ec4a85bb8a445b42629a870147b6f5d0b93d7065"
+        },
+        "kernel_load": "e7467f945f7b712e83c69c4ff5a7889c720d4a3942f8b361d4d17eca41000e4b",
+        "model_theorems": 135,
+        "officially_verified": false,
+        "proof_sha256": "913d4aeed7ed26edcc1f245c94e731e7229e9cac39523737a4d80a57fde3cc24",
+        "ram_loaded_reserved": 50224,
+        "sdk_inputs_digest": "4169d2ac223c586b7cd0a60880d6e9d6022dcbc08a08de505f197ef61a6ae455",
+        "simulation": true,
+        "status": "PROTECTED_DEV_UNVERIFIED",
+        "toolchain": "4af0be3b06d66bde6e454f621e07cd05051bfea0fe98e5f5f9c955e582f140fd"
+      }
+    ]
+  },
+  "inputs": {
+    "tests/assurance/targets.py": "f293591e4bef827cf8c3e9f7d8426e8becaf13ac44f861e8dc2f53f8b692f338",
+    "tests/hardware/prepare.py": "729e395e312e970b07db2c597a92281cb858fcdc9aaa171506337a52cac801a0",
+    "tests/hardware/results/f407ve-lifecycle-delta.json": "9427560f9731ed91e758830ac916b3765a30fb7a2a2a222a5039061b834d9b08",
+    "tests/hardware/results/g474rc-lifecycle-delta.json": "7e1259271faaed202a26fec6375a93540de994fae028821cfcb241f8cc2bd28c",
+    "tests/hardware/results/h743zi-lifecycle-delta.json": "e89cd371024e6cdb046991a73c1159051f7c7c1fca6429777b7fcacbec85fbf0",
+    "tests/host/guard_profiles.py": "9e635681c1a9d5f7515af50269ccc21ba99d28eda2ba7b92e5e55a21383600ac",
+    "tools/profiles/protected-v1.toml": "de739c07cefd9e32ecabbc1efaffe4b78aa0e5b5d3d3b950f6f32ae393abbc83"
+  },
+  "protected_release": false
+}

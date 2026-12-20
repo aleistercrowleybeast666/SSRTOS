@@ -570,3 +570,7 @@ cargo test --offline --locked -p ss-kernel --test assurance 与 clippy 通过。
 ## A10 · 锁定源码分析工具和三份 MIT 许可原文
 
 scripts/dependencies.py --check 对照 63 个 Cargo、33 个 npm、1 个 WebView2、17 个 ESP 相关和 3 个源码复核工具条目，并复核 120 份 Cargo 许可文件。Windows CPython 3.14 x64 新增的三份复核工具 wheel 与 PyPI 上游 SHA-256 一致。项目根许可仍由权利人决定。
+
+## A11 · 归档四目标复建、独立应用对照和变更后的三板短测
+
+ed1c65b 与 5029f77 为台架前后固件源基线。三组应用 ELF、BIN、配置、工具链和项目证明各自未变，整机 BIN 均有 33 个字节改变，逐字对应 scheduler.rs 32 处源码行号。未据此推断机器码等价。首次写前复查目录不一致触发停止，修正后使用新目录复验和复测，F407/G474/H743 分别推进 36/36/37 轮。targets.py 再检查八个镜像，三块实板均与当前 ELF 相符，F103 仅 Standard 交叉构建和 CPU 仿真。delta.py --check、board_report.py --check 和 bench.py 共 145 份记录复核通过。

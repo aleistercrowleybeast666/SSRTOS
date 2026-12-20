@@ -1,0 +1,102 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "3edee92b361a270c3bbe2c2fae711c94f89f9ff86062c03ca99f38765167c349",
+    "verified": true,
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "lean_theorems": 135,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        55789
+      ],
+      [
+        "0x800d9f0",
+        816
+      ],
+      [
+        "0x801c000",
+        1156
+      ],
+      [
+        "0x801e000",
+        332
+      ]
+    ],
+    "observed_utc": "2026-12-20T11:37:45Z"
+  },
+  "observation": {
+    "board": "STM32F407VET6@SWD-HSI",
+    "model": "STM32F407VET6",
+    "cpuid": "410fc241",
+    "idcode": "10076413",
+    "elf": "3edee92b361a270c3bbe2c2fae711c94f89f9ff86062c03ca99f38765167c349",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 31999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "test": "bench_lifecycle",
+    "status_address": "0x20018000",
+    "interval_s": 2.86,
+    "snapshots": [
+      {
+        "rounds": 225,
+        "ticks": 8980,
+        "paused": 2,
+        "resumed": 2,
+        "cleaned": 3,
+        "generation": 4,
+        "pulse": 214
+      },
+      {
+        "rounds": 261,
+        "ticks": 10420,
+        "paused": 2,
+        "resumed": 2,
+        "cleaned": 3,
+        "generation": 4,
+        "pulse": 250
+      }
+    ],
+    "delta": {
+      "rounds": 36,
+      "ticks": 1440,
+      "pulse": 36
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "events": [
+      {
+        "kind": 6,
+        "app": 0,
+        "thread": 0,
+        "generation": 1,
+        "tick": 200,
+        "pc": 134340896,
+        "sp": 537001928,
+        "status": 65536,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "worker"
+      }
+    ],
+    "monitored": "pause, resume, fault, start, restart, stop and generation-4 pulses",
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "verified_protected": false,
+    "observed_utc": "2026-12-20T11:38:07Z"
+  }
+}

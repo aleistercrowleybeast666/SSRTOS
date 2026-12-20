@@ -71,8 +71,8 @@ def fixture(board, case, directory):
     return project
 
 
-def offline(board, case):
-    project = fixture(board, case, ROOT / "target/boards")
+def offline(board, case, delta=False):
+    project = fixture(board, case, ROOT / ("target/assurance/targets" if delta else "target/boards"))
     profile = "protected-dev" if case in prepare.GUARD else "build"
     folder = project / ".ss" / profile
     require(folder.resolve(strict=True) == folder, "redirected build")
@@ -87,6 +87,9 @@ def validate_options(args):
     require(len(args.cases) == len(set(args.cases)), "duplicate fixture")
     require(0.25 <= args.seconds <= 120, "invalid sampling duration")
     require(not args.observe_only or len(args.cases) == 1, "retry exactly one observation")
+    if args.delta:
+        require(args.cases == ["lifecycle"] and not args.baseline and not args.progress
+                and args.protected_dev, "delta requires only lifecycle --protected-dev")
     if args.progress:
         require(args.observe_only and args.cases == ["control_loop"] and not args.baseline,
                 "progress requires one control_loop --observe-only without --baseline")
@@ -221,6 +224,8 @@ def execute(args, case, project, digest):
         require(data["dispatches_per_job"] == (2 if args.baseline else 1),
                 "expected two dispatches before port optimization and one after")
     suffix = "quiet" if case == "boot" else action
+    if args.delta:
+        suffix = "delta"
     if args.baseline:
         suffix = "baseline"
     if args.progress:
@@ -238,6 +243,7 @@ def main():
     parser.add_argument("cases", nargs="+", choices=CASES)
     parser.add_argument("--execute", action="store_true", help="program and observe the selected fixtures")
     parser.add_argument("--observe-only", action="store_true", help="retry one observation without flashing")
+    parser.add_argument("--delta", action="store_true", help="measure the independently rebuilt lifecycle image")
     parser.add_argument("--baseline", action="store_true", help="store the initial latency benchmark separately")
     parser.add_argument("--progress", action="store_true",
                         help="archive a follow-up control_loop read, keeping the original cycles")
@@ -252,14 +258,21 @@ def main():
         require(args.cases in (["latency"], ["service_load"], ["control_loop"]), "baseline requires one comparative fixture")
         baseline = ROOT / "tests/hardware/results" / f"{args.board}-{args.cases[0]}-baseline.json"
         require(not args.execute or not baseline.exists(), "a baseline is already archived")
-    plans = {c: offline(args.board, c) for c in args.cases}
+    plans = {c: offline(args.board, c, args.delta) for c in args.cases}
+    if args.delta:
+        name = args.board + "-lifecycle"
+        archive = ROOT / "tests/hardware/results"
+        previous = read_json(archive / f"{name}.json")
+        require(previous["program"]["elf"] != plans["lifecycle"][1], "unchanged lifecycle ELF")
+        require(not args.execute or not (archive / f"{name}-delta.json").exists(),
+                "delta already archived")
     if args.execute:
         BENCH.mkdir(exist_ok=True, parents=True)
     for case, (project, digest) in plans.items():
         if not args.execute:
             print("PLAN", project.name, digest[:16], ACTIONS.get(case, "observe"))
             continue
-        require(offline(args.board, case) == (project, digest), "fixture changed")
+        require(offline(args.board, case, args.delta) == (project, digest), "fixture changed")
         execute(args, case, project, digest)
 
 

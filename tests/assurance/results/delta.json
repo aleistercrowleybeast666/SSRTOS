@@ -1,0 +1,706 @@
+{
+  "automatic_credit": false,
+  "columns": [
+    "flash_address",
+    "old_line",
+    "new_line",
+    "column"
+  ],
+  "observations": {
+    "f407ve": {
+      "different_bytes": 33,
+      "identical_app_bins": {
+        "supervisor": "d3b94e92c9f078b00ebb3909e2e4d830a168fdda4d2dfbfffbb276706c741662",
+        "worker": "6dffe8fef800cd81f05e9ad5faf29354a0916b5d25297135f78caf888f7e52b2"
+      },
+      "identical_files": {
+        "app_0/app.elf": "2208f110895c17aa5242a4e42e5d877ecceb8ff031788760966a105efd143a24",
+        "app_1/app.elf": "b814c61ec6b1459dae7980cc8758619e4698992c2958e1113bc24e2e31d372e5",
+        "proof.json": "90604cc5febaa5a9ce23be73f88d5fd9d1fa3adcdda3c18321328f2872b5dc02",
+        "resolved.json": "b68bb7379bc6eab36091f3765fb3e8a2dadc3a8a190a77cf657f6f3ca24c3462",
+        "toolchain.json": "a447794e160be9b36a1f74456423f963b22aea442f2f60e7f553345dc5fbf440"
+      },
+      "revisions": [
+        {
+          "bin": "32d024d77d53d4fc9c3277354d7c626a24479f93b704606a9e513b19998a320c",
+          "commands": "01b828bc7b6e88f78fae5bacc341b60a8717d629b949028f76b7ca41c81de70a",
+          "elf": "84ebf5550f348245cce555e565c704bbc44f1696d6e1b256477922c43ef9657f",
+          "inputs": {
+            "tests/hardware/results/f407ve-lifecycle.json": "9e471bb5ec5a54384ef29ba048da4d80b18764950bb1c8f862fd7a469d090c6c"
+          },
+          "kernel": "19072ca4c142534c3c3296a2fea980f743c2598fb516238ffc30fa937563e5d6",
+          "source": "ed1c65b93e7d9321f9bc5cbcfdf720dd9ffb53df"
+        },
+        {
+          "bin": "59a09d3393bc7e15e802e59989868b2985e16ac3bb00f56b4b2468e26a7a9214",
+          "commands": "cae878eb4e8de1d6879de2da1f469de28b3096b3590049cd22da8700fea2cae1",
+          "elf": "3edee92b361a270c3bbe2c2fae711c94f89f9ff86062c03ca99f38765167c349",
+          "inputs": {
+            "tests/hardware/results/f407ve-lifecycle-delta.json": "9427560f9731ed91e758830ac916b3765a30fb7a2a2a222a5039061b834d9b08"
+          },
+          "kernel": "4119cb8b047f33b0b3b2944e92e0d8bbbc28491b353f107763949e9e3f55a998",
+          "source": "5029f77316910748582f123424f0b057c916ec16"
+        }
+      ],
+      "source_location_words": [
+        [
+          "0x800c7a4",
+          496,
+          500,
+          13
+        ],
+        [
+          "0x800c7b4",
+          490,
+          494,
+          17
+        ],
+        [
+          "0x800c7c4",
+          364,
+          372,
+          23
+        ],
+        [
+          "0x800c7d4",
+          365,
+          373,
+          26
+        ],
+        [
+          "0x800c7e4",
+          370,
+          378,
+          27
+        ],
+        [
+          "0x800c7f4",
+          373,
+          381,
+          22
+        ],
+        [
+          "0x800c804",
+          336,
+          344,
+          46
+        ],
+        [
+          "0x800c814",
+          337,
+          345,
+          27
+        ],
+        [
+          "0x800c824",
+          338,
+          346,
+          16
+        ],
+        [
+          "0x800c834",
+          416,
+          424,
+          21
+        ],
+        [
+          "0x800c844",
+          419,
+          427,
+          17
+        ],
+        [
+          "0x800c858",
+          262,
+          270,
+          22
+        ],
+        [
+          "0x800c868",
+          260,
+          268,
+          23
+        ],
+        [
+          "0x800c878",
+          254,
+          262,
+          12
+        ],
+        [
+          "0x800c888",
+          291,
+          299,
+          22
+        ],
+        [
+          "0x800c898",
+          284,
+          292,
+          18
+        ],
+        [
+          "0x800c8a8",
+          273,
+          281,
+          18
+        ],
+        [
+          "0x800c8b8",
+          162,
+          170,
+          9
+        ],
+        [
+          "0x800c8c8",
+          159,
+          167,
+          12
+        ],
+        [
+          "0x800c8d8",
+          177,
+          185,
+          9
+        ],
+        [
+          "0x800c8e8",
+          173,
+          181,
+          12
+        ],
+        [
+          "0x800c8f8",
+          200,
+          208,
+          17
+        ],
+        [
+          "0x800c908",
+          202,
+          210,
+          34
+        ],
+        [
+          "0x800c918",
+          208,
+          216,
+          29
+        ],
+        [
+          "0x800c928",
+          214,
+          222,
+          24
+        ],
+        [
+          "0x800c938",
+          181,
+          189,
+          17
+        ],
+        [
+          "0x800c948",
+          183,
+          191,
+          28
+        ],
+        [
+          "0x800c958",
+          184,
+          192,
+          18
+        ],
+        [
+          "0x800c968",
+          191,
+          199,
+          13
+        ],
+        [
+          "0x800c978",
+          193,
+          201,
+          22
+        ],
+        [
+          "0x800d558",
+          105,
+          113,
+          13
+        ],
+        [
+          "0x800d568",
+          110,
+          118,
+          13
+        ]
+      ]
+    },
+    "g474rc": {
+      "different_bytes": 33,
+      "identical_app_bins": {
+        "supervisor": "82de917aac8d2e598d97379d2b1360d2e476870c547c27f7606fded74d5117f2",
+        "worker": "bb1bf39d5ce9070406ee0f8cae6d959403660c630cefd5fdc791d4f36fa81bfa"
+      },
+      "identical_files": {
+        "app_0/app.elf": "9cfe136c6ae6793d5f6ab181a5a9e9c1b8e8f8436ed63304257901a595dcb58e",
+        "app_1/app.elf": "92feab91e26b070f1d7c9b9f3e4eadff5aef4cad6dadd7bfb73cbb5e26f1b5ae",
+        "proof.json": "f6da001c82c90ae9d714eaed5951733e2dbbd8497aa5361d04f8c94b26d34d1b",
+        "resolved.json": "c10923ddfd5c9bcdedf458120b14932a32d0f6e0403885e071aef488feeeaa5d",
+        "toolchain.json": "a447794e160be9b36a1f74456423f963b22aea442f2f60e7f553345dc5fbf440"
+      },
+      "revisions": [
+        {
+          "bin": "dfd780b4f178e56b73f26ef9d255e8ba3e19142e43b86f073a880232005a6b5d",
+          "commands": "a355dfab7aa1e43c2e920cb2a6e939c421b60476bef4c490a807c8a7e8557f37",
+          "elf": "44e8cd45ea1a38a97528c40c37aa445c8589bcb97799e6d941676db5bc93fe35",
+          "inputs": {
+            "tests/hardware/results/g474rc-lifecycle.json": "dae3859601aedff364e172af03c10a545cecf1c0ea02578b1a9c6b00a4b306a6"
+          },
+          "kernel": "370dea79d385094c06458e0de18c30f17a29ce0fd4e86c1619e7ca0bafdc2f62",
+          "source": "ed1c65b93e7d9321f9bc5cbcfdf720dd9ffb53df"
+        },
+        {
+          "bin": "31a69ef132efabe5a7f91a71543a71894f9c221430ebdd53bd96d46f3a24c7d8",
+          "commands": "d8e1ee27a23570f58fa4e26357da1a80ba64d5a53d897e124d2f22d667ac9577",
+          "elf": "9ca805b85ade1386492737a1e925368256e337e32c44c59a3123eb2533b10821",
+          "inputs": {
+            "tests/hardware/results/g474rc-lifecycle-delta.json": "7e1259271faaed202a26fec6375a93540de994fae028821cfcb241f8cc2bd28c"
+          },
+          "kernel": "8b452882dd49d1477a7d6ae97b6da8e40ed2009909cec6476812dae62fedca75",
+          "source": "5029f77316910748582f123424f0b057c916ec16"
+        }
+      ],
+      "source_location_words": [
+        [
+          "0x800c7e4",
+          496,
+          500,
+          13
+        ],
+        [
+          "0x800c7f4",
+          490,
+          494,
+          17
+        ],
+        [
+          "0x800c804",
+          364,
+          372,
+          23
+        ],
+        [
+          "0x800c814",
+          365,
+          373,
+          26
+        ],
+        [
+          "0x800c824",
+          370,
+          378,
+          27
+        ],
+        [
+          "0x800c834",
+          373,
+          381,
+          22
+        ],
+        [
+          "0x800c844",
+          336,
+          344,
+          46
+        ],
+        [
+          "0x800c854",
+          337,
+          345,
+          27
+        ],
+        [
+          "0x800c864",
+          338,
+          346,
+          16
+        ],
+        [
+          "0x800c874",
+          416,
+          424,
+          21
+        ],
+        [
+          "0x800c884",
+          419,
+          427,
+          17
+        ],
+        [
+          "0x800c898",
+          262,
+          270,
+          22
+        ],
+        [
+          "0x800c8a8",
+          260,
+          268,
+          23
+        ],
+        [
+          "0x800c8b8",
+          254,
+          262,
+          12
+        ],
+        [
+          "0x800c8c8",
+          291,
+          299,
+          22
+        ],
+        [
+          "0x800c8d8",
+          284,
+          292,
+          18
+        ],
+        [
+          "0x800c8e8",
+          273,
+          281,
+          18
+        ],
+        [
+          "0x800c8f8",
+          162,
+          170,
+          9
+        ],
+        [
+          "0x800c908",
+          159,
+          167,
+          12
+        ],
+        [
+          "0x800c918",
+          177,
+          185,
+          9
+        ],
+        [
+          "0x800c928",
+          173,
+          181,
+          12
+        ],
+        [
+          "0x800c938",
+          200,
+          208,
+          17
+        ],
+        [
+          "0x800c948",
+          202,
+          210,
+          34
+        ],
+        [
+          "0x800c958",
+          208,
+          216,
+          29
+        ],
+        [
+          "0x800c968",
+          214,
+          222,
+          24
+        ],
+        [
+          "0x800c978",
+          181,
+          189,
+          17
+        ],
+        [
+          "0x800c988",
+          183,
+          191,
+          28
+        ],
+        [
+          "0x800c998",
+          184,
+          192,
+          18
+        ],
+        [
+          "0x800c9a8",
+          191,
+          199,
+          13
+        ],
+        [
+          "0x800c9b8",
+          193,
+          201,
+          22
+        ],
+        [
+          "0x800d598",
+          105,
+          113,
+          13
+        ],
+        [
+          "0x800d5a8",
+          110,
+          118,
+          13
+        ]
+      ]
+    },
+    "h743zi": {
+      "different_bytes": 33,
+      "identical_app_bins": {
+        "supervisor": "da953e4e52f94c7bed69787a19825dd3d74130c83d113571c08312ed0b19def2",
+        "worker": "5180f456650d324aa47440c6708a87dd45eb14a77e15fa9bf1ede00467face1d"
+      },
+      "identical_files": {
+        "app_0/app.elf": "4b5ebb5c8cc50e39d9a6997f4845bdde5889543d87f8f2325619083e98e44eb9",
+        "app_1/app.elf": "2701618746d04ff4ebdb5a45b55ab9659752f18bfa14e454ba021aa354555c55",
+        "proof.json": "62817a9b9b6787675e33d7d4385c333677c06779c70c18d8af126a0c03179cb6",
+        "resolved.json": "e8ffb27adb5c1f2e5231117c7e81af20255e6394dc503b1b5369b44376f7042f",
+        "toolchain.json": "c4862a00b1a003839891788999b4103b41a1f996e2fc541edffa99b2f7f0a064"
+      },
+      "revisions": [
+        {
+          "bin": "461c915c2c7612c3bfdcca9495704c4d4744a415c36afc90929f4b391b572ee0",
+          "commands": "683b693ee6f93ac345c10ce3fc72686ec91b689c4712f20b3941ee40a5dc46e9",
+          "elf": "fd8a8d9f0ca5d7c3b6d815e353f97f6ccd790e271570310c3325f25d5edb3ab3",
+          "inputs": {
+            "tests/hardware/results/h743zi-lifecycle.json": "5961a26b9e3dcfc7556720a2971d331e7b1db20991eed8d55f368106a0ff462c"
+          },
+          "kernel": "9fc9ca559dd0a70faf11a7b5c826ca8cb3bbc321c729773233bde91f170af231",
+          "source": "ed1c65b93e7d9321f9bc5cbcfdf720dd9ffb53df"
+        },
+        {
+          "bin": "b1996f2776e1ec28266e4098e156d834c590df333ee6037c6bb60258524167c8",
+          "commands": "79a64a5f76b82f0f2f62795cd726fa6799ffe15d645dc6a9be13d9ad78307188",
+          "elf": "a259daf383bb53d0225d60224b45fe8b53b60ea4ed7e688cc1468a3dbc05d4f9",
+          "inputs": {
+            "tests/hardware/results/h743zi-lifecycle-delta.json": "e89cd371024e6cdb046991a73c1159051f7c7c1fca6429777b7fcacbec85fbf0"
+          },
+          "kernel": "7c7d974e5f7628e1b2dc7a32661a094556a576211156f7353ea44dcf4d605f28",
+          "source": "5029f77316910748582f123424f0b057c916ec16"
+        }
+      ],
+      "source_location_words": [
+        [
+          "0x800cf2c",
+          496,
+          500,
+          13
+        ],
+        [
+          "0x800cf3c",
+          490,
+          494,
+          17
+        ],
+        [
+          "0x800cf4c",
+          364,
+          372,
+          23
+        ],
+        [
+          "0x800cf5c",
+          365,
+          373,
+          26
+        ],
+        [
+          "0x800cf6c",
+          370,
+          378,
+          27
+        ],
+        [
+          "0x800cf7c",
+          373,
+          381,
+          22
+        ],
+        [
+          "0x800cf8c",
+          336,
+          344,
+          46
+        ],
+        [
+          "0x800cf9c",
+          337,
+          345,
+          27
+        ],
+        [
+          "0x800cfac",
+          338,
+          346,
+          16
+        ],
+        [
+          "0x800cfbc",
+          416,
+          424,
+          21
+        ],
+        [
+          "0x800cfcc",
+          419,
+          427,
+          17
+        ],
+        [
+          "0x800cfe0",
+          262,
+          270,
+          22
+        ],
+        [
+          "0x800cff0",
+          260,
+          268,
+          23
+        ],
+        [
+          "0x800d000",
+          254,
+          262,
+          12
+        ],
+        [
+          "0x800d010",
+          291,
+          299,
+          22
+        ],
+        [
+          "0x800d020",
+          284,
+          292,
+          18
+        ],
+        [
+          "0x800d030",
+          273,
+          281,
+          18
+        ],
+        [
+          "0x800d040",
+          162,
+          170,
+          9
+        ],
+        [
+          "0x800d050",
+          159,
+          167,
+          12
+        ],
+        [
+          "0x800d060",
+          177,
+          185,
+          9
+        ],
+        [
+          "0x800d070",
+          173,
+          181,
+          12
+        ],
+        [
+          "0x800d080",
+          200,
+          208,
+          17
+        ],
+        [
+          "0x800d090",
+          202,
+          210,
+          34
+        ],
+        [
+          "0x800d0a0",
+          208,
+          216,
+          29
+        ],
+        [
+          "0x800d0b0",
+          214,
+          222,
+          24
+        ],
+        [
+          "0x800d0c0",
+          181,
+          189,
+          17
+        ],
+        [
+          "0x800d0d0",
+          183,
+          191,
+          28
+        ],
+        [
+          "0x800d0e0",
+          184,
+          192,
+          18
+        ],
+        [
+          "0x800d0f0",
+          191,
+          199,
+          13
+        ],
+        [
+          "0x800d100",
+          193,
+          201,
+          22
+        ],
+        [
+          "0x800dce0",
+          105,
+          113,
+          13
+        ],
+        [
+          "0x800dcf0",
+          110,
+          118,
+          13
+        ]
+      ]
+    }
+  },
+  "scheduler": "kernel/src/scheduler.rs",
+  "scope": "Historical load comparison with both HIL runs. No binary semantics or timing proof.",
+  "tool": {
+    "tests/assurance/delta.py": "07fa52b4f69ad386452383997a8f82711f857d16622cf698919f03cfa88cd7db"
+  }
+}

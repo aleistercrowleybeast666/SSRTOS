@@ -36,7 +36,7 @@ def rejects(fn):
 def check_acceptance(folder):
     options = dict(board="f407ve", cases=["realtime"], seconds=1.0, execute=True,
                    confirm="STM32F407VET6@SWD-HSI", probe="FAKE_DAP",
-                   protected_dev=False, observe_only=False, halt_check=False, progress=False, baseline=False)
+                   protected_dev=False, observe_only=False, halt_check=False, progress=False, baseline=False, delta=False)
     def check(**override):
         accept.validate_options(SimpleNamespace(**(options | override)))
     check()
@@ -44,7 +44,10 @@ def check_acceptance(folder):
     check(cases=["endurance"], execute=False)
     check(cases=["memory"], protected_dev=True)
     check(cases=["control_loop"], progress=True, observe_only=True)
-    for bad in (dict(cases=["control_loop"], progress=True),
+    check(cases=["lifecycle"], delta=True, protected_dev=True)
+    for bad in (dict(delta=True), dict(delta=True, cases=["lifecycle"]),
+                dict(delta=True, cases=["lifecycle"], protected_dev=True, baseline=True),
+                dict(cases=["control_loop"], progress=True),
                 dict(cases=["control_loop"], progress=True, observe_only=True, baseline=True),
                 dict(progress=True, observe_only=True), dict(board="g474rc"), dict(confirm=""), dict(probe=None),
                 dict(probe="in valid"), dict(seconds=0), dict(seconds=float("nan")),
@@ -74,7 +77,7 @@ def check_acceptance(folder):
     for changed in (dict(test="bench_jobs"), dict(halted_before_sampling=True),
                     dict(halted_for_snapshots=True), dict(coherent_samples=[2, 1])):
         rejects(lambda: accept.validate_observation("endurance", "h743zi", live | changed, "abc"))
-    print(f"PASS {len(accept.BOARDS) * len(accept.CASES)} pin-free fixture comparisons and 28 selection, identity and result controls")
+    print(f"PASS {len(accept.BOARDS) * len(accept.CASES)} pin-free fixture comparisons and 31 selection, identity and result controls")
 
 
 def check_progress():

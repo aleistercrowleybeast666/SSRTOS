@@ -19,7 +19,7 @@ def record(name, observation="observe"):
         raise ValueError("invalid Flash verification")
     if not observed["matched_elf"] or observed["result"] != "PASS":
         raise ValueError("unverified observation")
-    project = ROOT / "target/boards" / name
+    project = ROOT / ("target/assurance/targets" if observation == "delta" else "target/boards") / name
     protected = flashed.get("status") == "PROTECTED_DEV_UNVERIFIED"
     if protected and (not flashed["lean_theorems"] or flashed["verified_protected"]
                       or observed["verified_protected"] or observed["status"] != flashed["status"]):

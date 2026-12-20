@@ -185,3 +185,5 @@ python tests/performance/control_loop_report.py --check
 [双应用工程](stand/lifecycle)只在三款已声明的 MPU 台架上运行。500 Hz，40 tick 一帧。工作应用和监督应用各占 20 tick。工作应用先验证无权停止监督应用，按周期发布序号。暂停满两帧无新消息，恢复后局部变量、已初始化数据和零初始化数据继续计数。第六帧故意在投递后执行 UDF。监督应用检查异常与清空的队列，再请求启动。第 8 帧重启和第 10 帧停止前用非消费等待确认队列可读，清理后必须返回空。第 4 代从一重新计数，仿真第 25 帧结束。实板继续运行，需两次提交一致的快照，故障记录不变，新增脉冲数必须等于新增帧数。
 
 按前述 prepare、build、verify、test、verify --simulation 步骤，将用例名设为 lifecycle，所有构建和复核显式选择 --protected-dev。先运行 `python tests/hardware/accept.py h743zi lifecycle --protected-dev --seconds 2.86` 查看离线计划。只有板主授权覆盖固件且已隔离负载时才追加目标探针、型号确认和 --execute。F407、G474 额外使用 --halt-check。采样会改变观测条件。现场只保存 [SsFault](../../sdk/c/include/ss_protection.h) 的十个字段。这个工程没有 DMA 和外部负载，不能验证外设停机或事务回滚。归档实例见[实板报告](../../docs/TEST_REPORT.md)。
+
+变更后复测使用 `python tests/assurance/targets.py --build` 的独立输出目录。只有 lifecycle 支持 `--delta`，在 accept.py 的普通 lifecycle 参数后追加。脚本要求旧记录已存在且新旧 ELF 不同，拒绝覆盖已有的差异归档。计划和写前复查均取同一目录。不要用普通模式覆盖既有初测。要重放历史固件差异，需两个版本的本地 `target/bench/artifacts` 归档和完整 Git 历史。无实物归档时可离线检查公开的[差异表](../assurance/results/delta.json)，不能据此宣称重新读取了 Flash。
