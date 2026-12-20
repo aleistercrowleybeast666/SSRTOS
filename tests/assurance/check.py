@@ -232,6 +232,28 @@ def check_models():
     return len(names)
 
 
+def incremental_obligations():
+    data = result("incremental")
+    rehash(data["inputs"])
+    model = (RESULTS.parent/"Incremental.lean").read_text(encoding="utf-8")
+    names = {"SS.Incremental."+n for n in re.findall(r"^theorem (\w+)", model, re.M)}
+    require(names == set(data["axioms"]) and len(names) == 10 and
+            all(set(a) <= {"propext","Quot.sound","Classical.choice"} for a in data["axioms"].values()),
+            "incremental theorem set")
+    require((data["cost_pairs"], data["both_conditional"], data["only_high_conditional"]) == (48,33,15)
+            and all(data[k] is False for k in ("automatic_credit","costs_established",
+                                               "hardware_deadline_miss_observed")), "incremental scope")
+    for case, y in zip(data["mutations"], (6,5), strict=True):
+        require(case["declared_cost_ticks"] == [4,y] and case["demand"] == [5,5+y]
+                and case["net_supply"] == [8,10] and case["system"] == case["model_inputs"]["system.toml"]
+                and case["strict_replay"] == ("SS427" if y == 6 else "conditional")
+                and case["earlier_replay"] == (None if y == 6 else "SS426")
+                and case["deadline_certificates"] == (1 if y == 6 else 2)
+                and case["row_status"] == ["conditional","insufficient" if y == 6 else "conditional"],
+                "incremental timing screen")
+    return len(names)
+
+
 def validate_time(timing):
     bounds = timing["unconditional_hardware_bounds"]
     require(len(bounds) == 8 and all(v is None for v in bounds.values())
@@ -381,6 +403,7 @@ def report(history):
     provenance(args[0])
     metrics = static_review()
     metrics["named_model_theorems"] = check_models()
+    metrics["supplementary_incremental_theorems"] = incremental_obligations()
     metrics["hardware_records"] = len(list(HIL.glob("*.json")))
     require(metrics["hardware_records"] == 145 and SOURCE in gap, "baseline drift")
     controls = negative_tests(gap,case,args)

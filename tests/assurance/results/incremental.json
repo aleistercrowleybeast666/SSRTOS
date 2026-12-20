@@ -1,0 +1,108 @@
+{
+  "automatic_credit": false,
+  "axioms": {
+    "SS.Incremental.compensatedExample": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "SS.Incremental.coversClientInputs": [],
+    "SS.Incremental.localPassCanLosePeer": [
+      "propext"
+    ],
+    "SS.Incremental.lostInputInvalidates": [],
+    "SS.Incremental.newAuthorityInvalidates": [],
+    "SS.Incremental.peerDeadline": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "SS.Incremental.peerFitsExactly": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "SS.Incremental.preservesOldContract": [],
+    "SS.Incremental.refinesTransitive": [],
+    "SS.Incremental.weakerOutputInvalidates": []
+  },
+  "both_conditional": 33,
+  "cost_pairs": 48,
+  "costs_established": false,
+  "hardware_deadline_miss_observed": false,
+  "inputs": {
+    "examples/realtime/control.c": "9b7c973e601a8ccc129c089748599a5dfbded06d1dce8e43b52b71224dce087b",
+    "examples/realtime/hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+    "examples/realtime/system.toml": "a0408ba6e6795dee2c801ecbbd412e9b15675bf23fd104c54f8262e5727f35ac",
+    "proof/SSRealtime.lean": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+    "tests/assurance/Incremental.lean": "aceeae68b9d5ac336cef37a7b0fc9cad6451e3a36788336abb0be2db1779133a",
+    "tests/assurance/incremental.py": "c696cb1f981d167a23499164c6ca2da0111e417794dc5c5e9751df5d260ff9f7",
+    "tests/assurance/proofs.py": "65dacd21bfad131c18af2488c6d7c31f186cc47ce935b281af64ba8ede79cc41",
+    "tests/assurance/results/timing.json": "64ef1d541e4b7f3586fd249122532f012f52ccdad81ef17839c0e51057a359b3",
+    "tools/cli/src/analysis.rs": "e9457c030e576a28490374cd90a94678e1ecf4f5f92d58d1be667d794bdf78ab",
+    "tools/cli/src/realtime.rs": "fab5543e3dc6dc986a5dbce99342af9eabddecab2f3375d0ea327a142daa27b1"
+  },
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "mutations": [
+    {
+      "deadline_certificates": 1,
+      "declared_cost_ticks": [
+        4,
+        6
+      ],
+      "demand": [
+        5,
+        11
+      ],
+      "earlier_replay": null,
+      "model_inputs": {
+        "Realtime.lean": "c58a7ed7c7b36cc955c1d575f59d70db4b140208a3bf1800bb508c3f236ef72d",
+        "clock_model": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "model": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+        "system.toml": "4a4d5ca7b720b0416ef5fbb18e96b15a24128fe46a2ac83a14e647e55ddda6f5"
+      },
+      "net_supply": [
+        8,
+        10
+      ],
+      "row_status": [
+        "conditional",
+        "insufficient"
+      ],
+      "strict_replay": "SS427",
+      "system": "4a4d5ca7b720b0416ef5fbb18e96b15a24128fe46a2ac83a14e647e55ddda6f5"
+    },
+    {
+      "deadline_certificates": 2,
+      "declared_cost_ticks": [
+        4,
+        5
+      ],
+      "demand": [
+        5,
+        10
+      ],
+      "earlier_replay": "SS426",
+      "model_inputs": {
+        "Realtime.lean": "35ce4b9d72057646c7f5523b71ff1808bc18f36f8fcbacf664454b7d9c2789a7",
+        "clock_model": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "model": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+        "system.toml": "138ccdac160f6bd3b93d60a645405056674fe7a2388bc767c5090a2812015822"
+      },
+      "net_supply": [
+        8,
+        10
+      ],
+      "row_status": [
+        "conditional",
+        "conditional"
+      ],
+      "strict_replay": "conditional",
+      "system": "138ccdac160f6bd3b93d60a645405056674fe7a2388bc767c5090a2812015822"
+    }
+  ],
+  "only_high_conditional": 15,
+  "scope": "conditional contract refinement and discrete demand, no binary credit"
+}

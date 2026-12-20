@@ -27,13 +27,14 @@ $env:CARGO_NET_OFFLINE = 'true'
 python tests/assurance/host.py --check
 python tests/assurance/proofs.py --check
 python tests/assurance/lifecycle.py --check
+python tests/assurance/incremental.py --check
 python tests/assurance/contracts.py --check
 python tests/assurance/timing.py --check
 python tests/assurance/layers.py --check
 python tests/assurance/campaign.py --check
 ```
 
-`host.py` 运行 fmt、clippy、构建、全功能 Rust 主机测试和归档重放。`proofs.py` 在 proof 下构建根模块，逐条查询公理。`lifecycle.py` 另在 `target/assurance/lifecycle.tsv` 留下本地对照表。`contracts.py` 直接执行权限对照。`timing.py` 从不同程序分开统计。`campaign.py` 只校验模板和负对照。
+`host.py` 运行 fmt、clippy、构建、全功能 Rust 主机测试和归档重放。`proofs.py` 在 proof 下构建根模块，逐条查询公理。`lifecycle.py` 另在 `target/assurance/lifecycle.tsv` 留下本地对照表。`incremental.py` 独立运行 10 条增量命题、48 组需求对照与两项配置变更。`contracts.py` 直接执行权限对照。`timing.py` 从不同程序分开统计。`campaign.py` 只校验模板和负对照。
 
 源码复杂度检查额外依赖 [Tree-sitter](requirements.txt)。只在缺少依赖时安装，放到仓库外。下面的安装命令按 Windows x64 CPython 3.14 的固定摘要核对安装包。其他平台需单独确认对应 wheel 及许可，不应冒充此工具基线。
 
