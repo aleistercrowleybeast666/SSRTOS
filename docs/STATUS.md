@@ -574,3 +574,7 @@ scripts/dependencies.py --check 对照 63 个 Cargo、33 个 npm、1 个 WebView
 ## A11 · 归档四目标复建、独立应用对照和变更后的三板短测
 
 ed1c65b 与 5029f77 为台架前后固件源基线。三组应用 ELF、BIN、配置、工具链和项目证明各自未变，整机 BIN 均有 33 个字节改变，逐字对应 scheduler.rs 32 处源码行号。未据此推断机器码等价。首次写前复查目录不一致触发停止，修正后使用新目录复验和复测，F407/G474/H743 分别推进 36/36/37 轮。targets.py 再检查八个镜像，三块实板均与当前 ELF 相符，F103 仅 Standard 交叉构建和 CPU 仿真。delta.py --check、board_report.py --check 和 bench.py 共 145 份记录复核通过。
+
+## A12 · 对照官方驱动契约、ARM SVC 和编译后的权限表
+
+新增 10 组官方驱动资源、端点、时间、DMA 及失效处理契约。contracts.py --check 覆盖 26 个 C 导出和 ARM 调用号，逐项执行 DriverUse::permission，另对照 25 项运行时操作权限。UART 完成按所有者、线程及设备票据复核。未证明完整分派和硬件 WCET。只重建 driver、shell、dynamic、rust_dynamic、ipc、telemetry 六个受影响示例，12 个镜像检查通过。

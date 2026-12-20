@@ -1,0 +1,314 @@
+{
+  "contracts": {
+    "analog": {
+      "dma": "该接口未授权应用配置 DMA",
+      "endpoint": "ADC1 或 ADC3 允许的通道与内部源，DAC 通道 1",
+      "failure": "未就绪或越界拒绝，历史采样不得当作当前值",
+      "resource": "一次采样或一次写入，精度和电气范围由板级确认",
+      "time": "同步，采样与转换成本待测",
+      "wcet": null
+    },
+    "can": {
+      "dma": "该接口未授权应用配置 DMA",
+      "endpoint": "CAN1 或 FDCAN1，标准标识符 0 至 0x7FF。接收权限按平台过滤条件核对",
+      "failure": "忙、溢出、错误帧或总线关闭需应用定义降级，环回不保证实网",
+      "resource": "一帧，FDCAN 发送和接收核对长度与缓冲区",
+      "time": "try 或同步提交，仲裁和总线交付时间未覆盖",
+      "wcet": null
+    },
+    "flash": {
+      "dma": "该接口未授权应用配置 DMA",
+      "endpoint": "片内允许的对齐读范围，QUADSPI 仅识别索引 0 至 64",
+      "failure": "失配或超时上报，器件识别不能验证内容正确性",
+      "resource": "单个读取结果，不提供擦除写入权限",
+      "time": "同步，等待状态和外部存储响应单列",
+      "wcet": null
+    },
+    "gpio": {
+      "dma": "该接口未授权应用配置 DMA",
+      "endpoint": "已分配 GPIO 位，写操作限输出掩码",
+      "failure": "拒绝后不得重试为更高权限，输出安全值由板级定义",
+      "resource": "单引脚，使用平台寄存器",
+      "time": "同步寄存器操作",
+      "wcet": null
+    },
+    "i2c": {
+      "dma": "该接口未授权应用配置 DMA",
+      "endpoint": "I2C1 或 I2C2，7 位地址 8 至 119",
+      "failure": "NACK、总线忙或超时按错误处理，恢复可能改变目标状态",
+      "resource": "单次寄存器访问，独立核对 SCL、SDA 及上拉",
+      "time": "同步，时钟拉伸和总线占用需单独限定",
+      "wcet": null
+    },
+    "sd": {
+      "dma": "用户指针不充当通用 DMA 授权，平台传输方式与缓存一致性须分别审查",
+      "endpoint": "SDIO 或 SDMMC1，块读独占，原始命令仅声明集合",
+      "failure": "取消、超时和复位须确认控制器静止，不能直接复用未完成事务",
+      "resource": "每次 512 B 读，进行中的请求绑定线程、设备和 LBA",
+      "time": "读事务管理器超时为 2 × tick_hz，重复轮询不得自行扩展总时限",
+      "wcet": null
+    },
+    "spi": {
+      "dma": "该接口未授权应用配置 DMA",
+      "endpoint": "SPI1，片选 0 和已配置的模式",
+      "failure": "超时和坏帧上报，禁止返回旧值作为新值",
+      "resource": "一次字节或单字传输，片选时序由平台核对",
+      "time": "同步，计入调用路径阻塞",
+      "wcet": null
+    },
+    "timer": {
+      "dma": "该接口未授权应用配置 DMA",
+      "endpoint": "TIM1 或 TIM2，控制端点 0 须独占和未路由输出，PWM 为通道 1",
+      "failure": "重配置、运行与复位分权。输出回到安全态需板级措施",
+      "resource": "一个计数器和配置声明的通道",
+      "time": "同步，重载、影子更新和时钟分频依具体平台",
+      "wcet": null
+    },
+    "uart": {
+      "dma": "该接口未授权应用配置 DMA",
+      "endpoint": "USART1 或 USART2，端点 0",
+      "failure": "忙或无数据时退让，线路发送完成另验",
+      "resource": "每次单字节，硬件收发标志",
+      "time": "try 调用，调用者须限制轮询次数",
+      "wcet": null
+    },
+    "uart_dma": {
+      "dma": "只允许内核暂存，H743 另核对缓存清理和屏障。发送完成不代表最后一位已上线路",
+      "endpoint": "启用 DMA 的 USART2，端点 0",
+      "failure": "先确认硬件空闲再复用，无法确认则隔离或停核。完成票据核对应用、线程和设备",
+      "resource": "1 至 64 B，单通道在途，每线程保留完成结果",
+      "time": "申请方指定 1 至 MAX_INTERVAL tick，超时处理依赖节拍与中断",
+      "wcet": null
+    }
+  },
+  "inputs": {
+    "arch/arm/driver.rs": "22e976f6374366bf624eaa6dfa7c50425536ae64a90288acb2001c13ecc1806c",
+    "arch/arm/mpu.rs": "e90dcc52c432dcd22cf8e242fc8eb25f2e01723d253a3c24fb43ab0a2deec670",
+    "arch/arm/syscalls.S": "75b88fe4023b727e7bfd2893cfd8b0f44a4bd92f83b64d128f59d13d531d912f",
+    "driver/src/lib.rs": "1dc0b788702f80219055421ab90ad851330a304f09b4c9e3e18c4bffba89c5ba",
+    "driver/src/sector.rs": "f556ecf0e213fa80d9b14403f36ce40d541eb2dc438a949d7ac4915b96d90333",
+    "kernel/src/protection.rs": "37863853279b115e113fa560737aa8c7e2608e18bf5fe112021c2df27d7d72e4",
+    "sdk/c/include/ss_driver.h": "3af8962bd4384638bc5173bfb1c0a39257c8d3bcdd610ed2802fa2cdde88d8e2",
+    "tests/assurance/contracts.py": "3ee6c304971d85b016eb4374e3cf4b423756e4f2f2151f956b46afc270fa0c94",
+    "tests/assurance/driver_contracts.json": "999918ff42eacb3419ba9a1d4319ed2b45b137c5e25a685afa1135fce052919a",
+    "tools/config/src/packages.rs": "90f045c4b15019fe483ee1d05e5763b21ba180acafca063627289b5897cdda13"
+  },
+  "interfaces": {
+    "adc_read": {
+      "check": "Adc",
+      "family": "analog",
+      "rights": [
+        "read"
+      ],
+      "svc": 91
+    },
+    "can_receive_try": {
+      "check": "CanReceive",
+      "family": "can",
+      "rights": [
+        "read"
+      ],
+      "svc": 89
+    },
+    "can_send": {
+      "check": "CanSend",
+      "family": "can",
+      "rights": [
+        "write"
+      ],
+      "svc": 88
+    },
+    "dac_write": {
+      "check": "Dac",
+      "family": "analog",
+      "rights": [
+        "write"
+      ],
+      "svc": 92
+    },
+    "fdcan_receive_try": {
+      "check": "CanReceive",
+      "family": "can",
+      "rights": [
+        "read"
+      ],
+      "svc": 99
+    },
+    "fdcan_send_try": {
+      "check": "CanSend",
+      "family": "can",
+      "rights": [
+        "write"
+      ],
+      "svc": 98
+    },
+    "flash_read": {
+      "check": "FlashRead",
+      "family": "flash",
+      "rights": [
+        "read"
+      ],
+      "svc": 94
+    },
+    "gpio_read": {
+      "check": "PinRead",
+      "family": "gpio",
+      "rights": [
+        "read"
+      ],
+      "svc": 80
+    },
+    "gpio_write": {
+      "check": "PinWrite",
+      "family": "gpio",
+      "rights": [
+        "write"
+      ],
+      "svc": 81
+    },
+    "i2c_read": {
+      "check": "I2cRead",
+      "family": "i2c",
+      "rights": [
+        "read"
+      ],
+      "svc": 86
+    },
+    "i2c_write": {
+      "check": "I2cWrite",
+      "family": "i2c",
+      "rights": [
+        "write"
+      ],
+      "svc": 87
+    },
+    "pwm_write": {
+      "check": "Pwm",
+      "family": "timer",
+      "rights": [
+        "write"
+      ],
+      "svc": 90
+    },
+    "qspi_identify": {
+      "check": "QspiIdentify",
+      "family": "flash",
+      "rights": [
+        "read"
+      ],
+      "svc": 120
+    },
+    "sd_read_try": {
+      "check": "SdRead",
+      "family": "sd",
+      "rights": [
+        "read"
+      ],
+      "svc": 126
+    },
+    "sdio_command": {
+      "check": "SdCommand",
+      "family": "sd",
+      "rights": [
+        "read",
+        "write"
+      ],
+      "svc": 95
+    },
+    "spi_transfer": {
+      "check": "SpiByte",
+      "family": "spi",
+      "rights": [
+        "read",
+        "write"
+      ],
+      "svc": 84
+    },
+    "spi_transfer_word": {
+      "check": "SpiWord",
+      "family": "spi",
+      "rights": [
+        "read",
+        "write"
+      ],
+      "svc": 85
+    },
+    "timer_configure": {
+      "check": "TimerCommand::Configure(1)",
+      "family": "timer",
+      "rights": [
+        "configure"
+      ],
+      "svc": 122
+    },
+    "timer_query": {
+      "check": "TimerCommand::Query(0)",
+      "family": "timer",
+      "rights": [
+        "read"
+      ],
+      "svc": 125
+    },
+    "timer_read": {
+      "check": "Timer",
+      "family": "timer",
+      "rights": [
+        "read"
+      ],
+      "svc": 93
+    },
+    "timer_reset": {
+      "check": "TimerCommand::Reset",
+      "family": "timer",
+      "rights": [
+        "reset"
+      ],
+      "svc": 124
+    },
+    "timer_run": {
+      "check": "TimerCommand::Run(true)",
+      "family": "timer",
+      "rights": [
+        "manage"
+      ],
+      "svc": 123
+    },
+    "uart_completion_try": {
+      "check": "completion token: owner, thread and device",
+      "family": "uart_dma",
+      "rights": [
+        "write",
+        "dma"
+      ],
+      "svc": 97
+    },
+    "uart_receive_try": {
+      "check": "UartRx",
+      "family": "uart",
+      "rights": [
+        "read"
+      ],
+      "svc": 83
+    },
+    "uart_send_try": {
+      "check": "UartTx",
+      "family": "uart",
+      "rights": [
+        "write"
+      ],
+      "svc": 82
+    },
+    "uart_transmit_async": {
+      "check": "UartDma",
+      "family": "uart_dma",
+      "rights": [
+        "write",
+        "dma"
+      ],
+      "svc": 96
+    }
+  },
+  "runtime_dispatch_proven": false,
+  "scope": "ARM driver SVC numbers, configuration rights and host Operation/TimerCommand rights only",
+  "wcet_proven": false
+}
