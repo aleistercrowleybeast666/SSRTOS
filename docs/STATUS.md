@@ -542,3 +542,7 @@ F407VE、G474RC 按原探针核对同一烧录记录、ELF 和首批 SSJ1 摘要
 ## A3 · 修复饱和计数重试边界并逐行比对 Lean 与 Rust 生命周期
 
 先用 limit=255、prior=255 复现原判断错误，再改用递增前计数。原 ARM 上限 2 不变。新增 9 条定理含原策略在 255 以下的一致性。cargo test -p ss-app、clippy、lake build 及 python tests/assurance/lifecycle.py --check 通过。480 组状态/请求/危险位与 65,792 组重试输入一致。硬件危险位采集和机器码不在结论内。
+
+## A4 · 增加 C 源码 MC/DC 插桩和控制台无效命令测试
+
+把故障查询的两个互斥参数条件简化为按有无参数选择动作，补充无效与不支持语法断言。LLVM 23.1.8 分别测得单路由 Shell 92/93、双路由 93/93、社区 MAX6675 示例 2/2 个 MC/DC 条件。内存助手无复合条件，分支 14/14。c_coverage.py --check、check_memory.py --c-only 的四个主机 ASan/UBSan 程序通过。环境为主机模拟服务，未覆盖 Rust 内核或实板目标代码。

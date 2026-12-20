@@ -133,7 +133,24 @@ static void Bounds_CheckInputs(void)
     assert(Bounds_Execute("", 1) == SS_INVALID);
     assert(Bounds_Execute("\t  ", 1) == SS_INVALID);
     assert(Bounds_Execute("sys info\n", 1) == SS_INVALID);
-    assert(Bounds_Execute("fault show 8", 512) == SS_INVALID);
+    static const char *const rejected[] = {
+        "app start missing", "app do sensor", "app pause", "thread bogus",
+        "fault show text", "fault show 8"
+    };
+    static const char *const unsupported[] = {
+        "fault show", "fault list 0", "fault other",
+        "sys other", "device other", "comm other", "bus other",
+        "work other sensor", "log other sensor", "watchdog other",
+        "fs other", "fs other board.txt"
+    };
+    for (size_t i = 0; i < sizeof(unsupported) / sizeof(*unsupported); ++i)
+    {
+        assert(Bounds_Execute(unsupported[i], 512) == SS_UNSUPPORTED);
+    }
+    for (size_t i = 0; i < sizeof(rejected) / sizeof(*rejected); ++i)
+    {
+        assert(Bounds_Execute(rejected[i], 512) == SS_INVALID);
+    }
     assert(Bounds_Execute("watchdog status unknown", 16) == SS_INVALID);
     assert(Bounds_Execute("work status unknown", 16) == SS_INVALID);
     assert(Bounds_Execute("log status unknown", 16) == SS_INVALID);

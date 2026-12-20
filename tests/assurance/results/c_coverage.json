@@ -1,0 +1,174 @@
+{
+  "flags": [
+    "-std=c11",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-O0",
+    "-g",
+    "-fprofile-instr-generate",
+    "-fcoverage-mapping",
+    "-fcoverage-mcdc",
+    "-Isdk/c/include"
+  ],
+  "inputs": {
+    "examples/driver/max6675.c": "441d22bb548e15cba528d821801ed94a72f52fdd21f5f948b482c23debf5d8ee",
+    "examples/driver/max6675.h": "4fd629511137ee9359e9280b7e383fa7e34c82b468cee5d2539a006a2eb0e00f",
+    "examples/shell/hardware.toml": "9ad3c78538f0ce50bdc4a459e5fa8e5eecd126f9f11a2db1a37abbe4af12965f",
+    "examples/shell/system.toml": "0c01c157448b0ef13304749b83a474698e7cbae4b8c9a1b3b45d31b93fa0d3cd",
+    "sdk/c/include/ss_app.h": "f0de645834e1ddafe85a1a51d057c7f651af34a8221692e0fdbe05f62ae412b9",
+    "sdk/c/include/ss_comm.h": "2b2385fac2649c114860d33442d5e99fd384ae03ba931af59507ceadd9772350",
+    "sdk/c/include/ss_core.h": "cb9bce0381c6602fe976a33da42246ce38930f6807f73fee951ff51dfa7f0b17",
+    "sdk/c/include/ss_driver.h": "3af8962bd4384638bc5173bfb1c0a39257c8d3bcdd610ed2802fa2cdde88d8e2",
+    "sdk/c/include/ss_dynamic.h": "42c2c787b56d94de4baf49c5f4ae3ff67314a709f50fef9ceebb43b38e567f38",
+    "sdk/c/include/ss_kernel.h": "0b9444196d1d1074f367f00e9a8020eca2aec709ca1eb69a2a591f177d35f54c",
+    "sdk/c/include/ss_protection.h": "a0ee8a93de48587bce2bbf6de4b6391779011969e8031e336be348d9d4093f48",
+    "sdk/c/include/ss_service.h": "721334477e132b3752c343e6ad4eaef74042ef9dbae652a23eee8389d121fed2",
+    "sdk/c/include/ss_test.h": "c19232062c81d4160f3df2f236db6177f079641fe0a29e0a32e7657327865f8e",
+    "sdk/c/src/ss_memory.c": "54a1f25050374322327b61754050b842e52e898ad4bb6ade7e71e26423761d57",
+    "sdk/c/src/ss_shell.c": "df4b3ba91671f1c1034235ae5aae004c07bc3c1144e28dbeff093b8a0ae673ff",
+    "tests/assurance/c_coverage.py": "ba489f93bd813aa9051ea51de5cd7f8cd9da028a3d3750518d0f0864d7716cad",
+    "tests/host/max6675.c": "6eba2a8ad67c545b31d6b7118cd532154d6e193be3e49bdc4c89fa3b31524aa1",
+    "tests/host/memory.c": "e7387d511bc3f21cbc73c7f70afa8ef9a0674f66d8018e766fc22c1da1969043",
+    "tests/host/shell_bounds.c": "4cc0ee6642e9e45b286ba188ab37728738b0254453a44dd8cc2a93d027b2cd53"
+  },
+  "memory_flags": [
+    "-ffreestanding",
+    "-fno-builtin",
+    "-Dmemset=Memory_Fill",
+    "-Dmemcpy=Memory_Copy",
+    "-Dmemmove=Memory_Move",
+    "-Dmemcmp=Memory_Compare"
+  ],
+  "runs": {
+    "community_example": {
+      "harness": "tests/host/max6675.c",
+      "missed_mcdc_line_column": [],
+      "source": "examples/driver/max6675.c",
+      "summary": {
+        "branches": {
+          "count": 10,
+          "covered": 10
+        },
+        "functions": {
+          "count": 1,
+          "covered": 1
+        },
+        "lines": {
+          "count": 21,
+          "covered": 21
+        },
+        "mcdc": {
+          "count": 2,
+          "covered": 2
+        },
+        "regions": {
+          "count": 21,
+          "covered": 21
+        }
+      }
+    },
+    "memory": {
+      "harness": "tests/host/memory.c",
+      "missed_mcdc_line_column": [],
+      "source": "sdk/c/src/ss_memory.c",
+      "summary": {
+        "branches": {
+          "count": 14,
+          "covered": 14
+        },
+        "functions": {
+          "count": 4,
+          "covered": 4
+        },
+        "lines": {
+          "count": 46,
+          "covered": 46
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0
+        },
+        "regions": {
+          "count": 24,
+          "covered": 24
+        }
+      }
+    },
+    "shell_1": {
+      "config": {
+        "generated_header": "3f42136bf287c46afa65a9b89e2f81173ce307d1065ec37786edf1f3ae3a0a22",
+        "routes": 1,
+        "system": "0c01c157448b0ef13304749b83a474698e7cbae4b8c9a1b3b45d31b93fa0d3cd"
+      },
+      "harness": "tests/host/shell_bounds.c",
+      "missed_mcdc_line_column": [
+        [
+          255,
+          41
+        ]
+      ],
+      "source": "sdk/c/src/ss_shell.c",
+      "summary": {
+        "branches": {
+          "count": 319,
+          "covered": 304
+        },
+        "functions": {
+          "count": 18,
+          "covered": 18
+        },
+        "lines": {
+          "count": 563,
+          "covered": 531
+        },
+        "mcdc": {
+          "count": 93,
+          "covered": 92
+        },
+        "regions": {
+          "count": 457,
+          "covered": 442
+        }
+      }
+    },
+    "shell_2": {
+      "config": {
+        "generated_header": "220b55d46e25c67554966f45fa97bf253f60afa01b729f8eb35027bb77c58ee0",
+        "routes": 2,
+        "system": "336d8163cd970267ddd1dcadeac6977619962a24c0e677df8c3cd7dc42702c3d"
+      },
+      "harness": "tests/host/shell_bounds.c",
+      "missed_mcdc_line_column": [],
+      "source": "sdk/c/src/ss_shell.c",
+      "summary": {
+        "branches": {
+          "count": 319,
+          "covered": 305
+        },
+        "functions": {
+          "count": 18,
+          "covered": 18
+        },
+        "lines": {
+          "count": 563,
+          "covered": 531
+        },
+        "mcdc": {
+          "count": 93,
+          "covered": 93
+        },
+        "regions": {
+          "count": 457,
+          "covered": 442
+        }
+      }
+    }
+  },
+  "scope": "host LLVM source instrumentation only, mocked services and SPI, counts per build",
+  "tools": {
+    "clang": "23.1.8",
+    "llvm-cov": "23.1.8",
+    "llvm-profdata": "23.1.8"
+  }
+}

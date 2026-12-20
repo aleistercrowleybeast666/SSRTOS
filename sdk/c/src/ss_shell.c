@@ -493,8 +493,7 @@ static SsResult Shell_Execute(const ShellInput *input, ShellWriter *writer)
         return Shell_Bus(writer);
     }
 #ifdef SS_MPU
-    else if (Shell_Equals(group, "fault") &&
-             ((!arg && Shell_Equals(action, "list")) || (arg && Shell_Equals(action, "show"))))
+    else if (Shell_Equals(group, "fault") && Shell_Equals(action, arg ? "show" : "list"))
     {
         return Shell_Faults(writer, arg);
     }
