@@ -37,4 +37,4 @@ python tests/host/byte_ipc.py
 python tests/host/event_ipc.py
 ```
 
-在带有 `Pool` 的工程中启用 `[build]` 下的 `lean = true` 会加入块池模型。包含 Stream、Message 或 WaitSet 的工程会加入字节模型。有事件链时加入 SSEvents 模型。配置证书检查输入的数值约束，验证器另行解析链接结果，检查载荷、符号位置、归属、描述符和等待集顺序。查看 `.ss/simulation/Evidence.lean`、`proof.json`、`lean.log` 及 `image.json` 可以区分两类证据。`ss verify 工程 --simulation` 会依据工程重新生成证明并调用 Lean，开发态 Protected 需另加 `--protected-dev`。
+在带有 `Pool` 的工程中启用 `[build]` 下的 `lean = true` 会加入块池模型。包含 Stream、Message 或 WaitSet 的工程会加入字节模型。有事件链时加入 SSEvents 模型。配置证书检查输入的数值约束，验证器另行解析链接结果，检查载荷、符号位置、归属、描述符和等待集顺序。查看 `.ss/simulation/Evidence.lean`、`proof.json`、`lean.log` 及 `image.json` 可以区分两类证据。`ss verify 工程 --simulation` 会依据工程重新生成证明并调用 Lean。运行模式直接取自 `system.toml`。

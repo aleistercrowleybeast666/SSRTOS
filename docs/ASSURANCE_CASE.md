@@ -1,5 +1,7 @@
 # 可信边界、需求追踪及证据复用
 
+> 这是 A26 研究记录，按原版条件保留。当前设计请查[安全手册](SAFETY_MANUAL.md)、[保护能力](acceptance/PROTECTION.md)和[实现对应关系](VERIFICATION.md)。
+
 本文件说明[差距报告](ASSURANCE_GAP.md)各命题怎样落到实现，以及何时应撤回原有结论。所有范围限于版本化证据，不构成独立批准。使用约束见[安全手册](SAFETY_MANUAL.md)。
 
 ## 从失效到工程检查项

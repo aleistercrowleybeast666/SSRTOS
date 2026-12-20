@@ -2,96 +2,77 @@
 
 **Static & Stable Real-Time Operating System** · 静态稳定实时操作系统
 
-面向机器人控制、工业设备和多传感器采集的自研 MCU 实时操作系统。内核使用 Rust `no_std`，应用可以使用 C、Rust，或通过 C ABI 混合编程。
+SSRTOS 面向机器人控制、工业设备和多传感器采集。内核用 Rust `no_std` 实现。一个工程可以同时包含 C 和 Rust 线程，按应用划分资源和故障边界。小工程只启用要用的功能，需要隔离时再为各应用配置 MPU、时间窗和设备权限。
 
-[软件保证差距报告](docs/ASSURANCE_GAP.md) · [离线筛选 49 项](docs/ASSURANCE_GAP.html) · [版本验收](docs/REVIEW.md) · [快速开始](#快速开始) · [Windows 工程包](docs/WINDOWS.md) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [测试报告](docs/TEST_REPORT.md) · [内核体积](docs/FOOTPRINT.md) · [实板周期](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [第三方依赖](docs/DEPENDENCIES.md) · [English](docs/QUICKSTART.en.md)
-
-> **V0.1**　通过 system.toml 选择 Standard 或 Protected。两种模式共用构建、复核和烧录命令。报告分别列出制品检查、硬件证据和使用者的时限假设。版本状态由 Git 和维护发布流程管理。
-
-[安全手册](docs/SAFETY_MANUAL.md) · [证据与复现](tests/assurance/README.md) · [贡献与责任](CONTRIBUTING.md)
-
-本仓库的根许可证尚待权利人确定。第三方组件的授权仅适用于对应组件。
-
-## 设计思路
-
-一个控制器可能同时处理采样、状态估计、控制、日志和维护命令。采样希望及时唤醒，控制关心截止时间，日志则可能在存储忙时积压。SSRTOS 把这些工作分成应用，在构建时约定每个应用能占用的资源、可以操作的设备，以及数据沿哪条通道传递。
-
-| 设计选择 | 在工程里如何使用 |
-| --- | --- |
-| 线程参与调度 | 为采样和控制选择优先级。用通知、信号量或事件唤醒，可按需启用抢占阈值和时间片。 |
-| 应用划分资源和故障边界 | 分配独立栈、Flash、RAM 和设备权限。开启 MPU 后，应用在非特权态运行，可由监督应用处理故障和重启。 |
-| 端口定义接口，通道决定交付方式 | 控制环读取最新状态，记录器用有界队列保留历史。更改订阅关系只需修改配置。 |
-| 静态优先 | 两份 TOML 文件描述硬件与系统。构建器生成代码和分区布局，独立检查器复核映像。Standard 可显式启用配额受限的动态资源。 |
-| 时间约束可检查 | 线程和应用分别记账，固定时间窗限制运行资格。分析器区分已有界限和缺失的假设，实测周期单独报告。 |
-
-### 一个可运行的例子
-
-[1 kHz 模拟闭环](examples/control_loop/README.md) 在两个独立 MPU 应用中运行模拟对象和整数 PI 控制器。可以同时观察时间窗、端口和看门狗。[实板对照](docs/CONTROL_LOOP.md)记录了 F407、G474 优化前后的 256 次任务完成。解压工程后可在浏览器打开 `docs/REVIEW.html`，逐轮查看周期数。
-
-运行 `python scripts/check-review.py` 即可在临时目录构建、仿真和复核最小内核、闭环控制和系统服务。只核对归档可追加 `--records-only`。详见[复查步骤](docs/REVIEW.md)和[示例清单](docs/EXAMPLE_RESULTS.md)。
-
-[六应用温控示例](examples/comprehensive/README.md) 生成模拟温度波形。估计器从队列逐个读取样本，控制器只读最新估计值。记录器和控制台订阅同一个发布者，分别使用适合自己的数据通道。示例不驱动外部负载。
-
-```mermaid
-flowchart LR
-    A["传感器 · C"] -->|采样队列| B["状态估计 · Rust"]
-    B -->|最新状态| C["控制计算 · C"]
-    C -->|指令队列| D["遥测编码"]
-    D -->|定长缓冲| F["控制台与监督"]
-    A -->|原始样本| E["记录器"]
-    C -->|控制记录| E
-    A -->|最新读数| F
-    C -->|最新输出| F
-```
-
-机器人的编码器采集与控制可沿用这条数据路径。工业节点可以按设备和应用分配权限。资源较少的采集板可从 [Minimal](examples/minimal) 开始，只选需要的内核组件。迁移到具体设备时需要重新确认时钟、引脚、电气条件、负载和最坏执行时间。
+[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [验收记录](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
 
 ## 快速开始
 
-命令行可用 `ss help` 查命令，`ss new --help` 查参数，`ss catalog` 查看模板。`ss help realtime` 说明时限与重放选项。
-
-Windows 参考环境使用 PowerShell 7、Rust 1.90、Arm GNU Toolchain 14.3.Rel1、主机 GCC 和 Python 3.11 以上版本。运行 ARM 仿真另需 QEMU 与 Arm GDB。先把工具加入 PATH，或通过 `SS_TOOLS` 指定工具根目录。环境脚本只作用于当前进程。
+Windows x64 用户可以解压整个 SDK，直接打开 `dist\SSStudio.exe`，或在解压根目录使用 PowerShell 7。编译固件还需要 Rust 1.90、目标标准库和 Arm GNU Toolchain 14.3.Rel1。仿真需要 QEMU 和 Arm GDB，Protected 需要 Lean 4.19.0。参考[工具与环境](docs/WINDOWS.md)配置 PATH 或 `SS_TOOLS`。环境脚本仅修改当前会话。
 
 ```powershell
 . .\scripts\env.ps1
-rustup target add thumbv7em-none-eabihf
-cargo build --locked -p ss-cli -p ss-verify
 ss doctor
-ss new .\target\my_control components
-ss validate .\target\my_control
-ss build .\target\my_control
-ss verify .\target\my_control
-ss test .\target\my_control
-ss verify .\target\my_control --simulation
+$p = 'D:\Projects\MyController'
+ss new $p components --mcu STM32F407VET6
+ss validate $p
+ss build $p
+ss verify $p
+ss report $p
 ```
 
-首次创建请选一个尚不存在的目录。应用开发主要编辑 [hardware.toml](examples/components/hardware.toml)、[system.toml](examples/components/system.toml) 和应用源码。普通固件、链接布局和报告在 `.ss/build`。仿真产物位于 `.ss/simulation`，禁止烧入开发板。上述命令不会连接调试器。
+从 Git 源码开始时，先加载同一环境脚本，再运行 `rustup target add thumbv7em-none-eabihf` 和 `cargo build --locked -p ss-cli -p ss-verify`。新工程使用尚未存在的目录。上面的步骤生成和检查 `.ss/build/firmware.elf`，不会连接板卡。`.ss/build/report.md` 给出布局、Flash、RAM 与检查结果。可加 `--json` 供编辑器或脚本读取。
 
-| 目标 | 入口 |
+**先在电脑上跑通。** `ss test $p` 运行模板的 CPU 仿真，`ss verify $p --simulation` 单独核对 `.ss/simulation`。只将实际目标构建的镜像用于烧录。外设依赖不满足的模板可能只支持目标构建。
+
+**添加应用。** 打开 [hardware.toml](examples/components/hardware.toml) 核对芯片、时钟和可用资源，在 [system.toml](examples/components/system.toml) 选择运行模式、线程、通信和权限。模板的 C 采样线程发布数据，Rust 线程读取最新状态。按[应用开发教程](docs/APPLICATION_DEVELOPMENT.md)添加第三个线程并再次构建。
+
+## 第一次上板
+
+用 `ss catalog` 查看各模板的 `starter_mcus`。M4/M7 的 `minimal`、`components`、`mixed`、`rust_app`、`bus`、`services`、`control_loop` 和 `protected_records` 可指定下表中的具体型号。显式指定型号只创建内部时钟、无外设引脚的 `SWD-HSI` 起步配置，默认限制编程范围。自定义板须复核电源、引脚、时钟、存储和探针连接。
+
+| 型号 | 内核 | 起步配置 | 本轮范围 |
+| --- | --- | --- | --- |
+| STM32F407VET6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [实板记录](docs/acceptance/F407.md) |
+| STM32G474RCT6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [实板记录](docs/acceptance/G474.md) |
+| STM32H743ZIT6 | Cortex-M7 | 64 MHz，Flash 前 128 KiB | [实板记录](docs/acceptance/H743.md) |
+| STM32F103C8T6 | Cortex-M3 | 8 MHz，64 KiB，`minimal` | [Standard 交叉构建和 CPU 代理](docs/F103.md)，没有本型号实板结果 |
+
+下面是 F407VE 和 CMSIS-DAP 的例子。先断开功率输出和危险负载，确认已有固件可被覆盖。选择目标探针，检查 `ss identify` 的型号和读回值。SWD 识别不能单独判定芯片封装。板名与型号以自己的 `hardware.toml` 为准。
+
+```powershell
+$probe = Read-Host 'CMSIS-DAP serial'
+ss identify $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI --execute
+ss flash $p --adapter cmsis-dap --probe $probe
+```
+
+上一条烧录命令仅输出计划。核对无误后以下命令会**覆盖内部 Flash 对应扇区**。
+
+```powershell
+ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI --execute
+```
+
+模板没有亮灯或串口输出。可按[运行观察](docs/INSPECTION.md)检查线程与故障，或用[台架方法](docs/BENCH_RUNS.md)复现指定测试。CLI 也有 `ss help flash`、`ss help debug`。
+
+## 如何选模式
+
+| 工程目标 | 建议起点 | 要做的配置 |
+| --- | --- | --- |
+| 轻量控制、采样、已有 C 项目 | Standard · [minimal](examples/minimal) | 优先级、栈、资源容量。可启用有界动态资源。按需选择 MPU。 |
+| 多应用容错、限制失控线程 | Protected · [protected_records](examples/protected_records) | 静态资源、分区、预算和时间窗、设备授权、O0、禁 LTO、Lean、影响分析和最终制品复核。 |
+
+只有这两种模式，均由 `system.toml` 决定，使用相同的构建和烧录命令。[Protected](docs/PROTECTED.md) 的隔离粒度是应用，同一应用的多个线程共享内存。SSRTOS 分别检查[系统功能](docs/acceptance/FUNCTIONS.md)和[系统保护能力](docs/acceptance/PROTECTION.md)。开发者负责用户算法、设备接线、任务时限和整机验收。查看[时序与资源报告](docs/acceptance/TIMING.md)时要区分条件上界、样本峰值和未知量。
+
+## 常用任务
+
+| 我想做什么 | 从这里开始 |
 | --- | --- |
-| 开发 C 或 Rust 应用 | [应用开发](docs/APPLICATION_DEVELOPMENT.md) · [公共 API](docs/API.md) · [系统服务实测](docs/SERVICES.md) · [示例索引](examples/README.md) |
-| 选择应用内通信方式 | [事件链](docs/EVENTS.md) · [字节流和消息](examples/frames) · [块池交接](docs/BLOCKS.md) · [遥测与 FAT](examples/telemetry) · [SD 单块读取](docs/SD_READ.md) · [读卡上的 FAT 文件](examples/sd_fat) · [组合裁剪](docs/IPC_SIZE.md) · [39 组体积对照](tests/performance/results/size.md) |
-| 配置外设或迁移新板 | [配置文件](docs/CONFIGURATION.md) · [驱动](docs/DRIVER_DEVELOPMENT.md) · [导入驱动包](docs/DRIVER_PACKAGES.md) · [移植](docs/PORTING.md) |
-| 检查权限和时限 | [Protected](docs/PROTECTED.md) · [响应实测](docs/LATENCY.md) · [后台服务与控制](docs/SERVICE_LOAD.md) · [实时性证明](docs/REALTIME.md) · [架构条件](docs/ARCHITECTURE_TIMING.md) · [架构轨迹](docs/SCHEDULER_TRACES.md) · [固件调度记录](docs/DISPATCH.md) · [验证说明](docs/VERIFICATION.md) |
-| 复现实验 | [线程和故障快照](docs/INSPECTION.md) · [台架脚本](tests/hardware/README.md) · [实板性能](docs/PERFORMANCE_HARDWARE.md) · [仿真路径](docs/QEMU_METRICS.md) · [已知问题](docs/KNOWN_ISSUES.md) |
-
-## 当前验证范围
-
-| 平台 | 已有证据 |
-| --- | --- |
-| STM32F407VET6 · Cortex-M4F | 实板抢占、浮点上下文、基础 IPC、MPU 异常、预算耗尽和应用恢复。I²C2 关屏命令获应答，CAN1 静默回环和 USART2 DMA 已测。 |
-| STM32G474RCT6 · Cortex-M4F | 实板抢占、浮点、IPC、MPU 故障与恢复、FDCAN 内部回环、ADC1、TIM1 和 USART2 DMA。 |
-| STM32H743ZIT6 · Cortex-M7 | 实板抢占、浮点、IPC、MPU 故障与恢复、FDCAN 内部回环、ADC3、TIM1、带缓存 DMA 和 QUADSPI 闪存识别。 |
-| Cortex-M0、M0+ | Thumb-1 固件，C 与 Rust 示例。microbit 仿真，M0+ 使用 M0 指令集代理。 |
-| Cortex-M33、M55 | MPS2 AN505 和 MPS3 AN547 仿真。已检查线程栈下限、标量浮点上下文和周期任务。 |
-| M1、M23、M35P、M52、M85 | 目标编译与兼容内核代理运行。[配置与限制](docs/PORTING.md)和[逐项记录](tests/performance/results/cortex-m.json)。 |
-| STM32F103C8T6 · Cortex-M3 | [外设寄存器模型和交叉构建](docs/F103.md)，QEMU 只用于处理器路径。尚无该型号实板记录。 |
-| Cortex-R5、R52、RV32、RV64 | [处理器实验](tests/architecture)用 500 Hz 中断运行同一调度器。每个模型 1,024 个节拍的记录与 Lean 分区模型一致。 |
-| RISC-V 与 Xtensa | 实验性移植和 [多核模型](docs/MULTICORE.md)。具体支持项按各自仿真记录查看。 |
-
-[实板验收报告](docs/TEST_REPORT.md)链接每项测试的原始数据。三块板都重放了 1,024 个实板节拍的[分区调度](docs/DISPATCH.md)和[双任务实测](docs/JOB_MEASUREMENTS.md)。F407、G474 的[长期观测](docs/SOAK.md)覆盖 12 小时。H743 首轮出现一次计数回退，已[单独复测](docs/ENDURANCE.md)。
-
-串口发送提交与主机收帧分别记录，F407 和 H743 的外部串口链路尚未证实。周期样本不能给出 WCET。Lean 检查数学模型和配置命题，尚未覆盖完整 Rust、汇编和编译器生成的机器码。
+| 建立一个带监督的闭环 | [双应用模拟控制](examples/control_loop/README.md) · [六应用温控](examples/comprehensive/README.md) |
+| 选择直连、主题、最新值、队列或字节流 | [端口与结构化消息](docs/RECORD_PORTS.md) · [Bus 示例](examples/bus) |
+| 读传感器、收串口或使用 DMA | [分步事务](docs/STEPPED_IO.md) · [设备权限](docs/DEVICE_PERMISSIONS.md) · [第三方驱动包](docs/DRIVER_PACKAGES.md) |
+| 打开日志、命令和 Shell | [服务指南](docs/SERVICE_GUIDE.md) · [服务模板](examples/services) |
+| 支持另一块板或处理器 | [板卡与 CPU 移植](docs/PORTING.md) · [静态检查](docs/PORT_STATIC.md) |
+| 检查改动影响和剩余风险 | [增量复查](docs/INCREMENTAL.md) · [已知边界](docs/KNOWN_ISSUES.md) · [安全手册](docs/SAFETY_MANUAL.md) |
 
 ## 图形开发工具
 
@@ -109,10 +90,8 @@ ss verify .\target\my_control --simulation
 
 输出为 `tools/studio/out/SSStudio.exe` 和 `dist/ssrtos-0.1.0.vsix`。安装验收使用隔离的测试用户目录和工作区。
 
-## 测试与项目记录
+## 参与开发
 
-如需复核线程时限，运行 `ss realtime examples/realtime --strict --require-latency`。加 `--matrix` 可在同一作业模型下比较 [16 组架构假设](docs/ARCHITECTURE_TARGETS.md)，覆盖 Cortex-M、Cortex-R、RV32 和 RV64。该检查不声明这些架构均已移植或通过实板验收。
+请先读[贡献约定](CONTRIBUTING.md)和[第三方依赖](docs/DEPENDENCIES.md)。本仓库根许可证待权利人决定。第三方许可证只适用于对应组件。
 
-主机测试使用 `cargo test --workspace --locked`。包含交叉构建、QEMU、Lean 和示例在内的回归入口为 `python scripts/check.py`，需提前准备全部目标工具链。实板测试独立执行，具体约束见[安全手册](docs/SAFETY_MANUAL.md)。
-
-[阶段记录](docs/STATUS.md) · [路线图](docs/ROADMAP.md) · [技术决策](docs/DECISIONS.md)
+[当前进度](docs/STATUS.md) · [维护与历史记录](docs/history/README.md)

@@ -1,5 +1,7 @@
 # 验证与证据边界
 
+本轮从[两张验收表](acceptance/README.md)和[可回放记录](../tests/acceptance/README.md)开始。A26 及早期保证评估保留当时的软件版本和判据，不能用旧版的构建限制判断当前模式是否可用。
+
 ## 怎样读检查结果
 
 `ss build` 或 `ss test` 从工程选择运行模式。使用 `ss verify` 重放目标固件检查，使用 `ss verify --simulation` 重放仿真制品检查。命令加 `--json` 可取得 `data.verification`。新构建的 `report.json` 与 `report.md` 也保留各项结果。失败时退出码非零，JSON 顶层的 `verification` 标识本次操作的错误。只生成配置不会签发镜像结论。

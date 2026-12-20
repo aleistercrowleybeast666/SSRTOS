@@ -6,7 +6,7 @@ SSRTOS is a static-first real-time operating system for microcontrollers. It has
 
 A thread is a scheduling unit. An application groups threads, memory, resource limits and recovery policy. Ports describe the data an application expects. Static connections select how the data travels. A controller can read the latest estimate while a recorder buffers samples in a bounded queue. See the [six-application temperature controller](../examples/comprehensive/README.md).
 
-For integration limits see the [Safety Manual](SAFETY_MANUAL.md) and the [assurance gap report](ASSURANCE_GAP.md) in Chinese. [Offline evidence checks](../tests/assurance/README.md) are available without any connected board. Protected development images remain unverified. The project owner has yet to choose a repository license.
+For integration limits see the [Safety Manual](SAFETY_MANUAL.md) and the [functional and protection acceptance records](acceptance/README.md). [Offline checks](../tests/acceptance/README.md) use saved observations and do not require a board. Use the recorded configuration and executable identity when interpreting a result. The project owner has yet to choose a repository license.
 
 ## Run the component example
 
@@ -17,7 +17,7 @@ Use PowerShell 7 in the checkout. The reference setup uses Rust 1.90, Arm GNU To
 rustup target add thumbv7em-none-eabihf
 cargo build --locked -p ss-cli -p ss-verify
 ss doctor
-ss new .\target\my_control components
+ss new .\target\my_control components --mcu STM32F407VET6
 ss validate .\target\my_control
 ss build .\target\my_control
 ss verify .\target\my_control

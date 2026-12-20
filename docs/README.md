@@ -1,0 +1,31 @@
+# SSRTOS 开发文档
+
+从[首页](../README.md)创建工程，或直接读[添加一个 C 线程](APPLICATION_DEVELOPMENT.md)。SSStudio、VS Code 和 `ss` 共用两份 TOML。修改工程后先运行 `ss validate`，再构建和复核。最终烧录前请核对板名、芯片、镜像和调试器。
+
+## 第一次使用
+
+| 任务 | 阅读顺序 |
+| --- | --- |
+| 准备开发环境 | [Windows x64](WINDOWS.md) · [SSStudio](../tools/studio/README.md) · [VS Code](../tools/vscode/README.md) · [English](QUICKSTART.en.md) |
+| 新建或导入工程 | [模板列表](../examples/README.md) · [配置与 IOC 导入](CONFIGURATION.md) · [应用和线程](APPLICATION_DEVELOPMENT.md) |
+| 调用内核 | [API 用法](API.md) · [C / Rust 接口索引](API_INDEX.md) · [就绪队列](READY_QUEUE.md) |
+| 选择隔离方式 | [Standard / Protected](PROTECTED.md) · [时间保护](TIME_PROTECTION.md) · [验证结论如何读](VERIFICATION.md) |
+| 移植或换芯片 | [分层架构](ARCHITECTURE.md) · [移植契约与模板](PORTING.md) · [静态检查](PORT_STATIC.md) · [F103C8](F103.md) |
+
+## 写功能
+
+| 任务 | 接口与示例 |
+| --- | --- |
+| 在线程之间传递数据 | [IPC](IPC_VERIFICATION.md) · [事件链](EVENTS.md) · [应用内块池](BLOCKS.md) · [流与消息](../examples/frames) |
+| 应用间直连、主题与共享读者 | [端口、记录与版本](RECORD_PORTS.md) · [消息总线](../examples/bus) · [混合语言](../examples/protected_records) |
+| 操作芯片外设 | [设备权限](DEVICE_PERMISSIONS.md) · [开发接口](DRIVER_DEVELOPMENT.md) · [分步 SPI / I²C / UART](STEPPED_IO.md) · [模拟采集](ANALOG.md) · [定时器](TIMER_CONTROL.md) · [SD 读](SD_READ.md) |
+| 添加第三方芯片驱动 | [包管理与审查](DRIVER_PACKAGES.md) · [TMP102 示例](../community/tmp102) |
+| 组合服务与调试 | [日志、命令、Shell 与可选服务](SERVICE_GUIDE.md) · [观察线程和故障](INSPECTION.md) · [服务工程](../examples/services) |
+
+## 工程评估
+
+- [功能和保护验收](acceptance/README.md)按配置列出判据与适用范围。先查[已知问题](KNOWN_ISSUES.md)，再选板卡报告。
+- [Flash、RAM 与时序样本](acceptance/TIMING.md)配合[实时分析](REALTIME.md)、[任务轨迹](JOB_TRACE.md)、[驱动时间边界](DRIVER_TIMING.md)使用。具体任务的 WCET 和整机时限由项目论证。
+- [安全手册](SAFETY_MANUAL.md)描述集成责任。[增量复查](INCREMENTAL.md)、[DMA 模型](DMA_MODEL.md)和[验证边界](VERIFICATION.md)给出哪些证据可复用。
+- [受控实板测试](BENCH_RUNS.md)与[离线回放](../tests/acceptance/README.md)使用不同入口。没有硬件时可先做主机测试。
+- [当前进度](STATUS.md) · [依赖与许可证](DEPENDENCIES.md) · [贡献](../CONTRIBUTING.md) · [历史报告和研究](history/README.md)
