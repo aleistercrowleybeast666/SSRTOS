@@ -59,3 +59,15 @@ ss cycles target/boards/f407ve-partition --adapter cmsis-dap
 ```
 
 上面的最后一条只做预演。按[台架流程](../tests/hardware/README.md)核对芯片、供电、负载和调试器后才能执行。真实采集会短暂停核后恢复，先确认已启动的固件有足够时间填满 1024 个节拍。工具复核板上程序与指定 ELF 的所有可烧写段、调试器、时钟选择、SysTick 重载值和 CFSR。只对专用 `bench_partition` 启用固定轨迹判据，普通用户工程只提供观测摘要。
+
+## 实板 SSP1 记录
+
+每板按相同的 500 Hz 分区配置记录 1,024 tick。逐条重放确认有 512 次切换，故意制造的耗尽与截止期事件各 384 次。以调试器短暂停核读出填满的缓冲区，比较各 Flash 段，离线从头部和原始行重新计算统计量。用 `python tests/host/bench.py` 可复核。
+
+| 记录 | SysTick 入口至分派最大周期 | 标称频率 | 换算 µs |
+|---|---:|---:|---:|
+| [F407VE](../tests/hardware/results/f407ve-partition-cycles.json) | 2674 | 16 MHz | 167.125 |
+| [G474RC](../tests/hardware/results/g474rc-partition-cycles.json) | 2904 | 16 MHz | 181.500 |
+| [H743ZI](../tests/hardware/results/h743zi-partition-cycles.json) | 6737 | 64 MHz | 105.266 |
+
+这些数字仅为该工作负载、该采样范围内的最大值，未包含进入异常前的等待和退出后的恢复。不可代入另一测试的[停止时延假设](REALTIME_TARGETS.md)。

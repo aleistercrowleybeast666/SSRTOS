@@ -55,3 +55,7 @@ ss inspect .\watch --adapter cmsis-dap --probe $serial --confirm STM32F407VET6@S
 ## 验收
 
 `python tests/host/observer.py --matrix` 会从两份配置生成三板镜像并运行仿真和离线检查。例程同时让两个应用用尽预算，最近 8 个故障槽中只返回受监督的 load 记录，另 4 槽必须保持为零。无权发布的 C 和 Rust 线程均检查拒绝路径。验证脚本还会检查截断、混合发布序号、错误镜像以及摘要与原始数据不一致。详见 [示例](../examples/observer/README.md) 和 [硬件记录](../tests/hardware/README.md)。
+
+## 实板复核
+
+对 Standard 观察器执行一次在线读取并独立解码同一份 SSD1 字节。三板各见 4 个线程和 4 条监督范围内的故障，历史年龄依次为 1、3、5、7。读取时没有暂停内核或改写目标。实板最后一个有效发布的节拍和序号见 [F407VE](../tests/hardware/results/f407ve-observer-inspect.json) 的 6303 / 128、[G474RC](../tests/hardware/results/g474rc-observer-inspect.json) 的 6003 / 122 和 [H743ZI](../tests/hardware/results/h743zi-observer-inspect.json) 的 6103 / 124。主机采样时刻各异，不比较其运行速度。

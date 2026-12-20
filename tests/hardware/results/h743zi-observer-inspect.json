@@ -1,0 +1,234 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "fad0e3c4829512dffacd4c9d501c07d0b84c372bc90a759cb83acc87f3af0d67",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": 111,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        16065
+      ],
+      [
+        "0x8003ec8",
+        1016
+      ],
+      [
+        "0x8018000",
+        216
+      ],
+      [
+        "0x801a000",
+        256
+      ],
+      [
+        "0x801c000",
+        192
+      ]
+    ],
+    "observed_utc": "2026-12-20T05:05:16Z"
+  },
+  "observation": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "bytes": 692,
+    "cfsr": 0,
+    "cpuid": "411fc271",
+    "dry_run": false,
+    "elf": "fad0e3c4829512dffacd4c9d501c07d0b84c372bc90a759cb83acc87f3af0d67",
+    "flash_kib_observed": 2048,
+    "format": "SSD1",
+    "generation": 124,
+    "halted_for_sampling": false,
+    "idcode": "20036450",
+    "inspection": {
+      "apps": [
+        {
+          "exhaustions": 0,
+          "faults": 0,
+          "generation": 1,
+          "id": 0,
+          "limit": 0,
+          "name": "console",
+          "phase": "Running",
+          "remaining": null,
+          "shell_control": false
+        },
+        {
+          "exhaustions": 0,
+          "faults": 0,
+          "generation": 1,
+          "id": 1,
+          "limit": 0,
+          "name": "load",
+          "phase": "Running",
+          "remaining": null,
+          "shell_control": false
+        },
+        {
+          "exhaustions": 0,
+          "faults": 0,
+          "generation": 1,
+          "id": 2,
+          "limit": 0,
+          "name": "peer",
+          "phase": "Running",
+          "remaining": null,
+          "shell_control": false
+        }
+      ],
+      "available": true,
+      "faults": [
+        {
+          "address": 0,
+          "age": 1,
+          "app": "load",
+          "entry": "Load_Run",
+          "exception_return": 4294967293,
+          "generation": 1,
+          "kind": 128,
+          "pc": 134324408,
+          "sp": 604495832,
+          "status": 0,
+          "thread": 1,
+          "tick": 6102
+        },
+        {
+          "address": 0,
+          "age": 3,
+          "app": "load",
+          "entry": "Load_Run",
+          "exception_return": 4294967293,
+          "generation": 1,
+          "kind": 128,
+          "pc": 134324408,
+          "sp": 604495832,
+          "status": 0,
+          "thread": 1,
+          "tick": 6082
+        },
+        {
+          "address": 0,
+          "age": 5,
+          "app": "load",
+          "entry": "Load_Run",
+          "exception_return": 4294967293,
+          "generation": 1,
+          "kind": 128,
+          "pc": 134324408,
+          "sp": 604495832,
+          "status": 0,
+          "thread": 1,
+          "tick": 6062
+        },
+        {
+          "address": 0,
+          "age": 7,
+          "app": "load",
+          "entry": "Load_Run",
+          "exception_return": 4294967293,
+          "generation": 1,
+          "kind": 128,
+          "pc": 134324408,
+          "sp": 604495832,
+          "status": 0,
+          "thread": 1,
+          "tick": 6042
+        }
+      ],
+      "format": "SSD1",
+      "frame_phase": 0,
+      "generation": 124,
+      "idle_ticks": "0",
+      "publisher": 0,
+      "saturated": false,
+      "sha256": "2bf391fefc7753bcbc50306b774c43bea7e7bc1ebf3184eec03faeb5d47efd2a",
+      "simulation": false,
+      "threads": [
+        {
+          "app": "console",
+          "cpu_ticks": 0,
+          "current": true,
+          "entry": "Observer_Run",
+          "exhaustions": 0,
+          "id": 0,
+          "limit": 0,
+          "missed": 0,
+          "observed_bytes": 76,
+          "priority": 5,
+          "remaining": null,
+          "stack_bytes": 4096,
+          "state": "Ready",
+          "switches": 62
+        },
+        {
+          "app": "load",
+          "cpu_ticks": 612,
+          "current": false,
+          "entry": "Load_Run",
+          "exhaustions": 306,
+          "id": 1,
+          "limit": 2,
+          "missed": 0,
+          "observed_bytes": 76,
+          "priority": 2,
+          "remaining": 0,
+          "stack_bytes": 2048,
+          "state": "Ready",
+          "switches": 306
+        },
+        {
+          "app": "peer",
+          "cpu_ticks": 306,
+          "current": false,
+          "entry": "Aux_Run",
+          "exhaustions": 306,
+          "id": 2,
+          "limit": 1,
+          "missed": 0,
+          "observed_bytes": 76,
+          "priority": 3,
+          "remaining": 0,
+          "stack_bytes": 2048,
+          "state": "Ready",
+          "switches": 306
+        },
+        {
+          "app": "peer",
+          "cpu_ticks": 5185,
+          "current": false,
+          "entry": "Background_Run",
+          "exhaustions": 0,
+          "id": 3,
+          "limit": 0,
+          "missed": 0,
+          "observed_bytes": 68,
+          "priority": 14,
+          "remaining": null,
+          "stack_bytes": 2048,
+          "state": "Ready",
+          "switches": 305
+        }
+      ],
+      "tick": 6103,
+      "tick_hz": 500,
+      "ticks": "6103"
+    },
+    "matched_elf": true,
+    "model": "STM32H743ZIT6",
+    "observed_utc": "2026-12-20T05:05:28Z",
+    "raw_hex": "7c00000053534431ad00000003000000040000000000000000000000d7170000d7170000000000000000000000000000010000000000000000f40100aa000000020000000100000000000000000000000200000001000000000000000000000002000000010000000000000000000000000000000100000005000000001000004c0000003e000000000000000100000000000000ffffffffffffffff0000000000000000000000000000000000000000010000000100000002000000000800004c0000003201000064020000000000000100000000000000ffffffff3201000000000000000000000000000000000000020000000100000003000000000800004c0000003201000032010000000000000200000000000000ffffffff320100000000000000000000000000000000000002000000010000000e000000000800004400000031010000411400000000000002000000ffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000010000000100000001000000d6170000b8a00108d8df07240000000000000000fdffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000080000000010000000100000001000000c2170000b8a00108d8df07240000000000000000fdffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000080000000010000000100000001000000ae170000b8a00108d8df07240000000000000000fdffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000800000000100000001000000010000009a170000b8a00108d8df07240000000000000000fdffffff7c000000",
+    "result": "PASS",
+    "test": "bench_observer",
+    "vtor": "0x08000000",
+    "writes": false
+  }
+}

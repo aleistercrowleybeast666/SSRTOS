@@ -1,0 +1,234 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "14db764c3e2774da8c96f612e951f885facbbb34581e6f3cdbe5526bcc33a5c5",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": 111,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        15465
+      ],
+      [
+        "0x8003c70",
+        1016
+      ],
+      [
+        "0x8018000",
+        216
+      ],
+      [
+        "0x801a000",
+        240
+      ],
+      [
+        "0x801c000",
+        192
+      ]
+    ],
+    "observed_utc": "2026-12-20T05:04:09Z"
+  },
+  "observation": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "bytes": 692,
+    "cfsr": 0,
+    "cpuid": "410fc241",
+    "dry_run": false,
+    "elf": "14db764c3e2774da8c96f612e951f885facbbb34581e6f3cdbe5526bcc33a5c5",
+    "flash_kib_observed": 512,
+    "format": "SSD1",
+    "generation": 122,
+    "halted_for_sampling": false,
+    "idcode": "20036469",
+    "inspection": {
+      "apps": [
+        {
+          "exhaustions": 0,
+          "faults": 0,
+          "generation": 1,
+          "id": 0,
+          "limit": 0,
+          "name": "console",
+          "phase": "Running",
+          "remaining": null,
+          "shell_control": false
+        },
+        {
+          "exhaustions": 0,
+          "faults": 0,
+          "generation": 1,
+          "id": 1,
+          "limit": 0,
+          "name": "load",
+          "phase": "Running",
+          "remaining": null,
+          "shell_control": false
+        },
+        {
+          "exhaustions": 0,
+          "faults": 0,
+          "generation": 1,
+          "id": 2,
+          "limit": 0,
+          "name": "peer",
+          "phase": "Running",
+          "remaining": null,
+          "shell_control": false
+        }
+      ],
+      "available": true,
+      "faults": [
+        {
+          "address": 0,
+          "age": 1,
+          "app": "load",
+          "entry": "Load_Run",
+          "exception_return": 4294967293,
+          "generation": 1,
+          "kind": 128,
+          "pc": 134324406,
+          "sp": 536960984,
+          "status": 0,
+          "thread": 1,
+          "tick": 6002
+        },
+        {
+          "address": 0,
+          "age": 3,
+          "app": "load",
+          "entry": "Load_Run",
+          "exception_return": 4294967293,
+          "generation": 1,
+          "kind": 128,
+          "pc": 134324406,
+          "sp": 536960984,
+          "status": 0,
+          "thread": 1,
+          "tick": 5982
+        },
+        {
+          "address": 0,
+          "age": 5,
+          "app": "load",
+          "entry": "Load_Run",
+          "exception_return": 4294967293,
+          "generation": 1,
+          "kind": 128,
+          "pc": 134324406,
+          "sp": 536960984,
+          "status": 0,
+          "thread": 1,
+          "tick": 5962
+        },
+        {
+          "address": 0,
+          "age": 7,
+          "app": "load",
+          "entry": "Load_Run",
+          "exception_return": 4294967293,
+          "generation": 1,
+          "kind": 128,
+          "pc": 134324406,
+          "sp": 536960984,
+          "status": 0,
+          "thread": 1,
+          "tick": 5942
+        }
+      ],
+      "format": "SSD1",
+      "frame_phase": 0,
+      "generation": 122,
+      "idle_ticks": "0",
+      "publisher": 0,
+      "saturated": false,
+      "sha256": "5e63e1d479a53ac852e314e881cededadf5007b81ff4fb50551029a8f60d5da0",
+      "simulation": false,
+      "threads": [
+        {
+          "app": "console",
+          "cpu_ticks": 0,
+          "current": true,
+          "entry": "Observer_Run",
+          "exhaustions": 0,
+          "id": 0,
+          "limit": 0,
+          "missed": 0,
+          "observed_bytes": 76,
+          "priority": 5,
+          "remaining": null,
+          "stack_bytes": 4096,
+          "state": "Ready",
+          "switches": 61
+        },
+        {
+          "app": "load",
+          "cpu_ticks": 602,
+          "current": false,
+          "entry": "Load_Run",
+          "exhaustions": 301,
+          "id": 1,
+          "limit": 2,
+          "missed": 0,
+          "observed_bytes": 76,
+          "priority": 2,
+          "remaining": 0,
+          "stack_bytes": 2048,
+          "state": "Ready",
+          "switches": 301
+        },
+        {
+          "app": "peer",
+          "cpu_ticks": 301,
+          "current": false,
+          "entry": "Aux_Run",
+          "exhaustions": 301,
+          "id": 2,
+          "limit": 1,
+          "missed": 0,
+          "observed_bytes": 76,
+          "priority": 3,
+          "remaining": 0,
+          "stack_bytes": 2048,
+          "state": "Ready",
+          "switches": 301
+        },
+        {
+          "app": "peer",
+          "cpu_ticks": 5100,
+          "current": false,
+          "entry": "Background_Run",
+          "exhaustions": 0,
+          "id": 3,
+          "limit": 0,
+          "missed": 0,
+          "observed_bytes": 68,
+          "priority": 14,
+          "remaining": null,
+          "stack_bytes": 2048,
+          "state": "Ready",
+          "switches": 300
+        }
+      ],
+      "tick": 6003,
+      "tick_hz": 500,
+      "ticks": "6003"
+    },
+    "matched_elf": true,
+    "model": "STM32G474RCT6",
+    "observed_utc": "2026-12-20T05:04:22Z",
+    "raw_hex": "7a00000053534431ad0000000300000004000000000000000000000073170000731700000000000000000000000000000100000000000000007d0000aa000000020000000100000000000000000000000200000001000000000000000000000002000000010000000000000000000000000000000100000005000000001000004c0000003d000000000000000100000000000000ffffffffffffffff0000000000000000000000000000000000000000010000000100000002000000000800004c0000002d0100005a020000000000000100000000000000ffffffff2d01000000000000000000000000000000000000020000000100000003000000000800004c0000002d0100002d010000000000000200000000000000ffffffff2d0100000000000000000000000000000000000002000000010000000e00000000080000440000002c010000ec1300000000000002000000ffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000001000000010000000100000072170000b6a00108d85f01200000000000000000fdffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000800000000100000001000000010000005e170000b6a00108d85f01200000000000000000fdffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000800000000100000001000000010000004a170000b6a00108d85f01200000000000000000fdffffff000000000000000000000000000000000000000000000000000000000000000000000000000000008000000001000000010000000100000036170000b6a00108d85f01200000000000000000fdffffff7a000000",
+    "result": "PASS",
+    "test": "bench_observer",
+    "vtor": "0x08000000",
+    "writes": false
+  }
+}
