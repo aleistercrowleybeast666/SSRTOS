@@ -653,9 +653,11 @@ details p {
   gap: 10px 24px;
   font-weight: 550;
 }
+[data-id='impact-summary'],
 [data-id='port-review'] {
   min-width: 0;
 }
+[data-id='impact-summary'] td:last-child,
 [data-id='port-review'] td:last-child {
   white-space: normal;
   overflow-wrap: anywhere;

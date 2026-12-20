@@ -1,3 +1,4 @@
+import { incrementalImpact } from './impact'
 import { tr } from './locale'
 import { Json, request } from './api'
 import { measurements } from './measurements'
@@ -180,11 +181,6 @@ export function compiler() {
       : '',
   )
 }
-const scopes = (): Record<string, string> => ({
-  full: tr('全量复查'),
-  dependency_closure: tr('检查依赖范围'),
-  global_checks_only: tr('全局检查'),
-})
 function reportPicker() {
   return tools(
     toggle(tr('仿真结果'), s, 'sim', '', {
@@ -339,7 +335,6 @@ export function verification() {
     lean = r?.lean,
     v = s.verified
   const impact = s.impact ?? r?.impact
-  const list = (items: string[]) => (items?.length ? items.map((v) => tag(v)).join(' ') : '—')
   const hash = (r?.image.bin_sha256 ?? '') as string
   return stack(
     panel(
@@ -428,36 +423,7 @@ export function verification() {
           ),
         )
       : '',
-    impact
-      ? panel(
-          tr('增量影响'),
-          stack(
-            row(
-              tag(scopes()[impact.review] ?? impact.review, 'amber'),
-              tag(impact.baseline_intact ? tr('基线完整') : tr('无可靠基线')),
-            ),
-            table(
-              [tr('复查依据'), tr('应用或文件')],
-              [
-                [tr('直接变动'), list(impact.direct)],
-                [tr('复查范围'), list(impact.affected)],
-                [tr('映像已变'), list(impact.changed_component_images)],
-                [tr('映像稳定'), list(impact.unchanged_component_images)],
-                [tr('未检测到依赖'), list(impact.outside_detected_scope)],
-                [tr('输入变化'), list(impact.changed_project_inputs)],
-                [tr('全局检查原因'), list(impact.global_reasons)],
-              ],
-            ),
-            (impact.graph?.length ?? 0) > 0
-              ? table(
-                  [tr('源'), tr('依赖方'), tr('关系')],
-                  impact.graph.map((edge: string[]) => edge.map(esc)),
-                )
-              : '',
-            note(tr('即使映像未变，也需重新检查共享资源和集成环境。不会自动复用历史安全结论。')),
-          ),
-        )
-      : '',
+    incrementalImpact(impact),
     lean
       ? panel(
           tr('Lean 证明范围'),

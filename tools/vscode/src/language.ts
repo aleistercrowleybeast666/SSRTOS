@@ -72,7 +72,7 @@ const notes: Record<string, string> = {
   lto: '链接时优化。与独立应用分区、部分重启配置不兼容。',
   init: '设备设置中用 1 启用内置驱动。驱动包中用字符串指定所属应用调用的无参数 SsResult 初始化函数。',
   stepped:
-    'F103/F407 上启用的 SPI1、I2C1 或 I2C2 填 1 使用分步传输。需周期节拍和权限检查。Protected 强制启用。',
+    '启用的 F103/F407 SPI1、I2C1/2 或 F103/F407/G474/H743 ADC1/3 可填 1 使用分步操作。需周期节拍和权限检查。Protected 强制启用。',
   bus_clear: 'I2C 总线恢复会产生 GPIO 脉冲，分步传输不允许启用。',
   rx_irq:
     '启用一个串口的接收中断。按目标路由设置 TX、RX、IRQ，须有独占读授权。USART2 可同时配置 TX DMA。',

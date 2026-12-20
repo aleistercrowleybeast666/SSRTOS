@@ -50,7 +50,8 @@ function serialInput(d: Device, irq: number) {
   )
 }
 
-function busOptions(d: Device) {
+function steppedOptions(d: Device) {
+  const adc = d.name.startsWith('ADC')
   const init = d.settings.init === 1
   const required = init && protectedMode()
   const active = d.settings.stepped === 1 || (required && d.settings.stepped === undefined)
@@ -59,8 +60,10 @@ function busOptions(d: Device) {
     setting(
       d,
       'stepped',
-      tr('分步传输'),
-      tr('需启用周期节拍和设备权限检查。Protected 强制使用分步传输。'),
+      adc ? tr('分步采样') : tr('分步传输'),
+      adc
+        ? tr('需周期节拍和设备权限检查。Protected 强制启用。收到 WOULD_BLOCK 后由同一线程重试同一通道。')
+        : tr('需启用周期节拍和设备权限检查。Protected 强制使用分步传输。'),
       active,
       (!init && !active) || (required && active),
     ),
@@ -90,12 +93,12 @@ export function deviceOptions(d: Device, route?: Json) {
   if (
     route &&
     flags('stepped', 'bus_clear') &&
-    ['f103', 'f407'].includes(driver) &&
-    ['SPI1', 'I2C1', 'I2C2'].includes(d.name)
+    ((['f103', 'f407'].includes(driver) && ['SPI1', 'I2C1', 'I2C2'].includes(d.name)) ||
+      (['f103', 'f407', 'g474', 'h743'].includes(driver) && ['ADC1', 'ADC3'].includes(d.name)))
   ) {
     special.add('stepped')
     if (d.name.startsWith('I2C')) special.add('bus_clear')
-    controls.push(busOptions(d))
+    controls.push(steppedOptions(d))
   }
   if (
     route &&

@@ -22,6 +22,14 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
     for (const pin of pins) await card(device).getByRole('button', { name: pin, exact: true }).click()
     await field(device, 'enabled').check()
   }
+  const addReference = async (name) => {
+    await page.locator('[data-key=newDevice]').selectOption(name)
+    await page.getByRole('button', { name: '添加实例' }).click()
+    await field(name, 'vrefintEnabled').check()
+    assert(await field(name, 'stepped').isDisabled())
+    await field(name, 'enabled').check()
+    return field(name, 'stepped')
+  }
   await create('stepped_io', 'device_sample')
   const receive = field('USART2', 'rx_irq')
   const irq = field('USART2', 'irq')
@@ -87,6 +95,14 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
   const implicit = (await editor()).data.model.hardware.devices.find((d) => d.name === 'I2C1')
   assert.equal(implicit.settings.init, 1)
   assert.notEqual(implicit.settings.stepped, 0)
+  const protectedADC = await addReference('ADC1')
+  assert(await protectedADC.isChecked())
+  assert(await protectedADC.isDisabled())
+  await validate()
+  await trigger('[data-id=save]')
+  const adc = (await editor()).data.model.hardware.devices.find((d) => d.name === 'ADC1')
+  assert.equal(adc.settings.init, 1)
+  assert.notEqual(adc.settings.stepped, 0)
   await go('hardware')
   await create('minimal', 'uart_routes')
   await add('USART2', ['PA2', 'PA3'])
@@ -117,6 +133,28 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
     await go('hardware')
   }
   console.log('PASS F103, G474 and H743 USART2 route changes and saved IRQ settings')
+  await create('minimal', 'adc_routes')
+  await go('kernel')
+  await page.locator('[data-key=enforce_permissions]').check()
+  await go('hardware')
+  for (const part of ['STM32F407VGT6', 'STM32G474RCT6', 'STM32F103C8T6', 'STM32H743ZIT6']) {
+    const instance = part === 'STM32H743ZIT6' ? 'ADC3' : 'ADC1'
+    await page.locator('[data-key=mcu]').selectOption(part)
+    await go('pcb')
+    const control = await addReference(instance)
+    assert(!(await control.isChecked()))
+    await control.check()
+    await validate()
+    await trigger('[data-id=save]')
+    const savedADC = (await editor()).data.model.hardware.devices.find((d) => d.name === instance)
+    assert.equal(savedADC.settings.stepped, 1)
+    await field(instance, 'enabled').uncheck()
+    assert(!(await control.isChecked()))
+    await card(instance).locator('button[title="删除外设"]').click()
+    await validate()
+    await go('hardware')
+  }
+  console.log('PASS Protected implicit ADC and optional four-family ADC reference sampling')
   console.log(
     'PASS stepped SPI/I2C, incompatible bus clear, implicit Protected default, IRQ and exclusive UART receive with DMA TX',
   )

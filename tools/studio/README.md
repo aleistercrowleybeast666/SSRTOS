@@ -50,7 +50,7 @@ Use the menu button to collapse the sidebar or show the labels in a narrow windo
 node tests/host/studio.cjs --cortex-m
 ```
 
-快速复查可将参数改为 `--review`（界面、Standard 构建与旧结果失效）、`--port-check`（移植检查）、`--budget-trace`（实板预算观测配置和仿真拒绝）、`--ports`（定长消息）或 `--devices`（分步传输与串口中断）。无头测试运行打包后的网页和真实 CLI，烧录只执行 dry run。桌面 WebView2、VS Code 宿主及实板操作需要另外验证。
+快速复查可将参数改为 `--review`（界面、Standard 构建与旧结果失效）、`--port-check`（移植检查）、`--budget-trace`（实板预算观测配置和仿真拒绝）、`--impact`（两次 Protected 构建与证据复用）、`--ports`（定长消息）或 `--devices`（分步传输与串口中断）。无头测试运行打包后的网页和真实 CLI，烧录只执行 dry run。桌面 WebView2、VS Code 宿主及实板操作需要另外验证。
 
 ## 声明定长消息
 
@@ -72,6 +72,12 @@ node tests/host/studio.cjs --cortex-m
 
 **Verification** uses the mode in `system.toml`. Both modes share the build and verify commands. A build `PASS` covers its listed artifact checks only. Review platform and project assumptions separately. `FAIL` identifies a failed criterion, `UNKNOWN` indicates missing evidence and `N/A` marks an inapplicable check. Re-run **Verify this build** after external changes.
 
+## 查看应用变化
+
+“验证结果 → 分析变更”在输入变化后显示构建前估计，有当前构建时显示链接后结果。先看直接修改、增删的应用，再检查接口、时间与资源影响和全局复查原因。展开“输入与必查项”检查 SDK、生成文件及必须重做的检查。未检测到依赖的应用仍需核对共享资源和集成条件。
+
+构建后重新读报告可以查看链接后结果。复用候选与本次实际复用分列。复用只覆盖条件相同且重新核对的装载占用和静态栈参数，不能推导运行时栈峰值或应用正确性。缺失项保持 UNKNOWN。
+
 ## 检查实时性
 
 1. 从 `realtime` 模板创建工程。在“内核”页检查每帧中断与内核开销，再展开停止延迟参数。模板中的数字只用于演示。新建假设采用零占位，须自行填入有依据的上界。
@@ -82,6 +88,8 @@ node tests/host/studio.cjs --cortex-m
 ## 分步传输和串口中断
 
 从 `stepped_io` 模板开始，按实际接线检查“引脚与外设”页。F103、F407 上的 SPI1、I2C1 和 I2C2 支持分步传输。请开启周期节拍、设备权限检查和外设初始化。Protected 会为启用的这些控制器选择分步传输。分步 I2C 不能同时使用 GPIO 脉冲恢复总线。
+
+F103、F407、G474、H743 选择平台提供的 ADC1 或 ADC3，启用初始化后可以选择“分步采样”。该模式需要周期节拍和权限检查，Protected 强制启用。调用 `ss_driver_adc_read` 或 `Device::adc` 返回 `WOULD_BLOCK` 时，由同一线程重试同一通道。
 
 接收中断只能分配给一条已启用的串口。界面按当前平台填入 IRQ，请核对 TX、RX 引脚，并在“资源权限”页为所属应用设置独占读权限。USART2 可同时使用 TX DMA。取消“启动时初始化”会移除该设备的 DMA 路由、接收中断与显式分步选项。配置校验不检查物理接线。实际 I/O 契约见[分步设备接口](../../docs/STEPPED_IO.md)。
 

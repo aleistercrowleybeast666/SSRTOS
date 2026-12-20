@@ -376,6 +376,9 @@ export const en = {
   启动时初始化: 'Initialize at boot',
   分步总线和串口接收中断: 'Stepped buses and UART RX interrupts',
   分步传输: 'Stepped transfers',
+  分步采样: 'Stepped ADC sampling',
+  '需周期节拍和设备权限检查。Protected 强制启用。收到 WOULD_BLOCK 后由同一线程重试同一通道。':
+    'Needs periodic ticks and permission checks. Required in Protected. After WOULD_BLOCK, retry the same channel from the same thread.',
   '需启用周期节拍和设备权限检查。Protected 强制使用分步传输。':
     'Requires periodic ticks and device permission checks. Protected requires stepped transfers.',
   '恢复 I2C 总线': 'I2C bus recovery',
@@ -874,6 +877,26 @@ export const en = {
   '已扣除保护区和含对齐填充的最大异常现场。用户栈上限是可供应用使用的空间。实际峰值、递归深度和异常处理栈仍需核验。':
     'The guard and largest aligned exception frame are deducted. Check peak usage, recursion depth and the exception stack independently.',
   增量影响: 'Incremental impact',
+  链接后结果: 'Post-link result',
+  构建前估计: 'Pre-build estimate',
+  新增的应用: 'Added apps',
+  移除的应用: 'Removed apps',
+  接口影响: 'Interface impact',
+  资源与时间影响: 'Resource and timing impact',
+  'SDK 输入变化': 'Changed SDK inputs',
+  生成文件变化: 'Changed generated files',
+  必须执行的检查: 'Required checks',
+  输入与必查项: 'Inputs and required checks',
+  应用依赖图: 'Application dependencies',
+  装载与静态栈参数: 'Load and static stack data',
+  复用候选: 'Reuse candidates',
+  本次已复用: 'Reused in this build',
+  查看复用记录: 'View reuse records',
+  '本工具无法识别证据复用范围。': 'Unrecognized scope for evidence reuse.',
+  '复用记录不完整或不一致，请重新检查。':
+    'Reuse records are incomplete or inconsistent. Run the checks again.',
+  '复用仅限已复核的应用装载占用和静态栈参数。仍需重建、检查最终映像并执行要求的 Lean 检查。':
+    'Reuse covers checked load sizes and static stack settings only. Rebuild, inspect the final image and run the required Lean checks.',
   基线完整: 'Baseline available',
   无可靠基线: 'No reliable baseline',
   复查依据: 'Review basis',

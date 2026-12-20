@@ -6,7 +6,7 @@
 
 C 调用按 `ss_` 补全，Rust 支持 `ss::`、`ss::comm::Block::` 和 `ss::driver::Device::` 等路径。生成的设备句柄可直接输入 `HANDLE_TIM1.` 或 `HANDLE_USART2.` 查看对应设备的方法。补全只替换点号后的方法名，筛选按控制器类型进行。是否已授权、实际启用的功能和引脚以工程校验为准。
 
-例如，`HANDLE_SPI1.` 可补全 `spi_start`，`HANDLE_I2C2.` 可补全 `i2c_start`。两个控制器均可补全 `bus_poll_try` 和 `bus_cancel`。串口接收中断配合 `uart_read_try`，配置步骤见 [SSStudio](../studio/README.md#分步传输和串口中断)。
+例如，`HANDLE_SPI1.` 可补全 `spi_start`，`HANDLE_I2C2.` 可补全 `i2c_start`。两个控制器均可补全 `bus_poll_try` 和 `bus_cancel`。ADC 使用分步采样时，在 `Device::adc` 返回 `WOULD_BLOCK` 后由同一线程重试同一通道。串口接收中断配合 `uart_read_try`，配置步骤见 [SSStudio](../studio/README.md#分步传输和串口中断)。
 
 打包时检查 C 头文件、Rust 公开包装器及接口文档，帮助内容可以在未信任工作区离线读取。工程生成的专属命令与初始化函数按各项目的生成文件查阅。
 
@@ -32,6 +32,8 @@ C 调用按 `ss_` 补全，Rust 支持 `ss::`、`ss::comm::Block::` 和 `ss::dri
 ## 实时性
 
 在 C 中输入 `ss_kernel_thread_meter`，或在 Rust 中输入 `ss::meter`，可查看预算计数接口。该接口限支持它的 Protected 实板目标，返回已结算区间的计数和观测峰值。当前执行区间尚未结算，观测峰值不能作为 WCET。
+
+工作台“验证结果 → 分析变更”分别列出直接修改、增删的应用、接口与资源时间影响。输入变化时显示构建前估计，构建后可查看链接后的复用记录。复用仅限经过复核的装载占用和静态栈参数。共享资源、最终映像和要求的 Lean 检查仍需执行。
 
 在工作台“内核 → 采样与调度记录”或 `system.toml` 设置 `kernel.budget_trace`，默认关闭。此 TIM5 观测只用于 F407、G474、H743 的 Protected 实板，须使用主 SRAM 并关闭 DCache，额外占用 16,480 B 内核 RAM。通过 SWD 读取 512 个连续计费区间及屏蔽段，仿真返回 SS512。
 

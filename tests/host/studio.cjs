@@ -115,7 +115,11 @@ async function message(p) {
   return { id: p.id, ...reply }
 }
 async function main() {
-  assert((await command(['new', primary, process.env.SS_TEST_TEMPLATE || 'components'])).ok)
+  const template = process.argv.includes('--impact')
+    ? 'incremental'
+    : process.env.SS_TEST_TEMPLATE || 'components'
+  const created = await command(['new', primary, template])
+  assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
     headless: true,
@@ -188,6 +192,11 @@ async function main() {
     if (process.argv.includes('--ports') || process.argv.includes('--devices')) {
       if (process.argv.includes('--ports')) await ports()
       if (process.argv.includes('--devices')) await busCases()
+      assert.deepEqual(errors, [])
+      return
+    }
+    if (process.argv.includes('--impact')) {
+      await require('./studio_impact.cjs')({ ...form, project, command })
       assert.deepEqual(errors, [])
       return
     }
