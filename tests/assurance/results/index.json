@@ -1,0 +1,1068 @@
+{
+  "approved": false,
+  "automatic_credit": false,
+  "by_evidence": {
+    "CONTRIBUTING.md": [
+      "O01"
+    ],
+    "app/src/lib.rs": [
+      "P07"
+    ],
+    "arch/arm/apps.rs": [
+      "P08"
+    ],
+    "arch/arm/driver.rs": [
+      "P08"
+    ],
+    "arch/arm/entry.S": [
+      "T03"
+    ],
+    "arch/arm/frame.rs": [
+      "P01"
+    ],
+    "arch/arm/mpu.rs": [
+      "P01"
+    ],
+    "arch/arm/runtime.rs": [
+      "P09"
+    ],
+    "arch/arm/timing.rs": [
+      "P02"
+    ],
+    "docs/ASSURANCE_CASE.md": [
+      "B01",
+      "F05",
+      "Q01"
+    ],
+    "docs/DEPENDENCIES.md": [
+      "Q07",
+      "O02"
+    ],
+    "docs/DISPATCH.md": [
+      "T05"
+    ],
+    "docs/ENDURANCE.md": [
+      "R04"
+    ],
+    "docs/F103.md": [
+      "R06"
+    ],
+    "docs/JOB_PATHS.md": [
+      "F04"
+    ],
+    "docs/LATENCY.md": [
+      "T04"
+    ],
+    "docs/LONG_VERIFICATION.md": [
+      "O03"
+    ],
+    "docs/PERFORMANCE_HARDWARE.md": [
+      "T01",
+      "T02",
+      "T04",
+      "T05",
+      "T07"
+    ],
+    "docs/REALTIME_TARGETS.md": [
+      "T08"
+    ],
+    "docs/SAFETY_MANUAL.md": [
+      "O01",
+      "O04"
+    ],
+    "docs/SCHEDULER_TRACES.md": [
+      "F03"
+    ],
+    "docs/SOAK.md": [
+      "O03"
+    ],
+    "docs/TEST_REPORT.md": [
+      "P01"
+    ],
+    "docs/dependencies.json": [
+      "Q07"
+    ],
+    "examples/driver/system.toml": [
+      "B02"
+    ],
+    "examples/protected_access": [
+      "P04"
+    ],
+    "kernel/src/time.rs": [
+      "P02"
+    ],
+    "kernel/tests/assurance.rs": [
+      "P03",
+      "P05"
+    ],
+    "proof/SSAssurance.lean": [
+      "P07"
+    ],
+    "proof/SSClock.lean": [
+      "T03"
+    ],
+    "tests/assurance/README.md": [
+      "O01"
+    ],
+    "tests/assurance/admission.py": [
+      "B03"
+    ],
+    "tests/assurance/check.py": [
+      "Q01"
+    ],
+    "tests/assurance/driver_contracts.json": [
+      "B05"
+    ],
+    "tests/assurance/layers.py": [
+      "I04"
+    ],
+    "tests/assurance/lifecycle.py": [
+      "Q03"
+    ],
+    "tests/assurance/results/admission.json": [
+      "I01",
+      "I05"
+    ],
+    "tests/assurance/results/binary.json": [
+      "B01"
+    ],
+    "tests/assurance/results/c_coverage.json": [
+      "Q02"
+    ],
+    "tests/assurance/results/delta.json": [
+      "I03"
+    ],
+    "tests/assurance/results/drivers.json": [
+      "B04"
+    ],
+    "tests/assurance/results/functions.csv": [
+      "Q04"
+    ],
+    "tests/assurance/results/host.json": [
+      "Q03"
+    ],
+    "tests/assurance/results/layers.json": [
+      "R01"
+    ],
+    "tests/assurance/results/lifecycle.json": [
+      "P07"
+    ],
+    "tests/assurance/results/proofs.json": [
+      "F01"
+    ],
+    "tests/assurance/results/review.json": [
+      "Q04"
+    ],
+    "tests/assurance/results/targets.json": [
+      "R05"
+    ],
+    "tests/assurance/results/unsafe_asm.csv": [
+      "Q05"
+    ],
+    "tests/assurance/targets.py": [
+      "Q06"
+    ],
+    "tests/hardware/results/f407ve-lifecycle-delta.json": [
+      "R02"
+    ],
+    "tests/hardware/results/f407ve-timing.json": [
+      "P02"
+    ],
+    "tests/hardware/results/g474rc-device.json": [
+      "P03"
+    ],
+    "tests/hardware/results/g474rc-lifecycle-delta.json": [
+      "R03"
+    ],
+    "tests/hardware/results/h743zi-access.json": [
+      "P04",
+      "R04"
+    ],
+    "tests/hardware/results/h743zi-lifecycle-delta.json": [
+      "R04"
+    ],
+    "tests/hardware/results/h743zi-recovery.json": [
+      "P08"
+    ],
+    "tests/hardware/schedule_trace.py": [
+      "T06"
+    ],
+    "tests/hardware/stand/lifecycle/supervisor.c": [
+      "P05",
+      "T07"
+    ],
+    "tests/hardware/stand/lifecycle/worker.c": [
+      "P06"
+    ],
+    "tests/host/incremental.py": [
+      "I02"
+    ],
+    "tests/host/packages.py": [
+      "B02"
+    ],
+    "tests/performance/results/ready-grid.json": [
+      "F02"
+    ],
+    "tools/cli/src/impact.rs": [
+      "I02"
+    ],
+    "tools/profiles/protected-v1.toml": [
+      "Q06"
+    ]
+  },
+  "files": {
+    "CONTRIBUTING.md": "8d229c5365ec3b8912ecdf906149620acefd7af640f8cd0a48e05f91da4177ff",
+    "README.md": "53ba051a8544f65aa5efda98931aac8d41d46fc08e28a38cce8e6f427622f0dc",
+    "app/src/lib.rs": "7631a9219bb18353fb55e4965861c04a20a0f57985439c6b407ce9969bbc3eeb",
+    "arch/arm/apps.rs": "1eae2a24052ddbb30d07c6e15fbc6a5330bce1ccd031ebca7c49df61571c9ac6",
+    "arch/arm/driver.rs": "22e976f6374366bf624eaa6dfa7c50425536ae64a90288acb2001c13ecc1806c",
+    "arch/arm/entry.S": "7e34252c95dba8be57f0eb24db155c876c0c5c16091c1dbf64b3c1bdefdffc2e",
+    "arch/arm/frame.rs": "bd77d5628eecf882ee5b38b4760fc9cce41c1dc5793f65667d29728896dbd54d",
+    "arch/arm/mpu.rs": "e90dcc52c432dcd22cf8e242fc8eb25f2e01723d253a3c24fb43ab0a2deec670",
+    "arch/arm/runtime.rs": "ede86534289bfe273b5ae343d0a905565e312981d0d5b0de4b24b2885999238e",
+    "arch/arm/timing.rs": "273c5423818d748a8a8d0f22a09098f3d656eebb9dbb342f2b9082f1959c5489",
+    "docs/ASSURANCE_CASE.md": "bf4fea6e71ac84d95857736caa842c2363448b3617c7ea832cdd1fcfda992353",
+    "docs/ASSURANCE_GAP.md": "1b378cfdb736c401249896b0fece268c5d20cb5eb6b8e443e484031ad4c0ef2e",
+    "docs/DEPENDENCIES.md": "b6285d0779bf16608329708b313e875e86f609528d43096832aa956b00dd8f09",
+    "docs/DISPATCH.md": "91752104240364467fdc6e90d2cb519f68f31486b2877c1c4c3b75a931cea859",
+    "docs/DRIVER_PACKAGES.md": "a9db160a74cf380900688d208484b1cbe4fbf4ba97f9b98da9562d97f1d5e710",
+    "docs/ENDURANCE.md": "8d5a03e80475be8f8e15ec98cdeb43dc57ed7e16183c06936b4b110b3ee70278",
+    "docs/F103.md": "29c8e40f26fd8560d5e531685e51256371a84044c912671df504b2dc2e39abc5",
+    "docs/JOB_PATHS.md": "44d54e18d2b06a8a06d2a567981caef8ac48e04f002b239c670808a7b21db656",
+    "docs/KNOWN_ISSUES.md": "5f081d73a6e21f785e955c7201ef6194a698c6c99eb065693bba5f5ef9d6d35b",
+    "docs/LATENCY.md": "ec16dfb3e64dbb3d81d81f6e7857458db2d6c197db839542ad6119bd50f010b8",
+    "docs/LONG_VERIFICATION.md": "7a0556abac6871c619955807c1be12f554a7e7e5d6d32b9db3a61dd3f99c31b7",
+    "docs/PERFORMANCE_HARDWARE.md": "1d3ac5cd72b204ccfadd02ca9e9bea9939abac0eb24bcb8998c5a62795c79d5a",
+    "docs/PROTECTED.md": "66a3cd4d44b1ae98dd3c07fb900114dcba8e29d1d882d377dfb17948494acda4",
+    "docs/QUICKSTART.en.md": "fdbfa8781a914ffcf9da27da25daf772852a310dae763a67ce0ac1bfd2fa0aa3",
+    "docs/REALTIME_TARGETS.md": "fd64c909de4f84f2319ba7e7e41ad6a1561817398a7cf204a0cd73a3af254627",
+    "docs/SAFETY_MANUAL.md": "bcaa99fe32a4f7911beaefecbbab96be084bad5781513e0a08be0d3e7bc3ffa0",
+    "docs/SCHEDULER_TRACES.md": "7f31f61136c5d7fee1cf1e2b547cfe873e18334e6aa8b7042363e0e06ee1a44d",
+    "docs/SOAK.md": "bc3b82212deb9e2a6980685f78f5eb459e62a1b6f81fe2a99b70dd3a36b17982",
+    "docs/TEST_REPORT.md": "99eb358db596d821443247c1c4c1a268325a1b4f39ff1fc59d4c620f59bdf20e",
+    "docs/VERIFICATION.md": "e1c3e78b1ab5107dad31e36381e9ee0209b0228f1fda86fa209e2a584c9dc65e",
+    "docs/dependencies.json": "84c8b8f1b424d9dd10ede02773f01c113f9a85d287e5de55f7d2100bb3eaf7ad",
+    "docs/licenses/tree-sitter-0.27.0/LICENSE": "1af0790543fffac99dd3bd290bf83ca963f4f8029065eb6f35638f4df863ae8e",
+    "docs/licenses/tree-sitter-c-0.24.2/LICENSE": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1",
+    "docs/licenses/tree-sitter-rust-0.24.2/LICENSE": "31d5b6f4243d5c7c6e1c4ebbbb9f6407bd1457a08bcc4f706521710341acba36",
+    "docs/licenses/void-1.0.2/LICENSE-MIT": "cdc52ff9219a75ecc314567c862e31a369afe276ee75884f4211cf8cbacd2667",
+    "examples/driver/conversion.c": "b0e4b1d061729ecd2bbb4487a9ad08e22f5ed8ee7df57e1e34cff38ca3024629",
+    "examples/driver/driver.toml": "f0c8bc4b8efd426cdb6ae8daab6d274af4122dfa4802dfc27ba3df9b439f4b9b",
+    "examples/driver/hardware.toml": "579c9b354858828d234a9e0de034826b0fd8a72b085523e3a47b55bbabfda1a7",
+    "examples/driver/max6675.c": "441d22bb548e15cba528d821801ed94a72f52fdd21f5f948b482c23debf5d8ee",
+    "examples/driver/max6675.h": "4fd629511137ee9359e9280b7e383fa7e34c82b468cee5d2539a006a2eb0e00f",
+    "examples/driver/sensor.c": "37d43f7cd89e2f76c968992f2ad010a5480574382454a9d5de6e1a9638aaef4e",
+    "examples/driver/system.toml": "041fad98a36fb476087b611db456fbb5e8cbfffe0db4a563c39caff01591899a",
+    "examples/dynamic/frames.c": "647179ba29b5ae1919b6cd7def564cceddbf4ad10b82fced31f076b2606723eb",
+    "examples/dynamic/hardware.toml": "50e191222388ab53b7d082c22ba17e17b43a631bdb00bde2effdf9de040b4988",
+    "examples/dynamic/system.toml": "6e6c19323aec991745982fe4f3b33168f3a4f50ca579ead49e1de39635c33f8e",
+    "examples/incremental/clock.c": "7b3fc46507316ec811d43a12fb55cf889d599265ef8a511ae42ab4c0043a4ed0",
+    "examples/incremental/filter.rs": "dac4fb457dce5cf45e993902c5bc12b95f32ec84faf733bee6df69fad6e2058f",
+    "examples/incremental/hardware.toml": "50e191222388ab53b7d082c22ba17e17b43a631bdb00bde2effdf9de040b4988",
+    "examples/incremental/source.c": "91c695a2ac5161dded6a9f6ac8a7b09ac7a83244f18e5cf56684e3f375d23a8e",
+    "examples/incremental/system.toml": "dc74e1d41b750583d2c5c1f3157db0b71497cc4652bd3af0b75c16eaa68ce037",
+    "examples/incremental/tuning.h": "8eb7be3568bcf62e780e73c24f84c7d37173b3bf8be5a94dcdf2a61e264d2d61",
+    "examples/ipc/hardware.toml": "50e191222388ab53b7d082c22ba17e17b43a631bdb00bde2effdf9de040b4988",
+    "examples/ipc/pipeline.c": "7dfce6bfbeb8c409143269abeb6c3009b9f9c1c7f9081b61ba7acbfd770e4427",
+    "examples/ipc/system.toml": "dd5ee5507d73f10f6b8ac21c20cbcc20879b3219511b87be6e4b613de8927d9a",
+    "examples/rust_dynamic/hardware.toml": "50e191222388ab53b7d082c22ba17e17b43a631bdb00bde2effdf9de040b4988",
+    "examples/rust_dynamic/pipeline.rs": "713d823aa72a3aca5e4e27effd4d920f6e2fbd1cff92c6ecc6a2a9949d18cf2d",
+    "examples/rust_dynamic/system.toml": "439d1bdd0d958dd033dd9c9c602e900fadd8ffa495f3feb0b6003e84740831df",
+    "examples/shell/console.c": "231b18df892654ebcfb4d903f3f6545d3f61244261c698ac89a3e155adb11e8c",
+    "examples/shell/hardware.toml": "9ad3c78538f0ce50bdc4a459e5fa8e5eecd126f9f11a2db1a37abbe4af12965f",
+    "examples/shell/sensor.c": "44ca0128a1ce3c8cf0c6f31638582f4b71590b519108ea95234600ca2c66ba22",
+    "examples/shell/system.toml": "0c01c157448b0ef13304749b83a474698e7cbae4b8c9a1b3b45d31b93fa0d3cd",
+    "examples/telemetry/hardware.toml": "beea353fc059e68bd0b8d24df3e0873372092aa1dc050b1215f2648a48c8df7f",
+    "examples/telemetry/recorder.rs": "9b1c02a80073dac8292d4b68e941526f7ac973dfdac820acca6240d91aff8407",
+    "examples/telemetry/system.toml": "4c93a63269a2f34fd6bafe7045c1a0f7aa9cf1ac3b81f7210f929ceb11916402",
+    "kernel/src/time.rs": "46aba1fd1cefcc7bbf5c189722b3675b878cbb125a4e10736c4b7cf6a6b8a932",
+    "kernel/tests/assurance.rs": "656764a339157bfd9d6ea155dd423046dc33adf3c8c2b793e922aab8db7eee26",
+    "proof/SSAssurance.lean": "d81d49b5c575dacd94996815924bf4bfaa2ac2a6b1683c8d8ab46dff33ade24e",
+    "proof/SSClock.lean": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+    "scripts/dependencies.py": "d1c13b929892c0cd3bcd39c0d6c5ef02fc459f34ba2eda79dd9bafc7be3668fd",
+    "tests/assurance/LifecycleRows.lean": "e132a90a411367e8921f1d702fd8caa8b990033a0faa15b08d9fad9c4ade2603",
+    "tests/assurance/README.md": "4bb4ae857411c965f96b3b858bfadcb32d5ed58992e97bb6c43da4ddbc0eca47",
+    "tests/assurance/admission.py": "fa0c836bbadae7138abeb06999e9c26735154d155cd8de063b6325901c2b0b74",
+    "tests/assurance/binary.py": "b6228d58631ac00b13c51d66182cccb1a3a668f208a023ea4d1fcf9946abf37c",
+    "tests/assurance/c_coverage.py": "ba489f93bd813aa9051ea51de5cd7f8cd9da028a3d3750518d0f0864d7716cad",
+    "tests/assurance/campaign.py": "e1c58fc4ea09609a5587e2fcbc88397af7d5b3946d3f72de81bd8a5149e732b7",
+    "tests/assurance/check.py": "75c4eee0d6de875f08a947f0f9b41cce54f773307e60311a54aed1248cdd9bf7",
+    "tests/assurance/common.py": "1c0cc432c7ad39313dfb7368af30b9e8e89ba44b714b8e25f2fc7626daa81c13",
+    "tests/assurance/contracts.py": "3ee6c304971d85b016eb4374e3cf4b423756e4f2f2151f956b46afc270fa0c94",
+    "tests/assurance/delta.py": "07fa52b4f69ad386452383997a8f82711f857d16622cf698919f03cfa88cd7db",
+    "tests/assurance/driver_contracts.json": "999918ff42eacb3419ba9a1d4319ed2b45b137c5e25a685afa1135fce052919a",
+    "tests/assurance/host.py": "3574b32da6b86f367a8a9fca82da10c338235915d37c0118300e7160a03bd710",
+    "tests/assurance/layers.py": "c67ab013e6086c3b4d2e9fa6b9c2f1ea50e4ccd521bc18021eecc55a2aacde47",
+    "tests/assurance/lifecycle.py": "60586268fd49ad300469bf893d64440104c8b54f87ce985d806f22949dcd1564",
+    "tests/assurance/proofs.py": "65dacd21bfad131c18af2488c6d7c31f186cc47ce935b281af64ba8ede79cc41",
+    "tests/assurance/requirements-win.lock": "2c241fbf1f17c42411c9c8cbbd40e6f31c673127b50676351d5182a32d4c3558",
+    "tests/assurance/requirements.txt": "9734f1ad8ba02669a605f19d95e7491bba7e3e36f6b462b36436e6badbbbf91c",
+    "tests/assurance/results/admission.json": "a7aa2af66fd89148c4cdd00a4c3748ed75a70cebd9ee18df5bad3ed08d52a019",
+    "tests/assurance/results/binary.json": "54c29028eca7ab87864615b3f31921656a55a05277796fd4456c60a82aae6f5c",
+    "tests/assurance/results/c_coverage.json": "2bcd1332258940e45dff377e4a3283d2da0263997c1190d04dccce22f176c19b",
+    "tests/assurance/results/campaign.json": "2e66a40f717815497db81cb46a9c8a5a833f33b99946188a0e4782596f1f924a",
+    "tests/assurance/results/delta.json": "2bed7e22674f9eed04f85220cf3cde2e025e49bc8a0447c71258988e894fbc61",
+    "tests/assurance/results/drivers.json": "e909f8ddbbb7987b0da559797b9309651b99564ea84abbf1d93315d313f44a40",
+    "tests/assurance/results/examples.json": "10ff1059048f6557e4ea5d5872904e0eb764c6bc8f7b8fbba46c489f74300ba6",
+    "tests/assurance/results/functions.csv": "212518fc09e34e14a754877e9bebb6cd31a2ff75baaf268c31a92ae7d9700482",
+    "tests/assurance/results/host.json": "115e1b0de2a9b32c464dfe16b3580afbf35313f7d8b7d4cfc914788d36acedeb",
+    "tests/assurance/results/layers.json": "1cdefec1a275037a3d03e520934b6ba6c9d0342eae488e97d88673a5b813a827",
+    "tests/assurance/results/lifecycle.json": "2b3a0bb7d9095dc3ec0cd987dbbde29dfb788956bc28923fab84bbd347dea2f4",
+    "tests/assurance/results/proofs.json": "8598095eec01c6d52987480c5f79bb676d0ae1d536b8c2308ad933ba3bc476a0",
+    "tests/assurance/results/review.json": "aaa38c1bf9856f519ee37e56bb4cf87551bbe5d8887e8811e0cfe015525a4864",
+    "tests/assurance/results/targets.json": "11be0aafc082e5f99805eecb2664db5e95bed89d4f4dd77408c2b45d5da7458f",
+    "tests/assurance/results/timing.json": "64ef1d541e4b7f3586fd249122532f012f52ccdad81ef17839c0e51057a359b3",
+    "tests/assurance/results/unsafe_asm.csv": "d26c17fa9197266a5a52059f04e60b3b29eefe2825d09c0dea61374f5818fb84",
+    "tests/assurance/review.py": "8a534a22484e946c8e08eed28aefeeed336c3f9ce960448e93a9371081c8be09",
+    "tests/assurance/targets.py": "f293591e4bef827cf8c3e9f7d8426e8becaf13ac44f861e8dc2f53f8b692f338",
+    "tests/assurance/timing.py": "92c15766b369f245796bf0b15fc1aa4a6bbcced85da1be0afa6f73731dc60656",
+    "tests/hardware/README.md": "483bc71a9b632b5ef8763e9f837cd6758ae03e27ffb700c82b9febaed85ae70e",
+    "tests/hardware/results/f407ve-access.json": "891378c42c495b50907c847f7227c8d2e1a97cc125a01d911b18d02d87c97600",
+    "tests/hardware/results/f407ve-adc.json": "bb0346b6f29ab531e2f53ddaf89002f7767d8a4001a90e6ca2334c9cbd78a9da",
+    "tests/hardware/results/f407ve-benchmark-cycles.json": "3f5260ce418582cb3411a8024f14217a53abe357c8e95bd8425531a26e8e996b",
+    "tests/hardware/results/f407ve-blocks.json": "f56936a76b862988a6d3fbb762adafa98e353127c96715b45412238ce0b563fd",
+    "tests/hardware/results/f407ve-boot-quiet.json": "db1cd1a6393fcaad8b390b01a82f3ff6c8db7424224a54ab6be1c8cc17af115d",
+    "tests/hardware/results/f407ve-boot.json": "6e2c4178c563754b6a8422b992d7b9cb24bdbec655b224e8640fbfd3110d1e2b",
+    "tests/hardware/results/f407ve-bxcan.json": "8e0988c6a2bb563cd6515ea72854665ca9408fba7f4d492d5df9c1ccd16da004",
+    "tests/hardware/results/f407ve-compact-cycles.json": "72212260c585d9b69b53416e113b47318512df9e272c44faed5b4f082981f07a",
+    "tests/hardware/results/f407ve-control_loop-baseline.json": "b0fa3aaefe946cf97b9b92852973c08249c5f96a0e04aae7bd32925a511a5eb2",
+    "tests/hardware/results/f407ve-control_loop-cycles.json": "4e5c9b494b9df5c6615e2748c2db187b65aabb32ab6da5dd1a6c3dab7c3e8d07",
+    "tests/hardware/results/f407ve-control_loop-progress.json": "47dfefee2193125bde8fbb1cca981f6d2fd470f8cbeaf54c672135272fa4f353",
+    "tests/hardware/results/f407ve-core-soak.json": "7bad07881f92b81695f77860844ef7906c6ee6b98bb123bbb7b80c0f35230923",
+    "tests/hardware/results/f407ve-core.json": "cd92e10d4d061ec26b33509a35a4a4dd458a012ac47ab455f42cd40410cb404a",
+    "tests/hardware/results/f407ve-device.json": "86dba0888d1f77a83343fec18559fb7e7eef6196a634291923d61434c5e834c2",
+    "tests/hardware/results/f407ve-dma-live.json": "39e0d83305c06738ee6a88474d59a6831e20ec09a69c0d8fbc684a825c90f860",
+    "tests/hardware/results/f407ve-dma.json": "1ba3561aeda88521cca124bb3f1a642d78e3f02830e82c6fa99a85bc5cea2d80",
+    "tests/hardware/results/f407ve-events.json": "72a99a9a9cdc3980794e84bb0b8272495c9c015b38e2ebbd7a54e2e14cfbeb20",
+    "tests/hardware/results/f407ve-firmware_check.json": "5e4ef45c0a09f471ab7aef5dfb1719fb27f54cd20f1630cf57b1919e7c2610b3",
+    "tests/hardware/results/f407ve-frames.json": "57ae00e7ebaf2ac0da634e35dc43425d6f8cd725f995647f6f706c68223cc99f",
+    "tests/hardware/results/f407ve-jobs-cycles.json": "235c4296dec711619fc873c43b8f59a15f08cc18166751110ce2c324bc5e22f4",
+    "tests/hardware/results/f407ve-latency-baseline.json": "215c8e1c43634356898c7acfc1c0fbf3875f8e6c0c48652f375b5bc4bae3c7b2",
+    "tests/hardware/results/f407ve-latency-cycles.json": "d886bbb5c30c4eb0fbc760890c3070955c4a8cbe47f80fcee8d57559784318e9",
+    "tests/hardware/results/f407ve-latency-direct.json": "8617be1d56785b02f759c4947f5d2769efbde38e973c23080978c46db376b27f",
+    "tests/hardware/results/f407ve-latency-rollover.json": "9f12a0a2ae96839c55bb9fdae3aff84b925ead86adfa784c012b6f9e7794c392",
+    "tests/hardware/results/f407ve-latency-tcb.json": "14545693f486e7b95b229be605bb5b0b78e74f194a99e1aa865db625fb90e5ab",
+    "tests/hardware/results/f407ve-lifecycle-delta.json": "9427560f9731ed91e758830ac916b3765a30fb7a2a2a222a5039061b834d9b08",
+    "tests/hardware/results/f407ve-lifecycle.json": "9e471bb5ec5a54384ef29ba048da4d80b18764950bb1c8f862fd7a469d090c6c",
+    "tests/hardware/results/f407ve-memory.json": "62b301cbbceee61e548ba94e601ee2248430fd81670dc91c710b34c017995d47",
+    "tests/hardware/results/f407ve-observer-inspect.json": "06254765fef55f6b7455db763e529e578f2b76ebd652b6a5a52eecdd927e2f4a",
+    "tests/hardware/results/f407ve-oled-after-clear.json": "8de73880fc3dfcfd81e85ac47dae76d6cb4da8b1170baa6e295614b1683e8de8",
+    "tests/hardware/results/f407ve-oled.json": "2096690512e32d112dd433bcc612282e846022bd3c85c769a60b48908356e759",
+    "tests/hardware/results/f407ve-partition-cycles.json": "6136a0ae37a1575a4ac9d2d3067f4445f640f33e08482bb0b36749534eed2236",
+    "tests/hardware/results/f407ve-realtime.json": "4cf0608adb11e58c7799b541255e0de8562f25a0329900ef5fcd6670f7308fc8",
+    "tests/hardware/results/f407ve-recovery.json": "37f0085cf81af866035c60ae8991b5719b980d9c92f4eee24c4a60d78c854f0e",
+    "tests/hardware/results/f407ve-service_load-baseline.json": "b27063a15309ef49881fc67b6072be689d3032b977efd7b85cab6c1124e5d649",
+    "tests/hardware/results/f407ve-service_load-cycles.json": "4d1c48c61344a7b63b64ea8d615dfbd5e00f4ff998d4bc116e0b50710227e972",
+    "tests/hardware/results/f407ve-services.json": "4a1a75e4f6b10d629102bad89a390d01d5601426bd3199333bb8e2e568f1b042",
+    "tests/hardware/results/f407ve-soak-early.json": "59c4bdf8962232f8579cf5a7576cf58ff7bdcda54510b4b97f0ecf1827c91ee7",
+    "tests/hardware/results/f407ve-soak-half.json": "ba0db772b544d2f23bdba422d2eee768f769e1f770fcd56a2dc09fdb8f4bc392",
+    "tests/hardware/results/f407ve-soak-hour1.json": "3d9a0d50edce0132136c179887d3efdf60b7230cce6ff3c70bee08bee963e13a",
+    "tests/hardware/results/f407ve-soak-hour10.json": "747216dec87b889031113340586ae85af588e03212397c77ed6a5611f7e09bfc",
+    "tests/hardware/results/f407ve-soak-hour11.json": "30043407449925a773414f7f0a2a59a1213c5cd0619258fcf760de245bf66ead",
+    "tests/hardware/results/f407ve-soak-hour12.json": "ca6e4bd1122ab262f15234106cbcba31b89768cb277002a567c3629f8a3419e8",
+    "tests/hardware/results/f407ve-soak-hour2.json": "2ea44554e84cb697bb8f761ed3ef69a0879bf016b57af8184b1cfc575bac4794",
+    "tests/hardware/results/f407ve-soak-hour3.json": "e81b3a2db6e0e9490bbc7abbb9b13e42e91f8f7f6b30e7e24d49317b297e548f",
+    "tests/hardware/results/f407ve-soak-hour4.json": "70e42114dcc928dba2e2d10a6207441f590514bd83dabe0ec6f336068795f4b4",
+    "tests/hardware/results/f407ve-soak-quarter.json": "b8ae84606417a18c74ba9091afae3d8c2df88511396a788f3ea2a6cfd50a80cb",
+    "tests/hardware/results/f407ve-soak.json": "ea2e414f6f05acdcb798d56eb2b6d83352c8e1b84a2bb190c66bacb2255f35bb",
+    "tests/hardware/results/f407ve-telemetry.json": "0b451581f8ad88324a65856c64298c4d679973710d1e9b1b06f7a19f092b863c",
+    "tests/hardware/results/f407ve-timer.json": "d8db903f6793e95ba4865cfb96aa86cacf1995b1ac8abae01011f1385986fb1f",
+    "tests/hardware/results/f407ve-timing.json": "c4ed8c305235e9687aab5c4c95171f618bcbe133beb8f40d71885dcac91d6a96",
+    "tests/hardware/results/f407ve-uart.json": "86fcb6d55ebceb3061d6e1daf53a345e2ce7013ebc271c35b795fe682d41459e",
+    "tests/hardware/results/g474rc-access.json": "38f2598d616c55ee4c8e6eee04eea51f00ac8b3cb988f83ec9acc07e1033d743",
+    "tests/hardware/results/g474rc-adc.json": "d4d79851cb1ce7d1fc653b4897b43cfa5e78b295900d388fe3da8e8e79fd57f6",
+    "tests/hardware/results/g474rc-benchmark-cycles.json": "c4872800174211f97629c362d2be71ddff82a3be0435b971190ee6b0c80b0bce",
+    "tests/hardware/results/g474rc-blocks.json": "4b186ddbb8354a9c7f05ac48e860a57602cad9849d3f7685600fd3c9004aaeb0",
+    "tests/hardware/results/g474rc-boot-quiet.json": "ce721baa0c35e5c336e72f7165b1ee18a82624d4488052a459b1167acb39873f",
+    "tests/hardware/results/g474rc-boot.json": "6833acdb771ae538d2a1f04f081c47e741eaf8eac48901885f22f72621040653",
+    "tests/hardware/results/g474rc-compact-cycles.json": "7681f35bbd359ffa5c427d0c6c2ec01dede5e2b02cae97bd00348d014526b0ee",
+    "tests/hardware/results/g474rc-control_loop-baseline.json": "b4a7504fd86782ac0b0b8e00c870463b0e7be40fc05eac073340629aa7e5414f",
+    "tests/hardware/results/g474rc-control_loop-cycles.json": "ce6b5882dee62736177c1e5509a5f38a1ff9b636a2d471cc2f47d3d9c53ac01a",
+    "tests/hardware/results/g474rc-control_loop-progress.json": "7dd61261bcbe3e1251dbcd991ae47ad1ad21731eb9482a244fb91410bb4a9add",
+    "tests/hardware/results/g474rc-core.json": "e87f1bd38fb4650dbecba7771259a7c6e759ac8794de244877c6f4bc7bb23628",
+    "tests/hardware/results/g474rc-device.json": "1daad761b20f4ca4caea0f4ae60e9e0949913883028a62aac217e37b7c2e292c",
+    "tests/hardware/results/g474rc-dma-live.json": "f16716e751f098f1b840af0e016909d2ee441f1f974956c410c07b48ae389f43",
+    "tests/hardware/results/g474rc-dma.json": "7340cbabbf166cd2851f5e685ac7a2268f9f147f055b28df533f1e03369e6517",
+    "tests/hardware/results/g474rc-events.json": "829ed2852f8fa66d7fd70b436b5a4eb760e8c87b0dcb631bca9be5f5029932a3",
+    "tests/hardware/results/g474rc-fdcan.json": "709a41e8d66d81ef95a7f18894458e10ebb4401f79ba0bf940524014f603809a",
+    "tests/hardware/results/g474rc-firmware_check.json": "7897cb66bd99815350fcc524554d90305550bff9e1fbf0ccf3886314c17e9bd8",
+    "tests/hardware/results/g474rc-frames.json": "625dd8a45121352f21bc19e0c9242b853409454df88826e4eb3fccea6c7f5c1c",
+    "tests/hardware/results/g474rc-jobs-cycles.json": "853a1d53a8eff7ec744e6d29a403364d825a603beeee02de46e67e9bf7827e74",
+    "tests/hardware/results/g474rc-latency-baseline.json": "5a5e56d2c0d30c334c1670ddd868f341725256fab16289ff488d20a06e896468",
+    "tests/hardware/results/g474rc-latency-cycles.json": "48833c434916bd34e3f960ca584be8462a8d7fb7c056a7f85407573a60eebdef",
+    "tests/hardware/results/g474rc-latency-direct.json": "e37d3c9d7efc175203177c3b81aa91896185c0370b8ee299719138f7701e07bf",
+    "tests/hardware/results/g474rc-latency-rollover.json": "df773821b9a460a7d6d81364a4b987b5f316b114b2291803aa7e995c975f1c76",
+    "tests/hardware/results/g474rc-latency-tcb.json": "5ba01b3d8500e1472d26d33ef9c964922ded84d45372337fe0e5755121ec1b7a",
+    "tests/hardware/results/g474rc-lifecycle-delta.json": "7e1259271faaed202a26fec6375a93540de994fae028821cfcb241f8cc2bd28c",
+    "tests/hardware/results/g474rc-lifecycle.json": "dae3859601aedff364e172af03c10a545cecf1c0ea02578b1a9c6b00a4b306a6",
+    "tests/hardware/results/g474rc-memory.json": "52d37de77436f4b3cc6a40efd07a910fab3d20f39dab2a35cd9f0a7d54385b83",
+    "tests/hardware/results/g474rc-observer-inspect.json": "0672c8465034daab75dd4b4e930f28d1c3da2866bd31af49ef9d1a0a95e2ac3f",
+    "tests/hardware/results/g474rc-partition-cycles.json": "a3b06e3f7ca5bd8d4cbc0fcd9935bde9e745db1222f731912a9897cd7d740090",
+    "tests/hardware/results/g474rc-realtime.json": "f7dd2672c26068cfe4aa93457954e349a062305f4170eefeb980923043791025",
+    "tests/hardware/results/g474rc-recovery.json": "33ad5916bf598508051840c7cdca448b7a6e6a6702f1f50cbb5deaaae33b2abb",
+    "tests/hardware/results/g474rc-service_load-baseline.json": "566f6ff3fca58539061bcdf18d6cc55888241ed0a9773a43b1a8b9418e354b81",
+    "tests/hardware/results/g474rc-service_load-cycles.json": "d09a31577c0e2c916e7708667dc4fbbbf1e377bbb1a7d6f770b41791f13a38e7",
+    "tests/hardware/results/g474rc-services.json": "b77fbb8a54a86f6d179208bade22993c34cad720f4e1fba8bb35a8c753e1f582",
+    "tests/hardware/results/g474rc-soak-early.json": "c90acfc115d9fc951360fc8aed7ed7a50380596095b54aa2d7e83453ede11499",
+    "tests/hardware/results/g474rc-soak-half.json": "ec75e25c8ac502eaabd98ee6165a790ed9f8fe4bf06412b212015ae731cb417a",
+    "tests/hardware/results/g474rc-soak-hour1.json": "4d2d4a7eb907761907251b6860e1fdc43f703dac182da00a478ad4efcb61cce6",
+    "tests/hardware/results/g474rc-soak-hour10.json": "9fc82063b3c29ce76b50fc82314e2e863b34f69bbb270488b735e010087f4c06",
+    "tests/hardware/results/g474rc-soak-hour11.json": "55f0a8a32a213326d3459e1ebc0322fd0698cc4c7cf333e582199879c2c69791",
+    "tests/hardware/results/g474rc-soak-hour12.json": "957a6d52cf0caf896cdb0606c9d54aa86fff5a5abdcb7776a5cc1f2871b5e416",
+    "tests/hardware/results/g474rc-soak-hour2.json": "b947dda3b7f411a404a7752d4a5b2f5eae6e1a08915eb0208cb88dd22e312713",
+    "tests/hardware/results/g474rc-soak-hour3.json": "94d78bad786ce3005f958e166a879bf5988a2f3941d3588d103cd5ef18d91967",
+    "tests/hardware/results/g474rc-soak-hour4.json": "e8c3a854c234cc78d28d3eb06571d795ccce5cba53a4bf55106fcf4d8a1fcb95",
+    "tests/hardware/results/g474rc-soak-quarter.json": "558ad1b97c0bccbde9cdaa1b89ad03441e5bbf4d507cead8a5e67199df8adf55",
+    "tests/hardware/results/g474rc-soak.json": "72042a77295a71a5ec4767e1c01e40c515a6b5c646f8dc2771cd84257ed6bf78",
+    "tests/hardware/results/g474rc-telemetry.json": "574b934c6fd752874272e66230f8bc96c8a180a32db6713d1f952de72c0479e3",
+    "tests/hardware/results/g474rc-timer.json": "dbb1889e95eb846776f1fa242671e777dc50d20112c3e20b0258d98b20c3cb6f",
+    "tests/hardware/results/g474rc-timing.json": "9f45cb6d883f8d3020da3b156e4ab31315f1da491e8b2f0362e41a4dce16d9e9",
+    "tests/hardware/results/h743zi-access.json": "86e186599f3ecc5def9105c1334d00fb4172d701c205321265dcbe3cfe867b47",
+    "tests/hardware/results/h743zi-adc.json": "fee224301ceba613e08a451c2ae2d4651e1ec1a13dbbbdedf65b6de6d3154c4d",
+    "tests/hardware/results/h743zi-benchmark-cycles.json": "60ca7f2abf9918128acf19d3cee773fb55cec996922e34fe8a1472d1f21d4265",
+    "tests/hardware/results/h743zi-blocks.json": "305abac1997fe095cd4091b14b7d6fce4e81d7a500e994291e015b74797aa815",
+    "tests/hardware/results/h743zi-boot-quiet.json": "80d95619289b18e05b6be1ef35a14715ead59c18b1a876616b7b0d1beb144001",
+    "tests/hardware/results/h743zi-boot.json": "e08652a2d3480cee2481a216920b4a2e92f57f789d8515897805f2438319c54f",
+    "tests/hardware/results/h743zi-core-soak.json": "3ba04bb00b212508234ddce46ed4f405248e6b0f94e938a74b11bafa9a77cffd",
+    "tests/hardware/results/h743zi-core.json": "339abd10ca9ce00f9b608751b87eeebf89fb9e5a37416a33e0140ed06eee67c7",
+    "tests/hardware/results/h743zi-device.json": "98d751efc0ff645016c48befc7e3becd30ab05de4eeb07612ef632e27b8a3754",
+    "tests/hardware/results/h743zi-dma-live.json": "6d07f84343ab7e5992ec6fa6490cc6af87f70b19562942ac5a736d558423d52a",
+    "tests/hardware/results/h743zi-dma.json": "e91e33cdcc7c930c0cad52e022e9b40b8e1da0f6cd692bd5846bb0e15fe51e47",
+    "tests/hardware/results/h743zi-endurance-hour1.json": "dff3cd7a3c63b98e8db6810e1da93b53b057ea3a1acb799e6672000aabbb6960",
+    "tests/hardware/results/h743zi-endurance-hour2.json": "abdb82a51dcf2c1966a5967adbdc37bf6199444262ce39d43ee7224dfcc77e80",
+    "tests/hardware/results/h743zi-endurance-hour4.json": "4f05cff79d2ee3df77f11c852f52572fc0dc7aa3e4a821378c5069efb4beb682",
+    "tests/hardware/results/h743zi-endurance-minute1.json": "034e470a1f215cae74303408a4e16e2291ccd4beda6d2705c083372eeff578b5",
+    "tests/hardware/results/h743zi-endurance-minute15.json": "667255c86520a375a615b5bb88154783f737805988a636047a8f2f1435123c87",
+    "tests/hardware/results/h743zi-endurance-minute30.json": "9033074d745ae99b69ae9eee5271a7ef890b7c5bfb7871f0c04aa73e9a5dcdc0",
+    "tests/hardware/results/h743zi-endurance-minute5.json": "9e353d27c1aa0f33dd974390a5b575f1c62a7657b3c5288da9701a6bb178cece",
+    "tests/hardware/results/h743zi-endurance.json": "90a8e16a318289bf4a2fd5b4f9069e58386feb5c3045eaf66a04932915f2cca6",
+    "tests/hardware/results/h743zi-events.json": "c69a2206696a5bb7d4c8963056a5213b2fb05a8a02c2f1c0ac24e665f41d0d6c",
+    "tests/hardware/results/h743zi-fdcan.json": "7ced62d915bff08ae00b4845b712e5516c12464eb2cc482a4384c03dba83de1a",
+    "tests/hardware/results/h743zi-frames.json": "3ae62ad4a9a9d203d568eee83218e3b133cf2cf9391f9f3aa8f943c1c0add75e",
+    "tests/hardware/results/h743zi-jobs-cycles.json": "979cb7e9064fc9d7e3fbda2ecaad8ecb0c760e2eb599c65d6a7abb19bc87f7a4",
+    "tests/hardware/results/h743zi-lifecycle-delta.json": "e89cd371024e6cdb046991a73c1159051f7c7c1fca6429777b7fcacbec85fbf0",
+    "tests/hardware/results/h743zi-lifecycle.json": "5961a26b9e3dcfc7556720a2971d331e7b1db20991eed8d55f368106a0ff462c",
+    "tests/hardware/results/h743zi-memory.json": "650b66f15a654f2f965e684c6ac5fa041644f9204c4a9e2dbe9b523f27f35dea",
+    "tests/hardware/results/h743zi-observer-inspect.json": "cbef9aec08e9c60d951d1de7bd5ffa5f940b26541cf4099164dd91b8af8ed3df",
+    "tests/hardware/results/h743zi-partition-cycles.json": "3e0a02a5245027966832a47e889dbb6e6def7c154d12012c8695f9a11b8642c5",
+    "tests/hardware/results/h743zi-qspi.json": "0e13ae1f3688ad3de6c116139cf1f836ff389cb7cb8f0c77dd680ba1e6145ff2",
+    "tests/hardware/results/h743zi-realtime.json": "dd8cf86d3bd0d05960083aa466195915c50cf1c9bce16bf40e1bc79c2a9515d6",
+    "tests/hardware/results/h743zi-recovery.json": "0373b58e13e9266c7174bd78dbb00dfe41ebd8995c43bf2c47a521223c27ada0",
+    "tests/hardware/results/h743zi-soak-early.json": "2ccd8f5d35b7b8933d9b0c16e931b7cef48c46f8a6b6137a40b62ae6b084a39d",
+    "tests/hardware/results/h743zi-soak-half.json": "60aae2741bd547ccc06b0497b3e494eae5e2a656f94e0c4cca4e4341135961d3",
+    "tests/hardware/results/h743zi-soak-hour1.json": "29323ceea0974412d6b4b675b6ba25f090047cd8a0ab27f73fe9254715e1d9a0",
+    "tests/hardware/results/h743zi-soak-hour10.json": "86b09fc02fe4a037d780a8a1c80eafb1d515fe11b52c69334c84981970f43a83",
+    "tests/hardware/results/h743zi-soak-hour11.json": "d544a3a49915bed5e61443795922afef2a1e9b06d62991fba1c0620fee52d099",
+    "tests/hardware/results/h743zi-soak-hour12.json": "628a7d33737a52b738df13233224738e7b9df66badb7b6250ec727e983ddd016",
+    "tests/hardware/results/h743zi-soak-hour2.json": "eaa0885c55453af07eeb05b47366e300b479e40108e884af57d5ab048e750cd6",
+    "tests/hardware/results/h743zi-soak-hour3.json": "46ec950d13a0da1e8461f91f02ddcafeb995ffd4819803f4701553e502d29714",
+    "tests/hardware/results/h743zi-soak-hour4.json": "d8b6206c68d1f27a1b6f7ed8193e85e800225083493bb1cc66f608a8e2d3cc43",
+    "tests/hardware/results/h743zi-soak-quarter.json": "251a84ce655fd5e65cb4b98570fb8206d07f8f89617fb3b9b4f550eb22129688",
+    "tests/hardware/results/h743zi-soak.json": "4d84b201d742dd8e308d82ea9973797e57c11d6b9453ed8fb9e8b47b6ff56e02",
+    "tests/hardware/results/h743zi-timer.json": "804ad2d0be58c5fe80aebf6620730b2e3084127600c52d4e2ecefe41e41bdbef",
+    "tests/hardware/results/h743zi-timing.json": "6bfe20b0765cac04cc59a16c6bf6775154f35db8362372481e09de3c5296b4fb",
+    "tests/hardware/results/h743zi-uart.json": "784c43cb191727dfb43e1bf7913d389ddbc11d420ca06a0e9c85c055fcb63457",
+    "tests/hardware/schedule_trace.py": "967657f27ff051c1ae6cf9220d06078dcfcacd19c12479d13421358fcd19ed87",
+    "tests/hardware/stand/lifecycle/supervisor.c": "1bef55d2dd82a6e6c98341b29c96578df239739cdf77e08d063ea5ee9f8fa34b",
+    "tests/hardware/stand/lifecycle/worker.c": "78f3f5b7a2fed834588b3f61ec4a85bb8a445b42629a870147b6f5d0b93d7065",
+    "tests/host/incremental.py": "cc3f2183a6ee1f5dbf4c928e39cb36490c4de45bb6f05dde7129655fa28b526e",
+    "tests/host/packages.py": "22e21adefbc8f366d7704fa31de379f3800adff8999fb17494f0577baeaf937c",
+    "tests/performance/results/architecture-traces.json": "b4a90b6a80ed77a07bc440978f4943cafdf21a729cc4c9540d6da482634697b6",
+    "tests/performance/results/architecture.json": "5e7a2365b3f4ec9d6016ba9ec2ce52d65b2c2803ff922ffada86f03c383ad5f5",
+    "tests/performance/results/cortex-m.json": "8546407e94e56c08157c6f5ffe9c45c716978c8ee79610f3803011787f0fd340",
+    "tests/performance/results/dispatch-f407ve.json": "c411784712c7f75908dd2fd2562bcde72c93d0294268c0fa253ad840e55cb4b0",
+    "tests/performance/results/dispatch-g474rc.json": "24c1e3c8b7ffd56547a24f36008fbe35e383d9da9660e0d0d8088c408dc6ffa4",
+    "tests/performance/results/dispatch-h743zi.json": "6fbb64a6c93fd27eda5ee8c920534be1a0d28d05cd6df15d8ed1f9dde8f92412",
+    "tests/performance/results/examples.json": "5088a0752ac691d0da4e0c2cac6923b7049c1afbf04d211fb6436f3ee17c324b",
+    "tests/performance/results/ipc-combinations.json": "9308201a3f9e439ae87d3d892cb5140992ddc8b3a24264a897a622e7924408b5",
+    "tests/performance/results/job-paths.json": "c73fc7fd5ae41cae54dafc8d65513e000992ae30814801ec8695631e3a194eb7",
+    "tests/performance/results/lean-before.json": "a6e7c9d3c96364c5525fd294ed0430df326eb77be58cc3245eb5139988701864",
+    "tests/performance/results/lean-matrix.json": "93a9f4df78332ee2eeb8cbf25fa2aa4abefa5b4a10bc2e551b2ab9904563712d",
+    "tests/performance/results/lean-realtime.json": "dd7ffeabb26c92d58d6d52b34f3fc995aef083da3cce24beeec2aeaec576dc98",
+    "tests/performance/results/ready-grid.json": "a9f6e2c3d76c53852959027c8ebac4d01468d743ed5d70c822554d45e8525597",
+    "tests/performance/results/realtime-f407ve.json": "1b795fd0c6501f35058fe4cd88fb6d211a59c5651648f9c8a52aa50214a4e62b",
+    "tests/performance/results/realtime-g474rc.json": "7f06ba64fdeb0a153a3f0517fb8066e22d7cd74174c3d72995d8bcd892a21b5b",
+    "tests/performance/results/realtime-h743zi.json": "6173b0cc4af17b1c7afb1b8c6c23b9b957ba239c693531d5953fdf21c545c7ff",
+    "tests/performance/results/service-load-layouts.json": "174fc0a107711d5c079536804f0d680bf5c88b276535472d47623eb96f411548",
+    "tests/performance/results/size-before.json": "8bde2e1e1f35653f722f3109c50af0b32e8fef71ada997ee6b674d6d591c7ad5",
+    "tests/performance/results/size.json": "d2b7275f39a5af52a727a6fb220782e64aa6653ca8dccc496fb860b629c38519",
+    "tests/performance/results/soak-gaps.json": "7ff723961a2becebda50eed7a0f7d909b7b9d14f7e8af366ab840cb758c909a7",
+    "tools/cli/src/impact.rs": "c74dcc4d2045dd48bb05d376c9490bb081dd0dbc4288c2a181648759eae55caa",
+    "tools/profiles/protected-v1.toml": "de739c07cefd9e32ecabbc1efaffe4b78aa0e5b5d3d3b950f6f32ae393abbc83"
+  },
+  "hardware_wcet_proven": false,
+  "metrics": {
+    "functions": 1105,
+    "hardware_records": 145,
+    "host_passed": 177,
+    "named_model_theorems": 227,
+    "over15": 105,
+    "review_sites": 249
+  },
+  "negative_controls": 13,
+  "requirements": {
+    "B01": {
+      "references": [
+        "docs/ASSURANCE_CASE.md",
+        "tests/assurance/results/binary.json"
+      ],
+      "risks": [
+        "H01"
+      ],
+      "status": "部分验证"
+    },
+    "B02": {
+      "references": [
+        "examples/driver/system.toml",
+        "tests/host/packages.py"
+      ],
+      "risks": [
+        "H01"
+      ],
+      "status": "已验证"
+    },
+    "B03": {
+      "references": [
+        "tests/assurance/admission.py"
+      ],
+      "risks": [
+        "H01"
+      ],
+      "status": "部分验证"
+    },
+    "B04": {
+      "references": [
+        "tests/assurance/results/drivers.json"
+      ],
+      "risks": [
+        "H03"
+      ],
+      "status": "已验证"
+    },
+    "B05": {
+      "references": [
+        "tests/assurance/driver_contracts.json"
+      ],
+      "risks": [
+        "H03"
+      ],
+      "status": "部分验证"
+    },
+    "F01": {
+      "references": [
+        "tests/assurance/results/proofs.json"
+      ],
+      "risks": [
+        "H04"
+      ],
+      "status": "已验证"
+    },
+    "F02": {
+      "references": [
+        "tests/performance/results/ready-grid.json"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "已验证"
+    },
+    "F03": {
+      "references": [
+        "docs/SCHEDULER_TRACES.md"
+      ],
+      "risks": [
+        "H01",
+        "H05"
+      ],
+      "status": "部分验证"
+    },
+    "F04": {
+      "references": [
+        "docs/JOB_PATHS.md"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "部分验证"
+    },
+    "F05": {
+      "references": [
+        "docs/ASSURANCE_CASE.md"
+      ],
+      "risks": [
+        "H01"
+      ],
+      "status": "未验证"
+    },
+    "I01": {
+      "references": [
+        "tests/assurance/results/admission.json"
+      ],
+      "risks": [
+        "H01"
+      ],
+      "status": "已验证"
+    },
+    "I02": {
+      "references": [
+        "tests/host/incremental.py",
+        "tools/cli/src/impact.rs"
+      ],
+      "risks": [
+        "H04"
+      ],
+      "status": "已验证"
+    },
+    "I03": {
+      "references": [
+        "tests/assurance/results/delta.json"
+      ],
+      "risks": [
+        "H04"
+      ],
+      "status": "部分验证"
+    },
+    "I04": {
+      "references": [
+        "tests/assurance/layers.py"
+      ],
+      "risks": [
+        "H04"
+      ],
+      "status": "部分验证"
+    },
+    "I05": {
+      "references": [
+        "tests/assurance/results/admission.json"
+      ],
+      "risks": [
+        "H04"
+      ],
+      "status": "未验证"
+    },
+    "O01": {
+      "references": [
+        "CONTRIBUTING.md",
+        "docs/SAFETY_MANUAL.md",
+        "tests/assurance/README.md"
+      ],
+      "risks": [
+        "H06"
+      ],
+      "status": "部分验证"
+    },
+    "O02": {
+      "references": [
+        "docs/DEPENDENCIES.md"
+      ],
+      "risks": [
+        "H06"
+      ],
+      "status": "未验证"
+    },
+    "O03": {
+      "references": [
+        "docs/LONG_VERIFICATION.md",
+        "docs/SOAK.md"
+      ],
+      "risks": [
+        "H05",
+        "H06"
+      ],
+      "status": "未验证"
+    },
+    "O04": {
+      "references": [
+        "docs/SAFETY_MANUAL.md"
+      ],
+      "risks": [
+        "H06"
+      ],
+      "status": "不适用"
+    },
+    "P01": {
+      "references": [
+        "arch/arm/frame.rs",
+        "arch/arm/mpu.rs",
+        "docs/TEST_REPORT.md"
+      ],
+      "risks": [
+        "H01"
+      ],
+      "status": "部分验证"
+    },
+    "P02": {
+      "references": [
+        "arch/arm/timing.rs",
+        "kernel/src/time.rs",
+        "tests/hardware/results/f407ve-timing.json"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "部分验证"
+    },
+    "P03": {
+      "references": [
+        "kernel/tests/assurance.rs",
+        "tests/hardware/results/g474rc-device.json"
+      ],
+      "risks": [
+        "H01"
+      ],
+      "status": "部分验证"
+    },
+    "P04": {
+      "references": [
+        "examples/protected_access",
+        "tests/hardware/results/h743zi-access.json"
+      ],
+      "risks": [
+        "H03"
+      ],
+      "status": "部分验证"
+    },
+    "P05": {
+      "references": [
+        "kernel/tests/assurance.rs",
+        "tests/hardware/stand/lifecycle/supervisor.c"
+      ],
+      "risks": [
+        "H03"
+      ],
+      "status": "已验证"
+    },
+    "P06": {
+      "references": [
+        "tests/hardware/stand/lifecycle/worker.c"
+      ],
+      "risks": [
+        "H03"
+      ],
+      "status": "已验证"
+    },
+    "P07": {
+      "references": [
+        "app/src/lib.rs",
+        "proof/SSAssurance.lean",
+        "tests/assurance/results/lifecycle.json"
+      ],
+      "risks": [
+        "H03"
+      ],
+      "status": "已验证"
+    },
+    "P08": {
+      "references": [
+        "arch/arm/apps.rs",
+        "arch/arm/driver.rs",
+        "tests/hardware/results/h743zi-recovery.json"
+      ],
+      "risks": [
+        "H03"
+      ],
+      "status": "部分验证"
+    },
+    "P09": {
+      "references": [
+        "arch/arm/runtime.rs"
+      ],
+      "risks": [
+        "H03"
+      ],
+      "status": "未验证"
+    },
+    "Q01": {
+      "references": [
+        "docs/ASSURANCE_CASE.md",
+        "tests/assurance/check.py"
+      ],
+      "risks": [
+        "H04",
+        "H06"
+      ],
+      "status": "部分验证"
+    },
+    "Q02": {
+      "references": [
+        "tests/assurance/results/c_coverage.json"
+      ],
+      "risks": [
+        "H06"
+      ],
+      "status": "部分验证"
+    },
+    "Q03": {
+      "references": [
+        "tests/assurance/lifecycle.py",
+        "tests/assurance/results/host.json"
+      ],
+      "risks": [
+        "H06"
+      ],
+      "status": "未验证"
+    },
+    "Q04": {
+      "references": [
+        "tests/assurance/results/functions.csv",
+        "tests/assurance/results/review.json"
+      ],
+      "risks": [
+        "H06"
+      ],
+      "status": "部分验证"
+    },
+    "Q05": {
+      "references": [
+        "tests/assurance/results/unsafe_asm.csv"
+      ],
+      "risks": [
+        "H01",
+        "H06"
+      ],
+      "status": "部分验证"
+    },
+    "Q06": {
+      "references": [
+        "tests/assurance/targets.py",
+        "tools/profiles/protected-v1.toml"
+      ],
+      "risks": [
+        "H04"
+      ],
+      "status": "部分验证"
+    },
+    "Q07": {
+      "references": [
+        "docs/DEPENDENCIES.md",
+        "docs/dependencies.json"
+      ],
+      "risks": [
+        "H04"
+      ],
+      "status": "部分验证"
+    },
+    "R01": {
+      "references": [
+        "tests/assurance/results/layers.json"
+      ],
+      "risks": [
+        "H04"
+      ],
+      "status": "已验证"
+    },
+    "R02": {
+      "references": [
+        "tests/hardware/results/f407ve-lifecycle-delta.json"
+      ],
+      "risks": [
+        "H05"
+      ],
+      "status": "部分验证"
+    },
+    "R03": {
+      "references": [
+        "tests/hardware/results/g474rc-lifecycle-delta.json"
+      ],
+      "risks": [
+        "H05"
+      ],
+      "status": "部分验证"
+    },
+    "R04": {
+      "references": [
+        "docs/ENDURANCE.md",
+        "tests/hardware/results/h743zi-access.json",
+        "tests/hardware/results/h743zi-lifecycle-delta.json"
+      ],
+      "risks": [
+        "H05"
+      ],
+      "status": "部分验证"
+    },
+    "R05": {
+      "references": [
+        "tests/assurance/results/targets.json"
+      ],
+      "risks": [
+        "H05"
+      ],
+      "status": "部分验证"
+    },
+    "R06": {
+      "references": [
+        "docs/F103.md"
+      ],
+      "risks": [
+        "H05"
+      ],
+      "status": "不适用"
+    },
+    "T01": {
+      "references": [
+        "docs/PERFORMANCE_HARDWARE.md"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "部分验证"
+    },
+    "T02": {
+      "references": [
+        "docs/PERFORMANCE_HARDWARE.md"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "未验证"
+    },
+    "T03": {
+      "references": [
+        "arch/arm/entry.S",
+        "proof/SSClock.lean"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "未验证"
+    },
+    "T04": {
+      "references": [
+        "docs/LATENCY.md",
+        "docs/PERFORMANCE_HARDWARE.md"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "部分验证"
+    },
+    "T05": {
+      "references": [
+        "docs/DISPATCH.md",
+        "docs/PERFORMANCE_HARDWARE.md"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "部分验证"
+    },
+    "T06": {
+      "references": [
+        "tests/hardware/schedule_trace.py"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "部分验证"
+    },
+    "T07": {
+      "references": [
+        "docs/PERFORMANCE_HARDWARE.md",
+        "tests/hardware/stand/lifecycle/supervisor.c"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "部分验证"
+    },
+    "T08": {
+      "references": [
+        "docs/REALTIME_TARGETS.md"
+      ],
+      "risks": [
+        "H02"
+      ],
+      "status": "部分验证"
+    }
+  },
+  "revision": {
+    "before": "145a41eb4ec54e1090573b0b8e26c2857fb076ec",
+    "firmware_inputs": "5029f77316910748582f123424f0b057c916ec16",
+    "initial_lifecycle": "ed1c65b93e7d9321f9bc5cbcfdf720dd9ffb53df"
+  },
+  "risks": {
+    "H01": [
+      "P01",
+      "P03",
+      "B01",
+      "B02",
+      "B03",
+      "I01",
+      "F03",
+      "F05",
+      "Q05"
+    ],
+    "H02": [
+      "P02",
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08",
+      "F02",
+      "F04"
+    ],
+    "H03": [
+      "P04",
+      "P05",
+      "P06",
+      "P07",
+      "P08",
+      "P09",
+      "B04",
+      "B05"
+    ],
+    "H04": [
+      "I02",
+      "I03",
+      "I04",
+      "I05",
+      "F01",
+      "Q01",
+      "Q06",
+      "Q07",
+      "R01"
+    ],
+    "H05": [
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "F03",
+      "O03"
+    ],
+    "H06": [
+      "Q01",
+      "Q02",
+      "Q03",
+      "Q04",
+      "Q05",
+      "O01",
+      "O02",
+      "O03",
+      "O04"
+    ]
+  },
+  "schema": 1,
+  "scope": "development evidence only, no automatic approval",
+  "sdk_inputs": {
+    "firmware": {
+      "files": 210,
+      "sha256": "6ba956e4b4ec3682d59cf0cabd05660cdabbc9403729b86f88b77b520dc1f422"
+    },
+    "simulation": {
+      "files": 212,
+      "sha256": "4169d2ac223c586b7cd0a60880d6e9d6022dcbc08a08de505f197ef61a6ae455"
+    }
+  },
+  "status_counts": {
+    "不适用": 2,
+    "已验证": 10,
+    "未验证": 8,
+    "部分验证": 29
+  }
+}

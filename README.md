@@ -4,9 +4,13 @@
 
 面向机器人控制、工业设备和多传感器采集的自研 MCU 实时操作系统。内核使用 Rust `no_std`，应用可以使用 C、Rust，或通过 C ABI 混合编程。
 
-[本轮验收](docs/REVIEW.md) · [快速开始](#快速开始) · [Windows 工程包](docs/WINDOWS.md) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [测试报告](docs/TEST_REPORT.md) · [内核体积](docs/FOOTPRINT.md) · [实板周期](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [第三方依赖](docs/DEPENDENCIES.md) · [English](docs/QUICKSTART.en.md)
+[软件保证差距报告](docs/ASSURANCE_GAP.md) · [版本验收](docs/REVIEW.md) · [快速开始](#快速开始) · [Windows 工程包](docs/WINDOWS.md) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [测试报告](docs/TEST_REPORT.md) · [内核体积](docs/FOOTPRINT.md) · [实板周期](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [第三方依赖](docs/DEPENDENCIES.md) · [English](docs/QUICKSTART.en.md)
 
 > **V0.1 工程开发版**　Standard 已在三款 STM32 上运行。Protected 仍处于开发验证阶段，产物保留 `PROTECTED_DEV_UNVERIFIED` 标记。当前版本未通过功能安全认证。
+
+[安全手册](docs/SAFETY_MANUAL.md) · [证据与复现](tests/assurance/README.md) · [贡献与责任](CONTRIBUTING.md)
+
+本仓库的根许可证尚待权利人确定。第三方组件的授权仅适用于对应组件。
 
 ## 设计思路
 

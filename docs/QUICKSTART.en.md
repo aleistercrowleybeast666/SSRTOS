@@ -6,6 +6,8 @@ SSRTOS is a static-first real-time operating system for microcontrollers. It has
 
 A thread is a scheduling unit. An application groups threads, memory, resource limits and recovery policy. Ports describe the data an application expects. Static connections select how the data travels. A controller can read the latest estimate while a recorder buffers samples in a bounded queue. See the [six-application temperature controller](../examples/comprehensive/README.md).
 
+For integration limits see the [Safety Manual](SAFETY_MANUAL.md) and the [assurance gap report](ASSURANCE_GAP.md) in Chinese. [Offline evidence checks](../tests/assurance/README.md) are available without any connected board. Protected development images remain unverified. The project owner has yet to choose a repository license.
+
 ## Run the component example
 
 Use PowerShell 7 in the checkout. The reference setup uses Rust 1.90, Arm GNU Toolchain 14.3.Rel1 with GDB, host GCC and Python 3.11 or newer. The simulation below uses QEMU with the netduinoplus2 machine. Provide the tools on PATH or set SS_TOOLS before sourcing the environment script.
