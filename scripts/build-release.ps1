@@ -1,26 +1,50 @@
-# Local Windows x64 kit. Uses the installed toolchains and a committed tree.
+# Local Windows x64 engineering kit. Requires a committed source snapshot.
 param([switch]$Test, [switch]$VSCode)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ui-tools.ps1')
 Push-Location $env:SSRTOS_SDK
+$priorOffline = $env:CARGO_NET_OFFLINE
+$priorInstall = $env:RUSTUP_AUTO_INSTALL
+$priorFlags = $env:CARGO_ENCODED_RUSTFLAGS
 try {
-    $before=git rev-parse HEAD
+    $before = git rev-parse HEAD
     Assert-SSRTOSCommand 'Git revision'
-    if ((git status --porcelain --untracked-files=all)) { throw 'Commit the intended source snapshot before packaging.' }
-    cargo build --locked --release -p ss-cli -p ss-verify
+    python scripts/release.py --check-sources
+    Assert-SSRTOSCommand 'SDK source inventory'
+    python scripts/check-review.py --records-only --assurance
+    Assert-SSRTOSCommand 'Offline records'
+    python tests/host/kit.py
+    Assert-SSRTOSCommand 'Kit regression tests'
+
+    $env:CARGO_NET_OFFLINE = 'true'
+    $env:RUSTUP_AUTO_INSTALL = '0'
+    # Remap only host-tool compiler paths. Preserve spaces and do not pass
+    # these arguments to schema generation or to downstream firmware builds.
+    $flags = @("--remap-path-prefix=$env:SSRTOS_SDK=/sdk")
+    $cargoBase = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo' }
+    $flags += "--remap-path-prefix=$cargoBase=/cargo"
+    $env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]31
+    cargo build --frozen --release --jobs 1 --target-dir target -p ss-cli -p ss-verify
     Assert-SSRTOSCommand 'CLI and verifier'
+    $env:CARGO_ENCODED_RUSTFLAGS = $priorFlags
+
     & (Join-Path $PSScriptRoot 'build-vscode.ps1')
-    python tools/vscode/sdk_docs.py --check --vsix dist/ssrtos-0.1.0.vsix
+    $version = (Get-Content -LiteralPath tools/vscode/package.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
+    python tools/vscode/sdk_docs.py --check --vsix "dist/ssrtos-$version.vsix"
     Assert-SSRTOSCommand 'VSIX documentation'
     if ((git rev-parse HEAD) -ne $before) { throw 'Source revision changed during the build.' }
     python scripts/release.py
     Assert-SSRTOSCommand 'Kit packaging'
     python scripts/release.py --check
     Assert-SSRTOSCommand 'Kit manifest'
-    if ($Test -or $VSCode) {
-        $checks=@('--desktop')
-        if ($VSCode) { $checks+='--vscode' }
-        python scripts/check-release.py @checks
-        Assert-SSRTOSCommand 'Fresh package validation'
-    }
-} finally { Pop-Location }
+    $checks = @('--records-only')
+    if ($Test -or $VSCode) { $checks = @('--desktop') }
+    if ($VSCode) { $checks += '--vscode' }
+    python scripts/check-release.py @checks
+    Assert-SSRTOSCommand 'Fresh package validation'
+} finally {
+    $env:CARGO_ENCODED_RUSTFLAGS = $priorFlags
+    $env:CARGO_NET_OFFLINE = $priorOffline
+    $env:RUSTUP_AUTO_INSTALL = $priorInstall
+    Pop-Location
+}

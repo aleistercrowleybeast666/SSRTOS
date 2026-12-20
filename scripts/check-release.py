@@ -1,10 +1,12 @@
-"""Exercise a freshly extracted Windows SDK with real tools and no hardware."""
+"""Exercise a freshly extracted Windows SDK. No probes, serial ports or programming."""
 import argparse
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
+import tomllib
 import release as kit
 
 
@@ -13,20 +15,68 @@ def ensure(ok, why):
         raise RuntimeError(why)
 
 
-def smoke(archive, desktop, extension):
+def environment(tools):
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("SSRTOS_")}
+    for key in ("PYTHONPATH", "PYTHONHOME", "PYTHONOPTIMIZE", "CARGO_TARGET_DIR"):
+        env.pop(key, None)
+    path = [p for p in env["PATH"].split(os.pathsep)
+            if p and not Path(p.strip('"')).resolve().is_relative_to(kit.ROOT)]
+    env.update(PATH=os.pathsep.join([str(tools), *path]), CARGO_NET_OFFLINE="true", RUSTUP_AUTO_INSTALL="0",
+               PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
+    return env
+
+
+def check_catalog(sdk, catalog):
+    templates = {item["id"]: item for item in catalog["templates"]}
+    expected = {p.parent.name for p in (sdk / "examples").glob("*/system.toml")}
+    ensure(len(templates) == len(catalog["templates"]) and kit.TEMPLATES <= expected == templates.keys(),
+           "incomplete or duplicate official templates")
+    ensure(Path(catalog["sdk"]).samefile(sdk) and catalog["version"] == kit.VERSION,
+           "catalog is from another SDK")
+    for name, item in templates.items():
+        folder = sdk / "examples" / name
+        system = tomllib.loads((folder / "system.toml").read_text(encoding="utf-8"))
+        hardware = tomllib.loads((folder / "hardware.toml").read_text(encoding="utf-8"))
+        ensure(item["mode"] == system["mode"] and item["mcu"] == hardware["mcu"], "wrong template " + name)
+    ensure(templates["stepped_io"]["requires_board"] and not templates["protected_records"]["requires_board"],
+           "wrong peripheral simulation requirements")
+    return len(templates)
+
+
+def check_community(cli, folder):
+    args = ("driver", "add", folder, "drivers/tmp102/driver.toml", "--app", "sensor")
+    before = (folder / "system.toml").read_bytes()
+    cli(*args, code="SS339")
+    preview = cli(*args, "--grant")
+    grant = {"device": "I2C1", "exclusive": True, "first": 72, "last": 72, "rights": ["read", "write"]}
+    ensure(preview["applied"] is False and preview["app"] == "sensor"
+           and preview["added_permissions"] == [grant] and preview["package"]["license"] == "NOASSERTION"
+           and (folder / "system.toml").read_bytes() == before, "community preview changed or over-granted")
+
+
+def check_protected(output, checked, linked, simulation):
+    verdict = checked["verification"]
+    ensure(output["mode"] == checked["mode"] == linked["mode"] == "Protected"
+           and output["status"] == checked["status"] == "PROTECTED"
+           and output["image"] == checked["image"] == linked["outcome"] == "IMAGE_CONSISTENT"
+           and checked["simulation"] == linked["simulation"] == simulation
+           and output["lean_theorems"] == checked["lean_theorems"] > 0
+           and verdict["scope"] == "artifact" and verdict["scopes"]["artifact"] == verdict["status"] == "PASS"
+           and checked["impact"]["mandatory_checks"]
+           and all(linked[k] == checked[k] for k in ("elf_sha256", "bin_sha256")),
+           "Protected artifact verification or independent link inspection failed")
+    if simulation:
+        ensure(output["simulation"].splitlines()[-1] == "RESULT 0 FAULTS 4", "wrong protected_memory fault count")
+
+
+def smoke(archive, desktop, extension, records_only=False):
     with tempfile.TemporaryDirectory(prefix="ss-rel-") as temp:
         work = Path(temp).resolve()
         sdk = work / "套件 SDK"
         info = kit.verify(archive, expected=kit.checksum_for(archive), unpack=sdk)
-        print(f"PASS unpacked {len(info['files'])} checked files at {sdk}", flush=True)
-        env = dict(os.environ)
-        for key in ("SSRTOS_CLI", "SSRTOS_SDK", "SSRTOS_STUDIO_DATA", "SSRTOS_EXTENSION_TEST"):
-            env.pop(key, None)
-        # Neither executable nor templates should come from the source checkout.
-        path = [p for p in env["PATH"].split(os.pathsep)
-                if p and not Path(p).resolve().is_relative_to(kit.ROOT)]
+        print(f"PASS unpacked {len(info['files'])} checked files", flush=True)
         tools = sdk / "dist"
-        env["PATH"] = os.pathsep.join([str(tools), *path])
+        env = environment(tools)
 
         def invoke(*args, error=False, limit=360):
             r = subprocess.run(args, cwd=work, env=env, stdin=subprocess.DEVNULL, capture_output=True,
@@ -44,31 +94,53 @@ def smoke(archive, desktop, extension):
             ensure(out["ok"], str(out))
             return out["data"]
 
+        invoke(sys.executable, sdk / "scripts/release.py", "--check-installed")
+        invoke(sys.executable, sdk / "tools/vscode/sdk_docs.py", "--check", "--vsix", tools / kit.VSIX)
+        if records_only:
+            output = invoke(sys.executable, sdk / "scripts/check-review.py", "--records-only", "--assurance")
+            print(output.decode("utf-8").strip(), flush=True)
+            print("PASS SDK manifest, documentation and records only", info["git"], flush=True)
+            return
+
         ensure(cli("version")["version"] == kit.VERSION, "unexpected CLI")
         ensure(Path(cli("doctor")["sdk"]).samefile(sdk), "SDK resolution escaped the kit")
-        templates = {e["id"] for e in cli("catalog")["templates"]}
-        expected = {p.parent.name for p in (sdk / "examples").glob("*/system.toml")}
-        ensure(templates == expected and {"minimal", "control_loop", "services", "telemetry", "firmware_check", "realtime"} <= templates, "incomplete catalog")
-        print(f"PASS SDK relocation and {len(templates)} templates", flush=True)
-        invoke("python", sdk/"tests/host/cli_help.py", "--cli", tools/"ss.exe")
-        invoke("python", sdk/"tools/vscode/sdk_docs.py", "--check", "--vsix", tools/kit.VSIX)
-        output = invoke("python", sdk/"scripts/check-review.py", "--all-services", limit=1800)
+        count = check_catalog(sdk, cli("catalog"))
+        invoke(sys.executable, sdk / "tests/host/cli_help.py", "--cli", tools / "ss.exe")
+        print(f"PASS SDK relocation, help, SDK discovery and {count} official templates", flush=True)
+        check_community(cli, sdk / "community/tmp102")
+        for template in ("protected_records", "stepped_io"):
+            project = work / ("Check_" + template)
+            cli("new", project, template)
+            cli("validate", project)
+            if template == "stepped_io":
+                cli("test", project, code="SS512")
+        print("PASS community permission preview, mixed C/Rust templates and board-only refusal", flush=True)
+
+        output = invoke(sys.executable, sdk / "scripts/check-review.py", "--all-services", "--assurance", limit=1800)
         print(output.decode("utf-8", "replace").strip(), flush=True)
         protected = work / "Protected"
         cli("new", protected, "protected_memory")
-        cli("build", protected)
-        cli("verify", protected)
-        p = work / "Timing"
-        cli("new", p, "realtime")
-        for flags in ([], ["--check"]):
-            cli("realtime", p, "--strict", "--require-latency", *flags)
-        print("PASS dry runs, Protected build and verification, Lean proof and evidence replay", flush=True)
+        for command, profile in (("build", "build"), ("test", "simulation")):
+            simulation = command == "test"
+            generated = cli(command, protected)
+            checked = cli("verify", protected, *(["--simulation"] if simulation else []))
+            linked = json.loads(invoke(tools / "ss-verify.exe", protected, profile))
+            check_protected(generated, checked, linked, simulation)
+        print("PASS Protected artifact reports, independent inspection and four simulated faults", flush=True)
+        timing = work / "Timing"
+        cli("new", timing, "realtime")
+        args = ("realtime", timing, "--strict", "--require-latency")
+        result = cli(*args)
+        ensure(result == cli(*args, "--check") and result["scope"] == "CONDITIONAL_MODEL_ONLY"
+               and result["status"] == result["latency"]["status"] == "conditional"
+               and result["hardware_time_status"] == "UNKNOWN", "unexpected conditional timing replay")
+        print("PASS conditional Lean timing replay, hardware bounds remain UNKNOWN", flush=True)
         if desktop:
-            invoke("pwsh", "-NoProfile", "-File", sdk/"scripts/check-studio.ps1",
-                   "-Exe", tools/"SSStudio.exe", "-NativeOnly")
+            invoke("pwsh", "-NoProfile", "-File", sdk / "scripts/check-studio.ps1",
+                   "-Exe", tools / "SSStudio.exe", "-NativeOnly")
             print("PASS WebView2 native self-test", flush=True)
         if extension:
-            invoke("pwsh", "-NoProfile", "-File", sdk/"scripts/check-vscode.ps1")
+            invoke("pwsh", "-NoProfile", "-File", sdk / "scripts/check-vscode.ps1")
             print("PASS isolated VS Code install and host checks", flush=True)
         print("PASS portable Windows SDK", info["git"], flush=True)
 
@@ -78,5 +150,8 @@ if __name__ == "__main__":
     parser.add_argument("--archive", default=kit.DEST, type=Path)
     parser.add_argument("--desktop", action="store_true")
     parser.add_argument("--vscode", action="store_true")
+    parser.add_argument("--records-only", action="store_true", help="skip Windows binaries and compiler checks")
     args = parser.parse_args()
-    smoke(args.archive.resolve(), args.desktop, args.vscode)
+    if args.records_only and (args.desktop or args.vscode):
+        parser.error("--records-only cannot run desktop or VS Code checks")
+    smoke(args.archive.resolve(), args.desktop, args.vscode, args.records_only)

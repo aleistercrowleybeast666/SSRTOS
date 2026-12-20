@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -11,6 +12,8 @@ import tomllib
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 import dependencies
+import kit_layout as layout
+from kit_layout import require
 
 ROOT = dependencies.ROOT
 VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
@@ -22,20 +25,44 @@ STUDIO = ("SSStudio.exe", "WebView2Loader.dll", "Microsoft.Web.WebView2.Core.dll
           "Microsoft.Web.WebView2.WinForms.dll", "WebView2-LICENSE.txt", "WebView2-NOTICE.txt",
           "web/index.html", "web/studio.js", "web/studio.css", "studio.ico", "logo.png")
 VSIX = f"ssrtos-{VERSION}.vsix"
-REQUIRED = {"dist/" + f for f in BINARIES + STUDIO + (VSIX,)} | {
-    "Cargo.toml", "Cargo.lock", "README.md", "scripts/env.ps1", "arch/arm/entry.S",
-    "proof/lakefile.toml", "tests/hardware/runner.py", "examples/minimal/system.toml",
-    "tools/cli/src/main.rs", "docs/TEST_REPORT.md", "docs/DEPENDENCIES.md",
-    "docs/WINDOWS.md", "notices/rust/COPYRIGHT-library.html",
-    "docs/REVIEW.md", "docs/REVIEW.html", "tests/performance/review.py", "scripts/check-review.py",
-    "examples/control_loop/system.toml", "examples/services/system.toml", "scripts/build-boards.py",
-    "docs/EXAMPLE_RESULTS.md", "tests/performance/results/examples.json", "tests/performance/example_report.py",
-}
-
-
-def require(condition, why):
-    if not condition:
-        raise ValueError(why)
+DISTRIBUTION = {"dist/" + f for f in BINARIES + STUDIO + (VSIX,)}
+NOTICE_FILES = {"notices/rust/COPYRIGHT-library.html", "notices/rust/licenses/MIT.txt",
+                "notices/rust/licenses/Apache-2.0.txt"}
+# Baseline entry points. All regular source blobs in the requested Git revision
+# are included and cross-checked below, also for future templates and tests.
+TEMPLATES = {"minimal", "control_loop", "services", "telemetry", "firmware_check", "realtime",
+             "bus", "shell", "stepped_io", "protected_memory", "protected_records"}
+SOURCES = {
+    "Cargo.toml", "Cargo.lock", "README.md", "examples/README.md", "arch/arm/entry.S",
+    "proof/lakefile.toml", "proof/lake-manifest.json", "proof/lean-toolchain",
+    "proof/SSProof.lean", "proof/SSMeter.lean", "proof/SSDma.lean", "proof/SSRealtime.lean",
+    "scripts/env.ps1", "scripts/build-boards.py", "scripts/build-release.ps1", "scripts/kit_layout.py",
+    "scripts/check-release.py", "scripts/release.py", "scripts/check-review.py", "scripts/dependencies.py",
+    "scripts/check-port-sources.py", "scripts/check-studio.ps1", "scripts/check-vscode.ps1",
+    "tools/cli/src/main.rs", "tools/verify/src/main.rs", "tools/profiles/protected-v1.toml",
+    "tools/port/svd.py", "tools/vscode/sdk_docs.py", "tools/vscode/LICENSE.txt", "tools/vscode/test/host.cjs",
+    "tools/frontend/package-lock.json", "docs/dependencies.json", "docs/DEPENDENCIES.md",
+    "docs/API_INDEX.md", "docs/TEST_REPORT.md", "docs/WINDOWS.md", "docs/REVIEW.md", "docs/REVIEW.html", "docs/EXAMPLE_RESULTS.md",
+    "tests/hardware/runner.py", "tests/host/cli_help.py", "tests/host/tmp102.py", "tests/host/tmp102.c",
+    "tests/host/kit.py", "tests/host/all_examples.py", "tests/assurance/requirements-win.lock",
+    "tests/assurance/requirements.txt", "tests/assurance/results/examples.json", "tests/performance/review.py",
+    "tests/performance/results/examples.json", "tests/performance/example_report.py",
+    "tests/acceptance/README.md", "tests/acceptance/replay.py", "tests/acceptance/history.py",
+    "tests/acceptance/ledger.json", "tests/assurance/results/index.json",
+    "tests/hardware/stand/lock_recovery/system.toml", "tests/hardware/stand/quota/system.toml",
+    "tests/hardware/accept.py", "tests/hardware/guard.py", "tests/hardware/prepare.py",
+    "tests/hardware/rollover.py", "tests/hardware/swd.py",
+    "tests/acceptance/meter_model.py", "tests/acceptance/dma_model.py", "tests/acceptance/dma_model.rs",
+    "tests/acceptance/dma_glue.py", "examples/protected_records/records.h", "examples/protected_records/candidate.rs",
+    "examples/stepped_io/console.rs", "examples/stepped_io/flash.c",
+    "community/tmp102/README.md", "community/tmp102/system.toml", "community/tmp102/hardware.toml",
+    "community/tmp102/sensor.c", "community/tmp102/drivers/tmp102/driver.toml",
+    "community/tmp102/drivers/tmp102/tmp102.c", "community/tmp102/drivers/tmp102/tmp102.h",
+} | {f"examples/{template}/{file}.toml" for template in TEMPLATES for file in ("system", "hardware")} \
+  | {f"scripts/port_static/{module}.py" for module in ("__init__", "abi", "cross", "source", "timer", "types")} \
+  | {f"sdk/schema/{schema}.schema.json" for schema in ("driver", "hardware", "system")}
+REQUIRED = SOURCES | DISTRIBUTION | NOTICE_FILES
+MAX_KIT, MAX_MEMBER = 256 * 2**20, 64 * 2**20
 
 
 def digest(data):
@@ -46,7 +73,7 @@ def validate_name(name):
     require(name and name == PurePosixPath(name).as_posix() and not name.startswith("/")
             and not re.search(r'[\\:*?"<>|\x00-\x1f]', name), f"invalid kit path {name!r}")
     for part in name.split("/"):
-        require(part not in ("", ".", "..", ".git", ".ss", "node_modules", "__pycache__")
+        require(part.casefold() not in ("", ".", "..", ".git", ".ss", "node_modules", "__pycache__")
                 and not part.endswith((" ", "."))
                 and not re.fullmatch(r"(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..*)?", part),
                 f"unsupported kit path {name!r}")
@@ -56,29 +83,57 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
+def source_snapshot(revision):
+    # Check Git object modes and sizes before materialising any blob. Never
+    # turn a symlink, submodule, ignored scratch tree or agent notes into SDK files.
+    names = set()
+    total = 0
+    for entry in git("ls-tree", "-rlz", "--full-tree", revision).split(b"\0"):
+        if not entry:
+            continue
+        meta, raw = entry.split(b"\t", 1)
+        mode, kind, _, size = meta.split()
+        name = raw.decode("utf-8")
+        validate_name(name)
+        require(kind == b"blob" and mode in (b"100644", b"100755"), "not a source file " + name)
+        total += int(size)
+        require(int(size) <= MAX_MEMBER and total <= MAX_KIT, "source snapshot too large")
+        if name != "AGENTS.md":
+            layout.source_name(name)
+            names.add(name)
+    require(SOURCES <= names, "missing SDK sources " + str(sorted(SOURCES - names)))
+    with ZipFile(BytesIO(git("archive", "--format=zip", revision))) as src:
+        files = {entry.filename: src.read(entry) for entry in src.infolist()
+                 if not entry.is_dir() and entry.filename != "AGENTS.md"}
+    require(names == files.keys() and len({n.casefold() for n in names}) == len(names),
+            "Git archive differs from SDK sources")
+    for name, data in files.items():
+        layout.public_data(name, data)
+    return files
+
+
 def source_files():
     require(not git("status", "--porcelain", "--untracked-files=all"),
             "build a kit only from a committed source snapshot")
     revision = git("rev-parse", "HEAD").decode().strip()
-    archive = git("archive", "--format=zip", revision)
-    with ZipFile(BytesIO(archive)) as src:
-        files = {i.filename: src.read(i) for i in src.infolist() if not i.is_dir()}
-    require(all(not name.startswith(("target/", "dist/")) for name in files), "unexpected tracked build directory")
-    return revision, files
+    return revision, source_snapshot(revision)
 
 
 def binary_files():
-    files = {"dist/" + exe: (ROOT / "target/release" / exe).read_bytes() for exe in BINARIES}
+    def read(folder, name):
+        path = ROOT / folder / name
+        require(path.resolve() == path and path.stat().st_size <= MAX_MEMBER,
+                "redirected or oversized output " + name)
+        data = path.read_bytes()
+        if name.endswith(".exe"):
+            cargo = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
+            layout.check_build_paths(name, data, ROOT, cargo)
+        return data
+
+    files = {"dist/" + exe: read("target/release", exe) for exe in BINARIES}
     for name in STUDIO:
-        files["dist/" + name] = (ROOT / "tools/studio/out" / name).read_bytes()
-    vsix = (ROOT / "dist" / VSIX).read_bytes()
-    with ZipFile(BytesIO(vsix)) as archive:
-        package = json.loads(archive.read("extension/package.json"))
-        require(package["version"] == VERSION, "VSIX and SDK versions differ")
-        for name in ("web/index.html", "web/studio.css", "web/studio.js"):
-            require(archive.read("extension/out/" + name) == files["dist/" + name],
-                    f"VSIX and SSStudio do not share {name}")
-    files["dist/" + VSIX] = vsix
+        files["dist/" + name] = read("tools/studio/out", name)
+    files["dist/" + VSIX] = read("dist", VSIX)
     return files
 
 
@@ -118,6 +173,52 @@ def write_zip(path, base, files):
             archive.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
 
 
+def check_contents(info, names, read):
+    require(info["schema"] == 1 and info["version"] == VERSION
+            and re.fullmatch(r"[0-9a-f]{40}", info["git"])
+            and info["host"] == "windows-x64" and info["role"] == "engineering"
+            and info["modes"] == ["Standard", "Protected"], "incorrect manifest identity")
+    require(names == info["files"].keys() and REQUIRED <= names, "incomplete kit")
+    require(len({name.casefold() for name in names | {MANIFEST}}) == len(names) + 1,
+            "case-insensitive collision")
+    for name in names:
+        validate_name(name)
+        if name not in DISTRIBUTION and not name.startswith("notices/"):
+            layout.source_name(name)
+        content = read(name)
+        require(info["files"][name] == dict(sha256=digest(content), bytes=len(content)),
+                "changed kit file " + name)
+        if name != "dist/" + VSIX:
+            layout.public_data(name, content)
+        if name.endswith(".exe") or name == "dist/WebView2Loader.dll":
+            layout.windows_x64(name, content)
+        if name.startswith("notices/") or name.startswith("dist/"):
+            require(content, "empty kit asset " + name)
+    layout.notice_sources(names, read)
+    layout.extension(read("dist/" + VSIX), VERSION, read)
+
+
+def check_installed(root):
+    # Re-check only the files owned by the kit. Owner-created projects and
+    # generated outputs are outside manifest scope. No Git or SDK binary needed.
+    root = root.resolve()
+    total = 0
+
+    def read(name):
+        path = root / name
+        require(path.resolve() == path and path.stat().st_size <= MAX_MEMBER,
+                "redirected or oversized installed file " + name)
+        return path.read_bytes()
+
+    info = json.loads(read(MANIFEST))
+    for name in info["files"]:
+        validate_name(name)
+        total += (root / name).stat().st_size
+        require(total <= MAX_KIT, "kit exceeds expected size")
+    check_contents(info, set(info["files"]), read)
+    return info
+
+
 def verify(path, *, expected=None, unpack=None):
     if expected is not None:
         require(digest(path.read_bytes()) == expected, "archive digest mismatch")
@@ -131,22 +232,13 @@ def verify(path, *, expected=None, unpack=None):
                     "unexpected archive root or entry type")
             name = name[len(BASENAME)+1:]
             total += entry.file_size
-            require(total <= 256 * 2**20 and entry.file_size <= 64 * 2**20,
+            require(total <= MAX_KIT and entry.file_size <= MAX_MEMBER,
                     "kit exceeds expected size")
             require(name not in entries, "duplicate archive member")
             entries[name] = entry
-        require(len({s.casefold() for s in entries}) == len(entries), "case-insensitive collision")
         require(MANIFEST in entries, "missing kit manifest")
         info = json.loads(kit.read(entries.pop(MANIFEST)))
-        require(info["schema"] == 1 and info["version"] == VERSION
-                and re.fullmatch(r"[0-9a-f]{40}", info["git"])
-                and info["host"] == "windows-x64" and info["role"] == "engineering"
-                and info["modes"] == ["Standard","Protected"], "incorrect manifest identity")
-        require(entries.keys() == info["files"].keys() and REQUIRED <= entries.keys(), "incomplete kit")
-        for name, entry in entries.items():
-            content = kit.read(entry)
-            require(info["files"][name] == dict(sha256=digest(content), bytes=len(content)),
-                    "changed kit file " + name)
+        check_contents(info, set(entries), lambda name: kit.read(entries[name]))
         if unpack:
             target = Path(unpack)
             # Use a fresh directory. Never overlay a previous SDK or project.
@@ -186,8 +278,19 @@ def checksum_for(path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--check", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify local ZIP and SHA-256")
+    mode.add_argument("--check-installed", action="store_true", help="check files against this unpacked SDK manifest")
+    mode.add_argument("--check-sources", action="store_true", help="preflight clean Git sources without building")
     args = parser.parse_args()
+    if args.check_sources:
+        revision, files = source_files()
+        print(f"PASS {len(files)} SDK source files, revision {revision}")
+        raise SystemExit(0)
+    if args.check_installed:
+        info = check_installed(ROOT)
+        print(f"PASS {len(info['files'])} installed SDK files, revision {info['git']}")
+        raise SystemExit(0)
     if args.check:
         checksum = checksum_for(DEST)
         info = verify(DEST, expected=checksum)
