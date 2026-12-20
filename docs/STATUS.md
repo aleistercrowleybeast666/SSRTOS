@@ -736,3 +736,7 @@ F407、G474、H743 经 b814d41 持锁复测全部通过，第 4 帧等待分别�
 ## R1-E1 · 增加实板证据重放、变异检查和独立历史复核
 
 首批 17 个文件保留 72 次通过与 6 次失败。python tests/host/checkpoint_replay.py 的 32+4 个拒绝对照和 python scripts/check-review.py --records-only --history 均通过。A26 的 185 份结果按原摘要核对，295 个引用文件、49 项检查与 13 个否定对照在原 Git 快照 6c06dda 运行。历史结论不转移到当前代码。重放与试验状态分栏报告。见 tests/acceptance/README.md。
+
+## R1-D7 · 复测 Standard 三板各九项并区分仿真编译参数
+
+80653ae 下 boot、core、dma、adc、timer、realtime、jobs、compact 和 latency 均通过。tests/acceptance/checkpoints/D7.json 保存 27 项独立结果。Standard 开启预算或周期时必须是 SysTick 采样，不能误标硬触发，未配置时无计费。重放加入三项反例。另修复 C3 对带设备的 QEMU 构建漏计 ss_simulation 标记，C shell 和 rust_console 两个示例已在 QEMU 执行并独立 verify。实板编译参数保持原值。分步串口、I²C、SPI、ADC 三板与 M3 适配场景交叉构建、SS447 的五个改动反例及 TMP102 主机和目标链接检查通过。

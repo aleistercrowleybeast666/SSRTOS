@@ -131,7 +131,13 @@ def check_image(p, record, hw, system):
                 and timer["unit_counts"] == expected
                 and timer["proven_stop_bound"] is None, "wrong hardware budget contract")
     else:
-        require(image["timer"] is None, "unexpected time guarantee")
+        timed = system["kernel"].get("frame_ticks", 0) or any(
+            a.get("budget_ticks", 0) or any(t.get(k, 0) for t in a["threads"]
+                                           for k in ("period_ticks", "deadline_ticks", "budget_ticks"))
+            for a in system["apps"])
+        expected = dict(source="SysTick", billing="tick sampling", hardware_status="N/A",
+                        forced_compare_vector=False, proven_stop_bound=None) if timed else None
+        require(image["timer"] == expected, "incorrect Standard timing declaration")
 
 
 def check_standard(board, case, o, image):

@@ -56,6 +56,10 @@ def main():
          # Even a part reporting 512 KiB cannot exceed the RC rating.
          lambda r, p, o: p["segments"].append(["0x8040000", 8]),
          lambda r, p, o: o["delta"].update(ticks=1))
+    test("D7", "g474rc-jobs",
+         lambda r, p, o: r["image"].update(timer=None),
+         lambda r, p, o: r["image"]["timer"].update(forced_compare_vector=True),
+         lambda r, p, o: r["image"]["timer"].update(proven_stop_bound=0))
     test("D4", "h743zi-dma",
          lambda r, p, o: o.update(checked_cache_lines=0),
          lambda r, p, o: o.update(timeout_then_completion=False),

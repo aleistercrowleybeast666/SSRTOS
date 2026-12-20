@@ -70,15 +70,20 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         .collect())
 }
 
-fn check_flags(command: &[String], expected: &[String]) -> Fallible<()> {
+fn check_flags(command: &[String], expected: &[String], sim: bool) -> Fallible<()> {
     let flags: Vec<_> = command
         .windows(2)
         .filter(|pair| pair[0] == "--cfg")
-        .map(|pair| &pair[1])
+        .map(|pair| pair[1].as_str())
         .collect();
+    // The common rustc invocation appends this marker after all feature flags.
+    let expected = expected
+        .iter()
+        .map(String::as_str)
+        .chain(sim.then_some("ss_simulation"));
     if command.iter().any(|s| s.starts_with("--cfg="))
         || command.last().is_some_and(|s| s == "--cfg")
-        || !flags.into_iter().eq(expected.iter())
+        || !flags.into_iter().eq(expected)
     {
         return Err(
             "SS447 platform feature selection differs from the configured device set".into(),
@@ -98,7 +103,7 @@ pub(crate) fn audit(p: &Project, sim: bool, commands: &[Vec<String>]) -> Fallibl
         return Err("SS447 missing, duplicate or unexpected platform compilation".into());
     }
     if let Some(c) = row {
-        check_flags(c, &features(p)?)?;
+        check_flags(c, &features(p)?, sim)?;
     }
     Ok(())
 }
@@ -114,13 +119,20 @@ mod tests {
         let flag = "feature=\"fixed-ip\"".to_string();
         let command = vec!["rustc".into(), "--cfg".into(), flag.clone()];
         let expected = [flag];
-        check_flags(&command, &expected).unwrap();
+        check_flags(&command, &expected, false).unwrap();
+        assert!(check_flags(&command, &expected, true).is_err());
+        let mut simulation = command.clone();
+        simulation.extend(["--cfg".into(), "ss_simulation".into()]);
+        check_flags(&simulation, &expected, true).unwrap();
+        assert!(check_flags(&simulation, &expected, false).is_err());
+        simulation.extend(["--cfg".into(), "ss_simulation".into()]);
+        assert!(check_flags(&simulation, &expected, true).is_err());
         for extra in ["--cfg", "--cfg=feature=\"ip-uart\""] {
             let mut bad = command.clone();
             bad.push(extra.into());
-            assert!(check_flags(&bad, &expected).is_err());
+            assert!(check_flags(&bad, &expected, false).is_err());
         }
-        assert!(check_flags(&[], &expected).is_err());
-        assert!(check_flags(&[command.clone(), command].concat(), &expected).is_err());
+        assert!(check_flags(&[], &expected, false).is_err());
+        assert!(check_flags(&[command.clone(), command].concat(), &expected, false).is_err());
     }
 }
