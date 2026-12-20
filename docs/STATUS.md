@@ -696,3 +696,7 @@ tests/acceptance/checkpoints/C2.json 对应 7327e28 的五类夹具，各三板�
 ## R1-D2 · 验证 DMA 回执权限并加入在途故障和跨代清理夹具
 
 取回 UART DMA 结果之前再次检查 write + dma 授权，包括空闲和传输中。未授权时固定拒绝，旧回执不会被取走。Standard / Protected 共用。ss-driver 全功能 26 项、Clippy 严格检查、三板 Protected 编译、tests/host/bench.py（含新增 32 组回执与计数反例）通过。dma_recovery 仅使用 USART2 内部通道，不复用引脚，独立测试暂停、在途 UDF、在途重启、未消费回执时停止、持续交替完成与超时。实板结果另记。
+
+## R1-D2a · 保留 H743 重启后第一次短 DMA 回执失败并拆分诊断
+
+44e9cd1 的 F407 观察 241→272 轮，成功 116→132，超时 115→130，拒绝 241→272。H743 第 8 轮 FAIL，报告 0x80000002。再次读回命中完全相同的 ELF 与失败字，现场见 tests/acceptance/checkpoints/D2a.json。此代码只定位到通知或状态不符，不能判定具体原因。夹具改为分别记录通知、预期与实际结果，判据不变。

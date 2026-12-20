@@ -1,0 +1,244 @@
+{
+  "after_error_h743zi": {
+    "DMA1_S0CR": "00000440",
+    "DMA1_S0NDTR": 0,
+    "DMAMUX_C0CR": 44,
+    "USART2_BRR": "00003415",
+    "USART2_CR1": "0000000d",
+    "USART2_ISR": "006200e2"
+  },
+  "revision": "44e9cd1",
+  "runs": {
+    "f407ve-dma_recovery": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 100722,
+        "ram": 50536,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "pulse": 31,
+          "rounds": 31,
+          "ticks": 1240
+        },
+        "elf": "6902ed67b90cbf20ed457461f8d6ded3389cc3392460cd603ded487593797fe6",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "application": "worker",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134341834,
+            "sp": 537001928,
+            "status": 65536,
+            "thread": 0,
+            "tick": 202
+          }
+        ],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 2.5,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "monitored": "UART DMA during pause, UDF, restart, stop and timeout reuse",
+        "observed_utc": "2026-12-20T17:13:20Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "busy": 2,
+            "cleaned": 3,
+            "denied": 241,
+            "fresh": 4,
+            "generation": 4,
+            "held": 1,
+            "paused": 2,
+            "pulse": 230,
+            "resumed": 2,
+            "rounds": 241,
+            "success": 116,
+            "ticks": 9620,
+            "timeouts": 115
+          },
+          {
+            "busy": 2,
+            "cleaned": 3,
+            "denied": 272,
+            "fresh": 4,
+            "generation": 4,
+            "held": 1,
+            "paused": 2,
+            "pulse": 261,
+            "resumed": 2,
+            "rounds": 272,
+            "success": 132,
+            "ticks": 10860,
+            "timeouts": 130
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20018000",
+        "systick_load": 31999,
+        "test": "bench_dma_recovery",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "2fa589af91fc43e11ddd3b3310c102e51bd4418363f69cbd7bbfaf383448f6d5",
+        "cpuid": "410fc241",
+        "elf": "6902ed67b90cbf20ed457461f8d6ded3389cc3392460cd603ded487593797fe6",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": 137,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T17:12:51Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            96750
+          ],
+          [
+            "0x80179f0",
+            1064
+          ],
+          [
+            "0x801c000",
+            1668
+          ],
+          [
+            "0x801e000",
+            1268
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "source": {
+        "commands": "c3e7143723826460dda0179430265ba04cfb97719f32d48b38ed22aafdceac43",
+        "inputs": "54b1d366325ce137eb6ed294c40aebe25d7706960e036f8f181fe4de99e9af70",
+        "kernel": "e8efd176f460a6e0a1f3fbc7927555c5ba1260c8cce2f7d0f6c1c0eb8272ae8d",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "h743zi-dma_recovery": {
+      "observation": {
+        "elf": "e34de7aa83590bf311d2f0b4b7d757cd96b17b8868568e93234b97ffa66ac56c",
+        "info": {
+          "ccr": "0x40200",
+          "cfsr": 0,
+          "halted_before_sampling": false,
+          "halted_for_snapshots": false,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 127999,
+          "vtor": "0x8000000"
+        },
+        "model": "STM32H743ZIT6",
+        "reads": [
+          8,
+          8
+        ],
+        "result": "FAIL",
+        "status_address": "0x24078000",
+        "words": [
+          1397965881,
+          1,
+          2147483650,
+          7,
+          260,
+          1,
+          9,
+          0,
+          6,
+          0,
+          0,
+          1,
+          201,
+          134341834,
+          604504008,
+          65536,
+          0,
+          4294967293,
+          2,
+          2,
+          1,
+          2,
+          1,
+          2,
+          1,
+          1,
+          0,
+          0,
+          8,
+          0
+        ]
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+        "cpuid": "411fc271",
+        "elf": "e34de7aa83590bf311d2f0b4b7d757cd96b17b8868568e93234b97ffa66ac56c",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 137,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T17:11:59Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            105370
+          ],
+          [
+            "0x8019ba0",
+            1072
+          ],
+          [
+            "0x801c000",
+            1668
+          ],
+          [
+            "0x801e000",
+            1268
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      }
+    }
+  },
+  "scope": "F407 successful lifecycle run, H743 failed round 8 after UDF/restart, same ELF and frozen failure report read back. No claim about error source until receipt is split into status and notice."
+}

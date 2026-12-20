@@ -35,10 +35,14 @@ static void Dma_CheckClean(void)
 
 static void Dma_Collect(SsResult status)
 {
-    if (ss_comm_notify_take_try() != SS_DRIVER_DMA_DONE ||
-        ss_driver_uart_completion_try(SS_DEVICE_USART2) != status)
+    const uint32_t notice = ss_comm_notify_take_try();
+    const SsResult result = ss_driver_uart_completion_try(SS_DEVICE_USART2);
+    if (notice != SS_DRIVER_DMA_DONE || result != status)
     {
-        Worker_Fail(2u);
+        /* Keep both observations even if the notification was lost. */
+        const uint32_t flags = (notice == SS_DRIVER_DMA_DONE) ? 1u : (notice == 0u ? 0u : 2u);
+        Worker_Fail(UINT32_C(0x02000000) | (flags << 16u) |
+                    ((0u - (uint32_t)status) << 8u) | (0u - (uint32_t)result));
     }
     Dma_CheckClean();
 }
