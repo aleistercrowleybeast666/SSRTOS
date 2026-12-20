@@ -33,6 +33,14 @@ ss verify D:\Projects\Demo --simulation
 - 开发工具、探针、板卡和外部库均有各自的使用条件。见[上游清单](DEPENDENCIES.md)和工具包内的 `notices`。工程包不代替工具链安装，运行已打包界面不需要前端开发用的 Node 模块。
 - 这是 V0.1 工程开发版。请先核对硬件接线和负载。不得把历史实板样本作为当前工程的硬实时保证。正式 Protected 构建仍被拒绝。
 
+## 导出三款 STM32 的工程与目标镜像
+
+使用 SDK 根目录下的 `python scripts/build-boards.py`。对 STM32F407VET6、STM32G474RCT6、STM32H743ZIT6 分别创建 `minimal`、`control_loop` 与 `services`。九个工程都在临时目录独立构建、仿真和复核，再输出 `dist/SSRTOS-0.1.0-boards.zip` 及其 SHA-256 文件。脚本没有烧录或探针步骤。
+
+解压后在 SSStudio 打开对应的芯片与工程子目录。模板均使用内部时钟和 128 KiB Flash 布局，未配置输出引脚。闭环工程保留 SSJ1，便于对照[实板测量](CONTROL_LOOP.md)。`prebuilt` 中为目标 ELF、HEX、BIN 和只读参考报告。工程的正常构建和验证使用 `.ss` 目录，不会改写参考文件。
+
+固件属于开发测试用途。只有在板型、接线、隔离条件和固件覆盖范围都确认后才适合上板。无外设输出的示例也会改变整机原来运行的程序。包内全套工程的仿真结果不可外推为九份固件均已上板。
+
 ## 从本地 Git 源码构建
 
 在已提交源码的干净工作区准备 Rust 文档组件、Cargo 包缓存和界面工具。使用以下命令测试桌面和 VS Code 宿主。

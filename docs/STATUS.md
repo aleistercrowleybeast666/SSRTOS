@@ -498,3 +498,7 @@ REVIEW.html 提供 39 组资源构成、两块 M4 各 32 轮闭环的三个实�
 ## R4 · 缩短 Standard 开发版的日常复查
 
 `python scripts/check-review.py` 在临时目录创建 minimal、control_loop、services，逐一交叉构建、仿真和独立校验。`--all-services` 追加内存回环与候选固件检查。本机本次实测分别 37.6 秒和 86.3 秒。`--records-only` 无需固件工具链。三个入口均已执行，CLI 的探针步骤只生成计划。另通过 168 项 Rust 工作区测试和 16 个时序场景、203 条 Lean 定理回放。旧版隔离回归在时间分区仿真遇到一次 SS430，保留拒绝。当前版 F407 仿真重跑 1,024 行与 83 个负例通过，三平台记录见[调度验证](DISPATCH.md)。
+
+## R5 · 按三款实板型号导出九个 Standard 工程
+
+`python scripts/build-boards.py` 输出含双配置、C 源码、目标 ELF / HEX / BIN 和报告的本地包。三款芯片各三个工程均完成构建及仿真，独立检查镜像字节和装载地址。用中文和空格路径重开九份工程，核对 79 个文件的摘要。F407VE、G474RC 两个带 SSJ1 的控制工程与实测存档的 ELF、HEX、BIN 完全相同。H743 本轮保持独立长时观察，未为这个包重新烧录。
