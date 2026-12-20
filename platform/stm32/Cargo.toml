@@ -3,6 +3,8 @@ name = "ss-stm32"
 version.workspace = true
 edition.workspace = true
 [features]
+stepped-bus = []
+uart-rx = []
 timer-control = []
 sd-read = []
 usb-fs = []

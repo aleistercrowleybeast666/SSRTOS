@@ -1,0 +1,219 @@
+use super::*;
+
+const OP: Transfer = Transfer {
+    bus: Bus::I2c,
+    owner: 1,
+    thread: 2,
+    device: 0,
+    endpoint: 0x48,
+    receive: 2,
+    timeout: 5,
+};
+const GRANT: Capability = Capability {
+    owner: 1,
+    device: 0,
+    first: 0x48,
+    last: 0x49,
+    rights: READ | WRITE,
+    exclusive: true,
+};
+
+#[derive(Default)]
+struct Mock {
+    starts: u8,
+    steps: u8,
+    aborts: u8,
+    stuck: bool,
+    fail_start: bool,
+    fail_step: bool,
+}
+
+impl Port for Mock {
+    fn start(&mut self, _: Transfer, _: &[u8]) -> Ss {
+        self.starts += 1;
+        self.steps = 0;
+        if self.fail_start {
+            Err(SsResult::Busy)
+        } else {
+            Ok(())
+        }
+    }
+    fn step(&mut self) -> Ss<Option<&[u8]>> {
+        self.steps += 1;
+        if self.fail_step {
+            Err(SsResult::Io)
+        } else if self.steps == 1 {
+            Ok(None)
+        } else {
+            Ok(Some(&[7, 9]))
+        }
+    }
+    fn abort(&mut self) -> Ss {
+        self.aborts += 1;
+        if self.stuck {
+            Err(SsResult::Fault)
+        } else {
+            Ok(())
+        }
+    }
+}
+
+fn submit(s: &mut Service<Mock>, m: &mut Manager<1>, now: u32) -> Transaction {
+    Transaction {
+        owner: OP.owner,
+        device: OP.device,
+        thread: OP.thread,
+        generation: s.start(m, &[GRANT], OP, &[2, 1], now).unwrap(),
+    }
+}
+
+#[test]
+fn direction_and_endpoint_checks_precede_any_peripheral_activity() {
+    let mut s = Service::new(Mock::default(), 10);
+    let mut m = Manager::<1>::new();
+    for op in [
+        Transfer { receive: 65, ..OP },
+        Transfer {
+            endpoint: 0x78,
+            ..OP
+        },
+        Transfer { endpoint: 7, ..OP },
+        Transfer { timeout: 0, ..OP },
+        Transfer { timeout: 11, ..OP },
+        Transfer {
+            bus: Bus::Spi,
+            ..OP
+        },
+    ] {
+        assert_eq!(
+            s.start(&mut m, &[GRANT], op, &[0, 1], 0),
+            Err(SsResult::Invalid)
+        );
+    }
+    assert_eq!(
+        s.start(&mut m, &[GRANT], OP, &[0; 65], 0),
+        Err(SsResult::Invalid)
+    );
+    let read = Capability {
+        rights: READ,
+        ..GRANT
+    };
+    let write = Capability {
+        rights: WRITE,
+        ..GRANT
+    };
+    for grant in [
+        read,
+        write,
+        Capability {
+            first: 0x49,
+            ..GRANT
+        },
+        Capability { owner: 0, ..GRANT },
+    ] {
+        assert_eq!(
+            s.start(&mut m, &[grant], OP, &[1], 0),
+            Err(SsResult::Denied)
+        );
+    }
+    assert_eq!(s.port.starts, 0);
+    let old = submit(&mut s, &mut m, 0);
+    assert_eq!(s.start(&mut m, &[read], OP, &[0], 0), Err(SsResult::Denied));
+    assert_eq!(s.start(&mut m, &[GRANT], OP, &[0], 0), Err(SsResult::Busy));
+    s.cancel(&mut m, old).unwrap();
+    assert!(s.start(&mut m, &[read], OP, &[], 0).is_ok());
+    s.revoke(&mut m, 1, None).unwrap();
+    assert!(s
+        .start(&mut m, &[write], Transfer { receive: 0, ..OP }, &[0; 64], 0)
+        .is_ok());
+}
+
+#[test]
+fn stale_or_foreign_tickets_cannot_drive_or_cancel_a_transfer() {
+    let mut s = Service::new(Mock::default(), 5);
+    let mut m = Manager::<1>::new();
+    let first = submit(&mut s, &mut m, 1);
+    for invalid in [
+        Transaction { owner: 0, ..first },
+        Transaction { thread: 1, ..first },
+        Transaction { device: 1, ..first },
+        Transaction {
+            generation: 0,
+            ..first
+        },
+    ] {
+        assert_eq!(
+            s.poll(&mut m, invalid, 2, |_| panic!()),
+            Err(SsResult::Stale)
+        );
+        assert_eq!(s.cancel(&mut m, invalid), Err(SsResult::Stale));
+    }
+    assert_eq!((s.port.steps, s.port.aborts), (0, 0));
+    assert_eq!(
+        s.poll(&mut m, first, 2, |_| panic!()),
+        Err(SsResult::WouldBlock)
+    );
+    s.poll(&mut m, first, 3, |r| assert_eq!(r, [7, 9])).unwrap();
+    assert_eq!(s.poll(&mut m, first, 3, |_| panic!()), Err(SsResult::Stale));
+    let new = submit(&mut s, &mut m, 4);
+    assert_ne!(first, new);
+    assert_eq!(s.cancel(&mut m, first), Err(SsResult::Stale));
+    s.revoke(&mut m, 1, Some(0)).unwrap();
+    assert!(m.active(1));
+    s.revoke(&mut m, 1, Some(2)).unwrap();
+    assert_eq!(s.port.aborts, 1);
+    assert!(!m.active(1));
+}
+
+#[test]
+fn abandoned_transfer_expires_across_wrap_and_reports_once() {
+    let mut s = Service::new(Mock::default(), 5);
+    let mut m = Manager::<1>::new();
+    let first = submit(&mut s, &mut m, u32::MAX - 2);
+    s.tick(&mut m, 1);
+    assert!(m.active(1));
+    s.tick(&mut m, 2);
+    assert!(!m.active(1));
+    assert!(s.pending(1, None));
+    let next = submit(&mut s, &mut m, 3);
+    assert_eq!(
+        s.poll(&mut m, first, 4, |_| panic!()),
+        Err(SsResult::Timeout)
+    );
+    assert_eq!(s.cancel(&mut m, first), Err(SsResult::Stale));
+    assert_eq!(
+        s.poll(&mut m, next, 8, |_| panic!()),
+        Err(SsResult::Timeout)
+    );
+    assert_eq!(s.port.aborts, 2);
+    assert!(!s.pending(1, None));
+    let third = submit(&mut s, &mut m, 9);
+    s.tick(&mut m, 14);
+    s.revoke(&mut m, 1, None).unwrap();
+    assert!(!s.pending(1, None));
+    assert_eq!(s.cancel(&mut m, third), Err(SsResult::Stale));
+}
+
+#[test]
+fn dirty_stop_retains_ownership_and_failed_starts_never_advance_hardware() {
+    let mut s = Service::new(Mock::default(), 5);
+    let mut m = Manager::<1>::new();
+    s.port.fail_start = true;
+    assert_eq!(s.start(&mut m, &[GRANT], OP, &[2], 0), Err(SsResult::Busy));
+    assert!(!m.active(1));
+    s.port.fail_start = false;
+    s.port.fail_step = true;
+    let t = submit(&mut s, &mut m, 0);
+    assert_eq!(s.poll(&mut m, t, 1, |_| panic!()), Err(SsResult::Io));
+    assert!(!s.pending(1, None));
+    s.port.stuck = true;
+    let t = submit(&mut s, &mut m, 2);
+    s.tick(&mut m, 7);
+    assert!(m.active(1));
+    assert_eq!(s.poll(&mut m, t, 8, |_| panic!()), Err(SsResult::Fault));
+    assert_eq!(s.revoke(&mut m, 1, None), Err(SsResult::Busy));
+    assert!(s.pending(1, None));
+    s.port.stuck = false;
+    s.revoke(&mut m, 1, None).unwrap();
+    assert!(!m.active(1));
+}

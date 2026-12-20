@@ -1,8 +1,10 @@
 //! Device arbitration independent of the peripheral register layout.
 #![no_std]
 #![forbid(unsafe_code)]
+pub mod bus;
 pub mod dma;
 pub mod sector;
+pub mod uart;
 use ss_core::{Id, Ss, SsResult, Tick, Timeout, MAX_INTERVAL};
 use ss_kernel::protection::{Capability, DMA, READ, WRITE};
 
@@ -193,9 +195,22 @@ impl<const N: usize> Manager<N> {
             return Err(SsResult::Invalid);
         }
         authorize(grants, owner, r)?;
+        self.reserve(owner, thread, r.device, now, timeout)
+    }
+
+    // Callers authorize the complete operation before testing occupancy.
+    fn reserve(
+        &mut self,
+        owner: Id,
+        thread: u8,
+        device: Id,
+        now: Tick,
+        timeout: Tick,
+    ) -> Ss<Transaction> {
+        let until = Timeout::after(now, timeout)?;
         let slot = self
             .slots
-            .get_mut(r.device as usize)
+            .get_mut(device as usize)
             .ok_or(SsResult::Invalid)?;
         if !matches!(slot.state, State::Idle) {
             return Err(SsResult::Busy);
@@ -203,11 +218,11 @@ impl<const N: usize> Manager<N> {
         slot.generation = slot.generation.checked_add(1).ok_or(SsResult::Exhausted)?;
         let token = Transaction {
             owner,
-            device: r.device,
+            device,
             generation: slot.generation,
             thread,
         };
-        slot.state = State::InFlight(token, Timeout::after(now, timeout)?);
+        slot.state = State::InFlight(token, until);
         Ok(token)
     }
     fn live(&self, t: Transaction) -> bool {

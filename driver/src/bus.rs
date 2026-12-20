@@ -1,0 +1,197 @@
+//! A staged, poll-driven SPI/I2C transaction. One service per physical bus.
+//! All methods are serialized by the caller, including lifecycle and expiry.
+use super::{Capability, Id, Manager, Ss, SsResult, Tick, Transaction, READ, WRITE};
+
+pub const CAPACITY: usize = 64;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Bus {
+    Spi,
+    I2c,
+}
+
+#[derive(Clone, Copy)]
+pub struct Transfer {
+    pub bus: Bus,
+    pub owner: Id,
+    pub thread: u8,
+    pub device: Id,
+    pub endpoint: u32,
+    pub receive: usize,
+    pub timeout: Tick,
+}
+
+impl Transfer {
+    fn authorize(&self, grants: &[Capability], tx: usize, maximum: Tick) -> Ss {
+        if self.timeout == 0
+            || self.timeout > maximum.min(super::MAX_INTERVAL)
+            || tx > CAPACITY
+            || self.receive > CAPACITY
+        {
+            return Err(SsResult::Invalid);
+        }
+        let rights = match self.bus {
+            Bus::Spi if self.endpoint == 0 && tx > 0 && tx == self.receive => READ | WRITE,
+            Bus::I2c if (8..=119).contains(&self.endpoint) && tx + self.receive > 0 => {
+                let read = if self.receive > 0 { READ } else { 0 };
+                read | if tx > 0 { WRITE } else { 0 }
+            }
+            _ => return Err(SsResult::Invalid),
+        };
+        grants
+            .iter()
+            .any(|g| {
+                g.check(
+                    self.owner,
+                    self.device,
+                    rights,
+                    self.endpoint,
+                    self.endpoint,
+                )
+                .is_ok()
+            })
+            .then_some(())
+            .ok_or(SsResult::Denied)
+    }
+}
+
+/// A rejected start must not initiate any transfer. The port must copy
+/// the request synchronously and return only its own completed data.
+/// Abort succeeds only after the local controller has relinquished the bus.
+pub trait Port {
+    fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss;
+    fn step(&mut self) -> Ss<Option<&[u8]>>;
+    fn abort(&mut self) -> Ss;
+}
+
+pub struct Service<P> {
+    port: P,
+    active: Option<Transaction>,
+    expired: Option<Transaction>,
+    maximum: Tick,
+    expected: usize,
+}
+
+fn matches(ticket: Transaction, owner: Id, thread: Option<u8>) -> bool {
+    ticket.owner == owner && thread.is_none_or(|id| ticket.thread == id)
+}
+
+impl<P: Port> Service<P> {
+    pub const fn new(port: P, maximum: Tick) -> Self {
+        Self {
+            port,
+            active: None,
+            expired: None,
+            maximum,
+            expected: 0,
+        }
+    }
+
+    pub fn start<const N: usize>(
+        &mut self,
+        manager: &mut Manager<N>,
+        grants: &[Capability],
+        op: Transfer,
+        bytes: &[u8],
+        now: Tick,
+    ) -> Ss<u32> {
+        op.authorize(grants, bytes.len(), self.maximum)?;
+        if self.active.is_some() {
+            return Err(SsResult::Busy);
+        }
+        let ticket = manager.reserve(op.owner, op.thread, op.device, now, op.timeout)?;
+        if let Err(e) = self.port.start(op, bytes) {
+            manager.finish(ticket, true)?;
+            return Err(e);
+        }
+        self.expected = op.receive;
+        self.active = Some(ticket);
+        Ok(ticket.generation)
+    }
+
+    fn abort<const N: usize>(&mut self, manager: &mut Manager<N>, ticket: Transaction) -> Ss {
+        if self.active != Some(ticket) {
+            return Err(SsResult::Stale);
+        }
+        manager.finish(ticket, self.port.abort().is_ok())?;
+        self.active = None;
+        Ok(())
+    }
+
+    /// At most one timeout record per device. A newer timeout supersedes
+    /// the previous one. An expired ticket never acquires a new transaction.
+    pub fn tick<const N: usize>(&mut self, manager: &mut Manager<N>, now: Tick) {
+        if let Some(ticket) = self.active {
+            if manager.expired(ticket, now) == Ok(true) && self.abort(manager, ticket).is_ok() {
+                self.expired = Some(ticket);
+            }
+        }
+    }
+
+    pub fn poll<const N: usize>(
+        &mut self,
+        manager: &mut Manager<N>,
+        ticket: Transaction,
+        now: Tick,
+        deliver: impl FnOnce(&[u8]),
+    ) -> Ss {
+        if self.expired == Some(ticket) {
+            self.expired = None;
+            return Err(SsResult::Timeout);
+        }
+        if self.active != Some(ticket) {
+            return Err(SsResult::Stale);
+        }
+        if manager.expired(ticket, now)? {
+            self.abort(manager, ticket)?;
+            return Err(SsResult::Timeout);
+        }
+        match self.port.step() {
+            Ok(None) => Err(SsResult::WouldBlock),
+            Ok(Some(reply)) => {
+                manager.finish(ticket, true)?;
+                self.active = None;
+                if reply.len() != self.expected {
+                    return Err(SsResult::Io);
+                }
+                deliver(reply);
+                Ok(())
+            }
+            Err(e) => {
+                self.abort(manager, ticket)?;
+                Err(e)
+            }
+        }
+    }
+
+    pub fn cancel<const N: usize>(&mut self, manager: &mut Manager<N>, ticket: Transaction) -> Ss {
+        if self.expired == Some(ticket) {
+            self.expired = None;
+            return Err(SsResult::Timeout);
+        }
+        self.abort(manager, ticket)
+    }
+
+    pub fn revoke<const N: usize>(
+        &mut self,
+        manager: &mut Manager<N>,
+        owner: Id,
+        thread: Option<u8>,
+    ) -> Ss {
+        if let Some(t) = self.active.filter(|t| matches(*t, owner, thread)) {
+            self.abort(manager, t)?;
+        }
+        if self.expired.is_some_and(|t| matches(t, owner, thread)) {
+            self.expired = None;
+        }
+        Ok(())
+    }
+
+    pub fn pending(&self, owner: Id, thread: Option<u8>) -> bool {
+        self.active.is_some_and(|t| matches(t, owner, thread))
+            || self.expired.is_some_and(|t| matches(t, owner, thread))
+    }
+}
+
+#[cfg(test)]
+mod tests;

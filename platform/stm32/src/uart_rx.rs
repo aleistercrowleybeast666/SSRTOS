@@ -1,0 +1,191 @@
+//! A USART RX interrupt can coexist with the dedicated USART2 TX DMA
+//! request. This adapter never touches TDR, DMAT or the TX DMA controller.
+use super::{ip, Device, Kind, Registers};
+use ss_core::{Ss, SsResult};
+use ss_driver::uart::Input;
+
+const RE: u32 = 1 << 2;
+const RXNEIE: u32 = 1 << 5;
+const RXNE: u32 = 1 << 5;
+const ORE: u32 = 1 << 3;
+const ERRORS: u32 = 0xf;
+const ICPR1: u32 = 0xe000_e284;
+const ISPR1: u32 = 0xe000_e204;
+
+#[derive(Clone, Copy)]
+pub enum Host {
+    F103,
+    F407,
+    G474,
+    H743,
+}
+
+pub struct Line<R> {
+    io: R,
+    base: u32,
+    irq: u32,
+    legacy: bool,
+}
+
+impl<R: Registers> Line<R> {
+    pub fn new(host: Host, device: Device, io: R) -> Ss<Self> {
+        if !device.enabled || device.mask != 1 {
+            return Err(SsResult::Unsupported);
+        }
+        let (base, irq) = match (host, device.kind) {
+            (Host::F103, Kind::Usart1) => (0x4001_3800, 37),
+            (Host::F407 | Host::H743, Kind::Usart1) => (0x4001_1000, 37),
+            (_, Kind::Usart2) => (0x4000_4400, 38),
+            _ => return Err(SsResult::Unsupported),
+        };
+        Ok(Self {
+            io,
+            base,
+            irq,
+            legacy: matches!(host, Host::F103 | Host::F407),
+        })
+    }
+
+    pub fn irq(&self) -> u32 {
+        self.irq
+    }
+    fn control(&self) -> u32 {
+        self.base + if self.legacy { 12 } else { 0 }
+    }
+    fn status(&self) -> u32 {
+        self.base + if self.legacy { 0 } else { 0x1c }
+    }
+    fn data(&self) -> u32 {
+        self.base + if self.legacy { 4 } else { 0x24 }
+    }
+}
+
+impl<R: Registers> Input for Line<R> {
+    fn arm(&mut self) -> Ss {
+        self.stop()?;
+        let cr1 = self.control();
+        let enabled = if self.legacy { 1 << 13 } else { 1 };
+        if self.io.read(cr1) & enabled == 0 {
+            return Err(SsResult::State);
+        }
+        ip::enable_irq(&mut self.io, self.irq);
+        self.io.update(cr1, 0, RE | RXNEIE);
+        self.io.fence();
+        if self.io.read(cr1) & (RE | RXNEIE) != RE | RXNEIE {
+            return Err(SsResult::Fault);
+        }
+        Ok(())
+    }
+
+    fn stop(&mut self) -> Ss {
+        let cr1 = self.control();
+        self.io.update(cr1, RE | RXNEIE, 0);
+        self.io.fence();
+        if self.io.read(cr1) & (RE | RXNEIE) != 0 {
+            return Err(SsResult::Busy);
+        }
+        // SR then DR on F1/F4, ISR/RDR and W1C on G4/H7. Discard bytes
+        // from the old reader before enabling the next one.
+        let _ = self.receive();
+        let bit = 1 << (self.irq - 32);
+        self.io.write(ICPR1, bit);
+        self.io.fence();
+        if self.io.read(ISPR1) & bit != 0 {
+            return Err(SsResult::Busy);
+        }
+        Ok(())
+    }
+
+    fn receive(&mut self) -> Ss<u8> {
+        let status = self.io.read(self.status());
+        if status & ERRORS != 0 {
+            if self.legacy || status & RXNE != 0 {
+                let _ = self.io.read(self.data());
+            }
+            if !self.legacy {
+                self.io.write(self.base + 0x20, status & ERRORS);
+            }
+            return Err(if status & ORE != 0 {
+                SsResult::Overflow
+            } else {
+                SsResult::Io
+            });
+        }
+        if status & RXNE == 0 {
+            return Err(SsResult::WouldBlock);
+        }
+        Ok(self.io.read(self.data()) as u8)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{Model, D};
+
+    #[test]
+    fn selected_routes_clear_only_their_own_pending_bit_and_preserve_tx() {
+        for host in [Host::F103, Host::F407, Host::G474, Host::H743] {
+            for kind in [Kind::Usart1, Kind::Usart2] {
+                let line = Line::new(host, Device { kind, ..D }, Model::default());
+                if matches!(host, Host::G474) && kind == Kind::Usart1 {
+                    assert!(line.is_err());
+                    continue;
+                }
+                let mut l = line.unwrap();
+                assert_eq!(l.irq(), if kind == Kind::Usart1 { 37 } else { 38 });
+                let cr = l.control();
+                let base = l.base;
+                let tx = (1 << 3) | if l.legacy { 1 << 13 } else { 1 };
+                let request = base + if l.legacy { 0x14 } else { 8 };
+                l.io.map.insert(cr, tx | RE);
+                l.io.map.insert(request, 1 << 7);
+                l.io.map.insert(ISPR1, (1 << (l.irq - 32)) | 0x8000_0000);
+                l.io.w1c.insert(ICPR1, ISPR1);
+                l.arm().unwrap();
+                assert_eq!(l.io.map[&ISPR1], 0x8000_0000);
+                assert_eq!(l.io.map[&cr], tx | RE | RXNEIE);
+                assert_eq!(l.io.map[&request], 1 << 7);
+                let sr = l.status();
+                let dr = l.data();
+                assert_eq!(l.receive(), Err(SsResult::WouldBlock));
+                l.io.map.insert(sr, RXNE);
+                l.io.map.insert(dr, 0x1a5);
+                assert_eq!(l.receive(), Ok(0xa5));
+                l.io.map.insert(sr, RXNE | ORE);
+                assert_eq!(l.receive(), Err(SsResult::Overflow));
+                if !l.legacy {
+                    assert_eq!(l.io.map[&(base + 0x20)], ORE);
+                }
+                l.io.map.insert(sr, RXNE | 2);
+                assert_eq!(l.receive(), Err(SsResult::Io));
+                l.io.map.insert(sr, 0);
+                l.stop().unwrap();
+                assert_eq!(l.io.map[&cr], tx);
+                assert_eq!(l.io.map[&request], 1 << 7);
+            }
+        }
+    }
+
+    #[test]
+    fn refuse_non_uart_and_failed_mask_acknowledgment() {
+        for d in [
+            Device {
+                kind: Kind::Spi1,
+                ..D
+            },
+            Device {
+                enabled: false,
+                ..D
+            },
+            Device { mask: 0, ..D },
+        ] {
+            assert!(Line::new(Host::F407, d, Model::default()).is_err());
+        }
+        let mut line = Line::new(Host::F407, D, Model::default()).unwrap();
+        line.io.map.insert(ISPR1, 1 << 6);
+        assert_eq!(line.stop(), Err(SsResult::Busy));
+        line.io.map.insert(ISPR1, 0);
+        assert_eq!(line.arm(), Err(SsResult::State));
+    }
+}

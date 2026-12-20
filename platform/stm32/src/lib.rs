@@ -3,6 +3,8 @@
 #![no_std]
 #![forbid(unsafe_code)]
 pub mod budget;
+#[cfg(any(test, feature = "stepped-bus"))]
+pub mod bus;
 mod bus_v1;
 mod dma;
 pub mod f103;
@@ -17,6 +19,8 @@ pub mod sd;
 pub mod sdram;
 #[cfg(any(test, feature = "timer-control"))]
 mod timer;
+#[cfg(any(test, feature = "uart-rx"))]
+pub mod uart_rx;
 #[cfg(any(test, feature = "usb-fs"))]
 pub mod usb;
 pub use ip::baud_divisor;

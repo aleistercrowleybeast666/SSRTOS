@@ -1,0 +1,402 @@
+//! STM32F103/F407 SPI1 and I2C1/2 at reset bus clocks. Each service step
+//! advances a single hardware event. No wait loops or application pointers.
+use super::{bus_v1, Device, Kind, Registers};
+use ss_core::{Ss, SsResult};
+use ss_driver::bus::{Bus, Port, Transfer, CAPACITY};
+
+const SPI: u32 = 0x4001_3000;
+const I2C1: u32 = 0x4000_5400;
+const I2C2: u32 = 0x4000_5800;
+
+const SPI_RXNE: u32 = 1;
+const SPI_TXE: u32 = 2;
+const SPI_BUSY: u32 = 1 << 7;
+const SPI_ERROR: u32 = 0x70;
+const CS: u32 = 1 << 4;
+const START: u32 = 1 << 8;
+const STOP: u32 = 1 << 9;
+const ACK: u32 = 1 << 10;
+const POS: u32 = 1 << 11;
+const SB: u32 = 1;
+const ADDR: u32 = 2;
+const BTF: u32 = 4;
+const RXNE: u32 = 1 << 6;
+const TXE: u32 = 1 << 7;
+const ERROR: u32 = 0xdf00;
+const MASTER: u32 = 1;
+const BUSY: u32 = 2;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Host {
+    F103,
+    F407,
+}
+
+impl Host {
+    const fn gpio(self) -> (u32, u32) {
+        // PA4 active-low select. BSRR and ODR differ on the legacy GPIO.
+        match self {
+            Self::F103 => (0x4001_0810, 0x4001_080c),
+            Self::F407 => (0x4002_0018, 0x4002_0014),
+        }
+    }
+    const fn reset(self, spi: bool) -> u32 {
+        match (self, spi) {
+            (Self::F103, true) => 0x4002_100c,
+            (Self::F103, false) => 0x4002_1010,
+            (Self::F407, true) => 0x4002_3824,
+            (Self::F407, false) => 0x4002_3820,
+        }
+    }
+    const fn mhz(self) -> u32 {
+        match self {
+            Self::F103 => 8,
+            Self::F407 => 16,
+        }
+    }
+}
+
+#[derive(PartialEq, Eq, Clone, Copy)]
+enum Phase {
+    Idle,
+    ShiftOut,
+    ShiftIn,
+    Drain,
+    Start,
+    Address,
+    Transmit,
+    Transmitted,
+    Receive,
+    Stop,
+}
+
+pub struct Controller<'a, R> {
+    pub(crate) io: R,
+    host: Host,
+    devices: &'a [Device],
+    phase: Phase,
+    base: u32,
+    mode: u32,
+    address: u32,
+    tx_len: usize,
+    rx_len: usize,
+    sent: usize,
+    received: usize,
+    // Both protocols permit in-place reuse. SPI clocks one byte at a time;
+    // a repeated START follows the final transmit handshake on I2C.
+    data: [u8; CAPACITY],
+}
+
+impl<'a, R: Registers> Controller<'a, R> {
+    pub const fn new(host: Host, io: R, devices: &'a [Device]) -> Self {
+        Self {
+            io,
+            host,
+            devices,
+            phase: Phase::Idle,
+            base: 0,
+            mode: 0,
+            address: 0,
+            tx_len: 0,
+            rx_len: 0,
+            sent: 0,
+            received: 0,
+            data: [0; CAPACITY],
+        }
+    }
+
+    fn resolve(&mut self, op: Transfer, tx: usize) -> Ss {
+        if tx > CAPACITY || op.receive > CAPACITY || tx + op.receive == 0 {
+            return Err(SsResult::Invalid);
+        }
+        let d = self
+            .devices
+            .get(op.device as usize)
+            .ok_or(SsResult::Invalid)?;
+        if !d.enabled || d.mask != 1 || d.dma {
+            return Err(SsResult::Unsupported);
+        }
+        self.mode = d.parameter;
+        self.base = match (op.bus, d.kind) {
+            (Bus::Spi, Kind::Spi1) if op.endpoint == 0 && tx == op.receive && d.parameter <= 3 => {
+                SPI
+            }
+            (Bus::I2c, Kind::I2c1 | Kind::I2c2)
+                if (8..=119).contains(&op.endpoint) && d.parameter == 0 =>
+            {
+                if d.kind == Kind::I2c1 {
+                    I2C1
+                } else {
+                    I2C2
+                }
+            }
+            _ => return Err(SsResult::Invalid),
+        };
+        Ok(())
+    }
+
+    fn select(&mut self) -> Ss {
+        let (bsrr, odr) = self.host.gpio();
+        let status = self.io.read(SPI + 8);
+        if status & SPI_BUSY != 0 || self.io.read(odr) & CS == 0 {
+            return Err(SsResult::Busy);
+        }
+        if status & (SPI_ERROR | SPI_RXNE) != 0 || self.io.read(SPI) & 0x44 != 0x44 {
+            return Err(SsResult::Io);
+        }
+        self.io.write(bsrr, CS << 16);
+        self.io.fence();
+        self.phase = Phase::ShiftOut;
+        Ok(())
+    }
+
+    fn deselect(&mut self) -> Ss {
+        let (bsrr, odr) = self.host.gpio();
+        self.io.write(bsrr, CS);
+        self.io.fence();
+        if self.io.read(odr) & CS == 0 {
+            return Err(SsResult::Io);
+        }
+        Ok(())
+    }
+
+    fn spi(&mut self) -> Ss {
+        let sr = self.io.read(SPI + 8);
+        if sr & SPI_ERROR != 0 {
+            return Err(SsResult::Io);
+        }
+        match self.phase {
+            Phase::ShiftOut if sr & SPI_TXE != 0 => {
+                self.io.write_byte(SPI + 12, self.data[self.sent]);
+                self.sent += 1;
+                self.phase = Phase::ShiftIn;
+            }
+            Phase::ShiftIn if sr & SPI_RXNE != 0 => {
+                self.data[self.received] = self.io.read_byte(SPI + 12);
+                self.received += 1;
+                self.phase = if self.sent == self.tx_len {
+                    Phase::Drain
+                } else {
+                    Phase::ShiftOut
+                };
+            }
+            Phase::Drain if sr & (SPI_BUSY | SPI_TXE) == SPI_TXE => {
+                self.deselect()?;
+                self.phase = Phase::Idle;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn request_start(&mut self) {
+        let ack = if self.sent == self.tx_len { ACK } else { 0 };
+        self.io.update(self.base, POS | ACK, START | ack);
+        self.phase = Phase::Start;
+    }
+
+    fn clear_address(&mut self) {
+        // SR1 was sampled in this same masked call. Keep the matching SR2
+        // read adjacent to the family-specific ACK/POS and STOP sequence.
+        let r = self.base;
+        if self.sent != self.tx_len {
+            let _ = self.io.read(r + 0x18);
+            self.phase = Phase::Transmit;
+            return;
+        }
+        match self.rx_len {
+            1 => {
+                self.io.update(r, ACK, 0);
+                let _ = self.io.read(r + 0x18);
+                self.io.update(r, 0, STOP);
+            }
+            2 if self.host == Host::F103 => {
+                self.io.update(r, 0, POS);
+                let _ = self.io.read(r + 0x18);
+                self.io.update(r, ACK, 0);
+            }
+            2 => {
+                self.io.update(r, ACK, POS);
+                let _ = self.io.read(r + 0x18);
+            }
+            _ => {
+                let _ = self.io.read(r + 0x18);
+            }
+        }
+        self.phase = Phase::Receive;
+    }
+
+    fn take(&mut self) {
+        self.data[self.received] = self.io.read(self.base + 0x10) as u8;
+        self.received += 1;
+    }
+
+    fn receive(&mut self, sr: u32) {
+        let remaining = self.rx_len - self.received;
+        if remaining == 1 {
+            if sr & RXNE != 0 {
+                self.take();
+                self.phase = Phase::Stop;
+            }
+            return;
+        }
+        // BTF holds the bus until DR is read. With three bytes left
+        // withdraw ACK for the final byte before releasing that hold.
+        if sr & BTF == 0 {
+            return;
+        }
+        if remaining == 3 {
+            self.io.update(self.base, ACK, 0);
+        }
+        if remaining == 2 {
+            self.io.update(self.base, 0, STOP);
+            self.take();
+            self.phase = Phase::Stop;
+        }
+        self.take();
+    }
+
+    fn transmitted(&mut self) {
+        if self.rx_len == 0 {
+            self.io.update(self.base, 0, STOP);
+            self.phase = Phase::Stop;
+        } else {
+            self.request_start();
+        }
+    }
+
+    fn i2c(&mut self) -> Ss {
+        let r = self.base;
+        let sr = self.io.read(r + 0x14);
+        if sr & ERROR != 0 {
+            return Err(SsResult::Io);
+        }
+        match self.phase {
+            Phase::Start if sr & SB != 0 => {
+                self.io.write(
+                    r + 0x10,
+                    self.address << 1 | u32::from(self.sent == self.tx_len),
+                );
+                self.phase = Phase::Address;
+            }
+            Phase::Address if sr & ADDR != 0 => self.clear_address(),
+            Phase::Transmit if sr & TXE != 0 => {
+                self.io.write(r + 0x10, self.data[self.sent] as u32);
+                self.sent += 1;
+                if self.sent == self.tx_len {
+                    self.phase = Phase::Transmitted;
+                }
+            }
+            Phase::Transmitted if sr & BTF != 0 => self.transmitted(),
+            Phase::Receive => self.receive(sr),
+            Phase::Stop
+                if self.io.read(r + 0x18) & (BUSY | MASTER) == 0 && self.io.read(r) & STOP == 0 =>
+            {
+                if self.io.read(r + 0x14) & ERROR != 0 {
+                    return Err(SsResult::Io);
+                }
+                self.io.update(r, ACK | POS, 0);
+                self.phase = Phase::Idle;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn reset(&mut self, bit: u32) -> Ss {
+        let reset = self.host.reset(self.base == SPI);
+        self.io.update(reset, 0, bit);
+        let asserted = self.io.read(reset) & bit != 0;
+        self.io.update(reset, bit, 0);
+        self.io.fence();
+        if !asserted || self.io.read(reset) & bit != 0 {
+            return Err(SsResult::Fault);
+        }
+        Ok(())
+    }
+
+    fn abort_i2c(&mut self) -> Ss {
+        let r = self.base;
+        if self.io.read(r + 0x18) & MASTER != 0 {
+            self.io.update(r, 0, STOP);
+            self.io.fence();
+        }
+        // Do not clock out an unknown slave while interrupts are masked.
+        // Reset only this controller. External lines may still be busy.
+        self.reset(if r == I2C1 { 1 << 21 } else { 1 << 22 })?;
+        bus_v1::i2c_init(&mut self.io, r, self.host.mhz());
+        if self.io.read(r) != 1 || self.io.read(r + 0x18) & MASTER != 0 {
+            return Err(SsResult::Fault);
+        }
+        Ok(())
+    }
+
+    fn abort_spi(&mut self) -> Ss {
+        let release = self.deselect();
+        self.reset(1 << 12)?;
+        bus_v1::spi_init(&mut self.io, SPI, self.mode);
+        if self.io.read(SPI) & 0x44 != 0x44
+            || self.io.read(SPI + 8) & (SPI_BUSY | SPI_RXNE | SPI_ERROR) != 0
+        {
+            return Err(SsResult::Fault);
+        }
+        release
+    }
+}
+
+impl<R: Registers> Port for Controller<'_, R> {
+    fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss {
+        if self.phase != Phase::Idle {
+            return Err(SsResult::Busy);
+        }
+        self.resolve(op, bytes.len())?;
+        self.tx_len = bytes.len();
+        self.rx_len = op.receive;
+        self.sent = 0;
+        self.received = 0;
+        self.address = op.endpoint;
+        self.data[..bytes.len()].copy_from_slice(bytes);
+        if self.base == SPI {
+            return self.select();
+        }
+        if self.io.read(self.base + 0x18) & (BUSY | MASTER) != 0
+            || self.io.read(self.base) & (STOP | START | 1) != 1
+        {
+            return Err(SsResult::Busy);
+        }
+        self.request_start();
+        Ok(())
+    }
+
+    fn step(&mut self) -> Ss<Option<&[u8]>> {
+        if self.phase == Phase::Idle {
+            return Err(SsResult::State);
+        }
+        if self.base == SPI {
+            self.spi()?;
+        } else {
+            self.i2c()?;
+        }
+        if self.phase == Phase::Idle {
+            Ok(Some(&self.data[..self.received]))
+        } else {
+            Ok(None)
+        }
+    }
+
+    fn abort(&mut self) -> Ss {
+        if self.phase == Phase::Idle {
+            return Ok(());
+        }
+        if self.base == SPI {
+            self.abort_spi()?;
+        } else {
+            self.abort_i2c()?;
+        }
+        self.phase = Phase::Idle;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;
