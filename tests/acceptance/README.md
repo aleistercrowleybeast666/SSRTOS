@@ -39,3 +39,37 @@ python tests/acceptance/relocate.py --build target/rebuild-a --case f407ve-lifec
 [路径对照](validation/commands.json)从 104 份原始命令表建立，保留原始文件摘要、完整基线行的摘要、参数向量的换根摘要和计数。`relocate.py` 要求原始证据记录与实际 ELF、命令字节、输入清单一致。在独立核对新 ELF 后，仅将绝对路径起始处的 SDK 和工程根标记为不同角色。保留源文件后缀、路径分隔符、`-I`、两种路径映射的目标、参数顺序、选项和重复次数。字典里所有其他字段都必须与基线一致。换根复核不得覆盖原始记录，不能用于绕过 `ss verify` 或放宽增量复用。
 
 [八项结果](validation/rebuild.json)为两块 M4 的 compact、latency，H743 的 services，以及三个示范命令中的 Protected 工况。只重建，不接探针。原始严格摘要仍然不同。对照表沿用建立时审核的原始输入，离线一致性检查不能单独证明原始数据来源或替代重编。
+
+## 复查 R1 报告
+
+先看[两张矩阵与板卡索引](../../docs/acceptance/README.md)。下列命令均从仓库或解压 SDK 的根目录运行，不接探针。使用 Python 3.11 或更新版本，保留断言。源码语法树检查的依赖见[移植检查](../../docs/PORT_STATIC.md)。
+
+```powershell
+python tests/acceptance/host_evidence.py
+python tests/acceptance/application_suite.py --check
+python tests/acceptance/source_inventory.py
+python tests/acceptance/trace_certificates.py --check
+python tests/acceptance/report.py --check
+python tests/host/report_checks.py
+```
+
+- `host_evidence.py` 核对归档与命令身份，按开始时间取同一条命令的最后一次尝试，保留所有失败记录。`application_suite.py --check` 核对混合应用结果与指定构建表，`source_inventory.py` 重新生成语法树统计并比对。
+- `trace_certificates.py --check` 只按[轨迹](validation/trace_certificates.json)重建输入。去掉 `--check` 才会调用 Lean 编译模型、逐账户核对字面值并复核定理依赖。使用基线工具链，指定 `--work` 时须选择一个不存在的输出目录。
+- `report.py --check` 从归档读取证据、复算矩阵和板卡归属，逐字节核对生成的文件。去掉 `--check` 将更新生成的报告，无法替代实测。生成报告不应改变原始证据。
+
+- `report_checks.py` 对四种状态组合、同一命令的重试、不同板型和工况、旧失败保留和输入字段变化做对照测试。还会核对手写摘要、生成结果和文档中的本地引用。遇到新的失败或缺证时，须保留该结果并一起更新摘要和回归样例。
+
+## 选择复测范围
+
+```powershell
+python scripts/check-cortex-m.py --list
+python scripts/check-cortex-m.py ports --output target/acceptance/ports-new
+python scripts/check-runtime.py peripherals ipc deadlines traces --list
+python scripts/check-runtime.py ipc --output target/acceptance/ipc-new
+python scripts/recheck.py target/acceptance/ipc-new --output target/acceptance/ipc-recheck --list
+python tests/acceptance/ram_model.py --json
+```
+
+`ports` 只进行移植静态检查、类型和链接复核。模型、仿真和硬件另选。`recheck.py` 默认挑选未通过项，`--command` 可指定完整命令，去掉 `--list` 才会复测。新运行使用新目录，保留原始输出。汇集完整主机检查时，给 `host_evidence.py` 指定 `--collect` 后的各轮结果目录、`--examples` 对应的 STM32 表、`--starter-log` 启动示例输出和 `--directory` 新归档目录。不要把新版本的结果直接覆盖到[现有记录](validation)上。
+
+实际接板前读[台架约束](../../docs/BENCH_RUNS.md)。确认芯片、探针、板级连接、运行模式和最终镜像。异常复位、失联或电源中断后重新开始，按试验段分别保留记录。

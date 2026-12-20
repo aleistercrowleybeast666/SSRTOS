@@ -33,6 +33,18 @@ python tests/host/budget_timer.py --elf
 
 寄存器与中断表按 ST 的 [F407](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-f4/master/Include/stm32f407xx.h)、[G474](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-g4/master/Include/stm32g474xx.h)、[H743](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-h7/master/Include/stm32h743xx.h) 核对。不同料号和修订需要复核参考手册、勘误及实际板级时钟。
 
+## R1 当前制品和实测范围
+
+以[现行工况与摘要](acceptance/TIMING.md)为准。下文 B3、B4、B5 是修改前后的历史对照，不应把不同固件的数据拼成一个分布。三板各自使用内部时钟，假定 F407、G474 为 16 MHz，H743 为 64 MHz。
+
+| 用例与观测 | F407 | G474 | H743 |
+| --- | ---: | ---: | ---: |
+| D16 预算结算超额峰值，TIM5 计数 | 2,272 | 1,729 | 7,290 |
+| D16 折算微秒 | 142.00000 | 108.06250 | 113.90625 |
+| D15 持锁故障 PendSV 插桩段峰值，TIM5 计数 | 29,081 | 30,487 | 61,507 |
+
+三个数字各自受工况限制。D15 测到的是处理程序内的区间，不能用来替代到用户指令停止或另一个线程首次运行的延迟。每种工况取前 512 段，D15、D16 和 D17 的四组工况在三板上共 6,144 段。[Lean 的逐周期核对](acceptance/TRACE.md)使用每个样本自身的超额峰值，回答这些区间的账本是否一致。要给下一次运行保证 Δ，还需要独立的硬件干扰和等待上界。
+
 ## B3 实板区间实验
 
 在 `[kernel]` 中显式设置 `budget_trace = true`，只支持 Protected、主 SRAM、关闭数据缓存。命令 `ss test` 对此需求返回 SS512。关闭开关后无追踪存储或探头调用。开启后额外静态申请 16,480 B 的特权缓冲区。`image.json` 的 `budget_trace` 给出在 ELF 校验过的地址和容量。该选项会改变开销，测量结果只覆盖本配置。取证使用 `tests/hardware/prepare.py` 的 `quota` 夹具、`runner.py` 的 flash 和 observe 动作。执行前核对目标、引脚、ELF 和探针，等待缓冲区冻结。`rollover.py` 可读取同一次实验的本地 flash.json 与 observe.json 见证自然回绕。原始文件含探针号，仅在本地留存。
