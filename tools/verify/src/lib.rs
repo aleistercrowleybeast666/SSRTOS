@@ -432,6 +432,10 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     )?;
     let occupied = main.occupied();
     check(
+        occupied <= main.load_bytes && main.load_bytes <= bin.len(),
+        "inconsistent Flash byte counts",
+    )?;
+    check(
         occupied >= total_app_flash,
         "invalid embedded application byte count",
     )?;
@@ -445,6 +449,8 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         "elf_sha256":hash(&bytes),"bin_sha256":hash(&bin),"hex_sha256":hash(hex_file.as_bytes()),
         "entry":main.entry,"cpu":chip.cpu,"fpu":chip.fpu,"interrupts":chip.irq_count,"segments":main.spans,"applications":app_rows,
         "flash":{"base":flash_base,"capacity":hw.flash_bytes,"programmed_bytes":occupied,"raw_bin_bytes":bin.len(),
+            "elf_load_bytes":main.load_bytes,"segment_padding_bytes":main.load_bytes-occupied,
+            "bin_gap_bytes":bin.len()-main.load_bytes,
             "kernel_and_unpartitioned":occupied-total_app_flash,"kernel_limit":code_limit,"partition_span":flash_end-code_limit,
             "padding_bytes":bin.len()-occupied,"headroom_before_partitions":code_limit-flash_base-(main.present[..((code_limit-flash_base) as usize).min(main.present.len())].iter().rposition(|b|*b).map_or(0,|i|i as u32+1))},
         "ram":{"base":ram_base,"capacity":hw.ram_bytes,"loaded_or_reserved":allocated,

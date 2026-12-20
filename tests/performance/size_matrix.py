@@ -10,6 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "host"))
 from editor import run
+from flash_layout import check_flash
 
 COMMON = """#include "ss_kernel.h"
 #include "ss_config.h"
@@ -217,6 +218,7 @@ def measure(case):
         ram = info["ram"]
         layout = ram["compiler_layout"]
         flash = info["flash"]
+        check_flash(out, flash)
         if "field" in options:
             assert layout[options["field"]], case
         compact = case.startswith("Minimal")
@@ -258,7 +260,8 @@ def measure(case):
                 assert absent not in symbols, (case, absent)
         config = {p.name: p.read_text(encoding="utf-8") for p in path.iterdir() if p.suffix in (".toml", ".c")}
         data = {"flash": flash["programmed_bytes"], "bin": flash["raw_bin_bytes"],
-                "padding": flash["padding_bytes"], "ram": ram["loaded_or_reserved"],
+                "elf_load": flash["elf_load_bytes"], "inside": flash["segment_padding_bytes"],
+                "gaps": flash["bin_gap_bytes"], "padding": flash["padding_bytes"], "ram": ram["loaded_or_reserved"],
                 "msp": ram["msp"], "thread_stacks": ram["thread_stacks"], "idle": ram["idle_stack"],
                 "layout": layout, "system_sha256": info["configuration_sha256"], "elf_sha256": verified["elf_sha256"],
                 "input": config}
@@ -274,10 +277,10 @@ def main():
     with ThreadPoolExecutor(max_workers=args.jobs) as workers:
         results = dict(zip(CASES, workers.map(measure, CASES)))
     rows = ["# SSRTOS · 裁剪对照", "",
-            "普通交叉构建和独立镜像复核。单位均为字节，Flash 只计实际编程段，RAM 含线程栈、Idle、MSP 和固定分区。"
+            "普通交叉构建和独立镜像复核。单位均为字节，Flash 只计 HEX 有效数据字节。ELF 装载含段内填充，BIN 另含段间空洞。RAM 含线程栈、Idle、MSP 和固定分区。"
             "各行差值只对该行的对照工程有效，不能相加估算组合镜像。", "",
-            "| 工程 | 对照 | Flash | 增量 | RAM | 增量 | Runtime | MSP | 线程栈 |",
-            "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+            "| 工程 | 对照 | Flash | 增量 | RAM | 增量 | Runtime | MSP | 线程栈 | ELF 装载 | BIN |",
+            "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for name, data in results.items():
         base = CASES[name].get("base", BASE)
         data["base"] = base
@@ -287,7 +290,7 @@ def main():
         data["delta"] = delta
         f, r = [f"{n:+d}" if n is not None else "—" for n in delta.values()]
         rows.append(f"| {name} | {base or '—'} | {data['flash']} | {f} | {data['ram']} | {r} | "
-                    f"{data['layout']['runtime']} | {data['msp']} | {data['thread_stacks']} |")
+                    f"{data['layout']['runtime']} | {data['msp']} | {data['thread_stacks']} | {data['elf_load']} | {data['bin']} |")
     assert results["State"]["ram"] == results["Topic1"]["ram"]
     assert results["Topic2"]["ram"] > results["Topic1"]["ram"]
     for case in ("Minimal407", "Minimal103"):

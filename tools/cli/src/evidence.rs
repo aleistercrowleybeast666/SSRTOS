@@ -164,6 +164,13 @@ fn markdown(report: &Value) -> String {
         }
     );
     md+=&format!("|资源|字节|\n|---|---:|\n|Flash 编程内容|{}|\n|BIN（包含填充）|{}|\n|RAM 装载与预留|{}|\n|异常栈|{}|\n|应用线程栈合计|{}|\n|运行时结构体|{}|\n|其中系统服务|{}|\n\n",flash["programmed_bytes"],flash["raw_bin_bytes"],ram["loaded_or_reserved"],ram["msp"],ram["thread_stacks"],ram["compiler_layout"]["runtime"],ram["compiler_layout"]["services"]);
+    if let Some(load) = flash["elf_load_bytes"].as_u64() {
+        md = md.replace("Flash 编程内容", "Flash 有效内容（HEX）");
+        md += &format!(
+            "ELF 装载共 {load} 字节，含段内填充 {} 字节。BIN 另外包含 {} 字节的段间空洞。以上均为文件布局，不计擦除和编程粒度。\n\n",
+            flash["segment_padding_bytes"], flash["bin_gap_bytes"]
+        );
+    }
     if flash["simulated_code_memory"] == true {
         md = md
             .replace("Flash 编程内容", "仿真代码与常量")

@@ -13,6 +13,8 @@ pub(super) struct Image<'a> {
     symbols: BTreeMap<String, (u32, u32)>,
     pub(super) expected: Vec<u8>,
     pub(super) present: Vec<bool>,
+    /// Sum of non-overlapping PT_LOAD file sizes, including alignment bytes.
+    pub(super) load_bytes: usize,
     pub(super) ram: u32,
     pub(super) spans: Vec<Value>,
     pub(super) entry: u32,
@@ -226,6 +228,15 @@ impl<'a> Image<'a> {
                 "nonzero bytes outside section map",
             )?;
         }
+        // A loader using the ELF must not write past the last byte of the BIN.
+        // BSS-only segments have no physical bytes and were omitted above.
+        check(
+            physical
+                .iter()
+                .all(|r| (r.end - flash.start) as usize <= high),
+            "ELF load extends beyond flat binary",
+        )?;
+        let load_bytes = physical.iter().map(|r| (r.end - r.start) as usize).sum();
         expected.truncate(high);
         present.truncate(high);
         Ok(Self {
@@ -233,6 +244,7 @@ impl<'a> Image<'a> {
             symbols,
             expected,
             present,
+            load_bytes,
             ram: ram_used,
             spans,
             entry,

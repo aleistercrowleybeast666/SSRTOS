@@ -1,9 +1,11 @@
 """Run the one-tick deadline regression on an isolated, pin-free M4 proxy."""
+import json
 import tempfile
 from pathlib import Path
 
 from bench import prepare, rejects, schedule_trace, service_load
 from editor import run
+from flash_layout import check_flash
 
 
 def exercise(folder):
@@ -11,6 +13,10 @@ def exercise(folder):
     ordinary = run("build", project)
     assert ordinary["status"] == "STANDARD"
     run("verify", project)
+    out = project / ".ss/build"
+    flash = json.loads((out / "image.json").read_bytes())["flash"]
+    check_flash(out, flash)
+    assert flash["bin_gap_bytes"] > 0
     preview = run("cycles", project, "--adapter", "cmsis-dap")
     script = "\n".join(preview["capture"])
     assert preview["dry_run"] and "dump_image capture.bin" in script

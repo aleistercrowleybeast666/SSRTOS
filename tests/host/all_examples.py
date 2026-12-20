@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from editor import ROOT, run
+from flash_layout import check_flash
 
 
 def check(example, simulation):
@@ -19,6 +20,7 @@ def check(example, simulation):
     checked = run("verify", project, *arguments, *(["--simulation"] if simulation else []))
     assert not checked["verified_protected"] and not checked["hardware_verified"]
     info = json.loads((project / ".ss" / output / "image.json").read_bytes())
+    check_flash(project / ".ss" / output, info["flash"])
     assert checked["bin_sha256"] == info["bin_sha256"] and checked["elf_sha256"] == info["elf_sha256"]
     system = run("validate", project)["system"]
     if simulation:

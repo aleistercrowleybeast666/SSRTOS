@@ -14,6 +14,12 @@ def compare():
     before = base["results"]
     if not set(before) <= set(current) or len(before) != 37:
         raise ValueError("missing cost baseline")
+    for name, data in current.items():
+        if (data["flash"] + data["inside"] != data["elf_load"]
+                or data["elf_load"] + data["gaps"] != data["bin"]
+                or data["inside"] + data["gaps"] != data["padding"]
+                or min(data["inside"], data["gaps"]) < 0):
+            raise ValueError("inconsistent Flash layout for " + name)
     rows = []
     for key in ["Minimal407", "Minimal103", "One", "TwoThreads", "Notify", "Queue8",
                 "Work4", "Log", "Shell", "MPU", "Lifecycle"]:
@@ -38,7 +44,7 @@ def compare():
         raise ValueError("overlapping RAM categories")
     return f"""# 内核与服务占用
 
-下表比较[改动前 {base["kernel_revision"]}](../tests/performance/results/size-before.json)和[本次独立检查的 ELF](../tests/performance/results/size.json)。字节数取实际编程段和已分配或预留 RAM。Runtime 是编译器给出的运行时结构体大小，已经包含在 RAM 中。应用栈、Idle 栈和 MSP 分开计算。Flash 含向量表、应用及启动代码。
+下表比较[改动前 {base["kernel_revision"]}](../tests/performance/results/size-before.json)和[本次独立检查的 ELF](../tests/performance/results/size.json)。Flash 列按 HEX 数据记录求和，RAM 列统计已分配或预留空间。每个工程另从 ELF 装载段和 BIN 交叉核对字节及地址。ELF 装载长度含段内填充，BIN 另含段间空洞。三项均不包含芯片的擦除与写入粒度。Runtime 是编译器给出的运行时结构体大小，已经包含在 RAM 中。应用栈、Idle 栈和 MSP 分开计算。Flash 含向量表、应用及启动代码。
 
 |工程|Flash B|Flash 变化|总 RAM B|现 MSP B|应用栈 B|Runtime B|
 |---|---:|---:|---:|---:|---:|---:|

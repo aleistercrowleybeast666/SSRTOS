@@ -460,6 +460,30 @@ export function verification() {
 function meter(name: string, n: number, total: number, color: string) {
   return `<div class="meter">${heading(name, bytes(n) + ' / ' + bytes(total), tag(ratio(n, total).toFixed(1) + '%'))}<div><i style="width:${ratio(n, total)}%;background:${color}"></i></div></div>`
 }
+function memoryLayout(f: Json, r: Json) {
+  if (f.elf_load_bytes == null) return ''
+  const count = (n: number) => esc(String(n))
+  return `<details data-id="memory-layout"><summary>${tr('查看 Flash 和 RAM 字节明细')}</summary>${stack(
+    table(
+      [tr('Flash 格式'), tr('字节数'), tr('新增字节')],
+      [
+        [tr('HEX 有效数据'), count(f.programmed_bytes), '—'],
+        [tr('ELF 装载段'), count(f.elf_load_bytes), `+${count(f.segment_padding_bytes)} · ${tr('段内填充')}`],
+        [tr('BIN 文件'), count(f.raw_bin_bytes), `+${count(f.bin_gap_bytes)} · ${tr('段间空洞')}`],
+      ],
+    ),
+    table(
+      [tr('RAM 构成'), tr('字节数')],
+      [
+        [tr('内核和未分区数据'), count(r.kernel_and_unpartitioned_segments)],
+        [tr('异常栈'), count(r.msp)],
+        [tr('应用分区'), count(r.application_partitions)],
+        [tr('已分配或保留 RAM'), count(r.loaded_or_reserved)],
+      ],
+    ),
+    note(tr('Flash 按文件布局统计。线程栈已计入 RAM 各项，分区间的对齐空隙另计。')),
+  )}</details>`
+}
 export function analysis() {
   const image = s.report?.image,
     t = s.report?.timing ?? s.preview?.timing
@@ -481,7 +505,7 @@ export function analysis() {
                   ? tr('ROM 镜像')
                   : f.simulated_code_memory
                     ? tr('仿真代码')
-                    : tr('已编程 Flash'),
+                    : tr('HEX 有效数据'),
                 f.programmed_bytes,
                 f.capacity,
                 hues[0],
@@ -489,6 +513,7 @@ export function analysis() {
               meter(tr('已分配或保留 RAM'), r.loaded_or_reserved, r.capacity, hues[1]),
             ),
             `<div class="overview-stats">${stat(f.rom_boot_image ? tr('BIN 含文件头') : tr('BIN 含空洞'), bytes(f.raw_bin_bytes))}${stat(tr('异常栈'), bytes(r.msp))}${stat(tr('线程栈'), bytes(r.thread_stacks))}${stat(tr('实测 RAM 峰值'), bytes(r.measured_peak))}</div>`,
+            memoryLayout(f, r),
             r.compact_stack_requested
               ? note(
                   r.compact_stack_active

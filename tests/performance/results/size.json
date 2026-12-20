@@ -2,6 +2,9 @@
   "Regular407": {
     "flash": 2396,
     "bin": 2424,
+    "elf_load": 2420,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 5264,
     "msp": 4096,
@@ -44,6 +47,9 @@
   "Minimal407": {
     "flash": 2484,
     "bin": 2512,
+    "elf_load": 2508,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 2704,
     "msp": 1536,
@@ -86,6 +92,9 @@
   "Regular103": {
     "flash": 2168,
     "bin": 2192,
+    "elf_load": 2188,
+    "inside": 20,
+    "gaps": 4,
     "padding": 24,
     "ram": 5264,
     "msp": 4096,
@@ -128,6 +137,9 @@
   "Minimal103": {
     "flash": 2252,
     "bin": 2272,
+    "elf_load": 2272,
+    "inside": 20,
+    "gaps": 0,
     "padding": 20,
     "ram": 2704,
     "msp": 1536,
@@ -170,6 +182,9 @@
   "One": {
     "flash": 2376,
     "bin": 2400,
+    "elf_load": 2400,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6536,
     "msp": 4096,
@@ -212,6 +227,9 @@
   "NoLTO": {
     "flash": 5624,
     "bin": 5648,
+    "elf_load": 5648,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6536,
     "msp": 4096,
@@ -254,6 +272,9 @@
   "TwoThreads": {
     "flash": 2916,
     "bin": 2944,
+    "elf_load": 2940,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 8616,
     "msp": 4096,
@@ -296,6 +317,9 @@
   "Notify": {
     "flash": 2564,
     "bin": 2588,
+    "elf_load": 2588,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6544,
     "msp": 4096,
@@ -338,6 +362,9 @@
   "Tickless": {
     "flash": 2516,
     "bin": 2540,
+    "elf_load": 2540,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6544,
     "msp": 4096,
@@ -380,6 +407,9 @@
   "Quantum": {
     "flash": 2916,
     "bin": 2944,
+    "elf_load": 2940,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 8616,
     "msp": 4096,
@@ -422,6 +452,9 @@
   "Semaphore": {
     "flash": 2668,
     "bin": 2692,
+    "elf_load": 2692,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6544,
     "msp": 4096,
@@ -464,6 +497,9 @@
   "Mutex": {
     "flash": 3160,
     "bin": 3184,
+    "elf_load": 3184,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6544,
     "msp": 4096,
@@ -506,6 +542,9 @@
   "Queue8": {
     "flash": 3108,
     "bin": 3136,
+    "elf_load": 3132,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6584,
     "msp": 4096,
@@ -548,6 +587,9 @@
   "Events": {
     "flash": 2808,
     "bin": 2836,
+    "elf_load": 2832,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6544,
     "msp": 4096,
@@ -590,6 +632,9 @@
   "Stream64": {
     "flash": 4172,
     "bin": 4200,
+    "elf_load": 4196,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6616,
     "msp": 4096,
@@ -632,6 +677,9 @@
   "Message64": {
     "flash": 4464,
     "bin": 4488,
+    "elf_load": 4488,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6616,
     "msp": 4096,
@@ -674,6 +722,9 @@
   "Wait1": {
     "flash": 3664,
     "bin": 3692,
+    "elf_load": 3688,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6552,
     "msp": 4096,
@@ -716,6 +767,9 @@
   "Pool4": {
     "flash": 5448,
     "bin": 5476,
+    "elf_load": 5472,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6864,
     "msp": 4096,
@@ -758,6 +812,9 @@
   "Dynamic": {
     "flash": 6060,
     "bin": 6084,
+    "elf_load": 6084,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6944,
     "msp": 4096,
@@ -800,6 +857,9 @@
   "DynamicThread": {
     "flash": 7152,
     "bin": 7176,
+    "elf_load": 7176,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 8008,
     "msp": 4096,
@@ -842,6 +902,9 @@
   "Timed": {
     "flash": 3636,
     "bin": 3664,
+    "elf_load": 3660,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6656,
     "msp": 4096,
@@ -884,6 +947,9 @@
   "Window": {
     "flash": 3760,
     "bin": 3784,
+    "elf_load": 3784,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6656,
     "msp": 4096,
@@ -926,6 +992,9 @@
   "Timer2": {
     "flash": 3092,
     "bin": 3120,
+    "elf_load": 3116,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6568,
     "msp": 4096,
@@ -968,6 +1037,9 @@
   "SDIdentify": {
     "flash": 4396,
     "bin": 4424,
+    "elf_load": 4420,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6568,
     "msp": 4096,
@@ -1010,6 +1082,9 @@
   "SDRead": {
     "flash": 7616,
     "bin": 7644,
+    "elf_load": 7640,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 7160,
     "msp": 4096,
@@ -1052,6 +1127,9 @@
   "Work4": {
     "flash": 4360,
     "bin": 4384,
+    "elf_load": 4384,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6704,
     "msp": 4096,
@@ -1094,6 +1172,9 @@
   "Log": {
     "flash": 3148,
     "bin": 3172,
+    "elf_load": 3172,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6736,
     "msp": 4096,
@@ -1136,6 +1217,9 @@
   "Watchdog": {
     "flash": 2764,
     "bin": 2788,
+    "elf_load": 2788,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6576,
     "msp": 4096,
@@ -1178,6 +1262,9 @@
   "Parameter": {
     "flash": 2720,
     "bin": 2748,
+    "elf_load": 2744,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6576,
     "msp": 4096,
@@ -1220,6 +1307,9 @@
   "Shell": {
     "flash": 5120,
     "bin": 5144,
+    "elf_load": 5144,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 6592,
     "msp": 4096,
@@ -1262,6 +1352,9 @@
   "Trace": {
     "flash": 6492,
     "bin": 6520,
+    "elf_load": 6516,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 7248,
     "msp": 4096,
@@ -1304,6 +1397,9 @@
   "RomFS": {
     "flash": 5292,
     "bin": 5320,
+    "elf_load": 5316,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 6592,
     "msp": 4096,
@@ -1346,6 +1442,9 @@
   "TwoApps": {
     "flash": 5908,
     "bin": 5936,
+    "elf_load": 5932,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 8616,
     "msp": 4096,
@@ -1389,6 +1488,9 @@
   "State": {
     "flash": 8376,
     "bin": 8400,
+    "elf_load": 8400,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 8728,
     "msp": 4096,
@@ -1432,6 +1534,9 @@
   "Topic1": {
     "flash": 8376,
     "bin": 8400,
+    "elf_load": 8400,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 8728,
     "msp": 4096,
@@ -1475,6 +1580,9 @@
   "Topic2": {
     "flash": 9012,
     "bin": 9040,
+    "elf_load": 9036,
+    "inside": 24,
+    "gaps": 4,
     "padding": 28,
     "ram": 8952,
     "msp": 4096,
@@ -1518,6 +1626,9 @@
   "Lifecycle": {
     "flash": 9096,
     "bin": 9120,
+    "elf_load": 9120,
+    "inside": 24,
+    "gaps": 0,
     "padding": 24,
     "ram": 8656,
     "msp": 4096,
@@ -1561,6 +1672,9 @@
   "MPU": {
     "flash": 11101,
     "bin": 1015948,
+    "elf_load": 11129,
+    "inside": 28,
+    "gaps": 1004819,
     "padding": 1004847,
     "ram": 25360,
     "msp": 16384,
@@ -1603,6 +1717,9 @@
   "DWT": {
     "flash": 12157,
     "bin": 1015948,
+    "elf_load": 12185,
+    "inside": 28,
+    "gaps": 1003763,
     "padding": 1003791,
     "ram": 27264,
     "msp": 16384,
