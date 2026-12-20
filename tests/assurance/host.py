@@ -18,6 +18,7 @@ PYTHON = [
     ["tests/host/bench.py"],
     ["tests/performance/board_report.py", "--check"],
     ["tests/performance/trace_report.py", "--check"],
+    ["tests/performance/example_report.py", "--check"],
     ["tests/performance/latency_report.py", "--check"],
     ["tests/performance/jobs_hardware.py", "--check"],
     ["tests/performance/endurance.py", "--check"],

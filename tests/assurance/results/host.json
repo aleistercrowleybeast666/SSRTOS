@@ -45,7 +45,7 @@
     "Cargo.lock": "2372a3cb02b2c77cc245c54b95c9be85c6939fb0e0d18d82615491aaec3bbda5",
     "Cargo.toml": "ed5586d7604a00d5bea3d58496b109ddc1d48ed7f90ad7d2c0d3ee16885f1819",
     "tests/assurance/common.py": "1c0cc432c7ad39313dfb7368af30b9e8e89ba44b714b8e25f2fc7626daa81c13",
-    "tests/assurance/host.py": "3574b32da6b86f367a8a9fca82da10c338235915d37c0118300e7160a03bd710",
+    "tests/assurance/host.py": "300e6b62f002262f603109c04d465f4f042cab5946c1228f737922ad9223205f",
     "tests/hardware/accept.py": "ab36ec31ddc9ddca6cf8ed9b559dacfad5f510450d0d74af5fc62d47800424a1",
     "tests/hardware/control_loop.py": "82a36437e3698e5c87a9a5f0b712a67985a68e6b6875b853654b33491b58a280",
     "tests/hardware/guard.py": "af21112c6658e3743fe19c9e243e6b9cbd1254d84f7ddda2bed8c58c844a6eb2",
@@ -109,7 +109,7 @@
     "tests/performance/board_report.py": "a21cd3036ec38963d4100c40959147deaf0325b0f26efcd8b08d671495268510",
     "tests/performance/control_loop_report.py": "c613e043136e1b3ee297def8e02d4b51f0eff110bba26fe493071685cb416f52",
     "tests/performance/endurance.py": "3d21fc5e937fc677519dbdf1a5377631b8e6f968e583a51bf38fbe450e225b03",
-    "tests/performance/example_report.py": "3ef328bd5a9ce3ec3b2e77099728bdbd31ea146d64105cad312fb43d84ad9f75",
+    "tests/performance/example_report.py": "86c658fde726b0bfc0140492266dcf5298358d7e71935fcdde2d364c4b8eb516",
     "tests/performance/footprint_report.py": "814e15e3273bcd90343d71540179acb1f5b578f6fb99bba1a0200b24fa816a99",
     "tests/performance/hardware_report.py": "56a19295aebd57a73a43261b20d77468a9a5b48613dd91d3613552af18a54dc1",
     "tests/performance/ipc_report.py": "8308842e4249ef675fb1ae2c9f16708b571b675d02ab94c38fcb9f96e0cc648f",
@@ -143,6 +143,9 @@
     ],
     "tests/performance/endurance.py --check": [
       "PASS STM32H743ZIT6 independent run, 8 records, 14415 seconds, 6 controls"
+    ],
+    "tests/performance/example_report.py --check": [
+      "PASS example matrix, separated legacy/current results, modes, targets and index"
     ],
     "tests/performance/jobs_hardware.py --check": [
       "PASS 3 ordinary and 3 instrumented images, same application bytes, 192 measured jobs, 54 negatives"

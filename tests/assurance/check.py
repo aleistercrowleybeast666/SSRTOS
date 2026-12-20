@@ -380,7 +380,8 @@ def inventory(matrix):
     docs = ["README.md","CONTRIBUTING.md","docs/ASSURANCE_GAP.md","docs/ASSURANCE_CASE.md",
             "docs/SAFETY_MANUAL.md","docs/KNOWN_ISSUES.md","docs/LONG_VERIFICATION.md",
             "docs/PROTECTED.md","docs/VERIFICATION.md","docs/DRIVER_PACKAGES.md","docs/QUICKSTART.en.md",
-            "docs/dependencies.json","scripts/dependencies.py","tests/hardware/README.md"]
+            "docs/dependencies.json","scripts/dependencies.py","tests/hardware/README.md",
+            "scripts/check-review.py","docs/EXAMPLE_RESULTS.md"]
     paths = {ROOT / s for s in docs}
     paths.update(ROOT / s for s in matrix["by_evidence"] if (ROOT / s).is_file())
     paths.update(HIL.glob("*.json"))

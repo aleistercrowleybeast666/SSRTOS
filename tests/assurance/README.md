@@ -11,7 +11,7 @@ python tests/assurance/check.py
 python tests/assurance/check.py --history
 ```
 
-默认检查不更改已提交的结果，不编译，不连接开发板。按本版 `tools/cli/src/inputs.rs` 的范围分别重算固件和仿真 SDK 输入，核对工程、平台、应用、二进制、板上记录和责任边界。按 49 个编号检查六类风险与引用的双向关系。`--history` 还从固定 Git 修订提取 SDK 对比，检查基线祖先关系。来源未受信时，应先独立验证仓库和修订身份。
+已有模板验收流程也支持 `python scripts/check-review.py --records-only --assurance`，一并检查模板、统计页面和保证账本。默认检查不更改已提交的结果，不编译，不连接开发板。按本版 `tools/cli/src/inputs.rs` 的范围分别重算固件和仿真 SDK 输入，核对工程、平台、应用、二进制、板上记录和责任边界。按 49 个编号检查六类风险与引用的双向关系。`--history` 还从固定 Git 修订提取 SDK 对比，检查基线祖先关系。来源未受信时，应先独立验证仓库和修订身份。
 
 `results/index.json` 绑定已审查的输入、报告与结果。它不自我散列，也不包含不断追加的 `docs/STATUS.md`。用包含索引的 Git 提交标识整套材料。只有更新证据及对应规则、确认差异后才显式运行 `python tests/assurance/check.py --write --history`。普通验收不加 `--write`。摘要一致性、数值检查与签署意见分别保管。
 
@@ -53,7 +53,7 @@ LLVM 在其他位置时给 `c_coverage.py` 添加 `--llvm-bin`。保留每份编
 - 配置和应用影响分析用 `python tests/host/incremental.py`。包注册权限及混合 C/Rust 镜像用 `python tests/host/packages.py --matrix`。需要 QEMU 和构建工具，不访问探针。
 - 调度器或异常代码变化后，执行 `python tests/performance/ready_report.py --check`。先把新架构轨迹输出到 `python tests/architecture/run.py --output target/assurance/architecture-traces.json` 指定的文件，人工比较，确认后才更新公开记录并以 `python tests/performance/trace_report.py --check` 验证。
 - 证明模型或时间参数变化后，`python tests/performance/realtime_report.py --check` 会重新生成并复核三块 MCU 的条件证书。历史实测不能自动跟随模型更新。
-- 受影响示例可用 `python tests/host/all_examples.py driver shell dynamic rust_dynamic ipc telemetry --output target/assurance/examples.json` 重建。对照[本轮子集](results/examples.json)，保留既往全量记录对应的版本条件。
+- 受影响示例可用 `python tests/host/all_examples.py driver shell dynamic rust_dynamic ipc telemetry --output target/assurance/examples.json` 重建。对照[本轮子集](results/examples.json)，保留既往全量记录对应的版本条件。用 `python tests/performance/example_report.py --check --current-local` 核对 12 个新镜像，`--local` 还要求保留历史镜像。
 
 前两条命令二选一。第一条重建四组实例并复验，第二条只复验已有产物。`--check` 对比当前提交的摘要，遇到路径、工具链或源差异会失败。此时保留原记录，在独立工作树中解释并复核差异。没有相同 ELF 就不能继承实板结论。已具有相应产物时，从第二条开始。
 
