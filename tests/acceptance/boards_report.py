@@ -254,7 +254,7 @@ class Evidence:
                                 metric("wake"), self.observed(b, case)])
         lines += [md_table(["板", "工况", "轮", "工作间隔", "通知恢复", "到期唤醒", "证据"], samples),
                   "### 带载与固定窗口",
-                  "SSP1 的入口至分派区间从 SysTick 软件采样点开始，结束在分派完成前，不包含中断源到异常入口的完整链路。后台服务校验镜像时，另统计控制应用在处理校验期间及之后的活动周期。分区样例刻意让作业不完成以检验到期与超额处置。"]
+                  "SSP1 的入口至分派区间从 SysTick 软件采样点开始，结束在分派完成前，不包含中断源到异常入口的完整链路。后台服务校验镜像时，另统计控制应用在处理校验期间及之后的活动周期。分区样例刻意让作业不完成以检验到期与超额处置。分派区间和校验中 / 后两列的单位均为 DWT 周期。"]
         rows = []
         for b in BOARDS:
             for c in ("partition", "service_load"):
@@ -280,7 +280,7 @@ class Evidence:
             over = s["observed_peak_excess"]
             rows.append([short, s["intervals"], s["changes_inside_tick"], s["compare_expirations"],
                          s["thread_stop_events"], s["app_stop_events"],
-                         f"{s['switch_gap_min']}–{s['switch_gap_max']}", over, f"{over/mhz:.3f}",
+                         f"{s['switch_gap_min']}–{s['switch_gap_max']}", over, f"{over/mhz:.5f}",
                          self.observed(b, "quota")])
         lines += [md_table(["板", "段", "同 tick 变更", "比较到期", "线程停止", "应用停止", "切换间隙",
                             "超额峰值", "标称 µs", "证据"], rows),
