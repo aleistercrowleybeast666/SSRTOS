@@ -6,11 +6,37 @@
 
 Schema 由 Rust 类型导出，使用 `cargo run -p ss-config --bin ss-schema` 再生。命令 `ss catalog --json` 从当前 CLI 的类型直接导出，离线文件和 VSIX 通过 `cargo run -p ss-config --bin ss-schema -- --check` 核对。JSON Schema 用于形状与提示，跨表规则由同一 Rust 校验器完成。资源的数学约束不应仅依靠前端控件。
 
-端点用 `应用.端口`，主题引用用 `@主题`。一个输入只允许一个生产者。State 和 Event 容量为 1。窗口按开始时间升序，无重叠，允许空隙。每项预算必须配套补充周期，0/0 代表在 Standard 中关闭。
+端点用 `应用.端口`，主题引用用 `@主题`。一个输入只允许一个生产者。State、Event 和 Rpc 容量为 1，`shared = true` 仅适用于 State。每个应用最多 256 个端口，全系统最多 32 条连接。自定义[定长记录](RECORD_PORTS.md)要求两端类型、字节数和版本相同。Protected 的应用间连接不接受阻塞式溢出策略。
+
+窗口对每个 CPU 按开始时间升序，无重叠，允许空隙。全工程最多 128 个窗口，设置正的 `frame_ticks` 时每个应用必须有窗口。预算与补充周期按 tick 配对，启用时满足 `0 < budget_ticks ≤ replenish_ticks ≤ 2147483647`。Standard 可用 0/0 关闭该账户。
+
+## 选择运行模式
+
+在 `system.toml` 顶层设置 `mode = "Standard"` 或 `mode = "Protected"`。两者使用同一套命令。版本成熟度单独管理。[配置器](../tools/config/src/validate.rs)对缺少的能力或必需字段给出诊断，不自动改用另一模式。
+
+|检查项|Standard|Protected|
+|---|---|---|
+|目标|按[端口能力](PORTING.md)启用，F103C8 仅支持此模式|当前 F407、G474、H743 的已列出型号。需要 MPU、异常切换端口和高精度预算计时器，缺失或启用 tickless 报 `SS407`|
+|内核|可选择 MPU、恢复、权限、窗口和预算|`mpu = true`、`recovery = true`、`enforce_permissions = true`、周期节拍、正的 `frame_ticks` 和静态窗口|
+|应用和线程|平坦链接可选有界动态资源。MPU 工程使用静态分区，禁止 LTO|应用与线程都必须有非零预算和补充周期。线程还需正的 `deadline_ticks`，若声明周期则截止期不得大于周期。缺失或无效可报 `SS310`、`SS313`|
+|分区|开启 MPU 后按应用分离链接|同样按应用分离链接。两种模式的 MPU 分区在实际布局时均要求 `flash_bytes` 和 `ram_bytes` 各至少 1024 B、为二次幂、对齐且留出内核和栈空间|
+|构建|按功能选编译参数与检查|`opt = "0"`、`lto = false`、`lean = true`、`impact = true`，检查[工具链策略](../tools/profiles/protected-v1.toml)和最终制品。缺少强制选项时报告 `SS401`|
+
+从[增量示例](../examples/incremental/system.toml)创建一个无引脚的 Protected 工程。示例使用 F407VGT6，示范性的 `wcet_ticks` 等声明不能直接用作其他工程的成本上界。
+
+```powershell
+ss new .\target\GuardDemo incremental
+ss validate .\target\GuardDemo
+ss build .\target\GuardDemo
+ss impact .\target\GuardDemo --json
+ss verify .\target\GuardDemo --json
+```
+
+检查 `.ss/build/image.json` 的 `mode` 和 `time_enforcement`。实板 Protected 使用 TIM5 CH1，并保留外部 IRQ 50，配置设备占用其一报 `SS205`。Standard 的预算及 Protected 的 QEMU 代理采用节拍采样。仿真制品在 `.ss/simulation`，另用 `ss verify 工程 --simulation` 复核。`artifact` 范围的 PASS 仅覆盖该制品判据，工程时限和平台实测分别记录。见[验证范围](VERIFICATION.md)和[实际计费规则](TIME_PROTECTION.md)。
 
 ## 精简异常栈
 
-`kernel.compact_stack = true` 表示在适用时将 Cortex-M 异常栈 MSP 预留设为 1,536 B。默认关闭，`minimal` 和 `f103` 模板显式打开。适用于 F103、F407、G474、H743，Standard 的单应用、1 至 2 个静态线程、`opt = "s"`、LTO 和周期节拍。允许直接通知。不适用于 MPU、动态对象、设备、驱动包、外部内存、缓存、扩展库、恢复、服务、端口、应用内 IPC 对象或按预算和时间窗口调度的项目。
+`kernel.compact_stack = true` 表示在适用时将 Cortex-M 异常栈 MSP 预留设为 1,536 B。默认关闭，`minimal` 和 `f103` 模板显式打开。适用于 F103、F407、G474、H743，Standard 的单应用、1 至 2 个静态线程、`opt = "s"`、LTO 和周期节拍。允许直接通知。线程的周期、截止期、预算均为零，应用不监督其他应用，恢复策略为 `resume`。不适用于 MPU、动态对象、设备、驱动包、外部内存、缓存、扩展库、内核恢复、服务、端口、应用内 IPC 对象或按预算和时间窗口调度的项目。
 
 添加这些功能时，构建器自动恢复 4,096 B 的常规预留，使用 MPU 时预留 16,384 B。配置偏好保留，最终采用值见构建报告 `image.ram.msp`。在 SSStudio 的内核设置中可切换，在资源报告中检查是否生效。非 ARM 移植有独立的栈布局。
 
@@ -43,13 +69,13 @@ ipc = [
 
 ## 服务与命令
 
-可运行配置见 [examples/shell](../examples/shell/system.toml)。在 [services] 下用 shell 指定控制台应用。它的 supervises 必须列出可控目标，目标还须有 shell_control = true。此限制同时应用到直接生命周期 SVC。只授予监督权可查看故障而不能通过控制台重启目标。shell_admin 是构建期许可，不能代替终端身份验证。连接 UART 的人可使用编入该固件的全部命令。现场发布时应关闭开发控制台或另做接入控制。
+可运行配置见 [Shell 模板](../examples/shell/system.toml) 和[服务开发指南](SERVICE_GUIDE.md)。在 `[services]` 下用 `shell` 指定控制台应用。它的 `supervises` 必须列出可控目标，目标还须有 `shell_control = true`。此限制同时应用到控制台直接发出的生命周期变更请求。仅监督可查看故障，不能据此从控制台重启目标。`shell_admin` 允许注册管理类自定义命令，控制台还要监督该命令所属应用。连接 UART 的人可使用编入该固件的全部命令。现场部署时应关闭开发控制台或另做接入控制。
 
 每项 [[commands]] 填写 app、command、handler、help。可选 argument = "u32" 和 admin = true。命令为两个词，例如 sensor scale 后跟十进制参数。命令必须由独立应用处理，处理函数签名见 [sensor.c](../examples/shell/sensor.c)。从该应用线程调用生成的 dispatch_try。命令等待上限为一秒或两帧加一 tick 中较大者，最多 INT32_MAX tick。控制台栈需容纳调用者缓冲和解析器，示例保留 8 KiB。
 
 work_queue 为每应用槽数 0..16。watchdog_ticks 和 watchdog_apps 配合使用，启用时要求固定 tick。parameters 最多 32 项，owner 决定读写权，minimum、maximum、initial 均为 u32。filesystem 只启用随控制台编入的只读文件集，files 最多 16 个文件，每个不超过 512 UTF-8 字节。log 和 trace 默认关闭。
 
-Standard 的 Rust 应用可显式选择 libraries = ["fat", "udp", "update"] 的子集，生成器按应用用 Cargo.lock 独立编译 ss_extensions。未选功能不编入该库。Protected 拒绝这些尚未审定的第三方服务。静态 Shell 和内核服务在开发映像中仍然属于待审查代码。
+Standard 的 Rust 应用可显式选择 `libraries = ["fat", "udp", "update"]` 的子集，生成器按应用用 Cargo.lock 独立编译 ss_extensions。未选功能不编入该库。Protected 不接受此类扩展，报 `SS329`。静态 Shell、日志、工作队列等服务按选中的配置和相应限制单独检查。`debug_snapshot` 仅支持指定的 Standard 目标，见[在线查看](INSPECTION.md)。
 
 选择 `fat` 后，可在用户态通过[固定容量内存盘](../examples/telemetry)或者[H743 只读扇区适配器](../examples/sd_fat)打开文件。选择 `fat` 不会自动授予设备权限。卡访问另需[硬件配置和扇区范围](SD_READ.md)。
 
@@ -67,7 +93,7 @@ Standard 的 Rust 应用可显式选择 libraries = ["fat", "udp", "update"] 的
 |configure、validate|读取和检查两份文件。configure 展开默认值，validate 适合持续集成|
 |generate、build、test|生成配置表，构建真实固件，或单独构建仿真固件并运行|
 |analyze、verify、impact、report|查询调度或资源、复核结果、检查变更及读取报告，可加 --simulation|
-|realtime 工程|独立检查时间假设。--check 重新运行 Lean，--strict 要求所有作业都有条件时限证明，--require-latency 要求停止界证明|
+|realtime 工程|独立检查声明的时间假设。`--check` 重新运行 Lean，`--strict` 要求条件时限证明，`--require-latency` 要求周期采样停止模型条件成立。均不推导实际芯片 WCET|
 |inspect|读取已发布的 [SSD1 线程与故障快照](INSPECTION.md)，要求普通构建通过复核并指定 cmsis-dap。仅在明确执行时访问硬件|
 |identify、observe|使用 --adapter cmsis-dap 时识别目标或读取台架的观测区。先预演，实际连接需要明确确认|
 |flash、debug、monitor|默认只打印预演计划，需显式确认才能接触硬件|
@@ -95,15 +121,20 @@ GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和�
 
 ### 可选周期采集
 
-`[kernel]` 的 `cycle_trace` 默认关闭。仅在 F407、G474、H743 的 Standard 配置下，已启用 MPU 且未开启 tickless 时接受，其他组合报告 SS332。选择后仅普通构建包含内核周期采样和 `SS_CYCLE_TRACE=1`。仿真和普通关闭时均为 0。`image.json` 的 `cycle_trace` 给出 SSC1 记录地址与 1872 字节长度，未链接时为空。参见 [基准工程](../examples/benchmark/README.md)。
+`[kernel]` 的 `cycle_trace` 默认关闭。仅在 F407、G474、H743 的 Standard 配置下，已启用 MPU、采用主 SRAM、关闭 D-cache 且未开启 tickless 时接受，错误组合可报 `SS332`。选择后仅普通构建包含内核周期采样和 `SS_CYCLE_TRACE=1`。仿真和普通关闭时均为 0。`image.json` 的 `cycle_trace` 给出 SSC1 记录地址与 1872 字节长度，未链接时为空。参见 [基准工程](../examples/benchmark/README.md)。
 
 ### 逐节拍调度记录
 
-`[kernel]` 的 `schedule_trace` 默认关闭。启用时预留 28,704 B 私有内核 RAM，记录前 1024 个 SysTick 及随后首次分派。需要 Standard、F407/G474/H743、MPU、正数主帧、固定节拍、主 SRAM，并关闭数据缓存及 `cycle_trace`。不合法组合报告 SS334。`ss test` 生成 `.ss/simulation/schedule.bin`，同时在报告中提供已提交前缀的计费与事件计数。`ss cycles` 在指定 CMSIS-DAP 时支持实板调度采集，默认只预演。详见[逐节拍复核](DISPATCH.md)。
+`[kernel]` 的 `schedule_trace` 默认关闭。启用时预留 28,704 B 私有内核 RAM，记录前 1024 个 SysTick 及随后首次分派。需要 Standard、F407/G474/H743、MPU、正数主帧、固定节拍、主 SRAM，并关闭数据缓存及 `cycle_trace`。不合法组合可报 `SS334`。`ss test` 生成 `.ss/simulation/schedule.bin`，同时在报告中提供已提交前缀的计费与事件计数。`ss cycles` 在指定 CMSIS-DAP 时支持实板调度采集，默认只预演。详见[逐节拍复核](DISPATCH.md)。
+
+### 作业和预算记录
+
+- `kernel.job_trace` 用于 [Standard 周期作业](JOB_TRACE.md)。要求上述主帧、静态周期任务、MPU、主 SRAM 和固定节拍环境，关闭 D-cache、内核恢复、`cycle_trace` 与 `schedule_trace`，错误组合报 `SS340`。
+- `kernel.budget_trace` 用于 [Protected 实板结算区间](TIME_PROTECTION.md#b3-实板区间实验)。要求预算比较端口、主 SRAM 和关闭 D-cache，错误组合可报 `SS332`。显式启用后额外预留 16,480 B，`ss test` 拒绝代理执行并报 `SS512`。关闭记录不会关闭物理预算比较。两种记录都会改变受测路径的时间和资源开销。
 
 ### 显式时间假设
 
-`[kernel.latency]` 可整体省略。填写时十三项均为必填的非负整数，仅适用于采用周期 SysTick 的 Cortex-M 工程。以下按单位分组，可参考[示例](../examples/realtime/system.toml)及[推导过程](REALTIME.md)。
+`[kernel.latency]` 可整体省略。填写时十三项均为必填的非负整数，仅适用于采用周期 SysTick 的 Cortex-M 工程。这里声明的是采样模型的成本，不能替代 Protected 硬件比较路径的 Δ。以下按单位分组，可参考[示例](../examples/realtime/system.toml)及[推导过程](REALTIME.md)。
 
 | 字段 | 单位与范围 |
 |---|---|
@@ -121,6 +152,6 @@ GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和�
 
 `TIM1`、`TIM2` 的 `settings.internal_pwm = 1` 仅限不分配引脚的已启用实例。`period_us` 取值 2 到 65535。配置和启停权限见[定时器说明](TIMER_CONTROL.md)。
 
-`apps.permissions` 需要明确指定硬件中已启用的设备及其权限，范围和方向见[设备授权表](DEVICE_PERMISSIONS.md)。
+`apps.permissions` 需要明确指定硬件中已启用的设备及其权限，范围和方向见[设备授权表](DEVICE_PERMISSIONS.md)。SPI、I²C、ADC 在 Protected 中自动分步处理。Standard 可显式选择 `stepped = 1`。串口中断接收通过 `rx_irq = 1` 单独选择。分步控制器和中断接收需要实际外设，代理运行报 `SS512`。已启用的 SDIO、SDMMC1、QUADSPI 当前限 Standard。见[分平台支持范围](DRIVER_DEVELOPMENT.md)。
 
 `[[apps.drivers]]` 保存已展开的驱动包。`ss driver list 工程` 查看，`ss driver add 工程 路径/driver.toml --app 应用名` 预览。只有附加 `--apply` 才会另存原配置并写入结果。`SS336` 检查元数据和编译单元，`SS337` 检查同一应用的精确依赖顺序，`SS338` 检查目标、节拍和接口，`SS339` 检查实际授权。详见[示例及字段](DRIVER_PACKAGES.md)。
