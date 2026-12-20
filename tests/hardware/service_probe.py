@@ -1,4 +1,5 @@
-"""Decode the isolated dual-application service demonstration without UART pins."""
+"""Recheck isolated service demonstrations without using external interfaces."""
+from typing import Callable, NamedTuple
 import swd
 
 # main SRAM base, bytes, nominal clock in Hz
@@ -23,11 +24,16 @@ def validate(hw, cfg):
             and not any(hw.get(k) for k in ("pins", "devices", "icache", "dcache", "sdram")),
             "unexpected board memory, clocks or devices")
     k = cfg["kernel"]
-    require(cfg["name"] == "bench_services" and cfg["mode"] == "Standard"
+    require(cfg["name"] in PLANS and cfg["mode"] == "Standard"
             and k["tick_hz"] == 1000 and k["recovery"] and k["mpu"] and k["enforce_permissions"]
             and not k.get("tickless"), "unexpected kernel")
     apps = [(a["name"], a["sources"], a["flash_bytes"], a["ram_bytes"],
              [t["stack_bytes"] for t in a["threads"]]) for a in cfg["apps"]]
+    if cfg["name"] == "bench_telemetry":
+        require(apps == [("recorder", ["recorder.rs"], 65536, 32768, [30720])]
+                and cfg["apps"][0]["libraries"] == ["fat", "udp"]
+                and not cfg["apps"][0].get("permissions"), "unexpected recorder")
+        return
     require(apps == [("console", ["console.c"], 32768, 16384, [8192]),
                      ("sensor", ["sensor.c"], 8192, 8192, [4096])]
             and not any(a.get("permissions") for a in cfg["apps"]), "invalid app layout")
@@ -65,32 +71,72 @@ def analyze(rows):
     return dict(services=detail, snapshots=[first, last], delta=delta)
 
 
+def telemetry(rows):
+    require(len(rows) == 2, "expected two batches")
+    snapshots, durations = [], []
+    for row in rows:
+        require(len(row) == 10 and all(type(n) is int and 0 <= n <= 0xffffffff for n in row),
+                "damaged telemetry report")
+        magic, error, n, ticks, packets, size, total, sectors, duration, commit = row
+        require(magic == 0x53535431 and error == 0, f"recorder error {error}")
+        require(commit == n > 0 and packets == n * 40 and size == packets * 32
+                and 0 < sectors <= 1024 and total == n * sectors and 80 <= duration <= ticks,
+                "invalid packet, file or sector counts")
+        snapshots.append(dict(rounds=n, ticks=ticks, packets=packets, file_bytes=size, sectors=total))
+        durations.append(duration)
+    first, last = snapshots
+    delta = {k: last[k] - first[k] for k in first}
+    require(all(0 < n < 0x80000000 for n in delta.values())
+            and rows[1][7] == rows[0][7] and delta["ticks"] >= 580 * delta["rounds"],
+            "stalled batch or inconsistent disk traffic")
+    return dict(snapshots=snapshots, delta=delta,
+                telemetry=dict(batch_ticks=durations, sectors_per_remount=rows[0][7]))
+
+
+class Plan(NamedTuple):
+    owner: str
+    symbol: str
+    words: int
+    counter: int
+    ram: int
+    stack: int
+    decode: Callable[[list], dict]
+
+
+PLANS = {
+    "bench_services": Plan("console", "s_service_report", WORDS, 2 + len(DETAIL), 16384, 8192, analyze),
+    "bench_telemetry": Plan("recorder", "TELEMETRY_REPORT", 10, 2, 32768, 30720, telemetry),
+}
+
+
 def replay(data):
-    require(data["model"] in MODELS and data["test"] == "bench_services", "wrong model or case")
+    require(data["model"] in MODELS and data["test"] in PLANS, "wrong model or case")
+    plan = PLANS[data["test"]]
     base, ram, hz = MODELS[data["model"]]
     address = int(data["status_address"], 16)
-    require(address % 4 == 0 and base + ram - 16384 <= address <= base + ram - 8192 - WORDS * 4,
+    require(address % 4 == 0 and base + ram - plan.ram <= address <= base + ram - plan.stack - plan.words * 4,
             "report outside private data")
     require(data["systick_load"] == hz // 1000 - 1 and data["matched_elf"]
             and data["cfsr"] == 0 and data["vtor"] == "0x8000000"
             and not data["frequency_measured"] and data["result"] == "PASS",
             "clock or image mismatch")
-    checked = analyze(data["reports"])
+    checked = plan.decode(data["reports"])
     require(all(data[k] == v for k, v in checked.items()), "derived values changed")
     return checked
 
 
-def observe(serial, model, out, folder, image, ranges, seconds, halt_check):
-    address = swd.application_symbol(out, folder, image, "console", "s_service_report", WORDS * 4)
-    info, groups = swd.read_status(serial, model, address, WORDS, seconds, ranges, folder, halt_check)
+def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check):
+    plan = PLANS[case]
+    address = swd.application_symbol(out, folder, image, plan.owner, plan.symbol, plan.words * 4)
+    info, groups = swd.read_status(serial, model, address, plan.words, seconds, ranges, folder, halt_check)
     rows = []
     for group in groups:
         # A non-halting read can straddle a commit. Never ignore a latched failure.
         require(not any(row[1] for row in group), f"self-test error {max(row[1] for row in group)}")
-        complete = [row for row in group if row[2 + len(DETAIL)] == row[-1] != 0]
+        complete = [row for row in group if row[plan.counter] == row[-1] != 0]
         require(complete, f"no committed report {group[-1]}")
         rows.append(complete[-1])
-    data = dict(info, test="bench_services", status_address=hex(address), interval_s=seconds,
-                frequency_measured=False, reports=rows, result="PASS", **analyze(rows))
+    data = dict(info, test=case, status_address=hex(address), interval_s=seconds,
+                frequency_measured=False, reports=rows, result="PASS", **plan.decode(rows))
     replay(dict(data, model=model))
     return data

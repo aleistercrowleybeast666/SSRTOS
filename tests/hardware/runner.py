@@ -157,7 +157,7 @@ def main():
     timing = system["name"] in ("bench_latency", "bench_compact")
     if timing:
         latency.validate(hw, system)
-    if system["name"] == "bench_services":
+    if system["name"] in service_probe.PLANS:
         service_probe.validate(hw, system)
     if args.action == "cycles":
         if (model not in swd.DEVICES or system["mode"] != "Standard"
@@ -255,9 +255,9 @@ def main():
                 if guard_case:
                     result = guard.observe(serial, model, out, folder, image, ranges, system["name"],
                                            args.seconds, args.halt_check)
-                elif system["name"] == "bench_services":
+                elif system["name"] in service_probe.PLANS:
                     result = service_probe.observe(serial, model, out, folder, image, ranges,
-                                                   args.seconds, args.halt_check)
+                                                   system["name"], args.seconds, args.halt_check)
                 else:
                     if system["name"] not in ("bench_boot", "bench_core", "bench_adc", "bench_timer", "bench_oled", "bench_qspi", "bench_fdcan", "bench_dma", "bench_uart", "bench_bxcan", "bench_realtime", "bench_frames", "bench_blocks", "bench_events") or (
                             hw.get("dcache") and system["name"] != "bench_dma"):

@@ -1,5 +1,7 @@
 #![no_std]
 #![deny(unsafe_code)]
+#[cfg(not(ss_simulation))]
+use core::sync::atomic::{AtomicU32, Ordering};
 use ss_extensions::fat::{
     ram::{DiskError, RamDisk},
     readonly::ReadOnly,
@@ -52,7 +54,7 @@ fn sample(sequence: u32, tick: u32) -> [u8; LENGTH] {
     bytes
 }
 
-fn run_batch() -> Result<(), RecorderError> {
+fn run_batch() -> Result<u32, RecorderError> {
     use RecorderError::*;
     let disk = RamDisk::<8>::formatted().map_err(|_| Medium)?;
     let sampler = [192, 0, 2, 1];
@@ -108,19 +110,69 @@ fn run_batch() -> Result<(), RecorderError> {
     {
         return Err(Policy);
     }
-    Ok(())
+    Ok(1024 - media.remaining())
+}
+
+// Snapshot for a debugger. One writer, no external pointers or callbacks.
+// The publication counter at the tail must match the counter at the head.
+#[cfg(not(ss_simulation))]
+#[allow(unsafe_code)]
+#[no_mangle]
+static TELEMETRY_REPORT: [AtomicU32; 10] = [const { AtomicU32::new(0) }; 10];
+
+#[cfg(not(ss_simulation))]
+fn monitor() -> ! {
+    let mut batch = 0u32;
+    let mut packets = 0u32;
+    let mut reads = 0u32;
+    let mut file_bytes = 0u32;
+    let mut failed = None;
+    loop {
+        if failed.is_none() {
+            let start = ss::now();
+            match run_batch() {
+                Ok(sectors) => {
+                    batch = batch.wrapping_add(1);
+                    packets = packets.wrapping_add(BATCH);
+                    reads = reads.wrapping_add(sectors);
+                    file_bytes = file_bytes.wrapping_add(MAXIMUM);
+                    let now = ss::now();
+                    let fields = [
+                        0x53535431,
+                        0,
+                        batch,
+                        now,
+                        packets,
+                        file_bytes,
+                        reads,
+                        sectors,
+                        now.wrapping_sub(start),
+                    ];
+                    TELEMETRY_REPORT[2].store(batch, Ordering::Relaxed);
+                    core::sync::atomic::fence(Ordering::Release);
+                    for (slot, value) in TELEMETRY_REPORT.iter().zip(fields) {
+                        slot.store(value, Ordering::Relaxed);
+                    }
+                    TELEMETRY_REPORT[9].store(batch, Ordering::Release);
+                }
+                Err(e) => failed = Some(e),
+            }
+        }
+        if let Some(e) = failed {
+            TELEMETRY_REPORT[1].store(e as u32, Ordering::Release);
+        }
+        if ss::sleep(500).is_err() {
+            failed.get_or_insert(RecorderError::Sleep);
+        }
+    }
 }
 
 // The builder resolves this single C ABI thread entry by name.
 #[allow(unsafe_code)]
 #[no_mangle]
 pub extern "C" fn Recorder_Run() -> ! {
-    let code = run_batch().map_or_else(|e| e as u32, |_| 0);
     #[cfg(ss_simulation)]
-    ss::finish_test(code);
+    ss::finish_test(run_batch().map_or_else(|e| e as u32, |_| 0));
     #[cfg(not(ss_simulation))]
-    loop {
-        core::hint::black_box(code);
-        let _ = ss::sleep(1000);
-    }
+    monitor()
 }

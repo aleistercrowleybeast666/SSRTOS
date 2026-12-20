@@ -1,0 +1,111 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "3dd03d7aa79a14695ca185e402e9adf0b5546c2951c06ebfe40a6b31b304f142",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": null,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        10521
+      ],
+      [
+        "0x8002920",
+        524
+      ],
+      [
+        "0x8010000",
+        51600
+      ]
+    ],
+    "observed_utc": "2026-12-20T07:31:04Z"
+  },
+  "observation": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "elf": "3dd03d7aa79a14695ca185e402e9adf0b5546c2951c06ebfe40a6b31b304f142",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x5",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "test": "bench_telemetry",
+    "status_address": "0x20010000",
+    "interval_s": 5.58,
+    "frequency_measured": false,
+    "reports": [
+      [
+        1397969969,
+        0,
+        6,
+        3514,
+        240,
+        7680,
+        1140,
+        190,
+        169,
+        6
+      ],
+      [
+        1397969969,
+        0,
+        15,
+        9535,
+        600,
+        19200,
+        2850,
+        190,
+        169,
+        15
+      ]
+    ],
+    "result": "PASS",
+    "snapshots": [
+      {
+        "rounds": 6,
+        "ticks": 3514,
+        "packets": 240,
+        "file_bytes": 7680,
+        "sectors": 1140
+      },
+      {
+        "rounds": 15,
+        "ticks": 9535,
+        "packets": 600,
+        "file_bytes": 19200,
+        "sectors": 2850
+      }
+    ],
+    "delta": {
+      "rounds": 9,
+      "ticks": 6021,
+      "packets": 360,
+      "file_bytes": 11520,
+      "sectors": 1710
+    },
+    "telemetry": {
+      "batch_ticks": [
+        169,
+        169
+      ],
+      "sectors_per_remount": 190
+    },
+    "observed_utc": "2026-12-20T07:31:15Z"
+  }
+}

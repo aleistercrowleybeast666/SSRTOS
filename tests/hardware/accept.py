@@ -26,7 +26,7 @@ import swd
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "target/bench"
 BOARDS = ("f407ve", "g474rc", "h743zi")
-ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance", "latency", "compact", "services")
+ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance", "latency", "compact", "services", "telemetry")
 CASES = (*ORDINARY, *prepare.GUARD)
 ACTIONS = {"compact": "cycles", "latency": "cycles", "jobs": "cycles", "partition": "cycles", "observer": "inspect"}
 
@@ -123,7 +123,7 @@ def validate_observation(case, board, data, digest):
                 "halted or incomplete endurance observation")
     if case in ("latency", "compact"):
         latency.replay(data)
-    elif case == "services":
+    elif workload(case) in service_probe.PLANS:
         service_probe.replay(data)
     elif case == "jobs":
         job_trace.replay(data, prepare.BOARDS[board][2] * 1_000_000)
@@ -171,9 +171,9 @@ def execute(args, case, project, digest):
         require(programmed["verified"], "missing verification")
         save("flash", programmed)
         # Allow the 1024-entry trace to fill at 500 Hz, or the observer to publish.
-        if case == "services":
-            # The scripted boot phase includes a 90-tick pause and an intentional timeout.
-            time.sleep(1.0)
+        if workload(case) in service_probe.PLANS:
+            # Allow the first batch or the scripted fault and recovery to finish.
+            time.sleep(1.0 if case == "services" else 3.0)
         if case == "access":
             # 25 complete 60-tick windows at 500 Hz, including 20 after the fault.
             time.sleep(3.25)

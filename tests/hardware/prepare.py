@@ -46,7 +46,7 @@ def prepare(board, case, base):
         raise ValueError("QUADSPI stand requires the LXB743ZI-P1 pad plan")
     if case == "oled" and not board.startswith("f407"):
         raise ValueError("OLED stand requires the F407 PB10/PB11 profile")
-    if case in ("soak", "endurance", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events", "latency", "compact", "services") and board not in ("f407ve", "g474rc", "h743zi"):
+    if case in ("soak", "endurance", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events", "latency", "compact", "services", "telemetry") and board not in ("f407ve", "g474rc", "h743zi"):
         raise ValueError("time bench requires a selected M4/M7 device")
     fixture = "core" if case in ("soak", "endurance") else "latency" if case == "compact" else case
     files = [f"{fixture}.c"]
@@ -57,7 +57,7 @@ def prepare(board, case, base):
     if case in ("realtime", "jobs"):
         flash = 128
         files = ["control.c"]
-    if case in ("frames", "blocks", "events", "partition", "observer", "services"):
+    if case in ("frames", "blocks", "events", "partition", "observer", "services", "telemetry"):
         flash = 128
         files = {
             "frames": ["frames.c", "responder.rs"],
@@ -66,6 +66,7 @@ def prepare(board, case, base):
             "partition": ["first.c", "second.c"],
             "observer": ["observer.c", "load.rs", "peer.c"],
             "services": ["console.c", "sensor.c"],
+            "telemetry": ["recorder.rs"],
         }[case]
     if case in GUARD:
         if board not in ("f407ve", "g474rc", "h743zi"):
@@ -137,7 +138,7 @@ ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
         shutil.copyfile(SOURCE / "adc.c", dest / "adc.c")
         return dest
-    if case in ("frames", "blocks", "events", "partition", "observer", "services"):
+    if case in ("frames", "blocks", "events", "partition", "observer", "services", "telemetry"):
         src = ROOT / "examples" / case
         system = (src / "system.toml").read_text(encoding="utf-8")
         system = system.replace(f'name = "{case}"', f'name = "bench_{case}"')
@@ -241,6 +242,6 @@ ram_bytes = {ram * 1024}
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core", "adc", "timer", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "endurance", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events", "latency", "compact", "services", *GUARD])
+    parser.add_argument("case", choices=["boot", "core", "adc", "timer", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "endurance", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events", "latency", "compact", "services", "telemetry", *GUARD])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

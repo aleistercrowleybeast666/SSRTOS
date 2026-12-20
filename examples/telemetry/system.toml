@@ -19,7 +19,7 @@ expected_faults = 0
 name = "recorder"
 sources = ["recorder.rs"]
 libraries = ["fat", "udp"]
-ram_bytes = 65536
-flash_bytes = 131072
+ram_bytes = 32768
+flash_bytes = 65536
 recovery = "stop_app"
-threads = [{entry="Recorder_Run", priority=4, stack_bytes=32768}]
+threads = [{entry="Recorder_Run", priority=4, stack_bytes=30720}]
