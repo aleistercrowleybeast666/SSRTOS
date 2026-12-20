@@ -37,6 +37,14 @@ async function check(){
     for(const b of ['f407ve','g474rc']){
       await page.locator('#timing [data-board='+b+']').click()
       const row=readJson('tests/hardware/results/'+b+'-control_loop-cycles.json').observation
+      const later=readJson('tests/hardware/results/'+b+'-control_loop-progress.json').observation
+      assert.equal(row.raw_sha256,later.raw_sha256)
+      const delta=later.controller.rounds-row.controller.rounds
+      const seconds=(Date.parse(later.observed_utc)-Date.parse(row.observed_utc))/1000
+      const summary=await text('progress')
+      assert(summary.includes(delta.toLocaleString('en-US')+' 轮'))
+      assert(summary.includes(seconds.toLocaleString('en-US')+' 秒'))
+      assert((await page.locator('#progress-link').getAttribute('href')).endsWith(b+'-control_loop-progress.json'))
       const frames=row.grouped.map(g=>g.elapsed_cycles.maximum).concat([row.sample_to_completion.maximum])
       for(let index=0;index<3;index++){
         await page.selectOption('#metric',String(index))

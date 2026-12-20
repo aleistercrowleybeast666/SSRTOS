@@ -17,7 +17,7 @@
 ## 如何读数字
 
 - [轻量化](FOOTPRINT.md)　F407 最小模板的 HEX 有效内容从 2,932 B 减至 2,484 B，RAM 预留从 5,272 B 减至 2,704 B。主要节省来自可选的精简异常栈。线程栈和异常栈的安全余量需按自己的中断与负载确认。[39 组功能成本](../tests/performance/results/size.md)均含应用、向量表和启动代码。
-- [1 kHz 模拟闭环](CONTROL_LOOP.md)　在 16 MHz 的 F407 和 G474 上，优化后控制计算各 32 次，最大观测值为 2,687 和 3,040 周期，约 168 和 190 µs。每毫秒含两个 500 µs 窗口。该例与[每 80 ms 运行一次的双任务样例](JOB_MEASUREMENTS.md)分别计时。
+- [1 kHz 模拟闭环](CONTROL_LOOP.md)　在 16 MHz 的 F407 和 G474 上，优化后控制计算各 32 次，最大观测值为 2,687 和 3,040 周期，约 168 和 190 µs。每毫秒含两个 500 µs 窗口。同一镜像相隔约一小时的两次读取，各新增 3,635,714 和 3,606,345 轮，累计状态复算一致。后一次读数没有新增周期样本。该例与[每 80 ms 运行一次的双任务样例](JOB_MEASUREMENTS.md)分别计时。
 - [后台校验负载](SERVICE_LOAD.md)　250 Hz 控制和候选固件校验共享 CPU。两块板分别采集 1,024 个节拍，各 256 次释放都落在预期窗口。计时从 SysTick 入口采样到线程选择，不能当作完整任务用时。
 - [系统服务](SERVICES.md)　另有 [telemetry](../examples/telemetry/README.md) 和 [firmware_check](../examples/firmware_check/README.md)。前者在 RAM 中运行 IPv4/UDP 回环和 FAT16 文件读写，后者验证分块接收、取消、拒绝错误候选及签名校验。未连接外部网络或 SD 卡，未安装候选固件。
 

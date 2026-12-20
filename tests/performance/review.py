@@ -11,6 +11,7 @@ import footprint_report
 ROOT = Path(__file__).resolve().parents[2]
 HARDWARE = ROOT/"tests/hardware"
 sys.path.insert(0, str(HARDWARE))
+import control_loop
 import job_trace
 import latency
 import service_load
@@ -58,7 +59,10 @@ def timing(board):
     require(irq["count"] == 256 and timed["response"]["releases"] == 256
             and timed["deadline_events"] == 0 and timed["exhaustion_events"] == 0,
             "incomplete latency or load record")
-    return dict(frames=traces, notify=irq["metrics"]["notify"]["max"],
+    later = loops.read(board, "progress")[1]
+    seconds, rounds = control_loop.progress(new, later)
+    return dict(frames=traces, progress=dict(seconds=seconds, rounds=rounds),
+                notify=irq["metrics"]["notify"]["max"],
                 wake=irq["metrics"]["wake"]["max"],
                 checking=timed["response"]["while_checking"]["maximum"],
                 checked=timed["response"]["while_checking"]["count"])
