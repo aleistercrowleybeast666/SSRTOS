@@ -1,5 +1,11 @@
 # 实时性验证
 
+## 从执行需求到停止延迟
+
+- [指令路径](JOB_PATHS.md)根据每块板的应用字节计算两个任务的普通指令与 SVC 次数上界，给出满足声明周期数的条件。
+- [时间契约](REALTIME_TARGETS.md)检查给定中断、调度及频率假设下的停止延迟。
+- [实板采样](PERFORMANCE_HARDWARE.md)记录另一组基准的周期分布。
+
 ## 快速复现
 
 在仓库根目录使用 PowerShell 7。需要固定为工程配置的 Lean 4.19.0，编译器提交在 [protected-v1.toml](../tools/profiles/protected-v1.toml) 中。此项只分析声明和数学模型，不编译应用或连接探针。

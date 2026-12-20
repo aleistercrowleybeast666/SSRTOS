@@ -1,0 +1,446 @@
+{
+  "schema": 1,
+  "inputs": {
+    "proof/SSJob.lean": "1eb28bd512ce605e30a878f90ac6da91d7a0b29a9db258e34c0dd303b9754504",
+    "examples/realtime/control.c": "9b7c973e601a8ccc129c089748599a5dfbded06d1dce8e43b52b71224dce087b",
+    "examples/realtime/system.toml": "a0408ba6e6795dee2c801ecbbd412e9b15675bf23fd104c54f8262e5727f35ac",
+    "tests/performance/job_report.py": "e0419e0ae441bcef9d9b34a3b870b124524645689d28a376e17aae3a536b646c"
+  },
+  "model": "SSJob",
+  "captures": {
+    "f407ve": {
+      "model": "STM32F407VET6",
+      "frequency_hz": 16000000,
+      "wcet_ticks": {
+        "Sample_Run": 3,
+        "Adjust_Run": 6
+      },
+      "firmware_elf": "9331f75e1f219caf2f56aa86d67f544a26ef9a98c403a538161b82f7a1430601",
+      "application_elf": "f419b299c8d6df5d84b3e4e51616f8fce8b6d0c26cd2cfd78434f54dade3e35b",
+      "code_sha256": "6ed5b675733fe6f1d0a35d6926ddc9c5ebab13591c13b90131e68d9780444448",
+      "flash_base": 134340608,
+      "entries": {
+        "Sample_Run": 204,
+        "Adjust_Run": 256
+      },
+      "little_endian_hex": "4ff0010c01df70474ff0020c01df70474ff0030c01df70474ff0040c01df70474ff0050c01df70474ff0060c01df70474ff0070c01df00de4ff0080c01df70474ff0300c01df70474ff0310c01df70474ff0320c01df70474ff0330c01df70474ff0340c01df70474ff0350c01df70474ff03c0c01df70474ff03d0c01df70474ff0400c01df70474ff0410c01df704710b588b004466846fff7f6ff029a049b1343039a1343034306d1059ba34203d2009b0bb1019b2bb9034b9c602820fff7a3fffbe708b010bd04e0012038b50a4d01241e20fff7dcffbff35b8f2c60fff7cfff30b1054b01229a602820fff78cfffbe70134ede700bf00e0012004e001202de9f8431c4d1d4b1d4f2b6001246c606ff02708d7f80090bff35b8ffff770ffa145064605d00223ab602820fff76cfffbe700f1280308fb04331f2b05d90323ab602820fff760fffbe72020fff7a0ff1f23ec602e616c61ab61bff35f8fec61fff78eff28b10423ab602820fff74cfffbe70134cee700bf04e001203152535300e00120"
+    },
+    "g474rc": {
+      "model": "STM32G474RCT6",
+      "frequency_hz": 16000000,
+      "wcet_ticks": {
+        "Sample_Run": 3,
+        "Adjust_Run": 6
+      },
+      "firmware_elf": "1a8bcd3d83ea5b2c70570076ee959b57005307057310785115d2e265f4fc333a",
+      "application_elf": "102c38f5ad24d3f5f2dab3f23d8d8e8a461109d096adfa9907f7c386685f017e",
+      "code_sha256": "61fc9d77e028a2d40c9df48f19b01fd81312a718d86524dc59a19a94fa08d005",
+      "flash_base": 134340608,
+      "entries": {
+        "Sample_Run": 204,
+        "Adjust_Run": 256
+      },
+      "little_endian_hex": "4ff0010c01df70474ff0020c01df70474ff0030c01df70474ff0040c01df70474ff0050c01df70474ff0060c01df70474ff0070c01df00de4ff0080c01df70474ff0300c01df70474ff0310c01df70474ff0320c01df70474ff0330c01df70474ff0340c01df70474ff0350c01df70474ff03c0c01df70474ff03d0c01df70474ff0400c01df70474ff0410c01df704710b588b004466846fff7f6ff029a049b1343039a1343034306d1059ba34203d2009b0bb1019b2bb9034b9c602820fff7a3fffbe708b010bd0460012038b50a4d01241e20fff7dcffbff35b8f2c60fff7cfff30b1054b01229a602820fff78cfffbe70134ede700bf00600120046001202de9f8431c4d1d4b1d4f2b6001246c606ff02708d7f80090bff35b8ffff770ffa145064605d00223ab602820fff76cfffbe700f1280308fb04331f2b05d90323ab602820fff760fffbe72020fff7a0ff1f23ec602e616c61ab61bff35f8fec61fff78eff28b10423ab602820fff74cfffbe70134cee700bf046001203152535300600120"
+    },
+    "h743zi": {
+      "model": "STM32H743ZIT6",
+      "frequency_hz": 64000000,
+      "wcet_ticks": {
+        "Sample_Run": 3,
+        "Adjust_Run": 6
+      },
+      "firmware_elf": "b0a74435a6dc237964240e5cee187def824f49afa511ae23e44378dd0d9a8472",
+      "application_elf": "c2d4ba79de2ecfe500ae4857c94a35ee71779f9cb3928be1bb26f04c3346d038",
+      "code_sha256": "89a448c4d1f0403959a6ffc2964c6b523a5e49681558a6f668a0f1cb6b12ecb7",
+      "flash_base": 134340608,
+      "entries": {
+        "Sample_Run": 204,
+        "Adjust_Run": 256
+      },
+      "little_endian_hex": "4ff0010c01df70474ff0020c01df70474ff0030c01df70474ff0040c01df70474ff0050c01df70474ff0060c01df70474ff0070c01df00de4ff0080c01df70474ff0300c01df70474ff0310c01df70474ff0320c01df70474ff0330c01df70474ff0340c01df70474ff0350c01df70474ff03c0c01df70474ff03d0c01df70474ff0400c01df70474ff0410c01df704710b588b004466846fff7f6ff029a049b1343039a1343034306d1059ba34203d2009b0bb1019b2bb9034b9c602820fff7a3fffbe708b010bd04e0072438b50124094d1e20fff7dcffbff35b8f2c60fff7cfff30b1054b01229a602820fff78cfffbe70134ede700bf00e0072404e007242de9f8431c4d01241c4b6ff027081c4f2b606c60d7f80090bff35b8ffff770ffa145064605d00223ab602820fff76cfffbe700f1280308fb04331f2b05d90323ab602820fff760fffbe72020fff7a0ff1f23ec602e616c61ab61bff35f8fec61fff78eff28b10423ab602820fff74cfffbe70134cee700bf04e007243152535300e00724"
+    }
+  },
+  "paths": {
+    "f407ve": {
+      "Sample_Run": {
+        "first": {
+          "pc": 204,
+          "returns": [],
+          "instructions": 32,
+          "services": 2,
+          "paths": 5,
+          "completion_services": [
+            65,
+            64
+          ],
+          "failed_paths": 4,
+          "decoded_addresses": 40
+        },
+        "resumed": {
+          "pc": 134,
+          "returns": [
+            226
+          ],
+          "instructions": 33,
+          "services": 2,
+          "paths": 6,
+          "completion_services": [
+            65,
+            64
+          ],
+          "failed_paths": 5,
+          "decoded_addresses": 46
+        }
+      },
+      "Adjust_Run": {
+        "first": {
+          "pc": 256,
+          "returns": [],
+          "instructions": 54,
+          "services": 3,
+          "paths": 7,
+          "completion_services": [
+            1,
+            65,
+            64
+          ],
+          "failed_paths": 6,
+          "decoded_addresses": 71
+        },
+        "resumed": {
+          "pc": 134,
+          "returns": [
+            356
+          ],
+          "instructions": 50,
+          "services": 3,
+          "paths": 8,
+          "completion_services": [
+            1,
+            65,
+            64
+          ],
+          "failed_paths": 7,
+          "decoded_addresses": 71
+        }
+      }
+    },
+    "g474rc": {
+      "Sample_Run": {
+        "first": {
+          "pc": 204,
+          "returns": [],
+          "instructions": 32,
+          "services": 2,
+          "paths": 5,
+          "completion_services": [
+            65,
+            64
+          ],
+          "failed_paths": 4,
+          "decoded_addresses": 40
+        },
+        "resumed": {
+          "pc": 134,
+          "returns": [
+            226
+          ],
+          "instructions": 33,
+          "services": 2,
+          "paths": 6,
+          "completion_services": [
+            65,
+            64
+          ],
+          "failed_paths": 5,
+          "decoded_addresses": 46
+        }
+      },
+      "Adjust_Run": {
+        "first": {
+          "pc": 256,
+          "returns": [],
+          "instructions": 54,
+          "services": 3,
+          "paths": 7,
+          "completion_services": [
+            1,
+            65,
+            64
+          ],
+          "failed_paths": 6,
+          "decoded_addresses": 71
+        },
+        "resumed": {
+          "pc": 134,
+          "returns": [
+            356
+          ],
+          "instructions": 50,
+          "services": 3,
+          "paths": 8,
+          "completion_services": [
+            1,
+            65,
+            64
+          ],
+          "failed_paths": 7,
+          "decoded_addresses": 71
+        }
+      }
+    },
+    "h743zi": {
+      "Sample_Run": {
+        "first": {
+          "pc": 204,
+          "returns": [],
+          "instructions": 32,
+          "services": 2,
+          "paths": 5,
+          "completion_services": [
+            65,
+            64
+          ],
+          "failed_paths": 4,
+          "decoded_addresses": 40
+        },
+        "resumed": {
+          "pc": 134,
+          "returns": [
+            226
+          ],
+          "instructions": 33,
+          "services": 2,
+          "paths": 6,
+          "completion_services": [
+            65,
+            64
+          ],
+          "failed_paths": 5,
+          "decoded_addresses": 46
+        }
+      },
+      "Adjust_Run": {
+        "first": {
+          "pc": 256,
+          "returns": [],
+          "instructions": 54,
+          "services": 3,
+          "paths": 7,
+          "completion_services": [
+            1,
+            65,
+            64
+          ],
+          "failed_paths": 6,
+          "decoded_addresses": 71
+        },
+        "resumed": {
+          "pc": 134,
+          "returns": [
+            356
+          ],
+          "instructions": 50,
+          "services": 3,
+          "paths": 8,
+          "completion_services": [
+            1,
+            65,
+            64
+          ],
+          "failed_paths": 7,
+          "decoded_addresses": 71
+        }
+      }
+    }
+  },
+  "proof": {
+    "theorems": 46,
+    "source_sha256": "87ba00ee46d194aac069ea458cd8ef25580e4b6f66e699b04157a0259655735a",
+    "transitive_axioms": {
+      "jobBoundSound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "jobPathBound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "jobPathExists": [],
+      "jobCycleBound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "jobWithinDeclared": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "jobNoLongPrefix": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "jobNoUnknownStart": [
+        "propext"
+      ],
+      "jobAtLeastOneService": [],
+      "closedF407VeSampleFirst": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinF407VeSampleFirst": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedF407VeSampleResumed": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinF407VeSampleResumed": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedF407VeAdjustFirst": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinF407VeAdjustFirst": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedF407VeAdjustResumed": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinF407VeAdjustResumed": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedG474RcSampleFirst": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinG474RcSampleFirst": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedG474RcSampleResumed": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinG474RcSampleResumed": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedG474RcAdjustFirst": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinG474RcAdjustFirst": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedG474RcAdjustResumed": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinG474RcAdjustResumed": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedH743ZiSampleFirst": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinH743ZiSampleFirst": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedH743ZiSampleResumed": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinH743ZiSampleResumed": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedH743ZiAdjustFirst": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinH743ZiAdjustFirst": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "closedH743ZiAdjustResumed": [
+        "Quot.sound",
+        "propext"
+      ],
+      "withinH743ZiAdjustResumed": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "rejectJob0": [
+        "propext"
+      ],
+      "rejectJob1": [
+        "propext"
+      ],
+      "rejectJob2": [
+        "propext"
+      ],
+      "rejectJob3": [
+        "propext"
+      ],
+      "rejectJob4": [
+        "propext"
+      ],
+      "rejectJob5": [
+        "propext"
+      ],
+      "rejectJob6": [
+        "propext"
+      ],
+      "rejectJob7": [
+        "propext"
+      ],
+      "rejectJob8": [
+        "propext"
+      ],
+      "rejectJob9": [
+        "propext"
+      ],
+      "rejectJob10": [
+        "propext"
+      ],
+      "rejectJob11": [
+        "propext"
+      ],
+      "rejectJob12": [
+        "propext"
+      ],
+      "rejectJob13": [
+        "propext"
+      ]
+    }
+  },
+  "negative_disassembly_controls": 45,
+  "stops_at_first_request": true,
+  "unconditional_hardware_wcet": false,
+  "implementation_equivalence_proved": false
+}
