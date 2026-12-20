@@ -41,7 +41,7 @@ F407VE、G474RC、H743ZI 都能构建、烧录并运行隔离开发镜像，且�
 | P05 | 已验证 | 指定故障现场。[主机](../kernel/tests/assurance.rs)在 8 槽环中写 17 条并核对十字段与时间回绕。三份[短测](../tests/hardware/stand/lifecycle/supervisor.c)均取得第 1 代 worker 的 UsageFault，tick 200、CFSR 为 0x10000 | 结论限该异常和记录结构。保存点是 RAM，异常栈不可读时不能相信 PC |
 | P06 | 已验证 | 指定暂停、恢复和重建序列。三板各暂停两帧，恢复连续两帧，核对故障停止、带积压消息重启、停止再启动三次清理以及第 4 代心跳，见[下表](#本轮三板验收)和[工作线程](../tests/hardware/stand/lifecycle/worker.c) | 暂停不会停止外设、时钟或回滚已经输出的数据 |
 | P07 | 已验证 | 通用重试策略按旧计数判定再饱和累加。[Rust](../app/src/lib.rs)和 [Lean](../proof/SSAssurance.lean)在 480 组控制输入和 65,792 组重试输入逐行相同，含 limit=255、prior=255。见[记录](../tests/assurance/results/lifecycle.json) | 仅为离散策略。ARM 默认上限仍为 2 |
-| P08 | 部分验证 | 重建前清理线程、端口、动态对象和锁。见[生命周期实现](../arch/arm/apps.rs)、[DMA 取消](../arch/arm/driver.rs)与[三代恢复](../tests/hardware/results/h743zi-recovery.json) | `finish_control` 传入 `Hazards::default()`。未建立全部危险标志与真实资源的一一对应。应在忙、超时、取消与提交交错时验证拒绝或隔离 |
+| P08 | 部分验证 | 重建前清理线程、端口、动态对象和锁。见[清理条件示例](../tests/assurance/RecoveryExample.lean)、[生命周期实现](../arch/arm/apps.rs)、[DMA 取消](../arch/arm/driver.rs)与[三代恢复](../tests/hardware/results/h743zi-recovery.json) | `finish_control` 传入 `Hazards::default()`。未建立全部危险标志与真实资源的一一对应。应在忙、超时、取消与提交交错时验证拒绝或隔离 |
 | P09 | 未验证 | 不可归属故障、内核故障或异常栈失败后，[停机路径](../arch/arm/runtime.rs)没有物理输出安全状态证据 | 需要独立监控、复位原因与断电可保留故障日志，并测量执行器安全状态的端到端时限 |
 
 ### 本轮三板验收
@@ -78,13 +78,13 @@ F407VE、G474RC、H743ZI 都能构建、烧录并运行隔离开发镜像，且�
 
 ### 4. 实时性
 
-下表按 **F407VE / G474RC / H743ZI** 排列。除另注外单位是 CPU 周期，均为历史 Standard 镜像的观测最大值。11 个不同 ELF 的原始数据经[离线重算](../tests/assurance/timing.py)，结果在[时间账本](../tests/assurance/results/timing.json)。硬件未接独立校准时钟。区间相互重叠，不得相加。以下八项均缺少无条件的硬件上界。
+[八项保证的条件、分析方法和仪器要求](TIMING_BOUNDS.md)区分执行成本、响应、误差和最小供应。下表按 **F407VE / G474RC / H743ZI** 排列。除另注外单位是 CPU 周期，均为历史 Standard 镜像的观测最大值。11 个不同 ELF 的原始数据经[离线重算](../tests/assurance/timing.py)，结果在[时间账本](../tests/assurance/results/timing.json)。硬件未接独立校准时钟。区间相互重叠，不得相加。以下八项仍缺少覆盖目标配置全部允许工况的硬件界，T08 考查供应下界。
 
 | 编号 | 状态 | 要求和可复核结果 | 残余风险与关闭条件 |
 |---|---|---|---|
 | T01 | 部分验证 | 上下文切换。1 kHz、MPU 开启、每项 32 个样本的 [switch](PERFORMANCE_HARDWARE.md) 为 11,629 / 12,019 / 17,196，包含可选恢复处理 | 不是纯寄存器保存与恢复时间。补齐异常入口到目标线程首指令，区分浮点、栈、缓存和调度路径 |
 | T02 | 未验证 | 外部中断响应。[SysTick 相位](PERFORMANCE_HARDWARE.md)为 6,435 / 12,354 / 17,931，只说明内部采样相位。本轮生命周期固件的[外设 IRQ 默认停机](ASSURANCE_CASE.md) | 另建有正常返回路径的计时镜像，需要外部触发边沿到 ISR 入口、嵌套与屏蔽条件、测量扰动和校准不确定度 |
-| T03 | 未验证 | 最大不可抢占时间。每板在[汇编](../arch/arm/entry.S)和 Rust 代码中共识别 7 处屏蔽、5 处解屏蔽。[六类入口的直接引用](../tests/assurance/results/privileged.json)均涉及无正常返回的停机路径。[模型](../proof/SSClock.lean)将开销视为输入 | 分开正常调度和停机工况。逐项界定临界区、优先级、设备轮询、可屏蔽 IRQ、NMI 及线程调度阻塞 |
+| T03 | 未验证 | [最大不可抢占时间](TIMING_BOUNDS.md)。每板在[汇编](../arch/arm/entry.S)和 Rust 代码中共识别 7 处屏蔽、5 处解屏蔽。[六类入口的直接引用](../tests/assurance/results/privileged.json)均涉及无正常返回的停机路径。[模型](../proof/SSClock.lean)将开销视为输入 | 分开正常调度和停机工况。逐项界定临界区、优先级、设备轮询、可屏蔽 IRQ、NMI 及线程调度阻塞 |
 | T04 | 部分验证 | IPC。1 kHz 的[发送主体](PERFORMANCE_HARDWARE.md)通知 301 / 357 / 735，队列 313 / 372 / 951。[另一无 MPU 镜像](LATENCY.md)各 256 轮，通知前到等待者恢复 F407 为 616，G474 为 677 | 缺 H743 同口径、Protected 端到端、队满/阻塞/高竞争路径界 |
 | T05 | 部分验证 | 预算耗尽。1 kHz 的 [budget_stop](PERFORMANCE_HARDWARE.md) 从最后计费 tick 的 Rust 入口到选择其他上下文为 3,375 / 3,684 / 8,326。500 Hz [分区轨迹](DISPATCH.md)各 384 次耗尽时入口到分派最大 2,674 / 2,904 / 6,737 | 未包含首次超用至检测、全部恢复及物理停机延迟。不能把不同负载合并 |
 | T06 | 部分验证 | 时间窗口。三份 [SSP1](../tests/hardware/schedule_trace.py)各 1,024 tick 与期望序列一致。各 895 个可计数活动间隔减标称周期后为 −1…+2 / −1…+3 / −2…0 | 排除可能门控 DWT 的空闲区间。此差值不是绝对边界相位误差，须用外部基准量实际窗口起止和漏 tick |
@@ -121,7 +121,7 @@ F407VE、G474RC、H743ZI 都能构建、烧录并运行隔离开发镜像，且�
 |---|---|---|---|
 | R01 | 已验证 | [分层账本](../tests/assurance/results/layers.json)区分 1 个公共、3 个 CPU、4 个 MCU、40 个板与驱动族候选范围，加 8 个集成实例。变化传播和拒绝规则经反例检查 | 56 个键只定义复核范围，不能证明 40 个驱动组合都可用。任一集成仍需核最终配置与机器码 |
 | R02 | 部分验证 | F407VET6，Cortex-M4F。独立固件与仿真、[实板故障和进度](../tests/hardware/results/f407ve-lifecycle-delta.json) | 复核 512 KiB 容量、引脚、DMA 与片上时钟。不能直接套用 VG 容量与外设 |
-| R03 | 部分验证 | G474RCT6，Cortex-M4F。[复测](../tests/hardware/results/g474rc-lifecycle-delta.json)确认隔离及生命周期 | 与 F407 共享架构候选证据，仍须重验中断表、DMAMUX、FDCAN、定时器、容量和时序。标称 RC 为 256 KiB，台架读数为 512 KiB，本轮只用前 128 KiB。未核清前不扩大容量 |
+| R03 | 部分验证 | G474RCT6，Cortex-M4F。[复测](../tests/hardware/results/g474rc-lifecycle-delta.json)确认隔离及生命周期 | 按 [RC 标称 256 KiB](https://www.st.com/en/microcontrollers-microprocessors/stm32g474rc.html) 验收。台架读数 512 KiB 仅记录，不阻塞、不扩容。当前编程限前 128 KiB。中断表、DMAMUX、FDCAN、定时器和时序需分别复核 |
 | R04 | 部分验证 | H743ZIT6，Cortex-M7。[复测](../tests/hardware/results/h743zi-lifecycle-delta.json)和[通信](../tests/hardware/results/h743zi-access.json)不停核 | 重验总线域、D/I 缓存、屏障、DMA 可达区域和时钟。原持续观测曾中断，见 [独立复测](ENDURANCE.md) |
 | R05 | 部分验证 | F103C8T6，Cortex-M3。[Standard 交叉构建与 CPU 仿真](../tests/assurance/results/targets.json)分别为 UART 工程和 CPU 探针，仿真 `RESULT 0 FAULTS 0` | 无本轮 F103 实板，UART、物理时序、异常、外设复位与容量仍需上板 |
 | R06 | 不适用 | 当前 [F103 配置](F103.md)不开放 MPU 或 Protected | 保持拒绝，不继承 M4/M7 分区结论。若更换隔离机制或芯片即重新立项验证 |

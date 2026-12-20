@@ -11,6 +11,8 @@
 | Protected 开发构建 | 分区、构建约束、镜像核查、模型和按工程生成的数值检查 | 只显式使用 `--protected-dev`。状态始终是 `PROTECTED_DEV_UNVERIFIED`。只能在审查通过的实验环境使用 |
 | 正式 Protected | 当前拒绝构建和验证，诊断 `SS403` | 不得更名、改标记、复制旧制品或改用其他模式冒充已通过 |
 
+G474RCT6 按 256 KiB 建立 Flash 边界，已知 512 KiB 读数不改变该边界，也不单独导致验收失败。[台架工具](../tests/hardware/swd.py)保留前 128 KiB 编程限制。不能把这一试验范围当成已覆盖全部 256 KiB。
+
 F103C8 只有 Standard。F407VE、G474RC、H743ZI 的支持以[差异记录](ASSURANCE_CASE.md)为准。不能仅凭同为 M4、芯片数据库文件名相似或仿真通过来继承结论。其他 Cortex-M 型号、Cortex-R、RISC-V 与多核探针只具备各自记录的能力。
 
 ## 责任和准入

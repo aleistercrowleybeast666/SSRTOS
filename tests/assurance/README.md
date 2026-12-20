@@ -60,6 +60,8 @@ python scripts/dependencies.py --check
 
 LLVM 在其他位置时给 `c_coverage.py` 添加 `--llvm-bin`。保留每份编译的配置和统计，不能把不同路由或测试程序相加。依赖复核还需要原 Cargo 缓存、Node 和 WebView2 物料及 ESP Python 安装元数据，`scripts/dependencies.py --esp-site` 可指定后者。不具备本地工具时先只检查公开材料。
 
+[恢复条件教学示例](RecoveryExample.lean)单独运行，不计入正式工程定理数。在 `proof` 目录中先运行 `lake build SSAssurance`，再运行 `lake env lean -DwarningAsError=true ../tests/assurance/RecoveryExample.lean`。核对三个 `#print axioms` 均仅使用 `propext`，不从此示例推导硬件行为。
+
 ## 按改动选择增量复验
 
 - 用 `python tests/assurance/layers.py --compare 上次的layers.json` 得到失效项和可人工审查项。失效分析覆盖列出的静态来源，外部环境变化由集成方主动扩展。**未失效不等于获准复用**。

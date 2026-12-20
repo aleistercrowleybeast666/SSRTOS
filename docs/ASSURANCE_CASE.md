@@ -41,6 +41,12 @@
 | [DMA 和 SD](../arch/arm/driver.rs) | UART DMA 只复制调用线程当前有效栈范围内的 1–64 B 到内核暂存。持有事务票据，完成时先确认控制器空闲。取消后复查资源。SD 读需有效的 512 B 输出区且限定所有者与 LBA | 需要并发取消、清理失败及缓存实物测试。设备空闲、内核归还和线上发送完成是三个判据。H7 的缓存维护与 DMA 存储域须结合实际配置审查 |
 | [故障归属](../arch/arm/mpu.rs) 和 [时间超限](../arch/arm/timing.rs) | 栈失效时不能取可疑 PC。故障读取检查应用或监督关系和 10 字输出区。超限事件 0x80/0x81 区分线程和应用，记录与恢复策略分离。重建作业遇已持锁或活动管理器会转停应用 | 异常记录中的 PC 与地址需结合状态解释。无不可丢失日志保证。停机等待不能保证外部动作停止 |
 
+### P08 的证明责任
+
+[示例](../tests/assurance/RecoveryExample.lean)用现有的 `beginChecked` 和 `finishCleanup` 区分两件事。运行中的应用可以持有资源，进入停止过程是为了撤销它们。确认资源可重新分配必须发生在撤销之后、复用之前。如果读回不漏报，并且直至复用没有旧一代的危险重新出现，`clearUntilReuse` 证明这个区间的四个危险位一直为假。`missedDma` 表示初始漏报，`staleRead` 表示初始值正确、随后出现新危险。这里的旧一代指被停止的应用实例。模型未证明 DMA 控制器行为、寄存器可见性、实际中断时序或物理安全输出。
+
+不能仅在 `begin` 处把默认值换成当前忙位。它会让可正常撤销的操作在取消前就返回 Busy，并且改变暂停期间保留传输结果的契约。应按[接口语义](API.md)分别验证暂停、恢复、停止和重启，核对设备、完成通知、待处理事件、互斥锁以及对外提交的状态。原[Standard DMA 测试](../tests/hardware/stand/dma.c)和[无 DMA 的生命周期镜像](../tests/assurance/results/privileged.json)不能互相替代。
+
 ### 对实际机器码做了哪些检查
 
 [binary.py](../tests/assurance/binary.py)读取三组最新非仿真 ELF 的节、程序头和符号，将加载内容与 BIN、[实板身份](../tests/assurance/results/targets.json)和[独立应用](../tests/assurance/results/admission.json)对应。验证每个系统初始 MSP、复位入口、保留向量、异常及外部 IRQ 目标、应用入口与栈位置、RX 和 RW 分段，以及每套三个 ABI 副本的 23 个调用桩。三板故障 PC `0x0801E120` 对应 worker 的 `UDF 0`。具体结果在[二进制记录](../tests/assurance/results/binary.json)。

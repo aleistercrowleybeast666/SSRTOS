@@ -165,7 +165,7 @@ footer{border-top:1px solid var(--hair);padding:16px 0 32px;margin-top:28px}
 <article id="P08" data-group="P" data-status="some">
 <div class="summary"><a class="num" href="#P08">P08</a>
 <span class="badge">部分验证</span><span class="risk">H03</span></div>
-<div class="fact"><h2>在途资源清理</h2>重建前清理线程、端口、动态对象和锁。见<a href="../arch/arm/apps.rs">生命周期实现</a>、<a href="../arch/arm/driver.rs">DMA 取消</a>与<a href="../tests/hardware/results/h743zi-recovery.json">三代恢复</a></div>
+<div class="fact"><h2>在途资源清理</h2>重建前清理线程、端口、动态对象和锁。见<a href="../tests/assurance/RecoveryExample.lean">清理条件示例</a>、<a href="../arch/arm/apps.rs">生命周期实现</a>、<a href="../arch/arm/driver.rs">DMA 取消</a>与<a href="../tests/hardware/results/h743zi-recovery.json">三代恢复</a></div>
 <div class="limit"><h3>边界与待办</h3><code>finish_control</code> 传入 <code>Hazards::default()</code>。未建立全部危险标志与真实资源的一一对应。应在忙、超时、取消与提交交错时验证拒绝或隔离</div></article>
 <article id="P09" data-group="P" data-status="open">
 <div class="summary"><a class="num" href="#P09">P09</a>
@@ -235,7 +235,7 @@ footer{border-top:1px solid var(--hair);padding:16px 0 32px;margin-top:28px}
 <article id="T03" data-group="T" data-status="open">
 <div class="summary"><a class="num" href="#T03">T03</a>
 <span class="badge">未验证</span><span class="risk">H02</span></div>
-<div class="fact"><h2>最长不可抢占时间</h2>最大不可抢占时间。每板在<a href="../arch/arm/entry.S">汇编</a>和 Rust 代码中共识别 7 处屏蔽、5 处解屏蔽。<a href="../tests/assurance/results/privileged.json">六类入口的直接引用</a>均涉及无正常返回的停机路径。<a href="../proof/SSClock.lean">模型</a>将开销视为输入</div>
+<div class="fact"><h2>最长不可抢占时间</h2><a href="TIMING_BOUNDS.md">最大不可抢占时间</a>。每板在<a href="../arch/arm/entry.S">汇编</a>和 Rust 代码中共识别 7 处屏蔽、5 处解屏蔽。<a href="../tests/assurance/results/privileged.json">六类入口的直接引用</a>均涉及无正常返回的停机路径。<a href="../proof/SSClock.lean">模型</a>将开销视为输入</div>
 <div class="limit"><h3>边界与待办</h3>分开正常调度和停机工况。逐项界定临界区、优先级、设备轮询、可屏蔽 IRQ、NMI 及线程调度阻塞</div></article>
 <article id="T04" data-group="T" data-status="some">
 <div class="summary"><a class="num" href="#T04">T04</a>
@@ -336,7 +336,7 @@ footer{border-top:1px solid var(--hair);padding:16px 0 32px;margin-top:28px}
 <div class="summary"><a class="num" href="#R03">R03</a>
 <span class="badge">部分验证</span><span class="risk">H05</span></div>
 <div class="fact"><h2>G474RCT6</h2>G474RCT6，Cortex-M4F。<a href="../tests/hardware/results/g474rc-lifecycle-delta.json">复测</a>确认隔离及生命周期</div>
-<div class="limit"><h3>边界与待办</h3>与 F407 共享架构候选证据，仍须重验中断表、DMAMUX、FDCAN、定时器、容量和时序。标称 RC 为 256 KiB，台架读数为 512 KiB，本轮只用前 128 KiB。未核清前不扩大容量</div></article>
+<div class="limit"><h3>边界与待办</h3>按 <a href="https://www.st.com/en/microcontrollers-microprocessors/stm32g474rc.html">RC 标称 256 KiB</a> 验收。台架读数 512 KiB 仅记录，不阻塞、不扩容。当前编程限前 128 KiB。中断表、DMAMUX、FDCAN、定时器和时序需分别复核</div></article>
 <article id="R04" data-group="R" data-status="some">
 <div class="summary"><a class="num" href="#R04">R04</a>
 <span class="badge">部分验证</span><span class="risk">H05</span></div>
@@ -373,7 +373,7 @@ footer{border-top:1px solid var(--hair);padding:16px 0 32px;margin-top:28px}
 <div class="fact"><h2>正式认证</h2>本轮不申请汽车、民航、航天或工业认证。参考范围见<a href="ASSURANCE_GAP.md#参考依据和采用程度">报告说明</a>和<a href="SAFETY_MANUAL.md">使用边界</a></div>
 <div class="limit"><h3>边界与待办</h3>未来若选定任务标准，应重新裁剪适用清单、分类、独立性与正式交付要求</div></article><p id="empty" hidden>没有匹配的检查项。可以换一个关键词或清除筛选。</p></div>
 </section></div>
-<footer>报告内容来自 <a href="ASSURANCE_GAP.md">ASSURANCE_GAP.md</a>　<span class="stamp">SHA-256　6ed75c1164186a7e…</span>　<a href="#">回到顶部</a></footer>
+<footer>报告内容来自 <a href="ASSURANCE_GAP.md">ASSURANCE_GAP.md</a>　<span class="stamp">SHA-256　1f5c17c3cc208001…</span>　<a href="#">回到顶部</a></footer>
 </main>
 <script>
 "use strict";
