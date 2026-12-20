@@ -26,6 +26,59 @@ pub(super) struct Manifest {
     files: Digests,
 }
 
+impl Manifest {
+    // A digest over the manifest detects an interrupted write. Independently
+    // check its internal references before trusting a component comparison.
+    fn dependency(&self, label: &str) -> Option<&String> {
+        let (kind, path) = label.split_once('/')?;
+        match kind {
+            "project" => self.inputs.project.get(path),
+            "sdk" => self.inputs.sdk.get(path),
+            "generated" => self.files.get(path),
+            _ => None,
+        }
+    }
+
+    fn check_components(&self) -> Fallible<()> {
+        let system = &self.project.system;
+        if self.files.get("toolchain.json") != Some(&self.toolchain)
+            || self.files.get("commands.json") != Some(&self.command_digest)
+            || self.dependencies.len() != system.apps.len()
+            || (system.kernel.mpu && self.images.len() != system.apps.len())
+        {
+            return Err("SS452 incomplete component manifest".into());
+        }
+        for (index, app) in system.apps.iter().enumerate() {
+            let deps = self
+                .dependencies
+                .get(&app.name)
+                .ok_or("SS452 missing application dependencies")?;
+            if app
+                .sources
+                .iter()
+                .any(|s| !deps.contains_key(&format!("project/{s}")))
+                || deps
+                    .iter()
+                    .any(|(key, digest)| self.dependency(key) != Some(digest))
+            {
+                return Err(format!("SS452 inconsistent dependencies for {}", app.name).into());
+            }
+            if system.kernel.mpu {
+                let file = self
+                    .files
+                    .get(&format!("app_{index}/app.bin"))
+                    .ok_or("SS452 missing application binary digest")?;
+                if self.images.get(&app.name) != Some(file)
+                    || !self.files.contains_key(&format!("app_{index}/app.elf"))
+                {
+                    return Err(format!("SS452 inconsistent image for {}", app.name).into());
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 fn read_json(file: &Path) -> Fallible<Value> {
     Ok(serde_json::from_slice(&fs::read(file)?)?)
 }
@@ -63,6 +116,7 @@ fn baseline(out: &Path) -> Fallible<Manifest> {
     {
         return Err("SS452 missing schedule.bin fingerprint".into());
     }
+    record.check_components()?;
     for (name, digest) in &record.files {
         let file =
             inputs::local(out, name).map_err(|_| format!("SS452 missing or redirected {name}"))?;
@@ -415,6 +469,7 @@ pub(super) fn complete(
     write_json(&out.join("report.json"), &report)?;
     fs::write(out.join("report.md"), markdown(&report))?;
     record.files = output_hashes(out)?;
+    record.check_components()?;
     write_json(&out.join("evidence.json"), &record)?;
     fs::write(
         out.join(".complete"),

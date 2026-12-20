@@ -13,6 +13,16 @@ fn changed(a: &BTreeMap<String, String>, b: &BTreeMap<String, String>) -> Names 
         .cloned()
         .collect()
 }
+fn changed_fields(before: &Value, after: &Value) -> Names {
+    [before, after]
+        .into_iter()
+        .filter_map(Value::as_object)
+        .flat_map(|map| map.keys())
+        .filter(|key| before.get(*key) != after.get(*key))
+        .cloned()
+        .collect()
+}
+
 fn links(p: &Project) -> BTreeSet<(String, String, String)> {
     let mut edges = BTreeSet::new();
     let mut add = |src: &str, dst: &str, why: &str| {
@@ -98,18 +108,9 @@ pub(super) fn compare(
         let previous = &old.project;
         let before = serde_json::to_value(&previous.system).unwrap();
         let after = serde_json::to_value(&p.system).unwrap();
-        for k in [
-            "name",
-            "mode",
-            "kernel",
-            "build",
-            "windows",
-            "topics",
-            "connections",
-            "services",
-            "commands",
-        ] {
-            if before[k] != after[k] {
+        // Include fields omitted by serde defaults, in both directions.
+        for k in changed_fields(&before, &after) {
+            if k != "apps" {
                 global.insert(format!("system.{k}"));
             }
         }
@@ -141,18 +142,14 @@ pub(super) fn compare(
             let prior = previous.system.apps.iter().find(|a| a.name == *name);
             let old_app = json!(prior);
             let new_app = json!(app);
-            if let Some(fields) = new_app.as_object() {
-                for (field, value) in fields {
-                    if &old_app[field] != value {
-                        changes.push(json!({"app":name,"field":field}));
-                        direct.insert(name.clone());
-                        if !matches!(
-                            field.as_str(),
-                            "sources" | "inputs_require" | "outputs_ensure"
-                        ) {
-                            global.insert(format!("integration contract {name}.{field}"));
-                        }
-                    }
+            for field in changed_fields(&old_app, &new_app) {
+                changes.push(json!({"app":name,"field":field}));
+                direct.insert(name.clone());
+                if !matches!(
+                    field.as_str(),
+                    "sources" | "inputs_require" | "outputs_ensure"
+                ) {
+                    global.insert(format!("integration contract {name}.{field}"));
                 }
             }
             let dependencies = old.dependencies.get(name);
@@ -231,6 +228,16 @@ pub(super) fn compare(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn omitted_fields_including_removed_drivers_are_symmetric() {
+        let old = json!({"drivers":["package"], "name":"monitor"});
+        let new = json!({"name":"monitor", "optional_future_field":null});
+        let expected = Names::from(["drivers".into(), "optional_future_field".into()]);
+        assert_eq!(changed_fields(&old, &new), expected);
+        assert_eq!(changed_fields(&new, &old), expected);
+        assert!(changed_fields(&new, &new).is_empty());
+    }
+
     #[test]
     fn closure_includes_transitive_consumers_and_terminates_on_cycles() {
         let roots = Names::from(["a".into()]);

@@ -1,4 +1,5 @@
 """Controlled changes to a private copy, including a path with spaces."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,48 @@ def call(action, path, *, fail=None, dev=True, env=None):
         raise AssertionError((action, data, result.stderr))
     return data["data"]
 
+def check_review_inputs(path, out):
+    config = path / "system.toml"
+    original = config.read_bytes()
+    try:
+        config.write_bytes(original + b"\n[self_test]\nexpected_faults = 1\n")
+        change = call("impact", path)
+        assert change["review"] == "full" and "system.self_test" in change["global_reasons"], change
+        assert not change["evidence_reused"] and not change["verified_protected"]
+    finally:
+        config.write_bytes(original)
+    # These are internally inconsistent, freshly hashed manifests in a private
+    # copy. Hash consistency alone cannot establish completeness or authorship.
+    manifest = out / "evidence.json"
+    marker = out / ".complete"
+    before, complete = manifest.read_bytes(), marker.read_bytes()
+    mutations = [
+        lambda r: r["images"].pop("filter"),
+        lambda r: r["images"].update(clock="0" * 64),
+        lambda r: r["files"].pop("app_1/app.elf"),
+        lambda r: r["dependencies"].pop("clock"),
+        lambda r: r["dependencies"]["source"].pop("project/source.c"),
+        lambda r: r["dependencies"]["source"].update({"project/tuning.h": "0" * 64}),
+        lambda r: r.update(command_digest="0" * 64),
+        lambda r: r.update(toolchain="0" * 64),
+    ]
+    try:
+        for mutate in mutations:
+            data = json.loads(before)
+            mutate(data)
+            payload = json.dumps(data).encode()
+            manifest.write_bytes(payload)
+            marker.write_bytes(hashlib.sha256(payload).hexdigest().encode() + b"\n")
+            call("verify", path, fail="SS452")
+            diff = call("impact", path)
+            assert diff["review"] == "full" and not diff["baseline_intact"], diff
+            assert not diff["evidence_reused"] and not diff["verified_protected"]
+    finally:
+        manifest.write_bytes(before)
+        marker.write_bytes(complete)
+    print(f"PASS self-test policy and {len(mutations)} component provenance controls", flush=True)
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="SSRTOS test ") as tmp:
         path=Path(tmp)/"example"
@@ -40,6 +83,7 @@ def main():
         before_elf=[(out/f"app_{i}/app.elf").read_bytes() for i in range(3)]
         layout=(out/"partitions.json").read_bytes()
         print("PASS baseline and formal release denial",flush=True)
+        check_review_inputs(path, out)
         header=path/"tuning.h"
         header.write_text(header.read_text().replace("STEP 3u","STEP 7u"),encoding="utf-8")
         estimate=call("impact",path)
