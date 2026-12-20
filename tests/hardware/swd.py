@@ -181,7 +181,7 @@ def address_of(elf, symbol, length, lo, hi):
     return addr
 
 
-def read_status(serial, model, address, words, seconds, ranges, folder, halt_check=False):
+def read_status(serial, model, address, words, seconds, ranges, folder, halt_check=False, *, phase_scan=False):
     if not 0.1 <= seconds <= 3600 or not 1 <= words <= 64:
         raise ValueError("invalid board observation interval or report width")
     part = DEVICES[model]
@@ -192,6 +192,11 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
                  '[ss_read 0xe000e014 32] [ss_read 0xe000ed28 32] '
                  f'[ss_read {part.rcc_cfgr:#x} 32] [ss_read 0xe000ed14 32]]']
     batch = "for {set i 0} {$i < 8} {incr i} {" + sample + "}"
+    if phase_scan:
+        # A USB read and the 3/4-tick producer can become phase locked.
+        # Try four distinct sampling phases. Still reject every split
+        # publication, fault marker and pair without confirmed progress.
+        batch = "; sleep 1; ".join([batch] * 4)
     commands += [batch, f"sleep {int(1000 * seconds)}", 'echo "SS_LATER"', batch]
     if halt_check:
         # During WFI even RAM reads can be stale. Pause for the snapshots,
@@ -274,7 +279,8 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     else:
         address = address_of(elf, symbol, words * 4, part.ram,
                              part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
-    info, groups = read_status(serial, model, address, words, seconds, ranges, elf.parent, halt_check)
+    info, groups = read_status(serial, model, address, words, seconds, ranges, elf.parent, halt_check,
+                               phase_scan=test == 'bench_core' and not halt_check)
     if not halt_check:
         info.update(halted_before_sampling=False, halted_for_snapshots=False)
     if test == "bench_dma" and (address != image["dma_staging"]["address"] or address % 32

@@ -109,3 +109,9 @@ ss observe target/boards/f407ve-realtime --adapter cmsis-dap --seconds 3
 ## ADC 内部参考
 
 `prepare.py f407ve adc` 同样适用于 `g474rc` 和 `h743zi`。在无外接信号的条件下采集 VREFINT，验证未授权的邻近通道会被拒绝。采用 Standard 的 MPU 版本。优先用不停核的 `observe`，如需暂停读取则保留实际停核标记。对每一阶段保留一批原始值，`python tests/host/bench.py` 复算统计值和计数差。详见[限制及操作](../../docs/ANALOG.md)。
+
+### 长时间观察的中断处理
+
+USB 读取与每 3 或 4 个 tick 提交的报告可能同相。在线读取核心自检时，连续四组各读八遍，组间错开 1 ms。只接受首尾代数相同的已提交报告，每个窗口至少两份，两个窗口必须有进展。固件错误标记始终使本次观察失败。
+
+`python tests/performance/soak_report.py --check` 核对组内与段内进展，并保留[已知中断](../performance/results/soak-gaps.json)。每处中断记录绑定前后两份原始报告的规范化 JSON SHA-256，检查相邻关系和实际回退。上一段在回退前的最后一份记录结束，下一段从回退后的第一份记录起算。原始采样不改写。使用 `--require-continuity` 时，任何回退都会导致非零退出，包括已登记的回退。
