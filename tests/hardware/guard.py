@@ -1,9 +1,11 @@
 """Independent checks for pin-free, Protected M4/M7 fixtures."""
 import swd
+import records
+import stepped
 
 CASES = {"bench_memory": (1, 4), "bench_device": (2, 1),
          "bench_recovery": (3, 3), "bench_timing": (4, 5), "bench_access": (5, 1),
-         "bench_lifecycle": (6, 1)}
+         "bench_lifecycle": (6, 1), "bench_records": (7, 1), "bench_stepped": (10, 0)}
 FIELDS = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status", "address", "exception_return")
 WORDS = 8 + 5 * len(FIELDS)
 
@@ -28,6 +30,8 @@ def validate_plan(hw, system):
     model = hw["mcu"]
     if model not in BOARDS or system["name"] not in CASES or system["mode"] != "Protected":
         raise ValueError("unknown guard fixture")
+    if system["name"] == "bench_stepped":
+        return stepped.validate_plan(hw, system)
     name, irq, _ = TIMERS[model]
     devices = []
     if system["name"] == "bench_device":
@@ -47,6 +51,10 @@ def validate_layout(image, case, model):
     base, size, peer, stack, _, cpu = BOARDS[model]
     if image["simulation"] or image.get("mode") != "Protected":
         raise ValueError("dedicated Protected bench image required")
+    if image.get("time_enforcement") != dict(source="TIM5_CH1", billing="dispatch intervals", irq=50,
+            unit_counts=BOARDS[model][4] + 1, forced_compare_vector=True, hardware_status="UNKNOWN",
+            proven_stop_bound=None):
+        raise ValueError("missing physical budget compare")
     if image["flash"]["base"] != 0x08000000 or image["flash"]["capacity"] != 131072:
         raise ValueError("unexpected bench Flash plan")
     if (image["ram"]["base"] != base or image["ram"]["capacity"] != size or
@@ -103,7 +111,7 @@ def verify_events(case, raw, image, model):
         if (f["application"] != "worker" or f["thread"] != 0 or f["generation"] != 1
                 or f["kind"] != 6 or not f["status"] & 0x10000 or not 200 <= f["tick"] < 220):
             raise ValueError("expected a single pre-restart worker UsageFault in frame 6")
-    elif scenario == 5:
+    elif scenario in (5, 7):
         f = faults[0]
         if (f["application"] != "candidate" or f["thread"] != 1 or f["generation"] != 1
                 or f["kind"] != 6 or not f["status"] & 0x10000 or not 260 <= f["tick"] < 280):
@@ -205,12 +213,16 @@ def check_instruction(pc, ranges):
 
 def observe_partition(serial, model, out, folder, image, ranges, case, seconds, halt_check):
     lifecycle = case == "bench_lifecycle"
-    count = LIFECYCLE_WORDS if lifecycle else ACCESS_WORDS
+    count, decoder = {
+        "bench_lifecycle": (LIFECYCLE_WORDS, lifecycle_snapshots),
+        "bench_access": (ACCESS_WORDS, access_snapshots),
+        "bench_records": (records.WORDS, records.snapshots),
+    }[case]
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", count * 4)
     info, groups = swd.read_status(serial, model, address, count, seconds, ranges, folder, halt_check)
     if info["systick_load"] != BOARDS[model][4]:
         raise ValueError("expected 500 Hz SysTick")
-    snapshots, raw = lifecycle_snapshots(groups) if lifecycle else access_snapshots(groups)
+    snapshots, raw = decoder(groups)
     check_instruction(raw[5], ranges)
     keys = ("rounds", "ticks", "pulse") if lifecycle else ("rounds", "ticks", "after_stop", "queue")
     delta = {key: snapshots[1][key] - snapshots[0][key] for key in keys}
@@ -225,7 +237,10 @@ def observe_partition(serial, model, out, folder, image, ranges, case, seconds, 
 
 def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check):
     validate_layout(image, case, model)
-    if case in ("bench_access", "bench_lifecycle"):
+    if case == "bench_stepped":
+        data = stepped.observe(serial, model, out, folder, image, ranges, case, seconds, halt_check)
+        return dict(data, status="PROTECTED", mode="Protected")
+    if case in ("bench_access", "bench_lifecycle", "bench_records"):
         return observe_partition(serial, model, out, folder, image, ranges, case, seconds, halt_check)
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", WORDS * 4)
     info, groups = swd.read_status(serial, model, address, WORDS, seconds, ranges, folder, halt_check)
@@ -283,9 +298,20 @@ def replay(program, result, system):
     events = result["events"]
     if len(events) != count:
         raise ValueError("missing or extra diagnostic events")
+    if scenario == 10:
+        stepped.replay(result, model)
+        return
     parts = program["segments"]
     loads = {int(addr, 16): size for addr, size in parts}
-    if len(loads) != len(parts) or len(loads) != len(system["apps"]) + 2:
+    if len(loads) != len(parts):
+        raise ValueError("duplicate physical LOAD address")
+    # A full Rust application slot can share a PT_LOAD with the next
+    # application. Split only at the configured edge for this exact fixture.
+    if (scenario == 7 and 0x801e000 not in loads
+            and 8192 < loads.get(0x801c000, 0) <= 16384):
+        loads[0x801e000] = loads[0x801c000] - 8192
+        loads[0x801c000] = 8192
+    if len(loads) != len(system["apps"]) + 2:
         raise ValueError("unknown fixture memory partitioning")
     image = {"applications": []}
     owners = []
@@ -304,6 +330,7 @@ def replay(program, result, system):
         3: [("recorder", 6)] * 3,
         5: [("candidate", 6)],
         6: [("worker", 6)],
+        7: [("candidate", 6)],
         4: [("stop", 128), ("reset", 128), ("job", 128), ("spin", 129), ("spin", 128)],
     }[scenario]
     raw = []
@@ -316,8 +343,17 @@ def replay(program, result, system):
                 or (i > 0 and f["tick"] >= events[i-1]["tick"])):
             raise ValueError("invalid guard event, order or owner")
         raw.extend(f[key] for key in FIELDS)
-    if scenario == 4 and [f["tick"] for f in events] != [186, 126, 66, 12, 6]:
-        raise ValueError("unexpected first budget exhaustion timeline")
+    if scenario == 4:
+        ticks = [f["tick"] for f in events]
+        if program.get("status") == "PROTECTED_DEV_UNVERIFIED":
+            if ticks != [186, 126, 66, 12, 6]:
+                raise ValueError("unexpected historical sampling timeline")
+        else:
+            # Wall tick position is not consumed CPU time. Every forced
+            # stop must occur within the first assigned 60-tick slot.
+            for tick, start, granted in zip(ticks, (180, 120, 60, 0, 0), (6, 6, 6, 12, 6)):
+                if not start + granted - 1 <= tick < start + 60:
+                    raise ValueError("budget event outside the first assigned slot")
     if verify_events(case, raw, image, model) != events:
         raise ValueError("fault history changed")
     if scenario == 6:
@@ -326,9 +362,9 @@ def replay(program, result, system):
         delta = result["delta"]
         if set(delta) != {"rounds", "ticks", "pulse"} or delta["pulse"] != delta["rounds"]:
             raise ValueError("invalid generation-4 progress")
-    if scenario == 5:
+    if scenario in (5, 7):
         for snapshot in result["snapshots"]:
-            validate_access(snapshot)
+            (validate_access if scenario == 5 else records.validate)(snapshot)
         delta = result["delta"]
         if (set(delta) != {"rounds", "ticks", "after_stop", "queue"}
                 or not delta["after_stop"] == delta["queue"] == delta["rounds"]):

@@ -103,6 +103,8 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 
 |接口|行为、权限与错误|调度与上界|
 |---|---|---|
+|ss_app_port_write_bytes|按配置的类型和定长字节数从本线程栈复制一条记录，经授权连接发布，返回每个目的端的投递位和首个失败|非阻塞，O(字节数×连接数)|
+|ss_app_port_read_bytes_try|从本应用的授权端口读取一条定长记录到本线程栈，同时返回时间、代际和序号。队列消费一条，状态读保留快照|非阻塞，O(字节数+连接数)|
 |ss_app_port_write|输出 ID、值、报告。delivered 和 failed 的第 i 位对应连接 i。部分投递 PARTIAL，first_error 是第一个失败。没有授权路由 DENIED|非阻塞，可调度，O(线程数×连接数)|
 |ss_app_port_read_try / ss_app_port_wait|输入 ID，read 输出样本，空 EMPTY。wait 传 timeout，醒后重读，发布者重启可能 CANCELLED|只有 wait 可睡眠和调度，O(连接数)|
 |ss_app_port_reply / collect_try|服务端输入、序号、返回值，或客户端输出、回复指针。过期序号 STALE|均立即，O(连接数)|

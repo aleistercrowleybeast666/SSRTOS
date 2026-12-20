@@ -191,7 +191,7 @@ def execute(args, case, project, digest):
             time.sleep(1.0 if case == "services" else 3.0)
         if case == "lifecycle":
             time.sleep(2.25)  # At least 25 complete 40-tick frames at 500 Hz.
-        if case == "access":
+        if case in ("access", "records"):
             # 25 complete 60-tick windows at 500 Hz, including 20 after the fault.
             time.sleep(3.25)
         if case in ACTIONS:

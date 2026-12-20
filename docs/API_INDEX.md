@@ -1,6 +1,6 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 99 个 C 入口，Rust 提供 101 个公开函数或方法，对应其中 99 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+SDK 头文件有 107 个 C 入口，Rust 提供 111 个公开函数或方法，对应其中 107 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
 
@@ -10,6 +10,8 @@ SDK 头文件有 99 个 C 入口，Rust 提供 101 个公开函数或方法，�
 |---|---|
 |`SsResult ss_app_port_write(SsId port, uint32_t value, SsDelivery *report);`|[`ss::app::write`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_app_port_read_try(SsId port, SsSample *value);`|[`ss::app::read`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_app_port_write_bytes(SsId port, const void *data, uint32_t bytes, SsDelivery *report);`|[`ss::app::write_bytes`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_app_port_read_bytes_try(SsId port, void *data, uint32_t bytes, SsRecordInfo *info);`|[`ss::app::read_bytes`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_app_port_wait(SsId port, SsTick timeout);`|[`ss::app::wait`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_app_port_reply(SsId port, uint32_t sequence, uint32_t value);`|[`ss::app::reply`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_app_port_collect_try(SsId port, SsSample *reply);`|[`ss::app::collect`](../sdk/rust/src/lib.rs)|
@@ -56,6 +58,11 @@ SDK 头文件有 99 个 C 入口，Rust 提供 101 个公开函数或方法，�
 |`SsResult ss_driver_gpio_write(SsId id, uint32_t pin, uint32_t level);`|[`ss::driver::Device::set_pin`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_uart_send_try(SsId id, uint32_t byte);`|[`ss::driver::Device::send_byte`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);`|[`ss::driver::Device::receive_byte`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet);`|[`ss::driver::Device::uart_read_try`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_spi_start(SsId id, uint32_t cs, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::spi_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::i2c_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_bus_poll_try(SsId id, uint32_t generation, SsDriverPacket *packet);`|[`ss::driver::Device::bus_poll_try`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_bus_cancel(SsId id, uint32_t generation);`|[`ss::driver::Device::bus_cancel`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_spi_transfer(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);`|[`ss::driver::Device::spi_byte`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_spi_transfer_word(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);`|[`ss::driver::Device::spi_word`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_i2c_read(SsId id, uint32_t address, uint32_t reg, uint32_t *value);`|[`ss::driver::Device::read_register`](../sdk/rust/src/lib.rs)|
@@ -97,6 +104,7 @@ SDK 头文件有 99 个 C 入口，Rust 提供 101 个公开函数或方法，�
 |---|---|
 |`SsResult ss_kernel_job_complete(void);`|[`ss::complete`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_kernel_thread_budget(SsBudget *budget);`|[`ss::budget`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_kernel_thread_meter(SsMeter *meter);`|[`ss::meter`](../sdk/rust/src/lib.rs)|
 |`SsTick ss_kernel_time_now(void);`|[`ss::now`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_kernel_time_sleep(SsTick ticks);`|[`ss::sleep`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_kernel_thread_yield(void);`|[`ss::yield_now`](../sdk/rust/src/lib.rs)|
@@ -147,5 +155,7 @@ SDK 头文件有 99 个 C 入口，Rust 提供 101 个公开函数或方法，�
 
 - [`ss::dynamic::Allocation::bytes_mut`](../sdk/rust/src/dynamic.rs) 独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。
 - [`ss::app::Sample::timestamp`](../sdk/rust/src/lib.rs) 将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。
+- [`ss::app::RecordInfo::timestamp`](../sdk/rust/src/lib.rs) 把定长消息元数据的高低两个 32 位时间字段拼成 64 位 tick，不读取队列。
+- [`ss::driver::DriverPacket::bytes`](../sdk/rust/src/lib.rs) 借用本次接收包的有效字节，不读取设备，返回切片长度最多 64 B。
 
 执行 `python tools/vscode/sdk_docs.py --check` 检查索引是否与源码同步。

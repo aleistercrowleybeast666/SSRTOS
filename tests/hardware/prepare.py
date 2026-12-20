@@ -23,7 +23,8 @@ ANALOG = {  # ADC, IRQ, internal channel, counter, IRQ (no output pad)
     "h743zi": ("ADC3", 127, 19, "TIM1", 25),
 }
 
-GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5), "access": (5, 1), "lifecycle": (6, 1)}
+GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5), "access": (5, 1), "lifecycle": (6, 1),
+         "records": (7, 1), "stepped": (10, 0)}
 
 
 def prepare(board, case, base):
@@ -75,13 +76,15 @@ def prepare(board, case, base):
     if case in GUARD:
         if board not in ("f407ve", "g474rc", "h743zi"):
             raise ValueError("guard bench needs one of the three declared MPU layouts")
-        source = SOURCE / case if case == "lifecycle" else ROOT / "examples" / f"protected_{case}"
+        source = SOURCE / case if case in ("lifecycle", "stepped") else ROOT / "examples" / f"protected_{case}"
         system = (source / "system.toml").read_text(encoding="utf-8")
         desc = tomllib.loads(system)
         files = [item for app in desc["apps"] for item in app["sources"]]
         if case == "timing":
             files.append("job.h")
-        fixture = source if case in ("access", "lifecycle") else SOURCE / "guard"
+        if case == "records":
+            files.append("records.h")
+        fixture = source if case in ("access", "lifecycle", "records", "stepped") else SOURCE / "guard"
         if any(Path(p).name != p or not (fixture / p).is_file() for p in files):
             raise ValueError("unexpected guard source")
         flash = 128
@@ -110,6 +113,9 @@ cpu_hz = {mhz * 1000000}
 flash_bytes = {flash * 1024}
 ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
+    if case == "stepped":
+        import stepped
+        return stepped.materialize(board, dest)
     if case == "service_load":
         source = ROOT / "examples/firmware_check"
         shutil.copyfile(SOURCE / "service_load.toml", dest / "system.toml")
@@ -181,6 +187,8 @@ ram_bytes = {ram * 1024}
         system = system.replace(f'name = "protected_{case}"', f'name = "bench_{case}"')
         system = system.replace("flash_bytes = 65536", "flash_bytes = 8192")
         system = system.replace("flash_bytes = 32768", "flash_bytes = 8192")
+        if case == "records":
+            system = system.replace("flash_bytes = 4096", "flash_bytes = 8192")
         if board == "g474rc" and case in ("memory", "timing"):
             # The G474 has 96 KiB of contiguous main SRAM. Leave kernel
             # space and one private 4 KiB user stack per single-thread app.

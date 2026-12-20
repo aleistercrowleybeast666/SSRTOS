@@ -664,3 +664,7 @@ CLI、配置器、独立验证器的单测、格式、Clippy 通过。主机 sco
 ## R1-B2 · Protected 接入 TIM5 单次比较、区间计费与窗口追赶
 
 F407VE、G474RC、H743ZI 完成各自 Standard core、内部 DMA 及 Protected timing，F407VE 另测 lifecycle。共 10 个真实程序，均匹配烧录和读取的 ELF，记录在 [B2 快照](../tests/acceptance/checkpoints/B2.json)。三个 timing 的首次线程/应用预算事件依次出现在墙钟第 14/30、14/33、9/20 tick，工作量为 6/12 tick 的计数授权，均在第一个 60 tick 窗口内。不能从墙钟事件位置推出超额或 WCET。F407VE 两项 QEMU 调度测试及独立复核通过。五个 Rust 包全特性 111 项测试和 Clippy 通过，另核验三板资源冲突与 ELF 向量替换拒绝。详见 [时间保护](TIME_PROTECTION.md)。下一步复测短区间守恒、到期中断和应用恢复，调查 O0 开销。
+
+## R1-C0 · 整合结构化消息、设备分步接口、预算证明和双语工具
+
+合入独立实现并更新 schema、两个编辑器、218 项 C/Rust 签名索引。三板 records 均实际通过，G474 首次读取碰到未提交快照，原镜像重读通过。无引脚分步外设：F407 通过，G474、H743 接收空队列检查同报 0x8000000e，保持 FAIL 并跟踪修复。[原始摘要](../tests/acceptance/checkpoints/C0.json)。24 个 Protected 计划、78 份无引脚夹具比较、历史 145 份记录重放、定长消息解码反例通过。Lean 与 Rust 对照 9 种单位共 3627 个动作，见[对照摘要](../tests/acceptance/checkpoints/meter.json)。只证明模型中的守恒及条件界限，实际中断延迟仍需测量。

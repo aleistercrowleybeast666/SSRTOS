@@ -418,6 +418,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             ])
             .collect();
         flags.push(format!("-DSS_SIMULATION={}", u8::from(self.sim)));
+        if !self.sim && self.p.system.mode == Mode::Protected {
+            flags.push("-DSS_CYCLE_BUDGET=1".into());
+        }
         flags.push(format!(
             "-DSS_CYCLE_TRACE={}",
             u8::from(!self.sim && self.p.system.kernel.cycle_trace)

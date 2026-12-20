@@ -1,0 +1,125 @@
+{
+  "actions_sha256": "c3b3c14a6cc1ad04130814b7f9e332ab648288168d886334fb872e356cb202fe",
+  "axioms": {
+    "appConservation": [
+      "Quot.sound",
+      "propext"
+    ],
+    "appGuard": [
+      "Quot.sound",
+      "propext"
+    ],
+    "appIntervalBound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "appProjection": [
+      "propext"
+    ],
+    "arithmeticFits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "availablePositive": [
+      "Quot.sound",
+      "propext"
+    ],
+    "carryBound": [
+      "propext"
+    ],
+    "counterWrap": [
+      "Quot.sound",
+      "propext"
+    ],
+    "debitReserve": [
+      "Quot.sound",
+      "propext"
+    ],
+    "exactDebit": [
+      "Quot.sound",
+      "propext"
+    ],
+    "grantCap": [
+      "Quot.sound",
+      "propext"
+    ],
+    "intervalBound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "intervalCounts": [
+      "Quot.sound",
+      "propext"
+    ],
+    "intervalDebit": [
+      "Quot.sound",
+      "propext"
+    ],
+    "noRefill": [
+      "propext"
+    ],
+    "partitionSum": [
+      "Quot.sound",
+      "propext"
+    ],
+    "peakBound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "replenish": [
+      "propext"
+    ],
+    "replenishedSupply": [
+      "Quot.sound",
+      "propext"
+    ],
+    "threadGuard": [
+      "Quot.sound",
+      "propext"
+    ],
+    "threadIntervalBound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "threadProjection": [
+      "propext"
+    ]
+  },
+  "identical": true,
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "rows": 3627,
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "scope": "finite accounts, two threads and one app, no hardware latency claim",
+  "sources": {
+    "Cargo.lock": "2372a3cb02b2c77cc245c54b95c9be85c6939fb0e0d18d82615491aaec3bbda5",
+    "core/src/lib.rs": "55c13469bd19c9394be9d1faa606873c6ee28a9275cd6b056a057cac0f87375b",
+    "kernel/src/meter.rs": "d69a1f4c31293eeaae1a36c6dd1976feed36f8a7e4d45b7df2442b04ce86b682",
+    "kernel/src/time.rs": "35be9ecc958917133dc6d4890b6a6d8b92f385ec9d60cababd4d41c7fe4e631b",
+    "kernel/tests/meter_model.rs": "e8f581f945b6184634d7d07362dbacc56aa09c218d03ea623ae5e228f8887cd4",
+    "proof/SSMeter.lean": "5e438737f2514aeedae9932af7f8d01837746ab290c1de2630a5f50dc9d1b07a",
+    "proof/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "tests/acceptance/meter_model.py": "46cf04463ebda6dd2c6cbd1f98be1610e45664efa2de8733c987438b0e2a7b10"
+  },
+  "statuses": {
+    "0": 2150,
+    "1": 37,
+    "2": 170,
+    "3": 46,
+    "4": 1197,
+    "5": 18,
+    "6": 9
+  },
+  "trace_sha256": "ce3e9debd81dd7e4451d3d5a2db440c39ac09c5f9780b0a038157fa586ccdde2",
+  "units": [
+    1,
+    2,
+    3,
+    7,
+    64,
+    1000,
+    16000,
+    16777215,
+    16777216
+  ]
+}
