@@ -1,0 +1,963 @@
+{
+  "declared_theorems": 227,
+  "hardware_time": false,
+  "implementation_refinement": false,
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "modules": {
+    "SSArch": {
+      "SS.rtArrivalMonotone": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtBusyBound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtCompareNoDrift": [
+        "propext"
+      ],
+      "SS.rtCompareStep": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtCounterSound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtDivMonotone": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtGicSound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtInterferenceBound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtIrqExact": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtIrqSound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtIterateLeast": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtLeastFixed": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtMSound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtResponseBound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtResponseSound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtSpacedCount": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtSpacedLast": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtSplitCompare": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtSpuriousIgnored": [
+        "propext"
+      ],
+      "SS.rtStableHighRead": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtWorkloadMonotone": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtWrapForward": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtWrapFuture": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSAssurance": {
+      "SS.Assurance.counterExact": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.Assurance.forbiddenPreserves": [
+        "propext"
+      ],
+      "SS.Assurance.hazardQuarantines": [
+        "propext"
+      ],
+      "SS.Assurance.oldPolicyAgreesBelowMax": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.Assurance.restartNeedsCleanup": [
+        "propext"
+      ],
+      "SS.Assurance.resumeNeedsPaused": [
+        "propext"
+      ],
+      "SS.Assurance.retryClosed": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.Assurance.retryExact": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.Assurance.saturatedBoundary": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSBlocks": {
+      "SS.leaseCountSubset": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseFifoAppend": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseFifoCancel": [
+        "propext"
+      ],
+      "SS.leaseFifoCapacity": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseFifoDequeue": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseInitiallyCoherent": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseNoSecondDelivery": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseNonQueuedChange": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseOldTokenNeverReturns": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseOneOwner": [],
+      "SS.leasePopKeepsOthers": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseReceiveSafe": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseReceiver": [
+        "propext"
+      ],
+      "SS.leaseRetired": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseRevokeSafe": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseSlotBound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseSlotSeparation": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseStrictIncrease": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseTraceBounds": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseTransferSafe": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseUnclaimed": [
+        "propext"
+      ],
+      "SS.leaseWordCarry": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.leaseWordEncoding": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSBuffers": {
+      "SS.frameAppendBound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.frameMalformed": [
+        "propext"
+      ],
+      "SS.frameReadExact": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.frameRetry": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ringPartialRead": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ringPartialSend": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ringTwoSpans": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.waitMaskBit": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.waitMaskFitsWord": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.waitMaskWidth": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.wireHeader": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSClock": {
+      "SS.rtBeforeNextEdge": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtConservativeNs": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtDelayBound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtEpochBound": [],
+      "SS.rtFragmentBound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtLatencySound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtRoundUp": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtSliceBound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtSubTickExample": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtTimerSound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSDispatch": {
+      "SS.dispatchCounts": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchCounts1024": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchDecodeEncode": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchDelta": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchEvidence": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchFrameOracle": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchInjective": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchLastByte": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchMap": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchMatch": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchOctet": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchProjects": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchQuotas": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchReconstruct": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchRepeated": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchSumAppend": [
+        "propext"
+      ],
+      "SS.dispatchWellFormed": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSEvents": {
+      "SS.evAll": [
+        "propext"
+      ],
+      "SS.evAny": [
+        "propext"
+      ],
+      "SS.evIrrelevant": [
+        "propext"
+      ],
+      "SS.evLatched": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.evMerged": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.evNoPost": [
+        "propext"
+      ],
+      "SS.evNoSpontaneous": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.evRankBound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.evReplayStill": [
+        "propext"
+      ],
+      "SS.evSnapshot": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.evSorted": [
+        "propext"
+      ],
+      "SS.evSourcesStable": [
+        "propext"
+      ],
+      "SS.evStill": [
+        "propext"
+      ],
+      "SS.evUnique": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSFrame": {
+      "SS.ctxAreaExact": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxBounds": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxInjective": [],
+      "SS.ctxOtherStack": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxPaddingRejected": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxPreserve": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxProvisionSound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxReadAfterWrite": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxReadBeforePadding": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxResume": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxReturn": [
+        "propext"
+      ],
+      "SS.ctxRoundTrip": [],
+      "SS.ctxSavedSize": [
+        "propext"
+      ],
+      "SS.ctxSufficient": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxTwoStacks": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ctxWord": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSJob": {
+      "SS.jobAtLeastOneService": [],
+      "SS.jobBoundSound": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.jobCycleBound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.jobNoLongPrefix": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.jobNoUnknownStart": [
+        "propext"
+      ],
+      "SS.jobPathBound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.jobPathExists": [],
+      "SS.jobWithinDeclared": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSPartition": {
+      "SS.probeAfterAdd": [
+        "propext"
+      ],
+      "SS.probeCharges": [
+        "propext"
+      ],
+      "SS.probeClock": [
+        "propext"
+      ],
+      "SS.probeEight": [],
+      "SS.probeFinish": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.probePeriodic": [
+        "propext"
+      ],
+      "SS.probeQuotas": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.probeRestores": [
+        "propext"
+      ],
+      "SS.probeTraceAdd": [
+        "propext"
+      ]
+    },
+    "SSProof": {
+      "SS.authorizedRoute": [
+        "propext"
+      ],
+      "SS.boundedReservation": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.boundedRetry": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.cannotRunBlocked": [
+        "propext"
+      ],
+      "SS.cannotRunExhausted": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.cannotStartFaulted": [],
+      "SS.conditionalService": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.consumeExact": [
+        "propext"
+      ],
+      "SS.deviceScope": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.disjointAccess": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.dispatchEligible": [
+        "propext"
+      ],
+      "SS.dispatchSafe": [
+        "propext"
+      ],
+      "SS.endWithinRegion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.enqueueBitmap": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.firstPriority": [
+        "propext"
+      ],
+      "SS.freshCommit": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.laneUpdate": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.noDoubleAllocation": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.noEarlyRefill": [
+        "propext"
+      ],
+      "SS.noForeignAuthority": [],
+      "SS.oldHandleCannotRelease": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.onlyReadyCanWait": [],
+      "SS.popBounded": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.readyOrigins": [],
+      "SS.removal": [],
+      "SS.replenishAtBoundary": [
+        "propext"
+      ],
+      "SS.restartRequiresNewGeneration": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.ringIndex": [
+        "propext"
+      ],
+      "SS.selectedMember": [
+        "propext"
+      ],
+      "SS.sequenceWrap": [
+        "propext"
+      ],
+      "SS.singleWriter": [
+        "propext"
+      ],
+      "SS.stopNeedsCleanup": [
+        "propext"
+      ],
+      "SS.successfulPushBounded": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.timeInvariant": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.uniqueWindow": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.unlinkBitmap": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.unsafeRecoveryBlocked": [
+        "propext"
+      ],
+      "SS.windowExclusion": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSReady": {
+      "SS.rqAdjustChoice": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqAdjustEmpty": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqAllLevels": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqCardinality": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqCarry": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqClearBit": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqCycleEnvelope": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqDecrementValid": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqDispatch": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqEmpty": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqEnumeration": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqIdle": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqInsertBit": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqLeastIn": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqLineExact": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqLinearCost": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqLowest": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqMaskedPredecessor": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqNextFuel": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqOccupied": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqOnWord": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqOne": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqPeel": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqPriorityAndFifo": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqProbeBound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqRange": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqRemoveBit": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqRotationPicks": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqSkipAll": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqThresholdPreempt": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqUpdateShape": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqWalkChoice": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rqWordAccess": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "SSRealtime": {
+      "SS.rtAllPhases": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtBeforeWindows": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtDeadline": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtDoubleStep": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtExactMinimum": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtFallingEdge": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtOpenRunBound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtPendingBalance": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtPrefixStep": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtServiceRequired": [
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtShortfallWitness": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtSlide": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtSound": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtTraceExists": [
+        "propext"
+      ],
+      "SS.rtTraceSupply": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "SS.rtWorkDecreases": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  },
+  "scope": "named root model theorems, no generated numeric instances or binary claims",
+  "sources": {
+    "proof/SSArch.lean": "c9660c4c789870775225d9535f8371294c7c1f62e7f73f839de4720baf643557",
+    "proof/SSAssurance.lean": "d81d49b5c575dacd94996815924bf4bfaa2ac2a6b1683c8d8ab46dff33ade24e",
+    "proof/SSBlocks.lean": "c4cebcb8cfae838f13ed166204a060a8eb20c02df129918ae4afb5075bf2087a",
+    "proof/SSBuffers.lean": "9e8cbd1911e6d0f55764226fd949003c3398195ebd043ad4d585e02d3804228f",
+    "proof/SSClock.lean": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+    "proof/SSDispatch.lean": "ab5d9b6b8837c73163cb7a632a4a8c0ad3393f764c86ecb596d166325b4e0986",
+    "proof/SSEvents.lean": "4eb29b998d5b038bb86bd80525c048ea0817b67e4190e810c1f91dafda22080d",
+    "proof/SSFrame.lean": "468072a1d4e9e62bb563536c49baa5d66c4f180a305501ea818f9a95fad93683",
+    "proof/SSJob.lean": "1eb28bd512ce605e30a878f90ac6da91d7a0b29a9db258e34c0dd303b9754504",
+    "proof/SSPartition.lean": "7d7ad14cdb6e3f3e1ac2eea5a44741a8369da5bfc337c5c19bf51edd723cdfe7",
+    "proof/SSProof.lean": "8e57880fdf9bfe406e01a5c2601623aadf2187b1490927b164b27968dd665075",
+    "proof/SSReady.lean": "34797b5c4721d00f0d88f7fa270da1e31723740340beb608695b0ae3ae6b2962",
+    "proof/SSRealtime.lean": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+    "proof/lake-manifest.json": "88480155ffefaf2cf239e7f6b954222e9e429ab1cd48f18b092f84c106cd4713",
+    "proof/lakefile.toml": "28bc50f1d53bc15e4c5ea9b2bde9e177d079ddd185494479c291806db1314e5d",
+    "proof/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "tests/assurance/proofs.py": "65dacd21bfad131c18af2488c6d7c31f186cc47ce935b281af64ba8ede79cc41"
+  }
+}
