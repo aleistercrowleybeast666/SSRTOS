@@ -61,7 +61,11 @@ fn console() -> ! {
             }
             Ok(_) => discard = true,
             Err(error) => {
-                discard |= error == Error::IO;
+                // A FIFO gap follows its valid prefix. Discard up to the next delimiter.
+                if error != Error::WOULD_BLOCK {
+                    len = 0;
+                    discard = true;
+                }
                 let _ = ss::sleep(1);
             }
         }

@@ -35,8 +35,11 @@ void Console_Run(void)
         const SsResult read = ss_driver_uart_receive_try(SS_DEVICE_USART2, &byte);
         if (read != SS_OK)
         {
-            if (read == SS_IO)
+            /* A FIFO gap is reported after its valid prefix. Never join
+             * that prefix to bytes received after the receiver rearms. */
+            if (read != SS_WOULD_BLOCK)
             {
+                length = 0;
                 discard = 1;
             }
             (void)ss_kernel_time_sleep(1u);
