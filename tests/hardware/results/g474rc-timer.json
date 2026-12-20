@@ -1,0 +1,100 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "25f43195b73c8906c43be9dfbea2e0da287a38dc0599b054966bcda4956d8e8a",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": 112,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        15065
+      ],
+      [
+        "0x8003ae0",
+        688
+      ],
+      [
+        "0x801c000",
+        704
+      ],
+      [
+        "0x801e000",
+        908
+      ]
+    ],
+    "observed_utc": "2026-12-20T05:01:13Z"
+  },
+  "observation": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "elf": "25f43195b73c8906c43be9dfbea2e0da287a38dc0599b054966bcda4956d8e8a",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x5",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "timer": "TIM1",
+    "channel": 1,
+    "routed_pads": [],
+    "external_waveform_measured": false,
+    "peer_checks_per_publication": 6,
+    "internal_compare": true,
+    "batches": [
+      {
+        "rounds": 950,
+        "period_us": 1500,
+        "pulse_us": 1125,
+        "stopped": 1494,
+        "compared": 1,
+        "updated": 1
+      },
+      {
+        "rounds": 1189,
+        "period_us": 1250,
+        "pulse_us": 1093,
+        "stopped": 1244,
+        "compared": 1,
+        "updated": 1
+      }
+    ],
+    "test": "bench_timer",
+    "status_address": "0x20016000",
+    "interval_s": 2.383,
+    "snapshots": [
+      {
+        "rounds": 950,
+        "ticks": 9501,
+        "peer_sequence": 2376
+      },
+      {
+        "rounds": 1189,
+        "ticks": 11891,
+        "peer_sequence": 2973
+      }
+    ],
+    "delta": {
+      "rounds": 239,
+      "ticks": 2390,
+      "peer_sequence": 597
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-20T05:01:25Z"
+  }
+}

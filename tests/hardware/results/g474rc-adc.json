@@ -1,0 +1,164 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "14637e8a983978de1caccc82f35183961972f4830c5d20465ed56b798d4a4637",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": 110,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        13473
+      ],
+      [
+        "0x80034a8",
+        576
+      ],
+      [
+        "0x801e000",
+        580
+      ]
+    ],
+    "observed_utc": "2026-12-20T05:00:48Z"
+  },
+  "observation": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "elf": "14637e8a983978de1caccc82f35183961972f4830c5d20465ed56b798d4a4637",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 15999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x5",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "adc": "ADC1",
+    "source": "VREFINT",
+    "endpoint": 18,
+    "timer": "TIM1",
+    "pins": [],
+    "bits": 12,
+    "denied_neighbor": true,
+    "calibrated_voltage": false,
+    "batches": [
+      {
+        "rounds": 415,
+        "elapsed_us": 4280,
+        "samples": [
+          1677,
+          1677,
+          1678,
+          1679,
+          1679,
+          1680,
+          1680,
+          1680,
+          1681,
+          1681,
+          1682,
+          1682,
+          1682,
+          1682,
+          1683,
+          1682,
+          1682,
+          1682,
+          1683,
+          1682,
+          1683,
+          1683,
+          1683,
+          1723,
+          1744,
+          1762,
+          1780,
+          1797,
+          1811,
+          1825,
+          1846,
+          1819
+        ],
+        "mean": 1711.5625,
+        "minimum": 1677,
+        "maximum": 1846
+      },
+      {
+        "rounds": 515,
+        "elapsed_us": 4281,
+        "samples": [
+          1679,
+          1682,
+          1684,
+          1685,
+          1686,
+          1688,
+          1689,
+          1690,
+          1691,
+          1691,
+          1692,
+          1690,
+          1691,
+          1690,
+          1689,
+          1689,
+          1690,
+          1690,
+          1691,
+          1692,
+          1692,
+          1692,
+          1694,
+          1693,
+          1695,
+          1694,
+          1694,
+          1693,
+          1692,
+          1692,
+          1690,
+          1690
+        ],
+        "mean": 1690.0,
+        "minimum": 1679,
+        "maximum": 1695
+      }
+    ],
+    "test": "bench_adc",
+    "status_address": "0x20016000",
+    "interval_s": 2.383,
+    "snapshots": [
+      {
+        "rounds": 415,
+        "ticks": 9940,
+        "conversions": 13280
+      },
+      {
+        "rounds": 515,
+        "ticks": 12340,
+        "conversions": 16480
+      }
+    ],
+    "delta": {
+      "rounds": 100,
+      "ticks": 2400,
+      "conversions": 3200
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-20T05:01:01Z"
+  }
+}

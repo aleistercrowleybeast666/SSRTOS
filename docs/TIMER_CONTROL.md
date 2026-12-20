@@ -54,7 +54,7 @@ python tests/hardware/prepare.py f407ve timer
 
 - [寄存器模型](../platform/stm32/src/timer.rs)检查更新延迟、异常状态、非法周期和脉宽、设置时机、禁止输出。驱动测试分别枚举 64 种权限组合及独占标志，另测错误应用、设备和占用状态。
 - [离线检查](../tests/host/timer_control.py)验证配置、SVC 裁剪和模拟采样器，未连接硬件。两份 F103 镜像仅切换内部比较选项。
-- [板级工程](../tests/hardware/stand/timer.toml)有两个独立的 MPU 应用。C 所有者每轮设置不同周期和脉宽，检查实际比较、回绕、暂停稳定和参数拒绝。Rust 同伴用同一个设备号检查计数、脉宽、配置、启停、复位和查询均被拒绝。每组检查完成后通过 State 端口更新序号。C 应用要求两次有效报告间序号推进。SWD 读取端使用应用 ELF 符号、首尾序号、数值关系和两个窗口排除不完整样本。未采集实板记录时，只能确认工程和读取工具可用。
+- [板级工程](../tests/hardware/stand/timer.toml)有两个独立的 MPU 应用。C 所有者每轮设置不同周期和脉宽，检查实际比较、回绕、暂停稳定和参数拒绝。Rust 同伴用同一个设备号检查计数、脉宽、配置、启停、复位和查询均被拒绝。每组检查完成后通过 State 端口更新序号。C 应用要求两次有效报告间序号推进。SWD 读取端使用应用 ELF 符号、首尾序号、数值关系和两个窗口排除不完整样本。[F407VE](../tests/hardware/results/f407ve-timer.json)、[G474RC](../tests/hardware/results/g474rc-timer.json) 和 [H743ZI](../tests/hardware/results/h743zi-timer.json) 两次快照之间分别推进 240、239 和 240 轮，权限检查同伴序号分别推进 600、597 和 600。所有通道均未复用到 GPIO，未确认外部 PWM 波形。
 
 ## 体积对照
 

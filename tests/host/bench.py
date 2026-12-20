@@ -196,6 +196,25 @@ def check_archive():
             for name in first:
                 assert (second[name] - first[name]) & 0xffffffff == observed["delta"][name] > 0
         case = observed.get("test")
+        if case == "bench_realtime":
+            assert (observed["period_ticks"], observed["tick_hz"], observed["jobs_per_frame"]) == (40, 500, 2)
+            assert observed["sampled_deadline_misses"] == observed["sampled_exhaustions"] == 0
+            assert not observed["physical_wcet_proven"] and len(observed["snapshots"]) == 2
+            for snap in observed["snapshots"]:
+                assert snap["sequence"] == snap["rounds"] > 0
+                assert (snap["ticks"] - 40 * (snap["rounds"] - 1)) % (1 << 32) < 32
+        if case == "bench_timer":
+            assert observed["timer"] == ("TIM2" if model == "STM32F407VET6" else "TIM1")
+            assert observed["channel"] == 1 and not observed["routed_pads"]
+            assert observed["internal_compare"] and not observed["external_waveform_measured"]
+            assert observed["peer_checks_per_publication"] == 6
+            assert len(observed["batches"]) == len(observed["snapshots"]) == 2
+            for batch, snap in zip(observed["batches"], observed["snapshots"]):
+                count = batch["rounds"]
+                assert count == snap["rounds"] > 0 and snap["peer_sequence"] > 0
+                period = 1000 + 250 * (count % 4)
+                assert batch["period_us"] == period and batch["pulse_us"] == period * (1 + count % 7) // 8
+                assert 0 <= batch["stopped"] < period and batch["compared"] == batch["updated"] == 1
         if case == "bench_adc":
             adc, endpoint, timer = {
                 "STM32F407VET6": ("ADC1", 17, "TIM2"),

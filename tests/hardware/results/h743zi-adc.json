@@ -1,0 +1,164 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "fe9f97838cbef515a448a4fe9178037ce6871582da453856facfbea12a1c42d4",
+    "verified": true,
+    "status": "STANDARD",
+    "lean_theorems": 110,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        14881
+      ],
+      [
+        "0x8003a28",
+        576
+      ],
+      [
+        "0x801e000",
+        580
+      ]
+    ],
+    "observed_utc": "2026-12-20T05:01:42Z"
+  },
+  "observation": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "elf": "fe9f97838cbef515a448a4fe9178037ce6871582da453856facfbea12a1c42d4",
+    "vtor": "0x8000000",
+    "ccr": "0x40200",
+    "systick_load": 63999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 2048,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "adc": "ADC3",
+    "source": "VREFINT",
+    "endpoint": 19,
+    "timer": "TIM1",
+    "pins": [],
+    "bits": 12,
+    "denied_neighbor": true,
+    "calibrated_voltage": false,
+    "batches": [
+      {
+        "rounds": 386,
+        "elapsed_us": 4171,
+        "samples": [
+          1529,
+          1527,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1529,
+          1528,
+          1528,
+          1527,
+          1528,
+          1529,
+          1529,
+          1529,
+          1528,
+          1528,
+          1528,
+          1528,
+          1529,
+          1528,
+          1528,
+          1529,
+          1528,
+          1528,
+          1529,
+          1528,
+          1529,
+          1529,
+          1528,
+          1529
+        ],
+        "mean": 1528.28125,
+        "minimum": 1527,
+        "maximum": 1529
+      },
+      {
+        "rounds": 486,
+        "elapsed_us": 4170,
+        "samples": [
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1529,
+          1529,
+          1528,
+          1529,
+          1528,
+          1530,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1529,
+          1528,
+          1529,
+          1529,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528,
+          1528
+        ],
+        "mean": 1528.25,
+        "minimum": 1528,
+        "maximum": 1530
+      }
+    ],
+    "test": "bench_adc",
+    "status_address": "0x2407e000",
+    "interval_s": 2.383,
+    "snapshots": [
+      {
+        "rounds": 386,
+        "ticks": 9244,
+        "conversions": 12352
+      },
+      {
+        "rounds": 486,
+        "ticks": 11644,
+        "conversions": 15552
+      }
+    ],
+    "delta": {
+      "rounds": 100,
+      "ticks": 2400,
+      "conversions": 3200
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "observed_utc": "2026-12-20T05:01:54Z"
+  }
+}
