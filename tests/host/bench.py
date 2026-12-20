@@ -94,6 +94,26 @@ def check_progress():
     print("PASS paired controller reads and 10 inconsistent progress controls")
 
 
+def check_lifecycle_reader():
+    def row(n):
+        return [0x53534733, 3, 0, n, 40*(n-1)+21, 1, 6, n, 6, 0, 0, 1, 201, 0x801e084,
+                0x2001bfa8, 0x10000, 0, 0xfffffffd, 2, 2, 3, 4, n-11, n]
+
+    good, later = row(25), row(31)
+    for index in range(len(good)):
+        bad = good.copy()
+        bad[index] ^= 1 if index != 4 else 64
+        rejects(lambda: guard.lifecycle_snapshots([[bad], [later]]))
+    rejects(lambda: guard.lifecycle_snapshots([[row(24)], [later]]))
+    rejects(lambda: guard.lifecycle_snapshots([[good[:-1]], [later]]))
+    rejects(lambda: guard.lifecycle_snapshots([[good]]))
+    torn = good.copy()
+    torn[7] = 0
+    snaps, fault = guard.lifecycle_snapshots([[torn, good], [later]])
+    assert [s["pulse"] for s in snaps] == [14, 20] and fault == good[8:18]
+    print("PASS lifecycle reader including torn commit and 27 negative controls")
+
+
 def check_isolation_reader():
     def row(n):
         return [0x53534732, 2, 0, n, 60*(n-1)+41, 1, 5, n, 6, 1, 1, 1, 261, 0x801c084,
@@ -269,7 +289,7 @@ def check_archive():
             assert 0x8000000 <= int(addr, 16) < int(addr, 16) + length <= 0x8000000 + maximum * 1024
         if "snapshots" in observed:
             first, second = observed["snapshots"]
-            for name in (observed["delta"] if observed.get("test") == "bench_access" else first):
+            for name in (observed["delta"] if observed.get("test") in ("bench_access", "bench_lifecycle") else first):
                 assert (second[name] - first[name]) & 0xffffffff == observed["delta"][name] > 0
         case = observed.get("test")
         if case == "bench_realtime":
@@ -398,7 +418,7 @@ def check_archive():
                 bad = deepcopy(observed)
                 bad["events"][0][field] = value
                 rejects(lambda: guard.replay(flashed, bad, config))
-            if case == "bench_access":
+            if case in ("bench_access", "bench_lifecycle"):
                 for key in observed["snapshots"][0]:
                     bad = deepcopy(observed)
                     bad["snapshots"][0][key] = 0
@@ -411,6 +431,7 @@ def check_archive():
 if __name__ == "__main__":
     check_ranges()
     check_isolation_reader()
+    check_lifecycle_reader()
     check_progress()
     with tempfile.TemporaryDirectory(prefix="ss-plans-") as tmp:
         check_acceptance(Path(tmp).resolve())

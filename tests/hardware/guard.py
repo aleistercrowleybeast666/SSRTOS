@@ -2,7 +2,8 @@
 import swd
 
 CASES = {"bench_memory": (1, 4), "bench_device": (2, 1),
-         "bench_recovery": (3, 3), "bench_timing": (4, 5), "bench_access": (5, 1)}
+         "bench_recovery": (3, 3), "bench_timing": (4, 5), "bench_access": (5, 1),
+         "bench_lifecycle": (6, 1)}
 FIELDS = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status", "address", "exception_return")
 WORDS = 8 + 5 * len(FIELDS)
 
@@ -97,6 +98,11 @@ def verify_events(case, raw, image, model):
         if any(f["generation"] != 3 - i or f["kind"] != 6 or not f["status"] & 0x10000
                or f["application"] != "recorder" for i, f in enumerate(faults)):
             raise ValueError("unexpected sequence of restart generations")
+    elif scenario == 6:
+        f = faults[0]
+        if (f["application"] != "worker" or f["thread"] != 0 or f["generation"] != 1
+                or f["kind"] != 6 or not f["status"] & 0x10000 or not 200 <= f["tick"] < 220):
+            raise ValueError("expected a single pre-restart worker UsageFault in frame 6")
     elif scenario == 5:
         f = faults[0]
         if (f["application"] != "candidate" or f["thread"] != 1 or f["generation"] != 1
@@ -147,6 +153,49 @@ def access_snapshots(groups):
     return snapshots, previous
 
 
+LIFECYCLE_WORDS = 24
+
+
+def validate_lifecycle(snapshot):
+    expected = {"rounds", "ticks", "paused", "resumed", "cleaned", "generation", "pulse"}
+    if set(snapshot) != expected or any(type(v) is not int or not 0 <= v < 2**32 for v in snapshot.values()):
+        raise ValueError("malformed lifecycle report")
+    n = snapshot["rounds"]
+    if (n < 25 or not 20 <= snapshot["ticks"] - 40 * (n - 1) < 40
+            or snapshot["paused"] != 2 or snapshot["resumed"] != 2
+            or snapshot["cleaned"] != 3 or snapshot["generation"] != 4
+            or snapshot["pulse"] != n - 11):
+        raise ValueError("unexpected lifecycle counters")
+
+
+def lifecycle_snapshots(groups):
+    snapshots = []
+    history = None
+    for group in groups:
+        valid = []
+        for row in group:
+            if len(row) != LIFECYCLE_WORDS:
+                raise ValueError("truncated lifecycle report")
+            magic, version, failure, n, ticks, records, scenario, commit = row[:8]
+            if (magic, version, failure, records, scenario) != (0x53534733, 3, 0, 1, 6):
+                raise ValueError(f"unexpected lifecycle header {row[:8]}")
+            if not n or commit != n or row[-1] != n:
+                continue
+            if history is not None and history != row[8:18]:
+                raise ValueError("lifecycle fault record changed")
+            history = row[8:18]
+            snap = dict(rounds=n, ticks=ticks, paused=row[18], resumed=row[19],
+                        cleaned=row[20], generation=row[21], pulse=row[22])
+            validate_lifecycle(snap)
+            valid.append(snap)
+        if not valid:
+            raise ValueError("no coherent lifecycle snapshot")
+        snapshots.append(valid[-1])
+    if len(snapshots) != 2:
+        raise ValueError("two lifecycle snapshots required")
+    return snapshots, history
+
+
 def check_instruction(pc, ranges):
     opcodes = [data[pc-base:pc-base+2] for base, data in ranges
                if base <= pc and pc+2 <= base + len(data)]
@@ -154,27 +203,30 @@ def check_instruction(pc, ranges):
         raise ValueError("recorded PC must point to the deliberate UDF 0")
 
 
-def observe_access(serial, model, out, folder, image, ranges, seconds, halt_check):
-    case = "bench_access"
-    address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", ACCESS_WORDS * 4)
-    info, groups = swd.read_status(serial, model, address, ACCESS_WORDS, seconds, ranges, folder, halt_check)
+def observe_partition(serial, model, out, folder, image, ranges, case, seconds, halt_check):
+    lifecycle = case == "bench_lifecycle"
+    count = LIFECYCLE_WORDS if lifecycle else ACCESS_WORDS
+    address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", count * 4)
+    info, groups = swd.read_status(serial, model, address, count, seconds, ranges, folder, halt_check)
     if info["systick_load"] != BOARDS[model][4]:
         raise ValueError("expected 500 Hz SysTick")
-    snapshots, raw = access_snapshots(groups)
+    snapshots, raw = lifecycle_snapshots(groups) if lifecycle else access_snapshots(groups)
     check_instruction(raw[5], ranges)
-    delta = {key: snapshots[1][key] - snapshots[0][key] for key in ("rounds", "ticks", "after_stop", "queue")}
+    keys = ("rounds", "ticks", "pulse") if lifecycle else ("rounds", "ticks", "after_stop", "queue")
+    delta = {key: snapshots[1][key] - snapshots[0][key] for key in keys}
     if not all(0 < n < 2**31 for n in delta.values()):
         raise ValueError("IPC sequence did not progress")
     return dict(info, test=case, status_address=hex(address), interval_s=seconds, snapshots=snapshots,
                 delta=delta, result="PASS", frequency_measured=False, events=verify_events(case, raw, image, model),
-                monitored="independent Queue and State delivery after candidate stop",
+                monitored=("pause, resume, fault, start, restart, stop and generation-4 pulses" if lifecycle
+                           else "independent Queue and State delivery after candidate stop"),
                 status="PROTECTED_DEV_UNVERIFIED", verified_protected=False)
 
 
 def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check):
     validate_layout(image, case, model)
-    if case == "bench_access":
-        return observe_access(serial, model, out, folder, image, ranges, seconds, halt_check)
+    if case in ("bench_access", "bench_lifecycle"):
+        return observe_partition(serial, model, out, folder, image, ranges, case, seconds, halt_check)
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", WORDS * 4)
     info, groups = swd.read_status(serial, model, address, WORDS, seconds, ranges, folder, halt_check)
     if info["systick_load"] != BOARDS[model][4]:
@@ -244,6 +296,7 @@ def replay(program, result, system):
         2: [("untrusted", 4)],
         3: [("recorder", 6)] * 3,
         5: [("candidate", 6)],
+        6: [("worker", 6)],
         4: [("stop", 128), ("reset", 128), ("job", 128), ("spin", 129), ("spin", 128)],
     }[scenario]
     raw = []
@@ -260,6 +313,12 @@ def replay(program, result, system):
         raise ValueError("unexpected first budget exhaustion timeline")
     if verify_events(case, raw, image, model) != events:
         raise ValueError("fault history changed")
+    if scenario == 6:
+        for snapshot in result["snapshots"]:
+            validate_lifecycle(snapshot)
+        delta = result["delta"]
+        if set(delta) != {"rounds", "ticks", "pulse"} or delta["pulse"] != delta["rounds"]:
+            raise ValueError("invalid generation-4 progress")
     if scenario == 5:
         for snapshot in result["snapshots"]:
             validate_access(snapshot)

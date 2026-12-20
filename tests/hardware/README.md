@@ -179,3 +179,9 @@ python tests/performance/control_loop_report.py --check
 实板采集按本页前文确认的板型、探针及执行参数进行。采集等候 1.5 秒后短暂停核，读出前 64 个任务完成记录、两个应用的故障码以及两个交替提交的控制状态，核对 Flash 后恢复运行。`--baseline` 仅适用于旧版每作业两次分派的对照，不覆盖已有记录。当前实现每作业一次分派，仅在启用 SSJ1 的测量版使用本检查。参考[测量范围和结果](../../docs/CONTROL_LOOP.md)。
 
 对于尚未归档后续读数、同一探针上仍在执行的这一版程序，`--observe-only --progress` 将另一次读数记在 `-progress.json`。它会核对原来的烧录记录、固件和冻结的 SSJ1，不重烧，不改初次 `-cycles.json`。此操作也会短暂停核。两次读数之间只核对控制状态和累计量的变化，不增加周期样本数。
+
+## 第六项开发镜像测试 lifecycle
+
+[双应用工程](stand/lifecycle)只在三款已声明的 MPU 台架上运行。500 Hz，40 tick 一帧。工作应用和监督应用各占 20 tick。工作应用先验证无权停止监督应用，按周期发布序号。暂停满两帧无新消息，恢复后局部变量、已初始化数据和零初始化数据继续计数。第六帧故意在投递后执行 UDF。监督应用检查异常与清空的队列，再请求启动。第 8 帧重启和第 10 帧停止前用非消费等待确认队列可读，清理后必须返回空。第 4 代从一重新计数，仿真第 25 帧结束。实板继续运行，需两次提交一致的快照，故障记录不变，新增脉冲数必须等于新增帧数。
+
+按前述 prepare、build、verify、test、verify --simulation 步骤，将用例名设为 lifecycle，所有构建和复核显式选择 --protected-dev。先运行 `python tests/hardware/accept.py h743zi lifecycle --protected-dev --seconds 2.86` 查看离线计划。只有板主授权覆盖固件且已隔离负载时才追加目标探针、型号确认和 --execute。F407、G474 额外使用 --halt-check。采样会改变观测条件。现场只保存 [SsFault](../../sdk/c/include/ss_protection.h) 的十个字段。这个工程没有 DMA 和外部负载，不能验证外设停机或事务回滚。归档实例见[实板报告](../../docs/TEST_REPORT.md)。

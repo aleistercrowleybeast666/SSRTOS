@@ -1,0 +1,66 @@
+version = 1
+name = "protected_lifecycle"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 40
+mpu = true
+enforce_permissions = true
+recovery = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[self_test]
+expected_faults = 1
+
+[[apps]]
+name = "worker"
+sources = ["worker.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 40
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Worker_Run", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 40, deadline_ticks = 40, period_ticks = 40 }
+]
+ports = [{ name = "pulse", direction = "Output", data_type = "u32", accepts = ["Queue"] }]
+
+[[apps]]
+name = "supervisor"
+sources = ["supervisor.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 40
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Supervisor_Run", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 40, deadline_ticks = 40, period_ticks = 40 }
+]
+supervises = ["worker"]
+ports = [{ name = "feed", direction = "Input", data_type = "u32", accepts = ["Queue"] }]
+
+[[connections]]
+from = "worker.pulse"
+to = "supervisor.feed"
+channel = "Queue"
+capacity = 1
+
+[[windows]]
+app = "worker"
+start_ticks = 0
+length_ticks = 20
+
+[[windows]]
+app = "supervisor"
+start_ticks = 20
+length_ticks = 20

@@ -191,6 +191,8 @@ def execute(args, case, project, digest):
         if workload(case) in service_probe.PLANS:
             # Allow the first batch or the scripted fault and recovery to finish.
             time.sleep(1.0 if case == "services" else 3.0)
+        if case == "lifecycle":
+            time.sleep(2.25)  # At least 25 complete 40-tick frames at 500 Hz.
         if case == "access":
             # 25 complete 60-tick windows at 500 Hz, including 20 after the fault.
             time.sleep(3.25)
