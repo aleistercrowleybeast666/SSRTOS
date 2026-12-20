@@ -2,10 +2,12 @@
 import swd
 import records
 import stepped
+import adc_window
 
 CASES = {"bench_memory": (1, 4), "bench_device": (2, 1),
          "bench_recovery": (3, 3), "bench_timing": (4, 5), "bench_access": (5, 1),
-         "bench_lifecycle": (6, 1), "bench_records": (7, 1), "bench_quota": (8, 3), "bench_stepped": (10, 0)}
+         "bench_lifecycle": (6, 1), "bench_records": (7, 1), "bench_quota": (8, 3), "bench_stepped": (10, 0),
+         "bench_adc_window": (11, 0)}
 FIELDS = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status", "address", "exception_return")
 WORDS = 8 + 5 * len(FIELDS)
 
@@ -30,6 +32,8 @@ def validate_plan(hw, system):
     model = hw["mcu"]
     if model not in BOARDS or system["name"] not in CASES or system["mode"] != "Protected":
         raise ValueError("unknown guard fixture")
+    if system["name"] == "bench_adc_window":
+        return adc_window.validate_plan(hw, system)
     if system["name"] == "bench_stepped":
         return stepped.validate_plan(hw, system)
     name, irq, _ = TIMERS[model]
@@ -248,8 +252,9 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
         import quota
         data = quota.observe(serial, model, out, folder, image, ranges, case, seconds, halt_check)
         return dict(data, status="PROTECTED", mode="Protected")
-    if case == "bench_stepped":
-        data = stepped.observe(serial, model, out, folder, image, ranges, case, seconds, halt_check)
+    if case in ("bench_stepped", "bench_adc_window"):
+        module = stepped if case == "bench_stepped" else adc_window
+        data = module.observe(serial, model, out, folder, image, ranges, case, seconds, halt_check)
         return dict(data, status="PROTECTED", mode="Protected")
     if case in ("bench_access", "bench_lifecycle", "bench_records"):
         return observe_partition(serial, model, out, folder, image, ranges, case, seconds, halt_check)
@@ -313,8 +318,8 @@ def replay(program, result, system):
         import quota
         quota.replay(result, model, program["segments"])
         return
-    if scenario == 10:
-        stepped.replay(result, model)
+    if scenario in (10, 11):
+        (stepped if scenario == 10 else adc_window).replay(result, model)
         return
     parts = program["segments"]
     loads = {int(addr, 16): size for addr, size in parts}

@@ -24,7 +24,7 @@ ANALOG = {  # ADC, IRQ, internal channel, counter, IRQ (no output pad)
 }
 
 GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5), "access": (5, 1), "lifecycle": (6, 1),
-         "records": (7, 1), "quota": (8, 3), "stepped": (10, 0)}
+         "records": (7, 1), "quota": (8, 3), "stepped": (10, 0), "adc_window": (11, 0)}
 
 
 def prepare(board, case, base):
@@ -76,7 +76,7 @@ def prepare(board, case, base):
     if case in GUARD:
         if board not in ("f407ve", "g474rc", "h743zi"):
             raise ValueError("guard bench needs one of the three declared MPU layouts")
-        source = SOURCE / case if case in ("lifecycle", "quota", "stepped") else ROOT / "examples" / f"protected_{case}"
+        source = SOURCE / case if case in ("lifecycle", "quota", "stepped", "adc_window") else ROOT / "examples" / f"protected_{case}"
         system = (source / "system.toml").read_text(encoding="utf-8")
         desc = tomllib.loads(system)
         files = [item for app in desc["apps"] for item in app["sources"]]
@@ -84,7 +84,7 @@ def prepare(board, case, base):
             files.append("job.h")
         if case == "records":
             files.append("records.h")
-        fixture = source if case in ("access", "lifecycle", "records", "quota", "stepped") else SOURCE / "guard"
+        fixture = source if case in ("access", "lifecycle", "records", "quota", "stepped", "adc_window") else SOURCE / "guard"
         if any(Path(p).name != p or not (fixture / p).is_file() for p in files):
             raise ValueError("unexpected guard source")
         flash = 128
@@ -113,6 +113,9 @@ cpu_hz = {mhz * 1000000}
 flash_bytes = {flash * 1024}
 ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
+    if case == "adc_window":
+        import adc_window
+        return adc_window.materialize(board, dest)
     if case == "stepped":
         import stepped
         return stepped.materialize(board, dest)

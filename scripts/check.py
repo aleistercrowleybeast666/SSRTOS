@@ -88,6 +88,7 @@ def main():
     run("python", "tests/acceptance/meter_model.py")
     run("python", "tests/host/stepped_stand.py")
     run("python", "tests/host/stepped_io.py")
+    run("python", "tests/host/adc_window.py")
     run("python", "tests/host/quota_trace.py")
     run("python", "tests/host/port_contract.py", "--cross", "--qemu")
     run(cli, "test", "examples/protected_records")
