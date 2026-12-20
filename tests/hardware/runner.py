@@ -248,8 +248,11 @@ def main():
             ranges = swd.flash_ranges(raw, model, hw["flash_bytes"])
             preflight = (swd.confirm_core(serial, model) if args.action in ('flash', 'cycles') or args.halt_check else swd.identify(serial, model))
             if args.action == "flash":
-                log = swd.invoke(cmd, cwd=tmp, timeout=120)
+                log = swd.invoke(cmd, cwd=tmp, timeout=120,
+                                 retry_examine=swd.DEVICES[model].device == 0x450)
                 held = swd.summary(log)
+                if log.count("SS_EXAMINE_ALIAS"):
+                    held["examine_retries"] = log.count("SS_EXAMINE_ALIAS")
                 if "SS_VERIFIED" not in log or any(held[k] != v for k, v in preflight.items()):
                     raise SystemExit("SS727 verify or identity mismatch")
                 print(log, file=sys.stderr)

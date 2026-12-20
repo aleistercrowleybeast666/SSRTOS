@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import re
 import struct
+import time
 import subprocess
 
 
@@ -54,19 +55,31 @@ def require(expression, what):
 
 def identity(mcu, writing=False, core_only=False):
     d = DEVICES[mcu]
-    code = [
-        "proc ss_read {addr bits} {return [lindex [read_memory $addr $bits 1] 0]}",
-        "set part [ss_read 0xe000ed00 32]",
-        require(f"(($part >> 4) & 4095) == {d.part}", "CPU mismatch"),
-        f"set device [ss_read {d.id_register:#x} 32]",
-        require(f"($device & 4095) == {d.device}", "device family mismatch"),
-    ]
+    code = ["proc ss_read {addr bits} {return [lindex [read_memory $addr $bits 1] 0]}"]
+    pair = ["set part [ss_read 0xe000ed00 32]",
+            f"set device [ss_read {d.id_register:#x} 32]"]
+    checks = [require(f"(($part >> 4) & 4095) == {d.part}", "CPU mismatch"),
+              require(f"($device & 4095) == {d.device}", "device family mismatch")]
+    if d.device == 0x450:
+        # A sleeping H743 MEM-AP sometimes repeats the same word across
+        # distinct registers. Discard only those impossible pairs. Reject
+        # every distinct mismatch, including changes in the revision bits.
+        body = [*pair, "if {$part == $device} {continue}", *checks,
+                require("$hits == 0 || ($part == $cpu0 && $device == $dev0)", "identity changed"),
+                "set cpu0 $part", "set dev0 $device", "incr hits"]
+        code += ["set hits 0", "set cpu0 0", "set dev0 0",
+                 "for {set n 0} {$n < 24 && $hits < 2} {incr n} {" + "; ".join(body) + "}",
+                 require("$hits == 2", "incoherent core and family reads")]
+    else:
+        code.extend([pair[0], checks[0], pair[1], checks[1]])
     if core_only:
         return code + ['echo [format "SS_CORE %08x %08x" $part $device]']
     if writing:
         # G4 can read as zero during sleep. Validate the density while halted
         # before any erase, after checking the selected core and family twice.
-        code.append("reset halt")
+        code.extend(["echo SS_BEFORE_RESET", "reset halt",
+                     require("[ss_read 0xe000ed00 32] == $part", "halted CPU mismatch"),
+                     require(f"[ss_read {d.id_register:#x} 32] == $device", "halted device mismatch")])
     code.append(f"set size [ss_read {d.size_register:#x} 16]")
     allowed = "$size == 256 || $size == 512" if mcu == "STM32G474RCT6" else f"$size == {d.kib}"
     code.append(require(allowed, "Flash density mismatch"))
@@ -103,12 +116,29 @@ def memory_command(serial, mcu, extra=(), core_only=False):
     return interface(serial) + ["-c", "; ".join(code)]
 
 
-def invoke(cmd, cwd=None, timeout=25):
-    result = subprocess.run(cmd, cwd=cwd, capture_output=True, timeout=timeout)
-    log = (result.stdout + result.stderr).decode("utf-8", "replace")
-    if result.returncode or "Error:" in log:
-        raise RuntimeError(log[-3500:])
-    return log
+def examination_alias(log):
+    # Do not retry any protection error, unrecognised device, or partial
+    # operation. Only the Cortex-M7 examination reading the *family* word
+    # instead of CPUID is transient. No reset/halt or flash has begun.
+    if any(tag in log for tag in ("SS_BEFORE_RESET", "SS_CORE", "SS_ID", "SS_VERIFIED", "SSRTOS")):
+        return False
+    errors = [line.strip() for line in log.splitlines() if "Error:" in line]
+    return (len(errors) == 3 and
+            re.fullmatch(r"Error: \[stm32h7x.cpu0\] Cortex-M CPUID: 0x[0-9a-fA-F]{5}450 is unrecognized", errors[0]) is not None and
+            errors[1:] == ["Error: [stm32h7x.cpu0] Examination failed", "Error: Target not examined yet"] and
+            log.rstrip().endswith("failed to read memory"))
+
+
+def invoke(cmd, cwd=None, timeout=25, *, retry_examine=False):
+    for attempt in range(5):
+        result = subprocess.run(cmd, cwd=cwd, capture_output=True, timeout=timeout)
+        log = (result.stdout + result.stderr).decode("utf-8", "replace")
+        if not result.returncode and "Error:" not in log:
+            return ("SS_EXAMINE_ALIAS\n" * attempt) + log
+        if attempt == 4 or not retry_examine or not examination_alias(log):
+            raise RuntimeError(log[-3500:])
+        time.sleep(0.11 + 0.053 * attempt)
+    raise RuntimeError("unreachable SWD retry limit")
 
 
 def summary(log):
@@ -167,7 +197,7 @@ def program_command(serial, mcu):
     code = ["init", *identity(mcu, True), "flash write_image erase firmware.elf",
             "verify_image firmware.elf", "echo SS_VERIFIED", "reset run", "shutdown"]
     return interface(serial) + ["-f", "target/" + DEVICES[mcu].target + ".cfg",
-                                "-c", "reset_config none", "-c", "adapter speed 1000",
+                                "-c", "reset_config none", "-c", "adapter speed 500" if DEVICES[mcu].device == 0x450 else "adapter speed 1000",
                                 "-c", "; ".join(code)]
 
 def address_of(elf, symbol, length, lo, hi):
@@ -219,10 +249,11 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
                 f"sleep {int(1000 * seconds)}", 'echo "SS_LATER"',
                 *snapshot([sample, sample]), "shutdown"]
         cmd = interface(serial) + ["-f", "target/" + part.target + ".cfg",
-                                   "-c", "reset_config none", "-c", "; ".join(code)]
+                                   "-c", "reset_config none", "-c", "adapter speed 500", "-c", "; ".join(code)]
     else:
         cmd = memory_command(serial, model, commands)
-    log = invoke(cmd, cwd=folder, timeout=int(seconds) + 65)
+    log = invoke(cmd, cwd=folder, timeout=int(seconds) + 65,
+                 retry_examine=halt_check and part.device == 0x450)
     for i, (_, segment) in enumerate(ranges):
         if (folder / f"part{i}.bin").read_bytes() != segment:
             raise ValueError("target differs from the verified ELF")
@@ -235,6 +266,8 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     info = {"vtor": hex(vtor), "ccr": hex(ccr), "systick_load": reload, "cfsr": cfsr, "rcc_cfgr_raw": hex(cfgr),
             "hsi_field": None if not halt_check and part.device in (0x413, 0x469) else cfgr & part.sws_mask == part.hsi,
             "matched_elf": True}
+    if log.count("SS_EXAMINE_ALIAS"):
+        info["examine_retries"] = log.count("SS_EXAMINE_ALIAS")
     if halt_check:
         sizes = re.findall(r"(?m)^SS_LIVE [0-9a-fA-F]+ [0-9a-fA-F]+ (\d+)\s*$", log)
         if len(sizes) != 1 or not info["hsi_field"]:
