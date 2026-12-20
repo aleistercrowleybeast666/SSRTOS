@@ -668,3 +668,7 @@ F407VE、G474RC、H743ZI 完成各自 Standard core、内部 DMA 及 Protected t
 ## R1-C0 · 整合结构化消息、设备分步接口、预算证明和双语工具
 
 合入独立实现并更新 schema、两个编辑器、218 项 C/Rust 签名索引。三板 records 均实际通过，G474 首次读取碰到未提交快照，原镜像重读通过。无引脚分步外设：F407 通过，G474、H743 接收空队列检查同报 0x8000000e，保持 FAIL 并跟踪修复。[原始摘要](../tests/acceptance/checkpoints/C0.json)。24 个 Protected 计划、78 份无引脚夹具比较、历史 145 份记录重放、定长消息解码反例通过。Lean 与 Rust 对照 9 种单位共 3627 个动作，见[对照摘要](../tests/acceptance/checkpoints/meter.json)。只证明模型中的守恒及条件界限，实际中断延迟仍需测量。
+
+## R1-C1 · 保留 UART 试验失败定位与隔离配置修复后的实板复测
+
+G474RC、H743ZI 的诊断固件均报 0x8e1400ff，SS_IO 且未写入输出。仅内部测试的 USART2 接收极性调整后，CR2 读回 0x10000，CR1=0x2d。三板空队列、异步发送、授权拒绝与跨窗口进展通过，F407VE 另测内部 SPI 交换、取消和超时。未连接外部对端。三板另完成 MPU 故障与 IPC 权限回归，见[分版本记录](../tests/acceptance/checkpoints/C1.json)。
