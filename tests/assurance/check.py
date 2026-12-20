@@ -381,12 +381,12 @@ def inventory(matrix):
             "docs/SAFETY_MANUAL.md","docs/KNOWN_ISSUES.md","docs/LONG_VERIFICATION.md",
             "docs/PROTECTED.md","docs/VERIFICATION.md","docs/DRIVER_PACKAGES.md","docs/QUICKSTART.en.md",
             "docs/dependencies.json","scripts/dependencies.py","tests/hardware/README.md",
-            "scripts/check-review.py","docs/EXAMPLE_RESULTS.md"]
+            "scripts/check-review.py","docs/EXAMPLE_RESULTS.md","docs/ASSURANCE_GAP.html","docs/REVIEW.html"]
     paths = {ROOT / s for s in docs}
     paths.update(ROOT / s for s in matrix["by_evidence"] if (ROOT / s).is_file())
     paths.update(HIL.glob("*.json"))
     paths.update(PF.glob("*.json"))
-    paths.update(collect(RESULTS.parent, {".md",".py",".lean",".json",".csv",".txt",".lock"}))
+    paths.update(collect(RESULTS.parent, {".md",".py",".lean",".json",".csv",".txt",".lock",".in",".cjs"}))
     paths.update(p for p in (ROOT/"docs/licenses").rglob("*") if p.is_file())
     for name in ("driver","shell","dynamic","rust_dynamic","ipc","telemetry","incremental"):
         paths.update(collect(ROOT/"examples"/name, EXT))
@@ -422,6 +422,8 @@ def main(options):
         old = read(INDEX)["files"]
         change = [k for k in sorted(old.keys() | data["files"].keys()) if old.get(k) != data["files"].get(k)]
         require(not change, "review changed evidence first " + str(change[:12]))
+    from view import VIEW, render
+    require(VIEW.read_bytes() == render(GAP.read_text(encoding="utf-8"), data), "stale HTML review page")
     if options.write:
         require(options.history, "confirm SDK revision with --history when issuing a new snapshot")
     save("index.json", data, not options.write)

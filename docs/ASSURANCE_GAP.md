@@ -8,7 +8,7 @@ F407VE、G474RC、H743ZI 都能构建、烧录并运行隔离开发镜像，且�
 
 最先需要补的三项是不可抢占区与外部停机路径的时间界、平台层特权代码及 DMA 的独立审查、任务级危害到测试和覆盖率的闭环。现在可以开展独立应用复核和差异验证。能否复用证据，仍取决于新任务的假设、共享资源、集成环境及独立复核意见。
 
-[安全手册](SAFETY_MANUAL.md) · [复核与重放](../tests/assurance/README.md) · [可信边界和模型对应](ASSURANCE_CASE.md) · [长期验证计划](LONG_VERIFICATION.md) · [证据索引](../tests/assurance/results/index.json) · [开发记录](STATUS.md)
+[离线筛选 49 项](ASSURANCE_GAP.html) · [安全手册](SAFETY_MANUAL.md) · [复核与重放](../tests/assurance/README.md) · [可信边界和模型对应](ASSURANCE_CASE.md) · [长期验证计划](LONG_VERIFICATION.md) · [证据索引](../tests/assurance/results/index.json) · [开发记录](STATUS.md)
 
 ## 基线与判读
 

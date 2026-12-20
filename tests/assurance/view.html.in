@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>软件保证差距报告 · SSRTOS V0.1</title>
+<style>
+:root{color-scheme:light;--bg:#f4f7fb;--paper:#fff;--ink:#142943;--secondary:#40566f;--muted:#536b84;
+--hair:#d8e3ef;--tint:#eaf2ff;--blue:#1656b1;--yes:#086653;--some:#875600;--open:#ae343c;--na:#526377;--active:#173f75}
+:root.dark{color-scheme:dark;--bg:#0b1422;--paper:#111f31;--ink:#ebf3ff;--secondary:#bfcee0;--muted:#a4b8cf;
+--hair:#2a405b;--tint:#1a3354;--blue:#8fc0ff;--yes:#75e1c0;--some:#ffd07c;--open:#ffa3a6;--na:#b8c5d4;--active:#b1d0ff}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.72 system-ui,"Microsoft YaHei",sans-serif}
+a{color:var(--blue);text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--blue),transparent 56%)}
+a:hover{text-decoration-color:currentColor}
+code,.num,.stamp,.risk{font: .91em/1.5 Consolas,monospace}
+code{background:var(--bg);padding:2px 4px;border-radius:4px}
+button,input,select{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+button{border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3,p,ul{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1420px,94%);margin:0 auto}
+header{background:var(--paper);border-bottom:1px solid var(--hair)}
+.top,.tools,.caption,.filters,.side button,.links,.intro,.stat{display:flex;align-items:center}
+.top,.caption,.side button,.intro{justify-content:space-between}
+.top{min-height:62px;gap:12px}
+.brand{font-size:20px;font-weight:820;letter-spacing:-.7px;color:var(--blue)}
+.brand span{border-left:1px solid var(--hair);padding-left:14px;margin-left:14px;color:var(--muted);font-size:14px;font-weight:500;letter-spacing:0}
+.links{gap:22px;font-size:14px}
+.links a,.links button{color:var(--secondary);text-decoration:none}
+.links button{padding:4px 12px;border:1px solid var(--hair);border-radius:7px}
+.intro{gap:18px;margin:26px 0 19px}
+h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.5px;line-height:1.4;margin-bottom:6px}
+.intro p,.caption,.stat,.scope,footer{color:var(--muted);font-size:14px}
+.scope{max-width:350px;border-left:3px solid var(--blue);padding-left:14px}
+.scope b{color:var(--active);font-family:Consolas,monospace;display:block}
+details{border:1px solid var(--hair);border-radius:10px;background:var(--paper);margin-bottom:18px}
+summary{padding:12px 18px;color:var(--active);font-weight:650}
+summary span{color:var(--muted);font-size:13px;font-weight:400;margin-left:12px}
+details ul{list-style:none;padding:0 18px 14px}
+li{display:grid;grid-template-columns:2fr 1.25fr 1.3fr 1fr .75fr;gap:8px;padding:7px 0;border-top:1px solid var(--hair);font-size:14px}
+li a{font-size:13px;font-weight:400}
+li span{font-variant-numeric:tabular-nums}
+li:first-child{color:var(--muted);font-size:13px}
+.tools{gap:14px;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+.filters{gap:8px;flex-wrap:wrap}
+[data-kind="yes"],[data-status="yes"]{--accent:var(--yes)}
+[data-kind="some"],[data-status="some"]{--accent:var(--some)}
+[data-kind="open"],[data-status="open"]{--accent:var(--open)}
+[data-kind="na"],[data-status="na"]{--accent:var(--na)}
+.filters button{background:var(--paper);border:1px solid var(--hair);border-radius:8px;display:flex;align-items:center;gap:9px;padding:9px 14px;font-size:14px;color:var(--secondary)}
+.filters i{background:var(--accent,var(--blue));border-radius:50%;width:8px;height:8px}
+.filters strong{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.filters button[aria-pressed="true"]{border-color:var(--blue);background:var(--tint);color:var(--blue)}
+.filters button:hover,.side button:hover{color:var(--blue)}
+input,select{background:var(--paper);border:1px solid var(--hair);padding:10px 12px;border-radius:8px;font-size:14px}
+input{flex:1;min-width:220px;max-width:360px;min-height:48px}
+input::placeholder{color:var(--muted)}
+.layout{display:grid;grid-template-columns:238px minmax(0,1fr);align-items:start;gap:20px}
+.side{position:sticky;top:16px}
+.side nav{background:var(--paper);padding:10px;border:1px solid var(--hair);border-radius:10px}
+.side button{width:100%;padding:10px 11px;text-align:left;border-radius:7px;color:var(--secondary);font-size:14px;gap:6px}
+.side small{font-size:13px;font-variant-numeric:tabular-nums}
+.side [aria-pressed=true]{background:var(--tint);color:var(--blue);font-weight:650}
+.help{color:var(--muted);font-size:13px;padding:14px 10px}
+.help a{display:block;margin-bottom:7px}
+.side select{display:none}
+.caption{padding:0 1px 10px;gap:12px}
+.caption b{color:var(--ink);font-weight:620}
+#clear{color:var(--blue);min-width:58px;font-size:14px}
+.list{background:var(--paper);border:1px solid var(--hair);border-radius:10px;overflow:hidden}
+article{display:grid;grid-template-columns:88px 1.24fr 1fr;gap:20px;padding:19px 22px 21px;overflow-wrap:anywhere}
+article+article{border-top:1px solid var(--hair)}
+article:target{box-shadow:inset 4px 0 var(--blue);background:var(--tint)}
+.summary{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.num{font-size:17px;font-weight:bold;color:var(--ink);text-decoration:none}
+.num:hover{text-decoration:underline}
+.badge{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--paper));border-radius:5px;padding:2px 8px;font-size:13px;font-weight:600}
+.risk{color:var(--muted);font-size:12px}
+h2,h3{font-weight:650;font-size:16px;margin-bottom:5px;color:var(--ink)}
+h3{font-size:13px;color:var(--muted);line-height:27px}
+.fact,.limit{color:var(--secondary);font-size:14px}
+.limit{border-left:1px solid var(--hair);padding-left:20px}
+#empty{padding:30px;text-align:center;color:var(--muted)}
+footer{border-top:1px solid var(--hair);padding:16px 0 32px;margin-top:28px}
+@media(max-width:1090px){.layout{grid-template-columns:196px minmax(0,1fr);gap:12px}article{padding:15px;gap:12px;grid-template-columns:76px 1.18fr 1fr}.limit{padding-left:14px}.filters button{padding:8px 10px;gap:6px}.side button{font-size:13px;padding:9px 6px}}
+@media(max-width:900px){.side nav,.help{display:none}.layout{display:block}.side{position:static}.side select{display:block;width:100%;margin-bottom:14px}.scope{max-width:260px}.tools{gap:12px}.tools input{max-width:none}.links{gap:12px}li{grid-template-columns:1fr 1fr}li:first-child{display:none}li b{grid-column:1/-1}}
+@media(max-width:680px){.wrap{width:92%}.top{flex-wrap:wrap;padding:12px 0}.links{flex-wrap:wrap;font-size:13px}.intro{display:block;margin:20px 0 16px}.scope{margin-top:13px;max-width:none}summary span{display:block;margin:3px 0 0}.filters{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}.filters button{justify-content:space-between}.filters button:first-child{grid-column:1/-1}.filters button strong{margin-left:auto}.caption{font-size:13px}article{display:block;padding:16px}.summary{flex-direction:row;gap:12px;align-items:center;margin-bottom:7px}.limit{border:none;padding:0;margin-top:9px}h3{margin:0}.stamp{display:block}.links a:nth-child(3){display:none}li{display:block}li span{display:block}.intro p{font-size:13px}input{min-width:0;width:100%}}
+@media print{.side,.tools,.links,.caption{display:none}.layout{display:block}.wrap{width:100%}article{break-inside:avoid;padding:10px;grid-template-columns:72px 1fr 1fr}.summary{display:flex}a{text-decoration:none}body{background:white;color:black}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand">SSRTOS<span>V0.1 · 验证记录</span></div>
+<nav class="links" aria-label="相关文档"><a href="ASSURANCE_GAP.md">完整报告</a><a href="SAFETY_MANUAL.md">安全手册</a><a href="ASSURANCE_CASE.md">风险与证明</a><a href="../tests/assurance/README.md">复现步骤</a><button id="theme" type="button">深色</button></nav></div></header>
+<main class="wrap">
+<div class="intro"><div><h1>软件保证差距报告</h1><p>2026-12-20 · 固件 <code>5029f77</code> · 8 类 @@total@@ 项</p></div>
+<div class="scope"><b>PROTECTED_DEV_UNVERIFIED</b>仅限开发验证。已验证项以各自工况为限，实测峰值不代表 WCET。</div></div>
+<details id="bench"><summary>三板生命周期复测<span>tick 200 故障 · 暂停与恢复 · 重建至第 4 代</span></summary>
+<ul><li><span>芯片与原始记录</span><span>ELF 摘要前缀</span><span>Flash / 预留 RAM</span><span>轮次 / tick 增量</span><span>读回</span></li>@@boards@@</ul></details>
+<div class="tools">
+<div class="filters" role="group" aria-label="按结论筛选">@@filters@@</div>
+<input id="q" type="search" placeholder="搜索编号、风险或关键词" aria-label="搜索编号、风险或关键词" autocomplete="off">
+</div>
+<div class="layout">
+<aside class="side"><nav id="topics" aria-label="按主题筛选">@@menu@@</nav>
+<select id="topic" aria-label="选择主题"></select>
+<div class="help"><a href="../tests/assurance/results/index.json">机器可读索引</a><a href="LONG_VERIFICATION.md">后续试验条件</a><a href="TEST_REPORT.md">实板记录总表</a><a href="REVIEW.html">体积和响应实测</a>H01–H06 对应风险组。点击编号可定位到该条检查。数量按条目统计，不代表安全通过率。</div>
+</aside>
+<section aria-label="核查明细">
+<div class="caption"><b id="found" role="status" aria-live="polite">全部 @@total@@ 项</b><button id="clear" type="button">清除筛选</button></div>
+<noscript>未启用脚本，以下列出全部检查项。</noscript>
+<div class="list">@@cards@@<p id="empty" hidden>没有匹配的检查项。可以换一个关键词或清除筛选。</p></div>
+</section></div>
+<footer>报告内容来自 <a href="ASSURANCE_GAP.md">ASSURANCE_GAP.md</a>　<span class="stamp">SHA-256　@@digest@@…</span>　<a href="#">回到顶部</a></footer>
+</main>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id);
+const cards=Array.from(document.querySelectorAll("article"));
+const kinds=Array.from(document.querySelectorAll("[data-kind]"));
+const topics=Array.from(document.querySelectorAll("[data-area]"));
+const q=byId("q"),select=byId("topic"),theme=byId("theme");
+let kind="all",area="all";
+for(const el of topics) select.add(new Option(el.querySelector("span").textContent,el.dataset.area));
+const terms=cards.map(c=>c.textContent.toLowerCase());
+function update(){
+  const words=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let count=0;
+  for(const [i,el] of cards.entries()){
+    el.hidden=!((kind==="all"||kind===el.dataset.status)&&(area==="all"||area===el.dataset.group)&&words.every(w=>terms[i].includes(w)));
+    if(!el.hidden) count++;
+  }
+  for(const b of kinds)b.setAttribute("aria-pressed",String(kind===b.dataset.kind));
+  for(const b of topics)b.setAttribute("aria-pressed",String(area===b.dataset.area));
+  select.value=area;
+  byId("empty").hidden=count!==0;
+  byId("found").textContent=select.selectedOptions[0].text+"　"+count+" / "+cards.length+" 项";
+}
+for(const b of kinds)b.onclick=()=>{kind=b.dataset.kind;update()};
+for(const b of topics)b.onclick=()=>{area=b.dataset.area;update();const bar=document.querySelector(".tools");if(bar.getBoundingClientRect().top<0)bar.scrollIntoView({block:"start"})};
+select.onchange=()=>{area=select.value;update()};
+q.oninput=update;
+function clearFilters(){q.value="";kind=area="all";update()}
+byId("clear").onclick=()=>{clearFilters();q.focus()};
+function night(value){document.documentElement.classList.toggle("dark",value);theme.textContent=value?"浅色":"深色"}
+theme.onclick=()=>night(!document.documentElement.classList.contains("dark"));
+night(matchMedia("(prefers-color-scheme:dark)").matches);
+function link(){
+  const el=byId(location.hash.slice(1));
+  if(el&&el.tagName==="ARTICLE"){
+    if(el.hidden)clearFilters();
+    el.scrollIntoView({block:"start"});
+  }
+}
+addEventListener("hashchange",link);
+update();
+link();
+</script>
+</body>
+</html>

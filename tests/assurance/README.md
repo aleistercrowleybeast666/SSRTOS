@@ -2,6 +2,19 @@
 
 [差距与已知限制](../../docs/ASSURANCE_GAP.md) · [风险、实现与模型](../../docs/ASSURANCE_CASE.md) · [使用手册](../../docs/SAFETY_MANUAL.md) · [长期计划](../../docs/LONG_VERIFICATION.md)
 
+## 离线查阅
+
+将仓库或源码归档完整解压后，在本地打开[差距筛选页](../../docs/ASSURANCE_GAP.html)。可按状态、主题、风险编号或多个关键词查找，点击条目编号可定位。网页由 Markdown 报告和风险映射生成，断网即可使用。在 GitHub 上浏览时可直接阅读 Markdown 版。两个版本按项核对，分项计数不代表认证进度。
+
+```powershell
+python tests/assurance/view.py --check
+# 已配置项目 UI 测试依赖时，可用无头 Edge 检查本地链接、筛选、窄屏和深色布局
+. .\scripts\ui-tools.ps1
+node tests/assurance/view.cjs
+```
+
+更新检查项后先审阅报告和风险映射，再运行 `python tests/assurance/view.py` 更新静态页面。重建索引时也会重算页面，防止过时的结论进入快照。
+
 ## 只检查公开材料
 
 从仓库根目录执行。需要 Python 3.11 或更高版本，保留源码原始字节和 LF 换行，不能启用 `python -O`。第一条只用标准库，支持不含 .git 的源码归档。第二条另需完整 Git 历史。
