@@ -34,6 +34,24 @@ def main():
         reject(replay.check_retry, altered)
         total += 1
 
+    original = replay.read(replay.CHECKPOINTS / "D17.json")
+    key = "f407ve-adc_trace"
+    for change in (
+        lambda a: a["acquisition_issues"].pop(),
+        lambda a: a["acquisition_issues"][-1].update(result="PASS"),
+        lambda a: a["acquisition_issues"][-1]["packet"].update(width=0),
+        lambda a: a["acquisition_issues"][-1]["packet"]["rows"][0].__setitem__(3, 42),
+        lambda a: a["retry_readbacks"][key]["packets"][0]["rows"][0].__setitem__(0, 0),
+        lambda a: a["retry_readbacks"][key]["packets"][0].update(elf="0"*64),
+        lambda a: a["retry_readbacks"][key]["capture"].update(raw_hash="0"*64),
+        lambda a: a["retry_readbacks"][key]["capture"].update(observed_utc="2020-02-01T12:01:03Z"),
+        lambda a: a["runs"][key]["observation"]["snapshots"][1].update(ticks=0),
+    ):
+        altered = deepcopy(original)
+        change(altered)
+        reject(replay.check_adc_retries, altered)
+        total += 1
+
     def test(label, name, *edits):
         nonlocal total
         for operation in edits:

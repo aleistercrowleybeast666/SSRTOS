@@ -15,6 +15,7 @@ BASE = Path(__file__).resolve().parent
 CHECKPOINTS = BASE / "checkpoints"
 sys.path.insert(0, str(BASE.parent / "hardware"))
 import accept
+import adc_window
 import guard
 import prepare
 import rollover
@@ -273,6 +274,67 @@ def check_retry(data):
     require([observed["events"][0][f] for f in fields] == list(event), "retry fault mismatch")
 
 
+def check_adc_retries(data):
+    """Keep invalid reads distinct from target failures and independent passes."""
+    no_commit = "no complete publication between commit reads"
+    failed = "failure during SWD publication "
+    expected = {
+        "f407ve-adc_window": [no_commit, no_commit, failed + "0x80001d1"],
+        "g474rc-adc_window": [no_commit],
+        "f407ve-adc_trace": [no_commit, no_commit, failed + "0x200"],
+    }
+    issues = data["acquisition_issues"]
+    require(set(data["retry_readbacks"]) == expected.keys()
+            and len(issues) == sum(map(len, expected.values())), "incomplete ADC read history")
+    for name, reasons in expected.items():
+        row = data["runs"][name]
+        obs, firmware = row["observation"], row["program"]
+        sample = data["retry_readbacks"][name]
+        start, end = utc(firmware["observed_utc"]), utc(obs["observed_utc"])
+        previous = [i for i in issues if i["case"] == name]
+        require([i["reason"] for i in previous] == reasons, "lost rejection reason")
+        for index, item in enumerate(previous, 1):
+            interrupted = item["reason"] == no_commit
+            require(item["attempt"] == index and item["elf"] == firmware["elf"]
+                    and item["halt_check"] is interrupted
+                    and item["result"] == ("UNKNOWN" if interrupted else "FAIL"),
+                    "misclassified SWD read")
+            require(("packet" in item) == (name == "f407ve-adc_trace" and index >= 2),
+                    "unexpected raw read inventory")
+            if "packet" in item:
+                packet = item["packet"]
+                start = check_adc_packet(packet, firmware, start, end, item["halt_check"])
+                try:
+                    swd.stable_publications(packet["rows"], packet["width"])
+                except ValueError as exc:
+                    require(str(exc) == item["reason"], "different rejection")
+                else:
+                    raise ValueError("rejected ADC read became valid")
+        groups = []
+        for packet in sample["packets"]:
+            start = check_adc_packet(packet, firmware, start, end, True)
+            groups.append(swd.stable_publications(packet["rows"], packet["width"]))
+        capture = sample["capture"]
+        require(len(groups) == 2 and all(len(g) == 2 and g[0] == g[1] for g in groups)
+                and start <= utc(capture["observed_utc"]) <= end
+                and capture["elf"] == firmware["elf"] and capture["matched_elf"] is True
+                and groups == capture["samples"]
+                and sha256(json.dumps(groups, separators=(",", ":")).encode()).hexdigest() == capture["raw_hash"],
+                "inconsistent ADC retry or image")
+        require(obs["halted_for_snapshots"] is True
+                and obs["publication_checks"] == [dict(attempts=2, stable=2)] * 2
+                and adc_window.snapshots(groups, obs["model"]) == obs["snapshots"],
+                "ADC snapshots differ from original reads")
+
+
+def check_adc_packet(packet, firmware, start, end, halted):
+    timestamp = utc(packet["utc"])
+    require(packet["elf"] == firmware["elf"] and start <= timestamp <= end
+            and packet["width"] == adc_window.WORDS and len(packet["rows"]) == (2 if halted else 32),
+            "inconsistent ADC packet identity, time or width")
+    return timestamp
+
+
 def review(directory=CHECKPOINTS):
     """Re-evaluate archived observations. A recorded FAIL stays FAIL."""
     result = {}
@@ -284,6 +346,8 @@ def review(directory=CHECKPOINTS):
         require(data.get("runs"), "empty checkpoint " + label)
         if label == "D15":
             check_retry(data)
+        if label == "D17":
+            check_adc_retries(data)
         for key, record in data["runs"].items():
             revision = record.get("revision", data.get("revision", ""))
             require(revision in STAGES or re.fullmatch(r"[0-9a-f]{7,40}(\+probe)?", revision),
