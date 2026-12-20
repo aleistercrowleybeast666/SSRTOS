@@ -15,10 +15,21 @@ python tests/performance/qemu_bench.py --shift 2 --repeat 1 --output target/acce
 python tests/host/qemu_intervals.py target/acceptance/shift2/benchmark.json
 ```
 
+## 端口交付的变化
+
+下表比较[早期基准存档](https://github.com/aleistercrowleybeast666/SSRTOS/blob/de36b2a345b39b0ee6472e200123d49463a7de2f/tests/performance/results/qemu/benchmark.json)和本轮基准。均用 QEMU 10.0.2、`icount shift=3`，每个区间各取两轮共 64 次。两轮重复的原始样本相同，不能视为独立随机采样。
+
+|发布路径|中位记录数，早期 → 本轮|最大记录数，早期 → 本轮|区间内含 SysTick 的样本，早期 → 本轮|
+|---|---:|---:|---:|
+|直连 State|1,867 → 671|3,999 → 673|2 → 0|
+|两条队列和一个 State|2,224 → 892|2,224 → 2,418|0 → 2|
+
+两条路径的中位记录数均减少。扇出的最大值增大，本轮有两次扇出跨越 SysTick。两版之间还有其他代码变化，中断落点会随指令布局变化。单独比较端口调度修改对相同应用的实板影响，见[双应用闭环对照](CONTROL_LOOP.md)。
+
 ## 一次唤醒可以包含多次调度
 
 一次 `Wake` 从调用通知前的标记到高优先级等待者恢复。期间可能有 SysTick，并再次请求 PendSV。
-在两轮 `icount shift=3` 的归档中，64 次唤醒内有 126 次 PendSV，其中 62 次唤醒跨越 SysTick。
+本轮两次运行合计 64 次唤醒和 64 次 PendSV，唤醒区间内没有 SysTick。上表所列的早期存档在相同仿真参数下，64 次唤醒内有 126 次 PendSV，其中 62 次唤醒跨越 SysTick。
 同一镜像在 `shift=2` 的单轮对照中有 32 次唤醒和 32 次 PendSV。该差异取决于指令布局与仿真时钟。测试不要求某个固定的中断比例。
 
 - `Wake` 包括期间所有切换。`Switch` 从最后一次 PendSV 入口开始，到同一个恢复标记结束。`Mpu` 取最后一次 PendSV 内的 MPU 编程区间，三项每次唤醒各一个样本，互相包含。
