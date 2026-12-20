@@ -1,0 +1,240 @@
+{
+  "automatic_credit": false,
+  "fixtures": {
+    "f407ve": {
+      "approved": false,
+      "apps": {
+        "supervisor": {
+          "assumptions_reviewed": false,
+          "bin": "d3b94e92c9f078b00ebb3909e2e4d830a168fdda4d2dfbfffbb276706c741662",
+          "budget_ticks": 15,
+          "contract": "f3ebbe9ff7889136f152606f9ac1225fe291cc9b936ce64408c28095cd70d32d",
+          "dependencies": "dfc5a34279266039279d91aa5a9824da9a95e3b04e19d3dfba010bf344e4ec1a",
+          "drivers": [],
+          "elf": "b814c61ec6b1459dae7980cc8758619e4698992c2958e1113bc24e2e31d372e5",
+          "origin_reviewed": false,
+          "partition": {
+            "app": "supervisor",
+            "flash": 134332416,
+            "flash_bytes": 8192,
+            "ram": 536969216,
+            "ram_bytes": 16384,
+            "stacks": [
+              536977408
+            ]
+          },
+          "permissions": [],
+          "privilege": "unprivileged application",
+          "replenish_ticks": 40,
+          "supervises": [
+            "worker"
+          ]
+        },
+        "worker": {
+          "assumptions_reviewed": false,
+          "bin": "6dffe8fef800cd81f05e9ad5faf29354a0916b5d25297135f78caf888f7e52b2",
+          "budget_ticks": 15,
+          "contract": "6e4f972c974e6088a7d64f380cd962d77e38fbe8d8a7fc4ddb0bfd9c151ec713",
+          "dependencies": "33090bb51b997f0519563707001a948ddd56c7ad85b55aac4f88910625868965",
+          "drivers": [],
+          "elf": "2208f110895c17aa5242a4e42e5d877ecceb8ff031788760966a105efd143a24",
+          "origin_reviewed": false,
+          "partition": {
+            "app": "worker",
+            "flash": 134340608,
+            "flash_bytes": 8192,
+            "ram": 536985600,
+            "ram_bytes": 16384,
+            "stacks": [
+              536993792
+            ]
+          },
+          "permissions": [],
+          "privilege": "unprivileged application",
+          "replenish_ticks": 40,
+          "supervises": []
+        }
+      },
+      "automatic_credit": false,
+      "commands": "cae878eb4e8de1d6879de2da1f469de28b3096b3590049cd22da8700fea2cae1",
+      "firmware_elf": "3edee92b361a270c3bbe2c2fae711c94f89f9ff86062c03ca99f38765167c349",
+      "isolation_review_input_only": true,
+      "kernel_load": "4119cb8b047f33b0b3b2944e92e0d8bbbc28491b353f107763949e9e3f55a998",
+      "mcu": "STM32F407VET6",
+      "model": "95f6d4c24937baa4237ebadb25a5edfe2bc4b290db6ac737a74061270b94c2ef",
+      "project": "b68bb7379bc6eab36091f3765fb3e8a2dadc3a8a190a77cf657f6f3ca24c3462",
+      "status": "PROTECTED_DEV_UNVERIFIED",
+      "toolchain": "a447794e160be9b36a1f74456423f963b22aea442f2f60e7f553345dc5fbf440",
+      "windows": [
+        {
+          "app": "worker",
+          "length_ticks": 20,
+          "start_ticks": 0
+        },
+        {
+          "app": "supervisor",
+          "length_ticks": 20,
+          "start_ticks": 20
+        }
+      ]
+    },
+    "g474rc": {
+      "approved": false,
+      "apps": {
+        "supervisor": {
+          "assumptions_reviewed": false,
+          "bin": "82de917aac8d2e598d97379d2b1360d2e476870c547c27f7606fded74d5117f2",
+          "budget_ticks": 15,
+          "contract": "f3ebbe9ff7889136f152606f9ac1225fe291cc9b936ce64408c28095cd70d32d",
+          "dependencies": "dfc5a34279266039279d91aa5a9824da9a95e3b04e19d3dfba010bf344e4ec1a",
+          "drivers": [],
+          "elf": "92feab91e26b070f1d7c9b9f3e4eadff5aef4cad6dadd7bfb73cbb5e26f1b5ae",
+          "origin_reviewed": false,
+          "partition": {
+            "app": "supervisor",
+            "flash": 134332416,
+            "flash_bytes": 8192,
+            "ram": 536936448,
+            "ram_bytes": 16384,
+            "stacks": [
+              536944640
+            ]
+          },
+          "permissions": [],
+          "privilege": "unprivileged application",
+          "replenish_ticks": 40,
+          "supervises": [
+            "worker"
+          ]
+        },
+        "worker": {
+          "assumptions_reviewed": false,
+          "bin": "bb1bf39d5ce9070406ee0f8cae6d959403660c630cefd5fdc791d4f36fa81bfa",
+          "budget_ticks": 15,
+          "contract": "6e4f972c974e6088a7d64f380cd962d77e38fbe8d8a7fc4ddb0bfd9c151ec713",
+          "dependencies": "33090bb51b997f0519563707001a948ddd56c7ad85b55aac4f88910625868965",
+          "drivers": [],
+          "elf": "9cfe136c6ae6793d5f6ab181a5a9e9c1b8e8f8436ed63304257901a595dcb58e",
+          "origin_reviewed": false,
+          "partition": {
+            "app": "worker",
+            "flash": 134340608,
+            "flash_bytes": 8192,
+            "ram": 536952832,
+            "ram_bytes": 16384,
+            "stacks": [
+              536961024
+            ]
+          },
+          "permissions": [],
+          "privilege": "unprivileged application",
+          "replenish_ticks": 40,
+          "supervises": []
+        }
+      },
+      "automatic_credit": false,
+      "commands": "d8e1ee27a23570f58fa4e26357da1a80ba64d5a53d897e124d2f22d667ac9577",
+      "firmware_elf": "9ca805b85ade1386492737a1e925368256e337e32c44c59a3123eb2533b10821",
+      "isolation_review_input_only": true,
+      "kernel_load": "8b452882dd49d1477a7d6ae97b6da8e40ed2009909cec6476812dae62fedca75",
+      "mcu": "STM32G474RCT6",
+      "model": "f73090f56e4fca43df75128a681e1bde87437c19bdebd32d1284775272e06a9e",
+      "project": "c10923ddfd5c9bcdedf458120b14932a32d0f6e0403885e071aef488feeeaa5d",
+      "status": "PROTECTED_DEV_UNVERIFIED",
+      "toolchain": "a447794e160be9b36a1f74456423f963b22aea442f2f60e7f553345dc5fbf440",
+      "windows": [
+        {
+          "app": "worker",
+          "length_ticks": 20,
+          "start_ticks": 0
+        },
+        {
+          "app": "supervisor",
+          "length_ticks": 20,
+          "start_ticks": 20
+        }
+      ]
+    },
+    "h743zi": {
+      "approved": false,
+      "apps": {
+        "supervisor": {
+          "assumptions_reviewed": false,
+          "bin": "da953e4e52f94c7bed69787a19825dd3d74130c83d113571c08312ed0b19def2",
+          "budget_ticks": 15,
+          "contract": "f3ebbe9ff7889136f152606f9ac1225fe291cc9b936ce64408c28095cd70d32d",
+          "dependencies": "dfc5a34279266039279d91aa5a9824da9a95e3b04e19d3dfba010bf344e4ec1a",
+          "drivers": [],
+          "elf": "2701618746d04ff4ebdb5a45b55ab9659752f18bfa14e454ba021aa354555c55",
+          "origin_reviewed": false,
+          "partition": {
+            "app": "supervisor",
+            "flash": 134332416,
+            "flash_bytes": 8192,
+            "ram": 604471296,
+            "ram_bytes": 16384,
+            "stacks": [
+              604479488
+            ]
+          },
+          "permissions": [],
+          "privilege": "unprivileged application",
+          "replenish_ticks": 40,
+          "supervises": [
+            "worker"
+          ]
+        },
+        "worker": {
+          "assumptions_reviewed": false,
+          "bin": "5180f456650d324aa47440c6708a87dd45eb14a77e15fa9bf1ede00467face1d",
+          "budget_ticks": 15,
+          "contract": "6e4f972c974e6088a7d64f380cd962d77e38fbe8d8a7fc4ddb0bfd9c151ec713",
+          "dependencies": "33090bb51b997f0519563707001a948ddd56c7ad85b55aac4f88910625868965",
+          "drivers": [],
+          "elf": "4b5ebb5c8cc50e39d9a6997f4845bdde5889543d87f8f2325619083e98e44eb9",
+          "origin_reviewed": false,
+          "partition": {
+            "app": "worker",
+            "flash": 134340608,
+            "flash_bytes": 8192,
+            "ram": 604487680,
+            "ram_bytes": 16384,
+            "stacks": [
+              604495872
+            ]
+          },
+          "permissions": [],
+          "privilege": "unprivileged application",
+          "replenish_ticks": 40,
+          "supervises": []
+        }
+      },
+      "automatic_credit": false,
+      "commands": "79a64a5f76b82f0f2f62795cd726fa6799ffe15d645dc6a9be13d9ad78307188",
+      "firmware_elf": "a259daf383bb53d0225d60224b45fe8b53b60ea4ed7e688cc1468a3dbc05d4f9",
+      "isolation_review_input_only": true,
+      "kernel_load": "7c7d974e5f7628e1b2dc7a32661a094556a576211156f7353ea44dcf4d605f28",
+      "mcu": "STM32H743ZIT6",
+      "model": "26e5145db56179fcf10f1f9d82debd6d139e77fb82d8d508a49ae35b26d45639",
+      "project": "e8ffb27adb5c1f2e5231117c7e81af20255e6394dc503b1b5369b44376f7042f",
+      "status": "PROTECTED_DEV_UNVERIFIED",
+      "toolchain": "c4862a00b1a003839891788999b4103b41a1f996e2fc541edffa99b2f7f0a064",
+      "windows": [
+        {
+          "app": "worker",
+          "length_ticks": 20,
+          "start_ticks": 0
+        },
+        {
+          "app": "supervisor",
+          "length_ticks": 20,
+          "start_ticks": 20
+        }
+      ]
+    }
+  },
+  "inputs": {
+    "tests/assurance/admission.py": "800f1138b73284fd1e3de61a2850c510ce4e0933e4b8e4e15bf28feaf977a8d5",
+    "tools/profiles/protected-v1.toml": "de739c07cefd9e32ecabbc1efaffe4b78aa0e5b5d3d3b950f6f32ae393abbc83"
+  }
+}
