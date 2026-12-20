@@ -116,6 +116,23 @@ def check_lifecycle_reader():
     assert [s["pulse"] for s in snaps] == [14, 20] and fault == good[8:18]
     print("PASS lifecycle reader including torn commit and 27 negative controls")
 
+    def dma(n):
+        out = row(n)
+        out[0], out[1], out[6] = 0x53534439, 1, 9
+        out[-1:-1] = [4, 2, 2 + (n - 12) // 2, (n - 11) // 2, 1, n]
+        return out
+
+    early, late = dma(25), dma(32)
+    snaps, fault = guard.lifecycle_snapshots([[early], [late]], dma=True)
+    assert snaps[0]["timeouts"] == 7 and snaps[1]["success"] == 12 and fault == good[8:18]
+    for index in range(len(early)):
+        bad = early.copy()
+        bad[index] ^= 1 if index != 4 else 64
+        rejects(lambda: guard.lifecycle_snapshots([[bad], [late]], dma=True))
+    rejects(lambda: guard.lifecycle_snapshots([[early], [late]]))
+    rejects(lambda: guard.lifecycle_snapshots([[good], [later]], dma=True))
+    print("PASS DMA lifecycle reader and 32 negative controls")
+
 
 def check_isolation_reader():
     def row(n):

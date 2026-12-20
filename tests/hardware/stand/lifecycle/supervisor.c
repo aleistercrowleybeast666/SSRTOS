@@ -3,14 +3,28 @@
 #include "ss_kernel.h"
 #include "ss_protection.h"
 #include "ss_test.h"
+#include "stand_plan.h"
+#if STAND_SCENARIO == 9u
+#include "ss_driver.h"
+#include "dma_evidence.h"
+#endif
 
 typedef struct
 {
     uint32_t magic, version, failure, rounds, ticks, records, scenario, commit;
     SsFault fault;
-    uint32_t paused, resumed, cleaned, generation, pulse, end_commit;
+    uint32_t paused, resumed, cleaned, generation, pulse;
+#if STAND_SCENARIO == 9u
+    uint32_t fresh, busy, success, timeouts, held, denied;
+#endif
+    uint32_t end_commit;
 } LifecycleReport;
 
+#if STAND_SCENARIO == 9u
+_Static_assert(sizeof(LifecycleReport) == 30u * sizeof(uint32_t), "DMA lifecycle report layout");
+#else
+_Static_assert(sizeof(LifecycleReport) == 24u * sizeof(uint32_t), "lifecycle report layout");
+#endif
 static volatile LifecycleReport s_bench_report;
 
 static _Noreturn void Lifecycle_Fail(uint32_t code)
@@ -43,12 +57,55 @@ static void Lifecycle_CheckEmpty(void)
     }
 }
 
+#if STAND_SCENARIO == 9u
+static void Dma_CheckEvidence(uint32_t generation, uint32_t local, uint32_t flags)
+{
+    uint32_t expected = 0u;
+    if (local == 1u) { expected |= EVIDENCE_FRESH; }
+    if (generation == 1u && local == 1u) { expected |= EVIDENCE_BUSY; }
+    if (generation == 1u && local == 2u) { expected |= EVIDENCE_OK; }
+    if (generation == 2u && local == 2u) { expected |= EVIDENCE_OK | EVIDENCE_BUSY; }
+    if (generation == 3u && local == 2u) { expected |= EVIDENCE_HELD; }
+    if (generation == 4u && local > 1u)
+    {
+        expected |= (local & 1u) == 0u ? EVIDENCE_TIMEOUT : EVIDENCE_OK;
+    }
+    if (flags != expected) { Lifecycle_Fail(60u); }
+    if ((flags & EVIDENCE_FRESH) != 0u) { ++s_bench_report.fresh; }
+    if ((flags & EVIDENCE_BUSY) != 0u) { ++s_bench_report.busy; }
+    if ((flags & EVIDENCE_OK) != 0u) { ++s_bench_report.success; }
+    if ((flags & EVIDENCE_TIMEOUT) != 0u) { ++s_bench_report.timeouts; }
+    if ((flags & EVIDENCE_HELD) != 0u) { ++s_bench_report.held; }
+}
+
+static void Dma_CheckDenied(void)
+{
+    /* The sole configured device is index zero. No grant in this app. */
+    uint8_t byte = 0u;
+    if (ss_driver_uart_completion_try(0u) != SS_DENIED ||
+        ss_driver_uart_transmit_async(0u, &byte, 1u, 10u) != SS_DENIED)
+    {
+        Lifecycle_Fail(61u);
+    }
+    ++s_bench_report.denied;
+}
+#endif
+
 static void Lifecycle_CheckPulse(uint32_t generation, uint32_t expected)
 {
     SsSample pulse;
     Lifecycle_CheckStatus(SS_APP_RUNNING, generation, generation == 1u ? 0u : 1u);
     if (ss_app_port_read_try(SS_PORT_FEED, &pulse) != SS_OK ||
-        pulse.value != expected || pulse.generation != generation)
+        pulse.generation != generation)
+    {
+        Lifecycle_Fail(13u);
+    }
+#if STAND_SCENARIO == 9u
+    if ((pulse.value & EVIDENCE_FAILED) != 0u) { Lifecycle_Fail(pulse.value); }
+    Dma_CheckEvidence(generation, expected, pulse.value & ~EVIDENCE_LOCAL);
+    pulse.value &= EVIDENCE_LOCAL;
+#endif
+    if (pulse.value != expected)
     {
         Lifecycle_Fail(13u);
     }
@@ -108,9 +165,13 @@ static void Lifecycle_CheckRebuild(uint32_t round)
         Lifecycle_CheckPulse(2u, 1u);
         break;
     case 8u:
+#if STAND_SCENARIO == 9u
+        Lifecycle_CheckPulse(2u, 2u);
+#else
         /* Leave the second pulse unread before explicit restart. */
         Lifecycle_CheckStatus(SS_APP_RUNNING, 2u, 1u);
         if (ss_app_port_wait(SS_PORT_FEED, 0u) != SS_OK) { Lifecycle_Fail(44u); }
+#endif
         if (ss_app_restart(SS_PEER_WORKER) != SS_OK) { Lifecycle_Fail(41u); }
         Lifecycle_CheckStatus(SS_APP_RUNNING, 3u, 1u);
         Lifecycle_CheckEmpty();
@@ -120,7 +181,11 @@ static void Lifecycle_CheckRebuild(uint32_t round)
         Lifecycle_CheckPulse(3u, 1u);
         break;
     case 10u:
+#if STAND_SCENARIO == 9u
+        Lifecycle_CheckPulse(3u, 2u);
+#else
         if (ss_app_port_wait(SS_PORT_FEED, 0u) != SS_OK) { Lifecycle_Fail(45u); }
+#endif
         if (ss_app_stop(SS_PEER_WORKER) != SS_OK) { Lifecycle_Fail(42u); }
         break;
     case 11u:
@@ -137,14 +202,22 @@ static void Lifecycle_CheckRebuild(uint32_t round)
 
 void Supervisor_Run(void)
 {
+#if STAND_SCENARIO == 9u
+    s_bench_report.magic = UINT32_C(0x53534439);
+    s_bench_report.version = 1u;
+#else
     s_bench_report.magic = UINT32_C(0x53534733);
     s_bench_report.version = 3u;
-    s_bench_report.scenario = 6u;
+#endif
+    s_bench_report.scenario = STAND_SCENARIO;
     for (uint32_t round = 1u; ; ++round)
     {
         s_bench_report.commit = 0u;
         s_bench_report.end_commit = 0u;
         __asm__ volatile("dmb" ::: "memory");
+#if STAND_SCENARIO == 9u
+        Dma_CheckDenied();
+#endif
         if (round <= 5u) { Lifecycle_CheckContinuation(round); }
         else if (round == 6u) { Lifecycle_CheckFault(); }
         else { Lifecycle_CheckRebuild(round); }

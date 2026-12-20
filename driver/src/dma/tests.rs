@@ -70,6 +70,28 @@ fn staging_requires_a_grant_idle_hardware_and_an_available_slot() {
 }
 
 #[test]
+fn receipt_rechecks_dma_rights_while_active_complete_and_empty() {
+    let (mut tx, mut manager, active) = started();
+    for phase in 0..3 {
+        for rights in [0, WRITE, DMA] {
+            let reduced = [Capability { rights, ..grant(0) }];
+            assert_eq!(tx.take(&reduced, 0, 0, 0), Err(SsResult::Denied));
+        }
+        assert_eq!(tx.take(&GRANTS, 2, 1, 0), Err(SsResult::Denied));
+        let expected = [
+            Err(SsResult::Busy),
+            Ok(SsResult::Timeout),
+            Err(SsResult::Empty),
+        ];
+        assert_eq!(tx.take(&GRANTS, 0, 0, 0), expected[phase]);
+        if phase == 0 {
+            tx.complete(&mut manager, active, SsResult::Timeout, || Ok(()), |_| {})
+                .unwrap();
+        }
+    }
+}
+
+#[test]
 fn unauthorized_submit_cannot_observe_channel_occupancy() {
     let (mut tx, mut manager, active) = started();
     let peer = Send {
@@ -160,7 +182,7 @@ fn quarantine_keeps_the_lease_and_only_matching_cancel_can_release_it() {
     assert_eq!(releases.get(), 1);
     assert!(!manager.active(0));
     assert!(!tx.pending(&manager, 0, None, || true));
-    assert_eq!(tx.take(0, 0, 0), Err(SsResult::Empty));
+    assert_eq!(tx.take(&GRANTS, 0, 0, 0), Err(SsResult::Empty));
 }
 
 #[test]
@@ -183,7 +205,7 @@ fn delayed_callback_cannot_close_the_next_generation() {
         Err(SsResult::Stale)
     );
     assert_eq!(tx.active(), Some(new));
-    assert_eq!(tx.take(0, 0, 0), Err(SsResult::Busy));
+    assert_eq!(tx.take(&GRANTS, 0, 0, 0), Err(SsResult::Busy));
     tx.complete(
         &mut manager,
         new,
@@ -192,10 +214,10 @@ fn delayed_callback_cannot_close_the_next_generation() {
         |lease| assert_eq!(lease, 92),
     )
     .unwrap();
-    assert_eq!(tx.take(1, 0, 0), Err(SsResult::Denied));
-    assert_eq!(tx.take(0, 0, 1), Err(SsResult::Denied));
-    assert_eq!(tx.take(0, 0, 0), Ok(SsResult::Ok));
-    assert_eq!(tx.take(0, 0, 0), Err(SsResult::Empty));
+    assert_eq!(tx.take(&GRANTS, 1, 0, 0), Err(SsResult::Denied));
+    assert_eq!(tx.take(&GRANTS, 0, 0, 1), Err(SsResult::Denied));
+    assert_eq!(tx.take(&GRANTS, 0, 0, 0), Ok(SsResult::Ok));
+    assert_eq!(tx.take(&GRANTS, 0, 0, 0), Err(SsResult::Empty));
 }
 
 #[test]
@@ -218,10 +240,10 @@ fn timeout_results_belong_to_the_originator_and_do_not_survive_cancel() {
         .unwrap();
     assert!(!tx.pending(&manager, 0, None, || panic!()));
     assert!(tx.pending(&manager, 1, None, || panic!()));
-    assert_eq!(tx.take(0, 0, 0), Err(SsResult::Empty));
+    assert_eq!(tx.take(&GRANTS, 0, 0, 0), Err(SsResult::Empty));
     tx.complete(&mut manager, second, SsResult::Ok, || Ok(()), |_| {})
         .unwrap();
-    assert_eq!(tx.take(1, 1, 0), Ok(SsResult::Ok));
+    assert_eq!(tx.take(&GRANTS, 1, 1, 0), Ok(SsResult::Ok));
 }
 
 #[test]
@@ -264,7 +286,7 @@ fn run_all_orderings_of_irq_timeout_and_owner_cancellation() {
                 }
                 assert_eq!((stops, releases), (1, 1));
                 assert!(!manager.active(0));
-                assert_eq!(tx.take(0, 0, 0), result.ok_or(SsResult::Empty));
+                assert_eq!(tx.take(&GRANTS, 0, 0, 0), result.ok_or(SsResult::Empty));
             }
         }
     }

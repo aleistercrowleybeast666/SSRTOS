@@ -148,7 +148,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |sdio_command|命令号，参数，短响应指针|仅识别模式，读写，轮询|
 |sd_read_try|设备、扇区号、当前线程栈内 512 字节输出。WOULD_BLOCK 时用原扇区继续，只有成功才写回整个块|read_blocks=1，独占只读，2 秒节拍超时|
 |uart_transmit_async|当前栈的字节数组、长度 1..64、有限超时 tick|DMA + 写，复制后返回，完成或超时可触发调度|
-|uart_completion_try|取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|
+|uart_completion_try|先复核设备写和 DMA 授权，未授权 DENIED。取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|
 
 [无外部引脚的定时器控制](TIMER_CONTROL.md)说明了暂停和复位语义、配置上限、更新超时及权限。板级参考均使用内部比较，不产生外部脉冲。
 

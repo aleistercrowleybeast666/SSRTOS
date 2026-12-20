@@ -6,7 +6,7 @@ import adc_window
 
 CASES = {"bench_memory": (1, 4), "bench_device": (2, 1),
          "bench_recovery": (3, 3), "bench_timing": (4, 5), "bench_access": (5, 1),
-         "bench_lifecycle": (6, 1), "bench_records": (7, 1), "bench_quota": (8, 3), "bench_stepped": (10, 0),
+         "bench_lifecycle": (6, 1), "bench_records": (7, 1), "bench_quota": (8, 3), "bench_dma_recovery": (9, 1), "bench_stepped": (10, 0),
          "bench_adc_window": (11, 0)}
 FIELDS = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status", "address", "exception_return")
 WORDS = 8 + 5 * len(FIELDS)
@@ -40,6 +40,17 @@ def validate_plan(hw, system):
     devices = []
     if system["name"] == "bench_device":
         devices.append({"name": name, "irq": irq, "settings": {"init": 1, "period_us": 1000}})
+    if system["name"] == "bench_dma_recovery":
+        routes = {"STM32F407VET6": "DMA1_Stream6_Channel4",
+                  "STM32G474RCT6": "DMA1_Channel1_DMAMUX1_Request27",
+                  "STM32H743ZIT6": "DMA1_Stream0_DMAMUX1_Request44"}
+        devices.append(dict(name="USART2", irq=38, dma=routes[model],
+                            settings=dict(init=1, internal_test=1, baud=4800)))
+        worker, peer = system["apps"]
+        grant = dict(device="USART2", rights=["write", "dma"], first=0, last=0, exclusive=True)
+        if (worker.get("permissions") != [grant] or peer.get("permissions")
+                or not worker["threads"][0].get("notify")):
+            raise ValueError("unexpected DMA lifecycle rights")
     _, ram, _, _, reload, _ = BOARDS[model]
     if (hw.get("pins") or hw.get("dcache") or hw.get("devices", []) != devices
             or hw.get("ram_bank", "Main") != "Main" or hw.get("sdram")
@@ -117,7 +128,7 @@ def verify_events(case, raw, image, model):
         if any(f["generation"] != 3 - i or f["kind"] != 6 or not f["status"] & 0x10000
                or f["application"] != "recorder" for i, f in enumerate(faults)):
             raise ValueError("unexpected sequence of restart generations")
-    elif scenario == 6:
+    elif scenario in (6, 9):
         f = faults[0]
         if (f["application"] != "worker" or f["thread"] != 0 or f["generation"] != 1
                 or f["kind"] != 6 or not f["status"] & 0x10000 or not 200 <= f["tick"] < 220):
@@ -175,8 +186,13 @@ def access_snapshots(groups):
 LIFECYCLE_WORDS = 24
 
 
-def validate_lifecycle(snapshot):
+DMA_FIELDS = ("fresh", "busy", "success", "timeouts", "held", "denied")
+
+
+def validate_lifecycle(snapshot, dma=False):
     expected = {"rounds", "ticks", "paused", "resumed", "cleaned", "generation", "pulse"}
+    if dma:
+        expected.update(DMA_FIELDS)
     if set(snapshot) != expected or any(type(v) is not int or not 0 <= v < 2**32 for v in snapshot.values()):
         raise ValueError("malformed lifecycle report")
     n = snapshot["rounds"]
@@ -185,18 +201,24 @@ def validate_lifecycle(snapshot):
             or snapshot["cleaned"] != 3 or snapshot["generation"] != 4
             or snapshot["pulse"] != n - 11):
         raise ValueError("unexpected lifecycle counters")
+    if dma:
+        local = n - 11
+        counters = (4, 2, 2 + (local - 1) // 2, local // 2, 1, n)
+        if tuple(snapshot[key] for key in DMA_FIELDS) != counters:
+            raise ValueError("incorrect TX DMA completion, timeout, cleanup or authorization counts")
 
 
-def lifecycle_snapshots(groups):
+def lifecycle_snapshots(groups, dma=False):
+    header = (0x53534439, 1, 0, 1, 9) if dma else (0x53534733, 3, 0, 1, 6)
     snapshots = []
     history = None
     for group in groups:
         valid = []
         for row in group:
-            if len(row) != LIFECYCLE_WORDS:
+            if len(row) != LIFECYCLE_WORDS + (len(DMA_FIELDS) if dma else 0):
                 raise ValueError("truncated lifecycle report")
             magic, version, failure, n, ticks, records, scenario, commit = row[:8]
-            if (magic, version, failure, records, scenario) != (0x53534733, 3, 0, 1, 6):
+            if (magic, version, failure, records, scenario) != header:
                 raise ValueError(f"unexpected lifecycle header {row[:8]}")
             if not n or commit != n or row[-1] != n:
                 continue
@@ -205,7 +227,9 @@ def lifecycle_snapshots(groups):
             history = row[8:18]
             snap = dict(rounds=n, ticks=ticks, paused=row[18], resumed=row[19],
                         cleaned=row[20], generation=row[21], pulse=row[22])
-            validate_lifecycle(snap)
+            if dma:
+                snap.update(zip(DMA_FIELDS, row[23:-1], strict=True))
+            validate_lifecycle(snap, dma)
             valid.append(snap)
         if not valid:
             raise ValueError("no coherent lifecycle snapshot")
@@ -223,9 +247,10 @@ def check_instruction(pc, ranges):
 
 
 def observe_partition(serial, model, out, folder, image, ranges, case, seconds, halt_check):
-    lifecycle = case == "bench_lifecycle"
+    lifecycle = case in ("bench_lifecycle", "bench_dma_recovery")
     count, decoder = {
         "bench_lifecycle": (LIFECYCLE_WORDS, lifecycle_snapshots),
+        "bench_dma_recovery": (LIFECYCLE_WORDS + len(DMA_FIELDS), lambda rows: lifecycle_snapshots(rows, True)),
         "bench_access": (ACCESS_WORDS, access_snapshots),
         "bench_records": (records.WORDS, records.snapshots),
     }[case]
@@ -241,7 +266,8 @@ def observe_partition(serial, model, out, folder, image, ranges, case, seconds, 
         raise ValueError("IPC sequence did not progress")
     return dict(info, test=case, status_address=hex(address), interval_s=seconds, snapshots=snapshots,
                 delta=delta, result="PASS", frequency_measured=False, events=verify_events(case, raw, image, model),
-                monitored=("pause, resume, fault, start, restart, stop and generation-4 pulses" if lifecycle
+                monitored=("UART DMA during pause, UDF, restart, stop and timeout reuse" if case == "bench_dma_recovery"
+                           else "pause, resume, fault, start, restart, stop and generation-4 pulses" if lifecycle
                            else "independent Queue and State delivery after candidate stop"),
                 status="PROTECTED", mode="Protected")
 
@@ -256,7 +282,7 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
         module = stepped if case == "bench_stepped" else adc_window
         data = module.observe(serial, model, out, folder, image, ranges, case, seconds, halt_check)
         return dict(data, status="PROTECTED", mode="Protected")
-    if case in ("bench_access", "bench_lifecycle", "bench_records"):
+    if case in ("bench_access", "bench_lifecycle", "bench_dma_recovery", "bench_records"):
         return observe_partition(serial, model, out, folder, image, ranges, case, seconds, halt_check)
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", WORDS * 4)
     info, groups = swd.read_status(serial, model, address, WORDS, seconds, ranges, folder, halt_check)
@@ -350,6 +376,7 @@ def replay(program, result, system):
         3: [("recorder", 6)] * 3,
         5: [("candidate", 6)],
         6: [("worker", 6)],
+        9: [("worker", 6)],
         7: [("candidate", 6)],
         4: [("stop", 128), ("reset", 128), ("job", 128), ("spin", 129), ("spin", 128)],
     }[scenario]
@@ -376,9 +403,9 @@ def replay(program, result, system):
                     raise ValueError("budget event outside the first assigned slot")
     if verify_events(case, raw, image, model) != events:
         raise ValueError("fault history changed")
-    if scenario == 6:
+    if scenario in (6, 9):
         for snapshot in result["snapshots"]:
-            validate_lifecycle(snapshot)
+            validate_lifecycle(snapshot, scenario == 9)
         delta = result["delta"]
         if set(delta) != {"rounds", "ticks", "pulse"} or delta["pulse"] != delta["rounds"]:
             raise ValueError("invalid generation-4 progress")

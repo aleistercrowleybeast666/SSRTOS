@@ -157,7 +157,13 @@ impl Runtime {
             #[cfg(ss_dma)]
             96 => return self.transmit(frame, device, b as usize, c, d),
             #[cfg(ss_dma)]
-            97 => return Ok(self.driver.tx.take(caller, self.actual as u8, device)? as u32),
+            97 => {
+                return Ok(self
+                    .driver
+                    .tx
+                    .take(&GRANTS, caller, self.actual as u8, device)?
+                    as u32)
+            }
             #[cfg(ss_fdcan)]
             98 | 99 => return self.fdcan_call(op, device, b, c as usize, d),
             _ => return Err(SsResult::Invalid),

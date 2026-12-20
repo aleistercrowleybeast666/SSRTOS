@@ -24,7 +24,7 @@ ANALOG = {  # ADC, IRQ, internal channel, counter, IRQ (no output pad)
 }
 
 GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5), "access": (5, 1), "lifecycle": (6, 1),
-         "records": (7, 1), "quota": (8, 3), "stepped": (10, 0), "adc_window": (11, 0)}
+         "records": (7, 1), "quota": (8, 3), "dma_recovery": (9, 1), "stepped": (10, 0), "adc_window": (11, 0)}
 
 
 def prepare(board, case, base):
@@ -76,15 +76,23 @@ def prepare(board, case, base):
     if case in GUARD:
         if board not in ("f407ve", "g474rc", "h743zi"):
             raise ValueError("guard bench needs one of the three declared MPU layouts")
-        source = SOURCE / case if case in ("lifecycle", "quota", "stepped", "adc_window") else ROOT / "examples" / f"protected_{case}"
+        template = "lifecycle" if case == "dma_recovery" else case
+        source = SOURCE / template if template in ("lifecycle", "quota", "stepped", "adc_window") else ROOT / "examples" / f"protected_{case}"
         system = (source / "system.toml").read_text(encoding="utf-8")
+        if case == "dma_recovery":
+            system = (system.replace("protected_lifecycle", "protected_dma_recovery")
+                      .replace('"worker.c"', '"dma_worker.c"')
+                      .replace('entry = "Worker_Run"', 'entry = "Worker_Run", notify = true')
+                      .replace('ports = [{ name = "pulse"', 'permissions = [{ device = "USART2", rights = ["write", "dma"], first = 0, last = 0, exclusive = true }]\nports = [{ name = "pulse"'))
         desc = tomllib.loads(system)
         files = [item for app in desc["apps"] for item in app["sources"]]
         if case == "timing":
             files.append("job.h")
         if case == "records":
             files.append("records.h")
-        fixture = source if case in ("access", "lifecycle", "records", "quota", "stepped", "adc_window") else SOURCE / "guard"
+        if case == "dma_recovery":
+            files.append("dma_evidence.h")
+        fixture = source if template in ("access", "lifecycle", "records", "quota", "stepped", "adc_window") else SOURCE / "guard"
         if any(Path(p).name != p or not (fixture / p).is_file() for p in files):
             raise ValueError("unexpected guard source")
         flash = 128
@@ -226,6 +234,11 @@ ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
         for name in files:
             shutil.copyfile(fixture / name, dest / name)
+        if case == "dma_recovery":
+            import stepped
+            with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as hw:
+                hw.write(f'\n[[devices]]\nname = "USART2"\nirq = 38\ndma = "{stepped.BOARDS[board][-1]}"\n')
+                hw.write('settings = { init = 1, internal_test = 1, baud = 4800 }\n')
         if case == "device":
             with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as hw:
                 hw.write(f'\n[[devices]]\nname = "{timer}"\nirq = {irq}\n')

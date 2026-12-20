@@ -138,7 +138,7 @@ def main():
             if not args.inspect:
                 path = prepare.prepare(board, case, parent)
             for sim in (False, True):
-                if sim and (case in ("stepped", "adc_window", "quota") or (case == "device" and board != "f407ve")):
+                if sim and (case in ("stepped", "adc_window", "quota", "dma_recovery") or (case == "device" and board != "f407ve")):
                     continue
                 if not args.inspect:
                     run("test" if sim else "build", path)

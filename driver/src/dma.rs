@@ -168,7 +168,25 @@ impl<L, const T: usize> Transmitter<L, T> {
         Ok(())
     }
 
-    pub fn take(&mut self, owner: Id, thread: u8, device: Id) -> Ss<SsResult> {
+    /// Match the submit capability even for an empty slot. Never reveal
+    /// receipt availability or consume a notification on a denied lookup.
+    pub fn take(
+        &mut self,
+        grants: &[Capability],
+        owner: Id,
+        thread: u8,
+        device: Id,
+    ) -> Ss<SsResult> {
+        super::authorize(
+            grants,
+            owner,
+            Request {
+                device,
+                op: Operation::UartDma,
+                endpoint: 0,
+                value: 0,
+            },
+        )?;
         let slot = self
             .completed
             .get_mut(thread as usize)

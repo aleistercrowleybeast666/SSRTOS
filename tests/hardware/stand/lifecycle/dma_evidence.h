@@ -1,0 +1,12 @@
+#ifndef __DMA_EVIDENCE_H
+#define __DMA_EVIDENCE_H
+
+/* This pin-free fixture reports only completed assertions. */
+#define EVIDENCE_FRESH UINT32_C(0x01000000)
+#define EVIDENCE_BUSY UINT32_C(0x02000000)
+#define EVIDENCE_OK UINT32_C(0x04000000)
+#define EVIDENCE_TIMEOUT UINT32_C(0x08000000)
+#define EVIDENCE_HELD UINT32_C(0x10000000)
+#define EVIDENCE_LOCAL UINT32_C(0x00ffffff)
+#define EVIDENCE_FAILED UINT32_C(0x80000000)
+#endif
