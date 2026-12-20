@@ -17,7 +17,7 @@
   "cases": [
     {
       "mask": "00000001",
-      "flash_bytes": 3248,
+      "flash_bytes": 2716,
       "ram_bytes": 6032,
       "kernel_ipc_bytes": 4,
       "wait_sources": 0,
@@ -25,15 +25,15 @@
     },
     {
       "mask": "00000010",
-      "flash_bytes": 3756,
-      "ram_bytes": 6040,
+      "flash_bytes": 3216,
+      "ram_bytes": 6032,
       "kernel_ipc_bytes": 8,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00000011",
-      "flash_bytes": 4224,
+      "flash_bytes": 3672,
       "ram_bytes": 6040,
       "kernel_ipc_bytes": 12,
       "wait_sources": 0,
@@ -41,15 +41,15 @@
     },
     {
       "mask": "00000100",
-      "flash_bytes": 3636,
-      "ram_bytes": 6056,
+      "flash_bytes": 3128,
+      "ram_bytes": 6048,
       "kernel_ipc_bytes": 16,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00000101",
-      "flash_bytes": 3932,
+      "flash_bytes": 3496,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 0,
@@ -57,15 +57,15 @@
     },
     {
       "mask": "00000110",
-      "flash_bytes": 4596,
-      "ram_bytes": 6064,
+      "flash_bytes": 4092,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00000111",
-      "flash_bytes": 4756,
+      "flash_bytes": 4288,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -73,7 +73,7 @@
     },
     {
       "mask": "00001000",
-      "flash_bytes": 3420,
+      "flash_bytes": 2860,
       "ram_bytes": 6032,
       "kernel_ipc_bytes": 4,
       "wait_sources": 0,
@@ -81,15 +81,15 @@
     },
     {
       "mask": "00001001",
-      "flash_bytes": 3652,
-      "ram_bytes": 6040,
+      "flash_bytes": 3124,
+      "ram_bytes": 6032,
       "kernel_ipc_bytes": 8,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00001010",
-      "flash_bytes": 4296,
+      "flash_bytes": 3772,
       "ram_bytes": 6040,
       "kernel_ipc_bytes": 12,
       "wait_sources": 0,
@@ -97,15 +97,15 @@
     },
     {
       "mask": "00001011",
-      "flash_bytes": 4516,
-      "ram_bytes": 6048,
+      "flash_bytes": 4016,
+      "ram_bytes": 6040,
       "kernel_ipc_bytes": 16,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00001100",
-      "flash_bytes": 4080,
+      "flash_bytes": 3608,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 0,
@@ -113,15 +113,15 @@
     },
     {
       "mask": "00001101",
-      "flash_bytes": 4240,
-      "ram_bytes": 6064,
+      "flash_bytes": 3804,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00001110",
-      "flash_bytes": 4912,
+      "flash_bytes": 4408,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -129,15 +129,15 @@
     },
     {
       "mask": "00001111",
-      "flash_bytes": 5084,
-      "ram_bytes": 6072,
+      "flash_bytes": 4628,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00010000",
-      "flash_bytes": 4520,
+      "flash_bytes": 4196,
       "ram_bytes": 6048,
       "kernel_ipc_bytes": 12,
       "wait_sources": 0,
@@ -145,15 +145,15 @@
     },
     {
       "mask": "00010001",
-      "flash_bytes": 4972,
-      "ram_bytes": 6056,
+      "flash_bytes": 4656,
+      "ram_bytes": 6048,
       "kernel_ipc_bytes": 16,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00010010",
-      "flash_bytes": 5416,
+      "flash_bytes": 5080,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 0,
@@ -161,15 +161,15 @@
     },
     {
       "mask": "00010011",
-      "flash_bytes": 5860,
-      "ram_bytes": 6064,
+      "flash_bytes": 5496,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00010100",
-      "flash_bytes": 5340,
+      "flash_bytes": 5032,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -177,15 +177,15 @@
     },
     {
       "mask": "00010101",
-      "flash_bytes": 5512,
-      "ram_bytes": 6072,
+      "flash_bytes": 5248,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00010110",
-      "flash_bytes": 6176,
+      "flash_bytes": 5860,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -193,23 +193,23 @@
     },
     {
       "mask": "00010111",
-      "flash_bytes": 6340,
-      "ram_bytes": 6080,
+      "flash_bytes": 6064,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00011000",
-      "flash_bytes": 5084,
-      "ram_bytes": 6056,
+      "flash_bytes": 4780,
+      "ram_bytes": 6048,
       "kernel_ipc_bytes": 16,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00011001",
-      "flash_bytes": 5316,
+      "flash_bytes": 5032,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 0,
@@ -217,15 +217,15 @@
     },
     {
       "mask": "00011010",
-      "flash_bytes": 5956,
-      "ram_bytes": 6064,
+      "flash_bytes": 5620,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00011011",
-      "flash_bytes": 6176,
+      "flash_bytes": 5888,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -233,15 +233,15 @@
     },
     {
       "mask": "00011100",
-      "flash_bytes": 5668,
-      "ram_bytes": 6072,
+      "flash_bytes": 5364,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00011101",
-      "flash_bytes": 5824,
+      "flash_bytes": 5568,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -249,15 +249,15 @@
     },
     {
       "mask": "00011110",
-      "flash_bytes": 6496,
-      "ram_bytes": 6080,
+      "flash_bytes": 6172,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00011111",
-      "flash_bytes": 6668,
+      "flash_bytes": 6384,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -265,15 +265,15 @@
     },
     {
       "mask": "00100000",
-      "flash_bytes": 4808,
-      "ram_bytes": 6056,
+      "flash_bytes": 4492,
+      "ram_bytes": 6048,
       "kernel_ipc_bytes": 16,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00100001",
-      "flash_bytes": 5256,
+      "flash_bytes": 4944,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 0,
@@ -281,15 +281,15 @@
     },
     {
       "mask": "00100010",
-      "flash_bytes": 5700,
-      "ram_bytes": 6064,
+      "flash_bytes": 5364,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00100011",
-      "flash_bytes": 6144,
+      "flash_bytes": 5784,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -297,15 +297,15 @@
     },
     {
       "mask": "00100100",
-      "flash_bytes": 5624,
-      "ram_bytes": 6072,
+      "flash_bytes": 5324,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00100101",
-      "flash_bytes": 5788,
+      "flash_bytes": 5520,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -313,15 +313,15 @@
     },
     {
       "mask": "00100110",
-      "flash_bytes": 6452,
-      "ram_bytes": 6080,
+      "flash_bytes": 6136,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00100111",
-      "flash_bytes": 6620,
+      "flash_bytes": 6344,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -329,7 +329,7 @@
     },
     {
       "mask": "00101000",
-      "flash_bytes": 5368,
+      "flash_bytes": 5068,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 0,
@@ -337,15 +337,15 @@
     },
     {
       "mask": "00101001",
-      "flash_bytes": 5604,
-      "ram_bytes": 6064,
+      "flash_bytes": 5320,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00101010",
-      "flash_bytes": 6244,
+      "flash_bytes": 5908,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -353,15 +353,15 @@
     },
     {
       "mask": "00101011",
-      "flash_bytes": 6460,
-      "ram_bytes": 6072,
+      "flash_bytes": 6180,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00101100",
-      "flash_bytes": 5948,
+      "flash_bytes": 5636,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -369,15 +369,15 @@
     },
     {
       "mask": "00101101",
-      "flash_bytes": 6104,
-      "ram_bytes": 6080,
+      "flash_bytes": 5848,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00101110",
-      "flash_bytes": 6776,
+      "flash_bytes": 6452,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -385,23 +385,23 @@
     },
     {
       "mask": "00101111",
-      "flash_bytes": 6948,
-      "ram_bytes": 6088,
+      "flash_bytes": 6672,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00110000",
-      "flash_bytes": 5036,
-      "ram_bytes": 6064,
+      "flash_bytes": 4708,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00110001",
-      "flash_bytes": 5452,
+      "flash_bytes": 5120,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -409,15 +409,15 @@
     },
     {
       "mask": "00110010",
-      "flash_bytes": 6032,
-      "ram_bytes": 6072,
+      "flash_bytes": 5672,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00110011",
-      "flash_bytes": 6364,
+      "flash_bytes": 6028,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -425,15 +425,15 @@
     },
     {
       "mask": "00110100",
-      "flash_bytes": 5804,
-      "ram_bytes": 6080,
+      "flash_bytes": 5504,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00110101",
-      "flash_bytes": 5992,
+      "flash_bytes": 5732,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -441,15 +441,15 @@
     },
     {
       "mask": "00110110",
-      "flash_bytes": 6680,
-      "ram_bytes": 6088,
+      "flash_bytes": 6360,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00110111",
-      "flash_bytes": 6852,
+      "flash_bytes": 6588,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 52,
       "wait_sources": 0,
@@ -457,7 +457,7 @@
     },
     {
       "mask": "00111000",
-      "flash_bytes": 5564,
+      "flash_bytes": 5264,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -465,15 +465,15 @@
     },
     {
       "mask": "00111001",
-      "flash_bytes": 5784,
-      "ram_bytes": 6072,
+      "flash_bytes": 5508,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00111010",
-      "flash_bytes": 6476,
+      "flash_bytes": 6148,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -481,15 +481,15 @@
     },
     {
       "mask": "00111011",
-      "flash_bytes": 6720,
-      "ram_bytes": 6080,
+      "flash_bytes": 6436,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00111100",
-      "flash_bytes": 6136,
+      "flash_bytes": 5824,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -497,15 +497,15 @@
     },
     {
       "mask": "00111101",
-      "flash_bytes": 6348,
-      "ram_bytes": 6088,
+      "flash_bytes": 6096,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "00111110",
-      "flash_bytes": 7004,
+      "flash_bytes": 6688,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 52,
       "wait_sources": 0,
@@ -513,15 +513,15 @@
     },
     {
       "mask": "00111111",
-      "flash_bytes": 7192,
-      "ram_bytes": 6096,
+      "flash_bytes": 6928,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 56,
       "wait_sources": 0,
       "pool_payload": 0
     },
     {
       "mask": "01000001",
-      "flash_bytes": 3856,
+      "flash_bytes": 3416,
       "ram_bytes": 6040,
       "kernel_ipc_bytes": 4,
       "wait_sources": 1,
@@ -529,7 +529,7 @@
     },
     {
       "mask": "01000011",
-      "flash_bytes": 5016,
+      "flash_bytes": 4564,
       "ram_bytes": 6048,
       "kernel_ipc_bytes": 12,
       "wait_sources": 1,
@@ -537,15 +537,15 @@
     },
     {
       "mask": "01000100",
-      "flash_bytes": 4436,
-      "ram_bytes": 6056,
+      "flash_bytes": 3992,
+      "ram_bytes": 6048,
       "kernel_ipc_bytes": 16,
       "wait_sources": 1,
       "pool_payload": 0
     },
     {
       "mask": "01000101",
-      "flash_bytes": 4644,
+      "flash_bytes": 4248,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 2,
@@ -553,15 +553,15 @@
     },
     {
       "mask": "01000110",
-      "flash_bytes": 5288,
-      "ram_bytes": 6064,
+      "flash_bytes": 4848,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 1,
       "pool_payload": 0
     },
     {
       "mask": "01000111",
-      "flash_bytes": 5500,
+      "flash_bytes": 5100,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 2,
@@ -569,7 +569,7 @@
     },
     {
       "mask": "01001000",
-      "flash_bytes": 4216,
+      "flash_bytes": 3756,
       "ram_bytes": 6040,
       "kernel_ipc_bytes": 4,
       "wait_sources": 1,
@@ -577,15 +577,15 @@
     },
     {
       "mask": "01001001",
-      "flash_bytes": 4464,
-      "ram_bytes": 6048,
+      "flash_bytes": 4060,
+      "ram_bytes": 6040,
       "kernel_ipc_bytes": 8,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01001010",
-      "flash_bytes": 5064,
+      "flash_bytes": 4620,
       "ram_bytes": 6048,
       "kernel_ipc_bytes": 12,
       "wait_sources": 1,
@@ -593,15 +593,15 @@
     },
     {
       "mask": "01001011",
-      "flash_bytes": 5340,
-      "ram_bytes": 6056,
+      "flash_bytes": 4940,
+      "ram_bytes": 6048,
       "kernel_ipc_bytes": 16,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01001100",
-      "flash_bytes": 4784,
+      "flash_bytes": 4364,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 2,
@@ -609,15 +609,15 @@
     },
     {
       "mask": "01001101",
-      "flash_bytes": 5008,
-      "ram_bytes": 6064,
+      "flash_bytes": 4652,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01001110",
-      "flash_bytes": 5616,
+      "flash_bytes": 5208,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 2,
@@ -625,15 +625,15 @@
     },
     {
       "mask": "01001111",
-      "flash_bytes": 5848,
-      "ram_bytes": 6072,
+      "flash_bytes": 5472,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01010000",
-      "flash_bytes": 5484,
+      "flash_bytes": 5176,
       "ram_bytes": 6048,
       "kernel_ipc_bytes": 12,
       "wait_sources": 1,
@@ -641,15 +641,15 @@
     },
     {
       "mask": "01010001",
-      "flash_bytes": 5744,
-      "ram_bytes": 6056,
+      "flash_bytes": 5468,
+      "ram_bytes": 6048,
       "kernel_ipc_bytes": 16,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01010010",
-      "flash_bytes": 6344,
+      "flash_bytes": 6060,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 1,
@@ -657,15 +657,15 @@
     },
     {
       "mask": "01010011",
-      "flash_bytes": 6628,
-      "ram_bytes": 6064,
+      "flash_bytes": 6356,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01010100",
-      "flash_bytes": 5864,
+      "flash_bytes": 5592,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 2,
@@ -673,15 +673,15 @@
     },
     {
       "mask": "01010101",
-      "flash_bytes": 6280,
-      "ram_bytes": 6072,
+      "flash_bytes": 6060,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01010110",
-      "flash_bytes": 6880,
+      "flash_bytes": 6632,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 2,
@@ -689,23 +689,23 @@
     },
     {
       "mask": "01010111",
-      "flash_bytes": 7108,
-      "ram_bytes": 6080,
+      "flash_bytes": 6904,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01011000",
-      "flash_bytes": 5840,
-      "ram_bytes": 6056,
+      "flash_bytes": 5552,
+      "ram_bytes": 6048,
       "kernel_ipc_bytes": 16,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01011001",
-      "flash_bytes": 6112,
+      "flash_bytes": 5884,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 3,
@@ -713,15 +713,15 @@
     },
     {
       "mask": "01011010",
-      "flash_bytes": 6704,
-      "ram_bytes": 6064,
+      "flash_bytes": 6428,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01011011",
-      "flash_bytes": 6992,
+      "flash_bytes": 6748,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 3,
@@ -729,15 +729,15 @@
     },
     {
       "mask": "01011100",
-      "flash_bytes": 6420,
-      "ram_bytes": 6072,
+      "flash_bytes": 6172,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01011101",
-      "flash_bytes": 6664,
+      "flash_bytes": 6468,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 4,
@@ -745,15 +745,15 @@
     },
     {
       "mask": "01011110",
-      "flash_bytes": 7236,
-      "ram_bytes": 6080,
+      "flash_bytes": 7004,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01011111",
-      "flash_bytes": 7484,
+      "flash_bytes": 7300,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 4,
@@ -761,15 +761,15 @@
     },
     {
       "mask": "01100000",
-      "flash_bytes": 5764,
-      "ram_bytes": 6056,
+      "flash_bytes": 5472,
+      "ram_bytes": 6048,
       "kernel_ipc_bytes": 16,
       "wait_sources": 1,
       "pool_payload": 0
     },
     {
       "mask": "01100001",
-      "flash_bytes": 6024,
+      "flash_bytes": 5752,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 2,
@@ -777,15 +777,15 @@
     },
     {
       "mask": "01100010",
-      "flash_bytes": 6628,
-      "ram_bytes": 6064,
+      "flash_bytes": 6340,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 1,
       "pool_payload": 0
     },
     {
       "mask": "01100011",
-      "flash_bytes": 6912,
+      "flash_bytes": 6640,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 2,
@@ -793,15 +793,15 @@
     },
     {
       "mask": "01100100",
-      "flash_bytes": 6332,
-      "ram_bytes": 6072,
+      "flash_bytes": 6068,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01100101",
-      "flash_bytes": 6560,
+      "flash_bytes": 6336,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 3,
@@ -809,15 +809,15 @@
     },
     {
       "mask": "01100110",
-      "flash_bytes": 7160,
-      "ram_bytes": 6080,
+      "flash_bytes": 6912,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01100111",
-      "flash_bytes": 7384,
+      "flash_bytes": 7180,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 3,
@@ -825,7 +825,7 @@
     },
     {
       "mask": "01101000",
-      "flash_bytes": 6104,
+      "flash_bytes": 5832,
       "ram_bytes": 6056,
       "kernel_ipc_bytes": 20,
       "wait_sources": 2,
@@ -833,15 +833,15 @@
     },
     {
       "mask": "01101001",
-      "flash_bytes": 6388,
-      "ram_bytes": 6064,
+      "flash_bytes": 6160,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01101010",
-      "flash_bytes": 6984,
+      "flash_bytes": 6708,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 2,
@@ -849,15 +849,15 @@
     },
     {
       "mask": "01101011",
-      "flash_bytes": 7268,
-      "ram_bytes": 6072,
+      "flash_bytes": 7032,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01101100",
-      "flash_bytes": 6696,
+      "flash_bytes": 6448,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 3,
@@ -865,15 +865,15 @@
     },
     {
       "mask": "01101101",
-      "flash_bytes": 6936,
-      "ram_bytes": 6080,
+      "flash_bytes": 6740,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 4,
       "pool_payload": 0
     },
     {
       "mask": "01101110",
-      "flash_bytes": 7516,
+      "flash_bytes": 7280,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 3,
@@ -881,23 +881,23 @@
     },
     {
       "mask": "01101111",
-      "flash_bytes": 7756,
-      "ram_bytes": 6088,
+      "flash_bytes": 7580,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 48,
       "wait_sources": 4,
       "pool_payload": 0
     },
     {
       "mask": "01110000",
-      "flash_bytes": 5976,
-      "ram_bytes": 6064,
+      "flash_bytes": 5668,
+      "ram_bytes": 6056,
       "kernel_ipc_bytes": 24,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01110001",
-      "flash_bytes": 6288,
+      "flash_bytes": 6008,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 3,
@@ -905,15 +905,15 @@
     },
     {
       "mask": "01110010",
-      "flash_bytes": 6864,
-      "ram_bytes": 6072,
+      "flash_bytes": 6584,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 2,
       "pool_payload": 0
     },
     {
       "mask": "01110011",
-      "flash_bytes": 7160,
+      "flash_bytes": 6900,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 3,
@@ -921,15 +921,15 @@
     },
     {
       "mask": "01110100",
-      "flash_bytes": 6576,
-      "ram_bytes": 6080,
+      "flash_bytes": 6324,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01110101",
-      "flash_bytes": 6820,
+      "flash_bytes": 6616,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 4,
@@ -937,15 +937,15 @@
     },
     {
       "mask": "01110110",
-      "flash_bytes": 7432,
-      "ram_bytes": 6088,
+      "flash_bytes": 7204,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 48,
       "wait_sources": 3,
       "pool_payload": 0
     },
     {
       "mask": "01110111",
-      "flash_bytes": 7672,
+      "flash_bytes": 7512,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 52,
       "wait_sources": 4,
@@ -953,7 +953,7 @@
     },
     {
       "mask": "01111000",
-      "flash_bytes": 6380,
+      "flash_bytes": 6108,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 28,
       "wait_sources": 3,
@@ -961,15 +961,15 @@
     },
     {
       "mask": "01111001",
-      "flash_bytes": 6684,
-      "ram_bytes": 6072,
+      "flash_bytes": 6416,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 32,
       "wait_sources": 4,
       "pool_payload": 0
     },
     {
       "mask": "01111010",
-      "flash_bytes": 7264,
+      "flash_bytes": 6996,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 36,
       "wait_sources": 3,
@@ -977,15 +977,15 @@
     },
     {
       "mask": "01111011",
-      "flash_bytes": 7568,
-      "ram_bytes": 6080,
+      "flash_bytes": 7316,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 40,
       "wait_sources": 4,
       "pool_payload": 0
     },
     {
       "mask": "01111100",
-      "flash_bytes": 6956,
+      "flash_bytes": 6724,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 44,
       "wait_sources": 4,
@@ -993,15 +993,15 @@
     },
     {
       "mask": "01111101",
-      "flash_bytes": 7236,
-      "ram_bytes": 6088,
+      "flash_bytes": 7032,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 48,
       "wait_sources": 5,
       "pool_payload": 0
     },
     {
       "mask": "01111110",
-      "flash_bytes": 7800,
+      "flash_bytes": 7588,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 52,
       "wait_sources": 4,
@@ -1009,15 +1009,15 @@
     },
     {
       "mask": "01111111",
-      "flash_bytes": 8072,
-      "ram_bytes": 6096,
+      "flash_bytes": 7904,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 56,
       "wait_sources": 5,
       "pool_payload": 0
     },
     {
       "mask": "10000000",
-      "flash_bytes": 3940,
+      "flash_bytes": 3424,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 20,
       "wait_sources": 0,
@@ -1025,15 +1025,15 @@
     },
     {
       "mask": "10000001",
-      "flash_bytes": 4752,
-      "ram_bytes": 6072,
+      "flash_bytes": 4240,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 24,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10000010",
-      "flash_bytes": 5216,
+      "flash_bytes": 4720,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -1041,15 +1041,15 @@
     },
     {
       "mask": "10000011",
-      "flash_bytes": 5600,
-      "ram_bytes": 6080,
+      "flash_bytes": 5128,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10000100",
-      "flash_bytes": 5204,
+      "flash_bytes": 4728,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -1057,15 +1057,15 @@
     },
     {
       "mask": "10000101",
-      "flash_bytes": 5480,
-      "ram_bytes": 6088,
+      "flash_bytes": 5040,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10000110",
-      "flash_bytes": 5984,
+      "flash_bytes": 5516,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -1073,23 +1073,23 @@
     },
     {
       "mask": "10000111",
-      "flash_bytes": 6340,
-      "ram_bytes": 6096,
+      "flash_bytes": 5964,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10001000",
-      "flash_bytes": 4936,
-      "ram_bytes": 6072,
+      "flash_bytes": 4392,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 24,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10001001",
-      "flash_bytes": 5228,
+      "flash_bytes": 4728,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 28,
       "wait_sources": 0,
@@ -1097,15 +1097,15 @@
     },
     {
       "mask": "10001010",
-      "flash_bytes": 5900,
-      "ram_bytes": 6080,
+      "flash_bytes": 5452,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10001011",
-      "flash_bytes": 6140,
+      "flash_bytes": 5676,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -1113,15 +1113,15 @@
     },
     {
       "mask": "10001100",
-      "flash_bytes": 5616,
-      "ram_bytes": 6088,
+      "flash_bytes": 5156,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10001101",
-      "flash_bytes": 5820,
+      "flash_bytes": 5448,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -1129,15 +1129,15 @@
     },
     {
       "mask": "10001110",
-      "flash_bytes": 6488,
-      "ram_bytes": 6096,
+      "flash_bytes": 6104,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10001111",
-      "flash_bytes": 6656,
+      "flash_bytes": 6320,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 0,
@@ -1145,15 +1145,15 @@
     },
     {
       "mask": "10010000",
-      "flash_bytes": 6056,
-      "ram_bytes": 6080,
+      "flash_bytes": 5700,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 32,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10010001",
-      "flash_bytes": 6424,
+      "flash_bytes": 6076,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -1161,15 +1161,15 @@
     },
     {
       "mask": "10010010",
-      "flash_bytes": 6852,
-      "ram_bytes": 6088,
+      "flash_bytes": 6540,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10010011",
-      "flash_bytes": 7184,
+      "flash_bytes": 6888,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -1177,15 +1177,15 @@
     },
     {
       "mask": "10010100",
-      "flash_bytes": 6760,
-      "ram_bytes": 6096,
+      "flash_bytes": 6448,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10010101",
-      "flash_bytes": 6944,
+      "flash_bytes": 6648,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 0,
@@ -1193,15 +1193,15 @@
     },
     {
       "mask": "10010110",
-      "flash_bytes": 7432,
-      "ram_bytes": 6104,
+      "flash_bytes": 7168,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10010111",
-      "flash_bytes": 7740,
+      "flash_bytes": 7532,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 0,
@@ -1209,7 +1209,7 @@
     },
     {
       "mask": "10011000",
-      "flash_bytes": 6588,
+      "flash_bytes": 6228,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -1217,15 +1217,15 @@
     },
     {
       "mask": "10011001",
-      "flash_bytes": 6800,
-      "ram_bytes": 6088,
+      "flash_bytes": 6496,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10011010",
-      "flash_bytes": 7420,
+      "flash_bytes": 7172,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -1233,15 +1233,15 @@
     },
     {
       "mask": "10011011",
-      "flash_bytes": 7656,
-      "ram_bytes": 6096,
+      "flash_bytes": 7420,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10011100",
-      "flash_bytes": 7084,
+      "flash_bytes": 6796,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 0,
@@ -1249,15 +1249,15 @@
     },
     {
       "mask": "10011101",
-      "flash_bytes": 7264,
-      "ram_bytes": 6104,
+      "flash_bytes": 7052,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10011110",
-      "flash_bytes": 7912,
+      "flash_bytes": 7712,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 0,
@@ -1265,15 +1265,15 @@
     },
     {
       "mask": "10011111",
-      "flash_bytes": 8084,
-      "ram_bytes": 6112,
+      "flash_bytes": 7936,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10100000",
-      "flash_bytes": 6336,
+      "flash_bytes": 5980,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 0,
@@ -1281,15 +1281,15 @@
     },
     {
       "mask": "10100001",
-      "flash_bytes": 6704,
-      "ram_bytes": 6088,
+      "flash_bytes": 6356,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10100010",
-      "flash_bytes": 7132,
+      "flash_bytes": 6820,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -1297,15 +1297,15 @@
     },
     {
       "mask": "10100011",
-      "flash_bytes": 7468,
-      "ram_bytes": 6096,
+      "flash_bytes": 7184,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10100100",
-      "flash_bytes": 7040,
+      "flash_bytes": 6732,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 0,
@@ -1313,15 +1313,15 @@
     },
     {
       "mask": "10100101",
-      "flash_bytes": 7224,
-      "ram_bytes": 6104,
+      "flash_bytes": 6948,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10100110",
-      "flash_bytes": 7712,
+      "flash_bytes": 7452,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 0,
@@ -1329,23 +1329,23 @@
     },
     {
       "mask": "10100111",
-      "flash_bytes": 8020,
-      "ram_bytes": 6112,
+      "flash_bytes": 7828,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10101000",
-      "flash_bytes": 6868,
-      "ram_bytes": 6088,
+      "flash_bytes": 6508,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10101001",
-      "flash_bytes": 7080,
+      "flash_bytes": 6776,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -1353,15 +1353,15 @@
     },
     {
       "mask": "10101010",
-      "flash_bytes": 7700,
-      "ram_bytes": 6096,
+      "flash_bytes": 7460,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10101011",
-      "flash_bytes": 7936,
+      "flash_bytes": 7708,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 0,
@@ -1369,15 +1369,15 @@
     },
     {
       "mask": "10101100",
-      "flash_bytes": 7364,
-      "ram_bytes": 6104,
+      "flash_bytes": 7096,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10101101",
-      "flash_bytes": 7544,
+      "flash_bytes": 7312,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 0,
@@ -1385,15 +1385,15 @@
     },
     {
       "mask": "10101110",
-      "flash_bytes": 8192,
-      "ram_bytes": 6112,
+      "flash_bytes": 8004,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10101111",
-      "flash_bytes": 8364,
+      "flash_bytes": 8216,
       "ram_bytes": 6112,
       "kernel_ipc_bytes": 68,
       "wait_sources": 0,
@@ -1401,7 +1401,7 @@
     },
     {
       "mask": "10110000",
-      "flash_bytes": 6548,
+      "flash_bytes": 6196,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 0,
@@ -1409,15 +1409,15 @@
     },
     {
       "mask": "10110001",
-      "flash_bytes": 6964,
-      "ram_bytes": 6096,
+      "flash_bytes": 6632,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10110010",
-      "flash_bytes": 7436,
+      "flash_bytes": 7136,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 0,
@@ -1425,15 +1425,15 @@
     },
     {
       "mask": "10110011",
-      "flash_bytes": 7796,
-      "ram_bytes": 6104,
+      "flash_bytes": 7524,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10110100",
-      "flash_bytes": 7328,
+      "flash_bytes": 7008,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 0,
@@ -1441,15 +1441,15 @@
     },
     {
       "mask": "10110101",
-      "flash_bytes": 7572,
-      "ram_bytes": 6112,
+      "flash_bytes": 7320,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10110110",
-      "flash_bytes": 8088,
+      "flash_bytes": 7868,
       "ram_bytes": 6112,
       "kernel_ipc_bytes": 68,
       "wait_sources": 0,
@@ -1457,23 +1457,23 @@
     },
     {
       "mask": "10110111",
-      "flash_bytes": 8416,
-      "ram_bytes": 6120,
+      "flash_bytes": 8232,
+      "ram_bytes": 6112,
       "kernel_ipc_bytes": 72,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10111000",
-      "flash_bytes": 7140,
-      "ram_bytes": 6096,
+      "flash_bytes": 6784,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10111001",
-      "flash_bytes": 7412,
+      "flash_bytes": 7088,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 0,
@@ -1481,15 +1481,15 @@
     },
     {
       "mask": "10111010",
-      "flash_bytes": 8048,
-      "ram_bytes": 6104,
+      "flash_bytes": 7776,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10111011",
-      "flash_bytes": 8296,
+      "flash_bytes": 8044,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 0,
@@ -1497,15 +1497,15 @@
     },
     {
       "mask": "10111100",
-      "flash_bytes": 7712,
-      "ram_bytes": 6112,
+      "flash_bytes": 7432,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10111101",
-      "flash_bytes": 7900,
+      "flash_bytes": 7676,
       "ram_bytes": 6112,
       "kernel_ipc_bytes": 68,
       "wait_sources": 0,
@@ -1513,15 +1513,15 @@
     },
     {
       "mask": "10111110",
-      "flash_bytes": 8560,
-      "ram_bytes": 6120,
+      "flash_bytes": 8340,
+      "ram_bytes": 6112,
       "kernel_ipc_bytes": 72,
       "wait_sources": 0,
       "pool_payload": 4
     },
     {
       "mask": "10111111",
-      "flash_bytes": 8748,
+      "flash_bytes": 8568,
       "ram_bytes": 6120,
       "kernel_ipc_bytes": 76,
       "wait_sources": 0,
@@ -1529,7 +1529,7 @@
     },
     {
       "mask": "11000000",
-      "flash_bytes": 5244,
+      "flash_bytes": 4696,
       "ram_bytes": 6064,
       "kernel_ipc_bytes": 20,
       "wait_sources": 1,
@@ -1537,15 +1537,15 @@
     },
     {
       "mask": "11000001",
-      "flash_bytes": 5760,
-      "ram_bytes": 6072,
+      "flash_bytes": 5244,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 24,
       "wait_sources": 2,
       "pool_payload": 4
     },
     {
       "mask": "11000010",
-      "flash_bytes": 6260,
+      "flash_bytes": 5744,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 28,
       "wait_sources": 1,
@@ -1553,15 +1553,15 @@
     },
     {
       "mask": "11000011",
-      "flash_bytes": 6724,
-      "ram_bytes": 6080,
+      "flash_bytes": 6260,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 32,
       "wait_sources": 2,
       "pool_payload": 4
     },
     {
       "mask": "11000100",
-      "flash_bytes": 6052,
+      "flash_bytes": 5576,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 2,
@@ -1569,15 +1569,15 @@
     },
     {
       "mask": "11000101",
-      "flash_bytes": 6384,
-      "ram_bytes": 6088,
+      "flash_bytes": 5924,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11000110",
-      "flash_bytes": 6996,
+      "flash_bytes": 6556,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 2,
@@ -1585,23 +1585,23 @@
     },
     {
       "mask": "11000111",
-      "flash_bytes": 7212,
-      "ram_bytes": 6096,
+      "flash_bytes": 6808,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11001000",
-      "flash_bytes": 5932,
-      "ram_bytes": 6072,
+      "flash_bytes": 5420,
+      "ram_bytes": 6064,
       "kernel_ipc_bytes": 24,
       "wait_sources": 2,
       "pool_payload": 4
     },
     {
       "mask": "11001001",
-      "flash_bytes": 6220,
+      "flash_bytes": 5752,
       "ram_bytes": 6072,
       "kernel_ipc_bytes": 28,
       "wait_sources": 3,
@@ -1609,15 +1609,15 @@
     },
     {
       "mask": "11001010",
-      "flash_bytes": 6792,
-      "ram_bytes": 6080,
+      "flash_bytes": 6340,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 32,
       "wait_sources": 2,
       "pool_payload": 4
     },
     {
       "mask": "11001011",
-      "flash_bytes": 7096,
+      "flash_bytes": 6648,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 3,
@@ -1625,15 +1625,15 @@
     },
     {
       "mask": "11001100",
-      "flash_bytes": 6548,
-      "ram_bytes": 6088,
+      "flash_bytes": 6096,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11001101",
-      "flash_bytes": 6756,
+      "flash_bytes": 6364,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 4,
@@ -1641,15 +1641,15 @@
     },
     {
       "mask": "11001110",
-      "flash_bytes": 7388,
-      "ram_bytes": 6096,
+      "flash_bytes": 6976,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11001111",
-      "flash_bytes": 7604,
+      "flash_bytes": 7244,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 4,
@@ -1657,15 +1657,15 @@
     },
     {
       "mask": "11010000",
-      "flash_bytes": 7040,
-      "ram_bytes": 6080,
+      "flash_bytes": 6664,
+      "ram_bytes": 6072,
       "kernel_ipc_bytes": 32,
       "wait_sources": 2,
       "pool_payload": 4
     },
     {
       "mask": "11010001",
-      "flash_bytes": 7380,
+      "flash_bytes": 7052,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 3,
@@ -1673,15 +1673,15 @@
     },
     {
       "mask": "11010010",
-      "flash_bytes": 7816,
-      "ram_bytes": 6088,
+      "flash_bytes": 7532,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 2,
       "pool_payload": 4
     },
     {
       "mask": "11010011",
-      "flash_bytes": 8164,
+      "flash_bytes": 7888,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 3,
@@ -1689,15 +1689,15 @@
     },
     {
       "mask": "11010100",
-      "flash_bytes": 7640,
-      "ram_bytes": 6096,
+      "flash_bytes": 7292,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11010101",
-      "flash_bytes": 7992,
+      "flash_bytes": 7732,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 4,
@@ -1705,15 +1705,15 @@
     },
     {
       "mask": "11010110",
-      "flash_bytes": 8424,
-      "ram_bytes": 6104,
+      "flash_bytes": 8188,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11010111",
-      "flash_bytes": 8808,
+      "flash_bytes": 8604,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 4,
@@ -1721,7 +1721,7 @@
     },
     {
       "mask": "11011000",
-      "flash_bytes": 7508,
+      "flash_bytes": 7172,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 3,
@@ -1729,15 +1729,15 @@
     },
     {
       "mask": "11011001",
-      "flash_bytes": 7824,
-      "ram_bytes": 6088,
+      "flash_bytes": 7520,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11011010",
-      "flash_bytes": 8408,
+      "flash_bytes": 8108,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 3,
@@ -1745,15 +1745,15 @@
     },
     {
       "mask": "11011011",
-      "flash_bytes": 8700,
-      "ram_bytes": 6096,
+      "flash_bytes": 8436,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11011100",
-      "flash_bytes": 8164,
+      "flash_bytes": 7864,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 4,
@@ -1761,15 +1761,15 @@
     },
     {
       "mask": "11011101",
-      "flash_bytes": 8352,
-      "ram_bytes": 6104,
+      "flash_bytes": 8124,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 5,
       "pool_payload": 4
     },
     {
       "mask": "11011110",
-      "flash_bytes": 8988,
+      "flash_bytes": 8748,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 4,
@@ -1777,15 +1777,15 @@
     },
     {
       "mask": "11011111",
-      "flash_bytes": 9212,
-      "ram_bytes": 6112,
+      "flash_bytes": 9024,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 5,
       "pool_payload": 4
     },
     {
       "mask": "11100000",
-      "flash_bytes": 7320,
+      "flash_bytes": 6960,
       "ram_bytes": 6080,
       "kernel_ipc_bytes": 36,
       "wait_sources": 2,
@@ -1793,15 +1793,15 @@
     },
     {
       "mask": "11100001",
-      "flash_bytes": 7664,
-      "ram_bytes": 6088,
+      "flash_bytes": 7336,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11100010",
-      "flash_bytes": 8096,
+      "flash_bytes": 7812,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 2,
@@ -1809,15 +1809,15 @@
     },
     {
       "mask": "11100011",
-      "flash_bytes": 8448,
-      "ram_bytes": 6096,
+      "flash_bytes": 8184,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11100100",
-      "flash_bytes": 7920,
+      "flash_bytes": 7580,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 3,
@@ -1825,15 +1825,15 @@
     },
     {
       "mask": "11100101",
-      "flash_bytes": 8268,
-      "ram_bytes": 6104,
+      "flash_bytes": 8028,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11100110",
-      "flash_bytes": 8700,
+      "flash_bytes": 8468,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 3,
@@ -1841,23 +1841,23 @@
     },
     {
       "mask": "11100111",
-      "flash_bytes": 9088,
-      "ram_bytes": 6112,
+      "flash_bytes": 8896,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11101000",
-      "flash_bytes": 7780,
-      "ram_bytes": 6088,
+      "flash_bytes": 7444,
+      "ram_bytes": 6080,
       "kernel_ipc_bytes": 40,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11101001",
-      "flash_bytes": 8100,
+      "flash_bytes": 7796,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 4,
@@ -1865,15 +1865,15 @@
     },
     {
       "mask": "11101010",
-      "flash_bytes": 8688,
-      "ram_bytes": 6096,
+      "flash_bytes": 8408,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 3,
       "pool_payload": 4
     },
     {
       "mask": "11101011",
-      "flash_bytes": 8980,
+      "flash_bytes": 8720,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 4,
@@ -1881,15 +1881,15 @@
     },
     {
       "mask": "11101100",
-      "flash_bytes": 8440,
-      "ram_bytes": 6104,
+      "flash_bytes": 8160,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11101101",
-      "flash_bytes": 8624,
+      "flash_bytes": 8376,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 5,
@@ -1897,15 +1897,15 @@
     },
     {
       "mask": "11101110",
-      "flash_bytes": 9264,
-      "ram_bytes": 6112,
+      "flash_bytes": 9036,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11101111",
-      "flash_bytes": 9484,
+      "flash_bytes": 9296,
       "ram_bytes": 6112,
       "kernel_ipc_bytes": 68,
       "wait_sources": 5,
@@ -1913,7 +1913,7 @@
     },
     {
       "mask": "11110000",
-      "flash_bytes": 7604,
+      "flash_bytes": 7248,
       "ram_bytes": 6088,
       "kernel_ipc_bytes": 44,
       "wait_sources": 3,
@@ -1921,15 +1921,15 @@
     },
     {
       "mask": "11110001",
-      "flash_bytes": 7940,
-      "ram_bytes": 6096,
+      "flash_bytes": 7632,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11110010",
-      "flash_bytes": 8416,
+      "flash_bytes": 8116,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 3,
@@ -1937,15 +1937,15 @@
     },
     {
       "mask": "11110011",
-      "flash_bytes": 8716,
-      "ram_bytes": 6104,
+      "flash_bytes": 8468,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11110100",
-      "flash_bytes": 8268,
+      "flash_bytes": 7944,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 4,
@@ -1953,15 +1953,15 @@
     },
     {
       "mask": "11110101",
-      "flash_bytes": 8548,
-      "ram_bytes": 6112,
+      "flash_bytes": 8272,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 5,
       "pool_payload": 4
     },
     {
       "mask": "11110110",
-      "flash_bytes": 9008,
+      "flash_bytes": 8752,
       "ram_bytes": 6112,
       "kernel_ipc_bytes": 68,
       "wait_sources": 4,
@@ -1969,23 +1969,23 @@
     },
     {
       "mask": "11110111",
-      "flash_bytes": 9356,
-      "ram_bytes": 6120,
+      "flash_bytes": 9152,
+      "ram_bytes": 6112,
       "kernel_ipc_bytes": 72,
       "wait_sources": 5,
       "pool_payload": 4
     },
     {
       "mask": "11111000",
-      "flash_bytes": 8060,
-      "ram_bytes": 6096,
+      "flash_bytes": 7732,
+      "ram_bytes": 6088,
       "kernel_ipc_bytes": 48,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11111001",
-      "flash_bytes": 8372,
+      "flash_bytes": 8060,
       "ram_bytes": 6096,
       "kernel_ipc_bytes": 52,
       "wait_sources": 5,
@@ -1993,15 +1993,15 @@
     },
     {
       "mask": "11111010",
-      "flash_bytes": 8952,
-      "ram_bytes": 6104,
+      "flash_bytes": 8676,
+      "ram_bytes": 6096,
       "kernel_ipc_bytes": 56,
       "wait_sources": 4,
       "pool_payload": 4
     },
     {
       "mask": "11111011",
-      "flash_bytes": 9252,
+      "flash_bytes": 9000,
       "ram_bytes": 6104,
       "kernel_ipc_bytes": 60,
       "wait_sources": 5,
@@ -2009,15 +2009,15 @@
     },
     {
       "mask": "11111100",
-      "flash_bytes": 8724,
-      "ram_bytes": 6112,
+      "flash_bytes": 8456,
+      "ram_bytes": 6104,
       "kernel_ipc_bytes": 64,
       "wait_sources": 5,
       "pool_payload": 4
     },
     {
       "mask": "11111101",
-      "flash_bytes": 8936,
+      "flash_bytes": 8652,
       "ram_bytes": 6112,
       "kernel_ipc_bytes": 68,
       "wait_sources": 6,
@@ -2025,15 +2025,15 @@
     },
     {
       "mask": "11111110",
-      "flash_bytes": 9548,
-      "ram_bytes": 6120,
+      "flash_bytes": 9316,
+      "ram_bytes": 6112,
       "kernel_ipc_bytes": 72,
       "wait_sources": 5,
       "pool_payload": 4
     },
     {
       "mask": "11111111",
-      "flash_bytes": 9772,
+      "flash_bytes": 9596,
       "ram_bytes": 6120,
       "kernel_ipc_bytes": 76,
       "wait_sources": 6,

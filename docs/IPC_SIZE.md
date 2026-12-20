@@ -6,19 +6,19 @@ STM32F407VET6 配置，QEMU 使用 F405 代理。以下是仿真映像的实际�
 
 |组合|已编程 Flash|总 RAM|内核 IPC|块载荷|等待源个数|
 |---|---:|---:|---:|---:|---:|
-|Semaphore|3248|6032|4|0|0|
-|Mutex|3756|6040|8|0|0|
-|Queue|3636|6056|16|0|0|
-|Event|3420|6032|4|0|0|
-|Stream|4520|6048|12|0|0|
-|Message|4808|6056|16|0|0|
-|Pool|3940|6064|20|4|0|
-|Semaphore + WaitSet|3856|6040|4|0|1|
-|WaitSet + Pool|5244|6064|20|4|1|
-|Semaphore + Mutex + Queue + Event + Stream + Message|7192|6096|56|0|0|
-|Semaphore + Mutex + Queue + Event + Stream + Message + WaitSet|8072|6096|56|0|5|
-|Semaphore + Mutex + Queue + Event + Stream + Message + Pool|8748|6120|76|4|0|
-|全部八类|9772|6120|76|4|6|
+|Semaphore|2716|6032|4|0|0|
+|Mutex|3216|6032|8|0|0|
+|Queue|3128|6048|16|0|0|
+|Event|2860|6032|4|0|0|
+|Stream|4196|6048|12|0|0|
+|Message|4492|6048|16|0|0|
+|Pool|3424|6064|20|4|0|
+|Semaphore + WaitSet|3416|6040|4|0|1|
+|WaitSet + Pool|4696|6064|20|4|1|
+|Semaphore + Mutex + Queue + Event + Stream + Message|6928|6088|56|0|0|
+|Semaphore + Mutex + Queue + Event + Stream + Message + WaitSet|7904|6088|56|0|5|
+|Semaphore + Mutex + Queue + Event + Stream + Message + Pool|8568|6120|76|4|0|
+|全部八类|9596|6120|76|4|6|
 
 单位为字节。内核 IPC 包含队列和环形缓冲的载荷及块池控制信息。池数据位于应用可写存储内。后两项内存已经计入总 RAM，不可再相加。不同组执行的自检逻辑不同，Flash 差值不足以代表单个系统调用的独立成本。
 
