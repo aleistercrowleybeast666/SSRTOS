@@ -3,14 +3,18 @@ name = "thermocouple"
 mode = "Standard"
 [kernel]
 tick_hz = 1000
+mpu = true
+recovery = true
 enforce_permissions = true
 [build]
 opt = "s"
-lto = true
+lto = false
 [[apps]]
 name = "sensor"
+flash_bytes = 16384
+ram_bytes = 8192
 sources = ["sensor.c", "max6675.c", "conversion.c"]
-threads = [{entry="Sensor_Run", priority=8,stack_bytes=1024}]
+threads = [{entry="Sensor_Run", priority=8,stack_bytes=4096}]
 permissions = [{device="SPI1",rights=["read","write"],first=0,last=0,exclusive=true}]
 
 [[apps.drivers]]

@@ -194,6 +194,8 @@ name="packages"
 mode="Standard"
 [kernel]
 tick_hz=1000
+mpu=true
+recovery=true
 enforce_permissions=true
 [build]
 opt="s"
@@ -202,6 +204,8 @@ lto=false
 expected_faults=0
 [[apps]]
 name="probe"
+flash_bytes=16384
+ram_bytes=8192
 sources=["probe.c"]
 threads=[{entry="Probe_Run", priority=4, stack_bytes=2048}]
 """)
@@ -210,6 +214,18 @@ threads=[{entry="Probe_Run", priority=4, stack_bytes=2048}]
     for name, file, text, dep in cases:
         store(project / name / file, text)
         store(project / name / "driver.toml", manifest(name, file, dep))
+    system = project / "system.toml"
+    separated = system.read_bytes()
+    # A package with no requested rights still must not acquire privileged
+    # execution by being added to a single-link application.
+    flat = separated.replace(b"mpu=true", b"mpu=false").replace(b"recovery=true", b"recovery=false")
+    system.write_bytes(flat)
+    try:
+        attach(project, "Begin/driver.toml", error="SS336")
+        attach(project, "Begin/driver.toml", "probe", "--apply", error="SS336")
+        assert system.read_bytes() == flat
+    finally:
+        system.write_bytes(separated)
     attach(project, "Tail/driver.toml", error="SS337")
     for name, _, _, _ in cases:
         attach(project, name + "/driver.toml", "probe", "--apply")
@@ -227,6 +243,11 @@ threads=[{entry="Probe_Run", priority=4, stack_bytes=2048}]
         bad = copy.deepcopy(proposal)
         mutate(bad["model"]["system"]["apps"][0]["drivers"])
         run("draft", project, data=bad, error=code)
+    # Reject a manually edited inventory too, including a downgrade through
+    # the editor after a valid import.
+    bad = copy.deepcopy(proposal)
+    bad["model"]["system"]["kernel"].update(mpu=False, recovery=False)
+    run("draft", project, data=bad, error="SS336")
     run("save", project, data=proposal)
     result, = run("driver", "list", project)["applications"]
     assert result["initialization"] == ["Begin_Init", "Middle_Init", "Tail_Init"]
@@ -236,26 +257,30 @@ threads=[{entry="Probe_Run", priority=4, stack_bytes=2048}]
 
 
 def matrix(project):
-    for mpu in [False, True]:
-        if mpu:
-            editor = run("editor", project)
-            model = editor["model"]
-            model["system"]["kernel"].update(mpu=True, recovery=True)
-            model["system"]["apps"][0].update(flash_bytes=16384, ram_bytes=8192)
-            run("save", project, data={"model": model, "revision": editor["revision"]})
-        for sim in [False, True]:
-            result = run("test" if sim else "build", project)
-            if sim:
-                assert "RESULT 0 FAULTS 0" in result["simulation"]
-            check = run("verify", project, *(["--simulation"] if sim else []))
-            folder = project / ".ss" / ("simulation" if sim else "build")
-            image = json.loads((folder / "image.json").read_bytes())
-            app, = image["applications"]
-            assert [d["name"] for d in app["drivers"]] == ["Begin", "Middle", "Tail"]
-            assert all(d["entry"] & 1 for d in app["drivers"])
-            assert (folder / "app_0/app.elf").is_file() == mpu
-            assert check["image"] == "IMAGE_CONSISTENT"
-            print("PASS mixed package sequence, MPU", mpu, "simulation", sim)
+    system = project / "system.toml"
+    original = system.read_bytes()
+    flat = original.replace(b"mpu=true", b"mpu=false").replace(b"mpu = true", b"mpu = false")
+    flat = flat.replace(b"recovery=true", b"recovery=false").replace(b"recovery = true", b"recovery = false")
+    assert flat != original
+    try:
+        system.write_bytes(flat)
+        for action in ("validate", "build", "test"):
+            run(action, project, error="SS336")
+    finally:
+        system.write_bytes(original)
+    for sim in [False, True]:
+        result = run("test" if sim else "build", project)
+        if sim:
+            assert "RESULT 0 FAULTS 0" in result["simulation"]
+        check = run("verify", project, *(["--simulation"] if sim else []))
+        folder = project / ".ss" / ("simulation" if sim else "build")
+        image = json.loads((folder / "image.json").read_bytes())
+        app, = image["applications"]
+        assert [d["name"] for d in app["drivers"]] == ["Begin", "Middle", "Tail"]
+        assert all(d["entry"] & 1 for d in app["drivers"])
+        assert (folder / "app_0/app.elf").is_file()
+        assert check["image"] == "IMAGE_CONSISTENT"
+        print("PASS mixed package sequence, flat link denied, separated simulation", sim)
     # Definition with the correct name but a data symbol instead of a hook.
     store(project / "Tail/tail.c", "volatile unsigned Tail_Init = 1;")
     error = run("build", project, error="SS503")

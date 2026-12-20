@@ -321,11 +321,17 @@ impl Project {
             .enumerate()
             .filter(|(_, a)| !a.drivers.is_empty())
         {
-            if chip.bare() || chip.cpu_reference() || !self.system.kernel.enforce_permissions {
+            // A device grant restricts calls through the broker only. A package
+            // linked into privileged Thread mode could access MMIO directly.
+            if chip.bare()
+                || chip.cpu_reference()
+                || !self.system.kernel.enforce_permissions
+                || !self.system.kernel.mpu
+            {
                 return Err(error(
                     "SS336",
                     format!("apps[{i}].drivers"),
-                    "driver packages require an MCU profile with device permission checks",
+                    "driver packages require an MCU profile with MPU isolation and device permission checks",
                 ));
             }
             let mut names = BTreeSet::new();

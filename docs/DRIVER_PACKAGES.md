@@ -16,7 +16,7 @@ ss verify temperature
 
 ## 给已有应用装入驱动
 
-以名为 `control` 的现有项目、其中名为 `sensor` 的应用为例。将示例的 `driver.toml`、`max6675.c`、`conversion.c`、`max6675.h` 放入 `control/drivers/thermo`。先在硬件配置中启用 SPI1，设置模式 1，分配接线，核对[示例配置](../examples/driver/hardware.toml)。包不能代替开发者选择引脚。`[kernel]` 启用 `enforce_permissions`，系统节拍为 1000 Hz。
+以名为 `control` 的现有项目、其中名为 `sensor` 的应用为例。将示例的 `driver.toml`、`max6675.c`、`conversion.c`、`max6675.h` 放入 `control/drivers/thermo`。先在硬件配置中启用 SPI1，设置模式 1，分配接线，核对[示例配置](../examples/driver/hardware.toml)。包不能代替开发者选择引脚。`[kernel]` 启用 `mpu` 和 `enforce_permissions`，`[build]` 设置 `lto = false`，为应用设置对齐的 Flash、RAM 和栈。示例节拍为 1000 Hz。
 
 ```powershell
 $path = 'drivers/thermo/driver.toml'
@@ -57,7 +57,7 @@ Studio 和 VS Code 共用 **应用与线程 → 驱动包**。选择应用，填
 
 C 应用包含生成的 `ss_drivers.h` 并调用 `ss_driver_package_init()`。Rust 通过 `include!(env!("SS_APP_CONFIG"))` 引入 `drivers_initialize() -> ss::Result<()>`。C 钩子签名为 `SsResult Name_Init(void)`，Rust 钩子导出固定 C ABI 的 32 位返回值。0 成功，其他值按 SDK 错误码处理。钩子需遵守此约定，ELF 无法判断 C 或 Rust 源级签名是否正确。
 
-初始化在所属线程、权限和预算内按顺序执行，首次失败立即返回。应用应安排唯一调用者，控制何时向其他线程发布就绪状态，自行处理部分初始化、重试和恢复。普通函数库、内部驱动线程及独立驱动应用都可以使用此方式。若需要隔离，选择独立应用和 MPU，通过端口传递结果。平坦链接没有应用私有地址空间。
+初始化在所属线程、权限和预算内按顺序执行，首次失败立即返回。应用应安排唯一调用者，控制何时向其他线程发布就绪状态，自行处理部分初始化、重试和恢复。普通函数库、内部驱动线程及独立驱动应用都可以使用此方式。注册包在 Standard 和 Protected 开发工程中均须使用 MPU。缺少 MPU 的导入、手动清单和降级配置都会被拒绝。先前单镜像示例须按上文迁移。同一应用内的包共享权限与地址空间，要进一步隔离应分应用并使用端口。直接加入 `sources` 的任意代码无法自动判定来源。单镜像 Standard 只适合整体受信任且经集成方审查的程序，不具备应用隔离保证。
 
 链接脚本保留声明的入口。独立复核器在所属映像检查 ELF 函数类型、全局定义、Thumb 入口和代码节边界。报告中的 `applications[].drivers` 列出真实链接位置及预期初始化顺序。它不证明程序已经调用过入口、源代码符合许可条件或运行时间满足截止期。正式 Protected 依然不可用。
 
