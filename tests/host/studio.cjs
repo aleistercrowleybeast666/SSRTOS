@@ -12,9 +12,11 @@ const evidence = path.join(process.env.TEMP, 'ss-studio-views')
 fs.mkdirSync(evidence, { recursive: true })
 const workspace = fs.mkdtempSync(path.join(process.env.TEMP, 'ss-editor-'))
 const primary = path.join(workspace, 'test_console')
+const cortexOnly = process.argv.includes('--cortex-m')
 let project = primary
 let emptyWindow = false
 let pendingReports = 0
+let corruptReport = false
 let checkReportOrder = false
 let overlap = false
 function command(args, input) {
@@ -91,7 +93,7 @@ async function message(p) {
   const timing = p.action.startsWith('realtime')
   const args = p.action === 'port-check' ? ['port', 'check'] : [timing ? 'realtime' : p.action]
   if (!['catalog', 'doctor'].includes(p.action)) args.push(project)
-  if (p.dev && ['build', 'generate', 'test', 'verify'].includes(p.action)) args.push('--protected-dev')
+  assert(!('dev' in p), 'the CLI reads the mode from the project')
   if (timing && p.action.includes('-matrix')) args.push('--matrix')
   if (timing && p.action.endsWith('-check')) args.push('--check')
   if (p.sim) args.push('--simulation')
@@ -106,7 +108,11 @@ async function message(p) {
       --pendingReports
     }
   }
-  return { id: p.id, ...(await command(args, p.data)) }
+  const reply = await command(args, p.data)
+  // Exercise the UI response to a damaged record without changing the on-disk evidence.
+  if (corruptReport && p.action === 'report' && reply.ok)
+    reply.data.verification.checks.find((c) => c.id === 'image').status = 'UNKNOWN'
+  return { id: p.id, ...reply }
 }
 async function main() {
   assert((await command(['new', primary, process.env.SS_TEST_TEMPLATE || 'components'])).ok)
@@ -280,6 +286,11 @@ async function main() {
     assert.equal(await page.locator('[data-key=confirm]').inputValue(), '')
     assert(!(await consoleText.innerText()).includes('DEMO123'))
     console.log('PASS protected locks, IOC preview, ST-Link and DAPLink dry runs and serial reset')
+    await go('verify')
+    await trigger('[data-id=verify]')
+    const statusChips = page.locator('[data-id=verification-summary] .tag')
+    assert.deepEqual(await statusChips.allTextContents(), ['UNKNOWN'])
+    assert.equal(await page.locator('.digest').count(), 0)
     await go('build')
     await trigger('[data-id=build]')
     await page.locator('#console').filter({ hasText: 'firmware.elf' }).waitFor()
@@ -300,7 +311,49 @@ async function main() {
       .getByText(/已复核/)
       .first()
       .waitFor()
+    const checkRows = page.locator('[data-id=verification-checks] tbody tr')
+    const statusOf = async (id) =>
+      checkRows
+        .filter({ has: page.getByText(id, { exact: true }) })
+        .locator('.tag')
+        .innerText()
+    assert.deepEqual(await statusChips.allTextContents(), ['PASS', 'UNKNOWN', 'N/A'])
+    assert.equal(await statusOf('image'), 'PASS')
+    assert.equal(await statusOf('hardware'), 'UNKNOWN')
+    assert.equal(await statusOf('protected_policy'), 'N/A')
+    await checkRows.filter({ hasText: '按当前配置独立检查 ELF' }).waitFor()
     await screenshot('verified')
+    await trigger('[data-id=language]')
+    await trigger('[data-id=theme]')
+    await page.getByText('Build checks', { exact: true }).first().waitFor()
+    assert.equal(await statusOf('hardware'), 'UNKNOWN')
+    await checkRows.filter({ hasText: 'Independent ELF' }).waitFor()
+    await screenshot('verified-en-dark')
+    await trigger('[data-id=language]')
+    await trigger('[data-id=theme]')
+    corruptReport = true
+    await trigger('[data-id=report]')
+    assert.equal(await page.getByText(/已复核/).count(), 0)
+    assert.equal(await statusChips.count(), 0)
+    await page.getByText('当前没有可读取的逐项结果。', { exact: false }).waitFor()
+    corruptReport = false
+    const src = (await command(['editor', project])).data.model.system.apps[0].sources[0]
+    const input = path.join(project, src)
+    const before = fs.readFileSync(input)
+    try {
+      fs.appendFileSync(input, '\n/* Test a changed build input */\n')
+      await trigger('[data-id=verify]')
+      await page.locator('#issue-text').filter({ hasText: 'SS454' }).waitFor()
+      assert.deepEqual(await statusChips.allTextContents(), ['FAIL'])
+      assert.equal(await page.locator('.digest').count(), 0)
+      assert.equal(await page.getByText(/已复核/).count(), 0)
+    } finally {
+      fs.writeFileSync(input, before)
+    }
+    await trigger('[data-id=report]')
+    assert.equal(await page.getByText(/已复核/).count(), 0)
+    assert.equal(await statusOf('image'), 'PASS')
+    console.log('PASS four-state results, changed source rejected, manual report clears verification')
     await page.setViewportSize({ width: 650, height: 790 })
     for (const name of screens) {
       await go(name)
@@ -475,7 +528,7 @@ async function main() {
 
     await page.setViewportSize({ width: 1360, height: 860 })
     for (const mcu of ['STM32G474RCT6', 'STM32G474RET6', 'STM32H743ZIT6']) {
-      const name = 'dev_' + mcu.toLowerCase()
+      const name = 'isolated_' + mcu.toLowerCase()
       await page.getByRole('button', { name: '新建工程' }).click()
       await page.locator('[data-template=minimal]').click()
       await page.locator('[data-key=newName]').fill(name)
@@ -492,62 +545,86 @@ async function main() {
       assert.equal((await command(['port', 'check', project])).data.profile.mcu, mcu)
       const sys = fs.readFileSync(path.join(project, 'system.toml'), 'utf8')
       assert(sys.includes('mode = "Protected"') && sys.includes('mpu = true'))
-      assert.equal((await command(['build', project])).code, 'SS403')
+      assert.equal(await page.locator('#topbar .tag').textContent(), 'Protected')
+      await trigger('[data-id=quick-build]')
+      assert.equal(
+        await page.locator('#issue.error').count(),
+        0,
+        await page.locator('#issue-text').textContent(),
+      )
+      assert(fs.existsSync(path.join(project, '.ss', 'build', 'firmware.elf')))
+      await go('verify')
+      await trigger('[data-id=verify]')
+      assert.equal(
+        await page.locator('#issue.error').count(),
+        0,
+        await page.locator('#issue-text').textContent(),
+      )
+      assert.equal(await statusChips.first().innerText(), 'PASS')
+      for (const key of ['image', 'partitions', 'protected_policy', 'impact', 'lean'])
+        assert.equal(await statusOf(key), 'PASS')
+      assert.equal(await statusOf('hardware'), 'UNKNOWN')
+      await page
+        .getByText(/已复核/)
+        .first()
+        .waitFor()
+      await go('debug')
+      await page.getByRole('button', { name: '烧录预演' }).click()
+      await page.locator('#console').filter({ hasText: '"dry_run": true' }).waitFor()
+      console.log('PASS', mcu, 'Protected defaults, CLI build, checked artifact and dry run')
     }
-    console.log('PASS M4F and M7 development defaults, shared validation and official release denied')
-    await page.getByRole('button', { name: '新建工程' }).click()
-    await page.locator('[data-template=amp]').click()
-    await page.locator('[data-key=newName]').fill('amp_pair')
-    await trigger('[data-id=create]')
-    await page.locator('.board-banner').waitFor()
-    await validate()
-    assert((await page.locator('#workspace').innerText()).includes('CLINT'))
-    await go('apps')
-    assert(await page.locator('[data-key=cpu]').first().isEnabled())
-    await go('build')
-    assert.equal(await page.locator('[data-id=build]').count(), 0)
-    await trigger('[data-id=test]')
-    await page
-      .getByText(/STANDARD_EXPERIMENTAL/)
-      .first()
-      .waitFor()
-    assert(fs.existsSync(path.join(workspace, 'amp_pair', '.ss', 'simulation', 'firmware.elf')))
-    await go('analysis')
-    await screenshot('amp')
-    console.log('PASS dual CPU template, static CPU assignment and live RV32 simulation')
-    for (const [template, label] of [
-      ['esp32c3', 'ESP32-C3'],
-      ['esp32s3', 'ESP32-S3'],
-    ]) {
+    if (!cortexOnly) {
       await page.getByRole('button', { name: '新建工程' }).click()
-      await page.locator(`[data-template=${template}]`).click()
-      await page.locator('[data-key=newName]').fill(template + '_sample')
+      await page.locator('[data-template=amp]').click()
+      await page.locator('[data-key=newName]').fill('amp_pair')
       await trigger('[data-id=create]')
       await page.locator('.board-banner').waitFor()
       await validate()
-      assert((await page.locator('#workspace').innerText()).includes('指令 IRAM'))
-      await go('pcb')
-      assert.equal(await page.getByRole('button', { name: '导入 IOC' }).count(), 0)
-      await go('kernel')
-      assert(await page.locator('[data-key=tickless]').isDisabled())
-      assert(await page.locator('[data-id=protected]').isDisabled())
+      assert((await page.locator('#workspace').innerText()).includes('CLINT'))
+      await go('apps')
+      assert(await page.locator('[data-key=cpu]').first().isEnabled())
       await go('build')
-      assert(await page.locator('[data-key=lean]').isDisabled())
-      await trigger('[data-id=doctor]')
-      assert((await page.locator('#workspace').innerText()).includes('Espressif QEMU'))
-      await go('debug')
-      assert.equal(await page.locator('[data-key=probe]').count(), 0)
+      assert.equal(await page.locator('[data-id=build]').count(), 0)
       await trigger('[data-id=test]')
-      await page.locator('#simulation-log').waitFor()
-      const logs = await page.locator('#simulation-log').textContent()
-      assert(logs.includes(label + ' (ram boot)') && logs.includes(label + ' (rom boot)'), logs)
+      await page.getByText('实验目标', { exact: true }).first().waitFor()
+      assert(fs.existsSync(path.join(workspace, 'amp_pair', '.ss', 'simulation', 'firmware.elf')))
       await go('analysis')
-      await page.getByText('双段装载', { exact: true }).waitFor()
-      if (template === 'esp32s3') {
-        await page.getByText('静态分核', { exact: true }).waitFor()
-        await screenshot('s3')
+      await screenshot('amp')
+      console.log('PASS dual CPU template, static CPU assignment and live RV32 simulation')
+      for (const [template, label] of [
+        ['esp32c3', 'ESP32-C3'],
+        ['esp32s3', 'ESP32-S3'],
+      ]) {
+        await page.getByRole('button', { name: '新建工程' }).click()
+        await page.locator(`[data-template=${template}]`).click()
+        await page.locator('[data-key=newName]').fill(template + '_sample')
+        await trigger('[data-id=create]')
+        await page.locator('.board-banner').waitFor()
+        await validate()
+        assert((await page.locator('#workspace').innerText()).includes('指令 IRAM'))
+        await go('pcb')
+        assert.equal(await page.getByRole('button', { name: '导入 IOC' }).count(), 0)
+        await go('kernel')
+        assert(await page.locator('[data-key=tickless]').isDisabled())
+        assert(await page.locator('[data-id=protected]').isDisabled())
+        await go('build')
+        assert(await page.locator('[data-key=lean]').isDisabled())
+        await trigger('[data-id=doctor]')
+        assert((await page.locator('#workspace').innerText()).includes('Espressif QEMU'))
+        await go('debug')
+        assert.equal(await page.locator('[data-key=probe]').count(), 0)
+        await trigger('[data-id=test]')
+        await page.locator('#simulation-log').waitFor()
+        const logs = await page.locator('#simulation-log').textContent()
+        assert(logs.includes(label + ' (ram boot)') && logs.includes(label + ' (rom boot)'), logs)
+        await go('analysis')
+        await page.getByText('双段装载', { exact: true }).waitFor()
+        if (template === 'esp32s3') {
+          await page.getByText('静态分核', { exact: true }).waitFor()
+          await screenshot('s3')
+        }
+        console.log('PASS', template, 'template, supported tools, live QEMU boots and IRAM/DRAM report')
       }
-      console.log('PASS', template, 'template, supported tools, live QEMU boots and IRAM/DRAM report')
     }
     await page.getByRole('button', { name: '新建工程' }).click()
     await page.locator('[data-template=m33]').click()
@@ -792,7 +869,9 @@ async function main() {
       fs.readFileSync(path.join(project, 'system.toml'), 'utf8').includes('stop_limit_ns = 4100000'),
     )
     await go('verify')
-    for (const command of ['realtime', 'realtime-check', 'realtime-matrix', 'realtime-matrix-check']) {
+    const timingCommands = ['realtime', 'realtime-check']
+    if (!cortexOnly) timingCommands.push('realtime-matrix', 'realtime-matrix-check')
+    for (const command of timingCommands) {
       await trigger('[data-id=' + command + ']')
       await page.locator('[data-id=stop-summary]').filter({ hasText: '3673267 ns' }).waitFor()
       assert.equal(await page.locator('#issue.error').count(), 0)
@@ -853,7 +932,8 @@ async function main() {
     await page.locator('#issue.error').waitFor()
     assert.equal(await page.locator('[data-key=min_cpu_hz]').inputValue(), '0')
     console.log(
-      'PASS conditional, unknown and stale timing, 16 architecture assumptions, missing inputs',
+      'PASS conditional, unknown and stale timing, missing inputs',
+      cortexOnly ? '(Cortex-M)' : '(16 architecture assumptions)',
     )
     assert.deepEqual(errors, [])
     console.log(

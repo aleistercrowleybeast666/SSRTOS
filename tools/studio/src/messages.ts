@@ -32,7 +32,34 @@ export const en = {
   时间调度: 'Timing',
   系统服务: 'Services',
   构建: 'Build',
-  安全验证: 'Verification',
+  验证结果: 'Verification',
+  构建检查: 'Build checks',
+  硬件平台: 'Platform',
+  项目假设: 'Project assumptions',
+  当前操作: 'Operation',
+  实现对应: 'Implementation correspondence',
+  机器码语义: 'Machine-code semantics',
+  硬件时间: 'Hardware timing',
+  实际栈峰值: 'Actual stack peak',
+  整机可调度性: 'System schedulability',
+  '仅按声明的时间假设检查供给。实际 WCET 和整机截止时间由项目集成方核验。':
+    'Supply is checked under declared timing assumptions. The integrator verifies actual WCET and system deadlines.',
+  实验目标: 'Experimental target',
+  逐项查看: 'View checks',
+  检查项: 'Check',
+  适用范围: 'Scope',
+  判据与证据: 'Criteria and evidence',
+  '总结果只汇总当前构建所需的检查。UNKNOWN 表示证据不足，N/A 表示本配置不涉及。实板行为与应用逻辑需要各自的证据。':
+    'The summary covers required checks for this build. UNKNOWN means evidence is missing. N/A means the check does not apply. Board behavior and application logic need separate evidence.',
+  '当前没有可读取的逐项结果。请检查命令输出并重新构建或复核。':
+    'No readable check results. Review the command output, then rebuild or verify again.',
+  '最近一次操作未完成，已隐藏之前的构建结果。':
+    'The last operation failed. Previous build results are hidden.',
+  '复核结果与当前映像不匹配。请重新读取工程并复核。':
+    'The verification result does not match the current image. Reload the project and verify again.',
+  '报告与当前工程或目标不匹配。请重新载入并检查。':
+    'This report does not match the project or target. Reload and check again.',
+  '磁盘配置已变化。请重新载入后再操作。': 'Project files changed on disk. Reload the project first.',
   资源分析: 'Analysis',
   调试与串口: 'Debug & serial',
   配置源码: 'TOML',
@@ -112,7 +139,6 @@ export const en = {
   '条定理 · 请分别核对时限和延迟条件': 'theorems · Review deadlines and latency separately',
   配置校验通过: 'Configuration validated',
   影响分析完成: 'Impact analysis complete',
-  固件和构建记录已复核: 'Firmware and build records verified',
   '移植配置检查通过，实板仍待验证。': 'Port configuration passed. Board validation is still pending.',
   已生成: 'Generated',
   已生成配置代码: 'Configuration code generated',
@@ -126,11 +152,9 @@ export const en = {
   构建与验证: 'Build & test',
   配置文件: 'Source',
   切换导航: 'Toggle navigation',
-  'Protected · 开发版': 'Protected · Dev',
   保存: 'Save',
   '保存配置 (Ctrl+S)': 'Save configuration (Ctrl+S)',
   运行仿真: 'Simulate',
-  构建开发版: 'Dev build',
   '构建固件 (Ctrl+Shift+B)': 'Build firmware (Ctrl+Shift+B)',
   应用: 'Apps',
   主题: 'Topics',
@@ -165,9 +189,9 @@ export const en = {
   'Rust 控制台与 C 采样': 'Rust console, C sensor',
   'SD 卡 FAT 文件读取': 'Read FAT files from an SD card',
   'SD 卡只读扇区': 'Read an SD card sector',
-  '系统服务自检': 'System service self-test',
+  系统服务自检: 'System service self-test',
   '1 kHz 双应用闭环': '1 kHz two-app control loop',
-  '固件分块接收与验签': 'Firmware staging & verification',
+  固件分块接收与验签: 'Firmware staging & verification',
   'UDP 遥测与 FAT 记录': 'UDP telemetry & FAT logging',
   'C 动态线程与队列': 'Dynamic C threads',
   'Rust 动态资源': 'Dynamic Rust resources',
@@ -269,8 +293,7 @@ export const en = {
   '外部 IRQ': 'External IRQs',
   仿真平台: 'Simulator',
   无: 'None',
-  'Protected 开发': 'Protected development',
-  可生成未验证镜像: 'Unverified images only',
+  可选择: 'Available',
   不支持: 'Unsupported',
   检查移植: 'Check port',
   双核静态分配: 'Static dual-core assignment',
@@ -329,7 +352,7 @@ export const en = {
   启动时初始化: 'Initialize at boot',
   'IRQ 编号': 'IRQ number',
   'DMA 路由': 'DMA route',
-  '只读扇区': 'Read-only sectors',
+  只读扇区: 'Read-only sectors',
   '每次读取 512 字节。请为一个应用分配独占读权限，范围填写扇区号。':
     'Read 512 bytes at a time. Grant one app exclusive read access and specify the sector range.',
   '当前仅允许识别命令。读取 SDHC 或 SDXC 需要开启初始化和权限检查。':
@@ -373,7 +396,8 @@ export const en = {
   '请选择新的注解键名。': 'Enter a new key.',
   'PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。':
     'PA13 and PA14 are reserved for debugging. Disabled devices retain resource descriptions only. Check initialization and IRQ ownership before connecting the board.',
-  '当前参考芯片没有 Protected 开发画像。': 'No Protected development profile for this MCU.',
+  '此目标缺少 Protected 所需的平台能力。':
+    'This target lacks the platform support required for Protected mode.',
   '已为缺失项填入开发起点。请复查分区、预算和时限。不会推测 WCET 或中断上界。':
     'Starting values added. Review partitions, budgets and deadlines. WCET and IRQ bounds remain unspecified.',
   '最低 CPU 频率': 'Minimum CPU frequency',
@@ -400,8 +424,8 @@ export const en = {
   查看实时性验证: 'View timing verification',
   移除假设: 'Remove assumptions',
   系统模式: 'System mode',
-  '仅能生成 PROTECTED_DEV_UNVERIFIED。MPU、权限、恢复、固定窗口、O0、Lean 和影响分析为强制项。通用动态分配、LTO 和未审定库不可用。':
-    'Only PROTECTED_DEV_UNVERIFIED can be built. MPU, permissions, recovery, fixed windows, O0, Lean and impact analysis are required. Dynamic allocation, LTO and unreviewed libraries are unavailable.',
+  'Protected 强制启用 MPU、权限检查、故障恢复、固定窗口、静态资源、O0、Lean 和影响分析。构建后可逐项查看验证结果。':
+    'Protected requires the MPU, permission checks, fault recovery, fixed windows, static resources, O0, Lean and impact analysis. Review individual checks after building.',
   '实验目标仅支持可信静态线程、时间片、睡眠、通知、预算和固定窗口。双核可添加直接队列和固定缓冲区。':
     'Experimental targets support trusted static threads, time slicing, sleep, notifications, budgets and fixed windows. Dual-core targets also support direct queues and fixed buffers.',
   '默认静态分配。可按需要启用隔离、预算、动态配额和形式化检查。切换回 Standard 后保留可选保护设置。':
@@ -684,8 +708,6 @@ export const en = {
   暂无路由: 'No routes',
   编辑端口: 'Edit ports',
   '先选择一个输出端口。': 'Select an output port first.',
-  '使用 --protected-dev 开发镜像。正式 Protected 无法放行。':
-    'Use --protected-dev for a development image. A verified Protected release is unavailable.',
   链接器: 'Linker',
   构建工作区: 'Build project',
   解析配置: 'Resolve',
@@ -779,21 +801,14 @@ export const en = {
   完整实时性证据: 'Full timing evidence',
   证据核对: 'Evidence review',
   复核本次构建: 'Verify this build',
-  '· 已复核': '· Verified',
+  '· 已复核': '· Checked',
   '个文件。': 'files. ',
   'Lean 已重新运行。': 'Lean reran successfully.',
   '复核会检查源文件、工具版本、编译记录及 ELF、BIN 和 HEX。需要已有构建结果。':
     'Verify sources, tool versions, build logs and ELF, BIN and HEX files. Build the project first.',
-  固件一致性: 'Image consistency',
-  一致: 'Consistent',
   待核对: 'Pending',
   仿真镜像: 'Simulation image',
   目标镜像: 'Target image',
-  'Lean 定理': 'Lean theorems',
-  含模型与配置: 'Models and configuration',
-  实板证据: 'Board evidence',
-  未验证: 'Unverified',
-  不具备认证结论: 'No certification',
   调度器每次选择的上界: 'Bound per scheduler decision',
   预留线程槽: 'Reserved thread slots',
   非空队列访问: 'Nonempty queues visited',
@@ -831,8 +846,8 @@ export const en = {
   配置约束: 'Configuration constraint',
   命题数量: 'Propositions',
   传递公理与声明假设: 'Transitive axioms and declared assumptions',
-  '模型定理不覆盖编译器、汇编、完整实现精化或硬件时序。此版本未取得第三方认证。':
-    'Theorems do not cover compilation, assembly, full refinement or hardware timing. This release has no third-party certification.',
+  'Lean 结果只覆盖列出的模型命题与假设。应用和板级时序需单独验证。':
+    'Lean results cover the listed model claims and assumptions only. Check application behavior and board timing separately.',
   条件成立: 'Conditional',
   条件不足: 'Insufficient assumptions',
   供给不足: 'Insufficient supply',
@@ -911,8 +926,6 @@ export const en = {
   净供给: 'Net supply',
   筛查: 'Check',
   '· 缺失的假设': '· Missing assumptions',
-  '仅检查给定假设下的离散时间约束。尚未证明 WCET、物理停止延迟和全系统可调度性。':
-    'Checks discrete timing constraints under the given assumptions. WCET, physical stop latency and whole-system schedulability remain unproven.',
   构建并刷新: 'Build and refresh',
   '硬件操作前请保存并重新构建。': 'Save and rebuild before operating hardware.',
   '探针序列号需为 3–64 个字母、数字、下划线或连字符。':

@@ -30,6 +30,7 @@ export class Editor implements vscode.Disposable {
   private ready = false
   private received?: Data
   private verified = ''
+  private checkStatus = ''
   private image = ''
   private review = ''
   private realtime = 0
@@ -114,8 +115,8 @@ export class Editor implements vscode.Disposable {
     this.initial = page
     if (this.ready) this.post({ event: 'navigate', data: { page } })
   }
-  reflect(action: string, revision: string, result?: Data) {
-    const data = { action, revision, result }
+  reflect(action: string, revision: string, result?: Data, failure?: Result) {
+    const data = { action, revision, result, failure }
     if (this.ready) this.post({ event: 'result', data })
     else this.received = data
   }
@@ -131,6 +132,7 @@ export class Editor implements vscode.Disposable {
       dirty: this.dirty,
       image: this.image,
       verified: this.verified,
+      checkStatus: this.checkStatus,
       review: this.review,
       realtime: this.realtime,
     }
@@ -182,6 +184,7 @@ export class Editor implements vscode.Disposable {
         this.ready = data.ready === true
         this.image = String(data.image ?? '')
         this.verified = String(data.verified ?? '')
+        this.checkStatus = String(data.checkStatus ?? '')
         this.review = String(data.review ?? '')
         this.realtime = Number(data.realtime ?? 0)
         if (this.ready && this.received) {
@@ -268,7 +271,6 @@ export class Editor implements vscode.Disposable {
           '执行实机操作',
         )
         if (!answer) return ok({ output: '已取消' })
-        if (p.dev) args.push('--protected-dev')
         args.push('--execute', '--confirm', data.confirm)
         if (action === 'inspect') return this.runner.run(args)
         this.runner.output.show(true)

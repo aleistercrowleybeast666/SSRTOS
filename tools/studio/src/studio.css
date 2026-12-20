@@ -643,6 +643,31 @@ details p {
   background: var(--warn-bg);
   color: var(--warn);
 }
+.tag.failed {
+  color: var(--err);
+  background: var(--err-bg);
+}
+.scope-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-weight: 550;
+}
+[data-id='verification-checks'] td {
+  vertical-align: top;
+}
+[data-id='verification-checks'] td:not(:first-child) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 80px;
+}
+[data-id='verification-checks'] td:nth-child(3) {
+  font: 12px/1.5 var(--mono);
+}
+[data-id='verification-checks'] td:last-child {
+  width: 55%;
+  min-width: 160px;
+}
 #topbar .tag {
   margin-right: 7px;
 }

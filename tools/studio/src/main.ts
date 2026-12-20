@@ -1,4 +1,5 @@
-import { Json, Raw, Snapshot, cli, request, signal, cleanError } from './api'
+import { Json, Raw, Snapshot, cli, request, signal, cleanError, CliError } from './api'
+import { failedChecks, matchesImage, reviewStatus } from './checks'
 import {
   $,
   dirty,
@@ -8,7 +9,6 @@ import {
   Page,
   pageName,
   pages,
-  protectedMode,
   profile,
   showError,
   state as s,
@@ -145,7 +145,8 @@ async function navigate(page: Page) {
   s.page = page
   s.showNew = false
   render()
-  if (['analysis', 'verify'].includes(page) && !s.dirty && !s.report) await loadReport(true)
+  if (['analysis', 'verify'].includes(page) && !s.dirty && !s.report && !s.checkError)
+    await loadReport(true)
   if (page === 'build' && !s.doctor) await command('doctor')
 }
 function pickedPage(page: string): Page {
@@ -172,29 +173,48 @@ async function loadReport(silent = false, external?: Json) {
     reportReads.delete(pending)
   }
 }
+function applyReport(report: Json, external?: Json) {
+  if (
+    !report?.image ||
+    report.mode !== model().system.mode ||
+    report.project !== model().system.name ||
+    report.mcu !== model().hardware.mcu ||
+    report.simulation !== s.sim
+  )
+    throw new Error(tr('报告与当前工程或目标不匹配。请重新载入并检查。'))
+  // A report can change without changing the binary (e.g. a source comment).
+  // Only bind a fresh verify reply from the same operation and target.
+  const confirmed = external?.action === 'verify' ? external.result : null
+  if (confirmed && !matchesImage(confirmed, report))
+    throw new Error(tr('复核结果与当前映像不匹配。请重新读取工程并复核。'))
+  s.report = report
+  s.verified = confirmed
+  s.checkError = null
+  if (external?.action !== 'impact') s.impact = report.impact
+}
 async function readReport(silent: boolean, external?: Json) {
   const attempt = ++reading
-  const revision = s.revision,
+  const version = s.version,
     sim = s.sim,
     page = s.page
+  const current = () =>
+    attempt === reading && version === s.version && !s.dirty && sim === s.sim && s.page === page
   try {
     const r = await cli('report', { sim })
-    if (attempt === reading && revision === s.revision && !s.dirty && sim === s.sim && s.page === page) {
-      s.report = r
-      if (external?.action !== 'impact') s.impact = r.impact
-      const confirmed = external?.action === 'verify' ? external.result : s.verified
-      s.verified =
-        confirmed &&
-        confirmed.elf_sha256 === r.image.elf_sha256 &&
-        confirmed.bin_sha256 === r.image.bin_sha256
-          ? confirmed
-          : null
+    if (current() && (await cli<Snapshot>('editor')).revision !== s.revision)
+      throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
+    if (current()) {
+      applyReport(r, external)
       render()
     }
   } catch (e) {
-    if (attempt === reading && revision === s.revision && sim === s.sim && s.page === page) {
+    if (current()) {
       s.report = s.verified = null
       if (external?.action !== 'impact') s.impact = null
+      if (external?.action === 'verify') {
+        s.checkError = failedChecks(e instanceof CliError ? e.reply : undefined)
+        showError(e)
+      }
       render()
     }
     if (!silent) throw e
@@ -211,7 +231,7 @@ async function openProject() {
   s.graphScroll = { x: 0, y: 0 }
   s.logs = []
   s.sim = false
-  s.observation = s.last = s.report = s.verified = s.impact = null
+  s.observation = s.last = s.report = s.verified = s.impact = s.checkError = null
   s.terminal = ''
   s.notice = ''
   Object.assign(s.bench, {
@@ -319,6 +339,7 @@ async function command(name: string, options: Json = {}) {
     return
   }
   const timing = name.startsWith('realtime')
+  const artifact = ['build', 'test', 'verify', 'report', 'impact'].includes(name)
   const beforeSave =
     (timing ||
       ['build', 'test', 'generate', 'verify', 'scaffold', 'impact', 'report', 'port-check'].includes(
@@ -356,6 +377,7 @@ async function command(name: string, options: Json = {}) {
   )
     s.observation = null
   s.busy = label
+  s.toast = ''
   s.error = ''
   s.notice = ''
   s.diagnostic = null
@@ -363,6 +385,8 @@ async function command(name: string, options: Json = {}) {
   try {
     await Promise.allSettled(reportReads)
     if (beforeSave) await save()
+    if (artifact && (await cli<Snapshot>('editor')).revision !== s.revision)
+      throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
     if (name === 'pick' || name === 'new' || name === 'reload') {
       await switchProject(name)
     } else if (name === 'save') {
@@ -390,7 +414,7 @@ async function command(name: string, options: Json = {}) {
     } else if (name === 'bench') {
       s.terminal +=
         '\n> ss ' + options.action + (options.execute ? ' --execute' : '  ' + tr('[预演]')) + '\n'
-      const result = await request('bench', { ...options, dev: protectedMode() })
+      const result = await request('bench', options)
       if (options.action === 'inspect' && options.execute && result.inspection) {
         if (s.sim) s.report = s.impact = s.verified = null
         s.sim = false
@@ -411,7 +435,6 @@ async function command(name: string, options: Json = {}) {
         '\n'
       s.last = result
     } else {
-      const dev = protectedMode()
       const sim = s.sim && ['impact', 'verify', 'report'].includes(name)
       if (name === 'scaffold') {
         const plan = await cli('scaffold')
@@ -438,7 +461,9 @@ async function command(name: string, options: Json = {}) {
         if ((await cli<Snapshot>('editor')).revision !== revision)
           throw new Error(tr('磁盘配置已改动。重新载入后才能验证实时性。'))
       }
-      const result = await cli(name, { dev, sim, apply: name === 'scaffold' })
+      const result = await cli(name, { sim, apply: name === 'scaffold' })
+      if (artifact && (s.dirty || (await cli<Snapshot>('editor')).revision !== revision))
+        throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
       if (timing) {
         const current = await cli<Snapshot>('editor')
         if (s.dirty || current.revision !== revision || s.revision !== revision)
@@ -455,18 +480,18 @@ async function command(name: string, options: Json = {}) {
       if (name === 'validate') {
         info(tr('配置校验通过'))
       }
-      if (name === 'report') {
-        s.report = result
-        s.impact = result.impact
-      }
+      if (name === 'report') applyReport(result)
       if (name === 'impact') {
         s.impact = result
+        s.report = s.verified = s.checkError = null
+        await loadReport(true, { action: 'impact' })
         info(tr('影响分析完成'))
       }
       if (name === 'verify') {
-        s.verified = result
-        info(tr('固件和构建记录已复核'))
-        await loadReport(true)
+        s.verified = null
+        await loadReport(false, { action: name, result })
+        if (!s.verified) throw new Error(tr('复核结果与当前映像不匹配。请重新读取工程并复核。'))
+        info(tr('构建检查') + ' · ' + reviewStatus(result))
       }
       if (name === 'port-check') {
         info(tr('移植配置检查通过，实板仍待验证。'))
@@ -478,15 +503,15 @@ async function command(name: string, options: Json = {}) {
       }
       if (name === 'test' || name === 'build') {
         s.sim = name === 'test'
-        s.verified = null
+        s.verified = s.checkError = null
         if (result.simulation) log(result.simulation)
         log(result.elf)
         log(result.report)
+        await loadReport(false)
         info(`${label}${tr('完成 · Flash')} ${result.flash_programmed} B · RAM ${result.ram_reserved} B`)
-        await loadReport(true)
       }
       if (name === 'clean') {
-        s.report = s.impact = s.last = s.verified = s.realtime = null
+        s.report = s.impact = s.last = s.verified = s.realtime = s.checkError = null
         s.realtimeFailed = false
         info(tr('已清理生成目录。'))
       }
@@ -499,8 +524,9 @@ async function command(name: string, options: Json = {}) {
       s.realtimeFailed = true
     }
     if (name === 'bench') s.terminal += cleanError(e) + '\n'
-    if (name === 'report') {
-      s.report = s.impact = s.verified = null
+    if (artifact) {
+      s.report = s.last = s.impact = s.verified = null
+      s.checkError = failedChecks(e instanceof CliError ? e.reply : undefined)
     }
   } finally {
     s.busy = ''
@@ -634,7 +660,7 @@ function header() {
   })}
   <div class="breadcrumb" title="${esc(s.path)}"><b>${esc(model()?.system.name || title(s.path))}<em id="change-mark"></em></b></div>
   ${tools(
-    tag(protectedMode() ? tr('Protected · 开发版') : 'Standard', protectedMode() ? 'amber' : 'green'),
+    tag(model()?.system.mode ?? 'TOML'),
     btn(tr('保存'), () => command('save'), {
       icon: 'save',
       id: 'save',
@@ -642,7 +668,7 @@ function header() {
     }),
     btn(tr('校验'), () => command('validate'), { icon: 'check', id: 'validate' }),
     btn(
-      profile().simulation_only ? tr('运行仿真') : protectedMode() ? tr('构建开发版') : tr('构建'),
+      profile().simulation_only ? tr('运行仿真') : tr('构建'),
       () => command(profile().simulation_only ? 'test' : 'build'),
       {
         icon: 'run',
@@ -742,6 +768,10 @@ function render() {
     dirty: s.dirty,
     image: s.report?.image.elf_sha256,
     verified: s.verified?.elf_sha256,
+    checkStatus:
+      s.verified || s.report || s.checkError
+        ? reviewStatus(s.verified ?? s.report ?? s.checkError!)
+        : '',
     review: s.impact?.review,
     realtime: s.realtime?.theorems,
   })
@@ -790,7 +820,9 @@ async function start() {
       return
     }
     reading++
-    s.observation = s.report = s.impact = s.verified = null
+    s.toast = ''
+    s.observation = s.report = s.last = s.impact = s.verified = null
+    s.checkError = update.result ? null : failedChecks(update.failure)
     if (update.result) {
       s.sim = update.action === 'test'
       if (update.action === 'impact') s.impact = update.result
@@ -800,7 +832,8 @@ async function start() {
   })
   window.addEventListener('studio-changed', () => {
     reading++
-    s.observation = s.report = s.impact = s.verified = s.realtime = null
+    s.toast = ''
+    s.observation = s.last = s.report = s.impact = s.verified = s.realtime = s.checkError = null
     s.realtimeFailed = false
     s.notice = tr('磁盘文件已改动。请在配置源码中重新载入，避免覆盖外部修改。')
     render()

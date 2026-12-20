@@ -12,7 +12,7 @@ export const pages = () =>
     ['timing', 'time', tr('时间调度'), 'Timing'],
     ['services', 'service', tr('系统服务'), 'Services'],
     ['build', 'build', tr('构建'), 'Build'],
-    ['verify', 'shield', tr('安全验证'), 'Verification'],
+    ['verify', 'shield', tr('验证结果'), 'Verification'],
     ['analysis', 'bar', tr('资源分析'), 'Analysis'],
     ['debug', 'debug', tr('调试与串口'), 'Debug'],
     ['toml', 'file', tr('配置源码'), 'TOML'],
@@ -46,7 +46,6 @@ export const state = {
   driverManifest: 'driver.toml',
   driverGrant: false,
   driverPlan: null as Json | null,
-  dev: false,
   sim: false,
   showNew: false,
   report: null as Json | null,
@@ -58,6 +57,7 @@ export const state = {
   traceStep: 0,
   doctor: null as Json | null,
   verified: null as Json | null,
+  checkError: null as Json | null,
   logs: [] as string[],
   last: null as Json | null,
   ioc: null as Json | null,
@@ -116,10 +116,18 @@ export function dirty(text = false) {
   state.dirty = true
   state.checking = true
   state.notice = ''
+  state.toast = ''
   state.error = ''
   state.diagnostic = null
   state.realtimeFailed = false
-  state.observation = state.report = state.impact = state.realtime = state.verified = null
+  state.last =
+    state.checkError =
+    state.observation =
+    state.report =
+    state.impact =
+    state.realtime =
+    state.verified =
+      null
   state.status()
   state.schedule()
 }

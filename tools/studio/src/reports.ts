@@ -1,6 +1,7 @@
 import { tr } from './locale'
 import { Json, request } from './api'
 import { measurements } from './measurements'
+import { checkDetails, checkSummary, reviewStatus, scopeResults } from './checks'
 import {
   bytes,
   hex,
@@ -39,8 +40,6 @@ import { publication } from './inspection'
 const run = (name: string) => () => s.command(name)
 const runButton = (label: string, command: string, iconName: string, primary = false) =>
   btn(label, run(command), { icon: iconName, kind: primary ? 'primary' : '', id: command })
-const options = () =>
-  protectedMode() ? note(tr('使用 --protected-dev 开发镜像。正式 Protected 无法放行。'), 'warn') : ''
 export function compiler() {
   const cfg = model().system.build,
     p = protectedMode()
@@ -77,7 +76,6 @@ export function compiler() {
           ['python', 'Python'],
         ]
   return stack(
-    options(),
     panel(
       tr('构建工作区'),
       stack(
@@ -93,8 +91,12 @@ export function compiler() {
           : '',
         s.report
           ? row(
-              tag(s.report.status, 'green'),
-              tag(s.report.image.outcome),
+              tag(s.report.simulation ? tr('仿真镜像') : tr('目标镜像')),
+              checkSummary(s.verified ?? s.report),
+              btn(tr('逐项查看'), () => s.navigate('verify'), {
+                icon: 'next',
+                kind: 'quiet small',
+              }),
               tag(
                 bytes(s.report.image.flash.programmed_bytes) +
                   (esp
@@ -105,15 +107,19 @@ export function compiler() {
               ),
               tag(bytes(s.report.image.ram.loaded_or_reserved) + ' RAM'),
             )
-          : '',
+          : s.checkError
+            ? checkDetails(s.checkError)
+            : '',
       ),
-      tag(model().system.mode),
+      tools(tag(model().system.mode), c.experimental ? tag(tr('实验目标'), 'amber') : ''),
     ),
     `<div class="split equal">${panel(
       tr('编译选项'),
       stack(
         field(tr('优化等级'), cfg, 'opt', { choices: ['0', '1', '2', '3', 's', 'z'], disabled: p }),
-        toggle(tr('链接时优化'), cfg, 'lto', tr('跨单元优化受分区与恢复要求限制。'), { disabled: p }),
+        toggle(tr('链接时优化'), cfg, 'lto', tr('跨单元优化受分区与恢复要求限制。'), {
+          disabled: p,
+        }),
         toggle('Lean 4', cfg, 'lean', tr('检查抽象模型与本次配置的数值命题。'), {
           disabled: p || (c.experimental && !cfg.lean),
         }),
@@ -184,7 +190,7 @@ function reportPicker() {
     toggle(tr('仿真结果'), s, 'sim', '', {
       local: true,
       onChange: () => {
-        s.report = s.impact = s.verified = null
+        s.report = s.impact = s.verified = s.checkError = null
         setTimeout(run('report'), 0)
       },
     }),
@@ -222,6 +228,10 @@ function realtimePanel(firmware?: Json) {
               tag(rt.theorems + ' ' + tr('条定理')),
               tag(rt.matrix ? tr('含参考架构') : tr('当前工程')),
             ),
+            scopeResults([
+              [tr('实现对应'), rt.implementation_status],
+              [tr('硬件时间'), rt.hardware_time_status],
+            ]),
             table(
               [tr('模型'), tr('结果'), tr('已检查的条件')],
               [
@@ -332,7 +342,6 @@ export function verification() {
   const list = (items: string[]) => (items?.length ? items.map((v) => tag(v)).join(' ') : '—')
   const hash = (r?.image.bin_sha256 ?? '') as string
   return stack(
-    options(),
     panel(
       tr('证据核对'),
       stack(
@@ -340,15 +349,23 @@ export function verification() {
           runButton(tr('复核本次构建'), 'verify', 'shield', true),
           runButton(tr('分析变更'), 'impact', 'wire'),
         ),
-        v
+        v && reviewStatus(v) === 'PASS'
           ? note(
               `${v.image} ${tr('· 已复核')} ${v.files_checked} ${tr('个文件。')}${v.lean_theorems ? tr('Lean 已重新运行。') : ''}`,
               'good',
             )
-          : note(tr('复核会检查源文件、工具版本、编译记录及 ELF、BIN 和 HEX。需要已有构建结果。')),
+          : s.checkError
+            ? note(tr('最近一次操作未完成，已隐藏之前的构建结果。'), 'warn')
+            : note(tr('复核会检查源文件、工具版本、编译记录及 ELF、BIN 和 HEX。需要已有构建结果。')),
         r
-          ? `<div class="overview-stats three">${stat(tr('固件一致性'), r.image.outcome === 'IMAGE_CONSISTENT' ? tr('一致') : tr('待核对'), r.simulation ? tr('仿真镜像') : tr('目标镜像'))}${stat(tr('Lean 定理'), String(lean?.theorems ?? tr('未启用')), tr('含模型与配置'))}${stat(tr('实板证据'), tr('未验证'), tr('不具备认证结论'))}</div>`
+          ? row(
+              tag(r.mode),
+              tag(r.mcu),
+              tag(r.simulation ? tr('仿真镜像') : tr('目标镜像')),
+              tag(v ? 'ss verify' : 'ss report'),
+            )
           : '',
+        v || r || s.checkError ? checkDetails(v ?? r ?? s.checkError!) : '',
         hash ? `<div class="digest"><small>BIN SHA-256</small><code>${esc(hash)}</code></div>` : '',
       ),
       reportPicker(),
@@ -445,6 +462,13 @@ export function verification() {
       ? panel(
           tr('Lean 证明范围'),
           stack(
+            scopeResults([
+              [tr('实现对应'), lean.implementation_refinement_status],
+              [tr('机器码语义'), lean.binary_semantics_status],
+              [tr('硬件时间'), lean.hardware_time_status],
+              [tr('实际栈峰值'), lean.user_stack_usage_status],
+              [tr('整机可调度性'), lean.schedulability_status],
+            ]),
             table(
               [tr('配置约束'), tr('命题数量')],
               Object.entries(lean.facts).map(([name, n]) => [esc(name), esc(n)]),
@@ -454,7 +478,7 @@ export function verification() {
           ),
         )
       : '',
-    note(tr('模型定理不覆盖编译器、汇编、完整实现精化或硬件时序。此版本未取得第三方认证。'), 'warn'),
+    note(tr('Lean 结果只覆盖列出的模型命题与假设。应用和板级时序需单独验证。')),
   )
 }
 function meter(name: string, n: number, total: number, color: string) {
@@ -468,7 +492,11 @@ function memoryLayout(f: Json, r: Json) {
       [tr('Flash 格式'), tr('字节数'), tr('新增字节')],
       [
         [tr('HEX 有效数据'), count(f.programmed_bytes), '—'],
-        [tr('ELF 装载段'), count(f.elf_load_bytes), `+${count(f.segment_padding_bytes)} · ${tr('段内填充')}`],
+        [
+          tr('ELF 装载段'),
+          count(f.elf_load_bytes),
+          `+${count(f.segment_padding_bytes)} · ${tr('段内填充')}`,
+        ],
         [tr('BIN 文件'), count(f.raw_bin_bytes), `+${count(f.bin_gap_bytes)} · ${tr('段间空洞')}`],
       ],
     ),
@@ -720,10 +748,11 @@ export function analysis() {
                 (v: Json) =>
                   `<details><summary>${esc(v.entry)} ${tr('· 缺失的假设')}</summary><p>${esc(v.missing_or_unsupported.join(' · '))}</p></details>`,
               ),
-            note(
-              tr('仅检查给定假设下的离散时间约束。尚未证明 WCET、物理停止延迟和全系统可调度性。'),
-              'warn',
-            ),
+            scopeResults([
+              [tr('硬件时间'), t.hardware_bounds_status],
+              [tr('整机可调度性'), t.schedulability_status],
+            ]),
+            note(tr('仅按声明的时间假设检查供给。实际 WCET 和整机截止时间由项目集成方核验。')),
           ),
           tag(tr('单位 · tick')),
         )
@@ -818,7 +847,6 @@ export function debug() {
   const allowHalt = model().system.name !== 'bench_dma'
   if (!allowHalt || !dap) b.halt = false
   return stack(
-    options(),
     panel(
       tr('台架连接'),
       stack(

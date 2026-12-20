@@ -127,7 +127,6 @@ export type Packet = {
   id: number
   op: string
   action?: string
-  dev?: boolean
   sim?: boolean
   apply?: boolean
   execute?: boolean
@@ -138,6 +137,8 @@ export type Reply = {
   ok: boolean
   data?: any
   diagnostic?: Json
+  verification?: Json
+  error?: Json
   message?: string
   code?: string
   event?: string

@@ -13,7 +13,7 @@ const notes: Record<string, string> = {
   interface: '标准 ss_driver_ 接口去掉前缀后的名称。',
   requires: '需要的设备实例、操作、端点闭区间、独占要求和外设设置。',
   dependencies: '同一应用内的其他包名以及精确版本。',
-  mode: 'Standard 可独立启用保护，Protected 仅提供显式开发构建。',
+  mode: 'Standard 可按需选择功能。Protected 强制静态分区、MPU、预算、时间窗口及构建检查。模式不代表认证等级。',
   cpu_hz: 'CPU 频率，Hz。必须和目标启动时钟匹配。',
   ram_bytes: '可用连续 RAM 或应用 RAM 配额，单位为字节。',
   flash_bytes: 'Flash 区域容量，单位为字节。',

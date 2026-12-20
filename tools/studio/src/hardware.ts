@@ -196,7 +196,7 @@ export function hardware() {
           [tr('核心数'), c.cores],
           [tr('外部 IRQ'), c.irq_count],
           [tr('仿真平台'), c.simulation ?? tr('无')],
-          [tr('Protected 开发'), c.protected_dev ? tr('可生成未验证镜像') : tr('不支持')],
+          ['Protected', c.protected ? tr('可选择') : tr('不支持')],
         ]
           .map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(value)}</dd>`)
           .join('')}</dl>`,
@@ -540,7 +540,11 @@ export function pcb() {
       tr('外设实例'),
       tr('按设备核对复用。点击引脚可分配或释放。'),
       tools(
-        input(s, 'newDevice', { local: true, choices: ['', ...names], placeholder: tr('选择实例') }),
+        input(s, 'newDevice', {
+          local: true,
+          choices: ['', ...names],
+          placeholder: tr('选择实例'),
+        }),
         add(tr('添加实例'), addDevice),
       ),
     ),
@@ -587,13 +591,12 @@ export function pcb() {
 function defaults() {
   const sys = model().system
   const chip = profile()
-  if (!chip.protected_dev) {
-    info(tr('当前参考芯片没有 Protected 开发画像。'))
+  if (!chip.protected) {
+    info(tr('此目标缺少 Protected 所需的平台能力。'))
     return
   }
   update(() => {
     sys.mode = 'Protected'
-    s.dev = true
     Object.assign(sys.kernel, {
       mpu: true,
       recovery: true,
@@ -766,16 +769,15 @@ export function kernel() {
           () =>
             update(() => {
               sys.mode = 'Standard'
-              s.dev = false
             }),
           { kind: !p ? 'selected' : '', id: 'standard' },
-        )}${btn('Protected', defaults, { kind: p ? 'selected' : '', id: 'protected', disabled: !profile().protected_dev })}</div>`,
+        )}${btn('Protected', defaults, { kind: p ? 'selected' : '', id: 'protected', disabled: !profile().protected })}</div>`,
+        !profile().protected ? note(tr('此目标缺少 Protected 所需的平台能力。'), 'warn') : '',
         p
           ? note(
               tr(
-                '仅能生成 PROTECTED_DEV_UNVERIFIED。MPU、权限、恢复、固定窗口、O0、Lean 和影响分析为强制项。通用动态分配、LTO 和未审定库不可用。',
+                'Protected 强制启用 MPU、权限检查、故障恢复、固定窗口、静态资源、O0、Lean 和影响分析。构建后可逐项查看验证结果。',
               ),
-              'warn',
             )
           : experimental
             ? note(

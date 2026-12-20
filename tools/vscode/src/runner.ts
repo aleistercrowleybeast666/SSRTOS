@@ -4,7 +4,14 @@ import { existsSync, realpathSync } from 'node:fs'
 import * as path from 'node:path'
 
 export type Data = Record<string, any>
-export type Result = { ok: boolean; data?: any; code?: string; diagnostic?: Data; message?: string }
+export type Result = {
+  ok: boolean
+  data?: any
+  code?: string
+  diagnostic?: Data
+  message?: string
+  verification?: Data
+}
 export function requireTrust() {
   if (!vscode.workspace.isTrusted) throw new Error('当前工作区处于受限模式，SSRTOS 不会启动本地工具。')
 }
@@ -45,7 +52,11 @@ function settings() {
   return { cli, env, root }
 }
 export function fail(error: unknown): Result {
-  return { ok: false, code: 'SS820', message: error instanceof Error ? error.message : String(error) }
+  return {
+    ok: false,
+    code: 'SS820',
+    message: error instanceof Error ? error.message : String(error),
+  }
 }
 export class Runner implements vscode.Disposable {
   private active = new Set<ChildProcessWithoutNullStreams>()
@@ -184,8 +195,6 @@ export function toolArguments(action: string, project: string | undefined, optio
   }
   if (timing && action.includes('-matrix')) args.push('--matrix')
   if (timing && action.endsWith('-check')) args.push('--check')
-  if (options.dev === true && ['build', 'generate', 'test', 'verify'].includes(action))
-    args.push('--protected-dev')
   if (options.sim === true && ['analyze', 'impact', 'report', 'verify'].includes(action))
     args.push('--simulation')
   if (action === 'scaffold' && options.apply === true) args.push('--apply')

@@ -222,6 +222,9 @@ async function suite() {
   assert((await call('build')).image === 'IMAGE_CONSISTENT')
   const proof = await call('verify')
   assert(proof.image === 'IMAGE_CONSISTENT')
+  assert.equal(proof.mode, 'Standard')
+  assert.equal(proof.verification.status, 'PASS')
+  assert.equal(proof.verification.scopes.platform, 'UNKNOWN')
   await waitFor(
     () =>
       api
@@ -231,6 +234,7 @@ async function suite() {
             v.page === 'verify' &&
             v.ready &&
             v.verified === proof.elf_sha256 &&
+            v.checkStatus === proof.verification.status &&
             v.image === proof.elf_sha256,
         ),
     'matched verification and report in webview',
@@ -238,7 +242,9 @@ async function suite() {
   const timing = await call('realtime')
   assert.equal(timing.deadline_status, 'unknown')
   assert.equal(timing.latency.status, 'unknown')
-  assert(timing.theorems > 0 && !timing.hardware_time_proven)
+  assert(timing.theorems > 0)
+  assert.equal(timing.hardware_time_status, 'UNKNOWN')
+  assert.equal(timing.implementation_status, 'UNKNOWN')
   assert.deepEqual(await call('realtime-check'), timing)
   await waitFor(
     () => api.views().some((v) => v.page === 'verify' && v.ready && v.realtime === timing.theorems),

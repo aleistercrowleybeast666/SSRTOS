@@ -102,7 +102,7 @@ export function home() {
           document.getElementById('chosen-template')?.scrollIntoView({ block: 'nearest' })
         },
       )}>
-      <span>${icon(selected ? 'check' : glyph, 18)}${tag(item.mode, item.mode === 'Protected' ? 'amber' : '')}</span>
+      <span>${icon(selected ? 'check' : glyph, 18)}${tag(item.mode)}</span>
       <b>${esc(name)}</b><code>${esc(id)}</code>
       <small>${esc(item.mcu)} · ${esc(count(item.apps, '应用'))}</small>
     </button>`

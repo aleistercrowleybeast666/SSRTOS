@@ -1,6 +1,6 @@
 import * as vscode from 'vscode'
 import * as path from 'node:path'
-import { Data, fail, Runner, toolArguments, requireTrust } from './runner'
+import { Data, fail, Runner, toolArguments, requireTrust, Result } from './runner'
 import { Projects, requireSaved, fromFile } from './projects'
 import { registerLanguage, Checks } from './language'
 import { Editor } from './panel'
@@ -85,51 +85,54 @@ export function activate(ctx: vscode.ExtensionContext) {
       throw new Error('SSStudio 有未保存的草稿。请先在工作台保存或重载。')
     }
     const snapshot = await runner.data(['editor', dir])
-    const dev = snapshot.model?.system.mode === 'Protected'
-    if (dev && ['generate', 'test', 'verify', 'build'].includes(action)) {
-      const answer = await vscode.window.showWarningMessage(
-        '只能操作未验证的 Protected 开发镜像。',
-        { modal: true, detail: '此操作会向 ss 添加 --protected-dev，不产生正式验证或认证结论。' },
-        '使用开发构建',
-      )
-      if (!answer) return
-    }
-    const args = toolArguments(action, dir, { dev })
+    const args = toolArguments(action, dir, {})
     out.appendLine('ss ' + args.join(' '))
     const reply = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: 'SSRTOS · ' + action, cancellable: true },
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: 'SSRTOS · ' + action,
+        cancellable: true,
+      },
       async (_progress, token) => {
         const stop = token.onCancellationRequested(() => runner.cancel())
         try {
           return await runner.run(args)
+        } catch (error) {
+          return fail(error)
         } finally {
           stop.dispose()
         }
       },
     )
     checks.publish(dir, reply.diagnostic)
-    const reflect = (result?: Data) => {
+    const reflect = (result?: Data, failure?: Result) => {
       for (const editor of editors) {
-        if (editor.matches(dir)) editor.reflect(action, snapshot.revision, result)
+        if (editor.matches(dir)) editor.reflect(action, snapshot.revision, result, failure)
       }
     }
+    const updatesEvidence =
+      action.startsWith('realtime') ||
+      ['verify', 'report', 'build', 'test', 'impact', 'analyze'].includes(action)
     if (!reply.ok) {
-      if (action.startsWith('realtime') || ['verify', 'report', 'build', 'test'].includes(action))
-        reflect()
+      if (updatesEvidence) reflect(undefined, reply)
+      if (reply.verification) out.appendLine(JSON.stringify(reply.verification, null, 2))
       throw new Error(reply.message ?? 'SSRTOS 命令失败')
     }
     const data = reply.data
-    if (
-      action.startsWith('realtime') &&
-      (await runner.data(['editor', dir])).revision !== snapshot.revision
-    ) {
-      reflect()
-      throw new Error('验证期间配置有变化。请重新载入并检查。')
+    if (updatesEvidence) {
+      try {
+        if ((await runner.data(['editor', dir])).revision !== snapshot.revision)
+          throw new Error('验证期间配置有变化。请重新载入并检查。')
+      } catch (error) {
+        reflect(undefined, fail(error))
+        throw error
+      }
     }
     if (action === 'validate') out.appendLine('配置有效 · ' + data.system.name)
     else if (action !== 'report') out.appendLine(JSON.stringify(data, null, 2))
     if (action === 'report') {
-      const uri = vscode.Uri.file(path.join(dir, '.ss', dev ? 'protected-dev' : 'build', 'report.md'))
+      reflect(data)
+      const uri = vscode.Uri.file(path.join(dir, '.ss', 'build', 'report.md'))
       await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), {
         preview: true,
       })
@@ -146,7 +149,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (action !== 'generate') reflect(data)
       out.show(true)
       void vscode.window.showInformationMessage(
-        'SSRTOS · ' + (data.status || '生成完成') + ' · ' + (data.elf || data.output),
+        'SSRTOS · ' +
+          (data.mode || data.status || '生成完成') +
+          (action === 'generate' ? '' : ' · 构建检查 ' + (data.verification?.status ?? 'UNKNOWN')) +
+          ' · ' +
+          (data.elf || data.output),
       )
     } else {
       void vscode.window.showInformationMessage('SSRTOS · 配置有效')
@@ -199,5 +206,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       .catch((e) => out.appendLine(String(e)))
   }
   // Read-only discovery and view state for integrations. No execution API.
-  return { discover: () => projects.discover(), views: () => [...editors].map((e) => e.configuration) }
+  return {
+    discover: () => projects.discover(),
+    views: () => [...editors].map((e) => e.configuration),
+  }
 }

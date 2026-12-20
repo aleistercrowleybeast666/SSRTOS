@@ -192,7 +192,6 @@ namespace SSStudio
                 }
                 if (timing && action.Contains("-matrix")) args.Add("--matrix");
                 if (timing && action.EndsWith("-check", StringComparison.Ordinal)) args.Add("--check");
-                if (Flag(packet,"dev") && new[] {"test","build","verify","generate"}.Contains(action)) args.Add("--protected-dev");
                 if (Flag(packet,"sim") && new[] {"analyze","report","impact","verify"}.Contains(action)) args.Add("--simulation");
                 if (action == "scaffold" && Flag(packet,"apply")) args.Add("--apply");
                 return await cli.Run(args, action == "draft" || action == "save" ? data : null);
@@ -215,7 +214,6 @@ namespace SSStudio
                     args.Add("--execute");
                     args.Add("--confirm");
                     args.Add(confirmation);
-                    if (Flag(packet, "dev")) args.Add("--protected-dev");
                 }
                 string[] keys = action=="monitor" ? new[] {"port","baud","seconds","send"} :
                     action=="observe" ? new[] {"adapter","probe","seconds"} : new[] {"adapter","probe"};
