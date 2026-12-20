@@ -94,6 +94,26 @@ module.exports = async function appearance({ page, go, screenshot, screens, erro
       assert(await pane.evaluate((el) => el.open))
     }
     if (name === 'verify') {
+      const jobs = page.locator('[data-id=job-samples]')
+      assert(!(await jobs.evaluate((el) => el.open)))
+      await jobs.locator('summary').click()
+      const sample = await jobs.innerText()
+      for (const value of [
+        '70.250',
+        '96.563',
+        '78.438',
+        '107.250',
+        '25.125',
+        '30.422',
+        'Sample_Run',
+        'Adjust_Run',
+        'cannot establish WCET',
+      ])
+        assert(sample.includes(value), value)
+      await click('language')
+      assert((await jobs.innerText()).includes('实测最大值不能作为 WCET'))
+      await click('language')
+      assert(await jobs.evaluate((el) => el.open))
       await page.locator('[data-id=bench-samples] summary').click()
       await page.locator('[data-id=wcet-input] summary').click()
       const report = await page.locator('[data-id=bench-samples]').innerText()

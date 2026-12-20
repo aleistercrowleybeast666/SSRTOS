@@ -1,5 +1,6 @@
 import { tr } from './locale'
 import { benchSamples } from './benchmarks'
+import { jobSamples } from './job-samples'
 import { model } from './state'
 import { esc, note, stack, table, tag } from './widgets'
 
@@ -26,6 +27,36 @@ export function measurements() {
     ${stack(
       table([tr('应用 / 线程'), tr('声明 / tick'), tr('标称时长'), tr('相对截止期')], entries),
       note(tr('这里显示当前表单的执行时间假设。验证器按假设检查时限，无法从程序自动推导 WCET。')),
+    )}</details>
+    <details data-id="job-samples"><summary>${tr('双任务样例 · 实测耗时')}</summary>
+    ${stack(
+      note(
+        tr(
+          '独立的 500 Hz 样例，三板各测 32 轮。计时从首次分派至完成服务处理结束，包含采样开销，未包括此前的等待。实测最大值不能作为 WCET。',
+        ),
+        'warn',
+      ),
+      table(
+        [tr('芯片'), tr('线程'), tr('最大值 / µs'), tr('首次 / 后续最大周期'), tr('跨节拍 / 再分派')],
+        jobSamples.flatMap((b) =>
+          b.jobs.map((j) => [
+            esc(b.model) + `<small>${b.mhz} MHz</small>`,
+            esc(j.entry) + `<small>× ${j.n}</small>`,
+            `<b>${(j.maximum / b.mhz).toFixed(3)}</b>`,
+            `${j.first} / ${j.later}`,
+            `${j.crossed} / ${j.redispatched}`,
+          ]),
+        ),
+      ),
+      note(
+        tr(
+          '微秒数按标称主频换算。跨节拍和再次分派两列按任务次数统计。此样例的应用代码与指令路径分析使用的字节一致。',
+        ),
+      ),
+      table(
+        [tr('芯片'), tr('采样时间 UTC'), tr('应用摘要前缀')],
+        jobSamples.map((b) => [esc(b.model), esc(b.at), esc(b.app.slice(0, 16))]),
+      ),
     )}</details>
     <details data-id="bench-samples"><summary>${tr('实板基准 · 实测最大值')}</summary>
     ${stack(

@@ -952,6 +952,15 @@ export const en = {
   相对截止期: 'Relative deadline',
   '这里显示当前表单的执行时间假设。验证器按假设检查时限，无法从程序自动推导 WCET。':
     'These execution times are assumptions from the form. Deadlines are checked under those assumptions. The verifier does not derive WCET from code.',
+  '双任务样例 · 实测耗时': 'Two-task example · Measured times',
+  '独立的 500 Hz 样例，三板各测 32 轮。计时从首次分派至完成服务处理结束，包含采样开销，未包括此前的等待。实测最大值不能作为 WCET。':
+    'Separate 500 Hz example, 32 rounds per board. Timing runs from first dispatch through completion handling, including instrumentation and excluding earlier waits. Observed maxima cannot establish WCET.',
+  '最大值 / µs': 'Maximum / µs',
+  '首次 / 后续最大周期': 'Cycles, first / later max',
+  '跨节拍 / 再分派': 'Crossed tick / redispatched',
+  '微秒数按标称主频换算。跨节拍和再次分派两列按任务次数统计。此样例的应用代码与指令路径分析使用的字节一致。':
+    'Times assume nominal clock rates. The last column counts jobs crossing a tick and jobs dispatched more than once. Application bytes match those used for instruction path analysis.',
+  应用摘要前缀: 'App hash prefix',
   '实板基准 · 实测最大值': 'Hardware benchmarks · Observed maxima',
   '以下数据来自三个归档的基准镜像，与当前工程无关。每项采样 32 次。按标称主频换算微秒，未校准时钟。禁止将样本最大值当作 WCET。':
     'Three archived benchmark images, independent of the current project. Each metric has 32 samples. Conversion uses nominal clocks without calibration. Never use observed maxima as WCET.',
