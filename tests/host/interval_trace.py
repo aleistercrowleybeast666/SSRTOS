@@ -27,6 +27,9 @@ def synthetic(case, model):
     while len(rows) < it.COUNT:
         tid = 0
         for app, desc in enumerate(config["apps"]):
+            if case == "bench_lock_trace" and epoch == 2 and app == 0:
+                tid += len(desc["threads"])
+                continue
             occupied = 0
             for j, thread in enumerate(desc["threads"]):
                 if len(rows) == it.COUNT:
@@ -37,7 +40,7 @@ def synthetic(case, model):
                 occupied += dt
                 totals[app] += dt
                 cause = 2 if j == 0 else 1
-                if case == "bench_lock_trace" and tid == 2:
+                if case == "bench_lock_trace" and tid == 2 and epoch == 1:
                     cause = 4
                     header[18] += 1
                     header[19] = 110
@@ -64,11 +67,19 @@ def check(case, model):
     assert result["numerical_wcet"] is result["proven_stop_bound"] is None
     assert result["first_dispatch_period_error"]["maximum"] == 0
     if case == "bench_lock_trace":
-        assert result["fault_to_worker"]["count"] == 102
+        assert result["fault_to_worker"]["count"] == 1
         assert result["fault_to_peer"]["maximum"] < result["fault_to_worker"]["minimum"]
     else:
         assert result["fault_to_peer"] is None and not result["faults"]
     controls = 0
+    if case == "bench_lock_trace":
+        for i, kind in ((2, 4), (7, 1), (14, 4)):
+            bad = deepcopy(rows)
+            bad[i][1] = (bad[i][1] & 65535) | (kind << 16)
+            controls += reject(lambda: it.analyze(h, bad, case, model))
+        bad = deepcopy(rows)
+        bad[12][0] = 2 * 64 + 1
+        controls += reject(lambda: it.analyze(h, bad, case, model))
     for i in (0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 18, 22, 23):
         bad = h.copy()
         bad[i] = {11: 0, 18: h[i] + 8}.get(i, h[i] ^ 1)

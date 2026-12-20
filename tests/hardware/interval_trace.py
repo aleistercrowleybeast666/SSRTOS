@@ -119,6 +119,8 @@ def analyze(header, rows, case, model):
             epoch = period
             used = [0] * len(threads)
             group = [0] * len(apps)
+        if case == "bench_lock_trace" and app == 0:
+            require(period != 2, "worker ran during full stopped frame")
         started.setdefault((period, app), elapsed)
         dt = (end - start) & MASK
         ceiling = min(threads[tid][1]["budget_ticks"] * unit - used[tid],
@@ -144,14 +146,20 @@ def analyze(header, rows, case, model):
     to_peer, to_restart, period_error = [], [], []
     for n in range(epoch):
         for app in range(len(apps)):
+            if case == "bench_lock_trace" and n == 2 and app == 0:
+                continue
             require((n, app) in started, "missing application slot")
             if (n + 1, app) in started:
                 period_error.append(abs(started[n + 1, app] - started[n, app] - frame * unit))
-        if case == "bench_lock_trace":
-            require(n in faults and faults[n] < started[n, 1] < started[n, 2] < started[n + 1, 0],
-                    "missing isolation or restart witness")
-            to_peer.append(started[n, 1] - faults[n])
-            to_restart.append(started[n + 1, 0] - faults[n])
+    # stand/lock_recovery/stand_plan.h counts frames from 1, epochs from 0.
+    # Second frame UDF, third frame stopped, fourth frame restarted.
+    if case == "bench_lock_trace":
+        require(epoch >= 4 and set(faults) == {1} and (2, 0) not in started,
+                "expected exactly one owner fault and a whole stopped window")
+        require(faults[1] < started[1, 1] < started[1, 2] < started[2, 1] <
+                started[2, 2] < started[3, 0], "missing isolation or restart witness")
+        to_peer.append(started[1, 1] - faults[1])
+        to_restart.append(started[3, 0] - faults[1])
     # The last handler is still in flight at the freeze point.
     last_fault = int(rows[-1][1] >> 16 == 4)
     require(masks["fault"]["calls"] == len(faults) - last_fault, "fault count mismatch")
@@ -171,6 +179,9 @@ def replay(result, model, segments, system):
     base = dict(result, test=original)
     if source is lock_recovery:
         source.replay(base, model, segments)
+        fault_rows = [r for r in result["trace"]["rows"] if len(r) == 8 and (r[1] >> 16) & 255 == 4]
+        require(len(fault_rows) == 1 and fault_rows[0][0] == result["events"][0]["tick"],
+                "fault tick differs from independent supervisor")
     else:
         source.replay(base, model)
     trace = result["trace"]

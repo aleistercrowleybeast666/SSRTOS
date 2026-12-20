@@ -780,3 +780,7 @@ c402715 的 service_load、partition、jobs 共 9 次重新烧录、读回与原
 新入口 [bench.py](../tests/acceptance/bench.py) 每次指定一块板、一个案例、探针和新编号，默认离线。实际执行在受检查的 `target/bench-runs` 目录隔离输出，重试只读取原烧录回执对应的镜像。历史单次归档入口在整批首次烧录前检查同名目标。用法、脱敏字段与边界见 [BENCH_RUNS.md](BENCH_RUNS.md)。
 
 在 afc7946 独立树上，`python tests/host/bench_runs.py` 通过 10 组，尚未加入的 SSBT1 三场景组合为 N/A。把同一增量放到 3717e18 的临时源码快照后 11 组全部通过，含三板九种合成轨迹组合。原 `tests/host/bench.py` 离线核对 99 份夹具和 145 份旧记录，`tests/host/interval_trace.py` 的 216 个反例通过。该快照重放 27 个检查点文件，仍保留 156 条成功与 8 条失败。未使用探针、烧录或启动真实台架进程，新增运行入口的实板结果仍为 UNKNOWN。
+
+## R1-D11b · 使锁故障采样器严格匹配一次故障、整窗停止和随后重启
+
+初版新采样器依照合成用例要求每帧故障，F407 用原程序观察时在 missing isolation or restart witness 处报错。复核 stand_plan.h、worker.c、supervisor.c 发现该假设违反原试验流程。改查第 2 帧一次锁持有者异常、与监督应用记录时间一致、第 3 帧整窗停机、同伴及监督应用持续运行、第 4 帧重启，其他帧故障和提前复跑均拒绝。原功能、计费、固件、部署不变。保留首版检查失败，已烧入的镜像仅重读。9 组合成夹具和 228 个反例通过，尚不据此通过任何实板场景。
