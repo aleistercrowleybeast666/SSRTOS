@@ -18,6 +18,10 @@ const UART1: u32 = 0x4001_1000;
 const UART: u32 = 0x4000_4400;
 const DMA: u32 = 0x4002_0000;
 const STREAM: u32 = DMA + 0x10;
+// Memory increment, memory-to-peripheral, TCIE, TEIE and DMEIE. Byte-wide
+// single transfers, normal mode, direct FIFO configuration (FCR=0).
+const TX_CONTROL: u32 = (1 << 10) | (1 << 6) | (1 << 4) | (1 << 2) | (1 << 1);
+const TX_TERMINAL: u32 = (1 << 5) | (1 << 3) | (1 << 2);
 const MUX: u32 = 0x4002_0800;
 const TIM: u32 = 0x4001_0000;
 pub(super) const ADC3: u32 = 0x5802_6000;
@@ -315,24 +319,29 @@ impl<R: Registers> H743<'_, R> {
         io.write(STREAM + 8, UART + 0x28);
         io.write(STREAM + 12, source);
         io.write(STREAM + 20, 0);
-        let control = (1 << 10) | (1 << 6) | (1 << 4) | (1 << 2) | (1 << 1);
-        io.write(STREAM, control);
+        io.write(STREAM, TX_CONTROL);
         io.fence();
-        io.write(STREAM, control | 1);
+        io.write(STREAM, TX_CONTROL | 1);
         io.update(UART + 8, 0, 1 << 7);
         Ok(memory)
     }
     pub fn dma_irq(&mut self) -> Option<Ss> {
         let flags = self.io.read(DMA) & 0x3d;
-        if flags & 0x2d == 0 {
+        // RM0433 rev 6 §14.3.20. Direct-mode memory-to-peripheral
+        // requests can wait for the bus with FEIF set. FEIE is disabled.
+        // FEIF/HTIF alone cannot retire a lease. Require TCIF, NDTR=0,
+        // no TEIF/DMEIF and a read-back of the exact direct TX route.
+        if flags & TX_TERMINAL == 0 {
             return None;
         }
+        let complete = flags & TX_TERMINAL == (1 << 5)
+            && self.io.read(STREAM + 4) == 0
+            && self.io.read(STREAM) & !1 == TX_CONTROL
+            && self.io.read(STREAM + 20) & 0x87 == 0
+            && self.io.read(STREAM + 8) == UART + 0x28
+            && self.io.read(MUX) == 44;
         self.io.write(DMA + 8, flags);
-        Some(if flags & 0xd != 0 || self.io.read(STREAM + 4) != 0 {
-            Err(SsResult::Io)
-        } else {
-            Ok(())
-        })
+        Some(if complete { Ok(()) } else { Err(SsResult::Io) })
     }
     pub fn dma_stop(&mut self) -> Ss {
         Self::TX.stop(&mut self.io)
@@ -559,6 +568,55 @@ mod tests {
         assert_eq!(b.sd_command(0, 0), Ok(0));
         assert_eq!(b.io.map[&(SD + 12)], 1 << 12);
     }
+    #[test]
+    fn direct_tx_needs_a_clean_completion_even_when_feif_is_set() {
+        let mut b = H743 {
+            io: Model::default(),
+            devices: &[D],
+        };
+        b.io.w1c.insert(DMA + 8, DMA);
+        b.io.map.insert(STREAM, 0x456);
+        b.io.map.insert(STREAM + 8, UART + 0x28);
+        b.io.map.insert(STREAM + 20, 0x20);
+        b.io.map.insert(MUX, 44);
+        for flags in 0..64 {
+            for left in [0, 1] {
+                b.io.map.insert(DMA, flags | 0x400);
+                b.io.map.insert(STREAM + 4, left);
+                let wanted = if flags & 0x0c != 0 {
+                    Some(Err(SsResult::Io))
+                } else if flags & 0x20 == 0 {
+                    None
+                } else if left == 0 {
+                    Some(Ok(()))
+                } else {
+                    Some(Err(SsResult::Io))
+                };
+                assert_eq!(b.dma_irq(), wanted, "flags {flags:#04x} left {left}");
+                assert_ne!(b.io.map[&DMA] & 0x400, 0);
+            }
+        }
+        // H743 hardware witness: TCIF + HTIF + FEIF, zero NDTR. Check
+        // that the same combination cannot authorize a different mode.
+        b.io.map.insert(STREAM + 4, 0);
+        for (addr, mask) in [
+            (STREAM, 1 << 6),
+            (STREAM, 1 << 23),
+            (STREAM + 20, 4),
+            (STREAM + 20, 0x80),
+            (STREAM + 8, 4),
+            (MUX, 1),
+        ] {
+            let value = b.io.map[&addr];
+            b.io.map.insert(addr, value ^ mask);
+            b.io.map.insert(DMA, 0x31);
+            assert_eq!(b.dma_irq(), Some(Err(SsResult::Io)));
+            b.io.map.insert(addr, value);
+        }
+        b.io.map.insert(DMA, 0x31);
+        assert_eq!(b.dma_irq(), Some(Ok(())));
+    }
+
     #[test]
     fn dma_cache_clean_before_enable_and_no_tcm() {
         let mut b = H743 {

@@ -708,3 +708,7 @@ tests/acceptance/checkpoints/C2.json 对应 7327e28 的五类夹具，各三板�
 ## R1-D3 · 复核 MPU 预检后的内核隔离及硬件预算计费
 
 B4.json 对应 2e30a8a。三板 × 配额、越界、超限、权限和结构化消息 5 组，15 组全部通过 ELF 读回和状态重放。1536 次区间按线程及应用重算，统计口径和反例见 docs/TIME_PROTECTION.md。移植静态检查主树 d5f1073 25 行检查结束，F103 Protected N/A，适用项通过。tests/host/port_static.py --rust --cross 识别 37 项故意错误、缺依赖 UNKNOWN 与 F103 限制，最终源码指纹另收录。
+
+## R1-D4 · 按 H743 直接发送模式分辨 DMA 欠载与真实失败
+
+同一失败 ELF 复现 H743 的 0x82010014。硬件断点显示 TCIF+HTIF+FEIF，NDTR 归零，直接发送模式，未见 TEIF/DMEIF。原判定将 FEIF 直接当成 SS_IO。修复后必须同时满足完整传输、零剩余、模式和目的路由一致。64 项平台、27 项驱动及严格 Clippy 通过。记录、条件和手册依据见 docs/DRIVER_TIMING.md；新固件实测单独记录。

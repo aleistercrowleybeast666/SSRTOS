@@ -1,0 +1,65 @@
+{
+  "diagnostic": {
+    "core": {
+      "flags": "00000031",
+      "icsr": "0000081b",
+      "pc": "08007d1e",
+      "r0": "00000031",
+      "sp": "24077f70"
+    },
+    "elf": "ac7882a79dba9ac15f666c721f2cd8005e970931d08583991dc20dbdd0a828d3",
+    "registers": {
+      "4000441c": "006200e2",
+      "40020010": "00000456",
+      "40020014": "00000000",
+      "40020024": "00000020",
+      "e000ed28": "00000000"
+    },
+    "utc": "2026-12-20T17:22:50.969390+00:00"
+  },
+  "program": {
+    "artifact": "PASS",
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "config": "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+    "cpuid": "411fc271",
+    "elf": "ac7882a79dba9ac15f666c721f2cd8005e970931d08583991dc20dbdd0a828d3",
+    "flash_kib_observed": 2048,
+    "idcode": "20036450",
+    "lean_theorems": 137,
+    "mode": "Protected",
+    "model": "STM32H743ZIT6",
+    "observed_utc": "2026-12-20T17:21:59Z",
+    "rdp": "aa",
+    "segments": [
+      [
+        "0x8000000",
+        105370
+      ],
+      [
+        "0x8019ba0",
+        1072
+      ],
+      [
+        "0x801c000",
+        1668
+      ],
+      [
+        "0x801e000",
+        1324
+      ]
+    ],
+    "status": "PROTECTED",
+    "verified": true,
+    "write_protection": false
+  },
+  "revision": "653ff12",
+  "scope": "Hardware breakpoint after W1C at the SS_IO branch on the same failing H743 ELF. No timing results. Raw DMA_LISR masked in r0 and saved on MSP+20. Breakpoint removed and reset run.",
+  "steps": [
+    "locate H743::dma_irq at 0x08007ca8 in this ELF only",
+    "0x08007cbc and.w r1, r0, #61",
+    "0x08007cc0 str r1, [sp,#20]",
+    "0x08007cf4 ldr r0, [sp,#20]",
+    "0x08007cf6 tst.w r0,#13",
+    "0x08007d1e mvn.w r0,#19"
+  ]
+}
