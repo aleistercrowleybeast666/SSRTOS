@@ -40,7 +40,7 @@ fn reach(phase: Phase) -> Life {
         Phase::Stopping => life.begin(Action::Stop, clear).unwrap(),
         Phase::Stopped | Phase::Starting => {
             life.begin(Action::Stop, clear).unwrap();
-            life.cleaned(false).unwrap();
+            life.cleaned(false, clear).unwrap();
             if phase == Phase::Starting {
                 life.begin(Action::Start, clear).unwrap();
             }

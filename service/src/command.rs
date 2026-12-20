@@ -111,8 +111,11 @@ impl Mailbox {
         self.call = None;
         Ok(response)
     }
+    pub fn pending(&self, owner: u8, console: bool) -> bool {
+        self.call.is_some_and(|c| console || c.owner == owner)
+    }
     pub fn reset(&mut self, owner: u8, console: bool) {
-        if console || self.call.is_some_and(|c| c.owner == owner) {
+        if self.pending(owner, console) {
             self.call = None;
         }
     }
@@ -133,7 +136,11 @@ mod tests {
         assert_eq!(box1.take(1).unwrap().ticket, old);
         assert_eq!(box1.reply(2, old, res), Err(SsResult::Denied));
         assert_eq!(box1.collect(old), Err(SsResult::WouldBlock));
+        assert!(box1.pending(1, false));
+        assert!(!box1.pending(2, false));
+        assert!(box1.pending(2, true));
         box1.reset(1, false);
+        assert!(!box1.pending(1, false));
         let new = box1.submit(1, 4, 3, 1, 5).unwrap();
         assert_ne!(new, old);
         assert_eq!(box1.reply(1, old, res), Err(SsResult::Stale));

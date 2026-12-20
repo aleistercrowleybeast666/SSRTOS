@@ -214,77 +214,134 @@ impl Runtime {
         schedule();
         Ok(())
     }
-    /// Runs only on the kernel stack, never inside an application callback.
+    /// Runs on the kernel stack with maskable interrupts disabled through
+    /// cancellation, the final sample and image restoration. A failed step
+    /// propagates to the kernel stop path before this app can be scheduled.
     #[cfg(ss_lifecycle)]
     pub(super) fn finish_control(&mut self) -> Ss {
         let Some((app, action)) = self.apps.pending.take() else {
             return Ok(());
         };
         let index = app as usize;
-        self.apps.life[index].begin(action, Hazards::default())?;
+        if action == Action::Start {
+            let hazards = self.recovery_hazards(app);
+            self.apps.life[index].begin(action, hazards)?;
+        } else {
+            self.apps.life[index].begin_managed(action)?;
+        }
         if matches!(action, Action::Stop | Action::Restart) {
-            #[cfg(any(ss_dma, ss_sd_read))]
-            self.cancel_transfers(app, None)?;
-            for (i, t) in THREADS.iter().enumerate() {
-                if t.app != app {
-                    continue;
-                }
-                let id = i as u8;
-                if self.core.thread(id)?.state() != ss_kernel::State::Dormant {
-                    #[cfg(ss_mutex)]
-                    self.ipc.abandon(&mut self.core, id)?;
-                    #[cfg(ss_time)]
-                    self.time.schedule.deactivate(i)?;
-                    self.core.remove(id)?;
-                }
-                if t.notify != NONE {
-                    self.notes[t.notify as usize] = Notification::new();
-                }
-                self.saved[i].pending = 0;
-            }
-            #[cfg(ss_ports)]
-            {
-                let invalid = self.apps.ports.reset_app(app);
-                self.wake_ports(invalid, Wake::Cancelled)?;
-            }
-            #[cfg(ss_ipc)]
-            self.ipc.reset(app)?;
-            #[cfg(ss_dynamic)]
-            self.dynamic.reset(app);
-            #[cfg(ss_service)]
-            self.services.reset(app);
-            self.apps.life[index].cleaned(action == Action::Restart)?;
+            self.stop_resources(app)?;
+            let hazards = self.recovery_hazards(app);
+            self.apps.life[index].cleaned(action == Action::Restart, hazards)?;
         }
         if self.apps.life[index].phase() == Phase::Starting {
-            #[cfg(ss_mpu)]
-            unsafe {
-                core::ptr::write_bytes(
-                    REGIONS[index].data.base as *mut u8,
-                    0,
-                    REGIONS[index].data.size as usize,
-                );
-            }
-            MEMORY[index].restore();
-            for (i, t) in THREADS.iter().enumerate() {
-                if t.app != app {
-                    continue;
-                }
-                let base = self.saved[i].low;
-                self.saved[i].init(base, t.stack_bytes, t.entry);
-                #[cfg(ss_mpu)]
-                write(self.saved[i].sp + 14 * 4, REGIONS[index].code.base + 49);
-                #[cfg(ss_dynamic)]
-                if i >= STATIC_COUNT {
-                    continue;
-                }
-                #[cfg(ss_time)]
-                self.time.schedule.activate(i)?;
-                self.core.start(i as u8, app, t.priority, t.threshold)?;
-            }
-            self.apps.life[index].initialized()?;
-            #[cfg(ss_watchdog)]
-            self.services.initialized(index);
+            self.initialize_application(app)?;
         }
+        Ok(())
+    }
+
+    #[cfg(ss_lifecycle)]
+    fn recovery_hazards(&self, _app: u8) -> Hazards {
+        #[cfg(ss_ports)]
+        let ports = self.apps.ports.pending(_app);
+        #[cfg(not(ss_ports))]
+        let ports = false;
+        #[cfg(any(ss_commands, ss_work))]
+        let services = self.services.pending(_app);
+        #[cfg(not(any(ss_commands, ss_work)))]
+        let services = false;
+        Hazards {
+            #[cfg(ss_dma)]
+            dma_active: self.dma_pending(_app, None),
+            #[cfg(not(ss_dma))]
+            dma_active: false,
+            #[cfg(any(ss_dma, ss_sd_read))]
+            transaction_open: self.transfers_pending(_app, None),
+            #[cfg(not(any(ss_dma, ss_sd_read)))]
+            transaction_open: false,
+            shared_commit: ports || services,
+            #[cfg(ss_mutex)]
+            foreign_lock: THREADS
+                .iter()
+                .enumerate()
+                .any(|(i, t)| t.app == _app && self.ipc.held(i as u8)),
+            #[cfg(not(ss_mutex))]
+            foreign_lock: false,
+        }
+    }
+
+    #[cfg(ss_lifecycle)]
+    fn stop_resources(&mut self, app: u8) -> Ss {
+        #[cfg(any(ss_dma, ss_sd_read))]
+        self.cancel_transfers(app, None)?;
+        self.remove_threads(app)?;
+        #[cfg(ss_ports)]
+        {
+            let invalid = self.apps.ports.reset_app(app);
+            self.wake_ports(invalid, Wake::Cancelled)?;
+        }
+        #[cfg(ss_ipc)]
+        self.ipc.reset(app)?;
+        #[cfg(ss_dynamic)]
+        self.dynamic.reset(app);
+        #[cfg(ss_service)]
+        self.services.reset(app);
+        Ok(())
+    }
+
+    #[cfg(ss_lifecycle)]
+    fn remove_threads(&mut self, app: u8) -> Ss {
+        for (i, t) in THREADS.iter().enumerate() {
+            if t.app != app {
+                continue;
+            }
+            let id = i as u8;
+            if self.core.thread(id)?.state() != ss_kernel::State::Dormant {
+                #[cfg(ss_mutex)]
+                self.ipc.abandon(&mut self.core, id)?;
+                #[cfg(ss_time)]
+                self.time.schedule.deactivate(i)?;
+                self.core.remove(id)?;
+            }
+            if t.notify != NONE {
+                self.notes[t.notify as usize] = Notification::new();
+            }
+            self.saved[i].pending = 0;
+        }
+        Ok(())
+    }
+
+    #[cfg(ss_lifecycle)]
+    fn initialize_application(&mut self, app: u8) -> Ss {
+        let index = app as usize;
+        #[cfg(ss_mpu)]
+        unsafe {
+            core::ptr::write_bytes(
+                REGIONS[index].data.base as *mut u8,
+                0,
+                REGIONS[index].data.size as usize,
+            );
+        }
+        MEMORY[index].restore();
+        for (i, t) in THREADS.iter().enumerate() {
+            if t.app != app {
+                continue;
+            }
+            let base = self.saved[i].low;
+            self.saved[i].init(base, t.stack_bytes, t.entry);
+            #[cfg(ss_mpu)]
+            write(self.saved[i].sp + 14 * 4, REGIONS[index].code.base + 49);
+            #[cfg(ss_dynamic)]
+            if i >= STATIC_COUNT {
+                continue;
+            }
+            #[cfg(ss_time)]
+            self.time.schedule.activate(i)?;
+            self.core.start(i as u8, app, t.priority, t.threshold)?;
+        }
+        self.apps.life[index].initialized()?;
+        #[cfg(ss_watchdog)]
+        self.services.initialized(index);
         Ok(())
     }
 }

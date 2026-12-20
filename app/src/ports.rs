@@ -297,6 +297,12 @@ impl<const C: usize, const W: usize> Fabric<C, W> {
     }
     /// Invalidates both pending inputs and published outputs, including RPCs.
     /// The returned mask indexes affected connections for waiter cancellation.
+    /// Dispatched and replied calls can outlive the request queue entry.
+    pub fn pending(&self, app: u8) -> bool {
+        self.routes.iter().zip(&self.state).any(|(r, s)| {
+            (r.writer == app || r.reader == app) && (s.len != 0 || s.call != Call::Idle)
+        })
+    }
     pub fn reset_app(&mut self, app: u8) -> u32 {
         let mut mask = 0;
         for (i, r) in self.routes.iter().enumerate() {

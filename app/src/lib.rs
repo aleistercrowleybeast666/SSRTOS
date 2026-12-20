@@ -77,10 +77,29 @@ impl Life {
         if !self.permits(action) {
             return Err(SsResult::State);
         }
+        self.require_isolation(hazards)?;
+        self.transition(action)
+    }
+
+    /// Serialized supervisor entry. Pause/resume retain all resources.
+    /// Stop/restart only withdraw eligibility here. Starting from Stopped
+    /// always needs a fresh sample via begin().
+    pub fn begin_managed(&mut self, action: Action) -> Ss {
+        if action == Action::Start || !self.permits(action) {
+            return Err(SsResult::State);
+        }
+        self.transition(action)
+    }
+
+    fn require_isolation(&mut self, hazards: Hazards) -> Ss {
         if !hazards.isolated() {
             self.phase = Phase::Faulted;
             return Err(SsResult::Busy);
         }
+        Ok(())
+    }
+
+    fn transition(&mut self, action: Action) -> Ss {
         self.phase = match action {
             Action::Start => Phase::Starting,
             Action::Stop | Action::Restart => Phase::Stopping,
@@ -89,10 +108,12 @@ impl Life {
         };
         Ok(())
     }
-    pub fn cleaned(&mut self, restart: bool) -> Ss {
+    /// Must be sampled after cancellation and before image/stack reuse.
+    pub fn cleaned(&mut self, restart: bool, hazards: Hazards) -> Ss {
         if self.phase != Phase::Stopping {
             return Err(SsResult::State);
         }
+        self.require_isolation(hazards)?;
         self.phase = if restart {
             Phase::Starting
         } else {

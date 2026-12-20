@@ -41,6 +41,9 @@ impl<const N: usize> WorkQueue<N> {
             cursor: 0,
         }
     }
+    pub fn pending(&self) -> bool {
+        self.jobs.iter().any(Option::is_some)
+    }
     pub fn schedule(&mut self, now: u64, key: u32, delay: u32, period: u32, filter: u32) -> Ss {
         if period > MAX_INTERVAL
             || delay > MAX_INTERVAL
@@ -141,6 +144,15 @@ impl<const N: usize> WorkQueue<N> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn recovery_requires_no_delayed_jobs() {
+        let mut q = WorkQueue::<1>::new();
+        assert!(!q.pending());
+        q.schedule(0, 1, 10, 0, 0).unwrap();
+        assert!(q.pending());
+        q.cancel(1).unwrap();
+        assert!(!q.pending());
+    }
     #[test]
     fn coalesce_periods_signals_and_honor_quota() {
         let mut q = WorkQueue::<3>::new();

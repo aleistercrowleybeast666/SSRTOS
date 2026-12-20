@@ -94,7 +94,7 @@ impl Objects {
             blocks: ss_comm::BlockLedger::new(),
         }
     }
-    #[cfg(all(ss_time, ss_mutex))]
+    #[cfg(all(ss_mutex, any(ss_time, ss_lifecycle)))]
     pub(super) fn held(&self, id: u8) -> bool {
         self.locks.held(id)
     }

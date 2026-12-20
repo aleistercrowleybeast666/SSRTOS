@@ -70,6 +70,26 @@ fn staging_requires_a_grant_idle_hardware_and_an_available_slot() {
 }
 
 #[test]
+fn unauthorized_submit_cannot_observe_channel_occupancy() {
+    let (mut tx, mut manager, active) = started();
+    let peer = Send {
+        owner: 2,
+        thread: 1,
+        ..SEND
+    };
+    for occupied in [true, false] {
+        assert_eq!(
+            tx.submit(&mut manager, &GRANTS, peer, 0, || panic!(), || panic!()),
+            Err(SsResult::Denied)
+        );
+        if occupied {
+            assert_eq!(tx.active(), Some(active));
+            tx.cancel(&mut manager, 0, None, || Ok(()), |_| {}).unwrap();
+        }
+    }
+}
+
+#[test]
 fn failed_start_confirms_release_or_leaves_the_device_quarantined() {
     for fault in [SsResult::Busy, SsResult::Io, SsResult::Fault] {
         for stopped in [false, true] {

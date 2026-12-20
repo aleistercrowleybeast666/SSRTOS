@@ -43,16 +43,23 @@ const SD_HOST: ss_stm32::sd::Host = ss_stm32::sd::Host::F407;
 #[cfg(all(ss_sd_read, ss_h743))]
 const SD_HOST: ss_stm32::sd::Host = ss_stm32::sd::Host::H743;
 
+#[cfg(all(ss_dma, ss_h743))]
+type DmaLease = ss_arm::cache::Transfer;
+#[cfg(all(ss_dma, not(ss_h743)))]
+type DmaLease = ();
+
+#[cfg(ss_dma)]
+fn release_lease(_lease: DmaLease) {
+    #[cfg(ss_h743)]
+    _lease.complete(&mut Io);
+}
+
 pub(super) struct Devices {
     #[cfg(ss_sd_read)]
     sd: ss_driver::sector::Service<ss_stm32::sd::Port<Io>, THREAD_COUNT>,
     pub(super) manager: Manager<DEVICE_COUNT>,
     #[cfg(ss_dma)]
-    active: Option<ss_driver::Transaction>,
-    #[cfg(all(ss_dma, ss_h743))]
-    cache_lease: Option<ss_arm::cache::Transfer>,
-    #[cfg(ss_dma)]
-    completion: [Option<(ss_driver::Transaction, SsResult)>; THREAD_COUNT],
+    tx: ss_driver::dma::Transmitter<DmaLease, THREAD_COUNT>,
 }
 impl Devices {
     pub(super) const fn new() -> Self {
@@ -61,11 +68,7 @@ impl Devices {
             #[cfg(ss_sd_read)]
             sd: ss_driver::sector::Service::new(ss_stm32::sd::Port::new(SD_HOST, Io), SD_TICK_HZ),
             #[cfg(ss_dma)]
-            active: None,
-            #[cfg(all(ss_dma, ss_h743))]
-            cache_lease: None,
-            #[cfg(ss_dma)]
-            completion: [None; THREAD_COUNT],
+            tx: ss_driver::dma::Transmitter::new(),
         }
     }
 }
@@ -88,7 +91,9 @@ impl Runtime {
                 }
                 _ => return Err(SsResult::Invalid),
             };
-            self.driver.manager.check_timer(&GRANTS, caller, device, command)?;
+            self.driver
+                .manager
+                .check_timer(&GRANTS, caller, device, command)?;
             let result = backend().timer_command(device, command)?;
             if op == 125 {
                 write(c as usize, result);
@@ -120,27 +125,7 @@ impl Runtime {
             #[cfg(ss_dma)]
             96 => return self.transmit(frame, device, b as usize, c, d),
             #[cfg(ss_dma)]
-            97 => {
-                let Some((token, status)) = self.driver.completion[self.actual] else {
-                    return if self
-                        .driver
-                        .active
-                        .is_some_and(|t| t.thread == self.actual as u8 && t.device == device)
-                    {
-                        Err(SsResult::Busy)
-                    } else {
-                        Err(SsResult::Empty)
-                    };
-                };
-                if token.owner != caller
-                    || token.thread != self.actual as u8
-                    || token.device != device
-                {
-                    return Err(SsResult::Denied);
-                }
-                self.driver.completion[self.actual] = None;
-                return Ok(status as u32);
-            }
+            97 => return Ok(self.driver.tx.take(caller, self.actual as u8, device)? as u32),
             #[cfg(ss_fdcan)]
             98 | 99 => return self.fdcan_call(op, device, b, c as usize, d),
             _ => return Err(SsResult::Invalid),
@@ -167,12 +152,34 @@ impl Runtime {
 
 #[cfg(any(ss_dma, ss_sd_read))]
 impl Runtime {
+    pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
+        let id = u16::from(owner);
+        #[cfg(ss_sd_read)]
+        if self.driver.sd.pending(id, thread) {
+            return true;
+        }
+        self.driver.manager.busy(id, thread)
+    }
+
     pub(super) fn cancel_transfers(&mut self, owner: u8, thread: Option<u8>) -> Ss {
         #[cfg(ss_sd_read)]
-        self.driver.sd.cancel(&mut self.driver.manager, u16::from(owner), thread)?;
+        self.driver
+            .sd
+            .cancel(&mut self.driver.manager, u16::from(owner), thread)?;
         #[cfg(ss_dma)]
-        self.cancel_dma(owner, thread)?;
-        if self.driver.manager.busy(u16::from(owner), thread) {
+        {
+            self.driver.tx.cancel(
+                &mut self.driver.manager,
+                u16::from(owner),
+                thread,
+                || backend().dma_stop(),
+                release_lease,
+            )?;
+            if self.dma_pending(owner, thread) {
+                return Err(SsResult::Busy);
+            }
+        }
+        if self.transfers_pending(owner, thread) {
             return Err(SsResult::Busy);
         }
         Ok(())
@@ -182,7 +189,9 @@ impl Runtime {
 #[cfg(ss_sd_read)]
 impl Runtime {
     pub(super) fn sd_tick(&mut self) {
-        self.driver.sd.tick(&mut self.driver.manager, self.core.now());
+        self.driver
+            .sd
+            .tick(&mut self.driver.manager, self.core.now());
     }
 
     fn sd_read(&mut self, frame: usize, device: u16, lba: u32, ptr: usize) -> Ss<u32> {
@@ -201,14 +210,20 @@ impl Runtime {
             device,
             lba,
         };
-        self.driver.sd.read(&mut self.driver.manager, &GRANTS, read, self.core.now(), |block| {
-            // SAFETY: the entire live output range is above the exception
-            // frame in this thread's stack. The service owns disjoint kernel
-            // storage and invokes this closure synchronously on success only.
-            unsafe {
-                core::ptr::copy_nonoverlapping(block.as_ptr(), ptr as *mut u8, block.len());
-            }
-        })?;
+        self.driver.sd.read(
+            &mut self.driver.manager,
+            &GRANTS,
+            read,
+            self.core.now(),
+            |block| {
+                // SAFETY: the entire live output range is above the exception
+                // frame in this thread's stack. The service owns disjoint kernel
+                // storage and invokes this closure synchronously on success only.
+                unsafe {
+                    core::ptr::copy_nonoverlapping(block.as_ptr(), ptr as *mut u8, block.len());
+                }
+            },
+        )?;
         Ok(0)
     }
 }
@@ -290,54 +305,46 @@ impl Runtime {
         if !dev.dma || !dev.enabled || dev.kind != Kind::Usart2 {
             return Err(SsResult::Unsupported);
         }
-        if self.driver.active.is_some() || self.driver.completion[id].is_some() {
-            return Err(SsResult::Busy);
-        }
-        let request = Request {
+        let send = ss_driver::dma::Send {
+            owner: u16::from(app),
             device,
-            op: Operation::UartDma,
-            endpoint: 0,
-            value: len,
-        };
-        let token = self.driver.manager.begin(
-            &GRANTS,
-            app as u16,
-            id as u8,
-            request,
-            self.core.now(),
+            thread: id as u8,
+            bytes: len,
             timeout,
+        };
+        self.driver.tx.submit(
+            &mut self.driver.manager,
+            &GRANTS,
+            send,
+            self.core.now(),
+            || backend().dma_idle(),
+            || {
+                // This closure runs synchronously, after both the device
+                // ticket and the hardware idle check. No PSP pointer escapes.
+                let staging = DMA_BUFFER.0.get().cast::<u8>();
+                unsafe { core::ptr::copy_nonoverlapping(ptr as *const u8, staging, len as usize) };
+                backend().dma_start(staging as u32, len)
+            },
         )?;
-        // After the copy no caller pointer survives. DMA sees only the trusted
-        // buffer in main SRAM, never a PSP or application-owned DMA descriptor.
-        let staging = DMA_BUFFER.0.get().cast::<u8>();
-        unsafe {
-            core::ptr::copy_nonoverlapping(ptr as *const u8, staging, len as usize);
-        }
-        match backend().dma_start(staging as u32, len) {
-            #[cfg(ss_h743)]
-            Ok(lease) => self.driver.cache_lease = Some(lease),
-            #[cfg(not(ss_h743))]
-            Ok(()) => (),
-            Err(e) => {
-                self.driver.manager.finish(token, e != SsResult::Busy)?;
-                return Err(e);
-            }
-        }
-        self.driver.active = Some(token);
         Ok(0)
     }
-    fn finish_dma(&mut self, status: SsResult) -> Ss {
-        let token = self.driver.active.ok_or(SsResult::State)?;
-        let idle = backend().dma_stop().is_ok();
-        self.driver.manager.finish(token, idle)?;
-        #[cfg(ss_h743)]
+
+    pub(super) fn dma_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         self.driver
-            .cache_lease
-            .take()
-            .ok_or(SsResult::State)?
-            .complete(&mut Io);
-        self.driver.active = None;
-        self.driver.completion[token.thread as usize] = Some((token, status));
+            .tx
+            .pending(&self.driver.manager, u16::from(owner), thread, || {
+                backend().dma_idle()
+            })
+    }
+
+    fn finish_dma(&mut self, token: ss_driver::Transaction, status: SsResult) -> Ss {
+        self.driver.tx.complete(
+            &mut self.driver.manager,
+            token,
+            status,
+            || backend().dma_stop(),
+            release_lease,
+        )?;
         if let Ok(slot) = self.note(token.thread as usize) {
             self.notes[slot].send(&mut self.core, token.thread, 1 << 31)?;
             schedule();
@@ -345,27 +352,13 @@ impl Runtime {
         Ok(())
     }
     pub(super) fn dma_tick(&mut self) {
-        if let Some(t) = self.driver.active {
+        if let Some(t) = self.driver.tx.active() {
             if self.driver.manager.expired(t, self.core.now()) == Ok(true)
-                && self.finish_dma(SsResult::Timeout).is_err()
+                && self.finish_dma(t, SsResult::Timeout).is_err()
             {
                 fatal(0x802);
             }
         }
-    }
-    fn cancel_dma(&mut self, owner: u8, thread: Option<u8>) -> Ss {
-        let relevant = |t: ss_driver::Transaction| {
-            t.owner == owner as u16 && thread.is_none_or(|id| id == t.thread)
-        };
-        if self.driver.active.is_some_and(relevant) {
-            self.finish_dma(SsResult::Cancelled)?;
-        }
-        for slot in &mut self.driver.completion {
-            if slot.is_some_and(|(t, _)| relevant(t)) {
-                *slot = None;
-            }
-        }
-        Ok(())
     }
 }
 #[cfg(ss_dma)]
@@ -374,10 +367,14 @@ extern "C" fn ss_platform_irq(irq: u32) {
     if irq != Board::<Io>::DMA_IRQ {
         fatal(0x200 + irq);
     }
-    if let Some(result) = backend().dma_irq() {
-        let rt = unsafe { &mut *RUNTIME.0.get() };
-        if rt.driver.active.is_some()
-            && rt.finish_dma(result.err().unwrap_or(SsResult::Ok)).is_err()
+    // PRIMASK serializes this snapshot with SVC/PendSV cancellation.
+    // A bare NVIC pending bit without peripheral status cannot complete TX.
+    let rt = unsafe { &mut *RUNTIME.0.get() };
+    let ticket = rt.driver.tx.active();
+    if let (Some(token), Some(result)) = (ticket, backend().dma_irq()) {
+        if rt
+            .finish_dma(token, result.err().unwrap_or(SsResult::Ok))
+            .is_err()
         {
             fatal(0x803);
         }

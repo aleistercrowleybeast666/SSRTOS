@@ -74,15 +74,18 @@ impl<L, const T: usize> Transmitter<L, T> {
         if !(1..=64).contains(&send.bytes) || send.thread as usize >= T {
             return Err(SsResult::Invalid);
         }
-        if self.active.is_some() || self.completed[send.thread as usize].is_some() {
-            return Err(SsResult::Busy);
-        }
         let request = Request {
             device: send.device,
             op: Operation::UartDma,
             endpoint: 0,
             value: send.bytes,
         };
+        if self.active.is_some() || self.completed[send.thread as usize].is_some() {
+            // Return the same permission error regardless of another owner's
+            // channel state. Manager::begin checks the normal idle path.
+            super::authorize(grants, send.owner, request)?;
+            return Err(SsResult::Busy);
+        }
         let token = manager.begin(grants, send.owner, send.thread, request, now, send.timeout)?;
         if !idle() {
             return manager.finish(token, false);

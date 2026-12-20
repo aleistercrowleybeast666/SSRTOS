@@ -49,6 +49,18 @@ impl Services {
             watchdog: ss_service::Watchdog::new(WATCHED, WATCHDOG_TICKS),
         }
     }
+    #[cfg(all(ss_lifecycle, any(ss_commands, ss_work)))]
+    pub(super) fn pending(&self, app: u8) -> bool {
+        #[cfg(ss_commands)]
+        if self.mailbox.pending(app, app == CONSOLE) {
+            return true;
+        }
+        #[cfg(ss_work)]
+        if self.work[app as usize].pending() {
+            return true;
+        }
+        false
+    }
     #[cfg(ss_lifecycle)]
     pub(super) fn reset(&mut self, _app: u8) {
         #[cfg(ss_commands)]
