@@ -4,7 +4,7 @@
 
 面向机器人控制、工业设备和多传感器采集的自研 MCU 实时操作系统。内核使用 Rust `no_std`，应用可以使用 C、Rust，或通过 C ABI 混合编程。
 
-[快速开始](#快速开始) · [Windows 工程包](docs/WINDOWS.md) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [测试报告](docs/TEST_REPORT.md) · [实板周期](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [第三方依赖](docs/DEPENDENCIES.md) · [English](docs/QUICKSTART.en.md)
+[快速开始](#快速开始) · [Windows 工程包](docs/WINDOWS.md) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [测试报告](docs/TEST_REPORT.md) · [内核体积](docs/FOOTPRINT.md) · [实板周期](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [第三方依赖](docs/DEPENDENCIES.md) · [English](docs/QUICKSTART.en.md)
 
 > **V0.1 工程开发版**　Standard 已在三款 STM32 上运行。Protected 仍处于开发验证阶段，产物保留 `PROTECTED_DEV_UNVERIFIED` 标记。当前版本未通过功能安全认证。
 

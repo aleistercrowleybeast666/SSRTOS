@@ -138,12 +138,30 @@ impl Context {
         {
             self.peak = BOOT_FRAME * 4;
         }
-        // These addresses are derived from disjoint, generated stack ranges.
+        // Generated stacks are disjoint and 8-byte aligned, at least 256 B.
+        // The saved 17-word frame is word aligned. Static boot can paint
+        // each word once without linking two bulk memory helpers. Retain
+        // bulk initialization on paths that can rebuild a live context.
+        #[cfg(not(any(ss_mpu, ss_dynamic, ss_lifecycle)))]
+        {
+            let mut dest = low + 4;
+            while dest < self.sp {
+                write(dest, 0xa5a5_a5a5);
+                dest += 4;
+            }
+            while dest < self.high {
+                write(dest, 0);
+                dest += 4;
+            }
+        }
         unsafe {
-            core::ptr::write_bytes(low as *mut u8, 0xa5, size);
-            write_volatile(low as *mut u32, GUARD);
             let frame = self.sp as *mut u32;
-            core::ptr::write_bytes(frame, 0, BOOT_FRAME);
+            #[cfg(any(ss_mpu, ss_dynamic, ss_lifecycle))]
+            {
+                core::ptr::write_bytes(low as *mut u8, 0xa5, size);
+                core::ptr::write_bytes(frame, 0, BOOT_FRAME);
+            }
+            write_volatile(low as *mut u32, GUARD);
             frame.add(8).write(0xffff_fffd);
             frame
                 .add(14)

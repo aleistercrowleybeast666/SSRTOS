@@ -212,3 +212,59 @@ fn idle_ticks_and_simultaneous_timeouts_request_the_first_dispatch() {
     assert_eq!(c.advance_with_events(FOREVER), Err(SsResult::Invalid));
     assert!(c.consistent());
 }
+
+#[test]
+fn compact_timeout_distinguishes_zero_deadline_from_forever() {
+    assert!(core::mem::size_of::<Thread>() <= 16);
+    let mut c = CoreState::<5>::new(u32::MAX - 3, 0);
+    for (id, ticks) in [(0, 4), (1, FOREVER), (2, 4), (3, 8), (4, FOREVER)] {
+        c.start(id, 0, 3, 3).unwrap();
+        c.wait(id, 1, ticks).unwrap();
+    }
+    assert_eq!(c.next_event(), 4);
+    assert!(c.advance_with_events(4).unwrap());
+    assert_eq!(c.now(), 0);
+    assert_eq!(c.select(), Some(0));
+    assert_eq!(c.thread(0).unwrap().wake(), Wake::TimedOut);
+    assert_eq!(c.thread(2).unwrap().wake(), Wake::TimedOut);
+    assert!(c.thread(1).unwrap().waiting_for(1));
+    c.wake(3, Wake::Signalled).unwrap();
+    assert_eq!(c.next_event(), ss_core::MAX_INTERVAL);
+    c.wait(3, 1, FOREVER).unwrap();
+    assert!(!c.advance_with_events(ss_core::MAX_INTERVAL).unwrap());
+    for id in [1, 4, 3] {
+        assert_eq!(c.signal(1), Some(id));
+        assert_eq!(c.thread(id).unwrap().wake(), Wake::Signalled);
+        assert!(c.consistent());
+    }
+    assert_eq!(c.signal(1), None);
+    assert_eq!(c.wake(3, Wake::Cancelled), Err(SsResult::State));
+    assert_eq!(c.current(), Some(0));
+    assert!(c.consistent());
+}
+
+#[test]
+fn single_slot_requeues_without_stale_links_or_lost_slices() {
+    let mut c = CoreState::<1>::new(u32::MAX - 1, 2);
+    for p in 0..32 {
+        c.start(0, 0, p, p).unwrap();
+        assert_eq!(c.select(), Some(0));
+        c.yield_current();
+        assert_eq!(c.select_allowed(0), None);
+        assert_eq!(c.select(), Some(0));
+        assert!(!c.advance_with_events(1).unwrap());
+        assert!(c.advance_with_events(1).unwrap());
+        assert_eq!(c.select(), Some(0));
+        assert_eq!(c.next_event(), 2);
+        assert!(c.consistent());
+        c.wait(0, 0, FOREVER).unwrap();
+        assert_eq!(c.select(), None);
+        assert!(c.consistent());
+        c.wake(0, Wake::Cancelled).unwrap();
+        c.suspend(0).unwrap();
+        c.resume(0).unwrap();
+        assert_eq!(c.select(), Some(0));
+        c.remove(0).unwrap();
+        assert!(c.consistent());
+    }
+}

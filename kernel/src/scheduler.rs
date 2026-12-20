@@ -33,7 +33,10 @@ pub struct Thread {
     prev: ThreadId,
     next: ThreadId,
     key: Id,
-    timeout: Timeout,
+    // Keep the tag beside the byte fields. Zero is a valid absolute
+    // deadline after wraparound, so it cannot double as "wait forever".
+    deadline: Tick,
+    timed: bool,
     wake: Wake,
 }
 impl Thread {
@@ -46,9 +49,17 @@ impl Thread {
         prev: NONE,
         next: NONE,
         key: SLEEP_KEY,
-        timeout: Timeout::Never,
+        deadline: 0,
+        timed: false,
         wake: Wake::None,
     };
+    fn timeout(&self) -> Timeout {
+        if self.timed {
+            Timeout::At(self.deadline)
+        } else {
+            Timeout::Never
+        }
+    }
     pub fn app(&self) -> u8 {
         self.app
     }
@@ -82,6 +93,23 @@ impl Queue {
         head: NONE,
         tail: NONE,
     };
+
+    fn detach(&mut self, threads: &mut [Thread], prev: u8, next: u8) {
+        if threads.len() == 1 {
+            *self = Self::EMPTY;
+            return;
+        }
+        if prev == NONE {
+            self.head = next;
+        } else {
+            threads[prev as usize].next = next;
+        }
+        if next == NONE {
+            self.tail = prev;
+        } else {
+            threads[next as usize].prev = prev;
+        }
+    }
 }
 
 /// The running thread stays on its ready queue. Idle has no TCB or ready bit.
@@ -157,7 +185,7 @@ impl<const N: usize> CoreState<N> {
         } else {
             &mut self.waiting
         };
-        if q.tail == NONE {
+        if N == 1 || q.tail == NONE {
             q.head = id;
         } else {
             self.threads[q.tail as usize].next = id;
@@ -175,16 +203,7 @@ impl<const N: usize> CoreState<N> {
             State::Waiting => &mut self.waiting,
             _ => return,
         };
-        if t.prev == NONE {
-            q.head = t.next;
-        } else {
-            self.threads[t.prev as usize].next = t.next;
-        }
-        if t.next == NONE {
-            q.tail = t.prev;
-        } else {
-            self.threads[t.next as usize].prev = t.prev;
-        }
+        q.detach(&mut self.threads, t.prev, t.next);
         if q.head == NONE && t.state == State::Ready {
             self.bitmap &= !(1 << t.priority);
         }
@@ -242,7 +261,10 @@ impl<const N: usize> CoreState<N> {
         self.unlink(id);
         let t = &mut self.threads[id as usize];
         t.key = key;
-        t.timeout = timeout;
+        (t.timed, t.deadline) = match timeout {
+            Timeout::At(end) => (true, end),
+            Timeout::Never => (false, 0),
+        };
         t.wake = Wake::None;
         self.enqueue(id, State::Waiting);
         Ok(())
@@ -259,13 +281,17 @@ impl<const N: usize> CoreState<N> {
         self.wait(id, SLEEP_KEY, ticks)
     }
     pub fn wake(&mut self, id: u8, reason: Wake) -> Ss {
-        if self.thread(id)?.state != State::Waiting {
+        let t = *self.thread(id)?;
+        if t.state != State::Waiting {
             return Err(SsResult::State);
         }
-        self.unlink(id);
+        // A waiting thread is never current and has no ready bit. Move
+        // directly between lists. enqueue overwrites both old links.
+        self.waiting.detach(&mut self.threads, t.prev, t.next);
         let t = &mut self.threads[id as usize];
         t.wake = reason;
-        t.timeout = Timeout::Never;
+        t.timed = false;
+        t.deadline = 0;
         self.enqueue(id, State::Ready);
         Ok(())
     }
@@ -302,7 +328,7 @@ impl<const N: usize> CoreState<N> {
         let prev = self.current;
         let rotate = self.rotate;
         self.rotate = false;
-        if prev != NONE && rotate {
+        if N > 1 && prev != NONE && rotate {
             self.unlink(prev);
             self.enqueue(prev, State::Ready);
         }
@@ -358,7 +384,7 @@ impl<const N: usize> CoreState<N> {
         };
         for t in &self.threads {
             if t.state == State::Waiting {
-                dt = dt.min(t.timeout.remaining(self.now));
+                dt = dt.min(t.timeout().remaining(self.now));
             }
         }
         dt
@@ -388,7 +414,7 @@ impl<const N: usize> CoreState<N> {
                 break;
             }
             let t = self.threads[id as usize];
-            if t.timeout.due(self.now) {
+            if t.timeout().due(self.now) {
                 dispatch = true;
                 self.wake(
                     id,

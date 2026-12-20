@@ -106,8 +106,10 @@ PARTITION = 'flash_bytes=32768\nram_bytes=8192\nrecovery="stop_app"'
 
 BASE = "One"
 CASES = {
-    "Minimal407": dict(template="minimal", base=None),
-    "Minimal103": dict(template="f103", base=None),
+    "Regular407": dict(template="minimal", base=None, regular=True),
+    "Minimal407": dict(template="minimal", base="Regular407"),
+    "Regular103": dict(template="f103", base=None, regular=True),
+    "Minimal103": dict(template="f103", base="Regular103"),
     BASE: dict(base=None),
     "NoLTO": dict(lto=False),
     "TwoThreads": dict(thread2=True),
@@ -159,6 +161,12 @@ CASES = {
 def project(tmp, config):
     if "template" in config:
         run("new", tmp, config["template"])
+        if config.get("regular"):
+            system = tmp / "system.toml"
+            text = system.read_text(encoding="utf-8")
+            assert "compact_stack = true" in text
+            system.write_text(text.replace("compact_stack = true", "compact_stack = false"),
+                              encoding="utf-8", newline="\n")
         return
     tmp.mkdir()
     base = (ROOT / "examples/minimal/hardware.toml").read_text()
@@ -211,7 +219,9 @@ def measure(case):
         flash = info["flash"]
         if "field" in options:
             assert layout[options["field"]], case
-        if case in ("Minimal407", "Minimal103", BASE):
+        compact = case.startswith("Minimal")
+        assert ram["compact_stack_requested"] == ram["compact_stack_active"] == compact
+        if case in ("Minimal407", "Minimal103", "Regular407", "Regular103", BASE):
             for field in ("applications", "command_mailbox", "device_manager", "dynamic_metadata",
                           "fault_log", "ipc", "logs", "notifications", "parameters", "port_fabric",
                           "services", "timing", "trace", "watchdog", "work_queues"):
@@ -239,7 +249,9 @@ def measure(case):
         assert ("ss_driver_sd_read_try" in symbols) == (case == "SDRead"), case
         if case in ("SDIdentify", "SDRead"):
             assert (layout["device_manager"] >= 512) == (case == "SDRead"), case
-        if case.startswith("Minimal"):
+        if compact:
+            assert ram["msp"] == 1536 and ram["loaded_or_reserved"] - ram["thread_stacks"] <= 2048
+            assert flash["programmed_bytes"] <= 3072
             for absent in ("ss_comm_stream_", "ss_comm_message_", "ss_comm_waitset_","ss_comm_pool_",
                            "ss_table_IPC_MEMBERS","ss_table_POOL_BASE", "ss_comm_mutex_lock", "ss_comm_queue_send", "ss_service_", "ss_app_heap",
                            "ss_arch_cycle_samples", "ss_dma_staging", "ss_table_ROUTES"):
@@ -281,7 +293,10 @@ def main():
     for case in ("Minimal407", "Minimal103"):
         result = results[case]
         assert result["ram"] >= result["msp"] + result["thread_stacks"] + result["layout"]["runtime"] + result["idle"]
-    rows += ["", "Minimal 使用对应模板。One 为 F407 单线程、2048 字节应用栈、-Os、LTO，NoLTO 仅关闭 LTO。"
+        control = results[CASES[case]["base"]]
+        assert control["ram"] - result["ram"] == 4096-1536
+        assert control["layout"] == result["layout"] and control["msp"] == 4096
+    rows += ["", "Minimal 使用对应模板，Regular 在相同源码上关闭精简异常栈。两者的应用栈相同，精简模式额外填充并检查栈底。One 为 F407 单线程、2048 字节应用栈、-Os、LTO，NoLTO 仅关闭 LTO。"
              "除 Shell 工程执行 help 解析、DynamicThread 添加线程入口外，同组复用相同应用代码。"
              "TwoThreads 额外创建同优先级线程。选项只声明时，链接器可以去除未引用的普通辅助函数。", "",
              "Stream64 和 Message64 各保留 64 B 字节空间，消息长度前缀计入容量。Wait1 监听一个事件。"
@@ -291,8 +306,8 @@ def main():
              "Runtime 是目标编译器给出的内核运行状态结构尺寸，属于 RAM 总预留的一部分。"
              "完整输入、分项布局和 ELF 摘要见 [size.json](size.json)。这些数据均不表示运行峰值。", ""]
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "size.json").write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (args.output / "size.md").write_text("\n".join(rows), encoding="utf-8")
+    (args.output / "size.json").write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    (args.output / "size.md").write_text("\n".join(rows), encoding="utf-8", newline="\n")
     print(f"PASS {len(results)} checked configurations")
 
 
