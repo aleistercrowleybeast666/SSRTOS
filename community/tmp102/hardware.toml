@@ -1,0 +1,20 @@
+version = 1
+mcu = "STM32F407VET6"
+package = "LQFP100"
+board = "Reference-HSI"
+cpu_hz = 16000000
+flash_bytes = 524288
+ram_bytes = 131072
+
+# The platform configures PB6/PB7 on startup, even before package import.
+[pins]
+PB6 = "I2C1_SCL"
+PB7 = "I2C1_SDA"
+
+[external]
+temperature = "TMP102 I2C1 ADD0=GND"
+
+[[devices]]
+name = "I2C1"
+pins = ["PB6", "PB7"]
+settings = { init = 1, stepped = 1 }
