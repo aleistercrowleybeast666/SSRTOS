@@ -99,3 +99,9 @@ python tests/acceptance/pipeline_bench.py @selection --run-id demo-02 --observe-
 ```
 
 G474 和 H743 请同时更换芯片目录、`--board`、`--confirm`、探针编号及运行编号，重新获取预检结果。确认值见本页开头。保留第一次失败的目录，只有确实写入并验证的首次回执可用于复查。`target/bench-runs` 下的本地原始文件可能含探针标识，公开复现时使用[精简记录](../tests/acceptance/validation/pipeline.json)。
+
+### 最小工程心跳
+
+[心跳报告](acceptance/MINIMAL.md)使用同一套离线预检、执行确认和单独复读流程。替换上文中的脚本为 [minimal_bench.py](../tests/acceptance/minimal_bench.py)，工程目录改为 `SSRTOS-0.1.0-boards\STM32F407VET6\minimal`。另用新的运行编号，例如 `heart-01` 和 `heart-02`。重新执行 `ss build`、`ss verify` 并取得该工程自己的预检值。第二轮使用 `--observe-only heart-01`。不要沿用其他镜像的摘要或回执。
+
+此专用脚本只允许复现实验中核过的芯片修订、[源码和制品](../tests/acceptance/validation/minimal_inputs.json)。其他板卡可使用普通工程流程。最小镜像没有应用输出引脚，观察 `heartbeat`，不用连接 LED。两次停核读取之间让 CPU 运行约 1,650 ms，单对增量应在 2 至 6 以内，两个副本必须相同。实际操作只会写入明确指定的目标。若要恢复 `pipeline`，按上一节重新预检并以独立编号写回原工程，再核对它自己的读回、均值和故障状态。上板记录不证明持续运行。

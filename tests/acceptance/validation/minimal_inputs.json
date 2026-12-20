@@ -1,0 +1,83 @@
+{
+  "boards": {
+    "f407ve": {
+      "address": 536871048,
+      "bin": "d46f9dd945fb0344e37474e9b9604cf5dc2f206bb09c03c5c84749d6ef6fb473",
+      "config": "ae2321b1f2565560bd94ce2756dcbec7b2ad9c82818bc9ef5a3e51f0507e05d8",
+      "elf": "bd73c72f1b3f8c58fc293d7f6b4a6b3735d49e07f8eb31abbd95967ea8eeeabe",
+      "flash": 2484,
+      "model": "STM32F407VET6",
+      "project": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "system.toml": "eb54a422109fc5e9b13159d171b9e7cf227cff39a90a8986d3766d199e23ec71"
+      },
+      "ram": 2704,
+      "segments": [
+        [
+          "0x8000000",
+          2372
+        ],
+        [
+          "0x8000948",
+          136
+        ]
+      ]
+    },
+    "g474rc": {
+      "address": 536871048,
+      "bin": "48917d6880274059c01c86a092c67b29cd3dd087b0c25fb587ac93ef5479aa40",
+      "config": "adcf30e1053c20a0e4e6082b5fd07553243e1e6467b953784301f1c45b6907b4",
+      "elf": "3a7822bb165e51ac6e056ec572d9028ac2de84602e358fc7c93c27362b49500f",
+      "flash": 2564,
+      "model": "STM32G474RCT6",
+      "project": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "system.toml": "eb54a422109fc5e9b13159d171b9e7cf227cff39a90a8986d3766d199e23ec71"
+      },
+      "ram": 2704,
+      "segments": [
+        [
+          "0x8000000",
+          2436
+        ],
+        [
+          "0x8000988",
+          136
+        ]
+      ]
+    },
+    "h743zi": {
+      "address": 603979912,
+      "bin": "90432e8b2f53f2f0c98433bec0b09d6d7e25815759697cc428795b888d145707",
+      "config": "0042c728aec592d01aca4489d42c03122211bda8e7648df7d8b1ae76822f04fb",
+      "elf": "70e01d6e9e260dda5c44c35ce9534d48fb22586dad9f25aa33f23d550d7c3c9f",
+      "flash": 3040,
+      "model": "STM32H743ZIT6",
+      "project": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "system.toml": "eb54a422109fc5e9b13159d171b9e7cf227cff39a90a8986d3766d199e23ec71"
+      },
+      "ram": 2704,
+      "segments": [
+        [
+          "0x8000000",
+          2912
+        ],
+        [
+          "0x8000b60",
+          136
+        ]
+      ]
+    }
+  },
+  "firmware_inputs": "ab6e3897ab98c84caff76b660e577d55c831d38d",
+  "revision": "a8c323d9c0657190f8b2ef7662395968a9f5df8f",
+  "schema": "ssrtos-heartbeat-inputs-v1",
+  "tools": {
+    "ss-verify.exe": "3518d538aefce81117d3d5c9ba5923c491058ce8d929ca1462019aee6de10592",
+    "ss.exe": "f8c4eb2d945977b4306b0b343b3bbaed2fe69d4a00b5f671bbf778e2cf96dce3"
+  }
+}

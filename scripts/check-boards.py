@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import runpy
 import struct
+import sys
 import tempfile
 from zipfile import BadZipFile, ZipFile
 
@@ -75,11 +76,14 @@ def check_pair(board, case, mode, project, files, work, baseline, results):
     image = check_image(key, mode, files, work)
     inputs = dict(project={k: release.digest(v) for k, v in names.items()},
                   config=image["configuration_sha256"], elf=image["elf_sha256"])
-    reference = None
-    if case in ("control_loop", "services", "records", "pipeline"):
-        reference = board + "-" + case
-        require(all(baseline["runs"][reference][k] == v for k, v in inputs.items()),
-                key + " source/configuration/ELF not at board baseline")
+    reference = board + "-" + case
+    require(reference in baseline["runs"]
+            and all(baseline["runs"][reference][k] == v for k, v in inputs.items()),
+            key + " source/configuration/ELF not at board baseline")
+    if case == "minimal":
+        ref = baseline["runs"][reference]
+        require(ref["bin"] == image["bin_sha256"] and ref["flash"] == image["flash"]["programmed_bytes"]
+                and ref["ram"] == image["ram"]["loaded_or_reserved"], key + " different heartbeat image")
     if mode == "Protected":
         row = results[key]
         require(all(row[k] == v for k, v in inputs.items()) and row["reference"] == reference
@@ -93,13 +97,31 @@ def check_pair(board, case, mode, project, files, work, baseline, results):
     return key, expected, reference, image
 
 
+def references_for(mode):
+    if mode == "Protected":
+        return protected["reference_data"]()
+    # Resolve only scripts in this SDK. Never import files from the example ZIP.
+    folder = str(release.ROOT / "tests/acceptance")
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    import minimal_bench as heartbeat
+
+    heartbeat.review(heartbeat.replay.read(heartbeat.SAVED))
+    fixed = heartbeat.replay.read(heartbeat.INPUTS)
+    baseline = json.loads(protected["BASELINE"].read_bytes())
+    for board, ref in fixed["boards"].items():
+        key = board + "-minimal"
+        require(key not in baseline["runs"], "duplicate reference " + key)
+        baseline["runs"][key] = ref
+    return baseline
+
+
 def check_files(files, mode):
     require(__debug__, "use Python without -O to enable flash layout assertions")
     require(mode in ("Standard", "Protected"), "unexpected package mode")
     sums = {k: release.digest(v) for k, v in files.items() if k != "sha256.json"}
     require(json.loads(files["sha256.json"]) == sums, "individual file checksum mismatch")
-    baseline = (protected["reference_data"]() if mode == "Protected" else
-                json.loads(protected["BASELINE"].read_bytes()))
+    baseline = references_for(mode)
     expected = {"README.md", "sha256.json"}
     results = {}
     if mode == "Protected":
@@ -128,7 +150,7 @@ def check_files(files, mode):
                 keys.add(key)
                 if ref:
                     references.add(ref)
-    require(set(files) == expected and (mode != "Protected" or set(results) == keys),
+    require(len(references) == len(keys) and set(files) == expected and (mode != "Protected" or set(results) == keys),
             "unexpected package membership")
     if mode == "Standard":
         require(standard["readme"](rows).encode("utf-8") == files["README.md"], "wrong Standard summary")

@@ -9,6 +9,7 @@ import coverage_report
 import objects_report
 import prefix_report
 import pipeline_report
+import minimal_report
 import complexity_report
 import baseline
 from boards_report import BOARDS, Evidence, md_table
@@ -258,6 +259,7 @@ def collect():
     files["OBJECTS.md"] = objects_report.objects(refs, board)
     files["IRQ.md"] = prefix_report.render(read("irq_prefix"), refs)
     files["PIPELINE.md"] = pipeline_report.render(read("pipeline"))
+    files["MINIMAL.md"] = minimal_report.render(read("minimal"))
     files["COMPLEXITY.md"] = complexity_report.render(read("config_complexity"), board)
     files["index.html"] = viewer.render(functions, protection, board, HOST_IDS)
     return files, functions, protection, board

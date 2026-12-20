@@ -1,0 +1,679 @@
+{
+  "boards": {
+    "f407ve": {
+      "again": {
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 15999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 1650,
+        "samples": [
+          [
+            [
+              8
+            ],
+            [
+              8
+            ]
+          ],
+          [
+            [
+              12
+            ],
+            [
+              12
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T23:10:46Z"
+      },
+      "before": {
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 31999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 2150,
+        "samples": [
+          [
+            [
+              22994,
+              1507,
+              0
+            ],
+            [
+              22994,
+              1507,
+              0
+            ]
+          ],
+          [
+            [
+              23012,
+              2875,
+              0
+            ],
+            [
+              23012,
+              2875,
+              0
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T23:08:30Z"
+      },
+      "minimal": {
+        "address": 536871048,
+        "board": "f407ve",
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 15999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 1650,
+        "inputs": "a3c8be69d3df0a859ad78dfdda7eeab531f31ac64913df0d173ec434c856e984",
+        "program": {
+          "artifact": "PASS",
+          "board": "STM32F407VET6@SWD-HSI",
+          "config": "ae2321b1f2565560bd94ce2756dcbec7b2ad9c82818bc9ef5a3e51f0507e05d8",
+          "cpuid": "410fc241",
+          "elf": "bd73c72f1b3f8c58fc293d7f6b4a6b3735d49e07f8eb31abbd95967ea8eeeabe",
+          "flash_kib_observed": 512,
+          "idcode": "10076413",
+          "lean_theorems": null,
+          "mode": "Standard",
+          "model": "STM32F407VET6",
+          "observed_utc": "2026-12-20T23:10:40Z",
+          "rdp": "aa",
+          "segments": [
+            [
+              "0x8000000",
+              2372
+            ],
+            [
+              "0x8000948",
+              136
+            ]
+          ],
+          "status": "STANDARD",
+          "verified": true,
+          "write_protection": false
+        },
+        "samples": [
+          [
+            [
+              3
+            ],
+            [
+              3
+            ]
+          ],
+          [
+            [
+              7
+            ],
+            [
+              7
+            ]
+          ]
+        ],
+        "schema": "ssrtos-heartbeat-v1",
+        "utc": "2026-12-20T23:10:43Z"
+      },
+      "restored": {
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 31999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 2150,
+        "program": {
+          "artifact": "PASS",
+          "board": "STM32F407VET6@SWD-HSI",
+          "config": "0ec9d0b81e2b37a6a5eb23c597a214fdeabf6b8467e0156930d7fcfbc7b5738e",
+          "cpuid": "410fc241",
+          "elf": "4a2c9ce91605e29ee511603083a5adcdc63a81b3f75c187bae9fd51776b84ade",
+          "flash_kib_observed": 512,
+          "idcode": "10076413",
+          "lean_theorems": 137,
+          "mode": "Protected",
+          "model": "STM32F407VET6",
+          "observed_utc": "2026-12-20T23:11:25Z",
+          "rdp": "aa",
+          "segments": [
+            [
+              "0x8000000",
+              63726
+            ],
+            [
+              "0x800f8f0",
+              1248
+            ],
+            [
+              "0x801a000",
+              436
+            ],
+            [
+              "0x801c000",
+              1636
+            ],
+            [
+              "0x801e000",
+              268
+            ]
+          ],
+          "status": "PROTECTED",
+          "verified": true,
+          "write_protection": false
+        },
+        "samples": [
+          [
+            [
+              24,
+              2967,
+              0
+            ],
+            [
+              24,
+              2967,
+              0
+            ]
+          ],
+          [
+            [
+              42,
+              1323,
+              0
+            ],
+            [
+              42,
+              1323,
+              0
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T23:11:36Z"
+      }
+    },
+    "g474rc": {
+      "again": {
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x5",
+          "systick_load": 15999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 1650,
+        "samples": [
+          [
+            [
+              8
+            ],
+            [
+              8
+            ]
+          ],
+          [
+            [
+              11
+            ],
+            [
+              11
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T23:11:10Z"
+      },
+      "before": {
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x5",
+          "systick_load": 31999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 2150,
+        "samples": [
+          [
+            [
+              22580,
+              1385,
+              0
+            ],
+            [
+              22580,
+              1385,
+              0
+            ]
+          ],
+          [
+            [
+              22598,
+              2755,
+              0
+            ],
+            [
+              22598,
+              2755,
+              0
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T23:08:38Z"
+      },
+      "minimal": {
+        "address": 536871048,
+        "board": "g474rc",
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x5",
+          "systick_load": 15999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 1650,
+        "inputs": "a3c8be69d3df0a859ad78dfdda7eeab531f31ac64913df0d173ec434c856e984",
+        "program": {
+          "artifact": "PASS",
+          "board": "STM32G474RCT6@SWD-HSI",
+          "config": "adcf30e1053c20a0e4e6082b5fd07553243e1e6467b953784301f1c45b6907b4",
+          "cpuid": "410fc241",
+          "elf": "3a7822bb165e51ac6e056ec572d9028ac2de84602e358fc7c93c27362b49500f",
+          "flash_kib_observed": 512,
+          "idcode": "20036469",
+          "lean_theorems": null,
+          "mode": "Standard",
+          "model": "STM32G474RCT6",
+          "observed_utc": "2026-12-20T23:11:04Z",
+          "rdp": "aa",
+          "segments": [
+            [
+              "0x8000000",
+              2436
+            ],
+            [
+              "0x8000988",
+              136
+            ]
+          ],
+          "status": "STANDARD",
+          "verified": true,
+          "write_protection": false
+        },
+        "samples": [
+          [
+            [
+              3
+            ],
+            [
+              3
+            ]
+          ],
+          [
+            [
+              7
+            ],
+            [
+              7
+            ]
+          ]
+        ],
+        "schema": "ssrtos-heartbeat-v1",
+        "utc": "2026-12-20T23:11:07Z"
+      },
+      "restored": {
+        "cpu": {
+          "ccr": "0x200",
+          "cfsr": 0,
+          "flash_kib_observed": 512,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x5",
+          "systick_load": 31999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 2150,
+        "program": {
+          "artifact": "PASS",
+          "board": "STM32G474RCT6@SWD-HSI",
+          "config": "a02b77fbd7bf0b1f4665ba74ccb3f8df38a771f312cbbd40b70611e01ddf6a07",
+          "cpuid": "410fc241",
+          "elf": "de3ca12a20ed7814575220fbe75a4e7a9abba417dbf71c347c762c38cbc95c93",
+          "flash_kib_observed": 512,
+          "idcode": "20036469",
+          "lean_theorems": 137,
+          "mode": "Protected",
+          "model": "STM32G474RCT6",
+          "observed_utc": "2026-12-20T23:11:45Z",
+          "rdp": "aa",
+          "segments": [
+            [
+              "0x8000000",
+              63790
+            ],
+            [
+              "0x800f930",
+              1248
+            ],
+            [
+              "0x801a000",
+              436
+            ],
+            [
+              "0x801c000",
+              1636
+            ],
+            [
+              "0x801e000",
+              268
+            ]
+          ],
+          "status": "PROTECTED",
+          "verified": true,
+          "write_protection": false
+        },
+        "samples": [
+          [
+            [
+              24,
+              2967,
+              0
+            ],
+            [
+              24,
+              2967,
+              0
+            ]
+          ],
+          [
+            [
+              42,
+              1323,
+              0
+            ],
+            [
+              42,
+              1323,
+              0
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T23:11:56Z"
+      }
+    },
+    "h743zi": {
+      "again": {
+        "cpu": {
+          "ccr": "0x40200",
+          "cfsr": 0,
+          "flash_kib_observed": 2048,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 63999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 1650,
+        "samples": [
+          [
+            [
+              8
+            ],
+            [
+              8
+            ]
+          ],
+          [
+            [
+              11
+            ],
+            [
+              11
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T23:11:11Z"
+      },
+      "before": {
+        "cpu": {
+          "ccr": "0x40200",
+          "cfsr": 0,
+          "flash_kib_observed": 2048,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 127999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 2150,
+        "samples": [
+          [
+            [
+              22514,
+              1571,
+              0
+            ],
+            [
+              22514,
+              1571,
+              0
+            ]
+          ],
+          [
+            [
+              22532,
+              2971,
+              0
+            ],
+            [
+              22532,
+              2971,
+              0
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T23:08:47Z"
+      },
+      "minimal": {
+        "address": 603979912,
+        "board": "h743zi",
+        "cpu": {
+          "ccr": "0x40200",
+          "cfsr": 0,
+          "flash_kib_observed": 2048,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 63999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 1650,
+        "inputs": "a3c8be69d3df0a859ad78dfdda7eeab531f31ac64913df0d173ec434c856e984",
+        "program": {
+          "artifact": "PASS",
+          "board": "STM32H743ZIT6@SWD-HSI",
+          "config": "0042c728aec592d01aca4489d42c03122211bda8e7648df7d8b1ae76822f04fb",
+          "cpuid": "411fc271",
+          "elf": "70e01d6e9e260dda5c44c35ce9534d48fb22586dad9f25aa33f23d550d7c3c9f",
+          "flash_kib_observed": 2048,
+          "idcode": "20036450",
+          "lean_theorems": null,
+          "mode": "Standard",
+          "model": "STM32H743ZIT6",
+          "observed_utc": "2026-12-20T23:11:05Z",
+          "rdp": "aa",
+          "segments": [
+            [
+              "0x8000000",
+              2912
+            ],
+            [
+              "0x8000b60",
+              136
+            ]
+          ],
+          "status": "STANDARD",
+          "verified": true,
+          "write_protection": false
+        },
+        "samples": [
+          [
+            [
+              3
+            ],
+            [
+              3
+            ]
+          ],
+          [
+            [
+              7
+            ],
+            [
+              7
+            ]
+          ]
+        ],
+        "schema": "ssrtos-heartbeat-v1",
+        "utc": "2026-12-20T23:11:08Z"
+      },
+      "restored": {
+        "cpu": {
+          "ccr": "0x40200",
+          "cfsr": 0,
+          "flash_kib_observed": 2048,
+          "halted_before_sampling": true,
+          "halted_for_snapshots": true,
+          "hsi_field": true,
+          "matched_elf": true,
+          "rcc_cfgr_raw": "0x0",
+          "systick_load": 127999,
+          "vtor": "0x8000000"
+        },
+        "gap_ms": 2150,
+        "program": {
+          "artifact": "PASS",
+          "board": "STM32H743ZIT6@SWD-HSI",
+          "config": "60bf17729be2b8f711291504b5017fad74e38d20aa5a43b52246670bca00cf23",
+          "cpuid": "411fc271",
+          "elf": "7c5aa5d3fd73ecdbb1632d51b7a9c6f416c5cc7568a6df10b50f672a82680648",
+          "flash_kib_observed": 2048,
+          "idcode": "20036450",
+          "lean_theorems": 137,
+          "mode": "Protected",
+          "model": "STM32H743ZIT6",
+          "observed_utc": "2026-12-20T23:11:54Z",
+          "rdp": "aa",
+          "segments": [
+            [
+              "0x8000000",
+              65302
+            ],
+            [
+              "0x800ff18",
+              1248
+            ],
+            [
+              "0x801a000",
+              436
+            ],
+            [
+              "0x801c000",
+              1656
+            ],
+            [
+              "0x801e000",
+              268
+            ]
+          ],
+          "status": "PROTECTED",
+          "verified": true,
+          "write_protection": false
+        },
+        "samples": [
+          [
+            [
+              25,
+              3273,
+              0
+            ],
+            [
+              25,
+              3273,
+              0
+            ]
+          ],
+          [
+            [
+              43,
+              1118,
+              0
+            ],
+            [
+              43,
+              1118,
+              0
+            ]
+          ]
+        ],
+        "utc": "2026-12-20T23:12:05Z"
+      }
+    }
+  },
+  "inputs": "a3c8be69d3df0a859ad78dfdda7eeab531f31ac64913df0d173ec434c856e984",
+  "prior": "affab723741bc6a021eee64f7ce46652072a29cb76546dc6d4a233cfc2e0976e",
+  "schema": "ssrtos-heartbeat-checkpoints-v1"
+}

@@ -33,7 +33,7 @@ def expect_mismatch(files, mode, changes):
 
 
 def run(parent, kind):
-    mode, count, matched = ("Standard", 9, 6) if kind == "standard" else ("Protected", 6, 6)
+    mode, count, matched = ("Standard", 9, 9) if kind == "standard" else ("Protected", 6, 6)
     name = checks[kind]["NAME"]
     archive = parent / (name + ".zip")
     files = checks["read_pack"](archive, name)
@@ -60,6 +60,11 @@ def run(parent, kind):
         {manifest: encode(im | {"flash": im["flash"] | {"programmed_bytes": 1}})},
         {manifest: encode(im | {"ram": im["ram"] | {"loaded_or_reserved": 1}})},
     ]
+    if mode == "Standard":
+        little = "STM32F407VET6/minimal/"
+        info = little + "prebuilt/image.json"
+        controls.extend([{little + "blink.c": files[little + "blink.c"] + b" "},
+                         {info: encode(json.loads(files[info]) | {"configuration_sha256": "0" * 64})}])
     if mode == "Protected":
         meta = json.loads(files["results.json"])
         for change in ({"reference": None}, {"qemu": "RESULT 0 FAULTS 0"}, {"theorems": 0},

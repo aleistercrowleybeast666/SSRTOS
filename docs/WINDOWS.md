@@ -60,7 +60,7 @@ ss verify D:\Projects\Demo --simulation
 python scripts/check-boards.py D:\Kits\SSRTOS-0.1.0-boards.zip D:\Kits\SSRTOS-0.1.0-protected-boards.zip --unpack D:\Projects
 ```
 
-离线脚本核对侧边摘要、每个文件、同版 SDK 可生成的源码、模式和型号、ELF / HEX / BIN 的装载关系及资源摘要。`control_loop`、`services` 和 `records` 还要与[硬件输入基线](../tests/acceptance/validation/firmware.json)的源文件、配置和 ELF 摘要一致。`pipeline` 对应[独立板测](acceptance/PIPELINE.md)与[输入和观测](../tests/acceptance/validation/pipeline.json)。只有 `minimal` 未在本包作实板声明。历史观测仍受[各板条件](acceptance/README.md)限制。摘要用于发现内容变化，请另行确认文件来源。此命令不执行压缩包中的代码，不重跑证明或仿真。
+离线脚本核对侧边摘要、每个文件、同版 SDK 可生成的源码、模式和型号、ELF / HEX / BIN 的装载关系及资源摘要。`control_loop`、`services` 和 `records` 还要与[硬件输入基线](../tests/acceptance/validation/firmware.json)的源文件、配置和 ELF 摘要一致。`pipeline` 对应[独立板测](acceptance/PIPELINE.md)与[输入和观测](../tests/acceptance/validation/pipeline.json)。`minimal` 的[心跳和恢复试验](acceptance/MINIMAL.md)逐板核对冻结的[输入](../tests/acceptance/validation/minimal_inputs.json)及[记录](../tests/acceptance/validation/minimal.json)。三个型号各五个工程均可关联实板观测。历史观测仍受[各板条件](acceptance/README.md)限制。摘要用于发现内容变化，请另行确认文件来源。此命令不执行压缩包中的代码，不重跑证明或仿真。
 
 ### 从 SDK 重建
 
