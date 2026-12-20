@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HARDWARE = ROOT / "tests/hardware"
 sys.path.insert(0, str(HARDWARE))
 import accept
+import control_loop
 import guard
 import job_trace
 import latency
@@ -125,9 +126,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
-        ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
+        ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "control_loop", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "control_loop", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
+        ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "control_loop", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -139,7 +140,7 @@ def check_projects(folder):
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
             if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "realtime", "partition", "observer", "frames", "blocks", "events"):
+            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "control_loop", "realtime", "partition", "observer", "frames", "blocks", "events"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
@@ -177,6 +178,12 @@ def check_projects(folder):
                 assert system["services"]["debug_snapshot"] and system["kernel"]["mpu"]
                 assert system["name"] == "bench_observer" and system["services"]["shell"] == "console"
                 assert not hardware.get("dcache") and not hardware.get("devices")
+            if case == "control_loop":
+                control_loop.validate(hardware, system)
+                for altered in ({"windows": []}, {"connections": []}, {"mode": "Protected"}):
+                    rejects(lambda: control_loop.validate(hardware, system | altered))
+                for name in ("plant.c", "control.c"):
+                    assert (p/name).read_bytes() == (ROOT/"examples"/"control_loop"/name).read_bytes()
             if case == "service_load":
                 service_load.validate(hardware, system)
                 rejects(lambda: service_load.validate(hardware, system | {"windows": []}))
@@ -303,6 +310,29 @@ def check_archive():
             check = job_trace.replay(observed, hz)
             assert [row["jobs"] for row in check["grouped"]] == [32, 32]
             assert observed["halted_for_sampling"] and not observed["physical_wcet_proven"]
+        if case == control_loop.CASE:
+            hz = service_probe.MODELS[model][2]
+            checked = control_loop.replay(observed, hz)
+            assert checked["dispatches_per_job"] == (2 if "baseline" in file.stem else 1)
+            assert checked["controller"]["rounds"] >= 128
+            for index in range(18):
+                bad = deepcopy(observed)
+                chunk = bytearray.fromhex(bad["state_hex"])
+                chunk[index*4] ^= 1
+                bad["state_hex"] = chunk.hex()
+                rejects(lambda: control_loop.replay(bad, hz))
+            for column in [0, 1, 2, 6, 7, 10]:
+                bad = deepcopy(observed)
+                row = bytearray.fromhex(bad["rows_hex"][2])
+                row[column*4] ^= 1
+                bad["rows_hex"][2] = row.hex()
+                rejects(lambda: control_loop.replay(bad, hz))
+            # A halt inside a report cannot make an incomplete result current.
+            older = struct.pack("<8I", *control_loop.reference(254))
+            newer = bytearray(struct.pack("<8I", *control_loop.reference(253)))
+            struct.pack_into("<I", newer, 0, 255)
+            assert control_loop.history(bytes(8) + older + newer)["rounds"] == 254
+            assert control_loop.reference(128)[1:6] == (1119, 1084, 10198, 1068451882, 14)
         if case == service_load.CASE:
             hz = 64_000_000 if model == "STM32H743ZIT6" else 16_000_000
             service_load.replay(observed, hz)

@@ -91,7 +91,7 @@ expected_faults = 0
 
 C 源文件包含 ss_test.h，在 `#if SS_SIMULATION` 下调用 `ss_arch_simulation_end(code)`。Rust 使用 `#[cfg(ss_simulation)]` 下的 `ss::finish_test(code)`。结束调用不返回。使用 0 表示本例全部判据达成，非零数值标明第一个失败步骤。仅在线程里调用，测试入口不能出现在普通目标固件。不要用应用自报的状态作为独立安全证据。
 
-GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和自动加载，不启用半主机。脚本中的断点都来自已检查 ELF 的数值地址。自检要求线程确已启动、返回码为 0，且进入硬件故障处理函数的次数恰等于 expected_faults。支持 0 到 32。非零要求同时启用 MPU 与恢复。预算耗尽、软件拒绝等由应用检查，独立于这个计数。错误次数、缺少终点、超时、内核致命错误和先前未声明的结束都会中止。查看 .ss/simulation/debugger.log 中的 FIRST、THREAD、FAULT、RESULT 以及 simulation.log。handler_pc 是异常处理函数地址，原始故障 PC 应通过 ss_kernel_fault_read 读取。ESP 和 virt 采用各自的串口终点，不接受这个 ARM 表。
+GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和自动加载，不启用半主机。脚本中的断点都来自已检查 ELF 的数值地址。自检要求线程确已启动、返回码为 0，且进入硬件故障处理函数的次数恰等于 expected_faults。支持 0 到 32。非零要求同时启用 MPU 与恢复。预算耗尽、软件拒绝等由应用检查，独立于这个计数。错误次数、缺少终点、超时、内核致命错误和先前未声明的结束都会中止。查看 `.ss/simulation/simulation.log` 中的 FIRST、THREAD、FAULT、RESULT。包含时间约束的 ARM 自检使用 QEMU 执行轨迹记录线程入口，从 `entry-trace.log` 抽取 PC 后与 `debugger.log` 的启动、故障和结束标记按先后交叉核对。其他 ARM 自检通过 GDB 入口断点观察线程。handler_pc 是异常处理函数地址，原始故障 PC 应通过 ss_kernel_fault_read 读取。ESP 和 virt 采用各自的串口终点，不接受这个 ARM 表。
 
 ### 可选周期采集
 

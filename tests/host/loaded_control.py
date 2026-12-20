@@ -25,7 +25,7 @@ def exercise(folder):
 
     result = run("test", project)
     log = result["simulation"]
-    assert all(text in log for text in ("ICOUNT shift=0,align=off,sleep=on",
+    assert all(text in log for text in ("ICOUNT shift=0,align=off,sleep=off", "ENTRY QEMU exec,nochain",
                                        "THREAD 0 pc=", "THREAD 1 pc=", "RESULT 0 FAULTS 0"))
     run("verify", project, "--simulation")
     data = (project / ".ss/simulation/schedule.bin").read_bytes()

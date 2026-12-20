@@ -14,6 +14,7 @@ import tomllib
 # ss invokes Python in isolated mode. Add only this SDK's helper directory,
 # never the project under test or the caller's current working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import control_loop
 import guard
 import inspection
 import job_trace
@@ -162,6 +163,8 @@ def main():
         service_probe.validate(hw, system)
     if system["name"] == service_load.CASE:
         service_load.validate(hw, system)
+    if system["name"] == control_loop.CASE:
+        control_loop.validate(hw, system)
     if args.action == "cycles":
         if (model not in swd.DEVICES or system["mode"] != "Standard"
                 or sum((schedule, jobs, timing, system["kernel"].get("cycle_trace", False))) != 1):
@@ -288,7 +291,9 @@ def main():
                 stack = latency.stack_floor(model, image) if system["name"] == "bench_compact" else None
                 witnesses = (service_load.addresses(out, folder, image)
                              if system["name"] == service_load.CASE else None)
-                plan = swd.cycle_plan(model, area["address"], size, segments, finish, stack, witnesses)
+                loop = (control_loop.addresses(out, folder, image)
+                        if system["name"] == control_loop.CASE else None)
+                plan = swd.cycle_plan(model, area["address"], size, segments, finish, stack, witnesses, loop)
             else:
                 if not model.startswith("STM32F407"):
                     raise SystemExit("SS725 select CMSIS-DAP for this chip")
@@ -311,6 +316,8 @@ def main():
                 capture = latency.compare(folder, segments, hw, image, path, system["name"])
             elif jobs:
                 capture = job_trace.compare(folder, segments, hw, resolved["system"])
+                if system["name"] == control_loop.CASE:
+                    control_loop.observe(folder, capture, image, hw["cpu_hz"])
                 if system["name"] == "bench_jobs":
                     app, = image["applications"]
                     if app["name"] != "control":

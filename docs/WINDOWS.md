@@ -51,4 +51,4 @@ python scripts/check-release.py --desktop --vscode
 
 第一条复核压缩包和逐文件摘要，第二条在含中文及空格的临时目录执行工具。Minimal 要求成功启动、进入线程并观察三个节拍。Telemetry 要求固件自检返回零且故障数为零。
 
-Windows 上 GDB 偶尔用系统代码页输出重新加载符号时的路径。CLI 保留原始 `debugger.log`，只按 ASCII 解析自有的断点记录，并核对入口地址、故障计数和终止记录。只对自己构建或可确认来源的工程包运行这些程序。
+Windows 上 GDB 偶尔用系统代码页输出重新加载符号时的路径。CLI 保留原始 `debugger.log`，只按 ASCII 解析自有的断点记录，并核对入口地址、故障计数和终止记录。带时间约束的 ARM 自检还要求 QEMU 支持 `-d exec,nochain -dfilter`，`simulation.log` 标明入口记录来源。只对自己构建或可确认来源的工程包运行这些程序。

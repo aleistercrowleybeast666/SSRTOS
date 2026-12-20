@@ -52,6 +52,7 @@ export function home() {
     blocks: ['comm', tr('零拷贝块池')],
     events: ['comm', tr('事件链与多源聚合')],
     bus: ['comm', tr('直连与消息总线')],
+    control_loop: ['apps', tr('1 kHz 双应用闭环')],
     comprehensive: ['apps', tr('多应用控制系统')],
     shell: ['apps', tr('C 串口控制台')],
     rust_console: ['apps', tr('Rust 控制台与 C 采样')],

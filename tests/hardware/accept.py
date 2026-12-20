@@ -16,6 +16,7 @@ import time
 import tomllib
 
 import job_trace
+import control_loop
 import latency
 import prepare
 import record
@@ -27,9 +28,9 @@ import swd
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "target/bench"
 BOARDS = ("f407ve", "g474rc", "h743zi")
-ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance", "latency", "compact", "services", "telemetry", "firmware_check", "service_load")
+ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "control_loop")
 CASES = (*ORDINARY, *prepare.GUARD)
-ACTIONS = {"compact": "cycles", "latency": "cycles", "jobs": "cycles", "partition": "cycles", "service_load": "cycles", "observer": "inspect"}
+ACTIONS = {"compact": "cycles", "latency": "cycles", "jobs": "cycles", "partition": "cycles", "service_load": "cycles", "control_loop": "cycles", "observer": "inspect"}
 
 
 def require(ok, why):
@@ -128,6 +129,8 @@ def validate_observation(case, board, data, digest):
         service_probe.replay(data)
     elif case == "jobs":
         job_trace.replay(data, prepare.BOARDS[board][2] * 1_000_000)
+    elif case == "control_loop":
+        control_loop.replay(data, prepare.BOARDS[board][2] * 1_000_000)
     elif case == "service_load":
         service_load.replay(data, prepare.BOARDS[board][2] * 1_000_000)
     elif case == "partition":
@@ -181,7 +184,7 @@ def execute(args, case, project, digest):
             # 25 complete 60-tick windows at 500 Hz, including 20 after the fault.
             time.sleep(3.25)
         if case in ACTIONS:
-            time.sleep({"partition": 2.5, "service_load": 1.85, "jobs": 3.25, "observer": 1.0, "latency": 1.0, "compact": 1.0}[case])
+            time.sleep({"partition": 2.5, "service_load": 1.85, "control_loop": 1.5, "jobs": 3.25, "observer": 1.0, "latency": 1.0, "compact": 1.0}[case])
 
     if action == "inspect":
         response = invoke([tool("ss"), "inspect", *flags, "--json"], name, action, args.probe)
@@ -201,6 +204,9 @@ def execute(args, case, project, digest):
             extra.append("--halt-check")
         data = run(action, extra)
     validate_observation(case, args.board, data, digest)
+    if case == "control_loop":
+        require(data["dispatches_per_job"] == (2 if args.baseline else 1),
+                "expected two dispatches before port optimization and one after")
     suffix = "quiet" if case == "boot" else action
     if args.baseline:
         suffix = "baseline"
@@ -224,7 +230,7 @@ def main():
     args = parser.parse_args()
     validate_options(args)
     if args.baseline:
-        require(args.cases in (["latency"], ["service_load"]), "baseline requires one latency or service_load fixture")
+        require(args.cases in (["latency"], ["service_load"], ["control_loop"]), "baseline requires one comparative fixture")
         baseline = ROOT / "tests/hardware/results" / f"{args.board}-{args.cases[0]}-baseline.json"
         require(not args.execute or not baseline.exists(), "a baseline is already archived")
     plans = {c: offline(args.board, c) for c in args.cases}

@@ -77,6 +77,83 @@ fn records(bytes: &[u8], first_pc: u64, entries: &[u64], expected: Option<u8>) -
     done.then(|| visited.join("\n"))
 }
 
+// A hardware breakpoint on the first user instruction can advance the
+// virtual clock to the next SysTick before the instruction executes.
+// Timed self-tests therefore observe thread PCs through QEMU's filtered
+// translation-block execution log. GDB still checks first, faults and exit.
+const MAX_TRACE: u64 = 1024 * 1024;
+
+fn trace_pc(line: &str) -> Option<u64> {
+    let rest = line.strip_prefix("Trace 0: ")?;
+    let (host, fields) = rest.split_once(" [")?;
+    let number = |raw: &str| {
+        if raw.is_empty() || raw.len() > 16 || !raw.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        u64::from_str_radix(raw, 16).ok()
+    };
+    number(host.strip_prefix("0x").unwrap_or(host))?;
+    let (data, _) = fields.split_once(']')?;
+    let mut parts = data.split('/');
+    number(parts.next()?)?;
+    let pc = number(parts.next()?)?;
+    number(parts.next()?)?;
+    number(parts.next()?)?;
+    parts.next().is_none().then_some(pc)
+}
+
+fn timed_records(
+    log: &[u8],
+    trace: &[u8],
+    [first, fault, finish]: [u64; 3],
+    entries: &[u64],
+    expected: u8,
+) -> Option<String> {
+    if trace.len() as u64 > MAX_TRACE {
+        return None;
+    }
+    let mut marks = log.split(|&b| b == b'\n').filter(|line| {
+        ["FIRST ", "FAULT ", "THREAD ", "TICKS ", "RESULT "]
+            .iter()
+            .any(|tag| line.starts_with(tag.as_bytes()))
+    });
+    let mut merged = Vec::new();
+    let mut seen = vec![false; entries.len()];
+    let mut ended = false;
+    for raw in std::str::from_utf8(trace).ok()?.lines() {
+        if ended {
+            return None;
+        }
+        let pc = trace_pc(raw)?;
+        let prefix = if pc == first {
+            "FIRST "
+        } else if pc == fault {
+            "FAULT "
+        } else if pc == finish {
+            ended = true;
+            "RESULT "
+        } else {
+            // A restarted thread can hit its entry more than once.
+            let i = entries.iter().position(|entry| *entry == pc)?;
+            if !seen[i] {
+                merged.extend_from_slice(format!("THREAD {i} pc={pc:#x}\n").as_bytes());
+                seen[i] = true;
+            }
+            continue;
+        };
+        let mark = marks.next()?;
+        if !mark.starts_with(prefix.as_bytes()) {
+            return None;
+        }
+        merged.extend_from_slice(mark);
+        merged.push(b'\n');
+    }
+    if marks.next().is_some() {
+        return None;
+    }
+    records(&merged, first, entries, Some(expected))
+}
+
 pub(super) fn run(b: &Builder) -> Fallible<String> {
     let chip =
         ss_config::chip::profile(&b.p.hardware.mcu).ok_or("SS506 unknown simulation target")?;
@@ -131,6 +208,7 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
         "hbreak *0x{:x}\ncommands\nsilent\nset $first=1\nprintf \"FIRST pc=%#x\\n\", $pc\ndisable 2\ncontinue\nend\n",
         addr("ss_arch_first")?
     );
+    let traced = expected.filter(|_| super::gen::timed(&b.p));
     let mut entries = Vec::new();
     for (i, t) in
         b.p.system
@@ -145,6 +223,9 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
             addr(&t.entry)?
         };
         entries.push(entry);
+        if traced.is_some() {
+            continue;
+        }
         script+=&format!("hbreak *0x{entry:x}\ncommands\nsilent\nset $entered=1\nprintf \"THREAD {i} pc=%#x\\n\", $pc\ndisable {}\ncontinue\nend\n",i+3);
     }
     // The firmware supplies the assertion result via the simulation-only
@@ -153,8 +234,8 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
     script+=&format!("hbreak *0x{terminal:x}\ncommands\nsilent\nprintf \"RESULT %u FAULTS %u\\n\", $r0, $faults\n");
     script += &capture;
     if expected.is_some() {
-        script +=
-            &format!("if $entered && $first && $r0 == 0 && $faults == {allowed}\nquit 0\nend\n");
+        let entered = if traced.is_some() { "" } else { "$entered && " };
+        script += &format!("if {entered}$first && $r0 == 0 && $faults == {allowed}\nquit 0\nend\n");
     }
     script += "quit 6\nend\n";
     if expected.is_none() {
@@ -165,16 +246,32 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
     let endpoint = TcpListener::bind(("127.0.0.1", 0))?
         .local_addr()?
         .to_string();
-    // With sleep=off, stopping at the first thread's entry can advance
-    // icount to the first SysTick before the first user instruction. Keep
-    // the breakpoint evidence and the actual deadline for timed projects.
-    let icount = if super::gen::timed(&b.p) {
+    let marks = [addr("ss_arch_first")?, addr("ss_arch_fault")?, terminal];
+    let trace_file = b.out.join("entry-trace.log");
+    let mut command = Command::new("qemu-system-arm");
+    if traced.is_some() {
+        let filter = marks
+            .iter()
+            .chain(&entries)
+            .map(|pc| format!("{pc:#x}+0x2"))
+            .collect::<Vec<_>>()
+            .join(",");
+        command.args([
+            "-d",
+            "exec,nochain",
+            "-dfilter",
+            &filter,
+            "-D",
+            "entry-trace.log",
+        ]);
+    }
+    let icount = if traced.is_none() && super::gen::timed(&b.p) {
         "shift=0,align=off,sleep=on"
     } else {
         "shift=0,align=off,sleep=off"
     };
     let mut qemu = Machine(
-        Command::new("qemu-system-arm")
+        command
             .args([
                 "-M",
                 machine,
@@ -232,7 +329,10 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
     );
     let clock = Instant::now();
     while gdb.try_wait()?.is_none() {
-        if clock.elapsed() > timeout || qemu.0.try_wait()?.is_some() {
+        if clock.elapsed() > timeout
+            || qemu.0.try_wait()?.is_some()
+            || (traced.is_some() && trace_file.metadata().is_ok_and(|m| m.len() > MAX_TRACE))
+        {
             let _ = gdb.kill();
             let _ = gdb.wait();
             return Err(format!(
@@ -247,7 +347,13 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
     }
     let status = gdb.wait()?;
     let log = fs::read(b.out.join("debugger.log"))?;
-    let visited = records(&log, addr("ss_arch_first")?, &entries, expected);
+    drop(qemu);
+    let visited = if let Some(allowed) = traced {
+        let trace = fs::read(&trace_file)?;
+        timed_records(&log, &trace, marks, &entries, allowed)
+    } else {
+        records(&log, marks[0], &entries, expected)
+    };
     let Some(visited) = visited.filter(|_| status.success()) else {
         let stderr = fs::read(b.out.join("debugger-stderr.log"))?;
         return Err(format!(
@@ -257,14 +363,18 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
         )
         .into());
     };
-    drop(qemu);
+    let observer = if traced.is_some() {
+        "QEMU exec,nochain"
+    } else {
+        "GDB"
+    };
     let test = if expected.is_some() {
         format!("{} firmware self-test", b.p.system.name)
     } else {
         "boot, thread entry and three ticks".into()
     };
     let summary = format!(
-        "PASS SSRTOS {test} on {machine} ({})\nICOUNT {icount}\n{visited}\n",
+        "PASS SSRTOS {test} on {machine} ({})\nICOUNT {icount}\nENTRY {observer}\n{visited}\n",
         chip.simulation_scope
     );
     fs::write(b.out.join("simulation.log"), &summary)?;
@@ -273,7 +383,35 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::records;
+    use super::{records, timed_records};
+
+    #[test]
+    fn timed_entry_evidence_matches_the_debugger_in_execution_order() {
+        const FIRST: &str = "Trace 0: 0x71 [0001/00000100/10/ff00] ss_arch_first\r\n";
+        const ENTRY: &str = "Trace 0: 72 [0010/00000200/00/00] \r\n";
+        const FAULT: &str = "Trace 0: 73 [0001/00000300/10/00] ss_arch_fault\r\n";
+        const END: &str = "Trace 0: 74 [0001/00000400/10/00] ss_arch_test_finish\r\n";
+        let log =
+            b"FIRST pc=0x100\r\nFAULT 1 kind=2 handler_pc=0x300 sp=0x500\r\nRESULT 0 FAULTS 1\r\n";
+        let check = |trace: &str| timed_records(log, trace.as_bytes(), [256, 768, 1024], &[512], 1);
+        let good = [FIRST, ENTRY, FAULT, ENTRY, END].concat();
+        let summary = check(&good).unwrap();
+        assert_eq!(summary.matches("THREAD 0 pc=0x200").count(), 1);
+        for trace in [
+            [FIRST, FAULT, END].concat(),
+            [FIRST, ENTRY, END].concat(),
+            [FIRST, ENTRY, FAULT, FAULT, END].concat(),
+            [ENTRY, FIRST, FAULT, END].concat(),
+            [FIRST, ENTRY, FAULT, END, ENTRY].concat(),
+            [FIRST, ENTRY, FAULT].concat(),
+            good.replace("00000200", "00000202"),
+            good.replace("00000200", "zz000200"),
+            good.replace("Trace 0:", "Trace 1:"),
+            good.replace("/10/", "/10/11/"),
+        ] {
+            assert!(check(&trace).is_none());
+        }
+    }
 
     #[test]
     fn localized_gdb_diagnostics_and_ascii_evidence() {
