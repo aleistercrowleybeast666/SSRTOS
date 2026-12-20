@@ -60,6 +60,8 @@ pub struct Attributes {
     pub code: u32,
     pub data: u32,
     pub guard: u32,
+    // Bytes below the contiguous suffix of boot-checked thread stacks.
+    wipe_bytes: u32,
 }
 
 impl Attributes {
@@ -67,6 +69,7 @@ impl Attributes {
         code: 0,
         data: 0,
         guard: 0,
+        wipe_bytes: 0,
     };
 
     pub fn prepare(code: Region, data: Region, m7: bool) -> Ss<Self> {
@@ -93,7 +96,30 @@ impl Attributes {
             code: code_slot.rasr,
             data: data_slot.rasr,
             guard: guard.rasr,
+            wipe_bytes: data.size,
         })
+    }
+
+    /// Consume one stack, in config order, downwards from the top of RAM.
+    /// A hole or alias must never let an old application's bytes survive.
+    pub fn reserve_stack(&mut self, data: Region, base: u32, bytes: u32, m7: bool) -> Ss {
+        if bytes < 512 || bytes & 31 != 0 || !data.contains(base, bytes) {
+            return Err(SsResult::Invalid);
+        }
+        let next = self
+            .wipe_bytes
+            .checked_sub(bytes)
+            .ok_or(SsResult::Invalid)?;
+        if next < 32 || data.base.checked_add(next) != Some(base) {
+            return Err(SsResult::Invalid);
+        }
+        self.check_guard(data, base, m7)?;
+        self.wipe_bytes = next;
+        Ok(())
+    }
+
+    pub fn wipe_bytes(&self) -> u32 {
+        self.wipe_bytes
     }
 
     /// Each active thread guard must fit its owner's RAM and must encode
@@ -114,7 +140,9 @@ impl Attributes {
 
 #[cfg(test)]
 mod tests {
+    extern crate std;
     use super::*;
+    use std::vec;
     #[test]
     fn m7_access_controls_survive_cache_attribute_selection() {
         for (base, access, attributes) in [
@@ -152,6 +180,70 @@ mod tests {
                 MpuRegion::encode(Region { base, size }, Access::Data),
                 Err(SsResult::Invalid)
             );
+        }
+    }
+
+    fn plan(bytes: u32, m7: bool) -> (Region, Attributes) {
+        let code = Region {
+            base: 0x0800_0000,
+            size: 4096,
+        };
+        let data = Region {
+            base: if m7 { 0x2400_0000 } else { 0x2000_0000 },
+            size: bytes,
+        };
+        (data, Attributes::prepare(code, data, m7).unwrap())
+    }
+
+    #[test]
+    fn wipe_and_stack_paint_partition_every_byte() {
+        for m7 in [false, true] {
+            for log in 10..=17 {
+                let (data, mut rule) = plan(1 << log, m7);
+                let mut marks = vec![0u8; data.size as usize];
+                let mut high = data.size;
+                for bytes in [512, 1024, 544, 4096, 2048, 512] {
+                    if high < bytes + 32 {
+                        continue;
+                    }
+                    high -= bytes;
+                    rule.reserve_stack(data, data.base + high, bytes, m7)
+                        .unwrap();
+                    for mark in &mut marks[high as usize..(high + bytes) as usize] {
+                        *mark += 1;
+                    }
+                }
+                for mark in &mut marks[..rule.wipe_bytes() as usize] {
+                    *mark += 1
+                }
+                assert!(marks.iter().all(|n| *n == 1));
+            }
+        }
+    }
+
+    #[test]
+    fn malformed_stacks_cannot_shrink_wipe_range() {
+        for m7 in [false, true] {
+            let (d, mut rule) = plan(4096, m7);
+            rule.reserve_stack(d, d.base + 3072, 1024, m7).unwrap();
+            for (low, bytes) in [
+                (3072, 1024),
+                (2528, 512),
+                (2592, 512),
+                (3040, 32),
+                (2559, 513),
+                (0, 3072),
+                (0, u32::MAX),
+                (4096, 512),
+            ] {
+                assert_eq!(
+                    rule.reserve_stack(d, d.base + low, bytes, m7),
+                    Err(SsResult::Invalid)
+                );
+                assert_eq!(rule.wipe_bytes(), 3072);
+            }
+            rule.reserve_stack(d, d.base + 32, 3040, m7).unwrap();
+            assert_eq!(rule.wipe_bytes(), 32);
         }
     }
 

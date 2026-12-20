@@ -318,12 +318,16 @@ impl Runtime {
     #[cfg(ss_lifecycle)]
     fn initialize_application(&mut self, app: u8) -> Ss {
         let index = app as usize;
+        // check_layout verified the linker payload and a descending, gap-free
+        // suffix of disjoint stacks in immutable THREADS / STACK_BASE. Wipe the
+        // entire prefix, including slack and pools. Saved::init below overwrites
+        // every byte of each stack (including guard and frame) before dispatch.
         #[cfg(ss_mpu)]
         unsafe {
             core::ptr::write_bytes(
                 REGIONS[index].data.base as *mut u8,
                 0,
-                REGIONS[index].data.size as usize,
+                self.attrs[index].wipe_bytes() as usize,
             );
         }
         MEMORY[index].restore();
@@ -331,6 +335,9 @@ impl Runtime {
             if t.app != app {
                 continue;
             }
+            #[cfg(ss_mpu)]
+            let base = STACK_BASE[i];
+            #[cfg(not(ss_mpu))]
             let base = self.saved[i].low;
             self.saved[i].init(base, t.stack_bytes, t.entry);
             #[cfg(ss_mpu)]

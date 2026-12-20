@@ -45,13 +45,24 @@ fn check_layout(attrs: &mut [Attributes; APP_COUNT]) {
         let app = t.app as usize;
         let base = STACK_BASE[id] as u32;
         if app >= APP_COUNT
-            || t.stack_bytes < 32
-            || !REGIONS[app].data.contains(base, t.stack_bytes as u32)
             || attrs[app]
-                .check_guard(REGIONS[app].data, base, cfg!(ss_h743))
+                .reserve_stack(REGIONS[app].data, base, t.stack_bytes as u32, cfg!(ss_h743))
                 .is_err()
         {
             fatal(0x603);
+        }
+    }
+    for (i, part) in REGIONS.iter().enumerate() {
+        let memory = &MEMORY[i];
+        let start = part.data.base as usize;
+        let limit = start + attrs[i].wipe_bytes() as usize;
+        if !(start <= memory.data as usize
+            && memory.data as usize <= memory.end as usize
+            && memory.end as usize <= memory.bss as usize
+            && memory.bss as usize <= memory.zero_end as usize
+            && memory.zero_end as usize <= limit)
+        {
+            fatal(0x604);
         }
     }
 }
