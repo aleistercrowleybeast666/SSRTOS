@@ -80,7 +80,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | <a id="p42"></a>**P42** 公共源码复杂度 | 本轮扫描的 core、kernel、app、comm、driver、dynamic 和 service 单个函数估计均不超过 15。 | PASS | N/A | N/A | N/A | **PASS** | [源码清单](../../tests/acceptance/validation/source_review.json) |
 | <a id="p43"></a>**P43** 移植与 SDK 复杂度 | 按同一参考值 15 计算，ARM、STM32 与 SDK 仍有超限函数。属于维护指标，不能直接据此判定运行期隔离失效。 | FAIL | N/A | N/A | N/A | **FAIL** | [复杂度](../../tests/acceptance/validation/functions.csv) |
-| <a id="p44"></a>**P44** 完整审查与覆盖 | unsafe 和汇编已有清单，尚缺逐项独立签审、当前制品 MC/DC 和工具链完整来源证明。 | UNKNOWN | N/A | N/A | N/A | **UNKNOWN** | [说明](../SAFETY_MANUAL.md) |
+| <a id="p44"></a>**P44** 完整审查与覆盖 | unsafe 和汇编已有清单，尚缺逐项独立签审、当前制品 MC/DC 和工具链完整来源证明。 | UNKNOWN | N/A | N/A | N/A | **UNKNOWN** | [条件覆盖](COVERAGE.md) · [说明](../SAFETY_MANUAL.md) |
 | <a id="p45"></a>**P45** 产品级要求 | 第三方应用正确性、整机调度、环境、辐射和行业认证由集成方另行处理。 | N/A | N/A | N/A | N/A | **N/A** | [说明](../SAFETY_MANUAL.md) |
 
 [功能矩阵](FUNCTIONS.md) · [保护矩阵](PROTECTION.md) · [复现方法](../../tests/acceptance/README.md)

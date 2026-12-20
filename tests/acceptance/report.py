@@ -5,6 +5,7 @@ import csv
 from pathlib import Path
 
 import application_suite
+import coverage_report
 import baseline
 from boards_report import BOARDS, Evidence, md_table
 import host_evidence as host
@@ -247,6 +248,7 @@ def collect():
                   "TEMPLATES.md": templates(pack), "SOURCE.md": source_report(inv, over),
                   "FUNCTIONS.md": render(functions, "第一类 · 操作系统功能"),
                   "PROTECTION.md": render(protection, "第二类 · 操作系统保护")})
+    files["COVERAGE.md"] = coverage_report.scope(read("coverage_c"))
     files["index.html"] = viewer.render(functions, protection, board, HOST_IDS)
     return files, functions, protection, board
 

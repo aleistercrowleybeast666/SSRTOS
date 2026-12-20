@@ -189,6 +189,8 @@ def assess(groups, board, latest, host_ids, demos, extra):
             links, nonboard, grades = [], [], {}
             if row.key in ("P16", "P18", "P36"):
                 links.append("[区间证明](TRACE.md)")
+            if row.key == "P44":
+                links.append("[条件覆盖](COVERAGE.md)")
             for name in row.tests.split():
                 entries = [cmd for cmd in host_ids if label(cmd) == name]
                 require(entries, f"missing test {name}")
