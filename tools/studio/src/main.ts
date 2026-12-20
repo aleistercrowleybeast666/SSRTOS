@@ -583,6 +583,7 @@ function changeAppearance(update: Partial<Appearance>, focus: string) {
     source.scrollTop,
     source.scrollLeft,
   ]
+  if (update.language && update.language !== appearance.language) s.toast = ''
   applyAppearance(update, true)
   s.sidebar = !appearance.compact
   signal('appearance', { ...appearance })

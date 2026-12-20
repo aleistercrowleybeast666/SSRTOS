@@ -1,5 +1,6 @@
 import { tr } from './locale'
 import { Link, Port } from './api'
+import { formatType, isRecord, sameType } from './ports'
 import { icon } from './icons'
 import {
   $,
@@ -33,7 +34,7 @@ import {
   tools,
 } from './widgets'
 
-type Pin = { key: string; label: string; type: string; input: boolean; channels: string[] }
+type Pin = { key: string; label: string; port?: Port; input: boolean }
 type Block = {
   key: string
   title: string
@@ -103,7 +104,18 @@ function newLink(from: string, to: string) {
 }
 function linkNext() {
   const src = s.wireSource || outputOptions()[0]
-  const dst = inputOptions().find((name) => !sys().connections.some((c) => c.to === name))
+  const free = inputOptions().filter((name) => !sys().connections.some((c) => c.to === name))
+  const source = src && resolve(src)
+  const dst =
+    free.find((name) => {
+      const target = resolve(name)
+      return (
+        source &&
+        target &&
+        sameType(source, target) &&
+        source.accepts.some((c) => target.accepts.includes(c))
+      )
+    }) ?? free[0]
   if (!src || !dst) {
     info(tr('还需一个输出端口和一个空闲输入端口。'))
     return
@@ -158,9 +170,8 @@ function layout() {
     pins: a.ports.map((p) => ({
       key: full(a.name, p),
       label: p.name,
-      type: p.data_type,
+      port: p,
       input: p.direction === 'Input',
-      channels: p.accepts,
     })),
   }))
   for (const [index, t] of sys().topics.entries()) {
@@ -174,14 +185,8 @@ function layout() {
       index,
       height: 124,
       pins: [
-        { key: key + '/in', input: true, label: tr('发布者'), channels: [], type: p?.data_type ?? '?' },
-        {
-          key,
-          input: false,
-          label: tr('订阅端'),
-          channels: p?.accepts ?? [],
-          type: p?.data_type ?? '?',
-        },
+        { key: key + '/in', input: true, label: tr('发布者'), port: p },
+        { key, input: false, label: tr('订阅端'), port: p },
       ],
     })
   }
@@ -224,18 +229,36 @@ function curve(from: Point, to: Point) {
   return `M${from.x} ${from.y} C${from.x + 72} ${from.y} ${from.x + 72} ${y} ${from.x} ${y} H${to.x} C${to.x - 72} ${y} ${to.x - 72} ${to.y} ${to.x} ${to.y}`
 }
 function lines() {
+  // Carry long routes below intervening nodes. In particular, a direct queue
+  // must not obscure the publisher-to-topic path at the same y coordinate.
+  let lane = Math.max(0, ...nodes.map((b) => pos(b).y + b.height))
   const path = (from: string, to: string, name: string, index: number) => {
     const start = anchor(from),
       end = anchor(to)
     if (!start || !end) return ''
-    const d = curve(start, end),
-      x = (start.x + end.x) / 2,
-      y = end.x >= start.x + 12 ? (start.y + end.y) / 2 : Math.max(start.y, end.y) + 64
+    const x = (start.x + end.x) / 2
+    const bypass =
+      end.x - start.x > WIDTH + 48 &&
+      nodes.some(
+        (b) =>
+          pos(b).x > start.x &&
+          pos(b).x + WIDTH < end.x &&
+          pos(b).y < Math.max(start.y, end.y) + 14 &&
+          pos(b).y + b.height > Math.min(start.y, end.y) - 14,
+      )
+    const y = bypass
+      ? (lane += 30)
+      : end.x >= start.x + 12
+        ? (start.y + end.y) / 2
+        : Math.max(start.y, end.y) + 64
+    const d = bypass
+      ? `M${start.x} ${start.y} h8 q10 0 10 10 V${y - 10} q0 10 10 10 H${end.x - 28} q10 0 10 -10 V${end.y + 10} q0 -10 10 -10 h8`
+      : curve(start, end)
     const selected = index >= 0 && index === s.selectedLink
     return `<g class="wire ${index < 0 ? 'publisher' : selected ? 'chosen' : ''}" ${index >= 0 ? `data-link="${index}"` : ''}>
       <path d="${d}" class="hit"/><path d="${d}"/><g transform="translate(${x} ${y})"><rect x="-32" y="-11" width="64" height="22" rx="6"/><text text-anchor="middle" y="4">${esc(name)}</text></g></g>`
   }
-  return (
+  const html =
     sys()
       .topics.map((t) => path(t.source, '@' + t.name + '/in', tr('发布'), -1))
       .join('') +
@@ -243,7 +266,7 @@ function lines() {
       .connections.map((l, i) => path(l.from, l.to, l.channel, i))
       .join('') +
     `<path id="rubber" fill="none"/>`
-  )
+  return { html, bottom: lane }
 }
 function block(b: Block) {
   const p = pos(b)
@@ -255,7 +278,7 @@ function block(b: Block) {
          ? b.pins
              .map(
                (pin) =>
-                 `<button class="socket ${pin.input ? 'in' : 'out'} ${pin.key === s.wireSource ? 'drawing' : ''}" data-end="${esc(pin.key)}" title="${esc(pin.key)} · ${esc(pin.channels.join(' / '))}" ${b.topic && pin.input ? 'disabled' : ''}><i></i><span>${esc(pin.label)}</span><small>${esc(pin.type)}</small></button>`,
+                 `<button class="socket ${pin.input ? 'in' : 'out'} ${pin.key === s.wireSource ? 'drawing' : ''}" data-end="${esc(pin.key)}" title="${esc(pin.key)} · ${esc(pin.port ? formatType(pin.port) : '?')} · ${esc(pin.port?.accepts.join(' / '))}" ${b.topic && pin.input ? 'disabled' : ''}><i></i><span>${esc(pin.label)}</span><small>${esc(pin.port?.data_type ?? '?')}</small></button>`,
              )
              .join('')
          : `<button class="no-pin" ${action(() => {
@@ -266,14 +289,15 @@ function block(b: Block) {
      }
     </div></article>`
 }
-function dimensions() {
+function dimensions(bottom = lines().bottom) {
   return {
     x: Math.max(680, ...nodes.map((b) => pos(b).x + WIDTH + 96)),
-    y: Math.max(460, ...nodes.map((b) => pos(b).y + b.height + 100)),
+    y: Math.max(460, bottom + 100),
   }
 }
 function canvas() {
-  const d = dimensions()
+  const wires = lines()
+  const d = dimensions(wires.bottom)
   return `<section class="canvas-card"><div class="canvas-tools">
     ${tools(
       btn(tr('布局'), fit, { icon: 'layout', kind: 'quiet small' }),
@@ -284,7 +308,7 @@ function canvas() {
     ${tools(add(tr('新增主题'), topic), add(tr('新增连线'), linkNext))}</div>
     <div class="viewport" id="viewport"><div class="bounds" style="width:${d.x * s.zoom}px;height:${d.y * s.zoom}px">
     <div class="surface" id="surface" style="width:${d.x}px;height:${d.y}px;transform:scale(${s.zoom})">
-    <svg id="wires" width="100%" height="100%">${lines()}</svg>${nodes.map(block).join('')}</div></div></div>
+    <svg id="wires" width="100%" height="100%">${wires.html}</svg>${nodes.map(block).join('')}</div></div></div>
     <div class="canvas-foot">${
       s.wireSource
         ? `<span>${tr('已选')} <b>${esc(s.wireSource)}</b>${tr('，点击目标输入')}</span>${btn(
@@ -307,6 +331,28 @@ function removeLink(c: Link) {
     sys().connections.splice(sys().connections.indexOf(c), 1)
     s.selectedLink = -1
   })
+}
+function linkContract(c: Link) {
+  const source = resolve(c.from)
+  const target = resolve(c.to)
+  if (!source || !target) return ''
+  if (!sameType(source, target)) {
+    return stack(
+      `<div class="port-contract">${row(tag(formatType(source)), icon('arrow', 13), tag(formatType(target)))}</div>`,
+      note(tr('两端的类型名、长度和格式版本必须一致。'), 'warn'),
+    )
+  }
+  if (!source.accepts.includes(c.channel) || !target.accepts.includes(c.channel))
+    return note(tr('请在两个端口启用当前通道。'), 'warn')
+  if (!isRecord(source)) return ''
+  // Direct connections and all topic aliases share the same publishing port.
+  const width = source.message_bytes
+  const receivers = sys().connections.filter((link) => resolve(link.from) === source).length
+  const total = width ? width * receivers : undefined
+  return `<div class="port-contract" data-id="port-contract">${row(
+    tag(formatType(source)),
+    tag(tr('单次发布合计') + ' ' + (total ?? '?') + ' / 1024 B', total && total > 1024 ? 'failed' : ''),
+  )}</div>`
 }
 function inspector() {
   const c = sys().connections[s.selectedLink]
@@ -363,6 +409,7 @@ function inspector() {
                 disabled: ['State', 'Event', 'Rpc'].includes(c.channel),
               }),
             ),
+            linkContract(c),
             field(tr('溢出处理'), c, 'overflow', {
               choices: enumValues('Overflow').filter((v) => !protectedMode() || v !== 'block'),
             }),
@@ -453,7 +500,7 @@ export function mountGraph() {
           s.positions.set(block.key, p)
           element.style.left = p.x + 'px'
           element.style.top = p.y + 'px'
-          wires.innerHTML = lines()
+          wires.innerHTML = lines().html
         },
         () => {
           element.classList.remove('drag')

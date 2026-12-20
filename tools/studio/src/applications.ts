@@ -1,5 +1,6 @@
 import { tr, count } from './locale'
 import { App, Ipc, Json, Thread } from './api'
+import { isRecord, typeFields, typePicker } from './ports'
 import {
   bytes,
   currentApp,
@@ -189,12 +190,19 @@ function ports(app: App) {
           },
         }),
         field(tr('方向'), p, 'direction', { choices: enumValues('Direction') }),
-        field(tr('数据类型'), p, 'data_type', { choices: ['u32', 'u8', 'bytes4'] }),
+        typePicker(p),
         del(() => update(() => app.ports.splice(i, 1))),
       )}
-      ${checks(p.accepts, enumValues('Channel'))}
+      ${typeFields(p)}
     </div>`,
       ),
+      app.ports.some(isRecord)
+        ? note(
+            tr(
+              '两端类型名区分大小写，长度为 1–512 B，版本为 1–65535。单次发布的全部接收端合计最多 1024 B。',
+            ),
+          )
+        : '',
       btn(tr('打开应用连接图'), () => s.navigate('connections'), { icon: 'wire', kind: 'soft' }),
     ),
     add(tr('添加端口'), () =>

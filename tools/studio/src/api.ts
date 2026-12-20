@@ -19,6 +19,8 @@ export type Port = {
   name: string
   direction: 'Input' | 'Output'
   data_type: string
+  message_bytes?: number
+  schema_version?: number
   accepts: string[]
 }
 export type Grant = {

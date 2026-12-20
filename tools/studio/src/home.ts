@@ -79,6 +79,7 @@ export function home() {
     realtime: ['timing', tr('周期任务与停止延迟')],
     partition: ['timing', tr('时间分区与节拍记录')],
     protected_memory: ['protected', tr('内存隔离')],
+    protected_records: ['protected', tr('定长消息与共享快照')],
     protected_timing: ['protected', tr('预算超限与续跑')],
     protected_device: ['protected', tr('设备权限')],
     protected_recovery: ['protected', tr('应用故障恢复')],

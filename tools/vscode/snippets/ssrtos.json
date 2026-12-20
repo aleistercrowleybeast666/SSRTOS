@@ -22,13 +22,25 @@
       "accepts = [\"State\", \"Queue\"]"
     ]
   },
+  "定长消息端口": {
+    "prefix": "ss-record",
+    "body": [
+      "[[apps.ports]]",
+      "name = \"${1:sample}\"",
+      "direction = \"${2|Output,Input|}\"",
+      "data_type = \"${3:Telemetry}\"",
+      "message_bytes = ${4:64}",
+      "schema_version = ${5:1}",
+      "accepts = [\"${6|State,Queue,Buffer|}\"]"
+    ]
+  },
   "静态连接": {
     "prefix": "ss-link",
     "body": [
       "[[connections]]",
       "from = \"${1:source.sample}\"",
       "to = \"${2:filter.reading}\"",
-      "channel = \"${3|State,Queue,Event,Rpc|}\"",
+      "channel = \"${3|State,Queue,Event,Rpc,Stream,Buffer|}\"",
       "capacity = ${4:1}"
     ]
   }

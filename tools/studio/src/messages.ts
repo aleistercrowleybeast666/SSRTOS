@@ -481,6 +481,17 @@ export const en = {
   端口名: 'Port name',
   方向: 'Direction',
   数据类型: 'Data type',
+  定长消息: 'Fixed-size message',
+  定长消息与共享快照: 'Fixed-size messages and shared snapshots',
+  消息类型名: 'Message type',
+  消息长度: 'Message size',
+  格式版本: 'Schema version',
+  '两端类型名区分大小写，长度为 1–512 B，版本为 1–65535。单次发布的全部接收端合计最多 1024 B。':
+    'Type names are case-sensitive. Use 1–512 bytes and version 1–65535. A publication can copy at most 1024 bytes across all receivers.',
+  '两端的类型名、长度和格式版本必须一致。':
+    'Match the type name, message size and schema version at both ends.',
+  '请在两个端口启用当前通道。': 'Enable the selected channel on both ports.',
+  单次发布合计: 'Total per publication',
   打开应用连接图: 'Open connections',
   添加端口: 'Add port',
   '选中 1 至 32 个可读对象。按选中顺序分配位号，取消后再次勾选会将对象移到末尾。':

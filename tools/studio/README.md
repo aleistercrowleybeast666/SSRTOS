@@ -40,6 +40,12 @@ Use the menu button to collapse the sidebar or show the labels in a narrow windo
 
 测试用 --self-test 在独立缓存目录新建工程，保存、构建、检查图形化报告并复核映像。不会操作硬件。脚本另在隔离的无头 Edge 上用真实 CLI 操作桌面及窄面板布局。测试资料和截图均位于 D 盘缓存。
 
+## 声明定长消息
+
+选择 Cortex-M 目标，在“应用与线程 → 端口”将数据类型切换为“定长消息”。填写区分大小写的类型名、消息长度（1–512 B）及格式版本（1–65535），收发端三项都要匹配。可用通道为 State、Queue、Buffer。Stream 使用 `u8`。切回标量时会移除长度和版本，并保留相容的通道。
+
+“应用连接”页选择连线可查看单次发布合计字节数。直连、经主题订阅和共享 State 的每个接收端都按一个消息计，合计上限 1024 B。类型名和版本只标识通信契约，应用仍需约定字段布局、字节序和兼容策略。可从 `protected_records` 模板开始。
+
 ## 读取验证结果
 
 运行模式由 `system.toml` 的 `mode` 决定。Standard 与 Protected 使用相同的“构建”和“复核本次构建”按钮，对应 `ss build` 与 `ss verify`。目标固件在 `.ss/build`，仿真由 `ss test` 写入 `.ss/simulation`。切换目标后请重新读取报告。

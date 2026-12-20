@@ -17,7 +17,7 @@ C 调用按 `ss_` 补全，Rust 支持 `ss::`、`ss::comm::Block::` 和 `ss::dri
 ## 开发
 
 * 打开工程文件夹，或执行“SSRTOS 新建工程”。多个工程并存时可从当前文件、资源管理器右键或“选择工程”进入。
-* 在两份 TOML 中键入字段、模式或表片段。内置轻量语法适用于 SSRTOS 配置，ss-app、ss-port、ss-link 提供常用片段。在受信任的本地工作区，编辑中和保存后通过同一 CLI 获取诊断。可关闭 ssrtos.validateOnSave。
+* 在两份 TOML 中键入字段、模式或表片段。内置轻量语法适用于 SSRTOS 配置，`ss-app`、`ss-port`、`ss-record`、`ss-link` 提供常用片段。`ss-record` 插入带版本和长度的定长消息端口，收发端字段须一致。在受信任的本地工作区，编辑中和保存后通过同一 CLI 获取诊断。可关闭 ssrtos.validateOnSave。
 * 在 C 或 Rust 中通过 ss_ 或 ss:: 获取提示。打包时从实际 SDK 提取声明和说明，不能代替编译器对类型、链接和权限的检查。
 * 工作台页面用于配置硬件、IPC、端口连接、授权和时间等。切换或关闭前先保存草稿。若外部修改导致版本冲突，在“配置源码”页重载。普通文本编辑器中有未保存的 TOML 时，工作台不会覆盖。
 * 构建、生成代码、运行仿真和复核命令输出到 SSRTOS 通道。Standard 和 Protected 均按 `system.toml` 的模式执行 `ss build`、`ss verify`、`ss test` 与 `ss flash`。烧录、调试、串口命令先取得预演并进入调试页。实际连接仍需确认板卡、探针或串口以及操作内容。

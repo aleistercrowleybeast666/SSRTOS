@@ -1377,6 +1377,10 @@ tbody tr:hover {
   overflow: hidden;
 }
 .socket small {
+  max-width: 94px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font: 11px var(--mono);
   color: var(--faint);
 }
@@ -1465,6 +1469,14 @@ tbody tr:hover {
 }
 .inspector .row {
   flex-wrap: nowrap;
+}
+.inspector .port-contract .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.port-contract .tag {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .raw-editor {

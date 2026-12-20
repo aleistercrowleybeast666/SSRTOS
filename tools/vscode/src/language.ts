@@ -56,7 +56,11 @@ const notes: Record<string, string> = {
   overhead_ticks: '每帧内核与恢复成本假设。',
   from: '输出端点 app.port 或 @topic。',
   to: '输入端点 app.port，要求单写者。',
-  channel: '与两端 accepts 和数据类型兼容的通道。',
+  channel: '与两端 accepts 和数据类型兼容的通道。Stream 使用 u8，按字节传输。',
+  data_type:
+    'u32、u8、bytes4 或区分大小写的自定义类型名。定长消息仅用于 Cortex-M 的 State、Queue 与 Buffer。',
+  message_bytes: '定长消息为 1..512 B，单次发布所有直连与主题订阅合计最多 1024 B。标量端口省略或填 0。',
+  schema_version: '定长消息版本 1..65535，须与对端类型名和长度一起匹配。标量端口省略或填 0。',
   max_age_ticks: '数据有效期，0 表示不检查过期。',
   shared: '仅支持 State 的受控共享。',
   entry: '唯一的 C ABI 入口符号，Rust 需导出未改名的 extern "C" 函数。',

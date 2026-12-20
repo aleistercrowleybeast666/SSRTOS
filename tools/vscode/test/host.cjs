@@ -70,6 +70,24 @@ async function suite() {
     doc.positionAt(doc.getText().indexOf('mode =')),
   )
   assert(completion.items.some((item) => item.label === 'mode'))
+  const hintsFolder = path.join(root, 'port-hints')
+  fs.mkdirSync(hintsFolder, { recursive: true })
+  const portFile = vscode.Uri.file(path.join(hintsFolder, 'system.toml'))
+  fs.writeFileSync(portFile.fsPath, '[[apps.ports]]\nmessage_bytes = 64\nschema_version = 1\n')
+  const portDoc = await vscode.workspace.openTextDocument(portFile)
+  const portFields = await vscode.commands.executeCommand(
+    'vscode.executeCompletionItemProvider',
+    portDoc.uri,
+    new vscode.Position(1, 0),
+  )
+  for (const key of ['data_type', 'message_bytes', 'schema_version'])
+    assert(
+      portFields.items.some((item) => item.label === key),
+      key,
+    )
+  assert((await docsAt(portDoc, 'message_bytes')).includes('1024'))
+  assert((await docsAt(portDoc, 'schema_version')).includes('65535'))
+  log('PASS fixed-size port field completions and hover')
   const manifestFile = file('driver.toml')
   fs.writeFileSync(manifestFile.fsPath, 'format = 1\n[[requires]]\ninterface = "spi"\n')
   const manifest = await vscode.workspace.openTextDocument(manifestFile)
@@ -116,6 +134,7 @@ async function suite() {
       'fn grant() { let _ = HANDLE_USART2.check(1, 0, 0); }',
       'fn inspect() { let _ = ss::driver::Device::timer_query; }',
       'fn clock() { let _ = ss::app::Sample::timestamp; }',
+      'fn record() { let _ = ss::app::write_bytes; let _ = ss::app::read_bytes; }',
     ].join('\n'),
   )
   const rust = await vscode.workspace.openTextDocument(file('sample.rs'))
@@ -143,6 +162,8 @@ async function suite() {
       .replaceAll('&nbsp;', ' ')
       .replaceAll('\u00a0', ' ')
   }
+  assert((await docsAt(rust, 'ss::app::write_bytes', 11)).includes('ss_app_port_write_bytes'))
+  assert((await docsAt(rust, 'ss::app::read_bytes', 11)).includes('ss_app_port_read_bytes_try'))
   const timerDoc = await docsAt(rust, 'HANDLE_TIM1.timer_run', 16)
   assert(
     timerDoc.includes('pub fn timer_run') && timerDoc.includes('独占') && timerDoc.includes('manage'),
