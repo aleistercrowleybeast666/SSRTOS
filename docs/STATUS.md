@@ -704,3 +704,7 @@ tests/acceptance/checkpoints/C2.json 对应 7327e28 的五类夹具，各三板�
 ## R1-D2b · 消除错误超时参数造成的 DMA 占用可见差异
 
 集成源码 d5f1073 的未授权调用，超时 0、0x80000000、0xffffffff 在空闲时返回 Invalid，在其他应用占用时返回 Denied。现在字节数、线程编号和超时均先按公共参数校验，排除通过错误码观察占用。5 组边界 × 2 个线程 × 在途/留回执/空闲 3 种状态，检查错误值、无 MMIO 访问及原回执可消费。ss-driver 27 项和 Clippy 通过。D2b.json 另记录 G474 通过及 H743 回执为 SS_IO 的独立复现。
+
+## R1-D3 · 复核 MPU 预检后的内核隔离及硬件预算计费
+
+B4.json 对应 2e30a8a。三板 × 配额、越界、超限、权限和结构化消息 5 组，15 组全部通过 ELF 读回和状态重放。1536 次区间按线程及应用重算，统计口径和反例见 docs/TIME_PROTECTION.md。移植静态检查主树 d5f1073 25 行检查结束，F103 Protected N/A，适用项通过。tests/host/port_static.py --rust --cross 识别 37 项故意错误、缺依赖 UNKNOWN 与 F103 限制，最终源码指纹另收录。
