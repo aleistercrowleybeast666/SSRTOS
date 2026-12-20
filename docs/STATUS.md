@@ -586,3 +586,7 @@ layers.py 分离公共、三个 CPU、四个 MCU、40 个按板分组的驱动�
 ## A14 · 逐条核对 Lean 模型的传递公理依赖
 
 `python tests/assurance/proofs.py --check` 复建 13 个根模块，按源码与 `#print axioms` 双向清点 227 条具名定理，导入后逐一查询依赖并重放五个错误账本对照。结果见 `tests/assurance/results/proofs.json`。只接受三项 Lean 常规公理，未包含配置生成的数值实例，未证明编译正确性、汇编精化或物理执行时间。
+
+## A15 · 按调度器源变更重放 16 个架构配置并分开核算时间证据
+
+原 `ready-grid.json` 和 `architecture-traces.json` 引用旧调度器，重新执行 `tests/performance/ready_report.py` 与 `tests/architecture/run.py`。4,096 组 Rust/Lean 决策、150,000 次状态转换、12 个反例和 16 组 QEMU 上下文正反例均通过。轨迹与前次一致，源和镜像摘要变化，`trace_report.py --check` 八个反例均拒绝。`tests/assurance/timing.py --check` 重放 11 份旧版 Standard 实板原始记录、三份时间模型及 18 个负对照。八项无条件硬件上界保持 null，不能外推到本轮 Protected 开发固件。

@@ -1,0 +1,331 @@
+{
+  "applies_to_protected_dev": false,
+  "automatic_credit": false,
+  "boards": {
+    "f407ve": {
+      "conditional_example": {
+        "assumptions": {
+          "contention_cycles": 1000,
+          "delivery_cycles": 100,
+          "dispatch_cycles": 13000,
+          "exception_cycles": 300,
+          "fpu_cycles": 500,
+          "higher_irq_cycles": 2000,
+          "masked_cycles": 2000,
+          "max_intervals_per_budget": 4,
+          "memory_cycles": 1000,
+          "min_cpu_hz": 15000000,
+          "mpu_cycles": 700,
+          "stop_limit_ns": 4000000,
+          "tick_body_cycles": 2500
+        },
+        "conditional_stop_ns": 3673267,
+        "edge_cycles": 23100,
+        "sampled_stop_cycles": 55099,
+        "scope": "synchronous, frame-aligned releases, no self-suspension or independent jitter, stated WCET, blocking and overhead bounds",
+        "supply_ticks": {
+          "Adjust_Run": {
+            "deadline": 32,
+            "demand": 10,
+            "gross": 14,
+            "margin": 0,
+            "net": 10
+          },
+          "Sample_Run": {
+            "deadline": 30,
+            "demand": 4,
+            "gross": 12,
+            "margin": 4,
+            "net": 8
+          }
+        }
+      },
+      "measured": {
+        "benchmark_max_cycles_32": {
+          "budget_stop": 3375,
+          "fanout_write": 1472,
+          "mpu": 459,
+          "mutex_lock": 713,
+          "notify_send": 301,
+          "queue_send": 313,
+          "restart": 12052,
+          "semaphore_take": 148,
+          "state_write": 941,
+          "switch": 11629,
+          "systick_phase": 6435,
+          "thread_id": 28,
+          "tick_body": 1505,
+          "wake": 2174
+        },
+        "historical_standard_elf": {
+          "benchmark": "c6f3cae95a2393447440ce57bbfbe52a171073cc30857e0c9f3575844b0782fb",
+          "jobs": "78d05f04d16dc5127329dd35d86d83497bf91073e76f73f09a25c8a028cef5ee",
+          "latency": "9306c52dd841c028060a1a292285c7798f5298edab85e8ecef644c71170fb245",
+          "partition": "c44774770dfa19388e1eae9eb975f73f5853cd6990559a96e1540d4d05d9cdd2"
+        },
+        "jobs_max_cycles_32_each": [
+          1124,
+          1545
+        ],
+        "no_mpu_notify_to_resumed_max_cycles_256": 616,
+        "nominal_hz": 16000000,
+        "partition": {
+          "active_interval_minus_nominal_cycles": [
+            -1,
+            2
+          ],
+          "active_tick_intervals": {
+            "count": 895,
+            "maximum": 32002,
+            "median_low": 32000,
+            "minimum": 31999,
+            "p99": 32002
+          },
+          "entry_to_dispatch": {
+            "count": 1024,
+            "maximum": 2674,
+            "median_low": 2441,
+            "minimum": 1983,
+            "p99": 2674
+          },
+          "limit_entry_to_dispatch": {
+            "count": 384,
+            "maximum": 2674,
+            "median_low": 2654,
+            "minimum": 2122,
+            "p99": 2674
+          }
+        }
+      }
+    },
+    "g474rc": {
+      "conditional_example": {
+        "assumptions": {
+          "contention_cycles": 1000,
+          "delivery_cycles": 100,
+          "dispatch_cycles": 13000,
+          "exception_cycles": 300,
+          "fpu_cycles": 500,
+          "higher_irq_cycles": 2000,
+          "masked_cycles": 2000,
+          "max_intervals_per_budget": 4,
+          "memory_cycles": 1000,
+          "min_cpu_hz": 15000000,
+          "mpu_cycles": 700,
+          "stop_limit_ns": 4000000,
+          "tick_body_cycles": 2500
+        },
+        "conditional_stop_ns": 3673267,
+        "edge_cycles": 23100,
+        "sampled_stop_cycles": 55099,
+        "scope": "synchronous, frame-aligned releases, no self-suspension or independent jitter, stated WCET, blocking and overhead bounds",
+        "supply_ticks": {
+          "Adjust_Run": {
+            "deadline": 32,
+            "demand": 10,
+            "gross": 14,
+            "margin": 0,
+            "net": 10
+          },
+          "Sample_Run": {
+            "deadline": 30,
+            "demand": 4,
+            "gross": 12,
+            "margin": 4,
+            "net": 8
+          }
+        }
+      },
+      "measured": {
+        "benchmark_max_cycles_32": {
+          "budget_stop": 3684,
+          "fanout_write": 1576,
+          "mpu": 491,
+          "mutex_lock": 784,
+          "notify_send": 357,
+          "queue_send": 372,
+          "restart": 12506,
+          "semaphore_take": 177,
+          "state_write": 1029,
+          "switch": 12019,
+          "systick_phase": 12354,
+          "thread_id": 34,
+          "tick_body": 1616,
+          "wake": 2423
+        },
+        "historical_standard_elf": {
+          "benchmark": "552a873562e3ee30ed733d8c9768b8e8dfcbb9583cffb1ebfc91b45a3ec4d77b",
+          "jobs": "0218c55bf1b78b0aa459d117c29d8141ed8bebf28b549c447c98cfe10464cc69",
+          "latency": "7d9ea48fa102f6cee8dcde2043632bd56343dd57cda0b10373eca2b921a20449",
+          "partition": "3bdf8f8e503948ebd8f6f173243d35b8594f353bb32868dd7541879a959b2821"
+        },
+        "jobs_max_cycles_32_each": [
+          1255,
+          1716
+        ],
+        "no_mpu_notify_to_resumed_max_cycles_256": 677,
+        "nominal_hz": 16000000,
+        "partition": {
+          "active_interval_minus_nominal_cycles": [
+            -1,
+            3
+          ],
+          "active_tick_intervals": {
+            "count": 895,
+            "maximum": 32003,
+            "median_low": 32000,
+            "minimum": 31999,
+            "p99": 32003
+          },
+          "entry_to_dispatch": {
+            "count": 1024,
+            "maximum": 2904,
+            "median_low": 2660,
+            "minimum": 2172,
+            "p99": 2904
+          },
+          "limit_entry_to_dispatch": {
+            "count": 384,
+            "maximum": 2904,
+            "median_low": 2866,
+            "minimum": 2323,
+            "p99": 2904
+          }
+        }
+      }
+    },
+    "h743zi": {
+      "conditional_example": {
+        "assumptions": {
+          "contention_cycles": 4000,
+          "delivery_cycles": 400,
+          "dispatch_cycles": 52000,
+          "exception_cycles": 1200,
+          "fpu_cycles": 2000,
+          "higher_irq_cycles": 8000,
+          "masked_cycles": 8000,
+          "max_intervals_per_budget": 4,
+          "memory_cycles": 4000,
+          "min_cpu_hz": 60000000,
+          "mpu_cycles": 2800,
+          "stop_limit_ns": 4000000,
+          "tick_body_cycles": 10000
+        },
+        "conditional_stop_ns": 3673317,
+        "edge_cycles": 92400,
+        "sampled_stop_cycles": 220399,
+        "scope": "synchronous, frame-aligned releases, no self-suspension or independent jitter, stated WCET, blocking and overhead bounds",
+        "supply_ticks": {
+          "Adjust_Run": {
+            "deadline": 32,
+            "demand": 10,
+            "gross": 14,
+            "margin": 0,
+            "net": 10
+          },
+          "Sample_Run": {
+            "deadline": 30,
+            "demand": 4,
+            "gross": 12,
+            "margin": 4,
+            "net": 8
+          }
+        }
+      },
+      "measured": {
+        "benchmark_max_cycles_32": {
+          "budget_stop": 8326,
+          "fanout_write": 4009,
+          "mpu": 1434,
+          "mutex_lock": 2188,
+          "notify_send": 735,
+          "queue_send": 951,
+          "restart": 21909,
+          "semaphore_take": 437,
+          "state_write": 2732,
+          "switch": 17196,
+          "systick_phase": 17931,
+          "thread_id": 77,
+          "tick_body": 3413,
+          "wake": 5535
+        },
+        "historical_standard_elf": {
+          "benchmark": "0b3097c8da9ddbb33afd2a32b700e484e7452ce5cbb732944dbb9583c8fab7eb",
+          "jobs": "d8d79fa734fc9bff791351d2ea293ed84eaf0ae27cc0c6537bf00eaa14af519a",
+          "partition": "c0ac5885be5f96657774748f91b3dc88788bff07bd3217b0f4dac50bea04b998"
+        },
+        "jobs_max_cycles_32_each": [
+          1608,
+          1947
+        ],
+        "no_mpu_notify_to_resumed_max_cycles_256": null,
+        "nominal_hz": 64000000,
+        "partition": {
+          "active_interval_minus_nominal_cycles": [
+            -2,
+            0
+          ],
+          "active_tick_intervals": {
+            "count": 895,
+            "maximum": 128000,
+            "median_low": 128000,
+            "minimum": 127998,
+            "p99": 128000
+          },
+          "entry_to_dispatch": {
+            "count": 1024,
+            "maximum": 6737,
+            "median_low": 6300,
+            "minimum": 5093,
+            "p99": 6737
+          },
+          "limit_entry_to_dispatch": {
+            "count": 384,
+            "maximum": 6737,
+            "median_low": 6703,
+            "minimum": 5093,
+            "p99": 6737
+          }
+        }
+      }
+    }
+  },
+  "sources": {
+    "proof/SSClock.lean": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+    "proof/SSRealtime.lean": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+    "tests/assurance/timing.py": "92c15766b369f245796bf0b15fc1aa4a6bbcced85da1be0afa6f73731dc60656",
+    "tests/hardware/job_trace.py": "317ccb96bc081ee267103859ef29b319067bd19f8d09abd3b8d51df5208996dc",
+    "tests/hardware/latency.py": "e12a82b863680fd979d9ebb6a159b97ec40b4f64c3fedf483c4fd83b7a6ea80b",
+    "tests/hardware/results/f407ve-benchmark-cycles.json": "3f5260ce418582cb3411a8024f14217a53abe357c8e95bd8425531a26e8e996b",
+    "tests/hardware/results/f407ve-jobs-cycles.json": "235c4296dec711619fc873c43b8f59a15f08cc18166751110ce2c324bc5e22f4",
+    "tests/hardware/results/f407ve-latency-cycles.json": "d886bbb5c30c4eb0fbc760890c3070955c4a8cbe47f80fcee8d57559784318e9",
+    "tests/hardware/results/f407ve-partition-cycles.json": "6136a0ae37a1575a4ac9d2d3067f4445f640f33e08482bb0b36749534eed2236",
+    "tests/hardware/results/g474rc-benchmark-cycles.json": "c4872800174211f97629c362d2be71ddff82a3be0435b971190ee6b0c80b0bce",
+    "tests/hardware/results/g474rc-jobs-cycles.json": "853a1d53a8eff7ec744e6d29a403364d825a603beeee02de46e67e9bf7827e74",
+    "tests/hardware/results/g474rc-latency-cycles.json": "48833c434916bd34e3f960ca584be8462a8d7fb7c056a7f85407573a60eebdef",
+    "tests/hardware/results/g474rc-partition-cycles.json": "a3b06e3f7ca5bd8d4cbc0fcd9935bde9e745db1222f731912a9897cd7d740090",
+    "tests/hardware/results/h743zi-benchmark-cycles.json": "60ca7f2abf9918128acf19d3cee773fb55cec996922e34fe8a1472d1f21d4265",
+    "tests/hardware/results/h743zi-jobs-cycles.json": "979cb7e9064fc9d7e3fbda2ecaad8ecb0c760e2eb599c65d6a7abb19bc87f7a4",
+    "tests/hardware/results/h743zi-partition-cycles.json": "3e0a02a5245027966832a47e889dbb6e6def7c154d12012c8695f9a11b8642c5",
+    "tests/hardware/samples.py": "e12353e88ec6761fafe5d95af5ef2f401cdc0cb7e25bbd0b70b0e61db92c9fc5",
+    "tests/hardware/schedule_trace.py": "967657f27ff051c1ae6cf9220d06078dcfcacd19c12479d13421358fcd19ed87",
+    "tests/performance/hardware_report.py": "56a19295aebd57a73a43261b20d77468a9a5b48613dd91d3613552af18a54dc1",
+    "tests/performance/job_report.py": "e0419e0ae441bcef9d9b34a3b870b124524645689d28a376e17aae3a536b646c",
+    "tests/performance/jobs_hardware.py": "fcadc474c94e48773088b4d076e8b626350560388ef0ce4b7404eb386abe2baf",
+    "tests/performance/latency_report.py": "4b588028018652892c71050d240f31f4b1bc84ebbb27195134d9aaf228c0c03d",
+    "tests/performance/results/job-paths.json": "c73fc7fd5ae41cae54dafc8d65513e000992ae30814801ec8695631e3a194eb7",
+    "tests/performance/results/realtime-f407ve.json": "1b795fd0c6501f35058fe4cd88fb6d211a59c5651648f9c8a52aa50214a4e62b",
+    "tests/performance/results/realtime-g474rc.json": "7f06ba64fdeb0a153a3f0517fb8066e22d7cd74174c3d72995d8bcd892a21b5b",
+    "tests/performance/results/realtime-h743zi.json": "6173b0cc4af17b1c7afb1b8c6c23b9b957ba239c693531d5953fdf21c545c7ff"
+  },
+  "unconditional_hardware_bounds": {
+    "external_irq_response": null,
+    "fault_to_first_safe_output": null,
+    "ipc_end_to_end": null,
+    "maximum_nonpreemptible": null,
+    "physical_budget_stop": null,
+    "physical_partition_phase_error": null,
+    "switch_wcet": null,
+    "workload_independent_cpu_supply": null
+  }
+}
