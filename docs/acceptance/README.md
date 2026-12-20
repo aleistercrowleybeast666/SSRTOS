@@ -2,7 +2,9 @@
 
 **两类验收都还有未通过项。** Standard 和 Protected 均可按工程配置构建、复核、烧录。Protected 对缺少强制保护能力的配置仍会报错。验收结果按具体配置和证据给出，不表示正式发布或认证。
 
-[开发指南](../README.md) · [能力及遗留工作](CAPABILITIES.md) · [已知问题](../KNOWN_ISSUES.md) · [架构变更和 Git](CHANGES.md) · [复现方法](../../tests/acceptance/README.md)
+[离线筛选页](index.html) · [开发指南](../README.md) · [能力及遗留工作](CAPABILITIES.md) · [已知问题](../KNOWN_ISSUES.md) · [架构变更和 Git](CHANGES.md) · [复现方法](../../tests/acceptance/README.md)
+
+在浏览器打开同目录的 `index.html`。点选功能、保护或实板工况，可以按结果、编号、关键词、模式和板型筛选。展开一行查看依据或跳转同一工况。输入 `=dma` 只匹配这个工况，`D16 quota` 同时要求这两个词。页面只读取自身内嵌的数据，链接需保留 SDK 相对目录。Markdown 版可以在 Git 仓库或编辑器中单独阅读。
 
 ## 先看两张表
 

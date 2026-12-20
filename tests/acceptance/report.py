@@ -11,6 +11,7 @@ import host_evidence as host
 from matrices import FUNCTIONS, PROTECTION, VAL, assess, render, short_status
 import relocate
 import replay
+import viewer
 from replay import require
 
 
@@ -246,6 +247,7 @@ def collect():
                   "TEMPLATES.md": templates(pack), "SOURCE.md": source_report(inv, over),
                   "FUNCTIONS.md": render(functions, "第一类 · 操作系统功能"),
                   "PROTECTION.md": render(protection, "第二类 · 操作系统保护")})
+    files["index.html"] = viewer.render(functions, protection, board, HOST_IDS)
     return files, functions, protection, board
 
 

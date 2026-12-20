@@ -59,6 +59,8 @@ python tests/host/report_checks.py
 
 - `report_checks.py` 对四种状态组合、同一命令的重试、不同板型和工况、旧失败保留和输入字段变化做对照测试。还会核对手写摘要、生成结果和文档中的本地引用。遇到新的失败或缺证时，须保留该结果并一起更新摘要和回归样例。
 
+[离线筛选页](../../docs/acceptance/index.html)也由 `report.py` 同时生成。安装与 SSStudio 测试相同的 Edge 和 playwright-core，设置 `NODE_PATH` 指向模块目录，运行 `node tests/host/acceptance.cjs`。测试在断网浏览器上下文中执行，验证两张表、板型和精确工况筛选、主题、内部证据链接及八种页面宽度。可选 `--preview` 把预览图放在 `target/acceptance`。
+
 ## 选择复测范围
 
 ```powershell
