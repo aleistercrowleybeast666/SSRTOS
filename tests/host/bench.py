@@ -18,6 +18,7 @@ import guard
 import job_trace
 import latency
 import service_probe
+import service_load
 import prepare
 import swd
 import schedule_trace
@@ -124,9 +125,9 @@ def check_ranges():
 
 def check_projects(folder):
     for board, tests in [
-        ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
-        ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
-        ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
+        ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
+        ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
+        ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
     ]:
         for case in tests:
             p = prepare.prepare(board, case, folder)
@@ -138,7 +139,7 @@ def check_projects(folder):
             assert (system["mode"] == "Protected") == (case in prepare.GUARD)
             if case not in ("oled", "qspi", "uart", "bxcan"):
                 assert not hardware.get("pins")
-            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "latency", "compact", "services", "telemetry", "firmware_check", "realtime", "partition", "observer", "frames", "blocks", "events"):
+            if case in prepare.GUARD or case in ("benchmark", "dma", "adc", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "realtime", "partition", "observer", "frames", "blocks", "events"):
                 assert hardware["flash_bytes"] == 131072
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
@@ -176,6 +177,11 @@ def check_projects(folder):
                 assert system["services"]["debug_snapshot"] and system["kernel"]["mpu"]
                 assert system["name"] == "bench_observer" and system["services"]["shell"] == "console"
                 assert not hardware.get("dcache") and not hardware.get("devices")
+            if case == "service_load":
+                service_load.validate(hardware, system)
+                rejects(lambda: service_load.validate(hardware, system | {"windows": []}))
+                for name in ("updater.rs", "fixture.rs"):
+                    assert (p/name).read_bytes() == (ROOT/"examples"/"firmware_check"/name).read_bytes()
             if case == "partition":
                 assert system["kernel"]["schedule_trace"] and system["kernel"]["mpu"]
                 assert not hardware.get("dcache") and not hardware.get("devices")
@@ -297,6 +303,22 @@ def check_archive():
             check = job_trace.replay(observed, hz)
             assert [row["jobs"] for row in check["grouped"]] == [32, 32]
             assert observed["halted_for_sampling"] and not observed["physical_wcet_proven"]
+        if case == service_load.CASE:
+            hz = 64_000_000 if model == "STM32H743ZIT6" else 16_000_000
+            service_load.replay(observed, hz)
+            for key in ("control_hex", "updater_hex"):
+                for i in range(8):
+                    bad = deepcopy(observed)
+                    row = bytearray.fromhex(bad[key])
+                    row[4*i] ^= 1
+                    bad[key] = row.hex()
+                    rejects(lambda: service_load.replay(bad, hz))
+            for column in (0, 4, 5, 6, 7, 8, 12, 16, 20):
+                bad = deepcopy(observed)
+                row = bytearray.fromhex(bad["rows_hex"][3])
+                row[column] ^= 1
+                bad["rows_hex"][3] = row.hex()
+                rejects(lambda: service_load.replay(bad, hz))
         if case == "bench_partition":
             hz = 64_000_000 if model == "STM32H743ZIT6" else 16_000_000
             check = schedule_trace.replay(observed, hz, simulated=False)

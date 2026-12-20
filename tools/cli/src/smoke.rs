@@ -165,6 +165,14 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
     let endpoint = TcpListener::bind(("127.0.0.1", 0))?
         .local_addr()?
         .to_string();
+    // With sleep=off, stopping at the first thread's entry can advance
+    // icount to the first SysTick before the first user instruction. Keep
+    // the breakpoint evidence and the actual deadline for timed projects.
+    let icount = if super::gen::timed(&b.p) {
+        "shift=0,align=off,sleep=on"
+    } else {
+        "shift=0,align=off,sleep=off"
+    };
     let mut qemu = Machine(
         Command::new("qemu-system-arm")
             .args([
@@ -176,7 +184,7 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
                 "-serial",
                 "none",
                 "-icount",
-                "shift=0,align=off,sleep=off",
+                icount,
                 "-no-reboot",
                 "-S",
                 "-gdb",
@@ -256,7 +264,7 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
         "boot, thread entry and three ticks".into()
     };
     let summary = format!(
-        "PASS SSRTOS {test} on {machine} ({})\n{visited}\n",
+        "PASS SSRTOS {test} on {machine} ({})\nICOUNT {icount}\n{visited}\n",
         chip.simulation_scope
     );
     fs::write(b.out.join("simulation.log"), &summary)?;

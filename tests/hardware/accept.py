@@ -21,14 +21,15 @@ import prepare
 import record
 import schedule_trace
 import service_probe
+import service_load
 import swd
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "target/bench"
 BOARDS = ("f407ve", "g474rc", "h743zi")
-ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance", "latency", "compact", "services", "telemetry", "firmware_check")
+ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance", "latency", "compact", "services", "telemetry", "firmware_check", "service_load")
 CASES = (*ORDINARY, *prepare.GUARD)
-ACTIONS = {"compact": "cycles", "latency": "cycles", "jobs": "cycles", "partition": "cycles", "observer": "inspect"}
+ACTIONS = {"compact": "cycles", "latency": "cycles", "jobs": "cycles", "partition": "cycles", "service_load": "cycles", "observer": "inspect"}
 
 
 def require(ok, why):
@@ -127,6 +128,8 @@ def validate_observation(case, board, data, digest):
         service_probe.replay(data)
     elif case == "jobs":
         job_trace.replay(data, prepare.BOARDS[board][2] * 1_000_000)
+    elif case == "service_load":
+        service_load.replay(data, prepare.BOARDS[board][2] * 1_000_000)
     elif case == "partition":
         schedule_trace.replay(data, prepare.BOARDS[board][2] * 1_000_000, simulated=False)
     elif case == "observer":
@@ -178,7 +181,7 @@ def execute(args, case, project, digest):
             # 25 complete 60-tick windows at 500 Hz, including 20 after the fault.
             time.sleep(3.25)
         if case in ACTIONS:
-            time.sleep({"partition": 2.5, "jobs": 3.25, "observer": 1.0, "latency": 1.0, "compact": 1.0}[case])
+            time.sleep({"partition": 2.5, "service_load": 1.85, "jobs": 3.25, "observer": 1.0, "latency": 1.0, "compact": 1.0}[case])
 
     if action == "inspect":
         response = invoke([tool("ss"), "inspect", *flags, "--json"], name, action, args.probe)

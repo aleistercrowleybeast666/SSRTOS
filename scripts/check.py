@@ -44,6 +44,7 @@ def main():
     run("python", "tests/performance/endurance.py", "--check")
     run("python", "tests/performance/jobs_hardware.py", "--check")
     run("python", "tests/performance/latency_report.py", "--check")
+    run("python", "tests/performance/service_load_report.py", "--check")
     run("python", "tests/performance/board_report.py", "--check")
     run("cargo", "test", "--locked", "--workspace", "--all-features")
     run("cargo", "check", "--locked", "-p", "ss-core", "--target", "thumbv7em-none-eabihf")
@@ -54,6 +55,7 @@ def main():
     cli = ROOT / "target/debug/ss"
     run("python", "tests/host/cli_help.py")
     run("python", "tests/host/bench_profiles.py")
+    run("python", "tests/host/loaded_control.py")
     run("python", "tests/host/job_sampling.py", "--matrix")
     run("python", "tests/host/adc.py", "--matrix")
     run("python", "tests/host/packages.py", "--matrix")

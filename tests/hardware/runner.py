@@ -19,6 +19,7 @@ import inspection
 import job_trace
 import latency
 import service_probe
+import service_load
 import samples
 import schedule_trace
 import swd
@@ -159,6 +160,8 @@ def main():
         latency.validate(hw, system)
     if system["name"] in service_probe.PLANS:
         service_probe.validate(hw, system)
+    if system["name"] == service_load.CASE:
+        service_load.validate(hw, system)
     if args.action == "cycles":
         if (model not in swd.DEVICES or system["mode"] != "Standard"
                 or sum((schedule, jobs, timing, system["kernel"].get("cycle_trace", False))) != 1):
@@ -283,7 +286,9 @@ def main():
                 if not (schedule or jobs) and system["name"] == "benchmark":
                     finish = swd.application_symbol(out, folder, image, "bench", "s_bench_finish", 4)
                 stack = latency.stack_floor(model, image) if system["name"] == "bench_compact" else None
-                plan = swd.cycle_plan(model, area["address"], size, segments, finish, stack)
+                witnesses = (service_load.addresses(out, folder, image)
+                             if system["name"] == service_load.CASE else None)
+                plan = swd.cycle_plan(model, area["address"], size, segments, finish, stack, witnesses)
             else:
                 if not model.startswith("STM32F407"):
                     raise SystemExit("SS725 select CMSIS-DAP for this chip")
@@ -314,6 +319,8 @@ def main():
                                    flash_programmed=image["flash"]["programmed_bytes"],
                                    ram_reserved=image["ram"]["loaded_or_reserved"],
                                    trace_reserved=area["bytes"] + area["pending_bytes"])
+            elif system["name"] == service_load.CASE:
+                capture = service_load.compare(folder, segments, hw["cpu_hz"])
             elif schedule:
                 capture = schedule_trace.compare(folder, segments, hw, resolved["system"])
             else:

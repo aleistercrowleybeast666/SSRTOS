@@ -1,0 +1,46 @@
+version = 1
+name = "bench_service_load"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+frame_ticks = 4
+mpu = true
+recovery = true
+enforce_permissions = true
+schedule_trace = true
+
+[build]
+opt = "s"
+lto = false
+
+[self_test]
+expected_faults = 0
+
+# Use the exact candidate verification program from examples/firmware_check.
+[[apps]]
+name = "updater"
+sources = ["updater.rs"]
+libraries = ["update"]
+ram_bytes = 32768
+flash_bytes = 65536
+recovery = "stop_app"
+threads = [{entry="Updater_Run", priority=7, stack_bytes=28672}]
+
+[[apps]]
+name = "control"
+sources = ["service_load.c"]
+ram_bytes = 8192
+flash_bytes = 8192
+recovery = "stop_app"
+threads = [{entry="Control_Run",priority=2,stack_bytes=2048,period_ticks=4,deadline_ticks=1}]
+
+[[windows]]
+app = "control"
+start_ticks = 0
+length_ticks = 1
+
+[[windows]]
+app = "updater"
+start_ticks = 1
+length_ticks = 3

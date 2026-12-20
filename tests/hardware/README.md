@@ -151,6 +151,8 @@ memory、device、recovery、timing 是 Protected 开发测试，构建和执行
 
 `firmware_check` 只在 RAM 内处理一份固定的已签名演示包。按相同步骤核对映像，检查 `UPDATE_REPORT` 的错误、版本、长度、整组耗时和两次心跳。上板时只写入测试工程本身，候选数据不能用于启动。
 
+`service_load` 将同一份候选包验收代码和独立的 250 Hz 周期控制应用分别链接，捕获头 1,024 个节拍的 SSP1 记录。`accept.py` 采集时会短暂停核，一并读取两个应用的状态和已烧录的 LOAD 段，再恢复运行。上板前可运行 `python tests/host/loaded_control.py` 做仿真及只读预演。`python tests/performance/service_load_report.py --check` 从归档复算时钟间隔和滑动平均累计值。
+
 ## 独立持续运行复测
 
 `prepare.py h743zi endurance` 使用与 soak 相同的无外接引脚自检，但放入单独目录。按上文完成普通构建、仿真和复核，再用 `accept.py h743zi endurance` 查看预演计划。该用例只能单独启动，不支持 `--halt-check`，禁止覆盖已有的首组记录。后续用 `soak.py h743zi-endurance` 加不同的 `--label` 读回同一份已校验镜像。任何实际连接均须使用上文的探针、板型和执行参数。
