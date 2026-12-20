@@ -1,0 +1,3736 @@
+{
+  "revision": "ab6e3897ab98c84caff76b660e577d55c831d38d",
+  "runs": {
+    "f407ve-access": {
+      "config": "f6e61c000385756cc1f34f729499e0c7ac0a461e29838deb51fc95bf4978a3bb",
+      "elf": "41e20b738a22bae0f538737e32e418a1d21737541cf0b76b45afbb5c3a806abf",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 66866,
+        "ram": 67120,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "candidate.c": "ed518988c8d6b1e17d05daf79b5265717606185d3802c9a897a4a6bcc1a74f93",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "publisher.c": "0a3acf3b33df26350254a19c32d0cc6a6197bbd7163b7f2d142685253b77c36e",
+        "stand_plan.h": "473e8d997605c3e5e565d0a8d7562bc25fc17f13373119cc81b7a28557fb7479",
+        "supervisor.c": "002b3c8e9e47307707a2c414bd5f067b76dc8504a17a9a1e02b34103d217ae40",
+        "system.toml": "5deaab5e71f149fa5431a15073ce5d8d5e18c3924ab9f0d0c7710dcebb49a738"
+      },
+      "source": {
+        "commands": "aba0ea466b0aa936b387212a62f184152a297da711d9dc88eb48cf6c2deef9bd",
+        "inputs": "4611f6f84424f1da79fe8a5bc493f4f0af0a4448367c1c8945ec2e85ae1e6e2c",
+        "kernel": "bad2d4373fdf37a3d2ba04dee4debba3513dcd505b02f616d4afe03c07cfd796",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-adc": {
+      "config": "f359f75c6282d2d6c3cff9aa148fbef538267c637f5d58a49b1afaee209783c4",
+      "elf": "478117ddc609b2a56c69a9946227f6ae92a3db1fa0531c668660383cb43ef3c1",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 13709,
+        "ram": 25424,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "adc.c": "aed72918cdc05c56f6ce626b8de36b53f05e6e9b914d5c522af823502fecceee",
+        "hardware.toml": "a87baef089d3a37f0d72738236ee426efc22f8236faba4ce0eef8d2254b7be0c",
+        "stand_plan.h": "5db07cafe7c3a15b9545e150ca16395c5e7645c0a03d9eeb439c81b8fdcbccf0",
+        "system.toml": "64616c9e654435a947779b43095f884c91069c2a5c570e7c823c01b4f617e184"
+      },
+      "source": {
+        "commands": "7aaeecdff2aeb0c3b037bb03156b4e12be91faacd681c56df32b86ebdba4b8d2",
+        "inputs": "2cc4f87930719065b6ed337f7c32079e5282feb1ccf6f39ac2045ba2839dbb8c",
+        "kernel": "9666c95daf7e038026b1e9715f8ae2b757c1e0072d0e8a0471d9c83d0fc775b8",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "f407ve-adc_trace": {
+      "config": "15f7430fae826c1d6c4103c3707bbf92da9d1c741173b923dd5e76c2c0a72a42",
+      "elf": "029b9089851e9f528eeac3c91482a078713219e33c17bb527b3b2c3eb1a719bc",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 86754,
+        "ram": 67120,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "a6de51c3ee368c87d886e6e31dd198baeb5f3e06672e978947efb56e552527aa",
+        "stand_plan.h": "1f8faa1a1122b0df8d2fa73668a508eef824c3dc7d0a9f7b55935ce0c2494710",
+        "supervisor.c": "cbf11e404012d82089f96f39f365eff1a60a4b932fbd0170288b95857d353558",
+        "system.toml": "9b297e1055bb527a3998625b8293d2f79781d5accea6f710907a68279c08517e",
+        "worker.c": "e4d569aad6209cdd760515602deb6bfab338267a90f612be4da5ed6266cb50c3"
+      },
+      "source": {
+        "commands": "ae2da3cdfcfac668319ec9b26f32b8e444994761d4ade0ee6231930264e5d214",
+        "inputs": "5e8384bd8bd7d8af218a850b53285d54d7d052a77691ab7ad50435c5687a5530",
+        "kernel": "aacd509877db2f942937f119910a20bb60f84f52f354ffbe3cef45f3cc61f0cf",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-adc_window": {
+      "config": "ef75ccff07a4ecf9432c8ce9f924c9bbac5ab7f0d686ce41f6eac2392e21ef75",
+      "elf": "db2501653c419a6a8f2cff9cf00391e3614de3e2c39b0844f854aee15b29fba3",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 84790,
+        "ram": 50640,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "a6de51c3ee368c87d886e6e31dd198baeb5f3e06672e978947efb56e552527aa",
+        "stand_plan.h": "1f8faa1a1122b0df8d2fa73668a508eef824c3dc7d0a9f7b55935ce0c2494710",
+        "supervisor.c": "cbf11e404012d82089f96f39f365eff1a60a4b932fbd0170288b95857d353558",
+        "system.toml": "31ce90aca5ac0ca337eb9b69399c34fc2de4b4c1e90538efb4d049c4916100e9",
+        "worker.c": "e4d569aad6209cdd760515602deb6bfab338267a90f612be4da5ed6266cb50c3"
+      },
+      "source": {
+        "commands": "faaec685163b8da028c67f663d560ee71f72a631d35dcc4525e527f8230397be",
+        "inputs": "d9d7f937a855febc6c5681ccc3880d3a804184069e8cd19c4b58f9362f1b5359",
+        "kernel": "c1812336e493dcb69d7ec402a6b8184ae7c538b00fd1281de4c88cce428ea619",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-blocks": {
+      "config": "dbe1e556caa1265907e65a89931455fb9336fa0d936fab7ba75c8a5240b3ebe2",
+      "elf": "a0c9ddb6a84e9dde3cbcbe07f0aa27313c4eb9fb1c7753206585ddea78d95020",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 22369,
+        "ram": 25472,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "source.c": "69a8bf53abe082093e03f55e2489dd3505f0fe481d4ed9c30f20c90e0b68088c",
+        "system.toml": "5c99a6b72e5d0a7cec9a6395d23f55ec41572eaf4fe998c6b25388b1536124df",
+        "transform.rs": "2c5429a0e36bf8f26e2273e4d92a08886c3147e037fca36d68ab05d000d49e12"
+      },
+      "source": {
+        "commands": "00aba58e295b34961fdee4f9b0ef1bc4ac3ecacb73871dfd34ae460307ea7e4b",
+        "inputs": "c756caf090d853df13a55ecd85f897f12a652a70322d6c080163af01ea26be0b",
+        "kernel": "1bd844ce4b99e8883dbf178804875aea3244b8817af5ca5d7d6e5bea9c175fce",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-boot": {
+      "config": "af03960d5689a273329366305647111d3c2ab3af85e29361571da59683bdab31",
+      "elf": "248efdfaaca1ff0bde9c49cdb45d071b86233594f8cbfd3759e7c0a18d4542bb",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 5728,
+        "ram": 5544,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "boot.c": "0c3270f7144c9de5bf9335e97300897aa8a7ced1ddcc8a07158e0085580dd454",
+        "hardware.toml": "ab1f10483a38ee95b54814f6d763c5365c17fddedecf0bb5a6d7a8fce1e8b5f3",
+        "system.toml": "2ddf3c8084e1eb17ed3e7da117f0589a219575192eec135670d607a6223d7810"
+      },
+      "source": {
+        "commands": "e2a479d377687765a1b35ad116b45bdb40982e61567895977b40dfea08c118f0",
+        "inputs": "c78c5f70d12b66d6165e33b3c36bf00a767feaae5ac1ae85ceb4d18d37ef84a0",
+        "kernel": "6c4cb3873b61d085c23c9058aa9c7ca98b9a77dac0fd42ce8413f83016656ee7",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-compact": {
+      "config": "023a6a2bcfc342fb6438168c588b47213805c196ebb26873ca5d7d1045a8056e",
+      "elf": "a1741a11bd0d2c2cc5dc8176ae4f5f3e7da356536c19d1178d53dc8435c83135",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 3744,
+        "ram": 8152,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+        "system.toml": "220138b8b2ef116e240b2ebb0a6810c6549d52eb90d27386698ff1783e69461a"
+      },
+      "source": {
+        "commands": "aa9e944efc8a555973f13fc3074293fc6cdb3e8d3e893bdb5fbf44af597a7e57",
+        "inputs": "fb6cc135334b59827a164c3752792d5c72f9c532fe5174c33d2dbcbbcf97d1e1",
+        "kernel": "62be9432798e84c7c5c40d5b4218fe5231866d7bdcbde4181706346239a8e33b",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-control_loop": {
+      "config": "de6410ba9c26483876428dbfa029b7e85d1c90834f8330d5e7a381d25aef6ef4",
+      "elf": "a6deb2130711c37118c1e2253df562fe523ba11ab362c88be434f9116b3a2f1b",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 19617,
+        "ram": 28696,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "control.c": "7df2ba9d1888e24098af78fac596c1bbd3debeb613f8ba3dd7e52dc7f02082bf",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "plant.c": "0c7d9b68607ddc90b6579655a9751a8ce3d21e1026e3ef529e350c3cc9888ced",
+        "system.toml": "a4767a08cfbf5fdf7f0a6477b7e11e906e0ace179d4e6419ecb5356e17abc910"
+      },
+      "source": {
+        "commands": "9c3507207d862146326a57007fc90294dae1643ab7edaa0e4499c197495bfe05",
+        "inputs": "f75bef0987112c9587ab1f27e88c8564c467964636d24daf579f85c3d6d66ca8",
+        "kernel": "4198b0c5bcf0c9990283ebde3e9417a06ebf638fd5dcd30f819c4dc159c88752",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-core": {
+      "config": "c3dd234df12ee700923ba09afadb436db7d577488c0f5a03f498e905e2981d09",
+      "elf": "81b790353492ff61d2e0519c0d0e37bc3d79a478c0a434802e08453a0b4d1058",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 9936,
+        "ram": 8712,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "core.c": "e3bfea5f6da050080087b486d4f59f60f164877a7b978ab0c09b011709a1e93d",
+        "hardware.toml": "ab1f10483a38ee95b54814f6d763c5365c17fddedecf0bb5a6d7a8fce1e8b5f3",
+        "system.toml": "9bb93fb3098dd8bddc9e867d8ee864665b0ce56b9add694708c8b3de24a80d59"
+      },
+      "source": {
+        "commands": "1a0fd0a644408fdbc1f5adee9ebb0ab65e143c0905b335a487ef54596bc32e8d",
+        "inputs": "64d57a9cf2f5e30caf3cd6d40260466f548cd525b0e1b46543cca29b32143807",
+        "kernel": "a99636b6a6f540bdeb46ef046eeadea5ef31536590199c09594899568877f710",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-device": {
+      "config": "48f46c4735be8c34171bfb2436ddab19cce2c01d8230f2218f6cd789cd6f850a",
+      "elf": "2e6674f226648115f27c1a6326370dab6d124057f4141b61070e8a344793d040",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 73506,
+        "ram": 67008,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "c270dc908dd555f3e25c39ed4e133221ee59e022418e749eb58ce924dcf899af",
+        "heartbeat.c": "5750350fcddb71c5a247177f61efad9df70bd87315d21c0153de320d12808286",
+        "stand_plan.h": "4541442a52e10efa0479ba2fc02f76f40e8a245ebcb630c29f09ca0a3fd0fc74",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "aa259b5aa42e8e3df766791c9d9a65f5ad1c0dd179f15d8505630522bbc8c671",
+        "untrusted.c": "b34fec2cbd1bb6505a710f880bb0c2be2432f5869745716e25cc67883f3ad601"
+      },
+      "source": {
+        "commands": "cce88829f31fa3bc6967699f2bf078ec0e65510b13857c416000be3cef523f7a",
+        "inputs": "7988e8a9107daef398065cf8e434b7df57e1d05abe72fe983e7dbedd88f428f1",
+        "kernel": "e28fbd7d1981d1c668d3b8fb3c350dc4f9e54137e039a7395a37fff3ea23a1ef",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-dma": {
+      "config": "e6f1c9ce6061e9e1ff737964bc6cc2e805b8f50ec934d2f21cfba343f5fe7654",
+      "elf": "457ef1d07276d616d0b671ff57dfb556c2724cc03a1827d7a3b3c03d904f4c1b",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 16301,
+        "ram": 25496,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "dma.c": "3b2361453c837633f344fe15c01ad605542fc2f1f2a96e515f82694e934e272e",
+        "hardware.toml": "ccb98a5aa10e1c1fbccc3a6b6c2d6e3f40408a1fc47773d9e03098013d7ad4f4",
+        "system.toml": "a84e9d71ba2f42739ebdb2b2ca46d009e7b95a0e8cca2ae2ab8e1d7a8b166eb4"
+      },
+      "source": {
+        "commands": "ee4d6d181bd906b5f567724139fd28a00a24b3239a2a27ff20fed1fd02576529",
+        "inputs": "b40b77189d7e6c93980b445d079653a3280a62cbd0b1e70073921153c8790d00",
+        "kernel": "4effacb34b80e22ece517d104a1a397fecd20b7069d4b7192f480237d6179281",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-dma_recovery": {
+      "config": "2fa589af91fc43e11ddd3b3310c102e51bd4418363f69cbd7bbfaf383448f6d5",
+      "elf": "e0123cbc951da7cc89d57483fb033aca7bcf8959cd1f2b60bf0f73ed7ac24aec",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 87118,
+        "ram": 50552,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "dma_evidence.h": "86663b987b494d5f65c852373fce341ad7541229fa9300c4ed1d91069b7d997d",
+        "dma_worker.c": "db7ca42c4a775a0a662cd89cede214880a29f9cc470eb08684cc3c1795b0bfd5",
+        "hardware.toml": "a5816d6368e6e668aa84a20fd461244d797725b2139903324ca7476afbcc3abb",
+        "stand_plan.h": "8b401d6c739b7a8a32d2a792546024a150cb878a22681f6e3d90861c9dec9e40",
+        "supervisor.c": "193d4d12ba4cfed2e28a1e3ba89767efdc7e43c92f1b4752d4447da4754862fc",
+        "system.toml": "7beab227b6e5185581239cc552e2f4dc6e5ef7fc0d260c6c7f77c495b1a2b0a4"
+      },
+      "source": {
+        "commands": "aaecc5b9c864bd570df3e98a6ec329f25c49658c8b098cba8d7adb030ba4b0c1",
+        "inputs": "8f8ef4f43e73d49c70bf91d02a810b07f6c540318c7610f8ce1415657591771c",
+        "kernel": "35f6c90e19b50165e107c0f618d7c7473eccfcf64fd8a92d5967150460cbcada",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-events": {
+      "config": "bc609961113eee78b27d0ad2e843ffa7dcf24c40af3af6ab54e202427e355df0",
+      "elf": "228252003d5108eb3f0e4619f89d4341298a00e3f3e53dd115c1421e2340ceba",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 10700,
+        "ram": 9264,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "consumers.rs": "58d600dcfb75a48df09a13b7879a6e3094908bda4989da69c4381b865ea85815",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "source.c": "3a4f55de2ee7b1f1dc3624f7eac78dfa5dd3189426e9936f401ca20cff24cee4",
+        "system.toml": "26136d7d363e762e5bed2ab384f5f849264f1317be282ca6bdf89cb0163beeba"
+      },
+      "source": {
+        "commands": "ce221872a84036cc6c907abf1af8656cdd441bc09a0425e1c233ae68419e011e",
+        "inputs": "aab7b2439c48709722d97c647e4b8c4cc1caef569d98607855c0b09e2537b903",
+        "kernel": "e1c58341fa2ee6164965b4ae544b3f1c320254b9cf5a404e788f4fe323854382",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-firmware_check": {
+      "config": "b602bfeeda05acc940ccf319417f90297dc9691ec6dfed28b624932f2d9a1583",
+      "elf": "531384c805a7328bf200ca8337d921f4a61ad6d12cea0483047b3076f708fd02",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 72261,
+        "ram": 49952,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "fixture.rs": "8a21b38e4bac369ce924522aa49882454d3cf63907fe8edfad4d50538ff2a705",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "system.toml": "cd648533a511afd4586afb3baa5e858d1bd07d0d4112f0f0cefe027b7493ebfc",
+        "updater.rs": "ea40c0155c46bbe247bf3643676a9b8936f36c282a51f2f0e9d7dc9099adc9fe"
+      },
+      "source": {
+        "commands": "82ec769be7ad226b195d1dd975b5c5f5f2f80f3aae2f357e17363d9d31e7ff8f",
+        "inputs": "414052476cb9320c0b79af70079ab1fb82582baacdd1e13bd71328c5952c167d",
+        "kernel": "970181d11080d5ce49fbfcc74d5f3ab92204051519bf6c9335776486c4f5da52",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-frames": {
+      "config": "3bdeca3f6aad592c6dc0c05b31f9542385d032111cf2a815209dd735d80d89fa",
+      "elf": "6ac283e18a836b0793cabd71bc7b3ce4689d511bf448ffee8d2a3bc6e16e58e3",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 13780,
+        "ram": 8760,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "frames.c": "da345c0f1fc6f879cbadf9631f93d9cb18db4f2c1e39e65945b2c6b0a3463eaa",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "responder.rs": "9c2d99f46809782bd31ab043e6736d5252d8162d2f783eea7ba645dd33bd688b",
+        "system.toml": "f470e6daf13163dbc7df87872abe729072a99469243864913734c2b602862b7d"
+      },
+      "source": {
+        "commands": "afd627e0cf0e6ecd48b642f277e7b154755fe65669eee8d2618b5cb1add2f53c",
+        "inputs": "d927665819e82bce050d7b6c9077e6ef8e1b8473a4035b6d96a3b61a672d8110",
+        "kernel": "ee1f476e9c050a621b0621f38161da38c7b5ebe5f65f15b693163045879ad247",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-io_trace": {
+      "config": "64609e43df6c5983a38e4946012a6ce95fee4259c2af9b0276589d840570e8e0",
+      "elf": "6a326702a60784cac55b08e5875026383122e7940d34b8d27a14c3acba26aaf9",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 105742,
+        "ram": 67352,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "6bb0b5c3a79cf77a65ae1142d9f294df97237051442d0a70b9ff3ab206a55b51",
+        "stand_plan.h": "c0326f1c10e8388acb960b7b1772d0877f3a24cf09bc76b19c47b5796855f103",
+        "supervisor.c": "959f06a24c69b4fa81e008dc4d6fe747ec3218916d5d18b35211979622bba5fa",
+        "system.toml": "8b625d98805ceef25b6c06cb3fc20fa2ecb822a7c849e7db473cc014e120e70d",
+        "worker.c": "91b3cec9260b632d235d04bb7b02c3cd4a675bde1041c79ca4f6810bdb35a846"
+      },
+      "source": {
+        "commands": "925486e1e7b8d2b97b079d5e25def70ab02602fddc15c23138577284d1a7ba55",
+        "inputs": "81cca2e998151a9c11494e0bd026ff444dfa52f8c623bb2ce4648dcb0897ebda",
+        "kernel": "b777512dd27537ea05c277f7d0313011c0249da99fd21d0c80d70a36385ea2b9",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-jobs": {
+      "config": "24b1f56118149cc631f401a8617ed3701a5461faac71270c7bd63cc2da508171",
+      "elf": "792831c2bcc5fd48ad480640ebf16f17860d600b32a2595673e12c8a12299315",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 15297,
+        "ram": 28496,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "control.c": "9b7c973e601a8ccc129c089748599a5dfbded06d1dce8e43b52b71224dce087b",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "system.toml": "87e8948b3325529941e8208fedc90d48b02e42a94c64fe6b790b46f9a025014e"
+      },
+      "source": {
+        "commands": "d4b9c62db059fed0031c0bde2d731fd41d4e27bc6c00cc07ef62b50bfeac27e4",
+        "inputs": "1c7f57d77ee622505be194a9fedae1f8d8f74e3648394518e9403ec0c5d88bd6",
+        "kernel": "57e2d01ef5f4fd79a99a0372a17a3f6c0fab10d857eb573514e60da09c83ccd0",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "f407ve-latency": {
+      "config": "e95976221e64b65660f07a065e6b99c8c39626c0905c8862262777ef19ffe9b9",
+      "elf": "9306c52dd841c028060a1a292285c7798f5298edab85e8ecef644c71170fb245",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 3664,
+        "ram": 10712,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+        "system.toml": "8b7964b9f7955a2b4ea4a409b1b1e29067d7d8c363c983e8f7c1919968b6111b"
+      },
+      "source": {
+        "commands": "e0bc3eb62a18afccca30486fbb0541761d20f53db25cb42cc63e14aaf7d324b0",
+        "inputs": "d446927a599dff9c7a4821109ac9e86403ab77c9823f9d6cfd98994fcb3f8be7",
+        "kernel": "2efccb07673ea7fb180350283432426aa1e6e1f6bb9e6a523487493cd263c33e",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-lifecycle": {
+      "config": "e99a4822d81375b7599a26fe8c919fd5c664ba944bb9afc098b9e96e510d839d",
+      "elf": "546973813055ee00cdd81552f81397e75a9adc3c0cd608f09de43e4c8adef671",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 66230,
+        "ram": 50416,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "stand_plan.h": "ea8e78e59ef726c5ce3cb53ed2cdb23d93301e3468b51b080bd3d3a4d2e6a242",
+        "supervisor.c": "193d4d12ba4cfed2e28a1e3ba89767efdc7e43c92f1b4752d4447da4754862fc",
+        "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+        "worker.c": "6bd465a09365b193e656ab89a9ec1bf293cfbb0fc034e00b7744b9093b362111"
+      },
+      "source": {
+        "commands": "ebfd9b4f10dcfd63b85ed4b45d1ee3e89d709de7ee27edeb7c6a27aa8090fdc8",
+        "inputs": "db9774acefc7763ba49b034c9ecd5366b8f6aecbda2de7eabc7a5e648cd9ed59",
+        "kernel": "6707f8922733501e03a56873b52e18dbca7c56bac58b901b7a1df5a38062bec6",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-lock_recovery": {
+      "config": "842335cfeef2bf61d5bdbbfac5862ac1b92de2100861f09ceadec9f85aa9a6e0",
+      "elf": "5cf439a5da918ae99ab17ff619ac0c5d46a2c59630709256387ae67d547625f7",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 78378,
+        "ram": 67336,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "beacon.c": "353c09e9bc0e4503e87633c5746cc22037e8adb404e7324d392a8948405aaccf",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "stand_plan.h": "5a1d6cd2f033ae39605918b631e6a3f91d6c71388578989bea4c15c9f3b3ca00",
+        "supervisor.c": "4ac6c3c3a617a8a7e3b64d8bb4072b095c81654ccfc2e902c143e96184deff66",
+        "system.toml": "bc0a81828520e8fe6661aab120bf416dcacdab55f346d02fb12e18329d56cdee",
+        "worker.c": "eeb634ec6954132e05ef35ed2da91aba55b2e84bb4213626098cfe8c31f6c89c"
+      },
+      "source": {
+        "commands": "07f9de7ca64fa429ac9e956e54a600a235f5bc2be8d55752f882da393e5bbd2d",
+        "inputs": "32504b370634edf546989fdd34bfc74f56972625d83099bc8e19337c04e47b65",
+        "kernel": "c698224c4aaf4ce233af4453956c0f0a7bbb21f5835dfaea6726ac5fb7e26e3e",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-lock_trace": {
+      "config": "fe7968c2f51636a385e3c1b1b60575c772248d4cdc171cb18a1f972f5c221744",
+      "elf": "4780394a82034339858cbc1218c348d6bd993b0b9f238f38cbe95c4eb227c217",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 80330,
+        "ram": 83816,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "beacon.c": "353c09e9bc0e4503e87633c5746cc22037e8adb404e7324d392a8948405aaccf",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "stand_plan.h": "5a1d6cd2f033ae39605918b631e6a3f91d6c71388578989bea4c15c9f3b3ca00",
+        "supervisor.c": "4ac6c3c3a617a8a7e3b64d8bb4072b095c81654ccfc2e902c143e96184deff66",
+        "system.toml": "e878dcd01ef560e97ec3e27bc1e7eb48b51477d30ba2bd8d94db696927358cc2",
+        "worker.c": "eeb634ec6954132e05ef35ed2da91aba55b2e84bb4213626098cfe8c31f6c89c"
+      },
+      "source": {
+        "commands": "e5d91027c04dccde75b4238a7cfde569a1ddabfc7e445629d587eb681a08ea71",
+        "inputs": "c500c5e803f57cdf2bd9ab8b16a1459abea6d62889482398c9c85e318e7b79c0",
+        "kernel": "e86aeda13a120ea8b30b2c07cfb18c79e65314420aac09698119fc005f667357",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-memory": {
+      "config": "5933664b970dd53150d39299bf1f9cc5be0232d19128243f3d61039f3084a727",
+      "elf": "c95fdfef40e3b54283b3fb01e05f5b39c9a269adc38371f611b0de8a8956b5aa",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 70370,
+        "ram": 116704,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "bounds.rs": "dcb29d3efe0d7e434e6117a3a44faa26980a00f1d61838fd2f899ee6e3f5c43b",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "heartbeat.c": "5750350fcddb71c5a247177f61efad9df70bd87315d21c0153de320d12808286",
+        "kernel_read.c": "ddcdff54e3ea549fd31dffea8ac7fe7f9803648dd0f607bb341a5296d25f3421",
+        "peer_read.c": "9bf6e9b07e7f91572dc21e9abdb3099c36baf536300e546dd20e681c4c85c587",
+        "stack.c": "b672583e2e527b434b498287dccbdd6b2fd5f2813fcab694c657dea01916039a",
+        "stand_plan.h": "c794d00ac76fc2acfa2293b1fcdd7825cea0cc992b9735afd816165b9882ba66",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "c740386f1ff9914edd9dd9f4ce1443e8ca5ddef2f307e342c55a000016957a19"
+      },
+      "source": {
+        "commands": "e55ffef26aeb549f06c8261f46b565175d0ef006daf5a51ac9a2ded51e3d9e81",
+        "inputs": "632beee9b55401b069f8572f1ce501446c4eb9ca12b313d6c92256951b269e8c",
+        "kernel": "5bb6878467a6ba354d1aea748b74d0b667e43308265180c4dd6efa3e58eedd02",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-observer": {
+      "config": "c435c581eaf9d151e6c550ff98c17fde5e8f2d89475fec02ee6010484082c25c",
+      "elf": "23a920923bd1dff0bb7151a7f8d0b4e33059add0ec8f0093d375598356e4aa21",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 17641,
+        "ram": 38872,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "load.rs": "8cfe1bfbbdf3bf5d83d912e1c33ba71164973d13bb6e9df8f1101357d34a6ceb",
+        "observer.c": "c598a04f18560058e7d348daf2bc2cce9cda73ed98d7815f354fa6795f251668",
+        "peer.c": "2f4e219fe3f0d71090bd166904ac643865b244ffdabd85a9b67ed83a838d71b8",
+        "system.toml": "aaef61b16a4649bb49ed465e976c9a29c3b33fff0ec295b7b884eac044717af7"
+      },
+      "source": {
+        "commands": "76a018cb4b9848e453d568d853ec1fd967b7c443a38a619a5866174eab86de65",
+        "inputs": "663db19b8c0e81aaf46ebbfb25c7a278067751f30a6a3653e8a434dc4ac67611",
+        "kernel": "574f225b31f6ef0cd0ecb23946fde7974726d363615e4fa6001167bd7cda39aa",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "f407ve-partition": {
+      "config": "ec7424028f8817e525ee6d05b21cf53b656dbc243490d4572786b5e87b377c2f",
+      "elf": "7bdaaa0f075686c911475da42fc9704e0ccdf455753af1aad9a7929df5b70651",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 15753,
+        "ram": 62584,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "first.c": "e6e99b9ecb0051339388643abdbc62a55a9f8f76928f25ef9b33dd5544d27060",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "second.c": "5fed1a86351296920778f4de48497e8cb83e254e9dfddc74ab3c501cfe8c00e3",
+        "system.toml": "45c776c7e9d4ff039337fbf544a94713aaeb2cecd0ee767572f5d3f1d745e0c9"
+      },
+      "source": {
+        "commands": "4f229279608702c97a4006fc15fefb38dc017fda0bb676abb49e65c98cbbaf37",
+        "inputs": "94022cdbe0540d7ad56510daaafc2a0df573a5fca6fbd49e652065a73f4d7f84",
+        "kernel": "1968f9429bb8daf7d3102b37435ac856295a366e8f0f2345c348b42f47695f9f",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "f407ve-quota": {
+      "config": "8a9039febe255f966874f4b25867d0ad979b6dbaadfd7ca0182cdc2bfafc5874",
+      "elf": "63ffad7586ddc2218f1070ad8bbf1819244aa7f8c71eb1e2a8b1d22ec260cae1",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 57694,
+        "ram": 83496,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "pair.c": "8ddc8b0798cb1268e7273d59572b0598e3405147335c25280b0e88f78c9fa60a",
+        "spinner.c": "920d289a22573a1a9981bb323e1a24069ff69dcea4bd286d805074b71570df58",
+        "stand_plan.h": "f2719d6d2f14fb0d56ebb3b74d19b27455f196fe00914765310b5d662dc319f5",
+        "supervisor.c": "8122753f2e5fb61aec18fa9a137c914ac453e459c61f27b9d0d7021a28eb2fcb",
+        "system.toml": "1d480d173c469605941817c346dadcff512425971e1085bb47ce2cff00622e0a"
+      },
+      "source": {
+        "commands": "6c81f7498bb95ba89f6fc45d206296839774ae4798bb06a5da4109044e97d1c0",
+        "inputs": "3822d72b3a9b292ca89ef8df151a85bf03d81b0ccaf2da92df41676327cfaa22",
+        "kernel": "c7c4cc5e29b958d5eb102ba4720245515da2152719d3c04c64bc44c16538b8f6",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-realtime": {
+      "config": "1edd9505ab3eb9d4287383ad2eaa7470ea7bd7bb477f16beab0c3eb77eb87555",
+      "elf": "6c16f51f75f903ab589fbbcb54fb2b0ed4954debbafb5a6a2c756c5a81e36f91",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 14233,
+        "ram": 25560,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "control.c": "9b7c973e601a8ccc129c089748599a5dfbded06d1dce8e43b52b71224dce087b",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "system.toml": "de9096e2cdb77033c1433a5bd909074e3a19af8cb1cdb60596ab810bacbd73b6"
+      },
+      "source": {
+        "commands": "5ff3eb330714578b0b6413e134e19f575f4bbc989bccf398956e6d96239b986c",
+        "inputs": "6675a7fee755d879afa5ab0229d5bd7ddd216835426e1ff98268eade011c2576",
+        "kernel": "e47b1a50c8a001bd34fc4fc502528f5275a310168b9da40d20221f7e1ac4f7c4",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "f407ve-records": {
+      "config": "555be47c2586369c8b0a81d5ab357f7243f3eb87274ede9083e39a0ede9b12c2",
+      "elf": "8a98a77465c1805d51328c211586af743a86a9755d414d5d9401570194386afc",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 80118,
+        "ram": 67440,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "candidate.rs": "6f521b983c1b489ecb95877c288e095167bb05df270a7fd29ac6d27890ab1f0d",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "publisher.c": "775103fcad81f466f5de48e028ef944d96ada04c92dacb2ba230bdbfd8d1e4d3",
+        "records.h": "f4aed511ffb3fbe3ac17a73ca5b536e80ff262f3a2cee6bd3dc1370145dc0edd",
+        "stand_plan.h": "1fe9909c6a3c47c81dce388e387fb8a6c58b8e81c26527560d80ec3c6304e8bf",
+        "supervisor.c": "1a8f41d9d30014aaefcb339efb6c45dedb7f8cf80fc721fe956757c6c0396981",
+        "system.toml": "caadb599d04473f41fcef545940ad6c1eed4855b0dc455acb704c54f0cee8ff2"
+      },
+      "source": {
+        "commands": "95f4476c8c7b9207bd38014b07765b5e0995c39a6bc7fdb01431980ad53481bc",
+        "inputs": "fb0603f87b31414b05425a10fa09529e7fe2dbe6c5b7ca904a2b150dcb5f2490",
+        "kernel": "534a97efc5ec8e735f0391de0c834ab67adc3e6f77668c467d29ddf2f2b06cfc",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-recovery": {
+      "config": "2c48ed676e6ec9b8817c064e3b91ab9376ed7341e89d478597227394ac1fdec1",
+      "elf": "450c36f4483a18e1aa38047f85c4a56c504ffcad428c7fa1145c2a56f7ec48b6",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 76946,
+        "ram": 67056,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "heartbeat.c": "5750350fcddb71c5a247177f61efad9df70bd87315d21c0153de320d12808286",
+        "recorder.c": "cff6c9de5427b92a54a6106e82829b77666113be106e633425b4dd8aaa53d5c2",
+        "stand_plan.h": "7262d2195197600de7309aa0fc1f092b148ccdab586df523b6abd9a93493117f",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "62cb2ce26e75aaefdbd097cdf524456583a1374f46c58f4081c3c070228b0573"
+      },
+      "source": {
+        "commands": "48289004586a85863bb192bfdeddcb644aa756abd4942ebdb5224d5e520ce1ec",
+        "inputs": "81f413c15d2614273b1d794a438395625f3a86e9df338c9fcbeeaf02404a8af3",
+        "kernel": "db180b2432973824ac43f2d187ecf64c493c83a3b8e6490344e5146ef8b45022",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-service_load": {
+      "config": "31c272c524595cf34881b9f8866338d4a349dc763aece3879ce3dcc81f9d1a2c",
+      "elf": "4577d1ebca1dd3c2b05b4bfd4d7b4aea5dc627b0d34becab3c36dc39b3705f8f",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 76173,
+        "ram": 87080,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "fixture.rs": "8a21b38e4bac369ce924522aa49882454d3cf63907fe8edfad4d50538ff2a705",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "service_load.c": "92db3eac534f91e1841be98eca921cc4dee455c7365aae9f75323a61275af39b",
+        "system.toml": "0c47a6a6f5a28eb13eaa3503c5240e55ed9b24b8f77ec8e2b8fb4b344d08d8d8",
+        "updater.rs": "ea40c0155c46bbe247bf3643676a9b8936f36c282a51f2f0e9d7dc9099adc9fe"
+      },
+      "source": {
+        "commands": "0f01747ae8bdbac40f12fad1746f3399089b55a7d8f11e98a515b5e6ca42ce94",
+        "inputs": "2f1f84e7f38021ae3925613894d2773a6b5b8ef25463615c520e9f345342de5c",
+        "kernel": "6d3969d5acd862b3465bad762243e31d22b1b5e5cc172eb4b940fb94333d55ba",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-services": {
+      "config": "ffe5db38d1058b6dd0d0edf0dba158d3071ae891e83432935921c4e6916305a2",
+      "elf": "c192f316df3ee2f8eaa7648baec12e639811b053eeb775471e148eb3d100981d",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 32993,
+        "ram": 43488,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "console.c": "917b7f5329e42d9dd13f38be40206ce25382124a36353dffef8a73466481d2e2",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "sensor.c": "d1abeb1a9a53cd3837dee6effe2927d2a8ea97fe39c34e11b22a2492181aa0c5",
+        "system.toml": "919bebec6e7142dd099b99ec1bd369c278ef211aa4c08fe917b141569f43d398"
+      },
+      "source": {
+        "commands": "b16ceaded5ccd14bff3ddb39ae2a414c584c74e2e9b01c4d84bb1445e982446d",
+        "inputs": "04c31981d52dc3b24d011f82fb090ae38b901fa611a29ac6eecd561525dc24fc",
+        "kernel": "4d6d1a39c2d4e215992ce2905c5b6aa387f27254b7965596e3ec785d55ad901a",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-stepped": {
+      "config": "5f3d15647526872d8f10d477409abb6fbf76c1e385777cb3d0b70f592eef1557",
+      "elf": "2dd5e640e2cf4ee37fce1de4a3f833acecae6d35d0b333da910919237ae7a545",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 103754,
+        "ram": 50872,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "6bb0b5c3a79cf77a65ae1142d9f294df97237051442d0a70b9ff3ab206a55b51",
+        "stand_plan.h": "c0326f1c10e8388acb960b7b1772d0877f3a24cf09bc76b19c47b5796855f103",
+        "supervisor.c": "959f06a24c69b4fa81e008dc4d6fe747ec3218916d5d18b35211979622bba5fa",
+        "system.toml": "2970552fce0308421e22319fea6ad8ca32e3b2d3e6417422f476d25b583aa5cd",
+        "worker.c": "91b3cec9260b632d235d04bb7b02c3cd4a675bde1041c79ca4f6810bdb35a846"
+      },
+      "source": {
+        "commands": "8f05263b6d902143cc975d74c68849979e666aaff9d5d710722fd525919a7021",
+        "inputs": "eb4441b5f3ebb312bae805a2b4183da14fa8976bceaa6f93c13efbb7dd216034",
+        "kernel": "929f75d5395c75a396a8d0d39d8f58aee805f670eb370426fdd39275f0180800",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-telemetry": {
+      "config": "8edc934ce61f22ae2ce5bb5210bab37524fc57e8bb1f1fd1707ef2b7f88f60cf",
+      "elf": "bdd23de905f04c86669142ef208728eefaf4ed30792a48a6cedeeb67911a88c3",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 63317,
+        "ram": 49952,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "recorder.rs": "9b1c02a80073dac8292d4b68e941526f7ac973dfdac820acca6240d91aff8407",
+        "system.toml": "51fe85b246c96e84a3ccb9e9e40cc5b82759772eb691ac36bca85eb06dc47ebc"
+      },
+      "source": {
+        "commands": "749596a6ab6d1309917fdfe3270b9c7bc3d1e3cf5c53198667ce40ecd80209a2",
+        "inputs": "7185b0c4edabf08c2fd0a217771fa3d419c8847683c832c90c013788421f0ea9",
+        "kernel": "283040b93282c3b73606f564fb7605f6ff4e43005328701024722dfd443abef7",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "f407ve-timer": {
+      "config": "dc425627bc7bba0f934ebd1818b05e9081ebdfa8d70145a4ff9f85876c3eaa10",
+      "elf": "6b57f4c7c704c24deb76bd547eef669eec42280acbd5bb09acb50a96b3e5151b",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 18701,
+        "ram": 33736,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "2aa875ab46e794f9cc09275785dc195120e600d31421b1f7d04733665a5690e6",
+        "stand_plan.h": "22b815d59e8235651711bd97c7765c19757bfa28a375c321feb92830d45512ea",
+        "system.toml": "3f14fc3a0ffffecc2cc63c79c518cc8d91b438ed5ae6050de4247ccfc08d1fb8",
+        "timer.c": "1096af7165c2ac43ec41cffd4465d6294ed43bbb6a18708c939f3e4376297dfc",
+        "timer_peer.rs": "23a3f8542b7b416e60ae80b0107a09dda8fc69c17cff4da1035a97274e1cf494"
+      },
+      "source": {
+        "commands": "6245fa9c32518ebdcc455c7f86fd6526bdad4357ab257fd9411e1b06e4a018ff",
+        "inputs": "e10abbe68864eb7b08d2d684322d2d485b365374b0e565e7153d96e8de210617",
+        "kernel": "d2943cfd03a27c34e701df107816b765e9048a60a5a49399ff216373a425846b",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "f407ve-timing": {
+      "config": "2afbc737a23fcf5bd646ad2030aafa61a6f6fefc5afb38378cb719bc657ad584",
+      "elf": "d4cbf714f05a4ba3588c0bb91dbc5ad2c3bb49f63da4d6b34f79c0b80cc38999",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 67506,
+        "ram": 100288,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "job.c": "fe6f31e6609c325282c2032a71208f05a0cd4fd7e76e38dfefa6c36a0637025b",
+        "job.h": "959508dc39f76bea1d56870015e2473f08921f60c18daa0b63ccb6006842978f",
+        "reset.c": "099000aa792fc388a6851a1be6882e306664d029ce4963194c958faced56c775",
+        "spin.c": "64ca7fe947d23fdde09f1054e6ebd110f7135ecee7262ca6827c56b9e4491997",
+        "stand_plan.h": "809ba089dfba0a87ae7f72683a463d76b401478ce2b742a880355cdd8bb39f4a",
+        "stop.c": "e6099e3307d88f14a0362562e0c7808d3886b8ffa59af9489abd4d107918c6f1",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "5a20b0ccabfb336008cabd2cae077ef98c052d3575bf0ca951d58447b5b4a93f"
+      },
+      "source": {
+        "commands": "5e4a2d2ac8a3c73ce6416af5c1b7c4dc19f57879d4f64e3ffa49c2a4f2dca2d8",
+        "inputs": "6dbabe92cd1bcfa4a57539833052da200dcf64a60bfe9f24e647b56911b7a06a",
+        "kernel": "14f2503187f10774040d3ed4d5cba2e016c4bf66ce22b979eec7d785cc65bde2",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-access": {
+      "config": "c20d2a68fea164ca428b0896547a114fdb705a899de1956fd81aa1583fddc856",
+      "elf": "f47224566a3cb1631ed135eb39e4da4445c691557f155785214b44c15fc60cdd",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 66946,
+        "ram": 67120,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "candidate.c": "ed518988c8d6b1e17d05daf79b5265717606185d3802c9a897a4a6bcc1a74f93",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "publisher.c": "0a3acf3b33df26350254a19c32d0cc6a6197bbd7163b7f2d142685253b77c36e",
+        "stand_plan.h": "f9943fd2e52cc35a1aa3e03e9e4442674ef9b5e9792cba666376122ec7fd7132",
+        "supervisor.c": "002b3c8e9e47307707a2c414bd5f067b76dc8504a17a9a1e02b34103d217ae40",
+        "system.toml": "5deaab5e71f149fa5431a15073ce5d8d5e18c3924ab9f0d0c7710dcebb49a738"
+      },
+      "source": {
+        "commands": "ff9135bf22dda1604a267f6b476cd9e5a20db8607a6ae6a20e7d67c8c681c0fd",
+        "inputs": "36a54d51a7514933338de4dae79a16043aca0980157a113f60691af4c139faa5",
+        "kernel": "8273ccd1081c19fe27e905c4f3a4d83b99f9aea7aa023c0f25d8341ffc789d4a",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-adc": {
+      "config": "48975e2c63ff7cd54739d08fb3e4ac2791f4a0e14adfcefd5a4f7ed794a2f854",
+      "elf": "249141501494323764fa859b21c7448585864f92ae8b2e1c66da0d4e27359b34",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 13925,
+        "ram": 25424,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "adc.c": "aed72918cdc05c56f6ce626b8de36b53f05e6e9b914d5c522af823502fecceee",
+        "hardware.toml": "85bc430aacac76b4353581208f5239ec287fba92c6080e3cdf13dab400860a62",
+        "stand_plan.h": "e5ab7fd51a5532de66f331cbb269d1e5638cb4299467f315a1bd5e677ce46990",
+        "system.toml": "16dc52f646062bc36618f411cb1349260b2009f1cebcb024159cce049400fbe9"
+      },
+      "source": {
+        "commands": "58dd37c960bcbe6da4fbcbd615f7b683ebcc4964dc0da2b3f67ffcbc13539aab",
+        "inputs": "2af062704602fc6e0f50fbcdca6b477a407b232eb44e42446e4d6daf105e0ebb",
+        "kernel": "2666b9febb1c9f7e38611910633520afc7e35c8603d48aa348b652e080c96651",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "g474rc-adc_trace": {
+      "config": "9c60555ee3e48afe8bfe1d6010f062fa1b1d686f23f96bb9838c8439470258a3",
+      "elf": "580471b2048a57623e1a902fbe0550401abb64043500709e9a749bbb1f9b2001",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 87262,
+        "ram": 67120,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "e04325c9f32c45eac6b501efcafc51f6d177e1a530bc26fd3c6d5cf0da3f1c13",
+        "stand_plan.h": "bc5af13b8c5f1182bcb5dddc41cb319fd5be63c5b7ab7a0f27beefc4c5155f41",
+        "supervisor.c": "cbf11e404012d82089f96f39f365eff1a60a4b932fbd0170288b95857d353558",
+        "system.toml": "5653519b9fcf51fe11abec9d75be71c6eee2e0674ebf1c2ff3d13ce5cde0edb8",
+        "worker.c": "e4d569aad6209cdd760515602deb6bfab338267a90f612be4da5ed6266cb50c3"
+      },
+      "source": {
+        "commands": "75b84f3c8fdc4b68899a52c662fda613cd0a6f39d32757f354cf245d894560e8",
+        "inputs": "2ce506d02d0df0d354e190aa2872481c174ec31b37fe4692a28b39e8b1e9743e",
+        "kernel": "2787766c08a636e816c4c1be57c6c4d30f3547f047514401106ac3e2b2d1b9c7",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-adc_window": {
+      "config": "fbbcb94ae23949ae35e63fe9249d2058f8f9c1b2d3e6158f419b68955b923d91",
+      "elf": "6a0eb7027fa0cc22d4e419c70d2ea87a3afe399647cc7583701edecb5be42d23",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 85306,
+        "ram": 50640,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "e04325c9f32c45eac6b501efcafc51f6d177e1a530bc26fd3c6d5cf0da3f1c13",
+        "stand_plan.h": "bc5af13b8c5f1182bcb5dddc41cb319fd5be63c5b7ab7a0f27beefc4c5155f41",
+        "supervisor.c": "cbf11e404012d82089f96f39f365eff1a60a4b932fbd0170288b95857d353558",
+        "system.toml": "eb1fd4b7a2f53f4bd68fbb2c71a40553ff06ea83be78c36f0ddec8cf1223a1cd",
+        "worker.c": "e4d569aad6209cdd760515602deb6bfab338267a90f612be4da5ed6266cb50c3"
+      },
+      "source": {
+        "commands": "280598211dd210d9b923a9786b90d6d26b5e0b13a58c769bdf58f7573fc8ce44",
+        "inputs": "926dce9f2c5b2fe356e0db651b152360b1cbf6fea015d18e047f7e90c27538d3",
+        "kernel": "b11858df4b7a6184cca5841e93f7147cbb0ee3ca3b5d14d3974be6c64a658a90",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-blocks": {
+      "config": "3a7d6c598ceabeaed6405aa8163ff3b68193a0fb2edca904e548692b9a31abcb",
+      "elf": "52d4f2d361aa9de6f105fdf12c5e85efbce37ee3f143e7b005d0491d962f566f",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 22449,
+        "ram": 25472,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "source.c": "69a8bf53abe082093e03f55e2489dd3505f0fe481d4ed9c30f20c90e0b68088c",
+        "system.toml": "5c99a6b72e5d0a7cec9a6395d23f55ec41572eaf4fe998c6b25388b1536124df",
+        "transform.rs": "2c5429a0e36bf8f26e2273e4d92a08886c3147e037fca36d68ab05d000d49e12"
+      },
+      "source": {
+        "commands": "f71c1e1c716c3a67fe61dbfcd0e99d7d4e9271a7d78c832667a0a6c50ff55ace",
+        "inputs": "b8f63e54d22af12a459641156e950ef0fa2751f255f4caa30e7e45dcd517cec8",
+        "kernel": "cd292e1e02771d0f9cfb8959efc0afd2c1081973c5e2e84baa4558d6c72f9952",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-boot": {
+      "config": "5f55b5f9278ecd52048cbcfa05d8fba46fd6d911e6efcf87f2253eba88295715",
+      "elf": "80db8a25af72a75cbf0dcf1dbc6349fcc8c36e7fb7753aea38f1beef31075b98",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 5808,
+        "ram": 5544,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "boot.c": "0c3270f7144c9de5bf9335e97300897aa8a7ced1ddcc8a07158e0085580dd454",
+        "hardware.toml": "7cca6729e4040700928373d1427c88904bfa2f7bb22e7e50c1785ddc844b8fbf",
+        "system.toml": "2ddf3c8084e1eb17ed3e7da117f0589a219575192eec135670d607a6223d7810"
+      },
+      "source": {
+        "commands": "62d8841f3b66fdd5d7b122cec15047c77a69f66c5198a343913d33d166350203",
+        "inputs": "7a506e10602f3c76f38d28b76669c327c55b1197f3492f6216d09b3e61eb37d7",
+        "kernel": "6a9ba788bdf9ef262568694791a6c25b490ee7ec9f7fa4f959f0213cebea7509",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-compact": {
+      "config": "0b5de62d4283532629846ac5d7f90659c708129d4f49f8c1710df94f6e1b1ef7",
+      "elf": "8e069e800ca51704ee3c85a0bf9f9d03e26bd00a6e73d82f66571dae492748c4",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 3824,
+        "ram": 8152,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+        "system.toml": "220138b8b2ef116e240b2ebb0a6810c6549d52eb90d27386698ff1783e69461a"
+      },
+      "source": {
+        "commands": "4958c83f83fe7d2b24f70940a7679552d608e66cd7c3cb66f60317c9fe6c4f05",
+        "inputs": "0ac1234a51d7d1ed3a5054aeaaacbab0f7f0422e5b0f9bfe0c0ffd42ae741877",
+        "kernel": "6ee2052774be71097a8f483e1979f358ae6bbb3e8c665513d5cc13ae84d52c77",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-control_loop": {
+      "config": "4d6b3f7765b8b52b14b40037e7fb44ce9d1e6b9707e394f40a2e2834712e57a7",
+      "elf": "d5fa51c5f8604416d486fa567638e4eda6af8b7a2cdb52b1eecc3e3d813c4d9b",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 19697,
+        "ram": 28696,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "control.c": "7df2ba9d1888e24098af78fac596c1bbd3debeb613f8ba3dd7e52dc7f02082bf",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "plant.c": "0c7d9b68607ddc90b6579655a9751a8ce3d21e1026e3ef529e350c3cc9888ced",
+        "system.toml": "a4767a08cfbf5fdf7f0a6477b7e11e906e0ace179d4e6419ecb5356e17abc910"
+      },
+      "source": {
+        "commands": "79de2907450994cced9dc55677e2199c6756305e8cfcf4320a0e1db9e90e678a",
+        "inputs": "0ee87e2845972704ef6064626432b5923f708e9fe1736e9747ed440e18f666e3",
+        "kernel": "4c5771a78e6903e06da500e1d842eaa417bf947b3a96e3fb1cf1d03dc306962f",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-core": {
+      "config": "47dc50874becfd2cd9f164f463658fc1e706ac60a60c5fb636b817e25169390b",
+      "elf": "c482737280a88ec4f2a4dbfd332c35309d3b51a2f7dc5bd437aff84b5253135c",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 10016,
+        "ram": 8712,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "core.c": "e3bfea5f6da050080087b486d4f59f60f164877a7b978ab0c09b011709a1e93d",
+        "hardware.toml": "7cca6729e4040700928373d1427c88904bfa2f7bb22e7e50c1785ddc844b8fbf",
+        "system.toml": "9bb93fb3098dd8bddc9e867d8ee864665b0ce56b9add694708c8b3de24a80d59"
+      },
+      "source": {
+        "commands": "899d87a0e26850922536afdf9bab76bab2f8022af63a7be199c05fa793004eb3",
+        "inputs": "f7e1fedaddb45754e6334810af14f79c937a890ee5b527eb5c71b66db9338db4",
+        "kernel": "28cf4e2bbdcca2a57a8e563f0e839745794f00f2cae762d558df8f3af792172c",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-device": {
+      "config": "29ced157fed347c9a3e11e9e11140104c6fd57b12744548e8b2f9c84c7aab697",
+      "elf": "dfe67bf16539f616ba844814fa15f12eda41d454afb9d2bf9563c55844cc4afe",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 73830,
+        "ram": 67008,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "7abd5052bd83c0eb4fc2d92b82a7a71ece252df5a7fb6456b7e7cceece8f4a2e",
+        "heartbeat.c": "5750350fcddb71c5a247177f61efad9df70bd87315d21c0153de320d12808286",
+        "stand_plan.h": "7c502a74fc9a866585d4c26f2d5deb6e0a1941073d8ebb3dd9eff25b33fa7527",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "86f2583c669b5865d77da7db4f37bcaaed6de8f786f1ca2521a1a27da317536a",
+        "untrusted.c": "b34fec2cbd1bb6505a710f880bb0c2be2432f5869745716e25cc67883f3ad601"
+      },
+      "source": {
+        "commands": "40523355a4d3e11683fa672a79cbea4a3d2ac2e109c70376594fc55504e0a463",
+        "inputs": "19cf2d75d82f2afcefdf96357901cf563c482b1df20ce3c6d92f36bfebf9952a",
+        "kernel": "35ba7e400f58d4f782c56e8e96e9c360dcd5005afbcec22a0440796d6a4e3a79",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-dma": {
+      "config": "eafdaa3a523011089631fd9a0772146af3156cdfb865fdacef68a419907fe1dc",
+      "elf": "c510059bde13d33d0c36a1985561686c51e7b83b1f7fde29759d58a474cd8e05",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 16341,
+        "ram": 25496,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "dma.c": "3b2361453c837633f344fe15c01ad605542fc2f1f2a96e515f82694e934e272e",
+        "hardware.toml": "2b5634d76a8e7a0ec7cca285f00e0a2854e2858e0e86bb3365af2a162602e3cb",
+        "system.toml": "a84e9d71ba2f42739ebdb2b2ca46d009e7b95a0e8cca2ae2ab8e1d7a8b166eb4"
+      },
+      "source": {
+        "commands": "24c40ad5ca9f4621dfa1292c1b85ea9c524303a2d65bef0d7f67af9ca5613e6e",
+        "inputs": "dc1e1875a5a36cc064c515c8c9e3062b1e391e3dd2d182b930f4e6e860ba6e3f",
+        "kernel": "8d3bc21415026c1e628d1692754a4c507eecc93a39c6ec68c03ad46bb071f03e",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-dma_recovery": {
+      "config": "98440b34c741038ae62fbb9842a32931abcb36873f5922fbcfad733f293e7882",
+      "elf": "aac2ac34ca669eda315646225ae025af88a68db29c741e2dea7d6f85713b963e",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 87258,
+        "ram": 50552,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "dma_evidence.h": "86663b987b494d5f65c852373fce341ad7541229fa9300c4ed1d91069b7d997d",
+        "dma_worker.c": "db7ca42c4a775a0a662cd89cede214880a29f9cc470eb08684cc3c1795b0bfd5",
+        "hardware.toml": "4b1726f423e3b3e385f4285be71593556dd2ef712b26dd256d99cd6b8f204883",
+        "stand_plan.h": "96aa3a74bb4528501d824f3ef6d4788b4cc897938430b52c9ed59b7319540b74",
+        "supervisor.c": "193d4d12ba4cfed2e28a1e3ba89767efdc7e43c92f1b4752d4447da4754862fc",
+        "system.toml": "7beab227b6e5185581239cc552e2f4dc6e5ef7fc0d260c6c7f77c495b1a2b0a4"
+      },
+      "source": {
+        "commands": "a2573bff280e062725f6112df56cf688f8ab4158a4074dcf53039b01deba6135",
+        "inputs": "3b177d3596eb55d7a7500a16c49680c3cc0408e141fb3f7b896dcb00d8e85936",
+        "kernel": "24cfb42a9c58b7975b97dd3de9996e2fcf5ea3769796bd3ab302c162835724f4",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-events": {
+      "config": "0f98f6382b4455499f15f738802a698a218eff8ddc6fbe3e6eba247dd08d86b3",
+      "elf": "893859f7ec75240ed351f8ed8643201cb561593e08aa9e96cb420424609b8895",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 10780,
+        "ram": 9264,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "consumers.rs": "58d600dcfb75a48df09a13b7879a6e3094908bda4989da69c4381b865ea85815",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "source.c": "3a4f55de2ee7b1f1dc3624f7eac78dfa5dd3189426e9936f401ca20cff24cee4",
+        "system.toml": "26136d7d363e762e5bed2ab384f5f849264f1317be282ca6bdf89cb0163beeba"
+      },
+      "source": {
+        "commands": "ab8a6379907d3e5943b277a7828096ae131d0be720aa126efc4e9cb7d9a0300c",
+        "inputs": "b2a052b81b55613b82cd940bd92886577dd2cbffa95dfa1856fdc50f809dc182",
+        "kernel": "0019d301104dc4730334494726643681cef6f70da3285c1ffbd1f85a832c7f3e",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-fdcan": {
+      "config": "d5ebd592c0d6594f63905aee28984c26d01a9d641e9a1a02aa15ddf337d7c6b7",
+      "elf": "fe446e55f5e3eed47d3858dcb2a33e6bb0f75ae2f1ca27dc581fabc7dfd4da3e",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 9980,
+        "ram": 7648,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "fdcan.c": "6516e20ed95ec82274695c20db6009e2a8c4704e9f884f62e4d3596ea371eb28",
+        "hardware.toml": "631739e7b0ec49e276dd60fa594dce89bcce1737040d08dbc89743bcaa56e39d",
+        "system.toml": "c1346b8c9bbb1678c807c6374469c58eddde264cf21c04e840e035836d0c1527"
+      },
+      "source": {
+        "commands": "3f35fc899626f4618cd9d86046f130ff36657042bf73a60e7e18ce5825ab3015",
+        "inputs": "5e2fb749bd182f3b3a388e27e9335eff80d5bf7d2991df0b6dcfe701d6f329a3",
+        "kernel": "b9a0ed0985494e3e5b4c58e56f6ce3e49fd595f62bef5e2db182a9bed880a57f",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-firmware_check": {
+      "config": "d905b19bff5eb3eb053c4b02b8110cc64c2f808799509fa8d7e0e7420b326da9",
+      "elf": "f7e11dc16efea345fb4097bf694efd2c89ac2162c7073829d70f34531746e9bb",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 72333,
+        "ram": 49952,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "fixture.rs": "8a21b38e4bac369ce924522aa49882454d3cf63907fe8edfad4d50538ff2a705",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "system.toml": "cd648533a511afd4586afb3baa5e858d1bd07d0d4112f0f0cefe027b7493ebfc",
+        "updater.rs": "ea40c0155c46bbe247bf3643676a9b8936f36c282a51f2f0e9d7dc9099adc9fe"
+      },
+      "source": {
+        "commands": "d9b312f11dad128a46c0d6149550c3b1770294067334507497fb62a5c873b440",
+        "inputs": "6de37306885a6eeca41203adf7a758294b1ef14ca662aa1f6b931775a2c45ed5",
+        "kernel": "8b33037db8bc97938694a8da2106e61b04428525252d8388f9e40991cabc20e1",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-frames": {
+      "config": "d441c205c64f3349048d555d951689289ad1c2e5a839320623297eea0615e517",
+      "elf": "b3ec68679ca6996d58e8f3a00a82dc961c94085ae365940b6e9d8ccab8190864",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 13860,
+        "ram": 8760,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "frames.c": "da345c0f1fc6f879cbadf9631f93d9cb18db4f2c1e39e65945b2c6b0a3463eaa",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "responder.rs": "9c2d99f46809782bd31ab043e6736d5252d8162d2f783eea7ba645dd33bd688b",
+        "system.toml": "f470e6daf13163dbc7df87872abe729072a99469243864913734c2b602862b7d"
+      },
+      "source": {
+        "commands": "449b17a9f8b4db7b01801497b1f7b4c5edc493fb4a77117051703b5f860c23a5",
+        "inputs": "3359f0a3f471a4a1b1de5365f62ec01ca17f3aa2074c38980b35853d2de9abc5",
+        "kernel": "9962f667f0ff05d60a853647e2b1146b2820303e10ba7f5a7a0ad7c2af0663ec",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-io_trace": {
+      "config": "46bb446ae79d0cc5a15688482cf747ed89f5281a978f3d7b33129e8c50fe5169",
+      "elf": "cdd5b7334e0f2d2c95a5e7ce9af0091883127c8304f2692da4d850f6365ebe57",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 94210,
+        "ram": 67184,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "61ef3d81eca74233e7f50c69430cb3096bc0711ba3e8462011d1c0de3e5220e0",
+        "stand_plan.h": "f3ea1b1dc2ff1d70e3677275ac670ab09b2a52737ef01660f392494b3b8fe8f2",
+        "supervisor.c": "959f06a24c69b4fa81e008dc4d6fe747ec3218916d5d18b35211979622bba5fa",
+        "system.toml": "bb0b07c6e3b7feaa5911debfacc036490d1ec3afe43e9c4739a786449cf26153",
+        "worker.c": "91b3cec9260b632d235d04bb7b02c3cd4a675bde1041c79ca4f6810bdb35a846"
+      },
+      "source": {
+        "commands": "7ab29727669677497f8da5b6310befb4c7ad835462d408658fb89a41fbd456f8",
+        "inputs": "280f39f3782bcccd4f19f4bc6f8c01cbdda6cd1d1bdd9fb80707a33cefbb2534",
+        "kernel": "2993c66179e688b0dcf7cff6819cea57ad3ccb44376eaa69dc2c82d7317870c2",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-jobs": {
+      "config": "0ab5967b93144ace4174356f1c186d27295730b8b6baf44481453ecc423391dd",
+      "elf": "0a3b01ba4e89f4bbf2e693b5e5f33fb3cf51e43d9123634e2c58fbfe37dfaf39",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 15393,
+        "ram": 28496,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "control.c": "9b7c973e601a8ccc129c089748599a5dfbded06d1dce8e43b52b71224dce087b",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "system.toml": "87e8948b3325529941e8208fedc90d48b02e42a94c64fe6b790b46f9a025014e"
+      },
+      "source": {
+        "commands": "d33be1761cf72ea910286ce29c19f811286b28a330bb792a220b14a7aa01ea33",
+        "inputs": "1ce49be8093a3d1482945f48bcebf1d0d27ff939f72d3f3ae679d5b17ceaab48",
+        "kernel": "6b3071c30efdb29cfea8a5f2299e2e2f4aacaaa12de71dcb45d504aed40b1193",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "g474rc-latency": {
+      "config": "5ff9fa960bb8c745d7048f8395def7b64008083c363d5f0f55d00b1812aa5da8",
+      "elf": "7d9ea48fa102f6cee8dcde2043632bd56343dd57cda0b10373eca2b921a20449",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 3744,
+        "ram": 10712,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+        "system.toml": "8b7964b9f7955a2b4ea4a409b1b1e29067d7d8c363c983e8f7c1919968b6111b"
+      },
+      "source": {
+        "commands": "fddb6dbc6705b9fe660025d7cc944ef471253368cc19d55fabcef37c7a4c56e5",
+        "inputs": "5e40fb043591ef4736b18ba7c3043c4e5cbd63e61b7ff4ee14a754d151ea7780",
+        "kernel": "cdfc9ae65e55e39ae8c309f440eada7681feeb85a347b32195f50acde9cd7abb",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-lifecycle": {
+      "config": "a99b0e00d2a00a09a27c5c7999e3ecc9e16098d54081b30e186f017c5379565a",
+      "elf": "70393337d6227e014d7b42bcd241cbb1f1e57f24dbeb1baa539f345d5d641b24",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 66310,
+        "ram": 50416,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "stand_plan.h": "6b75b7190bd2b5b2387fbbfd9d40407d18c04032363ad7c6bb66b7fb3d4bb21c",
+        "supervisor.c": "193d4d12ba4cfed2e28a1e3ba89767efdc7e43c92f1b4752d4447da4754862fc",
+        "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+        "worker.c": "6bd465a09365b193e656ab89a9ec1bf293cfbb0fc034e00b7744b9093b362111"
+      },
+      "source": {
+        "commands": "f4572edc3065a19023e2b3ac98fef6f788dddb0aecbdb18a56fcd349093065d7",
+        "inputs": "463afbed498bb8dda2c08d2fe9fe2d596910212006e048292c3e76e86522c689",
+        "kernel": "2f586a6c0be7cdc6163fa28d6098f594d9061a7396a627dfbffc776511a706fa",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-lock_recovery": {
+      "config": "bb2436b43cf93d082bc7acd602cb4a98df07cd418141ffb3aa2ddc881cfef973",
+      "elf": "ad42d9a51dbeff1fe49763a9144be7c28b2ae7a6792b538077059a1ac472461a",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 78458,
+        "ram": 67336,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "beacon.c": "353c09e9bc0e4503e87633c5746cc22037e8adb404e7324d392a8948405aaccf",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "stand_plan.h": "5a1d6cd2f033ae39605918b631e6a3f91d6c71388578989bea4c15c9f3b3ca00",
+        "supervisor.c": "4ac6c3c3a617a8a7e3b64d8bb4072b095c81654ccfc2e902c143e96184deff66",
+        "system.toml": "bc0a81828520e8fe6661aab120bf416dcacdab55f346d02fb12e18329d56cdee",
+        "worker.c": "eeb634ec6954132e05ef35ed2da91aba55b2e84bb4213626098cfe8c31f6c89c"
+      },
+      "source": {
+        "commands": "927af916b44464b6bc2054ee501bb57e165e97b5cf5e4b499466c7f9da180235",
+        "inputs": "46ee6d5e3d59708099572e715e494a6c4fec1455c08f1d79486c8c21af6e507d",
+        "kernel": "cbb09ec057c6b9546d4587e46c48fd313ce829dde547be51d0ec3a0c02d69f2f",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-lock_trace": {
+      "config": "a027e431b92c1410765e8905f8691efbde5698627a83c6a39f0cd4fa724bc702",
+      "elf": "ffcfeb29ff8c43d3ea86f64ead360ed005839a6c0dc1f0e1c50918352972a013",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 80410,
+        "ram": 83816,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "beacon.c": "353c09e9bc0e4503e87633c5746cc22037e8adb404e7324d392a8948405aaccf",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "stand_plan.h": "5a1d6cd2f033ae39605918b631e6a3f91d6c71388578989bea4c15c9f3b3ca00",
+        "supervisor.c": "4ac6c3c3a617a8a7e3b64d8bb4072b095c81654ccfc2e902c143e96184deff66",
+        "system.toml": "e878dcd01ef560e97ec3e27bc1e7eb48b51477d30ba2bd8d94db696927358cc2",
+        "worker.c": "eeb634ec6954132e05ef35ed2da91aba55b2e84bb4213626098cfe8c31f6c89c"
+      },
+      "source": {
+        "commands": "976b2eac08e56bb2017c3bb5f13c486904f423acf8653aa7a9bc03bb9c456766",
+        "inputs": "2f8df405a547b7bfd816987c9eef9852f082fe8ba4fd9c92e32c4e3f06409018",
+        "kernel": "e2c10954f5f5ec48b54f31d5f4e04dde1825c9b81339cc4f79b374a84da42681",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-memory": {
+      "config": "2909826ef817e82f4179fd42a446901f8f1849d0a5c9c785c118772fb4192ea8",
+      "elf": "6e559bd8004e5137fd626db316e8a148d063c070c9746751b429bd58fde54508",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 70450,
+        "ram": 67552,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "bounds.rs": "dcb29d3efe0d7e434e6117a3a44faa26980a00f1d61838fd2f899ee6e3f5c43b",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "heartbeat.c": "5750350fcddb71c5a247177f61efad9df70bd87315d21c0153de320d12808286",
+        "kernel_read.c": "ddcdff54e3ea549fd31dffea8ac7fe7f9803648dd0f607bb341a5296d25f3421",
+        "peer_read.c": "9bf6e9b07e7f91572dc21e9abdb3099c36baf536300e546dd20e681c4c85c587",
+        "stack.c": "b672583e2e527b434b498287dccbdd6b2fd5f2813fcab694c657dea01916039a",
+        "stand_plan.h": "ff5fc237649569ae04c2c065dbfe9a944873f2b65664d715e1b7c406fe6148e9",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "476107fb6920c62cb1178f2a471474089150fd780aed460ddc9f421c5d58ff12"
+      },
+      "source": {
+        "commands": "22f0b01c48005775d2675328ce7aa461bb869d1ce66dd325c9bf23acb8bdd76d",
+        "inputs": "dfaa693088a6218912cd3b3b4462b78e4cf6b691f961fc82e1545f0771a38fd1",
+        "kernel": "771f2926bcd883b4343b0a852e789853134455776c9ce62ac73d21c8c00016fb",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-observer": {
+      "config": "018e5b0727f543718c850c94b62d47a646c4505a85968c68896617d45be7c961",
+      "elf": "597cadc2a890a2866932306fb77a58acde4287ea9010097fcfe4d7c1a1345231",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 17721,
+        "ram": 38872,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "load.rs": "8cfe1bfbbdf3bf5d83d912e1c33ba71164973d13bb6e9df8f1101357d34a6ceb",
+        "observer.c": "c598a04f18560058e7d348daf2bc2cce9cda73ed98d7815f354fa6795f251668",
+        "peer.c": "2f4e219fe3f0d71090bd166904ac643865b244ffdabd85a9b67ed83a838d71b8",
+        "system.toml": "aaef61b16a4649bb49ed465e976c9a29c3b33fff0ec295b7b884eac044717af7"
+      },
+      "source": {
+        "commands": "998d070bb06827ff46a4c518466ce6b1923bd0eb72045a895502d17f087dce31",
+        "inputs": "335b23555ce3a90e58df8ef53f63fdea1e8b16052c285b34c75656db4e741129",
+        "kernel": "32a5acfbb6f47ffe77df2da5c5c1330a5a28729063fef797183e62bc1967f4a2",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "g474rc-partition": {
+      "config": "1d853985d9ec727ca92ea8c256f0d46210d55c1043c63aed8be037b7685183f5",
+      "elf": "6d57e49449eed648b8c563e7d0821097542d8a3b4fe81449f8a7e76bddd5a993",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 15833,
+        "ram": 62584,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "first.c": "e6e99b9ecb0051339388643abdbc62a55a9f8f76928f25ef9b33dd5544d27060",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "second.c": "5fed1a86351296920778f4de48497e8cb83e254e9dfddc74ab3c501cfe8c00e3",
+        "system.toml": "45c776c7e9d4ff039337fbf544a94713aaeb2cecd0ee767572f5d3f1d745e0c9"
+      },
+      "source": {
+        "commands": "5698fd58532eca4ed5753fa44d47ae592ea11c25bbacef0f065d26b8d6e9b930",
+        "inputs": "12635a78a7922c9a850f3b4a03b0d1e1867ef8395b39a293dc2f4c1a7bc138bf",
+        "kernel": "0ed95a5698e30218a052b6f006f73e12be2c2647743e8e93d479a2fff050e089",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "g474rc-quota": {
+      "config": "ba1d22b41f17cbecc1c1738ed223715b3b053b9263e82af90c58ee306174447c",
+      "elf": "99073b73686832b98e3175f880c112dd85e12503ad386f31807de8dd08e695ac",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 57774,
+        "ram": 83496,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "pair.c": "8ddc8b0798cb1268e7273d59572b0598e3405147335c25280b0e88f78c9fa60a",
+        "spinner.c": "920d289a22573a1a9981bb323e1a24069ff69dcea4bd286d805074b71570df58",
+        "stand_plan.h": "53d053edde12bb118ab68e385fade59eb02d2948a5e99cf2fc819d7590784055",
+        "supervisor.c": "8122753f2e5fb61aec18fa9a137c914ac453e459c61f27b9d0d7021a28eb2fcb",
+        "system.toml": "1d480d173c469605941817c346dadcff512425971e1085bb47ce2cff00622e0a"
+      },
+      "source": {
+        "commands": "34c3e2c14c9bfcadd8e45327402847f428daea2b22d5c47415d8cfb6563a28a1",
+        "inputs": "a7a391a4e27f740a3dfb35ba023b64346cf53eb5a18d691d2afdc7f1cf0f34ec",
+        "kernel": "ef0dc7642d7122f7a881845072549251b542971d2ac1904a1ac77f1d5a0bc422",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-realtime": {
+      "config": "509831a04e43e44fc3cadc852ab9174b087e2931ebec08184e7c93eb0af48c98",
+      "elf": "abd4e112d58ebabeb4feac2317053cd1716fa82f56b2709251204558710a7612",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 14329,
+        "ram": 25560,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "control.c": "9b7c973e601a8ccc129c089748599a5dfbded06d1dce8e43b52b71224dce087b",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "system.toml": "de9096e2cdb77033c1433a5bd909074e3a19af8cb1cdb60596ab810bacbd73b6"
+      },
+      "source": {
+        "commands": "a52a755bbd0ca88778094d7ddd2b6a8f52daacad9438b59629a15e04e8e6c98e",
+        "inputs": "e3a62183ad6fc147fa3c70c0f712b0f6bf54be7d9f9d5aa3e5f55abd6e764e51",
+        "kernel": "dfc47935f8037b9a79aae3424e3d8c8d0101ab64298e2ed41d59f4dbb05f012c",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "g474rc-records": {
+      "config": "44762126c08f73bbef1b9912cc85f4a5cedacfbe038a41dc04db20ad8be60119",
+      "elf": "6c3971c1bea3bbc2c193162ba543978e4e2c0c3d50f785e6abff55588c35ebfc",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 80198,
+        "ram": 67440,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "candidate.rs": "6f521b983c1b489ecb95877c288e095167bb05df270a7fd29ac6d27890ab1f0d",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "publisher.c": "775103fcad81f466f5de48e028ef944d96ada04c92dacb2ba230bdbfd8d1e4d3",
+        "records.h": "f4aed511ffb3fbe3ac17a73ca5b536e80ff262f3a2cee6bd3dc1370145dc0edd",
+        "stand_plan.h": "c2b7ab654c9b89eb571077d133eec4a6265172eba9dd9a090c162422dd36b38f",
+        "supervisor.c": "1a8f41d9d30014aaefcb339efb6c45dedb7f8cf80fc721fe956757c6c0396981",
+        "system.toml": "caadb599d04473f41fcef545940ad6c1eed4855b0dc455acb704c54f0cee8ff2"
+      },
+      "source": {
+        "commands": "d8c3b13c7338baaa321d827bddfb31cc4d29ed30962a929f38022ce343451ebb",
+        "inputs": "e63099c3b60d4eb01fa1beb29c8e0816f11ec1944bfce799b748f1151dca7907",
+        "kernel": "ebeaf3381b893464d010fb8767ca0d1056a045d3008cc6e546099dd3103f7df8",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-recovery": {
+      "config": "82181b2eb029ee7c34cee23a41343005a1250c91a67ef04e5cfadb0e861f6a1a",
+      "elf": "e03207b1b5027d0314412771228422dfb6d3eae463f35ffcbaaee39ff97ec319",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 77026,
+        "ram": 67056,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "heartbeat.c": "5750350fcddb71c5a247177f61efad9df70bd87315d21c0153de320d12808286",
+        "recorder.c": "cff6c9de5427b92a54a6106e82829b77666113be106e633425b4dd8aaa53d5c2",
+        "stand_plan.h": "446fa259cb8e4d1e1f912db5bf4c5ad235e0f02045887574a7492a66579f0351",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "62cb2ce26e75aaefdbd097cdf524456583a1374f46c58f4081c3c070228b0573"
+      },
+      "source": {
+        "commands": "d0cbdc6784137df18498652b79f2d9fb28673a40bcaf30169de2496ba549061b",
+        "inputs": "58bbf43f01f6c5506e275525c99a95fe0556dc28a25d6138de3f69a069311da6",
+        "kernel": "83bdb11c7b1a8c519a18a0116ca193e45c6f8c11f5ad2d031c20ec1bb4ebb325",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-service_load": {
+      "config": "64e1829c51c5a7ac566f27c9b2f7fde5e107080d4dd331377eccb9e945d23010",
+      "elf": "94f5cfb85f7ad3533703b97bd8af67bf7ea7c76ccabd00a2b72e9f3cf219ccea",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 76253,
+        "ram": 87080,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "fixture.rs": "8a21b38e4bac369ce924522aa49882454d3cf63907fe8edfad4d50538ff2a705",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "service_load.c": "92db3eac534f91e1841be98eca921cc4dee455c7365aae9f75323a61275af39b",
+        "system.toml": "0c47a6a6f5a28eb13eaa3503c5240e55ed9b24b8f77ec8e2b8fb4b344d08d8d8",
+        "updater.rs": "ea40c0155c46bbe247bf3643676a9b8936f36c282a51f2f0e9d7dc9099adc9fe"
+      },
+      "source": {
+        "commands": "4003d38ec6eebae2b3fbb6bb340683bd9fa530d28e2c0bb62b558e0a01e4b137",
+        "inputs": "66b903c86438909f8600c31a43d458f277d3cfc8057d6497ebcbe7f9e0739f1a",
+        "kernel": "c464d8e7f885efe2449e115f4e5d997b23285aee23b1fa4c22cd812ef028eb4b",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-services": {
+      "config": "760f8c4b7ab346e4e5f49421d7c459ba996ed395413acec0b8ecc631ae0c2010",
+      "elf": "84d3cf427f5e2488cdd8712d061e49961940b1d6f56e310cf8a9ac7f18812ea4",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 33073,
+        "ram": 43488,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "console.c": "917b7f5329e42d9dd13f38be40206ce25382124a36353dffef8a73466481d2e2",
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "sensor.c": "d1abeb1a9a53cd3837dee6effe2927d2a8ea97fe39c34e11b22a2492181aa0c5",
+        "system.toml": "919bebec6e7142dd099b99ec1bd369c278ef211aa4c08fe917b141569f43d398"
+      },
+      "source": {
+        "commands": "a1435d930613f7009b286b80c88205bf254a60e5020b20acdb3f3b7bc617b20d",
+        "inputs": "eea356baa97ebcddcd6bcc0c019651a29c7387c9278aaab0751319917dcd4617",
+        "kernel": "115e7152f3544ee15e379b4d05a09295d678bc9ef2fe63a3b555849fa77845fe",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-stepped": {
+      "config": "38f88b1f342bf4aae4dfb036497bb42cb5b6ebc130832ed2c462f028aa473fa5",
+      "elf": "3ee42f8cb0de1a104fb379f39408baf44c5a1ad8ded6d277e842c099470c04da",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 92230,
+        "ram": 50704,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "61ef3d81eca74233e7f50c69430cb3096bc0711ba3e8462011d1c0de3e5220e0",
+        "stand_plan.h": "f3ea1b1dc2ff1d70e3677275ac670ab09b2a52737ef01660f392494b3b8fe8f2",
+        "supervisor.c": "959f06a24c69b4fa81e008dc4d6fe747ec3218916d5d18b35211979622bba5fa",
+        "system.toml": "842ce25d1336624a0ccff9105d94123875db63e3c18f419c04e31cddbc52a4d2",
+        "worker.c": "91b3cec9260b632d235d04bb7b02c3cd4a675bde1041c79ca4f6810bdb35a846"
+      },
+      "source": {
+        "commands": "03e6ebcbe96cf97753a9a2d39ba98e6015a55a096b4fed8f94b74d6a5663b45a",
+        "inputs": "18c14557272d475976c328a566901c5ac16ca3456a2f69940a7fdbfd1f7e2050",
+        "kernel": "439243b0ddce2ff486e277a64a79b91f3ba9e68272e903929d3497fa93cb195a",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-telemetry": {
+      "config": "659c953a920d70bcd49549bfc92212e148e3013634656be531b862f01a2b31e2",
+      "elf": "1c594b5050a297a67b1aa559573582aca5d155517c775d80cbef90861c6fe2ad",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 63397,
+        "ram": 49952,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "recorder.rs": "9b1c02a80073dac8292d4b68e941526f7ac973dfdac820acca6240d91aff8407",
+        "system.toml": "51fe85b246c96e84a3ccb9e9e40cc5b82759772eb691ac36bca85eb06dc47ebc"
+      },
+      "source": {
+        "commands": "d6d5ea71c9159c2791824bc7d05f8678f69bac25410a18ff13b67f17200c6ab6",
+        "inputs": "336bef2f3a47815a08be87dac95965414cad51fe3c756d01ac4e1e95dc204eeb",
+        "kernel": "1fcfb937da15ec9eadfd86e78e4f4d73ba03915e59f0a1da40009aa514c02c0d",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "g474rc-timer": {
+      "config": "942a4693e910d8a631ea2f732bb2a04a589750d56049dc7e8c73943ce66ebbaf",
+      "elf": "09d0d08de53ede16eb48651fa29e59031cd4070d485a20e40a70058e55d98bcc",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 18789,
+        "ram": 33736,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "76ac76c5c8e5625b92a58d25d5e5a35743a195efaf6bd0fef43bea02168814ea",
+        "stand_plan.h": "28dbf3c20ec8ac48774238eb646865c970cae604c295dc371b9ebe60b73af65b",
+        "system.toml": "dd43a4b8bcb1e648a0a2830bf6b355e51b2b8d6ecfe2d2114957235dce1486a0",
+        "timer.c": "1096af7165c2ac43ec41cffd4465d6294ed43bbb6a18708c939f3e4376297dfc",
+        "timer_peer.rs": "23a3f8542b7b416e60ae80b0107a09dda8fc69c17cff4da1035a97274e1cf494"
+      },
+      "source": {
+        "commands": "92071ca45c1c006166aaf9ce96c7a61b9f94c435d9f4762d8ca384187771211b",
+        "inputs": "2fd509475366fc192478141e0977a783de784a65cee97797be9ba64b2f00f9fc",
+        "kernel": "05f6713af4228c4f9d536557c6ddd3c973c03b71fc435bfceb02df16c5b20dc8",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "g474rc-timing": {
+      "config": "6a91e95d5aa3270f0b1a3c15d5ae6770d8a6e2da69f35285878339c908e57156",
+      "elf": "133f4596f9187029f8fc5dfa394ab34a867a98eed706cac6ed86f082a1ffc3a6",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 67586,
+        "ram": 67520,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+        "job.c": "fe6f31e6609c325282c2032a71208f05a0cd4fd7e76e38dfefa6c36a0637025b",
+        "job.h": "959508dc39f76bea1d56870015e2473f08921f60c18daa0b63ccb6006842978f",
+        "reset.c": "099000aa792fc388a6851a1be6882e306664d029ce4963194c958faced56c775",
+        "spin.c": "64ca7fe947d23fdde09f1054e6ebd110f7135ecee7262ca6827c56b9e4491997",
+        "stand_plan.h": "d27c79d981db48f06b103f8170d92012b88d70d2bf0180a3ca9badc58d683030",
+        "stop.c": "e6099e3307d88f14a0362562e0c7808d3886b8ffa59af9489abd4d107918c6f1",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "019ce8102ad505cd6823a34be9f3f86e335a511b92b63eaecf9ef84bb2986168"
+      },
+      "source": {
+        "commands": "70a12ebf320ddf2a4d1e8497893dcd1cda5e39149751bf41521b48340aeda78e",
+        "inputs": "c037c276ef3849f86cbe8fa1cd964b2cac6bc3ebc845f967467beef11b66e7b8",
+        "kernel": "1c0e7a571ef9359078483ccd72c45a9e7cad856743058a977edd82b8b4e64bb5",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "h743zi-access": {
+      "config": "4cefcf85e34685b819a71c33fb32ba16fcbcb6a795a9ca5251c09504583b0d25",
+      "elf": "5244094e561c66c96b38b317ad1cac08afe1e9555d93aa00b96b0977c0297117",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 68450,
+        "ram": 67120,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "candidate.c": "ed518988c8d6b1e17d05daf79b5265717606185d3802c9a897a4a6bcc1a74f93",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "publisher.c": "0a3acf3b33df26350254a19c32d0cc6a6197bbd7163b7f2d142685253b77c36e",
+        "stand_plan.h": "8175f4335e91eaf72a02e0eefb9591ca9a3e369a9a8d541cfc96d5e39d51ad44",
+        "supervisor.c": "002b3c8e9e47307707a2c414bd5f067b76dc8504a17a9a1e02b34103d217ae40",
+        "system.toml": "5deaab5e71f149fa5431a15073ce5d8d5e18c3924ab9f0d0c7710dcebb49a738"
+      },
+      "source": {
+        "commands": "e817757140f4288a8ce16742ce95a490178748cd46df09e6e11cf066d337e7fc",
+        "inputs": "2fabf90aa69f896d66916e61cdae0738052f3851e9dccbf58067542dfb085fc2",
+        "kernel": "789b42dd8757847d522dc2e363e85e90cbcd97f9ddb54599cdce41929832a6c3",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-adc": {
+      "config": "8c7b1b45f0423e3cded29de6a582455f537ca9f01c04fdf9eafda57669f55650",
+      "elf": "36d754198ca2b450524b01d813daa80d9c7dded1f5003790f39831e817f27150",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 14349,
+        "ram": 25424,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "adc.c": "aed72918cdc05c56f6ce626b8de36b53f05e6e9b914d5c522af823502fecceee",
+        "hardware.toml": "15f10e6f162daab550590f6171e86573f67e695bdb81f610e52c0a7a8c789325",
+        "stand_plan.h": "87da5b4d4684d78060f104a8d25d87f59385ef8cafe6ccf495615d26762dd980",
+        "system.toml": "18332d93a091fb6e1f7334a809487f2d60b65fb171cf6eccdbb09d97d4be83e6"
+      },
+      "source": {
+        "commands": "561afed418644295a76d47a707b0d8a56bee0b76e782e4d989881593207c0066",
+        "inputs": "c48015e0415b24077bfba0a983443afd6e309e8798fb271474feacb9a6fc1f54",
+        "kernel": "78dda54f40dfd60cd56e5cb9cac8cad73bb0410d4a14d86b124a830e9026a138",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "h743zi-adc_trace": {
+      "config": "e8225f23aec2a2c3ab7459ac4e619233844dc682007b53cee6864f382e408f29",
+      "elf": "cbc1ba29737043ddddf1463930b99aaa5d63b9833592b5fc16445c7a33eb8b53",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 89686,
+        "ram": 67120,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "d56b3ce8a5aec9cad8aa12db419dcfcaf458b7f6d61ce46903b6bee34317ae85",
+        "stand_plan.h": "76716babd368295eaea1ee7fe95a51a0caf8aabb2ab16cd62c334c3fc79b3101",
+        "supervisor.c": "cbf11e404012d82089f96f39f365eff1a60a4b932fbd0170288b95857d353558",
+        "system.toml": "e9319765d4c70f6138f457a1b1b8c65d366336e4d576d0a6b785fbd4cde4378d",
+        "worker.c": "e4d569aad6209cdd760515602deb6bfab338267a90f612be4da5ed6266cb50c3"
+      },
+      "source": {
+        "commands": "275dccf5e203e32ef976a637be058d86ac9d74dc1c8ff4420a4b06a4f8f844c1",
+        "inputs": "b8ba40b7787bcf11665f9a63e2f97820d1fbca74d3c2fb89ab7186d746184048",
+        "kernel": "a4ec6f77cca530929ecd6748641ee28fc82d22d2ee4234309824d459e72b42f3",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-adc_window": {
+      "config": "8a5602aaa66f4232569bd3dc3eb0029caa22592c2c9e046f8e4806f138f6a414",
+      "elf": "301c3ace2cc0d85ec36703290bff794431c7cc3b765dbf4bcb54a64786ffd295",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 87706,
+        "ram": 50640,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "d56b3ce8a5aec9cad8aa12db419dcfcaf458b7f6d61ce46903b6bee34317ae85",
+        "stand_plan.h": "76716babd368295eaea1ee7fe95a51a0caf8aabb2ab16cd62c334c3fc79b3101",
+        "supervisor.c": "cbf11e404012d82089f96f39f365eff1a60a4b932fbd0170288b95857d353558",
+        "system.toml": "7e077b331880b11fbc3df87b4e13936afb2422df3db7e03b0447c7bdf036fd85",
+        "worker.c": "e4d569aad6209cdd760515602deb6bfab338267a90f612be4da5ed6266cb50c3"
+      },
+      "source": {
+        "commands": "09bd555a0bd1555e26edfda2e1a6a59e77b1d19eacb3db0dba21b2d17a0f5343",
+        "inputs": "de2bb2f488d6f24227d1b7ea6c3e8c1408bffba1e67d6bb22ebd2b28733b6a20",
+        "kernel": "33fc389ec678d82257f927641128b91a516a2857a1c41aefa098849c0f6f8f77",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-blocks": {
+      "config": "408ad3bd4da04ad339a7ed569b5b27f4b64c5751783d710520565ffd88458a19",
+      "elf": "76ddb23ae870be8f4fb1f76a09c48d6d9310bae51a7d94bc649ce72347100cfb",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 22889,
+        "ram": 25472,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "source.c": "69a8bf53abe082093e03f55e2489dd3505f0fe481d4ed9c30f20c90e0b68088c",
+        "system.toml": "5c99a6b72e5d0a7cec9a6395d23f55ec41572eaf4fe998c6b25388b1536124df",
+        "transform.rs": "2c5429a0e36bf8f26e2273e4d92a08886c3147e037fca36d68ab05d000d49e12"
+      },
+      "source": {
+        "commands": "6e3f1032db677a845a0500723e5b5208707216048070d7f732a1b20819554fc7",
+        "inputs": "5143e8891b565caf7d06d4652f4a45ce5ab75c0d788a8f179bdc3a14127983cd",
+        "kernel": "42432784ec8407aabab52b6bdc36fa01bb2cd88b522c4dc9c9764248609079ec",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-boot": {
+      "config": "1dee89b0bd86036fdf15778e93924fe066bf089fc1bb83925232c32fb3f08b5d",
+      "elf": "68815f921aed5bc8cf877d5dd8984ad494c71e6fc8034c2818474bb23b836e2f",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 6028,
+        "ram": 5544,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "boot.c": "0c3270f7144c9de5bf9335e97300897aa8a7ced1ddcc8a07158e0085580dd454",
+        "hardware.toml": "c7dbbbbb9b939ed9adb55554d2f44169b3a6d19c22b0134dcd9d9225ef07380f",
+        "system.toml": "2ddf3c8084e1eb17ed3e7da117f0589a219575192eec135670d607a6223d7810"
+      },
+      "source": {
+        "commands": "b4acf6c178506d1b918b35f3020f9d01ede2392c8041510a42d904cdad91c32d",
+        "inputs": "9790255203885a5397a0a5230d1d869885e44418ad0c16d377482bf53a5445fd",
+        "kernel": "2f4b347d285618c32841f7944ea044627b958187c12405403e1277f2c722e770",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-compact": {
+      "config": "ba28a1c212ae2d256973d5d24c382d02d097e89b2af37e17dd567adc292ef1f6",
+      "elf": "a518866daee7c6a8912948bd4203a7f69eb043a2a2627a8ab32caadf421a56e6",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 4588,
+        "ram": 8152,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+        "system.toml": "220138b8b2ef116e240b2ebb0a6810c6549d52eb90d27386698ff1783e69461a"
+      },
+      "source": {
+        "commands": "54c931e6b1bd05d110cb14a4bfb62bb0f8b1d01207c572bfbedc66f0d9e82a48",
+        "inputs": "5573987c1b3b8c2e922f53d64d9281170724d4c771ee26e37594c17cae045dec",
+        "kernel": "396ddab87e2d62a71e2409a326dd3be4e7c4d5bc3bac85a6ec93b34137b7a1b1",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-control_loop": {
+      "config": "9764f8ec5d1b6d9819ccc62f2d5c239b91309275976885415c63526515ecaa2d",
+      "elf": "1fd2f5fa455f4dc2af0d59f25b8d6a04c57fbea8ab2cc048ed423cd3d6b19c4e",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 20037,
+        "ram": 28696,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "control.c": "7df2ba9d1888e24098af78fac596c1bbd3debeb613f8ba3dd7e52dc7f02082bf",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "plant.c": "0c7d9b68607ddc90b6579655a9751a8ce3d21e1026e3ef529e350c3cc9888ced",
+        "system.toml": "a4767a08cfbf5fdf7f0a6477b7e11e906e0ace179d4e6419ecb5356e17abc910"
+      },
+      "source": {
+        "commands": "d8d1f9a41446c3b3b6db5519d12dec68354df7625835bfab23a8dc53c17122b2",
+        "inputs": "3e4cd1fd48f1115abef0842dd08c0ac6fb61260886f2fa4ad1001ba9fd9e7920",
+        "kernel": "ed9b2bcbb42bd117428c245cb30a89aaf01943efc0956668c07f304fdf54b086",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-core": {
+      "config": "349a18fb626366cf7e473e8bc804a0e1c46b6e0e3355578822ceb1f24fdf2a5f",
+      "elf": "b468315ff4b4b19fb573f9c7d4586e999180a9925ab51a6a89d814a723a5e995",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 10320,
+        "ram": 8712,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "core.c": "e3bfea5f6da050080087b486d4f59f60f164877a7b978ab0c09b011709a1e93d",
+        "hardware.toml": "c7dbbbbb9b939ed9adb55554d2f44169b3a6d19c22b0134dcd9d9225ef07380f",
+        "system.toml": "9bb93fb3098dd8bddc9e867d8ee864665b0ce56b9add694708c8b3de24a80d59"
+      },
+      "source": {
+        "commands": "4d539eb7c3660db7bb2cf220a9c50cfa5a43fc21389725f9a6d2d45a570c48c7",
+        "inputs": "da477ab6dae9509dc521573d4b4e61f75c3b031f481942db07577c27e9218bd7",
+        "kernel": "f17beeb74d7b2fcfe94bccfdbb771a78882fcf7a1b28df76a97e382f6da630ef",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-device": {
+      "config": "7c74e536782e593e128f38aea49224d3ec4dbe120ffa079f46b609836b26c7a6",
+      "elf": "2362431b5b137647d9b6cd3d8179ed3380779c99523007693ce8968d213c83bb",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 75910,
+        "ram": 67008,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "11c586a073e3b557db9bc393fc5389a066c4c1fe8a714602afd5ffb5c1fa94b6",
+        "heartbeat.c": "5750350fcddb71c5a247177f61efad9df70bd87315d21c0153de320d12808286",
+        "stand_plan.h": "2ccf1454f18fe29edcc659510d58348ae795f368843619feea34a207bd86a1cb",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "86f2583c669b5865d77da7db4f37bcaaed6de8f786f1ca2521a1a27da317536a",
+        "untrusted.c": "b34fec2cbd1bb6505a710f880bb0c2be2432f5869745716e25cc67883f3ad601"
+      },
+      "source": {
+        "commands": "6b8081aaeb644ec7e94ff3812e305bfbc1f0b3e533371c903c827a684a809eef",
+        "inputs": "d191a99a25ef22187a3db0c6cf2e1bee83f63c691573e7a23521bc51d4114e98",
+        "kernel": "bbaec527f00902a93f97e6c5d31df9c8d9e3e09660c1acaccc66ae29bae0c8e0",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-dma": {
+      "config": "61cdd6314d2401119e57aa9dd514d7c3c2bf89f544680e0e45067ad1e57608cc",
+      "elf": "18a36422677f1c4b40b29bb4c9534841c9140d37cdf00ec9d62403c6d72eddf6",
+      "image": {
+        "cache": {
+          "compiled": true,
+          "data_requested": true,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": true
+        },
+        "flash": 17677,
+        "ram": 25504,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "dma.c": "3b2361453c837633f344fe15c01ad605542fc2f1f2a96e515f82694e934e272e",
+        "hardware.toml": "5978da1a906ef50554afa0d2e47d36570dce535ee7052955eff58c1846e25cbd",
+        "system.toml": "a84e9d71ba2f42739ebdb2b2ca46d009e7b95a0e8cca2ae2ab8e1d7a8b166eb4"
+      },
+      "source": {
+        "commands": "4a184b0cab783f5cc64c2e79a8efdfb74575759077a00d21f67ae96aefb381c3",
+        "inputs": "3a98ba2424030c427ef11c7df2d1afd505c44aafc90b62ed1a9c4de0a2cb7b3e",
+        "kernel": "1f13e456479b7f45786b1b239ca0e190c4ed62d71b02526b59fe1136c5f0256c",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-dma_recovery": {
+      "config": "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+      "elf": "fce3e3b0032e605555f1c0072620b87aac80d0296b267af5c86f4584732c159b",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 93454,
+        "ram": 50560,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "dma_evidence.h": "86663b987b494d5f65c852373fce341ad7541229fa9300c4ed1d91069b7d997d",
+        "dma_worker.c": "db7ca42c4a775a0a662cd89cede214880a29f9cc470eb08684cc3c1795b0bfd5",
+        "hardware.toml": "6c082b5519121ff7c316fba6ffea4009a1637add3f1fc33d3eaf32eacf1f8d4d",
+        "stand_plan.h": "3eb62ea212ec3c2ea005d19190d7a97e50a2871cd60355be0b24364f63ff4d69",
+        "supervisor.c": "193d4d12ba4cfed2e28a1e3ba89767efdc7e43c92f1b4752d4447da4754862fc",
+        "system.toml": "7beab227b6e5185581239cc552e2f4dc6e5ef7fc0d260c6c7f77c495b1a2b0a4"
+      },
+      "source": {
+        "commands": "fe369d63a3c3ec3363a6008dae302ce29b12cd64a7ebf1f5fede3de96f7fa6fe",
+        "inputs": "ed2caef7e4bd71b550fe76c9927d9e3006beb41d4f44aaa5c82a2becb1524c21",
+        "kernel": "19d7d1a96e49808f6d49525e5bca2d31b82f0c965d325aa315bae4fdc09cb535",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-events": {
+      "config": "90c50dbf0d3b17f8cea99971ea6539afdf0c6d2c870fe4f25ce9943967a73990",
+      "elf": "b2d5d2b17fc2afcc202e40ad39eff0b160e68b51ffe3a83838e385d146c728bb",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 11052,
+        "ram": 9264,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "consumers.rs": "58d600dcfb75a48df09a13b7879a6e3094908bda4989da69c4381b865ea85815",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "source.c": "3a4f55de2ee7b1f1dc3624f7eac78dfa5dd3189426e9936f401ca20cff24cee4",
+        "system.toml": "26136d7d363e762e5bed2ab384f5f849264f1317be282ca6bdf89cb0163beeba"
+      },
+      "source": {
+        "commands": "b7b3ffec6426fe07d53fb57539910ead678a166c318755a1cd493c48d6c77c07",
+        "inputs": "d6300aad5a1ef671a0f6ce217abebc711a1c79209b82abf5f4c6bc192333d71a",
+        "kernel": "8d9ffe20c566b9f2e59335cb3e7290e8d3ca85359d201caf2105a971e68dbb75",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-fdcan": {
+      "config": "14e2eb83a145d1b5de1d20eeb7b1cf4ca4d1b640ca5abcd862f1e26f087b9fb8",
+      "elf": "59daaca3c38bcbd002324bf8fe254f62477d2132b951a00d6c2e2e94c65e6087",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 10472,
+        "ram": 7648,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "fdcan.c": "6516e20ed95ec82274695c20db6009e2a8c4704e9f884f62e4d3596ea371eb28",
+        "hardware.toml": "e7e8bcb35337da29501f654c7aa3de410b1b38b4dbd020d5eb8aacaae9e55932",
+        "system.toml": "c1346b8c9bbb1678c807c6374469c58eddde264cf21c04e840e035836d0c1527"
+      },
+      "source": {
+        "commands": "a9bdac65010889a0180661eebab67fcd09b7d3d70d91182c276d328f15fd99c0",
+        "inputs": "b642d1f51908f79560b6d031712a18531e142042dad43406159b6268db3ce4a5",
+        "kernel": "d3ed2dc31952af0c175f30e1516e01928530bedfaa3e54e04d74d1d8ccfffb78",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-firmware_check": {
+      "config": "a3da935a15f1ddecc23ba71f22f6507f7f9dd0215381a067e5ee77abcdb58a65",
+      "elf": "1dc3d3fff720a2fee07b642099e8a9f60e89ef52d7c516ac0f1da8efb19b2a82",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 72653,
+        "ram": 49952,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "fixture.rs": "8a21b38e4bac369ce924522aa49882454d3cf63907fe8edfad4d50538ff2a705",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "system.toml": "cd648533a511afd4586afb3baa5e858d1bd07d0d4112f0f0cefe027b7493ebfc",
+        "updater.rs": "ea40c0155c46bbe247bf3643676a9b8936f36c282a51f2f0e9d7dc9099adc9fe"
+      },
+      "source": {
+        "commands": "40d630d611ded955147ba61d75128f71350dffb2e5e2b30affb0c030cacbcde2",
+        "inputs": "5e171db843729c7f0e359967f157d1ec3fdee6b402778a1e5a96a32475f48ed3",
+        "kernel": "48ea5d167ccd8e2437dda70800b2929f5e366025c53bd0a2db2fca8d9f2c90c8",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-frames": {
+      "config": "947dd678226812dbd7d227d8dfcf01b92457781b4d28c99e9cb5bdb0fcdd340b",
+      "elf": "b3919ceaa567b6f1c15239e71bd8ea6f05a487b1b570be1035648480f9b7d011",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 14088,
+        "ram": 8760,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "frames.c": "da345c0f1fc6f879cbadf9631f93d9cb18db4f2c1e39e65945b2c6b0a3463eaa",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "responder.rs": "9c2d99f46809782bd31ab043e6736d5252d8162d2f783eea7ba645dd33bd688b",
+        "system.toml": "f470e6daf13163dbc7df87872abe729072a99469243864913734c2b602862b7d"
+      },
+      "source": {
+        "commands": "1cd11603f264331923082889ce136a0083f559c2dc238c375a6594575968ca7c",
+        "inputs": "ebd1d75936fb7c37fe6d450b286eed0fd529c557b4676e49711b6cd9a4090023",
+        "kernel": "84c2fcb8c87a38449da9c2c39240e65584a1d11c0ee936f3e60a3c08c6825afe",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-io_trace": {
+      "config": "c9fb2d0eb61cdf0ebbce29ab9d436d9266402361591b7eb79349dcb8fd7be8b3",
+      "elf": "4a32775463610af0d535eb5b6267c2d67b0fb679adf0e41afdb237a863cbaf1a",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 100534,
+        "ram": 67192,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "86cbd2639d9f852b5c0dae3ee6c726fda822e9120604bf19a12c22b15bcba299",
+        "stand_plan.h": "f3ea1b1dc2ff1d70e3677275ac670ab09b2a52737ef01660f392494b3b8fe8f2",
+        "supervisor.c": "959f06a24c69b4fa81e008dc4d6fe747ec3218916d5d18b35211979622bba5fa",
+        "system.toml": "bb0b07c6e3b7feaa5911debfacc036490d1ec3afe43e9c4739a786449cf26153",
+        "worker.c": "91b3cec9260b632d235d04bb7b02c3cd4a675bde1041c79ca4f6810bdb35a846"
+      },
+      "source": {
+        "commands": "571a9048da734d808b0585212db5927b24ba9f9affee2f5c1d7d7ffb41922503",
+        "inputs": "5db62908bd4d736be49570331e474f69db60f1a7022e91dbc3885a15ea702842",
+        "kernel": "3d707c6fde0ccd8a4d47841aa2aceb6b528f5b934377d1cdb1fb026cccb4130e",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-jobs": {
+      "config": "a32b7f14464e686afe910d661f5a10d88aeda54791df5dd4f74aa1d58af78085",
+      "elf": "27b937861550137e07e99a5c6747adef8946d914ee54eb98a316173aa9c35a87",
+      "image": {
+        "cache": {
+          "compiled": true,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": true
+        },
+        "flash": 15777,
+        "ram": 28496,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "control.c": "9b7c973e601a8ccc129c089748599a5dfbded06d1dce8e43b52b71224dce087b",
+        "hardware.toml": "eef9cc357b5caafbfdaa706c794acc5b78de6130023fcb541c1ce7f5e9cb0f49",
+        "system.toml": "64c2934316604e6444de69047eced1eba76d9eec063ce5e27d6763828eafd8c2"
+      },
+      "source": {
+        "commands": "eb0dbe5fcb2624dd93526b5dd5f50706be3109b32a0fdb0ba7d8bb45770c20b4",
+        "inputs": "44bb723235b6add1a7b92b2a8d7268659d8bc24288a85e447857cba0f6a425bd",
+        "kernel": "d867bac18d72d7ec8e6119f38c0b462dc0bfae315d2c2c816472e9f359e8cf6c",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "h743zi-latency": {
+      "config": "a629b03476c6b8d81df571b3b5bb4e7170ff978698a68704b221a84e2cec1b81",
+      "elf": "bf0114ce57be19bdd1d7ae97ba8f1f5563e3088d00e901b2bef637c9bdd581b9",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 4500,
+        "ram": 10712,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "latency.c": "40fd752c0186a56210378dfcbf479708a92c8a78d3981d5fb5902ffe3681830f",
+        "system.toml": "8b7964b9f7955a2b4ea4a409b1b1e29067d7d8c363c983e8f7c1919968b6111b"
+      },
+      "source": {
+        "commands": "536407fef831279793379892cc634428961c1fbf20cb8ca6a27f77253cd85f39",
+        "inputs": "3517b4ad900aeb38c88b0ed3dd8407c1f57771eb28898a1a821223baf6deba3d",
+        "kernel": "dcc29354baa1ae96ceb914583dd01422841a7cc677dc97b6071d697bd8bd82f5",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-lifecycle": {
+      "config": "177e53e9911dde5578a412ce810b16335ab54a56bf2c6c41753f631e8b7eaf32",
+      "elf": "d7046e267ed3d2ae20ec62d356418c28b73b63c1a1f44168f8c5fe5bf21357a8",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 67814,
+        "ram": 50416,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "stand_plan.h": "c5d00c33bc673ae1322c76f9c1b6f6dcf1d9097d150c34a3e21d4d60b3416974",
+        "supervisor.c": "193d4d12ba4cfed2e28a1e3ba89767efdc7e43c92f1b4752d4447da4754862fc",
+        "system.toml": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+        "worker.c": "6bd465a09365b193e656ab89a9ec1bf293cfbb0fc034e00b7744b9093b362111"
+      },
+      "source": {
+        "commands": "e58da02ff0d2ffb243960f0bd62fe00e749c53b616ce2f8750068438d5d051a0",
+        "inputs": "6aa0f70f84c24634a95c45a0ea5d3eb0315518d5793be2b5d2bb09807af0e52b",
+        "kernel": "17a2e88cbc1d264910345b5c79ae8def8b7269aaf8278fa70edeb325fbb91ed6",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-lock_recovery": {
+      "config": "c096bfb218812a40b50bd1317b095cfd1aaef093b4da3b598e9ba244b23fc42c",
+      "elf": "31f011e0cbc08f01f165395f17b26ccc4f761dea93b2c32adf37f1cea442bdf6",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 80122,
+        "ram": 67336,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "beacon.c": "353c09e9bc0e4503e87633c5746cc22037e8adb404e7324d392a8948405aaccf",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "stand_plan.h": "5a1d6cd2f033ae39605918b631e6a3f91d6c71388578989bea4c15c9f3b3ca00",
+        "supervisor.c": "4ac6c3c3a617a8a7e3b64d8bb4072b095c81654ccfc2e902c143e96184deff66",
+        "system.toml": "bc0a81828520e8fe6661aab120bf416dcacdab55f346d02fb12e18329d56cdee",
+        "worker.c": "eeb634ec6954132e05ef35ed2da91aba55b2e84bb4213626098cfe8c31f6c89c"
+      },
+      "source": {
+        "commands": "a6ddf212efd5a0eb70bb40ef3814d8a1ac92641f62a66677b1b01c645c682ad9",
+        "inputs": "719dcb11529589c452567e3451fd48926ceca8eb5a8cde74bcb0860fe16984a6",
+        "kernel": "f3d1605996fcc088092bdf808fefba36cae513a11fbebf1494cc3919e4b1a074",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-lock_trace": {
+      "config": "020d4a1166d425c49d11f8c8264f6f3dd65c2a0a6fb3754f07d057f39ce0356b",
+      "elf": "227fd28ed98415ae8df9492e1eaaceacf2907f0d5ced9b0c08cf12b0c7467874",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 82114,
+        "ram": 83816,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "beacon.c": "353c09e9bc0e4503e87633c5746cc22037e8adb404e7324d392a8948405aaccf",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "stand_plan.h": "5a1d6cd2f033ae39605918b631e6a3f91d6c71388578989bea4c15c9f3b3ca00",
+        "supervisor.c": "4ac6c3c3a617a8a7e3b64d8bb4072b095c81654ccfc2e902c143e96184deff66",
+        "system.toml": "e878dcd01ef560e97ec3e27bc1e7eb48b51477d30ba2bd8d94db696927358cc2",
+        "worker.c": "eeb634ec6954132e05ef35ed2da91aba55b2e84bb4213626098cfe8c31f6c89c"
+      },
+      "source": {
+        "commands": "cfd73b0ea1029a810350fff5b0429662ed8c2d1e53b6d790b68fad7817ee6b4b",
+        "inputs": "9e1b8cb335e5f065870c36e758dbaf706d55c3776804ec126388d7ce7866e244",
+        "kernel": "90d9d4599f955ff3dc632d1163fc053964bda320a25c93d3e3302b8267083882",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-memory": {
+      "config": "1dcc445ebc7a913b371d68154fab9874b89f1abcca42260705e16fce62fb14ae",
+      "elf": "406b92dc3a57ed0b534370d79cadd887d631cf4d0cdf89d14ddc20d7cb8d126a",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 71962,
+        "ram": 116704,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "bounds.rs": "dcb29d3efe0d7e434e6117a3a44faa26980a00f1d61838fd2f899ee6e3f5c43b",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "heartbeat.c": "5750350fcddb71c5a247177f61efad9df70bd87315d21c0153de320d12808286",
+        "kernel_read.c": "ddcdff54e3ea549fd31dffea8ac7fe7f9803648dd0f607bb341a5296d25f3421",
+        "peer_read.c": "9bf6e9b07e7f91572dc21e9abdb3099c36baf536300e546dd20e681c4c85c587",
+        "stack.c": "b672583e2e527b434b498287dccbdd6b2fd5f2813fcab694c657dea01916039a",
+        "stand_plan.h": "afbba9b149164280f2e3a64436c727eac43fdea17d0aadeb64c0b7bd3034494b",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "c740386f1ff9914edd9dd9f4ce1443e8ca5ddef2f307e342c55a000016957a19"
+      },
+      "source": {
+        "commands": "c715b186d7c5a1d67aa67c2866654625af8813aa1a7e082fd6afc79913a500ce",
+        "inputs": "1bab2a718aa4634241550753e48ae18da057eb2f81a3ebb99370d348b3f27bcf",
+        "kernel": "85f847b4a287a978b8b4e0428785b9f23258ba36621a006a249397ab7791ace8",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-observer": {
+      "config": "e693eaa05a02194dc4b9a0da3eb1425bb121fb5b01fc5f6f2c1a04a06aadb316",
+      "elf": "5471f6a69e4a9b785753440971b5becde3c91e0b05c00b7f63f3357a95f90160",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 18217,
+        "ram": 38872,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "load.rs": "8cfe1bfbbdf3bf5d83d912e1c33ba71164973d13bb6e9df8f1101357d34a6ceb",
+        "observer.c": "c598a04f18560058e7d348daf2bc2cce9cda73ed98d7815f354fa6795f251668",
+        "peer.c": "2f4e219fe3f0d71090bd166904ac643865b244ffdabd85a9b67ed83a838d71b8",
+        "system.toml": "aaef61b16a4649bb49ed465e976c9a29c3b33fff0ec295b7b884eac044717af7"
+      },
+      "source": {
+        "commands": "40e78cdf55ab019698afccacd86b59b8366424f875b3c79358fe58d84fd31fc8",
+        "inputs": "c8671f74405c78768f57201a252785a402539bccef2ce34415f75d762fa6a51e",
+        "kernel": "6828f27d14be60e1f24ddb69a291f64138ab192074b7112c968f8c84bc632dd8",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "h743zi-partition": {
+      "config": "3586e16985cdcd16fbe33249e650c86de5c9efe0bfe014928f83a0dbd0c4b780",
+      "elf": "da11496c7c7c4f225613343e674ec78f88437393d82d72b03334abde2327a713",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 16193,
+        "ram": 62584,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "first.c": "e6e99b9ecb0051339388643abdbc62a55a9f8f76928f25ef9b33dd5544d27060",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "second.c": "5fed1a86351296920778f4de48497e8cb83e254e9dfddc74ab3c501cfe8c00e3",
+        "system.toml": "45c776c7e9d4ff039337fbf544a94713aaeb2cecd0ee767572f5d3f1d745e0c9"
+      },
+      "source": {
+        "commands": "b7867c3ccd2547c45067ce353efefd6d7d69fc07eaa19b552edb0b8ef74295fa",
+        "inputs": "6a568317ac49c4d7c7a4c570d65b54502a456c39eb5e49bb100371341caf7dd8",
+        "kernel": "692870b9901c48c68e9bc888fce4ff74c39262772b2807e822d9c208c04c7d55",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "h743zi-quota": {
+      "config": "b0e10b4712fd0da72556e2f6bcb69d8e98ffae61b57bb5bb7176f8f701898aad",
+      "elf": "9f38efb05ad20a6a814d5bb36b4dbc001741ecb5756b50bd1d8debbfa75b2826",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 59046,
+        "ram": 83496,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "pair.c": "8ddc8b0798cb1268e7273d59572b0598e3405147335c25280b0e88f78c9fa60a",
+        "spinner.c": "920d289a22573a1a9981bb323e1a24069ff69dcea4bd286d805074b71570df58",
+        "stand_plan.h": "2eac7420f05775b244f178f0ea15f18c34ce4e7e36427cc228a57027b3b072e8",
+        "supervisor.c": "8122753f2e5fb61aec18fa9a137c914ac453e459c61f27b9d0d7021a28eb2fcb",
+        "system.toml": "1d480d173c469605941817c346dadcff512425971e1085bb47ce2cff00622e0a"
+      },
+      "source": {
+        "commands": "0630f1afd18a2ea7c4b0acfff9eb4414c3129970d703ab1368deb632247fb7ea",
+        "inputs": "081545642c5aa7446917211a8b74e8b9426f1770a2d1b1cb2f8bc63219d415b7",
+        "kernel": "a710d59e7101e8fce82b277e72be1e6880a28e5bc206f35debab9b2df3ce87de",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-realtime": {
+      "config": "f0ce0b43e4af01d05fc93a5853c45f22426ecc8aa991bce06b94ac3d58f5043e",
+      "elf": "4467705a78ec19cb1de4d2e348dd78b3a834716139f9d206d2a969c06fe5c3b5",
+      "image": {
+        "cache": {
+          "compiled": true,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": true
+        },
+        "flash": 14729,
+        "ram": 25560,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "control.c": "9b7c973e601a8ccc129c089748599a5dfbded06d1dce8e43b52b71224dce087b",
+        "hardware.toml": "eef9cc357b5caafbfdaa706c794acc5b78de6130023fcb541c1ce7f5e9cb0f49",
+        "system.toml": "76f48c25dd249c148d9f01c08d55ca046dc28c84e319069ab71a2a2abb4fc9b2"
+      },
+      "source": {
+        "commands": "edff74196541f898841438bb03e85fd50f500ff838f6a8682569bcec86c105fd",
+        "inputs": "53e708e4dda6a5b2211d9abf86aa7676c041911689618fd116c5fde84687d49b",
+        "kernel": "13dbdc27113cd3ee5718d2c7a53d93ba4ba6a43df69da4310c6e956f2ef34a30",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "h743zi-records": {
+      "config": "df1ab8e4a2cfb43cbc3e673654c1371776da2d4f371097cb503d3edeef138bcc",
+      "elf": "3acc096be58834634c8e93acecd502ea4bb2d7b20122ea048e0320ad0d6d02fd",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 81942,
+        "ram": 67440,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "candidate.rs": "6f521b983c1b489ecb95877c288e095167bb05df270a7fd29ac6d27890ab1f0d",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "publisher.c": "775103fcad81f466f5de48e028ef944d96ada04c92dacb2ba230bdbfd8d1e4d3",
+        "records.h": "f4aed511ffb3fbe3ac17a73ca5b536e80ff262f3a2cee6bd3dc1370145dc0edd",
+        "stand_plan.h": "3c8ff70b864fda5913a893bc9ce6b21d393c41c40b0365d2cd24e026f1f0b2af",
+        "supervisor.c": "1a8f41d9d30014aaefcb339efb6c45dedb7f8cf80fc721fe956757c6c0396981",
+        "system.toml": "caadb599d04473f41fcef545940ad6c1eed4855b0dc455acb704c54f0cee8ff2"
+      },
+      "source": {
+        "commands": "d0dcd92f68c0a514f37a31b166b614549edfe4e1f4b9cdd91fad6fd86164c769",
+        "inputs": "b5732750e4f2a522e437f985729ddf02d88085cef57d792e56651c0b915d3b43",
+        "kernel": "8be99d32879e9d7b30b4a94e7fe4eac39d317559317b324011d68bbb40c7b39b",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-recovery": {
+      "config": "af66c57cb17571b554b5e7747a636d9aca7df4bc5487ff0ff00526d386f3c2c7",
+      "elf": "2df0b1e2250e1d62753c2c2b06ef888d4d17615eaa91f8fcd765f85076f951f5",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 78730,
+        "ram": 67056,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "heartbeat.c": "5750350fcddb71c5a247177f61efad9df70bd87315d21c0153de320d12808286",
+        "recorder.c": "cff6c9de5427b92a54a6106e82829b77666113be106e633425b4dd8aaa53d5c2",
+        "stand_plan.h": "fc340fa5f03add20c3a2f46102d947ea709e18cf82bacf2174e3d34f97c5ba23",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "62cb2ce26e75aaefdbd097cdf524456583a1374f46c58f4081c3c070228b0573"
+      },
+      "source": {
+        "commands": "277d1046ae6ee6eb92f6cf15fa2559145813ed0e97df577f404ebb8f1aceda63",
+        "inputs": "3dccca7656f87ee86ac4878249135bfb7f0573eba4de97a9ac46e4c1cd528532",
+        "kernel": "131583eb2e295e44975029a9c944dc33db0091384d1be42bafe12ecbfbd173d0",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-service_load": {
+      "config": "531d94e58256da75c55ac6f6b9b45f85b8df5ba387cce90225baa31ca3b0e610",
+      "elf": "57d2408adf576818ddb9159fb250c70a78f30baaa8aa42640c9dad338559b123",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 76701,
+        "ram": 87080,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "fixture.rs": "8a21b38e4bac369ce924522aa49882454d3cf63907fe8edfad4d50538ff2a705",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "service_load.c": "92db3eac534f91e1841be98eca921cc4dee455c7365aae9f75323a61275af39b",
+        "system.toml": "0c47a6a6f5a28eb13eaa3503c5240e55ed9b24b8f77ec8e2b8fb4b344d08d8d8",
+        "updater.rs": "ea40c0155c46bbe247bf3643676a9b8936f36c282a51f2f0e9d7dc9099adc9fe"
+      },
+      "source": {
+        "commands": "db69a4f0f5779902230d7adef766bdfb24a9d4d388419cc71714330802cd7309",
+        "inputs": "26231faa06f7bfe50a7544920167629a4f8bfe677f5aecf61997c31f2c2431eb",
+        "kernel": "61f42fd0fcf213b9a0c80a1f698ea2a8c9eff3084b407379d172ace877293f3c",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-services": {
+      "config": "332138a3857198ca4143fc1431f1689cfcb069fbd782bdfe3a26748d5c8ddcd8",
+      "elf": "3908204b6648e8f8ad3050c27d95b54d907c66bdddbd37cb5b4546128347356d",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 33689,
+        "ram": 43488,
+        "timer": {
+          "billing": "tick sampling",
+          "forced_compare_vector": false,
+          "hardware_status": "N/A",
+          "proven_stop_bound": null,
+          "source": "SysTick"
+        }
+      },
+      "mode": "Standard",
+      "project": {
+        "console.c": "917b7f5329e42d9dd13f38be40206ce25382124a36353dffef8a73466481d2e2",
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "sensor.c": "d1abeb1a9a53cd3837dee6effe2927d2a8ea97fe39c34e11b22a2492181aa0c5",
+        "system.toml": "919bebec6e7142dd099b99ec1bd369c278ef211aa4c08fe917b141569f43d398"
+      },
+      "source": {
+        "commands": "d990dcca28440502f2b264e9cddaa28b4714697a8325cbf42303c20afdfe9cb4",
+        "inputs": "24ca6e6bb8d6262c4a791bc348d822ef1eebb2b358bf61db324d05963eb038ab",
+        "kernel": "02dc5464c88d7de4a5749ce5b605f64343a3b80e53cce2bc820cbbf79ab218bf",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-stepped": {
+      "config": "856320e765b46decc2abc00c10e2810990f56a325ec9da90e72f8ae7b98b1811",
+      "elf": "15f44f8e5d037511e7a81a44e4996f63354cc61e3ee8b299ab1aedcb7be518e6",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 98514,
+        "ram": 50712,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "86cbd2639d9f852b5c0dae3ee6c726fda822e9120604bf19a12c22b15bcba299",
+        "stand_plan.h": "f3ea1b1dc2ff1d70e3677275ac670ab09b2a52737ef01660f392494b3b8fe8f2",
+        "supervisor.c": "959f06a24c69b4fa81e008dc4d6fe747ec3218916d5d18b35211979622bba5fa",
+        "system.toml": "842ce25d1336624a0ccff9105d94123875db63e3c18f419c04e31cddbc52a4d2",
+        "worker.c": "91b3cec9260b632d235d04bb7b02c3cd4a675bde1041c79ca4f6810bdb35a846"
+      },
+      "source": {
+        "commands": "c9b634011a51fb29fb4f321b2aa1e634ab77279630266858f1dd599df8237dcb",
+        "inputs": "fe7a0083fe130912788fec8053a3dd708f7daed1ac5bec3fdbb1fc6649cd49cd",
+        "kernel": "f4359bb7522cbd9400631e1ba313feba04742f0900e6f2daf66e7b6542362d57",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-telemetry": {
+      "config": "0a1a8bc47b6f501faf28b05e2cc87616c4761bf6a5828a4fd94ec0040ad2c6c6",
+      "elf": "22b5469232cd3a0f801e8388d5ea96abe8c06f48e2d501ab783c5a375a6e9020",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 64013,
+        "ram": 49952,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "recorder.rs": "9b1c02a80073dac8292d4b68e941526f7ac973dfdac820acca6240d91aff8407",
+        "system.toml": "51fe85b246c96e84a3ccb9e9e40cc5b82759772eb691ac36bca85eb06dc47ebc"
+      },
+      "source": {
+        "commands": "097a495d66259a328efc631b4515ef2e42b905a5475163957d384aaba0d87430",
+        "inputs": "447ecbab04145e7ccade72552a8c10010419224ba1297e965f983e93140cb74a",
+        "kernel": "7e3831628dc7a2bff3f195f28998c157076f14b631dfc2add8f1017571806bda",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-timer": {
+      "config": "346f54700c4d0e335ffc5af039713797d672c8de0a8ec35dbd32acdc1d0e8088",
+      "elf": "d8242bdb150b9cd45344837f710b2a17b8d5fa4066784c01d5dcce2dd4962774",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 19101,
+        "ram": 33736,
+        "timer": null
+      },
+      "mode": "Standard",
+      "project": {
+        "hardware.toml": "e8c56ea1491c485a0d5860b4568a45c03bbcc6998eebf525ccd6c84a0c0a92f4",
+        "stand_plan.h": "28dbf3c20ec8ac48774238eb646865c970cae604c295dc371b9ebe60b73af65b",
+        "system.toml": "dd43a4b8bcb1e648a0a2830bf6b355e51b2b8d6ecfe2d2114957235dce1486a0",
+        "timer.c": "1096af7165c2ac43ec41cffd4465d6294ed43bbb6a18708c939f3e4376297dfc",
+        "timer_peer.rs": "23a3f8542b7b416e60ae80b0107a09dda8fc69c17cff4da1035a97274e1cf494"
+      },
+      "source": {
+        "commands": "b6432d6d21466a70c675a7025282b58fc3f249bfb204b7a0ba23aba53d4ead55",
+        "inputs": "d4b8eb9ffe28c25bcae41a938bb4a2115cdb4a1783c626294b1550d73bbf401d",
+        "kernel": "6ae4d45d48ab291d340915c6859d2b49f26c93cd707d8694af16a3279d50b87d",
+        "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e"
+      }
+    },
+    "h743zi-timing": {
+      "config": "45df32801a738ac038d72eaaed92e674cf61838a5f362cbfd5bc6eecef76fb98",
+      "elf": "2889380ab42e657c59e14e49aba6a8a560cae1404a9367c9c296cbb4982443e0",
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 69074,
+        "ram": 100288,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "mode": "Protected",
+      "project": {
+        "hardware.toml": "eedbd52c43dd2bdf5c29d78e0767c6d098cedc9ff01f6f91bb3dbc3b5c24e275",
+        "job.c": "fe6f31e6609c325282c2032a71208f05a0cd4fd7e76e38dfefa6c36a0637025b",
+        "job.h": "959508dc39f76bea1d56870015e2473f08921f60c18daa0b63ccb6006842978f",
+        "reset.c": "099000aa792fc388a6851a1be6882e306664d029ce4963194c958faced56c775",
+        "spin.c": "64ca7fe947d23fdde09f1054e6ebd110f7135ecee7262ca6827c56b9e4491997",
+        "stand_plan.h": "f73ac9a76f26eb66538dec13510ea1bda166b19369c235bf4cb51a37ef065d5b",
+        "stop.c": "e6099e3307d88f14a0362562e0c7808d3886b8ffa59af9489abd4d107918c6f1",
+        "supervisor.c": "fa3e4aea6323fb57129d5867c5d79517dfe7329d78f9e6b14e5f0033353c1f53",
+        "system.toml": "5a20b0ccabfb336008cabd2cae077ef98c052d3575bf0ca951d58447b5b4a93f"
+      },
+      "source": {
+        "commands": "3dbb29e74a62cf9dc157df442a45bf1827e7b85e21a14bc1f6d3556909c2ecee",
+        "inputs": "c0edfa11e842690234bd4dfedda3a8e4ab7746b4ee5f0aba93b7dd9c45d73520",
+        "kernel": "27b997c2ca8bf7639fe30b1555eb43714e27ef5725d08ba0b3f5e7194ec70434",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    }
+  },
+  "schema": "ssrtos-board-builds-v1",
+  "sdk": {
+    "Cargo.lock": "2372a3cb02b2c77cc245c54b95c9be85c6939fb0e0d18d82615491aaec3bbda5",
+    "Cargo.toml": "0c3a4cc9fe561f5e0c344ea62470339ae58be145a561e354dbe6e00a72c65464",
+    "app/Cargo.toml": "84df0fadd7d4a899a12a5e2cf21aaf29aee4eca8706e141891ece9ae3ce55e59",
+    "app/src/lib.rs": "a825a0d8519d6027e1c61bf47a0589f543607b503aecfcf73f6a2f9f92c3b24a",
+    "app/src/ports.rs": "9d781704249363fb20f0c8adb21a73664f775285cd81f29a90bf9bbde127d5b1",
+    "app/src/ports/records.rs": "881da91c8c74c52ee87a6b173cba394cfdae72ec9c66b087a7b4ddacbd5c844a",
+    "app/tests/assurance.rs": "481a316368ccbdc82b306279fb9d7c927d4ad76378fcdc0fb90e4b8b914c6374",
+    "app/tests/lifecycle.rs": "444f408a2f8765977e8544d2bf688f47ba6824cec8f63a7b6d4f971c51c0bcf3",
+    "app/tests/records.rs": "3667a01831b176602f987ca90a33ebb3f1b540a6045505948c8244ba561dd3e6",
+    "arch/arm/Cargo.toml": "2b40733fdcf0be2117c8c3fadb9406e451a217d494ccd1a8d43815c2a4b57b34",
+    "arch/arm/apps.rs": "8715019c6cf027670e39b6e321723ec69376c0d6d7a8eede2a414cc34987873d",
+    "arch/arm/apps/records.rs": "3e27d19f07e30d1a695916d2368628a9613f4d9cc52b512d6ea6e7d53a4979aa",
+    "arch/arm/blocks.rs": "bbac7c945cabe52129bd0cda486cd1807d210bceac93b4c443d6840c94987b32",
+    "arch/arm/budget_log.rs": "049a3680f42e1303892ddc312b29e42ca06b82d3d69b4e3127f28982fa5e2a91",
+    "arch/arm/cache.rs": "d8e6595565f0210ba14d1d9dd259fa597e12cdc7ed9a956f35dfc8a27ef41465",
+    "arch/arm/cycles.rs": "a7f3d68f29b9c6a713475f17bbb0d92c5f8c06bacc4f7b2af165950452312535",
+    "arch/arm/dispatch_trace.rs": "c5f89131ad945a84422e472c7d6ca686c90b9788358500e6c078937dc4df9af3",
+    "arch/arm/driver.rs": "234d2bb33960542ea61cc5929f3d98bafbc1d0c23271f98f35257e47213b656e",
+    "arch/arm/driver/adc.rs": "e90e6d907a26c010744e66436409c8f1e6133db691c345f19bc06328af2f2936",
+    "arch/arm/driver/serial.rs": "fb70cce421a81c7f0e902a37073671499a1a98b4c712ad9eee0400cfe8bf0e5e",
+    "arch/arm/dynamic.rs": "0d07318c03208a82af9604a4c070f1c2f573bb62cf9a35e3084c77eba65afcc2",
+    "arch/arm/entry.S": "6aae0331cf252e225fee6d1a7d97c8d8e9f21bbe8fd9d65eac0f2a7f03c16a1d",
+    "arch/arm/entry_v6m.S": "a3db93f837bcce0019397b46b2c7220f5c1cde11f6b25803c4ed696c3f7e086d",
+    "arch/arm/frame.rs": "bd77d5628eecf882ee5b38b4760fc9cce41c1dc5793f65667d29728896dbd54d",
+    "arch/arm/inspection.rs": "2274ba3bef1b6fca654e0a62827fba86816fe5651c8cf9626cdc0133c0a468c3",
+    "arch/arm/io.rs": "7076341c012e9728dc24771f1c18bd13d71dd64085dd464a348eac264120dc37",
+    "arch/arm/ipc.rs": "6eb687120baac20c3c2ef2b8570512223edc4fff5c660ac62c1d2af5bd273861",
+    "arch/arm/job_log.rs": "a90aaa1d01ee08e988dbdacca36f742281f6bc8cba99390ec2022580e0a3a114",
+    "arch/arm/job_trace.rs": "8f0f2f88f0a7443aa07cbdd7b5d39c8a1547d9b2294f3107c531622fbc689571",
+    "arch/arm/lib.rs": "4988518eb721d16c363dd7b926859cbc12c1e41d19ff828e9d0e4501969b0023",
+    "arch/arm/link.ld.in": "1588527a12410e0f76b9ca0078a805f77f934ceb558ccdc31e0d8bd3354b9829",
+    "arch/arm/mpu.rs": "bfae7e2ac344a8217f75de62d381257bb9d5d35aa4e48e97f16d3ba4f5b57eea",
+    "arch/arm/profile.rs": "f5f82032df2631e4b315e6e30ba113c3d7cb5eb5e25e79d7b448be98fbdfcb9d",
+    "arch/arm/quota.rs": "9ac9b154942df44fc12f00a05a99d8091b02a88e6389295031cfd8f6fb830b96",
+    "arch/arm/quota_trace.rs": "25584882886cb36a3d085b0c5b145d45209098ade85e398ecb4c217fd903c8b0",
+    "arch/arm/regions.rs": "116218e2d77dcd79a7f06b4d405bc1fe23a6ba78ca95e68275f7450a4521db71",
+    "arch/arm/runtime.rs": "8184d7c1103667502db98061265e5969cd3189ff5979ea2703ab31d507a63c3c",
+    "arch/arm/schedule_log.rs": "5d3f8967b859defb0380daefe1998d56e292eee6e852125e0606b1825e96c183",
+    "arch/arm/services.rs": "26692b93396b02362e944229a572a951fffd9c3aae9a2d7ee73752db02119ed2",
+    "arch/arm/syscalls.S": "9f6201701e22e6e346ae0163b30322d762272b94e79cddcf3b977dbe2ba986d1",
+    "arch/arm/timing.rs": "bd3cf7d4d6252e4d0dec913d1ac6ff1c6537954f2d0e36237ec9304b3555660e",
+    "arch/common/port.rs": "50098dd6a31b1e590ee3fe4e287e2b4f6cb33e4fb4f9b8f4270ca1d8269760b4",
+    "arch/common/runtime.rs": "c14b62804d28e3269e2c765b62971365c8c44568a8870ff6e2c13f2fb61e4357",
+    "arch/riscv/frame.rs": "7c65768d346979981cecd4508cdc99a7b03a070210796ba58f3a7ed010279454",
+    "arch/riscv/syscalls.S": "62301ad40f6381bc99f583c17cad7637c6ef09bbca365f587c24b106cefc175d",
+    "arch/riscv/trap.S": "d72b32df0e6fa14a12a1048f372f46217f22bb2cb3ce78fe0bbba9848ed0d6b4",
+    "arch/xtensa/frame.rs": "81ef27ad4d40f46694e4126b22c1700991b22bf61f709809a8e35bfce5be8a1a",
+    "arch/xtensa/syscalls.S": "b47ea56ae568cb267a47234c19c63739da7be2f91018666b67dbe0b72ac3ea3a",
+    "arch/xtensa/trap.S": "b298ebf42ef1e451954a8aa944ccee4acb88b248f3ba27a921ce2e56d2fe18e7",
+    "arch/xtensa/vectors.S": "7f3de6309b1475c73288953ed4bec61bd24abc07ae97bc01b755e26b5ad1d3d5",
+    "comm/Cargo.toml": "a215c1b22b3c165f030b22fd26fc8c9927f1c7187164c3f528e019ad655e5d70",
+    "comm/src/buffer.rs": "6880885d2fea2e47f898150d7831007c9d7fab738befb24dd5649d126a33e61e",
+    "comm/src/events.rs": "d5a602a9f757ff118510087dafe6136d4a777f18bfd216371d21914debb27f14",
+    "comm/src/leases.rs": "a85701799a33f3d41a42d1f84ed6c5022c7fc550399a59426475a8d17780afe9",
+    "comm/src/lib.rs": "54016b0446a6e79cabfd8de43425b6722ea77bf2df61e3520614dbd3f1ff74dc",
+    "comm/src/mutex.rs": "076a73f01c30c926d157f7f6f46486fdf9c1a63881e4cba8e7df83a493343afd",
+    "comm/src/sync.rs": "a53d7757c51a8a50a67ae70dbe15fdb1bfae87ba4b88c09941d1b5093154a967",
+    "comm/src/transfer.rs": "2f24b1f9f4d1eae1f6ae976567e643e425137c11a61111aee01599885cab7566",
+    "comm/tests/events.rs": "699746241a44a79723da47721285a0ec20f5543eff557c261651017464461ff8",
+    "comm/tests/leases.rs": "5f11101d06a3e313a896e31d78079fb375de29242c3c31cd68fa47c53f69fcfd",
+    "comm/tests/rings.rs": "b9dd35177a4026c98a1ba01e1cbb32655afc0b4470d24efd94ae349ec7ca9506",
+    "comm/tests/semantics.rs": "53582ee12a1f7c119723927e069934ba2885b3bd034b00b437f6db523d85942f",
+    "core/Cargo.toml": "7bffc5f9e4b9824f670c5aba91a56093fc17b3b6293e561bba8eeb569459028b",
+    "core/src/lib.rs": "55c13469bd19c9394be9d1faa606873c6ee28a9275cd6b056a057cac0f87375b",
+    "core/src/usb.rs": "f17787aecc5fc0df453ff82c5688bea2249e006c023f8c6314bae161341c4328",
+    "driver/Cargo.toml": "75c432b0783927dfc7c7b9ebb53aa5ee283e31bf42cdb70a8d7a89dd69e514fd",
+    "driver/src/adc.rs": "fb8a9ce6733b3efed82ca2ac55d83779b2165baa359e4eef581ce35eeab46e06",
+    "driver/src/bus.rs": "23af552b6e5c17467ce617fe62a2fbecfb80783976adecf4792f689c4efaeb6b",
+    "driver/src/bus/tests.rs": "e123639d56de89ba5400c7957e0462fbc149732e31e6277b54961d4070285986",
+    "driver/src/dma.rs": "f72e8f18f5c5236c22d024d5e0fb01ffef8782faf3f0014a045cd4110d6d8d2e",
+    "driver/src/dma/tests.rs": "814c2a77e608655a3083a1842da76905eac9bbbc9da9ec31134e70d66c49f81d",
+    "driver/src/lib.rs": "1d79058f00163636cc28c7dea28d3890abaccef25298feeef3b8a15629bdbc62",
+    "driver/src/sector.rs": "c5c6d6298655d253e0cf3893277a48c38d0fa28b1c16d8ffaffd2edefd771082",
+    "driver/src/sector/tests.rs": "e219c9cbcc1214a92e0c4ce5c2e645a2a1d9b9204288143bab606340e73b9303",
+    "driver/src/uart.rs": "73e2fca4941ef43f180e560c9aef7eb438d391e4f9447aa91d29d245de237283",
+    "dynamic/Cargo.toml": "241687bea44da8c646de248154b67e02befb525a24e779e12e76823da6c4bed6",
+    "dynamic/src/lib.rs": "95bb256d9da4085036b31fdcbbecd56fb320d77ca22aa081e2fb38b05ff1ee11",
+    "kernel/Cargo.toml": "205621b626fae7c1b83dd5867c369885aa9b9e8703063ef81d672c84b11e9ddb",
+    "kernel/src/lib.rs": "b238faf72dbc695ebbab367f4815ea682fe49c96357291d002898d1e796152df",
+    "kernel/src/meter.rs": "8dd3e44b26ca3679be1ec58fa3dd8f8b5ff3d3e1cb282c636db72870492df08b",
+    "kernel/src/protection.rs": "c688d226e72f1872482855bbe8b15d0711fc3a2c0d3ffeffeeac561810155bbb",
+    "kernel/src/scheduler.rs": "8e4e4e09758b5989202b1a800af1ba2cdb9aa5ad067d1e98304238f989f5e0d1",
+    "kernel/src/time.rs": "ae00ab53d6fd85fa15ea6f30f1347f68e57d35093aa625b1e36107bb2af5e95f",
+    "kernel/src/timers.rs": "2e537b49b633932a25ade0501a3e823abf84efec4fe45f97a8dc2da6a4e61fa3",
+    "kernel/src/wall.rs": "228907acfa9a9fa29432ea6e6e7f96855df3bf87c4fd367de89c9b032ed316d7",
+    "kernel/tests/assurance.rs": "656764a339157bfd9d6ea155dd423046dc33adf3c8c2b793e922aab8db7eee26",
+    "kernel/tests/calendar_model.rs": "71f8b26ec48e18a451b695617c0d69091542613bdfa5c7cf8d4ac3d807808025",
+    "kernel/tests/isolation.rs": "96b2e306a739156421dc478b50691946ca6d8810cef3268cef2134c6e6e1bee3",
+    "kernel/tests/meter_model.rs": "e8f581f945b6184634d7d07362dbacc56aa09c218d03ea623ae5e228f8887cd4",
+    "kernel/tests/ready_word.rs": "ad8280efcd6eb77ad0d3b4ec8b6fcc772fcd1a0a19fb925919c927e532370396",
+    "kernel/tests/scheduler.rs": "096a9eb0ece83b4377cad1a348756c63841e0a209d9527b693b12e67f76f653b",
+    "kernel/tests/time.rs": "b56ac3a720e26ac1b2de1f46dee62eb534211c7b45b51117f917aba5edfb7316",
+    "multicore/Cargo.toml": "2e401e7b40963bde02542a4c3778cfeaa5763e3b9a2cd00b14214920dcef272b",
+    "multicore/src/channel.rs": "786f7d5bc42c68d8b38b3725df8a151deaa1231fac2f33acd3585ff9f496227a",
+    "multicore/src/lib.rs": "212fba45a34942d99b45f0cab3717512df164cc440cadd02c6755204947d6b48",
+    "multicore/src/local.rs": "7c519b1875d611119208041a3a1ff190546a2c21fdfd0e63823394995c2d78d4",
+    "platform/database/stm32f103c8.toml": "accca3db25a49490757a78a98b251bae8787c30a3d4649901c666b7036cc75c9",
+    "platform/database/stm32f407vg.toml": "562460b242b36d0b62718bbb985abe7a9c40bca83fc739b6427206099d1cfccb",
+    "platform/database/stm32g474re.toml": "d6edfc03640863ae216611d9a38871feb588e6689812748ad29c2e47e642bbd4",
+    "platform/database/stm32h743zi.toml": "3b10280d001e0c1ea90b78b18c445810f4ef46103890181bc0bcc4e10fa8e3fa",
+    "platform/esp32/c3/board.rs": "cf69bdcf521fe1c3ffe2da571c17f96c2eb43b99ef26bcc50912a43d77664c49",
+    "platform/esp32/c3/boot.S": "c4433a4995a6bdcb1bba90fbcc3d3919d0f33cb5d6d6e134449b882fe6c6d0b3",
+    "platform/esp32/c3/link.ld": "4f137ac723f6e18200752c97798edf3907db053f4a8be885a2893d31c4e80400",
+    "platform/esp32/diagnostic.rs": "2b156b9a17ccf9a06596a99bc19ca176546e4a6b33a3682d33aae8f8520b2a31",
+    "platform/esp32/s3/board.rs": "b74ce95049364afd4f5a005c31032eece3a532ac6d6b4eaca2ab087c4c1af3db",
+    "platform/esp32/s3/boot.S": "17125d4c7c235911d058778c42b5bae76b3f384332fae3ed7c8c140c64a38fc5",
+    "platform/esp32/s3/link.ld": "dad7442618d74191f8f34bf4733fad96964ec236d18219e692cbb2649c134c02",
+    "platform/esp32/timer.rs": "10d3e8a6c0f1f745914c58fc1b54f3026f471a0cdec0ba4c4146037703c12db2",
+    "platform/stm32/Cargo.toml": "74f1e6bb0b12d4c30d2d7a7b06d993aa9b507d139242a68a23a9055bddbe7a47",
+    "platform/stm32/src/adc.rs": "ce8668c73a9d298e9c22b0d1b24562f489e78664983a6c911d5903ca81ba54e5",
+    "platform/stm32/src/budget.rs": "3547e84a85d26d1727224bb2de7a9ddc9b975911fa81abface03ee763426eb3b",
+    "platform/stm32/src/bus.rs": "0d4f1d97f748574e141a73c400bec6101235296ee76f314305cd6d9db31cffaa",
+    "platform/stm32/src/bus/tests.rs": "0164df93eca6fa7c9bddcb2fdff098fbd486169b72d3d9828b41092a01e5ea6e",
+    "platform/stm32/src/bus_v1.rs": "e77cd80eedd77f4c3dbcf474e2f68e9a0b43ed41a70e73fd799f230215bf778e",
+    "platform/stm32/src/dma.rs": "f240a4e7f12c2f1b81bfded20caf71b4d8264dd12c4035ee634155d97b15a5ea",
+    "platform/stm32/src/f103.rs": "cfa9060cf01f71b69529eabee2821614f644e2c17ca8dbd8950125a41a62dbca",
+    "platform/stm32/src/f407.rs": "ac6f66ba407909e407a82e68a77a6238ad5356381f153fa754ebcab350e6788a",
+    "platform/stm32/src/fdcan.rs": "289ea0f8854d78e9fba580b57cbe8060692997f23a7c7dfdb7f4464e563c25ea",
+    "platform/stm32/src/g474.rs": "aba59240cc87f449358f96e99155688eb142a1d57d87841625ed2ff47ae58392",
+    "platform/stm32/src/h743.rs": "a13194149d35e5daca1912001e9ab21b112dd0c98d178095e085191f3a6acf0a",
+    "platform/stm32/src/h7_memory.rs": "114fa4d970ca896c1acd4cf18f68d51c6046357fae58be5c1aaa67b02e804c41",
+    "platform/stm32/src/ip.rs": "1b4c699cc2e0facfea2fdc8be1bb1a93b2c42d21f60e8f2d7ef43a60d173a42b",
+    "platform/stm32/src/lib.rs": "a24ba51f91484dadb4b1c9fc9b83a54595d90b6f1422a5261f8c09d00027379a",
+    "platform/stm32/src/model.rs": "2c8847a2a9e107d8915476dfd058cbf9f980ab14817466c6cb98e80e1e8b5dce",
+    "platform/stm32/src/sd.rs": "569933cd964d3b0da957a6dcf101c8905cde17aacdb7b0afb349d52dee35fd07",
+    "platform/stm32/src/sd/tests.rs": "3657774a7168463885e81a93816ce269025efbfe143746beca712518136071ec",
+    "platform/stm32/src/sdram.rs": "01edfd3772c448ab02f57a20a09caf06a127522e8a6d021ea523dc67fdacbde8",
+    "platform/stm32/src/selected.rs": "b32ebd30cd51e82927c12ba6dd14be72e82817bb6adde11bf7d7c9ada353f675",
+    "platform/stm32/src/timer.rs": "6721982268859b6621519b3e237d1c86c538f569d2f836bbc76522f642a9de2f",
+    "platform/stm32/src/uart_rx.rs": "7fe7014bf906548f32ff46497b8eaa619dc340fd57bb1f13bb5f854c85e7b171",
+    "platform/stm32/src/uart_rx/dma_tests.rs": "8f93e68b7f0ed36fdb0e38dfc7139b09254db691bc9a841da67238202caf993c",
+    "platform/stm32/src/usb.rs": "6d7b898173b01723f0370e44de7ded78b9355237412592309c07eb34aab08b1f",
+    "platform/virt/board.rs": "1a0bcc39d2cbef1d1355828c78aa6b48c210e7e9fc6e0469b05d57dd2bf10a01",
+    "platform/virt/boot.S": "6febb9d3d823cd13d728631f0b2dd8df75a245d0730f3eb34897d08fe2a45526",
+    "platform/virt/link.ld": "6f416dc424ee930b295db55fc25ef4eb3b41b95a195e3c1c2b2f700d7ac9ec42",
+    "proof/SSArch.lean": "c9660c4c789870775225d9535f8371294c7c1f62e7f73f839de4720baf643557",
+    "proof/SSAssurance.lean": "d81d49b5c575dacd94996815924bf4bfaa2ac2a6b1683c8d8ab46dff33ade24e",
+    "proof/SSBlocks.lean": "c4cebcb8cfae838f13ed166204a060a8eb20c02df129918ae4afb5075bf2087a",
+    "proof/SSBuffers.lean": "9e8cbd1911e6d0f55764226fd949003c3398195ebd043ad4d585e02d3804228f",
+    "proof/SSCalendar.lean": "25de556fe0c3068c819873c5b555a6443276822c236a36ec5353207225287560",
+    "proof/SSClock.lean": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+    "proof/SSDispatch.lean": "ab5d9b6b8837c73163cb7a632a4a8c0ad3393f764c86ecb596d166325b4e0986",
+    "proof/SSDma.lean": "e0e4a5d3d7b64115caf088a258f2e01060dd9304a50a2812f835ac662e06d396",
+    "proof/SSEvents.lean": "4eb29b998d5b038bb86bd80525c048ea0817b67e4190e810c1f91dafda22080d",
+    "proof/SSFrame.lean": "468072a1d4e9e62bb563536c49baa5d66c4f180a305501ea818f9a95fad93683",
+    "proof/SSJob.lean": "1eb28bd512ce605e30a878f90ac6da91d7a0b29a9db258e34c0dd303b9754504",
+    "proof/SSMeter.lean": "5e438737f2514aeedae9932af7f8d01837746ab290c1de2630a5f50dc9d1b07a",
+    "proof/SSPartition.lean": "7d7ad14cdb6e3f3e1ac2eea5a44741a8369da5bfc337c5c19bf51edd723cdfe7",
+    "proof/SSProof.lean": "8e57880fdf9bfe406e01a5c2601623aadf2187b1490927b164b27968dd665075",
+    "proof/SSReady.lean": "34797b5c4721d00f0d88f7fa270da1e31723740340beb608695b0ae3ae6b2962",
+    "proof/SSRealtime.lean": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+    "proof/lake-manifest.json": "88480155ffefaf2cf239e7f6b954222e9e429ab1cd48f18b092f84c106cd4713",
+    "proof/lakefile.toml": "fe9b698d75b231fedc281b95a482dd1ff4e5d6a3e3fa5e7000453256e52aeaad",
+    "proof/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "proof/targets.toml": "eca5d9ac2c00cc9fe7f4705a9a19110f1752f57086a57b9b3df018e6a5c08d25",
+    "sdk/c/include/ss_app.h": "e0ca37ba96f8da0588d466f2db38c93c4a8d9d1b56a0da8cc5a0f5e959ea7ca1",
+    "sdk/c/include/ss_comm.h": "2b2385fac2649c114860d33442d5e99fd384ae03ba931af59507ceadd9772350",
+    "sdk/c/include/ss_core.h": "cb9bce0381c6602fe976a33da42246ce38930f6807f73fee951ff51dfa7f0b17",
+    "sdk/c/include/ss_driver.h": "6b287ddc1af43f6070d3e103dbb3d8a44746b75f3a015c6303fdcdd140a934ab",
+    "sdk/c/include/ss_dynamic.h": "42c2c787b56d94de4baf49c5f4ae3ff67314a709f50fef9ceebb43b38e567f38",
+    "sdk/c/include/ss_kernel.h": "f32c1c086ecb0327761aa6c7212642271f5d79cb09d9ec8e9df931235fd7c928",
+    "sdk/c/include/ss_protection.h": "a0ee8a93de48587bce2bbf6de4b6391779011969e8031e336be348d9d4093f48",
+    "sdk/c/include/ss_service.h": "721334477e132b3752c343e6ad4eaef74042ef9dbae652a23eee8389d121fed2",
+    "sdk/c/include/ss_test.h": "c19232062c81d4160f3df2f236db6177f079641fe0a29e0a32e7657327865f8e",
+    "sdk/c/src/ss_memory.c": "54a1f25050374322327b61754050b842e52e898ad4bb6ade7e71e26423761d57",
+    "sdk/c/src/ss_shell.c": "df4b3ba91671f1c1034235ae5aae004c07bc3c1144e28dbeff093b8a0ae673ff",
+    "sdk/rust/Cargo.toml": "161b915fdd0492dafefebb77a4f6d25ed09b56caec2b032640e41fbbb3c1cd0e",
+    "sdk/rust/src/block.rs": "026ed25c5525a9ae838ee0abacd94f35b06e6a9d4319816e5bd581705793f100",
+    "sdk/rust/src/dynamic.rs": "0d22723a87c0cb4056c28ce33ed3d4b69c47498cf7648f5b1988b83a6823d67e",
+    "sdk/rust/src/lib.rs": "ea604fbf2fab9d76e360bf1dcc96f4ffa595e4c389c495e711fc45d0f2a01de3",
+    "service/Cargo.toml": "1289a796786bb972560497f28d39dd9b8686c81649b905e5d071086bc823cb30",
+    "service/extensions/Cargo.toml": "fc13b0e4d1268941c025815da671a6fa09067b847773b69b7d2d7af53e88ac73",
+    "service/extensions/src/fat.rs": "a48dc30aeca9dae2e1569089b73a5609c3add7f845068bed02cb9d9554e4a11a",
+    "service/extensions/src/fat/ram.rs": "723f3490143a44436f09b70ce8aae35aeebce991287149c0a73270e6a0f2e8f1",
+    "service/extensions/src/fat/readonly.rs": "df153424d1c0f3a65d6edf68ce2ccc3b17a2c901c7f73af094bc7ef8063c97e9",
+    "service/extensions/src/lib.rs": "90514181f217635a8d69d996cab6c62ae5ab0b2f9bd4b6fcaacd064c4373748e",
+    "service/extensions/src/udp.rs": "b04c6a22799265b75f626822320008afb3cbb4ae169d70a5b776b6bce544eb17",
+    "service/extensions/src/update.rs": "5b9d7ccc0c6aca7d3bf71977249629716da9024edcaa424d42399e6e24f23f3e",
+    "service/extensions/src/usb.rs": "0a178a121a39b898116916bbf3d1e874e952560abdf609c42dd8707cc4cf177e",
+    "service/extensions/src/usb/tests.rs": "fae0b7dd3fd17abc1953404caef8efbce8c017a119b3ebf6bbeea6bf62b79d04",
+    "service/src/command.rs": "516d2b611f5b9b1d3c3f84dea75d2058d958215f19f73f07a2fe5c800f29bcfc",
+    "service/src/lib.rs": "b7963a7f5950799f7bd1c6d2df15777514f4b77dfe959064197b1000b1815de9",
+    "service/src/work.rs": "6bde9f584d033f2f0f522ce158b2c848d62659c846aedb1dea1ecc62dac38c5e",
+    "tools/cli/Cargo.toml": "5cd8d4e70403371783ed675e3fb4d03ed0e42123d40fcf24772622bbbc6f5d8c",
+    "tools/cli/src/analysis.rs": "a766158d1c3e63d096d120f452f8f96cee61ee3ff6e48646975a253cea0eb7fd",
+    "tools/cli/src/apps.rs": "a717f327debe050caccbf28045169485ba8561f936efc0375961ef25f04307d0",
+    "tools/cli/src/args.rs": "2965f3bb4deefd6fffec47fa7c53e7969ef6334bb248a079524f4415691dc564",
+    "tools/cli/src/bare.rs": "9555dfc357fbb288760e80c6e7a1410cd534fcd257b28c644fd0773e340fabf3",
+    "tools/cli/src/bench.rs": "d45740ef425966e6f8fed10818da9e6b7d9950a79e61570ac0df4c53ab8b4ebd",
+    "tools/cli/src/build.rs": "beb9952cdeededdbcdc1be8724533779272c7f6cb0eb5a23827ddf19b035a9a5",
+    "tools/cli/src/clock.rs": "1a334a0b8e26565b387062795c5e97e65bee97690fef0a80a7273edc289dba28",
+    "tools/cli/src/editor.rs": "833a67061da36c053eb722aebf366798b1096601cc88810b82ba75e4e32294a0",
+    "tools/cli/src/esp.rs": "832b015dada6084af1301e5c045a06cf3012dee41b25b606692ab28d46326098",
+    "tools/cli/src/evidence.rs": "e37217bd656e998c2017a73beddbe38a7a5b146c21b4771aa8b4217947b8fd16",
+    "tools/cli/src/gen.rs": "6fffc31c86fcd637b5d95b3eee44027f22387626e788c1aca627fa6d9d825bc2",
+    "tools/cli/src/gen/selection.rs": "29063f80f378b3efc194963164cc5e1cee6e14b1b3b6688afbda973c9c9dfc85",
+    "tools/cli/src/help.rs": "0991c2e01272fa2cc87d2c58b052667e78c957f53ed8af8376d0f43dab30a720",
+    "tools/cli/src/impact.rs": "15a6ba7fbfe7d1647e2bf394992e20f3ae4d558511ff22062e7e6565285b4e51",
+    "tools/cli/src/impact/audit.rs": "dd59b7ffc6669a392bbe44871f3c2a50390e527393464c5bbd210e61a7d18af9",
+    "tools/cli/src/impact/changes.rs": "a70f01778c52c832f28d297a9b501bb0a797e88742039a2f487a79ca31602f68",
+    "tools/cli/src/impact/regression.rs": "c3fa1c142bc951abcf5030e59bea948d2c54c46203bd6088713fb5aaf899876e",
+    "tools/cli/src/impact/reuse.rs": "71fec0234b80c18b13483639d08b6743a3ae3438ce04be19d19e0224aace8394",
+    "tools/cli/src/inputs.rs": "24100999f19a3b9703fb35eb4c4543c069f6960c795570271c22d7b36994cffb",
+    "tools/cli/src/ioc.rs": "7d055cd75c73fbb9a0b18887f2092dcfd968647c97febd615bd3c72144978f77",
+    "tools/cli/src/main.rs": "6b352284f4d07e6bd2264f467c8c993710eb865162b00cfc1c4b1871be63504f",
+    "tools/cli/src/matrix.rs": "0721e9c4a97aac09f19056ca1fd71bf3b7eabf8ce2266c15ef469294868581b7",
+    "tools/cli/src/metadata.rs": "b0eeed5fc29350b2e7f6b1fba160c44ea58e01df466f69d6855dfa03a661d974",
+    "tools/cli/src/output.rs": "a583b93f6ebd7211e43f26fa9b97b7a08977d46c79261cee8d67e69efb0c700a",
+    "tools/cli/src/packages.rs": "e40cfcdd75ce5d117e825209a52d17a4ab5433ab5265b79d573e03ee8f6bf594",
+    "tools/cli/src/partition.rs": "40d0af3364c7b9ecb4e589b4ff6fc739a65740d20ecccb9087049a3d24b61566",
+    "tools/cli/src/policy.rs": "799176db6d35d22d420e7faa3cb0d951de813ce20042a853964ddc2ddccbd40c",
+    "tools/cli/src/port.rs": "4052670b7562dbb4f3620861cef1e64de0242e81946b96edf21480b288a6c6c7",
+    "tools/cli/src/port/capabilities.rs": "832fd620773932cc3da373fd3ab12978ecb5f73535ce74c326ee692fdf492687",
+    "tools/cli/src/port/review.rs": "047d796f43eb8121e30b4c089a0c001ab685333ea77755c009cf84ebfafd3a34",
+    "tools/cli/src/project.rs": "f2a865f71f7307b3fed860d6e26dbcc05bf5d5dc5053358ae5a105ac31950aa8",
+    "tools/cli/src/proof.rs": "75e19f19fe2255f1946a3b27702a77d91cbd909e1fc5d26b997ac027e1c08807",
+    "tools/cli/src/realtime.rs": "37898cfd8bb444ec9933b59d14867fc62254e27cf64ee6b3fe9f0361994d1e97",
+    "tools/cli/src/services.rs": "0c77f6b0d0bd14850811b48bd926cfbbb1e1f1b2e05a1fbf65680526e0ac18a1",
+    "tools/cli/src/smoke.rs": "12f2f3f1e686fe759561d40dc8b2ec4cb18e05934a987baea9a9b1dab0e9460d",
+    "tools/cli/src/verdict.rs": "59caf513f54af77686d858edb7b9fe9a69741f7e12ffa42eddb2157294cc7425",
+    "tools/config/Cargo.toml": "377cacfe67f30bf495873d1b95a29381ec8737ed9a3904a6a8cbe93e550dc164",
+    "tools/config/src/bare.rs": "7ac709d94831e1b4a051c3b5860a775e566cb85f2681ad22f800242919ee40bc",
+    "tools/config/src/bin/ss-schema.rs": "268e73e310bae76cff6c7f5af332b28b39a9b1528def9e4dc28e927c7efec622",
+    "tools/config/src/chip.rs": "aae6450a6bd948fb362e2651641c38e0dd27ffcecc45988eedea4877747bb73e",
+    "tools/config/src/diagnostics.rs": "19e5237ea072148ffe1639999c566363cdc6b809a6b91d0fa863859fe4d1b32a",
+    "tools/config/src/events.rs": "fce24748f54653b284091103dbd3f906ca8e22b1ca99ab76602dc57b00247856",
+    "tools/config/src/hardware.rs": "fe42a7ae036f8f18c62fd260d548b13d63e489a4f097d612ca20c4e6dcacbae9",
+    "tools/config/src/ioc.rs": "71818cdc99fde0f66f1befa90b75d1e1065b668715fc731aaddea2b313df6abf",
+    "tools/config/src/lib.rs": "06dd136dd0e6bd4015153927adeb6646756652d6496d7368c7f4f56771797d5b",
+    "tools/config/src/packages.rs": "a92a3dff6fc2895becf93ba4ce84d7da7c1c1c2b1fecf0c0e4eaf836f23b84ee",
+    "tools/config/src/permissions.rs": "9e9d110e4aeda7a17c7db789747fca5466699a00b6249bbb0f0706e74c243a26",
+    "tools/config/src/records.rs": "5dc3493ebbbcb5444c1035039cc321c9be0a66e598782999cd928cf6cb911353",
+    "tools/config/src/sdram.rs": "79aaa34ccfe9b38faece782f4473fd5a772d53e02563228cd6ea0e0452f163cb",
+    "tools/config/src/services.rs": "ccccda21e7a37bc81097cf135c7c1cf1a72c05993657c24fc26e96fb4685708a",
+    "tools/config/src/validate.rs": "8f56a42fc9b73f9774e0b99d4b76bd88660b9492de3a3cd956ba2e204ea315ac",
+    "tools/config/tests/records.rs": "a745a15cb0f5e73cd75e011f0068731517da473ff18e983ee2ada9ee707fa7f4",
+    "tools/config/tests/validation.rs": "72feea497912455fc9a8e8a9a6f6f8df4dfdf10b46e48d07d5ab77f22bde7ac5",
+    "tools/port/interfaces.rs.in": "31b3e4a83d6bb82bc299c5c0755e084f29ee86de5e19716798c6ab3ac2a6b6f4",
+    "tools/port/minimal.rs.in": "a671f84359b30aa7b56fcff28706288296270ec50168dc074611e0d41ceabf4f",
+    "tools/profiles/protected-v1.toml": "de739c07cefd9e32ecabbc1efaffe4b78aa0e5b5d3d3b950f6f32ae393abbc83",
+    "tools/verify/Cargo.toml": "9624bc91767f0ee1dda16656335842166145e80f1a732858886fe18619d019b3",
+    "tools/verify/src/attributes.rs": "9f64cebe4c1d6ea9fce70ffccef75e1023fd5e395cd3296c40cd5d3d70090f17",
+    "tools/verify/src/bare.rs": "6425a83bf86f4746fe76284c571ce7c50f309cbc4952fedc959bdf921ce69f8d",
+    "tools/verify/src/esp.rs": "d75c18af6cc2361e507a7c6bec4d40ba0a38e8c3c2bfa04c25bc7f96eb48aed7",
+    "tools/verify/src/hex.rs": "fe087f97d6065572b61dca814cb515df87058efe9a62ff46c6dbccdf4c540eba",
+    "tools/verify/src/image.rs": "28c9970c7868b016b525e09eea7d62575290373a1e28bcd9f689ca0fb216f73b",
+    "tools/verify/src/inspection.rs": "abaa03701377532805158f1208c9f3f5424a4041677f3a865f65d62a9c0c9578",
+    "tools/verify/src/lib.rs": "f2bb0b265b1ac3e23070249e8ba7fdfb210276b3de028dbd662f4378ec730ca9",
+    "tools/verify/src/main.rs": "7fbd6249c0eb95c2581580c1b43bb167a383bfb1f65b8c724d804d61d49783b5",
+    "tools/verify/src/schedule.rs": "867c5e23a19bd27d2d8c5955cbb98cf2e2fc47214b1f3aba2d94a057fe39caaf",
+    "tools/verify/src/tables.rs": "32534592bd62ad7b2a1201dbad9131ebcec4e9161a20c82f2de6145ba368558c"
+  }
+}
