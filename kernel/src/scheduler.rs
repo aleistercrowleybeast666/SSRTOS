@@ -157,6 +157,11 @@ impl<const N: usize> CoreState<N> {
     pub fn current(&self) -> Option<ThreadId> {
         (self.current != NONE).then_some(self.current)
     }
+    /// Read-only view for a bounded scheduler pass. The borrow cannot
+    /// survive a queue mutation and includes dormant slots.
+    pub fn threads(&self) -> &[Thread; N] {
+        &self.threads
+    }
     pub fn thread(&self, id: ThreadId) -> Ss<&Thread> {
         self.threads.get(id as usize).ok_or(SsResult::Invalid)
     }

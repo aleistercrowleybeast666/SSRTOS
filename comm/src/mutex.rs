@@ -71,19 +71,10 @@ impl<const M: usize> Mutexes<M> {
             if owner == requester {
                 return Ok(true);
             }
-            let t = c.thread(owner)?;
-            let Some((_, m)) = self
-                .locks
-                .iter()
-                .enumerate()
-                .find(|(i, _)| t.waiting_for(KEY_BASE + *i as Id))
-            else {
-                return Ok(false);
-            };
-            if m.owner == NONE {
+            owner = self.waited_owner(c.thread(owner)?);
+            if owner == NONE {
                 return Ok(false);
             }
-            owner = m.owner;
         }
         Ok(true)
     }
@@ -194,60 +185,190 @@ impl<const M: usize> Mutexes<M> {
         }
         self.refresh(c)
     }
-    fn apply_ceilings(&self, priority: &mut [u8]) -> Ss {
-        for m in &self.locks {
-            if let Some(id) = m.owner() {
-                let v = priority.get_mut(id as usize).ok_or(SsResult::Fault)?;
-                if *v == NONE {
+    fn apply_ceilings(&self, priority: &mut [u8]) -> Ss<bool> {
+        let mut live = false;
+        let mut index = 0;
+        while index < M {
+            let m = &self.locks[index];
+            if m.owner != NONE {
+                let id = usize::from(m.owner);
+                if id >= priority.len() {
+                    return Err(SsResult::Fault);
+                }
+                if priority[id] == NONE {
                     return Err(SsResult::OwnerDied);
                 }
-                *v = (*v).min(m.ceiling.unwrap_or(NONE));
-            }
-        }
-        Ok(())
-    }
-    /// Owners have already been checked by apply_ceilings. Preserve the
-    /// original in-place donation order within each propagation pass.
-    fn propagate<const N: usize>(&self, c: &CoreState<N>, priority: &mut [u8; N]) -> Ss<bool> {
-        let mut changed = false;
-        for (i, m) in self.locks.iter().enumerate() {
-            let Some(id) = m.owner() else {
-                continue;
-            };
-            let owner = id as usize;
-            for j in 0..N {
-                if c.thread(j as u8)?.waiting_for(KEY_BASE + i as Id)
-                    && priority[j] < priority[owner]
-                {
-                    priority[owner] = priority[j];
-                    changed = true;
+                live = true;
+                if let Some(ceiling) = m.ceiling {
+                    priority[id] = priority[id].min(ceiling);
                 }
             }
+            index += 1;
         }
-        Ok(changed)
+        Ok(live)
     }
 
-    /// Fixed-point propagation over at most N-1 wait edges. The foreground
-    /// switch path need not do this when no lock or waiting state changed.
-    pub fn refresh<const N: usize>(&self, c: &mut CoreState<N>) -> Ss {
-        let mut priority = [NONE; N];
-        for (i, p) in priority.iter_mut().enumerate() {
-            let t = c.thread(i as u8)?;
-            if t.state() != State::Dormant {
-                *p = t.base();
+    // A thread waits on at most one key. The mutex key range is contiguous
+    // and disjoint from notifications, ports and other IPC objects.
+    fn waited_owner(&self, t: &ss_kernel::Thread) -> u8 {
+        if let Some(key) = t.waiting_key() {
+            let index = usize::from(key.wrapping_sub(KEY_BASE));
+            if index < M {
+                return self.locks[index].owner;
             }
         }
-        self.apply_ceilings(&mut priority)?;
-        for _ in 0..N {
-            if !self.propagate(c, &mut priority)? {
+        NONE
+    }
+
+    /// Every live owner has been checked by apply_ceilings. Capture the
+    /// constant wait graph once under the same exclusive scheduler borrow.
+    fn propagate<const N: usize>(&self, c: &CoreState<N>, priority: &mut [u8; N]) {
+        let mut owner = [NONE; N];
+        let threads = c.threads();
+        let mut id = 0;
+        while id < N {
+            owner[id] = self.waited_owner(&threads[id]);
+            id += 1;
+        }
+        // After k complete passes, every path of at most k edges has
+        // contributed its minimum. A simple path uses at most N - 1 edges.
+        let mut pass = 1;
+        while pass < N {
+            let mut changed = false;
+            id = 0;
+            while id < N {
+                let target = usize::from(owner[id]);
+                if target < N && priority[id] < priority[target] {
+                    priority[target] = priority[id];
+                    changed = true;
+                }
+                id += 1;
+            }
+            if !changed {
                 break;
             }
+            pass += 1;
         }
-        for (i, p) in priority.into_iter().enumerate() {
-            if p != NONE {
+    }
+
+    /// Rebuild from base priorities to withdraw stale donations. No ready
+    /// queue is modified until the final priorities are known. Applying them
+    /// in thread order preserves FIFO ties across simultaneous changes.
+    pub fn refresh<const N: usize>(&self, c: &mut CoreState<N>) -> Ss {
+        let mut priority = [NONE; N];
+        let threads = c.threads();
+        let mut i = 0;
+        while i < N {
+            if threads[i].state() != State::Dormant {
+                priority[i] = threads[i].base();
+            }
+            i += 1;
+        }
+        if self.apply_ceilings(&mut priority)? {
+            self.propagate(c, &mut priority);
+        }
+        i = 0;
+        while i < N {
+            let p = priority[i];
+            if p != NONE && p != c.threads()[i].priority() {
                 c.set_effective(i as u8, p)?;
             }
+            i += 1;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ss_core::FOREVER;
+
+    // Independent oracle: visit each donor's chain and update all reachable
+    // owners. Cycles (unreachable through lock()) also exercise termination.
+    #[test]
+    fn every_five_thread_wait_graph_matches_reachability() {
+        const N: usize = 5;
+        for encoding in 0..(N + 1).pow(N as u32) {
+            let mut state = CoreState::<N>::new(0, 0);
+            let mut locks = Mutexes::new([Mutex::new(false, None); N]);
+            let mut next = [N; N];
+            let mut base = [0; N];
+            let mut digits = encoding;
+            for i in 0..N {
+                let p = ((encoding + 7 * i) % 31 + 1) as u8;
+                state.start(i as u8, 0, p, p).unwrap();
+                // Previous eligibility can contain a donation that is now stale.
+                state.set_effective(i as u8, 0).unwrap();
+                let m = &mut locks.locks[N - 1 - i];
+                m.owner = i as u8;
+                m.depth = 1;
+                m.ceiling = (i == 1).then_some(p / 2);
+                base[i] = m.ceiling.unwrap_or(p);
+                next[i] = digits % (N + 1);
+                digits /= N + 1;
+                if next[i] != N {
+                    let key = KEY_BASE + (N - 1 - next[i]) as Id;
+                    state.wait(i as u8, key, FOREVER).unwrap();
+                }
+            }
+            let mut expected = base;
+            for (id, &p) in base.iter().enumerate() {
+                let mut seen = [false; N];
+                let mut current = id;
+                while current < N && !seen[current] {
+                    expected[current] = expected[current].min(p);
+                    seen[current] = true;
+                    current = next[current];
+                }
+            }
+            for _ in 0..2 {
+                locks.refresh(&mut state).unwrap();
+                for (t, p) in state.threads().iter().zip(expected) {
+                    assert_eq!(t.priority(), p, "graph {encoding}");
+                }
+                assert!(state.consistent());
+            }
+        }
+    }
+
+    #[test]
+    fn last_mutex_key_and_longest_reverse_chain_withdraw_on_wake() {
+        let mut state = CoreState::<32>::new(u32::MAX - 3, 0);
+        let mut locks = Mutexes::new([Mutex::new(false, None); 256]);
+        for i in 0..32u8 {
+            let p = 31 - i;
+            state.start(i, 0, p, p).unwrap();
+            locks.locks[255 - usize::from(i)].owner = i;
+            if i > 0 {
+                state
+                    .wait(i, KEY_BASE + 256 - Id::from(i), FOREVER)
+                    .unwrap();
+            }
+        }
+        locks.refresh(&mut state).unwrap();
+        assert!(state.threads().iter().all(|t| t.priority() == 0));
+        assert!(locks.would_cycle(&state, 31, 0).unwrap());
+        for key in [0, KEY_BASE - 1, KEY_BASE + 256, Id::MAX] {
+            state.wake(31, Wake::Cancelled).unwrap();
+            state.wait(31, key, FOREVER).unwrap();
+            locks.refresh(&mut state).unwrap();
+            assert_eq!(state.thread(0).unwrap().priority(), 1);
+            assert!(!locks.would_cycle(&state, 31, 0).unwrap());
+            assert!(state.consistent());
+        }
+    }
+
+    #[test]
+    fn invalid_or_dormant_owner_is_rejected_before_priority_changes() {
+        let mut state = CoreState::<2>::new(0, 0);
+        state.start(0, 0, 12, 12).unwrap();
+        let mut locks = Mutexes::new([Mutex::new(false, Some(3)); 2]);
+        locks.locks[0].owner = 0;
+        locks.locks[1].owner = 1;
+        assert_eq!(locks.refresh(&mut state), Err(SsResult::OwnerDied));
+        locks.locks[1].owner = 2;
+        assert_eq!(locks.refresh(&mut state), Err(SsResult::Fault));
+        assert_eq!(state.thread(0).unwrap().priority(), 12);
     }
 }
