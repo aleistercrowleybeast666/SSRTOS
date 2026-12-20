@@ -5,10 +5,11 @@
 |命令|核对内容|
 |---|---|
 |`python tests/acceptance/replay.py --json`|程序和配置摘要、CPU 与芯片、目标范围、读回、受测状态、进展、预期故障、失败现场、回绕、模型与静态结果的保留范围|
-|`python tests/host/checkpoint_replay.py`|35 个现场、元数据、计费及恢复反例，另有 4 个 JSON 与索引反例|
+|`python tests/host/checkpoint_replay.py`|37 个现场、元数据、计费及恢复反例，另有 4 个 JSON 与索引反例|
 |`python scripts/check-review.py --records-only --assurance`|当前归档、原示例和 A26 的 185 个历史结果文件，不要求访问 Git 历史|
 |`python scripts/check-review.py --records-only --history`|以上内容及从本地完整 Git 历史解出 6c06dda，在其原环境约束下用原脚本复核 295 项文件和 49 条要求|
 |`python tests/acceptance/meter_model.py --json`|实际运行 Lean 与 Rust 计费差分|
+|`python tests/acceptance/calendar_model.py --json`|延迟节拍、跨圈、逐步推进、空闲缝隙、双作业期限和释放事件的 Lean 与 Rust 对照|
 |`python tests/acceptance/dma_model.py --glue --json`|实际运行 DMA 模型、Rust 和 ARM 连接点检查。源码语法检查使用与移植静态套件相同的 Python 依赖|
 
 ## 记录和结论

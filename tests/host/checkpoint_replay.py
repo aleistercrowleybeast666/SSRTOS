@@ -70,6 +70,9 @@ def main():
     test("D2b", "h743zi-dma_recovery",
          lambda r, p, o: o.update(result="PASS"),
          lambda r, p, o: o["words"].__setitem__(2, 0))
+    test("D9a", "f407ve-service_load",
+         lambda r, p, o: o["unexpected"].clear(),
+         lambda r, p, o: o["summary"].update(missed=1))
     test("B5", "f407ve-lock_recovery", lambda r, p, o: r["worker"]["words"].__setitem__(5, 0))
     with tempfile.TemporaryDirectory(prefix="ss-ledger-") as tmp:
         ledger = Path(tmp) / "ledger.json"

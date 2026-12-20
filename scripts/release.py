@@ -35,6 +35,7 @@ TEMPLATES = {"minimal", "control_loop", "services", "telemetry", "firmware_check
 SOURCES = {
     "Cargo.toml", "Cargo.lock", "README.md", "examples/README.md", "arch/arm/entry.S",
     "proof/lakefile.toml", "proof/lake-manifest.json", "proof/lean-toolchain",
+    "proof/SSCalendar.lean", "kernel/tests/calendar_model.rs", "tests/acceptance/calendar_model.py",
     "proof/SSProof.lean", "proof/SSMeter.lean", "proof/SSDma.lean", "proof/SSRealtime.lean",
     "scripts/env.ps1", "scripts/build-boards.py", "scripts/build-release.ps1", "scripts/kit_layout.py",
     "scripts/check-release.py", "scripts/release.py", "scripts/check-review.py", "scripts/dependencies.py",

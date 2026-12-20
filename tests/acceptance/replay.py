@@ -18,16 +18,19 @@ import accept
 import guard
 import prepare
 import rollover
+import service_load
+import schedule_trace
 import swd
 
 KNOWN_FAILURES = {
+    ("D9a", "f407ve-service_load"): "service load: missing or ambiguous control releases",
     ("C0", "g474rc-stepped"): 0x8000000e, ("C0", "h743zi-stepped"): 0x8000000e,
     ("D2a", "h743zi-dma_recovery"): 0x80000002, ("D2b", "h743zi-dma_recovery"): 0x82010014,
     ("B5", "f407ve-lock_recovery"): 0x80000011, ("B5diag", "f407ve-lock_recovery"): 0x8003d104,
 }
 STAGES = {"R1-B2": "c14c661", "R1-B3": "bb0ae08", "R1-C0": "b7baf38"}
 IDENTITY = ("board", "model", "cpuid", "idcode", "flash_kib_observed", "elf")
-SUPPLEMENT = {"H7_TX", "meter", "meter-B5", "dma", "static"}
+SUPPLEMENT = {"H7_TX", "meter", "meter-B5", "dma", "calendar", "static"}
 
 
 def require(valid, why):
@@ -101,6 +104,25 @@ def check_failure(label, key, p, record):
     o = record["observation"]
     code = KNOWN_FAILURES[label, key]
     require(o["result"] == "FAIL", "historical failure cannot be upgraded")
+    if label == "D9a":
+        raw = bytes.fromhex(o["raw_hex"])
+        u = bytes.fromhex(o["updater_hex"])
+        c = bytes.fromhex(o["control_hex"])
+        require(o["elf"] == p["elf"] and o["matched_elf"] and sha256(raw).hexdigest() == o["raw_sha256"]
+                and service_load.validate_reports(u, c) == o["summary"] and
+                utc(o["observed_utc"]) >= utc(p["observed_utc"]), "inconsistent controller witness")
+        trace = schedule_trace.decode(raw, 16_000_000, 1000, 2)
+        require(trace["complete"] and trace["counter_status"] == 1, "missing original workload trace")
+        end = o["summary"]["check_ticks"] + 1
+        rows = [schedule_trace.ROW.unpack(bytes.fromhex(x)) for x in trace["rows_hex"]]
+        rejected = [[v[0], v[1]] for v in rows if v[0] % 4 == 0 and (v[0] <= end) != (v[1] == 0)]
+        require(rejected == o["unexpected"] == [[516, 0]], "lost ambiguous release")
+        try:
+            service_load.analyze(raw, u, c, 16_000_000)
+        except ValueError as exc:
+            require(str(exc) == o["reason"] == code, "failure reason changed")
+            return
+        raise ValueError("unexpected accept of ambiguous release")
     if label == "C0":
         regs = o["post_error_registers"]
         require(int(o["error"], 16) == code and int(regs["CFSR"], 16) == 0 and
@@ -256,10 +278,14 @@ def check_supplements(records, directory):
             and h7["program"] == dated and diag["elf"] == failing["elf"] and
             diag["core"]["flags"] == diag["core"]["r0"] == "00000031" and
             diag["registers"]["40020014"] == "00000000", "H743 branch is not the same specimen")
-    for name in ("meter", "meter-B5", "dma"):
+    for name in ("meter", "meter-B5", "dma", "calendar"):
         m = read(directory / f"{name}.json")
         require(m["identical"] is True and m["rows"] > 0 and digest(m["trace_sha256"])
                 and digest(m["actions_sha256"]) and m["axioms"], "invalid archived model result")
+        if name == "calendar":
+            require(m["hardware"] == "UNKNOWN" and m["physical_latency_bound"] is None
+                    and set(m["statuses"]) == set("012345678") and sum(m["statuses"].values()) == m["rows"],
+                    "inconsistent calendar scope")
         if name == "dma":
             require(m["hardware"] == "UNKNOWN" and m["model_status"] == m["status"] == "PASS"
                     and m["glue"]["status"] == "PASS", "inconsistent DMA scope")

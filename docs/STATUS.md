@@ -744,3 +744,7 @@ F407、G474、H743 经 b814d41 持锁复测全部通过，第 4 帧等待分别�
 ## R1-D8 · 复测特权驱动裁剪后的三板物理镜像并加入控制台断流回归
 
 80653ae 下 stepped、device、adc_window、dma_recovery 四个用例在三块板均通过。三板 stepped 的成功发送和跨应用拒绝各推进 32、32、35 次，见 tests/acceptance/checkpoints/D8.json。F407 同一工程从 116710 B 缩到 103470 B，RAM 50856 B。收行器对发生输入缺口的命令丢弃到下一次换行，避免把前缀和后缀拼成新命令。C 与 Rust 两份主机收行测试以及 16 个服务权限草稿通过。串口接收仍区分轮询示例、可生成的 IRQ 工程和实际线路，详见 docs/SERVICE_GUIDE.md。
+
+## R1-B6 · 补充墙钟回绕、延迟节拍与固定窗口的模型和差分验证
+
+14 条 SSCalendar 定理编译通过，lake build 同时纳入 SSMeter 与 SSDma。使用真实 Wall、Schedule 和 Meter 公共接口对照 Lean，8 种周期、4992 行 × 16 列一致，13 个改动反例被拒。详见 docs/TIME_PROTECTION.md。模型以计数时基、实际间隔、异常投递等假设为条件。另记录 G474 与 H743 内部 FDCAN 通过和 F407 service_load 原始分类失败，后者 256 次释放有且只有第 516 tick 的状态归类不符。原控制任务报告未漏期，仍保留 FAIL，见 D9a.json。

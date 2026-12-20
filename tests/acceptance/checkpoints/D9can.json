@@ -1,0 +1,197 @@
+{
+  "runs": {
+    "g474rc-fdcan": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 9980,
+        "ram": 7648,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "bus": "FDCAN1 internal loopback",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "classical_bytes": 4,
+        "cpuid": "410fc241",
+        "delta": {
+          "frames": 1921,
+          "rounds": 113,
+          "ticks": 2259
+        },
+        "elf": "bf0ce5949f85a3f8b227af28587816f59e5bc81a32d19c0f84426caca5bcd87a",
+        "external_transceiver": false,
+        "fd_payload_sizes": [0,1,2,3,4,5,6,7,8,12,16,20,24,32,48,64],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "id_scope_checked": true,
+        "idcode": "20036469",
+        "interval_s": 2.25,
+        "invalid_length_rejected": true,
+        "matched_elf": true,
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T18:08:31Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "frames": 2261,
+            "rounds": 133,
+            "ticks": 2660
+          },
+          {
+            "frames": 4182,
+            "rounds": 246,
+            "ticks": 4919
+          }
+        ],
+        "status_address": "0x200000c0",
+        "systick_load": 15999,
+        "test": "bench_fdcan",
+        "timer": "TIM1",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "d5ebd592c0d6594f63905aee28984c26d01a9d641e9a1a02aa15ddf337d7c6b7",
+        "cpuid": "410fc241",
+        "elf": "bf0ce5949f85a3f8b227af28587816f59e5bc81a32d19c0f84426caca5bcd87a",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T18:08:25Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            9796
+          ],
+          [
+            "0x8002648",
+            192
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "80653ae",
+      "source": {
+        "commands": "d3b799588a42b2f39651e4534ff70c207f44c9fc10302e4047c2fc4bf7b1ed67",
+        "inputs": "ea5096ff37a548e22a2136cac61561e3b863e069353b591d654058672ae8a244",
+        "kernel": "a4890e350f70e2d7f1f4f10c110031dd29a589af64b726ce2f26909aad406e96",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    },
+    "h743zi-fdcan": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 10472,
+        "ram": 7648,
+        "timer": null
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "bus": "FDCAN1 internal loopback",
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "classical_bytes": 4,
+        "coherent_samples": [
+          8,
+          8
+        ],
+        "cpuid": "411fc271",
+        "delta": {
+          "frames": 1955,
+          "rounds": 115,
+          "ticks": 2300
+        },
+        "elf": "5a7888256e931345b270526d2b918780e002bf4546c6378503815d0dd74be771",
+        "external_transceiver": false,
+        "fd_payload_sizes": [0,1,2,3,4,5,6,7,8,12,16,20,24,32,48,64],
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "halted_before_sampling": false,
+        "halted_for_snapshots": false,
+        "hsi_field": true,
+        "id_scope_checked": true,
+        "idcode": "20036450",
+        "interval_s": 2.25,
+        "invalid_length_rejected": true,
+        "matched_elf": true,
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T18:08:40Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "frames": 3009,
+            "rounds": 177,
+            "ticks": 3540
+          },
+          {
+            "frames": 4964,
+            "rounds": 292,
+            "ticks": 5840
+          }
+        ],
+        "status_address": "0x240000c0",
+        "systick_load": 63999,
+        "test": "bench_fdcan",
+        "timer": "TIM1",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "14e2eb83a145d1b5de1d20eeb7b1cf4ca4d1b640ca5abcd862f1e26f087b9fb8",
+        "cpuid": "411fc271",
+        "elf": "5a7888256e931345b270526d2b918780e002bf4546c6378503815d0dd74be771",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": null,
+        "mode": "Standard",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T18:08:35Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            10288
+          ],
+          [
+            "0x8002830",
+            192
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "80653ae",
+      "source": {
+        "commands": "a2a4d3806c9d2fb1eecd9a68007304c87a1deca3d62d29b741b9bcdeefaec6fa",
+        "inputs": "fa3894d51514fd88058e23ba2b9b74e5a233731ef9dce0b5d628332ab936c2a6",
+        "kernel": "a4b7ec6255b1e154d333df15a4a6c9fd0ea4b136b87e7cd6a65fcc31a54232cd",
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      }
+    }
+  },
+  "scope": "FDCAN1 internal loopback only. HSI, no pads, configured filters and format checks. No transceiver."
+}
