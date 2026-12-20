@@ -4,6 +4,7 @@ mode = "Standard"
 
 [kernel]
 tick_hz = 1000
+compact_stack = true
 
 [build]
 opt = "s"

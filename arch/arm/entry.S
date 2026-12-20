@@ -31,6 +31,17 @@ ss_arch_vectors:
 .thumb_func
 Reset_Handler:
     cpsid i
+#ifdef SS_COMPACT_STACK
+    /* Before the first call, MSP is at the top and the stack is unused.
+     * A debug read after a workload can measure the disturbed suffix. */
+    ldr r0, =__msp_floor
+    ldr r1, =__msp_top
+    ldr r2, =0xa55a3cc3
+.Lpaint_msp:
+    str r2, [r0], #4
+    cmp r0, r1
+    blo .Lpaint_msp
+#endif
 #ifdef __ARM_ARCH_8M_MAIN__
     ldr r0, =__msp_floor
     msr msplim, r0
@@ -101,6 +112,10 @@ SVC_Handler:
 .thumb_func
 SysTick_Handler:
     cpsid i
+#ifdef SS_DIRECT_TICK
+    mrs r0, psp
+    mov r1, lr
+#endif
     push {r2,lr}
     bl ss_arch_tick
     pop {r2,lr}

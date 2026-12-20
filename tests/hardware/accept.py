@@ -25,9 +25,9 @@ import swd
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "target/bench"
 BOARDS = ("f407ve", "g474rc", "h743zi")
-ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance", "latency")
+ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance", "latency", "compact")
 CASES = (*ORDINARY, *prepare.GUARD)
-ACTIONS = {"latency": "cycles", "jobs": "cycles", "partition": "cycles", "observer": "inspect"}
+ACTIONS = {"compact": "cycles", "latency": "cycles", "jobs": "cycles", "partition": "cycles", "observer": "inspect"}
 
 
 def require(ok, why):
@@ -120,7 +120,7 @@ def validate_observation(case, board, data, digest):
         require(not data["halted_before_sampling"] and not data["halted_for_snapshots"]
                 and len(data["coherent_samples"]) == 2 and min(data["coherent_samples"]) >= 2,
                 "halted or incomplete endurance observation")
-    if case == "latency":
+    if case in ("latency", "compact"):
         latency.replay(data)
     elif case == "jobs":
         job_trace.replay(data, prepare.BOARDS[board][2] * 1_000_000)
@@ -172,7 +172,7 @@ def execute(args, case, project, digest):
             # 25 complete 60-tick windows at 500 Hz, including 20 after the fault.
             time.sleep(3.25)
         if case in ACTIONS:
-            time.sleep({"partition": 2.5, "jobs": 3.25, "observer": 1.0, "latency": 1.0}[case])
+            time.sleep({"partition": 2.5, "jobs": 3.25, "observer": 1.0, "latency": 1.0, "compact": 1.0}[case])
 
     if action == "inspect":
         response = invoke([tool("ss"), "inspect", *flags, "--json"], name, action, args.probe)

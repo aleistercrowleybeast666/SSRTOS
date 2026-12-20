@@ -239,6 +239,24 @@ static DYN_ENTRIES:[Entry;{entry}]=[{entries}];
     )
 }
 
+/// Only static, unrestricted periodic builds can return directly when a
+/// tick did not wake a waiter or expire a slice. Other paths retain PendSV.
+pub fn direct_tick(p: &Project) -> bool {
+    let k = &p.system.kernel;
+    !k.tickless
+        && !super::apps::enabled(p)
+        && p.hardware.devices.is_empty()
+        && p.system.apps.len() == 1
+        && p.system.apps[0].dynamic.is_none()
+        && p.system.apps[0].ipc.is_empty()
+        && p.system.apps[0].threads.len() > 1
+        && !k.schedule_trace
+        && !k.job_trace
+        && !k.cycle_trace
+        && p.chip()
+            .is_ok_and(|c| matches!(c.driver, "f103" | "f407" | "g474" | "h743"))
+}
+
 pub fn timed(p: &Project) -> bool {
     p.system.kernel.frame_ticks > 0
         || p.system.apps.iter().any(|a| {

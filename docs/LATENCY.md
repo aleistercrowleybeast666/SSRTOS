@@ -7,9 +7,15 @@ F407VE 和 G474RC 均使用标称 16 MHz HSI、1 kHz 周期节拍、体积优化
 |[STM32F407VET6 基线](../tests/hardware/results/f407ve-latency-baseline.json)|普通节拍的工作中断间隔|368 / 369 / 369 / 369|23.062|—|
 |[STM32F407VET6 基线](../tests/hardware/results/f407ve-latency-baseline.json)|到期唤醒|545 / 545 / 545 / 545|34.062|—|
 |[STM32F407VET6 基线](../tests/hardware/results/f407ve-latency-baseline.json)|通知到恢复|666 / 666 / 666 / 666|41.625|—|
+|[STM32F407VET6 调整后](../tests/hardware/results/f407ve-latency-cycles.json)|普通节拍的工作中断间隔|212 / 212 / 212 / 212|13.250|-42.5%|
+|[STM32F407VET6 调整后](../tests/hardware/results/f407ve-latency-cycles.json)|到期唤醒|567 / 567 / 567 / 567|35.438|+4.0%|
+|[STM32F407VET6 调整后](../tests/hardware/results/f407ve-latency-cycles.json)|通知到恢复|661 / 661 / 661 / 661|41.312|-0.8%|
 |[STM32G474RCT6 基线](../tests/hardware/results/g474rc-latency-baseline.json)|普通节拍的工作中断间隔|383 / 396 / 396 / 396|24.750|—|
 |[STM32G474RCT6 基线](../tests/hardware/results/g474rc-latency-baseline.json)|到期唤醒|599 / 599 / 599 / 599|37.438|—|
 |[STM32G474RCT6 基线](../tests/hardware/results/g474rc-latency-baseline.json)|通知到恢复|735 / 735 / 735 / 735|45.938|—|
+|[STM32G474RCT6 调整后](../tests/hardware/results/g474rc-latency-cycles.json)|普通节拍的工作中断间隔|231 / 235 / 235 / 235|14.688|-40.7%|
+|[STM32G474RCT6 调整后](../tests/hardware/results/g474rc-latency-cycles.json)|到期唤醒|609 / 610 / 610 / 610|38.125|+1.8%|
+|[STM32G474RCT6 调整后](../tests/hardware/results/g474rc-latency-cycles.json)|通知到恢复|720 / 720 / 720 / 720|45.000|-2.0%|
 
 ## 如何读这组数据
 

@@ -431,7 +431,7 @@ pub(super) fn query(
     let project = Project::read(&dir)?;
     let protected = project.system.mode == Mode::Protected;
     if action == "verify" && protected && !dev {
-        return Err("SS403 official Protected verification unavailable".into());
+        return Err("SS403 official Protected verification unavailable. Use --protected-dev to verify a test image.".into());
     }
     if dev && !protected {
         return Err("SS406 --protected-dev requires mode Protected".into());

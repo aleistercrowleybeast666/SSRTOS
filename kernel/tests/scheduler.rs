@@ -113,3 +113,102 @@ fn deterministic_state_machine_stress() {
         assert!(c.consistent(), "step {i}");
     }
 }
+
+#[test]
+fn unrestricted_top_matches_a_filtered_walk_at_every_priority() {
+    for level in 0..32 {
+        for quantum in [0, 1, 3] {
+            let mut direct = CoreState::<4>::new(u32::MAX - 1, quantum);
+            let mut filtered = CoreState::<4>::new(u32::MAX - 1, quantum);
+            for s in [&mut direct, &mut filtered] {
+                for (id, p) in [(0, 31), (1, level), (2, level), (3, 30)] {
+                    s.start(id, 0, p, p).unwrap();
+                }
+            }
+            for step in 0..80 {
+                let pick = direct.select();
+                assert_eq!(pick, filtered.select_allowed(15));
+                for s in [&mut direct, &mut filtered] {
+                    if pick.is_some() && step % 5 == 1 {
+                        s.sleep(3).unwrap();
+                    } else if step % 7 == 0 {
+                        s.yield_current();
+                    }
+                    s.advance(1).unwrap();
+                    assert!(s.consistent());
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn periodic_ticks_can_skip_only_when_the_dispatch_decision_is_unchanged() {
+    for quantum in [0, 1, 2, 7, 29] {
+        let mut every_tick = CoreState::<8>::new(u32::MAX - 100, quantum);
+        let mut on_event = CoreState::<8>::new(u32::MAX - 100, quantum);
+        for c in [&mut every_tick, &mut on_event] {
+            for i in 0..8 {
+                let priority = [2, 8, 8, 2, 5, 3, 9, 11][i as usize];
+                c.start(i, 0, priority, priority.min(6)).unwrap();
+            }
+            c.select();
+        }
+        let mut skipped = 0;
+        for tick in 0u32..6000 {
+            let mut pending = false;
+            if every_tick.current().is_some() {
+                for c in [&mut every_tick, &mut on_event] {
+                    if tick % 5 == 0 {
+                        c.sleep(tick % 28 + 1).unwrap();
+                        pending = true;
+                    } else if tick % 13 == 0 {
+                        c.yield_current();
+                        pending = true;
+                    }
+                }
+            }
+            every_tick.advance(1).unwrap();
+            every_tick.select();
+            let event = on_event.advance_with_events(1).unwrap();
+            if pending || event {
+                on_event.select();
+            } else {
+                skipped += 1;
+            }
+            assert_eq!(on_event.now(), every_tick.now());
+            assert_eq!(
+                on_event.current(),
+                every_tick.current(),
+                "q={quantum} tick={tick}"
+            );
+            assert_eq!(on_event.bitmap(), every_tick.bitmap());
+            assert_eq!(on_event.next_event(), every_tick.next_event());
+            assert!(on_event.consistent());
+        }
+        if quantum != 1 {
+            assert!(skipped > 0);
+        }
+    }
+}
+
+#[test]
+fn idle_ticks_and_simultaneous_timeouts_request_the_first_dispatch() {
+    let mut c = CoreState::<2>::new(u32::MAX - 1, 0);
+    assert!(!c.advance_with_events(1).unwrap());
+    c.start(1, 0, 4, 4).unwrap();
+    c.start(0, 0, 4, 4).unwrap();
+    assert!(c.advance_with_events(0).unwrap());
+    for id in [1, 0] {
+        assert_eq!(c.select(), Some(id));
+        c.wait(id, 5, 3).unwrap();
+    }
+    assert_eq!(c.select(), None);
+    assert!(!c.advance_with_events(2).unwrap());
+    assert!(c.advance_with_events(1).unwrap());
+    assert_eq!(c.select(), Some(1));
+    assert_eq!(c.thread(1).unwrap().wake(), Wake::TimedOut);
+    assert_eq!(c.thread(0).unwrap().wake(), Wake::TimedOut);
+    assert_eq!(c.advance_with_events(FOREVER), Err(SsResult::Invalid));
+    assert!(c.consistent());
+}

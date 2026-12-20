@@ -51,7 +51,7 @@ impl Builder {
             return Err("SS509 use ss test for simulation-only fixtures".into());
         }
         if p.system.mode == Mode::Protected && !dev {
-            return Err("SS403 official Protected verification unavailable".into());
+            return Err("SS403 official Protected verification unavailable. For a test image use --protected-dev (PROTECTED_DEV_UNVERIFIED).".into());
         }
         if dev && p.system.mode != Mode::Protected {
             return Err("SS406 --protected-dev requires mode Protected".into());
@@ -169,7 +169,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     .map_or(hw.ram_bytes, |a| a.ram - map.ram)
                     .to_string(),
             )
-            .replace("@MSP_BYTES@", if sys.kernel.mpu { "16384" } else { "4096" });
+            .replace("@MSP_BYTES@", &self.p.exception_stack_bytes().to_string());
         fs::write(
             self.out.join("link.ld"),
             apps::layout(&self.p, self.partition_script(script, &areas)),
@@ -323,6 +323,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             for (active, feature) in [
                 (apps::enabled(&self.p), "ss_apps"),
+                (self.p.compact_stack(), "ss_compact_stack"),
+                (super::gen::direct_tick(&self.p), "ss_direct_tick"),
                 (self.p.system.kernel.mpu, "ss_mpu"),
                 (apps::lifecycle(&self.p), "ss_lifecycle"),
                 (apps::ports(&self.p), "ss_ports"),
@@ -433,6 +435,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             if self.p.system.mode == Mode::Protected {
                 a.extend(["-O0".into(), "-fno-lto".into()]);
+            }
+            if super::gen::direct_tick(&self.p) {
+                a.push("-DSS_DIRECT_TICK".into());
+            }
+            if self.p.compact_stack() {
+                a.push("-DSS_COMPACT_STACK".into());
             }
             if self.p.system.kernel.mpu {
                 a.push("-DSS_MPU".into());

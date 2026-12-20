@@ -46,13 +46,13 @@ def prepare(board, case, base):
         raise ValueError("QUADSPI stand requires the LXB743ZI-P1 pad plan")
     if case == "oled" and not board.startswith("f407"):
         raise ValueError("OLED stand requires the F407 PB10/PB11 profile")
-    if case in ("soak", "endurance", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events", "latency") and board not in ("f407ve", "g474rc", "h743zi"):
+    if case in ("soak", "endurance", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events", "latency", "compact") and board not in ("f407ve", "g474rc", "h743zi"):
         raise ValueError("time bench requires a selected M4/M7 device")
-    fixture = "core" if case in ("soak", "endurance") else case
+    fixture = "core" if case in ("soak", "endurance") else "latency" if case == "compact" else case
     files = [f"{fixture}.c"]
     if case == "timer":
         files.append("timer_peer.rs")
-    if case == "latency":
+    if case in ("latency", "compact"):
         flash = 128
     if case in ("realtime", "jobs"):
         flash = 128
@@ -227,7 +227,12 @@ ram_bytes = {ram * 1024}
     if extra.is_file():
         with (dest / "hardware.toml").open("a", encoding="ascii", newline="\n") as output:
             output.write(extra.read_text(encoding="ascii"))
-    shutil.copyfile(SOURCE / f"{fixture}.toml", dest / "system.toml")
+    if case == "compact":
+        template = (SOURCE / "latency.toml").read_text(encoding="utf-8").replace("bench_latency", "bench_compact")
+        (dest / "system.toml").write_text(template.replace("[kernel]", "[kernel]\ncompact_stack = true"),
+                                         encoding="utf-8", newline="\n")
+    else:
+        shutil.copyfile(SOURCE / f"{fixture}.toml", dest / "system.toml")
     shutil.copyfile(SOURCE / f"{fixture}.c", dest / f"{fixture}.c")
     return dest
 
@@ -235,6 +240,6 @@ ram_bytes = {ram * 1024}
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core", "adc", "timer", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "endurance", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events", "latency", *GUARD])
+    parser.add_argument("case", choices=["boot", "core", "adc", "timer", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "endurance", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events", "latency", "compact", *GUARD])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

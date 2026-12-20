@@ -306,8 +306,30 @@ impl<const N: usize> CoreState<N> {
             self.unlink(prev);
             self.enqueue(prev, State::Ready);
         }
+        let mut pick = self.first_allowed(mask);
+        if prev != NONE && !rotate && mask & (1 << prev) != 0 && pick != NONE {
+            let running = self.threads[prev as usize];
+            if self.threads[pick as usize].priority >= running.threshold.min(running.priority) {
+                pick = prev;
+            }
+        }
+        self.current = pick;
+        if prev != pick || rotate {
+            self.slice = self.quantum;
+        }
+        self.current()
+    }
+    #[inline]
+    fn first_allowed(&self, mask: u32) -> u8 {
+        // An unrestricted dispatch needs only the first occupied FIFO.
+        // trailing_zeros(0) is 32, just outside this 32-entry table.
+        if mask == u32::MAX {
+            return self
+                .ready
+                .get(self.bitmap.trailing_zeros() as usize)
+                .map_or(NONE, |q| q.head);
+        }
         let mut levels = self.bitmap;
-        let mut pick = NONE;
         for _ in 0..PRIORITIES {
             if levels == 0 {
                 break;
@@ -320,26 +342,12 @@ impl<const N: usize> CoreState<N> {
                     break;
                 }
                 if mask & (1 << id) != 0 {
-                    pick = id;
-                    break;
+                    return id;
                 }
                 id = self.threads[id as usize].next;
             }
-            if pick != NONE {
-                break;
-            }
         }
-        if prev != NONE && !rotate && mask & (1 << prev) != 0 && pick != NONE {
-            let running = self.threads[prev as usize];
-            if self.threads[pick as usize].priority >= running.threshold.min(running.priority) {
-                pick = prev;
-            }
-        }
-        self.current = pick;
-        if prev != pick || rotate {
-            self.slice = self.quantum;
-        }
-        self.current()
+        NONE
     }
     /// Return the number of ticks to the next wait expiry or slice boundary.
     pub fn next_event(&self) -> Tick {
@@ -356,6 +364,12 @@ impl<const N: usize> CoreState<N> {
         dt
     }
     pub fn advance(&mut self, elapsed: Tick) -> Ss {
+        self.advance_with_events(elapsed).map(|_| ())
+    }
+    /// Returns whether this time advance can change who runs. A false result
+    /// never cancels an existing dispatch request. Callers with additional
+    /// eligibility constraints still have to evaluate their own events.
+    pub fn advance_with_events(&mut self, elapsed: Tick) -> Ss<bool> {
         if elapsed > MAX_INTERVAL {
             return Err(SsResult::Invalid);
         }
@@ -366,6 +380,7 @@ impl<const N: usize> CoreState<N> {
                 self.rotate = true;
             }
         }
+        let mut dispatch = self.rotate || (self.current == NONE && self.bitmap != 0);
         // Traverse in wait order, also when equal-priority deadlines coincide.
         let mut id = self.waiting.head;
         for _ in 0..N {
@@ -374,6 +389,7 @@ impl<const N: usize> CoreState<N> {
             }
             let t = self.threads[id as usize];
             if t.timeout.due(self.now) {
+                dispatch = true;
                 self.wake(
                     id,
                     if t.key == SLEEP_KEY {
@@ -385,7 +401,7 @@ impl<const N: usize> CoreState<N> {
             }
             id = t.next;
         }
-        Ok(())
+        Ok(dispatch)
     }
 
     /// Structural audit for tests and supervisors, outside the switch path.

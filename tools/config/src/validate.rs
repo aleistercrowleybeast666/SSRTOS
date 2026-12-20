@@ -74,6 +74,60 @@ impl Project {
         chip::profile(&self.hardware.mcu)
             .ok_or_else(|| error("SS202", "mcu", "unsupported reference part"))
     }
+    /// Keep the smaller exception stack opt-in and topology dependent.
+    /// CPU and application stacks are separate. This selects a reservation,
+    /// not a bound on every possible exception nesting pattern.
+    pub fn compact_stack(&self) -> bool {
+        let s = &self.system;
+        let k = &s.kernel;
+        let [app] = s.apps.as_slice() else {
+            return false;
+        };
+        k.compact_stack
+            && s.mode == Mode::Standard
+            && self
+                .chip()
+                .is_ok_and(|chip| matches!(chip.driver, "f103" | "f407" | "g474" | "h743"))
+            && s.build.opt == "s"
+            && s.build.lto
+            && !k.mpu
+            && !k.recovery
+            && !k.tickless
+            && k.frame_ticks == 0
+            && !k.job_trace
+            && !k.cycle_trace
+            && !k.schedule_trace
+            && !self.services_enabled()
+            && self.hardware.devices.is_empty()
+            && self.hardware.sdram.is_none()
+            && !self.hardware.icache
+            && !self.hardware.dcache
+            && app.drivers.is_empty()
+            && app.libraries.is_empty()
+            && app.dynamic.is_none()
+            && app.ipc.is_empty()
+            && app.ports.is_empty()
+            && app.budget_ticks == 0
+            && app.recovery == Recovery::Resume
+            && !app.shell_control
+            && app.supervises.is_empty()
+            && (1..=2).contains(&app.threads.len())
+            && app
+                .threads
+                .iter()
+                .all(|t| t.period_ticks == 0 && t.budget_ticks == 0 && t.deadline_ticks == 0)
+    }
+
+    pub fn exception_stack_bytes(&self) -> u32 {
+        if self.system.kernel.mpu {
+            16384
+        } else if self.compact_stack() {
+            1536
+        } else {
+            4096
+        }
+    }
+
     pub fn validate(&self) -> Result<(), Diagnostic> {
         let h = &self.hardware;
         let s = &self.system;

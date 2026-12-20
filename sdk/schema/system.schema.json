@@ -640,6 +640,10 @@
         "tick_hz"
       ],
       "properties": {
+        "compact_stack": {
+          "description": "Prefer a smaller exception stack on audited, simple ARM profiles. Expansion of the workload restores the normal reservation.",
+          "type": "boolean"
+        },
         "cycle_trace": {
           "default": false,
           "type": "boolean"

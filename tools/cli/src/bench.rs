@@ -42,7 +42,7 @@ pub(super) fn run(root: &Path, action: &str, list: &[String], structured: bool) 
     let live = args.has("--execute");
     let dev = p.system.mode == ss_config::Mode::Protected;
     if live && dev && !args.has("--protected-dev") {
-        return Err("SS403 official Protected hardware operation unavailable".into());
+        return Err("SS403 official Protected hardware operation unavailable. Use --protected-dev with a PROTECTED_DEV_UNVERIFIED test image.".into());
     }
     if args.has("--protected-dev") && !dev {
         return Err("SS406 --protected-dev requires mode Protected".into());

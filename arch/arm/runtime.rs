@@ -56,6 +56,8 @@ extern "C" {
     fn ss_arch_idle();
     fn ss_kernel_thread_exit();
     static mut __stacks_start: u32;
+    #[cfg(ss_compact_stack)]
+    static __msp_floor: u32;
 }
 
 // The MPU adapter returns an AAPCS32 pair (sp, exception_return) in r0:r1.
@@ -245,6 +247,15 @@ fn write(address: usize, value: u32) {
 fn read(address: usize) -> u32 {
     unsafe { read_volatile(address as *const u32) }
 }
+#[cfg(ss_compact_stack)]
+#[inline]
+fn check_exception_stack() {
+    // Diagnostic sentinel only. A sampled word cannot enforce an MPU limit.
+    if read(core::ptr::addr_of!(__msp_floor) as usize) != 0xa55a_3cc3 {
+        fatal(0x106);
+    }
+}
+
 fn schedule() {
     write(ICSR, PENDSVSET);
 }
@@ -529,6 +540,8 @@ extern "C" fn ss_arch_first() -> Restore {
     write(SYSTICK + 4, TICK_CYCLES - 1);
     write(SYSTICK + 8, 0);
     let sp = rt.choose();
+    #[cfg(ss_compact_stack)]
+    check_exception_stack();
     write(SYSTICK, 7);
     #[cfg(ss_job_trace)]
     job_trace::dispatched(rt.actual, rt.core.now());
@@ -602,9 +615,11 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> Restore {
     0
 }
 #[no_mangle]
-extern "C" fn ss_arch_tick() {
+extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_tick)] exc: u32) {
     #[cfg(ss_cycles)]
     let before = profile::tick_entry();
+    #[cfg(ss_compact_stack)]
+    check_exception_stack();
     #[cfg(ss_schedule_trace)]
     let sample = dispatch_trace::entry();
     let rt = unsafe { &mut *RUNTIME.0.get() };
@@ -639,6 +654,18 @@ extern "C" fn ss_arch_tick() {
     if rt.time.exhausted.is_some() {
         profile::exhausted(rt.actual, before);
     }
+    #[cfg(ss_direct_tick)]
+    {
+        let Ok(dispatch) = rt.core.advance_with_events(dt) else {
+            fatal(0x103);
+        };
+        // Never clear a pending PendSV. Validate the entire context reserve
+        // even on a plain exception return, just as a PendSV would do.
+        if !dispatch && exc & 12 == 12 && rt.saved[rt.actual].check(psp, exc) {
+            return;
+        }
+    }
+    #[cfg(not(ss_direct_tick))]
     if rt.core.advance(dt).is_err() {
         fatal(0x103);
     }

@@ -68,7 +68,13 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let ram_base = map.ram;
     let ram_end = ram_base + hw.ram_bytes;
     let parts = p.partitions_for(sim)?;
-    let msp = if s.kernel.mpu { 16384 } else { 4096 };
+    let msp = if s.kernel.mpu {
+        16384
+    } else if p.compact_stack() {
+        1536
+    } else {
+        4096
+    };
     let kernel_limit = parts.last().map_or(ram_end, |x| x.ram);
     let code_limit = parts.last().map_or(flash_end, |x| x.flash);
     let bytes = fs::read(out.join("firmware.elf"))?;
@@ -442,7 +448,8 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "kernel_and_unpartitioned":occupied-total_app_flash,"kernel_limit":code_limit,"partition_span":flash_end-code_limit,
             "padding_bytes":bin.len()-occupied,"headroom_before_partitions":code_limit-flash_base-(main.present[..((code_limit-flash_base) as usize).min(main.present.len())].iter().rposition(|b|*b).map_or(0,|i|i as u32+1))},
         "ram":{"base":ram_base,"capacity":hw.ram_bytes,"loaded_or_reserved":allocated,
-            "kernel_and_unpartitioned_segments":main.ram,"msp":msp,"thread_stacks":all_stacks,"idle_stack":256,
+            "kernel_and_unpartitioned_segments":main.ram,"msp":msp, "compact_stack_requested":s.kernel.compact_stack, "compact_stack_active":msp == 1536,
+            "thread_stacks":all_stacks,"idle_stack":256,
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},

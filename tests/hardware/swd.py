@@ -447,7 +447,7 @@ def application_symbol(out, folder, image, application, name, length):
     return address_of(local, name, length, part["ram"], limit)
 
 
-def cycle_plan(model, address, length, segments, finish):
+def cycle_plan(model, address, length, segments, finish, stack=None):
     device = DEVICES[model]
     # Capture an already-booted application. This briefly halts the target,
     # so only the complete, pre-halt prefix contributes timing samples.
@@ -455,6 +455,8 @@ def cycle_plan(model, address, length, segments, finish):
             'echo [format "SS_CLOCK %08x %08x %08x %08x" [ss_read 0xe000ed08 32] '
             '[ss_read 0xe000e014 32] [ss_read 0xe000ed28 32] '
             f'[ss_read {device.rcc_cfgr:#x} 32]]']
+    if stack is not None:
+        held.append(f"dump_image msp.bin {stack:#x} 1536")
     if finish is not None:
         held.append('echo [format "SS_FINISH %08x" [ss_read ' + hex(finish) + ' 32]]')
     held.extend(f"dump_image part{i}.bin {a:#x} {len(b)}" for i, (a, b) in enumerate(segments))

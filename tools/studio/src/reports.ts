@@ -489,6 +489,13 @@ export function analysis() {
               meter(tr('已分配或保留 RAM'), r.loaded_or_reserved, r.capacity, hues[1]),
             ),
             `<div class="overview-stats">${stat(f.rom_boot_image ? tr('BIN 含文件头') : tr('BIN 含空洞'), bytes(f.raw_bin_bytes))}${stat(tr('异常栈'), bytes(r.msp))}${stat(tr('线程栈'), bytes(r.thread_stacks))}${stat(tr('实测 RAM 峰值'), bytes(r.measured_peak))}</div>`,
+            r.compact_stack_requested
+              ? note(
+                  r.compact_stack_active
+                    ? tr('精简异常栈已生效。栈底标记只能帮助发现部分溢出。')
+                    : tr('当前配置使用常规异常栈，精简预留未生效。'),
+                )
+              : '',
             table(
               [
                 tr('应用'),

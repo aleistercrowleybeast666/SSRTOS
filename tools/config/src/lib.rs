@@ -120,6 +120,10 @@ pub struct SelfTest {
 #[serde(deny_unknown_fields)]
 pub struct Kernel {
     pub tick_hz: u32,
+    /// Prefer a smaller exception stack on audited, simple ARM profiles.
+    /// Expansion of the workload restores the normal reservation.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub compact_stack: bool,
     #[serde(default)]
     pub quantum_ticks: u32,
     #[serde(default)]

@@ -406,6 +406,13 @@ export const en = {
   调度器: 'Scheduler',
   系统节拍: 'Tick rate',
   同级时间片: 'Time slice per priority',
+  优先使用精简异常栈: 'Prefer a compact exception stack',
+  '简单静态工程预留 1,536 B。启用更多功能时自动恢复常规大小。':
+    'Reserve 1,536 B for simple static projects. Additional features restore the regular stack.',
+  '当前配置使用常规异常栈，精简预留未生效。':
+    'This configuration uses the regular exception stack. The compact option is inactive.',
+  '精简异常栈已生效。栈底标记只能帮助发现部分溢出。':
+    'Compact exception stack active. Its sentinel can only detect some overflows.',
   空闲节拍抑制: 'Tickless idle',
   只在可预知的下一事件前抑制节拍: 'Suppress ticks only until the next predictable event',
   'DWT 周期采样': 'DWT cycle sampling',

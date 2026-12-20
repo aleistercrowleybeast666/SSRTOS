@@ -802,6 +802,15 @@ export function kernel() {
           render: true,
           disabled: experimental && !k.tickless,
         }),
+        /^STM32(F103|F407|G474|H743)/.test(model().hardware.mcu) || k.compact_stack
+          ? toggle(
+              tr('优先使用精简异常栈'),
+              k,
+              'compact_stack',
+              tr('简单静态工程预留 1,536 B。启用更多功能时自动恢复常规大小。'),
+              { disabled: !k.compact_stack && (p || k.mpu || experimental) },
+            )
+          : '',
         traceSelector(k),
         btn(tr('编辑时间窗口'), () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
       ),

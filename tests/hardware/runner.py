@@ -153,7 +153,7 @@ def main():
         cmd = swd.interface(serial) + ["-f", "target/" + target + ".cfg", "-c", "adapter speed 1000"]
     schedule = system["kernel"].get("schedule_trace", False)
     jobs = system["kernel"].get("job_trace", False)
-    timing = system["name"] == "bench_latency"
+    timing = system["name"] in ("bench_latency", "bench_compact")
     if timing:
         latency.validate(hw, system)
     if args.action == "cycles":
@@ -276,7 +276,8 @@ def main():
                 finish = None
                 if not (schedule or jobs) and system["name"] == "benchmark":
                     finish = swd.application_symbol(out, folder, image, "bench", "s_bench_finish", 4)
-                plan = swd.cycle_plan(model, area["address"], size, segments, finish)
+                stack = latency.stack_floor(model, image) if system["name"] == "bench_compact" else None
+                plan = swd.cycle_plan(model, area["address"], size, segments, finish, stack)
             else:
                 if not model.startswith("STM32F407"):
                     raise SystemExit("SS725 select CMSIS-DAP for this chip")
@@ -296,7 +297,7 @@ def main():
                 subprocess.run(cmd, cwd=tmp, check=True, stdout=sys.stderr)
                 status = {}
             if timing:
-                capture = latency.compare(folder, segments, hw, image, path)
+                capture = latency.compare(folder, segments, hw, image, path, system["name"])
             elif jobs:
                 capture = job_trace.compare(folder, segments, hw, resolved["system"])
                 if system["name"] == "bench_jobs":
