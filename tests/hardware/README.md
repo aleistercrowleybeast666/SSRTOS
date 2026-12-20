@@ -162,3 +162,18 @@ memory、device、recovery、timing 是 Protected 开发测试，构建和执行
 ### 读取失败
 
 H743 上一次短暂的停核操作可能遇到 OpenOCD 报告“Resuming after incorrect halt”并超时。参考 [Arm Cortex-M7 勘误 3092511](https://documentation-service.arm.com/static/665dff778ad83c4754308908#page=59)。调试器提示不足以定位故障原因。保留失败日志并停止后续烧录。仍在运行的同一镜像可用 `--observe-only` 重查。多相位在线采样要求头尾代次和数值关系均有效，出现持续撕裂时应单独记录，不能拼接两次读取。H743 事件最终复查使用短暂停核，块池和开发版内存用例的成功复查使用在线读取。
+
+## 1 kHz 模拟闭环
+
+`control_loop` 仅使用内部时钟、RAM 与两个 State 端口。`prepare.py` 复制示例并启用 SSJ1。板卡程序和归档读取器会检查两个应用的状态。下列命令只生成配置、验证镜像和预演采集。
+
+```powershell
+python tests/hardware/prepare.py f407ve control_loop
+ss build target/boards/f407ve-control_loop
+ss verify target/boards/f407ve-control_loop
+ss cycles target/boards/f407ve-control_loop --adapter cmsis-dap
+python tests/hardware/accept.py f407ve control_loop
+python tests/performance/control_loop_report.py --check
+```
+
+实板采集按本页前文确认的板型、探针及执行参数进行。采集等候 1.5 秒后短暂停核，读出前 64 个任务完成记录、两个应用的故障码以及两个交替提交的控制状态，核对 Flash 后恢复运行。`--baseline` 仅适用于旧版每作业两次分派的对照，不覆盖已有记录。当前实现每作业一次分派，仅在启用 SSJ1 的测量版使用本检查。参考[测量范围和结果](../../docs/CONTROL_LOOP.md)。

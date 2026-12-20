@@ -1,6 +1,6 @@
 # SSRTOS V0.1 测试报告
 
-截至 2026-12-20T08:17:20Z，三块实板归档 133 份观测记录，对应 92 个不同的固件 ELF。一个固件可有多次观测。各行链接到原始结果，保留芯片型号、烧录镜像摘要、时钟和观测方式，移除了探针序号。新增代码在独立复核或重新上板前不继承旧镜像的结论。
+截至 2026-12-20T08:29:27Z，三块实板归档 135 份观测记录，对应 94 个不同的固件 ELF。一个固件可有多次观测。各行链接到原始结果，保留芯片型号、烧录镜像摘要、时钟和观测方式，移除了探针序号。新增代码在独立复核或重新上板前不继承旧镜像的结论。
 
 ## 实板与验收口径
 
@@ -17,6 +17,7 @@
 | Shell、工作队列、日志、追踪、参数、文件、看门狗恢复 | [49 次命令，恢复后 +202 轮](../tests/hardware/results/f407ve-services.json) | [49 次命令，恢复后 +201 轮](../tests/hardware/results/g474rc-services.json) | 未归档 |
 | IPv4/UDP 内存回环与 FAT16 内存盘 | [+320 条，10,240 B 追加与重读](../tests/hardware/results/f407ve-telemetry.json) | [+360 条，11,520 B 追加与重读](../tests/hardware/results/g474rc-telemetry.json) | 未归档 |
 | SSU1 分块接收与签名校验 | [接受版本 4，+13 次心跳](../tests/hardware/results/f407ve-firmware_check.json) | [接受版本 4，+12 次心跳](../tests/hardware/results/g474rc-firmware_check.json) | 未归档 |
+| 1 kHz 双应用模拟闭环 | [32 轮，64 次完成](../tests/hardware/results/f407ve-control_loop-cycles.json) | [32 轮，64 次完成](../tests/hardware/results/g474rc-control_loop-cycles.json) | 未归档 |
 | 后台验签时的 250 Hz 控制调度 | [256 次释放，0 次超期](../tests/hardware/results/f407ve-service_load-cycles.json) | [256 次释放，0 次超期](../tests/hardware/results/g474rc-service_load-cycles.json) | 未归档 |
 | 片内参考电压 | [3,360 次转换](../tests/hardware/results/f407ve-adc.json) | [3,200 次转换](../tests/hardware/results/g474rc-adc.json) | [3,200 次转换](../tests/hardware/results/h743zi-adc.json) |
 | 内部 PWM 和权限 | [+240 轮](../tests/hardware/results/f407ve-timer.json) | [+239 轮](../tests/hardware/results/g474rc-timer.json) | [+240 轮](../tests/hardware/results/h743zi-timer.json) |
@@ -27,7 +28,7 @@
 | 周期任务 SSJ1 | [64 次完成](../tests/hardware/results/f407ve-jobs-cycles.json) | [64 次完成](../tests/hardware/results/g474rc-jobs-cycles.json) | [64 次完成](../tests/hardware/results/h743zi-jobs-cycles.json) |
 | 收尾休眠检查 | [+480 轮](../tests/hardware/results/f407ve-boot-quiet.json) | [+477 轮](../tests/hardware/results/g474rc-boot-quiet.json) | [+478 轮](../tests/hardware/results/h743zi-boot-quiet.json) |
 
-[双线程实时响应](LATENCY.md)记录普通节拍间隔、睡眠到期唤醒和通知恢复的跨线程耗时。内核区间的原始周期和按标称频率换算的最大值见 [DWT 基准](PERFORMANCE_HARDWARE.md)。周期任务的指令路径、额外开销与实测值见[路径检查](JOB_PATHS.md)、[采样范围](JOB_TRACE.md)和[任务测量](JOB_MEASUREMENTS.md)。样本最大值不能证明 WCET。ADC 未连接标准源，TIM 只验证内部比较，DMA 使用内部测试模式。
+[1 kHz 闭环测量](CONTROL_LOOP.md)比较端口写入引起的再次分派。[双线程实时响应](LATENCY.md)记录普通节拍间隔、睡眠到期唤醒和通知恢复的跨线程耗时。内核区间的原始周期和按标称频率换算的最大值见 [DWT 基准](PERFORMANCE_HARDWARE.md)。周期任务的指令路径、额外开销与实测值见[路径检查](JOB_PATHS.md)、[采样范围](JOB_TRACE.md)和[任务测量](JOB_MEASUREMENTS.md)。样本最大值不能证明 WCET。ADC 未连接标准源，TIM 只验证内部比较，DMA 使用内部测试模式。
 
 ## 隔离与恢复
 
@@ -77,6 +78,7 @@ python tests/performance/endurance.py --check
 python tests/performance/hardware_report.py --check
 python tests/performance/job_report.py --check --records
 python tests/performance/jobs_hardware.py --check
+python tests/performance/control_loop_report.py --check
 python tests/performance/board_report.py --check
 ```
 

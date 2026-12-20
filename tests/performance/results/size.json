@@ -1486,12 +1486,12 @@
     }
   },
   "State": {
-    "flash": 8376,
-    "bin": 8400,
-    "elf_load": 8400,
+    "flash": 8316,
+    "bin": 8344,
+    "elf_load": 8340,
     "inside": 24,
-    "gaps": 0,
-    "padding": 24,
+    "gaps": 4,
+    "padding": 28,
     "ram": 8728,
     "msp": 4096,
     "thread_stacks": 4096,
@@ -1518,7 +1518,7 @@
       "work_queues": 0
     },
     "system_sha256": "35c252296679409d299b9f371d2d2e7b86cc62bd64f2567abf5c0d42b7dda187",
-    "elf_sha256": "785c729c4d7d8a6e106c7e9a30fa6737e15ff48fbc05d86c747efe31596a8b08",
+    "elf_sha256": "7e374b41252e74d6916ea053e8441ab217d9a940b4a1315a99a54a1fa12809e2",
     "input": {
       "hardware.toml": "version = 1\nmcu = \"STM32F407VGT6\"\npackage = \"LQFP100\"\nboard = \"Reference-HSI\"\ncpu_hz = 16000000\nflash_bytes = 1048576\nram_bytes = 131072\n",
       "peer.c": "#include \"ss_kernel.h\"\n\nvoid Peer_Run(void)\n{\n    for (;;)\n    {\n        (void)ss_kernel_time_sleep(10u);\n    }\n}\n",
@@ -1527,17 +1527,17 @@
     },
     "base": "TwoApps",
     "delta": {
-      "flash": 2468,
+      "flash": 2408,
       "ram": 112
     }
   },
   "Topic1": {
-    "flash": 8376,
-    "bin": 8400,
-    "elf_load": 8400,
+    "flash": 8316,
+    "bin": 8344,
+    "elf_load": 8340,
     "inside": 24,
-    "gaps": 0,
-    "padding": 24,
+    "gaps": 4,
+    "padding": 28,
     "ram": 8728,
     "msp": 4096,
     "thread_stacks": 4096,
@@ -1564,7 +1564,7 @@
       "work_queues": 0
     },
     "system_sha256": "087790b9f84b807b021e46f0656cf6fac2eb69b681b88d245a729c5f931d6033",
-    "elf_sha256": "4939387e2adeb5cb01a1f78215c3eb96b0b1f89009e00c430731d900bef08d0f",
+    "elf_sha256": "1e5224e902544ed697b14cf3abe60500ca3a021e49bc0e950b48808c0126c46d",
     "input": {
       "hardware.toml": "version = 1\nmcu = \"STM32F407VGT6\"\npackage = \"LQFP100\"\nboard = \"Reference-HSI\"\ncpu_hz = 16000000\nflash_bytes = 1048576\nram_bytes = 131072\n",
       "peer.c": "#include \"ss_kernel.h\"\n\nvoid Peer_Run(void)\n{\n    for (;;)\n    {\n        (void)ss_kernel_time_sleep(10u);\n    }\n}\n",
@@ -1578,12 +1578,12 @@
     }
   },
   "Topic2": {
-    "flash": 9012,
-    "bin": 9040,
-    "elf_load": 9036,
+    "flash": 9000,
+    "bin": 9024,
+    "elf_load": 9024,
     "inside": 24,
-    "gaps": 4,
-    "padding": 28,
+    "gaps": 0,
+    "padding": 24,
     "ram": 8952,
     "msp": 4096,
     "thread_stacks": 4096,
@@ -1610,7 +1610,7 @@
       "work_queues": 0
     },
     "system_sha256": "3eb80052e01e67acbece6d61e8057a35382fa1dd839c5f286cf9f5ff0e98a9bc",
-    "elf_sha256": "4b20bbd523485cc45e24b8223f420c9033c4b23e50661c2cf1ce5e0bdf863290",
+    "elf_sha256": "4ff5da4a1aef20a1706e86ff20db52782fc1034ba0a37de6755c858569eaf69e",
     "input": {
       "hardware.toml": "version = 1\nmcu = \"STM32F407VGT6\"\npackage = \"LQFP100\"\nboard = \"Reference-HSI\"\ncpu_hz = 16000000\nflash_bytes = 1048576\nram_bytes = 131072\n",
       "peer.c": "#include \"ss_kernel.h\"\n\nvoid Peer_Run(void)\n{\n    for (;;)\n    {\n        (void)ss_kernel_time_sleep(10u);\n    }\n}\n",
@@ -1619,7 +1619,7 @@
     },
     "base": "Topic1",
     "delta": {
-      "flash": 636,
+      "flash": 684,
       "ram": 224
     }
   },
@@ -1656,7 +1656,7 @@
       "work_queues": 0
     },
     "system_sha256": "e4d4591f0b355e63c26dd552f415f4289d1a7ef28f0c618eaa6d820918a71610",
-    "elf_sha256": "90392f4a8df72411f6420b91db315696316c35ad8759a49da56f0103d4b31b4a",
+    "elf_sha256": "540ec6dbcbf5047e444e71d400e5271cdfa0e9e0a30b4c415ddce8b0c3d341af",
     "input": {
       "hardware.toml": "version = 1\nmcu = \"STM32F407VGT6\"\npackage = \"LQFP100\"\nboard = \"Reference-HSI\"\ncpu_hz = 16000000\nflash_bytes = 1048576\nram_bytes = 131072\n",
       "peer.c": "#include \"ss_kernel.h\"\n\nvoid Peer_Run(void)\n{\n    for (;;)\n    {\n        (void)ss_kernel_time_sleep(10u);\n    }\n}\n",
@@ -1702,7 +1702,7 @@
       "work_queues": 0
     },
     "system_sha256": "450a72281065d095b4a507433353f9c4749cfd392f1a4aee3f5df311a62f1d9a",
-    "elf_sha256": "919d4335cf23e76ded7092611d19a536d8a690a7ad2808f0c721e949f1615867",
+    "elf_sha256": "fa312bde70ed93c3946546d37fec1c28683634b4c9f64e43dbb99612b22874f2",
     "input": {
       "hardware.toml": "version = 1\nmcu = \"STM32F407VGT6\"\npackage = \"LQFP100\"\nboard = \"Reference-HSI\"\ncpu_hz = 16000000\nflash_bytes = 1048576\nram_bytes = 131072\n",
       "sample.c": "#include \"ss_kernel.h\"\n#include \"ss_config.h\"\n\nvoid Sample_Run(void)\n{\n    for (;;)\n    {\n        (void)ss_kernel_time_sleep(10u);\n    }\n}\n",
@@ -1747,7 +1747,7 @@
       "work_queues": 0
     },
     "system_sha256": "ce59e961f88cba3d1d05eb0edb40a65de0c479f30c7ba9b923491741e508c2ca",
-    "elf_sha256": "1324140c1dc392db27d51647579704ba9ab0c6645ffde98cc0549d98b6a3c01e",
+    "elf_sha256": "5a4677a1d5330a015c7b27929102c305ae0fdd9a2c3c868bd705070dfec45ed1",
     "input": {
       "hardware.toml": "version = 1\nmcu = \"STM32F407VGT6\"\npackage = \"LQFP100\"\nboard = \"Reference-HSI\"\ncpu_hz = 16000000\nflash_bytes = 1048576\nram_bytes = 131072\n",
       "sample.c": "#include \"ss_kernel.h\"\n#include \"ss_config.h\"\n\nvoid Sample_Run(void)\n{\n    for (;;)\n    {\n        (void)ss_kernel_time_sleep(10u);\n    }\n}\n",

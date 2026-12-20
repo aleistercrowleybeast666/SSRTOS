@@ -5,6 +5,9 @@ use ss_app::Fabric;
 use ss_app::{Action, Hazards};
 use ss_app::{Life, Phase};
 
+#[cfg(ss_ports)]
+const PORT_WAIT_BASE: u16 = 0x400;
+
 #[cfg(ss_lifecycle)]
 pub(super) struct Memory {
     pub data: *mut u8,
@@ -84,16 +87,24 @@ impl Runtime {
         )
     }
     #[cfg(ss_ports)]
-    fn wake_ports(&mut self, mask: u32, why: Wake) -> Ss {
+    fn wake_ports(&mut self, mask: u32, why: Wake) -> Ss<bool> {
+        if mask == 0 {
+            return Ok(false);
+        }
+        // Each blocked thread has one wait key. A publication can deliver
+        // to many routes and several threads can wait on the same route.
+        let mut woke = false;
         for id in 0..THREAD_COUNT as u8 {
-            for i in 0..ROUTE_COUNT {
-                if mask & (1 << i) != 0 && self.core.thread(id)?.waiting_for(0x400 + i as u16) {
-                    self.core.wake(id, why)?;
-                    break;
-                }
+            let Some(key) = self.core.thread(id)?.waiting_key() else {
+                continue;
+            };
+            let route = usize::from(key.wrapping_sub(PORT_WAIT_BASE));
+            if route < ROUTE_COUNT && mask & (1u32 << route) != 0 {
+                self.core.wake(id, why)?;
+                woke = true;
             }
         }
-        Ok(())
+        Ok(woke)
     }
     #[cfg(ss_ports)]
     pub(super) fn port_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
@@ -114,8 +125,9 @@ impl Runtime {
                 write(ptr as usize, result.delivered);
                 write(ptr as usize + 4, result.failed);
                 write(ptr as usize + 8, result.first_error as u32);
-                self.wake_ports(result.delivered, Wake::Signalled)?;
-                if result.delivered != 0 {
+                // Deliveries to polling readers do not change readiness.
+                // Even a partial fanout can wake a higher-priority reader.
+                if self.wake_ports(result.delivered, Wake::Signalled)? {
                     schedule();
                 }
                 result.status()?;
@@ -142,7 +154,7 @@ impl Runtime {
             }
             42 => {
                 if !self.apps.ports.ready(app, port)? {
-                    let key = 0x400 + self.apps.ports.input(app, port)? as u16;
+                    let key = PORT_WAIT_BASE + self.apps.ports.input(app, port)? as u16;
                     self.core.wait(id as u8, key, b)?;
                     self.saved[id].pending = frame;
                     schedule();

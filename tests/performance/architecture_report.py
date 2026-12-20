@@ -150,7 +150,7 @@ def generate(base, checking):
         assert "SS." + name in axioms
     assert {v["cpu"] for v in model["targets"]} == CPUS
     lines = ["# 跨架构时间契约重放", "",
-             "这是参考条件的算术检查。按[示例工程](../examples/realtime)的 500 Hz 周期、最小静态栈和预算，"
+             "这是参考条件的算术检查。按[示例工程](../examples/realtime)的 500 Hz 系统节拍、80 ms 任务周期、最小静态栈和预算，"
              "分别代入[场景参数](../proof/targets.toml)。每个场景假设两种中断源。数值不能用来给处理器性能排名。"
              "相同行使用了相同的假设。每一行都没有证明实际硬件的成本。", "",
              f"一次 Lean 检查共 {data['theorems']} 条定理，含通用模型、工程及 {len(CPUS)} 组场景。"

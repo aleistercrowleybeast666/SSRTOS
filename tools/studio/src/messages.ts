@@ -985,8 +985,8 @@ export const en = {
   '这里显示当前表单的执行时间假设。验证器按假设检查时限，无法从程序自动推导 WCET。':
     'These execution times are assumptions from the form. Deadlines are checked under those assumptions. The verifier does not derive WCET from code.',
   '双任务样例 · 实测耗时': 'Two-task example · Measured times',
-  '独立的 500 Hz 样例，三板各测 32 轮。计时从首次分派至完成服务处理结束，包含采样开销，未包括此前的等待。实测最大值不能作为 WCET。':
-    'Separate 500 Hz example, 32 rounds per board. Timing runs from first dispatch through completion handling, including instrumentation and excluding earlier waits. Observed maxima cannot establish WCET.',
+  '独立样例采用 500 Hz 节拍，两个任务每 80 ms 各运行一次。三板各测 32 轮。计时从首次分派至完成服务处理结束，包含采样开销，未包括此前的等待。实测最大值不能作为 WCET。':
+    'This separate example uses a 500 Hz tick. Both tasks run every 80 ms. Each board ran 32 rounds. Timing runs from first dispatch through completion handling, including instrumentation and excluding earlier waits. Observed maxima cannot establish WCET.',
   '最大值 / µs': 'Maximum / µs',
   '首次 / 后续最大周期': 'Cycles, first / later max',
   '跨节拍 / 再分派': 'Crossed tick / redispatched',

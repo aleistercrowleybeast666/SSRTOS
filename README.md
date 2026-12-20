@@ -62,7 +62,7 @@ ss verify .\target\my_control --simulation
 | 目标 | 入口 |
 | --- | --- |
 | 开发 C 或 Rust 应用 | [应用开发](docs/APPLICATION_DEVELOPMENT.md) · [公共 API](docs/API.md) · [系统服务实测](docs/SERVICES.md) · [示例索引](examples/README.md) |
-| 选择应用内通信方式 | [事件链](docs/EVENTS.md) · [字节流和消息](examples/frames) · [块池交接](docs/BLOCKS.md) · [遥测与 FAT](examples/telemetry) · [SD 单块读取](docs/SD_READ.md) · [读卡上的 FAT 文件](examples/sd_fat) · [组合裁剪](docs/IPC_SIZE.md) · [35 组体积对照](tests/performance/results/size.md) |
+| 选择应用内通信方式 | [事件链](docs/EVENTS.md) · [字节流和消息](examples/frames) · [块池交接](docs/BLOCKS.md) · [遥测与 FAT](examples/telemetry) · [SD 单块读取](docs/SD_READ.md) · [读卡上的 FAT 文件](examples/sd_fat) · [组合裁剪](docs/IPC_SIZE.md) · [39 组体积对照](tests/performance/results/size.md) |
 | 配置外设或迁移新板 | [配置文件](docs/CONFIGURATION.md) · [驱动](docs/DRIVER_DEVELOPMENT.md) · [导入驱动包](docs/DRIVER_PACKAGES.md) · [移植](docs/PORTING.md) |
 | 检查权限和时限 | [Protected](docs/PROTECTED.md) · [响应实测](docs/LATENCY.md) · [后台服务与控制](docs/SERVICE_LOAD.md) · [实时性证明](docs/REALTIME.md) · [架构条件](docs/ARCHITECTURE_TIMING.md) · [架构轨迹](docs/SCHEDULER_TRACES.md) · [固件调度记录](docs/DISPATCH.md) · [验证说明](docs/VERIFICATION.md) |
 | 复现实验 | [线程和故障快照](docs/INSPECTION.md) · [台架脚本](tests/hardware/README.md) · [实板性能](docs/PERFORMANCE_HARDWARE.md) · [仿真路径](docs/QEMU_METRICS.md) · [已知问题](docs/KNOWN_ISSUES.md) |

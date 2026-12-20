@@ -19,6 +19,7 @@ LOADS = {"boot": "启动与休眠", "core": "浮点抢占、同步与 IPC", "rea
          "services": "Shell、工作队列、日志、追踪、参数、文件、看门狗恢复",
          "telemetry": "IPv4/UDP 内存回环与 FAT16 内存盘",
          "firmware_check": "SSU1 分块接收与签名校验",
+         "control_loop-cycles": "1 kHz 双应用模拟闭环",
          "service_load-cycles": "后台验签时的 250 Hz 控制调度",
          "adc": "片内参考电压", "timer": "内部 PWM 和权限", "dma-live": "DMA 超时后完成",
          "partition-cycles": "时间分区 SSP1", "observer-inspect": "运行快照 SSD1",
@@ -58,6 +59,8 @@ def value(case, data):
     if case == "observer-inspect":
         view = data["inspection"]
         return f'{len(view["threads"])} 线程，{len(view["faults"])} 条记录'
+    if case == "control_loop-cycles":
+        return f'{data["frames"]} 轮，{data["count"]} 次完成'
     if case == "service_load-cycles":
         return f'{data["response"]["releases"]} 次释放，{data["deadline_events"]} 次超期'
     if case == "partition-cycles":
@@ -90,7 +93,7 @@ def table(cases, preview):
     for case, label in cases.items():
         entries = [label]
         for board in BOARDS:
-            data = read(board, case, preview or (case in ("access", "services", "telemetry", "firmware_check", "service_load-cycles") and board == "h743zi"))
+            data = read(board, case, preview or (case in ("access", "services", "telemetry", "firmware_check", "service_load-cycles", "control_loop-cycles") and board == "h743zi"))
             if data is None:
                 entries.append("未归档")
             else:
@@ -163,7 +166,7 @@ def report(preview=False):
 
 {table(LOADS, preview)}
 
-[双线程实时响应](LATENCY.md)记录普通节拍间隔、睡眠到期唤醒和通知恢复的跨线程耗时。内核区间的原始周期和按标称频率换算的最大值见 [DWT 基准](PERFORMANCE_HARDWARE.md)。周期任务的指令路径、额外开销与实测值见[路径检查](JOB_PATHS.md)、[采样范围](JOB_TRACE.md)和[任务测量](JOB_MEASUREMENTS.md)。样本最大值不能证明 WCET。ADC 未连接标准源，TIM 只验证内部比较，DMA 使用内部测试模式。
+[1 kHz 闭环测量](CONTROL_LOOP.md)比较端口写入引起的再次分派。[双线程实时响应](LATENCY.md)记录普通节拍间隔、睡眠到期唤醒和通知恢复的跨线程耗时。内核区间的原始周期和按标称频率换算的最大值见 [DWT 基准](PERFORMANCE_HARDWARE.md)。周期任务的指令路径、额外开销与实测值见[路径检查](JOB_PATHS.md)、[采样范围](JOB_TRACE.md)和[任务测量](JOB_MEASUREMENTS.md)。样本最大值不能证明 WCET。ADC 未连接标准源，TIM 只验证内部比较，DMA 使用内部测试模式。
 
 ## 隔离与恢复
 
@@ -198,6 +201,7 @@ python tests/performance/endurance.py --check
 python tests/performance/hardware_report.py --check
 python tests/performance/job_report.py --check --records
 python tests/performance/jobs_hardware.py --check
+python tests/performance/control_loop_report.py --check
 python tests/performance/board_report.py --check
 ```
 
