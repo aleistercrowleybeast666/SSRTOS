@@ -20,6 +20,19 @@ def main():
     records = replay.review()
     replay.check_supplements(records, replay.CHECKPOINTS)
     total = 0
+    original = replay.read(replay.CHECKPOINTS / "D15.json")
+    for change in (
+        lambda a: a["acquisition_issues"].pop(),
+        lambda a: a["acquisition_issues"][0].update(result="PASS"),
+        lambda a: a["acquisition_issues"][1].update(rejected_header=[0]*8),
+        lambda a: a["retry_capture"].update(elf="0"*64),
+        lambda a: a["retry_capture"]["samples"][0].pop(),
+        lambda a: a["runs"]["f407ve-lifecycle"]["observation"]["events"][0].update(tick=0),
+    ):
+        altered = deepcopy(original)
+        change(altered)
+        reject(replay.check_retry, altered)
+        total += 1
 
     def test(label, name, *edits):
         nonlocal total

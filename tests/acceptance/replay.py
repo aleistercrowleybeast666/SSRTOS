@@ -247,6 +247,32 @@ def verify(label, key, record):
         rollover.replay(w)
 
 
+def check_retry(data):
+    """D15 kept the unsuccessful reads as well as the successful RAM packets."""
+    name = "f407ve-lifecycle"
+    row = data["runs"][name]
+    recheck = data["retry_capture"]
+    issues = data["acquisition_issues"]
+    observed = row["observation"]
+    require(recheck["elf"] == row["program"]["elf"] and recheck["matched_elf"] is True,
+            "wrong retry firmware")
+    require(len(issues) == 3 and all(i["case"] == name and i["elf"] == recheck["elf"]
+            and i["result"] == "UNKNOWN" and i["attempt"] == n and i["halt_check"] is (n != 2)
+            for n, i in enumerate(issues, 1)), "wrong failed retry scope")
+    require([i["reason"] for i in issues] == ["no coherent lifecycle snapshot",
+            "unexpected lifecycle header", "no coherent lifecycle snapshot"], "missing failed read")
+    require(issues[1]["rejected_header"][:4] == [134218193]*4, "lost rejected header")
+    raw = recheck["samples"]
+    require(len(raw) == 2 and all(len(g) == 2 for g in raw)
+            and sha256(json.dumps(raw, separators=(",", ":")).encode()).hexdigest() == recheck["raw_hash"],
+            "incomplete retry readback")
+    snapshots, event = guard.lifecycle_snapshots(raw)
+    require(observed["halted_for_snapshots"] is True and snapshots == observed["snapshots"],
+            "retry snapshots mismatch")
+    fields = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status", "address", "exception_return")
+    require([observed["events"][0][f] for f in fields] == list(event), "retry fault mismatch")
+
+
 def review(directory=CHECKPOINTS):
     """Re-evaluate archived observations. A recorded FAIL stays FAIL."""
     result = {}
@@ -256,6 +282,8 @@ def review(directory=CHECKPOINTS):
             continue
         data = read(file)
         require(data.get("runs"), "empty checkpoint " + label)
+        if label == "D15":
+            check_retry(data)
         for key, record in data["runs"].items():
             revision = record.get("revision", data.get("revision", ""))
             require(revision in STAGES or re.fullmatch(r"[0-9a-f]{7,40}(\+probe)?", revision),
