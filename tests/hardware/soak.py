@@ -19,7 +19,7 @@ BENCH = ROOT / "target/bench"
 
 
 def take(name, label, serial, confirm, seconds):
-    if (not re.fullmatch(r"(?:f407ve|g474rc|h743zi)-(?:core|soak|dma)", name)
+    if (not re.fullmatch(r"(?:f407ve|g474rc|h743zi)-(?:core|soak|endurance|dma)", name)
             or not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", label)):
         raise ValueError("unsupported soak case or label")
     path = RESULTS / f"{name}-{label}.json"

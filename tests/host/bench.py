@@ -32,14 +32,16 @@ def rejects(fn):
 def check_acceptance(folder):
     options = dict(board="f407ve", cases=["realtime"], seconds=1.0, execute=True,
                    confirm="STM32F407VET6@SWD-HSI", probe="FAKE_DAP",
-                   protected_dev=False, observe_only=False)
+                   protected_dev=False, observe_only=False, halt_check=False)
     def check(**override):
         accept.validate_options(SimpleNamespace(**(options | override)))
     check()
     check(execute=False, confirm=None, probe=None)
+    check(cases=["endurance"], execute=False)
     check(cases=["memory"], protected_dev=True)
     for bad in (dict(board="g474rc"), dict(confirm=""), dict(probe=None),
                 dict(probe="in valid"), dict(seconds=0), dict(seconds=float("nan")),
+                dict(cases=["endurance"], halt_check=True), dict(cases=["endurance", "timer"]),
                 dict(cases=["device"]), dict(cases=["realtime"] * 2),
                 dict(cases=["frames", "events"], observe_only=True)):
         rejects(lambda: check(**bad))
@@ -59,7 +61,13 @@ def check_acceptance(folder):
     for bad in (dict(elf="abc0"), dict(test="bench_frames"), dict(cfsr=1), dict(result="PARTIAL"),
                 dict(matched_elf=False), dict(delta={}), dict(delta={"ticks": 0}), dict(delta={"rounds": 0xffffffff})):
         rejects(lambda: accept.validate_observation("realtime", "g474rc", data | bad, "abc"))
-    print("PASS 42 pin-free fixture comparisons and 19 selection, identity and result controls")
+    live = dict(data, test="bench_core", halted_before_sampling=False,
+                halted_for_snapshots=False, coherent_samples=[2, 4])
+    accept.validate_observation("endurance", "h743zi", live, "abc")
+    for changed in (dict(test="bench_jobs"), dict(halted_before_sampling=True),
+                    dict(halted_for_snapshots=True), dict(coherent_samples=[2, 1])):
+        rejects(lambda: accept.validate_observation("endurance", "h743zi", live | changed, "abc"))
+    print("PASS 45 pin-free fixture comparisons and 25 selection, identity and result controls")
 
 
 def check_ranges():

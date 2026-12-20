@@ -14,9 +14,10 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
-def records(board):
+def records(board, campaign="soak"):
+    require(board in BOARDS and campaign in ("soak", "endurance"), "invalid observation series")
     directory = HARDWARE / "results"
-    paths = [directory / f"{board}-soak.json", *directory.glob(f"{board}-soak-*.json")]
+    paths = [directory / f"{board}-{campaign}.json", *directory.glob(f"{board}-{campaign}-*.json")]
     return sorted([(p.name, json.loads(p.read_bytes())) for p in paths],
                   key=lambda r: r[1]["observation"]["observed_utc"])
 
@@ -41,12 +42,16 @@ def digest(payload):
     return hashlib.sha256(data).hexdigest()
 
 
-def validate(board, entries, discontinuities=None):
+def validate(board, entries, discontinuities=None, *, campaign="soak"):
     """Strict by default. A recorded counter regression ends, never extends, a run."""
     remaining = dict(discontinuities or {})
     model, mhz = BOARDS[board]
     n = 3 if board == "h743zi" else 4
-    require(len(entries) >= 2 and entries[0][0] == f"{board}-soak.json", "missing initial observation")
+    require(campaign in ("soak", "endurance") and (campaign == "soak" or not discontinuities),
+            "invalid series or exception")
+    require(len(entries) >= 2 and entries[0][0] == f"{board}-{campaign}.json", "missing initial observation")
+    require(all(re.fullmatch(f"{board}-{campaign}-[a-z][a-z0-9_-]{{0,30}}[.]json", name)
+                for name, _ in entries[1:]), "unexpected sample filename")
     first = entries[0][1]
     image = first["program"]
     ident = ("model", "board", "elf", "idcode", "cpuid", "flash_kib_observed")

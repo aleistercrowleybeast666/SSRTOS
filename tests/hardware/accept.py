@@ -24,7 +24,7 @@ import swd
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "target/bench"
 BOARDS = ("f407ve", "g474rc", "h743zi")
-ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot")
+ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance")
 CASES = (*ORDINARY, *prepare.GUARD)
 ACTIONS = {"jobs": "cycles", "partition": "cycles", "observer": "inspect"}
 
@@ -40,6 +40,10 @@ def tool(name):
 
 def read_json(path):
     return json.loads(path.read_bytes())
+
+
+def workload(case):
+    return "bench_core" if case == "endurance" else "bench_" + case
 
 
 def fixture(board, case, directory):
@@ -58,7 +62,7 @@ def fixture(board, case, directory):
     require(not hw.get("pins") and not any(d.get("pins") for d in hw.get("devices", [])),
             "fixture routes output pins")
     require(hw["mcu"] == prepare.BOARDS[board][0] and hw["board"] == "SWD-HSI", "board changed")
-    require(syscfg["name"] == "bench_" + case and
+    require(syscfg["name"] == workload(case) and
             syscfg["mode"] == ("Protected" if case in prepare.GUARD else "Standard"), "wrong workload")
     return project
 
@@ -79,6 +83,11 @@ def validate_options(args):
     require(len(args.cases) == len(set(args.cases)), "duplicate fixture")
     require(0.25 <= args.seconds <= 120, "invalid sampling duration")
     require(not args.observe_only or len(args.cases) == 1, "retry exactly one observation")
+    if "endurance" in args.cases:
+        require(len(args.cases) == 1 and not args.halt_check, "dedicated non-halting run required")
+        if args.execute:
+            path = ROOT / "tests/hardware/results" / f"{args.board}-endurance.json"
+            require(not path.exists(), "previous run already recorded")
     if args.execute:
         require(args.confirm == prepare.BOARDS[args.board][0] + "@SWD-HSI", "confirm MCU@SWD-HSI")
         swd.interface(args.probe or "")
@@ -105,7 +114,11 @@ def invoke(command, name, role, serial):
 
 def validate_observation(case, board, data, digest):
     require(data["result"] == "PASS" and data["matched_elf"] and data["elf"] == digest
-            and data["cfsr"] == 0 and data["test"] == "bench_" + case, "unexpected result")
+            and data["cfsr"] == 0 and data["test"] == workload(case), "unexpected result")
+    if case == "endurance":
+        require(not data["halted_before_sampling"] and not data["halted_for_snapshots"]
+                and len(data["coherent_samples"]) == 2 and min(data["coherent_samples"]) >= 2,
+                "halted or incomplete endurance observation")
     if case == "jobs":
         job_trace.replay(data, prepare.BOARDS[board][2] * 1_000_000)
     elif case == "partition":
