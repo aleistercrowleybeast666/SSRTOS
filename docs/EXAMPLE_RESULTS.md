@@ -1,61 +1,60 @@
-# 示例构建与仿真清单
+# 示例构建与仿真历史记录
 
-[模板入口](../examples/README.md)共 43 个工程，已核对 42 份目标镜像和 40 份仿真镜像。后者有 29 个带 `[self_test]` 的结束条件。[历史矩阵](../tests/performance/results/examples.json)保留原始 ELF 与 BIN 摘要。软件保证轮只重建下表标明的 6 个工程，[新记录](../tests/assurance/results/examples.json)共 12 份镜像。其他记录只说明当时构建，不能视为新源码的测试结果。
+[当前模板入口](../examples/README.md)给出使用说明与现行命令。下表固定在两次历史归档，不随新模板或当前配置变化。当前版本的构建、仿真、硬件状态须单独核查。
 
-驱动包现在要求 MPU、设备权限和分离链接。旧版平坦示例的资源占用不能用于估计新版。各示例包含应用资源，不能相加或用作内核上限。
+- `c29f7e7` 提交的[历史矩阵](../tests/performance/results/examples.json)包含 43 个工程和 82 份记录。`9dd7a50` 提交的[更新子集](../tests/assurance/results/examples.json)只替换下表标注的 6 个工程，共 12 份记录。提交号定位归档，不能据此断言构建时源码版本。
+- 合并后包含 42 份目标镜像和 40 份仿真镜像。Flash 按目标镜像实际编程字节计，RAM 包含预留区。各数字包含当时的应用开销。`amp` 只有双核仿真，三个实物模板没有仿真镜像。
+- 仿真列按当时配置标明 29 个自检的预期异常数。记录保存镜像摘要、目标和尺寸，无法离线重放当时的运行轨迹。
+- 旧版 Protected 开发镜像使用 `--protected-dev` 和 `PROTECTED_DEV_UNVERIFIED`。该标记仅用于解读历史记录。当前由 `system.toml` 选择运行模式，使用 `ss build` 与 `ss verify`，制品复核和[台架记录](TEST_REPORT.md)分别报告。
 
-- 两列字节数只列目标镜像，含应用和启动代码。Flash 按实际编程字节计，RAM 包含预留区。`amp` 只有双核仿真。
-- 自检要求固件返回零且异常次数符合预期。启动仅检查程序开始执行和节拍推进。平台仿真按各实验端口的结束条件执行。需实物的三项检查了仿真拒绝码 `SS512`。
-- Protected 开发镜像使用 `--protected-dev`，全部标记 `PROTECTED_DEV_UNVERIFIED`。本表没有硬件验收或正式验证结论。[台架记录](TEST_REPORT.md)使用实板配置，芯片、引脚和测量代码可能与模板不同。
-
-|示例|证据|模式|模板目标|Flash B|RAM B|仿真|
+|示例|归档提交|历史模式|当时目标|Flash B|RAM B|仿真条件|
 |---|---|---|---|---:|---:|---|
-|[amp](../examples/amp)|历史|Standard 实验|QEMU_RV32_VIRT|—|—|平台仿真|
-|[benchmark](../examples/benchmark/README.md)|历史|Standard|STM32F407VGT6|24,513|61,048|自检 · 0 异常|
-|[blocks](../examples/blocks/README.md)|历史|Standard|STM32F407VET6|21,637|25,456|自检 · 0 异常|
-|[bus](../examples/bus)|历史|Standard|STM32F407VGT6|9,440|10,520|自检 · 0 异常|
-|[c_app](../examples/c_app)|历史|Standard|STM32F407VGT6|6,620|6,584|自检 · 0 异常|
-|[components](../examples/components)|历史|Standard|STM32F407VGT6|8,624|7,192|自检 · 0 异常|
-|[comprehensive](../examples/comprehensive/README.md)|历史|Standard|STM32F407VGT6|34,529|78,208|自检 · 1 异常|
-|[control_loop](../examples/control_loop/README.md)|历史|Standard|STM32F407VET6|17,349|25,720|自检 · 0 异常|
-|[driver](../examples/driver)|本轮重建|Standard|STM32F407VGT6|12,709|25,384|启动|
-|[dynamic](../examples/dynamic)|本轮重建|Standard|STM32F407VGT6|12,448|8,344|自检 · 0 异常|
-|[esp32c3](../examples/esp32c3)|历史|Standard 实验|ESP32C3|11,584|32,944|平台仿真|
-|[esp32s3](../examples/esp32s3)|历史|Standard 实验|ESP32S3|22,176|77,120|平台仿真|
-|[events](../examples/events/README.md)|历史|Standard|STM32F407VET6|10,676|9,264|自检 · 0 异常|
-|[f103](../examples/f103)|历史|Standard|STM32F103C8T6|2,252|2,704|启动|
-|[f103_adc](../examples/f103_adc/README.md)|历史|Standard|STM32F103C8T6|3,264|5,568|需实物|
-|[firmware_check](../examples/firmware_check/README.md)|历史|Standard|STM32F407VET6|71,485|49,936|自检 · 0 异常|
-|[frames](../examples/frames/README.md)|历史|Standard|STM32F407VET6|13,756|8,760|自检 · 0 异常|
-|[g474](../examples/g474)|历史|Standard|STM32G474RET6|2,476|5,264|启动|
-|[h743](../examples/h743)|历史|Standard|STM32H743ZIT6|3,152|5,264|启动|
-|[incremental](../examples/incremental/README.md)|历史|Protected 开发|STM32F407VGT6|58,633|66,720|启动|
-|[ipc](../examples/ipc)|本轮重建|Standard|STM32F407VGT6|9,900|7,664|自检 · 0 异常|
-|[m0](../examples/m0)|历史|Standard|QEMU_NRF51|3,632|6,584|自检 · 0 异常|
-|[m0plus](../examples/m0plus)|历史|Standard|ARM_M0PLUS_REF|5,572|6,608|自检 · 0 异常|
-|[m33](../examples/m33)|历史|Standard|QEMU_AN505|4,236|6,584|自检 · 0 异常|
-|[minimal](../examples/minimal)|历史|Standard|STM32F407VGT6|2,484|2,704|启动|
-|[minimal_led](../examples/minimal_led)|历史|Standard|STM32F407VGT6|3,308|5,288|启动|
-|[mixed](../examples/mixed)|历史|Standard|STM32F407VGT6|5,804|6,536|自检 · 0 异常|
-|[observer](../examples/observer/README.md)|历史|Standard|STM32F407VET6|16,625|38,816|自检 · 0 异常|
-|[partition](../examples/partition/README.md)|历史|Standard|STM32F407VET6|14,709|62,544|自检 · 0 异常|
-|[protected_access](../examples/protected_access/README.md)|历史|Protected 开发|STM32F407VGT6|58,789|66,856|自检 · 1 异常|
-|[protected_device](../examples/protected_device)|历史|Protected 开发|STM32F407VGT6|78,061|66,744|自检 · 1 异常|
-|[protected_memory](../examples/protected_memory)|历史|Protected 开发|STM32F407VGT6|61,617|116,224|自检 · 4 异常|
-|[protected_recovery](../examples/protected_recovery)|历史|Protected 开发|STM32F407VGT6|69,645|66,792|自检 · 3 异常|
-|[protected_timing](../examples/protected_timing)|历史|Protected 开发|STM32F407VGT6|58,725|99,856|自检 · 0 异常|
-|[realtime](../examples/realtime)|历史|Standard|STM32F407VET6|13,481|25,536|自检 · 0 异常|
-|[rust_app](../examples/rust_app)|历史|Standard|STM32F407VGT6|5,960|6,536|自检 · 0 异常|
-|[rust_console](../examples/rust_console/README.md)|历史|Standard|STM32F407VGT6|34,265|43,472|自检 · 0 异常|
-|[rust_dynamic](../examples/rust_dynamic/README.md)|本轮重建|Standard|STM32F407VGT6|14,072|11,160|自检 · 0 异常|
-|[sd_fat](../examples/sd_fat/README.md)|历史|Standard|STM32H743ZIT6|54,549|50,720|需实物|
-|[sd_read](../examples/sd_read/README.md)|历史|Standard|STM32F407VET6|16,429|21,872|需实物|
-|[services](../examples/services/README.md)|历史|Standard|STM32F407VET6|31,697|43,448|自检 · 0 异常|
-|[shell](../examples/shell)|本轮重建|Standard|STM32F407VGT6|30,257|43,472|启动|
-|[telemetry](../examples/telemetry/README.md)|本轮重建|Standard|STM32F407VGT6|62,549|49,936|自检 · 0 异常|
+|amp|c29f7e7|Standard 实验|QEMU_RV32_VIRT|—|—|平台仿真|
+|benchmark|c29f7e7|Standard|STM32F407VGT6|24,513|61,048|预期 · 0 异常|
+|blocks|c29f7e7|Standard|STM32F407VET6|21,637|25,456|预期 · 0 异常|
+|bus|c29f7e7|Standard|STM32F407VGT6|9,440|10,520|预期 · 0 异常|
+|c_app|c29f7e7|Standard|STM32F407VGT6|6,620|6,584|预期 · 0 异常|
+|components|c29f7e7|Standard|STM32F407VGT6|8,624|7,192|预期 · 0 异常|
+|comprehensive|c29f7e7|Standard|STM32F407VGT6|34,529|78,208|预期 · 1 异常|
+|control_loop|c29f7e7|Standard|STM32F407VET6|17,349|25,720|预期 · 0 异常|
+|driver|9dd7a50|Standard|STM32F407VGT6|12,709|25,384|启动|
+|dynamic|9dd7a50|Standard|STM32F407VGT6|12,448|8,344|预期 · 0 异常|
+|esp32c3|c29f7e7|Standard 实验|ESP32C3|11,584|32,944|平台仿真|
+|esp32s3|c29f7e7|Standard 实验|ESP32S3|22,176|77,120|平台仿真|
+|events|c29f7e7|Standard|STM32F407VET6|10,676|9,264|预期 · 0 异常|
+|f103|c29f7e7|Standard|STM32F103C8T6|2,252|2,704|启动|
+|f103_adc|c29f7e7|Standard|STM32F103C8T6|3,264|5,568|需实物|
+|firmware_check|c29f7e7|Standard|STM32F407VET6|71,485|49,936|预期 · 0 异常|
+|frames|c29f7e7|Standard|STM32F407VET6|13,756|8,760|预期 · 0 异常|
+|g474|c29f7e7|Standard|STM32G474RET6|2,476|5,264|启动|
+|h743|c29f7e7|Standard|STM32H743ZIT6|3,152|5,264|启动|
+|incremental|c29f7e7|Protected 开发|STM32F407VGT6|58,633|66,720|启动|
+|ipc|9dd7a50|Standard|STM32F407VGT6|9,900|7,664|预期 · 0 异常|
+|m0|c29f7e7|Standard|QEMU_NRF51|3,632|6,584|预期 · 0 异常|
+|m0plus|c29f7e7|Standard|ARM_M0PLUS_REF|5,572|6,608|预期 · 0 异常|
+|m33|c29f7e7|Standard|QEMU_AN505|4,236|6,584|预期 · 0 异常|
+|minimal|c29f7e7|Standard|STM32F407VGT6|2,484|2,704|启动|
+|minimal_led|c29f7e7|Standard|STM32F407VGT6|3,308|5,288|启动|
+|mixed|c29f7e7|Standard|STM32F407VGT6|5,804|6,536|预期 · 0 异常|
+|observer|c29f7e7|Standard|STM32F407VET6|16,625|38,816|预期 · 0 异常|
+|partition|c29f7e7|Standard|STM32F407VET6|14,709|62,544|预期 · 0 异常|
+|protected_access|c29f7e7|Protected 开发|STM32F407VGT6|58,789|66,856|预期 · 1 异常|
+|protected_device|c29f7e7|Protected 开发|STM32F407VGT6|78,061|66,744|预期 · 1 异常|
+|protected_memory|c29f7e7|Protected 开发|STM32F407VGT6|61,617|116,224|预期 · 4 异常|
+|protected_recovery|c29f7e7|Protected 开发|STM32F407VGT6|69,645|66,792|预期 · 3 异常|
+|protected_timing|c29f7e7|Protected 开发|STM32F407VGT6|58,725|99,856|预期 · 0 异常|
+|realtime|c29f7e7|Standard|STM32F407VET6|13,481|25,536|预期 · 0 异常|
+|rust_app|c29f7e7|Standard|STM32F407VGT6|5,960|6,536|预期 · 0 异常|
+|rust_console|c29f7e7|Standard|STM32F407VGT6|34,265|43,472|预期 · 0 异常|
+|rust_dynamic|9dd7a50|Standard|STM32F407VGT6|14,072|11,160|预期 · 0 异常|
+|sd_fat|c29f7e7|Standard|STM32H743ZIT6|54,549|50,720|需实物|
+|sd_read|c29f7e7|Standard|STM32F407VET6|16,429|21,872|需实物|
+|services|c29f7e7|Standard|STM32F407VET6|31,697|43,448|预期 · 0 异常|
+|shell|9dd7a50|Standard|STM32F407VGT6|30,257|43,472|启动|
+|telemetry|9dd7a50|Standard|STM32F407VGT6|62,549|49,936|预期 · 0 异常|
 
 ## 复核
 
-在工程根目录执行 `python tests/performance/example_report.py --check` 即可离线比对清单、示例配置和索引。附加 `--current-local` 核对本轮子集的本地制品。附加 `--local` 要求分别保留表中两批构建的全部 `.ss` 目录，逐一重算 ELF、BIN 摘要，核对报告和自检结果。不同工具链或目录构建的摘要可能不同。
+执行 `python tests/performance/example_report.py --check` 离线核对两批固定 JSON 的 SHA-256、记录结构与此表，同时单独检查当前模板索引、模式和目标。无需 Git、工具链或旧制品。仅在保存有旧版 `.ss` 目录时使用 `--subset-local` 比对第二批制品，或使用 `--local` 比对表中两批制品。不同工具链或目录构建的摘要可能不同。
 
 重新构建全部示例可运行 `python tests/host/all_examples.py`，默认结果另存至 `target/acceptance/examples.json`。该操作需要各目标工具链且会重建示例的 `.ss` 目录。快速检查可只指定 `minimal control_loop services`。

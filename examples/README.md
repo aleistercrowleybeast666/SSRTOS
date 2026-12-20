@@ -1,6 +1,6 @@
 # SSRTOS 示例工程
 
-从[构建与仿真清单](../docs/EXAMPLE_RESULTS.md)可按模板查阅目标芯片、Flash、RAM 和仿真范围。每个子目录都是独立工程。先在仓库根目录执行 `. .\scripts\env.ps1` 和 `cargo build --locked -p ss-cli`。`ss catalog` 输出供 Studio 与 VS Code 共用的模板列表。下列示例没有输出实际电机控制信号。
+下表列出当前模板的入口和验收目标。[历史清单](../docs/EXAMPLE_RESULTS.md)保留旧版本的容量和仿真记录，未覆盖 `protected_records`、`stepped_io`。每个子目录都是独立工程。在根目录执行 `. .\scripts\env.ps1`。源码用户还需执行 `cargo build --locked -p ss-cli`，Windows 工程包自带 `dist/ss.exe`。`ss catalog` 输出供 Studio 与 VS Code 共用的模板列表。下列示例没有输出实际电机控制信号。
 
 ```powershell
 ss new "D:\Projects\Learning SSRTOS\FirstPipeline" ipc
@@ -54,11 +54,11 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | [sd_read](sd_read/README.md) | card.c | F407VE 读取 SD 卡第零扇区，需实卡 |
 | [sd_fat](sd_fat/README.md) | reader.rs | H743 的 Rust 应用只读打开 FAT 文件 STATUS.TXT，需实卡 |
 
-## Protected 开发工程
+## Protected 工程
 
 以下工程由 system.toml 选择 Protected。内存、设备、恢复和时限四个模板仅在仿真分支注入测试故障。独立硬件注入使用台架专用源码。
 
-**上板前注意**　`protected_access` 的目标镜像也会主动触发一次 UsageFault，以检查所属应用停止后其他应用是否继续运行。仅在隔离台架上使用。
+**上板前注意**　`protected_access` 和 `protected_records` 的目标镜像也会主动触发一次 UsageFault，以检查所属应用停止后其他应用是否继续运行。仅在隔离台架上使用。
 
 ```powershell
 ss new D:\Projects\Isolation protected_memory
@@ -72,6 +72,7 @@ ss verify D:\Projects\Isolation --simulation
 | --- | ---: | --- |
 | [incremental](incremental) | — | 变更源应用头文件，比较依赖闭包、独立镜像和全局检查。内置仿真只检查启动 |
 | [protected_access](protected_access/README.md) | 1 | 检查通信拒绝和审计，触发故障后继续核对发布者与监督者进度 |
+| [protected_records](protected_records/README.md) | 1 | 通过队列和共享最新值传递 64 字节 C/Rust 数据，检查回送、故障隔离和后续帧 |
 | [protected_memory](protected_memory) | 4 | 读取内核和其他分区、Rust 边界检查进入 panic、递归小栈帧触碰保护区，逐项核对异常并检查两帧心跳 |
 | [protected_device](protected_device) | 1 | 拒绝未授权 SVC 与越权端点，拒绝直接读 TIM2_CNT，授权的 API 继续工作 |
 | [protected_recovery](protected_recovery) | 3 | 持锁故障、私有队列清理、data/bss 重装、输出失效、停止重启风暴和两帧独立心跳 |
@@ -97,6 +98,10 @@ ss verify D:\Projects\Isolation --simulation
 
 [benchmark](benchmark/README.md) 的 14 个测量区间覆盖调度、IPC、MPU、预算和重启。输出含样本量、最小值、中位数、P95、最大值及区间中的额外中断次数。
 
+## 社区驱动
+
+[TMP102](../community/tmp102/README.md) 演示如何在应用侧接入社区驱动和检查设备授权。它单独放在 `community/`，不列入 `ss catalog` 的官方模板。主机协议测试与实际 I²C 硬件能力须分别验收。
+
 ## 检查全部模板
 
-`python tests/host/all_examples.py` 在各工程的 .ss 目录重建目标固件并运行 QEMU，再用 CLI 复核映像与证据。双核 virt 只有仿真，Protected 仅使用开发模式。需要 ARM、RISC-V、Xtensa 和 Lean 环境。一般测试不会访问探针。指定模板名可以缩小范围，例如 `python tests/host/all_examples.py minimal ipc realtime`。默认结果位于 target/acceptance/examples.json。带自检的模型核对返回码和预期异常，其他工程的仿真可能仅覆盖首次分派和时钟。外设实物和串口回环须另行验证。
+`python tests/host/all_examples.py` 在各工程的 .ss 目录重建目标固件并运行 QEMU，再用 CLI 复核映像与证据。双核 virt 只有仿真。两种模式使用相同的构建和复核命令，`system.toml` 选择模式。Protected 的制品复核通过仅表示该范围符合要求。Windows 包用户可先设置 `$env:SSRTOS_CLI=(Resolve-Path .\dist\ss.exe).Path`。需要 ARM、RISC-V、Xtensa 和 Lean 环境。一般测试不会访问探针。指定模板名可以缩小范围，例如 `python tests/host/all_examples.py minimal ipc realtime`。默认结果位于 target/acceptance/examples.json。带自检的模型核对返回码和预期异常，其他工程的仿真可能仅覆盖首次分派和时钟。外设实物和串口回环须另行验证。
