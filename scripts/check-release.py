@@ -65,7 +65,8 @@ def smoke(archive, desktop, extension):
                        and linked["elf_sha256"] == checked["elf_sha256"] and not checked["hardware_verified"]
                        and checked["simulation"] == simulation, f"{name} {action} independent verification")
                 if simulation:
-                    ensure("RESULT 0 FAULTS 0" in output["simulation"], "simulation result")
+                    terminal = "TICKS 3" if name == "minimal" else "RESULT 0 FAULTS 0"
+                    ensure(output["simulation"].splitlines()[-1] == terminal, f"{name} expected {terminal}")
                 print("PASS", name, action, checked["elf_sha256"][:16], flush=True)
             plan = cli("identify", folder, "--adapter", "cmsis-dap")
             ensure(plan["dry_run"] and not plan["writes"], "unexpected hardware operation")

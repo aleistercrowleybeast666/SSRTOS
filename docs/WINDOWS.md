@@ -49,4 +49,6 @@ python scripts/release.py --check
 python scripts/check-release.py --desktop --vscode
 ```
 
-第一条复核压缩包和逐文件摘要，第二条在全新临时目录执行工具。只对自己构建或可确认来源的工程包运行这些程序。
+第一条复核压缩包和逐文件摘要，第二条在含中文及空格的临时目录执行工具。Minimal 要求成功启动、进入线程并观察三个节拍。Telemetry 要求固件自检返回零且故障数为零。
+
+Windows 上 GDB 偶尔用系统代码页输出重新加载符号时的路径。CLI 保留原始 `debugger.log`，只按 ASCII 解析自有的断点记录，并核对入口地址、故障计数和终止记录。只对自己构建或可确认来源的工程包运行这些程序。

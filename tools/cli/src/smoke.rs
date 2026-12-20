@@ -18,6 +18,65 @@ impl Drop for Machine {
         let _ = self.0.wait();
     }
 }
+// GDB may write paths and other diagnostics in the local Windows code page.
+// Match only records from our numeric printf commands. Keep debugger.log raw.
+fn records(bytes: &[u8], first_pc: u64, entries: &[u64], expected: Option<u8>) -> Option<String> {
+    let mut visited = Vec::new();
+    let mut entered = vec![false; entries.len()];
+    let mut faults = 0u8;
+    let mut first = false;
+    let mut done = false;
+    let terminal = expected
+        .map(|n| format!("RESULT 0 FAULTS {n}"))
+        .unwrap_or_else(|| "TICKS 3".into());
+    for raw in bytes.split(|&b| b == b'\n') {
+        let raw = raw.strip_suffix(b"\r").unwrap_or(raw);
+        if !["THREAD ", "FIRST ", "TICKS ", "FAULT ", "RESULT "]
+            .iter()
+            .any(|p| raw.starts_with(p.as_bytes()))
+        {
+            continue;
+        }
+        if done || !raw.is_ascii() {
+            return None;
+        }
+        let line = std::str::from_utf8(raw).ok()?;
+        if let Some(rest) = line.strip_prefix("THREAD ") {
+            let (index, _) = rest.split_once(' ')?;
+            let i = index.parse::<usize>().ok()?;
+            if !first || *entered.get(i)? || line != format!("THREAD {i} pc={:#x}", entries[i]) {
+                return None;
+            }
+            entered[i] = true;
+        } else if line == format!("FIRST pc={first_pc:#x}") && !first {
+            first = true;
+        } else if let Some(rest) = line.strip_prefix("FAULT ") {
+            faults = faults.checked_add(1)?;
+            let mut parts = rest.split(' ');
+            let idx = parts.next()?.parse::<u8>().ok()?;
+            parts.next()?.strip_prefix("kind=")?.parse::<u32>().ok()?;
+            for prefix in ["handler_pc=", "sp="] {
+                let hex = parts.next()?.strip_prefix(prefix)?;
+                if hex != "0" {
+                    u32::from_str_radix(hex.strip_prefix("0x")?, 16).ok()?;
+                }
+            }
+            if idx != faults || parts.next().is_some() {
+                return None;
+            }
+        } else if line == terminal
+            && faults == expected.unwrap_or_default()
+            && entered.contains(&true)
+        {
+            done = true;
+        } else {
+            return None;
+        }
+        visited.push(line);
+    }
+    done.then(|| visited.join("\n"))
+}
+
 pub(super) fn run(b: &Builder) -> Fallible<String> {
     let chip =
         ss_config::chip::profile(&b.p.hardware.mcu).ok_or("SS506 unknown simulation target")?;
@@ -72,6 +131,7 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
         "hbreak *0x{:x}\ncommands\nsilent\nset $first=1\nprintf \"FIRST pc=%#x\\n\", $pc\ndisable 2\ncontinue\nend\n",
         addr("ss_arch_first")?
     );
+    let mut entries = Vec::new();
     for (i, t) in
         b.p.system
             .apps
@@ -84,6 +144,7 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
         } else {
             addr(&t.entry)?
         };
+        entries.push(entry);
         script+=&format!("hbreak *0x{entry:x}\ncommands\nsilent\nset $entered=1\nprintf \"THREAD {i} pc=%#x\\n\", $pc\ndisable {}\ncontinue\nend\n",i+3);
     }
     // The firmware supplies the assertion result via the simulation-only
@@ -177,29 +238,18 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
         std::thread::sleep(Duration::from_millis(20));
     }
     let status = gdb.wait()?;
-    let mut log = fs::read_to_string(b.out.join("debugger.log"))?;
-    let stderr = fs::read(b.out.join("debugger-stderr.log"))?;
-    let mark = expected
-        .map(|n| format!("RESULT 0 FAULTS {n}"))
-        .unwrap_or_else(|| "TICKS 3".into());
-    if !status.success()
-        || !log.lines().any(|l| l.starts_with("FIRST pc="))
-        || !log.lines().any(|l| l.starts_with("THREAD "))
-        || !log.lines().any(|l| l == mark)
-    {
-        log += &String::from_utf8_lossy(&stderr);
-        return Err(format!("SS508 QEMU test failed, expected {mark}: {log}").into());
-    }
+    let log = fs::read(b.out.join("debugger.log"))?;
+    let visited = records(&log, addr("ss_arch_first")?, &entries, expected);
+    let Some(visited) = visited.filter(|_| status.success()) else {
+        let stderr = fs::read(b.out.join("debugger-stderr.log"))?;
+        return Err(format!(
+            "SS508 QEMU test failed or malformed records: {}{}",
+            String::from_utf8_lossy(&log),
+            String::from_utf8_lossy(&stderr)
+        )
+        .into());
+    };
     drop(qemu);
-    let visited = log
-        .lines()
-        .filter(|s| {
-            ["THREAD ", "FIRST ", "TICKS ", "FAULT ", "RESULT "]
-                .iter()
-                .any(|p| s.starts_with(p))
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
     let test = if expected.is_some() {
         format!("{} firmware self-test", b.p.system.name)
     } else {
@@ -211,4 +261,33 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
     );
     fs::write(b.out.join("simulation.log"), &summary)?;
     Ok(summary)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::records;
+
+    #[test]
+    fn localized_gdb_diagnostics_and_ascii_evidence() {
+        let input = b"\xd3\xc3\xbb\xa7\\firmware.elf has changed\r\nFIRST pc=0x100\r\nTHREAD 0 pc=0x200\r\nTICKS 3\r\n";
+        let boot = "FIRST pc=0x100\nTHREAD 0 pc=0x200\nTICKS 3";
+        assert_eq!(records(input, 256, &[512], None).as_deref(), Some(boot));
+        assert_eq!(records(input, 256, &[512], Some(0)), None);
+        assert_eq!(records(input, 255, &[512], None), None);
+        assert_eq!(records(input, 256, &[511], None), None);
+        let prefix = b"FIRST pc=0x100\nTHREAD 0 pc=0x200\n";
+        let fault = b"FAULT 1 kind=2 handler_pc=0x310 sp=0x400\n";
+        let result = b"RESULT 0 FAULTS 1\n";
+        let good = [prefix.as_slice(), fault, result].concat();
+        assert!(records(&good, 256, &[512], Some(1)).is_some());
+        for malformed in [
+            [prefix.as_slice(), result].concat(),
+            [prefix.as_slice(), fault, fault, result].concat(),
+            [prefix.as_slice(), b"FAULT \xff\n", fault, result].concat(),
+            [prefix.as_slice(), fault, b"RESULT 1 FAULTS 1\n", result].concat(),
+            [good.as_slice(), result].concat(),
+        ] {
+            assert!(records(&malformed, 256, &[512], Some(1)).is_none());
+        }
+    }
 }
