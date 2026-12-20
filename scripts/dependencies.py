@@ -67,6 +67,19 @@ def crates():
             require(not f.is_symlink() and f.resolve().is_relative_to(root.resolve()), "redirected notice")
             rel = f.relative_to(root).as_posix()
             notices[f"cargo/{name}-{version}/{rel}"] = f.read_bytes()
+        if key == ("void", "1.0.2"):
+            # This version declares MIT in Cargo.toml and README, but the
+            # crate omitted the license file. Keep the upstream text intact.
+            rel = "licenses/void-1.0.2/LICENSE-MIT"
+            raw = (ROOT / "docs" / rel).read_bytes()
+            require(p["license"] == "MIT" and entry["checksum"] ==
+                    "6a02e4885ed3bc0f2de90ea6dd45ebcbb66dacffe03547fadbb0eeae2770887d"
+                    and hashlib.sha256(raw).hexdigest() ==
+                    "cdc52ff9219a75ecc314567c862e31a369afe276ee75884f4211cf8cbacd2667",
+                    "unexpected void license or version")
+            notices[f"cargo/{name}-{version}/LICENSE-MIT"] = raw
+            results[-1]["notice_source"] = (
+                "https://github.com/reem/rust-void/blob/a6e061227f47ba8798b7e828ed0ac4e25382eb15/LICENSE-MIT")
         require(any(k.startswith(f"cargo/{name}-{version}/") for k in notices),
                 "no local license text for " + name)
     require(not index, f"unresolved Cargo packages {list(index)}")
@@ -149,7 +162,9 @@ def render(data):
            "## Rust 构建图", "",
            "`cli` 包含命令行工具及独立复核器的正常依赖和构建依赖。`optional` 为启用所有应用扩展时的依赖。"
            "列表合并各目标条件，包括过程宏和构建工具。它不表示所有依赖都会链接进单份固件。"
-           "默认内核不链接第三方 RTOS。二进制工具包的 `notices/cargo` 目录保留上游许可文件。"]
+           "默认内核不链接第三方 RTOS。二进制工具包的 `notices/cargo` 目录保留上游许可文件。",
+           "void 1.0.2 的 crate 只声明了 MIT。项目另行保存并校验[上游原文]"
+           "(https://github.com/reem/rust-void/blob/a6e061227f47ba8798b7e828ed0ac4e25382eb15/LICENSE-MIT)。"]
     for key, title in (("cargo", None), ("npm", "前端开发与测试"),
                        ("webview", "桌面运行组件"), ("esptool", "可选 ESP 镜像构建工具")):
         if title:

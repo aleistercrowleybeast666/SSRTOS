@@ -140,6 +140,17 @@
     },
     {
       "name": "embedded-hal",
+      "version": "0.2.7",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "35949884794ad573cf46071e41c9b60efb0cb311e3ca01f7af807af1debc66ff",
+      "source": "https://crates.io/crates/embedded-hal/0.2.7",
+      "upstream": "https://github.com/rust-embedded/embedded-hal"
+    },
+    {
+      "name": "embedded-hal",
       "version": "1.0.0",
       "uses": [
         "optional"
@@ -239,6 +250,17 @@
       "upstream": "https://github.com/rust-embedded/heapless"
     },
     {
+      "name": "heapless",
+      "version": "0.9.4",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2",
+      "source": "https://crates.io/crates/heapless/0.9.4",
+      "upstream": "https://github.com/rust-embedded/heapless"
+    },
+    {
       "name": "indexmap",
       "version": "2.15.0",
       "uses": [
@@ -295,6 +317,28 @@
       "upstream": "https://github.com/BurntSushi/memchr"
     },
     {
+      "name": "nb",
+      "version": "0.1.3",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "801d31da0513b6ec5214e9bf433a77966320625a37860f910be265be6e18d06f",
+      "source": "https://crates.io/crates/nb/0.1.3",
+      "upstream": "https://github.com/rust-embedded/nb"
+    },
+    {
+      "name": "nb",
+      "version": "1.1.0",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "sha256": "8d5439c4ad607c3c23abf66de8c8bf57ba8adcd1f129e699851a6e43935d339d",
+      "source": "https://crates.io/crates/nb/1.1.0",
+      "upstream": "https://github.com/rust-embedded/nb"
+    },
+    {
       "name": "object",
       "version": "0.37.3",
       "uses": [
@@ -304,6 +348,17 @@
       "sha256": "ff76201f031d8863c38aa7f905eca4f53abbfa15f609db4277d44cd8938f33fe",
       "source": "https://crates.io/crates/object/0.37.3",
       "upstream": "https://github.com/gimli-rs/object"
+    },
+    {
+      "name": "portable-atomic",
+      "version": "1.15.0",
+      "uses": [
+        "optional"
+      ],
+      "license": "Apache-2.0 OR MIT",
+      "sha256": "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85",
+      "source": "https://crates.io/crates/portable-atomic/1.15.0",
+      "upstream": "https://github.com/taiki-e/portable-atomic"
     },
     {
       "name": "proc-macro2",
@@ -587,6 +642,28 @@
       "upstream": "https://github.com/dtolnay/unicode-ident"
     },
     {
+      "name": "usb-device",
+      "version": "0.3.3",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT",
+      "sha256": "933ddfe67aeea136ba2f65e202de8a5944c3da53639ffc301aabbca2e8b4f06b",
+      "source": "https://crates.io/crates/usb-device/0.3.3",
+      "upstream": "https://github.com/rust-embedded-community/usb-device"
+    },
+    {
+      "name": "usbd-serial",
+      "version": "0.2.2",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT",
+      "sha256": "065e4eaf93db81d5adac82d9cef8f8da314cb640fa7f89534b972383f1cf80fc",
+      "source": "https://crates.io/crates/usbd-serial/0.2.2",
+      "upstream": "https://github.com/mvirkkunen/usbd-serial"
+    },
+    {
       "name": "version_check",
       "version": "0.9.5",
       "uses": [
@@ -597,6 +674,18 @@
       "sha256": "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a",
       "source": "https://crates.io/crates/version_check/0.9.5",
       "upstream": "https://github.com/SergioBenitez/version_check"
+    },
+    {
+      "name": "void",
+      "version": "1.0.2",
+      "uses": [
+        "optional"
+      ],
+      "license": "MIT",
+      "sha256": "6a02e4885ed3bc0f2de90ea6dd45ebcbb66dacffe03547fadbb0eeae2770887d",
+      "source": "https://crates.io/crates/void/1.0.2",
+      "upstream": "https://github.com/reem/rust-void.git",
+      "notice_source": "https://github.com/reem/rust-void/blob/a6e061227f47ba8798b7e828ed0ac4e25382eb15/LICENSE-MIT"
     },
     {
       "name": "winnow",

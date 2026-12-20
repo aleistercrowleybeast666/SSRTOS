@@ -5,6 +5,7 @@
 ## Rust 构建图
 
 `cli` 包含命令行工具及独立复核器的正常依赖和构建依赖。`optional` 为启用所有应用扩展时的依赖。列表合并各目标条件，包括过程宏和构建工具。它不表示所有依赖都会链接进单份固件。默认内核不链接第三方 RTOS。二进制工具包的 `notices/cargo` 目录保留上游许可文件。
+void 1.0.2 的 crate 只声明了 MIT。项目另行保存并校验[上游原文](https://github.com/reem/rust-void/blob/a6e061227f47ba8798b7e828ed0ac4e25382eb15/LICENSE-MIT)。
 
 | 来源 | 版本 | 许可标识或文件 | 范围 |
 |---|---|---|---|
@@ -20,6 +21,7 @@
 | [dyn-clone](https://crates.io/crates/dyn-clone/1.0.20) | 1.0.20 | MIT OR Apache-2.0 | cli |
 | [ed25519](https://crates.io/crates/ed25519/2.2.3) | 2.2.3 | Apache-2.0 OR MIT | optional |
 | [ed25519-dalek](https://crates.io/crates/ed25519-dalek/2.2.0) | 2.2.0 | BSD-3-Clause | optional |
+| [embedded-hal](https://crates.io/crates/embedded-hal/0.2.7) | 0.2.7 | MIT OR Apache-2.0 | optional |
 | [embedded-hal](https://crates.io/crates/embedded-hal/1.0.0) | 1.0.0 | MIT OR Apache-2.0 | optional |
 | [embedded-io](https://crates.io/crates/embedded-io/0.6.1) | 0.6.1 | MIT OR Apache-2.0 | optional |
 | [embedded-sdmmc](https://crates.io/crates/embedded-sdmmc/0.9.0) | 0.9.0 | MIT OR Apache-2.0 | optional |
@@ -29,12 +31,16 @@
 | [hash32](https://crates.io/crates/hash32/0.3.1) | 0.3.1 | MIT OR Apache-2.0 | optional |
 | [hashbrown](https://crates.io/crates/hashbrown/0.17.2) | 0.17.2 | MIT OR Apache-2.0 | cli |
 | [heapless](https://crates.io/crates/heapless/0.8.0) | 0.8.0 | MIT OR Apache-2.0 | optional |
+| [heapless](https://crates.io/crates/heapless/0.9.4) | 0.9.4 | MIT OR Apache-2.0 | optional |
 | [indexmap](https://crates.io/crates/indexmap/2.15.0) | 2.15.0 | Apache-2.0 OR MIT | cli |
 | [itoa](https://crates.io/crates/itoa/1.0.19) | 1.0.19 | MIT OR Apache-2.0 | cli |
 | [libc](https://crates.io/crates/libc/0.2.191) | 0.2.191 | MIT OR Apache-2.0 | cli, optional |
 | [managed](https://crates.io/crates/managed/0.8.0) | 0.8.0 | 0BSD | optional |
 | [memchr](https://crates.io/crates/memchr/2.8.4) | 2.8.4 | Unlicense OR MIT | cli |
+| [nb](https://crates.io/crates/nb/0.1.3) | 0.1.3 | MIT OR Apache-2.0 | optional |
+| [nb](https://crates.io/crates/nb/1.1.0) | 1.1.0 | MIT OR Apache-2.0 | optional |
 | [object](https://crates.io/crates/object/0.37.3) | 0.37.3 | Apache-2.0 OR MIT | cli |
+| [portable-atomic](https://crates.io/crates/portable-atomic/1.15.0) | 1.15.0 | Apache-2.0 OR MIT | optional |
 | [proc-macro2](https://crates.io/crates/proc-macro2/1.0.107) | 1.0.107 | MIT OR Apache-2.0 | cli, optional |
 | [quote](https://crates.io/crates/quote/1.0.47) | 1.0.47 | MIT OR Apache-2.0 | cli, optional |
 | [rustc_version](https://crates.io/crates/rustc_version/0.4.1) | 0.4.1 | MIT OR Apache-2.0 | optional |
@@ -60,7 +66,10 @@
 | [toml_write](https://crates.io/crates/toml_write/0.1.2) | 0.1.2 | MIT OR Apache-2.0 | cli |
 | [typenum](https://crates.io/crates/typenum/1.20.1) | 1.20.1 | MIT OR Apache-2.0 | cli, optional |
 | [unicode-ident](https://crates.io/crates/unicode-ident/1.0.27) | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | cli, optional |
+| [usb-device](https://crates.io/crates/usb-device/0.3.3) | 0.3.3 | MIT | optional |
+| [usbd-serial](https://crates.io/crates/usbd-serial/0.2.2) | 0.2.2 | MIT | optional |
 | [version_check](https://crates.io/crates/version_check/0.9.5) | 0.9.5 | MIT/Apache-2.0 | cli, optional |
+| [void](https://crates.io/crates/void/1.0.2) | 1.0.2 | MIT | optional |
 | [winnow](https://crates.io/crates/winnow/0.7.15) | 0.7.15 | MIT | cli |
 | [zmij](https://crates.io/crates/zmij/1.0.23) | 1.0.23 | MIT | cli |
 
