@@ -137,3 +137,13 @@ python tests/hardware/accept.py f407ve realtime jobs frames blocks events adc ti
 执行前重建一份只读对照配置，比较所有输入文件、型号、引脚与 ELF 摘要。实际操作经过 runner.py 的构建复核、探针选择、芯片识别、Flash 校验和保护状态检查。分区跟踪和[周期任务采样](../../docs/JOB_TRACE.md)使用短暂停核读取；运行快照全程不停核并用 ss-verify 再解码。普通进度观测默认不停核，若休眠时取数不可靠，可显式用 `--halt-check` 在两次快照期间暂停。一次观测失败会停止后续用例，`--observe-only` 可复查同一探针上最后一次已验证的单个镜像，无需重烧。
 
 memory、device、recovery、timing 是 Protected 开发测试，构建和执行都需要 `--protected-dev`。归档保持 `PROTECTED_DEV_UNVERIFIED`。探针序号和原始调试日志留在本机 target/bench，下游复核读取 tests/hardware/results 中的脱敏文件。
+
+## 独立持续运行复测
+
+`prepare.py h743zi endurance` 使用与 soak 相同的无外接引脚自检，但放入单独目录。按上文完成普通构建、仿真和复核，再用 `accept.py h743zi endurance` 查看预演计划。该用例只能单独启动，不支持 `--halt-check`，禁止覆盖已有的首组记录。后续用 `soak.py h743zi-endurance` 加不同的 `--label` 读回同一份已校验镜像。任何实际连接均须使用上文的探针、板型和执行参数。
+
+至少两组有效记录后，运行 `python tests/performance/endurance.py`，再运行 `python tests/performance/board_report.py` 更新报告。加 `--check` 只复核，不改动文件。`endurance.py --check --hours 12` 同时要求严格连续性和足够的观测时长。请保留所有历史记录，故障后的新镜像不能补足旧试验的时长。
+
+### 读取失败
+
+H743 上一次短暂的停核操作可能遇到 OpenOCD 报告“Resuming after incorrect halt”并超时。参考 [Arm Cortex-M7 勘误 3092511](https://documentation-service.arm.com/static/665dff778ad83c4754308908#page=59)。调试器提示不足以定位故障原因。保留失败日志并停止后续烧录。仍在运行的同一镜像可用 `--observe-only` 重查。多相位在线采样要求头尾代次和数值关系均有效，出现持续撕裂时应单独记录，不能拼接两次读取。H743 事件最终复查使用短暂停核，块池和开发版内存用例的成功复查使用在线读取。

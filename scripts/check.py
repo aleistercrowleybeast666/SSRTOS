@@ -37,6 +37,9 @@ def main():
     run("python", "tests/host/bench.py")
     run("python", "tests/performance/hardware_report.py", "--check")
     run("python", "tests/performance/soak_report.py", "--check")
+    run("python", "tests/performance/endurance.py", "--check")
+    run("python", "tests/performance/jobs_hardware.py", "--check")
+    run("python", "tests/performance/board_report.py", "--check")
     run("cargo", "test", "--locked", "--workspace", "--all-features")
     run("cargo", "check", "--locked", "-p", "ss-core", "--target", "thumbv7em-none-eabihf")
     run("cargo", "build", "--locked", "--release", "-p", "ss-extensions",
@@ -60,7 +63,7 @@ def main():
     run("python", "tests/architecture/run.py")
     run("python", "tests/performance/trace_report.py", "--check")
     run("python", "tests/performance/ready_report.py", "--check")
-    run("python", "tests/performance/job_report.py", "--check")
+    run("python", "tests/performance/job_report.py", "--check", "--records")
     run("python", "tests/host/ready_dynamic.py")
     run("python", "tests/host/editor.py")
     run("python", "tests/host/platforms.py")

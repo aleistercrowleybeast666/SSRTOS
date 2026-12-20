@@ -4,7 +4,7 @@
 
 面向机器人控制、工业设备和多传感器采集的自研 MCU 实时操作系统。内核使用 Rust `no_std`，应用可以使用 C、Rust，或通过 C ABI 混合编程。
 
-[快速开始](#快速开始) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [实板数据](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [English](docs/QUICKSTART.en.md)
+[快速开始](#快速开始) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [测试报告](docs/TEST_REPORT.md) · [实板周期](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [English](docs/QUICKSTART.en.md)
 
 > **V0.1 工程开发版**　Standard 已在三款 STM32 上运行。Protected 仍处于开发验证阶段，产物保留 `PROTECTED_DEV_UNVERIFIED` 标记。当前版本未通过功能安全认证。
 
@@ -70,16 +70,18 @@ ss verify .\target\my_control --simulation
 | 平台 | 已有证据 |
 | --- | --- |
 | STM32F407VET6 · Cortex-M4F | 实板抢占、浮点上下文、基础 IPC、MPU 异常、预算耗尽和应用恢复。I²C2 关屏命令获应答，CAN1 静默回环和 USART2 DMA 已测。 |
-| STM32G474RCT6 · Cortex-M4F | 实板调度、浮点、基础 IPC、FDCAN 内部回环、TIM1 和 USART2 DMA。 |
-| STM32H743ZIT6 · Cortex-M7 | 实板调度、浮点、基础 IPC、FDCAN 内部回环、带缓存 DMA 和外置 QUADSPI 闪存识别。 |
+| STM32G474RCT6 · Cortex-M4F | 实板抢占、浮点、IPC、MPU 故障与恢复、FDCAN 内部回环、ADC1、TIM1 和 USART2 DMA。 |
+| STM32H743ZIT6 · Cortex-M7 | 实板抢占、浮点、IPC、MPU 故障与恢复、FDCAN 内部回环、ADC3、TIM1、带缓存 DMA 和 QUADSPI 闪存识别。 |
 | Cortex-M0、M0+ | Thumb-1 固件，C 与 Rust 示例。microbit 仿真，M0+ 使用 M0 指令集代理。 |
 | Cortex-M33、M55 | MPS2 AN505 和 MPS3 AN547 仿真。已检查线程栈下限、标量浮点上下文和周期任务。 |
 | M1、M23、M35P、M52、M85 | 目标编译与兼容内核代理运行。[配置与限制](docs/PORTING.md)和[逐项记录](tests/performance/results/cortex-m.json)。 |
-| STM32F103C8T6 · Cortex-M3 | 交叉构建与 QEMU 代理仿真。尚无该型号实板记录。 |
+| STM32F103C8T6 · Cortex-M3 | [外设寄存器模型和交叉构建](docs/F103.md)，QEMU 只用于处理器路径。尚无该型号实板记录。 |
 | Cortex-R5、R52、RV32、RV64 | [处理器实验](tests/architecture)用 500 Hz 中断运行同一调度器。每个模型 1,024 个节拍的记录与 Lean 分区模型一致。 |
 | RISC-V 与 Xtensa | 实验性移植和 [多核模型](docs/MULTICORE.md)。具体支持项按各自仿真记录查看。 |
 
-三块实板均保留了[可核对的测量记录](tests/hardware/results)和[长测快照](docs/SOAK.md)。串口发送提交与主机收帧分别记录，F407 和 H743 的外部串口链路尚未证实。周期样本不能给出 WCET。Lean 检查数学模型和配置命题，尚未覆盖完整 Rust、汇编和编译器生成的机器码。
+[实板验收报告](docs/TEST_REPORT.md)链接每项测试的原始数据。三块板都重放了 1,024 个实板节拍的[分区调度](docs/DISPATCH.md)和[双任务实测](docs/JOB_MEASUREMENTS.md)。F407、G474 的[长期观测](docs/SOAK.md)覆盖 12 小时。H743 首轮出现一次计数回退，已[单独复测](docs/ENDURANCE.md)。
+
+串口发送提交与主机收帧分别记录，F407 和 H743 的外部串口链路尚未证实。周期样本不能给出 WCET。Lean 检查数学模型和配置命题，尚未覆盖完整 Rust、汇编和编译器生成的机器码。
 
 ## 图形开发工具
 
@@ -87,7 +89,7 @@ ss verify .\target\my_control --simulation
 |---|---|
 | [![SSStudio 浅色界面](docs/images/studio-zh-light.png)](docs/images/studio-zh-light.png) | [![SSStudio in English](docs/images/studio-en-dark.png)](docs/images/studio-en-dark.png) |
 
-[SSStudio](tools/studio/README.md) 与 [VS Code 插件](tools/vscode/README.md) 共用 TypeScript 界面和 CLI。桌面版使用 Windows x64 与 WebView2。右上角可切换中文、英文和蓝色深浅主题。创建工程时可按用途或芯片搜索模板，验证页可对照任务执行时间假设与独立基准样本。以下命令从源码构建两种前端。
+[SSStudio](tools/studio/README.md) 与 [VS Code 插件](tools/vscode/README.md) 共用 TypeScript 界面和 CLI。桌面版使用 Windows x64 与 WebView2。右上角可切换中文、英文和蓝色深浅主题。创建工程时可按用途或芯片搜索模板，验证页分开显示本工程的 WCET 声明、双任务样例的实测值和内核基准数据。以下命令从源码构建两种前端。
 
 ```powershell
 . .\scripts\env.ps1
