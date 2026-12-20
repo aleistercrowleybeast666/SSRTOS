@@ -48,6 +48,7 @@ def main():
     run("cargo", "run", "--locked", "-p", "ss-config", "--bin", "ss-schema", "--", "--check")
     run("cargo", "build", "--locked", "-p", "ss-cli", "-p", "ss-verify")
     cli = ROOT / "target/debug/ss"
+    run("python", "tests/host/cli_help.py")
     run("python", "tests/host/bench_profiles.py")
     run("python", "tests/host/job_sampling.py", "--matrix")
     run("python", "tests/host/adc.py", "--matrix")

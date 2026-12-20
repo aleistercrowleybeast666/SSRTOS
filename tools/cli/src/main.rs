@@ -9,6 +9,7 @@ mod editor;
 mod esp;
 mod evidence;
 mod gen;
+mod help;
 mod impact;
 mod inputs;
 mod ioc;
@@ -157,33 +158,6 @@ fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
     Ok(data)
 }
 
-const USAGE: &str = r#"SSRTOS 0.1  –  Static & Stable Real-Time Operating System
-
-ss new <folder> [template]                        ss catalog
-ss doctor [--strict]                              ss version
-ss configure | validate | clean [project]
-ss driver list [project]
-ss driver add <project> <relative-path/driver.toml> --app <owner> [--grant] [--apply] [--expect <plan>]
-ss editor | draft | save [project]                draft/save read JSON from stdin
-ss scaffold [project] [--apply]                   create missing single-source app starters
-ss migrate [project] [--apply]                    v0 to v1, default preview
-ss generate | build | test [project] [--protected-dev]
-ss analyze | verify | report | impact [project] [--simulation] [--protected-dev]
-ss realtime [project] [--matrix] [--check] [--strict] [--require-latency]  prove or replay timing contracts
-ss import-ioc <file.ioc> [project] [--mcu <part>] [--enable A,B] [--out <new.toml> | --apply]
-ss port new <folder> [--mcu <part>] [--level pcb|part|family|arch]
-ss port inspect | generate | check | test | report [project] [--svd <file>]
-ss flash | debug [project] [--adapter stlink|cmsis-dap] [--probe <serial>] [--execute --confirm <MCU@board>]
-ss identify | observe | inspect [project] --adapter cmsis-dap [--probe <serial>] [--execute --confirm <MCU@board>]
-    observe also accepts --seconds <n>, --halt-check and --port <name> for dedicated fixtures
-ss cycles [project] [--adapter stlink|cmsis-dap] [--probe <serial>] [--execute --confirm <MCU@board>]
-    captures the selected cycle_trace, job_trace or schedule_trace buffer and briefly halts the target on execution
-ss monitor [project] [--port <name>] [--baud <rate>] [--seconds <n>] [--send <line>] [--expect <text>] [--execute --confirm <MCU@board>]
-
-All commands accept --json. Omitted project means the current directory.
-Hardware operations are dry runs until --execute and explicit identity confirmation.
-Protected development builds and live sessions require --protected-dev. Official Protected is unavailable."#;
-
 fn firmware(root: &Path, dir: &Path, command: &str, dev: bool) -> Fallible<Value> {
     let mut builder =
         build::Builder::new(root, dir, command == "test", dev, command == "generate")?;
@@ -213,8 +187,18 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
     use args::Args;
     let command = argv.first().map(String::as_str).unwrap_or("help");
     let list = argv.get(1..).unwrap_or_default();
+    if matches!(command, "help" | "--help" | "-h") {
+        if matches!(list, [flag] if matches!(flag.as_str(), "--help" | "-h")) {
+            return help::show(&["help".to_string()]);
+        }
+        return help::show(list);
+    }
+    if matches!(list.last().map(String::as_str), Some("-h" | "--help"))
+        && (list.len() == 1 || (list.len() == 2 && matches!(command, "port" | "driver")))
+    {
+        return help::show(&argv[..argv.len() - 1]);
+    }
     let args = match command {
-        "help" | "--help" | "-h" => return Ok(json!({"usage":USAGE})),
         "version" | "--version" | "-V" => {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
         }

@@ -1,0 +1,56 @@
+"""Check that help is available before a project or any hardware exists."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def check(cli):
+    with tempfile.TemporaryDirectory(prefix="ss-cli-help-") as work:
+        folder = Path(work)
+        env = {**os.environ, "SSRTOS_SDK": str(folder / "not installed")}
+        def ask(*words, expected=None):
+            run = subprocess.run([cli, *words, "--json"], cwd=folder, env=env, timeout=15,
+                                 stdin=subprocess.DEVNULL, capture_output=True)
+            reply = json.loads(run.stdout)
+            assert not run.stderr, (words, run.stderr)
+            if expected:
+                assert run.returncode and not reply["ok"] and reply["code"] == expected, reply
+                return
+            assert not run.returncode and reply["ok"], (words, reply)
+            return reply["data"]
+
+        index = ask()
+        assert ask("-h") == ask("--help") == ask("help") == index
+        commands = index["commands"]
+        assert len(commands) == len(set(commands)) == 37
+        for name in commands:
+            words = name.split()
+            detail = ask("help", *words)
+            assert detail == ask(*words, "-h") == ask(*words, "--help")
+            assert detail["command"] == name and name in index["usage"]
+            assert detail["usage"].startswith("ss " + name + " ") and "--json" in detail["usage"]
+            if name in ("identify", "flash", "monitor", "observe", "inspect", "debug", "cycles"):
+                assert "--execute --confirm" in detail["usage"]
+        for category in ("driver", "port"):
+            assert ask(category, "--help") == ask("help", category)
+            for name in commands:
+                if name.startswith(category + " "):
+                    assert "ss " + name in ask(category, "-h")["usage"]
+        assert "job_trace" in ask("help", "cycles")["usage"]
+        assert "--require-latency" in ask("realtime", "--help")["usage"]
+        ask("help", "unknown", expected="SS002")
+        ask("port", "bad", "--help", expected="SS002")
+        ask("new", "Demo", "--help", expected="SS003")
+        assert not any(folder.iterdir())
+        print("PASS", len(commands), "CLI command references, aliases, no project or SDK access")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cli", type=Path, default=ROOT / "target/debug/ss")
+    check(parser.parse_args().cli.resolve())

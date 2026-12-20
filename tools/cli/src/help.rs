@@ -1,0 +1,131 @@
+//! Side-effect free CLI reference. Help works without an SDK, a project,
+//! input on stdin, toolchains or a connected probe.
+use crate::Fallible;
+use serde_json::{json, Value};
+
+const INTRO: &str = "SSRTOS 0.1  |  Static & Stable Real-Time Operating System
+
+Start with a new folder:
+  ss new Demo minimal
+  ss build Demo
+  ss verify Demo
+  ss test Demo
+  ss verify Demo --simulation
+
+Use ss help <command> or ss <command> --help for arguments and defaults.
+Every command accepts --json. An omitted project means the current directory.";
+
+const HARDWARE: &str = "[project] [--adapter stlink|cmsis-dap] [--probe <serial>]";
+const LIVE: &str = "[project] --adapter cmsis-dap [--probe <serial>]";
+const IMAGE: &str = "[project] [--protected-dev]";
+const REPORT: &str = "[project] [--simulation] [--protected-dev]";
+const CONFIRM: &str = "[--execute --confirm <MCU@board>] [--protected-dev]";
+const BENCH_NOTE: &str = "Without --execute the command only prepares a plan. Actual hardware use requires the confirmed board. Select a single probe explicitly for CMSIS-DAP.";
+const DEV: &str =
+    "Protected development requires --protected-dev. Official Protected is unavailable.";
+
+// Name, arguments, purpose. Keep the short index and per-command usage together.
+const COMMANDS: &[(&str, &str, &str)] = &[
+    ("new", "<folder> [template]", "Create a project. The default template is minimal. Use ss catalog to list choices."),
+    ("catalog", "", "List templates and target profiles."),
+    ("doctor", "[--strict]", "Check local tools, versions and installed targets."),
+    ("version", "", "Show CLI and schema versions."),
+    ("help", "[command]", "Show all commands or a command reference."),
+    ("configure", "[project]", "Read and validate hardware.toml and system.toml."),
+    ("validate", "[project]", "Check both configuration files without building."),
+    ("editor", "[project]", "Read the project, raw files and revision for an editor."),
+    ("draft", "[project]", "Validate a JSON draft from stdin without saving."),
+    ("save", "[project]", "Check and save a JSON editor request from stdin, including its revision."),
+    ("scaffold", "[project] [--apply]", "Preview missing single-source app starters. Use --apply to write them."),
+    ("migrate", "[project] [--apply]", "Preview a schema v0 to v1 migration. Use --apply to write changes."),
+    ("generate", IMAGE, "Generate source and build inputs."),
+    ("build", IMAGE, "Build and check a firmware image. Use verify to recheck it later."),
+    ("test", IMAGE, "Build a separate simulation image and run its self-test. No board access."),
+    ("analyze", REPORT, "Analyze linked resources and timing evidence."),
+    ("verify", REPORT, "Check the existing build against the project. Select --simulation to check ss test output."),
+    ("report", REPORT, "Read the build report."),
+    ("impact", REPORT, "Review changes against the recorded build inputs."),
+    ("realtime", "[project] [--matrix] [--check] [--strict] [--require-latency]",
+     "Check declared task costs. --check replays evidence. --matrix uses separate architecture assumptions. Measured maxima are not WCET bounds."),
+    ("clean", "[project]", "Remove generated project output with SSRTOS ownership checks."),
+    ("import-ioc", "<file.ioc> [project] [--mcu <part>] [--enable A,B] [--out <new.toml> | --apply]",
+     "Preview supported STM32 settings. Select --out or --apply to write them."),
+    ("driver list", "[project]", "Read the local driver inventory."),
+    ("driver add", "<project> <relative-path/driver.toml> --app <owner> [--grant] [--apply] [--expect <plan>]",
+     "Preview a local driver. Use --apply to save the plan."),
+    ("port new", "<folder> [--mcu <part>] [--level pcb|part|family|arch]", "Create a port workspace."),
+    ("port inspect", "[project] [--svd <file>]", "Inspect part and board information."),
+    ("port generate", "[project] [--svd <file>]", "Generate port artifacts."),
+    ("port check", "[project] [--svd <file>]", "Check a port descriptor."),
+    ("port test", "[project] [--svd <file>] [--protected-dev]", "Run port checks and supported simulation tests."),
+    ("port report", "[project] [--svd <file>]", "Read port evidence and limitations."),
+    ("flash", HARDWARE, "Plan programming of the verified image. Execution overwrites internal flash sectors."),
+    ("debug", HARDWARE, "Prepare a debug session for the selected adapter."),
+    ("identify", LIVE, "Check target identification through the selected adapter."),
+    ("observe", "[project] --adapter cmsis-dap [--probe <serial>] [--seconds <n>] [--halt-check] [--port <name>]",
+     "Sample a supported bench fixture. --halt-check pauses for snapshots."),
+    ("inspect", LIVE, "Read an SSD1 thread and fault snapshot without halting."),
+    ("cycles", HARDWARE, "Capture cycle_trace, job_trace or schedule_trace data. Execution briefly halts the target."),
+    ("monitor", "[project] [--port <name>] [--baud <rate>] [--seconds <n>] [--send <line>] [--expect <text>]",
+     "Prepare a serial monitor. Sending requires an explicit --send value."),
+];
+
+pub(super) fn show(words: &[String]) -> Fallible<Value> {
+    let key = words.join(" ");
+    if words.is_empty() {
+        let mut text = String::from(INTRO);
+        for &(name, _, _) in COMMANDS {
+            let section = match name {
+                "new" => Some("Project"),
+                "generate" => Some("Build"),
+                "import-ioc" => Some("Integration"),
+                "flash" => Some("Hardware"),
+                _ => None,
+            };
+            if let Some(label) = section {
+                text.push_str(&format!("\n\n{label}\n"));
+            }
+            text.push_str("  ");
+            text.push_str(name);
+        }
+        let usage = format!("{text}\n\n{BENCH_NOTE}\n{DEV}");
+        return Ok(
+            json!({"usage":usage,"commands":COMMANDS.iter().map(|r|r.0).collect::<Vec<_>>() }),
+        );
+    }
+    let mut lines = Vec::new();
+    let mut live = false;
+    for &(name, args, description) in COMMANDS {
+        if name != key && !matches!(key.as_str(), "port" | "driver") {
+            continue;
+        }
+        if name != key && name.split_whitespace().next() != Some(&key) {
+            continue;
+        }
+        live = matches!(
+            name,
+            "flash" | "debug" | "identify" | "observe" | "inspect" | "cycles" | "monitor"
+        );
+        let args = if args.is_empty() {
+            String::new()
+        } else {
+            format!(" {args}")
+        };
+        let suffix = if live {
+            format!(" {CONFIRM}")
+        } else {
+            String::new()
+        };
+        lines.push(format!("ss {name}{args}{suffix} [--json]\n  {description}"));
+    }
+    if lines.is_empty() {
+        return Err(format!("SS002 unknown command {key}").into());
+    }
+    if live {
+        lines.push(BENCH_NOTE.to_string());
+    }
+    if lines.iter().any(|line| line.contains("--protected-dev")) {
+        lines.push(DEV.to_string());
+    }
+    Ok(json!({"usage":lines.join("\n"),"command":key}))
+}

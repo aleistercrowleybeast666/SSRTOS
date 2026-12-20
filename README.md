@@ -40,6 +40,8 @@ flowchart LR
 
 ## 快速开始
 
+命令行可用 `ss help` 查命令，`ss new --help` 查参数，`ss catalog` 查看模板。`ss help realtime` 说明时限与重放选项。
+
 Windows 参考环境使用 PowerShell 7、Rust 1.90、Arm GNU Toolchain 14.3.Rel1、主机 GCC 和 Python 3.11 以上版本。运行 ARM 仿真另需 QEMU 与 Arm GDB。先把工具加入 PATH，或通过 `SS_TOOLS` 指定工具根目录。环境脚本只作用于当前进程。
 
 ```powershell
