@@ -1,0 +1,2135 @@
+{
+  "h743zi": {
+    "continuous_across_boot": "UNKNOWN",
+    "incoherent_preflight": "Before any program attempt, 36 read pairs contained 19 repeated IDCODE, 6 repeated CPUID, 11 proper pairs. No cause established.",
+    "interruptions": [
+      "First ADC-window halted observation timed out on the second snapshot. Host restarted. Same programmed ELF and board rechecked. Use only samples within the post-boot observation.",
+      "First lifecycle sample pair interrupted by halt timeout. Unhalted readback of same ELF accepted on retry."
+    ]
+  },
+  "reader": {
+    "f407ve": "7327e28",
+    "g474rc": "7327e28",
+    "h743zi": "2dfd42d"
+  },
+  "runs": {
+    "f407ve-adc_window": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 96694,
+        "ram": 50600,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "denied_adc": 27,
+          "denied_timer": 27,
+          "pulse": 27,
+          "rounds": 27,
+          "ticks": 1080,
+          "timeouts": 27,
+          "timer_wraps": 27
+        },
+        "elf": "0afee11b76aa26400330bf052c89739ef360adf72b959903ccfac84b57d79496",
+        "events": [],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "monitored": "two applications, VREFINT single-shot, missed collection and fresh retry, peer denial, internal timer CH1 compare and update",
+        "observed_utc": "2026-12-20T16:41:51Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "scope": {
+          "adc": "ADC1",
+          "channel": 17,
+          "external_pads": false,
+          "timer": "TIM2",
+          "voltage_calibrated": false,
+          "waveform_measured": false
+        },
+        "snapshots": [
+          {
+            "channel": 17,
+            "commit": 451,
+            "counts_per_tick": 32000,
+            "denied_adc": 451,
+            "denied_timer": 451,
+            "end_commit": 451,
+            "failure": 0,
+            "magic": 1397965143,
+            "max_polls": 1,
+            "maximum": 1535,
+            "minimum": 1488,
+            "peak_svc_counts": 7640,
+            "polls": 1,
+            "pulse": 451,
+            "raw": 1490,
+            "records": 0,
+            "rounds": 451,
+            "scenario": 11,
+            "stopped": 36,
+            "ticks": 18023,
+            "timeouts": 450,
+            "timer_wraps": 450,
+            "version": 1
+          },
+          {
+            "channel": 17,
+            "commit": 478,
+            "counts_per_tick": 32000,
+            "denied_adc": 478,
+            "denied_timer": 478,
+            "end_commit": 478,
+            "failure": 0,
+            "magic": 1397965143,
+            "max_polls": 1,
+            "maximum": 1535,
+            "minimum": 1488,
+            "peak_svc_counts": 7640,
+            "polls": 1,
+            "pulse": 478,
+            "raw": 1489,
+            "records": 0,
+            "rounds": 478,
+            "scenario": 11,
+            "stopped": 1036,
+            "ticks": 19103,
+            "timeouts": 477,
+            "timer_wraps": 477,
+            "version": 1
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20018000",
+        "systick_load": 31999,
+        "test": "bench_adc_window",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "ef75ccff07a4ecf9432c8ce9f924c9bbac5ab7f0d686ce41f6eac2392e21ef75",
+        "cpuid": "410fc241",
+        "elf": "0afee11b76aa26400330bf052c89739ef360adf72b959903ccfac84b57d79496",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": 140,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T16:41:10Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            93262
+          ],
+          [
+            "0x8016c50",
+            1192
+          ],
+          [
+            "0x801c000",
+            1048
+          ],
+          [
+            "0x801e000",
+            1220
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "7c8d833570ad901aa8f3687b1908794c58a4f2247d9a856ede2428d495360361",
+        "inputs": "d07c4814a5eb918a2a42f92f7921dd43e492511d863653f700f9bfa6499f95aa",
+        "kernel": "215b468e8eee57c52f2b02818e1e8073487b8fd6c8683e07b1bd7180eb38465e",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-device": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 86170,
+        "ram": 66952,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "rounds": 6,
+          "ticks": 1080
+        },
+        "elf": "3357dc3353be3f7725d528dc1dbf353ca47dac4add9343f0800af75a5abba76a",
+        "events": [
+          {
+            "address": 1073741860,
+            "app": 0,
+            "application": "untrusted",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 4,
+            "pc": 134341008,
+            "sp": 537001936,
+            "status": 130,
+            "thread": 0,
+            "tick": 0
+          }
+        ],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "monitored": "heartbeat sequence and generation",
+        "observed_utc": "2026-12-20T16:43:06Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 78,
+            "ticks": 13980
+          },
+          {
+            "rounds": 84,
+            "ticks": 15060
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20014000",
+        "systick_load": 31999,
+        "test": "bench_device",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "48f46c4735be8c34171bfb2436ddab19cce2c01d8230f2218f6cd789cd6f850a",
+        "cpuid": "410fc241",
+        "elf": "3357dc3353be3f7725d528dc1dbf353ca47dac4add9343f0800af75a5abba76a",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": 139,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T16:42:34Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            83454
+          ],
+          [
+            "0x8014600",
+            1160
+          ],
+          [
+            "0x801a000",
+            692
+          ],
+          [
+            "0x801c000",
+            476
+          ],
+          [
+            "0x801e000",
+            416
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "450993c32b9cc377cf52e242a0e05a09b68d7364d6e93fc98cfce6140162175b",
+        "inputs": "b2e7dbadd8023db30282a124407f84ae3c77798fb61a3373c590fd13c9ae5793",
+        "kernel": "a15292331835387534bd0bb90474573bd5d876f3e126d7b1a14f5466a78318a2",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-lifecycle": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 66398,
+        "ram": 50376,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "pulse": 27,
+          "rounds": 27,
+          "ticks": 1080
+        },
+        "elf": "d6c30554438e1d789bdc4f2b0e8a6d813565a0da0ad2e90b66fcb8955572bb30",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "application": "worker",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134340904,
+            "sp": 537001928,
+            "status": 65536,
+            "thread": 0,
+            "tick": 200
+          }
+        ],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "monitored": "pause, resume, fault, start, restart, stop and generation-4 pulses",
+        "observed_utc": "2026-12-20T16:45:53Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "cleaned": 3,
+            "generation": 4,
+            "paused": 2,
+            "pulse": 332,
+            "resumed": 2,
+            "rounds": 343,
+            "ticks": 13700
+          },
+          {
+            "cleaned": 3,
+            "generation": 4,
+            "paused": 2,
+            "pulse": 359,
+            "resumed": 2,
+            "rounds": 370,
+            "ticks": 14780
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20018000",
+        "systick_load": 31999,
+        "test": "bench_lifecycle",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "e99a4822d81375b7599a26fe8c919fd5c664ba944bb9afc098b9e96e510d839d",
+        "cpuid": "410fc241",
+        "elf": "d6c30554438e1d789bdc4f2b0e8a6d813565a0da0ad2e90b66fcb8955572bb30",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": 135,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T16:45:22Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            63950
+          ],
+          [
+            "0x800f9d0",
+            968
+          ],
+          [
+            "0x801c000",
+            1164
+          ],
+          [
+            "0x801e000",
+            340
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "02a3678824b67987e1f7e8e94bec13b6e2875111a1237b94522200b6f23a267e",
+        "inputs": "7418829f127aa06bbe11fda0ea40ef2b427a3f3c694326f63802595d7021a1b4",
+        "kernel": "47851bb3a838622895e96d256a2a0e1ecce5e43168d6da432221d15766e684bd",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-recovery": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 78538,
+        "ram": 67000,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "rounds": 6,
+          "ticks": 1080
+        },
+        "elf": "1d520955e7bd20dc31a6d189e9c7cde4a4db813bb27be447933c9690624ef3d8",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "application": "recorder",
+            "exception_return": 4294967293,
+            "generation": 3,
+            "kind": 6,
+            "pc": 134340942,
+            "sp": 537001928,
+            "status": 65536,
+            "thread": 0,
+            "tick": 9
+          },
+          {
+            "address": 0,
+            "app": 0,
+            "application": "recorder",
+            "exception_return": 4294967293,
+            "generation": 2,
+            "kind": 6,
+            "pc": 134340942,
+            "sp": 537001928,
+            "status": 65536,
+            "thread": 0,
+            "tick": 4
+          },
+          {
+            "address": 0,
+            "app": 0,
+            "application": "recorder",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134340942,
+            "sp": 537001928,
+            "status": 65536,
+            "thread": 0,
+            "tick": 0
+          }
+        ],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "monitored": "heartbeat sequence and generation",
+        "observed_utc": "2026-12-20T16:44:02Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 66,
+            "ticks": 11820
+          },
+          {
+            "rounds": 72,
+            "ticks": 12900
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20014000",
+        "systick_load": 31999,
+        "test": "bench_recovery",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "2c48ed676e6ec9b8817c064e3b91ab9376ed7341e89d478597227394ac1fdec1",
+        "cpuid": "410fc241",
+        "elf": "1d520955e7bd20dc31a6d189e9c7cde4a4db813bb27be447933c9690624ef3d8",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": 141,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T16:43:35Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            76030
+          ],
+          [
+            "0x8012900",
+            1208
+          ],
+          [
+            "0x801a000",
+            672
+          ],
+          [
+            "0x801c000",
+            288
+          ],
+          [
+            "0x801e000",
+            364
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "08b162eb1fd45563c5aabab706f9e11783d7b1a3cbf9a3d635cb3e0a94e4f2df",
+        "inputs": "384300e63e05f5f22e56fc953253251013d46d32c07703e1252ef8a31185b171",
+        "kernel": "d52f48356d1bcfa76cacaaa767ad01ec9a32be68162ed694184705e8e4c5ffc7",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "f407ve-stepped": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 117014,
+        "ram": 50832,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32F407VET6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "completed_tx": 27,
+          "denied_rx": 27,
+          "denied_spi": 27,
+          "empty_rx": 27,
+          "pulse": 27,
+          "rounds": 27,
+          "spi_generation": 81,
+          "ticks": 1080
+        },
+        "elf": "142a7b51b96489d58d55bccffe7197b3127243e22a2c4a381d15418d09ccb3b6",
+        "events": [],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "10076413",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "monitored": "two applications, pin-free USART2 DMA, RX empty, cross-app denials and F407-only internal SPI shift, cancel and timeout",
+        "observed_utc": "2026-12-20T16:44:55Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "scope": {
+          "chip_select": false,
+          "external_pads": false,
+          "external_rx_data": false,
+          "i2c": false,
+          "spi_internal": true,
+          "uart_rx_empty": true,
+          "uart_tx_dma": true
+        },
+        "snapshots": [
+          {
+            "commit": 282,
+            "completed_tx": 281,
+            "counts_per_tick": 32000,
+            "denied_rx": 282,
+            "denied_spi": 282,
+            "empty_rx": 282,
+            "end_commit": 282,
+            "failure": 0,
+            "magic": 1397967153,
+            "peak_svc_counts": 7664,
+            "pulse": 282,
+            "records": 0,
+            "rounds": 282,
+            "scenario": 10,
+            "spi_generation": 846,
+            "ticks": 11262,
+            "version": 1
+          },
+          {
+            "commit": 309,
+            "completed_tx": 308,
+            "counts_per_tick": 32000,
+            "denied_rx": 309,
+            "denied_spi": 309,
+            "empty_rx": 309,
+            "end_commit": 309,
+            "failure": 0,
+            "magic": 1397967153,
+            "peak_svc_counts": 7664,
+            "pulse": 309,
+            "records": 0,
+            "rounds": 309,
+            "scenario": 10,
+            "spi_generation": 927,
+            "ticks": 12342,
+            "version": 1
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20018000",
+        "systick_load": 31999,
+        "test": "bench_stepped",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32F407VET6@SWD-HSI",
+        "config": "5f3d15647526872d8f10d477409abb6fbf76c1e385777cb3d0b70f592eef1557",
+        "cpuid": "410fc241",
+        "elf": "142a7b51b96489d58d55bccffe7197b3127243e22a2c4a381d15418d09ccb3b6",
+        "flash_kib_observed": 512,
+        "idcode": "10076413",
+        "lean_theorems": 138,
+        "mode": "Protected",
+        "model": "STM32F407VET6",
+        "observed_utc": "2026-12-20T16:44:28Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            113034
+          ],
+          [
+            "0x801b990",
+            1360
+          ],
+          [
+            "0x801c000",
+            1028
+          ],
+          [
+            "0x801e000",
+            1616
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "afaae3c667b6041b1b99e3d638f5cb80753bedeb6e0157c5be256dc41d03cb2d",
+        "inputs": "abe36f6becbb9a4bc3b1b3f94d299f340dfe80d87f0dd8ff12fe54067ac525c2",
+        "kernel": "fa9bbcbe02328e109dcfd55f2ccf2fe14057a483297c9f50645acf8175d866ee",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-adc_window": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 97422,
+        "ram": 50600,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "denied_adc": 27,
+          "denied_timer": 27,
+          "pulse": 27,
+          "rounds": 27,
+          "ticks": 1080,
+          "timeouts": 27,
+          "timer_wraps": 27
+        },
+        "elf": "d59a3c446e3e0d01a1992b98bc349a4d7a7ead40024dfa2cd5b038c6834f3a8c",
+        "events": [],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "monitored": "two applications, VREFINT single-shot, missed collection and fresh retry, peer denial, internal timer CH1 compare and update",
+        "observed_utc": "2026-12-20T16:41:49Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "scope": {
+          "adc": "ADC1",
+          "channel": 18,
+          "external_pads": false,
+          "timer": "TIM1",
+          "voltage_calibrated": false,
+          "waveform_measured": false
+        },
+        "snapshots": [
+          {
+            "channel": 18,
+            "commit": 454,
+            "counts_per_tick": 32000,
+            "denied_adc": 454,
+            "denied_timer": 454,
+            "end_commit": 454,
+            "failure": 0,
+            "magic": 1397965143,
+            "max_polls": 1,
+            "maximum": 1871,
+            "minimum": 1713,
+            "peak_svc_counts": 7775,
+            "polls": 1,
+            "pulse": 454,
+            "raw": 1784,
+            "records": 0,
+            "rounds": 454,
+            "scenario": 11,
+            "stopped": 544,
+            "ticks": 18143,
+            "timeouts": 453,
+            "timer_wraps": 453,
+            "version": 1
+          },
+          {
+            "channel": 18,
+            "commit": 481,
+            "counts_per_tick": 32000,
+            "denied_adc": 481,
+            "denied_timer": 481,
+            "end_commit": 481,
+            "failure": 0,
+            "magic": 1397965143,
+            "max_polls": 1,
+            "maximum": 1871,
+            "minimum": 1713,
+            "peak_svc_counts": 7775,
+            "polls": 1,
+            "pulse": 481,
+            "raw": 1803,
+            "records": 0,
+            "rounds": 481,
+            "scenario": 11,
+            "stopped": 44,
+            "ticks": 19223,
+            "timeouts": 480,
+            "timer_wraps": 480,
+            "version": 1
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20010000",
+        "systick_load": 31999,
+        "test": "bench_adc_window",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "fbbcb94ae23949ae35e63fe9249d2058f8f9c1b2d3e6158f419b68955b923d91",
+        "cpuid": "410fc241",
+        "elf": "d59a3c446e3e0d01a1992b98bc349a4d7a7ead40024dfa2cd5b038c6834f3a8c",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": 140,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T16:41:09Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            93974
+          ],
+          [
+            "0x8016f18",
+            1192
+          ],
+          [
+            "0x801c000",
+            1048
+          ],
+          [
+            "0x801e000",
+            1220
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "0d030c5be6c89970d1bf2fa301be12c724bd4443547b3fb239e9ce2ead259623",
+        "inputs": "9188bba04537f885e5414f55118d1c04928fdb747349e8cd590bc3fe025a8e56",
+        "kernel": "d486c0974ec6a627dfe3dd21a0f10fb11041bbf7d091758bcb95186025348bc6",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-device": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 86774,
+        "ram": 66952,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "rounds": 6,
+          "ticks": 1080
+        },
+        "elf": "bd864e7287a9b4072e0e2a3a07ad8d6d681ae9f41818005d37bfaf9eb6d74412",
+        "events": [
+          {
+            "address": 1073818660,
+            "app": 0,
+            "application": "untrusted",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 4,
+            "pc": 134341008,
+            "sp": 536969168,
+            "status": 130,
+            "thread": 0,
+            "tick": 0
+          }
+        ],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "monitored": "heartbeat sequence and generation",
+        "observed_utc": "2026-12-20T16:43:04Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 82,
+            "ticks": 14700
+          },
+          {
+            "rounds": 88,
+            "ticks": 15780
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x2000c000",
+        "systick_load": 31999,
+        "test": "bench_device",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "29ced157fed347c9a3e11e9e11140104c6fd57b12744548e8b2f9c84c7aab697",
+        "cpuid": "410fc241",
+        "elf": "bd864e7287a9b4072e0e2a3a07ad8d6d681ae9f41818005d37bfaf9eb6d74412",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": 139,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T16:42:31Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            84042
+          ],
+          [
+            "0x8014850",
+            1160
+          ],
+          [
+            "0x801a000",
+            692
+          ],
+          [
+            "0x801c000",
+            476
+          ],
+          [
+            "0x801e000",
+            416
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "b897799e73fe2b00127194cd56edc13a91c50b7008aa78de6cec9cad35ad5610",
+        "inputs": "d40720e5ecc0c41699a852e1875f09b8d98498d23bf4f07e7f56adeb40ecb248",
+        "kernel": "ff480a85a77b772efebda39ad6194a1f1c4467e475064fe901c152c96b9cb87d",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-lifecycle": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 66478,
+        "ram": 50376,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "pulse": 27,
+          "rounds": 27,
+          "ticks": 1080
+        },
+        "elf": "172172889d9921aacd440182e1594efb53b65298a7eb42a09d6ceb172dca8665",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "application": "worker",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134340904,
+            "sp": 536969160,
+            "status": 65536,
+            "thread": 0,
+            "tick": 200
+          }
+        ],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "monitored": "pause, resume, fault, start, restart, stop and generation-4 pulses",
+        "observed_utc": "2026-12-20T16:45:39Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "cleaned": 3,
+            "generation": 4,
+            "paused": 2,
+            "pulse": 287,
+            "resumed": 2,
+            "rounds": 298,
+            "ticks": 11900
+          },
+          {
+            "cleaned": 3,
+            "generation": 4,
+            "paused": 2,
+            "pulse": 314,
+            "resumed": 2,
+            "rounds": 325,
+            "ticks": 12980
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20010000",
+        "systick_load": 31999,
+        "test": "bench_lifecycle",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "a99b0e00d2a00a09a27c5c7999e3ecc9e16098d54081b30e186f017c5379565a",
+        "cpuid": "410fc241",
+        "elf": "172172889d9921aacd440182e1594efb53b65298a7eb42a09d6ceb172dca8665",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": 135,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T16:45:12Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            64014
+          ],
+          [
+            "0x800fa10",
+            968
+          ],
+          [
+            "0x801c000",
+            1164
+          ],
+          [
+            "0x801e000",
+            340
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "5229cb8d15fe8c0bdb3814ebc6421aa96901cd29a1338cc65f34883b05cf20df",
+        "inputs": "01141b718f1ace5270463a4eeb651d5e3a0a1533049d77afdb8e9774c748afcd",
+        "kernel": "f035692fd91ab7e582494a0bafdf0c20ece1127fc39178482e9a15ed2107ebc4",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-recovery": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 78618,
+        "ram": 67000,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "rounds": 6,
+          "ticks": 1080
+        },
+        "elf": "65aa66f5a6d5c3ebd8fc790190f16c236e0f2ee7b19e1dd181112303afe11571",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "application": "recorder",
+            "exception_return": 4294967293,
+            "generation": 3,
+            "kind": 6,
+            "pc": 134340942,
+            "sp": 536969160,
+            "status": 65536,
+            "thread": 0,
+            "tick": 11
+          },
+          {
+            "address": 0,
+            "app": 0,
+            "application": "recorder",
+            "exception_return": 4294967293,
+            "generation": 2,
+            "kind": 6,
+            "pc": 134340942,
+            "sp": 536969160,
+            "status": 65536,
+            "thread": 0,
+            "tick": 5
+          },
+          {
+            "address": 0,
+            "app": 0,
+            "application": "recorder",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134340942,
+            "sp": 536969160,
+            "status": 65536,
+            "thread": 0,
+            "tick": 0
+          }
+        ],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "monitored": "heartbeat sequence and generation",
+        "observed_utc": "2026-12-20T16:43:59Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 69,
+            "ticks": 12360
+          },
+          {
+            "rounds": 75,
+            "ticks": 13440
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x2000c000",
+        "systick_load": 31999,
+        "test": "bench_recovery",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "82181b2eb029ee7c34cee23a41343005a1250c91a67ef04e5cfadb0e861f6a1a",
+        "cpuid": "410fc241",
+        "elf": "65aa66f5a6d5c3ebd8fc790190f16c236e0f2ee7b19e1dd181112303afe11571",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": 141,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T16:43:31Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            76094
+          ],
+          [
+            "0x8012940",
+            1208
+          ],
+          [
+            "0x801a000",
+            672
+          ],
+          [
+            "0x801c000",
+            288
+          ],
+          [
+            "0x801e000",
+            364
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "b4e10de791d5dc7ccf39ff4ca52444e38642d1c3cd7e388d417c64b1e353e505",
+        "inputs": "8a0b8037d314f6d61faf9b5c97a2e87660dd5d829cecdd9a31360b1d01620808",
+        "kernel": "a4dcbfdf0c57541ece433997dd4bf3e26f22d21e3763c185ba8071de7a6a9c30",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "g474rc-stepped": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 103450,
+        "ram": 50664,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 32000
+        }
+      },
+      "observation": {
+        "board": "STM32G474RCT6@SWD-HSI",
+        "ccr": "0x200",
+        "cfsr": 0,
+        "cpuid": "410fc241",
+        "delta": {
+          "completed_tx": 27,
+          "denied_rx": 27,
+          "empty_rx": 27,
+          "pulse": 27,
+          "rounds": 27,
+          "ticks": 1080
+        },
+        "elf": "3f126d01d3fa5c1ff007f60eba9f5cb0dde01c1d627a24e300bb3b868fc56bfb",
+        "events": [],
+        "flash_kib_observed": 512,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036469",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "monitored": "two applications, pin-free USART2 DMA, RX empty, cross-app denials and F407-only internal SPI shift, cancel and timeout",
+        "observed_utc": "2026-12-20T16:44:49Z",
+        "rcc_cfgr_raw": "0x5",
+        "result": "PASS",
+        "scope": {
+          "chip_select": false,
+          "external_pads": false,
+          "external_rx_data": false,
+          "i2c": false,
+          "spi_internal": false,
+          "uart_rx_empty": true,
+          "uart_tx_dma": true
+        },
+        "snapshots": [
+          {
+            "commit": 270,
+            "completed_tx": 269,
+            "counts_per_tick": 32000,
+            "denied_rx": 270,
+            "denied_spi": 0,
+            "empty_rx": 270,
+            "end_commit": 270,
+            "failure": 0,
+            "magic": 1397967153,
+            "peak_svc_counts": 7863,
+            "pulse": 270,
+            "records": 0,
+            "rounds": 270,
+            "scenario": 10,
+            "spi_generation": 0,
+            "ticks": 10781,
+            "version": 1
+          },
+          {
+            "commit": 297,
+            "completed_tx": 296,
+            "counts_per_tick": 32000,
+            "denied_rx": 297,
+            "denied_spi": 0,
+            "empty_rx": 297,
+            "end_commit": 297,
+            "failure": 0,
+            "magic": 1397967153,
+            "peak_svc_counts": 7863,
+            "pulse": 297,
+            "records": 0,
+            "rounds": 297,
+            "scenario": 10,
+            "spi_generation": 0,
+            "ticks": 11861,
+            "version": 1
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x20010000",
+        "systick_load": 31999,
+        "test": "bench_stepped",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32G474RCT6@SWD-HSI",
+        "config": "38f88b1f342bf4aae4dfb036497bb42cb5b6ebc130832ed2c462f028aa473fa5",
+        "cpuid": "410fc241",
+        "elf": "3f126d01d3fa5c1ff007f60eba9f5cb0dde01c1d627a24e300bb3b868fc56bfb",
+        "flash_kib_observed": 512,
+        "idcode": "20036469",
+        "lean_theorems": 137,
+        "mode": "Protected",
+        "model": "STM32G474RCT6",
+        "observed_utc": "2026-12-20T16:44:23Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            100302
+          ],
+          [
+            "0x80187d0",
+            1192
+          ],
+          [
+            "0x801c000",
+            864
+          ],
+          [
+            "0x801e000",
+            1104
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "b70683327da57d4b8199d934e202a7cb34ba119dd16de6f2aa3f45f47d9cb569",
+        "inputs": "42c3b1b46649e14edde6867fbbfd0422ed20022ceeb58829d84efba4f304c87e",
+        "kernel": "97c0195512d177bfca44cf79db16c1346263170d07d250574a88c55d9f28eb39",
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      }
+    },
+    "h743zi-adc_window": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 103598,
+        "ram": 50600,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "cpuid": "411fc271",
+        "delta": {
+          "denied_adc": 27,
+          "denied_timer": 27,
+          "pulse": 27,
+          "rounds": 27,
+          "ticks": 1080,
+          "timeouts": 27,
+          "timer_wraps": 27
+        },
+        "elf": "abc17a50c1608db4f98b1b9268fe70599b39c32c18ac12e5d2b56f98b43b16fa",
+        "events": [],
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "monitored": "two applications, VREFINT single-shot, missed collection and fresh retry, peer denial, internal timer CH1 compare and update",
+        "observed_utc": "2026-12-20T16:58:11Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "scope": {
+          "adc": "ADC3",
+          "channel": 19,
+          "external_pads": false,
+          "timer": "TIM1",
+          "voltage_calibrated": false,
+          "waveform_measured": false
+        },
+        "snapshots": [
+          {
+            "channel": 19,
+            "commit": 3667,
+            "counts_per_tick": 128000,
+            "denied_adc": 3667,
+            "denied_timer": 3667,
+            "end_commit": 3667,
+            "failure": 0,
+            "magic": 1397965143,
+            "max_polls": 1,
+            "maximum": 1535,
+            "minimum": 1531,
+            "peak_svc_counts": 16754,
+            "polls": 1,
+            "pulse": 3667,
+            "raw": 1533,
+            "records": 0,
+            "rounds": 3667,
+            "scenario": 11,
+            "stopped": 280,
+            "ticks": 146661,
+            "timeouts": 3666,
+            "timer_wraps": 3666,
+            "version": 1
+          },
+          {
+            "channel": 19,
+            "commit": 3694,
+            "counts_per_tick": 128000,
+            "denied_adc": 3694,
+            "denied_timer": 3694,
+            "end_commit": 3694,
+            "failure": 0,
+            "magic": 1397965143,
+            "max_polls": 1,
+            "maximum": 1535,
+            "minimum": 1531,
+            "peak_svc_counts": 16754,
+            "polls": 1,
+            "pulse": 3694,
+            "raw": 1533,
+            "records": 0,
+            "rounds": 3694,
+            "scenario": 11,
+            "stopped": 530,
+            "ticks": 147741,
+            "timeouts": 3693,
+            "timer_wraps": 3693,
+            "version": 1
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x24078000",
+        "systick_load": 127999,
+        "test": "bench_adc_window",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "8a5602aaa66f4232569bd3dc3eb0029caa22592c2c9e046f8e4806f138f6a414",
+        "cpuid": "411fc271",
+        "elf": "abc17a50c1608db4f98b1b9268fe70599b39c32c18ac12e5d2b56f98b43b16fa",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 140,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T16:50:29Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            100150
+          ],
+          [
+            "0x8018738",
+            1192
+          ],
+          [
+            "0x801c000",
+            1048
+          ],
+          [
+            "0x801e000",
+            1220
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "5065be786222370b1199f4a0085575330c73db58a0b3b9122bca87e2e014b1fa",
+        "inputs": "ca99b08d162b90c1d7181f8eeab50ff982209c5cb7041f50396496564d204c73",
+        "kernel": "86924c49015adbea4e4f0eb72965740ba3f17d8045d04e2c54455e250ab7bedf",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-device": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 92698,
+        "ram": 66952,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "cpuid": "411fc271",
+        "delta": {
+          "rounds": 6,
+          "ticks": 1080
+        },
+        "elf": "7ba656348e5230c0d6b65ec694ae818cb3a674f2d90839398a49d94c2f680ac2",
+        "events": [
+          {
+            "address": 1073807396,
+            "app": 0,
+            "application": "untrusted",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 4,
+            "pc": 134341008,
+            "sp": 604504016,
+            "status": 130,
+            "thread": 0,
+            "tick": 0
+          }
+        ],
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "monitored": "heartbeat sequence and generation",
+        "observed_utc": "2026-12-20T16:59:17Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 50,
+            "ticks": 8940
+          },
+          {
+            "rounds": 56,
+            "ticks": 10020
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x24074000",
+        "systick_load": 127999,
+        "test": "bench_device",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "7c74e536782e593e128f38aea49224d3ec4dbe120ffa079f46b609836b26c7a6",
+        "cpuid": "411fc271",
+        "elf": "7ba656348e5230c0d6b65ec694ae818cb3a674f2d90839398a49d94c2f680ac2",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 139,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T16:58:50Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            89966
+          ],
+          [
+            "0x8015f70",
+            1160
+          ],
+          [
+            "0x801a000",
+            692
+          ],
+          [
+            "0x801c000",
+            476
+          ],
+          [
+            "0x801e000",
+            416
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "bdd7b8c42ddfc392678287d84148a435328dca41c4bdbf7a59803f836ec8c475",
+        "inputs": "da4f4d571bc1f47361ac5cbba5d88341c79410857c0754bd6a005d1e949fd291",
+        "kernel": "b75a64d6e29b93814c656ced0c7f9121bcd32475ff5fe6cc9cb50fa6ed35b3bb",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-lifecycle": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 68542,
+        "ram": 50376,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "cpuid": "411fc271",
+        "delta": {
+          "pulse": 28,
+          "rounds": 28,
+          "ticks": 1120
+        },
+        "elf": "6c445f7c10a811121254cfa94033088a6a8dde1f0f239c9d240e514e76eb70bc",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "application": "worker",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134340904,
+            "sp": 604504008,
+            "status": 65536,
+            "thread": 0,
+            "tick": 200
+          }
+        ],
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "halted_before_sampling": false,
+        "halted_for_snapshots": false,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "monitored": "pause, resume, fault, start, restart, stop and generation-4 pulses",
+        "observed_utc": "2026-12-20T17:03:01Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "cleaned": 3,
+            "generation": 4,
+            "paused": 2,
+            "pulse": 973,
+            "resumed": 2,
+            "rounds": 984,
+            "ticks": 39340
+          },
+          {
+            "cleaned": 3,
+            "generation": 4,
+            "paused": 2,
+            "pulse": 1001,
+            "resumed": 2,
+            "rounds": 1012,
+            "ticks": 40460
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x24078000",
+        "systick_load": 127999,
+        "test": "bench_lifecycle",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "177e53e9911dde5578a412ce810b16335ab54a56bf2c6c41753f631e8b7eaf32",
+        "cpuid": "411fc271",
+        "elf": "6c445f7c10a811121254cfa94033088a6a8dde1f0f239c9d240e514e76eb70bc",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 135,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T17:01:35Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            66078
+          ],
+          [
+            "0x8010220",
+            968
+          ],
+          [
+            "0x801c000",
+            1164
+          ],
+          [
+            "0x801e000",
+            340
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "d2e53de3f691e4d034218a689d7cf8b1f13392328df2d97f4978a50f677f3819",
+        "inputs": "5384321fce73f670a864ad59f068666192ec3946c69fdfbd3e962f01eef9032c",
+        "kernel": "02f708a541b49843b60de94b7ec79c3af7fb58ee3b9438616222812f420a5c42",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-recovery": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 81002,
+        "ram": 67000,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "cpuid": "411fc271",
+        "delta": {
+          "rounds": 6,
+          "ticks": 1080
+        },
+        "elf": "32443a89631e5a368f4fca29b314713ac5ba2cb6f3013f4ed3719b3f56dc6b4f",
+        "events": [
+          {
+            "address": 0,
+            "app": 0,
+            "application": "recorder",
+            "exception_return": 4294967293,
+            "generation": 3,
+            "kind": 6,
+            "pc": 134340942,
+            "sp": 604504008,
+            "status": 65536,
+            "thread": 0,
+            "tick": 4
+          },
+          {
+            "address": 0,
+            "app": 0,
+            "application": "recorder",
+            "exception_return": 4294967293,
+            "generation": 2,
+            "kind": 6,
+            "pc": 134340942,
+            "sp": 604504008,
+            "status": 65536,
+            "thread": 0,
+            "tick": 2
+          },
+          {
+            "address": 0,
+            "app": 0,
+            "application": "recorder",
+            "exception_return": 4294967293,
+            "generation": 1,
+            "kind": 6,
+            "pc": 134340942,
+            "sp": 604504008,
+            "status": 65536,
+            "thread": 0,
+            "tick": 0
+          }
+        ],
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "monitored": "heartbeat sequence and generation",
+        "observed_utc": "2026-12-20T17:00:12Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "snapshots": [
+          {
+            "rounds": 47,
+            "ticks": 8400
+          },
+          {
+            "rounds": 53,
+            "ticks": 9480
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x24074000",
+        "systick_load": 127999,
+        "test": "bench_recovery",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "af66c57cb17571b554b5e7747a636d9aca7df4bc5487ff0ff00526d386f3c2c7",
+        "cpuid": "411fc271",
+        "elf": "32443a89631e5a368f4fca29b314713ac5ba2cb6f3013f4ed3719b3f56dc6b4f",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 141,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T16:59:46Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            78478
+          ],
+          [
+            "0x8013290",
+            1208
+          ],
+          [
+            "0x801a000",
+            672
+          ],
+          [
+            "0x801c000",
+            288
+          ],
+          [
+            "0x801e000",
+            364
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "30bfdd45ba497b2c84d22c9c7436f344c0da6ab52289979cfcd213b3edb2acc1",
+        "inputs": "e3daf9a2e941c52e0944a2efbfb445f47bc59c66ef1e0fb6228aadf05c961f1d",
+        "kernel": "2b21e067b433510045de5af03f3197805acbd8d71c4446415e40c37e656929bb",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    },
+    "h743zi-stepped": {
+      "image": {
+        "cache": {
+          "compiled": false,
+          "data_requested": false,
+          "hardware_status": "UNKNOWN",
+          "instruction_requested": false
+        },
+        "flash": 112190,
+        "ram": 50672,
+        "timer": {
+          "billing": "dispatch intervals",
+          "forced_compare_vector": true,
+          "hardware_status": "UNKNOWN",
+          "irq": 50,
+          "proven_stop_bound": null,
+          "source": "TIM5_CH1",
+          "unit_counts": 128000
+        }
+      },
+      "observation": {
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "ccr": "0x40200",
+        "cfsr": 0,
+        "cpuid": "411fc271",
+        "delta": {
+          "completed_tx": 26,
+          "denied_rx": 26,
+          "empty_rx": 26,
+          "pulse": 26,
+          "rounds": 26,
+          "ticks": 1040
+        },
+        "elf": "956cd905b3aa48d1f3be740207310862af58bd0f53e6b705cd441e20a9d2c763",
+        "events": [],
+        "flash_kib_observed": 2048,
+        "frequency_measured": false,
+        "halted_before_sampling": true,
+        "halted_for_snapshots": true,
+        "hsi_field": true,
+        "idcode": "20036450",
+        "interval_s": 2.15,
+        "matched_elf": true,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "monitored": "two applications, pin-free USART2 DMA, RX empty, cross-app denials and F407-only internal SPI shift, cancel and timeout",
+        "observed_utc": "2026-12-20T17:01:06Z",
+        "rcc_cfgr_raw": "0x0",
+        "result": "PASS",
+        "scope": {
+          "chip_select": false,
+          "external_pads": false,
+          "external_rx_data": false,
+          "i2c": false,
+          "spi_internal": false,
+          "uart_rx_empty": true,
+          "uart_tx_dma": true
+        },
+        "snapshots": [
+          {
+            "commit": 199,
+            "completed_tx": 198,
+            "counts_per_tick": 128000,
+            "denied_rx": 199,
+            "denied_spi": 0,
+            "empty_rx": 199,
+            "end_commit": 199,
+            "failure": 0,
+            "magic": 1397967153,
+            "peak_svc_counts": 24679,
+            "pulse": 199,
+            "records": 0,
+            "rounds": 199,
+            "scenario": 10,
+            "spi_generation": 0,
+            "ticks": 7940,
+            "version": 1
+          },
+          {
+            "commit": 225,
+            "completed_tx": 224,
+            "counts_per_tick": 128000,
+            "denied_rx": 225,
+            "denied_spi": 0,
+            "empty_rx": 225,
+            "end_commit": 225,
+            "failure": 0,
+            "magic": 1397967153,
+            "peak_svc_counts": 24679,
+            "pulse": 225,
+            "records": 0,
+            "rounds": 225,
+            "scenario": 10,
+            "spi_generation": 0,
+            "ticks": 8980,
+            "version": 1
+          }
+        ],
+        "status": "PROTECTED",
+        "status_address": "0x24078000",
+        "systick_load": 127999,
+        "test": "bench_stepped",
+        "vtor": "0x8000000"
+      },
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-HSI",
+        "config": "856320e765b46decc2abc00c10e2810990f56a325ec9da90e72f8ae7b98b1811",
+        "cpuid": "411fc271",
+        "elf": "956cd905b3aa48d1f3be740207310862af58bd0f53e6b705cd441e20a9d2c763",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 137,
+        "mode": "Protected",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-20T17:00:39Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            109034
+          ],
+          [
+            "0x801a9f0",
+            1200
+          ],
+          [
+            "0x801c000",
+            864
+          ],
+          [
+            "0x801e000",
+            1104
+          ]
+        ],
+        "status": "PROTECTED",
+        "verified": true,
+        "write_protection": false
+      },
+      "revision": "7327e28",
+      "source": {
+        "commands": "87668cff6e1a1c404ae3ec379f0df5fc5d977ab752d1069825cdb3aeb3bffefb",
+        "inputs": "f0e60f5e33be257c6a6552486de2c276721c162e085e08488243f7fa1c180f3d",
+        "kernel": "ea1008b1801f971c3d849c93a33dd8b24bcd0c04b6b189acfc8d9892a08fa513",
+        "toolchain": "c1523793b8b905337b737e4de60ab2712ab37f3e52dde88c0ac733a1047a3a1c"
+      }
+    }
+  },
+  "scope": "Pin-free physical HSI. Checked status snapshots under SWD. No external bus or wire claims."
+}
