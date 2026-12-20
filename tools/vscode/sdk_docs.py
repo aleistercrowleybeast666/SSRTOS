@@ -12,6 +12,7 @@ INDIRECT = {
 LOCAL = {
     "ss::dynamic::Allocation::bytes_mut": "独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。",
     "ss::app::Sample::timestamp": "将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。",
+    "ss::app::RecordInfo::timestamp": "把定长消息元数据的高低两个 32 位时间字段拼成 64 位 tick，不读取队列。",
     "ss::driver::DriverPacket::bytes": "借用本次接收包的有效字节，不读取设备，返回切片长度最多 64 B。",
 }
 
