@@ -127,15 +127,21 @@ impl<const N: usize, const A: usize> Meter<N, A> {
     /// End the active interval before calling. Refill each account according
     /// to its own countdown, independent of activation or application restart.
     pub fn tick<const W: usize>(&mut self, s: &mut Schedule<N, A, W>) -> Events {
-        for (counter, account) in self
-            .threads
-            .iter_mut()
-            .zip(&s.accounts)
-            .chain(self.apps.iter_mut().zip(&s.totals))
-        {
-            if account.left == 1 {
-                counter.partial = 0;
+        // Keep both loops bounded by the configured arrays. A chain of
+        // zipped iterators is expensive on the unoptimized exception path.
+        let mut i = 0;
+        while i < N {
+            if s.accounts[i].left == 1 {
+                self.threads[i].partial = 0;
             }
+            i += 1;
+        }
+        i = 0;
+        while i < A {
+            if s.totals[i].left == 1 {
+                self.apps[i].partial = 0;
+            }
+            i += 1;
         }
         s.apply(None, 1)
     }

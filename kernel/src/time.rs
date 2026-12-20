@@ -102,7 +102,9 @@ impl Account {
             return;
         }
         // All callers stop on or before the first replenishment.
-        debug_assert_eq!(dt, self.left);
+        // No target formats or prints these operands. Preserve the equality
+        // check without pulling numeric Debug formatting into the handler.
+        debug_assert!(dt == self.left);
         self.left = l.replenish;
         self.remaining = l.budget;
     }
@@ -360,10 +362,13 @@ impl<const N: usize, const A: usize, const W: usize> Schedule<N, A, W> {
                 self.phase = 0;
             }
         }
-        for (acc, l) in self.totals.iter_mut().zip(self.apps) {
-            acc.advance(*l, dt);
+        let mut app = 0;
+        while app < A {
+            self.totals[app].advance(self.apps[app], dt);
+            app += 1;
         }
-        for (i, j) in self.jobs.iter().enumerate() {
+        for i in 0..N {
+            let j = &self.jobs[i];
             self.accounts[i].advance(j.limit, dt);
             if self.active & (1 << i) == 0 {
                 continue;

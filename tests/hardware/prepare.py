@@ -24,7 +24,7 @@ ANALOG = {  # ADC, IRQ, internal channel, counter, IRQ (no output pad)
 }
 
 GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5), "access": (5, 1), "lifecycle": (6, 1),
-         "records": (7, 1), "quota": (8, 3), "dma_recovery": (9, 1), "stepped": (10, 0), "adc_window": (11, 0)}
+         "records": (7, 1), "quota": (8, 3), "dma_recovery": (9, 1), "stepped": (10, 0), "adc_window": (11, 0), "lock_recovery": (12, 1)}
 
 
 def prepare(board, case, base):
@@ -77,7 +77,7 @@ def prepare(board, case, base):
         if board not in ("f407ve", "g474rc", "h743zi"):
             raise ValueError("guard bench needs one of the three declared MPU layouts")
         template = "lifecycle" if case == "dma_recovery" else case
-        source = SOURCE / template if template in ("lifecycle", "quota", "stepped", "adc_window") else ROOT / "examples" / f"protected_{case}"
+        source = SOURCE / template if template in ("lock_recovery", "lifecycle", "quota", "stepped", "adc_window") else ROOT / "examples" / f"protected_{case}"
         system = (source / "system.toml").read_text(encoding="utf-8")
         if case == "dma_recovery":
             system = (system.replace("protected_lifecycle", "protected_dma_recovery")
@@ -92,7 +92,7 @@ def prepare(board, case, base):
             files.append("records.h")
         if case == "dma_recovery":
             files.append("dma_evidence.h")
-        fixture = source if template in ("access", "lifecycle", "records", "quota", "stepped", "adc_window") else SOURCE / "guard"
+        fixture = source if template in ("lock_recovery", "access", "lifecycle", "records", "quota", "stepped", "adc_window") else SOURCE / "guard"
         if any(Path(p).name != p or not (fixture / p).is_file() for p in files):
             raise ValueError("unexpected guard source")
         flash = 128
@@ -121,6 +121,9 @@ cpu_hz = {mhz * 1000000}
 flash_bytes = {flash * 1024}
 ram_bytes = {ram * 1024}
 """, encoding="ascii", newline="\n")
+    if case == "lock_recovery":
+        import lock_recovery
+        return lock_recovery.materialize(board, dest)
     if case == "adc_window":
         import adc_window
         return adc_window.materialize(board, dest)

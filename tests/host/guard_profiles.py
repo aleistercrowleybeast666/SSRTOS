@@ -76,7 +76,7 @@ def audit(path, board, case, sim):
             assert "-Copt-level=0" in args and "-Clto=off" in args
     if sim:
         # Five timing events are supervisor records, not CPU exceptions.
-        exceptions = {"memory": 4, "device": 1, "recovery": 3, "timing": 0, "access": 1, "lifecycle": 1, "records": 1}[case]
+        exceptions = {"memory": 4, "device": 1, "recovery": 3, "timing": 0, "access": 1, "lifecycle": 1, "records": 1, "lock_recovery": 1}[case]
         assert report["simulation_log"].strip().endswith(f"RESULT 0 FAULTS {exceptions}")
         rejects(lambda: guard.validate_layout(img, report["project"], model))
         if board == "h743zi":

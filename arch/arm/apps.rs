@@ -55,10 +55,12 @@ impl Applications {
     }
     pub(super) fn eligible(&self) -> u32 {
         let mut mask = 0;
-        for (id, t) in THREADS.iter().enumerate() {
-            if self.life[t.app as usize].phase() == Phase::Running {
+        let mut id = 0;
+        while id < THREAD_COUNT {
+            if self.life[THREADS[id].app as usize].phase() == Phase::Running {
                 mask |= 1 << id;
             }
+            id += 1;
         }
         mask
     }
