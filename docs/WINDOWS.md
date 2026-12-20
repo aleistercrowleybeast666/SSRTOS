@@ -2,6 +2,8 @@
 
 ## 从解压目录开始
 
+建议先用浏览器打开 `docs/REVIEW.html`。在根目录运行 `python scripts/check-review.py --records-only` 即可核对归档。准备好工具链后，去掉 `--records-only` 可[构建和仿真三个模板](REVIEW.md)，无需连接硬件。
+
 保留整套目录。`dist` 中有预编译的 `ss.exe`、独立复核器 `ss-verify.exe`、`SSStudio.exe`、WebView2 运行库、`web` 和本地 VSIX。上级目录中的 Rust、C、汇编、配置器、证明和模板都是 SDK 的一部分。移动时请一起移动。
 
 1. 比对同一来源提供的 ZIP 的 SHA-256，再解压到 D 盘短路径。`manifest.json` 包含构建源码版本和逐文件摘要。摘要用于检测内容差异，无法单独认证发布者。

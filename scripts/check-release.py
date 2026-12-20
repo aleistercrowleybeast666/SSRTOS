@@ -52,31 +52,8 @@ def smoke(archive, desktop, extension):
         print(f"PASS SDK relocation and {len(templates)} templates", flush=True)
         invoke("python", sdk/"tests/host/cli_help.py", "--cli", tools/"ss.exe")
         invoke("python", sdk/"tools/vscode/sdk_docs.py", "--check", "--vsix", tools/kit.VSIX)
-        invoke("python", sdk/"tests/performance/review.py", "--check")
-        invoke("python", sdk/"tests/performance/example_report.py", "--check")
-        print("PASS offline review rebuilt from archived evidence", flush=True)
-        for name in ("minimal", "control_loop", "services", "telemetry", "firmware_check"):
-            folder = work / "用户工程 with space" / ("Check_" + name)
-            cli("new", folder, name)
-            ensure(cli("validate", folder)["system"]["name"] == folder.name, "wrong project")
-            for action in ("build", "test"):
-                simulation = action == "test"
-                output = cli(action, folder)
-                checked = cli("verify", folder, *(["--simulation"] if simulation else []))
-                linked = json.loads(invoke(tools/"ss-verify.exe", folder, "simulation" if simulation else "build"))
-                ensure(output["image"] == checked["image"] == linked["outcome"] == "IMAGE_CONSISTENT"
-                       and linked["elf_sha256"] == checked["elf_sha256"] and not checked["hardware_verified"]
-                       and checked["simulation"] == simulation, f"{name} {action} independent verification")
-                if simulation:
-                    if name == "control_loop":
-                        ensure("ENTRY QEMU exec,nochain" in output["simulation"]
-                               and all(f"THREAD {i} pc=" in output["simulation"] for i in range(2)),
-                               "incomplete timed thread entry evidence")
-                    terminal = "TICKS 3" if name == "minimal" else "RESULT 0 FAULTS 0"
-                    ensure(output["simulation"].splitlines()[-1] == terminal, f"{name} expected {terminal}")
-                print("PASS", name, action, checked["elf_sha256"][:16], flush=True)
-            plan = cli("identify", folder, "--adapter", "cmsis-dap")
-            ensure(plan["dry_run"] and not plan["writes"], "unexpected hardware operation")
+        output = invoke("python", sdk/"scripts/check-review.py", "--all-services", limit=1800)
+        print(output.decode("utf-8", "replace").strip(), flush=True)
         cli("build", sdk/"examples/protected_memory", code="SS403")
         p = work / "Timing"
         cli("new", p, "realtime")

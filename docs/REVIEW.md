@@ -23,20 +23,18 @@
 
 ## 不连接开发板的复查
 
-使用 Windows 工程包和已安装的[工具链](WINDOWS.md)，在工程包根目录执行。若使用源码树，先按[快速开始](../README.md#快速开始)构建 CLI 和独立检查器。
+用 Python 3.11 或以上版本执行 `python scripts/check-review.py --records-only`，可从已有文件复算验收页并核对示例清单，不需要固件工具链。
+
+要实际构建和运行三个模板，请使用 Windows 工程包和已安装的[工具链](WINDOWS.md)。在解压目录执行下面的命令。若使用源码树，先按[快速开始](../README.md#快速开始)构建 CLI 和独立检查器。
 
 ```powershell
 . .\scripts\env.ps1
-python tests/performance/review.py --check
-ss build examples/minimal
-ss verify examples/minimal
-ss test examples/control_loop
-ss verify examples/control_loop --simulation
-ss test examples/services
-ss verify examples/services --simulation
+python scripts/check-review.py
 ```
 
-第一项从文件复算报告，随后构建和仿真使用本机工具。没有命令会自动连接或写入开发板。更换编译器、路径或应用配置后，镜像大小和执行时间都可能改变。
+默认检查在临时目录创建 `minimal`、`control_loop` 和 `services`。分别生成目标与仿真镜像，复核 ELF 和 BIN 并检查仿真的结束条件。看到 `PASS review  3 fresh projects` 表示三个工程均通过。追加 `--all-services` 可同时构建并测试 `telemetry` 和 `firmware_check`。
+
+脚本保留原示例和用户工程。探针识别只生成计划，不连接实物。模板副本改名为 `Check_模板名`，报告使用新镜像的实际字节数。更换名称、编译器、路径或应用配置都可能改变结果。
 
 ## 这轮的边界
 

@@ -24,6 +24,8 @@
 
 [1 kHz 模拟闭环](examples/control_loop/README.md) 在两个独立 MPU 应用中运行模拟对象和整数 PI 控制器。可以同时观察时间窗、端口和看门狗。[实板对照](docs/CONTROL_LOOP.md)记录了 F407、G474 优化前后的 256 次任务完成。解压工程后可在浏览器打开 `docs/REVIEW.html`，逐轮查看周期数。
 
+运行 `python scripts/check-review.py` 即可在临时目录构建、仿真和复核最小内核、闭环控制和系统服务。只核对归档可追加 `--records-only`。详见[复查步骤](docs/REVIEW.md)和[示例清单](docs/EXAMPLE_RESULTS.md)。
+
 [六应用温控示例](examples/comprehensive/README.md) 生成模拟温度波形。估计器从队列逐个读取样本，控制器只读最新估计值。记录器和控制台订阅同一个发布者，分别使用适合自己的数据通道。示例不驱动外部负载。
 
 ```mermaid
