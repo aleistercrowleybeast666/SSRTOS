@@ -135,3 +135,64 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
                 delta=delta, result="PASS", frequency_measured=False, events=faults,
                 monitored="supervisor periods" if scenario == 4 else "heartbeat sequence and generation",
                 status="PROTECTED_DEV_UNVERIFIED", verified_protected=False)
+
+
+def replay(program, result, system):
+    """Recheck the public record against the stock fixture and LOAD ranges.
+
+    The live check uses linked executable sections. Public records contain
+    only flash ranges, so offline PC membership is deliberately coarser.
+    """
+    case = result["test"]
+    model = result["model"]
+    if (case != system["name"] or result["systick_load"] != BOARDS[model][4]
+            or result["cfsr"] != 0 or result["vtor"] != "0x8000000"
+            or not result["matched_elf"] or result["elf"] != program["elf"]
+            or result["frequency_measured"] or result["verified_protected"]
+            or result["status"] != "PROTECTED_DEV_UNVERIFIED"):
+        raise ValueError("inconsistent guard record")
+    scenario, count = CASES[case]
+    events = result["events"]
+    if len(events) != count:
+        raise ValueError("missing or extra diagnostic events")
+    parts = program["segments"]
+    loads = {int(addr, 16): size for addr, size in parts}
+    if len(loads) != len(parts) or len(loads) != len(system["apps"]) + 2:
+        raise ValueError("unknown fixture memory partitioning")
+    image = {"applications": []}
+    owners = []
+    edge = 0x08020000
+    for index, app in enumerate(system["apps"]):
+        size = app["flash_bytes"]
+        edge -= size
+        if size != 8192 or not 0 < loads.get(edge, 0) <= size:
+            raise ValueError("missing application range")
+        image["applications"].append(dict(name=app["name"],
+            segments=[dict(flags=1, vma=edge, file_bytes=loads[edge])]))
+        owners.extend([index] * len(app["threads"]))
+    expected = {
+        1: [("stack", 4), ("bounds", 6), ("peer_read", 4), ("kernel_read", 4)],
+        2: [("untrusted", 4)],
+        3: [("recorder", 6)] * 3,
+        4: [("stop", 128), ("reset", 128), ("job", 128), ("spin", 129), ("spin", 128)],
+    }[scenario]
+    raw = []
+    for i, f in enumerate(events):
+        if (set(f) != set(FIELDS) | {"application"}
+                or any(type(f[key]) is not int or not 0 <= f[key] <= 0xffffffff for key in FIELDS)
+                or f["thread"] >= len(owners) or f["app"] != owners[f["thread"]]
+                or (f["application"], f["kind"]) != expected[i]
+                or (scenario != 3 and f["generation"] != 1)
+                or (i > 0 and f["tick"] >= events[i-1]["tick"])):
+            raise ValueError("invalid guard event, order or owner")
+        raw.extend(f[key] for key in FIELDS)
+    if scenario == 4 and [f["tick"] for f in events] != [186, 126, 66, 12, 6]:
+        raise ValueError("unexpected first budget exhaustion timeline")
+    if verify_events(case, raw, image, model) != events:
+        raise ValueError("fault history changed")
+    for key in ("ticks", "rounds"):
+        values = [r[key] for r in result["snapshots"]]
+        if len(values) != 2 or not 0 < values[1] - values[0] == result["delta"][key] < (1 << 31):
+            raise ValueError("missing supervisor progress")
+    if events[0]["tick"] >= result["snapshots"][0]["ticks"]:
+        raise ValueError("fault history extends past observation")

@@ -1,0 +1,121 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "227c9ac463a2f3b72eee110357da7ce7a11e13272f9b2a05384447f8255d36b2",
+    "verified": true,
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "lean_theorems": 141,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        66565
+      ],
+      [
+        "0x8010408",
+        1016
+      ],
+      [
+        "0x801a000",
+        664
+      ],
+      [
+        "0x801c000",
+        280
+      ],
+      [
+        "0x801e000",
+        356
+      ]
+    ],
+    "observed_utc": "2026-12-20T05:11:15Z"
+  },
+  "observation": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "elf": "227c9ac463a2f3b72eee110357da7ce7a11e13272f9b2a05384447f8255d36b2",
+    "vtor": "0x8000000",
+    "ccr": "0x40200",
+    "systick_load": 127999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "halted_before_sampling": false,
+    "halted_for_snapshots": false,
+    "test": "bench_recovery",
+    "status_address": "0x24074000",
+    "interval_s": 3.111,
+    "snapshots": [
+      {
+        "rounds": 66,
+        "ticks": 11820
+      },
+      {
+        "rounds": 76,
+        "ticks": 13620
+      }
+    ],
+    "delta": {
+      "rounds": 10,
+      "ticks": 1800
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "events": [
+      {
+        "kind": 6,
+        "app": 0,
+        "thread": 0,
+        "generation": 3,
+        "tick": 5,
+        "pc": 134340934,
+        "sp": 604504008,
+        "status": 65536,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "recorder"
+      },
+      {
+        "kind": 6,
+        "app": 0,
+        "thread": 0,
+        "generation": 2,
+        "tick": 3,
+        "pc": 134340934,
+        "sp": 604504008,
+        "status": 65536,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "recorder"
+      },
+      {
+        "kind": 6,
+        "app": 0,
+        "thread": 0,
+        "generation": 1,
+        "tick": 0,
+        "pc": 134340934,
+        "sp": 604504008,
+        "status": 65536,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "recorder"
+      }
+    ],
+    "monitored": "heartbeat sequence and generation",
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "verified_protected": false,
+    "observed_utc": "2026-12-20T05:11:42Z"
+  }
+}

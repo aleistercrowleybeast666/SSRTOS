@@ -1,0 +1,144 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "80adeb6bbac725661b4ddafab05499ec113230bcd5cc298f64da2c08383078d6",
+    "verified": true,
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "lean_theorems": 144,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        54757
+      ],
+      [
+        "0x800d5e8",
+        1304
+      ],
+      [
+        "0x8014000",
+        768
+      ],
+      [
+        "0x8016000",
+        240
+      ],
+      [
+        "0x8018000",
+        248
+      ],
+      [
+        "0x801a000",
+        2960
+      ],
+      [
+        "0x801c000",
+        208
+      ],
+      [
+        "0x801e000",
+        204
+      ]
+    ],
+    "observed_utc": "2026-12-20T05:08:44Z"
+  },
+  "observation": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "elf": "80adeb6bbac725661b4ddafab05499ec113230bcd5cc298f64da2c08383078d6",
+    "vtor": "0x8000000",
+    "ccr": "0x40200",
+    "systick_load": 127999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "test": "bench_memory",
+    "status_address": "0x24068000",
+    "interval_s": 3.192,
+    "snapshots": [
+      {
+        "rounds": 91,
+        "ticks": 32700
+      },
+      {
+        "rounds": 96,
+        "ticks": 34500
+      }
+    ],
+    "delta": {
+      "rounds": 5,
+      "ticks": 1800
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "events": [
+      {
+        "kind": 4,
+        "app": 3,
+        "thread": 3,
+        "generation": 1,
+        "tick": 180,
+        "pc": 0,
+        "sp": 604450816,
+        "status": 146,
+        "address": 604450840,
+        "exception_return": 4294967293,
+        "application": "stack"
+      },
+      {
+        "kind": 6,
+        "app": 2,
+        "thread": 2,
+        "generation": 1,
+        "tick": 120,
+        "pc": 134326804,
+        "sp": 604471144,
+        "status": 65536,
+        "address": 0,
+        "exception_return": 4294967293,
+        "application": "bounds"
+      },
+      {
+        "kind": 4,
+        "app": 1,
+        "thread": 1,
+        "generation": 1,
+        "tick": 60,
+        "pc": 134332606,
+        "sp": 604487640,
+        "status": 130,
+        "address": 604487680,
+        "exception_return": 4294967293,
+        "application": "peer_read"
+      },
+      {
+        "kind": 4,
+        "app": 0,
+        "thread": 0,
+        "generation": 1,
+        "tick": 0,
+        "pc": 134340800,
+        "sp": 604504024,
+        "status": 130,
+        "address": 603979776,
+        "exception_return": 4294967293,
+        "application": "kernel_read"
+      }
+    ],
+    "monitored": "heartbeat sequence and generation",
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "verified_protected": false,
+    "observed_utc": "2026-12-20T05:09:54Z"
+  }
+}

@@ -1,5 +1,6 @@
 """Offline bench contract. No calls to a target, debugger or serial device."""
 from pathlib import Path
+from copy import deepcopy
 import hashlib
 from types import SimpleNamespace
 import json
@@ -258,6 +259,17 @@ def check_archive():
             assert observed["status"] == flashed["status"] == "PROTECTED_DEV_UNVERIFIED"
             assert flashed["lean_theorems"] > 0
             assert len(observed["events"]) == guard.CASES[case][1]
+            board = next(k for k in accept.BOARDS if prepare.BOARDS[k][0] == model)
+            with tempfile.TemporaryDirectory(prefix="ss-replay-") as tmp:
+                p = prepare.prepare(board, case[6:], Path(tmp).resolve())
+                config = tomllib.loads((p / "system.toml").read_text(encoding="utf-8"))
+            guard.replay(flashed, observed, config)
+            for field, value in (("kind", 0), ("thread", 255), ("generation", 0),
+                                 ("application", "supervisor"), ("exception_return", 0),
+                                 ("tick", 0xffffffff)):
+                bad = deepcopy(observed)
+                bad["events"][0][field] = value
+                rejects(lambda: guard.replay(flashed, bad, config))
             seen.add(case)
     assert seen == set(guard.CASES)
     print(f"PASS {len(reports)} physical measurement records, probe plans and ELF boundaries checked offline")

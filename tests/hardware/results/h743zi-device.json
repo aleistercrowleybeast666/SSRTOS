@@ -1,0 +1,95 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "685bf12d46596b5e8f4f75e5763086d741457a623cf36e2df03e78d16ee1bf4c",
+    "verified": true,
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "lean_theorems": 139,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        78681
+      ],
+      [
+        "0x8013360",
+        960
+      ],
+      [
+        "0x801a000",
+        684
+      ],
+      [
+        "0x801c000",
+        468
+      ],
+      [
+        "0x801e000",
+        408
+      ]
+    ],
+    "observed_utc": "2026-12-20T05:10:22Z"
+  },
+  "observation": {
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "model": "STM32H743ZIT6",
+    "cpuid": "411fc271",
+    "idcode": "20036450",
+    "flash_kib_observed": 2048,
+    "elf": "685bf12d46596b5e8f4f75e5763086d741457a623cf36e2df03e78d16ee1bf4c",
+    "vtor": "0x8000000",
+    "ccr": "0x40200",
+    "systick_load": 127999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x0",
+    "hsi_field": true,
+    "matched_elf": true,
+    "halted_before_sampling": false,
+    "halted_for_snapshots": false,
+    "test": "bench_device",
+    "status_address": "0x24074000",
+    "interval_s": 3.111,
+    "snapshots": [
+      {
+        "rounds": 71,
+        "ticks": 12720
+      },
+      {
+        "rounds": 80,
+        "ticks": 14340
+      }
+    ],
+    "delta": {
+      "rounds": 9,
+      "ticks": 1620
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "events": [
+      {
+        "kind": 4,
+        "app": 0,
+        "thread": 0,
+        "generation": 1,
+        "tick": 0,
+        "pc": 134341000,
+        "sp": 604504016,
+        "status": 130,
+        "address": 1073807396,
+        "exception_return": 4294967293,
+        "application": "untrusted"
+      }
+    ],
+    "monitored": "heartbeat sequence and generation",
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "verified_protected": false,
+    "observed_utc": "2026-12-20T05:10:51Z"
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "hardware": true,
+  "program": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "flash_kib_observed": 512,
+    "rdp": "aa",
+    "write_protection": false,
+    "elf": "4bc0b4d984c01294799154ea81159f4d1ef0afb2107b74fe413141cb3c500e4d",
+    "verified": true,
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "lean_theorems": 139,
+    "verified_protected": false,
+    "segments": [
+      [
+        "0x8000000",
+        72957
+      ],
+      [
+        "0x8011d00",
+        960
+      ],
+      [
+        "0x801a000",
+        684
+      ],
+      [
+        "0x801c000",
+        468
+      ],
+      [
+        "0x801e000",
+        408
+      ]
+    ],
+    "observed_utc": "2026-12-20T05:06:30Z"
+  },
+  "observation": {
+    "board": "STM32G474RCT6@SWD-HSI",
+    "model": "STM32G474RCT6",
+    "cpuid": "410fc241",
+    "idcode": "20036469",
+    "elf": "4bc0b4d984c01294799154ea81159f4d1ef0afb2107b74fe413141cb3c500e4d",
+    "vtor": "0x8000000",
+    "ccr": "0x200",
+    "systick_load": 31999,
+    "cfsr": 0,
+    "rcc_cfgr_raw": "0x5",
+    "hsi_field": true,
+    "matched_elf": true,
+    "flash_kib_observed": 512,
+    "halted_before_sampling": true,
+    "halted_for_snapshots": true,
+    "test": "bench_device",
+    "status_address": "0x2000c000",
+    "interval_s": 2.383,
+    "snapshots": [
+      {
+        "rounds": 40,
+        "ticks": 7140
+      },
+      {
+        "rounds": 47,
+        "ticks": 8400
+      }
+    ],
+    "delta": {
+      "rounds": 7,
+      "ticks": 1260
+    },
+    "result": "PASS",
+    "frequency_measured": false,
+    "events": [
+      {
+        "kind": 4,
+        "app": 0,
+        "thread": 0,
+        "generation": 1,
+        "tick": 0,
+        "pc": 134341000,
+        "sp": 536969168,
+        "status": 130,
+        "address": 1073818660,
+        "exception_return": 4294967293,
+        "application": "untrusted"
+      }
+    ],
+    "monitored": "heartbeat sequence and generation",
+    "status": "PROTECTED_DEV_UNVERIFIED",
+    "verified_protected": false,
+    "observed_utc": "2026-12-20T05:06:49Z"
+  }
+}

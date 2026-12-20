@@ -230,6 +230,8 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
         if len(sizes) != 1 or not info["hsi_field"]:
             raise ValueError("unconfirmed density or unexpected SYSCLK")
         info.update(flash_kib_observed=int(sizes[0]), halted_before_sampling=True, halted_for_snapshots=True)
+    else:
+        info.update(halted_before_sampling=False, halted_for_snapshots=False)
     groups = []
     for block in log.split("SS_LATER"):
         rows = [[int(w, 0) for w in line.split()] for line in re.findall(r"(?m)^SS_DATA ([0-9a-fA-Fx ]+)", block)]
@@ -283,8 +285,6 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                                phase_scan=not halt_check and test in (
                                    "bench_core", "bench_blocks", "bench_frames", "bench_events",
                                    "bench_timer", "bench_adc"))
-    if not halt_check:
-        info.update(halted_before_sampling=False, halted_for_snapshots=False)
     if test == "bench_dma" and (address != image["dma_staging"]["address"] or address % 32
             or (model == "STM32H743ZIT6" and int(info["ccr"], 16) & 0x30000 != 0x30000)):
         raise ValueError("DMA region or H743 cache configuration mismatch")
