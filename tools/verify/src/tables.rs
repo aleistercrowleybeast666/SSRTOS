@@ -91,6 +91,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             126,
             126,
         ),
+        (has_records(p), 140, 141),
         (sim, 250, 250),
     ] {
         if active {
@@ -295,8 +296,54 @@ pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32], sim: bool)
         )?;
         offset += u32::from(c.capacity);
     }
+    verify_records(p, image)?;
     verify_ipc(p, image)?;
     verify_devices(p, image)
+}
+
+fn has_records(p: &Project) -> bool {
+    p.system.connections.iter().any(|c| {
+        p.port(&c.to)
+            .is_some_and(|(_, input)| input.message_bytes != 0)
+    })
+}
+
+/// Derive each span from destinations and the canonical publisher. Scalar
+/// rows in a mixed image have zero layout. No private lane may alias another.
+fn verify_records(p: &Project, image: &Image<'_>) -> Result<()> {
+    let n = if has_records(p) {
+        p.system.connections.len()
+    } else {
+        0
+    };
+    let table = image.table("RECORD_LAYOUT", n * 8)?;
+    let mut shared = std::collections::BTreeMap::new();
+    let mut next = 0u32;
+    for (lane, link) in table.chunks_exact(8).zip(&p.system.connections) {
+        let input = p.port(&link.to).ok_or("record destination")?.1;
+        if input.message_bytes == 0 {
+            check(lane == [0; 8], "record bytes on scalar route")?;
+            continue;
+        }
+        let name = p.source(&link.from).ok_or("record publisher")?;
+        let start = if link.shared {
+            *shared.entry(name).or_insert(next)
+        } else {
+            next
+        };
+        check(
+            word(lane, 0) == start
+                && half(lane, 4) == input.message_bytes
+                && half(lane, 6) == input.schema_version,
+            "record offset, width or version mismatch",
+        )?;
+        if start == next {
+            next = next
+                .checked_add(u32::from(link.capacity) * u32::from(input.message_bytes))
+                .ok_or("record area overflow")?;
+        }
+    }
+    check(next <= p.hardware.ram_bytes, "record area exceeds RAM")
 }
 
 /// Independently derive all source IDs and byte ranges in the linked

@@ -1,6 +1,6 @@
 use super::*;
-#[cfg(ss_ports)]
-use ss_app::Fabric;
+#[cfg(ss_records)]
+mod records;
 #[cfg(ss_lifecycle)]
 use ss_app::{Action, Hazards};
 use ss_app::{Life, Phase};
@@ -35,7 +35,7 @@ pub(super) struct Applications {
     #[cfg(ss_lifecycle)]
     pub(super) pending: Option<(u8, Action)>,
     #[cfg(ss_ports)]
-    pub(super) ports: Fabric<ROUTE_COUNT, PORT_WORDS>,
+    pub(super) ports: PortFabric,
     #[cfg(ss_ports)]
     time: u64,
 }
@@ -45,8 +45,10 @@ impl Applications {
             life: [Life::running(); APP_COUNT],
             #[cfg(ss_lifecycle)]
             pending: None,
-            #[cfg(ss_ports)]
-            ports: Fabric::new(&ROUTES),
+            #[cfg(all(ss_ports, not(ss_records)))]
+            ports: PortFabric::new(&ROUTES),
+            #[cfg(ss_records)]
+            ports: PortFabric::new(&ROUTES, &RECORD_LAYOUT),
             #[cfg(ss_ports)]
             time: 0,
         }

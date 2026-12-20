@@ -18,6 +18,22 @@ typedef struct
     uint32_t generation;
 } SsSample;
 
+/* The layout matches ss::app::RecordInfo even on ABIs aligning u64 to 8. */
+typedef struct
+{
+    uint32_t sequence;
+    uint32_t tick_low;
+    uint32_t tick_high;
+    uint32_t generation;
+    uint32_t schema_version;
+} SsRecordInfo;
+
+#ifdef __cplusplus
+static_assert(sizeof(SsRecordInfo) == 20 && sizeof(SsDelivery) == 12, "SSRTOS record ABI");
+#else
+_Static_assert(sizeof(SsRecordInfo) == 20 && sizeof(SsDelivery) == 12, "SSRTOS record ABI");
+#endif
+
 typedef enum
 {
     SS_APP_STOPPED,
@@ -40,6 +56,10 @@ extern "C" {
 #endif
 SsResult ss_app_port_write(SsId port, uint32_t value, SsDelivery *report);
 SsResult ss_app_port_read_try(SsId port, SsSample *value);
+/* Both buffers must be disjoint and on this thread's stack. bytes must
+ * equal SS_RECORD_BYTES_<PORT>. Initialize every wire byte before sending. */
+SsResult ss_app_port_write_bytes(SsId port, const void *data, uint32_t bytes, SsDelivery *report);
+SsResult ss_app_port_read_bytes_try(SsId port, void *data, uint32_t bytes, SsRecordInfo *info);
 SsResult ss_app_port_wait(SsId port, SsTick timeout);
 SsResult ss_app_port_reply(SsId port, uint32_t sequence, uint32_t value);
 SsResult ss_app_port_collect_try(SsId port, SsSample *reply);

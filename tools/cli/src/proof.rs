@@ -292,6 +292,46 @@ fn endpoint_facts(
     Ok(())
 }
 
+/// Concrete layout obligations for the additional payload arena. The ELF
+/// verifier decodes the actual lanes independently of this source.
+fn record_facts(f: &mut Facts, p: &Project) -> Fallible<()> {
+    if !p.uses_records() {
+        return Ok(());
+    }
+    let plan = p.record_plan()?;
+    let mut next = 0;
+    let mut groups = BTreeMap::new();
+    for (lane, link) in plan.lanes.iter().zip(&p.system.connections) {
+        if lane.width == 0 {
+            continue;
+        }
+        let source = p.source(&link.from).ok_or("unknown record source")?;
+        let input = p.port(&link.to).ok_or("unknown record reader")?.1;
+        let expected = if link.shared {
+            *groups.entry(source).or_insert(next)
+        } else {
+            next
+        };
+        let (width, version, offset) = (lane.width, lane.version, lane.offset);
+        let count = link.capacity;
+        f.add("RecordLane", format!(
+            "0 < {width} ∧ {width} ≤ 512 ∧ {width} = {} ∧ 0 < {version} ∧ {version} = {} ∧ {offset} = {expected} ∧ {offset} + {count} * {width} ≤ {}",
+            input.message_bytes, input.schema_version, plan.bytes
+        ));
+        if expected == next {
+            next += u32::from(count) * u32::from(width);
+        }
+    }
+    f.add(
+        "RecordArea",
+        format!(
+            "{next} = {} ∧ {next} ≤ {} ∧ {} ≤ 1024",
+            plan.bytes, p.hardware.ram_bytes, plan.max_fanout_bytes
+        ),
+    );
+    Ok(())
+}
+
 fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     let s = &p.system;
     let k = &s.kernel;
@@ -330,6 +370,7 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     let mut high_ram = map.ram + h.ram_bytes;
     let partitions = p.partitions_for(sim)?;
     communication(&mut f, p, &partitions)?;
+    record_facts(&mut f, p)?;
     if protected {
         f.add(
             "Fixed",

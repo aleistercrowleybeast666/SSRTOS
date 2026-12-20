@@ -11,6 +11,11 @@ pub const INVALID_ID: Id = Id::MAX;
 pub const FOREVER: Tick = Tick::MAX;
 pub const MAX_INTERVAL: Tick = i32::MAX as u32;
 
+/// Maximum bytes in a single fixed port message and in the copies to
+/// destinations of one publication. These are not limits on byte streams.
+pub const PORT_MESSAGE_MAX_BYTES: usize = 512;
+pub const PORT_FANOUT_MAX_BYTES: usize = 1024;
+
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 #[repr(i32)]
 pub enum SsResult {

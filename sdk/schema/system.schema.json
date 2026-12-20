@@ -919,8 +919,20 @@
         "direction": {
           "$ref": "#/definitions/Direction"
         },
+        "message_bytes": {
+          "description": "Total wire size. Zero selects the existing scalar ABI.",
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        },
         "name": {
           "type": "string"
+        },
+        "schema_version": {
+          "description": "Zero is reserved for the existing scalar ABI.",
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
         }
       },
       "additionalProperties": false

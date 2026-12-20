@@ -580,6 +580,19 @@ ss_driver_sd_read_try:
     bx lr
 #endif
 
+#ifdef SS_RECORDS
+.global ss_app_port_write_bytes
+.thumb_func
+ss_app_port_write_bytes:
+    ss_call 140
+    bx lr
+.global ss_app_port_read_bytes_try
+.thumb_func
+ss_app_port_read_bytes_try:
+    ss_call 141
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

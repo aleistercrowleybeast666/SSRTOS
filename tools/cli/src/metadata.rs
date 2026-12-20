@@ -34,6 +34,7 @@ pub fn tables(p: &Project, simulation: bool, mut code: String) -> Fallible<Strin
         "DEVICES",
         "PINS",
         "ROUTES",
+        "RECORD_LAYOUT",
     ] {
         let target = format!("static {name}:");
         code=code.replace(&target,&format!("#[used]\n#[export_name=\"ss_table_{name}\"]\n#[link_section=\".ss.table.{name}\"]\n{target}"));
@@ -74,7 +75,7 @@ pub fn tables(p: &Project, simulation: bool, mut code: String) -> Fallible<Strin
             "[ss_service::Parameter;PARAM_COUNT]",
         ),
         selected(v.watchdog_ticks != 0, "ss_service::Watchdog<APP_COUNT>"),
-        selected(apps::ports(p), "ss_app::Fabric<ROUTE_COUNT,PORT_WORDS>"),
+        selected(apps::ports(p), "PortFabric"),
         selected(true, "Stacks"),
     ];
     code += &format!(

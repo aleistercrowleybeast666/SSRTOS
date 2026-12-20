@@ -318,7 +318,35 @@ pub mod app {
             (u64::from(self.tick_high) << 32) | u64::from(self.tick_low)
         }
     }
+    #[repr(C)]
+    #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+    pub struct RecordInfo {
+        pub sequence: u32,
+        pub tick_low: u32,
+        pub tick_high: u32,
+        pub generation: u32,
+        pub schema_version: u32,
+    }
+    const _: () = assert!(core::mem::size_of::<RecordInfo>() == 20);
+    const _: () = assert!(core::mem::size_of::<Delivery>() == 12);
+    impl RecordInfo {
+        pub fn timestamp(self) -> u64 {
+            (u64::from(self.tick_high) << 32) | u64::from(self.tick_low)
+        }
+    }
     extern "C" {
+        fn ss_app_port_write_bytes(
+            port: u16,
+            data: *const u8,
+            bytes: u32,
+            report: *mut Delivery,
+        ) -> i32;
+        fn ss_app_port_read_bytes_try(
+            port: u16,
+            data: *mut u8,
+            bytes: u32,
+            info: *mut RecordInfo,
+        ) -> i32;
         fn ss_app_port_write(port: u16, value: u32, result: *mut Delivery) -> i32;
         fn ss_app_port_read_try(port: u16, value: *mut Sample) -> i32;
         fn ss_app_port_wait(port: u16, timeout: u32) -> i32;
@@ -389,6 +417,38 @@ pub mod app {
         checked(unsafe { ss_app_port_read_try(port, &mut msg) })?;
         Ok(msg)
     }
+    /// A fixed record is copied synchronously from the caller's stack.
+    /// On partial fanout the error carries all delivery masks.
+    pub fn write_bytes(
+        port: u16,
+        data: &[u8],
+    ) -> core::result::Result<Delivery, (Error, Delivery)> {
+        let mut report = Delivery::default();
+        if !(1..=ss_core::PORT_MESSAGE_MAX_BYTES).contains(&data.len()) {
+            return Err((Error::INVALID, report));
+        }
+        // SAFETY: the slice and report are valid for this synchronous SVC.
+        let code =
+            unsafe { ss_app_port_write_bytes(port, data.as_ptr(), data.len() as u32, &mut report) };
+        match checked(code) {
+            Ok(()) => Ok(report),
+            Err(e) => Err((e, report)),
+        }
+    }
+
+    /// Exact length, stack storage. A size mismatch never consumes the FIFO.
+    pub fn read_bytes(port: u16, data: &mut [u8]) -> Result<RecordInfo> {
+        if !(1..=ss_core::PORT_MESSAGE_MAX_BYTES).contains(&data.len()) {
+            return Err(Error::INVALID);
+        }
+        let mut info = RecordInfo::default();
+        // SAFETY: both outputs are exclusive throughout the synchronous SVC.
+        checked(unsafe {
+            ss_app_port_read_bytes_try(port, data.as_mut_ptr(), data.len() as u32, &mut info)
+        })?;
+        Ok(info)
+    }
+
     pub fn wait(port: u16, timeout: u32) -> Result {
         checked(unsafe { ss_app_port_wait(port, timeout) })
     }

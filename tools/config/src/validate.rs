@@ -667,7 +667,14 @@ impl Project {
                 ));
             }
             let mut ports = BTreeSet::new();
-            for p in &a.ports {
+            for (j, p) in a.ports.iter().enumerate() {
+                if !p.valid_record(chip.bare()) {
+                    return Err(error(
+                        "SS315",
+                        format!("{field}.ports[{j}]"),
+                        "u32, u8 and bytes4 use zero size/version. A custom type needs Cortex-M, message_bytes 1..512, schema_version 1..65535 and State, Queue or Buffer",
+                    ));
+                }
                 if !identifier(&p.name)
                     || !ports.insert(p.name.to_ascii_uppercase())
                     || p.accepts.is_empty()
@@ -754,6 +761,15 @@ impl Project {
             let (Some((_, out)), Some((_, input))) = (src, dst) else {
                 return Err(error("SS319", field, "unknown topic or endpoint"));
             };
+            if out.message_bytes != input.message_bytes
+                || out.schema_version != input.schema_version
+            {
+                return Err(error(
+                    "SS320",
+                    field,
+                    "message_bytes and schema_version must match both endpoints",
+                ));
+            }
             if out.direction != Direction::Output
                 || input.direction != Direction::Input
                 || out.data_type != input.data_type
@@ -766,8 +782,11 @@ impl Project {
                     && c.capacity != 1)
                 || (c.channel == Channel::Rpc && !clients.insert(self.source(&c.from)))
                 || (c.channel == Channel::Stream && out.data_type != "u8")
-                || (c.channel == Channel::Buffer && out.data_type != "bytes4")
-                || (!matches!(c.channel, Channel::Stream | Channel::Buffer)
+                || (out.message_bytes == 0
+                    && c.channel == Channel::Buffer
+                    && out.data_type != "bytes4")
+                || (out.message_bytes == 0
+                    && !matches!(c.channel, Channel::Stream | Channel::Buffer)
                     && out.data_type != "u32")
                 || (c.shared && c.channel != Channel::State)
                 || (protected && c.overflow == Overflow::Block)
@@ -784,7 +803,8 @@ impl Project {
             .iter()
             .map(|c| u64::from(c.capacity) * 24)
             .sum();
-        if payload + bytes > u64::from(h.ram_bytes) {
+        let records = self.record_plan()?;
+        if payload + bytes + u64::from(records.bytes) > u64::from(h.ram_bytes) {
             return Err(error("SS326", "connections", "message storage exceeds RAM"));
         }
         self.partitions()?;

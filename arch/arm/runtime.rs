@@ -488,6 +488,8 @@ impl Runtime {
             250 => ss_arch_test_finish(a),
             #[cfg(ss_ports)]
             40..=44 => return self.port_call(frame, op, a, b),
+            #[cfg(ss_records)]
+            140 | 141 => return self.record_call(frame, op, a, b as usize),
             #[cfg(ss_lifecycle)]
             48..=53 => return self.control_call(frame, op, a, b),
             #[cfg(ss_dynamic)]

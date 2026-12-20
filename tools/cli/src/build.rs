@@ -311,6 +311,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.system.kernel.mpu, "ss_mpu"),
                 (apps::lifecycle(&self.p), "ss_lifecycle"),
                 (apps::ports(&self.p), "ss_ports"),
+                (self.p.uses_records(), "ss_records"),
                 (super::gen::timed(&self.p), "ss_time"),
                 (
                     !self.sim && self.p.system.mode == Mode::Protected,
@@ -461,6 +462,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             if apps::ports(&self.p) {
                 a.push("-DSS_PORTS".into());
+            }
+            if self.p.uses_records() {
+                a.push("-DSS_RECORDS".into());
             }
             if apps::lifecycle(&self.p) {
                 a.push("-DSS_LIFECYCLE".into());

@@ -12,8 +12,10 @@ mod diagnostics;
 mod events;
 mod packages;
 mod permissions;
+mod records;
 pub use events::{EventHop, EventLinkError};
 pub use packages::{driver_path, portable_source, DriverInterface, DriverPackage, DriverUse};
+pub use records::{RecordLane, RecordPlan};
 pub mod hardware;
 pub mod ioc;
 mod sdram;
@@ -452,6 +454,12 @@ pub struct Port {
     pub name: String,
     pub direction: Direction,
     pub data_type: String,
+    /// Total wire size. Zero selects the existing scalar ABI.
+    #[serde(default, skip_serializing_if = "records::zero")]
+    pub message_bytes: u16,
+    /// Zero is reserved for the existing scalar ABI.
+    #[serde(default, skip_serializing_if = "records::zero")]
+    pub schema_version: u16,
     pub accepts: Vec<Channel>,
 }
 

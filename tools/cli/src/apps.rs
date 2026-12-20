@@ -63,6 +63,25 @@ pub fn tables(p: &Project) -> String {
             offset += u32::from(c.capacity);
         }
         src+=&format!("const ROUTE_COUNT:usize={};\nconst PORT_WORDS:usize={offset};\nstatic ROUTES:[ss_app::Route;ROUTE_COUNT]=[{routes}];\n",p.system.connections.len());
+        if p.uses_records() {
+            let plan = p.record_plan().expect("validated record storage");
+            let max_width = plan.lanes.iter().map(|r| r.width).max().unwrap();
+            src += &format!("const RECORD_MAX_WIDTH:usize={max_width};\n");
+            src += &format!(
+                "const RECORD_BYTES:usize={};\nstatic RECORD_LAYOUT:[ss_app::RecordLayout;ROUTE_COUNT]=[\n",
+                plan.bytes
+            );
+            for lane in plan.lanes {
+                src += &format!(
+                    "ss_app::RecordLayout{{offset:{},width:{},version:{}}},\n",
+                    lane.offset, lane.width, lane.version
+                );
+            }
+            src +=
+                "];\ntype PortFabric=ss_app::RecordFabric<ROUTE_COUNT,PORT_WORDS,RECORD_BYTES>;\n";
+        } else {
+            src += "type PortFabric=ss_app::Fabric<ROUTE_COUNT,PORT_WORDS>;\n";
+        }
     }
     src
 }
@@ -135,6 +154,14 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
         }
         for (pi, port) in a.ports.iter().enumerate() {
             constant("PORT", &port.name, pi);
+            if port.message_bytes != 0 {
+                constant("RECORD_BYTES", &port.name, usize::from(port.message_bytes));
+                constant(
+                    "RECORD_VERSION",
+                    &port.name,
+                    usize::from(port.schema_version),
+                );
+            }
         }
         for (param_id, param) in p.system.services.parameters.iter().enumerate() {
             if param.owner == a.name {
