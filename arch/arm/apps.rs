@@ -324,10 +324,10 @@ impl Runtime {
         // every byte of each stack (including guard and frame) before dispatch.
         #[cfg(ss_mpu)]
         unsafe {
-            core::ptr::write_bytes(
-                REGIONS[index].data.base as *mut u32,
+            fill_private_ram(
+                REGIONS[index].data.base as usize,
+                self.attrs[index].wipe_bytes() as usize,
                 0,
-                self.attrs[index].wipe_bytes() as usize / 4,
             );
         }
         MEMORY[index].restore();

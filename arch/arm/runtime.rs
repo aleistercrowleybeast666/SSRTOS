@@ -59,10 +59,23 @@ include!(env!("SS_BINDINGS"));
 
 extern "C" {
     fn ss_arch_idle();
+    #[cfg(ss_mpu)]
+    fn ss_arch_fill_blocks(dest: *mut u32, blocks: usize, value: u32);
     fn ss_kernel_thread_exit();
     static mut __stacks_start: u32;
     #[cfg(ss_compact_stack)]
     static __msp_floor: u32;
+}
+
+/// # Safety
+/// The caller owns this entire SRAM range and excludes concurrent accesses.
+/// No device address or arbitrary application pointer is accepted.
+#[cfg(ss_mpu)]
+unsafe fn fill_private_ram(dest: usize, bytes: usize, value: u32) {
+    if dest & 3 != 0 || bytes & 31 != 0 || dest.checked_add(bytes).is_none() {
+        fatal(0x605);
+    }
+    unsafe { ss_arch_fill_blocks(dest as *mut u32, bytes / 32, value) }
 }
 
 // The MPU adapter returns an AAPCS32 pair (sp, exception_return) in r0:r1.
@@ -163,11 +176,10 @@ impl Context {
             let frame = self.sp as *mut u32;
             #[cfg(any(ss_mpu, ss_dynamic, ss_lifecycle))]
             {
-                // MPU boot verifies 32-byte stack granularity. The 256-byte
-                // idle stack follows the aligned application storage. Preserve
-                // the same byte pattern while exposing word alignment to EABI.
+                // Static bounds are checked at MPU boot. Idle uses a separate
+                // aligned 256-byte stack. No live context resides in this range.
                 #[cfg(ss_mpu)]
-                core::ptr::write_bytes(low as *mut u32, 0xa5, size / 4);
+                fill_private_ram(low, size, 0xa5a5_a5a5);
                 #[cfg(not(ss_mpu))]
                 core::ptr::write_bytes(low as *mut u8, 0xa5, size);
                 core::ptr::write_bytes(frame, 0, BOOT_FRAME);

@@ -24,3 +24,7 @@ README、docs/README.md 和应用教程把工程用法与历史记录分开，�
 ## R1-B10 · 向 EABI 传递已核对的 RAM 与栈对齐
 
 MPU 端按字计数填充和清零，保留同样的逐字节 0xa5 与 0x00 模式。只读表的尺寸经 32 B 倍数检查，空闲栈 256 B 且 8 B 对齐。非 MPU 路径不变。F407VE lock_trace 目标构建、Lean 和独立复核通过，ELF 选用 __aeabi_memset4，Flash 80466 B、RAM 83816 B。计时和目标运行结果另记。
+
+## R1-B11 · 缩短 MPU 重启的块填充
+
+分支候选以每轮两次 STMIA 写 32 字节，入口检查指针对齐、长度与溢出，使用 MSP 额外 8 B，非 MPU 不链接。tests/host/fill_blocks.py 直接链接 entry.S，M4 与 M7 QEMU 各检查 90 个长度、模式与屏蔽组合及 4 个变异，验证尾部、前后边界、R4–R11、SP 和 PRIMASK。F407VE lock_trace 构建、Lean 和独立复核通过。仿真未给出实物耗时。
