@@ -13,7 +13,7 @@ import bench
 FOLDER = HARDWARE / "results"
 PATH = ROOT / "docs/TEST_REPORT.md"
 GUARDS = {"memory": ("内存与栈", 4), "device": ("设备访问", 1),
-          "recovery": ("应用恢复", 3), "timing": ("预算超限", 5)}
+          "recovery": ("应用恢复", 3), "timing": ("预算超限", 5), "access": ("跨应用通信与故障后进度", 1)}
 LOADS = {"boot": "启动与休眠", "core": "浮点抢占、同步与 IPC", "realtime": "双周期任务",
          "frames": "消息、流与等待集", "blocks": "块池交接", "events": "级联事件与多源聚合",
          "adc": "片内参考电压", "timer": "内部 PWM 和权限", "dma-live": "DMA 超时后完成",
@@ -66,6 +66,8 @@ def value(case, data):
         return f'{delta["returned_blocks"]:,} 次归还'
     if case == "events":
         return f'{delta["deliveries"]:,} 次投递'
+    if case == "access":
+        return f'拒绝 {data["snapshots"][0]["acknowledged_denials"]} 项次，停止后 {data["snapshots"][1]["after_stop"]:,} 轮'
     if case in GUARDS:
         return f'{len(data["events"])} 条事件，监督 +{delta["rounds"]:,} 轮'
     return f'+{delta["rounds"]:,} 轮'
@@ -76,7 +78,7 @@ def table(cases, preview):
     for case, label in cases.items():
         entries = [label]
         for board in BOARDS:
-            data = read(board, case, preview)
+            data = read(board, case, preview or (case == "access" and board == "h743zi"))
             if data is None:
                 entries.append("未归档")
             else:
@@ -155,7 +157,7 @@ def report(preview=False):
 
 {table({k:v[0] for k,v in GUARDS.items()}, preview)}
 
-表中均为 `PROTECTED_DEV_UNVERIFIED` 开发镜像。观察应用在预期异常后是否继续推进。内存用例包含栈、越界、其他应用和内核访问。设备用例检查定时器隔离。恢复用例检查重启代数，时间用例检查预算事件。异常数量不是测试失败数。普通 MPU 无法保证 DMA 或物理外设隔离，合法但错误的输出仍需业务检查。正式 Protected 和功能安全认证均未完成。
+表中均为 `PROTECTED_DEV_UNVERIFIED` 开发镜像。观察应用在预期异常后是否继续推进。内存用例包含栈、越界、其他应用和内核访问。设备用例检查定时器隔离。恢复用例检查重启代数，时间用例检查预算事件。通信测试的拒绝次数仅统计故障前确认的四轮。停止后逐轮核对另一应用的独立队列及状态值。异常数量不是测试失败数。普通 MPU 无法保证 DMA 或物理外设隔离，合法但错误的输出仍需业务检查。正式 Protected 和功能安全认证均未完成。
 
 ## 长时间观察
 

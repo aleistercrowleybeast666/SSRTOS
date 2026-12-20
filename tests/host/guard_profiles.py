@@ -48,7 +48,7 @@ def plans(root):
             hw.write_text(hw.read_text().replace("STM32G474RCT6", "STM32G474RET6"))
             assert run("port", "check", path)["profile"]["protected_dev"]
             run("flash", path, "--adapter", "cmsis-dap", error="SS730")
-    print("PASS 12 Protected development plans, official release interlocks and two CPU proxy limits", flush=True)
+    print(f"PASS {len(TARGETS) * len(prepare.GUARD)} Protected development plans, official release interlocks and two CPU proxy limits", flush=True)
 
 
 def audit(path, board, case, sim):
@@ -77,7 +77,7 @@ def audit(path, board, case, sim):
             assert "-Copt-level=0" in args and "-Clto=off" in args
     if sim:
         # Five timing events are supervisor records, not CPU exceptions.
-        exceptions = {"memory": 4, "device": 1, "recovery": 3, "timing": 0}[case]
+        exceptions = {"memory": 4, "device": 1, "recovery": 3, "timing": 0, "access": 1}[case]
         assert report["simulation_log"].strip().endswith(f"RESULT 0 FAULTS {exceptions}")
         rejects(lambda: guard.validate_layout(img, report["project"], model))
         if board == "h743zi":

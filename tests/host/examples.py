@@ -8,7 +8,7 @@ from pathlib import Path
 from editor import ROOT, run
 
 TUTORIALS = ("c_app", "rust_app", "mixed", "ipc", "dynamic", "components", "bus",
-             "protected_memory", "protected_timing", "protected_device", "protected_recovery",
+             "protected_memory", "protected_timing", "protected_device", "protected_recovery", "protected_access",
              "comprehensive", "realtime", "m0", "m0plus", "m33", "frames", "blocks", "events",
              "rust_dynamic", "rust_console", "telemetry")
 

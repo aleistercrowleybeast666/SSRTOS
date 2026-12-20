@@ -67,7 +67,30 @@ def check_acceptance(folder):
     for changed in (dict(test="bench_jobs"), dict(halted_before_sampling=True),
                     dict(halted_for_snapshots=True), dict(coherent_samples=[2, 1])):
         rejects(lambda: accept.validate_observation("endurance", "h743zi", live | changed, "abc"))
-    print("PASS 45 pin-free fixture comparisons and 25 selection, identity and result controls")
+    print(f"PASS {len(accept.BOARDS) * len(accept.CASES)} pin-free fixture comparisons and 25 selection, identity and result controls")
+
+
+def check_isolation_reader():
+    def row(n):
+        return [0x53534732, 2, 0, n, 60*(n-1)+41, 1, 5, n, 6, 1, 1, 1, 261, 0x801c084,
+                0x2001bfa8, 0x10000, 0, 0xfffffffd, 36, n, 0xffffffff ^ n, n-5, n]
+    good = row(25)
+    later = row(31)
+    for index in [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 18, 19, 20, 21, 22]:
+        bad = good.copy()
+        bad[index] ^= 1 if index != 4 else 64
+        rejects(lambda: guard.access_snapshots([[bad], [later]]))
+    torn = good.copy()
+    torn[-1] = 24
+    snaps, words = guard.access_snapshots([[torn, good], [later]])
+    assert words == good[8:18] and [s["rounds"] for s in snaps] == [25, 31]
+    rejects(lambda: guard.access_snapshots([[row(24)], [later]]))
+    text = [(0x801c080, bytes.fromhex("0000000000de7047"))]
+    guard.check_instruction(words[5], text)
+    for pc in (0x801c081, 0x801c082, 0x801c086, 0x801c088):
+        rejects(lambda: guard.check_instruction(pc, text))
+    rejects(lambda: guard.check_instruction(words[5], text + text))
+    print("PASS IPC snapshot reader and 21 invalid reports or instruction sites")
 
 
 def check_ranges():
@@ -203,7 +226,7 @@ def check_archive():
             assert 0x8000000 <= int(addr, 16) < int(addr, 16) + length <= 0x8000000 + maximum * 1024
         if "snapshots" in observed:
             first, second = observed["snapshots"]
-            for name in first:
+            for name in (observed["delta"] if observed.get("test") == "bench_access" else first):
                 assert (second[name] - first[name]) & 0xffffffff == observed["delta"][name] > 0
         case = observed.get("test")
         if case == "bench_realtime":
@@ -284,6 +307,11 @@ def check_archive():
                 bad = deepcopy(observed)
                 bad["events"][0][field] = value
                 rejects(lambda: guard.replay(flashed, bad, config))
+            if case == "bench_access":
+                for key in observed["snapshots"][0]:
+                    bad = deepcopy(observed)
+                    bad["snapshots"][0][key] = 0
+                    rejects(lambda: guard.replay(flashed, bad, config))
             seen.add(case)
     assert seen == set(guard.CASES)
     print(f"PASS {len(reports)} physical measurement records, probe plans and ELF boundaries checked offline")
@@ -291,6 +319,7 @@ def check_archive():
 
 if __name__ == "__main__":
     check_ranges()
+    check_isolation_reader()
     with tempfile.TemporaryDirectory(prefix="ss-plans-") as tmp:
         check_acceptance(Path(tmp).resolve())
     with tempfile.TemporaryDirectory(prefix="ss-fixtures-") as tmp:

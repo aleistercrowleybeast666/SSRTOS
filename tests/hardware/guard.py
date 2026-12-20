@@ -1,8 +1,8 @@
-"""Independent checks for the four pin-free, protected-dev M4/M7 fixtures."""
+"""Independent checks for pin-free, protected-dev M4/M7 fixtures."""
 import swd
 
 CASES = {"bench_memory": (1, 4), "bench_device": (2, 1),
-         "bench_recovery": (3, 3), "bench_timing": (4, 5)}
+         "bench_recovery": (3, 3), "bench_timing": (4, 5), "bench_access": (5, 1)}
 FIELDS = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status", "address", "exception_return")
 WORDS = 8 + 5 * len(FIELDS)
 
@@ -97,6 +97,11 @@ def verify_events(case, raw, image, model):
         if any(f["generation"] != 3 - i or f["kind"] != 6 or not f["status"] & 0x10000
                or f["application"] != "recorder" for i, f in enumerate(faults)):
             raise ValueError("unexpected sequence of restart generations")
+    elif scenario == 5:
+        f = faults[0]
+        if (f["application"] != "candidate" or f["thread"] != 1 or f["generation"] != 1
+                or f["kind"] != 6 or not f["status"] & 0x10000 or not 260 <= f["tick"] < 280):
+            raise ValueError("expected a single candidate UsageFault in frame 5")
     else:
         if ({f["kind"] for f in faults if f["application"] == "spin"} != {128, 129}
                 or any(f["kind"] not in (128, 129) or f["status"] for f in faults)):
@@ -104,8 +109,72 @@ def verify_events(case, raw, image, model):
     return faults
 
 
+ACCESS_WORDS = 23
+
+
+def validate_access(snapshot):
+    expected = {"rounds", "ticks", "acknowledged_denials", "queue", "state", "after_stop"}
+    if set(snapshot) != expected or any(type(v) is not int or not 0 <= v < 2**32 for v in snapshot.values()):
+        raise ValueError("malformed isolation report")
+    n = snapshot["rounds"]
+    if (n < 25 or not 40 <= snapshot["ticks"] - 60 * (n - 1) < 60
+            or snapshot["acknowledged_denials"] != 36 or snapshot["queue"] != n
+            or snapshot["state"] != (0xffffffff ^ n) or snapshot["after_stop"] != n - 5):
+        raise ValueError("inconsistent IPC or recovery counters")
+
+
+def access_snapshots(groups):
+    snapshots = []
+    previous = None
+    for group in groups:
+        valid = []
+        for row in group:
+            magic, version, failure, n, ticks, records, scenario, commit = row[:8]
+            if (magic, version, failure, records, scenario) != (0x53534732, 2, 0, 1, 5):
+                raise ValueError(f"unexpected IPC guard header {row[:8]}")
+            if not n or commit != n or row[-1] != n:
+                continue
+            if previous is not None and previous != row[8:18]:
+                raise ValueError("fault history changed")
+            previous = row[8:18]
+            snap = dict(rounds=n, ticks=ticks, acknowledged_denials=row[18],
+                        queue=row[19], state=row[20], after_stop=row[21])
+            validate_access(snap)
+            valid.append(snap)
+        if not valid:
+            raise ValueError("no coherent isolation snapshot")
+        snapshots.append(valid[-1])
+    return snapshots, previous
+
+
+def check_instruction(pc, ranges):
+    opcodes = [data[pc-base:pc-base+2] for base, data in ranges
+               if base <= pc and pc+2 <= base + len(data)]
+    if pc % 2 or opcodes != [b"\x00\xde"]:
+        raise ValueError("recorded PC must point to the deliberate UDF 0")
+
+
+def observe_access(serial, model, out, folder, image, ranges, seconds, halt_check):
+    case = "bench_access"
+    address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", ACCESS_WORDS * 4)
+    info, groups = swd.read_status(serial, model, address, ACCESS_WORDS, seconds, ranges, folder, halt_check)
+    if info["systick_load"] != BOARDS[model][4]:
+        raise ValueError("expected 500 Hz SysTick")
+    snapshots, raw = access_snapshots(groups)
+    check_instruction(raw[5], ranges)
+    delta = {key: snapshots[1][key] - snapshots[0][key] for key in ("rounds", "ticks", "after_stop", "queue")}
+    if not all(0 < n < 2**31 for n in delta.values()):
+        raise ValueError("IPC sequence did not progress")
+    return dict(info, test=case, status_address=hex(address), interval_s=seconds, snapshots=snapshots,
+                delta=delta, result="PASS", frequency_measured=False, events=verify_events(case, raw, image, model),
+                monitored="independent Queue and State delivery after candidate stop",
+                status="PROTECTED_DEV_UNVERIFIED", verified_protected=False)
+
+
 def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check):
     validate_layout(image, case, model)
+    if case == "bench_access":
+        return observe_access(serial, model, out, folder, image, ranges, seconds, halt_check)
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", WORDS * 4)
     info, groups = swd.read_status(serial, model, address, WORDS, seconds, ranges, folder, halt_check)
     if info["systick_load"] != BOARDS[model][4]:
@@ -174,6 +243,7 @@ def replay(program, result, system):
         1: [("stack", 4), ("bounds", 6), ("peer_read", 4), ("kernel_read", 4)],
         2: [("untrusted", 4)],
         3: [("recorder", 6)] * 3,
+        5: [("candidate", 6)],
         4: [("stop", 128), ("reset", 128), ("job", 128), ("spin", 129), ("spin", 128)],
     }[scenario]
     raw = []
@@ -190,6 +260,13 @@ def replay(program, result, system):
         raise ValueError("unexpected first budget exhaustion timeline")
     if verify_events(case, raw, image, model) != events:
         raise ValueError("fault history changed")
+    if scenario == 5:
+        for snapshot in result["snapshots"]:
+            validate_access(snapshot)
+        delta = result["delta"]
+        if (set(delta) != {"rounds", "ticks", "after_stop", "queue"}
+                or not delta["after_stop"] == delta["queue"] == delta["rounds"]):
+            raise ValueError("invalid progress after stop")
     for key in ("ticks", "rounds"):
         values = [r[key] for r in result["snapshots"]]
         if len(values) != 2 or not 0 < values[1] - values[0] == result["delta"][key] < (1 << 31):

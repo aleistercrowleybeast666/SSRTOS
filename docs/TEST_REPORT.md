@@ -1,6 +1,6 @@
 # SSRTOS V0.1 测试报告
 
-截至 2026-12-20T06:13:25Z，三块实板归档 106 份观测记录，对应 66 个不同的固件 ELF。一个固件可有多次观测。各行链接到原始结果，保留芯片型号、烧录镜像摘要、时钟和观测方式，移除了探针序号。新增代码在独立复核或重新上板前不继承旧镜像的结论。
+截至 2026-12-20T06:38:39Z，三块实板归档 108 份观测记录，对应 68 个不同的固件 ELF。一个固件可有多次观测。各行链接到原始结果，保留芯片型号、烧录镜像摘要、时钟和观测方式，移除了探针序号。新增代码在独立复核或重新上板前不继承旧镜像的结论。
 
 ## 实板与验收口径
 
@@ -33,8 +33,9 @@
 | 设备访问 | [1 条事件，监督 +5 轮](../tests/hardware/results/f407ve-device.json) | [1 条事件，监督 +7 轮](../tests/hardware/results/g474rc-device.json) | [1 条事件，监督 +9 轮](../tests/hardware/results/h743zi-device.json) |
 | 应用恢复 | [3 条事件，监督 +6 轮](../tests/hardware/results/f407ve-recovery.json) | [3 条事件，监督 +6 轮](../tests/hardware/results/g474rc-recovery.json) | [3 条事件，监督 +10 轮](../tests/hardware/results/h743zi-recovery.json) |
 | 预算超限 | [5 条事件，监督 +3 轮](../tests/hardware/results/f407ve-timing.json) | [5 条事件，监督 +4 轮](../tests/hardware/results/g474rc-timing.json) | [5 条事件，监督 +6 轮](../tests/hardware/results/h743zi-timing.json) |
+| 跨应用通信与故障后进度 | [拒绝 36 项次，停止后 510 轮](../tests/hardware/results/f407ve-access.json) | [拒绝 36 项次，停止后 213 轮](../tests/hardware/results/g474rc-access.json) | 未归档 |
 
-表中均为 `PROTECTED_DEV_UNVERIFIED` 开发镜像。观察应用在预期异常后是否继续推进。内存用例包含栈、越界、其他应用和内核访问。设备用例检查定时器隔离。恢复用例检查重启代数，时间用例检查预算事件。异常数量不是测试失败数。普通 MPU 无法保证 DMA 或物理外设隔离，合法但错误的输出仍需业务检查。正式 Protected 和功能安全认证均未完成。
+表中均为 `PROTECTED_DEV_UNVERIFIED` 开发镜像。观察应用在预期异常后是否继续推进。内存用例包含栈、越界、其他应用和内核访问。设备用例检查定时器隔离。恢复用例检查重启代数，时间用例检查预算事件。通信测试的拒绝次数仅统计故障前确认的四轮。停止后逐轮核对另一应用的独立队列及状态值。异常数量不是测试失败数。普通 MPU 无法保证 DMA 或物理外设隔离，合法但错误的输出仍需业务检查。正式 Protected 和功能安全认证均未完成。
 
 ## 长时间观察
 

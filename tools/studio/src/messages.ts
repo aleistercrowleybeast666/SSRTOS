@@ -191,6 +191,7 @@ export const en = {
   预算超限与续跑: 'Budget overrun and resume',
   设备权限: 'Device access',
   应用故障恢复: 'App recovery',
+  通信权限和故障后进度: 'IPC isolation and progress after a fault',
   分区增量验证: 'Incremental verification',
   查找模板或芯片: 'Search templates or MCUs',
   返回工程: 'Back to project',

@@ -79,6 +79,7 @@ export function home() {
     protected_timing: ['protected', tr('预算超限与续跑')],
     protected_device: ['protected', tr('设备权限')],
     protected_recovery: ['protected', tr('应用故障恢复')],
+    protected_access: ['protected', tr('通信权限和故障后进度')],
     incremental: ['protected', tr('分区增量验证')],
   }
   const list = new Map<string, Json>(s.catalog.templates.map((row: Json) => [row.id, row]))

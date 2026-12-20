@@ -1,0 +1,108 @@
+version = 1
+name = "protected_access"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 60
+mpu = true
+enforce_permissions = true
+recovery = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[self_test]
+expected_faults = 1
+
+[[apps]]
+name = "publisher"
+sources = ["publisher.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Publisher_Run", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+ports = [
+    { name = "stream", direction = "Output", data_type = "u32", accepts = ["Queue"] },
+    { name = "latest", direction = "Output", data_type = "u32", accepts = ["State"] }
+]
+
+[[apps]]
+name = "candidate"
+sources = ["candidate.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Candidate_Run", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+ports = [
+    { name = "audit", direction = "Output", data_type = "u32", accepts = ["Queue"] }
+]
+
+[[apps]]
+name = "supervisor"
+sources = ["supervisor.c"]
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Supervisor_Run", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+supervises = ["publisher", "candidate"]
+ports = [
+    { name = "feed", direction = "Input", data_type = "u32", accepts = ["Queue"] },
+    { name = "snapshot", direction = "Input", data_type = "u32", accepts = ["State"] },
+    { name = "verdict", direction = "Input", data_type = "u32", accepts = ["Queue"] }
+]
+
+[[connections]]
+from = "publisher.stream"
+to = "supervisor.feed"
+channel = "Queue"
+capacity = 2
+
+[[connections]]
+from = "publisher.latest"
+to = "supervisor.snapshot"
+channel = "State"
+capacity = 1
+max_age_ticks = 59
+shared = true
+
+[[connections]]
+from = "candidate.audit"
+to = "supervisor.verdict"
+channel = "Queue"
+capacity = 1
+
+[[windows]]
+app = "publisher"
+start_ticks = 0
+length_ticks = 20
+
+[[windows]]
+app = "candidate"
+start_ticks = 20
+length_ticks = 20
+
+[[windows]]
+app = "supervisor"
+start_ticks = 40
+length_ticks = 20

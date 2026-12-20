@@ -45,7 +45,7 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 
 ### M4F 与 M7 隔离台架
 
-`python tests/hardware/prepare.py f407ve memory` 等命令用 [guard 独立源码](stand/guard) 和相应配置生成专用开发镜像，分别使用 memory、device、recovery、timing。复用示例的分区和预算契约，将 Flash 限制在前 128 KiB。此处包含主动制造的异常或故意不让出 CPU 的任务，只供隔离台架。示例本身的普通构建仍保持原有行为。四个测试不分配输出引脚。
+`python tests/hardware/prepare.py f407ve memory` 等命令用 [guard 独立源码](stand/guard) 和相应配置生成专用开发镜像，分别使用 memory、device、recovery、timing。复用示例的分区和预算契约，将 Flash 限制在前 128 KiB。此处包含主动制造的异常或故意不让出 CPU 的任务，只供隔离台架。示例本身的普通构建仍保持原有行为。上述四个测试不分配输出引脚。第五个 `access` 直接使用[通信权限示例](../../examples/protected_access)，按目标选择芯片和分区，不添加新引脚。`accept.py` 在烧录后预留 3.25 秒等待完整 25 轮，F407 和 G474 采用 `--halt-check`。
 
 板名可取 `f407ve`、`g474rc`、`h743zi`。前两者使用 16 MHz HSI，后者使用 64 MHz HSI。每秒 500 个节拍。M4F 的主 SRAM 起点为 0x20000000，H743 的 AXI SRAM 起点为 0x24000000。H743 的 AN500 模拟机使用 0x20000000。G474 的多应用场景按 96 KiB 重排，内存用例中的用户栈为 4096 B，栈底保护区 32 B。
 
@@ -59,6 +59,7 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 |[device](results/f407ve-device.json)|无权限驱动调用被拒绝，直接读 TIM2_CNT 时捕获地址 0x40000024，保留权限的另一应用继续发布|
 |[recovery](results/f407ve-recovery.json)|持锁和未消费队列时发生 UsageFault，重新初始化私有数据，两次重启后第三次故障停止，已撤销上代输出|
 |[timing](results/f407ve-timing.json)|第 6 tick 耗尽线程预算，第 12 tick 耗尽应用预算。保留现场、重做、重启及停止均由监督应用检查。这些是软件预算事件|
+|[access](results/f407ve-access.json)|两个应用各自的 0 号端口投递到不同队列。四轮确认 36 次权限拒绝，第五轮一个应用停止。另一应用队列和共享 State 的值、序号与代数持续正确|
 
 ### G474 与 H743 内部 CAN FD
 

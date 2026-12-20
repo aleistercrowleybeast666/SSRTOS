@@ -165,6 +165,9 @@ def execute(args, case, project, digest):
         require(programmed["verified"], "missing verification")
         save("flash", programmed)
         # Allow the 1024-entry trace to fill at 500 Hz, or the observer to publish.
+        if case == "access":
+            # 25 complete 60-tick windows at 500 Hz, including 20 after the fault.
+            time.sleep(3.25)
         if case in ACTIONS:
             time.sleep({"partition": 2.5, "jobs": 3.25, "observer": 1.0}[case])
 
