@@ -8,6 +8,10 @@
 #include "ss_service.h"
 
 _Static_assert(sizeof(SsTimerField)==4 && SS_TIMER_UPDATED==4, "internal timer field ABI");
+_Static_assert(sizeof(SsBusRequest) == 76 && _Alignof(SsBusRequest) == 4, "bus request ABI");
+_Static_assert(offsetof(SsBusRequest, generation) == 8 && offsetof(SsBusRequest, data) == 12, "bus fields");
+_Static_assert(sizeof(SsDriverPacket) == 68 && _Alignof(SsDriverPacket) == 4, "driver response ABI");
+_Static_assert(offsetof(SsDriverPacket, data) == 4 && SS_DRIVER_PACKET_BYTES == 64, "response bytes");
 _Static_assert(sizeof(SsCanFdPayload)==68 && offsetof(SsCanFdPayload, data)==4, "CAN FD payload ABI");
 _Static_assert(sizeof(SsFault)==40 && sizeof(SsSample)==20, "fault and sample ABI");
 _Static_assert(sizeof(SsAppStatus)==12 && sizeof(SsDelivery)==12, "status ABI");

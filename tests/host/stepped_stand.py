@@ -7,6 +7,7 @@ import tempfile
 import tomllib
 
 from editor import ROOT, run
+from stepped_build import check_features
 sys.path.insert(0, str(ROOT / "tests/hardware"))
 import stepped
 
@@ -82,6 +83,7 @@ def check(path, board, matrix):
         verified = run("verify", path)
         assert image["image"] == verified["image"] == "IMAGE_CONSISTENT"
         assert not verified.get("hardware_verified", False)
+        check_features(image, protected=True, bus=board == "f407ve", rx=True)
     print("PASS", board, "pin-free fixture and synthetic evidence rejections",
           "with cross-build" if matrix else "", flush=True)
 

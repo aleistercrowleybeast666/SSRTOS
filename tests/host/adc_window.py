@@ -9,6 +9,7 @@ import tomllib
 
 from device_grants import board as hardware, grant, project
 from editor import ROOT, run
+from stepped_build import check_features
 from image_check import alter
 from packages import store
 sys.path.insert(0, str(ROOT / "tests/hardware"))
@@ -88,6 +89,7 @@ def check(path, profile, matrix):
         proof = run("verify", path)
         assert image["image"] == proof["image"] == "IMAGE_CONSISTENT"
         assert not proof.get("hardware_verified", False)
+        check_features(image, protected=True, adc=True)
     print("PASS", profile, "internal ADC, comparator and synthetic decoder",
           "with cross-build" if matrix else "", flush=True)
 
@@ -107,6 +109,7 @@ def opt_in(path, matrix):
         image = run("build", path)
         proof = run("verify", path)
         assert image["image"] == proof["image"] == "IMAGE_CONSISTENT"
+        check_features(image, adc=True)
         out = path / ".ss/build"
         # ADC rows encode the staged selection in their kind-specific field.
         alter(out, (out / "firmware.elf").read_bytes(), "ss_table_DEVICES", 10)

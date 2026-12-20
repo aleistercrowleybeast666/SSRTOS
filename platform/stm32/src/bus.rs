@@ -169,6 +169,13 @@ impl<'a, R: Registers> Controller<'a, R> {
         Ok(())
     }
 
+    fn selected(&mut self) -> Ss {
+        if !self.internal && self.io.read(self.host.gpio().1) & CS != 0 {
+            return Err(SsResult::Io);
+        }
+        Ok(())
+    }
+
     fn spi(&mut self) -> Ss {
         let sr = self.io.read(SPI + 8);
         if sr & SPI_ERROR != 0 {
@@ -176,6 +183,7 @@ impl<'a, R: Registers> Controller<'a, R> {
         }
         match self.phase {
             Phase::ShiftOut if sr & SPI_TXE != 0 => {
+                self.selected()?;
                 self.io.write_byte(SPI + 12, self.data[self.sent]);
                 self.sent += 1;
                 self.phase = Phase::ShiftIn;
@@ -190,6 +198,7 @@ impl<'a, R: Registers> Controller<'a, R> {
                 };
             }
             Phase::Drain if sr & (SPI_BUSY | SPI_TXE) == SPI_TXE => {
+                self.selected()?;
                 self.deselect()?;
                 self.phase = Phase::Idle;
             }

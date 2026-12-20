@@ -6,6 +6,7 @@ import tempfile
 
 from device_grants import board, grant, project
 from editor import ROOT, run
+from stepped_build import check_features
 from image_check import alter
 from packages import attach, store
 
@@ -141,6 +142,7 @@ def linked(path, expected):
     checked = run("verify", path)
     assert image["image"] == checked["image"] == "IMAGE_CONSISTENT"
     assert not checked.get("hardware_verified", False)
+    check_features(image, bus=bool(expected & BUS), rx=bool(expected & RX))
     elf = path / ".ss/build/firmware.elf"
     symbols = set(subprocess.check_output(["arm-none-eabi-nm", elf], text=True).split())
     assert symbols & (BUS | RX) == expected

@@ -48,6 +48,7 @@ type TestPort = Controller<'static, Model>;
 fn ready(host: Host) -> TestPort {
     let mut c = Controller::new(host, Model::default(), &DEVICES);
     c.io.map.insert(host.gpio().1, CS);
+    c.io.bsrr.insert(host.gpio().0, host.gpio().1);
     c.io.map.insert(SPI, 0x35f);
     c.io.map.insert(SPI + 8, SPI_TXE);
     c.io.map.insert(I2C1, 1);
@@ -91,6 +92,33 @@ fn one_select_and_one_release_for_an_entire_spi_transaction() {
         assert_eq!(c.io.trace.len(), 66);
         assert_eq!(c.io.trace.last(), Some(&(bsrr, CS)));
         assert_eq!(c.step(), Err(SsResult::State));
+    }
+}
+
+#[test]
+fn stuck_or_prematurely_released_cs_cannot_clock_out_more_bytes_or_publish() {
+    for host in [Host::F103, Host::F407] {
+        let (bsrr, odr) = host.gpio();
+        let mut c = ready(host);
+        c.io.bsrr.remove(&bsrr);
+        c.start(op(0, 2), &[5, 6]).unwrap();
+        assert_eq!(c.step(), Err(SsResult::Io));
+        assert!(!c.io.trace.iter().any(|&(address, _)| address == SPI + 12));
+        c.abort().unwrap();
+        for bytes in [1, 2] {
+            let mut c = ready(host);
+            c.start(op(0, bytes), &[5, 6][..bytes]).unwrap();
+            advance(&mut c, SPI_TXE);
+            advance(&mut c, SPI_RXNE);
+            c.io.map.insert(odr, CS);
+            c.io.map.insert(SPI + 8, SPI_TXE);
+            assert_eq!(c.step(), Err(SsResult::Io));
+            assert_eq!(
+                c.io.trace.iter().filter(|&&(a, _)| a == SPI + 12).count(),
+                1
+            );
+            c.abort().unwrap();
+        }
     }
 }
 
@@ -244,7 +272,7 @@ fn clock_stretch_or_missing_handshake_consumes_no_wait_loop() {
 fn missing_reset_or_deselect_confirmation_retains_active_state() {
     let mut c = ready(Host::F407);
     c.start(op(0, 1), &[42]).unwrap();
-    c.io.map.insert(c.host.gpio().1, 0);
+    c.io.sequence.insert(c.host.gpio().1, [0].into());
     assert_eq!(c.abort(), Err(SsResult::Io));
     assert_eq!(c.start(op(0, 1), &[42]), Err(SsResult::Busy));
     c.io.map.insert(c.host.gpio().1, CS);

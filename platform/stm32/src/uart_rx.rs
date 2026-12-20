@@ -265,3 +265,6 @@ mod tests {
         assert_eq!(line.arm(), Err(SsResult::State));
     }
 }
+
+#[cfg(test)]
+mod dma_tests;

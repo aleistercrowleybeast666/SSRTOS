@@ -8,6 +8,8 @@ pub struct Model {
     pub writes: usize,
     /// Explicit fixture mapping from a write-one-to-clear address to its status register.
     pub w1c: BTreeMap<u32, u32>,
+    /// Optional GPIO BSRR-to-ODR mapping for latch readback tests.
+    pub bsrr: BTreeMap<u32, u32>,
     pub trace: std::vec::Vec<(u32, u32)>,
     pub reads: usize,
     pub sequence: BTreeMap<u32, std::collections::VecDeque<u32>>,
@@ -25,6 +27,9 @@ impl Registers for Model {
         self.trace.push((a, v));
         if let Some(status) = self.w1c.get(&a) {
             *self.map.entry(*status).or_default() &= !v;
+        } else if let Some(odr) = self.bsrr.get(&a) {
+            let latch = self.map.entry(*odr).or_default();
+            *latch = (*latch & !(v >> 16)) | (v & 0xffff);
         } else {
             self.map.insert(a, v);
         }
