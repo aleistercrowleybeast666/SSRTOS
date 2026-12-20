@@ -348,6 +348,14 @@ def replay(program, result, system):
             or result["frequency_measured"]):
         raise ValueError("inconsistent guard record")
     scenario, count = CASES[case]
+    if "publication_checks" in result:
+        groups = result["publication_checks"]
+        expected = 2 if result["halted_for_snapshots"] else 32
+        if (scenario not in (10, 11, 12, 13, 14, 15) or not isinstance(groups, list) or len(groups) != 2
+                or not all(isinstance(g, dict) and set(g) == {"attempts", "stable"}
+                           and type(g["attempts"]) is type(g["stable"]) is int
+                           and 0 < g["stable"] <= g["attempts"] == expected for g in groups)):
+            raise ValueError("inconsistent publication sampling history")
     events = result["events"]
     if len(events) != count:
         raise ValueError("missing or extra diagnostic events")

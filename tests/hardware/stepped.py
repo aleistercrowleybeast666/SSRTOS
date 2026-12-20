@@ -157,7 +157,7 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
         raise ValueError("wrong program or model for pin-free I/O observation")
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", WORDS * 4)
     info, groups = swd.read_status(serial, model, address, WORDS, seconds, ranges, folder,
-                                   halt_check, phase_scan=True, frozen_trace=frozen_trace)
+                                   halt_check, phase_scan=True, frozen_trace=frozen_trace, bracket_commit=True)
     rows = snapshots(groups, model)
     result = dict(info, test=case, status_address=hex(address), interval_s=seconds, snapshots=rows,
                   delta=progress(rows, model), result="PASS", frequency_measured=False, events=[],

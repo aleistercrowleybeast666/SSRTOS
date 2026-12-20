@@ -211,11 +211,46 @@ def address_of(elf, symbol, length, lo, hi):
     return addr
 
 
-def read_status(serial, model, address, words, seconds, ranges, folder, halt_check=False, *, phase_scan=False, frozen_trace=None):
+def stable_publications(rows, words):
+    """Accept complete reports only between two equal, nonzero commit reads.
+
+    Layout for lock_recovery, stepped and adc_window. Word 2 is a sticky
+    error. Word 7 is cleared before publishing and written last. Its copy
+    at the tail and the raw round counter are independent integrity checks.
+    """
+    stable = []
+    if not rows or words < 9:
+        raise ValueError("missing publication group")
+    for packet in rows:
+        if len(packet) != words + 2 or any(type(w) is not int or not 0 <= w <= 0xffffffff for w in packet):
+            raise ValueError("malformed bracketed SWD publication")
+        before, *report, after = packet
+        if report[2]:
+            raise ValueError(f"failure during SWD publication {report[2]:#x}")
+        if not before or before != after:
+            continue
+        if not before == report[3] == report[7] == report[-1]:
+            raise ValueError("inconsistent report between stable commit reads")
+        stable.append(report)
+    if not stable:
+        raise ValueError("no complete publication between commit reads")
+    return stable
+
+
+def read_status(serial, model, address, words, seconds, ranges, folder, halt_check=False, *,
+                phase_scan=False, frozen_trace=None, bracket_commit=False):
     if not 0.1 <= seconds <= 3600 or not 1 <= words <= 64:
         raise ValueError("invalid board observation interval or report width")
     part = DEVICES[model]
     sample = 'echo "SS_DATA [read_memory ' + hex(address) + ' 32 ' + str(words) + ']"'
+    if bracket_commit:
+        if words < 9 or not phase_scan:
+            raise ValueError("expected publication layout and phase sampling")
+        # Three separate SWD transactions. A burst alone can combine an
+        # old rounds word with two later commit words from the next frame.
+        commit = f"[read_memory {address + 7 * 4:#x} 32 1]"
+        sample = (f"set ss_before {commit}; set ss_body [read_memory {address:#x} 32 {words}]; "
+                  f'set ss_after {commit}; echo "SS_DATA $ss_before $ss_body $ss_after"')
     # Compare every byte with the clean ordinary ELF before accepting RAM data.
     commands = [f"dump_image part{i}.bin {a:#x} {len(b)}" for i, (a, b) in enumerate(ranges)]
     commands += ['echo [format "SS_CPU %08x %08x %08x %08x %08x" [ss_read 0xe000ed08 32] '
@@ -278,6 +313,12 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     groups = []
     for block in log.split("SS_LATER"):
         rows = [[int(w, 0) for w in line.split()] for line in re.findall(r"(?m)^SS_DATA ([0-9a-fA-Fx ]+)", block)]
+        if bracket_commit:
+            count = len(rows)
+            if count != (2 if halt_check else 32):
+                raise ValueError("incomplete publication polling history")
+            rows = stable_publications(rows, words)
+            info.setdefault("publication_checks", []).append(dict(attempts=count, stable=len(rows)))
         if not rows or any(len(row) != words for row in rows):
             raise ValueError("missing board status")
         groups.append(rows)
