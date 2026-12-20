@@ -1,0 +1,177 @@
+[
+  {
+    "elf": "950f509b2986f52446007fd32a01308371d63e0816b031991ee80488a8d25c62",
+    "flash": 9476,
+    "mcu": "STM32F407VET6",
+    "ram": 10520,
+    "template": "bus"
+  },
+  {
+    "elf": "9d7978df312ffb8e06f06b649f75f2a8403067a9324916bec74cc04380879671",
+    "flash": 9556,
+    "mcu": "STM32G474RCT6",
+    "ram": 10520,
+    "template": "bus"
+  },
+  {
+    "elf": "bcaaf954aadfd4469acff2d0070df1be74c3b73494dbad22ef1dd465c26d20d4",
+    "flash": 9792,
+    "mcu": "STM32H743ZIT6",
+    "ram": 10520,
+    "template": "bus"
+  },
+  {
+    "elf": "1cdd0e73f792a6d3fcadb94fb4e43e396521780a86dac2a55187d820fbd03262",
+    "flash": 8648,
+    "mcu": "STM32F407VET6",
+    "ram": 7192,
+    "template": "components"
+  },
+  {
+    "elf": "a7d6e51969f5f4ab04f4d67858ce59d10350c82cec9915706ae1c2af843b0ea6",
+    "flash": 8728,
+    "mcu": "STM32G474RCT6",
+    "ram": 7192,
+    "template": "components"
+  },
+  {
+    "elf": "2cb0cb35f10a157f795b31501f39aee88a27aeb1b51d0077f98713d1c5a05415",
+    "flash": 9008,
+    "mcu": "STM32H743ZIT6",
+    "ram": 7192,
+    "template": "components"
+  },
+  {
+    "elf": "b0fea8ce170b23a0ef4448f5ba24e7d53f7deb105cc295cca29a2056f79ad57d",
+    "flash": 18493,
+    "mcu": "STM32F407VET6",
+    "ram": 25760,
+    "template": "control_loop"
+  },
+  {
+    "elf": "8717a0a50f937740dc5568a4cbb65af06892a66ec57d62fe87fe19ebca7a54b1",
+    "flash": 18573,
+    "mcu": "STM32G474RCT6",
+    "ram": 25760,
+    "template": "control_loop"
+  },
+  {
+    "elf": "31c730156e47aca6c0f21b33935af98c4dc0a6f0b8aca09c3aaef19751bcd574",
+    "flash": 18913,
+    "mcu": "STM32H743ZIT6",
+    "ram": 25760,
+    "template": "control_loop"
+  },
+  {
+    "elf": "9073951a6f51a1d5ab05b88e141b33912a135212fa83cc8e25a8c26a569c259c",
+    "flash": 2484,
+    "mcu": "STM32F407VET6",
+    "ram": 2704,
+    "template": "minimal"
+  },
+  {
+    "elf": "b02e3671e0f9c2d8e7c15314a887ead5cea7d748d274245a28ae29e7b32e8660",
+    "flash": 2564,
+    "mcu": "STM32G474RCT6",
+    "ram": 2704,
+    "template": "minimal"
+  },
+  {
+    "elf": "5a6dd2109c5bba27e5df456954bd8490a1d27ea9e1611c5841a34b2fd27b8f02",
+    "flash": 3040,
+    "mcu": "STM32H743ZIT6",
+    "ram": 2704,
+    "template": "minimal"
+  },
+  {
+    "elf": "7ecb9f7837f9aa91c6466f7d9cd1c9553972ba90985b91844e43aa30ad305b8a",
+    "flash": 2252,
+    "mcu": "STM32F103C8T6",
+    "ram": 2704,
+    "template": "minimal"
+  },
+  {
+    "elf": "b4256efbec3d712b89351e307954660d9535eb512af959716ed1b47cbae61581",
+    "flash": 5828,
+    "mcu": "STM32F407VET6",
+    "ram": 6536,
+    "template": "mixed"
+  },
+  {
+    "elf": "5b574945f3b7a8631d2373143adc75c6d2f6ea4241d40aac28b9203fc14ed268",
+    "flash": 5908,
+    "mcu": "STM32G474RCT6",
+    "ram": 6536,
+    "template": "mixed"
+  },
+  {
+    "elf": "55054745acc14503aa6e861e43c7085e63423c6edfa93438a069949b510e9715",
+    "flash": 6124,
+    "mcu": "STM32H743ZIT6",
+    "ram": 6536,
+    "template": "mixed"
+  },
+  {
+    "elf": "5eec0cb68a5428f99ca3a541c96d72edd843de8c053e47a2f4c3d63616c53597",
+    "flash": 80118,
+    "mcu": "STM32F407VET6",
+    "ram": 67440,
+    "template": "protected_records"
+  },
+  {
+    "elf": "ccfedc450712a3f53624df19de12ee637957928897268c220d14e44d25325d52",
+    "flash": 80198,
+    "mcu": "STM32G474RCT6",
+    "ram": 67440,
+    "template": "protected_records"
+  },
+  {
+    "elf": "ec1879a1ad0f387dc951527ee179f0eba7af7c99e61765c03b578ffabe323a44",
+    "flash": 81942,
+    "mcu": "STM32H743ZIT6",
+    "ram": 67440,
+    "template": "protected_records"
+  },
+  {
+    "elf": "a416c2993b0b15f149a6422e34cb776bc668d67ca121c8262f7b80ee0de27f54",
+    "flash": 5984,
+    "mcu": "STM32F407VET6",
+    "ram": 6536,
+    "template": "rust_app"
+  },
+  {
+    "elf": "4cf5106d95afc07ae374db309a328f63c22898242734745ed1221c82317cf412",
+    "flash": 6064,
+    "mcu": "STM32G474RCT6",
+    "ram": 6536,
+    "template": "rust_app"
+  },
+  {
+    "elf": "386e2038d902001e6b4578c91a3525ed2475a516042f70804704349e875e0f25",
+    "flash": 6292,
+    "mcu": "STM32H743ZIT6",
+    "ram": 6536,
+    "template": "rust_app"
+  },
+  {
+    "elf": "b242f3ea1f0edef081ed08ce55779a6e5455a95bc39484ce788d1e70960dcb49",
+    "flash": 33001,
+    "mcu": "STM32F407VET6",
+    "ram": 43488,
+    "template": "services"
+  },
+  {
+    "elf": "5177b5821ee42a942d644cfe13ed036c5246ad32be5802c4f10c7a0e8b0e191c",
+    "flash": 33081,
+    "mcu": "STM32G474RCT6",
+    "ram": 43488,
+    "template": "services"
+  },
+  {
+    "elf": "aabe013fc54abbd21f2732bff75655f18e674b07571f4a2f84824793f5d37b23",
+    "flash": 33697,
+    "mcu": "STM32H743ZIT6",
+    "ram": 43488,
+    "template": "services"
+  }
+]

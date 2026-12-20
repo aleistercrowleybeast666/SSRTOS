@@ -1,0 +1,33 @@
+{
+  "accepted": 1410,
+  "fields": 6,
+  "hardware": "N/A",
+  "host_profiles": [
+    "M4",
+    "M7"
+  ],
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "machine_code_proof": "UNKNOWN",
+  "mutations": 6,
+  "rejected": 11264,
+  "rows": 12674,
+  "rust": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "sources": {
+    "arch/arm/regions.rs": "116218e2d77dcd79a7f06b4d405bc1fe23a6ba78ca95e68275f7450a4521db71",
+    "core/src/lib.rs": "55c13469bd19c9394be9d1faa606873c6ee28a9275cd6b056a057cac0f87375b",
+    "tests/acceptance/SSRam.lean": "98e50042345abe8ad0bcc9031f6cb66a67ded093a6d09e7c3bdb7975237faccd",
+    "tests/acceptance/ram_model.py": "b14ef045243ffb6deaf871f01f591a1ab98957b20c6a408781538d16313bef13",
+    "tests/acceptance/ram_model.rs": "8c55a1f088d22cbd17061669670b5611af70e15dc82a8c2d5b8d1b0c13061c43"
+  },
+  "status": "PASS",
+  "theorems": [
+    "blockExact",
+    "fillExact",
+    "reserveSpec",
+    "splitRegion",
+    "wholeRam",
+    "untouchedOutside",
+    "noOldByte"
+  ],
+  "trace": "2cebcce363dca7982e0940a6fbfd0efcb1efa1037e7b51ea636d9e9e37aaafa6"
+}

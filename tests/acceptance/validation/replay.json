@@ -1,0 +1,10 @@
+{
+  "board_execution": false,
+  "files": 40,
+  "recorded": {
+    "FAIL": 8,
+    "PASS": 298
+  },
+  "replay": "PASS",
+  "scope": "Archived assertions and summary consistency only. No new hardware or WCET evidence."
+}

@@ -1,0 +1,205 @@
+{
+  "actions_sha256": "794e6e434814fa318905986ffee38118e679354dfd95b3cb98a70eeb26a55b92",
+  "axioms": {
+    "badTimeoutUniform": [
+      "Quot.sound",
+      "propext"
+    ],
+    "cancelNeverPosts": [
+      "propext"
+    ],
+    "cancelPreservesPeer": [
+      "propext"
+    ],
+    "cancelRemovesOwnReceipt": [
+      "propext"
+    ],
+    "cannotWrap": [
+      "propext"
+    ],
+    "consumeOnce": [
+      "Quot.sound",
+      "propext"
+    ],
+    "deniedSubmit": [
+      "propext"
+    ],
+    "deniedTake": [
+      "propext"
+    ],
+    "failedCancelNoReuse": [
+      "Quot.sound",
+      "propext"
+    ],
+    "failedStop": [
+      "propext"
+    ],
+    "noLateCompletionOnReuse": [
+      "Quot.sound",
+      "propext"
+    ],
+    "noLeaseStillBlocked": [
+      "Quot.sound",
+      "propext"
+    ],
+    "oneGrantMustSuffice": [
+      "Quot.sound",
+      "propext"
+    ],
+    "onlyMatchingCancel": [
+      "propext"
+    ],
+    "quarantineRetainsLease": [
+      "Quot.sound",
+      "propext"
+    ],
+    "releasedOwnerCannotWake": [
+      "Quot.sound",
+      "propext"
+    ],
+    "restartStartsClean": [
+      "Quot.sound",
+      "propext"
+    ],
+    "retryOwnerCancel": [
+      "Quot.sound",
+      "propext"
+    ],
+    "secondSampleBlocks": [
+      "Quot.sound",
+      "propext"
+    ],
+    "staleComplete": [
+      "propext"
+    ],
+    "successfulCompletion": [
+      "propext"
+    ],
+    "unrelatedActiveMayContinue": [
+      "Quot.sound",
+      "propext"
+    ],
+    "unresolvedTicketForbidsReuse": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "checks": {
+    "blocked_after_unconfirmed_start": 4,
+    "changed_after_cancellation": 18,
+    "deadline_pending": 32,
+    "deadline_reached": 32,
+    "denied_receipt_lookup": 38,
+    "fault_recovery_request": 94,
+    "initialized_new_generation": 157,
+    "invalid_timeout": 90,
+    "notification_after_release": 474,
+    "prior_ticket_after_restart": 138,
+    "quarantine_without_lease": 4,
+    "released_leases": 670,
+    "stale_callback_while_waiting": 233,
+    "storm_stopped": 3,
+    "unconfirmed_stop": 140
+  },
+  "fields": [
+    "seq",
+    "code",
+    "value",
+    "calls",
+    "released",
+    "owner",
+    "thread",
+    "device",
+    "generation",
+    "busy",
+    "pending_idle",
+    "pending_busy",
+    "note",
+    "waiting",
+    "dormant",
+    "phase0",
+    "epoch0",
+    "phase1",
+    "epoch1",
+    "faults0",
+    "faults1"
+  ],
+  "glue": {
+    "groups": [
+      "interface",
+      "completion",
+      "cancellation",
+      "cleanup",
+      "supervisor"
+    ],
+    "negative_controls": 6,
+    "parser": {
+      "tree-sitter": "0.27.0",
+      "tree-sitter-rust": "0.24.2"
+    },
+    "scope": "selected Rust syntax and call ordering, not execution",
+    "status": "PASS"
+  },
+  "hardware": "UNKNOWN",
+  "identical": true,
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "model_status": "PASS",
+  "negative_controls": [
+    "foreign_axiom",
+    "missing_proof",
+    "missing_row",
+    "altered_field",
+    "stale_wake",
+    "unknown_release",
+    "invalid_timeout"
+  ],
+  "rows": 4399,
+  "runtime_glue": "host projection",
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "scope": "one serialized software DMA route, two owners, three threads, scripted controller samples",
+  "sequences": {
+    "authorization": 179,
+    "fault_sequences": 88,
+    "interference": 21,
+    "orderings": 130,
+    "recovery": 395,
+    "stages": 22
+  },
+  "sources": {
+    "app/src/lib.rs": "a825a0d8519d6027e1c61bf47a0589f543607b503aecfcf73f6a2f9f92c3b24a",
+    "app/src/ports.rs": "9d781704249363fb20f0c8adb21a73664f775285cd81f29a90bf9bbde127d5b1",
+    "app/src/ports/records.rs": "881da91c8c74c52ee87a6b173cba394cfdae72ec9c66b087a7b4ddacbd5c844a",
+    "arch/arm/apps.rs": "8715019c6cf027670e39b6e321723ec69376c0d6d7a8eede2a414cc34987873d",
+    "arch/arm/driver.rs": "234d2bb33960542ea61cc5929f3d98bafbc1d0c23271f98f35257e47213b656e",
+    "arch/arm/mpu.rs": "bfae7e2ac344a8217f75de62d381257bb9d5d35aa4e48e97f16d3ba4f5b57eea",
+    "arch/arm/runtime.rs": "8184d7c1103667502db98061265e5969cd3189ff5979ea2703ab31d507a63c3c",
+    "core/src/lib.rs": "55c13469bd19c9394be9d1faa606873c6ee28a9275cd6b056a057cac0f87375b",
+    "core/src/usb.rs": "f17787aecc5fc0df453ff82c5688bea2249e006c023f8c6314bae161341c4328",
+    "driver/src/adc.rs": "fb8a9ce6733b3efed82ca2ac55d83779b2165baa359e4eef581ce35eeab46e06",
+    "driver/src/bus.rs": "23af552b6e5c17467ce617fe62a2fbecfb80783976adecf4792f689c4efaeb6b",
+    "driver/src/bus/tests.rs": "e123639d56de89ba5400c7957e0462fbc149732e31e6277b54961d4070285986",
+    "driver/src/dma.rs": "f72e8f18f5c5236c22d024d5e0fb01ffef8782faf3f0014a045cd4110d6d8d2e",
+    "driver/src/dma/tests.rs": "814c2a77e608655a3083a1842da76905eac9bbbc9da9ec31134e70d66c49f81d",
+    "driver/src/lib.rs": "1d79058f00163636cc28c7dea28d3890abaccef25298feeef3b8a15629bdbc62",
+    "driver/src/sector.rs": "c5c6d6298655d253e0cf3893277a48c38d0fa28b1c16d8ffaffd2edefd771082",
+    "driver/src/sector/tests.rs": "e219c9cbcc1214a92e0c4ce5c2e645a2a1d9b9204288143bab606340e73b9303",
+    "driver/src/uart.rs": "73e2fca4941ef43f180e560c9aef7eb438d391e4f9447aa91d29d245de237283",
+    "kernel/src/lib.rs": "b238faf72dbc695ebbab367f4815ea682fe49c96357291d002898d1e796152df",
+    "kernel/src/meter.rs": "8dd3e44b26ca3679be1ec58fa3dd8f8b5ff3d3e1cb282c636db72870492df08b",
+    "kernel/src/protection.rs": "c688d226e72f1872482855bbe8b15d0711fc3a2c0d3ffeffeeac561810155bbb",
+    "kernel/src/scheduler.rs": "8e4e4e09758b5989202b1a800af1ba2cdb9aa5ad067d1e98304238f989f5e0d1",
+    "kernel/src/time.rs": "ae00ab53d6fd85fa15ea6f30f1347f68e57d35093aa625b1e36107bb2af5e95f",
+    "kernel/src/timers.rs": "2e537b49b633932a25ade0501a3e823abf84efec4fe45f97a8dc2da6a4e61fa3",
+    "kernel/src/wall.rs": "228907acfa9a9fa29432ea6e6e7f96855df3bf87c4fd367de89c9b032ed316d7",
+    "proof/SSDma.lean": "e0e4a5d3d7b64115caf088a258f2e01060dd9304a50a2812f835ac662e06d396",
+    "proof/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "scripts/port_static/__init__.py": "59cd269576f759a7a74c8f562ab8c23fe06342d99193fdcd209989bcc40f17f1",
+    "scripts/port_static/abi.py": "4286614feeee21762afb689ce2ebe99a89706aa9c79e07ce033fa2d7bd262538",
+    "scripts/port_static/source.py": "52650fc329a10e7223907e34f4e66dc34f87ff5b7c6532877a23cadb938cd33c",
+    "tests/acceptance/dma_glue.py": "349c2af58e3934b69e2f8ade811343264b60421646a6966644c963992dde43b4",
+    "tests/acceptance/dma_model.py": "57f4a4f013e89aa1c68ea406d8b2e68ebc8bc468072d87abdfb55ab4c0b94c1d",
+    "tests/acceptance/dma_model.rs": "d6cbfeb43c101f5cbcfd9ba32b540dc7b7bfdd216fe634f4c299a554e6b2bb48"
+  },
+  "status": "PASS",
+  "trace_sha256": "a4b18c0d3bc6117126af42ae8a935b16e14ac2c7a1c62e539e20ed04905ee232"
+}

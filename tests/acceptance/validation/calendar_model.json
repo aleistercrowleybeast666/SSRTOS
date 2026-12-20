@@ -1,0 +1,148 @@
+{
+  "actions_sha256": "ef1ee70ce26d3109a09f163d79cf4ea4e919440e6dfd211c1732e550fb239e98",
+  "axioms": {
+    "accepted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "activeWindow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "boundedAdvance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "catchUp": [
+      "Quot.sound",
+      "propext"
+    ],
+    "compareRace": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "edgeStep": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "framePeriodic": [
+      "propext"
+    ],
+    "frameReset": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "hiddenTurn": [
+      "propext"
+    ],
+    "indexFits": [
+      "Quot.sound",
+      "propext"
+    ],
+    "invalidUnchanged": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "noDoubleEarly": [
+      "Quot.sound",
+      "propext"
+    ],
+    "oneStep": [
+      "Quot.sound",
+      "propext"
+    ],
+    "residual": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "sampleExact": [
+      "Quot.sound",
+      "propext"
+    ],
+    "together": [
+      "Quot.sound",
+      "propext"
+    ],
+    "unitEdge": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "usableWindow": [
+      "Quot.sound",
+      "propext"
+    ],
+    "windowsDisjoint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "fields": [
+    "op",
+    "period",
+    "counter",
+    "status",
+    "coalesced",
+    "delay",
+    "ticks",
+    "phase",
+    "window",
+    "eligible",
+    "misses0",
+    "misses1",
+    "step1",
+    "step2",
+    "step3",
+    "step4"
+  ],
+  "hardware": "UNKNOWN",
+  "identical": true,
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "negative_controls": 13,
+  "periods": [
+    1,
+    2,
+    7,
+    16000,
+    32000,
+    64000,
+    128000,
+    16777216
+  ],
+  "physical_latency_bound": null,
+  "rows": 4992,
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "scope": "Wall.due, Meter.tick, two jobs, disjoint windows and gaps. Failures reused for host testing only.",
+  "sources": {
+    "Cargo.lock": "2372a3cb02b2c77cc245c54b95c9be85c6939fb0e0d18d82615491aaec3bbda5",
+    "core/src/lib.rs": "55c13469bd19c9394be9d1faa606873c6ee28a9275cd6b056a057cac0f87375b",
+    "kernel/src/meter.rs": "8dd3e44b26ca3679be1ec58fa3dd8f8b5ff3d3e1cb282c636db72870492df08b",
+    "kernel/src/time.rs": "ae00ab53d6fd85fa15ea6f30f1347f68e57d35093aa625b1e36107bb2af5e95f",
+    "kernel/src/wall.rs": "228907acfa9a9fa29432ea6e6e7f96855df3bf87c4fd367de89c9b032ed316d7",
+    "kernel/tests/calendar_model.rs": "71f8b26ec48e18a451b695617c0d69091542613bdfa5c7cf8d4ac3d807808025",
+    "proof/SSCalendar.lean": "25de556fe0c3068c819873c5b555a6443276822c236a36ec5353207225287560",
+    "tests/acceptance/calendar_model.py": "892dfca6d474e6dfeda36383da140293c9561dfef79f7adfca04bf12033e8f1a",
+    "tests/acceptance/meter_model.py": "46cf04463ebda6dd2c6cbd1f98be1610e45664efa2de8733c987438b0e2a7b10"
+  },
+  "statuses": {
+    "0": 576,
+    "1": 864,
+    "2": 1248,
+    "3": 672,
+    "4": 864,
+    "5": 32,
+    "6": 288,
+    "7": 384,
+    "8": 64
+  },
+  "trace_sha256": "501b1afa1295089c3884b69418f3dce663badfcf97eec82e00df21665f2590d7"
+}
