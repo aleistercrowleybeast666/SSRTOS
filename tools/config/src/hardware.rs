@@ -62,6 +62,12 @@ impl Device {
             && (mode == Mode::Protected || self.settings.get("stepped") == Some(&1))
     }
 
+    pub fn stepped_adc(&self, mode: Mode) -> bool {
+        matches!(self.name.as_str(), "ADC1" | "ADC3")
+            && self.settings.get("init") == Some(&1)
+            && (mode == Mode::Protected || self.settings.get("stepped") == Some(&1))
+    }
+
     pub fn uart_rx_irq(&self) -> bool {
         matches!(self.name.as_str(), "USART1" | "USART2")
             && self.settings.get("init") == Some(&1)
@@ -235,13 +241,22 @@ impl Project {
             let stepped = d.settings.get("stepped").copied();
             if stepped.is_some_and(|v| v > 1 || (v == 1 && !enabled)) {
                 return Err(issue(
-                    "stepped requires 0 or an enabled SPI/I2C controller with value 1",
+                    "stepped requires 0 or an enabled SPI/I2C/ADC controller with value 1",
                 ));
             }
-            if d.stepped_bus(self.system.mode) {
-                if stepped == Some(0) || k.tickless || !k.enforce_permissions {
-                    return Err(issue("stepped SPI/I2C needs periodic ticks and device permissions. Protected cannot select synchronous polling"));
-                }
+            let staged_bus = d.stepped_bus(self.system.mode);
+            let staged_adc = d.stepped_adc(self.system.mode);
+            if (staged_bus || staged_adc)
+                && (stepped == Some(0) || k.tickless || !k.enforce_permissions)
+            {
+                return Err(issue("stepped SPI/I2C/ADC needs periodic ticks and device permissions. Protected cannot select synchronous polling"));
+            }
+            if staged_adc {
+                // An ADC has no output pins. Bit 0 selects the staged
+                // single-shot API in the independently checked device row.
+                outputs = 1;
+            }
+            if staged_bus {
                 if d.settings.get("bus_clear") == Some(&1) {
                     return Err(issue(
                         "stepped I2C cannot pulse GPIO for bus_clear in the service call",
@@ -385,7 +400,7 @@ impl Project {
                         ("USART1" | "USART2", "baud" | "rx_irq")
                             | ("USART2" | "SPI1", "internal_test")
                             | ("ADC1" | "ADC3", "vrefint")
-                            | ("SPI1" | "I2C1" | "I2C2", "stepped")
+                            | ("SPI1" | "I2C1" | "I2C2" | "ADC1" | "ADC3", "stepped")
                             | ("SPI1", "mode")
                             | ("I2C1" | "I2C2", "bus_clear")
                             | ("TIM1" | "TIM2", "period_us" | "internal_pwm")

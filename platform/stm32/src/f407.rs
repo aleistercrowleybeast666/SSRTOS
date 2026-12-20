@@ -16,7 +16,7 @@ const I2C: u32 = 0x4000_5400;
 const I2C2: u32 = 0x4000_5800;
 const CAN: u32 = 0x4000_6400;
 const TIM: u32 = 0x4000_0000;
-const ADC: u32 = 0x4001_2000;
+pub(super) const ADC: u32 = 0x4001_2000;
 const DAC: u32 = 0x4000_7400;
 pub(super) const SD: u32 = 0x4001_2c00;
 const DMA1: u32 = 0x4002_6000;
@@ -286,6 +286,9 @@ impl<R: Registers> Backend for F407<'_, R> {
         let x = r.endpoint;
         let v = r.value;
         if matches!(d.kind, Kind::Spi1 | Kind::I2c1 | Kind::I2c2) && d.mask != 0 {
+            return Err(SsResult::Unsupported);
+        }
+        if matches!(d.kind, Kind::Adc1 | Kind::Adc3) && d.outputs != 0 {
             return Err(SsResult::Unsupported);
         }
         use Operation::*;
@@ -613,6 +616,7 @@ mod tests {
         );
         b.devices = &[Device {
             kind: Kind::Adc1,
+            outputs: 0,
             ..D
         }];
         assert_eq!(

@@ -16,7 +16,7 @@ const DMA: u32 = 0x4002_0000;
 const CH1: u32 = DMA + 8;
 const MUX: u32 = 0x4002_0800;
 const TIM: u32 = 0x4001_2c00;
-const ADC: u32 = 0x5000_0000;
+pub(super) const ADC: u32 = 0x5000_0000;
 const CAN: Controller = Controller {
     base: 0x4000_6400,
     ram: 0x4000_a400,
@@ -178,6 +178,9 @@ impl<R: Registers> Backend for G474<'_, R> {
         }
         let x = r.endpoint;
         let v = r.value;
+        if matches!(d.kind, Kind::Adc1 | Kind::Adc3) && d.outputs != 0 {
+            return Err(SsResult::Unsupported);
+        }
         use Operation::*;
         match (d.kind, r.op) {
             (Kind::Gpio(b), PinRead | PinWrite) if b <= 2 => {
@@ -266,6 +269,7 @@ mod tests {
         let d = Device {
             kind: Kind::Adc1,
             mask: 2,
+            outputs: 0,
             ..D
         };
         let mut b = G474 {

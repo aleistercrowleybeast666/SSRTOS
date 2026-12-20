@@ -2,6 +2,8 @@
 //! transaction sequences can be checked on a host register model.
 #![no_std]
 #![forbid(unsafe_code)]
+#[cfg(any(test, feature = "stepped-adc"))]
+pub mod adc;
 pub mod budget;
 #[cfg(any(test, feature = "stepped-bus"))]
 pub mod bus;

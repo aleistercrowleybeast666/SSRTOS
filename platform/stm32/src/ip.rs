@@ -121,7 +121,16 @@ pub fn adc_single(io: &mut impl Registers, adc: u32, channel: u32) -> Ss<u32> {
 }
 
 pub fn wait(io: &mut impl Registers, reg: u32, mask: u32, expected: u32) -> Ss {
-    for _ in 0..2048 {
+    wait_samples::<2048>(io, reg, mask, expected)
+}
+
+pub fn wait_samples<const LIMIT: usize>(
+    io: &mut impl Registers,
+    reg: u32,
+    mask: u32,
+    expected: u32,
+) -> Ss {
+    for _ in 0..LIMIT {
         if io.read(reg) & mask == expected {
             return Ok(());
         }

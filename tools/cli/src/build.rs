@@ -296,6 +296,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 flags.push(format!("-Ldependency={path}/deps"));
             }
         }
+        if name == "ss_stm32" && self.p.system.mode == Mode::Protected {
+            flags.extend(["--cfg".into(), "feature=\"guarded-control\"".into()]);
+        }
+        if name == "ss_stm32" && super::gen::stepped_adc(&self.p) {
+            flags.extend(["--cfg".into(), "feature=\"stepped-adc\"".into()]);
+        }
         if name == "ss_stm32" && super::gen::stepped_bus(&self.p) {
             flags.extend(["--cfg".into(), "feature=\"stepped-bus\"".into()]);
         }
@@ -340,6 +346,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::timer_control(&self.p), "ss_timer_control"),
                 (super::gen::sd_read(&self.p), "ss_sd_read"),
                 (super::gen::stepped_bus(&self.p), "ss_bus"),
+                (super::gen::stepped_adc(&self.p), "ss_adc_step"),
                 (super::gen::uart_rx_irq(&self.p), "ss_uart_rx"),
                 (
                     !self.sim && (self.p.hardware.icache || self.p.hardware.dcache),

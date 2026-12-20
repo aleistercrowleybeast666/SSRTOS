@@ -452,7 +452,7 @@ impl Runtime {
                     .unwrap_or(0))
             }
             7 => {
-                #[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx))]
+                #[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx, ss_adc_step))]
                 self.cancel_transfers(THREADS[id].app, Some(id as u8))?;
                 #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
@@ -710,6 +710,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.sd_tick();
         #[cfg(ss_bus)]
         rt.bus_tick();
+        #[cfg(ss_adc_step)]
+        rt.adc_tick();
     }
     #[cfg(not(ss_cycle_budget))]
     {
@@ -749,6 +751,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.sd_tick();
         #[cfg(ss_bus)]
         rt.bus_tick();
+        #[cfg(ss_adc_step)]
+        rt.adc_tick();
     }
     #[cfg(all(ss_cycles, ss_time))]
     if rt.time.exhausted.is_some() {

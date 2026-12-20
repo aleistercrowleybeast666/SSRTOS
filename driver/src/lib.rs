@@ -1,6 +1,7 @@
 //! Device arbitration independent of the peripheral register layout.
 #![no_std]
 #![forbid(unsafe_code)]
+pub mod adc;
 pub mod bus;
 pub mod dma;
 pub mod sector;

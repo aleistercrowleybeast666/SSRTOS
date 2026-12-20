@@ -2,6 +2,8 @@
 use super::io::Io;
 use super::*;
 use ss_driver::{Manager, Operation, Request};
+#[cfg(ss_adc_step)]
+mod adc;
 #[cfg(any(ss_bus, ss_uart_rx))]
 mod serial;
 #[cfg(ss_f103)]
@@ -57,6 +59,8 @@ fn release_lease(_lease: DmaLease) {
 }
 
 pub(super) struct Devices {
+    #[cfg(ss_adc_step)]
+    adc: ss_driver::adc::Sampler,
     #[cfg(ss_bus)]
     buses: [serial::BusService; BUS_COUNT],
     #[cfg(ss_uart_rx)]
@@ -71,6 +75,8 @@ impl Devices {
     pub(super) const fn new() -> Self {
         Self {
             manager: Manager::new(),
+            #[cfg(ss_adc_step)]
+            adc: ss_driver::adc::Sampler::new(ADC_TIMEOUT_TICKS),
             #[cfg(ss_bus)]
             buses: [const { serial::service() }; BUS_COUNT],
             #[cfg(ss_uart_rx)]
@@ -85,6 +91,10 @@ impl Devices {
 impl Runtime {
     pub(super) fn driver_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
         let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        #[cfg(ss_adc_step)]
+        if op == 91 && device == ADC_DEVICE {
+            return self.adc_read(frame, b);
+        }
         #[cfg(ss_bus)]
         if (150..=153).contains(&op) {
             return self.bus_call(frame, op, device, b);
@@ -179,10 +189,14 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx))]
+#[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx, ss_adc_step))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
+        #[cfg(ss_adc_step)]
+        if self.driver.adc.pending(id, thread) {
+            return true;
+        }
         #[cfg(ss_sd_read)]
         if self.driver.sd.pending(id, thread) {
             return true;
@@ -201,6 +215,9 @@ impl Runtime {
     pub(super) fn cancel_transfers(&mut self, owner: u8, thread: Option<u8>) -> Ss {
         // Attempt every independent stop even if an earlier route is
         // quarantined. Preserve the first error and forbid memory reuse.
+        #[cfg(ss_adc_step)]
+        self.driver.adc.revoke(owner.into(), thread);
+        #[allow(unused_mut)]
         let mut result: Ss = Ok(());
         #[cfg(ss_sd_read)]
         {

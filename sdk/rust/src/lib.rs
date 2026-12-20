@@ -721,6 +721,8 @@ pub mod driver {
             checked(unsafe { ss_driver_qspi_identify(self.0, index.into(), &mut value) })?;
             Ok(value)
         }
+        /// On a staged controller, retry WOULD_BLOCK on the same thread and
+        /// channel. Only a successful call returns the completed sample.
         pub fn adc(self, ch: u8) -> Result<u16> {
             let mut v = 0;
             checked(unsafe { ss_driver_adc_read(self.0, ch.into(), &mut v) })?;

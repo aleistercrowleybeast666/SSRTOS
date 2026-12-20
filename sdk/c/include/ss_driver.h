@@ -73,6 +73,8 @@ SsResult ss_driver_can_receive_try(SsId id, uint32_t frame_id, uint32_t *data);
 SsResult ss_driver_fdcan_send_try(SsId id, uint32_t frame_id, const uint8_t *data, uint32_t length);
 SsResult ss_driver_fdcan_receive_try(SsId id, uint32_t frame_id, SsCanFdPayload *payload);
 SsResult ss_driver_pwm_write(SsId id, uint32_t channel, uint32_t pulse_us);
+/* Protected or stepped=1 starts one conversion, then returns SS_WOULD_BLOCK.
+ * Retry on the same thread/channel. Only SS_OK publishes a sample. */
 SsResult ss_driver_adc_read(SsId id, uint32_t channel, uint32_t *value);
 SsResult ss_driver_dac_write(SsId id, uint32_t channel, uint32_t value);
 SsResult ss_driver_timer_read(SsId id, uint32_t *counter);

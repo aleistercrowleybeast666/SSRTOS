@@ -20,7 +20,7 @@ const DMA: u32 = 0x4002_0000;
 const STREAM: u32 = DMA + 0x10;
 const MUX: u32 = 0x4002_0800;
 const TIM: u32 = 0x4001_0000;
-const ADC3: u32 = 0x5802_6000;
+pub(super) const ADC3: u32 = 0x5802_6000;
 const DBGMCU_IDCODE: u32 = 0x5C00_1000;
 const QSPI: u32 = 0x5200_5000;
 const Q_SR: u32 = QSPI + 8;
@@ -356,6 +356,9 @@ impl<R: Registers> Backend for H743<'_, R> {
         }
         let x = r.endpoint;
         let v = r.value;
+        if matches!(d.kind, Kind::Adc1 | Kind::Adc3) && d.outputs != 0 {
+            return Err(SsResult::Unsupported);
+        }
         use Operation::*;
         match (d.kind, r.op) {
             (Kind::Gpio(b), PinRead | PinWrite) if b <= 6 => {

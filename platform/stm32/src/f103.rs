@@ -13,7 +13,7 @@ const UART1: u32 = 0x4001_3800;
 const SPI: u32 = 0x4001_3000;
 const I2C: u32 = 0x4000_5400;
 const I2C2: u32 = 0x4000_5800;
-const ADC: u32 = 0x4001_2400;
+pub(super) const ADC: u32 = 0x4001_2400;
 const TIM: u32 = 0x4000_0000;
 
 pub struct F103<'a, R: Registers> {
@@ -193,6 +193,9 @@ impl<R: Registers> Backend for F103<'_, R> {
             return Err(SsResult::State);
         }
         if matches!(d.kind, Kind::Spi1 | Kind::I2c1 | Kind::I2c2) && d.mask != 0 {
+            return Err(SsResult::Unsupported);
+        }
+        if matches!(d.kind, Kind::Adc1 | Kind::Adc3) && d.outputs != 0 {
             return Err(SsResult::Unsupported);
         }
         use Operation::*;
@@ -479,6 +482,7 @@ mod tests {
             kind: Kind::Adc1,
             parameter: 17,
             mask: 1 << 9,
+            outputs: 0,
             ..D
         };
         let mut b = F103 {

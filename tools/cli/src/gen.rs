@@ -349,6 +349,12 @@ pub fn stepped_bus(p: &Project) -> bool {
         .iter()
         .any(|d| d.stepped_bus(p.system.mode))
 }
+pub fn stepped_adc(p: &Project) -> bool {
+    p.hardware
+        .devices
+        .iter()
+        .any(|d| d.stepped_adc(p.system.mode))
+}
 pub fn uart_rx_irq(p: &Project) -> bool {
     p.hardware
         .devices
@@ -358,6 +364,7 @@ pub fn uart_rx_irq(p: &Project) -> bool {
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
     Ok(sd_read(p)
         || stepped_bus(p)
+        || stepped_adc(p)
         || uart_rx_irq(p)
         || (p.chip()?.proxy_excludes_devices() && drivers(p)))
 }
@@ -415,6 +422,16 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
             .filter_map(|(index, d)| d.stepped_bus(p.system.mode).then_some(index))
             .collect();
         result+=&format!("const BUS_COUNT:usize={};\nconst BUS_IDS:[u16;BUS_COUNT]={buses:?};\nconst BUS_MAX_TICKS:u32={};\n",buses.len(),p.system.kernel.tick_hz);
+    }
+    if let Some(id) = p
+        .hardware
+        .devices
+        .iter()
+        .position(|d| d.stepped_adc(p.system.mode))
+    {
+        // At least one millisecond even when submitted just before a tick.
+        let timeout = p.system.kernel.tick_hz.div_ceil(1000) + 1;
+        result += &format!("const ADC_DEVICE:u16={id};\nconst ADC_TIMEOUT_TICKS:u32={timeout};\n");
     }
     if let Some(id) = p
         .hardware

@@ -4,6 +4,13 @@ use super::{ip, Registers};
 use ss_core::{Ss, SsResult};
 
 const DMAT: u32 = 1 << 7;
+// The request has already been disconnected. Only the local stream EN
+// acknowledgment is admissible here. On timeout the caller keeps the lease.
+const STOP_SAMPLES: usize = if cfg!(feature = "guarded-control") {
+    64
+} else {
+    2048
+};
 const ENABLE: u32 = 1;
 const NVIC_ISPR0: u32 = 0xe000_e200;
 const NVIC_ICPR0: u32 = 0xe000_e280;
@@ -33,7 +40,7 @@ impl TxRoute {
     pub fn stop(&self, io: &mut impl Registers) -> Ss {
         io.update(self.request, DMAT, 0);
         io.update(self.control, ENABLE, 0);
-        ip::wait(io, self.control, ENABLE, 0)?;
+        ip::wait_samples::<STOP_SAMPLES>(io, self.control, ENABLE, 0)?;
         io.update(self.control, self.interrupts, 0);
         io.write(self.clear, self.flags);
         io.fence();
@@ -116,12 +123,26 @@ mod tests {
     }
 
     #[test]
+    fn accepts_the_final_disable_acknowledgment_without_transferring_ownership_early() {
+        let mut io = active();
+        // The first control read belongs to the EN read-modify-write.
+        io.sequence.insert(
+            TX.control,
+            std::iter::repeat_n(ENABLE, STOP_SAMPLES).collect(),
+        );
+        TX.stop(&mut io).unwrap();
+        assert!(TX.idle(&mut io));
+    }
+
+    #[test]
     fn stuck_stream_times_out_without_clearing_the_evidence() {
         let mut io = active();
-        io.sequence
-            .insert(TX.control, std::iter::repeat_n(ENABLE, 2049).collect());
+        io.sequence.insert(
+            TX.control,
+            std::iter::repeat_n(ENABLE, STOP_SAMPLES + 1).collect(),
+        );
         assert_eq!(TX.stop(&mut io), Err(SsResult::Timeout));
-        assert_eq!(io.reads, 2050);
+        assert_eq!(io.reads, STOP_SAMPLES + 2);
         assert_eq!(io.writes, 2);
         assert!(!TX.idle(&mut io));
     }

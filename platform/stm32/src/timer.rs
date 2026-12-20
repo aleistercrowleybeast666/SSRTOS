@@ -15,6 +15,11 @@ const CCR1: u32 = 0x34;
 const BDTR: u32 = 0x44;
 const ARPE: u32 = 1 << 7;
 const CEN: u32 = 1;
+const UPDATE_SAMPLES: usize = if cfg!(feature = "guarded-control") {
+    32
+} else {
+    2048
+};
 const MOE: u32 = 1 << 15;
 const PWM1_PRELOAD: u32 = (6 << 4) | (1 << 3);
 
@@ -35,7 +40,7 @@ fn closed(io: &mut impl Registers, base: u32, advanced: bool) -> Ss {
 fn latch(io: &mut impl Registers, base: u32) -> Ss {
     io.write(base + SR, 0);
     io.write(base + EGR, 1);
-    ip::wait(io, base + SR, 1, 1)?;
+    ip::wait_samples::<UPDATE_SAMPLES>(io, base + SR, 1, 1)?;
     io.write(base + SR, 0);
     io.fence();
     if io.read(base + SR) & 3 != 0 {
@@ -200,6 +205,28 @@ mod tests {
                 }
                 assert!(advanced || *addr != TIM + BDTR);
             }
+        }
+    }
+
+    #[test]
+    fn last_allowed_update_is_accepted_but_late_update_stays_stopped() {
+        for pending in [UPDATE_SAMPLES - 1, UPDATE_SAMPLES] {
+            let mut io = Model::default();
+            let queue = io.sequence.entry(TIM + SR).or_default();
+            queue.extend(core::iter::repeat_n(0, pending));
+            queue.push_back(1);
+            let result = latch(&mut io, TIM);
+            if pending == UPDATE_SAMPLES {
+                assert_eq!(result, Err(SsResult::Timeout));
+                assert_eq!(io.reads, UPDATE_SAMPLES);
+                assert_eq!(io.sequence[&(TIM + SR)].len(), 1);
+            } else {
+                assert_eq!(result, Ok(()));
+            }
+            assert!(!io
+                .trace
+                .iter()
+                .any(|&(addr, value)| addr == TIM && value & CEN != 0));
         }
     }
 
