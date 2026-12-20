@@ -262,6 +262,10 @@ fn markdown(report: &Value) -> String {
             md += "仿真停止时还没有发布记录。\n\n";
         }
     }
+    if let Some(size) = image["job_trace"]["bytes"].as_u64() {
+        let pending = image["job_trace"]["pending_bytes"].as_u64().unwrap_or(0);
+        md += &format!("\n## 周期任务实板采样\n\n记录区 {size} B，线程状态 {pending} B。最多采集 64 次完成请求，包含中断与抢占。实测值不能证明 WCET。\n\n");
+    }
     if let Some(size) = image["schedule_trace"]["bytes"].as_u64() {
         md += &format!("\n## 逐节拍调度记录\n\n内核预留 {size} B，最多记录 1024 个节拍。\n\n");
         let log = &report["schedule_capture"];

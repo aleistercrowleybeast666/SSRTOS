@@ -778,7 +778,7 @@ export function debug() {
   }
   const dap = b.adapter === 'cmsis-dap'
   const k = model().system.kernel
-  const trace = !!k.schedule_trace || !!k.cycle_trace
+  const trace = !!k.schedule_trace || !!k.cycle_trace || !!k.job_trace
   const fixture =
     /^bench_(boot|core|adc|oled|qspi|fdcan|dma|uart|bxcan|realtime|frames|blocks|events|memory|device|recovery|timing)$/.test(
       model().system.name,
@@ -866,7 +866,13 @@ export function debug() {
           ? row(
               btn(tr('采集预演'), () => bench('cycles', false), { id: 'cycles-plan' }),
               btn(tr('暂停并采集…'), () => bench('cycles', true), { id: 'cycles-live' }),
-              tag(k.schedule_trace ? tr('SSP1 · 逐节拍') : 'SSC1 · DWT'),
+              tag(
+                k.schedule_trace
+                  ? tr('SSP1 · 逐节拍')
+                  : k.job_trace
+                    ? tr('SSJ1 · 周期任务')
+                    : 'SSC1 · DWT',
+              ),
             )
           : trace
             ? note(tr('切换到 cmsis-dap 后可采集此固件的内核记录。'))

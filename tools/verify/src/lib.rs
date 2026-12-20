@@ -137,6 +137,37 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         None
     };
+    let jobs = if s.kernel.job_trace && !sim {
+        let (address, bytes) = main.allocation("ss_arch_job_samples")?;
+        let (pending, pending_bytes) = main.allocation("ss_arch_job_pending")?;
+        let threads: usize = s.apps.iter().map(|app| app.threads.len()).sum();
+        let valid = |start: u32, size: u32| {
+            start.is_multiple_of(4)
+                && start >= ram_base
+                && start
+                    .checked_add(size)
+                    .is_some_and(|end| end <= kernel_limit - msp)
+        };
+        check(
+            bytes == 32 + 64 * 44
+                && pending_bytes as usize == 44 * threads
+                && valid(address, bytes)
+                && valid(pending, pending_bytes)
+                && (address + bytes <= pending || pending + pending_bytes <= address),
+            "job sample allocation outside kernel RAM or overlapping",
+        )?;
+        Some(
+            json!({"address":address,"bytes":bytes,"format":"SSJ1","capacity":64,
+            "row_bytes":44,"pending_bytes":pending_bytes,"hardware_verified":false}),
+        )
+    } else {
+        check(
+            main.symbol("ss_arch_job_samples").is_err()
+                && main.symbol("ss_arch_job_pending").is_err(),
+            "unexpected job sampler",
+        )?;
+        None
+    };
     let trace = if s.kernel.schedule_trace {
         let (address, bytes) = main.allocation("ss_arch_schedule_samples")?;
         check(
@@ -415,7 +446,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "debug_snapshot":inspection,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
+        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_verified":false},
         "simulation":sim,"verified_protected":false
     }))

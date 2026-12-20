@@ -15,6 +15,7 @@ import tempfile
 import time
 import tomllib
 
+import job_trace
 import prepare
 import record
 import schedule_trace
@@ -23,9 +24,9 @@ import swd
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "target/bench"
 BOARDS = ("f407ve", "g474rc", "h743zi")
-ORDINARY = ("realtime", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot")
+ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot")
 CASES = (*ORDINARY, *prepare.GUARD)
-ACTIONS = {"partition": "cycles", "observer": "inspect"}
+ACTIONS = {"jobs": "cycles", "partition": "cycles", "observer": "inspect"}
 
 
 def require(ok, why):
@@ -105,7 +106,9 @@ def invoke(command, name, role, serial):
 def validate_observation(case, board, data, digest):
     require(data["result"] == "PASS" and data["matched_elf"] and data["elf"] == digest
             and data["cfsr"] == 0 and data["test"] == "bench_" + case, "unexpected result")
-    if case == "partition":
+    if case == "jobs":
+        job_trace.replay(data, prepare.BOARDS[board][2] * 1_000_000)
+    elif case == "partition":
         schedule_trace.replay(data, prepare.BOARDS[board][2] * 1_000_000, simulated=False)
     elif case == "observer":
         snap = data["inspection"]
@@ -150,7 +153,7 @@ def execute(args, case, project, digest):
         save("flash", programmed)
         # Allow the 1024-entry trace to fill at 500 Hz, or the observer to publish.
         if case in ACTIONS:
-            time.sleep(2.5 if case == "partition" else 1.0)
+            time.sleep({"partition": 2.5, "jobs": 3.25, "observer": 1.0}[case])
 
     if action == "inspect":
         response = invoke([tool("ss"), "inspect", *flags, "--json"], name, action, args.probe)

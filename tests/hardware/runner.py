@@ -16,6 +16,7 @@ import tomllib
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard
 import inspection
+import job_trace
 import samples
 import schedule_trace
 import swd
@@ -150,12 +151,13 @@ def main():
     if dap:
         cmd = swd.interface(serial) + ["-f", "target/" + target + ".cfg", "-c", "adapter speed 1000"]
     schedule = system["kernel"].get("schedule_trace", False)
+    jobs = system["kernel"].get("job_trace", False)
     if args.action == "cycles":
         if (model not in swd.DEVICES or system["mode"] != "Standard"
-                or schedule == system["kernel"].get("cycle_trace", False)):
+                or sum((schedule, jobs, system["kernel"].get("cycle_trace", False))) != 1):
             raise SystemExit("SS725 select one Standard M4/M7 trace option")
-        if schedule and not dap:
-            raise SystemExit("SS725 select CMSIS-DAP for schedule traces")
+        if (schedule or jobs) and not dap:
+            raise SystemExit("SS725 select CMSIS-DAP for schedule and job traces")
         cmd += ["-c", "gdb port disabled", "-f", "capture.cfg"]
     elif args.action == "inspect":
         if system["mode"] != "Standard" or not system.get("services", {}).get("debug_snapshot"):
@@ -259,13 +261,13 @@ def main():
                 return
         if args.action == "cycles":
             if dap:
-                area = image["schedule_trace" if schedule else "cycle_trace"]
-                size = schedule_trace.LENGTH if schedule else samples.LENGTH
+                area = image["schedule_trace" if schedule else "job_trace" if jobs else "cycle_trace"]
+                size = schedule_trace.LENGTH if schedule else job_trace.LENGTH if jobs else samples.LENGTH
                 if not area or area["bytes"] != size:
                     raise ValueError("unexpected linked trace ABI")
                 segments = swd.flash_ranges(raw, model, hw["flash_bytes"])
                 finish = None
-                if not schedule and system["name"] == "benchmark":
+                if not (schedule or jobs) and system["name"] == "benchmark":
                     finish = swd.application_symbol(out, folder, image, "bench", "s_bench_finish", 4)
                 plan = swd.cycle_plan(model, area["address"], size, segments, finish)
             else:
@@ -286,7 +288,17 @@ def main():
             else:
                 subprocess.run(cmd, cwd=tmp, check=True, stdout=sys.stderr)
                 status = {}
-            if schedule:
+            if jobs:
+                capture = job_trace.compare(folder, segments, hw, resolved["system"])
+                if system["name"] == "bench_jobs":
+                    app, = image["applications"]
+                    if app["name"] != "control":
+                        raise ValueError("unexpected job fixture application")
+                    capture.update(application_sha256=app["bin_sha256"],
+                                   flash_programmed=image["flash"]["programmed_bytes"],
+                                   ram_reserved=image["ram"]["loaded_or_reserved"],
+                                   trace_reserved=area["bytes"] + area["pending_bytes"])
+            elif schedule:
                 capture = schedule_trace.compare(folder, segments, hw, resolved["system"])
             else:
                 capture = samples.compare(folder, segments, hw["cpu_hz"])

@@ -582,6 +582,7 @@ function defaults() {
       enforce_permissions: true,
       cycle_trace: false,
       schedule_trace: false,
+      job_trace: false,
     })
     Object.assign(sys.build, { opt: '0', lto: false, lean: true, impact: true })
     if (!sys.kernel.frame_ticks && !sys.windows.length) {
@@ -673,6 +674,65 @@ function latencyPanel(k: Json, experimental: boolean) {
   )
 }
 
+function traceSelector(k: Json) {
+  const modes = ['cycle_trace', 'schedule_trace', 'job_trace']
+  const chosen = modes.filter((key) => k[key])
+  const value = chosen.length > 1 ? 'conflict' : (chosen[0] ?? 'off')
+  const hw = model().hardware
+  const supported =
+    !protectedMode() &&
+    ['f407', 'g474', 'h743'].includes(profile().driver) &&
+    !hw.dcache &&
+    hw.ram_bank === 'Main' &&
+    k.mpu &&
+    !k.tickless
+  const options = ['off']
+  if (supported) {
+    options.push('cycle_trace')
+    if (k.frame_ticks) {
+      options.push('schedule_trace')
+      if (
+        !k.recovery &&
+        model().system.apps.every((a) => !a.dynamic && a.threads.every((t) => t.period_ticks > 0))
+      ) {
+        options.push('job_trace')
+      }
+    }
+  }
+  const labels: Record<string, string> = {
+    off: tr('关闭'),
+    conflict: tr('采样选项冲突'),
+    cycle_trace: tr('DWT 周期采样'),
+    schedule_trace: tr('逐节拍调度记录'),
+    job_trace: tr('周期任务执行记录'),
+  }
+  const details: Record<string, string> = {
+    off: tr(
+      '采样功能仅适用于 F407、G474 和 H743 的 Standard 工程，需启用 MPU 和固定节拍，使用主 SRAM 并关闭数据缓存。',
+    ),
+    cycle_trace: tr('采集系统调用、调度和重启等区间，每项最多 32 次。仿真不采集。'),
+    schedule_trace: tr('记录前 1024 个节拍的计费、超期和分派，内核预留 28,704 B。'),
+    job_trace: tr('实板记录前 64 次周期任务完成，包含抢占和中断。内核预留 2,848 B，每个线程另需 44 B。'),
+  }
+  return `<details class="disclosure" data-id="kernel-tracing" ${value !== 'off' ? 'open' : ''}><summary>${tr('采样与调度记录')}</summary>${stack(
+    field(tr('记录类型'), { traceMode: value }, 'traceMode', {
+      choices: options,
+      choiceLabels: labels,
+      disabled: value === 'off' && options.length === 1,
+      render: true,
+      onChange: (next: string) => {
+        for (const key of modes) k[key] = key === next
+      },
+    }),
+    options.includes(value)
+      ? note(details[value])
+      : note(tr('当前设置无法采样，请关闭记录或检查工程配置。'), 'warn'),
+    supported && !options.includes('job_trace')
+      ? note(tr('任务记录还需主帧和静态周期线程，并需关闭故障恢复。'))
+      : '',
+  )}</details>`
+}
+
 export function kernel() {
   const sys = model().system,
     k = sys.kernel,
@@ -724,49 +784,7 @@ export function kernel() {
           render: true,
           disabled: experimental && !k.tickless,
         }),
-        `<details class="disclosure" data-id="kernel-tracing" ${k.schedule_trace || k.cycle_trace ? 'open' : ''}><summary>${tr('采样与调度记录')}</summary>${stack(
-          toggle(
-            tr('DWT 周期采样'),
-            k,
-            'cycle_trace',
-            tr(
-              'F407、G474 或 H743 的 Standard 工程，使用 MPU、固定节拍和主 SRAM，禁用数据缓存。仿真自动排除。',
-            ),
-            {
-              render: true,
-              disabled:
-                !k.cycle_trace &&
-                (p ||
-                  !!k.schedule_trace ||
-                  !['f407', 'g474', 'h743'].includes(profile().driver) ||
-                  model().hardware.dcache ||
-                  model().hardware.ram_bank !== 'Main' ||
-                  !k.mpu ||
-                  !!k.tickless),
-            },
-          ),
-          toggle(
-            tr('逐节拍调度记录'),
-            k,
-            'schedule_trace',
-            tr(
-              '记录前 1024 个节拍的计费、超期和分派，固定占用 28,704 B 内核 RAM。需主帧与 MPU，和 DWT 周期采样二选一。',
-            ),
-            {
-              render: true,
-              disabled:
-                !k.schedule_trace &&
-                (p ||
-                  !!k.cycle_trace ||
-                  !['f407', 'g474', 'h743'].includes(profile().driver) ||
-                  model().hardware.dcache ||
-                  model().hardware.ram_bank !== 'Main' ||
-                  !k.mpu ||
-                  !k.frame_ticks ||
-                  !!k.tickless),
-            },
-          ),
-        )}</details>`,
+        traceSelector(k),
         btn(tr('编辑时间窗口'), () => s.navigate('timing'), { icon: 'time', kind: 'soft' }),
       ),
     )}${panel(

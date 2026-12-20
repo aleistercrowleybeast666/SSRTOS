@@ -46,13 +46,13 @@ def prepare(board, case, base):
         raise ValueError("QUADSPI stand requires the LXB743ZI-P1 pad plan")
     if case == "oled" and not board.startswith("f407"):
         raise ValueError("OLED stand requires the F407 PB10/PB11 profile")
-    if case in ("soak", "realtime", "partition", "observer", "frames", "blocks", "events") and board not in ("f407ve", "g474rc", "h743zi"):
+    if case in ("soak", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events") and board not in ("f407ve", "g474rc", "h743zi"):
         raise ValueError("time bench requires a selected M4/M7 device")
     fixture = "core" if case == "soak" else case
     files = [f"{fixture}.c"]
     if case == "timer":
         files.append("timer_peer.rs")
-    if case == "realtime":
+    if case in ("realtime", "jobs"):
         flash = 128
         files = ["control.c"]
     if case in ("frames", "blocks", "events", "partition", "observer"):
@@ -141,10 +141,12 @@ ram_bytes = {ram * 1024}
         for name in files:
             shutil.copyfile(src / name, dest / name)
         return dest
-    if case == "realtime":
-        src = ROOT / "examples" / case
+    if case in ("realtime", "jobs"):
+        src = ROOT / "examples/realtime"
         base_system = (src / "system.toml").read_text(encoding="utf-8")
-        system = base_system.replace('name = "realtime"', 'name = "bench_realtime"')
+        system = base_system.replace('name = "realtime"', f'name = "bench_{case}"')
+        if case == "jobs":
+            system = system.replace("[kernel]\n", "[kernel]\njob_trace = true\n")
         if board == "h743zi":
             # Keep the sample assumptions in roughly the same wall time at
             # four times the nominal frequency. These are not measurements.
@@ -230,6 +232,6 @@ ram_bytes = {ram * 1024}
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BOARDS)
-    parser.add_argument("case", choices=["boot", "core", "adc", "timer", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "realtime", "partition", "observer", "frames", "blocks", "events", *GUARD])
+    parser.add_argument("case", choices=["boot", "core", "adc", "timer", "oled", "qspi", "benchmark", "fdcan", "dma", "uart", "bxcan", "soak", "realtime", "jobs", "partition", "observer", "frames", "blocks", "events", *GUARD])
     args = parser.parse_args()
     print(prepare(args.board, args.case, ROOT / "target/boards"))

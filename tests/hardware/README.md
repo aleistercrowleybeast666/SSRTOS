@@ -123,17 +123,17 @@ USB 读取与每 3 或 4 个 tick 提交的报告可能同相。在线读取核�
 ```powershell
 . .\scripts\env.ps1
 cargo build --locked -p ss-cli -p ss-verify
-foreach ($case in 'realtime','frames','blocks','events','adc','timer','partition','observer','boot') {
+foreach ($case in 'realtime','jobs','frames','blocks','events','adc','timer','partition','observer','boot') {
     python tests/hardware/prepare.py f407ve $case
     if ($LASTEXITCODE) { throw 'fixture preparation failed' }
     ss build "target/boards/f407ve-$case"
     if ($LASTEXITCODE) { throw 'board build failed' }
 }
-python tests/hardware/accept.py f407ve realtime frames blocks events adc timer partition observer boot
+python tests/hardware/accept.py f407ve realtime jobs frames blocks events adc timer partition observer boot
 ```
 
 可选目标还有 `g474rc` 与 `h743zi`。仅对已隔离负载、有明确烧录授权的板卡，在计划命令后加 `--execute --probe $serial --confirm STM32F407VET6@SWD-HSI`，并按所选目标替换型号和序号。执行会覆盖各镜像占用的内部 Flash 扇区，最后一个镜像会保持运行。boot 用例不初始化外设，每次休眠 5 tick。脚本不会打开 ESP32 连接或初始化 OLED。
 
-执行前重建一份只读对照配置，比较所有输入文件、型号、引脚与 ELF 摘要。实际操作经过 runner.py 的构建复核、探针选择、芯片识别、Flash 校验和保护状态检查。分区跟踪使用短暂停核读取；运行快照全程不停核并用 ss-verify 再解码。普通进度观测默认不停核，若休眠时取数不可靠，可显式用 `--halt-check` 在两次快照期间暂停。一次观测失败会停止后续用例，`--observe-only` 可复查同一探针上最后一次已验证的单个镜像，无需重烧。
+执行前重建一份只读对照配置，比较所有输入文件、型号、引脚与 ELF 摘要。实际操作经过 runner.py 的构建复核、探针选择、芯片识别、Flash 校验和保护状态检查。分区跟踪和[周期任务采样](../../docs/JOB_TRACE.md)使用短暂停核读取；运行快照全程不停核并用 ss-verify 再解码。普通进度观测默认不停核，若休眠时取数不可靠，可显式用 `--halt-check` 在两次快照期间暂停。一次观测失败会停止后续用例，`--observe-only` 可复查同一探针上最后一次已验证的单个镜像，无需重烧。
 
 memory、device、recovery、timing 是 Protected 开发测试，构建和执行都需要 `--protected-dev`。归档保持 `PROTECTED_DEV_UNVERIFIED`。探针序号和原始调试日志留在本机 target/bench，下游复核读取 tests/hardware/results 中的脱敏文件。

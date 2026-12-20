@@ -119,6 +119,24 @@ impl Project {
             return Err(error("SS335","services.debug_snapshot",
                 "snapshot needs Standard F407, G474 or H743 with MPU and Shell, main SRAM, D-cache off, up to 8 static apps and 16 threads"));
         }
+        if k.job_trace
+            && (!matches!(chip.driver, "f407" | "g474" | "h743")
+                || protected
+                || !k.mpu
+                || k.tickless
+                || k.recovery
+                || k.frame_ticks == 0
+                || k.cycle_trace
+                || k.schedule_trace
+                || h.dcache
+                || h.ram_bank != RamBank::Main
+                || s.apps
+                    .iter()
+                    .any(|a| a.dynamic.is_some() || a.threads.iter().any(|t| t.period_ticks == 0)))
+        {
+            return Err(error("SS340", "kernel.job_trace",
+                "job trace needs Standard F407, G474 or H743, MPU, static periodic jobs, fixed frame, main SRAM, no D-cache, recovery or other trace"));
+        }
         if k.schedule_trace
             && (!matches!(chip.driver, "f407" | "g474" | "h743")
                 || protected

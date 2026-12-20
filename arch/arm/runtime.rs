@@ -18,17 +18,20 @@ mod dispatch_trace;
 mod driver;
 #[cfg(ss_dynamic)]
 mod dynamic;
+#[cfg(ss_debug_snapshot)]
+mod inspection;
 #[cfg(any(
     ss_driver,
     ss_cache,
     ss_cycles,
+    ss_job_trace,
     all(ss_schedule_trace, not(ss_simulation))
 ))]
 mod io;
-#[cfg(ss_debug_snapshot)]
-mod inspection;
 #[cfg(ss_ipc)]
 mod ipc;
+#[cfg(ss_job_trace)]
+mod job_trace;
 #[cfg(ss_mpu)]
 mod mpu;
 #[cfg(ss_cycles)]
@@ -460,6 +463,8 @@ extern "C" fn ss_arch_init() {
     profile::init();
     #[cfg(ss_schedule_trace)]
     dispatch_trace::init();
+    #[cfg(ss_job_trace)]
+    job_trace::init();
     #[cfg(ss_cache)]
     if ss_arm::cache::start(&mut io::Io, cfg!(ss_icache), cfg!(ss_dcache)).is_err() {
         fatal(0x850);
@@ -523,6 +528,8 @@ extern "C" fn ss_arch_first() -> Restore {
     write(SYSTICK + 8, 0);
     let sp = rt.choose();
     write(SYSTICK, 7);
+    #[cfg(ss_job_trace)]
+    job_trace::dispatched(rt.actual, rt.core.now());
     sp
 }
 #[no_mangle]
@@ -550,6 +557,8 @@ extern "C" fn ss_arch_switch(sp: usize, #[cfg(ss_mpu)] exc: u32) -> Restore {
     profile::switched(before.0, before.1, rt.actual);
     #[cfg(ss_schedule_trace)]
     dispatch_trace::dispatched(rt.actual);
+    #[cfg(ss_job_trace)]
+    job_trace::dispatched(rt.actual, rt.core.now());
     next
 }
 #[no_mangle]
@@ -578,7 +587,11 @@ extern "C" fn ss_arch_svc(psp: usize, exc: u32) -> Restore {
     let arg = read(psp);
     #[cfg(ss_cycles)]
     let before = profile::stamp();
+    #[cfg(ss_job_trace)]
+    let sample = job_trace::begin();
     let r = rt.syscall(psp, op, arg, read(psp + 4));
+    #[cfg(ss_job_trace)]
+    job_trace::end(sample, rt.actual, rt.core.now(), op, r.is_ok());
     #[cfg(ss_cycles)]
     if r.is_ok() {
         profile::syscall(before, rt.actual, op, arg);

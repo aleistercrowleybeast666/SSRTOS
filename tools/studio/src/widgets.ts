@@ -106,6 +106,7 @@ type FieldOptions = {
   type?: 'text' | 'number' | 'nullable' | 'strings' | 'optional' | 'hex'
   unit?: string
   choices?: string[]
+  choiceLabels?: Record<string, string>
   disabled?: boolean
   render?: boolean
   local?: boolean
@@ -147,7 +148,7 @@ export function input(obj: Json, key: string, opt: FieldOptions = {}) {
     const options = opt.choices.includes(String(value ?? ''))
       ? opt.choices
       : [String(value ?? ''), ...opt.choices]
-    html = `<select ${common}>${options.map((s) => `<option value="${esc(s)}" ${s === (value ?? '') ? 'selected' : ''}>${esc(s || opt.placeholder || tr('未指定'))}</option>`).join('')}</select>`
+    html = `<select ${common}>${options.map((s) => `<option value="${esc(s)}" ${s === (value ?? '') ? 'selected' : ''}>${esc(opt.choiceLabels?.[s] ?? (s || opt.placeholder || tr('未指定')))}</option>`).join('')}</select>`
   } else {
     const display =
       type === 'strings'

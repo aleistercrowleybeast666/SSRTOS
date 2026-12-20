@@ -177,7 +177,7 @@ ss flash | debug [project] [--adapter stlink|cmsis-dap] [--probe <serial>] [--ex
 ss identify | observe | inspect [project] --adapter cmsis-dap [--probe <serial>] [--execute --confirm <MCU@board>]
     observe also accepts --seconds <n>, --halt-check and --port <name> for dedicated fixtures
 ss cycles [project] [--adapter stlink|cmsis-dap] [--probe <serial>] [--execute --confirm <MCU@board>]
-    captures the selected cycle_trace or schedule_trace buffer and briefly halts the target on execution
+    captures the selected cycle_trace, job_trace or schedule_trace buffer and briefly halts the target on execution
 ss monitor [project] [--port <name>] [--baud <rate>] [--seconds <n>] [--send <line>] [--expect <text>] [--execute --confirm <MCU@board>]
 
 All commands accept --json. Omitted project means the current directory.

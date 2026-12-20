@@ -1,6 +1,22 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
   采样与调度记录: 'Sampling and dispatch logs',
+  记录类型: 'Trace mode',
+  采样选项冲突: 'Conflicting trace modes',
+  周期任务执行记录: 'Periodic jobs',
+  'SSJ1 · 周期任务': 'SSJ1 · Periodic jobs',
+  '采样功能仅适用于 F407、G474 和 H743 的 Standard 工程，需启用 MPU 和固定节拍，使用主 SRAM 并关闭数据缓存。':
+    'Tracing needs a Standard F407, G474 or H743, MPU, periodic ticks, main SRAM and D-cache off.',
+  '采集系统调用、调度和重启等区间，每项最多 32 次。仿真不采集。':
+    'Record up to 32 hardware samples per event, including calls, dispatches and restarts.',
+  '记录前 1024 个节拍的计费、超期和分派，内核预留 28,704 B。':
+    'Collect charges, deadline misses and dispatches for 1,024 ticks. Uses 28,704 B of kernel RAM.',
+  '实板记录前 64 次周期任务完成，包含抢占和中断。内核预留 2,848 B，每个线程另需 44 B。':
+    'Record 64 job completions on hardware, including preemption and interrupts. Uses 2,848 B plus 44 B per thread.',
+  '当前设置无法采样，请关闭记录或检查工程配置。':
+    'Tracing is unavailable with these settings. Turn it off or check the project.',
+  '任务记录还需主帧和静态周期线程，并需关闭故障恢复。':
+    'Job tracing also needs a major frame, static periodic threads and recovery off.',
   关闭导航: 'Close navigation',
   新增主题: 'Add topic',
   新增连线: 'Add link',
@@ -384,11 +400,7 @@ export const en = {
   空闲节拍抑制: 'Tickless idle',
   只在可预知的下一事件前抑制节拍: 'Suppress ticks only until the next predictable event',
   'DWT 周期采样': 'DWT cycle sampling',
-  'F407、G474 或 H743 的 Standard 工程，使用 MPU、固定节拍和主 SRAM，禁用数据缓存。仿真自动排除。':
-    'Requires Standard on F407, G474 or H743 with MPU, periodic ticks, main SRAM and DCache off. Excluded from simulation.',
   逐节拍调度记录: 'Per-tick dispatch log',
-  '记录前 1024 个节拍的计费、超期和分派，固定占用 28,704 B 内核 RAM。需主帧与 MPU，和 DWT 周期采样二选一。':
-    'Record accounting, deadline misses and dispatch for the first 1024 ticks. Reserves 28,704 B of kernel RAM. Requires a major frame and MPU. Mutually exclusive with DWT sampling.',
   编辑时间窗口: 'Edit time windows',
   'MPU 内存保护': 'MPU memory protection',
   启用应用独立链接与非特权运行: 'Link apps separately and run unprivileged',

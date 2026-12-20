@@ -15,6 +15,7 @@ HARDWARE = ROOT / "tests/hardware"
 sys.path.insert(0, str(HARDWARE))
 import accept
 import guard
+import job_trace
 import prepare
 import swd
 import schedule_trace
@@ -58,7 +59,7 @@ def check_acceptance(folder):
     for bad in (dict(elf="abc0"), dict(test="bench_frames"), dict(cfsr=1), dict(result="PARTIAL"),
                 dict(matched_elf=False), dict(delta={}), dict(delta={"ticks": 0}), dict(delta={"rounds": 0xffffffff})):
         rejects(lambda: accept.validate_observation("realtime", "g474rc", data | bad, "abc"))
-    print("PASS 39 pin-free fixture comparisons and 19 selection, identity and result controls")
+    print("PASS 42 pin-free fixture comparisons and 19 selection, identity and result controls")
 
 
 def check_ranges():
@@ -241,6 +242,11 @@ def check_archive():
             assert check["available"] and len(check["threads"]) == 4 and int(check["ticks"]) >= 100
             assert [f["age"] for f in check["faults"]] == [1, 3, 5, 7]
             assert all(f["entry"] == "Load_Run" and f["kind"] == 128 for f in check["faults"])
+        if case == "bench_jobs":
+            hz = 64_000_000 if model == "STM32H743ZIT6" else 16_000_000
+            check = job_trace.replay(observed, hz)
+            assert [row["jobs"] for row in check["grouped"]] == [32, 32]
+            assert observed["halted_for_sampling"] and not observed["physical_wcet_proven"]
         if case == "bench_partition":
             hz = 64_000_000 if model == "STM32H743ZIT6" else 16_000_000
             check = schedule_trace.replay(observed, hz, simulated=False)

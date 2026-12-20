@@ -145,6 +145,8 @@ impl Runtime {
         self.quarantine(app);
     }
     pub(super) fn isolate(&mut self, sp: usize, exc: u32, kind: u32) -> Restore {
+        #[cfg(ss_job_trace)]
+        job_trace::reject();
         let id = self.actual;
         let app = THREADS[id].app as usize;
         let status = read(CFSR);

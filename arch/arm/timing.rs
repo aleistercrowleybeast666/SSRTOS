@@ -56,6 +56,10 @@ impl Runtime {
             None
         };
         let events = self.time.schedule.advance(running, dt)?;
+        #[cfg(ss_job_trace)]
+        if events.deadlines != 0 || events.thread_exhausted || events.app_exhausted {
+            job_trace::reject();
+        }
         #[cfg(ss_schedule_trace)]
         dispatch_trace::charged(
             sample,
