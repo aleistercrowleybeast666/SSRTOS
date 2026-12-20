@@ -1,6 +1,8 @@
 //! Typed application calls. The assembly veneers provide the actual ABI.
 #![no_std]
 extern "C" {
+    fn ss_kernel_thread_exit() -> !;
+    fn ss_kernel_fault_read(age: u32, fault: *mut Fault) -> i32;
     fn ss_kernel_time_now() -> u32;
     fn ss_kernel_job_complete() -> i32;
     fn ss_kernel_thread_budget(out: *mut Budget) -> i32;
@@ -57,6 +59,39 @@ pub fn finish_test(code: u32) -> ! {
     unsafe { ss_arch_simulation_end(code) }
 }
 
+/// Raw register values from a retained MPU fault record. The numeric kind
+/// and exception fields remain integers even when the port adds new codes.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Fault {
+    pub kind: u32,
+    pub app: u32,
+    pub thread: u32,
+    pub generation: u32,
+    pub tick: u32,
+    pub pc: u32,
+    pub sp: u32,
+    pub status: u32,
+    pub address: u32,
+    pub exception_return: u32,
+}
+const _: () = assert!(core::mem::size_of::<Fault>() == 40);
+
+/// Terminate this thread. As with returning through the entry trampoline,
+/// explicit exit itself does not run destructors for values still in scope.
+pub fn exit() -> ! {
+    // SAFETY: the entry has no arguments and never resumes this thread.
+    unsafe { ss_kernel_thread_exit() }
+}
+
+/// Age zero selects the newest retained record. MPU images only.
+pub fn fault(age: u32) -> Result<Fault> {
+    let mut fault = Fault::default();
+    // SAFETY: the kernel writes ten aligned words during this call only.
+    checked(unsafe { ss_kernel_fault_read(age, &mut fault) })?;
+    Ok(fault)
+}
+
 pub fn now() -> u32 {
     unsafe { ss_kernel_time_now() }
 }
@@ -100,6 +135,7 @@ pub fn take() -> Option<core::num::NonZeroU32> {
 }
 
 mod block;
+pub mod dynamic;
 
 pub mod comm {
     pub use super::block::Block;
@@ -262,6 +298,58 @@ pub mod app {
         fn ss_app_port_reply(port: u16, sequence: u32, value: u32) -> i32;
         fn ss_app_port_collect_try(port: u16, value: *mut Sample) -> i32;
     }
+    /// Numeric state avoids assuming that a foreign discriminant is valid.
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct Phase(pub u32);
+    impl Phase {
+        pub const STOPPED: Self = Self(0);
+        pub const STARTING: Self = Self(1);
+        pub const RUNNING: Self = Self(2);
+        pub const PAUSED: Self = Self(3);
+        pub const STOPPING: Self = Self(4);
+        pub const FAULTED: Self = Self(5);
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct Status {
+        pub phase: Phase,
+        pub generation: u32,
+        pub faults: u32,
+    }
+    const _: () = assert!(core::mem::size_of::<Status>() == 12);
+    extern "C" {
+        fn ss_app_start(app: u16) -> i32;
+        fn ss_app_stop(app: u16) -> i32;
+        fn ss_app_pause(app: u16) -> i32;
+        fn ss_app_resume(app: u16) -> i32;
+        fn ss_app_restart(app: u16) -> i32;
+        fn ss_app_status(app: u16, status: *mut Status) -> i32;
+    }
+    // All lifecycle requests use the current caller's supervisor mask.
+    // An accepted action is applied by the scheduler.
+    pub fn start(app: u16) -> Result {
+        checked(unsafe { ss_app_start(app) })
+    }
+    pub fn stop(app: u16) -> Result {
+        checked(unsafe { ss_app_stop(app) })
+    }
+    pub fn pause(app: u16) -> Result {
+        checked(unsafe { ss_app_pause(app) })
+    }
+    pub fn resume(app: u16) -> Result {
+        checked(unsafe { ss_app_resume(app) })
+    }
+    pub fn restart(app: u16) -> Result {
+        checked(unsafe { ss_app_restart(app) })
+    }
+    pub fn status(app: u16) -> Result<Status> {
+        let mut value = Status::default();
+        // SAFETY: the stack record lives until the synchronous copy returns.
+        checked(unsafe { ss_app_status(app, &mut value) })?;
+        Ok(value)
+    }
     pub fn write(port: u16, value: u32) -> core::result::Result<Delivery, (Error, Delivery)> {
         let mut report = Delivery::default();
         match checked(unsafe { ss_app_port_write(port, value, &mut report) }) {
@@ -335,7 +423,55 @@ pub mod driver {
         fn ss_driver_timer_reset(id: u16) -> i32;
         fn ss_driver_timer_query(id: u16, field: u32, value: *mut u32) -> i32;
     }
+    pub mod rights {
+        pub const READ: u32 = 1;
+        pub const WRITE: u32 = 2;
+        pub const CONFIGURE: u32 = 4;
+        pub const MANAGE: u32 = 8;
+        pub const RESET: u32 = 16;
+        pub const DMA: u32 = 32;
+    }
+
+    extern "C" {
+        fn ss_driver_device_check(device: u16, rights: u32, first: u32, last: u32) -> i32;
+        fn ss_driver_flash_read(id: u16, address: u32, out: *mut u32) -> i32;
+        fn ss_driver_sdio_command(id: u16, index: u32, arg: u32, out: *mut u32) -> i32;
+        fn ss_driver_uart_transmit_async(id: u16, source: *const u8, len: u32, timeout: u32)
+            -> i32;
+        fn ss_driver_uart_completion_try(id: u16) -> i32;
+    }
     impl Device {
+        /// MPU grant query. A query never replaces the check at use.
+        pub fn check(self, rights: u32, first: u32, last: u32) -> Result {
+            checked(unsafe { ss_driver_device_check(self.0, rights, first, last) })
+        }
+        pub fn flash_read(self, address: u32) -> Result<u32> {
+            let mut out = 0;
+            // SAFETY: the address is an endpoint checked by the driver.
+            checked(unsafe { ss_driver_flash_read(self.0, address, &mut out) })?;
+            Ok(out)
+        }
+        pub fn sdio_command(self, index: u8, arg: u32) -> Result<u32> {
+            let mut out = 0;
+            // SAFETY: response is a single caller-owned stack word.
+            checked(unsafe { ss_driver_sdio_command(self.0, index.into(), arg, &mut out) })?;
+            Ok(out)
+        }
+        /// Submit at most 64 bytes. The kernel takes its own staging copy.
+        pub fn transmit_async(self, bytes: &[u8], timeout: u32) -> Result {
+            if !(1..=64).contains(&bytes.len()) {
+                return Err(super::Error::INVALID);
+            }
+            let mut local = [0u8; 64];
+            local[..bytes.len()].copy_from_slice(bytes);
+            // SAFETY: the SVC copies synchronously; DMA never owns this pointer.
+            checked(unsafe {
+                ss_driver_uart_transmit_async(self.0, local.as_ptr(), bytes.len() as u32, timeout)
+            })
+        }
+        pub fn completion_try(self) -> Result {
+            checked(unsafe { ss_driver_uart_completion_try(self.0) })
+        }
         pub fn set_pin(self, pin: u8, high: bool) -> Result {
             checked(unsafe { ss_driver_gpio_write(self.0, pin.into(), high.into()) })
         }
@@ -475,6 +611,101 @@ pub mod service {
         fn ss_service_parameter_set(id: u16, value: u32) -> i32;
         fn ss_service_command_take_try(command: *mut Request) -> i32;
         fn ss_service_command_reply(ticket: u32, status: i32, value: u32) -> i32;
+    }
+    use core::ffi::{c_char, CStr};
+
+    #[repr(u32)]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Query {
+        Application = 0,
+        Thread,
+        Budget,
+        Bus,
+        Time,
+    }
+    #[repr(u32)]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Control {
+        Start = 0,
+        Stop,
+        Pause,
+        Resume,
+        Restart,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct Response {
+        pub status: i32,
+        pub value: u32,
+    }
+
+    const _: () = assert!(core::mem::size_of::<Response>() == 8);
+    const _: () = assert!(core::mem::size_of::<Record>() == 24);
+    const _: () = assert!(core::mem::size_of::<Request>() == 12);
+
+    extern "C" {
+        fn ss_service_shell_execute(line: *const c_char, out: *mut c_char, capacity: u32) -> i32;
+        fn ss_service_shell_query(kind: u32, index: u32, out: *mut [u32; 8]) -> i32;
+        fn ss_service_shell_control(app: u16, action: u32) -> i32;
+        fn ss_service_log_level_set(level: u32) -> i32;
+        fn ss_service_trace_enable(enabled: u32) -> i32;
+        fn ss_service_trace_read(age: u32, out: *mut Record) -> i32;
+        fn ss_service_command_submit_try(id: u16, argument: u32, ticket: *mut u32) -> i32;
+        fn ss_service_command_collect_try(ticket: u32, response: *mut Response) -> i32;
+        fn ss_service_fs_read(name: *const c_char, offset: u32, out: *mut u8, len: u32) -> i32;
+    }
+    /// Execute in the configured console application. Some commands wait
+    /// for a remote response. The result borrows the caller's output.
+    pub fn shell_execute<'a>(line: &CStr, out: &'a mut [u8]) -> Result<&'a CStr> {
+        if out.is_empty() {
+            return Err(super::Error::INVALID);
+        }
+        let capacity = u32::try_from(out.len()).map_err(|_| super::Error::OVERFLOW)?;
+        // SAFETY: CStr is terminated. Output is disjoint, exclusively borrowed
+        // for this call, and its capacity includes the trailing NUL.
+        checked(unsafe {
+            ss_service_shell_execute(line.as_ptr(), out.as_mut_ptr().cast(), capacity)
+        })?;
+        CStr::from_bytes_until_nul(out).map_err(|_| super::Error::FAULT)
+    }
+    pub fn shell_query(kind: Query, index: u32) -> Result<[u32; 8]> {
+        let mut fields = [0; 8];
+        // SAFETY: the output is exactly the eight words of SsSnapshot.
+        checked(unsafe { ss_service_shell_query(kind as u32, index, &mut fields) })?;
+        Ok(fields)
+    }
+    pub fn shell_control(app: u16, action: Control) -> Result {
+        checked(unsafe { ss_service_shell_control(app, action as u32) })
+    }
+    pub fn set_log_level(level: u8) -> Result {
+        checked(unsafe { ss_service_log_level_set(level.into()) })
+    }
+    pub fn trace_enable(enabled: bool) -> Result {
+        checked(unsafe { ss_service_trace_enable(enabled.into()) })
+    }
+    pub fn trace_read(age: u32) -> Result<Record> {
+        let mut record = Record::default();
+        // SAFETY: one writable record on the current thread's stack.
+        checked(unsafe { ss_service_trace_read(age, &mut record) })?;
+        Ok(record)
+    }
+    pub fn command_submit_try(id: u16, argument: u32) -> Result<u32> {
+        let mut ticket = 0;
+        checked(unsafe { ss_service_command_submit_try(id, argument, &mut ticket) })?;
+        Ok(ticket)
+    }
+    /// Successful collection does not imply that the remote command
+    /// succeeded. Check Response.status before using the returned value.
+    pub fn command_collect_try(ticket: u32) -> Result<Response> {
+        let mut response = Response::default();
+        checked(unsafe { ss_service_command_collect_try(ticket, &mut response) })?;
+        Ok(response)
+    }
+    /// Copy exactly out.len() bytes from the console's ROM file.
+    pub fn fs_read(name: &CStr, offset: u32, out: &mut [u8]) -> Result {
+        let len = u32::try_from(out.len()).map_err(|_| super::Error::OVERFLOW)?;
+        // SAFETY: the C implementation checks file bounds and copies len bytes.
+        checked(unsafe { ss_service_fs_read(name.as_ptr(), offset, out.as_mut_ptr(), len) })
     }
     /// Publish one read-only snapshot from the configured console (Standard only).
     pub fn debug_publish() -> Result {

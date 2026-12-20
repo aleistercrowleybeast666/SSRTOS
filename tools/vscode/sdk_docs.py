@@ -4,12 +4,13 @@ from pathlib import Path
 
 SDK = Path(__file__).resolve().parents[2]
 HEADER = re.compile(r"(?m)^((?:_Noreturn\s+)?[A-Za-z_]\w*\s*\*?)\s+(ss_\w+)\s*\(([^;{}]*)\);")
-RUST = re.compile(r"(?m)^( *)(?:pub )?(?:(?:mod|impl) (\w+) \{|(?:pub )?fn (\w+)([^{};]*)\{|(}))")
+RUST = re.compile(r"(?m)^( *)(?:(?:pub )?(?:mod|impl) (\w+) \{|pub fn (\w+)([^{}]*)\{|(}))")
 INDIRECT = {
     "ss::comm::Block::acquire": "ss_comm_pool_acquire_try",
     "ss::comm::Block::receive": "ss_comm_pool_receive_try",
 }
 LOCAL = {
+    "ss::dynamic::Allocation::bytes_mut": "独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。",
     "ss::app::Sample::timestamp": "将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。",
 }
 
@@ -17,6 +18,9 @@ LOCAL = {
 DEVICE_METHODS = {
     ("set_pin", "pin"): ["GPIO" + name for name in "ABCDEFG"],
     ("send_byte", "receive_byte"): ["USART1", "USART2"],
+    ("transmit_async", "completion_try"): ["USART2"],
+    ("flash_read",): ["FLASH"],
+    ("sdio_command",): ["SDIO", "SDMMC1"],
     ("spi_byte", "spi_word"): ["SPI1"],
     ("read_register", "write_register"): ["I2C1", "I2C2"],
     ("can_send", "can_receive"): ["CAN1", "FDCAN1"],
@@ -116,6 +120,8 @@ def rust_api(entries):
                 raise ValueError(f"missing end of {key}")
             body = re.sub(r"//[^\n]*", "", raw[match.end():close])
             calls = set(re.findall(r"\b(ss_\w+)\s*\(", body))
+            if key == "ss::dynamic::Allocation::allocate" and calls == {"ss_app_heap_allocate", "ss_app_heap_free"}:
+                calls.remove("ss_app_heap_free")  # Only on a malformed ABI return.
             if key in INDIRECT and not calls:
                 calls.add(INDIRECT[key])
             if key in LOCAL and not calls:
@@ -140,8 +146,13 @@ def rust_api(entries):
 
 def index():
     entries = c_api()
-    entries.update(rust_api(entries))
+    wrappers = rust_api(entries)
+    missing = entries.keys() - {entry["c_api"] for entry in wrappers.values()}
+    if missing:
+        raise ValueError(f"missing Rust wrappers for {sorted(missing)}")
+    entries.update(wrappers)
     prefix = "ss::driver::Device::"
+    entries[prefix + "check"]["devices"] = sorted({name for devices in DEVICE_METHODS.values() for name in devices})
     for methods, names in DEVICE_METHODS.items():
         for method in methods:
             item = entries[prefix + method]

@@ -33,6 +33,7 @@ def main():
     check_abi()
     run("python", "tools/vscode/sdk_docs.py", "--check")
     check_memory_helpers()
+    run("python", "tests/host/rust_sdk.py")
     run("python", "tests/host/bench.py")
     run("python", "tests/performance/hardware_report.py", "--check")
     run("python", "tests/performance/soak_report.py", "--check")
@@ -85,6 +86,8 @@ def main():
         "sdk/c/src/ss_shell.c", "-o", parser)
     run(parser)
     run("python", "tests/simulation/uart_shell.py")
+    run(cli, "build", "examples/rust_console")
+    run("python", "tests/simulation/uart_shell.py", "--rust")
     run(cli, "build", "examples/comprehensive")
     run("python", "tests/simulation/uart_loop.py")
     run("python", "tests/host/control.py")
@@ -107,7 +110,7 @@ def main():
     run("python", "tests/performance/size_matrix.py")
     run("python", "tests/host/image_check.py")
     run("python", "tests/host/incremental.py")
-    for fixture in ("f407", "ipc", "dynamic", "components", "memory", "tickless", "driver", "udp"):
+    for fixture in ("f407", "ipc", "dynamic", "components", "memory", "tickless", "driver", "rust_driver", "udp"):
         run(cli, "test", f"tests/simulation/{fixture}")
     dev = ROOT / "tests/simulation/protected"
     rejected = subprocess.run([cli, "build", dev, "--json"], capture_output=True, text=True)

@@ -1,4 +1,5 @@
 """Interact with the regular MPU firmware through the QEMU USART2 backend."""
+import argparse
 from pathlib import Path
 import queue
 import subprocess
@@ -90,7 +91,9 @@ def run(firmware=FIRMWARE, checks=CHECKS, name="shell"):
         for command, expected in checks:
             for byte in (command + "\n").encode():
                 process.stdin.write(bytes([byte]))
-                time.sleep(0.009)
+                # The simulated UART has one receive register. Pace host writes
+                # across scheduler sleeps even when the guest is descheduled.
+                time.sleep(0.025)
             expect(command, expected)
     finally:
         if process.poll() is None:
@@ -101,4 +104,13 @@ def run(firmware=FIRMWARE, checks=CHECKS, name="shell"):
     print(f"PASS SSRTOS UART2 {name} {len(checks)} requests")
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rust", action="store_true")
+    if parser.parse_args().rust:
+        checks = [(command, expected.replace("shell_console", "rust_console"))
+                  for command, expected in CHECKS]
+        checks.extend([("sys infx\bo", "SSRTOS 0.1"), ("sys i\x00nfo", "overflow"),
+                       ("sys info", "SSRTOS 0.1")])
+        run(ROOT / "examples/rust_console/.ss/build/firmware.elf", checks, "rust_console")
+    else:
+        run()

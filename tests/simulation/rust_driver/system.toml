@@ -1,0 +1,24 @@
+version = 1
+name = "rust_driver"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = true
+lean = true
+
+[[apps]]
+name = "client"
+sources = ["client.rs"]
+threads = [{ entry="Driver_Run", priority=4, stack_bytes=2048, notify=true }]
+permissions = [
+ {device="USART2", rights=["write"], exclusive=true},
+ {device="FLASH", rights=["read"], first=134217728, last=134217731}
+]
+
+[self_test]
+expected_faults = 0

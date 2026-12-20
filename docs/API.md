@@ -177,3 +177,14 @@ DMA 每设备同一时刻仅允许一个在途事务。结果按线程保留，�
 当 `[services]` 中指定了 Shell 所属应用并开启 `debug_snapshot = true`，这个应用可以调用 C 接口 `ss_service_debug_publish()` 或 Rust 接口 `ss::service::debug_publish()`。其他应用收到 `SS_DENIED`。该调用将线程、预算、应用状态和可见的故障记录发布到内核固定缓冲区。调用者不能指定内存地址或改变发布范围。一次调用期间会屏蔽可屏蔽中断，请限制发布频率。条件和读取方法见 [调试快照](INSPECTION.md)。
 
 注册包的所属应用还会生成 `ss_drivers.h`，提供内联入口 `ss_driver_package_init()`。Rust 对应 `drivers_initialize()`，返回 `ss::Result<()>`。两者均由应用线程显式调用，按依赖顺序执行，第一个错误会阻止后续初始化。没有自动重试或自动回滚。见[驱动包](DRIVER_PACKAGES.md)。
+
+## Rust 使用边界
+
+Rust SDK 对固定 C ABI 的每个入口提供方法或函数。[索引](API_INDEX.md)从签名和调用关系生成。所用接口、架构和配置仍须匹配，缺少对应功能的镜像可能没有链接符号。工程生成的命令分发助手仍以工程配置为准。
+
+- [动态资源](../examples/rust_dynamic)使用 `ss::dynamic`。`Allocation::bytes_mut` 只暴露请求的长度，在借用期间不能归还。`release` 成功后再访问会返回 `STALE`。`Drop` 尝试释放，调用 `ss::exit` 前应先离开相关作用域。动态线程和 IPC 票据可复制，`destroy` 使其他副本失效。票据不是资源本身，丢弃票据不会销毁资源。`Object::apply_try` 不等待。
+- [混合控制台](../examples/rust_console)使用 `ss::app` 查询状态并提交生命周期请求。被接受的操作由调度器应用，应核对状态和代数。`service::shell_execute` 以 `CStr` 为输入，返回值借用输出缓冲区。`command_collect_try` 成功只表示已取回响应，处理结果还需检查 `status`。文件读取要求完整范围有效。
+- `Device::check` 适用于 MPU 镜像，查询结果不替代每次实际操作的授权。异步串口发送在调用栈上增加 64 B 中转区，内核同步复制后再启动 DMA，返回后原缓冲区可以复用。只允许 1 至 64 B。提交被接受不等于传输完成，调用 `completion_try` 取结果。
+- `ss::fault` 读取允许查看的故障记录。`age=0` 选择最新一项。应用状态和异常寄存器保留数值字段，避免把未知的返回值解释成无效的 Rust 枚举。
+
+`python tests/host/rust_sdk.py` 编译正反例检查移动、析构、独占借用和响应生命周期。C 与 Rust 在同一应用内须共同遵守地址有效性、所有权和栈约束。该检查不覆盖不安全代码和任意外部 C 调用。

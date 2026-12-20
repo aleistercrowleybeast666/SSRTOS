@@ -1,0 +1,17 @@
+version = 1
+mcu = "STM32F407VGT6"
+package = "LQFP100"
+board = "QEMU-Grant-Checks"
+cpu_hz = 16000000
+flash_bytes = 1048576
+ram_bytes = 131072
+
+[[devices]]
+name = "USART2"
+irq = 38
+dma = "DMA1_Stream6_Channel4"
+settings = { init = 1, internal_test = 1, baud = 115200 }
+
+[[devices]]
+name = "FLASH"
+settings = { init = 1 }

@@ -25,10 +25,12 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | [events](events) | source.c、consumers.rs | C 线程发布两路采样，Rust 控制线程消费命令，记录线程检查事件链汇合结果 |
 | [frames](frames) | frames.c、responder.rs | C 端发起请求，Rust 端选择五种应答。验证字节流、完整消息、容量边界、等待超时和非消费读取 |
 | [ipc](ipc) | pipeline.c | 信号量启动、事件组合与消费、队列阻塞、互斥统计和完成通知，校验平方和 89440 |
+| [rust_dynamic](rust_dynamic) | pipeline.rs | Rust 动态线程、对象和应用私有堆，检查独占借用、归还和清零 |
 | [dynamic](dynamic) | frames.c | 32 次按帧分配工作线程、队列和私有缓冲，检查配额、清零、旧句柄与输出 |
 | [components](components) | sensor.c、filter.rs | C 发布、Rust 过滤，读取序号和代数，配置决定通道 |
 | [bus](bus) | publisher.c、worker.c、archive.c | 状态直连、双队列主题、停读与部分投递、过期失效、RPC 的单请求和序号约束 |
 | [driver](driver) | max6675.c | [驱动包注册](../docs/DRIVER_PACKAGES.md)和 MAX6675 转换，主机检查译码，实板需指定 SPI 与片选接线 |
+| [rust_console](rust_console) | console.rs、sensor.c | Rust 串口控制台监督 C 应用，检查命令、资源权限、重启和日志 |
 | [shell](shell) | system.toml | USART2 控制台、应用命令、日志、参数、工作队列、静态文件和生命周期 |
 | [incremental](incremental) | system.toml | 变更源应用头文件，比较依赖闭包、独立镜像和全局检查 |
 

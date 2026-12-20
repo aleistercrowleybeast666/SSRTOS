@@ -1,0 +1,32 @@
+version = 1
+name = "rust_dynamic"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+lto = false
+lean = true
+
+[self_test]
+expected_faults = 0
+
+[[apps]]
+name = "pipeline"
+sources = ["pipeline.rs"]
+threads = [{ entry = "Pipeline_Run", priority = 8, stack_bytes = 4096, notify = true }]
+ipc = [
+    { name = "assignment", kind = "Queue", capacity = 1 },
+    { name = "result", kind = "Queue", capacity = 1 }
+]
+
+[apps.dynamic]
+heap_bytes = 64
+allocations = 1
+threads = 1
+entries = ["Pipeline_Worker"]
+stack_bytes = 2048
+objects = 4
+total_bytes = 4096

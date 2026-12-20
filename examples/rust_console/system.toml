@@ -1,0 +1,74 @@
+version = 1
+name = "rust_console"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+recovery = true
+enforce_permissions = true
+[build]
+opt = "s"
+lto = false
+lean = true
+
+[self_test]
+expected_faults = 0
+
+[services]
+shell = "console"
+shell_admin = true
+log = true
+trace = true
+work_queue = 4
+watchdog_ticks = 500
+watchdog_apps = ["sensor"]
+filesystem = true
+files = {"welcome.txt"="SSRTOS console on UART2", "board.txt"="F407 reference HSI"}
+parameters = [{owner="sensor",name="scale",minimum=1,maximum=10,initial=2}]
+
+[[apps]]
+name = "console"
+sources = ["console.rs"]
+flash_bytes = 65536
+ram_bytes = 16384
+recovery = "stop_app"
+supervises = ["sensor"]
+threads = [{entry="Console_Run",priority=5,stack_bytes=8192}]
+permissions = [{device="USART2",rights=["read","write"],exclusive=true}]
+ports = [{name="latest",direction="Input",data_type="u32",accepts=["State"]}]
+
+[[apps]]
+name = "sensor"
+sources = ["sensor.c"]
+flash_bytes = 32768
+ram_bytes = 8192
+recovery = "stop_app"
+shell_control = true
+threads = [{entry="Sensor_Run",priority=3,stack_bytes=4096,budget_ticks=10,replenish_ticks=50}]
+ports = [{name="sample",direction="Output",data_type="u32",accepts=["State"]}]
+ipc = [{name="changed",kind="Event"}]
+
+[[topics]]
+name = "sample"
+source = "sensor.sample"
+[[connections]]
+from = "@sample"
+to = "console.latest"
+channel = "State"
+capacity = 1
+shared = true
+
+[[commands]]
+app = "sensor"
+command = "status"
+handler = "Sensor_GetScale"
+help = "Read scale"
+
+[[commands]]
+app = "sensor"
+command = "scale"
+handler = "Sensor_SetScale"
+argument = "u32"
+help = "Set scale from 1 to 10"
+admin = true

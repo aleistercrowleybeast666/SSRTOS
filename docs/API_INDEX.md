@@ -1,6 +1,6 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 98 个 C 入口，Rust 提供 70 个公开函数或方法，对应其中 69 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+SDK 头文件有 98 个 C 入口，Rust 提供 100 个公开函数或方法，对应其中 98 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
 
@@ -13,12 +13,12 @@ SDK 头文件有 98 个 C 入口，Rust 提供 70 个公开函数或方法，对
 |`SsResult ss_app_port_wait(SsId port, SsTick timeout);`|[`ss::app::wait`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_app_port_reply(SsId port, uint32_t sequence, uint32_t value);`|[`ss::app::reply`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_app_port_collect_try(SsId port, SsSample *reply);`|[`ss::app::collect`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_app_start(SsId app);`|—|
-|`SsResult ss_app_stop(SsId app);`|—|
-|`SsResult ss_app_pause(SsId app);`|—|
-|`SsResult ss_app_resume(SsId app);`|—|
-|`SsResult ss_app_restart(SsId app);`|—|
-|`SsResult ss_app_status(SsId app, SsAppStatus *status);`|—|
+|`SsResult ss_app_start(SsId app);`|[`ss::app::start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_app_stop(SsId app);`|[`ss::app::stop`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_app_pause(SsId app);`|[`ss::app::pause`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_app_resume(SsId app);`|[`ss::app::resume`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_app_restart(SsId app);`|[`ss::app::restart`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_app_status(SsId app, SsAppStatus *status);`|[`ss::app::status`](../sdk/rust/src/lib.rs)|
 
 ## [ss_comm.h](../sdk/c/include/ss_comm.h)
 
@@ -72,23 +72,23 @@ SDK 头文件有 98 个 C 入口，Rust 提供 70 个公开函数或方法，对
 |`SsResult ss_driver_timer_run(SsId id, uint32_t running);`|[`ss::driver::Device::timer_run`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_timer_reset(SsId id);`|[`ss::driver::Device::timer_reset`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_timer_query(SsId id, SsTimerField field, uint32_t *value);`|[`ss::driver::Device::timer_query`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_driver_flash_read(SsId id, uint32_t address, uint32_t *value);`|—|
+|`SsResult ss_driver_flash_read(SsId id, uint32_t address, uint32_t *value);`|[`ss::driver::Device::flash_read`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_qspi_identify(SsId id, uint32_t index, uint32_t *value);`|[`ss::driver::Device::qspi_identify`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_driver_sdio_command(SsId id, uint32_t index, uint32_t arg, uint32_t *response);`|—|
-|`SsResult ss_driver_uart_transmit_async(SsId id, const uint8_t *data, uint32_t bytes, SsTick timeout);`|—|
-|`SsResult ss_driver_uart_completion_try(SsId id);`|—|
+|`SsResult ss_driver_sdio_command(SsId id, uint32_t index, uint32_t arg, uint32_t *response);`|[`ss::driver::Device::sdio_command`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_uart_transmit_async(SsId id, const uint8_t *data, uint32_t bytes, SsTick timeout);`|[`ss::driver::Device::transmit_async`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_uart_completion_try(SsId id);`|[`ss::driver::Device::completion_try`](../sdk/rust/src/lib.rs)|
 
 ## [ss_dynamic.h](../sdk/c/include/ss_dynamic.h)
 
 |C 声明|Rust 包装器|
 |---|---|
-|`SsResult ss_app_heap_allocate(uint32_t bytes, SsAllocation *allocation);`|—|
-|`SsResult ss_app_heap_free(SsTicket ticket);`|—|
-|`SsResult ss_kernel_thread_create(SsId entry, uint32_t priority, SsTicket *ticket);`|—|
-|`SsResult ss_kernel_thread_destroy(SsTicket ticket);`|—|
-|`SsResult ss_comm_object_create(SsObjectKind kind, uint32_t parameter, SsTicket *ticket);`|—|
-|`SsResult ss_comm_object_destroy(SsTicket ticket);`|—|
-|`SsResult ss_comm_object_apply_try(SsTicket ticket, uint32_t operation, uint32_t argument, uint32_t *result);`|—|
+|`SsResult ss_app_heap_allocate(uint32_t bytes, SsAllocation *allocation);`|[`ss::dynamic::Allocation::allocate`](../sdk/rust/src/dynamic.rs)|
+|`SsResult ss_app_heap_free(SsTicket ticket);`|[`ss::dynamic::Allocation::release`](../sdk/rust/src/dynamic.rs)|
+|`SsResult ss_kernel_thread_create(SsId entry, uint32_t priority, SsTicket *ticket);`|[`ss::dynamic::Worker::create`](../sdk/rust/src/dynamic.rs)|
+|`SsResult ss_kernel_thread_destroy(SsTicket ticket);`|[`ss::dynamic::Worker::destroy`](../sdk/rust/src/dynamic.rs)|
+|`SsResult ss_comm_object_create(SsObjectKind kind, uint32_t parameter, SsTicket *ticket);`|[`ss::dynamic::Object::create`](../sdk/rust/src/dynamic.rs)|
+|`SsResult ss_comm_object_destroy(SsTicket ticket);`|[`ss::dynamic::Object::destroy`](../sdk/rust/src/dynamic.rs)|
+|`SsResult ss_comm_object_apply_try(SsTicket ticket, uint32_t operation, uint32_t argument, uint32_t *result);`|[`ss::dynamic::Object::apply_try`](../sdk/rust/src/dynamic.rs)|
 
 ## [ss_kernel.h](../sdk/c/include/ss_kernel.h)
 
@@ -100,28 +100,28 @@ SDK 头文件有 98 个 C 入口，Rust 提供 70 个公开函数或方法，对
 |`SsResult ss_kernel_time_sleep(SsTick ticks);`|[`ss::sleep`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_kernel_thread_yield(void);`|[`ss::yield_now`](../sdk/rust/src/lib.rs)|
 |`SsId ss_kernel_thread_id(void);`|[`ss::thread_id`](../sdk/rust/src/lib.rs)|
-|`void ss_kernel_thread_exit(void);`|—|
+|`void ss_kernel_thread_exit(void);`|[`ss::exit`](../sdk/rust/src/lib.rs)|
 
 ## [ss_protection.h](../sdk/c/include/ss_protection.h)
 
 |C 声明|Rust 包装器|
 |---|---|
-|`SsResult ss_kernel_fault_read(uint32_t age, SsFault *out);`|—|
-|`SsResult ss_driver_device_check(SsId device, uint32_t rights, uint32_t first, uint32_t last);`|—|
+|`SsResult ss_kernel_fault_read(uint32_t age, SsFault *out);`|[`ss::fault`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_device_check(SsId device, uint32_t rights, uint32_t first, uint32_t last);`|[`ss::driver::Device::check`](../sdk/rust/src/lib.rs)|
 
 ## [ss_service.h](../sdk/c/include/ss_service.h)
 
 |C 声明|Rust 包装器|
 |---|---|
 |`SsResult ss_service_debug_publish(void);`|[`ss::service::debug_publish`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_service_shell_execute(const char *line, char *out, uint32_t capacity);`|—|
-|`SsResult ss_service_shell_query(SsQuery kind, uint32_t index, SsSnapshot *out);`|—|
-|`SsResult ss_service_shell_control(SsId target, SsControl control);`|—|
+|`SsResult ss_service_shell_execute(const char *line, char *out, uint32_t capacity);`|[`ss::service::shell_execute`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_service_shell_query(SsQuery kind, uint32_t index, SsSnapshot *out);`|[`ss::service::shell_query`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_service_shell_control(SsId target, SsControl control);`|[`ss::service::shell_control`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_log_write(uint32_t level, uint32_t code, uint32_t value);`|[`ss::service::log`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_service_log_level_set(uint32_t level);`|—|
+|`SsResult ss_service_log_level_set(uint32_t level);`|[`ss::service::set_log_level`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_log_read(SsId app, uint32_t age, SsRecord *out);`|[`ss::service::read_log`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_service_trace_enable(uint32_t enabled);`|—|
-|`SsResult ss_service_trace_read(uint32_t age, SsRecord *out);`|—|
+|`SsResult ss_service_trace_enable(uint32_t enabled);`|[`ss::service::trace_enable`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_service_trace_read(uint32_t age, SsRecord *out);`|[`ss::service::trace_read`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_watchdog_feed(void);`|[`ss::service::feed`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_watchdog_status(uint32_t *mask);`|[`ss::service::alarms`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_work_submit(uint32_t key, SsTick delay, SsTick period, uint32_t filter);`|[`ss::service::submit`](../sdk/rust/src/lib.rs)|
@@ -130,11 +130,11 @@ SDK 头文件有 98 个 C 入口，Rust 提供 70 个公开函数或方法，对
 |`SsResult ss_service_work_take_try(SsWork *work);`|[`ss::service::take`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_parameter_get(SsId id, uint32_t *value);`|[`ss::service::parameter`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_parameter_set(SsId id, uint32_t value);`|[`ss::service::set_parameter`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_service_command_submit_try(SsId id, uint32_t argument, uint32_t *ticket);`|—|
+|`SsResult ss_service_command_submit_try(SsId id, uint32_t argument, uint32_t *ticket);`|[`ss::service::command_submit_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_command_take_try(SsCommand *command);`|[`ss::service::request`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_command_reply(uint32_t ticket, SsResult status, uint32_t value);`|[`ss::service::reply`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_service_command_collect_try(uint32_t ticket, SsResponse *response);`|—|
-|`SsResult ss_service_fs_read(const char *name, uint32_t offset, uint8_t *out, uint32_t size);`|—|
+|`SsResult ss_service_command_collect_try(uint32_t ticket, SsResponse *response);`|[`ss::service::command_collect_try`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_service_fs_read(const char *name, uint32_t offset, uint8_t *out, uint32_t size);`|[`ss::service::fs_read`](../sdk/rust/src/lib.rs)|
 
 ## [ss_test.h](../sdk/c/include/ss_test.h)
 
@@ -144,6 +144,7 @@ SDK 头文件有 98 个 C 入口，Rust 提供 70 个公开函数或方法，对
 
 ## Rust 辅助方法
 
+- [`ss::dynamic::Allocation::bytes_mut`](../sdk/rust/src/dynamic.rs) 独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。
 - [`ss::app::Sample::timestamp`](../sdk/rust/src/lib.rs) 将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。
 
 执行 `python tools/vscode/sdk_docs.py --check` 检查索引是否与源码同步。

@@ -112,6 +112,8 @@ async function suite() {
       'fn message() { let _ = ss::comm::Block::acquire(0); }',
       'fn serial() { let _ = HANDLE_USART2.send_byte(1); }',
       'fn unknown() { let _ = HANDLE_MISSING.timer_run(false); }',
+      'fn heap() { let _ = ss::dynamic::Allocation::allocate(4); }',
+      'fn grant() { let _ = HANDLE_USART2.check(1, 0, 0); }',
       'fn inspect() { let _ = ss::driver::Device::timer_query; }',
       'fn clock() { let _ = ss::app::Sample::timestamp; }',
     ].join('\n'),
@@ -148,6 +150,10 @@ async function suite() {
   )
   const blockDoc = await docsAt(rust, 'ss::comm::Block::acquire', 19)
   assert(blockDoc.includes('ss_comm_pool_acquire_try') && blockDoc.includes('EXHAUSTED'), blockDoc)
+  const heapDoc = await docsAt(rust, 'ss::dynamic::Allocation::allocate', 26)
+  assert(heapDoc.includes('ss_app_heap_allocate'), heapDoc)
+  const grantDoc = await docsAt(rust, 'HANDLE_USART2.check', 16)
+  assert(grantDoc.includes('ss_driver_device_check'), grantDoc)
   assert((await docsAt(rust, 'ss::app::Sample::timestamp')).includes('64'))
   assert(!(await docsAt(rust, 'HANDLE_MISSING.timer_run', 18)).includes('pub fn timer_run'))
   async function suggestions(prefix) {
@@ -166,7 +172,8 @@ async function suite() {
   assert.equal(rust.getText(runItem.range.replacing ?? runItem.range), 'timer_')
   const serial = await suggestions('HANDLE_USART2.')
   assert(
-    serial.some((i) => i.label === 'send_byte') && !serial.some((i) => i.label.startsWith('timer')),
+    ['send_byte', 'transmit_async', 'check'].every((name) => serial.some((i) => i.label === name)) &&
+      !serial.some((i) => i.label.startsWith('timer')),
     JSON.stringify(serial),
   )
   assert(
