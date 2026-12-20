@@ -5,7 +5,7 @@ mod changes;
 #[cfg(test)]
 mod regression;
 mod reuse;
-pub(super) use audit::check_record;
+pub(super) use audit::{check_record, checked_files};
 pub(super) use reuse::{post_link, replay, standalone};
 
 use crate::{evidence::Manifest, inputs::Inputs, Project};
@@ -29,6 +29,25 @@ fn changed_fields(before: &Value, after: &Value) -> Names {
         .filter(|key| before.get(*key) != after.get(*key))
         .cloned()
         .collect()
+}
+
+fn add_supervision_and_resources(p: &Project, mut add: impl FnMut(&str, &str, &str)) {
+    for a in &p.system.apps {
+        for b in &a.supervises {
+            add(&a.name, b, "supervision");
+            add(b, &a.name, "fault handling");
+        }
+        for b in &p.system.apps {
+            if a.cpu == b.cpu && p.system.windows.is_empty() {
+                add(&a.name, &b.name, "shared CPU without fixed windows");
+            }
+            for cap in &a.permissions {
+                if b.permissions.iter().any(|v| v.device == cap.device) {
+                    add(&a.name, &b.name, &format!("shared device {}", cap.device));
+                }
+            }
+        }
+    }
 }
 
 fn links(p: &Project) -> BTreeSet<(String, String, String)> {
@@ -61,22 +80,7 @@ fn links(p: &Project) -> BTreeSet<(String, String, String)> {
             add(dst, src, "reply or backpressure");
         }
     }
-    for a in &p.system.apps {
-        for b in &a.supervises {
-            add(&a.name, b, "supervision");
-            add(b, &a.name, "fault handling");
-        }
-        for b in &p.system.apps {
-            if a.cpu == b.cpu && p.system.windows.is_empty() {
-                add(&a.name, &b.name, "shared CPU without fixed windows");
-            }
-            for cap in &a.permissions {
-                if b.permissions.iter().any(|v| v.device == cap.device) {
-                    add(&a.name, &b.name, &format!("shared device {}", cap.device));
-                }
-            }
-        }
-    }
+    add_supervision_and_resources(p, &mut add);
     if let Some(console) = &p.system.services.shell {
         for cmd in &p.system.commands {
             add(console, &cmd.app, "command");

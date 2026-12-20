@@ -385,7 +385,16 @@ fn markdown(report: &Value) -> String {
             t["status"].as_str().unwrap()
         );
     }
-    md+=&format!("\n## 检查证据\n\n影响范围 `{}`。受影响应用 `{}`。\n\n二进制未变 `{}`。本次未跳过任何强制检查。\n\n固件 SHA-256 `{}`。\n\n",report["impact"]["review"].as_str().unwrap(),report["impact"]["affected"],report["impact"]["unchanged_component_images"],image["bin_sha256"].as_str().unwrap());
+    let impact = &report["impact"];
+    md += &format!(
+        "\n## 检查证据\n\n影响范围 `{}`。受影响应用 `{}`。\n\n直接变化 `{}`，接口复查 `{}`，资源或时间复查 `{}`。\n\n",
+        impact["review"].as_str().unwrap(), impact["affected"], impact["direct"],
+        impact["interface_affected"], impact["resource_time_affected"],
+    );
+    md += &format!(
+        "BIN 未变 `{}`。构建时已复核并带入上版装载记录的应用 `{}`。\n\n本次未跳过任何强制检查。导出后请运行 `ss verify` 查看当前可复用范围，详见 docs/INCREMENTAL.md。\n\n固件 SHA-256 `{}`。\n\n",
+        impact["unchanged_component_images"], impact["reuse"]["reused"], image["bin_sha256"].as_str().unwrap(),
+    );
     if let Some(n) = report["lean"]["theorems"].as_u64() {
         md += &format!("Lean 通过 {n} 条数学模型和配置检查。\n\n");
         if let Some(slots) = report["lean"]["ready_queue"]["thread_slots"].as_u64() {
@@ -497,7 +506,7 @@ pub(super) fn complete(
         "devices":b.p.hardware.devices,"firmware":"firmware.elf","commands":"commands.json"});
     write_json(&out.join("report.json"), &report)?;
     fs::write(out.join("report.md"), markdown(&report))?;
-    record.files = output_hashes(out)?;
+    record.files = impact::checked_files(&record.files, output_hashes(out)?)?;
     record.check_components()?;
     write_json(&out.join("evidence.json"), &record)?;
     fs::write(

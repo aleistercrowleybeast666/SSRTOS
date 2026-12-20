@@ -118,38 +118,76 @@ pub(in crate::impact) fn read(path: &Path, file: &str) -> Fallible<Value> {
     )?)?)?)
 }
 
-pub(crate) fn check_record(out: &Path, record: &Manifest) -> Fallible<()> {
-    let image = read(out, "image.json")?;
-    let report = read(out, "report.json")?;
-    if !record.project.chip()?.bare()
-        && image["configuration_sha256"] != ss_verify::hash(&serde_json::to_vec(&record.project)?)
+fn configuration(out: &Path, record: &Manifest, image: &Value, report: &Value) -> Fallible<()> {
+    let project = &record.project;
+    if !project.chip()?.bare()
+        && image["configuration_sha256"] != ss_verify::hash(&serde_json::to_vec(project)?)
     {
         return Err("SS452 configuration does not match the decoded target".into());
     }
-    if read(out, "resolved.json")? != json!(record.project)
+    if read(out, "resolved.json")? != json!(project)
         || image["simulation"] != record.simulation
         || report["simulation"] != record.simulation
-        || report["mode"] != json!(record.project.system.mode)
-        || image["elf_sha256"] != record.files["firmware.elf"]
+        || report["mode"] != json!(project.system.mode)
+    {
+        return Err("SS452 inconsistent project or profile".into());
+    }
+    Ok(())
+}
+
+pub(crate) fn check_record(out: &Path, record: &Manifest) -> Fallible<()> {
+    let image = read(out, "image.json")?;
+    let report = read(out, "report.json")?;
+    configuration(out, record, &image, &report)?;
+    if image["elf_sha256"] != record.files["firmware.elf"]
         || image["bin_sha256"] != record.files["firmware.bin"]
         || image["hex_sha256"] != record.files["firmware.hex"]
         || record.kernel != kernel_digest(out, &image)?
     {
-        return Err("SS452 inconsistent project or load identity".into());
+        return Err("SS452 inconsistent load identity".into());
     }
-    if report["image"] != image
+    linked_report(out, &report, &image)?;
+    application_images(record, &image)?;
+    depfiles(out, record)
+}
+
+fn linked_report(out: &Path, report: &Value, image: &Value) -> Fallible<()> {
+    if &report["image"] != image
         || report["impact"] != read(out, "impact.json")?
         || report["toolchain"] != read(out, "toolchain.json")?
     {
         return Err("SS452 inconsistent component evidence".into());
     }
-    application_images(record, &image)?;
-    depfiles(out, record)
+    Ok(())
+}
+
+/// New report files may appear during completion. Do not replace the identity
+/// of an input to a completed comparison with a subsequently edited digest.
+pub(crate) fn checked_files(
+    start: &inputs::Digests,
+    end: inputs::Digests,
+) -> Fallible<inputs::Digests> {
+    if start.iter().any(|(name, hash)| end.get(name) != Some(hash)) {
+        return Err("SS453 output changed during incremental comparison".into());
+    }
+    Ok(end)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn published_hashes_preserve_every_comparison_input() {
+        let start = inputs::Digests::from([("app_1/app.elf".into(), "old".into())]);
+        let mut end = start.clone();
+        end.insert("impact.json".into(), "report".into());
+        assert_eq!(checked_files(&start, end.clone()).unwrap(), end);
+        end.insert("app_1/app.elf".into(), "new".into());
+        assert!(checked_files(&start, end.clone()).is_err());
+        end.remove("app_1/app.elf");
+        assert!(checked_files(&start, end).is_err());
+    }
+
     #[test]
     fn normalized_labels_work_without_the_original_machine() {
         assert_eq!(normalized(r"\\?\D:\a\port\..\source.c"), "D:/a/source.c");
