@@ -1,14 +1,17 @@
-"""Rebuild and independently verify every shipped example in place. No probes."""
+"""Rebuild and independently verify shipped examples in place or in scratch directories. No probes."""
 import argparse
 import json
 from pathlib import Path
+import re
+import shutil
+import tempfile
 
 from editor import ROOT, run
 from flash_layout import check_flash
 
 
-def check(example, simulation):
-    project = ROOT / "examples" / example["id"]
+def check(example, simulation, project=None):
+    project = project or ROOT / "examples" / example["id"]
     dev = example["mode"] == "Protected"
     status = "test" if simulation else "build"
     output = "simulation" if simulation else "build"
@@ -38,6 +41,8 @@ def check(example, simulation):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("examples", nargs="*")
+    parser.add_argument("--temporary", action="store_true", help="use a fresh copy per target, skip existing .ss files")
+    parser.add_argument("--stm32", action="store_true", help="select STM32F103/F407/G474/H743 only")
     parser.add_argument("--output", type=Path, default=ROOT / "target/acceptance/examples.json")
     options = parser.parse_args()
     catalog = run("catalog")
@@ -47,19 +52,35 @@ def main():
         raise SystemExit("Enable assertions and choose an existing template")
     sim_only = {r["mcu"] for r in catalog["profiles"] if r["simulation_only"]}
     accepted, failures = [], []
-    for name in options.examples or sorted(templates):
+    if options.stm32 and options.examples:
+        raise SystemExit("choose --stm32 or named templates")
+    names = options.examples or sorted(templates)
+    if options.stm32:
+        names = [name for name in names if re.match(r"^STM32(F(103|407)|G474|H743)", templates[name]["mcu"])]
+        assert len(names) == 39, "review STM32 template coverage"
+    for name in names:
         item = templates[name]
         # Do not silently lose coverage if an existing template stops working in QEMU.
         assert item["requires_board"] == (name in ("f103_adc", "sd_read", "sd_fat", "stepped_io")), name
         for simulation in [False, True]:
-            if simulation and item["requires_board"]:
-                run("test", ROOT / "examples" / name, error="SS512")
-                print(f"PASS {name} device initialization requires hardware (SS512)", flush=True)
-                continue
             if not simulation and item["mcu"] in sim_only:
                 continue
             try:
-                accepted.append(check(item, simulation))
+                def exercise(project):
+                    if simulation and item["requires_board"]:
+                        run("test", project, error="SS512")
+                        print(f"PASS {name} device initialization requires hardware (SS512)", flush=True)
+                        return
+                    accepted.append(check(item, simulation, project))
+
+                source = ROOT / "examples" / name
+                if not options.temporary:
+                    exercise(source)
+                else:
+                    with tempfile.TemporaryDirectory(prefix="ss-ex-") as tmp:
+                        project = Path(tmp) / name
+                        shutil.copytree(source, project, ignore=shutil.ignore_patterns(".ss"))
+                        exercise(project)
             except Exception as error:
                 failures.append((name, "simulation" if simulation else "build"))
                 print("FAIL", *failures[-1], str(error)[:1100], flush=True)
