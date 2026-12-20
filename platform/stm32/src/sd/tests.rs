@@ -1,0 +1,260 @@
+use super::*;
+use crate::model::{req, Model, D};
+use crate::{Device, Kind};
+use ss_driver::{Backend, Operation};
+
+const HOSTS: [Host; 2] = [Host::F407, Host::H743];
+
+fn empty(h: Host) -> u32 {
+    if h == Host::F407 {
+        0
+    } else {
+        1 << 19
+    }
+}
+fn word(h: Host) -> u32 {
+    if h == Host::F407 {
+        1 << 21
+    } else {
+        0
+    }
+}
+
+fn step(r: &mut Reader, m: &mut Model, now: Tick) {
+    assert_eq!(r.poll(m, now), Ok(None));
+}
+fn transaction(r: &mut Reader, m: &mut Model, now: &mut Tick, cmd: Command, arg: u32, resp: u32) {
+    let b = r.host.base();
+    let old = m.writes;
+    m.map.insert(b + STA, empty(r.host));
+    *now = now.wrapping_add(3);
+    step(r, m, *now);
+    assert_eq!(r.phase, Phase::Wait(cmd));
+    assert_eq!(m.map[&(b + ARG)], arg);
+    let response = match cmd {
+        Command::Idle => 0,
+        Command::Cid | Command::Csd => 3,
+        Command::Power if r.host == Host::H743 => 2,
+        _ => 1,
+    };
+    let flags = match r.host {
+        Host::F407 => 0x400 | response << 6,
+        Host::H743 => 0x1000 | response << 8 | if cmd == Command::Read { 64 } else { 0 },
+    };
+    assert_eq!(m.map[&(b + CMD)], cmd as u32 | flags);
+    assert_eq!(m.trace[old].0, b + ICR);
+    step(r, m, *now);
+    assert_eq!(r.phase, Phase::Wait(cmd));
+    let flags = match cmd {
+        Command::Power if r.host == Host::F407 => CCRCFAIL,
+        Command::Idle => CMDSENT,
+        _ => CMDREND,
+    };
+    m.map.insert(b + STA, flags | empty(r.host));
+    m.map.insert(b + RESPCMD, cmd as u32);
+    m.map.insert(b + RESP1, resp);
+    step(r, m, *now);
+}
+
+#[test]
+fn both_hosts_address_sector_not_bytes_and_reuse_selection() {
+    for h in HOSTS {
+        let mut m = Model::default();
+        let b = h.base();
+        let mut r = Reader::new(h);
+        let mut t = u32::MAX - 1;
+        let size = 0x1_2345;
+        let last = size * 1024 + 1023;
+        r.begin(last, t, 1000).unwrap();
+        assert_eq!(r.begin(0, t, 1000), Err(SsResult::Busy));
+        step(&mut r, &mut m, 0);
+        assert_eq!(m.writes, 0);
+        m.map.insert(b + RESP2, (9 << 16) | 1);
+        m.map.insert(b + RESP3, 0x2345_ffff);
+        use Command::*;
+        const RCA: u32 = 0x42_0000;
+        for (cmd, arg, resp) in [
+            (Idle, 0, 0),
+            (Interface, 0x1aa, 0x1aa),
+            (App, 0, 32),
+            (Power, 0x4030_0000, 0xff8000),
+            (App, 0, 32),
+            (Power, 0x4030_0000, 0xc0ff_8000),
+            (Cid, 0, 0x32),
+            (Address, 0, RCA | 0x700),
+            (Csd, RCA, 0x4000_0000),
+            (Select, RCA, 0x700),
+            (Status, RCA, 7 << 9),
+            (Status, RCA, 0x900),
+            (Read, last, 0x900),
+        ] {
+            transaction(&mut r, &mut m, &mut t, cmd, arg, resp);
+        }
+        assert_eq!(r.last_lba, last);
+        assert_eq!(m.map[&(b + DTIMER)], 40_000);
+        assert_eq!(m.map[&(b + DLEN)], 512);
+        assert_eq!(m.map[&(b + DCTRL)], if h == Host::F407 { 147 } else { 146 });
+        m.sequence.insert(
+            b + FIFO,
+            (0u32..128).map(|v| (v * 0x01010101) ^ 0x12345678).collect(),
+        );
+        m.map.insert(b + STA, word(h));
+        for expected in 1..=16 {
+            let n = m.reads;
+            step(&mut r, &mut m, t);
+            assert_eq!(r.filled, expected * 32);
+            assert_eq!(m.reads - n, 17);
+        }
+        m.map.insert(b + STA, empty(h));
+        step(&mut r, &mut m, t); // wait even if all words arrived
+        m.map.insert(b + STA, empty(h) | DBCKEND | DATAEND);
+        let payload = r.poll(&mut m, t).unwrap().unwrap();
+        for (index, w) in payload.chunks_exact(4).enumerate() {
+            assert_eq!(w, ((index as u32 * 0x01010101) ^ 0x12345678).to_le_bytes());
+        }
+        assert_eq!(r.begin(last + 1, t, 1000), Err(SsResult::Invalid));
+        r.begin(0, t, 1000).unwrap();
+        transaction(&mut r, &mut m, &mut t, Status, RCA, 0x900);
+        transaction(&mut r, &mut m, &mut t, Read, 0, 0x900);
+        assert_eq!(r.filled, 0);
+        assert_eq!(r.phase, Phase::Data);
+    }
+}
+
+#[test]
+fn card_and_response_failures_require_reinitialization() {
+    use Command::*;
+    use SsResult::*;
+    for h in HOSTS {
+        let b = h.base();
+        for (cmd, sr, index, resp, error) in [
+            (Idle, 4, 0, 0, Timeout),
+            (Interface, CMDREND, 8, 0xaa, Unsupported),
+            (Interface, CMDREND, 0, 0x1aa, Io),
+            (App, CMDREND, 55, 0, Io),
+            (Power, CMDREND, 63, 0x80ff8000, Unsupported),
+            (Power, CMDREND, 63, 0xc0000000, Unsupported),
+            (Power, CMDREND, 63, 0xc1ff8000, Unsupported),
+            (Cid, CCRCFAIL, 63, 0, Io),
+            (Address, CMDREND, 3, 0x10000 | 0x8000, Io),
+            (Address, CMDREND, 3, 0, Io),
+            (Csd, CMDREND, 63, 0, Unsupported),
+            (Csd, CMDREND, 63, 0x40000000, Unsupported),
+            (Select, CMDREND, 7, 1 << 25, Io),
+            (Status, CMDREND, 13, 3 << 9, Io),
+            (Read, CMDREND, 17, 1 << 31, Io),
+            (Read, CMDREND, 17, 1 << 19, Io),
+            (Read, CMDREND, 17, 8, Io),
+        ] {
+            let mut m = Model::default();
+            let mut r = Reader::new(h);
+            r.phase = Phase::Wait(cmd);
+            m.map.insert(b + STA, sr);
+            m.map.insert(b + RESPCMD, index);
+            m.map.insert(b + RESP1, resp);
+            assert_eq!(r.poll(&mut m, 0), Err(error), "{h:?} {cmd:?}");
+            assert_eq!(r.begin(0, 0, 1000), Err(State));
+            assert_eq!(m.writes, 0);
+            r.abort(&mut m).unwrap();
+            assert_eq!(r.phase, Phase::Cold);
+            let (addr, bit) = match h {
+                Host::F407 => (f407::RCC + 0x24, 11),
+                Host::H743 => (h743::RCC + 0x7c, 16),
+            };
+            assert_eq!(m.trace[..2], [(addr, 1 << bit), (addr, 0)]);
+            assert_eq!(m.map[&(b + 4)], if h == Host::F407 { 494 } else { 80 });
+            assert_eq!(m.map[&b], 3);
+            r.begin(0, 0, 1000).unwrap();
+        }
+    }
+}
+
+#[test]
+fn data_errors_never_publish_the_staging_block() {
+    for h in HOSTS {
+        let b = h.base();
+        for (filled, sr, count, error) in [
+            (0, 2, 0, SsResult::Io),
+            (512, 8, 0, SsResult::Timeout),
+            (128, 32, 0, SsResult::Io),
+            (4, 512, 0, SsResult::Io),
+            (512, DATAEND, 0, SsResult::Io),
+            (508, DATAEND | DBCKEND, 0, SsResult::Io),
+            (512, DATAEND | DBCKEND, 4, SsResult::Io),
+        ] {
+            let mut r = Reader::new(h);
+            let mut m = Model::default();
+            r.phase = Phase::Data;
+            r.filled = filled;
+            m.map.insert(b + STA, empty(h) | sr);
+            m.map.insert(b + DCOUNT, count);
+            assert_eq!(r.poll(&mut m, 0), Err(error));
+            assert_eq!(r.phase, Phase::Failed);
+        }
+        let mut r = Reader::new(h);
+        let mut m = Model::default();
+        r.phase = Phase::Data;
+        r.filled = 508;
+        m.map.insert(b + STA, word(h));
+        assert_eq!(r.poll(&mut m, 0), Err(SsResult::Overflow));
+        r.phase = Phase::Data;
+        r.filled = 508;
+        m.sequence
+            .insert(b + STA, [word(h), empty(h) | DBCKEND | DATAEND | 2].into());
+        assert_eq!(r.poll(&mut m, 0), Err(SsResult::Io));
+    }
+}
+
+#[test]
+fn long_response_capacity_and_stuck_controller() {
+    for h in HOSTS {
+        let mut m = Model::default();
+        let b = h.base();
+        let mut r = Reader::new(h);
+        assert_eq!(r.begin(0, 0, 99), Err(SsResult::Invalid));
+        assert_eq!(r.begin(0, 0, 10_001), Err(SsResult::Invalid));
+        r.begin(u32::MAX, 0, 1000).unwrap();
+        m.map.insert(b + STA, 1 << 12);
+        step(&mut r, &mut m, 100);
+        assert_eq!(m.writes, 0);
+        assert_eq!(r.abort(&mut m), Err(SsResult::Busy));
+        assert_eq!(r.phase, Phase::Failed);
+        m.map.insert(b + STA, CMDREND);
+        m.map.insert(b + RESP1, 0x40000000);
+        m.map.insert(b + RESP2, 9 << 16 | 63);
+        m.map.insert(b + RESP3, 0xffff0000);
+        r.phase = Phase::Wait(Command::Csd);
+        step(&mut r, &mut m, 17);
+        assert_eq!(r.last_lba, u32::MAX);
+        m.map.insert(b + RESP3, 0xfffe0000);
+        r.phase = Phase::Wait(Command::Csd);
+        assert_eq!(r.poll(&mut m, 0), Err(SsResult::Invalid));
+    }
+}
+
+#[test]
+fn read_mode_never_forwards_raw_commands() {
+    let devices = [Device {
+        kind: Kind::Sdio,
+        parameter: 1,
+        ..D
+    }];
+    let mut f4 = f407::F407 {
+        io: Model::default(),
+        devices: &devices,
+    };
+    let devices = [Device {
+        kind: Kind::Sdmmc1,
+        parameter: 1,
+        ..D
+    }];
+    let mut h7 = h743::H743 {
+        io: Model::default(),
+        devices: &devices,
+    };
+    for cmd in [0, 8, 13, 17, 24, 41, 55] {
+        assert!(f4.transfer(req(Operation::SdCommand, cmd, 0)).is_err());
+        assert!(h7.transfer(req(Operation::SdCommand, cmd, 0)).is_err());
+    }
+    assert_eq!(f4.io.writes + h7.io.writes, 0);
+}

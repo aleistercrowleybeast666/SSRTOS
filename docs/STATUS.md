@@ -383,3 +383,7 @@ N24 的中文目录抽测复现 GDB 以 Windows 本地代码页打印 ELF 重读
 ## N26 · Windows 解压验收通过
 
 基于 93419f5 的本地 Windows x64 工程包包含 953 个清单文件，在中文与空格路径中确认 37 个模板、命令帮助、198 个 API 签名以及独立复核。Minimal 和 Telemetry 分别通过交叉构建及 QEMU。另通过无写入的探针计划、正式 Protected 拒绝、严格实时性证明和重放、WebView2 原生自检、隔离安装 VSIX 和两种信任状态的宿主检查。工具链仍由用户环境提供，包未上传至 GitHub Releases。
+
+## P2 · F407 SDIO 与 H743 SDMMC1 单块接收状态机
+
+只读 SDHC/SDXC 的平台实现按命令或 8 个 FIFO 字分步推进，校验卡类型、容量、响应、块完整性和空闲状态。识别模式保持独立。37 个平台测试、全特性 Clippy 与 thumbv7em-none-eabihf 发布构建通过。详见 [SD 单块读取](SD_READ.md)。尚无外接卡测试，应用接口和生命周期在下一步接入。

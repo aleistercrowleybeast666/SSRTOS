@@ -6,7 +6,7 @@ use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
 const HSI: u32 = 64_000_000;
-const RCC: u32 = 0x5802_4400;
+pub(super) const RCC: u32 = 0x5802_4400;
 const AHB3: u32 = RCC + 0xd4;
 const AHB1: u32 = RCC + 0xd8;
 const AHB4: u32 = RCC + 0xe0;
@@ -28,7 +28,7 @@ const Q_FCR: u32 = QSPI + 12;
 const Q_DR: u32 = QSPI + 0x20;
 const Q_BUSY: u32 = 1 << 5;
 const Q_COUNT: u32 = 0x3f << 8;
-const SD: u32 = 0x5200_7000;
+pub(super) const SD: u32 = 0x5200_7000;
 const CAN: Controller = Controller {
     base: 0x4000_a000,
     ram: 0x4000_ac00,
@@ -139,7 +139,7 @@ impl<R: Registers> H743<'_, R> {
                 ip::clock(&mut self.io, APB1H, 8);
                 CAN.init(&mut self.io, d.parameter >> 1, d.parameter & 1 != 0)?;
             }
-            Kind::Sdmmc1 => {
+            Kind::Sdmmc1 if d.parameter <= 1 => {
                 self.ensure_pll()?;
                 self.io.update(RCC + 0x4c, 1 << 16, 0);
                 ip::clock(&mut self.io, AHB3, 16);
@@ -384,7 +384,7 @@ impl<R: Registers> Backend for H743<'_, R> {
                 ip::adc_single(&mut self.io, ADC3, x)
             }
             (Kind::QuadSpi, QspiIdentify) => self.qspi_identify(x),
-            (Kind::Sdmmc1, SdCommand) => self.sd_command(x, v),
+            (Kind::Sdmmc1, SdCommand) if d.parameter == 0 => self.sd_command(x, v),
             _ => Err(SsResult::Invalid),
         }
     }
@@ -469,6 +469,7 @@ mod tests {
         assert_eq!(b.io.map[&(RCC + 0x50)], 1 << 28);
         b.init(Device {
             kind: Kind::Sdmmc1,
+            parameter: 0,
             ..D
         })
         .unwrap();
@@ -523,6 +524,7 @@ mod tests {
     fn sdmmc_id_only_busy_crc_and_timeout() {
         let d = Device {
             kind: Kind::Sdmmc1,
+            parameter: 0,
             ..D
         };
         let mut b = H743 {

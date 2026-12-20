@@ -4,7 +4,7 @@ use super::{bus_v1, ip, Registers};
 pub use super::{Device, Kind, Pin};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
-const RCC: u32 = 0x4002_3800;
+pub(super) const RCC: u32 = 0x4002_3800;
 const AHB1: u32 = RCC + 0x30;
 const APB1: u32 = RCC + 0x40;
 const APB2: u32 = RCC + 0x44;
@@ -18,7 +18,7 @@ const CAN: u32 = 0x4000_6400;
 const TIM: u32 = 0x4000_0000;
 const ADC: u32 = 0x4001_2000;
 const DAC: u32 = 0x4000_7400;
-const SD: u32 = 0x4001_2c00;
+pub(super) const SD: u32 = 0x4001_2c00;
 const DMA1: u32 = 0x4002_6000;
 const STREAM6: u32 = DMA1 + 0xa0;
 const DMA_MASK: u32 = 0x3d << 16;
@@ -136,7 +136,7 @@ impl<R: Registers> F407<'_, R> {
                 self.io.write(DAC + 8, 0);
                 self.io.write(DAC, 1);
             }
-            Kind::Sdio => {
+            Kind::Sdio if d.parameter <= 1 => {
                 // Dedicated 48 MHz PLLQ. SYSCLK remains HSI throughout.
                 if self.io.read(RCC) & (1 << 24) != 0 {
                     return Err(SsResult::Busy);
@@ -146,7 +146,8 @@ impl<R: Registers> F407<'_, R> {
                 self.wait(RCC, 1 << 25, 1 << 25)?;
                 self.clock(APB2, 11);
                 self.io.write(SD, 3);
-                self.io.write(SD + 4, (1 << 8) | 118);
+                self.io
+                    .write(SD + 4, (1 << 8) | if d.parameter == 1 { 238 } else { 118 });
             }
             Kind::Flash => {}
             _ => return Err(SsResult::Unsupported),
@@ -368,7 +369,7 @@ impl<R: Registers> Backend for F407<'_, R> {
             (Kind::Flash, FlashRead) if (0x0800_0000..=0x080f_fffc).contains(&x) && x & 3 == 0 => {
                 return Ok(self.io.read(x))
             }
-            (Kind::Sdio, SdCommand) => return self.sd_command(x, v),
+            (Kind::Sdio, SdCommand) if d.parameter == 0 => return self.sd_command(x, v),
             _ => return Err(SsResult::Invalid),
         }
         Ok(0)
