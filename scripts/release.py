@@ -96,17 +96,23 @@ def license_files():
 def write_archive(path, revision, files):
     require(MANIFEST not in files and REQUIRED <= files.keys(),
             "missing or conflicting kit file: " + str(sorted(REQUIRED - files.keys())))
-    require(len({name.casefold() for name in files}) == len(files), "case-insensitive collision")
-    hashes = {}
-    for name, data in sorted(files.items()):
-        validate_name(name)
-        hashes[name] = dict(sha256=digest(data), bytes=len(data))
+    hashes = {name: dict(sha256=digest(data), bytes=len(data)) for name, data in sorted(files.items())}
     info = dict(schema=1, version=VERSION, git=revision, host="windows-x64",
                 role="engineering", verified_protected=False, files=hashes)
     body = (json.dumps(info, indent=2, ensure_ascii=False) + "\n").encode()
+    write_zip(path, BASENAME, {**files, MANIFEST: body})
+
+
+def write_zip(path, base, files):
+    """Use the same member order, permissions and timestamp in both local kits."""
+    validate_name(base)
+    require("/" not in base and files, "invalid archive root or empty file set")
+    require(len({name.casefold() for name in files}) == len(files), "case-insensitive collision")
+    for name in files:
+        validate_name(name)
     with ZipFile(path, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
-        for name, data in sorted({**files, MANIFEST: body}.items()):
-            entry = ZipInfo(BASENAME + "/" + name, date_time=(1980, 1, 1, 0, 0, 0))
+        for name, data in sorted(files.items()):
+            entry = ZipInfo(base + "/" + name, date_time=(1980, 1, 1, 0, 0, 0))
             entry.create_system = 3
             entry.external_attr = (0o100755 if name.endswith(".exe") else 0o100644) << 16
             archive.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)

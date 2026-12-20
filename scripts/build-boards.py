@@ -8,14 +8,16 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZipFile
+
+import release
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tests/hardware"), str(ROOT / "tests/host")]
 import prepare
 from flash_layout import check_flash
 
-VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
+VERSION = release.VERSION
 NAME = f"SSRTOS-{VERSION}-boards"
 TOOLS = ROOT / ("dist" if (ROOT / "manifest.json").is_file() else "target/debug")
 SUFFIX = ".exe" if os.name == "nt" else ""
@@ -130,9 +132,7 @@ def main():
     files["sha256.json"] = (json.dumps(sums, sort_keys=True, indent=2) + "\n").encode()
     with tempfile.TemporaryDirectory(prefix="board-", dir=dist) as tmp:
         archive = Path(tmp) / out.name
-        with ZipFile(archive, "w", compression=ZIP_DEFLATED) as package:
-            for key, data in sorted(files.items()):
-                package.writestr(NAME + "/" + key, data)
+        release.write_zip(archive, NAME, files)
         with ZipFile(archive) as package:
             require(len(package.namelist()) == len(files) and all(
                 package.read(NAME + "/" + key) == data for key, data in files.items()), "archive mismatch")

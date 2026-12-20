@@ -27,7 +27,21 @@ def check():
         archive = path/"test.zip"
         revision = "1"*40
         files = {name:name.encode() for name in release.REQUIRED}
+        board = {"STM32/example/firmware.elf": b"test", "sha256.json": b"{}"}
+        for root in ("..", "a/b", "/x", "con"):
+            reject(lambda: release.write_zip(archive, root, board))
+        reject(lambda: release.write_zip(archive, "boards", board | {"SHA256.json": b""}))
+        reject(lambda: release.write_zip(archive, "boards", {"x/../other": b""}))
+        release.write_zip(archive, "boards", board)
+        first = archive.read_bytes()
+        release.write_zip(archive, "boards", dict(reversed(list(board.items()))))
+        assert archive.read_bytes() == first
+        with ZipFile(archive) as package:
+            for member in package.infolist():
+                assert member.date_time == (1980, 1, 1, 0, 0, 0)
+                assert package.read(member) == board[member.filename.removeprefix("boards/")]
         reject(lambda: release.write_archive(archive, revision, {}))
+        reject(lambda: release.write_archive(archive, revision, files | {"MANIFEST.json": b""}))
         reject(lambda: release.write_archive(archive, revision, files | {"readme.md": b""}))
         release.write_archive(archive, revision, files)
         before = archive.read_bytes()
