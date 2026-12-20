@@ -44,6 +44,8 @@ async function check(){
       const summary=await text('progress')
       assert(summary.includes(delta.toLocaleString('en-US')+' 轮'))
       assert(summary.includes(seconds.toLocaleString('en-US')+' 秒'))
+      const rate=Number(summary.match(/平均约 ([\d,.]+) 轮/)[1].replaceAll(',',''))
+      assert(Math.abs(rate-delta/seconds)<=0.05)
       assert((await page.locator('#progress-link').getAttribute('href')).endsWith(b+'-control_loop-progress.json'))
       const frames=row.grouped.map(g=>g.elapsed_cycles.maximum).concat([row.sample_to_completion.maximum])
       for(let index=0;index<3;index++){

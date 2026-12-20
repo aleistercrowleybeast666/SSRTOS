@@ -189,7 +189,7 @@ footer{font-size:12px;padding:6px 0 30px}
           <button data-board="f407ve">F407</button><button data-board="g474rc">G474</button>
         </div>
       </div>
-      <p><span data-chip></span> · 16 MHz 内部时钟 · 2 kHz 节拍 · 每毫秒分成两个 500 µs 窗口。</p>
+      <p><span data-chip></span> · 标称 16 MHz 内部时钟 · 2 kHz 节拍 · 每毫秒分成两个 500 µs 窗口。</p>
       <div class="graphs">
         <div>
           <div class="head">
@@ -374,7 +374,7 @@ function updateBoard(key) {
   el('before').href=record('control_loop-baseline')
   el('after').href=record('control_loop-cycles')
   el('progress-link').href=record('control_loop-progress')
-  write('progress','两次读数相隔 '+f(row.progress.seconds)+' 秒，新增 '+f(row.progress.rounds)+' 轮。累计输出复算一致，耗时统计仍取最初 32 轮。')
+  write('progress','两次读数相隔 '+f(row.progress.seconds)+' 秒，新增 '+f(row.progress.rounds)+' 轮，平均约 '+(row.progress.rounds/row.progress.seconds).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+' 轮/秒。累计输出复算一致，耗时统计仍取最初 32 轮。')
   el('wake-link').href=record('latency-cycles')
   el('loaded-link').href=record('service_load-cycles')
   write('wake','256 轮内，睡眠到期唤醒最大 '+micros(row.wake)+'，直接通知到高优先级线程恢复最大 '+micros(row.notify)+'。未启用 MPU。')
