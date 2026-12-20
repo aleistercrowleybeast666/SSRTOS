@@ -45,6 +45,8 @@ def check_checks(sessions):
         require(batch["schema"] == 1 and batch["board_execution"] is False
                 and re.fullmatch("[0-9a-f]{40}", batch["git"])
                 and batch["runner"] == sha_file(RUNNER) and batch["checks"], "runner mismatch")
+        if "retry" in batch:
+            require(batch["retry"] == sha_file(ROOT / "scripts/recheck.py"), "rerun script changed")
         for row in batch["checks"]:
             command = row["command"]
             if row["group"] in RUNTIME:
@@ -187,6 +189,8 @@ def collect(directories, examples, log):
     require(raw.count(STARTER_END) == 1, "incomplete or concatenated starter output")
     bundle = {"STM32": replay.read(examples), "starters": starters}
     for d, batch in zip(directories, sessions, strict=True):
+        if "retry" in batch:
+            require(batch["retry"] == sha_file(ROOT / "scripts/recheck.py"), "rerun script changed")
         for row in batch["checks"]:
             if row is latest[row["command"]] and "result_sha256" in row:
                 key = Path(row["command"].split()[0]).stem

@@ -86,6 +86,10 @@ def compare(folder, segments, hardware, system):
 
 
 def replay(result, hz):
+    # Python numeric equality alone can mistake an integer for a Boolean.
+    if (result.get("physical_wcet_proven") is not False or result.get("frequency_measured") is not False
+            or result.get("physical_wcet_status", "UNKNOWN") != "UNKNOWN"):
+        raise ValueError("SSJ1 supplies neither a physical bound nor a measured clock")
     if len(result["rows_hex"]) != CAPACITY or len(result["header_hex"]) != 2 * HEAD.size:
         raise ValueError("incomplete archived SSJ1 capture")
     if any(len(line) != 2 * ROW.size for line in result["rows_hex"]):

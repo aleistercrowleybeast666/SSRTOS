@@ -31,13 +31,14 @@ def check_decode():
 
     expected = read()
     trace.replay(expected, 16_000_000)
+    # SSJ1 carries two Boolean measurements. The four-state label belongs to reporting.
+    assert expected["physical_wcet_proven"] is False and expected["frequency_measured"] is False
     for i, summary in enumerate(expected["grouped"]):
         assert summary["thread"] == i and summary["elapsed_cycles"]["count"] == 32
         assert summary["one_dispatch_same_tick"]["maximum"] == 560
         assert summary["first_elapsed"] == summary["later_elapsed"]["minimum"] == 560
         assert summary["completion_body"]["median_low"] == 50
         assert summary["syscall_bodies"]["maximum"] == 130 + i*10
-        assert expected["physical_wcet_status"] == "UNKNOWN" and not expected["frequency_measured"]
     checks = 0
     for i in range(8):
         saved = header[i]
@@ -53,6 +54,7 @@ def check_decode():
             row[pos] = saved
             checks += 1
     for bad in [dict(raw_sha256="0"*64), dict(physical_wcet_proven=True), dict(frequency_measured=True),
+                dict(physical_wcet_status="PASS"), dict(physical_wcet_proven=0), dict(frequency_measured=0),
                 dict(header_hex="00"), dict(rows_hex=expected["rows_hex"][:-1]),
                 dict(grouped=[]), dict(result="PARTIAL"), dict(count=63)]:
         rejects(lambda: trace.replay(expected | bad, 16_000_000))
