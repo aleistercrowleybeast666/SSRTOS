@@ -1,5 +1,6 @@
 """Run selected pin-free SSRTOS bench fixtures on one explicitly named CMSIS-DAP.
 
+Legacy single-archive flow. Prefer tests/acceptance/bench.py for new runs.
 Default is an offline plan. A programming run requires an existing build,
 a confirmed board and a selected probe. All hardware access goes through
 runner.py, including its image, protection-status and identity checks.
@@ -39,7 +40,8 @@ def require(ok, why):
 
 
 def tool(name):
-    return ROOT / "target/debug" / (name + (".exe" if os.name == "nt" else ""))
+    folder = "dist" if (ROOT / "manifest.json").is_file() else "target/debug"
+    return ROOT / folder / (name + (".exe" if os.name == "nt" else ""))
 
 
 def read_json(path):
@@ -102,12 +104,15 @@ def validate_options(args):
         swd.interface(args.probe or "")
 
 
-def invoke(command, name, role, serial):
+def invoke(command, name, role, serial, digest=None):
     # Raw logs are private, under target/. Never copy them to the public record.
     log = BENCH / f"{name}-{role}.log"
+    require(log.resolve() == log, "redirected bench log")
+    env = dict(os.environ, SSRTOS_SDK=str(ROOT), SSRTOS_CLI=str(tool("ss")))
+    if digest is not None:
+        env["SSRTOS_BENCH_ELF"] = digest
     try:
-        run = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=300,
-                             env={**os.environ, "SSRTOS_SDK": str(ROOT), "SSRTOS_CLI": str(tool("ss"))})
+        run = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=300, env=env)
     except subprocess.TimeoutExpired:
         raise ValueError(f"{name} {role} timed out, check board state before retry") from None
     log.write_bytes(run.stderr)
@@ -151,18 +156,77 @@ def validate_observation(case, board, data, digest):
                 all(0 < n < 0x80000000 for n in data["delta"].values()), "no reliable progress")
 
 
-def execute(args, case, project, digest):
-    name = project.name
-    action = ACTIONS.get(case, "observe")
+def settle(case):
+    # Allow the 1024-entry trace to fill at 500 Hz, or the observer to publish.
+    if workload(case) in service_probe.PLANS:
+        # Allow the first batch or the scripted fault and recovery to finish.
+        time.sleep(1.0 if case == "services" else 3.0)
+    if case in ("io_trace", "lock_trace", "adc_trace"):
+        time.sleep(12.0)  # Wait for the SSBT1 snapshot to be sealed.
+    if case == "quota":
+        time.sleep(6.0)  # Complete and freeze the first 512 dispatch intervals.
+    if case in ("lifecycle", "dma_recovery"):
+        time.sleep(2.25)  # At least 25 complete 40-tick frames at 500 Hz.
+    if case in ("access", "records"):
+        # 25 complete 60-tick windows at 500 Hz, including 20 after the fault.
+        time.sleep(3.25)
+    if case in ACTIONS:
+        time.sleep({"partition": 2.5, "service_load": 1.85, "control_loop": 1.5, "jobs": 3.25, "observer": 1.0, "latency": 1.0, "compact": 1.0}[case])
+
+
+def step(args, case, project, digest, action, call, *, scratch=None):
+    """Shared live operation. The caller owns the log directory and result policy."""
+    require(args.execute and args.confirm == prepare.BOARDS[args.board][0] + "@SWD-HSI",
+            "live operation needs explicit execution and matching board")
+    require(action in ("flash", ACTIONS.get(case, "observe")), "unexpected operation")
+    require(action != "flash" or not args.observe_only, "retry cannot program the board")
+    swd.interface(args.probe or "")
     flags = [str(project), "--adapter", "cmsis-dap", "--probe", args.probe,
              "--confirm", args.confirm, "--execute"]
+    if action == "inspect":
+        response = call([tool("ss"), "inspect", *flags, "--json"], action)
+        require(response["ok"], "ss inspect failed")
+        data = response["data"]
+        with tempfile.TemporaryDirectory(prefix="ss-inspect-", dir=scratch) as temp:
+            raw = Path(temp) / "ssd1.bin"
+            raw.write_bytes(bytes.fromhex(data["raw_hex"]))
+            check = call([tool("ss-verify"), project, "build", "--snapshot", raw], "snapshot")
+            require(check["offline"] and check["inspection"] == data["inspection"], "SSD1 replay failed")
+    else:
+        if action == "observe":
+            flags += ["--seconds", str(args.seconds)]
+            if args.halt_check:
+                flags.append("--halt-check")
+        data = call([sys.executable, "-I", "tests/hardware/runner.py", action, *flags], action)
+    require(data["elf"] == digest and data["board"] == args.confirm and data["probe"] == args.probe
+            and data["model"] == prepare.BOARDS[args.board][0], "fixture or probe changed")
+    return data
 
-    def run(role, extra=()):
-        data = invoke([sys.executable, "tests/hardware/runner.py", role, *flags, *extra],
-                      name, role, args.probe)
-        require(data["elf"] == digest and data["board"] == args.confirm
-                and data["probe"] == args.probe, "fixture or probe changed")
-        return data
+
+def archive_suffix(args, case):
+    if args.progress:
+        return "progress"
+    if args.baseline:
+        return "baseline"
+    if args.delta:
+        return "delta"
+    return "quiet" if case == "boot" else ACTIONS.get(case, "observe")
+
+
+def check_archives(args):
+    # A conflict in the last fixture must not program the first one either.
+    for case in args.cases:
+        record.destination(f"{args.board}-{case}", archive_suffix(args, case))
+
+
+def execute(args, case, project, digest):
+    name = project.name
+    suffix = archive_suffix(args, case)
+    record.destination(name, suffix)
+    record.check_capture(project, digest)
+
+    def call(command, role):
+        return invoke(command, name, role, args.probe, digest)
 
     def save(label, value):
         path = BENCH / f"{name}-{label}.json"
@@ -182,53 +246,19 @@ def execute(args, case, project, digest):
             validate_observation(case, args.board, initial, digest)
     else:
         print("PROGRAM", name, digest[:16], flush=True)
-        programmed = run("flash")
+        programmed = step(args, case, project, digest, "flash", call)
         require(programmed["verified"], "missing verification")
         save("flash", programmed)
-        # Allow the 1024-entry trace to fill at 500 Hz, or the observer to publish.
-        if workload(case) in service_probe.PLANS:
-            # Allow the first batch or the scripted fault and recovery to finish.
-            time.sleep(1.0 if case == "services" else 3.0)
-        if case == "quota":
-            time.sleep(6.0)  # Complete and freeze the first 512 dispatch intervals.
-        if case in ("lifecycle", "dma_recovery"):
-            time.sleep(2.25)  # At least 25 complete 40-tick frames at 500 Hz.
-        if case in ("access", "records"):
-            # 25 complete 60-tick windows at 500 Hz, including 20 after the fault.
-            time.sleep(3.25)
-        if case in ACTIONS:
-            time.sleep({"partition": 2.5, "service_load": 1.85, "control_loop": 1.5, "jobs": 3.25, "observer": 1.0, "latency": 1.0, "compact": 1.0}[case])
+        settle(case)
 
-    if action == "inspect":
-        response = invoke([tool("ss"), "inspect", *flags, "--json"], name, action, args.probe)
-        require(response["ok"], "ss inspect failed")
-        data = response["data"]
-        with tempfile.TemporaryDirectory(prefix="ss-inspect-") as temp:
-            raw = Path(temp) / "ssd1.bin"
-            raw.write_bytes(bytes.fromhex(data["raw_hex"]))
-            check = invoke([tool("ss-verify"), project, "build", "--snapshot", raw],
-                           name, "snapshot", args.probe)
-            require(check["offline"] and check["inspection"] == data["inspection"], "SSD1 replay failed")
-    elif action == "cycles":
-        data = run(action)
-    else:
-        extra = ["--seconds", str(args.seconds)]
-        if args.halt_check:
-            extra.append("--halt-check")
-        data = run(action, extra)
+    data = step(args, case, project, digest, ACTIONS.get(case, "observe"), call)
     validate_observation(case, args.board, data, digest)
     if case == "control_loop":
         require(data["dispatches_per_job"] == (2 if args.baseline else 1),
                 "expected two dispatches before port optimization and one after")
-    suffix = "quiet" if case == "boot" else action
-    if args.delta:
-        suffix = "delta"
-    if args.baseline:
-        suffix = "baseline"
     if args.progress:
         seconds, delta = control_loop.progress(initial, data)
         print("ADVANCE", name, delta, "rounds in", seconds, "host seconds", flush=True)
-        suffix = "progress"
     save(suffix, data)
     record.record(name, suffix)
     print("PASS", name, data.get("delta", data.get("count", data.get("generation"))), flush=True)
@@ -254,6 +284,8 @@ def main():
         require(args.cases in (["latency"], ["service_load"], ["control_loop"]), "baseline requires one comparative fixture")
         baseline = ROOT / "tests/hardware/results" / f"{args.board}-{args.cases[0]}-baseline.json"
         require(not args.execute or not baseline.exists(), "a baseline is already archived")
+    if args.execute:
+        check_archives(args)
     plans = {c: offline(args.board, c, args.delta) for c in args.cases}
     if args.delta:
         name = args.board + "-lifecycle"
@@ -263,6 +295,9 @@ def main():
         require(not args.execute or not (archive / f"{name}-delta.json").exists(),
                 "delta already archived")
     if args.execute:
+        require(BENCH.resolve() == BENCH, "redirected bench directory")
+        for project, digest in plans.values():
+            record.check_capture(project, digest)
         BENCH.mkdir(exist_ok=True, parents=True)
     for case, (project, digest) in plans.items():
         if not args.execute:

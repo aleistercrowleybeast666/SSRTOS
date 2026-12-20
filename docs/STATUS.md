@@ -774,3 +774,9 @@ c402715 的 service_load、partition、jobs 共 9 次重新烧录、读回与原
 以 afc7946 为对照，修订 CONFIGURATION、DRIVER_DEVELOPMENT、DRIVER_PACKAGES、INSPECTION、REALTIME 和 SAFETY_MANUAL。按两种运行模式区分制品检查、板级证据与产品接纳，列明四类 STM32 外设范围、应用驱动授权与撤销、受控清理、节拍采样和 TIM5 区间计费。
 
 本阶段仅做离线静态检查。六份文档的 147 个仓内链接均可定位，含 6 个标题锚点，另 5 个外部参考未联网核验。核对四份平台数据库、九组模板配置及说明中的时间算例。核对早期和 D9 两批共 6 份 SSD1 的原始字节、摘要、节拍、序号和可见故障。由 B5 原始记录复算每板 512 个区间，最大授权超额分别为 F407VE 2382、G474RC 2886、H743ZI 1886 个计数。未编译、未运行 Lean、未接板。上述统计沿用原修订和采样条件，不建立硬件时间上界。
+
+## R1 · 台架重复执行和失败保留
+
+新入口 [bench.py](../tests/acceptance/bench.py) 每次指定一块板、一个案例、探针和新编号，默认离线。实际执行在受检查的 `target/bench-runs` 目录隔离输出，重试只读取原烧录回执对应的镜像。历史单次归档入口在整批首次烧录前检查同名目标。用法、脱敏字段与边界见 [BENCH_RUNS.md](BENCH_RUNS.md)。
+
+在 afc7946 独立树上，`python tests/host/bench_runs.py` 通过 10 组，尚未加入的 SSBT1 三场景组合为 N/A。把同一增量放到 3717e18 的临时源码快照后 11 组全部通过，含三板九种合成轨迹组合。原 `tests/host/bench.py` 离线核对 99 份夹具和 145 份旧记录，`tests/host/interval_trace.py` 的 216 个反例通过。该快照重放 27 个检查点文件，仍保留 156 条成功与 8 条失败。未使用探针、烧录或启动真实台架进程，新增运行入口的实板结果仍为 UNKNOWN。

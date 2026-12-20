@@ -30,6 +30,13 @@ TARGETS = {"STM32F407VGT6": "stm32f4x", "STM32F103C8T6": "stm32f1x",
 TARGETS.update({name: device.target for name, device in swd.DEVICES.items()})
 ROOT = Path(__file__).resolve().parents[2]
 
+def check_planned_elf(digest):
+    """Optional per-subprocess pin for a prepared bench attempt, never a path."""
+    expected = os.environ.get("SSRTOS_BENCH_ELF")
+    if expected is not None and (not re.fullmatch("[0-9a-f]{64}", expected) or expected != digest):
+        raise SystemExit("SS720 firmware no longer matches the bench plan")
+
+
 def read_toml(path):
     with path.open("rb") as f:
         return tomllib.load(f)
@@ -223,6 +230,8 @@ def main():
     raw = (out / "firmware.elf").read_bytes()
     if evidence["simulation"] or hashlib.sha256(raw).hexdigest() != evidence["elf_sha256"]:
         raise SystemExit("SS720 firmware changed after verification")
+    if args.execute and args.action in ("flash", "observe", "inspect", "cycles"):
+        check_planned_elf(evidence["elf_sha256"])
     # Keep a private copy for OpenOCD so that a concurrent rebuild cannot
     # substitute a different image while a programming session is running.
     with tempfile.TemporaryDirectory(prefix="ss-bench-") as tmp:
