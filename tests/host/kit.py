@@ -46,7 +46,7 @@ def check():
         release.write_archive(archive, revision, files)
         before = archive.read_bytes()
         record = release.verify(archive, unpack=path/"解压 SDK")
-        assert record["git"] == revision and not record["verified_protected"]
+        assert record["git"] == revision and record["modes"] == ["Standard","Protected"]
         for name, data in files.items():
             assert (path/"解压 SDK"/name).read_bytes() == data
         reject(lambda: release.verify(archive, expected="0"*64))

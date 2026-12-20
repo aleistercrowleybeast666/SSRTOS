@@ -12,13 +12,12 @@ from thumb import VERIFIER
 
 
 def run_case(project, dev=False):
-    flags = ["--protected-dev"] if dev else []
-    response = run("test", project, *flags)
+    response = run("test", project)
     assert "RESULT 0 FAULTS " in response["simulation"], response
-    report = run("verify", project, "--simulation", *flags)
-    assert report["image"] == "IMAGE_CONSISTENT" and not report["verified_protected"]
+    report = run("verify", project, "--simulation")
+    assert report["image"] == "IMAGE_CONSISTENT" and report["verification"]["status"] == "PASS"
     if dev:
-        assert report["lean_theorems"] > 0 and response["status"] == "PROTECTED_DEV_UNVERIFIED"
+        assert report["lean_theorems"] > 0 and response["status"] == "PROTECTED"
     return json.loads((project / ".ss/simulation/image.json").read_bytes())
 
 
@@ -57,7 +56,7 @@ def validation(project):
     assert proof["facts"]["BlockSlots"] == 2 and proof["facts"]["WaitMembers"] == 2
     assert proof["facts"]["PrivateBlocks"] == 1 and proof["facts"]["PartitionCapacity"] == 1
     deps = proof["transitive_axioms"]
-    assert not proof["user_stack_usage_proven"] and len(proof["mpu_stacks"]) == 2
+    assert proof["user_stack_usage_status"] == "UNKNOWN" and len(proof["mpu_stacks"]) == 2
     for i, row in enumerate(proof["mpu_stacks"]):
         assert row["app"] == 0 and row["thread"] == i and row["fp"]
         assert row["guard_bytes"] == 32 and row["max_context_bytes"] == 208
@@ -67,7 +66,7 @@ def validation(project):
     for lemma in ("leaseOldTokenNeverReturns", "leaseWordCarry", "leaseReceiveSafe",
                   "leaseRevokeSafe", "waitMaskBit", "frameReadExact"):
         assert "SS." + lemma in deps
-    assert not proof["implementation_refinement_proven"] and not proof["hardware_time_proven"]
+    assert proof["implementation_refinement_status"] == "UNKNOWN" and proof["hardware_time_status"] == "UNKNOWN"
     print("PASS",proof["theorems"],"audited ownership, transfer and project theorems",flush=True)
     elf = out / "firmware.elf"
     saved = {p: p.read_bytes() for p in (out / ("firmware." + e) for e in ("elf","bin","hex"))}

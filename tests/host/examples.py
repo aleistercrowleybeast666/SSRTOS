@@ -36,29 +36,26 @@ def check(home, name):
                 error="SS329")
             assert run("editor", project) == state
     protected = system["mode"] == "Protected"
-    flags = ["--protected-dev"] if protected else []
-    if protected:
-        run("build", project, error="SS403")
     for command in ["build", "test"]:
         sim = command == "test"
-        result = run(command, project, *flags)
+        result = run(command, project)
         assert result["image"] == "IMAGE_CONSISTENT"
         if sim:
             assert f"RESULT 0 FAULTS {count}" in result["simulation"]
-        target = project / ".ss" / ("simulation" if sim else "protected-dev" if protected else "build")
+        target = project / ".ss" / ("simulation" if sim else "build")
         symbols = subprocess.check_output(["arm-none-eabi-nm", target / "firmware.elf"])
         assert (b"ss_arch_simulation_end" in symbols) == sim
         assert (b"ss_arch_test_finish" in symbols) == sim
         if protected:
-            assert result["status"] == "PROTECTED_DEV_UNVERIFIED"
+            assert result["status"] == "PROTECTED"
             assert result["lean_theorems"] > 0
             for app in range(len(system["apps"])):
                 app_elf = target / f"app_{app}" / "app.elf"
                 symbols = subprocess.check_output(["arm-none-eabi-nm", app_elf])
                 assert (b"ss_arch_simulation_end" in symbols) == sim
                 assert (b"Stack_Descend" in symbols) == (sim and system["apps"][app]["name"] == "stack")
-        checked = run("verify", project, *flags, *(["--simulation"] if sim else []))
-        assert not checked["verified_protected"] and not checked["hardware_verified"]
+        checked = run("verify", project, *(["--simulation"] if sim else []))
+        assert checked["verification"]["status"] == "PASS" and checked["verification"]["scope"] == "artifact"
         assert checked["bin_sha256"] == json.loads((target / "image.json").read_bytes())["bin_sha256"]
         print(f"PASS {name} {command} {result['flash_programmed']} B flash, "
               f"{result['ram_reserved']} B RAM, {count if sim else '-'} exceptions", flush=True)

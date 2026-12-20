@@ -29,7 +29,7 @@ const POLICY: &str = include_str!("../../profiles/protected-v1.toml");
 /// This selection is independent of the command generator in build.rs.
 /// Both queries and every GCC invocation must select this exact multilib.
 fn protected_abi(chip: &ss_config::chip::Chip) -> Fallible<[&'static str; 4]> {
-    if !chip.protected_dev || chip.target != "thumbv7em-none-eabihf" {
+    if !chip.protected || chip.target != "thumbv7em-none-eabihf" {
         return Err("SS442 unsupported Protected chip or Rust ABI".into());
     }
     let (cpu, fpu) = match (chip.cpu, chip.fpu) {
@@ -251,7 +251,7 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
         }
         libraries.insert(
             name,
-            json!({"file":text(&file),"sha256":actual,"source_flags_attested":false}),
+            json!({"file":text(&file),"sha256":actual,"source_flags":"UNKNOWN"}),
         );
     }
     Ok(
@@ -259,8 +259,7 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
         "cpu":chip.cpu,"gcc_abi":abi,"direct_rustc":true,"project_cargo_configs":configs,"environment_keys":overrides,
         "runtime_libraries":libraries,"third_party_firmware_extensions":false,
         "link_policy":"explicit script, no relaxation, section GC and no build id",
-        "production_blockers":["runtime library build flags not independently attested","unproved code generation, assembly and hardware assumptions","no certified WCET, IRQ or shared-resource limits"],
-        "verified_protected":false}),
+        "runtime_library_identity":"pinned digests"}),
     )
 }
 

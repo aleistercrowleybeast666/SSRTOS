@@ -98,7 +98,7 @@ def write_archive(path, revision, files):
             "missing or conflicting kit file: " + str(sorted(REQUIRED - files.keys())))
     hashes = {name: dict(sha256=digest(data), bytes=len(data)) for name, data in sorted(files.items())}
     info = dict(schema=1, version=VERSION, git=revision, host="windows-x64",
-                role="engineering", verified_protected=False, files=hashes)
+                role="engineering", modes=["Standard","Protected"], files=hashes)
     body = (json.dumps(info, indent=2, ensure_ascii=False) + "\n").encode()
     write_zip(path, BASENAME, {**files, MANIFEST: body})
 
@@ -141,7 +141,7 @@ def verify(path, *, expected=None, unpack=None):
         require(info["schema"] == 1 and info["version"] == VERSION
                 and re.fullmatch(r"[0-9a-f]{40}", info["git"])
                 and info["host"] == "windows-x64" and info["role"] == "engineering"
-                and info["verified_protected"] is False, "incorrect manifest identity")
+                and info["modes"] == ["Standard","Protected"], "incorrect manifest identity")
         require(entries.keys() == info["files"].keys() and REQUIRED <= entries.keys(), "incomplete kit")
         for name, entry in entries.items():
             content = kit.read(entry)

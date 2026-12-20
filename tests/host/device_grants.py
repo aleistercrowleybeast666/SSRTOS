@@ -165,7 +165,7 @@ def linked(path):
     assert result["image"] == verify["image"] == "IMAGE_CONSISTENT"
     assert model["facts"]["Endpoints"] >= 1 and model["facts"]["Grants"] >= 1
     assert "SS.cfgEndpoints0" in model["transitive_axioms"]
-    assert not verify["hardware_verified"] and not verify["verified_protected"]
+    assert verify["verification"]["status"] == "PASS" and verify["verification"]["scope"] == "artifact"
     print(f'PASS {path.name} post-link review, {model["facts"]["Endpoints"]} endpoint predicates', flush=True)
     if path.name != "f4070":
         return

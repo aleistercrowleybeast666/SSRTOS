@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use ss_config::Mode;
 use std::{collections::BTreeMap, fs, path::Path};
-const SCHEMA: u32 = 1;
+const SCHEMA: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
 pub(super) struct Manifest {
@@ -197,7 +197,7 @@ fn contracts(p: &Project) -> Value {
             "budget":a.budget_ticks,"replenishment":a.replenish_ticks,
             "gross_window_ticks_per_frame":supply,"supervises":a.supervises,"shell_control":a.shell_control,
             "ipc":a.ipc,"private_dynamic":a.dynamic,"libraries":a.libraries,
-            "contract_complete":false}));
+            "project_validation":"UNKNOWN"}));
     }
     json!(result)
 }
@@ -214,9 +214,20 @@ fn markdown(report: &Value) -> String {
         if report["simulation"] == true {
             "仿真专用"
         } else {
-            "未验证实板"
+            "目标固件"
         }
     );
+    md += "## 按范围检查\n\n|范围|项目|结果|判据|\n|---|---|---|---|\n";
+    for row in report["verification"]["checks"].as_array().unwrap() {
+        md += &format!(
+            "|{}|{}|{}|{}|\n",
+            row["scope"].as_str().unwrap(),
+            row["id"].as_str().unwrap(),
+            row["status"].as_str().unwrap(),
+            row["detail"].as_str().unwrap()
+        );
+    }
+    md += "\n本次结论仅汇总构建制品。实板观测和用户项目的时限另列。\n\n";
     md+=&format!("|资源|字节|\n|---|---:|\n|Flash 编程内容|{}|\n|BIN（包含填充）|{}|\n|RAM 装载与预留|{}|\n|异常栈|{}|\n|应用线程栈合计|{}|\n|运行时结构体|{}|\n|其中系统服务|{}|\n\n",flash["programmed_bytes"],flash["raw_bin_bytes"],ram["loaded_or_reserved"],ram["msp"],ram["thread_stacks"],ram["compiler_layout"]["runtime"],ram["compiler_layout"]["services"]);
     if let Some(load) = flash["elf_load_bytes"].as_u64() {
         md = md.replace("Flash 编程内容", "Flash 有效内容（HEX）");
@@ -376,7 +387,7 @@ fn markdown(report: &Value) -> String {
             md += &format!("调度器共预留 {slots} 个线程槽。在轮转后的就绪链表无重复、位图一致且资格掩码正确的条件下，一次选择至多进入 {slots} 个非空优先级队列，检查 {slots} 个就绪线程。SS.cfgReadyCost 只给出条件费用公式，未测量周期或证明最坏执行时间。\n\n");
         }
     }
-    md+="真实硬件时间、实际栈峰值、编译器和实现精化尚未证明。没有正式 Protected 结论或第三方认证。报告字段含义见 SDK 的 docs/VERIFICATION.md。\n";
+    md+="真实硬件时间、实际栈峰值、编译器和实现精化尚未证明。Protected 指运行机制，集成验证和第三方认证独立进行。报告字段含义见 SDK 的 docs/VERIFICATION.md。\n";
     md
 }
 
@@ -460,10 +471,19 @@ pub(super) fn complete(
     };
     let schedule = read_schedule(&b.p, out, b.sim)?;
     let inspection = read_inspection(&b.p, out, b.sim)?;
+    summary["verification"] = crate::verdict::Evidence {
+        image: &image,
+        tools: &toolchain,
+        proof: &proof,
+        impact: &changes,
+        simulation: b.sim,
+        simulation_log: test,
+    }
+    .require(&b.p)?;
     let report = json!({"inspection":inspection,"schedule_capture":schedule,"project":b.p.system.name,"mcu":b.p.hardware.mcu,"mode":b.p.system.mode,"status":summary["status"],
         "image":image,"timing":analysis::timing(&b.p),"toolchain":toolchain,"lean":proof,
         "contracts":contracts(&b.p),"impact":changes,"simulation":b.sim,"simulation_log":test,
-        "hardware_verified":false,"verified_protected":false,"services":b.p.system.services,
+        "verification":summary["verification"],"services":b.p.system.services,
         "windows":b.p.system.windows,"connections":b.p.system.connections,"topics":b.p.system.topics,
         "devices":b.p.hardware.devices,"firmware":"firmware.elf","commands":"commands.json"});
     write_json(&out.join("report.json"), &report)?;
@@ -481,30 +501,14 @@ pub(super) fn complete(
     Ok(())
 }
 
-pub(super) fn query(
-    root: &Path,
-    dir: &Path,
-    action: &str,
-    sim: bool,
-    dev: bool,
-) -> Fallible<Value> {
+pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallible<Value> {
     let dir = dir.canonicalize()?;
     let _lock = output::inspect(&dir)?;
     let project = Project::read(&dir)?;
     let protected = project.system.mode == Mode::Protected;
-    if action == "verify" && protected && !dev {
-        return Err("SS403 official Protected verification unavailable. Use --protected-dev to verify a test image.".into());
-    }
-    if dev && !protected {
-        return Err("SS406 --protected-dev requires mode Protected".into());
-    }
-    let out = dir.join(".ss").join(if sim {
-        "simulation"
-    } else if protected {
-        "protected-dev"
-    } else {
-        "build"
-    });
+    let out = dir
+        .join(".ss")
+        .join(if sim { "simulation" } else { "build" });
     let prior = baseline(&out);
     let mut current = inputs::capture(root, &dir, sim)?;
     if let Ok(old) = &prior {
@@ -575,9 +579,45 @@ pub(super) fn query(
     } else {
         None
     };
+    let replay_proof = if theorems.is_some() {
+        read_json(&out.join("proof.json"))?
+    } else {
+        Value::Null
+    };
+    let changes = read_json(&out.join("impact.json"))?;
+    let verification = crate::verdict::Evidence {
+        image: &image,
+        tools: &tools,
+        proof: &replay_proof,
+        impact: &changes,
+        simulation: sim,
+        simulation_log: primary["simulation_log"].as_str(),
+    }
+    .require(&project)?;
+    let status = if protected {
+        "PROTECTED"
+    } else if project.chip()?.bare() {
+        "STANDARD_EXPERIMENTAL"
+    } else {
+        "STANDARD"
+    };
+    if primary["verification"] != verification
+        || primary["status"] != status
+        || primary["mode"] != json!(project.system.mode)
+        || primary["simulation"] != sim
+        || primary["image"] != image
+        || primary["impact"] != changes
+        || primary["lean"] != replay_proof
+        || primary["toolchain"] != tools
+        || primary["timing"] != analysis::timing(&project)
+        || primary["contracts"] != contracts(&project)
+        || old.project.system.mode != project.system.mode
+    {
+        return Err("SS456 recorded assessment differs from checked inputs".into());
+    }
     Ok(
-        json!({"project":project.system.name,"status":if protected{"PROTECTED_DEV_UNVERIFIED"}else if project.chip()?.bare(){"STANDARD_EXPERIMENTAL"}else{"STANDARD"},
+        json!({"project":project.system.name,"mode":project.system.mode,"status":status,"verification":verification,
         "image":image["outcome"],"image_sha256":ss_verify::hash(&image_report),"bin_sha256":image["bin_sha256"],"elf_sha256":image["elf_sha256"],"files_checked":old.files.len(),"lean_theorems":theorems,
-        "simulation":sim,"verified_protected":false,"hardware_verified":false}),
+        "simulation":sim}),
     )
 }

@@ -349,7 +349,7 @@ pub(super) fn generate(root: &Path, p: &Project) -> Fallible<Matrix> {
         rows.push(
             json!({"index":index,"cpu":t.cpu,"profile":t.profile,"status":"conditional",
             "architecture":arch,"latency":clock.report,"interference":inter,
-            "firmware_port_checked":false,"hardware_time_proven":false}),
+            "firmware_port_status":"N/A","hardware_time_status":"UNKNOWN"}),
         );
     }
     Ok(Matrix {

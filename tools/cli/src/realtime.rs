@@ -233,8 +233,8 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         "lean":version.trim(),"flags":flags,"log_sha256":ss_verify::hash(log.as_bytes()),"theorems":deps.len(),"transitive_axioms":deps,
         "deadline_certificates":cert.deadlines, "minimum_certificates":cert.minima,
         "gross_shortfall_witnesses":cert.shortfalls,
-        "timing":timing,"verified_protected":false, "implementation_proven":false,
-        "hardware_time_proven":false,
+        "timing":timing,"implementation_status":"UNKNOWN",
+        "hardware_time_status":"UNKNOWN",
         "inputs":{"hardware.toml":ss_verify::hash(hw.as_bytes()),"system.toml":ss_verify::hash(sys.as_bytes()),
           "clock_model":ss_verify::hash(clock_model.as_bytes()), "model":ss_verify::hash(model.as_bytes()),"Realtime.lean":ss_verify::hash(source.as_bytes())}
     });

@@ -10,15 +10,14 @@ from flash_layout import check_flash
 def check(example, simulation):
     project = ROOT / "examples" / example["id"]
     dev = example["mode"] == "Protected"
-    arguments = ["--protected-dev"] if dev else []
     status = "test" if simulation else "build"
-    output = "simulation" if simulation else "protected-dev" if dev else "build"
-    result = run(status, project, *arguments)
+    output = "simulation" if simulation else "build"
+    result = run(status, project)
     assert result["image"] == "IMAGE_CONSISTENT"
     if dev:
-        assert result["status"] == "PROTECTED_DEV_UNVERIFIED" and result["lean_theorems"] > 0
-    checked = run("verify", project, *arguments, *(["--simulation"] if simulation else []))
-    assert not checked["verified_protected"] and not checked["hardware_verified"]
+        assert result["status"] == "PROTECTED" and result["lean_theorems"] > 0
+    checked = run("verify", project, *(["--simulation"] if simulation else []))
+    assert checked["verification"]["status"] == "PASS" and checked["verification"]["scope"] == "artifact"
     info = json.loads((project / ".ss" / output / "image.json").read_bytes())
     check_flash(project / ".ss" / output, info["flash"])
     assert checked["bin_sha256"] == info["bin_sha256"] and checked["elf_sha256"] == info["elf_sha256"]
@@ -33,7 +32,7 @@ def check(example, simulation):
                 status=result["status"], consistency=result["image"],
                 flash_programmed=result["flash_programmed"], ram_reserved=result["ram_reserved"],
                 theorems=checked["lean_theorems"], elf_sha256=checked["elf_sha256"],
-                bin_sha256=checked["bin_sha256"], hardware_verified=False)
+                bin_sha256=checked["bin_sha256"], artifact=checked["verification"]["status"])
 
 
 def main():

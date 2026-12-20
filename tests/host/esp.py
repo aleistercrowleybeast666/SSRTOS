@@ -121,7 +121,7 @@ def xtensa_runtime(p, out):
 def check(directory, chip):
     p = directory / chip
     inspect = run("port", "new", p, "--mcu", chip, "--level", "arch")["inspection"]
-    assert inspect["configuration_valid"] and not inspect["hardware_verified"]
+    assert inspect["configuration_valid"] and inspect["hardware_status"] == "UNKNOWN"
     assert "platform/esp32" in inspect["candidates"]
     arch = "arch/xtensa" if chip == "ESP32S3" else "arch/riscv"
     assert arch in inspect["candidates"] and "arch/common" in inspect["candidates"]
@@ -141,8 +141,8 @@ def check(directory, chip):
     run("build", p)
     real = run("verify", p)
     info = run("report", p)
-    assert real["status"] == "STANDARD_EXPERIMENTAL" and not real["hardware_verified"]
-    assert not real["verified_protected"] and not info["simulation"]
+    assert real["status"] == "STANDARD_EXPERIMENTAL" and real["verification"]["status"] == "PASS"
+    assert real["verification"]["status"] == "PASS" and not info["simulation"]
     image = info["image"]
     assert image["flash"]["rom_boot_image"] and image["flash"]["base"] == 0
     assert image["ram"]["iram_loaded"] > 256 and image["ram"]["dram_capacity"] > 16384

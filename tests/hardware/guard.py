@@ -1,4 +1,4 @@
-"""Independent checks for pin-free, protected-dev M4/M7 fixtures."""
+"""Independent checks for pin-free, Protected M4/M7 fixtures."""
 import swd
 
 CASES = {"bench_memory": (1, 4), "bench_device": (2, 1),
@@ -45,8 +45,8 @@ def validate_layout(image, case, model):
     if model not in BOARDS or case not in CASES:
         raise ValueError("unknown guard fixture")
     base, size, peer, stack, _, cpu = BOARDS[model]
-    if image["simulation"] or image["verified_protected"]:
-        raise ValueError("dedicated protected-dev bench image required")
+    if image["simulation"] or image.get("mode") != "Protected":
+        raise ValueError("dedicated Protected bench image required")
     if image["flash"]["base"] != 0x08000000 or image["flash"]["capacity"] != 131072:
         raise ValueError("unexpected bench Flash plan")
     if (image["ram"]["base"] != base or image["ram"]["capacity"] != size or
@@ -220,7 +220,7 @@ def observe_partition(serial, model, out, folder, image, ranges, case, seconds, 
                 delta=delta, result="PASS", frequency_measured=False, events=verify_events(case, raw, image, model),
                 monitored=("pause, resume, fault, start, restart, stop and generation-4 pulses" if lifecycle
                            else "independent Queue and State delivery after candidate stop"),
-                status="PROTECTED_DEV_UNVERIFIED", verified_protected=False)
+                status="PROTECTED", mode="Protected")
 
 
 def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check):
@@ -255,7 +255,7 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
     return dict(info, test=case, status_address=hex(address), interval_s=seconds, snapshots=snapshots,
                 delta=delta, result="PASS", frequency_measured=False, events=faults,
                 monitored="supervisor periods" if scenario == 4 else "heartbeat sequence and generation",
-                status="PROTECTED_DEV_UNVERIFIED", verified_protected=False)
+                status="PROTECTED", mode="Protected")
 
 
 def replay(program, result, system):
@@ -266,11 +266,18 @@ def replay(program, result, system):
     """
     case = result["test"]
     model = result["model"]
-    if (case != system["name"] or result["systick_load"] != BOARDS[model][4]
+    # Legacy labels are accepted only for replay of the old public records.
+    if program.get("status") == "PROTECTED_DEV_UNVERIFIED":
+        valid = (result.get("status") == program["status"] and program.get("verified_protected") is False
+                 and result.get("verified_protected") is False and "artifact" not in program)
+    else:
+        valid = (program.get("mode") == result.get("mode") == "Protected"
+                 and program.get("status") == result.get("status") == "PROTECTED"
+                 and program.get("artifact") == "PASS" and bool(program.get("lean_theorems")))
+    if (not valid or case != system["name"] or result["systick_load"] != BOARDS[model][4]
             or result["cfsr"] != 0 or result["vtor"] != "0x8000000"
             or not result["matched_elf"] or result["elf"] != program["elf"]
-            or result["frequency_measured"] or result["verified_protected"]
-            or result["status"] != "PROTECTED_DEV_UNVERIFIED"):
+            or result["frequency_measured"]):
         raise ValueError("inconsistent guard record")
     scenario, count = CASES[case]
     events = result["events"]

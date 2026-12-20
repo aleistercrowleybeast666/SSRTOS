@@ -16,7 +16,7 @@ import prepare
 from editor import run as cli
 
 BOARDS = ("f407ve", "g474rc", "h743zi", "f103c8")
-WORK = LOCAL / "targets"
+WORK = LOCAL / "current"
 PIN = tomllib.loads((ROOT / "tools/profiles/protected-v1.toml").read_text(encoding="utf-8"))
 
 
@@ -49,23 +49,20 @@ def setup(board, sim, build):
 def artifact(board, sim, build):
     project = setup(board, sim, build)
     protected = board != "f103c8"
-    flags = ["--protected-dev"] if protected else []
     if build:
-        if protected:
-            cli("build", project, error="SS403")
-        elif not sim:
+        if not protected and not sim:
             profile = cli("port", "check", project)["profile"]
-            require(not profile["mpu"] and not profile["protected_dev"], "unexpected F103 profile")
-        cli("test" if sim else "build", project, *flags)
-    verified = cli("verify", project, *flags, *(["--simulation"] if sim else []))
-    folder = project / ".ss" / ("simulation" if sim else "protected-dev" if protected else "build")
+            require(not profile["mpu"] and not profile["protected"], "unexpected F103 profile")
+        cli("test" if sim else "build", project)
+    verified = cli("verify", project, *(["--simulation"] if sim else []))
+    folder = project / ".ss" / ("simulation" if sim else "build")
     image = read(folder / "image.json")
     manifest = read(folder / "evidence.json")
     report = read(folder / "report.json")
     tools = read(folder / "toolchain.json")
     commands = read(folder / "commands.json")
     require(verified["image"] == image["outcome"] == "IMAGE_CONSISTENT"
-            and not verified["hardware_verified"] and not verified["verified_protected"]
+            and verified["verification"]["status"] == "PASS" and verified["mode"] == image["mode"]
             and image["simulation"] == sim and image["cpu"] == ("cortex-m3" if not protected else
                 "cortex-m7" if board == "h743zi" else "cortex-m4"), "mode or CPU mismatch")
     for ext in ("elf", "bin"):
@@ -80,8 +77,8 @@ def artifact(board, sim, build):
         libs = tools["runtime_libraries"]
         for key in ("core", "compiler_builtins"):
             require(libs[key]["sha256"] == PIN["libraries"][key], "unexpected runtime")
-        require(not any(report["lean"][flag] for flag in ("binary_semantics_proven",
-                "hardware_time_proven", "implementation_refinement_proven", "schedulability_proven")),
+        require(all(report["lean"][flag] == "UNKNOWN" for flag in ("binary_semantics_status",
+                "hardware_time_status", "implementation_refinement_status", "schedulability_status")),
                 "excess proof claim")
     if sim:
         require(f"RESULT 0 FAULTS {int(protected)}" in report["simulation_log"], "unexpected CPU result")
@@ -94,7 +91,7 @@ def artifact(board, sim, build):
         "compiler_invocations": dict(Counter(c[0] for c in commands)),
         "toolchain": manifest["toolchain"], "commands": manifest["command_digest"],
         "proof_sha256": manifest["files"].get("proof.json"),
-        "model_theorems": verified["lean_theorems"], "officially_verified": False,
+        "model_theorems": verified["lean_theorems"], "verification": verified["verification"]["scopes"],
         "flash_programmed": image["flash"]["programmed_bytes"], "ram_loaded_reserved": image["ram"]["loaded_or_reserved"],
         "cpu_test_terminal": report["simulation_log"].strip().splitlines()[-1] if sim else None,
     }
@@ -124,8 +121,8 @@ def main(options):
     require(1 <= options.jobs <= 3, "choose one to three local compiler jobs")
     with ThreadPoolExecutor(max_workers=options.jobs) as pool:
         rows = dict(pool.map(lambda b: audit(b, options.build), BOARDS))
-    save("targets.json", {
-        "fixtures": rows, "automatic_credit": False, "protected_release": False,
+    save("current/targets.json", {
+        "fixtures": rows, "automatic_credit": False, "scope": "artifact",
         "inputs": fingerprints(["tests/assurance/targets.py", "tests/hardware/prepare.py",
                                 "tests/host/guard_profiles.py", "tools/profiles/protected-v1.toml",
                                 *[v[0]["hardware_record"] for v in rows.values() if "hardware_record" in v[0]]]),

@@ -86,7 +86,6 @@ def main():
     parser.add_argument("project", type=Path)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--halt-check", action="store_true", help="pause CPU to verify sleeping Flash before live sampling")
-    parser.add_argument("--protected-dev", action="store_true")
     parser.add_argument("--send", help="one ASCII Shell command after serial open")
     parser.add_argument("--confirm", help="exact MCU@board under test")
     parser.add_argument("--adapter", choices=["stlink", "cmsis-dap"], default="stlink")
@@ -103,8 +102,6 @@ def main():
         raise SystemExit("SS710 simulation fixtures cannot be used on hardware")
     hw = read_toml(path / "hardware.toml")
     system = read_toml(path / "system.toml")
-    if args.execute and system["mode"] == "Protected" and not args.protected_dev:
-        raise SystemExit("SS722 Protected development operation needs --protected-dev")
     model = hw["mcu"]
     target = TARGETS.get(model)
     if not target:
@@ -147,7 +144,7 @@ def main():
             plan.update(swd.identify(serial, model))
         print(json.dumps(plan))
         return
-    out = path / ".ss" / ("protected-dev" if system["mode"] == "Protected" else "build")
+    out = path / ".ss" / "build"
     cmd = ["openocd", "-c", "bindto 127.0.0.1", "-c", "tcl port disabled",
            "-c", "telnet port disabled", "-f", "interface/stlink.cfg",
            "-c", "adapter serial " + (args.probe or "<serial>"), "-f", "target/" + target + ".cfg",
@@ -206,16 +203,21 @@ def main():
     if not cli:
         raise SystemExit("SS718 build or install the SSRTOS verifier first")
     verify = [cli, "verify", str(path), "--json"]
-    if system["mode"] == "Protected":
-        verify.append("--protected-dev")
     checked = subprocess.run(verify, capture_output=True, env=dict(os.environ, SSRTOS_SDK=str(ROOT)))
     if checked.returncode:
         raise SystemExit("SS719 build is stale, modified or unverified")
     evidence = json.loads(checked.stdout)["data"]
+    decision = evidence.get("verification", {})
+    if (evidence.get("mode") != system["mode"] or decision.get("scope") != "artifact"
+            or decision.get("status") != "PASS" or decision != report.get("verification")
+            or evidence.get("status") != report.get("status")):
+        raise SystemExit("SS719 mode or artifact assessment did not match the checked report")
     image_file = (out / "image.json").read_bytes()
     if hashlib.sha256(image_file).hexdigest() != evidence["image_sha256"]:
         raise SystemExit("SS720 image report changed after verification")
     image = json.loads(image_file)
+    if image.get("mode") != system["mode"]:
+        raise SystemExit("SS720 decoded mode does not match the project")
     if guard_case:
         guard.validate_layout(image, system["name"], model)
     raw = (out / "firmware.elf").read_bytes()
@@ -253,7 +255,8 @@ def main():
                 print(log, file=sys.stderr)
                 print(json.dumps(dict(board=expected, probe=serial, model=model, **held,
                                       elf=evidence["elf_sha256"], verified=True, status=evidence["status"],
-                                      lean_theorems=evidence["lean_theorems"], verified_protected=False,
+                                      lean_theorems=evidence["lean_theorems"], artifact=decision["status"],
+                                      mode=system["mode"], config=image.get("configuration_sha256"),
                                       segments=[(hex(a), len(b)) for a, b in ranges],
                                       observed_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))))
                 return

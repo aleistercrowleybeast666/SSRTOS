@@ -14,7 +14,7 @@ def check(directory):
     p = directory / "two_harts"
     inspect = run("port","new",p,"--mcu","QEMU_RV32_VIRT","--level","arch")["inspection"]
     assert inspect["configuration_valid"] and "arch/riscv" in inspect["candidates"]
-    assert "arch/arm" not in inspect["candidates"] and not inspect["hardware_verified"]
+    assert "arch/arm" not in inspect["candidates"] and inspect["hardware_status"] == "UNKNOWN"
     original = (p/"system.toml").read_text()
     hw = (p/"hardware.toml").read_text()
     def invalid(file, raw, before, after, expected):
@@ -42,7 +42,7 @@ def check(directory):
     assert "RV32 virt" in run("port","test",p)["simulation"]["simulation"]
     out=p/".ss/simulation"
     report=run("report",p,"--simulation")
-    assert report["status"]=="STANDARD_EXPERIMENTAL" and not report["hardware_verified"]
+    assert report["status"]=="STANDARD_EXPERIMENTAL" and report["verification"]["status"] == "PASS"
     assert report["image"]["ram"]["msp"]==32768 and report["image"]["cores"]==2
     assert report["image"]["ram"]["thread_stacks"]==6144
     verify=run("verify",p,"--simulation")

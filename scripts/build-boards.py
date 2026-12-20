@@ -74,7 +74,7 @@ def build(project, model, case):
         image = json.loads((folder / "image.json").read_bytes())
         require(image == independent and image["outcome"] == checked["image"] == "IMAGE_CONSISTENT"
                 and checked["status"] == result["status"] == "STANDARD"
-                and not checked["hardware_verified"] and not image["verified_protected"]
+                and checked["verification"]["status"] == "PASS" and image["mode"] == "Standard"
                 and checked["simulation"] == image["simulation"] == sim
                 and all(image[k] == checked[k] for k in ("bin_sha256", "elf_sha256")),
                 f"{model} {case} {action} verification failed")

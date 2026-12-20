@@ -129,18 +129,19 @@ def main():
     run("python", "tests/host/communication_targets.py", "--example", "blocks")
     run("python", "tests/performance/size_matrix.py")
     run("python", "tests/host/image_check.py")
+    run("python", "tests/host/scopes.py")
     run("python", "tests/host/incremental.py")
     for fixture in ("f407", "ipc", "dynamic", "components", "memory", "tickless", "driver", "rust_driver", "udp"):
         run(cli, "test", f"tests/simulation/{fixture}")
     dev = ROOT / "tests/simulation/protected"
     rejected = subprocess.run([cli, "build", dev, "--json"], capture_output=True, text=True)
-    if rejected.returncode != 4 or "SS403" not in rejected.stdout:
-        raise RuntimeError("Protected release must fail closed")
-    run(cli, "test", dev, "--protected-dev")
-    run(cli, "test", "tests/simulation/timing", "--protected-dev")
-    run(cli, "test", "tests/simulation/shell", "--protected-dev")
-    if b"PROTECTED_DEV_UNVERIFIED" not in (dev / ".ss/simulation/firmware.bin").read_bytes():
-        raise RuntimeError("unverified binary lacks development marker")
+    if rejected.returncode == 0 or "SS509" not in rejected.stdout:
+        raise RuntimeError("Simulation fixture must not be deployed")
+    run(cli, "test", dev)
+    run(cli, "test", "tests/simulation/timing")
+    run(cli, "test", "tests/simulation/shell")
+    if b"PROTECTED\0" not in (dev / ".ss/simulation/firmware.bin").read_bytes():
+        raise RuntimeError("missing protected MPU marker")
     image = ROOT / "examples/minimal/.ss/build/firmware.elf"
     symbols = run("arm-none-eabi-nm", image, capture_output=True, text=True).stdout
     for name in ("ss_driver_sd_read_try", "ss_table_EVENT_LINKS", "ss_table_POOL_BASE", "ss_comm_pool_acquire_try", "ss_comm_pool_send_try",

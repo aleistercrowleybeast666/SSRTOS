@@ -715,15 +715,15 @@ fn proof_report(
     Ok(
         json!({"status":"MODEL_AND_NUMERIC_CHECKS_PASSED","theorems":deps.len(),
         "transitive_axioms":deps,"facts":facts.groups.iter().map(|(k,v)|(k,v.len())).collect::<BTreeMap<_,_>>(),
-        "mpu_stacks":facts.mpu_stacks,"user_stack_usage_proven":false,
+        "mpu_stacks":facts.mpu_stacks,"user_stack_usage_status":"UNKNOWN",
         "ready_queue":{"model":"SSReady", "theorem":"SS.cfgReadyCost",
             "thread_slots":facts.thread_slots, "priority_visits_at_most":facts.thread_slots,
             "thread_tests_at_most":facts.thread_slots, "cycles_measured":false,
             "requires":["well-formed post-rotation lanes","no repeated ready thread","bitmap matches nonempty lanes",
                 "correct thread eligibility word","platform per-step bounds including memory stalls"]},
         "unresolved_timing":facts.unsupported,"latency":crate::clock::project(p)?.report,"assumptions":["configuration to integers translation","machine behavior and finite bounds","overheads, WCET, IRQ and blocking bounds are declarations"],
-        "implementation_refinement_proven":false,"binary_semantics_proven":false,"hardware_time_proven":false,
-        "schedulability_proven":false}),
+        "implementation_refinement_status":"UNKNOWN","binary_semantics_status":"UNKNOWN","hardware_time_status":"UNKNOWN",
+        "schedulability_status":"UNKNOWN"}),
     )
 }
 

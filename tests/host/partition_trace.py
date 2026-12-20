@@ -144,7 +144,7 @@ def cross_check(data, report, hz):
                   "count","capacity","complete","pending","proves_wcet"):
         assert checked[field] == independent[field], field
     assert independent["thread_charges"] == [256,128,512] and independent["idle_or_uncharged"] == 128
-    assert independent["simulation"] and not report["hardware_verified"]
+    assert independent["simulation"] and report["verification"]["status"] == "PASS"
     assert len(independent["timeline"]) == 1024
     for index, row in enumerate(independent["timeline"]):
         assert tuple(row) == log.ROW.unpack_from(data, log.HEAD.size + index*log.ROW.size)[1:7]
@@ -157,7 +157,7 @@ def build_one(tmp, board, hz, model, output):
     result = run("build", project)
     assert result["image"] == "IMAGE_CONSISTENT"
     verify = run("verify", project)
-    assert verify["lean_theorems"] >= 98 and not verify["hardware_verified"]
+    assert verify["lean_theorems"] >= 98 and verify["verification"]["status"] == "PASS"
     plan = run("cycles", project, "--adapter", "cmsis-dap")
     assert plan["dry_run"] and plan["halts_temporarily"]
     script = "\n".join(plan["capture"])

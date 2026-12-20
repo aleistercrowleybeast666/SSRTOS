@@ -1,13 +1,13 @@
 # 通信隔离和应用停止后的进度
 
-本例是 `PROTECTED_DEV_UNVERIFIED` 测试固件，会产生一次预期的 UsageFault。参考芯片为 STM32F407VGT6，无外设和 GPIO 输出。F407VE、G474RC 和 H743ZI 由[台架脚本](../../tests/hardware/README.md)选择实际硬件描述与 128 KiB 布局。
+本例选择 Protected，在独立台架中触发一次预期 UsageFault。参考目标为 STM32F407VGT6，无外设和 GPIO 输出。F407VE、G474RC 和 H743ZI 由[台架脚本](../../tests/hardware/README.md)选择硬件描述与 128 KiB 布局。
 
 ```powershell
 ss new DemoAccess protected_access
-ss test DemoAccess --protected-dev
-ss verify DemoAccess --protected-dev --simulation
-ss build DemoAccess --protected-dev
-ss verify DemoAccess --protected-dev
+ss test DemoAccess
+ss verify DemoAccess --simulation
+ss build DemoAccess
+ss verify DemoAccess
 ```
 
 每帧 60 tick，每秒 500 tick。三个应用依次执行各自的 20 tick 窗口。端口号只在应用内有效，下面的位掩码按 `system.toml` 的连接顺序定义。

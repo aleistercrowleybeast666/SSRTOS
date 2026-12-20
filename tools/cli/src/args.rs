@@ -1,5 +1,5 @@
 //! Shared option parser. Reject unused flags and duplicate arguments; any
-//! misspelling of --protected-dev or --execute must be a visible error.
+//! misspelling of --simulation or --execute must be a visible error.
 use crate::Fallible;
 use std::{collections::BTreeMap, path::Path};
 

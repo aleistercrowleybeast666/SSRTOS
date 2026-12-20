@@ -31,7 +31,7 @@ ss verify D:\Projects\Demo --simulation
 - 配置界面需要 Windows x64、.NET Framework 4.8 和 WebView2 Runtime。编译固件仍需 Rust 1.90、相应裸机标准库、Arm GNU Toolchain 14.3.Rel1 等。仿真需要 QEMU 和 Arm GDB，证明需要 Lean 4.19.0，可选库可能首次下载 Cargo.lock 中的依赖。详见[主说明](../README.md)。
 - `scripts/env.ps1` 默认工具根目录为 `D:\Tools\Environment`。可在加载脚本前设置 `SS_TOOLS`。原有工具也可从 PATH 发现。脚本只影响当前会话。
 - 开发工具、探针、板卡和外部库均有各自的使用条件。见[上游清单](DEPENDENCIES.md)和工具包内的 `notices`。工程包不代替工具链安装，运行已打包界面不需要前端开发用的 Node 模块。
-- 这是 V0.1 工程开发版。请先核对硬件接线和负载。不得把历史实板样本作为当前工程的硬实时保证。正式 Protected 构建仍被拒绝。
+- 先核对硬件接线和负载。分别查看模式、构建复核结果和板级测试条件。历史实板样本不保证当前工程的硬实时指标。
 
 ## 导出三款 STM32 的工程与目标镜像
 
@@ -52,7 +52,7 @@ cargo fetch --locked
 .\scripts\build-release.ps1 -Test -VSCode
 ```
 
-脚本构建 CLI、桌面和插件，比较两份界面的静态资源，再把 Git 快照、预编译工具和上游声明打进 `dist\SSRTOS-0.1.0-windows-x64.zip`。不收入工作区内的 `target`、私有探针日志、工程缓存、编译器或其他用户文件。`-Test` 从新目录检查普通与仿真镜像、独立复核、正式 Protected 拒绝、Lean 契约和桌面自检。`-VSCode` 还会在隔离的 VS Code 配置目录中安装并测试扩展。
+脚本构建 CLI、桌面和插件，比较两份界面的静态资源，再把 Git 快照、预编译工具和上游声明打进 `dist\SSRTOS-0.1.0-windows-x64.zip`。不收入工作区内的 `target`、私有探针日志、工程缓存、编译器或其他用户文件。`-Test` 从新目录检查普通与仿真镜像、独立复核、Protected 构建与重放、Lean 契约和桌面自检。`-VSCode` 还会在隔离的 VS Code 配置目录中安装并测试扩展。
 
 ```powershell
 python scripts/release.py --check

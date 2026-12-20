@@ -7,9 +7,8 @@ use std::{
 };
 
 const SIGNATURE: &str = "SSRTOS/1\n";
-pub(super) const PROFILES: [&str; 7] = [
+pub(super) const PROFILES: [&str; 6] = [
     "build",
-    "protected-dev",
     "simulation",
     "generated",
     "port",

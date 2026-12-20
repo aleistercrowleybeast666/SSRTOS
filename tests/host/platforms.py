@@ -29,9 +29,9 @@ def check_bsp(family, expected):
     probe = ROOT / "tests/simulation" / family
     package = run("port", "check", base)
     chip = package["profile"]
-    assert package["configuration_valid"] and not package["hardware_verified"]
+    assert package["configuration_valid"] and package["hardware_status"] == "UNKNOWN"
     assert chip["clock_hz"] == mhz * 1_000_000 and chip["mcu"] == part
-    assert chip["protected_dev"] == (family in ("g474","h743")) and chip["simulation"] == machine
+    assert chip["protected"] == (family in ("g474","h743")) and chip["simulation"] == machine
     assert run("doctor")["targets"][chip["target"]]
     assert run("build", base)["image"] == "IMAGE_CONSISTENT"
     verified = image(base)

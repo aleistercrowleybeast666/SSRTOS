@@ -173,7 +173,7 @@ static JOBS:[Job;COUNT]=MAP.jobs();
         &out.join("cpu.json"),
         &json!({"threads":topology,"cpus":chip.cores(),
         "model":chip.simulation,"migration":false,"windows":s.windows,"routes":s.connections,
-        "hardware_verified":false,"wcet":null,"cache_coherency":"requires platform confirmation",
+        "hardware_status":"UNKNOWN","wcet":null,"cache_coherency":"requires platform confirmation",
         "shared_bus_latency":null,"max_ipi_latency":null,"wireless_enabled":false}),
     )?;
     fs::write(out.join("bindings.rs"), source)?;
@@ -285,7 +285,7 @@ pub(super) fn compile(b: &mut Builder) -> Fallible<Value> {
     Ok(
         json!({"elf":text(&b.destination.join("firmware.elf")),"flash_programmed":image["flash"]["programmed_bytes"],
        "ram_reserved":image["ram"]["loaded_or_reserved"],"image":image["outcome"],"mode":"Standard","status":"STANDARD_EXPERIMENTAL",
-       "simulation":b.sim,"verified_protected":false,"lean_theorems":null}),
+       "simulation":b.sim,"lean_theorems":null}),
     )
 }
 

@@ -99,7 +99,7 @@ pub(super) fn generate(p: &Project, out: &Path) -> Fallible<String> {
         header += "#define SS_FILESYSTEM 1\n";
     }
     let status = if sys.mode == ss_config::Mode::Protected {
-        "PROTECTED_DEV_UNVERIFIED"
+        "PROTECTED"
     } else {
         "Standard"
     };

@@ -130,7 +130,7 @@ ASSERT(__be <= {lowest}, \"application overlaps stack\")
 
     pub(super) fn embed_partitions(&mut self, flags: &[String]) -> Fallible<()> {
         let marker = if self.p.system.mode == Mode::Protected {
-            "PROTECTED_DEV_UNVERIFIED"
+            "PROTECTED"
         } else {
             "STANDARD_MPU"
         };

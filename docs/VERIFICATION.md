@@ -1,5 +1,18 @@
 # 验证与证据边界
 
+## 怎样读检查结果
+
+`ss build` 或 `ss test` 从工程选择运行模式。使用 `ss verify` 重放目标固件检查，使用 `ss verify --simulation` 重放仿真制品检查。命令加 `--json` 可取得 `data.verification`。新构建的 `report.json` 与 `report.md` 也保留各项结果。失败时退出码非零，JSON 顶层的 `verification` 标识本次操作的错误。只生成配置不会签发镜像结论。
+
+|范围|适用判据|如何使用|
+|---|---|---|
+|artifact|配置、工具策略、独立 ELF 和固件内容检查、分区、增量影响、适用的 Lean 和仿真|顶层 status 只汇总本范围。任何必要项 FAIL 或 UNKNOWN 都不能发布本次构建结果|
+|platform|具体 MCU、实板读回、计时边界和实验条件|按 ELF 和配置摘要关联硬件记录。构建本身不能观测实板|
+|project|用户声明的供需模型、真实任务执行时间及系统干扰|分析值不替代任务验证。缺少实际 WCET 不阻止验证 OS 的权限与隔离|
+
+PASS 对应已满足的具体判据，FAIL 表示不符合，UNKNOWN 表示缺必要证据，N/A 只用于不涉及此项的配置。各范围内部先判失败，再判未知，再判已满足。全部不适用才汇总为 N/A。版本成熟度由维护流程管理，独立于两种运行模式。
+
+
 [版本化审查](ASSURANCE_CASE.md)列出 13 个根模块、具名定理、Rust 和汇编、硬件前提及可复用范围。模型总数与按工程导入的定理数分开计算。复现见[保证检查](../tests/assurance/README.md)。
 
 ## 编译后任务路径
@@ -12,7 +25,7 @@
 
 ## 可复现命令
 
-在仓库根目录设置工具环境，再运行以下命令。构建器在 Protected 开发构建中直接运行 Lean 4.19.0，禁用信任导入的快捷路径并将警告视为错误。模型和按该工程生成的数值命题一起进入 Evidence.lean。生成器只插入整数和布尔量。lean.log 记录 Lean 输出，proof.json 记录每条定理的传递公理。独立验证器重读 hardware.toml、system.toml 和实际映像，无需重新构建。
+在仓库根目录设置工具环境，再运行以下命令。构建器在 Protected 构建中直接运行 Lean 4.19.0，禁用信任导入的快捷路径并将警告视为错误。模型和按该工程生成的数值命题一起进入 Evidence.lean。生成器只插入整数和布尔量。lean.log 记录 Lean 输出，proof.json 记录每条定理的传递公理。独立验证器重读 hardware.toml、system.toml 和实际映像，无需重新构建。
 
 ```powershell
 . .\scripts\env.ps1
@@ -20,7 +33,7 @@ cargo build --locked -p ss-cli -p ss-verify
 Push-Location proof
 lake build
 Pop-Location
-ss test tests/simulation/shell --protected-dev
+ss test tests/simulation/shell
 ss-verify tests/simulation/shell simulation
 ss build examples/shell
 ss-verify examples/shell build
@@ -68,17 +81,17 @@ image.json 的 programmed_bytes 包括数据初值，raw_bin_bytes 含空洞。R
 
 ## 增量实验与复查
 
-在库根目录执行以下命令。正式 Protected 不能生成可放行构建，示例中的开发参数不可省略。
+在库根目录执行以下命令。示例在 system.toml 声明 Protected。
 
 ```powershell
-ss build examples/incremental --protected-dev
+ss build examples/incremental
 ss report examples/incremental --json
 ss impact examples/incremental --json
-ss verify examples/incremental --protected-dev --json
+ss verify examples/incremental --json
 python tests/host/incremental.py
 ```
 
-构建器分别保留 .ss/build、.ss/protected-dev、.ss/simulation。查询仿真产物需带 --simulation。输出写入同卷临时目录，检查全部成功才发布。构建失败后，上一次成功产物仍在，但若输入已变，verify 和 report 将拒绝使用它。ss clean 仅清理带生成标志且路径未重定向的 SDK 输出。
+构建器分别保留 .ss/build、.ss/simulation。查询仿真产物需带 --simulation。输出写入同卷临时目录，检查全部成功才发布。构建失败后，上一次成功产物仍在，但若输入已变，verify 和 report 将拒绝使用它。ss clean 仅清理带生成标志且路径未重定向的 SDK 输出。旧版输出不用于新构建。
 
 * evidence.json 保存 SDK 与工程输入哈希、实际编译依赖、工具链和命令指纹、各应用与内核映像身份和逐文件校验表。.complete 是清单的 SHA-256。它用于发现意外损坏，没有签名和外部可信根。不能抵抗同时改写证据与摘要的攻击者。
 * commands.json 记录进程参数，toolchain.json 含工具版本、编译环境覆盖变量名和 Protected 运行库身份。每个应用有编译器生成的 .d，Protected C 源另保留预处理后的 .i。图中以源文件和真实头文件为起点，检查主题、直连、反压、共用设备、监督和命令关系。

@@ -74,8 +74,7 @@ def check_cli(project, code=None, strict=False, replay=False):
         return message["code"]
     require(command.returncode == 0 and message["ok"], "unexpected CLI failure")
     report = message["data"]
-    require(not report["verified_protected"] and not report["hardware_time_proven"]
-            and not report["implementation_proven"] and report["gross_shortfall_witnesses"] == 0,
+    require(report["hardware_time_status"] == report["implementation_status"] == "UNKNOWN" and report["gross_shortfall_witnesses"] == 0,
             "unsupported claim")
     return report
 

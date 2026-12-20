@@ -145,7 +145,7 @@ pub fn timing(p: &Project) -> Value {
         }
     }
     json!({"basis":"synchronous, frame-aligned releases, no self-suspension or independent jitter, stated WCET, blocking and overhead bounds",
-       "rows":rows,"hardware_bounds_proven":false,"stop_latency_bound_ticks":null,"schedulability_proven":false})
+       "rows":rows,"hardware_bounds_status":"UNKNOWN","stop_latency_bound_ticks":null,"schedulability_status":"UNKNOWN"})
 }
 
 #[cfg(test)]

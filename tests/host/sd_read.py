@@ -42,7 +42,7 @@ def build(path, lean=False):
     image = run("build", path)
     check = run("verify", path)
     assert image["image"] == check["image"] == "IMAGE_CONSISTENT"
-    assert not check["hardware_verified"] and not check["verified_protected"]
+    assert check["verification"]["status"] == "PASS" and check["verification"]["scope"] == "artifact"
     if lean:
         assert run("report", path)["lean"]["facts"]["Endpoints"] >= 1
     run("test", path, error="SS512")

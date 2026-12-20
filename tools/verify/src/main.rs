@@ -6,7 +6,8 @@ fn publication(
     file: &str,
 ) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
     let project = ss_config::Project::read(dir)?;
-    if !project.system.services.debug_snapshot || profile == "protected-dev" {
+    if !project.system.services.debug_snapshot || project.system.mode == ss_config::Mode::Protected
+    {
         return Err("SS430 SSD1 disabled".into());
     }
     let path = Path::new(file);
@@ -16,19 +17,17 @@ fn publication(
     }
     let inspection =
         ss_verify::decode_inspection(&project, &std::fs::read(path)?, profile == "simulation")?;
-    Ok(serde_json::json!({"inspection":inspection,"offline":true,"hardware_verified":false}))
+    Ok(serde_json::json!({"inspection":inspection,"offline":true}))
 }
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let dir = args.next().unwrap_or_else(|| ".".into());
     let profile = args.next().unwrap_or_else(|| "build".into());
     let extra: Vec<_> = args.collect();
-    if !matches!(profile.as_str(), "build" | "protected-dev" | "simulation")
+    if !matches!(profile.as_str(), "build" | "simulation")
         || !(extra.is_empty() || (extra.len() == 2 && extra[0] == "--snapshot"))
     {
-        eprintln!(
-            "usage: ss-verify PROJECT [build|protected-dev|simulation] [--snapshot SSD1.bin]"
-        );
+        eprintln!("usage: ss-verify PROJECT [build|simulation] [--snapshot SSD1.bin]");
         return ExitCode::from(2);
     }
     let path = Path::new(&dir);

@@ -10,10 +10,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "target/debug/ss"
 
-def call(action, path, *, fail=None, dev=True, env=None):
+def call(action, path, *, fail=None, env=None):
     args = [CLI, action, path, "--json"]
-    if dev:
-        args.append("--protected-dev")
     result = subprocess.run(args, capture_output=True, env=env)
     data = json.loads(result.stdout.decode("utf-8"))
     if fail is not None:
@@ -31,7 +29,7 @@ def check_review_inputs(path, out):
         config.write_bytes(original + b"\n[self_test]\nexpected_faults = 1\n")
         change = call("impact", path)
         assert change["review"] == "full" and "system.self_test" in change["global_reasons"], change
-        assert not change["evidence_reused"] and not change["verified_protected"]
+        assert not change["evidence_reused"] and change["mandatory_checks"]
     finally:
         config.write_bytes(original)
     # These are internally inconsistent, freshly hashed manifests in a private
@@ -59,7 +57,7 @@ def check_review_inputs(path, out):
             call("verify", path, fail="SS452")
             diff = call("impact", path)
             assert diff["review"] == "full" and not diff["baseline_intact"], diff
-            assert not diff["evidence_reused"] and not diff["verified_protected"]
+            assert not diff["evidence_reused"] and diff["mandatory_checks"]
     finally:
         manifest.write_bytes(before)
         marker.write_bytes(complete)
@@ -70,19 +68,20 @@ def main():
     with tempfile.TemporaryDirectory(prefix="SSRTOS test ") as tmp:
         path=Path(tmp)/"example"
         shutil.copytree(ROOT/"examples/incremental",path,ignore=shutil.ignore_patterns(".ss"))
-        out=path/".ss/protected-dev"
-        call("build",path,dev=False,fail="SS403")
-        call("verify",path,dev=False,fail="SS403")
+        out=path/".ss/build"
+        call("verify",path,fail="SS452")
         first=call("build",path)
         assert first["impact"]=="full"
-        assert first["status"]=="PROTECTED_DEV_UNVERIFIED"
+        assert first["status"]=="PROTECTED"
         report=call("report",path)
         assert all(row["status"]=="conditional" for row in report["timing"]["rows"])
-        assert not report["timing"]["schedulability_proven"]
+        assert report["timing"]["schedulability_status"] == "UNKNOWN"
         before=[(out/f"app_{i}/app.bin").read_bytes() for i in range(3)]
         before_elf=[(out/f"app_{i}/app.elf").read_bytes() for i in range(3)]
         layout=(out/"partitions.json").read_bytes()
-        print("PASS baseline and formal release denial",flush=True)
+        assert first["verification"]["status"] == "PASS"
+        assert first["verification"]["scopes"]["platform"] == "UNKNOWN"
+        print("PASS Protected artifact and separate platform evidence",flush=True)
         check_review_inputs(path, out)
         header=path/"tuning.h"
         header.write_text(header.read_text().replace("STEP 3u","STEP 7u"),encoding="utf-8")
@@ -100,7 +99,7 @@ def main():
             assert ((out/f"app_{i}/app.elf").read_bytes()==before_elf[i])==(i!=0)
         assert (out/"partitions.json").read_bytes()==layout
         checked=call("verify",path)
-        assert not checked["verified_protected"] and checked["lean_theorems"]>=38
+        assert checked["verification"]["status"] == "PASS" and checked["lean_theorems"]>=38
         print("PASS source header changed, consumer reviewed, unrelated ELF/BIN and partitions identical",flush=True)
         assert len(checked["elf_sha256"]) == 64 and (out/"user_0_0.i").is_file()
         baseline=(out/".complete").read_bytes()

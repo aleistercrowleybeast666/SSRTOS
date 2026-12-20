@@ -28,13 +28,7 @@ pub(super) fn write_json(path: &Path, value: &impl serde::Serialize) -> Fallible
 }
 
 impl Builder {
-    pub fn new(
-        root: &Path,
-        dir: &Path,
-        sim: bool,
-        dev: bool,
-        generate_only: bool,
-    ) -> Fallible<Self> {
+    pub fn new(root: &Path, dir: &Path, sim: bool, generate_only: bool) -> Fallible<Self> {
         let dir = dir.canonicalize()?;
         if !dir.join("system.toml").is_file() || !dir.join("hardware.toml").is_file() {
             return Err("SS013 not an SSRTOS project".into());
@@ -44,17 +38,8 @@ impl Builder {
         if !sim && !generate_only && p.chip()?.driver == "rvvirt" {
             return Err("SS531 QEMU_RV32_VIRT is simulation-only, use ss test".into());
         }
-        if !sim
-            && dir.starts_with(root.join("tests/simulation"))
-            && (p.system.mode != Mode::Protected || dev)
-        {
+        if !sim && dir.starts_with(root.join("tests/simulation")) {
             return Err("SS509 use ss test for simulation-only fixtures".into());
-        }
-        if p.system.mode == Mode::Protected && !dev {
-            return Err("SS403 official Protected verification unavailable. For a test image use --protected-dev (PROTECTED_DEV_UNVERIFIED).".into());
-        }
-        if dev && p.system.mode != Mode::Protected {
-            return Err("SS406 --protected-dev requires mode Protected".into());
         }
         if sim && super::gen::requires_board(&p)? {
             return Err("SS512 this CPU proxy cannot execute the configured peripheral IP".into());
@@ -63,8 +48,6 @@ impl Builder {
             "generated"
         } else if sim {
             "simulation"
-        } else if dev {
-            "protected-dev"
         } else {
             "build"
         };
@@ -736,7 +719,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         write_json(&self.out.join("image.json"), &image)?;
         let report = json!({"elf":text(&self.destination.join("firmware.elf")),"size":size,
             "flash_programmed":image["flash"]["programmed_bytes"],"ram_reserved":image["ram"]["loaded_or_reserved"],"image":image["outcome"],
-            "mode":self.p.system.mode,"status":if self.p.system.mode==Mode::Protected{"PROTECTED_DEV_UNVERIFIED"}else{"STANDARD"},"simulation":self.sim,"verified_protected":false,"lean_theorems":proof.as_ref().map(|v|&v["theorems"])});
+            "mode":self.p.system.mode,"status":if self.p.system.mode==Mode::Protected{"PROTECTED"}else{"STANDARD"},"simulation":self.sim,"lean_theorems":proof.as_ref().map(|v|&v["theorems"])});
         Ok(report)
     }
 

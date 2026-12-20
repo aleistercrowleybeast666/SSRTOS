@@ -278,11 +278,15 @@ impl Project {
             ));
         }
         h.sdram_plan()?;
-        if protected && !chip.protected_dev {
+        if protected && (!chip.protected || !chip.mpu) {
             return Err(error(
                 "SS407",
                 "mode",
-                "this target has no Protected development profile",
+                if !chip.mpu {
+                    "Protected requires MPU regions and unprivileged thread execution on this target"
+                } else {
+                    "Protected requires a supported exception, budget timer and MPU context-switch port"
+                },
             ));
         }
         let mut dma = BTreeSet::new();

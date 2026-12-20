@@ -164,7 +164,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         Some(
             json!({"address":address,"bytes":bytes,"format":"SSJ1","capacity":64,
-            "row_bytes":44,"pending_bytes":pending_bytes,"hardware_verified":false}),
+            "row_bytes":44,"pending_bytes":pending_bytes,"hardware_status":"UNKNOWN"}),
         )
     } else {
         check(
@@ -187,7 +187,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         Some(
             json!({"address":address,"bytes":bytes,"format":"SSP1","capacity":1024,
-            "row_bytes":28,"hardware_verified":false,"samples_cycles":!sim}),
+            "row_bytes":28,"hardware_status":"UNKNOWN","samples_cycles":!sim}),
         )
     } else {
         check(
@@ -207,7 +207,9 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                     .is_some_and(|v| v <= kernel_limit - msp),
             "cycle sample allocation outside kernel RAM",
         )?;
-        Some(json!({"address":address, "bytes":bytes, "format":"SSC1", "hardware_verified":false}))
+        Some(
+            json!({"address":address, "bytes":bytes, "format":"SSC1", "hardware_status":"UNKNOWN"}),
+        )
     } else {
         check(
             main.symbol("ss_arch_cycle_samples").is_err(),
@@ -240,13 +242,13 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     )?;
     if s.kernel.mpu {
         let marker = if protected {
-            "PROTECTED_DEV_UNVERIFIED\0"
+            "PROTECTED\0"
         } else {
             "STANDARD_MPU\0"
         };
         check(
             main.section(".ss_manifest")? == marker.as_bytes(),
-            "missing MPU development marker",
+            "incorrect MPU mode marker",
         )?;
     }
     tables::abi(&p, sim, &main)?;
@@ -460,7 +462,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
         "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
-        "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_verified":false},
-        "simulation":sim,"verified_protected":false
+        "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_status":"UNKNOWN"},
+        "simulation":sim,"mode":s.mode
     }))
 }

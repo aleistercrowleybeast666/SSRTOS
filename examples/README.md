@@ -55,16 +55,16 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 
 ## Protected 开发工程
 
-以下六个工程使用 `--protected-dev`。正式 `ss build` 保持拒绝。开发镜像始终带 `PROTECTED_DEV_UNVERIFIED`。内存、设备、恢复和时限四个模板仅在仿真分支注入测试故障。
+以下工程由 system.toml 选择 Protected。内存、设备、恢复和时限四个模板仅在仿真分支注入测试故障。独立硬件注入使用台架专用源码。
 
 **上板前注意**　`protected_access` 的目标镜像也会主动触发一次 UsageFault，以检查所属应用停止后其他应用是否继续运行。仅在隔离台架上使用。
 
 ```powershell
 ss new D:\Projects\Isolation protected_memory
-ss build D:\Projects\Isolation --protected-dev
-ss verify D:\Projects\Isolation --protected-dev
-ss test D:\Projects\Isolation --protected-dev
-ss verify D:\Projects\Isolation --simulation --protected-dev
+ss build D:\Projects\Isolation
+ss verify D:\Projects\Isolation
+ss test D:\Projects\Isolation
+ss verify D:\Projects\Isolation --simulation
 ```
 
 | 模板 | 预期 CPU 异常数 | 验收要点 |

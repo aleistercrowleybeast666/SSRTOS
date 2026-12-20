@@ -163,6 +163,6 @@ pub(super) fn inspect(p: &Project, out: &Path, simulation: bool) -> Result<Value
             "dram_capacity":h.ram_bytes,"iram_capacity":rom,"iram_loaded":iram,"iram_base":if esp32 {Some(code.start)} else {None},
             "kernel_headroom":bottom-limit,"thread_stacks":offset,"idle_stack":idle,"application_partitions":0,
             "msp":kernel_stacks,"compiler_layout":{"runtime":main.ram-offset-idle,"stacks":offset+idle,"services":0}},
-        "trusted_machine_mode":!s3,"xtensa_windowed_abi":s3,"hardware_verified":false,"verified_protected":false}),
+        "trusted_machine_mode":!s3,"xtensa_windowed_abi":s3,"mode":"Standard","hardware_status":"UNKNOWN"}),
     )
 }

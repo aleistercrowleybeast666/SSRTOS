@@ -53,7 +53,7 @@ def exercise(path, template, profile):
         if action == "test":
             assert "RESULT 0 FAULTS 0" in result["simulation"]
         verify = run("verify", path, *(["--simulation"] if kind == "simulation" else []))
-        assert not verify["hardware_verified"] and not verify["verified_protected"]
+        assert verify["verification"]["status"] == "PASS" and verify["verification"]["scope"] == "artifact"
         assert result["lean_theorems"] == verify["lean_theorems"] > 0
         model = run("report", path, *(["--simulation"] if kind == "simulation" else []))["lean"]
         queue = model["ready_queue"]

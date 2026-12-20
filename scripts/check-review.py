@@ -45,7 +45,7 @@ def check_project(name, work, tools, env):
         linked = invoke("ss-verify", folder, "simulation" if simulation else "build")
         ensure(output["image"] == checked["image"] == linked["outcome"] == "IMAGE_CONSISTENT"
                and all(linked[k] == checked[k] for k in ("elf_sha256", "bin_sha256"))
-               and not checked["hardware_verified"] and not checked["verified_protected"]
+               and checked["verification"]["status"] == "PASS" and checked["mode"] == linked["mode"]
                and linked["simulation"] == checked["simulation"] == simulation,
                f"{name} {action}: independent verification")
         if not simulation:

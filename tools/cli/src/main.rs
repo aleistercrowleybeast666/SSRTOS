@@ -25,6 +25,7 @@ mod proof;
 mod realtime;
 mod services;
 mod smoke;
+mod verdict;
 use serde_json::{json, Value};
 use ss_config::Project;
 use std::{
@@ -64,8 +65,7 @@ fn version(tool: &str) -> Option<String> {
     Some(String::from_utf8_lossy(&bytes).lines().next()?.into())
 }
 fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
-    let mut data =
-        json!({"sdk":build::text(root),"ss":env!("CARGO_PKG_VERSION"),"protected_release":false});
+    let mut data = json!({"sdk":build::text(root),"ss":env!("CARGO_PKG_VERSION"),"modes":["Standard","Protected"]});
     let mut missing = Vec::new();
     for (key, tool, required) in [
         ("rustc", "rustc", true),
@@ -158,15 +158,14 @@ fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
     Ok(data)
 }
 
-fn firmware(root: &Path, dir: &Path, command: &str, dev: bool) -> Fallible<Value> {
-    let mut builder =
-        build::Builder::new(root, dir, command == "test", dev, command == "generate")?;
+fn firmware(root: &Path, dir: &Path, command: &str) -> Fallible<Value> {
+    let mut builder = build::Builder::new(root, dir, command == "test", command == "generate")?;
     let inputs = inputs::capture(&builder.root, &builder.dir, builder.sim)?;
     builder.generate()?;
     if command == "generate" {
         output::publish(&builder.out, &builder.destination)?;
         return Ok(
-            json!({"output":build::text(&builder.destination),"compiled":false,"verified_protected":false}),
+            json!({"output":build::text(&builder.destination),"compiled":false,"mode":builder.p.system.mode}),
         );
     }
     let mut report = builder.compile()?;
@@ -212,9 +211,9 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "doctor" => Args::parse(list, &["--strict"], &[], 0, 0)?,
         "new" => Args::parse(list, &[], &[], 1, 2)?,
         "catalog" => Args::parse(list, &[], &[], 0, 0)?,
-        "generate" | "build" | "test" => Args::parse(list, &["--protected-dev"], &[], 0, 1)?,
+        "generate" | "build" | "test" => Args::parse(list, &[], &[], 0, 1)?,
         "analyze" | "report" | "impact" | "verify" => {
-            Args::parse(list, &["--protected-dev", "--simulation"], &[], 0, 1)?
+            Args::parse(list, &["--simulation"], &[], 0, 1)?
         }
         "migrate" | "scaffold" => Args::parse(list, &["--apply"], &[], 0, 1)?,
         "editor" | "draft" | "save" | "validate" | "configure" | "clean" => {
@@ -223,7 +222,6 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         _ => return Err(format!("SS002 unknown command {command}").into()),
     };
     let dir = args.dir();
-    let dev = args.has("--protected-dev");
     match command {
         "new" => project::create(
             &sdk()?,
@@ -237,10 +235,10 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "migrate" => editor::migrate(dir, args.has("--apply")),
         "doctor" => doctor(&sdk()?, args.has("--strict")),
         "analyze" | "report" | "impact" | "verify" => {
-            evidence::query(&sdk()?, dir, command, args.has("--simulation"), dev)
+            evidence::query(&sdk()?, dir, command, args.has("--simulation"))
         }
         "validate" | "configure" => Ok(serde_json::to_value(Project::read(dir)?)?),
-        "generate" | "build" | "test" => firmware(&sdk()?, dir, command, dev),
+        "generate" | "build" | "test" => firmware(&sdk()?, dir, command),
         _ => unreachable!(),
     }
 }
@@ -260,6 +258,10 @@ fn human(command: &str, data: &Value) {
             data["flash_programmed"],
             data["ram_reserved"],
             data["impact"].as_str().unwrap_or_default()
+        );
+        println!(
+            "Artifact checks   {}   (see report for platform and project evidence)",
+            data["verification"]["status"].as_str().unwrap_or("UNKNOWN")
         );
         if let Some(n) = data["lean_theorems"].as_u64() {
             println!("Lean checked {n} theorems")
@@ -304,7 +306,7 @@ fn main() -> ExitCode {
                 let d = e.downcast_ref::<ss_config::Diagnostic>();
                 println!(
                     "{}",
-                    json!({"ok":false,"code":code,"message":detail,"diagnostic":d})
+                    json!({"ok":false,"code":code,"message":detail,"diagnostic":d, "verification":verdict::error(code, &detail)})
                 );
             } else {
                 eprintln!("{detail}");

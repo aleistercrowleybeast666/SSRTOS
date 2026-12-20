@@ -33,7 +33,7 @@ def configuration(board, tmp, matrix):
         run("build", project)
         check = run("verify", project)
         assert check["image"] == "IMAGE_CONSISTENT" and check["lean_theorems"] > 0
-        assert not check["simulation"] and not check["hardware_verified"]
+        assert not check["simulation"] and check["verification"]["status"] == "PASS"
         print(f'PASS {board} image and {check["lean_theorems"]} generated theorems')
 
 
@@ -101,7 +101,7 @@ def reference_f103(tmp, matrix):
         checked = run("verify", project)
         assert result["flash_programmed"] < 65536 and result["ram_reserved"] < 20480
         assert checked["image"] == "IMAGE_CONSISTENT" and checked["lean_theorems"] > 0
-        assert not checked["hardware_verified"] and run("flash", project)["dry_run"]
+        assert checked["verification"]["status"] == "PASS" and run("flash", project)["dry_run"]
     print("PASS F103 internal ADC, 5 invalid plans, hardware-only execution gate")
 
 

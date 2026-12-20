@@ -37,7 +37,7 @@ def check_decode():
         assert summary["first_elapsed"] == summary["later_elapsed"]["minimum"] == 560
         assert summary["completion_body"]["median_low"] == 50
         assert summary["syscall_bodies"]["maximum"] == 130 + i*10
-        assert not expected["physical_wcet_proven"] and not expected["frequency_measured"]
+        assert expected["physical_wcet_status"] == "UNKNOWN" and not expected["frequency_measured"]
     checks = 0
     for i in range(8):
         saved = header[i]
@@ -111,7 +111,7 @@ def paired(tmp):
         if traced:
             area = image["job_trace"]
             assert area["format"] == "SSJ1" and area["bytes"] == trace.LENGTH
-            assert area["pending_bytes"] == 88 and not area["hardware_verified"]
+            assert area["pending_bytes"] == 88 and area["hardware_status"] == "UNKNOWN"
             plan = run("cycles", project, "--adapter", "cmsis-dap")
             assert plan["dry_run"] and plan["halts_temporarily"] and plan["elf"] == image["elf_sha256"]
             result = run("test", project)

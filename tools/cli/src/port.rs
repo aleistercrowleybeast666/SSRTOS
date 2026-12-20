@@ -71,8 +71,8 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
         if !c.mpu {
             missing.push("MPU isolation unavailable".into())
         }
-        if !c.protected_dev {
-            missing.push("Protected development profile unavailable".into())
+        if !c.protected {
+            missing.push("Protected exception, MPU or budget timer support unavailable".into())
         }
         if c.simulation.is_none() {
             missing.push("no applicable CPU simulator".into())
@@ -127,7 +127,7 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
     }
     Ok(
         json!({"part":hw.mcu,"level":level,"board":hw.board,"profile":chip,"database":db,"memory":chip.map(|c|c.banks()),
-        "sdram":sdram,"candidates":candidates,"missing":missing,"hardware_verified":false,"verified_protected":false,
+        "sdram":sdram,"candidates":candidates,"missing":missing,"hardware_status":"UNKNOWN",
         "configuration_valid":parsed.is_ok(),"diagnostic":parsed.err(),"svd":description,"differences":differences,
         "requires_bench":["exact order code, package, flash and errata","power, SWD and reset clock","alternate functions and safe output state",
         "interrupt nesting and context register integrity","DMA domain and cache maintenance","fault recovery and deadline measurements"]}),
@@ -222,7 +222,7 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     let args = match action {
         "new" => return new(root, Args::parse(list, &[], &["--mcu", "--level"], 1, 1)?),
         "inspect" | "generate" | "check" | "report" => Args::parse(list, &[], &["--svd"], 0, 1)?,
-        "test" => Args::parse(list, &["--protected-dev"], &["--svd"], 0, 1)?,
+        "test" => Args::parse(list, &[], &["--svd"], 0, 1)?,
         _ => return Err("SS003 unknown port operation".into()),
     };
     let dir = args.dir().canonicalize()?;
@@ -238,12 +238,12 @@ pub(super) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
                 return Err(format!("SS632 SVD review required: {}", report["differences"]).into());
             }
             if action == "test" {
-                report["simulation"] = firmware(root, &dir, "test", args.has("--protected-dev"))?;
+                report["simulation"] = firmware(root, &dir, "test")?;
             }
         }
         "report" => {
             for (key, simulation) in [("firmware", false), ("simulation", true)] {
-                report[key] = match evidence::query(root, &dir, "report", simulation, false) {
+                report[key] = match evidence::query(root, &dir, "report", simulation) {
                     Ok(data) => data,
                     Err(e) => json!({"available":false,"reason":e.to_string()}),
                 };

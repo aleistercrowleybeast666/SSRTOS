@@ -20,7 +20,7 @@ TARGETS = {
     "h743zi": ("STM32H743ZIT6", "cortex-m7", "fpv5-d16", 0x24000000, 512),
 }
 PIN = tomllib.loads((ROOT / "tools/profiles/protected-v1.toml").read_text(encoding="utf-8"))
-MARK = "PROTECTED_DEV_UNVERIFIED"
+MARK = "PROTECTED"
 
 
 def plans(root):
@@ -29,36 +29,35 @@ def plans(root):
             path = prepare.prepare(board, case, root)
             desc = run("port", "check", path)
             profile = desc["profile"]
-            assert desc["configuration_valid"] and profile["protected_dev"] and profile["mpu"]
+            assert desc["configuration_valid"] and profile["protected"] and profile["mpu"]
             assert (profile["mcu"], profile["cpu"], profile["fpu"]) == (model, cpu, fpu)
             assert (profile["ram"], profile["ram_bytes"]) == (base, ram * 1024)
-            assert not desc["hardware_verified"] and not desc["verified_protected"]
-            for action in ("build", "verify", "test"):
-                run(action, path, error="SS403")
+            assert desc["hardware_status"] == "UNKNOWN"
+            run("verify", path, error="SS452")
             for action in ("flash", "observe"):
-                plan = run(action, path, "--adapter", "cmsis-dap", "--protected-dev")
+                plan = run(action, path, "--adapter", "cmsis-dap")
                 assert plan["dry_run"] and plan["board"] == model + "@SWD-HSI"
-            run("flash", path, "--execute", error="SS403")
+            run("flash", path, "--execute", error="SS712")
             run("flash", path, "--adapter", "stlink", error="SS730")
             if case == "device" and board != "f407ve":
-                run("test", path, "--protected-dev", error="SS512")
+                run("test", path, error="SS512")
         if board == "g474rc":
             # Same core and RAM, different flash density. No live fixture for RE.
             hw = path / "hardware.toml"
             hw.write_text(hw.read_text().replace("STM32G474RCT6", "STM32G474RET6"))
-            assert run("port", "check", path)["profile"]["protected_dev"]
+            assert run("port", "check", path)["profile"]["protected"]
             run("flash", path, "--adapter", "cmsis-dap", error="SS730")
-    print(f"PASS {len(TARGETS) * len(prepare.GUARD)} Protected development plans, official release interlocks and two CPU proxy limits", flush=True)
+    print(f"PASS {len(TARGETS) * len(prepare.GUARD)} Protected plans, missing evidence and board identity guards and two CPU proxy limits", flush=True)
 
 
 def audit(path, board, case, sim):
     model, cpu, fpu, base, ram = TARGETS[board]
-    out = path / ".ss" / ("simulation" if sim else "protected-dev")
+    out = path / ".ss" / ("simulation" if sim else "build")
     report = json.loads((out / "report.json").read_bytes())
     img, proof, profile = report["image"], report["lean"], report["toolchain"]
     assert report["mcu"] == model and report["project"] == "bench_" + case
     assert report["status"] == MARK and MARK.encode() in (out / "firmware.bin").read_bytes()
-    assert not report["verified_protected"] and not report["hardware_verified"]
+    assert report["verification"]["status"] == "PASS" and report["mode"] == "Protected"
     assert img["simulation"] == report["simulation"] == sim
     assert img["cpu"] == profile["cpu"] == cpu and profile["policy"] == "protected-v1"
     gcc = ["-mthumb", f"-mcpu={cpu}", f"-mfpu={fpu}", "-mfloat-abi=hard"]
@@ -85,7 +84,7 @@ def audit(path, board, case, sim):
             base = 0x20000000
     else:
         guard.validate_layout(img, report["project"], model)
-        for key, value in (("cpu", "cortex-m3"), ("simulation", True), ("verified_protected", True)):
+        for key, value in (("cpu", "cortex-m3"), ("simulation", True), ("mode", "Standard")):
             rejects(lambda: guard.validate_layout(img | {key: value}, report["project"], model))
         for kind in ("flash", "ram"):
             for key in ("base", "capacity"):
@@ -101,7 +100,7 @@ def audit(path, board, case, sim):
                 rejects(lambda: guard.validate_layout(bad, report["project"], model))
     assert img["ram"]["base"] == base and img["ram"]["capacity"] == ram * 1024
     assert img["flash"]["capacity"] == 131072
-    assert not proof["binary_semantics_proven"] and not proof["user_stack_usage_proven"]
+    assert proof["binary_semantics_status"] == "UNKNOWN" and proof["user_stack_usage_status"] == "UNKNOWN"
     assert proof["theorems"] > 100
     queue = proof["ready_queue"]
     assert queue["thread_slots"] == queue["priority_visits_at_most"] == queue["thread_tests_at_most"] == len(proof["mpu_stacks"])
@@ -142,10 +141,10 @@ def main():
                 if sim and case == "device" and board != "f407ve":
                     continue
                 if not args.inspect:
-                    run("test" if sim else "build", path, "--protected-dev")
+                    run("test" if sim else "build", path)
                     flags = ["--simulation"] if sim else []
-                    check = run("verify", path, "--protected-dev", *flags)
-                    assert check["status"] == MARK and not check["verified_protected"]
+                    check = run("verify", path, *flags)
+                    assert check["status"] == MARK and check["verification"]["status"] == "PASS"
                 audit(path, board, case, sim)
 
 

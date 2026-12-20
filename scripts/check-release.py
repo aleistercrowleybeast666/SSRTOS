@@ -54,12 +54,15 @@ def smoke(archive, desktop, extension):
         invoke("python", sdk/"tools/vscode/sdk_docs.py", "--check", "--vsix", tools/kit.VSIX)
         output = invoke("python", sdk/"scripts/check-review.py", "--all-services", limit=1800)
         print(output.decode("utf-8", "replace").strip(), flush=True)
-        cli("build", sdk/"examples/protected_memory", code="SS403")
+        protected = work / "Protected"
+        cli("new", protected, "protected_memory")
+        cli("build", protected)
+        cli("verify", protected)
         p = work / "Timing"
         cli("new", p, "realtime")
         for flags in ([], ["--check"]):
             cli("realtime", p, "--strict", "--require-latency", *flags)
-        print("PASS dry runs, Protected refusal, Lean proof and evidence replay", flush=True)
+        print("PASS dry runs, Protected build and verification, Lean proof and evidence replay", flush=True)
         if desktop:
             invoke("pwsh", "-NoProfile", "-File", sdk/"scripts/check-studio.ps1",
                    "-Exe", tools/"SSStudio.exe", "-NativeOnly")

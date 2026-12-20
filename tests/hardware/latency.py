@@ -121,5 +121,5 @@ def area(elf, image):
     lo = image["ram"]["base"]
     hi = lo + image["ram"]["capacity"] - image["ram"]["msp"]
     addr = swd.address_of(elf, "s_latency", LENGTH, lo, hi)
-    check(not image["simulation"] and not image["verified_protected"], "unexpected build type")
+    check(not image["simulation"] and image["mode"] == "Standard", "unexpected build type")
     return {"address": addr, "bytes": LENGTH}

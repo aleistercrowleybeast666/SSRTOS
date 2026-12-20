@@ -17,12 +17,11 @@ Every command accepts --json. An omitted project means the current directory.";
 
 const HARDWARE: &str = "[project] [--adapter stlink|cmsis-dap] [--probe <serial>]";
 const LIVE: &str = "[project] --adapter cmsis-dap [--probe <serial>]";
-const IMAGE: &str = "[project] [--protected-dev]";
-const REPORT: &str = "[project] [--simulation] [--protected-dev]";
-const CONFIRM: &str = "[--execute --confirm <MCU@board>] [--protected-dev]";
+const IMAGE: &str = "[project]";
+const REPORT: &str = "[project] [--simulation]";
+const CONFIRM: &str = "[--execute --confirm <MCU@board>]";
 const BENCH_NOTE: &str = "Without --execute the command only prepares a plan. Actual hardware use requires the confirmed board. Select a single probe explicitly for CMSIS-DAP.";
-const DEV: &str =
-    "Protected development requires --protected-dev. Official Protected is unavailable.";
+const MODES: &str = "Set mode in system.toml. Both Standard and Protected use the same commands. Verification reports the scope of each check.";
 
 // Name, arguments, purpose. Keep the short index and per-command usage together.
 const COMMANDS: &[(&str, &str, &str)] = &[
@@ -57,7 +56,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("port inspect", "[project] [--svd <file>]", "Inspect part and board information."),
     ("port generate", "[project] [--svd <file>]", "Generate port artifacts."),
     ("port check", "[project] [--svd <file>]", "Check a port descriptor."),
-    ("port test", "[project] [--svd <file>] [--protected-dev]", "Run port checks and supported simulation tests."),
+    ("port test", "[project] [--svd <file>]", "Run port checks and supported simulation tests."),
     ("port report", "[project] [--svd <file>]", "Read port evidence and limitations."),
     ("flash", HARDWARE, "Plan programming of the verified image. Execution overwrites internal flash sectors."),
     ("debug", HARDWARE, "Prepare a debug session for the selected adapter."),
@@ -88,7 +87,7 @@ pub(super) fn show(words: &[String]) -> Fallible<Value> {
             text.push_str("  ");
             text.push_str(name);
         }
-        let usage = format!("{text}\n\n{BENCH_NOTE}\n{DEV}");
+        let usage = format!("{text}\n\n{BENCH_NOTE}\n{MODES}");
         return Ok(
             json!({"usage":usage,"commands":COMMANDS.iter().map(|r|r.0).collect::<Vec<_>>() }),
         );
@@ -124,8 +123,11 @@ pub(super) fn show(words: &[String]) -> Fallible<Value> {
     if live {
         lines.push(BENCH_NOTE.to_string());
     }
-    if lines.iter().any(|line| line.contains("--protected-dev")) {
-        lines.push(DEV.to_string());
+    if matches!(
+        key.as_str(),
+        "build" | "verify" | "test" | "flash" | "report"
+    ) {
+        lines.push(MODES.to_string());
     }
     Ok(json!({"usage":lines.join("\n"),"command":key}))
 }

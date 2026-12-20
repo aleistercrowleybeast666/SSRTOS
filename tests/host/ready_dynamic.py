@@ -18,14 +18,14 @@ def exercise(path):
         check = run("verify", path)
         report = run("report", path)
         assert build["lean_theorems"] == check["lean_theorems"]
-        assert not check["verified_protected"] and not check["hardware_verified"]
+        assert check["verification"]["status"] == "PASS" and check["verification"]["scope"] == "artifact"
         if enabled:
             model = report["lean"]
             assert check["lean_theorems"] == model["theorems"] > 0
             queue = model["ready_queue"]
             assert queue["thread_slots"] == queue["thread_tests_at_most"] == queue["priority_visits_at_most"] == 2
             assert queue["theorem"] == "SS.cfgReadyCost" and queue["theorem"] in model["transitive_axioms"]
-            assert queue["requires"] and not queue["cycles_measured"] and not model["hardware_time_proven"]
+            assert queue["requires"] and not queue["cycles_measured"] and model["hardware_time_status"] == "UNKNOWN"
         else:
             assert report.get("lean") is None and check["lean_theorems"] is None
     print("PASS ready-list bound includes dynamic quota and expires when proof generation is disabled")

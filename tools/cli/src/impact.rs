@@ -221,7 +221,7 @@ pub(super) fn compare(
         "changed_sdk_inputs":sdk,"paths":paths,"graph":edges,"reasons":reasons,
         "unchanged_component_images":stable,"changed_component_images":modified,
         "mandatory_checks":["resources","permissions","memory layout","timing","integration","post-link integrity"],
-        "all_components_rebuilt":next.is_some(),"evidence_reused":false,"verified_protected":false
+        "all_components_rebuilt":next.is_some(),"evidence_reused":false
     })
 }
 

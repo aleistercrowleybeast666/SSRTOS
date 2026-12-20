@@ -73,13 +73,12 @@ def fixture(board, case, directory):
 
 def offline(board, case, delta=False):
     project = fixture(board, case, ROOT / ("target/assurance/targets" if delta else "target/boards"))
-    profile = "protected-dev" if case in prepare.GUARD else "build"
-    folder = project / ".ss" / profile
+    folder = project / ".ss" / "build"
     require(folder.resolve(strict=True) == folder, "redirected build")
     image = read_json(folder / "image.json")
     digest = hashlib.sha256((folder / "firmware.elf").read_bytes()).hexdigest()
     require(image["elf_sha256"] == digest and image["outcome"] == "IMAGE_CONSISTENT"
-            and not image["simulation"] and not image["verified_protected"], "invalid build")
+            and not image["simulation"] and image["mode"] == ("Protected" if case in prepare.GUARD else "Standard"), "invalid build")
     return project, digest
 
 
@@ -88,8 +87,8 @@ def validate_options(args):
     require(0.25 <= args.seconds <= 120, "invalid sampling duration")
     require(not args.observe_only or len(args.cases) == 1, "retry exactly one observation")
     if args.delta:
-        require(args.cases == ["lifecycle"] and not args.baseline and not args.progress
-                and args.protected_dev, "delta requires only lifecycle --protected-dev")
+        require(args.cases == ["lifecycle"] and not args.baseline and not args.progress,
+                "delta requires only lifecycle")
     if args.progress:
         require(args.observe_only and args.cases == ["control_loop"] and not args.baseline,
                 "progress requires one control_loop --observe-only without --baseline")
@@ -101,8 +100,6 @@ def validate_options(args):
     if args.execute:
         require(args.confirm == prepare.BOARDS[args.board][0] + "@SWD-HSI", "confirm MCU@SWD-HSI")
         swd.interface(args.probe or "")
-        require(args.protected_dev or not set(prepare.GUARD).intersection(args.cases),
-                "guard fixtures require --protected-dev")
 
 
 def invoke(command, name, role, serial):
@@ -159,8 +156,6 @@ def execute(args, case, project, digest):
     action = ACTIONS.get(case, "observe")
     flags = [str(project), "--adapter", "cmsis-dap", "--probe", args.probe,
              "--confirm", args.confirm, "--execute"]
-    if case in prepare.GUARD:
-        flags.append("--protected-dev")
 
     def run(role, extra=()):
         data = invoke([sys.executable, "tests/hardware/runner.py", role, *flags, *extra],
@@ -249,7 +244,6 @@ def main():
                         help="archive a follow-up control_loop read, keeping the original cycles")
     parser.add_argument("--probe", help="exact CMSIS-DAP serial")
     parser.add_argument("--confirm", help="exact MCU@SWD-HSI")
-    parser.add_argument("--protected-dev", action="store_true")
     parser.add_argument("--seconds", type=float, default=2.15)
     parser.add_argument("--halt-check", action="store_true", help="briefly pause during ordinary snapshots")
     args = parser.parse_args()

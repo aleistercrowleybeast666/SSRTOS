@@ -29,8 +29,8 @@ def crosscheck(project, report):
     assert not rem and 2 <= p <= 2**24 and 0 < frequency <= hw["cpu_hz"]
     assert latency["declared"] == cost
     assert latency["status"] == "conditional" and latency["timer"] == "sysTick"
-    assert not latency["hardware_time_proven"] and not report["implementation_proven"]
-    assert not report["verified_protected"] and not report["hardware_time_proven"]
+    assert latency["hardware_time_status"] == "UNKNOWN" and report["implementation_status"] == "UNKNOWN"
+    assert report["hardware_time_status"] == "UNKNOWN"
     assert latency["target"]["mcu"] == hw["mcu"] == report["mcu"]
     assert latency["target"]["cpu"] == report["cpu"]
     assert latency["target"]["icache"] == hw.get("icache", False)

@@ -55,7 +55,7 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 
 三个设备测试均不分配 PWM 引脚。读取计数器的目标分别为 F407 的 TIM2_CNT 0x40000024、G474 的 TIM1_CNT 0x40012C24 和 H743 的 TIM1_CNT 0x40010024。监督者和主机分别核对地址。G474 和 H743 的代理机没有对应的 TIM1，设备测试的仿真会返回 SS512。
 
-先执行 `ss build 目录 --protected-dev` 和 `ss verify 目录 --protected-dev`，可仿真用例另执行 `ss test 目录 --protected-dev` 和 `ss verify 目录 --protected-dev --simulation`。在授权的台架上给 runner.py 加 `--protected-dev` 并按前述步骤 flash、observe --halt-check。只选择已验证的 .ss/protected-dev，绝不烧写 .ss/simulation。采集时核对镜像报告 SHA-256、监督应用 ELF 和符号位置，解码独立分区中的故障记录及跨周期进度。未验证标记保持有效。
+执行 ss build 目录 和 ss verify 目录。可仿真用例另执行 ss test 目录 和 ss verify 目录 --simulation。按前述步骤 flash、observe。只允许核对成功的 .ss/build，禁止烧写仿真输出。采集时核对镜像报告摘要、监督应用 ELF 和符号位置，解码独立分区中的故障记录及跨周期进度。
 
 |用例|F407VE 实测观察|
 |---|---|
@@ -141,7 +141,7 @@ python tests/hardware/accept.py f407ve realtime jobs frames blocks events adc ti
 
 执行前重建一份只读对照配置，比较所有输入文件、型号、引脚与 ELF 摘要。实际操作经过 runner.py 的构建复核、探针选择、芯片识别、Flash 校验和保护状态检查。分区跟踪和[周期任务采样](../../docs/JOB_TRACE.md)使用短暂停核读取；运行快照全程不停核并用 ss-verify 再解码。普通进度观测默认不停核，若休眠时取数不可靠，可显式用 `--halt-check` 在两次快照期间暂停。一次观测失败会停止后续用例，`--observe-only` 可复查同一探针上最后一次已验证的单个镜像，无需重烧。
 
-memory、device、recovery、timing、access 是 Protected 开发测试，构建和执行都需要 `--protected-dev`。归档保持 `PROTECTED_DEV_UNVERIFIED`。探针序号和原始调试日志留在本机 target/bench，下游复核读取 tests/hardware/results 中的脱敏文件。
+memory、device、recovery、timing、access、lifecycle 使用 Protected。旧版归档保留当时的标签。探针序号和原始调试日志只保存在忽略目录。新记录不得覆盖历史文件。
 
 ## 无引脚系统服务
 
@@ -184,6 +184,6 @@ python tests/performance/control_loop_report.py --check
 
 [双应用工程](stand/lifecycle)只在三款已声明的 MPU 台架上运行。500 Hz，40 tick 一帧。工作应用和监督应用各占 20 tick。工作应用先验证无权停止监督应用，按周期发布序号。暂停满两帧无新消息，恢复后局部变量、已初始化数据和零初始化数据继续计数。第六帧故意在投递后执行 UDF。监督应用检查异常与清空的队列，再请求启动。第 8 帧重启和第 10 帧停止前用非消费等待确认队列可读，清理后必须返回空。第 4 代从一重新计数，仿真第 25 帧结束。实板继续运行，需两次提交一致的快照，故障记录不变，新增脉冲数必须等于新增帧数。
 
-按前述 prepare、build、verify、test、verify --simulation 步骤，将用例名设为 lifecycle，所有构建和复核显式选择 --protected-dev。先运行 `python tests/hardware/accept.py h743zi lifecycle --protected-dev --seconds 2.86` 查看离线计划。只有板主授权覆盖固件且已隔离负载时才追加目标探针、型号确认和 --execute。F407、G474 额外使用 --halt-check。采样会改变观测条件。现场只保存 [SsFault](../../sdk/c/include/ss_protection.h) 的十个字段。这个工程没有 DMA 和外部负载，不能验证外设停机或事务回滚。归档实例见[实板报告](../../docs/TEST_REPORT.md)。
+以 lifecycle 为例，先运行 python tests/hardware/accept.py h743zi lifecycle --seconds 2.86 查看离线计划。只有授权覆盖固件且隔离负载时才追加目标探针、型号确认和 --execute。F407、G474 额外使用 --halt-check，此操作影响采样。该工程未启用 DMA，不能验证外设停机或事务回滚。
 
 变更后复测使用 `python tests/assurance/targets.py --build` 的独立输出目录。只有 lifecycle 支持 `--delta`，在 accept.py 的普通 lifecycle 参数后追加。脚本要求旧记录已存在且新旧 ELF 不同，拒绝覆盖已有的差异归档。计划和写前复查均取同一目录。不要用普通模式覆盖既有初测。要重放历史固件差异，需两个版本的本地 `target/bench/artifacts` 归档和完整 Git 历史。无实物归档时可离线检查公开的[差异表](../assurance/results/delta.json)，不能据此宣称重新读取了 Flash。

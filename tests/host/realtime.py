@@ -55,7 +55,7 @@ def exercise(path):
     assert result == run("realtime", path, "--check", "--strict")
     assert result["status"] == "conditional" and result["cpu"] == "cortex-m4"
     assert result["deadline_certificates"] == result["minimum_certificates"] == 2
-    assert not (result["verified_protected"] or result["implementation_proven"] or result["hardware_time_proven"])
+    assert result["implementation_status"] == result["hardware_time_status"] == "UNKNOWN"
     assert "SS.rtAllPhases" in result["transitive_axioms"] and "SS.cfgDeadline0_1" in result["transitive_axioms"]
     slots = set(range(8)) | set(range(18, 28)) | set(range(35, 39))
     for row in result["timing"]["rows"]:

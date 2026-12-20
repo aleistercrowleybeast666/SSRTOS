@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from common import ROOT, LOCAL, fingerprints, require, run, save, sha
 
-MARK = "PROTECTED_DEV_UNVERIFIED"
+MARK = "PROTECTED"
 
 
 def digest(data):
@@ -21,9 +21,9 @@ def read(folder, name):
 
 def load(project):
     require(project.resolve(strict=True) == project.absolute(), "redirected project")
-    folder = project / ".ss/protected-dev"
+    folder = project / ".ss/build"
     cli = ROOT / "target/debug" / ("ss.exe" if os.name == "nt" else "ss")
-    check = json.loads(run(cli, "verify", project, "--protected-dev", "--json",
+    check = json.loads(run(cli, "verify", project, "--json",
                            env=dict(os.environ, SSRTOS_SDK=str(ROOT))))
     require(check["ok"], "independent CLI verification failed")
     manifest = read(folder, "evidence.json")
@@ -46,13 +46,13 @@ def validate_policy(system, tool, proof):
             and k["frame_ticks"] > 0 and system["windows"], "unpartitioned execution")
     require(b["opt"] == "0" and not b["lto"] and b["lean"] and b["impact"], "build policy")
     require(tool["policy"] == "protected-v1" and tool["direct_rustc"]
-            and not tool["third_party_firmware_extensions"] and not tool["verified_protected"]
+            and not tool["third_party_firmware_extensions"]
             and not tool["project_cargo_configs"] and not tool["environment_keys"]
             and tool["profile_sha256"] == sha((ROOT / "tools/profiles/protected-v1.toml").read_bytes()),
             "unapproved build context")
     require(proof["status"] == "MODEL_AND_NUMERIC_CHECKS_PASSED" and proof["theorems"] > 0
-            and not any(proof[k] for k in ("hardware_time_proven", "binary_semantics_proven",
-                                           "implementation_refinement_proven", "schedulability_proven")),
+            and all(proof[k] == "UNKNOWN" for k in ("hardware_time_status", "binary_semantics_status",
+                                           "implementation_refinement_status", "schedulability_status")),
             "missing proof or unsupported claim")
 
 
@@ -96,13 +96,14 @@ def check_partitions(project, image):
 def dossier(data, assets, checked):
     image, tools, proof, project = (json.loads(assets[name + ".json"]) for name in
                                     ("image", "toolchain", "proof", "resolved"))
-    require(data["schema"] == 1 and data["project"] == project, "configuration conflict")
+    require(data["schema"] == 2 and data["project"] == project, "configuration conflict")
     system = project["system"]
     validate_policy(system, tools, proof)
     require(checked["status"] == MARK and checked["image"] == image["outcome"] == "IMAGE_CONSISTENT"
-            and not any((data["simulation"], image["simulation"], checked["simulation"],
-                         checked["verified_protected"], image["verified_protected"],
-                         checked["hardware_verified"])) and checked["lean_theorems"] == proof["theorems"],
+            and not any((data["simulation"], image["simulation"], checked["simulation"]))
+            and checked["mode"] == image["mode"] == system["mode"]
+            and checked["verification"]["scope"] == "artifact"
+            and checked["verification"]["status"] == "PASS" and checked["lean_theorems"] == proof["theorems"],
             "profile mismatch")
     for filename, content in assets.items():
         require(data["files"].get(filename) == sha(content), "artifact digest mismatch " + filename)
@@ -166,8 +167,8 @@ def expect_denial(fn):
 def controls(data, assets, checked):
     first, _ = data["project"]["system"]["apps"]
     name = first["name"]
-    for key, value in (("status", "STANDARD"), ("simulation", True), ("verified_protected", True),
-                       ("lean_theorems", 0), ("hardware_verified", True)):
+    for key, value in (("status", "STANDARD"), ("simulation", True), ("mode", "Standard"),
+                       ("lean_theorems", 0), ("verification", {"scope":"artifact", "status":"UNKNOWN"})):
         expect_denial(lambda: dossier(data, assets, checked | {key:value}))
     for key in ("kernel", "toolchain", "command_digest"):
         expect_denial(lambda: dossier(data | {key:"0"*64}, assets, checked))
@@ -181,7 +182,7 @@ def controls(data, assets, checked):
         bad = system | {"kernel": system["kernel"] | {key:False}}
         expect_denial(lambda: validate_policy(bad, tool, proof))
     expect_denial(lambda: validate_policy(system | {"mode":"Standard"}, tool, proof))
-    expect_denial(lambda: validate_policy(system, tool, proof | {"hardware_time_proven":True}))
+    expect_denial(lambda: validate_policy(system, tool, proof | {"hardware_time_status":"PASS"}))
     # Even internally rehashed inputs must not hide a partition overlap or
     # a difference between a standalone app and its embedded copy.
     for edit in ("overlap", "byte", "kernel_ram", "stack", "msp", "capacity"):
@@ -215,11 +216,11 @@ def main(args):
         return
     results = {}
     for board in ("f407ve", "g474rc", "h743zi"):
-        source = load(LOCAL / "targets" / (board + "-lifecycle"))
+        source = load(LOCAL / "current" / (board + "-lifecycle"))
         results[board] = dossier(*source)
         controls(*source)
         print("PASS", board, "two application byte comparisons and 23 denial controls", flush=True)
-    save("admission.json", {"fixtures":results, "inputs":fingerprints(["tests/assurance/admission.py",
+    save("current/admission.json", {"fixtures":results, "inputs":fingerprints(["tests/assurance/admission.py",
          "tools/profiles/protected-v1.toml"]), "automatic_credit":False}, args.check)
 
 

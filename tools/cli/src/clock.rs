@@ -73,7 +73,7 @@ impl Timer<'_> {
             "tick_hz":self.tick_hz,"timer_counts_per_tick":n,"cycles_per_tick":p,
             "systick_reload":if self.systick {Some(n-1)} else {None},
             "timer_ratio_checked":true,"status":"unknown","periodic":true,
-            "hardware_time_proven":false,
+            "hardware_time_status":"UNKNOWN",
             "assumption":"Constant cycles per tick, bounded event delivery, no missed ticks or unaccounted switches. Declared bounds are hypotheses."
         });
         if let Some(b) = limits {
@@ -153,7 +153,7 @@ pub(super) fn project(p: &Project) -> Fallible<Clock> {
         return Ok(Clock {
             text: String::new(),
             report: json!({"status":"unknown","timer_ratio_checked":false,
-            "hardware_time_proven":false,"reason":"Only periodic Cortex-M project timers are currently mapped."}),
+            "hardware_time_status":"UNKNOWN","reason":"Only periodic Cortex-M project timers are currently mapped."}),
         });
     }
     let budgets: BTreeSet<_> = p

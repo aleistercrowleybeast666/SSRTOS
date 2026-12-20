@@ -42,7 +42,7 @@ def exercise(project):
     assert app["ipc_event_links"] == 7 and app["ipc_event_depth"] == 4
     proof = json.loads((out/"proof.json").read_bytes())
     assert proof["facts"]["EventLinks"] == proof["facts"]["EventOrder"] == 7
-    assert not proof["hardware_time_proven"] and not proof["implementation_refinement_proven"]
+    assert proof["hardware_time_status"] == "UNKNOWN" and proof["implementation_refinement_status"] == "UNKNOWN"
     for name in ("evUnique","evSorted","evSnapshot","evRankBound","evNoSpontaneous"):
         assert "SS."+name in proof["transitive_axioms"]
     print("PASS",len(cases),"configuration rejections and",proof["theorems"],"audited theorems",flush=True)
@@ -62,7 +62,7 @@ def exercise(project):
     for path, data in zip(names,saved):
         path.write_bytes(data)
     report = run("verify",project,"--simulation")
-    assert report["lean_theorems"] == proof["theorems"] and not report["verified_protected"]
+    assert report["lean_theorems"] == proof["theorems"] and report["verification"]["status"] == "PASS"
     print("PASS 12 field changes, a plausible but wrong route order, and certificate replay",flush=True)
 
 

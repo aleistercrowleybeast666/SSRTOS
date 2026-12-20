@@ -274,10 +274,10 @@ def recovery(project):
             ss_arch_simulation_end(8u);
         }
         pending = ++sequence;"""))
-    report = run("test",project,"--protected-dev")
+    report = run("test",project)
     assert "RESULT 0 FAULTS 3" in report["simulation"] and report["lean_theorems"] > 0
-    verified = run("verify",project,"--simulation","--protected-dev")
-    assert not verified["verified_protected"]
+    verified = run("verify",project,"--simulation")
+    assert verified["verification"]["status"] == "PASS"
     print("PASS three faults with occupied byte rings, restart and stop in Protected development",flush=True)
 
 

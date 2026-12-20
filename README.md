@@ -6,7 +6,7 @@
 
 [软件保证差距报告](docs/ASSURANCE_GAP.md) · [离线筛选 49 项](docs/ASSURANCE_GAP.html) · [版本验收](docs/REVIEW.md) · [快速开始](#快速开始) · [Windows 工程包](docs/WINDOWS.md) · [示例工程](examples/README.md) · [架构](docs/ARCHITECTURE.md) · [测试报告](docs/TEST_REPORT.md) · [内核体积](docs/FOOTPRINT.md) · [实板周期](docs/PERFORMANCE_HARDWARE.md) · [验证边界](docs/VERIFICATION.md) · [第三方依赖](docs/DEPENDENCIES.md) · [English](docs/QUICKSTART.en.md)
 
-> **V0.1 工程开发版**　Standard 已在三款 STM32 上运行。Protected 仍处于开发验证阶段，产物保留 `PROTECTED_DEV_UNVERIFIED` 标记。当前版本未通过功能安全认证。
+> **V0.1**　通过 system.toml 选择 Standard 或 Protected。两种模式共用构建、复核和烧录命令。报告分别列出制品检查、硬件证据和使用者的时限假设。版本状态由 Git 和维护发布流程管理。
 
 [安全手册](docs/SAFETY_MANUAL.md) · [证据与复现](tests/assurance/README.md) · [贡献与责任](CONTRIBUTING.md)
 

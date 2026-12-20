@@ -1,6 +1,6 @@
 # Protected 与 Standard 的 MPU 路径
 
-**本版只生成 PROTECTED_DEV_UNVERIFIED 开发镜像。** `ss build` 对正式 Protected 返回 SS403。只有显式指定 `--protected-dev` 才允许开发构建，固件和报告保留未验证标记。Standard 可独立启用 MPU，仍是 Standard。
+**在 system.toml 选择 mode = "Protected"。** Standard 和 Protected 都执行 ss build、ss verify、ss flash，实际写入保留板卡确认和探针检查。两者共用 .ss/build，仿真使用 .ss/simulation。Standard 可单独启用 MPU。构建器拒绝不具备所需能力的目标或缺少强制检查的配置。报告中的制品 PASS 仅表示这份工程的构建判据通过。
 
 每个应用有独立链接脚本、ELF、map、bin 与应用内 SVC 入口。Flash 和 RAM 容量为对齐的二次幂；Builder 从高地址分配，预留内核低地址和独立异常栈，输出 partitions.json。装配时以二进制节嵌入已链接应用。app_0 是 TOML 顺序第一个应用。没有跨应用 LTO，应用只能链接本镜像内的定义。每次切换设置三条 ARMv7-M MPU 映射。
 
@@ -39,7 +39,7 @@ timing.json 中的 gross_supply_ticks 按最差起始相位算出给定区间内
 
 运行 `python tests/host/guard_profiles.py --matrix` 可以复测[三个台架的隔离配置](../tests/hardware/README.md)，不访问调试器。该检查覆盖内存访问、设备调用、恢复、时间预算、通信授权和开发镜像标记。G474 与 H743 设备用例只构建并复核实板固件，另行检查代理机返回 SS512。`--inspect` 只核对已有产物，不运行证明。
 
-在 [增量示例](../examples/incremental/README.md) 中可复现单个头文件改动。需要审查输入假设、输出保证、调用栈、服务时间、共享资源、编译参数和最终映像。未经外部证实的应用契约不会提升状态。正式 Protected 的 build 和 verify 都返回 SS403。开发版需显式使用 --protected-dev。
+[增量示例](../examples/incremental/README.md)展示单个头文件的修改如何影响直接组件、消费者和无关分区。每次构建均核查全局配置、编译约束、布局、映像和配置证明。输入假设、输出保证、实际调用栈及任务执行时间由集成方核查。
 
 ## Cortex-M 异常返回检查
 
@@ -49,7 +49,7 @@ timing.json 中的 gross_supply_ticks 按最差起始相位算出给定区间内
 
 同应用的普通数据和一般寄存器内容仍由该应用负责。上述检查没有证明栈整体正确性、返回地址语义或恢复到硬实时截止点。若周期预算刚耗尽又遇到不可用的 PendSV 栈，保留已产生的计数，优先隔离该应用，不从过期的作业现场恢复。
 
-## 开发镜像实板复核
+## 历史实板复核
 
 后续补上 [H743 通信权限](../tests/hardware/results/h743zi-access.json)与三板暂停、恢复、错误现场、带积压消息重建和变更复测。见[本轮对应的具体固件](ASSURANCE_GAP.md#本轮三板验收)和[对特权代码的复核](ASSURANCE_CASE.md)。下文保留早期测试的采样条件。
 
@@ -59,4 +59,4 @@ timing.json 中的 gross_supply_ticks 按最差起始相位算出给定区间内
 
 - 运行 `python tests/host/bench.py` 可按模板验证线程归属、事件顺序、预算首次耗尽时刻和故障类型，另检查每个工况六项反例。观察时按应用的已链接可执行节检查保存的 PC。公开报告中只有加载段范围，离线重放只能复核较粗的地址范围。栈异常时不依赖未完成压栈的 PC。
 - F407、G474 的此组记录为暂停快照。H743 的内存用例首次暂停超时，在线重读通过。成功记录生成时旧读取器对不停核的故障用例未输出两个暂停标志，原始文件保留原貌。H743 后续设备、恢复与预算记录显式标注了不停核。
-- 本组只覆盖所列程序和运行条件。产物仍为 `PROTECTED_DEV_UNVERIFIED`，正式构建和验证没有开放。
+- 本组只覆盖当时的测试程序、板卡和采样条件。原始文件保留历史标签。对新版本须核对配置与镜像标识。

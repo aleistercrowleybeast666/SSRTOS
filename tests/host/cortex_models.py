@@ -30,9 +30,9 @@ def check(base, expected):
     run("port", "new", path, "--level", "arch", "--mcu", part)
     profile = run("port", "check", path)
     chip = profile["profile"]
-    assert profile["configuration_valid"] and not profile["hardware_verified"]
+    assert profile["configuration_valid"] and profile["hardware_status"] == "UNKNOWN"
     assert chip["cpu"] == cpu and chip["irq_count"] == irq and chip["simulation"] == machine
-    assert bool(chip["fpu"]) == fp and not chip["mpu"] and not chip["protected_dev"]
+    assert bool(chip["fpu"]) == fp and not chip["mpu"] and not chip["protected"]
     assert profile["database"] == {} and "platform/stm32" not in profile["candidates"]
     run("flash", path, error="SS722")
     sample = "m33" if fp else "m0"

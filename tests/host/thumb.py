@@ -21,7 +21,7 @@ def crosscheck(project, name, template):
     ref = ROOT / "examples" / name
     (project / "hardware.toml").write_bytes((ref / "hardware.toml").read_bytes())
     result = run("port", "check", project)
-    assert result["configuration_valid"] and not result["hardware_verified"]
+    assert result["configuration_valid"] and result["hardware_status"] == "UNKNOWN"
     assert result["profile"]["cpu"] == cpu and result["profile"]["mcu"] == mcu
     assert "platform/stm32" not in result["candidates"] and result["database"] == {}
     for command in ("flash", "monitor", "debug"):

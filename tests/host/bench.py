@@ -36,23 +36,23 @@ def rejects(fn):
 def check_acceptance(folder):
     options = dict(board="f407ve", cases=["realtime"], seconds=1.0, execute=True,
                    confirm="STM32F407VET6@SWD-HSI", probe="FAKE_DAP",
-                   protected_dev=False, observe_only=False, halt_check=False, progress=False, baseline=False, delta=False)
+                   observe_only=False, halt_check=False, progress=False, baseline=False, delta=False)
     def check(**override):
         accept.validate_options(SimpleNamespace(**(options | override)))
     check()
     check(execute=False, confirm=None, probe=None)
     check(cases=["endurance"], execute=False)
-    check(cases=["memory"], protected_dev=True)
+    check(cases=["memory"])
     check(cases=["control_loop"], progress=True, observe_only=True)
-    check(cases=["lifecycle"], delta=True, protected_dev=True)
-    for bad in (dict(delta=True), dict(delta=True, cases=["lifecycle"]),
-                dict(delta=True, cases=["lifecycle"], protected_dev=True, baseline=True),
+    check(cases=["lifecycle"], delta=True)
+    for bad in (dict(delta=True), dict(delta=True, cases=["memory"]),
+                dict(delta=True, cases=["lifecycle"], baseline=True),
                 dict(cases=["control_loop"], progress=True),
                 dict(cases=["control_loop"], progress=True, observe_only=True, baseline=True),
                 dict(progress=True, observe_only=True), dict(board="g474rc"), dict(confirm=""), dict(probe=None),
                 dict(probe="in valid"), dict(seconds=0), dict(seconds=float("nan")),
                 dict(cases=["endurance"], halt_check=True), dict(cases=["endurance", "timer"]),
-                dict(cases=["device"]), dict(cases=["realtime"] * 2),
+                dict(cases=["device"], confirm="STM32F103C8T6@SWD-HSI"), dict(cases=["realtime"] * 2),
                 dict(cases=["frames", "events"], observe_only=True)):
         rejects(lambda: check(**bad))
     for board in accept.BOARDS:

@@ -20,11 +20,14 @@ def record(name, observation="observe"):
     if not observed["matched_elf"] or observed["result"] != "PASS":
         raise ValueError("unverified observation")
     project = ROOT / ("target/assurance/targets" if observation == "delta" else "target/boards") / name
-    protected = flashed.get("status") == "PROTECTED_DEV_UNVERIFIED"
-    if protected and (not flashed["lean_theorems"] or flashed["verified_protected"]
-                      or observed["verified_protected"] or observed["status"] != flashed["status"]):
-        raise ValueError("missing protected-dev evidence")
-    build = project / ".ss" / ("protected-dev" if protected else "build")
+    build = project / ".ss" / "build"
+    mode = json.loads((build / "image.json").read_bytes())["mode"]
+    protected = mode == "Protected"
+    if flashed.get("mode") != mode or flashed.get("artifact") != "PASS":
+        raise ValueError("inconsistent artifact evidence")
+    if protected and (not flashed["lean_theorems"] or observed.get("mode") != mode
+                      or observed["status"] != flashed["status"] or flashed["status"] != "PROTECTED"):
+        raise ValueError("missing Protected evidence")
     elf = (build / "firmware.elf").read_bytes()
     if hashlib.sha256(elf).hexdigest() != flashed["elf"]:
         raise ValueError("ELF no longer available")
@@ -50,7 +53,8 @@ def record(name, observation="observe"):
     filename = name if observation == "observe" else f"{name}-{observation}"
     path = ROOT / "tests/hardware/results" / f"{filename}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        stream.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(path)
 
 

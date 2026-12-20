@@ -81,7 +81,7 @@ def image(path, active):
     report = run("build", path)
     verify = run("verify", path)
     assert report["image"] == verify["image"] == "IMAGE_CONSISTENT"
-    assert not verify["hardware_verified"] and not verify["verified_protected"]
+    assert verify["verification"]["status"] == "PASS" and verify["verification"]["scope"] == "artifact"
     model = run("report", path)["lean"]
     assert model["facts"]["Endpoints"] and model["theorems"] == verify["lean_theorems"]
     text = subprocess.check_output(["arm-none-eabi-nm", path / ".ss/build/firmware.elf"], text=True)

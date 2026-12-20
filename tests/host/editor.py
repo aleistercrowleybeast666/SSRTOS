@@ -111,7 +111,7 @@ def wizard(parent):
     run("port","check",project,"--svd",bad,error="SS632")
     assert run("port","inspect",project,"--svd",bad)["differences"]
     run("port","generate",project)
-    assert not run("port","report",project)["hardware_verified"]
+    assert run("port","report",project)["hardware_status"] == "UNKNOWN"
     new = parent/"other"
     p = run("port","new",new,"--level","arch","--mcu","Future32")
     assert p["inspection"]["missing"] and not p["inspection"]["configuration_valid"]

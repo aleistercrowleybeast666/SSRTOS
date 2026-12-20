@@ -25,7 +25,7 @@ def exercise(home, example, target):
     test = run("test", project)
     assert "RESULT 0 FAULTS 0" in test["simulation"]
     check = run("verify", project, "--simulation")
-    assert not check["hardware_verified"] and check["image"] == "IMAGE_CONSISTENT"
+    assert check["verification"]["status"] == "PASS" and check["image"] == "IMAGE_CONSISTENT"
     print("PASS", example, target, test["flash_programmed"], "B flash,",
           test["ram_reserved"], "B RAM", flush=True)
 

@@ -27,7 +27,7 @@ schemars = "0.8.22"
 sha2 = "0.10"
 object = { version = "0.37", default-features = false, features = ["read_core", "elf", "std"] }
 
-[profile.protected-dev]
+[profile.protected]
 inherits = "dev"
 opt-level = 0
 lto = "off"

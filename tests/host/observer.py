@@ -24,7 +24,7 @@ def decode(project, path, good=True, sim=True):
         return None
     assert result.returncode == 0, result.stderr
     reply = json.loads(result.stdout)
-    assert reply["offline"] and not reply["hardware_verified"]
+    assert reply["offline"] and "hardware_verified" not in reply
     return reply["inspection"]
 
 
