@@ -1,0 +1,26 @@
+version = 1
+name = "sd_fat"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+enforce_permissions = true
+recovery = true
+
+[build]
+opt = "s"
+lto = false
+
+[services]
+log = true
+
+[[apps]]
+name = "reader"
+sources = ["reader.rs"]
+libraries = ["fat"]
+flash_bytes = 131072
+ram_bytes = 32768
+recovery = "stop_app"
+threads = [{entry = "Reader_Run", priority = 12, stack_bytes = 16384}]
+permissions = [{device = "SDMMC1", rights = ["read"], first = 0, last = 1048575, exclusive = true}]

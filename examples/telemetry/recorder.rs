@@ -1,6 +1,10 @@
 #![no_std]
 #![deny(unsafe_code)]
-use ss_extensions::fat::{ram::RamDisk, Error as FileError, Files, TimeSource, Timestamp};
+use ss_extensions::fat::{
+    ram::{DiskError, RamDisk},
+    readonly::ReadOnly,
+    Block, BlockDevice, BlockIdx, Error as FileError, Files, TimeSource, Timestamp,
+};
 use ss_extensions::udp::Endpoint;
 
 const LENGTH: usize = 32;
@@ -84,7 +88,13 @@ fn run_batch() -> Result<(), RecorderError> {
         }
     }
     // Drop the original volume manager first. Re-read from the backing sectors.
-    let remount = Files::new(&disk, DemoClock, MAXIMUM);
+    let media = ReadOnly::new(8193, 1024, |lba: u32, out: &mut [u8; 512]| {
+        let mut block = Block::new();
+        (&disk).read(core::slice::from_mut(&mut block), BlockIdx(lba))?;
+        *out = block.contents;
+        Ok::<_, DiskError>(())
+    });
+    let remount = Files::new(&media, DemoClock, MAXIMUM);
     let mut read = [0; LENGTH];
     for (i, tick) in ticks.iter().enumerate() {
         let offset = (i * LENGTH) as u32;
@@ -92,7 +102,8 @@ fn run_batch() -> Result<(), RecorderError> {
             return Err(Content);
         }
     }
-    if remount.read(NAME, MAXIMUM, &mut read) != Ok(0)
+    if media.remaining() == 1024
+        || remount.read(NAME, MAXIMUM, &mut read) != Ok(0)
         || remount.read(NAME, MAXIMUM + 1, &mut read) != Err(FileError::Range)
     {
         return Err(Policy);

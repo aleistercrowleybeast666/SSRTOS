@@ -163,6 +163,7 @@ export const en = {
   多应用控制系统: 'Control system',
   'C 串口控制台': 'C serial console',
   'Rust 控制台与 C 采样': 'Rust console, C sensor',
+  'SD 卡 FAT 文件读取': 'Read FAT files from an SD card',
   'SD 卡只读扇区': 'Read an SD card sector',
   'UDP 遥测与 FAT 记录': 'UDP telemetry & FAT logging',
   'C 动态线程与队列': 'Dynamic C threads',

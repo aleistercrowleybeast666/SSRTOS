@@ -57,6 +57,8 @@ def main():
     run("python", "tests/host/device_grants.py", "--matrix")
     run("python", "tests/host/timer_control.py", "--matrix")
     run("python", "tests/host/sd_read.py")
+    run(cli, "build", "examples/sd_fat")
+    run(cli, "verify", "examples/sd_fat")
     run("python", "tests/host/realtime.py")
     run("python", "tests/host/latency.py")
     run("python", "tests/performance/realtime_report.py", "--check")

@@ -11,6 +11,10 @@
 3. C 使用 `ss_driver_sd_read_try(id, lba, sector)`，Rust 使用 `Device::sd_read_try(lba, &mut sector)`。输出为当前线程栈上的连续 512 字节。收到 `SS_WOULD_BLOCK` 后由同一线程继续请求相同扇区。低速轮询可能来不及清空 FIFO，示例以 1 kHz 持续推进。只有 `SS_OK` 会写入调用方数据。
 4. 整次事务从首个请求起最多占用两个标称秒的节拍，超时按内核时钟计数。硬件错误可能更早返回。线程退出、动态线程回收、应用停机或重启均先取消相关请求。跨节拍只保存受信缓冲区和事务标识，不留用户指针。超时后若继续请求同一扇区，会一次性收到 `SS_TIMEOUT`。无法复位时隔离设备，待生命周期清理再次确认。
 
+## 文件服务
+
+[H743 Rust 示例](../examples/sd_fat)在用户态挂载 MBR 第一个 FAT16/FAT32 分区。只读适配器在首次回调之前检查整个请求的扇区范围与配额，遇到 I/O 错误清空失败请求的输出，不提供写路径。该适配器与 SD 硬件分离，`cargo test -p ss-extensions --features fat` 使用内存盘运行，`ss test examples/telemetry` 用 QEMU 检查跨簇重读。
+
 ## 平台逻辑
 
 [控制器实现](../platform/stm32/src/sd.rs)使用 PC8/D0、PC12/CK、PD2/CMD，AF12，单线 200 kHz。F407 取 PLLQ 的 48 MHz 除以 240，H743 取 32 MHz 除以 160。两个平台的响应编码、命令启动、FIFO 可读位和错误位不同。控制器复位只作用于选定的 SDIO 或 SDMMC1。

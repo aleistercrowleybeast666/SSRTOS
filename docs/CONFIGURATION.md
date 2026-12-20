@@ -43,6 +43,8 @@ work_queue 为每应用槽数 0..16。watchdog_ticks 和 watchdog_apps 配合使
 
 Standard 的 Rust 应用可显式选择 libraries = ["fat", "udp", "update"] 的子集，生成器按应用用 Cargo.lock 独立编译 ss_extensions。未选功能不编入该库。Protected 拒绝这些尚未审定的第三方服务。静态 Shell 和内核服务在开发映像中仍然属于待审查代码。
 
+选择 `fat` 后，可在用户态通过[固定容量内存盘](../examples/telemetry)或者[H743 只读扇区适配器](../examples/sd_fat)打开文件。选择 `fat` 不会自动授予设备权限。卡访问另需[硬件配置和扇区范围](SD_READ.md)。
+
 ## 命令行及双向编辑
 
 运行 `ss help` 查看支持的选项。--json 在标准输出返回一个 UTF-8 对象，成功时 ok 为 true，结果在 data。失败时 ok 为 false，包含 code、message 与可空的 diagnostic。语法错误和线程字段错误可定位至值，跨字段约束定位至最接近的表。行列从 1 开始，列按 Unicode 字符计。退出码 0 表示成功，2 表示结构化配置错误，4 表示其他 SS4xx 验证或证据错误，1 表示其他错误。未知或重复选项拒绝执行。

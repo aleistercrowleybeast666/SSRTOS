@@ -1,0 +1,19 @@
+version = 1
+mcu = "STM32H743ZIT6"
+package = "LQFP144"
+board = "SDMMC1-1bit-3V3"
+cpu_hz = 64000000
+flash_bytes = 2097152
+ram_bytes = 524288
+icache = true
+dcache = true
+
+[pins]
+PC8 = "SDMMC1_D0"
+PC12 = "SDMMC1_CK"
+PD2 = "SDMMC1_CMD"
+
+[[devices]]
+name = "SDMMC1"
+pins = ["PC8", "PC12", "PD2"]
+settings = { init = 1, read_blocks = 1 }

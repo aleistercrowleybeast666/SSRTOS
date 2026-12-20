@@ -4,6 +4,7 @@ pub use embedded_sdmmc::{Block, BlockCount, BlockDevice, BlockIdx, TimeSource, T
 use embedded_sdmmc::{Mode, VolumeIdx, VolumeManager};
 
 pub mod ram;
+pub mod readonly;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Error {
@@ -152,6 +153,40 @@ mod tests {
         }
         Memory(RefCell::new(blocks))
     }
+    #[test]
+    fn readonly_sectors_mount_fat_and_bound_io() {
+        let disk = ram::RamDisk::<8>::formatted().unwrap();
+        let mut expected = [0; 1280];
+        for (i, b) in expected.iter_mut().enumerate() {
+            *b = (i % 251) as u8;
+        }
+        Files::new(&disk, Clock, 1280)
+            .append("STATUS.TXT", &expected)
+            .unwrap();
+        let read = |lba: u32, out: &mut [u8; 512]| {
+            let mut b = Block::new();
+            (&disk).read(core::slice::from_mut(&mut b), BlockIdx(lba))?;
+            *out = b.contents;
+            Ok::<_, ram::DiskError>(())
+        };
+        let view = readonly::ReadOnly::new(8193, 48, read);
+        let files = Files::new(&view, Clock, 1280);
+        let mut out = [0; 550];
+        assert_eq!(files.read("STATUS.TXT", 500, &mut out), Ok(550));
+        assert_eq!(out[..], expected[500..1050]);
+        assert!(view.remaining() < 48 && view.remaining() > 0);
+        assert_eq!(files.append("OTHER.TXT", b"no"), Err(Error::Device));
+        assert_eq!(
+            Files::new(&disk, Clock, 1280).read("OTHER.TXT", 0, &mut out),
+            Err(Error::Missing)
+        );
+        for (n, quota) in [(1, 48), (8193, 1)] {
+            let limited = readonly::ReadOnly::new(n, quota, read);
+            let files = Files::new(&limited, Clock, 1280);
+            assert_eq!(files.read("STATUS.TXT", 0, &mut out), Err(Error::Device));
+        }
+    }
+
     #[test]
     fn sparse_fat16_remount_after_three_clusters() {
         let disk = ram::RamDisk::<8>::formatted().unwrap();
