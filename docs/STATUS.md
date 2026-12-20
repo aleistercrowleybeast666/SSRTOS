@@ -740,3 +740,7 @@ F407、G474、H743 经 b814d41 持锁复测全部通过，第 4 帧等待分别�
 ## R1-D7 · 复测 Standard 三板各九项并区分仿真编译参数
 
 80653ae 下 boot、core、dma、adc、timer、realtime、jobs、compact 和 latency 均通过。tests/acceptance/checkpoints/D7.json 保存 27 项独立结果。Standard 开启预算或周期时必须是 SysTick 采样，不能误标硬触发，未配置时无计费。重放加入三项反例。另修复 C3 对带设备的 QEMU 构建漏计 ss_simulation 标记，C shell 和 rust_console 两个示例已在 QEMU 执行并独立 verify。实板编译参数保持原值。分步串口、I²C、SPI、ADC 三板与 M3 适配场景交叉构建、SS447 的五个改动反例及 TMP102 主机和目标链接检查通过。
+
+## R1-D8 · 复测特权驱动裁剪后的三板物理镜像并加入控制台断流回归
+
+80653ae 下 stepped、device、adc_window、dma_recovery 四个用例在三块板均通过。三板 stepped 的成功发送和跨应用拒绝各推进 32、32、35 次，见 tests/acceptance/checkpoints/D8.json。F407 同一工程从 116710 B 缩到 103470 B，RAM 50856 B。收行器对发生输入缺口的命令丢弃到下一次换行，避免把前缀和后缀拼成新命令。C 与 Rust 两份主机收行测试以及 16 个服务权限草稿通过。串口接收仍区分轮询示例、可生成的 IRQ 工程和实际线路，详见 docs/SERVICE_GUIDE.md。

@@ -112,6 +112,8 @@ def main():
         run(cli, "build", project)
     for action in ("flash", "monitor", "debug"):
         run("python", "tests/hardware/runner.py", action, "tests/hardware/f407")
+    run("python", "tests/host/service_policy.py")
+    run("python", "tests/host/console_rx.py")
     run(cli, "build", "examples/shell")
     parser = ROOT / "target" / ("shell-bounds.exe" if os.name == "nt" else "shell-bounds")
     run("gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Isdk/c/include",
