@@ -132,7 +132,7 @@ pub(super) fn capture(root: &Path, dir: &Path, sim: bool) -> Fallible<Inputs> {
     walk(dir, dir, &mut project)?;
     Ok(Inputs { sdk, project })
 }
-fn dependencies(text: &str) -> Fallible<Vec<String>> {
+pub(super) fn dependencies(text: &str) -> Fallible<Vec<String>> {
     let flat = text.replace("\r\n", "\n").replace("\\\n", " ");
     let (_, paths) = flat
         .lines()

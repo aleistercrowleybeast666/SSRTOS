@@ -1,5 +1,13 @@
 //! Conservative safety impact. A byte-stable component can still require
 //! integration review. This code never suppresses a mandatory check.
+mod audit;
+mod changes;
+#[cfg(test)]
+mod regression;
+mod reuse;
+pub(super) use audit::check_record;
+pub(super) use reuse::{post_link, replay, standalone};
+
 use crate::{evidence::Manifest, inputs::Inputs, Project};
 use serde_json::{json, Value};
 use ss_config::Channel;
@@ -59,6 +67,9 @@ fn links(p: &Project) -> BTreeSet<(String, String, String)> {
             add(b, &a.name, "fault handling");
         }
         for b in &p.system.apps {
+            if a.cpu == b.cpu && p.system.windows.is_empty() {
+                add(&a.name, &b.name, "shared CPU without fixed windows");
+            }
             for cap in &a.permissions {
                 if b.permissions.iter().any(|v| v.device == cap.device) {
                     add(&a.name, &b.name, &format!("shared device {}", cap.device));
@@ -88,6 +99,38 @@ fn close(direct: &Names, edges: &BTreeSet<(String, String, String)>) -> (Names, 
     }
     (reached, paths)
 }
+pub(super) fn estimate(
+    root: &std::path::Path,
+    dir: &std::path::Path,
+    out: &std::path::Path,
+    p: &Project,
+    inputs: &Inputs,
+    baseline: Option<&Manifest>,
+    why: Option<&str>,
+) -> Value {
+    let mut result = compare(p, inputs, baseline, None, why);
+    if let Some(old) = baseline.filter(|_| result["review"] != "full") {
+        let matches = crate::policy::inspect(root, dir, p, old.simulation)
+            .is_ok_and(|now| audit::read(out, "toolchain.json").is_ok_and(|saved| now == saved));
+        if !matches {
+            let all: Names = p.system.apps.iter().map(|a| a.name.clone()).collect();
+            result["review"] = "full".into();
+            result["affected"] = json!(all);
+            result["resource_time_affected"] = json!(all);
+            result["outside_detected_scope"] = json!([]);
+            result["global_reasons"] =
+                json!(["toolchain or compiler policy unavailable or changed"]);
+        }
+    }
+    result
+}
+
+/// A former edge still matters after removal. Distinguish information
+/// flow from competition for a device or a CPU without fixed windows.
+fn resource_edge(reason: &str) -> bool {
+    reason.starts_with("shared device ") || reason == "shared CPU without fixed windows"
+}
+
 pub(super) fn compare(
     p: &Project,
     inputs: &Inputs,
@@ -96,132 +139,66 @@ pub(super) fn compare(
     why: Option<&str>,
 ) -> Value {
     let all: Names = p.system.apps.iter().map(|a| a.name.clone()).collect();
-    let mut direct = Names::new();
-    let mut global = Names::new();
-    let mut changes = Vec::new();
-    let mut stable = Names::new();
-    let mut modified = Names::new();
-    let mut files = Names::new();
-    let mut sdk = Names::new();
-    let mut reasons = Vec::new();
-    if let Some(old) = baseline {
-        let previous = &old.project;
-        let before = serde_json::to_value(&previous.system).unwrap();
-        let after = serde_json::to_value(&p.system).unwrap();
-        // Include fields omitted by serde defaults, in both directions.
-        for k in changed_fields(&before, &after) {
-            if k != "apps" {
-                global.insert(format!("system.{k}"));
-            }
-        }
-        if json!(previous.hardware) != json!(p.hardware) {
-            global.insert("hardware, device map or clock".into());
-        }
-        if previous
-            .system
-            .apps
-            .iter()
-            .map(|a| &a.name)
-            .ne(p.system.apps.iter().map(|a| &a.name))
-        {
-            global.insert("application membership or order".into());
-        }
-        if json!(previous.partitions().unwrap_or_default())
-            != json!(p.partitions().unwrap_or_default())
-        {
-            global.insert("partition or stack address".into());
-        }
-        sdk = changed(&old.inputs.sdk, &inputs.sdk);
-        for path in &sdk {
-            global.insert(format!("SDK/{}", path.split('/').next().unwrap_or(path)));
-        }
-        files = changed(&old.inputs.project, &inputs.project);
-        let mut owned = Names::new();
-        for app in &p.system.apps {
-            let name = &app.name;
-            let prior = previous.system.apps.iter().find(|a| a.name == *name);
-            let old_app = json!(prior);
-            let new_app = json!(app);
-            for field in changed_fields(&old_app, &new_app) {
-                changes.push(json!({"app":name,"field":field}));
-                direct.insert(name.clone());
-                if !matches!(
-                    field.as_str(),
-                    "sources" | "inputs_require" | "outputs_ensure"
-                ) {
-                    global.insert(format!("integration contract {name}.{field}"));
-                }
-            }
-            let dependencies = old.dependencies.get(name);
-            for file in &files {
-                let label = format!("project/{file}");
-                if app.sources.contains(file)
-                    || dependencies.is_some_and(|v| v.contains_key(&label))
-                    || next
-                        .and_then(|n| n.dependencies.get(name))
-                        .is_some_and(|v| v.contains_key(&label))
-                {
-                    direct.insert(name.clone());
-                    owned.insert(file.clone());
-                }
-            }
-            if let Some(new) = next {
-                if new.dependencies.get(name) != dependencies {
-                    direct.insert(name.clone());
-                    reasons.push(format!("{name}: source or generated dependency"));
-                }
-                if let (Some(a), Some(b)) = (old.images.get(name), new.images.get(name)) {
-                    if a == b {
-                        stable.insert(name.clone());
-                    } else {
-                        modified.insert(name.clone());
-                        if !direct.contains(name) {
-                            global.insert(format!("unexplained component binary change: {name}"));
-                        }
-                        direct.insert(name.clone());
-                    }
-                }
-            }
-        }
-        for f in files.difference(&owned) {
-            if !matches!(f.as_str(), "hardware.toml" | "system.toml") {
-                global.insert(format!("unattributed input {f}"));
-            }
-        }
-        if let Some(n) = next {
-            if n.toolchain != old.toolchain {
-                global.insert("toolchain, flags or runtime libraries".into());
-            }
-            if n.command_digest != old.command_digest {
-                global.insert("compiler, linker or dependency invocation".into());
-            }
-            if n.kernel != old.kernel {
-                global.insert("privileged load image changed".into());
-            }
-            if n.simulation != old.simulation {
-                global.insert("simulation boundary".into());
-            }
-        }
-        if !p.system.kernel.mpu && !direct.is_empty() {
-            global.insert("single link unit without independent MPU boundaries".into());
-        }
+    let mut edges = links(p);
+    let mut delta = if let Some(old) = baseline {
+        edges.extend(links(&old.project));
+        changes::Changes::compare(p, inputs, old, next)
     } else {
-        global.insert(why.unwrap_or("no intact baseline").to_owned());
+        let mut delta = changes::Changes::default();
+        delta
+            .global
+            .insert(why.unwrap_or("no intact baseline").to_owned());
+        delta
+    };
+    let roots = delta.direct.union(&delta.interface).cloned().collect();
+    let (closure, paths) = close(&roots, &edges);
+    for (from, to, reason) in &edges {
+        if closure.contains(from) {
+            if resource_edge(reason) {
+                delta.resources.extend([from.clone(), to.clone()]);
+            } else if !delta.direct.contains(to) {
+                delta.interface.insert(to.clone());
+            }
+        }
     }
-    let edges = links(p);
-    let (closure, paths) = close(&direct, &edges);
-    let full = !global.is_empty();
-    let scope = if full { &all } else { &closure };
-    let unaffected: Names = all.difference(scope).cloned().collect();
+    delta.resources.retain(|n| all.contains(n));
+    delta.interface.retain(|n| all.contains(n));
+    let full = !delta.global.is_empty();
+    let scope = if full {
+        all.clone()
+    } else {
+        closure.intersection(&all).cloned().collect()
+    };
+    let unaffected: Names = all.difference(&scope).cloned().collect();
+    let candidates = reuse::eligible(baseline, next, &unaffected);
+    let mut mandatory = vec![
+        "resources",
+        "permissions",
+        "memory layout",
+        "timing",
+        "integration",
+        "post-link integrity",
+    ];
+    if p.system.mode == ss_config::Mode::Protected || p.system.build.lean {
+        mandatory.push("Lean model and configuration");
+    }
+    if p.system.mode == ss_config::Mode::Protected {
+        mandatory.push("Protected toolchain and command policy");
+    }
     json!({
         "kind":if next.is_some(){"post_link"}else{"pre_build_estimate"},
-        "review":if full{"full"}else if direct.is_empty(){"global_checks_only"}else{"dependency_closure"},
-        "baseline_intact":baseline.is_some(),"global_reasons":global,"direct":direct,"affected":scope,
-        "outside_detected_scope":unaffected,"app_changes":changes,"changed_project_inputs":files,
-        "changed_sdk_inputs":sdk,"paths":paths,"graph":edges,"reasons":reasons,
-        "unchanged_component_images":stable,"changed_component_images":modified,
-        "mandatory_checks":["resources","permissions","memory layout","timing","integration","post-link integrity"],
-        "all_components_rebuilt":next.is_some(),"evidence_reused":false
+        "review":if full{"full"}else if delta.direct.is_empty(){"global_checks_only"}else{"dependency_closure"},
+        "baseline_intact":baseline.is_some(),"baseline_manifest":baseline.map(reuse::identity),
+        "global_reasons":delta.global,"direct":delta.direct,"affected":scope,
+        "added":delta.added,"removed":delta.removed,"interface_affected":delta.interface,
+        "resource_time_affected":delta.resources,"outside_detected_scope":unaffected,
+        "app_changes":delta.details,"changed_project_inputs":delta.files,
+        "changed_sdk_inputs":delta.sdk,"changed_generated_inputs":delta.generated,
+        "paths":paths,"graph":edges,"reasons":delta.reasons,
+        "unchanged_component_images":delta.stable,"changed_component_images":delta.modified,
+        "changed_component_elfs":delta.elf_changed,
+        "mandatory_checks":mandatory,"all_components_rebuilt":next.is_some(),
+        "evidence_reused":false,"reuse":reuse::plan(candidates, next.is_some())
     })
 }
 

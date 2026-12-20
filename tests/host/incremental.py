@@ -1,6 +1,7 @@
 """Controlled changes to a private copy, including a path with spaces."""
 import hashlib
 import json
+import incremental_cases as cases
 import os
 from pathlib import Path
 import shutil
@@ -46,6 +47,12 @@ def check_review_inputs(path, out):
         lambda r: r["dependencies"]["source"].update({"project/tuning.h": "0" * 64}),
         lambda r: r.update(command_digest="0" * 64),
         lambda r: r.update(toolchain="0" * 64),
+        lambda r: r.update(kernel="0" * 64),
+        lambda r: r["dependencies"]["source"].pop("project/tuning.h"),
+        lambda r: r["dependencies"]["filter"].pop("generated/app_1/config.rs"),
+        lambda r: r["files"].pop("user_1_0.d"),
+        lambda r: r["project"]["hardware"].update(board="fabricated"),
+        lambda r: r.update(simulation=True),
     ]
     try:
         for mutate in mutations:
@@ -83,10 +90,14 @@ def main():
         assert first["verification"]["scopes"]["platform"] == "UNKNOWN"
         print("PASS Protected artifact and separate platform evidence",flush=True)
         check_review_inputs(path, out)
+        cases.estimates(call, ROOT, path)
         header=path/"tuning.h"
         header.write_text(header.read_text().replace("STEP 3u","STEP 7u"),encoding="utf-8")
         estimate=call("impact",path)
         assert estimate["direct"]==["source"] and estimate["affected"]==["filter","source"],estimate
+        changed_tools=call("impact",path,env=dict(os.environ,CFLAGS="-Os"))
+        assert changed_tools["review"]=="full" and "toolchain" in changed_tools["global_reasons"][0]
+        cases.no_reuse(changed_tools)
         call("verify",path,fail="SS454")
         second=call("build",path)
         diff=call("impact",path)
@@ -94,6 +105,7 @@ def main():
         assert diff["changed_component_images"]==["source"],diff
         assert diff["unchanged_component_images"]==["clock","filter"],diff
         assert diff["outside_detected_scope"]==["clock"],diff
+        cases.matching(call, path, diff)
         for i in range(3):
             assert ((out/f"app_{i}/app.bin").read_bytes()==before[i])==(i!=0)
             assert ((out/f"app_{i}/app.elf").read_bytes()==before_elf[i])==(i!=0)
@@ -102,6 +114,9 @@ def main():
         assert checked["verification"]["status"] == "PASS" and checked["lean_theorems"]>=38
         print("PASS source header changed, consumer reviewed, unrelated ELF/BIN and partitions identical",flush=True)
         assert len(checked["elf_sha256"]) == 64 and (out/"user_0_0.i").is_file()
+        assert checked["impact"] == diff
+        cases.tamper(call, path)
+        cases.exported(call, path)
         baseline=(out/".complete").read_bytes()
         original_header=header.read_bytes()
         header.write_bytes(b'#define LOCAL_OPT _Pragma("GCC optimize (\\"O3\\")")\nLOCAL_OPT\n'+original_header)
@@ -132,4 +147,6 @@ def main():
         print("PASS damaged evidence forces full review and reproducible rebuild",flush=True)
 
 if __name__=="__main__":
+    if not __debug__:
+        raise SystemExit("assertions required")
     main()

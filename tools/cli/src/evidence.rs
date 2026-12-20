@@ -13,6 +13,7 @@ use std::{collections::BTreeMap, fs, path::Path};
 const SCHEMA: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct Manifest {
     schema: u32,
     pub project: Project,
@@ -23,7 +24,7 @@ pub(super) struct Manifest {
     pub images: Digests,
     pub simulation: bool,
     pub kernel: String,
-    files: Digests,
+    pub files: Digests,
 }
 
 impl Manifest {
@@ -82,7 +83,7 @@ impl Manifest {
 fn read_json(file: &Path) -> Fallible<Value> {
     Ok(serde_json::from_slice(&fs::read(file)?)?)
 }
-fn baseline(out: &Path) -> Fallible<Manifest> {
+fn baseline(out: &Path, simulation: bool) -> Fallible<Manifest> {
     if !output::managed(out)? {
         return Err("SS452 no build baseline".into());
     }
@@ -92,7 +93,10 @@ fn baseline(out: &Path) -> Fallible<Manifest> {
         return Err("SS452 incomplete or altered evidence".into());
     }
     let record: Manifest = serde_json::from_slice(&data)?;
-    if record.schema != SCHEMA || record.project.validate().is_err() {
+    if record.schema != SCHEMA
+        || record.simulation != simulation
+        || record.project.validate().is_err()
+    {
         return Err("SS452 invalid baseline version or project".into());
     }
     for required in [
@@ -124,6 +128,7 @@ fn baseline(out: &Path) -> Fallible<Manifest> {
             return Err(format!("SS452 evidence differs: {name}").into());
         }
     }
+    impact::check_record(out, &record)?;
     Ok(record)
 }
 fn output_hashes(out: &Path) -> Fallible<Digests> {
@@ -449,18 +454,22 @@ pub(super) fn complete(
                 ))
             })
             .collect(),
-        files: Digests::new(),
+        // Include generated tables and isolated ELF identities before
+        // comparing. The completed ledger is sealed after publication data.
+        files: output_hashes(out)?,
     };
-    let old = baseline(&b.destination);
+    let old = baseline(&b.destination, b.sim);
     let why = old
         .as_ref()
         .err()
         .map(|e| format!("no usable baseline ({e})"));
-    let changes = impact::compare(
-        &b.p,
-        &record.inputs,
+    let changes = impact::post_link(
+        &b.root,
+        &b.dir,
+        out,
+        &b.destination,
+        &record,
         old.as_ref().ok(),
-        Some(&record),
         why.as_deref(),
     );
     write_json(&out.join("impact.json"), &changes)?;
@@ -509,7 +518,7 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
     let out = dir
         .join(".ss")
         .join(if sim { "simulation" } else { "build" });
-    let prior = baseline(&out);
+    let prior = baseline(&out, sim);
     let mut current = inputs::capture(root, &dir, sim)?;
     if let Ok(old) = &prior {
         for path in old.inputs.project.keys() {
@@ -522,17 +531,27 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
     }
     let fresh = prior
         .as_ref()
-        .is_ok_and(|old| old.inputs == current && old.simulation == sim);
+        .is_ok_and(|old| old.inputs == current && json!(old.project) == json!(project));
+    let live_impact = |record: &Manifest| {
+        let previous = baseline(&out.with_extension("previous"), sim);
+        impact::replay(root, &dir, &out, record, previous.as_ref().ok())
+    };
     if action == "impact" {
-        if fresh {
-            return read_json(&out.join("impact.json"));
+        if let Ok(old) = &prior {
+            if fresh {
+                return Ok(
+                    live_impact(old).unwrap_or_else(|e| impact::standalone(old, &e.to_string()))
+                );
+            }
         }
         let why = prior.as_ref().err().map(ToString::to_string);
-        return Ok(impact::compare(
+        return Ok(impact::estimate(
+            root,
+            &dir,
+            &out,
             &project,
             &current,
             prior.as_ref().ok(),
-            None,
             why.as_deref(),
         ));
     }
@@ -549,7 +568,9 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
         return Err("SS454 build is stale, inputs changed".into());
     }
     if action == "report" {
-        return read_json(&out.join("report.json"));
+        let mut report = read_json(&out.join("report.json"))?;
+        report["impact"] = live_impact(&old)?;
+        return Ok(report);
     }
     let tools = policy::inspect(root, &dir, &project, sim)?;
     if tools != read_json(&out.join("toolchain.json"))? {
@@ -584,7 +605,7 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
     } else {
         Value::Null
     };
-    let changes = read_json(&out.join("impact.json"))?;
+    let changes = live_impact(&old)?;
     let verification = crate::verdict::Evidence {
         image: &image,
         tools: &tools,
@@ -606,7 +627,7 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
         || primary["mode"] != json!(project.system.mode)
         || primary["simulation"] != sim
         || primary["image"] != image
-        || primary["impact"] != changes
+        || primary["impact"] != read_json(&out.join("impact.json"))?
         || primary["lean"] != replay_proof
         || primary["toolchain"] != tools
         || primary["timing"] != analysis::timing(&project)
@@ -618,6 +639,6 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
     Ok(
         json!({"project":project.system.name,"mode":project.system.mode,"status":status,"verification":verification,
         "image":image["outcome"],"image_sha256":ss_verify::hash(&image_report),"bin_sha256":image["bin_sha256"],"elf_sha256":image["elf_sha256"],"files_checked":old.files.len(),"lean_theorems":theorems,
-        "simulation":sim}),
+        "simulation":sim,"impact":changes}),
     )
 }
