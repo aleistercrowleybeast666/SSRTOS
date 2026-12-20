@@ -501,6 +501,7 @@ dependencies = [
  "ed25519-dalek",
  "embedded-sdmmc",
  "smoltcp",
+ "ss-core",
  "usb-device",
  "usbd-serial",
 ]

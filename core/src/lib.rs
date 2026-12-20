@@ -2,6 +2,8 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod usb;
+
 pub type Tick = u32;
 pub type Id = u16;
 pub const ABI_VERSION: u32 = 0x0001_0000;

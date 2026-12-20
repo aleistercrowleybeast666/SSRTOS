@@ -8,3 +8,5 @@ pub mod fat;
 pub mod udp;
 #[cfg(feature = "update")]
 pub mod update;
+#[cfg(feature = "usb")]
+pub mod usb;
