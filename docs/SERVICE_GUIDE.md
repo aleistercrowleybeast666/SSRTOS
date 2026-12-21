@@ -237,3 +237,7 @@ python tests/acceptance/demos_live.py
 ```
 
 主机用固定容量替身测回绕、拥塞、重启旧票、非法长度与权限，再以 QEMU 核对 Standard、Protected 的真实端口及禁用裁剪。第二项重放三板 SWD 观察。实体 TF 卡、永久写入和长期耐久须另行举证。
+
+### FatFs 和 littlefs 文件系统
+
+[存储端适配器及可生成工程](../community/storage/README.md)复用相同请求应答和单所有者接口。示例在 F407 Standard 内部 RAM 上分别运行 FatFs 和 littlefs，读之前卸载再挂载。每条链接使用所有者分配的文件号范围。物理卷在 I/O 或同步故障后拒绝跨链接继续访问。实际 TF 卡、NOR 文件系统、断电恢复和阻塞上界尚待集成方在目标介质验证。无需文件系统的项目继续使用只读 ROM 或 RAM 回调。

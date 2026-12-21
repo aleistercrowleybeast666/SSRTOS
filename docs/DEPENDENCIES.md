@@ -155,6 +155,10 @@ CPython 3.14 x64 参考工具环境。包中不附带 Python 解释器及这些�
 | [tree-sitter-rust](https://pypi.org/project/tree-sitter-rust/0.24.2/) | 0.24.2 | MIT | 源码复核 |
 | [tree-sitter](https://pypi.org/project/tree-sitter/0.27.0/) | 0.27.0 | MIT | 源码复核 |
 
+## 可选文件系统输入
+
+本地显式提供的 FatFs R0.12c（STM32CubeH7 1.12.1，ChaN 模块许可）和 littlefs 2.11.2（BSD-3-Clause）不随 SDK 分发，仅在选用相应工程时编入固件。见[范围与许可](../community/storage/README.md)和[逐文件固定摘要](../tests/hardware/media_fixture.py)。
+
 ## 复核
 
 运行 `python scripts/dependencies.py --check`，从本地 Cargo 缓存和锁文件重算。更新 ESP 环境时向 `--esp-site` 传入 esptool 环境的 `Lib/site-packages`，以重新读取分发包元数据。需要联网准备的 Cargo 包可预先运行 `cargo fetch --locked`。

@@ -4,6 +4,7 @@ import tomllib
 
 import swd
 import nor_fixture
+import media_fixture
 from service_probe import MODELS, require
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
@@ -11,10 +12,13 @@ MULTI = "multiboard_demo"
 DISPLAY = "display_demo"
 STORAGE = "storage_demo"
 NOR = {STORAGE: 0, **nor_fixture.STAGES}
-CASES = {MULTI, DISPLAY, *NOR}
+MEDIA = media_fixture.CASES
+CASES = {MULTI, DISPLAY, *NOR, *MEDIA}
 
 
 def template(case, name):
+    if case in MEDIA:
+        return tomllib.loads(media_fixture.inputs(case[4:])[name + ".toml"].decode())
     if case in nor_fixture.STAGES:
         return tomllib.loads(nor_fixture.inputs(case)[name + ".toml"].decode("utf8"))
     return tomllib.loads((EXAMPLES / case / (name + ".toml")).read_text("utf8"))
@@ -26,6 +30,10 @@ def validate(hw, cfg):
     model = hw["mcu"]
     require(model in MODELS, "unexpected MCU")
     _, size, hz = MODELS[model]
+    if case in MEDIA:
+        require(model == "STM32F407VET6" and hw == template(case, "hardware") and cfg["mode"] == "Standard"
+                and not cfg["kernel"]["mpu"] and cfg["services"]["storage"]["backend"] == "Ram",
+                "expected the flat in-memory F407 profile")
     if case in NOR:
         require(model == "STM32H743ZIT6" and hw == template(STORAGE, "hardware")
                 and hw["bindings"] == {"archive": "QUADSPI"} and hw["cpu_hz"] == 64000000,
@@ -34,7 +42,7 @@ def validate(hw, cfg):
         require(model == "STM32F407VET6" and hw == template(case, "hardware")
                 and hw["bindings"] == {"display": "I2C2"} and hw["pins"] == {
                     "PB10": "I2C2_SCL", "PB11": "I2C2_SDA"}, "unexpected panel wiring")
-    if case == MULTI:
+    if case == MULTI or case in MEDIA:
         require(hw["flash_bytes"] == 131072 and hw["ram_bytes"] == size
                 and hw["cpu_hz"] == hz and hw["board"] == "SWD-HSI"
                 and hw.get("ram_bank", "Main") == "Main"
@@ -144,6 +152,12 @@ def replay(data):
         points = multiboard(data["reports"])
         require(all(data[key] == value for key, value in points.items()), "derived counters changed")
         return points
+    if case in MEDIA:
+        require(model == "STM32F407VET6" and data["systick_load"] == hz // 500 - 1 and address % 4 == 0
+                and base <= address <= base + size - 56, "unexpected RAM test address")
+        points = multiboard(data["reports"])
+        require(all(data[key] == value for key, value in points.items()), "changed RAM test counters")
+        return points
     if case == DISPLAY:
         require(model == "STM32F407VET6" and data["systick_load"] == 15999 and address % 4 == 0
                 and base + size - 8192 <= address <= base + size - 2048 - 60,
@@ -167,6 +181,10 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
         require(image["mode"] == "Standard" and model == "STM32F407VET6", "wrong panel image")
         words, decode = 15, display
         address = swd.application_symbol(out, folder, image, "panel", "s_bench_report", words * 4)
+    elif case in MEDIA:
+        require(image["mode"] == "Standard" and model == "STM32F407VET6", "wrong RAM profile")
+        words, decode = 14, multiboard
+        address = swd.address_of(folder / "firmware.elf", "s_bench_report", words * 4, 0x20000000, 0x20020000)
     elif case == MULTI:
         timer = image["time_enforcement"]
         require(image["mode"] == "Protected" and timer["source"] == "TIM5_CH1"

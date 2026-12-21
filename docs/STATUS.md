@@ -210,3 +210,7 @@ Standard HSI64 的 storage_demo 读到 EF4017、SFDP 8 MiB，末尾非空扇区�
 ## 阶段 5c · 三板调度、服务负载与同台基线复测
 
 [时序与资源](acceptance/MEASUREMENTS.md)覆盖本轮 16 组新测、7505178 便携 SDK 同台重建重测 3 组、两块 M4 同镜像 compact 复用。18 个对应工程 Flash 与 RAM 占用均未增加。四应用基准每板 14×32 个采样，42 个最大值中只有 H743 的 SysTick 相位发生变化。三板后台校验各 256 个控制释放，实测漏期计数 0。双任务模型净余量 4 和 0 tick，示例 4 ms 目标的无条件硬件保证仍 UNKNOWN。measured.py --check --negative --compare-binaries 通过。AN500 两个 256 轮自测在原主机 20 s 超时，完全相同的仿真 ELF 和调试脚本在延长主机等待后均正常结束，详见[超时记录](../tests/acceptance/validation/simulation-incidents.json)。CLI 单测 25 项及严格 Clippy 通过，目标计时和内核未改。
+
+## 阶段 5d · 单所有者 FatFs 与 littlefs 接口及 F407 内存介质验证
+
+两个可选适配器均核对原库摘要，主机 O0/O2 通过分块、重挂载、权限、同步失败与全卷封锁检查，另测源文件漂移和已有目录拒绝共 6 项。QEMU 各 16 轮自检。F407 Standard 无 MPU 两个镜像均读回匹配，观察区间各 23 轮、11 写 12 读、23 次预期日志满拒绝，二进制和合成故障流各推进 23 次。见 [接入步骤](../community/storage/README.md) 和 [实板及仿真记录](../tests/acceptance/validation/media.json)。仅 RAM 块设备和 RAM NOR 模型，未验证 TF 卡、实体 NOR 上的文件系统及断电恢复。依赖清单、三板通用示例、屏幕及单扇区台架回放均通过，未改内核。

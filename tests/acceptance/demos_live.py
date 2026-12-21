@@ -100,6 +100,51 @@ def peripheral(board, case, capture=False):
     return row
 
 
+def media(capture=False):
+    """Actual FatFs and littlefs builds with emulated storage on a physical F407."""
+    fixture = demos.media_fixture
+    path = PUBLIC / "media.json"
+    rows = {} if capture else replay.read(path)
+    for case in sorted(demos.MEDIA):
+        if capture:
+            d = ROOT / "target/demos/f407ve" / case
+            fixture.check(d, case)
+            row = collect(d, ROOT / "target/live" / ("f407ve-" + case))
+            out = d / ".ss/simulation"
+            manifest = replay.read(out / "evidence.json")
+            for name in ("report.json", "firmware.elf", "image.json"):
+                require(digest(out / name) == manifest["files"][name], "changed simulation " + name)
+            report = replay.read(out / "report.json")
+            require(manifest["simulation"] and report["image"]["simulation"]
+                    and manifest["inputs"]["project"] == row["source"]["project"]
+                    and manifest["files"]["firmware.elf"] == report["image"]["elf_sha256"],
+                    "different simulation project")
+            row["qemu"] = dict(elf=manifest["files"]["firmware.elf"],
+                               report=manifest["files"]["report.json"], log=report["simulation_log"])
+            rows[case] = row
+        row = rows[case]
+        require(row["source"]["project"] == fixture.digests(case[4:]), "media fixture changed")
+        hw, system = (demos.template(case, name) for name in ("hardware", "system"))
+        demos.validate(hw, system)
+        check(row, hw, system)
+        p, o, sim = row["program"], row["observation"], row["qemu"]
+        require(o["flash_kib_observed"] == p["flash_kib_observed"] and o["test"] == case
+                and o["model"] == "STM32F407VET6" and o["halted_for_snapshots"] and o["hsi_field"],
+                "unexpected media test board")
+        require(replay.digest(sim["elf"]) and replay.digest(sim["report"]) and sim["elf"] != p["elf"]
+                and sim["log"].startswith(f"PASS SSRTOS {case} firmware self-test on netduinoplus2 ")
+                and all(s in sim["log"] for s in ("THREAD 0 ", "THREAD 1 ", "RESULT 0 FAULTS 0")),
+                "missing QEMU self-test")
+        print(case, p["elf"][:12], demos.replay(o)["delta"])
+    require(set(rows) == demos.MEDIA, "both pinned storage configurations required")
+    if capture:
+        with path.open("x", encoding="utf8", newline="\n") as dest:
+            json.dump(rows, dest, sort_keys=True, separators=(",", ":"))
+            dest.write("\n")
+    print("PASS file system requests over RAM block/NOR models, QEMU and F407")
+    return rows
+
+
 def scratch(capture=False):
     """Read logs in phase order. Never flash or emit an approval variable."""
     fixture = demos.nor_fixture
@@ -147,12 +192,14 @@ def scratch(capture=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--collect", action="store_true", help="archive already verified local observations")
-    parser.add_argument("--case", choices=sorted({demos.MULTI, demos.DISPLAY, demos.STORAGE, "scratch"}), default=demos.MULTI)
+    parser.add_argument("--case", choices=sorted({demos.MULTI, demos.DISPLAY, demos.STORAGE, "scratch", "media"}), default=demos.MULTI)
     args = parser.parse_args()
     if args.case == demos.MULTI:
         multiboard(PUBLIC / "multiboard.json", args.collect)
     elif args.case == demos.DISPLAY:
         peripheral("f407ve", demos.DISPLAY, args.collect)
+    elif args.case == "media":
+        media(args.collect)
     elif args.case == "scratch":
         scratch(args.collect)
     elif args.case == demos.STORAGE:

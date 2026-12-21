@@ -168,6 +168,8 @@ def main():
         demos.validate(hw, system)
         if system["name"] in demos.nor_fixture.STAGES:
             demos.nor_fixture.check(path, system["name"])
+        if system["name"] in demos.MEDIA:
+            demos.media_fixture.check(path, system["name"])
     if system["name"] in service_probe.PLANS:
         service_probe.validate(hw, system)
     if system["name"] == service_load.CASE:

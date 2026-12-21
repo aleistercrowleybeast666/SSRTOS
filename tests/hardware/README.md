@@ -222,3 +222,7 @@ python tests/acceptance/demos_live.py --case scratch
 两个有写操作的测试工程还需要为当前进程设置 `SSRTOS_NOR_SCRATCH`，格式为 `W25Q64JV@0x007000+4096:<case>:<完整小写ELF摘要>`。执行前核查探针及 `SSRTOS_BENCH_ELF`，切勿向不确定的目标复用授权。该检查保护台架流程，通用调试器无法强制此约束。异常时不得盲目重试或擦除非预期数据。程序无全片擦除和状态寄存器写入。成功动作也会消耗一次写擦寿命。每个有写操作的镜像只在启动时检查一次并尝试指定命令，没有周期性写入。复位后重新核查扇区前置状态。
 
 首次开发中的快读测试在 16 字节后得到 `SS_BUSY`。看见 TCF 后未等待忙与 FIFO 状态完全释放。补上有界等待后，先通过 32 扇区抽样，再通过上述搜索和独立读回。见[异常记录](../acceptance/validation/nor-incidents.json)。复位保持与断电保持需分开评估。
+
+### F407 RAM 文件系统工况
+
+[生成说明](../../community/storage/README.md)列出本地上游输入要求。`ram_fatfs` 与 `ram_littlefs` 是 F407 无引脚、无外设、HSI、Standard 平坦地址空间的双应用测试。使用 `media_fixture.py` 复核适配器、示例、RAM 实现和库源码摘要。只有确认探针、板卡和前 128 KiB 内部 Flash 的覆盖授权且经过制品核验后才运行常规台架流程。`python tests/acceptance/demos_live.py --case media` 只重放记录。每次读取前重新挂载，写、读、满丢弃、二进制和合成故障计数均须推进。不检测 TF 卡或 SPI NOR 的持久性。
