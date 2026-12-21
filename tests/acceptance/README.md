@@ -19,11 +19,31 @@ python tests/acceptance/scope.py --assess Protected --include A24 A53 B11 D12
 python tests/acceptance/scope.py --assess Protected --include C12
 ```
 
-结果为 JSON。退出码 0 表示所选参考证据 PASS，1 表示未通过或资料核对出错，2 表示参数无效。带 `--assess` 不重写表格。参考功能由[矩阵](../../docs/acceptance/MATRIX.md)列出，附加项只可增加要求。按设备追加对应的所有权与恢复条件，例如 Protected 的 A24 追加 B10、B11 和 B13a。B13h 对当前后端不适用，启用 SDIO、SDMMC1 或 QUADSPI 会被配置检查拒绝。原始 F44 和研究扩展不作为声明参数。
+结果为 JSON。`--assess` 单独使用时仅检查所选能力和共同参考范围。`evidence_issues` 指出未通过的记录编号。缺文件、输入失配、漏登记会阻止相应条目通过。`--check` 另行核对完整归档与表格，包括研究附录，二者可以联合使用。跨板示例 A52 的本轮镜像限 Protected，F103C8 的 A47 及指令缓存 C08 和短测 C13 样本限 Standard。
+
+退出码 0 表示所选参考证据 PASS，1 表示未通过或资料核对出错，2 表示参数无效。带 `--assess` 不重写表格。参考功能由[矩阵](../../docs/acceptance/MATRIX.md)列出，附加项只可增加要求。按设备追加对应的所有权与恢复条件，例如 Protected 的 A24 追加 B10、B11 和 B13a。B13h 对当前后端不适用，启用 SDIO、SDMMC1 或 QUADSPI 会被配置检查拒绝。原始 F44 和研究扩展不作为声明参数。
 
 核对范围限于表内参考记录。维护者须列出拟支持的附加能力和已承诺的具体性能。集成者还需比对构建制品、目标配置和工作负载。该命令无法从产品需求自动推断时限，也不授予发布或部署资格。选择 C12 而实际硬件假设缺证时预期为 UNKNOWN。
 
 用 `python tests/acceptance/physical.py` 离线重放 [M4 记录](validation/clock-m4.json)。检查两次时钟快照、编译输入、Flash 范围、通信进展和 2,048 段调度的分账。重做实验见 [STM32 平台与时钟](../../docs/STM32_PLATFORM.md)。这里的重放不接触实物。
+
+### 双向追踪和复用
+
+[工程报告](../../docs/acceptance/ENGINEERING.md)汇总平台限制、实测条件、覆盖、缺陷及复用决策。[追踪表](../../docs/acceptance/TRACEABILITY.md)按需求、源码、试验、记录和镜像建立关联。下列命令均在本地处理已有记录。
+
+```powershell
+python tests/acceptance/engineering.py --check
+python tests/acceptance/engineering.py --find B13a
+python tests/acceptance/engineering.py --find platform/stm32/src/dma.rs
+python tests/acceptance/engineering.py --find g474rc-quota-pll
+python tests/acceptance/engineering.py --find H39
+python tests/acceptance/cache_pair.py
+python tests/acceptance/accounts.py --check
+```
+
+最后一条仅重建本轮 15 组计费轨迹的证明输入。可选 `--prove` 替代 `--check`，用已有 Lean 4.19.0 模型复验保存的片段。核对的对象限于已观测到的计数、所有权投影和补充周期，不推导新执行的时间保证。`engineering.py --write` 在更新矩阵后再生追踪表。`--find` 支持 H、N 用例编号和完整 ELF 摘要，`evidence` 是直接判据，其他关联项提示变更影响范围。
+
+`cache_pair.py` 默认复核 H743 的开关指令缓存记录和反例。实板复做必须先确保供电、探针与 H743 目标、载入范围和镜像已被授权并核对。`--witness PROJECT LOG PROBE ELF --output 新文件` 使用同次编程及采样的 `flash.json`、`observation.json` 和完整 ELF 摘要，**短暂停核并恢复**，不执行写 Flash。两次各自独立采集后用 `--pair OFF ON --output 新文件` 合并。不得将缓存开关实测推广到 D-cache 或其他时钟。
 
 ## 本轮台架与时序
 

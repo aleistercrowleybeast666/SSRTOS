@@ -1,0 +1,61 @@
+{
+  "assessment": "FAIL",
+  "candidate": {
+    "applies": "PASS",
+    "command": "cargo fmt --all -- --check",
+    "scope": "temporary copy, unapplied; no firmware or board qualification",
+    "status": "PASS"
+  },
+  "command": "cargo fmt --all -- --check",
+  "exit": 1,
+  "files": [
+    {
+      "candidate": "7bcea258e9fa3b1c0760577d4ebc20f8450f77fda3af5a0881532ec149e49e72",
+      "original": "615900ed2bfa95b4d70d75e423e555e6f2cc65d46f7bf7bcc65d736029d9b389",
+      "source": "platform/stm32/src/lib.rs"
+    },
+    {
+      "candidate": "a5593f1c3eb5cb9a9bb6824355ec4acde1b6d542d1cedca439fae29642929b26",
+      "original": "c5a30473d1815d9f91c517b74a052f86722d4bec8602e02bb99e025240479f26",
+      "source": "tools/cli/src/build.rs"
+    },
+    {
+      "candidate": "f5c1d671bd243ee80996a0902fa9d0b3ba789bd01a4ccae9073cd63d3e056e35",
+      "original": "d992c62333a9c6ee6682b078aa12f6a6022d9f922c61596d72e0e431e00930d2",
+      "source": "tools/cli/src/clock.rs"
+    },
+    {
+      "candidate": "80113bcbede2c62697d0c6061265ddae749585ff7dd9623d0c66b1b5ba0e951b",
+      "original": "a6850b6aa57acc3f2aa16942462937637085fbae922fcc23c1d6dc20f0752c4d",
+      "source": "tools/cli/src/impact.rs"
+    },
+    {
+      "candidate": "ba2b0c2e899a93c97469d8beaafe0e05d8cfc4c483169150c1523d2a86b4853a",
+      "original": "c0004a5e1bd10173174571cfd84234957ab1ea9301357ae5f0f7a0003b1fd335",
+      "source": "tools/cli/src/main.rs"
+    },
+    {
+      "candidate": "9bc376c4d59acfc7cd58c421d00b7504037fe2cf9ca0e72ef5e5675b0a1c585f",
+      "original": "71e52b1c9cc01cec7494ecfcdc2b796b6a1f2eb1e9974c3e743a4f9498c94870",
+      "source": "tools/cli/src/proof.rs"
+    },
+    {
+      "candidate": "cfe745dc71608b70bcddaf6d9c46361d9f9743aa374f20ec7ba36fc61d595146",
+      "original": "8728717fce1e7a330d4608ba3bd748d45a91530a3fa9b1232d39e32f072c5bb5",
+      "source": "tools/config/src/lib.rs"
+    },
+    {
+      "candidate": "329f7a5110b53706534b991720b2841984fc9fdb6ed96206ceccaa9b4e0d6a2e",
+      "original": "47467ec384cd41637e3356c19e74fecd3a1d19b52be2fabde76d5bf49efcacfa",
+      "source": "tools/config/src/validate.rs"
+    },
+    {
+      "candidate": "eaa228372afc64ee6edc8d6f0faf193154f932e76880c358b6a11926db6da152",
+      "original": "7a8b9bf9b705c0d0cd52afefe6a407563227ec98f1c4a81b495f074641e3393b",
+      "source": "tools/verify/src/lib.rs"
+    }
+  ],
+  "patch": "0504e46994c7fa66531e8c1fd8c6498144913b9f53f05f5acc27c57101953930",
+  "revision": "382c437924d5bb48a0a86b3d31775cf2bf3b6e84",
+  "tool": "rustfmt 1.8.0-stable (1159e78c47 2025-09-14)"
+}

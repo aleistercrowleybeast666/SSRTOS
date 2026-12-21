@@ -136,7 +136,7 @@ def smoke(archive, desktop, extension, records_only=False):
                 ("scope", ("--check", "--negative")), ("board_delta", ("--check", "--negative")),
                 ("protected_elf", ("--current", "--check")), ("host_evidence", ("--current",)),
                 ("application_suite", ("--current", "--check")), ("measured", ("--check", "--negative")),
-                ("protection_runs", ("--check", "--negative")),
+                ("protection_runs", ("--check", "--negative")), ("engineering", ("--check",)),
             ):
                 invoke(sys.executable, acceptance / (script + ".py"), *args)
             print("PASS current scoped evidence, board records, applications and object checks", flush=True)

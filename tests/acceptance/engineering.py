@@ -1,0 +1,602 @@
+"""Reconcile engineering evidence, short non-halting runs and two-way traceability. Never opens a probe."""
+import argparse
+from copy import deepcopy
+import json
+from pathlib import Path
+import re
+import sys
+
+import cache_pair
+import scope
+from scope import ROOT, DOC, CURRENT, require
+
+sys.path.insert(0, str(ROOT / "tests/performance"))
+import soak_report
+
+TRACE = DOC / "TRACEABILITY.md"
+PUBLIC = CURRENT.parent
+BOARDS = ("f407ve", "g474rc", "h743zi")
+
+
+def read(name):
+    return json.loads((PUBLIC / (name + ".json")).read_bytes())
+
+
+def entries(board, first, more, label):
+    rows = [first["observation"], *more]
+    return [(f"{board}-{label}" + (f"-point{i}" if i > 1 else "") + ".json",
+             {"hardware": True, "program": first["program"], "observation": observation})
+            for i, observation in enumerate(rows, 1)]
+
+
+def pilot(board, first, more):
+    # The historical soak ratio was actually tried on the first two records.
+    # Keep that rejection reproducible, without splicing this into endurance.
+    try:
+        soak_report.validate(board, entries(board, first, more[:1], "soak"))
+    except ValueError as error:
+        require(board == "f407ve" and str(error) == "unexpected tick / round ratio f407ve-soak.json",
+                "different pilot finding")
+        return {"status": "FAIL", "check": "historical-ratio", "reason": str(error)}
+    require(board != "f407ve", "lost F407 pilot mismatch")
+    return {"status": "PASS", "check": "historical-ratio"}
+
+
+def validate_series(board, first, more):
+    require(len(more) >= 3, "fewer than four windows")
+    rows = entries(board, first, more, "short")
+    results = soak_report.validate(board, rows, campaign="short")
+    baseline = first["observation"]
+    for sample in more:
+        require(all(sample[k] == baseline[k] for k in ("ccr", "hsi_field", "rcc_cfgr_raw", "frequency_measured"))
+                and sample["frequency_measured"] is False and 2 <= sample["interval_s"] <= 3,
+                "different clock options or observation interval")
+    require(results[-1][2] >= 600 and results[-1][3] == 1, "short check duration or discontinuity")
+    return results
+
+
+def short_check(data, negative=False):
+    base = read("board-changes")
+    require(data["schema"] == 1 and set(data["observations"]) == set(data["pilot"]) == set(BOARDS),
+            "wrong board list")
+    results = {}
+    for board in BOARDS:
+        first = base[board + "-core"]
+        more = data["observations"][board]
+        require(pilot(board, first, more) == data["pilot"][board], "changed pilot outcome")
+        results[board] = validate_series(board, first, more)
+        if negative:
+            for k, bad in (("elf", "f" * 64), ("matched_elf", False), ("halted_for_snapshots", True),
+                           ("cfsr", 1), ("snapshots", first["observation"]["snapshots"]),
+                           ("observed_utc", more[0]["observed_utc"]), ("systick_load", 1)):
+                changed = deepcopy(more)
+                changed[-1][k] = bad
+                try:
+                    validate_series(board, first, changed)
+                except ValueError:
+                    continue
+                raise ValueError("accepted change to " + k)
+    return results
+
+
+def capture(folder, output):
+    # Work from existing sanitized files only. Never replace the original record.
+    first = read("board-changes")
+    rows, attempts = {}, {}
+    for board in BOARDS:
+        start = first[board + "-core"]
+        d = folder / (board + "-core")
+        require(json.loads((d / "flash.json").read_bytes()) == start["program"] and
+                json.loads((d / "observation.json").read_bytes()) == start["observation"], "different run")
+        count = len(list(d.glob("point*.json")))
+        more = [json.loads((d / f"point{i}.json").read_bytes()) for i in range(2, count + 2)]
+        require(all(set(m) == set(start["observation"]) for m in more), "different observation fields")
+        rows[board] = more
+        attempts[board] = pilot(board, start, more)
+    data = {"schema": 1, "pilot": attempts, "observations": rows}
+    result = short_check(data, True)
+    for board, series in result.items():
+        print(board, len(series), "pairs", series[-1])
+    with output.open("x", encoding="utf8", newline="\n") as f:
+        json.dump(data, f, sort_keys=True, separators=(",", ":"))
+        f.write("\n")
+
+
+def check_incidents():
+    by_case = read("board-changes")
+    rows = read("board-incidents")["incidents"]
+    cases = {"f407ve-dma": None, "h743zi-adc": "0x08001906", "h743zi-adc_window": "0x080040be"}
+    require(len(rows) == len(cases) and {r["case"] for r in rows} == cases.keys(), "missing incident")
+    for r in rows:
+        source = by_case[r["case"]]
+        flash, obs = source["program"], source["observation"]
+        require(r["elf"] == flash["elf"] == obs["elf"] and r["operation_status"] == "FAIL"
+                and r["sample"] == "UNKNOWN" and r["reported_pc"] == cases[r["case"]]
+                and r["recheck"] == obs["result"] == "PASS" and r["flash_utc"] == flash["observed_utc"]
+                and r["recheck_utc"] == obs["observed_utc"] > r["flash_utc"]
+                and r["status"] == ("OPEN" if r["reported_pc"] else "CORRECTED"), "incident binding")
+
+# Requirement groups, design references, implementation, additional run filters,
+# and board workload families. Old H numbers identify test intent only.
+GROUPS = (
+    ("A01 A02 A03 A04",
+     "ARCHITECTURE READY_QUEUE",
+     "kernel/src/scheduler.rs arch/arm/entry.S arch/arm/runtime.rs",
+     "port_schedule.py ready_dynamic.py latency.py",
+     "boot core compact latency"),
+    ("A05 C05 C12",
+     "REALTIME JOB_TRACE",
+     "kernel/src/time.rs kernel/src/wall.rs tools/cli/src/realtime.rs proof/SSRealtime.lean",
+     "realtime.py job_sampling.py partition_trace.py control.py",
+     "jobs realtime partition control_loop"),
+    ("A06 A07 B27 B28 B29 B32",
+     "PROTECTED RAM_RESTART",
+     "arch/arm/apps.rs arch/arm/frame.rs arch/arm/regions.rs tools/verify/src/tables.rs",
+     "guard_profiles.py self_test.py",
+     "lifecycle recovery timing"),
+    ("A08",
+     "READY_QUEUE",
+     "dynamic/src/lib.rs arch/arm/dynamic.rs",
+     "ready_dynamic.py rust_sdk.py",
+     ""),
+    ("A09 B22",
+     "BLOCKS IPC_VERIFICATION",
+     "comm/src/leases.rs comm/src/transfer.rs arch/arm/blocks.rs",
+     "block_ipc.py event_ipc.py",
+     "blocks events lock_recovery"),
+    ("A10 B30",
+     "ARCHITECTURE",
+     "comm/src/mutex.rs kernel/src/scheduler.rs",
+     "lock_recovery.py",
+     "lock_recovery lock_trace"),
+    ("A11 A12 A13",
+     "EVENTS IPC_VERIFICATION",
+     "comm/src/sync.rs comm/src/events.rs comm/src/buffer.rs arch/arm/ipc.rs",
+     "ipc_matrix.py byte_ipc.py event_ipc.py",
+     "core events frames"),
+    ("A14 A15 A16 A17 B06",
+     "RECORD_PORTS",
+     "app/src/ports.rs tools/config/src/records.rs arch/arm/ipc.rs",
+     "record_ports.py rust_sdk.py byte_ipc.py",
+     "access records multiboard"),
+    ("A18 A20 B04 B05 B09",
+     "DEVICE_PERMISSIONS",
+     "tools/config/src/permissions.rs arch/arm/driver.rs driver/src/lib.rs",
+     "device_grants.py stepped_io.py",
+     "device access"),
+    ("A19 B08 E03",
+     "DRIVER_PACKAGES",
+     "tools/config/src/packages.rs tools/cli/src/packages.rs",
+     "packages.py tmp102.py",
+     ""),
+    ("A21 B12 B13b B21",
+     "STEPPED_IO DRIVER_TIMING",
+     "arch/arm/driver.rs driver/src/bus.rs platform/stm32/src/bus.rs platform/stm32/src/bus/tests.rs",
+     "stepped_stand.py stepped_io.py",
+     "stepped io_trace"),
+    ("A22a",
+     "STM32_PLATFORM",
+     "examples/display_demo/ssd1306.c platform/stm32/src/bus_v1.rs",
+     "demo_io.py",
+     "display_demo"),
+    ("A22b A58",
+     "SERVICE_GUIDE",
+     "examples/storage_demo platform/stm32/src/h743.rs tests/hardware/stand/nor community/storage",
+     "demo_io.py",
+     "storage_demo nor_scan nor_before nor_program nor_readback nor_cleanup nor_after nor_map nor_create nor_mount nor_clear nor_empty"),
+    ("A22c A28 A30",
+     "DEVICE_PERMISSIONS",
+     "platform/stm32/src/bus.rs platform/stm32/src/fdcan.rs platform/stm32/src/sd.rs",
+     "",
+     ""),
+    ("A23 B13c",
+     "STEPPED_IO DRIVER_TIMING",
+     "driver/src/uart.rs platform/stm32/src/uart_rx.rs arch/arm/driver.rs",
+     "console_rx.py stepped_stand.py",
+     "io_trace"),
+    ("A24 B10 B11 B13a B31 B49",
+     "DMA_MODEL",
+     "driver/src/dma.rs arch/arm/driver.rs platform/stm32/src/dma.rs arch/arm/cache.rs",
+     "device_grants.py",
+     "dma dma_recovery"),
+    ("A25 B13d C09",
+     "ANALOG",
+     "driver/src/adc.rs platform/stm32/src/adc.rs arch/arm/driver.rs",
+     "adc.py adc_window.py",
+     "adc adc_window adc_trace"),
+    ("A26 B13e",
+     "TIMER_CONTROL",
+     "platform/stm32/src/timer.rs arch/arm/driver.rs",
+     "timer_control.py",
+     "timer timer-pll"),
+    ("B13f",
+     "DEVICE_PERMISSIONS",
+     "platform/stm32/src/ip.rs arch/arm/driver.rs",
+     "device_grants.py",
+     ""),
+    ("A27 B13g",
+     "DRIVER_TIMING",
+     "platform/stm32/src/fdcan.rs arch/arm/driver.rs",
+     "device_grants.py",
+     "fdcan"),
+    ("A29 B13h",
+     "SD_READ",
+     "tools/config/src/validate.rs platform/stm32/src/sd.rs",
+     "sd_read.py",
+     ""),
+    ("A31 A32 A33 A34",
+     "SERVICES",
+     "service/src/command.rs service/src/work.rs sdk/c/src/ss_shell.c arch/arm/inspection.rs",
+     "service_policy.py service_matrix.py console_rx.py observer.py publications.py",
+     "services observer"),
+    ("A35 A36",
+     "SERVICE_LOAD",
+     "service/src/lib.rs arch/arm/services.rs",
+     "loaded_control.py",
+     "telemetry firmware_check service_load"),
+    ("A37 A41 A42 A57",
+     "APPLICATION_DEVELOPMENT",
+     "tools/cli/src/project.rs tools/cli/src/source.rs tools/cli/src/build.rs sdk/rust",
+     "cli_help.py all_examples.py source_editor.py tutorial.py rust_sdk.py",
+     "records"),
+    ("A38 A39",
+     "WINDOWS APPLICATION_DEVELOPMENT",
+     "tools/studio/src tools/vscode/src tools/cli/src/editor.rs",
+     "editor.py studio.cjs",
+     ""),
+    ("A40 A55",
+     "STM32_PLATFORM",
+     "tools/config/src/ioc.rs tools/cli/src/ioc.rs tools/port/svd.py",
+     "ioc_roundtrip.py editor.py port_contract.py",
+     ""),
+    ("A43 C10",
+     "FOOTPRINT",
+     "tools/cli/src/build.rs tools/verify/src/image.rs",
+     "compact_profiles.py service_matrix.py ipc_matrix.py",
+     "compact benchmark latency service_load"),
+    ("A47 A48 A49 B39 B40 D02",
+     "PORT_STATIC PORTING",
+     "arch/common platform/stm32/src/f103.rs tools/config/src/platform.rs scripts/port_static",
+     "port_contract.py port_static.py",
+     ""),
+    ("A50 A51 B15 B20 B46",
+     "STM32_PLATFORM",
+     "tools/config/src/platform.rs tools/config/src/clock.rs platform/stm32/src/clock.rs platform/stm32/src/budget.rs",
+     "clock_tree.py budget_timer.py",
+     "core-hsi core-pll quota quota-pll timer-pll"),
+    ("A52 B47",
+     "SERVICE_GUIDE",
+     "examples/multiboard_demo tools/config/src/services.rs",
+     "service_io.py",
+     "multiboard"),
+    ("A53 A54 B48",
+     "SERVICE_GUIDE",
+     "sdk/c/src/ss_storage.c sdk/c/src/ss_diagnostics.c tools/config/src/services.rs community/storage",
+     "service_io.py",
+     "multiboard ram_fatfs ram_littlefs"),
+    ("A56",
+     "STM32_PLATFORM",
+     "tools/config/src/vendor.rs tools/cli/src/vendor.rs tools/cli/src/vendor_time.c.in",
+     "vendor.py",
+     ""),
+    ("B01 B02 B03",
+     "PROTECTED",
+     "arch/arm/mpu.rs arch/arm/frame.rs arch/arm/entry.S",
+     "guard_profiles.py frames.py",
+     "memory lifecycle"),
+    ("B16 B17 B18 B19 B23 C01",
+     "TIME_PROTECTION",
+     "kernel/src/meter.rs kernel/src/wall.rs arch/arm/quota.rs arch/arm/quota_trace.rs",
+     "quota_trace.py interval_trace.py",
+     "quota quota-pll timing lock_trace"),
+    ("B34 B35 B37 B38",
+     "INCREMENTAL",
+     "tools/config/src/validate.rs tools/cli/src/impact.rs tools/cli/src/evidence.rs tools/verify/src/image.rs",
+     "scopes.py incremental.py firmware_identity.py",
+     "records quota memory"),
+    ("C03 C08 C11",
+     "LATENCY DRIVER_TIMING",
+     "arch/arm/cycles.rs arch/arm/dispatch_trace.rs arch/arm/timing.rs",
+     "latency.py interval_trace.py",
+     "latency benchmark benchmark-icache partition lock_trace io_trace adc_trace"),
+    ("C06 C13",
+     "SOAK",
+     "tests/hardware/stand/core.c tests/performance/soak_report.py",
+     "bench_runs.py",
+     "core"),
+    ("C02 C04 C07 D04",
+     "TIMING_BOUNDS",
+     "proof/SSMeter.lean arch/arm/entry.S arch/arm/quota.rs platform/stm32/src/budget.rs",
+     "",
+     ""),
+    ("D01 D12",
+     "WINDOWS",
+     "tools/cli/src/inputs.rs tools/verify/src/hex.rs tests/acceptance/relocate.py tests/acceptance/protected_elf.py",
+     "build_routes.py firmware_identity.py swd_identity.py kit.py",
+     ""),
+    ("D03",
+     "DMA_MODEL RAM_RESTART",
+     "proof/SSMeter.lean proof/SSCalendar.lean proof/SSDma.lean proof/SSProof.lean kernel/src/meter.rs driver/src/dma.rs "
+     "tests/acceptance/SSTrace.lean tests/acceptance/accounts.py",
+     "",
+     ""),
+    ("D05 D06 D07 D08 D11",
+     "acceptance/QUALITY",
+     "tests/acceptance/source_inventory.py tests/acceptance/coverage_c.py tests/acceptance/coverage_kernel.py",
+     "service_io.py",
+     ""),
+    ("D09 D10 D13",
+     "SAFETY_MANUAL acceptance/ENGINEERING",
+     "tests/acceptance/scope.py tests/acceptance/engineering.py tests/acceptance/board_delta.py",
+     "firmware_identity.py",
+     ""),
+    ("E01 E02 E04 E05",
+     "SAFETY_MANUAL",
+     "docs/KNOWN_ISSUES.md",
+     "",
+     ""),
+)
+
+
+def attempts():
+    host = read("engineering-host")["host"]["sessions"]
+    latest = {}
+    for session in host:
+        for r in session["checks"]:
+            key = r["command"]
+            if key not in latest or r["started"] > latest[key]["started"]:
+                latest[key] = r
+    require(len(latest) == 89, "different host inventory")
+    original = {}
+    for line in (DOC / "HOST.md").read_text("utf8").splitlines():
+        if not line.startswith('| <a id="h'):
+            continue
+        _, index, _, call, *_ = line.split("|")
+        name = index.split("</a>")[1].strip()
+        command = call.split("`")[1]
+        if name == "H39":
+            # Only the path following --output changed. Require the full new command.
+            require(command == "tests/host/all_examples.py --stm32 --temporary --output target/acceptance/STM32.json",
+                    "old template invocation changed")
+            command = command.replace("target/acceptance/", "target/reconcile/checks/new-templates/")
+        require(command in latest and name not in original, "unresolved historical test " + name)
+        original[name] = command
+    require(len(original) == 64, "historical host suite missing")
+    return latest, original
+
+
+def historical_tests(original):
+    tests = {}
+    for name in ("FUNCTIONS", "PROTECTION"):
+        for line in (DOC / (name + ".md")).read_text("utf8").splitlines():
+            m = re.match(r'^\| <a id="[fp]\d+"></a>\*\*([FP]\d+)\*\*', line)
+            if m:
+                tests[m[1]] = {original[n] for n in re.findall(r"\[(H\d+)\]", line)}
+    require(tests.keys() == scope.historical().keys(), "missing test link")
+    return tests
+
+
+def test_ids(host, original):
+    ids = {v: k for k, v in original.items()}
+    additional = sorted(host.keys() - ids.keys())
+    ids.update({v: f"N{i:02}" for i, v in enumerate(additional, 1)})
+    return ids
+
+
+def trace():
+    rows = scope.catalogue(scope.historical())
+    records = read("current")
+    by_id = {item["id"]: item["record"] for item in records["checks"]}
+    results = scope.evaluate(rows, records)
+    require(scope.OUTPUT.read_bytes() == scope.render(evaluated=results).encode(), "matrix needs refreshing")
+    host, original = attempts()
+    inherited = historical_tests(original)
+    aliases = test_ids(host, original)
+    builds = {**read("reference-builds")["runs"],
+              "h743zi-benchmark-icache": {"elf": read("icache")["on"]["program"]["elf"]}}
+    output = {}
+    for claims, plans, paths, tests, samples in GROUPS:
+        sources = paths.split()
+        design = ["docs/" + doc + ".md" for doc in plans.split()]
+        for item in design + sources:
+            require((ROOT / item).exists() and (ROOT / item).resolve().is_relative_to(ROOT), "missing " + item)
+        commands = set()
+        for filename in tests.split():
+            found = {k for k in host if "tests/host/" + filename in k.split()}
+            require(found, "host command missing " + filename)
+            commands.update(found)
+        # Report-generation and acceptance replays run independently from the workload.
+        filters = {
+            "A22a": ("demos_live.py --case display_demo",),
+            "A22b": ("demos_live.py --case storage_demo", "demos_live.py --case scratch"),
+            "A52": ("demos_live.py",), "A53": ("demos_live.py --case media",),
+            "A50": ("physical.py", "physical.py --file tests/acceptance/validation/clock-m7.json"),
+            "C03": ("measured.py --check",), "D05": ("coverage_c.py --check",),
+            "B16": ("protection_runs.py --check --negative",),
+            "D09": ("history.py --previous",),
+        }
+        commands.update("tests/acceptance/" + cmd for cmd in filters.get(claims.split()[0], ()))
+        if "D13" in claims.split():
+            commands.add("scripts/check-review.py --records-only --assurance")
+        require(commands <= host.keys(), "unresolved replay")
+        board_cases = {}
+        for sample in samples.split():
+            found = {k: v["elf"] for k, v in builds.items() if k.split("-", 1)[1] == sample}
+            require(found, "no specimen for " + sample)
+            board_cases.update(found)
+        for key in claims.split():
+            require(key in rows and key not in output, "duplicate or unknown trace " + key)
+            title, old = rows[key]
+            cases = commands.union(*(inherited[k] for k in old))
+            grade = scope.outcome(key, results)
+            evidence = [{"id": k, "result": status, "path": by_id[k]} for k, status in results.get(key, [])]
+            if grade == "PASS":
+                require(evidence and all(host[c]["status"] == "PASS" for c in cases), "bad chain " + key)
+            output[key] = dict(requirement=key, title=title, history=old, design=design, implementation=sources,
+                               related_commands=[{"id": aliases[k], "command": k, "result": host[k]["status"],
+                                                  "stdout_sha256": host[k]["stdout_sha256"]} for k in sorted(cases)],
+                               related_images=board_cases, evidence=evidence, result=grade)
+    require(output.keys() == rows.keys(), "incomplete trace")
+    require(set(builds) == {k for r in output.values() for k in r["related_images"]}, "unmapped board case")
+    require({c["command"] for r in output.values() for c in r["related_commands"]} == host.keys(),
+            "unmapped host case")
+    return dict(sorted(output.items()))
+
+def select(chains, query):
+    """Search sources, test invocations, evidence keys, IDs or artifact digests."""
+    token = query.strip().replace("\\", "/").casefold()
+    require(token, "empty query")
+    if token.upper() in chains or any(k.casefold() == token for k in chains):
+        return [v for k, v in chains.items() if k.casefold() == token]
+    if re.fullmatch(r"[hn]\d+", token):
+        return [r for r in chains.values() if any(c["id"].casefold() == token for c in r["related_commands"])]
+    selected = []
+    for row in chains.values():
+        candidates = [*row["history"], *row["design"], *row["implementation"], row["title"],
+                      *row["related_images"], *row["related_images"].values(),
+                      *(c["command"] for c in row["related_commands"]),
+                      *(c["stdout_sha256"] for c in row["related_commands"]),
+                      *(e[k] for e in row["evidence"] for k in ("id", "path"))]
+        if (any(token in candidate.casefold() for candidate in candidates)
+                or any(token.startswith(d.casefold() + "/") for d in row["implementation"])):
+            selected.append(row)
+    return selected
+
+
+def validate_tools():
+    tools = read("tools-current")["executables"]
+    builds = read("reference-builds")
+    require(len(tools) == 17 and all(t["version"] and t["bytes"] > 0 and re.fullmatch("[a-f0-9]{64}", t["sha256"])
+                                    for t in tools.values()), "tool inventory")
+    require(tools["arm-none-eabi-objdump"]["version"] == read("objects-current")["disassembler"],
+            "different disassembler")
+    for info in builds["tools"].values():
+        for key, exe in (("rustc", "rustc"), ("gcc", "arm-none-eabi-gcc"), ("lean", "lean"),
+                         ("assembler", "arm-none-eabi-as"), ("ld", "arm-none-eabi-ld"),
+                         ("objcopy", "arm-none-eabi-objcopy")):
+            ver = info["versions"][key]
+            if key == "lean" and ver is None and info["policy"] == "standard":
+                continue
+            # The binary snapshot uses --version, build evidence retains full rustc -Vv.
+            actual = ver.splitlines()[0] if key == "rustc" else ver
+            require(actual == tools[exe]["version"], "tool version " + key)
+    style = read("style-current")
+    bundle = read("editor-current")
+    require(style["command"] == "cargo fmt --all -- --check" and style["exit"] == 1
+            and style["assessment"] == "FAIL" and style["candidate"]["status"] == "PASS"
+            and style["candidate"]["applies"] == "PASS" and style["revision"] == bundle["archive"]["git"]
+            and len(style["files"]) == len({c["source"] for c in style["files"]}) == 9
+            and all(c["original"] == builds["sdk"][c["source"]] != c["candidate"] for c in style["files"]),
+            "format discrepancy or different tested source")
+    assets, editor, native = bundle["archive"]["assets"], bundle["vscode"], bundle["native"]
+    require(bundle["report"][-1] == "PASS portable Windows SDK " + bundle["archive"]["git"]
+            and len(bundle["incidents"]) == 2 and all(i["status"] == "FAIL" and i["recheck"] == "PASS"
+                                                      for i in bundle["incidents"])
+            and editor["checks"] == "passed" and editor["commands"] == 23 and len(editor["assertions"]) == 13
+            and editor["version"] == "1.136.1" and native["version"] == "159.0.4402.72"
+            and native["ok"] is True and len(set(native["checked"])) == 15
+            and {"source-edit", "build", "load", "light-dark", "language", "verify"} <= set(native["checked"])
+            and len(assets) == 14 and {"dist/SSStudio.exe", "dist/ss.exe", "dist/ss-verify.exe",
+                                       "dist/ssrtos-0.1.0.vsix", "dist/web/studio.js"} <= assets.keys()
+            and all(x["bytes"] > 0 and re.fullmatch("[a-f0-9]{64}", x["sha256"]) for x in assets.values()),
+            "editor test identity changed")
+
+
+def render(chains, series):
+    host, original = attempts()
+    aliases = test_ids(host, original)
+    text = ["# 工程追踪与短测复核", "",
+            "[当前矩阵](MATRIX.md) · [工程复用资料](ENGINEERING.md) · [137 个配置及各次读回](BOARD_CHANGES.md) · "
+            "[独立 I-cache 对照](../../tests/acceptance/validation/icache.json) · "
+            "[主机结果和输出摘要](../../tests/acceptance/validation/engineering-host.json)", "",
+            "每个编号链接到对应判据、结论和原始证据。按功能组列出需要一起复查的设计、实现和用例。"
+            "相关用例提供影响分析入口，不能把一个用例通过理解为同组所有能力都通过。精确的验收依赖由"
+            "[记录清单](../../tests/acceptance/validation/current.json)逐项列出。", "",
+            "查询任一需求、新旧编号、源文件、用例、板卡工况、记录或镜像摘要会输出 JSON。"
+            "返回的 related_commands 和 related_images 是复核线索，evidence 给出直接依据。"
+            "未接线、未支持和集成方范围的条目也可查到边界。", "",
+            "```powershell",
+            "python tests/acceptance/engineering.py --find B13a",
+            "python tests/acceptance/engineering.py --find driver/src/dma.rs",
+            "python tests/acceptance/engineering.py --find g474rc-quota-pll",
+            "```", "",
+            "## 同一镜像短测", "",
+            "[首次烧写与快照](../../tests/acceptance/validation/board-changes.json) · "
+            "[后续不停核快照](../../tests/acceptance/validation/continuity.json) · "
+            "[较早同类参照](../../tests/acceptance/checkpoints/D19a.json)", "",
+            "三板 Standard，HSI，1 kHz，bench_core。每轮包含调度、整数和浮点寄存器、排队、递归互斥、"
+            "信号量、事件及通知。每个观察点读取两份一致快照。间隔和跨度取主机 UTC 整秒，"
+            "按标称频率对相邻区间和累计偏差检查，容差为 2 秒加区间长度的 3%。"
+            "短测至少四对快照，跨度不少于 600 秒，同一制品且无允许中断。"
+            "这是采样窗口间的进展证据，不能排除两次观察之间发生后又消失的异常。", "",
+            "| 目标 | ELF 前缀 | UTC 末次 | 编程后秒数 | 快照对 | 末次 tick | 末次轮数 |",
+            "| --- | --- | --- | ---: | ---: | ---: | ---: |"]
+    first = read("board-changes")
+    for board, rows in series.items():
+        _, end, elapsed, _, _, ticks, rounds, _ = rows[-1]
+        elf = first[board + "-core"]["program"]["elf"][:12]
+        text.append(f"| {board} | `{elf}` | {end} | {elapsed} | {len(rows)} | {ticks} | {rounds} |")
+    text += ["", "首次沿用长测检查器时 F407 比例检查 FAIL，G474 和 H743 通过。旧长测以每轮 4 tick 核对 F407，"
+             "D19a 和本次核心负载在 F407 都观察到 3 tick。按较早的 D19a 分板复核，"
+             "F407、G474、H743 的 tick 分别为轮数乘 3、4、3 再加 2。该经验关系只约束这套负载。"
+             "原检查器保留旧比例，H743 的[历史中断](../SOAK.md)仍单独跟踪。", "",
+             "## 从需求到实现", "",
+             "| 需求和当前结论 | 设计 | 实现或边界 | 关联主机命令 | 实板工况 |",
+             "| --- | --- | --- | --- | --- |"]
+    for claims, plans, paths, _, samples in GROUPS:
+        links = " ".join(f"[{k} {chains[k]['result']}](MATRIX.md#{k.lower()})" for k in claims.split())
+        docs = " ".join(f"[{p.split('/')[-1]}](../{p}.md)" for p in plans.split())
+        impl = "<br>".join(f"[{Path(p).name}](../../{p})" for p in paths.split())
+        selected = {aliases[c["command"]] for k in claims.split() for c in chains[k]["related_commands"]}
+        tests = " ".join(f"[{n}](#{n.lower()})" for n in sorted(selected))
+        text.append(f"| {links} | {docs} | {impl} | {tests or '—'} | {samples or '—'} |")
+    text += ["", "## 从用例回查需求", "",
+             "H 编号沿用历史用例名称，当前结论独立按本批实际命令和时间选择。"
+             "H39 只改变输出目录。N 编号为新增命令。主机、QEMU、构建和存档核对均不触碰探针。"
+             "最新状态不覆盖此前的失败。", "",
+             "| 编号 | 实际命令 | 最新 | 关联需求 |", "| --- | --- | --- | --- |"]
+    for command, ident in sorted(aliases.items(), key=lambda x: x[1]):
+        claims = " ".join(k for k, rec in chains.items() if any(c["command"] == command for c in rec["related_commands"]))
+        text.append(f'| <a id="{ident.lower()}"></a>{ident} | `{command}` | {host[command]["status"]} | {claims} |')
+    return "\n".join(text) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--capture", type=Path, help="read sanitized, existing non-halting observation files")
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--write", action="store_true", help="regenerate trace report")
+    mode.add_argument("--find", help="source, command, requirement, run, evidence path or image SHA-256")
+    parser.add_argument("--output", type=Path, help="new observation record, only with --capture")
+    args = parser.parse_args()
+    if not __debug__ or bool(args.capture) != bool(args.output):
+        parser.error("enable assertions and use --capture with --output")
+    if args.capture:
+        return capture(args.capture, args.output)
+    chains = trace()
+    check_incidents()
+    validate_tools()
+    cache_pair.check(read("icache"), True)
+    series = short_check(read("continuity"), True)
+    report = render(chains, series)
+    if args.write:
+        TRACE.write_text(report, encoding="utf8", newline="\n")
+    else:
+        require(TRACE.read_bytes() == report.encode(), "stale trace")
+    if args.find is not None:
+        rows = select(chains, args.find)
+        print(json.dumps(rows, sort_keys=True, ensure_ascii=False))
+        if not rows:
+            raise SystemExit(1)
+        return
+    for query, key in (("driver/src/dma.rs", "B13a"), ("g474rc-quota-pll", "B16"),
+                       ("h743zi-benchmark-icache", "C08"), ("H39", "A41"),
+                       ("P13", "B13g"), ("F44", "D01"), ("ss_storage.c", "A53")):
+        require(key in {r["requirement"] for r in select(chains, query)}, "trace query " + query)
+    require(select(chains, "N01") and not select(chains, "N26"), "new command numbering")
+    print("PASS", len(chains), "requirements, 89 tests, 138 configurations, 21 short-run negative checks")
+
+
+if __name__ == "__main__":
+    main()

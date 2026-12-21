@@ -1,8 +1,10 @@
 # 已知边界
 
-- [本轮验收](acceptance/README.md)按功能与保护分别给出判据。旧保证研究保留原始条件，仅用于追溯。[应用管理](PROTECTED.md)已从已接入的设备、DMA、服务、端口与锁取状态，检查失败时阻止复用。未建模外设、挂死总线、外部副作用和独立故障覆盖仍需逐设备论证。暂停不会自动撤销已发动作。
+- [当前矩阵](acceptance/MATRIX.md)按声明的能力判定。逐项状态、影响、原因、复验和使用限制见[工程报告](acceptance/ENGINEERING.md)。[历史验收](acceptance/README.md)的结论只用于当时的修订。旧保证研究保留原始条件，仅用于追溯。[应用管理](PROTECTED.md)已从已接入的设备、DMA、服务、端口与锁取状态，检查失败时阻止复用。未建模外设、挂死总线、外部副作用和独立故障覆盖仍需逐设备论证。暂停不会自动撤销已发动作。
+- F407 本轮[两次不停核 ADC 采集](../tests/acceptance/validation/adc-incidents.json)仍未获得有效结果。停核读取的成功记录只覆盖该观测方式。H743 [长测回退](SOAK.md)保留，三板[约半小时快照](acceptance/TRACEABILITY.md)没有关闭长测问题。
+- Protected 定时器、GPIO、CAN 故障恢复与 H743 开数据缓存后的 DMA 重启仍为 UNKNOWN。外部 UART、CAN、TF 卡及屏幕像素缺实物见证。D07 格式检查有 9 个差异文件。[覆盖和复杂度](acceptance/QUALITY.md)的统计口径只适用于列出的输入。
 - [F407 的 D17](acceptance/F407.md) 两次 ADC 运行中读回因错误字段被拒绝，其中一次有重复表头。原因未知。完整复读独立列出。复现时须固定 ELF，区分运行中读取和暂停后读取，若完整记录再现错误则暂停沿用该通过结论。
-- [换目录重建](acceptance/FUNCTIONS.md#f44)时原始命令文件包含绝对路径。八个 ELF 一致，原始命令摘要不一致。[源码复核](acceptance/SOURCE.md)还列出 27 个超出复杂度参考值的移植与 SDK 函数和未完成的独立审查。
+- 历史[换目录重建](acceptance/FUNCTIONS.md#f44)时原始命令文件包含绝对路径。八个 ELF 一致，原始命令摘要不一致。当前 D01 比较规范化命令、工具、有效输入及最终制品，历史记录保留。旧版[源码复核](acceptance/SOURCE.md)还列出 27 个超出复杂度参考值的移植与 SDK 函数和未完成的独立审查。
 - [驱动包](DRIVER_PACKAGES.md)的权限约束不代替源代码审查。普通 `sources` 的来源、Standard 的特权代码和任何绕过平台接口的扩展须由集成方评估。
 - G474RCT6 按 [ST 标称 256 KiB](https://www.st.com/en/microcontrollers-microprocessors/stm32g474rc.html) 定容。读到 512 KiB 仅作为观测信息，不阻塞 RC 验收，也不授予使用额外容量的权限。台架当前仅编程前 128 KiB，这一限制来自烧录布局，独立于容量读数。
 - 已经接入三块有线开发板。实测仅适用于已归档的板卡、固件和工作条件，不能推断整机时限、外设电气可靠性或其他板型的行为。

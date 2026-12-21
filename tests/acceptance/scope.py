@@ -43,11 +43,13 @@ RULES = {
     "F45": [("D01", "跨目录等价构建，比较有效输入、命令顺序、工具链、资源和 ELF")],
     "F46": [("D02", "公共内核和移植的类型、依赖、汇编及链接检查")],
     "P07": [("E01", "应用内部错误与算法正确性")],
+    "P11": [("B11", "H743 公用 TX DMA 驱动的缓存行交接与清理"),
+            ("B49", "H743 开启 D-cache 时 Protected 在途 DMA 撤销与跨代恢复")],
     "P13": [
         ("B13a", "USART2 TX DMA 取消、排空、超时隔离与跨代复用"),
         ("B13b", "SPI 和 I²C 分步事务取消、释放总线和重新授权"),
         ("B13c", "串口收发、接收中断与旧缓冲清理"),
-        ("B13d", "ADC 转换终止、超时票据和旧代清理"),
+        ("B13d", "ADC 撤销归属、超时票据和旧转换排空，排空前禁止复用"),
         ("B13e", "片内定时器的停用、挂起中断与重启"),
         ("B13f", "GPIO 交还及保持电平的明确边界"),
         ("B13g", "CAN / FDCAN 发送与错误状态清理"),
@@ -187,10 +189,11 @@ def tree_id(base, roots, files=None):
     return relocate.identity(record)
 
 
-def evaluate(rows, data):
+def evaluate(rows, data, selected=None):
+    """Full audit is strict. A scoped decision only consumes evidence used by its claims."""
     require(data["base"] == PIN and data["schema"] == 1, "wrong starting point")
     seen, results, indexes, files = set(), defaultdict(list), {}, {}
-    for previous in data.get("superseded", []):
+    for previous in data.get("superseded", []) if selected is None else ():
         old = previous["original"]
         source = ROOT / old["record"]
         require(previous["reason"].strip() and old["id"] not in seen and source.is_file()
@@ -198,19 +201,26 @@ def evaluate(rows, data):
                 and re.fullmatch(r"[0-9a-f]{64}", old["input_id"]), "invalid superseded record")
         seen.add(old["id"])
     for test in data["checks"]:
+        if selected is not None and selected.isdisjoint(test["claims"]):
+            continue
         ident = test["id"]
         require(re.fullmatch("[a-z][a-z0-9-]+", ident) and ident not in seen and test["scope"].strip(),
                 "invalid evidence key")
         seen.add(ident)
-        source = ROOT / test["record"]
-        require(source.resolve().is_relative_to(ROOT) and source.is_file() and checksum(source) == test["sha256"],
-                "missing or changed record " + ident)
         require(test["status"] in {"FAIL", "PASS", "UNKNOWN"} and test["claims"]
                 and len(test["claims"]) == len(set(test["claims"])), "invalid test")
-        domains = tuple(test["inputs"])
-        if domains not in indexes:
-            indexes[domains] = tree_id(ROOT, domains, files)
-        status = test["status"] if indexes[domains] == test["input_id"] else "UNKNOWN"
+        source = ROOT / test["record"]
+        try:
+            require(source.resolve().is_relative_to(ROOT) and source.is_file() and checksum(source) == test["sha256"],
+                    "missing or changed record " + ident)
+            domains = tuple(test["inputs"])
+            if domains not in indexes:
+                indexes[domains] = tree_id(ROOT, domains, files)
+            status = test["status"] if indexes[domains] == test["input_id"] else "UNKNOWN"
+        except (OSError, ValueError):
+            if selected is None:
+                raise
+            status = "UNKNOWN"
         for claim in test["claims"]:
             require(claim in rows and claim not in NA and not claim.startswith("E"), "out of scope " + claim)
             results[claim].append((ident, status))
@@ -240,15 +250,15 @@ PERIPHERALS = {
     "A22c": "B12 B13b B21", "A23": "B13c",
     "A24": "B10 B11 B13a", "A25": "B13d B21", "A26": "B13e",
     "A27": "B13g", "A28": "B13c B13g",
-    "A53": "B48", "A54": "B48",
+    "A52": "A53 A54 B48", "A53": "B48", "A54": "B48", "B49": "A24 B10 B11 B13a",
 }
 # Direct HAL, board-specific Standard demos and Standard-only storage must
 # never be presented as Protected features through an A-row selection.
-STANDARD_ONLY = {"A08", "A22a", "A22b", "A29", "A30", "A56", "A58"}
+STANDARD_ONLY = {"A08", "A22a", "A22b", "A29", "A30", "A47", "A56", "A58", "C08", "C10", "C13"}
+PROTECTED_ONLY = {"A52", "C01"}
 
 
-def assess(mode, extra, rows, results):
-    """Check evidence for a declared reference scope. Never authorizes deployment."""
+def selection(mode, extra, rows):
     require(mode in ("Standard", "Protected"), "unknown runtime mode")
     selected = set(COMMON)
     if mode == "Protected":
@@ -256,16 +266,40 @@ def assess(mode, extra, rows, results):
     for k in extra:
         require(k in rows and k not in NA and k[0] != "E", "unavailable requirement " + k)
         require(k not in EXTENSIONS, "research is tracked separately " + k)
-        require(mode == "Protected" or k[0] != "B", "requires Protected " + k)
+        require(mode == "Protected" or (k[0] != "B" and k not in PROTECTED_ONLY), "requires Protected " + k)
         require(mode == "Standard" or k not in STANDARD_ONLY, "Standard reference only " + k)
         selected.add(k)
         if mode == "Protected":
             selected.update(PERIPHERALS.get(k, "").split())
     require(selected <= rows.keys() and not selected & (EXTENSIONS | NA), "incorrect assessment scope")
+    return selected
+
+
+def assess(mode, extra, rows, results):
+    """Check evidence for a declared reference scope. Never authorizes deployment."""
+    selected = selection(mode, extra, rows)
     grades = {k: outcome(k, results) for k in sorted(selected)}
     return {"mode": mode, "scope": "reference-core-and-selected-checks", "criteria": grades,
             "result": group_status(list(grades.values())),
             "unresolved": [k for k, grade in grades.items() if grade != "PASS"]}
+
+
+def scoped(mode, extra, rows, data):
+    selected = selection(mode, extra, rows)
+    results = evaluate(rows, data, selected)
+    # A decision must not silently improve if a record (in particular a failure)
+    # is removed from the evidence index. Compare only the declared rows.
+    lines = OUTPUT.read_text("utf8").splitlines()
+    for key in sorted(selected):
+        expected = [s for s in lines if s.startswith(f'| <a id="{key.lower()}"></a>{key} | ')]
+        actual = [name for name, _ in results.get(key, [])]
+        if (len(expected) != 1 or re.findall(r"\]\(#run-([a-z0-9-]+)\)", expected[0]) != actual or
+                (outcome(key, results) == "PASS" and "| **PASS** |" not in expected[0])):
+            results[key].append(("matrix", "UNKNOWN"))
+    report = assess(mode, extra, rows, results)
+    report["evidence_issues"] = {k: [name for name, grade in results.get(k, ()) if grade != "PASS"]
+                                 for k in report["unresolved"]}
+    return report
 
 
 def exercise(rows):
@@ -280,15 +314,29 @@ def exercise(rows):
                 decision = assess(mode, ["C12", "A24", "D12"], rows, test)
                 require(decision["result"] == value and decision["unresolved"] == [key], "lost " + key)
     for mode, key in (("Protected", "A22b"), ("Protected", "B13h"), ("Standard", "B35"),
-                      ("Standard", "C04"), ("Protected", "E05"), ("Standard", "A00")):
+                      ("Standard", "C04"), ("Standard", "A52"), ("Protected", "A47"), ("Protected", "E05"), ("Standard", "A00")):
         try:
             assess(mode, [key], rows, passed)
         except ValueError:
             continue
         raise ValueError("wrong scope accepted " + key)
+    cached = assess("Protected", ["B49"], rows, {**passed, "B13a": [("sample", "FAIL")]})
+    require(cached["unresolved"] == ["B13a"] and "A24" in cached["criteria"], "cache option bypassed DMA checks")
     require(assess("Protected", [], rows, {})["result"] == "UNKNOWN", "empty results")
     require(assess("Standard", [], rows, {**passed, "B01": [("sample", "FAIL")]})["result"] == "PASS",
             "incorrect mode dependence")
+    sample = {"id": "optional", "scope": "missing evidence", "record": "tests/acceptance/missing-evidence",
+              "status": "PASS", "claims": ["C07"], "sha256": "0" * 64}
+    data = {"base": PIN, "schema": 1, "checks": [sample]}
+    required = selection("Protected", [], rows)
+    require(not evaluate(rows, data, required), "optional record blocked product checks")
+    sample["claims"] = ["B35"]
+    require(outcome("B35", evaluate(rows, data, required)) == "UNKNOWN", "missing configuration proof")
+    try:
+        evaluate(rows, data)
+    except ValueError:
+        return
+    raise ValueError("full audit accepted missing evidence")
 
 
 def render(*, evaluated=None):
@@ -301,7 +349,7 @@ def render(*, evaluated=None):
     lines = [
         "# SSRTOS 分范围验收",
         "",
-        "[开发入口](../README.md) · [验收操作](../../tests/acceptance/README.md) · [当前检查索引](../../tests/acceptance/validation/current.json) · [原始矩阵](README.md)",
+        "[开发入口](../README.md) · [工程报告](ENGINEERING.md) · [双向追踪](TRACEABILITY.md) · [验收操作](../../tests/acceptance/README.md) · [当前检查索引](../../tests/acceptance/validation/current.json) · [原始矩阵](README.md)",
         "",
         f"从 `{PIN[:12]}` 开始。下表覆盖旧版 {len(prior)} 项和新增契约。冻结清单中 {frozen} 个内核、IPC、上下文、MPU 与 Lean 输入已逐文件比对。",
         "冻结比对只允许平台选择中断向量序号，异常和切换指令逐字节核对。当前列只认下表明确列出的范围。旧结论用于定位，不自动转给新固件。改动证据所依赖的输入后须重新检查，缺证记 UNKNOWN。已验证子集不能外推到其他配置。",
@@ -319,9 +367,11 @@ def render(*, evaluated=None):
                   "用 `scope.py --assess Standard` 核对本页所列的公共参考功能，Protected 在此基础上增加保护项。"
                   "只核对列出的证据，不能代替审核具体产品配置。附加能力和承诺用 `--include` 逐项列出，"
                   "例如 `--assess Protected --include A24 C12` 会同时检查 DMA 所有权和撤销，以及所承诺的时间条件。",
+                  "A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后还须声明 B49，不能从共用驱动的 B11 直接推导。",
                   "", "- 公共参考功能 " + " ".join(sorted(COMMON)),
                   "- Protected 追加 " + " ".join(sorted(PROTECTION)),
                   "- 仅在 Standard 有对应参考记录或接口 " + " ".join(sorted(STANDARD_ONLY)),
+                  "- 仅在 Protected 有对应参考记录或接口 " + " ".join(sorted(PROTECTED_ONLY)),
                   "- Protected 勾选设备或服务时追加 " + "，".join(k + " → " + v for k, v in PERIPHERALS.items()),
                   "", "## 当前适用证据", ""])
     if not data["checks"]:
@@ -367,15 +417,17 @@ def main():
     rows = catalogue(historical())
     if args.negative:
         exercise(rows)
-    results = evaluate(rows, json.loads(CURRENT.read_bytes()))
-    text = render(evaluated=results)
-    if args.check or args.assess:
-        require(OUTPUT.read_bytes() == text.encode(), "stale matrix or evidence, see tests/acceptance/README.md")
-    elif not args.negative:
-        OUTPUT.write_text(text, encoding="utf8", newline="\n")
+    data = json.loads(CURRENT.read_bytes())
+    if args.check or not args.assess:
+        text = render(evaluated=evaluate(rows, data))
+        if args.check:
+            require(OUTPUT.read_bytes() == text.encode(), "stale matrix or evidence, see tests/acceptance/README.md")
+        elif not args.negative:
+            OUTPUT.write_text(text, encoding="utf8", newline="\n")
     if args.assess:
+        freeze()
         try:
-            report = assess(args.assess, args.include or (), rows, results)
+            report = scoped(args.assess, args.include or (), rows, data)
         except ValueError as exc:
             parser.error(str(exc))
         print(json.dumps(report, sort_keys=True, ensure_ascii=False))

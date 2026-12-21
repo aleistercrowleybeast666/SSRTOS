@@ -4,11 +4,11 @@
 
 SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控制和其他嵌入式工程。内核用 Rust `no_std` 实现。一个工程可以同时包含 C 和 Rust 线程，按应用划分资源和故障边界。小工程只启用要用的功能，需要隔离时再为各应用配置 MPU、时间窗和设备权限。
 
-[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [验收矩阵](docs/acceptance/MATRIX.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
+[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [验收矩阵](docs/acceptance/MATRIX.md) · [工程报告](docs/acceptance/ENGINEERING.md) · [双向追踪](docs/acceptance/TRACEABILITY.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
 
 ## 快速开始
 
-如果拿到的是 [R1 便携包](docs/WINDOWS.md)，完整解压后打开顶层的 `START.html`，选择板型和工程。页面会列出对应的 RAM、Flash、已运行的实板记录和构建命令。
+使用[当前工程包](docs/WINDOWS.md)时，解压后先核对 `manifest.json` 中的版本和文件，运行 `python scripts/release.py --check-installed`。如果拿到的是[历史 R1 便携包](docs/WINDOWS.md)，完整解压后打开顶层的 `START.html`，选择板型和工程。页面会列出对应的 RAM、Flash、已运行的实板记录和构建命令。
 
 Windows x64 用户可以解压整个 SDK，直接打开 `dist\SSStudio.exe`，或在解压根目录使用 PowerShell 7。编译固件还需要 Rust 1.90、目标标准库和 Arm GNU Toolchain 14.3.Rel1。仿真需要 QEMU 和 Arm GDB，Protected 需要 Lean 4.19.0。参考[工具与环境](docs/WINDOWS.md)配置 PATH 或 `SS_TOOLS`。环境脚本仅修改当前会话。
 
@@ -37,9 +37,9 @@ ss report $p
 
 | 型号 | 内核 | 起步配置 | 本轮范围 |
 | --- | --- | --- | --- |
-| STM32F407VET6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [实板记录](docs/acceptance/F407.md) |
-| STM32G474RCT6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [实板记录](docs/acceptance/G474.md) |
-| STM32H743ZIT6 | Cortex-M7 | 64 MHz，Flash 前 128 KiB | [实板记录](docs/acceptance/H743.md) |
+| STM32F407VET6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [HSI 16、PLL 96 MHz](docs/acceptance/BOARD_CHANGES.md) · [I²C OLED](examples/display_demo) |
+| STM32G474RCT6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [HSI 16、PLL 80 MHz](docs/acceptance/BOARD_CHANGES.md) · [跨板通信](examples/multiboard_demo) |
+| STM32H743ZIT6 | Cortex-M7 | 64 MHz，Flash 前 128 KiB | [HSI 64、PLL 128 MHz](docs/acceptance/BOARD_CHANGES.md) · [外接 NOR](examples/storage_demo) |
 | STM32F103C8T6 | Cortex-M3 | 8 MHz，64 KiB，`minimal` | [Standard 交叉构建和 CPU 代理](docs/F103.md)，没有本型号实板结果 |
 
 下面是 F407VE 和 CMSIS-DAP 的例子。先断开功率输出和危险负载，确认已有固件可被覆盖。选择目标探针，检查 `ss identify` 的型号和读回值。SWD 识别不能单独判定芯片封装。板名与型号以自己的 `hardware.toml` 为准。
@@ -65,7 +65,9 @@ ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI -
 | 轻量控制、采样、已有 C 项目 | Standard · [minimal](examples/minimal) | 优先级、栈、资源容量。可启用有界动态资源。按需选择 MPU。 |
 | 多应用容错、限制失控线程 | Protected · [protected_records](examples/protected_records) | 静态资源、分区、预算和时间窗、设备授权、O0、禁 LTO、Lean、影响分析和最终制品复核。 |
 
-只有这两种模式，均由 `system.toml` 决定，使用相同的构建和烧录命令。[Protected](docs/PROTECTED.md) 的隔离粒度是应用，同一应用的多个线程共享内存。SSRTOS 分别检查[系统功能](docs/acceptance/FUNCTIONS.md)和[系统保护能力](docs/acceptance/PROTECTION.md)。开发者负责用户算法、设备接线、任务时限和整机验收。查看[时序与资源报告](docs/acceptance/TIMING.md)时要区分条件上界、样本峰值和未知量。
+只有这两种模式，均由 `system.toml` 决定，使用相同的构建和烧录命令。[Protected](docs/PROTECTED.md) 的隔离粒度是应用，同一应用的多个线程共享内存。SSRTOS 分别检查[系统功能](docs/acceptance/MATRIX.md#a)和[系统保护能力](docs/acceptance/MATRIX.md#b)。开发者负责用户算法、设备接线、任务时限和整机验收。查看[时序与资源报告](docs/acceptance/MEASUREMENTS.md)时要区分条件上界、样本峰值和未知量。
+
+用 `python tests/acceptance/scope.py --assess Protected` 查看共同参考范围。可按[验收操作](tests/acceptance/README.md)追加实际要用的外设、服务或时间要求。严格 WCET、完整处理器模型及模型至机器码的证明归入[研究附录](docs/acceptance/MATRIX.md#research)。已承诺的时限和隔离仍需单独验证。
 
 ## 常用任务
 

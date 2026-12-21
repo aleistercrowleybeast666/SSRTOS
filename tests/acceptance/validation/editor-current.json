@@ -1,0 +1,155 @@
+{
+  "archive": {
+    "assets": {
+      "dist/Microsoft.Web.WebView2.Core.dll": {
+        "bytes": 649832,
+        "sha256": "e6c517412c245c0f0d65fc494d4f7bf883eba3cfd7023c3f66cc1fe774ec0a22"
+      },
+      "dist/Microsoft.Web.WebView2.WinForms.dll": {
+        "bytes": 39000,
+        "sha256": "362ede7adc427ff631cd313418d6d331c01eb1f7874a5ca54911130739792145"
+      },
+      "dist/SSStudio.exe": {
+        "bytes": 68608,
+        "sha256": "0e6d53e87fa83ed13536bbde727e123840a4c0c602bab0c0e667e12477327624"
+      },
+      "dist/WebView2-LICENSE.txt": {
+        "bytes": 1487,
+        "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+      },
+      "dist/WebView2-NOTICE.txt": {
+        "bytes": 3894,
+        "sha256": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90"
+      },
+      "dist/WebView2Loader.dll": {
+        "bytes": 159848,
+        "sha256": "2f965e10aed3b356a408978a0e6d74eb86e3e722dd008fa9ad39f68884479e85"
+      },
+      "dist/logo.png": {
+        "bytes": 2301,
+        "sha256": "107054db5f01f98279bf550de38e220dddcfa59f7f018ed97c5609e139cc468c"
+      },
+      "dist/ss-verify.exe": {
+        "bytes": 6018570,
+        "sha256": "f10d9b7d8d605f9f547fd02cadc276b69b94a71998e9ecb1647f989d620dbfb7"
+      },
+      "dist/ss.exe": {
+        "bytes": 10864049,
+        "sha256": "384ab51c5767b7b16c82cd5c8be24c414bb68e052639d27fe3bfb92b3001a936"
+      },
+      "dist/ssrtos-0.1.0.vsix": {
+        "bytes": 158735,
+        "sha256": "b7a265a1902c08074077529a6770d4a375f65357076bf6663998ad1f21d8bc3e"
+      },
+      "dist/studio.ico": {
+        "bytes": 10255,
+        "sha256": "152ce693c4853323e6d31536ba17f85fe2b66a91a84e4a709d7649c2abb52ccd"
+      },
+      "dist/web/index.html": {
+        "bytes": 837,
+        "sha256": "536644f18fd5b38c453394d3df86ffeeb69bc71f00df989a1ca4162ccfee7421"
+      },
+      "dist/web/studio.css": {
+        "bytes": 42831,
+        "sha256": "ac68f51098ae86e174dbdffd8a303f727f945a1c9ef260e4f8d3417f9e5f583e"
+      },
+      "dist/web/studio.js": {
+        "bytes": 302369,
+        "sha256": "88c585e02a85d70608dd4090c99319ba7b4b62efc8f0a3805814d104f91853b8"
+      }
+    },
+    "file_count": 1562,
+    "git": "382c437924d5bb48a0a86b3d31775cf2bf3b6e84",
+    "sha256": "25359422647debcfc635dabf7b3c8ecc1db9248b95313508aff1aaa01a9ddde7"
+  },
+  "command": "scripts/build-release.ps1 -OutputDirectory target/kit-preview -VSCode",
+  "completed": "2026-12-21T21:17:09.214296+00:00",
+  "incidents": [
+    {
+      "cause": "EEXIST drivers directory already created by the new project layout",
+      "evidence": "engineering-host.json",
+      "fix": "test fixture accepts the pre-existing folder",
+      "recheck": "PASS",
+      "stage": "studio.cjs",
+      "status": "FAIL"
+    },
+    {
+      "cause": "missing docs/API.md entry for ss_service_diagnostics_submit_try",
+      "evidence": "382c437924d5bb48a0a86b3d31775cf2bf3b6e84",
+      "fix": "documented optional C application libraries, checked exact interface map and editor hovers",
+      "recheck": "PASS",
+      "stage": "pack.py",
+      "status": "FAIL"
+    }
+  ],
+  "native": {
+    "checked": [
+      "new",
+      "load",
+      "language",
+      "light-dark",
+      "modify",
+      "save",
+      "source-edit",
+      "connections",
+      "doctor",
+      "build",
+      "analysis",
+      "verify",
+      "realtime",
+      "realtime-check",
+      "identify-plan"
+    ],
+    "ok": true,
+    "version": "159.0.4402.72"
+  },
+  "report": [
+    "PASS unpacked 1562 checked files",
+    "PASS current scoped evidence, board records, applications and object checks",
+    "PASS SDK relocation, help, SDK discovery and 48 official templates",
+    "PASS community permission preview, mixed C/Rust templates and board-only refusal",
+    "PASS review page, 39 sizes, 128 control periods and 2 boards of service and latency records",
+    "PASS two historical example ledgers, 48 current template index entries",
+    "PASS offline replay, archived outcomes {'PASS': 298, 'FAIL': 8}",
+    "PASS A26 index and 185 archived result files. No transfer to current sources.",
+    "PASS minimal  Flash 2,484 B  RAM 2,704 B  ELF 028215c40d7ac75e",
+    "PASS minimal  QEMU  TICKS 3",
+    "PASS control_loop  Flash 18,493 B  RAM 25,760 B  ELF cff13265dc8ce3ea",
+    "PASS control_loop  QEMU  RESULT 0 FAULTS 0",
+    "PASS services  Flash 32,993 B  RAM 43,488 B  ELF 223b04e89052b734",
+    "PASS services  QEMU  RESULT 0 FAULTS 0",
+    "PASS telemetry  Flash 63,317 B  RAM 49,952 B  ELF 70b20acaab5a7863",
+    "PASS telemetry  QEMU  RESULT 0 FAULTS 0",
+    "PASS firmware_check  Flash 72,261 B  RAM 49,952 B  ELF 0311111401e0a616",
+    "PASS firmware_check  QEMU  RESULT 0 FAULTS 0",
+    "PASS review  5 fresh projects  78.2 s  no board access",
+    "PASS Protected artifact reports, independent inspection and four simulated faults",
+    "PASS conditional Lean timing replay, hardware bounds remain UNKNOWN",
+    "PASS PowerShell tool discovery, missing root and repeat loading",
+    "PASS WebView2 native self-test",
+    "PASS isolated VS Code install and host checks",
+    "PASS portable Windows SDK 382c437924d5bb48a0a86b3d31775cf2bf3b6e84"
+  ],
+  "schema": 1,
+  "scope": "Engineering kit validation at the recorded commit. No board access during desktop or extension checks.",
+  "vscode": {
+    "assertions": [
+      "project recognition and 23 commands",
+      "restricted mode keeps documentation available and refuses CLI",
+      "project recognition and 23 commands",
+      "fixed-size port and physical budget trace completions and hover",
+      "optional driver.toml interface completion and hover",
+      "optional storage and diagnostic C service contracts",
+      "generated handle completions, method replacement range, C service, Rust block and device hovers",
+      "toolchain, CLI validation, syntax, schema completions, field and C/Rust API hovers",
+      "live unsaved diagnostic and repair at exact column",
+      "editor webview and connection view",
+      "unknown timing shown after replay",
+      "generate, build, matched verification, analysis, impact, report and stale source invalidation",
+      "ST-Link, DAPLink and serial dry runs including editor adapter selection"
+    ],
+    "checks": "passed",
+    "commands": 23,
+    "version": "1.136.1"
+  }
+}
