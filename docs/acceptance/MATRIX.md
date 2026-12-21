@@ -79,6 +79,8 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 - <a id="run-defect-history"></a>[defect-history](../../docs/acceptance/ENGINEERING.md) · PASS · 按工况保留拒收、失败与后续复读。检查状态、受影响范围、原因或待查项与重测入口。有记录不代表问题已经解决。
 - <a id="run-reuse"></a>[reuse](../../docs/acceptance/ENGINEERING.md) · PASS · 按内核、CPU、MCU、驱动划分复用条件及重验触发点。明确声明、第三方职责、配置与制品核查、未支持功能和假设。
 - <a id="run-research"></a>[research](../../docs/acceptance/ENGINEERING.md) · UNKNOWN · 严格硬件界、完整处理器和总线干扰模型、端到端机器码细化未取得。G474 保留 HSI / PLL 的输入、实测及缺失参数，仅供可选研究。
+- <a id="run-adc-pair"></a>[adc-pair](../../tests/acceptance/validation/adc-readback.json) · UNKNOWN · F407 ADC 同一镜像的 64 次补充读取。暂停时四个观察点各八份一致。在线 500 和 2,000 kHz、16 和 32 位均有组拒收，未确定根因。
+- <a id="run-kit-retest"></a>[kit-retest](../../tests/acceptance/validation/desktop-retest.json) · PASS · ddd7eb0 工程包验收，1,572 个文件及全新工程检查通过。对比前一工程包，14 个工具和界面资源有 13 个摘要一致，SSStudio 原生宿主另核时间戳与模块标识。
 
 ### 已替代的阶段记录
 
@@ -213,7 +215,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="c05"></a>C05 | 声明干扰和执行成本下的条件实时分析 | [P26 PASS](PROTECTION.md#p26) | **PASS** | [measure](#run-measure) |
 | <a id="c06"></a>C06 | 长时进展与 H743 历史计数回退 | [P33 UNKNOWN](PROTECTION.md#p33) | **UNKNOWN** | [endurance](#run-endurance) |
 | <a id="c08"></a>C08 | H743 性能采样与缓存影响 | 新增 | **PASS** | [cache-pair](#run-cache-pair) |
-| <a id="c09"></a>C09 | F407 ADC 新样本及历史异常跟踪 | 新增 | **UNKNOWN** | [adc-open](#run-adc-open) |
+| <a id="c09"></a>C09 | F407 ADC 新样本及历史异常跟踪 | 新增 | **UNKNOWN** | [adc-open](#run-adc-open) · [adc-pair](#run-adc-pair) |
 | <a id="c10"></a>C10 | 相同负载的资源和时序差异 | 新增 | **PASS** | [measure](#run-measure) |
 | <a id="c11"></a>C11 | 系统调用、IRQ、阻塞和调度开销的测量条件与结果 | 新增 | **PASS** | [measure](#run-measure) · [guard-io](#run-guard-io) |
 | <a id="c12"></a>C12 | 对已承诺的时限、预算或服务供应逐项核查条件和余量 | 新增 | **UNKNOWN** | [time-claim](#run-time-claim) |
@@ -236,7 +238,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="d09"></a>D09 | 软件需求、架构、实现、用例和结果双向追踪 | 新增 | **PASS** | [trace-links](#run-trace-links) |
 | <a id="d10"></a>D10 | 缺陷状态、影响、根因、处置和复验记录 | 新增 | **PASS** | [defect-history](#run-defect-history) |
 | <a id="d11"></a>D11 | 已测范围、未覆盖路径及测试适用性 | 新增 | **PASS** | [coverage](#run-coverage) |
-| <a id="d12"></a>D12 | 工具身份、有效输入、配置管理与 ELF、HEX、BIN 对应关系 | 新增 | **PASS** | [protected-elf](#run-protected-elf) · [reference](#run-reference) · [installed](#run-installed) · [toolchain](#run-toolchain) |
+| <a id="d12"></a>D12 | 工具身份、有效输入、配置管理与 ELF、HEX、BIN 对应关系 | 新增 | **PASS** | [protected-elf](#run-protected-elf) · [reference](#run-reference) · [installed](#run-installed) · [toolchain](#run-toolchain) · [kit-retest](#run-kit-retest) |
 | <a id="d13"></a>D13 | 参考平台限制、变更影响及第三方复用说明 | 新增 | **PASS** | [reuse](#run-reuse) |
 
 <a id="e"></a>

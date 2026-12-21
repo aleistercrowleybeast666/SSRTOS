@@ -133,9 +133,26 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 | [D07](../../tests/acceptance/validation/style-current.json) | 开放，格式检查 FAIL | 当前源码存在 9 个排版或模块排序差异，其中一项在 STM32 平台。rustfmt 1.8.0 在副本中生成修正并通过复查 | 暂不把副本替换进实测基线。合入时更新受影响文件、工具、制品和证据映射，不能直接移动通过标签 |
 | [历史 F44](FUNCTIONS.md#f44)、[P43](PROTECTION.md#p43) | 历史 FAIL 保留 | 绝对目录影响原始命令摘要。平台部分函数超出建议值 15 | D01 按有效输入及最终制品对比。D06 交付超限清单及影响分析，未宣称函数均在阈值内 |
 
+### F407 在线读取补测
+
+[原始读数和判定](../../tests/acceptance/validation/adc-readback.json)使用原 F4-ADC-OBS-1 的同一份 Protected ELF `1313c35646fa`，内部基准通道、无外接引脚。重新编程后按加载段核对。先尝试暂停取样遇到未提交的第 258 轮。采集程序第一次在线循环缺递增语句而中止，两次均未计入下表。修正主机循环后，按在线 500、在线 2,000、暂停 500、暂停 2,000 kHz 顺序对照。中间用原命令停核获得第 961 到 986 轮的有效进展。无中间换镜像。
+
+| SWD 设置 | 单份可解码 / 总读数 | `failure` 字段为 `0x080001d1` | RCC 也读到该值 | 同一采集两处均出现 | 原整组判定 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 在线 500 kHz | 1 / 16 | 12 | 9 | 7 | 拒收 |
+| 在线 2,000 kHz | 1 / 16 | 9 | 10 | 7 | 拒收 |
+| 暂停 500 kHz | 16 / 16 | 0 | 0 | 0 | 两个停止点，1,293 → 1,298 轮 |
+| 暂停 2,000 kHz | 16 / 16 | 0 | 0 | 0 | 两个停止点，1,423 → 1,428 轮 |
+
+每组两段，间隔请求 427 ms。每段分别交错四次 32 位和四次 16 位读，统一还原为 23 个 32 位字，前后另读提交字。暂停情况下，同一停止点的八个副本不能当作八轮独立试验。在线每段按位宽分组，八组均被原判据拒绝。`0x080001d1` 与该 ELF 的 `ss_kernel_thread_exit` 符号值相同。在独立读 `RCC_AHB1LPENR` 时也多次出现，暂停时均为 `0x7e6791ff`。全部对照读的初始栈地址、CPUID、DBGMCU_CR、CFSR 一致。位含义参考 [ST RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=252) 和[低功耗调试条件](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1706)。
+
+各寄存器按顺序读取，时刻不完全相同。读到的值相同不能证明 CPU 执行过退出路径，不能确定芯片、睡眠、总线、探针或软件中的哪一环引入异常。C09 保留 UNKNOWN，在线采集操作为 FAIL。临时使用完整停核快照核对功能，不能用它证明连续时序。下一步在另一台架同步观测供电、复位、调试链路及独立运行计数。结束时恢复 Standard 核心镜像 `9e4589735b84`，随后在线推进 442 轮，这段不拼入先前短测。
+
 ## 质量与复用判断
 
 [工具快照](../../tests/acceptance/validation/tools-current.json)给出采样后的 17 个可执行文件版本和摘要，包含 rustc 1.90.0、Arm GNU 14.3.Rel1、Lean 4.19.0、QEMU 10.0.2 及 OpenOCD 0.12.0。与每个构建的版本、运行库、配置、环境覆盖和参数记录交叉检查。后采快照不能补齐当时缺少的独立来源证明。开发用工具和工程包的优化版主机程序分别取摘要。安装包见[解压复验修订](../../tests/acceptance/validation/editor-current.json)及随包清单。本地生成后的 ZIP 另带 SHA-256，未做独立签名或工具资格鉴定。
+
+[桌面包复验](../../tests/acceptance/validation/desktop-retest.json)对比 `382c437` 与 `ddd7eb0`。两包的 14 个二进制及界面资源中 13 项逐字节一致，含 CLI、独立复核器与 VSIX。`SSStudio.exe` 长度均为 68,608 B，差异集中在 PE 编译时间戳的 2 个字节和 .NET 模块标识的 16 个字节。两份宿主分别保留实际摘要，均已用 WebView2 复验。没有把差异抹掉，也未宣称整个 Windows 包逐字节可重现。D01 针对相同有效固件输入跨目录重建，D12 记录实际工具身份。
 
 - [镜像抽查项](../../tests/acceptance/validation/objects-current.json)覆盖全部 51 个 Protected ELF，核对 147 个独立应用实例、向量、ABI、特权指令位置、O0、禁 LTO 与 Lean 调用。9 组共 315 个离线反例均拒绝。[独立制品检查](../../tools/verify/src)另核段、配置、HEX、BIN、入口及链接表。没有建立所有指令与源语义的端到端等价。
 - [主机与仿真](../../tests/acceptance/validation/engineering-host.json)覆盖 Rust 全工作区测试和 Clippy、移植检查、配置与故障反例、42 个 STM32 模板构建、37 个仿真与 31 个入门组合。日历、DMA、计费和 RAM 模型分别对照 4,992、4,399、3,627、12,674 行。主机反例及 CPU 代理与硅片实验分别统计。

@@ -1,6 +1,10 @@
 # 验证与证据边界
 
-本轮从[两张验收表](acceptance/README.md)和[可回放记录](../tests/acceptance/README.md)开始。A26 及早期保证评估保留当时的软件版本和判据，不能用旧版的构建限制判断当前模式是否可用。
+从[当前矩阵](acceptance/MATRIX.md)、[工程报告](acceptance/ENGINEERING.md)和[复现方法](../tests/acceptance/README.md)开始。A 对应声明的功能。Protected 增加 B 中适用的保护要求。C、D 按已声明的性能和工程要求核对，E 由产品集成方承担。具体制品的验证结果和维护者的参考配置验收各自独立。
+
+`python tests/acceptance/scope.py --assess Protected` 复核共同参考范围，声明附加能力时带 `--include`。`--check` 用于完整归档审查。严格物理时间界、完整处理器模型和 Lean 到机器码的证明见[研究附录](acceptance/MATRIX.md#research)。缺少严格研究结论不会使普通工程构建失败。Protected 的配置证明、编译策略、资源隔离和最终制品核验依然强制执行。明确承诺的时限、隔离和平台行为必须取得相应证据。
+
+[早期功能和保护表](acceptance/README.md)以及 A26 的结论只覆盖当时的修订。用[双向追踪](acceptance/TRACEABILITY.md)核对变更对当前证据的影响。
 
 ## 怎样读检查结果
 
@@ -15,7 +19,7 @@
 PASS 对应已满足的具体判据，FAIL 表示不符合，UNKNOWN 表示缺必要证据，N/A 只用于不涉及此项的配置。各范围内部先判失败，再判未知，再判已满足。全部不适用才汇总为 N/A。版本成熟度由维护流程管理，独立于两种运行模式。
 
 
-[版本化审查](ASSURANCE_CASE.md)列出 13 个根模块、具名定理、Rust 和汇编、硬件前提及可复用范围。模型总数与按工程导入的定理数分开计算。复现见[保证检查](../tests/assurance/README.md)。
+[A26 版本化审查](ASSURANCE_CASE.md)列出 13 个根模块、具名定理、Rust 和汇编、硬件前提及可复用范围。模型总数与按工程导入的定理数分开计算。复现见[保证检查](../tests/assurance/README.md)。
 
 ## 编译后任务路径
 

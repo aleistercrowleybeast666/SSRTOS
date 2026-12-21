@@ -40,7 +40,7 @@ python scripts/check-review.py --records-only --assurance
 
 第一条按 `manifest.json` 复核版本、文件摘要和打包清单，只覆盖清单中列出的文件。它不能独立验证来源。第二条核对[示例历史](EXAMPLE_RESULTS.md)、[台架检查点](../tests/acceptance/README.md)和 A26 历史结果。重放 PASS 表示保存的记录符合原判据和索引，归档中的失败仍是失败。完整 A26 历史源码重放 `--history` 需另用含相应提交的 Git 仓库。
 
-当前结果见[验收导航](acceptance/README.md)。`docs/REVIEW.html` 是旧版仪表板。准备好工具链后，执行 `python scripts/check-review.py` 可[构建和仿真三个模板](REVIEW.md)。
+R1 结果见[历史验收导航](acceptance/README.md)。`docs/REVIEW.html` 是旧版仪表板。准备好工具链后，执行 `python scripts/check-review.py` 可[构建和仿真三个模板](REVIEW.md)。
 
 保留整套目录。`dist` 中有预编译的 `ss.exe`、独立复核器 `ss-verify.exe`、`SSStudio.exe`、WebView2 运行库、`web` 和本地 VSIX。上级目录中的 Rust、C、汇编、配置器、证明和模板都是 SDK 的一部分。移动时请一起移动。
 

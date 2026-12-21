@@ -7,6 +7,9 @@ import re
 import sys
 
 import cache_pair
+import board_delta
+from physical import replay, swd
+import adc_window
 import scope
 from scope import ROOT, DOC, CURRENT, require
 
@@ -100,6 +103,85 @@ def capture(folder, output):
     with output.open("x", encoding="utf8", newline="\n") as f:
         json.dump(data, f, sort_keys=True, separators=(",", ":"))
         f.write("\n")
+
+
+def diagnostic_counts(row):
+    halted = row["halted"]
+    limits = {"valid": 0, "rcc": 0, "failure": 0, "rcc_and_failure": 0}
+    pauses = []
+    require(len(row["samples"]) == 2, "missing acquisition group")
+    for group in row["samples"]:
+        require([r["bits"] for r in group] == [32, 16] * 4, "wrong transfer width or count")
+        for r in group:
+            t, fields = r["tag"], r["fields"]
+            require(len(t) == 8 and len(fields) == 25
+                    and all(type(n) is int and 0 <= n < 2**32 for n in t + fields)
+                    and t[0] in ((0x30003,) if halted else (0x1010001, 0x1050001))
+                    and t[1:5] == [0x20018000, 0x410fc241, 7, 0], "unexpected debug or target state")
+            repeated = 0x080001d1
+            limits["rcc"] += t[5] == repeated
+            limits["failure"] += fields[3] == repeated
+            limits["rcc_and_failure"] += fields[3] == t[5] == repeated
+            if halted:
+                require(t[5:] == [0x7e6791ff, 0x53534157, 1], "changed register or header during pause")
+            try:
+                stable = swd.stable_publications([fields], adc_window.WORDS)
+                adc_window.snapshots([stable], "STM32F407VET6")
+            except ValueError:
+                require(not halted, "invalid paused sample")
+            else:
+                limits["valid"] += 1
+        if halted:
+            require(all(r["fields"] == group[0]["fields"] for r in group), "paused copies disagree")
+            pauses.append(swd.stable_publications([r["fields"] for r in group], adc_window.WORDS))
+        else:
+            # Never promote the isolated decodable packets into an online PASS.
+            for width in (32, 16):
+                try:
+                    swd.stable_publications([r["fields"] for r in group if r["bits"] == width], adc_window.WORDS)
+                except ValueError as error:
+                    require(str(error) in ("failure during SWD publication 0x80001d1",
+                                           "inconsistent report between stable commit reads"), "different rejection")
+                else:
+                    raise ValueError("missing online rejection")
+    if halted:
+        snapshots = adc_window.snapshots(pauses, "STM32F407VET6")
+        require(adc_window.progress(snapshots, "STM32F407VET6")["rounds"] == 5, "paused control progress")
+    return limits
+
+
+def check_adc_readback(data):
+    source = read("reference-builds")
+    adc, restored = data["adc"], data["restored"]
+    for key, case in (("f407ve-adc_window", adc), ("f407ve-core", restored)):
+        board_delta.same_receipt(key, source["runs"][key], source["extra"][key], case)
+        board_delta.live_check(key, case)
+    prog = adc["program"]
+    events = data["earlier_attempts"]
+    runs = data["samples"]
+    require(data["id"] == read("adc-incidents")["id"] and data["schema"] == 1 and data["state"] == "OPEN"
+            and data["functional_outcome"] == "UNKNOWN" and data["online_acquisition"] == "FAIL"
+            and data["halted_acquisition"] == "PASS" and data["delay_ms"] == 427
+            and data["elf_symbol"]["ss_kernel_thread_exit"] == "0x080001d1"
+            and len(events) == 2 and all(e["operation"] == "FAIL" and e["sample"] == "UNKNOWN" for e in events)
+            and events[0]["markers"] == [[0, 258, 0, 0, 0]] * 2 and events[0]["code"] == "SS721"
+            and adc["observation"]["halted_for_snapshots"] and not restored["observation"]["halted_for_snapshots"]
+            and adc["observation"]["delta"]["rounds"] == 25 and restored["observation"]["delta"]["rounds"] == 442,
+            "missing or altered ADC observations")
+    require([(r["speed"], r["halted"]) for r in runs] == [(500, False), (2000, False), (500, True), (2000, True)],
+            "unpaired readbacks")
+    times = [replay.utc(v) for v in (prog["observed_utc"], runs[0]["when"], runs[1]["when"],
+             adc["observation"]["observed_utc"], runs[2]["when"], runs[3]["when"],
+             restored["program"]["observed_utc"], restored["observation"]["observed_utc"])]
+    require(times == sorted(set(times)), "different experiment order")
+    checks = []
+    for row in runs:
+        require(row["elf"] == prog["elf"] and row["address"] == adc["observation"]["status_address"] == "0x20018000"
+                and row["points"] == ["0xe000edf0", "0x8000000", "0xe000ed00", "0xe0042004", "0xe000ed28",
+                                      "0x40023850", "0x20018000", "0x20018004"], "different control addresses")
+        counts = diagnostic_counts(row)
+        checks.append(tuple(counts[k] for k in ("valid", "rcc", "failure", "rcc_and_failure")))
+    require(checks == [(1, 9, 12, 7), (1, 10, 9, 7), (16, 0, 0, 0), (16, 0, 0, 0)], "ADC counts")
 
 
 def check_incidents():
@@ -464,6 +546,19 @@ def select(chains, query):
 
 
 def validate_tools():
+    desktop = read("desktop-retest")
+    kit = read("editor-current")["archive"]
+    old, new = desktop["earlier"], desktop["later"]
+    require(old["source"] == kit["git"] and old["archive"] == kit["sha256"]
+            and old["studio"] == kit["assets"]["dist/SSStudio.exe"]
+            and old["studio"]["bytes"] == new["studio"]["bytes"] == 68608
+            and old["studio"]["sha256"] != new["studio"]["sha256"]
+            and old["timestamp"] != new["timestamp"] and old["mvid"] != new["mvid"]
+            and desktop["identical_assets"] == sorted(kit["assets"].keys() - {"dist/SSStudio.exe"})
+            and desktop["results"][-1] == "PASS portable Windows SDK " + new["source"]
+            and any(new["archive"] in item for item in desktop["results"])
+            and "PASS WebView2 native self-test" in desktop["results"]
+            and "PASS isolated VS Code install and host checks" in desktop["results"], "desktop retest identity")
     tools = read("tools-current")["executables"]
     builds = read("reference-builds")
     require(len(tools) == 17 and all(t["version"] and t["bytes"] > 0 and re.fullmatch("[a-f0-9]{64}", t["sha256"])
@@ -576,6 +671,7 @@ def main():
         return capture(args.capture, args.output)
     chains = trace()
     check_incidents()
+    check_adc_readback(read("adc-readback"))
     validate_tools()
     cache_pair.check(read("icache"), True)
     series = short_check(read("continuity"), True)
@@ -595,7 +691,7 @@ def main():
                        ("P13", "B13g"), ("F44", "D01"), ("ss_storage.c", "A53")):
         require(key in {r["requirement"] for r in select(chains, query)}, "trace query " + query)
     require(select(chains, "N01") and not select(chains, "N26"), "new command numbering")
-    print("PASS", len(chains), "requirements, 89 tests, 138 configurations, 21 short-run negative checks")
+    print("PASS", len(chains), "requirements, 89 tests, 138 configurations, 64 ADC reads, 21 short-run negative checks")
 
 
 if __name__ == "__main__":

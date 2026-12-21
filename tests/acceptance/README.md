@@ -45,6 +45,8 @@ python tests/acceptance/accounts.py --check
 
 `cache_pair.py` 默认复核 H743 的开关指令缓存记录和反例。实板复做必须先确保供电、探针与 H743 目标、载入范围和镜像已被授权并核对。`--witness PROJECT LOG PROBE ELF --output 新文件` 使用同次编程及采样的 `flash.json`、`observation.json` 和完整 ELF 摘要，**短暂停核并恢复**，不执行写 Flash。两次各自独立采集后用 `--pair OFF ON --output 新文件` 合并。不得将缓存开关实测推广到 D-cache 或其他时钟。
 
+`engineering.py --check` 还会重读 [F407 ADC 诊断样本](validation/adc-readback.json)。各样本 `tag` 按 `points` 记录调试状态、初始栈地址、CPUID、DBGMCU_CR、CFSR、RCC_AHB1LPENR、报告头及版本。`fields` 是提交字、23 字报告、再次读取的提交字。使用 `swd.stable_publications` 拒绝整组内任意错误，再用 `adc_window.snapshots` 和 `progress` 核对完整观察点。诊断中的单份可解码计数不参与验收。台架条件和复现顺序见[补测记录](../../docs/acceptance/ENGINEERING.md)。
+
 ## 本轮台架与时序
 
 [跨板时序对照](../../docs/acceptance/MEASUREMENTS.md)使用 16 组本轮实测、3 组上版同台重测和 2 组同制品复用。下面的核对不访问探针。

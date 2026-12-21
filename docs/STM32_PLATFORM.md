@@ -1,6 +1,6 @@
 # STM32 平台插件和时钟
 
-[开发入口](README.md) · [移植契约](PORTING.md) · [当前验收](acceptance/MATRIX.md) · [实板数据](../tests/acceptance/validation/clock-m4.json)
+[开发入口](README.md) · [移植契约](PORTING.md) · [当前验收](acceptance/MATRIX.md) · [实板对照](acceptance/BOARD_CHANGES.md)
 
 ## 先选能力，再选引脚
 
@@ -77,10 +77,10 @@ ss verify target/clock/pll/g474rc-quota --json
 
 | 目标 | HSI / PLL 下每 2 ms 的计数 | HSI / PLL 实测最大结算超额（计数） | PLL 片内定时器 |
 | --- | --- | --- | --- |
-| F407VE | 32,000 / 96,000 | 2,272 / 1,594 | TIM2，120 轮 |
-| G474RC | 32,000 / 80,000 | 1,691 / 886 | TIM1，121 轮 |
+| F407VE | 32,000 / 96,000 | 2,272 / 1,594 | TIM2，177 轮 |
+| G474RC | 32,000 / 80,000 | 1,691 / 886 | TIM1，176 轮 |
 | H743ZI | 128,000 / 128,000 | 6,085 / 3,682 | TIM1，132 轮 |
 
-三种板卡各有 5 个通过的受测镜像。每个计费镜像记录首 512 次调度，共 3,072 段。最大超额包括路径和插桩开销，仅描述受测场景。片内 PWM 比较未路由到引脚，未测外部波形。实板读回和完整程序摘要见 [M4 实板数据](../tests/acceptance/validation/clock-m4.json)与 [M7 实板数据](../tests/acceptance/validation/clock-m7.json)。
+三种板卡在本组各有 5 个通过的受测镜像。表中 M4 的 TIM2、TIM1 采用[当前两份镜像的重测](../tests/acceptance/validation/clock-current.json)。原样本分别推进 120、121 轮，镜像有字节变化后单独保留。每个计费镜像记录首 512 次调度，共 3,072 段。最大超额包括路径和插桩开销，仅描述受测场景。片内 PWM 比较未路由到引脚，未测外部波形。其他时钟配置的实板读回和完整程序摘要见 [M4 实板数据](../tests/acceptance/validation/clock-m4.json)与 [M7 实板数据](../tests/acceptance/validation/clock-m7.json)。
 
 H7-TIM1-1 在 H743 的 PLL 加外设组合上复现两次。RCC 已切到 PLL1，驱动入口仍强制复位 HSI，启动停在 `0x801`，SysTick LOAD 为零。现在在使能外设前重读所选时钟表，默认 HSI 仍走原检查。主机回归覆盖空表和寄存器漂移。TIM1 镜像由 `be77a0b6` 换成 `9184e813`，读回 LOAD 127999，计数推进 132 轮。无外设核心镜像保留当次构建身份。H7-SWD-1 的首次 HSI 观察超时，丢弃该次采样，未重烧，同一镜像再次观察通过。参见[失败现场与无效样本](../tests/acceptance/validation/clock-incidents.json)。这两件事均不能解释此前长时间计数回退。

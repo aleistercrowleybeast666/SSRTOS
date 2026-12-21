@@ -1,6 +1,6 @@
 # 两份配置文件
 
-[hardware.toml](../examples/minimal/hardware.toml) 标识参考芯片、封装、板、复位频率及可分配内存。pins 将引脚映射到功能，devices 描述具体设备，IRQ 使用外部中断编号，不能重复占用。
+[hardware.toml](../examples/minimal/hardware.toml) 标识参考芯片、封装、板、CPU 频率及可分配内存。省略 `[clock]` 使用复位 HSI。静态 PLL、时钟来源与预算计时器计算见[STM32 平台](STM32_PLATFORM.md)。pins 将引脚映射到功能，devices 描述具体设备，IRQ 使用外部中断编号，不能重复占用。
 
 [system.toml](../examples/minimal/system.toml) 描述两种模式、构建选项、静态应用、端口、服务和时序。统一 version = 1，未知字段、负容量和单位类型错误均拒绝。字段后缀 _bytes、_hz、_ticks 分别表示字节、赫兹和系统 tick。优先级 0 最高，31 最低。省略应用 threads 时自动生成 `应用名_main`，优先级 16，栈 1024 字节。
 
@@ -32,7 +32,7 @@ ss impact .\target\GuardDemo --json
 ss verify .\target\GuardDemo --json
 ```
 
-检查 `.ss/build/image.json` 的 `mode` 和 `time_enforcement`。实板 Protected 使用 TIM5 CH1，并保留外部 IRQ 50，配置设备占用其一报 `SS205`。Standard 的预算及 Protected 的 QEMU 代理采用节拍采样。仿真制品在 `.ss/simulation`，另用 `ss verify 工程 --simulation` 复核。`artifact` 范围的 PASS 仅覆盖该制品判据，工程时限和平台实测分别记录。见[验证范围](VERIFICATION.md)和[实际计费规则](TIME_PROTECTION.md)。
+检查 `.ss/build/image.json` 的 `mode` 和 `time_enforcement`。当前三板的 Protected 平台选择 TIM5 CH1，并保留外部 IRQ 50，配置设备占用其一报 `SS205`。Standard 的预算及 Protected 的 QEMU 代理采用节拍采样。仿真制品在 `.ss/simulation`，另用 `ss verify 工程 --simulation` 复核。`artifact` 范围的 PASS 仅覆盖该制品判据，工程时限和平台实测分别记录。见[验证范围](VERIFICATION.md)和[实际计费规则](TIME_PROTECTION.md)。
 
 ## 精简异常栈
 

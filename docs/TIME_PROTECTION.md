@@ -2,7 +2,7 @@
 
 ## 生效范围
 
-真实 F407、G474、H743 的 Protected 制品使用静态 HSI 时钟和独占的 32 位 TIM5 CH1。计数单位是一次定时器递增。在规定的无分频时钟树下它等于一个标称内核周期。比较输出不接引脚，不发 DMA 请求。检查器核对 ELF 的外部 IRQ 50 指向专用处理程序，拒绝冲突和 tickless。运行时启动自检比较标志、计数推进、中断使能与优先级读回，在周期中断中检查时钟树。
+F407、G474、H743 的 Protected 制品按[平台配置](STM32_PLATFORM.md)选择静态时钟和预算计时器。三板分别验证了 HSI 和以 HSI 为源的 PLL，独占 32 位 TIM5 CH1。计数单位是一次定时器递增，`unit_counts = budget_hz / tick_hz`。仅在两者频率相同的配置下，一次计数才与一个 CPU 周期等长。以 G474 的 PLL 配置为例，CPU 为 80 MHz，TIM5 为 40 MHz，500 Hz 系统节拍对应每 tick 80,000 个计数。比较输出不接引脚，不发 DMA 请求。检查器核对 ELF 的外部 IRQ 50 指向专用处理程序，拒绝冲突和 tickless。运行时启动自检比较标志、计数推进、中断使能与优先级读回，在周期中断中检查时钟树。
 
 Standard 不占用该硬件。开启预算后仍按 tick 采样。QEMU 的 Protected 测试覆盖调度与异常逻辑，使用采样替身。查看 `.ss/build/image.json` 或 `.ss/simulation/image.json` 的 `time_enforcement`。硬件状态初值 UNKNOWN，代理硬件比较为 N/A。缺少 MPU、预算比较端口或适配的异常入口时不接受物理 Protected。
 
@@ -33,9 +33,13 @@ python tests/host/budget_timer.py --elf
 
 寄存器与中断表按 ST 的 [F407](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-f4/master/Include/stm32f407xx.h)、[G474](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-g4/master/Include/stm32g474xx.h)、[H743](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-h7/master/Include/stm32h743xx.h) 核对。不同料号和修订需要复核参考手册、勘误及实际板级时钟。
 
-## R1 当前制品和实测范围
+## 实测范围
 
-以[现行工况与摘要](acceptance/TIMING.md)为准。下文 B3、B4、B5 是修改前后的历史对照，不应把不同固件的数据拼成一个分布。三板各自使用内部时钟，假定 F407、G474 为 16 MHz，H743 为 64 MHz。
+当前参考[三板保护回归](acceptance/PROTECTED_RUNS.md)和[实测数据与假设](acceptance/ENGINEERING.md)。八项指标的严格硬件证明在[研究附录](acceptance/MATRIX.md#research)单列。明确声明的时间目标由 C12 独立验收。
+
+## R1 历史制品和实测范围
+
+下表对应 [R1 工况与摘要](acceptance/TIMING.md)。下文 B3、B4、B5 是修改前后的历史对照，不应把不同固件的数据拼成一个分布。三板各自使用内部时钟，假定 F407、G474 为 16 MHz，H743 为 64 MHz。
 
 | 用例与观测 | F407 | G474 | H743 |
 | --- | ---: | ---: | ---: |

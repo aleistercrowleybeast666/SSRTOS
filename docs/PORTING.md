@@ -104,15 +104,19 @@ python tests/acceptance/meter_model.py
 
 ```powershell
 ss import-ioc tests/host/fixtures/reference.ioc --json
-ss import-ioc tests/host/fixtures/reference.ioc D:\Work\control_board
-ss import-ioc tests/host/fixtures/reference.ioc D:\Work\control_board --apply
+$project = 'D:\Work\control_board'
+$proposal = ss import-ioc tests/host/fixtures/reference.ioc $project --json | ConvertFrom-Json
+$proposal.data.changes | Format-Table field,current,incoming,resolution
+$proposal.data.clock_review
+# 确认差异且 can_apply 为真后，再单独执行带本次摘要的写入命令
+# ss import-ioc tests/host/fixtures/reference.ioc $project --apply --review $proposal.data.review --json
 ```
 
 输入为 UTF-8 CubeMX 属性表。无歧义时识别 CPN、UserName、封装。型号范围无法唯一确定时需提供 --mcu。测试资料是自行构造的用例，不代表实际板卡。工具列出引脚、外设、复用、时钟意图、DMA、IRQ、冲突、未识别字段和建议的 hardware.toml。按 [CubeMX 用户手册 UM1718 的时基章节](https://www.st.com/resource/en/user_manual/dm00104712-stm32cubemx-for-stm32-configuration-and-initialization-c-code-generation-stmicroelectronics.pdf#page=123) 检查 HAL 与系统时基的占用。属性格式另参考[公开 F407 工程的 IOC](https://github.com/prtzl/stm32/blob/master/STM32-project-template.ioc)。
 
-* 默认预览。--out 写入一个全新的 TOML 文件。--apply 替换工程的引脚和设备表，保留同型号工程板名及内存限额，先校验并备份。
-* 默认 init = 0。--enable USART2,GPIOD 只将列出的设备标为由 SSRTOS 初始化。未启用时 DMA 请求只记入 external 的注解。启用时再检查固定映射。时钟保持受支持的复位配置，不直接套用 PLL 分频。
-* 本版不运行 CubeMX、HAL 源或任意初始化脚本。引入自行审阅的厂商初始化代码时，必须先划分所有权。内核独占异常向量、SysTick、SVC 与 PendSV。同一硬件不得在两个初始化流程中重复启用。已识别 IRQ 编号只代表配置分配，实际 ISR 覆盖见驱动说明。
+* 默认预览。`--out` 仅写到新文件。按[三方合并流程](CONFIGURATION.md#逻辑设备和-cubemx-再导入)核对差异、冲突和摘要。`--apply` 先校验并备份，保留板名、应用、逻辑设备绑定和内存限额。
+* 默认 init = 0。--enable USART2,GPIOD 只将列出的设备标为由 SSRTOS 初始化。未启用时 DMA 请求只记入 external 的注解。启用时再检查固定映射。时钟树按整体复核。缺少源选择时保留当前计划，不支持的显式配置须先处理。
+* 导入器不执行 CubeMX 或初始化脚本。Standard 可[显式选择 HAL 或 LL](CONFIGURATION.md#选择-stm32cube-hal-或-ll)。引入自行审阅的厂商初始化代码时，必须先划分所有权。内核独占异常向量、SysTick、SVC 与 PendSV。同一硬件不得在两个初始化流程中重复启用。已识别 IRQ 编号只代表配置分配，实际 ISR 覆盖见驱动说明。
 
 ## STM32F103C8T6 · LQFP48
 

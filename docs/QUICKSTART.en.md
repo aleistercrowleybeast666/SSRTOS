@@ -1,12 +1,14 @@
 # Getting started with SSRTOS
 
-[中文首页](../README.md) · [Example index](../examples/README.md) · [Target measurements](PERFORMANCE_HARDWARE.md)
+[中文首页](../README.md) · [Example index](../examples/README.md) · [Target measurements](acceptance/MEASUREMENTS.md)
 
 SSRTOS is a static-first real-time operating system for microcontrollers. It has an independent Rust `no_std` kernel, a C ABI and C and Rust application SDKs. It targets embedded robotics, industrial controllers and sensor acquisition.
 
 A thread is a scheduling unit. An application groups threads, memory, resource limits and recovery policy. Ports describe the data an application expects. Static connections select how the data travels. A controller can read the latest estimate while a recorder buffers samples in a bounded queue. See the [six-application temperature controller](../examples/comprehensive/README.md).
 
-For integration limits see the [Safety Manual](SAFETY_MANUAL.md) and the [functional and protection acceptance records](acceptance/README.md). [Offline checks](../tests/acceptance/README.md) use saved observations and do not require a board. Use the recorded configuration and executable identity when interpreting a result. The project owner has yet to choose a repository license.
+For integration limits see the [Safety Manual](SAFETY_MANUAL.md) and the [current acceptance matrix](acceptance/MATRIX.md) and [reuse limits](acceptance/ENGINEERING.md). [Offline checks](../tests/acceptance/README.md) use saved observations and do not require a board. Use the recorded configuration and executable identity when interpreting a result. The project owner has yet to choose a repository license.
+
+Use `python tests/acceptance/scope.py --assess Protected` for the shared reference scope. Add `--include` and the IDs of any additional capabilities or timing commitments. Strict physical timing proofs, complete microarchitecture models and model-to-binary refinement have a separate [research appendix](acceptance/MATRIX.md#research). Mandatory configuration checks still apply.
 
 ## Run the component example
 
@@ -31,7 +33,7 @@ Use a new output folder. Open [hardware.toml](../examples/components/hardware.to
 
 * Standard supports static allocation, optional per-application dynamic quotas and selectable memory protection. Application isolation requires enabling the relevant enforcement and platform features.
 * Select Protected in system.toml. Use the same build and verification commands as Standard. Protected requires the supported MPU and timing port, static resources, O0, Lean 4.19.0 and impact checks. Hardware observations and project deadlines have independent evidence.
-* [Hardware records](../tests/hardware/results) cover selected STM32F407VE, G474RC and H743ZI fixtures. The [cycle report](PERFORMANCE_HARDWARE.md) contains samples under one workload. Establish worst-case bounds for the actual clock, memory configuration, interrupts and load before relying on a deadline.
+* [Hardware records](acceptance/BOARD_CHANGES.md) cover selected STM32F407VE, G474RC and H743ZI fixtures. The [cycle report](acceptance/MEASUREMENTS.md) covers specific workloads and configurations. Establish worst-case bounds for the actual clock, memory configuration, interrupts and load before relying on a deadline.
 * `ss realtime examples/incremental` generates a conditional timing proof directly from the project settings. Add `--check` to replay it. [The model](../proof/SSRealtime.lean) computes a lower bound valid at every discrete release phase and checks a witness attaining it. A job completion proof requires declared execution, interference and blocking bounds.
 * Lean checks abstract mathematical properties and generated numeric obligations. Correctness of the compiler, exception entry, assembly and physical timing are outside the current proof.
 * For the test suite, start with `cargo test --locked --workspace`. The full `python scripts/check.py` suite also needs the other cross targets, the Espressif tools and Lean. It does not require a probe.

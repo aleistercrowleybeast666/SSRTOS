@@ -53,9 +53,13 @@ timing.json 中的 gross_supply_ticks 按最差起始相位算出给定区间内
 
 同应用的普通数据和一般寄存器内容仍由该应用负责。上述检查没有证明栈整体正确性、返回地址语义或恢复到硬实时截止点。若周期预算刚耗尽又遇到不可用的 PendSV 栈，保留已产生的计数，优先隔离该应用，不从过期的作业现场恢复。
 
+## 当前验收
+
+[保护范围 B](acceptance/MATRIX.md#b)按受测能力和配置核对。见[保护回归](acceptance/PROTECTED_RUNS.md)和[设备撤销、开销及重启限制](acceptance/ENGINEERING.md)。不同设备的停止、隔离与复用条件可能不同。物理硬上界、完整微架构和端到端细化单列在[研究附录](acceptance/MATRIX.md#research)。运行时始终使用 `system.toml` 中的模式。
+
 ## 历史实板复核
 
-后续补上 [H743 通信权限](../tests/hardware/results/h743zi-access.json)与三板暂停、恢复、错误现场、带积压消息重建和变更复测。见[本轮对应的具体固件](ASSURANCE_GAP.md#本轮三板验收)和[对特权代码的复核](ASSURANCE_CASE.md)。下文保留早期测试的采样条件。
+后续补上 [H743 通信权限](../tests/hardware/results/h743zi-access.json)与三板暂停、恢复、错误现场、带积压消息重建和变更复测。见[当时的具体固件](ASSURANCE_GAP.md#本轮三板验收)和[对特权代码的复核](ASSURANCE_CASE.md)。下文保留早期测试的采样条件。
 
 四组基础测试在三块实板共十二个工况。每块板的内存和栈用例保留四条预期异常，外设测试记录一次未获授权的定时器访问，应用恢复测试记录三代执行，预算测试保留五个事件。故障处理后监督者仍在推进。烧录、观察和重试独立记录，不把主动触发的异常算成无故障运行。
 

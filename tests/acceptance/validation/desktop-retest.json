@@ -1,0 +1,98 @@
+{
+  "check": "scripts/build-release.ps1 -OutputDirectory dist/reference -VSCode",
+  "comparison": "All bytes compared, no normalization of executable digests. Module IDs obtained from each PE metadata ModuleDefinition.",
+  "differences": [
+    {
+      "changed": 2,
+      "field": "COFF time",
+      "length": 4,
+      "offset": 136
+    },
+    {
+      "changed": 16,
+      "field": "ModuleVersionId",
+      "length": 16,
+      "offset": 51712
+    }
+  ],
+  "earlier": {
+    "archive": "25359422647debcfc635dabf7b3c8ecc1db9248b95313508aff1aaa01a9ddde7",
+    "mvid": "578c0b5a-0cc9-4e08-a01e-749dba8f6b81",
+    "mvid_offset": 51712,
+    "pe_offset": 128,
+    "source": "382c437924d5bb48a0a86b3d31775cf2bf3b6e84",
+    "studio": {
+      "bytes": 68608,
+      "sha256": "0e6d53e87fa83ed13536bbde727e123840a4c0c602bab0c0e667e12477327624"
+    },
+    "timestamp": 1797887529,
+    "total_files": 1562
+  },
+  "identical_assets": [
+    "dist/Microsoft.Web.WebView2.Core.dll",
+    "dist/Microsoft.Web.WebView2.WinForms.dll",
+    "dist/WebView2-LICENSE.txt",
+    "dist/WebView2-NOTICE.txt",
+    "dist/WebView2Loader.dll",
+    "dist/logo.png",
+    "dist/ss-verify.exe",
+    "dist/ss.exe",
+    "dist/ssrtos-0.1.0.vsix",
+    "dist/studio.ico",
+    "dist/web/index.html",
+    "dist/web/studio.css",
+    "dist/web/studio.js"
+  ],
+  "later": {
+    "archive": "88928ed77fa4221cea357df5bdb59acaa40871ad2a0c7c8a7c4363da65dc8064",
+    "mvid": "78fb5e94-3819-4058-b86c-ab21572e5d62",
+    "mvid_offset": 51712,
+    "pe_offset": 128,
+    "source": "ddd7eb041638b723e2da74c4257a6ad4ba8fc015",
+    "studio": {
+      "bytes": 68608,
+      "sha256": "3a6b1099319003640ca417e9a5db70706ea99ecbc192e3114d28ed7bedd74dd5"
+    },
+    "timestamp": 1797889376,
+    "total_files": 1572
+  },
+  "results": [
+    "PASS 1425 SDK source files, revision ddd7eb041638b723e2da74c4257a6ad4ba8fc015",
+    "PASS review page, 39 sizes, 128 control periods and 2 boards of service and latency records",
+    "PASS two historical example ledgers, 48 current template index entries",
+    "PASS offline replay, archived outcomes {'PASS': 298, 'FAIL': 8}",
+    "PASS A26 index and 185 archived result files. No transfer to current sources.",
+    "PASS review  0 fresh projects  2.6 s  no board access",
+    "PASS synthetic SDK file policy, notices, PE and VSIX, Protected scope, relocation and reproducibility",
+    "PASS 225 documented C and Rust signatures",
+    "PASS 63 cargo, 33 npm, 1 webview, 17 esptool, 3 review and 120 Cargo license files",
+    "PASS SSRTOS-0.1.0-windows-x64.zip, 1572 files, revision ddd7eb041638b723e2da74c4257a6ad4ba8fc015, SHA-256 88928ed77fa4221cea357df5bdb59acaa40871ad2a0c7c8a7c4363da65dc8064",
+    "PASS SSRTOS-0.1.0-windows-x64.zip, 1572 files, revision ddd7eb041638b723e2da74c4257a6ad4ba8fc015, SHA-256 88928ed77fa4221cea357df5bdb59acaa40871ad2a0c7c8a7c4363da65dc8064",
+    "PASS unpacked 1572 checked files",
+    "PASS current scoped evidence, board records, applications and object checks",
+    "PASS SDK relocation, help, SDK discovery and 48 official templates",
+    "PASS community permission preview, mixed C/Rust templates and board-only refusal",
+    "PASS review page, 39 sizes, 128 control periods and 2 boards of service and latency records",
+    "PASS two historical example ledgers, 48 current template index entries",
+    "PASS offline replay, archived outcomes {'PASS': 298, 'FAIL': 8}",
+    "PASS A26 index and 185 archived result files. No transfer to current sources.",
+    "PASS minimal  Flash 2,484 B  RAM 2,704 B  ELF 028215c40d7ac75e",
+    "PASS minimal  QEMU  TICKS 3",
+    "PASS control_loop  Flash 18,493 B  RAM 25,760 B  ELF cff13265dc8ce3ea",
+    "PASS control_loop  QEMU  RESULT 0 FAULTS 0",
+    "PASS services  Flash 32,993 B  RAM 43,488 B  ELF 223b04e89052b734",
+    "PASS services  QEMU  RESULT 0 FAULTS 0",
+    "PASS telemetry  Flash 63,317 B  RAM 49,952 B  ELF 70b20acaab5a7863",
+    "PASS telemetry  QEMU  RESULT 0 FAULTS 0",
+    "PASS firmware_check  Flash 72,261 B  RAM 49,952 B  ELF 0311111401e0a616",
+    "PASS firmware_check  QEMU  RESULT 0 FAULTS 0",
+    "PASS review  5 fresh projects  73.3 s  no board access",
+    "PASS Protected artifact reports, independent inspection and four simulated faults",
+    "PASS conditional Lean timing replay, hardware bounds remain UNKNOWN",
+    "PASS PowerShell tool discovery, missing root and repeat loading",
+    "PASS WebView2 native self-test",
+    "PASS isolated VS Code install and host checks",
+    "PASS portable Windows SDK ddd7eb041638b723e2da74c4257a6ad4ba8fc015"
+  ],
+  "schema": 1
+}

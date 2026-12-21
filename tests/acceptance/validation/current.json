@@ -1966,8 +1966,8 @@
         "tests/acceptance/validation/style-current.json",
         "tests/acceptance/validation/continuity.json"
       ],
-      "input_id": "68abf142fdd7afd062cbdf1f4cc46cab12e2ff03998dc2f51ff41a4a470fd90e",
-      "sha256": "1c7288ae73b827546e1b62820d8c6a8f5f690fde1afef5c60f134bb8f063acb6"
+      "input_id": "073ebddbd183339faedd2b8e234d9492386fe6f9e45a31951b5377ecb4b1ad5e",
+      "sha256": "5019f723e40b619a07b454c84c946e57d958cd44f4756383ccb99ba6e48efc3d"
     },
     {
       "id": "defect-history",
@@ -1990,10 +1990,12 @@
         "tests/acceptance/validation/engineering-host.json",
         "tests/acceptance/validation/continuity.json",
         "tests/acceptance/validation/editor-current.json",
-        "tests/acceptance/validation/style-current.json"
+        "tests/acceptance/validation/style-current.json",
+        "tests/acceptance/validation/adc-readback.json",
+        "tests/acceptance/validation/desktop-retest.json"
       ],
-      "input_id": "104a9f02a0efb0f65efbe655bbc12210b21b707260cf6bd823340f74d7ebf229",
-      "sha256": "9cc03a167bee443969cd5cf12000ea18e79ee0f007e2d9947589734d589e47af"
+      "input_id": "b4b81a9ef185bf872fd85a25d033ada8a4147db77e76c4d17db41597ccfea252",
+      "sha256": "cd267b801a7b9e92010acbf9570c78d88fa239932d9e89ea44609516c552a6a5"
     },
     {
       "id": "reuse",
@@ -2017,8 +2019,8 @@
         "docs/acceptance/BOARD_CHANGES.md",
         "community/storage"
       ],
-      "input_id": "e5bf9864168f015b76a81e1eb8af465409bf0e4022ca1619f35c311b66759af5",
-      "sha256": "9cc03a167bee443969cd5cf12000ea18e79ee0f007e2d9947589734d589e47af"
+      "input_id": "e4d1fd98283b97eaa889d0fbae0e21e3ccf9e83ac02f1ed260a47db60372a2fc",
+      "sha256": "cd267b801a7b9e92010acbf9570c78d88fa239932d9e89ea44609516c552a6a5"
     },
     {
       "id": "research",
@@ -2038,7 +2040,85 @@
         "tests/acceptance/validation/reference-builds.json"
       ],
       "input_id": "bf888b52f60aa7df50ce71275abbdb79d33efd92b983c3ea174300e795f3c438",
-      "sha256": "9cc03a167bee443969cd5cf12000ea18e79ee0f007e2d9947589734d589e47af"
+      "sha256": "cd267b801a7b9e92010acbf9570c78d88fa239932d9e89ea44609516c552a6a5"
+    },
+    {
+      "id": "adc-pair",
+      "status": "UNKNOWN",
+      "scope": "F407 ADC 同一镜像的 64 次补充读取。暂停时四个观察点各八份一致。在线 500 和 2,000 kHz、16 和 32 位均有组拒收，未确定根因。",
+      "claims": [
+        "C09"
+      ],
+      "record": "tests/acceptance/validation/adc-readback.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "tests/acceptance/engineering.py",
+        "tests/acceptance/board_delta.py",
+        "tests/acceptance/replay.py",
+        "tests/acceptance/validation/reference-builds.json",
+        "tests/acceptance/validation/adc-incidents.json",
+        "tests/hardware"
+      ],
+      "input_id": "2039422e3fa4854dbc783770209509f2462a27b87b5881af4f2eea1d50209730",
+      "sha256": "ff7acebc84c5b8a4a68a0790909b798cf05ab43c6ec02b3d689c9a571b1a644b"
+    },
+    {
+      "id": "kit-retest",
+      "status": "PASS",
+      "scope": "ddd7eb0 工程包验收，1,572 个文件及全新工程检查通过。对比前一工程包，14 个工具和界面资源有 13 个摘要一致，SSStudio 原生宿主另核时间戳与模块标识。",
+      "claims": [
+        "D12"
+      ],
+      "record": "tests/acceptance/validation/desktop-retest.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "tools/studio",
+        "tools/vscode",
+        "scripts/check-release.py",
+        "scripts/release.py",
+        "scripts/build-release.ps1",
+        "scripts/build-studio.ps1",
+        "scripts/build-vscode.ps1",
+        "tests/acceptance/validation/editor-current.json",
+        "docs/API.md",
+        "docs/API_INDEX.md"
+      ],
+      "input_id": "034e1e68dd2fa3ce04c1c703c49848b911fc06f57e182a23944e954582e5577d",
+      "sha256": "f5db8b950cf23559890caaa3c417646c34c2b87fe30db1a09a8a02d00a02467e"
     }
   ],
   "superseded": [
