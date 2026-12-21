@@ -1,0 +1,37 @@
+{
+  "id": "HOST-AN500-1",
+  "status": "RETESTED",
+  "scope": "self tests under QEMU mps2-an500, host elapsed seconds only",
+  "reason": "The 20s host deadline expired before a 256-round self test completed. Reproduced with the same ELF and debugger script.",
+  "change": "Host debugger wait limit 60s for AN500 self-tests. No change to counter checks, fault, target time or report predicates.",
+  "cases": [
+    {
+      "case": "latency",
+      "first": "FAIL",
+      "error": "SS507 after FIRST and both thread entries at 20s",
+      "same_simulation_elf": "5b29cefe17ff36bd29e8296f1c8edb8d320673b3c509436d965fb4377ffd1a40",
+      "same_smoke_gdb": "fd872ee2b7ae89685fc54043ad90c6e58bd00ec954988dc7426d7ae33bcba840",
+      "separate_host_run_s": 31.526,
+      "verified_retry": "PASS",
+      "retry_ss_test_elapsed_s": 27.82,
+      "terminal": "RESULT 0 FAULTS 0",
+      "board_elf": "13c950f21ce1b16097408ec01cc48a8ae280e356d12ba07ce9166b06768c58e0",
+      "before_sdk": "10b4516aa26ec1b0cda4c406a9b362890d62e302175450ece785e157ecee532d",
+      "after_sdk": "3dfb99275771cd394a979dc8ee9bbdb7a6598e51747fc57ef181467145c280f5"
+    },
+    {
+      "case": "compact",
+      "first": "FAIL",
+      "error": "SS507 after FIRST and both thread entries at 20s",
+      "same_simulation_elf": "e6ed9f27c252cc4b32db03376593a72da739c8797be38ce463500341f401f217",
+      "same_smoke_gdb": "a41fae52903202cbff1e6f7398610187956ad5f293a97f9fb54d95d74a5c5a41",
+      "separate_host_run_s": 30.668,
+      "verified_retry": "PASS",
+      "retry_ss_test_elapsed_s": 34.268,
+      "terminal": "RESULT 0 FAULTS 0",
+      "board_elf": "f2b84adf442641fd46b08dac53282a9fbed629e9bd7123e32993bde9943a7ec3",
+      "before_sdk": "10b4516aa26ec1b0cda4c406a9b362890d62e302175450ece785e157ecee532d",
+      "after_sdk": "3dfb99275771cd394a979dc8ee9bbdb7a6598e51747fc57ef181467145c280f5"
+    }
+  ]
+}

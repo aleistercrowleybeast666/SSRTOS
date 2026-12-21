@@ -206,3 +206,7 @@ H743 上保留一次无效 SWD 采样和 TIM1 初始化失败的现场。核对�
 ## 阶段 5b · H743 板载 Flash 只读模板与独立单扇区台架
 
 Standard HSI64 的 storage_demo 读到 EF4017、SFDP 8 MiB，末尾非空扇区原样保留。快读初版 16 字节后报 SS_BUSY，保存 FAIL，补足忙与 FIFO 退出条件后复验。独立实验只选空白 0x007000 至 0x007FFF。16 字节标记编程一次，换只读固件复位后两遍核实，再擦该扇区一次，换只读固件两遍核实全 FF。demos_live.py 的三板、屏幕、Flash 和 scratch 回放以及 demo_io.py 主机拒绝、超时与断连注入均通过。此证据限于有电 MCU 复位、特定可信 Standard 适配器。断电保持、文件系统、Protected 外部存储写入未验证。详见 [台架记录](../tests/hardware/README.md#h743-外置-nor)。
+
+## 阶段 5c · 三板调度、服务负载与同台基线复测
+
+[时序与资源](acceptance/MEASUREMENTS.md)覆盖本轮 16 组新测、7505178 便携 SDK 同台重建重测 3 组、两块 M4 同镜像 compact 复用。18 个对应工程 Flash 与 RAM 占用均未增加。四应用基准每板 14×32 个采样，42 个最大值中只有 H743 的 SysTick 相位发生变化。三板后台校验各 256 个控制释放，实测漏期计数 0。双任务模型净余量 4 和 0 tick，示例 4 ms 目标的无条件硬件保证仍 UNKNOWN。measured.py --check --negative --compare-binaries 通过。AN500 两个 256 轮自测在原主机 20 s 超时，完全相同的仿真 ELF 和调试脚本在延长主机等待后均正常结束，详见[超时记录](../tests/acceptance/validation/simulation-incidents.json)。CLI 单测 25 项及严格 Clippy 通过，目标计时和内核未改。

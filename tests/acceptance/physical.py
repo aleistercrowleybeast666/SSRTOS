@@ -21,7 +21,7 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def collect(project, directory):
+def collect(project, directory, *, sdk=ROOT):
     """Only consume already verified logs, preserving the actual build-time input IDs."""
     program, obs = (replay.read(directory / (n + ".json")) for n in ("flash", "observation"))
     out = project / ".ss/build"
@@ -35,7 +35,7 @@ def collect(project, directory):
     segs = swd.flash_ranges((out / "firmware.elf").read_bytes(), program["model"], 131072)
     require(program["segments"] == [[hex(addr), len(raw)] for addr, raw in segs], "wrong load ranges")
     require(not (set(program) | set(obs)) & {"probe", "serial", "path", "port"}, "remove private fields")
-    commands = relocate.canonical((out / "commands.json").read_bytes(), str(project.resolve()), str(ROOT))
+    commands = relocate.canonical((out / "commands.json").read_bytes(), str(project.resolve()), str(sdk.resolve()))
     source = dict(inputs=baseline.identity(manifest["inputs"]), sdk=baseline.identity(manifest["inputs"]["sdk"]),
                   toolchain=manifest["toolchain"], kernel=manifest["kernel"], commands=manifest["command_digest"],
                   normalized=commands, project=manifest["inputs"]["project"])
@@ -44,10 +44,10 @@ def collect(project, directory):
     size = dict(flash=image["flash"]["programmed_bytes"], ram=image["ram"]["loaded_or_reserved"],
                 timer=image["time_enforcement"], cache=image["cache"])
     return dict(schema=SCHEMA, program=program, observation=obs, source=source, image=size,
-                rates=image["clock_tree"], hex=image["hex_sha256"], bin=image["bin_sha256"])
+                rates=image.get("clock_tree"), hex=image["hex_sha256"], bin=image["bin_sha256"])
 
 
-def check(row, hw, system):
+def check_identity(row, hw, system):
     p, o = row["program"], row["observation"]
     part = swd.DEVICES[hw["mcu"]]
     require(row["schema"] == SCHEMA and all(p[k] == o[k] for k in ("board", "model", "elf", "cpuid", "idcode"))
@@ -73,10 +73,14 @@ def check(row, hw, system):
             src["normalized"]["canonical"], *(src[k] for k in keys), *src["project"].values()]), "invalid digest")
     require(replay.utc(o["observed_utc"]) >= replay.utc(p["observed_utc"]) and o["matched_elf"] is True
             and o["result"] == "PASS" and o["vtor"] == "0x8000000" and o["cfsr"] == 0
-            and o["frequency_measured"] is False and o["test"] == system["name"], "wrong execution")
-    rates = row["rates"]
-    require(hw["cpu_hz"] == rates["cpu_hz"] == rates["systick_hz"] and
-            (o["systick_load"] + 1) * system["kernel"]["tick_hz"] == hw["cpu_hz"], "invalid SysTick")
+            and (o["systick_load"] + 1) * system["kernel"]["tick_hz"] == hw["cpu_hz"], "wrong execution")
+
+
+def check(row, hw, system):
+    check_identity(row, hw, system)
+    o, rates = row["observation"], row["rates"]
+    require(o["frequency_measured"] is False and o["test"] == system["name"], "wrong observation")
+    require(hw["cpu_hz"] == rates["cpu_hz"] == rates["systick_hz"], "invalid SysTick")
     if system["mode"] == "Protected":
         meter = row["image"]["timer"]
         require(meter["unit_counts"] * system["kernel"]["tick_hz"] == rates["budget_hz"]

@@ -318,15 +318,13 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
             b.out.join("debugger-stderr.log"),
         )?))
         .spawn()?;
-    // The two diagnostic workloads can execute hundreds of millions of
-    // instructions under AN500 icount. This bounds the host debugger only.
-    let timeout = Duration::from_secs(
-        if b.p.system.kernel.schedule_trace || b.p.system.services.debug_snapshot {
-            60
-        } else {
-            20
-        },
-    );
+    // The AN500 256-round SysTick workload can take over 30 seconds under
+    // icount. This deadline is for the host debugger only. Target time,
+    // entry/exit checks, fault limits and the trace size limit stay unchanged.
+    let extended = b.p.system.kernel.schedule_trace
+        || b.p.system.services.debug_snapshot
+        || (machine == "mps2-an500" && expected.is_some());
+    let timeout = Duration::from_secs(if extended { 60 } else { 20 });
     let clock = Instant::now();
     while gdb.try_wait()?.is_none() {
         if clock.elapsed() > timeout

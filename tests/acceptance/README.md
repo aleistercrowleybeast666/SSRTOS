@@ -11,6 +11,22 @@
 
 用 `python tests/acceptance/physical.py` 离线重放 [M4 记录](validation/clock-m4.json)。检查两次时钟快照、编译输入、Flash 范围、通信进展和 2,048 段调度的分账。重做实验见 [STM32 平台与时钟](../../docs/STM32_PLATFORM.md)。这里的重放不接触实物。
 
+## 本轮台架与时序
+
+[跨板时序对照](../../docs/acceptance/MEASUREMENTS.md)使用 16 组本轮实测、3 组上版同台重测和 2 组同制品复用。下面的核对不访问探针。
+
+```powershell
+python tests/acceptance/measured.py --check --negative
+python tests/acceptance/physical.py --file tests/acceptance/validation/clock-m7.json
+python tests/acceptance/physical.py --regression --file tests/acceptance/validation/adc-f407.json
+python tests/acceptance/demos_live.py
+python tests/acceptance/demos_live.py --case display_demo
+python tests/acceptance/demos_live.py --case storage_demo
+python tests/acceptance/demos_live.py --case scratch
+```
+
+`measured.py --write` 从保存的样本重新生成页面。仅有上版本地便携包及两组对应 BIN 的台架能另加 `--compare-binaries`，核查传入的每个制品摘要与变化位置。`--collect` 读取 target 中既有日志，不能覆盖已有记录。不要把 QEMU 主机运行时间计入目标时序。见[AN500 主机超时复验](validation/simulation-incidents.json)。
+
 ## 历史 R1 复核
 
 在仓库根目录运行。以下命令不使用探针，不修改板卡。离线重放证明归档内部一致，无法替代在指定硬件上的新实验。
