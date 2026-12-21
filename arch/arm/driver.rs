@@ -22,8 +22,10 @@ pub(super) fn backend() -> Board<'static, Io> {
 }
 pub(super) fn init() -> Ss {
     let mut board = backend();
-    #[cfg(ss_h743)]
+    #[cfg(all(ss_h743, not(ss_clock_plan)))]
     board.reset_tree()?;
+    #[cfg(all(ss_h743, ss_clock_plan))]
+    board.configured_tree(&CLOCK_CHECKS)?;
     for pin in PINS {
         board.configure_pin(pin)?;
     }

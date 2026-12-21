@@ -67,16 +67,20 @@ PLL 输出为输入除以 M、乘 N、再除以 div，F4/H7 选 P，G4 选 R。F
 python tests/host/clock_tree.py --elf
 python tests/host/budget_timer.py --elf
 python tests/acceptance/physical.py
+python tests/acceptance/physical.py --file tests/acceptance/validation/clock-m7.json
 python tests/hardware/clock_bench.py g474rc quota --pll
 ss build target/clock/pll/g474rc-quota --json
 ss verify target/clock/pll/g474rc-quota --json
 ```
 
-前两项在临时工程中改写一次性 ELF，验证错误时钟表和被替换的预算向量会被独立核查拒绝。第三项重放已归档的读数。最后三行生成并构建台架工程，不会连接探针。去掉 `--pll` 得到 `hsi` 路径。`core` 与 `timer` 用 Standard，`quota` 用 Protected。确认目标已隔离并允许覆盖内部 Flash 前 128 KiB 后才按[上板流程](../tests/hardware/README.md)选择探针、烧录并观察。PLL 观察需 `--halt-check`，会短暂停核两次，计费样本在观察前已经封存。核对的是寄存器与进展，绝对频率未用外部计量设备标定。
+前两项在临时工程中改写一次性 ELF，验证错误时钟表和被替换的预算向量会被独立核查拒绝。第三、四项重放已归档的读数。最后三行生成并构建台架工程，不会连接探针。去掉 `--pll` 得到 `hsi` 路径。`core` 与 `timer` 用 Standard，`quota` 用 Protected。确认目标已隔离并允许覆盖内部 Flash 前 128 KiB 后才按[上板流程](../tests/hardware/README.md)选择探针、烧录并观察。PLL 观察需 `--halt-check`，会短暂停核两次，计费样本在观察前已经封存。核对的是寄存器与进展，绝对频率未用外部计量设备标定。
 
 | 目标 | HSI / PLL 下每 2 ms 的计数 | HSI / PLL 实测最大结算超额（计数） | PLL 片内定时器 |
 | --- | --- | --- | --- |
 | F407VE | 32,000 / 96,000 | 2,272 / 1,594 | TIM2，120 轮 |
 | G474RC | 32,000 / 80,000 | 1,691 / 886 | TIM1，121 轮 |
+| H743ZI | 128,000 / 128,000 | 6,085 / 3,682 | TIM1，132 轮 |
 
-两种板卡各 5 个受测镜像。每个计费镜像记录首 512 次调度，共 2,048 段。最大超额包括路径和插桩开销，仅描述受测场景。片内 PWM 比较未路由到引脚，未测外部波形。实板读回和完整程序摘要见[实板数据](../tests/acceptance/validation/clock-m4.json)。H743 的编译结果与实板结论另行登记。
+三种板卡各有 5 个通过的受测镜像。每个计费镜像记录首 512 次调度，共 3,072 段。最大超额包括路径和插桩开销，仅描述受测场景。片内 PWM 比较未路由到引脚，未测外部波形。实板读回和完整程序摘要见 [M4 实板数据](../tests/acceptance/validation/clock-m4.json)与 [M7 实板数据](../tests/acceptance/validation/clock-m7.json)。
+
+H7-TIM1-1 在 H743 的 PLL 加外设组合上复现两次。RCC 已切到 PLL1，驱动入口仍强制复位 HSI，启动停在 `0x801`，SysTick LOAD 为零。现在在使能外设前重读所选时钟表，默认 HSI 仍走原检查。主机回归覆盖空表和寄存器漂移。TIM1 镜像由 `be77a0b6` 换成 `9184e813`，读回 LOAD 127999，计数推进 132 轮。无外设核心镜像保留当次构建身份。H7-SWD-1 的首次 HSI 观察超时，丢弃该次采样，未重烧，同一镜像再次观察通过。参见[失败现场与无效样本](../tests/acceptance/validation/clock-incidents.json)。这两件事均不能解释此前长时间计数回退。

@@ -1,5 +1,5 @@
-//! STM32H743ZI. Reset HSI64 and undivided APB clocks. PLL1Q is used only
-//! by FDCAN and SDMMC; it never changes SYSCLK. No external oscillator assumed.
+//! STM32H743ZI. The default HSI64 path owns PLL1Q for FDCAN and SDMMC.
+//! Explicit clock plans are validated separately before peripheral startup.
 use super::selected;
 use super::{fdcan::Controller, h7_memory, ip, Device, Kind, Pin, Registers};
 use ss_arm::cache::{Direction, Transfer};
@@ -68,6 +68,15 @@ impl<R: Registers> H743<'_, R> {
     };
     pub fn dma_idle(&mut self) -> bool {
         Self::TX.idle(&mut self.io)
+    }
+    /// Recheck the static plan applied by ss_arch_init before any device
+    /// register is touched. No fallback to reset clocks on failure.
+    pub fn configured_tree(&mut self, checks: &[[u32; 3]]) -> Ss {
+        if super::clock::matches(&mut self.io, checks) {
+            Ok(())
+        } else {
+            Err(SsResult::State)
+        }
     }
     /// Reject clocks from a loader. This BSP does not own other PLL users.
     pub fn reset_tree(&mut self) -> Ss {
@@ -428,6 +437,33 @@ impl<R: Registers> Backend for H743<'_, R> {
 mod tests {
     use super::*;
     use crate::model::*;
+    #[test]
+    fn configured_peripherals_recheck_the_selected_tree_before_enabling_clocks() {
+        let mut board = H743 {
+            io: Model::default(),
+            devices: &[],
+        };
+        // Captured D1/D2 prescalers and PLL1 output on the H743 TIM1 case.
+        let checks = [
+            [RCC, 0x0300_001d, 0x0300_0005],
+            [RCC + 0x10, 0x803f, 0x1b],
+            [RCC + 0x18, 0xf7f, 0x48],
+            [RCC + 0x1c, 0x770, 0x440],
+        ];
+        for [addr, _, value] in checks {
+            board.io.map.insert(addr, value);
+        }
+        assert_eq!(board.reset_tree(), Err(SsResult::State));
+        board.configured_tree(&checks).unwrap();
+        assert_eq!(board.configured_tree(&[]), Err(SsResult::State));
+        for [addr, mask, value] in checks {
+            board.io.map.insert(addr, value ^ mask);
+            assert_eq!(board.configured_tree(&checks), Err(SsResult::State));
+            board.io.map.insert(addr, value);
+        }
+        assert_eq!(board.io.writes, 0);
+    }
+
     #[test]
     fn reference_calibration_clock_revision_and_permissions() {
         let d = Device {

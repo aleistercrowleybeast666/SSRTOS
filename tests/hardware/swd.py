@@ -395,8 +395,9 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
                 "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
                 "bench_fdcan": (0x53534631, 0x7ffff)}[test]
     per_ms = pll.cpu // 1000 if pll else 64000 if part.part == 0xc27 else 16000
-    if info["systick_load"] != per_ms * (2 if test == "bench_realtime" else 1) - 1:
-        raise ValueError("unexpected SysTick reload")
+    expected_load = per_ms * (2 if test == "bench_realtime" else 1) - 1
+    if info["systick_load"] != expected_load:
+        raise ValueError(f"unexpected SysTick reload {info['systick_load']:#x}, expected {expected_load:#x}")
     snapshots = []
     for rows in groups:
         complete = []

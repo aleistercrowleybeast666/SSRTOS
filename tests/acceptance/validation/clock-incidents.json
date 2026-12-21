@@ -1,0 +1,96 @@
+{
+  "schema": "ssrtos-clock-incidents-1",
+  "model": "STM32H743ZIT6",
+  "cases": [
+    {
+      "id": "H7-SWD-1",
+      "status": "UNKNOWN",
+      "case": "core-hsi",
+      "image": "c4026b57627649ff6bc7a4dece34d69a8d88b72db1ec54a73da8678a573e7afa",
+      "stage": "second snapshot",
+      "error": "SS721 OpenOCD halt timeout after reporting Cortex-M7 erratum 3092511 workaround",
+      "disposition": "Rejected sample. Same ELF observed again without reflashing."
+    },
+    {
+      "id": "H7-TIM1-1",
+      "status": "FAIL",
+      "case": "timer-pll",
+      "error": "SS721 unexpected SysTick reload",
+      "repeat_error": "0x0, expected 0x1f3ff",
+      "program": {
+        "artifact": "PASS",
+        "board": "STM32H743ZIT6@SWD-PLL",
+        "config": "ebfe41d72bfd0f40b16cf42ccb553bb9da68ad7e550b145f0e99acd62395345d",
+        "cpuid": "411fc271",
+        "elf": "be77a0b66a16e9d5addca1fcfdfcb76505ca3cf46c710df1f5c9b551153108fc",
+        "flash_kib_observed": 2048,
+        "idcode": "20036450",
+        "lean_theorems": 112,
+        "mode": "Standard",
+        "model": "STM32H743ZIT6",
+        "observed_utc": "2026-12-21T18:15:56Z",
+        "rdp": "aa",
+        "segments": [
+          [
+            "0x8000000",
+            17445
+          ],
+          [
+            "0x8004428",
+            712
+          ],
+          [
+            "0x801c000",
+            736
+          ],
+          [
+            "0x801e000",
+            908
+          ]
+        ],
+        "status": "STANDARD",
+        "verified": true,
+        "write_protection": false
+      },
+      "registers": {
+        "pc": "0x0800295a",
+        "lr": "0x080023d1",
+        "r0": "0x00000801",
+        "r1": "0x00000000",
+        "xpsr": "0x21000000"
+      },
+      "memory_hex": {
+        "0xe000ed08": "08000000",
+        "0xe000e014": "00000000",
+        "0xe000ed28": "00000000",
+        "0xe000ed2c": "00000000",
+        "0xe000ed14": "00040200",
+        "0x58024410": "0000001b",
+        "0x58024400": "03004025",
+        "0x58024418": "00000048",
+        "0x5802441c": "00000440",
+        "0x58024420": "00000040",
+        "0x580244f0": "00000000",
+        "0x40010000": "00000000",
+        "0x40010028": "00000000",
+        "0x4001002c": "00000000"
+      },
+      "fatal_symbol": [
+        "08002948",
+        "00000014"
+      ],
+      "verified_before_snapshot": true,
+      "system_inputs": {
+        "hardware.toml": "1c65e8789889517423be075c2ab49d799c65765593bfa1ec2476342c7f134a80",
+        "stand_plan.h": "28dbf3c20ec8ac48774238eb646865c970cae604c295dc371b9ebe60b73af65b",
+        "system.toml": "dd43a4b8bcb1e648a0a2830bf6b355e51b2b8d6ecfe2d2114957235dce1486a0",
+        "timer.c": "1096af7165c2ac43ec41cffd4465d6294ed43bbb6a18708c939f3e4376297dfc",
+        "timer_peer.rs": "23a3f8542b7b416e60ae80b0107a09dda8fc69c17cff4da1035a97274e1cf494"
+      },
+      "commands": "770ee67acd9767755f4d91e67a406af94171a4e9b9d720e1ae5a75175f62a400",
+      "toolchain": "28bc2c3edee14a4e8b03f4ce79eca3baa716ac6e4083b5d612bc33eec8345d9e",
+      "kernel": "732fedcccada1d2e19dd7b871984579b80033891247628796c3980a1d68ba19c",
+      "disposition": "Reproduced on first flash and a second observation without reflashing. Verified prior ELF against device again during halted register capture. 0x801 denotes driver initialization failure."
+    }
+  ]
+}

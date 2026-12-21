@@ -190,3 +190,7 @@ CLI 新增 [ss source](APPLICATION_DEVELOPMENT.md)，在项目锁内检查配置
 ## 阶段 3b · 五个工作区与可复核的工程编辑器
 
 更新 [SSStudio](../tools/studio/README.md) 和 [VS Code](../tools/vscode/README.md)。Windows WebView2 原生自检经过源码编辑、构建和制品核查。隔离的 Edge 跑过真实源码改名、失败定位、修复、ELF/HEX/BIN、并发修改拒绝、IOC 三方合并和再导入。14 页经过三种宽度的英文深色检查。Cortex-M 界面、设备、端口及 Protected 增量回归通过。VS Code 1.136.1 隔离安装通过 23 条命令和受限工作区检查。工具侧预设和三个台架计划逐字段匹配。原生和插件测试没有连接实板。H743 单独台架上的 TIM1 失败另记。
+
+## 阶段 3c · 修正 H743 PLL 下的驱动初始化并完成三板时钟实测
+
+H743 上保留一次无效 SWD 采样和 TIM1 初始化失败的现场。核对寄存器和故障地址后修正时钟方案复核，默认复位路径不变。平台 66 项单测、时钟 ELF 反例、HSI 与 PLL 的 Standard 和 Protected、PLL 的 TIM1 复验通过。三板共 15 个通过的镜像与 3,072 段计费样本可在 [平台文档](STM32_PLATFORM.md) 按原构建重放。实测不承诺严格物理时间上界，长期计数回退原因仍未知。
