@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "description": "Marker order: before, round, head, tail, after. Each group is an independent failed attempt.",
+  "incidents": [
+    {
+      "case": "g474rc-records",
+      "elf": "5ac35429f3269d2f54ebd7b2c07ee011063c1e724c715054216f6a9a4083781e",
+      "operation": "SS721",
+      "operation_status": "FAIL",
+      "sample": "UNKNOWN",
+      "error": "no complete publication between commit reads",
+      "rejected_attempts": 1,
+      "read_markers": [
+        [
+          [
+            0,
+            158,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            158,
+            0,
+            0,
+            0
+          ]
+        ]
+      ],
+      "disposition": "New observation of the same flash load. No invalid observation used in a calculation.",
+      "recheck": [
+        "2026-12-21T19:37:14Z",
+        "2026-12-21T19:37:39Z"
+      ]
+    },
+    {
+      "case": "h743zi-io_trace",
+      "elf": "55822babb710ccfc9ab73a206a4398a6fa5f0c5b5d1bb51d516c48caa432f6de",
+      "operation": "SS721",
+      "operation_status": "FAIL",
+      "sample": "UNKNOWN",
+      "error": "SS_LATER / Resuming after incorrect halt @ PC 0x0800edaa, ARM Cortex-M7 erratum 3092511 / timed out while waiting for target halted",
+      "rejected_attempts": 1,
+      "read_markers": [],
+      "disposition": "New observation of the same flash load. No invalid observation used in a calculation.",
+      "recheck": [
+        "2026-12-21T19:50:14Z"
+      ]
+    },
+    {
+      "case": "g474rc-adc_trace",
+      "elf": "7dc4668fea113d4bdce71aa01cfed144517c9d6adb8e95606695e4dc0ef7f3b7",
+      "operation": "SS721",
+      "operation_status": "FAIL",
+      "sample": "UNKNOWN",
+      "error": "no complete publication between commit reads",
+      "rejected_attempts": 2,
+      "read_markers": [
+        [
+          [
+            0,
+            431,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            431,
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            875,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            875,
+            0,
+            0,
+            0
+          ]
+        ]
+      ],
+      "disposition": "New observation of the same flash load. No invalid observation used in a calculation.",
+      "recheck": [
+        "2026-12-21T19:54:58Z"
+      ]
+    }
+  ]
+}

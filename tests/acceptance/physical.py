@@ -130,6 +130,8 @@ def rerun(board, case, row):
     previous = replay.utc(program["observed_utc"])
     intervals = 0
     last_round = 0
+    minimum = {("f407ve", "adc_window"): 2, ("g474rc", "records"): 1}.get((board, case), 0)
+    require(len(row.get("repeat", [])) >= minimum, "missing repeated observation")
     for o in [row["observation"], *row.get("repeat", [])]:
         check(dict(row, observation=o), hw, system)
         now = replay.utc(o["observed_utc"])
@@ -140,8 +142,8 @@ def rerun(board, case, row):
             guard.replay(program, o, system)
         else:
             replay.check_standard(board, case, o, row["image"])
-        if case == "adc_window":
-            require(o["snapshots"][0]["rounds"] > last_round, "ADC progress lost between sessions")
+        if case in ("adc_window", "records"):
+            require(o["snapshots"][0]["rounds"] > last_round, "progress lost between sessions")
             last_round = o["snapshots"][1]["rounds"]
         intervals += len(o.get("trace", {}).get("rows", []))
     return intervals
@@ -155,6 +157,8 @@ def regressions(path, capture=None):
             row = collect(ROOT / "target/next-regression" / key, directory)
             if key == "f407ve-adc_window":
                 row["repeat"] = [replay.read(directory / (n + ".json")) for n in ("repeat", "confirm")]
+            if key == "g474rc-records":
+                row["repeat"] = [replay.read(directory / "repeat.json")]
             data[key] = row
     else:
         data = replay.read(path)
