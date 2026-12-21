@@ -113,6 +113,9 @@ pub fn create(root: &Path, dest: &Path, template: &str, mcu: Option<&str>) -> Fa
             fs::copy(&path, dest.join(item.file_name()))?;
         }
     }
+    for name in ["apps", "drivers", "include", "tests", "cubemx"] {
+        fs::create_dir(dest.join(name))?;
+    }
     let created = Project::read(dest)?;
     Ok(
         json!({"project":super::build::text(&dest.canonicalize()?),"template":template,

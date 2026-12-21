@@ -69,3 +69,37 @@ ss verify $p --simulation
 ### 监督其他应用
 
 在 `supervises` 中声明目标，C 使用 `SS_PEER_<大写应用名>`，Rust 使用 `PEER_<大写应用名>`，避免与运行状态同名。关闭 LTO 并保留私有段边界。暂停保留上下文，时间继续推进，已经发出的外设操作可能继续。停止与重启在内核栈处理，按配置取消事务、清等待与资源，使旧端口内容失效，再核对是否可重建。启动重装数据、清除未初始化变量、重建线程栈和入口并更新代数。故障停止后按策略重新启动。已提交到外部的物理操作不能撤回。详见[故障与恢复](PROTECTED.md)。
+
+## 用脚本或 SSStudio 编辑同一份源码
+
+`ss new` 除原模板外创建 `apps/`、`include/`、`drivers/`、`tests/` 和空的 `cubemx/`。源码仍由 `system.toml` 的 `apps.sources` 指定，单纯把文件放进目录不会编译。下例在另一个空目录里练习创建、保存和重命名。用 PowerShell 7 运行。
+
+```powershell
+$p = 'D:\Projects\SourceDemo'
+ss new $p minimal --mcu STM32G474RCT6
+$index = (ss source $p --json | ConvertFrom-Json).data
+$job = @{ revision=$index.revision
+          path='apps/sample.c'
+          edit=@{ action='create'
+                  app='blink'
+                  text='unsigned Sample_Read(void) { return 1u; }' } }
+$job | ConvertTo-Json -Depth 5 -Compress | ss source $p --edit --json
+$file = (ss source $p --read apps/sample.c --json | ConvertFrom-Json).data
+$job = @{ revision=$file.revision
+          path=$file.path
+          edit=@{ action='save'
+                  digest=$file.digest
+                  text='unsigned Sample_Read(void) { return 2u; }' } }
+$reply = ($job | ConvertTo-Json -Depth 5 -Compress | ss source $p --edit --json | ConvertFrom-Json)
+if (-not $reply.ok) { throw $reply.message }
+$job.edit = @{ action='rename'
+               digest=$reply.data.digest
+               to='apps/measure.c' }
+$job | ConvertTo-Json -Depth 5 -Compress | ss source $p --edit --json
+ss build $p
+ss verify $p
+```
+
+可操作工程根目录、上述目录中除 `cubemx` 外的源码、`src/` 和已经声明的翻译单元。路径用 `/`，只编辑 UTF-8 文本，单文件上限 2 MiB。创建 `.c` 或 `.rs` 时可指定所属应用，省略则只创建文件。`.h` 不加入编译清单。重命名会同步修改应用引用，头文件的 `#include`、Rust 模块名和驱动包配方需单独维护。驱动包拥有的文件需要在包内改名后重新导入。旧源码和配置按需分别保存在 `.ss/backups` 下，响应中提供备份路径。
+
+`revision` 覆盖两份 TOML，`digest` 覆盖当前文件的原始字节。出现 `SS023` 时重新读取并合并，不要盲目覆盖。工具操作受工程锁保护。跨文件改名先放置新副本，发布配置后再移除原件。断电或其他编辑器同时写入时不能保证多文件原子性，遇到 `SS024` 请检查保留的原件、备份和最新清单。编译失败时查看 `--json` 的 `diagnostic`，可定位的工程内错误包含相对文件、行和列，`message` 保留原始编译器输出。每次改动后重新构建并复核。

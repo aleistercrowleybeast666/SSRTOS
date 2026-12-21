@@ -200,7 +200,7 @@ pub(super) fn from_model(original: &Text, project: Project) -> Fallible<Text> {
     Ok(draft)
 }
 
-fn synced(path: &Path, bytes: &[u8]) -> Fallible<()> {
+pub(super) fn synced(path: &Path, bytes: &[u8]) -> Fallible<()> {
     let mut f = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
@@ -209,7 +209,7 @@ fn synced(path: &Path, bytes: &[u8]) -> Fallible<()> {
     f.sync_all()?;
     Ok(())
 }
-fn backup_dir(dir: &Path) -> Fallible<PathBuf> {
+pub(super) fn backup_dir(dir: &Path) -> Fallible<PathBuf> {
     let parent = dir.join(".ss/backups");
     if !parent.exists() {
         fs::create_dir(&parent)?;

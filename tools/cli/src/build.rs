@@ -209,12 +209,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             .map_err(|e| format!("SS502 cannot launch {tool}: {e}"))?;
         let stderr = String::from_utf8_lossy(&result.stderr);
         if !result.status.success() {
-            return Err(format!(
+            let detail = format!(
                 "SS503 {tool} failed ({})\n{stderr}\n{}",
                 result.status,
                 String::from_utf8_lossy(&result.stdout)
-            )
-            .into());
+            );
+            return Err(super::source::compiler_failure(&self.dir, &self.p, detail).into());
         }
         if !stderr.is_empty() {
             eprint!("{stderr}");

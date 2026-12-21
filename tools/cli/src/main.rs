@@ -25,6 +25,7 @@ mod proof;
 mod realtime;
 mod services;
 mod smoke;
+mod source;
 mod verdict;
 mod vendor;
 use serde_json::{json, Value};
@@ -205,6 +206,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "flash" | "monitor" | "debug" | "identify" | "observe" | "cycles" | "inspect" => {
             return bench::run(&sdk()?, command, list, structured)
         }
+        "source" => return source::run(list),
         "driver" => return packages::run(list),
         "port" => return port::run(&sdk()?, list),
         "realtime" => return realtime::run(&sdk()?, list),
@@ -325,7 +327,8 @@ fn main() -> ExitCode {
                 .filter(|s| s.starts_with("SS"))
                 .unwrap_or("SS900");
             if structured {
-                let d = e.downcast_ref::<ss_config::Diagnostic>();
+                let d = e.downcast_ref::<ss_config::Diagnostic>().map(|d| json!(d))
+                    .or_else(|| e.downcast_ref::<source::CompilerFailure>()?.location.clone());
                 println!(
                     "{}",
                     json!({"ok":false,"code":code,"message":detail,"diagnostic":d, "verification":verdict::error(code, &detail)})

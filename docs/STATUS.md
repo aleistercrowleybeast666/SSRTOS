@@ -182,3 +182,7 @@ E24 从工作区合包的首轮尝试在 calendar-B7.json 停止。排查发现�
 ## 阶段 2c · Standard 显式选择 STM32 HAL 和 LL 组件
 
 [接入说明](CONFIGURATION.md)与 [vendor.py](../tests/host/vendor.py) 记录集成范围。STM32Cube F1 V1.8.7、H7 V1.12.1 的 GPIO 通过交叉编译、链接、依赖与 ELF 复核，分别追踪到 20 和 21 项输入。修正离线依赖检查漏读厂商单元、普通 nm 在 LTO 下漏报系统符号，以及误拒绝 HAL 辅助函数的问题。复验 LTO、O0、时钟及向量冲突、头文件变化、三个频率的主机时间换算、IOC 合并与 30 个构建差异反例。配置、CLI 和独立核查工具共 50 项测试通过。本阶段无厂商代码上板或再分发，未开放 Protected 直接访问。
+
+## 阶段 3a · 工程源码维护和编译诊断
+
+CLI 新增 [ss source](APPLICATION_DEVELOPMENT.md)，在项目锁内检查配置修订和独立的文件摘要。[源码回归](../tests/host/source_editor.py)检查重名、目录重定向、过期写入、备份、真实 C 与 Rust 编译失败位置、修复后链接及改动后证据过期。完成文档 PowerShell 示例、28 个起始配置、编辑器与 QEMU/GDB 检查。Clippy 指出 PLL 寄存器表达式的优先级可读性，补括号后严格检查、三种 PLL 配置和 ELF 替换测试通过。跨文件重命名保留恢复副本，头文件引用需由作者改写。

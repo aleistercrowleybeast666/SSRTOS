@@ -68,7 +68,7 @@ impl Plan {
                     4_000_000..8_000_000 => 2,
                     _ => 3,
                 };
-                self.update(rcc + 0x28, 0x3f3, ext * 2 | p.m << 4);
+                self.update(rcc + 0x28, 0x3f3, (ext * 2) | (p.m << 4));
                 self.update(rcc + 0x2c, 0x0007_000f, range << 2 | 1 << 16);
                 self.update(rcc + 0x30, 0xffff, (p.n - 1) | ((p.div - 1) << 9));
             }
