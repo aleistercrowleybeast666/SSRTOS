@@ -130,6 +130,16 @@ def smoke(archive, desktop, extension, records_only=False):
 
         invoke(sys.executable, sdk / "scripts/release.py", "--check-installed")
         invoke(sys.executable, sdk / "tools/vscode/sdk_docs.py", "--check", "--vsix", tools / kit.VSIX)
+        acceptance = sdk / "tests/acceptance"
+        if "tests/acceptance/scope.py" in info["files"]:
+            for script, args in (
+                ("scope", ("--check", "--negative")), ("board_delta", ("--check", "--negative")),
+                ("protected_elf", ("--current", "--check")), ("host_evidence", ("--current",)),
+                ("application_suite", ("--current", "--check")), ("measured", ("--check", "--negative")),
+                ("protection_runs", ("--check", "--negative")),
+            ):
+                invoke(sys.executable, acceptance / (script + ".py"), *args)
+            print("PASS current scoped evidence, board records, applications and object checks", flush=True)
         if records_only:
             output = invoke(sys.executable, sdk / "scripts/check-review.py", "--records-only", "--assurance")
             print(output.decode("utf-8").strip(), flush=True)

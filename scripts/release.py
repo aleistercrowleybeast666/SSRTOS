@@ -120,7 +120,7 @@ def source_files():
     return revision, source_snapshot(revision)
 
 
-def binary_files():
+def binary_files(output_dir=DEST.parent):
     def read(folder, name):
         path = ROOT / folder / name
         require(path.resolve() == path and path.stat().st_size <= MAX_MEMBER,
@@ -134,7 +134,7 @@ def binary_files():
     files = {"dist/" + exe: read("target/release", exe) for exe in BINARIES}
     for name in STUDIO:
         files["dist/" + name] = read("tools/studio/out", name)
-    files["dist/" + VSIX] = read("dist", VSIX)
+    files["dist/" + VSIX] = read(output_dir, VSIX)
     return files
 
 
@@ -252,22 +252,22 @@ def verify(path, *, expected=None, unpack=None):
         return info
 
 
-def build():
+def build(dest=DEST):
     revision, files = source_files()
-    files.update(binary_files())
+    files.update(binary_files(dest.parent))
     files.update(license_files())
     require(revision == git("rev-parse", "HEAD").decode().strip() and not git("status", "--porcelain"),
             "source snapshot changed during packaging")
-    DEST.parent.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="ss-package-", dir=DEST.parent) as tmp:
-        path = Path(tmp) / DEST.name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="ss-package-", dir=dest.parent) as tmp:
+        path = Path(tmp) / dest.name
         write_archive(path, revision, files)
         info = verify(path)
         checksum = digest(path.read_bytes())
         sidecar = path.with_suffix(".zip.sha256")
-        sidecar.write_text(f"{checksum}  {DEST.name}\n", encoding="ascii", newline="\n")
-        path.replace(DEST)
-        sidecar.replace(DEST.with_suffix(".zip.sha256"))
+        sidecar.write_text(f"{checksum}  {dest.name}\n", encoding="ascii", newline="\n")
+        path.replace(dest)
+        sidecar.replace(dest.with_suffix(".zip.sha256"))
     return info, checksum
 
 
@@ -283,7 +283,11 @@ if __name__ == "__main__":
     mode.add_argument("--check", action="store_true", help="verify local ZIP and SHA-256")
     mode.add_argument("--check-installed", action="store_true", help="check files against this unpacked SDK manifest")
     mode.add_argument("--check-sources", action="store_true", help="preflight clean Git sources without building")
+    parser.add_argument("--output-dir", type=Path, help="directory for the VSIX, Windows archive and checksum")
     args = parser.parse_args()
+    if args.output_dir is not None and (args.check_sources or args.check_installed):
+        parser.error("--output-dir only applies to packaging or --check")
+    dest = DEST if args.output_dir is None else args.output_dir.resolve() / DEST.name
     if args.check_sources:
         revision, files = source_files()
         print(f"PASS {len(files)} SDK source files, revision {revision}")
@@ -293,8 +297,8 @@ if __name__ == "__main__":
         print(f"PASS {len(info['files'])} installed SDK files, revision {info['git']}")
         raise SystemExit(0)
     if args.check:
-        checksum = checksum_for(DEST)
-        info = verify(DEST, expected=checksum)
+        checksum = checksum_for(dest)
+        info = verify(dest, expected=checksum)
     else:
-        info, checksum = build()
-    print(f"PASS {DEST.name}, {len(info['files'])} files, revision {info['git']}, SHA-256 {checksum}")
+        info, checksum = build(dest)
+    print(f"PASS {dest.name}, {len(info['files'])} files, revision {info['git']}, SHA-256 {checksum}")

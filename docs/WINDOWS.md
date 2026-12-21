@@ -1,6 +1,21 @@
 # Windows x64 工程包
 
-## 一次解压 SDK 和三板示例
+## 当前工程包
+
+在仓库根目录用 PowerShell 7 执行 `./scripts/build-release.ps1 -OutputDirectory dist/reference -VSCode`。该参数让 VSIX、Windows SDK 和摘要保存在单独目录。构建需要干净的 Git 修订、[工具链及第三方依赖](DEPENDENCIES.md)及前端构建依赖。测试使用新临时目录，核对独立 CLI、原生窗口、隔离的扩展宿主和文件清单，不操作台架。
+
+拿到单份 `SSRTOS-0.1.0-windows-x64.zip` 时先核对提供方的 SHA-256 和 Git 版本，完整解压后在含 `manifest.json` 的根目录执行以下命令。套件内的 CLI 与 VSIX 使用相同的平台和配置后端。编译器、QEMU 和 Lean 仍使用独立安装的工具链。
+
+```powershell
+python scripts/release.py --check-installed
+python tests/acceptance/scope.py --check --negative
+. ./scripts/env.ps1
+ss doctor
+```
+
+打开 `dist/SSStudio.exe`，或从 VS Code 安装 `dist/ssrtos-0.1.0.vsix`。按[工程开发教程](APPLICATION_DEVELOPMENT.md)创建自己的工程，实际构建和核对后再决定是否烧录。验收的适用范围见[当前矩阵](acceptance/MATRIX.md)。请勿将上版套件中的 HEX、BIN 或验证记录混入当前工程。
+
+## 历史 R1 一次解压 SDK 和三板示例
 
 若文件名为 `SSRTOS-0.1.0-R1-windows-x64.zip`，核对来源及 SHA-256 后完整解压，先打开顶层的 `START.html`。它从本地文件显示两类验收、实板链接、芯片与工程选择、资源占用以及 PowerShell 命令。可直接打开 `SSRTOS-0.1.0-windows-x64\dist\SSStudio.exe`，再选择页面推荐的工程目录。编译器、调试器、仿真器和 Lean 仍用本机工具。
 
