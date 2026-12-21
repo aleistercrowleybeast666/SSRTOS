@@ -1,6 +1,6 @@
 # SSStudio
 
-独立的 Windows x64 配置工具。SSStudio.exe 通过本机 WebView2 加载打包在 web 目录的 TypeScript 界面，应用的内置 CLI 白名单限于 SDK 工程操作。它不会把任意字符串交给命令解释器。仅打开自己信任的工程。启动时可以传工程目录、system.toml 或 hardware.toml。
+Windows x64 工程开发工具。SSStudio.exe 通过本机 WebView2 加载打包在 web 目录的 TypeScript 界面，应用的内置 CLI 白名单限于 SDK 工程操作。它不会把任意字符串交给命令解释器。仅打开自己信任的工程。启动时可以传工程目录、system.toml 或 hardware.toml。
 
 ```powershell
 . .\scripts\env.ps1
@@ -31,15 +31,29 @@ Select **EN** or **中文** in the top right to change the interface language. T
 
 Use the menu button to collapse the sidebar or show the labels in a narrow window. Search templates by name, ID or MCU, check the selected ID and choose a parent folder. To review timing, open **Verification → Timing verification**. The declared task times come from the project. The measured maxima come from separate benchmark images. A conditional stop bound is valid only under its stated assumptions.
 
+## 五个工作区
+
+| 主入口 | 用途 |
+| --- | --- |
+| 硬件 Hardware | 芯片、平台预设、静态时钟树、板级差异、引脚、IOC 与逻辑设备 |
+| 应用 Applications | 应用与线程、连接图、权限、调度、系统服务及内核设置 |
+| 代码 Code | 工程文件和 TOML 两个标签。打开、创建、编辑、改名和定位编译错误 |
+| 构建 Build | 生成、编译、仿真、工具身份、资源分析、影响和验证报告 |
+| 调试 Debug | 已有探针与串口操作、Shell、观察和快照。按板级能力显示实际可用操作 |
+
+代码页的“新建文件”可以将 C 或 Rust 翻译单元加入已有应用。选择“仅创建文件”适合头文件和模块。按 Ctrl+S 保存，按 Ctrl+Shift+B 构建。出现可定位的编译错误时点“转到错误”。源码和配置分开保存。若外部同时编辑，先保留自己的修改，再点文件列表的刷新按钮重新读取。重命名后检查 include 与模块路径。脚本流程和恢复限制见 [ss source](../../docs/APPLICATION_DEVELOPMENT.md)。
+
+时钟页从平台插件读取示例。输入的 CPU 频率、PLL、总线分频、电源等级和等待周期统一经 CLI 校验。HSI 和 PLL 选择只修改草稿，不表明已经上板。其他时钟源和厂商组件在代码页的 hardware.toml 中设置。参考[静态时钟树](../../docs/STM32_PLATFORM.md)及[HAL、LL 和 IOC 接入](../../docs/CONFIGURATION.md)。
+
 ## 工作流
 
-1. 新建工程，选择模板和空的目标位置。硬件页选择精确芯片，填入板名与复位参数。引脚页可预览 IOC，采用后仍是草稿。
+1. 新建工程，选择模板和空的目标位置。硬件页选择精确芯片，填入板名与复位参数。在“引脚与外设”选择 IOC 文件，逐项比较上次导入、当前配置和新值。调整保留策略后点“重新比较”。核对文件摘要、时钟和冲突后，点“写入硬件配置”并确认。CLI 复核文件与工程修订，保存合并基线和配置备份，保留 system.toml。
 2. 在应用与线程页添加静态入口和端口。新应用先保存，再用“生成入口”补齐尚不存在的单文件应用。复杂多文件和私有设备初始化由开发者实现。
 3. 在连接图拖动模块标题。由输出拖至输入，或依次选择两个端口。选择输出后创建主题，在连接属性中将源切换为 @主题。布局可重新排版并缩放。表单与 TOML 共用 ss draft，语法损坏的文件可在配置源码页修复。
 4. 校验并保存。磁盘修订改变时保存会被拒绝，备份在 .ss/backups。Protected 的默认建议值需逐一复查，特别是分区容量和预算。选择 Protected 时自动启用强制选项。不具备所需能力的目标无法选择该模式。
 5. 检测工具链，构建或运行仿真，随后查看资源分析和验证结果。实板操作默认为预演。实际烧录、调试及串口会话需确认型号、板卡及每次操作。调试启动本地 OpenOCD 并暂停目标，结束时需停止该会话。Shell 只有在配置了控制台的工程中可用。
 
-测试用 --self-test 在独立缓存目录新建工程，保存、构建、检查图形化报告并复核映像。不会操作硬件。脚本另在隔离的无头 Edge 上用真实 CLI 操作桌面及窄面板布局。测试资料和截图均位于 D 盘缓存。
+测试用 --self-test 在独立缓存目录新建工程、编辑真实源码、保存、构建、检查图形化报告并复核映像。不会操作硬件。脚本另在隔离的无头 Edge 上用真实 CLI 操作桌面及窄面板布局。测试资料和截图均位于 D 盘缓存。
 
 ## 无头回归
 
@@ -48,6 +62,7 @@ Use the menu button to collapse the sidebar or show the labels in a narrow windo
 ```powershell
 . .\scripts\ui-tools.ps1
 node tests/host/studio.cjs --cortex-m
+node tests/host/studio.cjs --code
 ```
 
 快速复查可将参数改为 `--review`（界面、Standard 构建与旧结果失效）、`--port-check`（移植检查）、`--budget-trace`（实板预算观测配置和仿真拒绝）、`--impact`（两次 Protected 构建与证据复用）、`--ports`（定长消息）或 `--devices`（分步传输与串口中断）。无头测试运行打包后的网页和真实 CLI，烧录只执行 dry run。桌面 WebView2、VS Code 宿主及实板操作需要另外验证。

@@ -19,6 +19,7 @@ namespace SSStudio
         private readonly Cli cli;
         private readonly bool test;
         private string project;
+        private string selectedIoc;
         private string page;
         private bool dirty;
         private bool english;
@@ -28,6 +29,7 @@ namespace SSStudio
         private bool shuttingDown;
         private CoreWebView2 Browser { get { return view.CoreWebView2; } }
         private static readonly HashSet<string> Commands = new HashSet<string>(new[] {
+            "source","source-read","source-edit","platform",
             "catalog","doctor","editor","draft","save","validate","configure","scaffold","driver-preview","generate",
             "build","test","analyze","verify","impact","report","clean","port-check",
             "realtime","realtime-check","realtime-matrix","realtime-matrix-check"
@@ -150,11 +152,13 @@ namespace SSStudio
                     if (picker.ShowDialog(this) != DialogResult.OK) return Result(null);
                     if (op == "ioc") {
                         NeedProject();
-                        return await cli.Run(new List<string> {"import-ioc",picker.FileName,project});
+                        selectedIoc = picker.FileName;
+                        return await cli.Run(new List<string> {"import-ioc",selectedIoc,project});
                     }
                     string folder = CheckProject(picker.FileName);
                     var response = await cli.Run(new List<string> {"editor", folder});
                     if (!(bool)response["ok"]) return response;
+                    selectedIoc = null;
                     project = folder;
                     return Result(new { project = project });
                 }
@@ -174,11 +178,35 @@ namespace SSStudio
                     var create = new List<string> {"new",folder,template};
                     if (mcu.Length > 0) create.AddRange(new[] {"--mcu",mcu});
                     var result = await cli.Run(create);
-                    if ((bool)result["ok"]) project = CheckProject(folder);
+                    if ((bool)result["ok"]) { selectedIoc = null; project = CheckProject(folder); }
                     return result;
                 }
             }
+            if (op == "ioc-review" || op == "ioc-apply") {
+                NeedProject();
+                if (selectedIoc == null || dirty) throw new InvalidOperationException("Select an IOC after saving.");
+                var args = new List<string> {"import-ioc",selectedIoc,project};
+                string prefer = Get(data,"prefer");
+                if (prefer == "ioc" || prefer == "local") args.AddRange(new [] {"--prefer",prefer});
+                if (Flag(data,"keep")) args.Add("--keep-clock");
+                if (op == "ioc-apply") {
+                    string review = Get(data,"review");
+                    if (!Regex.IsMatch(review, @"\A[0-9a-f]{64}\z")) throw new InvalidDataException("Review required.");
+                    args.AddRange(new [] {"--apply","--review",review});
+                }
+                var result = await cli.Run(args);
+                if (op == "ioc-apply" && (bool)result["ok"]) selectedIoc = null;
+                return result;
+            }
             if (op == "cli" && Commands.Contains(action)) {
+                if (action == "source-read" || action == "source-edit") {
+                    NeedProject();
+                    if (action == "source-edit") return await cli.Run(new List<string> {"source",project,"--edit"},data);
+                    string name = Get(data,"path");
+                    if (name.StartsWith("--") || !Regex.IsMatch(name, @"\A[A-Za-z0-9_./-]{1,256}\z"))
+                        throw new InvalidDataException("Invalid source name.");
+                    return await cli.Run(new List<string> {"source",project,"--read",name});
+                }
                 if (action == "driver-preview") {
                     NeedProject();
                     string manifest = Get(data,"manifest"), owner = Get(data,"owner");
@@ -298,17 +326,24 @@ namespace SSStudio
             await Browser.ExecuteScriptAsync("document.querySelector('[data-id=save]').click()");
             await WaitFor("document.querySelector('#busy').hidden && document.querySelector('[data-id=save]').disabled",12);
             if (!File.ReadAllText(Path.Combine(project,"hardware.toml")).Contains("SSStudio-Test")) throw new InvalidDataException("Native save failed");
-            await Browser.ExecuteScriptAsync("document.querySelector('[data-page=connections]').click()");
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-page=code]').click()");
+            await WaitFor("document.querySelector('#busy').hidden && document.querySelector('.file-row')",10);
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-file=\"sensor.c\"]').click()");
+            await WaitFor("document.querySelector('#busy').hidden && document.querySelector('#source').value.includes('Sensor_Run')",10);
+            await Browser.ExecuteScriptAsync("(()=>{let f=document.querySelector('#source');f.value+='\\n/* native source round trip */\\n';f.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-id=source-save]').click();})()");
+            await WaitFor("document.querySelector('#busy').hidden && document.querySelector('[data-id=save]').disabled",12);
+            if (!File.ReadAllText(Path.Combine(project,"sensor.c")).Contains("native source round trip")) throw new InvalidDataException("Native source save failed");
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-page=apps]').click();document.querySelector('[data-subpage=connections]').click()");
             await WaitFor("document.querySelector('.wire')",5);
             await Screenshot("connections");
             await Browser.ExecuteScriptAsync("document.querySelector('[data-page=build]').click()");
             await WaitFor("document.querySelector('.tool-version') && document.querySelector('#busy').hidden",30);
             await Browser.ExecuteScriptAsync("document.querySelector('[data-id=build]').click()");
             await WaitFor("document.querySelector('#console').textContent.includes('firmware.elf') && document.querySelector('#busy').hidden",150);
-            await Browser.ExecuteScriptAsync("document.querySelector('[data-page=analysis]').click()");
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-subpage=analysis]').click()");
             await WaitFor("document.querySelectorAll('.meter').length===2",6);
             await Screenshot("analysis");
-            await Browser.ExecuteScriptAsync("document.querySelector('[data-page=verify]').click();document.querySelector('[data-id=verify]').click()");
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-subpage=verify]').click();document.querySelector('[data-id=verify]').click()");
             await WaitFor("document.querySelector('#busy').hidden && document.body.innerText.includes('已复核')",40);
             await Screenshot("verification");
             await Browser.ExecuteScriptAsync("document.querySelector('[data-id=realtime]').click()");
@@ -325,7 +360,7 @@ namespace SSStudio
             await Screenshot("dap");
             File.WriteAllText(Path.Combine(cli.Cache,"native-check.json"), cli.Json.Serialize(new {
                 ok=true,cli=cli.FileName,project=project,version=Browser.Environment.BrowserVersionString,
-                @checked=new[]{"new","load","language","light-dark","modify","save","connections","doctor","build","analysis","verify","realtime","realtime-check","identify-plan"}
+                @checked=new[]{"new","load","language","light-dark","modify","save","source-edit","connections","doctor","build","analysis","verify","realtime","realtime-check","identify-plan"}
             }));
             finished=true;
             Close();

@@ -27,6 +27,11 @@ def selection(base):
         data = run("platform", d)
         pll = cb.PLANS[model]
         assert cb.profile(model, {"clock_tree": data["clocks"]}) == pll
+        editor = run("editor", d)
+        assert editor["rates"] == data["clocks"]
+        expected = dict(pll.config, bypass=False)
+        assert desc["family"]["preset"] == dict(cpu_hz=pll.cpu, clock=expected)
+        assert editor["model"]["hardware"]["clock"] == expected
         hw = d / "hardware.toml"
         plan = hw.read_text("ascii")
         for a, b, code in [

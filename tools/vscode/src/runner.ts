@@ -151,6 +151,10 @@ export class Runner implements vscode.Disposable {
 }
 export const commands = new Set([
   'catalog',
+  'source',
+  'source-read',
+  'source-edit',
+  'platform',
   'doctor',
   'editor',
   'draft',
@@ -175,6 +179,14 @@ export const commands = new Set([
 ])
 export function toolArguments(action: string, project: string | undefined, options: Data) {
   if (!commands.has(action)) throw new Error('未知的 SSRTOS 编辑器操作。')
+  if (action === 'source-read' || action === 'source-edit') {
+    if (!project) throw new Error('请先打开工程。')
+    if (action === 'source-edit') return ['source', project, '--edit']
+    const file = options.data?.path
+    if (typeof file !== 'string' || file.startsWith('--') || !/^[a-zA-Z0-9_./-]{1,256}$/.test(file))
+      throw new Error('需要工程内的源码文件。')
+    return ['source', project, '--read', file]
+  }
   if (action === 'driver-preview') {
     const { manifest, owner, grant } = options.data || {}
     if (

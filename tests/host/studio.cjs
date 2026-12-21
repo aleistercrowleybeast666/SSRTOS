@@ -60,6 +60,13 @@ async function message(p) {
       id: p.id,
       ...(await command(['import-ioc', 'tests/host/fixtures/reference.ioc', project])),
     }
+  if (['ioc-review','ioc-apply'].includes(p.op)) {
+    const args = ['import-ioc','tests/host/fixtures/reference.ioc',project]
+    if (p.data.keep) args.push('--keep-clock')
+    if (p.data.prefer) args.push('--prefer',p.data.prefer)
+    if (p.op === 'ioc-apply') args.push('--apply','--review',p.data.review)
+    return {id:p.id,...(await command(args))}
+  }
   if (p.op === 'bench') {
     assert(!p.execute)
     const args = [p.action, project]
@@ -75,6 +82,8 @@ async function message(p) {
     return { id: p.id, ...(await command(args)) }
   }
   if (p.op !== 'cli') return ok(null)
+  if (p.action === 'source-read') return {id:p.id,...(await command(['source',project,'--read',p.data.path]))}
+  if (p.action === 'source-edit') return {id:p.id,...(await command(['source',project,'--edit'],p.data))}
   if (p.action === 'driver-preview') {
     assert(!p.apply)
     return {
@@ -166,7 +175,14 @@ async function main() {
     const idle = async () => page.locator('#busy').waitFor({ state: 'hidden', timeout: 90000 })
     const go = async (pageName) => {
       await idle()
-      await page.locator(`[data-page="${pageName}"]`).click()
+      const group = {kernel:'apps',connections:'apps',services:'apps',timing:'apps',permissions:'apps',pcb:'hardware',analysis:'build',verify:'build',toml:'code'}[pageName]
+      if (group) {
+        if (!(await page.locator('[data-subpage="'+pageName+'"]').count())) {
+          await page.locator('[data-page="'+group+'"]').click()
+          await idle()
+        }
+        await page.locator('[data-subpage="'+pageName+'"]').click()
+      } else await page.locator('[data-page="'+pageName+'"]').click()
       await page.locator(`.page-${pageName}`).waitFor()
       await idle()
     }
@@ -191,6 +207,11 @@ async function main() {
       screenshot,
       validate,
       editor: () => command(['editor', project]),
+    }
+    if (process.argv.includes('--code')) {
+      await require('./studio_source.cjs')({...form, project,command,idle})
+      assert.deepEqual(errors,[])
+      return
     }
     const ports = () => require('./studio_ports.cjs')(form)
     const busCases = () => require('./studio_devices.cjs')(form)
@@ -311,6 +332,7 @@ async function main() {
       'analysis',
       'verify',
       'debug',
+      'code',
       'toml',
     ]
     await require('./studio_appearance.cjs')({
@@ -331,7 +353,7 @@ async function main() {
       const excess = await page.locator('#workspace').evaluate((el) => el.scrollWidth - el.clientWidth)
       assert(excess < 3, `${name} horizontal overflow ${excess}`)
     }
-    console.log('PASS all 13 editor pages rendered with the CLI snapshot')
+    console.log('PASS all '+ screens.length +' editor pages rendered with the CLI snapshot')
     await go('hardware')
     await page.locator('[data-key=board]').fill('测试 · WebView')
     await validate()
@@ -385,7 +407,7 @@ async function main() {
     await idle()
     await go('pcb')
     await page.locator('[data-id=import-ioc]').click()
-    await page.getByRole('button', { name: '采用到草稿' }).waitFor()
+    await page.getByRole('button', { name: '写入硬件配置' }).waitFor()
     await page.getByRole('button', { name: '取消', exact: true }).click()
     await go('debug')
     await page.getByRole('button', { name: '烧录预演' }).click()
@@ -622,7 +644,7 @@ async function main() {
     await trigger('[data-id=driver-preview]')
     await page.locator('#issue.error').waitFor()
     const driverDir = path.join(project, 'drivers')
-    fs.mkdirSync(driverDir)
+    assert(fs.statSync(driverDir).isDirectory())
     const pathSource = path.join(driverDir, 'readout.c')
     const oldSys = fs.readFileSync(path.join(project, 'system.toml'), 'utf8')
     const contents = '#include "ss_core.h"\nSsResult Readout_Init(void){return SS_OK;}\n'

@@ -43,6 +43,9 @@ function mcuSwap(value: string) {
   const chip = s.catalog.profiles.find((c: Json) => c.mcu === value)
   if (!chip) return
   const hw = model().hardware
+  delete hw.clock
+  delete hw.platform
+  s.ioc = null
   Object.assign(hw, {
     cpu_hz: chip.clock_hz,
     package: chip.package,
@@ -53,6 +56,84 @@ function mcuSwap(value: string) {
     dcache: chip.cpu === 'cortex-m7' && hw.dcache,
   })
   if (hw.devices.length) s.notice = tr('已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。')
+}
+function clockPanel(hw: Hardware, c: Json) {
+  const plugin = s.catalog.platforms?.find((p: Json) => p.family?.[c.driver])
+  if (!plugin) return ''
+  const family = plugin.family[c.driver]
+  const plan = family.preset
+  const active = hw.clock
+  const choose = (pll: boolean) =>
+    update(() => {
+      hw.platform = plugin.id
+      if (pll) {
+        hw.clock = structuredClone(plan.clock)
+        hw.cpu_hz = plan.cpu_hz
+      } else {
+        delete hw.clock
+        hw.cpu_hz = c.clock_hz
+      }
+    })
+  return panel(
+    tr('静态时钟树'),
+    stack(
+      row(
+        tag(plugin.id),
+        tag(family.series),
+        tag(active?.source ?? 'HSI'),
+        tag(family.reference.includes(hw.mcu) ? tr('参考芯片') : tr('适配目标')),
+      ),
+      '<div class="note" id="clock-summary" aria-live="polite"></div>',
+      active
+        ? grid(
+            ...['ahb_div', 'apb1_div', 'apb2_div', 'flash_wait_states', 'voltage_scale'].map((k) =>
+              field(k, active, k, { type: 'number' }),
+            ),
+            ...(active.pll
+              ? ['m', 'n', 'div'].map((k) => field('PLL ' + k, active.pll, k, { type: 'number', min: 1 }))
+              : []),
+            ...(active.hse_hz !== undefined
+              ? [
+                  field('HSE', active, 'hse_hz', { type: 'number', unit: 'Hz' }),
+                  toggle('Bypass', active, 'bypass'),
+                ]
+              : []),
+          )
+        : '',
+      row(
+        btn(tr('恢复 HSI'), () => choose(false), {
+          id: 'clock-reset',
+          disabled: !active && hw.cpu_hz === c.clock_hz,
+        }),
+        plan
+          ? btn('PLL · ' + plan.cpu_hz / 1000000 + ' MHz', () => choose(true), {
+              id: 'clock-preset',
+              kind: 'soft',
+            })
+          : '',
+        btn(
+          'hardware.toml',
+          async () => {
+            s.rawFile = 'hardware'
+            await s.navigate('toml')
+          },
+          { kind: 'quiet' },
+        ),
+      ),
+      '<p class="muted">' + tr('以上为配置推算。请在上板前检查供电、时钟源和引脚。') + '</p>',
+      hw.vendor
+        ? note(
+            'STM32Cube · ' +
+              hw.vendor.api +
+              ' · ' +
+              hw.vendor.owner +
+              ' · ' +
+              hw.vendor.devices.join(', '),
+          )
+        : '',
+    ),
+    tag(plugin.vendor),
+  )
 }
 function sdramPanel(hw: Hardware) {
   const plan = hw.sdram
@@ -143,9 +224,9 @@ export function hardware() {
   const active = hw.devices.filter((d) => d.settings.init === 1).length
   const virtual = c.simulation_only
   const reference = c.cpu_reference
-  const tiles = `<div class="overview-stats">${stat(virtual || esp ? tr('计时基准') : tr('主频'), hw.cpu_hz / 1e6 + ' MHz', reference ? tr('标称仿真时钟') : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : tr('参考复位时钟'))}${stat(virtual || reference ? tr('代码空间') : tr('可用 Flash'), bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? tr('片内 DRAM') : tr('连续 RAM'), bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat(tr('指令 IRAM'), bytes(128 * 1024), '0x40380000') : stat(tr('外设实例'), String(hw.devices.length), `${active} ${tr('个启用 ·')} ${assigned} ${tr('个引脚')}`)}</div>`
+  const tiles = `<div class="overview-stats">${stat(virtual || esp ? tr('计时基准') : tr('主频'), hw.cpu_hz / 1e6 + ' MHz', reference ? tr('标称仿真时钟') : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : hw.clock?.source ?? tr('参考复位时钟'))}${stat(virtual || reference ? tr('代码空间') : tr('可用 Flash'), bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? tr('片内 DRAM') : tr('连续 RAM'), bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat(tr('指令 IRAM'), bytes(128 * 1024), '0x40380000') : stat(tr('外设实例'), String(hw.devices.length), `${active} ${tr('个启用 ·')} ${assigned} ${tr('个引脚')}`)}</div>`
   return stack(
-    `<section class="board-banner"><div class="board-copy"><small>${tr('参考芯片')}　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
+    `<section class="board-banner"><div class="board-copy"><small>${tr('MCU 型号')}　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
     <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
     <p>${esc(hw.board)}　·　${virtual || reference ? tr('仅限仿真') : tr('板级状态见移植检查')}</p></div><div class="chip-silhouette">${reference ? '<strong>' + esc(cpu) + '</strong>' : virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
     tiles,
@@ -157,9 +238,7 @@ export function hardware() {
           'warn',
         )
       : '',
-    reference
-      ? note(tr('CPU 参考目标 ·') + ' ' + c.simulation + ' · ' + c.simulation_scope, 'warn')
-      : '',
+    reference ? note(tr('CPU 参考目标 ·') + ' ' + c.simulation + ' · ' + c.simulation_scope, 'warn') : '',
     virtual ? note(tr('双核 QEMU virt · 仅供 CPU、核间中断和共享内存验证。使用 QEMU 测试。')) : '',
     `<div class="split equal">${panel(
       tr('目标与板卡'),
@@ -258,6 +337,7 @@ export function hardware() {
                 ),
               ),
     )}</div>`,
+    clockPanel(hw, c),
     s.portCheck ? portReview(s.portCheck) : '',
     c.cpu === 'cortex-m7'
       ? panel(
@@ -280,9 +360,7 @@ export function hardware() {
                 'D' + b.domain,
                 hex(b.base),
                 bytes(b.capacity),
-                ...[b.dma12, b.mdma, b.bdma].map((v) =>
-                  b.reserved ? tr('保留') : v ? tr('可达') : '—',
-                ),
+                ...[b.dma12, b.mdma, b.bdma].map((v) => (b.reserved ? tr('保留') : v ? tr('可达') : '—')),
               ]),
             ),
             grid(
@@ -305,6 +383,11 @@ async function pickIoc() {
   }
   const result = await request<Json | null>('ioc')
   if (!result) return
+  if (s.dirty || s.revision !== result.revision)
+    throw new Error(tr('配置与磁盘版本不同。重新载入后再预览。'))
+  s.iocKeep = false
+  s.iocPrefer = ''
+  s.iocChoice = JSON.stringify({ keep: false, prefer: '' })
   s.ioc = result
   await s.navigate('pcb')
 }
@@ -313,11 +396,9 @@ function importPreview(ioc: Json) {
   const messages = [...ioc.conflicts, ...ioc.warnings]
     .map((v: string, i: number) => note(v, i < ioc.conflicts.length ? 'warn' : ''))
     .join('')
-  const adopt = () =>
-    update(() => {
-      model().hardware = h
-      s.ioc = null
-    })
+  const stale = s.iocChoice !== JSON.stringify({ keep: s.iocKeep, prefer: s.iocPrefer })
+  const cell = (value: unknown) =>
+    '<code>' + esc(value === null ? '—' : JSON.stringify(value)) + '</code>'
   return panel(
     tr('IOC 导入预览'),
     stack(
@@ -328,6 +409,32 @@ function importPreview(ioc: Json) {
         tag(`${Object.keys(ioc.interrupts).length} ${tr('个 IRQ')}`),
       ),
       messages,
+      row(
+        tag(ioc.has_baseline ? tr('已核对上次导入') : tr('首次导入')),
+        tag(ioc.clock_review.status),
+        tag(ioc.source_sha256.slice(0, 12)),
+      ),
+      table(
+        [tr('属性'), tr('上次导入'), tr('当前配置'), tr('文件值'), tr('处理方式')],
+        ioc.changes.map((v: Json) => [
+          esc(v.field),
+          cell(v.base),
+          cell(v.current),
+          cell(v.incoming),
+          esc(v.resolution),
+        ]),
+        tr('没有差异'),
+      ),
+      grid(
+        field(tr('双方都修改的字段'), s, 'iocPrefer', {
+          choices: ['', 'local', 'ioc'],
+          local: true,
+          render: true,
+          choiceLabels: { '': tr('保留冲突'), local: tr('保留本地值'), ioc: tr('采用文件值') },
+        }),
+        toggle(tr('保留本地时钟'), s, 'iocKeep', '', { local: true, render: true }),
+      ),
+      stale ? note(tr('请先重新比较。'), 'warn') : '',
       `<details><summary>${tr('查看建议的 hardware.toml')}</summary><pre>${esc(ioc.hardware_toml)}</pre></details>`,
       `<details><summary>${tr('未映射字段 ·')} ${ioc.unknown.length}</summary>${table(
         [tr('行'), tr('属性'), tr('原值'), tr('说明')],
@@ -335,7 +442,12 @@ function importPreview(ioc: Json) {
       )}</details>`,
       `<details><summary>${tr('时钟、IRQ 和 DMA 意图')}</summary><pre>${esc(JSON.stringify({ clocks: ioc.requested_clocks, irq: ioc.interrupts, dma: ioc.dma }, null, 2))}</pre></details>`,
       row(
-        btn(tr('采用到草稿'), adopt, { kind: 'primary', disabled: !ioc.can_apply }),
+        btn(tr('重新比较'), () => s.command('ioc-review'), { id: 'ioc-review', disabled: s.dirty }),
+        btn(tr('写入硬件配置'), () => s.command('ioc-apply'), {
+          id: 'ioc-apply',
+          kind: 'primary',
+          disabled: s.dirty || stale || !ioc.can_apply,
+        }),
         btn(tr('取消'), () => {
           s.ioc = null
           s.render()
@@ -346,6 +458,56 @@ function importPreview(ioc: Json) {
   )
 }
 
+function bindingPanel(hw: Hardware) {
+  const devices = hw.devices.map((d) => d.name)
+  const rows = Object.entries(hw.bindings ?? {})
+  if (!devices.length && !rows.length) return ''
+  function addBinding() {
+    const name = s.bindingName.trim()
+    if (
+      !/^[A-Za-z][A-Za-z0-9_]*$/.test(name) ||
+      !devices.includes(s.bindingDevice) ||
+      Object.hasOwn(hw.bindings ?? {}, name)
+    ) {
+      info(tr('请使用新的逻辑名称并选择实例。'))
+      return
+    }
+    update(() => {
+      hw.bindings = { ...hw.bindings, [name]: s.bindingDevice }
+      s.bindingName = s.bindingDevice = ''
+    })
+  }
+  return panel(
+    tr('逻辑设备'),
+    stack(
+      rows.length
+        ? table(
+            [tr('应用名称'), tr('所属实例'), tr('操作')],
+            rows.map(([name]) => [
+              tag(name),
+              input(hw.bindings!, name, { choices: devices }),
+              del(() =>
+                update(() => {
+                  delete hw.bindings![name]
+                  if (!Object.keys(hw.bindings!).length) delete hw.bindings
+                }),
+              ),
+            ]),
+          )
+        : '',
+      row(
+        input(s, 'bindingName', { local: true, placeholder: 'display', title: tr('逻辑名称') }),
+        input(s, 'bindingDevice', {
+          local: true,
+          choices: ['', ...devices],
+          placeholder: tr('选择实例'),
+        }),
+        btn(tr('添加绑定'), addBinding, { kind: 'soft', id: 'binding-add' }),
+      ),
+    ),
+    tag('hardware.toml'),
+  )
+}
 function addDevice() {
   const hw = model().hardware
   const name = s.newDevice
@@ -564,6 +726,7 @@ export function pcb() {
         add(tr('添加实例'), addDevice),
       ),
     ),
+    bindingPanel(h),
     ...h.devices.map(deviceCard),
     panel(
       tr('外部器件与连接注解'),
@@ -597,9 +760,7 @@ export function pcb() {
       ),
     ),
     note(
-      tr(
-        'PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。',
-      ),
+      tr('PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。'),
     ),
   )
 }
@@ -861,13 +1022,7 @@ export function kernel() {
           tr('设备、应用控制与端口'),
           k.enforce_permissions && !p ? {} : lock,
         ),
-        toggle(
-          tr('故障恢复'),
-          k,
-          'recovery',
-          tr('允许按应用设置故障响应'),
-          k.recovery && !p ? {} : lock,
-        ),
+        toggle(tr('故障恢复'), k, 'recovery', tr('允许按应用设置故障响应'), k.recovery && !p ? {} : lock),
         btn(tr('编辑分区与授权'), () => s.navigate('permissions'), { icon: 'lock', kind: 'soft' }),
       ),
     )}</div>`,

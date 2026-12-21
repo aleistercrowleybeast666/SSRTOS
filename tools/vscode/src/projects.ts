@@ -21,17 +21,21 @@ export function fromFile(uri?: vscode.Uri) {
     p = path.dirname(p)
   }
 }
+function insideProject(folder: string, file: string) {
+  const rel = path.relative(folder, file)
+  return !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep)
+}
 export function dirtyEditors(folder: string) {
   return vscode.workspace.textDocuments.filter(
     (d) =>
       d.uri.scheme === 'file' &&
       d.isDirty &&
-      same(path.dirname(d.fileName), folder) &&
-      files.includes(path.basename(d.fileName)),
+      ((same(path.dirname(d.fileName), folder) && files.includes(path.basename(d.fileName))) ||
+        (/\.(c|h|rs|ioc)$/i.test(d.fileName) && insideProject(folder, d.fileName))),
   )
 }
 export function requireSaved(folder: string) {
-  if (dirtyEditors(folder).length) throw new Error('VS Code 中有尚未保存的 TOML 编辑。请先保存或撤销。')
+  if (dirtyEditors(folder).length) throw new Error('VS Code 中有尚未保存的配置或源码。请先保存或撤销。')
 }
 export async function folderDialog(title: string) {
   const selection = await vscode.window.showOpenDialog({

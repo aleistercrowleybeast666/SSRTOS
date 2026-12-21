@@ -106,11 +106,7 @@ function section(doc: vscode.TextDocument, position: vscode.Position, schema: Da
 }
 function detail(name: string, property: Data) {
   const desc = (property.enum ?? [property.format ?? property.type ?? 'table']).join(' | ')
-  return [
-    notes[name],
-    desc,
-    property.default != null ? '默认值 ' + JSON.stringify(property.default) : '',
-  ]
+  return [notes[name], desc, property.default != null ? '默认值 ' + JSON.stringify(property.default) : '']
     .filter(Boolean)
     .join('\n\n')
 }
@@ -149,8 +145,7 @@ export function registerLanguage(ctx: vscode.ExtensionContext) {
                   : [])
             return choices.map((v: string) => {
               const item = new vscode.CompletionItem(v, vscode.CompletionItemKind.EnumMember)
-              item.insertText =
-                /["']\w*$/.test(prefix) || prop.type === 'boolean' ? v : JSON.stringify(v)
+              item.insertText = /["']\w*$/.test(prefix) || prop.type === 'boolean' ? v : JSON.stringify(v)
               return item
             })
           }
@@ -249,8 +244,21 @@ export class Checks implements vscode.Disposable {
   private readonly pending = new Map<string, NodeJS.Timeout>()
   private readonly sequence = new Map<string, number>()
   constructor(private runner: Runner) {}
+  private readonly sourceFiles = new Map<string, string>()
   publish(folder: string, d?: Data) {
-    for (const name of files) {
+    const prior = this.sourceFiles.get(folder)
+    if (prior) this.collection.delete(vscode.Uri.file(path.join(folder, prior)))
+    this.sourceFiles.delete(folder)
+    const names = [...files]
+    if (
+      d?.field === 'source' &&
+      typeof d.file === 'string' &&
+      /^(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(c|h|rs)$/.test(d.file)
+    ) {
+      this.sourceFiles.set(folder, d.file)
+      names.push(d.file)
+    }
+    for (const name of names) {
       const uri = vscode.Uri.file(path.join(folder, name))
       this.collection.delete(uri)
       if (!d || d.file !== name) continue

@@ -186,3 +186,7 @@ E24 从工作区合包的首轮尝试在 calendar-B7.json 停止。排查发现�
 ## 阶段 3a · 工程源码维护和编译诊断
 
 CLI 新增 [ss source](APPLICATION_DEVELOPMENT.md)，在项目锁内检查配置修订和独立的文件摘要。[源码回归](../tests/host/source_editor.py)检查重名、目录重定向、过期写入、备份、真实 C 与 Rust 编译失败位置、修复后链接及改动后证据过期。完成文档 PowerShell 示例、28 个起始配置、编辑器与 QEMU/GDB 检查。Clippy 指出 PLL 寄存器表达式的优先级可读性，补括号后严格检查、三种 PLL 配置和 ELF 替换测试通过。跨文件重命名保留恢复副本，头文件引用需由作者改写。
+
+## 阶段 3b · 五个工作区与可复核的工程编辑器
+
+更新 [SSStudio](../tools/studio/README.md) 和 [VS Code](../tools/vscode/README.md)。Windows WebView2 原生自检经过源码编辑、构建和制品核查。隔离的 Edge 跑过真实源码改名、失败定位、修复、ELF/HEX/BIN、并发修改拒绝、IOC 三方合并和再导入。14 页经过三种宽度的英文深色检查。Cortex-M 界面、设备、端口及 Protected 增量回归通过。VS Code 1.136.1 隔离安装通过 23 条命令和受限工作区检查。工具侧预设和三个台架计划逐字段匹配。原生和插件测试没有连接实板。H743 单独台架上的 TIM1 失败另记。

@@ -24,6 +24,7 @@ export class Editor implements vscode.Disposable {
   private readonly subscriptions: vscode.Disposable[] = []
   private pending: Promise<void> = Promise.resolve()
   private dirty = false
+  private selectedIoc?: string
   private disposed = false
   private page = ''
   adapter = 'stlink'
@@ -47,17 +48,12 @@ export class Editor implements vscode.Disposable {
   ) {
     const web = vscode.Uri.joinPath(ctx.extensionUri, 'out', 'web')
     this.runner = new Runner(projects.runner.output)
-    this.panel = vscode.window.createWebviewPanel(
-      'ssrtos.studio',
-      'SSStudio',
-      vscode.ViewColumn.Active,
-      {
-        enableScripts: true,
-        retainContextWhenHidden: true,
-        localResourceRoots: [web],
-        enableCommandUris: false,
-      },
-    )
+    this.panel = vscode.window.createWebviewPanel('ssrtos.studio', 'SSStudio', vscode.ViewColumn.Active, {
+      enableScripts: true,
+      retainContextWhenHidden: true,
+      localResourceRoots: [web],
+      enableCommandUris: false,
+    })
     this.panel.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'media', 'logo.png')
     this.updateTitle()
     this.subscriptions.push(
@@ -204,6 +200,7 @@ export class Editor implements vscode.Disposable {
         if (!chosen) return ok()
         const result = await this.runner.run(['editor', chosen])
         if (!result.ok) return result
+        this.selectedIoc = undefined
         this.folder = chosen
         this.updateTitle()
         return ok({ project: chosen })
@@ -216,18 +213,44 @@ export class Editor implements vscode.Disposable {
           canSelectMany: false,
         })
         if (!file || file[0].scheme !== 'file') return ok()
-        return this.runner.run(['import-ioc', file[0].fsPath, dir])
+        this.selectedIoc = file[0].fsPath
+        return this.runner.run(['import-ioc', this.selectedIoc, dir])
+      }
+      case 'ioc-review':
+      case 'ioc-apply': {
+        if (!dir || !this.selectedIoc || this.dirty) throw new Error('请先保存工程并选择 IOC。')
+        requireSaved(dir)
+        const args = ['import-ioc', this.selectedIoc, dir]
+        if (['ioc', 'local'].includes(data.prefer)) args.push('--prefer', data.prefer)
+        if (data.keep === true) args.push('--keep-clock')
+        if (p.op === 'ioc-apply') {
+          if (typeof data.review !== 'string' || !/^[0-9a-f]{64}$/.test(data.review))
+            throw new Error('请先核对差异。')
+          args.push('--apply', '--review', data.review)
+          this.writing = true
+        }
+        try {
+          const result = await this.runner.run(args)
+          if (result.ok && p.op === 'ioc-apply') {
+            this.selectedIoc = undefined
+            this.revision = result.data.saved.revision
+            this.checks.publish(dir)
+          }
+          return result
+        } finally {
+          this.writing = false
+        }
       }
       case 'cli': {
         const args = toolArguments(action, dir, p)
         if (dir && !['editor', 'catalog', 'doctor', 'draft'].includes(action)) requireSaved(dir)
-        if (action === 'save') this.writing = true
+        if (action === 'save' || action === 'source-edit') this.writing = true
         try {
           const result = await this.runner.run(
             args,
-            ['save', 'draft'].includes(action) ? data : undefined,
+            ['save', 'draft', 'source-edit'].includes(action) ? data : undefined,
           )
-          if (dir && result.ok && ['save', 'editor'].includes(action)) {
+          if (dir && result.ok && ['save', 'editor', 'source-edit'].includes(action)) {
             this.revision = result.data.revision
             this.checks.publish(dir, result.data.diagnostic)
           }

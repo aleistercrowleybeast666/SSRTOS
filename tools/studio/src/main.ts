@@ -14,6 +14,7 @@ import {
   state as s,
 } from './state'
 import { action, bind, btn, esc, installWidgets, resetWidgets, row, tabbar, tag, tools } from './widgets'
+import { code, currentFile, mountCode, resetCode, sourceAction } from './code'
 import { hardware, kernel, pcb } from './hardware'
 import { applications, permissions, services, timing } from './applications'
 import { graph, mountGraph } from './graph'
@@ -74,6 +75,7 @@ function assign(snapshot: Snapshot) {
 async function check() {
   window.clearTimeout(timer)
   if (checking) await checking
+  if (s.sourceDirty) return false
   if (!s.dirty) return !!s.model
   const version = s.version
   s.checking = true
@@ -111,6 +113,7 @@ function schedule() {
   }, 400)
 }
 async function save() {
+  if (s.sourceDirty) return sourceAction('source-save', {}, assign)
   if (!s.dirty) {
     info(tr('磁盘配置未改变。'))
     return
@@ -126,6 +129,12 @@ async function save() {
 }
 async function navigate(page: Page) {
   if (!pageName(page) || s.busy || !s.path) return
+  if (s.sourceDirty) {
+    if (page === 'code') return
+    if (!(await confirm(tr('保存源码后继续？'), tr('当前文件有未保存的内容。'), tr('保存并继续')))) return
+    await command('save')
+    if (s.sourceDirty) return
+  }
   if (page !== 'toml' && s.isText) {
     if (!(await check()) || !s.preview?.model) {
       info(tr('请修复 TOML 后再切换到表单。'))
@@ -148,6 +157,7 @@ async function navigate(page: Page) {
   render()
   if (['analysis', 'verify'].includes(page) && !s.dirty && !s.report && !s.checkError)
     await loadReport(true)
+  if (page === 'code' && !s.dirty) await command('source-list')
   if (page === 'build' && !s.doctor) await command('doctor')
 }
 function pickedPage(page: string): Page {
@@ -228,6 +238,7 @@ async function openProject() {
   s.positions.clear()
   s.zoom = 1
   s.ioc = null
+  resetCode()
   s.wireSource = ''
   s.graphScroll = { x: 0, y: 0 }
   s.logs = []
@@ -251,11 +262,7 @@ async function openProject() {
 async function switchProject(op: 'pick' | 'new' | 'reload') {
   if (
     s.dirty &&
-    !(await confirm(
-      tr('放弃未保存的修改？'),
-      tr('继续后，当前草稿将被磁盘内容替换。'),
-      tr('放弃并继续'),
-    ))
+    !(await confirm(tr('放弃未保存的修改？'), tr('继续后，当前草稿将被磁盘内容替换。'), tr('放弃并继续')))
   )
     return
   if (op !== 'reload') {
@@ -271,7 +278,13 @@ function actionLabels(): Record<string, string> {
   return {
     new: tr('新建工程'),
     pick: tr('打开工程'),
-    save: tr('保存配置'),
+    save: s.sourceDirty ? tr('保存文件') : tr('保存配置'),
+    'source-list': tr('读取源码'),
+    'source-read': tr('读取源码'),
+    'source-create': tr('新建文件'),
+    'source-rename': tr('重命名'),
+    'ioc-apply': tr('导入硬件配置'),
+    'ioc-review': tr('重新比较'),
     reload: tr('重新载入'),
     build: tr('编译固件'),
     verify: tr('复核证据'),
@@ -308,6 +321,26 @@ function status() {
         ? tr('等待有效配置')
         : `${tr('容量')} ${p.bytes / 1048576} MiB　·　SDCLK ${p.sdclk_floor_hz} ${tr('Hz　·　刷新计数')} ${p.sdrtr_count}　${tr('·　链接 0 B')}`
   }
+  const clockSummary = $('#clock-summary')
+  if (clockSummary) {
+    const r = s.preview?.rates
+    clockSummary.textContent =
+      s.checking || !r || s.error
+        ? tr('等待有效配置')
+        : [
+            ['CPU', r.cpu_hz],
+            ['SysTick', r.systick_hz],
+            ['AHB', r.ahb_hz],
+            ['APB1', r.apb1_hz],
+            ['APB2', r.apb2_hz],
+            ['TIM APB1', r.tim_apb1_hz],
+            ['TIM APB2', r.tim_apb2_hz],
+            [tr('预算定时器'), r.budget_hz],
+          ]
+            .filter((x) => x[1])
+            .map(([k, v]) => k + ' ' + v / 1000000 + ' MHz')
+            .join('  ·  ')
+  }
   const d = s.diagnostic
   modal.hidden = !s.busy
   $('#busy-label').textContent = s.busy + '…'
@@ -322,6 +355,14 @@ function status() {
   $('#issue-text').textContent = diag
   const summary = s.busy || (s.checking ? tr('检查中') : s.error ? tr('请检查') : tr('配置就绪'))
   bar.innerHTML = `<span>${icon('pulse', 14)} SSRTOS ${esc(s.catalog.version ?? '0.1')}</span>${s.path ? `<span>${esc(model()?.hardware.mcu ?? 'TOML')}</span><span>${esc(summary)}</span><span class="save-state">${s.dirty ? tr('● 有未保存的更改') : tr('已载入磁盘版本')}</span>` : ''}<span class="host-tag">${esc(s.host)}</span>`
+  const jump = $<HTMLButtonElement>('[data-id=jump-source]')
+  if (jump) jump.hidden = !d || d.field !== 'source' || s.dirty
+  const saveSource = $<HTMLButtonElement>('[data-id=source-save]')
+  if (saveSource) saveSource.disabled = !s.sourceDirty
+  for (const el of document.querySelectorAll<HTMLButtonElement>(
+    '.file-row,[data-id=source-new],[data-id=source-rename]',
+  ))
+    if (s.sourceDirty) el.disabled = true
   const review = $<HTMLElement>('[data-id=port-review]')
   if (review) review.hidden = !s.portCheck || s.dirty
   toast.hidden = !s.toast
@@ -337,6 +378,10 @@ function status() {
 
 async function command(name: string, options: Json = {}) {
   if (s.busy) return
+  if (name === 'validate' && s.sourceDirty) {
+    info(tr('编译以检查源码。'))
+    return
+  }
   if (name === 'validate' && s.dirty) {
     if (await check()) info(tr('草稿校验通过'))
     return
@@ -396,6 +441,41 @@ async function command(name: string, options: Json = {}) {
       await switchProject(name)
     } else if (name === 'save') {
       await save()
+    } else if (name === 'ioc-apply' || name === 'ioc-review') {
+      if (s.dirty || !s.ioc || s.revision !== s.ioc.revision)
+        throw new Error(tr('配置与磁盘版本不同。重新载入后再预览。'))
+      const chosen = { keep: s.iocKeep, prefer: s.iocPrefer }
+      if (name === 'ioc-apply') {
+        if (!s.ioc.can_apply || s.iocChoice !== JSON.stringify(chosen))
+          throw new Error(tr('请先重新比较。'))
+        if (
+          !(await confirm(
+            tr('导入硬件配置'),
+            tr('仅写入已核对的 hardware.toml 并保留备份。'),
+            tr('写入硬件配置'),
+          ))
+        )
+          return
+        const published = await request(name, { data: { ...chosen, review: s.ioc.review } })
+        if (!published.applied || !published.saved || published.review !== s.ioc.review)
+          throw new Error(tr('请先重新比较。'))
+        assign(published.saved)
+        s.ioc = null
+        s.observation = s.report = s.last = s.impact = s.verified = s.checkError = null
+        if (published.saved.backup) log(tr('保存前备份') + '  ' + published.saved.backup)
+        info(tr('已保存') + ' hardware.toml')
+      } else {
+        const preview = await request(name, { data: chosen })
+        if (preview.revision !== s.revision) throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
+        s.ioc = preview
+        s.iocChoice = JSON.stringify(chosen)
+      }
+    } else if (name.startsWith('source-')) {
+      await sourceAction(name, options, assign)
+      if (options.diagnostic) {
+        s.diagnostic = options.diagnostic
+        s.error = options.diagnostic.message
+      }
     } else if (name === 'driver-preview' || name === 'driver-stage') {
       const stamp = s.version
       if (s.dirty) throw new Error(tr('导入前请先保存工程。'))
@@ -475,9 +555,7 @@ async function command(name: string, options: Json = {}) {
           throw new Error(tr('验证期间配置有变化。请重新载入并检查。'))
         s.realtime = result
         s.realtimeFailed = false
-        info(
-          label + tr('完成 ·') + ' ' + result.theorems + ' ' + tr('条定理 · 请分别核对时限和延迟条件'),
-        )
+        info(label + tr('完成 ·') + ' ' + result.theorems + ' ' + tr('条定理 · 请分别核对时限和延迟条件'))
       }
       if (name !== 'doctor') s.last = result
       log('ss ' + name + '  ✓')
@@ -580,7 +658,8 @@ function raw() {
 function numbers() {
   const area = $<HTMLTextAreaElement>('#source')
   if (area) {
-    const line = s.diagnostic?.file === s.rawFile + '.toml' ? s.diagnostic.line : 0
+    const name = s.page === 'code' ? currentFile() : s.rawFile + '.toml'
+    const line = s.diagnostic && s.diagnostic.file === name ? s.diagnostic.line : 0
     $('#numbers').innerHTML = area.value
       .split('\n')
       .map((_, i) => (line === i + 1 ? `<b>${i + 1}</b>` : i + 1))
@@ -631,17 +710,43 @@ function preferences() {
     }),
   )
 }
+type Section = { id: Page; label: string; glyph: string; children: Page[] }
+function sections(): Section[] {
+  return [
+    { id: 'hardware', label: tr('硬件'), glyph: 'chip', children: ['hardware', 'pcb'] },
+    {
+      id: 'apps',
+      label: tr('应用'),
+      glyph: 'apps',
+      children: ['apps', 'connections', 'permissions', 'timing', 'services', 'kernel'],
+    },
+    { id: 'code', label: tr('代码'), glyph: 'file', children: ['code', 'toml'] },
+    { id: 'build', label: tr('构建'), glyph: 'build', children: ['build', 'analysis', 'verify'] },
+    { id: 'debug', label: tr('调试'), glyph: 'debug', children: ['debug'] },
+  ]
+}
+function subnav() {
+  const group = sections().find((section) => section.children.includes(s.page))!
+  if (group.children.length === 1) return ''
+  return `<nav class="subnav" aria-label="${group.label}">${group.children
+    .map(
+      (id) =>
+        `<button type="button" data-subpage="${id}" aria-current="${id === s.page ? 'page' : 'false'}" ${action(() => navigate(id))}>${id === 'code' ? tr('源码') : id === 'toml' ? 'TOML' : pageName(id)}</button>`,
+    )
+    .join('')}</nav>`
+}
+async function jumpToSource() {
+  const d = s.diagnostic
+  if (!d || d.field !== 'source' || s.dirty) return
+  s.page = 'code'
+  s.showNew = false
+  await command('source-read', { path: d.file, line: d.line, column: d.column, diagnostic: d })
+}
 function navigation() {
   let links = ''
-  for (const [i, [id, glyph, label, hint]] of pages().entries()) {
-    const group = (
-      { 0: tr('目标平台'), 2: tr('系统设计'), 8: tr('构建与验证'), 12: tr('配置文件') } as Record<
-        number,
-        string
-      >
-    )[i]
-    if (group) links += `<div class="group">${group}</div>`
-    links += `<button type="button" data-page="${id}" ${!s.path ? 'disabled' : ''} class="nav-link ${s.page === id && !s.showNew && s.path ? 'active' : ''}" title="${appearance.language === 'en' ? label : label + ' · ' + hint}" aria-label="${label}" aria-current="${s.page === id ? 'page' : 'false'}" ${action(() => navigate(id))}>${icon(glyph, 17)}<span>${label}</span></button>`
+  for (const { id, glyph, label, children } of sections()) {
+    const selected = children.includes(s.page)
+    links += `<button type="button" data-page="${id}" class="nav-link ${selected ? 'active' : ''}" title="${label}" aria-label="${label}" aria-current="${selected ? 'page' : 'false'}" ${action(() => navigate(id))}>${icon(glyph, 18)}<span>${label}</span></button>`
   }
   return `<aside id="navigation"><div class="brand">${logo()}<span>SSStudio</span></div><div class="nav-scroll">${links}</div>
     <div class="nav-bottom"><button class="nav-link" title="${tr('新建工程')}" ${action(() => {
@@ -678,7 +783,10 @@ function header() {
     btn(tr('保存'), () => command('save'), {
       icon: 'save',
       id: 'save',
-      title: tr('保存配置 (Ctrl+S)'),
+      title:
+        s.page === 'code' && (!s.dirty || s.sourceDirty)
+          ? tr('保存文件 (Ctrl+S)')
+          : tr('保存配置 (Ctrl+S)'),
     }),
     btn(tr('校验'), () => command('validate'), { icon: 'check', id: 'validate' }),
     btn(
@@ -723,6 +831,7 @@ function render() {
     verify: verification,
     debug,
     toml: raw,
+    code: () => code(numbers),
   }
   const body = active ? views[s.page]() : home()
   const metric =
@@ -735,7 +844,7 @@ function render() {
       : ''
   $('#root').className = !active ? 'home-layout' : s.sidebar ? '' : 'compact-nav'
   $('#root').innerHTML = `${active ? navigation() : ''}<section class="workspace-column">${header()}
-    <div id="issue" hidden>${icon('info')}<span id="issue-text"></span>${btn(
+    <div id="issue" hidden>${icon('info')}<span id="issue-text"></span>${btn(tr('转到错误'), jumpToSource, { id: 'jump-source', kind: 'quiet small' })}${btn(
       '',
       () => {
         s.notice = ''
@@ -746,7 +855,7 @@ function render() {
       { icon: 'close', title: tr('收起提示'), kind: 'quiet square' },
     )}</div>
     <main id="workspace"><div class="page page-${active ? s.page : 'home'}">
-    ${active ? `<div class="page-head"><h1>${pageName(s.page)}</h1>${metric}</div>` : ''}${body}</div></main></section>
+    ${active ? `<div class="page-head"><h1>${pageName(s.page)}</h1>${metric}</div>${subnav()}` : ''}${body}</div></main></section>
     <footer id="status"></footer><div id="toast" hidden></div><div id="busy" hidden><div><i class="spinner"></i><span id="busy-label"></span>${btn(
       tr('停止进程'),
       async () => {
@@ -765,7 +874,8 @@ function render() {
   previous = key
   if (!active) mountHome()
   if (active && s.page === 'connections') mountGraph()
-  if (active && s.page === 'toml') {
+  if (active && s.page === 'code') mountCode()
+  if (active && (s.page === 'toml' || s.page === 'code') && $('#source')) {
     const area = $<HTMLTextAreaElement>('#source')
     area.onscroll = () => {
       $('#numbers').scrollTop = area.scrollTop
@@ -783,9 +893,7 @@ function render() {
     image: s.report?.image.elf_sha256,
     verified: s.verified && reviewStatus(s.verified) === 'PASS' ? s.verified.elf_sha256 : undefined,
     checkStatus:
-      s.verified || s.report || s.checkError
-        ? reviewStatus(s.verified ?? s.report ?? s.checkError!)
-        : '',
+      s.verified || s.report || s.checkError ? reviewStatus(s.verified ?? s.report ?? s.checkError!) : '',
     review: s.impact?.review,
     realtime: s.realtime?.theorems,
   })
@@ -872,6 +980,7 @@ async function start() {
     }
   }
   render()
+  if (s.path && s.page === 'code') await command('source-list')
   if (s.path && ['analysis', 'verify'].includes(s.page)) await loadReport(true)
 }
 start().catch((e) => {

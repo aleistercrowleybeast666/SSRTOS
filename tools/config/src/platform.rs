@@ -29,6 +29,16 @@ pub struct Family {
     clocks: Vec<String>,
     reference: Vec<String>,
     scope: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    preset: Option<Preset>,
+}
+
+/// Authoring suggestion only. The full project is validated on every change.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Preset {
+    cpu_hz: u32,
+    clock: crate::clock::Clock,
 }
 
 pub fn stm32() -> &'static Plugin {

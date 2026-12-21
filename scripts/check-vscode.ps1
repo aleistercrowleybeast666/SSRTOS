@@ -1,4 +1,4 @@
-param([string]$Code = '')
+param([string]$Code = '', [string]$OutputDirectory = 'dist')
 . (Join-Path $PSScriptRoot 'ui-tools.ps1')
 if (-not $Code) {
     $bin = Split-Path -Parent (Get-Command code.cmd).Source
@@ -14,7 +14,7 @@ $priorRestricted = $env:SSRTOS_CHECK_RESTRICTED
 Push-Location $env:SSRTOS_SDK
 try {
     $version=(Get-Content -LiteralPath tools/vscode/package.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
-    $archive=(Resolve-Path -LiteralPath "dist/ssrtos-$version.vsix").Path
+    $archive=(Resolve-Path -LiteralPath (Join-Path $OutputDirectory "ssrtos-$version.vsix")).Path
     $test=(Resolve-Path -LiteralPath 'tools/vscode/test/host.cjs').Path
     [IO.Directory]::CreateDirectory($workspace) | Out-Null
     $env:SSRTOS_EXTENSION_TEST=$workspace

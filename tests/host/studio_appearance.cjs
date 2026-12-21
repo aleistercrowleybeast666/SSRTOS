@@ -166,6 +166,6 @@ module.exports = async function appearance({ page, go, screenshot, screens, erro
   assert.deepEqual(errors, [])
   assert.deepEqual(problems, [])
   console.log(
-    'PASS 13 English pages in dark mode at three widths, local preferences, searchable templates, draft and selection retention',
+    'PASS ' + screens.length + ' English pages in dark mode at three widths, local preferences, searchable templates, draft and selection retention',
   )
 }

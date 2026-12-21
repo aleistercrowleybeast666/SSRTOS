@@ -23,6 +23,10 @@ clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
 reference = ["STM32F407VET6"]
 scope = "F407VE by image, board and clock plan"
 
+[family.f407.preset]
+cpu_hz = 96000000
+clock = { source = "PLL_HSI", pll = {m = 8, n = 192, div = 4}, ahb_div = 1, apb1_div = 4, apb2_div = 2, voltage_scale = 1, flash_wait_states = 4 }
+
 [family.g474]
 series = "STM32G4"
 database = "stm32g474re"
@@ -30,9 +34,17 @@ clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
 reference = ["STM32G474RCT6"]
 scope = "G474RC by image, board and clock plan"
 
+[family.g474.preset]
+cpu_hz = 80000000
+clock = { source = "PLL_HSI", pll = {m = 4, n = 40, div = 2}, ahb_div = 1, apb1_div = 4, apb2_div = 2, voltage_scale = 1, flash_wait_states = 3 }
+
 [family.h743]
 series = "STM32H7"
 database = "stm32h743zi"
 clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
 reference = ["STM32H743ZIT6"]
 scope = "H743ZI by image, board, cache state and clock plan"
+
+[family.h743.preset]
+cpu_hz = 128000000
+clock = { source = "PLL_HSI", pll = {m = 16, n = 64, div = 2}, ahb_div = 2, apb1_div = 2, apb2_div = 2, voltage_scale = 3, flash_wait_states = 1 }

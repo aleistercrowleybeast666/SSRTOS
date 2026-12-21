@@ -567,9 +567,7 @@ function drivers(a: App) {
           : [blank(tr('尚未声明可复用驱动包。普通驱动也可直接列在应用源码中。'))]),
         installed.length
           ? note(
-              tr(
-                '在应用线程中显式调用 ss_driver_package_init() 或 drivers_initialize()，并检查返回值。',
-              ),
+              tr('在应用线程中显式调用 ss_driver_package_init() 或 drivers_initialize()，并检查返回值。'),
             )
           : '',
       ),
@@ -650,11 +648,22 @@ export function permissions() {
       stack(
         hw.devices.length
           ? table(
-              [tr('应用'), ...hw.devices.map((d) => d.name)],
+              [
+                tr('应用'),
+                ...hw.devices.map((d) =>
+                  [
+                    d.name,
+                    ...Object.keys(hw.bindings ?? {}).filter((k) => hw.bindings![k] === d.name),
+                  ].join(' · '),
+                ),
+              ],
               sys.apps.map((a) => [
                 esc(a.name),
                 ...hw.devices.map((d) => {
-                  const ranges = a.permissions.filter((g) => g.device === d.name)
+                  const logical = Object.keys(hw.bindings ?? {}).filter((k) => hw.bindings![k] === d.name)
+                  const ranges = a.permissions.filter(
+                    (g) => g.device === d.name || logical.includes(g.device),
+                  )
                   const grant = ranges[0]
                   if (ranges.length > 1) return tag(ranges.length + ' ' + tr('段授权'))
                   return btn(
@@ -664,7 +673,7 @@ export function permissions() {
                         if (grant) a.permissions.splice(a.permissions.indexOf(grant), 1)
                         else
                           a.permissions.push({
-                            device: d.name,
+                            device: logical[0] ?? d.name,
                             first: d.name === 'FLASH' ? 0x08000000 : 0,
                             last: d.name === 'FLASH' ? 0x08000003 : 0,
                             exclusive: false,
@@ -687,7 +696,11 @@ export function permissions() {
                 ...a.permissions.map(
                   (g, i) =>
                     `<div class="inner-card">${row(
-                      tag(g.device),
+                      hw.bindings
+                        ? field(tr('逻辑设备'), g, 'device', {
+                            choices: [...hw.devices.map((d) => d.name), ...Object.keys(hw.bindings)],
+                          })
+                        : tag(g.device),
                       checks(g.rights, rights),
                       !g.exclusive
                         ? btn(

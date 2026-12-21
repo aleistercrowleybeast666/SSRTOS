@@ -56,6 +56,7 @@ impl Text {
             Ok(project) => {
                 value["partitions"] = json!(project.partitions().unwrap_or_default());
                 value["timing"] = crate::analysis::timing(&project);
+                value["rates"] = json!(project.rates().ok());
                 value["sdram"] = json!(project.hardware.sdram_plan().ok().flatten());
                 value["model"] = json!(project);
             }

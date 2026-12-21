@@ -88,6 +88,10 @@ export type Hardware = {
   package: string
   board: string
   cpu_hz: number
+  clock?: Json
+  platform?: string
+  bindings?: Record<string, string>
+  vendor?: Json
   flash_bytes: number
   ram_bytes: number
   ram_bank: 'Main' | 'DTCM'
@@ -124,6 +128,7 @@ export type Snapshot = {
   timing?: Json
   partitions?: Json[]
   sdram?: Json | null
+  rates?: Json | null
 }
 export type Packet = {
   id: number

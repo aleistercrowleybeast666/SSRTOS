@@ -11,6 +11,7 @@ export const pages = () =>
     ['permissions', 'lock', tr('资源权限'), 'Permissions'],
     ['timing', 'time', tr('时间调度'), 'Timing'],
     ['services', 'service', tr('系统服务'), 'Services'],
+    ['code', 'file', tr('代码'), 'Code'],
     ['build', 'build', tr('构建'), 'Build'],
     ['verify', 'shield', tr('验证结果'), 'Verification'],
     ['analysis', 'bar', tr('资源分析'), 'Analysis'],
@@ -34,6 +35,7 @@ export const state = {
   catalog: {} as Json,
   preview: undefined as Snapshot | undefined,
   dirty: false,
+  sourceDirty: false,
   version: 0,
   checking: false,
   error: '',
@@ -62,6 +64,11 @@ export const state = {
   logs: [] as string[],
   last: null as Json | null,
   ioc: null as Json | null,
+  iocKeep: false,
+  iocPrefer: '',
+  iocChoice: '',
+  bindingName: '',
+  bindingDevice: '',
   positions: new Map<string, { x: number; y: number }>(),
   zoom: 1,
   selectedLink: -1,
@@ -117,7 +124,7 @@ export function dirty(text = false) {
   state.isText = text
   if (!state.dirty) signal('dirty', { dirty: true })
   state.dirty = true
-  state.checking = true
+  state.checking = !state.sourceDirty
   state.notice = ''
   state.toast = ''
   state.error = ''
@@ -132,7 +139,7 @@ export function dirty(text = false) {
     state.verified =
       null
   state.status()
-  state.schedule()
+  if (!state.sourceDirty) state.schedule()
 }
 export function update(mutate: () => void) {
   mutate()

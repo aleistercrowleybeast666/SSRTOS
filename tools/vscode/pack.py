@@ -1,6 +1,7 @@
 """Build a deterministic local VSIX with only the public, compiled assets."""
 from pathlib import Path
 from html import escape
+import argparse
 import hashlib
 import json
 import sdk_docs
@@ -18,7 +19,7 @@ def api_docs():
     print(f"{len(api)} API signatures")
 
 
-def pack():
+def pack(output):
     p=json.loads((HERE/"package.json").read_text(encoding="utf-8"))
     version=p["version"]
     name=p["name"]
@@ -61,8 +62,8 @@ def pack():
     data={"[Content_Types].xml":mime.encode(),"extension.vsixmanifest":manifest.encode()}
     for filename in src:
         data["extension/"+filename]=(HERE/filename).read_bytes()
-    dest=SDK/"dist"/f"{name}-{version}.vsix"
-    dest.parent.mkdir(exist_ok=True)
+    dest=output/f"{name}-{version}.vsix"
+    dest.parent.mkdir(parents=True,exist_ok=True)
     with ZipFile(dest,"w") as archive:
         for filename,body in sorted(data.items()):
             entry=ZipInfo(filename,date_time=(2025,1,1,0,0,0))
@@ -82,4 +83,6 @@ if __name__=="__main__":
     for file in ["studio.css","studio.js","index.html"]:
         shutil.copyfile(SDK/"tools/studio/out/web"/file,OUT/"web"/file)
     api_docs()
-    pack()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=SDK/"dist")
+    pack(parser.parse_args().output)
