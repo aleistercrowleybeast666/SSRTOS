@@ -77,6 +77,7 @@ NEW = {
     "A55": "IOC 再导入与人工修改冲突处理",
     "A56": "明确选择的 HAL / LL 组件与保留资源",
     "A57": "实际文件编辑和构建诊断",
+    "A58": "H743 受控两扇区 littlefs 创建、复位后挂载和清理",
     "B46": "预算时钟与 CPU 异频、时钟不符拒绝和专用资源互斥",
     "B47": "混合实时性类别保留预算、静态资源、权限与故障边界",
     "B48": "服务设备独占、授权和跨应用请求边界",
@@ -86,6 +87,7 @@ NEW = {
     "C10": "相同负载的资源和时序差异",
     "C11": "系统调用、IRQ、阻塞和调度开销的测量条件与结果",
     "C12": "对已承诺的时限、预算或服务供应逐项核查条件和余量",
+    "C13": "同制品短时连续性和非停核进展，单独检查观察间隔与计数回退",
     "D09": "软件需求、架构、实现、用例和结果双向追踪",
     "D10": "缺陷状态、影响、根因、处置和复验记录",
     "D11": "已测范围、未覆盖路径及测试适用性",
@@ -242,7 +244,7 @@ PERIPHERALS = {
 }
 # Direct HAL, board-specific Standard demos and Standard-only storage must
 # never be presented as Protected features through an A-row selection.
-STANDARD_ONLY = {"A08", "A22a", "A22b", "A29", "A30", "A56"}
+STANDARD_ONLY = {"A08", "A22a", "A22b", "A29", "A30", "A56", "A58"}
 
 
 def assess(mode, extra, rows, results):

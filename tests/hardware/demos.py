@@ -11,7 +11,7 @@ EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 MULTI = "multiboard_demo"
 DISPLAY = "display_demo"
 STORAGE = "storage_demo"
-NOR = {STORAGE: 0, **nor_fixture.STAGES}
+NOR = {STORAGE: 0, **nor_fixture.CASES}
 MEDIA = media_fixture.CASES
 CASES = {MULTI, DISPLAY, *NOR, *MEDIA}
 
@@ -19,7 +19,7 @@ CASES = {MULTI, DISPLAY, *NOR, *MEDIA}
 def template(case, name):
     if case in MEDIA:
         return tomllib.loads(media_fixture.inputs(case[4:])[name + ".toml"].decode())
-    if case in nor_fixture.STAGES:
+    if case in nor_fixture.CASES:
         return tomllib.loads(nor_fixture.inputs(case)[name + ".toml"].decode("utf8"))
     return tomllib.loads((EXAMPLES / case / (name + ".toml")).read_text("utf8"))
 
@@ -102,6 +102,21 @@ def storage(rows, case):
                 and param & 0xff03 == 0x2001
                 and max(sr1, sr2, sr3) <= 255 and not sr1 & 3 and elapsed > 0,
                 "unexpected geometry, transfer count or status")
+        if case in nor_fixture.TRIALS:
+            expected = {
+                5: (1, 2, 26656, 13, 0),  # real library creates then reopens
+                6: (2, 2, 25152, 0, 0),   # independent read-only firmware
+                7: (2, 1, 24576, 0, 2),   # exact plan → blank
+                8: (1, 1, 24576, 0, 0),   # independent empty verification
+            }
+            require(offset == 0x6000 and (sr1, sr2, sr3) == (0, 2, 96) and param == 0xfff920e5
+                    and (before, after, size, programs, erases) == expected[stage],
+                    "unexpected littlefs region, transaction counts or status")
+            continue
+        if stage == 4:
+            require(offset == programs == erases == 0 and size == 65536 and before == after <= 255,
+                    "invalid read-only blank map")
+            continue
         if stage == 3:
             sectors = after or 2048
             expected = 0x7ff000 - (sectors - 1) * 4096
@@ -124,14 +139,19 @@ def storage(rows, case):
             raise ValueError("unknown storage action")
     a, b = rows
     require(a[8:-1] == b[8:-1] and b[3] > a[3] and b[4] > a[4], "storage check repeated or stalled")
+    if stage == 4:
+        return dict(delta=dict(rounds=b[3] - a[3], ticks=b[4] - a[4]), jedec=hex(jedec),
+                    blank_mask=before, bytes_read=size, programs=programs, erases=erases,
+                    status_bytes=[sr1, sr2, sr3])
     if stage == 3:
         return dict(delta=dict(rounds=b[3] - a[3], ticks=b[4] - a[4]), jedec=hex(jedec),
                     last_sector_used=before, searched_sectors=after or 2048,
                     blank_offset=offset if after else None, bytes_read=size,
                     programs=programs, erases=erases, status_bytes=[sr1, sr2, sr3])
-    states = {1: "blank", 2: "marker", 3: "other"}
+    states = {1: "blank", 2: "littlefs" if case in nor_fixture.TRIALS else "marker", 3: "other"}
     return dict(delta=dict(rounds=b[3] - a[3], ticks=b[4] - a[4]), jedec=hex(jedec), mode="1-1-1",
-                duration_ticks=elapsed, status_bytes=[sr1, sr2, sr3], offset=offset, region_bytes=4096,
+                duration_ticks=elapsed, status_bytes=[sr1, sr2, sr3], offset=offset,
+                region_bytes=8192 if case in nor_fixture.TRIALS else 4096,
                 bytes_read=size, before=states[before], after=states[after],
                 programs=programs, erases=erases, capacity_bytes=(density + 1) // 8)
 

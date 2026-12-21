@@ -14,6 +14,6 @@ ss verify D:\Projects\NorRead
 
 该板级访问器直接操作控制器，仅用于单一可信应用的 Standard 平坦地址空间。设备授权表中的 read 描述官方识别接口。这里没有 MPU 强制的外设独占，也没有给 Protected 开放裸寄存器访问。引脚冲突、供电、总线波形、掉电原子性和寿命需由集成方另行评估。
 
-[只读结果](../../tests/acceptance/validation/storage_demo.json)记录了 `EF4017`、8 MiB 和两次 `other`。另有[明确授权的独立台架实验](../../tests/hardware/README.md#h743-外置-nor)验证 16 字节标记在 MCU 复位后保留。它只操作预先确认为空的一个扇区，不包含文件系统或断电实验。
+[只读结果](../../tests/acceptance/validation/storage_demo.json)记录了 `EF4017`、8 MiB 和两次 `other`。另有[明确授权的独立台架实验](../../tests/hardware/README.md#h743-外置-nor)验证 16 字节标记在 MCU 复位后保留。该试验只操作一个空扇区。后续[独立的 littlefs 工况](../../tests/hardware/README.md#h743-两扇区-littlefs)覆盖两个经授权、预先确认为空的扇区。两项均未做断电实验。
 
 寄存器和命令依据 [ST RM0433 QUADSPI](https://www.st.com/resource/en/reference_manual/dm00314099-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=883) 和 [Winbond W25Q64JV 指令表](https://docs.rs-online.com/a5ba/0900766b81703f88.pdf#page=23)。固定了此次实物的参数表版本，其他等容量型号可能明确返回 `SS_UNSUPPORTED`。

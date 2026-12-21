@@ -68,6 +68,42 @@ def integration(kind, project):
               image["ram"]["loaded_or_reserved"], flush=True)
 
 
+def little_trials(library, work):
+    """Rebuild the plan from the real library and exercise each phase in RAM."""
+    from unittest.mock import patch
+    import os
+    import nor_fixture as nor
+    for case, stage in nor.TRIALS.items():
+        project = nor.create(work / case, case, library)
+        if stage in (5, 7):
+            token = "W25Q64JV@0x006000+8192:" + case + ":" + "4" * 64
+            with patch.dict(os.environ, SSRTOS_NOR_SCRATCH=token):
+                nor.confirm(case, "4"*64, True)
+                for name, image, dap in ((case, "4"*64, False), (case, "3"*64, True),
+                                         ("nor_clear" if stage == 5 else "nor_create", "4"*64, True)):
+                    try:
+                        nor.confirm(name, image, dap)
+                    except SystemExit:
+                        continue
+                    raise ValueError("accepted a different external NOR operation")
+        for opt in ("-O0", "-Os"):
+            flags = ["gcc", "-std=c11", opt, "-I", ROOT / "sdk/c/include", "-I", project,
+                     "-DNOR_STAGE=" + str(stage)]
+            objects = []
+            sources = ["profile_trial.c", "nor_littlefs.c"]
+            if stage in (5, 6):
+                sources.extend(["profile_ss_littlefs.c", "profile_lfs.c", "profile_lfs_util.c"])
+            for name in sources:
+                src = ROOT / "tests/host" / name if name == "nor_littlefs.c" else project / name
+                warnings = [] if name.startswith("profile_lfs") else ["-Werror", "-Wall", "-Wextra", "-Wpedantic"]
+                obj = project / (name + ".o")
+                subprocess.run([*flags, *warnings, "-c", src, "-o", obj], check=True, timeout=20)
+                objects.append(obj)
+            exe = project / "trial.exe"
+            subprocess.run(["gcc", *objects, "-o", exe], check=True, timeout=20)
+            subprocess.run([exe], check=True, timeout=10)
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("assertions required")
@@ -88,5 +124,7 @@ if __name__ == "__main__":
                 model = sources(name, folder, d)
                 for option in ("-O0", "-O2"):
                     native(name, model, d, option, Path(work))
+                if name == "littlefs":
+                    little_trials(folder, Path(work))
                 if args.integration:
                     integration(name, d)

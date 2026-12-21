@@ -1,0 +1,50 @@
+{
+  "incidents": [
+    {
+      "case": "f407ve-dma",
+      "disposition": "Same ELF re-read without reflashing. Original sampling attempt excluded.",
+      "elf": "7c892a55033f8038b3329c6d94c952be881021a089db3ea9a0a70b17ac2b55f1",
+      "flash_utc": "2026-12-21T19:56:45Z",
+      "id": "F4-DMA-OBS",
+      "operation": "SS721",
+      "operation_status": "FAIL",
+      "reason": "A halted observation was requested for a DMA workload that requires non-halting operation.",
+      "recheck": "PASS",
+      "recheck_utc": "2026-12-21T19:57:21Z",
+      "reported_pc": null,
+      "sample": "UNKNOWN",
+      "status": "CORRECTED"
+    },
+    {
+      "case": "h743zi-adc",
+      "disposition": "Same ELF re-read without reflashing. Original sampling attempt excluded.",
+      "elf": "865efb474002c3266e42c3716cf03708a55904851b6117b4fbf85bca97670e2c",
+      "flash_utc": "2026-12-21T19:58:08Z",
+      "id": "H7-ADC-OBS",
+      "operation": "SS721",
+      "operation_status": "FAIL",
+      "reason": "Second halt timed out after OpenOCD reported its Cortex-M7 erratum 3092511 handling. Physical cause unknown.",
+      "recheck": "PASS",
+      "recheck_utc": "2026-12-21T19:59:06Z",
+      "reported_pc": "0x08001906",
+      "sample": "UNKNOWN",
+      "status": "OPEN"
+    },
+    {
+      "case": "h743zi-adc_window",
+      "disposition": "Same ELF re-read without reflashing. Original sampling attempt excluded.",
+      "elf": "4d3be0ec844d4f38c89729776d77e54b91b00e6e6adf7924f77aad43e0962f7c",
+      "flash_utc": "2026-12-21T20:24:53Z",
+      "id": "H7-ADCWIN-OBS",
+      "operation": "SS721",
+      "operation_status": "FAIL",
+      "reason": "Second halt timed out after OpenOCD reported its Cortex-M7 erratum 3092511 handling. Physical cause unknown.",
+      "recheck": "PASS",
+      "recheck_utc": "2026-12-21T20:26:51Z",
+      "reported_pc": "0x080040be",
+      "sample": "UNKNOWN",
+      "status": "OPEN"
+    }
+  ],
+  "schema": 1
+}

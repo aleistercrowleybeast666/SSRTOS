@@ -226,3 +226,19 @@ python tests/acceptance/demos_live.py --case scratch
 ### F407 RAM 文件系统工况
 
 [生成说明](../../community/storage/README.md)列出本地上游输入要求。`ram_fatfs` 与 `ram_littlefs` 是 F407 无引脚、无外设、HSI、Standard 平坦地址空间的双应用测试。使用 `media_fixture.py` 复核适配器、示例、RAM 实现和库源码摘要。只有确认探针、板卡和前 128 KiB 内部 Flash 的覆盖授权且经过制品核验后才运行常规台架流程。`python tests/acceptance/demos_live.py --case media` 只重放记录。每次读取前重新挂载，写、读、满丢弃、二进制和合成故障计数均须推进。不检测 TF 卡或 SPI NOR 的持久性。
+
+### H743 两扇区 littlefs
+
+[实测记录](../acceptance/validation/nor-littlefs.json)对应上面的 H743、HSI、Standard 平坦映像。目标为固定的单所有者，缓存关闭。`storage_demo` 保持只读。台架镜像相互独立，普通工程不会引入写命令。上游输入与许可见[适配器说明](../../community/storage/README.md)。可在无探针环境先执行 `python tests/host/media_backends.py --littlefs <库目录>`，用真实库和 RAM 模型逐次注入错误。离线核对实板记录运行 `python tests/acceptance/board_delta.py --check --negative`。
+
+| 顺序 | 工程 | 本次实测 |
+| --- | --- | --- |
+| 1 | nor_map | 单线 03h 全读前八个扇区两遍，返回两次空白位图 0xF0。只公布空白位，不保存已有内容 |
+| 2 | nor_create | 授权区为 [0x6000,0x8000)。两次确认完整空白后格式化，两个已空扇区无需物理擦除。应用经 `ss_service_storage_littlefs` 写入并重新挂载，读回 8 字节。13 个 16 字节编程命令逐个比对地址、数据和回读 |
+| 3 | nor_mount | 重刷只读镜像，复位并从实际 NOR 挂载，独立读出 `/SS000000.BIN`，核对所有 8192 字节，零写零擦 |
+| 4 | nor_clear | 两遍逐字节比对本次文件系统布局和未用空白字节。只在完全匹配时各擦除 1 次，再核对空白 |
+| 5 | nor_empty | 更换只读镜像并复位，独立读回全部空白 |
+
+板上镜像均用 `tests/hardware/nor_fixture.py <工程名>` 生成。创建和挂载另传 `--littlefs <库目录>`，脚本校验固定源文件及许可证字节。构建后用 `ss verify` 核对，检查相同探针、板号、EF4017、SFDP、保护状态和实际扇区授权，前一步成功才可进入下一步。确认本次镜像后，只有写和清理两个操作要求单独的 `SSRTOS_NOR_SCRATCH`，形式为 `W25Q64JV@0x006000+8192:<工程名>:<完整小写ELF摘要>`。严禁将该区域视为其他板子的可用区。写入中断或数据不符时停止并保持现场。
+
+[写入表](stand/nor/lfs_plan.h)由 littlefs v2.11.2 在主机 RAM 上按相同配置生成，O0 与 Os 结果相同。主机测试重跑整个格式化、创建、读回和卸载，任一地址、内容或顺序不符即拒绝。测试只覆盖固定的两块介质、单个小文件和 MCU 复位。没有检验断电原子性、磨损均衡、满卷恢复、长时间运行或 Protected 存储隔离。板上文件系统没有用作日志后台。

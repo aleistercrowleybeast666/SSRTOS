@@ -119,8 +119,18 @@
         "tests/hardware/demos.py",
         "examples/multiboard_demo"
       ],
-      "input_id": "2c06149647bcad5f2f533af9d315927918738c426778bfb0addde8b19e9a1e03",
-      "sha256": "0da872ba75297a6e9a617983b05bd6f65eb7c9af374fa4a948dd27e6a491e1eb"
+      "input_id": "8bb55db1d17f26e0e1d38672dd34c24871a628f1fce50668168908a7376bc6f8",
+      "sha256": "0da872ba75297a6e9a617983b05bd6f65eb7c9af374fa4a948dd27e6a491e1eb",
+      "rechecks": [
+        {
+          "previous": "2c06149647bcad5f2f533af9d315927918738c426778bfb0addde8b19e9a1e03",
+          "change": "Additional NOR fixtures and separate short-series check. Original artifacts and samples unchanged.",
+          "check": [
+            "python tests/acceptance/board_delta.py --check --negative",
+            "python tests/acceptance/demos_live.py --case multiboard_demo"
+          ]
+        }
+      ]
     },
     {
       "id": "oled",
@@ -153,8 +163,18 @@
         "tests/hardware/demos.py",
         "examples/display_demo"
       ],
-      "input_id": "a4061730c084c64ddef5fb65c75393ba7eaa137aa5ce46408b506050582e91c2",
-      "sha256": "dbd32311e10e7980b5ef5d0153aefaa3ebf631b97c830b767f7dc7b43b833724"
+      "input_id": "ca3502c63e854130256212bb6f55762b183143799bed97d3df9b281f5d13e970",
+      "sha256": "dbd32311e10e7980b5ef5d0153aefaa3ebf631b97c830b767f7dc7b43b833724",
+      "rechecks": [
+        {
+          "previous": "a4061730c084c64ddef5fb65c75393ba7eaa137aa5ce46408b506050582e91c2",
+          "change": "Additional NOR fixtures and separate short-series check. Original artifacts and samples unchanged.",
+          "check": [
+            "python tests/acceptance/board_delta.py --check --negative",
+            "python tests/acceptance/demos_live.py --case display_demo"
+          ]
+        }
+      ]
     },
     {
       "id": "nor-read",
@@ -187,8 +207,18 @@
         "tests/hardware/demos.py",
         "examples/storage_demo"
       ],
-      "input_id": "e6cfc94d680a47a57cd96da8f28769d63113050742c10cc539275fa7df268ed9",
-      "sha256": "98a5f81eaf551f4f329f8ef8227e4281ee7efe0d5d6fbc1220339acf86fe19b6"
+      "input_id": "d99a41a71b9b2b00cf942fb461f66c1def069305bcb911f17a6033442ffa0410",
+      "sha256": "98a5f81eaf551f4f329f8ef8227e4281ee7efe0d5d6fbc1220339acf86fe19b6",
+      "rechecks": [
+        {
+          "previous": "e6cfc94d680a47a57cd96da8f28769d63113050742c10cc539275fa7df268ed9",
+          "change": "Additional NOR fixtures and separate short-series check. Original artifacts and samples unchanged.",
+          "check": [
+            "python tests/acceptance/board_delta.py --check --negative",
+            "python tests/acceptance/demos_live.py --case storage_demo"
+          ]
+        }
+      ]
     },
     {
       "id": "nor-scratch",
@@ -223,8 +253,18 @@
         "tests/hardware/stand/nor",
         "examples/storage_demo"
       ],
-      "input_id": "4a8ee5c0eb0e44f437ea9312a1b793a9978c41e74a9988ecd2ab65e85c057e85",
-      "sha256": "76f5811580aa46c6635647a2a8d8e1b00cf9b87f54f31a1944f94db46dcc4e8f"
+      "input_id": "87d8d6bb949703aaa305b6cbf516076e3e934689247f6f120f8de580a4429c43",
+      "sha256": "76f5811580aa46c6635647a2a8d8e1b00cf9b87f54f31a1944f94db46dcc4e8f",
+      "rechecks": [
+        {
+          "previous": "4a8ee5c0eb0e44f437ea9312a1b793a9978c41e74a9988ecd2ab65e85c057e85",
+          "change": "Additional NOR fixtures and separate short-series check. Original artifacts and samples unchanged.",
+          "check": [
+            "python tests/acceptance/board_delta.py --check --negative",
+            "python tests/acceptance/demos_live.py --case scratch"
+          ]
+        }
+      ]
     },
     {
       "id": "measure",
@@ -260,8 +300,18 @@
         "tests/hardware/stand",
         "examples/realtime"
       ],
-      "input_id": "f49fb8559220f0921a5945572feaf28c912bc8753176bfe3bf96cdedcf2e1a72",
-      "sha256": "64192b3503143e23267462a24b8dfd89c0e7f225be55665640a5c4dbc39104fe"
+      "input_id": "c6fd6bf3c6c3ee4422ed8bfd18f4600fd3840ab4d355bf5677dff190b9afa7fe",
+      "sha256": "64192b3503143e23267462a24b8dfd89c0e7f225be55665640a5c4dbc39104fe",
+      "rechecks": [
+        {
+          "previous": "f49fb8559220f0921a5945572feaf28c912bc8753176bfe3bf96cdedcf2e1a72",
+          "change": "Additional NOR fixtures and separate short-series check. Original artifacts and samples unchanged.",
+          "check": [
+            "python tests/acceptance/board_delta.py --check --negative",
+            "python tests/acceptance/measured.py --check --negative"
+          ]
+        }
+      ]
     },
     {
       "id": "time-claim",
@@ -327,8 +377,287 @@
         "tests/hardware/swd.py",
         "tests/hardware/stand"
       ],
-      "input_id": "8eed1bb895d6bc7b1cc2957214959a70655f7354f7c435ee58a7c0367e67831c",
-      "sha256": "7cea008125417f0ef0224195b113a99b17893f595de30e985be37a65d0f92c88"
+      "input_id": "ee45021a8b9cd327f08ebbfdaf81200745a43d69514c064f2191ba02734ef233",
+      "sha256": "7cea008125417f0ef0224195b113a99b17893f595de30e985be37a65d0f92c88",
+      "rechecks": [
+        {
+          "previous": "8eed1bb895d6bc7b1cc2957214959a70655f7354f7c435ee58a7c0367e67831c",
+          "change": "Additional NOR fixtures and separate short-series check. Original artifacts and samples unchanged.",
+          "check": [
+            "python tests/acceptance/board_delta.py --check --negative",
+            "python tests/acceptance/protection_runs.py --check --negative"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nor-littlefs",
+      "status": "PASS",
+      "scope": "H743 Standard，限定空白区 0x6000–0x7FFF。13 次编程后实际换只读固件，重挂载读回 8 字节。逐字节确认后两次扇区擦除，末次独立读回为空。",
+      "claims": [
+        "A58"
+      ],
+      "record": "tests/acceptance/validation/nor-littlefs.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "tests/hardware/nor_fixture.py",
+        "tests/hardware/stand/nor",
+        "tests/hardware/demos.py",
+        "tests/host/media_backends.py",
+        "tests/host/nor_littlefs.c",
+        "community/storage",
+        "tests/acceptance/board_delta.py",
+        "tests/acceptance/validation/reference-builds.json",
+        "tests/acceptance/validation/board-changes.json"
+      ],
+      "input_id": "4fcbb7d9f730868e272355e858b1dbc4ecd9aa1ef9bd22c09cba85403600aaef",
+      "sha256": "8b4a16b67c4fb51ffb296ad7443f81e6656ba7046ab0953d9b2ab5a0f8051993"
+    },
+    {
+      "id": "ram-files",
+      "status": "PASS",
+      "scope": "FatFs 块设备和 littlefs NOR 均使用 RAM 介质。QEMU 和 F407 跑相同请求，覆盖错误、超时、队列满和日志背压。真实 TF 卡无记录。",
+      "claims": [
+        "A53",
+        "A54"
+      ],
+      "record": "tests/acceptance/validation/media.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "community/storage",
+        "examples/multiboard_demo",
+        "tests/host/media_backends.py",
+        "tests/hardware/stand",
+        "tests/acceptance/demos_live.py",
+        "tests/acceptance/board_delta.py",
+        "tests/acceptance/validation/reference-builds.json",
+        "tests/acceptance/validation/board-changes.json"
+      ],
+      "input_id": "93e726be9733be8dbd9f696a934140439d3223d4884a53c358fd9a41f7a36cd3",
+      "sha256": "fe128c8299cba471567afd67f8979b482d7314049356f941c1e4f6d58b23629a"
+    },
+    {
+      "id": "protected-elf",
+      "status": "PASS",
+      "scope": "51 份 Protected 最终镜像。检查 O0、LTO 关闭、Lean 命令、静态向量、预算 IRQ、特权指令位置、选定汇编路径、ABI 和应用摘要。315 次反例检查。",
+      "claims": [
+        "B04",
+        "B09",
+        "B15",
+        "B35",
+        "D12"
+      ],
+      "record": "tests/acceptance/validation/objects-current.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "tests/acceptance/protected_elf.py",
+        "tests/assurance/binary.py",
+        "tests/assurance/common.py",
+        "tests/acceptance/board_delta.py",
+        "tests/acceptance/validation/reference-builds.json",
+        "tests/acceptance/validation/board-changes.json"
+      ],
+      "input_id": "18f5d9253074c26c7701e28fd054da7bbda9665684b7b950ba5c0dcda8e9d1c8",
+      "sha256": "d6cbbbc2ba442ef795ef4faf7847139897a80aec7be930e28c2a681b31ce3b3f"
+    },
+    {
+      "id": "shell-apps",
+      "status": "PASS",
+      "scope": "实际链接的 C Shell、Rust 控制台和多应用组合。QEMU 逐项核对 51、54 和 40 个请求。另核查记录端口布局及拒绝被更改的制品。",
+      "claims": [
+        "A14",
+        "A15",
+        "A31",
+        "A32",
+        "A33",
+        "A34",
+        "A42",
+        "B06",
+        "B35"
+      ],
+      "record": "tests/acceptance/validation/applications-current.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "examples/shell",
+        "examples/rust_console",
+        "examples/comprehensive",
+        "examples/protected_records",
+        "tests/simulation",
+        "tests/host/image_check.py",
+        "tests/host/record_ports.py",
+        "tests/acceptance/application_suite.py"
+      ],
+      "input_id": "4774fbc377dc8238d6c40c542fdd7a140aa924894513824ea40aa9f21d7ec377",
+      "sha256": "33eb6f23b54ee3a093e7de7482b854213877e9d06946e9ebd9461d178f0aa7f3"
+    },
+    {
+      "id": "review",
+      "status": "PASS",
+      "scope": "核心、平台和 SDK 复杂度以及 unsafe 和汇编复核清单。保留超限点用于变更评审，不按单一阈值判退。",
+      "claims": [
+        "D05",
+        "D06"
+      ],
+      "record": "tests/acceptance/validation/review-current.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "tests/acceptance/source_inventory.py",
+        "community"
+      ],
+      "input_id": "f527f91ca0ff9443ea1f982efa2a516c20be97ff8d7c244d8273855e0ef73f22",
+      "sha256": "a556121b68a86c2b447199ffe678d5db4cf314e1c835c3976c335ce069daffaf"
+    },
+    {
+      "id": "coverage",
+      "status": "PASS",
+      "scope": "主机 9 个 C 插桩配置的范围、未覆盖行和 MC/DC 缺口，内核 Rust 检查条件方向。",
+      "claims": [
+        "D11"
+      ],
+      "record": "tests/acceptance/validation/coverage-current.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "tests/acceptance/source_inventory.py",
+        "tests/acceptance/validation/coverage_kernel.json",
+        "tests/host/service_io.c"
+      ],
+      "input_id": "89daca174fae40a9ba07b0b3471ed2b79df1e5e0c6b5626b69b8981fc44acd8f",
+      "sha256": "2ce43680b1afb5da57867d5ace17571b6754b496ffc8324aa53d9111e1c03ac4"
+    },
+    {
+      "id": "independent",
+      "status": "UNKNOWN",
+      "scope": "Rust 条件方向、抽样审核和部分 C 主机覆盖没有给出全系统 MC/DC、独立签审或工具资格。",
+      "claims": [
+        "D08"
+      ],
+      "record": "tests/acceptance/validation/review-current.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "tests/acceptance/source_inventory.py",
+        "community"
+      ],
+      "input_id": "f527f91ca0ff9443ea1f982efa2a516c20be97ff8d7c244d8273855e0ef73f22",
+      "sha256": "a556121b68a86c2b447199ffe678d5db4cf314e1c835c3976c335ce069daffaf"
     }
   ],
   "superseded": [

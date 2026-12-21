@@ -41,6 +41,29 @@ python tests/acceptance/demos_live.py --case scratch
 
 `measured.py --write` 从保存的样本重新生成页面。仅有上版本地便携包及两组对应 BIN 的台架能另加 `--compare-binaries`，核查传入的每个制品摘要与变化位置。`--collect` 读取 target 中既有日志，不能覆盖已有记录。不要把 QEMU 主机运行时间计入目标时序。见[AN500 主机超时复验](validation/simulation-incidents.json)。
 
+## 当前制品和应用核对
+
+[三板明细](../../docs/acceptance/BOARD_CHANGES.md)记录 137 个配置。下列命令仅核对已归档数据及关联输入。使用当前工程的 Python 3.11 或更高版本，从源树根目录运行。历史数据的核对方法见后文。
+
+```powershell
+python tests/acceptance/board_delta.py --check --negative
+python tests/acceptance/protection_runs.py --check --negative
+python tests/acceptance/demos_live.py --case media
+python tests/acceptance/host_evidence.py --current
+python tests/acceptance/application_suite.py --current --check
+python tests/acceptance/protected_elf.py --current --check
+python tests/acceptance/source_inventory.py
+```
+
+有保留原工程的台架可加做以下两步。第一步调用真实制品核对，检查指定工程的构建与记录是否相同。第二步使用原始 51 个 Protected 目录和匹配的 GNU Arm 工具重读 ELF、BIN 与命令，逐条检查选定汇编路径、向量、特权指令位置和应用链接，复验 315 个反例。两步均不操作探针，均不能证明全指令语义或执行时间。只带记录的 SDK 不含这批临时目录。
+
+```powershell
+python tests/acceptance/board_delta.py --check --project f407ve-quota target/reconcile/hsi/f407ve-quota
+python tests/acceptance/protected_elf.py --current --original target/reconcile
+```
+
+用 [应用复验脚本](application_suite.py) 的 `--output <新文件>` 可本机重新链接四个工程，并执行 QEMU 请求、镜像与记录布局检查。外设演示与小范围擦写有单独的[硬件操作说明](../hardware/README.md)。不要以复核记录为理由执行擦写。
+
 ## 历史 R1 复核
 
 在仓库根目录运行。以下命令不使用探针，不修改板卡。离线重放证明归档内部一致，无法替代在指定硬件上的新实验。
@@ -63,7 +86,7 @@ python tests/acceptance/demos_live.py --case scratch
 - 公开记录删除了探针号和主机路径。目标板正常镜像校验还会使用实际 ELF、段内容、应用符号和完整构建清单。重新链接或变更系统后须运行相应的构建、制品核对及受影响的硬件用例。
 - 本目录的离线复核和历史重放均不改变正式构建。原 A26 检查器主动拒绝与 5029f77 输入不一致的 SDK，在当前源码上直接运行旧检查器会得到版本不匹配。不要为新源码改写历史索引。
 
-## 当前镜像和换目录重建
+## 历史 R1 镜像和换目录重建
 
 [构建基线](validation/firmware.json)覆盖三块 P0 各 15 个 Protected 工况及 59 个 Standard 工况。未执行长时试验。`board-case` 标识配置，完整 ELF 摘要与配置、模式、工具链、用量、缓存及计费声明用于核查同一工况的适用性。同一 ELF 与配置的有效失败优先于通过。来源摘要也一致的记录标为同输入，只有制品一致的旧运行单列。报告不把旧运行计为新烧录。
 

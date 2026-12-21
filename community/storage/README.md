@@ -27,4 +27,6 @@ python tests/acceptance/demos_live.py --case media
 
 [主机测试](../../tests/host/media/native.c)覆盖 1024 字节分块读写、跨扇区、重新挂载、只读、空洞、越界、同步失败和另一链接的拒绝。板上测试用两个真实线程和 8 字节文件，在每次读取前重新挂载。每轮同时检查普通日志满丢弃、二进制和合成故障通道。两个参考介质都是 64 KiB 的 RAM，分别模拟 128 个 512 字节扇区、16 个 4096 字节 NOR 擦除块。
 
-实板范围是 STM32F407VET6、HSI、Standard、无 MPU 的可信程序。外部驱动、上游代码、时间预算、复位后持久化和掉电安全须由采用方重新验证。此处未授予任何 Protected 特权。单个请求的字节数有界，文件系统的扫描、擦除、垃圾回收及底层介质忙等待仍需平台单独计时和限时。实测证据见 [media.json](../../tests/acceptance/validation/media.json)。
+RAM 工况实板范围是 STM32F407VET6、HSI、Standard、无 MPU 的可信程序。外部驱动、上游代码、时间预算、复位后持久化和掉电安全须由采用方重新验证。此处未授予任何 Protected 特权。单个请求的字节数有界，文件系统的扫描、擦除、垃圾回收及底层介质忙等待仍需平台单独计时和限时。实测证据见 [media.json](../../tests/acceptance/validation/media.json)。
+
+[H743 实体 NOR 试验](../../tests/hardware/README.md#h743-两扇区-littlefs)额外验证了 littlefs 与同一所有者回调在两块真实介质上的交互。只在隔离的台架镜像中使用固定文件和地址。普通模板不包含自动格式化或擦除功能。

@@ -100,12 +100,19 @@ def verify(record, templates):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--output", type=Path)
+    ap.add_argument("--current", action="store_true", help="check against current template builds")
     ap.add_argument("--check", action="store_true", help="compare saved metadata to the STM32 example table")
     args = ap.parse_args()
     if not __debug__ or (args.output and (args.output.exists() or args.check)):
         ap.error("enable assertions and choose a new output file")
+    if args.current and not args.check:
+        ap.error("--current requires --check")
     if args.check:
-        verify(replay.read(DEFAULT.parent / "applications.json"), replay.read(DEFAULT.parent / "STM32.json"))
+        if args.current:
+            verify(replay.read(DEFAULT.parent / "applications-current.json"),
+                   replay.read(DEFAULT.parent / "engineering-host.json")["STM32"])
+        else:
+            verify(replay.read(DEFAULT.parent / "applications.json"), replay.read(DEFAULT.parent / "STM32.json"))
         print("PASS application records, no new QEMU run")
     else:
         run(args.output)

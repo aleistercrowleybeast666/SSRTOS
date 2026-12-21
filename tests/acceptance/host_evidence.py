@@ -1,4 +1,4 @@
-"""Assemble or check R1 host reports, including unsuccessful earlier attempts."""
+"""Assemble or check host reports, including unsuccessful earlier attempts."""
 import argparse
 from collections import Counter
 from hashlib import sha256
@@ -27,6 +27,55 @@ STARTER_PATTERN = r"PASS ([a-z_0-9]+) (STM32[A-Z0-9]+) (\d+) (\d+) ([a-f0-9]{64}
 STARTER_END = "PASS 25 starter configurations, defaults, unsupported migrations and existing files"
 
 
+# The historical command set stays immutable. New tests use the same runner
+# and validation rules but have their own coverage list and artifact.
+CURRENT = DEFAULT / "engineering-host.json"
+EXAMPLE_RUN = "tests/host/all_examples.py --stm32 --temporary --output target/reconcile/checks/new-templates/STM32.json"
+ADDITIONAL = {
+    "development": [
+        "tests/host/source_editor.py",
+        "tests/host/clock_tree.py --elf",
+        "tests/host/vendor.py",
+        "tests/host/build_routes.py",
+        "tests/host/ioc_roundtrip.py",
+        "tests/host/demo_io.py",
+        "tests/host/service_io.py --integration",
+        "tests/host/kit.py",
+    ],
+    "records": [
+        "scripts/check-review.py --records-only --assurance",
+        "tests/acceptance/replay.py --json",
+        "tests/acceptance/history.py --previous",
+        "tests/acceptance/physical.py",
+        "tests/acceptance/demos_live.py",
+        "tests/acceptance/measured.py --check",
+        "tests/acceptance/protection_runs.py --check --negative",
+    ],
+    "archive-extensions": [
+        "tests/acceptance/physical.py --file tests/acceptance/validation/clock-m7.json",
+        "tests/acceptance/demos_live.py --case display_demo",
+        "tests/acceptance/demos_live.py --case storage_demo",
+        "tests/acceptance/demos_live.py --case scratch",
+        "tests/acceptance/demos_live.py --case media",
+        "tests/acceptance/coverage_c.py --check",
+    ],
+    "gui": [
+        "node tests/host/studio.cjs --code",
+        "node tests/host/studio.cjs --cortex-m",
+        "node tests/host/studio.cjs --ports --devices",
+        "node tests/host/studio.cjs --impact",
+        "node tests/host/studio.cjs --budget-trace",
+        "node tests/host/studio.cjs --port-check",
+    ],
+    "new-templates": [EXAMPLE_RUN, STARTERS],
+}
+REQUIRED = {c: g for c, g in COMMANDS.items() if g not in ("templates", "records")}
+REQUIRED.update({c: "current" for commands in ADDITIONAL.values() for c in commands})
+CURRENT_MCUS = (*MCUS, "STM32F407VGT6", "STM32F407ZET6", "STM32G474RET6")
+CURRENT_GENERICS = (*GENERIC, "multiboard_demo")
+CURRENT_END = STARTER_END.replace("25 starter", "31 starter")
+
+
 def sha_file(path):
     return sha256(path.read_bytes()).hexdigest()
 
@@ -37,7 +86,7 @@ def stdout_match(item, lines):
                 for end in ("\r\n", "\n")), "stdout mismatch " + item["command"])
 
 
-def check_checks(sessions):
+def check_checks(sessions, *, commands=COMMANDS):
     """Use last attempt by start time. Never select the last *successful* one."""
     latest = {}
     seen = set()
@@ -52,7 +101,7 @@ def check_checks(sessions):
             if row["group"] in RUNTIME:
                 require(batch["extension"] == sha_file(EXTRA), "additional runtime checks changed")
             start, end = replay.utc(row["started"]), replay.utc(row["ended"])
-            require(row["group"] == COMMANDS[command] and start <= end
+            require(row["group"] == commands.get(command) and command in commands and start <= end
                     and (command, start) not in seen, "ambiguous attempt " + command)
             seen.add((command, start))
             require(row["status"] in {"PASS", "FAIL", "UNKNOWN"}, "unknown status tag")
@@ -62,7 +111,7 @@ def check_checks(sessions):
                         "inconsistent process result " + command)
             if command not in latest or start > replay.utc(latest[command]["started"]):
                 latest[command] = row
-    require(COMMANDS.keys() == latest.keys(), "missing commands " + str(sorted(COMMANDS.keys() - latest.keys())))
+    require(commands.keys() == latest.keys(), "missing commands " + str(sorted(commands.keys() - latest.keys())))
     for name, row in latest.items():
         script = name.split()[0]
         if script.endswith(".py"):
@@ -73,18 +122,19 @@ def check_checks(sessions):
     return latest
 
 
-def check_starters(rows, item):
-    expected = {(t, m) for t in GENERIC for m in MCUS[:4 if t == "minimal" else 3]}
+def check_starters(rows, item, current=False):
+    generic, mcus = (CURRENT_GENERICS, CURRENT_MCUS) if current else (GENERIC, MCUS)
+    expected = {(t, m) for t in generic for m in mcus[:len(mcus) if t == "minimal" else 3]}
     require(len(rows) == len(expected) and {(r["template"], r["mcu"]) for r in rows} == expected,
             "missing starter target")
     lines = []
     for row in rows:
         require(replay.digest(row["elf"]) and min(row["flash"], row["ram"]) > 0, "bad starter")
         lines.append("PASS {template} {mcu} {flash} {ram} {elf}".format(**row))
-    stdout_match(item, lines + [STARTER_END])
+    stdout_match(item, lines + [CURRENT_END if current else STARTER_END])
 
 
-def check_templates(images, item):
+def check_templates(images, item, current=False):
     builds, sims = {}, {}
     for row in images:
         name = row["example"]
@@ -99,7 +149,11 @@ def check_templates(images, item):
         group = builds if row["output"] == "build" else sims
         require(name not in group, "duplicate template " + name)
         group[name] = row
-    require(len(builds) == 39 and set(sims) == set(builds) - PHYSICAL and len(sims) == 35, "template set")
+    hardware_only = PHYSICAL | {"storage_demo"} if current else PHYSICAL
+    require(len(builds) == (42 if current else 39) and set(sims) == set(builds) - hardware_only
+            and len(sims) == (37 if current else 35), "template set")
+    if current:
+        require({"multiboard_demo", "display_demo", "storage_demo"} <= set(builds), "missing demonstration")
     lines = []
     for name in sorted(builds):
         for group in (builds, sims):
@@ -152,15 +206,16 @@ def check_details(latest, details):
                     else result["identical"] is True), "missing model agreement " + key)
 
 
-def check_pack(pack):
+def check_pack(pack, current=False):
     manifest = pack["host"]
     require(manifest["schema"] == "ssrtos-host-v1", "wrong host report")
-    latest = check_checks(manifest["sessions"])
+    latest = check_checks(manifest["sessions"], commands=REQUIRED if current else COMMANDS)
+    examples = EXAMPLE_RUN if current else EXAMPLES
     check_details(latest, {k: v for k, v in pack.items() if k not in ("host", "STM32", "starters")})
-    require(all(latest[c]["status"] == "PASS" for c in (EXAMPLES, STARTERS)),
+    require(all(latest[c]["status"] == "PASS" for c in (examples, STARTERS)),
             "a passing template batch is required to attest the template tables")
-    check_starters(pack["starters"], latest[STARTERS])
-    check_templates(pack["STM32"], latest[EXAMPLES])
+    check_starters(pack["starters"], latest[STARTERS], current)
+    check_templates(pack["STM32"], latest[examples], current)
     require(manifest["examples"] == template_inputs(pack["STM32"]), "template inputs changed")
     require(manifest["artifacts"] == {k: baseline.identity(v) for k, v in pack.items() if k != "host"},
             "invalid attachments")
@@ -176,9 +231,9 @@ def read_pack(directory=DEFAULT):
     return result
 
 
-def collect(directories, examples, log):
+def collect(directories, examples, log, current=False):
     sessions = [replay.read(d / "checks.json") for d in directories]
-    latest = check_checks(sessions)
+    latest = check_checks(sessions, commands=REQUIRED if current else COMMANDS)
     raw = log.read_text(encoding="utf-8-sig").splitlines()
     starters = []
     for line in raw:
@@ -186,7 +241,7 @@ def collect(directories, examples, log):
         if match:
             name, mcu, flash, ram, elf = match.groups()
             starters.append(dict(template=name, mcu=mcu, flash=int(flash), ram=int(ram), elf=elf))
-    require(raw.count(STARTER_END) == 1, "incomplete or concatenated starter output")
+    require(raw.count(CURRENT_END if current else STARTER_END) == 1, "incomplete or concatenated starter output")
     bundle = {"STM32": replay.read(examples), "starters": starters}
     for d, batch in zip(directories, sessions, strict=True):
         if "retry" in batch:
@@ -201,18 +256,78 @@ def collect(directories, examples, log):
     return bundle
 
 
+def run_group(name, folder):
+    """Use the existing runner with an isolated log directory and no access to probes."""
+    runner = runpy.run_path(str(RUNNER))
+    folder.mkdir(parents=True, exist_ok=False)
+    data = dict(schema=1, runner=sha_file(RUNNER), git=runner["revision"](), board_execution=False, checks=[])
+    for cmd in ADDITIONAL[name]:
+        row = runner["run"](cmd, folder)
+        data["checks"].append(dict(group="current", **row))
+        (folder / "checks.json").write_text(json.dumps(data, sort_keys=True, indent=2) + "\n",
+                                            "utf8", newline="\n")
+    if not all(row["status"] == "PASS" for row in data["checks"]):
+        raise SystemExit("incomplete host group")
+
+
+def check_relocation(sdk, latest):
+    a = replay.read(DEFAULT / "relocation-current.json")
+    require(a["schema"] == 1 and len(a["pairs"]) == 2 and
+            a["negative"] == latest["tests/host/build_routes.py"], "missing relocation controls")
+    for item, (mode, mcu) in zip(a["pairs"], [("Standard", "STM32G474RCT6"), ("Protected", "STM32F407VET6")]):
+        pair = item["pair"]
+        require(item["sdk"] == baseline.identity(sdk) and pair["mode"] == mode and item["mcu"] == mcu
+                and item["unexpected_header"] == "rejected" and pair["classification"] == "roots_changed"
+                and pair["inputs"] == baseline.identity({"sdk": sdk, "project": item["project"]})
+                and pair["hardware"] == "N/A" and pair["rows"] > 0
+                and all(replay.digest(pair[k]) for k in ("config", "flags", "elf", "toolchain")),
+                "incorrect relocation result")
+        if mode == "Protected":
+            data = replay.read(DEFAULT / "reference-builds.json")
+            ref = data["runs"]["f407ve-quota"]
+            require(pair["config"] == ref["config"] and pair["elf"] == ref["elf"] and
+                    pair["flags"] == data["extra"]["f407ve-quota"]["route"]["canonical"] and
+                    pair["toolchain"] == ref["source"]["toolchain"], "quota fixture differs")
+
+
+def current_report(opts):
+    pack = (collect(opts.collect, opts.examples, opts.starter_log, current=True) if opts.collect
+            else replay.read(CURRENT))
+    latest = check_pack(pack, current=True)
+    sdk = replay.read(DEFAULT / "reference-builds.json")["sdk"]
+    baseline.file_map(ROOT, sdk, "sdk")
+    check_relocation(sdk, latest)
+    if opts.collect:
+        with CURRENT.open("x", encoding="utf8", newline="\n") as f:
+            json.dump(pack, f, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            f.write("\n")
+    return pack, latest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--directory", type=Path, default=DEFAULT)
+    parser.add_argument("--current", action="store_true", help="use the current evidence set, including the new templates")
+    parser.add_argument("--run", choices=sorted(ADDITIONAL), help="execute one group in a clean results directory")
+    parser.add_argument("--directory", type=Path)
     parser.add_argument("--collect", type=Path, nargs="+", help="one or more output directories from check-cortex-m")
     parser.add_argument("--examples", type=Path, default=ROOT / "target/acceptance/STM32.json")
     parser.add_argument("--starter-log", type=Path)
     opts = parser.parse_args()
     if not __debug__ or bool(opts.collect) != bool(opts.starter_log):
         parser.error("enable assertions and supply --collect and --starter-log together")
-    pack = collect(opts.collect, opts.examples, opts.starter_log) if opts.collect else read_pack(opts.directory)
-    latest = check_pack(pack)
-    if opts.collect:
+    if opts.run:
+        if opts.collect or opts.current or not opts.directory:
+            parser.error("--run needs its own --directory and cannot also collect or verify")
+        return run_group(opts.run, opts.directory)
+    if opts.current:
+        if opts.directory:
+            parser.error("--current uses its own single file")
+        pack, latest = current_report(opts)
+    else:
+        opts.directory = opts.directory or DEFAULT
+        pack = collect(opts.collect, opts.examples, opts.starter_log) if opts.collect else read_pack(opts.directory)
+        latest = check_pack(pack)
+    if opts.collect and not opts.current:
         opts.directory.mkdir(exist_ok=True, parents=True)
         paths = {k: opts.directory / (k + ".json") for k in pack}
         require(not any(p.exists() for p in paths.values()), "use a new or unpopulated output directory")

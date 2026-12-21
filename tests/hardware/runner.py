@@ -166,7 +166,7 @@ def main():
         latency.validate(hw, system)
     if system["name"] in demos.CASES and args.action in ("flash", "observe"):
         demos.validate(hw, system)
-        if system["name"] in demos.nor_fixture.STAGES:
+        if system["name"] in demos.nor_fixture.CASES:
             demos.nor_fixture.check(path, system["name"])
         if system["name"] in demos.MEDIA:
             demos.media_fixture.check(path, system["name"])

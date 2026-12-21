@@ -47,7 +47,16 @@ def validate(board, entries, discontinuities=None, *, campaign="soak"):
     remaining = dict(discontinuities or {})
     model, mhz = BOARDS[board]
     n = 3 if board == "h743zi" else 4
-    require(campaign in ("soak", "endurance") and (campaign == "soak" or not discontinuities),
+    if campaign == "short":
+        # D19a is an earlier independent reference for this workload. Keep
+        # the original four-tick F407 criterion for soak/endurance archives.
+        old = json.loads((ROOT / "tests/acceptance/checkpoints/D19a.json").read_bytes())
+        origin = old["runs"][board + "-core"]["observation"]
+        n = {"f407ve": 3, "g474rc": 4, "h743zi": 3}[board]
+        require(origin["model"] == model and origin["test"] == "bench_core" and origin["result"] == "PASS"
+                and len(origin["snapshots"]) == 2 and all(s["ticks"] == n * s["rounds"] + 2
+                for s in origin["snapshots"]), "changed D19a reference")
+    require(campaign in ("soak", "endurance", "short") and (campaign == "soak" or not discontinuities),
             "invalid series or exception")
     require(len(entries) >= 2 and entries[0][0] == f"{board}-{campaign}.json", "missing initial observation")
     require(all(re.fullmatch(f"{board}-{campaign}-[a-z][a-z0-9_-]{{0,30}}[.]json", name)

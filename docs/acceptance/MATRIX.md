@@ -7,10 +7,10 @@
 
 | 范围 | PASS | FAIL | UNKNOWN | N/A | 用途 |
 | --- | ---: | ---: | ---: | ---: | --- |
-| [A OS 功能](#a) | 9 | 0 | 44 | 3 | 常规功能发布按声明的平台、模式和可选能力逐项验收。外部链路要有实际对端。 |
-| [B OS 自身保护](#b) | 2 | 0 | 39 | 2 | Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力缺失必须明确拒绝。 |
-| [C 性能、时序与稳定性](#c) | 3 | 0 | 6 | 0 | 只有在工程声明相关指标时才按其约定验收。采样、估计、条件上界和严格上界分开。 |
-| [D 工程质量、复用及可复现性](#d) | 1 | 0 | 11 | 0 | 按声明检查质量、工程评估和复用资料。Protected 现有配置证明与静态、增量和制品检查由 B 强制执行。 |
+| [A OS 功能](#a) | 16 | 0 | 38 | 3 | 常规功能发布按声明的平台、模式和可选能力逐项验收。外部链路要有实际对端。 |
+| [B OS 自身保护](#b) | 7 | 0 | 34 | 2 | Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力缺失必须明确拒绝。 |
+| [C 性能、时序与稳定性](#c) | 3 | 0 | 7 | 0 | 只有在工程声明相关指标时才按其约定验收。采样、估计、条件上界和严格上界分开。 |
+| [D 工程质量、复用及可复现性](#d) | 5 | 0 | 7 | 0 | 按声明检查质量、工程评估和复用资料。Protected 现有配置证明与静态、增量和制品检查由 B 强制执行。 |
 | [E 部署与整机](#e) | 0 | 0 | 0 | 5 | 产品团队负责设备、环境、应用、整机和认证。这里不对具体产品判为通过。 |
 
 常规版本满足所声明的 A 项，Protected 还必须满足相应的 B 项。对所选范围，任何 FAIL 均失败，必要项 UNKNOWN 不能通过。N/A 不计为通过，不按总分放行。
@@ -25,7 +25,7 @@ F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替�
 
 - 公共参考功能 A01 A02 A03 A04 A05 A06 A07 A09 A10 A11 A12 A13 A14 A15 A16 A18 A33 A34 A37 A42 A43 A50 A51
 - Protected 追加 B01 B02 B03 B04 B05 B06 B08 B09 B15 B16 B17 B18 B19 B20 B22 B23 B27 B28 B29 B30 B31 B32 B34 B35 B37 B38 B39 B46 B47
-- 仅在 Standard 有对应参考记录或接口 A08 A22a A22b A29 A30 A56
+- 仅在 Standard 有对应参考记录或接口 A08 A22a A22b A29 A30 A56 A58
 - Protected 勾选设备或服务时追加 A20 → B13f，A21 → B12 B13b B21，A22c → B12 B13b B21，A23 → B13c，A24 → B10 B11 B13a，A25 → B13d B21，A26 → B13e，A27 → B13g，A28 → B13c B13g，A53 → B48，A54 → B48
 
 ## 当前适用证据
@@ -39,6 +39,13 @@ F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替�
 - <a id="run-measure"></a>[measure](../../tests/acceptance/validation/cycles.json) · PASS · 三板 HSI，同负载的固件、资源、周期、IRQ、系统调用、分区及服务开销。调度结论仅在明示假设下成立。
 - <a id="run-time-claim"></a>[time-claim](../../tests/acceptance/validation/cycles.json) · UNKNOWN · 示例 4 ms 目标只能在输入假设下推导。最低频率、开销和干扰上界在具体板卡上未充分确认。
 - <a id="run-adc-open"></a>[adc-open](../../tests/acceptance/validation/adc-incidents.json) · UNKNOWN · F407 停核快照有进展，不停核读取仍有拒收记录。历史 ADC 观察异常保持开放。
+- <a id="run-nor-littlefs"></a>[nor-littlefs](../../tests/acceptance/validation/nor-littlefs.json) · PASS · H743 Standard，限定空白区 0x6000–0x7FFF。13 次编程后实际换只读固件，重挂载读回 8 字节。逐字节确认后两次扇区擦除，末次独立读回为空。
+- <a id="run-ram-files"></a>[ram-files](../../tests/acceptance/validation/media.json) · PASS · FatFs 块设备和 littlefs NOR 均使用 RAM 介质。QEMU 和 F407 跑相同请求，覆盖错误、超时、队列满和日志背压。真实 TF 卡无记录。
+- <a id="run-protected-elf"></a>[protected-elf](../../tests/acceptance/validation/objects-current.json) · PASS · 51 份 Protected 最终镜像。检查 O0、LTO 关闭、Lean 命令、静态向量、预算 IRQ、特权指令位置、选定汇编路径、ABI 和应用摘要。315 次反例检查。
+- <a id="run-shell-apps"></a>[shell-apps](../../tests/acceptance/validation/applications-current.json) · PASS · 实际链接的 C Shell、Rust 控制台和多应用组合。QEMU 逐项核对 51、54 和 40 个请求。另核查记录端口布局及拒绝被更改的制品。
+- <a id="run-review"></a>[review](../../tests/acceptance/validation/review-current.json) · PASS · 核心、平台和 SDK 复杂度以及 unsafe 和汇编复核清单。保留超限点用于变更评审，不按单一阈值判退。
+- <a id="run-coverage"></a>[coverage](../../tests/acceptance/validation/coverage-current.json) · PASS · 主机 9 个 C 插桩配置的范围、未覆盖行和 MC/DC 缺口，内核 Rust 检查条件方向。
+- <a id="run-independent"></a>[independent](../../tests/acceptance/validation/review-current.json) · UNKNOWN · Rust 条件方向、抽样审核和部分 C 主机覆盖没有给出全系统 MC/DC、独立签审或工具资格。
 
 ### 已替代的阶段记录
 
@@ -64,8 +71,8 @@ F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替�
 | <a id="a11"></a>A11 | 信号量、通知和队列 | [F11 PASS](FUNCTIONS.md#f11) | **UNKNOWN** | 缺适用记录 |
 | <a id="a12"></a>A12 | 事件与等待集合 | [F12 PASS](FUNCTIONS.md#f12) | **UNKNOWN** | 缺适用记录 |
 | <a id="a13"></a>A13 | Stream 与消息 | [F13 PASS](FUNCTIONS.md#f13) | **UNKNOWN** | 缺适用记录 |
-| <a id="a14"></a>A14 | 应用端口、直连与总线 | [F14 PASS](FUNCTIONS.md#f14) | **PASS** | [multiboard](#run-multiboard) |
-| <a id="a15"></a>A15 | 定长结构体互通 | [F15 PASS](FUNCTIONS.md#f15) | **UNKNOWN** | 缺适用记录 |
+| <a id="a14"></a>A14 | 应用端口、直连与总线 | [F14 PASS](FUNCTIONS.md#f14) | **PASS** | [multiboard](#run-multiboard) · [shell-apps](#run-shell-apps) |
+| <a id="a15"></a>A15 | 定长结构体互通 | [F15 PASS](FUNCTIONS.md#f15) | **PASS** | [shell-apps](#run-shell-apps) |
 | <a id="a16"></a>A16 | 单写多读 | [F16 PASS](FUNCTIONS.md#f16) | **UNKNOWN** | 缺适用记录 |
 | <a id="a17"></a>A17 | 跨应用裸共享指针 | [F17 N/A](FUNCTIONS.md#f17) | **N/A** | 范围外 |
 | <a id="a18"></a>A18 | 授权和资源推导 | [F18 PASS](FUNCTIONS.md#f18) | **UNKNOWN** | 缺适用记录 |
@@ -83,10 +90,10 @@ F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替�
 | <a id="a28"></a>A28 | 外部串口与 CAN | [F28 UNKNOWN](FUNCTIONS.md#f28) | **UNKNOWN** | 缺适用记录 |
 | <a id="a29"></a>A29 | SD 只读路径 | [F29 PASS](FUNCTIONS.md#f29) | **UNKNOWN** | 缺适用记录 |
 | <a id="a30"></a>A30 | 外接 SD 卡 | [F30 UNKNOWN](FUNCTIONS.md#f30) | **UNKNOWN** | 缺适用记录 |
-| <a id="a31"></a>A31 | 可选服务 | [F31 PASS](FUNCTIONS.md#f31) | **UNKNOWN** | 缺适用记录 |
-| <a id="a32"></a>A32 | Shell 与调试 | [F32 PASS](FUNCTIONS.md#f32) | **UNKNOWN** | 缺适用记录 |
-| <a id="a33"></a>A33 | 应用控制与授权 | [F33 PASS](FUNCTIONS.md#f33) | **UNKNOWN** | 缺适用记录 |
-| <a id="a34"></a>A34 | 在线观察 | [F34 PASS](FUNCTIONS.md#f34) | **UNKNOWN** | 缺适用记录 |
+| <a id="a31"></a>A31 | 可选服务 | [F31 PASS](FUNCTIONS.md#f31) | **PASS** | [shell-apps](#run-shell-apps) |
+| <a id="a32"></a>A32 | Shell 与调试 | [F32 PASS](FUNCTIONS.md#f32) | **PASS** | [shell-apps](#run-shell-apps) |
+| <a id="a33"></a>A33 | 应用控制与授权 | [F33 PASS](FUNCTIONS.md#f33) | **PASS** | [shell-apps](#run-shell-apps) |
+| <a id="a34"></a>A34 | 在线观察 | [F34 PASS](FUNCTIONS.md#f34) | **PASS** | [shell-apps](#run-shell-apps) |
 | <a id="a35"></a>A35 | 文件、网络与升级子集 | [F35 PASS](FUNCTIONS.md#f35) | **UNKNOWN** | 缺适用记录 |
 | <a id="a36"></a>A36 | 未实现的产品功能 | [F36 N/A](FUNCTIONS.md#f36) | **N/A** | 范围外 |
 | <a id="a37"></a>A37 | 统一 CLI | [F37 PASS](FUNCTIONS.md#f37) | **UNKNOWN** | 缺适用记录 |
@@ -94,7 +101,7 @@ F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替�
 | <a id="a39"></a>A39 | VS Code | [F39 PASS](FUNCTIONS.md#f39) | **UNKNOWN** | 缺适用记录 |
 | <a id="a40"></a>A40 | IOC 与 SVD | [F40 PASS](FUNCTIONS.md#f40) | **UNKNOWN** | 缺适用记录 |
 | <a id="a41"></a>A41 | 开发教程和模板 | [F41 PASS](FUNCTIONS.md#f41) | **UNKNOWN** | 缺适用记录 |
-| <a id="a42"></a>A42 | C / Rust 混合 | [F42 PASS](FUNCTIONS.md#f42) | **UNKNOWN** | 缺适用记录 |
+| <a id="a42"></a>A42 | C / Rust 混合 | [F42 PASS](FUNCTIONS.md#f42) | **PASS** | [shell-apps](#run-shell-apps) |
 | <a id="a43"></a>A43 | 裁剪与用量 | [F43 PASS](FUNCTIONS.md#f43) | **UNKNOWN** | 缺适用记录 |
 | <a id="a47"></a>A47 | M3 适配 | [F47 PASS](FUNCTIONS.md#f47) | **UNKNOWN** | 缺适用记录 |
 | <a id="a48"></a>A48 | 开发者移植入口 | [F48 PASS](FUNCTIONS.md#f48) | **UNKNOWN** | 缺适用记录 |
@@ -102,11 +109,12 @@ F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替�
 | <a id="a50"></a>A50 | 平台插件、能力发现与芯片差异诊断 | 新增 | **UNKNOWN** | 缺适用记录 |
 | <a id="a51"></a>A51 | 静态时钟树、定时器频率及启动读回 | 新增 | **PASS** | [m4-timer-checked](#run-m4-timer-checked) |
 | <a id="a52"></a>A52 | 同一应用源文件在三板配置间切换 | 新增 | **PASS** | [multiboard](#run-multiboard) |
-| <a id="a53"></a>A53 | 异步存储请求、容量、超时与唯一所有者 | 新增 | **PASS** | [multiboard](#run-multiboard) |
-| <a id="a54"></a>A54 | 日志、故障记录与实验数据的背压和独立容量 | 新增 | **PASS** | [multiboard](#run-multiboard) |
+| <a id="a53"></a>A53 | 异步存储请求、容量、超时与唯一所有者 | 新增 | **PASS** | [multiboard](#run-multiboard) · [ram-files](#run-ram-files) |
+| <a id="a54"></a>A54 | 日志、故障记录与实验数据的背压和独立容量 | 新增 | **PASS** | [multiboard](#run-multiboard) · [ram-files](#run-ram-files) |
 | <a id="a55"></a>A55 | IOC 再导入与人工修改冲突处理 | 新增 | **UNKNOWN** | 缺适用记录 |
 | <a id="a56"></a>A56 | 明确选择的 HAL / LL 组件与保留资源 | 新增 | **UNKNOWN** | 缺适用记录 |
 | <a id="a57"></a>A57 | 实际文件编辑和构建诊断 | 新增 | **UNKNOWN** | 缺适用记录 |
+| <a id="a58"></a>A58 | H743 受控两扇区 littlefs 创建、复位后挂载和清理 | 新增 | **PASS** | [nor-littlefs](#run-nor-littlefs) |
 
 <a id="b"></a>
 ## B OS 自身保护
@@ -118,11 +126,11 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b01"></a>B01 | 内核与应用 | [P01 PASS](PROTECTION.md#p01) | **UNKNOWN** | 缺适用记录 |
 | <a id="b02"></a>B02 | 应用之间 | [P02 PASS](PROTECTION.md#p02) | **UNKNOWN** | 缺适用记录 |
 | <a id="b03"></a>B03 | 栈底和异常帧 | [P03 PASS](PROTECTION.md#p03) | **UNKNOWN** | 缺适用记录 |
-| <a id="b04"></a>B04 | SVC 与访问权限 | [P04 PASS](PROTECTION.md#p04) | **UNKNOWN** | 缺适用记录 |
+| <a id="b04"></a>B04 | SVC 与访问权限 | [P04 PASS](PROTECTION.md#p04) | **PASS** | [protected-elf](#run-protected-elf) |
 | <a id="b05"></a>B05 | 寄存器访问 | [P05 PASS](PROTECTION.md#p05) | **UNKNOWN** | 缺适用记录 |
-| <a id="b06"></a>B06 | IPC 和共享读者 | [P06 PASS](PROTECTION.md#p06) | **UNKNOWN** | 缺适用记录 |
+| <a id="b06"></a>B06 | IPC 和共享读者 | [P06 PASS](PROTECTION.md#p06) | **PASS** | [shell-apps](#run-shell-apps) |
 | <a id="b08"></a>B08 | 可信边界 | [P08 PASS](PROTECTION.md#p08) | **UNKNOWN** | 缺适用记录 |
-| <a id="b09"></a>B09 | 片内设备与 IRQ | [P09 PASS](PROTECTION.md#p09) | **UNKNOWN** | 缺适用记录 |
+| <a id="b09"></a>B09 | 片内设备与 IRQ | [P09 PASS](PROTECTION.md#p09) | **PASS** | [protected-elf](#run-protected-elf) |
 | <a id="b10"></a>B10 | TX DMA 所有权 | [P10 PASS](PROTECTION.md#p10) | **UNKNOWN** | 缺适用记录 |
 | <a id="b11"></a>B11 | H743 缓存 | [P11 PASS](PROTECTION.md#p11) | **UNKNOWN** | 缺适用记录 |
 | <a id="b12"></a>B12 | 分步事务 | [P12 PASS](PROTECTION.md#p12) | **UNKNOWN** | 缺适用记录 |
@@ -134,7 +142,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b13f"></a>B13f | GPIO 交还及保持电平的明确边界 | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | 缺适用记录 |
 | <a id="b13g"></a>B13g | CAN / FDCAN 发送与错误状态清理 | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | 缺适用记录 |
 | <a id="b13h"></a>B13h | SDIO、SDMMC1 与 QUADSPI 当前无 Protected 授权路径，启用时拒绝 SD 和 QSPI 后端 | [P13 UNKNOWN](PROTECTION.md#p13) | **N/A** | 范围外 |
-| <a id="b15"></a>B15 | 预算硬件要求 | [P15 PASS](PROTECTION.md#p15) | **UNKNOWN** | 缺适用记录 |
+| <a id="b15"></a>B15 | 预算硬件要求 | [P15 PASS](PROTECTION.md#p15) | **PASS** | [protected-elf](#run-protected-elf) |
 | <a id="b16"></a>B16 | 线程与应用分账 | [P16 PASS](PROTECTION.md#p16) | **UNKNOWN** | 缺适用记录 |
 | <a id="b17"></a>B17 | 超额处置 | [P17 PASS](PROTECTION.md#p17) | **UNKNOWN** | 缺适用记录 |
 | <a id="b18"></a>B18 | 固定窗与补充 | [P18 PASS](PROTECTION.md#p18) | **UNKNOWN** | 缺适用记录 |
@@ -150,7 +158,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b31"></a>B31 | 在途故障与代数 | [P31 PASS](PROTECTION.md#p31) | **UNKNOWN** | 缺适用记录 |
 | <a id="b32"></a>B32 | 其他应用持续运行 | [P32 PASS](PROTECTION.md#p32) | **UNKNOWN** | 缺适用记录 |
 | <a id="b34"></a>B34 | 强制配置 | [P34 PASS](PROTECTION.md#p34) | **UNKNOWN** | 缺适用记录 |
-| <a id="b35"></a>B35 | Protected 既有配置与 Lean 回归、O0、禁 LTO、影响分析及制品核查 | [P35 PASS](PROTECTION.md#p35) | **UNKNOWN** | 缺适用记录 |
+| <a id="b35"></a>B35 | Protected 既有配置与 Lean 回归、O0、禁 LTO、影响分析及制品核查 | [P35 PASS](PROTECTION.md#p35) | **PASS** | [protected-elf](#run-protected-elf) · [shell-apps](#run-shell-apps) |
 | <a id="b37"></a>B37 | 独立应用与影响 | [P37 PASS](PROTECTION.md#p37) | **UNKNOWN** | 缺适用记录 |
 | <a id="b38"></a>B38 | 同制品复用 | [P38 PASS](PROTECTION.md#p38) | **UNKNOWN** | 缺适用记录 |
 | <a id="b39"></a>B39 | 移植契约 | [P39 PASS](PROTECTION.md#p39) | **UNKNOWN** | 缺适用记录 |
@@ -175,6 +183,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="c10"></a>C10 | 相同负载的资源和时序差异 | 新增 | **PASS** | [measure](#run-measure) |
 | <a id="c11"></a>C11 | 系统调用、IRQ、阻塞和调度开销的测量条件与结果 | 新增 | **PASS** | [measure](#run-measure) |
 | <a id="c12"></a>C12 | 对已承诺的时限、预算或服务供应逐项核查条件和余量 | 新增 | **UNKNOWN** | [time-claim](#run-time-claim) |
+| <a id="c13"></a>C13 | 同制品短时连续性和非停核进展，单独检查观察间隔与计数回退 | 新增 | **UNKNOWN** | 缺适用记录 |
 
 <a id="d"></a>
 ## D 工程质量、复用及可复现性
@@ -186,14 +195,14 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="d01"></a>D01 | 跨目录等价构建，比较有效输入、命令顺序、工具链、资源和 ELF | [F44 FAIL](FUNCTIONS.md#f44) · [F45 PASS](FUNCTIONS.md#f45) | **PASS** | [cross-root](#run-cross-root) |
 | <a id="d02"></a>D02 | 公共内核和移植的类型、依赖、汇编及链接检查 | [F46 PASS](FUNCTIONS.md#f46) | **UNKNOWN** | 缺适用记录 |
 | <a id="d03"></a>D03 | 模型与真实实现的差分检查 | [P36 PASS](PROTECTION.md#p36) | **UNKNOWN** | 缺适用记录 |
-| <a id="d05"></a>D05 | 公共源码复杂度和复核范围 | [P42 PASS](PROTECTION.md#p42) | **UNKNOWN** | 缺适用记录 |
-| <a id="d06"></a>D06 | 移植与 SDK 超限函数和影响清单，保留参考值 15 | [P43 FAIL](PROTECTION.md#p43) | **UNKNOWN** | 缺适用记录 |
+| <a id="d05"></a>D05 | 公共源码复杂度和复核范围 | [P42 PASS](PROTECTION.md#p42) | **PASS** | [review](#run-review) |
+| <a id="d06"></a>D06 | 移植与 SDK 超限函数和影响清单，保留参考值 15 | [P43 FAIL](PROTECTION.md#p43) | **PASS** | [review](#run-review) |
 | <a id="d07"></a>D07 | 基础构建、类型、格式与静态质量检查 | [P44 UNKNOWN](PROTECTION.md#p44) | **UNKNOWN** | 缺适用记录 |
-| <a id="d08"></a>D08 | 独立审核、MC/DC 和工具链来源保证 | [P44 UNKNOWN](PROTECTION.md#p44) | **UNKNOWN** | 缺适用记录 |
+| <a id="d08"></a>D08 | 独立审核、MC/DC 和工具链来源保证 | [P44 UNKNOWN](PROTECTION.md#p44) | **UNKNOWN** | [independent](#run-independent) |
 | <a id="d09"></a>D09 | 软件需求、架构、实现、用例和结果双向追踪 | 新增 | **UNKNOWN** | 缺适用记录 |
 | <a id="d10"></a>D10 | 缺陷状态、影响、根因、处置和复验记录 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="d11"></a>D11 | 已测范围、未覆盖路径及测试适用性 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="d12"></a>D12 | 工具身份、有效输入、配置管理与 ELF、HEX、BIN 对应关系 | 新增 | **UNKNOWN** | 缺适用记录 |
+| <a id="d11"></a>D11 | 已测范围、未覆盖路径及测试适用性 | 新增 | **PASS** | [coverage](#run-coverage) |
+| <a id="d12"></a>D12 | 工具身份、有效输入、配置管理与 ELF、HEX、BIN 对应关系 | 新增 | **PASS** | [protected-elf](#run-protected-elf) |
 | <a id="d13"></a>D13 | 参考平台限制、变更影响及第三方复用说明 | 新增 | **UNKNOWN** | 缺适用记录 |
 
 <a id="e"></a>

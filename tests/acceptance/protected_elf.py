@@ -1,4 +1,4 @@
-"""Re-read R1 Protected ELF images. Check selected final instruction and data contracts."""
+"""Re-read reference Protected ELF images. Check selected final instruction and data contracts."""
 import argparse
 from collections import Counter
 from copy import deepcopy
@@ -23,7 +23,7 @@ SOURCES = ("tests/acceptance/protected_elf.py", "tests/assurance/binary.py", "te
 MASK = binary.MASKS | {"ss_budget_irq"}
 UNMASK = binary.UNMASKS | {"ss_budget_irq"}
 IRQ = binary.IRQ
-TRACE = {"quota", "lock_trace", "io_trace", "adc_trace"}
+TRACE = {"quota", "quota-pll", "lock_trace", "io_trace", "adc_trace"}
 FAULT = "BusFault_Handler"  # All six fault labels resolve to one assembly entry.
 TEXT = ".text"
 
@@ -35,7 +35,7 @@ def load_word(firmware, addr):
     return struct.unpack_from("<I", data, offset)[0]
 
 
-def check_vectors(board, fw, raw):
+def check_vectors(board, fw, raw, irq=50):
     sections, names = fw["sections"], fw["symbols"]
     base, flags, vectors = sections[".vectors"]
     start, attrs, text = sections[TEXT]
@@ -46,7 +46,8 @@ def check_vectors(board, fw, raw):
     entries = struct.unpack("<" + str(16 + IRQ[board]) + "I", vectors)
     require(entries[0] == names["__msp_top"] and entries[1] == fw["entry"], "initial stack or entry")
     expected = [*binary.HANDLERS, *(["ss_arch_irq"] * IRQ[board])]
-    expected[15 + 50] = "ss_budget_irq"
+    require(type(irq) is int and 0 <= irq < IRQ[board], "invalid budget IRQ")
+    expected[15 + irq] = "ss_budget_irq"
     for i, (addr, name) in enumerate(zip(entries[1:], expected, strict=True), 1):
         if name is None:
             require(addr == 0, "reserved vector " + str(i))
@@ -134,7 +135,7 @@ def check_apps(out, fw, image, raw, calls):
     return used, identifiers, threads
 
 
-def arguments(commands, board, trace):
+def arguments(commands, board, trace, irq=None):
     cpu = "cortex-m7" if board == "h743zi" else "cortex-m4"
     fp = "fpv5-d16" if board == "h743zi" else "fpv4-sp-d16"
     count = Counter()
@@ -151,6 +152,9 @@ def arguments(commands, board, trace):
             if "entry.o" in flags and "-c" in flags:
                 require({"-DSS_MPU", "-DSS_TIME", "-DSS_CYCLE_BUDGET", "-DSS_IRQ_COUNT=" + str(IRQ[board])}
                         <= set(flags) and ("-DSS_BUDGET_TRACE" in flags) == trace, "assembly configuration mismatch")
+                if irq is not None:
+                    require([s for s in flags if s.startswith(("-DSS_BUDGET_IRQ", "-USS_BUDGET_IRQ"))]
+                            == ["-DSS_BUDGET_IRQ=" + str(irq)], "different budget IRQ")
                 count["entry"] += 1
         elif tool == "rustc":
             for prefix, wanted in (("-Copt-level", "0"), ("-Clto", "off"), ("-Cpanic", "abort")):
@@ -300,7 +304,7 @@ def rejects(check, *args):
     raise ValueError("negative control accepted by " + check.__name__)
 
 
-def controls(board, fw, raw, funcs, trace, threads, commands, calls):
+def controls(board, fw, raw, funcs, trace, threads, commands, calls, irq=None):
     # Test the recognizers independently of the full-file digests. Only edit
     # disposable in-memory *representations*. No file or executable is patched.
     n = 0
@@ -331,12 +335,13 @@ def controls(board, fw, raw, funcs, trace, threads, commands, calls):
         wrong = bytearray(abi)
         wrong[offset] ^= 1
         n += rejects(check_stubs, base, wrong, fw["symbols"], calls)
-    for index in (0, 1, 7, 11, 14, 15, 66, 67):
+    vector = 16 + (irq if irq is not None else 50)
+    for index in (0, 1, 7, 11, 14, 15, vector, vector ^ 1):
         base, flags, content = fw["sections"][".vectors"]
         wrong = bytearray(content)
         wrong[index * 4] ^= 1
         copied = dict(fw, sections={**fw["sections"], ".vectors": (base, flags, bytes(wrong))})
-        n += rejects(check_vectors, board, copied, bytes(wrong) + raw[len(content):])
+        n += rejects(check_vectors, board, copied, bytes(wrong) + raw[len(content):], vector - 16)
     for tool, field, replacement in (("rustc", "-Copt-level=0", "-Copt-level=1"),
                                      ("rustc", "-Clto=off", "-Clto=fat"),
                                      ("arm-none-eabi-gcc", "-O0", "-O1"),
@@ -345,15 +350,23 @@ def controls(board, fw, raw, funcs, trace, threads, commands, calls):
         wrong = deepcopy(commands)
         cmd = next(c for c in wrong if c[0] == tool and field in c)
         cmd[cmd.index(field)] = replacement
-        n += rejects(arguments, wrong, board, trace)
+        n += rejects(arguments, wrong, board, trace, irq)
+    if irq is not None:
+        n += rejects(check_vectors, board, fw, raw, irq ^ 1)
+        for suffix in ([], ["-DSS_BUDGET_IRQ=" + str(irq ^ 1)], ["-DSS_BUDGET_IRQ=" + str(irq)] * 2):
+            wrong = deepcopy(commands)
+            cmd = next(c for c in wrong if "entry.o" in c and "-c" in c)
+            cmd.remove("-DSS_BUDGET_IRQ=" + str(irq))
+            cmd.extend(suffix)
+            n += rejects(arguments, wrong, board, trace, irq)
     return n
 
 
-def analyze(folder, key, data, live, calls, test):
+def analyze(folder, key, data, live, calls, test, *, project=None):
     board, case = key.split("-", 1)
     trace = case in TRACE
     row = data["runs"][key]
-    out = folder / key / ".ss/build"
+    out = (project or (folder / key)) / ".ss/build"
     image = replay.read(out / "image.json")
     manifest = replay.read(out / "evidence.json")
     profile = manifest["files"]
@@ -374,33 +387,42 @@ def analyze(folder, key, data, live, calls, test):
             and profile["commands.json"] == manifest["command_digest"] == sha(cmdfile) == live["source"]["commands"]
             and profile["firmware.bin"] == sha(raw) == image["bin_sha256"], "artifact digest mismatch")
     commands = json.loads(cmdfile)
-    tool_counts = arguments(commands, board, trace)
+    irq = image["time_enforcement"]["irq"] if project is not None else None
+    if project is not None:
+        require(type(irq) is int and 0 <= irq < IRQ[board], "missing budget interrupt")
+    tool_counts = arguments(commands, board, trace, irq)
     firmware = binary.elf_data(fp, row["elf"])
-    vectors = check_vectors(board, firmware, raw)
+    vectors = check_vectors(board, firmware, raw, irq if irq is not None else 50)
     used, apps, threads = check_apps(out, firmware, image, raw, calls)
     functions = binary.disassembly(fp)
     sites = authority(functions, threads)
     sizes = assembly(firmware, functions, trace)
-    negative = controls(board, firmware, raw, functions, trace, threads, commands, calls) if test else 0
+    negative = controls(board, firmware, raw, functions, trace, threads, commands, calls, irq) if test else 0
     report = dict(elf=row["elf"], apps=apps, threads=threads, stubs=used, vectors=vectors,
                   abi=sha(firmware["sections"][".ss_abi"][2]), trace=trace, sites=sites,
                   compilers=tool_counts, instructions=sum(sizes.values()))
+    if project is not None:
+        report["irq"] = irq
     print("PASS", key, len(apps), "apps", threads, "threads", len(used), "stubs", report["instructions"],
           "selected instructions", negative, "negative controls", flush=True)
     return report, negative
 
 
-def check(data, result, matches):
+def check(data, result, matches, current=False):
     names = {key for key, row in data["runs"].items() if row["mode"] == "Protected"}
     require(result["schema"] == "ssrtos-arm-objects-v1" and result["inputs"] == fingerprints(SOURCES)
             and result["firmware"] == identity(data) and result["revision"] == data["revision"]
-            and result["runs"].keys() == names and len(names) == 45, "different protected inputs")
+            and result["runs"].keys() == names and len(names) == (51 if current else 45), "different protected inputs")
     calls = system_calls()
-    require(result["controls"] == {board + "-" + case: 31 for board in IRQ for case in ("quota", "lifecycle")},
+    cases = ("quota", "lifecycle", "quota-pll") if current else ("quota", "lifecycle")
+    require(result["controls"] == {board + "-" + case: 35 if current else 31 for board in IRQ for case in cases},
             "control groups changed")
     for key, row in result["runs"].items():
         board, case = key.split("-", 1)
-        require(matches[key][0] == "same_inputs" and row["elf"] == data["runs"][key]["elf"]
+        if current:
+            require(type(row["irq"]) is int and 0 <= row["irq"] < IRQ[board]
+                    and row["irq"] == data["runs"][key]["image"]["timer"]["irq"], "changed timer vector")
+        require(matches[key][0] == ("PASS" if current else "same_inputs") and row["elf"] == data["runs"][key]["elf"]
                 and row["trace"] == (case in TRACE) and board in IRQ, "different hardware binding")
         syms = row["sites"]
         require(syms["mask"].keys() == MASK and syms["unmask"].keys() == UNMASK
@@ -424,19 +446,30 @@ def main():
     mode.add_argument("--original", type=Path, help="root containing exact baseline build directories")
     mode.add_argument("--relocated", type=Path, help="re-verify relocated build directories before the ELF checks")
     mode.add_argument("--build", type=Path, help="compile into fresh subdirectories and verify before analysis")
+    parser.add_argument("--current", action="store_true", help="use the current three-board set")
     parser.add_argument("--case", action="append", default=[])
     parser.add_argument("--save", type=Path, help="new record for a full original set only")
     args = parser.parse_args()
     if not __debug__ or (args.save and (not args.original or args.save.exists() or args.case)) or (args.check and args.case):
         parser.error("enable assertions and choose appropriate inputs")
-    data = replay.read(baseline.DEFAULT)
-    matches = baseline.check(data, baseline.reference())
+    saved = SAVED
+    if args.current:
+        import board_delta
+        if args.build or args.relocated:
+            parser.error("use --original with the current reconciled projects, or --check")
+        data = replay.read(board_delta.BUILDS)
+        blocks = board_delta.label_rows()
+        matches = board_delta.check(data, replay.read(board_delta.CURRENT), blocks=blocks)
+        saved = board_delta.PUBLIC / "objects-current.json"
+    else:
+        data = replay.read(baseline.DEFAULT)
+        matches = baseline.check(data, baseline.reference())
     selected = {k for k, r in data["runs"].items() if r["mode"] == "Protected"}
     names = sorted(args.case or selected)
     require(set(names) <= selected and len(names) == len(set(names)), "invalid case selection")
     if not args.save:
-        old = replay.read(SAVED)
-        check(data, old, matches)
+        old = replay.read(saved)
+        check(data, old, matches, args.current)
     if args.check:
         print("PASS", len(names), "records and input references, no disassembly or board access")
         return
@@ -449,7 +482,9 @@ def main():
     calls = system_calls()
     for key in names:
         live = data["runs"][key] if args.original else mapped["runs"][key]["build"]
-        inspected, n = analyze(folder, key, data, live, calls, key.split("-", 1)[1] in ("quota", "lifecycle"))
+        project = board_delta.directory(folder, key, blocks.get(key, ("", None))[0]) if args.current else None
+        inspect_controls = key.split("-", 1)[1] in ("quota", "lifecycle", "quota-pll")
+        inspected, n = analyze(folder, key, data, live, calls, inspect_controls, project=project)
         result["runs"][key] = inspected
         if n:
             result["controls"][key] = n
@@ -457,9 +492,9 @@ def main():
             require(inspected == old["runs"][key] and n == old["controls"].get(key, 0)
                     and version == old["disassembler"], "object comparison failed " + key)
     if args.save:
-        check(data, result, matches)
+        check(data, result, matches, args.current)
         with args.save.open("x", encoding="utf8", newline="\n") as f:
-            json.dump(result, f, indent=2, sort_keys=True)
+            json.dump(result, f, indent=None if args.current else 2, sort_keys=True)
             f.write("\n")
     print("PASS", len(names), "Protected images,",
           sum(len(v["apps"]) for v in result["runs"].values()), "independently linked apps,",

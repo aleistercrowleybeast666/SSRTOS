@@ -1,0 +1,92 @@
+{
+  "captured_utc": "2026-12-21T20:56:18+00:00",
+  "executables": {
+    "arm-none-eabi-as": {
+      "bytes": 2559992,
+      "sha256": "d7d6b1f4f942b12ae9a62bad24cdc2e1a2bbbb36cc1303c957bcaf062efbbd28",
+      "version": "GNU assembler (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 2.44.0.20250616"
+    },
+    "arm-none-eabi-gcc": {
+      "bytes": 4152920,
+      "sha256": "569157ea6e830ab8325174000a7e789519aee8074d66cd637f7896d38dd38d56",
+      "version": "arm-none-eabi-gcc (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 14.3.1 20250623"
+    },
+    "arm-none-eabi-ld": {
+      "bytes": 2668144,
+      "sha256": "3883e2fc77ce492017e72f5ded7fa2a21c7b06fba46538733b240e8ae34e9871",
+      "version": "GNU ld (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 2.44.0.20250616"
+    },
+    "arm-none-eabi-objcopy": {
+      "bytes": 1939272,
+      "sha256": "6d06124f6cd61f762ff89f43db812f6265fe91305f09e798f19260dfe63db029",
+      "version": "GNU objcopy (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 2.44.0.20250616"
+    },
+    "arm-none-eabi-objdump": {
+      "bytes": 2617288,
+      "sha256": "d344d5d0076f1a68085089ec8a7d393dc7b04036e24f3593c1721c3dbf14a1e8",
+      "version": "GNU objdump (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 2.44.0.20250616"
+    },
+    "cargo": {
+      "bytes": 55853018,
+      "sha256": "d3da8806a70cb304d9e63fa7538846062f7dabdc23a486ab42a52952037e5af5",
+      "version": "cargo 1.90.0 (840b83a10 2025-07-30)"
+    },
+    "gcc": {
+      "bytes": 3306749,
+      "sha256": "f96a3bdb1d3a3967b309d75c7413399391e857b5be4cb17162572ed66f6772a0",
+      "version": "gcc.EXE (Rev5, Built by MSYS2 project) 16.1.0"
+    },
+    "git": {
+      "bytes": 46480,
+      "sha256": "34a408843194be320d8a87a3c12cd5c7d2e08d03b24567a41db32e21d12569d2",
+      "version": "git version 2.51.0.windows.1"
+    },
+    "lake": {
+      "bytes": 82944,
+      "sha256": "864d733fc2903cacaac67a5f705fa8dce917629c98c3a185d314e2f9860e7367",
+      "version": "Lake version 5.0.0-6caaee8 (Lean version 4.19.0)"
+    },
+    "lean": {
+      "bytes": 79872,
+      "sha256": "f59b0c515f65dbf96526279d77fb43152f76bdd77f5fb94f387b75139fafe68c",
+      "version": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)"
+    },
+    "node": {
+      "bytes": 92825416,
+      "sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237",
+      "version": "v24.19.0"
+    },
+    "openocd": {
+      "bytes": 4623886,
+      "sha256": "3ee2ce721e7c2b0c0359b7a6a6b2a1f9a7c9a8dca3ad11db16b1085d57229cf7",
+      "version": "Open On-Chip Debugger 0.12.0 (2025-07-10) [https://github.com/sysprogs/openocd]"
+    },
+    "python": {
+      "bytes": 106328,
+      "sha256": "467014615a5255aca450ae88100dd2caf887da87657f00e3c2171ec44a685aec",
+      "version": "Python 3.14.0"
+    },
+    "qemu-system-arm": {
+      "bytes": 35473719,
+      "sha256": "9ee0318f67ff3de9f5a4361cbe488aad30208577714121153791c81e9ca2e4cd",
+      "version": "QEMU emulator version 10.0.2"
+    },
+    "rustc": {
+      "bytes": 45175,
+      "sha256": "511d566f5950e657074a6e71afc1e72e43e73bc4f6d51581de2d0a9d9678aa55",
+      "version": "rustc 1.90.0 (1159e78c4 2025-09-14)"
+    },
+    "ss": {
+      "bytes": 70399442,
+      "sha256": "7eff2e253424f4a819a160272940d5d1714ff15cdb6aca11d42be4ebaec033e1",
+      "version": "0.1.0 (development)"
+    },
+    "ss-verify": {
+      "bytes": 44942295,
+      "sha256": "c96ad5292dbfd9f77f6e954fe6457b60d88445b55ed105967e2348775e7e0000",
+      "version": "0.1.0 (development)"
+    }
+  },
+  "schema": 1,
+  "snapshot": "after board collection, versions checked against embedded build reports"
+}
