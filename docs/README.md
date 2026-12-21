@@ -7,7 +7,7 @@
 | 任务 | 阅读顺序 |
 | --- | --- |
 | 准备开发环境 | [Windows x64](WINDOWS.md) · [SSStudio](../tools/studio/README.md) · [VS Code](../tools/vscode/README.md) · [English](QUICKSTART.en.md) |
-| 新建或导入工程 | [模板列表](../examples/README.md) · [配置与 IOC 导入](CONFIGURATION.md) · [应用和线程](APPLICATION_DEVELOPMENT.md) |
+| 新建或导入工程 | [准备参考工程](WINDOWS.md#准备参考工程) · [模板列表](../examples/README.md) · [配置与 IOC 导入](CONFIGURATION.md) · [应用和线程](APPLICATION_DEVELOPMENT.md) |
 | 调用内核 | [API 用法](API.md) · [C / Rust 接口索引](API_INDEX.md) · [就绪队列](READY_QUEUE.md) |
 | 选择隔离方式 | [Standard / Protected](PROTECTED.md) · [时间保护](TIME_PROTECTION.md) · [验证结论如何读](VERIFICATION.md) |
 | 移植或换芯片 | [分层架构](ARCHITECTURE.md) · [STM32 平台和时钟](STM32_PLATFORM.md) · [移植契约与模板](PORTING.md) · [静态检查](PORT_STATIC.md) · [F103C8](F103.md) |

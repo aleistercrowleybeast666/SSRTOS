@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SSRTOS · 参考工程</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6fa;--paper:#fff;--ink:#14243d;--dim:#50617b;--edge:#d9e2ee;--accent:#1756bc;--highlight:#e9f1fe;--ok:#096647;--okbg:#def6ea;--fail:#ae233c;--failbg:#ffe4e8;--unk:#8b5009;--unkbg:#fff0ca;--mono:Consolas,"SFMono-Regular",monospace}
+html[data-theme=dark]{color-scheme:dark;--bg:#0e1625;--paper:#16243a;--ink:#e8f0ff;--dim:#b0bfd7;--edge:#32445d;--accent:#98bdff;--highlight:#1d395f;--ok:#78e4b6;--okbg:#143f39;--fail:#ff9aab;--failbg:#542338;--unk:#ffce76;--unkbg:#49351e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+a{color:var(--accent);text-underline-offset:3px;text-decoration:none}
+a:hover{text-decoration:underline}
+button,select,input{font:inherit;background:var(--paper);color:inherit;border:1px solid var(--edge);border-radius:7px;padding:7px 10px;min-width:0}
+button,select,summary{cursor:pointer}
+button:hover,.row:hover{background:var(--highlight)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:-2px}
+[hidden]{display:none!important}.tags.neutral span{background:var(--highlight);color:var(--accent)}
+body{font-size:14px}
+main{max-width:1250px;padding:16px 32px 26px;margin:auto}
+nav,.flex,.tags{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+nav{padding:6px 0 16px;border-bottom:1px solid var(--edge)}
+.brand{font-weight:760;font-size:21px;letter-spacing:.4px;color:var(--accent)}
+.dot{height:12px;width:12px;border:3px solid currentColor;display:inline-block;margin-right:8px;border-radius:3px}
+.spacer{flex:auto}
+h1,h2,h3,p,pre{margin:0}
+h1{font-size:clamp(24px,3vw,32px);letter-spacing:.02em;line-height:1.4}
+h2{font-size:19px}
+h3{font-size:14px}
+small,.dim,.version{font-size:13px;color:var(--dim)}
+.intro{margin:24px 0 20px;justify-content:space-between}
+.intro p{color:var(--dim);margin-top:5px}
+.tags{gap:8px}
+.tags span{background:var(--okbg);color:var(--ok);padding:5px 11px;border-radius:7px;font-weight:650}
+.grid{display:grid;grid-template-columns:1.06fr 1fr;gap:20px;align-items:start}
+section,aside{min-width:0;border:1px solid var(--edge);border-radius:13px;background:var(--paper);overflow:hidden}
+.heading,.project{display:grid;grid-template-columns:minmax(150px,1fr) minmax(116px,.8fr) minmax(94px,.65fr);align-items:center;text-align:left;gap:8px;padding:14px 18px}
+.heading{font-size:13px;color:var(--dim);padding-block:10px}
+.project{width:100%;border:0;border-top:1px solid var(--edge);border-radius:0;line-height:1.6;padding-block:15px}
+.project b{display:block;font-size:15px;overflow-wrap:anywhere;font-weight:640}
+.project[aria-pressed=true]{box-shadow:inset 4px 0 var(--accent);background:var(--highlight)}
+.project[aria-pressed=true] b{color:var(--accent)}
+.project span:last-child,.heading span:last-child{text-align:right}
+.project span:last-child{font-family:var(--mono);font-size:14px}
+.project small{display:block}
+.project span:last-child small{font-family:var(--mono);font-size:14px}
+.note{padding:14px 18px;border-top:1px solid var(--edge);color:var(--dim);font-size:13px}
+aside{padding:18px 21px;display:grid;gap:13px}
+#about{color:var(--dim);min-height:44px}
+button[aria-pressed=true].tab{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.tab{padding:5px 11px}
+.action{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cmd{padding:12px 14px;background:var(--bg);border:1px solid var(--edge);border-radius:8px;overflow-wrap:anywhere}
+pre,code{font:13px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.sum{border-top:1px solid var(--edge);padding-top:11px;color:var(--dim);font-size:13px}
+details{min-width:0;overflow-wrap:anywhere}
+summary{font-weight:600;color:var(--accent)}
+details p{margin-top:6px}
+hr{height:1px;border:none;background:var(--edge);margin:20px 0}
+footer{display:grid;gap:8px;color:var(--dim);font-size:13px}
+footer b{color:var(--ink)}
+@media(max-width:1000px){main{padding:13px 18px}.grid{grid-template-columns:1fr}.project{padding-block:9px}.intro{margin:16px 0}.version{display:none}}
+@media(max-width:535px){main{padding:10px}.heading,.project{padding:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 68px;gap:6px}.heading,.project small{font-size:12px}.project b{font-size:13px}.project span:nth-child(2) b{font-size:clamp(10px,2.8vw,13px)}aside{padding:14px}.tags span{font-size:12px}.heading span{overflow-wrap:anywhere}.tags{gap:6px}nav a:not(.open){display:none}nav{gap:8px}.brand{font-size:18px}.tab{padding:6px 9px}}
+</style></head>
+<body>
+<main>
+<nav><span class="brand"><i class="dot"></i>SSRTOS</span><span class="version" id="version"></span><span class="spacer"></span>
+<a href="@@SDK@@/docs/APPLICATION_DEVELOPMENT.md">开发教程</a><a href="@@SDK@@/docs/STM32_PLATFORM.md">STM32 平台</a><a class="open" href="@@SDK@@/docs/acceptance/CURRENT.html">离线验收页 ↗</a><button id="theme" class="tab">深色</button></nav>
+<div class="intro flex"><div><h1>打开参考工程</h1><p>选一个工程，复制命令到 PowerShell 7。以下操作不烧录开发板。</p></div>
+<div class="tags" id="tags"></div></div>
+<div class="grid">
+<section aria-label="已构建的工程">
+<div class="heading"><span>示例与模式</span><span>MCU 与时钟</span><span>Flash / RAM</span></div>
+<div id="list"></div>
+<div class="note">单位为字节，上行是 Flash 编程量，下行是 RAM 加载或预留量。包含示例应用及其服务。这里的示例都使用片内 HSI。</div>
+</section>
+<aside aria-label="打开和核对">
+<div class="flex"><h2 id="title"></h2><span id="mode" class="dim"></span></div>
+<p id="about"></p>
+<div class="action">
+<button data-id="0" class="tab">SSStudio</button>
+<button data-id="1" class="tab">命令行</button>
+<button data-id="2" class="tab">比对实板记录</button>
+<span class="spacer"></span><button id="copy" class="tab">复制</button>
+</div>
+<div class="cmd"><pre id="cmd"></pre></div>
+<small id="hint"></small>
+<div class="flex"><a id="hw">硬件配置</a><a id="sys">系统配置</a><a id="rep">构建报告</a><a id="src">示例说明</a></div>
+<div class="sum" id="summary"><p id="scopes"></p><details><summary id="matches"></summary><pre id="digests"></pre></details></div>
+</aside>
+</div>
+<noscript>请在本地浏览器中启用脚本，或直接查看 <a href="PROJECTS.json">配置和制品记录</a>。</noscript>
+<hr>
+<footer>
+<div class="flex"><b>共同参考范围</b>
+<a href="@@SDK@@/docs/acceptance/CURRENT.html">Standard 与 Protected</a>
+<a href="@@SDK@@/docs/acceptance/CURRENT.html#all">全部工程判据</a>
+<a href="@@SDK@@/docs/acceptance/CURRENT.html#research">研究扩展</a>
+<a href="@@SDK@@/docs/acceptance/ENGINEERING.md">三板报告与复用条件</a>
+<a href="PROJECTS.json">工程记录</a>
+</div>
+<p>参考工程的制品核查不覆盖整机时限或正式认证。按实际平台、时限和设备声明核对适用条件。严格物理时间证明单独跟踪。生成此页未对开发板执行操作。</p>
+<details><summary>核对 SDK 和版本</summary>
+<p id="revision"></p>
+<p>使用 Windows 工程包时，在解压的 SDK 根目录运行 <code>python scripts/release.py --check-installed</code>。此页记录示例生成时的结果。移动目录或改动输入后，先重新构建再核对。保留原始记录。</p>
+</details>
+</footer>
+</main>
+<script>
+'use strict';
+const by=id=>document.getElementById(id);
+const info=@@DATA@@,all=info.projects;
+const keys=Object.keys(all);
+const buttons=Array.from(document.querySelectorAll('button[data-id]'));
+function abs(where){
+ const url=new URL(where,location.href);
+ const path=decodeURIComponent(url.pathname);
+ if(url.host)return '\\\\'+url.host+path.replaceAll('/','\\');
+ return /^\/[a-z]:/i.test(path)?path.slice(1).replaceAll('/','\\'):path;
+}
+const quote=v=>"'"+v.replaceAll("'","''")+"'";
+const sdk=abs(info.sdk), cli=abs(info.cli), studio=info.studio && abs(info.studio);
+const verified=Object.values(all).every(p=>p.reference==='PASS' && p.artifact==='PASS');
+const count=keys.length;
+by('version').textContent=info.git ? 'Windows x64　·　'+info.git.slice(0,8) : '源码工作区';
+by('revision').textContent=info.git ? 'Git '+info.git : '源码工作区，请另行核对本地 Git 修订与工作区差异。';
+by('tags').classList.toggle('neutral',!verified);
+for(const label of (verified?[count+' 个工程已核对',3*count+' 份制品一致']:[count+' 个工程已创建','未构建 · 未比对'])){
+ const t=document.createElement('span'); t.textContent=label; by('tags').append(t);
+}
+buttons[0].hidden=!studio;
+by('summary').hidden=by('rep').hidden=!verified;
+const labels={
+ 'multiboard_demo':'双应用通信',
+ 'storage_demo':'外置存储识别',
+ 'display_demo':'屏幕短显'
+};
+const notes={
+ 'multiboard_demo':'两个应用通过端口传递样本，使用独占存储服务和分类日志。三块板共享应用源码，不需要外部传感器。',
+ 'display_demo':'I²C2 使用 PB10 和 PB11，地址 0x3C。每次上电短暂低亮显示后关屏。参考配置有总线应答记录，画面仍需目视确认。',
+ 'storage_demo':'读取鹿小班 H743 板载 8 MiB NOR 的 JEDEC ID 和 SFDP。这个示例只读，擦写与 littlefs 的试验另有记录。'
+};
+let active=location.hash.slice(1),action=studio?0:1;
+if(!keys.includes(active)) active=keys[0];
+function draw(){
+ const r=all[active],name=r.project.split('/').pop();
+ const dir=quote(abs(r.project));
+ const prefix='. '+quote(abs(info.sdk+'/scripts/env.ps1'))+'\n';
+ for(const b of by('list').children)b.setAttribute('aria-pressed',String(b.dataset.key===active));
+ for(const [index,b] of buttons.entries())b.setAttribute('aria-pressed',String(index===action));
+ by('title').textContent=name;
+ by('mode').textContent=r.mcu+' · '+r.mode;
+ by('about').textContent=notes[name];
+ by('cmd').textContent=[
+ '& '+quote(studio||'')+' --sdk '+quote(sdk)+' '+dir,
+ prefix+'$ss = '+quote(cli)+'\n$project = '+dir+'\n& $ss validate $project && & $ss build $project && & $ss verify $project',
+ prefix+'python '+quote(abs(info.sdk+'/tests/acceptance/board_delta.py'))+' --project '+active+' '+dir
+ ][action];
+ by('hint').textContent=[
+ '直接打开真实配置与源文件。若要保留参考制品，请先复制工程再编辑。',
+ '会重新编译并更新当前工程的 .ss/build。需要本机工具链。Protected 会运行既有 Lean 配置检查。',
+ '请先完成本地构建。核对当前制品、有效输入、工具及编译参数，仅规范化 SDK 和项目根目录。roots_changed 表示只改变了根路径。'
+ ][action];
+ by('copy').textContent='复制';
+ for(const [id,file] of Object.entries({hw:'hardware.toml',sys:'system.toml',rep:'.ss/build/report.md',src:'README.md'}))by(id).href=r.project+'/'+file;
+ if(!verified)return;
+ by('scopes').textContent='制品 '+r.verification.artifact+' · 平台 '+r.verification.platform+' · 整机 '+r.verification.project;
+ by('matches').textContent=r.commands_compared+' 条命令已核对 · ELF、HEX、BIN 全部一致';
+ by('digests').textContent='\n'+Object.entries(r.artifact_sha256).map(([ext,hash])=>ext.toUpperCase()+'  '+hash).join('\n');
+}
+for(const [k,r] of Object.entries(all)){
+ const b=document.createElement('button');
+ b.dataset.key=k;b.className='project';
+ function cell(x,y,bold){
+  const span=document.createElement('span');
+  const title=document.createElement(bold?'b':'span'),subtitle=document.createElement('small');
+  title.textContent=x;subtitle.textContent=y;span.append(title,subtitle);b.append(span);
+ }
+ cell(labels[r.project.split('/').pop()],r.mode,true);
+ cell(r.mcu,'HSI '+r.clock_hz/1000000+' MHz',true);
+ if(verified)cell(r.flash_bytes.toLocaleString('en-US'),r.ram_bytes.toLocaleString('en-US'),false);
+ else cell('—','—',false);
+ b.onclick=()=>{active=k;draw();};
+ by('list').append(b);
+}
+for(const [index,b] of buttons.entries())b.onclick=()=>{action=index;draw()};
+by('copy').onclick=async()=>{
+ const cmd=by('cmd').textContent;
+ try{await navigator.clipboard.writeText(cmd);if(by('cmd').textContent===cmd)by('copy').textContent='已复制'}
+ catch{if(by('cmd').textContent!==cmd)return;const r=document.createRange();r.selectNodeContents(by('cmd'));getSelection().removeAllRanges();getSelection().addRange(r);by('copy').textContent='按 Ctrl+C'}
+};
+function theme(dark){document.documentElement.dataset.theme=dark?'dark':'light';by('theme').textContent=dark?'浅色':'深色'}
+by('theme').onclick=()=>theme(document.documentElement.dataset.theme!=='dark');
+theme(matchMedia('(prefers-color-scheme: dark)').matches);
+draw();
+</script>
+</body>
+</html>

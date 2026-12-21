@@ -27,6 +27,16 @@ python tests/acceptance/scope.py --assess Protected --include C12
 
 用 `python tests/acceptance/physical.py` 离线重放 [M4 记录](validation/clock-m4.json)。检查两次时钟快照、编译输入、Flash 范围、通信进展和 2,048 段调度的分账。重做实验见 [STM32 平台与时钟](../../docs/STM32_PLATFORM.md)。这里的重放不接触实物。
 
+### 准备独立的参考工程
+
+用[参考工程入口](../../docs/WINDOWS.md#准备参考工程)批量复做三板示例。`--sources-only` 仅校验配置，输出的 `PROJECTS.json` 不含制品摘要。默认运行的 `artifact` 与 `reference` 均须为 PASS 才能把本地制品关联到原有台架配置。`hardware_run` 始终为 false。`roots_changed` 只允许改变 SDK 和工程根目录。可以在 SDK 根目录单独复核已有的 F407 示例。
+
+```powershell
+python tests/acceptance/board_delta.py --project f407ve-display_demo 'D:\Projects\ThreeBoards\STM32F407VET6\display_demo'
+```
+
+将同一路径改配 `h743zi-storage_demo` 应返回非零。用原输出目录再次准备工程、重复指定同一工况或选择不支持的组合也应被拒绝，已有文件不得改变。
+
 ### 双向追踪和复用
 
 [工程报告](../../docs/acceptance/ENGINEERING.md)汇总平台限制、实测条件、覆盖、缺陷及复用决策。[追踪表](../../docs/acceptance/TRACEABILITY.md)按需求、源码、试验、记录和镜像建立关联。在本地浏览器中打开[离线验收页](../../docs/acceptance/CURRENT.html)，可从 11 个示例范围复制复验命令。页面显示生成时的快照，搜索或筛选只改变可见条目。改动工程后，应在仓库或解压的 SDK 根目录重新执行复制的命令并检查输出。下列命令均在本地处理已有记录。

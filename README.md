@@ -12,7 +12,9 @@ SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控�
 
 Windows x64 用户可以解压整个 SDK，直接打开 `dist\SSStudio.exe`，或在解压根目录使用 PowerShell 7。编译固件还需要 Rust 1.90、目标标准库和 Arm GNU Toolchain 14.3.Rel1。仿真需要 QEMU 和 Arm GDB，Protected 需要 Lean 4.19.0。参考[工具与环境](docs/WINDOWS.md)配置 PATH 或 `SS_TOOLS`。环境脚本仅修改当前会话。
 
-已经拿到[三板示例工程包](docs/WINDOWS.md)时，先在 SSStudio 中打开对应型号下的 `minimal` 或 `pipeline`。后者演示 Protected 下两个 C 应用与一个 Rust 应用按窗口传递和核对样本。另一个 `records` 用于故障验收，正常测试会主动触发一次异常。
+想并排查看三款芯片的资源用量时，加载环境后运行 `python scripts/prepare-examples.py 'D:\Projects\ThreeBoards'`，在新目录打开 `START.html`。可用 `--sources-only` 只创建并校验配置。见[准备参考工程](docs/WINDOWS.md#准备参考工程)。
+
+已经拿到[历史三板示例工程包](docs/WINDOWS.md)时，先在 SSStudio 中打开对应型号下的 `minimal` 或 `pipeline`。后者演示 Protected 下两个 C 应用与一个 Rust 应用按窗口传递和核对样本。另一个 `records` 用于故障验收，正常测试会主动触发一次异常。
 
 ```powershell
 . .\scripts\env.ps1

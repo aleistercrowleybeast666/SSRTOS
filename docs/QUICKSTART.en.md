@@ -8,6 +8,8 @@ A thread is a scheduling unit. An application groups threads, memory, resource l
 
 For integration limits see the [Safety Manual](SAFETY_MANUAL.md) and the [current acceptance matrix](acceptance/MATRIX.md) and [reuse limits](acceptance/ENGINEERING.md). [Offline checks](../tests/acceptance/README.md) use saved observations and do not require a board. Use the recorded configuration and executable identity when interpreting a result. The project owner has yet to choose a repository license.
 
+To create the [reference projects](WINDOWS.md#准备参考工程), run `python scripts/prepare-examples.py 'D:\Projects\ThreeBoards'` in the SDK root and open `START.html` in the new folder. The default run builds and compares five target configurations without accessing a board. Add `--only g474rc-multiboard` to select one, or `--sources-only` to skip compilation and leave the artifact checks UNKNOWN.
+
 Use `python tests/acceptance/scope.py --assess Protected` for the shared reference scope. Add `--include` and the IDs of any additional capabilities or timing commitments. Strict physical timing proofs, complete microarchitecture models and model-to-binary refinement have a separate [research appendix](acceptance/MATRIX.md#research). Mandatory configuration checks still apply.
 
 ## Run the component example

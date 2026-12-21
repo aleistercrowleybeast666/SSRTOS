@@ -15,6 +15,27 @@ ss doctor
 
 打开 `dist/SSStudio.exe`，或从 VS Code 安装 `dist/ssrtos-0.1.0.vsix`。按[工程开发教程](APPLICATION_DEVELOPMENT.md)创建自己的工程，实际构建和核对后再决定是否烧录。在浏览器中打开解压目录的[离线验收页](acceptance/CURRENT.html)可按场景查看适用范围，或查阅[当前矩阵](acceptance/MATRIX.md)。请勿将上版套件中的 HEX、BIN 或验证记录混入当前工程。
 
+## 准备参考工程
+
+在解压后的 SDK 根目录或已构建 `ss`、`ss-verify` 的源码根目录运行下列命令。使用新的输出目录，脚本拒绝覆盖已有目录。此步骤不会连接探针或串口。
+
+```powershell
+. .\scripts\env.ps1
+python scripts/prepare-examples.py 'D:\Projects\ThreeBoards'
+```
+
+打开输出目录的 `START.html`。点击工程可查看 Flash、RAM、配置、命令和构建报告。`PROJECTS.json` 供自动化读取，存放每个工况的制品和参考比对状态。模板及支持的 `--only` 参数如下。
+
+| 参数 | 模式 | 示例 |
+| --- | --- | --- |
+| `f407ve-multiboard`、`g474rc-multiboard`、`h743zi-multiboard` | Protected | [相同应用、不同芯片](../examples/multiboard_demo/README.md)，不接外部设备 |
+| `f407ve-display_demo` | Standard | [F407 屏幕](../examples/display_demo/README.md)，上电后低亮显示一次并关屏 |
+| `h743zi-storage_demo` | Standard | [H743 外置 Flash](../examples/storage_demo/README.md)，只读识别 |
+
+默认准备全部五项。只准备一个工程可加 `--only g474rc-multiboard`。重复使用 `--only` 可选择多个工况。先看代码时可加 `--sources-only` 跳过编译。此时配置已校验，制品和比对结果均为 UNKNOWN。脚本按工程与 SDK 的位置更新副本中的说明链接。直接使用 `ss new` 时，跨目录资料可从 SDK 内的 `examples/<模板名>/README.md` 打开。
+
+默认流程调用 CLI 构建目标固件、独立核验并按[三板制品表](acceptance/BOARD_CHANGES.md)核对参考记录。工具、参数顺序、镜像等不匹配时停止并保留输出供诊断。可继续按[开发教程](APPLICATION_DEVELOPMENT.md)编辑和构建自己的项目。匹配参考工程只用于复用已有记录。它不会限制日常开发，也不会产生新台架数据。页面为生成时快照，移动或修改工程后需重新构建和比对。
+
 ## 历史 R1 一次解压 SDK 和三板示例
 
 若文件名为 `SSRTOS-0.1.0-R1-windows-x64.zip`，核对来源及 SHA-256 后完整解压，先打开顶层的 `START.html`。它从本地文件显示两类验收、实板链接、芯片与工程选择、资源占用以及 PowerShell 命令。可直接打开 `SSRTOS-0.1.0-windows-x64\dist\SSStudio.exe`，再选择页面推荐的工程目录。编译器、调试器、仿真器和 Lean 仍用本机工具。
