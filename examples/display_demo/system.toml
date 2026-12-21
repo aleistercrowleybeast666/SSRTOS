@@ -1,0 +1,22 @@
+version = 1
+name = "display_demo"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+mpu = true
+recovery = true
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "panel"
+sources = ["panel.c", "ssd1306.c"]
+flash_bytes = 8192
+ram_bytes = 8192
+recovery = "stop_app"
+threads = [{ entry = "Panel_Run", priority = 4, stack_bytes = 2048 }]
+permissions = [{ device = "display", rights = ["write"], first = 60, last = 60, exclusive = true }]

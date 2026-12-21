@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "F4-ADC-OBS-1",
+  "elf": "1313c35646fafbfba18e6bdebbcd08f3a5fb9cd8ce4c422e0db7fa34a4dd56fb",
+  "case": "f407ve-adc_window",
+  "status": "OPEN",
+  "history": "tests/acceptance/checkpoints/D17.json",
+  "sequence": [
+    {
+      "event": "halted",
+      "status": "UNKNOWN",
+      "reason": "SS721 no complete publication between commit reads"
+    },
+    {
+      "event": "halted",
+      "status": "PASS",
+      "evidence": "observation"
+    },
+    {
+      "event": "online",
+      "status": "FAIL",
+      "reason": "SS721 failure during SWD publication 0x80001d1"
+    },
+    {
+      "event": "halted",
+      "status": "PASS",
+      "evidence": "repeat[0]"
+    },
+    {
+      "event": "online",
+      "status": "FAIL",
+      "reason": "SS721 failure during SWD publication 0x80001d1",
+      "same_word_count": 19,
+      "body_words": 23,
+      "markers": {
+        "before": "0x080001d1",
+        "after": "0x080001d1",
+        "magic": "0x080001d1",
+        "version": "0x080001d1",
+        "round": "0x080001d1",
+        "head": "0x080001d1",
+        "tail": "0x080001d1"
+      }
+    },
+    {
+      "event": "halted",
+      "status": "PASS",
+      "evidence": "repeat[1]"
+    }
+  ],
+  "impact": "F407 ADC window non-halting acquisition rejected. The report magic and version cannot be decoded. No conclusion about functional failure or physical cause from those samples.",
+  "disposition": "No reset or rewrite between acquisitions. Preserve both failed reads. Separate two-snapshot halted runs cannot establish uninterrupted execution or real-time response."
+}

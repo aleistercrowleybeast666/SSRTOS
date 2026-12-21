@@ -56,6 +56,17 @@ def main():
         rejected(lambda: decode([value, *ok, new]), "malformed")
     rejected(lambda: decode(packet[:-1]), "malformed")
     rejected(lambda: decode(), "missing publication")
+    # The error text remains stable for the original D17 reader. Live
+    # diagnostics add context while still rejecting the *entire* group.
+    corrupt = [0x080001d1] * (adc_window.WORDS + 2)
+    corrupt[12:16] = [0] * 4
+    try:
+        decode(packet, corrupt)
+    except ValueError as exc:
+        assert str(exc) == "failure during SWD publication 0x80001d1"
+        assert "same_word=19/23" in exc.__notes__[0] and "magic=0x80001d1" in exc.__notes__[0]
+    else:
+        raise AssertionError("repeated SWD word was accepted")
     # A consistent commit cannot waive the original functional checks.
     damaged = ok.copy()
     damaged[9] = 0
@@ -73,7 +84,7 @@ def main():
         rejected(lambda: swd.stable_publications([[25, *row, 25]], words), "inconsistent report")
         row[2] = 0x80000001
         rejected(lambda: swd.stable_publications([[0, *row, 0]], words), "failure during")
-    print("PASS retained split ADC record, four supervisor layouts and 24 rejection controls")
+    print("PASS retained split ADC record, four supervisor layouts, 24 rejection controls and repeated-word diagnosis")
 
 
 if __name__ == "__main__":

@@ -227,14 +227,26 @@ def stable_publications(rows, words):
             raise ValueError("malformed bracketed SWD publication")
         before, *report, after = packet
         if report[2]:
-            raise ValueError(f"failure during SWD publication {report[2]:#x}")
+            # Do not turn a corrupt-looking header into a pass. Capture
+            # enough of the bounded report to diagnose a repeated SWD word.
+            repeated = report.count(report[2])
+            error = ValueError(f"failure during SWD publication {report[2]:#x}")
+            error.add_note(f"same_word={repeated}/{words}, before={before:#x}, after={after:#x}, "
+                           f"magic={report[0]:#x}, version={report[1]:#x}, round={report[3]:#x}, "
+                           f"head={report[7]:#x}, tail={report[-1]:#x}")
+            raise error
         if not before or before != after:
             continue
         if not before == report[3] == report[7] == report[-1]:
             raise ValueError("inconsistent report between stable commit reads")
         stable.append(report)
     if not stable:
-        raise ValueError("no complete publication between commit reads")
+        # Keep enough evidence to distinguish a publisher in progress
+        # (all-zero commits) from changing/invalid SWD reads. Still reject.
+        markers = [(p[0], p[4], p[8], p[-2], p[-1]) for p in rows]
+        error = ValueError("no complete publication between commit reads")
+        error.add_note(f"before/round/head/tail/after {markers[:4]}")
+        raise error
     return stable
 
 

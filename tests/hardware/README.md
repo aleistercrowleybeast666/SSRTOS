@@ -187,3 +187,13 @@ python tests/performance/control_loop_report.py --check
 以 lifecycle 为例，先运行 python tests/hardware/accept.py h743zi lifecycle --seconds 2.86 查看离线计划。只有授权覆盖固件且隔离负载时才追加目标探针、型号确认和 --execute。F407、G474 额外使用 --halt-check，此操作影响采样。该工程未启用 DMA，不能验证外设停机或事务回滚。
 
 变更后复测使用 `python tests/assurance/targets.py --build` 的独立输出目录。只有 lifecycle 支持 `--delta`，在 accept.py 的普通 lifecycle 参数后追加。脚本要求旧记录已存在且新旧 ELF 不同，拒绝覆盖已有的差异归档。计划和写前复查均取同一目录。不要用普通模式覆盖既有初测。要重放历史固件差异，需两个版本的本地 `target/bench/artifacts` 归档和完整 Git 历史。无实物归档时可离线检查公开的[差异表](../assurance/results/delta.json)，不能据此宣称重新读取了 Flash。
+
+### F407 短显及 ADC 复查
+
+[短显工程](../../examples/display_demo/README.md)只用于已确认的 PB10/PB11 接线。平台层沿用 I²C2 复位 HSI 配置。软件状态和外部可见字形分开评估。
+
+[ADC 重测记录](../acceptance/validation/adc-f407.json)包括 Standard 内部 VREFINT、Protected 分步时间窗及另一个插桩镜像。`python tests/acceptance/physical.py --regression --file tests/acceptance/validation/adc-f407.json` 重新生成工程输入并核对窗口、权限、超时、样本与 512 个计费区间。芯片内部参考源不用于宣称外部模拟精度。
+
+F4-ADC-OBS-1 仍然开放。[本轮无效读取与失败](../acceptance/validation/adc-incidents.json)与[原 D17](../acceptance/checkpoints/D17.json)均保留。尝试在线读取时再次遇到 `0x080001D1`，其中一次 23 个字有 19 个相同，固定标识与版本也异常。报告的粘滞错误码按源码只能取指定的监督者代码或带最高位的工作线程代码，不能据损坏的表头解释为一次有效故障。重复值的物理根因未确认。未重刷或复位，同一镜像三对停核采样分别推进 22、22 和 21 轮，首尾代数与提交标记一致。每次观察均自行确认加载段。
+
+本配置建议使用 `--halt-check`，任一组不完整或含错误就整组拒收，禁止丢掉错误包再拼成成功。若要定位在线路径，固定同一 ELF、供电与调度配置，换一支探针并对比访问频率、WFI 前后及独立串口见证。停核采样无法保证未受扰动的响应时延。原始采集程序在错误附注中输出重复次数和关键标记，旧错误码与判据保持一致。

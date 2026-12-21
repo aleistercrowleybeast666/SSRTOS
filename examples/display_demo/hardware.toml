@@ -1,0 +1,20 @@
+version = 1
+mcu = "STM32F407VET6"
+package = "LQFP100"
+board = "SWD-HSI"
+cpu_hz = 16000000
+flash_bytes = 131072
+ram_bytes = 131072
+
+[bindings]
+display = "I2C2"
+
+[pins]
+PB10 = "I2C2_SCL"
+PB11 = "I2C2_SDA"
+
+[[devices]]
+name = "I2C2"
+irq = 33
+pins = ["PB10", "PB11"]
+settings = { init = 1, bus_clear = 1 }

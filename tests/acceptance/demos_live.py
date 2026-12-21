@@ -85,8 +85,27 @@ def multiboard(path, capture=False):
     return rows
 
 
+def peripheral(board, case, capture=False):
+    path = PUBLIC / (case + ".json")
+    if capture:
+        row = collect(ROOT / "target/demos" / board / case, ROOT / "target/live" / (board + "-" + case))
+    else:
+        row = replay.read(path)
+    checked = validate(board, case, row)
+    if capture:
+        with path.open("x", encoding="utf8", newline="\n") as dest:
+            json.dump(row, dest, sort_keys=True, separators=(",", ":"))
+            dest.write("\n")
+    print("PASS", case, row["program"]["elf"][:12], checked)
+    return row
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--collect", action="store_true", help="archive already verified local observations")
+    parser.add_argument("--case", choices=sorted(demos.CASES), default=demos.MULTI)
     args = parser.parse_args()
-    multiboard(PUBLIC / "multiboard.json", args.collect)
+    if args.case == demos.MULTI:
+        multiboard(PUBLIC / "multiboard.json", args.collect)
+    elif args.case == demos.DISPLAY:
+        peripheral("f407ve", demos.DISPLAY, args.collect)

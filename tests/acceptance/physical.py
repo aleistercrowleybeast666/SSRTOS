@@ -111,6 +111,63 @@ def clock(board, case, source, row):
     return len(o.get("trace", {}).get("rows", []))
 
 
+def rerun(board, case, row):
+    """Re-materialize the reviewed pin-free fixture, including its generated inputs."""
+    with tempfile.TemporaryDirectory(prefix="rerun-") as tmp:
+        d = prepare.prepare(board, case, Path(tmp).resolve())
+        inputs = {p.name: digest(p) for p in d.iterdir() if p.is_file() and p.name != ".bench-generated"}
+        require(inputs == row["source"]["project"], "different regression fixture inputs")
+        hw, system = (tomllib.loads((d / (n + ".toml")).read_text("utf8")) for n in ("hardware", "system"))
+    require(not any(hw.get(k) for k in ("pins", "sdram", "clock", "vendor", "external")), "unreviewed pads")
+    protected = system["mode"] == "Protected"
+    if protected:
+        guard.validate_plan(hw, system)
+    program = row["program"]
+    previous = replay.utc(program["observed_utc"])
+    intervals = 0
+    last_round = 0
+    for o in [row["observation"], *row.get("repeat", [])]:
+        check(dict(row, observation=o), hw, system)
+        now = replay.utc(o["observed_utc"])
+        require(now > previous and o["halted_for_snapshots"] and o["hsi_field"]
+                and o["flash_kib_observed"] == program["flash_kib_observed"], "regression snapshot")
+        previous = now
+        if protected:
+            guard.replay(program, o, system)
+        else:
+            replay.check_standard(board, case, o, row["image"])
+        if case == "adc_window":
+            require(o["snapshots"][0]["rounds"] > last_round, "ADC progress lost between sessions")
+            last_round = o["snapshots"][1]["rounds"]
+        intervals += len(o.get("trace", {}).get("rows", []))
+    return intervals
+
+
+def regressions(path, capture=None):
+    if capture:
+        data = {}
+        for key in capture:
+            directory = ROOT / "target/live" / key
+            row = collect(ROOT / "target/next-regression" / key, directory)
+            if key == "f407ve-adc_window":
+                row["repeat"] = [replay.read(directory / (n + ".json")) for n in ("repeat", "confirm")]
+            data[key] = row
+    else:
+        data = replay.read(path)
+    require(data, "no regression data")
+    count = 0
+    for key, row in data.items():
+        board, case = key.split("-")
+        count += rerun(board, case, row)
+        print(key, row["program"]["elf"][:12], row["observation"].get("delta"))
+    if capture:
+        with path.open("x", encoding="utf8", newline="\n") as dest:
+            json.dump(data, dest, sort_keys=True, separators=(",", ":"))
+            dest.write("\n")
+    print(f"PASS {len(data)} pin-free regressions including {count} recorded intervals")
+    return data
+
+
 def clocks(path, capture):
     if capture:
         rows = {}
@@ -133,5 +190,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--file", type=Path, default=PUBLIC / "clock-m4.json")
     parser.add_argument("--collect", nargs="+", help="write a new file from selected local case IDs")
+    parser.add_argument("--regression", action="store_true", help="check pin-free HSI regression fixtures")
     args = parser.parse_args()
-    clocks(args.file, args.collect)
+    (regressions if args.regression else clocks)(args.file, args.collect)

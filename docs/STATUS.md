@@ -198,3 +198,7 @@ H743 上保留一次无效 SWD 采样和 TIM1 初始化失败的现场。核对�
 ## 阶段 4 · 异步存储、三路诊断和混合实时性应用
 
 [三板共用示例](../examples/multiboard_demo/README.md)使用静态端口，主机测试覆盖 28 项错误配置、回绕、停读、写权限、启动与旧回包。QEMU 通过 Protected、Standard MPU、Standard 平坦三种配置，另核对关闭服务时裁剪。31 个创建模板与芯片组合、50 项 Rust 测试和 CLI Clippy 通过。修复 Lean 配置生成器单组五条路由超出实例搜索限制的问题，所有路由仍逐项验证。仅显式 BestEffort 可省略业务截止期，零截止期与非零预算有单独配置检查。三板 Protected 实测分别推进 21、22、21 轮，按[实测制品](../tests/acceptance/validation/multiboard.json)记录，后续无截止期配置变更只在仿真复验。RAM 文件与合成故障流的范围见[服务指南](SERVICE_GUIDE.md)，不代表物理存储或时限保证。
+
+## 阶段 5a · F407 单次低亮显示、ADC 重测与无效读数诊断
+
+[display_demo](../examples/display_demo/README.md)实板确认 1,060 次传输，含完整帧和关屏命令。亮屏间隔 160 tick，目视输出 UNKNOWN。主机逐一注入丢失应答，另测整屏离线与等待失败。Standard ADC 采样期间完成 2,368 次转换，Protected 取得三对同镜像停核报告及独立的 512 段计费记录。[ADC 在线读取异常](../tests/acceptance/validation/adc-incidents.json)复现两次，另一次停核采样未取得完整报告。观察路径 FAIL 单列，未推断目标固件失效。主机采样反例、原 D17 拒收原因及新样本重放通过。
