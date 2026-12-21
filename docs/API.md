@@ -188,6 +188,22 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 
 `watchdog status` 不带应用名称时仍显示全部告警位。分次查询可能跨越调度或时钟节拍，每个快照只对应一次 SVC。
 
+### 异步文件与诊断库
+
+[文件请求](../sdk/c/include/ss_storage.h)和[诊断流](../sdk/c/include/ss_diagnostics.h)是参与应用内的可选 C 库。它们在调用线程中使用已授权的定长端口，复用原有 IPC。仅为在配置中参与相应服务且有 C 源文件的应用链接。Rust 可通过记录端口发送相同版本的字节记录，尚无这七个高层函数的 Rust 包装器。配置、记录布局和所有者约束见[服务指南](SERVICE_GUIDE.md)。
+
+|ss_service_ 后缀|参数、行为与权限|工作量和主要结果|
+|---|---|---|
+|storage_open|每客户端一个 SsStorageClient，按生成的 SsStorageLink 在启动或重置时初始化。等待下个 tick 后再提交|O(1)，端口冲突、超时范围或权限字段错误返回 INVALID|
+|storage_submit_try|按文件号和偏移提交一次，长度 1–32 字节，每客户端只允许一笔在途。写入按链路授权|最多一次队列发送。WAIT、BUSY、FULL、DENIED 或 INVALID。票据耗尽返回 STATE|
+|storage_collect_try|尝试取一份应答。核对票号、时间、文件、偏移、长度与版本，只有 OK 写回结果。超时不撤销已经发生的写入|最多一次读取。WAIT 或 STALE 保留本次等待，TIMEOUT 结束请求，介质与权限错误原样报告或归为 IO|
+|storage_serve_try|存储所有者单线程维护每条链路。核对请求和写权限，最多调用一次 transfer。回调在该线程内完成，需要自行限制耗时|待发回复优先。FULL 只重试应答，避免重复 I/O。返回 OK 表示应答已提交，介质结果在回复内|
+|storage_memory|在 SsStorageVolume 中按编号定位 RAM 或只读 ROM，文件范围内最多 32 字节。读到 output，写从 op 取数据|线性于块长。不存在 NOT_FOUND，跨界 INVALID，写 ROM 返回 DENIED|
+|diagnostics_submit_try|指定日志、二进制或故障通道及每线程独立的饱和计数器。复制 0–48 字节并尝试入队，持久化交给接收端|最多一次发送。FULL 累加 dropped_full，非法或不可用分别返回 INVALID、UNAVAILABLE|
+|diagnostics_take_try|尝试领取一个 SsDiagnosticRecord 和 SsRecordInfo，核对版本、通道及长度。只有 OK 更新输出|最多一次读取。EMPTY、EXPIRED、INVALID 或 UNAVAILABLE|
+
+所有存储函数使用 `SsStorageResult`，诊断函数使用 `SsDiagnosticResult`。表中简写分别加 `SS_STORAGE_` 或 `SS_DIAGNOSTIC_`。记录的排队时间计入超时，后端执行所需时间和对介质的真实影响由所有者约束。合成故障记录不能代替内核异常现场。
+
 ## CAN FD
 
 具备 FDCAN1 且 init 为 1 的工程提供 ss_driver_fdcan_send_try 和 ss_driver_fdcan_receive_try，Rust 对应 Device::fdcan_send 和 Device::fdcan_receive。仅允许线程上下文。11 位标准 ID 同时受应用 read/write 授权区间约束。settings.rx_id 默认为 0x123，硬件使用单个精确 ID 过滤器，默认内部回环。若要外部总线，需显式设置 external = 1 并指定全部引脚。名义速率固定 500 kbit/s，未启用 BRS 或自动重发。

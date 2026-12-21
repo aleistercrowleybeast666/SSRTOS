@@ -244,12 +244,18 @@ async function suite() {
   )
   fs.writeFileSync(
     file('drivers.c').fsPath,
-    'ss_driver_i2c_write(d, addr, reg, value);\nss_service_fs_read(x);',
+    'ss_driver_i2c_write(d, addr, reg, value);\nss_service_fs_read(x);\n' +
+      'ss_service_storage_collect_try(c, r);\nss_service_diagnostics_submit_try(l, p, 1, d, n);',
   )
   const drivers = await vscode.workspace.openTextDocument(file('drivers.c'))
   const i2c = await docsAt(drivers, 'ss_driver_i2c_write')
   assert(i2c.includes('7 位') && i2c.includes('有界同步'), i2c)
   assert((await docsAt(drivers, 'ss_service_fs_read')).includes('只读'))
+  const storage = await docsAt(drivers, 'ss_service_storage_collect_try')
+  assert(storage.includes('可选 C 应用库') && storage.includes('STALE'), storage)
+  const diagnostics = await docsAt(drivers, 'ss_service_diagnostics_submit_try')
+  assert(diagnostics.includes('dropped_full') && diagnostics.includes('48'), diagnostics)
+  log('PASS optional storage and diagnostic C service contracts')
   log(
     'PASS generated handle completions, method replacement range, C service, Rust block and device hovers',
   )

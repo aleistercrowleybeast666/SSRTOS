@@ -5,6 +5,14 @@ from pathlib import Path
 SDK = Path(__file__).resolve().parents[2]
 HEADER = re.compile(r"(?m)^((?:_Noreturn\s+)?[A-Za-z_]\w*\s*\*?)\s+(ss_\w+)\s*\(([^;{}]*)\);")
 RUST = re.compile(r"(?m)^( *)(?:(?:pub )?(?:mod|impl) (\w+) \{|pub fn (\w+)([^{}]*)\{|(}))")
+# Optional application-local C helpers have no Rust link dependency. Keep
+# this list exact: adding another entry or losing an ABI wrapper must fail.
+C_APP_LIBRARIES = {
+    **{"ss_service_storage_" + name: "sdk/c/include/ss_storage.h"
+       for name in ("open", "submit_try", "collect_try", "serve_try", "memory")},
+    **{"ss_service_diagnostics_" + name: "sdk/c/include/ss_diagnostics.h"
+       for name in ("submit_try", "take_try")},
+}
 INDIRECT = {
     "ss::comm::Block::acquire": "ss_comm_pool_acquire_try",
     "ss::comm::Block::receive": "ss_comm_pool_receive_try",
@@ -151,8 +159,10 @@ def index():
     entries = c_api()
     wrappers = rust_api(entries)
     missing = entries.keys() - {entry["c_api"] for entry in wrappers.values()}
-    if missing:
-        raise ValueError(f"missing Rust wrappers for {sorted(missing)}")
+    if {k: entries[k]["file"] for k in missing} != C_APP_LIBRARIES:
+        raise ValueError(f"unexpected Rust coverage or C-only library: {sorted(missing)}")
+    for name in C_APP_LIBRARIES:
+        entries[name]["summary"] = "可选 C 应用库 · " + entries[name]["summary"]
     entries.update(wrappers)
     prefix = "ss::driver::Device::"
     entries[prefix + "check"]["devices"] = sorted({name for devices in DEVICE_METHODS.values() for name in devices})
@@ -177,6 +187,7 @@ def render(api):
     lines = ["# C 与 Rust 接口索引", "",
              f"SDK 头文件有 {len(c)} 个 C 入口，Rust 提供 {len(rust)} 个公开函数或方法，"
              f"对应其中 {covered} 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。",
+             f"其中 {len(C_APP_LIBRARIES)} 个可选存储和诊断库入口仅提供 C 封装。Rust 参与方使用定长记录端口。",
              "", "索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。"
              "参数、配额、权限、超时和错误语义见[接口说明](API.md)。"
              "名称对应关系不能证明 ABI 或函数行为等价。", ""]
@@ -186,7 +197,7 @@ def render(api):
         for key in c:
             if api[key]["file"] == header:
                 aliases = "<br>".join(f"[`{name}`](../{api[name]['file']})" for name in reverse.get(key, []))
-                lines.append(f"|`{api[key]['signature']}`|{aliases or '—'}|")
+                lines.append(f"|`{api[key]['signature']}`|{aliases or '仅 C 应用库'}|")
         lines.append("")
     if None in reverse:
         lines += ["## Rust 辅助方法", ""]

@@ -1,6 +1,7 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 107 个 C 入口，Rust 提供 111 个公开函数或方法，对应其中 107 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+SDK 头文件有 114 个 C 入口，Rust 提供 111 个公开函数或方法，对应其中 107 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+其中 7 个可选存储和诊断库入口仅提供 C 封装。Rust 参与方使用定长记录端口。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
 
@@ -49,6 +50,13 @@ SDK 头文件有 107 个 C 入口，Rust 提供 111 个公开函数或方法，�
 |`SsResult ss_comm_pool_send_try(SsId object, const SsBlockHandle *lease, SsId target);`|[`ss::comm::Block::send`](../sdk/rust/src/block.rs)|
 |`SsResult ss_comm_pool_receive_try(SsId object, SsBlockHandle *lease);`|[`ss::comm::Block::receive`](../sdk/rust/src/block.rs)|
 |`SsResult ss_comm_pool_release(SsId object, const SsBlockHandle *lease);`|[`ss::comm::Block::release`](../sdk/rust/src/block.rs)|
+
+## [ss_diagnostics.h](../sdk/c/include/ss_diagnostics.h)
+
+|C 声明|Rust 包装器|
+|---|---|
+|`SsDiagnosticResult ss_service_diagnostics_submit_try(SsDiagnosticLane lane, SsDiagnosticCounters *counters, uint32_t code, const void *data, uint32_t length);`|仅 C 应用库|
+|`SsDiagnosticResult ss_service_diagnostics_take_try(SsDiagnosticLane lane, SsDiagnosticRecord *record, SsRecordInfo *info);`|仅 C 应用库|
 
 ## [ss_driver.h](../sdk/c/include/ss_driver.h)
 
@@ -144,6 +152,16 @@ SDK 头文件有 107 个 C 入口，Rust 提供 111 个公开函数或方法，�
 |`SsResult ss_service_command_reply(uint32_t ticket, SsResult status, uint32_t value);`|[`ss::service::reply`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_command_collect_try(uint32_t ticket, SsResponse *response);`|[`ss::service::command_collect_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_service_fs_read(const char *name, uint32_t offset, uint8_t *out, uint32_t size);`|[`ss::service::fs_read`](../sdk/rust/src/lib.rs)|
+
+## [ss_storage.h](../sdk/c/include/ss_storage.h)
+
+|C 声明|Rust 包装器|
+|---|---|
+|`SsStorageResult ss_service_storage_open(SsStorageClient *client, SsStorageLink link);`|仅 C 应用库|
+|`SsStorageResult ss_service_storage_submit_try(SsStorageClient *client, const SsStorageOp *op);`|仅 C 应用库|
+|`SsStorageResult ss_service_storage_collect_try(SsStorageClient *client, SsStorageReply *reply);`|仅 C 应用库|
+|`SsStorageResult ss_service_storage_serve_try(SsStorageServer *server, SsStorageTransfer transfer, void *context);`|仅 C 应用库|
+|`SsStorageResult ss_service_storage_memory(void *context, const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES]);`|仅 C 应用库|
 
 ## [ss_test.h](../sdk/c/include/ss_test.h)
 
