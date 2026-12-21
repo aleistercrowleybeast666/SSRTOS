@@ -46,7 +46,7 @@ pub(super) struct Quota {
 impl Quota {
     pub(super) const fn new() -> Self {
         Self {
-            meter: Meter::new(TICK_CYCLES),
+            meter: Meter::new(BUDGET_COUNTS),
             active: None,
             stats: [Statistics {
                 irqs: 0,
@@ -77,7 +77,11 @@ impl Quota {
 }
 
 pub(super) fn init() {
-    if CLOCK.init(&mut io::Io).is_err() {
+    #[cfg(ss_clock_plan)]
+    let ready = CLOCK.init_configured(&mut io::Io, &CLOCK_CHECKS);
+    #[cfg(not(ss_clock_plan))]
+    let ready = CLOCK.init(&mut io::Io);
+    if ready.is_err() {
         fatal(0x530);
     }
     #[cfg(ss_budget_trace)]
@@ -174,10 +178,14 @@ impl Runtime {
     }
 
     pub(super) fn periods_due(&mut self) -> u32 {
-        if CLOCK.check(&mut io::Io).is_err() {
+        #[cfg(ss_clock_plan)]
+        let changed = !ss_stm32::clock::matches(&mut io::Io, &CLOCK_CHECKS);
+        #[cfg(not(ss_clock_plan))]
+        let changed = CLOCK.check(&mut io::Io).is_err();
+        if changed {
             fatal(0x537);
         }
-        let Ok(due) = self.quota.wall.due(stamp(), TICK_CYCLES) else {
+        let Ok(due) = self.quota.wall.due(stamp(), BUDGET_COUNTS) else {
             fatal(0x538);
         };
         due
@@ -195,7 +203,7 @@ impl Runtime {
         let stats = self.quota.stats[app];
         // No address, arbitrary ID or privileged hardware register is exported.
         let snapshot = [
-            TICK_CYCLES,
+            BUDGET_COUNTS,
             thread.counts as u32,
             (thread.counts >> 32) as u32,
             total.counts as u32,

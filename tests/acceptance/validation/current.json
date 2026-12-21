@@ -1,5 +1,59 @@
 {
   "schema": 1,
   "base": "7505178dc755afb10785fd142315b3118810f5bd",
-  "checks": []
+  "checks": [
+    {
+      "id": "m4-clocks",
+      "status": "PASS",
+      "scope": "F407VE、G474RC 各 5 次实板。Standard 的 HSI 与 PLL 核心通信、PLL 片内定时器，Protected 的 HSI 与 PLL 分账各 512 段。只覆盖给定配置和制品。",
+      "claims": [
+        "A01",
+        "A02",
+        "A04",
+        "A11",
+        "A26",
+        "A51",
+        "B15",
+        "B16",
+        "B17",
+        "B18",
+        "C01"
+      ],
+      "record": "tests/acceptance/validation/clock-m4.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "tests/hardware/clock_bench.py",
+        "tests/hardware/swd.py",
+        "tests/hardware/guard.py",
+        "tests/hardware/quota.py",
+        "tests/hardware/prepare.py",
+        "tests/hardware/stand/core.c",
+        "tests/hardware/stand/core.toml",
+        "tests/hardware/stand/quota",
+        "tests/hardware/stand/timer.c",
+        "tests/hardware/stand/timer.toml",
+        "tests/hardware/stand/timer_peer.rs",
+        "tests/acceptance/physical.py"
+      ],
+      "input_id": "054e9c0f4aba8b131025f10fc941b18f173eb1e56f772d1c4f41cdfd9f5bbdc9",
+      "sha256": "8e6a8faacb1773a92cd1e2ad933d555e4c564def186b30b457a83fcfdf671584"
+    }
+  ]
 }

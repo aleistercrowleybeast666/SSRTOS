@@ -208,6 +208,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "realtime" => return realtime::run(&sdk()?, list),
         "doctor" => Args::parse(list, &["--strict"], &[], 0, 0)?,
         "new" => Args::parse(list, &[], &["--mcu"], 1, 2)?,
+        "platform" => Args::parse(list, &[], &["--mcu"], 0, 1)?,
         "catalog" => Args::parse(list, &[], &[], 0, 0)?,
         "generate" | "build" | "test" => Args::parse(list, &[], &[], 0, 1)?,
         "analyze" | "report" | "impact" | "verify" => {
@@ -229,6 +230,24 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         ),
         "clean" => project::clean(dir),
         "catalog" => editor::catalog(&sdk()?),
+        "platform" => {
+            if let Some(mcu) = args.value("--mcu") {
+                if !args.words.is_empty() {
+                    return Err("SS003 select either a project or --mcu".into());
+                }
+                ss_config::chip::profile(mcu).and_then(ss_config::platform::describe)
+                    .ok_or_else(|| format!("SS220 no installed platform backend for {mcu}").into())
+            } else if args.words.is_empty() {
+                Ok(ss_config::platform::inventory())
+            } else {
+                let project = Project::read(dir)?;
+                let mut info = ss_config::platform::describe(project.chip()?)
+                    .ok_or("SS220 no installed platform backend for this project")?;
+                info["clocks"] = json!(project.rates()?);
+                info["initialization"] = json!(project.clock_plan()?);
+                Ok(info)
+            }
+        }
         "editor" | "draft" | "save" => editor::edit(dir, command),
         "scaffold" => project::scaffold(dir, args.has("--apply")),
         "migrate" => editor::migrate(dir, args.has("--apply")),

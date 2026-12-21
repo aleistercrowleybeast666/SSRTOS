@@ -30,6 +30,11 @@ pub struct G474<'a, R: Registers> {
     pub devices: &'a [Device],
 }
 impl<R: Registers> G474<'_, R> {
+    // Constants are specialized per compiled board. The model uses reset rates.
+    const RATES: [u32; 4] = match R::BUS_HZ {
+        Some(rates) => rates,
+        None => [HSI; 4],
+    };
     pub const DMA_IRQ: u32 = 11;
     const TX: super::dma::TxRoute = super::dma::TxRoute {
         request: UART + 8,
@@ -67,7 +72,7 @@ impl<R: Registers> G474<'_, R> {
             Kind::Gpio(bank) if selected::GPIO && bank <= 2 => ip::clock(io, AHB2, bank),
             Kind::Usart2 if selected::UART => {
                 ip::clock(io, APB1, 17);
-                ip::uart_v2_init(io, UART, HSI, d.parameter, d.mask == 3 && d.dma)?;
+                ip::uart_v2_init(io, UART, Self::RATES[0], d.parameter, d.mask == 3 && d.dma)?;
                 if d.dma {
                     ip::clock(io, AHB1, 0);
                     ip::clock(io, AHB1, 2);
@@ -81,7 +86,7 @@ impl<R: Registers> G474<'_, R> {
             }
             Kind::Tim1 if selected::TIMER && (1..=65535).contains(&d.parameter) => {
                 ip::clock(io, APB2, 11);
-                ip::timer_init(io, TIM, HSI, d, true)?;
+                ip::timer_init(io, TIM, Self::RATES[3], d, true)?;
             }
             #[cfg(any(test, feature = "usb-fs"))]
             Kind::Usb if selected::USB && d.parameter == 0 && !d.dma => super::usb::clocks(io)?,

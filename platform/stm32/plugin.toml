@@ -1,0 +1,38 @@
+schema = 1
+id = "stm32"
+vendor = "STMicroelectronics"
+architecture = "arch/arm"
+startup = "arch/arm/entry.S"
+linker = "arch/arm/link.ld.in"
+backend = "platform/stm32/src"
+toolchain = ["rustc", "arm-none-eabi-gcc", "arm-none-eabi-ld"]
+import = ["CubeMX IOC", "CMSIS SVD"]
+debug = ["openocd", "arm-none-eabi-gdb"]
+
+[family.f103]
+series = "STM32F1"
+database = "stm32f103c8"
+clocks = []
+reference = []
+scope = "Standard cross-build and CPU proxy"
+
+[family.f407]
+series = "STM32F4"
+database = "stm32f407vg"
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
+reference = ["STM32F407VET6"]
+scope = "F407VE by image, board and clock plan"
+
+[family.g474]
+series = "STM32G4"
+database = "stm32g474re"
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
+reference = ["STM32G474RCT6"]
+scope = "G474RC by image, board and clock plan"
+
+[family.h743]
+series = "STM32H7"
+database = "stm32h743zi"
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
+reference = ["STM32H743ZIT6"]
+scope = "H743ZI by image, board, cache state and clock plan"

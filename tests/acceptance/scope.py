@@ -20,14 +20,14 @@ TITLES = {
     "A": "OS 功能",
     "B": "OS 自身保护",
     "C": "性能、时序与稳定性",
-    "D": "工程质量、形式化及可复现性",
+    "D": "工程质量、复用及可复现性",
     "E": "部署与整机",
 }
 SCOPE = {
     "A": "常规功能发布按声明的平台、模式和可选能力逐项验收。外部链路要有实际对端。",
     "B": "Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力缺失必须明确拒绝。",
     "C": "只有在工程声明相关指标时才按其约定验收。采样、估计、条件上界和严格上界分开。",
-    "D": "按承诺执行质量和研究检查。Protected 的构建期 Lean、静态与增量检查仍由 B 强制执行。",
+    "D": "按声明检查质量、工程评估和复用资料。Protected 现有配置证明与静态、增量和制品检查由 B 强制执行。",
     "E": "产品团队负责设备、环境、应用、整机和认证。这里不对具体产品判为通过。",
 }
 ARCHIVE = {
@@ -54,12 +54,14 @@ RULES = {
         ("B13h", "SDMMC、外置 Flash 各自的已授权路径和失败后复用"),
         ("E02", "未知外设、外部不可逆副作用和板级安全状态")],
     "P14": [("E03", "第三方特权扩展及新增可信边界")],
+    "P20": [("B20", "静态时钟限制与计数可表示性")],
+    "P35": [("B35", "Protected 既有配置与 Lean 回归、O0、禁 LTO、影响分析及制品核查")],
     "P24": [("C01", "预算耗尽至结算的实测超额"), ("C02", "声明条件下用户执行不超过 T + Δ 的严格数值界")],
-    "P25": [("C03", "八项实时性测量的覆盖范围"), ("C04", "八项硬件时间上界及 CPU 供应保证")],
+    "P25": [("C03", "八项实时性测量的覆盖范围"), ("C04", "八项时间指标的严格物理上界与 CPU 供应下界证明")],
     "P26": [("C05", "声明干扰和执行成本下的条件实时分析")],
     "P33": [("C06", "长时进展与 H743 历史计数回退")],
     "P36": [("D03", "模型与真实实现的差分检查")],
-    "P41": [("D04", "模型到完整机器码的细化研究")],
+    "P41": [("D04", "Lean 模型到 Rust、汇编及最终机器码的端到端细化证明")],
     "P42": [("D05", "公共源码复杂度和复核范围")],
     "P43": [("D06", "移植与 SDK 超限函数和影响清单，保留参考值 15")],
     "P44": [("D07", "基础构建、类型、格式与静态质量检查"),
@@ -78,11 +80,20 @@ NEW = {
     "B46": "预算时钟与 CPU 异频、时钟不符拒绝和专用资源互斥",
     "B47": "混合实时性类别保留预算、静态资源、权限与故障边界",
     "B48": "服务设备独占、授权和跨应用请求边界",
-    "C07": "G474 时序配置与条件性路径分析",
+    "C07": "可选的 G474 物理时间上界研究，含处理器、存储器、总线和干扰建模",
     "C08": "H743 性能采样与缓存影响",
     "C09": "F407 ADC 新样本及历史异常跟踪",
     "C10": "相同负载的资源和时序差异",
+    "C11": "系统调用、IRQ、阻塞和调度开销的测量条件与结果",
+    "C12": "对已承诺的时限、预算或服务供应逐项核查条件和余量",
+    "D09": "软件需求、架构、实现、用例和结果双向追踪",
+    "D10": "缺陷状态、影响、根因、处置和复验记录",
+    "D11": "已测范围、未覆盖路径及测试适用性",
+    "D12": "工具身份、有效输入、配置管理与 ELF、HEX、BIN 对应关系",
+    "D13": "参考平台限制、变更影响及第三方复用说明",
 }
+# Stable cross-references, outside all engineering acceptance totals.
+EXTENSIONS = {"C02", "C04", "C07", "D04"}
 NA = {"A17", "A36", "A49", "B40"}  # Known unsupported capabilities; never counted as successful.
 FROZEN = ("core/", "kernel/", "comm/", "proof/", "arch/arm/entry.S", "arch/arm/entry_v6m.S",
           "arch/arm/mpu.rs", "arch/arm/frame.rs", "arch/arm/ipc.rs", "arch/arm/blocks.rs",
@@ -200,7 +211,7 @@ def render():
     frozen = freeze()
     data = json.loads(CURRENT.read_bytes())
     runs = evaluate(rows, data)
-    counts = Counter((key[0], outcome(key, runs)) for key in rows)
+    counts = Counter((key[0], outcome(key, runs)) for key in rows if key not in EXTENSIONS)
     lines = [
         "# SSRTOS 分范围验收",
         "",
@@ -216,7 +227,8 @@ def render():
         n = " | ".join(str(counts[section, value]) for value in ("PASS", "FAIL", "UNKNOWN", "N/A"))
         lines.append(f"| [{section} {title}](#{section.lower()}) | {n} | {SCOPE[section]} |")
     lines.extend(["", "常规版本满足所声明的 A 项，Protected 还必须满足相应的 B 项。对所选范围，任何 FAIL 均失败，必要项 UNKNOWN 不能通过。N/A 不计为通过，不按总分放行。",
-                  "", "F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替换，保留参数与链接顺序、输入与制品摘要。P13 逐设备列出义务。P24、P25 的机制见 B15–B23，测量和证明分别见 C。P33、P41、P43 与独立签审不作为普通构建条件。P44 的基础检查、独立审核和认证分列。",
+                  "", "严格数学证明和完整处理器建模只列在[研究附录](#research)，不进入 A–E 的计数或普通版本判定。具体承诺的时限和隔离条件仍须核对，缺少足以支撑该承诺的证据时不能宣称通过。现有 Lean 配置回归属于 B35。",
+                  "", "F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替换，保留参数与链接顺序、输入与制品摘要。P13 逐设备列出义务。P24、P25 的机制见 B15–B23，测量见 C，严格证明另列。P33、P41、P43 与独立签审不作为普通构建条件。P44 的基础检查、独立审核和认证分列。",
                   "", "## 当前适用证据", ""])
     if not data["checks"]:
         lines.append("当前正在建立新输入基线，尚未登记新版本通过项。")
@@ -225,11 +237,16 @@ def render():
         verdict = dict(runs[test["claims"][0]])[ident]
         label = verdict if verdict == test["status"] else f"{verdict}，输入已变，原记录 {test['status']}"
         lines.append(f'- <a id="run-{ident}"></a>[{ident}](../../{test["record"]}) · {label} · {test["scope"]}')
-    for section, title in TITLES.items():
-        lines += ["", f'<a id="{section.lower()}"></a>', f"## {section} {title}", "", SCOPE[section], "",
+    for section, title in [*TITLES.items(), ("research", "研究附录")]:
+        appendix = section == "research"
+        purpose = ("本附录沿用编号以保留原始映射。研究结论单独记录。UNKNOWN、FAIL 均不影响常规功能和保护机制验收。"
+                   "实测最大值不得当作 WCET，已有模型不自动覆盖指令和硬件。"
+                   if appendix else SCOPE[section])
+        heading = title if appendix else f"{section} {title}"
+        lines += ["", f'<a id="{section.lower()}"></a>', f"## {heading}", "", purpose, "",
                   "| 编号 | 检查内容 | 历史项与当时结论 | 当前 | 证据 |", "| --- | --- | --- | --- | --- |"]
         for key, (name, aliases) in sorted(rows.items()):
-            if key[0] != section:
+            if (key in EXTENSIONS) != appendix or (not appendix and key[0] != section):
                 continue
             old = " · ".join(f"[{k} {prior[k][1]}]({prior[k][2]}.md#{k.lower()})" for k in aliases)
             evidence = " · ".join(f"[{r}](#run-{r})" for r, _ in runs.get(key, ()))

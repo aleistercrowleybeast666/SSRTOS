@@ -11,7 +11,7 @@ static LOG: SingleCore<Log> = SingleCore(UnsafeCell::new(Log::ZERO));
 
 pub(super) fn init() {
     // SAFETY: reset owns the log; no other path runs before unmask.
-    unsafe { (*LOG.0.get()).start(TICK_CYCLES) }
+    unsafe { (*LOG.0.get()).start(BUDGET_COUNTS) }
 }
 
 #[no_mangle]

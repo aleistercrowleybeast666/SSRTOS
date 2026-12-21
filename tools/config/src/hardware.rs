@@ -10,16 +10,8 @@ pub struct Peripheral {
     pub dma: Option<String>,
 }
 pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
-    let input = match part {
-        "STM32F407VGT6" | "STM32F407VET6" | "STM32F407ZET6" => {
-            include_str!("../../../platform/database/stm32f407vg.toml")
-        }
-        "STM32F103C8T6" => include_str!("../../../platform/database/stm32f103c8.toml"),
-        "STM32G474RET6" | "STM32G474RCT6" => {
-            include_str!("../../../platform/database/stm32g474re.toml")
-        }
-        "STM32H743ZIT6" => include_str!("../../../platform/database/stm32h743zi.toml"),
-        _ => return BTreeMap::new(),
+    let Some(input) = crate::platform::database(part) else {
+        return BTreeMap::new();
     };
     toml::from_str(input).expect("SDK peripheral database")
 }
@@ -82,6 +74,7 @@ impl Project {
         }
         let chip = self.chip()?;
         let db = database(&self.hardware.mcu);
+        let rates = self.rates()?;
         if db.is_empty() {
             return Err(error("SS207", "devices", "no device profile for this part"));
         }
@@ -297,7 +290,7 @@ impl Project {
                         rx_assigned = true;
                     }
                     param = *d.settings.get("baud").unwrap_or(&115200);
-                    if ss_stm32::baud_divisor(chip.clock_hz, param).is_err() {
+                    if ss_stm32::baud_divisor(rates.peripheral_hz[&d.name], param).is_err() {
                         return Err(issue("baud outside supported divisor or tolerance"));
                     }
                     if d.name == "USART1" {

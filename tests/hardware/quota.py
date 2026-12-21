@@ -7,6 +7,7 @@ not a WCET claim. All sampling code is off the application execution path.
 """
 from collections import Counter
 import hashlib
+import clock_bench
 import struct
 
 MAGIC = 0x53534254
@@ -32,8 +33,8 @@ def words(row, count):
     return len(row) == count and all(type(v) is int and 0 <= v <= MASK for v in row)
 
 
-def analyze(header, rows, model):
-    unit = UNITS[model]
+def analyze(header, rows, model, pll=None):
+    unit = pll.counter // 500 if pll else UNITS[model]
     require(words(header, 24) and header[:5] == [MAGIC, 1, COUNT, unit, COUNT]
             and header[22:] == [MAGIC ^ MASK, COUNT] and header[8:10] == [0, 0]
             and len(rows) == COUNT, "incomplete SSBT1 trace")
@@ -115,7 +116,9 @@ def analyze(header, rows, model):
             "insufficient rapid switching or supervisor activity")
     require(max(peaks + app_peaks) * 2 < unit, "observed excess reached half a tick")
     require(lifetime[0] == lifetime_threads[0] + lifetime_threads[1], "lost or duplicate shared supply")
-    return dict(intervals=COUNT, cycles_per_tick=unit, partial_last_frame_included=True,
+    units = (dict(counts_per_tick=unit, counter_hz=pll.counter, cpu_cycles_per_tick=pll.cpu // 500)
+             if pll else dict(cycles_per_tick=unit))
+    return dict(intervals=COUNT, **units, partial_last_frame_included=True,
                 thread_counts=lifetime_threads, app_counts=lifetime, thread_peak_excess=peaks,
                 app_peak_excess=app_peaks, app_stop_events=grants[1], thread_stop_events=grants[0]+grants[2],
                 dispatcher_intervals=[dispatch[t] for t in range(4)],
@@ -131,12 +134,12 @@ def trace_bytes(header, rows):
     return struct.pack("<24I", *header) + b"".join(struct.pack("<8I", *r) for r in rows)
 
 
-def trace_from(raw, model):
+def trace_from(raw, model, pll=None):
     require(len(raw) == LENGTH, "SSBT1 length")
     header = list(struct.unpack_from("<24I", raw))
     rows = [list(r) for r in struct.iter_unpack("<8I", raw[96:])]
     return {"header": header, "rows": rows, "sha256": hashlib.sha256(raw).hexdigest(),
-            "summary": analyze(header, rows, model)}
+            "summary": analyze(header, rows, model, pll)}
 
 def check_events(events, round_number, loads, ranges=False):
     require(len(events) == 3, "missing budget fault")
@@ -180,11 +183,13 @@ def snapshots(groups, image):
 
 
 def replay(result, model, segments):
-    require(result["test"] == "bench_quota" and result["systick_load"] == UNITS[model] - 1
+    pll = clock_bench.confirmed(result, model)
+    reload = (pll.cpu // 500 if pll else UNITS[model]) - 1
+    require(result["test"] == "bench_quota" and result["systick_load"] == reload
             and result["matched_elf"] and result["cfsr"] == 0 and result["vtor"] == "0x8000000"
             and result["result"] == "PASS" and result["frequency_measured"] is False, "identity")
     trace = result["trace"]
-    require(trace["summary"] == analyze(trace["header"], trace["rows"], model),
+    require(trace["summary"] == analyze(trace["header"], trace["rows"], model, pll),
             "summary disagrees with intervals")
     require(trace["sha256"] == hashlib.sha256(trace_bytes(trace["header"], trace["rows"])).hexdigest(),
             "trace no longer matches SWD hash")
@@ -204,11 +209,12 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
     require(case == "bench_quota" and model in UNITS, "wrong fixture")
     address = swd.application_symbol(out, folder, image, "supervisor", "s_bench_report", WORD_COUNT * 4)
     trace = image["budget_trace"]
+    pll = clock_bench.profile(model, image)
     info, groups = swd.read_status(serial, model, address, WORD_COUNT, seconds, ranges, folder, halt_check,
-                                   phase_scan=True, frozen_trace=(trace["address"], LENGTH))
+                                   phase_scan=True, pll=pll, frozen_trace=(trace["address"], LENGTH))
     raw = (folder / "sample0.bin").read_bytes()
     require(raw == (folder / "sample1.bin").read_bytes(), "two SSBT1 reads disagree")
-    captured = trace_from(raw, model)
+    captured = trace_from(raw, model, pll)
     captured["read_while_halted"] = halt_check
     pair = snapshots(groups, image)
     delta = {k: pair[1][k] - pair[0][k] for k in ("rounds", "ticks")}

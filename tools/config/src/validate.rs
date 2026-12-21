@@ -140,6 +140,7 @@ impl Project {
             return Err(error("SS301", "version", "expected schema v1"));
         }
         let chip = self.chip()?;
+        let rates = self.validate_clocks(chip)?;
         if let Some(b) = &k.latency {
             if chip.bare()
                 || k.tickless
@@ -258,7 +259,7 @@ impl Project {
         }
         for (key, ok) in [
             ("package", h.package == chip.package),
-            ("cpu_hz", h.cpu_hz == chip.clock_hz),
+            ("cpu_hz", h.cpu_hz == rates.cpu_hz),
             (
                 "flash_bytes",
                 (4096..=chip.flash_bytes).contains(&h.flash_bytes),
@@ -278,7 +279,7 @@ impl Project {
                 return Err(error(
                     "SS203",
                     key,
-                    "invalid board name, package, reset clock or memory outside reference profile",
+                    "invalid board name, package, CPU clock or memory outside reference profile",
                 ));
             }
         }
@@ -322,7 +323,7 @@ impl Project {
                 return Err(error(
                     "SS205",
                     field,
-                    "Protected reserves TIM5 and IRQ 50 for the budget interrupt",
+                    format!("Protected reserves {} and IRQ {} for the budget interrupt", chip.budget_timer().unwrap().0, chip.budget_timer().unwrap().1),
                 ));
             }
             if !identifier(&d.name) || !names.insert(&d.name) || d.name == "SysTick" {

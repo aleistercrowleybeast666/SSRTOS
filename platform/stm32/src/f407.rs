@@ -31,6 +31,11 @@ pub struct F407<'a, R: Registers> {
     pub devices: &'a [Device],
 }
 impl<R: Registers> F407<'_, R> {
+    // Constants are specialized per compiled board. The model uses reset rates.
+    const RATES: [u32; 4] = match R::BUS_HZ {
+        Some(rates) => rates,
+        None => [HSI; 4],
+    };
     pub const DMA_IRQ: u32 = 17;
     const TX: super::dma::TxRoute = super::dma::TxRoute {
         request: UART + 0x14,
@@ -71,14 +76,14 @@ impl<R: Registers> F407<'_, R> {
             Kind::Gpio(_) if selected::GPIO => return Err(SsResult::Invalid),
             Kind::Usart1 if selected::UART => {
                 self.clock(APB2, 4);
-                ip::uart_v1_init(&mut self.io, UART1, HSI, d.parameter)?;
+                ip::uart_v1_init(&mut self.io, UART1, Self::RATES[1], d.parameter)?;
             }
             Kind::Usart2 if selected::UART => {
                 if !(1200..=1_000_000).contains(&d.parameter) {
                     return Err(SsResult::Invalid);
                 }
                 self.clock(APB1, 17);
-                ip::uart_v1_init(&mut self.io, UART, HSI, d.parameter)?;
+                ip::uart_v1_init(&mut self.io, UART, Self::RATES[0], d.parameter)?;
                 if d.dma {
                     self.clock(AHB1, 21);
                     ip::enable_irq(&mut self.io, Self::DMA_IRQ);
@@ -98,7 +103,7 @@ impl<R: Registers> F407<'_, R> {
                     (I2C2, 22)
                 };
                 self.clock(APB1, gate);
-                bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
+                bus_v1::i2c_init(&mut self.io, base, Self::RATES[0] / 1_000_000);
             }
             Kind::Can1 if selected::CAN => {
                 self.clock(APB1, 25);
@@ -126,7 +131,7 @@ impl<R: Registers> F407<'_, R> {
                     return Err(SsResult::Invalid);
                 }
                 self.clock(APB1, 0);
-                ip::timer_init(&mut self.io, TIM, HSI, d, false)?;
+                ip::timer_init(&mut self.io, TIM, Self::RATES[2], d, false)?;
             }
             Kind::Adc1 if selected::ADC => {
                 self.clock(APB2, 8);
@@ -190,7 +195,7 @@ impl<R: Registers> F407<'_, R> {
         self.io.write(gpio, mode);
         self.io.write(bsrr, (odr & mask) | ((!odr & mask) << 16));
         self.io.write(base, 1 << 15);
-        bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
+        bus_v1::i2c_init(&mut self.io, base, Self::RATES[0] / 1_000_000);
         result
     }
     fn i2c(&mut self, base: u32, clear: bool, address: u32, value: u32, read: bool) -> Ss<u32> {

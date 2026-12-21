@@ -8,6 +8,8 @@ use std::path::Path;
 
 mod bare;
 pub mod chip;
+pub mod clock;
+pub mod platform;
 mod diagnostics;
 mod events;
 mod packages;
@@ -49,6 +51,10 @@ pub struct Hardware {
     pub package: String,
     pub board: String,
     pub cpu_hz: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platform: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clock: Option<clock::Clock>,
     pub flash_bytes: u32,
     pub ram_bytes: u32,
     #[serde(default)]

@@ -28,7 +28,7 @@ def check(cli):
         index = ask()
         assert ask("-h") == ask("--help") == ask("help") == index
         commands = index["commands"]
-        assert len(commands) == len(set(commands)) == 37
+        assert len(commands) == len(set(commands)) == 38 and "platform" in commands
         for name in commands:
             words = name.split()
             detail = ask("help", *words)

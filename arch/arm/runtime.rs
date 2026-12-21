@@ -21,6 +21,7 @@ mod dynamic;
 #[cfg(ss_debug_snapshot)]
 mod inspection;
 #[cfg(any(
+    ss_clock_plan,
     ss_driver,
     ss_cycle_budget,
     ss_cache,
@@ -534,6 +535,10 @@ impl Runtime {
 
 #[no_mangle]
 extern "C" fn ss_arch_init() {
+    #[cfg(ss_clock_plan)]
+    if let Err(code) = ss_stm32::clock::start(&mut io::Io, &CLOCK_STEPS, &CLOCK_CHECKS) {
+        fatal(code);
+    }
     #[cfg(ss_cycles)]
     profile::init();
     #[cfg(ss_schedule_trace)]

@@ -239,6 +239,8 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
             package: "UNSPECIFIED".into(),
             board: "Port-draft".into(),
             cpu_hz: 0,
+            platform: None,
+            clock: None,
             flash_bytes: 0,
             ram_bytes: 0,
             ram_bank: Default::default(),

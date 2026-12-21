@@ -345,6 +345,10 @@ def entry_flags(build):
 def build_flags(tree):
     build = tree("tools/cli/src/build.rs")
     entry_flags(build)
+    irq = [compact(n) for n in walk(build, "macro_invocation") if "SS_BUDGET_IRQ" in text(n)]
+    require(irq == ['format!("-DSS_BUDGET_IRQ={irq}")'] and
+            'let(_,irq)=chip.budget_timer().ok_or("SS407missingcomparesource")?' in compact(build),
+            "budget IRQ must originate in the platform descriptor")
     keys = ("ss_cycle_budget", "ss_mpu", "ss_direct_tick", "ss_budget_trace")
     pairs = {}
     for row in walk(build, "tuple_expression"):

@@ -1,5 +1,5 @@
 //! Protected reserves TIM5 CH1 and external IRQ 50. It is never connected to
-//! a pad or to DMA. Inputs must stay at reset HSI, APB1 and core undivided.
+//! a pad or to DMA. Accept reset clocks or the exact verified static board plan.
 //! Callers serialize these operations in Handler mode under PRIMASK.
 use super::{f407, g474, h743, Registers};
 use ss_core::{Ss, SsResult};
@@ -54,6 +54,17 @@ impl Clock {
 
     pub fn init(self, io: &mut impl Registers) -> Ss {
         self.check(io)?;
+        self.start_counter(io)
+    }
+
+    pub fn init_configured(self, io: &mut impl Registers, checks: &[[u32; 3]]) -> Ss {
+        if !super::clock::matches(io, checks) {
+            return Err(SsResult::State);
+        }
+        self.start_counter(io)
+    }
+
+    fn start_counter(self, io: &mut impl Registers) -> Ss {
         let (enable, reset, freeze) = self.registers();
         io.update(enable, 0, TIM5);
         if io.read(enable) & TIM5 == 0 {

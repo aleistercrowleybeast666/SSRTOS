@@ -1,5 +1,6 @@
 """Independent checks for pin-free, Protected M4/M7 fixtures."""
 import swd
+import clock_bench
 import records
 import stepped
 import adc_window
@@ -59,9 +60,15 @@ def validate_plan(hw, system):
                 or not worker["threads"][0].get("notify")):
             raise ValueError("unexpected DMA lifecycle rights")
     _, ram, _, _, reload, _ = BOARDS[model]
+    board = "SWD-HSI"
+    if "clock" in hw:
+        p = clock_bench.PLANS[model]
+        if system["name"] != "bench_quota" or hw["clock"] != p.config:
+            raise ValueError("unreviewed guard clock plan")
+        board, reload = "SWD-PLL", p.cpu // 500 - 1
     if (hw.get("pins") or hw.get("dcache") or hw.get("devices", []) != devices
             or hw.get("ram_bank", "Main") != "Main" or hw.get("sdram")
-            or hw.get("board") != "SWD-HSI" or hw.get("flash_bytes") != 131072
+            or hw.get("board") != board or hw.get("flash_bytes") != 131072
             or hw.get("ram_bytes") != ram or hw.get("cpu_hz") != (reload + 1) * 500
             or system["kernel"]["tick_hz"] != 500):
         raise ValueError("unexpected guard bench device, clock or memory settings")
@@ -73,8 +80,11 @@ def validate_layout(image, case, model):
     base, size, peer, stack, _, cpu = BOARDS[model]
     if image["simulation"] or image.get("mode") != "Protected":
         raise ValueError("dedicated Protected bench image required")
+    pll = clock_bench.profile(model, image)
+    if pll and case != "bench_quota":
+        raise ValueError("unexpected PLL profile")
     if image.get("time_enforcement") != dict(source="TIM5_CH1", billing="dispatch intervals", irq=50,
-            unit_counts=BOARDS[model][4] + 1, forced_compare_vector=True, hardware_status="UNKNOWN",
+            unit_counts=pll.counter // 500 if pll else BOARDS[model][4] + 1, forced_compare_vector=True, hardware_status="UNKNOWN",
             proven_stop_bound=None):
         raise ValueError("missing physical budget compare")
     if case == "bench_quota" or case in interval_trace.FIXTURES:
@@ -345,7 +355,11 @@ def replay(program, result, system):
         valid = (program.get("mode") == result.get("mode") == "Protected"
                  and program.get("status") == result.get("status") == "PROTECTED"
                  and program.get("artifact") == "PASS" and bool(program.get("lean_theorems")))
-    if (not valid or case != system["name"] or result["systick_load"] != BOARDS[model][4]
+    pll = clock_bench.confirmed(result, model)
+    if pll and (case != "bench_quota" or program["board"] != model + "@SWD-PLL"):
+        raise ValueError("unexpected PLL guard replay")
+    reload = pll.cpu // 500 - 1 if pll else BOARDS[model][4]
+    if (not valid or case != system["name"] or result["systick_load"] != reload
             or result["cfsr"] != 0 or result["vtor"] != "0x8000000"
             or not result["matched_elf"] or result["elf"] != program["elf"]
             or result["frequency_measured"]):

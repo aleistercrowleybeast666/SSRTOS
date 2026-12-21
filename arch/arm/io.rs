@@ -5,6 +5,8 @@ use ss_arm::Registers;
 
 pub(super) struct Io;
 impl Registers for Io {
+    #[cfg(ss_clock_plan)]
+    const BUS_HZ: Option<[u32; 4]> = Some(super::BUS_HZ);
     fn read(&mut self, a: u32) -> u32 {
         read(a as usize)
     }

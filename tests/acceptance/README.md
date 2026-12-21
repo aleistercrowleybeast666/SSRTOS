@@ -5,6 +5,12 @@
 - 用 `python tests/acceptance/relocate.py --pair path1 path2` 对当前 SDK 的两个独立目标构建重新执行制品核对。只替换已知根目录，保留参数和链接顺序，比较 ELF、HEX、BIN。原始命令摘要继续留在各自工程内。
 - 在完整 Git 仓库运行 `python tests/acceptance/history.py --previous`，从 7505178 取原始源码和检查器到临时目录。旧结果只适用于对应制品。下文涉及 R1 固定输入的检查必须在该提交运行。新版本不能把旧摘要改成自己的输入。
 
+## 机制与研究分开记录
+
+普通功能与保护验收只针对明确声明的能力、版本和硬件。承诺时限或服务供应时要给出可检查的条件及验证，缺证保持 UNKNOWN。C02、C04、C07、D04 在[研究附录](../../docs/acceptance/MATRIX.md#research)单列，均从五类总数中排除。保留已有模型和 Protected 配置检查。C01 是受测条件下的观测值。
+
+用 `python tests/acceptance/physical.py` 离线重放 [M4 记录](validation/clock-m4.json)。检查两次时钟快照、编译输入、Flash 范围、通信进展和 2,048 段调度的分账。重做实验见 [STM32 平台与时钟](../../docs/STM32_PLATFORM.md)。这里的重放不接触实物。
+
 ## 历史 R1 复核
 
 在仓库根目录运行。以下命令不使用探针，不修改板卡。离线重放证明归档内部一致，无法替代在指定硬件上的新实验。

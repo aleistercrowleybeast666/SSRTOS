@@ -88,7 +88,7 @@ pub(super) fn catalog(root: &Path) -> Fallible<Value> {
     }
     templates.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
     Ok(
-        json!({"sdk":text(root),"version":env!("CARGO_PKG_VERSION"),"profiles":ss_config::chip::PROFILES.iter().map(|c| {let mut item=json!(c);item["cores"]=json!(c.cores());item["experimental"]=json!(c.bare());item["cpu_reference"]=json!(c.cpu_reference());item["simulation_only"]=json!(c.driver=="rvvirt");item["proxy_excludes_devices"]=json!(c.proxy_excludes_devices());item}).collect::<Vec<_>>(),
+        json!({"sdk":text(root),"version":env!("CARGO_PKG_VERSION"),"platforms":[ss_config::platform::stm32()],"profiles":ss_config::chip::PROFILES.iter().map(|c| {let mut item=json!(c);item["cores"]=json!(c.cores());item["experimental"]=json!(c.bare());item["cpu_reference"]=json!(c.cpu_reference());item["simulation_only"]=json!(c.driver=="rvvirt");item["proxy_excludes_devices"]=json!(c.proxy_excludes_devices());item}).collect::<Vec<_>>(),
         "memory":ss_config::chip::PROFILES.iter().map(|c| (c.mcu,c.banks())).collect::<std::collections::BTreeMap<_,_>>(),
         "devices":ss_config::chip::PROFILES.iter().map(|c| (c.mcu, ss_config::hardware::database(c.mcu))).collect::<std::collections::BTreeMap<_,_>>(),"templates":templates,
         "schema":ss_config::schemas()}),

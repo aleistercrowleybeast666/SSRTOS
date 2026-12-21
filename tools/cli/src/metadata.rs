@@ -35,6 +35,8 @@ pub fn tables(p: &Project, simulation: bool, mut code: String) -> Fallible<Strin
         "PINS",
         "ROUTES",
         "RECORD_LAYOUT",
+        "CLOCK_STEPS",
+        "CLOCK_CHECKS",
     ] {
         let target = format!("static {name}:");
         code=code.replace(&target,&format!("#[used]\n#[export_name=\"ss_table_{name}\"]\n#[link_section=\".ss.table.{name}\"]\n{target}"));

@@ -35,14 +35,19 @@ def clocks(tree, timer):
     require(banks == {"Self::F407": (0x40023840, 0x40023820, 0xe0042008),
                       "Self::G474": (0x40021058, 0x40021038, 0xe0042008),
                       "Self::H743": (0x580244e8, 0x58024490, 0x5c00103c)}, "TIM5 clock/reset bank drift")
-    require_sequence(item(cfg, "periods_due"), ["CLOCK.check(&mutio::Io)", "self.quota.wall.due(stamp(),TICK_CYCLES)"])
+    require_sequence(item(cfg, "periods_due"), ["ss_stm32::clock::matches(&mutio::Io,&CLOCK_CHECKS)",
+                    "CLOCK.check(&mutio::Io)", "self.quota.wall.due(stamp(),BUDGET_COUNTS)"])
+    require_sequence(item(cfg, "init"), ["CLOCK.init_configured(&mutio::Io,&CLOCK_CHECKS)", "CLOCK.init(&mutio::Io)"])
+    require("Meter::new(BUDGET_COUNTS)" in compact(cfg), "billing must use timer counts")
     require_sequence(item(cfg, "ss_arch_budget"), ["rt.end_interval(End::Compare)", "schedule()"])
 
 
 def init(timer, values):
-    fn = item(timer, "init")
+    require_sequence(item(timer, "init"), ["self.check(io)", "self.start_counter(io)"])
+    require_sequence(item(timer, "init_configured"), ["super::clock::matches(io,checks)", "self.start_counter(io)"])
+    fn = item(timer, "start_counter")
     calls = list(walk(fn, "call_expression"))
-    require_sequence(fn, ["self.check(io)", "io.update(enable,0,TIM5)", "io.update(reset,0,TIM5)",
+    require_sequence(fn, ["io.update(enable,0,TIM5)", "io.update(reset,0,TIM5)",
                           "io.update(reset,TIM5,0)", "disarm(io)", "io.write_byte(IPR,0x60)", "io.write(ISER,IRQ)"])
     writes = []
     for call in calls:

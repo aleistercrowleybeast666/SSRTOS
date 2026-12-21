@@ -27,6 +27,7 @@ const MODES: &str = "Set mode in system.toml. Both Standard and Protected use th
 const COMMANDS: &[(&str, &str, &str)] = &[
     ("new", "<folder> [template] [--mcu <part>]", "Create a project. The default template is minimal. See ss catalog for each template’s starter_mcus. An explicit MCU selects a pin-free HSI profile."),
     ("catalog", "", "List templates and target profiles."),
+    ("platform", "[project | --mcu <part>]", "Inspect static platform plugins, MCU capabilities or a project clock plan."),
     ("doctor", "[--strict]", "Check local tools, versions and installed targets."),
     ("version", "", "Show CLI and schema versions."),
     ("help", "[command]", "Show all commands or a command reference."),

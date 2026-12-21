@@ -15,6 +15,16 @@
     "board": {
       "type": "string"
     },
+    "clock": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Clock"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "cpu_hz": {
       "type": "integer",
       "format": "uint32",
@@ -60,6 +70,12 @@
         "type": "string"
       }
     },
+    "platform": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "ram_bank": {
       "default": "Main",
       "allOf": [
@@ -91,6 +107,70 @@
   },
   "additionalProperties": false,
   "definitions": {
+    "Clock": {
+      "type": "object",
+      "required": [
+        "ahb_div",
+        "apb1_div",
+        "apb2_div",
+        "flash_wait_states",
+        "source",
+        "voltage_scale"
+      ],
+      "properties": {
+        "ahb_div": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "apb1_div": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "apb2_div": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "bypass": {
+          "default": false,
+          "type": "boolean"
+        },
+        "flash_wait_states": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "hse_hz": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "pll": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Pll"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "#/definitions/Source"
+        },
+        "voltage_scale": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
     "Device": {
       "type": "object",
       "required": [
@@ -131,6 +211,33 @@
             "format": "uint32",
             "minimum": 0.0
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Pll": {
+      "type": "object",
+      "required": [
+        "div",
+        "m",
+        "n"
+      ],
+      "properties": {
+        "div": {
+          "description": "PLLP on F4/H7, PLLR on G4. PLLQ is not a selectable device source.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "m": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "n": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
         }
       },
       "additionalProperties": false
@@ -263,6 +370,15 @@
         }
       },
       "additionalProperties": false
+    },
+    "Source": {
+      "type": "string",
+      "enum": [
+        "HSI",
+        "HSE",
+        "PLL_HSI",
+        "PLL_HSE"
+      ]
     }
   }
 }

@@ -365,6 +365,11 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
             h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz, h.cpu_hz, k.tick_hz
         ),
     );
+    if protected && !sim {
+        let timer = p.rates()?.budget_hz.ok_or("SS407 missing budget rate")?;
+        let tick = k.tick_hz;
+        f.add("Resources",format!("{timer} % {tick} = 0 ∧ 2 ≤ {timer} / {tick} ∧ {timer} / {tick} ≤ 16777216"));
+    }
     let map = p.chip()?.memory(sim, h.ram_bank);
     let mut high_flash = map.flash + h.flash_bytes;
     let mut high_ram = map.ram + h.ram_bytes;

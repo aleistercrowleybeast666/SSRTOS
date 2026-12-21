@@ -23,11 +23,11 @@ ss_arch_vectors:
 #endif
     .word SVC_Handler, DebugMon_Handler, 0, PendSV_Handler, SysTick_Handler
 #ifdef SS_CYCLE_BUDGET
-    .rept 50
+    .rept SS_BUDGET_IRQ
     .word ss_arch_irq
     .endr
     .word ss_budget_irq
-    .rept (SS_IRQ_COUNT - 51)
+    .rept (SS_IRQ_COUNT - SS_BUDGET_IRQ - 1)
 #else
     .rept SS_IRQ_COUNT
 #endif

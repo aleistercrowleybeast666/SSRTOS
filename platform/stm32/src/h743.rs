@@ -51,6 +51,11 @@ pub struct H743<'a, R: Registers> {
     pub devices: &'a [Device],
 }
 impl<R: Registers> H743<'_, R> {
+    // Constants are specialized per compiled board. The model uses reset rates.
+    const RATES: [u32; 4] = match R::BUS_HZ {
+        Some(rates) => rates,
+        None => [HSI; 4],
+    };
     pub const DMA_IRQ: u32 = 11;
     const TX: super::dma::TxRoute = super::dma::TxRoute {
         request: UART + 8,
@@ -130,12 +135,12 @@ impl<R: Registers> H743<'_, R> {
             Kind::Gpio(bank) if selected::GPIO && bank <= 6 => ip::clock(&mut self.io, AHB4, bank),
             Kind::Usart1 if selected::UART => {
                 ip::clock(&mut self.io, APB2, 4);
-                ip::uart_v2_init(&mut self.io, UART1, HSI, d.parameter, false)?;
+                ip::uart_v2_init(&mut self.io, UART1, Self::RATES[1], d.parameter, false)?;
             }
             Kind::Usart2 if selected::UART => {
                 let io = &mut self.io;
                 ip::clock(io, APB1L, 17);
-                ip::uart_v2_init(io, UART, HSI, d.parameter, d.mask == 3 && d.dma)?;
+                ip::uart_v2_init(io, UART, Self::RATES[0], d.parameter, d.mask == 3 && d.dma)?;
                 if d.dma {
                     ip::clock(io, AHB1, 0);
                     if io.read(STREAM) & 1 != 0 {
@@ -148,7 +153,7 @@ impl<R: Registers> H743<'_, R> {
             }
             Kind::Tim1 if selected::TIMER && (1..=65535).contains(&d.parameter) => {
                 ip::clock(&mut self.io, APB2, 0);
-                ip::timer_init(&mut self.io, TIM, HSI, d, true)?;
+                ip::timer_init(&mut self.io, TIM, Self::RATES[3], d, true)?;
             }
             Kind::Fdcan1 if selected::CAN => {
                 self.ensure_pll()?;

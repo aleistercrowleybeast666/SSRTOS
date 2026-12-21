@@ -92,13 +92,17 @@ fn check_flags(command: &[String], expected: &[String], sim: bool) -> Fallible<(
     Ok(())
 }
 
+pub(crate) fn needs_platform(p: &Project, sim: bool) -> bool {
+    drivers(p) || p.hardware.clock.is_some() || (!sim && p.system.mode == Mode::Protected)
+}
+
 pub(crate) fn audit(p: &Project, sim: bool, commands: &[Vec<String>]) -> Fallible<()> {
     let mut stm = commands.iter().filter(|cmd| {
         cmd.first().is_some_and(|s| s == "rustc")
             && cmd.windows(2).any(|v| v == ["--crate-name", "ss_stm32"])
     });
     let row = stm.next();
-    let needed = drivers(p) || (!sim && p.system.mode == Mode::Protected);
+    let needed = needs_platform(p, sim);
     if needed != row.is_some() || stm.next().is_some() {
         return Err("SS447 missing, duplicate or unexpected platform compilation".into());
     }

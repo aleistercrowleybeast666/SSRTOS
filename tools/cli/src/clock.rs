@@ -172,6 +172,13 @@ pub(super) fn project(p: &Project) -> Fallible<Clock> {
         systick: true,
     }
     .describe(kernel.latency.as_ref(), &budgets)?;
+    let rates=p.rates()?;
+    clock.report["clock_tree"]=json!(rates);
+    if p.system.mode == ss_config::Mode::Protected {
+        let timer = rates.budget_hz.ok_or("SS407 missing budget timer")?;
+        clock.report["physical_budget"] = json!({"counter_hz": timer, "counts_per_tick":timer / kernel.tick_hz,
+            "cpu_cycles_per_tick":p.hardware.cpu_hz/kernel.tick_hz, "stop_bound_ns":null});
+    }
     clock.report["target"] = json!({"mcu":chip.mcu,"cpu":chip.cpu,"fpu":chip.fpu,
         "mpu":kernel.mpu,"icache":p.hardware.icache,"dcache":p.hardware.dcache});
     Ok(clock)

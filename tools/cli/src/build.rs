@@ -41,6 +41,9 @@ impl Builder {
         if !sim && dir.starts_with(root.join("tests/simulation")) {
             return Err("SS509 use ss test for simulation-only fixtures".into());
         }
+        if sim && p.hardware.clock.is_some() {
+            return Err("SS512 the CPU proxy cannot apply or validate board clock plans".into());
+        }
         if sim && p.system.kernel.budget_trace {
             return Err("SS512 budget_trace requires the physical compare timer; disable this measurement for CPU simulation".into());
         }
@@ -129,7 +132,18 @@ impl Builder {
         {
             declarations += &format!("const CYCLE_HZ:u32={};\n", hw.cpu_hz);
         }
-        let cycles = hw.cpu_hz / sys.kernel.tick_hz;
+        let rates = self.p.rates()?;
+        if !self.sim && sys.mode == Mode::Protected {
+            let counts = rates.budget_hz.ok_or("SS407 missing physical budget rate")? / sys.kernel.tick_hz;
+            declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
+        }
+        if hw.clock.is_some() {
+            let plan = self.p.clock_plan()?;
+            declarations += &format!(
+                "const BUS_HZ:[u32;4]={:?};\nstatic CLOCK_STEPS:[[u32;5];{}]={:?};\nstatic CLOCK_CHECKS:[[u32;3];{}]={:?};\n",
+                rates.bus(), plan.steps.len(), plan.steps, plan.checks.len(), plan.checks);
+        }
+        let cycles = rates.systick_hz / sys.kernel.tick_hz;
         let quantum = sys.kernel.quantum_ticks;
         let bindings = format!(
             "{declarations}
@@ -307,6 +321,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 flags.extend(["--cfg".into(), feature.into()]);
             }
             for (active, feature) in [
+                (self.p.hardware.clock.is_some(), "ss_clock_plan"),
                 (apps::enabled(&self.p), "ss_apps"),
                 (self.p.compact_stack(), "ss_compact_stack"),
                 (super::gen::direct_tick(&self.p), "ss_direct_tick"),
@@ -476,6 +491,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 a.push("-DSS_TIME".into());
                 if !self.sim && self.p.system.mode == Mode::Protected {
                     a.push("-DSS_CYCLE_BUDGET".into());
+                    let (_, irq) = chip.budget_timer().ok_or("SS407 missing compare source")?;
+                    a.push(format!("-DSS_BUDGET_IRQ={irq}"));
                     if self.p.system.kernel.budget_trace {
                         a.push("-DSS_BUDGET_TRACE".into());
                     }
@@ -540,6 +557,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             rust_deps.push("ss_app".into());
         }
         if super::gen::drivers(&self.p)
+            || self.p.hardware.clock.is_some()
             || self.p.system.kernel.mpu
             || (!self.sim
                 && (self.p.system.kernel.cycle_trace
@@ -549,7 +567,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             self.rust("ss_arm", &root.join("arch/arm/lib.rs"), &["ss_core"], false)?;
             rust_deps.push("ss_arm".into());
         }
-        if super::gen::drivers(&self.p) || (!self.sim && self.p.system.mode == Mode::Protected) {
+        if super::gen::selection::needs_platform(&self.p, self.sim) {
             self.rust(
                 "ss_driver",
                 &root.join("driver/src/lib.rs"),

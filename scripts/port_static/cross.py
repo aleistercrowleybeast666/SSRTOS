@@ -59,6 +59,8 @@ def link(work, ref, features, negative=False):
              "-Wl,--fatal-warnings,--build-id=none,-T,fixture.ld", f"-DSS_IRQ_COUNT={ref.irq_count}"]
     if ref.fpu:
         flags += ["-mfpu=" + ref.fpu, "-mfloat-abi=hard"]
+    if "SS_CYCLE_BUDGET" in features:
+        flags.append("-DSS_BUDGET_IRQ=50")  # independent reference for the three STM32 adapters
     flags.extend("-D" + gate for gate in sorted(features))
     stack = ref.ram_bytes - MSP if negative else 64
     run(work, "gcc", *flags, f"-DPROBE_STACK={stack}", "entry.S", "syscalls.S", "hooks.S",

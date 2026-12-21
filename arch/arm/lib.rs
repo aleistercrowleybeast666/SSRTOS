@@ -10,6 +10,8 @@ pub mod regions;
 pub mod schedule_log;
 
 pub trait Registers {
+    /// Optional APB1, APB2 and their timer rates supplied by the board adapter.
+    const BUS_HZ: Option<[u32; 4]> = None;
     fn read(&mut self, address: u32) -> u32;
     fn write(&mut self, address: u32, value: u32);
     fn write_byte(&mut self, address: u32, value: u8);

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import re
 import struct
+import clock_bench
 import time
 import subprocess
 
@@ -238,7 +239,7 @@ def stable_publications(rows, words):
 
 
 def read_status(serial, model, address, words, seconds, ranges, folder, halt_check=False, *,
-                phase_scan=False, frozen_trace=None, bracket_commit=False):
+                phase_scan=False, frozen_trace=None, bracket_commit=False, pll=None):
     if not 0.1 <= seconds <= 3600 or not 1 <= words <= 64:
         raise ValueError("invalid board observation interval or report width")
     part = DEVICES[model]
@@ -256,6 +257,12 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     commands += ['echo [format "SS_CPU %08x %08x %08x %08x %08x" [ss_read 0xe000ed08 32] '
                  '[ss_read 0xe000e014 32] [ss_read 0xe000ed28 32] '
                  f'[ss_read {part.rcc_cfgr:#x} 32] [ss_read 0xe000ed14 32]]']
+    pll_reads = []
+    if pll is not None:
+        if pll != clock_bench.PLANS[model] or not halt_check:
+            raise ValueError("PLL register verification requires the reviewed model and --halt-check")
+        pll_reads = [f'echo [format "SS_RCC {a:x} %08x" [ss_read {a:#x} 32]]' for a, _, _ in pll.registers]
+        commands.extend(pll_reads)
     if frozen_trace is not None:
         # Dedicated SSBT1 kernel allocation. Under --halt-check the stopped
         # target cannot finish gathering data: the decoder still requires
@@ -282,7 +289,7 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
         during = [*identity(model), *initial, sample, sample]
         code = ["init", *identity(model, core_only=True), *snapshot(during),
                 f"sleep {int(1000 * seconds)}", 'echo "SS_LATER"',
-                *snapshot([sample, sample]), "shutdown"]
+                *snapshot([*pll_reads, sample, sample]), "shutdown"]
         cmd = interface(serial) + ["-f", "target/" + part.target + ".cfg",
                                    "-c", "reset_config none", "-c", "adapter speed 500", "-c", "; ".join(code)]
     else:
@@ -305,11 +312,22 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
         info["examine_retries"] = log.count("SS_EXAMINE_ALIAS")
     if halt_check:
         sizes = re.findall(r"(?m)^SS_LIVE [0-9a-fA-F]+ [0-9a-fA-F]+ (\d+)\s*$", log)
-        if len(sizes) != 1 or not info["hsi_field"]:
+        if len(sizes) != 1 or info["hsi_field"] != (pll is None):
             raise ValueError("unconfirmed density or unexpected SYSCLK")
         info.update(flash_kib_observed=int(sizes[0]), halted_before_sampling=True, halted_for_snapshots=True)
     else:
         info.update(halted_before_sampling=False, halted_for_snapshots=False)
+    if pll is not None:
+        for block in log.split("SS_LATER"):
+            regs = re.findall(r"(?m)^SS_RCC ([0-9a-fA-F]+) ([0-9a-fA-F]+)", block)
+            if len(regs) != len(pll.registers):
+                raise ValueError("missing PLL clock observation")
+            values = {hex(int(a, 16)): hex(int(v, 16)) for a, v in regs}
+            pll.check(values)
+            if "pll_registers" not in info:
+                info["pll_registers"] = values
+            else:
+                info["pll_registers_later"] = values
     groups = []
     for block in log.split("SS_LATER"):
         rows = [[int(w, 0) for w in line.split()] for line in re.findall(r"(?m)^SS_DATA ([0-9a-fA-Fx ]+)", block)]
@@ -365,7 +383,8 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     else:
         address = address_of(elf, symbol, words * 4, part.ram,
                              part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
-    info, groups = read_status(serial, model, address, words, seconds, ranges, elf.parent, halt_check,
+    pll = clock_bench.profile(model, image)
+    info, groups = read_status(serial, model, address, words, seconds, ranges, elf.parent, halt_check, pll=pll,
                                phase_scan=not halt_check and test in (
                                    "bench_core", "bench_blocks", "bench_frames", "bench_events",
                                    "bench_timer", "bench_adc"))
@@ -375,7 +394,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
     expected = {"bench_timer": (0x53535431, 127), "bench_adc": (0x53534131, 31), "bench_events": (0x53534556, 255), "bench_blocks": (0x5353424c, 255), "bench_frames": (0x53534259, 255), "bench_realtime": (0x53535231, 31), "bench_bxcan": (0x53534243, 15), "bench_uart": (0x53535531, 115200), "bench_dma": (0x53534431, 0x3f), "bench_boot": (0x53534231, 1), "bench_core": (0x53534331, 255),
                 "bench_oled": (0x53534f31, 0xae), "bench_qspi": (0x53535131, 0x50444653),
                 "bench_fdcan": (0x53534631, 0x7ffff)}[test]
-    per_ms = 64000 if part.part == 0xc27 else 16000
+    per_ms = pll.cpu // 1000 if pll else 64000 if part.part == 0xc27 else 16000
     if info["systick_load"] != per_ms * (2 if test == "bench_realtime" else 1) - 1:
         raise ValueError("unexpected SysTick reload")
     snapshots = []

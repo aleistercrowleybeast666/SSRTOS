@@ -307,6 +307,8 @@ impl Chip {
             package: self.package.into(),
             board: board.into(),
             cpu_hz: self.clock_hz,
+            platform: None,
+            clock: None,
             flash_bytes: self.flash_bytes,
             ram_bytes: self.ram_bytes,
             ram_bank: crate::RamBank::Main,
