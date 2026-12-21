@@ -9,6 +9,14 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 
+EXPECTED = {
+    "new", "catalog", "platform", "doctor", "version", "help", "configure", "validate",
+    "source", "editor", "draft", "save", "scaffold", "migrate", "generate", "build",
+    "test", "analyze", "verify", "report", "impact", "realtime", "clean", "import-ioc",
+    "driver list", "driver add", "port new", "port inspect", "port generate", "port check",
+    "port test", "port report", "flash", "debug", "identify", "observe", "inspect", "cycles", "monitor",
+}
+
 
 def check(cli):
     with tempfile.TemporaryDirectory(prefix="ss-cli-help-") as work:
@@ -28,7 +36,7 @@ def check(cli):
         index = ask()
         assert ask("-h") == ask("--help") == ask("help") == index
         commands = index["commands"]
-        assert len(commands) == len(set(commands)) == 38 and "platform" in commands
+        assert len(commands) == len(set(commands)) and set(commands) == EXPECTED, set(commands) ^ EXPECTED
         for name in commands:
             words = name.split()
             detail = ask("help", *words)
@@ -42,6 +50,9 @@ def check(cli):
             for name in commands:
                 if name.startswith(category + " "):
                     assert "ss " + name in ask(category, "-h")["usage"]
+        assert "--read" in ask("source", "--help")["usage"] and "--edit" in ask("source", "-h")["usage"]
+        assert "--review" in ask("import-ioc", "--help")["usage"]
+        assert "--mcu" in ask("platform", "--help")["usage"]
         assert "job_trace" in ask("help", "cycles")["usage"]
         assert "--require-latency" in ask("realtime", "--help")["usage"]
         ask("help", "unknown", expected="SS002")

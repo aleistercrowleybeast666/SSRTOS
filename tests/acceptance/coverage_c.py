@@ -12,7 +12,7 @@ import tempfile
 import baseline
 
 ROOT = baseline.ROOT
-SAVED = baseline.DEFAULT.with_name("coverage_c.json")
+SAVED = baseline.DEFAULT.with_name("coverage-current.json")
 sys.path[:0] = [str(ROOT / "tests/assurance"), str(ROOT / "tests/host")]
 import c_coverage
 from common import fingerprints, require, run, sha
@@ -20,6 +20,8 @@ from console_rx import check_reader
 
 TMP102 = "community/tmp102/drivers/tmp102"
 BUILDS = {
+    "storage": ("sdk/c/src/ss_storage.c", "tests/host/service_io.c", []),
+    "diagnostics": ("sdk/c/src/ss_diagnostics.c", "tests/host/service_io.c", []),
     "shell_1": ("sdk/c/src/ss_shell.c", "tests/host/shell_bounds.c", []),
     "shell_2": ("sdk/c/src/ss_shell.c", "tests/host/shell_bounds.c", []),
     "console": ("examples/shell/console.c", "tests/host/console_rx.c", []),
@@ -28,7 +30,10 @@ BUILDS = {
     "max6675": ("examples/driver/max6675.c", "tests/host/max6675.c", ["-Iexamples/driver"]),
     "tmp102": (TMP102 + "/tmp102.c", "tests/host/tmp102.c", ["-I" + TMP102]),
 }
-SCHEMA = "ssrtos-llvm-host-v1"
+# Only the measured service gets mapping instrumentation. Link its peer
+# normally so the identical harness exercises both module contracts.
+COMPANION = {"storage": "sdk/c/src/ss_diagnostics.c", "diagnostics": "sdk/c/src/ss_storage.c"}
+SCHEMA = "ssrtos-llvm-host-v2"
 TOOLS = ("clang", "llvm-profdata", "llvm-cov")
 
 
@@ -92,7 +97,9 @@ def instrument(work, name, tools, env):
     cc = tools["clang"]
     base = c_coverage.FLAGS
     run(cc, *base, *[f for f in flags if f not in includes], *includes, "-c", src, "-o", obj, env=env)
-    run(cc, *base[:6], "-Isdk/c/include", *includes, test, obj, "-fprofile-instr-generate", "-o", exe, env=env)
+    other = [COMPANION[name]] if name in COMPANION else []
+    run(cc, *base[:6], "-Isdk/c/include", *includes, test, *other, obj, "-fprofile-instr-generate", "-o", exe,
+        env=env)
     if name == "console":
         with profile_env({"PATH": env["PATH"], "LLVM_PROFILE_FILE": str(raw)}):
             check_reader(exe)
@@ -130,7 +137,7 @@ def instrument(work, name, tools, env):
             require(site, "unrecognized LLVM MC/DC location")
             conditions.append([int(site[1]), int(site[2])])
     print(name, summary, "missing pairs", conditions, flush=True)
-    return dict(source=src, harness=test, extra=flags, config=params, counts=summary,
+    return dict(source=src, harness=test, linked=other, extra=flags, config=params, counts=summary,
                 missed_pairs=conditions, missed_branches=missed, folded=folded)
 
 
@@ -141,6 +148,7 @@ def validate(data):
     require(set(data["runs"]) == set(BUILDS), "missing test group")
     for name, r in data["runs"].items():
         require((r["source"], r["harness"], r["extra"]) == BUILDS[name], "wrong fixture")
+        require(r["linked"] == ([COMPANION[name]] if name in COMPANION else []), "wrong service peer")
         values = r["counts"]
         for topic in ("lines", "regions", "branches", "functions", "mcdc"):
             done, total = values[topic]
