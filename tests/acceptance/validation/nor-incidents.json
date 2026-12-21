@@ -1,0 +1,65 @@
+{
+  "schema": "ssrtos-nor-incidents-1",
+  "id": "H7-QSPI-1",
+  "model": "STM32H743ZIT6",
+  "scope": "read-only 0x0B bench routine",
+  "status": "FAIL",
+  "program": {
+    "artifact": "PASS",
+    "board": "STM32H743ZIT6@SWD-HSI",
+    "config": "506e933af7f3b1c6f30e877deb59949c69c79d098ad4091c4b4284fbb04309e1",
+    "cpuid": "411fc271",
+    "elf": "010457cf36cdd38dbf1bdd7b1f5aba58615c9a39e56e0643cad6affd70badeba",
+    "flash_kib_observed": 2048,
+    "idcode": "20036450",
+    "lean_theorems": null,
+    "mode": "Standard",
+    "model": "STM32H743ZIT6",
+    "observed_utc": "2026-12-21T19:01:24Z",
+    "rdp": "aa",
+    "segments": [
+      [
+        "0x8000000",
+        9548
+      ],
+      [
+        "0x8002550",
+        168
+      ]
+    ],
+    "status": "STANDARD",
+    "verified": true,
+    "write_protection": false
+  },
+  "error": "SS721 failure during SWD publication 0xfffffffa (SS_BUSY)",
+  "committed_round_on_rejection": 181,
+  "later_halted_diagnostic": {
+    "vtor": "0x08000000",
+    "cfsr": 0,
+    "stage": 3,
+    "reported_bytes": 16,
+    "programs": 0,
+    "erases": 0,
+    "status": [
+      0,
+      2,
+      96
+    ],
+    "quadspi_sr_after": 0,
+    "quadspi_ccr": "0x0520250b",
+    "quadspi_ar": "0x007ff000"
+  },
+  "explanation": "Fast-read routine returned after TCF and FIFO fetch before checking BUSY and FIFO drain. No simultaneous scope capture of BUSY.",
+  "disposition": "Wait for idle with a finite poll limit. No changes to the kernel or the board identification driver.",
+  "first_retest": {
+    "elf": "dbbf54d4ddacd46ba35b0e577271349cd27fda13a5c0c41b6283154dad400d5d",
+    "observed_utc": "2026-12-21T19:05:23Z",
+    "result": "PASS",
+    "bytes_read": 131072,
+    "last_sector_used": 4085,
+    "blank_offset": null,
+    "programs": 0,
+    "erases": 0
+  },
+  "final_scan": "36d610d01bcd4b14809163b85b0c73e25e6cddb4c92ed58de3195d50134e9aef"
+}

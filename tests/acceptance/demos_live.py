@@ -100,12 +100,60 @@ def peripheral(board, case, capture=False):
     return row
 
 
+def scratch(capture=False):
+    """Read logs in phase order. Never flash or emit an approval variable."""
+    fixture = demos.nor_fixture
+    order = list(fixture.STAGES)
+    path = PUBLIC / "nor-scratch.json"
+    if capture:
+        rows = {case: collect(ROOT / "target/demos/h743zi/scratch" / case,
+                              ROOT / "target/live" / ("h743zi-" + case + "-scratch"))
+                for case in order}
+    else:
+        rows = replay.read(path)
+    require(set(rows) == set(order), "missing external flash phase")
+    previous = None
+    for case in order:
+        row = rows[case]
+        files = {name: sha256(data).hexdigest() for name, data in fixture.inputs(case).items()}
+        require(row["source"]["project"] == files, "external flash fixture changed")
+        hw, cfg = (demos.template(case, name) for name in ("hardware", "system"))
+        demos.validate(hw, cfg)
+        check(row, hw, cfg)
+        p, o = row["program"], row["observation"]
+        require(o["flash_kib_observed"] == p["flash_kib_observed"]
+                and o["model"] == "STM32H743ZIT6" and o["test"] == case, "wrong part or stage")
+        require(previous is None or replay.utc(p["observed_utc"]) > previous, "phases out of order")
+        previous = replay.utc(o["observed_utc"])
+        details = demos.replay(o)
+        require(details["status_bytes"] == [0, 2, 96], "unexpected media status")
+        if case == "nor_scan":
+            require(details["blank_offset"] == fixture.SCRATCH, "mismatched scratch region")
+        print(case, p["elf"][:12], details.get("before"), details.get("after"),
+              details["programs"], details["erases"])
+    for field in ("model", "cpuid", "idcode", "board", "flash_kib_observed"):
+        require(len({row["program"][field] for row in rows.values()}) == 1, "hardware identity changed")
+    require(rows["nor_readback"]["program"]["elf"] != rows["nor_program"]["program"]["elf"]
+            and rows["nor_after"]["program"]["elf"] != rows["nor_cleanup"]["program"]["elf"],
+            "separate read-only image required")
+    if capture:
+        with path.open("x", encoding="utf8", newline="\n") as dest:
+            json.dump(rows, dest, sort_keys=True, separators=(",", ":"))
+            dest.write("\n")
+    print("PASS one marker, reset, read-only check, one guarded sector erase, verified empty")
+    return rows
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--collect", action="store_true", help="archive already verified local observations")
-    parser.add_argument("--case", choices=sorted(demos.CASES), default=demos.MULTI)
+    parser.add_argument("--case", choices=sorted({demos.MULTI, demos.DISPLAY, demos.STORAGE, "scratch"}), default=demos.MULTI)
     args = parser.parse_args()
     if args.case == demos.MULTI:
         multiboard(PUBLIC / "multiboard.json", args.collect)
     elif args.case == demos.DISPLAY:
         peripheral("f407ve", demos.DISPLAY, args.collect)
+    elif args.case == "scratch":
+        scratch(args.collect)
+    elif args.case == demos.STORAGE:
+        peripheral("h743zi", demos.STORAGE, args.collect)

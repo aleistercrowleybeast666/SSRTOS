@@ -1,0 +1,20 @@
+version = 1
+name = "storage_demo"
+mode = "Standard"
+
+# One trusted application. SSRTOS supplies pin setup and identification.
+# This example's board adapter owns polling reads after identification.
+[kernel]
+tick_hz = 1000
+mpu = false
+enforce_permissions = false
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "archive"
+sources = ["storage.c", "w25q64.c", "readonly.c"]
+threads = [{ entry = "Storage_Run", priority = 5, stack_bytes = 4096 }]
+permissions = [{ device = "archive", rights = ["read"], first = 0, last = 64, exclusive = true }]

@@ -3,15 +3,20 @@ from pathlib import Path
 import tomllib
 
 import swd
+import nor_fixture
 from service_probe import MODELS, require
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 MULTI = "multiboard_demo"
 DISPLAY = "display_demo"
-CASES = {MULTI, DISPLAY}
+STORAGE = "storage_demo"
+NOR = {STORAGE: 0, **nor_fixture.STAGES}
+CASES = {MULTI, DISPLAY, *NOR}
 
 
 def template(case, name):
+    if case in nor_fixture.STAGES:
+        return tomllib.loads(nor_fixture.inputs(case)[name + ".toml"].decode("utf8"))
     return tomllib.loads((EXAMPLES / case / (name + ".toml")).read_text("utf8"))
 
 
@@ -21,6 +26,10 @@ def validate(hw, cfg):
     model = hw["mcu"]
     require(model in MODELS, "unexpected MCU")
     _, size, hz = MODELS[model]
+    if case in NOR:
+        require(model == "STM32H743ZIT6" and hw == template(STORAGE, "hardware")
+                and hw["bindings"] == {"archive": "QUADSPI"} and hw["cpu_hz"] == 64000000,
+                "unexpected flash board or wiring")
     if case == DISPLAY:
         require(model == "STM32F407VET6" and hw == template(case, "hardware")
                 and hw["bindings"] == {"display": "I2C2"} and hw["pins"] == {
@@ -71,6 +80,54 @@ def display(rows):
                 acknowledged=sent, enabled_ticks=stop-start, last_command="AE", visual_confirmation=False)
 
 
+def storage(rows, case):
+    stage = NOR[case]
+    region = 0x7ff000 if case == STORAGE else nor_fixture.SCRATCH
+    require(len(rows) == 2, "two committed snapshots required")
+    for row in rows:
+        require(len(row) == 22 and all(type(x) is int and 0 <= x <= 0xffffffff for x in row),
+                "malformed storage report")
+        magic, version, fail, n, ticks, jedec, sig, commit, density, param, offset, sr1, sr2, sr3 = row[:14]
+        before, after, size, action, programs, erases, elapsed, end = row[14:]
+        require((magic, version, fail, action) == (0x53534e31, 1, 0, stage) and end == commit == n > 0
+                and jedec == 0xef4017 and sig == 0x50444653 and density == 0x03ffffff
+                and param & 0xff03 == 0x2001
+                and max(sr1, sr2, sr3) <= 255 and not sr1 & 3 and elapsed > 0,
+                "unexpected geometry, transfer count or status")
+        if stage == 3:
+            sectors = after or 2048
+            expected = 0x7ff000 - (sectors - 1) * 4096
+            full = 1 + int(after > 1)
+            require(before <= 4096 and programs == erases == 0 and 0 <= after <= 2048
+                    and full * 4096 + (sectors - full) * 16 <= size <= sectors * 4096 and size % 16 == 0
+                    and offset == (expected if after else 0)
+                    and (before == 0) == (after == 1), "unconfirmed scratch survey")
+            continue
+        require(offset == region and size == 8192, "unexpected test area")
+        if stage == 0:
+            require(before == after and before in (1, 2, 3) and programs == erases == 0, "read-only mismatch")
+            expected = {"nor_before": 1, "nor_readback": 2, "nor_after": 1}.get(case)
+            require(expected is None or before == expected, "unexpected persistence state")
+        elif stage == 1:
+            require((before, after, programs, erases) == (1, 2, 1, 0), "program verification failed")
+        elif stage == 2:
+            require((before, after, programs, erases) == (2, 1, 0, 1), "sector cleanup failed")
+        else:
+            raise ValueError("unknown storage action")
+    a, b = rows
+    require(a[8:-1] == b[8:-1] and b[3] > a[3] and b[4] > a[4], "storage check repeated or stalled")
+    if stage == 3:
+        return dict(delta=dict(rounds=b[3] - a[3], ticks=b[4] - a[4]), jedec=hex(jedec),
+                    last_sector_used=before, searched_sectors=after or 2048,
+                    blank_offset=offset if after else None, bytes_read=size,
+                    programs=programs, erases=erases, status_bytes=[sr1, sr2, sr3])
+    states = {1: "blank", 2: "marker", 3: "other"}
+    return dict(delta=dict(rounds=b[3] - a[3], ticks=b[4] - a[4]), jedec=hex(jedec), mode="1-1-1",
+                duration_ticks=elapsed, status_bytes=[sr1, sr2, sr3], offset=offset, region_bytes=4096,
+                bytes_read=size, before=states[before], after=states[after],
+                programs=programs, erases=erases, capacity_bytes=(density + 1) // 8)
+
+
 def replay(data):
     case, model = data["test"], data["model"]
     require(case in CASES and model in MODELS, "unreviewed demo")
@@ -94,6 +151,12 @@ def replay(data):
         points = display(data["reports"])
         require(all(data[key] == value for key, value in points.items()), "display summary changed")
         return points
+    if case in NOR:
+        require(model == "STM32H743ZIT6" and data["systick_load"] == 63999 and address % 4 == 0
+                and base <= address <= base + size - 88, "bad flash report location or SysTick")
+        points = storage(data["reports"], case)
+        require(all(data[key] == value for key, value in points.items()), "flash summary changed")
+        return points
     raise ValueError("missing decoder")
 
 
@@ -102,28 +165,27 @@ def observe(serial, model, out, folder, image, ranges, case, seconds, halt_check
     require(not image["simulation"] and image["flash"]["capacity"] == 131072, "unexpected layout")
     if case == DISPLAY:
         require(image["mode"] == "Standard" and model == "STM32F407VET6", "wrong panel image")
-        address = swd.application_symbol(out, folder, image, "panel", "s_bench_report", 60)
-        info, groups = swd.read_status(serial, model, address, 15, seconds, ranges, folder, halt_check,
-                                       phase_scan=True, bracket_commit=True)
-        require(all(len(group) == 2 and group[0] == group[1] for group in groups),
-                "unstable halted panel report")
-        rows = [group[0] for group in groups]
-        data = dict(info, test=case, status_address=hex(address), interval_s=seconds, reports=rows,
-                    frequency_measured=False, result="PASS", **display(rows))
+        words, decode = 15, display
+        address = swd.application_symbol(out, folder, image, "panel", "s_bench_report", words * 4)
     elif case == MULTI:
         timer = image["time_enforcement"]
         require(image["mode"] == "Protected" and timer["source"] == "TIM5_CH1"
                 and timer["forced_compare_vector"] and timer["unit_counts"] == MODELS[model][2] // 500,
                 "physical budget compare missing")
-        address = swd.application_symbol(out, folder, image, "sampler", "s_bench_report", 56)
-        info, groups = swd.read_status(serial, model, address, 14, seconds, ranges, folder, halt_check,
-                                       phase_scan=True, bracket_commit=True)
-        require(all(len(group) == 2 and group[0] == group[1] for group in groups),
-                "unstable halted report")
-        rows = [group[0] for group in groups]
-        data = dict(info, test=case, status_address=hex(address), interval_s=seconds, reports=rows,
-                    frequency_measured=False, result="PASS", **multiboard(rows))
+        words, decode = 14, multiboard
+        address = swd.application_symbol(out, folder, image, "sampler", "s_bench_report", words * 4)
+    elif case in NOR:
+        require(image["mode"] == "Standard" and model == "STM32H743ZIT6", "wrong external flash image")
+        words = 22
+        decode = lambda rows: storage(rows, case)
+        address = swd.address_of(folder / "firmware.elf", "s_bench_report", words * 4, 0x24000000, 0x24080000)
     else:
         raise ValueError("unknown demonstration")
+    info, groups = swd.read_status(serial, model, address, words, seconds, ranges, folder, halt_check,
+                                   phase_scan=True, bracket_commit=True)
+    require(all(len(group) == 2 and group[0] == group[1] for group in groups), "unstable halted report")
+    rows = [group[0] for group in groups]
+    data = dict(info, test=case, status_address=hex(address), interval_s=seconds, reports=rows,
+                frequency_measured=False, result="PASS", **decode(rows))
     replay(dict(data, model=model))
     return data

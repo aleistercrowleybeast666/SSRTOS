@@ -197,3 +197,28 @@ python tests/performance/control_loop_report.py --check
 F4-ADC-OBS-1 仍然开放。[本轮无效读取与失败](../acceptance/validation/adc-incidents.json)与[原 D17](../acceptance/checkpoints/D17.json)均保留。尝试在线读取时再次遇到 `0x080001D1`，其中一次 23 个字有 19 个相同，固定标识与版本也异常。报告的粘滞错误码按源码只能取指定的监督者代码或带最高位的工作线程代码，不能据损坏的表头解释为一次有效故障。重复值的物理根因未确认。未重刷或复位，同一镜像三对停核采样分别推进 22、22 和 21 轮，首尾代数与提交标记一致。每次观察均自行确认加载段。
 
 本配置建议使用 `--halt-check`，任一组不完整或含错误就整组拒收，禁止丢掉错误包再拼成成功。若要定位在线路径，固定同一 ELF、供电与调度配置，换一支探针并对比访问频率、WFI 前后及独立串口见证。停核采样无法保证未受扰动的响应时延。原始采集程序在错误附注中输出重复次数和关键标记，旧错误码与判据保持一致。
+
+## H743 外置 NOR
+
+[普通模板](../../examples/storage_demo/README.md)仅识别和读取。台架实验限定已核对的 LXB743ZI-P1、U6 W25Q64JV、64 MHz HSI、内部 Flash 前 128 KiB 和一次独立批准的外部空间。不要将该板的空白位置推断到另一块板上。主机可以安全重放全部原始报告，无需探针。
+
+```powershell
+python tests/host/demo_io.py
+python tests/acceptance/demos_live.py --case storage_demo
+python tests/acceptance/demos_live.py --case scratch
+```
+
+[六阶段记录](../acceptance/validation/nor-scratch.json)以每次实际编程和随后两个暂停快照为单位，保存工程输入、工具、制品、芯片和报告，不保存原始用户内容。`nor_fixture.py <case>` 只生成独立工程。仅在重新确认台架、供电、引脚、允许写入范围及所有前序结果后，可按本文件开头流程分别构建、核查、烧录和 `observe --halt-check`。每次动作后先确认报告提交完整，操作计数与下表相符，再做下一项。
+
+| 工程 | 实际操作与准入条件 |
+| --- | --- |
+| nor_scan | 0x0B 快读。完整读取最末一扇区，其余扇区遇非 FF 即跳过。检查 2041 个扇区、实际读取 40816 字节，首次完整空白在 0x007000 |
+| nor_before | 0x03 普通读两遍，核对 0x007000 至 0x007FFF 每字节 FF |
+| nor_program | 再次核对整区为空、器件与保护状态，页编程一次，复核 16 字节标记和其余 FF |
+| nor_readback | 更换只读镜像并复位，整区两次逐字节核对预期标记和 FF |
+| nor_cleanup | 仅在完整匹配标记和其余 FF 时，执行一次 4 KiB 擦除，复核空白 |
+| nor_after | 更换只读镜像并复位，两遍均为空白 |
+
+两个有写操作的测试工程还需要为当前进程设置 `SSRTOS_NOR_SCRATCH`，格式为 `W25Q64JV@0x007000+4096:<case>:<完整小写ELF摘要>`。执行前核查探针及 `SSRTOS_BENCH_ELF`，切勿向不确定的目标复用授权。该检查保护台架流程，通用调试器无法强制此约束。异常时不得盲目重试或擦除非预期数据。程序无全片擦除和状态寄存器写入。成功动作也会消耗一次写擦寿命。每个有写操作的镜像只在启动时检查一次并尝试指定命令，没有周期性写入。复位后重新核查扇区前置状态。
+
+首次开发中的快读测试在 16 字节后得到 `SS_BUSY`。看见 TCF 后未等待忙与 FIFO 状态完全释放。补上有界等待后，先通过 32 扇区抽样，再通过上述搜索和独立读回。见[异常记录](../acceptance/validation/nor-incidents.json)。复位保持与断电保持需分开评估。

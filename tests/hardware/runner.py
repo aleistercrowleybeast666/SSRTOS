@@ -166,6 +166,8 @@ def main():
         latency.validate(hw, system)
     if system["name"] in demos.CASES and args.action in ("flash", "observe"):
         demos.validate(hw, system)
+        if system["name"] in demos.nor_fixture.STAGES:
+            demos.nor_fixture.check(path, system["name"])
     if system["name"] in service_probe.PLANS:
         service_probe.validate(hw, system)
     if system["name"] == service_load.CASE:
@@ -235,6 +237,8 @@ def main():
         raise SystemExit("SS720 firmware changed after verification")
     if args.execute and args.action in ("flash", "observe", "inspect", "cycles"):
         check_planned_elf(evidence["elf_sha256"])
+        if args.action == "flash":
+            demos.nor_fixture.confirm(system["name"], evidence["elf_sha256"], dap)
     # Keep a private copy for OpenOCD so that a concurrent rebuild cannot
     # substitute a different image while a programming session is running.
     with tempfile.TemporaryDirectory(prefix="ss-bench-") as tmp:

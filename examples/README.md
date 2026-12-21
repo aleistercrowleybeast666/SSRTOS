@@ -29,6 +29,7 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | [dynamic](dynamic) | frames.c | 32 次按帧分配工作线程、队列和私有缓冲，检查配额、清零、旧句柄与输出 |
 | [components](components) | sensor.c、filter.rs | C 发布、Rust 过滤，读取序号和代数，配置决定通道 |
 | [display_demo](display_demo/README.md) | panel.c、ssd1306.c | F407VE 的 PB10/PB11，写图案、低对比度短显一次并关屏 |
+| [storage_demo](storage_demo/README.md) | storage.c、w25q64.c | H743ZI 板载 W25Q64JV，识别、读状态和两次只读阵列检查 |
 | [multiboard_demo](multiboard_demo/README.md) | sampler.c、recorder.c | 三板共用 Protected 双应用，异步 RAM 文件、队列满与三条隔离的诊断流 |
 | [bus](bus) | publisher.c、worker.c、archive.c | 状态直连、双队列主题、停读与部分投递、过期失效、RPC 的单请求和序号约束 |
 | [driver](driver) | max6675.c | [驱动包注册](../docs/DRIVER_PACKAGES.md)和 MAX6675 转换，主机检查译码，实板需指定 SPI 与片选接线 |

@@ -202,3 +202,7 @@ H743 上保留一次无效 SWD 采样和 TIM1 初始化失败的现场。核对�
 ## 阶段 5a · F407 单次低亮显示、ADC 重测与无效读数诊断
 
 [display_demo](../examples/display_demo/README.md)实板确认 1,060 次传输，含完整帧和关屏命令。亮屏间隔 160 tick，目视输出 UNKNOWN。主机逐一注入丢失应答，另测整屏离线与等待失败。Standard ADC 采样期间完成 2,368 次转换，Protected 取得三对同镜像停核报告及独立的 512 段计费记录。[ADC 在线读取异常](../tests/acceptance/validation/adc-incidents.json)复现两次，另一次停核采样未取得完整报告。观察路径 FAIL 单列，未推断目标固件失效。主机采样反例、原 D17 拒收原因及新样本重放通过。
+
+## 阶段 5b · H743 板载 Flash 只读模板与独立单扇区台架
+
+Standard HSI64 的 storage_demo 读到 EF4017、SFDP 8 MiB，末尾非空扇区原样保留。快读初版 16 字节后报 SS_BUSY，保存 FAIL，补足忙与 FIFO 退出条件后复验。独立实验只选空白 0x007000 至 0x007FFF。16 字节标记编程一次，换只读固件复位后两遍核实，再擦该扇区一次，换只读固件两遍核实全 FF。demos_live.py 的三板、屏幕、Flash 和 scratch 回放以及 demo_io.py 主机拒绝、超时与断连注入均通过。此证据限于有电 MCU 复位、特定可信 Standard 适配器。断电保持、文件系统、Protected 外部存储写入未验证。详见 [台架记录](../tests/hardware/README.md#h743-外置-nor)。
