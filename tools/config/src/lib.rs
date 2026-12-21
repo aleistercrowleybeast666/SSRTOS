@@ -10,6 +10,7 @@ mod bare;
 pub mod chip;
 pub mod clock;
 pub mod platform;
+pub mod vendor;
 mod diagnostics;
 mod events;
 mod packages;
@@ -72,6 +73,8 @@ pub struct Hardware {
     /// Application-facing name to physical controller. Never a chain.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub bindings: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vendor: Option<vendor::Vendor>,
     #[serde(default)]
     pub external: BTreeMap<String, String>,
 }

@@ -363,7 +363,8 @@ pub fn uart_rx_irq(p: &Project) -> bool {
         .any(ss_config::Device::uart_rx_irq)
 }
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
-    Ok(sd_read(p)
+    Ok(p.hardware.vendor.is_some()
+        || sd_read(p)
         || stepped_bus(p)
         || stepped_adc(p)
         || uart_rx_irq(p)

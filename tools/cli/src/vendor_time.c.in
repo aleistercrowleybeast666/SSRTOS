@@ -1,0 +1,34 @@
+/* Standard only. Provide the vendor ABI, with no RCC, SysTick or NVIC writes.
+ * Call after SSRTOS starts, in a thread that is allowed to sleep. */
+#include "ss_kernel.h"
+
+#define SS_HAL_MS_PER_TICK @STEP@u
+
+/* CMSIS headers require this exact externally linked variable. */
+uint32_t SystemCoreClock = @CPU@u;
+
+uint32_t HAL_GetTick(void)
+{
+    return ss_kernel_time_now() * SS_HAL_MS_PER_TICK;
+}
+
+void HAL_Delay(uint32_t milliseconds)
+{
+    if (milliseconds == 0u)
+    {
+        return;
+    }
+    /* One extra tick covers an initial partial period. Split before adding
+     * one so UINT32_MAX cannot wrap to zero or become a forever timeout. */
+    uint32_t ticks = milliseconds / SS_HAL_MS_PER_TICK;
+    ticks += (milliseconds % SS_HAL_MS_PER_TICK != 0u) ? 1u : 0u;
+    while (ticks >= 0x40000000u)
+    {
+        if (ss_kernel_time_sleep(0x40000000u) != SS_OK)
+        {
+            return;
+        }
+        ticks -= 0x40000000u;
+    }
+    (void)ss_kernel_time_sleep(ticks + 1u);
+}

@@ -26,6 +26,7 @@ mod realtime;
 mod services;
 mod smoke;
 mod verdict;
+mod vendor;
 use serde_json::{json, Value};
 use ss_config::Project;
 use std::{
@@ -72,6 +73,7 @@ fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
         ("ld", "arm-none-eabi-ld", true),
         ("objcopy", "arm-none-eabi-objcopy", true),
         ("nm", "arm-none-eabi-nm", true),
+        ("vendor_nm", "arm-none-eabi-gcc-nm", false),
         ("size", "arm-none-eabi-size", true),
         ("gdb", "arm-none-eabi-gdb", false),
         ("qemu", "qemu-system-arm", false),
@@ -158,7 +160,7 @@ fn doctor(root: &Path, strict: bool) -> Fallible<Value> {
 
 fn firmware(root: &Path, dir: &Path, command: &str) -> Fallible<Value> {
     let mut builder = build::Builder::new(root, dir, command == "test", command == "generate")?;
-    let inputs = inputs::capture(&builder.root, &builder.dir, builder.sim)?;
+    let inputs = inputs::capture(&builder.root, &builder.dir, builder.sim, &builder.p)?;
     builder.generate()?;
     if command == "generate" {
         output::publish(&builder.out, &builder.destination)?;
@@ -244,6 +246,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
                 let mut info = ss_config::platform::describe(project.chip()?)
                     .ok_or("SS220 no installed platform backend for this project")?;
                 info["bindings"] = json!(project.hardware.bindings);
+                info["vendor"] = json!(project.hardware.vendor);
                 info["clocks"] = json!(project.rates()?);
                 info["initialization"] = json!(project.clock_plan()?);
                 Ok(info)

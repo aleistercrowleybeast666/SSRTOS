@@ -203,3 +203,33 @@ if ($proposal.data.can_apply) {
 已采用的 IOC 投影保存在 `.ss/ioc/<摘要>.json`，由 `hardware.toml` 中的 `external."ioc.baseline"` 引用。要在另一台机器延续三方合并，带上对应快照。缺失时原配置按人工修改保护，快照损坏返回 SS616。只改本地的值继续保留，只有 IOC 更改的值显示为新增、更新或删除。两边都改过同一字段时列出冲突并拒绝写入，保留原板名、分区、缓存、逻辑绑定和 `system.toml`。可手工处理冲突，也可显式加入 `--prefer local` 或 `--prefer ioc` 后重新预览，确认冲突项全部采用同侧的值，再带相同选项和新 `--review` 写入。无效设备、地址、授权或已失配的绑定仍会被配置检查拒绝。
 
 导入源、原工程、选择项和提案共同决定复核摘要。预览后任何一侧再修改需重新预览，过期写入返回 SS617。变更前保留 `.ss/backups` 下的原始两份配置。读取与编译参考工程相互独立。`ss import-ioc file.ioc --out candidate.toml` 仅向新文件输出提案，禁止覆盖已有文件。
+
+## 选择 STM32Cube HAL 或 LL
+
+`cubemx/` 默认仅供参照。`ss import-ioc` 不会把目录加入编译。Standard 的可信 C 应用可在 `hardware.toml` 中显式选择轮询组件。以 F103C8、应用 `blink` 和未接负载的 PA0 为例，把下面的表合并到同名配置中，删除顶层空的 `devices = []`，路径按实际工程调整。
+
+```toml
+[pins]
+PA0 = "GPIO_Input"
+
+[bindings]
+sensor_input = "GPIOA"
+
+[[devices]]
+name = "GPIOA"
+pins = ["PA0"]
+settings = { init = 0 }
+
+[vendor]
+api = "HAL_LL"
+owner = "blink"
+devices = ["sensor_input"]
+includes = ["cubemx/Core/Inc", "cubemx/Drivers/STM32F1xx_HAL_Driver/Inc", "cubemx/Drivers/CMSIS/Include", "cubemx/Drivers/CMSIS/Device/ST/STM32F1xx/Include"]
+sources = ["cubemx/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_gpio.c", "cubemx/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_ll_gpio.c"]
+```
+
+- `api` 还可选 `HAL` 或 `LL`。编译器为所属应用设置芯片宏和相应的 `USE_HAL_DRIVER`、`USE_FULL_LL_DRIVER`。由集成方提供同版本 CMSIS、驱动、`*_hal_conf.h`、授权信息和适合板卡的 GPIO 时钟使能及初始化。组件允许表见 [vendor.rs](../tools/config/src/vendor.rs)。允许一种组件名称只代表可请求编译，具体芯片还要具备设备描述、所需头文件和被引用符号。
+- HAL 要求周期节拍且 `tick_hz` 整除 1000。生成的 `SystemCoreClock` 取静态 CPU 频率。`HAL_GetTick` 返回毫秒并按 32 位回绕。正值 `HAL_Delay` 向上取整后补一个节拍，长等待分块，零立即返回。仅支持已启动并可休眠的普通线程。不要从中断、临界区或启动阶段调用，接口无法上报睡眠失败。
+- 只选择 `init = 0` 且没有 IRQ 和 DMA 的设备。不得同时启用原生初始化。禁止引入 `main`、启动文件、向量、HAL 自有节拍、系统时钟和 NVIC 实现。`arm-none-eabi-gcc-nm` 在链接前检查 C 对象的外部定义，包括 LTO 和弱符号。直接写寄存器或头文件内联操作不受符号检查保护。使用前须审查时钟树、异常、引脚和共享资源，应用代码仍处于 Standard 信任域。MPU、强制设备权限和 Protected 工程使用受控的 `ss_driver_*` 接口。
+- `ss build` 后检查 `.ss/build/vendor.json` 的所有者和实例、`commands.json` 的编译顺序、`evidence.json` 的依赖。`ss verify` 独立复核依赖文件和制品。选中头文件目录的变更可使证据失效。未选中的 CubeMX 示例和 `main.c` 不会进入构建。`ss test` 不仿真厂商寄存器。
+- `python tests/host/vendor.py` 检查拒绝路径与时间换算。另用 `--f1 <STM32Cube_FW_F1_V1.8.7> --h7 <STM32Cube_FW_H7_V1.12.1>` 直接指定本机包目录，可在临时工程中交叉编译 GPIO。两者只证明相应编译、链接与制品检查，未接线验证 HAL 事务。仓库不分发这些包。

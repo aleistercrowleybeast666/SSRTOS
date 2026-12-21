@@ -54,9 +54,9 @@ impl Manifest {
                 .dependencies
                 .get(&app.name)
                 .ok_or("SS452 missing application dependencies")?;
-            if app
-                .sources
-                .iter()
+            if self
+                .project
+                .build_sources(app)
                 .any(|s| !deps.contains_key(&format!("project/{s}")))
                 || deps
                     .iter()
@@ -432,7 +432,7 @@ pub(super) fn complete(
     summary: &mut Value,
     test: Option<&str>,
 ) -> Fallible<()> {
-    let mut inputs = inputs::capture(&b.root, &b.dir, b.sim)?;
+    let mut inputs = inputs::capture(&b.root, &b.dir, b.sim, &b.p)?;
     if before != inputs || json!(Project::read(&b.dir)?) != json!(b.p) {
         return Err("SS453 source or configuration changed during build".into());
     }
@@ -528,7 +528,7 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
         .join(".ss")
         .join(if sim { "simulation" } else { "build" });
     let prior = baseline(&out, sim);
-    let mut current = inputs::capture(root, &dir, sim)?;
+    let mut current = inputs::capture(root, &dir, sim, &project)?;
     if let Ok(old) = &prior {
         for path in old.inputs.project.keys() {
             if !current.project.contains_key(path) {

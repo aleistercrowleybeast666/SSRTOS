@@ -106,6 +106,16 @@
         }
       ]
     },
+    "vendor": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Vendor"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "version": {
       "type": "integer",
       "format": "uint16",
@@ -385,6 +395,51 @@
         "HSE",
         "PLL_HSI",
         "PLL_HSE"
+      ]
+    },
+    "Vendor": {
+      "type": "object",
+      "required": [
+        "api",
+        "devices",
+        "includes",
+        "owner"
+      ],
+      "properties": {
+        "api": {
+          "$ref": "#/definitions/VendorApi"
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "includes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "owner": {
+          "type": "string"
+        },
+        "sources": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "VendorApi": {
+      "type": "string",
+      "enum": [
+        "HAL",
+        "LL",
+        "HAL_LL"
       ]
     }
   }

@@ -36,7 +36,8 @@ fn owns(record: &Manifest, name: &str, file: &str) -> bool {
         .dependencies
         .get(name)
         .is_some_and(|v| v.contains_key(&label))
-        || app(&record.project, name).is_some_and(|a| a.sources.iter().any(|s| s == file))
+        || app(&record.project, name)
+            .is_some_and(|a| record.project.build_sources(a).any(|s| s == file))
 }
 
 fn generated(files: &Digests) -> Digests {

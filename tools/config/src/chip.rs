@@ -318,6 +318,7 @@ impl Chip {
             pins: Default::default(),
             devices: vec![],
             bindings: Default::default(),
+            vendor: None,
             external: Default::default(),
         }
     }

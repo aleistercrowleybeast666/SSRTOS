@@ -177,7 +177,7 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
             "qemu":if sim{Some(command(&crate::esp::qemu(p.chip()?.driver),&["--version"])?)}else{None}},
             "environment_keys":overrides}));
     }
-    let versions = json!({
+    let mut versions = json!({
         "rustc":command("rustc",&["-vV"])?,
         "gcc":command("arm-none-eabi-gcc",&["--version"])?.lines().next(),
         "ld":command("arm-none-eabi-ld",&["--version"])?.lines().next(),
@@ -186,6 +186,11 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
         "lean":if protected||p.system.build.lean {Some(command("lean",&["--version"])?)}else{None},
         "qemu":if sim {command("qemu-system-arm",&["--version"]).ok().and_then(|v|v.lines().next().map(str::to_owned))}else{None},
     });
+    if p.hardware.vendor.is_some() {
+        versions["vendor_nm"] = json!(command("arm-none-eabi-gcc-nm", &["--version"])?
+            .lines()
+            .next());
+    }
     if !protected {
         return Ok(json!({"policy":"standard","tools":versions,"environment_keys":overrides}));
     }

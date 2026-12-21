@@ -250,6 +250,7 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
             pins: Default::default(),
             devices: vec![],
             bindings: Default::default(),
+            vendor: None,
             external: Default::default(),
         }
     };

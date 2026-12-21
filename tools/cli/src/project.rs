@@ -10,6 +10,7 @@ pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'sta
         || !hw.devices.is_empty()
         || !hw.bindings.is_empty()
         || hw.clock.is_some()
+        || hw.vendor.is_some()
         || !hw.external.is_empty()
         || hw.icache
         || hw.dcache

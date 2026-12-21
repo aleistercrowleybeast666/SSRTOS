@@ -67,7 +67,7 @@ fn labels(record: &Manifest, name: &str, source: &str, raw: &str) -> Fallible<Na
 fn depfiles(out: &Path, record: &Manifest) -> Fallible<()> {
     for (i, app) in record.project.system.apps.iter().enumerate() {
         let mut found = Names::new();
-        for (j, source) in app.sources.iter().enumerate() {
+        for (j, source) in record.project.build_sources(app).enumerate() {
             let key = format!("user_{i}_{j}.d");
             if !record.files.contains_key(&key) {
                 return Err("SS452 missing compiler dependency file".into());

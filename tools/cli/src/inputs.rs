@@ -48,6 +48,9 @@ fn walk(base: &Path, dir: &Path, files: &mut Digests) -> Fallible<()> {
             continue;
         }
         if ty.is_dir() {
+            if base == dir && e.file_name().eq_ignore_ascii_case("cubemx") {
+                continue;
+            }
             if matches!(
                 e.file_name().to_str(),
                 Some(
@@ -93,7 +96,12 @@ fn walk(base: &Path, dir: &Path, files: &mut Digests) -> Fallible<()> {
     }
     Ok(())
 }
-pub(super) fn capture(root: &Path, dir: &Path, sim: bool) -> Fallible<Inputs> {
+pub(super) fn capture(
+    root: &Path,
+    dir: &Path,
+    sim: bool,
+    p: &ss_config::Project,
+) -> Fallible<Inputs> {
     let mut sdk = Digests::new();
     for path in [
         "core",
@@ -130,6 +138,20 @@ pub(super) fn capture(root: &Path, dir: &Path, sim: bool) -> Fallible<Inputs> {
     }
     let mut project = Digests::new();
     walk(dir, dir, &mut project)?;
+    // Only explicitly selected reference components participate. Track the
+    // ordered include roots as well, including a newly added shadowing header.
+    if let Some(v) = &p.hardware.vendor {
+        for file in &v.sources {
+            project.insert(file.clone(), sha(&local(dir, file)?)?);
+        }
+        for include in &v.includes {
+            let root = dir.join(include);
+            if root.canonicalize()? != root || !root.is_dir() {
+                return Err("SS450 invalid vendor directory".into());
+            }
+            walk(dir, &root, &mut project)?;
+        }
+    }
     Ok(Inputs { sdk, project })
 }
 pub(super) fn dependencies(text: &str) -> Fallible<Vec<String>> {
@@ -171,7 +193,7 @@ pub(super) fn includes(
     let mut deps = BTreeMap::new();
     for (ai, app) in builder.p.system.apps.iter().enumerate() {
         let mut items = Digests::new();
-        for (i, _) in app.sources.iter().enumerate() {
+        for (i, src) in builder.p.build_sources(app).enumerate() {
             let dep = fs::read_to_string(builder.out.join(format!("user_{ai}_{i}.d")))?;
             if builder.p.system.mode == ss_config::Mode::Protected
                 && dep.lines().any(|line| {
@@ -194,6 +216,9 @@ pub(super) fn includes(
                     let name = relative(&builder.dir, &path)?;
                     if name.starts_with(".ss/") {
                         return Err("SS451 project depends on another build output".into());
+                    }
+                    if ss_config::vendor::reference_path(&name) {
+                        super::vendor::check_input(&builder.p, &app.name, src, &name)?;
                     }
                     if !inputs.project.contains_key(&name) {
                         inputs.project.insert(name.clone(), sha(&path)?);

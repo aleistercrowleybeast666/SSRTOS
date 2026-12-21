@@ -76,6 +76,7 @@ impl Builder {
         let sys = &self.p.system;
         let hw = &self.p.hardware;
         write_json(&self.out.join("resolved.json"), &self.p)?;
+        super::vendor::describe(self)?;
         write_json(
             &self.out.join("timing.json"),
             &super::analysis::timing(&self.p),
@@ -634,7 +635,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             let mut local = Vec::new();
             let mut rust_sources = Vec::new();
-            for (i, src) in app.sources.iter().enumerate() {
+            let vendor = self.p.vendor(&app.name).cloned();
+            let sources = self.p.build_sources(app).cloned().collect::<Vec<_>>();
+            let extra = super::vendor::flags(self, vendor.as_ref())?;
+            for (i, src) in sources.iter().enumerate() {
                 let source = self
                     .dir
                     .join(src)
@@ -647,6 +651,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 if src.ends_with(".c") {
                     let mut args = flags.clone();
                     args.push(format!("-Iapp_{ai}"));
+                    args.extend(extra.iter().cloned());
                     args.extend(["-MMD".into(), "-MF".into(), format!("{name}.d")]);
                     if self.sim {
                         args.push(format!(
@@ -674,6 +679,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     };
                     args.extend(["-c".into(), unit, "-o".into(), format!("{name}.o")]);
                     self.run("arm-none-eabi-gcc", &args)?;
+                    if self.p.hardware.vendor.is_some() {
+                        super::vendor::check_symbols(self, &name, src)?;
+                    }
                     if self.p.system.kernel.mpu {
                         local.push(format!("{name}.o"));
                     } else {
@@ -693,6 +701,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
             }
             let mut generated = vec![];
+            if vendor.as_ref().is_some_and(|v| v.hal()) {
+                generated.push(("hal_time", self.out.join("ss_hal_time.c")));
+            }
             if self.p.shell_owner() == Some(ai) {
                 generated.push(("shell", root.join("sdk/c/src/ss_shell.c")));
             }

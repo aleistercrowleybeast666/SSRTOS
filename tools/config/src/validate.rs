@@ -141,6 +141,9 @@ impl Project {
         }
         let chip = self.chip()?;
         let rates = self.validate_clocks(chip)?;
+        if let Some(v) = &h.vendor {
+            v.validate(self)?;
+        }
         if let Some(b) = &k.latency {
             if chip.bare()
                 || k.tickless
@@ -455,6 +458,10 @@ impl Project {
                     || a.libraries.iter().collect::<BTreeSet<_>>().len() != a.libraries.len())
             {
                 return Err(error("SS329",format!("{field}.libraries"),"third-party extensions require a Standard Rust application and distinct library names"));
+            }
+            if a.sources.iter().any(|src| crate::vendor::reference_path(src)) {
+                return Err(error("SS341", format!("{field}.sources"),
+                    "cubemx is a reference tree; select supported STM32 components under hardware.vendor"));
             }
             if a.sources.iter().any(|src| !portable_source(src)) {
                 return Err(error(
