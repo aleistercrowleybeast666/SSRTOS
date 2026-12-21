@@ -114,9 +114,29 @@ def reproduce(data, index, root, names, existing):
     return result
 
 
+def pair(first, second):
+    """Reverify both targets against the active SDK, then compare every effective field."""
+    left, right = (p.resolve(strict=True) for p in (first, second))
+    require(left != right, "use two distinct project roots")
+    a, x = baseline.inspect(left)
+    b, y = baseline.inspect(right)
+    require(x == y, "SDK input change")
+    ref = command_row(left, ROOT, a)
+    candidate = command_row(right, ROOT, b)
+    kind = compare("project", a, b, ref, candidate)
+    for ext in ("elf", "hex", "bin"):
+        name = ".ss/build/firmware." + ext
+        require((left / name).read_bytes() == (right / name).read_bytes(), "different " + ext)
+    return dict(classification=kind, mode=a["mode"], elf=a["elf"], config=a["config"],
+                inputs=a["source"]["inputs"], toolchain=a["source"]["toolchain"],
+                flags=ref["canonical"], rows=ref["rows"], hardware="N/A")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--pair", type=Path, nargs=2, metavar=("FIRST", "SECOND"),
+                       help="reverify two normal builds with the current SDK, ignoring declared roots only")
     group.add_argument("--index", action="store_true", help="index two verified build trees")
     group.add_argument("--build", type=Path)
     group.add_argument("--existing", type=Path, help="verify and compare existing relocated fixtures")
@@ -126,10 +146,15 @@ def main():
     parser.add_argument("--case", action="append", default=[])
     parser.add_argument("--output", type=Path)
     opts = parser.parse_args()
-    data = replay.read(baseline.DEFAULT)
-    baseline.check(data, baseline.reference())
     if not __debug__ or (opts.output and opts.output.exists()):
         parser.error("enable assertions and use a new output file")
+    if opts.pair:
+        if opts.standard or opts.protected or opts.case or opts.output:
+            parser.error("pair accepts only the two project roots")
+        print(json.dumps(pair(*opts.pair), sort_keys=True))
+        return
+    data = replay.read(baseline.DEFAULT)
+    baseline.check(data, baseline.reference())
     if opts.index:
         if not (opts.standard and opts.protected and opts.output) or opts.case:
             parser.error("index requires --standard, --protected and --output")

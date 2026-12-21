@@ -1,4 +1,11 @@
-# SSRTOS 本轮复核
+# SSRTOS 验收
+
+[当前判据与历史映射](../../docs/acceptance/MATRIX.md)只给登记过适用输入和记录的配置记分。用 `python tests/acceptance/scope.py --check` 核对五类表格、原始矩阵、冻结清单和记录摘要。去掉 `--check` 可重新生成。没有输入匹配时保留 UNKNOWN，检查表格一致并不代表所有功能通过。
+
+- 用 `python tests/acceptance/relocate.py --pair path1 path2` 对当前 SDK 的两个独立目标构建重新执行制品核对。只替换已知根目录，保留参数和链接顺序，比较 ELF、HEX、BIN。原始命令摘要继续留在各自工程内。
+- 在完整 Git 仓库运行 `python tests/acceptance/history.py --previous`，从 7505178 取原始源码和检查器到临时目录。旧结果只适用于对应制品。下文涉及 R1 固定输入的检查必须在该提交运行。新版本不能把旧摘要改成自己的输入。
+
+## 历史 R1 复核
 
 在仓库根目录运行。以下命令不使用探针，不修改板卡。离线重放证明归档内部一致，无法替代在指定硬件上的新实验。
 

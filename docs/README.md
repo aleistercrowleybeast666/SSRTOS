@@ -24,7 +24,7 @@
 
 ## 工程评估
 
-- [功能和保护验收](acceptance/README.md)按配置列出判据与适用范围。先查[已知问题](KNOWN_ISSUES.md)，再选板卡报告。
+- [当前验收矩阵](acceptance/MATRIX.md)按 A–E 分开列出判据，另有[历史功能和保护验收](acceptance/README.md)。先查[已知问题](KNOWN_ISSUES.md)，再选板卡报告。
 - [Flash、RAM 与时序样本](acceptance/TIMING.md)配合[实时分析](REALTIME.md)、[任务轨迹](JOB_TRACE.md)、[驱动时间边界](DRIVER_TIMING.md)使用。具体任务的 WCET 和整机时限由项目论证。
 - [安全手册](SAFETY_MANUAL.md)描述集成责任。[增量复查](INCREMENTAL.md)、[DMA 模型](DMA_MODEL.md)和[验证边界](VERIFICATION.md)给出哪些证据可复用。
 - [受控实板测试](BENCH_RUNS.md)与[离线回放](../tests/acceptance/README.md)使用不同入口。没有硬件时可先做主机测试。

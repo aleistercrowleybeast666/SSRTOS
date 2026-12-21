@@ -2,9 +2,9 @@
 
 **Static & Stable Real-Time Operating System** · 静态稳定实时操作系统
 
-SSRTOS 面向机器人控制、工业设备和多传感器采集。内核用 Rust `no_std` 实现。一个工程可以同时包含 C 和 Rust 线程，按应用划分资源和故障边界。小工程只启用要用的功能，需要隔离时再为各应用配置 MPU、时间窗和设备权限。
+SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控制和其他嵌入式工程。内核用 Rust `no_std` 实现。一个工程可以同时包含 C 和 Rust 线程，按应用划分资源和故障边界。小工程只启用要用的功能，需要隔离时再为各应用配置 MPU、时间窗和设备权限。
 
-[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [验收记录](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
+[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [验收矩阵](docs/acceptance/MATRIX.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
 
 ## 快速开始
 

@@ -1,0 +1,256 @@
+"""Five independent scopes. The previous grade is never a default for a new image."""
+from collections import Counter, defaultdict
+from hashlib import sha256
+from pathlib import Path
+import argparse
+import json
+import re
+
+import relocate
+from matrices import group_status
+from replay import require
+
+ROOT = Path(__file__).resolve().parents[2]
+DOC = ROOT / "docs/acceptance"
+HERE = Path(__file__).parent
+OUTPUT = DOC / "MATRIX.md"
+CURRENT = HERE / "validation/current.json"
+PIN = "7505178dc755afb10785fd142315b3118810f5bd"
+TITLES = {
+    "A": "OS 功能",
+    "B": "OS 自身保护",
+    "C": "性能、时序与稳定性",
+    "D": "工程质量、形式化及可复现性",
+    "E": "部署与整机",
+}
+SCOPE = {
+    "A": "常规功能发布按声明的平台、模式和可选能力逐项验收。外部链路要有实际对端。",
+    "B": "Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力缺失必须明确拒绝。",
+    "C": "只有在工程声明相关指标时才按其约定验收。采样、估计、条件上界和严格上界分开。",
+    "D": "按承诺执行质量和研究检查。Protected 的构建期 Lean、静态与增量检查仍由 B 强制执行。",
+    "E": "产品团队负责设备、环境、应用、整机和认证。这里不对具体产品判为通过。",
+}
+ARCHIVE = {
+    "F": ("FUNCTIONS", 49, "1838bf3de3811b95a4ca30affb786f4aadb8910a4e5d4a554f6c22ec4e172a4a"),
+    "P": ("PROTECTION", 45, "fad09832d64145b9f925ca9b9e3958eae9b7e1427840c122e0a88fc4c9f2b022"),
+}
+# A pair of source rows can map to one test. F44 has no current grade of its own.
+RULES = {
+    "F22": [("A22a", "F407 I²C2 屏幕地址、指令与数据应答及总线释放"),
+            ("A22b", "H743 板载 QUADSPI 间接单线访问、识别与读回"),
+            ("A22c", "外部通用 SPI 与 I²C 组合读写及电气时序")],
+    "F44": [],
+    "F45": [("D01", "跨目录等价构建，比较有效输入、命令顺序、工具链、资源和 ELF")],
+    "F46": [("D02", "公共内核和移植的类型、依赖、汇编及链接检查")],
+    "P07": [("E01", "应用内部错误与算法正确性")],
+    "P13": [
+        ("B13a", "USART2 TX DMA 取消、排空、超时隔离与跨代复用"),
+        ("B13b", "SPI 和 I²C 分步事务取消、释放总线和重新授权"),
+        ("B13c", "串口收发、接收中断与旧缓冲清理"),
+        ("B13d", "ADC 转换终止、超时票据和旧代清理"),
+        ("B13e", "片内定时器的停用、挂起中断与重启"),
+        ("B13f", "GPIO 交还及保持电平的明确边界"),
+        ("B13g", "CAN / FDCAN 发送与错误状态清理"),
+        ("B13h", "SDMMC、外置 Flash 各自的已授权路径和失败后复用"),
+        ("E02", "未知外设、外部不可逆副作用和板级安全状态")],
+    "P14": [("E03", "第三方特权扩展及新增可信边界")],
+    "P24": [("C01", "预算耗尽至结算的实测超额"), ("C02", "声明条件下用户执行不超过 T + Δ 的严格数值界")],
+    "P25": [("C03", "八项实时性测量的覆盖范围"), ("C04", "八项硬件时间上界及 CPU 供应保证")],
+    "P26": [("C05", "声明干扰和执行成本下的条件实时分析")],
+    "P33": [("C06", "长时进展与 H743 历史计数回退")],
+    "P36": [("D03", "模型与真实实现的差分检查")],
+    "P41": [("D04", "模型到完整机器码的细化研究")],
+    "P42": [("D05", "公共源码复杂度和复核范围")],
+    "P43": [("D06", "移植与 SDK 超限函数和影响清单，保留参考值 15")],
+    "P44": [("D07", "基础构建、类型、格式与静态质量检查"),
+            ("D08", "独立审核、MC/DC 和工具链来源保证"), ("E04", "认证与工具资格")],
+    "P45": [("E05", "应用 WCET、整机时限、环境适应性和系统认证")],
+}
+NEW = {
+    "A50": "平台插件、能力发现与芯片差异诊断",
+    "A51": "静态时钟树、定时器频率及启动读回",
+    "A52": "同一应用源文件在三板配置间切换",
+    "A53": "异步存储请求、容量、超时与唯一所有者",
+    "A54": "日志、故障记录与实验数据的背压和独立容量",
+    "A55": "IOC 再导入与人工修改冲突处理",
+    "A56": "明确选择的 HAL / LL 组件与保留资源",
+    "A57": "实际文件编辑和构建诊断",
+    "B46": "预算时钟与 CPU 异频、时钟不符拒绝和专用资源互斥",
+    "B47": "混合实时性类别保留预算、静态资源、权限与故障边界",
+    "B48": "服务设备独占、授权和跨应用请求边界",
+    "C07": "G474 时序配置与条件性路径分析",
+    "C08": "H743 性能采样与缓存影响",
+    "C09": "F407 ADC 新样本及历史异常跟踪",
+    "C10": "相同负载的资源和时序差异",
+}
+NA = {"A17", "A36", "A49", "B40"}  # Known unsupported capabilities; never counted as successful.
+FROZEN = ("core/", "kernel/", "comm/", "proof/", "arch/arm/entry.S", "arch/arm/entry_v6m.S",
+          "arch/arm/mpu.rs", "arch/arm/frame.rs", "arch/arm/ipc.rs", "arch/arm/blocks.rs",
+          "arch/arm/syscalls.S")
+
+
+def checksum(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def historical():
+    rows = {}
+    for prefix, (name, number, pinned) in ARCHIVE.items():
+        source = DOC / (name + ".md")
+        require(checksum(source) == pinned, "original matrix changed " + name)
+        for line in source.read_text(encoding="utf8").splitlines():
+            if '<a id="' not in line:
+                continue
+            cols = line.split("|")
+            key, label = cols[1].split("**")[1:]
+            require(key not in rows, "duplicate previous criterion")
+            rows[key] = (label.strip(), cols[-3].strip().strip("*"), name)
+        require({k for k in rows if k[0] == prefix} == {f"{prefix}{i:02}" for i in range(1, number + 1)},
+                "missing prior criterion")
+    require(rows["F44"][1] == rows["P43"][1] == "FAIL", "lost negative results")
+    return rows
+
+
+def catalogue(prior):
+    rows = {}
+    for key, (label, _, _) in prior.items():
+        default = ("A" if key[0] == "F" else "B") + key[1:]
+        for ident, text in RULES.get(key, [(default, label)]):
+            require(ident not in rows, "duplicate mapping")
+            rows[ident] = (text, [key] if key != "F45" else ["F44", "F45"])
+    for ident, label in NEW.items():
+        require(ident not in rows, "duplicate addition")
+        rows[ident] = (label, [])
+    require(set(prior) == {k for _, aliases in rows.values() for k in aliases}, "incomplete crosswalk")
+    return rows
+
+
+def freeze():
+    require(checksum(relocate.baseline.DEFAULT) ==
+            "a024a1277cec676a4837cef247fc1836ae18779ad94d0bd1be5762a224a51c84", "changed legacy SDK index")
+    sdk = json.loads(relocate.baseline.DEFAULT.read_bytes())["sdk"]
+    watched = {k: v for k, v in sdk.items() if k.startswith(FROZEN)}
+    require(all(any(k.startswith(p) for k in watched) for p in FROZEN), "incomplete freeze record")
+    for key, digest in watched.items():
+        raw = (ROOT / key).read_bytes()
+        if key == "arch/arm/entry.S":
+            # Only vector-table selection may be supplied by the platform.
+            # No instruction in Reset, handlers or context switch is normalized.
+            vectors, body = raw.split(b".section .text.Reset_Handler", 1)
+            raw = vectors.replace(b".rept SS_BUDGET_IRQ\n", b".rept 50\n").replace(
+                b".rept (SS_IRQ_COUNT - SS_BUDGET_IRQ - 1)", b".rept (SS_IRQ_COUNT - 51)")
+            raw += b".section .text.Reset_Handler" + body
+        require(sha256(raw).hexdigest() == digest, "frozen source mismatch " + key)
+    return len(watched)
+
+
+
+def tree_id(base, roots):
+    """Fingerprint relevant files without relying on a Git checkout in a delivered SDK."""
+    record = {}
+    for entry in sorted(set(roots)):
+        path = base / entry
+        require(path.resolve().is_relative_to(base.resolve()) and path.exists(), "invalid path " + entry)
+        if path.is_file():
+            record[entry] = checksum(path)
+            continue
+        for item in path.rglob("*"):
+            rel = item.relative_to(base)
+            if any(x in rel.parts for x in (".ss", ".lake", "node_modules", "__pycache__", "out", "target")):
+                continue
+            if item.is_file() and item.suffix not in (".pyc", ".log", ".md"):
+                require(item.resolve().is_relative_to(base.resolve()), "redirected input")
+                record[rel.as_posix()] = checksum(item)
+    require(record, "no scoped inputs")
+    return relocate.identity(record)
+
+
+def evaluate(rows, data):
+    require(data["base"] == PIN and data["schema"] == 1, "wrong starting point")
+    seen, results, indexes = set(), defaultdict(list), {}
+    for test in data["checks"]:
+        ident = test["id"]
+        require(re.fullmatch("[a-z][a-z0-9-]+", ident) and ident not in seen and test["scope"].strip(),
+                "invalid evidence key")
+        seen.add(ident)
+        source = ROOT / test["record"]
+        require(source.resolve().is_relative_to(ROOT) and source.is_file() and checksum(source) == test["sha256"],
+                "missing or changed record " + ident)
+        require(test["status"] in {"FAIL", "PASS", "UNKNOWN"} and test["claims"]
+                and len(test["claims"]) == len(set(test["claims"])), "invalid test")
+        domains = tuple(test["inputs"])
+        if domains not in indexes:
+            indexes[domains] = tree_id(ROOT, domains)
+        status = test["status"] if indexes[domains] == test["input_id"] else "UNKNOWN"
+        for claim in test["claims"]:
+            require(claim in rows and claim not in NA and not claim.startswith("E"), "out of scope " + claim)
+            results[claim].append((ident, status))
+    return results
+
+
+def outcome(key, results):
+    if key[0] == "E" or key in NA:
+        return "N/A"
+    return group_status([value for _, value in results.get(key, ())] or ["UNKNOWN"])
+
+
+def render():
+    prior = historical()
+    rows = catalogue(prior)
+    frozen = freeze()
+    data = json.loads(CURRENT.read_bytes())
+    runs = evaluate(rows, data)
+    counts = Counter((key[0], outcome(key, runs)) for key in rows)
+    lines = [
+        "# SSRTOS 分范围验收",
+        "",
+        "[开发入口](../README.md) · [验收操作](../../tests/acceptance/README.md) · [当前检查索引](../../tests/acceptance/validation/current.json) · [原始矩阵](README.md)",
+        "",
+        f"从 `{PIN[:12]}` 开始。下表覆盖旧版 {len(prior)} 项和新增契约。冻结清单中 {frozen} 个内核、IPC、上下文、MPU 与 Lean 输入已逐文件比对。",
+        "冻结比对只允许平台选择中断向量序号，异常和切换指令逐字节核对。当前列只认下表明确列出的范围。旧结论用于定位，不自动转给新固件。改动证据所依赖的输入后须重新检查，缺证记 UNKNOWN。已验证子集不能外推到其他配置。",
+        "",
+        "| 范围 | PASS | FAIL | UNKNOWN | N/A | 用途 |",
+        "| --- | ---: | ---: | ---: | ---: | --- |",
+    ]
+    for section, title in TITLES.items():
+        n = " | ".join(str(counts[section, value]) for value in ("PASS", "FAIL", "UNKNOWN", "N/A"))
+        lines.append(f"| [{section} {title}](#{section.lower()}) | {n} | {SCOPE[section]} |")
+    lines.extend(["", "常规版本满足所声明的 A 项，Protected 还必须满足相应的 B 项。对所选范围，任何 FAIL 均失败，必要项 UNKNOWN 不能通过。N/A 不计为通过，不按总分放行。",
+                  "", "F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替换，保留参数与链接顺序、输入与制品摘要。P13 逐设备列出义务。P24、P25 的机制见 B15–B23，测量和证明分别见 C。P33、P41、P43 与独立签审不作为普通构建条件。P44 的基础检查、独立审核和认证分列。",
+                  "", "## 当前适用证据", ""])
+    if not data["checks"]:
+        lines.append("当前正在建立新输入基线，尚未登记新版本通过项。")
+    for test in data["checks"]:
+        ident = test["id"]
+        verdict = dict(runs[test["claims"][0]])[ident]
+        label = verdict if verdict == test["status"] else f"{verdict}，输入已变，原记录 {test['status']}"
+        lines.append(f'- <a id="run-{ident}"></a>[{ident}](../../{test["record"]}) · {label} · {test["scope"]}')
+    for section, title in TITLES.items():
+        lines += ["", f'<a id="{section.lower()}"></a>', f"## {section} {title}", "", SCOPE[section], "",
+                  "| 编号 | 检查内容 | 历史项与当时结论 | 当前 | 证据 |", "| --- | --- | --- | --- | --- |"]
+        for key, (name, aliases) in sorted(rows.items()):
+            if key[0] != section:
+                continue
+            old = " · ".join(f"[{k} {prior[k][1]}]({prior[k][2]}.md#{k.lower()})" for k in aliases)
+            evidence = " · ".join(f"[{r}](#run-{r})" for r, _ in runs.get(key, ()))
+            status = outcome(key, runs)
+            why = "集成方" if section == "E" else "范围外" if status == "N/A" else "缺适用记录"
+            lines.append(f'| <a id="{key.lower()}"></a>{key} | {name} | {old or "新增"} | **{status}** | {evidence or why} |')
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    text = render()
+    if args.check:
+        require(OUTPUT.read_bytes() == text.encode(), "stale matrix or evidence, see tests/acceptance/README.md")
+    else:
+        OUTPUT.write_text(text, encoding="utf8", newline="\n")
+    print("PASS 94 historical criteria mapped, no implicit transfer to new images")
+    print("\n".join(x for x in text.splitlines() if x.startswith("| [")))
+
+
+if __name__ == "__main__":
+    main()

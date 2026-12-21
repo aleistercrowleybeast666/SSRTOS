@@ -60,6 +60,13 @@ def main():
         value[line][pos] = replacement
         reject(mapped, value, *fresh)
         total += 1
+    # A library name or its position can change symbol resolution.
+    vec = vector(*orig) + [["arm-none-eabi-ld", "first.o", "libone.a", "libtwo.a"]]
+    for n, names in [(2, ["libtwo.a", "libone.a"]), (3, ["libother.a"])]:
+        modified = deepcopy(vec)
+        modified[-1][n:] = names
+        assert mapped(vec, *orig) != mapped(modified, *orig)
+        total += 1
     data, index = replay.read(DEFAULT), replay.read(route.ROUTES)
     route.check_index(data, index)
     key = "f407ve-lifecycle"
@@ -68,6 +75,8 @@ def main():
     for change in (
         lambda b, c: b.update(elf="a"*64), lambda b, c: b.update(config="b"*64),
         lambda b, c: b["source"].update(toolchain="c"*64), lambda b, c: b["source"].update(commands="d"*64),
+        lambda b, c: b["source"].update(inputs="a"*64),
+        lambda b, c: b["project"].update({"include/sensor.h": "b"*64}),
         lambda b, c: b["image"].update(ram=32), lambda b, c: b.update(mode="Standard"),
         lambda b, c: c.update(raw="1"*64), lambda b, c: c.update(canonical="2"*64),
         lambda b, c: c.update(rows=1), lambda b, c: c.update(substitutions=1),

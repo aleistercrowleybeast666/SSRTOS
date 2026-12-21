@@ -35,24 +35,34 @@ def archived_data(root):
     print(f"PASS A26 index and {len(kept)} archived result files. No transfer to current sources.", flush=True)
 
 
-def full():
+def snapshot(revision, commands):
     # Use the actual published checker and its original source tree together.
     # No checkout, downloads, hardware access or regeneration of archived data.
-    raw = subprocess.check_output(["git", "archive", "--format=tar", REVISION], cwd=ROOT)
-    with tempfile.TemporaryDirectory(prefix="ss-a26-") as tmp:
+    raw = subprocess.check_output(["git", "archive", "--format=tar", revision], cwd=ROOT)
+    with tempfile.TemporaryDirectory(prefix="ss-archive-") as tmp:
         work = Path(tmp)
         with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
             require(all(m.isdir() or m.isfile() for m in archive), "unexpected link in archive")
             archive.extractall(work, filter="data")
         archived_data(work)
-        subprocess.run([sys.executable, "tests/assurance/check.py", "--check"], cwd=work, check=True)
+        for cmd in commands:
+            subprocess.run([sys.executable, *cmd], cwd=work, check=True)
+
+
+def full():
+    snapshot(REVISION, [("tests/assurance/check.py", "--check")])
     print(f"PASS A26 source replay at {REVISION}, firmware inputs {FIRMWARE}", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full", action="store_true", help="needs the pinned historical Git commit")
+    parser.add_argument("--previous", action="store_true", help="replay original matrices and inputs in 7505178")
     args = parser.parse_args()
     archived_data(ROOT)
     if args.full:
         full()
+    if args.previous:
+        from scope import PIN
+        snapshot(PIN, [("tests/acceptance/report.py", "--check"), ("tests/host/report_checks.py",)])
+        print("PASS historical replay", PIN, "no evidence transfer")
