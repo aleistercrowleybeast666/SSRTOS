@@ -51,7 +51,7 @@ RULES = {
         ("B13e", "片内定时器的停用、挂起中断与重启"),
         ("B13f", "GPIO 交还及保持电平的明确边界"),
         ("B13g", "CAN / FDCAN 发送与错误状态清理"),
-        ("B13h", "SDMMC、外置 Flash 各自的已授权路径和失败后复用"),
+        ("B13h", "SDIO、SDMMC1 与 QUADSPI 当前无 Protected 授权路径，启用时拒绝 SD 和 QSPI 后端"),
         ("E02", "未知外设、外部不可逆副作用和板级安全状态")],
     "P14": [("E03", "第三方特权扩展及新增可信边界")],
     "P20": [("B20", "静态时钟限制与计数可表示性")],
@@ -94,7 +94,7 @@ NEW = {
 }
 # Stable cross-references, outside all engineering acceptance totals.
 EXTENSIONS = {"C02", "C04", "C07", "D04"}
-NA = {"A17", "A36", "A49", "B40"}  # Known unsupported capabilities; never counted as successful.
+NA = {"A17", "A36", "A49", "B40", "B13h"}  # Known unsupported capabilities; never counted as successful.
 FROZEN = ("core/", "kernel/", "comm/", "proof/", "arch/arm/entry.S", "arch/arm/entry_v6m.S",
           "arch/arm/mpu.rs", "arch/arm/frame.rs", "arch/arm/ipc.rs", "arch/arm/blocks.rs",
           "arch/arm/syscalls.S")
@@ -156,14 +156,21 @@ def freeze():
 
 
 
-def tree_id(base, roots):
+def tree_id(base, roots, files=None):
     """Fingerprint relevant files without relying on a Git checkout in a delivered SDK."""
+    files = {} if files is None else files
     record = {}
     for entry in sorted(set(roots)):
+        if entry in files:
+            record.update(files[entry])
+            continue
+        selected = {}
         path = base / entry
         require(path.resolve().is_relative_to(base.resolve()) and path.exists(), "invalid path " + entry)
         if path.is_file():
-            record[entry] = checksum(path)
+            selected[entry] = checksum(path)
+            files[entry] = selected
+            record.update(selected)
             continue
         for item in path.rglob("*"):
             rel = item.relative_to(base)
@@ -171,14 +178,23 @@ def tree_id(base, roots):
                 continue
             if item.is_file() and item.suffix not in (".pyc", ".log", ".md"):
                 require(item.resolve().is_relative_to(base.resolve()), "redirected input")
-                record[rel.as_posix()] = checksum(item)
+                selected[rel.as_posix()] = checksum(item)
+        files[entry] = selected
+        record.update(selected)
     require(record, "no scoped inputs")
     return relocate.identity(record)
 
 
 def evaluate(rows, data):
     require(data["base"] == PIN and data["schema"] == 1, "wrong starting point")
-    seen, results, indexes = set(), defaultdict(list), {}
+    seen, results, indexes, files = set(), defaultdict(list), {}, {}
+    for previous in data.get("superseded", []):
+        old = previous["original"]
+        source = ROOT / old["record"]
+        require(previous["reason"].strip() and old["id"] not in seen and source.is_file()
+                and source.resolve().is_relative_to(ROOT) and checksum(source) == old["sha256"]
+                and re.fullmatch(r"[0-9a-f]{64}", old["input_id"]), "invalid superseded record")
+        seen.add(old["id"])
     for test in data["checks"]:
         ident = test["id"]
         require(re.fullmatch("[a-z][a-z0-9-]+", ident) and ident not in seen and test["scope"].strip(),
@@ -191,7 +207,7 @@ def evaluate(rows, data):
                 and len(test["claims"]) == len(set(test["claims"])), "invalid test")
         domains = tuple(test["inputs"])
         if domains not in indexes:
-            indexes[domains] = tree_id(ROOT, domains)
+            indexes[domains] = tree_id(ROOT, domains, files)
         status = test["status"] if indexes[domains] == test["input_id"] else "UNKNOWN"
         for claim in test["claims"]:
             require(claim in rows and claim not in NA and not claim.startswith("E"), "out of scope " + claim)
@@ -205,12 +221,80 @@ def outcome(key, results):
     return group_status([value for _, value in results.get(key, ())] or ["UNKNOWN"])
 
 
-def render():
+# Mandatory checks for the shared reference core. Neither optional peripherals
+# nor a private application's deadlines can be inferred from a source tree.
+COMMON = frozenset("""
+A01 A02 A03 A04 A05 A06 A07 A09 A10 A11 A12 A13 A14 A15 A16 A18 A33 A34 A37 A42 A43
+A50 A51
+""".split())
+PROTECTION = frozenset("""
+B01 B02 B03 B04 B05 B06 B08 B09 B15 B16 B17 B18 B19 B20 B22 B23 B27 B28 B29 B30
+B31 B32 B34 B35 B37 B38 B39 B46 B47
+""".split())
+# Applying a board contract must include the corresponding recovery and
+# ownership checks. External, one-way effects belong to the integrator.
+PERIPHERALS = {
+    "A20": "B13f", "A21": "B12 B13b B21",
+    "A22c": "B12 B13b B21", "A23": "B13c",
+    "A24": "B10 B11 B13a", "A25": "B13d B21", "A26": "B13e",
+    "A27": "B13g", "A28": "B13c B13g",
+    "A53": "B48", "A54": "B48",
+}
+# Direct HAL, board-specific Standard demos and Standard-only storage must
+# never be presented as Protected features through an A-row selection.
+STANDARD_ONLY = {"A08", "A22a", "A22b", "A29", "A30", "A56"}
+
+
+def assess(mode, extra, rows, results):
+    """Check evidence for a declared reference scope. Never authorizes deployment."""
+    require(mode in ("Standard", "Protected"), "unknown runtime mode")
+    selected = set(COMMON)
+    if mode == "Protected":
+        selected.update(PROTECTION)
+    for k in extra:
+        require(k in rows and k not in NA and k[0] != "E", "unavailable requirement " + k)
+        require(k not in EXTENSIONS, "research is tracked separately " + k)
+        require(mode == "Protected" or k[0] != "B", "requires Protected " + k)
+        require(mode == "Standard" or k not in STANDARD_ONLY, "Standard reference only " + k)
+        selected.add(k)
+        if mode == "Protected":
+            selected.update(PERIPHERALS.get(k, "").split())
+    require(selected <= rows.keys() and not selected & (EXTENSIONS | NA), "incorrect assessment scope")
+    grades = {k: outcome(k, results) for k in sorted(selected)}
+    return {"mode": mode, "scope": "reference-core-and-selected-checks", "criteria": grades,
+            "result": group_status(list(grades.values())),
+            "unresolved": [k for k, grade in grades.items() if grade != "PASS"]}
+
+
+def exercise(rows):
+    """Synthetic verdicts exercise the decision policy, never populate the matrix."""
+    passed = {k: [("sample", "PASS")] for k in rows}
+    for mode in ("Standard", "Protected"):
+        for value in ("FAIL", "UNKNOWN"):
+            extra = {k: [("sample", value)] for k in EXTENSIONS}
+            require(assess(mode, [], rows, {**passed, **extra})["result"] == "PASS", "research blocked release")
+            for key in ("A01", "D12", "C12", *(() if mode == "Standard" else ("B35", "B46", "B13a"))):
+                test = {**passed, key: [("sample", value)]}
+                decision = assess(mode, ["C12", "A24", "D12"], rows, test)
+                require(decision["result"] == value and decision["unresolved"] == [key], "lost " + key)
+    for mode, key in (("Protected", "A22b"), ("Protected", "B13h"), ("Standard", "B35"),
+                      ("Standard", "C04"), ("Protected", "E05"), ("Standard", "A00")):
+        try:
+            assess(mode, [key], rows, passed)
+        except ValueError:
+            continue
+        raise ValueError("wrong scope accepted " + key)
+    require(assess("Protected", [], rows, {})["result"] == "UNKNOWN", "empty results")
+    require(assess("Standard", [], rows, {**passed, "B01": [("sample", "FAIL")]})["result"] == "PASS",
+            "incorrect mode dependence")
+
+
+def render(*, evaluated=None):
     prior = historical()
     rows = catalogue(prior)
     frozen = freeze()
     data = json.loads(CURRENT.read_bytes())
-    runs = evaluate(rows, data)
+    runs = evaluate(rows, data) if evaluated is None else evaluated
     counts = Counter((key[0], outcome(key, runs)) for key in rows if key not in EXTENSIONS)
     lines = [
         "# SSRTOS 分范围验收",
@@ -229,6 +313,14 @@ def render():
     lines.extend(["", "常规版本满足所声明的 A 项，Protected 还必须满足相应的 B 项。对所选范围，任何 FAIL 均失败，必要项 UNKNOWN 不能通过。N/A 不计为通过，不按总分放行。",
                   "", "严格数学证明和完整处理器建模只列在[研究附录](#research)，不进入 A–E 的计数或普通版本判定。具体承诺的时限和隔离条件仍须核对，缺少足以支撑该承诺的证据时不能宣称通过。现有 Lean 配置回归属于 B35。",
                   "", "F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替换，保留参数与链接顺序、输入与制品摘要。P13 逐设备列出义务。P24、P25 的机制见 B15–B23，测量见 C，严格证明另列。P33、P41、P43 与独立签审不作为普通构建条件。P44 的基础检查、独立审核和认证分列。",
+                  "", "### 明确声明的检查范围", "",
+                  "用 `scope.py --assess Standard` 核对本页所列的公共参考功能，Protected 在此基础上增加保护项。"
+                  "只核对列出的证据，不能代替审核具体产品配置。附加能力和承诺用 `--include` 逐项列出，"
+                  "例如 `--assess Protected --include A24 C12` 会同时检查 DMA 所有权和撤销，以及所承诺的时间条件。",
+                  "", "- 公共参考功能 " + " ".join(sorted(COMMON)),
+                  "- Protected 追加 " + " ".join(sorted(PROTECTION)),
+                  "- 仅在 Standard 有对应参考记录或接口 " + " ".join(sorted(STANDARD_ONLY)),
+                  "- Protected 勾选设备或服务时追加 " + "，".join(k + " → " + v for k, v in PERIPHERALS.items()),
                   "", "## 当前适用证据", ""])
     if not data["checks"]:
         lines.append("当前正在建立新输入基线，尚未登记新版本通过项。")
@@ -237,6 +329,11 @@ def render():
         verdict = dict(runs[test["claims"][0]])[ident]
         label = verdict if verdict == test["status"] else f"{verdict}，输入已变，原记录 {test['status']}"
         lines.append(f'- <a id="run-{ident}"></a>[{ident}](../../{test["record"]}) · {label} · {test["scope"]}')
+    if data.get("superseded"):
+        lines += ["", "### 已替代的阶段记录", ""]
+        for previous in data["superseded"]:
+            test = previous["original"]
+            lines.append(f'- [{test["id"]}](../../{test["record"]}) · 原判定 {test["status"]} · {previous["reason"]}')
     for section, title in [*TITLES.items(), ("research", "研究附录")]:
         appendix = section == "research"
         purpose = ("本附录沿用编号以保留原始映射。研究结论单独记录。UNKNOWN、FAIL 均不影响常规功能和保护机制验收。"
@@ -259,12 +356,30 @@ def render():
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--assess", choices=["Standard", "Protected"], help="check the shared reference core")
+    parser.add_argument("--include", nargs="+", help="additional declared criteria, e.g. A24 C12")
+    parser.add_argument("--negative", action="store_true", help="exercise the decision policy offline")
     args = parser.parse_args()
-    text = render()
-    if args.check:
+    if args.include and not args.assess:
+        parser.error("--include needs --assess")
+    rows = catalogue(historical())
+    if args.negative:
+        exercise(rows)
+    results = evaluate(rows, json.loads(CURRENT.read_bytes()))
+    text = render(evaluated=results)
+    if args.check or args.assess:
         require(OUTPUT.read_bytes() == text.encode(), "stale matrix or evidence, see tests/acceptance/README.md")
-    else:
+    elif not args.negative:
         OUTPUT.write_text(text, encoding="utf8", newline="\n")
+    if args.assess:
+        try:
+            report = assess(args.assess, args.include or (), rows, results)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(json.dumps(report, sort_keys=True, ensure_ascii=False))
+        if report["result"] != "PASS":
+            raise SystemExit(1)
+        return
     print("PASS 94 historical criteria mapped, no implicit transfer to new images")
     print("\n".join(x for x in text.splitlines() if x.startswith("| [")))
 

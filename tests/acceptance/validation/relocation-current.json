@@ -1,0 +1,65 @@
+{
+  "negative": {
+    "command": "tests/host/build_routes.py",
+    "ended": "2026-12-21T20:25:05+00:00",
+    "exit_code": 0,
+    "group": "current",
+    "script_sha256": "a921b85fef2b1b79f9d4d4c042c9e547325bf0f0fced30174ada418f27d39f72",
+    "started": "2026-12-21T20:25:04+00:00",
+    "status": "PASS",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_sha256": "5dabfc6c715dc83764257088b93edf093506b0b9615f4397e4fcc4dddd55e7e6"
+  },
+  "pairs": [
+    {
+      "mcu": "STM32G474RCT6",
+      "pair": {
+        "classification": "roots_changed",
+        "config": "d61f032684047aedf15c480ec99d257e0768938880685c8db22c5c541334ed7c",
+        "elf": "1c6c197e07be7e3e2713648f73f954516041a474c7cf726e47ef390106953f3c",
+        "flags": "37a7a695385935050a9399aaac6d3a6dd9a952a8fac4606583badd8e54708522",
+        "hardware": "N/A",
+        "inputs": "e451d265175ac8046476f88b0a778fbc234484cc54e310174fa8fc211d57a2e0",
+        "mode": "Standard",
+        "rows": 10,
+        "toolchain": "bd69f46ea712e9968c129fb13ceabef014f296deb9fb1c1966b03bfad08567ca"
+      },
+      "project": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "9d01f7ea42a749a7032a81971960979e497ceea91e21978af9e4a7fb54f3f904",
+        "system.toml": "6d05d417e6963ee21a1e3f69d5feeaf4b6418064775f1d66dc735afc833dfaf4"
+      },
+      "sdk": "3dfb99275771cd394a979dc8ee9bbdb7a6598e51747fc57ef181467145c280f5",
+      "unexpected_header": "rejected"
+    },
+    {
+      "mcu": "STM32F407VET6",
+      "pair": {
+        "classification": "roots_changed",
+        "config": "8a9039febe255f966874f4b25867d0ad979b6dbaadfd7ca0182cdc2bfafc5874",
+        "elf": "3d213abad9397ac94a9428dbe68a9f54858e47ae7a00fe0c77b7bfa27f5241fc",
+        "flags": "b668185c4bb356481f9dd7de4566c5e078517474936c2082ea40ae1ce9dfb4af",
+        "hardware": "N/A",
+        "inputs": "aecc5209608d5b021df6e82d0f6db227a74e1754762a3f1bffcb8fae6e179775",
+        "mode": "Protected",
+        "rows": 31,
+        "toolchain": "0406be7d242283f948575181247ea3fdcc811f8edca1bb0dab320c721b53d366"
+      },
+      "project": {
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "pair.c": "8ddc8b0798cb1268e7273d59572b0598e3405147335c25280b0e88f78c9fa60a",
+        "spinner.c": "920d289a22573a1a9981bb323e1a24069ff69dcea4bd286d805074b71570df58",
+        "stand_plan.h": "f2719d6d2f14fb0d56ebb3b74d19b27455f196fe00914765310b5d662dc319f5",
+        "supervisor.c": "8122753f2e5fb61aec18fa9a137c914ac453e459c61f27b9d0d7021a28eb2fcb",
+        "system.toml": "1d480d173c469605941817c346dadcff512425971e1085bb47ce2cff00622e0a"
+      },
+      "sdk": "3dfb99275771cd394a979dc8ee9bbdb7a6598e51747fc57ef181467145c280f5",
+      "unexpected_header": "rejected"
+    }
+  ],
+  "roots": [
+    "same project, new directory with spaces and Chinese characters",
+    "same project, new directory with spaces and Chinese characters"
+  ],
+  "schema": 1
+}

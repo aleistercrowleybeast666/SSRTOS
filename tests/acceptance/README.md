@@ -9,6 +9,20 @@
 
 普通功能与保护验收只针对明确声明的能力、版本和硬件。承诺时限或服务供应时要给出可检查的条件及验证，缺证保持 UNKNOWN。C02、C04、C07、D04 在[研究附录](../../docs/acceptance/MATRIX.md#research)单列，均从五类总数中排除。保留已有模型和 Protected 配置检查。C01 是受测条件下的观测值。
 
+### 按声明核对
+
+`python tests/acceptance/scope.py --check --negative` 复核矩阵与决策逻辑，包括缺证、失败和范围选错时的处理。合成的反例不登记为硬件证据。
+
+```text
+python tests/acceptance/scope.py --assess Standard --include A08 A22a D01
+python tests/acceptance/scope.py --assess Protected --include A24 A53 B11 D12
+python tests/acceptance/scope.py --assess Protected --include C12
+```
+
+结果为 JSON。退出码 0 表示所选参考证据 PASS，1 表示未通过或资料核对出错，2 表示参数无效。带 `--assess` 不重写表格。参考功能由[矩阵](../../docs/acceptance/MATRIX.md)列出，附加项只可增加要求。按设备追加对应的所有权与恢复条件，例如 Protected 的 A24 追加 B10、B11 和 B13a。B13h 对当前后端不适用，启用 SDIO、SDMMC1 或 QUADSPI 会被配置检查拒绝。原始 F44 和研究扩展不作为声明参数。
+
+核对范围限于表内参考记录。维护者须列出拟支持的附加能力和已承诺的具体性能。集成者还需比对构建制品、目标配置和工作负载。该命令无法从产品需求自动推断时限，也不授予发布或部署资格。选择 C12 而实际硬件假设缺证时预期为 UNKNOWN。
+
 用 `python tests/acceptance/physical.py` 离线重放 [M4 记录](validation/clock-m4.json)。检查两次时钟快照、编译输入、Flash 范围、通信进展和 2,048 段调度的分账。重做实验见 [STM32 平台与时钟](../../docs/STM32_PLATFORM.md)。这里的重放不接触实物。
 
 ## 本轮台架与时序

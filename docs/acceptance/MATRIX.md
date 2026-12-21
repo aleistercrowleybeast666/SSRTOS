@@ -7,10 +7,10 @@
 
 | 范围 | PASS | FAIL | UNKNOWN | N/A | 用途 |
 | --- | ---: | ---: | ---: | ---: | --- |
-| [A OS 功能](#a) | 0 | 0 | 53 | 3 | 常规功能发布按声明的平台、模式和可选能力逐项验收。外部链路要有实际对端。 |
-| [B OS 自身保护](#b) | 0 | 0 | 42 | 1 | Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力缺失必须明确拒绝。 |
-| [C 性能、时序与稳定性](#c) | 0 | 0 | 9 | 0 | 只有在工程声明相关指标时才按其约定验收。采样、估计、条件上界和严格上界分开。 |
-| [D 工程质量、复用及可复现性](#d) | 0 | 0 | 12 | 0 | 按声明检查质量、工程评估和复用资料。Protected 现有配置证明与静态、增量和制品检查由 B 强制执行。 |
+| [A OS 功能](#a) | 9 | 0 | 44 | 3 | 常规功能发布按声明的平台、模式和可选能力逐项验收。外部链路要有实际对端。 |
+| [B OS 自身保护](#b) | 2 | 0 | 39 | 2 | Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力缺失必须明确拒绝。 |
+| [C 性能、时序与稳定性](#c) | 3 | 0 | 6 | 0 | 只有在工程声明相关指标时才按其约定验收。采样、估计、条件上界和严格上界分开。 |
+| [D 工程质量、复用及可复现性](#d) | 1 | 0 | 11 | 0 | 按声明检查质量、工程评估和复用资料。Protected 现有配置证明与静态、增量和制品检查由 B 强制执行。 |
 | [E 部署与整机](#e) | 0 | 0 | 0 | 5 | 产品团队负责设备、环境、应用、整机和认证。这里不对具体产品判为通过。 |
 
 常规版本满足所声明的 A 项，Protected 还必须满足相应的 B 项。对所选范围，任何 FAIL 均失败，必要项 UNKNOWN 不能通过。N/A 不计为通过，不按总分放行。
@@ -19,9 +19,30 @@
 
 F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替换，保留参数与链接顺序、输入与制品摘要。P13 逐设备列出义务。P24、P25 的机制见 B15–B23，测量见 C，严格证明另列。P33、P41、P43 与独立签审不作为普通构建条件。P44 的基础检查、独立审核和认证分列。
 
+### 明确声明的检查范围
+
+用 `scope.py --assess Standard` 核对本页所列的公共参考功能，Protected 在此基础上增加保护项。只核对列出的证据，不能代替审核具体产品配置。附加能力和承诺用 `--include` 逐项列出，例如 `--assess Protected --include A24 C12` 会同时检查 DMA 所有权和撤销，以及所承诺的时间条件。
+
+- 公共参考功能 A01 A02 A03 A04 A05 A06 A07 A09 A10 A11 A12 A13 A14 A15 A16 A18 A33 A34 A37 A42 A43 A50 A51
+- Protected 追加 B01 B02 B03 B04 B05 B06 B08 B09 B15 B16 B17 B18 B19 B20 B22 B23 B27 B28 B29 B30 B31 B32 B34 B35 B37 B38 B39 B46 B47
+- 仅在 Standard 有对应参考记录或接口 A08 A22a A22b A29 A30 A56
+- Protected 勾选设备或服务时追加 A20 → B13f，A21 → B12 B13b B21，A22c → B12 B13b B21，A23 → B13c，A24 → B10 B11 B13a，A25 → B13d B21，A26 → B13e，A27 → B13g，A28 → B13c B13g，A53 → B48，A54 → B48
+
 ## 当前适用证据
 
-- <a id="run-m4-clocks"></a>[m4-clocks](../../tests/acceptance/validation/clock-m4.json) · UNKNOWN，输入已变，原记录 PASS · F407VE、G474RC 各 5 次实板。Standard 的 HSI 与 PLL 核心通信、PLL 片内定时器，Protected 的 HSI 与 PLL 分账各 512 段。只覆盖给定配置和制品。
+- <a id="run-m4-timer-checked"></a>[m4-timer-checked](../../tests/acceptance/validation/clock-current.json) · PASS · 两份 M4 定时器程序重建、重刷并比对加载段。F407、G474 在 PLL 下分别推进 177、176 轮。
+- <a id="run-cross-root"></a>[cross-root](../../tests/acceptance/validation/relocation-current.json) · PASS · 同一工程迁移至含空格与中文的路径。G474 Standard 10 条、F407 Protected 31 条命令归一化后等同，ELF、HEX、BIN 分别相同。两项新增头文件实验均拒绝复用。
+- <a id="run-multiboard"></a>[multiboard](../../tests/acceptance/validation/multiboard.json) · PASS · 三板共同的 Protected 生产者和所有者应用。核对授权通信、异步读写、日志、独立故障记录、二进制数据和满载计数。
+- <a id="run-oled"></a>[oled](../../tests/acceptance/validation/display_demo.json) · PASS · F407 标准模式，I²C2 PB10/PB11，0x3C。1,060 个字节应答，结束时发送关屏命令。无人工视觉确认。
+- <a id="run-nor-read"></a>[nor-read](../../tests/acceptance/validation/storage_demo.json) · PASS · H743 标准模式，板载 QUADSPI 间接单线读取，EF4017、SFDP、8 MiB 容量和样本读回。
+- <a id="run-nor-scratch"></a>[nor-scratch](../../tests/acceptance/validation/nor-scratch.json) · PASS · H743 已授权空白区 0x7000，写入 16 字节，换只读镜像确认，再擦除一个扇区并读回。未做断电复验。
+- <a id="run-measure"></a>[measure](../../tests/acceptance/validation/cycles.json) · PASS · 三板 HSI，同负载的固件、资源、周期、IRQ、系统调用、分区及服务开销。调度结论仅在明示假设下成立。
+- <a id="run-time-claim"></a>[time-claim](../../tests/acceptance/validation/cycles.json) · UNKNOWN · 示例 4 ms 目标只能在输入假设下推导。最低频率、开销和干扰上界在具体板卡上未充分确认。
+- <a id="run-adc-open"></a>[adc-open](../../tests/acceptance/validation/adc-incidents.json) · UNKNOWN · F407 停核快照有进展，不停核读取仍有拒收记录。历史 ADC 观察异常保持开放。
+
+### 已替代的阶段记录
+
+- [m4-clocks](../../tests/acceptance/validation/clock-m4.json) · 原判定 PASS · 平台修正后，两份 PLL 定时器镜像各有一个字节变化，保留原记录。本轮另核其余 8 份同制品，并重刷两个定时器工况。
 
 <a id="a"></a>
 ## A OS 功能
@@ -30,20 +51,20 @@ F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替�
 
 | 编号 | 检查内容 | 历史项与当时结论 | 当前 | 证据 |
 | --- | --- | --- | --- | --- |
-| <a id="a01"></a>A01 | 启动与计时 | [F01 PASS](FUNCTIONS.md#f01) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
-| <a id="a02"></a>A02 | 抢占与上下文 | [F02 PASS](FUNCTIONS.md#f02) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
+| <a id="a01"></a>A01 | 启动与计时 | [F01 PASS](FUNCTIONS.md#f01) | **PASS** | [multiboard](#run-multiboard) |
+| <a id="a02"></a>A02 | 抢占与上下文 | [F02 PASS](FUNCTIONS.md#f02) | **UNKNOWN** | 缺适用记录 |
 | <a id="a03"></a>A03 | 就绪队列和时间片 | [F03 PASS](FUNCTIONS.md#f03) | **UNKNOWN** | 缺适用记录 |
-| <a id="a04"></a>A04 | 睡眠与唤醒 | [F04 PASS](FUNCTIONS.md#f04) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
+| <a id="a04"></a>A04 | 睡眠与唤醒 | [F04 PASS](FUNCTIONS.md#f04) | **UNKNOWN** | 缺适用记录 |
 | <a id="a05"></a>A05 | 周期与截止 | [F05 PASS](FUNCTIONS.md#f05) | **UNKNOWN** | 缺适用记录 |
 | <a id="a06"></a>A06 | 应用生命周期 | [F06 PASS](FUNCTIONS.md#f06) | **UNKNOWN** | 缺适用记录 |
 | <a id="a07"></a>A07 | 静态资源 | [F07 PASS](FUNCTIONS.md#f07) | **UNKNOWN** | 缺适用记录 |
 | <a id="a08"></a>A08 | Standard 有界动态资源 | [F08 PASS](FUNCTIONS.md#f08) | **UNKNOWN** | 缺适用记录 |
 | <a id="a09"></a>A09 | 应用内块池 | [F09 PASS](FUNCTIONS.md#f09) | **UNKNOWN** | 缺适用记录 |
 | <a id="a10"></a>A10 | 互斥锁与继承 | [F10 PASS](FUNCTIONS.md#f10) | **UNKNOWN** | 缺适用记录 |
-| <a id="a11"></a>A11 | 信号量、通知和队列 | [F11 PASS](FUNCTIONS.md#f11) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
+| <a id="a11"></a>A11 | 信号量、通知和队列 | [F11 PASS](FUNCTIONS.md#f11) | **UNKNOWN** | 缺适用记录 |
 | <a id="a12"></a>A12 | 事件与等待集合 | [F12 PASS](FUNCTIONS.md#f12) | **UNKNOWN** | 缺适用记录 |
 | <a id="a13"></a>A13 | Stream 与消息 | [F13 PASS](FUNCTIONS.md#f13) | **UNKNOWN** | 缺适用记录 |
-| <a id="a14"></a>A14 | 应用端口、直连与总线 | [F14 PASS](FUNCTIONS.md#f14) | **UNKNOWN** | 缺适用记录 |
+| <a id="a14"></a>A14 | 应用端口、直连与总线 | [F14 PASS](FUNCTIONS.md#f14) | **PASS** | [multiboard](#run-multiboard) |
 | <a id="a15"></a>A15 | 定长结构体互通 | [F15 PASS](FUNCTIONS.md#f15) | **UNKNOWN** | 缺适用记录 |
 | <a id="a16"></a>A16 | 单写多读 | [F16 PASS](FUNCTIONS.md#f16) | **UNKNOWN** | 缺适用记录 |
 | <a id="a17"></a>A17 | 跨应用裸共享指针 | [F17 N/A](FUNCTIONS.md#f17) | **N/A** | 范围外 |
@@ -51,13 +72,13 @@ F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替�
 | <a id="a19"></a>A19 | 社区驱动包 | [F19 PASS](FUNCTIONS.md#f19) | **UNKNOWN** | 缺适用记录 |
 | <a id="a20"></a>A20 | GPIO 与片上路由 | [F20 PASS](FUNCTIONS.md#f20) | **UNKNOWN** | 缺适用记录 |
 | <a id="a21"></a>A21 | 连续 SPI 与组合 I²C | [F21 PASS](FUNCTIONS.md#f21) | **UNKNOWN** | 缺适用记录 |
-| <a id="a22a"></a>A22a | F407 I²C2 屏幕地址、指令与数据应答及总线释放 | [F22 UNKNOWN](FUNCTIONS.md#f22) | **UNKNOWN** | 缺适用记录 |
-| <a id="a22b"></a>A22b | H743 板载 QUADSPI 间接单线访问、识别与读回 | [F22 UNKNOWN](FUNCTIONS.md#f22) | **UNKNOWN** | 缺适用记录 |
+| <a id="a22a"></a>A22a | F407 I²C2 屏幕地址、指令与数据应答及总线释放 | [F22 UNKNOWN](FUNCTIONS.md#f22) | **PASS** | [oled](#run-oled) |
+| <a id="a22b"></a>A22b | H743 板载 QUADSPI 间接单线访问、识别与读回 | [F22 UNKNOWN](FUNCTIONS.md#f22) | **PASS** | [nor-read](#run-nor-read) · [nor-scratch](#run-nor-scratch) |
 | <a id="a22c"></a>A22c | 外部通用 SPI 与 I²C 组合读写及电气时序 | [F22 UNKNOWN](FUNCTIONS.md#f22) | **UNKNOWN** | 缺适用记录 |
 | <a id="a23"></a>A23 | UART 事务 | [F23 PASS](FUNCTIONS.md#f23) | **UNKNOWN** | 缺适用记录 |
 | <a id="a24"></a>A24 | USART2 TX DMA | [F24 PASS](FUNCTIONS.md#f24) | **UNKNOWN** | 缺适用记录 |
 | <a id="a25"></a>A25 | 内部模拟量 | [F25 PASS](FUNCTIONS.md#f25) | **UNKNOWN** | 缺适用记录 |
-| <a id="a26"></a>A26 | 定时器 | [F26 PASS](FUNCTIONS.md#f26) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
+| <a id="a26"></a>A26 | 定时器 | [F26 PASS](FUNCTIONS.md#f26) | **PASS** | [m4-timer-checked](#run-m4-timer-checked) |
 | <a id="a27"></a>A27 | FDCAN 内部回环 | [F27 PASS](FUNCTIONS.md#f27) | **UNKNOWN** | 缺适用记录 |
 | <a id="a28"></a>A28 | 外部串口与 CAN | [F28 UNKNOWN](FUNCTIONS.md#f28) | **UNKNOWN** | 缺适用记录 |
 | <a id="a29"></a>A29 | SD 只读路径 | [F29 PASS](FUNCTIONS.md#f29) | **UNKNOWN** | 缺适用记录 |
@@ -79,10 +100,10 @@ F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替�
 | <a id="a48"></a>A48 | 开发者移植入口 | [F48 PASS](FUNCTIONS.md#f48) | **UNKNOWN** | 缺适用记录 |
 | <a id="a49"></a>A49 | 其他 CPU 与实板 | [F49 N/A](FUNCTIONS.md#f49) | **N/A** | 范围外 |
 | <a id="a50"></a>A50 | 平台插件、能力发现与芯片差异诊断 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="a51"></a>A51 | 静态时钟树、定时器频率及启动读回 | 新增 | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
-| <a id="a52"></a>A52 | 同一应用源文件在三板配置间切换 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="a53"></a>A53 | 异步存储请求、容量、超时与唯一所有者 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="a54"></a>A54 | 日志、故障记录与实验数据的背压和独立容量 | 新增 | **UNKNOWN** | 缺适用记录 |
+| <a id="a51"></a>A51 | 静态时钟树、定时器频率及启动读回 | 新增 | **PASS** | [m4-timer-checked](#run-m4-timer-checked) |
+| <a id="a52"></a>A52 | 同一应用源文件在三板配置间切换 | 新增 | **PASS** | [multiboard](#run-multiboard) |
+| <a id="a53"></a>A53 | 异步存储请求、容量、超时与唯一所有者 | 新增 | **PASS** | [multiboard](#run-multiboard) |
+| <a id="a54"></a>A54 | 日志、故障记录与实验数据的背压和独立容量 | 新增 | **PASS** | [multiboard](#run-multiboard) |
 | <a id="a55"></a>A55 | IOC 再导入与人工修改冲突处理 | 新增 | **UNKNOWN** | 缺适用记录 |
 | <a id="a56"></a>A56 | 明确选择的 HAL / LL 组件与保留资源 | 新增 | **UNKNOWN** | 缺适用记录 |
 | <a id="a57"></a>A57 | 实际文件编辑和构建诊断 | 新增 | **UNKNOWN** | 缺适用记录 |
@@ -112,11 +133,11 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b13e"></a>B13e | 片内定时器的停用、挂起中断与重启 | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | 缺适用记录 |
 | <a id="b13f"></a>B13f | GPIO 交还及保持电平的明确边界 | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | 缺适用记录 |
 | <a id="b13g"></a>B13g | CAN / FDCAN 发送与错误状态清理 | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | 缺适用记录 |
-| <a id="b13h"></a>B13h | SDMMC、外置 Flash 各自的已授权路径和失败后复用 | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | 缺适用记录 |
-| <a id="b15"></a>B15 | 预算硬件要求 | [P15 PASS](PROTECTION.md#p15) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
-| <a id="b16"></a>B16 | 线程与应用分账 | [P16 PASS](PROTECTION.md#p16) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
-| <a id="b17"></a>B17 | 超额处置 | [P17 PASS](PROTECTION.md#p17) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
-| <a id="b18"></a>B18 | 固定窗与补充 | [P18 PASS](PROTECTION.md#p18) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
+| <a id="b13h"></a>B13h | SDIO、SDMMC1 与 QUADSPI 当前无 Protected 授权路径，启用时拒绝 SD 和 QSPI 后端 | [P13 UNKNOWN](PROTECTION.md#p13) | **N/A** | 范围外 |
+| <a id="b15"></a>B15 | 预算硬件要求 | [P15 PASS](PROTECTION.md#p15) | **UNKNOWN** | 缺适用记录 |
+| <a id="b16"></a>B16 | 线程与应用分账 | [P16 PASS](PROTECTION.md#p16) | **UNKNOWN** | 缺适用记录 |
+| <a id="b17"></a>B17 | 超额处置 | [P17 PASS](PROTECTION.md#p17) | **UNKNOWN** | 缺适用记录 |
+| <a id="b18"></a>B18 | 固定窗与补充 | [P18 PASS](PROTECTION.md#p18) | **UNKNOWN** | 缺适用记录 |
 | <a id="b19"></a>B19 | 时钟回绕 | [P19 PASS](PROTECTION.md#p19) | **UNKNOWN** | 缺适用记录 |
 | <a id="b20"></a>B20 | 静态时钟限制与计数可表示性 | [P20 PASS](PROTECTION.md#p20) | **UNKNOWN** | 缺适用记录 |
 | <a id="b21"></a>B21 | 分步外设与调度 | [P21 PASS](PROTECTION.md#p21) | **UNKNOWN** | 缺适用记录 |
@@ -135,8 +156,8 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b39"></a>B39 | 移植契约 | [P39 PASS](PROTECTION.md#p39) | **UNKNOWN** | 缺适用记录 |
 | <a id="b40"></a>B40 | F103 Protected | [P40 N/A](PROTECTION.md#p40) | **N/A** | 范围外 |
 | <a id="b46"></a>B46 | 预算时钟与 CPU 异频、时钟不符拒绝和专用资源互斥 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="b47"></a>B47 | 混合实时性类别保留预算、静态资源、权限与故障边界 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="b48"></a>B48 | 服务设备独占、授权和跨应用请求边界 | 新增 | **UNKNOWN** | 缺适用记录 |
+| <a id="b47"></a>B47 | 混合实时性类别保留预算、静态资源、权限与故障边界 | 新增 | **PASS** | [multiboard](#run-multiboard) |
+| <a id="b48"></a>B48 | 服务设备独占、授权和跨应用请求边界 | 新增 | **PASS** | [multiboard](#run-multiboard) |
 
 <a id="c"></a>
 ## C 性能、时序与稳定性
@@ -145,15 +166,15 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 
 | 编号 | 检查内容 | 历史项与当时结论 | 当前 | 证据 |
 | --- | --- | --- | --- | --- |
-| <a id="c01"></a>C01 | 预算耗尽至结算的实测超额 | [P24 UNKNOWN](PROTECTION.md#p24) | **UNKNOWN** | [m4-clocks](#run-m4-clocks) |
+| <a id="c01"></a>C01 | 预算耗尽至结算的实测超额 | [P24 UNKNOWN](PROTECTION.md#p24) | **UNKNOWN** | 缺适用记录 |
 | <a id="c03"></a>C03 | 八项实时性测量的覆盖范围 | [P25 UNKNOWN](PROTECTION.md#p25) | **UNKNOWN** | 缺适用记录 |
-| <a id="c05"></a>C05 | 声明干扰和执行成本下的条件实时分析 | [P26 PASS](PROTECTION.md#p26) | **UNKNOWN** | 缺适用记录 |
+| <a id="c05"></a>C05 | 声明干扰和执行成本下的条件实时分析 | [P26 PASS](PROTECTION.md#p26) | **PASS** | [measure](#run-measure) |
 | <a id="c06"></a>C06 | 长时进展与 H743 历史计数回退 | [P33 UNKNOWN](PROTECTION.md#p33) | **UNKNOWN** | 缺适用记录 |
 | <a id="c08"></a>C08 | H743 性能采样与缓存影响 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="c09"></a>C09 | F407 ADC 新样本及历史异常跟踪 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="c10"></a>C10 | 相同负载的资源和时序差异 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="c11"></a>C11 | 系统调用、IRQ、阻塞和调度开销的测量条件与结果 | 新增 | **UNKNOWN** | 缺适用记录 |
-| <a id="c12"></a>C12 | 对已承诺的时限、预算或服务供应逐项核查条件和余量 | 新增 | **UNKNOWN** | 缺适用记录 |
+| <a id="c09"></a>C09 | F407 ADC 新样本及历史异常跟踪 | 新增 | **UNKNOWN** | [adc-open](#run-adc-open) |
+| <a id="c10"></a>C10 | 相同负载的资源和时序差异 | 新增 | **PASS** | [measure](#run-measure) |
+| <a id="c11"></a>C11 | 系统调用、IRQ、阻塞和调度开销的测量条件与结果 | 新增 | **PASS** | [measure](#run-measure) |
+| <a id="c12"></a>C12 | 对已承诺的时限、预算或服务供应逐项核查条件和余量 | 新增 | **UNKNOWN** | [time-claim](#run-time-claim) |
 
 <a id="d"></a>
 ## D 工程质量、复用及可复现性
@@ -162,7 +183,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 
 | 编号 | 检查内容 | 历史项与当时结论 | 当前 | 证据 |
 | --- | --- | --- | --- | --- |
-| <a id="d01"></a>D01 | 跨目录等价构建，比较有效输入、命令顺序、工具链、资源和 ELF | [F44 FAIL](FUNCTIONS.md#f44) · [F45 PASS](FUNCTIONS.md#f45) | **UNKNOWN** | 缺适用记录 |
+| <a id="d01"></a>D01 | 跨目录等价构建，比较有效输入、命令顺序、工具链、资源和 ELF | [F44 FAIL](FUNCTIONS.md#f44) · [F45 PASS](FUNCTIONS.md#f45) | **PASS** | [cross-root](#run-cross-root) |
 | <a id="d02"></a>D02 | 公共内核和移植的类型、依赖、汇编及链接检查 | [F46 PASS](FUNCTIONS.md#f46) | **UNKNOWN** | 缺适用记录 |
 | <a id="d03"></a>D03 | 模型与真实实现的差分检查 | [P36 PASS](PROTECTION.md#p36) | **UNKNOWN** | 缺适用记录 |
 | <a id="d05"></a>D05 | 公共源码复杂度和复核范围 | [P42 PASS](PROTECTION.md#p42) | **UNKNOWN** | 缺适用记录 |

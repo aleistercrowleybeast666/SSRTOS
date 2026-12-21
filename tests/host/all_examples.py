@@ -57,11 +57,12 @@ def main():
     names = options.examples or sorted(templates)
     if options.stm32:
         names = [name for name in names if re.match(r"^STM32(F(103|407)|G474|H743)", templates[name]["mcu"])]
-        assert len(names) == 39, "review STM32 template coverage"
+        assert len(names) == 42 and {"multiboard_demo", "display_demo", "storage_demo"} <= set(names), (
+            "review STM32 template coverage", names)
     for name in names:
         item = templates[name]
         # Do not silently lose coverage if an existing template stops working in QEMU.
-        assert item["requires_board"] == (name in ("f103_adc", "sd_read", "sd_fat", "stepped_io")), name
+        assert item["requires_board"] == (name in ("f103_adc", "sd_read", "sd_fat", "stepped_io", "storage_demo")), name
         for simulation in [False, True]:
             if not simulation and item["mcu"] in sim_only:
                 continue
@@ -85,7 +86,13 @@ def main():
                 failures.append((name, "simulation" if simulation else "build"))
                 print("FAIL", *failures[-1], str(error)[:1100], flush=True)
     if failures:
-        raise SystemExit(f"Checks failed: {failures}")
+        options.output.parent.mkdir(exist_ok=True, parents=True)
+        # Keep successful cases for diagnosis, never publish an incomplete
+        # table as a successful run or replace the last complete result.
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", newline="\n", delete=False,
+                                         prefix="partial-", suffix=".json", dir=options.output.parent) as out:
+            json.dump({"successful": accepted, "failed": failures}, out, indent=2)
+        raise SystemExit(f"Checks failed: {failures}. Partial evidence in {out.name}")
     options.output.parent.mkdir(exist_ok=True, parents=True)
     options.output.write_text(json.dumps(accepted, indent=2)+"\n", encoding="utf-8", newline="\n")
     print("Verified", len(accepted), "images", flush=True)
