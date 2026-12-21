@@ -13,7 +13,7 @@ python tests/acceptance/scope.py --check --negative
 ss doctor
 ```
 
-打开 `dist/SSStudio.exe`，或从 VS Code 安装 `dist/ssrtos-0.1.0.vsix`。按[工程开发教程](APPLICATION_DEVELOPMENT.md)创建自己的工程，实际构建和核对后再决定是否烧录。验收的适用范围见[当前矩阵](acceptance/MATRIX.md)。请勿将上版套件中的 HEX、BIN 或验证记录混入当前工程。
+打开 `dist/SSStudio.exe`，或从 VS Code 安装 `dist/ssrtos-0.1.0.vsix`。按[工程开发教程](APPLICATION_DEVELOPMENT.md)创建自己的工程，实际构建和核对后再决定是否烧录。在浏览器中打开解压目录的[离线验收页](acceptance/CURRENT.html)可按场景查看适用范围，或查阅[当前矩阵](acceptance/MATRIX.md)。请勿将上版套件中的 HEX、BIN 或验证记录混入当前工程。
 
 ## 历史 R1 一次解压 SDK 和三板示例
 

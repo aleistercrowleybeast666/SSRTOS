@@ -1964,10 +1964,11 @@
         "tests/acceptance/validation/tools-current.json",
         "tests/acceptance/validation/editor-current.json",
         "tests/acceptance/validation/style-current.json",
-        "tests/acceptance/validation/continuity.json"
+        "tests/acceptance/validation/continuity.json",
+        "tests/acceptance/review.html.in"
       ],
-      "input_id": "073ebddbd183339faedd2b8e234d9492386fe6f9e45a31951b5377ecb4b1ad5e",
-      "sha256": "5019f723e40b619a07b454c84c946e57d958cd44f4756383ccb99ba6e48efc3d"
+      "input_id": "f5b688043991009014cd56972966311912b00e880cec5ab79e98f2ee6da557c6",
+      "sha256": "28b08c64dcb8575a9a53d4b7d78cbd4de131ea3eab3fea5dd83b9bad561e46d8"
     },
     {
       "id": "defect-history",
@@ -1994,7 +1995,7 @@
         "tests/acceptance/validation/adc-readback.json",
         "tests/acceptance/validation/desktop-retest.json"
       ],
-      "input_id": "b4b81a9ef185bf872fd85a25d033ada8a4147db77e76c4d17db41597ccfea252",
+      "input_id": "f1e66291c7f11170dc98504a8f6993d4badfd85e408d5e352b5b01df841ccfb7",
       "sha256": "cd267b801a7b9e92010acbf9570c78d88fa239932d9e89ea44609516c552a6a5"
     },
     {
@@ -2076,7 +2077,7 @@
         "tests/acceptance/validation/adc-incidents.json",
         "tests/hardware"
       ],
-      "input_id": "2039422e3fa4854dbc783770209509f2462a27b87b5881af4f2eea1d50209730",
+      "input_id": "4dbcde52dc59059a489848695b63050699df6e160a7d50000173d28ab5bce200",
       "sha256": "ff7acebc84c5b8a4a68a0790909b798cf05ab43c6ec02b3d689c9a571b1a644b"
     },
     {

@@ -29,7 +29,7 @@ python tests/acceptance/scope.py --assess Protected --include C12
 
 ### 双向追踪和复用
 
-[工程报告](../../docs/acceptance/ENGINEERING.md)汇总平台限制、实测条件、覆盖、缺陷及复用决策。[追踪表](../../docs/acceptance/TRACEABILITY.md)按需求、源码、试验、记录和镜像建立关联。下列命令均在本地处理已有记录。
+[工程报告](../../docs/acceptance/ENGINEERING.md)汇总平台限制、实测条件、覆盖、缺陷及复用决策。[追踪表](../../docs/acceptance/TRACEABILITY.md)按需求、源码、试验、记录和镜像建立关联。在本地浏览器中打开[离线验收页](../../docs/acceptance/CURRENT.html)，可从 11 个示例范围复制复验命令。页面显示生成时的快照，搜索或筛选只改变可见条目。改动工程后，应在仓库或解压的 SDK 根目录重新执行复制的命令并检查输出。下列命令均在本地处理已有记录。
 
 ```powershell
 python tests/acceptance/engineering.py --check
@@ -41,7 +41,7 @@ python tests/acceptance/cache_pair.py
 python tests/acceptance/accounts.py --check
 ```
 
-最后一条仅重建本轮 15 组计费轨迹的证明输入。可选 `--prove` 替代 `--check`，用已有 Lean 4.19.0 模型复验保存的片段。核对的对象限于已观测到的计数、所有权投影和补充周期，不推导新执行的时间保证。`engineering.py --write` 在更新矩阵后再生追踪表。`--find` 支持 H、N 用例编号和完整 ELF 摘要，`evidence` 是直接判据，其他关联项提示变更影响范围。
+最后一条仅重建本轮 15 组计费轨迹的证明输入。可选 `--prove` 替代 `--check`，用已有 Lean 4.19.0 模型复验保存的片段。核对的对象限于已观测到的计数、所有权投影和补充周期，不推导新执行的时间保证。`engineering.py --write` 在更新矩阵后再生追踪表和离线验收页。`--find` 支持 H、N 用例编号和完整 ELF 摘要，`evidence` 是直接判据，其他关联项提示变更影响范围。
 
 `cache_pair.py` 默认复核 H743 的开关指令缓存记录和反例。实板复做必须先确保供电、探针与 H743 目标、载入范围和镜像已被授权并核对。`--witness PROJECT LOG PROBE ELF --output 新文件` 使用同次编程及采样的 `flash.json`、`observation.json` 和完整 ELF 摘要，**短暂停核并恢复**，不执行写 Flash。两次各自独立采集后用 `--pair OFF ON --output 新文件` 合并。不得将缓存开关实测推广到 D-cache 或其他时钟。
 

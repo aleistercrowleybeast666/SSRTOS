@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SSRTOS · 工程验收</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6fa;--paper:#fff;--ink:#14243d;--dim:#50617b;--edge:#d9e2ee;--accent:#1756bc;--highlight:#e9f1fe;--ok:#096647;--okbg:#def6ea;--fail:#ae233c;--failbg:#ffe4e8;--unk:#8b5009;--unkbg:#fff0ca;--mono:Consolas,"SFMono-Regular",monospace}
+html[data-theme=dark]{color-scheme:dark;--bg:#0e1625;--paper:#16243a;--ink:#e8f0ff;--dim:#b0bfd7;--edge:#32445d;--accent:#98bdff;--highlight:#1d395f;--ok:#78e4b6;--okbg:#143f39;--fail:#ff9aab;--failbg:#542338;--unk:#ffce76;--unkbg:#49351e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+a{color:var(--accent);text-underline-offset:3px;text-decoration:none}
+a:hover{text-decoration:underline}
+button,select,input{font:inherit;background:var(--paper);color:inherit;border:1px solid var(--edge);border-radius:7px;padding:7px 10px;min-width:0}
+button,select,summary{cursor:pointer}
+button:hover,.row:hover{background:var(--highlight)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:-2px}
+code,.mono{font:13px/1.55 var(--mono);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:var(--paper);border-bottom:1px solid var(--edge)}
+.bound{max-width:1408px;margin:auto;padding:0 4%}
+.bar,.brand,.references,.head,.selector,.filters,.tabs,.titleline,.issue,.verify,.count{display:flex;align-items:center;gap:12px}
+.bar,.head,.selector,.filters,.titleline,.verify,.count{justify-content:space-between}
+.bar{height:62px}
+.brand{font:bold 20px/1.2 "Segoe UI",sans-serif;letter-spacing:.5px}
+.brand svg{width:34px;height:34px}
+.brand small{font:14px/1.2 "Microsoft YaHei UI",sans-serif;letter-spacing:0;border-left:1px solid var(--edge);padding-left:14px;color:var(--dim)}
+.references{gap:24px}
+.references a{color:var(--dim);font-weight:500}
+.references button{font-size:13px;padding:5px 12px}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;letter-spacing:.01em}
+h2{font-size:20px;line-height:1.5}
+h3{font-size:15px;margin:23px 0 9px}
+.head{margin:24px 0 17px}
+.head p,.muted,.count,footer{color:var(--dim);font-size:13px}
+.platform{font:13px var(--mono);letter-spacing:.5px;color:var(--dim)}
+.tabs{gap:24px;border-bottom:1px solid var(--edge)}
+.tabs button{padding:9px 1px;border:0;border-radius:0;background:transparent;color:var(--dim);font-weight:600;position:relative}
+.tabs button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.tabs button:hover{color:var(--accent)}
+.tabs span{font:13px var(--mono);padding-left:6px}
+.panel{border:1px solid var(--edge);border-radius:12px;background:var(--paper)}
+.selector{padding:16px 20px;gap:26px;margin:18px 0}
+#choice{font-size:16px;font-weight:600;max-width:100%;border:0;border-bottom:1px solid var(--edge);border-radius:0;padding:4px 24px 6px 0;color:var(--accent)}
+.selection{flex:1;min-width:0}
+#outcome{min-width:172px;display:flex;align-items:center;gap:12px;border-left:1px solid var(--edge);padding-left:25px}
+#outcome .grade{font-size:16px;padding:8px 13px}
+#outcome strong{display:block;font-size:16px}
+#outcome span{white-space:nowrap}
+#command{display:flex;align-items:center;gap:8px;margin-top:7px;color:var(--dim);word-break:break-word}
+#command button{flex:none;font-size:12px;padding:1px 7px;color:var(--accent)}
+#summary{font-size:14px}
+#summary p{color:var(--dim);margin-top:5px}
+.filters{margin:0 0 13px;gap:10px;flex-wrap:wrap}
+.filters input{flex:1;min-width:185px}
+.filters select{max-width:100%}
+.filters button{color:var(--dim);font-size:13px;padding:8px 12px}
+.deck{display:grid;grid-template-columns:minmax(350px,43%) minmax(0,1fr);gap:18px;align-items:start}
+#catalog{overflow:hidden}
+.count{border-bottom:1px solid var(--edge);padding:10px 16px;gap:5px;flex-wrap:wrap}
+#counts{font:12px var(--mono);word-spacing:2px}
+#items{overflow-y:auto;max-height:clamp(395px,calc(100vh - 412px),810px);scrollbar-width:thin;overscroll-behavior:contain}
+.row{background:transparent;border:0;border-bottom:1px solid var(--edge);border-radius:0;width:100%;display:grid;grid-template-columns:45px minmax(0,1fr) auto;gap:8px;text-align:left;align-items:center;padding:13px 14px;line-height:1.5}
+.row:last-child{border-bottom:0}
+.row[aria-current=true]{background:var(--highlight);box-shadow:inset 3px 0 var(--accent);font-weight:600}
+.row code{font-weight:600;font-size:13px;color:var(--accent)}
+.grade{display:inline-block;font:600 11.5px/1.45 var(--mono);border-radius:5px;letter-spacing:.35px;padding:3px 7px;color:var(--dim);background:var(--bg)}
+.PASS{color:var(--ok);background:var(--okbg)}
+.FAIL{color:var(--fail);background:var(--failbg)}
+.UNKNOWN{color:var(--unk);background:var(--unkbg)}
+#detail{padding:20px 24px;overflow-wrap:anywhere;min-width:0}
+#detail p{margin:7px 0}
+#detail h2{margin:8px 0}
+#detail h3{padding-top:15px;border-top:1px solid var(--edge);margin-top:19px}
+.tag{font:600 14px var(--mono);color:var(--accent)}
+.tag small{font:13px "Microsoft YaHei UI",sans-serif;color:var(--dim);margin-left:12px}
+.issue{gap:8px;margin-top:12px}
+.ref{font-size:13px;border-left:2px solid var(--edge);padding:0 12px;margin:11px 0}
+.ref .issue a{font:600 13px var(--mono)}
+.ref p{color:var(--dim)}
+.ref a:hover,.path:hover{color:var(--accent)}
+details{border-top:1px solid var(--edge);padding:12px 0;margin-top:3px}
+summary{font-weight:600}
+details .entry{padding:7px 0;overflow-wrap:anywhere}
+details code{display:block;color:var(--dim)}
+.path{display:block;margin-top:6px;font:13px/1.6 var(--mono);overflow-wrap:anywhere}
+.empty{padding:26px}
+footer{padding:19px 0 28px}
+#jump{display:none}
+@media(max-width:960px){
+ .bound{padding:0 2.5%}.deck{grid-template-columns:minmax(310px,45%) 1fr;gap:12px}
+ .platform{display:none}.row{grid-template-columns:39px minmax(0,1fr) auto;padding:11px 9px;gap:4px}
+ .selector{gap:12px;padding:13px}#outcome{padding-left:12px;min-width:0}
+ #detail{padding:16px}.references{gap:12px}
+}
+@media(max-width:740px){
+ .bound{padding:0 14px}.bar{height:auto;padding:12px 0;gap:8px;flex-wrap:wrap}
+ .brand{font-size:17px;gap:8px}.brand small{display:none}.brand svg{height:27px;width:27px}
+ .references{font-size:12px;gap:11px}.references a:nth-child(2){display:none}
+ .references button{padding:4px 7px;font-size:12px}
+ h1{font-size:23px}.head{margin:15px 0 10px}.tabs{gap:17px;font-size:13px}.tabs span{padding-left:3px;font-size:12px}
+ .selector{display:block;margin:12px 0}#choice{font-size:14px;width:100%;padding-right:0}
+ #outcome{border:0;border-top:1px solid var(--edge);padding:9px 0 0;margin-top:9px}#outcome .grade{font-size:13px;padding:4px 8px}
+ #outcome strong{display:inline;font-size:14px;margin-right:8px}
+ .filters input{flex:1 0 100%}.filters select{flex:1}.filters{gap:6px}
+ .deck{display:block}#items{max-height:36vh;min-height:50px}.row{padding:10px 12px}
+ #detail{margin:12px 0;scroll-margin-top:10px}#jump{display:inline}
+ #counts{font-size:11px}.count{padding:9px 12px}#command code{font-size:11px}
+}
+@media print{.references,.filters,.tabs,#catalog,#command button,#jump{display:none}.deck{display:block}.panel{border:0}.bound{padding:0}#detail{padding:0}body{background:white;color:black}}
+</style>
+</head>
+<body>
+<header><div class="bound"><div class="bar">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#175bd2"/><path d="M6 20h7v-9h10v13h7" fill="none" stroke="white" stroke-width="3.2" stroke-linejoin="round"/></svg>SSRTOS <small>工程验收</small></div>
+<nav class="references" aria-label="文档"><a href="ENGINEERING.md">工程报告</a><a href="TRACEABILITY.md">双向追踪</a><a href="BOARD_CHANGES.md">实板记录</a><button id="theme">深色</button></nav>
+</div></div></header>
+<main class="bound">
+<div class="head"><div><h1>参考配置验收</h1><p>选择要使用的能力，核对判据和证据。结果仅覆盖记录中的配置。</p></div><div class="platform">STM32F407VE　/　G474RC　/　H743ZI</div></div>
+<nav class="tabs" aria-label="核对范围">
+<button data-tab="scope" aria-pressed="true">所选场景<span id="nScope"></span></button>
+<button data-tab="all" aria-pressed="false">全部工程项<span id="nAll"></span></button>
+<button data-tab="research" aria-pressed="false">研究扩展<span id="nResearch"></span></button>
+</nav>
+<section class="panel selector" aria-live="polite">
+<div class="selection" id="scenario">
+<select id="choice" aria-label="参考验收场景"></select>
+<div id="command"><code id="cmd"></code><button id="copy">复制</button></div>
+</div>
+<div id="summary" hidden></div>
+<div id="outcome"></div>
+</section>
+<div class="filters" role="search">
+<input type="search" id="query" placeholder="搜索编号、名称、源文件、用例或镜像摘要" aria-label="在当前视图中搜索">
+<select id="category" aria-label="分类"></select>
+<select id="grade" aria-label="状态"><option value="">全部状态</option><option>PASS</option><option>FAIL</option><option>UNKNOWN</option><option>N/A</option></select>
+<button id="clear">清除筛选</button>
+</div>
+<div class="deck">
+<section id="catalog" class="panel" aria-label="验收条目">
+<div class="count"><span id="shown" role="status"></span><span id="counts"></span></div>
+<div id="items"></div>
+</section>
+<article id="detail" class="panel" aria-live="polite"></article>
+</div>
+<footer><a id="jump" href="#catalog">回到条目列表 · </a>离线快照 · <a href="MATRIX.md">完整判据</a> · <a href="../../tests/acceptance/README.md">复核方法</a> · <a href="../../tests/acceptance/validation/current.json" id="index"></a><br>变更源码、工具、配置或制品后请重跑核对。实测最大值不能作为 WCET。本页不构成产品放行或认证。</footer>
+<noscript>此页需要本地脚本。也可直接打开 <a href="MATRIX.md">验收矩阵</a>。</noscript>
+</main>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('data').textContent);
+const grades = ['FAIL','UNKNOWN','PASS','N/A'];
+const allKeys = Object.keys(data.rows);
+const all = allKeys.filter(id => data.rows[id].category !== 'R');
+const research = allKeys.filter(id => data.rows[id].category === 'R');
+const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+const node = (tag, text, cls) => {
+    const el = document.createElement(tag);
+    if (text !== undefined) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+};
+const localLink = (path, text, cls) => {
+    const a = node('a', text || path, cls);
+    a.href = '../../' + path;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    return a;
+};
+const badge = grade => node('span', grade, 'grade ' + grade.replace('/',''));
+const disclosure = (title, content) => {
+    const block = node('details');
+    block.append(node('summary', title + ' · ' + content.length), ...content);
+    return block;
+};
+const keys = () => view === 'scope' ? preset().keys : view === 'all' ? all : research;
+const preset = () => data.scenarios[$('choice').selectedIndex];
+const byStatus = (a,b) => grades.indexOf(data.rows[a].status) - grades.indexOf(data.rows[b].status)
+                         || a.localeCompare(b);
+const folded = text => text.trim().replaceAll('\\','/').toLowerCase();
+const searchable = {};
+let view = 'scope', active;
+function addText(key) {
+    const r = data.rows[key];
+    return folded([key, r.title, ...r.history, ...r.paths, ...r.design,
+        ...r.samples.flatMap(n => [n, data.images[n]]),
+        ...r.tests.flatMap(n => [n, data.commands[n].command, data.commands[n].stdout_sha256]),
+        ...r.checks.flatMap(n => [n, data.checks[n].scope, data.checks[n].path, data.checks[n].sha256])].join('\n'));
+}
+function theme(dark) {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    $('theme').textContent = dark ? '浅色' : '深色';
+}
+function drawHeader() {
+    for (const tab of tabs) tab.setAttribute('aria-pressed', tab.dataset.tab === view);
+    const scoped = view === 'scope', general = view === 'all';
+    $('scenario').hidden = $('outcome').hidden = !scoped;
+    $('summary').hidden = scoped;
+    $('nScope').textContent = preset().keys.length;
+    $('category').replaceChildren(new Option('全部分类',''));
+    for (const [letter,title] of Object.entries(data.titles)) {
+        if (keys().some(k => data.rows[k].category === letter))
+            $('category').add(new Option(letter + '  ' + title, letter));
+    }
+    $('category').hidden = view === 'research';
+    if (scoped) {
+        const p = preset(), info = node('div');
+        const desc = {PASS:'该范围通过',FAIL:'有未通过项',UNKNOWN:'证据不足'};
+        info.append(node('strong', desc[p.result]), node('span', '核对 ' + p.keys.length + ' 项', 'muted'));
+        $('outcome').replaceChildren(badge(p.result), info);
+        $('cmd').textContent = p.command;
+        $('copy').textContent = '复制';
+    } else {
+        const title = general ? '按实际使用范围逐项核对' : '扩展研究独立记录';
+        const body = general
+            ? 'A 为系统功能，Protected 增加对应的 B 保护要求。C 和 D 按声明核对，E 交给集成方。未选用的能力不参与所选场景判定。'
+            : '物理时间严格证明、完整微架构建模和端到端细化不计入普通验收。G474 为选做研究。已承诺的时限仍须核对 C12，Protected 配置检查仍须满足 B35。';
+        $('summary').replaceChildren(node('strong',title), node('p',body));
+    }
+}
+function detail(id) {
+    const box = $('detail');
+    box.replaceChildren();
+    if (!id) {
+        box.append(node('p','调整搜索词或清除筛选后再选择条目。','muted'));
+        return;
+    }
+    const r = data.rows[id], header = node('div', undefined, 'titleline');
+    const tag = node('strong',id,'tag');
+    tag.append(node('small',data.titles[r.category]));
+    header.append(tag,badge(r.status));
+    box.append(header,node('h2',r.title));
+    if (r.history.length) box.append(node('p','历史编号　'+r.history.join('、')+'　·　旧版结论仅适用于原修订','muted'));
+    box.append(node('h3','判定依据'));
+    if (!r.checks.length) box.append(node('p',r.category==='E' ? '由具体产品的集成方规定并验收。' : '本配置不适用，未计为通过。'));
+    for (const name of [...r.checks].sort((a,b)=>grades.indexOf(data.checks[a].status)-grades.indexOf(data.checks[b].status))) {
+        const rec = data.checks[name], block = node('section',undefined,'ref'), head = node('div',undefined,'issue');
+        const link = localLink(rec.path,name + ' ↗');
+        link.title = rec.path + '\nSHA-256 ' + rec.sha256;
+        head.append(badge(rec.status),link);
+        block.append(head,node('p',rec.scope));
+        box.append(block);
+    }
+    const files = [...r.design,...r.paths].map(path=>localLink(path,path,'path'));
+    box.append(disclosure('设计与实现',files));
+    if (r.tests.length) box.append(disclosure('关联测试命令', r.tests.map(n => {
+        const entry = node('div',undefined,'entry'), t = data.commands[n];
+        entry.append(node('strong', n + ' · ' + t.result),node('code',t.command));
+        return entry;
+    })));
+    if (r.samples.length) box.append(disclosure('关联实板工况与 ELF 摘要', r.samples.map(n=>{
+        const row = node('div',undefined,'entry');
+        row.append(node('strong',n),node('code',data.images[n]));
+        return row;
+    })));
+    box.append(node('p','关联测试和镜像用于分析改动影响。条目结论只依据上方记录。','muted'));
+}
+function choose(id, move=false) {
+    active = id;
+    for (const row of $('items').children) {
+        if (!row.dataset.key) continue;
+        row.setAttribute('aria-current',row.dataset.key === id);
+        if (move && row.dataset.key === id) {
+            $('items').scrollTop = row.offsetTop - $('items').offsetTop - $('items').clientHeight/3;
+        }
+    }
+    detail(id);
+}
+function draw(focus) {
+    const text = folded($('query').value), grade = $('grade').value, cat = $('category').value;
+    const matches = keys().filter(k=>{
+        const r=data.rows[k];
+        if ((grade && r.status !== grade) || (cat && r.category !== cat)) return false;
+        if (/^[a-e]\d{2}[a-z]?$/.test(text)) return k.toLowerCase() === text;
+        if (/^[fp]\d{2}$/.test(text)) return r.history.includes(text.toUpperCase());
+        if (/^[hn]\d{2}$/.test(text)) return r.tests.includes(text.toUpperCase());
+        return searchable[k].includes(text);
+    }).sort(byStatus);
+    $('shown').textContent = matches.length + ' / ' + keys().length + ' 项';
+    $('counts').textContent = grades.map(status=>{
+        const n=matches.filter(k=>data.rows[k].status===status).length;
+        return n ? status + ' ' + n : '';
+    }).filter(Boolean).join(' · ');
+    const items = $('items');
+    items.replaceChildren();
+    for (const id of matches) {
+        const r = data.rows[id], row=node('button',undefined,'row');
+        row.dataset.key=id;
+        row.append(node('code',id),node('span',r.title),badge(r.status));
+        row.addEventListener('click',()=>{
+            choose(id);
+            if (matchMedia('(max-width:740px)').matches) $('detail').scrollIntoView({block:'start'});
+        });
+        items.append(row);
+    }
+    if (!matches.length) items.append(node('p','当前范围没有匹配项。','muted empty'));
+    items.scrollTop=0;
+    choose(matches.includes(focus) ? focus : matches[0],true);
+}
+function reset(id) {
+    $('query').value=$('grade').value=$('category').value='';
+    draw(id || (view==='scope' ? preset().focus : undefined));
+}
+function change(tab,id) {
+    view=tab;
+    drawHeader();
+    reset(id);
+}
+function readHash() {
+    const hash = location.hash.slice(1).toLowerCase();
+    const id = allKeys.find(k=>k.toLowerCase() === hash);
+    if (id) change(research.includes(id) ? 'research' : 'all',id);
+    else if (hash==='research' || hash==='all') change(hash);
+    else if (!hash) change('scope');
+}
+for (const k of allKeys) searchable[k]=addText(k);
+for (const p of data.scenarios) $('choice').add(new Option(p.name));
+$('nAll').textContent=all.length;
+$('nResearch').textContent=research.length;
+$('index').textContent='证据索引 ' + data.index.slice(0,12);
+$('index').title='SHA-256 ' + data.index;
+$('query').addEventListener('input',()=>draw());
+for (const name of ['category','grade']) $(name).addEventListener('change',()=>draw());
+$('clear').onclick=()=>reset();
+for (const tab of tabs) tab.onclick=()=>change(tab.dataset.tab);
+$('choice').onchange=()=>change('scope');
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme!=='dark');
+$('copy').onclick=async()=>{
+    try {
+        await navigator.clipboard.writeText($('cmd').textContent);
+        $('copy').textContent='已复制';
+    } catch {
+        const range=document.createRange();
+        range.selectNodeContents($('cmd'));
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        $('copy').textContent='按 Ctrl+C';
+    }
+};
+theme(matchMedia('(prefers-color-scheme: dark)').matches);
+change('scope');
+if (location.hash) readHash();
+window.addEventListener('hashchange',readHash);
+</script>
+</body>
+</html>

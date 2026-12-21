@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "tests/performance"))
 import soak_report
 
 TRACE = DOC / "TRACEABILITY.md"
+PAGE = DOC / "CURRENT.html"
 PUBLIC = CURRENT.parent
 BOARDS = ("f407ve", "g474rc", "h743zi")
 
@@ -656,12 +657,59 @@ def render(chains, series):
     return "\n".join(text) + "\n"
 
 
+def review_page(chains):
+    """Publish the exact decisions from scope.py. The viewer filters rows, it cannot grant credit."""
+    table = scope.catalogue(scope.historical())
+    database = read("current")
+    results = scope.evaluate(table, database)
+    presets = (
+        ("Protected", "", "共同参考范围", "B35"),
+        ("Standard", "", "共同参考范围", "A01"),
+        ("Protected", "A23 A24 A25 A52 A53 A54 B11 D12", "串口、DMA、ADC 与应用服务", "A52"),
+        ("Standard", "A22a A22b A58", "F407 屏幕总线与 H743 外置存储", "A22a"),
+        ("Protected", "A24 B49", "H743 开数据缓存后撤销 DMA", "B49"),
+        ("Protected", "A20 A26 A27", "GPIO、定时器与 CAN 的故障恢复", "B13e"),
+        ("Protected", "A25 C09", "F407 运行中读取 ADC 报告", "C09"),
+        ("Protected", "C12", "示例 4 ms 硬时限", "C12"),
+        ("Standard", "C08 C10 C11 C13", "资源、性能与短时进展", "C13"),
+        ("Protected", "D01 D02 D09 D10 D11 D12 D13", "工程追踪与复用资料", "D09"),
+        ("Standard", "D07", "含 Rust 格式要求的基础检查", "D07"),
+    )
+    scenarios = []
+    for mode, ids, title, start in presets:
+        result = scope.assess(mode, ids.split(), table, results)
+        keys = list(result["criteria"])
+        require(start in keys and not set(keys) & scope.EXTENSIONS and
+                all(result["criteria"][k] == chains[k]["result"] for k in keys), "invalid review scenario")
+        command = "python tests/acceptance/scope.py --assess " + mode
+        scenarios.append(dict(name=f"{mode} · {title}", focus=start, keys=keys, result=result["result"],
+                              command=command + (" --include " + ids if ids else "")))
+    rows, images, commands = {}, {}, {}
+    for key, item in chains.items():
+        images.update(item["related_images"])
+        commands.update({c["id"]: c for c in item["related_commands"]})
+        rows[key] = dict(title=item["title"], history=item["history"], status=item["result"],
+                         category="R" if key in scope.EXTENSIONS else key[0],
+                         design=item["design"], paths=item["implementation"],
+                         checks=[e["id"] for e in item["evidence"]], samples=sorted(item["related_images"]),
+                         tests=sorted(c["id"] for c in item["related_commands"]))
+    grades = {key: value for entries in results.values() for key, value in entries}
+    checks = {r["id"]: dict(status=grades[r["id"]], scope=r["scope"], path=r["record"], sha256=r["sha256"])
+              for r in database["checks"]}
+    data = dict(scenarios=scenarios, rows=rows, images=images, commands=commands, checks=checks,
+                titles={**scope.TITLES, "R": "研究扩展"}, index=scope.checksum(CURRENT))
+    template = Path(__file__).with_name("review.html.in").read_text("utf8")
+    require(template.count("@@DATA@@") == 1, "missing review placeholder")
+    source = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return template.replace("@@DATA@@", source.replace("<", "\\u003c"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--capture", type=Path, help="read sanitized, existing non-halting observation files")
     mode.add_argument("--check", action="store_true")
-    mode.add_argument("--write", action="store_true", help="regenerate trace report")
+    mode.add_argument("--write", action="store_true", help="regenerate trace report and offline review")
     mode.add_argument("--find", help="source, command, requirement, run, evidence path or image SHA-256")
     parser.add_argument("--output", type=Path, help="new observation record, only with --capture")
     args = parser.parse_args()
@@ -676,10 +724,11 @@ def main():
     cache_pair.check(read("icache"), True)
     series = short_check(read("continuity"), True)
     report = render(chains, series)
-    if args.write:
-        TRACE.write_text(report, encoding="utf8", newline="\n")
-    else:
-        require(TRACE.read_bytes() == report.encode(), "stale trace")
+    for path, content in ((TRACE, report), (PAGE, review_page(chains))):
+        if args.write:
+            path.write_text(content, encoding="utf8", newline="\n")
+        else:
+            require(path.read_bytes() == content.encode(), "stale report " + path.name)
     if args.find is not None:
         rows = select(chains, args.find)
         print(json.dumps(rows, sort_keys=True, ensure_ascii=False))

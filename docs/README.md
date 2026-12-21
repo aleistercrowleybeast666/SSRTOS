@@ -24,6 +24,8 @@
 
 ## 工程评估
 
+在本地打开[离线验收页](acceptance/CURRENT.html)，按模式和功能选择参考范围。点击条目可查证据、实现和复验命令。物理 WCET 等研究扩展另列。
+
 - [当前验收矩阵](acceptance/MATRIX.md)按 A–E 分开列出判据，另有[历史功能和保护验收](acceptance/README.md)。先查[已知问题](KNOWN_ISSUES.md)，再选板卡报告。
 - [工程报告](acceptance/ENGINEERING.md)汇总使用条件、未解决问题、缺陷复验及复用边界。[双向追踪](acceptance/TRACEABILITY.md)可从源码、试验或镜像反查需求。
 - [三板制品](acceptance/BOARD_CHANGES.md) · [Protected 回归](acceptance/PROTECTED_RUNS.md) · [覆盖和复杂度](acceptance/QUALITY.md)。
