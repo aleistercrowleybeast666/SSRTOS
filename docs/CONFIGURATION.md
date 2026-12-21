@@ -155,3 +155,51 @@ GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和�
 `apps.permissions` 需要明确指定硬件中已启用的设备及其权限，范围和方向见[设备授权表](DEVICE_PERMISSIONS.md)。SPI、I²C、ADC 在 Protected 中自动分步处理。Standard 可显式选择 `stepped = 1`。串口中断接收通过 `rx_irq = 1` 单独选择。分步控制器和中断接收需要实际外设，代理运行报 `SS512`。已启用的 SDIO、SDMMC1、QUADSPI 当前限 Standard。见[分平台支持范围](DRIVER_DEVELOPMENT.md)。
 
 `[[apps.drivers]]` 保存已展开的驱动包。`ss driver list 工程` 查看，`ss driver add 工程 路径/driver.toml --app 应用名` 预览。只有附加 `--apply` 才会另存原配置并写入结果。`SS336` 检查元数据和编译单元，`SS337` 检查同一应用的精确依赖顺序，`SS338` 检查目标、节拍和接口，`SS339` 检查实际授权。详见[示例及字段](DRIVER_PACKAGES.md)。
+
+## 逻辑设备和 CubeMX 再导入
+
+物理设备留在 `hardware.toml`，可以给应用和驱动包约定一个稳定名字。以下片段适用于已确认 PB10、PB11、0x3C 的 F407 屏幕，其他板卡先核对接线。硬件表和逻辑映射分别描述两件事。
+
+```toml
+[bindings]
+display = "I2C2"
+
+[pins]
+PB10 = "I2C2_SCL"
+PB11 = "I2C2_SDA"
+
+[[devices]]
+name = "I2C2"
+irq = 33
+pins = ["PB10", "PB11"]
+settings = { init = 1 }
+```
+
+在 `system.toml` 对应 `[[apps]]` 下使用同一逻辑名。`first` 和 `last` 为闭区间，此处 60 是 7 位地址 0x3C。
+
+```toml
+permissions = [{ device = "display", rights = ["write"], first = 60, last = 60, exclusive = true }]
+```
+
+C 使用生成的 `SS_DEVICE_DISPLAY`，Rust 使用 `HANDLE_DISPLAY`。物理 ID、权限、端点、独占关系、驱动能力、配置证明和 ELF 核查均按实际 I2C 控制器处理。映射名大小写折叠后必须唯一，不能覆盖物理或系统保留名，也不能通过另一个别名间接映射。权限和驱动包中的需求名称保持一致。替换芯片时修改绑定、引脚和实例，重新验证设备契约及应用权限。
+
+### 先预览，再采用
+
+```powershell
+$project = "lab"
+$source = "lab/cubemx/board.ioc"
+$proposal = ss import-ioc $source $project --json | ConvertFrom-Json
+$proposal.data.changes | Format-Table field,current,incoming,resolution
+$proposal.data.clock_review
+$proposal.data.unknown
+$proposal.data.conflicts
+if ($proposal.data.can_apply) {
+    ss import-ioc $source $project --apply --review $proposal.data.review --json
+}
+```
+
+第一次导入默认只声明外设。用 `--enable USART2,I2C2` 显式选择初始化的实例，预览和写入需提供相同选项。未知字段连同行号保留在报告。导入器记录 DMA、NVIC、引脚及可识别的参数，保留内核向量和系统节拍所有权。HAL 启动文件、回调、IRQ 优先级不会自动安装。仅有 HCLK 数值而没有源选择时，报告 `incomplete` 并保留原时钟。显式源无法适配或已有频率矛盾时，`unsupported` 阻止直接采用，可在核实后显式 `--keep-clock`，只合并其他字段。时钟树作为一个整体处理，见[平台说明](STM32_PLATFORM.md)。
+
+已采用的 IOC 投影保存在 `.ss/ioc/<摘要>.json`，由 `hardware.toml` 中的 `external."ioc.baseline"` 引用。要在另一台机器延续三方合并，带上对应快照。缺失时原配置按人工修改保护，快照损坏返回 SS616。只改本地的值继续保留，只有 IOC 更改的值显示为新增、更新或删除。两边都改过同一字段时列出冲突并拒绝写入，保留原板名、分区、缓存、逻辑绑定和 `system.toml`。可手工处理冲突，也可显式加入 `--prefer local` 或 `--prefer ioc` 后重新预览，确认冲突项全部采用同侧的值，再带相同选项和新 `--review` 写入。无效设备、地址、授权或已失配的绑定仍会被配置检查拒绝。
+
+导入源、原工程、选择项和提案共同决定复核摘要。预览后任何一侧再修改需重新预览，过期写入返回 SS617。变更前保留 `.ss/backups` 下的原始两份配置。读取与编译参考工程相互独立。`ss import-ioc file.ioc --out candidate.toml` 仅向新文件输出提案，禁止覆盖已有文件。

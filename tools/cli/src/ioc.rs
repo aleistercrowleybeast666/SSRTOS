@@ -1,3 +1,4 @@
+mod merge;
 use crate::{
     args::Args,
     editor::{self, Text},
@@ -6,7 +7,22 @@ use crate::{
 use serde_json::{json, Value};
 use std::{fs, io::Write, path::Path};
 pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
-    let args = Args::parse(list, &["--apply"], &["--mcu", "--enable", "--out"], 1, 2)?;
+    let args = Args::parse(
+        list,
+        &["--apply", "--keep-clock"],
+        &["--mcu", "--enable", "--out", "--review", "--prefer"],
+        1,
+        2,
+    )?;
+    let prefer = args.value("--prefer");
+    if !matches!(prefer, None | Some("local" | "ioc"))
+        || (prefer.is_some() && args.words.len() != 2)
+        || (args.has("--review") && !args.has("--apply"))
+    {
+        return Err(
+            "SS003 --prefer local|ioc requires a project; --review requires --apply".into(),
+        );
+    }
     let apply = args.has("--apply");
     let src = Path::new(args.words[0]);
     if !src
@@ -40,36 +56,90 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
         dir.as_deref()
             .unwrap_or(&root.join("examples/minimal").canonicalize()?),
     )?;
-    if dir.is_some() {
+    let explicit_clock = report.clock_review.status == "derived" && !args.has("--keep-clock");
+    if report.clock_review.status == "unsupported" && !args.has("--keep-clock") {
+        report.conflicts.push(format!(
+            "{}; use --keep-clock to preserve the project clock explicitly",
+            report.clock_review.message
+        ));
+    }
+    if args.has("--keep-clock") {
+        report
+            .warnings
+            .push("Using the existing project clock by request".into());
+        report.hardware.clock = None;
+        report.hardware.cpu_hz = ss_config::chip::profile(&report.hardware.mcu)
+            .unwrap()
+            .clock_hz;
+    }
+    let proposed_clock = json!(report.hardware.clock);
+    let mut merge = merge::Merge::default();
+    if let Some(dir) = dir.as_deref() {
         let old = original.project()?;
         if old.hardware.mcu != report.hardware.mcu {
             report
                 .conflicts
                 .push("current project has a different MCU".into());
         } else {
-            report.hardware.board = old.hardware.board;
-            report.hardware.ram_bytes = old.hardware.ram_bytes;
-            report.hardware.ram_bank = old.hardware.ram_bank;
-            report.hardware.icache = old.hardware.icache;
-            report.hardware.dcache = old.hardware.dcache;
-            report.hardware.sdram = old.hardware.sdram;
-            report.hardware.flash_bytes = old.hardware.flash_bytes;
-            for (k, v) in old.hardware.external {
-                if !k.starts_with("ioc.") {
-                    report.hardware.external.entry(k).or_insert(v);
+            // A pre-existing DMA assignment may be retained without re-enabling
+            // other routes. No automatic first activation of a new DMA owner.
+            for dev in &mut report.hardware.devices {
+                let dma_key = format!("ioc.dma.{}", dev.name);
+                if let Some(route) = report.hardware.external.get(&dma_key) {
+                    if old.hardware.devices.iter().any(|d| {
+                        d.name == dev.name
+                            && d.settings.get("init") == Some(&1)
+                            && d.dma.as_ref() == Some(route)
+                    }) {
+                        dev.dma = report.hardware.external.remove(&dma_key);
+                        report.warnings.retain(|w| {
+                            !w.contains(&format!("until {} is explicitly enabled", dev.name))
+                        });
+                    }
                 }
             }
-            if !old.hardware.devices.is_empty() || !old.hardware.pins.is_empty() {
-                report.warnings.push("Import replaces the pin and device tables. Review the complete proposed hardware.toml.".into());
-            }
+            merge = merge::propose(
+                dir,
+                &old.hardware,
+                &mut report.hardware,
+                prefer,
+                !explicit_clock,
+                &enable,
+                &mut report.warnings,
+            )?;
+            report.conflicts.extend(merge.conflicts.iter().cloned());
         }
     }
-    let hw = toml::to_string_pretty(&report.hardware)?;
-    let valid = Project::parse(&hw, &original.system);
-    if let Err(e) = &valid {
-        report.conflicts.push(e.to_string());
+    let mut hw = toml::to_string_pretty(&report.hardware)?;
+    match Project::parse(&hw, &original.system) {
+        Err(e) => report.conflicts.push(e.to_string()),
+        Ok(model) if dir.is_some() => {
+            hw = editor::from_model(&original, model)?.hardware;
+        }
+        _ => {}
     }
+    let revision = original.revision();
+    let review = ss_verify::hash(&serde_json::to_vec(&json!([
+        revision,
+        ss_verify::hash(raw.as_bytes()),
+        prefer,
+        enable,
+        explicit_clock,
+        merge.prior,
+        merge.changes,
+        report.conflicts,
+        hw
+    ]))?);
     let mut result = json!(report);
+    result["revision"] = revision.into();
+    result["review"] = review.clone().into();
+    result["review_required"] = (merge.needs_review || prefer.is_some()).into();
+    result["has_baseline"] = merge.prior.into();
+    result["changes"] = json!(merge.changes);
+    result["clock_applied_to_proposal"] = (explicit_clock
+        && json!(report.hardware.clock) == proposed_clock
+        && report.conflicts.is_empty())
+    .into();
     result["hardware_toml"] = hw.clone().into();
     result["can_apply"] = report.conflicts.is_empty().into();
     result["applied"] = false.into();
@@ -90,6 +160,16 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
             result["written"] = file.into();
         }
         if apply {
+            if args.value("--review").is_some_and(|r| r != review)
+                || ((merge.needs_review || prefer.is_some()) && !args.has("--review"))
+                || fs::read(src)? != raw.as_bytes()
+            {
+                return Err(
+                    "SS617 import needs a fresh review; preview and supply --review <review>"
+                        .into(),
+                );
+            }
+            merge.persist(dir.as_deref().unwrap(), &report.hardware.mcu)?;
             let draft = Text {
                 hardware: hw,
                 system: original.system.clone(),

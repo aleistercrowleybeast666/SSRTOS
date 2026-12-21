@@ -12,6 +12,13 @@
     "version"
   ],
   "properties": {
+    "bindings": {
+      "description": "Application-facing name to physical controller. Never a chain.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "board": {
       "type": "string"
     },

@@ -317,6 +317,7 @@ impl Chip {
             sdram: None,
             pins: Default::default(),
             devices: vec![],
+            bindings: Default::default(),
             external: Default::default(),
         }
     }

@@ -69,6 +69,9 @@ pub struct Hardware {
     pub pins: BTreeMap<String, String>,
     #[serde(default)]
     pub devices: Vec<Device>,
+    /// Application-facing name to physical controller. Never a chain.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub bindings: BTreeMap<String, String>,
     #[serde(default)]
     pub external: BTreeMap<String, String>,
 }

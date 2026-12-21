@@ -213,7 +213,7 @@ pub(super) fn describe(
     let timer_info = timer.map(|(name, irq)| {
         json!({
             "name": name, "irq": irq, "bits": 32, "channel": 1,
-            "clock_hz":chip.map(|c| c.clock_hz), "exclusive":true,
+            "clock_hz":chip.and_then(|c| hw.clock_rates(c).ok()).and_then(|r| r.budget_hz), "exclusive":true,
             "active":checks["budget_compare"].active
         })
     });

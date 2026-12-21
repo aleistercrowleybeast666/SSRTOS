@@ -249,6 +249,7 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
             sdram: None,
             pins: Default::default(),
             devices: vec![],
+            bindings: Default::default(),
             external: Default::default(),
         }
     };

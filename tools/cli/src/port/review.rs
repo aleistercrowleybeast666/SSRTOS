@@ -65,7 +65,7 @@ pub(super) fn inputs(
         "clock":digest(&json!([hw.platform,hw.clock,hw.cpu_hz,tick,timer])),
         "memory":digest(&json!([hw.flash_bytes,hw.ram_bytes,hw.ram_bank,
             hw.icache,hw.dcache,hw.sdram])),
-        "devices":digest(&json!([hw.devices,database,svd.map(|s| &s["sha256"])])),
+        "devices":digest(&json!([hw.devices,hw.bindings,database,svd.map(|s| &s["sha256"])])),
         "system":ss_verify::hash(source.as_bytes()),
         "contract":digest(&json!([super::CONTRACT,super::TEMPLATE,
             include_str!("capabilities.rs"), include_str!("../port.rs"), include_str!("review.rs")])),

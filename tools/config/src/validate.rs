@@ -349,6 +349,7 @@ impl Project {
                 }
             }
         }
+        h.validate_bindings()?;
         let devices = self.resolve_devices()?;
         if !identifier(&s.name) || s.apps.is_empty() || s.apps.len() > 32 {
             return Err(error(
@@ -712,14 +713,14 @@ impl Project {
                     .devices
                     .iter()
                     .zip(&devices)
-                    .find(|(d, _)| d.name == p.device)
+                    .find(|(d, _)| d.name == h.controller(&p.device))
                     .map(|(_, d)| d)
                     .ok_or_else(|| issue("device not declared in hardware.toml"))?;
-                p.validate_target(device, chip.flash..chip.flash + h.flash_bytes, k.mpu)
+                h.bound_permission(p).validate_target(device, chip.flash..chip.flash + h.flash_bytes, k.mpu)
                     .map_err(issue)?;
                 // The owner of an exclusive controller may declare several disjoint
                 // ranges (for example a receive filter and a transmit interval).
-                if let Some((owner, exclusive)) = used.insert(&p.device, (i, p.exclusive)) {
+                if let Some((owner, exclusive)) = used.insert(h.controller(&p.device), (i, p.exclusive)) {
                     if exclusive != p.exclusive || (exclusive && owner != i) {
                         return Err(issue(
                             "all grants must be shared or exclusive to the same application",
@@ -731,7 +732,7 @@ impl Project {
         for (i, (source, resolved)) in h.devices.iter().zip(&devices).enumerate() {
             if source.uart_rx_irq()
                 && !s.apps.iter().flat_map(|a| &a.permissions).any(|p| {
-                    p.device == source.name && p.exclusive && p.rights.contains(&Right::Read)
+                    h.controller(&p.device) == source.name && p.exclusive && p.rights.contains(&Right::Read)
                 })
             {
                 return Err(error(
@@ -742,7 +743,7 @@ impl Project {
             }
             if matches!(source.name.as_str(), "SDIO" | "SDMMC1")
                 && resolved.parameter == 1
-                && !used.contains_key(&source.name)
+                && !used.contains_key(source.name.as_str())
             {
                 return Err(error(
                     "SS208",

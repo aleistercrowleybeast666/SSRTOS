@@ -48,7 +48,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("realtime", "[project] [--matrix] [--check] [--strict] [--require-latency]",
      "Check declared task costs. --check replays evidence. --matrix uses separate architecture assumptions. Measured maxima are not WCET bounds."),
     ("clean", "[project]", "Remove generated project output with SSRTOS ownership checks."),
-    ("import-ioc", "<file.ioc> [project] [--mcu <part>] [--enable A,B] [--out <new.toml> | --apply]",
+    ("import-ioc", "<file.ioc> [project] [--mcu <part>] [--enable A,B] [--keep-clock] [--prefer local|ioc] [--out <new.toml> | --apply [--review <review>]]",
      "Preview supported STM32 settings. Select --out or --apply to write them."),
     ("driver list", "[project]", "Read the local driver inventory."),
     ("driver add", "<project> <relative-path/driver.toml> --app <owner> [--grant] [--apply] [--expect <plan>]",

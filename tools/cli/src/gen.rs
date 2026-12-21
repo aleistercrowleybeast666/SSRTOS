@@ -394,7 +394,7 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
                 .hardware
                 .devices
                 .iter()
-                .position(|d| d.name == cap.device)
+                .position(|d| d.name == p.hardware.controller(&cap.device))
                 .unwrap();
             let bits = cap.rights.iter().fold(0u8, |b, r| {
                 b | match r {

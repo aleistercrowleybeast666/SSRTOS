@@ -16,6 +16,56 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
     toml::from_str(input).expect("SDK peripheral database")
 }
 
+impl Hardware {
+    /// Resolve before assigning ownership or comparing usage across apps.
+    pub fn controller<'a>(&'a self, name: &'a str) -> &'a str {
+        self.bindings.get(name).map_or(name, String::as_str)
+    }
+
+    pub fn bound_permission(&self, grant: &Permission) -> Permission {
+        let mut resolved = grant.clone();
+        resolved.device = self.controller(&grant.device).to_owned();
+        resolved
+    }
+
+    pub(crate) fn validate_bindings(&self) -> Result<(), Diagnostic> {
+        if self.bindings.is_empty() {
+            return Ok(());
+        }
+        let mut names = std::collections::BTreeSet::new();
+        static RESERVED: std::sync::OnceLock<std::collections::BTreeSet<String>> =
+            std::sync::OnceLock::new();
+        let reserved = RESERVED.get_or_init(|| {
+            chip::PROFILES
+                .iter()
+                .flat_map(|c| {
+                    database(c.mcu)
+                        .into_keys()
+                        .chain(c.budget_timer().map(|(name, _)| name.to_owned()))
+                })
+                .map(|key| key.to_ascii_uppercase())
+                .collect()
+        });
+        for (logical, target) in &self.bindings {
+            let upper = logical.to_ascii_uppercase();
+            if !crate::validate::identifier(logical)
+                || !names.insert(upper.clone())
+                || matches!(upper.as_str(), "SYSTICK" | "PENDSV" | "SVC")
+                || reserved.contains(&upper)
+                || self
+                    .devices
+                    .iter()
+                    .any(|d| d.name.eq_ignore_ascii_case(logical))
+                || !self.devices.iter().any(|d| d.name == *target)
+            {
+                return Err(error("SS222", format!("bindings.{logical}"),
+                    "use a unique logical identifier distinct from physical and kernel names, mapped to a declared device"));
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct ResolvedPin {
     pub bank: u8,

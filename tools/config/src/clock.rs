@@ -142,6 +142,16 @@ fn multiplier(driver: &str, input: u32, p: Pll) -> Result<u32> {
     divide(vco, p.div, "pll.div")
 }
 
+/// Voltage scale, highest supported latency and maximum HCLK increment per wait state.
+pub(crate) fn power_limits(driver: &str) -> Option<(u32, u32, u32)> {
+    match driver {
+        "f407" => Some((1, 7, 20_000_000)),
+        "g474" => Some((1, 4, 30_000_000)),
+        "h743" => Some((3, 7, 45_000_000)),
+        _ => None,
+    }
+}
+
 impl Clock {
     fn input(&self, h: &Hardware, c: &Chip) -> Result<u32> {
         if self.source.external() != self.hse_hz.is_some()
@@ -185,32 +195,21 @@ impl Clock {
     fn limits(&self, driver: &str, cpu: u32, hclk: u32, p1: u32, p2: u32) -> Result<()> {
         // Restrict the initial support envelope. F407 uses the slowest
         // documented supply range. G474 stays in range 1, normal mode.
-        let (valid, limit, ws) =
-            match driver {
-                "f407" => (
-                    self.voltage_scale == 1
-                        && cpu <= 144_000_000
-                        && p1 <= 42_000_000
-                        && p2 <= 84_000_000,
-                    7,
-                    20_000_000,
-                ),
-                "g474" => (self.voltage_scale == 1 && cpu <= 120_000_000, 4, 30_000_000),
-                "h743" => (
-                    self.voltage_scale == 3
-                        && cpu <= 160_000_000
-                        && hclk <= 90_000_000
-                        && p1 <= 45_000_000
-                        && p2 <= 45_000_000,
-                    7,
-                    45_000_000,
-                ),
-                _ => return Err(issue(
-                    "source",
-                    "no static clock initialization for this backend; omit [clock] for reset HSI",
-                )),
-            };
-        if !valid {
+        let (scale, limit, ws) = power_limits(driver).ok_or_else(|| {
+            issue(
+                "source",
+                "no static clock initialization for this backend; omit [clock] for reset HSI",
+            )
+        })?;
+        let valid = match driver {
+            "f407" => cpu <= 144_000_000 && p1 <= 42_000_000 && p2 <= 84_000_000,
+            "g474" => cpu <= 120_000_000,
+            "h743" => {
+                cpu <= 160_000_000 && hclk <= 90_000_000 && p1 <= 45_000_000 && p2 <= 45_000_000
+            }
+            _ => false,
+        };
+        if !valid || u32::from(self.voltage_scale) != scale {
             return Err(issue(
                 "voltage_scale",
                 "unsupported power range, CPU, AHB or APB frequency",
@@ -221,7 +220,7 @@ impl Clock {
         } else {
             16_000_000
         };
-        if self.flash_wait_states > limit
+        if u32::from(self.flash_wait_states) > limit
             || hclk.max(startup).div_ceil(ws) > u32::from(self.flash_wait_states) + 1
         {
             return Err(issue(

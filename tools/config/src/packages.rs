@@ -112,7 +112,7 @@ impl DriverUse {
             ))
             && self
                 .interface
-                .supports(&self.device, d, self.first, self.last)
+                .supports(&device.name, d, self.first, self.last)
             && self
                 .settings
                 .iter()
@@ -387,7 +387,7 @@ impl Project {
                 }
                 for r in &d.requires {
                     let compatible = hw.devices.iter().zip(devices).any(|(device, resolved)| {
-                        device.name == r.device && r.compatible(resolved, device)
+                        device.name == hw.controller(&r.device) && r.compatible(resolved, device)
                     });
                     if !compatible {
                         return Err(error("SS338",&field,format!("{} requires {:?} on enabled {} endpoints {}..{} with matching settings",d.name,r.interface,r.device,r.first,r.last)));

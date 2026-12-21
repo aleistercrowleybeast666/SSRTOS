@@ -243,6 +243,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
                 let project = Project::read(dir)?;
                 let mut info = ss_config::platform::describe(project.chip()?)
                     .ok_or("SS220 no installed platform backend for this project")?;
+                info["bindings"] = json!(project.hardware.bindings);
                 info["clocks"] = json!(project.rates()?);
                 info["initialization"] = json!(project.clock_plan()?);
                 Ok(info)

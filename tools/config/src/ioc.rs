@@ -1,6 +1,8 @@
 //! Read CubeMX key/value data without executing generators or HAL code.
 //! Only signals in the selected device database may become active routes.
+mod clock;
 use crate::{chip, hardware, Device, Hardware};
+pub use clock::ClockImport;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,6 +16,7 @@ pub struct Note {
 #[derive(Serialize, Debug)]
 pub struct Import {
     pub hardware: Hardware,
+    pub clock_review: ClockImport,
     pub requested_clocks: BTreeMap<String, String>,
     pub interrupts: BTreeMap<String, String>,
     pub dma: BTreeMap<String, String>,
@@ -130,10 +133,10 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
     let data = fields(raw)?;
     let chip = part(&data, selected)?;
     let db = hardware::database(chip.mcu);
-    let mut import=Import{
-        hardware:chip.reference("IOC-review"),requested_clocks:BTreeMap::new(),interrupts:BTreeMap::new(),
+    let mut import = Import {
+        hardware:chip.reference("IOC-review"),clock_review:ClockImport::default(),requested_clocks:BTreeMap::new(),interrupts:BTreeMap::new(),
         dma:BTreeMap::new(),parameters:BTreeMap::new(),unknown:vec![],conflicts:vec![],
-        warnings:vec!["Review the exact part, PCB, reset clock and debugger before use. No HAL code imported.".into()],
+        warnings:vec!["Review the exact part, PCB, clock plan and debugger before use. No HAL code imported.".into()],
         owner:"Kernel owns SysTick, PendSV, SVC and vectors. SSRTOS initializes only devices with settings.init = 1.",
     };
     let mut devices = BTreeMap::new();
@@ -179,28 +182,10 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
         {
             continue;
         }
-        if k.starts_with("RCC.") {
+        if k.starts_with("RCC.") || matches!(k.as_str(), "PWR.VoltageScaling" | "FLASH.Latency") {
             import.requested_clocks.insert(k.clone(), v.clone());
-            if matches!(
-                k.as_str(),
-                "RCC.HCLKFreq_Value"
-                    | "RCC.CortexFreq_Value"
-                    | "RCC.SYSCLKFreq_VALUE"
-                    | "RCC.SYSCLKFreq_Value"
-            ) {
-                match v.parse::<u32>() {
-                    Ok(clock) if clock != chip.clock_hz => {
-                        import.warnings.push(format!("{k} requests {clock} Hz, using supported reset clock {} Hz. Recalculate peripheral divisors.",chip.clock_hz));
-                        import
-                            .hardware
-                            .external
-                            .insert(format!("ioc.{k}"), v.clone());
-                    }
-                    Err(_) => unknown("expected clock in Hz"),
-                    _ => (),
-                }
-            } else if !k.contains("Freq") && !k.ends_with("_VALUE") {
-                unknown("clock-tree parameter requires manual clock review");
+            if !clock::known(k) {
+                unknown("not applied by the static clock adapter");
             }
             continue;
         }
@@ -293,7 +278,7 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
         }
         if let Some(name) = k.strip_suffix(".Signal") {
             if name.starts_with("VP_SYS") && v.to_ascii_lowercase().contains("systick") {
-                import.warnings.push("CubeMX SYS timebase conflicts with the kernel SysTick. Configure a separate HAL timebase before integration.".into());
+                import.warnings.push("CubeMX SYS timebase conflicts with the kernel SysTick. Exclude the vendor timebase when using the SSRTOS HAL bridge.".into());
                 continue;
             }
             let pad = name.split(['-', ' ', '(']).next().unwrap_or("");
@@ -427,6 +412,7 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
     {
         import.warnings.push("Inactive devices retain pins but do not initialize hardware. Review settings before enabling.".into());
     }
+    clock::classify(&mut import, chip);
     Ok(import)
 }
 

@@ -181,7 +181,7 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
                 .hardware
                 .devices
                 .iter()
-                .position(|d| d.name == grant.device)
+                .position(|d| d.name == p.hardware.controller(&grant.device))
                 .unwrap();
             constant("DEVICE", &grant.device, id);
         }

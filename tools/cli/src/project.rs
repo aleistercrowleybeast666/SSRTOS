@@ -8,6 +8,8 @@ pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'sta
     let hw = &project.hardware;
     if !hw.pins.is_empty()
         || !hw.devices.is_empty()
+        || !hw.bindings.is_empty()
+        || hw.clock.is_some()
         || !hw.external.is_empty()
         || hw.icache
         || hw.dcache
@@ -22,6 +24,9 @@ pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'sta
             "STM32G474RCT6",
             "STM32H743ZIT6",
             "STM32F103C8T6",
+            "STM32F407VGT6",
+            "STM32F407ZET6",
+            "STM32G474RET6",
         ],
         "components" | "rust_app" | "mixed" | "bus" | "services" | "control_loop"
         | "protected_records" => &["STM32F407VET6", "STM32G474RCT6", "STM32H743ZIT6"],

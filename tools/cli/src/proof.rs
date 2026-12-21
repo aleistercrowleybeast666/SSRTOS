@@ -448,14 +448,14 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
             let d = h
                 .devices
                 .iter()
-                .position(|d| d.name == grant.device)
+                .position(|d| d.name == h.controller(&grant.device))
                 .unwrap();
             let mask = grant.rights.iter().fold(0u8, |mask, r| mask | right_bit(r));
             let exclusive = grant.exclusive;
             let dma = h.devices[d].dma.is_some();
             endpoint_facts(
                 &mut f,
-                grant,
+                &h.bound_permission(grant),
                 &devices[d],
                 mask,
                 base..base + h.flash_bytes,

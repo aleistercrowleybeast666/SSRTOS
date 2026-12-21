@@ -536,7 +536,7 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                 && p.hardware
                     .devices
                     .get(half(r, 2) as usize)
-                    .is_some_and(|d| d.name == grant.device)
+                    .is_some_and(|d| d.name == p.hardware.controller(&grant.device))
                 && r[4] == mask
                 && word(r, 8) == grant.first
                 && word(r, 12) == grant.last

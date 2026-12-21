@@ -11,6 +11,9 @@ PARTS = {
     "STM32G474RCT6": ("LQFP64", 16, 128, 96),
     "STM32H743ZIT6": ("LQFP144", 64, 128, 512),
     "STM32F103C8T6": ("LQFP48", 8, 64, 20),
+    "STM32F407VGT6": ("LQFP100", 16, 128, 128),
+    "STM32F407ZET6": ("LQFP144", 16, 128, 128),
+    "STM32G474RET6": ("LQFP64", 16, 128, 96),
 }
 TEMPLATES = ("minimal", "components", "bus", "mixed", "rust_app", "services", "control_loop",
              "protected_records")
@@ -47,7 +50,7 @@ def check(root, template, mcu, build):
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("--build", action="store_true", help="also cross-compile and check the 25 images")
+    args.add_argument("--build", action="store_true", help="also cross-compile and check all starter images")
     opts = args.parse_args()
     if not __debug__:
         raise RuntimeError("assertions required")
@@ -61,11 +64,11 @@ def main():
             if template not in TEMPLATES:
                 assert targets == []
                 continue
-            assert targets == list(PARTS)[:4 if template == "minimal" else 3]
+            assert targets == list(PARTS)[:len(PARTS) if template == "minimal" else 3]
             for part in targets:
                 check(d, template, part, opts.build)
                 tested += 1
-        assert tested == 25
+        assert tested == 28
         for name, mcu in (("protected_records", "STM32F103C8T6"), ("sd_read", "STM32F407VET6"),
                           ("stepped_io", "STM32G474RCT6"), ("minimal", "not-a-part")):
             run("new", d / "bad", name, "--mcu", mcu, error="SS015")
