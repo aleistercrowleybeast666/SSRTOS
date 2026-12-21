@@ -19,6 +19,7 @@ impl Project {
             || !s.parameters.is_empty()
     }
     pub(super) fn validate_services(&self) -> Result<(), Diagnostic> {
+        self.check_lanes()?;
         let sys = &self.system;
         let s = &sys.services;
         let owner = |name: &str| sys.apps.iter().find(|a| a.name == name);

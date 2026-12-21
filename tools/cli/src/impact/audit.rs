@@ -125,6 +125,13 @@ fn configuration(out: &Path, record: &Manifest, image: &Value, report: &Value) -
     {
         return Err("SS452 configuration does not match the decoded target".into());
     }
+    if (record.files.contains_key("services.json")
+        || (!project.chip()?.bare() && crate::services::plan::enabled(project)))
+        && (!record.files.contains_key("services.json")
+            || read(out, "services.json")? != crate::services::plan::report(project))
+    {
+        return Err("SS452 service plan differs from the project".into());
+    }
     if read(out, "resolved.json")? != json!(project)
         || image["simulation"] != record.simulation
         || report["simulation"] != record.simulation

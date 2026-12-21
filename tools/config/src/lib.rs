@@ -21,6 +21,10 @@ pub use packages::{driver_path, portable_source, DriverInterface, DriverPackage,
 pub use records::{RecordLane, RecordPlan};
 pub mod hardware;
 pub mod ioc;
+mod lanes;
+pub use lanes::{
+    DiagnosticStream, RtClass, Storage, StorageBackend, StorageClient, StreamKind,
+};
 mod sdram;
 mod services;
 pub use sdram::Sdram;
@@ -201,6 +205,10 @@ pub struct Build {
 #[derive(Default, Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, default)]
 pub struct Services {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub storage: Option<Storage>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub diagnostic_streams: Vec<DiagnosticStream>,
     pub shell: Option<String>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub debug_snapshot: bool,
@@ -240,6 +248,8 @@ pub struct ShellCommand {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Application {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rt_class: Option<RtClass>,
     pub name: String,
     pub sources: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -411,6 +421,8 @@ pub struct Dynamic {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Thread {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rt_class: Option<RtClass>,
     pub entry: String,
     pub priority: u8,
     pub stack_bytes: u32,
@@ -562,6 +574,7 @@ impl Project {
         for app in &mut system.apps {
             if app.threads.is_empty() {
                 app.threads.push(Thread {
+                    rt_class: None,
                     entry: format!("{}_main", app.name),
                     priority: 16,
                     stack_bytes: 1024,

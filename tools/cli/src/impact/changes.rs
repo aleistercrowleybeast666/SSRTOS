@@ -46,7 +46,7 @@ fn generated(files: &Digests) -> Digests {
         .filter(|(path, _)| {
             matches!(
                 path.as_str(),
-                "partitions.json" | "devices.json" | "timing.json"
+                "partitions.json" | "devices.json" | "timing.json" | "services.json"
             ) || matches!(
                 path.rsplit('.').next(),
                 Some("ld" | "rs" | "h" | "S" | "c" | "i")

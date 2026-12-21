@@ -28,6 +28,7 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | [rust_dynamic](rust_dynamic) | pipeline.rs | Rust 动态线程、对象和应用私有堆，检查独占借用、归还和清零 |
 | [dynamic](dynamic) | frames.c | 32 次按帧分配工作线程、队列和私有缓冲，检查配额、清零、旧句柄与输出 |
 | [components](components) | sensor.c、filter.rs | C 发布、Rust 过滤，读取序号和代数，配置决定通道 |
+| [multiboard_demo](multiboard_demo/README.md) | sampler.c、recorder.c | 三板共用 Protected 双应用，异步 RAM 文件、队列满与三条隔离的诊断流 |
 | [bus](bus) | publisher.c、worker.c、archive.c | 状态直连、双队列主题、停读与部分投递、过期失效、RPC 的单请求和序号约束 |
 | [driver](driver) | max6675.c | [驱动包注册](../docs/DRIVER_PACKAGES.md)和 MAX6675 转换，主机检查译码，实板需指定 SPI 与片选接线 |
 | [services](services/README.md) | console.c、sensor.c | 无串口服务自检，检查工作队列、参数、日志、追踪、ROM 文件、看门狗与恢复 |

@@ -188,3 +188,52 @@ python tests/host/console_rx.py --build
 - [权限草稿检查](../tests/host/service_policy.py) 枚举监督关系、目标授权、管理命令开关、管理命令注册共 16 种组合，预期 8 种通过、8 种被拒绝。它检查构建配置，不执行应用。
 - [收行检查](../tests/host/console_rx.py) 把相同的字节和错误送给真实 C、Rust 示例的收行循环，用主机替身记录送入命令解析器的行。重点检查溢出前的 `sensor scale 1` 和溢出后的 `0` 不会拼成 `sensor scale 10`。另查空读、线路错误、非法字符、退格、超长和下一行恢复。`--build` 包含上述收行检查，并构建两份 IRQ 工程、核对编译特性和制品。只需运行其中一种方式。
 - 实板验收另记目标、接线、时钟、镜像、波特率、主机发送间隔和串口原始记录。可先按提示符逐行发送 `sensor status` 和 `sys info`，核对答复，再单独检查长行拒绝和恢复。未观察到驱动实际报告溢出时，不能把长行测试计为硬件 FIFO 溢出覆盖。已有的[系统服务验收记录](SERVICES.md)保留各自的版本与适用条件。
+
+## 给服务选择执行位置
+
+在 [multiboard_demo](../examples/multiboard_demo/README.md) 中，采样端调用库函数投递消息，内核只负责现有端口，记录端在自己的分区执行存储逻辑。三个角色独立选择。系统不会为一个库自动增加线程。应用是权限、预算和恢复的边界，同一应用的多个线程共享应用资源，分别受自己的调度约束。
+
+| 位置 | 适用功能 | 谁分配资源 |
+| --- | --- | --- |
+| 调用者上下文 | C 诊断与文件操作、Shell 解析和已注册的命令处理、Standard 的 FAT、UDP、更新检查 | 调用应用负责栈、状态、执行时间及设备授权 |
+| 内核机制 | Bus、Work、看门狗、运行状态、受控暂停与恢复、原有 Log、Trace | 构建期配置固定容量，沿用端口、超时和调度语义 |
+| 独立应用 | Storage 所有者、后台 Logger、Supervisor、Console | 在 `apps` 中显式定义线程、时间窗及权限，存储和记录可合并 |
+
+`ss generate` 输出 `.ss/generated/services.json` 和参与方的 `app_N/ss_services.h`，构建后的同名报告位于 `.ss/build`。报告列出执行位置、所有者、队列、有效线程类别、预算和所选扩展。修改配置需要重新生成。身份和编译输入纳入构建核查。MPU 下 C 支持库在各参与应用独立链接，平坦 Standard 共用只读代码，状态都由调用者管理。未选择的新功能不编译对应对象。采用 Rust 的应用可使用底层定长记录端口，本次新增的高级封装限 C。
+
+可给应用及其线程设置 `rt_class`，值为 `HardRt`、`SoftRt` 或 `BestEffort`。线程覆盖所属应用。类别不改变优先级、抢占规则、窗口或计费算法。Protected 仅在有效类别为 BestEffort 时允许省略 `deadline_ticks`。仍须声明有限的线程及应用预算、补充周期、应用时间窗和资源。此时 Lean 配置检查核对零截止期与两级预算，调度报告无该任务的完成承诺。显式填入的截止期仍按原语义监测。未标注、SoftRt、HardRt 在 Protected 下仍需正的截止期。仅标 HardRt 不会生成 WCET 或整机时限保证。
+
+## 异步文件服务
+
+```toml
+[services.storage]
+owner = "recorder"
+backend = "Ram"
+timeout_ticks = 100
+clients = [
+  { app = "sampler", request = "sampler.request", response = "recorder.response", write = true }
+]
+```
+
+每个客户端各自占有一对直连队列，`request` 和 `response` 均填写输出端全名。复制[完整配置](../examples/multiboard_demo/system.toml)中的两个端点和连接。两端类型分别为 `StorageRequest` 和 `StorageResponse`，均为 64 字节、版本 1、仅 Queue，容量非零，溢出策略为 `reject`，`max_age_ticks` 等于服务超时。不能复用主题或旁路分发。服务端通过本地输入端口识别对端，按生成的 `SS_STORAGE_SERVER_应用名_INIT` 执行写权限检查。消息不携带可指定调用者身份的字段。手工填写服务端权限常量或改写设备所有者程序都会改变可信假设，应重新检查服务端代码。
+
+- `Ram` 使用所有者提供的定长文件数组。`Rom` 只允许读。调用 `ss_service_storage_memory` 可访问编号、偏移和长度满足边界的 RAM 或固件常量区。该接口不提供目录、分配器或断电事务。
+- `Device` 加 `device = "archive"` 时，以 `hardware.toml` 的逻辑绑定解析实际控制器。该控制器所有授权范围都必须属于同一所有者且 `exclusive = true`，禁止 HAL 重复占用。设备必须支持所需操作，当前对 QUADSPI 识别和 SD 读接口均禁止经此配置声明写能力。应用仍须提供具体设备的有界回调、文件范围和错误处理。磁盘管理、文件级 ACL 和持久化取决于这个所有者。Standard 平坦镜像对违规直接 MMIO 没有物理隔离保证。
+- 每条链路由单个线程独占客户端状态和相应服务端状态。调用 `ss_service_storage_open` 后至少等一个新 tick 再提交，避免重启后同一票号与同一时间戳重合。一个客户端同一时刻只保留一个请求，票号溢出需要重新打开。文件读写每次 1 至 32 字节，不传递跨应用地址。
+- `submit_try` 返回 OK 表示排队成功。满、未到启动时间、已有在途请求分别返回 FULL、WAIT、BUSY。`collect_try` 只在 OK 时交付数据，WAIT 和 STALE 保持等待。后台 `serve_try` 每次处理一项，或仅重发先前完成的应答。返回 OK 表示应答已送出，具体读写结果由客户端取得。回包队列满会保留一项结果，超时丢弃，绝不重做已完成的写操作。应用可按轮询或已有端口等待机制组织运行。
+- 到达超时值即不再接受结果。使用 32 位模差计算，要求在途状态至少每半个计数周期被检查一次，长时间停机需重新打开。硬件动作可能已开始或完成。超时、暂停、服务重启及掉电均不保证撤销写入。持久设备应在所有者内实现幂等、取消和介质一致性策略。回调不得无限等待或保存调用栈指针。使用调用者自己的预算检查最坏情况。
+
+接口见 [ss_storage.h](../sdk/c/include/ss_storage.h)。应用开发者可独立替换存储端。对权限和设备的承诺只覆盖经过检查的控制器与接口。
+
+## 记录背压与故障隔离
+
+`services.diagnostic_streams` 每项通过 `source` 和 `kind` 绑定一个专用队列。Log、Binary、Fault 的端点类型依次为 `LogRecord`、`BinaryRecord`、`FaultRecord`。同样采用 64 字节、版本 1、仅 Queue 和 `reject` 策略。每条消息最多含 48 个原始字节，可含零。普通日志写满不会占用故障或二进制队列的空间。合成 Fault 流不代替处理器异常现场缓存。所有队列共用处理器和接收方应用时仍有调度干扰。
+
+[诊断接口](../sdk/c/include/ss_diagnostics.h)每次提交只调用一次非阻塞发送。每个生产线程为每个流维护独立的饱和计数器，记录成功投递、满丢弃与其他拒绝。由消费端选择 RAM、UART、USB、RTT 或物理文件等输出。此例消费到 RAM，未内置通用 RTT、USB 磁盘、TF 写卡或 NOR 持久化适配。已有控制台 Log 的覆盖最旧策略保持不变。
+
+```powershell
+python tests/host/service_io.py --integration
+python tests/acceptance/demos_live.py
+```
+
+主机用固定容量替身测回绕、拥塞、重启旧票、非法长度与权限，再以 QEMU 核对 Standard、Protected 的真实端口及禁用裁剪。第二项重放三板 SWD 观察。实体 TF 卡、永久写入和长期耐久须另行举证。

@@ -86,6 +86,7 @@ impl Builder {
         let mut notes = 0;
         declarations += &super::gen::ipc(&self.p, &self.out)?;
         apps::headers(&self.p, &self.out)?;
+        super::services::plan::generate(&self.p, &self.out)?;
         declarations += &super::services::generate(&self.p, &self.out)?;
         declarations += &apps::tables(&self.p);
         declarations += &super::gen::devices(&self.p, &self.out)?;
@@ -701,6 +702,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
             }
             let mut generated = vec![];
+            for (name, path) in super::services::plan::sources(&self.p, ai) {
+                generated.push((name, root.join("sdk/c/src").join(path)));
+            }
             if vendor.as_ref().is_some_and(|v| v.hal()) {
                 generated.push(("hal_time", self.out.join("ss_hal_time.c")));
             }

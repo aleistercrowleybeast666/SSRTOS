@@ -40,12 +40,12 @@ impl Facts {
             "\nnamespace SS\nset_option maxRecDepth 4096\nset_option maxHeartbeats 1600000\n",
         );
         for (name, facts) in &self.groups {
-            // Keep Decidable instance search small even for long permission
-            // matrices. Each grant contains several nested implications.
-            let width = if matches!(*name, "Endpoints" | "Grants") {
-                3
-            } else {
-                8
+            // Grouping only affects Decidable instance search. A fifth route
+            // with two membership checks exceeds Lean 4.19's instance size.
+            let width = match *name {
+                "Endpoints" | "Grants" => 3,
+                "Route" => 4,
+                _ => 8,
             };
             for (n, chunk) in facts.chunks(width).enumerate() {
                 let props = chunk
@@ -508,7 +508,18 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
                     t.priority
                 ),
             );
-            if protected {
+            if protected && t.best_effort_without_deadline(a) {
+                // No application completion claim. Certify the explicit
+                // absence of a deadline and both finite budget accounts.
+                f.add(
+                    "BestEffort",
+                    format!(
+                        "{} = 0 ∧ 0 < {} ∧ {} ≤ {} ∧ 0 < {} ∧ {} ≤ {}",
+                        t.deadline_ticks, t.budget_ticks, t.budget_ticks, t.replenish_ticks,
+                        a.budget_ticks, a.budget_ticks, a.replenish_ticks
+                    ),
+                );
+            } else if protected {
                 f.add(
                     "Deadline",
                     format!(

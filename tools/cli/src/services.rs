@@ -1,5 +1,6 @@
 //! Generate read-only UI data for the console and ordinary per-owner C
 //! dispatchers. The kernel sees command numbers, never application callbacks.
+pub(crate) mod plan;
 use super::{Fallible, Project};
 use std::{fs, path::Path};
 

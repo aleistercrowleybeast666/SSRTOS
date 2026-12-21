@@ -1,0 +1,123 @@
+version = 1
+name = "multiboard_demo"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 40
+mpu = true
+enforce_permissions = true
+recovery = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[self_test]
+expected_faults = 0
+
+[services.storage]
+owner = "recorder"
+backend = "Ram"
+timeout_ticks = 100
+clients = [
+    { app = "sampler", request = "sampler.request", response = "recorder.response", write = true }
+]
+
+[services]
+diagnostic_streams = [
+    { source = "sampler.log", kind = "Log" },
+    { source = "sampler.data", kind = "Binary" },
+    { source = "sampler.fault", kind = "Fault" }
+]
+
+[[apps]]
+name = "sampler"
+sources = ["sampler.c"]
+rt_class = "HardRt"
+flash_bytes = 16384
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 40
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Sampler_Run", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 40, deadline_ticks = 40, period_ticks = 40 }
+]
+ports = [
+    { name = "request", direction = "Output", data_type = "StorageRequest", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "response", direction = "Input", data_type = "StorageResponse", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "log", direction = "Output", data_type = "LogRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "data", direction = "Output", data_type = "BinaryRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "fault", direction = "Output", data_type = "FaultRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] }
+]
+
+[[apps]]
+name = "recorder"
+sources = ["recorder.c"]
+rt_class = "SoftRt"
+flash_bytes = 16384
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 40
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Recorder_Run", priority = 7, rt_class = "BestEffort", stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 40, deadline_ticks = 40, period_ticks = 40 }
+]
+ports = [
+    { name = "request", direction = "Input", data_type = "StorageRequest", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "response", direction = "Output", data_type = "StorageResponse", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "log", direction = "Input", data_type = "LogRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "data", direction = "Input", data_type = "BinaryRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "fault", direction = "Input", data_type = "FaultRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] }
+]
+
+[[connections]]
+from = "sampler.request"
+to = "recorder.request"
+channel = "Queue"
+capacity = 1
+max_age_ticks = 100
+
+[[connections]]
+from = "recorder.response"
+to = "sampler.response"
+channel = "Queue"
+capacity = 1
+max_age_ticks = 100
+
+[[connections]]
+from = "sampler.log"
+to = "recorder.log"
+channel = "Queue"
+capacity = 1
+max_age_ticks = 100
+
+[[connections]]
+from = "sampler.data"
+to = "recorder.data"
+channel = "Queue"
+capacity = 1
+max_age_ticks = 100
+
+[[connections]]
+from = "sampler.fault"
+to = "recorder.fault"
+channel = "Queue"
+capacity = 1
+max_age_ticks = 100
+
+[[windows]]
+app = "sampler"
+start_ticks = 0
+length_ticks = 20
+
+[[windows]]
+app = "recorder"
+start_ticks = 20
+length_ticks = 20

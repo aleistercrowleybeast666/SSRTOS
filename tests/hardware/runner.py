@@ -15,6 +15,7 @@ import tomllib
 # never the project under test or the caller's current working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import control_loop
+import demos
 import guard
 import inspection
 import job_trace
@@ -163,6 +164,8 @@ def main():
     timing = system["name"] in ("bench_latency", "bench_compact")
     if timing:
         latency.validate(hw, system)
+    if system["name"] in demos.CASES and args.action in ("flash", "observe"):
+        demos.validate(hw, system)
     if system["name"] in service_probe.PLANS:
         service_probe.validate(hw, system)
     if system["name"] == service_load.CASE:
@@ -276,6 +279,9 @@ def main():
                 if guard_case:
                     result = guard.observe(serial, model, out, folder, image, ranges, system["name"],
                                            args.seconds, args.halt_check)
+                elif system["name"] in demos.CASES:
+                    result = demos.observe(serial, model, out, folder, image, ranges,
+                                           system["name"], args.seconds, args.halt_check)
                 elif system["name"] in service_probe.PLANS:
                     result = service_probe.observe(serial, model, out, folder, image, ranges,
                                                    system["name"], args.seconds, args.halt_check)

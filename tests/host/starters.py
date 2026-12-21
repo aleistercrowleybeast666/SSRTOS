@@ -16,7 +16,7 @@ PARTS = {
     "STM32G474RET6": ("LQFP64", 16, 128, 96),
 }
 TEMPLATES = ("minimal", "components", "bus", "mixed", "rust_app", "services", "control_loop",
-             "protected_records")
+             "protected_records", "multiboard_demo")
 
 
 def read(folder, name):
@@ -68,7 +68,7 @@ def main():
             for part in targets:
                 check(d, template, part, opts.build)
                 tested += 1
-        assert tested == 28
+        assert tested == 31
         for name, mcu in (("protected_records", "STM32F103C8T6"), ("sd_read", "STM32F407VET6"),
                           ("stepped_io", "STM32G474RCT6"), ("minimal", "not-a-part")):
             run("new", d / "bad", name, "--mcu", mcu, error="SS015")

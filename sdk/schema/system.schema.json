@@ -208,6 +208,16 @@
           "default": false,
           "type": "boolean"
         },
+        "rt_class": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RtClass"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "shell_control": {
           "default": false,
           "type": "boolean"
@@ -309,6 +319,22 @@
           "type": "boolean"
         },
         "to": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DiagnosticStream": {
+      "type": "object",
+      "required": [
+        "kind",
+        "source"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/StreamKind"
+        },
+        "source": {
           "type": "string"
         }
       },
@@ -963,6 +989,14 @@
         "dma"
       ]
     },
+    "RtClass": {
+      "type": "string",
+      "enum": [
+        "HardRt",
+        "SoftRt",
+        "BestEffort"
+      ]
+    },
     "SelfTest": {
       "description": "Opt into a terminal result via the simulation-only SVC. Omitting the table keeps the default boot and scheduler smoke test.",
       "type": "object",
@@ -983,6 +1017,12 @@
       "properties": {
         "debug_snapshot": {
           "type": "boolean"
+        },
+        "diagnostic_streams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DiagnosticStream"
+          }
         },
         "files": {
           "default": {},
@@ -1016,6 +1056,16 @@
         "shell_admin": {
           "default": false,
           "type": "boolean"
+        },
+        "storage": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Storage"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "trace": {
           "default": false,
@@ -1078,6 +1128,82 @@
       },
       "additionalProperties": false
     },
+    "Storage": {
+      "type": "object",
+      "required": [
+        "backend",
+        "clients",
+        "owner",
+        "timeout_ticks"
+      ],
+      "properties": {
+        "backend": {
+          "$ref": "#/definitions/StorageBackend"
+        },
+        "clients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StorageClient"
+          }
+        },
+        "device": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "type": "string"
+        },
+        "timeout_ticks": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "StorageBackend": {
+      "type": "string",
+      "enum": [
+        "Ram",
+        "Rom",
+        "Device"
+      ]
+    },
+    "StorageClient": {
+      "type": "object",
+      "required": [
+        "app",
+        "request",
+        "response"
+      ],
+      "properties": {
+        "app": {
+          "type": "string"
+        },
+        "request": {
+          "description": "Fully-qualified output ports, one dedicated pair per client.",
+          "type": "string"
+        },
+        "response": {
+          "type": "string"
+        },
+        "write": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "StreamKind": {
+      "type": "string",
+      "enum": [
+        "Log",
+        "Binary",
+        "Fault"
+      ]
+    },
     "Thread": {
       "type": "object",
       "required": [
@@ -1121,6 +1247,16 @@
           "type": "integer",
           "format": "uint32",
           "minimum": 0.0
+        },
+        "rt_class": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RtClass"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "stack_bytes": {
           "type": "integer",

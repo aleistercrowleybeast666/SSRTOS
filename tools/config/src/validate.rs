@@ -571,7 +571,7 @@ impl Project {
                     || t.wcet_ticks.is_some_and(|v| v == 0 || v > MAX_INTERVAL)
                     || t.period_ticks > MAX_INTERVAL
                     || t.deadline_ticks > MAX_INTERVAL
-                    || (protected && t.deadline_ticks == 0)
+                    || (protected && t.deadline_ticks == 0 && !t.best_effort_without_deadline(a))
                     || (t.period_ticks > 0 && t.deadline_ticks > t.period_ticks)
                 {
                     return Err(error(

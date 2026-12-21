@@ -194,3 +194,7 @@ CLI 新增 [ss source](APPLICATION_DEVELOPMENT.md)，在项目锁内检查配置
 ## 阶段 3c · 修正 H743 PLL 下的驱动初始化并完成三板时钟实测
 
 H743 上保留一次无效 SWD 采样和 TIM1 初始化失败的现场。核对寄存器和故障地址后修正时钟方案复核，默认复位路径不变。平台 66 项单测、时钟 ELF 反例、HSI 与 PLL 的 Standard 和 Protected、PLL 的 TIM1 复验通过。三板共 15 个通过的镜像与 3,072 段计费样本可在 [平台文档](STM32_PLATFORM.md) 按原构建重放。实测不承诺严格物理时间上界，长期计数回退原因仍未知。
+
+## 阶段 4 · 异步存储、三路诊断和混合实时性应用
+
+[三板共用示例](../examples/multiboard_demo/README.md)使用静态端口，主机测试覆盖 28 项错误配置、回绕、停读、写权限、启动与旧回包。QEMU 通过 Protected、Standard MPU、Standard 平坦三种配置，另核对关闭服务时裁剪。31 个创建模板与芯片组合、50 项 Rust 测试和 CLI Clippy 通过。修复 Lean 配置生成器单组五条路由超出实例搜索限制的问题，所有路由仍逐项验证。仅显式 BestEffort 可省略业务截止期，零截止期与非零预算有单独配置检查。三板 Protected 实测分别推进 21、22、21 轮，按[实测制品](../tests/acceptance/validation/multiboard.json)记录，后续无截止期配置变更只在仿真复验。RAM 文件与合成故障流的范围见[服务指南](SERVICE_GUIDE.md)，不代表物理存储或时限保证。
