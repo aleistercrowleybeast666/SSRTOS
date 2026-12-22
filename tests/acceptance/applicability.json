@@ -1,0 +1,97 @@
+{
+  "A17": {
+    "basis": "denied",
+    "declared": false,
+    "watch": [
+      "tools/config/src/lib.rs",
+      "tools/config/src/records.rs",
+      "app/src/ports.rs",
+      "arch/arm/mpu.rs",
+      "sdk/c/include",
+      "sdk/rust/src"
+    ],
+    "reviewed": "ec04f3b0d0bfe17dd360e4f02db5701c9515f029c9389c5abe6a2aa9a87a54f8"
+  },
+  "A36": {
+    "basis": "unavailable",
+    "declared": false,
+    "watch": [
+      "tools/config/src/lib.rs",
+      "tools/config/src/services.rs",
+      "service/src",
+      "service/extensions/src",
+      "sdk/c/include",
+      "sdk/rust/src"
+    ],
+    "reviewed": "d4512093e803e96e6db1d8a74388a57a8637472f7a1111a1d3fbd1173a5a655b"
+  },
+  "A49": {
+    "basis": "unavailable",
+    "declared": false,
+    "watch": [
+      "tools/config/src/chip.rs",
+      "tools/config/src/platform.rs",
+      "tools/port"
+    ],
+    "reviewed": "0e1b9784e04d27b671277f982a44c18f207cca58f15fe962a82db1ee8c989a25"
+  },
+  "B40": {
+    "basis": "denied",
+    "declared": false,
+    "watch": [
+      "tools/config/src/chip.rs",
+      "tools/config/src/validate.rs",
+      "tools/config/src/platform.rs",
+      "tools/port",
+      "platform/stm32/src/f103.rs"
+    ],
+    "reviewed": "4c472be099ace6bb2f74078782deeab522b8145244f22373161fb8d9d8c97f2b"
+  },
+  "E01": {
+    "basis": "integrator",
+    "declared": false,
+    "watch": [
+      "tools/config/src/lib.rs",
+      "app/src/lib.rs"
+    ],
+    "reviewed": "baff40fc1acaad5805c7dec7e29bcb2514e1cb391c70d281d623e20eb28cad3f"
+  },
+  "E02": {
+    "basis": "integrator",
+    "declared": false,
+    "watch": [
+      "tools/config/src/hardware.rs",
+      "tools/config/src/chip.rs",
+      "tools/config/src/permissions.rs"
+    ],
+    "reviewed": "ad23d2e8f55bd02a5255f4035cb5729a4ffae004e8d80ba606b4a9695198fe5d"
+  },
+  "E03": {
+    "basis": "integrator",
+    "declared": false,
+    "watch": [
+      "tools/config/src/packages.rs",
+      "tools/config/src/vendor.rs",
+      "tools/verify/src"
+    ],
+    "reviewed": "da0f481bc07d5bda4011b523998d60beabbac8a17ac0c13d213a9bb8d041479d"
+  },
+  "E04": {
+    "basis": "integrator",
+    "declared": false,
+    "watch": [
+      "tools/profiles/protected-v1.toml"
+    ],
+    "reviewed": "8bd92c58b980d446752b5aba4a8b69004a557a2a662d6a427158908b3309239c"
+  },
+  "E05": {
+    "basis": "integrator",
+    "declared": false,
+    "watch": [
+      "tools/config/src/validate.rs",
+      "kernel/src/time.rs",
+      "tools/profiles/protected-v1.toml"
+    ],
+    "reviewed": "bc2fd7ad8e0cd2244a6f4ecf01a44d0062a14b8da596cd85cb58b1d2ecc0e99c"
+  }
+}
