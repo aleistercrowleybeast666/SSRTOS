@@ -75,9 +75,11 @@ def execute(folder, mapping, output):
         print("VCP image verified", program["elf"][:12], flush=True)
         stream.reset_input_buffer()
         wire = b""
-        deadline = time.monotonic()+64
         time.sleep(39)
         online = adc.live(folder, fixture, ctx["probe"], program)
+        # Compilation and independent proof replay above can take longer on
+        # a busy host. Always drain the frame buffered by the serial driver.
+        deadline = time.monotonic() + 25
         while len(wire) < 108 and time.monotonic() < deadline:
             wire += stream.read(108-len(wire))
     print("frame length", len(wire), flush=True)

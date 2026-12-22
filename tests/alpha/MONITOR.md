@@ -98,3 +98,11 @@ python tests/alpha/night.py --parent $root --targets $privateTargets --select F4
 ### 独立计时实验
 
 `edges.py <板名> <隔离目录>/diag_<板名>` 只构建本板计时镜像。它覆盖诊断 SDK 副本的 `entry.S` 和 `quota.rs`，清零 128 B 记录头，只在 OS 已排除的顶部区记数。与 120 s 实验不同，计时插桩自身消耗时间。确认授权台架后，在相同命令末尾另加 `--probe <精确序号> --program-and-run` 才执行单板内部测试。已编程的同一制品如采集失败可用 `--capture`。切勿将这些副本装入 SDK。裸 SRAM 中未提交区域不进入[公开样本](results/edges.json)。离线执行 `python tests/alpha/edge_check.py --negative`。读出 TIMER IRQ 时刻、屏蔽类别和 512 个调度片段，并校验比较标志、时钟、入口和预算结算是否对应。该 IRQ 来源是芯片内部 TIM5 比较，不涉及板级引脚。未观测到的中断类型、边缘指令、预取和总线干扰未给定上界。
+
+### C09 静态对照采集
+
+[采集程序](adc_contrast.py)以当前 F407 VCP 固件为对象。线上测量分为请求 1 MHz 和 200 kHz 两组，每组交替使用 23 个字的一次读取和逐个读取。Flash 向量与 ELF 对照，SRAM 的固定常量与源码对照，另一个 SRAM 副本与串口第 549 轮的原始 23 个字对照。每组每种组合 10 次，保留全部数据。读取两端的 DHCSR 只能描述采样点。连接动作沿用调试器的配置脚本，不能宣称无扰动。线上测量之后单独停核复核 ELF、进展和故障信息并继续运行。未把停核数据加入线上统计。
+
+[ST ES0182 第 2.2.5 节](https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf#page=10)描述特定调试、取指与对齐条件下的唤醒执行问题。当前 VCP 固件的 `ss_arch_idle` 为 0x080005F6，未满足该条的四字节对齐条件。不能据其解释在线错读。地址仅限此 ELF。未修改正式空闲指令。
+
+`python tests/alpha/adc_contrast.py` 运行 65 项离线控制，`python tests/alpha/followup.py --root <16 个复建工程目录>` 只做制品预检。实际试验必须等同一台架的两端长测结束后单独启动。只读卡试验和 VCP 为两个独立动作，在线对照必须在同一个 VCP 镜像仍运行时执行。不得用一次或一段成功的对照覆盖其他读错记录。
