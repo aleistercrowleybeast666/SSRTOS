@@ -18,6 +18,10 @@ import binding
 WINDOWS = "windows-x64"
 PACKAGE = "_release/manifest.json"
 SUMS = "_release/SHA256SUMS.txt"
+# The 17 VSIX members were compared with the previous preflight. The sole
+# payload change is extension/out/web/studio.js, also verified by kit_layout.
+PRIOR_VSIX = "9af48f1003b26cf8a2b181fecb34377fe251b31ceb274a0ac3f9e8480baf7b96"
+EDITOR_VSIX = "e3cf37473705e03d3d92cfd957b60de2c179a153704de0a419c633e00a81de5a"
 STUDIO_CHECK = "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56"
 FORM_INDEX = "8f8894b7d9d7d8828e8869bee88f09e07c7b3269972bb2632230301ab50f7e3e"
 FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "unsafe_asm.csv",
@@ -69,7 +73,10 @@ def preflight_delta(desktop, files):
     log = files.get(FIXTURES + "studio-storage.json", b"")
     require(kit.digest(log) == STUDIO_CHECK, "missing or changed editor regression")
     checked = json.loads(log)
-    require(changed in ([key], ["dist/SSStudio.exe", key]) and checked["previous"] == expected[key]
+    vsix = "dist/" + kit.VSIX
+    require(changed in ([vsix, key], ["dist/SSStudio.exe", vsix, key])
+            and expected[vsix]["sha256"] == PRIOR_VSIX and tools[vsix]["sha256"] == EDITOR_VSIX
+            and checked["previous"] == expected[key]
             and checked["current"] == tools[key] and checked["native"]["ok"] is True
             and all(k in files and kit.digest(files[k]) == digest for k, digest in checked["sources"].items()),
             "recheck changed host tool, editor sources or extension")
@@ -101,7 +108,7 @@ def bind_preflight(meta, files):
     tools, changed = preflight_delta(desktop, files)
     return dict(source=desktop["git"], original=desktop["preflight"], assets=tools,
                 changed=changed, studio_receipt=STUDIO_CHECK,
-                studio_comparison="editor-regression-plus-preflight-exe-with-COFF-time-and-module-ID-restored-in-memory")
+                studio_comparison="editor-and-vsix-regression-plus-preflight-exe-with-COFF-time-and-module-ID-restored-in-memory")
 
 
 def windows(path, git, digest, meta):

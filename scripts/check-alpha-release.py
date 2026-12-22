@@ -28,6 +28,11 @@ def check(folder):
 
     # Changes to the source, preflight and the unsigned review worksheets must
     # be caught even if a new SHA256SUMS file accompanies them.
+    for name in ("tests/alpha/sector7/cleanup.inc", "tests/alpha/sector7/trace.inc"):
+        kit.layout.source_name(name)
+        require(name in files, "missing NOR fixture " + name)
+    for name in ("tests/alpha/sector7/other.inc", "tests/alpha/cleanup.inc", "examples/trace.inc"):
+        reject(name, kit.layout.source_name, name)
     reject("firmware SDK", a.bind_preflight, dict(meta, firmware_sdk="0" * 64), files)
     for key in (a.FIXTURES + "studio-storage.json", "tools/studio/src/storage.ts",
                 "tools/studio/src/messages.ts", "tests/host/studio_storage.cjs"):
