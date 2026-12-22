@@ -64,7 +64,7 @@ def check(site):
             require(audit.count["main"] == audit.count["h1"] == 1 and audit.count["script"] == 2,
                     "incomplete page " + page)
             if page == "verification":
-                require(identifiers | {"bench"} <= audit.ids and audit.count["details"] == len(identifiers), "lost evidence")
+                require(identifiers | {"bench", "duration"} <= audit.ids and audit.count["details"] == len(identifiers), "lost evidence")
             pages[path] = audit
     assets = set(binding.names(meta).values()) | {binding.SUMMARY, binding.CHECKSUMS}
     for doc, audit in pages.items():

@@ -120,6 +120,21 @@ async function exercise(browser, root, output) {
           await tab.locator('#bench a[href="#A28"]').first().click();
           await tab.waitForSelector('#A28 .sources',{state:'visible'});
           assert.ok(await tab.isVisible('#A28 .sources'));
+          await tab.click('a[href="#duration"]');
+          const sites = data.overnight ? data.overnight.sites : [];
+          assert.equal(sites.length, data.draft && data.overnight === null ? 0 : 4);
+          const records = tab.locator('#duration tbody tr');
+          assert.equal(await records.count(),sites.length);
+          for (const [i,site] of sites.entries()) {
+            const cells = await records.nth(i).locator('th,td').allTextContents();
+            assert.deepEqual(cells.slice(0,2),[site.name,site.status]);
+            assert.equal(cells[3],site.usable+'/'+site.groups);
+            assert.equal(cells[4],site.loops.toLocaleString('en-US'));
+            assert.equal(cells[5],site.restarts.toLocaleString('en-US'));
+            assert.equal(cells[6],String(site.missed));
+          }
+          await tab.locator('#duration a[href="#C06"]').click();
+          await tab.waitForSelector('#C06 .sources',{state:'visible'});
           await tab.goto(file(name)+'#C09');
           assert.ok(await tab.isVisible('#C09 .sources'));
         }

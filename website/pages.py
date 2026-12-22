@@ -270,6 +270,33 @@ def hardware(p):
                         "The ADC card preserves the first serial trial. See tests/alpha/FIELD30.md and FOUR_BOARDS.md in the verification kit for images and limits.")}</p></section>"""
 
 
+def duration(p):
+    t, data = p.t, p.data["overnight"]
+    head = f'<section class="notes" id="duration"><h2>{t("四板持续运行", "Four-board endurance")}</h2>'
+    jump = f'<a class="plain" href="#C06">C06 {icon("right")}</a>'
+    if data is None:
+        return head + "<p>" + t("当前草稿未包含完整长测记录。", "This draft has no complete endurance record.") + " " + jump + "</p></section>"
+    rows = []
+    for r in data["sites"]:
+        rows.append(f'<tr><th scope="row">{esc(r["name"])}</th>'
+                    f'<td><b class="state {r["status"]}">{r["status"]}</b></td>'
+                    f'<td>{r["elapsed"]/1000:,.3f}</td><td>{r["usable"]}/{r["groups"]}</td>'
+                    f'<td>{r["loops"]:,}</td><td>{r["restarts"]:,}</td><td>{r["missed"]}</td>'
+                    f'<td>{r["start"]} → {r["end"]}</td></tr>')
+    can = "" if data["can_complete"] else t("外部 CAN 存在采集缺口，连续性为 UNKNOWN。",
+                                             "External CAN continuity is UNKNOWN due to incomplete observations.")
+    columns = [t("站点","Site"), "CPU", t("主机秒","Host s"), t("有效组","Groups"), t("轮数","Rounds"),
+               t("应用重启","App restarts"), t("漏期","Misses"), t("启动计数","Boot count")]
+    return head + f"""
+<p>{t("Protected 混合负载。F407 使用 96 MHz，H743 使用 128 MHz。每板独立检查 12 小时、144 组采样、至少 539,988 轮、启动记录与目标读回。",
+      "Protected mixed load at 96 MHz on F407 and 128 MHz on H743. Each board is assessed over 12 hours, with 144 groups, at least 539,988 rounds, a boot record and image readback.")}</p>
+<div class="overflow" tabindex="0"><table><thead><tr>{"".join(f"<th>{h}</th>" for h in columns)}</tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+<p class="fineprint">{t("应用重启由故障和超预算注入触发。轮数是起止差，采样缺口不作补齐。", "Injected faults and budget stops trigger app restarts. Round counts are endpoint differences. Observation gaps remain open.")}
+{can} {t("H743 历史回退原因仍待查。逐板记录见验证包 tests/alpha/NIGHT.md。", "The earlier H743 regression remains unexplained. See tests/alpha/NIGHT.md in the verification kit.")}
+{jump}</p></section>"""
+
+
 def verification(p):
     t = p.t
     rows = p.data["criteria"]
@@ -308,7 +335,8 @@ def verification(p):
     return intro + f"""<div class="totals">{modes}</div>
 <p class="boundary">{t("公共参考检查不包含每种可选外设。Protected 原生存储 B13h 仍为 UNKNOWN。选择实物介质、DMA 或具体时限时还须核查相关依赖。",
 "Core checks exclude optional devices. Native Protected storage B13h remains UNKNOWN. Include the relevant dependencies for physical media, DMA and declared deadlines.")}</p>
-<a class="plain" href="#bench">{icon("pulse")} {t("查看四板短测","See four-board trials")}</a>
+<a class="plain" href="#bench">{icon("pulse")} {t("查看四板短测","See four-board trials")}</a> ·
+<a class="plain" href="#duration">{t("持续运行","Endurance")}</a>
 <div class="filter"><label class="search">{t("关键词","Search")}<span>{icon("search")}<input type="search" id="search" placeholder="B13h, DMA, C03…"></span></label>
 <label>{t("范围","Scope")}<select id="group"><option value="all">{t("全部范围","All scopes")}</option>{groups}</select></label>
 <label>{t("状态","Status")}<select id="grade"><option value="all">{t("全部状态","All results")}</option>{statuses}</select></label>
@@ -322,6 +350,7 @@ def verification(p):
 <a class="plain" href="{p.prefix}data/verification.csv" download>{icon("down")} CSV</a></div>
 <div class="matrix">{"".join(items)}<p id="empty" hidden>{t("没有匹配项，试试重置筛选条件。","No matches. Reset the filters to start over.")}</p></div>
 {hardware(p)}
+{duration(p)}
 <section class="notes"><h2>{t("如何复核","How to review")}</h2>
 <p>{t("PASS 只覆盖记录的条件。UNKNOWN 表示尚未取得充分证据，N/A 为当前条件下不适用。历史结论保留原来的要求。研究项独立统计。",
 "PASS covers only the recorded conditions. UNKNOWN means insufficient evidence. N/A is conditional. Previous decisions retain their original scope. Research is tracked separately.")}</p>

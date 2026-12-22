@@ -141,6 +141,23 @@ def matrix(draft):
     return entries, refs, {k: dict(status=v["result"], total=len(v["criteria"])) for k, v in modes.items()}
 
 
+def overnight(draft, paths):
+    """Expose only replayed, completed campaign records, never a live sample or probe ID."""
+    import soak_results as soak
+    if draft and not soak.ARCHIVE.exists():
+        return None
+    data = soak.check(load(soak.ARCHIVE))
+    require(soak.REPORT.read_bytes() == soak.report(data).encode("utf8"), "stale four-board report")
+    paths.extend([soak.REPORT, soak.ARCHIVE, soak.book.HISTORY, soak.soak.PILOT, c.RECORDS / "can-acquisition.json"])
+    rows = []
+    for name in soak.ORDER:
+        r = data["cpu"][name]
+        rows.append(dict(name=name, status=r["status"], elapsed=r["host_ms"], groups=r["group_count"],
+                         usable=r["usable"], loops=r["delta"]["rounds"], restarts=r["delta"]["restarts"],
+                         missed=r["missed"], start=r["start_boot"], end=r["final_boot"], elf=r["elf"]))
+    return dict(sites=rows, can_complete=data["can_audit"]["complete"])
+
+
 def project():
     model = tomllib.loads((ROOT / "examples/dual_storage/system.toml").read_text("utf8"))
     owners = {a["name"]: a for a in model["apps"]}
@@ -165,6 +182,7 @@ def snapshot(meta, git, draft):
         "installed", "mixed-pll", "edges", "media-builds", "pair-guard", "storage-files", "links",
         "four-fixtures", "field30", "endpoints", "supply", "adc-path", "rebuild", "templates33",
         "tf-owner", "adc-witness", "adc-idle", "nor-revoke", "sector7", "mixstore", "impact", "studio-storage"))
+    night = overnight(draft, paths)
     inputs = {f.relative_to(ROOT).as_posix(): digest(f) for f in paths}
     if not draft:
         for ref in refs.values():
@@ -172,7 +190,7 @@ def snapshot(meta, git, draft):
     return dict(tag=meta["tag"], git=git, firmware=meta["firmware_sdk"], draft=draft,
                 profiles=measured(), labels=METRICS, timing=engineering(), criteria=rows, records=refs,
                 modes=modes, windows=project(), bench=bench(), timing_sdk=c.lineage.CAMPAIGN,
-                inputs=inputs)
+                inputs=inputs, overnight=night)
 
 
 def export(data):
