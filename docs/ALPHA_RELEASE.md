@@ -6,6 +6,8 @@
 
 ## 先运行一个工程
 
+首次上板前请检查[启动程序和应用区布局](SAFETY_MANUAL.md#已有启动程序的板卡)。通用烧录会从内部 Flash 起点覆盖已有程序。下文的 G474RC 是历史构建标识，实物复核为 RET6，适用范围见[型号更正](KNOWN_ISSUES.md)。
+
 1. Windows x64 解压 `windows-x64` 包，进入含 `manifest.json` 的目录。按[安装和核对](WINDOWS.md)配置工具，执行 `python scripts/release.py --check-installed`。
 2. 打开 `dist/SSStudio.exe`，选择 `components` 和自己的目标型号。或在 PowerShell 7 执行以下命令。使用尚未创建的工程目录。无板时可直接完成仿真。
 3. 打开 `hardware.toml` 看芯片与资源，在 `system.toml` 调整应用和权限。修改后重新验证并构建。需要隔离存储时，在另一新工程选择 [dual_storage](../examples/dual_storage/README.md)，先运行 RAM 版本。

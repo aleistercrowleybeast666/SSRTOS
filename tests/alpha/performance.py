@@ -38,6 +38,8 @@ def render():
         "同一芯片也需按实际型号、分区、时钟、编译策略和服务选择重新构建。", "",
         "下列台架配置以本轮重建和读回为准，每格为 Flash / RAM 字节。"
         "`boot` 和 `compact` 使用不同测量或裁剪条件。Protected 使用 O0、禁 LTO。", "",
+        "**G474 的型号与配置**　表格沿用 G474RC 构建标识。2026-12-22 复核的实物是 STM32G474RET6。"
+        "同一台架的实测值仅适用于该样片和对应配置，独立 RCT6 实板仍待验证。见[型号更正](KNOWN_ISSUES.md)。", "",
         "| 工况 | 模式 | F407VE | G474RC | H743ZI |",
         "|---|---|---:|---:|---:|",
     ]
@@ -67,6 +69,8 @@ def render():
         key = profile["id"]
         pll.check(key, observations[key])
         title = f"{profile['model']} · {profile['mhz']} MHz"
+        if key.startswith("g474rc"):
+            title = f"STM32G474RET6（{profile['model']} 配置） · {profile['mhz']} MHz"
         if key.startswith("h743"):
             title += " · I-cache " + ("开" if profile["cache"] else "关") + "，D-cache 关"
         lines += [f"### {title}", "",
