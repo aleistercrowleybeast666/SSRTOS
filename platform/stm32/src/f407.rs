@@ -405,10 +405,145 @@ impl<R: Registers> Backend for F407<'_, R> {
         Ok(0)
     }
 }
+#[cfg(any(test, feature = "ip-can"))]
+impl<R: Registers> F407<'_, R> {
+    /// The private silent loopback uses TX mailbox 0 and FIFO 0 only.
+    /// Never reset the shared filter bank, CAN2 or a shared NVIC line.
+    pub fn retire_loopback(&mut self, id: u16) -> Ss {
+        const LIMIT: usize = 128;
+        const TME0: u32 = 1 << 26;
+        let d = self.devices.get(id as usize).ok_or(SsResult::Invalid)?;
+        if !d.enabled || d.kind != Kind::Can1 || d.parameter != 0 {
+            return Err(SsResult::Unsupported);
+        }
+        let io = &mut self.io;
+        if io.read(CAN + 0x1c) >> 30 != 3 || io.read(CAN + 0x14) != 0 {
+            return Err(SsResult::State);
+        }
+        if io.read(CAN + 8) & TME0 == 0 {
+            io.write(CAN + 8, 1 << 7); // ABRQ0, not an RMW of W1C bits
+            ip::wait_samples::<LIMIT>(io, CAN + 8, TME0, TME0)?;
+        }
+        io.update(CAN, 0, 1);
+        ip::wait_samples::<LIMIT>(io, CAN + 4, 1, 1)?;
+        Self::clear_loopback(io)?;
+        io.update(CAN, 1, 0);
+        ip::wait_samples::<LIMIT>(io, CAN + 4, 1, 0)?;
+        Self::check_loopback(io)
+    }
+
+    fn clear_loopback(io: &mut R) -> Ss {
+        // RM0090: at most three pending frames. Release one at a time
+        // before acknowledging overflow and full (write one to clear).
+        for _ in 0..3 {
+            if io.read(CAN + 12) & 3 == 0 {
+                break;
+            }
+            io.write(CAN + 12, 1 << 5);
+        }
+        io.write(CAN + 12, 0x18);
+        io.write(CAN + 8, 1); // RQCP0 also clears TXOK0, ALST0, TERR0
+        io.write(CAN + 0x18, 0); // LEC
+        io.write(CAN + 4, 1 << 2); // ERRI
+        io.fence();
+        Self::check_loopback(io)
+    }
+
+    fn check_loopback(io: &mut R) -> Ss {
+        if io.read(CAN + 8) & (0xf | (1 << 26)) != 1 << 26
+            || io.read(CAN + 12) & 0x3b != 0
+            || io.read(CAN + 0x18) & 0x77 != 0
+            || io.read(CAN + 4) & (1 << 2) != 0
+        {
+            return Err(SsResult::State);
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::model::*;
+    fn loopback_board(devices: &[Device]) -> F407<'_, Model> {
+        let mut io = Model::default();
+        io.map.insert(CAN + 0x1c, 3 << 30);
+        io.map.insert(CAN + 8, (1 << 26) | 1);
+        io.map.insert(CAN + 12, 0x18);
+        for r in [4, 8, 12] {
+            io.w1c.insert(CAN + r, CAN + r);
+        }
+        io.sequence.entry(CAN + 4).or_default().push_back(1);
+        F407 { io, devices }
+    }
+
+    #[test]
+    fn retire_aborts_mailbox_then_drains_three_frames_without_global_reset() {
+        const LOCAL: Device = Device {
+            kind: Kind::Can1,
+            parameter: 0,
+            ..D
+        };
+        let mut board = loopback_board(&[LOCAL]);
+        board
+            .io
+            .sequence
+            .entry(CAN + 8)
+            .or_default()
+            .extend([0, 1 << 26]);
+        board
+            .io
+            .sequence
+            .entry(CAN + 12)
+            .or_default()
+            .extend([3, 2, 1]);
+        board.retire_loopback(0).unwrap();
+        let trace = board.io.trace;
+        assert_eq!(trace[0], (CAN + 8, 1 << 7));
+        assert_eq!(trace.iter().filter(|w| **w == (CAN + 12, 32)).count(), 3);
+        assert!(trace.iter().all(|(a, _)| (CAN..=CAN + 0x18).contains(a)));
+        assert_eq!(trace.last(), Some(&(CAN, 0)));
+    }
+
+    #[test]
+    fn retire_does_not_enable_a_stuck_mailbox_or_fifo() {
+        const LOCAL: Device = Device {
+            kind: Kind::Can1,
+            parameter: 0,
+            ..D
+        };
+        let mut board = loopback_board(&[LOCAL]);
+        board.io.map.insert(CAN + 8, 0);
+        assert_eq!(board.retire_loopback(0), Err(SsResult::Timeout));
+        assert_eq!(board.io.trace, [(CAN + 8, 1 << 7)]);
+        assert!(board.io.reads <= 132);
+        let mut board = loopback_board(&[LOCAL]);
+        board.io.map.insert(CAN + 12, 1);
+        assert_eq!(board.retire_loopback(0), Err(SsResult::State));
+        assert_eq!(board.io.map[&CAN] & 1, 1);
+        let mut board = loopback_board(&[LOCAL]);
+        board.io.map.insert(CAN + 0x14, 1);
+        assert_eq!(board.retire_loopback(0), Err(SsResult::State));
+        assert!(board.io.trace.is_empty());
+    }
+
+    #[test]
+    fn refuse_external_or_unassigned_can_before_mmio() {
+        let devices = [
+            Device {
+                kind: Kind::Can1,
+                parameter: 1,
+                ..D
+            },
+            D,
+        ];
+        let mut board = loopback_board(&devices);
+        assert_eq!(board.retire_loopback(0), Err(SsResult::Unsupported));
+        assert_eq!(board.retire_loopback(1), Err(SsResult::Unsupported));
+        assert_eq!(board.retire_loopback(2), Err(SsResult::Invalid));
+        assert_eq!((board.io.writes, board.io.reads), (0, 0));
+    }
+
     #[test]
     fn gpio_brr_baud_error_and_unconfigured() {
         let mut b = F407 {

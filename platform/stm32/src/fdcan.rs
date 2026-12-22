@@ -150,6 +150,55 @@ impl Controller {
     }
 }
 
+#[cfg(any(test, feature = "ip-can"))]
+impl Controller {
+    /// Revoke only silent, private loopback. RM0440 / RM0433: while INIT
+    /// is acknowledged, setting CCE resets RX FIFOs and TX requests. Leave
+    /// the filter, nominal clock, message RAM layout and other instances alone.
+    pub(super) fn retire_loopback(self, io: &mut impl Registers) -> Ss {
+        const LIMIT: usize = 128;
+        const IR: u32 = 0x50;
+        let b = self.base;
+        let control = b + CCCR;
+        let mode = TEST | MON | DAR | FDOE;
+        if io.read(control) & (mode | INIT | CCE) != mode
+            || io.read(b + 0x10) & LBCK == 0
+            || io.read(b + 0x54) != 0
+            || io.read(b + 0x5c) != 0
+        {
+            return Err(SsResult::State);
+        }
+        io.update(control, 0, INIT);
+        ip::wait_samples::<LIMIT>(io, control, INIT, INIT)?;
+        io.update(control, 0, CCE);
+        ip::wait_samples::<LIMIT>(io, control, INIT | CCE, INIT | CCE)?;
+        let flags = io.read(b + IR);
+        io.write(b + IR, flags);
+        io.fence();
+        self.check_empty(io)?;
+        io.update(control, INIT | CCE, 0);
+        ip::wait_samples::<LIMIT>(io, control, INIT | CCE | mode, mode)?;
+        self.check_empty(io)
+    }
+
+    fn check_empty(self, io: &mut impl Registers) -> Ss {
+        let b = self.base;
+        let rx = b + if self.configurable { 0xa4 } else { 0x90 };
+        let tx = b + if self.configurable { 0xcc } else { 0xc8 };
+        // RXF0S (including lost/full), TXBRP, TXBTO, TXBCF and IR.
+        // The three configured transmit buffers are the only valid slots.
+        if io.read(rx) != 0
+            || io.read(tx) & 7 != 0
+            || io.read(tx + 12) & 7 != 0
+            || io.read(tx + 16) & 7 != 0
+            || io.read(b + 0x50) != 0
+        {
+            return Err(SsResult::State);
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -160,6 +209,70 @@ mod tests {
         hz: 16_000_000,
         configurable: false,
     };
+
+    fn active_loopback() -> Model {
+        let mut io = Model::default();
+        io.map.insert(CAN.base + CCCR, TEST | MON | FDOE | DAR);
+        io.map.insert(CAN.base + 0x10, LBCK);
+        io.w1c.insert(CAN.base + 0x50, CAN.base + 0x50);
+        io
+    }
+
+    #[test]
+    fn retire_resets_fifo_and_tx_state_without_touching_shared_ram() {
+        for configurable in [false, true] {
+            let can = Controller {
+                configurable,
+                ..CAN
+            };
+            let mut io = active_loopback();
+            io.map.insert(can.base + 0x50, 0x101);
+            can.retire_loopback(&mut io).unwrap();
+            let mode = TEST | MON | FDOE | DAR;
+            assert_eq!(
+                io.trace,
+                [
+                    (can.base + CCCR, mode | INIT),
+                    (can.base + CCCR, mode | INIT | CCE),
+                    (can.base + 0x50, 0x101),
+                    (can.base + CCCR, mode),
+                ]
+            );
+            for reg in if configurable {
+                [0xa4, 0xcc, 0xd8, 0xdc]
+            } else {
+                [0x90, 0xc8, 0xd4, 0xd8]
+            } {
+                let mut io = active_loopback();
+                io.map.insert(can.base + reg, 1);
+                assert_eq!(can.retire_loopback(&mut io), Err(SsResult::State));
+                assert_eq!(io.map[&(can.base + CCCR)], mode | INIT | CCE);
+            }
+        }
+    }
+
+    #[test]
+    fn reject_live_interrupts_missing_loopback_and_unacknowledged_init() {
+        for (reg, value) in [(0x54, 1), (0x5c, 1), (0x10, 0), (CCCR, FDOE)] {
+            let mut io = active_loopback();
+            io.map.insert(CAN.base + reg, value);
+            assert_eq!(CAN.retire_loopback(&mut io), Err(SsResult::State));
+            assert_eq!(io.writes, 0);
+        }
+        let mut io = active_loopback();
+        let mode = TEST | MON | FDOE | DAR;
+        io.sequence
+            .entry(CAN.base + CCCR)
+            .or_default()
+            .extend([mode; 130]);
+        assert_eq!(CAN.retire_loopback(&mut io), Err(SsResult::Timeout));
+        assert_eq!(io.trace, [(CAN.base + CCCR, mode | INIT)]);
+        assert!(io.reads <= 134);
+        let mut io = active_loopback();
+        io.w1c.clear();
+        io.map.insert(CAN.base + 0x50, 1);
+        assert_eq!(CAN.retire_loopback(&mut io), Err(SsResult::State));
+    }
 
     #[test]
     fn internal_loopback_filter_bit_timing_and_all_dlc_values() {

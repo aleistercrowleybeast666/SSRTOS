@@ -197,7 +197,7 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx, ss_adc_step))]
+#[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx, ss_adc_step, ss_own_can, ss_own_tim))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
@@ -229,11 +229,7 @@ impl Runtime {
         let mut result: Ss = Ok(());
         #[cfg(ss_sd_read)]
         {
-            result = result.and(self.driver.sd.cancel(
-                &mut self.driver.manager,
-                u16::from(owner),
-                thread,
-            ));
+            result = result.and(self.driver.sd.cancel(&mut self.driver.manager, owner.into(), thread));
         }
         #[cfg(ss_dma)]
         {
@@ -255,6 +251,10 @@ impl Runtime {
         #[cfg(ss_uart_rx)]
         if thread.is_none() && serial::rx_owner(owner) {
             result = result.and(self.driver.stop_rx());
+        }
+        #[cfg(any(ss_own_can, ss_own_tim))]
+        if thread.is_none() {
+            result = result.and(retire_controllers(owner));
         }
         result?;
         if self.transfers_pending(owner, thread) {
@@ -463,4 +463,43 @@ extern "C" fn ss_platform_irq(irq: u32) {
         return;
     }
     fatal(0x200 + irq);
+}
+
+// Called once per owned controller at an application boundary. A pause or
+// a single thread exit must not disturb another user's transfer.
+#[cfg(any(ss_own_can, ss_own_tim))]
+fn retire_controllers(owner: u8) -> Ss {
+    let mut board = backend();
+    let mut result = Ok(());
+    for (slot, d) in DEVICES.iter().enumerate() {
+        let id = slot as u16;
+        if !d.enabled || !ss_driver::exclusive_owner(&GRANTS, owner.into(), id) {
+            continue;
+        }
+        let step = match d.kind {
+            #[cfg(ss_own_tim)]
+            Kind::Tim1 | Kind::Tim2 if d.mask == 1 && d.outputs == 0 => {
+                reset_compare(&mut board, id, d.parameter)
+            }
+            #[cfg(ss_own_can)]
+            Kind::Can1 | Kind::Fdcan1 if d.parameter & 1 == 0 => board.retire_loopback(id),
+            _ => continue,
+        };
+        result = result.and(step);
+    }
+    result
+}
+
+#[cfg(ss_own_tim)]
+fn reset_compare(board: &mut Board<'_, Io>, id: u16, period: u32) -> Ss {
+    use ss_driver::TimerCommand::{Query, Reset};
+    board.timer_command(id, Reset)?;
+    // Query also checks DIER, CCER and (on advanced timers) MOE. Do not
+    // acknowledge the NVIC line: TIM1 shares its vector on some parts.
+    for (field, value) in [period, 0, 0, 0, 0].into_iter().enumerate() {
+        if board.timer_command(id, Query(field as u32))? != value {
+            return Err(SsResult::State);
+        }
+    }
+    Ok(())
 }

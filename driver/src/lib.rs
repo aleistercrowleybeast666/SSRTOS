@@ -274,6 +274,19 @@ impl<const N: usize> Manager<N> {
     }
 }
 
+/// A device may have multiple ranges. A missing grant or a shared or
+/// conflicting entry must never authorize a controller-wide reset.
+pub fn exclusive_owner(grants: &[Capability], owner: Id, device: Id) -> bool {
+    let mut found = false;
+    for grant in grants.iter().filter(|g| g.device == device) {
+        if grant.owner != owner || !grant.exclusive {
+            return false;
+        }
+        found = true;
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -291,6 +304,32 @@ mod tests {
         endpoint: 0,
         value: 1,
     };
+    #[test]
+    fn controller_reset_requires_all_ranges_exclusive_to_one_application() {
+        let grant = GRANTS[0];
+        let range = Capability {
+            first: 1,
+            last: 1,
+            ..grant
+        };
+        let shared = Capability {
+            exclusive: false,
+            ..grant
+        };
+        let other = Capability { owner: 2, ..grant };
+        let unrelated = Capability {
+            device: 1,
+            ..shared
+        };
+        assert!(!exclusive_owner(&[], 1, 0));
+        assert!(!exclusive_owner(&[grant], 1, 1));
+        assert!(!exclusive_owner(&[grant], 2, 0));
+        assert!(!exclusive_owner(&[shared], 1, 0));
+        assert!(!exclusive_owner(&[grant, shared], 1, 0));
+        assert!(!exclusive_owner(&[other, grant], 1, 0));
+        assert!(exclusive_owner(&[grant, unrelated, range], 1, 0));
+    }
+
     #[test]
     fn timer_privileges_are_independent() {
         use ss_kernel::protection::{CONFIGURE, MANAGE, RESET};

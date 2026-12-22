@@ -324,6 +324,30 @@ pub fn sd_read(p: &Project) -> bool {
     })
 }
 
+/// Only an application with exclusive control may lose controller state at
+/// stop. Match aliases here exactly as when emitting GRANTS. Shared devices
+/// and external signals have no implicit reset policy.
+pub fn owned_controller(p: &Project, kinds: &[&str]) -> bool {
+    if !super::apps::lifecycle(p) || !p.system.kernel.enforce_permissions {
+        return false;
+    }
+    p.hardware.devices.iter().any(|d| {
+        let internal = match d.name.as_str() {
+            "TIM1" | "TIM2" => d.settings.get("internal_pwm") == Some(&1),
+            "CAN1" | "FDCAN1" => d.settings.get("external").copied().unwrap_or(0) == 0,
+            _ => false,
+        };
+        internal
+            && kinds.contains(&d.name.as_str())
+            && d.settings.get("init") == Some(&1)
+            && p.system
+                .apps
+                .iter()
+                .flat_map(|a| &a.permissions)
+                .any(|g| g.exclusive && p.hardware.controller(&g.device) == d.name)
+    })
+}
+
 pub fn timer_control(p: &Project) -> bool {
     p.hardware.devices.iter().any(|d| {
         matches!(d.name.as_str(), "TIM1" | "TIM2")

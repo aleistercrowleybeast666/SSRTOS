@@ -349,6 +349,14 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (!self.sim && self.p.system.kernel.job_trace, "ss_job_trace"),
                 (super::gen::drivers(&self.p), "ss_driver"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
+                (
+                    super::gen::owned_controller(&self.p, &["TIM1", "TIM2"]),
+                    "ss_own_tim",
+                ),
+                (
+                    super::gen::owned_controller(&self.p, &["CAN1", "FDCAN1"]),
+                    "ss_own_can",
+                ),
                 (super::gen::qspi(&self.p), "ss_qspi"),
                 (super::gen::timer_control(&self.p), "ss_timer_control"),
                 (super::gen::sd_read(&self.p), "ss_sd_read"),

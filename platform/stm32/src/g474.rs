@@ -232,6 +232,17 @@ impl<R: Registers> Backend for G474<'_, R> {
     }
 }
 
+#[cfg(any(test, feature = "ip-can"))]
+impl<R: Registers> G474<'_, R> {
+    pub fn retire_loopback(&mut self, id: u16) -> Ss {
+        let d = self.devices.get(id as usize).ok_or(SsResult::Invalid)?;
+        if !d.enabled || d.kind != Kind::Fdcan1 || d.parameter & 1 != 0 {
+            return Err(SsResult::Unsupported);
+        }
+        CAN.retire_loopback(&mut self.io)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
