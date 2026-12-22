@@ -94,7 +94,7 @@ def host(project):
             require(original.count(barrier) == 1 and original.count(udf) == index, "changed host substitutions")
             links.write(root / "subject.c", original.replace(barrier, "").replace(udf, "Oracle_Trap();"))
             for opt in ("-O0", "-O2"):
-                binary = root / "oracle.exe"
+                binary = root / f"oracle-{name}{opt}.exe"
                 subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wconversion", opt,
                                 *(["-DCARD_HOST"] if index else []), "-I", root,
                                 "-I", project / f".ss/build/app_{index}", "-I", c.ROOT / "sdk/c/include",
@@ -123,30 +123,48 @@ def observe(ctx):
     before = f'[read_memory {ctx["marker"]:#x} 32 4]'
     command = f'[read_memory {base+12:#x} 32 2]'
     state = f'[read_memory {base+40:#x} 32 4]'
-    lines = ["init", *c.swd.identity(ctx["model"], core_only=True),
+    # Enclose the passive trace in checks on the same probe connection. Never
+    # put the private words in the saved trace, even on a failed observation.
+    uid = sites.UID_BASE[ctx["board"]]
+    verify = ["for {set i 0} {$i < 16} {incr i} {",
+              f'echo "UNIT [read_memory {uid:#x} 32 3]"', "sleep 5", "}"]
+    lines = ["init", *c.swd.identity(ctx["model"], core_only=True), *verify,
              "for {set i 0} {$i < 840} {incr i} {",
-             f'echo "CARD $i {before} {command} {state} {before}"', "sleep 8", "}", "shutdown"]
+             f'echo "CARD $i {before} {command} {state} {before}"', "sleep 11", "}", *verify, "shutdown"]
     try:
         with tempfile.TemporaryDirectory() as folder:
             text = sites.connection(ctx, Path(folder), lines, timeout=60)
     except (RuntimeError, OSError, SubprocessError) as exc:
         return dict(error=type(exc).__name__)
+    ids = [tuple(int(n, 0) for n in line.split()) for line in
+           re.findall(r"(?m)^UNIT ([0-9a-fA-Fx ]+)\s*$", text)]
+    if len(ids) != 32 or min(ids[:16].count(ctx["uid"]), ids[16:].count(ctx["uid"])) < 2:
+        return dict(error="identity")
     matches = re.findall(r"(?m)^CARD ([0-9a-fA-Fx ]+)\s*$", text)
     series = [[int(n, 0) for n in line.split()] for line in matches]
-    return summarize(series)
+    try:
+        return dict(summarize(series), bound=True)
+    except ValueError:
+        # A lost trace must not prevent a separate stopped firmware readback.
+        return dict(error="order", raw_count=len(series), digest=c.identity(series))
 
 
 def command_seen(row):
     if len(row) != 15 or any(type(x) is not int or not 0 <= x < 2**32 for x in row):
         return False
     phase, inverse, tick, commit = row[1:5]
-    command, response, length, _, remaining, _ = row[5:11]
+    command, response, length, control, remaining, status = row[5:11]
+    # A stale 0x080001d1 word also ends in 0x11. Never mask it into CMD17.
+    if command >= 1 << 13 or response != 17 or control & 0xf0 != 0x90 or status == 0x080001d1:
+        return False
     return (row[0] < 840 and row[1:5] == row[11:] and phase in STEPS and inverse == phase ^ 0xffffffff
             and commit == 0x57440000 | phase and 0 < tick < 13520
-            and command & 63 == response & 63 == 17 and length == 512 and 0 < remaining < 512)
+            and command & 63 == 17 and length == 512 and 0 < remaining < 512)
 
 
 def summarize(series):
+    require(len(series) <= 840 and all(row and row[0] == index for index, row in enumerate(series)),
+            "missing or duplicated command sample")
     evidence = {}
     for step, name in STEPS.items():
         valid = [row for row in series if command_seen(row) and row[1] == step]
@@ -174,7 +192,10 @@ def execute(root, label, targets, output):
     ctx = inspect(root / board, board)
     baseline = load()
     ctx = sites.bind(ctx, label, sites.validate(c.read(targets))[label])
-    require(ctx["code"] == baseline["builds"][board]["elf"], "unreviewed image")
+    build_row = baseline["builds"][board]
+    require(ctx["code"] == build_row["elf"] and ctx["config"] == build_row["config"]
+            and ctx["address"] == build_row["report"] and ctx["marker"] == build_row["marker"],
+            "unreviewed image or marker")
     folder = output / label
     folder.mkdir(parents=True, exist_ok=False)
     flash = sites.program(ctx)
@@ -190,6 +211,7 @@ def execute(root, label, targets, output):
           {k:v["count"] for k,v in capture.get("phases", {}).items()}, flush=True)
     verify_report(sample["words"], field30.reference()[label])
     command_check(capture)
+    require(capture.get("bound") is True, "trace binding")
 
 
 def proof_controls():
@@ -204,13 +226,16 @@ def proof_controls():
     for row in rows:
         source[row[0]] = row
     command_check(summarize(source))
-    for idx, val in ((0,999), (1,0), (2,1), (3,0), (4,0), (5,13), (6,13), (7,32),
-                     (9,512), (9,0), (12,0), (14,0)):
+    for idx, val in ((1,0), (2,1), (3,0), (4,0), (5,13), (6,13), (7,32),
+                     (9,512), (9,0), (12,0), (14,0), (5,0x080001d1), (6,0x080001d1),
+                     (8,0x080001d1), (10,0x080001d1)):
         bad = [r[:] for r in source]
         bad[2][idx] = val
         link_check.reject(command_check, summarize(bad))
     link_check.reject(command_check, summarize(source[:-1]))
-    print("PASS 13 command decoder controls")
+    link_check.reject(summarize, source[:2]+source[1:2]+source[3:])
+    link_check.reject(summarize, source[:2]+source[3:])
+    print("PASS 18 command decoder controls")
 
 
 DATA = c.RECORDS / "withdraw.json"

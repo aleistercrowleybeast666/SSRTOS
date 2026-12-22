@@ -106,7 +106,7 @@ def host(root):
             for label in duplex_can.ROLES:
                 project = root / label
                 require(c.files(project) == c.describe(make, label)[0], "different trusted peer")
-                output = path / "trial.exe"
+                output = path / f"trial-{label}{opt}.exe"
                 subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wconversion", opt,
                                 "-I", path, "-I", project, "-I", project / ".ss/build/app_0",
                                 "-I", c.ROOT / "sdk/c/include", c.HERE / "can/mailboxes_host.c", "-o", output],
