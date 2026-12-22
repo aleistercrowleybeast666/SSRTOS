@@ -14,7 +14,7 @@ RECORDED = (
     "mixed --negative", "night --replay tests/alpha/results/mixed-pll.json",
     "timing", "origins", "applicability --check", "boundary --check",
     "links", "link_run tf_read --negative", "tf_owner", "files --records-only", "mixstore",
-    "performance",
+    "performance", "four_results", "field30 --negative",
 )
 HOST = ("storage", "sector7 --host", "media_check", "pair", "files", "link_check", "boundary", "applicability", "review_packet")
 
@@ -22,6 +22,8 @@ HOST = ("storage", "sector7 --host", "media_check", "pair", "files", "link_check
 def commands(host=False, matrix=True):
     for job in RECORDED + (HOST if host else ()):
         name, *args = job.split()
+        if host and name in ("four_results", "field30"):
+            args.append("--rebuild-reference" if name == "four_results" else "--rebuild-control")
         yield ["tests/alpha/" + name + ".py", *args]
     yield ["scripts/alpha_rights.py"]
     if matrix:

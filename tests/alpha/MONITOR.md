@@ -1,38 +1,51 @@
-# 三板混合负载与连续性诊断
+# 多板混合负载与连续性诊断
 
-只在隔离的参考台架、无外接功率负载、已确认的 CMSIS-DAP 探针上运行。无需任何外设、SD 卡或外部 Flash。工程在原有两份配置外没有运行期输入。它会覆盖对应内部 Flash 测试区并复位目标。本次只执行了短测。**历史 H743 计数回退原因和 12 小时结果均为 UNKNOWN**。
+限已核对探针、MCU 和接线且无功率负载的独立台架。CPU 诊断不依赖外设。可选外部 CAN 只适用于本文列出的两块独立 F407，不能接入其他总线。旧的三板短测见下文。`--program-and-run` 会覆盖内部 Flash 测试区并复位目标，其他选项见下。
 
 ## 复现
 
-先按[台架准备](../hardware/README.md)设置工具和 `SSRTOS_CLI`。以下示例第一个目录必须全新，保留原记录。使用独立 SDK 副本，生产固件不含这些诊断钩子。
+先按[台架准备](../hardware/README.md)设置工具和 `SSRTOS_CLI`。每份工程必须使用新目录。隔离 SDK 的诊断钩子不会进入产品固件。新版采集器接受 F407VE 和 H743ZI 的任意子集及同型号多实例。G474 的历史轨迹仍可离线回放，本次不接入。
 
 ```powershell
 $root = 'target/test-monitor'
-foreach ($board in 'f407ve','g474rc','h743zi') {
+foreach ($board in 'f407ve','h743zi') {
     python tests/alpha/diagnostic.py $board "$root/diag_$board" --build
     if ($LASTEXITCODE -ne 0) { throw "preflight $board" }
 }
-python tests/alpha/night.py --parent $root --seconds 43200 --period 300
+python tests/alpha/night.py --parent $root --select H7 F4-C --seconds 43200 --period 300
 ```
 
-上面只构建、检查和显示计划。探针文件放在仓库外，JSON 对象的键分别为 `f407ve`、`g474rc`、`h743zi`，值为一一对应的探针序号字符串。三板须同时在位，供电稳定，主机禁止休眠。先确认接线、测试区和当前程序可覆盖。确认后才可显式执行下列命令，不能与串口等其他烧录任务同时占用探针。
+以上只构建和显示计划。把探针绑定放在仓库外的私有 JSON 中。键是实例名，每项含 `profile`（`f407ve` 或 `h743zi`）、`probe`（唯一探针序号字符串）和 `uid`（实读的三个 32 位无符号整数组成的数组）。可选 `khz` 仅允许 100、200 或 500。降速可能减少 WFI 期间的有效观测。拒绝重复探针、重复 UID、大小写冲突和未声明的实例。未指定 `--select` 会选择文件内全部实例，建议显式指定。
+
+在确认可覆盖内部 Flash、供电稳定和主机禁止休眠后运行。每次使用全新输出目录。不得同时占用同一探针。下例用 `$privateTargets` 指向已核对的文件。
 
 ```powershell
-python tests/alpha/night.py --parent $root --targets $privateTargets --seconds 43200 --period 300 --output target/night-new --prove-reboot --program-and-run
-python tests/alpha/night.py --replay target/night-new/interval.json
+python tests/alpha/night.py --parent $root --targets $privateTargets --select H7 F4-C --seconds 43200 --period 300 --output target/night-cpu --prove-reboot --program-and-run
+python tests/alpha/night.py --replay target/night-cpu/H7/interval.json
+python tests/alpha/night.py --replay target/night-cpu/F4-C/interval.json
 ```
 
-`--prove-reboot` 在计时开始前单独触发受控复位。不会用路由文件控制任何固件地址或设备。脚本核对三份源码与隔离 SDK、独立镜像证据、工具链、实际负载段、CPU、器件 ID、容量、保护状态及烧录读回。程序位于内部 Flash 前 128 KiB，未改选项字节。顺序占用探针，三个负载并行。每次事件刷入 `events.jsonl`。中途断电、停止采集、未提交、读回不符、硬件标识不符、计时或完整性条件失败均不得拼接为连续通过。连接中断后另起记录，保留原事件。结束时恢复默认参考镜像的同样核查流程见[实板入口](../hardware/README.md)。
+外部 CAN 需要 F4-A 与 F4-B 相互连接，PB8 RX、PB9 TX，96 MHz PLL、PCLK1 24 MHz、500 kbit/s，标准数据帧 0x123 与 0x124。只在此隔离台架上使用以下命令。
+
+```powershell
+python tests/alpha/duplex_can.py $root F4-A
+python tests/alpha/duplex_can.py $root F4-B
+python tests/alpha/night.py --parent $root --targets $privateTargets --select F4-A F4-B --can-pair --seconds 43200 --period 300 --output target/night-can --prove-reboot --program-and-run
+```
+
+`--prove-reboot` 在计时前单独触发受控复位，核对前次提交、启动次数和原因。`--observe-installed <程序核对记录.json>` 只允许单个 CPU 诊断实例，不写入、不追加复位。它仍需核对原程序和 UID 并停核取样。它会开启新计时，不能续接中断的试验。
+
+脚本逐台核对工程、隔离 SDK、ELF 和工具、芯片、保护状态与实际装载段，内部 Flash 限前 128 KiB，不改选项字节。每块板单独计时，每次事件写入 `<实例>/events.jsonl`，最终记录为 `<实例>/interval.json`。一块板失败不取消其他观测。CPU 试验的通过不代表 CAN 无丢帧，通信计数应按双方共同在线的区间独立计算。保留各板启动、停核、对端暂时离线时的缺口。禁止拼接中断记录。结束时重装默认参考镜像需要重新执行[实板核查](../hardware/README.md)。
 
 ## 条件和判据
 
 * O0、禁 LTO、启用 MPU 与 TIM5 预算、无 Cache。三板 96/80/128 MHz，TIM5 为其一半。系统节拍 500 Hz，帧 40 tick。工作应用与独立监督应用各 20 tick 窗口，各有 16 tick 应用预算与 13 tick 线程预算，独立的 8 KiB 用户栈。IRQ 与调度开销的配置值仍为声明。时钟由内部 HSI 和 PLL 配置，核对寄存器，未测量物理频率。
 * 每帧先占用本地互斥量与唯一池块，确认二次申请耗尽。填满三个消息槽并验证第四条返回满。正常帧执行最小、4 或 11 tick 的有界工作，成功释放后再次释放必须拒绝。异常帧交替触发 UDF 或持续占用至超预算。监督应用验证对端代数、停止状态、故障种类及时间、消息清空与重新启动，下一帧确认初始化数据、池和互斥量可用。每帧再写 10 条日志，读回首尾，核对容量 8 的覆盖计数。该工作量模拟过载，不宣称所有时刻所有 CPU 均饱和。
-* 同一板的起止各核对两份停核副本与已装固件。实时报告采用首尾提交字与 128 字节 FNV-1a 校验。拒收未提交、不一致或校验失败帧。12 h 计划每板每 300 s 采集 64 次，144 组。每组至少两个有效且有不同轮次的帧，保留有效数、拒收数、首尾、首个无效示例和所有原包摘要。拒收不补造，间隔缺组、超时、计数回退、代数不符、启动变化或停止进展均不能通过。复算相邻采样进展采用 1.5 s 加区间 5% 的偏差筛查，不能据此标定时钟。起止推进须达到至少 (目标秒数 − 1) × 500 tick。主机顺序停核使各板实际观测区间略长于共同计时。
+* 同一板的起止各核对两份停核副本与已装固件。实时报告采用首尾提交字与 128 字节 FNV-1a 校验。拒收未提交、不一致或校验失败帧。12 h 计划每板每 300 s 采集 64 次，144 组。每组至少两个有效且有不同轮次的帧，保留有效数、拒收数、首尾、首个无效示例和所有原包摘要。拒收不补造，间隔缺组、超时、计数回退、代数不符、启动变化或停止进展均不能通过。复算相邻采样进展采用 1.5 s 加区间 5% 的偏差筛查，不能据此标定时钟。起止推进须达到至少 (目标秒数 − 1) × 500 tick。各实例按自己的单调时钟独立计时，历史三板短测使用共同计时。
 * 每次有效报告应满足重启次数等于异常和预算停止之和、可见故障代数精确、无监督任务漏期、栈底涂色连续余量至少 512 B、动作在自身窗口内、恢复至首个被监督方读取的新脉冲小于 80 tick。栈检查只在两个明确调用点扫描涂色，不能给出未采样路径峰值。固定容量重复使用和代数检查覆盖被测路径，不能证明任意资源永不泄漏。
 * `reset_stamp.S.in` 在启动初期保存 RCC 复位原因，设置 RMVF 清标志再读回。在扣除的顶部 16 KiB 中使用末尾 512 B，热复位保留上次提交和计数及反码，计数饱和，断电或签名无效时开启新代。冷启动不读取旧应用数据。未提交的历史只能用于诊断。Fault 记录含类别、应用、线程、代数、tick、PC、SP、状态、地址与 EXC_RETURN。断电后的跨代连续性和完整崩溃转储未保证。寄存器选择依据 ST 的 [F407](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-f4/master/Include/stm32f407xx.h)、[G474](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-g4/master/Include/stm32g474xx.h) 与 [H743](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-h7/master/Include/stm32h743xx.h) 器件头文件。启动钩子只存在于隔离镜像。
 
-## 当前记录
+## 历史三板短测
 
 `python tests/alpha/mixed.py --negative` 复算下列结果及 153 个控制例。另用 `python tests/alpha/night.py --replay tests/alpha/results/mixed-pll.json` 检查主试验。时间单位来自各自配置。
 
