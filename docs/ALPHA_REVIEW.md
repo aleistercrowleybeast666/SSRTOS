@@ -39,3 +39,23 @@ python tests/acceptance/host_evidence.py --current
 ```
 
 以上配置已执行通过。`screen.py --images target/alpha` 需要原构建目录，重新运行 nm 并比较，缺少目录时使用保存数据和当前语法树复核。完整重建路径改变时命令摘要允许发生变化，但必须形成新记录和差异审查。首次新增介质替身测试用 UINT32_MAX 同时作为状态值和“未注入”哨兵，未按预期注入。改用独立使能位后四种适配器配置通过，未改生产实现。
+
+## 工具来源和独立复核材料
+
+[工具记录](../tests/alpha/results/origins.json)保留开发工具身份与归档成员的 SHA-256。17 个开发工具中 15 个与此前快照一致，`ss` 和 `ss-verify` 是本轮重建的调试程序。可分发候选的优化程序应以对应压缩包内 `manifest.json` 为准。对 6 份外部归档抽查 25 个实际使用的可执行文件、库和目标标准库。没有执行归档中的程序，未证明工具的正确性或全部依赖的来源。
+
+| 归档 | 比对 | 限制 |
+|---|---|---|
+| [Arm GNU Toolchain 14.3.Rel1](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) | i686 主机工具，7 个成员匹配[上游提供摘要](https://developer.arm.com/-/media/Files/downloads/gnu/14.3.rel1/binrel/arm-gnu-toolchain-14.3.rel1-mingw-w64-i686-arm-none-eabi.zip.sha256asc)对应的归档 | 首次用了同版本 x86-64 主机包，包本身摘要一致但所选工具与本机不匹配。根据实际 PE 类型改用 i686 后复验。两者生成目标均为 Arm |
+| [Rust 1.90.0](https://static.rust-lang.org/dist/channel-rust-1.90.0.toml) | rustc、Cargo 和 thumbv7em-none-eabihf 标准库 3 个归档，6 个成员匹配 | 参照[发布通道说明](https://forge.rust-lang.org/infra/channel-layout.html)核对清单与摘要，未建立独立签名信任链 |
+| [LLVM MinGW 20261215](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) | 6 个成员与上游摘要对应的归档匹配 | 用于主机覆盖，不代表固件覆盖 |
+| [Lean 4.19.0](https://github.com/leanprover/lean4/releases/tag/v4.19.0) | 6 个成员与下载的 Windows 包匹配 | 此次查到发布资源和长度，但没有可用的上游摘要。记录本地包摘要，来源强度较弱 |
+
+```powershell
+python tests/alpha/origins.py
+python tests/alpha/origins.py --archives $archives --tools $env:SS_TOOLS
+python tests/alpha/review_packet.py
+python tests/alpha/review_packet.py --output target/independent-review
+```
+
+第一行重放记录。第二行需已构建的工具、匹配的安装与本地归档，文件名见 [origins.py](../tests/alpha/origins.py)。第三行在临时目录生成材料并逐项核对文件摘要。第四行写入新目录。复核人先检查 `forms.sha256` 和 `inputs.sha256`，保留原表，在副本记录人员身份和独立性、时间、结论、问题与复测依据。材料包括 133 个高复杂度函数、266 处 unsafe 或汇编相关位置、769 项配置投影和 10 道复核题。它们是复核输入，各行未填写代表待审核。工具链有变时重新生成，禁止沿用其他制品的结论。
