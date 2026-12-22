@@ -48,6 +48,27 @@ def make(folder, role):
     adapt(folder, role)
 
 
+def check_counters(frame):
+    """A valid double commit cannot detect substitutions in an unrelated word."""
+    n = frame["attempted"]
+    tx_errors = n - frame["accepted"] - frame["busy"]
+    rx_errors = frame["errors"] - tx_errors
+    require(0 < n < 1 << 24 and 0 <= tx_errors <= n and 0 <= rx_errors <= n
+            and frame["received"] + frame["bad"] + rx_errors <= 3*n, "CAN transmission counters")
+    received = frame["received"]
+    if not received:
+        require(not any(frame[k] for k in ("first", "last", "initial", "recent", "silence", "peak",
+                                            "duplicate", "gaps", "backwards")), "unexpected empty CAN history")
+        return
+    first, recent = frame["initial"], frame["recent"]
+    require(1 <= first <= recent <= n and 1 <= frame["first"] < 1 << 24 and 1 <= frame["last"] < 1 << 24
+            and received <= 3*(recent-first+1) and frame["duplicate"]+frame["backwards"] < received
+            and n-recent == frame["silence"] <= frame["peak"] <= n-first, "CAN receive counters")
+    if not frame["backwards"]:
+        require(frame["last"] - frame["first"] == received - 1 + frame["gaps"] - frame["duplicate"],
+                "inconsistent CAN sequence")
+
+
 def parse(record):
     result = dict(zip(FIELDS, record["duplex"], strict=True))
     require(all(type(n) is int and 0 <= n <= 0xffffffff for n in result.values()) and
@@ -56,6 +77,7 @@ def parse(record):
             and result["accepted"] + result["busy"] <= result["attempted"]
             and result["received"] <= 3*result["attempted"] and result["recent"] <= result["attempted"],
             "incomplete external link counters")
+    check_counters(result)
     return result
 
 

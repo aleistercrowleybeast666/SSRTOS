@@ -1,22 +1,9 @@
 """Two independent bxCAN telemetry streams. Not part of the CPU continuity predicate."""
 import alpha_support as c
 from alpha_support import require
-from duplex_can import ROLES, parse
+from duplex_can import ROLES, parse, check_counters
 
 TOTALS = "attempted accepted busy errors received bad duplicate gaps backwards".split()
-
-
-def check(frame):
-    n = frame["attempted"]
-    require(0 < n < 1 << 24 and frame["accepted"] + frame["busy"] <= n
-            <= frame["accepted"] + frame["busy"] + frame["errors"]
-            and frame["peak"] >= frame["silence"], "CAN enqueue or silence counters")
-    if frame["received"]:
-        require(1 <= frame["initial"] <= frame["recent"] <= n
-                and 0 < frame["first"] < 1 << 24 and 0 < frame["last"] < 1 << 24
-                and frame["silence"] == n - frame["recent"], "CAN receive counters")
-    else:
-        require(not any(frame[k] for k in "initial recent first last silence peak".split()), "empty RX")
 
 
 def diff(x, y):
@@ -24,7 +11,7 @@ def diff(x, y):
 
 
 def step(a, b):
-    check(b)
+    check_counters(b)
     require(all(v >= 0 for v in diff(a, b).values()) and a["peak"] <= b["peak"]
             and (a["attempted"] != b["attempted"] or a == b), "CAN counters regressed")
     if a["received"]:
@@ -45,7 +32,7 @@ def stream(item, label):
     start, end = (item[k]["f407ve"] for k in ("start", "finish"))
     require(start["can_btr"] == end["can_btr"] == 0x1c0002, "CAN nominal rate changed")
     a, b = parse(start), parse(end)
-    check(a)
+    check_counters(a)
     current = a
     frames, missing = [], []
     for point in item["samples"]["f407ve"]:

@@ -1,0 +1,262 @@
+"""Independent monitoring intervals. Offline only. Archive original decisions, including UNKNOWN."""
+import argparse
+from copy import deepcopy
+from pathlib import Path
+
+import alpha_support as c
+from alpha_support import require
+import audit_can
+import four_soak as soak
+import monitor_book as book
+import night
+import soak_can
+
+ARCHIVE = c.RECORDS / "soak-night.json"
+REPORT = c.HERE / "NIGHT.md"
+ORDER = ("H7", "F4-A", "F4-B", "F4-C")
+SCHEMA = "ssrtos-overnight-1"
+
+
+def ranges(rows, missing):
+    """Maximal runs of consecutive usable observation groups. Never join across a gap."""
+    spans = []
+    for g in rows:
+        i = g["index"]
+        if i in missing:
+            continue
+        if not spans or spans[-1][1] != i-1:
+            spans.append([i, i])
+        else:
+            spans[-1][1] = i
+    return spans
+
+
+def counters(item, cpu):
+    board = item["profile"]
+    start, end = (night.validate_stop(board, item[k][board]) for k in ("start", "finish"))
+    rows = item["samples"][board]
+    missing = {it["index"] for it in cpu["gaps"]}
+    spans = ranges(rows, missing)
+    require(sum(b-a+1 for a, b in spans) == cpu["usable"], "gaps crossed")
+    issued = sum(1 for g in rows if "valid" in g)
+    require(issued*64 == cpu["good"] + cpu["rejected"], "lost acquisition failures")
+    previous = start["syscall_peak"]
+    changes = 0
+    for g in rows:
+        if g.get("valid", 0):
+            for bound in ("first", "last"):
+                value = night.parse(g[bound][3:], cpu["counter_hz"])["syscall_peak"]
+                require(value >= previous, "supervisor SVC peak regressed")
+                changes += int(value > previous)
+                previous = value
+    require(end["syscall_peak"] >= previous > 0, "invalid SVC peak")
+    changes += int(end["syscall_peak"] > previous)
+    # This is a sampled thread charge counter, not CPU availability for another app.
+    wraps = end["counts_high"] - start["counts_high"]
+    require(cpu["supervisor_counts"] == wraps * 2**32 + end["counts_low"] - start["counts_low"],
+            "64-bit charge reconstruction")
+    first, last = item["start"][board], item["finish"][board]
+    return dict(spans=spans, failed_reads=len(rows)-issued, charge_low_wraps=wraps,
+                final_boot=last["ledger"][1], start_boot=first["ledger"][1],
+                max_svc_us=round(1_000_000 * end["syscall_peak"]/cpu["counter_hz"], 3),
+                observed_peak_changes=changes,
+                recovery_ms={k: 2*end[k+"_recovery"] for k in ("first", "last", "max")},
+                last_fault={k: end[k] for k in ("kind", "fault_generation", "fault_tick", "pc", "sp", "status")},
+                start_stack={k: start[k] for k in soak.STACKS})
+
+
+def bus_deltas(items, stats):
+    changes = {}
+    details = ("busy", "errors", "bad", "duplicate", "gaps", "backwards")
+    for label, totals in stats.items():
+        row = soak_can.stream(items[label], label)
+        lo, hi = totals["interior"]["indices"]
+        frames = [(i, r) for _, i, r in row["frames"] if lo <= i <= hi]
+        require(len(frames) == totals["interior"]["groups"], "CAN group count")
+        altered = []
+        for (i, x), (j, y) in zip(frames, frames[1:]):
+            delta = soak_can.diff(x, y)
+            flags = {k: delta[k] for k in details if delta[k]}
+            if flags or j != i+1:
+                altered.append(dict(left=i, right=j, flags=flags))
+        require(all(sum(p["flags"].get(k, 0) for p in altered) == totals["interior"]["increments"][k]
+                    for k in details), "unaccounted CAN differences")
+        changes[label] = altered
+    return changes
+
+
+def summarize(packed, *, pilot=False):
+    restored = {site: book.restore(v) for site, v in packed.items()}
+    wanted = set(soak_can.ROLES) if pilot else set(ORDER)
+    seconds, spacing = (135, 30) if pilot else (43200, 300)
+    require(restored.keys() == wanted, "incomplete set of intervals")
+    items = {k: v["interval"] for k, v in restored.items()}
+    # Never feed a modified or reduced set of samples into CPU acceptance.
+    cpus = {k: soak.analyze(v, k, seconds, spacing) for k, v in restored.items()}
+    for site, cpu in cpus.items():
+        cpu.update(counters(items[site], cpu))
+    view, bus, audit = audit_can.examine(items)
+    return dict(cpu=cpus, can=bus, can_audit=audit, can_changes=bus_deltas(view, bus))
+
+
+def collect(root):
+    packed = {k: book.pack(root / book.STAGE[k] / k) for k in ORDER}
+    return dict(schema=SCHEMA, sdk=c.identity(c.lineage.current()), history=book.PIN,
+                pilot=c.digest(soak.PILOT), intervals=packed, summary=summarize(packed))
+
+
+def check(data):
+    history = book.load_history()
+    require(data["schema"] == SCHEMA and data["history"] == book.PIN and data["pilot"] == c.digest(soak.PILOT)
+            and data["sdk"] == c.identity(c.lineage.current()) and data["intervals"].keys() == set(ORDER),
+            "incorrect run set or parent")
+    defect = audit_can.read_incident()
+    first_bad = data["intervals"][defect["site"]]
+    require(first_bad["events"][0]["sample"]["elf"] == defect["firmware"] and
+            [e["sample"] for e in first_bad["events"] if e["phase"] == "live"
+             and e["sample"]["index"] == defect["observed"]["index"]] == [defect["observed"]],
+            "the original CAN observation must remain in the raw log")
+    for site, value in data["intervals"].items():
+        events = value["events"]
+        board = soak.BOARDS[site]
+        require(value["meta"]["instance"] == site and events[0]["sample"]["instance"] == site,
+                "two different site bindings")
+        if site == "F4-C":
+            old = history["records"]["long2-C/F4-C"]["events"]
+            require(events[0] == old[0] and events[0]["phase"] == "installed"
+                    and c.replay.utc(old[-1]["utc"]) < c.replay.utc(events[1]["sample"]["utc"])
+                    and not any(r["sample"]["commanded_reset"] for r in events if r["phase"] == "halt"),
+                    "old C interval was reused")
+        else:
+            require(events[0]["phase"] == "program"
+                    and sum(r["sample"]["commanded_reset"] for r in events if r["phase"] == "halt") == 1,
+                    "wrong pre-test reset history")
+        require(value["meta"]["bindings"].keys() == {board}, "unexpected board")
+    expected = summarize(data["intervals"])
+    require(data["summary"] == expected, "result does not follow from original checkpoints")
+    return expected
+
+
+def report(summary):
+    cpus, bus = summary["cpu"], summary["can"]
+    lines = ["# 四板持续运行与外部 CAN", "",
+             "[原始日志和复算结果](results/soak-night.json) · [判据](MONITOR.md) · [启动历史](results/soak-history.json) · [复算](soak_results.py)", "",
+             "每板按主机单调时钟运行 43,200 s，计划 144 组、每组 64 次。表中时间为 UTC，换算北京时间加 8 小时。"
+             "开始和结束来自单独的停核检查，耗时用未计入终点读回的主机时钟。"
+             "设备的 40 tick 帧按 500 Hz 换算为标称 80 ms。正式通过还要求至少 539,988 轮、每组均可用、"
+             "启动记录不变、完整 ELF 读回和负载自检。任何诊断汇总都不能改变原判定。", "",
+             "|板|开始 UTC|结束 UTC|主机 ms|有效组|进展轮数|距门槛缺少|原判定|",
+             "|---|---|---|---:|---:|---:|---:|---|"]
+    for site in ORDER:
+        r = cpus[site]
+        reason = (" · " + r["reason"]) if r["reason"] else ""
+        lines.append(f'|{site}|{r["begin"]}|{r["end"]}|{r["host_ms"]}|{r["usable"]}/{r["group_count"]}|'
+                     f'{r["delta"]["rounds"]}|{r["round_deficit"]}|**{r["status"]}**{reason}|')
+    lines += ["", "## 观测完整性", "",
+              "|板|启动计数|复位标志|可用分组号，含两端|通过 / 拒绝的采样|采集错误组|最大间隔 ms|时长差 ppm|",
+              "|---|---:|---|---|---|---:|---:|---:|"]
+    for site in ORDER:
+        r = cpus[site]
+        spans = "、".join(str(x) if x == y else f"{x}–{y}" for x, y in r["spans"])
+        lines.append(f'|{site}|{r["start_boot"]} → {r["final_boot"]}|{r["flags"]}|{spans}|{r["good"]} / '
+                     f'{r["rejected"]}|{r["failed_reads"]}|{r["max_usable_spacing_ms"]}|{r["relative_ppm"]:+d}|')
+    lines += ["", "采集错误组没有拿到完整批次，不计入单次通过或拒绝数。时长差取首末可用在线组最后有效轮的"
+              "标称时间减去主机间隔，再除以主机间隔。它含采样位置、调试干扰和两套时钟误差，不能据此判断晶振精度。"
+              "跨缺口的起止差只说明两次读数的增量，不能作为连续运行时长。启动计数仅限保留区所属的本次上电周期。"]
+    for site in ORDER:
+        for issue in cpus[site]["gaps"]:
+            lines.append(f'* {site} 第 {issue["index"]} 组，{issue["utc"]}，{issue["reason"]}。')
+    lines += ["", "## 故障与资源", "",
+              "|板|注入异常|超预算停止|重启|心跳|日志覆盖|漏期计数|恢复首 / 末 / 峰值 ms|",
+              "|---|---:|---:|---:|---:|---:|---:|---|"]
+    for site in ORDER:
+        r = cpus[site]
+        d, m = r["delta"], r["recovery_ms"]
+        lines.append(f'|{site}|{d["faults"]}|{d["budgets"]}|{d["restarts"]}|{d["pulses"]}|{d["log_overwrites"]}'
+                     f'|{r["missed"]}|{m["first"]} / {m["last"]} / {m["max"]}|')
+    lines += ["", "|板|工作线程余栈 B|监督线程余栈 B|监督线程计费低字回绕|监督应用 SVC 峰值（计数 / μs）|诊断 ELF 前 12 位|",
+              "|---|---:|---:|---:|---|---|"]
+    for site in ORDER:
+        r = cpus[site]
+        first, last = r["start_stack"], r["stack_free_bytes"]
+        lines.append(f'|{site}|{first["worker_free"]} → {last["worker_free"]}|'
+                     f'{first["supervisor_free"]} → {last["supervisor_free"]}|{r["charge_low_wraps"]}|'
+                     f'{r["svc_peak_counts"]} / {r["max_svc_us"]:.3f}|`{r["elf"][:12]}`|')
+    lines += ["", "F407 PLL 96 MHz、TIM5 48 MHz。H743 PLL 128 MHz、TIM5 64 MHz。栈为填充值扫描，"
+              "故障恢复、漏期和峰值含预热。监督线程累计数的低字回绕与硬件计数器回绕分开。"
+              "计费峰值不含全部上下文开销，不能当作 WCET、任意应用的 CPU 保障或对所有泄漏的排除证明。"
+              "注入异常、预算停止、重启、心跳和覆盖次数为两端增量，日志主动覆盖是测试的一部分。", "",
+              "## 双 F407 外部 CAN1，500 kbit/s", "",
+              "|板及区间|尝试|入邮箱|收到|忙|驱动错误|校验错误|重复|序号缺口|倒退|",
+              "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for site in ("F4-A", "F4-B"):
+        row = bus[site]
+        for name, values in (("整段", row["full"]), ("中段", row["interior"]["increments"])):
+            lines.append("|" + site + " " + name + "|" + "|".join(str(values[k]) for k in soak_can.TOTALS) + "|")
+    lines += ["", "整段包括两端错开启动和终点采集。中段在双方有效在线观察的共同时间内选各自原始样本，不插值。"
+              "入邮箱不证明总线已确认或对方应用已收到。序号缺口是计数器增量，不能用它单独确定物理丢帧原因。"]
+    if not summary["can_audit"]["complete"]:
+        lines += ["", "**CAN 连续性 UNKNOWN。** 原始记录的复核存在缺口。表中累计差值仅用于排查，"
+                  "没有用邻近读数替补缺口。CPU 和 CAN 的快照及判据相互独立。"]
+    for site in ("F4-A", "F4-B"):
+        v = bus[site]["interior"]
+        lines.append(f'* {site} 中段第 {v["indices"][0]}–{v["indices"][1]} 组，{v["begin"]} 至 {v["end"]}。'
+                     f'缺少有效 CAN 组号为 {bus[site]["missing"] or "无"}。')
+        for incident in summary["can_audit"]["invalid"][site]:
+            fields = "、".join(incident["endpoints"])
+            lines.append(f'  * 第 {incident["index"]} 组的 {fields} 快照不满足计数关系，整组 CAN 观察无效。')
+    lines += ["", "连续性判据与外部总线分别复算。H743 这个诊断版本的结果不能关闭旧版计数回退的根因调查。"
+              "使用 `python tests/alpha/soak_results.py --replay` 检查记录与报告。"]
+    return "\n".join(lines) + "\n"
+
+
+def exercise():
+    rows = c.read(soak.PILOT)
+    # Only an exercise of extraction and reporting, never a long verdict.
+    for key, rec in rows.items():
+        m = soak.analyze(rec, key, 135, 30)
+        metrics = counters(rec["interval"], m)
+        require(metrics["spans"] == [[0, 4]] and metrics["charge_low_wraps"] >= 0,
+                "unexpected pilot ranges")
+    frames = [{"index": i} for i in range(8)]
+    for mask in range(256):
+        missing = {i for i in range(8) if mask & (1 << i)}
+        found = ranges(frames, missing)
+        require([i for a, b in found for i in range(a, b+1)] == [i for i in range(8) if i not in missing]
+                and all(b+1 < x for (_, b), (x, _) in zip(found, found[1:])), "filled a gap")
+    items = {k: r["interval"] for k, r in rows.items()}
+    bus = soak_can.pair(items)
+    require(all(not v for v in bus_deltas(items, bus).values()), "pilot changed")
+    broken = deepcopy(bus)
+    broken["F4-A"]["interior"]["increments"]["gaps"] += 1
+    try:
+        bus_deltas(items, broken)
+    except ValueError:
+        return
+    raise ValueError("unexplained CAN gap accepted")
+
+
+if __name__ == "__main__":
+    cmd = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = cmd.add_mutually_exclusive_group()
+    mode.add_argument("--collect", type=Path, help="root of completed, private acquisition logs")
+    mode.add_argument("--replay", action="store_true")
+    mode.add_argument("--compare-pilot", type=Path)
+    cmd.add_argument("--stage", type=Path, help="new non-public output folder")
+    args = cmd.parse_args()
+    require(bool(args.collect) == bool(args.stage), "choose collect and stage together")
+    exercise()
+    print("PASS original pilot, 256 observation masks and unexplained CAN count rejection")
+    if args.compare_pilot:
+        packed = {k: book.pack(args.compare_pilot / k) for k in soak_can.ROLES}
+        require(summarize(packed, pilot=True)["cpu"].keys() == set(soak_can.ROLES), "incorrect pair")
+    if args.collect or args.replay:
+        data = collect(args.collect) if args.collect else c.read(ARCHIVE)
+        stats = check(data)
+        if args.stage:
+            args.stage.mkdir(exist_ok=False, parents=True)
+            c.write_new(args.stage / ARCHIVE.name, data)
+            (args.stage / REPORT.name).write_text(report(stats), encoding="utf8", newline="\n")
+        else:
+            require(REPORT.read_bytes() == report(stats).encode("utf8"), "changed report")
+        print("REPLAY", {k: v["status"] for k, v in stats["cpu"].items()})
