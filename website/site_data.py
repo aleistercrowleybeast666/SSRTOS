@@ -165,10 +165,14 @@ def snapshot(meta, git, draft):
         "installed", "mixed-pll", "edges", "media-builds", "pair-guard", "storage-files", "links",
         "four-fixtures", "field30", "endpoints", "supply", "adc-path", "rebuild", "templates33",
         "tf-owner", "adc-witness", "adc-idle", "nor-revoke", "sector7", "mixstore", "impact", "studio-storage"))
+    inputs = {f.relative_to(ROOT).as_posix(): digest(f) for f in paths}
+    if not draft:
+        for ref in refs.values():
+            require(inputs.setdefault(ref["path"], ref["sha"]) == ref["sha"], "mixed evidence revisions")
     return dict(tag=meta["tag"], git=git, firmware=meta["firmware_sdk"], draft=draft,
                 profiles=measured(), labels=METRICS, timing=engineering(), criteria=rows, records=refs,
                 modes=modes, windows=project(), bench=bench(), timing_sdk=c.lineage.CAMPAIGN,
-                inputs={f.relative_to(ROOT).as_posix(): digest(f) for f in paths})
+                inputs=inputs)
 
 
 def export(data):

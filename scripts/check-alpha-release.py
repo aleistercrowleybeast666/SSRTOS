@@ -1,5 +1,6 @@
 """Local comparisons and rejection tests against copies. Never opens serial or debug devices."""
 import argparse
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -73,6 +74,15 @@ def check(folder):
                 "tools/studio/src/messages.ts", "tests/host/studio_storage.cjs", "tests/host/all_examples.py",
                 a.FIXTURES + "installed34.json"):
         reject(key, a.bind_preflight, meta, {**files, key: b"changed"})
+    evidence = a.evidence(files)
+    db = json.loads(files[a.INDEX])
+    for row in (db["checks"][0], db["superseded"][0]["original"]):
+        path = row["record"]
+        require(evidence[path] == binding.describe(a.ROOT / path), "record byte count or hash")
+        reject("modified record", a.evidence, {**files, path: files[path] + b" "})
+        reject("missing record", a.evidence, {k: v for k, v in files.items() if k != path})
+    db["checks"].append(db["superseded"][0]["original"])
+    reject("repurposed historical record", a.evidence, {**files, a.INDEX: a.encode(db)})
     for key in kit.BINARIES:
         reject(key, a.bind_preflight, meta, {**files, "dist/" + key: b"changed"})
     for k in sorted(kit.DISTRIBUTION - {"dist/" + b for b in kit.BINARIES}):

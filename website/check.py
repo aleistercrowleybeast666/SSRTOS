@@ -108,6 +108,14 @@ def controls():
             packages[name] = binding.describe(base / name)
         item = dict(schema="ssrtos-release-1", packages=packages, release=meta, git=git,
                     identity=binding.digest(binding.CONFIG))
+        source = "tests/acceptance/validation/current.json"
+        fixture = {source: "d" * 64}
+        valid = {"evidence": {source: {"sha256": fixture[source], "bytes": 123}}}
+        binding.verify_evidence(valid, fixture)
+        deny(binding.verify_evidence, valid, {})
+        deny(binding.verify_evidence, {}, fixture)
+        deny(binding.verify_evidence, valid, {source: "e" * 64})
+        deny(binding.verify_evidence, {"evidence": {source: {"sha256": fixture[source], "bytes": 0}}}, fixture)
         manifest = base / binding.SUMMARY
         manifest.write_text(json.dumps(item), encoding="utf8")
         sums = base / binding.CHECKSUMS

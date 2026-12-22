@@ -13,6 +13,8 @@
 
 四个文件名的共同前缀为 `SSRTOS-v0.1.0-alpha.1-`。外层 `release.json` 记录发布身份，`SHA256SUMS.txt` 覆盖该清单和四包。先从可信来源核对 Git 和 SHA-256，来源不明的文件不要执行。保留旧工具版本 0.1.0 和内部目录，外层版本区分预览迭代。其他三个包的 `_release` 目录提供分包身份和文件校验。所有包均为[本地候选](LICENSE_REVIEW.md)。
 
+外层 `release.json` 的 `evidence` 按仓库相对路径列出当前判据、已替代记录、Alpha 原始数据及主要报告的文件长度和 SHA-256。按 [验收矩阵](acceptance/MATRIX.md) 的编号查记录，在验证包中核对相应文件。构建下载页时也会核对页面数据源与清单。文件相符只说明两处使用了同一版本，历史结论仍受其原始条件限制。
+
 ```powershell
 # 只取一份时，先与单独取得的摘要比对
 Get-FileHash -Algorithm SHA256 .\SSRTOS-v0.1.0-alpha.1-windows-x64.zip

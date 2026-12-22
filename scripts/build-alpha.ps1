@@ -23,6 +23,8 @@ try {
     }
     python scripts/release.py --check-sources
     Assert-SSRTOSCommand 'Source identity'
+    python scripts/check-alpha.py
+    Assert-SSRTOSCommand 'Replay recorded acceptance without board access'
     python tests/alpha/review_packet.py
     Assert-SSRTOSCommand 'Review packet generation'
     & (Join-Path $PSScriptRoot 'build-release.ps1') -OutputDirectory $stage -VSCode

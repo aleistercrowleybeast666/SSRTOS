@@ -33,7 +33,11 @@ FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "u
 FIXTURES = "tests/alpha/results/"
 DOCS = {"CHANGELOG.md", "docs/ALPHA_RELEASE.md", "docs/LICENSE_REVIEW.md", "docs/KNOWN_ISSUES.md",
         "docs/STORAGE.md", "docs/DEPENDENCIES.md", "docs/dependencies.json", "website/release.json"}
-PROOFS = ["tests/acceptance/validation/current.json", "docs/acceptance/MATRIX.md",
+INDEX = "tests/acceptance/validation/current.json"
+PROOFS = [INDEX, "docs/acceptance/MATRIX.md", "docs/acceptance/CURRENT.html", "docs/acceptance/TRACEABILITY.md",
+          "docs/acceptance/ALPHA_TIMING.md", "docs/acceptance/ALPHA_SUPPLY.md", "docs/acceptance/QUALITY.md",
+          "tests/acceptance/engineering.py", "examples/dual_storage/system.toml", "tests/alpha/NIGHT.md",
+          "docs/ALPHA_RELEASE.md", "docs/PERFORMANCE.md", "docs/KNOWN_ISSUES.md",
           FIXTURES + "impact.json", FIXTURES + "rights.json", FIXTURES + "installed34.json",
           FIXTURES + "rebuild31.json", FIXTURES + "endpoints.json", FIXTURES + "field30.json",
           *[FIXTURES + name + ".json" for name in PREFLIGHT]]
@@ -207,9 +211,26 @@ def read_subset(path):
     return result
 
 
+def evidence(files):
+    """Include the original as well as the active records, bound to their actual bytes."""
+    required = set(PROOFS)
+    require(required <= files.keys(), "missing preview evidence")
+    index = json.loads(files[INDEX])
+    require(index["schema"] == 1 and index["checks"] and index["superseded"], "missing acceptance history")
+    seen = set()
+    for row in [*index["checks"], *(r["original"] for r in index["superseded"])]:
+        path = row["record"]
+        require(row["id"] not in seen and path.startswith(("tests/", "docs/"))
+                and path in files and kit.digest(files[path]) == row["sha256"], "stale acceptance record")
+        seen.add(row["id"])
+        required.add(path)
+    required.update(k for k in files if k.startswith(FIXTURES) and k.endswith(".json"))
+    return inventory({k: files[k] for k in sorted(required)})
+
+
 def manifest(meta, git, assets, files, tools):
     return dict(schema="ssrtos-release-1", release=meta, identity=binding.digest(binding.CONFIG),
-                git=git, packages=assets, evidence=inventory({k: files[k] for k in PROOFS}),
+                git=git, packages=assets, evidence=evidence(files),
                 preflight=tools, review=dict(independent=False, blank=FORM_INDEX),
                 authorization="HOLD", public=False)
 

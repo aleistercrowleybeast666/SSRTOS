@@ -78,6 +78,16 @@ def verify_files(folder, git, meta):
     return files
 
 
+def verify_evidence(summary, inputs):
+    """Cross-check the local data shown on the site with the exact candidate inventory."""
+    entries = summary.get("evidence", {})
+    require(inputs and inputs.keys() <= entries.keys(), "release is missing website inputs")
+    for path, expected in inputs.items():
+        item = entries[path]
+        require(re.fullmatch("[a-f0-9]{64}", expected) and item["sha256"] == expected
+                and type(item["bytes"]) is int and item["bytes"] > 0, "different website evidence " + path)
+
+
 def published(event, current, git, files):
     require(current["publication"] == "approved", "not cleared for public distribution")
     r = event["release"]

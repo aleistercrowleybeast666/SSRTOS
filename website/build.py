@@ -61,6 +61,8 @@ def build(opts):
     meta, git = binding.ident(), binding.revision()
     release = links(opts, git, meta)
     data = site_data.snapshot(meta, git, opts.draft)
+    if release:
+        binding.verify_evidence(load(opts.assets / binding.SUMMARY), data["inputs"])
     target = opts.out.resolve()
     require(not target.exists(), "select a new output directory")
     target.mkdir(parents=True)
