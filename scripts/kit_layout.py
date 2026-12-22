@@ -9,6 +9,12 @@ from zipfile import ZipFile
 # Reject newly tracked artefacts by default. A new public source type should
 # be added to its own root after review, without allowing arbitrary work files.
 TOP = {"Cargo.toml", "Cargo.lock", "README.md", "CONTRIBUTING.md", ".gitignore", ".gitattributes"}
+# Only the reviewed release workflow and the static site sources go into SDK archives.
+TOP.update({".github/workflows/website.yml", "CHANGELOG.md", "README.en.md"})
+TOP.update("website/" + name for name in (
+    "README.md", "app.js", "binding.py", "build.py", "check.cjs", "check.py", "layout.py",
+    "mark.svg", "pages.py", "release.json", "requirements.en.txt", "silicon.py", "site_data.py",
+    "style.css", "theme.js"))
 RUST = {".rs", ".toml"}
 PROJECT = {".c", ".h", ".md"} | RUST
 TYPES = {
