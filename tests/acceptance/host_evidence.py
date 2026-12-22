@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import runpy
+import tomllib
 
 import baseline
 import replay
@@ -270,8 +271,73 @@ def run_group(name, folder):
         raise SystemExit("incomplete host group")
 
 
-def check_relocation(sdk, latest):
-    a = replay.read(DEFAULT / "relocation-current.json")
+DEVICE = DEFAULT / "device-host.json"
+DEVICE_COMMANDS = {
+    "cargo fmt --all -- --check": "retirement",
+    "tests/acceptance/retirement.py": "retirement",
+    "tests/acceptance/controller_case.py --negative": "retirement",
+    "tests/acceptance/dma_cache.py --negative": "retirement",
+}
+HOST_ORIGINAL = "b6171f091c00027e49be8e582abce5030d5512a2eef1d56087dd69bd7aa553a6"
+
+
+def device_pack():
+    """Keep earlier attempts immutable and replace only explicitly rerun attachments."""
+    import revision
+    base = replay.read(CURRENT)
+    delta = replay.read(DEVICE)
+    require(baseline.identity(base) == HOST_ORIGINAL == delta["base"]
+            and delta["schema"] == "ssrtos-device-host-1" and delta["sdk"] == revision.CURRENT
+            and delta["revision"] == revision.PIN
+            and delta["affected"]["git"] == revision.PIN, "different original or SDK")
+    require(len(delta["affected"]["checks"]) == 23 and delta["details"].keys() ==
+            {"check-port-sources", "dma_model"}, "incomplete device reruns")
+    require(base["host"]["artifacts"] == {k: baseline.identity(v) for k, v in base.items() if k != "host"},
+            "invalid original artifacts")
+    for name, entry in delta["details"].items():
+        base[name] = entry
+        base["host"]["artifacts"][name] = baseline.identity(entry)
+    recheck = delta["replay"]
+    require([r["command"] for r in recheck["checks"]] == ["tests/acceptance/protection_runs.py --check --negative"],
+            "missing replay of renewed traces")
+    base["host"]["sessions"].extend([delta["affected"], recheck])
+    return base, delta
+
+
+def device_checks(pack, delta):
+    import revision
+    sdk = revision.current_sdk()
+    latest = check_pack(pack, current=True)
+    for row in delta["affected"]["checks"]:
+        require(latest[row["command"]] == row, "stale supplemental check")
+    extra = check_checks([delta["additional"]], commands=DEVICE_COMMANDS)
+    require(len(delta["additional"]["checks"]) == len(extra), "duplicate supplemental commands")
+    stdout_match(extra["tests/acceptance/retirement.py"], [
+        b + " PASS GPIO generation 4, no implicit writes, 32 TIM polls, CAN checked, restart blocked"
+        for b in ("f407", "g474", "h743")])
+    require(extra["cargo fmt --all -- --check"]["stdout_sha256"] == sha256(b"").hexdigest(),
+            "unexpected formatter output")
+    require(all(r["status"] == "PASS" for r in extra.values()), "failed device checks")
+    require(delta["inputs"].keys() == {"tests/acceptance/fixtures/retirement.rs", "tests/host/all_examples.py",
+            "tests/hardware/swd.py", "tests/hardware/guard.py", "Cargo.toml", "Cargo.lock"},
+            "incomplete host input set")
+    baseline.file_map(ROOT, delta["inputs"], "additional test inputs")
+    check_relocation(sdk, latest, delta["relocation"])
+    # Rebuild every shipped template that contains stock hardware devices.
+    # No credit for external devices from this host-only exercise.
+    names = {r["example"] for r in pack["STM32"] if r["output"] == "build" and
+             tomllib.loads((ROOT / "examples" / r["example"] / "hardware.toml").read_text("utf8")).get("devices")}
+    require(len(names) == 12, "different device declarations")
+    names.add("f103")  # Additional empty-device legacy layout.
+    original = {(r["example"], r["output"]): r for r in pack["STM32"] if r["example"] in names}
+    rebuilt = {(r["example"], r["output"]): r for r in delta["templates"]}
+    require(len(names) == 13 and len(rebuilt) == len(delta["templates"]) == 21
+            and original == rebuilt, "different or incomplete template rerun")
+    return {**latest, **extra}
+
+
+def check_relocation(sdk, latest, record=None):
+    a = replay.read(DEFAULT / "relocation-current.json") if record is None else record
     require(a["schema"] == 1 and len(a["pairs"]) == 2 and
             a["negative"] == latest["tests/host/build_routes.py"], "missing relocation controls")
     for item, (mode, mcu) in zip(a["pairs"], [("Standard", "STM32G474RCT6"), ("Protected", "STM32F407VET6")]):
@@ -282,7 +348,17 @@ def check_relocation(sdk, latest):
                 and pair["hardware"] == "N/A" and pair["rows"] > 0
                 and all(replay.digest(pair[k]) for k in ("config", "flags", "elf", "toolchain")),
                 "incorrect relocation result")
-        if mode == "Protected":
+        if record is not None:
+            import revision
+            data = revision.active()
+            name = "g474rc-timer" if mode == "Standard" else "f407ve-quota"
+            row, extra = data["runs"][name], data["extra"][name]
+            require(item["key"] == name and item["code"] == "SS454" and row["project"] == item["project"]
+                    and pair["elf"] == row["elf"] and pair["inputs"] == row["source"]["inputs"]
+                    and pair["flags"] == extra["route"]["canonical"] and pair["rows"] == extra["route"]["rows"]
+                    and pair["toolchain"] == row["source"]["toolchain"] and pair["config"] == row["config"],
+                    "pair differs from fresh builds")
+        elif mode == "Protected":
             data = replay.read(DEFAULT / "reference-builds.json")
             ref = data["runs"]["f407ve-quota"]
             require(pair["config"] == ref["config"] and pair["elf"] == ref["elf"] and
@@ -291,8 +367,13 @@ def check_relocation(sdk, latest):
 
 
 def current_report(opts):
-    pack = (collect(opts.collect, opts.examples, opts.starter_log, current=True) if opts.collect
-            else replay.read(CURRENT))
+    if not opts.collect:
+        pack, delta = device_pack()
+        latest = device_checks(pack, delta)
+        pack["host"]["sessions"].append(delta["additional"])
+        return pack, latest
+    require(not CURRENT.exists(), "will not replace the host baseline")
+    pack = collect(opts.collect, opts.examples, opts.starter_log, current=True)
     latest = check_pack(pack, current=True)
     sdk = replay.read(DEFAULT / "reference-builds.json")["sdk"]
     baseline.file_map(ROOT, sdk, "sdk")

@@ -130,12 +130,13 @@ def main():
     os.environ.pop("SSRTOS_CLI", None)
     revision = release.check_installed(ROOT)["git"] if (ROOT / "manifest.json").is_file() else None
     if not args.sources_only:
-        builds = delta.replay.read(delta.BUILDS)
+        from revision import board_inputs
         # Archive replay also prints historical device operations. Keep them out of
         # the preparation log so they cannot be mistaken for activity on a board.
         print("Checking existing board records offline", flush=True)
         with redirect_stdout(StringIO()):
-            delta.check(builds, delta.replay.read(delta.CURRENT))
+            builds, live, blocks = board_inputs()
+            delta.check(builds, live, blocks=blocks)
     output.mkdir(parents=True, exist_ok=False)
     output = output.resolve(strict=True)
     projects = {key: create(output, key) for key in keys}

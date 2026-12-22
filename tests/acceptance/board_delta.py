@@ -372,13 +372,21 @@ def render(builds, current):
         "# 三板制品与实测对应表",
         "",
         "[当前验收](MATRIX.md) · [资源与测量](MEASUREMENTS.md) · [保护与恢复](PROTECTED_RUNS.md) · "
-        "[完整输入与制品摘要](../../tests/acceptance/validation/reference-builds.json)",
+        "[原始输入](../../tests/acceptance/validation/reference-builds.json) · [当前制品差异](../../tests/acceptance/validation/device-builds.json)",
         "",
         f"本轮核查 {len(builds['runs'])} 个不同构建配置。SDK 输入基线 `{builds['revision'][:12]}`，"
         f"原 104 项台架清单 `{prior['revision'][:12]}`。"
         f"两版中 {len(matched)} 项的工程输入、工具、归一化命令、配置、资源、内核摘要及 ELF 一致。"
         f"原工况中 {counts['PASS']-reused} 项采用本轮上板记录，{reused} 项按相同制品复用，"
         f"FAIL {counts['FAIL']} 项，UNKNOWN {counts['UNKNOWN']} 项。",
+        "",
+        "控制器修复后，对原制品表和另两份 H743 缓存配置共 139 项进行重建。"
+        "125 项的 ELF、BIN、HEX、资源和规范化命令未变。12 项含独占内部定时器，"
+        "另有两项 F407 分步通信的 BIN 仅改变了 `driver.rs` 源位置行号 253→249。"
+        "14 项均[重新烧录并核对](../../tests/acceptance/validation/device-reruns.json)。"
+        "三份新增[故障恢复镜像](DEVICE_RECOVERY.md)另列，未计入原表。"
+        "以 `python tests/acceptance/revision.py --check --negative` 核对基线、SDK 差异、制品变化及重测。"
+        "[观测异常和恢复到 Standard 的记录](../../tests/acceptance/validation/device-observations.json)单独留存。",
         "",
         "每个单元的前两列为编程 Flash 和加载或预留 RAM 字节，括号为相对原构建的增量。"
         "受测对象是表中列出的具体镜像。同一份应用换系统配置、编译器、时钟或内存布局均需重新分析。"
@@ -412,8 +420,8 @@ def render(builds, current):
              "只有项目根、SDK 根允许规范化，文件、工具、参数、顺序、镜像、计费配置和工具运行库都需保留。",
              "",
              "F407 与 G474 的 PLL 定时器初始镜像因 `arch/arm/driver.rs` 的源位置行号 110→112 各变化一个字节，"
-             "实板依据换成[重烧记录](../../tests/acceptance/validation/clock-current.json)。"
-             "[较早的 M4 记录](../../tests/acceptance/validation/clock-m4.json)原样保留。"
+             "当时换成[重烧记录](../../tests/acceptance/validation/clock-current.json)。"
+             "[较早的 M4 记录](../../tests/acceptance/validation/clock-m4.json)原样保留。两者均由本轮控制器改动后的再次实测接替。"
              "物理观察限于各自的采样时段，计数回退、无效读数、外部链路、断电持久性和测量上界另行评价。"]
     return "\n".join(rows) + "\n"
 
@@ -427,14 +435,16 @@ def main():
     parser.add_argument("--negative", action="store_true")
     parser.add_argument("--project", nargs=2, metavar=("KEY", "FOLDER"))
     args = parser.parse_args()
+    blocks = None
     if args.collect:
         if not args.revision or not re.fullmatch("[a-f0-9]{40}", args.revision):
             parser.error("provide the full SDK revision")
         require(not BUILDS.exists() and not CURRENT.exists(), "will not replace archived evidence")
         builds, live = collect(args.collect.resolve(strict=True), args.revision)
     else:
-        builds, live = map(replay.read, (BUILDS, CURRENT))
-    result = check(builds, live)
+        import revision
+        builds, live, blocks = revision.board_inputs()
+    result = check(builds, live, blocks=blocks)
     text = render(builds, result)
     if args.negative:
         negative(builds, live)

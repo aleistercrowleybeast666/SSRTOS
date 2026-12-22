@@ -1,8 +1,10 @@
 # 三板制品与实测对应表
 
-[当前验收](MATRIX.md) · [资源与测量](MEASUREMENTS.md) · [保护与恢复](PROTECTED_RUNS.md) · [完整输入与制品摘要](../../tests/acceptance/validation/reference-builds.json)
+[当前验收](MATRIX.md) · [资源与测量](MEASUREMENTS.md) · [保护与恢复](PROTECTED_RUNS.md) · [原始输入](../../tests/acceptance/validation/reference-builds.json) · [当前制品差异](../../tests/acceptance/validation/device-builds.json)
 
-本轮核查 137 个不同构建配置。SDK 输入基线 `7ead4a02410e`，原 104 项台架清单 `ab6e3897ab98`。两版中 4 项的工程输入、工具、归一化命令、配置、资源、内核摘要及 ELF 一致。原工况中 102 项采用本轮上板记录，2 项按相同制品复用，FAIL 0 项，UNKNOWN 0 项。
+本轮核查 137 个不同构建配置。SDK 输入基线 `1a7123b11afa`，原 104 项台架清单 `ab6e3897ab98`。两版中 4 项的工程输入、工具、归一化命令、配置、资源、内核摘要及 ELF 一致。原工况中 102 项采用本轮上板记录，2 项按相同制品复用，FAIL 0 项，UNKNOWN 0 项。
+
+控制器修复后，对原制品表和另两份 H743 缓存配置共 139 项进行重建。125 项的 ELF、BIN、HEX、资源和规范化命令未变。12 项含独占内部定时器，另有两项 F407 分步通信的 BIN 仅改变了 `driver.rs` 源位置行号 253→249。14 项均[重新烧录并核对](../../tests/acceptance/validation/device-reruns.json)。三份新增[故障恢复镜像](DEVICE_RECOVERY.md)另列，未计入原表。以 `python tests/acceptance/revision.py --check --negative` 核对基线、SDK 差异、制品变化及重测。[观测异常和恢复到 Standard 的记录](../../tests/acceptance/validation/device-observations.json)单独留存。
 
 每个单元的前两列为编程 Flash 和加载或预留 RAM 字节，括号为相对原构建的增量。受测对象是表中列出的具体镜像。同一份应用换系统配置、编译器、时钟或内存布局均需重新分析。首列名称包含板卡代号和实际台架用例。链接指向采样文件，完整 SHA-256、工具与命令归一化摘要在上方清单中。
 
@@ -18,12 +20,12 @@
 | f407ve-adc | Standard | 13709 (+0) | 25424 (+0) | `eeaf07fc9206` | [PASS adc-f407](../../tests/acceptance/validation/adc-f407.json) |
 | g474rc-adc | Standard | 13925 (+0) | 25424 (+0) | `664fb2bba2d3` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | h743zi-adc | Standard | 14349 (+0) | 25424 (+0) | `865efb474002` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
-| f407ve-adc_trace | Protected | 86802 (+48) | 67120 (+0) | `31d44ab09c65` | [PASS adc-f407](../../tests/acceptance/validation/adc-f407.json) |
-| g474rc-adc_trace | Protected | 87318 (+56) | 67120 (+0) | `7dc4668fea11` | [PASS guard-io](../../tests/acceptance/validation/guard-io.json) |
-| h743zi-adc_trace | Protected | 89750 (+64) | 67120 (+0) | `0d1ea378cf58` | [PASS guard-io](../../tests/acceptance/validation/guard-io.json) |
-| f407ve-adc_window | Protected | 84838 (+48) | 50640 (+0) | `1313c35646fa` | [PASS adc-f407](../../tests/acceptance/validation/adc-f407.json) |
-| g474rc-adc_window | Protected | 85362 (+56) | 50640 (+0) | `ace25ea47892` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
-| h743zi-adc_window | Protected | 87770 (+64) | 50640 (+0) | `4d3be0ec844d` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
+| f407ve-adc_trace | Protected | 88282 (+1528) | 67120 (+0) | `90061c25bed3` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
+| g474rc-adc_trace | Protected | 88806 (+1544) | 67120 (+0) | `06c53e93ba96` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
+| h743zi-adc_trace | Protected | 91326 (+1640) | 67120 (+0) | `0c321d27aa23` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
+| f407ve-adc_window | Protected | 86326 (+1536) | 50640 (+0) | `852ad94d5564` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
+| g474rc-adc_window | Protected | 86842 (+1536) | 50640 (+0) | `db5875d669e1` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
+| h743zi-adc_window | Protected | 89338 (+1632) | 50640 (+0) | `88f93f3cb2ab` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
 | f407ve-blocks | Standard | 22369 (+0) | 25472 (+0) | `64e56b902a54` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | g474rc-blocks | Standard | 22449 (+0) | 25472 (+0) | `335e740fc08e` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | h743zi-blocks | Standard | 22889 (+0) | 25472 (+0) | `8495140db6a5` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
@@ -59,7 +61,7 @@
 | f407ve-frames | Standard | 13780 (+0) | 8760 (+0) | `c04063bb5839` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | g474rc-frames | Standard | 13860 (+0) | 8760 (+0) | `69eef5932222` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | h743zi-frames | Standard | 14088 (+0) | 8760 (+0) | `e9fd43bc364d` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
-| f407ve-io_trace | Protected | 105806 (+64) | 67352 (+0) | `d01a11fcf14f` | [PASS guard-io](../../tests/acceptance/validation/guard-io.json) |
+| f407ve-io_trace | Protected | 105806 (+64) | 67352 (+0) | `e9c5328f06bf` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
 | g474rc-io_trace | Protected | 94266 (+56) | 67184 (+0) | `f3ed3c937c14` | [PASS guard-io](../../tests/acceptance/validation/guard-io.json) |
 | h743zi-io_trace | Protected | 100614 (+80) | 67192 (+0) | `55822babb710` | [PASS guard-io](../../tests/acceptance/validation/guard-io.json) |
 | f407ve-jobs | Standard | 15297 (+0) | 28496 (+0) | `6df33c17901b` | [PASS cycles](../../tests/acceptance/validation/cycles.json) |
@@ -104,15 +106,15 @@
 | f407ve-services | Standard | 32993 (+0) | 43488 (+0) | `240f7f02fd26` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | g474rc-services | Standard | 33073 (+0) | 43488 (+0) | `a65f0eaed014` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | h743zi-services | Standard | 33689 (+0) | 43488 (+0) | `8def6d0775ca` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
-| f407ve-stepped | Protected | 103818 (+64) | 50872 (+0) | `f5c4c36f7c8c` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
+| f407ve-stepped | Protected | 103818 (+64) | 50872 (+0) | `59fcff18658e` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
 | g474rc-stepped | Protected | 92286 (+56) | 50704 (+0) | `920ab1dd652e` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | h743zi-stepped | Protected | 98594 (+80) | 50712 (+0) | `e833deeaba57` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | f407ve-telemetry | Standard | 63317 (+0) | 49952 (+0) | `2dd4f585ce54` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | g474rc-telemetry | Standard | 63397 (+0) | 49952 (+0) | `c5cc15d4444a` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | h743zi-telemetry | Standard | 64013 (+0) | 49952 (+0) | `267cd186a63b` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
-| f407ve-timer | Standard | 18701 (+0) | 33736 (+0) | `6e0f4aba3400` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
-| g474rc-timer | Standard | 18789 (+0) | 33736 (+0) | `d3df198f5ea6` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
-| h743zi-timer | Standard | 19101 (+0) | 33736 (+0) | `3580a18047fe` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
+| f407ve-timer | Standard | 19141 (+440) | 33736 (+0) | `f879e38b45cb` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
+| g474rc-timer | Standard | 19237 (+448) | 33736 (+0) | `edc9db537418` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
+| h743zi-timer | Standard | 19605 (+504) | 33736 (+0) | `d4e22d06668c` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
 | f407ve-timing | Protected | 67530 (+24) | 100288 (+0) | `c6259245121e` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | g474rc-timing | Protected | 67610 (+24) | 67520 (+0) | `44c0897d1aed` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
 | h743zi-timing | Protected | 69106 (+32) | 100288 (+0) | `4634366200f1` | [PASS board-changes](../../tests/acceptance/validation/board-changes.json) |
@@ -152,12 +154,12 @@
 | f407ve-ram_fatfs | Standard | 23456 | 87920 | `b391a1e72003` | [PASS media](../../tests/acceptance/validation/media.json) |
 | f407ve-ram_littlefs | Standard | 30080 | 88256 | `b1482d53497b` | [PASS media](../../tests/acceptance/validation/media.json) |
 | h743zi-storage_demo | Standard | 9684 | 8704 | `a010eaa21d99` | [PASS storage_demo](../../tests/acceptance/validation/storage_demo.json) |
-| f407ve-timer-pll | Standard | 19205 | 33736 | `7871d271f0a8` | [PASS clock-current](../../tests/acceptance/validation/clock-current.json) |
-| g474rc-timer-pll | Standard | 19357 | 33736 | `739fdcaf8173` | [PASS clock-current](../../tests/acceptance/validation/clock-current.json) |
-| h743zi-timer-pll | Standard | 19781 | 33736 | `9184e813a02a` | [PASS clock-m7](../../tests/acceptance/validation/clock-m7.json) |
+| f407ve-timer-pll | Standard | 19645 | 33736 | `9c8912d0b01d` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
+| g474rc-timer-pll | Standard | 19805 | 33736 | `72744b607726` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
+| h743zi-timer-pll | Standard | 20285 | 33736 | `ebb06bb73e91` | [PASS device-reruns](../../tests/acceptance/validation/device-reruns.json) |
 
 ## 复核和适用条件
 
 `python tests/acceptance/board_delta.py --check --negative` 只运行离线核对。另可用 `--project 工况名 工程目录` 在本地验证选定工程再比较。工程中的 .ss/build 必须来自当前 SDK。只有项目根、SDK 根允许规范化，文件、工具、参数、顺序、镜像、计费配置和工具运行库都需保留。
 
-F407 与 G474 的 PLL 定时器初始镜像因 `arch/arm/driver.rs` 的源位置行号 110→112 各变化一个字节，实板依据换成[重烧记录](../../tests/acceptance/validation/clock-current.json)。[较早的 M4 记录](../../tests/acceptance/validation/clock-m4.json)原样保留。物理观察限于各自的采样时段，计数回退、无效读数、外部链路、断电持久性和测量上界另行评价。
+F407 与 G474 的 PLL 定时器初始镜像因 `arch/arm/driver.rs` 的源位置行号 110→112 各变化一个字节，当时换成[重烧记录](../../tests/acceptance/validation/clock-current.json)。[较早的 M4 记录](../../tests/acceptance/validation/clock-m4.json)原样保留。两者均由本轮控制器改动后的再次实测接替。物理观察限于各自的采样时段，计数回退、无效读数、外部链路、断电持久性和测量上界另行评价。

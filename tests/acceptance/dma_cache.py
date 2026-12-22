@@ -124,11 +124,14 @@ def check(data):
 def compare_project(data, project):
     project = project.resolve(strict=True)
     row, extra, tools, sdk = board_delta.inspect(project, verify=True)
-    ref = replay.read(board_delta.BUILDS)
+    import revision
+    ref = revision.active()
     require(sdk == ref["sdk"] and tools == ref["tools"][row["source"]["toolchain"]],
             "different tools or SDK")
-    old = data["extra"]
-    board_delta.relocate.compare("B49", data["row"], row, old["route"], extra["route"])
+    old = ref["extra"][revision.CACHE]
+    current = ref["runs"][revision.CACHE]
+    require(data["row"]["elf"] == current["elf"], "changed cache fixture")
+    board_delta.relocate.compare("B49", current, row, old["route"], extra["route"])
     require({**old, "route": extra["route"]} == extra, "different build")
     out = project / ".ss/build"
     ranges = swd.flash_ranges((out / "firmware.elf").read_bytes(), MCU, 131072)

@@ -13,7 +13,7 @@ LABEL = dict(zip(BOARDS, ("F407", "G474", "H743")))
 INCIDENTS = {"g474rc-records": [158], "g474rc-adc_trace": [431, 875], "h743zi-io_trace": []}
 
 
-def inputs():
+def original():
     data = {}
     for name in ("guard-core", "guard-io", "adc-f407", "clock-m4", "clock-m7"):
         block = replay.read(PUBLIC / (name + ".json"))
@@ -22,6 +22,23 @@ def inputs():
                 require(key not in data, "duplicate sample")
                 data[key] = row
     return data, replay.read(PUBLIC / "guard-incidents.json")
+
+
+def inputs():
+    import revision
+    archived, report = original()
+    builds = revision.active()
+    live = replay.read(revision.RETEST)
+    selected = {k: live[k] for k in live.keys() & archived.keys()}
+    require(selected.keys() == {b + "-adc_trace" for b in BOARDS} | {"f407ve-io_trace"},
+            "incomplete updated workload set")
+    for key, sample in selected.items():
+        revision.verify_live(key, builds, sample)
+    data = {**archived, **selected}
+    for k, row in data.items():
+        key = k.removesuffix("-hsi")
+        revision.bd.same_receipt(key, builds["runs"][key], builds["extra"][key], row)
+    return data, report
 
 
 def check_incidents(rows, report):
@@ -44,7 +61,8 @@ def check_incidents(rows, report):
 def check(rows, report):
     require(set(rows) == {b + "-" + c for b in BOARDS for c in NAMES + CLOCKS},
             "six guard plans plus two budget clocks required per board")
-    check_incidents(rows, report)
+    # The G474 ADC rejection belongs to the prior ELF. Preserve its binding.
+    check_incidents(original()[0], report)
     count = 0
     for key, row in rows.items():
         b, c = key.split("-", 1)
@@ -91,7 +109,7 @@ def reject_changes(rows, report):
     changed = copy.deepcopy(report)
     changed["incidents"][0]["operation_status"] = "PASS"
     try:
-        check_incidents(rows, changed)
+        check_incidents(original()[0], changed)
     except ValueError:
         return
     raise ValueError("discarding a sample rejection was accepted")
@@ -191,6 +209,9 @@ def render(data, report):
         "",
         "## 未纳入计算的观察",
         "",
+        "本表重新采用[三板 ADC 和 F407 分步通信实测](../../tests/acceptance/validation/device-reruns.json)，"
+        "其他 20 项按制品一致复用。下列早期异常始终绑定原镜像。另见[本次 F407 未提交与在线错误读数](../../tests/acceptance/validation/device-observations.json)，"
+        "两次都来自无追踪的 adc_window，未计入本表。", "",
         "G474 records 1 次、adc_trace 2 次暂停观察发生在提交标记为零时。"
         "这是快照不完整的证据，不能据此判定被测应用出错。H743 io_trace 第二次暂停超时，"
         "OpenOCD 同时记录 Cortex-M7 erratum 3092511 处理。具体原因未知，与历史长测计数回退分开处理。"
@@ -227,4 +248,4 @@ if __name__ == "__main__":
         REPORT.write_text(text, encoding="utf8", newline="\n")
     if args.check:
         require(REPORT.read_text("utf8") == text, "stale Protected report")
-    print("PASS 24 guarded observations, 7680 intervals and 4 rejected operations")
+    print("PASS 24 guarded observations, 7680 intervals and 4 historical rejected operations")

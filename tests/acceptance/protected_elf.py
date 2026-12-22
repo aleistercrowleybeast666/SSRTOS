@@ -412,7 +412,7 @@ def check(data, result, matches, current=False):
     names = {key for key, row in data["runs"].items() if row["mode"] == "Protected"}
     require(result["schema"] == "ssrtos-arm-objects-v1" and result["inputs"] == fingerprints(SOURCES)
             and result["firmware"] == identity(data) and result["revision"] == data["revision"]
-            and result["runs"].keys() == names and len(names) == (51 if current else 45), "different protected inputs")
+            and result["runs"].keys() == names and len(names) == (55 if current else 45), "different protected inputs")
     calls = system_calls()
     cases = ("quota", "lifecycle", "quota-pll") if current else ("quota", "lifecycle")
     require(result["controls"] == {board + "-" + case: 35 if current else 31 for board in IRQ for case in cases},
@@ -447,20 +447,22 @@ def main():
     mode.add_argument("--relocated", type=Path, help="re-verify relocated build directories before the ELF checks")
     mode.add_argument("--build", type=Path, help="compile into fresh subdirectories and verify before analysis")
     parser.add_argument("--current", action="store_true", help="use the current three-board set")
+    parser.add_argument("--controllers", type=Path, help="separate BOARD-ctl directories for the three controller tests")
     parser.add_argument("--case", action="append", default=[])
     parser.add_argument("--save", type=Path, help="new record for a full original set only")
     args = parser.parse_args()
     if not __debug__ or (args.save and (not args.original or args.save.exists() or args.case)) or (args.check and args.case):
         parser.error("enable assertions and choose appropriate inputs")
+    if args.controllers and not (args.current and args.original):
+        parser.error("--controllers requires --current --original")
     saved = SAVED
     if args.current:
         import board_delta
         if args.build or args.relocated:
             parser.error("use --original with the current reconciled projects, or --check")
-        data = replay.read(board_delta.BUILDS)
-        blocks = board_delta.label_rows()
-        matches = board_delta.check(data, replay.read(board_delta.CURRENT), blocks=blocks)
-        saved = board_delta.PUBLIC / "objects-current.json"
+        import revision
+        data, matches = revision.full_set()
+        saved = board_delta.PUBLIC / "objects-device.json"
     else:
         data = replay.read(baseline.DEFAULT)
         matches = baseline.check(data, baseline.reference())
@@ -482,7 +484,9 @@ def main():
     calls = system_calls()
     for key in names:
         live = data["runs"][key] if args.original else mapped["runs"][key]["build"]
-        project = board_delta.directory(folder, key, blocks.get(key, ("", None))[0]) if args.current else None
+        project = folder / key if args.current else None
+        if args.controllers and key.endswith("-controller"):
+            project = args.controllers.resolve(strict=True) / (key.split("-")[0] + "-ctl")
         inspect_controls = key.split("-", 1)[1] in ("quota", "lifecycle", "quota-pll")
         inspected, n = analyze(folder, key, data, live, calls, inspect_controls, project=project)
         result["runs"][key] = inspected

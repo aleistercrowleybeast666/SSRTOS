@@ -13,7 +13,9 @@ import protection_runs as pr
 from physical import PUBLIC, clock_bench, digest, prepare, require
 import trace_certificates as tc
 
-RESULTS = PUBLIC / "accounts-current.json"
+ARCHIVE = PUBLIC / "accounts-current.json"
+RESULTS = PUBLIC / "accounts-device.json"
+PREVIOUS = "064a9c87a7c7508ba3925fa862e7da8ec6d7705c9ffa3347e03b084c1a3c8d66"
 SOURCES = (*tc.SOURCES, "tests/acceptance/accounts.py", "tests/acceptance/protection_runs.py",
            "tests/acceptance/physical.py", "tests/hardware/clock_bench.py")
 CASES = (*pr.CLOCKS, "lock_trace", "io_trace", "adc_trace")
@@ -87,7 +89,7 @@ def certificate(key, row, folder):
                 projection=tc.identity(streams), proof_source=sha256(body.encode()).hexdigest())
 
 
-def execute(folder, recorded=None):
+def execute(folder, recorded=None, *, reuse=False):
     rows, incidents = pr.inputs()
     require(pr.check(rows, incidents) == 7680, "unexpected trace coverage")
     if folder:
@@ -99,11 +101,28 @@ def execute(folder, recorded=None):
     require("version 4.19.0," in version and controls == 15, "checker identity")
     result = dict(schema="ssrtos-accounts-v1", lean=version, sources=tc.describe(SOURCES), axioms=list(tc.AXIOMS),
                   hardware_bound="UNKNOWN", machine_proof="UNKNOWN", negative_controls=controls, runs={})
+    # Reuse a theorem only if its exact statement, generated proof, observations,
+    # clock, ELF, checker library, accepted axioms and Lean version still match.
+    original = json.loads(ARCHIVE.read_bytes())
+    require(tc.identity(original) == PREVIOUS and all(result[k] == original[k]
+            for k in ("lean", "axioms", "negative_controls", "hardware_bound", "machine_proof")),
+            "different proof baseline")
+    for name, sha in original["sources"].items():
+        if name not in ("tests/acceptance/accounts.py", "tests/acceptance/protection_runs.py"):
+            require(result["sources"][name] == sha, "different proof dependency " + name)
+    same = []
     for key in (b + "-" + t for b in pr.BOARDS for t in CASES):
-        meta = certificate(key, rows[key], folder)
-        if folder:
+        meta = certificate(key, rows[key], None)
+        identical = meta == original["runs"][key]
+        if identical:
+            same.append(key)
+        if folder and not (reuse and identical):
+            require(certificate(key, rows[key], folder) == meta, "changed theorem generation")
             print("PASS", key, meta["terms"], "projections", flush=True)
         result["runs"][key] = meta
+    result.update(baseline=PREVIOUS, unchanged=sorted(same))
+    require(original["runs"].keys() - set(same) == {b + "-adc_trace" for b in pr.BOARDS}
+            | {"f407ve-io_trace"}, "unexpected proof delta")
     if recorded is not None:
         require(result == recorded, "archive inputs or proof record changed")
     return result
@@ -115,7 +134,10 @@ def main():
     mode.add_argument("--check", action="store_true", help="compare proof inputs only, no Lean execution")
     mode.add_argument("--prove", action="store_true", help="run Lean and compare with the archive")
     mode.add_argument("--save", type=Path, help="run Lean and write to a new file")
+    parser.add_argument("--reuse", action="store_true", help="run Lean only for changed observations")
     args = parser.parse_args()
+    if args.reuse and args.check:
+        parser.error("--check is offline and cannot run Lean")
     if not __debug__ or (args.save and args.save.exists()):
         parser.error("enable assertions and use new outputs")
     record = None if args.save else json.loads(RESULTS.read_bytes())
@@ -123,13 +145,15 @@ def main():
         result = execute(None, record)
     else:
         with tempfile.TemporaryDirectory(prefix="ss-accounts-") as tmp:
-            result = execute(Path(tmp).resolve(), record)
+            result = execute(Path(tmp).resolve(), record, reuse=args.reuse)
     if args.save:
         with args.save.open("x", encoding="utf8", newline="\n") as file:
             json.dump(result, file, sort_keys=True, indent=2)
             file.write("\n")
     metrics = {key: sum(item[key] for item in result["runs"].values()) for key in ("rows", "terms", "thread_periods")}
-    print("PASS input reconstruction" if args.check else "PASS Lean finite observations", metrics)
+    print("PASS input reconstruction" if args.check else "PASS Lean finite observations", metrics,
+          "unchanged", len(result["unchanged"]), "executed", 0 if args.check else
+          len(result["runs"]) - (len(result["unchanged"]) if args.reuse else 0))
 
 
 if __name__ == "__main__":

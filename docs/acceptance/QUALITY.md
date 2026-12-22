@@ -1,6 +1,6 @@
 # 工程覆盖与源码复核
 
-[工程验收](MATRIX.md) · [C 覆盖原始统计](../../tests/acceptance/validation/coverage-current.json) · [内核条件方向](../../tests/acceptance/validation/coverage_kernel.json) · [函数及审查摘要](../../tests/acceptance/validation/review-current.json)
+[工程验收](MATRIX.md) · [C 覆盖原始统计](../../tests/acceptance/validation/coverage-current.json) · [内核条件方向](../../tests/acceptance/validation/coverage_kernel.json) · [函数及审查摘要](../../tests/acceptance/validation/review-device.json)
 
 ## 主机 C 程序
 
@@ -42,22 +42,22 @@ LLVM 23.1.8，O0，分开构建。只对目标文件插桩，主机替身及同�
 | 层 | 文件 | 函数 | 超过 15 | 最高值与例子 | 审查点 |
 | --- | ---: | ---: | ---: | --- | ---: |
 | app | 3 | 40 | 0 | 15 [send](../../app/src/ports.rs#L195) | 0 |
-| arch/arm | 30 | 204 | 12 | 69 [service_call](../../arch/arm/services.rs#L254) | 75 |
+| arch/arm | 30 | 206 | 12 | 69 [service_call](../../arch/arm/services.rs#L254) | 75 |
 | arch/common | 2 | 17 | 2 | 24 [call](../../arch/common/runtime.rs#L104) | 20 |
 | arch/riscv | 3 | 2 | 0 | 2 [idle](../../arch/riscv/frame.rs#L44) | 9 |
 | arch/xtensa | 4 | 2 | 0 | 2 [idle](../../arch/xtensa/frame.rs#L62) | 7 |
 | comm | 7 | 107 | 0 | 12 [new](../../comm/src/events.rs#L25) | 0 |
 | community/storage | 3 | 9 | 1 | 23 [Media_Resolve](../../community/storage/media_internal.h#L7) | 0 |
 | core | 2 | 10 | 0 | 12 [try_from](../../core/src/usb.rs#L25) | 0 |
-| driver | 6 | 59 | 0 | 15 [read](../../driver/src/sector.rs#L99) | 0 |
+| driver | 6 | 60 | 0 | 15 [read](../../driver/src/sector.rs#L99) | 0 |
 | dynamic | 1 | 17 | 0 | 12 [reserve](../../dynamic/src/lib.rs#L134) | 0 |
 | kernel | 7 | 92 | 0 | 14 [apply](../../kernel/src/time.rs#L357) | 0 |
 | multicore | 3 | 46 | 0 | 14 [new](../../multicore/src/local.rs#L22) | 0 |
 | platform/esp32 | 6 | 21 | 0 | 4 [print](../../platform/esp32/diagnostic.rs#L4) | 20 |
-| platform/stm32 | 20 | 164 | 14 | 77 [transfer](../../platform/stm32/src/f407.rs#L284) | 0 |
+| platform/stm32 | 20 | 171 | 14 | 77 [transfer](../../platform/stm32/src/f407.rs#L284) | 0 |
 | sdk | 7 | 157 | 1 | 66 [Shell_Execute](../../sdk/c/src/ss_shell.c#L438) | 120 |
 | service | 10 | 76 | 0 | 13 [receive](../../service/extensions/src/udp.rs#L83) | 0 |
-| tools/cli | 40 | 281 | 59 | 110 [compile](../../tools/cli/src/build.rs#L393) | 0 |
+| tools/cli | 40 | 282 | 59 | 110 [compile](../../tools/cli/src/build.rs#L404) | 0 |
 | tools/config | 20 | 128 | 20 | 316 [validate](../../tools/config/src/validate.rs#L131) | 0 |
 | tools/verify | 10 | 46 | 15 | 216 [inspect](../../tools/verify/src/lib.rs#L56) | 0 |
 

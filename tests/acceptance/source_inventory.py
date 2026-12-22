@@ -66,7 +66,8 @@ def examine(paths):
 
 def scan(sdk=None):
     review.self_test()
-    source = dict(sdk) if sdk is not None else replay.read(BASE / "reference-builds.json")["sdk"]
+    import revision
+    source = dict(sdk) if sdk is not None else revision.current_sdk()
     for item in (ROOT / "community/storage").glob("*.c"):
         source[item.relative_to(ROOT).as_posix()] = sha(item.read_bytes())
     header = "community/storage/media_internal.h"
@@ -112,7 +113,7 @@ def quality(summary):
         "",
         "[工程验收](MATRIX.md) · [C 覆盖原始统计](../../tests/acceptance/validation/coverage-current.json) · "
         "[内核条件方向](../../tests/acceptance/validation/coverage_kernel.json) · "
-        "[函数及审查摘要](../../tests/acceptance/validation/review-current.json)",
+        "[函数及审查摘要](../../tests/acceptance/validation/review-device.json)",
         "",
         "## 主机 C 程序",
         "",
@@ -222,7 +223,7 @@ def main():
         with opts.save.open("xb") as f:
             f.write(files[SUMMARY])
     elif not opts.write:
-        require((BASE / "review-current.json").read_bytes() == files[SUMMARY], "different source inventory")
+        require((BASE / "review-device.json").read_bytes() == files[SUMMARY], "different source inventory")
     for name, record in summary["layers"].items():
         print(name, record["functions"], "functions,", record["above"], "over 15,", record["sites"],
               "manual review sites, peak", record["maximum"], (record["example"] or ["N/A"])[-1])

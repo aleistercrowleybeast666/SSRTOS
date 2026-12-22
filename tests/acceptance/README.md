@@ -18,12 +18,16 @@ python tests/acceptance/scope.py --assess Standard --include A08 A22a D01
 python tests/acceptance/scope.py --assess Protected --include A24 A53 B11 D12
 python tests/acceptance/scope.py --assess Protected --include B49
 python tests/acceptance/dma_cache.py --negative
+python tests/acceptance/controller_case.py --negative
+python tests/acceptance/retirement.py
+python tests/acceptance/scope.py --assess Protected --include A20 A26 A27 B49
+python tests/acceptance/scope.py --assess Standard --include A22c A28 A30
 python tests/acceptance/scope.py --assess Protected --include C12
 ```
 
 结果为 JSON。`--assess` 单独使用时仅检查所选能力和共同参考范围。`evidence_issues` 指出未通过的记录编号。缺文件、输入失配、漏登记会阻止相应条目通过。`--check` 另行核对完整归档与表格，包括研究附录，二者可以联合使用。跨板示例 A52 的本轮镜像限 Protected，F103C8 的 A47 及指令缓存 C08 和短测 C13 样本限 Standard。
 
-[H743 开启 D-cache 的 Protected DMA 故障恢复](../../docs/acceptance/DEVICE_RECOVERY.md)包含离线回放与可选实板复验。B49 不覆盖接收或其他通道。
+[H743 开启 D-cache 的 Protected DMA 故障恢复](../../docs/acceptance/DEVICE_RECOVERY.md)包含离线回放与可选实板复验。B49 不覆盖接收或其他通道。B13e、B13g 限于独占的内部比较器与静默回环。B13f 复核同步 GPIO 权限以及停止和换代时不隐式写引脚。`retirement.py` 需要 Rust 工具链，离线编译主机替身。声明实物对端的示例 A22c、A28、A30 预期为 UNKNOWN，不能当作普通参考范围的先决条件。电平、波形、精度和外部负载安全由整机项目负责。
 
 退出码 0 表示所选参考证据 PASS，1 表示未通过或资料核对出错，2 表示参数无效。带 `--assess` 不重写表格。参考功能由[矩阵](../../docs/acceptance/MATRIX.md)列出，附加项只可增加要求。按设备追加对应的所有权与恢复条件，例如 Protected 的 A24 追加 B10、B11 和 B13a。B13h 对当前后端不适用，启用 SDIO、SDMMC1 或 QUADSPI 会被配置检查拒绝。原始 F44 和研究扩展不作为声明参数。
 
@@ -79,9 +83,10 @@ python tests/acceptance/demos_live.py --case scratch
 
 ## 当前制品和应用核对
 
-[三板明细](../../docs/acceptance/BOARD_CHANGES.md)记录 137 个配置。下列命令仅核对已归档数据及关联输入。使用当前工程的 Python 3.11 或更高版本，从源树根目录运行。历史数据的核对方法见后文。
+[三板明细](../../docs/acceptance/BOARD_CHANGES.md)记录 137 个配置。另有 H743 两份缓存配置和三份片内控制器恢复配置。`revision.py` 以[受测 SDK 变更](validation/device-revision.json)和[差异记录](validation/device-builds.json)还原全部 139 个原工况的精确输入，对[14 个变更镜像](validation/device-reruns.json)要求新记录。下列命令仅核对已归档数据及关联输入。使用当前工程的 Python 3.11 或更高版本，从源树根目录运行。历史数据的核对方法见后文。
 
 ```powershell
+python tests/acceptance/revision.py --check --negative
 python tests/acceptance/board_delta.py --check --negative
 python tests/acceptance/protection_runs.py --check --negative
 python tests/acceptance/demos_live.py --case media
@@ -91,12 +96,14 @@ python tests/acceptance/protected_elf.py --current --check
 python tests/acceptance/source_inventory.py
 ```
 
-有保留原工程的台架可加做以下两步。第一步调用真实制品核对，检查指定工程的构建与记录是否相同。第二步使用原始 51 个 Protected 目录和匹配的 GNU Arm 工具重读 ELF、BIN 与命令，逐条检查选定汇编路径、向量、特权指令位置和应用链接，复验 315 个反例。两步均不操作探针，均不能证明全指令语义或执行时间。只带记录的 SDK 不含这批临时目录。
+有保留原工程的台架可加做以下两步。第一步调用真实制品核对，检查指定工程的构建与记录是否相同。第二步使用原始 55 个 Protected 目录和匹配的 GNU Arm 工具重读 ELF、BIN 与命令，逐条检查选定汇编路径、向量、特权指令位置和应用链接，复验 315 个反例。两步均不操作探针，均不能证明全指令语义或执行时间。只带记录的 SDK 不含这批临时目录。
 
 ```powershell
-python tests/acceptance/board_delta.py --check --project f407ve-quota target/reconcile/hsi/f407ve-quota
-python tests/acceptance/protected_elf.py --current --original target/reconcile
+python tests/acceptance/board_delta.py --check --project f407ve-quota target/recovery/renew/f407ve-quota
+python tests/acceptance/protected_elf.py --current --original target/recovery/renew --controllers target/recovery/fixed
 ```
+
+如保留重建目录、原项目和本地观察记录，可用 `python tests/acceptance/revision.py --check --collect target/recovery/renew --live target/live` 从现有文件重算差异，无探针操作。`python tests/acceptance/accounts.py --check` 重算 15 组有限轨迹投影。`--prove --reuse` 复用 11 组相同证明，运行 4 组变化轨迹和反例。`--prove` 全部重跑。原始病例、无效读数和证明按其镜像保留，不能把有限样本推广为 WCET。
 
 用 [应用复验脚本](application_suite.py) 的 `--output <新文件>` 可本机重新链接四个工程，并执行 QEMU 请求、镜像与记录布局检查。外设演示与小范围擦写有单独的[硬件操作说明](../hardware/README.md)。不要以复核记录为理由执行擦写。
 
