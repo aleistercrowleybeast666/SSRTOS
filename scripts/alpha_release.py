@@ -18,12 +18,15 @@ import binding
 WINDOWS = "windows-x64"
 PACKAGE = "_release/manifest.json"
 SUMS = "_release/SHA256SUMS.txt"
-# The 17 VSIX members were compared with the previous preflight. The sole
-# payload change is extension/out/web/studio.js, also verified by kit_layout.
-PRIOR_VSIX = "9af48f1003b26cf8a2b181fecb34377fe251b31ceb274a0ac3f9e8480baf7b96"
-EDITOR_VSIX = "e3cf37473705e03d3d92cfd957b60de2c179a153704de0a419c633e00a81de5a"
-STUDIO_CHECK = "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56"
-FORM_INDEX = "995aec27262817dd804086676c31c24b7127593b355f2e2d0dea53252fcf7a1a"
+# The editor, both CLI executables and VSIX are pinned to the relocated
+# installation, not to the older pre-storage developer package.
+PREFLIGHT = {
+    "desktop33": "452e3a2c053d5981d89023430593580ff5edd98018fa5694c86a474e1fd2271c",
+    "templates33": "462c98a54fbc56f26f6cd8ff469288673fdc0b1429da3a5d206611d817febf0e",
+    "frontend34": "7a43b6dba027c6da28d0c5ba0828e8087da40d971da376d93d207f26d0611474",
+    "studio-storage": "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56",
+}
+FORM_INDEX = "639abad2fcd17ee72b644544a2793fd4df8ec7d3897a00d4a1e04463030979c6"
 FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "unsafe_asm.csv",
               "review-functions.csv", "review-sites.csv", "review-claims.csv", "source_review.json",
               "projections.csv"}
@@ -31,8 +34,9 @@ FIXTURES = "tests/alpha/results/"
 DOCS = {"CHANGELOG.md", "docs/ALPHA_RELEASE.md", "docs/LICENSE_REVIEW.md", "docs/KNOWN_ISSUES.md",
         "docs/STORAGE.md", "docs/DEPENDENCIES.md", "docs/dependencies.json", "website/release.json"}
 PROOFS = ["tests/acceptance/validation/current.json", "docs/acceptance/MATRIX.md",
-          FIXTURES + "impact.json", FIXTURES + "rights.json", FIXTURES + "installed.json",
-          FIXTURES + "desktop.json", FIXTURES + "studio-storage.json", FIXTURES + "rebuild.json"]
+          FIXTURES + "impact.json", FIXTURES + "rights.json", FIXTURES + "installed34.json",
+          FIXTURES + "rebuild31.json", FIXTURES + "endpoints.json", FIXTURES + "field30.json",
+          *[FIXTURES + name + ".json" for name in PREFLIGHT]]
 MAX_SUMMARY = 128 * 1024
 
 
@@ -64,22 +68,32 @@ def check_sources(info, git):
             "Windows source or asset set differs from Git")
 
 
-def preflight_delta(desktop, files):
-    expected = desktop["assets"]
+def check_desktop(meta, files):
+    records = {}
+    for name, expected in PREFLIGHT.items():
+        raw = files.get(FIXTURES + name + ".json", b"")
+        require(kit.digest(raw) == expected, "missing or changed preflight " + name)
+        records[name] = json.loads(raw)
+    desktop, editor = records["desktop33"], records["studio-storage"]
+    ui, examples = records["frontend34"], records["templates33"]
     tools = inventory({k: files[k] for k in kit.DISTRIBUTION})
+    expected = desktop["assets"]
     require(tools.keys() == expected.keys(), "desktop component set drift")
     changed = sorted(k for k, v in tools.items() if v != expected[k])
+    require(changed in ([], ["dist/SSStudio.exe"]), "host binary, web bundle or VSIX differs from preflight")
+    script = files.get("tests/host/all_examples.py", b"")
+    cli = tools["dist/ss.exe"]["sha256"]
     key = "dist/web/studio.js"
-    log = files.get(FIXTURES + "studio-storage.json", b"")
-    require(kit.digest(log) == STUDIO_CHECK, "missing or changed editor regression")
-    checked = json.loads(log)
-    vsix = "dist/" + kit.VSIX
-    require(changed in ([vsix, key], ["dist/SSStudio.exe", vsix, key])
-            and expected[vsix]["sha256"] == PRIOR_VSIX and tools[vsix]["sha256"] == EDITOR_VSIX
-            and checked["previous"] == expected[key]
-            and checked["current"] == tools[key] and checked["native"]["ok"] is True
-            and all(k in files and kit.digest(files[k]) == digest for k, digest in checked["sources"].items()),
-            "recheck changed host tool, editor sources or extension")
+    require(desktop["sdk"] == meta["firmware_sdk"] == examples["sdk"] == ui["sdk"]
+            and desktop["preflight"] == ui["kit"] and ui["cli"] == cli
+            and examples["source"] == dict(archive=desktop["preflight"], git=desktop["git"], cli=cli,
+                                          runner=dict(sha256=kit.digest(script), bytes=len(script)))
+            and len(examples["images"]) == 81 and desktop["extension"]["commands"] == 23
+            and desktop["native"]["ok"] is True and len(set(desktop["native"]["checked"])) == 15
+            and editor["current"] == tools[key] and ui["bundle"] == tools[key]["sha256"]
+            and ui["frontend"] == editor["frontend"] and len(ui["frontend"]) == 33
+            and all(k in files and kit.digest(files[k]) == digest for k, digest in editor["sources"].items()),
+            "different SDK, templates or editor tests")
     # Only this reviewed .NET Framework build layout. Compare the complete old
     # hash after substituting the old timestamp and unique module ID in memory.
     # No delivered bytes or raw checksums are replaced.
@@ -90,25 +104,29 @@ def preflight_delta(desktop, files):
             and exe[0x5b54:0x5b58] == b"BSJB" and exe[0x5ba8:0x5bae] == b"#GUID\0"
             and 0x5b54 + int.from_bytes(exe[0x5ba0:0x5ba4], "little") == guid
             and int.from_bytes(exe[0x5ba4:0x5ba8], "little") == 16, "unreviewed Studio layout")
-    exe[stamp:stamp+4] = bytes.fromhex("2d372a6b")
-    exe[guid:guid+16] = bytes.fromhex("760aaf987755b24785161f693f963372")
+    exe[stamp:stamp+4] = bytes.fromhex("0ebb2a6b")
+    exe[guid:guid+16] = bytes.fromhex("e6e0358bd696a34da3882f6c9b3f459f")
     require(kit.digest(exe) == expected["dist/SSStudio.exe"]["sha256"], "Studio program differs from preflight")
-    return tools, changed
+    return desktop, tools, changed
 
 
 def bind_preflight(meta, files):
-    def load(name):
-        return json.loads(files[FIXTURES + name + ".json"])
-
-    desktop, installed = load("desktop"), load("installed")
-    require(desktop["sdk"] == meta["firmware_sdk"] and desktop["git"] == installed["git"]
+    desktop, tools, changed = check_desktop(meta, files)
+    binding_file = FIXTURES + "installed34.json"
+    require(binding_file in files, "the installed CAN_PLL CLI still needs both physical retests")
+    installed = json.loads(files[binding_file])
+    require(desktop["git"] == installed["git"] and set(installed["boards"]) == {"f407ve", "h743zi"}
             and json.loads(files["website/release.json"]) == meta, "preflight binding mismatch")
     require(installed["cli"] == {"dist/" + n: kit.digest(files["dist/" + n]) for n in kit.BINARIES},
             "CLI differs from installed hardware check, reassess reuse")
-    tools, changed = preflight_delta(desktop, files)
+    for board, row in installed["boards"].items():
+        require(row["source"]["sdk"] == desktop["sdk"] and row["program"]["verified"] is True
+                and row["program"]["artifact"] == "PASS" and row["program"]["mode"] == "Standard"
+                and row["observation"]["matched_elf"] is True and row["observation"]["elf"] == row["program"]["elf"],
+                "missing installed readback for " + board)
     return dict(source=desktop["git"], original=desktop["preflight"], assets=tools,
-                changed=changed, studio_receipt=STUDIO_CHECK,
-                studio_comparison="editor-and-vsix-regression-plus-preflight-exe-with-COFF-time-and-module-ID-restored-in-memory")
+                changed=changed, checks=PREFLIGHT, hardware=kit.digest(files[binding_file]),
+                studio_comparison="preflight-exe-with-COFF-time-and-module-ID-restored-in-memory")
 
 
 def windows(path, git, digest, meta):

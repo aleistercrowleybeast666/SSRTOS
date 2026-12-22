@@ -9,6 +9,41 @@ import alpha_release as a
 from alpha_release import binding, kit, require
 
 
+def check_editor(path):
+    """Recheck the exact developer preflight separately from the board transfer."""
+    known = binding.load(a.ROOT / (a.FIXTURES + "desktop33.json"))
+    require(binding.digest(path) == known["preflight"], "wrong preflight archive")
+    records = {a.FIXTURES + name + ".json": (a.ROOT / (a.FIXTURES + name + ".json")).read_bytes()
+               for name in a.PREFLIGHT}
+    tested = binding.load(a.ROOT / (a.FIXTURES + "studio-storage.json"))
+    selected = kit.DISTRIBUTION | {"tests/host/all_examples.py"} | tested["sources"].keys()
+    with ZipFile(path) as archive:
+        sources = {k: archive.read(kit.BASENAME + "/" + k) for k in selected}
+    files = {**records, **sources}
+    meta = binding.ident()
+    desktop, tools, changed = a.check_desktop(meta, files)
+    require(desktop == known and not changed, "expected the exact installed tools")
+    count = 0
+    for k, raw in files.items():
+        data = bytearray(raw)
+        data[len(data)//2] ^= 1
+        try:
+            a.check_desktop(meta, {**files, k: bytes(data)})
+        except ValueError:
+            count += 1
+        else:
+            raise ValueError("accepted unreviewed editor or dependency " + k)
+    # Simulate compiler-generated metadata drift without touching the archive.
+    exe = "dist/SSStudio.exe"
+    for index in (0x88, 0xca0f):
+        binary = bytearray(files[exe])
+        binary[index] ^= 1
+        _, inventory, diff = a.check_desktop(meta, {**files, exe: bytes(binary)})
+        require(diff == [exe] and inventory[exe]["sha256"] == kit.digest(binary), "lost delivered identity")
+    require(binding.digest(path) == known["preflight"], "preflight changed")
+    print("PASS", len(tools), "original host components and", count, "refusals. No new board verdict.")
+
+
 def check(folder):
     meta, git = a.identity()
     names = binding.names(meta)
@@ -34,8 +69,9 @@ def check(folder):
     for name in ("tests/alpha/sector7/other.inc", "tests/alpha/cleanup.inc", "examples/trace.inc"):
         reject(name, kit.layout.source_name, name)
     reject("firmware SDK", a.bind_preflight, dict(meta, firmware_sdk="0" * 64), files)
-    for key in (a.FIXTURES + "studio-storage.json", "tools/studio/src/storage.ts",
-                "tools/studio/src/messages.ts", "tests/host/studio_storage.cjs"):
+    for key in (*[a.FIXTURES + name + ".json" for name in a.PREFLIGHT], "tools/studio/src/storage.ts",
+                "tools/studio/src/messages.ts", "tests/host/studio_storage.cjs", "tests/host/all_examples.py",
+                a.FIXTURES + "installed34.json"):
         reject(key, a.bind_preflight, meta, {**files, key: b"changed"})
     for key in kit.BINARIES:
         reject(key, a.bind_preflight, meta, {**files, "dist/" + key: b"changed"})
@@ -116,5 +152,11 @@ def check(folder):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--assets", type=Path, required=True)
-    check(parser.parse_args().assets.resolve())
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--assets", type=Path)
+    mode.add_argument("--editor", type=Path, help="original preflight ZIP, no publication or device access")
+    args = parser.parse_args()
+    if args.editor:
+        check_editor(args.editor.resolve())
+    else:
+        check(args.assets.resolve())
