@@ -1,0 +1,19 @@
+        // Diagnostic SDK only. Fixed range outside all application and kernel
+        // allocations. Only PRIMASK-serialized code can write it. Saturate
+        // on the first 512 intervals. No test value influences the scheduler.
+        {
+            let base = @BASE@usize;
+            let index = read(base + 20);
+            if index < 512 {
+                let addr = base + 1152 + (index as usize) * 28;
+                write(addr, self.core.now());
+                write(addr + 4, id as u32);
+                write(addr + 8, start);
+                write(addr + 12, end);
+                write(addr + 16, interval.grant);
+                write(addr + 20, _reason as u32);
+                write(addr + 24, (events.thread_exhausted as u32) | ((events.app_exhausted as u32) << 1));
+                core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::Release);
+                write(base + 20, index + 1);
+            }
+        }

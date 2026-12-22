@@ -1,0 +1,66 @@
+/* Diagnostic builds only. No stack or initialized data. Upper 16 KiB
+ * excluded from the OS, all partitions and the normal linker memory map.
+ * A cold power epoch always starts at one, never touches old SRAM first. */
+    ldr r0, =@STATUS@
+    ldr r1, [r0]
+    ldr r2, =@ADDRESS@
+    movs r3, #0
+    ldr r4, =@POWER@
+    tst r1, r4
+    bne .Lepoch_new
+    ldr r4, [r2]
+    ldr r5, =@MAGIC@
+    cmp r4, r5
+    bne .Lepoch_new
+    ldr r4, [r2, #4]
+    ldr r5, [r2, #8]
+    mvns r5, r5
+    cmp r4, r5
+    bne .Lepoch_new
+    cmp r4, #0
+    beq .Lepoch_new
+    mov r3, r4
+.Lepoch_new:
+    movs r4, #0
+    str r4, [r2]
+    dsb
+    movs r5, #0
+    cbz r3, .Lepoch_clear
+    ldr r6, =@SUPERVISOR@
+.Lepoch_copy:
+    ldr r7, [r6, r5]
+    add r4, r2, #24
+    str r7, [r4, r5]
+    adds r5, #4
+    cmp r5, #144
+    blo .Lepoch_copy
+    b .Lepoch_save
+.Lepoch_clear:
+    add r6, r2, #24
+    str r4, [r6, r5]
+    adds r5, #4
+    cmp r5, #144
+    blo .Lepoch_clear
+.Lepoch_save:
+    str r3, [r2, #20]
+    adds r3, #1
+    bne .Lcount_ok
+    mvns r3, r3
+.Lcount_ok:
+    str r3, [r2, #4]
+    mvns r3, r3
+    str r3, [r2, #8]
+    str r1, [r2, #12]
+    ldr r3, =@RMVF@
+    orrs r3, r1
+    str r3, [r0]
+    dsb
+    ldr r1, [r0]
+    str r1, [r2, #16]
+    dmb
+    ldr r1, =@MAGIC@
+    str r1, [r2]
+    dsb
+    b .Ldiagnostic_done
+    .ltorg
+.Ldiagnostic_done:
