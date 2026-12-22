@@ -29,7 +29,7 @@
 |F407 SDIO、H743 SDMMC1|`init=1, read_blocks=1`，单线 SDHC/SDXC，授权单位为包含两端的 512 B LBA|主机模型与真实目标制品，待卡。读和写均 Experimental|
 |H743 QUADSPI|`init=1, nor_blocks=1`，W25Q64JV，授权单位为 4 KiB 扇区 0..2047|Protected 实板只读已测扇区 7。编程、擦除和在途撤销仍为 Experimental|
 |SPI1、I²C1/2|既有受权分步总线，按设备接入适配器|具体存储芯片协议、短路恢复或页保证必须按适配器复核|
-|FatFs、littlefs|所有者应用链接选定适配器与合法上游源，提供块接口|已有的主机和 Standard 记录只覆盖各自条件。Protected 原生卡文件系统尚未实物验证|
+|FatFs、littlefs|所有者应用链接选定适配器与合法上游源，提供块接口|双实例 Protected RAM 工程均通过 QEMU。原生卡文件系统尚未实物验证|
 
 在默认只读基础上，启用写入必须同时配置 `write_blocks=1`、一个可写客户或记录路由和独占的 `read + write` 范围。拒绝 DMA、越界、仅写、管理权限、直接 SD 命令和旧 QSPI 识别入口。SVC 155 的受限接口见 [ss_media.h](../sdk/c/include/ss_media.h)。开始、轮询和取消分别指定操作及地址，原因不明的重试不能当作新的开始。仅编程开始或读取轮询需要当前线程栈上的数据块。每个设备一次一个事务，SD 单次最多 8 个 FIFO 字，NOR 一次最多 32 字节。驱动在 2 秒等值的 OS tick 后尝试中止，客户可使用更短请求期限。中止失败、写使能后状态不明或卡编程状态不明时，内核把设备保持在 Isolated，常规授权和重启均不能解锁。此时 PIO 不持有用户内存，独立应用可以继续。本约定不适用于 DMA。
 
@@ -46,3 +46,23 @@
 3. “添加客户”会增加一对专用队列，默认只读。“添加路由”创建独立记录队列。可为各路设置文件编号、槽数、容量、优先级和溢出策略。调整请求时限会同步相应的独占队列。移除时会确认是否删除对应的专用端口和队列。既有权限与源文件需单独检查。
 4. 使用 Device 时，先在硬件中选择已接线的控制器和引脚，再在异步存储中绑定。SDIO、SDMMC1 或 QUADSPI 要启用分步读取。需要写入时必须单独启用写入开关，并在“资源权限”分配允许的读写范围。**不要在有文件系统或用户数据的介质上调试裸块写入。**
 5. 保存两份配置后，核对生成的端口和客户端常量，同步调整工作线程中的文件表、容量和记录处理。编辑器不会改写已有的应用逻辑。最后构建、独立校验，再按实物条件决定是否烧录。`dual_storage` 默认只访问 RAM。
+
+## 可选文件系统的 RAM 验证
+
+已有仓库和开发工具时，指定自己的 [FatFs R0.12c 与 littlefs v2.11.2 源码](../community/storage/README.md)。不需要板卡。下面每条生成命令只接受尚不存在的目录，并按[清单](../tests/hardware/media_fixture.py)逐文件检查输入。生成目录包含第三方源码，应留在本机。
+
+```powershell
+python scripts/storage_files.py target/card-fat fatfs $fat
+python scripts/storage_files.py target/card-lfs littlefs $lfs
+foreach ($p in 'target/card-fat','target/card-lfs') {
+    ss build $p
+    ss verify $p
+    ss test $p
+    ss verify $p --simulation
+}
+python tests/alpha/files.py --fatfs target/card-fat --littlefs target/card-lfs
+```
+
+两个项目均沿用双实例示例。控制应用只提交有界请求，`card` 在自己的软实时线程里挂载 RAM 文件系统，`audit` 独立记录。挂载失败就停止受理，客户有截止时间。RAM 回调内没有物理事务，不借出指针。每次写入后卸载再挂载，下一次读取须匹配。FatFs 模型为 128 个逻辑扇区稀疏分配 64 个 512 B 槽，未分配读取零，容量不足拒绝写入。littlefs 模型为 8 个 4 KiB 块。不要把同步 RAM 回调直接替换为轮询外设的代码。
+
+生成时给文件系统命名空间使用 `ss_fs_media.h`。SDK 的 `ss_media.h` 只定义物理块接口。不要把历史示例的同名头原样拼接。两个模型的 MPU 分区采用 256 KiB Flash 布局，**不适用于本轮仅授权前 128 KiB 的实物台架**。运行 `python tests/alpha/files.py` 可检查两种包含顺序、C/C++ 声明及[已保存结果](../tests/alpha/results/storage-files.json)。复核制品时另外检查挂载和适配器符号仅出现于 `card` 分区。模型不给出真实卡延迟、持久性或硬件取消保证。

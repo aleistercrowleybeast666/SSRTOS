@@ -332,3 +332,7 @@ SSStudio 的系统服务页可选择单线程所有者、介质与文件系统�
 ## Alpha 10 · 统一存储 API、驱动文档及编辑器提示
 
 修复旧入口缺文档、指针返回类型解析和存储包装器映射，移除当前开发手册中已失效的 Protected 存储禁令。[索引](API_INDEX.md)核对 C 122 个入口和 Rust 120 个方法，8 个 C 入口无直接 Rust 包装。[独立安装的 VSIX](../tests/alpha/results/vscode-api.json)通过 23 条命令识别、受限模式、C/Rust 提示、生成、构建、校验及 ST-Link、DAPLink 和串口预演。最新主机检查 93 项通过。
+
+## Alpha 10b · 验证 Protected 双实例的可选 RAM 文件系统及接口共存
+
+新增 scripts/storage_files.py，按既有上游摘要生成 FatFs 和 littlefs 双实例示例，分开 SDK 物理介质与文件系统头名。两种包含顺序在 C11/C++17 共四次语法检查通过。tests/alpha/files.py 复核两份目标和两份 QEMU 制品，各通过 140 个配置模型定理，QEMU 各 24 轮、22 个成功请求、23 条独立日志、零异常，目标 Flash 分别为 91474 和 106714 B，RAM 各 116888 B。检查三应用和内核分区符号。未引入上游库，未改变 SDK 或内核。工程需 256 KiB 布局，未烧录。实物挂载、掉电恢复和物理时延尚无本组证据。
