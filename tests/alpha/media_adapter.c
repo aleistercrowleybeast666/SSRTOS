@@ -7,9 +7,11 @@
 #ifdef SS_STORAGE_CONTROLLER_QUADSPI
 #define BLOCK 32u
 #define BASE (7u * 4096u)
+#define POLL_LIMIT 1u
 #else
 #define BLOCK 512u
 #define BASE 7u
+#define POLL_LIMIT 8u
 #endif
 
 static uint8_t s_medium[BLOCK];
@@ -19,11 +21,12 @@ static SsResult s_stop;
 static uint32_t s_bad;
 static SsResult s_inject;
 static uint32_t s_override;
+static uint32_t s_polls;
 
 static void Media_InjectNext(SsResult result)
 {
     s_inject = result;
-    s_override = 1u;
+    s_override = result == SS_WOULD_BLOCK ? POLL_LIMIT : 1u;
 }
 
 uint8_t *ss_service_store_buffer(void) { return s_buffer; }
@@ -32,10 +35,11 @@ SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8
 {
     assert(device == 9u && address == BASE);
     assert((code & 255u) == SS_MEDIA_READ || (code & 255u) == SS_MEDIA_PROGRAM);
+    if ((code & SS_MEDIA_POLL) != 0u) { ++s_polls; }
     if (s_override != 0u)
     {
         const SsResult forced = s_inject;
-        s_override = 0u;
+        --s_override;
         if (forced != SS_WOULD_BLOCK) { s_active = 0u; }
         return forced;
     }
@@ -118,10 +122,22 @@ static void Media_CheckBounds(SsStorageOp initial)
     extents[1] = (SsMediaExtent){6u, 1u};
     assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_WAIT);
     assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_STATE);
+    const uint32_t start = s_polls;
     Media_InjectNext(SS_WOULD_BLOCK);
     assert(ss_service_media_step(&volume, SS_STORAGE_POLL, &op, output) == SS_STORAGE_WAIT);
+    assert(s_polls - start == POLL_LIMIT && s_override == 0u && s_active == SS_MEDIA_READ);
     Media_InjectNext(SS_TIMEOUT);
     assert(ss_service_media_step(&volume, SS_STORAGE_POLL, &op, output) == SS_STORAGE_TIMEOUT);
+    assert(s_polls - start == POLL_LIMIT + 1u && s_active == 0u);
+    for (uint32_t waits = 0u; waits < POLL_LIMIT; ++waits)
+    {
+        const uint32_t before = s_polls;
+        assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_WAIT);
+        s_inject = SS_WOULD_BLOCK;
+        s_override = waits;
+        assert(ss_service_media_step(&volume, SS_STORAGE_POLL, &op, output) == SS_STORAGE_OK);
+        assert(s_polls - before == waits + 1u && s_active == 0u && s_override == 0u);
+    }
     const SsResult codes[] = {SS_DENIED, SS_FULL, SS_FAULT, SS_UNSUPPORTED, SS_INVALID, SS_BUSY, SS_IO, SS_OK};
     const SsStorageResult expected[] = {SS_STORAGE_DENIED, SS_STORAGE_NO_SPACE, SS_STORAGE_QUARANTINED,
         SS_STORAGE_OFFLINE, SS_STORAGE_INVALID, SS_STORAGE_BUSY, SS_STORAGE_IO, SS_STORAGE_IO};

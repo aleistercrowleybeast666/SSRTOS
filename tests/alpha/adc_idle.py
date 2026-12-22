@@ -34,8 +34,9 @@ def active_entry():
     return src.replace(old, old.replace(b"wfi", b"nop"))
 
 
-def sdk_map():
-    return {**c.lineage.current(), ENTRY: sha256(active_entry()).hexdigest()}
+def sdk_map(*, archived=False):
+    sdk = c.lineage.campaign() if archived else c.lineage.current()
+    return {**sdk, ENTRY: sha256(active_entry()).hexdigest()}
 
 
 def stage(root):
@@ -328,7 +329,7 @@ def replay():
     original = c.read(BASE)
     starter = c.read(c.RECORDS / "installed.json")["boards"]["f407ve"]["program"]
     c.check_receipt(original, c.describe(adc.make))
-    diagnostic_inputs = c.identity(dict(project=original["source"]["project"], sdk=sdk_map()))
+    diagnostic_inputs = c.identity(dict(project=original["source"]["project"], sdk=sdk_map(archived=True)))
     check_capture(data, original, starter, diagnostic_inputs)
     cases = [("C09",), ("delta", 0, 0), ("starter", "observations", 0, 0),
              ("restore", "program", "elf"), ("restore", "snapshots", 1, "words", 3)]

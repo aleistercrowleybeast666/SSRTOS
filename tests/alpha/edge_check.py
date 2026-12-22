@@ -47,7 +47,7 @@ def check(board, row, *, binding=True):
     clock = mix.profile(board)
     hz, unit = clock.counter, clock.counter//500
     if binding:
-        diagnostic.check_binding(board, row["binding"], row["program"], edges=True)
+        diagnostic.check_binding(board, row["binding"], row["program"], edges=True, archived=True)
     state = row["state"]
     job = night.validate_stop(board, state)
     require(not state["commanded_reset"] and

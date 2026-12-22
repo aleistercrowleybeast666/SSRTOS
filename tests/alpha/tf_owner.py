@@ -68,7 +68,8 @@ def build(project):
 
 def plan(record):
     files, hw, _ = c.describe(make)
-    require(record["files"] == c.identity(files) and record["sdk"] == c.identity(c.lineage.current())
+    sdk = c.lineage.campaign() if record == c.read(DATA) else c.lineage.current()
+    require(record["files"] == c.identity(files) and record["sdk"] == c.identity(sdk)
             and c.replay.digest(record["elf"]) and c.replay.digest(record["config"])
             and record["hardware"] == "UNKNOWN" and record["pins"] == hw["pins"]
             and record["mode"] == "Protected" and record["model"] == hw["mcu"] and record["board"] == "f407ve"
@@ -138,6 +139,7 @@ def controls(record):
 
 
 def execute(project, record, private, directory):
+    require(record["sdk"] == c.identity(c.lineage.current()), "rebuild the current TF project before programming")
     validate(record, private)
     _, ctx = inspect(project, record)
     ctx["probe"] = private["probe"]

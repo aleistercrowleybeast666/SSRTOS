@@ -33,10 +33,11 @@ def run(root, groups):
         raise SystemExit("partial or failed checks")
 
 
-def check(batches):
+def check(batches, *, fresh=False):
+    sdk = c.lineage.current() if fresh else c.lineage.campaign()
     commands = {cmd: group for group, items in COMMANDS.items() for cmd in items}
     require(commands.keys() <= h.REQUIRED.keys() | h.DEVICE_COMMANDS.keys() and set(groups(batches)) == set(GROUPS)
-            and all(r["sdk"] == c.identity(c.lineage.current()) for r in batches), "changed host checks")
+            and all(r["sdk"] == c.identity(sdk) for r in batches), "changed host checks")
     rows = h.check_checks(batches, commands=commands)
     require(all(item["status"] == "PASS" for item in rows.values()), "unresolved failures")
     print("PASS", len(rows), "affected checks,", rows[COMMANDS["rust"][0]]["rust_tests"], "Rust")
@@ -58,7 +59,7 @@ if __name__ == "__main__":
         run(opts.run, opts.groups)
     elif opts.collect:
         records = [c.read(p / "checks.json") for p in opts.collect]
-        check(records)
+        check(records, fresh=True)
         c.write_new(DATA, records)
     else:
         check(c.read(DATA))

@@ -66,9 +66,9 @@ def capture(project, kind):
                                 log=(sim / "simulation.log").read_text("utf8").splitlines()))
 
 
-def check(records):
+def check(records, *, fresh=False):
     require(records.keys() == KINDS.keys(), "missing optional FS case")
-    sdk = c.lineage.current()
+    sdk = c.lineage.current() if fresh else c.lineage.campaign()
     proxy = {n: c.digest(c.ROOT / n) for n in
              ("tests/simulation/include/ss_probe.h", "tests/simulation/include/ss_context_probe.h")}
     for k, r in records.items():
@@ -108,7 +108,7 @@ if __name__ == "__main__":
         data = {k: capture(getattr(args, k), k) for k in KINDS}
     else:
         data = c.read(DATA)
-    check(data)
+    check(data, fresh=bool(args.fatfs))
     if args.save:
         c.write_new(DATA, data)
     print("PASS", "" if args.records_only else "both header orders in C/C++,", "Protected optional RAM builds and QEMU evidence",

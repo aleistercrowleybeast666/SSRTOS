@@ -16,7 +16,7 @@ fn word(h: Host) -> u32 {
     if h == Host::F407 {
         1 << 21
     } else {
-        0
+        1 << 15
     }
 }
 
@@ -50,7 +50,12 @@ fn transaction(r: &mut Reader, m: &mut Model, now: &mut Tick, cmd: Command, arg:
         }
     };
     assert_eq!(m.map[&(b + CMD)], cmd as u32 | flags);
-    assert_eq!(m.trace[old].0, b + ICR);
+    if cmd == Command::Select && r.host == Host::F407 && cfg!(feature = "sd-media") {
+        assert_eq!(m.trace[old], (b + 4, 510));
+        assert_eq!(m.trace[old + 1].0, b + ICR);
+    } else {
+        assert_eq!(m.trace[old].0, b + ICR);
+    }
     step(r, m, *now);
     assert_eq!(r.phase, Phase::Wait(cmd));
     let flags = match cmd {
@@ -99,7 +104,11 @@ fn both_hosts_address_sector_not_bytes_and_reuse_selection() {
             transaction(&mut r, &mut m, &mut t, cmd, arg, resp);
         }
         assert_eq!(r.last_lba, last);
-        assert_eq!(m.map[&(b + DTIMER)], 40_000);
+        let named = h == Host::F407 && cfg!(feature = "sd-media");
+        assert_eq!(m.map[&(b + DTIMER)], if named { 10_000 } else { 40_000 });
+        if named {
+            assert_eq!(m.map[&(b + 4)], (1 << 8) | 254);
+        }
         assert_eq!(m.map[&(b + DLEN)], 512);
         assert_eq!(m.map[&(b + DCTRL)], if h == Host::F407 { 147 } else { 146 });
         m.sequence.insert(
@@ -170,7 +179,12 @@ fn card_and_response_failures_require_reinitialization() {
                 Host::H743 => (h743::RCC + 0x7c, 16),
             };
             assert_eq!(m.trace[..2], [(addr, 1 << bit), (addr, 0)]);
-            assert_eq!(m.map[&(b + 4)], if h == Host::F407 { 494 } else { 80 });
+            let expected = match h {
+                Host::F407 if cfg!(feature = "sd-media") => 0x17e,
+                Host::F407 => 0x1ee,
+                Host::H743 => 0x20050,
+            };
+            assert_eq!(m.map[&(b + 4)], expected);
             assert_eq!(m.map[&b], 3);
             r.begin(0, 0, 1000).unwrap();
         }
@@ -186,7 +200,7 @@ fn data_errors_never_publish_the_staging_block() {
             (512, 8, 0, SsResult::Timeout),
             (128, 32, 0, SsResult::Io),
             (4, 512, 0, SsResult::Io),
-            (512, DATAEND, 0, SsResult::Io),
+            (512, DATAEND | 2, 0, SsResult::Io),
             (508, DATAEND | DBCKEND, 0, SsResult::Io),
             (512, DATAEND | DBCKEND, 4, SsResult::Io),
         ] {
@@ -355,4 +369,74 @@ fn one_sector_program_bounds_status_and_abort() {
         assert_eq!(p.abort(), Err(SsResult::Fault));
         assert_eq!(p.start(Op::Read, 0, None, t, 1000), Err(SsResult::State));
     }
+}
+
+#[test]
+fn single_block_completes_only_with_host_specific_end_conditions() {
+    for h in HOSTS {
+        let mut io = Model::default();
+        let b = h.base();
+        let mut reader = Reader::new(h);
+        reader.phase = Phase::Data;
+        reader.filled = 512;
+        // Physical H743: CMDREND | DATAEND, no DBCKEND or RXFIFOE.
+        io.map.insert(b + STA, 0x140);
+        if h == Host::H743 {
+            assert!(reader.poll(&mut io, 1).unwrap().is_some());
+        } else {
+            assert_eq!(reader.poll(&mut io, 1), Err(SsResult::Io));
+        }
+        for flags in [DATAEND | 2, DATAEND | (1 << 5), DATAEND | (1 << 11)] {
+            if h == Host::F407 && flags & (1 << 11) != 0 {
+                continue;
+            }
+            reader.phase = Phase::Data;
+            io.map.insert(b + STA, flags);
+            assert_eq!(reader.poll(&mut io, 2), Err(SsResult::Io));
+        }
+        io.map.insert(b + STA, 0);
+        reader.abort(&mut io).unwrap();
+        let value = match h {
+            Host::F407 if cfg!(feature = "sd-media") => 0x17e,
+            Host::F407 => 0x1ee,
+            Host::H743 => 0x20050,
+        };
+        assert_eq!(io.map[&(b + 4)], value);
+    }
+}
+
+#[test]
+fn h743_half_full_guarantees_one_burst_even_as_the_flag_clears() {
+    let mut io = Model::default();
+    let b = Host::H743.base();
+    let mut reader = Reader::new(Host::H743);
+    reader.phase = Phase::Data;
+    io.map.insert(b + STA, CMDREND);
+    step(&mut reader, &mut io, 1);
+    assert_eq!(reader.filled, 0);
+    io.sequence.insert(b + STA, [1 << 15].into());
+    step(&mut reader, &mut io, 2);
+    assert_eq!(reader.filled, 32);
+    io.map.insert(b + STA, 0x140);
+    assert_eq!(reader.poll(&mut io, 3), Err(SsResult::Io));
+}
+
+#[test]
+fn program_ack_must_precede_f407_transmit_enable() {
+    let mut io = Model::default();
+    let mut reader = Reader::new(Host::F407);
+    let b = reader.host.base();
+    reader.phase = Phase::Issue(Command::Program, 0);
+    reader.write = WritePhase::Staged;
+    step(&mut reader, &mut io, 1);
+    assert_eq!(io.map[&(b + DCTRL)], 0);
+    io.map.insert(b + STA, CMDREND | (1 << 14));
+    io.map.insert(b + RESPCMD, 24);
+    io.map.insert(b + RESP1, 0x900);
+    step(&mut reader, &mut io, 2);
+    assert_eq!(io.map[&(b + DCTRL)], 145);
+    assert_eq!(reader.filled, 32);
+    io.map.insert(b + STA, 0x50);
+    assert_eq!(reader.poll(&mut io, 3), Err(SsResult::Io));
+    assert_eq!(reader.abort(&mut io), Err(SsResult::Fault));
 }

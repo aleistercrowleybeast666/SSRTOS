@@ -34,6 +34,8 @@ const Q_DR: u32 = QSPI + 0x20;
 const Q_BUSY: u32 = 1 << 5;
 const Q_COUNT: u32 = 0x3f << 8;
 pub(super) const SD: u32 = 0x5200_7000;
+// 32 MHz/(2*80), one bit. Pace the data path in hardware between PIO polls.
+pub(super) const SD_START: u32 = 80 | (1 << 17);
 const CAN: Controller = Controller {
     base: 0x4000_a000,
     ram: 0x4000_ac00,
@@ -175,7 +177,8 @@ impl<R: Registers> H743<'_, R> {
                 self.io.update(RCC + 0x4c, 1 << 16, 0);
                 ip::clock(&mut self.io, AHB3, 16);
                 self.io.write(SD, 0);
-                self.io.write(SD + 4, 80); // 32MHz/(2*80), 1-bit, 200 kHz.
+                self.io
+                    .write(SD + 4, if d.parameter == 0 { 80 } else { SD_START });
                 self.io.write(SD, 3);
                 // Boot-only guard before commands. Board must supply the card
                 // and its external pull-ups before entering the application.

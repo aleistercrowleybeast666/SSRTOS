@@ -23,7 +23,22 @@ pub(super) const SD: u32 = 0x4001_2c00;
 const DMA1: u32 = 0x4002_6000;
 const STREAM6: u32 = DMA1 + 0xa0;
 const DMA_MASK: u32 = 0x3d << 16;
+// The PIO storage service has bounded, preemptible polling gaps at -O0.
+// Use its own PLLQ = 12.8 MHz with 100 kHz identification then 50 kHz
+// data. The legacy one-block reader retains its 48 MHz / 240 profile.
+pub(super) const SD_NAMED: bool = cfg!(feature = "sd-media");
+pub(super) const SD_START: u32 = (1 << 8) | if SD_NAMED { 126 } else { 238 };
 const HSI: u32 = 16_000_000;
+
+// bxCAN: 1 sync + 13 BS1 + 2 BS2 = 16 time quanta. BRP is divider - 1.
+// Check before enabling this peripheral, even for a hand-built descriptor.
+fn can_500k_btr(apb1: u32) -> Ss<u32> {
+    match apb1 {
+        16_000_000 => Ok(0x001c_0001),
+        24_000_000 => Ok(0x001c_0002),
+        _ => Err(SsResult::Unsupported),
+    }
+}
 const POLLS: usize = 2048;
 
 pub struct F407<'a, R: Registers> {
@@ -106,13 +121,14 @@ impl<R: Registers> F407<'_, R> {
                 bus_v1::i2c_init(&mut self.io, base, Self::RATES[0] / 1_000_000);
             }
             Kind::Can1 if selected::CAN => {
+                let timing = can_500k_btr(Self::RATES[0])?;
                 self.clock(APB1, 25);
                 self.io.write(CAN, 1);
                 self.wait(CAN + 4, 1, 1)?;
-                // 500 kbit/s at HSI. Default is silent internal loopback.
+                // Default is silent internal loopback.
                 self.io.write(
                     CAN + 0x1c,
-                    0x001c_0001 | if d.parameter == 0 { 3 << 30 } else { 0 },
+                    timing | if d.parameter == 0 { 3 << 30 } else { 0 },
                 );
                 self.io.update(CAN + 0x200, 0, 1);
                 self.io.update(CAN + 0x21c, 1, 0);
@@ -155,17 +171,29 @@ impl<R: Registers> F407<'_, R> {
                 self.io.write(DAC, 1);
             }
             Kind::Sdio if selected::SD && d.parameter <= 2 => {
-                // Dedicated 48 MHz PLLQ. SYSCLK remains HSI throughout.
+                // Dedicated PLLQ. SYSCLK remains HSI throughout.
                 if self.io.read(RCC) & (1 << 24) != 0 {
                     return Err(SsResult::Busy);
                 }
-                self.io.write(RCC + 4, (7 << 24) | (336 << 6) | 16);
+                let card = d.parameter != 0 && SD_NAMED;
+                let pll = if card {
+                    (15 << 24) | (192 << 6)
+                } else {
+                    (7 << 24) | (336 << 6)
+                };
+                self.io.write(RCC + 4, pll | 16);
                 self.io.update(RCC, 0, 1 << 24);
                 self.wait(RCC, 1 << 25, 1 << 25)?;
                 self.clock(APB2, 11);
                 self.io.write(SD, 3);
-                self.io
-                    .write(SD + 4, (1 << 8) | if d.parameter != 0 { 238 } else { 118 });
+                self.io.write(
+                    SD + 4,
+                    if d.parameter != 0 {
+                        SD_START
+                    } else {
+                        (1 << 8) | 118
+                    },
+                );
             }
             Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
@@ -525,6 +553,19 @@ mod tests {
         board.io.map.insert(CAN + 0x14, 1);
         assert_eq!(board.retire_loopback(0), Err(SsResult::State));
         assert!(board.io.trace.is_empty());
+    }
+
+    #[test]
+    fn can_timing_has_exact_rate_or_rejects_unknown_bus() {
+        for hz in [16_000_000, 24_000_000] {
+            let btr = can_500k_btr(hz).unwrap();
+            let quanta = 3 + ((btr >> 16) & 15) + ((btr >> 20) & 7);
+            assert_eq!(hz, 500_000 * quanta * ((btr & 1023) + 1));
+            assert_eq!(btr >> 24, 0);
+        }
+        for hz in [0, 12_000_000, 23_999_999, 24_000_001, 42_000_000] {
+            assert_eq!(can_500k_btr(hz), Err(SsResult::Unsupported));
+        }
     }
 
     #[test]

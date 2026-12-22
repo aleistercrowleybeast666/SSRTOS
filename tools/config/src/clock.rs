@@ -365,6 +365,7 @@ impl Project {
         {
             let ok = match d.name.as_str() {
                 "USART1" | "USART2" | "SPI1" | "DAC" => true,
+                "CAN1" => c.driver == "f407" && matches!(r.apb1_hz, 16_000_000 | 24_000_000),
                 "TIM1" | "TIM2" => r.peripheral_hz[&d.name].is_multiple_of(1_000_000),
                 "I2C1" | "I2C2" => {
                     c.driver == "f407"

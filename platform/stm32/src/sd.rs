@@ -50,11 +50,23 @@ impl Host {
             != 0
     }
 
+    // RXFIFOE alone is not a data-ready signal on the H743 reference.
+    // Full sectors are divisible into exact eight-word bursts.
     fn available(self, status: u32) -> bool {
         match self {
             Self::F407 => status & (1 << 21) != 0, // RXDAVL
-            Self::H743 => status & (1 << 19) == 0, // !RXFIFOE
+            Self::H743 => status & (1 << 15) != 0, // RXFIFOHF, eight valid words
         }
+    }
+
+    // DATAEND plus the exact host and software counts is authoritative
+    // for H743. DBCKEND is not raised for every H743 single-block transfer.
+    // The caller separately checks errors, activity and any remaining FIFO.
+    fn complete(self, io: &mut impl Registers, status: u32, filled: usize) -> bool {
+        status & DATAEND != 0
+            && filled == 512
+            && (self == Self::H743 || status & DBCKEND != 0)
+            && io.read(self.base() + DCOUNT) == 0
     }
 
     fn errors(self, status: u32, command: Command) -> Ss {
@@ -91,14 +103,24 @@ impl Host {
         let sending = false;
         if command == Command::Read || sending {
             io.write(base + DCTRL, 0);
-            io.write(base + DTIMER, 40_000); // 200 ms at 200 kHz
+            // 200 ms of card clock in either profile.
+            let clocks = if self == Self::F407 && f407::SD_NAMED {
+                10_000
+            } else {
+                40_000
+            };
+            io.write(base + DTIMER, clocks);
             io.write(base + DLEN, 512);
             let mut ctrl = (9 << 4) | if sending { 0 } else { 2 }; // one 512 byte block
             match self {
                 Self::F407 => ctrl |= 1,       // DTEN
                 Self::H743 => flags |= 1 << 6, // CMDTRANS
             }
-            io.write(base + DCTRL, ctrl);
+            // SDIO starts a transmit when DTEN is set. Wait for CMD24's
+            // response first. SDMMC has CMDTRANS to synchronize both.
+            if !sending || self != Self::F407 {
+                io.write(base + DCTRL, ctrl);
+            }
         }
         io.write(base + ARG, arg);
         io.write(base + CMD, flags | command as u32);
@@ -108,8 +130,8 @@ impl Host {
     // machines without reprogramming PLLs or changing any other device.
     fn reset(self, io: &mut impl Registers) -> Ss {
         let (reg, mask, clock) = match self {
-            Self::F407 => (f407::RCC + 0x24, 1 << 11, (1 << 8) | 238),
-            Self::H743 => (h743::RCC + 0x7c, 1 << 16, 80),
+            Self::F407 => (f407::RCC + 0x24, 1 << 11, f407::SD_START),
+            Self::H743 => (h743::RCC + 0x7c, 1 << 16, h743::SD_START),
         };
         io.update(reg, 0, mask);
         io.fence();
@@ -266,6 +288,10 @@ impl Reader {
                     }
                     Idle | Cid | Address | App => 0,
                 };
+                if self.host == Host::F407 && f407::SD_NAMED && cmd == Select {
+                    // Only switch while both host state machines are inactive.
+                    io.write(b + 4, (1 << 8) | 254);
+                }
                 self.host.issue(io, cmd, arg);
                 self.phase = Phase::Wait(cmd);
             }
@@ -335,8 +361,11 @@ impl Reader {
                         if r & R1_ERRORS != 0 {
                             return Err(SsResult::Io);
                         }
+                        if self.host == Host::F407 {
+                            io.write(b + DCTRL, (9 << 4) | 1);
+                        }
                         self.phase = Phase::Transmit;
-                        return Ok(());
+                        return self.transmit(io, now);
                     }
                     Read => {
                         self.phase = Phase::Data;
@@ -363,7 +392,7 @@ impl Reader {
             if self.host.active(status) {
                 return Ok(());
             }
-            if self.filled != 512 || status & DBCKEND == 0 || io.read(base + DCOUNT) != 0 {
+            if !self.host.complete(io, status, self.filled) {
                 return Err(SsResult::Io);
             }
             io.write(base + DCTRL, 0);
@@ -393,9 +422,10 @@ impl Reader {
     fn receive(&mut self, io: &mut impl Registers) -> Ss {
         let base = self.host.base();
         let mut sr = io.read(base + STA);
-        for _ in 0..WORDS_PER_POLL {
+        for index in 0..WORDS_PER_POLL {
             self.host.errors(sr, Command::Read)?;
-            if !self.host.available(sr) {
+            // Once H7 indicates half full, consume the entire guaranteed burst.
+            if (index == 0 || self.host == Host::F407) && !self.host.available(sr) {
                 break;
             }
             if self.filled >= self.buffer.len() {
@@ -408,7 +438,7 @@ impl Reader {
         }
         self.host.errors(sr, Command::Read)?;
         if sr & DATAEND != 0 && !self.host.available(sr) && !self.host.active(sr) {
-            if self.filled != 512 || sr & DBCKEND == 0 || io.read(base + DCOUNT) != 0 {
+            if !self.host.complete(io, sr, self.filled) {
                 return Err(SsResult::Io);
             }
             io.write(base + DCTRL, 0);

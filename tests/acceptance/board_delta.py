@@ -267,17 +267,18 @@ def check(builds, live, *, blocks=None):
     view = {**builds, "runs": {k: builds["runs"][k] for k in keys}}
     import revision
     if identity(view["sdk"]) == revision.CURRENT:
-        # Check the original, immutable run index AND the current successor
-        # with exactly the same projects. The old labels stay attached to
-        # the old binaries. New or changed ELFs require new observations.
+        # Check both original immutable indices. The second is the Alpha
+        # campaign before the SD PIO and CAN clock fixes. Its manifest is
+        # pinned and the current descendants must still match on disk.
         import alpha_delta as delta
         require(view["sdk"] == revision.device_sdk(), "unrecognized archive inputs")
         reference = delta.refresh.reference()
         require(identity(reference) == delta.REFERENCE and view["revision"] == reference["revision"]
                 and view["runs"] == {k: reference["runs"][k] for k in keys},
                 "modified archived board input")
-        live_set, _ = delta.load()
-        baseline.check(dict(live_set, runs={k: live_set["runs"][k] for k in keys}), records)
+        archived, _ = delta.load()
+        require(archived["sdk"] == delta.lineage.campaign(), "changed Alpha replay inputs")
+        baseline.check_records(dict(archived, runs={k: archived["runs"][k] for k in keys}), records)
         prior = baseline.classify(view, records)
     else:
         prior = baseline.check(view, records)

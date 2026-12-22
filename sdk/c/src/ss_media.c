@@ -168,7 +168,23 @@ SsStorageResult ss_service_media_step(void *volume, SsStoragePhase phase,
 {
     if (phase == SS_STORAGE_ABORT) { return Media_Abort(); }
     if (op == NULL || output == NULL) { return SS_STORAGE_INVALID; }
-    if (phase == SS_STORAGE_POLL) { return Media_Progress(&s_media.operation, output); }
+    if (phase == SS_STORAGE_POLL)
+    {
+#if defined(SS_STORAGE_CONTROLLER_SDIO) || defined(SS_STORAGE_CONTROLLER_SDMMC1)
+        /* Amortize queue/cancel checks without extending a privileged
+         * section. Every poll is a separate SVC. Return at state changes
+         * so a pending cancellation can precede a new program command. */
+        for (uint32_t n = 0u; n < 8u; ++n)
+        {
+            const MediaState previous = s_media.state;
+            const SsStorageResult progress = Media_Progress(&s_media.operation, output);
+            if (progress != SS_STORAGE_WAIT || previous != s_media.state) { return progress; }
+        }
+        return SS_STORAGE_WAIT;
+#else
+        return Media_Progress(&s_media.operation, output);
+#endif
+    }
     if (phase != SS_STORAGE_BEGIN || s_media.state != MEDIA_IDLE) { return SS_STORAGE_STATE; }
     const SsStorageResult r = Media_Locate(volume, op);
     if (r != SS_STORAGE_OK) { return r; }

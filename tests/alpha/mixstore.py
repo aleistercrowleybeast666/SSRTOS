@@ -110,10 +110,10 @@ def run(work):
     return observe(folder, controls)
 
 
-def check(data):
+def check(data, *, fresh=False):
     row = data["success"]
     sources, hw, config = c.describe(project)
-    sdk = c.lineage.current()
+    sdk = c.lineage.current() if fresh else c.lineage.campaign()
     for name in ("ss_probe.h", "ss_context_probe.h"):
         path = "tests/simulation/include/" + name
         sdk[path] = c.digest(c.ROOT / path)
@@ -150,7 +150,7 @@ def check(data):
     require(c.identity(stable) == PIN, "unreviewed measurement " + c.identity(stable))
 
 
-def controls(data):
+def controls(data, *, fresh=False):
     changes = [
         lambda d: d.update(scope="TARGET"),
         lambda d: d.update(theorems=0),
@@ -168,7 +168,7 @@ def controls(data):
         bad = deepcopy(data)
         change(bad)
         try:
-            check(bad)
+            check(bad, fresh=fresh)
         except ValueError:
             continue
         raise ValueError("unexpected acceptance of altered record")
@@ -182,8 +182,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     require(not args.out or args.run, "--run required")
     data = run(args.run.resolve()) if args.run else c.read(SAVED)
-    check(data)
-    controls(data)
+    check(data, fresh=bool(args.run))
+    controls(data, fresh=bool(args.run))
     if args.out:
         c.write_new(args.out, data)
     print("PASS shared Fault, Binary and Log, 48 frames, 6 owner recoveries, three QEMU rejection cases",

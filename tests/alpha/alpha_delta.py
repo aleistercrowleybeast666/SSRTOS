@@ -55,8 +55,9 @@ def collect(path):
     return dict(schema="ssrtos-alpha-compare-1", sdk=identity(sdk), previous=identity(ref), cases=cases)
 
 
-def validate(data):
-    ref, sdk = refresh.reference(), lineage.current()
+def validate(data, *, fresh=False):
+    ref = refresh.reference()
+    sdk = lineage.current() if fresh else lineage.campaign()
     require(data["schema"] == "ssrtos-alpha-compare-1" and data["previous"] == identity(ref) == REFERENCE
             and data["sdk"] == identity(sdk) and ref["runs"].keys() == data["cases"].keys(),
             "missing evidence or configuration")
@@ -78,7 +79,7 @@ if __name__ == '__main__':
     parser.add_argument('--collect', type=Path, help="fresh rebuild folder, never touches hardware")
     args = parser.parse_args()
     data = collect(args.collect.resolve()) if args.collect else c.read(DATA)
-    result, changes = validate(data)
+    result, changes = validate(data, fresh=bool(args.collect))
     if args.collect:
         c.write_new(DATA, data)
     print("Total", len(result["runs"]), "matched", len(result["runs"]) - len(changes))

@@ -8,9 +8,14 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+from threading import Lock
 
 import alpha_support as c
 from alpha_support import require, swd
+
+# The Windows CMSIS-DAP backend may enumerate other probes while opening
+# one handle. Serialize transport calls, not builds or monitoring intervals.
+TRANSPORT = Lock()
 
 UID_BASE = {"f407ve": 0x1fff7a10, "h743zi": 0x1ff1e800}
 LABEL = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,15}\Z")
@@ -54,7 +59,8 @@ def connection(ctx, folder, lines, *, timeout=90):
     (folder / "read.cfg").write_text("\n".join(lines)+"\n", "ascii", newline="\n")
     cmd = swd.interface(ctx["probe"]) + ["-f", f"target/{swd.DEVICES[ctx['model']].target}.cfg",
                "-c", "reset_config none", "-c", "adapter speed 1000", "-f", "read.cfg"]
-    return swd.invoke(transport(ctx, cmd), cwd=folder, timeout=timeout, retry_examine=True)
+    with TRANSPORT:
+        return swd.invoke(transport(ctx, cmd), cwd=folder, timeout=timeout, retry_examine=True)
 
 
 def guards(ctx):
@@ -68,16 +74,17 @@ def check_live(ctx):
     """Read repeatedly without halting. Reject other plausible UIDs and sleep aliases."""
     dev, model = ctx["probe"], ctx["model"]
     addr = UID_BASE[ctx["board"]]
-    code = ["for {set i 0} {$i < 12} {incr i} {",
-            f'echo "UNIT [read_memory {addr:#x} 32 3]"', "sleep 5", "}"]
+    code = ["for {set i 0} {$i < 64} {incr i} {",
+            f'echo "UNIT [read_memory {addr:#x} 32 3]"', "sleep 13", "}"]
     cmd = swd.memory_command(dev, model, code, core_only=True)
     try:
-        log = swd.invoke(transport(ctx, cmd), timeout=15, retry_examine=True)
+        with TRANSPORT:
+            log = swd.invoke(transport(ctx, cmd), timeout=15, retry_examine=True)
     except (RuntimeError, subprocess.SubprocessError, OSError):
         raise RuntimeError("live identification unavailable") from None
     hits = [tuple(int(v, 0) for v in line.split()) for line in
             re.findall(r"(?m)^UNIT ([0-9a-fA-Fx ]+)\s*$", log)]
-    require(len(hits) == 12 and hits.count(ctx["uid"]) >= 2, "live identity not confirmed")
+    require(len(hits) == 64 and hits.count(ctx["uid"]) >= 2, "live identity not confirmed")
 
 
 def narrow(plan, ctx):
@@ -88,8 +95,9 @@ def narrow(plan, ctx):
     erase = "flash write_image erase firmware.elf"
     require(code.count(erase) == 1 and code.index("reset halt") < code.index(erase), "no halted write gate")
     guard = "; ".join(guards(ctx))
-    if ctx.get("khz") in (100, 200) and ctx["board"] == "f407ve":
-        # Use OpenOCD's bounded PIO flash path on the slow lab adapter.
+    if ctx.get("khz") == 200 and ctx["board"] == "f407ve":
+        # 200 kHz is the diagnostic PIO profile. At 100 kHz retain
+        # OpenOCD's usual RAM loader to limit transfer duration.
         code = "stm32f4x.cpu configure -work-area-size 0; " + code
     return [*original[:-1], code.replace(erase, f"{guard}; echo SS_BOUND; {erase}")]
 
@@ -112,6 +120,18 @@ def inspect(ctx):
     return command_line, raw, report
 
 
+def confirm_core(ctx):
+    """Read only, including at the configured slow clock before the halted guard."""
+    with TRANSPORT:
+        if ctx.get("khz") is None:
+            return swd.confirm_core(ctx["probe"], ctx["model"])
+        cmd = swd.memory_command(ctx["probe"], ctx["model"], core_only=True)
+        log = swd.invoke(transport(ctx, cmd))
+    found = re.findall(r"(?m)^SS_CORE ([0-9a-fA-F]+) ([0-9a-fA-F]+)\s*$", log)
+    require(len(found) == 1, "missing or ambiguous core identification")
+    return dict(cpuid=found[0][0], idcode=found[0][1])
+
+
 def program(ctx):
     cmd, raw, report = inspect(ctx)
     model = ctx["model"]
@@ -120,8 +140,9 @@ def program(ctx):
         staged.write_bytes(raw)
         require(c.digest(staged) == ctx["code"], "staging mismatch")
         try:
-            core = swd.confirm_core(ctx["probe"], model)
-            log = swd.invoke(transport(ctx, cmd), cwd=tmp, timeout=120, retry_examine=model == "STM32H743ZIT6")
+            core = confirm_core(ctx)
+            with TRANSPORT:
+                log = swd.invoke(transport(ctx, cmd), cwd=tmp, timeout=120, retry_examine=model == "STM32H743ZIT6")
         except (RuntimeError, subprocess.SubprocessError, OSError) as err:
             done = "SS_BOUND" in str(err)
             raise RuntimeError("check interrupted program before retry" if done else

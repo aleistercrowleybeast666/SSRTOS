@@ -32,6 +32,27 @@ fn selected(i: usize) -> Project {
 }
 
 #[test]
+fn f407_can_gate_uses_apb1_and_not_the_timer_clock() {
+    let mut p = selected(0);
+    p.hardware.pins.insert("PB8".into(), "CAN1_RX".into());
+    p.hardware.pins.insert("PB9".into(), "CAN1_TX".into());
+    p.hardware.devices.push(
+        toml::from_str(
+            r#"name = "CAN1"
+pins = ["PB8", "PB9"]
+settings = { init = 1, external = 1 }
+"#,
+        )
+        .unwrap(),
+    );
+    p.validate().unwrap();
+    assert_eq!(p.rates().unwrap().peripheral_hz["CAN1"], 24_000_000);
+    p.hardware.clock.as_mut().unwrap().apb1_div = 8;
+    assert_eq!(p.rates().unwrap().tim_apb1_hz, 24_000_000);
+    assert_eq!(p.validate().unwrap_err().code, "SS221");
+}
+
+#[test]
 fn cpu_bus_and_counter_are_distinct_and_startup_is_bounded() {
     for i in 0..PARTS.len() {
         let p = selected(i);

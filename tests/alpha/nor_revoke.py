@@ -172,7 +172,7 @@ def validate(obs):
 
 def check(row):
     obs = c.check_receipt(row, c.describe(make))
-    require(row["source"]["sdk"] == c.identity(c.lineage.current()) and
+    require(row["source"]["sdk"] == c.identity(c.lineage.campaign()) and
             obs["outcome"] == validate(obs), "identity or outcome")
     return obs
 

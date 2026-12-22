@@ -1,8 +1,10 @@
-"""Explicit 3-board diagnostic trial. Dry run by default. No external device is accessed.
+"""Per-instance diagnostics. Dry run by default. External CAN requires --can-pair.
 
-The CLI checks artifacts and targets before programming. One SWD session at a time,
-independent loads on the three MCUs. A failed checkpoint cannot extend a session.
+A failed site never changes the time base or verdict of another instance.
 """
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
+import bench_sites as sites
 import argparse
 import json
 import os
@@ -71,18 +73,18 @@ def boot(board, words):
     return dict(number=words[1], flags=hex(words[3]), cleared=hex(words[4]), previous=words[6:])
 
 
-def preflight(board, parent, serial, *, edges=False):
-    path = parent / ("diag_" + board)
+def preflight(board, parent, serial, *, edges=False, duplex=None):
+    path = parent / ("diag_" + (duplex or board))
     sdk = path / "sdk"
     hw, system = c.config(path / "project")
-    out, image, segments = diag.checked(path, board, edges=edges)
+    out, image, segments = diag.checked(path, board, edges=edges, duplex=duplex)
     for py in (c.ROOT / 'tests/hardware').glob('*.py'):
         require(c.digest(sdk / 'tests/hardware' / py.name) == c.digest(py), "different bench runner")
     require(set(p.name for p in (sdk / "tests/hardware").iterdir() if p.is_file()) ==
             {p.name for p in (c.ROOT / 'tests/hardware').glob('*.py')}, "unexpected bench code")
     model = c.prepare.BOARDS[board][0]
     require(serial and hw["mcu"] == model and hw["board"] == "SWD-PLL", "unapproved board")
-    return dict(board=board, edges=edges, project=path / "project", sdk=sdk, probe=serial,
+    return dict(board=board, edges=edges, duplex=duplex, project=path / "project", sdk=sdk, probe=serial,
                 test=system["name"], model=model, confirm=model + '@SWD-PLL', ranges=segments,
                 code=image["elf_sha256"], config=image["configuration_sha256"], hz=mix.profile(board).counter,
                 binding=diag.binding(out))
@@ -121,15 +123,20 @@ def program(ctx):
 def stopped(ctx, flash, *, reset=False):
     """Stop once, read two copies, compare the image, then resume or explicitly reboot."""
     board, model, serial = ctx["board"], ctx["model"], ctx["probe"]
-    core = swd.confirm_core(serial, model)
+    core = sites.confirm_core(ctx) if "uid" in ctx else swd.confirm_core(serial, model)
     require(all(flash[k] == v for k, v in core.items()), "different CPU")
     p = diag.plan(board)
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
-        lines = [*swd.identity(model), *c.dump_segments(ctx["ranges"], "part")]
+        guard = sites.guards(ctx) if "uid" in ctx else []
+        lines = [*swd.identity(model), *guard, *c.dump_segments(ctx["ranges"], "part")]
         for i in (0, 1):
             lines += [f'dump_image job{i}.bin {p["supervisor"]:#x} 144',
                       f'dump_image reset{i}.bin {p["address"]:#x} 168']
+        if ctx.get("duplex"):
+            for i in (0, 1):
+                lines += [f'dump_image bus{i}.bin {p["supervisor"] + 144:#x} 72']
+            lines += ['echo [format "SS_BXCAN %08x %08x" [ss_read 0x4000641c 32] [ss_read 0x40006418 32]]']
         if ctx.get("edges"):
             import edges
             require(not reset, "edge capture never resets")
@@ -141,12 +148,17 @@ def stopped(ctx, flash, *, reset=False):
         regs_pll = [a for a, _, _ in mix.profile(board).registers]
         lines += ['echo "SS_CLOCK ' + " ".join(f"[ss_read {a:#x} 32]" for a in regs_pll) + '"']
         if reset:
-            # Never run an on-target checksum and then continue a sampled interval.
-            # Only use this on a previously matched image immediately before reboot.
+            # Compare the just-read images inside the host debugger. A target
+            # checksum routine can otherwise stall while a protected app is
+            # halted. Python rechecks these same bytes after the session.
+            lines.append("proc ss_same {a b n} {set f [open $a rb]; set x [read $f]; close $f; "
+                         "set f [open $b rb]; set y [read $f]; close $f; "
+                         "return [expr {[string length $x] == $n && [string equal $x $y]}]}")
             verify = []
-            for i, (a, _) in enumerate(ctx["ranges"]):
-                (t / f"expected{i}.bin").write_bytes(ctx["ranges"][i][1])
-                verify.append(f"verify_image expected{i}.bin {a:#x} bin")
+            for i, (_, expected) in enumerate(ctx["ranges"]):
+                (t / f"expected{i}.bin").write_bytes(expected)
+                verify.append(swd.require(f"[ss_same part{i}.bin expected{i}.bin {len(expected)}]",
+                                          "firmware readback mismatch"))
             address = p["supervisor"]
             lines += [f"set commit [ss_read {address+4:#x} 32]",
                       f"set fault [ss_read {address+8:#x} 32]",
@@ -157,7 +169,7 @@ def stopped(ctx, flash, *, reset=False):
                     "if {$err} {resume; echo $details; shutdown error}",
                     ('if {$commit != 0 && $fault == 0 && $commit == $end} '
                      '{echo SS_RESET_SENT; reset run} else {resume}') if reset else "resume", "shutdown"]
-        output = c.connection(serial, model, t, commands)
+        output = sites.connection(ctx, t, commands) if "uid" in ctx else c.connection(serial, model, t, commands)
         c.verify_segments(t, ctx["ranges"], "part")
         live, = re.findall(r"(?m)^SS_LIVE (\w+) (\w+) (\d+)\s*$", output)
         require(live == (flash["cpuid"], flash["idcode"], str(flash["flash_kib_observed"])), "wrong board")
@@ -168,6 +180,12 @@ def stopped(ctx, flash, *, reset=False):
         for name in ("job", "reset"):
             require((t / (name+"0.bin")).read_bytes() == (t / (name+"1.bin")).read_bytes(), "halted copies")
         more = {}
+        if ctx.get("duplex"):
+            raw = (t / "bus0.bin").read_bytes()
+            require(len(raw) == 72 and raw == (t / "bus1.bin").read_bytes(), "different CAN counters")
+            more["duplex"] = capture.words(raw)
+            (timing, errors), = re.findall(r"(?m)^SS_BXCAN (\w+) (\w+)\s*$", output)
+            more.update(can_btr=int(timing, 16), can_esr=int(errors, 16))
         if ctx.get("edges"):
             raw = (t / "edge0.bin").read_bytes()
             require(len(raw) == edges.SIZE and raw == (t / "edge1.bin").read_bytes(), "different timing records")
@@ -186,9 +204,19 @@ def live(ctx):
     job = f'[read_memory {p["supervisor"]:#x} 32 36]'
     command = ["init", *swd.identity(model, core_only=True),
                "for {set i 0} {$i < 64} {incr i} {",
-               'echo "SS_CHECK ' + number + " " + job + '"', "sleep 5", "}", "shutdown"]
+               'echo "SS_CHECK ' + number + " " + job + '"', "sleep 13", "}", "shutdown"]
     with tempfile.TemporaryDirectory() as tmp:
-        output = c.connection(ctx["probe"], model, Path(tmp), command, timeout=20)
+        if ctx.get("duplex"):
+            command.insert(-3, f'echo "CAN_CHECK [read_memory {p["supervisor"]+144:#x} 32 18]"')
+        if "uid" in ctx:
+            base = sites.UID_BASE[ctx["board"]]
+            command.insert(-4, f'echo "UNIT [read_memory {base:#x} 32 3]"')
+            output = sites.connection(ctx, Path(tmp), command, timeout=20)
+            ids = [tuple(int(x, 0) for x in line.split()) for line in
+                   re.findall(r"(?m)^UNIT ([0-9a-fA-Fx ]+)\s*$", output)]
+            require(len(ids) == 64 and ids.count(ctx["uid"]) >= 2, "probe binding unavailable")
+        else:
+            output = c.connection(ctx["probe"], model, Path(tmp), command, timeout=20)
     packets = [[int(n, 0) for n in text.split()] for text in
                re.findall(r"(?m)^SS_CHECK ([0-9a-fA-Fx ]+)\s*$", output)]
     require(len(packets) == 64, "raw group size")
@@ -204,6 +232,13 @@ def live(ctx):
     # Do not count one decodable frame as continuity. Preserve the first
     # rejected sample, counts and a digest of the entire ordered group.
     row = dict(utc=c.now(), valid=len(good), rejected=len(bad), digest=c.identity(packets))
+    if "uid" in ctx:
+        row["unit_matches"] = ids.count(ctx["uid"])
+    if ctx.get("duplex"):
+        import duplex_can
+        bus = [[int(n, 0) for n in line.split()] for line in
+               re.findall(r"(?m)^CAN_CHECK ([0-9a-fA-Fx ]+)\s*$", output)]
+        row["can"] = duplex_can.group(bus)
     if bad:
         row["example_rejected"] = bad[0]
     if good:
@@ -265,7 +300,7 @@ def take_checkpoint(ctx, flash, path, reset=False):
     # Do not repeat a commanded reset. Retain any open publication first.
     for attempt in range(6):
         state = stopped(ctx, flash, reset=reset)
-        write_event(path, dict(phase="halt", board=ctx["board"], sample=state))
+        write_event(path, dict(phase="halt", board=ctx.get("instance", ctx["board"]), sample=state))
         if state["commanded_reset"]:
             validate_stop(ctx["board"], state)
             return state
@@ -279,83 +314,165 @@ def take_checkpoint(ctx, flash, path, reset=False):
     raise ValueError("no complete halted publication")
 
 
-def run(parent, probes, output, seconds, period, reset):
-    require(set(probes) == set(BOARDS) and len(set(probes.values())) == len(BOARDS),
-            "three distinct CMSIS-DAP serials required")
-    require(30 <= seconds <= 43200 and 5 <= period <= min(300, seconds//2), "trial duration")
-    output.mkdir(parents=True, exist_ok=False)
+def select_instances(mapping, select=None):
+    checked = sites.validate(mapping)
+    labels = list(checked) if select is None else select
+    require(labels and len(set(labels)) == len(labels) and all(k in checked for k in labels),
+            "unknown or repeated board instance")
+    require(not any(re.fullmatch(r"(?:con|prn|aux|nul|com\d|lpt\d)", k, re.I) for k in labels),
+            "reserved directory")
+    return {k: checked[k] for k in labels}
+
+
+def installed(ctx, receipt):
+    """Check an earlier verified program operation; never write in this mode.
+
+    The first halt must still read back every ELF segment and the bound UID.
+    Only accept public program fields; the private mapping stays out of logs.
+    """
+    fields = ("board", "model", "cpuid", "idcode", "flash_kib_observed", "rdp",
+              "write_protection", "elf", "verified", "status", "lean_theorems",
+              "artifact", "mode", "config", "segments", "observed_utc")
+    flash = {k: receipt[k] for k in fields}
+    diag.check_binding(ctx["board"], ctx["binding"], flash, duplex=ctx.get("duplex"))
+    require(receipt.get("instance") == ctx["instance"] and
+            c.replay.utc(flash["observed_utc"]) <= c.replay.utc(c.now()), "different earlier program")
+    return dict(flash, checked_in_place=True)
+
+
+def run_instance(parent, label, item, output, seconds, period, reset, lock, duplex=None, receipt=None):
+    """One ledger, monotonic clock, append-only journal and terminal verdict per MCU."""
+    output.mkdir(exist_ok=False)
     events = output / "events.jsonl"
-    jobs = {b: preflight(b, parent, probes[b]) for b in BOARDS}
-    for b, ctx in jobs.items():
-        expected = swd.DEVICES[ctx["model"]]
-        core = swd.confirm_core(ctx["probe"], ctx["model"])
-        require(int(core["cpuid"], 16) >> 4 & 0xfff == expected.part and
-                int(core["idcode"], 16) & 0xfff == expected.device, "probe mapping")
-    programs, start, samples, finish, previous = {}, {}, {}, {}, {}
-    for b, ctx in jobs.items():
-        programs[b] = program(ctx)
-        diag.check_binding(b, ctx["binding"], programs[b])
-        write_event(events, dict(phase="program", board=b, sample=programs[b]))
-        print("verified", b, ctx["code"][:12], flush=True)
-    time.sleep(2.2)
-    for b, ctx in jobs.items():
-        # The diagnostic restart is separate from the timed interval.
+    b = item["profile"]
+    phase = "verify"
+    try:
+        # Verification may touch the build directory. Only serialize users of the
+        # same image, not live capture, time bases or the other MCU families.
+        with lock:
+            ctx = sites.bind(preflight(b, parent, item["probe"], duplex=duplex), label, item)
+            sites.check_live(ctx)
+            phase = "program" if receipt is None else "installed"
+            flash = sites.program(ctx) if receipt is None else installed(ctx, receipt)
+            diag.check_binding(b, ctx["binding"], flash, duplex=duplex)
+            flash["instance"] = label
+            write_event(events, dict(phase=phase, board=label, sample=flash))
+        print("verified", label, ctx["code"][:12], flush=True)
+        time.sleep(2.2)
+        previous = {}
+        phase = "baseline"
         if reset:
-            take_checkpoint(ctx, programs[b], events)
-            before = take_checkpoint(ctx, programs[b], events, True)
+            take_checkpoint(ctx, flash, events)
+            phase = "reset"
+            previous[b] = take_checkpoint(ctx, flash, events, True)
             time.sleep(2.1)
-        start[b] = take_checkpoint(ctx, programs[b], events)
+        phase = "start"
+        start = take_checkpoint(ctx, flash, events)
         if reset:
-            later = boot(b, start[b]["ledger"])
+            later = boot(b, start["ledger"])
+            before = previous[b]
             require(before["ledger"][1] + 1 == later["number"] and before["job"] == later["previous"]
-                    and start[b]["ledger"][3] & diag.plan(b)["software"], "reset demonstration")
-            previous[b] = before
-            c.write_new(output / (b + "-before.json"), before)
-        samples[b] = []
-        print("started", b, start[b]["job"][3], start[b]["ledger"][:6], flush=True)
-    begin = time.monotonic()
-    deadline = begin + seconds
-    seq = 0
-    while time.monotonic() < deadline:
-        for b, ctx in jobs.items():
+                    and start["ledger"][3] & diag.plan(b)["software"], "reset demonstration")
+        print("started", label, start["utc"], start["job"][3], start["ledger"][:6], flush=True)
+        phase = "observe"
+        begin = time.monotonic()
+        samples = []
+        for seq in range((seconds + period - 1) // period):
+            due = begin + seq * period
+            time.sleep(max(0, due - time.monotonic()))
             try:
                 point = live(ctx)
             except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as err:
                 point = dict(error=type(err).__name__, utc=c.now())
             point.update(elapsed_ms=round((time.monotonic()-begin)*1000), index=seq)
-            samples[b].append(point)
-            write_event(events, dict(phase="live", board=b, sample=point))
-            print("sample", b, seq, point.get("valid",0), point.get("last",[None]*7)[6], flush=True)
-        seq += 1
-        time.sleep(max(0, min(begin+seq*period, deadline) - time.monotonic()))
-    elapsed = time.monotonic() - begin
-    for b, ctx in jobs.items():
-        try:
-            finish[b] = take_checkpoint(ctx, programs[b], events)
-            r = check_interval(b, start[b], samples[b], finish[b], seconds)
-            print("PASS", b, r["rounds"], r["restarts"], flush=True)
-        except Exception as err:
-            print("UNKNOWN", b, str(err).replace(ctx["probe"], "<probe>")[:180], flush=True)
-    data = dict(schema="ssrtos-monitor-1", before=previous,
-                bindings={k: ctx["binding"] for k, ctx in jobs.items()},
-                seconds=seconds, elapsed_ms=int(elapsed*1000), period=period,
-                programs=programs, start=start, samples=samples, finish=finish)
-    c.write_new(output / "interval.json", data)
-    validate(data)
+            samples.append(point)
+            write_event(events, dict(phase="live", board=label, sample=point))
+            print("sample", label, seq, point.get("valid", 0), point.get("last", [None]*7)[6], flush=True)
+        time.sleep(max(0, begin + seconds - time.monotonic()))
+        elapsed_ms = int((time.monotonic() - begin)*1000)
+        phase = "finish"
+        finish = take_checkpoint(ctx, flash, events)
+        data = dict(schema="ssrtos-monitor-2", profile=b, instance=label, before=previous,
+                    bindings={b: ctx["binding"]}, seconds=seconds, elapsed_ms=elapsed_ms, period=period,
+                    programs={b: flash}, start={b: start}, samples={b: samples}, finish={b: finish})
+        if duplex:
+            data["duplex"] = duplex
+        c.write_new(output / "interval.json", data)
+        phase = "replay"
+        validate(data)
+        job = validate_stop(b, finish)
+        print("PASS", label, job["rounds"], job["restarts"], flush=True)
+        write_event(events, dict(phase="complete", board=label, result="PASS", utc=c.now()))
+        return True
+    except Exception as err:
+        # No raw transport output (probe identifiers). A halted failure is kept
+        # in its own event; an absent observation is never called a CPU fault.
+        reason = type(err).__name__
+        if isinstance(err, RuntimeError) and str(err) in (
+                "check interrupted program before retry", "identity, probe or programming check failed",
+                "live identification unavailable", "capture failed, inspect probe and resume state"):
+            reason = str(err)
+        if isinstance(err, RuntimeError) and str(err).startswith("firmware check or programming failed"):
+            reason = "CLI dry run refused"
+        if isinstance(err, ValueError) and re.fullmatch(r"[a-zA-Z ]{3,65}|firmware failure \d+", str(err)):
+            reason = str(err)
+        write_event(events, dict(phase=phase, board=label, error=reason, utc=c.now()))
+        print("UNKNOWN", label, phase, reason, flush=True)
+        return False
+
+
+def run(parent, probes, output, seconds, period, reset, select=None, can_pair=False, receipt=None):
+    jobs = select_instances(probes, select)
+    require(receipt is None or (len(jobs) == 1 and not reset and not can_pair),
+            "monitor one installed CPU diagnostic without commanded reset")
+    external = set()
+    if can_pair:
+        import duplex_can
+        external = set(duplex_can.ROLES)
+        require(external <= set(jobs) and all(jobs[k]["profile"] == "f407ve" for k in external),
+                "CAN requires F4-A and F4-B")
+    require(30 <= seconds <= 43200 and 5 <= period <= min(300, seconds//2), "trial duration")
+    output.mkdir(parents=True, exist_ok=False)
+    locks = {b: Lock() for b in BOARDS}
+    awake = None
+    if os.name == "nt":
+        import ctypes
+        awake = ctypes.windll.kernel32.SetThreadExecutionState
+        require(awake(0x80000001), "unable to keep monitoring host awake")
+    try:
+        with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+            tasks = {label: pool.submit(run_instance, parent, label, item, output / label,
+                                         seconds, period, reset, locks[item["profile"]],
+                                         label if label in external else None, receipt)
+                     for label, item in jobs.items()}
+            passed = {label: task.result() for label, task in tasks.items()}
+        require(all(passed.values()), "one or more intervals incomplete, inspect per-board journals")
+    finally:
+        if awake:
+            awake(0x80000000)
 
 
 def validate(data):
     seconds, period = data["seconds"], data["period"]
     require(type(seconds) is int and type(period) is int and
             30 <= seconds <= 43200 and 5 <= period <= min(300, seconds//2), "invalid interval")
-    require(data["schema"] == "ssrtos-monitor-1" and
-            all(set(data[k]) == set(BOARDS) for k in ("programs", "bindings", "finish", "samples", "start"))
-            and set(data["before"]) in (set(), set(BOARDS))
+    duplex = data.get("duplex")
+    if data["schema"] == "ssrtos-monitor-2":
+        require(duplex is None or duplex == data["instance"], "wrong CAN role")
+        require(data["profile"] in sites.UID_BASE and sites.LABEL.fullmatch(data["instance"]),
+                "unknown monitor profile or instance")
+        boards = (data["profile"],)
+    else:
+        require(data["schema"] == "ssrtos-monitor-1" and duplex is None, "unknown schema")
+        boards = BOARDS
+    require(all(set(data[k]) == set(boards) for k in ("programs", "bindings", "finish", "samples", "start"))
+            and set(data["before"]) in (set(), set(boards))
             and 1000 * seconds <= data["elapsed_ms"] < 1000 * (seconds + period), "not a whole interval")
     n = (seconds + period - 1) // period
-    for board in BOARDS:
+    for board in boards:
         program = data["programs"][board]
-        diag.check_binding(board, data["bindings"][board], program)
+        diag.check_binding(board, data["bindings"][board], program, duplex=duplex,
+                           archived=data["schema"] == "ssrtos-monitor-1")
         start, final = data["start"][board], data["finish"][board]
         require(not start["commanded_reset"], "restart inside interval")
         if data["before"]:
@@ -367,6 +484,9 @@ def validate(data):
                     and c.replay.utc(program["observed_utc"]) <= c.replay.utc(before["utc"])
                     < c.replay.utc(start["utc"]), "lost reset or retained context")
         points = data["samples"][board]
+        if data["schema"] == "ssrtos-monitor-2":
+            require(program["instance"] == data["instance"], "wrong site")
+            require(all(2 <= row.get("unit_matches", 0) <= 64 for row in points), "identity observation gap")
         require(len(points) == n and all(row["index"] == i and
                 0 <= row["elapsed_ms"] - i * period * 1000 < period * 1000
                 for i, row in enumerate(points)), "missing or late checkpoint")
@@ -389,22 +509,27 @@ def validate(data):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--parent", type=Path, default=Path("target/alpha"))
-    parser.add_argument("--targets", type=Path, help="private JSON mapping each board to its CMSIS-DAP serial")
+    parser.add_argument("--targets", type=Path, help="private JSON mapping names to profile, probe and uid")
+    parser.add_argument("--select", nargs="+", help="only the named instances (default all declared)")
+    parser.add_argument("--can-pair", action="store_true", help="use isolated external CAN on F4-A/B PB8/PB9")
     parser.add_argument("--output", type=Path, help="new diagnostic results directory")
     parser.add_argument("--seconds", type=int, default=120)
     parser.add_argument("--period", type=int, default=20)
     parser.add_argument("--prove-reboot", action="store_true", help="one commanded soft reset per target BEFORE the trial")
-    parser.add_argument("--program-and-run", action="store_true", help="overwrite verified internal test ranges only")
-    parser.add_argument("--replay", type=Path)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--program-and-run", action="store_true", help="overwrite verified internal test ranges only")
+    action.add_argument("--observe-installed", type=Path, help="verify one previously programmed diagnostic in place using its program receipt")
+    action.add_argument("--replay", type=Path)
     args = parser.parse_args()
     if args.replay:
         require(not args.program_and_run, "replay is offline")
         validate(c.read(args.replay))
         print("PASS recorded interval")
-    elif args.program_and_run:
+    elif args.program_and_run or args.observe_installed:
         require(args.targets and args.output, "need private board mapping and new output directory")
         run(args.parent.resolve(), c.read(args.targets), args.output.resolve(), args.seconds,
-            args.period, args.prove_reboot)
+            args.period, args.prove_reboot, args.select, args.can_pair,
+            c.read(args.observe_installed) if args.observe_installed else None)
     else:
-        print("Plan only", BOARDS, args.seconds, "s every", args.period,
+        print("Plan only", args.select or tuple(sites.UID_BASE), args.seconds, "s every", args.period,
               "s. Prepare diag_BOARD using diagnostic.py. No probe accessed.")

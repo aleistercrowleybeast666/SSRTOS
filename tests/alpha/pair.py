@@ -9,6 +9,7 @@ import media
 
 ORIGINAL = "deed6010a687a7682b09e21f7449a0dac6c2e19efd3d86563b0e87a53099f3bc"
 RECORD = c.RECORDS / "pair-guard.json"
+GUARD = "445623b0cd5e30f072ee5992343e34b280dc9cd8dd08b0c52930a726e9628902"
 
 
 def inputs():
@@ -21,8 +22,13 @@ def active():
     """Replace just the two rebuilt write examples, leaving every previous observation intact."""
     initial = c.RECORDS / "media-builds.json"
     update = c.read(RECORD)
-    require(c.digest(initial) == ORIGINAL == update["base"] and update["sources"] == inputs()
-            and update["sdk"] == c.identity(c.lineage.current())
+    # The recorded runner digest in this historical receipt predates this
+    # separate replay branch. Never relabel it with today's script hash.
+    expected = inputs()
+    expected["tests/alpha/pair.py"] = update["sources"]["tests/alpha/pair.py"]
+    require(c.digest(RECORD) == GUARD and c.digest(initial) == ORIGINAL == update["base"]
+            and update["sources"] == expected
+            and update["sdk"] == c.identity(c.lineage.campaign())
             and update["result"] == {"host_modes": 17, "ram_contrast": 1, "opt": [0, 2], "physical": "UNKNOWN"}
             and set(update["builds"]) == set(media.PAIRS), "review the generated examples")
     data = c.read(initial)

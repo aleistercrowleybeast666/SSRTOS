@@ -127,9 +127,10 @@ def generate(folder, tool_root):
                 rust_channel=dict(url=RUST, sha256=MANIFEST), executables=snapshot, packages=checked)
 
 
-def check(data):
+def check(data, *, fresh=False):
+    sdk = c.lineage.current() if fresh else c.lineage.campaign()
     require(data["schema"] == "ssrtos-origin-1" and data["prior"] == c.digest(OLD)
-            and data["sdk"] == c.identity(c.lineage.current()) and data["rust_channel"] == dict(url=RUST, sha256=MANIFEST)
+            and data["sdk"] == c.identity(sdk) and data["rust_channel"] == dict(url=RUST, sha256=MANIFEST)
             and set(data["packages"]) == set(FIXED) | set(RUST_FILES), "origin population")
     before, after = c.read(OLD)["executables"], data["executables"]
     require(before.keys() == after.keys() and len(after) == 17
@@ -158,7 +159,7 @@ if __name__ == "__main__":
     opts = arg.parse_args()
     require(not opts.save or opts.archives, "save requires fresh checks")
     evidence = generate(opts.archives, opts.tools) if opts.archives else c.read(SAVED)
-    count = check(evidence)
+    count = check(evidence, fresh=bool(opts.archives))
     if opts.save:
         c.write_new(SAVED, evidence)
     else:

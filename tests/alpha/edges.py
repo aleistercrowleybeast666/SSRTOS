@@ -59,8 +59,9 @@ def patches(board):
     return {diag.ENTRY: entry.encode("ascii"), QUOTA: src.encode("ascii")}
 
 
-def inputs(board):
-    return {**c.lineage.current(), **{path: sha256(blob).hexdigest() for path, blob in patches(board).items()}}
+def inputs(board, *, archived=False):
+    sdk = c.lineage.campaign() if archived else c.lineage.current()
+    return {**sdk, **{path: sha256(blob).hexdigest() for path, blob in patches(board).items()}}
 
 
 def stage(path, board):

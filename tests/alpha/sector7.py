@@ -572,7 +572,7 @@ def rejections(data, sdk, fixtures, base):
 
 def replay():
     data = c.read(SAVED)
-    sdk = c.lineage.current()
+    sdk = c.lineage.campaign()
     fixtures = {name: c.describe(make, name) for name in FIRMWARE}
     base = c.read(c.RECORDS / "after-nor.json")["same_flash_retry"]["program"]
     check_trial(data, sdk, fixtures, base)

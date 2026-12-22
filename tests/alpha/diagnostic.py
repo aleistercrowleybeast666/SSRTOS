@@ -39,8 +39,9 @@ def entry(board):
     return text.replace(mark, mark + patch).encode("ascii")
 
 
-def inputs(board):
-    return {**c.lineage.current(), ENTRY: sha256(entry(board)).hexdigest()}
+def inputs(board, *, archived=False):
+    sdk = c.lineage.campaign() if archived else c.lineage.current()
+    return {**sdk, ENTRY: sha256(entry(board)).hexdigest()}
 
 
 def stage(path, board):
@@ -64,14 +65,23 @@ def stage(path, board):
         "clears RCC reset flags. Never distribute this SDK or flash another project.\n", "ascii")
 
 
-def checked(path, board, verify=True, *, edges=False):
+def fixture_for(board, pll, duplex):
+    if duplex is None:
+        return c.describe(mix.make, board, True, pll)
+    import duplex_can
+    require(board == "f407ve" and pll and duplex in duplex_can.ROLES, "wrong CAN trial profile")
+    return c.describe(duplex_can.make, duplex)
+
+
+def checked(path, board, verify=True, *, edges=False, duplex=None):
+    require(not (duplex and edges), "separate experimental images")
     sdk, project = path / "sdk", path / "project"
     expected = inputs(board)
     if edges:
         from edges import inputs as measured_inputs
         expected = measured_inputs(board)
     c.lineage.baseline.file_map(sdk, expected, "instrumented SDK")
-    fixture, hw, cfg = c.describe(mix.make, board, True)
+    fixture, hw, cfg = fixture_for(board, True, duplex)
     require(c.files(project) == fixture, "diagnostic project changed")
     if verify:
         command(path, "verify")
@@ -93,6 +103,9 @@ def checked(path, board, verify=True, *, edges=False):
     with tempfile.TemporaryDirectory() as tmp:
         address = swd.application_symbol(out, Path(tmp), image, "supervisor", "s_mix_report", 144)
         require(address == cfg["supervisor"], "different supervisor layout " + hex(address))
+        if duplex:
+            watch = swd.application_symbol(out, Path(tmp), image, "supervisor", "s_can_watch", 72)
+            require(watch == address + 144, "different CAN counters layout " + hex(watch))
     return out, image, ranges
 
 
@@ -107,15 +120,15 @@ def binding(out):
                 segments=[[hex(x["lma"]), x["file_bytes"]] for x in image["segments"] if x["file_bytes"]])
 
 
-def check_binding(board, meta, flashed, *, pll=True, edges=False):
+def check_binding(board, meta, flashed, *, pll=True, edges=False, archived=False, duplex=None):
     model = c.prepare.BOARDS[board][0]
     dev = swd.DEVICES[model]
     clock = mix.profile(board)
-    project, _, _ = c.describe(mix.make, board, True, pll)
-    sdk = inputs(board)
+    project, _, _ = fixture_for(board, pll, duplex)
+    sdk = inputs(board, archived=archived)
     if edges:
         from edges import inputs as measured_inputs
-        sdk = measured_inputs(board)
+        sdk = measured_inputs(board, archived=archived)
     require(meta["inputs"] == identity(dict(sdk=sdk, project=project))
             and meta["toolchain"] in c.read(c.board_delta.BUILDS)["tools"]
             and all(c.replay.digest(meta[k]) for k in ("elf", "kernel", "commands", "image", "config"))

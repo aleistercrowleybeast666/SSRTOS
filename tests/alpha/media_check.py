@@ -10,16 +10,17 @@ from editor import run
 
 def adapter(tmp):
     sdk = c.ROOT / "sdk/c"
-    for bus in ("SDIO", "QUADSPI"):
+    for bus in ("SDIO", "SDMMC1", "QUADSPI"):
         for write in (0, 1):
             (tmp / "ss_services.h").write_text(
                 '#include "ss_media.h"\n#include "ss_store.h"\n#define SS_STORAGE_DEVICE 9u\n'
                 f"#define SS_STORAGE_CONTROLLER_{bus} 1\n#define SS_STORAGE_WRITABLE {write}u\n", "ascii")
             binary = tmp / f"{bus}{write}.exe"
-            subprocess.run(["gcc", "-std=c11", "-O0", "-Werror", "-Wall", "-Wextra", "-Wpedantic",
-                            "-Wconversion", "-I", tmp, "-I", sdk / "include", c.HERE / "media_adapter.c",
-                            sdk / "src/ss_media.c", "-o", binary], check=True)
-            subprocess.run([binary], check=True, timeout=5)
+            for opt in ("-O0", "-O2"):
+                subprocess.run(["gcc", "-std=c11", opt, "-Werror", "-Wall", "-Wextra", "-Wpedantic",
+                                "-Wconversion", "-I", tmp, "-I", sdk / "include", c.HERE / "media_adapter.c",
+                                sdk / "src/ss_media.c", "-o", binary], check=True)
+                subprocess.run([binary], check=True, timeout=5)
 
 
 def invalid(folder):

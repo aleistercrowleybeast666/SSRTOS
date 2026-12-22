@@ -18,7 +18,7 @@ def simulation():
     extra = {key: c.digest(c.ROOT / key) for key in (
         "tests/simulation/include/ss_probe.h", "tests/simulation/include/ss_context_probe.h")}
     require(record["test"] == "PASS" and record["project"] == files and
-            record["inputs"] == c.identity(dict(project=files, sdk={**c.lineage.current(), **extra}))
+            record["inputs"] == c.identity(dict(project=files, sdk={**c.lineage.campaign(), **extra}))
             and record["tools"] == tools and c.replay.digest(record["elf"])
             and log[0].startswith("PASS SSRTOS alpha_mix firmware self-test on netduinoplus2 ")
             and log[-1] == "RESULT 0 FAULTS 4"
@@ -33,7 +33,7 @@ def pilot():
             "lost failed pilot")
     programs = {e["board"]: e["sample"] for e in data["events"] if e["phase"] == "program"}
     for b in c.BOARDS:
-        diag.check_binding(b, data["bindings"][b], programs[b], pll=False)
+        diag.check_binding(b, data["bindings"][b], programs[b], pll=False, archived=True)
         samples = [e["sample"] for e in data["events"] if e["board"] == b and e["phase"] != "program"]
         require(all(r["copies"] == 2 and r["matched_elf"] and not r["commanded_reset"] for r in samples),
                 "different pre-reset pilot")

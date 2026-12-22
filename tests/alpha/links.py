@@ -134,8 +134,9 @@ def audit(root, key):
                 check="PASS", board_status="UNKNOWN", action="dry_run")
 
 
-def check(data):
-    require(data["profiles"].keys() == PLAN.keys() and data["sdk"] == c.identity(c.lineage.current())
+def check(data, *, fresh=False):
+    sdk = c.lineage.current() if fresh else c.lineage.campaign()
+    require(data["profiles"].keys() == PLAN.keys() and data["sdk"] == c.identity(sdk)
             and not data["executed"], "unexpected profile inventory")
     for k, rec in data["profiles"].items():
         files, hw, _ = c.describe(make, k)
@@ -168,5 +169,5 @@ if __name__ == "__main__":
             print(item, record["elf"][:12], record["pins"], "dry run only", flush=True)
         if args.out:
             summary = dict(executed=False, sdk=c.identity(c.lineage.current()), profiles=profiles)
-            check(summary)
+            check(summary, fresh=True)
             c.write_new(args.out, summary)

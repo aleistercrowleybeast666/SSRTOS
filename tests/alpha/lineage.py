@@ -37,9 +37,21 @@ def snapshots():
         yield base
 
 
+CAMPAIGN = "7d259cd3d916d9d0c539aa3e011eecdcbe491df5733d5b695aa69ec3f999ea76"
+PIO = "905a253249b08746e4186ff58a37d25b673ea4e14429008a50d82fc81238f78d"
+
+CAN_PLL = "eb7e4912f71e1e4472d9df591da6e2d5da504ec8f0d7c64310fe88fd822cfcbe"
+
+
+def campaign():
+    """Offline replay of the Alpha 1–28 corpus. Never an input to programming."""
+    current()
+    return exact(CAMPAIGN)
+
+
 def current():
     sdk = list(snapshots())[-1]
-    require(identity(sdk) == "7d259cd3d916d9d0c539aa3e011eecdcbe491df5733d5b695aa69ec3f999ea76",
+    require(identity(sdk) == CAN_PLL,
             "unreviewed SDK snapshot")
     baseline.file_map(ROOT, sdk, "Alpha build inputs")
     return sdk

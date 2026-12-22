@@ -67,8 +67,9 @@ def capture(archive):
                     output=api.strip().splitlines() + checks, observed=c.now(), hardware="N/A")
 
 
-def check(r):
-    require(r["git"] == PREVIEW and c.replay.digest(r["preflight"]) and r["sdk"] == c.identity(c.lineage.current())
+def check(r, *, fresh=False):
+    sdk = c.lineage.current() if fresh else c.lineage.campaign()
+    require(r["git"] == PREVIEW and c.replay.digest(r["preflight"]) and r["sdk"] == c.identity(sdk)
             and r["assets"].keys() == release.DISTRIBUTION
             and all(v["bytes"] > 0 and c.replay.digest(v["sha256"]) for v in r["assets"].values())
             and r["installed_files"] > 1500 and r["hardware"] == "N/A"
@@ -88,7 +89,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     require(not args.save or args.preflight, "fresh preflight kit required")
     row = capture(args.preflight) if args.preflight else c.read(DATA)
-    check(row)
+    check(row, fresh=bool(args.preflight))
     if args.save:
         c.write_new(DATA, row)
     print("PASS local preflight kit", row["git"], row["templates"], "templates")
