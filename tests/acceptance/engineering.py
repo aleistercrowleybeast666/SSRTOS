@@ -440,7 +440,7 @@ GROUPS = (
 
 def attempts():
     pack, changes = host_evidence.device_pack()
-    host = [*pack["host"]["sessions"], changes["additional"]]
+    host = [*pack["host"]["sessions"], changes["additional"], changes["supplement"]]
     latest = {}
     for session in host:
         for r in session["checks"]:

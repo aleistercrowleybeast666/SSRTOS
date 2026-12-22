@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 import media
-import common as c
+import alpha_support as c
 from editor import run
 
 

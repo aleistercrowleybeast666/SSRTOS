@@ -29,7 +29,16 @@ CACHE = "h743zi-cached_dma"
 INSN = "h743zi-benchmark-icache"
 
 
+import sys
+sys.path.append(str(ROOT / "tests/alpha"))
+import lineage
+
+
 def current_sdk():
+    return lineage.current()
+
+
+def device_sdk():
     ref, change = replay.read(bd.BUILDS), replay.read(SDK)
     require(identity(ref) == OLD and change["reference"] == OLD and change["revision"] == PIN,
             "different reference or runtime revision")
@@ -39,7 +48,10 @@ def current_sdk():
             "unexpected SDK membership or unchanged patch input")
     sdk = {**before, **patch}
     require(identity(sdk) == CURRENT == change["sdk"], "unrecognized SDK revision")
-    baseline.file_map(ROOT, sdk, "reviewed SDK")
+    # This record describes an earlier, pinned SDK. Validate its chain to
+    # today's exact files separately. Never use its digest to authorize a flash.
+    require(sdk == lineage.historical(), "historical SDK mismatch")
+    current_sdk()
     return sdk
 
 
@@ -87,7 +99,7 @@ def check_flags(project, previous):
 def collect(folder):
     """Read existing fresh builds. Never write over a prior acceptance record."""
     ref = archived()
-    sdk = current_sdk()
+    sdk = device_sdk()
     receipts = {}
     for key, old in ref["runs"].items():
         project = folder / key
@@ -196,7 +208,7 @@ def verify_live(key, data, sample):
 
 
 def active():
-    return validate_rebuild(replay.read(REBUILT), archived(), current_sdk())
+    return validate_rebuild(replay.read(REBUILT), archived(), device_sdk())
 
 
 def full_set():
@@ -338,7 +350,7 @@ def main():
     args = parser.parse_args()
     if bool(args.collect) != bool(args.live):
         parser.error("use --collect and --live together")
-    ref, sdk = archived(), current_sdk()
+    ref, sdk = archived(), device_sdk()
     if args.collect:
         folder = args.collect.resolve(strict=True)
         data, samples = collect(folder), local_cases(folder, args.live.resolve(strict=True))
@@ -359,7 +371,7 @@ def main():
             with dest.open("x", encoding="utf8", newline="\n") as stream:
                 json.dump(obj, stream, sort_keys=True, separators=(",", ":"))
                 stream.write("\n")
-    print("PASS", len(rebuilt["runs"]), "rebuilt,", len(rebuilt["runs"]) - len(samples),
+    print("PASS device archive", len(rebuilt["runs"]), "rebuilt,", len(rebuilt["runs"]) - len(samples),
           "unchanged artifacts,", len(samples), "new verified device observations")
 
 

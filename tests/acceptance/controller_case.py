@@ -252,7 +252,7 @@ def main():
             args.probe and (not args.project or args.out.exists() or not args.out.parent.is_dir())):
         parser.error("use --board with --project, add --probe and a new --out file to sample")
     import revision
-    sdk = revision.current_sdk()
+    sdk = revision.device_sdk()
     check(replay.read(AFTER), sdk, args.negative)
     if args.project:
         folder, ranges = verify_copy(args.board, args.project, sdk)

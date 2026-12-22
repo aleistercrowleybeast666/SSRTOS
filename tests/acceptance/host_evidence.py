@@ -281,6 +281,50 @@ DEVICE_COMMANDS = {
 HOST_ORIGINAL = "b6171f091c00027e49be8e582abce5030d5512a2eef1d56087dd69bd7aa553a6"
 
 
+
+ALPHA = ROOT / "tests/alpha/results"
+UPDATED = {
+    "tests/host/cli_help.py", "tests/host/port_static.py --rust --cross",
+    "scripts/check-port-sources.py --rust --cross --json", "tests/acceptance/dma_model.py --glue --json",
+    "tests/acceptance/controller_case.py --negative", "tests/acceptance/dma_cache.py --negative",
+}
+
+
+def attach_alpha(pack, delta):
+    """Bind the six reviewed replacements. Retain all original attempts."""
+    batch = replay.read(ALPHA / "host-update.json")
+    require(baseline.identity(delta) == "bd9f8bf7a041c103232e019b663dc0b9b8fbca6e6633dc7469805f848c89dfb2"
+            and baseline.identity(batch) == "570b4a7fe99ecd86c419f9c89ae39b4304f2a5d809ded0826d3b44b4009d5199"
+            and len(batch["checks"]) == len(UPDATED)
+            and {r["command"] for r in batch["checks"]} == UPDATED, "unreviewed host supplement")
+    commands = {**REQUIRED, **DEVICE_COMMANDS}
+    verified = check_checks([batch], commands={k: commands[k] for k in UPDATED})
+    require(all(r["status"] == "PASS" for r in verified.values()), "host supplement failed")
+    pack["host"]["sessions"].append(dict(batch, checks=[
+        row for row in batch["checks"] if row["command"] in REQUIRED]))
+    delta["supplement"] = dict(batch, checks=[
+        row for row in batch["checks"] if row["command"] in DEVICE_COMMANDS])
+    for key, path in (("dma_model", "dma_model"), ("check-port-sources", "ports")):
+        previous, updated = pack[key], replay.read(ALPHA / (path + ".json"))
+        if key == "dma_model":
+            require(dict(previous, sources=updated["sources"]) == updated, "changed DMA model result")
+        else:
+            import sys
+            sys.path.insert(0, str(ROOT / "scripts"))
+            try:
+                checker = runpy.run_path(str(ROOT / "scripts/check-port-sources.py"))
+                checks = updated["checks"]
+                require(dict(previous, checks=checks) == updated
+                        and checks["inputs"]["evidence"] == checker["digest"](ROOT)
+                        and checks["checker"]["evidence"] == checker["checker_id"]()
+                        and {k: v["status"] for k, v in previous["checks"].items()}
+                        == {k: v["status"] for k, v in checks.items()}, "port evidence changed")
+            finally:
+                sys.path.pop(0)
+        pack[key] = updated
+        pack["host"]["artifacts"][key] = baseline.identity(updated)
+
+
 def device_pack():
     """Keep earlier attempts immutable and replace only explicitly rerun attachments."""
     import revision
@@ -301,16 +345,18 @@ def device_pack():
     require([r["command"] for r in recheck["checks"]] == ["tests/acceptance/protection_runs.py --check --negative"],
             "missing replay of renewed traces")
     base["host"]["sessions"].extend([delta["affected"], recheck])
+    attach_alpha(base, delta)
     return base, delta
 
 
 def device_checks(pack, delta):
     import revision
-    sdk = revision.current_sdk()
+    sdk = revision.device_sdk()
     latest = check_pack(pack, current=True)
     for row in delta["affected"]["checks"]:
-        require(latest[row["command"]] == row, "stale supplemental check")
-    extra = check_checks([delta["additional"]], commands=DEVICE_COMMANDS)
+        if row["command"] not in UPDATED:
+            require(latest[row["command"]] == row, "stale supplemental check")
+    extra = check_checks([delta["additional"], delta["supplement"]], commands=DEVICE_COMMANDS)
     require(len(delta["additional"]["checks"]) == len(extra), "duplicate supplemental commands")
     stdout_match(extra["tests/acceptance/retirement.py"], [
         b + " PASS GPIO generation 4, no implicit writes, 32 TIM polls, CAN checked, restart blocked"
@@ -370,7 +416,7 @@ def current_report(opts):
     if not opts.collect:
         pack, delta = device_pack()
         latest = device_checks(pack, delta)
-        pack["host"]["sessions"].append(delta["additional"])
+        pack["host"]["sessions"].extend([delta["additional"], delta["supplement"]])
         return pack, latest
     require(not CURRENT.exists(), "will not replace the host baseline")
     pack = collect(opts.collect, opts.examples, opts.starter_log, current=True)

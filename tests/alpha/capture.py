@@ -3,8 +3,8 @@ from pathlib import Path
 import re
 import struct
 import tempfile
-import common as c
-from common import require, swd
+import alpha_support as c
+from alpha_support import require, swd
 
 
 def halted(project, fixture, serial, program, app, symbol, length, *, extras=(), wait_ms=0):

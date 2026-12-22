@@ -271,7 +271,23 @@ def dispatch(tree):
                 for n in walk(svc, "let_declaration") if n.child_by_field_name("value")}
     require(bindings.get("op") == "read(psp+16)" and bindings.get("arg") == "read(psp)",
             "R12 opcode or R0 argument offset")
+    media_routes(tree)
     return routes(item(rt, "syscall"))
+
+
+def media_routes(tree):
+    # Both optional opcodes share one outer gate, but each leaf is
+    # independently compiled. Neither a card nor NOR grants the legacy API.
+    driver = compact(item(tree("arch/arm/driver.rs"), "driver_call"))
+    require("#[cfg(any(ss_sd_read,ss_media))]126|155=>returnself.storage_call(frame,op,device,b,c,d)" in driver,
+            "storage dispatch or argument routing changed")
+    leaf = compact(item(tree("arch/arm/driver/media.rs"), "storage_call"))
+    for branch in ("#[cfg(ss_sd_read)]ifop==126{returnself.sd_read(frame,device,code,addrasusize);}",
+                   "#[cfg(ss_media)]ifop==155{", "!device_info.enabled||device_info.dma",
+                   "p<frame+32||p<ctx.user_sp||!ctx.contains(p,bytes)",
+                   "writable:device_info.parameter==2"):
+        require(branch in leaf, "storage leaf guard changed: " + branch)
+    require(leaf.endswith("Err(SsResult::Unsupported)}"), "missing storage fallback")
 
 
 def destination(gate):
@@ -300,6 +316,7 @@ def check_receiver(arm, target):
 def routes(syscall):
     expected = {op: destination(gate.lower()) for gate, first, names in GROUPS if gate
                 for op in range(first, first + len(names.split())) if op != 66}
+    expected[126] = expected[155] = ("any(ss_sd_read,ss_media)", "self.driver_call")
     arms = [n for n in walk(syscall, "match_arm")
             if compact(field(n.parent.parent, "value")) == "op"]
     require(arms and compact(field(arms[-1], "pattern")) == "_", "missing SVC fallback")
@@ -322,7 +339,7 @@ def routes(syscall):
 
 
 def validate_routes(arms, seen, counts):
-    wanted = {n for n, _ in calls(FEATURES)}
+    wanted = {n for n, _ in calls(FEATURES)} | {155}
     # Dispatcher 100..=119 delegates the unassigned 109 to service_call.
     require(seen == wanted | {109}, f"SVC routing mismatch: {sorted(seen ^ (wanted | {109}))}")
     require({n: v for n, v in counts.items() if v != 1} == {66: 2}, "ambiguous SVC routing")

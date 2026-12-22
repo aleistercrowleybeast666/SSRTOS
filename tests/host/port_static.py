@@ -86,6 +86,9 @@ def static_cases(root):
         (source.dispatch, runtime, "let op = read(psp + 16);", "let op = read(psp + 12); // read(psp + 16)", "read(psp+16)"),
         (source.dispatch, runtime, "if !rt.saved[rt.actual].check(psp, exc)", "if rt.saved[rt.actual].check(psp, exc)",
          "frame guard"),
+        (source.dispatch, runtime, "126 | 155 =>", "126 | 156 =>", "routing mismatch"),
+        (source.dispatch, "arch/arm/driver/media.rs", "if op == 155", "if op == 156", "storage leaf"),
+        (source.dispatch, "arch/arm/driver/media.rs", "p < ctx.user_sp", "p > ctx.user_sp", "storage leaf"),
         (source.dispatch, runtime, "150..=153 =>", "150..=152 =>", "routing mismatch"),
         (source.dispatch, runtime, "self.port_call(frame, op, a, b)", "self.mpu_call(frame, op, a, b)", "SVC route"),
         (source.dispatch, runtime, "66 => return Err(SsResult::Unsupported)", "66 => return Ok(0)", "physical meter"),
@@ -103,13 +106,15 @@ def static_cases(root):
     for fn, path, before, after, reason in cases:
         with change(root, path, before, after):
             reject(fn, reason, source.Trees(root))
+    with change(root, "arch/arm/media.S", "r12, #155", "r12, #156"):
+        reject(abi.check, "optional media veneer", root)
     with change(root, "arch/arm/syscalls.S", "ss_call 66\n", "ss_call 65\n"):
         reject(abi.check, "ss_call 66", root)
     with change(root, "sdk/c/include/ss_kernel.h", "ss_kernel_thread_meter(", "wrong_meter("):
         reject(abi.check, "missing C declarations", root)
     with change(root, "core/src/lib.rs", "#![no_std]", "#![no_std]\n// use ss_stm32 as hw;"):
         source.boundary(source.Trees(root))
-    print("PASS", len(cases) + 2, "source defects rejected; comments ignored")
+    print("PASS", len(cases) + 3, "source defects rejected; comments ignored")
 
 
 def type_cases(root):

@@ -7,8 +7,8 @@ import re
 import struct
 import tempfile
 
-import common as c
-from common import require, swd
+import alpha_support as c
+from alpha_support import require, swd
 import clock_bench
 import samples
 

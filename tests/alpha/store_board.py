@@ -1,5 +1,5 @@
 """Only the RAM exception, RAM budget and read-only NOR test profiles are admitted."""
-from common import describe, require, receipt, read, RECORDS, check_receipt
+from alpha_support import describe, require, receipt, read, RECORDS, check_receipt
 import capture
 import dual
 import media

@@ -39,6 +39,8 @@ def snapshots():
 
 def current():
     sdk = list(snapshots())[-1]
+    require(identity(sdk) == "7d259cd3d916d9d0c539aa3e011eecdcbe491df5733d5b695aa69ec3f999ea76",
+            "unreviewed SDK snapshot")
     baseline.file_map(ROOT, sdk, "Alpha build inputs")
     return sdk
 

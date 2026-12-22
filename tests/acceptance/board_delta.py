@@ -265,7 +265,22 @@ def check(builds, live, *, blocks=None):
     require(set(builds["tools"]) == {r["source"]["toolchain"] for r in builds["runs"].values()},
             "incomplete toolchain index")
     view = {**builds, "runs": {k: builds["runs"][k] for k in keys}}
-    prior = baseline.check(view, records)
+    import revision
+    if identity(view["sdk"]) == revision.CURRENT:
+        # Check the original, immutable run index AND the current successor
+        # with exactly the same projects. The old labels stay attached to
+        # the old binaries. New or changed ELFs require new observations.
+        import alpha_delta as delta
+        require(view["sdk"] == revision.device_sdk(), "unrecognized archive inputs")
+        reference = delta.refresh.reference()
+        require(identity(reference) == delta.REFERENCE and view["revision"] == reference["revision"]
+                and view["runs"] == {k: reference["runs"][k] for k in keys},
+                "modified archived board input")
+        live_set, _ = delta.load()
+        baseline.check(dict(live_set, runs={k: live_set["runs"][k] for k in keys}), records)
+        prior = baseline.classify(view, records)
+    else:
+        prior = baseline.check(view, records)
     result = {}
     for k, row in builds["runs"].items():
         extra = builds["extra"][k]

@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import common as c
+import alpha_support as c
 import dual
 
 sys.path[:0] = [str(c.ROOT / "scripts"), str(c.ROOT / "tests/host")]

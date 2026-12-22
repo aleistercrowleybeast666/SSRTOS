@@ -266,4 +266,10 @@ def veneers(root):
         run(work, "gcc", "-mcpu=cortex-m3", "-mthumb", "-c", *["-D" + g for g in sorted(FEATURES)],
             "syscalls.S", "-o", "syscalls.o")
         check_abi(work, symbols(work, "syscalls.o"), FEATURES, 0, "syscalls.o")
-    return {"calls": len(calls(FEATURES)), "object_only": True}
+        shutil.copyfile(root / "arch/arm/media.S", work / "media.S")
+        for cpu in ("cortex-m4", "cortex-m7"):
+            run(work, "gcc", "-mcpu=" + cpu, "-mthumb", "-c", "media.S", "-o", "media.o")
+            require(symbols(work, "media.o").get("ss_driver_media_try") == 0
+                    and section(work, ".ss_abi", "media.o") == bytes.fromhex("4ff09b0c01df7047"),
+                    "optional media veneer bytes")
+    return {"calls": len(calls(FEATURES)) + 1, "object_only": True, "optional_media": ["M4", "M7"]}

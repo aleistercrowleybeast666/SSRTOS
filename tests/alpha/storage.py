@@ -4,7 +4,7 @@ import subprocess
 import sys
 import tempfile
 
-import common as c
+import alpha_support as c
 from dual import make
 
 sys.path.insert(0, str(c.ROOT / "tests/host"))

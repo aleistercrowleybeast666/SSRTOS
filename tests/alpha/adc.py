@@ -5,8 +5,8 @@ import re
 import shutil
 import struct
 import tempfile
-import common as c
-from common import require, swd
+import alpha_support as c
+from alpha_support import require, swd
 import adc_window as adc
 import capture
 

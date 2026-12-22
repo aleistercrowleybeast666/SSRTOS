@@ -58,7 +58,12 @@ def without_comments(path):
 
 
 def check(root):
-    documented = calls(FEATURES)
+    documented = calls(FEATURES) + [(155, "ss_driver_media_try")]
+    extra = without_comments(root / "arch/arm/media.S")
+    require(" ".join(extra.split()) == (
+        '.syntax unified .thumb .section .ss_abi,"ax",%progbits .balign 2 .global ss_driver_media_try '
+        '.type ss_driver_media_try,%function .thumb_func ss_driver_media_try: mov.w r12, #155 '
+        'svc #1 bx lr .size ss_driver_media_try, .-ss_driver_media_try'), "optional media veneer")
     for keys in zip(*documented):
         require(len(set(keys)) == len(keys), "duplicate syscall name or number")
     text = without_comments(root / "arch/arm/syscalls.S")

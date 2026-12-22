@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-import common as c
+import alpha_support as c
 
 CASES = ("normal", "exception", "budget", "removed", "rust")
 TEMPLATE = c.ROOT / "examples/dual_storage"
