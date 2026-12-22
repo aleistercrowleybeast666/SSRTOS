@@ -83,7 +83,7 @@ function steppedOptions(d: Device) {
 // Only offer controls for registered routes. Other settings remain editable
 // as numbers so a draft for a different target can be repaired.
 export function deviceOptions(d: Device, route?: Json) {
-  const special = new Set(['init', 'vrefint', 'internal_pwm', 'read_blocks'])
+  const special = new Set(['init', 'vrefint', 'internal_pwm', 'read_blocks', 'nor_blocks', 'write_blocks'])
   const controls: string[] = []
   const driver = profile().driver
   const flags = (...names: string[]) =>

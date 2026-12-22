@@ -8,6 +8,8 @@ try {
         Assert-SSRTOSCommand 'Offline resource and timing report'
         node tests/host/studio.cjs
         Assert-SSRTOSCommand 'Editor end-to-end tests'
+        node tests/host/studio.cjs --storage
+        Assert-SSRTOSCommand 'Storage editor end-to-end tests'
     }
     $verify = Join-Path $Cache ('native-' + [Guid]::NewGuid().ToString('N'))
     $env:SSRTOS_STUDIO_DATA=$verify

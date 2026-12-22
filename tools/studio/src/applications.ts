@@ -1,3 +1,4 @@
+import { renameStorage, storage, usesStorage } from './storage'
 import { tr, count } from './locale'
 import { App, Ipc, Json, Thread } from './api'
 import { isRecord, typeFields, typePicker } from './ports'
@@ -93,6 +94,7 @@ function rename(old: string, name: string) {
     c.from = endpoint(c.from)
     c.to = endpoint(c.to)
   }
+  renameStorage(endpoint,ref)
   for (const t of sys.topics) t.source = endpoint(t.source)
   for (const w of sys.windows) w.app = ref(w.app)
   for (const item of sys.apps) item.supervises = item.supervises.map(ref)
@@ -108,6 +110,10 @@ function rename(old: string, name: string) {
 }
 async function remove(app: App) {
   const sys = model().system
+  if(usesStorage(app.name)){
+    info(tr('请先在系统服务页移除相关的存储实例、记录路由或客户。'))
+    return
+  }
   if (sys.apps.length < 2) {
     info(tr('系统至少需要一个应用。'))
     return
@@ -186,6 +192,7 @@ function ports(app: App) {
               if (c.from === source) c.from = prefix + v
               if (c.to === source) c.to = prefix + v
             }
+            renameStorage(path=>path===source?prefix+v:path)
             for (const t of model().system.topics) if (t.source === source) t.source = prefix + v
           },
         }),
@@ -966,6 +973,7 @@ export function services() {
         ),
       ),
     ),
+    storage(),
     servicesFile(c.files),
     note(
       tr(

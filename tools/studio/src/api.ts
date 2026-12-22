@@ -4,6 +4,7 @@ import { tr } from './locale'
 export type Json = Record<string, any>
 export type Raw = { hardware: string; system: string }
 export type Thread = {
+  rt_class?: string | null
   entry: string
   priority: number
   stack_bytes: number
@@ -43,6 +44,7 @@ export type Ipc = {
   overflow: string
 }
 export type App = {
+  rt_class?: string | null
   name: string
   sources: string[]
   threads: Thread[]

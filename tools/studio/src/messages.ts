@@ -1,5 +1,53 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '将移除对应的独占队列和端口。设备权限及应用源码需单独调整。':
+    'This removes the private queues and ports. Review device permissions and application code separately.',
+  '请在应用连接页修复独占队列。': 'Repair the private queue on the Connections page.',
+  异步客户: 'Asynchronous clients',
+  '请求和应答使用独立队列。队满时拒绝新消息。':
+    'Requests and replies use separate queues. Full queues reject new messages.',
+  允许写请求: 'Allow write requests',
+  请求容量: 'Request capacity',
+  应答容量: 'Reply capacity',
+  添加客户: 'Add client',
+  记录路由: 'Recording routes',
+  '数值越小优先级越高。每条记录 64 B。': 'Lower values run first. Each record uses 64 bytes.',
+  文件编号: 'File ID',
+  记录槽数: 'Record slots',
+  队列容量: 'Queue capacity',
+  添加路由: 'Add route',
+  '每个实例需要一个独立应用和一个工作线程。':
+    'Each instance needs a dedicated app with exactly one worker thread.',
+  工作线程类别: 'Worker class',
+  恢复策略: 'Recovery policy',
+  应用预算: 'App budget',
+  线程预算: 'Thread budget',
+  线程补充周期: 'Thread replenishment period',
+  存储控制器: 'Storage controller',
+  '在硬件页启用控制器和块模式，在权限页分配独占扇区范围。绑定不会授予写权限。':
+    'Enable the controller and block mode under Hardware. Set exclusive ranges under Permissions. Binding a device does not grant write access.',
+  实例名: 'Instance name',
+  存储介质: 'Medium',
+  文件系统: 'File system',
+  静态缓冲区: 'Static buffer',
+  请求时限: 'Request timeout',
+  '请在所有者应用中添加文件系统适配器及对应的上游源码。':
+    'Add the file system adapter and upstream sources to the owner app.',
+  异步存储: 'Asynchronous storage',
+  '工程已使用单实例配置。迁移前请保留原有队列与权限。':
+    'This project uses the single-instance configuration. Preserve its queues and permissions before migration.',
+  添加存储实例: 'Add storage instance',
+  '添加一个独立的单线程应用后，可在这里绑定新的存储实例。':
+    'Add a dedicated single-thread app to bind a new instance here.',
+  '使用静态内存、周期预算和独占设备。新增端口后请同步调整工作线程代码。':
+    'Use static memory, periodic budgets and exclusive devices. Update worker code when adding ports.',
+  分步读取: 'Stepped reads',
+  '独占范围按 4 KiB NOR 扇区填写。': 'Specify exclusive ranges in 4 KiB NOR sectors.',
+  允许介质写入: 'Enable media writes',
+  '还需显式分配可写范围和对应的存储实例。写操作会更改介质内容。':
+    'Also set a writable range and storage owner. Writes change the media contents.',
+  '请先在系统服务页移除相关的存储实例、记录路由或客户。':
+    'Remove the associated storage instance, recording route or client under Services first.',
   '请先重新比较。': 'Compare again before applying.',
   '仅写入已核对的 hardware.toml 并保留备份。': 'Write the reviewed hardware.toml and keep a backup.',
   '写入硬件配置': 'Apply hardware changes',

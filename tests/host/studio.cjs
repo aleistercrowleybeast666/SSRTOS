@@ -129,7 +129,7 @@ async function message(p) {
   return { id: p.id, ...reply }
 }
 async function main() {
-  const template = process.argv.includes('--impact')
+  const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
   const created = await command(['new', primary, template])
@@ -207,6 +207,11 @@ async function main() {
       screenshot,
       validate,
       editor: () => command(['editor', project]),
+    }
+    if (process.argv.includes('--storage')) {
+      await require('./studio_storage.cjs')({...form, project, command, idle})
+      assert.deepEqual(errors,[])
+      return
     }
     if (process.argv.includes('--code')) {
       await require('./studio_source.cjs')({...form, project,command,idle})

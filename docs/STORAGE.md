@@ -38,3 +38,11 @@
 只在已经明确分配了一个裸卡扇区和两个连续空 NOR 扇区时，用 `python scripts/dual_media.py TwinIO --card-sector <LBA> --first-nor-sector <扇区>` 生成 H743 双实例写入工程。工具不会连接探针。实际执行会改变介质。必须在接线、供电、空白区域、卡容量和 MPU 确认后才可试用，不能指向文件系统、分区表或未知扇区。示例不自动擦除。NOR 环绕或重启之前应停止写入、恢复有效位置并确认空间。原生服务支持 1..32 B 单块内请求，跨块请求必须由集成方拆分。先读入私有块，局部修改，编程后再核对整块。NOR 软件显式擦除才使用独立的 4 KiB 命令。对时间敏感的集成方须检查窗口边界下 FIFO 服务间隔与超时。配置验证不能证明物理卡的持续吞吐、断电持久性或重插身份一致性。
 
 驱动状态机按 [ST F4 卡接口](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal_sd.c)、[ST H7 卡接口](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_sd.c)、[RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [W25Q64JV Rev C](https://media.digikey.com/pdf/Data%20Sheets/Winbond%20PDFs/W25Q64JV_Rev_C.pdf) 核对。只复用了本仓库的驱动实现。证据入口为 [Alpha 台架记录](../tests/alpha/README.md)。
+
+## 用 SSStudio 配置
+
+1. 从“新建工程”选择 `dual_storage`。打开“应用与线程”，为每个实例准备独立的静态单线程应用和足够的栈与 RAM。在“时间调度”分配窗口、优先级与截止期。使用英文时对应页面为 Applications 和 Timing。
+2. 打开“系统服务 → 异步存储”（Services → Asynchronous storage）。选定空闲应用，添加存储实例，设置工作线程为 `SoftRt`、应用与线程预算、恢复策略、介质、静态缓冲和时限。选择 FatFs 或 littlefs 后，需将上游和适配器源文件加入对应应用。请先检查其许可证。
+3. “添加客户”会增加一对专用队列，默认只读。“添加路由”创建独立记录队列。可为各路设置文件编号、槽数、容量、优先级和溢出策略。调整请求时限会同步相应的独占队列。移除时会确认是否删除对应的专用端口和队列。既有权限与源文件需单独检查。
+4. 使用 Device 时，先在硬件中选择已接线的控制器和引脚，再在异步存储中绑定。SDIO、SDMMC1 或 QUADSPI 要启用分步读取。需要写入时必须单独启用写入开关，并在“资源权限”分配允许的读写范围。**不要在有文件系统或用户数据的介质上调试裸块写入。**
+5. 保存两份配置后，核对生成的端口和客户端常量，同步调整工作线程中的文件表、容量和记录处理。编辑器不会改写已有的应用逻辑。最后构建、独立校验，再按实物条件决定是否烧录。`dual_storage` 默认只访问 RAM。

@@ -1,3 +1,4 @@
+import { blockOptions } from './storage'
 import { tr } from './locale'
 import { Device, Hardware, Json, request } from './api'
 import { icon } from './icons'
@@ -601,23 +602,7 @@ function deviceCard(d: Device) {
     stack(
       grid(...fields),
       ...controls,
-      sd
-        ? toggle(
-            tr('只读扇区'),
-            { readBlocks: d.settings.read_blocks === 1 },
-            'readBlocks',
-            d.settings.read_blocks === 1
-              ? tr('每次读取 512 字节。请为一个应用分配独占读权限，范围填写扇区号。')
-              : tr('当前仅允许识别命令。读取 SDHC 或 SDXC 需要开启初始化和权限检查。'),
-            {
-              disabled: d.settings.read_blocks !== 1 && d.settings.init !== 1,
-              onChange: (enabled: boolean) => {
-                d.settings.read_blocks = enabled ? 1 : 0
-              },
-              render: true,
-            },
-          )
-        : '',
+      sd || d.name === 'QUADSPI' ? blockOptions(d) : '',
       timer
         ? toggle(
             tr('仅内部 PWM 比较'),
