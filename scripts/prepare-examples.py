@@ -100,7 +100,8 @@ def build(output, key, project, builds):
 
 def publish(output, revision, projects):
     bundle = dict(schema=1, sdk=link(output, ROOT), git=revision, projects=projects,
-                  hardware_run=False, reference="tests/acceptance/validation/reference-builds.json")
+                  hardware_run=False, reference="tests/alpha/results/rebuild.json",
+                  observations="tests/alpha/results/retest.json")
     cli = delta.baseline.accept.tool("ss")
     studio = ROOT / ("dist" if revision else "tools/studio/out") / "SSStudio.exe"
     data = dict(bundle, cli=link(output, cli),
@@ -130,13 +131,14 @@ def main():
     os.environ.pop("SSRTOS_CLI", None)
     revision = release.check_installed(ROOT)["git"] if (ROOT / "manifest.json").is_file() else None
     if not args.sources_only:
-        from revision import board_inputs
+        sys.path.insert(0, str(ROOT / "tests/alpha"))
+        from retest import full_set
         # Archive replay also prints historical device operations. Keep them out of
         # the preparation log so they cannot be mistaken for activity on a board.
         print("Checking existing board records offline", flush=True)
         with redirect_stdout(StringIO()):
-            builds, live, blocks = board_inputs()
-            delta.check(builds, live, blocks=blocks)
+            builds, matches = full_set()
+            require(all(matches[k][0] == "PASS" for k in keys), "missing Alpha reference")
     output.mkdir(parents=True, exist_ok=False)
     output = output.resolve(strict=True)
     projects = {key: create(output, key) for key in keys}

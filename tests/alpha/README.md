@@ -92,3 +92,9 @@ python tests/acceptance/host_evidence.py --current
 保留第一次离线拒收。最初错误地要求满 FIFO 时 BUSY 清零。按 [ST H743 寄存器定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h)和[驱动](../../platform/stm32/src/nor.rs)修订，请求阶段明确要求 `0x2026`。第二次脚本误将完成位 TCF 置位当成空闲必要条件。驱动排空后可清除它，实测前两次结束状态为 2 和 0。第三次在同一镜像上重新复位，末次采样延后 60 ms，观察到 0。三份原值均保留，按同一规则要求空闲、无错误、无积压，末态仅允许 0 或 2。编程、擦除、更换介质和无法静止后的实物隔离保持 UNKNOWN。
 
 [恢复 HSI 的采集](results/after-nor.json)中，首次第二个暂停点超时，SS721。工具提示 3092511，根因未定。保持同一烧录结果，重复观察前进 422 轮，CFSR 为零。额外采集没有覆盖最初的三板安装结果。
+
+### 三板示例和存储仿真的版本迁移
+
+`scripts/prepare-examples.py` 原来读的是旧 SDK 的 `board_inputs`。用 G474 的 multiboard 新工程复现 `different SDK or tools`。现在按 `retest.full_set` 检查旧记录、逐制品比较与实际重验。以新目录重建 3 个 Protected 参考工程、F407 屏幕和 H743 只读 NOR 工程，5 项规范化命令与最终制品全部匹配。平台、具体产品的判定保持原值。
+
+[复验记录](results/development.json)另保留 `4836315` 的 QEMU 输入差异和当前 SDK 的预算、异常、移除、Rust 工作线程四例。四个重复工况的服务表、镜像及日志全同。正常工况已由安装包的双实例模板复验，复用该条。`python tests/alpha/development.py` 还复核五个原生介质配置的配置证明、扇区权限及制品身份。文件系统是独立后端，实物卡和写入结论不能由这些构建给出。
