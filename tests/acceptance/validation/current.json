@@ -54,7 +54,7 @@
         "tests/alpha/results/relocation.json",
         "tests/alpha/relocation.py"
       ],
-      "input_id": "332b59ead9aac3f6227d26c9e49248fbd7deeea80c2db8c018aa0731494d3a74",
+      "input_id": "ec02cf964367985e7d4524b35ec123fab0c893c59c19612113d5a777fb8ee2ff",
       "sha256": "0cd82f4bd5955c62e4325c83f8281119ce11361788ea2bfbeb8243cbac8c13a2"
     },
     {
@@ -131,7 +131,7 @@
         "examples/dual_storage",
         "docs/STORAGE.md"
       ],
-      "input_id": "dbddbea5bd48974845d058dc9aaead15ef52417f346c102781ea4774631f37c7",
+      "input_id": "c09e55e1187c0ca35c73254ef9e1f6e04fe4aff6b532bd86703641dc8279f35d",
       "sha256": "0da872ba75297a6e9a617983b05bd6f65eb7c9af374fa4a948dd27e6a491e1eb",
       "rechecks": [
         {
@@ -196,7 +196,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "cb06e53c01b47aa99418105e678bf28e4f81295070546a80ddabf0d2afcc1ec6",
+      "input_id": "9ec813bec3aba5234926a51388f1948d6511e53fdb0424a21ed32df3a78ec697",
       "sha256": "dbd32311e10e7980b5ef5d0153aefaa3ebf631b97c830b767f7dc7b43b833724",
       "rechecks": [
         {
@@ -261,7 +261,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "88437b5a5ec5fa5dd4ea70b7423bcadaa472cd37d732fd2bed41b8d0f8b9e1e8",
+      "input_id": "d88a6c77bc9c18103828a9bf41e79eaea3d326c97f62d74e9b413acf63e4e167",
       "sha256": "98a5f81eaf551f4f329f8ef8227e4281ee7efe0d5d6fbc1220339acf86fe19b6",
       "rechecks": [
         {
@@ -328,7 +328,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "7fb376b58b60f248b56f761d38f8d653806b4f905d1252c9d8acce24bacbbb8b",
+      "input_id": "908b87f12e5e14138c76226dee7ff030ac7bb94f432e2c08e4d1c7183611a4d5",
       "sha256": "76f5811580aa46c6635647a2a8d8e1b00cf9b87f54f31a1944f94db46dcc4e8f",
       "rechecks": [
         {
@@ -409,7 +409,7 @@
         "tests/alpha/pll.py",
         "tests/alpha/pll_reuse.py"
       ],
-      "input_id": "009b26725590d0f2a2f3c382c68e35d644e522405eb591f7d059b96cbf7aaf05",
+      "input_id": "f3c69d02e1ead05a5148ed7621a27e87d59dfb98a19ba8b5c1432b134f2e62dd",
       "sha256": "64192b3503143e23267462a24b8dfd89c0e7f225be55665640a5c4dbc39104fe",
       "rechecks": [
         {
@@ -489,7 +489,7 @@
         "tests/alpha/reset_stamp.S.in",
         "tests/alpha/MONITOR.md"
       ],
-      "input_id": "d9811b7613aa52ef609fe5e09e2b95290d825e6e4fc09f1534761298b5aca718",
+      "input_id": "10f5426aa2067c3fd2848353e451067284b938cef16c09f993aaa326cb9397d6",
       "sha256": "64192b3503143e23267462a24b8dfd89c0e7f225be55665640a5c4dbc39104fe"
     },
     {
@@ -542,7 +542,7 @@
         "tests/alpha/adc_witness.h",
         "tests/alpha/capture.py"
       ],
-      "input_id": "643158cf472575bece2b948f29a9a8872284fa204491025140eb5a141e8fb3ee",
+      "input_id": "9461c1bf96e3627e3e1a75b69dbc0cff0f59d26c6eeb715397fd87a5e92b13d2",
       "sha256": "7cea008125417f0ef0224195b113a99b17893f595de30e985be37a65d0f92c88",
       "rechecks": [
         {
@@ -611,7 +611,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "bec1040b9bced791a7f1395d7e38e38d5385e73af2e261fdf0d67253e905fae0",
+      "input_id": "3a94960e0cc6db9dfb029f17222cb2090b318d8d9a4494cff951b0a5578f5e5a",
       "sha256": "8b4a16b67c4fb51ffb296ad7443f81e6656ba7046ab0953d9b2ab5a0f8051993"
     },
     {
@@ -685,7 +685,7 @@
         "examples/dual_storage",
         "docs/STORAGE.md"
       ],
-      "input_id": "079a7e7b6b738af59a57e4c059cfc5fffc3bb2acc637421a65b537202dbf09cb",
+      "input_id": "33f5dc2c6b4c87e58075d045ff7f525a806114457083ea421b49862a2bb9d2e2",
       "sha256": "fe128c8299cba471567afd67f8979b482d7314049356f941c1e4f6d58b23629a"
     },
     {
@@ -759,7 +759,7 @@
         "tests/alpha/results/objects.json",
         "tests/alpha/objects.py"
       ],
-      "input_id": "14b18c8d314f6c6ee53b00b495c7340e6691bf583014a4c09b2cf70a00c30294",
+      "input_id": "901e758f20ebe891a86211cc1c8551dc9fd71dff47df033875c70bb14444d150",
       "sha256": "3d135baf919ec0fda0652c0571c26c6c5f314dda794b8ed022a54a585e3e81c6"
     },
     {
@@ -833,7 +833,7 @@
         "tools/vscode",
         "scripts/check-release.py"
       ],
-      "input_id": "a73cb17874184bac4de2bfa6059ce076a001eb314bfc9cef6b2ec750e650d34c",
+      "input_id": "0db4cf63e85d6ecaddaf194050f10c602343623edad746ebfc62a33c5812552c",
       "sha256": "4b5ff11dea20908c2defe01946ad518365ac710e4c94ba2a08972395a162cf31"
     },
     {
@@ -893,16 +893,19 @@
         "tests/acceptance/physical.py",
         "tests/alpha/results/media-builds.json",
         "tests/alpha/results/storage-boards.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
         "tests/alpha/store_board.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo",
         "docs/STORAGE.md"
       ],
-      "input_id": "5ae1386e7510d8791b14f162ec960e0c1e8e12c08a140588088fcb0d97560e45",
+      "input_id": "4343c1a27c50522d1896812f27a56fdedd32fb419adde497c345c2f803ca24eb",
       "sha256": "bb31b93801a144bf87caf7c9e4c79bfdf10ae76095cd8da7356513955159bd49"
     },
     {
@@ -946,7 +949,7 @@
         "tests/alpha/results/host-coverage.json",
         "tests/acceptance/coverage_c.py"
       ],
-      "input_id": "b4bd737bd3189e078f21e9b60e7a58738fa206392d5db658a2409f0bd4b9d33f",
+      "input_id": "45509e07bc140c36c942d14725c627ba4c323fcfd6ddf8498f376576956d62c7",
       "sha256": "2f0ba3a3dde21b48f9d187c300b8524a8e37dcd106e1235e550403f7fe515e35"
     },
     {
@@ -1005,7 +1008,7 @@
         "docs/LICENSE_REVIEW.md",
         "scripts/alpha_rights.py"
       ],
-      "input_id": "20ea06d0d464137ad0bf8235b72cb973c23b842360cb9707625a4d3c6e2cd0d1",
+      "input_id": "ba330ae0454e3138e6f4cba4371923eaf2b30bc18fdbc23c59ec1872de415a84",
       "sha256": "7f369664399324ff7be7f3f96d4f7027a4eed6b57acd4e3cf961276e96b50e92"
     },
     {
@@ -1096,7 +1099,7 @@
         "docs/acceptance/ALPHA_BOUNDARY.md",
         "tests/acceptance/applicability.json"
       ],
-      "input_id": "a63395df5f9aa4cf1a26afb388801fd9f5ab3d9084ca246d847e483fdb2d529d",
+      "input_id": "6e91f5276be0770df4cab6e3f03e1e4f32bde6f003009c083390fb453aa440ff",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -1197,7 +1200,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "0ace31d19022af65df3c2beb5070dde9b020ce3c4d8af8b188f6ccb0da5022b9",
+      "input_id": "be1eec5e3677b4f4ef1e3b1ea12b98991d396996ca66ed662cb71ae0ccbfd5c9",
       "sha256": "1b724dadbc46c47199c2ddac8e90ac666a32580510e28832e89b4184f6492d52"
     },
     {
@@ -1273,16 +1276,19 @@
         "tests/alpha/host.py",
         "tests/alpha/results/media-builds.json",
         "tests/alpha/results/storage-boards.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
         "tests/alpha/store_board.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo",
         "docs/STORAGE.md"
       ],
-      "input_id": "864141d818a5bf3a493a93e1c68746a31cf2429fe3791a7e8fb6be29587a9dfb",
+      "input_id": "9c265550d2117d9f86ad9c681037a41e1b93e04b18d5002b882533b36bf04a1c",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -1344,7 +1350,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "25903b0e10a499ac735b44dead6033c8af7170839554342ff713d3be4c0ff91a",
+      "input_id": "b8f316f32dade889a31a4966ce59e1af6e2194759d6130656ea1306c7b81e1fb",
       "sha256": "348b535fef508e4099998bf78d903de00abea4cb0032cb89689934aa5166096f"
     },
     {
@@ -1404,16 +1410,19 @@
         "tests/alpha/host.py",
         "tests/alpha/results/media-builds.json",
         "tests/alpha/results/storage-boards.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
         "tests/alpha/store_board.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo",
         "docs/STORAGE.md"
       ],
-      "input_id": "2b5fa49377b70553abb889406355205b58a454bcc943a4614bd8ed068f23a22e",
+      "input_id": "fd2dbd917ae7497d8c94759b1ab9ae5727f852dcaf5da45a3f918d0766a59bbd",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -1482,7 +1491,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "518d50d15625f30d06418073acb586b6bbd1b9f8a2b6c98da188ada998d78e44",
+      "input_id": "f9b8f3ffafeec300a2e35c5c6971f2494437d2d8177095d5e0cb62865b1272f3",
       "sha256": "12a17cdb7550f725b4e8b6b293adcb7077271483ed5551ccd2bc0b91155537f3"
     },
     {
@@ -1547,7 +1556,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "6d26b695be997535c01dd0c632e0e03a8bcdc3840535014a05c0fefbf9703dc2",
+      "input_id": "76fd9a444ea436b14e7af49fc8c1a9f2943a74d6987f0388a21415fb095dbd19",
       "sha256": "d331484b0bd26362388c39a8610de04faf379ab58236b6936d437feaf0e6d084"
     },
     {
@@ -1607,7 +1616,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "7f3373f9eb9abacc9944d9db994470596c8ceec8a00f2ebaf00f993aa2e062e6",
+      "input_id": "18aab3b52b5c6e4cc8afc24d4bf567a2fb205fd2be826f2ed6f41bc2078b7068",
       "sha256": "d331484b0bd26362388c39a8610de04faf379ab58236b6936d437feaf0e6d084"
     },
     {
@@ -1672,7 +1681,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "d965311cac7fa120964e60ed741f1a35262c1fefb72e25bd844864baa22760d8",
+      "input_id": "d0f47aad4292229f6e57cb3bb378c2a05d05a7b64d1e7f762053fa1f95126c4c",
       "sha256": "8e6a8faacb1773a92cd1e2ad933d555e4c564def186b30b457a83fcfdf671584"
     },
     {
@@ -1737,7 +1746,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "9a9523d8522c774ec4c99b533cb05c98ac816ee3d2081ec0c8a5de80e0fa0fc9",
+      "input_id": "1a6fbe6917f281d6002ceac4cab0f7648c09b11e21af4c97d1b4ec31fb17dfff",
       "sha256": "9c8a403bbb9564d7f4559c78eb7308338b3cb7a6035fcdd0f89a00e93059a637"
     },
     {
@@ -1867,9 +1876,12 @@
         "examples/dual_storage",
         "docs/STORAGE.md",
         "tests/alpha/results/media-builds.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo",
@@ -1881,7 +1893,7 @@
         "docs/acceptance/ALPHA_BOUNDARY.md",
         "tests/acceptance/applicability.json"
       ],
-      "input_id": "1effce5fb1eb9d1c40d540a47babfbeab86ed282e4f95f7ec0d33033d1dc2b95",
+      "input_id": "062fad38b246f9b32d43183c68da46397288b0d808b437851382b4f7c8874d11",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -1953,7 +1965,7 @@
         "docs/acceptance/ALPHA_BOUNDARY.md",
         "tests/acceptance/applicability.json"
       ],
-      "input_id": "86f3262ec56fc995f4c7bda1ad22fde789a1cd05efe79d619f387fce76adcfd7",
+      "input_id": "08486d616246ebfecf67730aff3eb7a4e93f6b16948befd379cd1af536259bb9",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -2030,7 +2042,7 @@
         "tests/alpha/results/host-current.json",
         "tests/alpha/host.py"
       ],
-      "input_id": "802c80a16a82eb4378d51e42825c0bc333453097eeb2aec34ce39afd6b9239bd",
+      "input_id": "2fb7db9a21fc8460738e488d56c5bde0875e2e578c5699aad118005a5c2e7755",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -2110,7 +2122,7 @@
         "tests/alpha/results/host-current.json",
         "tests/alpha/host.py"
       ],
-      "input_id": "acc97ca82437d9629e6a7320917e78c7845c8c4f944363c7fed7479def3fd8a5",
+      "input_id": "743686214181b0a12ebb000afdb278dd6648d1f6b1796396d3e6ce733c004595",
       "sha256": "34c7cfc6b7b99e27922dbf833475d2a30dffe10f9418e2c42ac11344ea5afa7c"
     },
     {
@@ -2187,14 +2199,17 @@
         "examples/dual_storage",
         "docs/STORAGE.md",
         "tests/alpha/results/media-builds.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo"
       ],
-      "input_id": "5e2374e3dc32a85e58895dcc1af17c003c9d4f9146ba5cf21bf9adccdeae0dc4",
+      "input_id": "e4e4aabf689911d167f73fc5066dc457199ac8ef483e160b14b80c30534c530f",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -2254,7 +2269,7 @@
         "tests/alpha/development.py",
         "scripts/prepare-examples.py"
       ],
-      "input_id": "ce0d692024d43df40bfba12383af992080675d14c79a17db10c4a94605e39948",
+      "input_id": "e63d5c955370f269f760c9f659c4ed9f9093b1b2da1982c81a77aef7fdbd867b",
       "sha256": "7d85cbb63b8fb37ba67893205f499a0b821c0d74a5a0d1f47de8cbf31fe0fe2f"
     },
     {
@@ -2312,7 +2327,7 @@
         "tests/alpha/host.py",
         "tests/alpha/results/ports.json"
       ],
-      "input_id": "bdd7015ac2a4cf9bffbe8cbc20f7c106f3baf5f9e073bf9f533679e19cf2d670",
+      "input_id": "70912dc0e3ad3898e159b7eee2432ed0967f6bff6a1ae8515a17aa85f97e5214",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -2376,7 +2391,7 @@
         "tools/vscode",
         "scripts/check-release.py"
       ],
-      "input_id": "3793984aa5caf2788f0ce91b8a0ef0e0474976432b75a526af7833af21976878",
+      "input_id": "255b8914984e250000b785f51c6ab6abf0df708f6e90dce48dbe8f615a7983da",
       "sha256": "5b9912f59a8a76934e024972826149a65adc2f5fe0dcf181e8dacd204efd0a87"
     },
     {
@@ -2451,7 +2466,7 @@
         "tests/alpha/reset_stamp.S.in",
         "tests/alpha/MONITOR.md"
       ],
-      "input_id": "f4f0022d48d292283a79555edc6ccd12ac4531cccaf5eb562c066cd63ed72207",
+      "input_id": "24462e4daec5ec1a2fe7bee02fa098f5652209b53677a33f677d8fbe90dfdf55",
       "sha256": "64192b3503143e23267462a24b8dfd89c0e7f225be55665640a5c4dbc39104fe"
     },
     {
@@ -2510,7 +2525,7 @@
         "tests/acceptance/board_delta.py",
         "tests/acceptance/physical.py"
       ],
-      "input_id": "f160c6f9c441d8c883a12d5ca5d9b372e39af12c87ca1887b0d5fa17b1e49114",
+      "input_id": "d092f25035c4e6a184d69e279105ddbacb796a2a4df150e65262f509f3e98c06",
       "sha256": "7ff723961a2becebda50eed7a0f7d909b7b9d14f7e8af366ab840cb758c909a7"
     },
     {
@@ -2581,7 +2596,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "8b4427af6e45af704072e7a2d2c8899e2cfcb0b17e2ec1c2022247f468cc7b4f",
+      "input_id": "a7219bb31a7f0977589d7c034f16ac398c4b7379cf98119eb5665962970eda0f",
       "sha256": "7008f6c30e9668f0172f74881c2ac35b8e571c1955db583cd9b17d98d5b244e8"
     },
     {
@@ -2653,7 +2668,7 @@
         "tests/alpha/pll.py",
         "tests/alpha/pll_reuse.py"
       ],
-      "input_id": "de7f4c229448c67ccc878a8d768198561311e13286ee6d91c61a6984af8363ed",
+      "input_id": "eed8b183a8ba4e8611dc196a280c9561d10ebed2455cf061d8a4b6fecb6aaf75",
       "sha256": "035d4b173cc325843050efbc37814d426ca57efd3ac5ffe8685c7846c3eb9dcf"
     },
     {
@@ -2728,7 +2743,7 @@
         "tests/alpha/timing.py",
         "docs/acceptance/ALPHA_TIMING.md"
       ],
-      "input_id": "bb51f5860634512a934d7b52f3bf0a2486ac44ddfded04a1ce19791fac6b42f7",
+      "input_id": "3bb67fc99fd18385594c61e369eba7fc43ce20b64290f5f1c860a2ace7e3d277",
       "sha256": "202d5bbe7c0df0577160f8794ef6210cd6b6a243550273bba9e6e88f4dc6133e"
     },
     {
@@ -2819,8 +2834,8 @@
         "examples",
         "tests/host/all_examples.py"
       ],
-      "input_id": "8cd6a7ab500235d2f05db9d292686c1a79113337a11b44951822925bdd1b7ad2",
-      "sha256": "952025a87059026b4f21eaeb2a71d49328ac40f3bb5b48ef7e64f422ae5d992c"
+      "input_id": "452b29b2f7d58c84e2cfed12ffb15229bbe43343a486a967036241f8e2c108df",
+      "sha256": "a5ba3e40518cdf12beb99c115292db0b0c20fa19ed31e97bdefeb01bf7e47bc6"
     },
     {
       "id": "defect-history",
@@ -2881,7 +2896,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "d7d70cc3067ffac072a14c87887fc9aa308b0a50718355fcc9b11dabaf88c230",
+      "input_id": "002aaca83e680479f5b3f8661e7dd6296961f5de1f44d4ee1d8797e5e5b3471b",
       "sha256": "bb5a9b292c1791eb58b43a167fbbd1668e0ecf705f42860ab27b771c55bf98f2"
     },
     {
@@ -2942,7 +2957,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "87ad386f433ed9a1887fbc92d1c2aa38bd268b24ea24f74b99ebbd9a0ec44ce5",
+      "input_id": "702a711a2e4d001a11078856c503fb53c6de7e91c3687e56b73390e0ed7b2c57",
       "sha256": "bb5a9b292c1791eb58b43a167fbbd1668e0ecf705f42860ab27b771c55bf98f2"
     },
     {
@@ -2978,7 +2993,7 @@
         "tests/alpha/timing.py",
         "docs/acceptance/ALPHA_TIMING.md"
       ],
-      "input_id": "61dee892a9afe384c17f4d2d4293e9ce2d1bd6b7891c0d93bb8a9773fda6fa7b",
+      "input_id": "af924fa65293999786f811816f91ff7b4d3bfefa2d205fe9f8ed628cd25e742a",
       "sha256": "bb5a9b292c1791eb58b43a167fbbd1668e0ecf705f42860ab27b771c55bf98f2"
     },
     {
@@ -3039,7 +3054,7 @@
         "tests/alpha/adc_witness.h",
         "tests/alpha/capture.py"
       ],
-      "input_id": "75e591326a0c468b573751f4bc65d8febb9e6358a8f4de23ca79bf2714e96e18",
+      "input_id": "de1e8f33e72aeb5b43b06b9623735025461b8db87ddd54f3cbe1690bdc3cbd62",
       "sha256": "ff7acebc84c5b8a4a68a0790909b798cf05ab43c6ec02b3d689c9a571b1a644b"
     },
     {
@@ -3095,7 +3110,7 @@
         "tests/alpha/development.py",
         "scripts/prepare-examples.py"
       ],
-      "input_id": "93f038ba8e40c907f229412dbf9bd931714e5616cfc127b66cf51cb9ba87fad2",
+      "input_id": "8a5229a3f1a6bcb26f212855748d28e16b8bc62f4b3f8f6c971b57c041b6a556",
       "sha256": "f5db8b950cf23559890caaa3c417646c34c2b87fe30db1a09a8a02d00a02467e"
     },
     {
@@ -3156,7 +3171,7 @@
         "tests/alpha/retest.py"
       ],
       "sha256": "dda0d472c3eb7a70c3f718b414817cfa1a235d4107102f69dd90c9fd0538f5eb",
-      "input_id": "f2213d55d9e88bbdcaf9d4e2f3696b9dfac39876f4ee6924b9cda56b7433e94c"
+      "input_id": "89645163423777a7018367f4991849c8d5eb4ce9b408e8ff9d4a3244f3a03ddf"
     },
     {
       "id": "device-clocks",
@@ -3214,7 +3229,7 @@
         "tests/alpha/retest.py"
       ],
       "sha256": "d331484b0bd26362388c39a8610de04faf379ab58236b6936d437feaf0e6d084",
-      "input_id": "b629661d7348dba61dd91c09ee058134a8962253380b7588ac8cadecb62cbf6a"
+      "input_id": "0e35818950d9e4b924452c86615f4442974c8b18838f1fd4f5cd3ac4ccf90e66"
     },
     {
       "id": "device-recovery",
@@ -3286,7 +3301,7 @@
         "tests/alpha/retest.py"
       ],
       "sha256": "7d3c250a0ef306b38cf80a18a765b624721cd341799bea20759c7064978b8f59",
-      "input_id": "99fb0dc4e46d45be813f4527ea6f6d4a240713e90dde13398817ca94c6c2a4d3"
+      "input_id": "eaf4280fef8bdaf2721f288c2c182ce1ab19975e457a5bb161c5c118f0723644"
     },
     {
       "id": "device-retirement",
@@ -3346,17 +3361,20 @@
         "tests/alpha/host.py",
         "tests/alpha/results/media-builds.json",
         "tests/alpha/results/storage-boards.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
         "tests/alpha/store_board.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo",
         "docs/STORAGE.md"
       ],
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0",
-      "input_id": "4d33e9d59b729e4939cf386534f69745d1cf6b18b508e6efaed0f8856f19f950"
+      "input_id": "4d8e2097b5d86dd180b95743aa7df40af00126321f7bfa3e8f08a1d70cebe1c1"
     },
     {
       "id": "device-style",
@@ -3411,7 +3429,7 @@
         "scripts/check-port-sources.py"
       ],
       "sha256": "d531e2b9b95cd9f22ae6568caa61b7236190964c2233df4dd865371c50f0c713",
-      "input_id": "89515a3763bbc22a70481a11b315e04c81b5475d566cd2df79feda7484e3167a"
+      "input_id": "316a21002771410929046c126b9add88d4abbd64d8acadb4a88fe28914e98ee1"
     },
     {
       "id": "external-optional",
@@ -3467,10 +3485,13 @@
         "tests/alpha/lineage.py",
         "tests/alpha/results/media-builds.json",
         "tests/alpha/results/storage-boards.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
         "tests/alpha/store_board.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo",
@@ -3488,7 +3509,7 @@
         "tests/alpha/links/owner_host.c"
       ],
       "sha256": "bb5a9b292c1791eb58b43a167fbbd1668e0ecf705f42860ab27b771c55bf98f2",
-      "input_id": "5e3057bf1b2d1996d257beae02e73dcaa580262aa62b66dae8faf9f1abd3d723"
+      "input_id": "611a2362e3eac91f848a6ccabf34f7adcaa51869c9af52916a425261f7b09a25"
     },
     {
       "id": "adc-live",
@@ -3550,7 +3571,7 @@
         "tests/alpha/capture.py"
       ],
       "sha256": "a6409f92bcec37c9ef4d76ac80a6d628872620c4073b7a20ba8647d35fd092c8",
-      "input_id": "64550879073fa3e94fdbba8a4e8c9ea965a5543984307e906938bbcd46b8b1e7"
+      "input_id": "4db339b753501728eb77ed457b29f727396eed086d8e01af6873e8ac5427fdcc"
     },
     {
       "id": "alpha-build",
@@ -3600,7 +3621,7 @@
         "tests/acceptance/protected_elf.py"
       ],
       "sha256": "ae5340e6c9b2c9808d8b7cf7db538f63a74546e637e6692b97815629c5cc8b11",
-      "input_id": "8f256211c743c73e527eb150da3108beb686d07660d7b3e03a8428ba871842ee"
+      "input_id": "29c192cd9dfbe23086a6f0c074f26b2dcd0e8e72d504275a67c31794ba0175a4"
     },
     {
       "id": "alpha-host",
@@ -3650,7 +3671,7 @@
         "tests/host/all_examples.py"
       ],
       "sha256": "d531e2b9b95cd9f22ae6568caa61b7236190964c2233df4dd865371c50f0c713",
-      "input_id": "922d642f4ba501445b7439f97d227058623fb05f2eb4c49db59659c940b804a2"
+      "input_id": "c98fdf96fbebdf04979dbff6cd95b6e366f9064801f408694291ba07a63384f6"
     },
     {
       "id": "alpha-port",
@@ -3692,7 +3713,7 @@
         "scripts/check-port-sources.py"
       ],
       "sha256": "64f11b364c536fac73b1fb265f7fd5386d1fef87c721110dddcef0f84fa97982",
-      "input_id": "893db60bc2798555c60d143d53e9849908de334e491485078fc497707405a5f3"
+      "input_id": "4286744e0b406e5efa87caa9e9a4262a56a9ff49896531907ec22d015b5629b0"
     },
     {
       "id": "alpha-desktop",
@@ -3743,7 +3764,7 @@
         "tests/host/all_examples.py"
       ],
       "sha256": "7d85cbb63b8fb37ba67893205f499a0b821c0d74a5a0d1f47de8cbf31fe0fe2f",
-      "input_id": "d4f6f780314ab4bee85314237448e264aa35d8ad4bbc234eb5566ee8862d0a56"
+      "input_id": "dadaa59a3e98638ce41ed4b10c10c1667d87936866c890500d57edf332cb1b14"
     },
     {
       "id": "alpha-deadline",
@@ -3790,7 +3811,7 @@
         "tests/host/studio_storage.cjs"
       ],
       "sha256": "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56",
-      "input_id": "d215cd2a07cc2e07a19607ce0e2348998a3d94bcbace30f8dba1ea356907ec42"
+      "input_id": "0a27665efee3c600591372db9cbdbe2165f2b38dff43a17e8dd1002e586d2fcb"
     },
     {
       "id": "alpha-cli",
@@ -3850,7 +3871,7 @@
         "tests/acceptance/physical.py"
       ],
       "sha256": "b17ef479d2c93bace925ecc9a752c0ba1ff6043ffe6cf1934af534d53bc6e2a7",
-      "input_id": "909264873c4bfd4f6677d4d82bdff7c02274f3170266add0b98aab6ea6c9c2c9"
+      "input_id": "dc5452ef91eccb09a276d11b351e28552252dd842cf524fa1e1d4a35f3ad0e04"
     },
     {
       "id": "alpha-reference",
@@ -3907,7 +3928,7 @@
         "tests/acceptance/physical.py"
       ],
       "sha256": "2d4c7f80abf9e917a57f14dbd2dd77ec048a53e348931260a5cdc884b4605591",
-      "input_id": "b1459ea818ad5bef1a836a0b7a92343517efbe6395e31cf9b1e3831cfab1c7e1"
+      "input_id": "af2f6e70a2e24412123261bf746df5dd8ade48e30570f0246e6f4aaffe34232b"
     },
     {
       "id": "alpha-ram",
@@ -3974,7 +3995,7 @@
         "tests/host/all_examples.py"
       ],
       "sha256": "2d4c7f80abf9e917a57f14dbd2dd77ec048a53e348931260a5cdc884b4605591",
-      "input_id": "e78dcd09d920d23a276874a3e17b5110e7ceb3783ef1a160f17c0e050933b831"
+      "input_id": "f57ebecec524c574047b7beb2ddeac028ef1a7a81076fab76992f6b486649aa9"
     },
     {
       "id": "alpha-records",
@@ -4023,7 +4044,7 @@
         "examples/dual_storage"
       ],
       "sha256": "96399e21eb948ecad18b9dbfb37dc62e18e0985e52c78da246de7ad8d6377daf",
-      "input_id": "ebd7c8e3b4326b3707bbe2e776bdf1731c75065f27a47260872a23448cb834e9"
+      "input_id": "8f232cfe1b2606eeb28e8db87c70988f67baa410a59e5ddd025a7ea1af524c2c"
     },
     {
       "id": "alpha-stores",
@@ -4081,15 +4102,18 @@
         "examples/dual_storage",
         "docs/STORAGE.md",
         "tests/alpha/results/media-builds.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo"
       ],
       "sha256": "44c8fe8fc18a9d9b9092381266930948899b93ffb88ec48a4833eef030b69688",
-      "input_id": "c7d121587394c81bcfa16232f84ddf408396bfb37328a1baca43b1041caad1cb"
+      "input_id": "ab336affcae4f8a40c05c4302f527f55dc82d26bae2cc02f298beabbde1192ae"
     },
     {
       "id": "alpha-files",
@@ -4144,7 +4168,7 @@
         "docs/STORAGE.md"
       ],
       "sha256": "5caee8d3452e99bc31e6598b212366458ada605a543c1498fe202b71defbfc2c",
-      "input_id": "bc767c884585c805cfe75ed560c0f50e307210edef66aac916d8ddc4248f6347"
+      "input_id": "35af04f6008dcc72ec11960fd77818ef377f636fa302103ec704c3c4447c4857"
     },
     {
       "id": "alpha-device",
@@ -4197,15 +4221,82 @@
         "examples/dual_storage",
         "docs/STORAGE.md",
         "tests/alpha/results/media-builds.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo"
       ],
       "sha256": "deed6010a687a7682b09e21f7449a0dac6c2e19efd3d86563b0e87a53099f3bc",
-      "input_id": "c7d121587394c81bcfa16232f84ddf408396bfb37328a1baca43b1041caad1cb"
+      "input_id": "ab336affcae4f8a40c05c4302f527f55dc82d26bae2cc02f298beabbde1192ae"
+    },
+    {
+      "id": "alpha-guard",
+      "claims": [
+        "B13h"
+      ],
+      "scope": "写例程两份目标重建，各 6 个制品反例。主机核对超时不重发、旧槽、部分记录和独立容量。实卡仍待测。",
+      "status": "UNKNOWN",
+      "record": "tests/alpha/results/pair-guard.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "arch",
+        "app",
+        "comm",
+        "driver",
+        "dynamic",
+        "multicore",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "proof",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "Cargo.lock",
+        "Cargo.toml",
+        "tests/alpha/impact.py",
+        "tests/alpha/results/impact.json",
+        "tests/alpha/results/sdk-01-media.json",
+        "tests/alpha/alpha_support.py",
+        "tests/alpha/lineage.py",
+        "tests/acceptance/revision.py",
+        "tests/alpha/results/media-builds.json",
+        "tests/alpha/results/storage-boards.json",
+        "tests/alpha/results/pair-guard.json",
+        "tests/alpha/media.py",
+        "tests/alpha/media_adapter.c",
+        "tests/alpha/media_check.py",
+        "tests/alpha/store_board.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
+        "scripts/dual_media.py",
+        "examples/sd_read",
+        "examples/storage_demo",
+        "docs/STORAGE.md",
+        "tests/alpha/results/storage-ram.json",
+        "tests/alpha/results/storage-files.json",
+        "tests/alpha/results/development.json",
+        "tests/alpha/storage.py",
+        "tests/alpha/storage.c",
+        "tests/alpha/dual.py",
+        "tests/alpha/store_card.rs",
+        "tests/alpha/capture.py",
+        "tests/alpha/files.py",
+        "tests/alpha/development.py",
+        "scripts/storage_files.py",
+        "community/storage",
+        "examples/dual_storage"
+      ],
+      "sha256": "445623b0cd5e30f072ee5992343e34b280dc9cd8dd08b0c52930a726e9628902",
+      "input_id": "ab336affcae4f8a40c05c4302f527f55dc82d26bae2cc02f298beabbde1192ae"
     },
     {
       "id": "alpha-sector",
@@ -4252,9 +4343,12 @@
         "examples/storage_demo",
         "tests/alpha/results/media-builds.json",
         "tests/alpha/results/storage-boards.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_check.py",
         "tests/alpha/store_board.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "docs/STORAGE.md",
@@ -4275,7 +4369,7 @@
         "examples/dual_storage"
       ],
       "sha256": "c0834a49da0ceb14c8bebb37d7d97839fc47aa16973c95bb6eadaae339176054",
-      "input_id": "3c07bd60bfb9052dad74ce7319a26bf613cf9313c310897871f040237a001cdc"
+      "input_id": "e66ba5013f65a611efe4217126d3a739441a36dcd60e8eb1c9b7ea599c011d98"
     },
     {
       "id": "alpha-revoke",
@@ -4318,17 +4412,20 @@
         "tests/alpha/capture.py",
         "tests/alpha/results/media-builds.json",
         "tests/alpha/results/storage-boards.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
         "tests/alpha/store_board.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo",
         "docs/STORAGE.md"
       ],
       "sha256": "5c0c27a4b5b86d3103a977f6ee3ebe171581d9264dc745e1cb341f3076eeccbd",
-      "input_id": "26bc61fd8d1fdb66e11f58df3286f73dc83b8bb0cee9512de166eb5eab0c4445"
+      "input_id": "c461adfe398938c5db6f4cfb8b9778aa68930442b54075115567640a15f10517"
     },
     {
       "id": "alpha-card",
@@ -4367,10 +4464,13 @@
         "tests/acceptance/revision.py",
         "tests/alpha/results/media-builds.json",
         "tests/alpha/results/storage-boards.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
         "tests/alpha/store_board.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo",
@@ -4388,7 +4488,7 @@
         "tests/alpha/links/owner_host.c"
       ],
       "sha256": "93263ad162d884e654e8cb02fc727547328ef57a5b46a8ccf6655639dc0cb7c9",
-      "input_id": "43e65ab92dcf8ad3b669f55a4e5dcd6f27dcd76e6a2f3ffd136bf77919d2e5bd"
+      "input_id": "16dacf0a24d5d5f1ce573fe6164479100c8c25b5f5dffc35d56bd9bc78719183"
     },
     {
       "id": "alpha-peers",
@@ -4435,7 +4535,7 @@
         "tests/alpha/LINKS.md"
       ],
       "sha256": "736408e7cd687ecd77f8d9d97e61940a6fca1801ce5bc8bab09eea177d67fb09",
-      "input_id": "658114bb7a9c19bcc5940c9b8890950c53e76521bdcb9a25a5b8813180a5fa57"
+      "input_id": "99c5c8b7271c2842f3ec28d1d7102c8d3c9abb7dbcdf2c79c163b415f43cbee7"
     },
     {
       "id": "alpha-chips",
@@ -4488,9 +4588,12 @@
         "examples/dual_storage",
         "docs/STORAGE.md",
         "tests/alpha/results/media-builds.json",
+        "tests/alpha/results/pair-guard.json",
         "tests/alpha/media.py",
         "tests/alpha/media_adapter.c",
         "tests/alpha/media_check.py",
+        "tests/alpha/pair.py",
+        "tests/alpha/pair_guard.c",
         "scripts/dual_media.py",
         "examples/sd_read",
         "examples/storage_demo",
@@ -4504,7 +4607,7 @@
         "tests/alpha/nor_revoke.py"
       ],
       "sha256": "44c8fe8fc18a9d9b9092381266930948899b93ffb88ec48a4833eef030b69688",
-      "input_id": "612a53ea96b32a185272216358fd75e084fa0d4f261cbc84b3db0aa5f05e8d85"
+      "input_id": "e473afed2fd5ce3bc41a2df5264d6669d08193282de3171e13411d4cb91fb5f1"
     },
     {
       "id": "alpha-adc",
@@ -4547,7 +4650,7 @@
         "tests/alpha/capture.py"
       ],
       "sha256": "d32f89743dbf676ab3a3562a818e39b8c7e939ff2ef34cf828e80ca076854d4c",
-      "input_id": "ecc5f2684fcbb8717038163af87836196088cf585a765dfc1a4cb937a06605f1"
+      "input_id": "601a532e06255a45407c0503c50dc0229bb7fe405ae7c8bfa7c68ba1e7fd1b58"
     },
     {
       "id": "alpha-idle",
@@ -4599,7 +4702,7 @@
         "scripts/prepare-examples.py"
       ],
       "sha256": "bd99d268aac5ec8f62506a754baa5635dd1c54115c68ac08118804cec029e79d",
-      "input_id": "980bdadcf58c21ed0158c2f4af29b2684af1a1be7342cfe945f4d680574df3d7"
+      "input_id": "dd560dca3d04974263895013dc1e68cda983a9e972d885dc2e9eee0e2bf87169"
     },
     {
       "id": "alpha-pll",
@@ -4646,7 +4749,7 @@
         "website/site_data.py"
       ],
       "sha256": "a344dfe55a7cb910da8e774c4399fcd6b3082111e74569f89d62e57775b29922",
-      "input_id": "7de033f45b9eb5cde04fb7cc9340542a806638544fa2190a8cc207211512dc81"
+      "input_id": "a9b729a7c804336f3307d16d987d192c7bcc29a22ed8ef8a06e6c7fa44e2c886"
     },
     {
       "id": "alpha-cost",
@@ -4709,7 +4812,7 @@
         "tests/alpha/MONITOR.md"
       ],
       "sha256": "91fac58cb74b724ff78f6979f8521c93e7d004c23e8907615a804314ea6c722a",
-      "input_id": "d516af6fca8bc0ca0d9d934b7b2744e6283208a4357e933c6405c6eedb086bc7"
+      "input_id": "2f67150b7ac9faa7cb276e0d4b98af0417cd5dd392c917aabd7eab4464e31c35"
     },
     {
       "id": "alpha-supply",
@@ -4768,7 +4871,7 @@
         "tests/alpha/MONITOR.md"
       ],
       "sha256": "e7e72d152a20bc3a83d6adf9c218f957e21fbf9c7b85cc4cd47b9718cb1102c3",
-      "input_id": "900240eacf6076d4b2bb385882369d3bba9bd7cbefb9f98584c1ff7446850d6f"
+      "input_id": "cda8dfee817e1b7bc30bf9f3089911a1c0dff377ba6eb14a4ef5f8f76b720041"
     },
     {
       "id": "alpha-budget",
@@ -4823,7 +4926,7 @@
         "tests/acceptance/physical.py"
       ],
       "sha256": "202d5bbe7c0df0577160f8794ef6210cd6b6a243550273bba9e6e88f4dc6133e",
-      "input_id": "cdb81ca1338e968f93edc158b2cfe4eec1a35c6096b545fe0bbd60be68fdf4c7"
+      "input_id": "429d96d3a396ba3aaa8d834c578569d48ffda9353d52ea0aa88520408329c790"
     },
     {
       "id": "alpha-stress",
@@ -4876,7 +4979,7 @@
         "tests/alpha/MONITOR.md"
       ],
       "sha256": "a87d4be223e8204cdd14f3da1cd8dc2235c024a344d6f6a1b476ab93b890aa89",
-      "input_id": "71cdf22d07c0d6cd1ceebb17b9c7af97f4912b4b29db35603310edb60db681c5"
+      "input_id": "8396f66a2db39ed8e0fff0072b25b5740aea28742a04bf6c238e9f3beacd130f"
     },
     {
       "id": "alpha-long",
@@ -4931,7 +5034,7 @@
         "tests/alpha/capture.py"
       ],
       "sha256": "a87d4be223e8204cdd14f3da1cd8dc2235c024a344d6f6a1b476ab93b890aa89",
-      "input_id": "74b16c9c9d6349ee5e5020243d6cf3e9e3a5d46622e1df3f3502be91a1f43680"
+      "input_id": "413417a24c5653a9e7ebf176fec79b784f0d3fd873761495d23ecbfd71b37973"
     },
     {
       "id": "alpha-limits",
@@ -4978,7 +5081,7 @@
         "tests/acceptance/applicability.json"
       ],
       "sha256": "c03ab580addf2777ef2a14130e580c9334f506a48566c402ee7b0dabbfd78a89",
-      "input_id": "25c7734260d47f205a2f30ec71904d5d3d1245d4de4d9a8173edff9e8093438f"
+      "input_id": "a31843c5c2f0b8b7fa37794eac92c8ac8db72c891b51c504f2f9fe63d3b0bc55"
     },
     {
       "id": "alpha-applicability",
@@ -5024,7 +5127,7 @@
         "tests/acceptance/applicability.json"
       ],
       "sha256": "d3679b1a5db84c7b3640dc88dc6cd978be25933661c4efad3f5f4e9c9ed835fe",
-      "input_id": "25c7734260d47f205a2f30ec71904d5d3d1245d4de4d9a8173edff9e8093438f"
+      "input_id": "a31843c5c2f0b8b7fa37794eac92c8ac8db72c891b51c504f2f9fe63d3b0bc55"
     },
     {
       "id": "alpha-review",
@@ -5073,8 +5176,8 @@
         "tests/alpha/results/host-coverage.json",
         "tests/acceptance/coverage_c.py"
       ],
-      "sha256": "faa688a352a240fc12e82010dcff8cc6e14d695989afb05ba532b1553e198a52",
-      "input_id": "f578a70e9ec3848724230846e9c58c9e705da5ff38d27796263828f5e2a5c482"
+      "sha256": "857a65fa180495710a383fbc39c9781bf26a9ff6ad06cfb6814310e2ac2c89f4",
+      "input_id": "61ccb8c7ea8390ab0bfab866dd5adca819cb19f62d690fe0694120d29cfab1b7"
     },
     {
       "id": "alpha-tools",
@@ -5117,7 +5220,7 @@
         "scripts/alpha_rights.py"
       ],
       "sha256": "446d6def26e18397a0c9bba1d4bee03c5cef3f21028e3e1fbc1c6e9fdceba7ee",
-      "input_id": "029225ed8ed7f17662b1810a6bb9af442d7cb16e11cfe353148a8a7925930834"
+      "input_id": "e2813b3b5b88a5b18dc0c2ee02dd223a9d1b97c12c9e519982cc9a10192c6e38"
     },
     {
       "id": "alpha-audit",
@@ -5170,7 +5273,7 @@
         "scripts/alpha_rights.py"
       ],
       "sha256": "bb31b93801a144bf87caf7c9e4c79bfdf10ae76095cd8da7356513955159bd49",
-      "input_id": "ad6b6571c9bd93e26f16af3c029f38fe2cbfa98c5fcab4d7ba954d1c5bf11c91"
+      "input_id": "b37acaee7d4c10a6f24887641362a4db7958c811fb13671e5f76ccf13b02c72f"
     },
     {
       "id": "alpha-license",
@@ -5213,7 +5316,7 @@
         "scripts/alpha_rights.py"
       ],
       "sha256": "9a6dcab1d9614af9e5d7da0fed58054ca7826edf710614fe2c193a5704bebc2b",
-      "input_id": "029225ed8ed7f17662b1810a6bb9af442d7cb16e11cfe353148a8a7925930834"
+      "input_id": "e2813b3b5b88a5b18dc0c2ee02dd223a9d1b97c12c9e519982cc9a10192c6e38"
     }
   ],
   "superseded": [

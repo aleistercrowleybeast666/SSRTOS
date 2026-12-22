@@ -16,7 +16,7 @@ RECORDED = (
     "links", "link_run tf_read --negative", "tf_owner", "files --records-only", "mixstore",
     "performance",
 )
-HOST = ("storage", "sector7 --host", "media_check", "files", "link_check", "boundary", "applicability", "review_packet")
+HOST = ("storage", "sector7 --host", "media_check", "pair", "files", "link_check", "boundary", "applicability", "review_packet")
 
 
 def commands(host=False, matrix=True):

@@ -3,7 +3,6 @@ The write example needs explicit, already dedicated physical sector numbers.
 """
 import argparse
 from pathlib import Path
-import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 TWIN = ROOT / "examples/dual_storage"
@@ -38,6 +37,63 @@ void Card_Run(void)
 }
 """
 
+AUDIT_GUARD = """
+/* This single worker owns both sectors. Check BOTH halves before touching
+ * a slot. Even a previous interrupted run may have left an occupied tail. */
+typedef enum { AUDIT_HEAD, AUDIT_BODY, AUDIT_WRITE } AuditPhase;
+
+static SsStorageResult Audit_CheckSlot(const SsStorageOp *op)
+{
+    SsStoreStats stats;
+    if (op->action != SS_STORAGE_WRITE || op->length != 32u ||
+        ss_service_store_stats(op->file, &stats) != SS_STORAGE_OK)
+    {
+        return SS_STORAGE_INVALID;
+    }
+    /* Once a record failed, leave this file for inspection. The store
+     * keeps making progress on the other file if the device is idle. */
+    if (stats.errors != 0u || stats.written >= 64u) { return SS_STORAGE_NO_SPACE; }
+    const uint32_t at = stats.written * 64u;
+    return op->offset == at || op->offset == at + 32u ? SS_STORAGE_OK : SS_STORAGE_DENIED;
+}
+
+static SsStorageResult Audit_Append(void *context, SsStoragePhase phase,
+                                    const SsStorageOp *op, uint8_t *out)
+{
+    static AuditPhase stage;
+    static uint32_t running;
+    if (phase == SS_STORAGE_ABORT)
+    {
+        if (running == 0u) { return SS_STORAGE_OK; }
+        running = 0u;
+        return ss_service_media_step(context, phase, op, out);
+    }
+    if (phase == SS_STORAGE_BEGIN)
+    {
+        const SsStorageResult check = Audit_CheckSlot(op);
+        if (check != SS_STORAGE_OK) { return check; }
+        /* The store can start half two only after confirming half one. */
+        stage = (op->offset & 32u) == 0u ? AUDIT_HEAD : AUDIT_WRITE;
+    }
+    const SsStoragePhase next = running == 0u ? SS_STORAGE_BEGIN : SS_STORAGE_POLL;
+    SsStorageOp request = *op;
+    if (stage != AUDIT_WRITE)
+    {
+        request.action = SS_STORAGE_READ;
+        if (stage == AUDIT_BODY) { request.offset += 32u; }
+    }
+    const SsStorageResult r = ss_service_media_step(context, next, &request, out);
+    running = (uint32_t)(r == SS_STORAGE_WAIT);
+    if (r != SS_STORAGE_OK || stage == AUDIT_WRITE) { return r; }
+    for (uint32_t i = 0u; i < 32u; ++i)
+    {
+        if (out[i] != 0xffu) { return SS_STORAGE_NO_SPACE; }
+    }
+    stage = stage == AUDIT_HEAD ? AUDIT_BODY : AUDIT_WRITE;
+    return SS_STORAGE_WAIT;
+}
+
+"""
 
 def grant(name, first, last, write):
     rights = '"read", "write"' if write else '"read"'
@@ -99,15 +155,29 @@ def generate(out, card, journal):
                           "Never erase a sector automatically. Check partial and full counters.")
     audit = audit.replace("n < 4u", "n < 96u && ss_kernel_time_now() - start < 7u")
     audit = audit.replace("        for (uint32_t", "        const SsTick start = ss_kernel_time_now();\n        for (uint32_t")
-    write(out / "audit.c", audit.replace("ss_service_storage_memory_step", "ss_service_media_step"))
-    shutil.copyfile(TWIN / "control.c", out / "control.c")
+    audit = audit.replace("void Audit_Run", AUDIT_GUARD + "void Audit_Run")
+    audit = audit.replace("ss_service_storage_memory_step", "Audit_Append")
+    control = (TWIN / "control.c").read_text("utf8")
+    # The RAM client loops. A physical timeout can mean the write happened.
+    control = control.replace("if (client->active == 0u)",
+        "/* One scratch write and one read per boot. A timeout may follow a real write. */\n"
+        "    if (client->active == 0u && *errors == 0u && *success < 2u)")
+    if "Audit_Append, &volume" not in audit or "*errors == 0u && *success < 2u" not in control:
+        raise ValueError("unexpected dual_storage template")
+    write(out / "audit.c", audit)
+    write(out / "control.c", control)
     write(out / "README.md", f"""# Experimental SDMMC1 + QUADSPI
 
 This project WRITES SDHC/SDXC sector {card} and W25Q64 sectors {journal} and {journal+1}.
 Do not run it on a live filesystem or a populated partition. Confirm the pins,
 supply and allowed ranges first. It never erases. Stop on full, partial or error.
-The first 64 records per erased volume fit. There is no persistent append cursor
-or automatic erasure. Rebooting does not locate the next free slot.
+A single SD sample write is followed by one read per boot. A timeout, mismatch
+or terminal error stops the card client. Inspect the sector before rebooting.
+A timed-out write may have reached the medium. Reset starts a new scratch run.
+Each NOR file stops programming after 64 records, a failed record, or a nonblank
+slot. Both halves are checked before writing. The other file can still progress
+when the controller is idle. A reset starts at slot zero with no persistent
+cursor. Use a separate recovery procedure after an interruption.
 """)
 
 

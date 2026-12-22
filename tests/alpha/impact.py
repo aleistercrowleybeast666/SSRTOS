@@ -11,7 +11,7 @@ import scope
 BASE = "e711c767f10d07c6829f69abcbbd04e1bdc6c67f"
 ORIGINAL = "f91e1136c62106c434a3786f57e1e38f9f4cf584ca42c244c25b9a37f6283f2b"
 STUDY = c.RECORDS / "impact.json"
-PIN = "9663469c32bd003615fc77db9152acd36ea00e1f76e85675b6705e1498ad92ae"
+PIN = "f8e2a55a0b0488e8dca4d919bef998735ac5a15afe787065bd9bede9fd479ba8"
 PREFIX = "tests/alpha/"
 POLICY = (PREFIX + "impact.py", PREFIX + "results/impact.json")
 
@@ -42,7 +42,8 @@ DEPS = {
                   "storage.py storage.c dual.py store_card.rs store_board.py capture.py files.py development.py",
                   "scripts/storage_files.py community/storage examples/dual_storage docs/STORAGE.md"),
     "records": family("mixstore", "mixstore.py mixstore dual.py", "tests/simulation/include examples/dual_storage"),
-    "media": family("media-builds storage-boards", "media.py media_adapter.c media_check.py store_board.py",
+    "media": family("media-builds storage-boards pair-guard",
+                    "media.py media_adapter.c media_check.py store_board.py pair.py pair_guard.c",
                     "scripts/dual_media.py examples/sd_read examples/storage_demo docs/STORAGE.md"),
     "sector": family("sector7", "sector7.py sector7 media_adapter.c storage.c capture.py",
                      "tests/hardware/nor_fixture.py tests/hardware/demos.py examples/storage_demo"),
@@ -145,6 +146,8 @@ SUPPLEMENTS = [
      "FatFs 与 littlefs 各在 RAM 上独立挂载、写入、重挂与读取，QEMU 和分区检查。"),
     ("alpha-device", "B13h", "media-builds", "ram media",
      "实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物结果另列。"),
+    ("alpha-guard", "B13h", "pair-guard", "media ram",
+     "写例程两份目标重建，各 6 个制品反例。主机核对超时不重发、旧槽、部分记录和独立容量。实卡仍待测。"),
     ("alpha-sector", "B13h", "sector7", "sector media nor ram",
      "H743 仅第 7 扇区。保留 180 tick 写入无成功应答、6 tick 擦除校验未完成两次失败。独立配置写入与完整清理通过，异常后隔离有效。实卡等仍缺。"),
     ("alpha-revoke", "B13h", "nor-revoke", "nor media",

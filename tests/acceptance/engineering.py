@@ -331,7 +331,7 @@ GROUPS = (
      "tools/config/src/storage.rs arch/arm/driver/media.rs arch/arm/media.S driver/src/media.rs "
      "platform/stm32/src/nor.rs platform/stm32/src/sd.rs sdk/c/src/ss_media.c "
      "tests/alpha/media_check.py tests/alpha/store_board.py tests/alpha/tf_owner.py tests/alpha/nor_revoke.py "
-     "tests/alpha/sector7.py tests/alpha/sector7",
+     "tests/alpha/sector7.py tests/alpha/sector7 tests/alpha/pair.py tests/alpha/pair_guard.c scripts/dual_media.py",
      "sd_read.py",
      ""),
     ("A31 A32 A33 A34",
@@ -538,6 +538,8 @@ def supplements():
         add("C03 C10 C11" + (" C08" if key.startswith("h743") else ""), key+"-ssc1", r["row"]["elf"])
     for key, r in readback("media-builds")["builds"].items():
         add("B13h A53 B48", key+"-build", r["row"]["elf"])
+    for key, r in readback("pair-guard")["builds"].items():
+        add("B13h A53 B48", key+"-guarded-build", r["row"]["elf"])
     add("A53 A54 B28 B32 B47 B48", "mixstore-qemu", readback("mixstore")["success"]["elf"])
     for key, r in readback("storage-files").items():
         add("A53 A54 B48", "dual-"+key+"-qemu", r["simulation"]["elf"])

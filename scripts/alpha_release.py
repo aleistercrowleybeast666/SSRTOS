@@ -23,7 +23,7 @@ SUMS = "_release/SHA256SUMS.txt"
 PRIOR_VSIX = "9af48f1003b26cf8a2b181fecb34377fe251b31ceb274a0ac3f9e8480baf7b96"
 EDITOR_VSIX = "e3cf37473705e03d3d92cfd957b60de2c179a153704de0a419c633e00a81de5a"
 STUDIO_CHECK = "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56"
-FORM_INDEX = "8f8894b7d9d7d8828e8869bee88f09e07c7b3269972bb2632230301ab50f7e3e"
+FORM_INDEX = "995aec27262817dd804086676c31c24b7127593b355f2e2d0dea53252fcf7a1a"
 FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "unsafe_asm.csv",
               "review-functions.csv", "review-sites.csv", "review-claims.csv", "source_review.json",
               "projections.csv"}

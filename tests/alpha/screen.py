@@ -8,6 +8,7 @@ import subprocess
 
 import alpha_support as c
 import alpha_delta
+import pair
 from alpha_support import require, identity
 import config_complexity as p0
 from config_complexity import enabled, name
@@ -30,10 +31,9 @@ def inputs():
             if r["layer"] in {"arch/arm", "driver", "platform/stm32", "sdk"} and int(r["estimate"]) > 15]
     require(len(set(map(symbol, rows))) == len(set(map(name, rows))) == len(rows) == 31, "inspect candidates")
     base, _ = alpha_delta.load()
-    media = c.RECORDS / "media-builds.json"
-    require(c.digest(media) == "deed6010a687a7682b09e21f7449a0dac6c2e19efd3d86563b0e87a53099f3bc",
+    require(c.digest(pair.RECORD) == "445623b0cd5e30f072ee5992343e34b280dc9cd8dd08b0c52930a726e9628902",
             "unreviewed media inputs")
-    extra = {k: v["row"] for k, v in c.read(media)["builds"].items()}
+    extra = {k: v["row"] for k, v in pair.active()["builds"].items()}
     runs = {**base["runs"], **extra}
     require(len(runs) == 147, "image population")
     return rows, runs, identity([summary, runs, p0.tool_versions(), c.digest(c.HERE / "screen.py"),
@@ -85,7 +85,8 @@ def collect(root):
     rows, runs, source = inputs()
     targets, records = {}, {}
     for key, run in runs.items():
-        d = root / ("rebuild" if "-" in key else "") / ("dual_media" if key == "pair_build_only" else key)
+        group = "guarded" if key in pair.media.PAIRS else ("rebuild" if "-" in key else "")
+        d = root / group / key
         folder = d / ".ss/build"
         elf, cmd = folder / "firmware.elf", folder / "commands.json"
         cpu = "h743" if key == "pair_build_only" else key[:4]

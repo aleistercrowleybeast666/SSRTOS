@@ -43,7 +43,13 @@
 
 ### 真实介质示例
 
-只在已经明确分配了一个裸卡扇区和两个连续空 NOR 扇区时，用 `python scripts/dual_media.py TwinIO --card-sector <LBA> --first-nor-sector <扇区>` 生成 H743 双实例写入工程。工具不会连接探针。实际执行会改变介质。必须在接线、供电、空白区域、卡容量和 MPU 确认后才可试用，不能指向文件系统、分区表或未知扇区。示例不自动擦除。NOR 环绕或重启之前应停止写入、恢复有效位置并确认空间。原生服务支持 1..32 B 单块内请求，跨块请求必须由集成方拆分。先读入私有块，局部修改，编程后再核对整块。NOR 软件显式擦除才使用独立的 4 KiB 命令。对时间敏感的集成方须检查窗口边界下 FIFO 服务间隔与超时。配置验证不能证明物理卡的持续吞吐、断电持久性或重插身份一致性。
+只在已经明确分配了一个裸卡扇区和两个连续空 NOR 扇区时，用 `python scripts/dual_media.py TwinIO --card-sector <LBA> --first-nor-sector <扇区>` 生成 H743 双实例写入工程。工具不会连接探针。实际执行会改变介质。必须在接线、供电、空白区域、卡容量和 MPU 确认后才可试用，不能指向文件系统、分区表或未知扇区。示例不自动擦除。
+
+* TF 样例每次启动只发起一次样本写入，收到确认后单独读一次。超时、离线、满队列、读回不一致等终止性错误发生后不再提交，监控与日志循环照常运行。**复位会重新开始一次实验**，务必先核对上次结果。
+* 两个 NOR 文件各有 64 个 64 B 槽。独占工作线程写第一半之前，分步检查两半均为全 FF。槽已有内容、不完整、达到容量或写入报错时，该文件不再编程。驱动仍能确认空闲时，另一文件可继续使用。无法撤销时整个实例隔离。重启后从首槽核查，不会搜索下一个空位。需要续写时请另行实现可恢复的提交协议。
+* 以上仅是[物理示例的附加策略](../tests/alpha/README.md#双物理介质示例的有限写入)。RAM 示例继续使用原循环策略，适用于可覆盖的内存。硬件控制器、上电复位和掉电期间的持久性另行验收。
+
+原生服务支持 1..32 B 单块内请求，跨块请求必须由集成方拆分。先读入私有块，局部修改，编程后再核对整块。NOR 软件显式擦除才使用独立的 4 KiB 命令。对时间敏感的集成方须检查窗口边界下 FIFO 服务间隔与超时。配置验证不能证明物理卡的持续吞吐、断电持久性或重插身份一致性。
 
 驱动状态机按 [ST F4 卡接口](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal_sd.c)、[ST H7 卡接口](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_sd.c)、[RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [W25Q64JV Rev C](https://media.digikey.com/pdf/Data%20Sheets/Winbond%20PDFs/W25Q64JV_Rev_C.pdf) 核对。只复用了本仓库的驱动实现。证据入口为 [Alpha 台架记录](../tests/alpha/README.md)。
 

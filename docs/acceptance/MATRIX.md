@@ -100,6 +100,7 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 - <a id="run-alpha-stores"></a>[alpha-stores](../../tests/alpha/results/storage-boards.json) · PASS · F407 未定义指令、G474 预算停止、H743 板载 NOR 只读。控制和独立日志均前进。
 - <a id="run-alpha-files"></a>[alpha-files](../../tests/alpha/results/storage-files.json) · PASS · FatFs 与 littlefs 各在 RAM 上独立挂载、写入、重挂与读取，QEMU 和分区检查。
 - <a id="run-alpha-device"></a>[alpha-device](../../tests/alpha/results/media-builds.json) · UNKNOWN · 实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物结果另列。
+- <a id="run-alpha-guard"></a>[alpha-guard](../../tests/alpha/results/pair-guard.json) · UNKNOWN · 写例程两份目标重建，各 6 个制品反例。主机核对超时不重发、旧槽、部分记录和独立容量。实卡仍待测。
 - <a id="run-alpha-sector"></a>[alpha-sector](../../tests/alpha/results/sector7.json) · UNKNOWN · H743 仅第 7 扇区。保留 180 tick 写入无成功应答、6 tick 擦除校验未完成两次失败。独立配置写入与完整清理通过，异常后隔离有效。实卡等仍缺。
 - <a id="run-alpha-revoke"></a>[alpha-revoke](../../tests/alpha/results/nor-revoke.json) · UNKNOWN · H743 第 7 扇区只读。32 字节 FIFO 待交付时应用异常，旧请求失效，第 2 代新读通过。不外推写入或卡。
 - <a id="run-alpha-card"></a>[alpha-card](../../tests/alpha/results/tf-owner.json) · UNKNOWN · 单线实卡只读、越界拒绝、发命令前取消和独立记录的专用镜像已核对，未接卡。
@@ -219,7 +220,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b13e"></a>B13e | 独占内部比较器的停用、事件清理与应用重启，禁用中断和输出 | [P13 UNKNOWN](PROTECTION.md#p13) | **PASS** | [device-recovery](#run-device-recovery) · [device-retirement](#run-device-retirement) |
 | <a id="b13f"></a>B13f | 同步 GPIO 写、停止时取消调度资格，换代不隐式改写锁存 | [P13 UNKNOWN](PROTECTION.md#p13) | **PASS** | [device-retirement](#run-device-retirement) |
 | <a id="b13g"></a>B13g | 独占 bxCAN 和 FDCAN 静默回环的停用、队列清理及换代 | [P13 UNKNOWN](PROTECTION.md#p13) | **PASS** | [device-recovery](#run-device-recovery) · [device-retirement](#run-device-retirement) |
-| <a id="b13h"></a>B13h | Protected 原生 SDIO、SDMMC1 与 QUADSPI 的所有者、范围、分步 I/O、撤销、隔离及故障恢复（历史 P13 禁用策略见 STORAGE.md） | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | [alpha-device](#run-alpha-device) · [alpha-sector](#run-alpha-sector) · [alpha-revoke](#run-alpha-revoke) · [alpha-card](#run-alpha-card) |
+| <a id="b13h"></a>B13h | Protected 原生 SDIO、SDMMC1 与 QUADSPI 的所有者、范围、分步 I/O、撤销、隔离及故障恢复（历史 P13 禁用策略见 STORAGE.md） | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | [alpha-device](#run-alpha-device) · [alpha-guard](#run-alpha-guard) · [alpha-sector](#run-alpha-sector) · [alpha-revoke](#run-alpha-revoke) · [alpha-card](#run-alpha-card) |
 | <a id="b15"></a>B15 | 预算硬件要求 | [P15 PASS](PROTECTION.md#p15) | **PASS** | [protected-elf](#run-protected-elf) · [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) · [platform](#run-platform) |
 | <a id="b16"></a>B16 | 线程与应用分账 | [P16 PASS](PROTECTION.md#p16) | **PASS** | [reference](#run-reference) · [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) · [models](#run-models) |
 | <a id="b17"></a>B17 | 超额处置 | [P17 PASS](PROTECTION.md#p17) | **PASS** | [reference](#run-reference) · [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) |

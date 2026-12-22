@@ -135,7 +135,7 @@ def snapshot(meta, git, draft):
              scope.CURRENT, scope.OUTPUT, c.RECORDS / "rebuild.json", c.RECORDS / "storage-boards.json",
              ROOT / "tests/acceptance/engineering.py", ROOT / "examples/dual_storage/system.toml"]
     paths.extend(c.RECORDS / (k + ".json") for k in (
-        "installed", "mixed-pll", "edges", "media-builds", "storage-files", "links",
+        "installed", "mixed-pll", "edges", "media-builds", "pair-guard", "storage-files", "links",
         "tf-owner", "adc-witness", "adc-idle", "nor-revoke", "sector7", "mixstore", "impact", "studio-storage"))
     return dict(tag=meta["tag"], git=git, firmware=meta["firmware_sdk"], draft=draft,
                 profiles=measured(), labels=METRICS, timing=engineering(), criteria=rows, records=refs,
