@@ -153,6 +153,74 @@ def load_history():
     return data
 
 
+def progress(site, program, start, points, period):
+    """A prefix is diagnostic only, even when all 144 online groups have arrived."""
+    require(program["instance"] == site and program["verified"] is True and program["mode"] == "Protected"
+            and not start["commanded_reset"] and c.replay.utc(program["observed_utc"]) <= c.replay.utc(start["utc"]),
+            "wrong observation start")
+    first = night.validate_stop(soak.BOARDS[site], start)
+    job, _, gaps, valid = soak.observations(points, start, first, period)
+    return dict(status="UNKNOWN", groups=len(points), usable=len(valid), gaps=[g["index"] for g in gaps],
+                rounds=job["rounds"]-first["rounds"], missed=job["missed"],
+                restarts=job["restarts"]-first["restarts"], observed=points[-1]["utc"] if points else start["utc"])
+
+
+def inspect_site(folder, site):
+    events = read_log(folder)
+    require(events and all(e["board"] == site for e in events)
+            and events[0]["phase"] in {"program", "installed"}, "journal from another site")
+    if events[-1]["phase"] in {"complete", "replay"}:
+        # A terminal event on its own never suffices. Recheck the complete interval.
+        entry = pack(folder)
+        report = soak.analyze(restore(entry), site, 43200, 300)
+        return dict(status=report["status"], phase="closed", groups=report["group_count"],
+                    usable=report["usable"], gaps=[g["index"] for g in report["gaps"]],
+                    rounds=report["delta"]["rounds"], missed=report["missed"],
+                    restarts=report["delta"]["restarts"], observed=report["end"], reason=report["reason"])
+    first = next((i for i, e in enumerate(events) if e["phase"] == "live"), len(events))
+    require(1 < first < len(events) and all(e["phase"] == "halt" for e in events[1:first]),
+            "no observation period")
+    last = next((i for i in range(first, len(events)) if events[i]["phase"] != "live"), len(events))
+    require(last - first <= 144 and not any(e["phase"] == "live" for e in events[last:]), "interleaved logs")
+    r = progress(site, events[0]["sample"], events[first-1]["sample"],
+                 [e["sample"] for e in events[first:last]], 300)
+    r["phase"] = "prefix" if last == len(events) else "no verified end"
+    return r
+
+
+def inspect(root):
+    entries = {}
+    for site, stage in STAGE.items():
+        try:
+            entries[site] = inspect_site(root / stage / site, site)
+        except (OSError, ValueError, IndexError, KeyError, TypeError, OverflowError, AttributeError) as err:
+            # Never include a path, raw observation or target identifier.
+            entries[site] = dict(status="UNKNOWN", phase="unreadable", reason=type(err).__name__)
+    return entries
+
+
+def prefix_checks():
+    negative = 0
+    for site, row in c.read(soak.PILOT).items():
+        item = row["interval"]
+        board = item["profile"]
+        start = item["start"][board]
+        image = item["programs"][board]
+        points = item["samples"][board]
+        for n in range(len(points)+1):
+            view = progress(site, image, start, points[:n], item["period"])
+            require(view["status"] == "UNKNOWN" and view["usable"] == n, "prefix closed")
+        for trial, groups in (({**image, "instance": "H7"}, points), (image, points[1:]),
+                              (image, points + points[-1:]), ({**image, "verified": False}, points)):
+            try:
+                progress(site, trial, start, groups, item["period"])
+            except ValueError:
+                negative += 1
+            else:
+                raise ValueError("accepted a damaged observation prefix")
+    return negative
+
+
 def controls(data):
     negative = 0
     name = "pilot01/H7"
@@ -189,12 +257,17 @@ def controls(data):
 
 if __name__ == "__main__":
     cmd = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    cmd.add_argument("--compare", type=Path, help="private folder with the original campaign logs")
+    mode = cmd.add_mutually_exclusive_group()
+    mode.add_argument("--inspect", type=Path, help="read each campaign journal independently, without opening probes")
+    mode.add_argument("--compare", type=Path, help="private folder with the original campaign logs")
     opt = cmd.parse_args()
+    if opt.inspect:
+        print(json.dumps(inspect(opt.inspect), sort_keys=True, ensure_ascii=False))
+        raise SystemExit(0)
     data = load_history()
     if opt.compare:
         require(capture_history(opt.compare) == data, "different archived observations")
         pilot = {k: restore(pack(opt.compare / "pilot05" / k)) for k in ("F4-A", "F4-B")}
         require(pilot == c.read(soak.PILOT), "different pilot reconstruction")
     print("PASS", len(PRIOR), "preserved historical attempts,", controls(data),
-          "journal controls. No elapsed time transferred.")
+          "journal controls,", prefix_checks(), "prefix rejections. No elapsed time transferred.")

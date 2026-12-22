@@ -17,6 +17,8 @@ python tests/alpha/four_soak.py --site F4-A --directory <完成的试验目录>/
 
 [九份原始记录](results/soak-history.json)由 `python tests/alpha/monitor_book.py` 离线还原。日志中的每个启动、停核、控制复位、失败、在线组和结束事件按原顺序保留。重新生成区间必须同时匹配日志和原区间的摘要。用已归档的两份 135 秒预试完成往返核对，另有八个拒绝测试。这些数据没有计入 12 小时。
 
+`python tests/alpha/monitor_book.py --inspect <本轮日志根目录>` 单独检查每块板的 CPU 记录，不接触调试器。输出中的 `prefix` 表示已采到的部分，`observed` 为最后一组 UTC，`gaps` 列出采集缺口的零起点编号。运行中或缺失有效终点，即便采满 144 组也只报 UNKNOWN。`unreadable` 可由未写完的一行引起，可稍后重新读取。只有 `closed` 才会从完整日志、区间和终点重新计算该板的 CPU 判定。退出码仅表示检查命令能否运行，外部 CAN 和整轮验收仍需各自复核。
+
 | 阶段 | 原始结果及处理 |
 |---|---|
 | 首三轮，CAMPAIGN | H7 和 B 的 50 s 预试按原条件通过。A 一次启动阶段报错，另一次第 3 号采集组报错。旧协议没有每组独立的目标核对，不能套用新标准。 |

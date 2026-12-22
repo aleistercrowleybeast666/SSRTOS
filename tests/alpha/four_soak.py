@@ -69,8 +69,8 @@ def bounds(item, label, seconds, period):
     return start, finish, a, z
 
 
-def packets(points, start, finish, a, z, duration, spacing):
-    require(len(points) == (duration + spacing - 1) // spacing, "missing points")
+def observations(points, start, a, spacing):
+    """Validate each submitted group without making any duration or final-state claim."""
     hz = a["count_hz"]
     previous = a
     utc, elapsed = c.replay.utc(start["utc"]), -1
@@ -102,6 +102,12 @@ def packets(points, start, finish, a, z, duration, spacing):
             if n >= 2:
                 require(group["first"][6] < group["last"][6], "one publication only")
                 valid.append(group)
+    return previous, utc, gaps, valid
+
+
+def packets(points, start, finish, a, z, duration, spacing):
+    require(len(points) == (duration + spacing - 1) // spacing, "missing points")
+    previous, utc, gaps, valid = observations(points, start, a, spacing)
     ordered(previous, z)
     end = c.replay.utc(finish["utc"])
     require(utc < end and (end-c.replay.utc(start["utc"])).total_seconds() >= duration-1
