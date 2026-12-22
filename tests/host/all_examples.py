@@ -57,7 +57,7 @@ def main():
     names = options.examples or sorted(templates)
     if options.stm32:
         names = [name for name in names if re.match(r"^STM32(F(103|407)|G474|H743)", templates[name]["mcu"])]
-        assert len(names) == 42 and {"multiboard_demo", "display_demo", "storage_demo"} <= set(names), (
+        assert len(names) == 43 and {"multiboard_demo", "display_demo", "storage_demo", "dual_storage"} <= set(names), (
             "review STM32 template coverage", names)
     for name in names:
         item = templates[name]

@@ -87,6 +87,21 @@ def stdout_match(item, lines):
                 for end in ("\r\n", "\n")), "stdout mismatch " + item["command"])
 
 
+EXAMPLE_SCRIPT = "tests/host/all_examples.py"
+OLD_EXAMPLES = "e205ad7b7206998ee338b753cb638b035f3b42c61947fb9950cd57e2e65e0bbc"
+
+
+def historical_runner(path, expected):
+    # Only the original 42-template campaign may use this exact predecessor.
+    # Reconstruct it without changing other predicates or accepting arbitrary edits.
+    if path == EXAMPLE_SCRIPT and expected == OLD_EXAMPLES:
+        new = b'len(names) == 43 and {"multiboard_demo", "display_demo", "storage_demo", "dual_storage"}'
+        old = b'len(names) == 42 and {"multiboard_demo", "display_demo", "storage_demo"}'
+        raw = (ROOT / path).read_bytes()
+        return raw.count(new) == 1 and sha256(raw.replace(new, old)).hexdigest() == expected
+    return sha_file(ROOT / path) == expected
+
+
 def check_checks(sessions, *, commands=COMMANDS):
     """Use last attempt by start time. Never select the last *successful* one."""
     latest = {}
@@ -116,7 +131,7 @@ def check_checks(sessions, *, commands=COMMANDS):
     for name, row in latest.items():
         script = name.split()[0]
         if script.endswith(".py"):
-            require(row["script_sha256"] == sha_file(ROOT / script), "test has changed " + script)
+            require(historical_runner(script, row["script_sha256"]), "test has changed " + script)
         if row["status"] == "PASS" and name.startswith("cargo test "):
             counts = row["rust_tests"]
             require(counts["failed"] == 0 and counts["passed"] > 0, "unexpected Rust results")
@@ -373,7 +388,9 @@ def device_checks(pack, delta):
     require(delta["inputs"].keys() == {"tests/acceptance/fixtures/retirement.rs", "tests/host/all_examples.py",
             "tests/hardware/swd.py", "tests/hardware/guard.py", "Cargo.toml", "Cargo.lock"},
             "incomplete host input set")
-    baseline.file_map(ROOT, delta["inputs"], "additional test inputs")
+    require(historical_runner(EXAMPLE_SCRIPT, delta["inputs"][EXAMPLE_SCRIPT]), "template runner changed")
+    baseline.file_map(ROOT, {k: v for k, v in delta["inputs"].items() if k != EXAMPLE_SCRIPT},
+                      "additional test inputs")
     check_relocation(sdk, latest, delta["relocation"])
     # Rebuild every shipped template that contains stock hardware devices.
     # No credit for external devices from this host-only exercise.

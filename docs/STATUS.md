@@ -340,3 +340,7 @@ SSStudio 的系统服务页可选择单线程所有者、介质与文件系统�
 ## Alpha 11 · 核对随包声明与 Apache-2.0 拟授权范围
 
 [分发核查](LICENSE_REVIEW.md)与 tests/alpha/results/rights.json 保留 63 个 Cargo 原包与 120 份依赖声明、13 份标准库声明及 5 个 WebView2 SDK 文件的字节核查，补入 esbuild 声明。alpha_rights.py 实时复核和 kit.py 通过，--require-public 按预期拒绝。扩展声明随下个候选包重验。候选文本未设为根许可证，MAX6675、TMP102、项目与素材权利及公开批准尚待确认。未上传或发布。
+
+## Alpha 11b · 修复新增双存储工程后的 STM32 模板检查
+
+初装从 cdd5c11 识别 49 个总入口，原 STM32 模板断言仍限定 42 个，导致尚未开始构建即拒绝。现在要求 43 个且必须包含 dual_storage，五个设备专用工程仍须拒绝仿真。历史重放仅允许反向还原这一个集合断言并匹配原文件摘要。host_evidence.py --current 复核 93 条最新通过、1 次历史失败。D01 两份当前工程各跨路径比对 ELF/HEX/BIN 和 26、31 条命令，额外头均 SS454，30 个反例通过。新模板全量安装检查另记。
