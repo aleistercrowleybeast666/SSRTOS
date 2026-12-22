@@ -17,6 +17,25 @@ python tests/alpha/four_soak.py --site F4-A --directory <完成的试验目录>/
 
 [135 s 预试](results/soak-pilot.json)的 A、B 运行增量分别为 1,688 和 1,700 轮，监督恢复 844、850 次。中段两端各有约 60 s 的读数，A 提交 748、接收 754，B 提交 754、接收 748，序号缺口和倒退增量均为零。整段包含对端启动切换，A 有 49 个序号缺口、2 次倒退，B 有 48 个缺口。不能把中段结论外推到整段或后续长测。离线拒绝 45 项篡改，另用一个刻意缺测的副本检查结果保持 UNKNOWN。
 
+## 采集对目标的影响
+
+周期组不发出停核或复位请求。采集脚本只取运行记录、启动信息和芯片身份。但连接 OpenOCD 的目标配置时，`examine-end` 事件可设置调试寄存器。此版本的 F407 配置启用低功耗调试和停核时看门狗冻结，H743 还设置调试时钟等位。已归档[工具和配置摘要](results/adc-path.json)。不能把这种台架环境称为完全无扰、无寄存器写入的脱机运行，也不能据此估计功耗、看门狗反应或无调试器时的时限。边界处停核及可选的受控复位单独记录。
+
+### C09 数据路径
+
+运行 `python tests/alpha/adc_path.py` 离线交叉核对。下表每项都有 48 组 × 前后各 23 个固定参考字。表面完整指单看业务报文通过检查，没有使用独立参考。固定参考错读的组一律不能作为有效在线记录。
+
+| 试验 | 固定参考错读 / 2,208 | 参考异常组 / 48 | 表面完整组 |
+|---|---:|---:|---:|
+| [初次 WFI](results/adc-witness.json) | 1,300 | 48 | 5 |
+| [只换 NOP 的隔离对照](results/adc-idle.json) | 0 | 0 | 40 |
+| [恢复 WFI](results/adc-idle.json) | 1,278 | 48 | 5 |
+| [保留 WFI 的串口见证](results/field30.json) | 1,373 | 48 | 8 |
+
+三次 WFI 实验错读的 **3,951 个字都等于同一值** `0x080001d1`。串口见证的 ELF 符号表中，`ss_kernel_thread_exit` 的地址带 Thumb 位后与它相等。[线程初始化](../../arch/arm/runtime.rs)会在初始寄存器帧中写入该入口。这个对应关系没有定位错误值的来源。不能用它填补或修复任何样本。
+
+WFI 对照的两侧 DHCSR 都未报告睡眠的 7 组也错读了参考值。两侧状态不代表中间的完整时间段，不能只用这个条件筛选。位定义可查 [Arm CMSIS](https://github.com/ARM-software/CMSIS_5/blob/develop/CMSIS/Core/Include/core_cm4.h)。独立串口帧与固件自检见[台架结果](FIELD30.md)。保持正式 WFI，原始结果和 C09 UNKNOWN 均保留。
+
 ## 复现
 
 先按[台架准备](../hardware/README.md)设置工具和 `SSRTOS_CLI`。每份工程必须使用新目录。隔离 SDK 的诊断钩子不会进入产品固件。新版采集器接受 F407VE 和 H743ZI 的任意子集及同型号多实例。G474 的历史轨迹仍可离线回放，本次不接入。
@@ -48,7 +67,7 @@ python tests/alpha/duplex_can.py $root F4-B
 python tests/alpha/night.py --parent $root --targets $privateTargets --select F4-A F4-B --can-pair --seconds 43200 --period 300 --output target/night-can --prove-reboot --program-and-run
 ```
 
-`--prove-reboot` 在计时前单独触发受控复位，核对前次提交、启动次数和原因。`--observe-installed <程序核对记录.json>` 只允许单个 CPU 诊断实例，不写入、不追加复位。它仍需核对原程序和 UID 并停核取样。它会开启新计时，不能续接中断的试验。
+`--prove-reboot` 在计时前单独触发受控复位，核对前次提交、启动次数和原因。`--observe-installed <程序核对记录.json>` 只允许单个 CPU 诊断实例，不重新烧录、不追加复位。它仍需核对原程序和 UID 并停核取样。它会开启新计时，不能续接中断的试验。
 
 脚本逐台核对工程、隔离 SDK、ELF 和工具、芯片、保护状态与实际装载段，内部 Flash 限前 128 KiB，不改选项字节。每块板单独计时，每次事件写入 `<实例>/events.jsonl`，最终记录为 `<实例>/interval.json`。一块板失败不取消其他观测。CPU 试验的通过不代表 CAN 无丢帧，通信计数应按双方共同在线的区间独立计算。保留各板启动、停核、对端暂时离线时的缺口。禁止拼接中断记录。结束时重装默认参考镜像需要重新执行[实板核查](../hardware/README.md)。
 
