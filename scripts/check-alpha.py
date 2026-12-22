@@ -14,7 +14,7 @@ RECORDED = (
     "mixed --negative", "night --replay tests/alpha/results/mixed-pll.json",
     "timing", "supply --negative", "origins", "applicability --check", "boundary --check",
     "links", "link_run tf_read --negative", "tf_owner", "files --records-only", "mixstore",
-    "performance", "four_results", "field30 --negative", "endpoints --negative", "media32", "four_soak --negative", "withdraw", "mailboxes",
+    "performance", "four_results", "field30 --negative", "endpoints --negative", "media32", "four_soak --negative", "monitor_book", "withdraw", "mailboxes",
 )
 HOST = ("storage", "sector7 --host", "media_check", "pair", "files", "link_check", "boundary", "applicability", "review_packet")
 
