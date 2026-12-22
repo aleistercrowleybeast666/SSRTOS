@@ -11,6 +11,7 @@ import dual
 
 sys.path[:0] = [str(c.ROOT / "scripts"), str(c.ROOT / "tests/host")]
 from dual_media import CARD, CARD_APP, CARD_PINS, native, write, card_timing, generate
+from dual_media import card_worker, check_timing, device_schedule
 from editor import run
 from image_check import alter
 
@@ -26,7 +27,10 @@ def make(dest, case):
             h = (c.ROOT / "examples/sd_read/hardware.toml").read_text("utf8")
             h = h.replace("read_blocks = 1", "read_blocks = 1, write_blocks = 1")
             write(dest / "hardware.toml", h.replace("524288", "131072"))
-            t = card_timing((dual.TEMPLATE / "system.toml").read_text("utf8"))
+            t = device_schedule((dual.TEMPLATE / "system.toml").read_text("utf8"), two_devices=False)
+            check_timing(t, two_devices=False)
+            write(dest / "card.c", card_worker(2048, two_devices=False))
+            write(dest / "README.md", "Build control only. This SDIO image writes LBA 2048. Do not flash.\n")
             write(dest / "system.toml", native(t, "samples", "card", "SDIO", 2048, 2048, True))
             shutil.copyfile(dual.TEMPLATE / "audit.c", dest / "audit.c")
         return

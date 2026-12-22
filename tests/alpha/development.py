@@ -7,7 +7,7 @@ from alpha_support import require
 import alpha_delta
 import dual
 import media
-import pair
+import media32
 import templates
 
 DATA = c.RECORDS / "development.json"
@@ -85,7 +85,7 @@ def simulations(data, sdk):
 
 
 def media_builds(sdk):
-    records = pair.active()
+    records = media32.load()
     require(records["scenario"] == "build-only and independent table checks"
             and records["builds"].keys() == set(media.CASES + media.PAIRS), "media build scope")
     for k, item in records["builds"].items():
@@ -106,7 +106,7 @@ def check(data):
     ref, _ = alpha_delta.load()
     projects(data, ref)
     simulations(data, ref["sdk"])
-    media_builds(ref["sdk"])
+    media_builds(c.lineage.current())
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ BUILDS = {
 }
 SERVICES = ["sdk/c/src/ss_storage.c", "sdk/c/src/ss_store.c", "sdk/c/src/ss_diagnostics.c"]
 MULTI = {"multi_worker": SERVICES[0], "multi_routes": SERVICES[1]}
-MEDIA = {f"media_{bus}_{write}": (bus, write) for bus in ("SDIO", "QUADSPI") for write in (0, 1)}
+MEDIA = {f"media_{bus}_{write}": (bus, write) for bus in ("SDIO", "SDMMC1", "QUADSPI") for write in (0, 1)}
 for name, source in MULTI.items():
     BUILDS[name] = (source, "tests/alpha/storage.c", [])
 for name in MEDIA:

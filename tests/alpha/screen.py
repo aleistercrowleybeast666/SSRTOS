@@ -7,8 +7,8 @@ import re
 import subprocess
 
 import alpha_support as c
-import alpha_delta
-import pair
+import delta31
+import media32
 from alpha_support import require, identity
 import config_complexity as p0
 from config_complexity import enabled, name
@@ -30,10 +30,8 @@ def inputs():
     rows = [r for r in csv.DictReader(io.StringIO(tables["functions.csv"].decode()))
             if r["layer"] in {"arch/arm", "driver", "platform/stm32", "sdk"} and int(r["estimate"]) > 15]
     require(len(set(map(symbol, rows))) == len(set(map(name, rows))) == len(rows) == 31, "inspect candidates")
-    base, _ = alpha_delta.load()
-    require(c.digest(pair.RECORD) == "445623b0cd5e30f072ee5992343e34b280dc9cd8dd08b0c52930a726e9628902",
-            "unreviewed media inputs")
-    extra = {k: v["row"] for k, v in pair.active()["builds"].items()}
+    base, _ = delta31.load()
+    extra = {k: v["row"] for k, v in media32.load()["builds"].items()}
     runs = {**base["runs"], **extra}
     require(len(runs) == 147, "image population")
     return rows, runs, identity([summary, runs, p0.tool_versions(), c.digest(c.HERE / "screen.py"),
@@ -81,12 +79,13 @@ def symbols(paths, wanted):
     return answer
 
 
-def collect(root):
+def collect(root, media_root=None):
     rows, runs, source = inputs()
     targets, records = {}, {}
     for key, run in runs.items():
-        group = "guarded" if key in pair.media.PAIRS else ("rebuild" if "-" in key else "")
-        d = root / group / key
+        folder_root = root if "-" in key else media_root
+        require(folder_root is not None, "supply both verified image directories")
+        d = folder_root / key
         folder = d / ".ss/build"
         elf, cmd = folder / "firmware.elf", folder / "commands.json"
         cpu = "h743" if key == "pair_build_only" else key[:4]
@@ -152,10 +151,12 @@ def review(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--images", type=c.Path)
+    parser.add_argument("--media-images", type=c.Path)
     parser.add_argument("--save", action="store_true")
     args = parser.parse_args()
-    require(not args.save or args.images, "collect from verified images to save")
-    data = collect(args.images.resolve()) if args.images else c.read(SAVED)
+    require(bool(args.images) == bool(args.media_images) and (not args.save or args.images),
+            "collect from both verified image directories to save")
+    data = collect(args.images.resolve(), args.media_images.resolve()) if args.images else c.read(SAVED)
     review(data)
     if args.save:
         c.write_new(SAVED, data)

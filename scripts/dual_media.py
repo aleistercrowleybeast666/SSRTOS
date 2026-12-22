@@ -2,6 +2,7 @@
 The write example needs explicit, already dedicated physical sector numbers.
 """
 import argparse
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,6 +122,45 @@ def card_timing(system):
     return system.replace('ticks = 180', 'ticks = 5000').replace('ticks = 240', 'ticks = 2000')
 
 
+def device_schedule(system, *, two_devices):
+    """Use full-card service windows. Keep the control slot and all permissions intact."""
+    system = card_timing(system)
+    system = system.replace("ticks = 100", "ticks = 500")
+    system = system.replace("budget_ticks = 50", "budget_ticks = 380" if two_devices else "budget_ticks = 446")
+    system = system.replace("budget_ticks = 46", "budget_ticks = 370" if two_devices else "budget_ticks = 430")
+    system = system.replace("length_ticks = 60", "length_ticks = 400" if two_devices else "length_ticks = 460")
+    system = system.replace("start_ticks = 80", "start_ticks = 420" if two_devices else "start_ticks = 480")
+    if two_devices:
+        head, audit = system.split('name = "audit"\n')
+        audit = audit.replace("budget_ticks = 15", "budget_ticks = 70", 1)
+        audit = audit.replace("budget_ticks = 12", "budget_ticks = 64", 1)
+        audit = audit.replace("start_ticks = 420\nlength_ticks = 20", "start_ticks = 420\nlength_ticks = 80")
+        system = head + 'name = "audit"\n' + audit
+    return system
+
+
+def check_timing(system, *, two_devices):
+    plan = tomllib.loads(system)
+    spans = [(w["app"], w["start_ticks"], w["length_ticks"]) for w in plan["windows"]]
+    budget = [(a["budget_ticks"], a["threads"][0]["budget_ticks"]) for a in plan["apps"]]
+    card, last = (400, 80) if two_devices else (460, 20)
+    expected = [(15, 12), (380, 370), (70, 64)] if two_devices else [(15, 12), (446, 430), (15, 12)]
+    if (plan["kernel"]["tick_hz"] != 1000 or plan["kernel"]["frame_ticks"] != 500
+            or spans != [("control", 0, 20), ("card", 20, card), ("audit", 20 + card, last)]
+            or budget != expected or any(len(a["threads"]) != 1 or a["replenish_ticks"] != 500
+                or any(a["threads"][0][field] != 500 for field in ("replenish_ticks", "deadline_ticks", "period_ticks"))
+                for a in plan["apps"])):
+        raise ValueError("unexpected storage service schedule")
+
+
+def card_worker(sector, *, two_devices):
+    code = CARD_APP.replace("CARD_SECTOR", str(sector))
+    if code.count("n < 512u") != 1 or code.count("start < 28u") != 1:
+        raise ValueError("unexpected card worker template")
+    limit = 330 if two_devices else 385
+    return code.replace("n < 512u", "n < 16384u").replace("start < 28u", f"start < {limit}u")
+
+
 def write(path, text):
     path.write_text(text, encoding="utf-8", newline="\n")
 
@@ -133,7 +173,7 @@ def generate(out, card, journal):
     hw = hw.replace("[pins]\n", "[pins]\n" + CARD_PINS)
     hw = hw.replace("init = 1 }", "init = 1, nor_blocks = 1, write_blocks = 1 }")
     write(out / "hardware.toml", hw + CARD)
-    system = card_timing((TWIN / "system.toml").read_text("utf8"))
+    system = device_schedule((TWIN / "system.toml").read_text("utf8"), two_devices=True)
     system = native(system, "samples", "card", "SDMMC1", card, card, True)
     system = native(system, "journal", "audit", "archive", journal, journal + 1, True)
     system = system.replace('name = "dual_storage"', 'name = "dual_media"')
@@ -141,8 +181,9 @@ def generate(out, card, journal):
     prefix, audit_app = system.split('name = "audit"\n')
     system = prefix + 'name = "audit"\n' + audit_app.replace("flash_bytes = 8192", "flash_bytes = 4096", 1)
     system = system.replace("slots = 16", "slots = 64").replace("slots = 8", "slots = 64")
+    check_timing(system, two_devices=True)
     write(out / "system.toml", system)
-    write(out / "card.c", CARD_APP.replace("CARD_SECTOR", str(card)))
+    write(out / "card.c", card_worker(card, two_devices=True))
     audit = (TWIN / "audit.c").read_text("utf8")
     start = audit.index("    uint8_t *memory")
     end = audit.index("    for (;;)", start)
@@ -153,7 +194,7 @@ def generate(out, card, journal):
 """ + audit[end:]
     audit = audit.replace("Two slots for a log and a fault. Each takes two 32-byte steps on RAM.",
                           "Never erase a sector automatically. Check partial and full counters.")
-    audit = audit.replace("n < 4u", "n < 96u && ss_kernel_time_now() - start < 7u")
+    audit = audit.replace("n < 4u", "n < 16384u && ss_kernel_time_now() - start < 46u")
     audit = audit.replace("        for (uint32_t", "        const SsTick start = ss_kernel_time_now();\n        for (uint32_t")
     audit = audit.replace("void Audit_Run", AUDIT_GUARD + "void Audit_Run")
     audit = audit.replace("ss_service_storage_memory_step", "Audit_Append")
@@ -162,7 +203,8 @@ def generate(out, card, journal):
     control = control.replace("if (client->active == 0u)",
         "/* One scratch write and one read per boot. A timeout may follow a real write. */\n"
         "    if (client->active == 0u && *errors == 0u && *success < 2u)")
-    if "Audit_Append, &volume" not in audit or "*errors == 0u && *success < 2u" not in control:
+    if ("Audit_Append, &volume" not in audit or "*errors == 0u && *success < 2u" not in control
+            or audit.count("n < 16384u && ss_kernel_time_now() - start < 46u") != 1):
         raise ValueError("unexpected dual_storage template")
     write(out / "audit.c", audit)
     write(out / "control.c", control)
@@ -178,6 +220,12 @@ Each NOR file stops programming after 64 records, a failed record, or a nonblank
 slot. Both halves are checked before writing. The other file can still progress
 when the controller is idle. A reset starts at slot zero with no persistent
 cursor. Use a separate recovery procedure after an interruption.
+
+This example uses a 500 ms frame at 1 kHz. Control, SD and NOR get separate
+20 / 400 / 80 ms slots. The SD and NOR workers bound each poll loop by both
+a step count and a 330 / 46 ms time check. These are service settings, not
+physical I/O bounds. The read-only two-device test and separate card write
+test do not establish simultaneous write support on your particular media.
 """)
 
 

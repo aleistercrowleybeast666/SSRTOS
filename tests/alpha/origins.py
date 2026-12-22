@@ -151,18 +151,39 @@ def check(data, *, fresh=False):
     return sum(counts.values())
 
 
+def current(*, local=False):
+    previous = c.read(SAVED)
+    check(previous)
+    path = c.RECORDS / "origins32.json"
+    delta = c.read(path)
+    require(c.digest(path) == "157cb6615ac1268496b1c6665faaa3c344c8acf88dce66682c6c1a0c34b74107"
+            and delta["schema"] == "ssrtos-origin-delta-1" and delta["previous"] == c.digest(SAVED)
+            and set(delta["rebuilt"]) == {"ss", "ss-verify"}
+            and set(previous["executables"]) - set(delta["rebuilt"]) == set(delta["unchanged"]),
+            "invalid tool delta")
+    snapshot = {**previous["executables"], **delta["rebuilt"]}
+    if local:
+        require(snapshot == tools(), "local tool bytes changed")
+    result = dict(previous, executables=snapshot, sdk=delta["sdk"])
+    check(result, fresh=True)
+    return result
+
+
 if __name__ == "__main__":
     arg = argparse.ArgumentParser(description=__doc__)
     arg.add_argument("--archives", type=Path, help="directory with named archives and Rust channel manifest")
     arg.add_argument("--tools", type=Path, default=Path(os.environ.get("SS_TOOLS", ".")))
-    arg.add_argument("--save", action="store_true")
+    arg.add_argument("--save", type=Path, help="new local output for a fresh package comparison")
+    arg.add_argument("--check-installed", action="store_true", help="compare the exact bench executable bytes")
     opts = arg.parse_args()
     require(not opts.save or opts.archives, "save requires fresh checks")
-    evidence = generate(opts.archives, opts.tools) if opts.archives else c.read(SAVED)
-    count = check(evidence, fresh=bool(opts.archives))
+    expected = current(local=opts.check_installed)
+    evidence = generate(opts.archives, opts.tools) if opts.archives else expected
+    count = check(evidence, fresh=True)
     if opts.save:
-        c.write_new(SAVED, evidence)
+        c.write_new(opts.save, evidence)
     else:
-        require(c.read(SAVED) == evidence, "archive comparison changed")
+        require(expected == evidence, "archive comparison changed")
     print("PASS 15 matching tools, 2 rebuilt, 5 upstream package hashes, 1 local,",
-          count, "executables/libraries", "live" if opts.archives else "record consistency only")
+          count, "executables/libraries", "archive files checked" if opts.archives else "archived package evidence",
+          "installed tools checked" if opts.check_installed else "recorded tool identities")

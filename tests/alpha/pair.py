@@ -19,13 +19,16 @@ def inputs():
 
 
 def active():
-    """Replace just the two rebuilt write examples, leaving every previous observation intact."""
+    """Reconstruct the Alpha 26 record for baseline comparison, not a current SDK approval."""
     initial = c.RECORDS / "media-builds.json"
     update = c.read(RECORD)
     # The recorded runner digest in this historical receipt predates this
     # separate replay branch. Never relabel it with today's script hash.
     expected = inputs()
     expected["tests/alpha/pair.py"] = update["sources"]["tests/alpha/pair.py"]
+    # Alpha 32 changes the physical service windows in the generator. The
+    # current sources and all five builds are checked separately by media32.
+    expected["scripts/dual_media.py"] = "2db46b9ced4e49183ce522e39cd65d166ccc41f8ee9f330533e354fd76d691de"
     require(c.digest(RECORD) == GUARD and c.digest(initial) == ORIGINAL == update["base"]
             and update["sources"] == expected
             and update["sdk"] == c.identity(c.lineage.campaign())

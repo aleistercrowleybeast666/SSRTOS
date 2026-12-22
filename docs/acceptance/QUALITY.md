@@ -12,10 +12,12 @@ LLVM 23.1.8，O0，分开构建。只对目标文件插桩，主机替身及同�
 | [console_tx](../../tests/host/console_scenarios.c) | [console.c](../../examples/shell/console.c) | 2/2 | 83/83 | 50/50 | 11/11 | — |
 | [diagnostics](../../tests/host/service_io.c) | [ss_diagnostics.c](../../sdk/c/src/ss_diagnostics.c) | 4/4 | 63/63 | 42/42 | 13/13 | — |
 | [max6675](../../tests/host/max6675.c) | [max6675.c](../../examples/driver/max6675.c) | 1/1 | 21/21 | 10/10 | 2/2 | — |
-| [media_QUADSPI_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 100/101 | 95/101 | 19/21 | [35,10](../../sdk/c/src/ss_media.c#L35)、[88,30](../../sdk/c/src/ss_media.c#L88) |
-| [media_QUADSPI_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 130/132 | 123/123 | 21/21 | — |
-| [media_SDIO_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 98/99 | 93/99 | 19/21 | [35,10](../../sdk/c/src/ss_media.c#L35)、[88,30](../../sdk/c/src/ss_media.c#L88) |
-| [media_SDIO_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 128/130 | 121/121 | 21/21 | — |
+| [media_QUADSPI_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 104/105 | 95/101 | 19/21 | [35,10](../../sdk/c/src/ss_media.c#L35)、[88,30](../../sdk/c/src/ss_media.c#L88) |
+| [media_QUADSPI_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 134/136 | 123/123 | 21/21 | — |
+| [media_SDIO_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 108/109 | 98/105 | 20/23 | [35,10](../../sdk/c/src/ss_media.c#L35)、[88,30](../../sdk/c/src/ss_media.c#L88)、[181,48](../../sdk/c/src/ss_media.c#L181) |
+| [media_SDIO_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 138/140 | 127/127 | 23/23 | — |
+| [media_SDMMC1_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 108/109 | 98/105 | 20/23 | [35,10](../../sdk/c/src/ss_media.c#L35)、[88,30](../../sdk/c/src/ss_media.c#L88)、[181,48](../../sdk/c/src/ss_media.c#L181) |
+| [media_SDMMC1_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 138/140 | 127/127 | 23/23 | — |
 | [memory](../../tests/host/memory.c) | [ss_memory.c](../../sdk/c/src/ss_memory.c) | 4/4 | 46/46 | 14/14 | N/A | — |
 | [multi_routes](../../tests/alpha/storage.c) | [ss_store.c](../../sdk/c/src/ss_store.c) | 9/9 | 148/148 | 68/68 | 10/10 | — |
 | [multi_worker](../../tests/alpha/storage.c) | [ss_storage.c](../../sdk/c/src/ss_storage.c) | 18/18 | 346/346 | 254/254 | 53/53 | — |
@@ -24,7 +26,7 @@ LLVM 23.1.8，O0，分开构建。只对目标文件插桩，主机替身及同�
 | [storage](../../tests/host/service_io.c) | [ss_storage.c](../../sdk/c/src/ss_storage.c) | 12/18 | 216/346 | 182/254 | 43/53 | [262,9](../../sdk/c/src/ss_storage.c#L262)、[262,27](../../sdk/c/src/ss_storage.c#L262)、[321,9](../../sdk/c/src/ss_storage.c#L321)、[321,23](../../sdk/c/src/ss_storage.c#L321)、[327,16](../../sdk/c/src/ss_storage.c#L327)、[327,49](../../sdk/c/src/ss_storage.c#L327)、[328,16](../../sdk/c/src/ss_storage.c#L328)、[364,9](../../sdk/c/src/ss_storage.c#L364)、[364,27](../../sdk/c/src/ss_storage.c#L364)、[364,43](../../sdk/c/src/ss_storage.c#L364) |
 | [tmp102](../../tests/host/tmp102.c) | [tmp102.c](../../community/tmp102/drivers/tmp102/tmp102.c) | 5/5 | 81/81 | 36/36 | 8/8 | — |
 
-multi_worker 的两个测试程序链接同一个插桩目标文件，第二个程序为 [旧式同步接口回归](../../tests/host/service_io.c)。仅合并该同一目标的原始计数。multi_routes 用两个客户端和两个日志通道，另起进程分别注入取消及计数器饱和。SDIO 与 QUADSPI 各列只读和可写配置。只读配置的写入能力是编译常量，无法进入已编程状态。第 35、88 行未配对的条件仍保留在各自分母中。单独的 storage 行只包含原接口测试，新增分步入口在 multi_worker 行重新统计。详见[复核清单](../ALPHA_REVIEW.md)。
+multi_worker 的两个测试程序链接同一个插桩目标文件，第二个程序为 [旧式同步接口回归](../../tests/host/service_io.c)。仅合并该同一目标的原始计数。multi_routes 用两个客户端和两个日志通道，另起进程分别注入取消及计数器饱和。SDIO、SDMMC1 与 QUADSPI 分列只读和可写配置。只读配置的写入能力是编译常量，无法进入已编程状态。第 35、88 行和卡轮询中第 181 行的未配对条件仍保留在各自分母中。仅读取时 WAIT 保持当前读状态，状态切换且继续 WAIT 的分支只在可写配置中观察到。单独的 storage 行只包含原接口测试，新增分步入口在 multi_worker 行重新统计。详见[复核清单](../ALPHA_REVIEW.md)。
 
 存储和诊断使用单槽替身注入端口错误、过期、无效长度与元数据、返回队列满及计数回绕。核对拒绝操作不改变文件、部分失败不返回数据、无效应答不覆写调用者输出、满队列只重发应答。这些测试不覆盖真实介质故障或调度器并发。双应用通信另见[三板示例](../../examples/multiboard_demo/system.toml)。
 
@@ -62,7 +64,7 @@ multi_worker 的两个测试程序链接同一个插桩目标文件，第二个�
 | kernel | 7 | 92 | 0 | 14 [apply](../../kernel/src/time.rs#L357) | 0 |
 | multicore | 3 | 46 | 0 | 14 [new](../../multicore/src/local.rs#L22) | 0 |
 | platform/esp32 | 6 | 21 | 0 | 4 [print](../../platform/esp32/diagnostic.rs#L4) | 20 |
-| platform/stm32 | 21 | 187 | 15 | 77 [transfer](../../platform/stm32/src/f407.rs#L284) | 0 |
+| platform/stm32 | 21 | 189 | 15 | 77 [transfer](../../platform/stm32/src/f407.rs#L312) | 0 |
 | sdk | 10 | 190 | 2 | 66 [Shell_Execute](../../sdk/c/src/ss_shell.c#L438) | 132 |
 | service | 10 | 76 | 0 | 13 [receive](../../service/extensions/src/udp.rs#L83) | 0 |
 | tools/cli | 41 | 285 | 61 | 112 [compile](../../tools/cli/src/build.rs#L407) | 0 |

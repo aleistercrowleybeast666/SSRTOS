@@ -33,13 +33,13 @@
     "sdk/c/include/ss_store.h": "649b5951180022ca792f37f565d18314b894e181a61c2fc0f6e7dc4439abccc5",
     "sdk/c/include/ss_test.h": "c19232062c81d4160f3df2f236db6177f079641fe0a29e0a32e7657327865f8e",
     "sdk/c/src/ss_diagnostics.c": "9d80ece5f088f61ee2e034283c23c508dc6cebb2649c924b9c87be7ec3bb1272",
-    "sdk/c/src/ss_media.c": "1b513b928c252d4c3db5c476db5ce1f1dfe29b01d265015a3303b7105656b069",
+    "sdk/c/src/ss_media.c": "87ce72a37951647a2090c55035c9ebcbc4a6b3deeb0b62c0ed729a25b29d80e1",
     "sdk/c/src/ss_memory.c": "54a1f25050374322327b61754050b842e52e898ad4bb6ade7e71e26423761d57",
     "sdk/c/src/ss_shell.c": "df4b3ba91671f1c1034235ae5aae004c07bc3c1144e28dbeff093b8a0ae673ff",
     "sdk/c/src/ss_storage.c": "8967e42b0f6f69c7bc035359f3989dcef6a42f70d685c64b32cdea62a81849b0",
     "sdk/c/src/ss_store.c": "9e439f51eaacf0b86cd2462f90629711e847de52a06074562bd2249c6a9bef95",
-    "tests/acceptance/coverage_c.py": "900d49625fddf2a1685afd9eb81e0a34e081f857b48ca9850cbf7d2cbab13cf8",
-    "tests/alpha/media_adapter.c": "f42a06f73c045f19b02b03e6bd88035c3d150d6730ba12f03086e124a84c8c4a",
+    "tests/acceptance/coverage_c.py": "ce088592d5b932048501c5382f8c01aaa760c7356330fe1756f23a2464ee58b2",
+    "tests/alpha/media_adapter.c": "5de400432f122bcc51ae961b3031c070d5c1f095c557105a2bcc079c0085db71",
     "tests/alpha/storage.c": "68124fc81798f4515af00a084366a250dc3e080d961281398927a6f1394000a4",
     "tests/alpha/storage.py": "5d4cbf0e3ee0811ad8e7ae16f4a5e2a10a4bf9f30489a5c324eeb0363aee6fca",
     "tests/assurance/c_coverage.py": "ba489f93bd813aa9051ea51de5cd7f8cd9da028a3d3750518d0f0864d7716cad",
@@ -294,8 +294,8 @@
           7
         ],
         "lines": [
-          100,
-          101
+          104,
+          105
         ],
         "mcdc": [
           19,
@@ -374,8 +374,8 @@
           7
         ],
         "lines": [
-          130,
-          132
+          134,
+          136
         ],
         "mcdc": [
           21,
@@ -406,24 +406,24 @@
       },
       "counts": {
         "branches": [
-          93,
-          99
+          98,
+          105
         ],
         "functions": [
           7,
           7
         ],
         "lines": [
-          98,
-          99
+          108,
+          109
         ],
         "mcdc": [
-          19,
-          21
+          20,
+          23
         ],
         "regions": [
-          163,
-          168
+          171,
+          176
         ]
       },
       "extra": [],
@@ -437,6 +437,11 @@
       "harness": "tests/alpha/media_adapter.c",
       "linked": [],
       "missed_branches": [
+        [
+          181,
+          48,
+          "true"
+        ],
         [
           87,
           9,
@@ -476,6 +481,10 @@
         [
           88,
           30
+        ],
+        [
+          181,
+          48
         ]
       ],
       "source": "sdk/c/src/ss_media.c"
@@ -486,24 +495,153 @@
       },
       "counts": {
         "branches": [
-          121,
-          121
+          127,
+          127
         ],
         "functions": [
           7,
           7
         ],
         "lines": [
-          128,
-          130
+          138,
+          140
         ],
         "mcdc": [
-          21,
-          21
+          23,
+          23
         ],
         "regions": [
-          213,
-          213
+          221,
+          221
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          35,
+          44,
+          "true"
+        ]
+      ],
+      "harness": "tests/alpha/media_adapter.c",
+      "linked": [],
+      "missed_branches": [],
+      "missed_pairs": [],
+      "source": "sdk/c/src/ss_media.c"
+    },
+    "media_SDMMC1_0": {
+      "config": {
+        "header": "a2aeb332f87b8be37b2c1ed48e0dbcb6ccf143399ce70bc05ed65a18c2f2b7ac"
+      },
+      "counts": {
+        "branches": [
+          98,
+          105
+        ],
+        "functions": [
+          7,
+          7
+        ],
+        "lines": [
+          108,
+          109
+        ],
+        "mcdc": [
+          20,
+          23
+        ],
+        "regions": [
+          171,
+          176
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          35,
+          44,
+          "false"
+        ]
+      ],
+      "harness": "tests/alpha/media_adapter.c",
+      "linked": [],
+      "missed_branches": [
+        [
+          181,
+          48,
+          "true"
+        ],
+        [
+          87,
+          9,
+          "true"
+        ],
+        [
+          88,
+          30,
+          "true"
+        ],
+        [
+          89,
+          27,
+          "true"
+        ],
+        [
+          93,
+          9,
+          "true"
+        ],
+        [
+          141,
+          9,
+          "true"
+        ],
+        [
+          111,
+          9,
+          "false"
+        ]
+      ],
+      "missed_pairs": [
+        [
+          35,
+          10
+        ],
+        [
+          88,
+          30
+        ],
+        [
+          181,
+          48
+        ]
+      ],
+      "source": "sdk/c/src/ss_media.c"
+    },
+    "media_SDMMC1_1": {
+      "config": {
+        "header": "1f30e0948ff35bbd0a4c3a9fd421f1469bd4a6552d8be810483a463e78c57139"
+      },
+      "counts": {
+        "branches": [
+          127,
+          127
+        ],
+        "functions": [
+          7,
+          7
+        ],
+        "lines": [
+          138,
+          140
+        ],
+        "mcdc": [
+          23,
+          23
+        ],
+        "regions": [
+          221,
+          221
         ]
       },
       "extra": [],

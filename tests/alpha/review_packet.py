@@ -26,7 +26,7 @@ def sheet(fields, rows, extra=True):
 def packet():
     evidence = c.read(screen.SAVED)
     rows = screen.review(evidence)
-    origins.check(c.read(origins.SAVED))
+    origins.current()
     forms, review = inventory.scan()
     profiles = evidence["rows"]
     require(forms[inventory.SUMMARY] == (c.RECORDS / "review.json").read_bytes(), "source drift")
@@ -50,10 +50,15 @@ def packet():
         ("B13h", "platform/stm32/src/sd.rs", "Timeout, data path, write completion, host IRQ and hardware scope"),
         ("B13h", "platform/stm32/src/nor.rs", "Device geometry, write and erase command state after reset"),
         ("B13h", "tools/config/src/storage.rs", "Exclusivity, static allocation, authority and binding"),
+        ("B13h", "sdk/c/src/ss_media.c", "Eight independent SVCs at most per SD poll, cancellation before programming"),
+        ("B13h", "tests/alpha/field30.py", "Card readback, early abort versus in-flight fault and other owner progress"),
+        ("A28", "platform/stm32/src/f407.rs", "Reviewed APB1 rates, CAN layout change, register values and external limits"),
+        ("C09", "tests/alpha/lab_vcp.py", "Independent UART snapshot and rejected online references"),
         ("C03", "tests/alpha/timing.py", "Event boundaries and omitted interference"),
         ("C12", "tests/alpha/timing.py", "Conditional assumptions and separate integration obligations"),
         ("D08", "tests/alpha/origins.py", "Tool provenance, library scope and residual uncertainty"),
         ("D08", "tests/alpha/objects.py", "Layout, call gates, selected instructions and uncovered paths"),
+        ("D08", "tests/alpha/delta31.py", "Classify all changed payloads and review actual rechecks separately"),
         ("D08", "tests/acceptance/coverage_c.py", "Masks, pairs, folded and unexecuted code"),
     ]
     forms["review-claims.csv"] = sheet(["claim", "source", "review_focus"], controls)
