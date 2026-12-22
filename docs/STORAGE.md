@@ -27,7 +27,7 @@
 |介质|硬件设置与范围|当前证据|
 |---|---|---|
 |F407 SDIO、H743 SDMMC1|`init=1, read_blocks=1`，单线 SDHC/SDXC，授权单位为包含两端的 512 B LBA|主机模型与真实目标制品，待卡。读和写均 Experimental|
-|H743 QUADSPI|`init=1, nor_blocks=1`，W25Q64JV，授权单位为 4 KiB 扇区 0..2047|Protected 实板只读已测扇区 7。编程、擦除和在途撤销仍为 Experimental|
+|H743 QUADSPI|`init=1, nor_blocks=1`，W25Q64JV，授权单位为 4 KiB 扇区 0..2047|Protected 实板只读已测扇区 7，[待交付读取的撤销及换代复验](../tests/alpha/README.md)通过。编程、擦除及其撤销仍为 Experimental|
 |SPI1、I²C1/2|既有受权分步总线，按设备接入适配器|具体存储芯片协议、短路恢复或页保证必须按适配器复核|
 |FatFs、littlefs|所有者应用链接选定适配器与合法上游源，提供块接口|双实例 Protected RAM 工程均通过 QEMU。原生卡文件系统尚未实物验证|
 

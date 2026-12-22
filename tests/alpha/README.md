@@ -80,3 +80,15 @@ python tests/acceptance/host_evidence.py --current
 [安装烧录记录](results/installed.json)延续上面的预检包。清除开发树 SDK 环境和搜索路径，使用包内 `ss new` 按确切料号生成 minimal，验证后改为随包提供的 `bench_core` 工程，包括源、硬件和系统配置。用同一套 CLI 和 `ss-verify` 构建及核对，三个 ELF、BIN、HEX、工具链、输入、规范化编译命令均与本轮重建相同。`installed.py --prepare <预检包> --work <新目录>` 只重做此段。正常用户使用最终分发包时无需此预检包或台架。
 
 实板步骤单独执行。按固定探针和芯片核对，只用 HSI、Standard、内部 Flash 前 128 KiB，确认试运行和真实烧录参数一致，未改保护配置。经 CLI 写入、读回、短时间观察，F407、G474、H743 分别前进 423、315、422 轮，CFSR 均为零。保留芯片类型、装载范围、镜像摘要与 RCC 等寄存器，移除探针标识。`python tests/alpha/installed.py` 离线复核，不连接设备。此次真实烧录使用安装后的 CLI。SSStudio 和 VS Code 只验证至同一 CLI 的烧录预览。
+
+### B13h 只读命令提交后的异常恢复
+
+[H743 记录](results/nor-revoke.json)固定 `e474cc3f7d97`、内部 HSI 64 MHz、Protected 500 Hz。F407、G474 不参与这一项。只有 `card` 分区有板载 W25Q64JV 第 7 扇区读权限，读第 6 扇区先被拒绝。无写权限、DMA 或编程擦除代码。使用 `python tests/alpha/nor_revoke.py --prepare <新目录>` 只构建和做制品反例。`--negative` 离线核查两次原始观察和一次复验，拒绝 29 种不一致记录。
+
+1. [专用线程](nor_card.c)分七个作业推进到读指令发出。控制器间接读地址 `0x7000`，CCR `0x05002503`，DLR 31。暂停检查时 SR `0x2026`，FLEVEL 32、BUSY、FTF、TCF 置位。采集不读 DR。驱动尚未交付数据。该实验没有捕获串行线上正在发送的某一位。
+2. tick 800 执行 UDF 0。现场 PC `0x0801c1f6` 已对照实际 LOAD，异常状态 `0x10000`。监督应用核对第 1 代已停后启动第 2 代。旧轮询返回 `SS_STALE`，预填的 32 个字节保持不变。不能确认静止的路径须持续拒绝新访问，本次没有走到该分支。
+3. 三次读回均为 52 轮控制、51 条日志、1 条转存故障、32 次成功新读、零客户错误。最终地址 `0x7400`，控制器空闲、FIFO 空、无传输错误。调试器暂停过处理器，时延不能由本试验推算。仅证明这一平台、此配置下的待交付读取被撤销。
+
+保留第一次离线拒收。最初错误地要求满 FIFO 时 BUSY 清零。按 [ST H743 寄存器定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h)和[驱动](../../platform/stm32/src/nor.rs)修订，请求阶段明确要求 `0x2026`。第二次脚本误将完成位 TCF 置位当成空闲必要条件。驱动排空后可清除它，实测前两次结束状态为 2 和 0。第三次在同一镜像上重新复位，末次采样延后 60 ms，观察到 0。三份原值均保留，按同一规则要求空闲、无错误、无积压，末态仅允许 0 或 2。编程、擦除、更换介质和无法静止后的实物隔离保持 UNKNOWN。
+
+[恢复 HSI 的采集](results/after-nor.json)中，首次第二个暂停点超时，SS721。工具提示 3092511，根因未定。保持同一烧录结果，重复观察前进 422 轮，CFSR 为零。额外采集没有覆盖最初的三板安装结果。
