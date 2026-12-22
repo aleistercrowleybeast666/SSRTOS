@@ -106,3 +106,25 @@ python tests/alpha/after_night.py can --collect <邮箱试验目录> --output <�
 ```
 
 核对构建输入、配置、镜像、装载范围、保护状态和停核副本。读卡另核七阶段、独立参照和三组 CMD17 观测。邮箱另核双方启动与读回次序、每个方向的完成和接收位图。它们各自只能支持该次实验条件下的结论。
+
+## 三个 F407 的联合短测
+
+[工程生成与复核](relay.py)共用已经验证的三块独立板卡、HSI 16 MHz、1 ms tick。沿用[原接线](FOUR_BOARDS.md)，关闭 B 的 SDIO，C 的无线功能、GNSS 和受损 IMU 均不启用。每次只允许独立可复核的三块目标。单独记录实验，不能接续长测。
+
+* A 使用 Protected 的三个分区。保留单线 SDIO 应用独占的 LBA0 只读授权、控制应用与独立的内存日志。每 500 ms 提交合成序号并在下一帧核对应答。只传合成值，卡扇区和摘要不进入总线。
+* B 使用 Protected 单应用，40 tick 窗口，应用与线程预算 30 和 24 tick。收 CAN1 的 0x123，向 USART2 发字节，接收中断入队，在后续调度中收取并校验。随后向 I²C2 的 0x3C 发送两列低亮图案，写入完成后再用 0x124 回应。末尾关屏。仅核对协议，不推断可见效果。
+* C 使用独立的可信 Standard 对端，限 PB10/PB11 的 USART3。按两字节前导同步，记录同步前异常次数。每次先核对序号再返回变换值。此专用寄存器访问不能用于 Protected 或推广为通用 USART3 支持。
+* 判据为三端精确 48 次收发、同摘要、首末间隔 23000–24000 tick、最大间隔小于 600 tick。A 和 B 不允许预算耗尽或漏期，A 必须按 500 tick 节拍重组 3 个与裸机参照相同的块并收到 48 次日志确认。B 必须完成 48 次数据更新。C 不检查 Protected 预算，其辅助计数仅为同步前异常数。
+
+```powershell
+python tests/alpha/relay.py
+python tests/alpha/relay.py --build <新目录>
+python tests/alpha/relay.py --prepare <同一目录> --output <新的暂存文件>
+```
+
+[制品和主机记录](results/relay-builds.json)仅覆盖构建、配置和两种优化下的 32 次主机协议试验，未替代硬件。主机替换外设访问和时钟，不执行目标调度。三板都结束原任务且仍满足接线和供电条件时，才可执行以下**覆盖内部测试固件**的操作。脚本按 C、B、A 顺序装载，仅触及各板内部 Flash 前 128 KiB。安装前与擦除前分别核对实体绑定。A 发送后不重发缺失的帧，各终点单独读取。
+
+```powershell
+python tests/alpha/relay.py --program-and-run <工程目录> --targets <私有映射> --output <新采集目录>
+python tests/alpha/relay.py --collect <新采集目录> --output <新的暂存文件>
+```
