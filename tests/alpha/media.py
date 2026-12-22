@@ -1,5 +1,6 @@
 """Generate pin-bound projects. Default profiles are strictly read-only. No probe access."""
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -95,7 +96,9 @@ def discriminate(project):
         dst = Path(scratch) / "check"
         shutil.copytree(project, dst)
         out = dst / ".ss/build"
-        verifier = c.ROOT / "target/debug/ss-verify"
+        cli = shutil.which(os.environ.get("SSRTOS_CLI", "ss"))
+        c.require(cli is not None, "add ss to PATH or set SSRTOS_CLI")
+        verifier = Path(cli).with_name("ss-verify.exe" if os.name == "nt" else "ss-verify")
         original = (out / "firmware.elf").read_bytes()
         subprocess.run([verifier, dst], capture_output=True, check=True, timeout=60)
         for table, delta, reason in [

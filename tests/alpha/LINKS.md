@@ -39,3 +39,23 @@ python tests/alpha/link_run.py can --projects target/new-links --wiring target/c
 ```
 
 脚本会在首个写操作前检查两端模型、探针、原始工程和镜像。按顺序烧录、读回，等待有限轮次后停核核对已装载 Flash、故障寄存器、两份已提交报告，再恢复运行。命令异常退出时检查目标是否已恢复并保留失败记录。失败码 10–15 为 CAN、21–29 为 UART、31–35 为组合事务、41–43 为 TF。仅成功提交两端的本轮数据才能判定双板对端。上述程序未加入后台定时任务。另见[三板 12 小时诊断](MONITOR.md)。
+
+## 单独复核 Protected 的同一张 TF 卡
+
+[专用采集工程](results/tf-owner.json)在上述只读项目基础上增加完整性检查。F407VET6 单线 SDIO，PC8、PC12、PD2。控制应用直接访问设备须被拒绝，所有者仅有 LBA 0 读取权限。先尝试越界 LBA 1，再在发命令前取消一次请求，核对旧轮询已失效。三个完整扇区各按 16 个 32 B 的异步请求顺序重组，每一轮摘要须与同一独立对照值一致。同时要求 RAM 日志实例至少完成 48 条记录。只保存报告、校验值和镜像信息。无外置介质写命令。这里检验的是稳定内容，多次读取不构成扇区原子快照。
+
+```powershell
+python tests/alpha/tf_owner.py --prepare target/tf-owner
+python tests/alpha/tf_owner.py --host target/tf-owner
+python tests/alpha/tf_owner.py --plan target/tf-wiring.json
+```
+
+目标制品在 128 KiB 内，独立核对授权表、引脚与 SVC 等六处篡改，142 个配置定理。主机在 O0、O2 以越过 tick 回绕的顺序输入复核，分别拒绝 9 个故意异常。另有 23 个接线、时限与报告反例。以上都不是实物卡证据。
+
+仅在确认接线后，用同一个已知的 512 B 测试扇区算出 FNV-1a 对照值。私有 `tf-wiring.json` 的 `expected` 必须填入十进制值，`probe` 和 `wiring_confirmed` 同前。确认前不要运行下行。
+
+```powershell
+python tests/alpha/tf_owner.py --project target/tf-owner --wiring target/tf-wiring.json --output target/observed-tf --execute
+```
+
+此步骤会真实烧录内部 Flash。采集前预留 125 秒避免在传输期间暂停。失败码 1–9 依次为越权未拒绝、打开失败、回复错误、切片错误、介质内容变化、提交失败、日志失败、故障和超时。未提交、无进展或故障不得记 PASS。仍需分别验证读命令发出后的撤销和静止、写入路径及故障后的隔离。此项不会自动更改 B13h。
