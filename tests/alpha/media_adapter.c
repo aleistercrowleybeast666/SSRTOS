@@ -17,6 +17,14 @@ static uint8_t s_buffer[BLOCK];
 static uint32_t s_count, s_active;
 static SsResult s_stop;
 static uint32_t s_bad;
+static SsResult s_inject;
+static uint32_t s_override;
+
+static void Media_InjectNext(SsResult result)
+{
+    s_inject = result;
+    s_override = 1u;
+}
 
 uint8_t *ss_service_store_buffer(void) { return s_buffer; }
 
@@ -24,6 +32,13 @@ SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8
 {
     assert(device == 9u && address == BASE);
     assert((code & 255u) == SS_MEDIA_READ || (code & 255u) == SS_MEDIA_PROGRAM);
+    if (s_override != 0u)
+    {
+        const SsResult forced = s_inject;
+        s_override = 0u;
+        if (forced != SS_WOULD_BLOCK) { s_active = 0u; }
+        return forced;
+    }
     if (code & SS_MEDIA_CANCEL)
     {
         assert(block == NULL && s_active != 0u);
@@ -54,6 +69,99 @@ SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8
     return SS_WOULD_BLOCK;
 }
 
+static void Media_CheckBounds(SsStorageOp initial)
+{
+    SsMediaExtent extents[] = {{7u, 1u}, {8u, 1u}};
+    SsMediaVolume volume = {extents, 2u};
+    uint8_t output[SS_STORAGE_BYTES] = {0};
+    SsStorageOp op = initial;
+    assert(ss_service_media_step(NULL, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, NULL, output) == SS_STORAGE_INVALID);
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, NULL) == SS_STORAGE_INVALID);
+    assert(ss_service_media_step(&volume, SS_STORAGE_ABORT, &op, output) == SS_STORAGE_STATE);
+    assert(ss_service_media_step(&volume, SS_STORAGE_POLL, &op, output) == SS_STORAGE_STATE);
+    assert(ss_service_media_step(&volume, (SsStoragePhase)4, &op, output) == SS_STORAGE_STATE);
+    volume.files = NULL;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+    volume.files = extents;
+    volume.count = 0u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+    volume.count = 33u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+    volume.count = 2u;
+    op.file = 2u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+    op.file = 0u;
+    op.length = 0u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+    op.length = 33u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+    op = initial;
+    op.offset = UINT32_MAX - 3u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+    op.offset = 4096u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_NO_SPACE);
+    op = initial;
+    op.action = 17u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_DENIED);
+    op = initial;
+    extents[1].count = 0u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+    extents[1].count = 1u;
+    extents[0].count = 2u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_DENIED);
+#ifdef SS_STORAGE_CONTROLLER_QUADSPI
+    extents[0].first = 2048u;
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_INVALID);
+#endif
+    extents[0] = (SsMediaExtent){7u, 1u};
+    extents[1] = (SsMediaExtent){6u, 1u};
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_WAIT);
+    assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_STATE);
+    Media_InjectNext(SS_WOULD_BLOCK);
+    assert(ss_service_media_step(&volume, SS_STORAGE_POLL, &op, output) == SS_STORAGE_WAIT);
+    Media_InjectNext(SS_TIMEOUT);
+    assert(ss_service_media_step(&volume, SS_STORAGE_POLL, &op, output) == SS_STORAGE_TIMEOUT);
+    const SsResult codes[] = {SS_DENIED, SS_FULL, SS_FAULT, SS_UNSUPPORTED, SS_INVALID, SS_BUSY, SS_IO, SS_OK};
+    const SsStorageResult expected[] = {SS_STORAGE_DENIED, SS_STORAGE_NO_SPACE, SS_STORAGE_QUARANTINED,
+        SS_STORAGE_OFFLINE, SS_STORAGE_INVALID, SS_STORAGE_BUSY, SS_STORAGE_IO, SS_STORAGE_IO};
+    for (uint32_t i = 0u; i < sizeof(codes) / sizeof(codes[0]); ++i)
+    {
+        Media_InjectNext(codes[i]);
+        assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == expected[i]);
+        assert(s_active == 0u && s_count == 0u);
+    }
+}
+
+#if SS_STORAGE_WRITABLE
+static void Media_CheckWriteRace(SsMediaVolume *volume, const SsStorageOp *op)
+{
+    uint8_t output[SS_STORAGE_BYTES] = {0};
+    for (uint32_t n = 2u; n <= 5u; ++n)
+    {
+        assert(ss_service_media_step(volume, SS_STORAGE_BEGIN, op, output) == SS_STORAGE_WAIT);
+        for (uint32_t k = 0u; k < (n == 5u ? 2u : n); ++k)
+        {
+            assert(ss_service_media_step(volume, SS_STORAGE_POLL, op, output) == SS_STORAGE_WAIT);
+        }
+        if (n == 5u)
+        {
+            Media_InjectNext(SS_WOULD_BLOCK);
+            assert(ss_service_media_step(volume, SS_STORAGE_POLL, op, output) == SS_STORAGE_WAIT);
+            Media_InjectNext(SS_FAULT);
+            assert(ss_service_media_step(volume, SS_STORAGE_POLL, op, output) == SS_STORAGE_QUARANTINED);
+        }
+        else
+        {
+            /* Only confirmed cancellation of an active operation can return OK. */
+            assert(ss_service_media_step(volume, SS_STORAGE_ABORT, op, output) ==
+                   (n == 2u ? SS_STORAGE_OK : SS_STORAGE_STATE));
+        }
+        assert(s_active == 0u);
+    }
+}
+#endif
+
 int main(void)
 {
     SsMediaExtent files[2] = {{.first = 7u, .count = 1u}, {.first = 7u, .count = 3u}};
@@ -61,6 +169,7 @@ int main(void)
     SsStorageOp op = {.action = SS_STORAGE_READ, .file = 0u, .offset = 7u, .length = 4u,
                       .data = {1u, 2u, 3u, 4u}};
     uint8_t output[32] = {0};
+    Media_CheckBounds(op);
     memset(s_medium, 0xff, BLOCK);
     assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_DENIED);
     files[1].first = UINT32_MAX;
@@ -96,6 +205,8 @@ int main(void)
         assert(s_count == n + 1u && !memcmp(s_medium + 7u, op.data, 4u));
         assert(s_medium[6] == 255u && s_medium[11] == 255u);
     }
+    s_bad = 0u;
+    Media_CheckWriteRace(&volume, &op);
 #else
     assert(ss_service_media_step(&volume, SS_STORAGE_BEGIN, &op, output) == SS_STORAGE_DENIED);
     assert(!s_count);

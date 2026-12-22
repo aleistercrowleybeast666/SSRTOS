@@ -300,6 +300,12 @@ def attach_alpha(pack, delta):
     commands = {**REQUIRED, **DEVICE_COMMANDS}
     verified = check_checks([batch], commands={k: commands[k] for k in UPDATED})
     require(all(r["status"] == "PASS" for r in verified.values()), "host supplement failed")
+    coverage = replay.read(ALPHA / "host-coverage.json")
+    cmd = "tests/acceptance/coverage_c.py --check"
+    require(baseline.identity(coverage) == "e44947f149536e776215ecdef2ed432401412b77e9d96e502b08374a6fd42cc9"
+            and check_checks([coverage], commands={cmd: REQUIRED[cmd]})[cmd]["status"] == "PASS",
+            "unreviewed storage coverage")
+    pack["host"]["sessions"].append(coverage)
     pack["host"]["sessions"].append(dict(batch, checks=[
         row for row in batch["checks"] if row["command"] in REQUIRED]))
     delta["supplement"] = dict(batch, checks=[
@@ -354,7 +360,7 @@ def device_checks(pack, delta):
     sdk = revision.device_sdk()
     latest = check_pack(pack, current=True)
     for row in delta["affected"]["checks"]:
-        if row["command"] not in UPDATED:
+        if row["command"] not in UPDATED | {"tests/acceptance/coverage_c.py --check"}:
             require(latest[row["command"]] == row, "stale supplemental check")
     extra = check_checks([delta["additional"], delta["supplement"]], commands=DEVICE_COMMANDS)
     require(len(delta["additional"]["checks"]) == len(extra), "duplicate supplemental commands")

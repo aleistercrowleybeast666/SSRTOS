@@ -17,8 +17,9 @@ HOST_BINDINGS = """
 #include "ss_store.h"
 #define SS_STORAGE_BUFFER_BYTES 512u
 #define SS_STORAGE_ROUTE_COUNT 2u
-#define SS_STORAGE_CLIENT_COUNT 1u
-#define SS_STORAGE_WORKERS_INIT { { .server = { .link = {0u, 1u, 8u, 1u} } } }
+#define SS_STORAGE_CLIENT_COUNT 2u
+#define SS_STORAGE_WORKERS_INIT { { .server = { .link = {0u, 1u, 8u, 1u} } }, \
+    { .server = { .link = {2u, 3u, 8u, 1u} } } }
 #define SS_STORAGE_ROUTES_INIT { { {4u, SS_DIAGNOSTIC_FAULT}, 1u, 2u, 0u }, \\
     { {5u, SS_DIAGNOSTIC_LOG}, 0u, 1u, 4u } }
 #define SS_STORAGE_TIMEOUT_TICKS 8u
@@ -35,7 +36,8 @@ def host(tmp):
                         "-Wconversion", "-Wpedantic", "-I", tmp, "-I", sdk / "include",
                         c.HERE / "storage.c", sdk / "src/ss_storage.c", sdk / "src/ss_store.c",
                         sdk / "src/ss_diagnostics.c", "-o", binary], check=True, timeout=30)
-        subprocess.run([binary], check=True, timeout=15)
+        for args in ([], ["clients"], ["counters"]):
+            subprocess.run([binary, *args], check=True, timeout=15)
 
 
 def negatives(project):
