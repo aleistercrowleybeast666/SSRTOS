@@ -7,6 +7,7 @@ import re
 import sys
 
 import cache_pair
+import dma_cache
 import board_delta
 from physical import replay, swd
 import adc_window
@@ -277,11 +278,18 @@ GROUPS = (
      "driver/src/uart.rs platform/stm32/src/uart_rx.rs arch/arm/driver.rs",
      "console_rx.py stepped_stand.py",
      "io_trace"),
-    ("A24 B10 B11 B13a B31 B49",
+    ("A24 B10 B11 B13a B31",
      "DMA_MODEL",
      "driver/src/dma.rs arch/arm/driver.rs platform/stm32/src/dma.rs arch/arm/cache.rs",
      "device_grants.py",
      "dma dma_recovery"),
+    ("B49",
+     "DMA_MODEL acceptance/DEVICE_RECOVERY",
+     "arch/arm/driver.rs platform/stm32/src/h743.rs platform/stm32/src/dma.rs arch/arm/cache.rs "
+     "tests/acceptance/dma_cache.py tests/acceptance/fixtures/h743_dma/worker.c "
+     "tests/acceptance/fixtures/h743_dma/supervisor.c",
+     "device_grants.py",
+     "cached_dma"),
     ("A25 B13d C09",
      "ANALOG",
      "driver/src/adc.rs platform/stm32/src/adc.rs arch/arm/driver.rs",
@@ -476,6 +484,7 @@ def trace():
     inherited = historical_tests(original)
     aliases = test_ids(host, original)
     builds = {**read("reference-builds")["runs"],
+              "h743zi-cached_dma": read("h743-dma")["row"],
               "h743zi-benchmark-icache": {"elf": read("icache")["on"]["program"]["elf"]}}
     output = {}
     for claims, plans, paths, tests, samples in GROUPS:
@@ -722,6 +731,7 @@ def main():
     check_adc_readback(read("adc-readback"))
     validate_tools()
     cache_pair.check(read("icache"), True)
+    dma_cache.check(read("h743-dma"))
     series = short_check(read("continuity"), True)
     report = render(chains, series)
     for path, content in ((TRACE, report), (PAGE, review_page(chains))):
@@ -736,11 +746,13 @@ def main():
             raise SystemExit(1)
         return
     for query, key in (("driver/src/dma.rs", "B13a"), ("g474rc-quota-pll", "B16"),
-                       ("h743zi-benchmark-icache", "C08"), ("H39", "A41"),
+                       ("h743zi-benchmark-icache", "C08"), ("H39", "A41"), ("h743zi-cached_dma", "B49"),
                        ("P13", "B13g"), ("F44", "D01"), ("ss_storage.c", "A53")):
         require(key in {r["requirement"] for r in select(chains, query)}, "trace query " + query)
     require(select(chains, "N01") and not select(chains, "N26"), "new command numbering")
-    print("PASS", len(chains), "requirements, 89 tests, 138 configurations, 64 ADC reads, 21 short-run negative checks")
+    images = {k for r in chains.values() for k in r["related_images"]}
+    print("PASS", len(chains), "requirements, 89 tests,", len(images),
+          "configurations, 64 ADC reads, 21 short-run negative checks")
 
 
 if __name__ == "__main__":

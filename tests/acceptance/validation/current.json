@@ -1758,46 +1758,6 @@
       "sha256": "7ff723961a2becebda50eed7a0f7d909b7b9d14f7e8af366ab840cb758c909a7"
     },
     {
-      "id": "cached-dma",
-      "status": "UNKNOWN",
-      "scope": "H743 的 DMA 缓存行交接由 Standard 实测。Protected 恢复工况停用 D-cache，未覆盖启用 D-cache 的撤销、重启和异常交错。",
-      "claims": [
-        "B49"
-      ],
-      "record": "tests/acceptance/validation/guard-core.json",
-      "inputs": [
-        "core",
-        "kernel",
-        "comm",
-        "app",
-        "dynamic",
-        "driver",
-        "service",
-        "sdk/c",
-        "sdk/rust",
-        "platform",
-        "arch",
-        "tools/config",
-        "tools/cli",
-        "tools/verify",
-        "tools/profiles",
-        "proof",
-        "Cargo.toml",
-        "Cargo.lock",
-        "tests/acceptance/board_delta.py",
-        "tests/acceptance/validation/reference-builds.json",
-        "tests/acceptance/validation/board-changes.json",
-        "tests/acceptance/baseline.py",
-        "tests/acceptance/relocate.py",
-        "tests/hardware",
-        "examples",
-        "tests/acceptance/physical.py",
-        "tests/acceptance/protection_runs.py"
-      ],
-      "input_id": "b5c3ceb597d35edabc0a693ba17b3b14a1f6d7ba89a56f760137f14866a32f5b",
-      "sha256": "12a17cdb7550f725b4e8b6b293adcb7077271483ed5551ccd2bc0b91155537f3"
-    },
-    {
       "id": "short",
       "status": "PASS",
       "scope": "三板 Standard 同一制品各 6 对连续进展快照，分别持续 1,814、1,811、1,805 秒。保留 F407 首次使用历史比例的失败。",
@@ -1965,10 +1925,12 @@
         "tests/acceptance/validation/editor-current.json",
         "tests/acceptance/validation/style-current.json",
         "tests/acceptance/validation/continuity.json",
-        "tests/acceptance/review.html.in"
+        "tests/acceptance/review.html.in",
+        "tests/acceptance/validation/h743-dma.json",
+        "tests/acceptance/dma_cache.py"
       ],
-      "input_id": "f5b688043991009014cd56972966311912b00e880cec5ab79e98f2ee6da557c6",
-      "sha256": "28b08c64dcb8575a9a53d4b7d78cbd4de131ea3eab3fea5dd83b9bad561e46d8"
+      "input_id": "6f22999c883456c69522f1277c79a79a8c0f3ecfec761bb647275d65780eceab",
+      "sha256": "d755757c68cb029212454a8cf3ee4094dbc5290adea040f5913622aae1d0a326"
     },
     {
       "id": "defect-history",
@@ -1995,8 +1957,8 @@
         "tests/acceptance/validation/adc-readback.json",
         "tests/acceptance/validation/desktop-retest.json"
       ],
-      "input_id": "f1e66291c7f11170dc98504a8f6993d4badfd85e408d5e352b5b01df841ccfb7",
-      "sha256": "cd267b801a7b9e92010acbf9570c78d88fa239932d9e89ea44609516c552a6a5"
+      "input_id": "0641f7f6754ed16e16f36472dea9ae69733debd005d47f3f481f8d258df36234",
+      "sha256": "c8dc744f222ca4dd6ca7ed9b10442bfd6751b76f40bb12250422c82ab0d40cc0"
     },
     {
       "id": "reuse",
@@ -2021,7 +1983,7 @@
         "community/storage"
       ],
       "input_id": "e4d1fd98283b97eaa889d0fbae0e21e3ccf9e83ac02f1ed260a47db60372a2fc",
-      "sha256": "cd267b801a7b9e92010acbf9570c78d88fa239932d9e89ea44609516c552a6a5"
+      "sha256": "c8dc744f222ca4dd6ca7ed9b10442bfd6751b76f40bb12250422c82ab0d40cc0"
     },
     {
       "id": "research",
@@ -2041,7 +2003,7 @@
         "tests/acceptance/validation/reference-builds.json"
       ],
       "input_id": "bf888b52f60aa7df50ce71275abbdb79d33efd92b983c3ea174300e795f3c438",
-      "sha256": "cd267b801a7b9e92010acbf9570c78d88fa239932d9e89ea44609516c552a6a5"
+      "sha256": "c8dc744f222ca4dd6ca7ed9b10442bfd6751b76f40bb12250422c82ab0d40cc0"
     },
     {
       "id": "adc-pair",
@@ -2077,7 +2039,7 @@
         "tests/acceptance/validation/adc-incidents.json",
         "tests/hardware"
       ],
-      "input_id": "4dbcde52dc59059a489848695b63050699df6e160a7d50000173d28ab5bce200",
+      "input_id": "1b14eee5abd452b1bc6ce7dde9100ad57c3bd93d4646ff2ff4b581f606ce4383",
       "sha256": "ff7acebc84c5b8a4a68a0790909b798cf05ab43c6ec02b3d689c9a571b1a644b"
     },
     {
@@ -2120,6 +2082,49 @@
       ],
       "input_id": "034e1e68dd2fa3ce04c1c703c49848b911fc06f57e182a23944e954582e5577d",
       "sha256": "f5db8b950cf23559890caaa3c417646c34c2b87fe30db1a09a8a02d00a02467e"
+    },
+    {
+      "id": "h743-dma",
+      "status": "PASS",
+      "scope": "H743 开启 I-cache 和 D-cache，Protected 独占 USART2 TX，DMA1 Stream 0。两次记录验证在途故障撤销、回执清理和第 4 代连续复用。不含 RX 和其他通道。",
+      "claims": [
+        "B49"
+      ],
+      "record": "tests/acceptance/validation/h743-dma.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "comm",
+        "app",
+        "dynamic",
+        "driver",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "arch",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "proof",
+        "Cargo.toml",
+        "Cargo.lock",
+        "tests/acceptance/board_delta.py",
+        "tests/acceptance/validation/reference-builds.json",
+        "tests/acceptance/validation/board-changes.json",
+        "tests/acceptance/baseline.py",
+        "tests/acceptance/relocate.py",
+        "tests/hardware",
+        "examples",
+        "tests/acceptance/physical.py",
+        "tests/acceptance/protection_runs.py",
+        "tests/acceptance/dma_cache.py",
+        "tests/acceptance/fixtures/h743_dma",
+        "docs/acceptance/DEVICE_RECOVERY.md"
+      ],
+      "sha256": "dda0d472c3eb7a70c3f718b414817cfa1a235d4107102f69dd90c9fd0538f5eb",
+      "input_id": "161bab251e301d78ccc543b965839786e2ba2447cc4463926787540801044bf6"
     }
   ],
   "superseded": [
@@ -2178,6 +2183,49 @@
         "sha256": "8e6a8faacb1773a92cd1e2ad933d555e4c564def186b30b457a83fcfdf671584"
       },
       "reason": "平台修正后，两份 PLL 定时器镜像各有一个字节变化，保留原记录。本轮另核其余 8 份同制品，并重刷两个定时器工况。"
+    },
+    {
+      "original": {
+        "id": "cached-dma",
+        "status": "UNKNOWN",
+        "scope": "H743 的 DMA 缓存行交接由 Standard 实测。Protected 恢复工况停用 D-cache，未覆盖启用 D-cache 的撤销、重启和异常交错。",
+        "claims": [
+          "B49"
+        ],
+        "record": "tests/acceptance/validation/guard-core.json",
+        "inputs": [
+          "core",
+          "kernel",
+          "comm",
+          "app",
+          "dynamic",
+          "driver",
+          "service",
+          "sdk/c",
+          "sdk/rust",
+          "platform",
+          "arch",
+          "tools/config",
+          "tools/cli",
+          "tools/verify",
+          "tools/profiles",
+          "proof",
+          "Cargo.toml",
+          "Cargo.lock",
+          "tests/acceptance/board_delta.py",
+          "tests/acceptance/validation/reference-builds.json",
+          "tests/acceptance/validation/board-changes.json",
+          "tests/acceptance/baseline.py",
+          "tests/acceptance/relocate.py",
+          "tests/hardware",
+          "examples",
+          "tests/acceptance/physical.py",
+          "tests/acceptance/protection_runs.py"
+        ],
+        "input_id": "b5c3ceb597d35edabc0a693ba17b3b14a1f6d7ba89a56f760137f14866a32f5b",
+        "sha256": "12a17cdb7550f725b4e8b6b293adcb7077271483ed5551ccd2bc0b91155537f3"
+      },
+      "reason": "原 Protected 三板用例关闭了 D-cache。本次新增独立 H743 开缓存制品、在途寄存器和复用观测，保留原用例范围。"
     }
   ]
 }

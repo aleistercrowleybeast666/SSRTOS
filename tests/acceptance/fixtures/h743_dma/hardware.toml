@@ -1,0 +1,15 @@
+version = 1
+mcu = "STM32H743ZIT6"
+package = "LQFP144"
+board = "SWD-HSI"
+cpu_hz = 64000000
+flash_bytes = 131072
+ram_bytes = 524288
+icache = true
+dcache = true
+
+[[devices]]
+name = "USART2"
+irq = 38
+dma = "DMA1_Stream0_DMAMUX1_Request44"
+settings = { init = 1, internal_test = 1, baud = 4800 }

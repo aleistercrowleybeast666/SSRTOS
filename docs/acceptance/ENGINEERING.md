@@ -10,8 +10,8 @@
 | --- | --- | --- |
 | 共同参考功能 | PASS | Standard 的 23 项。参考工程的启动、调度、IPC、权限、开发和静态时钟流程 |
 | 共同参考功能和保护 | PASS | Protected 的 52 项含上述 23 项。仅限三板、相应布局和已列出的保护机制 |
-| Protected 加内部串口、TX DMA、内部 ADC、跨板演示、异步存储与诊断 | PASS | 选 A23 A24 A25 A52 A53 A54 B11 D12 共 66 项。DMA 恢复时 D-cache 关闭。存储走独占所有者及定长端口。实际外接介质和线路另验 |
-| Protected 在 H743 开 D-cache 后撤销 DMA 并重启 | UNKNOWN | B49。共用后端在 Standard 验过缓存行，Protected 重启场景不能从这条记录推出 |
+| Protected 加内部串口、TX DMA、内部 ADC、跨板演示、异步存储与诊断 | PASS | 选 A23 A24 A25 A52 A53 A54 B11 D12 共 66 项。A24 的三板恢复记录关闭 D-cache。开缓存的 H743 另选 B49。存储走独占所有者及定长端口。实际外接介质和线路另验 |
+| H743 开 D-cache，撤销 USART2 TX DMA 并重启 | PASS | [B49](DEVICE_RECOVERY.md)。HSI 64 MHz，DMA1 Stream 0，两应用。故障撤销、暂停恢复、带回执停止、强制重启及第 4 代复用。其他通道及 RX 未测 |
 | Protected 故障后自动停止普通定时器、复原输出电平或撤回 CAN 发送 | UNKNOWN | B13e、B13f、B13g。没有可依赖的通用自动复原承诺 |
 | 示例中 4 ms 作为硬件时限 | UNKNOWN | C12。模型算式成立，实际干扰及最低频率等假设缺证 |
 | 全部 Rust 源码格式符合 rustfmt | FAIL | D07。9 个平台及主机工具文件仍有差异，已单独验证格式补丁。当前受测输入保持不变 |
@@ -21,7 +21,7 @@
 
 ## 实板和制品
 
-本轮对照表固定 137 个工况，含 86 个 Standard 和 51 个 Protected。原 104 个工况中 102 个重测，两个 M4 compact 对比输入、配置、工具、命令及镜像后复用。另有 33 个新工况。补做 H743 缓存对照时，关指令缓存复测已有配置，开指令缓存新增一个配置。故主表仍为 137 行，加独立对照共 **138 个不同配置**。每行 PASS 限于该用例定义的检查，不覆盖表外承诺。
+本轮对照表固定 137 个工况，含 86 个 Standard 和 51 个 Protected。原 104 个工况中 102 个重测，两个 M4 compact 对比输入、配置、工具、命令及镜像后复用。另有 33 个新工况。补做 H743 缓存对照时，关指令缓存复测已有配置，开指令缓存新增一个配置。主表仍为 137 行，另有 1 个 I-cache 对照和 1 个 [H743 开缓存恢复](DEVICE_RECOVERY.md)配置。每行 PASS 限于该用例定义的检查，不覆盖表外承诺。
 
 | 目标 | 主表 Standard / Protected | HSI 与 PLL 标称 CPU MHz | boot 的 Flash / RAM B | Protected 多板演示 Flash / RAM B | 接线与限制 |
 | --- | ---: | --- | ---: | ---: | --- |
@@ -106,7 +106,7 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 
 | 设备 | 核对的成功或拒绝条件 | 外部条件和剩余缺口 |
 | --- | --- | --- |
-| USART2 TX DMA | 内核暂存与票据，关闭请求并确认通道、状态和挂起位，失败保持租约。主机检查 IRQ、超时、撤销顺序，三板分别检查暂停、故障和第 4 代重新取得 | 缓冲可复用不表示线末位发完。H743 Standard 开缓存、检查 64 B 两个缓存行。Protected 恢复记录关 D-cache |
+| USART2 TX DMA | 内核暂存与票据，关闭请求并确认通道、状态和挂起位，失败保持租约。主机检查 IRQ、超时、撤销顺序，三板分别检查暂停、故障和第 4 代重新取得 | 缓冲可复用不表示线末位发完。H743 Standard 的缓存行检查与 Protected 的独立开缓存复验分别留档。后者核对两条缓存行、故障时 DMA 仍在途、撤销后通道空闲和跨代回执 |
 | 分步 SPI/I²C | 使用本地控制器复位与片选确认。错误时保留占用，旧票据和非所有者不可继续事务。见[控制器测试](../../platform/stm32/src/bus/tests.rs)和[驱动测试](../../driver/src/bus/tests.rs) | 本地锁存和复位不能撤销已发命令。外部总线长时间被拉低、从机不释放时需要板级措施 |
 | UART | [接收队列](../../driver/src/uart.rs)先关接收再清队列，重启不继承旧数据或错误。空读、溢出、线路错误和发收并存有主机用例 | 片内实测不证明外部连线、对端缓存或最后一位 |
 | ADC 单次转换 | [采样器](../../driver/src/adc.rs)撤销原归属，晚到数据丢弃，排空前不向新请求发放。超时票据按线程区分，重启清理旧代 | 未强制物理转换瞬停。限无 DMA、无外部触发的寄存器式单次转换。F407 的在线观察问题独立跟踪 |
@@ -121,6 +121,7 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 | --- | --- | --- | --- |
 | [H7-TIM1-1](../../tests/acceptance/validation/clock-incidents.json) | 已修复。H743 PLL 配合片内定时器启动失败两次 | 平台启用外设时仍检查复位 HSI，出现 `0x801`。修订 `010c7eb` 按静态时钟表复核。内核计费不变 | [新 ELF `9184e813a02a`](../../tests/acceptance/validation/clock-m7.json)，LOAD 127999，定时器推进 132 轮。另有错误寄存器主机拒绝测试 |
 | [F4-ADC-OBS-1](../../tests/acceptance/validation/adc-incidents.json) | 开放。窗口运行中在线读失败两次，另一次暂停读未提交 | 重复值 `0x080001d1`，一次 23 个字中 19 个相同，无法解码。未定位是链路、时钟或软件原因 | 同一镜像暂停读取三次有进展。[D17](../../tests/acceptance/checkpoints/D17.json)仍保留。需稳定供电、第二观察路径及完整错误帧，禁止据此把在线采样判为成功 |
+| [H743 B49 首轮用例](DEVICE_RECOVERY.md) | 已修复，限测试程序，第 7 轮无进展 | 把第二条连接的成功位 2 当作投递数量 1 | 修正回执位图判据，重新构建。两次实机观察均有正常和超时进展，未修改被测驱动 |
 | [H743 长测](../../tests/performance/results/soak-gaps.json) | 开放。旧 hour10 至 hour11 回退 | 原因未知。供电、复位及调试接触均无同期独立证据 | 分段保存。下一次加外部供电记录和复位原因留存，本轮 30 分钟进展不能关闭 |
 | [H7-SWD-1](../../tests/acceptance/validation/clock-incidents.json)、[H7-ADC-OBS、H7-ADCWIN-OBS](../../tests/acceptance/validation/board-incidents.json)、[io_trace](../../tests/acceptance/validation/guard-incidents.json) | 开放。第二次暂停失败，样本无效 | 调试器同时报告 M7 erratum 3092511 处理，ADC 两次记录 PC `0x08001906`、`0x080040be`。无因果证明 | 各自重读原 ELF 成功。必须复现并区别调试链路和设备故障，不能归为长测计数回退的根因 |
 | [G474 事务发布](../../tests/acceptance/validation/guard-incidents.json) | 三次拒收，保护用例复验通过 | records 一次、adc_trace 两次读到未提交标志。拒收符合协议，没有把半帧当成功 | 原记录保留，同一镜像重新读到完整提交。对持续无法提交应另开故障 |

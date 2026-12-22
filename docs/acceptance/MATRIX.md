@@ -8,7 +8,7 @@
 | 范围 | PASS | FAIL | UNKNOWN | N/A | 用途 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | [A OS 功能](#a) | 51 | 0 | 3 | 3 | 常规功能发布按声明的平台、模式和可选能力逐项验收。外部链路要有实际对端。 |
-| [B OS 自身保护](#b) | 38 | 0 | 4 | 2 | Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力缺失必须明确拒绝。 |
+| [B OS 自身保护](#b) | 39 | 0 | 3 | 2 | Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力缺失必须明确拒绝。 |
 | [C 性能、时序与稳定性](#c) | 6 | 0 | 4 | 0 | 只有在工程声明相关指标时才按其约定验收。采样、估计、条件上界和严格上界分开。 |
 | [D 工程质量、复用及可复现性](#d) | 10 | 1 | 1 | 0 | 按声明检查质量、工程评估和复用资料。Protected 现有配置证明与静态、增量和制品检查由 B 强制执行。 |
 | [E 部署与整机](#e) | 0 | 0 | 0 | 5 | 产品团队负责设备、环境、应用、整机和认证。这里不对具体产品判为通过。 |
@@ -71,7 +71,6 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 - <a id="run-remaining-io"></a>[remaining-io](../../tests/acceptance/validation/board-changes.json) · UNKNOWN · 普通定时器、GPIO 输出和 CAN 的显式操作或授权已有检查。应用故障撤销后停止输出、清挂起和跨代不误发的完整契约未验证。
 - <a id="run-partial-time"></a>[partial-time](../../tests/acceptance/validation/cycles.json) · UNKNOWN · 有条件的切换、IPC、预算、窗口和调度样本。缺少外部中断事件到处理入口、所有不可抢占区间与最低供应的完整覆盖。
 - <a id="run-endurance"></a>[endurance](../../tests/performance/results/soak-gaps.json) · UNKNOWN · H743 历史计数回退根因未确定。不同 ELF、观察中断与短测不能拼接为长时连续性。
-- <a id="run-cached-dma"></a>[cached-dma](../../tests/acceptance/validation/guard-core.json) · UNKNOWN · H743 的 DMA 缓存行交接由 Standard 实测。Protected 恢复工况停用 D-cache，未覆盖启用 D-cache 的撤销、重启和异常交错。
 - <a id="run-short"></a>[short](../../tests/acceptance/validation/continuity.json) · PASS · 三板 Standard 同一制品各 6 对连续进展快照，分别持续 1,814、1,811、1,805 秒。保留 F407 首次使用历史比例的失败。
 - <a id="run-cache-pair"></a>[cache-pair](../../tests/acceptance/validation/icache.json) · PASS · H743 Standard HSI 64 MHz，四应用五线程，D-cache 始终关闭。I-cache 开关各采 14 项、每项 32 个计数。另行暂停匹配计数表、制品和 CCR。
 - <a id="run-account-replay"></a>[account-replay](../../tests/acceptance/validation/accounts-current.json) · PASS · 复用现有 Lean 4.19.0 定理核对 15 组 7,680 段历史分派的应用和线程投影，2,680 个片段通过，15 个反例被拒绝。未获得未来执行时间或机器码证明。
@@ -81,10 +80,12 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 - <a id="run-research"></a>[research](../../docs/acceptance/ENGINEERING.md) · UNKNOWN · 严格硬件界、完整处理器和总线干扰模型、端到端机器码细化未取得。G474 保留 HSI / PLL 的输入、实测及缺失参数，仅供可选研究。
 - <a id="run-adc-pair"></a>[adc-pair](../../tests/acceptance/validation/adc-readback.json) · UNKNOWN · F407 ADC 同一镜像的 64 次补充读取。暂停时四个观察点各八份一致。在线 500 和 2,000 kHz、16 和 32 位均有组拒收，未确定根因。
 - <a id="run-kit-retest"></a>[kit-retest](../../tests/acceptance/validation/desktop-retest.json) · PASS · ddd7eb0 工程包验收，1,572 个文件及全新工程检查通过。对比前一工程包，14 个工具和界面资源有 13 个摘要一致，SSStudio 原生宿主另核时间戳与模块标识。
+- <a id="run-h743-dma"></a>[h743-dma](../../tests/acceptance/validation/h743-dma.json) · PASS · H743 开启 I-cache 和 D-cache，Protected 独占 USART2 TX，DMA1 Stream 0。两次记录验证在途故障撤销、回执清理和第 4 代连续复用。不含 RX 和其他通道。
 
 ### 已替代的阶段记录
 
 - [m4-clocks](../../tests/acceptance/validation/clock-m4.json) · 原判定 PASS · 平台修正后，两份 PLL 定时器镜像各有一个字节变化，保留原记录。本轮另核其余 8 份同制品，并重刷两个定时器工况。
+- [cached-dma](../../tests/acceptance/validation/guard-core.json) · 原判定 UNKNOWN · 原 Protected 三板用例关闭了 D-cache。本次新增独立 H743 开缓存制品、在途寄存器和复用观测，保留原用例范围。
 
 <a id="a"></a>
 ## A OS 功能
@@ -201,7 +202,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b46"></a>B46 | 预算时钟与 CPU 异频、时钟不符拒绝和专用资源互斥 | 新增 | **PASS** | [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) · [platform](#run-platform) |
 | <a id="b47"></a>B47 | 混合实时性类别保留预算、静态资源、权限与故障边界 | 新增 | **PASS** | [multiboard](#run-multiboard) · [mandatory](#run-mandatory) · [service-policy](#run-service-policy) |
 | <a id="b48"></a>B48 | 服务设备独占、授权和跨应用请求边界 | 新增 | **PASS** | [multiboard](#run-multiboard) · [mandatory](#run-mandatory) · [service-policy](#run-service-policy) |
-| <a id="b49"></a>B49 | H743 开启 D-cache 时 Protected 在途 DMA 撤销与跨代恢复 | [P11 PASS](PROTECTION.md#p11) | **UNKNOWN** | [cached-dma](#run-cached-dma) |
+| <a id="b49"></a>B49 | H743 开启 D-cache 时 Protected 在途 DMA 撤销与跨代恢复 | [P11 PASS](PROTECTION.md#p11) | **PASS** | [h743-dma](#run-h743-dma) |
 
 <a id="c"></a>
 ## C 性能、时序与稳定性
