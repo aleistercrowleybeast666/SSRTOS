@@ -9,6 +9,8 @@ import sys
 import cache_pair
 import dma_cache
 import board_delta
+import host_evidence
+import revision
 from physical import replay, swd
 import adc_window
 import scope
@@ -296,20 +298,20 @@ GROUPS = (
      "adc.py adc_window.py",
      "adc adc_window adc_trace"),
     ("A26 B13e",
-     "TIMER_CONTROL",
-     "platform/stm32/src/timer.rs arch/arm/driver.rs",
+     "TIMER_CONTROL acceptance/DEVICE_RECOVERY",
+     "platform/stm32/src/timer.rs arch/arm/driver.rs arch/arm/apps.rs tests/acceptance/controller_case.py",
      "timer_control.py",
-     "timer timer-pll"),
+     "timer timer-pll controller"),
     ("B13f",
-     "DEVICE_PERMISSIONS",
-     "platform/stm32/src/ip.rs arch/arm/driver.rs",
+     "DEVICE_PERMISSIONS acceptance/DEVICE_RECOVERY",
+     "platform/stm32/src/ip.rs arch/arm/driver.rs arch/arm/apps.rs tests/acceptance/fixtures/retirement.rs",
      "device_grants.py",
      ""),
     ("A27 B13g",
-     "DRIVER_TIMING",
-     "platform/stm32/src/fdcan.rs arch/arm/driver.rs",
+     "DRIVER_TIMING acceptance/DEVICE_RECOVERY",
+     "platform/stm32/src/f407.rs platform/stm32/src/fdcan.rs arch/arm/driver.rs tests/acceptance/controller_case.py",
      "device_grants.py",
-     "fdcan"),
+     "fdcan controller"),
     ("A29 B13h",
      "SD_READ",
      "tools/config/src/validate.rs platform/stm32/src/sd.rs",
@@ -430,14 +432,16 @@ GROUPS = (
 
 
 def attempts():
-    host = read("engineering-host")["host"]["sessions"]
+    pack, changes = host_evidence.device_pack()
+    host = [*pack["host"]["sessions"], changes["additional"]]
     latest = {}
     for session in host:
         for r in session["checks"]:
             key = r["command"]
             if key not in latest or r["started"] > latest[key]["started"]:
                 latest[key] = r
-    require(len(latest) == 89, "different host inventory")
+    require(latest.keys() == host_evidence.REQUIRED.keys() | host_evidence.DEVICE_COMMANDS.keys(),
+            "different host inventory")
     original = {}
     for line in (DOC / "HOST.md").read_text("utf8").splitlines():
         if not line.startswith('| <a id="h'):
@@ -469,7 +473,8 @@ def historical_tests(original):
 
 def test_ids(host, original):
     ids = {v: k for k, v in original.items()}
-    additional = sorted(host.keys() - ids.keys())
+    additional = sorted(host.keys() - ids.keys() - host_evidence.DEVICE_COMMANDS.keys())
+    additional.extend(sorted(host_evidence.DEVICE_COMMANDS))
     ids.update({v: f"N{i:02}" for i, v in enumerate(additional, 1)})
     return ids
 
@@ -483,9 +488,9 @@ def trace():
     host, original = attempts()
     inherited = historical_tests(original)
     aliases = test_ids(host, original)
-    builds = {**read("reference-builds")["runs"],
-              "h743zi-cached_dma": read("h743-dma")["row"],
-              "h743zi-benchmark-icache": {"elf": read("icache")["on"]["program"]["elf"]}}
+    builds = revision.active()["runs"]
+    for key, record in read("controller-recovery")["runs"].items():
+        builds[key + "-controller"] = record["row"]
     output = {}
     for claims, plans, paths, tests, samples in GROUPS:
         sources = paths.split()
@@ -510,6 +515,16 @@ def trace():
         commands.update("tests/acceptance/" + cmd for cmd in filters.get(claims.split()[0], ()))
         if "D13" in claims.split():
             commands.add("scripts/check-review.py --records-only --assurance")
+        device_links = {
+            "B49": ["tests/acceptance/dma_cache.py --negative"],
+            "A20": ["tests/acceptance/retirement.py"],
+            "B13f": ["tests/acceptance/retirement.py"],
+            "B13e": ["tests/acceptance/controller_case.py --negative", "tests/acceptance/retirement.py"],
+            "B13g": ["tests/acceptance/controller_case.py --negative", "tests/acceptance/retirement.py"],
+            "D07": ["cargo fmt --all -- --check"],
+        }
+        for key in claims.split():
+            commands.update(device_links.get(key, ()))
         require(commands <= host.keys(), "unresolved replay")
         board_cases = {}
         for sample in samples.split():
@@ -573,7 +588,7 @@ def validate_tools():
     builds = read("reference-builds")
     require(len(tools) == 17 and all(t["version"] and t["bytes"] > 0 and re.fullmatch("[a-f0-9]{64}", t["sha256"])
                                     for t in tools.values()), "tool inventory")
-    require(tools["arm-none-eabi-objdump"]["version"] == read("objects-current")["disassembler"],
+    require(tools["arm-none-eabi-objdump"]["version"] == read("objects-device")["disassembler"],
             "different disassembler")
     for info in builds["tools"].values():
         for key, exe in (("rustc", "rustc"), ("gcc", "arm-none-eabi-gcc"), ("lean", "lean"),
@@ -593,6 +608,7 @@ def validate_tools():
             and len(style["files"]) == len({c["source"] for c in style["files"]}) == 9
             and all(c["original"] == builds["sdk"][c["source"]] != c["candidate"] for c in style["files"]),
             "format discrepancy or different tested source")
+    require(attempts()[0][style["command"]]["status"] == "PASS", "missing format recheck")
     assets, editor, native = bundle["archive"]["assets"], bundle["vscode"], bundle["native"]
     require(bundle["report"][-1] == "PASS portable Windows SDK " + bundle["archive"]["git"]
             and len(bundle["incidents"]) == 2 and all(i["status"] == "FAIL" and i["recheck"] == "PASS"
@@ -613,7 +629,7 @@ def render(chains, series):
     text = ["# 工程追踪与短测复核", "",
             "[当前矩阵](MATRIX.md) · [工程复用资料](ENGINEERING.md) · [137 个配置及各次读回](BOARD_CHANGES.md) · "
             "[独立 I-cache 对照](../../tests/acceptance/validation/icache.json) · "
-            "[主机结果和输出摘要](../../tests/acceptance/validation/engineering-host.json)", "",
+            "[原主机结果](../../tests/acceptance/validation/engineering-host.json) · [设备变更复验](../../tests/acceptance/validation/device-host.json) · [恢复配置](DEVICE_RECOVERY.md)", "",
             "每个编号链接到对应判据、结论和原始证据。按功能组列出需要一起复查的设计、实现和用例。"
             "相关用例提供影响分析入口，不能把一个用例通过理解为同组所有能力都通过。精确的验收依赖由"
             "[记录清单](../../tests/acceptance/validation/current.json)逐项列出。", "",
@@ -677,7 +693,8 @@ def review_page(chains):
         ("Protected", "A23 A24 A25 A52 A53 A54 B11 D12", "串口、DMA、ADC 与应用服务", "A52"),
         ("Standard", "A22a A22b A58", "F407 屏幕总线与 H743 外置存储", "A22a"),
         ("Protected", "A24 B49", "H743 开数据缓存后撤销 DMA", "B49"),
-        ("Protected", "A20 A26 A27", "GPIO、定时器与 CAN 的故障恢复", "B13e"),
+        ("Protected", "A20 A26 A27", "GPIO 授权、内部定时器与回环恢复", "B13e"),
+        ("Standard", "A22c A28 A30", "可选实物对端和 SD 卡", "A22c"),
         ("Protected", "A25 C09", "F407 运行中读取 ADC 报告", "C09"),
         ("Protected", "C12", "示例 4 ms 硬时限", "C12"),
         ("Standard", "C08 C10 C11 C13", "资源、性能与短时进展", "C13"),
@@ -749,9 +766,9 @@ def main():
                        ("h743zi-benchmark-icache", "C08"), ("H39", "A41"), ("h743zi-cached_dma", "B49"),
                        ("P13", "B13g"), ("F44", "D01"), ("ss_storage.c", "A53")):
         require(key in {r["requirement"] for r in select(chains, query)}, "trace query " + query)
-    require(select(chains, "N01") and not select(chains, "N26"), "new command numbering")
+    require(select(chains, "N01") and select(chains, "N29") and not select(chains, "N30"), "new command numbering")
     images = {k for r in chains.values() for k in r["related_images"]}
-    print("PASS", len(chains), "requirements, 89 tests,", len(images),
+    print("PASS", len(chains), "requirements, 93 tests,", len(images),
           "configurations, 64 ADC reads, 21 short-run negative checks")
 
 

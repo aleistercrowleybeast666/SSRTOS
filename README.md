@@ -71,6 +71,8 @@ ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI -
 
 用 `python tests/acceptance/scope.py --assess Protected` 查看共同参考范围。可按[验收操作](tests/acceptance/README.md)追加实际要用的外设、服务或时间要求。严格 WCET、完整处理器模型及模型至机器码的证明归入[研究附录](docs/acceptance/MATRIX.md#research)。已承诺的时限和隔离仍需单独验证。
 
+平台移植和设备能力分开评估。SSRTOS 负责驱动接口、授权、错误处理和[所声明的故障恢复](docs/acceptance/DEVICE_RECOVERY.md)。可选的外部通信和实卡读写按实际对端验证。板级电平、波形、转换精度及负载安全由项目方负责。支持一款 MCU 不代表其每个外设都已适配或经过实板验证。
+
 ## 常用任务
 
 | 我想做什么 | 从这里开始 |

@@ -24,7 +24,7 @@ TITLES = {
     "E": "部署与整机",
 }
 SCOPE = {
-    "A": "常规功能发布按声明的平台、模式和可选能力逐项验收。外部链路要有实际对端。",
+    "A": "按声明的平台、模式和可选能力检查驱动功能。仅明确声明外部通信或实卡时才要求实际对端或介质。",
     "B": "Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力缺失必须明确拒绝。",
     "C": "只有在工程声明相关指标时才按其约定验收。采样、估计、条件上界和严格上界分开。",
     "D": "按声明检查质量、工程评估和复用资料。Protected 现有配置证明与静态、增量和制品检查由 B 强制执行。",
@@ -36,9 +36,18 @@ ARCHIVE = {
 }
 # A pair of source rows can map to one test. F44 has no current grade of its own.
 RULES = {
+    "F20": [("A20", "GPIO 路由、端点授权及同步寄存器操作")],
+    "F21": [("A21", "SPI 连续事务和 I²C 组合事务的接口、控制器与异常处理")],
     "F22": [("A22a", "F407 I²C2 屏幕地址、指令与数据应答及总线释放"),
             ("A22b", "H743 板载 QUADSPI 间接单线访问、识别与读回"),
-            ("A22c", "外部通用 SPI 与 I²C 组合读写及电气时序")],
+            ("A22c", "可选实物对端，通用 SPI 与 I²C 组合读写")],
+    "F23": [("A23", "片内 UART 发送完成、接收状态和授权处理")],
+    "F25": [("A25", "片内 ADC 采样、超时及权限，不评价模拟精度")],
+    "F26": [("A26", "片内定时器计数、比较、更新和控制接口")],
+    "F27": [("A27", "bxCAN 和 FDCAN 静默内部回环")],
+    "F28": [("A28", "可选实物对端，外部串口与 CAN 帧交换")],
+    "F29": [("A29", "SD 只读路径的独占、块范围、链接与仿真拒绝，未接卡")],
+    "F30": [("A30", "可选实物介质，外接 SD 卡识别和只读访问")],
     "F44": [],
     "F45": [("D01", "跨目录等价构建，比较有效输入、命令顺序、工具链、资源和 ELF")],
     "F46": [("D02", "公共内核和移植的类型、依赖、汇编及链接检查")],
@@ -50,11 +59,11 @@ RULES = {
         ("B13b", "SPI 和 I²C 分步事务取消、释放总线和重新授权"),
         ("B13c", "串口收发、接收中断与旧缓冲清理"),
         ("B13d", "ADC 撤销归属、超时票据和旧转换排空，排空前禁止复用"),
-        ("B13e", "片内定时器的停用、挂起中断与重启"),
-        ("B13f", "GPIO 交还及保持电平的明确边界"),
-        ("B13g", "CAN / FDCAN 发送与错误状态清理"),
+        ("B13e", "独占内部比较器的停用、事件清理与应用重启，禁用中断和输出"),
+        ("B13f", "同步 GPIO 写、停止时取消调度资格，换代不隐式改写锁存"),
+        ("B13g", "独占 bxCAN 和 FDCAN 静默回环的停用、队列清理及换代"),
         ("B13h", "SDIO、SDMMC1 与 QUADSPI 当前无 Protected 授权路径，启用时拒绝 SD 和 QSPI 后端"),
-        ("E02", "未知外设、外部不可逆副作用和板级安全状态")],
+        ("E02", "未知外设、外部不可逆副作用、引脚电平、波形、模拟精度与板级安全状态")],
     "P14": [("E03", "第三方特权扩展及新增可信边界")],
     "P20": [("B20", "静态时钟限制与计数可表示性")],
     "P35": [("B35", "Protected 既有配置与 Lean 回归、O0、禁 LTO、影响分析及制品核查")],
@@ -85,7 +94,7 @@ NEW = {
     "B48": "服务设备独占、授权和跨应用请求边界",
     "C07": "可选的 G474 物理时间上界研究，含处理器、存储器、总线和干扰建模",
     "C08": "H743 性能采样与缓存影响",
-    "C09": "F407 ADC 新样本及历史异常跟踪",
+    "C09": "F407 ADC 不停核观测与历史异常跟踪",
     "C10": "相同负载的资源和时序差异",
     "C11": "系统调用、IRQ、阻塞和调度开销的测量条件与结果",
     "C12": "对已承诺的时限、预算或服务供应逐项核查条件和余量",
@@ -320,6 +329,18 @@ def exercise(rows):
         except ValueError:
             continue
         raise ValueError("wrong scope accepted " + key)
+    for external in ("A22c", "A28", "A30"):
+        mode = "Standard" if external == "A30" else "Protected"
+        missing = {**passed, external: [("no endpoint", "UNKNOWN")]}
+        require(assess(mode, [], rows, missing)["result"] == "PASS" and
+                assess(mode, [external], rows, missing)["unresolved"] == [external],
+                "external claim must be explicit " + external)
+    for feature, contract in (("A20", "B13f"), ("A26", "B13e"), ("A27", "B13g")):
+        for failure in ("UNKNOWN", "FAIL"):
+            missing = {**passed, contract: [("controller", failure)]}
+            require(assess("Protected", [feature], rows, missing)["result"] == failure and
+                    assess("Standard", [feature], rows, missing)["result"] == "PASS",
+                    "lost mode-dependent revocation contract " + contract)
     cached = assess("Protected", ["B49"], rows, {**passed, "B13a": [("sample", "FAIL")]})
     require(cached["unresolved"] == ["B13a"] and "A24" in cached["criteria"], "cache option bypassed DMA checks")
     require(assess("Protected", [], rows, {})["result"] == "UNKNOWN", "empty results")
@@ -367,6 +388,9 @@ def render(*, evaluated=None):
                   "用 `scope.py --assess Standard` 核对本页所列的公共参考功能，Protected 在此基础上增加保护项。"
                   "只核对列出的证据，不能代替审核具体产品配置。附加能力和承诺用 `--include` 逐项列出，"
                   "例如 `--assess Protected --include A24 C12` 会同时检查 DMA 所有权和撤销，以及所承诺的时间条件。",
+                  "片内接口按[外设功能和恢复契约](DEVICE_RECOVERY.md)验收。引脚电平、波形、模拟精度和外部负载安全归 E02。"
+                  "A22c、A28、A30 仅用于额外声明实物通信或真实介质，不能用回环、寄存器模型或其他实例代替。"
+                  "不声明这些链路时无需接设备。", "",
                   "A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后还须声明 B49，不能从共用驱动的 B11 直接推导。",
                   "", "- 公共参考功能 " + " ".join(sorted(COMMON)),
                   "- Protected 追加 " + " ".join(sorted(PROTECTION)),

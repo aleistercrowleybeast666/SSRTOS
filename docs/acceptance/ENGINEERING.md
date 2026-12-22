@@ -2,7 +2,7 @@
 
 [分项矩阵](MATRIX.md) · [双向追踪及短测](TRACEABILITY.md) · [三板制品](BOARD_CHANGES.md) · [系统调用、任务和资源](MEASUREMENTS.md) · [保护和故障](PROTECTED_RUNS.md) · [覆盖和复杂度](QUALITY.md) · [安全手册](../SAFETY_MANUAL.md)
 
-本轮以 `7505178dc755` 为变更起点。运行时 SDK 对照 [`7ead4a02410e` 的 269 项输入](../../tests/acceptance/validation/reference-builds.json)。之后的验收、编辑器和文档更改单独追踪。交付包自身以解压后 `manifest.json` 的完整 Git 修订和文件摘要为准。`0.1.0` 或同一文件名不能唯一确定制品。
+本轮以 `7505178dc755` 为变更起点。运行时 SDK 从 [`7ead4a02410e` 的 269 项输入](../../tests/acceptance/validation/reference-builds.json)更新至 [`1a7123b11afa`](../../tests/acceptance/validation/device-revision.json)。17 项输入改变，完整的 SDK 输入散列以差异记录为准。之后的验收、编辑器和文档更改单独追踪。交付包自身以解压后 `manifest.json` 的完整 Git 修订和文件摘要为准。`0.1.0` 或同一文件名不能唯一确定制品。
 
 ## 如何决定能否采用
 
@@ -12,16 +12,23 @@
 | 共同参考功能和保护 | PASS | Protected 的 52 项含上述 23 项。仅限三板、相应布局和已列出的保护机制 |
 | Protected 加内部串口、TX DMA、内部 ADC、跨板演示、异步存储与诊断 | PASS | 选 A23 A24 A25 A52 A53 A54 B11 D12 共 66 项。A24 的三板恢复记录关闭 D-cache。开缓存的 H743 另选 B49。存储走独占所有者及定长端口。实际外接介质和线路另验 |
 | H743 开 D-cache，撤销 USART2 TX DMA 并重启 | PASS | [B49](DEVICE_RECOVERY.md)。HSI 64 MHz，DMA1 Stream 0，两应用。故障撤销、暂停恢复、带回执停止、强制重启及第 4 代复用。其他通道及 RX 未测 |
-| Protected 故障后自动停止普通定时器、复原输出电平或撤回 CAN 发送 | UNKNOWN | B13e、B13f、B13g。没有可依赖的通用自动复原承诺 |
+| Protected 选 A20、A26、A27 | PASS | [B13e、B13f、B13g](DEVICE_RECOVERY.md)。独占内部比较器和静默回环有三板故障复验。GPIO 以主机适配器验证同步写和撤销边界，停止不隐式改写引脚 |
+| 通用 SPI/I²C 组合读写对端、UART/CAN 对端、SD 实卡 | UNKNOWN | 仅声明 A22c、A28 或 A30 才需要相应外部设备。现有屏幕、NOR、内部回环和 RAM 介质不替代这些独立声明 |
 | 示例中 4 ms 作为硬件时限 | UNKNOWN | C12。模型算式成立，实际干扰及最低频率等假设缺证 |
-| 全部 Rust 源码格式符合 rustfmt | FAIL | D07。9 个平台及主机工具文件仍有差异，已单独验证格式补丁。当前受测输入保持不变 |
+| 工作区 Rust 格式和静态检查 | PASS | D07。9 项排版或模块顺序差异已修复，当前源码通过格式、全功能 Clippy 和工作区测试 |
 | 认证、产品算法、最终负载与环境 | N/A | 具体项目自行定义边界、风险及批准程序 |
 
 `python tests/acceptance/scope.py --assess Protected` 只检查上述共同参考范围。使用 `--include` 声明额外的能力和约束。命令接受的是需求编号，不会从用户程序自动读取任务时限，也不能认定任意用户工程满足参考条件。判据、拒绝条件和原始 94 项对应关系见[矩阵](MATRIX.md)。选择失败或缺少证据的必要项时退出非零。P24、P25 的实测及预算机制保留，C02、C04、C07 和 D04 作为研究扩展，不计入五类汇总。
 
 ## 实板和制品
 
-本轮对照表固定 137 个工况，含 86 个 Standard 和 51 个 Protected。原 104 个工况中 102 个重测，两个 M4 compact 对比输入、配置、工具、命令及镜像后复用。另有 33 个新工况。补做 H743 缓存对照时，关指令缓存复测已有配置，开指令缓存新增一个配置。主表仍为 137 行，另有 1 个 I-cache 对照和 1 个 [H743 开缓存恢复](DEVICE_RECOVERY.md)配置。每行 PASS 限于该用例定义的检查，不覆盖表外承诺。
+本轮对照表固定 137 个工况，含 86 个 Standard 和 51 个 Protected。原 104 个工况中 102 个重测，两个 M4 compact 对比输入、配置、工具、命令及镜像后复用。另有 33 个新工况。补做 H743 缓存对照时，关指令缓存复测已有配置，开指令缓存新增一个配置。主表仍为 137 行，另有 1 个 I-cache 对照和 1 个 [H743 开缓存恢复](DEVICE_RECOVERY.md)配置。加入三份独占控制器恢复测试后共 142 种配置，87 份 Standard、55 份 Protected。每行 PASS 限于该用例定义的检查，不覆盖表外承诺。
+
+本次控制器修复后，[重建](../../tests/acceptance/validation/device-builds.json)先前的 139 项。125 项核对到相同的 ELF、HEX、BIN、有效参数、配置、资源和工具。12 项使用独占内部比较器，另有两份 F407 串口加 SPI 镜像各改变一个 BIN 字节，均为 `driver.rs` 的位置表行号 253→249。14 项均按新 ELF [重烧、核对并观测](../../tests/acceptance/validation/device-reruns.json)。原 104 个工况中 102 项重测是相对于上轮总基线的累计值，本次没有重烧 102 项。结束时三板均恢复到 [Standard HSI 核心示例](../../tests/acceptance/validation/device-observations.json)，依次推进 421、313、420 轮，CFSR 均为零。
+
+### 驱动验收要看什么
+
+移植要求按实际声明的 CPU、平台与设备能力分层。芯片部分功能有限制仍可移植。对已启用设备检查请求参数、授权、返回结果、错误清理、超时和重新使用。应用停止和重启按设备的独占或共享契约另验，不以通用拉低引脚作为成功条件。短时功能验证不要求示波器、长时间运行或精度标定。电平、波形、模拟量精度、外部负载安全和环境由具体项目负责。未接对端的组合通信不能宣称已在实物上跑通。
 
 | 目标 | 主表 Standard / Protected | HSI 与 PLL 标称 CPU MHz | boot 的 Flash / RAM B | Protected 多板演示 Flash / RAM B | 接线与限制 |
 | --- | ---: | --- | ---: | ---: | --- |
@@ -59,7 +66,7 @@
 
 ### 已有模型对当前记录的复核
 
-[复核记录](../../tests/acceptance/validation/accounts-current.json)使用 Lean 4.19.0 和未改动的 [SS.Trace](../../tests/acceptance/SSTrace.lean)。三板各取 HSI 和 PLL 预算、互斥、串口事务、ADC 五种负载，均为 Protected。15 组共 7,680 个分派区间，按归属同时计入线程与应用，生成 1,443 个线程和 1,237 个应用的账户周期片段，2,680 个片段均核对成功，15 个错误对照全部拒绝。末段可能只是该周期的前缀。`python tests/acceptance/accounts.py --check` 核对输入，`--prove` 实际重跑。
+[复核记录](../../tests/acceptance/validation/accounts-device.json)使用 Lean 4.19.0 和未改动的 [SS.Trace](../../tests/acceptance/SSTrace.lean)。三板各取 HSI 和 PLL 预算、互斥、串口事务、ADC 五种负载，均为 Protected。15 组共 7,680 个分派区间，按归属同时计入线程与应用，生成 1,443 个线程和 1,237 个应用的账户周期片段，2,680 个片段均核对成功，15 个错误对照全部拒绝。本次用 `--prove --reuse` 同样的增量规则实际重证 4 组共 770 个片段。其余 11 组的 ELF、轨迹摘要、计费频率、投影和证明源码与[原记录](../../tests/acceptance/validation/accounts-current.json)相同，证明依赖和 Lean 版本相符。末段可能只是该周期的前缀。`python tests/acceptance/accounts.py --check` 核对输入，`--prove` 实际重跑。
 
 [主机重建](../../tests/acceptance/accounts.py)独立检查所有者、先后顺序、周期归属、配置和累计值，采用对应的预算计时器频率。Lean 核对该投影的计数回绕、授予额度、进位、耗尽标志与余额，使用该组实际观察到的超额检查已发生区间。这个超额取自样本本身，不能由此推出未来延迟或硬件界。定理不覆盖投影程序、传感器或时钟误差、计数器外部行为、汇编或最终机器码。该项单独记录在 D03，普通验收无须重跑片段证明。
 
@@ -110,7 +117,8 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 | 分步 SPI/I²C | 使用本地控制器复位与片选确认。错误时保留占用，旧票据和非所有者不可继续事务。见[控制器测试](../../platform/stm32/src/bus/tests.rs)和[驱动测试](../../driver/src/bus/tests.rs) | 本地锁存和复位不能撤销已发命令。外部总线长时间被拉低、从机不释放时需要板级措施 |
 | UART | [接收队列](../../driver/src/uart.rs)先关接收再清队列，重启不继承旧数据或错误。空读、溢出、线路错误和发收并存有主机用例 | 片内实测不证明外部连线、对端缓存或最后一位 |
 | ADC 单次转换 | [采样器](../../driver/src/adc.rs)撤销原归属，晚到数据丢弃，排空前不向新请求发放。超时票据按线程区分，重启清理旧代 | 未强制物理转换瞬停。限无 DMA、无外部触发的寄存器式单次转换。F407 的在线观察问题独立跟踪 |
-| 普通 TIM、GPIO、CAN/FDCAN | 显式定时器控制、GPIO 权限、片内回环分别验证 | 不能要求任意应用故障后自动清除定时器挂起、恢复外部电平或撤回 CAN。在给出逐设备恢复证据前，相关保护声明保持 UNKNOWN |
+| 独占 TIM 与 bxCAN/FDCAN | 三板[片内比较和静默回环恢复](DEVICE_RECOVERY.md)。故障现场、暂停保留、停止清理、第 4 代收发、旧帧和旧标志复验 | 限内部模式。共享设备、外部传输、其他通道的中断及必须满足的恢复时限需单独处理 |
+| 同步 GPIO | 同一应用两个线程停用，停止和重启不写寄存器，其他应用无权写入。主机测试使用真实适配器和三种寄存器模型 | 不保证停止时端口的外部状态，不隐式把控制权转给其他应用 |
 | SDIO、SDMMC1、QUADSPI | 当前 Protected 不接受这些后端。H743 的介质示例和擦写台架为 Standard | 未提供通用跨代写入回滚、掉电或物理安全状态保证 |
 
 ## 工程问题和复验
@@ -121,6 +129,7 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 | --- | --- | --- | --- |
 | [H7-TIM1-1](../../tests/acceptance/validation/clock-incidents.json) | 已修复。H743 PLL 配合片内定时器启动失败两次 | 平台启用外设时仍检查复位 HSI，出现 `0x801`。修订 `010c7eb` 按静态时钟表复核。内核计费不变 | [新 ELF `9184e813a02a`](../../tests/acceptance/validation/clock-m7.json)，LOAD 127999，定时器推进 132 轮。另有错误寄存器主机拒绝测试 |
 | [F4-ADC-OBS-1](../../tests/acceptance/validation/adc-incidents.json) | 开放。窗口运行中在线读失败两次，另一次暂停读未提交 | 重复值 `0x080001d1`，一次 23 个字中 19 个相同，无法解码。未定位是链路、时钟或软件原因 | 同一镜像暂停读取三次有进展。[D17](../../tests/acceptance/checkpoints/D17.json)仍保留。需稳定供电、第二观察路径及完整错误帧，禁止据此把在线采样判为成功 |
+| [独占 TIM 和 CAN](DEVICE_RECOVERY.md) | 已修复，三板同样的故障对照 | 同步调用已经返回，计数器和接收队列仍有状态，原撤销入口未清除。第 5 轮复现 0x3003f | 增加按独占授权清理、状态读回和失败中止复用。第 4 代两组末轮依次为 31→45、31→45、128→147 |
 | [H743 B49 首轮用例](DEVICE_RECOVERY.md) | 已修复，限测试程序，第 7 轮无进展 | 把第二条连接的成功位 2 当作投递数量 1 | 修正回执位图判据，重新构建。两次实机观察均有正常和超时进展，未修改被测驱动 |
 | [H743 长测](../../tests/performance/results/soak-gaps.json) | 开放。旧 hour10 至 hour11 回退 | 原因未知。供电、复位及调试接触均无同期独立证据 | 分段保存。下一次加外部供电记录和复位原因留存，本轮 30 分钟进展不能关闭 |
 | [H7-SWD-1](../../tests/acceptance/validation/clock-incidents.json)、[H7-ADC-OBS、H7-ADCWIN-OBS](../../tests/acceptance/validation/board-incidents.json)、[io_trace](../../tests/acceptance/validation/guard-incidents.json) | 开放。第二次暂停失败，样本无效 | 调试器同时报告 M7 erratum 3092511 处理，ADC 两次记录 PC `0x08001906`、`0x080040be`。无因果证明 | 各自重读原 ELF 成功。必须复现并区别调试链路和设备故障，不能归为长测计数回退的根因 |
@@ -128,10 +137,10 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 | [F4-DMA-OBS](../../tests/acceptance/validation/board-incidents.json) | 采集操作已更正 | 给要求不停核的 DMA 工况传入停核选项，工具 SS721 拒绝 | 未重烧，按正确模式取得快照。没有将原操作当成 DMA 故障 |
 | [H7-QSPI-1](../../tests/acceptance/validation/nor-incidents.json) | 台架读流程已修复 | 快读完成后缺少 BUSY 与 FIFO 排空确认，见 SS_BUSY。未同步捕捉 BUSY 电平 | 加有限等待。先只读 131,072 B，再用指定区域扫描和独立复位读回复核。无全片写入 |
 | [HOST-AN500-1](../../tests/acceptance/validation/simulation-incidents.json) | 已修复。latency 和 compact 的 QEMU 主机等待到期 | 原主机预算 20 秒短于实测 31.526、30.668 秒。检查脚本、仿真 ELF 相同，改 60 秒 | 重试 27.82、34.268 秒通过。这些是主机墙钟，未调整目标截止时间 |
-| [CLI 命令清单](../../tests/acceptance/validation/engineering-host.json) | 已修复 | 新增命令后检查器仍按旧清单核对。保留 1 次 FAIL，按实有命令复查 | 96 次执行，95 次 PASS，按命令取最新结果共 89 个 PASS，未去除失败尝试 |
+| [CLI 命令清单](../../tests/acceptance/validation/engineering-host.json) | 已修复 | 新增命令后检查器仍按旧清单核对。保留 1 次 FAIL，按实有命令复查 | 旧批次 96 次执行，95 次 PASS。加入[设备复验](../../tests/acceptance/validation/device-host.json)后共 124 次，123 次 PASS，按命令取最新共 93 个 PASS。此前失败仍保留 |
 | [界面和扩展](../../tests/acceptance/validation/editor-current.json) | 已修复 | 旧测试重复创建 drivers 目录。打包索引缺 7 个 C 应用库函数描述，补齐文档并核对精确名单 | 新目录构建和真实扩展宿主复测。WebView2 15 个操作，VS Code 23 个命令，225 个 C 和 Rust 签名。外部适配器只预演 |
 | [F407 连续性比例](../../tests/acceptance/validation/continuity.json) | 新短测的比较基准已更正 | 旧镜像 4 tick 比例与本次 3 tick 不符，不能直接沿用。没有修改历史判据 | 与先于本轮的 D19a 对照，同镜像后续样本保持一致。每次换负载均须评估该比例 |
-| [D07](../../tests/acceptance/validation/style-current.json) | 开放，格式检查 FAIL | 当前源码存在 9 个排版或模块排序差异，其中一项在 STM32 平台。rustfmt 1.8.0 在副本中生成修正并通过复查 | 暂不把副本替换进实测基线。合入时更新受影响文件、工具、制品和证据映射，不能直接移动通过标签 |
+| [D07](../../tests/acceptance/validation/style-current.json) | 已修复，旧版 FAIL 保留 | 9 个排版或模块排序差异，其中一项在 STM32 平台。按复核过的补丁在 `259b37d` 修复，之后 CLI 生成条件另有功能更改 | [当前工作区](../../tests/acceptance/validation/device-host.json)通过 cargo fmt、Clippy 和 272 个 Rust 测试。按新输入重建并核查受影响制品 |
 | [历史 F44](FUNCTIONS.md#f44)、[P43](PROTECTION.md#p43) | 历史 FAIL 保留 | 绝对目录影响原始命令摘要。平台部分函数超出建议值 15 | D01 按有效输入及最终制品对比。D06 交付超限清单及影响分析，未宣称函数均在阈值内 |
 
 ### F407 在线读取补测
@@ -149,14 +158,16 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 
 各寄存器按顺序读取，时刻不完全相同。读到的值相同不能证明 CPU 执行过退出路径，不能确定芯片、睡眠、总线、探针或软件中的哪一环引入异常。C09 保留 UNKNOWN，在线采集操作为 FAIL。临时使用完整停核快照核对功能，不能用它证明连续时序。下一步在另一台架同步观测供电、复位、调试链路及独立运行计数。结束时恢复 Standard 核心镜像 `9e4589735b84`，随后在线推进 442 轮，这段不拼入先前短测。
 
+[控制器修订后的再次核对](../../tests/acceptance/validation/device-observations.json)仍拒收一次在线读取，23 个字中 20 个都是 `0x080001d1`，包括魔数、版本、首尾与前后标记。另一次停核落在第 549 轮，提交标记两次均为零。两次均为 SS721，均不计入进展。同一 ELF 在三个已提交的暂停采样区间分别推进 16、17、16 轮。记录支持 A25 的片内转换、超时与授权检查。运行中观察的原因仍未确定。
+
 ## 质量与复用判断
 
 [工具快照](../../tests/acceptance/validation/tools-current.json)给出采样后的 17 个可执行文件版本和摘要，包含 rustc 1.90.0、Arm GNU 14.3.Rel1、Lean 4.19.0、QEMU 10.0.2 及 OpenOCD 0.12.0。与每个构建的版本、运行库、配置、环境覆盖和参数记录交叉检查。后采快照不能补齐当时缺少的独立来源证明。开发用工具和工程包的优化版主机程序分别取摘要。安装包见[解压复验修订](../../tests/acceptance/validation/editor-current.json)及随包清单。本地生成后的 ZIP 另带 SHA-256，未做独立签名或工具资格鉴定。
 
 [桌面包复验](../../tests/acceptance/validation/desktop-retest.json)对比 `382c437` 与 `ddd7eb0`。两包的 14 个二进制及界面资源中 13 项逐字节一致，含 CLI、独立复核器与 VSIX。`SSStudio.exe` 长度均为 68,608 B，差异集中在 PE 编译时间戳的 2 个字节和 .NET 模块标识的 16 个字节。两份宿主分别保留实际摘要，均已用 WebView2 复验。没有把差异抹掉，也未宣称整个 Windows 包逐字节可重现。D01 针对相同有效固件输入跨目录重建，D12 记录实际工具身份。
 
-- [镜像抽查项](../../tests/acceptance/validation/objects-current.json)覆盖全部 51 个 Protected ELF，核对 147 个独立应用实例、向量、ABI、特权指令位置、O0、禁 LTO 与 Lean 调用。9 组共 315 个离线反例均拒绝。[独立制品检查](../../tools/verify/src)另核段、配置、HEX、BIN、入口及链接表。没有建立所有指令与源语义的端到端等价。
-- [主机与仿真](../../tests/acceptance/validation/engineering-host.json)覆盖 Rust 全工作区测试和 Clippy、移植检查、配置与故障反例、42 个 STM32 模板构建、37 个仿真与 31 个入门组合。日历、DMA、计费和 RAM 模型分别对照 4,992、4,399、3,627、12,674 行。主机反例及 CPU 代理与硅片实验分别统计。
+- [镜像抽查项](../../tests/acceptance/validation/objects-device.json)覆盖全部 55 个 Protected ELF，核对 155 个独立应用实例、向量、ABI、特权指令位置、O0、禁 LTO 与 Lean 调用。9 组共 315 个离线反例均拒绝。[独立制品检查](../../tools/verify/src)另核段、配置、HEX、BIN、入口及链接表。没有建立所有指令与源语义的端到端等价。
+- [主机与仿真](../../tests/acceptance/validation/engineering-host.json)覆盖 Rust 全工作区测试和 Clippy、移植检查、配置与故障反例、42 个 STM32 模板构建、37 个仿真与 31 个入门组合。设备修复后另对 12 个使用设备的模板及 F103 空设备模板复验，共 21 份构建或仿真制品。各项摘要、资源与原记录一致。其余模板数据保留原条件。日历、DMA、计费和 RAM 模型分别对照 4,992、4,399、3,627、12,674 行。主机反例及 CPU 代理与硅片实验分别统计。
 - [质量表](QUALITY.md)以实际配置为分母。存储 C 的分支方向 178/178、MC/DC 43/43，诊断 C 42/42、13/13。另有 Shell、控制台等未覆盖条件。复用的 Rust 内核条件方向 381/384，三个缺口单独记录。该统计不代表 Rust MC/DC。内核最高复杂度估计 14，ARM 端 12 个和 STM32 端 14 个函数超过 15，安排人工路径审核。unsafe、汇编、工具和依赖仍需独立审核。
 - [第三方清单](../DEPENDENCIES.md)与[锁定依赖](../dependencies.json)覆盖包内工具和组件。FatFs、littlefs 使用[独立来源与引入方法](../../community/storage/README.md)，未把上游库或 Cube 包默认为本项目授权。自有代码根许可证尚未决定。公开再分发前须明确自有代码许可并逐项复查第三方要求。
 
@@ -170,7 +181,7 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 | 官方驱动 | 权限、独占、通道、超时、取消和复用测试 | 必须比较具体 IP、引脚、DMA、IRQ、共享总线、缓存和外设副作用。第三方包在宿主应用内受限，不能继承特权审核 |
 | 配置、服务和应用 | [增量分析](../INCREMENTAL.md)、原始工程、接口版本及独立应用摘要 | 头文件、库顺序、权限、端口、服务所有者、预算或间接依赖变化，按影响范围复测，始终复核最终合成镜像 |
 
-申请内部复用时，记录组件版本及许可、预期任务、目标和差异、危害与使用限制、不可继承的证据、补测责任人和复查日期。用 `ss impact` 识别受影响单元，使用 `ss build`、`ss verify` 对真实目标重新生成记录。只允许对已验证的绝对根目录做[受限迁移](../../tests/acceptance/validation/relocation-current.json)。本轮 G474 Standard 与 F407 Protected 分别比对 10 与 31 条命令。链接顺序、工具、头文件、配置、ELF、HEX 或 BIN 不同均须重新评估。缺失必要证据保留 UNKNOWN，匹配失败不得由新路径掩盖。
+申请内部复用时，记录组件版本及许可、预期任务、目标和差异、危害与使用限制、不可继承的证据、补测责任人和复查日期。用 `ss impact` 识别受影响单元，使用 `ss build`、`ss verify` 对真实目标重新生成记录。只允许对已验证的绝对根目录做[受限迁移](../../tests/acceptance/validation/device-host.json)。本次 G474 Standard 内部定时器与 F407 Protected 预算工程分别比对 26 与 31 条命令。新增头文件时均以 SS454 拒绝旧制品，移除测试头后重验一致。此前[10 与 31 条命令的对照](../../tests/acceptance/validation/relocation-current.json)按旧配置保留。链接顺序、工具、头文件、配置、ELF、HEX 或 BIN 不同均须重新评估。缺失必要证据保留 UNKNOWN，匹配失败不得由新路径掩盖。
 
 ### 参考与裁剪
 
@@ -178,4 +189,4 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 - [ECSS-E-ST-40C Rev.1 第 5.8.3.11 节](https://ecss.nl/wp-content/uploads/2025/05/ECSS-E-ST-40C-Rev.1%2830April2025%29.pdf#page=78)和[验证报告内容](https://ecss.nl/wp-content/uploads/2025/05/ECSS-E-ST-40C-Rev.1%2830April2025%29.pdf#page=188)用于组织从设计成本假设到目标实测的调度复核，以及需求与验证的双向关联。
 - [ECSS-Q-ST-80C Rev.2 第 6.2.7 节](https://ecss.nl/wp-content/uploads/2025/05/ECSS-Q-ST-80C-Rev.2%2830April2025%29.pdf#page=54)和[第 6.3.5 节](https://ecss.nl/wp-content/uploads/2025/05/ECSS-Q-ST-80C-Rev.2%2830April2025%29.pdf#page=67)用于组织复用记录、配置相关覆盖、缺陷和复验。本工程中的 PASS 是特定输入上的验收结论，不构成 IEC、ECSS、SIL 或航空航天认证。
 
-后续按优先级先处理 F407 在线读、H743 供电和复位记录、故障后设备恢复与外部对端。固定板卡和最终镜像后才按[长测方法](../LONG_VERIFICATION.md)执行耐久和压力复验。保存启动与复位原因、供电、芯片标识、采样时标和错误。停止进展、异常复位、非预期截止违约、未清理的设备或身份变化都应停止计入连续时长并开问题记录。未开展 24 小时耐久、极限环境、辐射和资格鉴定。
+后续按优先级先处理 F407 在线读及 H743 长测的独立复位记录。只有声明新的外部事务或扩展设备恢复模式时才补相应实验。固定板卡和最终镜像后才按[长测方法](../LONG_VERIFICATION.md)执行耐久和压力复验。保存启动与复位原因、供电、芯片标识、采样时标和错误。停止进展、异常复位、非预期截止违约、未清理的设备或身份变化都应停止计入连续时长并开问题记录。未开展 24 小时耐久、极限环境、辐射和资格鉴定。
