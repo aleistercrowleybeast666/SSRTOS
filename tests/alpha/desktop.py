@@ -17,6 +17,9 @@ import release
 SMOKE = runpy.run_path(str(c.ROOT / "scripts/check-release.py"))
 PREVIEW = "227015c422850f01bbde232b422719ac05d166c6"
 DATA = c.RECORDS / "desktop.json"
+CANDIDATE = "4d029bbebbdcacbe90641ec8c83ea907887b2af6"
+ARCHIVE = "422c872938aa77567334aa310100f3d93696c5429d6fd2af0cdc0eaaf8522a1a"
+CURRENT = c.RECORDS / "desktop33.json"
 
 
 def capture(archive):
@@ -24,7 +27,7 @@ def capture(archive):
         work = Path(folder)
         sdk = work / "SSRTOS SDK"
         info = release.verify(archive.resolve(), unpack=sdk)
-        require(info["git"] == PREVIEW, "unexpected preflight revision")
+        require(info["git"] == CANDIDATE and c.digest(archive) == ARCHIVE, "unexpected preflight revision")
         alpha_rights.check_payload(c.read(alpha_rights.RECORD), set(info["files"]), lambda n: (sdk / n).read_bytes())
         tools = sdk / "dist"
         env = SMOKE["environment"](tools)
@@ -69,7 +72,8 @@ def capture(archive):
 
 def check(r, *, fresh=False):
     sdk = c.lineage.current() if fresh else c.lineage.campaign()
-    require(r["git"] == PREVIEW and c.replay.digest(r["preflight"]) and r["sdk"] == c.identity(sdk)
+    require(r["git"] == (CANDIDATE if fresh else PREVIEW)
+            and (r["preflight"] == ARCHIVE if fresh else c.replay.digest(r["preflight"])) and r["sdk"] == c.identity(sdk)
             and r["assets"].keys() == release.DISTRIBUTION
             and all(v["bytes"] > 0 and c.replay.digest(v["sha256"]) for v in r["assets"].values())
             and r["installed_files"] > 1500 and r["hardware"] == "N/A"
@@ -82,14 +86,59 @@ def check(r, *, fresh=False):
             and any("242 documented" in s for s in r["output"]), "editor scope")
 
 
+def frontend(archive):
+    """Replay the built web UI with the released CLI and the reviewed source tree."""
+    import os
+    import studio_storage as st
+    kit = c.read(CURRENT)
+    check(kit, fresh=True)
+    require(c.digest(archive) == kit["preflight"], "unexpected CLI archive")
+    with tempfile.TemporaryDirectory(prefix="预览版 ") as tmp:
+        sdk = Path(tmp) / "SSRTOS SDK"
+        release.verify(archive.resolve(), unpack=sdk)
+        cli = sdk / "dist/ss.exe"
+        env = dict(os.environ, SSRTOS_CLI=str(cli))
+        lines = []
+        bundle = c.digest(st.BUNDLE)
+        require(bundle == kit["assets"][st.KEY]["sha256"], "build the reviewed editor first")
+        for args in (["tests/host/review.cjs"], ["tests/host/studio.cjs"], ["tests/host/studio.cjs", "--storage"]):
+            proc = subprocess.run(["node", *args], cwd=c.ROOT, env=env, capture_output=True, timeout=900)
+            require(proc.returncode == 0, "failed " + " ".join(args))
+            lines.extend(s for s in proc.stdout.decode("utf8").splitlines() if s.startswith("PASS "))
+        require(c.digest(st.BUNDLE) == bundle, "changed editor during regression")
+        return dict(kit=kit["preflight"], cli=c.digest(cli), frontend=lines, bundle=bundle,
+                    sdk=c.identity(c.lineage.current()), observed=c.now())
+
+
+def check_frontend(row, kit):
+    import studio_storage as st
+    tested = c.read(st.RECORD)
+    st.check(tested)
+    require(kit["preflight"] == row["kit"] == ARCHIVE and row["sdk"] == kit["sdk"]
+            and row["cli"] == kit["assets"]["dist/ss.exe"]["sha256"]
+            and row["bundle"] == kit["assets"][st.KEY]["sha256"] == tested["current"]["sha256"]
+            and row["frontend"] == tested["frontend"]
+            and c.replay.utc(row["observed"]) >= c.replay.utc(kit["observed"]), "editor or CLI recheck drift")
+    print("PASS", len(row["frontend"]), "web editor cases with preflight CLI")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--preflight", type=Path)
+    jobs = parser.add_mutually_exclusive_group()
+    jobs.add_argument("--preflight", type=Path)
+    jobs.add_argument("--frontend", type=Path, help="preflight ZIP and separately built web editor")
     parser.add_argument("--save", action="store_true")
     args = parser.parse_args()
-    require(not args.save or args.preflight, "fresh preflight kit required")
-    row = capture(args.preflight) if args.preflight else c.read(DATA)
-    check(row, fresh=bool(args.preflight))
-    if args.save:
-        c.write_new(DATA, row)
+    require(not args.save or args.preflight or args.frontend, "fresh preflight kit required")
+    check(c.read(DATA))
+    row = capture(args.preflight) if args.preflight else c.read(CURRENT)
+    check(row, fresh=True)
+    if args.save and args.preflight:
+        c.write_new(CURRENT, row)
+    if not args.preflight:
+        record = c.RECORDS / "frontend34.json"
+        web = frontend(args.frontend) if args.frontend else c.read(record)
+        check_frontend(web, row)
+        if args.save:
+            c.write_new(record, web)
     print("PASS local preflight kit", row["git"], row["templates"], "templates")

@@ -7,6 +7,7 @@ from alpha_support import require
 import host_evidence as h
 
 DATA = c.RECORDS / "host-current.json"
+CURRENT = c.RECORDS / "host32.json"
 GROUPS = ("rust", "interface", "link", "incremental")
 COMMANDS = {
     "rust": h.GROUPS["rust"] + ["cargo fmt --all -- --check"],
@@ -60,6 +61,7 @@ if __name__ == "__main__":
     elif opts.collect:
         records = [c.read(p / "checks.json") for p in opts.collect]
         check(records, fresh=True)
-        c.write_new(DATA, records)
+        c.write_new(CURRENT, records)
     else:
         check(c.read(DATA))
+        check(c.read(CURRENT), fresh=True)

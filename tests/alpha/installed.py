@@ -10,13 +10,17 @@ import alpha_support as c
 from alpha_support import require
 import alpha_delta
 import desktop
+import delta31
 
 DATA = c.RECORDS / "installed.json"
+CURRENT = c.RECORDS / "installed34.json"
+PROFILES = ("f407ve", "h743zi")
 
 
 def prepare(archive, work):
-    expected = c.read(desktop.DATA)
-    ref, _ = alpha_delta.load()
+    expected = c.read(desktop.CURRENT)
+    desktop.check(expected, fresh=True)
+    ref, _ = delta31.load()
     require(c.digest(archive) == expected["preflight"], "preflight changed")
     work.mkdir(exist_ok=False)
     sdk = work / "SDK"
@@ -35,7 +39,7 @@ def prepare(archive, work):
         return result["data"]
 
     require(info["git"] == expected["git"] and Path(ss("doctor")["sdk"]).samefile(sdk), "escaped SDK")
-    for board in c.BOARDS:
+    for board in PROFILES:
         project = work / board
         model = c.prepare.BOARDS[board][0]
         key = board + "-core-hsi"
@@ -62,16 +66,17 @@ def prepare(archive, work):
 
 
 def collect(work, observations):
-    info = c.read(work / "SDK/manifest.json")
+    info = desktop.release.check_installed(work / "SDK")
     cli = {k: v["sha256"] for k, v in info["files"].items() if k in ("dist/ss.exe", "dist/ss-verify.exe")}
-    boards = {b: c.physical.collect(work / b, observations / b, sdk=work / "SDK") for b in c.BOARDS}
+    boards = {b: c.physical.collect(work / b, observations / b, sdk=work / "SDK") for b in PROFILES}
     return dict(git=info["git"], cli=cli, boards=boards)
 
 
-def check(data):
-    ref, _ = alpha_delta.load()
-    installed = c.read(desktop.DATA)
-    require(data["git"] == installed["git"] == desktop.PREVIEW and data["boards"].keys() == set(c.BOARDS)
+def check(data, *, fresh=False):
+    ref, _ = delta31.load() if fresh else alpha_delta.load()
+    installed = c.read(desktop.CURRENT if fresh else desktop.DATA)
+    desktop.check(installed, fresh=fresh)
+    require(data["git"] == installed["git"] and data["boards"].keys() == set(PROFILES if fresh else c.BOARDS)
             and data["cli"] == {p: installed["assets"][p]["sha256"] for p in ("dist/ss.exe", "dist/ss-verify.exe")},
             "tool identity")
     for board, row in data["boards"].items():
@@ -95,12 +100,15 @@ if __name__ == "__main__":
     parser.add_argument("--work", type=Path)
     parser.add_argument("--collect", type=Path, help="private, adapter-redacted JSON directory")
     parser.add_argument("--save", action="store_true")
+    parser.add_argument("--candidate", action="store_true", help="also replay the newer two-board trial")
     args = parser.parse_args()
     require(not (args.prepare and args.collect) and (not args.save or args.collect), "choose one action")
     if args.prepare:
         prepare(args.prepare.resolve(), args.work.resolve())
     else:
-        record = collect(args.work.resolve(), args.collect) if args.collect else c.read(DATA)
-        check(record)
-        if args.save:
-            c.write_new(DATA, record)
+        check(c.read(DATA))
+        if args.collect or args.candidate:
+            record = collect(args.work.resolve(), args.collect) if args.collect else c.read(CURRENT)
+            check(record, fresh=True)
+            if args.save:
+                c.write_new(CURRENT, record)

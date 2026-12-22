@@ -308,7 +308,7 @@ UPDATED = {
 
 
 def attach_alpha(pack, delta):
-    """Bind the six reviewed replacements. Retain all original attempts."""
+    """Bind affected rechecks without replacing any earlier attempt."""
     batch = replay.read(ALPHA / "host-update.json")
     require(baseline.identity(delta) == "bd9f8bf7a041c103232e019b663dc0b9b8fbca6e6633dc7469805f848c89dfb2"
             and baseline.identity(batch) == "570b4a7fe99ecd86c419f9c89ae39b4304f2a5d809ded0826d3b44b4009d5199"
@@ -318,13 +318,29 @@ def attach_alpha(pack, delta):
     verified = check_checks([batch], commands={k: commands[k] for k in UPDATED})
     require(all(r["status"] == "PASS" for r in verified.values()), "host supplement failed")
     coverage = replay.read(ALPHA / "host-coverage.json")
+    refreshed = replay.read(ALPHA / "host-coverage32.json")
     cmd = "tests/acceptance/coverage_c.py --check"
     require(baseline.identity(coverage) == "e44947f149536e776215ecdef2ed432401412b77e9d96e502b08374a6fd42cc9"
-            and check_checks([coverage], commands={cmd: REQUIRED[cmd]})[cmd]["status"] == "PASS",
+            and baseline.identity(refreshed) == "8d4496bdea5600dcfefee7b0e2670277142f8a2c5aaa924db3ad94e8f81e5868"
+            and len(refreshed["checks"]) == 1 and refreshed["checks"][0]["status"] == "PASS"
+            and check_checks([coverage, refreshed], commands={cmd: REQUIRED[cmd]})[cmd] == refreshed["checks"][0],
             "unreviewed storage coverage")
-    pack["host"]["sessions"].append(coverage)
+    pack["host"]["sessions"].extend([coverage, refreshed])
     pack["host"]["sessions"].append(dict(batch, checks=[
         row for row in batch["checks"] if row["command"] in REQUIRED]))
+    ports = replay.read(ALPHA / "host-ports34.json")
+    suite = {cmd: REQUIRED[cmd] for cmd in UPDATED & REQUIRED.keys() if REQUIRED[cmd] == "ports"}
+    require(baseline.identity(ports) == "aed67d0b139c867fc92f974b09165301ef3be498d59776408f785fc9faee2b23"
+            and len(ports["checks"]) == len(suite) == 2
+            and all(row["status"] == "PASS" for row in check_checks([ports], commands=suite).values()),
+            "incomplete port recheck")
+    pack["host"]["sessions"].append(ports)
+    kit = replay.read(ALPHA / "host-kit34.json")
+    cmd = "tests/host/kit.py"
+    require(baseline.identity(kit) == "9514fe2d5d0aeae5b9d6916825d49df13124ce689afb095ee18a6870d3170de6"
+            and check_checks([kit], commands={cmd: REQUIRED[cmd]})[cmd]["status"] == "PASS",
+            "unreviewed package check")
+    pack["host"]["sessions"].append(kit)
     delta["supplement"] = dict(batch, checks=[
         row for row in batch["checks"] if row["command"] in DEVICE_COMMANDS])
     for key, path in (("dma_model", "dma_model"), ("check-port-sources", "ports")):
@@ -332,6 +348,10 @@ def attach_alpha(pack, delta):
         if key == "dma_model":
             require(dict(previous, sources=updated["sources"]) == updated, "changed DMA model result")
         else:
+            earlier, updated = updated, replay.read(ALPHA / "ports34.json")
+            require(baseline.identity(updated) == "05394f83c1e7ae2234613a28370395562f108f530270ba9a9b965eee9a8ed394"
+                    and dict(earlier, checks=dict(earlier["checks"], inputs=updated["checks"]["inputs"])) == updated,
+                    "unreviewed change to port results")
             import sys
             sys.path.insert(0, str(ROOT / "scripts"))
             try:
