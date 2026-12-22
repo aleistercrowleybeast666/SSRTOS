@@ -123,6 +123,8 @@ python tests/alpha/night.py --parent $root --targets $privateTargets --select F4
 
 ### C09 静态对照采集
 
+每组只保留第一个被拒绝的 CPU 包。`soak_results.py` 会对这份样本复算启动字段、报告提交状态和所含的 [C09 常量错读值](results/adc-path.json)，也会单列有效首末快照中该值的出现次数。计数只针对保存的样本。单次相同的字值不代表发生相同故障。原始单次检查和组判据保持不变。
+
 [采集程序](adc_contrast.py)以当前 F407 VCP 固件为对象。线上测量分为请求 1 MHz 和 200 kHz 两组，每组交替使用 23 个字的一次读取和逐个读取。Flash 向量与 ELF 对照，SRAM 的固定常量与源码对照，另一个 SRAM 副本与串口第 549 轮的原始 23 个字对照。每组每种组合 10 次，保留全部数据。读取两端的 DHCSR 只能描述采样点。连接动作沿用调试器的配置脚本，不能宣称无扰动。线上测量之后单独停核复核 ELF、进展和故障信息并继续运行。未把停核数据加入线上统计。
 
 [ST ES0182 第 2.2.5 节](https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf#page=10)描述特定调试、取指与对齐条件下的唤醒执行问题。当前 VCP 固件的 `ss_arch_idle` 为 0x080005F6，未满足该条的四字节对齐条件。不能据其解释在线错读。地址仅限此 ELF。未修改正式空闲指令。

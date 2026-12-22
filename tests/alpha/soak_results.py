@@ -50,6 +50,51 @@ def spacing(rows, spans):
                 minimum=min(residuals), median=median(residuals), maximum=max(residuals))
 
 
+def rejected_examples(board, points):
+    """Replay the first preserved rejection per group. Never impute the other rejected packets."""
+    import adc_path
+    marker = int(c.read(adc_path.DATA)["substituted_value"], 16)
+    require(marker == 0x080001d1, "changed independent reference")
+    hz = night.mix.profile(board).counter
+    header = night.diag.plan(board)["magic"]
+    result = dict(reference=hex(marker), examples=0, wrong_ledger=0, open_commit=0, other=0,
+                  matched_examples=0, matched_words=0, endpoints=0, matched_endpoints=0)
+    for row in points:
+        if "error" in row:
+            continue
+        if row["valid"]:
+            for key in ("first", "last") if row["valid"] > 1 else ("first",):
+                result["endpoints"] += 1
+                result["matched_endpoints"] += int(marker in row[key])
+        if not row["rejected"]:
+            continue
+        sample = row["example_rejected"]
+        require(isinstance(sample, list) and all(type(x) is int and 0 <= x < 2**32 for x in sample),
+                "invalid rejected word")
+        result["examples"] += 1
+        result["matched_examples"] += int(marker in sample)
+        result["matched_words"] += sample.count(marker)
+        if len(sample) != 39:
+            result["other"] += 1
+        elif sample[0] != header or not sample[1] or sample[2] != sample[1] ^ 0xffffffff:
+            result["wrong_ledger"] += 1
+        else:
+            r = dict(zip(night.FIELDS, sample[3:], strict=True))
+            try:
+                night.parse(sample[3:], hz)
+            except ValueError:
+                if (r["magic"] == 0x53534d58 and r["failure"] == 0 and r["rounds"] >= 9 and
+                        (r["commit"] != r["rounds"] or r["end_commit"] != r["rounds"])):
+                    result["open_commit"] += 1
+                else:
+                    result["other"] += 1
+            else:
+                raise ValueError("accepted packet presented as a rejected example")
+    require(result["examples"] == sum(result[k] for k in ("wrong_ledger", "open_commit", "other")),
+            "unclassified rejection")
+    return result
+
+
 def counters(item, cpu):
     board = item["profile"]
     start, end = (night.validate_stop(board, item[k][board]) for k in ("start", "finish"))
@@ -75,7 +120,8 @@ def counters(item, cpu):
     require(cpu["supervisor_counts"] == wraps * 2**32 + end["counts_low"] - start["counts_low"],
             "64-bit charge reconstruction")
     first, last = item["start"][board], item["finish"][board]
-    return dict(spans=spans, adjacent_ms=spacing(rows, spans), failed_reads=len(rows)-issued, charge_low_wraps=wraps,
+    return dict(spans=spans, adjacent_ms=spacing(rows, spans), examples=rejected_examples(board, rows),
+                failed_reads=len(rows)-issued, charge_low_wraps=wraps,
                 final_boot=last["ledger"][1], start_boot=first["ledger"][1],
                 max_svc_us=round(1_000_000 * end["syscall_peak"]/cpu["counter_hz"], 3),
                 observed_peak_changes=changes,
@@ -185,7 +231,19 @@ def report(summary):
     for site in ORDER:
         for issue in cpus[site]["gaps"]:
             lines.append(f'* {site} 第 {issue["index"]} 组，{issue["utc"]}，{issue["reason"]}。')
-    lines += ["", "### 相邻进度差", "",
+    lines += ["", "### 在线读回的拒绝样本", "",
+              "每组仅存首个拒绝包和该组全量摘要。先分出启动标记或计数冗余不符，再检查报告提交字与轮数。"
+              "后两列独立统计是否包含 [C09 对照](results/adc-path.json)的替代值 `0x080001d1`。"
+              "有效包只看保留下来的首末端点。整组读失败时没有拒绝包可检。", "",
+              "|板|首个拒绝包数|启动字段不符|提交不齐|其他|含该值的拒绝包 / 字数|含该值的有效端点 / 已存端点|",
+              "|---|---:|---:|---:|---:|---:|---:|"]
+    for site in ORDER:
+        r = cpus[site]["examples"]
+        lines.append(f'|{site}|{r["examples"]}|{r["wrong_ledger"]}|{r["open_commit"]}|{r["other"]}|'
+                     f'{r["matched_examples"]} / {r["matched_words"]}|{r["matched_endpoints"]} / {r["endpoints"]}|')
+    lines += ["", "提交不齐与读到写入中的报告相容，启动字段不符也可能是采集错误。"
+              "该字值相同只能作为排查线索，不足以推断失败来源、全部拒绝包的分布或板上执行过的指令。"
+              "没有修补样本或据此改变验收结论。", "", "### 相邻进度差", "",
               "每对相邻可用组取末次有效轮号的差乘以 80 ms，减去主机单调时钟的组间隔。"
               "负值表示按标称帧长折算的进度落后于主机。只统计原组号相邻的两点，跨缺口不计。"
               "每组内采样位置、传输耗时和相对时钟偏差均会影响结果，表中数值不可用来校正通过门槛。", "",
@@ -252,6 +310,25 @@ def report(summary):
 
 def exercise():
     rows = c.read(soak.PILOT)
+    for run in rows.values():
+        item = run["interval"]
+        board = item["profile"]
+        group = deepcopy(item["samples"][board][0])
+        group.update(rejected=1, example_rejected=group["first"])
+        try:
+            rejected_examples(board, [group])
+        except ValueError as exc:
+            require(str(exc) == "accepted packet presented as a rejected example", "unexpected rejection")
+        else:
+            raise ValueError("substituted valid packet")
+        damaged = group["first"].copy()
+        group["example_rejected"] = damaged
+        damaged[4] = 0
+        require(rejected_examples(board, [group])["open_commit"] == 1, "uncommitted packet")
+        damaged[0] = 0x080001d1
+        result = rejected_examples(board, [group])
+        require(result["wrong_ledger"] == result["matched_examples"] == 1 and result["open_commit"] == 0,
+                "first rejection precedence")
     # Only an exercise of extraction and reporting, never a long verdict.
     for key, rec in rows.items():
         m = soak.analyze(rec, key, 135, 30)
