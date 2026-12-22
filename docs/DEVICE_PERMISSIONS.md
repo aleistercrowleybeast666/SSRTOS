@@ -37,7 +37,8 @@ permissions = [
 |FLASH|仅平坦地址空间的完整 32 位字读取|需覆盖整字，起点按 4 字节对齐，末地址除以 4 余 3，范围限本工程声明的 Flash|
 |QUADSPI|Standard 只读识别信息|0 为 JEDEC ID，1 到 64 为 SFDP 字|
 |SDIO、SDMMC1 识别|Standard 每项须同时有读写权|一项一个命令编号，只允许 0、8、13、41、55|
-|SDIO、SDMMC1 扇区读取|启用 `read_blocks=1`，仅独占读|[扇区号闭区间](SD_READ.md)，每扇区 512 字节，无原始命令访问|
+|具名 SDIO、SDMMC1 或 QUADSPI|独占读，可另加写，实际写还需 `write_blocks=1`。禁止 DMA 和管理权限|SD 按 512 B 扇区，NOR 按 4 KiB 扇区 0–2047。只有[存储所有者](STORAGE.md)可访问|
+|Standard 旧 SDIO、SDMMC1 扇区读取|启用 `read_blocks=1`，仅独占读|[扇区号闭区间](SD_READ.md)，每扇区 512 字节，无原始命令访问|
 
 **共享和控制权**　同一设备要么全部共享，要么全部授权同一个独占应用。后者允许该应用分别列出多个端点范围。`configure`、`manage`、`reset` 为独占的控制器权限，端点为 0。它们不包含读写权，也不提供通用寄存器读写接口。`ss_driver_device_check` 是授权查询，实际操作仍受相应 DRIVER API 限制。不要通过两项授权组合一条需要多项权利的事务。
 

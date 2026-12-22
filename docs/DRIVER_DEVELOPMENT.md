@@ -41,7 +41,7 @@
 - Protected 对启用的 SPI、I²C 和 ADC 自动采用分步处理，拒绝 `stepped = 0`。Standard 显式选择 `stepped = 1` 可复用这条路径。分步模式要求周期节拍和权限检查，I²C 不可同时使用 `bus_clear = 1`。旧 SPI/I²C 同步包应先移植。ADC 使用原读取 API 处理 `SS_WOULD_BLOCK` 和重试。
 - [分步 SPI、I²C 和 UART](STEPPED_IO.md)规定了提交、轮询、撤销和接收条件。`rx_irq = 1` 要求显式 IRQ、独占读权限及设备权限检查，全工程限一个接收实例。UART TX DMA 另需匹配的 USART2 DMA 路由、`write` 与 `dma` 权限及可达内存。DMA 完成表示已读出发送缓冲，最终串行位和对端响应仍需另查。
 - 分步总线每控制器只容纳一笔在途事务。保留原线程、设备、代次，按返回值重试或撤销。撤销无法收回已经发出的字节。控制器释放无法确认时按隔离故障处理。见[软件所有权与重建](DMA_MODEL.md)及[官方驱动等待路径](DRIVER_TIMING.md)。寄存器访问次数上限无法直接换算为时间上界。
-- Protected 保留 TIM5 和外部 IRQ 50 给[硬件预算比较](TIME_PROTECTION.md)，应用不可复用。Protected 启用 SDIO、SDMMC1 或 QUADSPI 时报告 `SS208`。
+- Protected 保留 TIM5 和外部 IRQ 50 给[硬件预算比较](TIME_PROTECTION.md)，应用不可复用。Protected 的 SDIO、SDMMC1 与 QUADSPI 必须通过[具名分步存储](STORAGE.md)使用。缺少所有者、仍选择原始命令或识别配置时拒绝。
 - 分步总线、分步 ADC、中断接收、SD 单块读取以及不能模拟相应外设的 CPU 代理会使 `ss test` 返回 `SS512`。普通镜像仍应在匹配的工具链上构建和复核。实际引脚传输、外部中断、线速和断电恢复需在目标环境单独测量。
 
 [Standard 三板记录](../tests/acceptance/checkpoints/D7.json)及 [Protected 三板记录](../tests/acceptance/checkpoints/D8.json)来自 `80653ae` 的内部时钟、无外部引脚试验。测试到的 DMA、ADC、内部定时器或事务清理行为只适用于各自列明的配置。

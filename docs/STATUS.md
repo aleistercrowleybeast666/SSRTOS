@@ -328,3 +328,7 @@ SSStudio 的系统服务页可选择单线程所有者、介质与文件系统�
 ## Alpha 9 · 晚间 CAN、UART、SPI、I²C 与只读 TF 工程
 
 [七个端点](../tests/alpha/LINKS.md)完成配置、构建、独立核验与烧录预演。FDCAN 宽范围授权在 SS316 处拒绝，按方向改正。主机 O0/O2 各 89 个拒绝检查，50 个接线计划拒绝检查。未接触目标外设，A22c、A28、A30 与 Protected 实卡仍 UNKNOWN。补齐 dual_storage 示例索引后通过 49 个入口检查、档案和工程包策略复验。开发包预检仍需补齐存储 API 文档。
+
+## Alpha 10 · 统一存储 API、驱动文档及编辑器提示
+
+修复旧入口缺文档、指针返回类型解析和存储包装器映射，移除当前开发手册中已失效的 Protected 存储禁令。[索引](API_INDEX.md)核对 C 122 个入口和 Rust 120 个方法，8 个 C 入口无直接 Rust 包装。[独立安装的 VSIX](../tests/alpha/results/vscode-api.json)通过 23 条命令识别、受限模式、C/Rust 提示、生成、构建、校验及 ST-Link、DAPLink 和串口预演。最新主机检查 93 项通过。

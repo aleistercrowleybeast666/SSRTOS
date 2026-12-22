@@ -199,11 +199,13 @@ python tests/host/console_rx.py --build
 | 内核机制 | Bus、Work、看门狗、运行状态、受控暂停与恢复、原有 Log、Trace | 构建期配置固定容量，沿用端口、超时和调度语义 |
 | 独立应用 | Storage 所有者、后台 Logger、Supervisor、Console | 在 `apps` 中显式定义线程、时间窗及权限，存储和记录可合并 |
 
-`ss generate` 输出 `.ss/generated/services.json` 和参与方的 `app_N/ss_services.h`，构建后的同名报告位于 `.ss/build`。报告列出执行位置、所有者、队列、有效线程类别、预算和所选扩展。修改配置需要重新生成。身份和编译输入纳入构建核查。MPU 下 C 支持库在各参与应用独立链接，平坦 Standard 共用只读代码，状态都由调用者管理。未选择的新功能不编译对应对象。采用 Rust 的应用可使用底层定长记录端口，本次新增的高级封装限 C。
+`ss generate` 输出 `.ss/generated/services.json` 和参与方的 `app_N/ss_services.h`，构建后的同名报告位于 `.ss/build`。报告列出执行位置、所有者、队列、有效线程类别、预算和所选扩展。修改配置需要重新生成。身份和编译输入纳入构建核查。MPU 下 C 支持库在各参与应用独立链接，平坦 Standard 共用只读代码，状态都由调用者管理。未选择的新功能不编译对应对象。具名存储实例的 C 和 Rust 应用可以直接使用[存储接口](STORAGE.md)。上述兼容单实例配置的应用也可以直接使用定长记录端口。
 
 可给应用及其线程设置 `rt_class`，值为 `HardRt`、`SoftRt` 或 `BestEffort`。线程覆盖所属应用。类别不改变优先级、抢占规则、窗口或计费算法。Protected 仅在有效类别为 BestEffort 时允许省略 `deadline_ticks`。仍须声明有限的线程及应用预算、补充周期、应用时间窗和资源。此时 Lean 配置检查核对零截止期与两级预算，调度报告无该任务的完成承诺。显式填入的截止期仍按原语义监测。未标注、SoftRt、HardRt 在 Protected 下仍需正的截止期。仅标 HardRt 不会生成 WCET 或整机时限保证。
 
 ## 异步文件服务
+
+新项目从[双实例模板](../examples/dual_storage/README.md)开始，按[存储指南](STORAGE.md)配置具名所有者、分步介质和日志路由。以下为兼容单实例接口，不能与 `[[services.storage_instances]]` 同时声明。
 
 ```toml
 [services.storage]
@@ -218,7 +220,7 @@ clients = [
 每个客户端各自占有一对直连队列，`request` 和 `response` 均填写输出端全名。复制[完整配置](../examples/multiboard_demo/system.toml)中的两个端点和连接。两端类型分别为 `StorageRequest` 和 `StorageResponse`，均为 64 字节、版本 1、仅 Queue，容量非零，溢出策略为 `reject`，`max_age_ticks` 等于服务超时。不能复用主题或旁路分发。服务端通过本地输入端口识别对端，按生成的 `SS_STORAGE_SERVER_应用名_INIT` 执行写权限检查。消息不携带可指定调用者身份的字段。手工填写服务端权限常量或改写设备所有者程序都会改变可信假设，应重新检查服务端代码。
 
 - `Ram` 使用所有者提供的定长文件数组。`Rom` 只允许读。调用 `ss_service_storage_memory` 可访问编号、偏移和长度满足边界的 RAM 或固件常量区。该接口不提供目录、分配器或断电事务。
-- `Device` 加 `device = "archive"` 时，以 `hardware.toml` 的逻辑绑定解析实际控制器。该控制器所有授权范围都必须属于同一所有者且 `exclusive = true`，禁止 HAL 重复占用。设备必须支持所需操作，当前对 QUADSPI 识别和 SD 读接口均禁止经此配置声明写能力。应用仍须提供具体设备的有界回调、文件范围和错误处理。磁盘管理、文件级 ACL 和持久化取决于这个所有者。Standard 平坦镜像对违规直接 MMIO 没有物理隔离保证。
+- `Device` 加 `device = "archive"` 时，以 `hardware.toml` 的逻辑绑定解析实际控制器。该控制器所有授权范围都必须属于同一所有者且 `exclusive = true`，禁止 HAL 重复占用。设备必须支持所需操作，本节兼容配置下，QUADSPI 识别和旧 SD 读接口均禁止写入。Protected 原生存储使用 [`[[services.storage_instances]]`](STORAGE.md)，单独声明读写范围与设备写能力。应用仍须提供具体设备的有界回调、文件范围和错误处理。磁盘管理、文件级 ACL 和持久化取决于这个所有者。Standard 平坦镜像对违规直接 MMIO 没有物理隔离保证。
 - 每条链路由单个线程独占客户端状态和相应服务端状态。调用 `ss_service_storage_open` 后至少等一个新 tick 再提交，避免重启后同一票号与同一时间戳重合。一个客户端同一时刻只保留一个请求，票号溢出需要重新打开。文件读写每次 1 至 32 字节，不传递跨应用地址。
 - `submit_try` 返回 OK 表示排队成功。满、未到启动时间、已有在途请求分别返回 FULL、WAIT、BUSY。`collect_try` 只在 OK 时交付数据，WAIT 和 STALE 保持等待。后台 `serve_try` 每次处理一项，或仅重发先前完成的应答。返回 OK 表示应答已送出，具体读写结果由客户端取得。回包队列满会保留一项结果，超时丢弃，绝不重做已完成的写操作。应用可按轮询或已有端口等待机制组织运行。
 - 到达超时值即不再接受结果。使用 32 位模差计算，要求在途状态至少每半个计数周期被检查一次，长时间停机需重新打开。硬件动作可能已开始或完成。超时、暂停、服务重启及掉电均不保证撤销写入。持久设备应在所有者内实现幂等、取消和介质一致性策略。回调不得无限等待或保存调用栈指针。使用调用者自己的预算检查最坏情况。

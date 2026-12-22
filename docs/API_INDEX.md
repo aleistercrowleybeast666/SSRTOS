@@ -1,7 +1,7 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 114 个 C 入口，Rust 提供 111 个公开函数或方法，对应其中 107 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
-其中 7 个可选存储和诊断库入口仅提供 C 封装。Rust 参与方使用定长记录端口。
+SDK 头文件有 122 个 C 入口，Rust 提供 120 个公开函数或方法，对应其中 114 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+其中 8 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
 
@@ -55,8 +55,8 @@ SDK 头文件有 114 个 C 入口，Rust 提供 111 个公开函数或方法，�
 
 |C 声明|Rust 包装器|
 |---|---|
-|`SsDiagnosticResult ss_service_diagnostics_submit_try(SsDiagnosticLane lane, SsDiagnosticCounters *counters, uint32_t code, const void *data, uint32_t length);`|仅 C 应用库|
-|`SsDiagnosticResult ss_service_diagnostics_take_try(SsDiagnosticLane lane, SsDiagnosticRecord *record, SsRecordInfo *info);`|仅 C 应用库|
+|`SsDiagnosticResult ss_service_diagnostics_submit_try(SsDiagnosticLane lane, SsDiagnosticCounters *counters, uint32_t code, const void *data, uint32_t length);`|[`ss::storage::Lane::record_try`](../sdk/rust/src/storage.rs)|
+|`SsDiagnosticResult ss_service_diagnostics_take_try(SsDiagnosticLane lane, SsDiagnosticRecord *record, SsRecordInfo *info);`|仅 C 直接入口|
 
 ## [ss_driver.h](../sdk/c/include/ss_driver.h)
 
@@ -119,6 +119,13 @@ SDK 头文件有 114 个 C 入口，Rust 提供 111 个公开函数或方法，�
 |`SsId ss_kernel_thread_id(void);`|[`ss::thread_id`](../sdk/rust/src/lib.rs)|
 |`void ss_kernel_thread_exit(void);`|[`ss::exit`](../sdk/rust/src/lib.rs)|
 
+## [ss_media.h](../sdk/c/include/ss_media.h)
+
+|C 声明|Rust 包装器|
+|---|---|
+|`SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8_t *block);`|仅 C 直接入口|
+|`SsStorageResult ss_service_media_step(void *volume, SsStoragePhase phase, const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES]);`|仅 C 直接入口|
+
 ## [ss_protection.h](../sdk/c/include/ss_protection.h)
 
 |C 声明|Rust 包装器|
@@ -157,11 +164,22 @@ SDK 头文件有 114 个 C 入口，Rust 提供 111 个公开函数或方法，�
 
 |C 声明|Rust 包装器|
 |---|---|
-|`SsStorageResult ss_service_storage_open(SsStorageClient *client, SsStorageLink link);`|仅 C 应用库|
-|`SsStorageResult ss_service_storage_submit_try(SsStorageClient *client, const SsStorageOp *op);`|仅 C 应用库|
-|`SsStorageResult ss_service_storage_collect_try(SsStorageClient *client, SsStorageReply *reply);`|仅 C 应用库|
-|`SsStorageResult ss_service_storage_serve_try(SsStorageServer *server, SsStorageTransfer transfer, void *context);`|仅 C 应用库|
-|`SsStorageResult ss_service_storage_memory(void *context, const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES]);`|仅 C 应用库|
+|`SsStorageResult ss_service_storage_open(SsStorageClient *client, SsStorageLink link);`|[`ss::storage::Client::open`](../sdk/rust/src/storage.rs)|
+|`SsStorageResult ss_service_storage_submit_try(SsStorageClient *client, const SsStorageOp *op);`|[`ss::storage::Client::submit_try`](../sdk/rust/src/storage.rs)|
+|`SsStorageResult ss_service_storage_collect_try(SsStorageClient *client, SsStorageReply *reply);`|[`ss::storage::Client::collect_try`](../sdk/rust/src/storage.rs)|
+|`SsStorageResult ss_service_storage_cancel_try(SsStorageClient *client);`|[`ss::storage::Client::cancel_try`](../sdk/rust/src/storage.rs)|
+|`SsStorageResult ss_service_storage_advance_try(SsStorageWorker *worker, SsStorageStep step, void *context);`|仅 C 直接入口|
+|`SsStorageResult ss_service_storage_memory_step(void *context, SsStoragePhase phase, const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES]);`|仅 C 直接入口|
+|`SsStorageResult ss_service_storage_serve_try(SsStorageServer *server, SsStorageTransfer transfer, void *context);`|仅 C 直接入口|
+|`SsStorageResult ss_service_storage_memory(void *context, const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES]);`|仅 C 直接入口|
+
+## [ss_store.h](../sdk/c/include/ss_store.h)
+
+|C 声明|Rust 包装器|
+|---|---|
+|`uint8_t *ss_service_store_buffer(void);`|仅 C 直接入口|
+|`SsStorageResult ss_service_store_advance_try(SsStorageStep step, void *context);`|[`ss::storage::advance_try`](../sdk/rust/src/storage.rs)<br>[`ss::storage::advance_media_try`](../sdk/rust/src/storage.rs)|
+|`SsStorageResult ss_service_store_stats(uint32_t file, SsStoreStats *stats);`|[`ss::storage::stats`](../sdk/rust/src/storage.rs)|
 
 ## [ss_test.h](../sdk/c/include/ss_test.h)
 
@@ -175,5 +193,6 @@ SDK 头文件有 114 个 C 入口，Rust 提供 111 个公开函数或方法，�
 - [`ss::app::Sample::timestamp`](../sdk/rust/src/lib.rs) 将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。
 - [`ss::app::RecordInfo::timestamp`](../sdk/rust/src/lib.rs) 把定长消息元数据的高低两个 32 位时间字段拼成 64 位 tick，不读取队列。
 - [`ss::driver::DriverPacket::bytes`](../sdk/rust/src/lib.rs) 借用本次接收包的有效字节，不读取设备，返回切片长度最多 64 B。
+- [`ss::storage::Client::active`](../sdk/rust/src/storage.rs) 查询本地客户端是否仍有请求在途。不读取介质或消息队列。
 
 执行 `python tools/vscode/sdk_docs.py --check` 检查索引是否与源码同步。

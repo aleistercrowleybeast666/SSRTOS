@@ -3,21 +3,24 @@ import re
 from pathlib import Path
 
 SDK = Path(__file__).resolve().parents[2]
-HEADER = re.compile(r"(?m)^((?:_Noreturn\s+)?[A-Za-z_]\w*\s*\*?)\s+(ss_\w+)\s*\(([^;{}]*)\);")
+HEADER = re.compile(r"(?m)^((?:_Noreturn\s+)?[A-Za-z_]\w*(?:[ \t]*\*)?)(?:(?<=\*)[ \t]*|[ \t]+)(ss_\w+)\s*\(([^;{}]*)\);")
 RUST = re.compile(r"(?m)^( *)(?:(?:pub )?(?:mod|impl) (\w+) \{|pub fn (\w+)([^{}]*)\{|(}))")
-# Optional application-local C helpers have no Rust link dependency. Keep
-# this list exact: adding another entry or losing an ABI wrapper must fail.
+# Entry points without a one-to-one Rust wrapper. advance_media_try passes
+# the C media adapter as a callback, rather than calling a raw block driver.
 C_APP_LIBRARIES = {
     **{"ss_service_storage_" + name: "sdk/c/include/ss_storage.h"
-       for name in ("open", "submit_try", "collect_try", "serve_try", "memory")},
-    **{"ss_service_diagnostics_" + name: "sdk/c/include/ss_diagnostics.h"
-       for name in ("submit_try", "take_try")},
+       for name in ("advance_try", "memory_step", "serve_try", "memory")},
+    "ss_service_diagnostics_take_try": "sdk/c/include/ss_diagnostics.h",
+    "ss_service_store_buffer": "sdk/c/include/ss_store.h",
+    "ss_service_media_step": "sdk/c/include/ss_media.h",
+    "ss_driver_media_try": "sdk/c/include/ss_media.h",
 }
 INDIRECT = {
     "ss::comm::Block::acquire": "ss_comm_pool_acquire_try",
     "ss::comm::Block::receive": "ss_comm_pool_receive_try",
 }
 LOCAL = {
+    "ss::storage::Client::active": "查询本地客户端是否仍有请求在途。不读取介质或消息队列。",
     "ss::dynamic::Allocation::bytes_mut": "独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。",
     "ss::app::Sample::timestamp": "将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。",
     "ss::app::RecordInfo::timestamp": "把定长消息元数据的高低两个 32 位时间字段拼成 64 位 tick，不读取队列。",
@@ -87,7 +90,7 @@ def c_api():
                 raise ValueError(f"duplicate C declaration for {name}")
             if not hints.get(name):
                 raise ValueError(f"missing docs/API.md entry for {name}")
-            signature = " ".join((result.strip() + " " + name + "(" + args + ");").split())
+            signature = " ".join((result.strip() + ("" if result.endswith("*") else " ") + name + "(" + args + ");").split())
             entries[name] = dict(file=filename.relative_to(SDK).as_posix(),
                                  signature=signature, summary=hints[name])
             names.remove(name)
@@ -162,7 +165,7 @@ def index():
     if {k: entries[k]["file"] for k in missing} != C_APP_LIBRARIES:
         raise ValueError(f"unexpected Rust coverage or C-only library: {sorted(missing)}")
     for name in C_APP_LIBRARIES:
-        entries[name]["summary"] = "可选 C 应用库 · " + entries[name]["summary"]
+        entries[name]["summary"] = "仅 C 直接入口 · " + entries[name]["summary"]
     entries.update(wrappers)
     prefix = "ss::driver::Device::"
     entries[prefix + "check"]["devices"] = sorted({name for devices in DEVICE_METHODS.values() for name in devices})
@@ -187,7 +190,7 @@ def render(api):
     lines = ["# C 与 Rust 接口索引", "",
              f"SDK 头文件有 {len(c)} 个 C 入口，Rust 提供 {len(rust)} 个公开函数或方法，"
              f"对应其中 {covered} 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。",
-             f"其中 {len(C_APP_LIBRARIES)} 个可选存储和诊断库入口仅提供 C 封装。Rust 参与方使用定长记录端口。",
+             f"其中 {len(C_APP_LIBRARIES)} 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。",
              "", "索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。"
              "参数、配额、权限、超时和错误语义见[接口说明](API.md)。"
              "名称对应关系不能证明 ABI 或函数行为等价。", ""]
@@ -197,7 +200,7 @@ def render(api):
         for key in c:
             if api[key]["file"] == header:
                 aliases = "<br>".join(f"[`{name}`](../{api[name]['file']})" for name in reverse.get(key, []))
-                lines.append(f"|`{api[key]['signature']}`|{aliases or '仅 C 应用库'}|")
+                lines.append(f"|`{api[key]['signature']}`|{aliases or '仅 C 直接入口'}|")
         lines.append("")
     if None in reverse:
         lines += ["## Rust 辅助方法", ""]

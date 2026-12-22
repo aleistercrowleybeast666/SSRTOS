@@ -152,7 +152,7 @@ GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和�
 
 `TIM1`、`TIM2` 的 `settings.internal_pwm = 1` 仅限不分配引脚的已启用实例。`period_us` 取值 2 到 65535。配置和启停权限见[定时器说明](TIMER_CONTROL.md)。
 
-`apps.permissions` 需要明确指定硬件中已启用的设备及其权限，范围和方向见[设备授权表](DEVICE_PERMISSIONS.md)。SPI、I²C、ADC 在 Protected 中自动分步处理。Standard 可显式选择 `stepped = 1`。串口中断接收通过 `rx_irq = 1` 单独选择。分步控制器和中断接收需要实际外设，代理运行报 `SS512`。已启用的 SDIO、SDMMC1、QUADSPI 当前限 Standard。见[分平台支持范围](DRIVER_DEVELOPMENT.md)。
+`apps.permissions` 需要明确指定硬件中已启用的设备及其权限，范围和方向见[设备授权表](DEVICE_PERMISSIONS.md)。SPI、I²C、ADC 在 Protected 中自动分步处理。Standard 可显式选择 `stepped = 1`。串口中断接收通过 `rx_irq = 1` 单独选择。分步控制器和中断接收需要实际外设，代理运行报 `SS512`。Protected 中 SDIO、SDMMC1、QUADSPI 须使用[具名的分步存储所有者](STORAGE.md)。原始命令和识别接口保留在 Standard。见[分平台支持范围](DRIVER_DEVELOPMENT.md)。
 
 `[[apps.drivers]]` 保存已展开的驱动包。`ss driver list 工程` 查看，`ss driver add 工程 路径/driver.toml --app 应用名` 预览。只有附加 `--apply` 才会另存原配置并写入结果。`SS336` 检查元数据和编译单元，`SS337` 检查同一应用的精确依赖顺序，`SS338` 检查目标、节拍和接口，`SS339` 检查实际授权。详见[示例及字段](DRIVER_PACKAGES.md)。
 

@@ -2,6 +2,8 @@
 
 目前有寄存器模型与 Thumb 交叉构建证据，尚未接入真实卡座。外围需稳定的 3.3 V 电源、合适的上拉以及匹配的引脚走线。默认配置不触发卡访问。
 
+本页介绍 Standard 的兼容只读路径。Protected 和具名实例请使用[原生分步存储服务](STORAGE.md)，按控制器设置唯一所有者、文件范围与读写授权。真实 TF 卡结果仍为 UNKNOWN。
+
 ## 工程接入
 
 运行 `ss new CardDemo sd_read` 创建 [F407VE 只读示例](../examples/sd_read)，再执行 `ss build CardDemo` 和 `ss verify CardDemo`。示例只检查扇区 0 最后的两个字节。H743ZI 使用 `SDMMC1` 及同名前缀的信号。两个目标均拒绝 `ss test`，错误码为 SS512，避免把通用 CPU 模拟器当作卡座。

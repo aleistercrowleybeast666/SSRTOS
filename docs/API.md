@@ -146,6 +146,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |fdcan_send_try|11 位 ID、当前栈数据指针与合法 FD 长度。提交到发送队列，满时 WOULD_BLOCK|write，立即，复制至多 64 B|
 |fdcan_receive_try|11 位 ID、栈上 SsCanFdPayload 输出，必须匹配 rx_id。无匹配帧 WOULD_BLOCK|read，立即，复制至多 64 B|
 |sdio_command|命令号，参数，短响应指针|仅识别模式，读写，轮询|
+|media_try|仅具名介质所有者，READ、PROGRAM 或 ERASE，轮询加 POLL，撤销加 CANCEL。SD 按 512 字节扇区号，NOR 按 32 字节对齐的字节地址，擦除按 4 KiB 对齐|独占授权和范围，分步 PIO。编程起始及读轮询仅接受有效栈块，其他步骤传 NULL。WOULD_BLOCK 后必须推进或撤销，隔离后拒绝再用|
 |sd_read_try|设备、扇区号、当前线程栈内 512 字节输出。WOULD_BLOCK 时用原扇区继续，只有成功才写回整个块|read_blocks=1，独占只读，2 秒节拍超时|
 |uart_transmit_async|当前栈的字节数组、长度 1..64、有限超时 tick|DMA + 写，复制后返回，完成或超时可触发调度|
 |uart_completion_try|先复核设备写和 DMA 授权，未授权 DENIED。取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|
@@ -190,19 +191,26 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 
 ### 异步文件与诊断库
 
-[文件请求](../sdk/c/include/ss_storage.h)和[诊断流](../sdk/c/include/ss_diagnostics.h)是参与应用内的可选 C 库。它们在调用线程中使用已授权的定长端口，复用原有 IPC。仅为在配置中参与相应服务且有 C 源文件的应用链接。Rust 可通过记录端口发送相同版本的字节记录，尚无这七个高层函数的 Rust 包装器。配置、记录布局和所有者约束见[服务指南](SERVICE_GUIDE.md)。
+[文件请求](../sdk/c/include/ss_storage.h)和[诊断流](../sdk/c/include/ss_diagnostics.h)是参与应用内的可选 C 库。它们在调用线程中使用已授权的定长端口，复用原有 IPC。按应用和服务配置链接。[Rust 存储客户端](../sdk/rust/src/storage.rs)提供提交、撤销、收取、工作线程推进、统计、原生介质适配及诊断提交。兼容单实例和具名实例使用不同的生成配置，见[存储指南](STORAGE.md)及[服务指南](SERVICE_GUIDE.md)。
 
 |ss_service_ 后缀|参数、行为与权限|工作量和主要结果|
 |---|---|---|
 |storage_open|每客户端一个 SsStorageClient，按生成的 SsStorageLink 在启动或重置时初始化。等待下个 tick 后再提交|O(1)，端口冲突、超时范围或权限字段错误返回 INVALID|
 |storage_submit_try|按文件号和偏移提交一次，长度 1–32 字节，每客户端只允许一笔在途。写入按链路授权|最多一次队列发送。WAIT、BUSY、FULL、DENIED 或 INVALID。票据耗尽返回 STATE|
 |storage_collect_try|尝试取一份应答。核对票号、时间、文件、偏移、长度与版本，只有 OK 写回结果。超时不撤销已经发生的写入|最多一次读取。WAIT 或 STALE 保留本次等待，TIMEOUT 结束请求，介质与权限错误原样报告或归为 IO|
+|storage_cancel_try|提交当前票据的撤销请求。只有收到 CANCELLED 才确认服务端已撤销|一次非阻塞发送。已完成的写入无法撤回，队列满需稍后重试|
+|storage_advance_try|检查当前请求、撤销和超时，推进 SsStorageWorker。阶段为 BEGIN、POLL、ABORT。仅由工作线程调用|每次最多一个介质步骤。无法确认静止时隔离。WAIT 后应让出 CPU|
+|storage_memory_step|把 RAM 或只读卷作为分步回调，不能保存传入的指针|无异步硬件引用。最多拷贝 32 字节|
+|store_buffer|具名实例所有者的私有工作缓冲，按配置静态分配|只允许专用线程使用，返回指针而非状态。不能跨应用共享|
+|store_advance_try|在具名实例中处理一个步骤。固定单个后端，保持其状态，禁止重入|客户端轮转、记录按优先级选择。满时不重复介质动作，撤销失败后隔离|
+|store_stats|所有者按路由文件号读取写入、过期、无效、丢失、部分写、错误和序号统计|线性搜索静态路由表。统计只代表本代应用的观察|
+|media_step|具名所有者的原生文件区间适配。映射表最多 32 项。文件范围不能重叠，操作不跨块|单次一个设备步骤，分步读回校验，不自动擦除 NOR。时间和写入原子性另验|
 |storage_serve_try|存储所有者单线程维护每条链路。核对请求和写权限，最多调用一次 transfer。回调在该线程内完成，需要自行限制耗时|待发回复优先。FULL 只重试应答，避免重复 I/O。返回 OK 表示应答已提交，介质结果在回复内|
 |storage_memory|在 SsStorageVolume 中按编号定位 RAM 或只读 ROM，文件范围内最多 32 字节。读到 output，写从 op 取数据|线性于块长。不存在 NOT_FOUND，跨界 INVALID，写 ROM 返回 DENIED|
 |diagnostics_submit_try|指定日志、二进制或故障通道及每线程独立的饱和计数器。复制 0–48 字节并尝试入队，持久化交给接收端|最多一次发送。FULL 累加 dropped_full，非法或不可用分别返回 INVALID、UNAVAILABLE|
 |diagnostics_take_try|尝试领取一个 SsDiagnosticRecord 和 SsRecordInfo，核对版本、通道及长度。只有 OK 更新输出|最多一次读取。EMPTY、EXPIRED、INVALID 或 UNAVAILABLE|
 
-所有存储函数使用 `SsStorageResult`，诊断函数使用 `SsDiagnosticResult`。表中简写分别加 `SS_STORAGE_` 或 `SS_DIAGNOSTIC_`。记录的排队时间计入超时，后端执行所需时间和对介质的真实影响由所有者约束。合成故障记录不能代替内核异常现场。
+除返回指针的 `store_buffer` 与返回 `SsResult` 的驱动入口外，存储服务函数使用 `SsStorageResult`，诊断函数使用 `SsDiagnosticResult`。表中简写分别加 `SS_STORAGE_` 或 `SS_DIAGNOSTIC_`。记录的排队时间计入超时，后端执行所需时间和对介质的真实影响由所有者约束。合成故障记录不能代替内核异常现场。
 
 ## CAN FD
 
@@ -218,7 +226,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 
 ## Rust 使用边界
 
-Rust SDK 对固定 C ABI 的每个入口提供方法或函数。[索引](API_INDEX.md)从签名和调用关系生成。所用接口、架构和配置仍须匹配，缺少对应功能的镜像可能没有链接符号。工程生成的命令分发助手仍以工程配置为准。
+Rust SDK 包装公共操作，部分仅供 C 适配器或应用库使用的入口没有直接 Rust 方法。[索引](API_INDEX.md)从签名和调用关系生成。所用接口、架构和配置仍须匹配，缺少对应功能的镜像可能没有链接符号。工程生成的命令分发助手仍以工程配置为准。
 
 - [动态资源](../examples/rust_dynamic)使用 `ss::dynamic`。`Allocation::bytes_mut` 只暴露请求的长度，在借用期间不能归还。`release` 成功后再访问会返回 `STALE`。`Drop` 尝试释放，调用 `ss::exit` 前应先离开相关作用域。动态线程和 IPC 票据可复制，`destroy` 使其他副本失效。票据不是资源本身，丢弃票据不会销毁资源。`Object::apply_try` 不等待。
 - [混合控制台](../examples/rust_console)使用 `ss::app` 查询状态并提交生命周期请求。被接受的操作由调度器应用，应核对状态和代数。`service::shell_execute` 以 `CStr` 为输入，返回值借用输出缓冲区。`command_collect_try` 成功只表示已取回响应，处理结果还需检查 `status`。文件读取要求完整范围有效。
