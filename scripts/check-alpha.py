@@ -8,7 +8,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORDED = (
-    "lineage", "alpha_delta", "retest --negative", "objects",
+    "lineage", "alpha_delta", "retest --negative", "objects", "delta31",
     "templates", "host", "desktop", "studio_storage", "installed", "development", "store_board",
     "nor_revoke --negative", "sector7", "pll --negative", "adc", "adc_idle", "edge_check --negative",
     "mixed --negative", "night --replay tests/alpha/results/mixed-pll.json",
