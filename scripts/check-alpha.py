@@ -12,7 +12,7 @@ RECORDED = (
     "templates", "host", "desktop", "studio_storage", "installed", "development", "store_board",
     "nor_revoke --negative", "sector7", "pll --negative", "adc", "adc_idle", "edge_check --negative",
     "mixed --negative", "night --replay tests/alpha/results/mixed-pll.json",
-    "timing", "origins", "applicability --check", "boundary --check",
+    "timing", "supply --negative", "origins", "applicability --check", "boundary --check",
     "links", "link_run tf_read --negative", "tf_owner", "files --records-only", "mixstore",
     "performance", "four_results", "field30 --negative", "media32", "four_soak --negative", "withdraw", "mailboxes",
 )
