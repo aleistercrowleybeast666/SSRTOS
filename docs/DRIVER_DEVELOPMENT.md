@@ -7,9 +7,9 @@
 |芯片配置|平台表中的实例|运行模式和限制|
 |---|---|---|
 |[F103C8](../platform/database/stm32f103c8.toml)|USART1/2、SPI1、I2C1/2、TIM2、ADC1、FLASH|Standard，当前端口无应用 MPU 和 UART TX DMA。见 [F103 范围](F103.md)|
-|[F407VE、VG、ZE](../platform/database/stm32f407vg.toml)|USART1/2、SPI1、I2C1/2、CAN1、TIM2、ADC1、DAC、FLASH、SDIO|Standard 和 Protected。SDIO 限 Standard|
+|[F407VE、VG、ZE](../platform/database/stm32f407vg.toml)|USART1/2、SPI1、I2C1/2、CAN1、TIM2、ADC1、DAC、FLASH、SDIO|两种模式。SDIO 的原始命令与直接读限 Standard，Protected 通过[具名存储](STORAGE.md)访问|
 |[G474RC、RE](../platform/database/stm32g474re.toml)|USART2、TIM1、ADC1、FDCAN1、FLASH|Standard 和 Protected。数据库未提供 SPI、I²C 或 USART1 的接线|
-|[H743ZI](../platform/database/stm32h743zi.toml)|USART1/2、TIM1、ADC3、FDCAN1、FLASH、SDMMC1、QUADSPI|Standard 和 Protected。ADC3 仅内部参考，SDMMC1 和 QUADSPI 限 Standard|
+|[H743ZI](../platform/database/stm32h743zi.toml)|USART1/2、TIM1、ADC3、FDCAN1、FLASH、SDMMC1、QUADSPI|两种模式。ADC3 仅内部参考。Protected 的 SDMMC1 和 QUADSPI 由[存储所有者](STORAGE.md)独占|
 
 各型号的原始 FLASH 读取限平坦 Standard。树中的 USB、外部存储器等平台辅助代码不会自动提供可在 `hardware.toml` 注册的实例。缺少配置器、权限检查、运行时和复核支持的接口不作为可调用的官方驱动。
 
@@ -28,11 +28,11 @@
 |USART1、USART2|8N1 收发，均支持中断连续接收|PA9/10 或 PA2/3。仅 USART2 具备 TX DMA，DMA1 Stream6 Channel4，单次最多 64 字节|
 |SPI1|模式 0..3，Standard 同步 8/16 位或单次片选 1..64 字节分步事务|PA4 低有效片选，1 MHz|
 |I2C1、I2C2|100 kHz，7 位地址，分步事务每方向 0 到 64 字节，收发长度不可同时为零。Standard 同步单字节独占单主机总线可选 `bus_clear = 1`|分别为 PB6/7 和 PB10/11，需外部上拉|
-|CAN1|标准数据帧，4 字节，500 kbit/s|默认静默回环，非 FD。接收只取 FIFO0 头部匹配的 ID|
+|CAN1|标准数据帧，4 字节，500 kbit/s，APB1 只接受 16 或 24 MHz|默认静默回环，非 FD。接收只取 FIFO0 头部匹配的 ID|
 |TIM2|1 MHz 计数，CH1 PWM|period_us 为重装周期。外部输出需声明 PA0，[内部比较模式](TIMER_CONTROL.md) 禁止配置输出引脚|
 |ADC1 / DAC|单次 12 位 ADC、DAC 通道 1|模拟引脚按数据库约束|
 |FLASH|对齐的 32 位地址范围读取|仅 Standard 非 MPU，无擦写接口|
-|SDIO|400 kHz 有限识别命令，或 200 kHz [只读单块](SD_READ.md)|复位时 PLL 未占用。需外接卡座和上拉，实卡未测|
+|SDIO|Standard 可用 400 kHz 识别命令，或 200 kHz [只读单块](SD_READ.md)。具名存储走独立分频|复位时 PLL 未占用。单数据线，已在 F407VE [实卡测试](../tests/alpha/FIELD30.md)|
 
 外设访问由生成的 C 常量 `SS_DEVICE_…` 和 Rust 句柄 `HANDLE_…` 标识。`first` 与 `last` 定义闭区间。串口和计时器计数读取使用 0，SPI 为片选号，GPIO 为端口内引脚号，I²C 为未左移的七位地址，CAN 为标准 ID，ADC、PWM 和 DAC 为通道号。Flash 授权必须覆盖整个读取长度。设备管理、配置和复位权限需要独占，和读写权分别检查。获授权的无引脚内部比较定时器可用 `ss_driver_timer_reset(id)` 复位其计数和比较状态，不提供任意外设复位或寄存器写入。
 
@@ -47,6 +47,8 @@
 [Standard 三板记录](../tests/acceptance/checkpoints/D7.json)及 [Protected 三板记录](../tests/acceptance/checkpoints/D8.json)来自 `80653ae` 的内部时钟、无外部引脚试验。测试到的 DMA、ADC、内部定时器或事务清理行为只适用于各自列明的配置。
 
 ## 外部器件
+
+[外部实板记录](../tests/alpha/FIELD30.md)包括两块 F407 的 CAN1 和另一对板间 UART。CAN 发送成功表示进入发送邮箱。接口不报告远端已收到，不能据此释放端到端确认状态。需要可靠交付时应在应用协议中校验序号和应答，并处理超时、拥塞和重复。UART 的 USART3 仅用作独立测试对端，未增加通用驱动。
 
 [MAX6675 示例](../examples/driver) 采用 Standard 的同步 SPI1 接口。参考 [MAX6675 数据手册](https://www.analog.com/media/en/technical-documentation/data-sheets/max6675.pdf)，片选保持低电平读 16 个时钟，检查断偶与保留位，返回以 0.25 °C 为单位的整数，间隔 250 ms。示例配置 PA4/5/6/7 为 CS/SCK/MISO/MOSI，传感器无需 MOSI。分步组合事务可参考 [TMP102 示例](../community/tmp102/README.md)，仅用 I²C1 地址 `0x48`。两个示例均有主机协议测试，未据此验证传感器或线路。
 

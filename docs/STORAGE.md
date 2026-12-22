@@ -10,7 +10,7 @@
 
 * 每个客户有独立的一对 64 字节 v1 队列，满时拒绝。C 包含 `ss_services.h`，用 `SS_STORAGE_SAMPLES_CLIENT_INIT` 初始化 `SsStorageLink`，依次调用 `ss_service_storage_open`、`ss_service_storage_submit_try` 和 `ss_service_storage_collect_try`。Rust 在 `include!(env!("SS_APP_CONFIG"))` 后使用 `ss::storage::Client::open(STORAGE_SAMPLES_CLIENT)`、`submit_try`、`collect_try`。每次最多 32 B，一个队列对同一时刻只有一个请求。不得在关键线程等待回复。
 * `WAIT` 或 `STALE` 时让出本次作业。`FULL` 表示提交没入队。`cancel_try` 只表示取消消息入队，等待 `CANCELLED` 才能确认。已完成的请求仍可能返回成功。超时仅表示调用方不再等待，可能已经写入。重复写入需要应用自己的幂等协议。票号耗尽拒绝复用，重新打开前须确认队列清空。重启后至少隔一 tick 才能提交。
-* C 所有者使用 `ss_service_store_buffer` 和 `ss_service_store_advance_try`，Rust 用 `ss::storage::Backend` 和 `advance_try`。每次调用最多执行一次驱动步骤。所有者固定后端和上下文，回调只在本线程同步执行，禁止保存输入、输出或栈指针。`BEGIN` 发起，`POLL` 推进，未完成返回 `WAIT`。`ABORT` 只有在确认不会再访问设备缓冲时才能返回 `OK`。撤销不明必须隔离。服务端回复满只保留结果，不能再次操作介质。
+* C 所有者使用 `ss_service_store_buffer` 和 `ss_service_store_advance_try`，Rust 用 `ss::storage::Backend` 和 `advance_try`。一次服务推进最多调用一次后端回调。内置 SD 后端的单次轮询回调可执行最多 8 次独立系统调用，介质状态改变就返回。每个系统调用之间可调度。所有者固定后端和上下文，回调只在本线程同步执行，禁止保存输入、输出或栈指针。`BEGIN` 发起，`POLL` 推进，未完成返回 `WAIT`。`ABORT` 只有在确认不会再访问设备缓冲时才能返回 `OK`。撤销不明必须隔离。服务端回复满只保留结果，不能再次操作介质。
 * `OFFLINE`、`NO_SPACE`、`IO` 只可用于已静止的事务。无法判断时返回 `QUARANTINED`。应用内锁存只能保护本次应用生命周期，有物理在途事务的驱动还必须在特权端跨应用重启保持隔离。内存后端无物理在途事务。不得把一个 RAM 回调直接替换成阻塞式 HAL 循环。
 * `Raw` 不链接文件系统。可选 `FatFs` / `LittleFs` 要求把 [适配器](../community/storage) 和经过审核的上游源码显式加入所有者。编译器检查选定的适配文件，具体介质函数、文件号、持久化语义和工作内存由集成方绑定。不能由文件名推断挂载成功、可预测延迟或抗掉电性。未配置实例时不编入新服务。
 
@@ -26,12 +26,18 @@
 
 |介质|硬件设置与范围|当前证据|
 |---|---|---|
-|F407 SDIO、H743 SDMMC1|`init=1, read_blocks=1`，单线 SDHC/SDXC，授权单位为包含两端的 512 B LBA|主机模型与真实目标制品，待卡。读和写均 Experimental|
+|F407 SDIO、H743 SDMMC1|`init=1, read_blocks=1`，单线 SDHC/SDXC，授权单位为包含两端的 512 B LBA|[实卡读、写后恢复与双介质](../tests/alpha/FIELD30.md)。按实测版本和 LBA 限定，读写均 Experimental|
 |H743 QUADSPI|`init=1, nor_blocks=1`，W25Q64JV，授权单位为 4 KiB 扇区 0..2047|仅第 7 扇区。已测读撤销后恢复、单段写入、全部擦除校验及未确认擦除时的重启隔离。[成功与失败条件](../tests/alpha/README.md#b13h-写入擦除确认和重启隔离)分别保留。原生介质仍为 Experimental|
 |SPI1、I²C1/2|既有受权分步总线，按设备接入适配器|具体存储芯片协议、短路恢复或页保证必须按适配器复核|
 |FatFs、littlefs|所有者应用链接选定适配器与合法上游源，提供块接口|双实例 Protected RAM 工程均通过 QEMU。原生卡文件系统尚未实物验证|
 
 在默认只读基础上，启用写入必须同时配置 `write_blocks=1`、一个可写客户或记录路由和独占的 `read + write` 范围。拒绝 DMA、越界、仅写、管理权限、直接 SD 命令和旧 QSPI 识别入口。SVC 155 的受限接口见 [ss_media.h](../sdk/c/include/ss_media.h)。开始、轮询和取消分别指定操作及地址，原因不明的重试不能当作新的开始。仅编程开始或读取轮询需要当前线程栈上的数据块。每个设备一次一个事务，SD 单次最多 8 个 FIFO 字，NOR 一次最多 32 字节。驱动在 2 秒等值的 OS tick 后尝试中止，客户可使用更短请求期限。中止失败、写使能后状态不明或卡编程状态不明时，内核把设备保持在 Isolated，常规授权和重启均不能解锁。此时 PIO 不持有用户内存，独立应用可以继续。本约定不适用于 DMA。
+
+### 访问范围和时间预算
+
+* 客户只持文件或记录路由的权限，不直接持控制器。授权范围先换算成物理块，写入还要覆盖预读与校验。只有存储所有者的线程执行 PIO。具名卡服务与 Standard 直接读接口的寄存器配置见[读卡说明](SD_READ.md)。
+* 轮询有上限仍需足够的工作窗口。每次 SD 系统调用最多移动 8 个 FIFO 字。一次 SD 后端轮询回调在没有发生上层介质状态改变时最多发出 8 个此类调用。回复满时只重试投递。客户取消不会回滚已经发送的写命令。
+* H743 [双实例试验](../tests/alpha/FIELD30.md)的 1 ms tick、500 tick 帧分配为控制 20、卡 400、NOR 80，线程预算分别为 12、370、64。该配置实测 36 轮、控制调用最大间隔 500 tick。更换频率、卡、文件系统、服务窗口或优先级后需按[条件分析](acceptance/ALPHA_SUPPLY.md)重算并复测，不能把该间隔当作调度保证。
 
 ### 设置写入时限
 

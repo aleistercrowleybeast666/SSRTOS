@@ -59,6 +59,8 @@ PLL 输出为输入除以 M、乘 N、再除以 div，F4/H7 选 P，G4 选 R。F
 | G474RC | 4/40/2 | 80 / 80 / 20 / 40 | 40 | 1 / 3 | Range 1 正常模式，限制至 120 MHz。参阅 [RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [G474RC 数据表](https://www.st.com/resource/en/datasheet/stm32g474rc.pdf)。 |
 | H743ZI | 16/64/2 | 128 / 64 / 32 / 32 | 64 | 3 / 1 | 保留板卡供电模式，检查 VOSRDY。限制 SYSCLK ≤160 MHz，AHB ≤90 MHz，APB ≤45 MHz。参阅 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h743-and-stm32h753-arm-cortex-m7-32bit-mcu.pdf#page=160)。 |
 
+F407 CAN1 的 500 kbit/s 只支持 APB1 为 16 或 24 MHz。驱动按该总线频率设置分频，不能拿 TIM5 输入时钟代替 APB1。配置检查和驱动分别拒绝未实现的分频组合。[外部收发](../tests/alpha/FIELD30.md)和[持续运行](../tests/alpha/MONITOR.md)按各自固件、频率与负载记录。
+
 这些限制针对当前适配器。配置不一致、等待周期不足或设备尚无相应频率适配时，构建报告 SS203、SS220 或 SS221。自定义计划不能用 QEMU 代替物理时钟，返回 SS512。启动按表有界轮询，等待失败停在 `0x900 + 步序`，最终读回不符为 `0x940`。Protected 每次系统节拍复核静态计划，检测到变化进入故障路径。外部时钟停振可能同时停止 CPU，软件检查不能替代外部独立监测。未启用自定义表时仍采用原 HSI 启动路径。
 
 ## 重放与复验

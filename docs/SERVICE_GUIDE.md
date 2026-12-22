@@ -238,7 +238,7 @@ python tests/host/service_io.py --integration
 python tests/acceptance/demos_live.py
 ```
 
-主机用固定容量替身测回绕、拥塞、重启旧票、非法长度与权限，再以 QEMU 核对 Standard、Protected 的真实端口及禁用裁剪。第二项重放三板 SWD 观察。实体 TF 卡、永久写入和长期耐久须另行举证。
+主机用固定容量替身测回绕、拥塞、重启旧票、非法长度与权限，再以 QEMU 核对 Standard、Protected 的真实端口及禁用裁剪。第二项重放三板 SWD 观察。[真实 TF 卡和板载 NOR](../tests/alpha/FIELD30.md)另有实测。写入仅覆盖指定扇区。掉电一致性、长期耐久和带文件系统的实卡服务仍须另行验证。
 
 ### FatFs 和 littlefs 文件系统
 
