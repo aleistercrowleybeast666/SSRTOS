@@ -11,7 +11,7 @@ import scope
 BASE = "e711c767f10d07c6829f69abcbbd04e1bdc6c67f"
 ORIGINAL = "f91e1136c62106c434a3786f57e1e38f9f4cf584ca42c244c25b9a37f6283f2b"
 STUDY = c.RECORDS / "impact.json"
-PIN = "973677e5749663fb581c1c42a09abfe941ffe6f79365534c170561739ccf026d"
+PIN = "9663469c32bd003615fc77db9152acd36ea00e1f76e85675b6705e1498ad92ae"
 PREFIX = "tests/alpha/"
 POLICY = (PREFIX + "impact.py", PREFIX + "results/impact.json")
 
@@ -34,6 +34,7 @@ DEPS = {
     "host": family("host-update host-current", "host.py", "tests/acceptance/host_evidence.py"),
     "ports": family("ports", "", "scripts/port_static scripts/check-port-sources.py"),
     "examples": family("templates applications", "templates.py", "examples tests/host/all_examples.py"),
+    "editor": family("studio-storage", "studio_storage.py", "tests/host/studio_storage.cjs"),
     "desktop": family("desktop vscode-api", "desktop.py", "tools/studio tools/vscode scripts/check-release.py"),
     "install": family("installed development", "installed.py development.py", "scripts/prepare-examples.py"),
     "relocate": family("relocation", "relocation.py", "tests/host/build_routes.py"),
@@ -43,6 +44,8 @@ DEPS = {
     "records": family("mixstore", "mixstore.py mixstore dual.py", "tests/simulation/include examples/dual_storage"),
     "media": family("media-builds storage-boards", "media.py media_adapter.c media_check.py store_board.py",
                     "scripts/dual_media.py examples/sd_read examples/storage_demo docs/STORAGE.md"),
+    "sector": family("sector7", "sector7.py sector7 media_adapter.c storage.c capture.py",
+                     "tests/hardware/nor_fixture.py tests/hardware/demos.py examples/storage_demo"),
     "nor": family("nor-revoke after-nor", "nor_card.c nor_revoke.py capture.py"),
     "links": family("links link-host", "links links.py link_run.py link_check.py LINKS.md"),
     "card": family("tf-owner", "tf_owner.py links/owner.c links/owner_host.c"),
@@ -69,7 +72,7 @@ DEPS = {
 GROUPS = [
     ("cross-root", "relocate", "当前规范化命令与制品按两种路径复建。"),
     ("multiboard ram-files", "boards ram", "已对各自的新制品复验，另见独立双实例实验。"),
-    ("oled nor-read nor-scratch nor-littlefs", "boards", "复用原实板记录，仅限兼容制品。本轮无外置写入。"),
+    ("oled nor-read nor-scratch nor-littlefs", "boards", "复用历史实板记录，仅限兼容制品。新增 Protected 擦写单列 alpha-sector。"),
     ("measure cache-pair", "boards timing pll", "原 HSI 与本次 PLL 分开计量。"),
     ("time-claim partial-time", "timing interval", "工程估计与实测补充，不扩大承诺。"),
     ("adc-open adc-pair adc-live", "boards adc", "原异常保留，另核对独立常量区与固件内见证。"),
@@ -126,6 +129,8 @@ SUPPLEMENTS = [
      "架构与移植静态检查，不能当作新增实板结果。"),
     ("alpha-desktop", "A38 A39 A57", "desktop", "desktop examples",
      "预检包下的中文目录、15 个原生操作和 23 条 VS Code 命令，含编辑、配置和烧录预演。"),
+    ("alpha-deadline", "A38", "studio-storage", "desktop editor",
+     "存储时限与同相位轮询提示，中英文表单和保存。33 项前端检查与 15 项原生操作。"),
     ("alpha-cli", "A37 A38 A57 D01 D12", "installed", "desktop install boards",
      "安装包内 CLI 新建、配置、编辑、构建、独立验证和真实烧录，三板 HSI 读回通过。"),
     ("alpha-reference", "A52 D01 D12", "development", "install examples boards",
@@ -139,7 +144,9 @@ SUPPLEMENTS = [
     ("alpha-files", "A53 B48", "storage-files", "ram",
      "FatFs 与 littlefs 各在 RAM 上独立挂载、写入、重挂与读取，QEMU 和分区检查。"),
     ("alpha-device", "B13h", "media-builds", "ram media",
-     "实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物写路径和隔离尚缺。"),
+     "实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物结果另列。"),
+    ("alpha-sector", "B13h", "sector7", "sector media nor ram",
+     "H743 仅第 7 扇区。保留 180 tick 写入无成功应答、6 tick 擦除校验未完成两次失败。独立配置写入与完整清理通过，异常后隔离有效。实卡等仍缺。"),
     ("alpha-revoke", "B13h", "nor-revoke", "nor media",
      "H743 第 7 扇区只读。32 字节 FIFO 待交付时应用异常，旧请求失效，第 2 代新读通过。不外推写入或卡。"),
     ("alpha-card", "A30 B13h", "tf-owner", "media links card",
@@ -303,7 +310,7 @@ def controls(data, expected, table):
         else:
             raise ValueError("incomplete historical or Alpha record")
     for target, key in (("alpha-stores", "B48"), ("alpha-revoke", "B13h"), ("alpha-pll", "C08"),
-                        ("alpha-cli", "A37"), ("alpha-audit", "D08")):
+                        ("alpha-cli", "A37"), ("alpha-deadline", "A38"), ("alpha-audit", "D08")):
         trial = deepcopy(data)
         row, = (v for v in trial["checks"] if v["id"] == target)
         row["sha256"] = "0"*64

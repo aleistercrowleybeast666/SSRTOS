@@ -26,7 +26,7 @@ ss verify $p --simulation
 
 ## 一、已经完成的参考范围
 
-[当前矩阵](acceptance/MATRIX.md)的 A–E 共 128 项，110 PASS、0 FAIL、9 UNKNOWN、9 N/A。另有 4 项研究问题。Standard 共同参考集 23 项，Protected 共同参考集 52 项，均通过。共同集不含全部外设或任意任务期限。判据按声明选取，缺少必需证据时返回非零。下例最后一条应返回 UNKNOWN。
+[当前矩阵](acceptance/MATRIX.md)的 A–E 共 128 项，110 PASS、0 FAIL、9 UNKNOWN、9 N/A。另有 4 项研究问题。Standard 共同参考集 23 项，Protected 共同参考集 52 项，均通过。共同集不含全部外设或任意任务期限。汇总中的 0 FAIL 只统计当前判据。B13h 子实验有两份明确的失败记录，均未覆盖或删除。判据按声明选取，缺少必需证据时返回非零。下例最后一条应返回 UNKNOWN。
 
 ```powershell
 python scripts/check-alpha.py
@@ -62,7 +62,7 @@ F103C8 目前仅有 [Standard 构建和 CPU 代理](F103.md)。其他架构与�
 | A22c | F407 的 PB10/PB11 OLED 写入和 H743 板载 NOR 读回 | 外部通用 SPI 和 I²C 组合事务，使用独立的设备型号或寄存器对照 |
 | A28 | 双端程序和主机校验完成，内部回环单列 | UART 持续收发与双板 CAN 帧往返 |
 | A30 | F407 SDIO 单线只读程序和主机拒绝测试 | 真实 SDHC/SDXC 卡读取 LBA 0，与外部已知扇区对照 |
-| B13h | 原 P13 禁止策略已变更为有条件支持。[H743 扇区 7 实板](../tests/alpha/results/nor-revoke.json)覆盖读取已进入 FIFO 时所有者异常、旧代失效和重启后新读取。没有擦写外部 Flash | 原生卡实物访问、撤销、移除与恢复，写入及擦除中断需要单独授权和可复现的判据。无法确认设备静止时继续隔离。原生 PIO 路径拒绝 DMA |
+| B13h | 原 P13 禁止策略已变更为有条件支持。[H743 扇区 7 实板](../tests/alpha/results/nor-revoke.json)覆盖读取已进入 FIFO 时所有者异常、旧代失效和重启后新读取。[扇区 7 擦写试验](../tests/alpha/README.md#b13h-写入擦除确认和重启隔离)在限定范围内验证编程、独立读回、完整擦除和异常隔离。180 tick 写入确认与 6 tick 擦除轮询失败，另有两份通过的配置，最后确认空白 | 原生卡访问、撤销、移除与恢复，编程中断和掉电恢复仍需单独实验。无法确认设备静止时继续隔离。原生 PIO 路径拒绝 DMA |
 
 [连接说明与只读计划](../tests/alpha/LINKS.md)和[12 小时监测](../tests/alpha/MONITOR.md)须在确认接线和测试范围后单独启动。上述 A、C 和 D 项为原 8 项 UNKNOWN。B13h 是本轮新纳入的第 9 项，无原始禁止记录转为通过。
 

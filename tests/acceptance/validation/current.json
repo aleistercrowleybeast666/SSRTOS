@@ -54,7 +54,7 @@
         "tests/alpha/results/relocation.json",
         "tests/alpha/relocation.py"
       ],
-      "input_id": "853ef23a2e1bbfd9d07070938fe1d52f318ef63b7f3fc0f2122a99c302bfa32d",
+      "input_id": "332b59ead9aac3f6227d26c9e49248fbd7deeea80c2db8c018aa0731494d3a74",
       "sha256": "0cd82f4bd5955c62e4325c83f8281119ce11361788ea2bfbeb8243cbac8c13a2"
     },
     {
@@ -131,7 +131,7 @@
         "examples/dual_storage",
         "docs/STORAGE.md"
       ],
-      "input_id": "aa111d5f36e957b8c7c8fe2bef8253a44da3b4e55195893e647a32e428803b60",
+      "input_id": "dbddbea5bd48974845d058dc9aaead15ef52417f346c102781ea4774631f37c7",
       "sha256": "0da872ba75297a6e9a617983b05bd6f65eb7c9af374fa4a948dd27e6a491e1eb",
       "rechecks": [
         {
@@ -147,7 +147,7 @@
     {
       "id": "oled",
       "status": "PASS",
-      "scope": "复用原实板记录，仅限兼容制品。本轮无外置写入。 原记录范围为F407 标准模式，I²C2 PB10/PB11，0x3C。1,060 个字节应答，结束时发送关屏命令。无人工视觉确认。",
+      "scope": "复用历史实板记录，仅限兼容制品。新增 Protected 擦写单列 alpha-sector。 原记录范围为F407 标准模式，I²C2 PB10/PB11，0x3C。1,060 个字节应答，结束时发送关屏命令。无人工视觉确认。",
       "claims": [
         "A22a"
       ],
@@ -196,7 +196,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "578060b64f6d767313e3a7f14a10744fdb45de28cbea0f7e818dec7fe5f64700",
+      "input_id": "cb06e53c01b47aa99418105e678bf28e4f81295070546a80ddabf0d2afcc1ec6",
       "sha256": "dbd32311e10e7980b5ef5d0153aefaa3ebf631b97c830b767f7dc7b43b833724",
       "rechecks": [
         {
@@ -212,7 +212,7 @@
     {
       "id": "nor-read",
       "status": "PASS",
-      "scope": "复用原实板记录，仅限兼容制品。本轮无外置写入。 原记录范围为H743 标准模式，板载 QUADSPI 间接单线读取，EF4017、SFDP、8 MiB 容量和样本读回。",
+      "scope": "复用历史实板记录，仅限兼容制品。新增 Protected 擦写单列 alpha-sector。 原记录范围为H743 标准模式，板载 QUADSPI 间接单线读取，EF4017、SFDP、8 MiB 容量和样本读回。",
       "claims": [
         "A22b"
       ],
@@ -261,7 +261,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "5815f42c06a588bcafc5570971e91e1f355006710e2da8b9fd327f85627be7b6",
+      "input_id": "88437b5a5ec5fa5dd4ea70b7423bcadaa472cd37d732fd2bed41b8d0f8b9e1e8",
       "sha256": "98a5f81eaf551f4f329f8ef8227e4281ee7efe0d5d6fbc1220339acf86fe19b6",
       "rechecks": [
         {
@@ -277,7 +277,7 @@
     {
       "id": "nor-scratch",
       "status": "PASS",
-      "scope": "复用原实板记录，仅限兼容制品。本轮无外置写入。 原记录范围为H743 已授权空白区 0x7000，写入 16 字节，换只读镜像确认，再擦除一个扇区并读回。未做断电复验。",
+      "scope": "复用历史实板记录，仅限兼容制品。新增 Protected 擦写单列 alpha-sector。 原记录范围为H743 已授权空白区 0x7000，写入 16 字节，换只读镜像确认，再擦除一个扇区并读回。未做断电复验。",
       "claims": [
         "A22b"
       ],
@@ -328,7 +328,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "4bf7c9218ddcfe62418661f9b44799abed9cdfc04dcacb5792e69232391261e5",
+      "input_id": "7fb376b58b60f248b56f761d38f8d653806b4f905d1252c9d8acce24bacbbb8b",
       "sha256": "76f5811580aa46c6635647a2a8d8e1b00cf9b87f54f31a1944f94db46dcc4e8f",
       "rechecks": [
         {
@@ -409,7 +409,7 @@
         "tests/alpha/pll.py",
         "tests/alpha/pll_reuse.py"
       ],
-      "input_id": "40471283868fff173354d0f662f6959f0210a7810e207a52309833ef6ca180ed",
+      "input_id": "009b26725590d0f2a2f3c382c68e35d644e522405eb591f7d059b96cbf7aaf05",
       "sha256": "64192b3503143e23267462a24b8dfd89c0e7f225be55665640a5c4dbc39104fe",
       "rechecks": [
         {
@@ -489,7 +489,7 @@
         "tests/alpha/reset_stamp.S.in",
         "tests/alpha/MONITOR.md"
       ],
-      "input_id": "863d0e510e9f819adbcaaa60667d270ba8c24b09b3c7da38fc6ef2addd83e0c7",
+      "input_id": "d9811b7613aa52ef609fe5e09e2b95290d825e6e4fc09f1534761298b5aca718",
       "sha256": "64192b3503143e23267462a24b8dfd89c0e7f225be55665640a5c4dbc39104fe"
     },
     {
@@ -542,7 +542,7 @@
         "tests/alpha/adc_witness.h",
         "tests/alpha/capture.py"
       ],
-      "input_id": "c08324b96b8f599526d38e9a4ec8569924646fe1a8b61a2554bc3967ff328a65",
+      "input_id": "643158cf472575bece2b948f29a9a8872284fa204491025140eb5a141e8fb3ee",
       "sha256": "7cea008125417f0ef0224195b113a99b17893f595de30e985be37a65d0f92c88",
       "rechecks": [
         {
@@ -558,7 +558,7 @@
     {
       "id": "nor-littlefs",
       "status": "PASS",
-      "scope": "复用原实板记录，仅限兼容制品。本轮无外置写入。 原记录范围为H743 Standard，限定空白区 0x6000–0x7FFF。13 次编程后实际换只读固件，重挂载读回 8 字节。逐字节确认后两次扇区擦除，末次独立读回为空。",
+      "scope": "复用历史实板记录，仅限兼容制品。新增 Protected 擦写单列 alpha-sector。 原记录范围为H743 Standard，限定空白区 0x6000–0x7FFF。13 次编程后实际换只读固件，重挂载读回 8 字节。逐字节确认后两次扇区擦除，末次独立读回为空。",
       "claims": [
         "A58"
       ],
@@ -611,7 +611,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "df30a74b9f59baec08363822440c7d22c5a652a49b91a0929d028f995f5b2d76",
+      "input_id": "bec1040b9bced791a7f1395d7e38e38d5385e73af2e261fdf0d67253e905fae0",
       "sha256": "8b4a16b67c4fb51ffb296ad7443f81e6656ba7046ab0953d9b2ab5a0f8051993"
     },
     {
@@ -685,7 +685,7 @@
         "examples/dual_storage",
         "docs/STORAGE.md"
       ],
-      "input_id": "98bd6858f779ad688d18e68589a8ee1d37cfe6de114820c9939bfde8e617380b",
+      "input_id": "079a7e7b6b738af59a57e4c059cfc5fffc3bb2acc637421a65b537202dbf09cb",
       "sha256": "fe128c8299cba471567afd67f8979b482d7314049356f941c1e4f6d58b23629a"
     },
     {
@@ -759,7 +759,7 @@
         "tests/alpha/results/objects.json",
         "tests/alpha/objects.py"
       ],
-      "input_id": "02e1a63e8f34b04c638f653e2328fbeb1dd027f019bcea1c8267d1f075e0f9a6",
+      "input_id": "14b18c8d314f6c6ee53b00b495c7340e6691bf583014a4c09b2cf70a00c30294",
       "sha256": "3d135baf919ec0fda0652c0571c26c6c5f314dda794b8ed022a54a585e3e81c6"
     },
     {
@@ -833,7 +833,7 @@
         "tools/vscode",
         "scripts/check-release.py"
       ],
-      "input_id": "921bd83714b5ac97ca7172f72270badded7fc7446dd7a57aa1ce11a98f26c2c4",
+      "input_id": "a73cb17874184bac4de2bfa6059ce076a001eb314bfc9cef6b2ec750e650d34c",
       "sha256": "4b5ff11dea20908c2defe01946ad518365ac710e4c94ba2a08972395a162cf31"
     },
     {
@@ -902,7 +902,7 @@
         "examples/storage_demo",
         "docs/STORAGE.md"
       ],
-      "input_id": "4b16c10c288c8e891b9e769cb99848e4d6c2e45570b4a5540785e44b11594cd3",
+      "input_id": "5ae1386e7510d8791b14f162ec960e0c1e8e12c08a140588088fcb0d97560e45",
       "sha256": "bb31b93801a144bf87caf7c9e4c79bfdf10ae76095cd8da7356513955159bd49"
     },
     {
@@ -946,7 +946,7 @@
         "tests/alpha/results/host-coverage.json",
         "tests/acceptance/coverage_c.py"
       ],
-      "input_id": "ee1c4e241de18c38f1944df20429f187e584dd9009fb54350045a9d9ca54c9f5",
+      "input_id": "b4bd737bd3189e078f21e9b60e7a58738fa206392d5db658a2409f0bd4b9d33f",
       "sha256": "2f0ba3a3dde21b48f9d187c300b8524a8e37dcd106e1235e550403f7fe515e35"
     },
     {
@@ -1005,7 +1005,7 @@
         "docs/LICENSE_REVIEW.md",
         "scripts/alpha_rights.py"
       ],
-      "input_id": "8078c542c70bcaace4837b1c8c3cff5dc74caebc97b2d248df458a14eb5146ea",
+      "input_id": "20ea06d0d464137ad0bf8235b72cb973c23b842360cb9707625a4d3c6e2cd0d1",
       "sha256": "7f369664399324ff7be7f3f96d4f7027a4eed6b57acd4e3cf961276e96b50e92"
     },
     {
@@ -1096,7 +1096,7 @@
         "docs/acceptance/ALPHA_BOUNDARY.md",
         "tests/acceptance/applicability.json"
       ],
-      "input_id": "b416435f89895c4c8eb90c74020c60ae48428281aa438a6042b4114b4a1541f3",
+      "input_id": "a63395df5f9aa4cf1a26afb388801fd9f5ab3d9084ca246d847e483fdb2d529d",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -1197,7 +1197,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "c0235f42b5c70c5c0d0a9a7bbd4276bb16503c9f98ca329008167d3768c9f61e",
+      "input_id": "0ace31d19022af65df3c2beb5070dde9b020ce3c4d8af8b188f6ccb0da5022b9",
       "sha256": "1b724dadbc46c47199c2ddac8e90ac666a32580510e28832e89b4184f6492d52"
     },
     {
@@ -1282,7 +1282,7 @@
         "examples/storage_demo",
         "docs/STORAGE.md"
       ],
-      "input_id": "2650afd3140500c2cbf6ef68ba4700600b5a2fb52f2dc34b4b10cb7b28693d03",
+      "input_id": "864141d818a5bf3a493a93e1c68746a31cf2429fe3791a7e8fb6be29587a9dfb",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -1344,7 +1344,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "203a45cae7c78cf5c07e0190b51ab22b4c190d882029a389a762a0080dab1d14",
+      "input_id": "25903b0e10a499ac735b44dead6033c8af7170839554342ff713d3be4c0ff91a",
       "sha256": "348b535fef508e4099998bf78d903de00abea4cb0032cb89689934aa5166096f"
     },
     {
@@ -1413,7 +1413,7 @@
         "examples/storage_demo",
         "docs/STORAGE.md"
       ],
-      "input_id": "a89ebc41b64712dfa0d4a70dde1e044d186da8bb8245cac0b669ac9e8e919c55",
+      "input_id": "2b5fa49377b70553abb889406355205b58a454bcc943a4614bd8ed068f23a22e",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -1482,7 +1482,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "b878cd7a9c7eb28ca7da0391fed7cee26a775a8c333ff35329e6ac2d66c9d4a1",
+      "input_id": "518d50d15625f30d06418073acb586b6bbd1b9f8a2b6c98da188ada998d78e44",
       "sha256": "12a17cdb7550f725b4e8b6b293adcb7077271483ed5551ccd2bc0b91155537f3"
     },
     {
@@ -1547,7 +1547,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "a7e4a274902d53b8b73567d58663296a0932e91c51bc3fbe88ca6bbdea6ba769",
+      "input_id": "6d26b695be997535c01dd0c632e0e03a8bcdc3840535014a05c0fefbf9703dc2",
       "sha256": "d331484b0bd26362388c39a8610de04faf379ab58236b6936d437feaf0e6d084"
     },
     {
@@ -1607,7 +1607,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "6ef4dd19367e235a4fc6e3ffcdc032c1d6cab219264cd46ea386215aefdce359",
+      "input_id": "7f3373f9eb9abacc9944d9db994470596c8ceec8a00f2ebaf00f993aa2e062e6",
       "sha256": "d331484b0bd26362388c39a8610de04faf379ab58236b6936d437feaf0e6d084"
     },
     {
@@ -1672,7 +1672,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "b00070428fd367e66e68895d3c7bd07a67466a5727ba8a9910b1b9ab6a3b35e2",
+      "input_id": "d965311cac7fa120964e60ed741f1a35262c1fefb72e25bd844864baa22760d8",
       "sha256": "8e6a8faacb1773a92cd1e2ad933d555e4c564def186b30b457a83fcfdf671584"
     },
     {
@@ -1737,7 +1737,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "5094345b22d1f678c914dcb63a9ee49bf022064f08b58ec27c15556b2f36254a",
+      "input_id": "9a9523d8522c774ec4c99b533cb05c98ac816ee3d2081ec0c8a5de80e0fa0fc9",
       "sha256": "9c8a403bbb9564d7f4559c78eb7308338b3cb7a6035fcdd0f89a00e93059a637"
     },
     {
@@ -1881,7 +1881,7 @@
         "docs/acceptance/ALPHA_BOUNDARY.md",
         "tests/acceptance/applicability.json"
       ],
-      "input_id": "e56508f4de10bb72d6d7e2af9ec2925ddd04dcc07ffcbf6e91d955622b9b924c",
+      "input_id": "1effce5fb1eb9d1c40d540a47babfbeab86ed282e4f95f7ec0d33033d1dc2b95",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -1953,7 +1953,7 @@
         "docs/acceptance/ALPHA_BOUNDARY.md",
         "tests/acceptance/applicability.json"
       ],
-      "input_id": "868d7d090d973e1df8711621f7bf29893908e0800f9789088dc92ef6ebc46577",
+      "input_id": "86f3262ec56fc995f4c7bda1ad22fde789a1cd05efe79d619f387fce76adcfd7",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -2030,7 +2030,7 @@
         "tests/alpha/results/host-current.json",
         "tests/alpha/host.py"
       ],
-      "input_id": "52b94044f6dafb5016b732dc611049ec9c40c01913730ba25e39c15d5b81ba79",
+      "input_id": "802c80a16a82eb4378d51e42825c0bc333453097eeb2aec34ce39afd6b9239bd",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -2110,7 +2110,7 @@
         "tests/alpha/results/host-current.json",
         "tests/alpha/host.py"
       ],
-      "input_id": "77c7621de9ac6420cabfe5094c380b7793f8511934b776eaed082f17cca20760",
+      "input_id": "acc97ca82437d9629e6a7320917e78c7845c8c4f944363c7fed7479def3fd8a5",
       "sha256": "34c7cfc6b7b99e27922dbf833475d2a30dffe10f9418e2c42ac11344ea5afa7c"
     },
     {
@@ -2194,7 +2194,7 @@
         "examples/sd_read",
         "examples/storage_demo"
       ],
-      "input_id": "b3c5e5f686ee5e35b9701db94445e96590863e2e668b92d064b3dc1bf49d3654",
+      "input_id": "5e2374e3dc32a85e58895dcc1af17c003c9d4f9146ba5cf21bf9adccdeae0dc4",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -2254,7 +2254,7 @@
         "tests/alpha/development.py",
         "scripts/prepare-examples.py"
       ],
-      "input_id": "8b5d73f24736fb9e46a4fa9edd5d0aec0dcfdaefc193c41574fec0e047a7a998",
+      "input_id": "ce0d692024d43df40bfba12383af992080675d14c79a17db10c4a94605e39948",
       "sha256": "7d85cbb63b8fb37ba67893205f499a0b821c0d74a5a0d1f47de8cbf31fe0fe2f"
     },
     {
@@ -2312,7 +2312,7 @@
         "tests/alpha/host.py",
         "tests/alpha/results/ports.json"
       ],
-      "input_id": "81333b02cd18b23ad5610a83464f7f2e1f08f6d5d24152b6588e98622417d6a1",
+      "input_id": "bdd7015ac2a4cf9bffbe8cbc20f7c106f3baf5f9e073bf9f533679e19cf2d670",
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0"
     },
     {
@@ -2376,7 +2376,7 @@
         "tools/vscode",
         "scripts/check-release.py"
       ],
-      "input_id": "50014d244b4aac3b0ccf19743b08900b9f8523f56f916bca06ef6a99d7aa64fd",
+      "input_id": "3793984aa5caf2788f0ce91b8a0ef0e0474976432b75a526af7833af21976878",
       "sha256": "5b9912f59a8a76934e024972826149a65adc2f5fe0dcf181e8dacd204efd0a87"
     },
     {
@@ -2451,7 +2451,7 @@
         "tests/alpha/reset_stamp.S.in",
         "tests/alpha/MONITOR.md"
       ],
-      "input_id": "9231caa172cb3b5dc4c4d67a1cd70c8f9252f4584598485f967b8ee17d0c5238",
+      "input_id": "f4f0022d48d292283a79555edc6ccd12ac4531cccaf5eb562c066cd63ed72207",
       "sha256": "64192b3503143e23267462a24b8dfd89c0e7f225be55665640a5c4dbc39104fe"
     },
     {
@@ -2510,7 +2510,7 @@
         "tests/acceptance/board_delta.py",
         "tests/acceptance/physical.py"
       ],
-      "input_id": "0974d0c33e419d113d4f7d25dfd3836c646ef06e6824cf943798b8242ae34724",
+      "input_id": "f160c6f9c441d8c883a12d5ca5d9b372e39af12c87ca1887b0d5fa17b1e49114",
       "sha256": "7ff723961a2becebda50eed7a0f7d909b7b9d14f7e8af366ab840cb758c909a7"
     },
     {
@@ -2581,7 +2581,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "5b14fc3bd5d5ad789072baf325342aedebc4b9ec32f1c3342d7132f233f89094",
+      "input_id": "8b4427af6e45af704072e7a2d2c8899e2cfcb0b17e2ec1c2022247f468cc7b4f",
       "sha256": "7008f6c30e9668f0172f74881c2ac35b8e571c1955db583cd9b17d98d5b244e8"
     },
     {
@@ -2653,7 +2653,7 @@
         "tests/alpha/pll.py",
         "tests/alpha/pll_reuse.py"
       ],
-      "input_id": "9b22a8057337ebef8bcf63d9ed7205f7ff7b5a4862c8bf93950f1b40e18e14b6",
+      "input_id": "de7f4c229448c67ccc878a8d768198561311e13286ee6d91c61a6984af8363ed",
       "sha256": "035d4b173cc325843050efbc37814d426ca57efd3ac5ffe8685c7846c3eb9dcf"
     },
     {
@@ -2728,7 +2728,7 @@
         "tests/alpha/timing.py",
         "docs/acceptance/ALPHA_TIMING.md"
       ],
-      "input_id": "06301ed36bbca2f76f2b73a23548ebce88e7ce345d087882465b3e1852faa42b",
+      "input_id": "bb51f5860634512a934d7b52f3bf0a2486ac44ddfded04a1ce19791fac6b42f7",
       "sha256": "202d5bbe7c0df0577160f8794ef6210cd6b6a243550273bba9e6e88f4dc6133e"
     },
     {
@@ -2819,8 +2819,8 @@
         "examples",
         "tests/host/all_examples.py"
       ],
-      "input_id": "dac5675cc56d9c438ddea9a87e9b6858cfd3e4b3bbd77ff6e100f047c69d0702",
-      "sha256": "171f33b2aed3a885066144c674c5bbc6fb596fff4f1eb3f12d7e0102dabf3600"
+      "input_id": "8cd6a7ab500235d2f05db9d292686c1a79113337a11b44951822925bdd1b7ad2",
+      "sha256": "952025a87059026b4f21eaeb2a71d49328ac40f3bb5b48ef7e64f422ae5d992c"
     },
     {
       "id": "defect-history",
@@ -2881,7 +2881,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "d98800f48819e73d36f7bba61a2b5c092fa670341b3eda3d8434077a049ae287",
+      "input_id": "d7d70cc3067ffac072a14c87887fc9aa308b0a50718355fcc9b11dabaf88c230",
       "sha256": "bb5a9b292c1791eb58b43a167fbbd1668e0ecf705f42860ab27b771c55bf98f2"
     },
     {
@@ -2942,7 +2942,7 @@
         "tests/alpha/refresh.py",
         "tests/alpha/retest.py"
       ],
-      "input_id": "9ff6b9bf960474d1b9a5a2096b284305a7de03f85571ab066a596ed170b01d0e",
+      "input_id": "87ad386f433ed9a1887fbc92d1c2aa38bd268b24ea24f74b99ebbd9a0ec44ce5",
       "sha256": "bb5a9b292c1791eb58b43a167fbbd1668e0ecf705f42860ab27b771c55bf98f2"
     },
     {
@@ -2978,7 +2978,7 @@
         "tests/alpha/timing.py",
         "docs/acceptance/ALPHA_TIMING.md"
       ],
-      "input_id": "c8f866ec064aab2ba487003cec54246e59767abaa1497c81e8592af56de27ee8",
+      "input_id": "61dee892a9afe384c17f4d2d4293e9ce2d1bd6b7891c0d93bb8a9773fda6fa7b",
       "sha256": "bb5a9b292c1791eb58b43a167fbbd1668e0ecf705f42860ab27b771c55bf98f2"
     },
     {
@@ -3039,7 +3039,7 @@
         "tests/alpha/adc_witness.h",
         "tests/alpha/capture.py"
       ],
-      "input_id": "fbbc2008ebed21b90080e7b07a86d06a3f462aea41b3b9dbf6e272af957ca97d",
+      "input_id": "75e591326a0c468b573751f4bc65d8febb9e6358a8f4de23ca79bf2714e96e18",
       "sha256": "ff7acebc84c5b8a4a68a0790909b798cf05ab43c6ec02b3d689c9a571b1a644b"
     },
     {
@@ -3095,7 +3095,7 @@
         "tests/alpha/development.py",
         "scripts/prepare-examples.py"
       ],
-      "input_id": "4e02e534a97a52c18a29a49ad91c01b4f46594a8ae5499f27271f9ad498d5bb5",
+      "input_id": "93f038ba8e40c907f229412dbf9bd931714e5616cfc127b66cf51cb9ba87fad2",
       "sha256": "f5db8b950cf23559890caaa3c417646c34c2b87fe30db1a09a8a02d00a02467e"
     },
     {
@@ -3156,7 +3156,7 @@
         "tests/alpha/retest.py"
       ],
       "sha256": "dda0d472c3eb7a70c3f718b414817cfa1a235d4107102f69dd90c9fd0538f5eb",
-      "input_id": "debfef718d6e858cdb3e2291ca1d9a95d275fdc30d6b9bba39767f49af32f5b2"
+      "input_id": "f2213d55d9e88bbdcaf9d4e2f3696b9dfac39876f4ee6924b9cda56b7433e94c"
     },
     {
       "id": "device-clocks",
@@ -3214,7 +3214,7 @@
         "tests/alpha/retest.py"
       ],
       "sha256": "d331484b0bd26362388c39a8610de04faf379ab58236b6936d437feaf0e6d084",
-      "input_id": "1f23c9c0d6c09012950644bdbdc675298a8373bb10f3d672f35c751a98bb248f"
+      "input_id": "b629661d7348dba61dd91c09ee058134a8962253380b7588ac8cadecb62cbf6a"
     },
     {
       "id": "device-recovery",
@@ -3286,7 +3286,7 @@
         "tests/alpha/retest.py"
       ],
       "sha256": "7d3c250a0ef306b38cf80a18a765b624721cd341799bea20759c7064978b8f59",
-      "input_id": "83358a0487fdfd7340f45020b373d8027fc891ac185976ca4c09cb594466b34c"
+      "input_id": "99fb0dc4e46d45be813f4527ea6f6d4a240713e90dde13398817ca94c6c2a4d3"
     },
     {
       "id": "device-retirement",
@@ -3356,7 +3356,7 @@
         "docs/STORAGE.md"
       ],
       "sha256": "41b33512ee9760ff733b102cf2c7fe63f8b0e7db35cff846170ed01c8f74ccd0",
-      "input_id": "3ca257ef18969f1085781754842fa42ac76f3fba28030eb176499c4b59d8c6bd"
+      "input_id": "4d33e9d59b729e4939cf386534f69745d1cf6b18b508e6efaed0f8856f19f950"
     },
     {
       "id": "device-style",
@@ -3411,7 +3411,7 @@
         "scripts/check-port-sources.py"
       ],
       "sha256": "d531e2b9b95cd9f22ae6568caa61b7236190964c2233df4dd865371c50f0c713",
-      "input_id": "b5f1dd567b186bce97167da5774020ca7e7c58a3902b9f7b9fc7915bb4c2b819"
+      "input_id": "89515a3763bbc22a70481a11b315e04c81b5475d566cd2df79feda7484e3167a"
     },
     {
       "id": "external-optional",
@@ -3488,7 +3488,7 @@
         "tests/alpha/links/owner_host.c"
       ],
       "sha256": "bb5a9b292c1791eb58b43a167fbbd1668e0ecf705f42860ab27b771c55bf98f2",
-      "input_id": "21a72ffc18068dfab4e63b2321df00d07a5ac588d50444fd46623cffa5b1d3c1"
+      "input_id": "5e3057bf1b2d1996d257beae02e73dcaa580262aa62b66dae8faf9f1abd3d723"
     },
     {
       "id": "adc-live",
@@ -3550,7 +3550,7 @@
         "tests/alpha/capture.py"
       ],
       "sha256": "a6409f92bcec37c9ef4d76ac80a6d628872620c4073b7a20ba8647d35fd092c8",
-      "input_id": "6ca348f39f22a1a6bc318aadc3fa788ec723386438ebe567ad2ae29ee068aec1"
+      "input_id": "64550879073fa3e94fdbba8a4e8c9ea965a5543984307e906938bbcd46b8b1e7"
     },
     {
       "id": "alpha-build",
@@ -3600,7 +3600,7 @@
         "tests/acceptance/protected_elf.py"
       ],
       "sha256": "ae5340e6c9b2c9808d8b7cf7db538f63a74546e637e6692b97815629c5cc8b11",
-      "input_id": "4c8c2a4935441e6e86ad717d77999dea9f7854e16838765639a0e0f6e256d517"
+      "input_id": "8f256211c743c73e527eb150da3108beb686d07660d7b3e03a8428ba871842ee"
     },
     {
       "id": "alpha-host",
@@ -3650,7 +3650,7 @@
         "tests/host/all_examples.py"
       ],
       "sha256": "d531e2b9b95cd9f22ae6568caa61b7236190964c2233df4dd865371c50f0c713",
-      "input_id": "b9716b3a0b36b187d3e9d852f8291a07c0391e8f6647090e51a415866730d14b"
+      "input_id": "922d642f4ba501445b7439f97d227058623fb05f2eb4c49db59659c940b804a2"
     },
     {
       "id": "alpha-port",
@@ -3692,7 +3692,7 @@
         "scripts/check-port-sources.py"
       ],
       "sha256": "64f11b364c536fac73b1fb265f7fd5386d1fef87c721110dddcef0f84fa97982",
-      "input_id": "e7def2d61b62050c86f81f9307a24caf83c06925fb6e1f00137637aac93b5f0c"
+      "input_id": "893db60bc2798555c60d143d53e9849908de334e491485078fc497707405a5f3"
     },
     {
       "id": "alpha-desktop",
@@ -3743,7 +3743,54 @@
         "tests/host/all_examples.py"
       ],
       "sha256": "7d85cbb63b8fb37ba67893205f499a0b821c0d74a5a0d1f47de8cbf31fe0fe2f",
-      "input_id": "e323c52f0e5ee61210e90f2bf4fab358591b99f55505f77ddfa418093c7a1fe8"
+      "input_id": "d4f6f780314ab4bee85314237448e264aa35d8ad4bbc234eb5566ee8862d0a56"
+    },
+    {
+      "id": "alpha-deadline",
+      "claims": [
+        "A38"
+      ],
+      "scope": "存储时限与同相位轮询提示，中英文表单和保存。33 项前端检查与 15 项原生操作。",
+      "status": "PASS",
+      "record": "tests/alpha/results/studio-storage.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "arch",
+        "app",
+        "comm",
+        "driver",
+        "dynamic",
+        "multicore",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "proof",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "Cargo.lock",
+        "Cargo.toml",
+        "tests/alpha/impact.py",
+        "tests/alpha/results/impact.json",
+        "tests/alpha/results/sdk-01-media.json",
+        "tests/alpha/alpha_support.py",
+        "tests/alpha/lineage.py",
+        "tests/acceptance/revision.py",
+        "tests/alpha/results/desktop.json",
+        "tests/alpha/results/vscode-api.json",
+        "tests/alpha/desktop.py",
+        "tools/studio",
+        "tools/vscode",
+        "scripts/check-release.py",
+        "tests/alpha/results/studio-storage.json",
+        "tests/alpha/studio_storage.py",
+        "tests/host/studio_storage.cjs"
+      ],
+      "sha256": "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56",
+      "input_id": "d215cd2a07cc2e07a19607ce0e2348998a3d94bcbace30f8dba1ea356907ec42"
     },
     {
       "id": "alpha-cli",
@@ -3803,7 +3850,7 @@
         "tests/acceptance/physical.py"
       ],
       "sha256": "b17ef479d2c93bace925ecc9a752c0ba1ff6043ffe6cf1934af534d53bc6e2a7",
-      "input_id": "502746dd4a329aa0339d24fef4cbbb5fe4e53eddf8225d82a6e00915b9f1c20a"
+      "input_id": "909264873c4bfd4f6677d4d82bdff7c02274f3170266add0b98aab6ea6c9c2c9"
     },
     {
       "id": "alpha-reference",
@@ -3860,7 +3907,7 @@
         "tests/acceptance/physical.py"
       ],
       "sha256": "2d4c7f80abf9e917a57f14dbd2dd77ec048a53e348931260a5cdc884b4605591",
-      "input_id": "605b3426a6da3882bd41b5088fa15a79b5ce4666dbf1c686eb797df584bdbc87"
+      "input_id": "b1459ea818ad5bef1a836a0b7a92343517efbe6395e31cf9b1e3831cfab1c7e1"
     },
     {
       "id": "alpha-ram",
@@ -3927,7 +3974,7 @@
         "tests/host/all_examples.py"
       ],
       "sha256": "2d4c7f80abf9e917a57f14dbd2dd77ec048a53e348931260a5cdc884b4605591",
-      "input_id": "69fa0ee353c36a50471116f2789959e4057ea764723c6cb8ec6386861e8fdd0c"
+      "input_id": "e78dcd09d920d23a276874a3e17b5110e7ceb3783ef1a160f17c0e050933b831"
     },
     {
       "id": "alpha-records",
@@ -3976,7 +4023,7 @@
         "examples/dual_storage"
       ],
       "sha256": "96399e21eb948ecad18b9dbfb37dc62e18e0985e52c78da246de7ad8d6377daf",
-      "input_id": "d5b2dec2f7b1de31338bb8007888a17e5ed834c3b6b4358655c12765e7500fe2"
+      "input_id": "ebd7c8e3b4326b3707bbe2e776bdf1731c75065f27a47260872a23448cb834e9"
     },
     {
       "id": "alpha-stores",
@@ -4042,7 +4089,7 @@
         "examples/storage_demo"
       ],
       "sha256": "44c8fe8fc18a9d9b9092381266930948899b93ffb88ec48a4833eef030b69688",
-      "input_id": "cf331f91e1cfb18dad7b22b2f47feef4c551445baae656a17845cee87a83e7ec"
+      "input_id": "c7d121587394c81bcfa16232f84ddf408396bfb37328a1baca43b1041caad1cb"
     },
     {
       "id": "alpha-files",
@@ -4097,14 +4144,14 @@
         "docs/STORAGE.md"
       ],
       "sha256": "5caee8d3452e99bc31e6598b212366458ada605a543c1498fe202b71defbfc2c",
-      "input_id": "302859969caf6a3dd9c39f5790b1d9aab6170c6f4c151acfd76ec98b2cd3b255"
+      "input_id": "bc767c884585c805cfe75ed560c0f50e307210edef66aac916d8ddc4248f6347"
     },
     {
       "id": "alpha-device",
       "claims": [
         "B13h"
       ],
-      "scope": "实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物写路径和隔离尚缺。",
+      "scope": "实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物结果另列。",
       "status": "UNKNOWN",
       "record": "tests/alpha/results/media-builds.json",
       "inputs": [
@@ -4158,7 +4205,77 @@
         "examples/storage_demo"
       ],
       "sha256": "deed6010a687a7682b09e21f7449a0dac6c2e19efd3d86563b0e87a53099f3bc",
-      "input_id": "cf331f91e1cfb18dad7b22b2f47feef4c551445baae656a17845cee87a83e7ec"
+      "input_id": "c7d121587394c81bcfa16232f84ddf408396bfb37328a1baca43b1041caad1cb"
+    },
+    {
+      "id": "alpha-sector",
+      "claims": [
+        "B13h"
+      ],
+      "scope": "H743 仅第 7 扇区。保留 180 tick 写入无成功应答、6 tick 擦除校验未完成两次失败。独立配置写入与完整清理通过，异常后隔离有效。实卡等仍缺。",
+      "status": "UNKNOWN",
+      "record": "tests/alpha/results/sector7.json",
+      "inputs": [
+        "core",
+        "kernel",
+        "arch",
+        "app",
+        "comm",
+        "driver",
+        "dynamic",
+        "multicore",
+        "service",
+        "sdk/c",
+        "sdk/rust",
+        "platform",
+        "proof",
+        "tools/config",
+        "tools/cli",
+        "tools/verify",
+        "tools/profiles",
+        "Cargo.lock",
+        "Cargo.toml",
+        "tests/alpha/impact.py",
+        "tests/alpha/results/impact.json",
+        "tests/alpha/results/sdk-01-media.json",
+        "tests/alpha/alpha_support.py",
+        "tests/alpha/lineage.py",
+        "tests/acceptance/revision.py",
+        "tests/alpha/results/sector7.json",
+        "tests/alpha/sector7.py",
+        "tests/alpha/sector7",
+        "tests/alpha/media_adapter.c",
+        "tests/alpha/storage.c",
+        "tests/alpha/capture.py",
+        "tests/hardware/nor_fixture.py",
+        "tests/hardware/demos.py",
+        "examples/storage_demo",
+        "tests/alpha/results/media-builds.json",
+        "tests/alpha/results/storage-boards.json",
+        "tests/alpha/media.py",
+        "tests/alpha/media_check.py",
+        "tests/alpha/store_board.py",
+        "scripts/dual_media.py",
+        "examples/sd_read",
+        "docs/STORAGE.md",
+        "tests/alpha/results/nor-revoke.json",
+        "tests/alpha/results/after-nor.json",
+        "tests/alpha/nor_card.c",
+        "tests/alpha/nor_revoke.py",
+        "tests/alpha/results/storage-ram.json",
+        "tests/alpha/results/storage-files.json",
+        "tests/alpha/results/development.json",
+        "tests/alpha/storage.py",
+        "tests/alpha/dual.py",
+        "tests/alpha/store_card.rs",
+        "tests/alpha/files.py",
+        "tests/alpha/development.py",
+        "scripts/storage_files.py",
+        "community/storage",
+        "examples/dual_storage"
+      ],
+      "sha256": "c0834a49da0ceb14c8bebb37d7d97839fc47aa16973c95bb6eadaae339176054",
+      "input_id": "3c07bd60bfb9052dad74ce7319a26bf613cf9313c310897871f040237a001cdc"
     },
     {
       "id": "alpha-revoke",
@@ -4211,7 +4328,7 @@
         "docs/STORAGE.md"
       ],
       "sha256": "5c0c27a4b5b86d3103a977f6ee3ebe171581d9264dc745e1cb341f3076eeccbd",
-      "input_id": "1ff77a7837d05b9c1afc2eeb58a7d7a43c699c12aaeb75b347d2a1a07d74cff4"
+      "input_id": "26bc61fd8d1fdb66e11f58df3286f73dc83b8bb0cee9512de166eb5eab0c4445"
     },
     {
       "id": "alpha-card",
@@ -4271,7 +4388,7 @@
         "tests/alpha/links/owner_host.c"
       ],
       "sha256": "93263ad162d884e654e8cb02fc727547328ef57a5b46a8ccf6655639dc0cb7c9",
-      "input_id": "de1f9bbe6429b0caa06c2f9361c1c568e2dd8ed601f3f46812754fa3bd3522bc"
+      "input_id": "43e65ab92dcf8ad3b669f55a4e5dcd6f27dcd76e6a2f3ffd136bf77919d2e5bd"
     },
     {
       "id": "alpha-peers",
@@ -4318,7 +4435,7 @@
         "tests/alpha/LINKS.md"
       ],
       "sha256": "736408e7cd687ecd77f8d9d97e61940a6fca1801ce5bc8bab09eea177d67fb09",
-      "input_id": "7412b26730fd30613029f7cb4b4928f586477c56f6253c7f31ff582999b9fe7a"
+      "input_id": "658114bb7a9c19bcc5940c9b8890950c53e76521bdcb9a25a5b8813180a5fa57"
     },
     {
       "id": "alpha-chips",
@@ -4387,7 +4504,7 @@
         "tests/alpha/nor_revoke.py"
       ],
       "sha256": "44c8fe8fc18a9d9b9092381266930948899b93ffb88ec48a4833eef030b69688",
-      "input_id": "b005aa59a6d48520cb65c2be6fa8dd174b1ad2d9aa8b52d6eb5bb297506a7f8c"
+      "input_id": "612a53ea96b32a185272216358fd75e084fa0d4f261cbc84b3db0aa5f05e8d85"
     },
     {
       "id": "alpha-adc",
@@ -4430,7 +4547,7 @@
         "tests/alpha/capture.py"
       ],
       "sha256": "d32f89743dbf676ab3a3562a818e39b8c7e939ff2ef34cf828e80ca076854d4c",
-      "input_id": "28c70a39d13906d706d580cfddf33c4fd706244821bce2b15d12f9b8fa2c8ac5"
+      "input_id": "ecc5f2684fcbb8717038163af87836196088cf585a765dfc1a4cb937a06605f1"
     },
     {
       "id": "alpha-idle",
@@ -4482,7 +4599,7 @@
         "scripts/prepare-examples.py"
       ],
       "sha256": "bd99d268aac5ec8f62506a754baa5635dd1c54115c68ac08118804cec029e79d",
-      "input_id": "22e571c9c3286c24edb0a805e3d871eab1b0106986392cadfc5af0c73f10135e"
+      "input_id": "980bdadcf58c21ed0158c2f4af29b2684af1a1be7342cfe945f4d680574df3d7"
     },
     {
       "id": "alpha-pll",
@@ -4529,7 +4646,7 @@
         "website/site_data.py"
       ],
       "sha256": "a344dfe55a7cb910da8e774c4399fcd6b3082111e74569f89d62e57775b29922",
-      "input_id": "2019d78ca75d0b0225304fc779490a73008053f5437f28ed501d3aa79ebae8f5"
+      "input_id": "7de033f45b9eb5cde04fb7cc9340542a806638544fa2190a8cc207211512dc81"
     },
     {
       "id": "alpha-cost",
@@ -4592,7 +4709,7 @@
         "tests/alpha/MONITOR.md"
       ],
       "sha256": "91fac58cb74b724ff78f6979f8521c93e7d004c23e8907615a804314ea6c722a",
-      "input_id": "68286fa7620ff832bc3035edfffeb84483f923406f0d55d247956e4cd71aafb5"
+      "input_id": "d516af6fca8bc0ca0d9d934b7b2744e6283208a4357e933c6405c6eedb086bc7"
     },
     {
       "id": "alpha-supply",
@@ -4651,7 +4768,7 @@
         "tests/alpha/MONITOR.md"
       ],
       "sha256": "e7e72d152a20bc3a83d6adf9c218f957e21fbf9c7b85cc4cd47b9718cb1102c3",
-      "input_id": "5f738a296bc9f53b99d99207c5317f14d2a791359f6713d826ed196445fd43d3"
+      "input_id": "900240eacf6076d4b2bb385882369d3bba9bd7cbefb9f98584c1ff7446850d6f"
     },
     {
       "id": "alpha-budget",
@@ -4706,7 +4823,7 @@
         "tests/acceptance/physical.py"
       ],
       "sha256": "202d5bbe7c0df0577160f8794ef6210cd6b6a243550273bba9e6e88f4dc6133e",
-      "input_id": "5b2fe334e12852badebad818bdad77eec665356d95188e57b85b70b17c211c32"
+      "input_id": "cdb81ca1338e968f93edc158b2cfe4eec1a35c6096b545fe0bbd60be68fdf4c7"
     },
     {
       "id": "alpha-stress",
@@ -4759,7 +4876,7 @@
         "tests/alpha/MONITOR.md"
       ],
       "sha256": "a87d4be223e8204cdd14f3da1cd8dc2235c024a344d6f6a1b476ab93b890aa89",
-      "input_id": "67af9489190c4757da70e046167d839284257c2844f566cc9c5fa9099e526d8d"
+      "input_id": "71cdf22d07c0d6cd1ceebb17b9c7af97f4912b4b29db35603310edb60db681c5"
     },
     {
       "id": "alpha-long",
@@ -4814,7 +4931,7 @@
         "tests/alpha/capture.py"
       ],
       "sha256": "a87d4be223e8204cdd14f3da1cd8dc2235c024a344d6f6a1b476ab93b890aa89",
-      "input_id": "90f6681a7ca38a212661e5381990bdc92175f9d32b09051666ab58d4cfe5a98b"
+      "input_id": "74b16c9c9d6349ee5e5020243d6cf3e9e3a5d46622e1df3f3502be91a1f43680"
     },
     {
       "id": "alpha-limits",
@@ -4861,7 +4978,7 @@
         "tests/acceptance/applicability.json"
       ],
       "sha256": "c03ab580addf2777ef2a14130e580c9334f506a48566c402ee7b0dabbfd78a89",
-      "input_id": "266211499fa7a1568b64721dc8ed77a330b007696eb84595af790567a3fa9f89"
+      "input_id": "25c7734260d47f205a2f30ec71904d5d3d1245d4de4d9a8173edff9e8093438f"
     },
     {
       "id": "alpha-applicability",
@@ -4907,7 +5024,7 @@
         "tests/acceptance/applicability.json"
       ],
       "sha256": "d3679b1a5db84c7b3640dc88dc6cd978be25933661c4efad3f5f4e9c9ed835fe",
-      "input_id": "266211499fa7a1568b64721dc8ed77a330b007696eb84595af790567a3fa9f89"
+      "input_id": "25c7734260d47f205a2f30ec71904d5d3d1245d4de4d9a8173edff9e8093438f"
     },
     {
       "id": "alpha-review",
@@ -4957,7 +5074,7 @@
         "tests/acceptance/coverage_c.py"
       ],
       "sha256": "faa688a352a240fc12e82010dcff8cc6e14d695989afb05ba532b1553e198a52",
-      "input_id": "6ef93f563eefd2aee9cd614c029d2e7d492964d3134cc794fb2739902767c27b"
+      "input_id": "f578a70e9ec3848724230846e9c58c9e705da5ff38d27796263828f5e2a5c482"
     },
     {
       "id": "alpha-tools",
@@ -5000,7 +5117,7 @@
         "scripts/alpha_rights.py"
       ],
       "sha256": "446d6def26e18397a0c9bba1d4bee03c5cef3f21028e3e1fbc1c6e9fdceba7ee",
-      "input_id": "74d460b29f78a3fe08a167e7fb67893aa0c80be7089522343d29cd90cbabb80f"
+      "input_id": "029225ed8ed7f17662b1810a6bb9af442d7cb16e11cfe353148a8a7925930834"
     },
     {
       "id": "alpha-audit",
@@ -5053,7 +5170,7 @@
         "scripts/alpha_rights.py"
       ],
       "sha256": "bb31b93801a144bf87caf7c9e4c79bfdf10ae76095cd8da7356513955159bd49",
-      "input_id": "578f588171e6a53b114a6658b84169f5d421dafa56a0041d33c96fd6a8e99913"
+      "input_id": "ad6b6571c9bd93e26f16af3c029f38fe2cbfa98c5fcab4d7ba954d1c5bf11c91"
     },
     {
       "id": "alpha-license",
@@ -5096,7 +5213,7 @@
         "scripts/alpha_rights.py"
       ],
       "sha256": "9a6dcab1d9614af9e5d7da0fed58054ca7826edf710614fe2c193a5704bebc2b",
-      "input_id": "74d460b29f78a3fe08a167e7fb67893aa0c80be7089522343d29cd90cbabb80f"
+      "input_id": "029225ed8ed7f17662b1810a6bb9af442d7cb16e11cfe353148a8a7925930834"
     }
   ],
   "superseded": [

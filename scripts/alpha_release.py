@@ -18,7 +18,8 @@ import binding
 WINDOWS = "windows-x64"
 PACKAGE = "_release/manifest.json"
 SUMS = "_release/SHA256SUMS.txt"
-FORM_INDEX = "998cfaa90aea103489d987004682c1a5a230236192d10830e65f4ba9c33d51bd"
+STUDIO_CHECK = "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56"
+FORM_INDEX = "8f8894b7d9d7d8828e8869bee88f09e07c7b3269972bb2632230301ab50f7e3e"
 FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "unsafe_asm.csv",
               "review-functions.csv", "review-sites.csv", "review-claims.csv", "source_review.json",
               "projections.csv"}
@@ -27,7 +28,7 @@ DOCS = {"CHANGELOG.md", "docs/ALPHA_RELEASE.md", "docs/LICENSE_REVIEW.md", "docs
         "docs/STORAGE.md", "docs/DEPENDENCIES.md", "docs/dependencies.json", "website/release.json"}
 PROOFS = ["tests/acceptance/validation/current.json", "docs/acceptance/MATRIX.md",
           FIXTURES + "impact.json", FIXTURES + "rights.json", FIXTURES + "installed.json",
-          FIXTURES + "desktop.json", FIXTURES + "rebuild.json"]
+          FIXTURES + "desktop.json", FIXTURES + "studio-storage.json", FIXTURES + "rebuild.json"]
 MAX_SUMMARY = 128 * 1024
 
 
@@ -64,7 +65,14 @@ def preflight_delta(desktop, files):
     tools = inventory({k: files[k] for k in kit.DISTRIBUTION})
     require(tools.keys() == expected.keys(), "desktop component set drift")
     changed = sorted(k for k, v in tools.items() if v != expected[k])
-    require(not changed or changed == ["dist/SSStudio.exe"], "recheck changed host tool or extension")
+    key = "dist/web/studio.js"
+    log = files.get(FIXTURES + "studio-storage.json", b"")
+    require(kit.digest(log) == STUDIO_CHECK, "missing or changed editor regression")
+    checked = json.loads(log)
+    require(changed in ([key], ["dist/SSStudio.exe", key]) and checked["previous"] == expected[key]
+            and checked["current"] == tools[key] and checked["native"]["ok"] is True
+            and all(k in files and kit.digest(files[k]) == digest for k, digest in checked["sources"].items()),
+            "recheck changed host tool, editor sources or extension")
     # Only this reviewed .NET Framework build layout. Compare the complete old
     # hash after substituting the old timestamp and unique module ID in memory.
     # No delivered bytes or raw checksums are replaced.
@@ -92,7 +100,8 @@ def bind_preflight(meta, files):
             "CLI differs from installed hardware check, reassess reuse")
     tools, changed = preflight_delta(desktop, files)
     return dict(source=desktop["git"], original=desktop["preflight"], assets=tools,
-                changed=changed, studio_comparison="full-preflight-with-COFF-time-and-module-ID-restored-in-memory")
+                changed=changed, studio_receipt=STUDIO_CHECK,
+                studio_comparison="editor-regression-plus-preflight-exe-with-COFF-time-and-module-ID-restored-in-memory")
 
 
 def windows(path, git, digest, meta):

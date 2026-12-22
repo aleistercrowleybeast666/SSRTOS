@@ -194,7 +194,7 @@ python scripts/alpha_release.py --verify dist/v0.1.0-alpha.1 --review
 
 浏览器打开 `site/index.html` 可离线查看页面。`site` 和上级 ZIP 需要一起移动，才能保持本地下载链接有效。`--review` 从已核对的源码重算审查表。单独执行 `python scripts/check-source-sdk.py --assets dist/v0.1.0-alpha.1` 会在无 Git、无预编译工具的临时中文目录，从 SDK 源码编译 CLI 和独立复核器。对照单独示例包，分别构建并仿真 F407VE 的 `components` 和 `dual_storage`。前者显式选择 VE，默认模板为 VG，两者不共用工程摘要。后者还逐项比对目标、仿真 ELF 和 BIN 与配置证明数量。
 
-Windows 包始终记录每个文件的原始 SHA-256。Framework 编译的 `SSStudio.exe` 与前一份已测试工具的对比只允许本次布局的 PE 编译时间和单一 .NET 模块标识发生变化。仅在内存临时副本中代入原值后对比整个文件摘要，其余任一字节不同都须复审。CLI、验证器、VSIX、WebView2 文件和页面要求完全一致。默认验证避免依赖外部解析器。校验未签署的空表不代表独立审核完成。单独构建旧版格式的 Windows 组件见下文。
+Windows 包始终记录每个文件的原始 SHA-256。Framework 编译的 `SSStudio.exe` 与前一份已测试工具的对比只允许本次布局的 PE 编译时间和单一 .NET 模块标识发生变化。仅在内存临时副本中代入原值后对比整个文件摘要，其余任一字节不同都须复审。CLI、验证器、VSIX、WebView2、页面 HTML 和样式须与预检包逐字节一致。`web/studio.js` 更新了存储时限提示，按[最新桌面回归记录](../tests/alpha/results/studio-storage.json)逐字节核对，连同前端源文件、构建脚本和检查程序一起锁定。默认验证避免依赖外部解析器。校验未签署的空表不代表独立审核完成。单独构建旧版格式的 Windows 组件见下文。
 
 ## 从本地 Git 源码构建
 

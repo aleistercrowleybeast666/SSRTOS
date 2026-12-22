@@ -330,7 +330,8 @@ GROUPS = (
      "STORAGE",
      "tools/config/src/storage.rs arch/arm/driver/media.rs arch/arm/media.S driver/src/media.rs "
      "platform/stm32/src/nor.rs platform/stm32/src/sd.rs sdk/c/src/ss_media.c "
-     "tests/alpha/media_check.py tests/alpha/store_board.py tests/alpha/tf_owner.py tests/alpha/nor_revoke.py",
+     "tests/alpha/media_check.py tests/alpha/store_board.py tests/alpha/tf_owner.py tests/alpha/nor_revoke.py "
+     "tests/alpha/sector7.py tests/alpha/sector7",
      "sd_read.py",
      ""),
     ("A31 A32 A33 A34",
@@ -546,6 +547,12 @@ def supplements():
     add("A30 B13h", "f407ve-tf-owner-build", readback("tf-owner")["elf"])
     add("A22c A25 C09", "f407ve-adc-witness", readback("adc-witness")["program"]["elf"])
     add("C09", "f407ve-adc-active-diagnostic", readback("adc-idle")["active"]["program"]["elf"])
+    # Keep the negative observations in the review set. Links do not confer a passing grade.
+    trial = readback("sector7")
+    for n, (step, r) in enumerate(zip(trial["sequence"], trial["runs"], strict=True)):
+        if step in ("program", "interrupt", "extended", "cleanup", "bounded"):
+            result = r["observation"]["result"].lower()
+            add("B13h", f"h743zi-sector7-{n}-{step}-{result}", r["program"]["elf"])
     add("A22c B13h B48 B28 A54", "h743zi-nor-revoke", readback("nor-revoke")["runs"][-1]["program"]["elf"])
     return extra
 

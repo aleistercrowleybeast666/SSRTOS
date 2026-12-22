@@ -180,6 +180,28 @@ function choose(list: App[], label: string, act: (a: App) => void) {
   )
 }
 
+function collectionHint(i: Instance, client: Client) {
+  if (i.backend !== 'Device') return ''
+  const app = ownerOf(client.app)
+  if (!app || app.threads.length !== 1) return ''
+  const period = app.threads[0].period_ticks
+  if (
+    !Number.isSafeInteger(period) ||
+    period <= 0 ||
+    !Number.isSafeInteger(i.timeout_ticks) ||
+    i.timeout_ticks < 1
+  )
+    return ''
+  // Equality already expires. A polling opportunity says nothing about I/O completion.
+  const n = Math.floor((i.timeout_ticks - 1) / period)
+  return note(
+    tr(
+      '若客户从下个周期起在同一相位收取回复，截止前最多可尝试 {n} 次。实际完成时间需实测。',
+    ).replace('{n}', String(n)),
+    n === 0 ? 'warn' : '',
+  )
+}
+
 function channels(i: Instance, owner: App) {
   const others = model().system.apps.filter((a) => !instances().some((s) => s.owner === a.name))
   return stack(
@@ -196,6 +218,7 @@ function channels(i: Instance, owner: App) {
           queueFields(lane(c.request), tr('请求容量')),
           queueFields(lane(c.response), tr('应答容量')),
         ),
+        collectionHint(i, c),
       ),
     ),
     choose(
@@ -288,6 +311,7 @@ function media(i: Instance) {
       render: true,
     }),
     note(tr('在硬件页启用控制器和块模式，在权限页分配独占扇区范围。绑定不会授予写权限。')),
+    note(tr('时限须包含排队、介质操作、写后校验和收取回复。写入超时后先核对介质，避免重复写入。')),
   )
 }
 function instanceCard(i: Instance, j: number) {
@@ -310,6 +334,7 @@ function instanceCard(i: Instance, j: number) {
         }),
         field(tr('静态缓冲区'), i, 'buffer_bytes', { min: 64, unit: 'B' }),
         field(tr('请求时限'), i, 'timeout_ticks', {
+          render: true,
           min: 1,
           unit: 'tick',
           onChange: (v) => {

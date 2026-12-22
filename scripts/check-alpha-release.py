@@ -29,6 +29,9 @@ def check(folder):
     # Changes to the source, preflight and the unsigned review worksheets must
     # be caught even if a new SHA256SUMS file accompanies them.
     reject("firmware SDK", a.bind_preflight, dict(meta, firmware_sdk="0" * 64), files)
+    for key in (a.FIXTURES + "studio-storage.json", "tools/studio/src/storage.ts",
+                "tools/studio/src/messages.ts", "tests/host/studio_storage.cjs"):
+        reject(key, a.bind_preflight, meta, {**files, key: b"changed"})
     for key in kit.BINARIES:
         reject(key, a.bind_preflight, meta, {**files, "dist/" + key: b"changed"})
     for k in sorted(kit.DISTRIBUTION - {"dist/" + b for b in kit.BINARIES}):

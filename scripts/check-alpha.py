@@ -9,14 +9,14 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 RECORDED = (
     "lineage", "alpha_delta", "retest --negative", "objects",
-    "templates", "host", "desktop", "installed", "development", "store_board",
-    "nor_revoke --negative", "pll --negative", "adc", "adc_idle", "edge_check --negative",
+    "templates", "host", "desktop", "studio_storage", "installed", "development", "store_board",
+    "nor_revoke --negative", "sector7", "pll --negative", "adc", "adc_idle", "edge_check --negative",
     "mixed --negative", "night --replay tests/alpha/results/mixed-pll.json",
     "timing", "origins", "applicability --check", "boundary --check",
     "links", "link_run tf_read --negative", "tf_owner", "files --records-only", "mixstore",
     "performance",
 )
-HOST = ("storage", "media_check", "files", "link_check", "boundary", "applicability", "review_packet")
+HOST = ("storage", "sector7 --host", "media_check", "files", "link_check", "boundary", "applicability", "review_packet")
 
 
 def commands(host=False, matrix=True):

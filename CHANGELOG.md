@@ -8,7 +8,8 @@
 
 - Protected 可以静态配置多个软实时存储应用。每个控制器由一个应用独占，工作线程有自己的队列、缓冲、预算、权限和恢复策略。C 与 Rust 提供异步提交、取消、收集及服务推进接口。见[存储契约](docs/STORAGE.md)。
 - [dual_storage](examples/dual_storage/README.md) 用内存介质演示数据与日志独立运行。提供裸块与可选 FatFs、littlefs 的集成方法。增加受限 SDIO、SDMMC1 和 QUADSPI 分步接口。
-- SSStudio 可以编辑实例、路由、内存与 CPU 预算。CLI、SSStudio 和 VS Code 扩展沿用 `hardware.toml` 与 `system.toml`。
+- SSStudio 可以编辑实例、路由、内存与 CPU 预算，物理介质配置会提示回复时限和写后核对。CLI、SSStudio 和 VS Code 扩展沿用 `hardware.toml` 与 `system.toml`。
+- [H743 第 7 扇区实测](tests/alpha/README.md#b13h-写入擦除确认和重启隔离)覆盖 Protected 写入、清理、换代隔离和独立读回。保留未按期确认的两份配置。
 - [三板性能及资源](docs/PERFORMANCE.md)、边界压力、带复位诊断的短测与[离线追踪](docs/acceptance/CURRENT.html)按构建身份关联。补充工程复核表、许可清单、分包脚本和[中英文静态站点](website/README.md)。
 
 ### 兼容性与修复

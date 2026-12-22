@@ -39,13 +39,13 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 
 - <a id="run-cross-root"></a>[cross-root](../../tests/alpha/results/relocation.json) · PASS · G474 Standard、F407 Protected 各 26、31 条命令。新增头文件均拒绝 SS454。
 - <a id="run-multiboard"></a>[multiboard](../../tests/acceptance/validation/multiboard.json) · PASS · 已对各自的新制品复验，另见独立双实例实验。 原记录范围为三板共同的 Protected 生产者和所有者应用。核对授权通信、异步读写、日志、独立故障记录、二进制数据和满载计数。
-- <a id="run-oled"></a>[oled](../../tests/acceptance/validation/display_demo.json) · PASS · 复用原实板记录，仅限兼容制品。本轮无外置写入。 原记录范围为F407 标准模式，I²C2 PB10/PB11，0x3C。1,060 个字节应答，结束时发送关屏命令。无人工视觉确认。
-- <a id="run-nor-read"></a>[nor-read](../../tests/acceptance/validation/storage_demo.json) · PASS · 复用原实板记录，仅限兼容制品。本轮无外置写入。 原记录范围为H743 标准模式，板载 QUADSPI 间接单线读取，EF4017、SFDP、8 MiB 容量和样本读回。
-- <a id="run-nor-scratch"></a>[nor-scratch](../../tests/acceptance/validation/nor-scratch.json) · PASS · 复用原实板记录，仅限兼容制品。本轮无外置写入。 原记录范围为H743 已授权空白区 0x7000，写入 16 字节，换只读镜像确认，再擦除一个扇区并读回。未做断电复验。
+- <a id="run-oled"></a>[oled](../../tests/acceptance/validation/display_demo.json) · PASS · 复用历史实板记录，仅限兼容制品。新增 Protected 擦写单列 alpha-sector。 原记录范围为F407 标准模式，I²C2 PB10/PB11，0x3C。1,060 个字节应答，结束时发送关屏命令。无人工视觉确认。
+- <a id="run-nor-read"></a>[nor-read](../../tests/acceptance/validation/storage_demo.json) · PASS · 复用历史实板记录，仅限兼容制品。新增 Protected 擦写单列 alpha-sector。 原记录范围为H743 标准模式，板载 QUADSPI 间接单线读取，EF4017、SFDP、8 MiB 容量和样本读回。
+- <a id="run-nor-scratch"></a>[nor-scratch](../../tests/acceptance/validation/nor-scratch.json) · PASS · 复用历史实板记录，仅限兼容制品。新增 Protected 擦写单列 alpha-sector。 原记录范围为H743 已授权空白区 0x7000，写入 16 字节，换只读镜像确认，再擦除一个扇区并读回。未做断电复验。
 - <a id="run-measure"></a>[measure](../../tests/acceptance/validation/cycles.json) · PASS · 原 HSI 与本次 PLL 分开计量。 原记录范围为三板 HSI，同负载的固件、资源、周期、IRQ、系统调用、分区及服务开销。调度结论仅在明示假设下成立。
 - <a id="run-time-claim"></a>[time-claim](../../tests/acceptance/validation/cycles.json) · UNKNOWN · 工程估计与实测补充，不扩大承诺。 原记录范围为示例 4 ms 目标只能在输入假设下推导。最低频率、开销和干扰上界在具体板卡上未充分确认。
 - <a id="run-adc-open"></a>[adc-open](../../tests/acceptance/validation/adc-incidents.json) · UNKNOWN · 原异常保留，另核对独立常量区与固件内见证。 原记录范围为F407 停核快照有进展，不停核读取仍有拒收记录。历史 ADC 观察异常保持开放。
-- <a id="run-nor-littlefs"></a>[nor-littlefs](../../tests/acceptance/validation/nor-littlefs.json) · PASS · 复用原实板记录，仅限兼容制品。本轮无外置写入。 原记录范围为H743 Standard，限定空白区 0x6000–0x7FFF。13 次编程后实际换只读固件，重挂载读回 8 字节。逐字节确认后两次扇区擦除，末次独立读回为空。
+- <a id="run-nor-littlefs"></a>[nor-littlefs](../../tests/acceptance/validation/nor-littlefs.json) · PASS · 复用历史实板记录，仅限兼容制品。新增 Protected 擦写单列 alpha-sector。 原记录范围为H743 Standard，限定空白区 0x6000–0x7FFF。13 次编程后实际换只读固件，重挂载读回 8 字节。逐字节确认后两次扇区擦除，末次独立读回为空。
 - <a id="run-ram-files"></a>[ram-files](../../tests/acceptance/validation/media.json) · PASS · 已对各自的新制品复验，另见独立双实例实验。 原记录范围为FatFs 块设备和 littlefs NOR 均使用 RAM 介质。QEMU 和 F407 跑相同请求，覆盖错误、超时、队列满和日志背压。真实 TF 卡无记录。
 - <a id="run-protected-elf"></a>[protected-elf](../../tests/alpha/results/objects.json) · PASS · 55 份 Protected、155 个应用、176 个线程、7,515 条所选指令，315 个拒绝检查。
 - <a id="run-shell-apps"></a>[shell-apps](../../tests/alpha/results/applications.json) · PASS · 本轮目标与仿真清单匹配，实际 Shell、Rust 控制台及组合命令 51、54、40 个。
@@ -92,13 +92,15 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 - <a id="run-alpha-host"></a>[alpha-host](../../tests/alpha/results/host-current.json) · PASS · 14 条受影响命令，含构建影响、权限和服务。未重跑的命令限原条件。
 - <a id="run-alpha-port"></a>[alpha-port](../../tests/alpha/results/ports.json) · PASS · 架构与移植静态检查，不能当作新增实板结果。
 - <a id="run-alpha-desktop"></a>[alpha-desktop](../../tests/alpha/results/desktop.json) · PASS · 预检包下的中文目录、15 个原生操作和 23 条 VS Code 命令，含编辑、配置和烧录预演。
+- <a id="run-alpha-deadline"></a>[alpha-deadline](../../tests/alpha/results/studio-storage.json) · PASS · 存储时限与同相位轮询提示，中英文表单和保存。33 项前端检查与 15 项原生操作。
 - <a id="run-alpha-cli"></a>[alpha-cli](../../tests/alpha/results/installed.json) · PASS · 安装包内 CLI 新建、配置、编辑、构建、独立验证和真实烧录，三板 HSI 读回通过。
 - <a id="run-alpha-reference"></a>[alpha-reference](../../tests/alpha/results/development.json) · PASS · 修复示例对旧 SDK 的误比较，5 份新建工程均匹配。
 - <a id="run-alpha-ram"></a>[alpha-ram](../../tests/alpha/results/development.json) · PASS · 两套独立服务的主机和五个 QEMU 工况，含异常、超额、离线与 Rust 所有者。
 - <a id="run-alpha-records"></a>[alpha-records](../../tests/alpha/results/mixstore.json) · PASS · QEMU 三路共用记录与另一实例 6 次重建。48 帧检查优先级、拒绝、丢旧、部分写入和确认。
 - <a id="run-alpha-stores"></a>[alpha-stores](../../tests/alpha/results/storage-boards.json) · PASS · F407 未定义指令、G474 预算停止、H743 板载 NOR 只读。控制和独立日志均前进。
 - <a id="run-alpha-files"></a>[alpha-files](../../tests/alpha/results/storage-files.json) · PASS · FatFs 与 littlefs 各在 RAM 上独立挂载、写入、重挂与读取，QEMU 和分区检查。
-- <a id="run-alpha-device"></a>[alpha-device](../../tests/alpha/results/media-builds.json) · UNKNOWN · 实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物写路径和隔离尚缺。
+- <a id="run-alpha-device"></a>[alpha-device](../../tests/alpha/results/media-builds.json) · UNKNOWN · 实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物结果另列。
+- <a id="run-alpha-sector"></a>[alpha-sector](../../tests/alpha/results/sector7.json) · UNKNOWN · H743 仅第 7 扇区。保留 180 tick 写入无成功应答、6 tick 擦除校验未完成两次失败。独立配置写入与完整清理通过，异常后隔离有效。实卡等仍缺。
 - <a id="run-alpha-revoke"></a>[alpha-revoke](../../tests/alpha/results/nor-revoke.json) · UNKNOWN · H743 第 7 扇区只读。32 字节 FIFO 待交付时应用异常，旧请求失效，第 2 代新读通过。不外推写入或卡。
 - <a id="run-alpha-card"></a>[alpha-card](../../tests/alpha/results/tf-owner.json) · UNKNOWN · 单线实卡只读、越界拒绝、发命令前取消和独立记录的专用镜像已核对，未接卡。
 - <a id="run-alpha-peers"></a>[alpha-peers](../../tests/alpha/results/links.json) · UNKNOWN · 7 个实板对端镜像已构建及独立核对。主机替身和接线计划检查通过，等待真实对端。
@@ -173,7 +175,7 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 | <a id="a35"></a>A35 | 文件、网络与升级子集 | [F35 PASS](FUNCTIONS.md#f35) | **PASS** | [functional](#run-functional) · [reference](#run-reference) |
 | <a id="a36"></a>A36 | 未实现的产品功能 | [F36 N/A](FUNCTIONS.md#f36) | **N/A** | 范围外 |
 | <a id="a37"></a>A37 | 统一 CLI | [F37 PASS](FUNCTIONS.md#f37) | **PASS** | [development](#run-development) · [installed](#run-installed) · [alpha-host](#run-alpha-host) · [alpha-cli](#run-alpha-cli) |
-| <a id="a38"></a>A38 | SSStudio | [F38 PASS](FUNCTIONS.md#f38) | **PASS** | [development](#run-development) · [installed](#run-installed) · [alpha-desktop](#run-alpha-desktop) · [alpha-cli](#run-alpha-cli) |
+| <a id="a38"></a>A38 | SSStudio | [F38 PASS](FUNCTIONS.md#f38) | **PASS** | [development](#run-development) · [installed](#run-installed) · [alpha-desktop](#run-alpha-desktop) · [alpha-deadline](#run-alpha-deadline) · [alpha-cli](#run-alpha-cli) |
 | <a id="a39"></a>A39 | VS Code | [F39 PASS](FUNCTIONS.md#f39) | **PASS** | [installed](#run-installed) · [alpha-desktop](#run-alpha-desktop) |
 | <a id="a40"></a>A40 | IOC 与 SVD | [F40 PASS](FUNCTIONS.md#f40) | **PASS** | [platform](#run-platform) · [development](#run-development) |
 | <a id="a41"></a>A41 | 开发教程和模板 | [F41 PASS](FUNCTIONS.md#f41) | **PASS** | [development](#run-development) |
@@ -217,7 +219,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b13e"></a>B13e | 独占内部比较器的停用、事件清理与应用重启，禁用中断和输出 | [P13 UNKNOWN](PROTECTION.md#p13) | **PASS** | [device-recovery](#run-device-recovery) · [device-retirement](#run-device-retirement) |
 | <a id="b13f"></a>B13f | 同步 GPIO 写、停止时取消调度资格，换代不隐式改写锁存 | [P13 UNKNOWN](PROTECTION.md#p13) | **PASS** | [device-retirement](#run-device-retirement) |
 | <a id="b13g"></a>B13g | 独占 bxCAN 和 FDCAN 静默回环的停用、队列清理及换代 | [P13 UNKNOWN](PROTECTION.md#p13) | **PASS** | [device-recovery](#run-device-recovery) · [device-retirement](#run-device-retirement) |
-| <a id="b13h"></a>B13h | Protected 原生 SDIO、SDMMC1 与 QUADSPI 的所有者、范围、分步 I/O、撤销、隔离及故障恢复（历史 P13 禁用策略见 STORAGE.md） | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | [alpha-device](#run-alpha-device) · [alpha-revoke](#run-alpha-revoke) · [alpha-card](#run-alpha-card) |
+| <a id="b13h"></a>B13h | Protected 原生 SDIO、SDMMC1 与 QUADSPI 的所有者、范围、分步 I/O、撤销、隔离及故障恢复（历史 P13 禁用策略见 STORAGE.md） | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | [alpha-device](#run-alpha-device) · [alpha-sector](#run-alpha-sector) · [alpha-revoke](#run-alpha-revoke) · [alpha-card](#run-alpha-card) |
 | <a id="b15"></a>B15 | 预算硬件要求 | [P15 PASS](PROTECTION.md#p15) | **PASS** | [protected-elf](#run-protected-elf) · [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) · [platform](#run-platform) |
 | <a id="b16"></a>B16 | 线程与应用分账 | [P16 PASS](PROTECTION.md#p16) | **PASS** | [reference](#run-reference) · [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) · [models](#run-models) |
 | <a id="b17"></a>B17 | 超额处置 | [P17 PASS](PROTECTION.md#p17) | **PASS** | [reference](#run-reference) · [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) |

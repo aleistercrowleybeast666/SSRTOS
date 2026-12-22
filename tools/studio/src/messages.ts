@@ -37,6 +37,10 @@ export const en = {
   '工程已使用单实例配置。迁移前请保留原有队列与权限。':
     'This project uses the single-instance configuration. Preserve its queues and permissions before migration.',
   添加存储实例: 'Add storage instance',
+  '若客户从下个周期起在同一相位收取回复，截止前最多可尝试 {n} 次。实际完成时间需实测。':
+    'If polling starts one period later at the same phase, at most {n} attempts fit before expiry. Measure actual completion time.',
+  '时限须包含排队、介质操作、写后校验和收取回复。写入超时后先核对介质，避免重复写入。':
+    'Allow for queueing, I/O, readback and reply collection. After a write timeout, check the medium before retrying.',
   '添加一个独立的单线程应用后，可在这里绑定新的存储实例。':
     'Add a dedicated single-thread app to bind a new instance here.',
   '使用静态内存、周期预算和独占设备。新增端口后请同步调整工作线程代码。':
