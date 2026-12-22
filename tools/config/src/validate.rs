@@ -326,7 +326,11 @@ impl Project {
                 return Err(error(
                     "SS205",
                     field,
-                    format!("Protected reserves {} and IRQ {} for the budget interrupt", chip.budget_timer().unwrap().0, chip.budget_timer().unwrap().1),
+                    format!(
+                        "Protected reserves {} and IRQ {} for the budget interrupt",
+                        chip.budget_timer().unwrap().0,
+                        chip.budget_timer().unwrap().1
+                    ),
                 ));
             }
             if !identifier(&d.name) || !names.insert(&d.name) || d.name == "SysTick" {
@@ -459,7 +463,10 @@ impl Project {
             {
                 return Err(error("SS329",format!("{field}.libraries"),"third-party extensions require a Standard Rust application and distinct library names"));
             }
-            if a.sources.iter().any(|src| crate::vendor::reference_path(src)) {
+            if a.sources
+                .iter()
+                .any(|src| crate::vendor::reference_path(src))
+            {
                 return Err(error("SS341", format!("{field}.sources"),
                     "cubemx is a reference tree; select supported STM32 components under hardware.vendor"));
             }
@@ -723,11 +730,14 @@ impl Project {
                     .find(|(d, _)| d.name == h.controller(&p.device))
                     .map(|(_, d)| d)
                     .ok_or_else(|| issue("device not declared in hardware.toml"))?;
-                h.bound_permission(p).validate_target(device, chip.flash..chip.flash + h.flash_bytes, k.mpu)
+                h.bound_permission(p)
+                    .validate_target(device, chip.flash..chip.flash + h.flash_bytes, k.mpu)
                     .map_err(issue)?;
                 // The owner of an exclusive controller may declare several disjoint
                 // ranges (for example a receive filter and a transmit interval).
-                if let Some((owner, exclusive)) = used.insert(h.controller(&p.device), (i, p.exclusive)) {
+                if let Some((owner, exclusive)) =
+                    used.insert(h.controller(&p.device), (i, p.exclusive))
+                {
                     if exclusive != p.exclusive || (exclusive && owner != i) {
                         return Err(issue(
                             "all grants must be shared or exclusive to the same application",
@@ -739,7 +749,9 @@ impl Project {
         for (i, (source, resolved)) in h.devices.iter().zip(&devices).enumerate() {
             if source.uart_rx_irq()
                 && !s.apps.iter().flat_map(|a| &a.permissions).any(|p| {
-                    h.controller(&p.device) == source.name && p.exclusive && p.rights.contains(&Right::Read)
+                    h.controller(&p.device) == source.name
+                        && p.exclusive
+                        && p.rights.contains(&Right::Read)
                 })
             {
                 return Err(error(

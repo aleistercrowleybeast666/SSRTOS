@@ -368,7 +368,10 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     if protected && !sim {
         let timer = p.rates()?.budget_hz.ok_or("SS407 missing budget rate")?;
         let tick = k.tick_hz;
-        f.add("Resources",format!("{timer} % {tick} = 0 ∧ 2 ≤ {timer} / {tick} ∧ {timer} / {tick} ≤ 16777216"));
+        f.add(
+            "Resources",
+            format!("{timer} % {tick} = 0 ∧ 2 ≤ {timer} / {tick} ∧ {timer} / {tick} ≤ 16777216"),
+        );
     }
     let map = p.chip()?.memory(sim, h.ram_bank);
     let mut high_flash = map.flash + h.flash_bytes;
@@ -515,8 +518,13 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
                     "BestEffort",
                     format!(
                         "{} = 0 ∧ 0 < {} ∧ {} ≤ {} ∧ 0 < {} ∧ {} ≤ {}",
-                        t.deadline_ticks, t.budget_ticks, t.budget_ticks, t.replenish_ticks,
-                        a.budget_ticks, a.budget_ticks, a.replenish_ticks
+                        t.deadline_ticks,
+                        t.budget_ticks,
+                        t.budget_ticks,
+                        t.replenish_ticks,
+                        a.budget_ticks,
+                        a.budget_ticks,
+                        a.replenish_ticks
                     ),
                 );
             } else if protected {

@@ -101,18 +101,26 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     )?;
     let clocks = p.rates()?;
     let plan = p.clock_plan()?;
-    check(!sim || hw.clock.is_none(), "custom clock plans require physical targets")?;
+    check(
+        !sim || hw.clock.is_none(),
+        "custom clock plans require physical targets",
+    )?;
     for (name, expected) in [
-        ("CLOCK_STEPS",plan.steps.as_flattened()),
-        ("CLOCK_CHECKS",plan.checks.as_flattened())
+        ("CLOCK_STEPS", plan.steps.as_flattened()),
+        ("CLOCK_CHECKS", plan.checks.as_flattened()),
     ] {
         let bytes = main.table(name, std::mem::size_of_val(expected))?;
-        check(expected.iter().enumerate().all(|(i, value)| word(bytes, i * 4) == *value),
-            "clock table differs from resolved platform")?;
+        check(
+            expected
+                .iter()
+                .enumerate()
+                .all(|(i, value)| word(bytes, i * 4) == *value),
+            "clock table differs from resolved platform",
+        )?;
     }
     let budget = chip.budget_timer();
-    let budget_id = budget.map(|(_,irq)| usize::from(irq) + 16);
-    let compare_name = budget.map(|(timer,_)| format!("{timer}_CH1"));
+    let budget_id = budget.map(|(_, irq)| usize::from(irq) + 16);
+    let compare_name = budget.map(|(timer, _)| format!("{timer}_CH1"));
     let secure_fault = chip.target.starts_with("thumbv8m.main-");
     for (id, raw) in vectors.chunks_exact(4).enumerate().skip(1) {
         if matches!(id, 8..=10 | 13)

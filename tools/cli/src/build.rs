@@ -136,7 +136,10 @@ impl Builder {
         }
         let rates = self.p.rates()?;
         if !self.sim && sys.mode == Mode::Protected {
-            let counts = rates.budget_hz.ok_or("SS407 missing physical budget rate")? / sys.kernel.tick_hz;
+            let counts = rates
+                .budget_hz
+                .ok_or("SS407 missing physical budget rate")?
+                / sys.kernel.tick_hz;
             declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
         }
         if hw.clock.is_some() {

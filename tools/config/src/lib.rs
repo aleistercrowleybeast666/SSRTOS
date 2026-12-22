@@ -9,22 +9,20 @@ use std::path::Path;
 mod bare;
 pub mod chip;
 pub mod clock;
-pub mod platform;
-pub mod vendor;
 mod diagnostics;
 mod events;
 mod packages;
 mod permissions;
+pub mod platform;
 mod records;
+pub mod vendor;
 pub use events::{EventHop, EventLinkError};
 pub use packages::{driver_path, portable_source, DriverInterface, DriverPackage, DriverUse};
 pub use records::{RecordLane, RecordPlan};
 pub mod hardware;
 pub mod ioc;
 mod lanes;
-pub use lanes::{
-    DiagnosticStream, RtClass, Storage, StorageBackend, StorageClient, StreamKind,
-};
+pub use lanes::{DiagnosticStream, RtClass, Storage, StorageBackend, StorageClient, StreamKind};
 mod sdram;
 mod services;
 pub use sdram::Sdram;

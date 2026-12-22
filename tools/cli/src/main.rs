@@ -26,8 +26,8 @@ mod realtime;
 mod services;
 mod smoke;
 mod source;
-mod verdict;
 mod vendor;
+mod verdict;
 use serde_json::{json, Value};
 use ss_config::Project;
 use std::{
@@ -239,7 +239,8 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
                 if !args.words.is_empty() {
                     return Err("SS003 select either a project or --mcu".into());
                 }
-                ss_config::chip::profile(mcu).and_then(ss_config::platform::describe)
+                ss_config::chip::profile(mcu)
+                    .and_then(ss_config::platform::describe)
                     .ok_or_else(|| format!("SS220 no installed platform backend for {mcu}").into())
             } else if args.words.is_empty() {
                 Ok(ss_config::platform::inventory())
@@ -327,8 +328,14 @@ fn main() -> ExitCode {
                 .filter(|s| s.starts_with("SS"))
                 .unwrap_or("SS900");
             if structured {
-                let d = e.downcast_ref::<ss_config::Diagnostic>().map(|d| json!(d))
-                    .or_else(|| e.downcast_ref::<source::CompilerFailure>()?.location.clone());
+                let d = e
+                    .downcast_ref::<ss_config::Diagnostic>()
+                    .map(|d| json!(d))
+                    .or_else(|| {
+                        e.downcast_ref::<source::CompilerFailure>()?
+                            .location
+                            .clone()
+                    });
                 println!(
                     "{}",
                     json!({"ok":false,"code":code,"message":detail,"diagnostic":d, "verification":verdict::error(code, &detail)})

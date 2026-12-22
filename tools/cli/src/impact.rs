@@ -43,7 +43,10 @@ fn add_supervision_and_resources(p: &Project, mut add: impl FnMut(&str, &str, &s
             }
             for cap in &a.permissions {
                 let controller = p.hardware.controller(&cap.device);
-                if b.permissions.iter().any(|v| p.hardware.controller(&v.device) == controller) {
+                if b.permissions
+                    .iter()
+                    .any(|v| p.hardware.controller(&v.device) == controller)
+                {
                     add(&a.name, &b.name, &format!("shared device {controller}"));
                 }
             }

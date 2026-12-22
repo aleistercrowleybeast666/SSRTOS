@@ -5,10 +5,10 @@
 #[cfg(any(test, feature = "stepped-adc"))]
 pub mod adc;
 pub mod budget;
-pub mod clock;
 #[cfg(any(test, feature = "stepped-bus"))]
 pub mod bus;
 mod bus_v1;
+pub mod clock;
 mod dma;
 pub mod f103;
 pub mod f407;

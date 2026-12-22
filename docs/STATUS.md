@@ -262,3 +262,7 @@ Windows 工程包首次在 VSIX 索引检查失败，原因是七个可选 C 应
 ## 阶段 7b · 三板复现独占定时器及内部 CAN 跨代残留
 
 [未修复对照](../tests/acceptance/validation/controller-before.json)在 F407、G474、H743 均为 FAIL。第 4 轮故障停止后，第 5 轮的新一代读到第 3 轮旧帧，定时器运行、周期、比较值、比较和更新状态均未复原。已核对三份 Protected 镜像及各自 UDF 指令，运行 `controller_case.py` 确认故障签名一致。拒收 H743 第二次暂停超时的读数，改为独立核对 Flash 的不停核读取。未修改调度及驱动。
+
+## 阶段 7c · 应用已复核的九处 Rust 格式修正
+
+9 个文件逐一符合已记录候选摘要。通过 `cargo fmt --all -- --check`、锁定依赖的 CLI 和独立验证器构建、全工作区全目标 Clippy (`-D warnings`)。纯格式版重新构建 G474 FDCAN、F407 定时器及 H743 Protected DMA 恢复，三项的工具、归一化命令、资源及 ELF、BIN、HEX 均相同。本检查点未变更控制器语义，保留既有格式失败记录，全部制品关联及当前矩阵待实际修复后统一复核。
