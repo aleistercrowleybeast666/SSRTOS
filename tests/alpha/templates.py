@@ -11,6 +11,7 @@ import application_suite
 import host_evidence as h
 
 DATA = c.RECORDS / "templates.json"
+CURRENT = c.RECORDS / "templates33.json"
 COMMAND = "tests/host/all_examples.py --stm32 --temporary"
 
 
@@ -21,9 +22,9 @@ def pack(artifacts):
                 run=dict(command=COMMAND, stdout_sha256=c.digest(artifacts / "run.log")), images=cases)
 
 
-def check(batch):
-    pkg = c.read(desktop.DATA)
-    desktop.check(pkg)
+def check(batch, *, fresh=False):
+    pkg = c.read(desktop.CURRENT if fresh else desktop.DATA)
+    desktop.check(pkg, fresh=fresh)
     rows, log = batch["images"], batch["run"]
     runner = c.ROOT / h.EXAMPLE_SCRIPT
     require(log["command"] == COMMAND and batch["source"] == dict(
@@ -42,6 +43,22 @@ def check(batch):
         system = tomllib.loads((c.ROOT / "examples" / name / "system.toml").read_text("utf8"))
         require(row["mode"] == system["mode"] and (name not in sim or row["elf_sha256"] != sim[name]["elf_sha256"]),
                 "unexpected execution mode " + name)
+    if fresh:
+        earlier = {(x["example"], x["output"]): x for x in c.read(DATA)["images"]}
+        current = {(x["example"], x["output"]): x for x in rows}
+        require(current.keys() == earlier.keys(), "preflight example set differs")
+        changes = {k: {f for f, v in old.items() if v != current[k].get(f)}
+                   for k, old in earlier.items() if old != current[k]}
+        hashes = {"bin_sha256", "elf_sha256"}
+        require(changes == {("protected_device", "build"): hashes,
+                            ("protected_device", "simulation"): hashes,
+                            ("sd_fat", "build"): hashes | {"flash_programmed"},
+                            ("sd_read", "build"): hashes | {"flash_programmed"}}
+                and all(current[k].keys() == old.keys() for k, old in earlier.items())
+                and all(builds[name]["flash_programmed"] - earlier[name, "build"]["flash_programmed"] == size
+                        for name, size in (("sd_fat", 32), ("sd_read", 72))), "unreviewed image delta")
+        application_suite.verify(c.read(c.RECORDS / "applications.json"), rows)
+        print("PASS 77 identical example rows, four reviewed changes, 15 application checks still match")
     previous = {(x["example"], x["output"]): x for x in c.read(h.CURRENT)["STM32"]}
     delta = Counter()
     for r in rows:
@@ -63,10 +80,11 @@ if __name__ == "__main__":
     opts = parser.parse_args()
     if opts.collect:
         record = pack(opts.collect)
-        check(record)
-        c.write_new(DATA, record)
+        check(record, fresh=True)
+        c.write_new(CURRENT, record)
     else:
         record = c.read(DATA)
         check(record)
         application_suite.verify(c.read(c.RECORDS / "applications.json"), record["images"])
         print("PASS 15 application checks matched to installed examples")
+        check(c.read(CURRENT), fresh=True)
