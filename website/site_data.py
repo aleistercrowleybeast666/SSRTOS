@@ -47,11 +47,35 @@ def measured():
         row = data[key]
         hw, obs, src = row["rates"], row["observation"], row["source"]
         require(obs["summary"].keys() == METRICS.keys() and obs["result"] == "PASS", "SSC1 data set")
-        out.append(dict(id=key, board=BOARDS[key.split("-")[0]], model=obs["model"], elf=obs["elf"],
+        physical = "STM32G474RET6" if key == "g474rc" else obs["model"]
+        out.append(dict(sample_mcu=physical, id=key, board=BOARDS[key.split("-")[0]], model=obs["model"], elf=obs["elf"],
                         original=src["sdk"], captured=obs["observed_utc"], cache=key.endswith("-i"),
                         mhz=hw["cpu_hz"] // 1_000_000, rates=hw, flash=row["image"]["flash"], ram=row["image"]["ram"],
                         distinct=len({b["sha256"] for b in obs["boots"]}), values=obs["summary"]))
     return out
+
+
+def bench():
+    import endpoints
+    import field30
+    import four_results
+    transfer = endpoints.load()
+    field = load(field30.SAVED)["records"]
+    first = load(four_results.SAVED)["links"]
+    for key in ("can_request", "can_reply", "tf_h7", "owner_c", "twins"):
+        require(transfer["current"][key]["elf"] == field[key]["program"]["elf"], "field transfer " + key)
+    w = {key: r["sample"]["words"] for key, r in field.items()}
+    can, dual, tf = w["can_request"], w["twins"], w["tf_h7"]
+    return dict(
+        serial={direction: first[pair][pair + "_receive"]["sample"]["words"][4]
+                for direction, pair in (("to_b", "uart"), ("to_c", "back"))},
+        can=dict(rounds=can[3], silent=can[6], accepted=can[7], received=can[8], blocked=can[9]),
+        card=dict(reads=tf[3], size=tf[4], ticks=tf[9]-tf[8], requests=w["owner_c"][3],
+                  audit=w["owner_c"][4]),
+        dual=dict(rounds=dual[3], card=dual[4], nor=dual[5], busy=dual[6], stopped=dual[9],
+                  generation=dual[11], isolated=dual[15], gap=dual[19], missed=dual[20]),
+        adc=dict(vcp_round=field["vcp"]["vcp"][6], comparisons=w["vcp"][9],
+                 online=len(field["vcp"]["sample"]["live"]), sdk=field["vcp"]["source"]["sdk"]))
 
 
 def engineering():
@@ -68,10 +92,13 @@ def engineering():
     record = load(c.RECORDS / "timing.json")
     require(record["WCET"] is None and len(rows) == 8 and record["C03"] == record["C12"] == "UNKNOWN",
             "timing assumptions require review")
+    require(digest(c.RECORDS / "timing.json") == "3f963055b87540ab7717d142edf22219dc80af8b74bd10bb532d1aced90132a3"
+            and digest(ROOT / "docs/acceptance/ALPHA_TIMING.md") == "8bfd55d643e3a8dd6336f38b7b533c3356fe2e59c4075390c9e9d74cf3bfa31a",
+            "review timing observations and intervals before replacing the original figures")
     for board in BOARDS:
         report = record["boards"][board]
         require(report["model"]["conditional_only"] and report["model"]["implementation_upper_bound"] is None
-                and record["sdk"] == c.identity(c.lineage.current()), "unexpected interpretation of timing")
+                and record["sdk"] == c.identity(c.lineage.campaign()), "unexpected interpretation of timing")
     return rows
 
 
@@ -90,7 +117,7 @@ def matrix(draft):
     refs = {r["id"]: dict(path=r["record"], sha=r["sha256"], inputs=r["input_id"]) for r in current["checks"]}
     modes = {mode: scope.assess(mode, [], rows, results) for mode in ("Standard", "Protected")}
     # Cross references to actual test fixtures, not a new per-model verdict.
-    fixtures = load(c.RECORDS / "rebuild.json")["cases"]
+    fixtures = load(c.RECORDS / "rebuild31.json")["cases"]
     related = {}
     for claims, _, _, _, samples in links.GROUPS:
         targets = {name.split("-", 1)[0] for name in fixtures if name.split("-", 1)[1] in samples.split()}
@@ -132,14 +159,15 @@ def snapshot(meta, git, draft):
     require(meta["firmware_sdk"] == c.identity(c.lineage.current()), "different active firmware SDK")
     rows, refs, modes = matrix(draft)
     paths = [pll.RESULT, pll_reuse.DATA, c.RECORDS / "timing.json", ROOT / "docs/acceptance/ALPHA_TIMING.md",
-             scope.CURRENT, scope.OUTPUT, c.RECORDS / "rebuild.json", c.RECORDS / "storage-boards.json",
+             scope.CURRENT, scope.OUTPUT, c.RECORDS / "rebuild31.json", c.RECORDS / "storage-boards.json",
              ROOT / "tests/acceptance/engineering.py", ROOT / "examples/dual_storage/system.toml"]
     paths.extend(c.RECORDS / (k + ".json") for k in (
         "installed", "mixed-pll", "edges", "media-builds", "pair-guard", "storage-files", "links",
+        "four-fixtures", "field30", "endpoints", "supply", "adc-path", "rebuild", "templates33",
         "tf-owner", "adc-witness", "adc-idle", "nor-revoke", "sector7", "mixstore", "impact", "studio-storage"))
     return dict(tag=meta["tag"], git=git, firmware=meta["firmware_sdk"], draft=draft,
                 profiles=measured(), labels=METRICS, timing=engineering(), criteria=rows, records=refs,
-                modes=modes, windows=project(),
+                modes=modes, windows=project(), bench=bench(), timing_sdk=c.lineage.CAMPAIGN,
                 inputs={f.relative_to(ROOT).as_posix(): digest(f) for f in paths})
 
 
@@ -147,11 +175,11 @@ def export(data):
     buf = StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     keys = ("mean", "p99", "p999", "maximum")
-    writer.writerow(["tag", "mcu", "mode", "mhz", "icache", "dcache", "metric", "samples", "unit", *keys, "elf_sha256"])
+    writer.writerow(["tag", "mcu", "sample_mcu", "mode", "mhz", "icache", "dcache", "metric", "samples", "unit", *keys, "elf_sha256"])
     for case in data["profiles"]:
         for code, measurements in case["values"].items():
             for unit in ("cycles", "us"):
-                writer.writerow([data["tag"], case["model"], "Standard", case["mhz"], int(case["cache"]), 0, code,
+                writer.writerow([data["tag"], case["model"], case["sample_mcu"], "Standard", case["mhz"], int(case["cache"]), 0, code,
                                  measurements["count"], unit, *[measurements[unit][k] for k in keys], case["elf"]])
     performance = buf.getvalue()
     buf.seek(0)

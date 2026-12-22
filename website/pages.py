@@ -29,7 +29,7 @@ def home(p):
     first = p.data["profiles"][0]
     tag = t("公开预览候选", "Preview candidate") if not p.links or not p.links["public"] else t("预发布", "Pre-release")
     models = "".join(f'<button type="button" data-profile="{r["id"]}" aria-pressed="{str(i == 0).lower()}" '
-                     f'data-part="{r["model"]}" data-clock="{r["mhz"]}" data-value="{r["values"]["switch"]["us"]["mean"]:.2f}">'
+                     f'data-part="{r["sample_mcu"]}" data-clock="{r["mhz"]}" data-value="{r["values"]["switch"]["us"]["mean"]:.2f}">'
                      f'{r["board"]}</button>' for i, r in enumerate(p.data["profiles"][:3]))
     features = [
         ("layers", t("按需选择组件", "Choose what ships"),
@@ -55,7 +55,7 @@ def home(p):
 <img src="{p.prefix}silicon.svg" alt="" width="640" height="440" fetchpriority="high">
 <div class="board-top"><b><i></i> {t('实板测量','On hardware')}</b><code>Standard · PLL</code></div>
 <div class="board-bottom"><div class="modelpick" aria-label="{t('选择参考板','Choose a board')}" role="group">{models}</div>
-<div class="live-read" aria-live="polite"><span><b id="part">{first["model"]}</b> · <span id="frequency">{first["mhz"]}</span> MHz</span>
+<div class="live-read" aria-live="polite"><span><b id="part">{first["sample_mcu"]}</b> · <span id="frequency">{first["mhz"]}</span> MHz</span>
 <span>{t('上下文选择均值','Mean context selection')} <strong id="switch">{first["values"]["switch"]["us"]["mean"]:.2f}</strong> µs</span></div></div>
 </div></section>
 <div class="features">{cards}</div>
@@ -188,7 +188,8 @@ def performance(p):
             label = case["board"] + (" · I" if case["cache"] else "")
             rows.append(f'<tr data-board="{case["id"]}" data-metric="{name}"><th scope="row">{labels[p.lang]}'
                         f'<code>{name}</code></th><td>{label}</td>{cells}</tr>')
-    blocks = "".join(f'<article data-board="{r["id"]}"><b>{r["model"]} {"· I-cache" if r["cache"] else ""}</b>'
+    blocks = "".join(f'<article data-board="{r["id"]}"><b>{r["sample_mcu"]} {"· I-cache" if r["cache"] else ""}</b>'
+                     f'<p>{t("构建目标", "Build target")} · {r["model"]}</p>'
                      f'<p>{r["mhz"]} MHz · AHB {r["rates"]["ahb_hz"]//1000000} MHz · WS {r["rates"]["flash_wait_states"]}</p>'
                      f'<p>Flash {r["flash"]:,} B · RAM {r["ram"]:,} B</p>'
                      f'<p>{t("不同采样块","Distinct blocks")}　{r["distinct"]} / 32</p>'
@@ -213,12 +214,15 @@ def performance(p):
        "All four use an HSI-driven PLL. Microseconds use nominal CPU rates. MPU on, size optimization, LTO off. I means H743 instruction cache on. Data cache is off.")}</p>
 <p>{t("每组复位 32 次，每次记录前 32 个样本。P99 与 P99.9 取排序后第 1014 和 1023 项。重复启动的样本高度相关。观测最大值不是 WCET，分位数不能外推罕见事件概率。",
        "32 resets per profile with 32 samples each. P99 and P99.9 use ranks 1,014 and 1,023. Repeated startup creates correlated data. Peaks do not establish WCET or rare-event probabilities.")}</p>
+<p>{t("G474 的实物为 STM32G474RET6，使用 RCT6 配置。尚无独立的 RCT6 实板复验。",
+       "The G474 sample was a STM32G474RET6 running the RCT6 build. No separate RCT6 board was tested.")}</p>
 <div class="profilegrid">{blocks}</div></section>
 <section class="notes"><h2>{t("八项实时性观测","Eight engineering observations")}</h2>
 <p>{t("每格为原始计数 / µs。最后一行取最小值，其他行取最大值。计数源和镜像随行变化。不能将各行直接相加。",
        "Cells show counts / µs. The last row is a minimum. Other rows show maxima. Clocks and images vary by row. Do not sum the rows.")}</p>
 <div class="overflow" tabindex="0"><table><thead><tr><th>{t("区间","Interval")}</th><th>F407</th><th>G474</th><th>H743</th></tr></thead>
 <tbody>{rows8}</tbody></table></div>
+<p class="fineprint">{t("原始计量批次","Original measurement series")} · SDK <code>{p.data["timing_sdk"][:12]}</code></p>
 <p>{t("C03、C12 仍为 UNKNOWN。包含局部切换、定时器响应、有限观测与不同分辨率的数据。应用时限需要单独的假设和余量分析。",
        "C03 and C12 remain UNKNOWN. These are partial paths and finite observations at different resolutions. Analyze assumptions and slack for each deadline.")}</p>
 {p.link("docs",t("查阅计量边界与条件分析","See boundaries and assumptions"))}</section>"""
@@ -230,6 +234,40 @@ GROUPS = {
     "E": ("集成方责任", "Integration"), "R": ("研究扩展", "Research"),
 }
 STATES = ("PASS", "FAIL", "UNKNOWN", "N/A")
+
+
+def hardware(p):
+    t, data = p.t, p.data["bench"]
+    uart, can, tf, dual, adc = (data[k] for k in ("serial", "can", "card", "dual", "adc"))
+    rows = [
+        ("A28", "UART · F4-B ↔ F4-C", "Standard · 115200 8N1",
+         t(f'C → B {uart["to_b"]:,} B，B → C {uart["to_c"]:,} B。逐字节校验，分两次换向。C 为专用对端。',
+           f'C → B {uart["to_b"]:,} B and B → C {uart["to_c"]:,} B. Bytes checked in separate runs. C used a dedicated peer.')),
+        ("A28", "CAN · F4-A ↔ F4-B", "Standard · 500 kbit/s",
+         t(f'{can["rounds"]:,} 轮请求与应答，中途重启 A 应用。另测对端静默 {can["silent"]} 次。拥塞段提交 {can["accepted"]} 次，取到 {can["received"]} 帧，{can["blocked"]} 次返回 WOULD_BLOCK。',
+           f'{can["rounds"]:,} exchanges with an A application restart. {can["silent"]} unanswered attempts with the peer offline. Under pressure, {can["accepted"]} accepted, {can["received"]} received, {can["blocked"]} WOULD_BLOCK.')),
+        ("A30", "TF · H743", "Standard · SDMMC1",
+         t(f'LBA0 重复读取 {tf["reads"]} 次，共 {tf["size"]:,} B，{tf["ticks"]} ms。摘要匹配独立裸机对照。',
+           f'LBA0 read {tf["reads"]} times. {tf["size"]:,} B in {tf["ticks"]} ms. Digest matches the independent bare-metal run.')),
+        ("B13h", "TF · F4-C", "Protected · SDIO",
+         t(f'{tf["requests"]} 个 32 B 读取，重组后匹配裸机参考。同期完成 {tf["audit"]} 次审计记录。',
+           f'{tf["requests"]} reads of 32 B matched the bare-metal reference after assembly. {tf["audit"]} audit records in parallel.')),
+        ("B13h", "TF + NOR · H743", "Protected · SDMMC1 + QUADSPI",
+         t(f'{dual["rounds"]} 轮，只读 TF {dual["card"]} 次、NOR {dual["nor"]} 次。卡应用暂停 {dual["stopped"]} 轮，期间 NOR 完成 {dual["isolated"]} 次。控制最大间隔 {dual["gap"]} ms，漏期 {dual["missed"]}。',
+           f'{dual["rounds"]} rounds, {dual["card"]} TF and {dual["nor"]} NOR reads. NOR completed {dual["isolated"]} while the card app stopped for {dual["stopped"]} rounds. Largest control gap {dual["gap"]} ms, {dual["missed"]} missed.')),
+        ("C09", "ADC · F4-A", "Protected · WFI",
+         t(f'第 {adc["vcp_round"]} 轮串口快照通过。固件 {adc["comparisons"]} 次内部比对一致。SWD 在线读取的 {adc["online"]} 组固定参考均不符。',
+           f'Serial frame verified at round {adc["vcp_round"]}. All {adc["comparisons"]} firmware comparisons matched. Live SWD missed the fixed reference in all {adc["online"]} groups.'))
+    ]
+    cards = "".join(f'<article><a class="plain" href="#{code}">{code} {icon("right")}</a>'
+                    f'<h3>{name}</h3><small>{setup}</small><p>{text}</p></article>'
+                    for code, name, setup, text in rows)
+    return f"""<section class="notes" id="bench"><h2>{t("四板短测","Four-board trials")}</h2>
+<p>{t("F4-A、B、C 为三块独立的 F407。时间按板上 1 ms tick 计。下面是分项实验，B 板卡槽异常单列。每张卡片可回到相应验收项。",
+      "F4-A, B and C are separate F407 boards. Times use nominal 1 ms ticks. These are separate trials. The B slot fault is tracked separately. Follow an ID to its criterion.")}</p>
+<div class="topics">{cards}</div>
+<p class="fineprint">{t("ADC 卡片保留首次串口实验。各镜像和限制见验证包内的 tests/alpha/FIELD30.md 和 FOUR_BOARDS.md。",
+                        "The ADC card preserves the first serial trial. See tests/alpha/FIELD30.md and FOUR_BOARDS.md in the verification kit for images and limits.")}</p></section>"""
 
 
 def verification(p):
@@ -270,6 +308,7 @@ def verification(p):
     return intro + f"""<div class="totals">{modes}</div>
 <p class="boundary">{t("公共参考检查不包含每种可选外设。Protected 原生存储 B13h 仍为 UNKNOWN。选择实物介质、DMA 或具体时限时还须核查相关依赖。",
 "Core checks exclude optional devices. Native Protected storage B13h remains UNKNOWN. Include the relevant dependencies for physical media, DMA and declared deadlines.")}</p>
+<a class="plain" href="#bench">{icon("pulse")} {t("查看四板短测","See four-board trials")}</a>
 <div class="filter"><label class="search">{t("关键词","Search")}<span>{icon("search")}<input type="search" id="search" placeholder="B13h, DMA, C03…"></span></label>
 <label>{t("范围","Scope")}<select id="group"><option value="all">{t("全部范围","All scopes")}</option>{groups}</select></label>
 <label>{t("状态","Status")}<select id="grade"><option value="all">{t("全部状态","All results")}</option>{statuses}</select></label>
@@ -282,6 +321,7 @@ def verification(p):
 <div class="tablehead"><div><b id="count" aria-live="polite">{len(rows)}</b> / {len(rows)}</div>
 <a class="plain" href="{p.prefix}data/verification.csv" download>{icon("down")} CSV</a></div>
 <div class="matrix">{"".join(items)}<p id="empty" hidden>{t("没有匹配项，试试重置筛选条件。","No matches. Reset the filters to start over.")}</p></div>
+{hardware(p)}
 <section class="notes"><h2>{t("如何复核","How to review")}</h2>
 <p>{t("PASS 只覆盖记录的条件。UNKNOWN 表示尚未取得充分证据，N/A 为当前条件下不适用。历史结论保留原来的要求。研究项独立统计。",
 "PASS covers only the recorded conditions. UNKNOWN means insufficient evidence. N/A is conditional. Previous decisions retain their original scope. Research is tracked separately.")}</p>

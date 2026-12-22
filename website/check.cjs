@@ -54,6 +54,8 @@ async function exercise(browser, root, output) {
           ++documents;
         }
         if (key === 'home') {
+          await tab.click('[data-profile=g474rc]');
+          assert.equal(await tab.textContent('#part'),'STM32G474RET6');
           await tab.click('[data-profile=h743zi]');
           assert.equal(await tab.textContent('#frequency'),'160');
           assert.ok(await tab.isVisible('#frequency'));
@@ -68,6 +70,9 @@ async function exercise(browser, root, output) {
         }
         if (key === 'performance') {
           assert.equal(await tab.locator('#measure tbody tr:visible').count(),56);
+          await tab.selectOption('#board','g474rc');
+          const part = await tab.textContent('.profilegrid article:visible');
+          assert.ok(part.includes('STM32G474RET6') && part.includes('STM32G474RCT6'));
           await tab.selectOption('#board','h743zi-i');
           await tab.selectOption('#metric','switch');
           await tab.click('[data-unit=cycles]');
@@ -109,6 +114,12 @@ async function exercise(browser, root, output) {
           await tab.click('#clear');
           await tab.selectOption('#mode','Protected');
           assert.equal(await n(),data.modes.Protected.total);
+          await tab.click('a[href="#bench"]');
+          assert.equal(await tab.locator('#bench article').count(),6);
+          assert.ok((await tab.textContent('#bench')).includes(data.bench.can.rounds.toLocaleString('en-US')));
+          await tab.locator('#bench a[href="#A28"]').first().click();
+          await tab.waitForSelector('#A28 .sources',{state:'visible'});
+          assert.ok(await tab.isVisible('#A28 .sources'));
           await tab.goto(file(name)+'#C09');
           assert.ok(await tab.isVisible('#C09 .sources'));
         }

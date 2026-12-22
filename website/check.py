@@ -10,6 +10,7 @@ import tempfile
 from urllib.parse import unquote, urlparse
 
 import binding
+import site_data
 from binding import load, require
 from layout import PAGES, route
 
@@ -41,9 +42,14 @@ def check(site):
             and snapshot["firmware"] == meta["firmware_sdk"], "release identity changed")
     for k, digest in snapshot["inputs"].items():
         require(binding.digest(binding.ROOT / k) == digest, "stale website source " + k)
+    expected_data = site_data.snapshot(meta, snapshot["git"], snapshot["draft"])
+    require(json.loads(json.dumps(expected_data)) == snapshot, "site data differs from verified inputs")
+    exports = site_data.export(expected_data)
     identifiers = {s["id"] for s in snapshot["criteria"]}
     for file, expected in (("performance", 112), ("verification", len(identifiers))):
-        with (site / f"data/{file}.csv").open(encoding="utf8", newline="") as f:
+        source = site / f"data/{file}.csv"
+        require(source.read_bytes() == exports[source.name].encode("utf8"), "CSV content changed " + file)
+        with source.open(encoding="utf8", newline="") as f:
             table = list(csv.DictReader(f))
             require(len(table) == expected and all(r["tag"] == snapshot["tag"] for r in table), "CSV drift")
     pages = {}
@@ -58,7 +64,7 @@ def check(site):
             require(audit.count["main"] == audit.count["h1"] == 1 and audit.count["script"] == 2,
                     "incomplete page " + page)
             if page == "verification":
-                require(identifiers <= audit.ids and audit.count["details"] == len(identifiers), "lost evidence")
+                require(identifiers | {"bench"} <= audit.ids and audit.count["details"] == len(identifiers), "lost evidence")
             pages[path] = audit
     assets = set(binding.names(meta).values()) | {binding.SUMMARY, binding.CHECKSUMS}
     for doc, audit in pages.items():
