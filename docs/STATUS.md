@@ -460,3 +460,7 @@ H743 双写生成器采用 500 ms 帧，分别给控制、TF 和 NOR 分配 20 /
 ## Alpha 36 · 预检包的完整 STM32 示例清单
 
 从同一 Windows 预检包解压至独立中文路径，用解压后的 CLI 构建并核验 43 个 STM32 目标，运行 38 个 QEMU 测试，另外 5 个仅以 SS512 报告需要实物，不计为 QEMU 通过。[清单](../tests/alpha/results/templates33.json)相对上次安装预检的 81 条记录有 77 条相同。protected_device 目标与仿真只变 ELF/BIN 指纹，sd_fat 和 sd_read 目标另增 32 和 72 B。已有应用套件的 4 份制品和 15 项检查仍匹配。35 项离线检查通过，不含阶段末统一刷新的验收矩阵。
+
+## Alpha 37 · 只读在途事务撤销试验
+
+为 B13h 补充 F407 SDIO 和 H743 SDMMC1 的[独立工程与条件](../tests/alpha/LINKS.md#protected-读事务中途撤销)。初次构建缺少监督端显式头文件，修正后两份 O0、禁 LTO 的 Protected 制品均通过包含 142 项定理的配置检查和最终制品核验，新增 48 项主机检查及 13 个观测反例。只准 LBA 0 读，暂停期间独立读取 CMD/RESPCMD、DLEN、DCOUNT 和状态，未发出命令与错过采样不混淆。未接触正在运行的四块板，本阶段实物条目 UNKNOWN。
