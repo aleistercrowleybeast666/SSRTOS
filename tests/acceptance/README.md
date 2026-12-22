@@ -21,15 +21,18 @@ python tests/acceptance/dma_cache.py --negative
 python tests/acceptance/controller_case.py --negative
 python tests/acceptance/retirement.py
 python tests/acceptance/scope.py --assess Protected --include A20 A26 A27 B49
-python tests/acceptance/scope.py --assess Standard --include A22c A28 A30
+python tests/alpha/endpoint_scope.py
+python tests/acceptance/scope.py --assess Standard --include A28 A30
+python tests/acceptance/scope.py --assess Standard --include A22c
+python tests/acceptance/scope.py --assess Protected --include A30
 python tests/acceptance/scope.py --assess Protected --include C12
 ```
 
 结果为 JSON。`--assess` 单独使用时仅检查所选能力和共同参考范围。`evidence_issues` 指出未通过的记录编号。缺文件、输入失配、漏登记会阻止相应条目通过。`--check` 另行核对完整归档与表格，包括研究附录，二者可以联合使用。跨板示例 A52 的本轮镜像限 Protected，F103C8 的 A47 及指令缓存 C08 和短测 C13 样本限 Standard。
 
-[H743 开启 D-cache 的 Protected DMA 故障恢复](../../docs/acceptance/DEVICE_RECOVERY.md)包含离线回放与可选实板复验。B49 不覆盖接收或其他通道。B13e、B13g 限于独占的内部比较器与静默回环。B13f 复核同步 GPIO 权限以及停止和换代时不隐式写引脚。`retirement.py` 需要 Rust 工具链，离线编译主机替身。声明实物对端的示例 A22c、A28、A30 预期为 UNKNOWN，不能当作普通参考范围的先决条件。电平、波形、精度和外部负载安全由整机项目负责。
+[H743 开启 D-cache 的 Protected DMA 故障恢复](../../docs/acceptance/DEVICE_RECOVERY.md)包含离线回放与可选实板复验。B49 不覆盖接收或其他通道。B13e、B13g 限于独占的内部比较器与静默回环。B13f 复核同步 GPIO 权限以及停止和换代时不隐式写引脚。`retirement.py` 需要 Rust 工具链，离线编译主机替身。实物对端需单独选择。A22c 的组合读写仍缺证，A28 的双端通信与 A30 的单线读卡见[分项复审](../alpha/FIELD30.md#原验收项的复审)。内部回环不能代替真实帧交换，单一对端不能外推到其他总线。电平、波形、精度和外部负载安全由整机项目负责。
 
-退出码 0 表示所选参考证据 PASS，1 表示未通过或资料核对出错，2 表示参数无效。带 `--assess` 不重写表格。参考功能由[矩阵](../../docs/acceptance/MATRIX.md)列出，附加项只可增加要求。按设备追加对应的所有权与恢复条件，例如 Protected 的 A24 追加 B10、B11 和 B13a。B13h 对当前后端不适用，启用 SDIO、SDMMC1 或 QUADSPI 会被配置检查拒绝。原始 F44 和研究扩展不作为声明参数。
+退出码 0 表示所选参考证据 PASS，1 表示未通过或资料核对出错，2 表示参数无效。带 `--assess` 不重写表格。参考功能由[矩阵](../../docs/acceptance/MATRIX.md)列出，附加项只可增加要求。按设备追加对应的所有权与恢复条件，例如 Protected 的 A24 追加 B10、B11 和 B13a。选择 Protected A29 或 A30 会纳入 B13h、B48 和 A53。[原生存储](../../docs/STORAGE.md)按静态所有者与范围有条件开放。鉴于在途写入的证据缺口，B13h 仍为 UNKNOWN。旧版拒绝策略只对原修订有效。原始 F44 和研究扩展不作为声明参数。
 
 核对范围限于表内参考记录。维护者须列出拟支持的附加能力和已承诺的具体性能。集成者还需比对构建制品、目标配置和工作负载。该命令无法从产品需求自动推断时限，也不授予发布或部署资格。选择 C12 而实际硬件假设缺证时预期为 UNKNOWN。
 

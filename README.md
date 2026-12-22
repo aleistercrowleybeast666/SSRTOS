@@ -8,7 +8,7 @@ SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控�
 
 先用 `components` 跑通 C 与 Rust 通信，或用 [dual_storage](examples/dual_storage/README.md) 试验两个独立的 Protected 记录服务。当前可本地评估，公开分发仍在[核查](docs/LICENSE_REVIEW.md)。原生卡与外置 NOR 部分能力为 Experimental。
 
-[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [离线验收页](docs/acceptance/CURRENT.html) · [验收矩阵](docs/acceptance/MATRIX.md) · [工程报告](docs/acceptance/ENGINEERING.md) · [双向追踪](docs/acceptance/TRACEABILITY.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
+[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [离线验收页](docs/acceptance/CURRENT.html) · [验收矩阵](docs/acceptance/MATRIX.md) · [四板实验](tests/alpha/FIELD30.md) · [调度分析](docs/acceptance/ALPHA_SUPPLY.md) · [双向追踪](docs/acceptance/TRACEABILITY.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
 
 ## 快速开始
 
@@ -43,10 +43,12 @@ ss report $p
 
 | 型号 | 内核 | 起步配置 | 本轮范围 |
 | --- | --- | --- | --- |
-| STM32F407VET6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [HSI 16、PLL 96](docs/acceptance/BOARD_CHANGES.md) / [144 MHz](docs/PERFORMANCE.md) · [I²C OLED](examples/display_demo) |
+| STM32F407VET6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [HSI 16、PLL 96](docs/acceptance/BOARD_CHANGES.md) / [144 MHz](docs/PERFORMANCE.md) · [I²C OLED](examples/display_demo)、[实卡和双端通信](tests/alpha/FOUR_BOARDS.md) |
 | STM32G474RCT6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [HSI 16、PLL 80](docs/acceptance/BOARD_CHANGES.md) / [120 MHz](docs/PERFORMANCE.md) · [跨板通信](examples/multiboard_demo) |
-| STM32H743ZIT6 | Cortex-M7 | 64 MHz，Flash 前 128 KiB | [HSI 64、PLL 128](docs/acceptance/BOARD_CHANGES.md) / [160 MHz](docs/PERFORMANCE.md) · [外接 NOR](examples/storage_demo) |
+| STM32H743ZIT6 | Cortex-M7 | 64 MHz，Flash 前 128 KiB | [HSI 64、PLL 128](docs/acceptance/BOARD_CHANGES.md) / [160 MHz](docs/PERFORMANCE.md) · [外接 NOR](examples/storage_demo)、[独立卡与 NOR](tests/alpha/FIELD30.md) |
 | STM32F103C8T6 | Cortex-M3 | 8 MHz，64 KiB，`minimal` | [Standard 交叉构建和 CPU 代理](docs/F103.md)，没有本型号实板结果 |
+
+**核对板卡和启动地址。** G474RC 是构建配置，实测台架为 G474RET6，不能由此声称 RCT6 已单独验证。默认镜像从 `0x08000000` 开始，覆盖已有启动程序。带升级分区的设备先读[布局说明](docs/SAFETY_MANUAL.md#已有启动程序的板卡)。
 
 下面是 F407VE 和 CMSIS-DAP 的例子。先断开功率输出和危险负载，确认已有固件可被覆盖。选择目标探针，检查 `ss identify` 的型号和读回值。SWD 识别不能单独判定芯片封装。板名与型号以自己的 `hardware.toml` 为准。
 

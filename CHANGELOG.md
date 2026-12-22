@@ -11,6 +11,8 @@
 - SSStudio 可以编辑实例、路由、内存与 CPU 预算，物理介质配置会提示回复时限和写后核对。CLI、SSStudio 和 VS Code 扩展沿用 `hardware.toml` 与 `system.toml`。
 - [H743 第 7 扇区实测](tests/alpha/README.md#b13h-写入擦除确认和重启隔离)覆盖 Protected 写入、清理、换代隔离和独立读回。保留未按期确认的两份配置。
 - [三板性能及资源](docs/PERFORMANCE.md)、边界压力、带复位诊断的短测与[离线追踪](docs/acceptance/CURRENT.html)按构建身份关联。补充工程复核表、许可清单、分包脚本和[中英文静态站点](website/README.md)。
+- [四板实验](tests/alpha/FIELD30.md)补充双 F407 外部 CAN、双向 UART、TF 单线读写恢复、H743 两个独立物理存储所有者，以及串口与板内 ADC 自检。
+- 监测工具支持按板卡实例选择同型号 MCU、分别记录启动原因和进度。采集器增加 CAN 计数关系与 SD 命令完整性检查。工程使用者可按[供应和余量分析](docs/acceptance/ALPHA_SUPPLY.md)复核成本假设。
 
 ### 兼容性与修复
 
@@ -20,6 +22,9 @@
 - 源码包增加 `python scripts/build-cli.py`。在非 ASCII 路径下为 Windows GNU 主机链接器单独安排临时输出，补测不依赖预编译工具的独立开发流程。
 - 修正文件系统头文件与物理介质头文件同名、模板计数和三板准备脚本沿用旧 SDK 的问题。保留不完整快照与原失败记录。
 
+- 修正 F407 SDIO 读取溢出与写入启动顺序、H743 SDMMC1 单块读取的 FIFO 和完成判据。具名读卡服务使用有界轮询。按实际 APB1 分频支持 F407 CAN1 的 16 和 24 MHz 总线时钟。
+- 区分 G474RET6 样片与历史 RCT6 构建配置。官网和导出表保留原计量条件。
+
 ### 未解决
 
-[待验条件与使用限制](docs/KNOWN_ISSUES.md)包括实物总线与卡、H743 长测历史回退、F407 ADC 在线读取、时间假设、覆盖和独立复核。[分发](docs/LICENSE_REVIEW.md)仍待确认。
+[待验条件与使用限制](docs/KNOWN_ISSUES.md)包括通用组合事务、原生介质在途写入、H743 长测历史回退、F407 ADC 在线读取、时间假设、覆盖和独立复核。[分发](docs/LICENSE_REVIEW.md)仍待确认。

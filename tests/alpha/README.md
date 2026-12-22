@@ -1,6 +1,6 @@
 # v0.1.0-alpha.1 试验复核
 
-本次四板记录见[物理链路与裸机对照](FOUR_BOARDS.md)、[真实存储与链路复验](FIELD30.md)、[固件差异](REBUILD31.md)及[独立长测](MONITOR.md)。下文保留早期实验的版本与范围。
+本次四板记录见[物理链路与裸机对照](FOUR_BOARDS.md)、[真实存储与链路复验](FIELD30.md)、[固件差异](REBUILD31.md)及[独立长测](MONITOR.md)。[分项复审](endpoint_scope.py)保留旧合并项并校对实物对端，[时限和供应](../../docs/acceptance/ALPHA_SUPPLY.md)区分配置、实测与条件分析。下文保留早期实验的版本与范围。
 
 ## 标准模式 PLL 与指令缓存
 
@@ -85,7 +85,9 @@ python tests/alpha/mixstore.py --run target/mixstore-run --out target/mixstore-r
 
 ## 按变更复验
 
-旧版 `tests/acceptance/validation` 的 139 组目标与三板控制器复验共 142 组。`lineage.py` 按摘要串起旧清单、[存储服务差异](results/sdk-01-media.json)和当前 282 个 SDK 输入。旧版哈希只用于复核旧记录。`refresh.py <旧版工程根目录> <新目录>` 按清单复制源码后执行 build 和 verify。原实验目录由台架保管。公开仓库可直接执行以下离线复算，复算不会重新编译、连接探针或当作第二次物理实验。
+下文 101 + 41 是存储服务初版的比较。增加 PIO 和 CAN 分频后的[第二次差异检查](REBUILD31.md)另有 127 项制品一致和 15 项变化，不相加或替代。最新移植、主机与模板记录分别见 [ports34](results/ports34.json)、[host32](results/host32.json) 和 [templates33](results/templates33.json)。
+
+旧版 `tests/acceptance/validation` 的 139 组目标与三板控制器复验共 142 组。`lineage.py` 按摘要串起旧清单、[存储服务差异](results/sdk-01-media.json)和当时的 282 个 SDK 输入。旧版哈希只用于复核旧记录。`refresh.py <旧版工程根目录> <新目录>` 按清单复制源码后执行 build 和 verify。原实验目录由台架保管。公开仓库可直接执行以下离线复算，复算不会重新编译、连接探针或当作第二次物理实验。
 
 ```text
 python tests/alpha/lineage.py
