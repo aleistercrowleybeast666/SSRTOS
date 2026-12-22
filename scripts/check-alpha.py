@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORDED = (
     "lineage", "alpha_delta", "retest --negative", "objects",
     "templates", "host", "desktop", "installed", "development", "store_board",
-    "nor_revoke --negative", "pll --negative", "adc", "edge_check --negative",
+    "nor_revoke --negative", "pll --negative", "adc", "adc_idle", "edge_check --negative",
     "mixed --negative", "night --replay tests/alpha/results/mixed-pll.json",
     "timing", "origins", "applicability --check", "boundary --check",
     "links", "link_run tf_read --negative", "tf_owner", "files --records-only", "mixstore",

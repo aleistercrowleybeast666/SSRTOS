@@ -11,7 +11,7 @@ import scope
 BASE = "e711c767f10d07c6829f69abcbbd04e1bdc6c67f"
 ORIGINAL = "f91e1136c62106c434a3786f57e1e38f9f4cf584ca42c244c25b9a37f6283f2b"
 STUDY = c.RECORDS / "impact.json"
-PIN = "656e3b06c9d570c789c61d24692082ec4f6f919d1c18538ff85cd6c5923b9012"
+PIN = "973677e5749663fb581c1c42a09abfe941ffe6f79365534c170561739ccf026d"
 PREFIX = "tests/alpha/"
 POLICY = (PREFIX + "impact.py", PREFIX + "results/impact.json")
 
@@ -52,6 +52,7 @@ DEPS = {
     "pll": family("pll pll-reuse", "pll.py pll_reuse.py"),
     "interval": family("mixed-pll mixed-sim mixed-m4 mixed-pilot",
                        "mixed.py night.py mix.py mix account.py diagnostic.py reset_stamp.S.in MONITOR.md"),
+    "idle": family("adc-idle", "adc_idle.py diagnostic.py night.py"),
     "adc": family("adc-witness adc-open", "adc.py adc_witness.h capture.py"),
     "limits": family("boundary applicability", "boundary.py boundary applicability.py",
                      "docs/acceptance/ALPHA_BOUNDARY.md tests/acceptance/applicability.json"),
@@ -149,6 +150,8 @@ SUPPLEMENTS = [
      "F407 I²C2 屏幕关屏应答与 H743 板载 NOR 读成功。未覆盖外接通用组合读。"),
     ("alpha-adc", "C09", "adc-witness", "adc",
      "板内摘要与静态对照。48 组不停核读取均有对照区错误。停核完整提交复核通过，不能确定根因。"),
+    ("alpha-idle", "C09", "adc-idle", "idle adc install",
+     "F407 隔离镜像只改一个空闲指令。在线参考字错读 0 与 1278，两份固件自检均通过。C09 仍开放。"),
     ("alpha-pll", "C08 C10 C11", "pll", "pll performance",
      "Standard，144、120、160 MHz 和 M7 指令缓存对照。14 项均值、P99、P99.9 与峰值。"),
     ("alpha-cost", "C03", "edges", "timing pll interval",

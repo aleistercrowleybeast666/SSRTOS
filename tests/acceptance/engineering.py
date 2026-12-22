@@ -303,7 +303,7 @@ GROUPS = (
      "cached_dma"),
     ("A25 B13d C09",
      "ANALOG",
-     "driver/src/adc.rs platform/stm32/src/adc.rs arch/arm/driver.rs tests/alpha/adc.py tests/alpha/adc_witness.h",
+     "driver/src/adc.rs platform/stm32/src/adc.rs arch/arm/driver.rs tests/alpha/adc.py tests/alpha/adc_idle.py tests/alpha/adc_witness.h",
      "adc.py adc_window.py",
      "adc adc_window adc_trace"),
     ("A26 B13e",
@@ -545,6 +545,7 @@ def supplements():
         add(group, r["board"]+"-"+key+"-build", r["elf"])
     add("A30 B13h", "f407ve-tf-owner-build", readback("tf-owner")["elf"])
     add("A22c A25 C09", "f407ve-adc-witness", readback("adc-witness")["program"]["elf"])
+    add("C09", "f407ve-adc-active-diagnostic", readback("adc-idle")["active"]["program"]["elf"])
     add("A22c B13h B48 B28 A54", "h743zi-nor-revoke", readback("nor-revoke")["runs"][-1]["program"]["elf"])
     return extra
 

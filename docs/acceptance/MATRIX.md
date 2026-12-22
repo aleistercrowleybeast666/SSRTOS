@@ -104,6 +104,7 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 - <a id="run-alpha-peers"></a>[alpha-peers](../../tests/alpha/results/links.json) · UNKNOWN · 7 个实板对端镜像已构建及独立核对。主机替身和接线计划检查通过，等待真实对端。
 - <a id="run-alpha-chips"></a>[alpha-chips](../../tests/alpha/results/storage-boards.json) · UNKNOWN · F407 I²C2 屏幕关屏应答与 H743 板载 NOR 读成功。未覆盖外接通用组合读。
 - <a id="run-alpha-adc"></a>[alpha-adc](../../tests/alpha/results/adc-witness.json) · UNKNOWN · 板内摘要与静态对照。48 组不停核读取均有对照区错误。停核完整提交复核通过，不能确定根因。
+- <a id="run-alpha-idle"></a>[alpha-idle](../../tests/alpha/results/adc-idle.json) · UNKNOWN · F407 隔离镜像只改一个空闲指令。在线参考字错读 0 与 1278，两份固件自检均通过。C09 仍开放。
 - <a id="run-alpha-pll"></a>[alpha-pll](../../tests/alpha/results/pll.json) · PASS · Standard，144、120、160 MHz 和 M7 指令缓存对照。14 项均值、P99、P99.9 与峰值。
 - <a id="run-alpha-cost"></a>[alpha-cost](../../tests/alpha/results/edges.json) · UNKNOWN · 补充八项工程观测。计量点未覆盖完整进出、全部屏蔽路径及用户有效 CPU 供应。
 - <a id="run-alpha-supply"></a>[alpha-supply](../../tests/alpha/results/timing.json) · UNKNOWN · 枚举 40 个相位，第二项无余量。增加阻塞、干扰和抖动使条件分析失败。4 ms 承诺仍缺前提。
@@ -255,7 +256,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="c05"></a>C05 | 声明干扰和执行成本下的条件实时分析 | [P26 PASS](PROTECTION.md#p26) | **PASS** | [measure](#run-measure) |
 | <a id="c06"></a>C06 | 长时进展与 H743 历史计数回退 | [P33 UNKNOWN](PROTECTION.md#p33) | **UNKNOWN** | [endurance](#run-endurance) · [alpha-long](#run-alpha-long) |
 | <a id="c08"></a>C08 | H743 性能采样与缓存影响 | 新增 | **PASS** | [cache-pair](#run-cache-pair) · [alpha-pll](#run-alpha-pll) |
-| <a id="c09"></a>C09 | F407 ADC 不停核观测与历史异常跟踪 | 新增 | **UNKNOWN** | [adc-open](#run-adc-open) · [adc-pair](#run-adc-pair) · [adc-live](#run-adc-live) · [alpha-adc](#run-alpha-adc) |
+| <a id="c09"></a>C09 | F407 ADC 不停核观测与历史异常跟踪 | 新增 | **UNKNOWN** | [adc-open](#run-adc-open) · [adc-pair](#run-adc-pair) · [adc-live](#run-adc-live) · [alpha-adc](#run-alpha-adc) · [alpha-idle](#run-alpha-idle) |
 | <a id="c10"></a>C10 | 相同负载的资源和时序差异 | 新增 | **PASS** | [measure](#run-measure) · [alpha-pll](#run-alpha-pll) |
 | <a id="c11"></a>C11 | 系统调用、IRQ、阻塞和调度开销的测量条件与结果 | 新增 | **PASS** | [measure](#run-measure) · [guard-io](#run-guard-io) · [alpha-pll](#run-alpha-pll) |
 | <a id="c12"></a>C12 | 对已承诺的时限、预算或服务供应逐项核查条件和余量 | 新增 | **UNKNOWN** | [time-claim](#run-time-claim) · [alpha-supply](#run-alpha-supply) |
