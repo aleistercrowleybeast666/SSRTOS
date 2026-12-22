@@ -74,3 +74,9 @@ python tests/acceptance/host_evidence.py --current
 - [STM32 入口](results/templates.json)用包内 CLI 和无工程目录的环境运行 `tests/host/all_examples.py --stm32 --temporary`。43 个目标、38 个 CPU 仿真、5 个预期的 SS512 拒绝。与上一清单相比 68 行全同，11 行变化，2 行新增。每个制品都由包内工具重新核对。旧断言只允许 42 个模板，首次在枚举时失败。新断言要求新增 dual_storage 且保留原有实板专用清单。
 - [15 项应用检查](results/applications.json)绑定上表 4 份镜像。C Shell、Rust 控制台和多应用控制分别验证 51、54、40 个仿真串口请求。另有 17 个镜像拒绝、28 个记录解码拒绝及 12 个记录表 ELF 拒绝。`python tests/alpha/templates.py` 同时检查这两份记录，未连接串口或 CAN。
 - [14 项受影响检查](results/host-current.json)另由 `python tests/alpha/host.py` 核对。工作区启用全部功能，279 个测试通过，零失败、零跳过。包括 Clippy、格式、授权、服务、Rust SDK、编辑、制品范围和增量复核。新跑使用 `--run` 和未使用的输出目录。首次收集或重新评审时使用 `--collect`。请勿覆盖原始记录。
+
+### 独立安装后上板
+
+[安装烧录记录](results/installed.json)延续上面的预检包。清除开发树 SDK 环境和搜索路径，使用包内 `ss new` 按确切料号生成 minimal，验证后改为随包提供的 `bench_core` 工程，包括源、硬件和系统配置。用同一套 CLI 和 `ss-verify` 构建及核对，三个 ELF、BIN、HEX、工具链、输入、规范化编译命令均与本轮重建相同。`installed.py --prepare <预检包> --work <新目录>` 只重做此段。正常用户使用最终分发包时无需此预检包或台架。
+
+实板步骤单独执行。按固定探针和芯片核对，只用 HSI、Standard、内部 Flash 前 128 KiB，确认试运行和真实烧录参数一致，未改保护配置。经 CLI 写入、读回、短时间观察，F407、G474、H743 分别前进 423、315、422 轮，CFSR 均为零。保留芯片类型、装载范围、镜像摘要与 RCC 等寄存器，移除探针标识。`python tests/alpha/installed.py` 离线复核，不连接设备。此次真实烧录使用安装后的 CLI。SSStudio 和 VS Code 只验证至同一 CLI 的烧录预览。
