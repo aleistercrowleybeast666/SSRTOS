@@ -35,3 +35,36 @@ CCR 两次均为 `0x70200`，I-cache 和 D-cache 均开启。保存的第 1 代 
 仓库根目录运行 `python tests/acceptance/dma_cache.py --negative` 离线检查。用 SDK 把 `tests/acceptance/fixtures/h743_dma` 复制到独立工程目录并执行 `ss build <工程>`，再运行 `python tests/acceptance/dma_cache.py --project <工程>`，会校验工程、工具链、ELF、加载段、暂存地址和 UDF 指令。上述步骤均不碰探针。
 
 可选实板复验只用于已授权、负载隔离、前 128 KiB 可覆写的同型号台架。按[台架流程](../../tests/hardware/README.md)核实探针与镜像后烧录，等待至少 4 秒。向 `--project` 命令追加 `--probe <探针序号> --confirm-reset <完整ELF摘要> --out <不存在的本地JSON路径>`。采集器先读回镜像和运行状态，再复位并设置硬件断点，结束时移除断点、继续运行。它不烧录、不改选项字。记录只对所测设备、配置和镜像有效。任何控制器、缓存、路由、权限、时钟或固件差异均需重新评估。
+
+## B13e、B13g · 独占定时器和片内 CAN 回环
+
+**PASS，限独占的片内比较通道和静默回环。** 三块板的 Protected 工程各有两个应用，使用 HSI、500 Hz、40 tick 周期。[原始失败](../../tests/acceptance/validation/controller-before.json)和[修复后观测](../../tests/acceptance/validation/controller-recovery.json)逐板绑定相同工程输入、工具链和配置。两次使用不同的最终镜像，各按自己的 ELF 读回。启用的是内部比较器，未启用输出脚、DMA 或该定时器的中断。F407 的 bxCAN 使用 PB8 接收同步，未配置 TX 引脚。G474、H743 使用 FDCAN1 片内回环。没有外部 CAN 总线收发结论。
+
+[工作应用](../../tests/acceptance/fixtures/controller/worker.c)每次先检查上轮帧和比较器状态，再将 60,000 μs 的初始周期改为 500 μs、比较值改为 125 μs，启动计数并提交带轮号的帧。此处的微秒数是配置值。第 1 轮暂停，第 2 轮恢复，第 3 轮仍能读到第 1 轮的帧。第 4 轮在定时器运行、第 3 轮帧尚未读取时执行 UDF。[主管应用](../../tests/acceptance/fixtures/controller/supervisor.c)核对故障应用、线程、代数、现场和停止状态，然后启动。第 5 轮强制重启，第 6 轮显式停止，第 7 轮再次启动。每次新代都先检查没有旧帧、比较器已恢复初始周期、计数停用、脉宽与两种事件标记均为零。之后每轮检查实际载荷、重复领取为空、越权访问和忙返回。
+
+| 芯片与设备 | 修复前第 5 轮 | 修复后两组末轮 | 有效读数 / 尝试 | 编程 Flash B，前 → 后 | 装入或预留 RAM B，前后相同 |
+| --- | --- | --- | ---: | ---: | ---: |
+| F407 TIM2、CAN1 | `0x3003f` | 31 → 45 | 4 / 4 | 80,162 → 83,902 | 50,464 |
+| G474 TIM1、FDCAN1 | `0x3003f` | 31 → 45 | 4 / 4 | 87,998 → 91,518 | 50,464 |
+| H743 TIM1、FDCAN1 | `0x3003f` | 128 → 147 | 58 / 64 | 90,910 → 94,566 | 50,464 |
+
+错误字的低 5 位逐项指示定时器残留，第 5 位表示读到旧帧，第 16 至 23 位给出帧号 3。原撤销入口只处理已登记的异步服务，两个同步接口返回之后，计数器和接收队列仍有状态。修复后第 4 代均持续推进，保存的故障状态为 `0x10000`。F407、G474 采用暂停采样。H743 对照阶段的第二次暂停超时，未使用这次数据。改用不停核的提交前后包围读取。修复后的两组分别留取 30、28 份，6 次读取没有形成完整发布。无论何种采样，故障位、旧帧或倒退都不得过滤成通过。
+
+### 撤销的实现边界
+
+- [命令生成](../../tools/cli/src/build.rs)和[生成条件](../../tools/cli/src/gen.rs)按应用管理、权限检查、独占授权和设备模式裁剪。Standard 启用同一路径时也可清理，不增加对 Standard 的特权隔离承诺。
+- [管理入口](../../arch/arm/apps.rs)在释放内存和调度新代之前调用[驱动撤销](../../arch/arm/driver.rs)，后者逐个核对[同设备全部授权](../../driver/src/lib.rs)。只有整个应用停止或重启才触发。一个控制器失败仍须尝试其他独立控制器，返回第一个错误，禁止在失败状态下继续复用。
+- [定时器复位](../../platform/stm32/src/timer.rs)读回周期、脉宽、运行位和两种事件标记，检查 DIER、CCER 和高级定时器的 MOE。未启用中断，不擦除其他外设可能共用的 NVIC 挂起位。
+- [bxCAN](../../platform/stm32/src/f407.rs)检查静默回环，必要时中止邮箱 0，等待确认，进入初始化并有界排空 FIFO 0。依据 ST [RM0090 的邮箱中止与发送状态](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1105)。
+- [FDCAN](../../platform/stm32/src/fdcan.rs)等待 INIT 确认，在 CCE 生效时核对 FIFO 和发送挂起状态，清本控制器中断标志并检查退出。依据 ST [RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1958) 和 [RM0433](https://community.st.com/ysqtg83639/attachments/ysqtg83639/stm32-mcu-products-forum/58237/1/RM0433.pdf#page=2471)。没有重置共享时钟和整块消息 RAM。
+- 有界轮询次数不能直接换算成微秒。撤销增加管理开销，凡有应用重启时限或最大不可抢占时长承诺，应把目标配置下的失败路径和所有独占设备数量计入。外部运行模式、其他通道、共享所有权和其他 MCU 不沿用这项结论。
+
+## B13f · GPIO 的授权与应用交接
+
+**PASS，限静态授权和同步写语义。** GPIO 写是一次 BSRR 写入，无后台队列、待回调或跨代票据。停止撤销运行资格，静态授权表不转交给其他应用。暂停、故障停止和重启均不主动写引脚，也不承诺输出保持某种物理状态。新代执行显式写操作才会改变相应锁存。某个电平是否安全取决于外部电路、复用、上电和失效要求。有断能要求时，集成方需提供失效处理，不能指望 SSRTOS 在任意故障后自动拉低引脚。
+
+[主机试验](../../tests/acceptance/fixtures/retirement.rs)直接编译 ARM 应用管理及驱动适配器，使用实际线程状态、授权检查和三种 STM32 后端。以寄存器模型记录访问，替代实际内存恢复、异常帧与调度触发。两个同属一个应用的线程共享写权限。逐项拒绝未授权端点、其他应用、无效值和无管理权的停止请求。显式置位、复位各有且仅有一次指定写。两线程停用、重新启动和故障恢复至第 4 代之间无隐式写入。另设应用同时独占 TIM 和 CAN，单线程撤销与暂停均不复位外设。注入更新无响应和回环状态错误，确认 32 次状态轮询后仍检查 CAN，保留第一个超时错误，应用保持不可调度、代号不递增。主机验证不替代异常入口、MPU 或芯片实测。
+
+### 离线复验
+
+在仓库根目录执行 `python tests/acceptance/retirement.py` 运行三套主机测试。执行 `python tests/acceptance/controller_case.py --negative` 检查三组原始失败、修复后的实测及 36 个被改坏的样本。用 `--prepare f407ve --out <新目录>` 生成工程，板名可换为 `g474rc` 或 `h743zi`。执行 `ss build <工程>` 后用 `--board f407ve --project <工程>` 核对制品。若台架已按上述接线核对并运行相同镜像，可追加 `--probe <探针序号> --out <新记录路径>` 复验，不烧录。F407、G474 采样会短暂停核。

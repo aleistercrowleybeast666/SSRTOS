@@ -1,0 +1,24 @@
+{
+  "changes": {
+    "arch/arm/apps.rs": "3bc80b832cc256cdef0f2d0d3140281c2463e8b6c0fdb1b5deaf182335b3a33c",
+    "arch/arm/driver.rs": "c7a0ebabfd9cef1d79fd7b0c490725186475ca2a998589e07439f3f50a2fe1be",
+    "driver/src/lib.rs": "80086d1c69ce47ad1b75676a6c8930d8c374fe0531e8dc7bc791c70d4425c939",
+    "platform/stm32/src/f407.rs": "fea42c8aa73a2250db8652798c60dc542601042abeef9b47c2f36b27d14a532f",
+    "platform/stm32/src/fdcan.rs": "4246fa6d8f181154445d63de7c1ce49b69e1768f2de87937fa8c5ecbeeb1ce93",
+    "platform/stm32/src/g474.rs": "e8b35503b287345f328c8527e8342c7d460c46f28308143343007b0d633004c6",
+    "platform/stm32/src/h743.rs": "a9964deafd1e25d7b0e5b3fdac609840831b5e3d45b8afd5bbd9a28d7746d69b",
+    "platform/stm32/src/lib.rs": "7bcea258e9fa3b1c0760577d4ebc20f8450f77fda3af5a0881532ec149e49e72",
+    "tools/cli/src/build.rs": "400ca0397f00a7671e45099e9b749c2964ab3c99f70b9e69bcc7f48b058c2f1e",
+    "tools/cli/src/clock.rs": "f5c1d671bd243ee80996a0902fa9d0b3ba789bd01a4ccae9073cd63d3e056e35",
+    "tools/cli/src/gen.rs": "d27b45abcbdc80d13f0c2b7b72fb0c9a54e4ad8933f649a3cb1364c519070d97",
+    "tools/cli/src/impact.rs": "80113bcbede2c62697d0c6061265ddae749585ff7dd9623d0c66b1b5ba0e951b",
+    "tools/cli/src/main.rs": "ba2b0c2e899a93c97469d8beaafe0e05d8cfc4c483169150c1523d2a86b4853a",
+    "tools/cli/src/proof.rs": "9bc376c4d59acfc7cd58c421d00b7504037fe2cf9ca0e72ef5e5675b0a1c585f",
+    "tools/config/src/lib.rs": "cfe745dc71608b70bcddaf6d9c46361d9f9743aa374f20ec7ba36fc61d595146",
+    "tools/config/src/validate.rs": "329f7a5110b53706534b991720b2841984fc9fdb6ed96206ceccaa9b4e0d6a2e",
+    "tools/verify/src/lib.rs": "eaa228372afc64ee6edc8d6f0faf193154f932e76880c358b6a11926db6da152"
+  },
+  "reference": "5d96bca87aba2a1a7795e140e1230b4b6b5877eb9a8c9289a86cc9575efeb5ed",
+  "revision": "1a7123b11afaf1be88ad17d504795380aa5815e4",
+  "sdk": "b99ac7beaf93b4d6ea45c0d8579900b45b9e764c6bb4f886cd05dddb8c25dc1b"
+}
