@@ -2,6 +2,8 @@
 
 从[首页](../README.md)创建工程，或直接读[添加一个 C 线程](APPLICATION_DEVELOPMENT.md)。SSStudio、VS Code 和 `ss` 共用两份 TOML。修改工程后先运行 `ss validate`，再构建和复核。最终烧录前请核对板名、芯片、镜像和调试器。
 
+[Alpha 使用范围](ALPHA_RELEASE.md) · [Open the English guide](QUICKSTART.en.md) · [性能与资源](PERFORMANCE.md) · [变更](../CHANGELOG.md)
+
 ## 第一次使用
 
 | 任务 | 阅读顺序 |
@@ -20,6 +22,7 @@
 | 应用间直连、主题与共享读者 | [端口、记录与版本](RECORD_PORTS.md) · [消息总线](../examples/bus) · [混合语言](../examples/protected_records) |
 | 操作芯片外设 | [设备权限](DEVICE_PERMISSIONS.md) · [开发接口](DRIVER_DEVELOPMENT.md) · [分步 SPI / I²C / UART](STEPPED_IO.md) · [模拟采集](ANALOG.md) · [定时器](TIMER_CONTROL.md) · [SD 读](SD_READ.md) |
 | 添加第三方芯片驱动 | [包管理与审查](DRIVER_PACKAGES.md) · [TMP102 示例](../community/tmp102) |
+| 多介质和故障记录 | [存储服务](STORAGE.md) · [双实例](../examples/dual_storage/README.md) · [文件系统适配](../community/storage/README.md) |
 | 组合服务与调试 | [日志、命令、Shell 与可选服务](SERVICE_GUIDE.md) · [观察线程和故障](INSPECTION.md) · [服务工程](../examples/services) |
 
 ## 工程评估
@@ -28,7 +31,8 @@
 
 - [当前验收矩阵](acceptance/MATRIX.md)按 A–E 分开列出判据，另有[历史功能和保护验收](acceptance/README.md)。先查[已知问题](KNOWN_ISSUES.md)，再选板卡报告。
 - [工程报告](acceptance/ENGINEERING.md)汇总使用条件、未解决问题、缺陷复验及复用边界。[双向追踪](acceptance/TRACEABILITY.md)可从源码、试验或镜像反查需求。
-- [三板制品](acceptance/BOARD_CHANGES.md) · [Protected 回归](acceptance/PROTECTED_RUNS.md) · [覆盖和复杂度](acceptance/QUALITY.md)。
+- [当前制品和实验](../tests/alpha/README.md) · [八项时序](acceptance/ALPHA_TIMING.md) · [计数边界](acceptance/ALPHA_BOUNDARY.md) · [覆盖与复核](ALPHA_REVIEW.md)。
+- 既有资料包括[三板制品](acceptance/BOARD_CHANGES.md) · [Protected 回归](acceptance/PROTECTED_RUNS.md) · [覆盖和复杂度](acceptance/QUALITY.md)。
 - [Flash、RAM 与时序样本](acceptance/MEASUREMENTS.md)配合[实时分析](REALTIME.md)、[任务轨迹](JOB_TRACE.md)、[驱动时间边界](DRIVER_TIMING.md)使用。具体任务的 WCET 和整机时限由项目论证。
 - [安全手册](SAFETY_MANUAL.md)描述集成责任。[增量复查](INCREMENTAL.md)、[DMA 模型](DMA_MODEL.md)和[验证边界](VERIFICATION.md)给出哪些证据可复用。
 - [受控实板测试](BENCH_RUNS.md)与[离线回放](../tests/acceptance/README.md)使用不同入口。没有硬件时可先做主机测试。

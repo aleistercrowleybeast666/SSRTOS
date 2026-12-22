@@ -16,7 +16,7 @@ import site_data
 
 COPY = ["app.js", "theme.js", "mark.svg", "style.css"]
 GUIDES = ["APPLICATION_DEVELOPMENT", "API_INDEX", "SERVICE_GUIDE", "STORAGE",
-          "acceptance/ALPHA_TIMING", "SAFETY_MANUAL"]
+          "acceptance/ALPHA_TIMING", "SAFETY_MANUAL", "PERFORMANCE", "ALPHA_RELEASE"]
 HEADERS = """/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

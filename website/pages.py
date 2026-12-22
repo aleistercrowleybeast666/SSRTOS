@@ -146,6 +146,12 @@ def docs(p):
         ("book", t("移植与复用", "Porting and reuse"), "docs/SAFETY_MANUAL.md",
          t("分别审查公共内核、CPU、具体芯片和官方驱动。社区驱动和用户应用留在授权范围。集成方负责新硬件、整机安全状态与实际任务期限。",
            "Review the shared kernel, CPU, MCU and official drivers separately. Keep community drivers and user code within their grants. Integrators own board safety, new hardware and application deadlines.")),
+        ("pulse", t("性能与资源", "Performance and memory"), "docs/PERFORMANCE.md",
+         t("对照三板实测周期与微秒数，区分完整镜像占用和单独的内核开销。",
+           "Compare measured cycles and time on three targets. Read Flash and RAM figures as complete image sizes.")),
+        ("book", t("预览版说明", "Preview notes"), "docs/ALPHA_RELEASE.md",
+         t("查看开发包、已验证范围、待接线实验、当前限制和研究项目。",
+           "Find the evaluation kits, evidence, pending hardware experiments, limitations and research topics.")),
     ]
     cards = ""
     for symbol, label, path, text in topics:

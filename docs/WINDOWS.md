@@ -1,5 +1,30 @@
 # Windows x64 工程包
 
+## v0.1.0-alpha.1 选择和核对
+
+首次试用只需要 **windows-x64**。这是含 SDK 的便携开发包。环境要求见[依赖和使用范围](#依赖和使用范围)。解压到短路径。按自己的安装位置设置 `SS_TOOLS`，也可以直接使用 PATH。首次使用可从 [Alpha 的三步示例](ALPHA_RELEASE.md#先运行一个工程)开始。
+
+| 包名后缀 | 用途 | 打开位置 |
+|---|---|---|
+| `windows-x64.zip` | 新建、编译、仿真、检查、调试和烧录，含 SDK 源码、CLI、SSStudio 和 VSIX | `SSRTOS-0.1.0-windows-x64` 目录，先执行下方清单核对 |
+| `sdk.zip` | 从源码构建和二次开发，同修订源码和依赖声明，不含编译器和预编译工具 | `README.md` 与 `docs/QUICKSTART.en.md` |
+| `examples.zip` | 浏览或复制模板，不需要重复安装 | `examples/README.md`。构建时使用同一 Git 的完整 SDK，文档交叉引用按完整目录解析 |
+| `verification.zip` | 阅读报告、原始记录和未签署复核表 | `docs/ALPHA_RELEASE.md`、`docs/acceptance/CURRENT.html` 与 `review/README.txt`。从完整 SDK 复验 |
+
+四个文件名的共同前缀为 `SSRTOS-v0.1.0-alpha.1-`。外层 `release.json` 记录发布身份，`SHA256SUMS.txt` 覆盖该清单和四包。先从可信来源核对 Git 和 SHA-256，来源不明的文件不要执行。保留旧工具版本 0.1.0 和内部目录，外层版本区分预览迭代。其他三个包的 `_release` 目录提供分包身份和文件校验。所有包均为[本地候选](LICENSE_REVIEW.md)。
+
+```powershell
+# 只取一份时，先与单独取得的摘要比对
+Get-FileHash -Algorithm SHA256 .\SSRTOS-v0.1.0-alpha.1-windows-x64.zip
+# 在含 manifest.json 的安装目录
+python scripts/release.py --check-installed
+python scripts/check-alpha.py
+# 四份齐全时，将最后一个参数换成包含四个 ZIP 和两个清单的目录
+python scripts/alpha_release.py --verify 'D:\Releases\v0.1.0-alpha.1'
+```
+
+`check-alpha.py` 重读当前记录并运行拒绝测试，不会打开探针。加 `--host` 需要配置开发工具、CLI 和源码扫描依赖。单个文件或目录缺失时应保留完整错误，换用同一版本的原包恢复。升级时解压到新的空目录，自建工程与安装目录分开。
+
 ## 当前工程包
 
 在仓库根目录用 PowerShell 7 执行 `./scripts/build-release.ps1 -OutputDirectory dist/reference -VSCode`。该参数让 VSIX、Windows SDK 和摘要保存在单独目录。构建需要干净的 Git 修订、[工具链及第三方依赖](DEPENDENCIES.md)及前端构建依赖。测试使用新临时目录，核对独立 CLI、原生窗口、隔离的扩展宿主和文件清单，不操作台架。
@@ -63,7 +88,7 @@ python scripts/check-review.py --records-only --assurance
 
 R1 结果见[历史验收导航](acceptance/README.md)。`docs/REVIEW.html` 是旧版仪表板。准备好工具链后，执行 `python scripts/check-review.py` 可[构建和仿真三个模板](REVIEW.md)。
 
-保留整套目录。`dist` 中有预编译的 `ss.exe`、独立复核器 `ss-verify.exe`、`SSStudio.exe`、WebView2 运行库、`web` 和本地 VSIX。上级目录中的 Rust、C、汇编、配置器、证明和模板都是 SDK 的一部分。移动时请一起移动。
+保留整套目录。`dist` 中有预编译的 `ss.exe`、独立复核器 `ss-verify.exe`、`SSStudio.exe`、WebView2 加载器和托管接口、`web` 和本地 VSIX。上级目录中的 Rust、C、汇编、配置器、证明和模板都是 SDK 的一部分。移动时请一起移动。
 
 1. 已准备好工具链时，可直接运行 `dist\SSStudio.exe`。也可使用 PowerShell 7，切到解压后的 SDK 根目录，执行下面的命令。用自己的空目录替换示例路径。
 2. 若从其他 SDK 的终端启动，先重新加载当前目录的环境脚本。`SSRTOS_SDK` 指向旧位置时可能选中旧模板或旧编译器接口。
@@ -141,6 +166,18 @@ python tests/host/portable.py --dir D:\Kits
 从 Git 运行时，少数归档 JSON 可能在工作区使用 CRLF。只有换行差异、该文件在 Git 中干净且提交中的原始字节与 SDK 一致时才可复用。解压后的 SDK 要求严格字节匹配。此规则只用于比对归档 JSON，不适用于编译输入和原始命令摘要。
 
 最后一条命令在临时目录复查解压、三个独立压缩包的字节一致性、重复清单和内容变化等。另可配置 Edge 和 playwright-core 后执行 `node tests/host/portable.cjs D:\Kits\SSRTOS-0.1.0-R1-windows-x64`，需要提前解压。这个测试检查 15 种选择、命令、界面宽度和本地链接，不连接硬件。生成便携包不会重新执行主机编译、证明或板测。
+
+## 本地生成候选包
+
+在干净的 Git 修订中准备[第三方依赖](DEPENDENCIES.md)、工具、[审查所需的解析器](ALPHA_REVIEW.md)、VS Code 与本机浏览器。使用全新的输出目录。下列命令构建 Windows 套件、复查独立安装、生成四份本地候选 ZIP 和校验、建立静态预览。不会推送或部署。
+
+```powershell
+. .\scripts\env.ps1
+.\scripts\build-alpha.ps1 -OutputDirectory dist/v0.1.0-alpha.1
+python scripts/alpha_release.py --verify dist/v0.1.0-alpha.1 --review
+```
+
+浏览器打开 `site/index.html` 可离线查看页面。`site` 和上级 ZIP 需要一起移动，才能保持本地下载链接有效。`--review` 从已核对的源码重算审查表。默认验证避免依赖外部解析器。校验未签署的空表不代表独立审核完成。单独构建旧版格式的 Windows 组件见下文。
 
 ## 从本地 Git 源码构建
 

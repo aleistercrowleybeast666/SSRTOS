@@ -1,0 +1,22 @@
+# SSRTOS 变更记录
+
+## v0.1.0-alpha.1 · 本地候选
+
+首次公开预览的准备版本，基线 `e711c767f10d`。使用范围见[发布说明](docs/ALPHA_RELEASE.md)。组件版本保留 0.1.0，完整修订以包内清单为准。
+
+### 新增
+
+- Protected 可以静态配置多个软实时存储应用。每个控制器由一个应用独占，工作线程有自己的队列、缓冲、预算、权限和恢复策略。C 与 Rust 提供异步提交、取消、收集及服务推进接口。见[存储契约](docs/STORAGE.md)。
+- [dual_storage](examples/dual_storage/README.md) 用内存介质演示数据与日志独立运行。提供裸块与可选 FatFs、littlefs 的集成方法。增加受限 SDIO、SDMMC1 和 QUADSPI 分步接口。
+- SSStudio 可以编辑实例、路由、内存与 CPU 预算。CLI、SSStudio 和 VS Code 扩展沿用 `hardware.toml` 与 `system.toml`。
+- [三板性能及资源](docs/PERFORMANCE.md)、边界压力、带复位诊断的短测与[离线追踪](docs/acceptance/CURRENT.html)按构建身份关联。补充工程复核表、许可清单、分包脚本和[中英文静态站点](website/README.md)。
+
+### 兼容性与修复
+
+- 现有 `[services.storage]` 单实例声明保留。迁移时改为 `[[services.storage_instances]]`，两种格式不能混用。沿用 Standard 和 Protected 两种模式。
+- B13h 从历史禁止改为按条件验收。物理介质仍属 Experimental，声明原生存储后必须核对授权、隔离、撤销和故障恢复。没有可靠撤销证据时设备保持隔离。
+- 修正文件系统头文件与物理介质头文件同名、模板计数和三板准备脚本沿用旧 SDK 的问题。保留不完整快照与原失败记录。
+
+### 未解决
+
+[待验条件与使用限制](docs/KNOWN_ISSUES.md)包括实物总线与卡、H743 长测历史回退、F407 ADC 在线读取、时间假设、覆盖和独立复核。[分发](docs/LICENSE_REVIEW.md)仍待确认。
