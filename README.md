@@ -102,6 +102,6 @@ ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI -
 
 ## 参与开发
 
-请先读[贡献约定](CONTRIBUTING.md)和[第三方依赖](docs/DEPENDENCIES.md)。本仓库根许可证待权利人决定。第三方许可证只适用于对应组件。
+请先读[贡献约定](CONTRIBUTING.md)和[第三方依赖](docs/DEPENDENCIES.md)。自研部分预定采用 Apache-2.0，公开授权尚未生效。请先检查[分发范围及未决事项](docs/LICENSE_REVIEW.md)。
 
 [当前进度](docs/STATUS.md) · [维护与历史记录](docs/history/README.md)

@@ -336,3 +336,7 @@ SSStudio 的系统服务页可选择单线程所有者、介质与文件系统�
 ## Alpha 10b · 验证 Protected 双实例的可选 RAM 文件系统及接口共存
 
 新增 scripts/storage_files.py，按既有上游摘要生成 FatFs 和 littlefs 双实例示例，分开 SDK 物理介质与文件系统头名。两种包含顺序在 C11/C++17 共四次语法检查通过。tests/alpha/files.py 复核两份目标和两份 QEMU 制品，各通过 140 个配置模型定理，QEMU 各 24 轮、22 个成功请求、23 条独立日志、零异常，目标 Flash 分别为 91474 和 106714 B，RAM 各 116888 B。检查三应用和内核分区符号。未引入上游库，未改变 SDK 或内核。工程需 256 KiB 布局，未烧录。实物挂载、掉电恢复和物理时延尚无本组证据。
+
+## Alpha 11 · 核对随包声明与 Apache-2.0 拟授权范围
+
+[分发核查](LICENSE_REVIEW.md)与 tests/alpha/results/rights.json 保留 63 个 Cargo 原包与 120 份依赖声明、13 份标准库声明及 5 个 WebView2 SDK 文件的字节核查，补入 esbuild 声明。alpha_rights.py 实时复核和 kit.py 通过，--require-public 按预期拒绝。扩展声明随下个候选包重验。候选文本未设为根许可证，MAX6675、TMP102、项目与素材权利及公开批准尚待确认。未上传或发布。
