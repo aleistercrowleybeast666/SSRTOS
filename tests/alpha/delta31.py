@@ -24,12 +24,15 @@ CODE = "f407ve-controller"
 def load_image(base, key, builds):
     out = base / key / ".ss/build"
     expected, extra = builds["runs"][key], builds["extra"][key]
+    return load_segments(out, expected, extra, c.prepare.BOARDS[key.split("-")[0]][0])
+
+
+def load_segments(out, expected, extra, part):
     manifest = c.read(out / "evidence.json")
     hashes = {ext: c.digest(out / ("firmware." + ext)) for ext in ("bin", "hex", "elf", "map")}
     require(hashes["elf"] == expected["elf"] and hashes["bin"] == extra["bin"] and hashes["hex"] == extra["hex"]
-            and all(manifest["files"]["firmware." + k] == v for k, v in hashes.items()), "artifact drift " + key)
+            and all(manifest["files"]["firmware." + k] == v for k, v in hashes.items()), "artifact drift " + out.parents[1].name)
     blob = (out / "firmware.bin").read_bytes()
-    part = c.prepare.BOARDS[key.split("-")[0]][0]
     segments = c.swd.flash_ranges((out / "firmware.elf").read_bytes(), part, 131072)
     require(len(blob) <= 131072 and all(blob[a-FLASH:a-FLASH+len(x)] == x for a, x in segments),
             "binary differs from LOAD bytes")
@@ -39,9 +42,10 @@ def load_image(base, key, builds):
     return blob, locations, [(a-FLASH, len(x)) for a, x in segments]
 
 
-def source_pair(key, before, after):
+def source_pair(key, before, after, prior_source=None):
     name = "platform/stm32/src/" + key[:4] + ".rs"
-    old = subprocess.check_output(["git", "show", OLD + ":" + name], cwd=c.ROOT)
+    old = (subprocess.check_output(["git", "show", OLD + ":" + name], cwd=c.ROOT)
+           if prior_source is None else prior_source.read_bytes())
     new = (c.ROOT / name).read_bytes()
     require(sha256(old).hexdigest() == before["sdk"][name] and sha256(new).hexdigest() == after["sdk"][name],
             "wrong source transition")
