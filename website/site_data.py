@@ -98,6 +98,10 @@ def matrix(draft):
             related[claim] = targets
     related["B13h"] = set(load(c.RECORDS / "storage-boards.json"))
     related["A22c"] = related["A22a"] | related["A22b"]
+    for claim, samples in links.supplements().items():
+        # Include related target builds. Do not assert the presence of a peer.
+        related[claim] = related[claim] | {name.split("-", 1)[0] for name in samples
+                                           if name.split("-", 1)[0] in BOARDS}
     require(related.keys() == rows.keys() and related["B13h"] == BOARDS.keys(), "fixture map")
     entries = []
     for code, (label, parents) in sorted(rows.items()):
@@ -130,6 +134,9 @@ def snapshot(meta, git, draft):
     paths = [pll.RESULT, pll_reuse.DATA, c.RECORDS / "timing.json", ROOT / "docs/acceptance/ALPHA_TIMING.md",
              scope.CURRENT, scope.OUTPUT, c.RECORDS / "rebuild.json", c.RECORDS / "storage-boards.json",
              ROOT / "tests/acceptance/engineering.py", ROOT / "examples/dual_storage/system.toml"]
+    paths.extend(c.RECORDS / (k + ".json") for k in (
+        "installed", "mixed-pll", "edges", "media-builds", "storage-files", "links",
+        "tf-owner", "adc-witness", "nor-revoke", "impact"))
     return dict(tag=meta["tag"], git=git, firmware=meta["firmware_sdk"], draft=draft,
                 profiles=measured(), labels=METRICS, timing=engineering(), criteria=rows, records=refs,
                 modes=modes, windows=project(),

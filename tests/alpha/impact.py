@@ -1,0 +1,315 @@
+"""Offline, scoped transition from the pre-Alpha matrix. No approval or hardware acquisition."""
+import argparse
+from copy import deepcopy
+import json
+from pathlib import Path
+
+import alpha_support as c
+from alpha_support import require
+import scope
+
+BASE = "e711c767f10d07c6829f69abcbbd04e1bdc6c67f"
+ORIGINAL = "f91e1136c62106c434a3786f57e1e38f9f4cf584ca42c244c25b9a37f6283f2b"
+STUDY = c.RECORDS / "impact.json"
+PIN = "2587ec8d6c255bbae12a5b158357a94c2a34b941dfd6a738d1e62b0c7f4efd76"
+PREFIX = "tests/alpha/"
+POLICY = (PREFIX + "impact.py", PREFIX + "results/impact.json")
+
+
+def result(key):
+    return PREFIX + "results/" + key + ".json"
+
+
+# A record family is a dependency of a claim, never a vote to override a failure.
+# Paths in 'files' are relative to the repo. Other paths are relative to tests/alpha.
+def family(records, runners, files=""):
+    return [*[result(k) for k in records.split()], *[PREFIX + k for k in runners.split()], *files.split()]
+
+
+DEPS = {
+    "sdk": family("sdk-01-media", "alpha_support.py lineage.py", "tests/acceptance/revision.py"),
+    "boards": family("rebuild retest", "alpha_delta.py refresh.py retest.py",
+                     "tests/acceptance/board_delta.py tests/acceptance/physical.py"),
+    "objects": family("objects", "objects.py", "tests/acceptance/protected_elf.py"),
+    "host": family("host-update host-current", "host.py", "tests/acceptance/host_evidence.py"),
+    "ports": family("ports", "", "scripts/port_static scripts/check-port-sources.py"),
+    "examples": family("templates applications", "templates.py", "examples tests/host/all_examples.py"),
+    "desktop": family("desktop vscode-api", "desktop.py", "tools/studio tools/vscode scripts/check-release.py"),
+    "install": family("installed development", "installed.py development.py", "scripts/prepare-examples.py"),
+    "relocate": family("relocation", "relocation.py", "tests/host/build_routes.py"),
+    "ram": family("storage-ram storage-boards storage-files development",
+                  "storage.py storage.c dual.py store_card.rs store_board.py capture.py files.py development.py",
+                  "scripts/storage_files.py community/storage examples/dual_storage docs/STORAGE.md"),
+    "media": family("media-builds storage-boards", "media.py media_adapter.c media_check.py store_board.py",
+                    "scripts/dual_media.py examples/sd_read examples/storage_demo docs/STORAGE.md"),
+    "nor": family("nor-revoke after-nor", "nor_card.c nor_revoke.py capture.py"),
+    "links": family("links link-host", "links links.py link_run.py link_check.py LINKS.md"),
+    "card": family("tf-owner", "tf_owner.py links/owner.c links/owner_host.c"),
+    "dma": family("dma_model", "", "tests/acceptance/dma_model.py tests/acceptance/dma_model.rs"),
+    "timing": family("timing edges trace-lean", "edges.py edge_check.py edge.S.in edge.rs.in timing.py",
+                     "docs/acceptance/ALPHA_TIMING.md"),
+    "pll": family("pll pll-reuse", "pll.py pll_reuse.py"),
+    "interval": family("mixed-pll mixed-sim mixed-m4 mixed-pilot",
+                       "mixed.py night.py mix.py mix account.py diagnostic.py reset_stamp.S.in MONITOR.md"),
+    "adc": family("adc-witness adc-open", "adc.py adc_witness.h capture.py"),
+    "limits": family("boundary applicability", "boundary.py boundary applicability.py",
+                     "docs/acceptance/ALPHA_BOUNDARY.md tests/acceptance/applicability.json"),
+    "origin": family("origins rights", "origins.py", "docs/LICENSE_REVIEW.md scripts/alpha_rights.py"),
+    "analysis": family("review screen", "screen.py review_packet.py",
+                       "docs/ALPHA_REVIEW.md tests/acceptance/source_inventory.py tests/acceptance/config_complexity.py"),
+    "coverage": family("coverage host-coverage", "", "tests/acceptance/coverage_c.py"),
+    "performance": family("", "performance.py", "docs/PERFORMANCE.md website/site_data.py"),
+    "audit": family("", "README.md", "tests/acceptance/engineering.py scripts/check-alpha.py"),
+}
+
+# All 51 checks, including the open timing, diagnostics and research families,
+# have an explicit applicability decision. Original scopes and outputs remain in STUDY.
+GROUPS = [
+    ("cross-root", "relocate", "当前规范化命令与制品按两种路径复建。"),
+    ("multiboard ram-files", "boards ram", "已对各自的新制品复验，另见独立双实例实验。"),
+    ("oled nor-read nor-scratch nor-littlefs", "boards", "复用原实板记录，仅限兼容制品。本轮无外置写入。"),
+    ("measure cache-pair", "boards timing pll", "原 HSI 与本次 PLL 分开计量。"),
+    ("time-claim partial-time", "timing interval", "工程估计与实测补充，不扩大承诺。"),
+    ("adc-open adc-pair adc-live", "boards adc", "原异常保留，另核对独立常量区与固件内见证。"),
+    ("protected-elf", "boards objects", "按更新后的 55 份目标制品检查。"),
+    ("shell-apps", "examples desktop", "按装包后实测的示例清单复核。"),
+    ("review", "analysis boards media", "按当前源码和镜像重新统计。"),
+    ("coverage", "coverage", "原始范围保留，新增插桩另查 Alpha 结果。"),
+    ("independent", "analysis coverage origin", "补充工具身份与空白审核材料。"),
+    ("functional", "host examples limits", "复查受影响主机命令、示例及计数边界。"),
+    ("reference", "boards", "增量比对及重新烧录分开列示。"),
+    ("device local-cleanup device-retirement", "host media", "既有检查与本次授权、清理及拒绝用例联合复核。"),
+    ("peripherals faults guard-io adc-halted clocks-m4 clocks-m7 h743-dma device-clocks device-recovery",
+     "boards", "按配置区分沿用和新制品读回。"),
+    ("mandatory", "host objects ram media limits", "强制原保护要求，新增服务仍受约束。"),
+    ("models", "host dma limits", "补充回绕和 DMA 投影检查。"),
+    ("platform", "ports boards host", "补充 126、155 路由、ABI 与移植审查。"),
+    ("development", "examples desktop install host", "见安装后的模板与编辑流程记录。"),
+    ("service-policy", "host ram media", "补充多路记录与独占控制器。"),
+    ("installed kit-retest", "desktop install", "仅用以追踪旧包。见最新预检包及独立安装烧录。"),
+    ("basic device-style", "host ports", "Rust、格式、Clippy 与移植检查已重跑。"),
+    ("toolchain", "origin desktop", "按宿主构建及固件工具分别核对。"),
+    ("endurance short", "interval boards", "短测单独核对，不相加。"),
+    ("account-replay", "boards timing", "按变化的六组 SSBT1 复核。"),
+    ("trace-links", "audit boards host examples", "按当前命令和相关增量镜像索引核对。"),
+    ("defect-history reuse", "audit boards", "历史影响、使用限制和新试验分列。"),
+    ("research", "timing", "研究附录，不替代配置证明。"),
+    ("external-optional", "media links card", "已准备接线前的制品与拒绝测试。"),
+]
+
+# Where a workload has changed, point the active check at the replacement record.
+# These changes neither erase the predecessor nor alter its claims or grade.
+RENEW = {
+    "cross-root": ("relocation", "G474 Standard、F407 Protected 各 26、31 条命令。新增头文件均拒绝 SS454。"),
+    "reference": ("retest", "142 份参考配置的完整链。101 份制品一致，另 41 份改变并实板复验，保留 8 次拒收。"),
+    "protected-elf": ("objects", "55 份 Protected、155 个应用、176 个线程、7,515 条所选指令，315 个拒绝检查。"),
+    "review": ("review", "1,573 个函数的估算与 266 个复核点。超 15 的 133 项保留，另列配置与符号投影。"),
+    "coverage": ("coverage", "15 组 C 插桩观测和旧内核 Rust 方向检查。未覆盖项另列。"),
+    "shell-apps": ("applications", "本轮目标与仿真清单匹配，实际 Shell、Rust 控制台及组合命令 51、54、40 个。"),
+    "development": ("templates", "43 个 STM32 目标模板、38 个仿真、5 个 SS512。其余工具检查按变更范围复用。"),
+    "installed": ("desktop", "独立目录安装，核对 WebView2、隔离扩展、CLI 与受限模式。真实烧录另有记录。"),
+    "account-replay": ("trace-lean", "15 组共 7,680 个计费区间。六组改变，3,072 条投影至 1,682 项，15 个反例。"),
+    "device-style": ("host-current", "格式、Clippy、279 个 Rust 测试通过，旧格式错误保持原状态。"),
+}
+
+
+# Where two checks are necessary they remain separate. Recomputed facts are
+# labelled by their actual scope. In particular no build-only test grants B13h.
+SUPPLEMENTS = [
+    ("alpha-build", "D12 A52 B35", "rebuild", "boards objects",
+     "三板工程、固件输入、工具链和规范化命令与目标制品的 142 项对应关系。"),
+    ("alpha-host", "A37 B35 B37 D07", "host-current", "host examples",
+     "14 条受影响命令，含构建影响、权限和服务。未重跑的命令限原条件。"),
+    ("alpha-port", "D02 D07", "ports", "ports",
+     "架构与移植静态检查，不能当作新增实板结果。"),
+    ("alpha-desktop", "A38 A39 A57", "desktop", "desktop examples",
+     "预检包下的中文目录、15 个原生操作和 23 条 VS Code 命令，含编辑、配置和烧录预演。"),
+    ("alpha-cli", "A37 A38 A57 D01 D12", "installed", "desktop install boards",
+     "安装包内 CLI 新建、配置、编辑、构建、独立验证和真实烧录，三板 HSI 读回通过。"),
+    ("alpha-reference", "A52 D01 D12", "development", "install examples boards",
+     "修复示例对旧 SDK 的误比较，5 份新建工程均匹配。"),
+    ("alpha-ram", "A53 A54 B47 B48 B32", "development", "ram host examples",
+     "两套独立服务的主机和五个 QEMU 工况，含异常、超额、离线与 Rust 所有者。"),
+    ("alpha-stores", "A53 A54 B47 B48 B28 B32", "storage-boards", "ram media",
+     "F407 未定义指令、G474 预算停止、H743 板载 NOR 只读。控制和独立日志均前进。"),
+    ("alpha-files", "A53 B48", "storage-files", "ram",
+     "FatFs 与 littlefs 各在 RAM 上独立挂载、写入、重挂与读取，QEMU 和分区检查。"),
+    ("alpha-device", "B13h", "media-builds", "ram media",
+     "实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物写路径和隔离尚缺。"),
+    ("alpha-revoke", "B13h", "nor-revoke", "nor media",
+     "H743 第 7 扇区只读。32 字节 FIFO 待交付时应用异常，旧请求失效，第 2 代新读通过。不外推写入或卡。"),
+    ("alpha-card", "A30 B13h", "tf-owner", "media links card",
+     "单线实卡只读、越界拒绝、发命令前取消和独立记录的专用镜像已核对，未接卡。"),
+    ("alpha-peers", "A22c A28 A30", "links", "links",
+     "7 个实板对端镜像已构建及独立核对。主机替身和接线计划检查通过，等待真实对端。"),
+    ("alpha-chips", "A22c", "storage-boards", "ram media adc nor",
+     "F407 I²C2 屏幕关屏应答与 H743 板载 NOR 读成功。未覆盖外接通用组合读。"),
+    ("alpha-adc", "C09", "adc-witness", "adc",
+     "板内摘要与静态对照。48 组不停核读取均有对照区错误。停核完整提交复核通过，不能确定根因。"),
+    ("alpha-pll", "C08 C10 C11", "pll", "pll performance",
+     "Standard，144、120、160 MHz 和 M7 指令缓存对照。14 项均值、P99、P99.9 与峰值。"),
+    ("alpha-cost", "C03", "edges", "timing pll interval",
+     "补充八项工程观测。计量点未覆盖完整进出、全部屏蔽路径及用户有效 CPU 供应。"),
+    ("alpha-supply", "C12", "timing", "timing interval",
+     "枚举 40 个相位，第二项无余量。增加阻塞、干扰和抖动使条件分析失败。4 ms 承诺仍缺前提。"),
+    ("alpha-budget", "D03 B35", "trace-lean", "timing boards",
+     "按当前配置重验变化的计费轨迹，只覆盖有限个数值关系。"),
+    ("alpha-stress", "B28 B29 B32 C13", "mixed-pll", "interval",
+     "三板 120 秒混合负载，独立采集启动次数、故障、超额、日志、代数、栈与计数进展。"),
+    ("alpha-long", "C06", "mixed-pll", "interval nor",
+     "受控复位与短试验可以复核。旧回退未定位，先导和暂停超时保留。12 小时实验尚未执行。"),
+    ("alpha-limits", "B19 B29 B32", "boundary", "limits",
+     "O0、O2 主机加速回绕、调度、旧资源拒绝、反复故障与背压。未引入正式固件后门。"),
+    ("alpha-applicability", "D09 D13", "applicability", "limits",
+     "9 个条件性 N/A 的依据、拒绝检查和重新纳入规则。"),
+    ("alpha-review", "D05 D06 D11", "screen", "analysis coverage",
+     "按 147 项配置检查目标符号和测试边界。未匹配符号不得推定完全未用。"),
+    ("alpha-tools", "D12", "origins", "origin",
+     "工具身份和来源分开核对。5 个上游摘要，1 个仅本地归档。发行包另有成员清单。"),
+    ("alpha-audit", "D08", "review", "analysis coverage origin",
+     "已准备空白审核表，C 和 Rust 的已覆盖范围不同，独立审核、完整覆盖率和资格证据未取得。"),
+    ("alpha-license", "D13", "rights", "origin",
+     "核对复用边界、第三方字节和待确认事项。公开分发仍为 HOLD。"),
+]
+OPEN = set("A22c A28 A30 B13h C03 C06 C09 C12 D08".split())
+FIRMWARE = "core kernel arch app comm driver dynamic multicore service sdk/c sdk/rust platform proof " \
+           "tools/config tools/cli tools/verify tools/profiles Cargo.lock Cargo.toml"
+
+
+def dependencies(tags):
+    names = ["sdk", *tags.split()]
+    return list(dict.fromkeys([*POLICY, *(v for name in names for v in DEPS[name])]))
+
+
+def domains(original):
+    return sorted({v for item in original["checks"] for v in [*item["inputs"], item["record"]]})
+
+
+def snapshot(original, cache):
+    roots = domains(original)
+    scope.tree_id(c.ROOT, roots, cache)
+    return {p: h for key in roots for p, h in cache[key].items()}
+
+
+def select(files, roots):
+    return {k: v for k, v in files.items()
+            if k in roots or (not k.endswith(".md") and any(k.startswith(r + "/") for r in roots))}
+
+
+def verify_prior(study, cache):
+    original = study["prior"]
+    require(study["base"] == BASE and c.identity(original) == ORIGINAL and len(original["checks"]) == 51
+            and len(original["superseded"]) == 6, "incorrect starting policy")
+    now = snapshot(original, cache)
+    require(c.identity(now) == study["new"], "changed reviewed inputs")
+    before = now.copy()
+    for path, (first, last) in study["changed"].items():
+        require(first != last and now.get(path) == last, "unreviewed delta " + path)
+        if first is None:
+            del before[path]
+        else:
+            before[path] = first
+    require(len(before) == 1149 and c.identity(before) == study["old"], "incomplete prior file map")
+    for row in original["checks"]:
+        require(before[row["record"]] == row["sha256"]
+                and c.identity(select(before, row["inputs"])) == row["input_id"], "prior input mismatch " + row["id"])
+    require(c.identity(study) == PIN and study["groups"] ==
+            {k: scope.tree_id(c.ROOT, dep, cache) for k, dep in DEPS.items()}, "unreviewed transition")
+    return original
+
+
+def build(study):
+    cache = {}
+    prior = verify_prior(study, cache)
+    routes = {}
+    for ids, keys, why in GROUPS:
+        for key in ids.split():
+            require(key not in routes and why, "ambiguous dependency")
+            routes[key] = (keys, why)
+    require(routes.keys() == {r["id"] for r in prior["checks"]}, "unmapped prior check")
+    policy = deepcopy(prior)
+    for item in policy["checks"]:
+        code = item["id"]
+        deps, note = routes[code]
+        item["inputs"] = list(dict.fromkeys([*item["inputs"], item["record"], *dependencies(deps)]))
+        if code in RENEW:
+            result_key, meaning = RENEW[code]
+            item["record"] = result(result_key)
+            item["scope"] = meaning
+        else:
+            item["scope"] = note + " 原记录范围为" + item["scope"]
+    for code, keys, file, tags, label in SUPPLEMENTS:
+        claims = keys.split()
+        grades = {"UNKNOWN" if k in OPEN else "PASS" for k in claims}
+        require(len(grades) == 1 and result(file) in dependencies(tags), "mixed or unbound row")
+        policy["checks"].append(dict(id=code, claims=claims, scope=label, status=grades.pop(),
+                                     record=result(file), inputs=FIRMWARE.split() + dependencies(tags)))
+    for row in policy["checks"]:
+        row["sha256"] = c.digest(c.ROOT / row["record"])
+        row["input_id"] = scope.tree_id(c.ROOT, row["inputs"], cache)
+    return policy
+
+
+def validate(data, expected):
+    require(data == expected, "different claim, status, path, evidence or watched input")
+
+
+def check(data, negative=False):
+    expected = build(c.read(STUDY))
+    validate(data, expected)
+    table = scope.catalogue(scope.historical())
+    results = scope.evaluate(table, data)
+    require({key for key in table if scope.outcome(key, results) == "UNKNOWN"} == OPEN | scope.EXTENSIONS
+            and all(scope.outcome(k, results) != "FAIL" for k in table)
+            and scope.NA == scope.REVIEWED_SCOPE, "changed acceptance, review the transition")
+    for mode, number in (("Standard", 23), ("Protected", 52)):
+        report = scope.assess(mode, [], table, results)
+        require(len(report["criteria"]) == number and report["result"] == "PASS", "core reference changed")
+    for option in ("A29", "A30", "B13h"):
+        report = scope.assess("Protected", [option], table, results)
+        require("B13h" in report["unresolved"] and report["result"] == "UNKNOWN", "storage overclaim")
+    print("PASS 51 original checks, 1149 prior files,", len(SUPPLEMENTS), "supplements, 9 open engineering items")
+    if negative:
+        controls(data, expected, table)
+
+
+def controls(data, expected, table):
+    count = 0
+    for i, test in enumerate(data["checks"]):
+        trial = deepcopy(data)
+        trial["checks"][i]["input_id"] = "0"*64
+        try:
+            validate(trial, expected)
+        except ValueError:
+            count += 1
+        else:
+            raise ValueError("unbound input " + test["id"])
+    for change in (lambda x: x["checks"].pop(), lambda x: x["superseded"].pop(),
+                   lambda x: x["checks"][-2].update(status="PASS"),
+                   lambda x: x["checks"][-1].update(record=result("pll")),
+                   lambda x: x["checks"][1]["inputs"].pop()):
+        trial = deepcopy(data)
+        change(trial)
+        try:
+            validate(trial, expected)
+        except ValueError:
+            count += 1
+        else:
+            raise ValueError("incomplete historical or Alpha record")
+    for target, key in (("alpha-stores", "B48"), ("alpha-revoke", "B13h"), ("alpha-pll", "C08"),
+                        ("alpha-cli", "A37"), ("alpha-audit", "D08")):
+        trial = deepcopy(data)
+        row, = (v for v in trial["checks"] if v["id"] == target)
+        row["sha256"] = "0"*64
+        outcomes = scope.evaluate(table, trial, selected={key})
+        require(dict(outcomes[key])[target] == "UNKNOWN" and scope.outcome(key, outcomes) == "UNKNOWN",
+                "bad evidence should reopen " + key)
+        count += 1
+    print("PASS", count, "record, history and scope rejections")
+
+
+if __name__ == "__main__":
+    cmd = argparse.ArgumentParser(description=__doc__)
+    cmd.add_argument("--negative", action="store_true")
+    args = cmd.parse_args()
+    check(c.read(scope.CURRENT), args.negative)

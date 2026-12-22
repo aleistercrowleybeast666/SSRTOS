@@ -133,13 +133,17 @@ def smoke(archive, desktop, extension, records_only=False):
         acceptance = sdk / "tests/acceptance"
         if "tests/acceptance/scope.py" in info["files"]:
             for script, args in (
-                ("scope", ("--check", "--negative")), ("board_delta", ("--check", "--negative")),
+                ("board_delta", ("--check", "--negative")),
                 ("protected_elf", ("--current", "--check")), ("host_evidence", ("--current",)),
                 ("application_suite", ("--current", "--check")), ("measured", ("--check", "--negative")),
-                ("protection_runs", ("--check", "--negative")), ("engineering", ("--check",)),
+                ("protection_runs", ("--check", "--negative")),
             ):
                 invoke(sys.executable, acceptance / (script + ".py"), *args)
-            print("PASS current scoped evidence, board records, applications and object checks", flush=True)
+            # The commands above cover the earlier board sessions. Bind these to the
+            # shipped Alpha firmware and checked per-configuration changes.
+            invoke(sys.executable, sdk / "scripts/check-alpha.py", limit=900)
+            print("PASS scoped evidence, historical and current board records, applications and object checks",
+                  flush=True)
         if records_only:
             output = invoke(sys.executable, sdk / "scripts/check-review.py", "--records-only", "--assurance")
             print(output.decode("utf-8").strip(), flush=True)

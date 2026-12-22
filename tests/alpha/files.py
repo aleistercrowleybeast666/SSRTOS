@@ -97,8 +97,12 @@ if __name__ == "__main__":
     parser.add_argument("--fatfs", type=Path, help="built project, including QEMU output")
     parser.add_argument("--littlefs", type=Path)
     parser.add_argument("--save", action="store_true")
+    parser.add_argument("--records-only", action="store_true", help="skip the host C/C++ compiler")
     args = parser.parse_args()
-    headers()
+    if not args.records_only:
+        headers()
+    else:
+        require(not (args.fatfs or args.littlefs or args.save), "offline only")
     if args.fatfs or args.littlefs or args.save:
         require(args.fatfs and args.littlefs, "provide both built projects")
         data = {k: capture(getattr(args, k), k) for k in KINDS}
@@ -107,5 +111,5 @@ if __name__ == "__main__":
     check(data)
     if args.save:
         c.write_new(DATA, data)
-    print("PASS both header orders in C/C++, Protected optional RAM builds and QEMU evidence",
+    print("PASS", "" if args.records_only else "both header orders in C/C++,", "Protected optional RAM builds and QEMU evidence",
           "live artifact checks" if args.fatfs else "stored evidence")
