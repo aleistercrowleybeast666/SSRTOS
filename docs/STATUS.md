@@ -258,3 +258,7 @@ Windows 工程包首次在 VSIX 索引检查失败，原因是七个可选 C 应
 ## 阶段 7a · H743 开启 D-cache 的 Protected 在途发送恢复
 
 [B49](acceptance/DEVICE_RECOVERY.md) 在 H743ZIT6 上完成两次独立观察和两次断点核对。DMA1 Stream 0 故障撤销后剩余 34、35 字节，DMAT、EN、标志及 IRQ11 挂起均清。第 4 代正常和超时计数均有进展。保留首轮用例错判连接位图的记录。在线采集脚本、31 个离线反例、Protected 加 B49 的范围判定、24 份原有保护记录、双向追踪及链接检查通过。板卡已恢复原 Standard 核心镜像并推进 420 轮。无运行时改动。
+
+## 阶段 7b · 三板复现独占定时器及内部 CAN 跨代残留
+
+[未修复对照](../tests/acceptance/validation/controller-before.json)在 F407、G474、H743 均为 FAIL。第 4 轮故障停止后，第 5 轮的新一代读到第 3 轮旧帧，定时器运行、周期、比较值、比较和更新状态均未复原。已核对三份 Protected 镜像及各自 UDF 指令，运行 `controller_case.py` 确认故障签名一致。拒收 H743 第二次暂停超时的读数，改为独立核对 Flash 的不停核读取。未修改调度及驱动。
