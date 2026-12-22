@@ -18,7 +18,7 @@ import binding
 WINDOWS = "windows-x64"
 PACKAGE = "_release/manifest.json"
 SUMS = "_release/SHA256SUMS.txt"
-FORM_INDEX = "4b4f95bca0305ecedc928a5452f471e58a12873f41f79618140e4009f9fd53ff"
+FORM_INDEX = "2bccca17825c9a47647aef8c52ab8998b527da4e0b5e28cd96c18ca2cc8db234"
 FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "unsafe_asm.csv",
               "review-functions.csv", "review-sites.csv", "review-claims.csv", "source_review.json",
               "projections.csv"}

@@ -95,6 +95,7 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 - <a id="run-alpha-cli"></a>[alpha-cli](../../tests/alpha/results/installed.json) · PASS · 安装包内 CLI 新建、配置、编辑、构建、独立验证和真实烧录，三板 HSI 读回通过。
 - <a id="run-alpha-reference"></a>[alpha-reference](../../tests/alpha/results/development.json) · PASS · 修复示例对旧 SDK 的误比较，5 份新建工程均匹配。
 - <a id="run-alpha-ram"></a>[alpha-ram](../../tests/alpha/results/development.json) · PASS · 两套独立服务的主机和五个 QEMU 工况，含异常、超额、离线与 Rust 所有者。
+- <a id="run-alpha-records"></a>[alpha-records](../../tests/alpha/results/mixstore.json) · PASS · QEMU 三路共用记录与另一实例 6 次重建。48 帧检查优先级、拒绝、丢旧、部分写入和确认。
 - <a id="run-alpha-stores"></a>[alpha-stores](../../tests/alpha/results/storage-boards.json) · PASS · F407 未定义指令、G474 预算停止、H743 板载 NOR 只读。控制和独立日志均前进。
 - <a id="run-alpha-files"></a>[alpha-files](../../tests/alpha/results/storage-files.json) · PASS · FatFs 与 littlefs 各在 RAM 上独立挂载、写入、重挂与读取，QEMU 和分区检查。
 - <a id="run-alpha-device"></a>[alpha-device](../../tests/alpha/results/media-builds.json) · UNKNOWN · 实验性 SDIO、SDMMC1 和 QUADSPI，5 个目标工程和每份 6 个制品反例。实物写路径和隔离尚缺。
@@ -183,8 +184,8 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 | <a id="a50"></a>A50 | 平台插件、能力发现与芯片差异诊断 | 新增 | **PASS** | [platform](#run-platform) · [development](#run-development) |
 | <a id="a51"></a>A51 | 静态时钟树、定时器频率及启动读回 | 新增 | **PASS** | [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [platform](#run-platform) · [device-clocks](#run-device-clocks) |
 | <a id="a52"></a>A52 | 同一应用源文件在三板配置间切换 | 新增 | **PASS** | [multiboard](#run-multiboard) · [alpha-build](#run-alpha-build) · [alpha-reference](#run-alpha-reference) |
-| <a id="a53"></a>A53 | 异步存储请求、容量、超时与唯一所有者 | 新增 | **PASS** | [multiboard](#run-multiboard) · [ram-files](#run-ram-files) · [service-policy](#run-service-policy) · [alpha-ram](#run-alpha-ram) · [alpha-stores](#run-alpha-stores) · [alpha-files](#run-alpha-files) |
-| <a id="a54"></a>A54 | 日志、故障记录与实验数据的背压和独立容量 | 新增 | **PASS** | [multiboard](#run-multiboard) · [ram-files](#run-ram-files) · [service-policy](#run-service-policy) · [alpha-ram](#run-alpha-ram) · [alpha-stores](#run-alpha-stores) |
+| <a id="a53"></a>A53 | 异步存储请求、容量、超时与唯一所有者 | 新增 | **PASS** | [multiboard](#run-multiboard) · [ram-files](#run-ram-files) · [service-policy](#run-service-policy) · [alpha-ram](#run-alpha-ram) · [alpha-records](#run-alpha-records) · [alpha-stores](#run-alpha-stores) · [alpha-files](#run-alpha-files) |
+| <a id="a54"></a>A54 | 日志、故障记录与实验数据的背压和独立容量 | 新增 | **PASS** | [multiboard](#run-multiboard) · [ram-files](#run-ram-files) · [service-policy](#run-service-policy) · [alpha-ram](#run-alpha-ram) · [alpha-records](#run-alpha-records) · [alpha-stores](#run-alpha-stores) |
 | <a id="a55"></a>A55 | IOC 再导入与人工修改冲突处理 | 新增 | **PASS** | [platform](#run-platform) · [development](#run-development) |
 | <a id="a56"></a>A56 | 明确选择的 HAL / LL 组件与保留资源 | 新增 | **PASS** | [platform](#run-platform) |
 | <a id="a57"></a>A57 | 实际文件编辑和构建诊断 | 新增 | **PASS** | [development](#run-development) · [installed](#run-installed) · [alpha-desktop](#run-alpha-desktop) · [alpha-cli](#run-alpha-cli) |
@@ -226,11 +227,11 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b22"></a>B22 | 等待与容量 | [P22 PASS](PROTECTION.md#p22) | **PASS** | [faults](#run-faults) · [mandatory](#run-mandatory) |
 | <a id="b23"></a>B23 | 算法工作量 | [P23 PASS](PROTECTION.md#p23) | **PASS** | [mandatory](#run-mandatory) · [models](#run-models) |
 | <a id="b27"></a>B27 | 故障归属与保存 | [P27 PASS](PROTECTION.md#p27) | **PASS** | [reference](#run-reference) · [faults](#run-faults) · [mandatory](#run-mandatory) |
-| <a id="b28"></a>B28 | 继续与重建 | [P28 PASS](PROTECTION.md#p28) | **PASS** | [reference](#run-reference) · [faults](#run-faults) · [mandatory](#run-mandatory) · [models](#run-models) · [alpha-stores](#run-alpha-stores) · [alpha-stress](#run-alpha-stress) |
+| <a id="b28"></a>B28 | 继续与重建 | [P28 PASS](PROTECTION.md#p28) | **PASS** | [reference](#run-reference) · [faults](#run-faults) · [mandatory](#run-mandatory) · [models](#run-models) · [alpha-records](#run-alpha-records) · [alpha-stores](#run-alpha-stores) · [alpha-stress](#run-alpha-stress) |
 | <a id="b29"></a>B29 | 重启风暴 | [P29 PASS](PROTECTION.md#p29) | **PASS** | [reference](#run-reference) · [mandatory](#run-mandatory) · [alpha-stress](#run-alpha-stress) · [alpha-limits](#run-alpha-limits) |
 | <a id="b30"></a>B30 | 持锁故障和移交 | [P30 PASS](PROTECTION.md#p30) | **PASS** | [reference](#run-reference) · [faults](#run-faults) · [mandatory](#run-mandatory) |
 | <a id="b31"></a>B31 | 在途故障与代数 | [P31 PASS](PROTECTION.md#p31) | **PASS** | [reference](#run-reference) · [faults](#run-faults) · [mandatory](#run-mandatory) · [models](#run-models) |
-| <a id="b32"></a>B32 | 其他应用持续运行 | [P32 PASS](PROTECTION.md#p32) | **PASS** | [reference](#run-reference) · [faults](#run-faults) · [guard-io](#run-guard-io) · [mandatory](#run-mandatory) · [alpha-ram](#run-alpha-ram) · [alpha-stores](#run-alpha-stores) · [alpha-stress](#run-alpha-stress) · [alpha-limits](#run-alpha-limits) |
+| <a id="b32"></a>B32 | 其他应用持续运行 | [P32 PASS](PROTECTION.md#p32) | **PASS** | [reference](#run-reference) · [faults](#run-faults) · [guard-io](#run-guard-io) · [mandatory](#run-mandatory) · [alpha-ram](#run-alpha-ram) · [alpha-records](#run-alpha-records) · [alpha-stores](#run-alpha-stores) · [alpha-stress](#run-alpha-stress) · [alpha-limits](#run-alpha-limits) |
 | <a id="b34"></a>B34 | 强制配置 | [P34 PASS](PROTECTION.md#p34) | **PASS** | [mandatory](#run-mandatory) |
 | <a id="b35"></a>B35 | Protected 既有配置与 Lean 回归、O0、禁 LTO、影响分析及制品核查 | [P35 PASS](PROTECTION.md#p35) | **PASS** | [protected-elf](#run-protected-elf) · [shell-apps](#run-shell-apps) · [mandatory](#run-mandatory) · [models](#run-models) · [alpha-build](#run-alpha-build) · [alpha-host](#run-alpha-host) · [alpha-budget](#run-alpha-budget) |
 | <a id="b37"></a>B37 | 独立应用与影响 | [P37 PASS](PROTECTION.md#p37) | **PASS** | [mandatory](#run-mandatory) · [development](#run-development) · [alpha-host](#run-alpha-host) |
@@ -238,8 +239,8 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b39"></a>B39 | 移植契约 | [P39 PASS](PROTECTION.md#p39) | **PASS** | [mandatory](#run-mandatory) · [platform](#run-platform) |
 | <a id="b40"></a>B40 | F103 Protected | [P40 N/A](PROTECTION.md#p40) | **N/A** | 范围外 |
 | <a id="b46"></a>B46 | 预算时钟与 CPU 异频、时钟不符拒绝和专用资源互斥 | 新增 | **PASS** | [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) · [platform](#run-platform) |
-| <a id="b47"></a>B47 | 混合实时性类别保留预算、静态资源、权限与故障边界 | 新增 | **PASS** | [multiboard](#run-multiboard) · [mandatory](#run-mandatory) · [service-policy](#run-service-policy) · [alpha-ram](#run-alpha-ram) · [alpha-stores](#run-alpha-stores) |
-| <a id="b48"></a>B48 | 服务设备独占、授权和跨应用请求边界 | 新增 | **PASS** | [multiboard](#run-multiboard) · [mandatory](#run-mandatory) · [service-policy](#run-service-policy) · [alpha-ram](#run-alpha-ram) · [alpha-stores](#run-alpha-stores) · [alpha-files](#run-alpha-files) |
+| <a id="b47"></a>B47 | 混合实时性类别保留预算、静态资源、权限与故障边界 | 新增 | **PASS** | [multiboard](#run-multiboard) · [mandatory](#run-mandatory) · [service-policy](#run-service-policy) · [alpha-ram](#run-alpha-ram) · [alpha-records](#run-alpha-records) · [alpha-stores](#run-alpha-stores) |
+| <a id="b48"></a>B48 | 服务设备独占、授权和跨应用请求边界 | 新增 | **PASS** | [multiboard](#run-multiboard) · [mandatory](#run-mandatory) · [service-policy](#run-service-policy) · [alpha-ram](#run-alpha-ram) · [alpha-records](#run-alpha-records) · [alpha-stores](#run-alpha-stores) · [alpha-files](#run-alpha-files) |
 | <a id="b49"></a>B49 | H743 开启 D-cache 时 Protected 在途 DMA 撤销与跨代恢复 | [P11 PASS](PROTECTION.md#p11) | **PASS** | [h743-dma](#run-h743-dma) |
 
 <a id="c"></a>

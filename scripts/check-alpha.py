@@ -13,7 +13,8 @@ RECORDED = (
     "nor_revoke --negative", "pll --negative", "adc", "edge_check --negative",
     "mixed --negative", "night --replay tests/alpha/results/mixed-pll.json",
     "timing", "origins", "applicability --check", "boundary --check",
-    "links", "link_run tf_read --negative", "tf_owner", "files --records-only", "performance",
+    "links", "link_run tf_read --negative", "tf_owner", "files --records-only", "mixstore",
+    "performance",
 )
 HOST = ("storage", "media_check", "files", "link_check", "boundary", "applicability", "review_packet")
 

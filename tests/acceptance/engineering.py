@@ -382,7 +382,7 @@ GROUPS = (
      "SERVICE_GUIDE STORAGE",
      "sdk/c/src/ss_storage.c sdk/c/src/ss_diagnostics.c tools/config/src/services.rs community/storage "
      "sdk/c/src/ss_store.c tools/config/src/storage.rs sdk/rust/src/storage.rs examples/dual_storage "
-     "tests/alpha/development.py scripts/storage_files.py scripts/dual_media.py",
+     "tests/alpha/development.py tests/alpha/mixstore.py tests/alpha/mixstore scripts/storage_files.py scripts/dual_media.py",
      "service_io.py",
      "multiboard ram_fatfs ram_littlefs"),
     ("A56",
@@ -537,6 +537,7 @@ def supplements():
         add("C03 C10 C11" + (" C08" if key.startswith("h743") else ""), key+"-ssc1", r["row"]["elf"])
     for key, r in readback("media-builds")["builds"].items():
         add("B13h A53 B48", key+"-build", r["row"]["elf"])
+    add("A53 A54 B28 B32 B47 B48", "mixstore-qemu", readback("mixstore")["success"]["elf"])
     for key, r in readback("storage-files").items():
         add("A53 A54 B48", "dual-"+key+"-qemu", r["simulation"]["elf"])
     for key, r in readback("links")["profiles"].items():

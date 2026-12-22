@@ -39,7 +39,7 @@ python tests/acceptance/scope.py --assess Protected --include A30
 |---|---|
 | 开发工作流 | [预检包](../tests/alpha/results/desktop.json)在独立目录运行原生 WebView2 和隔离 VS Code。核对 122 个 C、120 个 Rust 签名。[43 个 STM32 入口](../tests/alpha/results/templates.json)全部通过目标构建，38 个完成 QEMU 检查，5 个硬件专用工程正确拒绝仿真。[独立安装后的三板烧录](../tests/alpha/results/installed.json)用改过的自检工程，不连接外部输出。 |
 | 增量验证 | [142 个当前参考制品](../tests/alpha/results/rebuild.json)有 101 个保持相同，41 个经过针对性的实板复验。[冻结与变更索引](../tests/alpha/results/impact.json)和[双向追踪](acceptance/TRACEABILITY.md)保留原始条件、未提交快照和拒收原因。相同制品不能覆盖新接线。 |
-| 软实时存储 | [Protected 多实例](STORAGE.md)将文件请求、数据、日志和故障副本送入有界队列。所有者有各自的应用、线程、预算、MPU 和恢复策略。内核只保留原预分配故障记录。主机、QEMU 和[三板](../tests/alpha/results/storage-boards.json)覆盖双实例、离线、背压、故障、预算和恢复的不同子集。[FatFs 和 littlefs](../tests/alpha/results/storage-files.json)均在 QEMU 的 RAM 介质上挂载、写入、重挂载和回读。 |
+| 软实时存储 | [Protected 多实例](STORAGE.md)将文件请求、数据、日志和故障副本送入有界队列。所有者有各自的应用、线程、预算、MPU 和恢复策略。内核只保留原预分配故障记录。主机、QEMU 和[三板](../tests/alpha/results/storage-boards.json)覆盖双实例、离线、背压、故障、预算和恢复的不同子集。[三路共享记录仿真](../tests/alpha/README.md#同一实例的三路记录和另一实例的重复故障)在 48 个帧内核对 6 次存储应用恢复、队列满、丢旧、半条写入和独立进展。[FatFs 和 littlefs](../tests/alpha/results/storage-files.json)均在 QEMU 的 RAM 介质上挂载、写入、重挂载和回读。 |
 | 实板与计时 | [F407VE、G474RC、H743ZI](PERFORMANCE.md)在 144、120、160 MHz 测量，另列 H743 指令缓存对照。单列不同镜像和频率的[八项时序](acceptance/ALPHA_TIMING.md)。[混合负载](../tests/alpha/MONITOR.md)分别在 96、80、128 MHz 短测 120 秒，观察到 807、869、937 次重启。 |
 | 边界与复核 | [计数回绕、超支、队列及饱和](acceptance/ALPHA_BOUNDARY.md)的加速主机实验与实板分列。9 项 N/A 逐项检查禁止能力或集成方责任。新增支持或相关输入改变会重新触发适用性检查。 |
 

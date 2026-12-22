@@ -11,7 +11,7 @@ import scope
 BASE = "e711c767f10d07c6829f69abcbbd04e1bdc6c67f"
 ORIGINAL = "f91e1136c62106c434a3786f57e1e38f9f4cf584ca42c244c25b9a37f6283f2b"
 STUDY = c.RECORDS / "impact.json"
-PIN = "2587ec8d6c255bbae12a5b158357a94c2a34b941dfd6a738d1e62b0c7f4efd76"
+PIN = "656e3b06c9d570c789c61d24692082ec4f6f919d1c18538ff85cd6c5923b9012"
 PREFIX = "tests/alpha/"
 POLICY = (PREFIX + "impact.py", PREFIX + "results/impact.json")
 
@@ -40,6 +40,7 @@ DEPS = {
     "ram": family("storage-ram storage-boards storage-files development",
                   "storage.py storage.c dual.py store_card.rs store_board.py capture.py files.py development.py",
                   "scripts/storage_files.py community/storage examples/dual_storage docs/STORAGE.md"),
+    "records": family("mixstore", "mixstore.py mixstore dual.py", "tests/simulation/include examples/dual_storage"),
     "media": family("media-builds storage-boards", "media.py media_adapter.c media_check.py store_board.py",
                     "scripts/dual_media.py examples/sd_read examples/storage_demo docs/STORAGE.md"),
     "nor": family("nor-revoke after-nor", "nor_card.c nor_revoke.py capture.py"),
@@ -130,6 +131,8 @@ SUPPLEMENTS = [
      "修复示例对旧 SDK 的误比较，5 份新建工程均匹配。"),
     ("alpha-ram", "A53 A54 B47 B48 B32", "development", "ram host examples",
      "两套独立服务的主机和五个 QEMU 工况，含异常、超额、离线与 Rust 所有者。"),
+    ("alpha-records", "A53 A54 B28 B32 B47 B48", "mixstore", "records",
+     "QEMU 三路共用记录与另一实例 6 次重建。48 帧检查优先级、拒绝、丢旧、部分写入和确认。"),
     ("alpha-stores", "A53 A54 B47 B48 B28 B32", "storage-boards", "ram media",
      "F407 未定义指令、G474 预算停止、H743 板载 NOR 只读。控制和独立日志均前进。"),
     ("alpha-files", "A53 B48", "storage-files", "ram",
