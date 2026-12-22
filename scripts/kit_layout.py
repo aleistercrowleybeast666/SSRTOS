@@ -11,8 +11,9 @@ from zipfile import ZipFile
 TOP = {"Cargo.toml", "Cargo.lock", "README.md", "CONTRIBUTING.md", ".gitignore", ".gitattributes"}
 # Only the reviewed release workflow and the static site sources go into SDK archives.
 TOP.update({".github/workflows/website.yml", "CHANGELOG.md", "README.en.md"})
-# Exact C fragments used by the two reviewed NOR timing fixtures.
+# Reviewed C fragments for the physical fixtures. Do not allow arbitrary includes.
 TOP.update({"tests/alpha/sector7/cleanup.inc", "tests/alpha/sector7/trace.inc"})
+TOP.update({"tests/alpha/can/duplex.inc", "tests/alpha/links/usart3.inc", "tests/alpha/vcp/emit.inc"})
 TOP.update("website/" + name for name in (
     "README.md", "app.js", "binding.py", "build.py", "check.cjs", "check.py", "layout.py",
     "mark.svg", "pages.py", "release.json", "requirements.en.txt", "silicon.py", "site_data.py",

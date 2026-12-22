@@ -132,6 +132,9 @@ def check():
                  "tools/.ss/temp", "dist/node_modules/name"):
         reject(lambda: release.validate_name(name))
     release.validate_name("tools/Examples and tests/README.md")
+    for fragment in ("can/duplex.inc", "links/usart3.inc", "vcp/emit.inc"):
+        release.layout.source_name("tests/alpha/" + fragment)
+    reject(lambda: release.layout.source_name("tests/alpha/can/unreviewed.inc"))
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)
         archive = path/"test.zip"
