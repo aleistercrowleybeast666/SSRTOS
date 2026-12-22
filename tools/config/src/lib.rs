@@ -22,7 +22,9 @@ pub use records::{RecordLane, RecordPlan};
 pub mod hardware;
 pub mod ioc;
 mod lanes;
+mod storage;
 pub use lanes::{DiagnosticStream, RtClass, Storage, StorageBackend, StorageClient, StreamKind};
+pub use storage::{FileSystem, StorageInstance, StorageRoute};
 mod sdram;
 mod services;
 pub use sdram::Sdram;
@@ -205,6 +207,8 @@ pub struct Build {
 pub struct Services {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub storage: Option<Storage>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub storage_instances: Vec<StorageInstance>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub diagnostic_streams: Vec<DiagnosticStream>,
     pub shell: Option<String>,

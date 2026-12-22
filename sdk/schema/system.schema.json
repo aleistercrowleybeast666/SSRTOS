@@ -578,6 +578,14 @@
       },
       "additionalProperties": false
     },
+    "FileSystem": {
+      "type": "string",
+      "enum": [
+        "Raw",
+        "FatFs",
+        "LittleFs"
+      ]
+    },
     "Ipc": {
       "type": "object",
       "required": [
@@ -1067,6 +1075,12 @@
             }
           ]
         },
+        "storage_instances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StorageInstance"
+          }
+        },
         "trace": {
           "default": false,
           "type": "boolean"
@@ -1192,6 +1206,101 @@
         "write": {
           "default": false,
           "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "StorageInstance": {
+      "type": "object",
+      "required": [
+        "backend",
+        "buffer_bytes",
+        "name",
+        "owner",
+        "timeout_ticks"
+      ],
+      "properties": {
+        "backend": {
+          "$ref": "#/definitions/StorageBackend"
+        },
+        "buffer_bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "clients": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StorageClient"
+          }
+        },
+        "device": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "filesystem": {
+          "default": "Raw",
+          "allOf": [
+            {
+              "$ref": "#/definitions/FileSystem"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "routes": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StorageRoute"
+          }
+        },
+        "timeout_ticks": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "StorageRoute": {
+      "type": "object",
+      "required": [
+        "file",
+        "kind",
+        "priority",
+        "slots",
+        "source"
+      ],
+      "properties": {
+        "file": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "kind": {
+          "$ref": "#/definitions/StreamKind"
+        },
+        "priority": {
+          "description": "Lower numeric values are serviced first. One bounded record per call.",
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "slots": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "source": {
+          "type": "string"
         }
       },
       "additionalProperties": false

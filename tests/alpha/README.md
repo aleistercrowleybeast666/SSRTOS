@@ -19,3 +19,9 @@
 ```text
 python tests/alpha/pll.py --capture f407ve --project <工程> --probe <精确探针序号> --confirm-reset <完整ELF摘要> --flash-receipt <烧录记录> --out <新结果文件>
 ```
+
+## 双实例存储
+
+`python tests/alpha/storage.py` 在主机用 O0 和 O2 各检查 10,000 对请求、撤销竞态、拒绝、代数变化、过期、记录优先级、部分写入与隔离，并验证 23 个非法计划。`python tests/alpha/dual.py --out target/dual.json` 构建五个独立 Protected QEMU 工程并复核 ELF，记录在 [storage-ram.json](results/storage-ram.json)。每次复验写到新文件。
+
+最初的异常和预算耗尽工程都返回 RESULT 1，前者有 1 个硬件异常，后者为 0。原测试向已停止应用发出 Restart，生命周期仅允许 Start。改为 Start 后两例均返回 RESULT 0。程序在 24 轮时要求日志完成 23 条、故障转存 1 条、客户端出现受影响的请求且随后恢复。软件预算事件不计入 QEMU 硬件异常数。移除样例要求恰好 3 次离线与 19 次完成。另两例各要求 22 次完成、23 条日志、0 故障。首次主机联合通道测试遗漏了两条记录之间的客户调度机会，现已显式检查这次空轮询；SPI 缺少写权限先由 SS316 拒绝。旧工程 `python tests/host/service_io.py --integration` 覆盖旧 Protected、Standard、平坦配置及关闭服务。所有这些结果都不代表物理 TF 卡或 NOR。

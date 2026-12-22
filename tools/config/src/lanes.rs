@@ -69,7 +69,7 @@ impl Storage {
         self.owner == app || self.clients.iter().any(|c| c.app == app)
     }
 
-    fn validate_owner(&self, p: &Project) -> Result<(), Diagnostic> {
+    pub(super) fn validate_owner(&self, p: &Project) -> Result<(), Diagnostic> {
         let writable = self.clients.iter().any(|c| c.write);
         if self.backend == StorageBackend::Rom && writable {
             return Err(issue("ROM storage is read-only"));
@@ -117,7 +117,10 @@ impl Storage {
         }
         if !read
             || (writable
-                && (!write || matches!(controller, "SDIO" | "SDMMC1" | "QUADSPI" | "FLASH")))
+                && (!write
+                    || controller == "FLASH"
+                    || (matches!(controller, "SDIO" | "SDMMC1" | "QUADSPI")
+                        && !p.writable_media(controller))))
         {
             return Err(issue(
                 "missing I/O grant or no writable storage interface for this controller",
@@ -131,6 +134,11 @@ impl Project {
     /// Exactly one destination and no topic alias, including aliases in
     /// otherwise unrelated routes. The port is the authority for the caller.
     pub fn service_lane(&self, source: &str) -> Option<&Connection> {
+        self.record_queue(source)
+            .filter(|c| c.overflow == Overflow::Reject)
+    }
+
+    pub fn record_queue(&self, source: &str) -> Option<&Connection> {
         let mut routes = self
             .system
             .connections
@@ -141,7 +149,7 @@ impl Project {
             && routes.next().is_none()
             && !self.system.topics.iter().any(|t| t.source == source)
             && c.channel == Channel::Queue
-            && c.overflow == Overflow::Reject
+            && matches!(c.overflow, Overflow::Reject | Overflow::DropOldest)
             && !c.shared
             && self
                 .system
@@ -153,7 +161,7 @@ impl Project {
             .then_some(c)
     }
 
-    fn service_wire(&self, c: &Connection, ty: &str) -> bool {
+    pub(super) fn service_wire(&self, c: &Connection, ty: &str) -> bool {
         [&c.from, &c.to].into_iter().all(|path| {
             self.port(path).is_some_and(|(_, port)| {
                 port.data_type == ty
@@ -164,7 +172,7 @@ impl Project {
         })
     }
 
-    fn check_storage(&self, plan: &Storage) -> Result<(), Diagnostic> {
+    pub(super) fn check_storage(&self, plan: &Storage) -> Result<(), Diagnostic> {
         if plan.clients.is_empty()
             || plan.timeout_ticks == 0
             || plan.timeout_ticks > ss_core::MAX_INTERVAL
@@ -210,6 +218,7 @@ impl Project {
         if let Some(plan) = &s.storage {
             self.check_storage(plan)?;
         }
+        self.validate_instances()?;
         let mut outputs = BTreeSet::new();
         for spec in &s.diagnostic_streams {
             let tag = match spec.kind {
@@ -230,7 +239,14 @@ impl Project {
     }
 
     pub fn diagnostics_participant(&self, name: &str) -> bool {
-        self.system.services.diagnostic_streams.iter().any(|spec| {
+        self.system.services.storage_instances.iter().any(|s| {
+            s.routes.iter().any(|r| {
+                r.source
+                    .split_once('.')
+                    .is_some_and(|(from, _)| from == name)
+                    || s.owner == name
+            })
+        }) || self.system.services.diagnostic_streams.iter().any(|spec| {
             self.service_lane(&spec.source).is_some_and(|c| {
                 [&c.from, &c.to]
                     .into_iter()

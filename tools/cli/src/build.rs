@@ -607,9 +607,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         // -ffreestanding permits GCC to emit these four helpers. In an MPU
         // build the kernel's compiler_builtins are deliberately unreachable.
         if self.p.system.kernel.mpu
-            && apps
-                .iter()
-                .any(|app| app.sources.iter().any(|p| p.ends_with(".c")))
+            && (!self.p.system.services.storage_instances.is_empty()
+                || apps
+                    .iter()
+                    .any(|app| app.sources.iter().any(|p| p.ends_with(".c"))))
         {
             let mut args = flags.clone();
             args.extend([
@@ -743,7 +744,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
             }
             if self.p.system.kernel.mpu {
-                if app.sources.iter().any(|p| p.ends_with(".c")) {
+                if app.sources.iter().any(|p| p.ends_with(".c"))
+                    || !super::services::plan::sources(&self.p, ai).is_empty()
+                {
                     local.push("ss_memory.o".into());
                 }
                 self.link_partition(ai, &flags, &mut local, &rust_sources)?;

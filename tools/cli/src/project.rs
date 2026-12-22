@@ -30,7 +30,7 @@ pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'sta
             "STM32G474RET6",
         ],
         "components" | "rust_app" | "mixed" | "bus" | "services" | "control_loop"
-        | "protected_records" | "multiboard_demo" => {
+        | "protected_records" | "multiboard_demo" | "dual_storage" => {
             &["STM32F407VET6", "STM32G474RCT6", "STM32H743ZIT6"]
         }
         _ => &[],

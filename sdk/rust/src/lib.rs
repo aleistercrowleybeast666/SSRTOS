@@ -955,3 +955,6 @@ pub mod service {
         checked(unsafe { ss_service_command_reply(request.ticket, status, value) })
     }
 }
+
+/// Optional services for applications with named storage instances.
+pub mod storage;

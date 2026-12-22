@@ -29,6 +29,9 @@ impl Project {
             || s.kernel.enforce_permissions
             || s.build.lean
             || self.services_enabled()
+            || s.services.storage.is_some()
+            || !s.services.storage_instances.is_empty()
+            || !s.services.diagnostic_streams.is_empty()
             || !s.commands.is_empty()
             || !s.topics.is_empty()
             || s.kernel.tick_hz > 10_000
