@@ -166,8 +166,10 @@ def check_templates(images, item, current=False):
         require(name not in group, "duplicate template " + name)
         group[name] = row
     hardware_only = PHYSICAL | {"storage_demo"} if current else PHYSICAL
-    require(len(builds) == (42 if current else 39) and set(sims) == set(builds) - hardware_only
-            and len(sims) == (37 if current else 35), "template set")
+    counts = (43, 38) if current == "alpha" else ((42, 37) if current else (39, 35))
+    require((len(builds), len(sims)) == counts and set(sims) == set(builds) - hardware_only, "template set")
+    if current == "alpha":
+        require("dual_storage" in sims and builds["dual_storage"]["mode"] == "Protected", "missing dual storage")
     if current:
         require({"multiboard_demo", "display_demo", "storage_demo"} <= set(builds), "missing demonstration")
     lines = []

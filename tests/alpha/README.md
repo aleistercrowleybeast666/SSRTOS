@@ -66,3 +66,11 @@ python tests/acceptance/host_evidence.py --current
 * 8 次未接收的采集全部保留，三次未取得完整发布，两次 SSBT1 不完整，三次 H743 调试停止超时并伴随工具提示 3092511。重新采集使用相同镜像，拒收样本不作成功计数。不能由工具提示直接确定根因。118 个负例校验旧 ELF、旧输入、错误匹配、缺少重复和失效的 DMA 见证。
 * [指令检查](results/objects.json)覆盖 55 个 Protected 镜像、155 个应用、176 个线程、7,515 条检查范围内指令及 315 个负例。属于入口、分区和指令约束检查，未证明任意机器指令的功能或执行时限。
 * 移植源检查首次在 SVC 126 的旧路由匹配处失败。现在对 126 和 155 的组合分支、独立缓冲区及汇编入口进行检查。[静态结果](results/ports.json)只覆盖列出的移植，F103 Protected 仍明确拒绝。[DMA 模型](results/dma_model.json)按新增介质文件及移植检查输入复跑，4,399 行的行为结果未变。原主机批次保留，[补充批次](results/host-update.json)替换六项当前证据。历史 130 次中保留一次失败，最新 93 条命令满足各自判据。单独的 Alpha 测试未并入这个数字。
+
+## 可迁移构建和开发工具
+
+- [跨目录比较](results/relocation.json)覆盖 G474 Standard 定时器和 F407 Protected 预算样例。`python tests/alpha/relocation.py` 复核记录，并在主机运行 30 个编译命令差异反例。`--reference target/alpha/rebuild` 在不同路径重建并比较，要求规范化命令和 ELF/HEX/BIN 一致，新增头文件后验证必须返回 SS454。
+- [本地预检包](results/desktop.json)的 1,718 个清单文件来自 `227015c`。在独立的中文空格路径运行。校验前后文件、PowerShell 工具发现、49 个入口、15 项 WebView2 操作和 VS Code 隔离用户安装，核对 23 条命令、242 个签名及受限模式。最初的汇总漏取独立签名进程的输出而拒收，现分别记录。`python tests/alpha/desktop.py` 重放这一次安装。最终压缩包另行检查，不能把预检包摘要当作最终下载校验值。
+- [STM32 入口](results/templates.json)用包内 CLI 和无工程目录的环境运行 `tests/host/all_examples.py --stm32 --temporary`。43 个目标、38 个 CPU 仿真、5 个预期的 SS512 拒绝。与上一清单相比 68 行全同，11 行变化，2 行新增。每个制品都由包内工具重新核对。旧断言只允许 42 个模板，首次在枚举时失败。新断言要求新增 dual_storage 且保留原有实板专用清单。
+- [15 项应用检查](results/applications.json)绑定上表 4 份镜像。C Shell、Rust 控制台和多应用控制分别验证 51、54、40 个仿真串口请求。另有 17 个镜像拒绝、28 个记录解码拒绝及 12 个记录表 ELF 拒绝。`python tests/alpha/templates.py` 同时检查这两份记录，未连接串口或 CAN。
+- [14 项受影响检查](results/host-current.json)另由 `python tests/alpha/host.py` 核对。工作区启用全部功能，279 个测试通过，零失败、零跳过。包括 Clippy、格式、授权、服务、Rust SDK、编辑、制品范围和增量复核。新跑使用 `--run` 和未使用的输出目录。首次收集或重新评审时使用 `--collect`。请勿覆盖原始记录。
