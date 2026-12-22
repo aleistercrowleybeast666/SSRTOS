@@ -23,8 +23,9 @@ import soak_report
 
 sys.path.insert(0, str(ROOT / "tests/alpha"))
 import alpha_support as alpha
+import desktop as desktop_alpha
 import host as host_alpha
-import retest
+import retest31
 import templates as template_alpha
 
 TRACE = DOC / "TRACEABILITY.md"
@@ -219,8 +220,8 @@ GROUPS = (
      "port_schedule.py ready_dynamic.py latency.py",
      "boot core compact latency"),
     ("A05 C05 C12",
-     "REALTIME JOB_TRACE acceptance/ALPHA_TIMING",
-     "kernel/src/time.rs kernel/src/wall.rs tools/cli/src/realtime.rs proof/SSRealtime.lean",
+     "REALTIME JOB_TRACE acceptance/ALPHA_TIMING acceptance/ALPHA_SUPPLY",
+     "kernel/src/time.rs kernel/src/wall.rs tools/cli/src/realtime.rs proof/SSRealtime.lean tests/alpha/supply.py",
      "realtime.py job_sampling.py partition_trace.py control.py",
      "jobs realtime partition control_loop"),
     ("A06 A07 B27 B28 B29 B32",
@@ -278,10 +279,25 @@ GROUPS = (
      "examples/storage_demo platform/stm32/src/h743.rs tests/hardware/stand/nor community/storage",
      "demo_io.py",
      "storage_demo nor_scan nor_before nor_program nor_readback nor_cleanup nor_after nor_map nor_create nor_mount nor_clear nor_empty"),
-    ("A22c A28 A30",
-     "DEVICE_PERMISSIONS",
-     "platform/stm32/src/bus.rs platform/stm32/src/fdcan.rs platform/stm32/src/sd.rs "
-     "tests/alpha/links.py tests/alpha/link_run.py tests/alpha/tf_owner.py",
+    ("A22c",
+     "DEVICE_PERMISSIONS STM32_PLATFORM",
+     "platform/stm32/src/bus.rs platform/stm32/src/bus_v1.rs tests/alpha/links.py tests/alpha/link_run.py "
+     "tests/alpha/relay.py tests/alpha/relay",
+     "",
+     ""),
+    ("A28",
+     "DEVICE_PERMISSIONS STM32_PLATFORM",
+     "platform/stm32/src/f407.rs platform/stm32/src/fdcan.rs platform/stm32/src/uart_rx.rs "
+     "tests/alpha/links.py tests/alpha/lab_links.py tests/alpha/lab_can.py tests/alpha/four_results.py "
+     "tests/alpha/field30.py tests/alpha/endpoints.py tests/alpha/endpoint_scope.py tests/alpha/mailboxes.py "
+     "tests/alpha/after_night.py tests/alpha/relay.py tests/alpha/relay tests/alpha/duplex_can.py",
+     "",
+     ""),
+    ("A30",
+     "SD_READ STORAGE",
+     "platform/stm32/src/sd.rs tests/alpha/links.py tests/alpha/link_run.py tests/alpha/tf_owner.py "
+     "tests/alpha/lab_cards.py tests/alpha/field30.py tests/alpha/endpoints.py tests/alpha/followup.py "
+     "tests/alpha/endpoint_scope.py",
      "",
      ""),
     ("A23 B13c",
@@ -303,7 +319,8 @@ GROUPS = (
      "cached_dma"),
     ("A25 B13d C09",
      "ANALOG",
-     "driver/src/adc.rs platform/stm32/src/adc.rs arch/arm/driver.rs tests/alpha/adc.py tests/alpha/adc_idle.py tests/alpha/adc_witness.h",
+     "driver/src/adc.rs platform/stm32/src/adc.rs arch/arm/driver.rs tests/alpha/adc.py tests/alpha/adc_idle.py tests/alpha/adc_witness.h "
+     "tests/alpha/adc_path.py tests/alpha/lab_vcp.py tests/alpha/followup.py tests/alpha/adc_contrast.py",
      "adc.py adc_window.py",
      "adc adc_window adc_trace"),
     ("A26 B13e",
@@ -331,7 +348,9 @@ GROUPS = (
      "tools/config/src/storage.rs arch/arm/driver/media.rs arch/arm/media.S driver/src/media.rs "
      "platform/stm32/src/nor.rs platform/stm32/src/sd.rs sdk/c/src/ss_media.c "
      "tests/alpha/media_check.py tests/alpha/store_board.py tests/alpha/tf_owner.py tests/alpha/nor_revoke.py "
-     "tests/alpha/sector7.py tests/alpha/sector7 tests/alpha/pair.py tests/alpha/pair_guard.c scripts/dual_media.py",
+     "tests/alpha/sector7.py tests/alpha/sector7 tests/alpha/pair.py tests/alpha/pair_guard.c scripts/dual_media.py "
+     "tests/alpha/media32.py tests/alpha/field30.py tests/alpha/lab_twins.py tests/alpha/lab_restore.py "
+     "tests/alpha/withdraw.py tests/alpha/withdraw tests/alpha/after_night.py",
      "sd_read.py",
      ""),
     ("A31 A32 A33 A34",
@@ -414,7 +433,9 @@ GROUPS = (
      "latency benchmark benchmark-icache partition lock_trace io_trace adc_trace"),
     ("C06 C13",
      "SOAK",
-     "tests/hardware/stand/core.c tests/performance/soak_report.py tests/alpha/night.py tests/alpha/mixed.py",
+     "tests/hardware/stand/core.c tests/performance/soak_report.py tests/alpha/night.py tests/alpha/mixed.py "
+     "tests/alpha/four_soak.py tests/alpha/monitor_book.py tests/alpha/soak_can.py tests/alpha/soak_results.py "
+     "tests/alpha/audit_can.py tests/alpha/duplex_can.py",
      "bench_runs.py",
      "core"),
     ("C02 C04 C07 D04",
@@ -442,7 +463,7 @@ GROUPS = (
     ("D09 D10 D13",
      "SAFETY_MANUAL acceptance/ENGINEERING",
      "tests/acceptance/scope.py tests/acceptance/engineering.py tests/acceptance/board_delta.py "
-     "tests/alpha/impact.py scripts/check-alpha.py",
+     "tests/alpha/impact.py tests/alpha/delta31.py tests/alpha/retest31.py scripts/check-alpha.py",
      "firmware_identity.py",
      ""),
     ("E01 E02 E04 E05",
@@ -483,9 +504,9 @@ def attempts():
     # Preserve all 93 command identities and the old sessions on disk. Only overlay
     # checked newer observations. The relocated H39 run uses a fresh temp directory.
     with redirect_stdout(StringIO()):
-        fresh = host_alpha.check(alpha.read(host_alpha.DATA))
-        examples = alpha.read(template_alpha.DATA)
-        template_alpha.check(examples)
+        fresh = host_alpha.check(alpha.read(host_alpha.CURRENT), fresh=True)
+        examples = alpha.read(template_alpha.CURRENT)
+        template_alpha.check(examples, fresh=True)
     require(all(k in latest and v["started"] > latest[k]["started"] for k, v in fresh.items()),
             "unmatched or older host observation")
     latest.update(fresh)
@@ -556,6 +577,34 @@ def supplements():
             result = r["observation"]["result"].lower()
             add("B13h", f"h743zi-sector7-{n}-{step}-{result}", r["program"]["elf"])
     add("A22c B13h B48 B28 A54", "h743zi-nor-revoke", readback("nor-revoke")["runs"][-1]["program"]["elf"])
+    for entries in readback("four-fixtures")["links"].values():
+        for name, r in entries.items():
+            add("A28", "f407ve-first-" + name, r["program"]["elf"])
+    groups = {
+        "can_request": "A28", "can_reply": "A28", "vcp": "A25 C09",
+        "owner_a": "A30 B13h B48", "owner_c": "A30 B13h B48",
+        "restore_a": "B13h B48", "restore_h7": "B13h B48",
+        "tf_h7": "A30", "twins": "A53 A54 B13h B47 B48",
+    }
+    field = readback("field30")["records"]
+    require(groups.keys() == field.keys(), "missing field mapping")
+    for key, r in field.items():
+        board = "h743zi" if r["site"] == "H7" else "f407ve"
+        add(groups[key], f"{board}-field30-{key}", r["program"]["elf"])
+    for key, r in readback("endpoints")["current"].items():
+        ids = "A28" if key.startswith("first_") else "A30" if key == "tf_f4" else groups[key]
+        add(ids, key + "-endpoint-build", r["elf"])
+    for key, r in readback("media32")["builds"].items():
+        add("A53 B13h B48", key + "-media32-build", r["row"]["elf"])
+    for b, r in readback("withdraw")["builds"].items():
+        add("B13h B48", b + "-withdraw-build", r["elf"])
+    for name, r in readback("mailboxes")["builds"].items():
+        add("A28", name + "-mailboxes-build", r["elf"])
+    for name, r in readback("relay-builds")["builds"].items():
+        ids = {"F4-A": "A28 B13h", "F4-B": "A28 A22c", "F4-C": "A28"}
+        add(ids[name], name + "-relay-build", r["row"]["elf"])
+    for name, r in readback("soak-pilot").items():
+        add("A28 C06 C13", name + "-pilot", r["interval"]["programs"]["f407ve"]["elf"])
     return extra
 
 
@@ -569,7 +618,7 @@ def trace():
     inherited = historical_tests(original)
     aliases = test_ids(host, original)
     with redirect_stdout(StringIO()):
-        checked, readings = retest.full_set()
+        checked, readings = retest31.check(alpha.read(retest31.RECORD))
     builds, extra = checked["runs"], supplements()
     require(len(builds) == 142 and all(v[0] == "PASS" for v in readings.values()), "incomplete recheck")
     output = {}
@@ -653,6 +702,10 @@ def select(chains, query):
 
 
 def validate_tools():
+    with redirect_stdout(StringIO()):
+        candidate = alpha.read(desktop_alpha.CURRENT)
+        desktop_alpha.check(candidate, fresh=True)
+        desktop_alpha.check_frontend(alpha.read(alpha.RECORDS / "frontend34.json"), candidate)
     desktop = read("desktop-retest")
     kit = read("editor-current")["archive"]
     old, new = desktop["earlier"], desktop["later"]
@@ -725,7 +778,7 @@ def render(chains, series):
             "```", "",
             "含 `-build` 的关联镜像仅代表构建，`-qemu` 代表 CPU 仿真。"
             "补充示例和同制品的重复检查可以有不同名称，数量不能解释为独立的实物配置数。"
-            "[差异表](../../tests/alpha/results/rebuild.json)和[重测](../../tests/alpha/results/retest.json)"
+            "[差异表](../../tests/alpha/results/rebuild31.json)和[重测](../../tests/alpha/results/retest31.json)"
             "对应 142 项主表。试验或诊断固件不得作为普通应用直接发布。", "",
             "## 同一镜像短测（历史 HSI）", "",
             "[首次烧写与快照](../../tests/acceptance/validation/board-changes.json) · "
@@ -759,7 +812,7 @@ def render(chains, series):
         text.append(f"| {links} | {docs} | {impl} | {tests or '—'} | {samples or '—'} |")
     text += ["", "## 从用例回查需求", "",
              "H 编号沿用历史用例名称，当前结论独立按本批实际命令和时间选择。"
-             "H39 指安装后真实执行的临时目录命令。N 编号沿用前次新增命令。[14 项更新](../../tests/alpha/results/host-current.json)与[模板更新](../../tests/alpha/results/templates.json)按原命令号关联。主机、QEMU、构建和存档核对均不触碰探针。"
+             "H39 指安装后真实执行的临时目录命令。N 编号沿用前次新增命令。[14 项更新](../../tests/alpha/results/host32.json)与[模板更新](../../tests/alpha/results/templates33.json)按原命令号关联。主机、QEMU、构建和存档核对均不触碰探针。"
              "最新状态不覆盖此前的失败。", "",
              "| 编号 | 实际命令 | 最新 | 关联需求 |", "| --- | --- | --- | --- |"]
     for command, ident in sorted(aliases.items(), key=lambda x: x[1]):
@@ -782,7 +835,9 @@ def review_page(chains):
         ("Protected", "A29 A30", "实验性原生存储和实卡", "B13h"),
         ("Protected", "A24 B49", "H743 开数据缓存后撤销 DMA", "B49"),
         ("Protected", "A20 A26 A27", "GPIO 授权、内部定时器与回环恢复", "B13e"),
-        ("Standard", "A22c A28 A30", "可选实物对端和 SD 卡", "A22c"),
+        ("Standard", "A22c", "通用 SPI 与 I²C 组合事务", "A22c"),
+        ("Standard", "A28 A30", "外部 CAN、UART 和 TF 卡读取", "A28"),
+        ("Protected", "A28", "外部 CAN 与 UART 的受保护访问", "A28"),
         ("Protected", "A25 C09", "F407 运行中读取 ADC 报告", "C09"),
         ("Protected", "C12", "示例 4 ms 硬时限", "C12"),
         ("Standard", "C08 C10 C11 C13", "资源、性能与短时进展", "C13"),
@@ -854,7 +909,9 @@ def main():
                        ("h743zi-benchmark-icache", "C08"), ("H39", "A41"), ("h743zi-cached_dma", "B49"),
                        ("P13", "B13g"), ("F44", "D01"), ("ss_storage.c", "A53"),
                        ("ss_store.c", "B48"), ("nor_revoke.py", "B13h"), ("h743zi-nor-revoke", "B13h"),
-                       ("f407ve-tf-owner-build", "A30"), ("mixed-pll", "C06")):
+                       ("f407ve-tf-owner-build", "A30"), ("mixed-pll", "C06"),
+                       ("f407ve-field30-can_request", "A28"), ("h743zi-field30-tf_h7", "A30"),
+                       ("F4-B-relay-build", "A28"), ("adc_contrast.py", "C09"), ("supply.py", "C12")):
         require(key in {r["requirement"] for r in select(chains, query)}, "trace query " + query)
     require(select(chains, "N01") and select(chains, "N29") and not select(chains, "N30"), "new command numbering")
     images = {k for r in chains.values() for k in r["related_images"]}

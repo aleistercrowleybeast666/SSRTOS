@@ -6,7 +6,7 @@
 
 下表为完整目标镜像。Flash 是装载段的实际编程字节，RAM 是已装载或预留的空间，包含应用、分区、静态栈与计量缓冲。不能由此推导内核独立尺寸、实际栈峰值或动态剩余内存。同一芯片也需按实际型号、分区、时钟、编译策略和服务选择重新构建。
 
-下列台架配置以本轮重建和读回为准，每格为 Flash / RAM 字节。`boot` 和 `compact` 使用不同测量或裁剪条件。Protected 使用 O0、禁 LTO。
+下列台架配置以本轮目标构建为准，每格为 Flash / RAM 字节。`boot` 和 `compact` 使用不同测量或裁剪条件。Protected 使用 O0、禁 LTO。
 
 **G474 的型号与配置**　表格沿用 G474RC 构建标识。2026-12-22 复核的实物是 STM32G474RET6。同一台架的实测值仅适用于该样片和对应配置，独立 RCT6 实板仍待验证。见[型号更正](KNOWN_ISSUES.md)。
 
@@ -23,9 +23,9 @@
 | `quota-pll` | Protected | 58,518 / 83,496 | 58,662 / 83,496 | 60,046 / 83,496 |
 | `memory` | Protected | 70,402 / 116,704 | 70,482 / 67,552 | 71,994 / 116,704 |
 | `dma_recovery` | Protected | 87,166 / 50,552 | 87,306 / 50,552 | 93,518 / 50,560 |
-| `controller` | Protected | 83,894 / 50,464 | 91,510 / 50,464 | 94,558 / 50,464 |
+| `controller` | Protected | 84,054 / 50,464 | 91,510 / 50,464 | 94,558 / 50,464 |
 
-[142 个配置](../tests/alpha/results/rebuild.json)中，41 项变化有[实板重验](../tests/alpha/results/retest.json)。其余通过 ELF、BIN、HEX、工具、配置、规范化命令和原证据适用性比对。表内名称可用 `python tests/acceptance/engineering.py --find g474rc-quota-pll` 回查。
+[142 个配置](../tests/alpha/results/rebuild31.json)中，15 项变化需按[影响范围](../tests/alpha/REBUILD31.md)分别复验。其余通过 ELF、BIN、HEX、工具、配置、规范化命令和原证据适用性比对。表内名称可用 `python tests/acceptance/engineering.py --find g474rc-quota-pll` 回查。
 
 ## PLL 下的 Standard 实测
 
@@ -119,9 +119,24 @@ ELF `0843279907b52edb35245afca59439fe021ed9ddce66f0e0f4ba4a2649d296d9`。2 组�
 | 单目标状态写入 `state_write` | 1361.0625 / 8.506641 | 1471 / 9.19375 | 1471 / 9.19375 | 1471 / 9.19375 |
 | 多目标发布 `fanout_write` | 1950.3125 / 12.189453 | 1961 / 12.25625 | 1961 / 12.25625 | 1961 / 12.25625 |
 
+## 四板工程的资源开销
+
+下表只选取与当前构建 ELF 相符的[实物短测](../tests/alpha/FIELD30.md)。各行都是包含观测代码的独立镜像。卡实验用单数据线 PIO。A 和 B 是不同的 F407 板。内存日志、双物理所有者和只读客户的任务集合不同。
+
+| 站点与工程 | 模式 | MHz | Flash B | RAM B | ELF 前缀 |
+|---|---|---:|---:|---:|---|
+| A · CAN 请求 | Standard | 16 | 19,105 | 33,984 | `6462b7edaafd` |
+| B · CAN 响应 | Standard | 16 | 14,121 | 25,400 | `7faa36c3eabd` |
+| C · TF 和内存日志 | Protected | 16 | 101,706 | 68,344 | `8d0dfcf06937` |
+| H7 · TF 只读 | Standard | 64 | 18,253 | 25,984 | `fa4214c991bf` |
+| H7 · TF 写后恢复 | Protected | 64 | 107,450 | 68,344 | `636c36949dbd` |
+| H7 · TF 和外部 NOR | Protected | 64 | 113,946 | 68,304 | `a50edd8616e8` |
+
+在 H743 的双物理所有者短测中，卡服务应用停止 5 轮，NOR 仍完成 4 次读取。控制调用实测最大间隔为 500 tick，未见漏期。[十组供应分析](acceptance/ALPHA_SUPPLY.md)另列相位、抖动、阻塞、IRQ、调度开销和预算余量。观测和配置均不足以给出无条件供应保证。
+
 ## 按模板选起点
 
-数据来自[安装后重建](../tests/alpha/results/templates.json)。目标制品经过独立检查。仿真列的 PASS 指单独生成的 QEMU 自检镜像。SS512 为预期的实板专用拒绝。表内的 VG、VE 等不同料号不能互相代替。
+数据来自[安装后重建](../tests/alpha/results/templates33.json)。目标制品经过独立检查。仿真列的 PASS 指单独生成的 QEMU 自检镜像。SS512 为预期的实板专用拒绝。表内的 VG、VE 等不同料号不能互相代替。
 
 | 示例 | 目标 | 模式 | Flash B | RAM B | 仿真 | 目标 ELF 前缀 |
 |---|---|---|---:|---:|---|---|
@@ -152,7 +167,7 @@ ELF `0843279907b52edb35245afca59439fe021ed9ddce66f0e0f4ba4a2649d296d9`。2 组�
 | [observer](../examples/observer/system.toml) | STM32F407VET6 | Standard | 17,641 | 38,872 | PASS | `6f0c5345c4e6` |
 | [partition](../examples/partition/system.toml) | STM32F407VET6 | Standard | 15,753 | 62,584 | PASS | `c1381b78c1a1` |
 | [protected_access](../examples/protected_access/system.toml) | STM32F407VGT6 | Protected | 66,898 | 67,120 | PASS | `8d5479ca332e` |
-| [protected_device](../examples/protected_device/system.toml) | STM32F407VGT6 | Protected | 73,078 | 67,008 | PASS | `f4f4f35dfaf4` |
+| [protected_device](../examples/protected_device/system.toml) | STM32F407VGT6 | Protected | 73,078 | 67,008 | PASS | `3113109e1c2e` |
 | [protected_memory](../examples/protected_memory/system.toml) | STM32F407VGT6 | Protected | 69,902 | 116,704 | PASS | `c2af96a2ab06` |
 | [protected_records](../examples/protected_records/system.toml) | STM32F407VET6 | Protected | 80,170 | 67,440 | PASS | `9fd5e8e41b5c` |
 | [protected_recovery](../examples/protected_recovery/system.toml) | STM32F407VGT6 | Protected | 76,630 | 67,056 | PASS | `b6153cfa3f80` |
@@ -161,8 +176,8 @@ ELF `0843279907b52edb35245afca59439fe021ed9ddce66f0e0f4ba4a2649d296d9`。2 组�
 | [rust_app](../examples/rust_app/system.toml) | STM32F407VGT6 | Standard | 5,984 | 6,536 | PASS | `f04b4b711f30` |
 | [rust_console](../examples/rust_console/system.toml) | STM32F407VGT6 | Standard | 35,645 | 43,512 | PASS | `d50b5b0581dc` |
 | [rust_dynamic](../examples/rust_dynamic/system.toml) | STM32F407VGT6 | Standard | 14,096 | 11,160 | PASS | `1e90ed174208` |
-| [sd_fat](../examples/sd_fat/system.toml) | STM32H743ZIT6 | Standard | 55,373 | 50,736 | SS512 | `d054797724e1` |
-| [sd_read](../examples/sd_read/system.toml) | STM32F407VET6 | Standard | 17,437 | 21,888 | SS512 | `10466d40080a` |
+| [sd_fat](../examples/sd_fat/system.toml) | STM32H743ZIT6 | Standard | 55,405 | 50,736 | SS512 | `c484fa8ed9d1` |
+| [sd_read](../examples/sd_read/system.toml) | STM32F407VET6 | Standard | 17,509 | 21,888 | SS512 | `3426bcaa17cc` |
 | [services](../examples/services/system.toml) | STM32F407VET6 | Standard | 32,989 | 43,488 | PASS | `f5f03ca349bc` |
 | [shell](../examples/shell/system.toml) | STM32F407VGT6 | Standard | 31,629 | 43,512 | PASS | `759e5e89a7f0` |
 | [stepped_io](../examples/stepped_io/system.toml) | STM32F407VET6 | Standard | 20,900 | 11,424 | SS512 | `0a8f5754d447` |

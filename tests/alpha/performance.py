@@ -6,7 +6,9 @@ import sys
 
 import alpha_support as c
 from alpha_support import require
-import alpha_delta
+import delta31
+import endpoints
+import field30
 import templates
 import pll
 
@@ -21,10 +23,10 @@ def number(value):
 
 
 def render():
-    current, changes = alpha_delta.load()
+    current, changes = delta31.load()
     runs = current["runs"]
     with redirect_stdout(StringIO()):
-        images, qemu = templates.check(c.read(templates.DATA))
+        images, qemu = templates.check(c.read(templates.CURRENT), fresh=True)
     observations = c.read(pll.RESULT)
     cases = site.measured()
     lines = [
@@ -36,7 +38,7 @@ def render():
         "下表为完整目标镜像。Flash 是装载段的实际编程字节，RAM 是已装载或预留的空间，"
         "包含应用、分区、静态栈与计量缓冲。不能由此推导内核独立尺寸、实际栈峰值或动态剩余内存。"
         "同一芯片也需按实际型号、分区、时钟、编译策略和服务选择重新构建。", "",
-        "下列台架配置以本轮重建和读回为准，每格为 Flash / RAM 字节。"
+        "下列台架配置以本轮目标构建为准，每格为 Flash / RAM 字节。"
         "`boot` 和 `compact` 使用不同测量或裁剪条件。Protected 使用 O0、禁 LTO。", "",
         "**G474 的型号与配置**　表格沿用 G474RC 构建标识。2026-12-22 复核的实物是 STM32G474RET6。"
         "同一台架的实测值仅适用于该样片和对应配置，独立 RCT6 实板仍待验证。见[型号更正](KNOWN_ISSUES.md)。", "",
@@ -51,8 +53,8 @@ def render():
         sizes = [f"{r['image']['flash']:,} / {r['image']['ram']:,}" for r in group]
         lines.append(f"| `{case}` | {group[0]['mode']} | " + " | ".join(sizes) + " |")
     lines += [
-        "", f"[{len(runs)} 个配置](../tests/alpha/results/rebuild.json)中，{len(changes)} 项变化有"
-        "[实板重验](../tests/alpha/results/retest.json)。其余通过 ELF、BIN、HEX、工具、配置、"
+        "", f"[{len(runs)} 个配置](../tests/alpha/results/rebuild31.json)中，{len(changes)} 项变化需按"
+        "[影响范围](../tests/alpha/REBUILD31.md)分别复验。其余通过 ELF、BIN、HEX、工具、配置、"
         "规范化命令和原证据适用性比对。表内名称可用 `python tests/acceptance/engineering.py "
         "--find g474rc-quota-pll` 回查。", "",
         "## PLL 下的 Standard 实测", "",
@@ -83,9 +85,31 @@ def render():
             values = [number(v["cycles"][p]) + " / " + number(v["us"][p]) for p in ("mean", "p99", "p999", "maximum")]
             lines.append(f"| {labels[0]} `{metric}` | " + " | ".join(values) + " |")
         lines.append("")
+    current_fields = endpoints.load()["current"]
+    field = c.read(field30.SAVED)["records"]
     lines += [
+        "## 四板工程的资源开销", "",
+        "下表只选取与当前构建 ELF 相符的[实物短测](../tests/alpha/FIELD30.md)。"
+        "各行都是包含观测代码的独立镜像。卡实验用单数据线 PIO。"
+        "A 和 B 是不同的 F407 板。内存日志、双物理所有者和只读客户的任务集合不同。", "",
+        "| 站点与工程 | 模式 | MHz | Flash B | RAM B | ELF 前缀 |", "|---|---|---:|---:|---:|---|",
+    ]
+    for name, title in (("can_request", "A · CAN 请求"), ("can_reply", "B · CAN 响应"),
+                        ("owner_c", "C · TF 和内存日志"), ("tf_h7", "H7 · TF 只读"),
+                        ("restore_h7", "H7 · TF 写后恢复"), ("twins", "H7 · TF 和外部 NOR")):
+        sample = field[name]
+        linked = current_fields[name]
+        require(linked["elf"] == sample["program"]["elf"]
+                and linked["image"] == c.identity(sample["image"]), "new fixture needs review " + name)
+        lines.append(f"| {title} | {linked['mode']} | {sample['rates']['cpu_hz']//1_000_000} "
+                     f"| {sample['image']['flash']:,} | {sample['image']['ram']:,} | `{linked['elf'][:12]}` |")
+    lines += [
+        "", "在 H743 的双物理所有者短测中，卡服务应用停止 5 轮，NOR 仍完成 4 次读取。"
+        "控制调用实测最大间隔为 500 tick，未见漏期。"
+        "[十组供应分析](acceptance/ALPHA_SUPPLY.md)另列相位、抖动、阻塞、IRQ、调度开销和预算余量。"
+        "观测和配置均不足以给出无条件供应保证。", "",
         "## 按模板选起点", "",
-        "数据来自[安装后重建](../tests/alpha/results/templates.json)。目标制品经过独立检查。"
+        "数据来自[安装后重建](../tests/alpha/results/templates33.json)。目标制品经过独立检查。"
         "仿真列的 PASS 指单独生成的 QEMU 自检镜像。SS512 为预期的实板专用拒绝。"
         "表内的 VG、VE 等不同料号不能互相代替。", "",
         "| 示例 | 目标 | 模式 | Flash B | RAM B | 仿真 | 目标 ELF 前缀 |", "|---|---|---|---:|---:|---|---|",
