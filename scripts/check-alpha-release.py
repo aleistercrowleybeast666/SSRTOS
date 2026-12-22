@@ -1,0 +1,108 @@
+"""Local comparisons and rejection tests against copies. Never opens serial or debug devices."""
+import argparse
+from pathlib import Path
+import shutil
+import tempfile
+from zipfile import ZipFile, ZipInfo
+
+import alpha_release as a
+from alpha_release import binding, kit, require
+
+
+def check(folder):
+    meta, git = a.identity()
+    names = binding.names(meta)
+    records = binding.verify_files(folder, git, meta)
+    original = folder / names[a.WINDOWS]
+    files, _ = a.windows(original, git, records[original.name]["sha256"], meta)
+    n = 0
+
+    def reject(label, fn, *args):
+        nonlocal n
+        try:
+            fn(*args)
+        except (ValueError, FileNotFoundError):
+            n += 1
+            return
+        raise AssertionError("accepted " + label)
+
+    # Changes to the source, preflight and the unsigned review worksheets must
+    # be caught even if a new SHA256SUMS file accompanies them.
+    reject("firmware SDK", a.bind_preflight, dict(meta, firmware_sdk="0" * 64), files)
+    for key in kit.BINARIES:
+        reject(key, a.bind_preflight, meta, {**files, "dist/" + key: b"changed"})
+    contents = a.read_subset(folder / names["verification"])
+    forms = {k[7:]: v for k, v in contents.items() if k.startswith("review/")}
+    inputs = a.form_sources(forms, files)
+    for key in sorted(forms):
+        reject(key, a.form_sources, {**forms, key: forms[key] + b","}, files)
+    reject("review input", a.form_sources, forms, {**files, next(iter(inputs)): b"changed"})
+    reject("role", a.contents, "debug", meta, git, files, forms)
+    reject("wrong Git", binding.verify_files, folder, "0" * 40, meta)
+    reject("different prerelease", binding.verify_files, folder, git, dict(meta, prerelease=False))
+    for name in ("dist/WebView2Loader.dll", "notices/rust/COPYRIGHT-library.html",
+                 "docs/licenses/esbuild-0.25.12/LICENSE", "unexpected/lfs.c"):
+        changed = {**files, name: b"changed"}
+        reject("rights " + name, a.alpha_rights.check_payload, binding.load(a.alpha_rights.RECORD),
+               set(changed), changed.__getitem__)
+
+    with tempfile.TemporaryDirectory(prefix="ss-set-") as tmp:
+        root = Path(tmp).resolve()
+        path = root / "small.zip"
+        for paths in (("other/README",), ("small/a", "small/A"), ("small/../a",), ("small/con",)):
+            with ZipFile(path, "w") as z:
+                for key in paths:
+                    item = ZipInfo(key)
+                    item.external_attr = 0o100644 << 16
+                    z.writestr(item, b"fixture")
+            reject("subset member", a.read_subset, path)
+        with ZipFile(path, "w") as z:
+            item = ZipInfo("small/file")
+            item.external_attr = 0o120777 << 16
+            z.writestr(item, b"link")
+        reject("unexpected member type", a.read_subset, path)
+        for kind, name in names.items():
+            if kind == a.WINDOWS:
+                continue
+            target = root / name
+            kit.write_zip(target, target.stem, a.contents(kind, meta, git, files, forms))
+            require(binding.describe(target) == records[name], "non-reproducible subset " + name)
+        folder_copy = root / "check"
+        folder_copy.mkdir()
+        for name in records:
+            shutil.copyfile(folder / name, folder_copy / name)
+        shadow = folder_copy / "unlisted.bin"
+        shadow.write_bytes(b"fixture")
+        reject("unlisted content", a.safe_set, folder_copy, names)
+        shadow.unlink()
+        summary = folder_copy / binding.SUMMARY
+        saved = binding.load(summary)
+
+        def replace_manifest(data):
+            summary.write_bytes(a.encode(data))
+            current = {**data["packages"], binding.SUMMARY: binding.describe(summary)}
+            (folder_copy / binding.CHECKSUMS).write_bytes(binding.checksums(current))
+            binding.verify_files(folder_copy, git, meta)
+
+        replace_manifest(dict(saved, public=True))
+        reject("public with recalculated sums", a.verify, folder_copy)
+        target = folder_copy / names["examples"]
+        wrong = a.read_subset(target)
+        wrong["examples/dual_storage/system.toml"] += b"# changed\n"
+        # Recalculate the subset manifest and checksums, leaving the same claimed Git.
+        manifest = a.binding.load(folder / binding.SUMMARY)
+        payload = {k: v for k, v in wrong.items() if k not in (a.PACKAGE, a.SUMS)}
+        payload[a.PACKAGE] = a.encode(dict(schema="ssrtos-subset-1", role="examples",
+                                             release=meta, git=git, files=a.inventory(payload)))
+        payload[a.SUMS] = binding.checksums(a.inventory(payload))
+        kit.write_zip(target, target.stem, payload)
+        manifest["packages"][target.name] = binding.describe(target)
+        replace_manifest(manifest)
+        reject("changed template with recalculated manifests", a.verify, folder_copy)
+    print("PASS three byte-identical subset rebuilds and", n, "refusals. No device access.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--assets", type=Path, required=True)
+    check(parser.parse_args().assets.resolve())
