@@ -11,7 +11,7 @@ import scope
 BASE = "e711c767f10d07c6829f69abcbbd04e1bdc6c67f"
 ORIGINAL = "f91e1136c62106c434a3786f57e1e38f9f4cf584ca42c244c25b9a37f6283f2b"
 STUDY = c.RECORDS / "impact.json"
-PIN = "265ed474259e24c269875b2dadfff0f18e6d251a4c9a06d30a2bdeac8eb8f4db"
+PIN = "304a713626ad2d20694d23236ad77e66da13813c908448bf50262c4cfe692088"
 PREFIX = "tests/alpha/"
 POLICY = (PREFIX + "impact.py", PREFIX + "results/impact.json")
 
@@ -49,6 +49,8 @@ DEPS = {
                      "tests/hardware/nor_fixture.py tests/hardware/demos.py examples/storage_demo"),
     "nor": family("nor-revoke after-nor", "nor_card.c nor_revoke.py capture.py"),
     "links": family("links link-host", "links links.py link_run.py link_check.py LINKS.md"),
+    "four": family("four-fixtures", "FOUR_BOARDS.md bench_sites.py card_reference.py four_results.py "
+                   "lab_cards.py lab_links.py lab_restore.py links"),
     "card": family("tf-owner", "tf_owner.py links/owner.c links/owner_host.c"),
     "dma": family("dma_model", "", "tests/acceptance/dma_model.py tests/acceptance/dma_model.rs"),
     "timing": family("timing edges trace-lean", "edges.py edge_check.py edge.S.in edge.rs.in timing.py",
@@ -155,7 +157,9 @@ SUPPLEMENTS = [
     ("alpha-card", "A30 B13h", "tf-owner", "media links card",
      "单线实卡只读、越界拒绝、发命令前取消和独立记录的专用镜像已核对，未接卡。"),
     ("alpha-peers", "A22c A28 A30", "links", "links",
-     "7 个实板对端镜像已构建及独立核对。主机替身和接线计划检查通过，等待真实对端。"),
+     "原有 7 个实板镜像、主机替身及接线计划。真实对端的增量结果另见四板记录。"),
+    ("alpha-four", "A28 A30 B13h", "four-fixtures", "four links card",
+     "双 F407 外部 CAN 128 轮、串口两个方向各 8192 B。三张卡裸机读写并恢复。保留原 Protected 失败与板级例外。"),
     ("alpha-chips", "A22c", "storage-boards", "ram media adc nor",
      "F407 I²C2 屏幕关屏应答与 H743 板载 NOR 读成功。未覆盖外接通用组合读。"),
     ("alpha-adc", "C09", "adc-witness", "adc",

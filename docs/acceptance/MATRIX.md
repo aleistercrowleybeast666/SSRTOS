@@ -104,7 +104,8 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 - <a id="run-alpha-sector"></a>[alpha-sector](../../tests/alpha/results/sector7.json) · UNKNOWN · H743 仅第 7 扇区。保留 180 tick 写入无成功应答、6 tick 擦除校验未完成两次失败。独立配置写入与完整清理通过，异常后隔离有效。实卡等仍缺。
 - <a id="run-alpha-revoke"></a>[alpha-revoke](../../tests/alpha/results/nor-revoke.json) · UNKNOWN · H743 第 7 扇区只读。32 字节 FIFO 待交付时应用异常，旧请求失效，第 2 代新读通过。不外推写入或卡。
 - <a id="run-alpha-card"></a>[alpha-card](../../tests/alpha/results/tf-owner.json) · UNKNOWN · 单线实卡只读、越界拒绝、发命令前取消和独立记录的专用镜像已核对，未接卡。
-- <a id="run-alpha-peers"></a>[alpha-peers](../../tests/alpha/results/links.json) · UNKNOWN · 7 个实板对端镜像已构建及独立核对。主机替身和接线计划检查通过，等待真实对端。
+- <a id="run-alpha-peers"></a>[alpha-peers](../../tests/alpha/results/links.json) · UNKNOWN · 原有 7 个实板镜像、主机替身及接线计划。真实对端的增量结果另见四板记录。
+- <a id="run-alpha-four"></a>[alpha-four](../../tests/alpha/results/four-fixtures.json) · UNKNOWN · 双 F407 外部 CAN 128 轮、串口两个方向各 8192 B。三张卡裸机读写并恢复。保留原 Protected 失败与板级例外。
 - <a id="run-alpha-chips"></a>[alpha-chips](../../tests/alpha/results/storage-boards.json) · UNKNOWN · F407 I²C2 屏幕关屏应答与 H743 板载 NOR 读成功。未覆盖外接通用组合读。
 - <a id="run-alpha-adc"></a>[alpha-adc](../../tests/alpha/results/adc-witness.json) · UNKNOWN · 板内摘要与静态对照。48 组不停核读取均有对照区错误。停核完整提交复核通过，不能确定根因。
 - <a id="run-alpha-idle"></a>[alpha-idle](../../tests/alpha/results/adc-idle.json) · UNKNOWN · F407 隔离镜像只改一个空闲指令。在线参考字错读 0 与 1278，两份固件自检均通过。C09 仍开放。
@@ -166,9 +167,9 @@ A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后
 | <a id="a25"></a>A25 | 片内 ADC 采样、超时及权限，不评价模拟精度 | [F25 PASS](FUNCTIONS.md#f25) | **PASS** | [device](#run-device) · [peripherals](#run-peripherals) · [guard-io](#run-guard-io) · [adc-halted](#run-adc-halted) |
 | <a id="a26"></a>A26 | 片内定时器计数、比较、更新和控制接口 | [F26 PASS](FUNCTIONS.md#f26) | **PASS** | [device](#run-device) · [device-clocks](#run-device-clocks) · [device-recovery](#run-device-recovery) |
 | <a id="a27"></a>A27 | bxCAN 和 FDCAN 静默内部回环 | [F27 PASS](FUNCTIONS.md#f27) | **PASS** | [peripherals](#run-peripherals) · [device-recovery](#run-device-recovery) |
-| <a id="a28"></a>A28 | 可选实物对端，外部串口与 CAN 帧交换 | [F28 UNKNOWN](FUNCTIONS.md#f28) | **UNKNOWN** | [external-optional](#run-external-optional) · [alpha-peers](#run-alpha-peers) |
+| <a id="a28"></a>A28 | 可选实物对端，外部串口与 CAN 帧交换 | [F28 UNKNOWN](FUNCTIONS.md#f28) | **UNKNOWN** | [external-optional](#run-external-optional) · [alpha-peers](#run-alpha-peers) · [alpha-four](#run-alpha-four) |
 | <a id="a29"></a>A29 | SD 只读路径的独占、块范围、链接与仿真拒绝，未接卡 | [F29 PASS](FUNCTIONS.md#f29) | **PASS** | [device](#run-device) |
-| <a id="a30"></a>A30 | 可选实物介质，外接 SD 卡识别和只读访问 | [F30 UNKNOWN](FUNCTIONS.md#f30) | **UNKNOWN** | [external-optional](#run-external-optional) · [alpha-card](#run-alpha-card) · [alpha-peers](#run-alpha-peers) |
+| <a id="a30"></a>A30 | 可选实物介质，外接 SD 卡识别和只读访问 | [F30 UNKNOWN](FUNCTIONS.md#f30) | **UNKNOWN** | [external-optional](#run-external-optional) · [alpha-card](#run-alpha-card) · [alpha-peers](#run-alpha-peers) · [alpha-four](#run-alpha-four) |
 | <a id="a31"></a>A31 | 可选服务 | [F31 PASS](FUNCTIONS.md#f31) | **PASS** | [shell-apps](#run-shell-apps) · [functional](#run-functional) · [reference](#run-reference) |
 | <a id="a32"></a>A32 | Shell 与调试 | [F32 PASS](FUNCTIONS.md#f32) | **PASS** | [shell-apps](#run-shell-apps) · [functional](#run-functional) |
 | <a id="a33"></a>A33 | 应用控制与授权 | [F33 PASS](FUNCTIONS.md#f33) | **PASS** | [shell-apps](#run-shell-apps) · [functional](#run-functional) · [reference](#run-reference) |
@@ -220,7 +221,7 @@ Protected 在 A 之外还需满足对应的隔离与恢复契约。必要能力�
 | <a id="b13e"></a>B13e | 独占内部比较器的停用、事件清理与应用重启，禁用中断和输出 | [P13 UNKNOWN](PROTECTION.md#p13) | **PASS** | [device-recovery](#run-device-recovery) · [device-retirement](#run-device-retirement) |
 | <a id="b13f"></a>B13f | 同步 GPIO 写、停止时取消调度资格，换代不隐式改写锁存 | [P13 UNKNOWN](PROTECTION.md#p13) | **PASS** | [device-retirement](#run-device-retirement) |
 | <a id="b13g"></a>B13g | 独占 bxCAN 和 FDCAN 静默回环的停用、队列清理及换代 | [P13 UNKNOWN](PROTECTION.md#p13) | **PASS** | [device-recovery](#run-device-recovery) · [device-retirement](#run-device-retirement) |
-| <a id="b13h"></a>B13h | Protected 原生 SDIO、SDMMC1 与 QUADSPI 的所有者、范围、分步 I/O、撤销、隔离及故障恢复（历史 P13 禁用策略见 STORAGE.md） | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | [alpha-device](#run-alpha-device) · [alpha-guard](#run-alpha-guard) · [alpha-sector](#run-alpha-sector) · [alpha-revoke](#run-alpha-revoke) · [alpha-card](#run-alpha-card) |
+| <a id="b13h"></a>B13h | Protected 原生 SDIO、SDMMC1 与 QUADSPI 的所有者、范围、分步 I/O、撤销、隔离及故障恢复（历史 P13 禁用策略见 STORAGE.md） | [P13 UNKNOWN](PROTECTION.md#p13) | **UNKNOWN** | [alpha-device](#run-alpha-device) · [alpha-guard](#run-alpha-guard) · [alpha-sector](#run-alpha-sector) · [alpha-revoke](#run-alpha-revoke) · [alpha-card](#run-alpha-card) · [alpha-four](#run-alpha-four) |
 | <a id="b15"></a>B15 | 预算硬件要求 | [P15 PASS](PROTECTION.md#p15) | **PASS** | [protected-elf](#run-protected-elf) · [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) · [platform](#run-platform) |
 | <a id="b16"></a>B16 | 线程与应用分账 | [P16 PASS](PROTECTION.md#p16) | **PASS** | [reference](#run-reference) · [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) · [models](#run-models) |
 | <a id="b17"></a>B17 | 超额处置 | [P17 PASS](PROTECTION.md#p17) | **PASS** | [reference](#run-reference) · [clocks-m4](#run-clocks-m4) · [clocks-m7](#run-clocks-m7) · [mandatory](#run-mandatory) |
