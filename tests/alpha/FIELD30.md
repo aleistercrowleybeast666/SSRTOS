@@ -45,3 +45,11 @@ SDK 快照由 [lineage.py](lineage.py) 指定。`PIO` 与后续 `CAN_PLL` 的差
 * 未改变的 12 项为初次 CAN 双端、双向 UART 四个端点、压力 CAN 双端、H743 Standard 实卡读、F4-C Protected 实卡读、H743 Protected 写后恢复及双介质试验。沿用的是归档配置和实验板上的原结果。A28 的成功判据是外部串口与 CAN 的真实对端帧交换。A30 的判据是实卡识别与有独立对照的只读访问。均不代表所有型号、无损传输或 Protected 设备回收已验证。
 * 变化的 4 项中，F407 Standard 读卡的装载内容有实质变化。另 3 项为 VCP、A 的受保护读与 A 的写后恢复，分别核对 12、9、9 个 Rust 源位置字段。位置外字节与加载布局相同，仍保留旧版本归属。A 的受保护读新镜像与 C 的已测版本相同，不能据此称在 A 上实测了新版本。
 * 上述试验不覆盖四线并行或 CMD18 多块命令、断电写安全、全部 SD 卡兼容、通用 USART3、外部干扰及失效总线的确定恢复。B 卡座按台架例外单列。写后恢复的旧授权不转为新用户的写权限。
+
+## 原验收项的复审
+
+[四条历史记录](results/field-history.json)摘自 `b1a06c5` 的 `tests/acceptance/validation/current.json`。原文件摘要、旧输入、未通过的原因和 UNKNOWN 均保留。文件没有重写原始判据。运行 `python tests/alpha/endpoint_scope.py` 复核以下证据能否分别用于原验收项，另检查 56 个反例。最终状态仍以[矩阵](../../docs/acceptance/MATRIX.md)为准。
+
+* A28 检查两组真实 CAN 双端、两个方向各一组 UART 双端。每项都要对应 Standard 目标的读回、配置与当前镜像。一个方向的收到不能补另一个方向的缺项。CAN 压力中的丢失不算成功交换。
+* A30 以单线只读、LBA0 允许、LBA1 拒绝的 H7 SDMMC1 为实卡依据，要求与独立 RAM 程序读取相符。串口对端、RAM 存储和 Protected 成功均不能替代这条证据。F4 的复验另核。
+* A22c 仍须通用 SPI 与 I²C 组合事务。B13h 仍须覆盖设备授权、隔离和故障恢复。使用 Protected 实卡的工程需要附加检查 B13h，即使通用的只读访问已通过。
