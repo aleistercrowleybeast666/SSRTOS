@@ -79,3 +79,17 @@ python tests/alpha/withdraw.py --root <已核验目录> --program-and-run F4-A -
 1. 比较四次完整读的摘要和同一张卡的独立裸机摘要。先完成一次读，然后分别在显式取消、自然超时和持有事务的应用异常重启后再读。超时需仅报告一次，旧轮询需返回 STALE。前两项未交付的缓冲区 512 B 均须保留哨兵值。
 2. 监督端检查未授权设备访问被拒、7 个阶段依序完成、停止两帧、故障类型和 PC、代数递增、28 次调度与前 27 次独立日志交付。窗口 20 tick，最大调用间隔须小于 520 tick，预算与漏期计数不得异常。
 3. 独立的 SWD 采样只读发布标志及命令、响应编号、块长度、数据控制、剩余量和状态。没有读取 FIFO 或上传卡内容。三次暂停分别至少两次观察到前后标志一致、CMD17 与 RESPCMD 相符、512 B 且剩余量介于 1 和 511 B。保留状态寄存器，区别仍在传输和控制器已报错但软件尚未完结的情形。抓不到命令时单列 UNKNOWN，即使控制应用完成也不能作为读命令已发出的充分证据。此项不能证明写入中的撤销、掉电原子性或所有介质的静止。
+
+## 区分 bxCAN 提交、仲裁、发送结果和对端接收
+
+`ss_driver_can_send` 的 `SS_OK` 只表示已将请求提交至 0 号发送邮箱。F407 当前配置关闭自动重发。可参照 ST [寄存器定义](https://github.com/STMicroelectronics/cmsis-device-f4/blob/master/Include/stm32f407xx.h)和 [HAL 对完成、仲裁和发送错误的处理](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal_can.c)。持续通信需要应用自行设计序号、应答、超时和重复交付处理。
+
+[双板对照](mailboxes.py)沿用 PB8/PB9、500 kbit/s、96 MHz、ID 0x123/0x124。每板单一可信 Standard 应用，保持权限表和驱动入口。诊断工程明确关闭 MPU，使其能**只读** CAN1 的 MCR、BTR、TSR、RF0R 和 ESR。不能据此推定 Protected 应用能访问寄存器。握手后每个方向 8,192 个带反码的序号。在下一次入队之前记录前一次的邮箱完成结果。双方分别保存成功、丢失仲裁、发送错误、接收四个位图，按序号双向交叉检查。计数相等仍可能有不同的缺帧，必须核对位图。对照试验中观察到的事件不能反推未记录发送结果的早期帧。
+
+```powershell
+python tests/alpha/mailboxes.py --root <新目录> --build
+python tests/alpha/mailboxes.py --root <同一目录> --host
+python tests/alpha/mailboxes.py
+```
+
+[制品清单](results/mailboxes.json)含两种优化下的 56 次主机执行结果摘要。主机替代时钟、收发和控制器状态读取，不能代替实板。两端完成所有监测并退出旧发送任务后，仅限本实验隔离总线，确认两支探针和 UID 映射后，可在同一项目目录用 `--program-and-run --targets <私有映射> --output <新目录>` **覆盖两端内部测试区**。先装 B，等待 A 用约定帧开始。无唯一完成标志、FIFO 溢出、接收不符或缺数据均不能声称逐帧一致。
