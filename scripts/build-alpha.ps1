@@ -35,6 +35,8 @@ try {
     Assert-SSRTOSCommand 'ZIP set and identities'
     python scripts/check-alpha-release.py --assets $out
     Assert-SSRTOSCommand 'Release set integrity and refusal tests'
+    python scripts/check-source-sdk.py --assets $out
+    Assert-SSRTOSCommand 'Source-only developer installation'
     $site = Join-Path $out 'site'
     python website/build.py --assets $out --out $site
     Assert-SSRTOSCommand 'Versioned local site'

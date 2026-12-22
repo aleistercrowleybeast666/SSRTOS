@@ -31,6 +31,10 @@ def check(folder):
     reject("firmware SDK", a.bind_preflight, dict(meta, firmware_sdk="0" * 64), files)
     for key in kit.BINARIES:
         reject(key, a.bind_preflight, meta, {**files, "dist/" + key: b"changed"})
+    for k in sorted(kit.DISTRIBUTION - {"dist/" + b for b in kit.BINARIES}):
+        data = bytearray(files[k])
+        data[len(data) // 2] ^= 1
+        reject(k, a.bind_preflight, meta, {**files, k: bytes(data)})
     contents = a.read_subset(folder / names["verification"])
     forms = {k[7:]: v for k, v in contents.items() if k.startswith("review/")}
     inputs = a.form_sources(forms, files)

@@ -59,6 +59,28 @@ def check_sources(info, git):
             "Windows source or asset set differs from Git")
 
 
+def preflight_delta(desktop, files):
+    expected = desktop["assets"]
+    tools = inventory({k: files[k] for k in kit.DISTRIBUTION})
+    require(tools.keys() == expected.keys(), "desktop component set drift")
+    changed = sorted(k for k, v in tools.items() if v != expected[k])
+    require(not changed or changed == ["dist/SSStudio.exe"], "recheck changed host tool or extension")
+    # Only this reviewed .NET Framework build layout. Compare the complete old
+    # hash after substituting the old timestamp and unique module ID in memory.
+    # No delivered bytes or raw checksums are replaced.
+    exe = bytearray(files["dist/SSStudio.exe"])
+    stamp = 0x88
+    guid = 0xca00
+    require(len(exe) == 68608 and exe[stamp-8:stamp-4] == b"PE\0\0"
+            and exe[0x5b54:0x5b58] == b"BSJB" and exe[0x5ba8:0x5bae] == b"#GUID\0"
+            and 0x5b54 + int.from_bytes(exe[0x5ba0:0x5ba4], "little") == guid
+            and int.from_bytes(exe[0x5ba4:0x5ba8], "little") == 16, "unreviewed Studio layout")
+    exe[stamp:stamp+4] = bytes.fromhex("2d372a6b")
+    exe[guid:guid+16] = bytes.fromhex("760aaf987755b24785161f693f963372")
+    require(kit.digest(exe) == expected["dist/SSStudio.exe"]["sha256"], "Studio program differs from preflight")
+    return tools, changed
+
+
 def bind_preflight(meta, files):
     def load(name):
         return json.loads(files[FIXTURES + name + ".json"])
@@ -68,11 +90,9 @@ def bind_preflight(meta, files):
             and json.loads(files["website/release.json"]) == meta, "preflight binding mismatch")
     require(installed["cli"] == {"dist/" + n: kit.digest(files["dist/" + n]) for n in kit.BINARIES},
             "CLI differs from installed hardware check, reassess reuse")
-    # .NET output can change at each build. Describe any change explicitly.
-    tools = inventory({k: files[k] for k in kit.DISTRIBUTION})
-    require(tools.keys() == desktop["assets"].keys(), "desktop component set drift")
+    tools, changed = preflight_delta(desktop, files)
     return dict(source=desktop["git"], original=desktop["preflight"], assets=tools,
-                changed=sorted(k for k, v in tools.items() if v != desktop["assets"][k]))
+                changed=changed, studio_comparison="full-preflight-with-COFF-time-and-module-ID-restored-in-memory")
 
 
 def windows(path, git, digest, meta):

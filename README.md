@@ -29,7 +29,7 @@ ss verify $p
 ss report $p
 ```
 
-从 Git 源码开始时，先加载同一环境脚本，再运行 `rustup target add thumbv7em-none-eabihf` 和 `cargo build --locked -p ss-cli -p ss-verify`。新工程使用尚未存在的目录。上面的步骤生成和检查 `.ss/build/firmware.elf`，不会连接板卡。`.ss/build/report.md` 给出布局、Flash、RAM 与检查结果。可加 `--json` 供编辑器或脚本读取。
+从 Git 或 SDK 源码包开始时，先加载同一环境脚本，再运行 `rustup target add thumbv7em-none-eabihf` 和 `python scripts/build-cli.py`。后者会在 Windows 中文目录下自动分离工具的链接输出，见[从源码包开始](docs/WINDOWS.md#从源码包开始)。新工程使用尚未存在的目录。上面的步骤生成和检查 `.ss/build/firmware.elf`，不会连接板卡。`.ss/build/report.md` 给出布局、Flash、RAM 与检查结果。可加 `--json` 供编辑器或脚本读取。
 
 **先在电脑上跑通。** `ss test $p` 运行模板的 CPU 仿真，`ss verify $p --simulation` 单独核对 `.ss/simulation`。只将实际目标构建的镜像用于烧录。外设依赖不满足的模板可能只支持目标构建。
 

@@ -16,7 +16,7 @@ Use `python tests/acceptance/scope.py --assess Protected` for the shared referen
 
 * **Windows x64** includes the source SDK, command line tools, SSStudio and a local VSIX. Keep the entire directory together. From the folder containing `manifest.json` run `python scripts/release.py --check-installed`. The base version of the tools is 0.1.0. Check the preview ID, full Git revision and SHA-256 list separately. SSStudio needs .NET Framework 4.8 and the WebView2 Runtime.
 * **SDK** is the source tree with dependency notices. The **examples** and **verification** archives are optional reading material for the same revision. Use a matching full kit to build, simulate or replay evidence. `python scripts/check-alpha.py` rechecks records without accessing any board.
-* Install the toolchain separately. For a prebuilt Windows kit, omit the Cargo build below. Install the target once if needed. From source, build the CLI and the independent verifier first.
+* Install the toolchain separately. For a prebuilt Windows kit, omit the `build-cli.py` step below. Install the target once if needed. From source, build the CLI and the independent verifier first.
 
 ## Run the component example
 
@@ -25,7 +25,7 @@ Use PowerShell 7 in the checkout. The reference setup uses Rust 1.90, Arm GNU To
 ```powershell
 . .\scripts\env.ps1
 rustup target add thumbv7em-none-eabihf
-cargo build --locked -p ss-cli -p ss-verify
+python scripts/build-cli.py
 ss doctor
 ss new .\target\my_control components --mcu STM32F407VET6
 ss validate .\target\my_control
@@ -34,6 +34,8 @@ ss verify .\target\my_control
 ss test .\target\my_control
 ss verify .\target\my_control --simulation
 ```
+
+The script builds both tools using `cargo build --locked`. On Windows, non-ASCII source paths use temporary host build outputs to support the GNU linker. If your temporary directory also contains non-ASCII characters, pass `--work-root D:/Build` with an existing writable ASCII directory. Set up Rust, Cargo and the host C compiler in paths the linker can read.
 
 Use a new output folder. Open [hardware.toml](../examples/components/hardware.toml) to inspect the MCU, clock and memory. Use [system.toml](../examples/components/system.toml) to inspect applications, priorities and connections. The sensor is written in C and the consumer in Rust. The CLI writes the normal ELF, BIN, HEX and report to `.ss/build`. It writes a separate image to `.ss/simulation` for QEMU. Never flash the simulation image. No command above programs a board.
 

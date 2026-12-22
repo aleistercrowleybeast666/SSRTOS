@@ -15,6 +15,7 @@
 
 - 现有 `[services.storage]` 单实例声明保留。迁移时改为 `[[services.storage_instances]]`，两种格式不能混用。沿用 Standard 和 Protected 两种模式。
 - B13h 从历史禁止改为按条件验收。物理介质仍属 Experimental，声明原生存储后必须核对授权、隔离、撤销和故障恢复。没有可靠撤销证据时设备保持隔离。
+- 源码包增加 `python scripts/build-cli.py`。在非 ASCII 路径下为 Windows GNU 主机链接器单独安排临时输出，补测不依赖预编译工具的独立开发流程。
 - 修正文件系统头文件与物理介质头文件同名、模板计数和三板准备脚本沿用旧 SDK 的问题。保留不完整快照与原失败记录。
 
 ### 未解决

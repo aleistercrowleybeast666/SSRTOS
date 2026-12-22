@@ -25,6 +25,21 @@ python scripts/alpha_release.py --verify 'D:\Releases\v0.1.0-alpha.1'
 
 `check-alpha.py` 重读当前记录并运行拒绝测试，不会打开探针。加 `--host` 需要配置开发工具、CLI 和源码扫描依赖。单个文件或目录缺失时应保留完整错误，换用同一版本的原包恢复。升级时解压到新的空目录，自建工程与安装目录分开。
 
+## 从源码包开始
+
+用 PowerShell 7 进入完整的 `sdk.zip` 解压根目录。自备 Python、Rust、Cargo、主机链接器和目标工具链。参考 Windows GNU 主机使用 Rust 1.90.0。安装 Rust 和 Cargo 缓存时也要选择主机链接器能读取的路径。下载依赖或首次安装目标库需提前准备网络或离线缓存。预编译 Windows 套件请跳过这一步。
+
+```powershell
+. .\scripts\env.ps1
+rustup target add thumbv7em-none-eabihf
+python scripts/build-cli.py
+ss doctor
+```
+
+命令构建 `ss-cli` 与 `ss-verify`，输出到 `target/debug`。普通 ASCII 路径等价于显式指定输出位置的 `cargo build --locked -p ss-cli -p ss-verify`。随后按[入门步骤](ALPHA_RELEASE.md#先运行一个工程)创建工程。只加载同一套 SDK 的环境脚本。
+
+在预检包 `1f286d8` 复现过 Windows GNU 链接失败。SDK 父目录含中文时，构建 `serde_derive` 的 ld 报多个中间文件 `Invalid argument`。源码没有缺失。脚本在 Windows 非 ASCII 目录自动将主机编译输出移入临时 ASCII 路径，成功后仅把两个可执行文件装回 SDK。临时路径本身含中文时，指定已存在的可写目录，例如 `python scripts/build-cli.py --work-root D:\Build`。这个措施只处理主机编译输出，不保证所有第三方工具都支持 Unicode。
+
 ## 当前工程包
 
 在仓库根目录用 PowerShell 7 执行 `./scripts/build-release.ps1 -OutputDirectory dist/reference -VSCode`。该参数让 VSIX、Windows SDK 和摘要保存在单独目录。构建需要干净的 Git 修订、[工具链及第三方依赖](DEPENDENCIES.md)及前端构建依赖。测试使用新临时目录，核对独立 CLI、原生窗口、隔离的扩展宿主和文件清单，不操作台架。
@@ -177,7 +192,9 @@ python tests/host/portable.py --dir D:\Kits
 python scripts/alpha_release.py --verify dist/v0.1.0-alpha.1 --review
 ```
 
-浏览器打开 `site/index.html` 可离线查看页面。`site` 和上级 ZIP 需要一起移动，才能保持本地下载链接有效。`--review` 从已核对的源码重算审查表。默认验证避免依赖外部解析器。校验未签署的空表不代表独立审核完成。单独构建旧版格式的 Windows 组件见下文。
+浏览器打开 `site/index.html` 可离线查看页面。`site` 和上级 ZIP 需要一起移动，才能保持本地下载链接有效。`--review` 从已核对的源码重算审查表。单独执行 `python scripts/check-source-sdk.py --assets dist/v0.1.0-alpha.1` 会在无 Git、无预编译工具的临时中文目录，从 SDK 源码编译 CLI 和独立复核器。对照单独示例包，分别构建并仿真 F407VE 的 `components` 和 `dual_storage`。前者显式选择 VE，默认模板为 VG，两者不共用工程摘要。后者还逐项比对目标、仿真 ELF 和 BIN 与配置证明数量。
+
+Windows 包始终记录每个文件的原始 SHA-256。Framework 编译的 `SSStudio.exe` 与前一份已测试工具的对比只允许本次布局的 PE 编译时间和单一 .NET 模块标识发生变化。仅在内存临时副本中代入原值后对比整个文件摘要，其余任一字节不同都须复审。CLI、验证器、VSIX、WebView2 文件和页面要求完全一致。默认验证避免依赖外部解析器。校验未签署的空表不代表独立审核完成。单独构建旧版格式的 Windows 组件见下文。
 
 ## 从本地 Git 源码构建
 
