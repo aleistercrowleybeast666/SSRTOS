@@ -2,6 +2,7 @@
 import argparse
 from copy import deepcopy
 from pathlib import Path
+from statistics import median
 
 import alpha_support as c
 from alpha_support import require
@@ -31,6 +32,24 @@ def ranges(rows, missing):
     return spans
 
 
+def spacing(rows, spans):
+    """Compare scheduled work with host elapsed time only inside adjacent usable groups."""
+    residuals = []
+    for start, end in spans:
+        for i in range(start, end):
+            a, b = rows[i], rows[i+1]
+            require(a["index"] == i and b["index"] == i+1
+                    and min(a.get("valid", 0), b.get("valid", 0)) >= 2, "missing adjacent group")
+            host = b["elapsed_ms"] - a["elapsed_ms"]
+            work = 80 * (b["last"][6] - a["last"][6])
+            require(host > 0 and work > 0, "nonpositive comparison span")
+            residuals.append(work - host)
+    if not residuals:
+        return None
+    return dict(count=len(residuals), negative=sum(d < 0 for d in residuals),
+                minimum=min(residuals), median=median(residuals), maximum=max(residuals))
+
+
 def counters(item, cpu):
     board = item["profile"]
     start, end = (night.validate_stop(board, item[k][board]) for k in ("start", "finish"))
@@ -56,7 +75,7 @@ def counters(item, cpu):
     require(cpu["supervisor_counts"] == wraps * 2**32 + end["counts_low"] - start["counts_low"],
             "64-bit charge reconstruction")
     first, last = item["start"][board], item["finish"][board]
-    return dict(spans=spans, failed_reads=len(rows)-issued, charge_low_wraps=wraps,
+    return dict(spans=spans, adjacent_ms=spacing(rows, spans), failed_reads=len(rows)-issued, charge_low_wraps=wraps,
                 final_boot=last["ledger"][1], start_boot=first["ledger"][1],
                 max_svc_us=round(1_000_000 * end["syscall_peak"]/cpu["counter_hz"], 3),
                 observed_peak_changes=changes,
@@ -166,6 +185,16 @@ def report(summary):
     for site in ORDER:
         for issue in cpus[site]["gaps"]:
             lines.append(f'* {site} 第 {issue["index"]} 组，{issue["utc"]}，{issue["reason"]}。')
+    lines += ["", "### 相邻进度差", "",
+              "每对相邻可用组取末次有效轮号的差乘以 80 ms，减去主机单调时钟的组间隔。"
+              "负值表示按标称帧长折算的进度落后于主机。只统计原组号相邻的两点，跨缺口不计。"
+              "每组内采样位置、传输耗时和相对时钟偏差均会影响结果，表中数值不可用来校正通过门槛。", "",
+              "|板|比较次数|负值次数|最小 ms|中位 ms|最大 ms|",
+              "|---|---:|---:|---:|---:|---:|"]
+    for site in ORDER:
+        a = cpus[site]["adjacent_ms"]
+        values = [a[k] for k in ("count", "negative", "minimum", "median", "maximum")] if a else [0, 0, "—", "—", "—"]
+        lines.append("|" + site + "|" + "|".join(map(str, values)) + "|")
     lines += ["", "## 故障与资源", "",
               "|板|注入异常|超预算停止|重启|心跳|日志覆盖|漏期计数|恢复首 / 末 / 峰值 ms|",
               "|---|---:|---:|---:|---:|---:|---:|---|"]
@@ -186,7 +215,18 @@ def report(summary):
               "故障恢复、漏期和峰值含预热。监督线程累计数的低字回绕与硬件计数器回绕分开。"
               "计费峰值不含全部上下文开销，不能当作 WCET、任意应用的 CPU 保障或对所有泄漏的排除证明。"
               "注入异常、预算停止、重启、心跳和覆盖次数为两端增量，日志主动覆盖是测试的一部分。", "",
-              "## 双 F407 外部 CAN1，500 kbit/s", "",
+              "### 末次故障现场", "",
+              "以下为混合负载在终点保留的最后一条事件。实验安排了未定义指令与超预算停止。"
+              "保存的 PC、SP 仅对应本次诊断 ELF。应用代数与板级启动计数分开。", "",
+              "|板|运行前控制复位|事件类型|代数|tick|PC|SP|状态|",
+              "|---|---|---:|---:|---:|---|---|---|"]
+    for site in ORDER:
+        r = cpus[site]
+        event = r["last_fault"]
+        reset = "是" if r["commanded_before"] else "否"
+        lines.append(f'|{site}|{reset}|{event["kind"]}|{event["fault_generation"]}|{event["fault_tick"]}|'
+                     f'`{event["pc"]:#010x}`|`{event["sp"]:#010x}`|`{event["status"]:#010x}`|')
+    lines += ["", "## 双 F407 外部 CAN1，500 kbit/s", "",
               "|板及区间|尝试|入邮箱|收到|忙|驱动错误|校验错误|重复|序号缺口|倒退|",
               "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for site in ("F4-A", "F4-B"):
@@ -218,12 +258,16 @@ def exercise():
         metrics = counters(rec["interval"], m)
         require(metrics["spans"] == [[0, 4]] and metrics["charge_low_wraps"] >= 0,
                 "unexpected pilot ranges")
-    frames = [{"index": i} for i in range(8)]
+    frames = [dict(index=i, valid=2, last=[0]*6 + [3750*i], elapsed_ms=300000*i + i*(i-3)) for i in range(8)]
     for mask in range(256):
         missing = {i for i in range(8) if mask & (1 << i)}
         found = ranges(frames, missing)
         require([i for a, b in found for i in range(a, b+1)] == [i for i in range(8) if i not in missing]
                 and all(b+1 < x for (_, b), (x, _) in zip(found, found[1:])), "filled a gap")
+        deltas = [2-2*i for i in range(7) if {i, i+1}.isdisjoint(missing)]
+        expected = (dict(count=len(deltas), negative=sum(v < 0 for v in deltas), minimum=min(deltas),
+                         median=median(deltas), maximum=max(deltas)) if deltas else None)
+        require(spacing(frames, found) == expected, "unexpected adjacent progress")
     items = {k: r["interval"] for k, r in rows.items()}
     bus = soak_can.pair(items)
     require(all(not v for v in bus_deltas(items, bus).values()), "pilot changed")
