@@ -360,6 +360,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::qspi(&self.p), "ss_qspi"),
                 (super::gen::timer_control(&self.p), "ss_timer_control"),
                 (super::gen::sd_read(&self.p), "ss_sd_read"),
+                (self.p.native_storage(), "ss_media"),
+                (self.p.native_card(), "ss_card"),
+                (self.p.native_nor(), "ss_nor"),
                 (super::gen::stepped_bus(&self.p), "ss_bus"),
                 (super::gen::stepped_adc(&self.p), "ss_adc_step"),
                 (super::gen::uart_rx_irq(&self.p), "ss_uart_rx"),
@@ -456,7 +459,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         ));
         let mut objects = vec![];
         let reset = if chip.thumb1() { "entry_v6m" } else { "entry" };
-        for file in [reset, "syscalls"] {
+        for file in [reset, "syscalls"]
+            .into_iter()
+            .chain(self.p.native_storage().then_some("media"))
+        {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
             for feature in super::services::features(&self.p) {
                 a.push(format!("-D{}", feature.to_ascii_uppercase()));

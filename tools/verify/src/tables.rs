@@ -84,10 +84,9 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (!v.parameters.is_empty(), 114, 115),
         (!s.commands.is_empty(), 116, 119),
         (
-            p.hardware
-                .devices
-                .iter()
-                .any(|d| d.name == "QUADSPI" && d.settings.get("init") == Some(&1)),
+            p.hardware.devices.iter().any(|d| {
+                d.name == "QUADSPI" && d.settings.get("init") == Some(&1) && !p.native_nor()
+            }),
             120,
             120,
         ),
@@ -106,12 +105,14 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
                 matches!(d.name.as_str(), "SDIO" | "SDMMC1")
                     && d.settings.get("init") == Some(&1)
                     && d.settings.get("read_blocks") == Some(&1)
+                    && !p.native_card()
             }),
             126,
             126,
         ),
         (has_records(p), 140, 141),
         (sim, 250, 250),
+        (p.native_storage(), 155, 155),
     ] {
         if active {
             calls.extend(lo..=hi);

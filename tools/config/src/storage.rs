@@ -177,6 +177,50 @@ impl Project {
         })
     }
 
+    pub fn native_card(&self) -> bool {
+        ["SDIO", "SDMMC1"]
+            .iter()
+            .any(|name| self.storage_owner(name).is_some() && self.stepped_media(name))
+    }
+
+    pub fn native_nor(&self) -> bool {
+        self.storage_owner("QUADSPI").is_some() && self.stepped_media("QUADSPI")
+    }
+
+    pub fn native_storage(&self) -> bool {
+        self.native_card() || self.native_nor()
+    }
+
+    // Parameter zero belongs to the legacy identification API. 1 selects
+    // read-only blocks, 2 permits writes only inside an explicit RW grant.
+    pub(super) fn media_parameter(&self, d: &Device, enabled: bool) -> Result<u32, &'static str> {
+        let nor = d.name == "QUADSPI";
+        let mode = if nor { "nor_blocks" } else { "read_blocks" };
+        let read = d.settings.get(mode).copied().unwrap_or(0);
+        let write = d.settings.get("write_blocks").copied().unwrap_or(0);
+        let named = self.storage_owner(&d.name).is_some();
+        if read > 1 || write > read {
+            return Err("use block mode 0/1 and require block reads before enabling writes");
+        }
+        if read == 0 {
+            if enabled && (self.system.mode == Mode::Protected || named) {
+                return Err("Protected or named storage requires a stepped owner. Raw SD commands and QSPI identification are unavailable");
+            }
+            return Ok(0);
+        }
+        let k = &self.system.kernel;
+        if !enabled
+            || !k.enforce_permissions
+            || k.tickless
+            || !(100..=10_000).contains(&k.tick_hz)
+            || d.dma.is_some()
+            || ((self.system.mode == Mode::Protected || nor || write != 0) && !named)
+        {
+            return Err("enable a non-DMA block device with enforced permissions and periodic tick_hz in 100..10000. Protected, NOR and writes require a named storage owner");
+        }
+        Ok(1 + write)
+    }
+
     pub fn stepped_media(&self, controller: &str) -> bool {
         let key = match controller {
             "SDIO" | "SDMMC1" => "read_blocks",

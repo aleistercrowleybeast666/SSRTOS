@@ -14,7 +14,7 @@ APPS = "arch/arm/apps.rs"
 MPU = "arch/arm/mpu.rs"
 RUNTIME = "arch/arm/runtime.rs"
 DMA_CFG = "#[cfg(ss_dma)]"
-TRANSFERS = "#[cfg(any(ss_dma,ss_sd_read,ss_bus,ss_uart_rx,ss_adc_step,ss_own_can,ss_own_tim))]"
+TRANSFERS = "#[cfg(any(ss_dma,ss_sd_read,ss_media,ss_bus,ss_uart_rx,ss_adc_step,ss_own_can,ss_own_tim))]"
 
 
 def tokens(n):

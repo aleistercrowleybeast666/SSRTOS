@@ -13,7 +13,7 @@ sys.path[:0] = [str(ROOT / "tests" / name) for name in ("hardware", "acceptance"
 import board_delta
 import physical
 import prepare
-import revision
+import lineage
 import swd
 from baseline import identity, replay, require
 
@@ -61,7 +61,7 @@ def check_receipt(row, fixture):
     expected, hw, system = fixture
     physical.check_identity(row, hw, system)
     src = row["source"]
-    sdk = revision.current_sdk()
+    sdk = lineage.exact(src["sdk"])
     require(src["project"] == expected and src["sdk"] == identity(sdk)
             and src["inputs"] == identity(dict(project=expected, sdk=sdk)), "project or runtime drift")
     require(src["toolchain"] in read(board_delta.BUILDS)["tools"], "unreviewed reference tools")
@@ -74,7 +74,7 @@ def confirmed(project, fixture, expected_elf):
     expected, hw, system = fixture
     require(config(project) == (hw, system) and files(project) == expected, "unexpected experiment sources")
     row, extra, tools, sdk = board_delta.inspect(project, verify=True)
-    require(sdk == revision.current_sdk() and row["project"] == expected and row["mode"] == system["mode"]
+    require(sdk == lineage.current() and row["project"] == expected and row["mode"] == system["mode"]
             and row["elf"] == expected_elf and tools == read(board_delta.BUILDS)["tools"][row["source"]["toolchain"]],
             "check exact ELF, mode and tools")
     out = project / ".ss/build"

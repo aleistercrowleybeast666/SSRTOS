@@ -760,14 +760,14 @@ impl Project {
                     "rx_irq requires an exclusive application owner with UART read permission",
                 ));
             }
-            if matches!(source.name.as_str(), "SDIO" | "SDMMC1")
-                && resolved.parameter == 1
+            if matches!(source.name.as_str(), "SDIO" | "SDMMC1" | "QUADSPI")
+                && resolved.parameter != 0
                 && !used.contains_key(source.name.as_str())
             {
                 return Err(error(
                     "SS208",
                     format!("devices[{i}]"),
-                    "read_blocks requires a read-only owner",
+                    "block mode requires an exclusive owner",
                 ));
             }
         }

@@ -312,9 +312,16 @@ GROUPS = (
      "platform/stm32/src/f407.rs platform/stm32/src/fdcan.rs arch/arm/driver.rs tests/acceptance/controller_case.py",
      "device_grants.py",
      "fdcan controller"),
-    ("A29 B13h",
+    ("A29",
      "SD_READ",
      "tools/config/src/validate.rs platform/stm32/src/sd.rs",
+     "sd_read.py",
+     ""),
+    ("B13h",
+     "STORAGE",
+     "tools/config/src/storage.rs arch/arm/driver/media.rs arch/arm/media.S driver/src/media.rs "
+     "platform/stm32/src/nor.rs platform/stm32/src/sd.rs sdk/c/src/ss_media.c "
+     "tests/alpha/media_check.py tests/alpha/store_board.py",
      "sd_read.py",
      ""),
     ("A31 A32 A33 A34",

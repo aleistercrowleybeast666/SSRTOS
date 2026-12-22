@@ -188,5 +188,18 @@ pub(crate) fn sources(p: &Project, index: usize) -> Vec<(&'static str, &'static 
             .filter(|s| s.owner == p.system.apps[index].name)
             .map(|_| ("store", "ss_store.c")),
     )
+    .chain(
+        p.system
+            .services
+            .storage_instances
+            .iter()
+            .filter(|s| {
+                s.owner == p.system.apps[index].name
+                    && s.device
+                        .as_ref()
+                        .is_some_and(|name| p.stepped_media(p.hardware.controller(name)))
+            })
+            .map(|_| ("media", "ss_media.c")),
+    )
     .collect()
 }

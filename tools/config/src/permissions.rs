@@ -28,14 +28,17 @@ impl Permission {
         {
             return Err("do not grant the same right twice");
         }
-        if matches!(self.device.as_str(), "SDIO" | "SDMMC1") && d.parameter == 1 {
+        if matches!(self.device.as_str(), "SDIO" | "SDMMC1" | "QUADSPI") && d.parameter != 0 {
             return if self.exclusive
-                && self.rights == [Read]
-                && SdReadTry.supports(&self.device, d, first, last)
+                && read
+                && !dma
+                && self.rights.iter().all(|r| matches!(r, Read | Write))
+                && (!write || d.parameter == 2)
+                && (self.device != "QUADSPI" || last < 2048)
             {
                 Ok(())
             } else {
-                Err("SD read_blocks requires exclusive read-only sector ranges")
+                Err("exclusive media ranges need read, optional enabled write, no DMA, admin or reset. W25Q64 uses sectors 0..2047")
             };
         }
         if has(Manage) || has(Reset) || has(Configure) {

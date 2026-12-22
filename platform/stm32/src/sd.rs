@@ -1,4 +1,4 @@
-//! Read one block at a time in 1-bit SD mode. No command is supplied by
+//! One block at a time in 1-bit SD mode. No command is supplied by
 //! the caller. The driver owns the deadline and must abort any failed or
 //! cancelled operation before a new request is admitted.
 use super::{f407, h743, Registers};
@@ -85,11 +85,15 @@ impl Host {
             Self::F407 => (1 << 10) | (response << 6),
             Self::H743 => (1 << 12) | (response << 8),
         };
-        if command == Command::Read {
+        #[cfg(any(test, feature = "sd-write"))]
+        let sending = command == Command::Program;
+        #[cfg(not(any(test, feature = "sd-write")))]
+        let sending = false;
+        if command == Command::Read || sending {
             io.write(base + DCTRL, 0);
             io.write(base + DTIMER, 40_000); // 200 ms at 200 kHz
             io.write(base + DLEN, 512);
-            let mut ctrl = (9 << 4) | 2; // 2^9 bytes, to host
+            let mut ctrl = (9 << 4) | if sending { 0 } else { 2 }; // one 512 byte block
             match self {
                 Self::F407 => ctrl |= 1,       // DTEN
                 Self::H743 => flags |= 1 << 6, // CMDTRANS
@@ -133,6 +137,8 @@ enum Command {
     Csd = 9,
     Status = 13,
     Read = 17,
+    #[cfg(any(test, feature = "sd-write"))]
+    Program = 24,
     Power = 41,
     App = 55,
 }
@@ -142,8 +148,19 @@ enum Phase {
     Issue(Command, Tick),
     Wait(Command),
     Data,
+    #[cfg(any(test, feature = "sd-write"))]
+    Transmit,
     Complete,
     Failed,
+}
+
+#[cfg(any(test, feature = "sd-write"))]
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+enum WritePhase {
+    None,
+    Staged,
+    Issued,
+    Verify,
 }
 
 /// Exactly one internal staging block. Only a successful `poll` exposes it.
@@ -155,6 +172,8 @@ pub struct Reader {
     last_lba: u32,
     filled: usize,
     buffer: [u8; 512],
+    #[cfg(any(test, feature = "sd-write"))]
+    write: WritePhase,
 }
 
 impl Reader {
@@ -167,6 +186,8 @@ impl Reader {
             last_lba: 0,
             filled: 0,
             buffer: [0; 512],
+            #[cfg(any(test, feature = "sd-write"))]
+            write: WritePhase::None,
         }
     }
 
@@ -195,6 +216,14 @@ impl Reader {
     pub fn abort(&mut self, io: &mut impl Registers) -> Ss {
         self.phase = Phase::Failed;
         self.host.reset(io)?;
+        #[cfg(any(test, feature = "sd-write"))]
+        {
+            // A host reset is not a proof that a card finished programming.
+            if matches!(self.write, WritePhase::Issued | WritePhase::Verify) {
+                return Err(SsResult::Fault);
+            }
+            self.write = WritePhase::None;
+        }
         self.phase = Phase::Cold;
         self.filled = 0;
         self.rca = 0;
@@ -230,6 +259,11 @@ impl Reader {
                     Power => (1 << 30) | POWER_MASK,
                     Csd | Select | Status => self.rca,
                     Read => self.lba,
+                    #[cfg(any(test, feature = "sd-write"))]
+                    Program => {
+                        self.write = WritePhase::Issued;
+                        self.lba
+                    }
                     Idle | Cid | Address | App => 0,
                 };
                 self.host.issue(io, cmd, arg);
@@ -285,9 +319,25 @@ impl Reader {
                         Select
                     }
                     Select => Status,
+                    #[cfg(any(test, feature = "sd-write"))]
+                    Status if r & 0x1f00 == 0x900 && self.write == WritePhase::Verify => {
+                        self.write = WritePhase::None;
+                        self.phase = Phase::Complete;
+                        return Ok(());
+                    }
+                    #[cfg(any(test, feature = "sd-write"))]
+                    Status if r & 0x1f00 == 0x900 && self.write == WritePhase::Staged => Program,
                     Status if r & 0x1f00 == 0x900 => Read,
                     Status if matches!((r >> 9) & 15, 4..=7) => Status,
                     Status => return Err(SsResult::Io),
+                    #[cfg(any(test, feature = "sd-write"))]
+                    Program => {
+                        if r & R1_ERRORS != 0 {
+                            return Err(SsResult::Io);
+                        }
+                        self.phase = Phase::Transmit;
+                        return Ok(());
+                    }
                     Read => {
                         self.phase = Phase::Data;
                         return Ok(());
@@ -296,7 +346,46 @@ impl Reader {
                 self.phase = Phase::Issue(next, now.wrapping_add(2));
             }
             Phase::Data => self.receive(io)?,
+            #[cfg(any(test, feature = "sd-write"))]
+            Phase::Transmit => self.transmit(io, now)?,
+
             _ => return Err(SsResult::State),
+        }
+        Ok(())
+    }
+
+    #[cfg(any(test, feature = "sd-write"))]
+    fn transmit(&mut self, io: &mut impl Registers, now: Tick) -> Ss {
+        let base = self.host.base();
+        let status = io.read(base + STA);
+        self.host.errors(status, Command::Program)?;
+        if status & DATAEND != 0 {
+            if self.host.active(status) {
+                return Ok(());
+            }
+            if self.filled != 512 || status & DBCKEND == 0 || io.read(base + DCOUNT) != 0 {
+                return Err(SsResult::Io);
+            }
+            io.write(base + DCTRL, 0);
+            io.write(
+                base + ICR,
+                if self.host == Host::F407 {
+                    0x7ff
+                } else {
+                    0xfff
+                },
+            );
+            self.write = WritePhase::Verify;
+            self.phase = Phase::Issue(Command::Status, now.wrapping_add(2));
+        } else if status & (1 << 14) != 0 && self.filled < 512 {
+            // TXFIFOHE guarantees room for eight words on both reference hosts.
+            for _ in 0..WORDS_PER_POLL {
+                let word = self.buffer[self.filled..self.filled + 4]
+                    .try_into()
+                    .map_err(|_| SsResult::Invalid)?;
+                io.write(base + FIFO, u32::from_le_bytes(word));
+                self.filled += 4;
+            }
         }
         Ok(())
     }
@@ -354,6 +443,37 @@ impl<R: Registers> Port<R> {
 impl<R: Registers> ss_driver::sector::Hardware for Port<R> {
     fn start(&mut self, lba: u32, now: Tick, tick_hz: u32) -> Ss {
         self.reader.begin(lba, now, tick_hz)
+    }
+    fn poll(&mut self, now: Tick) -> Ss<Option<&[u8; 512]>> {
+        self.reader.poll(&mut self.io, now)
+    }
+    fn abort(&mut self) -> Ss {
+        self.reader.abort(&mut self.io)
+    }
+}
+
+#[cfg(any(test, feature = "sd-media"))]
+impl<R: Registers> ss_driver::media::Hardware<512> for Port<R> {
+    fn start(
+        &mut self,
+        command: ss_driver::media::Command,
+        address: u32,
+        _input: Option<&[u8; 512]>,
+        now: Tick,
+        hz: u32,
+    ) -> Ss {
+        match command {
+            ss_driver::media::Command::Read => self.reader.begin(address, now, hz),
+            #[cfg(any(test, feature = "sd-write"))]
+            ss_driver::media::Command::Program => {
+                let data = _input.ok_or(SsResult::Invalid)?;
+                self.reader.begin(address, now, hz)?;
+                self.reader.buffer.copy_from_slice(data);
+                self.reader.write = WritePhase::Staged;
+                Ok(())
+            }
+            _ => Err(SsResult::Unsupported),
+        }
     }
     fn poll(&mut self, now: Tick) -> Ss<Option<&[u8; 512]>> {
         self.reader.poll(&mut self.io, now)

@@ -263,8 +263,15 @@ fn endpoint_facts(
             "{mpu} = false ∧ {rw} = 1 ∧ {} ≤ {lo} ∧ {hi} < {} ∧ {lo} % 4 = 0 ∧ {hi} % 4 = 3",
             flash.start, flash.end
         ),
+        "QUADSPI" | "SDIO" | "SDMMC1" if rx != 0 => {
+            let end = if g.device == "QUADSPI" {
+                2048u64
+            } else {
+                1u64 << 32
+            };
+            format!("({rx} = 1 ∨ {rx} = 2) ∧ ({bits} = 1 ∨ ({bits} = 3 ∧ {rx} = 2)) ∧ {} = true ∧ {hi} < {end}", g.exclusive)
+        }
         "QUADSPI" => format!("{rw} = 1 ∧ {hi} ≤ 64"),
-        "SDIO" | "SDMMC1" if rx == 1 => format!("{rx} = 1 ∧ {bits} = 1 ∧ {} = true", g.exclusive),
         "SDIO" | "SDMMC1" => format!(
             "{rw} = 3 ∧ {lo} = {hi} ∧ ({lo} = 0 ∨ {lo} = 8 ∨ {lo} = 13 ∨ {lo} = 41 ∨ {lo} = 55)"
         ),

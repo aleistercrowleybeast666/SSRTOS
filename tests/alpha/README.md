@@ -25,3 +25,17 @@ python tests/alpha/pll.py --capture f407ve --project <工程> --probe <精确探
 `python tests/alpha/storage.py` 在主机用 O0 和 O2 各检查 10,000 对请求、撤销竞态、拒绝、代数变化、过期、记录优先级、部分写入与隔离，并验证 23 个非法计划。`python tests/alpha/dual.py --out target/dual.json` 构建五个独立 Protected QEMU 工程并复核 ELF，记录在 [storage-ram.json](results/storage-ram.json)。每次复验写到新文件。
 
 最初的异常和预算耗尽工程都返回 RESULT 1，前者有 1 个硬件异常，后者为 0。原测试向已停止应用发出 Restart，生命周期仅允许 Start。改为 Start 后两例均返回 RESULT 0。程序在 24 轮时要求日志完成 23 条、故障转存 1 条、客户端出现受影响的请求且随后恢复。软件预算事件不计入 QEMU 硬件异常数。移除样例要求恰好 3 次离线与 19 次完成。另两例各要求 22 次完成、23 条日志、0 故障。首次主机联合通道测试遗漏了两条记录之间的客户调度机会，现已显式检查这次空轮询；SPI 缺少写权限先由 SS316 拒绝。旧工程 `python tests/host/service_io.py --integration` 覆盖旧 Protected、Standard、平坦配置及关闭服务。所有这些结果都不代表物理 TF 卡或 NOR。
+
+## 原生介质与实板
+
+`python tests/alpha/media_check.py` 验证主机适配器的读改写、取消、部分回读与 31 个拒绝条件。`--integration` 另生成并核查五个目标镜像。每份镜像在临时副本中分别改动 SVC、控制器、权限三处和引脚，连同 BIN 和 HEX 重建后要求独立校验器拒绝。另运行 `cargo test --locked -p ss-driver -p ss-stm32`、`python tests/host/sd_read.py`。旧 QSPI 夹具最初意外继承串口参数，已显式使用原识别模式 0，保留对旧模式的回归。旧 SD 构建期间变动 SDK 触发 SS453，重新稳定输入后复验。双介质工程最初超出 128 KiB，审计分区实占 3200 B，显式分配 4096 B 后完成核查。写入镜像只构建，未接探针。见 [五个制品](results/media-builds.json)。
+
+`python tests/alpha/store_board.py` 离线重放[三板采集](results/storage-boards.json)。本组输入由 [SDK 差异](results/sdk-01-media.json) 绑定，覆盖新增和改动文件。每个项目只使用目标内部 Flash 的前 128 KiB。独立核对程序段读回、板号、工具、配置、两次暂停复制一致、提交首尾、轮次、SysTick、VTOR 与 CFSR。`words` 顺序为魔数、首提交、轮次、tick、成功数、错误数、已写日志、已写故障、转存数和尾提交。一次暂停的两次复制仅用于传输一致性。
+
+|目标|工况|轮次|成功请求|错误|日志|故障转存|
+|---|---|---:|---:|---:|---:|---:|
+|F407VE|RAM 存储应用执行一次未定义指令后由监督方启动|643|637|2|642|1|
+|G474RC|RAM 存储应用一次超预算后由监督方启动|497|491|2|496|1|
+|H743ZI|受权 W25Q64JV 只读，另一路 RAM 日志|794|792|0|793|0|
+
+两组故障注入均造成客户端未完成或拒绝的可见错误，客户端恢复后继续完成往返。H743 无权的客户直接发起读必须遭拒。所有者开始后立即取消，旧轮询必须返回过期，随后单次读 32 字节，遍历已核准空白扇区 `0x007000..0x007fff` 并逐字节核对 FF。未写入 NOR，未连接 TF。该取消发生于实际总线命令之前，仅寄存器模型覆盖部分在途失败情形。B13h 保留 UNKNOWN，判据及权限见 [存储说明](../../docs/STORAGE.md)。

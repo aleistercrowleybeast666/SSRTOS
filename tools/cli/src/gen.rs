@@ -317,11 +317,12 @@ static POLICIES:[Policy;APP_COUNT]=[{policies}];\n",
 }
 
 pub fn sd_read(p: &Project) -> bool {
-    p.hardware.devices.iter().any(|d| {
-        matches!(d.name.as_str(), "SDIO" | "SDMMC1")
-            && d.settings.get("read_blocks") == Some(&1)
-            && d.settings.get("init") == Some(&1)
-    })
+    !p.native_card()
+        && p.hardware.devices.iter().any(|d| {
+            matches!(d.name.as_str(), "SDIO" | "SDMMC1")
+                && d.settings.get("read_blocks") == Some(&1)
+                && d.settings.get("init") == Some(&1)
+        })
 }
 
 /// Only an application with exclusive control may lose controller state at
@@ -357,10 +358,11 @@ pub fn timer_control(p: &Project) -> bool {
 }
 
 pub fn qspi(p: &Project) -> bool {
-    p.hardware
-        .devices
-        .iter()
-        .any(|d| d.name == "QUADSPI" && d.settings.get("init") == Some(&1))
+    !p.native_nor()
+        && p.hardware
+            .devices
+            .iter()
+            .any(|d| d.name == "QUADSPI" && d.settings.get("init") == Some(&1))
 }
 pub fn fdcan(p: &Project) -> bool {
     p.hardware
@@ -389,6 +391,7 @@ pub fn uart_rx_irq(p: &Project) -> bool {
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
     Ok(p.hardware.vendor.is_some()
         || sd_read(p)
+        || p.native_storage()
         || stepped_bus(p)
         || stepped_adc(p)
         || uart_rx_irq(p)
@@ -408,7 +411,7 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if !drivers(p) && !p.system.kernel.mpu {
         return Ok(result);
     }
-    if sd_read(p) {
+    if sd_read(p) || p.native_storage() {
         result += &format!("const SD_TICK_HZ:u32={};\n", p.system.kernel.tick_hz);
     }
     let mut grants = String::new();

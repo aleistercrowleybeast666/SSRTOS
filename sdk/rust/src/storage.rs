@@ -178,3 +178,93 @@ pub fn stats(file: u32) -> Result<Stats, StorageResult> {
     unsafe { ss_service_store_stats(file, &mut stats) }.checked()?;
     Ok(stats)
 }
+
+/// Physical sector units are specified by the configured controller.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct Extent {
+    pub first: u32,
+    pub count: u32,
+}
+#[repr(C)]
+struct Volume {
+    files: *const Extent,
+    count: u32,
+}
+
+extern "C" {
+    fn ss_service_media_step(
+        volume: *mut core::ffi::c_void,
+        phase: u32,
+        op: *const Operation,
+        output: *mut [u8; 32],
+    ) -> StorageResult;
+    fn ss_service_diagnostics_submit_try(
+        lane: Lane,
+        stats: *mut Counters,
+        code: u32,
+        data: *const u8,
+        n: u32,
+    ) -> u32;
+}
+
+/// Advance the native adapter in the dedicated owner, with immutable extents.
+/// The C service copies request metadata and never retains this slice.
+pub fn advance_media_try(files: &[Extent]) -> StorageResult {
+    if files.is_empty() || files.len() > 32 {
+        return StorageResult::INVALID;
+    }
+    let mut volume = Volume {
+        files: files.as_ptr(),
+        count: files.len() as u32,
+    };
+    // SAFETY: both volume and extents are live for the synchronous call.
+    unsafe {
+        ss_service_store_advance_try(ss_service_media_step, (&mut volume as *mut Volume).cast())
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+#[repr(u32)]
+pub enum Kind {
+    Log = 1,
+    Binary = 2,
+    Fault = 3,
+}
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
+pub struct Lane {
+    pub port: u16,
+    pub kind: Kind,
+}
+#[repr(C)]
+#[derive(Debug, Default)]
+pub struct Counters {
+    pub submitted: u32,
+    pub dropped_full: u32,
+    pub rejected: u32,
+}
+const _: () = assert!(core::mem::size_of::<Lane>() == 8 && core::mem::size_of::<Counters>() == 12);
+
+impl Lane {
+    /// Separate counters per producer. No media or filesystem operation here.
+    pub fn record_try(
+        self,
+        stats: &mut Counters,
+        code: u32,
+        data: &[u8],
+    ) -> Result<(), StorageResult> {
+        if data.len() > 48 {
+            return Err(StorageResult::INVALID);
+        }
+        // SAFETY: the API copies at most 48 bytes and holds no Rust pointers.
+        match unsafe {
+            ss_service_diagnostics_submit_try(self, stats, code, data.as_ptr(), data.len() as u32)
+        } {
+            0 => Ok(()),
+            1 => Err(StorageResult::FULL),
+            4 => Err(StorageResult::INVALID),
+            _ => Err(StorageResult::IO),
+        }
+    }
+}

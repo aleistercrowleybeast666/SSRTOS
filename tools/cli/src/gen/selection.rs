@@ -57,7 +57,14 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (stepped_adc(p), "stepped-adc"),
         (stepped_bus(p), "stepped-bus"),
         (uart_rx_irq(p), "uart-rx"),
-        (sd_read(p), "sd-read"),
+        (sd_read(p) || p.native_card(), "sd-read"),
+        (p.native_card(), "sd-media"),
+        (p.native_nor(), "nor-media"),
+        (
+            p.writable_media("SDIO") || p.writable_media("SDMMC1"),
+            "sd-write",
+        ),
+        (p.writable_media("QUADSPI"), "nor-write"),
         (timer_control(p), "timer-control"),
     ] {
         if on {

@@ -95,6 +95,16 @@ pub(super) fn bindings(p: &Project, app: &str) -> String {
             format!("{:?}", s.backend).to_ascii_uppercase()
         );
         if let Some(device) = &s.device {
+            let physical = p.hardware.controller(device);
+            if p.stepped_media(physical) {
+                let number = p
+                    .hardware
+                    .devices
+                    .iter()
+                    .position(|d| d.name == physical)
+                    .unwrap();
+                defs+=&format!("#include \"ss_media.h\"\n#define SS_STORAGE_DEVICE UINT16_C({number})\n#define SS_STORAGE_WRITABLE {}u\n",u8::from(p.writable_media(physical)));
+            }
             defs += &format!(
                 "#define SS_STORAGE_CONTROLLER_{} 1\n",
                 p.hardware.controller(device)

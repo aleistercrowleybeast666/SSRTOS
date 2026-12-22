@@ -44,9 +44,9 @@ struct Staging([u8; 64]);
 #[export_name = "ss_dma_staging"]
 static DMA_BUFFER: SingleCore<Staging> = SingleCore(UnsafeCell::new(Staging([0; 64])));
 
-#[cfg(all(ss_sd_read, ss_f407))]
+#[cfg(all(any(ss_sd_read, ss_card), ss_f407))]
 const SD_HOST: ss_stm32::sd::Host = ss_stm32::sd::Host::F407;
-#[cfg(all(ss_sd_read, ss_h743))]
+#[cfg(all(any(ss_sd_read, ss_card), ss_h743))]
 const SD_HOST: ss_stm32::sd::Host = ss_stm32::sd::Host::H743;
 
 #[cfg(all(ss_dma, ss_h743))]
@@ -67,8 +67,8 @@ pub(super) struct Devices {
     buses: [serial::BusService; BUS_COUNT],
     #[cfg(ss_uart_rx)]
     rx: ss_driver::uart::Receiver,
-    #[cfg(ss_sd_read)]
-    sd: ss_driver::sector::Service<ss_stm32::sd::Port<Io>, THREAD_COUNT>,
+    #[cfg(any(ss_sd_read, ss_media))]
+    storage: media::Ports,
     pub(super) manager: Manager<DEVICE_COUNT>,
     #[cfg(ss_dma)]
     tx: ss_driver::dma::Transmitter<DmaLease, THREAD_COUNT>,
@@ -83,8 +83,8 @@ impl Devices {
             buses: [const { serial::service() }; BUS_COUNT],
             #[cfg(ss_uart_rx)]
             rx: ss_driver::uart::Receiver::new(),
-            #[cfg(ss_sd_read)]
-            sd: ss_driver::sector::Service::new(ss_stm32::sd::Port::new(SD_HOST, Io), SD_TICK_HZ),
+            #[cfg(any(ss_sd_read, ss_media))]
+            storage: media::Ports::new(),
             #[cfg(ss_dma)]
             tx: ss_driver::dma::Transmitter::new(),
         }
@@ -154,8 +154,8 @@ impl Runtime {
             #[cfg(ss_qspi)]
             120 => (QspiIdentify, b, 0, Some(c)),
             95 => (SdCommand, b, c, Some(d)),
-            #[cfg(ss_sd_read)]
-            126 => return self.sd_read(frame, device, b, c as usize),
+            #[cfg(any(ss_sd_read, ss_media))]
+            126 | 155 => return self.storage_call(frame, op, device, b, c, d),
             #[cfg(ss_dma)]
             96 => return self.transmit(frame, device, b as usize, c, d),
             #[cfg(ss_dma)]
@@ -197,7 +197,7 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx, ss_adc_step, ss_own_can, ss_own_tim))]
+#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_own_can, ss_own_tim))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
@@ -205,8 +205,8 @@ impl Runtime {
         if self.driver.adc.pending(id, thread) {
             return true;
         }
-        #[cfg(ss_sd_read)]
-        if self.driver.sd.pending(id, thread) {
+        #[cfg(any(ss_sd_read, ss_media))]
+        if self.driver.storage.pending(id, thread) {
             return true;
         }
         #[cfg(ss_bus)]
@@ -227,9 +227,9 @@ impl Runtime {
         self.driver.adc.revoke(owner.into(), thread);
         #[allow(unused_mut)]
         let mut result: Ss = Ok(());
-        #[cfg(ss_sd_read)]
+        #[cfg(any(ss_sd_read, ss_media))]
         {
-            result = result.and(self.driver.sd.cancel(&mut self.driver.manager, owner.into(), thread));
+            result = result.and(self.driver.storage.cancel(&mut self.driver.manager, owner.into(), thread));
         }
         #[cfg(ss_dma)]
         {
@@ -264,14 +264,11 @@ impl Runtime {
     }
 }
 
+#[cfg(any(ss_sd_read, ss_media))]
+mod media;
+
 #[cfg(ss_sd_read)]
 impl Runtime {
-    pub(super) fn sd_tick(&mut self) {
-        self.driver
-            .sd
-            .tick(&mut self.driver.manager, self.core.now());
-    }
-
     fn sd_read(&mut self, frame: usize, device: u16, lba: u32, ptr: usize) -> Ss<u32> {
         let id = self.actual;
         let context = &self.saved[id];
@@ -288,7 +285,7 @@ impl Runtime {
             device,
             lba,
         };
-        self.driver.sd.read(
+        self.driver.storage.legacy.read(
             &mut self.driver.manager,
             &GRANTS,
             read,

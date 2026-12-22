@@ -154,7 +154,7 @@ impl<R: Registers> F407<'_, R> {
                 self.io.write(DAC + 8, 0);
                 self.io.write(DAC, 1);
             }
-            Kind::Sdio if selected::SD && d.parameter <= 1 => {
+            Kind::Sdio if selected::SD && d.parameter <= 2 => {
                 // Dedicated 48 MHz PLLQ. SYSCLK remains HSI throughout.
                 if self.io.read(RCC) & (1 << 24) != 0 {
                     return Err(SsResult::Busy);
@@ -165,7 +165,7 @@ impl<R: Registers> F407<'_, R> {
                 self.clock(APB2, 11);
                 self.io.write(SD, 3);
                 self.io
-                    .write(SD + 4, (1 << 8) | if d.parameter == 1 { 238 } else { 118 });
+                    .write(SD + 4, (1 << 8) | if d.parameter != 0 { 238 } else { 118 });
             }
             Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),

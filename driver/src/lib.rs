@@ -4,6 +4,7 @@
 pub mod adc;
 pub mod bus;
 pub mod dma;
+pub mod media;
 pub mod sector;
 pub mod uart;
 use ss_core::{Id, Ss, SsResult, Tick, Timeout, MAX_INTERVAL};
@@ -110,6 +111,8 @@ enum State {
     Idle,
     InFlight(Transaction, Timeout),
     Quarantined(Transaction),
+    // PIO with no user-memory references. Permanently unavailable until reset.
+    Isolated,
 }
 #[derive(Clone, Copy)]
 struct Slot {
@@ -269,7 +272,7 @@ impl<const N: usize> Manager<N> {
             State::InFlight(t, _) | State::Quarantined(t) => {
                 t.owner == owner && thread.is_none_or(|id| id == t.thread)
             }
-            State::Idle => false,
+            State::Idle | State::Isolated => false,
         })
     }
 }

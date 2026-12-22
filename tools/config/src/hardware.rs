@@ -309,14 +309,6 @@ impl Project {
                 // accesses for the pin-free SPI register bench.
                 mask = if no_pads == 1 { 3 } else { 1 };
             }
-            if enabled
-                && self.system.mode == Mode::Protected
-                && matches!(d.name.as_str(), "SDIO" | "SDMMC1" | "QUADSPI")
-            {
-                return Err(issue(
-                    "this SD or QSPI backend has no Protected non-polling command path",
-                ));
-            }
             let kind = match d.name.as_str() {
                 "USART1" | "USART2" => {
                     let rx = d.settings.get("rx_irq").copied().unwrap_or(0);
@@ -412,25 +404,17 @@ impl Project {
                 "DAC" => "Dac".into(),
                 "FLASH" => "Flash".into(),
                 "SDIO" | "SDMMC1" => {
-                    param = d.settings.get("read_blocks").copied().unwrap_or(0);
-                    let k = &self.system.kernel;
-                    if param > 1
-                        || (param == 1
-                            && (!enabled
-                                || self.system.mode != crate::Mode::Standard
-                                || !k.enforce_permissions
-                                || k.tickless
-                                || !(100..=10_000).contains(&k.tick_hz)))
-                    {
-                        return Err(issue("read_blocks=1 requires an enabled Standard SD host, enforced permissions and periodic tick_hz in 100..10000"));
-                    }
+                    param = self.media_parameter(d, enabled).map_err(issue)?;
                     if d.name == "SDIO" {
                         "Sdio".into()
                     } else {
                         "Sdmmc1".into()
                     }
                 }
-                "QUADSPI" => "QuadSpi".into(),
+                "QUADSPI" => {
+                    param = self.media_parameter(d, enabled).map_err(issue)?;
+                    "QuadSpi".into()
+                }
                 _ => format!(
                     "Gpio({})",
                     gpio.ok_or_else(|| issue("missing peripheral implementation"))?
@@ -449,6 +433,8 @@ impl Project {
                             | ("TIM1" | "TIM2", "period_us" | "internal_pwm")
                             | ("FDCAN1", "external" | "rx_id")
                             | ("SDIO" | "SDMMC1", "read_blocks")
+                            | ("QUADSPI", "nor_blocks")
+                            | ("SDIO" | "SDMMC1" | "QUADSPI", "write_blocks")
                             | ("CAN1", "external")
                     )
                 {

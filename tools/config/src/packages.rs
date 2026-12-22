@@ -150,7 +150,7 @@ impl DriverInterface {
                 channels(d.mask) || (a == b && a >= 17 && a == d.parameter)
             }
             (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3,
-            (QspiIdentify, "QUADSPI") => b <= 64,
+            (QspiIdentify, "QUADSPI") => d.parameter == 0 && b <= 64,
             (SdReadTry, "SDIO" | "SDMMC1") => d.parameter == 1,
             (SdioCommand, "SDIO" | "SDMMC1") => {
                 d.parameter == 0 && a == b && matches!(a, 0 | 8 | 13 | 41 | 55)

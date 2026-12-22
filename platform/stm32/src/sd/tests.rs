@@ -39,7 +39,15 @@ fn transaction(r: &mut Reader, m: &mut Model, now: &mut Tick, cmd: Command, arg:
     };
     let flags = match r.host {
         Host::F407 => 0x400 | response << 6,
-        Host::H743 => 0x1000 | response << 8 | if cmd == Command::Read { 64 } else { 0 },
+        Host::H743 => {
+            0x1000
+                | response << 8
+                | if matches!(cmd, Command::Read | Command::Program) {
+                    64
+                } else {
+                    0
+                }
+        }
     };
     assert_eq!(m.map[&(b + CMD)], cmd as u32 | flags);
     assert_eq!(m.trace[old].0, b + ICR);
@@ -257,4 +265,94 @@ fn read_mode_never_forwards_raw_commands() {
         assert!(h7.transfer(req(Operation::SdCommand, cmd, 0)).is_err());
     }
     assert_eq!(f4.io.writes + h7.io.writes, 0);
+}
+
+#[test]
+fn one_sector_program_bounds_status_and_abort() {
+    use ss_driver::media::{Command as Op, Hardware};
+    for h in HOSTS {
+        let b = h.base();
+        let mut p = Port::new(h, Model::default());
+        p.reader.phase = Phase::Complete;
+        p.reader.last_lba = 512;
+        p.reader.rca = 1 << 16;
+        let mut input = [0xab; 512];
+        assert_eq!(
+            p.start(Op::Program, 513, Some(&input), 0, 1000),
+            Err(SsResult::Invalid)
+        );
+        p.start(Op::Program, 512, Some(&input), 0, 1000).unwrap();
+        input.fill(0);
+        let mut t = 0;
+        transaction(
+            &mut p.reader,
+            &mut p.io,
+            &mut t,
+            Command::Status,
+            1 << 16,
+            0x900,
+        );
+        transaction(
+            &mut p.reader,
+            &mut p.io,
+            &mut t,
+            Command::Program,
+            512,
+            0x900,
+        );
+        assert_eq!(
+            p.io.map[&(b + DCTRL)],
+            if h == Host::F407 { 145 } else { 144 }
+        );
+        p.io.map.insert(b + STA, 1 << 14);
+        for i in 1..=16 {
+            assert_eq!(p.poll(t), Ok(None));
+            assert_eq!(p.reader.filled, i * 32);
+        }
+        assert_eq!(
+            p.io.trace
+                .iter()
+                .filter(|&&(a, v)| a == b + FIFO && v == 0xabab_abab)
+                .count(),
+            128
+        );
+        p.io.map.insert(b + STA, DATAEND | DBCKEND);
+        assert_eq!(p.poll(t), Ok(None));
+        transaction(
+            &mut p.reader,
+            &mut p.io,
+            &mut t,
+            Command::Status,
+            1 << 16,
+            7 << 9,
+        );
+        p.io.map.insert(b + STA, empty(h));
+        t += 3;
+        assert_eq!(p.poll(t), Ok(None));
+        p.io.map.insert(b + RESP1, 0x900);
+        p.io.map.insert(b + STA, CMDREND);
+        assert!(p.poll(t).unwrap().is_some());
+        assert_eq!(p.reader.write, WritePhase::None);
+        p.start(Op::Program, 512, Some(&input), t, 1000).unwrap();
+        transaction(
+            &mut p.reader,
+            &mut p.io,
+            &mut t,
+            Command::Status,
+            1 << 16,
+            0x900,
+        );
+        transaction(
+            &mut p.reader,
+            &mut p.io,
+            &mut t,
+            Command::Program,
+            512,
+            0x900,
+        );
+        p.io.map.insert(b + STA, 1 << 4);
+        assert_eq!(p.poll(t), Err(SsResult::Io));
+        assert_eq!(p.abort(), Err(SsResult::Fault));
+        assert_eq!(p.start(Op::Read, 0, None, t, 1000), Err(SsResult::State));
+    }
 }

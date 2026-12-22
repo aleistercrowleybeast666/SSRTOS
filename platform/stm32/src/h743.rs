@@ -170,7 +170,7 @@ impl<R: Registers> H743<'_, R> {
                 ip::clock(&mut self.io, APB1H, 8);
                 CAN.init(&mut self.io, d.parameter >> 1, d.parameter & 1 != 0)?;
             }
-            Kind::Sdmmc1 if selected::SD && d.parameter <= 1 => {
+            Kind::Sdmmc1 if selected::SD && d.parameter <= 2 => {
                 self.ensure_pll()?;
                 self.io.update(RCC + 0x4c, 1 << 16, 0);
                 ip::clock(&mut self.io, AHB3, 16);
@@ -426,7 +426,9 @@ impl<R: Registers> Backend for H743<'_, R> {
             {
                 ip::adc_single(&mut self.io, ADC3, x)
             }
-            (Kind::QuadSpi, QspiIdentify) if selected::QSPI => self.qspi_identify(x),
+            (Kind::QuadSpi, QspiIdentify) if selected::QSPI && d.parameter == 0 => {
+                self.qspi_identify(x)
+            }
             (Kind::Sdmmc1, SdCommand) if selected::SD && d.parameter == 0 => self.sd_command(x, v),
             _ => Err(SsResult::Invalid),
         }
@@ -562,6 +564,7 @@ mod tests {
     fn qspi_id_sfdp_bounds_busy_and_recovery() {
         let devices = [Device {
             kind: Kind::QuadSpi,
+            parameter: 0,
             ..D
         }];
         let mut b = H743 {

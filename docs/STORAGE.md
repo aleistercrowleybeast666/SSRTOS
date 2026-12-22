@@ -19,3 +19,22 @@
 `LogRecord`、`BinaryRecord`、`FaultRecord` 使用各自的 64 字节 v1 队列。发送端 `ss_service_diagnostics_submit_try` 使用独立计数器，接收侧 `ss_service_store_stats` 或 Rust `stats` 按文件号查询写入、过期、序号缺口、错误和部分完成计数。缺口不等于精确丢包数。每路独立设置队列容量、Reject 或 DropOldest、文件号和环形槽数。较小优先级数先选，相同优先级按配置顺序。持续高优先级流量可能使低优先级饥饿，应限制源速率。客户请求与记录交替获得发起机会，客户之间轮询。客户不能读写该实例保留的记录文件。
 
 内核先把异常写入现有预分配故障环，线程按监督权读取 `ss_kernel_fault_read`，然后尝试将副本交给记录通道。内核不调用文件系统。示例仅导出最新可见的不同事件，故障风暴可能覆盖历史。每条记录分两次写入，只有两次均成功才计完成，第二次失败记部分完成。需要掉电原子性时应自行使用日志、校验和提交标志。默认环位置、计数器及 RAM 内容会随所有者重启重建。真实介质应先扫描有效记录或恢复检查点，再允许覆盖。
+
+## B13h 适用条件和历史映射
+
+原矩阵 P13 → B13h 记录了旧 SDK 在 Protected 中拒绝 SDIO、SDMMC1 和 QUADSPI 的行为，历史版本保持 N/A。Alpha 从引入具名所有者的版本起，B13h 改为授权、访问隔离、撤销、设备静止及恢复的组合要求。选择 Protected A29 或 A30 时自动带入 B13h。只用 RAM 实例无需声明物理介质。不得把旧拒绝记录复用为新支持证据。
+
+|介质|硬件设置与范围|当前证据|
+|---|---|---|
+|F407 SDIO、H743 SDMMC1|`init=1, read_blocks=1`，单线 SDHC/SDXC，授权单位为包含两端的 512 B LBA|主机模型与真实目标制品，待卡。读和写均 Experimental|
+|H743 QUADSPI|`init=1, nor_blocks=1`，W25Q64JV，授权单位为 4 KiB 扇区 0..2047|Protected 实板只读已测扇区 7。编程、擦除和在途撤销仍为 Experimental|
+|SPI1、I²C1/2|既有受权分步总线，按设备接入适配器|具体存储芯片协议、短路恢复或页保证必须按适配器复核|
+|FatFs、littlefs|所有者应用链接选定适配器与合法上游源，提供块接口|已有的主机和 Standard 记录只覆盖各自条件。Protected 原生卡文件系统尚未实物验证|
+
+在默认只读基础上，启用写入必须同时配置 `write_blocks=1`、一个可写客户或记录路由和独占的 `read + write` 范围。拒绝 DMA、越界、仅写、管理权限、直接 SD 命令和旧 QSPI 识别入口。SVC 155 的受限接口见 [ss_media.h](../sdk/c/include/ss_media.h)。开始、轮询和取消分别指定操作及地址，原因不明的重试不能当作新的开始。仅编程开始或读取轮询需要当前线程栈上的数据块。每个设备一次一个事务，SD 单次最多 8 个 FIFO 字，NOR 一次最多 32 字节。驱动在 2 秒等值的 OS tick 后尝试中止，客户可使用更短请求期限。中止失败、写使能后状态不明或卡编程状态不明时，内核把设备保持在 Isolated，常规授权和重启均不能解锁。此时 PIO 不持有用户内存，独立应用可以继续。本约定不适用于 DMA。
+
+### 真实介质示例
+
+只在已经明确分配了一个裸卡扇区和两个连续空 NOR 扇区时，用 `python scripts/dual_media.py TwinIO --card-sector <LBA> --first-nor-sector <扇区>` 生成 H743 双实例写入工程。工具不会连接探针。实际执行会改变介质。必须在接线、供电、空白区域、卡容量和 MPU 确认后才可试用，不能指向文件系统、分区表或未知扇区。示例不自动擦除。NOR 环绕或重启之前应停止写入、恢复有效位置并确认空间。原生服务支持 1..32 B 单块内请求，跨块请求必须由集成方拆分。先读入私有块，局部修改，编程后再核对整块。NOR 软件显式擦除才使用独立的 4 KiB 命令。对时间敏感的集成方须检查窗口边界下 FIFO 服务间隔与超时。配置验证不能证明物理卡的持续吞吐、断电持久性或重插身份一致性。
+
+驱动状态机按 [ST F4 卡接口](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal_sd.c)、[ST H7 卡接口](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_sd.c)、[RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [W25Q64JV Rev C](https://media.digikey.com/pdf/Data%20Sheets/Winbond%20PDFs/W25Q64JV_Rev_C.pdf) 核对。只复用了本仓库的驱动实现。证据入口为 [Alpha 台架记录](../tests/alpha/README.md)。

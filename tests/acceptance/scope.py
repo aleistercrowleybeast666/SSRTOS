@@ -62,7 +62,7 @@ RULES = {
         ("B13e", "独占内部比较器的停用、事件清理与应用重启，禁用中断和输出"),
         ("B13f", "同步 GPIO 写、停止时取消调度资格，换代不隐式改写锁存"),
         ("B13g", "独占 bxCAN 和 FDCAN 静默回环的停用、队列清理及换代"),
-        ("B13h", "SDIO、SDMMC1 与 QUADSPI 当前无 Protected 授权路径，启用时拒绝 SD 和 QSPI 后端"),
+        ("B13h", "Protected 原生 SDIO、SDMMC1 与 QUADSPI 的所有者、范围、分步 I/O、撤销、隔离及故障恢复（历史 P13 禁用策略见 STORAGE.md）"),
         ("E02", "未知外设、外部不可逆副作用、引脚电平、波形、模拟精度与板级安全状态")],
     "P14": [("E03", "第三方特权扩展及新增可信边界")],
     "P20": [("B20", "静态时钟限制与计数可表示性")],
@@ -107,7 +107,7 @@ NEW = {
 }
 # Stable cross-references, outside all engineering acceptance totals.
 EXTENSIONS = {"C02", "C04", "C07", "D04"}
-NA = {"A17", "A36", "A49", "B40", "B13h"}  # Known unsupported capabilities; never counted as successful.
+NA = {"A17", "A36", "A49", "B40"}  # Known unsupported capabilities; never counted as successful.
 FROZEN = ("core/", "kernel/", "comm/", "proof/", "arch/arm/entry.S", "arch/arm/entry_v6m.S",
           "arch/arm/mpu.rs", "arch/arm/frame.rs", "arch/arm/ipc.rs", "arch/arm/blocks.rs",
           "arch/arm/syscalls.S")
@@ -259,11 +259,12 @@ PERIPHERALS = {
     "A22c": "B12 B13b B21", "A23": "B13c",
     "A24": "B10 B11 B13a", "A25": "B13d B21", "A26": "B13e",
     "A27": "B13g", "A28": "B13c B13g",
+    "A29": "B13h B48 A53", "A30": "A29 B13h B48 A53", "B13h": "B48 A53",
     "A52": "A53 A54 B48", "A53": "B48", "A54": "B48", "B49": "A24 B10 B11 B13a",
 }
-# Direct HAL, board-specific Standard demos and Standard-only storage must
+# Direct HAL, board-specific Standard demos and the historical littlefs run must
 # never be presented as Protected features through an A-row selection.
-STANDARD_ONLY = {"A08", "A22a", "A22b", "A29", "A30", "A47", "A56", "A58", "C08", "C10", "C13"}
+STANDARD_ONLY = {"A08", "A22a", "A22b", "A47", "A56", "A58", "C08", "C10", "C13"}
 PROTECTED_ONLY = {"A52", "C01"}
 
 
@@ -322,7 +323,7 @@ def exercise(rows):
                 test = {**passed, key: [("sample", value)]}
                 decision = assess(mode, ["C12", "A24", "D12"], rows, test)
                 require(decision["result"] == value and decision["unresolved"] == [key], "lost " + key)
-    for mode, key in (("Protected", "A22b"), ("Protected", "B13h"), ("Standard", "B35"),
+    for mode, key in (("Protected", "A22b"), ("Standard", "B13h"), ("Standard", "B35"),
                       ("Standard", "C04"), ("Standard", "A52"), ("Protected", "A47"), ("Protected", "E05"), ("Standard", "A00")):
         try:
             assess(mode, [key], rows, passed)
@@ -335,7 +336,8 @@ def exercise(rows):
         require(assess(mode, [], rows, missing)["result"] == "PASS" and
                 assess(mode, [external], rows, missing)["unresolved"] == [external],
                 "external claim must be explicit " + external)
-    for feature, contract in (("A20", "B13f"), ("A26", "B13e"), ("A27", "B13g")):
+    for feature, contract in (("A20", "B13f"), ("A26", "B13e"), ("A27", "B13g"),
+                              ("A29", "B13h"), ("A30", "B13h")):
         for failure in ("UNKNOWN", "FAIL"):
             missing = {**passed, contract: [("controller", failure)]}
             require(assess("Protected", [feature], rows, missing)["result"] == failure and
@@ -391,6 +393,7 @@ def render(*, evaluated=None):
                   "片内接口按[外设功能和恢复契约](DEVICE_RECOVERY.md)验收。引脚电平、波形、模拟精度和外部负载安全归 E02。"
                   "A22c、A28、A30 仅用于额外声明实物通信或真实介质，不能用回环、寄存器模型或其他实例代替。"
                   "不声明这些链路时无需接设备。", "",
+                  "Protected 原生卡和 NOR 必须选择 B13h。A29/A30 会自动带入 B13h、B48、A53。历史禁用记录只适用于旧版本。参见 [存储边界](../STORAGE.md)。",
                   "A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后还须声明 B49，不能从共用驱动的 B11 直接推导。",
                   "", "- 公共参考功能 " + " ".join(sorted(COMMON)),
                   "- Protected 追加 " + " ".join(sorted(PROTECTION)),
