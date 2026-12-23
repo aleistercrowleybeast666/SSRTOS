@@ -962,3 +962,7 @@ C031、C071、G071 现在使用准确的 CMSIS 宏和 cm0plus 头文件。避免
 ### 阶段 8d · 按控制器和引脚生成 HAL/LL 标量总线适配
 
 SPI 标量兼容路径已去掉 SPI1 和 PA4 限制，支持每个控制器分别选 HAL、LL、同格式多片选和故障锁定。H743 保留 ES0392 保护间隔。HAL 的 I²C 扩至对应的映射实例，LL 增加 v2 轮询。C0 的受管 I²C 使用 HAL 宏，保留严格警告检查。tests/engineering/vendor-bus.json 记录七个 ARM 工程、21 个拒绝。vendor_bus_control.py 检查替身寄存器交互，F407 旧桥接、H743 SSStudio 选择与 380 项 Rust 测试通过。适用范围为 Standard 应用侧受信任代码。失败调查及边界见 docs/STM32_VENDOR.md。
+
+### 阶段 8e · 兼容 IP 的型号增量
+
+同一 F4 寄存器驱动可按具体型号追加控制器及 DMA 配置。F401V 开放 SPI4，F411 V/R/CU 开放 SPI4/5。112 个型号核对、174 行实例布线、1024 个信号、157 项 DMA 请求，380 项 Rust 测试通过。tests/engineering/spi-f4*.json 核对 CMSIS、Cube、IOC、生成代码、六个 ARM 工程和 24 次变异拒绝，其中三份为 Protected。F401 首次链接分区不足，保留说明及离线修正范围于 docs/PORTING.md。SSStudio --f411-spi 验证 SPI5 模拟创建与保存。真实外设未验证。

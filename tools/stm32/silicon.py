@@ -42,9 +42,11 @@ def load():
             item=models[name]={**base,**item,"instances":{**base["instances"],**item["instances"]}}
         require(IDENT.fullmatch(name) and item["startup"] == name, "bad platform key")
         used = set()
-        for key, (base, bus, bit, irq) in item["instances"].items():
+        overlay=item.get("extra",{})
+        require(not item["instances"].keys() & overlay.keys(),"overlapping instance extension")
+        for key, (base, bus, bit, irq) in {**item["instances"],**overlay}.items():
             require(IDENT.fullmatch(key) and 0x40000000 <= base < 0x60000000 and base % 4 == 0 and
-                    base not in used and bus in item["bus"] and 0 <= bit < 32 and 0 <= irq < item["vectors"],
+                    base not in used and bus in item["bus"] and 0 <= bit < 32 and 0 <= irq < (240 if key in overlay else item["vectors"]),
                     "bad or duplicate instance " + key)
             used.add(base)
             route(item, key)
@@ -58,7 +60,7 @@ def load():
 
 
 def route(model, key):
-    base, bus, bit, irq = model["instances"][key]
+    base, bus, bit, irq = (model["instances"] if key in model["instances"] else model["extra"])[key]
     enable, reset, domain = model["bus"][bus]
     rcc = model["bases"]["RCC"]
     group = GROUPS[re.sub(r"\d+$", "", key)]
@@ -228,7 +230,7 @@ def render(models):
         for key, base in sorted(model["bases"].items()):
             require(IDENT.fullmatch(key), "bad base identifier")
             lines.append(f"    pub const {key}: u32 = {base:#010x};")
-        for key in model["instances"]:
+        for key in [*model["instances"],*model.get("extra",{})]:
             r = route(model, key)
             ip = r["ip"].title().replace("_", "")
             lines.append(f'    pub const {key}: Instance = Instance {{ base: {r["base"]:#010x}, '

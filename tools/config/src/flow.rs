@@ -23,9 +23,11 @@ fn all_routes() -> &'static Map {
 /// Host inventory uses the allocator's exact (physical slot, selector) pairs.
 /// This is capability data, not a grant or a claim that a slot is free.
 pub fn catalog(driver: &str) -> BTreeMap<&'static str, Vec<(u8, u8)>> {
+    let base = crate::instances::base_driver(driver);
     all_routes()
-        .get(driver)
+        .get(base)
         .into_iter()
+        .chain(all_routes().get(driver).filter(|_| base!=driver))
         .flat_map(|m| m.keys())
         .map(|k| (k.as_str(), choices(driver, k)))
         .collect()
@@ -43,9 +45,11 @@ pub(crate) fn channel_count(driver:&str)->u8 {
     }
 }
 pub(crate) fn choices(driver: &str, request: &str) -> Vec<OptionPair> {
-    match all_routes().get(driver).and_then(|r| r.get(request)) {
+    let base = crate::instances::base_driver(driver);
+    let find = |key:&str| all_routes().get(key).and_then(|r|r.get(request));
+    match find(driver).or_else(||find(base)) {
         None => vec![],
-        Some(Entry::Mux(id)) => (1..=channel_count(driver)).map(|n| (n, *id)).collect(),
+        Some(Entry::Mux(id)) => (1..=channel_count(base)).map(|n| (n, *id)).collect(),
         Some(Entry::Fixed(spec)) => spec
             .split_whitespace()
             .map(|s| {
@@ -210,7 +214,8 @@ impl Project {
             return Ok(vec![]);
         }
         let hw = &self.hardware;
-        let driver = self.chip()?.driver;
+        let chip = self.chip()?;
+        let driver = chip.driver;
         let mut busy = 0u32;
         let mut flows = vec![];
         let mut plan = vec![];
@@ -294,7 +299,7 @@ impl Project {
                 } else {
                     format!("{}_{dir}", d.name)
                 };
-                let mut channels = choices(driver, &name);
+                let mut channels = choices(chip.clock_key(), &name);
                 channels.retain(|(slot, _)| pin == 0 || u32::from(*slot) == pin);
                 if channels.is_empty() {
                     return Err(issue(&format!("unsupported DMA route {name} slot {pin}")));

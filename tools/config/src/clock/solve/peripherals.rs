@@ -192,7 +192,7 @@ impl Request {
                 || shared.is_none()
                     && name != "RTC"
                     && !(c.driver == "f407" && matches!(name.as_str(), "SDIO" | "USB"))
-                    && crate::routing::instance(c.driver, name).is_none()
+                    && crate::routing::instance(c.clock_key(), name).is_none()
             {
                 return Err(issue(
                     "peripheral_hz",

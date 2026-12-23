@@ -17,6 +17,15 @@ PARTS = dict(c031="STM32C031C6T6", c071="STM32C071RBT6", g071="STM32G071RBT6", f
 # development board does not expose every controller. variants.py checks
 # each individual order code before filtering by its bonded GPIO masks.
 CATALOG_PARTS = {**PARTS,"g474":"STM32G474QET6"}
+# A profile may add a controller present on its silicon but absent from the
+# reference die. Never give the reference part a union of the variants' pads.
+RULES = tomllib.loads(checked_file(CONFIG.with_name("variants.toml")).decode("utf8"))
+OVERLAYS = {key:row for key,row in RULES.items() if "extra" in row}
+CATALOG_PARTS.update({key:row["catalog"] for key,row in OVERLAYS.items()})
+def adapter(key):
+    return OVERLAYS[key]["adapter"] if key in OVERLAYS else key
+
+
 SIGNALS = dict(lptim=[],dac=["OUT1","OUT2"],can=["TX","RX"],uart=["TX","RX"],spi=["NSS","SCK","MISO","MOSI"],i2c=["SCL","SDA"],timer=["CH1","CH2","CH3","CH4"])
 
 
@@ -30,8 +39,11 @@ def records(models, db):
     data = tomllib.loads(checked_file(CONFIG).decode("utf8"))
     for driver, devices in data.items():
         local = cube.details(db, CATALOG_PARTS[driver]) if db else None
+        source=models[adapter(driver)]
+        if driver in OVERLAYS:
+            require(set(devices)==set(OVERLAYS[driver]["extra"]),"overlay routing mismatch "+driver)
         for name, choices in devices.items():
-            require(name in models[driver]["instances"], "pad without instance " + name)
+            require(name in source["extra" if driver in OVERLAYS else "instances"], "pad without instance " + name)
             group = silicon.GROUPS[re.sub(r"\d+$","",name)]
             signals = SIGNALS[group] if group!="adc" else ["IN"+("P" if driver=="h743" else "")+str(n) for n in range(23 if driver in ("c031","c071") else 20)]
             pins = {}
@@ -68,8 +80,13 @@ def render(rows):
              "#[rustfmt::skip]","pub const ROUTES: &[(&str,&str,Instance,&[Pad])] = &["]
     for driver, name, pins in rows:
         items = ",".join(f'("{pad}","{sig}",{af})' for pad,(sig,af) in sorted(pins.items()))
-        lines.append(f'    ("{driver}","{name}",silicon::{driver}::{name},&[{items}]),')
-    lines+=["];",""]
+        lines.append(f'    ("{driver}","{name}",silicon::{adapter(driver)}::{name},&[{items}]),')
+    lines+=["];","", "pub fn base_driver(profile: &str) -> &str {", "    match profile {"]
+    for name,rule in OVERLAYS.items():
+        require(rule["clock"]==name and re.fullmatch("[a-z][0-9]{3}",name) and adapter(name) in PARTS,
+                "invalid variant adapter")
+        lines.append(f'        "{name}" => "{adapter(name)}",')
+    lines+=["        _ => profile,","    }","}",""]
     return "\n".join(lines).encode()
 
 

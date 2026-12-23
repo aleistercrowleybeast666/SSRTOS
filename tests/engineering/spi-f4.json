@@ -1,0 +1,209 @@
+{
+  "cli": "0da9fabda123824505aef8b1aea5acab794bc9377b211ef2818f070950c641ba",
+  "results": {
+    "F401VCT6_irq_c": {
+      "artifact": "PASS",
+      "binary": "12a7a97ac354562c73383878f0672cc0c710923cf1e5c5cb2fa75a826abc4e8e",
+      "device": "SPI4",
+      "dma_rx_tx": null,
+      "elf": "5db8fe3640eb6b9cba758f708feeee9bb40fc7c734a78c489147b57faaa472f4",
+      "flash": 15712,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.c": "b191098276ff4588a94e4ee2e8d029280af010167d2929720c96ec706277e05a",
+        "hardware.toml": "6d4663e8473be8f677ce42fd636a9b149aef1d27149a9f764e2f2b2ebc7226af",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "423310c4f9cecf05e5beca1e5ed86745b31ad29f457fa2b3a46dcc50db179f4b"
+      },
+      "mcu": "STM32F401VCT6",
+      "mode": "Standard",
+      "mutations_rejected": 4,
+      "negative": 2,
+      "offline_flash_kib": 128,
+      "pins": [
+        "PE4",
+        "PE2",
+        "PE5",
+        "PE6"
+      ],
+      "ram": 8776,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "F401VET6_dma_rs": {
+      "artifact": "PASS",
+      "binary": "79a760d52054dc08b5fe2c8422c539d544cc328d338bfbb15e277e09becbde0d",
+      "device": "SPI4",
+      "dma_rx_tx": [
+        9,
+        10
+      ],
+      "elf": "f25e536fa920471d17a655b12dee95d5f1b9769e34d1dfc1c129087ca3eca8c1",
+      "flash": 109878,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.rs": "8f7a3acc2a8832bc7e9a5903d593928d44c4c38f2c842c7eba5440b45c71e76b",
+        "hardware.toml": "917160c7e8a940c281739a817ec27b86b7c97b0b524d08e2befdc6d260d2727d",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "b3ad5c9919f39cd7f44c016eac625b996f673caf35f2f26d6b5ceb1e8ba7da20"
+      },
+      "mcu": "STM32F401VET6",
+      "mode": "Protected",
+      "mutations_rejected": 4,
+      "negative": 3,
+      "offline_flash_kib": 256,
+      "pins": [
+        "PE11",
+        "PE12",
+        "PE13",
+        "PE14"
+      ],
+      "ram": 50496,
+      "stale_rejected": false,
+      "theorem_count": 135
+    },
+    "F411CEU6_dma_c": {
+      "artifact": "PASS",
+      "binary": "4229d5321657e57caec4212094b02d872302d19f55c24eb4f0ca8d2982c66007",
+      "device": "SPI4",
+      "dma_rx_tx": [
+        13,
+        10
+      ],
+      "elf": "ea3cad66a2d0c4d33b4ad6b2908de72fae235a03dec1b35975b1c26daaa8b1d5",
+      "flash": 101518,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.c": "b191098276ff4588a94e4ee2e8d029280af010167d2929720c96ec706277e05a",
+        "hardware.toml": "8c6a08653c2dd9d50d8b37b427f892f7813b00a7631c825622befbee26d006e6",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "8050a683eca3e147f88c8988be655519ac3471e3a31122d59930f9d9ee60730a"
+      },
+      "mcu": "STM32F411CEU6",
+      "mode": "Protected",
+      "mutations_rejected": 4,
+      "negative": 2,
+      "offline_flash_kib": 256,
+      "pins": [
+        "PB12",
+        "PB13",
+        "PA11",
+        "PA1"
+      ],
+      "ram": 50496,
+      "stale_rejected": false,
+      "theorem_count": 135
+    },
+    "F411RET6_irq_rs": {
+      "artifact": "PASS",
+      "binary": "808133a7f1866b5502f695b215250cd66cbd7789acec5c9c33458c899d36e77c",
+      "device": "SPI5",
+      "dma_rx_tx": null,
+      "elf": "dea9640be5d15bfab4838ef0f36eb0bfdb86fd93c24300df5691d16a03ac6c2a",
+      "flash": 99374,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.rs": "8f7a3acc2a8832bc7e9a5903d593928d44c4c38f2c842c7eba5440b45c71e76b",
+        "hardware.toml": "29ce991f003369608374b671cba2da60f0fdd0cc601549747001077b481a18d0",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "424db0bde577e188622669cc0ada0b3b9150237b090207804929a50eea3d4bbd"
+      },
+      "mcu": "STM32F411RET6",
+      "mode": "Protected",
+      "mutations_rejected": 4,
+      "negative": 2,
+      "offline_flash_kib": 128,
+      "pins": [
+        "PB1",
+        "PB0",
+        "PA12",
+        "PA10"
+      ],
+      "ram": 50336,
+      "stale_rejected": false,
+      "theorem_count": 134
+    },
+    "F411VCT6_step_rs": {
+      "artifact": "PASS",
+      "binary": "f17092168f9e8db09c869f3be75a96f65e69d6e47b2953202a645d487938973b",
+      "device": "SPI5",
+      "dma_rx_tx": null,
+      "elf": "4a14e24b774ce3a283abd96be4b2e4eb8219bef1142b83c37b50c561b96fab2f",
+      "flash": 14212,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.rs": "8f7a3acc2a8832bc7e9a5903d593928d44c4c38f2c842c7eba5440b45c71e76b",
+        "hardware.toml": "2b738c6cd2b678f40ff6709172e20e45761f202a9622555b8ed30b100f259772",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "8fc0b53a9d8cdafb70febdd95cbe4ee77750b9e75e70a04e1836a3b858472df9"
+      },
+      "mcu": "STM32F411VCT6",
+      "mode": "Standard",
+      "mutations_rejected": 4,
+      "negative": 1,
+      "offline_flash_kib": 128,
+      "pins": [
+        "PB1",
+        "PB0",
+        "PA12",
+        "PB8"
+      ],
+      "ram": 8776,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "F411VET6_dma_c": {
+      "artifact": "PASS",
+      "binary": "85f1152865e7f6f0c7fbd8b6faace5051c25febefe5b2f508a2a9a7ded08768b",
+      "device": "SPI5",
+      "dma_rx_tx": [
+        14,
+        15
+      ],
+      "elf": "d6fff26b420f2a6591dbcf30733df33b91c56162dbdbd72529cc572ba380b924",
+      "flash": 18260,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.c": "34c933d83966412897a1cc4d38f3f93a39c259050e7988414978b1faba2ed8c8",
+        "hardware.toml": "887d757b333e4411fca9990582725b2ab3271b4b0b244fabea5299139debed2a",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "4f032be36f666150f9d12779da02a016ff62919360438ef489e00387bc8209f2"
+      },
+      "mcu": "STM32F411VET6",
+      "mode": "Standard",
+      "mutations_rejected": 4,
+      "negative": 1,
+      "offline_flash_kib": 128,
+      "pins": [
+        "PE4",
+        "PE2",
+        "PE5",
+        "PE6"
+      ],
+      "ram": 8940,
+      "stale_rejected": false,
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "dc714d169e299805b5597e9de057af9b8aaf0ff57f182b0750aa1412fb02ef39"
+}

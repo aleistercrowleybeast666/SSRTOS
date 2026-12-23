@@ -487,10 +487,10 @@ impl Project {
                     return Err(issue("dedicated TX DMA bench mapping cannot be combined with a routed serial format"));
                 }
                 let mut selected = if crate::routing::spi(&d.name) {
-                    selects=d.select_plans(&self.hardware,&pins,chip.driver,hz,rates.cpu_hz).map_err(issue)?;
+                    selects=d.select_plans(&self.hardware,&pins,chip.clock_key(),hz,rates.cpu_hz).map_err(issue)?;
                     selects.remove(0)
                 } else {
-                    crate::routing::Route::resolve(d, chip.driver, hz, rates.cpu_hz, &pins).map_err(issue)?
+                    crate::routing::Route::resolve(d, chip.clock_key(), hz, rates.cpu_hz, &pins).map_err(issue)?
                 };
                 if crate::lptim::instance(&d.name) {
                     if !k.enforce_permissions || k.tick_hz==0 {

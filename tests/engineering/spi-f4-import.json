@@ -1,0 +1,92 @@
+{
+  "bad_channel": "rejected",
+  "device": {
+    "dma": null,
+    "irq": null,
+    "name": "SPI5",
+    "pins": [
+      "PA10",
+      "PA12",
+      "PB0",
+      "PB1"
+    ],
+    "settings": {
+      "data_bits": 8,
+      "dma_rx": 1,
+      "dma_rx_slot": 14,
+      "dma_tx": 1,
+      "dma_tx_slot": 15,
+      "half_duplex": 0,
+      "hw_cs": 1,
+      "init": 1
+    }
+  },
+  "hardware": "UNKNOWN",
+  "protected_guarantee": "UNKNOWN",
+  "scope": "local input comparison, ARM Rust libraries and C headers only",
+  "source_ioc": "199b39b6fca84779a0f8ba5e8200b42435560398661c0a76e7beb90fa8298b67",
+  "variants": {
+    "STM32F401VCT6": {
+      "checked": {
+        "SPI4": {
+          "base": 1073820672,
+          "bit": 13,
+          "clock": 1,
+          "enable": 1073887300,
+          "ip": "spi1",
+          "irq": 84,
+          "reset": 1073887268,
+          "reset_bit": 13,
+          "reset_shared": false
+        }
+      },
+      "generated": "40b05d50ed965455e3bc5362b10fa6c021f03f1dcec06672b85a4267e5ae92fe",
+      "header": "b41d58be94b9024051334a3d37dcc0442f465bc018268bb12869beb1aeeadafc"
+    },
+    "STM32F401VET6": {
+      "checked": {
+        "SPI4": {
+          "base": 1073820672,
+          "bit": 13,
+          "clock": 1,
+          "enable": 1073887300,
+          "ip": "spi1",
+          "irq": 84,
+          "reset": 1073887268,
+          "reset_bit": 13,
+          "reset_shared": false
+        }
+      },
+      "generated": "4b249b25a4d0501281a06dbd83b7169018f16c5a31872f09748e29da3da9d448",
+      "header": "5fd32e9167f39094c12f93b2db5d0bb2bad9795665677a1ffacbcf93cf4e65cb"
+    },
+    "STM32F411CEU6": {
+      "checked": {
+        "SPI4": {
+          "base": 1073820672,
+          "bit": 13,
+          "clock": 1,
+          "enable": 1073887300,
+          "ip": "spi1",
+          "irq": 84,
+          "reset": 1073887268,
+          "reset_bit": 13,
+          "reset_shared": false
+        },
+        "SPI5": {
+          "base": 1073827840,
+          "bit": 20,
+          "clock": 1,
+          "enable": 1073887300,
+          "ip": "spi1",
+          "irq": 85,
+          "reset": 1073887268,
+          "reset_bit": 20,
+          "reset_shared": false
+        }
+      },
+      "generated": "c3ccae417cca69198ffd07600b6be7a6460ad8ce8747280e71ef79a661303aaf",
+      "header": "8742a310238634352c629e922719618e4986472a5bd272ca5fe37744901d7c92"
+    }
+  }
+}

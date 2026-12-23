@@ -327,6 +327,12 @@ ss flash lab --adapter cmsis-dap
 
 F401/411 开放 ADC1、SPI1 至 3、I²C1 至 3、USART1/2/6、TIM1 至 5 和 TIM9 至 11 的已有子集，实际以引脚、实例和所选工作模式为准。无 PB11、CAN、DAC、USART3 或高级定时器 TIM8。48 脚 UFQFPN 不提供此处的 SDIO 接线。主机检查覆盖[资料核对](../tests/engineering/variant-compact-sources.json)、[时钟及上限](../tests/engineering/compact-clocks.json)、[编译与制品](../tests/engineering/variant-compact.json)、[下载脚本模型](../tests/engineering/probe-models.json)。新型号未上板。原 F407 的外设和耗时记录不转移。
 
+另外，F401V 的 SPI4 经 PE 组引出。F411 的 V、R、CU 封装可使用 SPI4 和 SPI5。参见 [F401xD/E 数据手册](https://www.st.com/resource/en/datasheet/stm32f401re.pdf) 和 [F411xC/E 数据手册](https://www.st.com/resource/en/datasheet/stm32f411re.pdf)。工具在 `silicon.toml` 的共享寄存器布局上增加型号专用实例，在 `variants.toml` 指定适用范围，单独核对 `pads.toml`、`streams.toml`。例如 F411 可给 SPI4_RX 选 DMA2 Stream 4 通道 4，F401 没有这个组合。F407 继续只提供 SPI1 至 3。
+
+可使用 [F411 示例 IOC](../tests/host/fixtures/f411-spi.ioc) 测试 `ss assess board.ioc --enable SPI5 --json`。其中的硬件 NSS 绑定 PB1。SSStudio 另测了同一脚的软件 CS 选择。时钟、引脚和配置可行时，仍须检查实际链接布局。初次 F401VET6 的 Rust Protected DMA 工程从 128 KiB 起步，32 KiB 应用分区使系统可用空间只剩 96 KiB，链接报告 kernel flash overlaps application。两份 Protected DMA 样本仅在离线编译中明确分配 256 KiB 后通过，未放宽 MPU 对齐、O0、禁 LTO 或最终制品检查。部署前按实际器件和其他保留区域确定可用范围。
+
+[全型号核对](../tests/engineering/spi-f4-sources.json)、[独立代码生成及 IOC](../tests/engineering/spi-f4-import.json) 和 [六份 ARM 产物复核](../tests/engineering/spi-f4.json) 不包含物理传输测量。
+
 ## STM32C031、C071、G071
 
 这三组采用 Armv6-M 的 Standard 入口。型号选项来自[封装表](../platform/stm32/variants.toml)。最小工程保留复位时钟。可按下列方式创建和试算。

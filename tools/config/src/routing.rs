@@ -23,9 +23,10 @@ pub struct Route {
 }
 
 pub fn instance(driver: &str, name: &str) -> Option<Instance> {
+    let base = crate::instances::base_driver(driver);
     ROUTES
         .iter()
-        .find(|(f, n, ..)| *f == driver && *n == name)
+        .find(|(f, n, ..)| (*f == driver || *f == base) && *n == name)
         .map(|r| r.2)
 }
 
@@ -49,7 +50,7 @@ pub fn uart_setting(k: &str) -> bool {
 }
 pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
     for &(family, name, hw, pads) in ROUTES {
-        if chip.driver != family
+        if (chip.driver != family && chip.clock_key() != family)
             || !(uart(name)
                 || bus(name)
                 || timer(name)
@@ -236,6 +237,7 @@ impl Route {
     ) -> Result<Self, &'static str> {
         let hw = instance(driver, &d.name)
             .ok_or("selected controller has no reviewed address and clock mapping")?;
+        let driver = crate::instances::base_driver(driver);
         let mut words = match hw.ip {
             Ip::Uart1 | Ip::Uart2 => uart_words(d, driver, hz)?,
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 => bus::spi_words(d, driver, hw.ip, pins, hz, core)?,

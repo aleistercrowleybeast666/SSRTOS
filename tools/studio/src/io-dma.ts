@@ -44,7 +44,7 @@ function slot(d: Device, dir: string, candidates: number[][], driver: string) {
 // change application rights, pins or UART direction in response to a click.
 export function dmaControls(d: Device, special: Set<string>) {
   const driver = profile().driver,
-    pins = s.catalog.adapters[driver]?.dma
+    pins = s.catalog.adapters[profile().clock_key ?? driver]?.dma
   if (!pins) return ''
   const adc = d.name.startsWith('ADC'),
     spi = d.name.startsWith('SPI'),

@@ -6,13 +6,14 @@ import re
 import tomllib
 import cube
 from inventory import checked_file, require
-from pads import CATALOG_PARTS
+from pads import CATALOG_PARTS, adapter
 from silicon import ROOT, load
 
 COMPACT = {k:v["dma_channels"] for k,v in load().items() if "dma_channels" in v}
 
 
 def choices(family,spec):
+    family=adapter(family)
     if family in COMPACT:
         require(type(spec) is int and 1<=spec<=63,"invalid compact DMA request")
         return [(i,spec) for i in range(1,COMPACT[family]+1)]
@@ -30,6 +31,7 @@ def choices(family,spec):
 
 
 def verify(family,db,signal,routes):
+    family=adapter(family)
     name=signal.partition("_")[0]
     entries=db["ip"][name]["dma"]
     direction="DMA_MEMORY_TO_PERIPH" if signal.endswith("_TX") else "DMA_PERIPH_TO_MEMORY"
@@ -53,7 +55,7 @@ def check(config,lab):
     count=0
     for family,rows in config.items():
         if lab:
-            hal=Path(lab["parts"][family.upper()]["hal"])
+            hal=Path(lab["parts"][adapter(family).upper()]["hal"])
             db=cube.details(Path(lab["mx"]),CATALOG_PARTS[family],hal)
         for signal,spec in rows.items():
             require(re.fullmatch(r"(?:SPI\d|I2C\d|US?ART\d|LPUART\d)_(?:RX|TX)|ADC\d",signal),"invalid signal")

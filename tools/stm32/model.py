@@ -28,7 +28,9 @@ def match_profile(part, package):
         return None
     require(v["package"] == package.get("package") and
             v["flash_bytes"] == int(package["Flash"]) * 1024, "order code / CubeMX layout conflict")
-    policy = dict(policy, instances={n:instance for n,instance in policy["instances"].items() if n not in v["omit"]})
+    selected={**policy["instances"], **{n:policy["extra"][n]for n in v["extra"]}}
+    policy = dict(policy, instances={n:instance for n,instance in selected.items() if n not in v["omit"]})
+    policy.pop("extra",None)
     if v.get("ram"):
         require(v["clock"] in ("f401","f411"), "memory override needs a reviewed layout")
         policy["domains"]=[dict(policy["domains"][0],size=v["ram"] * 1024)]

@@ -179,7 +179,7 @@ pub(super) fn apply(
         };
         let active = d.settings.get("init") == Some(&1);
         let pin = slot(driver, name);
-        let Some((index, selector)) = choices(driver, req)
+        let Some((index, selector)) = choices(part.clock_key(), req)
             .into_iter()
             .find(|(s, _)| Some(*s) == pin)
         else {
@@ -356,16 +356,17 @@ mod tests {
         let mut count = 0;
         for (family, names) in rows {
             for name in names.as_table().unwrap().keys() {
+                let adapter = crate::instances::base_driver(&family);
                 let options = choices(&family, name);
                 assert!(!options.is_empty());
                 for (n, _id) in options {
-                    let suffix = if matches!(family.as_str(), "f407" | "h743") {
+                    let suffix = if matches!(adapter, "f407" | "h743") {
                         format!("Stream{}", (n - 1) % 8)
                     } else {
                         format!("Channel{}", 1 + (n - 1) % 8)
                     };
                     let instance = format!("DMA{}_{}", 1 + (n - 1) / 8, suffix);
-                    assert_eq!(slot(&family, &instance), Some(n));
+                    assert_eq!(slot(adapter, &instance), Some(n));
                 }
                 count += 1;
             }

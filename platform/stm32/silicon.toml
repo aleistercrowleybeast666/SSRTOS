@@ -53,6 +53,11 @@ domains = [
 bases = { RCC=0x40023800, GPIOA=0x40020000, SYSCFG=0x40013800, EXTI=0x40013c00, SDIO=0x40012c00, DMA1=0x40026000, DMA2=0x40026400 }
 bus = { p1=[0x40,0x20,0], p2=[0x44,0x24,1] }
 ip = { adc="adc_f4", dac="dac_f4", uart="uart1", spi="spi1", i2c="i2c1", gpio="gpio2", timer="tim", can="bxcan" }
+# Additional compatible IP, only advertised by a checked variant record.
+[f407.extra]
+SPI4=[0x40013400,"p2",13,84]
+SPI5=[0x40015000,"p2",20,85]
+
 [f407.instances]
 TIM5=[0x40000c00,"p1",3,50]
 TIM6=[0x40001000,"p1",4,54]

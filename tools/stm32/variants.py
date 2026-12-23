@@ -50,7 +50,7 @@ def entries():
                 yield dict(mcu=part,reference=spec["reference"],family=family,driver=spec["adapter"],
                            fixed=code+density in spec.get("fixed",[]),tied=tied,package=package,
                            flash_bytes=sizes[density]*1024,gpio=mask,omit=omit,
-                           clock=spec.get("clock"),ram=ram,irq_count=spec.get("irq_count"),
+                           extra=spec.get("extra",[]),clock=spec.get("clock"),ram=ram,irq_count=spec.get("irq_count"),
                            frequency=spec.get("frequency"),ip=spec.get("ip",{}),
                            header=spec.get("headers",{}).get(density,spec.get("header")))
 
@@ -82,12 +82,24 @@ def check_local(rows,lab):
         item,info=load(name)
         ref,_=load(row["reference"])
         _,model=load(pads.CATALOG_PARTS[driver])
+        overlay=row["family"] if row["extra"] else driver
+        extended={key:models[driver]["extra"][key]for key in row["extra"]}
+        if extended:
+            _,extra_ref=load(pads.CATALOG_PARTS[overlay])
+            for key,route in extended.items():
+                require(route[3]<row["irq_count"],name+" extra IRQ outside vector table")
+                require(key in extra_ref["ip"] and extra_ref["ip"][key]["version"]==
+                        model["ip"][re.sub(r"\d+$","1",key)]["version"],name+" extra IP version mismatch")
+                if key not in row["omit"]:
+                    require(key in info["ip"] and info["ip"][key]["version"]==extra_ref["ip"][key]["version"],
+                            name+" missing or incompatible extra IP "+key)
         header=Path(source["parts"][driver.upper()]["header"])
         if row["header"]:
             header=header.with_name(row["header"])
         if header.name not in headers:
             desc=models[driver]
             selection={**desc, "instances": {k:v for k,v in desc["instances"].items() if k not in row["omit"]}}
+            selection["instances"].update(extended)
             hd=silicon.Header(header)
             checks=silicon.compare(driver,selection,hd)
             if row["irq_count"]:
@@ -118,7 +130,7 @@ def check_local(rows,lab):
         types=set(models[driver]["instances"])|{"GPIO","RCC","DMA","RTC","IWDG","WWDG","SDIO","SDMMC1","QUADSPI"}
         if driver=="f407":
             types.add("USB_OTG_FS")
-            for signal,spec in dma[driver].items():
+            for signal,spec in {**dma[driver],**dma.get(overlay,{})}.items():
                 instance=signal.split("_")[0]
                 if instance in row["omit"]:
                     continue
@@ -138,7 +150,7 @@ def check_local(rows,lab):
                     name+" incompatible or absent IP "+dev)
         checked=0
         for group,device,options in signals:
-            if driver!=group or device in row["omit"]:
+            if group not in (driver,overlay) or device in row["omit"]:
                 continue
             for pad,(sig,af) in options.items():
                 if not admitted(row["gpio"],pad):
