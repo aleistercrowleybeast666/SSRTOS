@@ -80,51 +80,6 @@ pub(super) fn resolve<'a>(
         )),
     }
 }
-fn codes(driver: &str) -> [&'static str; 8] {
-    match driver {
-        "f103" => [
-            "1CYCLE_5",
-            "7CYCLES_5",
-            "13CYCLES_5",
-            "28CYCLES_5",
-            "41CYCLES_5",
-            "55CYCLES_5",
-            "71CYCLES_5",
-            "239CYCLES_5",
-        ],
-        "f407" => [
-            "3CYCLES",
-            "15CYCLES",
-            "28CYCLES",
-            "56CYCLES",
-            "84CYCLES",
-            "112CYCLES",
-            "144CYCLES",
-            "480CYCLES",
-        ],
-        "g474" => [
-            "2CYCLES_5",
-            "6CYCLES_5",
-            "12CYCLES_5",
-            "24CYCLES_5",
-            "47CYCLES_5",
-            "92CYCLES_5",
-            "247CYCLES_5",
-            "640CYCLES_5",
-        ],
-        "h743" => [
-            "1CYCLE_5",
-            "2CYCLES_5",
-            "8CYCLES_5",
-            "16CYCLES_5",
-            "32CYCLES_5",
-            "64CYCLES_5",
-            "387CYCLES_5",
-            "810CYCLES_5",
-        ],
-        _ => [""; 8],
-    }
-}
 fn suffix<'a>(s: &'a str, key: &str) -> Option<&'a str> {
     let tail = s.strip_prefix(key)?;
     if tail.is_empty() {
@@ -145,6 +100,7 @@ pub(super) fn known(k: &str) -> bool {
         || matches!(
             n,
             "Resolution"
+                | "SelectedChannel"
                 | "SamplingTimeCommon1"
                 | "SamplingTimeCommon2"
                 | "NbrOfConversionFlag"
@@ -249,46 +205,93 @@ fn sequence(
         }
     }
     let mut ranks = BTreeMap::new();
-    if entries.is_empty() {
-        match by_ch.len() {
-            0 => return Ok(None),
-            1 => {
-                ranks.insert(1, (*by_ch.keys().next().unwrap(), false, ""));
+    let compact = chip.compact_stm32();
+    let fixed = compact
+        && matches!(
+            value("ScanConvMode"),
+            Some("ADC_SCAN_SEQ_FIXED" | "ADC_SCAN_SEQ_FIXED_BACKWARD")
+        );
+    let mut selected = BTreeMap::new();
+    let channel = |s: &str| -> Result<(u8, bool), String> {
+        if s == "ADC_CHANNEL_VREFINT" {
+            return Ok((
+                crate::scan::vref(chip.driver, &d.name).ok_or("unsupported VREFINT source")? as u8,
+                true,
+            ));
+        }
+        let n = s
+            .strip_prefix("ADC_CHANNEL_")
+            .and_then(|n| n.parse::<u8>().ok())
+            .filter(|n| *n < if compact { 23 } else { 20 })
+            .ok_or("unsupported ADC channel")?;
+        Ok((n, false))
+    };
+    if let Some(list) = value("SelectedChannel") {
+        if !compact {
+            return Err("SelectedChannel needs a reviewed sequencer".into());
+        }
+        for token in list.split('|') {
+            let (ch, internal) = channel(token.trim())?;
+            if selected.insert(ch, internal).is_some() {
+                return Err("duplicate ADC channel selection".into());
             }
-            _ => return Err("multiple ADC pins require explicit regular ranks".into()),
         }
     }
-    for (t, s) in &entries {
-        let (ch, internal) = if *s == "ADC_CHANNEL_VREFINT" {
-            (
-                match (chip.driver, d.name.as_str()) {
-                    ("f103" | "f407", "ADC1") => 17,
-                    ("g474", "ADC1") => 18,
-                    ("h743", "ADC3") => 19,
-                    _ => return Err("unsupported VREFINT source".into()),
-                },
-                true,
-            )
-        } else {
-            (
-                s.strip_prefix("ADC_CHANNEL_")
-                    .and_then(|n| n.parse::<u8>().ok())
-                    .filter(|n| *n < 20)
-                    .ok_or("unsupported ADC channel")?,
-                false,
-            )
-        };
-        let rank = match value(&format!("Rank{t}")) {
-            Some(v) => v
-                .strip_prefix("ADC_REGULAR_RANK_")
-                .unwrap_or(v)
-                .parse::<usize>()
-                .map_err(|_| "invalid ADC rank")?,
-            None if entries.len() == 1 => 1,
-            None => return Err("missing ADC rank".into()),
-        };
-        if !(1..=16).contains(&rank) || ranks.insert(rank, (ch, internal, *t)).is_some() {
-            return Err("duplicate or out-of-range ADC rank".into());
+    if fixed {
+        let mut times = BTreeMap::new();
+        let explicit = !selected.is_empty();
+        for (t, s) in &entries {
+            let (ch, internal) = channel(s)?;
+            if !matches!(
+                value(&format!("Rank{t}")),
+                None | Some("ADC_RANK_CHANNEL_NUMBER")
+            ) || times.insert(ch, *t).is_some()
+                || explicit && selected.get(&ch) != Some(&internal)
+            {
+                return Err("ADC fixed sequence conflicts with channel records".into());
+            }
+            selected.insert(ch, internal);
+        }
+        if selected.is_empty() || selected.len() > 16 {
+            return Err("fixed ADC scan requires 1..16 selected channels".into());
+        }
+        let reverse = value("ScanConvMode") == Some("ADC_SCAN_SEQ_FIXED_BACKWARD");
+        for (i, (&ch, &internal)) in selected.iter().enumerate() {
+            let rank = if reverse { selected.len() - i } else { i + 1 };
+            ranks.insert(rank, (ch, internal, times.get(&ch).copied().unwrap_or("")));
+        }
+    } else {
+        if entries.is_empty() {
+            match by_ch.len() {
+                0 => return Ok(None),
+                1 => {
+                    ranks.insert(1, (*by_ch.keys().next().unwrap(), false, ""));
+                }
+                _ => return Err("multiple ADC pins require explicit regular ranks".into()),
+            }
+        }
+        for (t, s) in &entries {
+            let (ch, internal) = channel(s)?;
+            let rank = match value(&format!("Rank{t}")) {
+                Some(v) => v
+                    .strip_prefix("ADC_REGULAR_RANK_")
+                    .unwrap_or(v)
+                    .parse::<usize>()
+                    .map_err(|_| "invalid ADC rank")?,
+                None if entries.len() == 1 => 1,
+                None => return Err("missing ADC rank".into()),
+            };
+            if !(1..=16).contains(&rank) || ranks.insert(rank, (ch, internal, *t)).is_some() {
+                return Err("duplicate or out-of-range ADC rank".into());
+            }
+        }
+        if !selected.is_empty()
+            && (selected.len() != ranks.len()
+                || ranks
+                    .values()
+                    .any(|(ch, internal, _)| selected.get(ch) != Some(internal)))
+        {
+            return Err("SelectedChannel and regular ranks differ. Confirm the active conversion list before enabling ADC".into());
         }
     }
     let count = ranks.len();
@@ -313,7 +316,9 @@ fn sequence(
     };
     for idx in 1..=count {
         let &(ch, internal, t) = ranks.get(&idx).ok_or("non-contiguous ADC ranks")?;
-        let raw = value(&format!("SamplingTime{t}")).or_else(|| value("SamplingTime"));
+        let raw = value(&format!("SamplingTime{t}"))
+            .or_else(|| value("SamplingTime"))
+            .or_else(|| compact.then(|| value("SamplingTimeCommon1")).flatten());
         let code = if let Some(raw) = raw {
             let v = match raw.strip_prefix("ADC_SAMPLINGTIME_COMMON_") {
                 Some(n @ ("1" | "2")) => value(&format!("SamplingTimeCommon{n}"))
@@ -323,7 +328,7 @@ fn sequence(
             let s = v
                 .strip_prefix("ADC_SAMPLETIME_")
                 .ok_or("invalid ADC sample time")?;
-            codes(chip.driver)
+            crate::scan::codes(chip.driver)
                 .iter()
                 .position(|c| *c == s)
                 .ok_or("ADC sample time unavailable on this IP")? as u8
@@ -431,7 +436,7 @@ pub(super) fn crosscheck(data: &Fields, p: &mut Import, chip: &Chip) {
             .as_ref()
             .and_then(|r| r.adc.get(&seq.device))
             .is_some_and(|a| {
-                let kind = if matches!(a.source.as_str(), "PCLK2" | "HCLK") {
+                let kind = if matches!(a.source.as_str(), "PCLK1" | "PCLK2" | "HCLK") {
                     "SYNC_PCLK"
                 } else {
                     "ASYNC"
@@ -483,6 +488,44 @@ mod tests {
             let p = parse(&raw, None, &["ADC1"]).unwrap();
             assert!(!p.conflicts.is_empty(), "{raw}");
         }
+    }
+    #[test]
+    fn compact_fixed_bitmap_and_ambiguous_cube_selection() {
+        let raw="Mcu.CPN=STM32G071KBT6\nMcu.IP0=ADC1\nPA3.Signal=ADC1_IN3\nADC1.ScanConvMode=ADC_SCAN_SEQ_FIXED\nADC1.SelectedChannel=ADC_CHANNEL_VREFINT|ADC_CHANNEL_3\nADC1.SamplingTimeCommon1=ADC_SAMPLETIME_160CYCLES_5\nRCC.SYSCLKSource=HSI\nADC1.ClockPrescaler=ADC_CLOCK_SYNC_PCLK_DIV2";
+        let p = parse(raw, None, &["ADC1"]).unwrap();
+        assert!(p.conflicts.is_empty(), "{:?}", p.conflicts);
+        let seq = &p.adc_sequences[0];
+        assert_eq!(seq.channels, [3, 13]);
+        assert_eq!(seq.sampling_codes, [7, 7]);
+        assert!(seq.vrefint);
+        let inconsistent=raw.replace("ADC1.ScanConvMode=ADC_SCAN_SEQ_FIXED","ADC1.Channel-0#ChannelRegularConversion=ADC_CHANNEL_VREFINT\nADC1.Rank-0#ChannelRegularConversion=1");
+        let p = parse(&inconsistent, None, &["ADC1"]).unwrap();
+        assert!(p.conflicts.iter().any(|m| m.contains("SelectedChannel")));
+        assert!(p.adc_sequences.is_empty());
+        let p = parse(
+            &raw.replace("ADC_SCAN_SEQ_FIXED", "ADC_SCAN_SEQ_FIXED_BACKWARD"),
+            None,
+            &["ADC1"],
+        )
+        .unwrap();
+        assert!(p
+            .conflicts
+            .iter()
+            .any(|m| m.contains("VREFINT must be last")));
+    }
+    #[test]
+    fn compact_fixed_backward_high_analog_and_async_prescaler() {
+        let raw="Mcu.CPN=STM32C031C6T6\nMcu.IP0=ADC1\nPB12.Signal=ADC1_IN22\nPA2.Signal=ADC1_IN2\nADC1.ScanConvMode=ADC_SCAN_SEQ_FIXED_BACKWARD\nADC1.SelectedChannel=ADC_CHANNEL_2|ADC_CHANNEL_22\nADC1.SamplingTimeCommon1=ADC_SAMPLETIME_19CYCLES_5\nADC1.ClockPrescaler=ADC_CLOCK_ASYNC_DIV2\nRCC.SYSCLKSource=HSI";
+        let p = parse(raw, None, &["ADC1"]).unwrap();
+        assert!(p.conflicts.is_empty(), "{:?}", p.conflicts);
+        assert_eq!(p.adc_sequences[0].channels, [22, 2]);
+        assert_eq!(p.adc_sequences[0].sampling_codes, [4, 4]);
+        let c = crate::chip::profile("STM32C031C6T6").unwrap();
+        let a = &p.hardware.clock_rates(c).unwrap().adc["ADC1"];
+        assert_eq!(
+            (a.source.as_str(), a.hz, a.control),
+            ("SYSCLK", 6_000_000, 4)
+        );
     }
     #[test]
     fn family_sampling_and_shared_pad() {

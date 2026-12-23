@@ -1,12 +1,12 @@
 import type { Device, Json } from './api'
 import { tr } from './locale'
-import { model, profile } from './state'
+import { model, profile, state } from './state'
 import { esc, field, grid, note, stack } from './widgets'
 
 type Options = number[] | Record<number, string>
 
 export function reference(name: string) {
-  return name === (profile().driver === 'h743' ? 'ADC3' : 'ADC1')
+  return state.catalog.devices[model().hardware.mcu]?.[name]?.adc?.vref != null
 }
 
 function spiSelects(
@@ -203,22 +203,19 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
       ),
     )
   } else if (name.startsWith('ADC') && o.scan === 1) {
+    const times: Options = Object.fromEntries(
+      (route.adc?.sample_cycles ?? []).map((t: string, i: number) => [i, i + ' · ' + t + ' ' + tr('周期数')]),
+    )
     const channels = d.pins.map((p) => route.pins[p]?.match(/_INP?(\d+)$/)?.[1]).filter(Boolean)
     const ranks = d.pins.map((p, i) => i + 1 + ' · ' + p + ' ' + (route.pins[p] ?? ''))
     if (o.vrefint === 1) ranks.push(ranks.length + 1 + ' · VREFINT')
     content.push(
       note(tr('采样顺序按引脚添加顺序，内部参考排在最后。') + ' ' + ranks.join(' → ')),
       grid(
-        f(
-          'resolution',
-          tr('分辨率'),
-          driver === 'f103' ? [12] : driver === 'h743' ? [10, 12, 14, 16] : [6, 8, 10, 12],
-        ),
+        f('resolution', tr('分辨率'), route.adc?.resolutions),
         f('trigger_tim', tr('触发源'), { 0: tr('软件'), 3: 'TIM3 TRGO + DMA' }),
-        f('sample_code', tr('采样时间编码'), [0, 1, 2, 3, 4, 5, 6, 7]),
-        ...Array.from(new Set<string>(channels)).map((ch) =>
-          f('sample_ch' + ch, 'CH' + ch, [0, 1, 2, 3, 4, 5, 6, 7]),
-        ),
+        f('sample_code', tr('采样时间编码'), times),
+        ...Array.from(new Set<string>(channels)).map((ch) => f('sample_ch' + ch, 'CH' + ch, times)),
       ),
     )
   } else if (/^LPTIM[1-5]$/.test(name)) {

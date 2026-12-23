@@ -58,7 +58,7 @@ impl Transfer {
         if self.bus == Bus::Adc {
             let mask = channels.ok_or(SsResult::Invalid)?;
             if mask == 0
-                || mask >= 1 << 20
+                || mask >= 1 << 23
                 || mask.count_ones() > 16
                 || self.endpoint != 0
                 || tx != 0
@@ -67,7 +67,7 @@ impl Transfer {
                 return Err(SsResult::Invalid);
             }
             let rights = READ | if dma { super::DMA } else { 0 };
-            for n in 0..20 {
+            for n in 0..23 {
                 if mask & (1 << n) != 0
                     && !grants.iter().any(|g| {
                         g.exclusive && g.check(self.owner, self.device, rights, n, n).is_ok()

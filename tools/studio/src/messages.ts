@@ -1,5 +1,6 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  周期数: 'cycles',
   封装固定: 'Fixed by package',
   复用物理脚位: 'Use the alternate physical pin',
   '两组 APB 参数对应同一个分频器，手动调整时请保持一致。':

@@ -119,7 +119,7 @@ impl Project {
                     grant(addr, addr, dma(rw()))
                 }
                 n if scan::adc(n) => {
-                    for ch in 0..20 {
+                    for ch in 0..23 {
                         if offer(AdcScanStart, ch) || offer(AdcRead, ch) {
                             grant(ch, ch, dma(vec![Read]))
                         }

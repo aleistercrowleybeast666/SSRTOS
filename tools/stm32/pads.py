@@ -33,7 +33,7 @@ def records(models, db):
         for name, choices in devices.items():
             require(name in models[driver]["instances"], "pad without instance " + name)
             group = silicon.GROUPS[re.sub(r"\d+$","",name)]
-            signals = SIGNALS[group] if group!="adc" else ["IN"+("P" if driver=="h743" else "")+str(n) for n in range(20)]
+            signals = SIGNALS[group] if group!="adc" else ["IN"+("P" if driver=="h743" else "")+str(n) for n in range(23 if driver in ("c031","c071") else 20)]
             pins = {}
             for group_of_pads in choices:
                 pads=group_of_pads.split()

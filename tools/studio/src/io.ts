@@ -92,7 +92,7 @@ export function deviceOptions(d: Device, route?: Json) {
           tr('规则组扫描'),
           tr('多通道、DMA 及扩展采样配置需要扫描。'),
           o.scan === 1,
-          (active && !reference(d.name) && o.scan === 1) || (!active && o.scan !== 1),
+          (active && route.adc?.scan_required && o.scan === 1) || (!active && o.scan !== 1),
           () => {
             delete o.stepped
           },
@@ -100,7 +100,11 @@ export function deviceOptions(d: Device, route?: Json) {
       )
     }
   }
-  if (route && (bus || (adc && o.scan !== 1 && reference(d.name))) && binary('stepped')) {
+  if (
+    route &&
+    (bus || (adc && o.scan !== 1 && !route.adc?.scan_required && reference(d.name))) &&
+    binary('stepped')
+  ) {
     const required = active && (protectedMode() || (bus && routedBus(d)))
     const staged = o.stepped === 1 || (required && o.stepped === undefined)
     special.add('stepped')

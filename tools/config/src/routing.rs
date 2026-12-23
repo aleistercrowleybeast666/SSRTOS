@@ -66,7 +66,11 @@ pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
             pin_af: BTreeMap::new(),
             af: None,
             dma: None,
+            adc: None,
         });
+        if crate::scan::adc(name) {
+            spec.adc = Some(crate::scan::properties(chip.driver,name));
+        }
         for &(pin, signal, af) in pads {
             if crate::hardware::pin_id(pin).is_some_and(|(bank, i)| chip.allows_pad(bank, i)) {
                 spec.pins.insert(pin.into(), signal.into());
@@ -236,7 +240,7 @@ impl Route {
             Ip::Uart1 | Ip::Uart2 => uart_words(d, driver, hz)?,
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 => bus::spi_words(d, driver, hw.ip, pins, hz, core)?,
             Ip::I2C1 | Ip::I2C2 => bus::i2c_words(d, hw.ip, hz)?,
-            Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 if d.scan() => {
+            Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 | Ip::AdcCg if d.scan() => {
                 crate::scan::words(d, driver, hz, core)?
             }
             Ip::Lptim => crate::lptim::words(d, driver, hz)?,

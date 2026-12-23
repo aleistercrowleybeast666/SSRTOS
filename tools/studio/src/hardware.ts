@@ -638,7 +638,7 @@ function deviceCard(d: Device) {
       if (v && /^(FD)?CAN\d+$/.test(d.name)) {
         d.settings.tx_mode ??= 0
       }
-      if (v && d.name.startsWith('ADC') && !reference(d.name)) d.settings.scan = 1
+      if (v && db?.adc?.scan_required) d.settings.scan = 1
       if (!v) {
         d.dma = null
         for (const k of Object.keys(d.settings))
@@ -697,10 +697,7 @@ function deviceCard(d: Device) {
             tr('内部参考电压 VREFINT'),
             { vrefintEnabled: d.settings.vrefint === 1 },
             'vrefintEnabled',
-            tr('无需外部引脚。读取通道') +
-              ' ' +
-              ({ f103: 17, f407: 17, g474: 18, h743: 19 } as Record<string, number>)[profile().driver] +
-              tr('，需在资源权限中授予该通道读权限。'),
+            tr('无需外部引脚。读取通道') + ' ' + db.adc.vref + tr('，需在资源权限中授予该通道读权限。'),
             {
               onChange: (enabled: boolean) => {
                 d.settings.vrefint = enabled ? 1 : 0

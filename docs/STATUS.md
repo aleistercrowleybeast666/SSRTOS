@@ -928,3 +928,9 @@ The first F401CBU6 Standard run failed SS221 at clock.source when the fixture re
 
 - 根据 CMSIS、CubeMX、LL DMAMUX 和 HAL 的符号链复核 148 条请求，新增 C031、C071、G071 的 38 条。配置分配、IOC 显式通道、SSStudio 标签与固件共用硬件上限。仅 Standard。复用私有缓冲、取消和分向授权，不改内核。
 - [4 项 ARM/Rust 复验](../tests/engineering/compact-dma.json)和 8 项制品变异拒绝通过，4 项越界通道拒绝。365 项 Rust 检查通过。新增共用状态寄存器的 I²C 重复起始和 NACK 取消模型，覆盖相邻通道保持。未采集实物信号。
+
+### 7x · C0/G0 ADC1 原生转换和软件 / DMA 顺序
+
+C031、C071、G071 复用异步扫描 API。校准期间关闭 DMA，确认 EOCAL、CCRDY、ADRDY 后才允许启动。支持固定正反顺序、可编程顺序、每通道采样、VREFINT 和 TIM3 单次触发。配置与底层共享编码规则。超出硬件表达能力时保留原顺序并拒绝 DMA。扫描权限上限扩至 22，仍逐项匹配实际通道和所有者。IOC 对候选通道与显式排名冲突提供诊断。SSStudio 直接使用目录中的参考通道、采样周期与分辨率，见 [ADC 使用限制](STM32_ADC.md)。
+
+本地交叉检查通过 171 个实例、991 个信号及 151 个 DMA 路由，七组寄存器层重新生成通过。372 项 Rust 测试、静态移植检查及 Studio `--compact-m0` 通过。[四份新 ARM 映像](../tests/engineering/compact-adc.json)通过 7 个配置反例与 13 个最终表改动检查，Standard 占用 14,632 到 20,336 字节 Flash。[原七个工程回归](../tests/engineering/scan-post-compact.json)含三份 Protected 和 8 个制品反例。首次辅助脚本期待参数不匹配，验证器对表头实际报告路由不匹配，已按字段区分后复跑。主机与交叉编译结果不扩展既有实板范围。

@@ -1,9 +1,11 @@
 # ADC 常规序列
 
-在 SSRTOS 中，单次采样仍可用原 `ss_driver_adc_read`。扩展实例和多通道使用 `scan=1`。软件模式每次轮询最多取一个样本，再请求下一通道。其间隔由调用时机决定。启用 `dma_rx=1` 后，一次请求采集一组硬件常规序列。模数转换器、量程和外部电路的准确性由项目验证。
+在 F1、F4、G4、H7 的已有单通道配置中，单次采样仍可用原 `ss_driver_adc_read`。扩展实例和多通道使用 `scan=1`。软件模式每次轮询最多取一个样本，再请求下一通道。其间隔由调用时机决定。启用 `dma_rx=1` 后，一次请求采集一组硬件常规序列。模数转换器、量程和外部电路的准确性由项目验证。
 
 | 配置族 | 建模的单端 ADC | 分辨率 | 内部参考 | 限制 |
 |---|---|---|---|---|
+| C031、C071 | 1 | 6、8、10、12 | ADC1 通道 10 | Standard，3.5 到 16 MHz，需 `scan=1` |
+| G071 | 1 | 6、8、10、12 | ADC1 通道 13 | Standard，3.5 到 16 MHz，需 `scan=1` |
 | F103C8 | 1、2 | 12 | ADC1 通道 17 | ADC2 无独立 DMA 请求，PCLK2 分频后不超过 14 MHz |
 | F407VE | 1、2、3 | 6、8、10、12 | ADC1 通道 17 | PCLK2 分频后不超过 30 MHz |
 | G474RE | 1 到 5 | 6、8、10、12 | ADC1 通道 18 | 同步或显式异步分频，不超过 42.5 MHz |
@@ -46,8 +48,17 @@ permissions = [
 
 [编译试验](../tests/engineering/scan_build.py)覆盖四组地址与触发配置。模型检查序列打包、缺少授权、过载、校准超时、定时器装载、DMA 完成与转换结束的先后顺序。安全恢复保留共享 ADC 时钟，禁止通过整组复位影响同一分组的其他实例。硬件触发时刻、转换结果和 Cache 行为待接线后验证。
 
+## C031、C071 和 G071
+
+SSStudio 在打开 ADC 初始化时自动选择规则组扫描。添加外部引脚、勾选需要的参考电压，按预览中所列通道逐项授予同一个应用独占读权限。DMA 请求还需 `dma` 权限。一个通道也使用相同的 start / poll / cancel 接口。选择 `sample_code` 或 `sample_chN` 时可直接看到对应的采样周期。三个目标的编码 0 至 7 分别为 1.5、3.5、7.5、12.5、19.5、39.5、79.5、160.5 周期，内部参考固定使用 7。
+
+* 默认用同步 PCLK 除以 2，频率过高时由静态计划选择除以 4。手工选择除以 1 时要求 APB 不分频，板级输入应满足占空比要求。显式选择 `clock.options.kernels.ADC` 后走异步路径，可选 SYSCLK、C0 的 HSIKER、G071 的 HSI 或 PLL1P。用 `adc_div` 指定合法分频。3.5 到 16 MHz 是这版驱动采用的范围，低速模拟模式和更高 ADC 时钟未纳入。
+* 软件扫描按声明次序逐项确认通道切换，可分别使用全部八种采样时间。DMA 用固定方向位图，或对不超过八项且全部为 IN0 至 IN14 的序列使用可编程序列。包含更高通道或超过八项时，通道号必须严格递增或递减。参考也计入排序。DMA 最多两种采样时间。对 C0 的 IN19 至 IN22，当前不使用未经核对的 SMPSEL 扩展位，整组使用相同时间。
+* 例如 C071RBT6 的 PA4、PA1 和 VREFINT 使用 `pins=["PA4","PA1"]`、`settings={init=1,scan=1,dma_rx=1,sample_code=5,vrefint=1}`。按 4、1、10 三项授权。C031C6T6 的 PB12、PB0 和 VREFINT 对应 22、17、10，使用 `sample_code=7`。是否有足够的 Flash 容量以最终链接为准。
+* 对照 [C0 LL](https://github.com/STMicroelectronics/stm32c0xx-hal-driver/blob/main/Inc/stm32c0xx_ll_adc.h)、[G0 LL](https://github.com/STMicroelectronics/stm32g0xx-hal-driver/blob/289ef6c8ff0922878e99d253f29be76851f8f28e/Inc/stm32g0xx_ll_adc.h) 和本地 CMSIS 设备定义。[四份 ARM 制品](../tests/engineering/compact-adc.json)与[原四组平台回归](../tests/engineering/scan-post-compact.json)记录构建条件。实物仍需确认采样稳定、通道切换、TIM3 触发、满量程与取消后再启动。
+
 ## 从 IOC 导入常规序列
 
-`ss import-ioc input.ioc --json` 的 `adc_sequences` 中按 Rank 列出通道、采样编码、分辨率、触发源和是否激活。后缀如 `-9#ChannelRegularConversion` 是一组记录的键，不能用作转换次序。共享信号如 `ADCx_IN10` 需要引脚复用与实例配置能确定唯一的 ADC。多输入缺少 Rank、序列不连续、分压冲突、非支持触发和差分等配置在显式启用时给出冲突。
+`ss import-ioc input.ioc --json` 的 `adc_sequences` 中按 Rank 列出通道、采样编码、分辨率、触发源和是否激活。后缀如 `-9#ChannelRegularConversion` 是一组记录的键，不能用作转换次序。共享信号如 `ADCx_IN10` 需要引脚复用与实例配置能确定唯一的 ADC。C0/G0 明确采用固定顺序时可按 SelectedChannel 和扫描方向还原。候选通道与可编程 Rank 不一致、多输入缺少可判定顺序、序列不连续、分压冲突、非支持触发和差分等配置在显式启用时给出冲突。
 
 `sample_chN` 的 N 为外部通道号。它按各系列采样表覆盖 `sample_code`，例如 F407 的 `ADC_SAMPLETIME_56CYCLES` 对应 `sample_ch10=3`。同一芯片不同 ADC 的独立分频目前要求数值一致。TIM3 触发需显式单脉冲、更新 TRGO、可换算的时基和 ADC 的 DMA 接收。导入不写入访问授权。核对应用权限后构建，见[每通道采样制品检查](../tests/engineering/scan-rank-build.json)。新编码与旧配置表不能交叉替换，升级时重建整份映像。

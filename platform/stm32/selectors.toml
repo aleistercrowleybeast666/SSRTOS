@@ -45,14 +45,17 @@ ADC = { reg = 0x58, shift = 16, bits = 2, sources = ["PLL2P","PLL3R","PER"], ins
 SPI6 = { reg = 0x58, shift = 28, bits = 3, sources = ["PCLK4","PLL2Q","PLL3Q","HSI","CSI","HSE"], max = 100000000 }
 
 [c031]
+ADC = { reg = 0x54, shift = 30, bits = 2, sources = ["SYSCLK","","HSIKER"], instances = ["ADC1"] }
 USART1 = { reg = 0x54, shift = 0, bits = 2, sources = ["PCLK1","SYSCLK","HSIKER","LSE"] }
 I2C1 = { reg = 0x54, shift = 12, bits = 2, sources = ["PCLK1","SYSCLK","HSIKER"] }
 
 [c071]
+ADC = { reg = 0x54, shift = 30, bits = 2, sources = ["SYSCLK","","HSIKER"], instances = ["ADC1"] }
 USART1 = { reg = 0x54, shift = 0, bits = 2, sources = ["PCLK1","SYSCLK","HSIKER","LSE"] }
 I2C1 = { reg = 0x54, shift = 12, bits = 2, sources = ["PCLK1","SYSCLK","HSIKER"] }
 
 [g071]
+ADC = { reg = 0x54, shift = 30, bits = 2, sources = ["SYSCLK","PLL1P","HSI"], instances = ["ADC1"] }
 USART1 = { reg = 0x54, shift = 0, bits = 2, sources = ["PCLK1","SYSCLK","HSI","LSE"] }
 I2C1 = { reg = 0x54, shift = 12, bits = 2, sources = ["PCLK1","SYSCLK","HSI"] }
 USART2 = { reg = 0x54, shift = 2, bits = 2, sources = ["PCLK1","SYSCLK","HSI","LSE"] }

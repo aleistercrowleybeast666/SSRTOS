@@ -8,6 +8,8 @@ pub struct Peripheral {
     #[serde(default)]
     pub pin_af: BTreeMap<String, u8>,
     pub dma: Option<String>,
+    #[serde(default, skip_serializing_if="Option::is_none")]
+    pub adc: Option<crate::scan::Properties>,
 }
 pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
     let Some(input) = crate::platform::database(part) else {
@@ -33,6 +35,7 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
                     pin_af: BTreeMap::new(),
                     af: None,
                     dma: None,
+                    adc: None,
                 },
             );
         }
@@ -330,12 +333,8 @@ impl Project {
                 return Err(issue("vrefint must be 0 or 1"));
             }
             if reference == 1 {
-                param = match (chip.driver, d.name.as_str()) {
-                    ("f103" | "f407", "ADC1") => 17,
-                    ("g474", "ADC1") => 18,
-                    ("h743", "ADC3") => 19,
-                    _ => return Err(issue("internal ADC reference unavailable on this device")),
-                };
+                param = crate::scan::vref(chip.driver, &d.name)
+                    .ok_or_else(|| issue("internal ADC reference unavailable on this device"))?;
             }
             if enabled && d.settings.get("no_cs")==Some(&1) && self.system.mode==crate::Mode::Protected {
                 return Err(issue("external chip select lifecycle is not supervised. Choose a managed CS in Protected"));

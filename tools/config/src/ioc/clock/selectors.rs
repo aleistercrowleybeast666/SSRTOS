@@ -99,6 +99,7 @@ fn kernel(part: &Chip, group: &str, raw: &str) -> Result<String> {
         ("f103", "USB", "PLL_DIV1_5") => "PLL1_1P5",
         ("f103", "USB", "PLL") => "PLL1",
         ("f407", "I2S", "PLLI2S") => "I2SR",
+        ("g071", "ADC", "PLL" | "PLLADC" | "PLLP") => "PLL1P",
         ("g474", "ADC12" | "ADC345", "PLL" | "PLLP") => "PLL1P",
         (_, _, "PLL" | "PLLQ") => "PLL1Q",
         (_, _, n) => n,

@@ -116,7 +116,8 @@ impl AdcClock {
     fn make(driver: &str, name: &str, o: &Options, r: &Rates) -> Result<Self> {
         let explicit = group(driver, name).and_then(|g| r.selected.get(g));
         let legacy = matches!(driver, "f103" | "f407");
-        let source = explicit.map_or(if legacy { "PCLK2" } else { "HCLK" }, |s| s.as_str());
+        let compact=matches!(driver,"c031"|"c071"|"g071");
+        let source = explicit.map_or(if legacy { "PCLK2" } else if compact { "PCLK1" } else { "HCLK" }, |s| s.as_str());
         let Some(&input) = r.domains.get(source) else {
             return Err(issue("options.adc_div", "unknown ADC source"));
         };
@@ -124,6 +125,7 @@ impl AdcClock {
             "f103" => (14_000_000, 0),
             "f407" => (30_000_000, 0),
             "g474" => (42_500_000, 1),
+            "c031"|"c071"|"g071" => (16_000_000,1),
             "h743" => (20_000_000, 2),
             _ => return Err(issue("options.adc_div", "missing ADC adapter")),
         };
@@ -137,11 +139,14 @@ impl AdcClock {
         let (i,&d)=choices.iter().enumerate().find(|(i,&d)|{
             let matching=if let Some(need)=o.adc_div{d==need}else{legacy||explicit.is_some()||*i>=idx};
             matching && input.is_multiple_of(d)&&input/d<=limit
+                && (!compact || input/d>=3_500_000 && (explicit.is_some() || d>1 || r.apb1_hz==r.ahb_hz))
         }).ok_or_else(||issue("options.adc_div","no exact supported ADC divider. Select an asynchronous source or reduce the bus clock"))?;
         let control = if legacy {
             i as u32
         } else if explicit.is_some() {
             (i as u32) << 2
+        } else if compact {
+            [3,1,2][i]
         } else {
             i as u32 + 1
         };

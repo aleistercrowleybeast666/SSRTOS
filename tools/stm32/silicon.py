@@ -84,9 +84,9 @@ def header_gates(name, key, header):
         if name=="h743":
             found["rcc"]=header.rcc["DAC12"]
     if key.startswith("ADC"):
-        group={"f407":"ADC","g474":"ADC12" if key in ("ADC1","ADC2") else "ADC345",
+        group={"c031":"ADC","c071":"ADC","g071":"ADC","f407":"ADC","g474":"ADC12" if key in ("ADC1","ADC2") else "ADC345",
                "h743":"ADC12" if key!="ADC3" else key}.get(name,key)
-        vector={"f103":"ADC1_2","f407":"ADC","h743":"ADC" if key!="ADC3" else key,
+        vector={"c031":"ADC1","c071":"ADC1","g071":"ADC1_COMP","f103":"ADC1_2","f407":"ADC","h743":"ADC" if key!="ADC3" else key,
                 "g474":"ADC1_2" if key in ("ADC1","ADC2") else key}[name]
         found["irq"]={vector:header.irq[vector]}
         found["rcc"]=dict(header.rcc[group],enable=header.rcc[key if name=="f407" else group]["enable"])
@@ -99,6 +99,13 @@ def compare(name, model, header):
     if fpu is None and model["cpu"] == "cortex-m3" and header.macros.number("__CM3_REV") is not None:
         fpu = 0
     if model["cpu"]=="cortex-m0plus":
+        require(header.macros.number("ADC1_COMMON_BASE")==model["instances"]["ADC1"][0]+0x308
+                and all(header.macros.number(key)==value for key,value in {
+                "RCC_CCIPR_ADCSEL_Pos":30, "ADC_CFGR1_CHSELRMOD":1<<21,"ADC_SMPR_SMPSEL_Msk":0x7ffff00,
+                "ADC_CFGR1_EXTSEL_Pos":6, "ADC_CFGR1_EXTEN_Pos":10, "ADC_CR_ADVREGEN":1<<28,
+                "ADC_ISR_EOCAL":1<<11,"ADC_ISR_CCRDY":1<<13,"ADC_CFGR2_CKMODE_Pos":30,
+                "ADC_CFGR2_LFTRIG_Pos":29,"ADC_CCR_PRESC_Pos":18,"ADC_CCR_VREFEN_Pos":22,
+                "ADC_CHSELR_SQ8_Msk":15<<28}.items()),name+" compact ADC register mismatch")
         channels=sum(bool(re.fullmatch(r"DMA1_Channel\d",i)) for i in header.alias)
         require(channels==model["dma_channels"] and not any(i.startswith("DMA2_Channel") for i in header.alias)
                 and header.macros.number("RCC_AHBENR_DMA1EN")==1
@@ -154,7 +161,7 @@ def render(models):
              "pub struct Instance {", "    pub base: u32,", "    pub enable: u32,", "    pub reset: u32,",
              "    pub bit: u8,", "    pub irq: u8,", "    pub clock: u8,", "    pub ip: Ip,", "}",
              "#[derive(Clone, Copy, Debug, Eq, PartialEq)]", "#[repr(u8)]", "pub enum Ip {"]
-    ips = sorted({ip for model in models.values() for ip in model["ip"].values()},key=lambda i:(3 if i=="lptim" else 2 if i.startswith("dac") else int(i.startswith("adc")),i))
+    ips = sorted({ip for model in models.values() for ip in model["ip"].values()},key=lambda i:(4 if i=="adc_cg" else 3 if i=="lptim" else 2 if i.startswith("dac") else int(i.startswith("adc")),i))
     for ip in ips:
         require(IDENT.fullmatch(ip), "unsupported IP name")
         lines.append("    " + ip.title().replace("_", "") + ",")
@@ -168,6 +175,8 @@ def render(models):
     for name, model in models.items():
         lines += ["#[rustfmt::skip]", "pub mod " + name + " {", "    use super::{Instance, Ip};"]
         lines.append(f'    pub const HSI: u32 = {model["hsi"]};')
+        if "vref_channel" in model:
+            lines.append(f'    pub const VREF_CHANNEL: u32 = {model["vref_channel"]};')
         if "dma_channels" in model:
             lines.append(f'    pub const DMA_CHANNELS: u8 = {model["dma_channels"]};')
         for key, base in sorted(model["bases"].items()):

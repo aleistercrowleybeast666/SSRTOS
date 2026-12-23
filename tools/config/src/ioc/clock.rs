@@ -251,6 +251,13 @@ impl Input<'_> {
         let hsi=profile(part.clock_key()).ok_or("missing clock profile")?.oscillators["HSI"];
         for d in hw.devices.iter().filter(|d| d.scan()) {
             if let Some((_, value)) = raw.get(&format!("{}.ClockPrescaler", d.name)) {
+                if part.compact_stm32() {
+                    if value.starts_with("ADC_CLOCK_ASYNC_DIV") {
+                        options.kernels.entry("ADC".into()).or_insert_with(||"SYSCLK".into());
+                    } else if options.kernels.remove("ADC").is_some() {
+                        notes.push("ADC synchronous CKMODE bypasses the asynchronous RCC selection".into());
+                    }
+                }
                 let div = value
                     .strip_prefix("ADC_CLOCK_SYNC_PCLK_DIV")
                     .or_else(|| value.strip_prefix("ADC_CLOCK_ASYNC_DIV"))

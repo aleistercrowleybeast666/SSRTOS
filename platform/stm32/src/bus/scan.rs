@@ -7,6 +7,9 @@ use crate::{
     silicon::{f407, g474, h743},
 };
 
+#[cfg(any(test, feature = "ip-scan-cg"))]
+mod compact;
+
 const DMA: u32 = 8;
 const TRGO: u32 = 16;
 const VREF: u32 = 32;
@@ -20,7 +23,11 @@ const RX: usize = 1;
 
 impl Route {
     pub fn adc_channels(&self) -> Option<u32> {
-        matches!(self.hw.ip, Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7).then_some(self.words[1])
+        matches!(
+            self.hw.ip,
+            Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 | Ip::AdcCg
+        )
+        .then_some(self.words[1])
     }
     fn legacy_adc(&self) -> bool {
         matches!(self.hw.ip, Ip::AdcF1 | Ip::AdcF4)
@@ -232,7 +239,7 @@ impl Route {
     pub(crate) fn scan_init(&self, io: &mut impl Registers) -> Ss {
         let valid = match self.hw.ip {
             Ip::AdcF1 => self.resolution() == 12,
-            Ip::AdcF4 | Ip::AdcG4 => matches!(self.resolution(), 6 | 8 | 10 | 12),
+            Ip::AdcF4 | Ip::AdcG4 | Ip::AdcCg => matches!(self.resolution(), 6 | 8 | 10 | 12),
             Ip::AdcH7 => matches!(self.resolution(), 10 | 12 | 14 | 16),
             _ => false,
         };
@@ -246,7 +253,7 @@ impl Route {
         let mut mask = 0;
         for i in 0..self.ranks() {
             let n = self.rank(i);
-            if n >= 20 || self.legacy_adc() && n >= 18 {
+            if n >= if self.hw.ip == Ip::AdcCg { 23 } else { 20 } || self.legacy_adc() && n >= 18 {
                 return Err(SsResult::Invalid);
             }
             mask |= 1 << n;
@@ -262,6 +269,15 @@ impl Route {
         if io.read(hw.base + 8) & (if self.legacy_adc() { 1 } else { ACTIVE | ADEN }) != 0 {
             return Err(SsResult::Busy);
         }
+        if self.hw.ip == Ip::AdcCg {
+            #[cfg(any(test, feature = "ip-scan-cg"))]
+            return self.compact_init(io);
+            #[cfg(not(any(test, feature = "ip-scan-cg")))]
+            return Err(SsResult::Unsupported);
+        }
+        if cfg!(all(not(test), target_os = "none", feature = "ip-scan-cg")) {
+            return Err(SsResult::Unsupported);
+        }
         if self.legacy_adc() {
             self.init_legacy_adc(io)
         } else {
@@ -269,7 +285,16 @@ impl Route {
         }
     }
 
-    fn scan_start(&self, io: &mut impl Registers, first: usize) {
+    fn scan_start(&self, io: &mut impl Registers, first: usize) -> Ss {
+        if self.hw.ip == Ip::AdcCg {
+            #[cfg(any(test, feature = "ip-scan-cg"))]
+            return self.compact_start(io, first);
+            #[cfg(not(any(test, feature = "ip-scan-cg")))]
+            return Err(SsResult::Unsupported);
+        }
+        if cfg!(all(not(test), target_os = "none", feature = "ip-scan-cg")) {
+            return Err(SsResult::Unsupported);
+        }
         let b = self.hw.base;
         let dma = self.flag_adc(DMA);
         let trigger = self.flag_adc(TRGO);
@@ -295,6 +320,7 @@ impl Route {
             io.update(b + 12, 0xfe3, edge | u32::from(dma));
             io.update(b + 8, 0, ADSTART);
         }
+        Ok(())
     }
     fn scan_stop(&self, io: &mut impl Registers, aborted: bool) -> Ss {
         let b = self.hw.base;
@@ -314,8 +340,13 @@ impl Route {
                 io.update(b + 8, 0, ADSTP);
                 ip::wait_samples::<64>(io, b + 8, ADSTP | ADSTART, 0)?;
             }
-            io.update(b + 12, 0xfe3, 0);
-            if io.read(b + 12) & 0xfe3 != 0 {
+            let requests = if self.hw.ip == Ip::AdcCg {
+                0xdc3
+            } else {
+                0xfe3
+            };
+            io.update(b + 12, requests, 0);
+            if io.read(b + 12) & requests != 0 {
                 return Err(SsResult::Fault);
             }
             if aborted {
@@ -366,7 +397,7 @@ impl<R: FrameIo> Controller<'_, R> {
                 self.prepare_dma(RX, p.buffer_register(), 2, self.rx_len)?;
             }
         }
-        p.scan_start(&mut self.io, 0);
+        p.scan_start(&mut self.io, 0)?;
         self.phase = Phase::Receive;
         Ok(())
     }
@@ -420,7 +451,7 @@ impl<R: FrameIo> Controller<'_, R> {
             self.phase = Phase::Idle;
             return Ok(true);
         }
-        p.scan_start(&mut self.io, self.received / 2);
+        p.scan_start(&mut self.io, self.received / 2)?;
         Ok(false)
     }
     pub(super) fn abort_scan(&mut self, p: &Route) -> Ss {
@@ -455,6 +486,112 @@ mod tests {
             words[[2, 3, 4, 0][i / 4]] |= (ch | (flags & 7) << 5) << (8 * (i % 4));
         }
         Route { hw, words }
+    }
+    fn compact_init(p: &Route, io: &mut Model) {
+        let b = p.hw.base;
+        io.w1c.insert(b, b);
+        io.sequence.insert(b + 8, [0, 1 << 31, 0, 0].into());
+        io.sequence.insert(
+            b,
+            core::iter::repeat_n(0, 30 * 16)
+                .chain([1 << 11])
+                .chain(core::iter::repeat_n(0, 2 * 16))
+                .chain([1 << 13, ADRDY])
+                .collect(),
+        );
+        p.init(io).unwrap();
+        assert!(io.sequence[&b].is_empty());
+        assert_eq!(io.read(b + 8), 1 << 28 | ADEN);
+        assert_eq!(io.read(b + 12) & 3, 0);
+        assert_eq!(
+            io.read(b + 0x308) & (1 << 22),
+            u32::from(p.flag_adc(VREF)) << 22
+        );
+    }
+    #[test]
+    fn compact_software_channel_changes_require_acknowledgement() {
+        let mut p = plan(crate::silicon::c071::ADC1, &[22, 3, 10], VREF | 7);
+        p.words[2] &= !(7 << 13);
+        let b = p.hw.base;
+        let devices = [Device {
+            kind: Kind::Route(0),
+            ..D
+        }];
+        let mut c = Controller::new(Host::Routed, Model::default(), &devices)
+            .with_routes(core::slice::from_ref(&p));
+        compact_init(&p, &mut c.io);
+        assert_eq!(c.io.read(b + 16), 1 << 30 | 1 << 29);
+        c.io.sequence.insert(b, [1 << 13].into());
+        c.start(request(3), &[]).unwrap();
+        for (i, ch) in [22, 3, 10].into_iter().enumerate() {
+            assert_eq!(c.io.read(b + 0x28), 1 << ch);
+            assert_eq!(c.io.read(b + 0x14), if i == 1 { 0 } else { 0x77 });
+            c.io.write(b + 8, 1 << 28 | ADEN);
+            c.io.write(b + 0x40, ch + 0x100);
+            c.io.map.insert(b, 12);
+            if i < 2 {
+                c.io.sequence.insert(b, [12, 1 << 13].into());
+                assert_eq!(c.step(), Ok(None));
+            }
+        }
+        assert_eq!(c.step(), Ok(Some(&[22, 1, 3, 1, 10, 1][..])));
+        // No acknowledgement on reselecting the first channel. The driver
+        // must never strobe ADSTART just because CHSELR readback matches.
+        assert_eq!(c.start(request(3), &[]), Err(SsResult::Timeout));
+        assert_eq!(c.io.read(b + 8) & 4, 0);
+    }
+    #[test]
+    fn compact_without_calibration_completion_never_arms_a_request() {
+        let p = plan(crate::silicon::c031::ADC1, &[2, 3], DMA | 3);
+        let b = p.hw.base;
+        let mut m = Model::default();
+        m.w1c.insert(b, b);
+        assert_eq!(p.init(&mut m), Err(SsResult::Timeout));
+        assert_eq!(m.read(b + 8) & (ADSTART | ADEN), 0);
+        assert_eq!(m.read(b + 12) & 3, 0);
+        assert_eq!(p.init(&mut m), Err(SsResult::Busy));
+    }
+    #[test]
+    fn compact_dma_trgo_stops_before_releasing_and_reuses_sequence() {
+        use crate::silicon::g071;
+        let p = plan(
+            g071::ADC1,
+            &[3, 1, 13],
+            VREF | DMA | TRGO | 7 | 1 << 17 | 8 << 11,
+        );
+        let b = p.hw.base;
+        let devices = [Device {
+            kind: Kind::Route(0),
+            dma: true,
+            ..D
+        }];
+        let mut c = Controller::new(Host::Routed, Model::default(), &devices)
+            .with_routes(core::slice::from_ref(&p))
+            .with_dma(burst::G071, &[[0, 1, 0, 0, 1, 5, 255, 0]]);
+        compact_init(&p, &mut c.io);
+        assert_eq!(c.io.read(b + 16), 1 << 29);
+        assert_eq!(c.io.read(b + 0x308), 1 << 22 | 2 << 18);
+        assert_eq!(c.io.read(b + 0x28), 0xfd13);
+        c.io.w1c.insert(g071::DMA1 + 4, g071::DMA1);
+        c.start(request(3), &[]).unwrap();
+        assert_eq!(c.io.read(b + 12), 1 << 21 | 3 << 6 | 1 << 10 | 1);
+        assert_eq!(c.io.read(g071::DMAMUX1), 5);
+        assert_eq!(c.abort(), Err(SsResult::Timeout));
+        assert!(c.burst.active());
+        c.io.write(b + 8, 1 << 28 | ADEN);
+        c.abort().unwrap();
+        assert_eq!(c.io.read(b + 12), 1 << 21);
+        assert!(!c.burst.active());
+        c.start(request(3), &[]).unwrap();
+        c.io.write(g071::DMA1, 2);
+        c.io.write(g071::DMA1 + 12, 0);
+        assert_eq!(c.step(), Ok(None));
+        c.io.write(b + 8, 1 << 28 | ADEN);
+        c.io.map.insert(b, 8);
+        c.io.write_byte(0x2400_0003, 9);
+        assert_eq!(c.step(), Ok(Some(&[0, 0, 0, 9, 0, 0][..])));
+        assert_eq!(c.io.read(g071::DMAMUX1), 0);
+        assert_eq!(c.io.trace.iter().filter(|(a, _)| *a == b + 0x28).count(), 1);
     }
     #[test]
     fn all_sixteen_ranks_have_independent_sample_codes() {

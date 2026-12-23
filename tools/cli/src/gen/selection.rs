@@ -98,6 +98,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (stepped_bus(p), "stepped-bus"),
         (p.has_burst(), "ip-burst"),
         (p.has_scan(), "ip-scan"),
+        (p.has_scan() && p.chip()?.compact_stm32(), "ip-scan-cg"),
         (p.bus_recovery(), "ip-recover"),
         (p.multiple_selects(), "ip-multics"),
         (p.i2c_ten(), "ip-i2c10"),

@@ -336,6 +336,7 @@ impl Rates {
             n if crate::lptim::instance(n) => self.domains.get("PCLK4").copied().unwrap_or(self.apb1_hz),
             "QUADSPI" | "FMC" => self.ahb_hz,
             n if crate::scan::adc(n) && matches!(driver, "f103" | "f407") => self.apb2_hz / 2,
+            "ADC1" if matches!(driver, "c031" | "c071" | "g071") => self.apb1_hz / 2,
             n if crate::scan::adc(n) && driver == "g474" => self.ahb_hz / 2,
             n if crate::scan::adc(n) && driver == "h743" => self.ahb_hz / 4,
             n if n.starts_with("GPIO") && driver == "f103" => self.apb2_hz,

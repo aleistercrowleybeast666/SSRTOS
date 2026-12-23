@@ -7,6 +7,8 @@ use crate::{
 use ss_core::{Ss, SsResult};
 use ss_driver::{Operation, Request};
 
+pub mod compact_adc;
+
 /// Static 10-bit addressing for an I2C controller, independent of the address value.
 pub const I2C_TEN: u32 = 1 << 26;
 /// Armv6-M C0/G0 devices use a shared I2C vector and a distinct GPIO base.
@@ -57,7 +59,7 @@ impl Route {
 impl Route {
     pub(crate) fn reset(&self, io: &mut impl Registers) -> Ss {
         // ADC reset lines can target multiple converters with different owners.
-        if matches!(self.hw.ip, Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7) {
+        if matches!(self.hw.ip, Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 | Ip::AdcCg) {
             return Err(SsResult::Unsupported);
         }
         let hw = self.hw;
@@ -83,7 +85,7 @@ impl Route {
             #[cfg(any(test, feature = "ip-dac"))]
             Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => self.dac_init(io),
             #[cfg(any(test, feature = "ip-scan"))]
-            Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 => self.scan_init(io),
+            Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 | Ip::AdcCg => self.scan_init(io),
             #[cfg(any(test, feature = "ip-lptim"))]
             Ip::Lptim => self.park(io),
             Ip::Tim if crate::selected::TIMER => self.timer_init(io),
