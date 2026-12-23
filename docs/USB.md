@@ -37,3 +37,13 @@ Standard 和 Protected 均可选择三项原生包调用，见 [API](API.md)。E
 ## 证据边界
 
 `cargo test --frozen -p ss-core -p ss-stm32 -p ss-extensions --features ss-extensions/usb usb` 验证命令、端点、包长、背压、重新配置及断开故障。主机模型未覆盖物理层和全部硬件竞态。[ARM 测试](../tests/engineering/usb_build.py) 只核查接口和制品。待一次性实板验证还包括复位时在途数据、重复拔插、主机枚举、挂起和恢复、连续整包与短包，以及所有者停止和重新授权。HSI48 锁定和板级时序也要结合实际设计确认。没有进行 USB 合规认证。
+
+## 可选 Standard CDC-ACM
+
+在 SSStudio 选 `usb_cdc`，或运行 `ss new <工程> usb_cdc`。参考[双语言回显示例](../examples/usb_cdc/README.md)。Standard 独占 USB 的应用加 `libraries = ["usb"]`，以 `client.c` 或 `client.rs` 作为唯一入口。两个例子默认用 0 作为 VID 和 PID，占位身份不会触发连接。应用开发者填写自己有权使用的标识。USB class、描述符、行编码等由应用中锁定的 usb-device 和 usbd-serial 实现，片内寄存器和包内存由 SSRTOS 原生 Rust 驱动处理。未选类库时不编译这些依赖。Protected 只开放原生包 ABI，仍拒绝未适配的应用库。
+
+- C 引入 `ss_usb_cdc.h`，调用 `ss_service_usb_cdc_run`。回调在所有者线程内执行，不能跨回调保留帧。READY 表示主机已配置且当前未挂起，DTR 为主机给出的状态，RECEIVED 允许读取 rx（含零长度），TX_READY 允许填入 tx 并返回 SEND。CONTINUE 继续，STOP 退出后撤去上拉。未取走上一包或暂停期间仍可退出。STOP 不做长时间排空，使用前自行约定主机应答。
+- Rust 的 `ss_cdc::with_port` 在栈上分配会话，`port.run` 为回调提供同样的事件和发包空间。也可在闭包中显式调用 `poll`、`read`、`write`、`dtr` 和 `baud_rate`。设备栈返回错误时检查断开结果。应用线程负责在重试之间让出 CPU。
+- 每次处理至多一收一发，保留至多一包等待重试。暂时背压会停止取新 OUT 包，复位或取消配置丢弃待发包。示例 tick 为 1 kHz，C 每轮睡眠一个 tick。只用于适合轮询的场景，时延还取决于调度和主机。未实现高速模式、主机栈、任意复合设备、远程唤醒、免复制数据流或持续带宽承诺。
+
+[CDC 交叉编译和独立制品检查](../tests/engineering/cdc-build.json)采用离线合成标识以防编译器常量折叠，检查 C 与 Rust 的入口和协议栈符号。未连接 USB 主机，未把临时标识写入示例。

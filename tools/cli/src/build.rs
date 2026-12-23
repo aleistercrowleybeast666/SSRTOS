@@ -94,6 +94,9 @@ impl Builder {
         let mut count = 0;
         let mut stacks = 0;
         for (app, a) in sys.apps.iter().enumerate() {
+            if !sys.kernel.mpu && a.libraries.contains(&ss_config::Library::Usb) {
+                declarations += &format!("extern crate user_{app}_cdc;\n");
+            }
             for (i, source) in a.sources.iter().enumerate() {
                 if !sys.kernel.mpu && source.ends_with(".rs") {
                     declarations += &format!("extern crate user_{app}_{i};\n");
@@ -313,6 +316,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     "--extern".into(),
                     format!("ss_extensions={path}/libss_extensions.rlib"),
                 ]);
+            }
+            if user==Some(i) && app.libraries.contains(&ss_config::Library::Usb) && name!=format!("user_{i}_cdc"){
+                flags.extend(["--extern".into(),format!("ss_cdc=libuser_{i}_cdc.rlib")]);
             }
             if user == Some(i) || runtime {
                 flags.push(format!("-Ldependency={path}/deps"));
@@ -682,6 +688,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     .collect::<Vec<_>>()
                     .join(",");
                 let mut args=vec!["build".to_string()];
+                // The image is linked by a separate rustc. Cargo otherwise
+                // strips the LLVM bitcode needed by the final fat LTO pass.
+                if self.p.system.build.lto {
+                    args.extend(["--config".into(),"profile.release.lto=true".into()]);
+                }
                 if root.join("project-sdk.json").is_file(){
                     args.extend(["--offline".to_string(),"--config".to_string(),text(&root.join(".cargo/config.toml"))]);
                 }
@@ -699,6 +710,19 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             let mut local = Vec::new();
             let mut rust_sources = Vec::new();
+            if app.libraries.contains(&ss_config::Library::Usb) {
+                if !sdk_built {
+                    self.rust("ss", &root.join("sdk/rust/src/lib.rs"), &["ss_core"], false)?;
+                    sdk_built = true;
+                }
+                let name=format!("user_{ai}_cdc");
+                self.rust(&name,&root.join("service/extensions/adapter/cdc.rs"),&["ss"],false)?;
+                if self.p.system.kernel.mpu {
+                    rust_sources.push(name);
+                } else {
+                    rust_deps.push(name);
+                }
+            }
             let vendor = self.p.vendor(&app.name).cloned();
             let sources = self.p.build_sources(app).cloned().collect::<Vec<_>>();
             let extra = super::vendor::flags(self, vendor.as_ref())?;

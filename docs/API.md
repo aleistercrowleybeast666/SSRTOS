@@ -227,6 +227,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |store_buffer|具名实例所有者的私有工作缓冲，按配置静态分配|只允许专用线程使用，返回指针而非状态。不能跨应用共享|
 |store_advance_try|在具名实例中处理一个步骤。固定单个后端，保持其状态，禁止重入|客户端轮转、记录按优先级选择。满时不重复介质动作，撤销失败后隔离|
 |store_stats|所有者按路由文件号读取写入、过期、无效、丢失、部分写、错误和序号统计|线性搜索静态路由表。统计只代表本代应用的观察|
+|usb_cdc_run|Standard 独占 USB 的应用库，输入设备、VID、PID、回调、上下文。每个 tick 最多收发各一包，回调在应用线程执行|STOP 后断开。仅 TX_READY 时可返回 SEND，拒绝超过 64 字节，实际轮询间隔含调度等待|
 |media_step|具名所有者的原生文件区间适配。映射表最多 32 项。文件范围不能重叠，操作不跨块|单次一个设备步骤，分步读回校验，不自动擦除 NOR。时间和写入原子性另验|
 |storage_serve_try|存储所有者单线程维护每条链路。核对请求和写权限，最多调用一次 transfer。回调在该线程内完成，需要自行限制耗时|待发回复优先。FULL 只重试应答，避免重复 I/O。返回 OK 表示应答已提交，介质结果在回复内|
 |storage_memory|在 SsStorageVolume 中按编号定位 RAM 或只读 ROM，文件范围内最多 32 字节。读到 output，写从 op 取数据|线性于块长。不存在 NOT_FOUND，跨界 INVALID，写 ROM 返回 DENIED|

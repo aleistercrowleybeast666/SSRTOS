@@ -57,12 +57,12 @@ def main():
     names = options.examples or sorted(templates)
     if options.stm32:
         names = [name for name in names if re.match(r"^STM32(F(103|407)|G474|H743)", templates[name]["mcu"])]
-        assert len(names) == 45 and {"can_tickets", "protected_app", "multiboard_demo", "display_demo", "storage_demo", "dual_storage"} <= set(names), (
+        assert len(names) == 46 and {"can_tickets", "protected_app", "multiboard_demo", "display_demo", "storage_demo", "dual_storage", "usb_cdc"} <= set(names), (
             "review STM32 template coverage", names)
     for name in names:
         item = templates[name]
         # Do not silently lose coverage if an existing template stops working in QEMU.
-        assert item["requires_board"] == (name in ("can_tickets", "f103_adc", "sd_read", "sd_fat", "stepped_io", "storage_demo")), name
+        assert item["requires_board"] == (name in ("can_tickets", "f103_adc", "sd_read", "sd_fat", "stepped_io", "storage_demo", "usb_cdc")), name
         for simulation in [False, True]:
             if not simulation and item["mcu"] in sim_only:
                 continue

@@ -840,3 +840,9 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 - [USB 使用说明](USB.md) 和 [ARM 制品](../tests/engineering/usb-build.json)。PA11/PA12 专用路径，HSI48 + CRS。SVC 176 至 178 只允许独占读写 0，绑定当前线程并在撤销时复核断开。读回失败保留所有者。没有改动调度、MPU、计费或异常算法。
 - 主机通过 8 项命令、PMA 和类测试，含 0 至 64 字节、TX/RX 同时完成、错误所有者、断开失败和重试。静态移植检查拒绝 42 项源码变异和 14 项汇编/链接变异。C 与 Rust 的 Standard 和 Protected 四幅 G474RE ARM 镜像分别核查，9 项配置拒绝，四次用户改动均使旧制品失效。两幅 Protected 各 134 条配置定理。首次 Rust 编译缺少 SDK Error 导入，修复后四组复跑通过。
 - USB 设备类尚需接入常规应用。未接板，实际枚举、吞吐、异常断开、恢复时延和电气条件 UNKNOWN。
+
+### 阶段 7j · Standard USB CDC-ACM 应用
+
+- [usb_cdc](../examples/usb_cdc/README.md) 提供 C 和 Rust 的回显入口。安装后可由 SSStudio 或 CLI 创建。VID/PID 未配置默认拒绝连接。单包背压保持原数据，RESET 丢弃旧包，允许在暂停或拥塞期间停止，断开异常上报。Standard 开启 libraries = ["usb"] 才编译，Protected 因第三方类库契约未适配而明确拒绝，保留原生包调用。
+- [合成标识构建](../tests/engineering/cdc-build.json) 首次 LTO 缺少 .llvmbc，修复 Cargo release 库参数后，C/Rust 四幅真实 ARM 制品通过并复核符号。C 的 Flash 为 25,316 / 15,028 B，Rust 为 24,756 / 14,340 B，分别为 LTO 关 / 开。RAM 预留均为 20,920 B。4 项拒绝、[默认模板](../tests/engineering/cdc-default.json)和 SS512 检查通过。无真实 USB 测量。
+- [复制工程](../tests/engineering/usb-offline.json) 使用中文和空格路径、项目随附工具及依赖、空 Cargo 缓存与离线模式，LTO 构建及 verify 均通过。8 包主机测试 316 项通过，含 5 个 CDC 类测试。API 索引 297 项。

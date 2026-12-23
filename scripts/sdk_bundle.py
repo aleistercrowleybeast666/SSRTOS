@@ -30,7 +30,7 @@ local-registry = "registry"
 offline = true
 '''
 ROOT_FILES = {"LICENSE", "THIRD_PARTY.md", "Cargo.toml", "Cargo.lock", "docs/DEPENDENCIES.md",
-              "docs/dependencies.json", "docs/withheld.json", "docs/API_INDEX.md",
+              "docs/dependencies.json", "docs/withheld.json", "docs/API_INDEX.md", "docs/USB.md", "docs/API.md",
               "tests/host/media/ffconf.h", "tests/host/media/integer.h",
               "scripts/env.ps1", "dist/ss.exe", "dist/ss-verify.exe", CONFIG}
 DIRS = ("app/", "core/", "comm/", "arch/", "driver/", "dynamic/", "kernel/", "multicore/",

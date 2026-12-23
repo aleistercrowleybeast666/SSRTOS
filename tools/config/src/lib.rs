@@ -310,6 +310,7 @@ pub struct Application {
 pub enum Library {
     Fat,
     Udp,
+    Usb,
     Update,
 }
 impl Library {
@@ -317,6 +318,7 @@ impl Library {
         match self {
             Self::Fat => "fat",
             Self::Udp => "udp",
+            Self::Usb => "usb",
             Self::Update => "update",
         }
     }

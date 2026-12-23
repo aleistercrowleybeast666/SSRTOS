@@ -1,7 +1,7 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 146 个 C 入口，Rust 提供 150 个公开函数或方法，对应其中 138 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
-其中 8 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。
+SDK 头文件有 147 个 C 入口，Rust 提供 150 个公开函数或方法，对应其中 138 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+其中 9 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
 
@@ -210,6 +210,12 @@ SDK 头文件有 146 个 C 入口，Rust 提供 150 个公开函数或方法，�
 |C 声明|Rust 包装器|
 |---|---|
 |`_Noreturn void ss_arch_simulation_end(uint32_t result);`|[`ss::finish_test`](../sdk/rust/src/lib.rs)|
+
+## [ss_usb_cdc.h](../sdk/c/include/ss_usb_cdc.h)
+
+|C 声明|Rust 包装器|
+|---|---|
+|`SsResult ss_service_usb_cdc_run(SsId id, uint16_t vid, uint16_t pid, SsCdcWork work, void *user);`|仅 C 直接入口|
 
 ## Rust 辅助方法
 

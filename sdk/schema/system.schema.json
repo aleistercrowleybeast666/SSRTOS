@@ -863,6 +863,7 @@
       "enum": [
         "fat",
         "udp",
+        "usb",
         "update"
       ]
     },

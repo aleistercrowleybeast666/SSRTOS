@@ -460,10 +460,14 @@ impl Project {
             }
             if !a.libraries.is_empty()
                 && (protected
-                    || !a.sources.iter().any(|x| x.ends_with(".rs"))
+                    || (a.libraries.iter().any(|l| *l != Library::Usb) && !a.sources.iter().any(|x| x.ends_with(".rs")))
                     || a.libraries.iter().collect::<BTreeSet<_>>().len() != a.libraries.len())
             {
-                return Err(error("SS329",format!("{field}.libraries"),"third-party extensions require a Standard Rust application and distinct library names"));
+                return Err(error("SS329",format!("{field}.libraries"),"third-party extensions require Standard and distinct library names. The USB CDC adapter also supports C. Other libraries require Rust"));
+            }
+            if a.libraries.contains(&Library::Usb) && (!self.usb_enabled() ||
+                !a.permissions.iter().any(|p| h.controller(&p.device)=="USB" && p.exclusive)) {
+                return Err(error("SS329",format!("{field}.libraries"),"CDC requires the exclusive USB owner and a configured USB device"));
             }
             if a.sources
                 .iter()

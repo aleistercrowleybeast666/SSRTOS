@@ -14,6 +14,7 @@ C_APP_LIBRARIES = {
     "ss_service_diagnostics_take_try": "sdk/c/include/ss_diagnostics.h",
     "ss_service_store_buffer": "sdk/c/include/ss_store.h",
     "ss_service_media_step": "sdk/c/include/ss_media.h",
+    "ss_service_usb_cdc_run": "sdk/c/include/ss_usb_cdc.h",
     "ss_driver_media_try": "sdk/c/include/ss_media.h",
 }
 INDIRECT = {

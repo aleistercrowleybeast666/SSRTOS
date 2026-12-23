@@ -54,6 +54,7 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | 实物模板 | 入口 | 验收范围 |
 | --- | --- | --- |
 | [f103_adc](f103_adc/README.md) | reference.c | F103C8 内部参考电压通道，交叉构建与权限检查 |
+| [usb_cdc](usb_cdc/README.md) | client.c 或 client.rs | G474RE USB FS CDC 包回显。填写自己的 USB 标识后才能连接 |
 | [stepped_io](stepped_io/README.md) | flash.c、console.rs | F407VE 单次片选 SPI、双 I²C 组合读、USART2 中断接收和 DMA 发送。需按示例接线 |
 | [sd_read](sd_read/README.md) | card.c | F407VE 读取 SD 卡第零扇区，需实卡 |
 | [sd_fat](sd_fat/README.md) | reader.rs | H743 的 Rust 应用只读打开 FAT 文件 STATUS.TXT，需实卡 |
