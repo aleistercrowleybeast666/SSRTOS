@@ -463,10 +463,11 @@ pub mod app {
 }
 
 pub mod driver {
-    use super::{checked, Result};
+    use super::{checked, Error, Result};
     #[repr(transparent)]
     #[derive(Clone, Copy, Debug)]
     pub struct Device(pub u16);
+    pub use ss_core::usb::Command as UsbCommand;
 
     /// Phases of a bounded, owner-only SD transfer.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -620,6 +621,9 @@ pub mod driver {
 
     extern "C" {
         fn ss_driver_card_try(id:u16, code:u32, first:u32, blocks:u32, data:*mut u8)->i32;
+        fn ss_driver_usb_control(id:u16,cmd:UsbCommand,arg:u32,value:*mut u32)->i32;
+        fn ss_driver_usb_write_try(id:u16,address:u32,packet:*const DriverPacket)->i32;
+        fn ss_driver_usb_read_try(id:u16,address:u32,capacity:u32,packet:*mut DriverPacket)->i32;
         fn ss_driver_rtc_read_try(id:u16,seconds:*mut u32)->i32;
         fn ss_driver_rtc_set_start(id:u16,seconds:u32)->i32;
         fn ss_driver_rtc_set_status(id:u16)->i32;
@@ -777,6 +781,27 @@ pub mod driver {
             checked(unsafe { ss_driver_card_try(self.0, action as u32, first, blocks.into(), ptr) })
         }
         /// Coherent UTC seconds in the range 2000..2099.
+        pub fn usb_control(self, command: UsbCommand, arg: u32) -> Result<u32> {
+            let mut value = 0;
+            // SAFETY: live aligned stack word, synchronous return.
+            checked(unsafe { ss_driver_usb_control(self.0, command, arg, &mut value) })?;
+            Ok(value)
+        }
+        pub fn usb_write_try(self, address: u8, data: &[u8]) -> Result {
+            if data.len() > PACKET_BYTES { return Err(Error::OVERFLOW) }
+            let mut packet = DriverPacket::empty();
+            packet.length = data.len() as u32;
+            packet.data[..data.len()].copy_from_slice(data);
+            // SAFETY: the driver consumes the bounded prefix without retaining a pointer.
+            checked(unsafe { ss_driver_usb_write_try(self.0, address.into(), &packet) })
+        }
+        pub fn usb_read_try(self, address: u8, capacity: u8) -> Result<DriverPacket> {
+            let mut packet = DriverPacket::empty();
+            // SAFETY: fixed output record, driver validates capacity <= 64.
+            checked(unsafe { ss_driver_usb_read_try(self.0, address.into(), capacity.into(), &mut packet) })?;
+            if packet.length > u32::from(capacity) || packet.length > PACKET_BYTES as u32 {return Err(Error::IO)}
+            Ok(packet)
+        }
         pub fn rtc_read_try(self)->Result<u32>{
             let mut v=0;
             // SAFETY: output lives through this synchronous call.

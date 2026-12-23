@@ -47,7 +47,7 @@ pub trait Access: Registers {
 }
 
 pub(super) fn clocks(io: &mut impl Registers) -> Ss {
-    // Keep SYSCLK on HSI16. Select the independent HSI48 for USB, with
+    // Leave SYSCLK alone. Select the independent HSI48 for USB, with
     // automatic frequency correction from USB SOF at 1 kHz.
     io.update(RCC + 0x98, 0, 1);
     ip::wait(io, RCC + 0x98, 2, 2)?;
@@ -62,7 +62,7 @@ pub(super) fn clocks(io: &mut impl Registers) -> Ss {
 
 /// Runs at board initialization after the USB clock has been selected.
 /// Keep the device detached, with no IRQ and no endpoint enabled.
-pub fn prepare(io: &mut impl Access) {
+pub fn prepare(io: &mut impl Access) -> Ss {
     io.write_half(BCDR, 0);
     io.write_half(CNTR, 1); // FRES set, PDWN cleared
     for _ in 0..16_000 {
@@ -71,8 +71,19 @@ pub fn prepare(io: &mut impl Access) {
     io.write_half(CNTR, 0);
     io.write_half(ISTR, 0);
     io.write_half(DADDR, 0);
-    io.fence();
+    detached(io)
 }
+
+fn detached(io: &mut impl Access) -> Ss {
+    io.fence();
+    if io.read_half(BCDR) & DPPU != 0 || io.read_half(DADDR) & EF != 0 {
+        return Err(SsResult::Io);
+    }
+    Ok(())
+}
+
+mod session;
+pub use session::Session;
 
 #[derive(Clone, Copy)]
 struct Endpoint {
@@ -180,14 +191,16 @@ impl Function {
             suspended: false,
         }
     }
-    pub fn detach(&mut self, io: &mut impl Access) {
+    pub fn detach(&mut self, io: &mut impl Access) -> Ss {
         io.write_half(BCDR, 0);
         io.write_half(DADDR, 0);
         io.write_half(CNTR, 1);
         io.fence();
         io.write_half(CNTR, 0);
         io.write_half(ISTR, 0);
+        detached(io)?;
         *self = Self::new();
+        Ok(())
     }
 
     fn endpoint(&self, ep: u32) -> Ss<Endpoint> {
@@ -270,9 +283,13 @@ impl Function {
                 io.write_half(DADDR, 0);
                 io.write_half(ISTR, 0);
                 io.write_half(BCDR, DPPU);
+                io.fence();
+                if io.read_half(BCDR) & DPPU == 0 {
+                    return Err(SsResult::Io);
+                }
                 self.attached = true;
             }
-            Command::Detach => self.detach(io),
+            Command::Detach => self.detach(io)?,
             Command::Poll => return self.events(io),
             Command::BusReset => {
                 if io.read_half(ISTR) & RESET == 0 {
@@ -380,6 +397,9 @@ impl Function {
         Ok(n)
     }
 }
+
+#[cfg(test)]
+mod model;
 
 #[cfg(test)]
 mod tests {

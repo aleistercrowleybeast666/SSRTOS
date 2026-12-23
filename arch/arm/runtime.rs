@@ -476,7 +476,7 @@ impl Runtime {
                     .unwrap_or(0))
             }
             7 => {
-                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx))]
+                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_usb, ss_rtc, ss_can_tx))]
                 self.cancel_transfers(THREADS[id].app, Some(id as u8))?;
                 #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
@@ -518,6 +518,8 @@ impl Runtime {
             173..=174 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_line)]
             175 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_usb)]
+            176..=178 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]

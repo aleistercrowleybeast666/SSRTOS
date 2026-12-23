@@ -53,3 +53,15 @@ impl ss_stm32::bus::FrameIo for Io {
         unsafe { write_volatile(a as *mut u16, value) }
     }
 }
+
+#[cfg(ss_usb)]
+impl ss_stm32::usb::Access for Io {
+    fn read_half(&mut self, a: u32) -> u16 {
+        // SAFETY: only the driver's fixed USB halfword registers and PMA are passed.
+        unsafe { read_volatile(a as *const u16) }
+    }
+    fn write_half(&mut self, a: u32, v: u16) {
+        // SAFETY: aligned register or statically bounded PMA slot. No DMA.
+        unsafe { write_volatile(a as *mut u16,v) }
+    }
+}

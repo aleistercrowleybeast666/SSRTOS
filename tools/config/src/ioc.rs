@@ -250,6 +250,7 @@ pub fn parse_board(
                     let name = match irq {
                         "CAN1_RX0" | "USB_LP_CAN1_RX0" => "CAN1",
                         "CAN2_RX0" => "CAN2",
+                        "USB_LP" if chip.driver=="g474" => "USB",
                         "TIM6_DAC"|"TIM7_DAC"=>{
                             import.warnings.push(format!("Shared {irq} retained as annotation. Synchronous DAC does not take the IRQ"));
                             continue;

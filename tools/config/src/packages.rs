@@ -72,6 +72,9 @@ pub enum DriverInterface {
     DacWrite,
     FlashRead,
     QspiIdentify,
+    UsbControl,
+    UsbWriteTry,
+    UsbReadTry,
     RtcReadTry,
     RtcSetStart,
     RtcSetStatus,
@@ -95,7 +98,7 @@ impl DriverUse {
             GpioWrite | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite | RtcSetStart | RtcSetStatus | WatchdogRefreshTry => {
                 vec![Write]
             }
-            SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand => vec![Read, Write],
+            SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand | UsbControl | UsbWriteTry | UsbReadTry => vec![Read, Write],
             UartTransmitAsync | UartCompletionTry => vec![Write, Dma],
             UartDmaStart => vec![Read, Write, Dma],
         };
@@ -213,6 +216,7 @@ impl DriverInterface {
                 channels(d.mask) || (a == b && a >= 17 && a == d.parameter)
             }
             (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3,
+            (UsbControl|UsbWriteTry|UsbReadTry,"USB")=>a==0&&b==0,
             (RtcReadTry,"RTC")=>a==0&&b==0,
             (RtcSetStart|RtcSetStatus,"RTC")=>a==0&&b==0&&d.parameter>>31==1,
             (WatchdogStatus,"IWDG"|"WWDG")=>a==0&&b==0,

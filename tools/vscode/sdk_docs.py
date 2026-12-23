@@ -61,6 +61,7 @@ DEVICE_METHODS = {
     ("adc", "adc_scan_start"): instances("ADC"),
     ("rtc_read_try", "rtc_set_start", "rtc_set_status"): ["RTC"],
     ("watchdog_refresh_try", "watchdog_status"): ["IWDG", "WWDG"],
+    ("usb_control","usb_write_try","usb_read_try"): ["USB"],
     ("dac","dac_pair"): instances("DAC"),
     ("timer", "pwm", "timer_configure", "timer_run", "timer_reset", "timer_query",
      "timer_capture_try"): instances("TIM"),

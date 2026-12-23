@@ -46,6 +46,31 @@ _Static_assert(sizeof(SsBusRequest) == 76 && sizeof(SsDriverPacket) == 68, "SSRT
 #ifdef __cplusplus
 extern "C" {
 #endif
+/* Full-speed device. Endpoint addresses include bit 7 for IN.
+ * All records and output words must live on the current thread stack. */
+typedef enum
+{
+    SS_USB_ATTACH = 1,
+    SS_USB_DETACH = 2,
+    SS_USB_BUS_RESET = 3,
+    SS_USB_SET_ADDRESS = 4,
+    SS_USB_CONFIGURE = 5,
+    SS_USB_STALL = 6,
+    SS_USB_UNSTALL = 7,
+    SS_USB_STALLED = 8,
+    SS_USB_POLL = 9,
+    SS_USB_SUSPEND = 10,
+    SS_USB_RESUME = 11
+} SsUsbCommand;
+#define SS_USB_DATA_OUT UINT32_C(0x05)
+#define SS_USB_IN_COMPLETE UINT32_C(0x0700)
+#define SS_USB_SETUP UINT32_C(0x010000)
+#define SS_USB_RESET UINT32_C(0x01000000)
+#define SS_USB_SUSPENDED UINT32_C(0x02000000)
+#define SS_USB_RESUMED UINT32_C(0x04000000)
+SsResult ss_driver_usb_control(SsId id, SsUsbCommand command, uint32_t argument, uint32_t *value);
+SsResult ss_driver_usb_write_try(SsId id, uint32_t address, const SsDriverPacket *packet);
+SsResult ss_driver_usb_read_try(SsId id, uint32_t address, uint32_t capacity, SsDriverPacket *packet);
 /* First call arms an EXTI input and returns SS_WOULD_BLOCK. A successful
  * call consumes the latched ISR sample and rearms that input. */
 SsResult ss_driver_gpio_edge_try(SsId id, uint32_t pin, uint32_t *level);

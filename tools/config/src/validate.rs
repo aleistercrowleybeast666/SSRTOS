@@ -749,6 +749,9 @@ impl Project {
             }
         }
         for (i, (source, resolved)) in h.devices.iter().zip(&devices).enumerate() {
+            if source.name == "USB" && resolved.enabled && !used.get("USB").is_some_and(|(_,exclusive)| *exclusive) {
+                return Err(error("SS208",format!("devices[{i}]"),"USB needs one exclusive application owner"));
+            }
             if let Some(can) = &resolved.can {
                 let issue = |message| error("SS208", format!("devices[{i}]"), message);
                 if !used

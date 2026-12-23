@@ -150,6 +150,7 @@ impl Project {
                         grant(id, id, vec![Read, Write])
                     }
                 }
+                "USB" => grant(0, 0, rw()),
                 "RTC" | "IWDG" | "WWDG" => grant(0, 0, vec![Read]),
                 n if crate::dac::instance(n) => {
                     for ch in 1..=2{

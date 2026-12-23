@@ -22,3 +22,7 @@ af = 9
 [FLASH]
 irq = 4
 pins = {}
+
+[USB]
+irq = 20
+pins = { PA11 = "USB_DM", PA12 = "USB_DP" }

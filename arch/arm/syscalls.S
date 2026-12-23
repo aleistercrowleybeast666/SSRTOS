@@ -757,6 +757,24 @@ ss_driver_uart_tx_complete_try:
     bx lr
 #endif
 
+#ifdef SS_USB
+.global ss_driver_usb_control
+.thumb_func
+ss_driver_usb_control:
+    ss_call 176
+    bx lr
+.global ss_driver_usb_write_try
+.thumb_func
+ss_driver_usb_write_try:
+    ss_call 177
+    bx lr
+.global ss_driver_usb_read_try
+.thumb_func
+ss_driver_usb_read_try:
+    ss_call 178
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

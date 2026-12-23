@@ -153,6 +153,9 @@ impl Device {
 }
 
 impl Project {
+    pub fn usb_enabled(&self) -> bool {
+        self.hardware.devices.iter().any(|d| d.name == "USB" && d.settings.get("init") == Some(&1))
+    }
     pub fn resolve_devices(&self) -> Result<Vec<ResolvedDevice>, Diagnostic> {
         let result=self.device_requirements()?;
         if !result.is_empty() {
@@ -303,7 +306,8 @@ impl Project {
                     if chip.driver=="f103" && d.name=="CAN1" {
                         pin.mode=if signal=="CAN1_RX"{0}else{4};
                     }
-                    if crate::dac::instance(&d.name) {
+                    if d.name=="USB" || crate::dac::instance(&d.name) {
+                        // G4 routes USB directly. Keep ordinary GPIO drivers disconnected.
                         pin.mode = 3;
                     }
                 }
@@ -362,6 +366,12 @@ impl Project {
                             return Err(issue("DAC reset_on_stop needs permission checks"));
                         }
                         true
+                    }
+                    "USB" => {
+                        if !self.system.kernel.enforce_permissions {
+                            return Err(issue("USB needs checked exclusive ownership"));
+                        }
+                        chip.driver=="g474" && d.has_signals(&self.hardware,&["DM","DP"])
                     }
                     "TIM1" | "TIM2" | "FLASH" => true,
                     "USART2" | "SPI1" if no_pads == 1 => true,
@@ -602,6 +612,7 @@ impl Project {
                         "Sdmmc1".into()
                     }
                 }
+                "USB"=>"Usb".into(),
                 "RTC"=>{
                     if enabled{param=self.rtc_word(d,&rates,chip.driver).map_err(issue)?;}
                     "Rtc".into()
