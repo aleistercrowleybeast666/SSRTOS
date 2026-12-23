@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "ss_config.h"
 #include "relay.h"
 
@@ -74,8 +75,19 @@ SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet)
 SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, SsTick timeout)
 {
     assert(id == SS_DEVICE_I2C2 && address == BRIDGE_OLED && timeout == BRIDGE_TIMEOUT);
-    assert(request->tx_length == 3u && request->data[0] == 0x40u && request->data[1] == s_rx);
-    assert((uint32_t)request->data[1] + request->data[2] == 255u);
+    if (!s_round)
+    {
+        const uint8_t setup[] = {0u, 0xaeu, 0x20u, 2u, 0xb0u, 0u, 0x10u, 0x81u, 1u};
+        const uint8_t on[] = {0u, 0x8du, 0x14u, 0xa4u, 0xafu};
+        assert(s_tick == 0u || s_tick == BRIDGE_PERIOD);
+        assert(request->tx_length == (s_tick ? sizeof(on) : sizeof(setup)));
+        assert(memcmp(request->data, s_tick ? on : setup, request->tx_length) == 0);
+    }
+    else
+    {
+        assert(request->tx_length == 3u && request->data[0] == 0x40u && request->data[1] == s_rx);
+        assert((uint32_t)request->data[1] + request->data[2] == 255u);
+    }
     request->generation = s_round;
     return s_scenario == HOST_DISPLAY ? SS_IO : SS_OK;
 }
@@ -132,6 +144,14 @@ static SsResult Peer_Send(uint8_t value)
 int main(int argc, char **argv)
 {
     assert(argc == 2);
+    s_scenario = HOST_DISPLAY;
+    assert(Bridge_OpenDisplay() == RELAY_DISPLAY_START && !s_tick && !s_cancelled);
+    s_scenario = HOST_STUCK;
+    assert(Bridge_OpenDisplay() == RELAY_DISPLAY_START && !s_tick && s_cancelled == 1u);
+    s_cancelled = 0u;
+    s_scenario = HOST_OK;
+    assert(Bridge_OpenDisplay() == RELAY_OK && s_tick == 2u * BRIDGE_PERIOD);
+    s_tick = 0u;
     s_scenario = (HostCase)strtoul(argv[1], NULL, 10);
     RelayResult result = Peer_Exchange();
     if (result == RELAY_OK)

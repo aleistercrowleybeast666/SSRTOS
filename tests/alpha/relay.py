@@ -215,9 +215,10 @@ def host(root):
         require(records[:16] == records[16:], "optimization-dependent host behavior")
         return records[:16]
 
-BUILDS = c.RECORDS/"relay-builds.json"
+BUILDS = c.RECORDS/"relay-builds-v2.json"
 RESULT = c.RECORDS/"relay-live.json"
-PIN = "22d074a5c3349261d7c1b0a63207fb143e5cd420856f0f1759ba1b7d10dfdfe2"
+PIN = "1423427ba4b9ae029998285f88ff87bbb1a3f2a649dd9fb1c99c3f5d6ccae47c"
+ORIGINAL = "22d074a5c3349261d7c1b0a63207fb143e5cd420856f0f1759ba1b7d10dfdfe2"
 
 
 def prepared(root):
@@ -254,10 +255,42 @@ def check(data):
     return plan
 
 
+def review_failure(data, plan):
+    """Bind the first failed three-site run and the diagnostic to their own images."""
+    import relay_display
+    prior = c.read(c.RECORDS / "relay-builds.json")
+    failure = c.read(c.RECORDS / "relay-failed.json")
+    probe = c.read(c.RECORDS / "relay-display.json")
+    require(c.identity(prior) == failure["builds"] == ORIGINAL
+            and c.identity(failure) == "1ff86217880281c154d2aa6f4230ff2b16b249bd6674847c83434d732e1fd2ae"
+            and c.identity(probe) == "6e348933bce834df0bbcddcb3ae77a5842a107ae59d29f54c52513849f5e1f2a"
+            and prior["host"] == data["host"], "lost relay history or changed protocol")
+    for label, row in failure["records"].items():
+        first, current = (d["builds"][label] for d in (prior, data))
+        changed = {k for k, v in current["row"]["project"].items() if first["row"]["project"].get(k) != v}
+        require(changed == ({"bridge.c"} if label == "F4-B" else set())
+                and first["row"]["project"].keys() == current["row"]["project"].keys()
+                and first["row"]["config"] == current["row"]["config"]
+                and (first["row"]["elf"] != current["row"]["elf"]) == (label == "F4-B"),
+                "unexpected relay change")
+        old_plan = dict(plan[label], elf=first["row"]["elf"], segments=first["ranges"], lean_theorems=first["lean"] or None)
+        words = after_night.receipt(label, row, old_plan)
+        require(words[-10] == {"F4-A": 5, "F4-B": 11, "F4-C": 0}[label]
+                and words[-1] == (0 if label == "F4-C" else 0x524c5945), "lost failed endpoint")
+        link_check.reject(exchange, label, words)
+    steps = relay_display.check(probe)
+    require([r[-2] for r in steps] == [-4, -4, -4, -4, -4, 0]
+            and all(r[-3] == 0 and r[-1] == 0 for r in steps)
+            and max(c.replay.utc(row["sample"]["utc"]) for row in failure["records"].values())
+            < c.replay.utc(probe["program"]["observed_utc"]), "display diagnosis changed")
+
+
 def load():
     data = c.read(BUILDS)
     require(c.identity(data) == PIN, "review the exact builds first")
-    return check(data)
+    plan = check(data)
+    review_failure(data, plan)
+    return plan
 
 
 def exchange(label, sample):
@@ -275,6 +308,22 @@ def exchange(label, sample):
     return dict(exchanges=rx, elapsed=last-first, max_gap=gap, missed=missed, auxiliary=aux)
 
 
+def interrupted(plan, next_utc):
+    # There was no completed program receipt. Treat the two matching blank
+    # reads only as a diagnostic. Start a separate run after a full program.
+    failure = c.read(c.RECORDS / "relay-interrupted.json")
+    before = c.read(c.RECORDS / "relay-display.json")
+    audit = failure["audit"]
+    spans = plan["F4-C"]["segments"]
+    require(c.identity(failure) == "16fa79038a7b4b2b2571c812da597a34ef5d44b0ec6d980ea75b8275b3a94134"
+            and failure["builds"] == PIN and audit["elf"] == plan["F4-C"]["elf"]
+            and audit["site"] == "F4-C" and audit["bound"] and audit["unprotected"] and audit["copies"] == 2
+            and [q["size"] for q in audit["segments"]] == [size for _, size in spans]
+            and all(q["blank"] and q["mismatches"] > 0 for q in audit["segments"])
+            and c.replay.utc(before["sample"]["utc"]) < c.replay.utc(failure["last_error_utc"])
+            < c.replay.utc(audit["utc"]) < next_utc, "missing or reused interrupted programming attempt")
+
+
 def validate(data, plan):
     records = data["records"]
     require(data.keys() == {"schema", "records", "builds"} and data["schema"] == "ssrtos-three-f407-run-1"
@@ -287,7 +336,9 @@ def validate(data, plan):
         sample = after_night.receipt(label, row, plan[label])
         results[label] = exchange(label, sample)
         order.append(c.replay.utc(row["program"]["observed_utc"]))
-    require(order == sorted(order) and (order[-1]-order[0]).total_seconds() < 240
+    interrupted(plan, order[0])
+    require(order == sorted(order)
+            and (order[-1]-order[0]).total_seconds() < 240
             and all((c.replay.utc(v["sample"]["utc"])-order[-1]).total_seconds() >= 24
                     for v in records.values()), "unrelated or early observations")
     return results
@@ -369,7 +420,7 @@ if __name__ == "__main__":
         build(opt.build.resolve())
     elif opt.prepare:
         result = prepared(opt.prepare.resolve())
-        check(result)
+        review_failure(result, check(result))
         c.write_new(opt.output, result)
         print("CHECK builds", c.identity(result))
     elif opt.program_and_run:
