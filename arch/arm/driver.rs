@@ -32,6 +32,11 @@ pub(super) fn init() -> Ss {
         board.configure_pin(pin)?;
     }
     for d in DEVICES {
+        #[cfg(ss_routes)]
+        if let Kind::Route(index)=d.kind {
+            if d.enabled {IP_ROUTES.get(index as usize).ok_or(SsResult::State)?.init(&mut board.io)?;}
+            continue
+        }
         #[cfg(ss_can_tx)]
         if matches!(d.kind,Kind::Can1|Kind::Fdcan1) && d.enabled {
             #[cfg(any(ss_g474,ss_h743))]
@@ -77,7 +82,7 @@ pub(super) struct Devices {
     #[cfg(ss_bus)]
     buses: [serial::BusService; BUS_COUNT],
     #[cfg(ss_uart_rx)]
-    rx: ss_driver::uart::Receiver,
+    rx: [ss_driver::uart::Receiver;RX_COUNT],
     #[cfg(any(ss_sd_read, ss_media))]
     storage: media::Ports,
     pub(super) manager: Manager<DEVICE_COUNT>,
@@ -95,7 +100,7 @@ impl Devices {
             #[cfg(ss_bus)]
             buses: [const { serial::service() }; BUS_COUNT],
             #[cfg(ss_uart_rx)]
-            rx: ss_driver::uart::Receiver::new(),
+            rx:[const{ss_driver::uart::Receiver::new()};RX_COUNT],
             #[cfg(any(ss_sd_read, ss_media))]
             storage: media::Ports::new(),
             #[cfg(ss_dma)]
@@ -115,8 +120,8 @@ impl Runtime {
             return self.bus_call(frame, op, device, b);
         }
         #[cfg(ss_uart_rx)]
-        if matches!(op, 83 | 154) && device == RX_DEVICE {
-            return self.receive_uart(frame, op, b);
+        if matches!(op, 83 | 154) && RX_IDS.contains(&device) {
+            return self.receive_uart(frame, op, b,device);
         }
         #[cfg(ss_uart_rx)]
         if op == 154 {
@@ -203,6 +208,14 @@ impl Runtime {
             ss_driver::authorize(&GRANTS, caller, request)?;
             return Err(SsResult::Unsupported);
         }
+        #[cfg(ss_routes)]
+        if let Some(Device{kind:Kind::Route(idx),enabled:true,..})=DEVICES.get(device as usize){
+            self.driver.manager.check_transfer(&GRANTS,caller,request)?;
+            let route=IP_ROUTES.get(*idx as usize).ok_or(SsResult::State)?;
+            let value=route.transfer(&mut Io,request)?;
+            if let Some(ptr)=out{write(ptr as usize,value);}
+            return Ok(0)
+        }
         let result = self
             .driver
             .manager
@@ -233,7 +246,7 @@ impl Runtime {
             return true;
         }
         #[cfg(ss_uart_rx)]
-        if thread.is_none() && serial::rx_owner(owner) && self.driver.rx.active() {
+        if thread.is_none() && self.driver.rx_pending(owner) {
             return true;
         }
         self.driver.manager.busy(id, thread)
@@ -272,8 +285,8 @@ impl Runtime {
             result = result.and(service.revoke(&mut self.driver.manager, owner.into(), thread));
         }
         #[cfg(ss_uart_rx)]
-        if thread.is_none() && serial::rx_owner(owner) {
-            result = result.and(self.driver.stop_rx());
+        if thread.is_none() {
+            result = result.and(self.driver.stop_rx(owner));
         }
         #[cfg(any(ss_own_can, ss_own_tim))]
         if thread.is_none() {

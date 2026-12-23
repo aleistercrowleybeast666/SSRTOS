@@ -9,10 +9,18 @@ pub trait Input {
     fn arm(&mut self) -> Ss;
     fn stop(&mut self) -> Ss;
     fn receive(&mut self) -> Ss<u8>;
+    fn framed(&self) -> bool {
+        false
+    }
+    fn idle(&self) -> bool {
+        false
+    }
 }
 
 pub struct Receiver {
     bytes: [u8; CAPACITY],
+    // Bit n marks the end of a record after the (n+1)th unread byte.
+    ends: u64,
     head: usize,
     len: usize,
     gap: Option<SsResult>,
@@ -28,6 +36,7 @@ impl Receiver {
         Self {
             bytes: [0; CAPACITY],
             head: 0,
+            ends: 0,
             len: 0,
             gap: None,
             owned: false,
@@ -56,12 +65,20 @@ impl Receiver {
             return line.stop();
         }
         let reason = match line.receive() {
-            Err(SsResult::WouldBlock) => return Ok(()),
+            Err(SsResult::WouldBlock) => {
+                if line.idle() && self.len > 0 {
+                    self.ends |= 1u64 << (self.len - 1)
+                }
+                return Ok(());
+            }
             Err(e) => e,
             Ok(_) if self.len == CAPACITY => SsResult::Overflow,
             Ok(byte) => {
                 self.bytes[(self.head + self.len) % CAPACITY] = byte;
                 self.len += 1;
+                if line.idle() || self.len == CAPACITY {
+                    self.ends |= 1u64 << (self.len - 1)
+                }
                 return Ok(());
             }
         };
@@ -85,7 +102,15 @@ impl Receiver {
             }
             return Err(SsResult::WouldBlock);
         }
-        let n = self.len.min(out.len());
+        let mut n = self.len.min(out.len());
+        if line.framed() {
+            if self.ends != 0 {
+                n = n.min(self.ends.trailing_zeros() as usize + 1);
+            } else if self.gap.is_none() {
+                return Err(SsResult::WouldBlock);
+            }
+        }
+        self.ends = self.ends.checked_shr(n as u32).unwrap_or(0);
         let first = n.min(CAPACITY - self.head);
         out[..first].copy_from_slice(&self.bytes[self.head..self.head + first]);
         out[first..n].copy_from_slice(&self.bytes[..n - first]);
@@ -99,6 +124,62 @@ impl Receiver {
 mod tests {
     use super::*;
 
+    struct Framed {
+        byte: Option<u8>,
+        idle: bool,
+    }
+    impl Input for Framed {
+        fn arm(&mut self) -> Ss {
+            Ok(())
+        }
+        fn stop(&mut self) -> Ss {
+            Ok(())
+        }
+        fn receive(&mut self) -> Ss<u8> {
+            self.byte.take().ok_or(SsResult::WouldBlock)
+        }
+        fn framed(&self) -> bool {
+            true
+        }
+        fn idle(&self) -> bool {
+            self.idle
+        }
+    }
+    #[test]
+    fn idle_markers_survive_short_reads_and_physical_wrap() {
+        let mut line = Framed {
+            byte: None,
+            idle: false,
+        };
+        let mut rx = Receiver::new();
+        rx.start(&mut line).unwrap();
+        let mut out = [0; CAPACITY];
+        for seq in 0..40 {
+            line.byte = Some(seq);
+            line.idle = false;
+            rx.irq(&mut line).unwrap();
+            assert_eq!(rx.read(&mut line, &mut out), Err(SsResult::WouldBlock));
+            line.byte = Some(seq + 1);
+            rx.irq(&mut line).unwrap();
+            line.idle = true;
+            rx.irq(&mut line).unwrap();
+            line.byte = Some(100);
+            rx.irq(&mut line).unwrap();
+            assert_eq!(rx.read(&mut line, &mut out[..1]), Ok(1));
+            assert_eq!(out[0], seq);
+            assert_eq!(rx.read(&mut line, &mut out), Ok(1));
+            assert_eq!(out[0], seq + 1);
+            assert_eq!(rx.read(&mut line, &mut out), Ok(1));
+            assert_eq!(out[0], 100);
+        }
+        line.idle = false;
+        for n in 0..CAPACITY {
+            line.byte = Some(n as u8);
+            rx.irq(&mut line).unwrap();
+        }
+        assert_eq!(rx.read(&mut line, &mut out), Ok(CAPACITY));
+        assert_eq!(rx.read(&mut line, &mut out), Err(SsResult::WouldBlock));
+    }
     #[derive(Default)]
     struct Port {
         sample: Option<Ss<u8>>,

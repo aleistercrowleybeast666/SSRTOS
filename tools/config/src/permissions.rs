@@ -62,8 +62,8 @@ impl Permission {
                 (!read || supports(GpioRead)) && (!write || supports(GpioWrite)),
                 "each GPIO pin must be assigned to this bank, with GPIO_Output for write",
             ),
-            "USART1" | "USART2" => (
-                supports(UartSendTry),
+            kind if crate::routing::uart(kind) => (
+                (!read||supports(UartReceiveTry)) && (!write||supports(UartSendTry)),
                 "UART read and write use endpoint 0",
             ),
             "SPI1" => (

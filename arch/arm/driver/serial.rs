@@ -129,8 +129,13 @@ impl Runtime {
 }
 
 #[cfg(ss_uart_rx)]
-fn line() -> Ss<ss_stm32::uart_rx::Line<Io>> {
+fn line(device: u16) -> Ss<ss_stm32::uart_rx::Line<Io>> {
     use ss_stm32::uart_rx::{Host, Line};
+    let d = *DEVICES.get(device as usize).ok_or(SsResult::State)?;
+    #[cfg(ss_routes)]
+    if let Kind::Route(index) = d.kind {
+        return Line::routed(IP_ROUTES.get(index as usize).ok_or(SsResult::State)?, Io);
+    }
     #[cfg(ss_f103)]
     let host = Host::F103;
     #[cfg(ss_f407)]
@@ -139,14 +144,14 @@ fn line() -> Ss<ss_stm32::uart_rx::Line<Io>> {
     let host = Host::G474;
     #[cfg(ss_h743)]
     let host = Host::H743;
-    Line::new(host, DEVICES[RX_DEVICE as usize], Io)
+    Line::new(host, d, Io)
 }
 
 #[cfg(ss_uart_rx)]
-pub(super) fn rx_owner(owner: u8) -> bool {
+fn rx_owner(owner: u8, device: u16) -> bool {
     GRANTS.iter().any(|g| {
         g.exclusive
-            && g.check(owner.into(), RX_DEVICE, ss_kernel::protection::READ, 0, 0)
+            && g.check(owner.into(), device, ss_kernel::protection::READ, 0, 0)
                 .is_ok()
     })
 }
@@ -154,47 +159,69 @@ pub(super) fn rx_owner(owner: u8) -> bool {
 #[cfg(ss_uart_rx)]
 impl Devices {
     pub(crate) fn start_rx(&mut self) -> Ss {
-        self.rx.start(&mut line()?)
-    }
-
-    #[cfg(ss_lifecycle)]
-    pub(crate) fn restore_rx(&mut self, owner: u8) -> Ss {
-        if rx_owner(owner) {
-            self.start_rx()?;
+        for (i, &device) in RX_IDS.iter().enumerate() {
+            self.rx[i].start(&mut line(device)?)?;
         }
         Ok(())
     }
 
-    pub(super) fn stop_rx(&mut self) -> Ss {
-        self.rx.stop(&mut line()?)
+    #[cfg(ss_lifecycle)]
+    pub(crate) fn restore_rx(&mut self, owner: u8) -> Ss {
+        for (i, &device) in RX_IDS.iter().enumerate() {
+            if rx_owner(owner, device) {
+                self.rx[i].start(&mut line(device)?)?;
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn rx_pending(&self, owner: u8) -> bool {
+        RX_IDS
+            .iter()
+            .enumerate()
+            .any(|(i, &device)| rx_owner(owner, device) && self.rx[i].active())
+    }
+    pub(super) fn stop_rx(&mut self, owner: u8) -> Ss {
+        let mut result = Ok(());
+        for (i, &device) in RX_IDS.iter().enumerate() {
+            if rx_owner(owner, device) {
+                result = result.and(line(device).and_then(|mut port| self.rx[i].stop(&mut port)));
+            }
+        }
+        result
     }
 
     pub(super) fn rx_irq(&mut self, irq: u32) -> Ss {
-        let mut line = line()?;
-        if line.irq() != irq {
-            return Err(SsResult::Invalid);
+        for (i, &device) in RX_IDS.iter().enumerate() {
+            let mut port = line(device)?;
+            if port.irq() == irq {
+                return self.rx[i].irq(&mut port);
+            }
         }
-        self.rx.irq(&mut line)
+        Err(SsResult::Invalid)
     }
 }
 
 #[cfg(ss_uart_rx)]
 impl Runtime {
-    pub(super) fn receive_uart(&mut self, frame: usize, op: u32, ptr: u32) -> Ss<u32> {
-        if !rx_owner(THREADS[self.actual].app) {
+    pub(super) fn receive_uart(&mut self, frame: usize, op: u32, ptr: u32, device: u16) -> Ss<u32> {
+        if !rx_owner(THREADS[self.actual].app, device) {
             return Err(SsResult::Denied);
         }
-        // RX has independent storage and never changes TX state, even while
-        // the same USART has an outstanding transmit DMA transaction.
+        let index = RX_IDS
+            .iter()
+            .position(|&id| id == device)
+            .ok_or(SsResult::Invalid)?;
+        let mut port = line(device)?;
+        // RX has independent storage. It never changes a TX lease.
         if op == 83 {
             self.output_word(self.actual, frame, ptr as usize)?;
             let mut byte = [0u8; 1];
-            self.driver.rx.read(&mut line()?, &mut byte)?;
+            self.driver.rx[index].read(&mut port, &mut byte)?;
             write(ptr as usize, byte[0] as u32);
         } else {
             let out = Output::check(self, frame, ptr)?;
             let mut bytes = [0u8; ss_driver::uart::CAPACITY];
-            let n = self.driver.rx.read(&mut line()?, &mut bytes)?;
+            let n = self.driver.rx[index].read(&mut port, &mut bytes)?;
             out.deliver(&bytes[..n]);
         }
         Ok(0)

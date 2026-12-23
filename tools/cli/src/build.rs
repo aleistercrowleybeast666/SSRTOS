@@ -348,6 +348,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.system.kernel.schedule_trace, "ss_schedule_trace"),
                 (!self.sim && self.p.system.kernel.job_trace, "ss_job_trace"),
                 (super::gen::drivers(&self.p), "ss_driver"),
+                (super::gen::ip_routes(&self.p), "ss_routes"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
                 (super::gen::can_tx(&self.p), "ss_can_tx"),
                 (

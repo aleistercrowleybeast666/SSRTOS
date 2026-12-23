@@ -18,6 +18,7 @@ pub mod g474;
 pub mod h743;
 pub mod h7_memory;
 mod ip;
+pub mod native;
 #[cfg(any(test, feature = "nor-media"))]
 pub mod nor;
 #[cfg(any(test, feature = "sd-read"))]
@@ -58,6 +59,7 @@ pub enum Kind {
     Usart1,
     Adc3,
     Usb,
+    Route(u8),
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]

@@ -77,3 +77,23 @@ ss assess . --json
 ## CAN 可选事务服务
 
 [使用说明和复验条件](CAN.md)覆盖两种 ID、时序求解、两个过滤器、收发 FIFO、发送状态与生命周期。三款芯片的 [6 项 ARM 制品复查](../tests/engineering/can-build.json)包含 F407 C 和 G474 / H743 Rust 示例，分别生成 Standard 与 Protected。运行 `python tests/engineering/can_build.py` 复验，无需 MCU。16 个固件配置字逐个改动后由独立 ELF 检查器拒绝。三个 Protected 工程分别执行 136 项配置证明，未证明收发器、状态机机器码或总线时限。域内硬件能力仍待一次实体实验。
+
+## 按实例分配串口
+
+`hardware.toml` 使用具体控制器名和引脚。`system.toml` 逐设备给独占读写授权，单向配置只给所需权限。F103C8、F407VE、G474RE、H743ZI 的[主机端选线清单](../platform/stm32/pads.toml)按已核对封装列出允许的组合，未列出的组合需要增补和验证。无需把整个数据库链接进固件。
+
+```toml
+[pins]
+PB10 = "USART3_TX"
+PB11 = "USART3_RX"
+
+[[devices]]
+name = "USART3"
+pins = ["PB10","PB11"]
+irq = 39
+settings = { init=1, baud=115200, parity=1, data_bits=8, stop_bits=2, rx_irq=1, idle=1 }
+```
+
+- `parity` 0、1、2 表示无、偶、奇。`data_bits` 指 7 到 9 个有效数据位，带校验时再加 1 位。F1/F4 总位数 8 或 9，G4/H7 另支持 7。停止位 1 或 2。`oversampling` 默认 16，除 F1 可选 8。`direction` 取 1 发、2 收、3 双向。分频舍入误差限制为 2%，另计时钟源误差。
+- C 使用 `ss_driver_uart_send_try` 和 `ss_driver_uart_receive_try` 的整数字段，Rust 另有 `uart_send_word` 和 `uart_receive_word`。9 位数据限轮询。中断字节流使用 `ss_driver_uart_read_try`。可选 IDLE 记录帧边界，按实际缓冲区分段，仍须处理缓冲耗尽及线路错误。应用重启清理自己的接收队列、外设事件和 NVIC 挂起位。旧 DMA 组合继续受其路由限制。
+- [6 个独立构建](../tests/engineering/uart-build.json)分别覆盖 3、6、5、8 个接收器及 G4/H7 Protected 配置，另有 18 个制品表破坏样本。主机模型验证 IDLE 分段、丢字节处理及 IRQ 83 的寄存器组。实物同时收发、空闲检测、吞吐和过载恢复待测。

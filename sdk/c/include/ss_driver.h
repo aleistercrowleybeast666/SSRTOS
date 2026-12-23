@@ -48,6 +48,7 @@ extern "C" {
 #endif
 SsResult ss_driver_gpio_read(SsId id, uint32_t pin, uint32_t *level);
 SsResult ss_driver_gpio_write(SsId id, uint32_t pin, uint32_t level);
+/* Polling uses the configured 7/8/9 data bits. IRQ packet mode is byte-oriented. */
 SsResult ss_driver_uart_send_try(SsId id, uint32_t byte);
 SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);
 /* Requires rx_irq = 1. Delivers a valid FIFO prefix, then reports any

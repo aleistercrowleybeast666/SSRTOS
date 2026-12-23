@@ -713,13 +713,22 @@ pub mod driver {
             checked(unsafe { ss_driver_gpio_read(self.0, pin.into(), &mut v) })?;
             Ok(v != 0)
         }
+        /// Polling transfer for a configured 7, 8 or 9 data bit UART.
+        pub fn uart_send_word(self, v: u16) -> Result {
+            checked(unsafe { ss_driver_uart_send_try(self.0, v.into()) })
+        }
+        pub fn uart_receive_word(self) -> Result<u16> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
+            Ok(v as u16)
+        }
         pub fn send_byte(self, v: u8) -> Result {
             checked(unsafe { ss_driver_uart_send_try(self.0, v.into()) })
         }
         pub fn receive_byte(self) -> Result<u8> {
             let mut v = 0;
             checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
-            Ok(v as u8)
+            u8::try_from(v).map_err(|_| super::Error::OVERFLOW)
         }
         /// Start 1..=64 full-duplex bytes under one active-low select.
         pub fn spi_start(self, cs: u8, tx: &[u8], timeout: u32) -> Result<u32> {

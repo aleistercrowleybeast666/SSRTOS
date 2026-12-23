@@ -27,6 +27,9 @@ pub struct Line<R> {
     base: u32,
     irq: u32,
     legacy: bool,
+    mask: u8,
+    framed: bool,
+    boundary: bool,
 }
 
 impl<R: Registers> Line<R> {
@@ -49,9 +52,34 @@ impl<R: Registers> Line<R> {
             base,
             irq,
             legacy: matches!(host, Host::F103 | Host::F407),
+            mask: 255,
+            framed: false,
+            boundary: false,
         })
     }
 
+    pub fn routed(route: &crate::native::Route, io: R) -> Ss<Self> {
+        use crate::silicon::Ip;
+        let hw = route.hw;
+        if !matches!(hw.ip, Ip::Uart1 | Ip::Uart2)
+            || route.words[1] & 4 == 0
+            || route.words[5] & 511 > 255
+        {
+            return Err(SsResult::Unsupported);
+        }
+        Ok(Self {
+            io,
+            base: hw.base,
+            irq: hw.irq.into(),
+            legacy: hw.ip == Ip::Uart1,
+            mask: route.words[5] as u8,
+            framed: route.words[5] & crate::native::IDLE != 0,
+            boundary: false,
+        })
+    }
+    fn events(&self) -> u32 {
+        RXNEIE | (u32::from(self.framed) << 4)
+    }
     pub fn irq(&self) -> u32 {
         self.irq
     }
@@ -96,9 +124,10 @@ impl<R: Registers> Input for Line<R> {
             return Err(e);
         }
         ip::enable_irq(&mut self.io, self.irq);
-        self.io.update(cr1, 0, RXNEIE);
+        let events = self.events();
+        self.io.update(cr1, 0, events);
         self.io.fence();
-        if self.io.read(cr1) & (RE | RXNEIE) != RE | RXNEIE {
+        if self.io.read(cr1) & (RE | events) != RE | events {
             return Err(SsResult::Fault);
         }
         Ok(())
@@ -106,26 +135,38 @@ impl<R: Registers> Input for Line<R> {
 
     fn stop(&mut self) -> Ss {
         let cr1 = self.control();
-        self.io.update(cr1, RE | RXNEIE, 0);
+        let events = self.events();
+        self.io.update(cr1, RE | events, 0);
         self.io.fence();
-        if self.io.read(cr1) & (RE | RXNEIE) != 0 {
+        if self.io.read(cr1) & (RE | events) != 0 {
             return Err(SsResult::Busy);
         }
         self.gate(false)?;
         // SR then DR on F1/F4, ISR/RDR and W1C on G4/H7. Discard bytes
         // from the old reader before enabling the next one.
         let _ = self.receive();
-        let bit = 1 << (self.irq - 32);
-        self.io.write(ICPR1, bit);
+        let bit = 1 << (self.irq % 32);
+        let bank = 4 * (self.irq / 32);
+        self.io.write(ICPR1 - 4 + bank, bit);
         self.io.fence();
-        if self.io.read(ISPR1) & bit != 0 {
+        if self.io.read(ISPR1 - 4 + bank) & bit != 0 {
             return Err(SsResult::Busy);
         }
         Ok(())
     }
 
+    fn framed(&self) -> bool {
+        self.framed
+    }
+    fn idle(&self) -> bool {
+        self.boundary
+    }
     fn receive(&mut self) -> Ss<u8> {
         let status = self.io.read(self.status());
+        self.boundary = self.framed && status & 16 != 0;
+        if self.boundary && !self.legacy {
+            self.io.write(self.base + 0x20, 16);
+        }
         if status & ERRORS != 0 {
             if self.legacy || status & RXNE != 0 {
                 let _ = self.io.read(self.data());
@@ -140,9 +181,12 @@ impl<R: Registers> Input for Line<R> {
             });
         }
         if status & RXNE == 0 {
+            if self.boundary && self.legacy {
+                let _ = self.io.read(self.data());
+            }
             return Err(SsResult::WouldBlock);
         }
-        Ok(self.io.read(self.data()) as u8)
+        Ok(self.io.read(self.data()) as u8 & self.mask)
     }
 }
 
@@ -241,6 +285,38 @@ mod tests {
         assert_eq!(l.arm(), Err(SsResult::Busy));
         assert_eq!(l.io.map[&l.control()], 1 | (1 << 3));
         assert!(!l.io.map.contains_key(&0xe000_e104));
+    }
+
+    #[test]
+    fn routed_idle_and_high_nvic_banks_are_line_local() {
+        use crate::{
+            native::{Route, IDLE},
+            silicon,
+        };
+        let route = Route {
+            hw: silicon::h743::UART8,
+            words: [64_000_000, 12, 0, 0, 556, IDLE | 127],
+        };
+        let mut line = Line::routed(&route, Model::default()).unwrap();
+        let b = route.hw.base;
+        line.io.map.insert(b, 9);
+        line.io.map.insert(b + 0x1c, 48);
+        line.io.map.insert(b + 0x24, 0xd0);
+        assert_eq!(line.receive(), Ok(0x50));
+        assert!(line.idle());
+        assert_eq!(line.io.map[&(b + 32)], 16);
+        line.io.map.insert(b + 0x1c, 0);
+        line.stop().unwrap();
+        assert!(!line.idle());
+        assert_eq!(line.io.map[&(ICPR1 + 4)], 1 << 19);
+        assert!(!line.io.map.contains_key(&ICPR1));
+        assert_eq!(line.io.map[&b], 9);
+        let mut wrong = route;
+        wrong.words[5] = 511;
+        assert!(Line::routed(&wrong, Model::default()).is_err());
+        wrong.hw = silicon::f407::SPI1;
+        wrong.words[5] = 255;
+        assert!(Line::routed(&wrong, Model::default()).is_err());
     }
 
     #[test]

@@ -130,8 +130,13 @@ impl DriverInterface {
         match (self, name) {
             (GpioRead, dev) if dev.starts_with("GPIO") => channels(d.mask),
             (GpioWrite, dev) if dev.starts_with("GPIO") => channels(d.outputs),
-            (UartSendTry | UartReceiveTry, "USART1" | "USART2") => b == 0,
-            (UartReadTry, "USART1" | "USART2") => b == 0 && d.mask == 1,
+            (UartSendTry | UartReceiveTry, key) if crate::routing::uart(key) => {
+                b == 0
+                    && d.route.as_ref().is_none_or(|route| {
+                        route.words[1] & if self == UartSendTry { 8 } else { 4 } != 0
+                    })
+            }
+            (UartReadTry, key) if crate::routing::uart(key) => b == 0 && d.mask & 1 != 0,
             (SpiStart, "SPI1") => b == 0 && d.mask == 1,
             (I2cStart, "I2C1" | "I2C2") => a >= 8 && b <= 119 && d.mask == 1,
             (UartTransmitAsync | UartCompletionTry, "USART2") => b == 0 && d.dma,

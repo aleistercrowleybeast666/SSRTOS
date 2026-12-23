@@ -304,8 +304,9 @@ impl Rates {
         Some(match name {
             "TIM1" => self.tim_apb2_hz,
             "TIM2" | "TIM5" => self.tim_apb1_hz,
-            "USART1" | "SPI1" => self.apb2_hz,
-            "USART2" | "I2C1" | "I2C2" | "CAN1" | "DAC" => self.apb1_hz,
+            "USART1" | "USART6" | "SPI1" => self.apb2_hz,
+            n if crate::routing::uart(n) => self.apb1_hz,
+            "I2C1" | "I2C2" | "CAN1" | "DAC" => self.apb1_hz,
             "FDCAN1" if driver == "g474" => self.apb1_hz,
             "FDCAN1" if driver == "h743" => 32_000_000,
             "QUADSPI" => self.ahb_hz,
@@ -366,7 +367,8 @@ impl Project {
             .filter(|d| d.settings.get("init") == Some(&1))
         {
             let ok = match d.name.as_str() {
-                "USART1" | "USART2" | "SPI1" | "DAC" => true,
+                n if crate::routing::uart(n) => true,
+                "SPI1" | "DAC" => true,
                 "CAN1" if d.ticketed_can() => c.driver == "f407",
                 "FDCAN1" if d.ticketed_can() => c.driver == "g474",
                 "CAN1" => c.driver == "f407" && matches!(r.apb1_hz, 16_000_000 | 24_000_000),

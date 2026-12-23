@@ -1,0 +1,179 @@
+//! Per-image routes. An application sees a capability index, never an address.
+use crate::{
+    ip,
+    silicon::{Instance, Ip},
+    Registers,
+};
+use ss_core::{Ss, SsResult};
+use ss_driver::{Operation, Request};
+
+/// Fixed 40-byte table checked independently in the linked ARM ELF.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct Route {
+    pub hw: Instance,
+    /// Kernel clock and five protocol-specific words generated on the host.
+    pub words: [u32; 6],
+}
+const _: () = assert!(core::mem::size_of::<Route>() == 40);
+
+pub const IDLE: u32 = 1 << 16;
+impl Route {
+    pub(crate) fn reset(&self, io: &mut impl Registers) -> Ss {
+        let hw = self.hw;
+        let bit = 1u32 << hw.bit;
+        ip::clock(io, hw.enable, hw.bit);
+        if io.read(hw.enable) & bit == 0 {
+            return Err(SsResult::Io);
+        }
+        io.update(hw.reset, 0, bit);
+        io.fence();
+        if io.read(hw.reset) & bit == 0 {
+            return Err(SsResult::State);
+        }
+        io.update(hw.reset, bit, 0);
+        io.fence();
+        if io.read(hw.reset) & bit != 0 {
+            return Err(SsResult::State);
+        }
+        Ok(())
+    }
+    pub fn init(&self, io: &mut impl Registers) -> Ss {
+        match self.hw.ip {
+            Ip::Uart1 | Ip::Uart2 => self.uart_init(io),
+            _ => Err(SsResult::Unsupported),
+        }
+    }
+
+    pub fn transfer(&self, io: &mut impl Registers, r: Request) -> Ss<u32> {
+        match self.hw.ip {
+            Ip::Uart1 | Ip::Uart2 => self.uart(io, r),
+            _ => Err(SsResult::Unsupported),
+        }
+    }
+    fn uart_init(&self, io: &mut impl Registers) -> Ss {
+        let [_, cr1, cr2, cr3, brr, word] = self.words;
+        if brr == 0 || brr > 65535 || cr1 & 12 == 0 || !matches!(word & 511, 127 | 255 | 511) {
+            return Err(SsResult::Invalid);
+        }
+        self.reset(io)?;
+        let b = self.hw.base;
+        if self.hw.ip == Ip::Uart1 {
+            io.write(b + 12, 0);
+            io.write(b + 16, cr2);
+            io.write(b + 20, cr3);
+            io.write(b + 8, brr);
+            io.write(b + 12, cr1 | (1 << 13));
+        } else {
+            io.write(b, 0);
+            io.write(b + 4, cr2);
+            io.write(b + 8, cr3);
+            io.write(b + 12, brr);
+            io.write(b, cr1 | 1);
+            let ack = ((cr1 & 8) << 18) | ((cr1 & 4) << 20);
+            ip::wait_samples::<128>(io, b + 0x1c, ack, ack)?;
+        }
+        Ok(())
+    }
+    fn uart(&self, io: &mut impl Registers, r: Request) -> Ss<u32> {
+        let b = self.hw.base;
+        let legacy = self.hw.ip == Ip::Uart1;
+        let rx = b + if legacy { 4 } else { 0x24 };
+        let mask = self.words[5] & 511;
+        match r.op {
+            Operation::UartTx if self.words[1] & 8 != 0 && r.endpoint == 0 && r.value <= mask => {
+                if io.read(b + if legacy { 0 } else { 0x1c }) & (1 << 7) == 0 {
+                    return Err(SsResult::WouldBlock);
+                }
+                io.write(b + if legacy { 4 } else { 0x28 }, r.value);
+                Ok(0)
+            }
+            Operation::UartRx if self.words[1] & 4 != 0 && r.endpoint == 0 => {
+                let status = io.read(b + if legacy { 0 } else { 0x1c });
+                if status & 15 != 0 {
+                    if legacy || status & 32 != 0 {
+                        let _ = io.read(rx);
+                    }
+                    if !legacy {
+                        io.write(b + 0x20, status & 15)
+                    }
+                    return Err(if status & 8 != 0 {
+                        SsResult::Overflow
+                    } else {
+                        SsResult::Io
+                    });
+                }
+                if status & 32 == 0 {
+                    return Err(SsResult::WouldBlock);
+                }
+                Ok(io.read(rx) & mask)
+            }
+            _ => Err(SsResult::Invalid),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        model::{req, Model},
+        silicon,
+    };
+    #[test]
+    fn mapped_uart_versions_enable_only_selected_gate_and_honor_ninth_bit() {
+        for hw in [
+            silicon::f103::USART3,
+            silicon::f407::UART4,
+            silicon::g474::USART1,
+            silicon::h743::UART8,
+        ] {
+            let mut io = Model::default();
+            let b = hw.base;
+            let status = if hw.ip == Ip::Uart1 { b } else { b + 0x1c };
+            let data = if hw.ip == Ip::Uart1 { b + 4 } else { b + 0x24 };
+            let tx = if hw.ip == Ip::Uart1 { b + 4 } else { b + 0x28 };
+            let cfg = Route {
+                hw,
+                words: [16_000_000, 12 | (1 << 12), 2 << 12, 0, 139, 511],
+            };
+            io.map.insert(status, 3 << 21);
+            cfg.init(&mut io).unwrap();
+            assert_eq!(io.map[&hw.enable], 1 << hw.bit);
+            assert_eq!(io.map[&hw.reset], 0);
+            assert_eq!(
+                cfg.transfer(&mut io, req(Operation::UartTx, 0, 0)),
+                Err(SsResult::WouldBlock)
+            );
+            io.map.insert(status, 0xa0);
+            cfg.transfer(&mut io, req(Operation::UartTx, 0, 511))
+                .unwrap();
+            assert_eq!(io.map[&tx], 511);
+            io.map.insert(data, 0x7b2);
+            assert_eq!(
+                cfg.transfer(&mut io, req(Operation::UartRx, 0, 0)),
+                Ok(0x1b2)
+            );
+            assert_eq!(
+                cfg.transfer(&mut io, req(Operation::UartTx, 0, 512)),
+                Err(SsResult::Invalid)
+            );
+            assert_eq!(
+                cfg.transfer(&mut io, req(Operation::UartTx, 1, 1)),
+                Err(SsResult::Invalid)
+            );
+            assert_eq!(
+                cfg.transfer(&mut io, req(Operation::UartRx, 1, 0)),
+                Err(SsResult::Invalid)
+            );
+            io.map.insert(status, 8);
+            assert_eq!(
+                cfg.transfer(&mut io, req(Operation::UartRx, 0, 0)),
+                Err(SsResult::Overflow)
+            );
+            if hw.ip == Ip::Uart2 {
+                assert_eq!(io.map[&(b + 0x20)], 8);
+            }
+        }
+    }
+}

@@ -332,16 +332,53 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                 .or_insert_with(|| peripheral(instance));
             import.parameters.insert(k.clone(), v.clone());
             match k.as_str() {
-                "USART1.BaudRate"
-                | "USART1.BaudRate_Value"
-                | "USART2.BaudRate"
-                | "USART2.BaudRate_Value" => {
-                    if let Ok(baud @ 1200..=1_000_000) = v.parse::<u32>() {
-                        dev.settings.insert("baud".into(), baud);
+                _ if crate::routing::uart(instance) => {
+                    let Some((_, key)) = k.split_once('.') else {
+                        continue;
+                    };
+                    let name = match key {
+                        "BaudRate" | "BaudRate_Value" => "baud",
+                        "Mode" => "direction",
+                        "StopBits" => "stop_bits",
+                        "OverSampling" => "oversampling",
+                        "Parity" => "parity",
+                        "WordLength" => "word_length",
+                        _ => {
+                            unknown("peripheral property requires explicit driver review");
+                            continue;
+                        }
+                    };
+                    let value = match (name, v.as_str()) {
+                        ("baud", s) => s.parse::<u32>().ok().filter(|n| *n != 0),
+                        ("direction", "UART_MODE_TX_RX" | "USART_MODE_TX_RX") => Some(3),
+                        ("direction", "UART_MODE_TX" | "USART_MODE_TX") => Some(1),
+                        ("direction", "UART_MODE_RX" | "USART_MODE_RX") => Some(2),
+                        ("stop_bits", "UART_STOPBITS_1" | "USART_STOPBITS_1") => Some(1),
+                        ("stop_bits", "UART_STOPBITS_2" | "USART_STOPBITS_2") => Some(2),
+                        ("oversampling", "UART_OVERSAMPLING_8") => Some(8),
+                        ("oversampling", "UART_OVERSAMPLING_16") => Some(16),
+                        ("parity", "UART_PARITY_NONE" | "USART_PARITY_NONE") => Some(0),
+                        ("parity", "UART_PARITY_EVEN" | "USART_PARITY_EVEN") => Some(1),
+                        ("parity", "UART_PARITY_ODD" | "USART_PARITY_ODD") => Some(2),
+                        ("word_length", "UART_WORDLENGTH_7B" | "USART_WORDLENGTH_7B") => Some(7),
+                        ("word_length", "UART_WORDLENGTH_8B" | "USART_WORDLENGTH_8B") => Some(8),
+                        ("word_length", "UART_WORDLENGTH_9B" | "USART_WORDLENGTH_9B") => Some(9),
+                        _ => None,
+                    };
+                    if let Some(value) = value {
+                        if dev
+                            .settings
+                            .insert(name.into(), value)
+                            .is_some_and(|n| n != value)
+                        {
+                            import
+                                .conflicts
+                                .push(format!("conflicting {instance} {name} at line {line}"));
+                        }
                     } else {
                         import
                             .conflicts
-                            .push(format!("invalid {instance} baud at line {line}"));
+                            .push(format!("invalid {instance} {name} at line {line}"));
                     }
                 }
                 "SPI1.CLKPolarity" | "SPI1.CLKPhase" => {
@@ -405,6 +442,22 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
             ));
         }
     }
+    for d in devices
+        .values_mut()
+        .filter(|d| crate::routing::uart(&d.name))
+    {
+        let parity = u32::from(d.settings.get("parity").copied().unwrap_or(0) != 0);
+        let length = d.settings.remove("word_length");
+        if length.is_some() || parity != 0 {
+            let bits = length.unwrap_or(8) - parity;
+            if !(7..=9).contains(&bits) {
+                import
+                    .conflicts
+                    .push(format!("{}: unsupported payload width", d.name));
+            }
+            d.settings.insert("data_bits".into(), bits);
+        }
+    }
     if let Some(d) = devices.get_mut("FDCAN1") {
         if d.settings.get("brs") != Some(&1) && d.settings.keys().any(|s| s.starts_with("data_")) {
             d.settings.retain(|key, _| !key.starts_with("data_"));
@@ -430,6 +483,22 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
 mod tests {
     use super::*;
     const INPUT:&str="Mcu.CPN=STM32F407VGT6\nMcu.UserName=STM32F407VGTx\nMcu.Name=STM32F407V(E-G)Tx\nMcu.Package=LQFP100\nMcu.IP0=USART2\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\nUSART2.BaudRate=57600\nNVIC.USART2_IRQn=true\\:3\\:0\nDma.USART2_TX.0.Instance=DMA1_Stream6\nNVIC.SysTick_IRQn=true\\:0\\:0\n";
+    #[test]
+    fn multiple_uarts_keep_parity_out_of_payload_width() {
+        let p=parse("Mcu.CPN=STM32G474RET6\nUSART3.BaudRate=57600\nUSART3.WordLength=UART_WORDLENGTH_9B\nUSART3.Parity=UART_PARITY_ODD\nPB10.Signal=USART3_TX\nPB11.Signal=USART3_RX\nNVIC.USART3_IRQn=true:2:0\nUART4.Mode=UART_MODE_RX\nPC11.Signal=UART4_RX",None,&[]).unwrap();
+        assert!(p.conflicts.is_empty());
+        let u = p
+            .hardware
+            .devices
+            .iter()
+            .find(|d| d.name == "USART3")
+            .unwrap();
+        assert_eq!(u.settings["data_bits"], 8);
+        assert_eq!(u.settings["parity"], 2);
+        assert_eq!(u.irq, Some(39));
+        assert_eq!(u.pins.len(), 2);
+        assert_eq!(p.hardware.devices.len(), 2);
+    }
     #[test]
     fn no_automatic_init_or_dma() {
         let p = parse(INPUT, None, &[]).unwrap();

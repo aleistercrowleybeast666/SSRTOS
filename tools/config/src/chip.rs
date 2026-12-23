@@ -61,7 +61,7 @@ const G474_RE: Chip = Chip {
     simulation: Some("netduinoplus2"),
     simulation_scope: "STM32F405 Cortex-M4F proxy, no G4 peripheral, board or timing validation",
     driver: "g474",
-    gpio: [0x9fff, 0xffff, 0x3fff, 0, 0, 0, 0],
+    gpio: [0x9fff, 0xffff, 0x3fff, 0x0004, 0, 0, 0],
 };
 
 // CPU reference layout. No board peripheral initialization or live flash plan.

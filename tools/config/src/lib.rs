@@ -21,6 +21,8 @@ pub use events::{EventHop, EventLinkError};
 pub use packages::{driver_path, portable_source, DriverInterface, DriverPackage, DriverUse};
 pub use records::{RecordLane, RecordPlan};
 pub mod hardware;
+mod instances;
+pub mod routing;
 pub mod ioc;
 mod lanes;
 mod storage;

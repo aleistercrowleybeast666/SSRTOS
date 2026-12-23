@@ -33,6 +33,8 @@ pub fn tables(p: &Project, simulation: bool, mut code: String) -> Fallible<Strin
         "GRANTS",
         "DEVICES",
         "CAN_PLAN",
+        "IP_ROUTES",
+        "RX_IDS",
         "PINS",
         "ROUTES",
         "RECORD_LAYOUT",

@@ -31,7 +31,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         if d.settings.get("init") != Some(&1) {
             continue;
         }
-        if d.ticketed_can() {
+        if d.ticketed_can() || d.routed(p.chip()?.driver) {
             continue;
         }
         let kind = family(&d.name)?;

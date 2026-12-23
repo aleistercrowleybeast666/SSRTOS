@@ -69,7 +69,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         ),
         (
             p.hardware.devices.iter().any(|d| {
-                matches!(d.name.as_str(), "USART1" | "USART2")
+                ss_config::routing::uart(&d.name)
                     && d.settings.get("init") == Some(&1)
                     && d.settings.get("rx_irq") == Some(&1)
             }),
@@ -517,6 +517,48 @@ fn verify_links(p: &Project, image: &Image<'_>) -> Result<()> {
     check(expected.is_empty(), "missing event route")
 }
 
+fn verify_ip_routes(
+    p: &Project,
+    devices: &[ss_config::hardware::ResolvedDevice],
+    image: &Image<'_>,
+) -> Result<()> {
+    let routes = devices
+        .iter()
+        .filter_map(|d| d.route.as_ref())
+        .collect::<Vec<_>>();
+    let raw = image.table("IP_ROUTES", routes.len() * 40)?;
+    for (row, route) in raw.chunks_exact(40).zip(routes) {
+        let hw = route.hw;
+        check(
+            word(row, 0) == hw.base
+                && word(row, 4) == hw.enable
+                && word(row, 8) == hw.reset
+                && row[12..16] == [hw.bit, hw.irq, hw.clock, hw.ip as u8],
+            "native instance route mismatch",
+        )?;
+        for (i, v) in route.words.iter().enumerate() {
+            check(
+                word(row, 16 + i * 4) == *v,
+                "native instance parameters mismatch",
+            )?;
+        }
+    }
+    let ids = p
+        .hardware
+        .devices
+        .iter()
+        .enumerate()
+        .filter_map(|(i, d)| d.uart_rx_irq().then_some(i))
+        .collect::<Vec<_>>();
+    let raw = image.table("RX_IDS", ids.len() * 2)?;
+    for (i, id) in ids.iter().enumerate() {
+        check(
+            half(raw, i * 2) as usize == *id,
+            "UART receiver index mismatch",
+        )?;
+    }
+    Ok(())
+}
 fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
     if !p.system.kernel.mpu && !driver(p) {
         return Ok(());
@@ -555,6 +597,7 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
     }
     if driver(p) {
         let devices = p.resolve_devices()?;
+        verify_ip_routes(p, &devices, image)?;
         let plans = devices
             .iter()
             .filter_map(|d| d.can.as_ref())
@@ -578,12 +621,12 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
         for (r, d) in rows.chunks_exact(16).zip(&devices) {
             let kind = [
                 "Gpio", "Usart2", "Spi1", "I2c1", "Can1", "Tim2", "Adc1", "Dac", "Flash", "Sdio",
-                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3",
+                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3", "Usb", "Route",
             ]
             .get(r[0] as usize)
             .ok_or("invalid device kind")?;
-            let name = if r[0] == 0 {
-                format!("Gpio({})", r[1])
+            let name = if matches!(r[0], 0 | 18) {
+                format!("{kind}({})", r[1])
             } else {
                 kind.to_string()
             };

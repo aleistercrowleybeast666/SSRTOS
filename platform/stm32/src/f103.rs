@@ -1,7 +1,7 @@
 //! STM32F103C8 reference. Reset HSI and undivided APB1/2.
 //! GPIO uses CRL/CRH, not the MODER/AFR layout of newer STM32 parts.
-use super::{selected, silicon::f103 as chip};
 use super::{bus_v1, ip, Device, Kind, Pin, Registers};
+use super::{selected, silicon::f103 as chip};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
@@ -33,7 +33,8 @@ impl<R: Registers> F103<'_, R> {
         let bits = match (p.mode, p.bank, p.index, p.open_drain) {
             (0, _, _, false) | (2, 0, 3 | 6 | 10, false) => 0b0100, // RX and MISO
             (1, _, _, false) => 0b0010,                             // push-pull 2 MHz
-            (2, 0, 0 | 2 | 5 | 7 | 9, false) => 0b1010,
+            (2, 0, 0 | 2 | 5 | 7 | 9, false) | (2, 1, 10, false) => 0b1010,
+            (2, 1, 11, false) => 0b0100,
             (2, 1, 6 | 7 | 10 | 11, true) => 0b1110, // AF open drain
             (3, 0, 0..=7, false) | (3, 1, 0..=1, false) => 0, // analog
             _ => return Err(SsResult::Invalid),

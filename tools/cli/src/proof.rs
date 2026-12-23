@@ -249,7 +249,7 @@ fn endpoint_facts(
         return Ok(());
     }
     let check = match g.device.as_str() {
-        "USART1" | "USART2" => format!("{hi} = 0"),
+        name if ss_config::routing::uart(name) => format!("{hi} = 0"),
         "SPI1" => format!("{hi} = 0 ∧ {rw} = 3"),
         "I2C1" | "I2C2" => format!("8 ≤ {lo} ∧ {hi} ≤ 119"),
         "CAN1" | "FDCAN1" if d.can.is_some() => format!(

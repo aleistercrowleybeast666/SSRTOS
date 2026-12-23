@@ -62,10 +62,13 @@ def invalid(path):
         (rx.replace('pins=["PA2", "PA3"]', "pins=[]"), reader),
         (rx.replace("rx_irq=1", "rx_irq=1,internal_test=1"), reader),
         (rx, []), (rx, unreadable), (rx, [grant("USART2", "read")]),
-        (both, reader + [grant("USART1", "read", exclusive=True)]),
+        (both.replace("irq=37", "irq=36"), reader + [grant("USART1", "read", exclusive=True)]),
     ]:
         project(path, hw, perms)
         run("validate", path, error="SS208")
+    # Multiple active RX lines are supported with distinct checked interrupts.
+    project(path,both,reader+[grant("USART1", "read", exclusive=True)])
+    run("validate",path)
     for k in ("tickless=true\nenforce_permissions=true", "enforce_permissions=false"):
         project(path, spi, [grant("SPI1", "read write")])
         system = path / "system.toml"

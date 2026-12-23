@@ -390,6 +390,10 @@ pub fn stepped_adc(p: &Project) -> bool {
         .iter()
         .any(|d| d.stepped_adc(p.system.mode))
 }
+pub fn ip_routes(p: &Project) -> bool {
+    p.chip()
+        .is_ok_and(|c| p.hardware.devices.iter().any(|d| d.routed(c.driver)))
+}
 pub fn uart_rx_irq(p: &Project) -> bool {
     p.hardware
         .devices
@@ -398,6 +402,7 @@ pub fn uart_rx_irq(p: &Project) -> bool {
 }
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
     Ok(can_tx(p)
+        || ip_routes(p)
         || p.hardware.vendor.is_some()
         || sd_read(p)
         || p.native_storage()
@@ -476,13 +481,30 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
         let timeout = p.system.kernel.tick_hz.div_ceil(1000) + 1;
         result += &format!("const ADC_DEVICE:u16={id};\nconst ADC_TIMEOUT_TICKS:u32={timeout};\n");
     }
-    if let Some(id) = p
+    let rx: Vec<_> = p
         .hardware
         .devices
         .iter()
-        .position(ss_config::Device::uart_rx_irq)
-    {
-        result += &format!("const RX_DEVICE:u16={id};\n");
+        .enumerate()
+        .filter_map(|(i, d)| d.uart_rx_irq().then_some(i))
+        .collect();
+    if !rx.is_empty() {
+        result += &format!(
+            "const RX_COUNT:usize={};\nstatic RX_IDS:[u16;RX_COUNT]={rx:?};\n",
+            rx.len()
+        );
+    }
+    let mut bindings = String::new();
+    let mut routes = 0;
+    for r in devs.iter().filter_map(|d| d.route.as_ref()) {
+        bindings += &format!(
+            "ss_stm32::native::Route{{hw:ss_stm32::silicon::{}::{},words:{:?}}},\n",
+            r.family, r.name, r.words
+        );
+        routes += 1;
+    }
+    if routes != 0 {
+        result += &format!("static IP_ROUTES:[ss_stm32::native::Route;{routes}]=[{bindings}];\n");
     }
     let mut pins = String::new();
     let mut devices = String::new();

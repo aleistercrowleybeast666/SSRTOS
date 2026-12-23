@@ -1,0 +1,214 @@
+//! Trusted package inventory and static, host-side IP configuration.
+use crate::{chip::Chip, hardware::Peripheral, instances::ROUTES, Device, Hardware};
+use serde::Serialize;
+use ss_stm32::{
+    native::IDLE,
+    silicon::{Instance, Ip},
+};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Route {
+    pub name: String,
+    pub family: String,
+    pub ip: String,
+    #[serde(skip)]
+    pub hw: Instance,
+    pub words: [u32; 6],
+}
+
+pub fn instance(driver: &str, name: &str) -> Option<Instance> {
+    ROUTES
+        .iter()
+        .find(|(f, n, ..)| *f == driver && *n == name)
+        .map(|r| r.2)
+}
+
+pub fn uart(name: &str) -> bool {
+    name.starts_with("UART") || name.starts_with("USART")
+}
+pub fn uart_setting(k: &str) -> bool {
+    matches!(
+        k,
+        "baud"
+            | "data_bits"
+            | "parity"
+            | "stop_bits"
+            | "direction"
+            | "oversampling"
+            | "rx_irq"
+            | "idle"
+    )
+}
+pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
+    for &(family, name, hw, pads) in ROUTES {
+        if chip.driver != family || !uart(name) {
+            continue;
+        }
+        let spec = db.entry(name.into()).or_insert_with(|| Peripheral {
+            irq: hw.irq.into(),
+            pins: BTreeMap::new(),
+            pin_af: BTreeMap::new(),
+            af: None,
+            dma: None,
+        });
+        for &(pin, signal, af) in pads {
+            if crate::hardware::pin_id(pin).is_some_and(|(bank, i)| chip.allows_pad(bank, i)) {
+                spec.pins.insert(pin.into(), signal.into());
+                spec.pin_af.insert(pin.into(), af);
+            }
+        }
+    }
+}
+impl Device {
+    pub fn routed(&self, driver: &str) -> bool {
+        self.settings.get("init") == Some(&1) && self.uses_route(driver)
+    }
+    pub fn uses_route(&self, driver: &str) -> bool {
+        if uart(&self.name) {
+            return !matches!(self.name.as_str(), "USART1" | "USART2")
+                || (self.name == "USART1" && driver == "g474")
+                || self
+                    .settings
+                    .keys()
+                    .any(|s| uart_setting(s) && !matches!(s.as_str(), "baud" | "rx_irq"));
+        }
+        false
+    }
+    pub(crate) fn has_signals(&self, hw: &Hardware, signals: &[&str]) -> bool {
+        self.pins.len() == signals.len()
+            && signals.iter().all(|signal| {
+                self.pins.iter().any(|pad| {
+                    hw.pins
+                        .get(pad)
+                        .is_some_and(|s| s == &format!("{}_{signal}", self.name))
+                })
+            })
+    }
+    pub(crate) fn uart_pins(&self, hw: &Hardware) -> bool {
+        match self.settings.get("direction").copied().unwrap_or(3) {
+            1 => self.has_signals(hw, &["TX"]),
+            2 => self.has_signals(hw, &["RX"]),
+            3 => self.has_signals(hw, &["TX", "RX"]),
+            _ => false,
+        }
+    }
+}
+
+pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'static str> {
+    let legacy = matches!(driver, "f103" | "f407");
+    let get = |k: &str, v: u32| d.settings.get(k).copied().unwrap_or(v);
+    let baud = get("baud", 115200);
+    let over = get("oversampling", 16);
+    let direction = get("direction", 3);
+    let bits = get("data_bits", 8);
+    let parity = get("parity", 0);
+    let stop = get("stop_bits", 1);
+    let idle = get("idle", 0);
+    let rx = get("rx_irq", 0);
+    if !matches!(over, 8 | 16) || (over == 8 && driver == "f103") || baud == 0 || hz == 0 {
+        return Err("select a nonzero UART baud and 16x or supported 8x oversampling");
+    }
+    if !(1..=3).contains(&direction)
+        || !(7..=9).contains(&bits)
+        || parity > 2
+        || !matches!(stop, 1 | 2)
+        || idle > 1
+        || rx > 1
+        || (rx == 1 && (direction & 2 == 0 || bits > 8 || d.irq.is_none()))
+        || (idle != 0 && rx != 1)
+    {
+        return Err("UART data_bits 7..9, parity 0/1/2, stop_bits 1/2. IDLE requires byte RX with an assigned IRQ");
+    }
+    let length = bits + u32::from(parity != 0);
+    if length > 9 || (length == 7 && legacy) {
+        return Err("unsupported UART frame size including parity");
+    }
+    let div = (u64::from(hz) + u64::from(baud) / 2) / u64::from(baud);
+    if div < u64::from(over)
+        || div > if over == 16 { 65535 } else { 32767 }
+        || (div * u64::from(baud)).abs_diff(hz.into()) * 50 > div * u64::from(baud)
+    {
+        return Err("UART divisor overflows or baud error exceeds 2% before oscillator tolerance");
+    }
+    let div = div as u32;
+    let brr = if over == 16 {
+        div
+    } else {
+        ((div / 8) << 4) | (div % 8)
+    };
+    let cr1 = (if direction & 1 != 0 { 8 } else { 0 })
+        | (if direction & 2 != 0 { 4 } else { 0 })
+        | match length {
+            9 => 1 << 12,
+            7 => 1 << 28,
+            _ => 0,
+        }
+        | match parity {
+            1 => 1 << 10,
+            2 => 3 << 9,
+            _ => 0,
+        }
+        | if over == 8 { 1 << 15 } else { 0 };
+    let cr2 = if stop == 2 { 2 << 12 } else { 0 };
+    let word = (1 << bits) - 1 | if idle != 0 { IDLE } else { 0 };
+    Ok([hz, cr1, cr2, 0, brr, word])
+}
+
+impl Route {
+    pub fn resolve(d: &Device, driver: &str, hz: u32) -> Result<Self, &'static str> {
+        let hw = instance(driver, &d.name)
+            .ok_or("selected controller has no reviewed address and clock mapping")?;
+        let words = match hw.ip {
+            Ip::Uart1 | Ip::Uart2 => uart_words(d, driver, hz)?,
+            _ => return Err("no native controller protocol selected"),
+        };
+        Ok(Route {
+            name: d.name.clone(),
+            family: driver.into(),
+            ip: format!("{:?}", hw.ip),
+            hw,
+            words,
+        })
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn dev(s: &str) -> Device {
+        toml::from_str(&format!("name='USART3'\nirq=39\nsettings={{init=1,{s}}}")).unwrap()
+    }
+    #[test]
+    fn uart_formats_preserve_parity_and_data_independently() {
+        for family in ["f103", "f407", "g474", "h743"] {
+            for data in 7..=9 {
+                for parity in 0..3 {
+                    let d = dev(&format!("data_bits={data},parity={parity},stop_bits=2"));
+                    let result = uart_words(&d, family, 16_000_000);
+                    let total = data + u32::from(parity != 0);
+                    assert_eq!(
+                        result.is_ok(),
+                        total <= 9 && (total != 7 || matches!(family, "g474" | "h743"))
+                    );
+                    if let Ok(w) = result {
+                        assert_eq!(w[1] >> 9 & 3, [0, 2, 3][parity]);
+                        assert_eq!(w[2] >> 12, 2);
+                        assert_eq!(w[5], (1 << data) - 1);
+                    }
+                }
+            }
+        }
+        let fast = dev("oversampling=8,baud=2000000");
+        assert_eq!(uart_words(&fast, "h743", 16_000_000).unwrap()[4], 16);
+        assert!(uart_words(&fast, "f103", 16_000_000).is_err());
+        for bad in [
+            "parity=3",
+            "baud=0",
+            "idle=1",
+            "rx_irq=1,data_bits=9",
+            "direction=1,rx_irq=1",
+        ] {
+            assert!(uart_words(&dev(bad), "f407", 16_000_000).is_err(), "{bad}");
+        }
+    }
+}

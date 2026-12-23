@@ -13,7 +13,11 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
     let Some(input) = crate::platform::database(part) else {
         return BTreeMap::new();
     };
-    toml::from_str(input).expect("SDK peripheral database")
+    let mut db = toml::from_str(input).expect("SDK peripheral database");
+    if let Some(c) = chip::profile(part) {
+        crate::routing::extend(c, &mut db);
+    }
+    db
 }
 
 impl Hardware {
@@ -86,6 +90,8 @@ pub struct ResolvedDevice {
     pub dma: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub can: Option<crate::can::Settings>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub route: Option<crate::routing::Route>,
 }
 pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
     let bytes = s.as_bytes();
@@ -113,7 +119,7 @@ impl Device {
     }
 
     pub fn uart_rx_irq(&self) -> bool {
-        matches!(self.name.as_str(), "USART1" | "USART2")
+        crate::routing::uart(&self.name)
             && self.settings.get("init") == Some(&1)
             && self.settings.get("rx_irq") == Some(&1)
     }
@@ -131,7 +137,7 @@ impl Project {
             return Err(error("SS207", "devices", "no device profile for this part"));
         }
         let mut result = Vec::new();
-        let mut rx_assigned = false;
+        let mut route_count = 0;
         for (i, d) in self.hardware.devices.iter().enumerate() {
             let issue = |s: &str| error("SS208", format!("devices[{i}]"), s);
             let init = d.settings.get("init").copied().unwrap_or(0);
@@ -271,6 +277,7 @@ impl Project {
                     "ADC3" => pins.is_empty() && reference == 1,
                     "TIM1" | "TIM2" | "FLASH" => true,
                     "USART2" | "SPI1" if no_pads == 1 => true,
+                    name if crate::routing::uart(name) => d.uart_pins(&self.hardware),
                     "CAN1" if d.settings.get("external").copied().unwrap_or(0) == 0 => {
                         // F407 also samples CAN_RX during synchronization in
                         // silent loopback. Leave TX unassigned if requested.
@@ -332,17 +339,33 @@ impl Project {
             } else {
                 None
             };
+            let route = if d.routed(chip.driver) {
+                let hz = rates
+                    .peripheral_hz
+                    .get(&d.name)
+                    .copied()
+                    .ok_or_else(|| issue("peripheral clock unavailable"))?;
+                if d.dma.is_some() || no_pads != 0 {
+                    return Err(issue("dedicated TX DMA bench mapping cannot be combined with a routed serial format"));
+                }
+                Some(crate::routing::Route::resolve(d, chip.driver, hz).map_err(issue)?)
+            } else {
+                None
+            };
+            let route_index = if route.is_some() {
+                route_count += 1;
+                route_count - 1
+            } else {
+                255
+            };
             let kind = match d.name.as_str() {
-                "USART1" | "USART2" => {
+                name if crate::routing::uart(name) => {
                     let rx = d.settings.get("rx_irq").copied().unwrap_or(0);
                     if rx > 1
                         || (rx == 1
-                            && (!d.uart_rx_irq()
-                                || d.irq.is_none()
-                                || !k.enforce_permissions
-                                || rx_assigned))
+                            && (!d.uart_rx_irq() || d.irq.is_none() || !k.enforce_permissions))
                     {
-                        return Err(issue("rx_irq=1 requires one enabled USART with explicit IRQ and permission checks"));
+                        return Err(issue("rx_irq=1 requires an enabled USART with explicit IRQ and permission checks"));
                     }
                     if rx == 1 {
                         // USART2 bit 1 identifies a pin-free v2 receiver.
@@ -352,13 +375,16 @@ impl Project {
                         } else {
                             1
                         };
-                        rx_assigned = true;
                     }
                     param = *d.settings.get("baud").unwrap_or(&115200);
-                    if ss_stm32::baud_divisor(rates.peripheral_hz[&d.name], param).is_err() {
+                    if !d.uses_route(chip.driver)
+                        && ss_stm32::baud_divisor(rates.peripheral_hz[&d.name], param).is_err()
+                    {
                         return Err(issue("baud outside supported divisor or tolerance"));
                     }
-                    if d.name == "USART1" {
+                    if d.uses_route(chip.driver) {
+                        format!("Route({route_index})")
+                    } else if d.name == "USART1" {
                         "Usart1".into()
                     } else {
                         "Usart2".into()
@@ -449,6 +475,7 @@ impl Project {
             };
             for k in d.settings.keys() {
                 if k != "init"
+                    && !(crate::routing::uart(&d.name) && crate::routing::uart_setting(k))
                     && !(d.can_options() && crate::can::option(k))
                     && !matches!(
                         (d.name.as_str(), k.as_str()),
@@ -478,6 +505,7 @@ impl Project {
                 outputs,
                 dma: d.dma.is_some(),
                 can,
+                route,
             });
         }
         Ok(result)

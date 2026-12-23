@@ -71,7 +71,12 @@ def pin_af(path):
                         if m and int(m[1]) <= 15:
                             af.add(int(m[1]))
             if af:
-                mux[(pin.get("Name"), signal.get("Name"))] = sorted(af)
+                # Cube can spell a mux pad PB8-BOOT0 but the package pad PB8.
+                # Do not merge distinct analog pads such as PC2_C into PC2.
+                match = re.match(r"^(P[A-Z]\d{1,2})(?:$|[- (])", pin.get("Name", ""))
+                if match:
+                    key = (match[1], signal.get("Name"))
+                    mux[key] = sorted(set(mux.get(key, [])) | af)
     return mux
 
 
