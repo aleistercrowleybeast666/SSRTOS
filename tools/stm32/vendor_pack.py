@@ -54,8 +54,11 @@ def snapshot(options):
         if kind=="HAL":
             module="uart" if module in ("usart","lpuart") else module
             hal_modules.add(module)
-            # UART polling bridges use flag/register macros, not the blocking HAL UART API.
-            if physical not in spec["managed"] or module!="uart":
+            # Macro paths avoid blocking UART calls, H7's premature EOT close
+            # and the C0 HAL's unused DMA branch in polling-only I2C builds.
+            macros=(module=="uart" or (name=="stm32h7xx" and module=="spi")
+                    or (name=="stm32c0xx" and module=="i2c"))
+            if physical not in spec["managed"] or not macros:
                 sources.add(name+"_hal_"+module+".c")
         else:
             ll_modules.add("usart" if module=="uart" else module)

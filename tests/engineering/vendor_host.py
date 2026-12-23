@@ -19,6 +19,7 @@ static uint32_t last_address;
 
 
 static uint32_t BridgeMock_Context(void) { return context; }
+#define __DSB() ((void)0)
 #define __get_IPSR BridgeMock_Context
 #define __get_PRIMASK BridgeMock_Context
 #define __get_BASEPRI BridgeMock_Context

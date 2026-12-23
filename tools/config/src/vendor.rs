@@ -253,6 +253,65 @@ pub struct Bridge {
     pub outputs: u16,
     pub bits: u32,
     pub direction: u32,
+    /// Software-select ordinal, port index, pin index. Never accept a raw GPIO address.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub selects: Vec<[u8; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guard_cycles: Option<u32>,
+}
+
+fn managed_spi(
+    p: &Project,
+    d: &crate::Device,
+    driver: &str,
+) -> Result<(Vec<[u8; 3]>, Option<u32>), Diagnostic> {
+    let value = |key: &str, default| d.settings.get(key).copied().unwrap_or(default);
+    if value("data_bits", 8) != 8
+        || value("hw_cs", 0) != 0
+        || value("half_duplex", 0) != 0
+        || d.settings.keys().any(|s| s.starts_with("cs"))
+    {
+        return Err(issue("devices","polling SPI bridge needs one full-duplex 8-bit format and software NSS. Use Native for per-select formats, hardware NSS or half duplex"));
+    }
+    let mut selects = Vec::new();
+    for pad in &d.pins {
+        if let Some(cs) = p.hardware.pins.get(pad).and_then(|s| d.select_index(s)) {
+            let (bank, pin) =
+                hardware::pin_id(pad).ok_or_else(|| issue("devices", "bad SPI select pad"))?;
+            selects.push([cs as u8, bank, pin]);
+        }
+    }
+    selects.sort();
+    if (value("no_cs", 0) == 1) != selects.is_empty()
+        || selects
+            .iter()
+            .enumerate()
+            .any(|(i, row)| usize::from(row[0]) != i)
+    {
+        return Err(issue(
+            "devices",
+            "select SPI CS then consecutive CS1..CS7 or choose no_cs=1",
+        ));
+    }
+    // SPI v3 ES0392. Derive the guard from the actual kernel clock and divider.
+    let guard = if driver == "h743" {
+        let rates = p.rates()?;
+        let hz = rates
+            .peripheral_hz
+            .get(&d.name)
+            .copied()
+            .filter(|&v| v != 0)
+            .ok_or_else(|| issue("devices", "missing SPI frequency"))?;
+        let cycles =
+            (u64::from(rates.cpu_hz) * u64::from(value("divider", 16))).div_ceil(u64::from(hz));
+        if !(1..=65535).contains(&cycles) {
+            return Err(issue("devices", "invalid SPI guard interval"));
+        }
+        Some(cycles as u32)
+    } else {
+        None
+    };
+    Ok((selects, guard))
 }
 
 impl Vendor {
@@ -344,8 +403,10 @@ impl Vendor {
             let mut outputs = 0;
             let gpio = name.starts_with("GPIO");
             let uart = crate::routing::uart(name);
-            let spi = name == "SPI1";
-            let i2c = matches!(name.as_str(), "I2C1" | "I2C2");
+            let spi = crate::routing::spi(name);
+            let i2c = crate::routing::i2c(name);
+            let mut selects = Vec::new();
+            let mut guard_cycles = None;
             if gpio {
                 for pad in &d.pins {
                     let (_, idx) = hardware::pin_id(pad)
@@ -368,13 +429,22 @@ impl Vendor {
                         "UART bridge does not own IDLE or internal loopback",
                     ));
                 }
-            } else if (spi || i2c) && matches!(family, "f407" | "f103") {
-                if d.stepped_bus(p.system.mode, family)
-                    || d.settings.get("no_pads") == Some(&1)
-                    || (spi && !d.pins.iter().any(|s| s == "PA4"))
-                    || (i2c && api != VendorApi::Hal)
+            } else if spi || i2c {
+                if d.settings.get("stepped") == Some(&1)
+                    || d.settings.get("internal_test") == Some(&1)
+                    || d.settings.get("bus_clear") == Some(&1)
                 {
-                    return Err(issue("devices","F1/F4 bridge uses legacy SPI1 with PA4 or synchronous HAL I2C register access"));
+                    return Err(issue("devices","select Native for explicitly stepped requests, pin-free tests or bus recovery"));
+                }
+                if spi {
+                    (selects, guard_cycles) = managed_spi(p, d, family)?;
+                } else if (api != VendorApi::Hal && matches!(family, "f103" | "f407"))
+                    || d.settings.get("address_bits").copied().unwrap_or(7) != 7
+                {
+                    return Err(issue(
+                        "devices",
+                        "polling I2C bridge needs 7-bit addresses. LL requires I2C v2",
+                    ));
                 }
             } else {
                 return Err(issue("devices","no uniform adapter for this instance. Use an explicit inactive vendor extension or Native"));
@@ -389,6 +459,8 @@ impl Vendor {
                 outputs,
                 bits: get("data_bits", 8),
                 direction: get("direction", 3),
+                selects,
+                guard_cycles,
             });
         }
         Ok(routes)

@@ -1,0 +1,30 @@
+/* @API@, two-line 8-bit master. Both scalar widths share the controller's
+ * failure latch. The caller selected a validated port and GPIO before entry. */
+static SsResult Bridge_@API@Spi(@TYPE@ *port, uint8_t *failed,
+                               volatile uint32_t *bsrr, uint32_t mask,
+                               uint32_t tx, uint32_t *rx, uint16_t count, uint32_t guard)
+{
+    if (tx > ((count == 1u) ? 255u : 65535u))
+    {
+        return SS_INVALID;
+    }
+    if (*failed) { return SS_STATE; }
+    _Alignas(4) uint8_t out[4] = {(uint8_t)(count == 1u ? tx : tx >> 8), (uint8_t)tx};
+    _Alignas(4) uint8_t in[4] = {0u};
+    if (bsrr != NULL)
+    {
+        WRITE_REG(*bsrr, mask << 16);
+        __DSB();
+    }
+    const SsResult result = Bridge_@API@Exchange(port, out, in, count, guard);
+    if (bsrr != NULL) { WRITE_REG(*bsrr, mask); }
+    if (result == SS_OK)
+    {
+        *rx = count == 1u ? in[0] : (((uint32_t)in[0] << 8) | in[1]);
+    }
+    else
+    {
+        *failed = 1u;
+    }
+    return result;
+}

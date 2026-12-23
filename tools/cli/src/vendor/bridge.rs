@@ -9,7 +9,7 @@ fn group(c: &Bridge) -> &'static str {
     let name = c.controller.as_str();
     if name.starts_with("GPIO") {
         "GPIO"
-    } else if name == "SPI1" {
+    } else if ss_config::routing::spi(name) {
         "SPI"
     } else if name.starts_with("I2C") {
         "I2C"
@@ -58,6 +58,74 @@ const ENTRIES: &[(&str, &str, &str, &str)] = &[
     ),
 ];
 
+fn spi_call(route: &Bridge, op: &str) -> String {
+    let name = &route.controller;
+    let (prefix, port) = if route.api == VendorApi::Hal {
+        ("Hal", format!("&port_{name}"))
+    } else {
+        ("Ll", name.clone())
+    };
+    let guard = route.guard_cycles.unwrap_or_default();
+    let count = if op == "spi_transfer" { 1 } else { 2 };
+    let call = |gpio: &str, mask: u32| {
+        format!("return Bridge_{prefix}Spi({port}, &failed_{name}, {gpio}, {mask}u, tx, rx, {count}u, {guard}u);")
+    };
+    if route.selects.is_empty() {
+        return format!(
+            "if (cs != 0u) {{ return SS_INVALID; }}\n            {}",
+            call("NULL", 0)
+        );
+    }
+    let mut code = String::from("switch (cs)\n            {\n");
+    for &[cs, bank, pin] in &route.selects {
+        let pad = format!("&GPIO{}->BSRR", char::from(b'A' + bank));
+        code += &format!("                case {cs}u: {}\n", call(&pad, 1 << pin));
+    }
+    code += "                default: return SS_INVALID;\n            }";
+    code
+}
+
+fn spi_source(v3: bool, routes: &[Bridge]) -> String {
+    let mut out = String::new();
+    for (api, stem, kind) in [
+        (VendorApi::Hal, "Hal", "SPI_HandleTypeDef"),
+        (VendorApi::Ll, "Ll", "SPI_TypeDef"),
+    ] {
+        if !routes.iter().any(|r| group(r) == "SPI" && r.api == api) {
+            continue;
+        }
+        let exchange = if v3 {
+            include_str!("spi_v3.c.in")
+        } else {
+            include_str!("spi_v1.c.in")
+        };
+        out += &format!("{exchange}\n{}\n", include_str!("spi.c.in"))
+            .replace("@API@", stem)
+            .replace("@TYPE@", kind)
+            .replace("@HAL@", if api == VendorApi::Hal { "1" } else { "0" });
+    }
+    out
+}
+
+fn i2c_source(macros: bool, routes: &[Bridge]) -> String {
+    let mut out = String::new();
+    for (api, stem, kind) in [
+        (VendorApi::Hal, "Hal", "I2C_HandleTypeDef"),
+        (VendorApi::Ll, "Ll", "I2C_TypeDef"),
+    ] {
+        if (api == VendorApi::Hal && !macros)
+            || !routes.iter().any(|r| group(r) == "I2C" && r.api == api)
+        {
+            continue;
+        }
+        out += &include_str!("i2c_v2.c.in")
+            .replace("@API@", stem)
+            .replace("@TYPE@", kind)
+            .replace("@HAL@", if api == VendorApi::Hal { "1" } else { "0" });
+    }
+    out
+}
+
 fn operation(route: &Bridge, op: &str) -> String {
     let name = &route.controller;
     let hal = route.api == VendorApi::Hal;
@@ -101,10 +169,7 @@ fn operation(route: &Bridge, op: &str) -> String {
                 format!("return {function}({name}, ((1u << {width}) - 1u), {direction}u, {args});")
             }
         }
-        "SPI" => format!(
-            "return Bridge_Spi(cs, tx, rx, {}u);",
-            if op == "spi_transfer" { 1 } else { 2 }
-        ),
+        "SPI" => spi_call(route, op),
         _ => {
             let args = if op == "i2c_write" {
                 "value, NULL"
@@ -112,7 +177,11 @@ fn operation(route: &Bridge, op: &str) -> String {
                 "0u, value"
             };
             // Read and write must share the same per-controller fault latch.
-            format!("return Bridge_I2c(&port_{name}, &failed_{name}, address, reg, {args});")
+            if hal {
+                format!("return Bridge_HalI2c(&port_{name}, &failed_{name}, address, reg, {args});")
+            } else {
+                format!("return Bridge_LlI2c({name}, &failed_{name}, address, reg, {args});")
+            }
         }
     }
 }
@@ -131,6 +200,14 @@ pub(super) fn source(p: &Project, routes: &[Bridge]) -> Fallible<String> {
     let mut state = String::new();
     if matches!(chip.driver, "f407" | "f103") {
         headers.insert("#define SS_UART_LEGACY 1".to_owned());
+    }
+    let i2c_macros = matches!(chip.driver, "c031" | "c071");
+    if i2c_macros {
+        headers.insert("#define SS_I2C_MACROS 1".to_owned());
+    }
+    let v3 = chip.driver == "h743";
+    if v3 {
+        headers.insert("#define SS_SPI_V3 1".to_owned());
     }
     for r in routes {
         let ip = group(r);
@@ -154,9 +231,28 @@ pub(super) fn source(p: &Project, routes: &[Bridge]) -> Fallible<String> {
             };
             headers.insert(format!("#include \"{family}_ll_{module}.h\""));
         }
+        if ip == "SPI" {
+            let name = &r.controller;
+            state += &format!("static uint8_t failed_{name};\n");
+            if hal {
+                state += &format!(
+                    r#"static SPI_HandleTypeDef port_{name} = {{
+    .Instance = {name},
+    .Init = {{.Mode = SPI_MODE_MASTER, .Direction = SPI_DIRECTION_2LINES,
+             .DataSize = SPI_DATASIZE_8BIT, .NSS = SPI_NSS_SOFT,
+             .CRCCalculation = SPI_CRCCALCULATION_DISABLE}},
+    .State = HAL_SPI_STATE_READY
+}};
+"#
+                );
+            }
+        }
         if ip == "I2C" {
             let name = &r.controller;
-            state+=&format!("static uint8_t failed_{name};\nstatic I2C_HandleTypeDef port_{name} = {{ .Instance = {name}, .Init = {{ .AddressingMode = I2C_ADDRESSINGMODE_7BIT }}, .State = HAL_I2C_STATE_READY }};\n");
+            state += &format!("static uint8_t failed_{name};\n");
+            if hal {
+                state+=&format!("static I2C_HandleTypeDef port_{name} = {{ .Instance = {name}, .Init = {{ .AddressingMode = I2C_ADDRESSINGMODE_7BIT }}, .State = HAL_I2C_STATE_READY }};\n");
+            }
         }
     }
     code += &state;
@@ -199,6 +295,8 @@ pub(super) fn source(p: &Project, routes: &[Bridge]) -> Fallible<String> {
             "@INCLUDES@",
             &headers.into_iter().collect::<Vec<_>>().join("\n"),
         )
+        .replace("@I2C@", &i2c_source(i2c_macros, routes))
+        .replace("@SPI@", &spi_source(v3, routes))
         .replace("@THREAD@", &thread.to_string())
         .replace("@WRAPPERS@", &code))
 }

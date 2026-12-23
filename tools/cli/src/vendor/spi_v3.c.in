@@ -1,0 +1,85 @@
+/* SPI v3. Use the HAL macros or LL functions so the ES0392 delay is inside
+ * the EOT-to-disable interval, before the caller releases chip select. */
+static SsResult Bridge_@API@Exchange(@TYPE@ *port, uint8_t *out, uint8_t *in,
+                                     uint16_t count, uint32_t guard)
+{
+#if @HAL@
+    SPI_TypeDef *const io = port->Instance;
+#else
+    SPI_TypeDef *const io = port;
+#endif
+    if ((READ_REG(io->CR1) & (SPI_CR1_SSI | SPI_CR1_SPE)) != SPI_CR1_SSI ||
+        (READ_REG(io->SR) & (SPI_SR_RXP | SPI_SR_EOT)) != 0u)
+    {
+        return SS_STATE;
+    }
+#if @HAL@
+    MODIFY_REG(io->CR2, SPI_CR2_TSIZE, count);
+    __HAL_SPI_ENABLE(port);
+#else
+    LL_SPI_SetTransferSize(io, count);
+    LL_SPI_Enable(io);
+#endif
+    uint16_t sent = 0u;
+    uint16_t received = 0u;
+    SsResult result = SS_TIMEOUT;
+    /* Up to two bytes fit the FIFO on both the full and limited instances. */
+    for (uint32_t n = 0u; n < 65536u; ++n)
+    {
+        const uint32_t sr = READ_REG(io->SR);
+        if ((sr & (SPI_SR_UDR | SPI_SR_OVR | SPI_SR_CRCE | SPI_SR_TIFRE | SPI_SR_MODF)) != 0u)
+        {
+            result = SS_IO;
+            break;
+        }
+        if (sent < count && (sr & SPI_SR_TXP) != 0u)
+        {
+#if @HAL@
+            WRITE_REG(*(volatile uint8_t *)&io->TXDR, out[sent]);
+#else
+            LL_SPI_TransmitData8(io, out[sent]);
+#endif
+            if (++sent == count)
+            {
+#if @HAL@
+                SET_BIT(io->CR1, SPI_CR1_CSTART);
+#else
+                LL_SPI_StartMasterTransfer(io);
+#endif
+            }
+        }
+        if (received < count && (sr & SPI_SR_RXP) != 0u)
+        {
+#if @HAL@
+            in[received++] = READ_REG(*(volatile uint8_t *)&io->RXDR);
+#else
+            in[received++] = LL_SPI_ReceiveData8(io);
+#endif
+        }
+        if (received == count && (sr & (SPI_SR_EOT | SPI_SR_TXC)) == (SPI_SR_EOT | SPI_SR_TXC))
+        {
+            result = SS_OK;
+            break;
+        }
+    }
+    if (result != SS_OK && (READ_REG(io->CR1) & SPI_CR1_CSTART) != 0u)
+    {
+        SET_BIT(io->CR1, SPI_CR1_CSUSP);
+        for (uint32_t n = 0u; n < 4096u; ++n)
+        {
+            if ((READ_REG(io->SR) & (SPI_SR_SUSP | SPI_SR_EOT)) != 0u) { break; }
+        }
+    }
+    for (uint32_t n = 0u; n < guard; ++n) { __NOP(); }
+#if @HAL@
+    __HAL_SPI_CLEAR_EOTFLAG(port);
+    __HAL_SPI_CLEAR_TXTFFLAG(port);
+    __HAL_SPI_DISABLE(port);
+#else
+    LL_SPI_ClearFlag_EOT(io);
+    LL_SPI_ClearFlag_TXTF(io);
+    LL_SPI_Disable(io);
+#endif
+    if ((READ_REG(io->CR1) & SPI_CR1_SPE) != 0u) { return SS_IO; }
+    return result;
+}

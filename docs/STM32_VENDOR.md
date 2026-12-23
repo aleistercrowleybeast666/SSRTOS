@@ -28,14 +28,24 @@ ss @selection --apply --review $plan.review
 | 入口 | 已接入 | 使用约束 |
 | --- | --- | --- |
 | Native | 见[驱动表](STM32_DRIVERS.md) | IRQ、DMA、预算与恢复需按实例核对。只有满足 Protected 条件才可使用对应能力 |
-| Standard 统一接口 | GPIO 读写、USART/UART 单字节非阻塞轮询，可用 HAL 或 LL。F1/F4 的 SPI1 + PA4 标量交换可用两者，I²C1/2 的 8 位寄存器访问可用 HAL | 控制器须配置 `init=1`、引脚、可支持的格式。系统初始化一次。应用使用原 C 或 Rust 接口，选中函数在链接时路由到应用侧静态适配器 |
+| Standard 统一接口 | GPIO 读写、USART/UART 单字节非阻塞轮询，可用 HAL 或 LL。已映射 SPI 标量交换可用两者，I²C 寄存器访问可用 HAL，I²C v2 还可用 LL | 控制器须配置 `init=1`、引脚、可支持的格式。系统初始化一次。应用使用原 C 或 Rust 接口，选中函数在链接时路由到应用侧静态适配器 |
 | Standard 厂商扩展 | 已登记且 `init=0` 的独占控制器可从应用显式调用所选模块。额外定时器清单见 [vendor.toml](../platform/stm32/vendor.toml) | 扩展定时器由平台打开并复核时钟，应用调用本地 HAL 或 LL 轮询。该路径无引脚、DMA 和 IRQ，不开放 TIM5。注册原生 TIM6/7 等实例时必须先移除同名扩展，对应原生能力见[定时器](STM32_DRIVERS.md#通用和高级定时器)。其他扩展须单独审查初始化和硬件所有权 |
 | Protected | 目前只开放符合条件的 Native 路径 | 厂商后端缺少隔离、撤销和预算证据，拒绝引入。不会将项目切回 Standard |
 
-统一接口下，配置生成器为选中设备保留一个应用、一个线程。禁止 IRQ、DMA、自动恢复、EXTI 或 IDLE 混用。桥接层核对线程、上下文和参数。HAL UART 只用句柄、标志宏和数据寄存器访问。SPI 和 I²C 轮询传入 5 ms 超时或使用有次数限制的 LL 轮询。这个参数不能当作完成时间上界。错误后释放软件片选并暂停相应总线入口，复位后重新初始化。需要可撤销异步事务的任务优先用 Native。HAL_GetTick、HAL_Delay、SystemCoreClock 由 SSRTOS 提供，要求周期时基、频率整除 1000。禁止应用重新接管 RCC、SysTick、NVIC、启动和异常入口。直接寄存器访问、回调和头文件内联操作仍由 Standard 集成方审查。
+统一接口下，配置生成器为选中设备保留一个应用、一个线程。禁止 IRQ、DMA、自动恢复、EXTI 或 IDLE 混用。桥接层核对线程、上下文和参数。HAL UART 只用句柄、标志宏和数据寄存器访问。SPI 和 I²C 轮询传入 5 ms 超时或使用有次数限制的寄存器轮询。这个参数不能当作完成时间上界。错误后释放软件片选并暂停相应总线入口，复位后重新初始化。需要可撤销异步事务的任务优先用 Native。HAL_GetTick、HAL_Delay、SystemCoreClock 由 SSRTOS 提供，要求周期时基、频率整除 1000。禁止应用重新接管 RCC、SysTick、NVIC、启动和异常入口。直接寄存器访问、回调和头文件内联操作仍由 Standard 集成方审查。
+
+## 标量总线接口
+
+已配置引脚并启用控制器的 Standard 工程可选 `--select SPI1=HAL,SPI2=LL,I2C1=HAL`。原有 Native 排他授权需要显式 `--transfer`。在 `--apply` 前核对引脚、后端、被移除的权限和本地来源。控制器的固定端点约束不会转化成对厂商 C 代码的隔离。查看构建目录 `vendor.json` 中的实际选择、片选与保护间隔。未选中的设备继续走原生调用。
+
+* SPI 主机支持统一的全双工 8 位格式、模式 0…3、配置分频、位序及同格式的 CS、CS1…CS7。片选由软件拉低，`no_cs=1` 时不接管片选。C 用 `ss_driver_spi_transfer`、`ss_driver_spi_transfer_word`，Rust 用 `spi_byte`、`spi_word`。word 表示一次片选下先高字节后低字节。H743 用 HAL 标志及寄存器宏或 LL，等待 EOT、TXC 后留出按内核时钟与 SPI 分频换算的间隔，参考 [ST ES0392](https://www.st.com/resource/en/errata_sheet/es0392-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf#page=47)。其余已测系列的 HAL 路径直接调用 `HAL_SPI_TransmitReceive`。
+* I²C 使用 7 位地址和单字节寄存器与值。C 用 `ss_driver_i2c_read/write`，Rust 用 `read_register`、`write_register`。C0 的 HAL I²C 文件在未启用 DMA 的条件下有未使用局部变量，严格编译失败。受管 C0 入口用 HAL 句柄、标志宏和寄存器操作，保持 DMA 禁用。其余 HAL 用 `HAL_I2C_Mem_Read/Write`。LL 仅支持 v2。两种有界 v2 适配器读操作使用重复起始，接收后才清除 STOP，失去仲裁时禁止发送 STOP。
+* 要求不同片选使用不同 SPI 格式、硬件 NSS、非 8 位帧、半双工、10 位 I²C、总线恢复、异步调用、IRQ 或 DMA 时请选择匹配的 Native 能力。直接扩展仍需集成方单独核对厂商构建选项和警告。不能将失败后的软件锁定视为硬件总线已经静止。
 
 ## 已执行的检查
 
 [初次跨系列记录](../tests/engineering/vendor-build.json)及[复核记录](../tests/engineering/vendor-bridge-current.json)包含五个真实 ARM 链接，覆盖 F103、F405、F407、G474、H743，含 C、Rust 和 LTO。初次接入时构建曾出现 SS452，原因是生成的桥接单元未纳入依赖复算。补录后通过，改写生成依赖或已选头文件仍会失效。主机替身检查所有者、上下文、串口、片选及错误锁定。[定时器记录](../tests/engineering/vendor-timer.json)补充四个链接和 16 次时钟表变更拒绝。以上没有实板传输证据，不能据此认定厂商全部 API 或回调可用。
 
 [紧凑器件复查](../tests/engineering/vendor-compact.json)将同一 GPIO 与 USART 混合工作流扩至 C031、C071 和 G071。选择对应系列的 HAL Inc、精确设备头和 CMSIS 的 core_cm0plus.h。Armv6-M 的上下文核对只使用 IPSR 和 PRIMASK。仍需目标设备的 RAM、Flash 预算和引脚可用。所有第三方源码只进入使用者的本地快照。
+
+[跨系列总线记录](../tests/engineering/vendor-bus.json)含七份 C 或 Rust 制品、21 个配置拒绝。初次误用 PB6 作为 G474 的 I²C1 SCL，配置报 SS208 后按映射改成 PB8/PB9。H743 默认 HSI64 配合 PLL1Q 32 MHz，SPI 分频 32/64 时换算为 64/128 个内核周期。原测试把两路时钟当作同频，且主机替身曾用同名变量递增了循环终值，已纠正并启用 -Wshadow。运行 `python tests/engineering/vendor_bus_control.py` 核对 SPI 调用次序、片选释放、独立故障锁定及 I²C 的重启、超时、仲裁丢失和 NACK。以上仅为主机控制流和交叉编译结果。

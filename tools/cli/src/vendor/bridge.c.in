@@ -83,7 +83,7 @@ static SsResult Bridge_HalUart(UART_HandleTypeDef *port, uint32_t mask,
 
 @LL_UART@
 
-#if defined(SS_ROUTE_HAL_SPI) || defined(SS_ROUTE_HAL_I2C)
+#if (defined(SS_ROUTE_HAL_SPI) && !defined(SS_SPI_V3)) || (defined(SS_ROUTE_HAL_I2C) && !defined(SS_I2C_MACROS))
 static SsResult Bridge_HalResult(HAL_StatusTypeDef status)
 {
     switch (status)
@@ -96,77 +96,11 @@ static SsResult Bridge_HalResult(HAL_StatusTypeDef status)
 }
 #endif
 
-#if defined(SS_ROUTE_HAL_SPI) || defined(SS_ROUTE_LL_SPI)
-static SsResult Bridge_Exchange(uint8_t *out, uint8_t *in, uint16_t count)
-{
-#ifdef SS_ROUTE_HAL_SPI
-    static SPI_HandleTypeDef bus = {
-        .Instance = SPI1,
-        .Init = {.Mode = SPI_MODE_MASTER, .Direction = SPI_DIRECTION_2LINES,
-                 .DataSize = SPI_DATASIZE_8BIT, .NSS = SPI_NSS_SOFT,
-                 .CRCCalculation = SPI_CRCCALCULATION_DISABLE},
-        .State = HAL_SPI_STATE_READY
-    };
-    const HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&bus, out, in, count, 5u);
-    bus.pTxBuffPtr = NULL;
-    bus.pRxBuffPtr = NULL;
-    return Bridge_HalResult(status);
-#else
-    for (uint16_t i = 0u; i < count; ++i)
-    {
-        uint32_t limit = 4096u;
-        while (!LL_SPI_IsActiveFlag_TXE(SPI1))
-        {
-            if (--limit == 0u) { return SS_TIMEOUT; }
-        }
-        LL_SPI_TransmitData8(SPI1, out[i]);
-        limit = 4096u;
-        while (!LL_SPI_IsActiveFlag_RXNE(SPI1))
-        {
-            if (--limit == 0u) { return SS_TIMEOUT; }
-        }
-        in[i] = LL_SPI_ReceiveData8(SPI1);
-    }
-    uint32_t limit = 4096u;
-    while (LL_SPI_IsActiveFlag_BSY(SPI1))
-    {
-        if (--limit == 0u) { return SS_TIMEOUT; }
-    }
-    if (LL_SPI_IsActiveFlag_OVR(SPI1) || LL_SPI_IsActiveFlag_MODF(SPI1))
-    {
-        return SS_IO;
-    }
-    return SS_OK;
-#endif
-}
-
-static SsResult Bridge_Spi(uint32_t cs, uint32_t tx, uint32_t *rx, uint16_t count)
-{
-    static uint8_t failed;
-    if (cs != 0u || tx > ((count == 1u) ? 255u : 65535u))
-    {
-        return SS_INVALID;
-    }
-    if (failed) { return SS_STATE; }
-    uint8_t out[2] = {(uint8_t)(count == 1u ? tx : tx >> 8), (uint8_t)tx};
-    uint8_t in[2] = {0u, 0u};
-    WRITE_REG(GPIOA->BSRR, 1u << 20);
-    SsResult result = Bridge_Exchange(out, in, count);
-    WRITE_REG(GPIOA->BSRR, 1u << 4);
-    if (result == SS_OK)
-    {
-        *rx = count == 1u ? in[0] : (((uint32_t)in[0] << 8) | in[1]);
-    }
-    else
-    {
-        failed = 1u;
-    }
-    return result;
-}
-#endif
+@SPI@
 
 #ifdef SS_ROUTE_HAL_I2C
-static SsResult Bridge_I2c(I2C_HandleTypeDef *bus, uint8_t *failed, uint32_t address,
+#ifndef SS_I2C_MACROS
+static SsResult Bridge_HalI2c(I2C_HandleTypeDef *bus, uint8_t *failed, uint32_t address,
                            uint32_t reg, uint32_t tx, uint32_t *rx)
 {
     if (address < 8u || address > 119u || reg > 255u || tx > 255u)
@@ -189,5 +123,7 @@ static SsResult Bridge_I2c(I2C_HandleTypeDef *bus, uint8_t *failed, uint32_t add
     return SS_OK;
 }
 #endif
+#endif
 
+@I2C@
 @WRAPPERS@

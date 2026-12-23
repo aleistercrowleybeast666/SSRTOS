@@ -26,10 +26,9 @@ pub(crate) fn describe(c: &chip::Chip, p: Option<&Project>) -> Value {
     let controllers=devices.into_iter().map(|name|{
         let standalone=pin_free.contains_key(&name);
         let gpio=name.starts_with("GPIO");
+        let spi=routing::spi(&name);
+        let i2c=routing::i2c(&name);
         let uart=routing::uart(&name);
-        let legacy=matches!(c.driver,"f103"|"f407");
-        let spi=legacy&&name=="SPI1";
-        let i2c=legacy&&matches!(name.as_str(),"I2C1"|"I2C2");
         let extension=gpio||uart||["SPI","I2C","ADC","DAC","TIM","CAN","FDCAN"].iter().any(|stem|name.starts_with(stem));
         let selected=v.filter(|v|v.devices.iter().any(|s|p.unwrap().hardware.controller(s)==name));
         let installed=p.and_then(|p|p.hardware.devices.iter().find(|d|d.name==name));
@@ -40,7 +39,7 @@ pub(crate) fn describe(c: &chip::Chip, p: Option<&Project>) -> Value {
         let has_native=gpio||native.contains_key(&name);
         (name,json!({"backend":choice,"path":plane,"declared":installed.is_some()||selected.is_some(),"native":has_native, "pin_free_timer":standalone,"owner":selected.map(|v|&v.owner),
             "HAL":{"bridge":gpio||uart||spi||i2c,"extension":extension,"protected":false},
-            "LL":{"bridge":gpio||uart||spi,"extension":extension,"protected":false},
+            "LL":{"bridge":gpio||uart||spi||i2c && !matches!(c.driver,"f103"|"f407"),"extension":extension,"protected":false},
             "protected_requires":"Native with valid device configuration and permissions",
             "physical":"UNKNOWN"}))
     }).collect::<BTreeMap<_,_>>();
@@ -48,6 +47,7 @@ pub(crate) fn describe(c: &chip::Chip, p: Option<&Project>) -> Value {
       "default":"Native","automatic_fallback":false,"limitations":[
         "HAL and LL require local Cube drivers, flat Standard and exclusive ownership",
         "A bridge uses SSRTOS initialization and a single owner thread for polling. No IRQ, DMA or automatic recovery",
+        "SPI scalar bridge requires full duplex, 8-bit data and software NSS. I2C register bridge requires 7-bit targets",
         "An inactive extension uses vendor calls in trusted application code. Review every register access",
         "Preview may reject unsupported pins, modes, aliases or shared resources. No hardware evidence implied"]})
 }
