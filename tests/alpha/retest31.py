@@ -21,6 +21,7 @@ _spec.loader.exec_module(timing)
 RECORD = c.RECORDS / "retest31.json"
 LEAN = c.RECORDS / "trace31.json"
 SCHEMA = "ssrtos-alpha-targets-2"
+REJECTED = "e73ed623c0409224afa1767fd6d26f002ec6ff088bef84a7e241b9fe64faaf1f"
 SITES = {name: site for site, name in trial31.SITES.items()}
 PENDING = {b + "-" + k for b in SITES for k in
            ("adc_trace", "adc_window", "controller", "device", "dma_recovery", "io_trace", "stepped")}
@@ -65,6 +66,20 @@ def compare(current, key, record):
     trial31.validate_record(current, key, record)
 
 
+def same_program_retry(data):
+    """A sample retry does not replace, redate or repeat a successful programming operation."""
+    require(identity(data["incidents"]) == REJECTED, "missing or unreviewed rejection")
+    for event in data["incidents"]:
+        key = event["key"]
+        record = data["runs"][key]
+        program = envelope(record)
+        require(event["phase"] == "sample" and event["elf"] == program["elf"]
+                and event["site"] == label(key) and event["reason"].strip()
+                and c.replay.utc(program["observed_utc"]) <= c.replay.utc(event["utc"])
+                < c.replay.utc(record["observation"]["observed_utc"]),
+                "no matching observation after rejection")
+
+
 def check(data, prepared=None):
     current, inherited = baseline() if prepared is None else prepared
     require(data.keys() == {"schema", "comparison", "runs", "incidents"}
@@ -74,7 +89,7 @@ def check(data, prepared=None):
     for key, record in data["runs"].items():
         compare(current, key, record)
         matches[key] = ("PASS", label(key) + " CAN_PLL retest")
-    require(data["incidents"] == [], "individually review and bind all rejected attempts")
+    same_program_retry(data)
     report = delta31.objects_for(current, PENDING)
     objects.elf.check(current, report, matches, current=True)
     return current, matches
@@ -116,20 +131,28 @@ def create_proof(traces):
 
 
 def collect(folders):
-    files, incidents = {}, []
+    files, incidents, previous = {}, [], []
     for root in folders:
         require(root.is_dir(), "missing output directory")
         for child in sorted(root.iterdir()):
             key = child.name
             require(child.is_dir() and key in PENDING, "unexpected retest case")
             if (child / "incident.json").is_file():
-                incidents.append(c.read(child / "incident.json"))
+                failure = c.read(child / "incident.json")
+                require(failure["key"] == key and failure["phase"] == "sample"
+                        and {p.name for p in child.iterdir()} == {"incident.json", "program.json"},
+                        "review failed programming, partial samples or unexpected files")
+                incidents.append(failure)
+                previous.append((key, c.read(child / "program.json")))
                 continue
             require(key not in files, "duplicate successful case")
             record = c.read(child / "receipt.json")
             require(envelope(record) == c.read(child / "program.json"), "mixed programming receipt")
             files[key] = record
-    return dict(schema=SCHEMA, comparison=c.digest(delta31.SAVED), runs=files, incidents=incidents)
+    for key, before in previous:
+        require(key in files and envelope(files[key]) == before, "program changed between samples")
+    return dict(schema=SCHEMA, comparison=c.digest(delta31.SAVED), runs=files,
+                incidents=sorted(incidents, key=lambda r: (r["utc"], r["key"])))
 
 
 def negative(prepared, data=None):
@@ -163,6 +186,15 @@ def negative(prepared, data=None):
             if "pair" in row:
                 reject(compare, current, key, dict(row, pair=dict(row["pair"], matched=False)))
         reject(check, dict(data, comparison="0"*64), prepared)
+        reject(same_program_retry, dict(data, incidents=[]))
+        for failure in data["incidents"]:
+            key = failure["key"]
+            altered = deepcopy(data)
+            altered["runs"][key]["observation"]["observed_utc"] = failure["utc"]
+            reject(same_program_retry, altered)
+            altered = deepcopy(data)
+            envelope(altered["runs"][key])["elf"] = "0"*64
+            reject(same_program_retry, altered)
     print("PASS", total, "missing or incompatible input rejections")
 
 

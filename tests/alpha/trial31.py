@@ -1,7 +1,6 @@
 """Offline plan by default. Recheck only changed, protected, internal test images on a bound A or H7."""
 import argparse
 from pathlib import Path
-import re
 import time
 
 import alpha_support as c
@@ -57,27 +56,60 @@ def sample(folder, key, args, ctx, flash, current):
     return validate_record(current, key, receipt)
 
 
-def execute(site, targets, output, current, jobs):
+def reason(error):
+    """Keep a bounded diagnostic category. Never copy a transport line into a receipt."""
+    if isinstance(error, RuntimeError):
+        text = str(error)
+        if c.swd.examination_alias(text):
+            return "SWD examination alias"
+        for message in ("check interrupted program before retry", "live identification unavailable",
+                        "identity, probe or programming check failed"):
+            if text == message:
+                return message
+        for signature, result in (("failed to read memory", "SWD read failure"),
+                                  ("examination failed", "SWD examination failure"),
+                                  ("timed out while waiting for target halted", "halt timeout")):
+            if signature in text.lower():
+                return result
+    return type(error).__name__
+
+
+def earlier(site, key, ctx, folder):
+    """Only reuse a verified programming event whose first observation was interrupted."""
+    require({p.name for p in folder.iterdir()} == {"incident.json", "program.json"},
+            "partial samples or missing original files")
+    event = c.read(folder / "incident.json")
+    flash = c.read(folder / "program.json")
+    require(event["site"] == site and event["key"] == key and event["phase"] == "sample"
+            and event["elf"] == flash["elf"] == ctx["code"] and flash["config"] == ctx["config"]
+            and flash["model"] == ctx["model"] and flash["board"] == ctx["confirm"]
+            and flash["verified"] is True and flash["artifact"] == "PASS" and flash["mode"] == "Protected"
+            and flash["write_protection"] is False and flash["rdp"] == "aa"
+            and c.replay.utc(flash["observed_utc"]) <= c.replay.utc(event["utc"]), "different failed trial")
+    return flash
+
+
+def execute(site, targets, output, current, jobs, resample=None):
     mapping = sites.validate(c.read(targets))
     require(mapping[site]["profile"] == SITES[site], "wrong mapping")
+    require(not resample or len(jobs) == 1, "one running image only")
     output.mkdir(parents=True, exist_ok=False)
     for key, (args, unbound) in jobs.items():
         ctx = sites.bind(unbound, site, mapping[site])
         folder = output / key
         folder.mkdir(exist_ok=False)
+        previous = earlier(site, key, ctx, resample / key) if resample else None
         phase = "program"
         try:
-            flash = sites.program(ctx)
+            flash = previous if previous is not None else sites.program(ctx)
             c.write_new(folder / "program.json", flash)
-            print("verified", site, key, flash["elf"][:12], flush=True)
+            print("original receipt" if resample else "verified", site, key, flash["elf"][:12], flush=True)
             phase = "sample"
             result = sample(folder, key, args, ctx, flash, current)
             print("PASS", key, result, flush=True)
         except Exception as exc:
             # No raw probe, compiler, or transport data in a public incident.
-            why = type(exc).__name__
-            if isinstance(exc, (ValueError, RuntimeError)) and re.fullmatch(r"[a-zA-Z ,_-]{4,100}", str(exc)):
-                why = str(exc)
+            why = reason(exc)
             c.write_new(folder / "incident.json", dict(key=key, site=site, phase=phase, elf=ctx["code"],
                                                       utc=c.now(), reason=why))
             raise RuntimeError("stopped at " + key + " " + phase + " " + why) from None
@@ -90,11 +122,13 @@ if __name__ == "__main__":
     parser.add_argument("--case", action="append")
     parser.add_argument("--targets", type=Path)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--program-and-run", action="store_true",
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--resample", type=Path, help="retry one failed capture on the same image without flashing")
+    action.add_argument("--program-and-run", action="store_true",
                         help="replace the internal test image, only after completing all monitors at this site")
     opt = parser.parse_args()
     candidate, jobs = plan(opt.root.resolve(), opt.site, opt.case)
     print("Reviewed plan", opt.site, list(jobs), flush=True)
-    if opt.program_and_run:
+    if opt.program_and_run or opt.resample:
         require(opt.targets and opt.output, "private targets and new results folder required")
-        execute(opt.site, opt.targets, opt.output, candidate, jobs)
+        execute(opt.site, opt.targets, opt.output, candidate, jobs, opt.resample)
