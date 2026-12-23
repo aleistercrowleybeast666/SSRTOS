@@ -301,7 +301,10 @@ fn markdown(report: &Value) -> String {
         );
     }
     if let Some(capacity) = image["sdram"]["bytes"].as_u64() {
-        md += &format!("外部 SDRAM 规划容量 {capacity} B，刷新计数 {}，计入链接 0 B。未初始化，尚需核对器件和 PCB。\n\n",
+        let state=if image["sdram"]["startup_enabled"]==true {
+            "镜像包含 FMC 启动与授权窗口，板上访问和刷新待测"
+        }else{"仅试算，未启用 FMC"};
+        md += &format!("外部 SDRAM 容量 {capacity} B，刷新计数 {}，计入链接 0 B。{state}。\n\n",
             image["sdram"]["sdrtr_count"]);
     }
     md += "|应用|线程预留|独立映像|私有数据及 BSS|\n|---|---:|---:|---:|\n";

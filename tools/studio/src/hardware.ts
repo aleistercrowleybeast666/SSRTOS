@@ -1,3 +1,4 @@
+import { fmcOwner } from './fmc'
 import { blockOptions } from './storage'
 import { tr } from './locale'
 import { Device, Hardware, Json, request } from './api'
@@ -140,6 +141,9 @@ function sdramPanel(hw: Hardware) {
       add(tr('添加试算'), () =>
         update(() => {
           hw.sdram = {
+            tolerance_ppm: 0,
+            read_pipe: 0,
+            read_burst: 0,
             bank: 1,
             width: 16,
             rows: 12,
@@ -183,9 +187,14 @@ function sdramPanel(hw: Hardware) {
     ['twr_ns', 'tWR ns'],
     ['trp_ns', 'tRP ns'],
     ['trcd_ns', 'tRCD ns'],
+    ['read_pipe', tr('SDRAM 读流水级数')],
+    ['read_burst', tr('突发读（0 或 1）')],
+    ['tolerance_ppm', tr('器件时钟容差 ppm')],
   ]
   return panel(
-    tr('外部 SDRAM · 仅规划'),
+    hw.devices.some((d) => d.name === 'FMC' && d.settings.init === 1)
+      ? tr('外部 SDRAM · 启动配置')
+      : tr('外部 SDRAM · 仅规划'),
     stack(
       note(
         tr(
@@ -193,7 +202,16 @@ function sdramPanel(hw: Hardware) {
         ),
       ),
       '<div id="sdram-summary" class="note" aria-live="polite"></div>',
-      grid(...fields.map(([key, label]) => field(label, plan, key, { type: 'number', min: 1 }))),
+      grid(
+        ...fields.map(([key, label]) =>
+          field(label, plan, key, {
+            type: 'number',
+            min: ['tolerance_ppm', 'read_pipe', 'read_burst'].includes(key) ? 0 : 1,
+          }),
+        ),
+      ),
+      '<div id="fmc-pads" class="note" hidden></div>',
+      fmcOwner(hw),
     ),
     del(
       () =>

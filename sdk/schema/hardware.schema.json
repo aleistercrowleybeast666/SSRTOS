@@ -477,6 +477,18 @@
           "format": "uint32",
           "minimum": 0.0
         },
+        "read_burst": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "read_pipe": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
         "refresh_cycles": {
           "type": "integer",
           "format": "uint16",
@@ -500,6 +512,13 @@
         "tmrd_clocks": {
           "type": "integer",
           "format": "uint8",
+          "minimum": 0.0
+        },
+        "tolerance_ppm": {
+          "description": "Bound both the source and CPU clocks even without an explicit tree.",
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
           "minimum": 0.0
         },
         "tras_ns": {

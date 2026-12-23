@@ -753,6 +753,9 @@ impl Project {
             }
         }
         for (i, (source, resolved)) in h.devices.iter().zip(&devices).enumerate() {
+            if source.name=="FMC" && resolved.enabled && !used.get("FMC").is_some_and(|(_,e)| *e){
+                return Err(error("SS208",format!("devices[{i}]"),"enabled FMC requires an exclusive SDRAM owner"));
+            }
             if source.name == "USB" && resolved.enabled && !used.get("USB").is_some_and(|(_,exclusive)| *exclusive) {
                 return Err(error("SS208",format!("devices[{i}]"),"USB needs one exclusive application owner"));
             }

@@ -1,0 +1,308 @@
+{
+  "cli": "b1cddccad1cf68b00692842808f5ad0a89f20f30df01760ca2d5df261c6787ec",
+  "results": {
+    "bi_2_16_rs": {
+      "artifact": "PASS",
+      "binary": "7101fed4262d0902fa2c4a983cfba47ca909c46e00d7e73f72e3898660b4ffe4",
+      "elf": "723195cd15466c2381bdf1d918e7aa88cb208326281ec5c77a6eb5a9e3d12fcf",
+      "flash": 11564,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "47018c350a78f29f032e07893fd3d16abe196c834ddbd4acfa6ddb9169eefc62",
+        "hardware.toml": "fcb49f6356bd28a2144e03d1d90d7471bd34498ba5240dbd87d8d90463e1dc5c",
+        "system.toml": "382d9e81d9ce345143eaa2ae1fc26a26fd3ff0229b952122e37c6308c1fb3346"
+      },
+      "mcu": "STM32H743BIT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "plan": {
+        "base": 3489660928,
+        "bytes": 8388608,
+        "command_guard_cycles": 2561,
+        "controller_selector": 2,
+        "cycles": [
+          2,
+          3,
+          2,
+          3,
+          1,
+          1,
+          1
+        ],
+        "delay_after_clock_enable_us": 200,
+        "divider": 2,
+        "fmc_interval_hz": [
+          79992000,
+          80008000
+        ],
+        "fmc_source_hz": 80000000,
+        "linked_bytes": 0,
+        "physical": "UNKNOWN",
+        "pins_validated": true,
+        "scope": "standard_mapped",
+        "sdclk_floor_hz": 39996000,
+        "sdcmr_sequence": [
+          9,
+          10,
+          235,
+          278540
+        ],
+        "sdcr_mask_value": [
+          [
+            31744,
+            14336
+          ],
+          [
+            1023,
+            340
+          ]
+        ],
+        "sdrtr_count": 604,
+        "sdtr_mask_value": [
+          [
+            15790080,
+            8192
+          ],
+          [
+            252645375,
+            289
+          ]
+        ],
+        "startup_enabled": true,
+        "tolerance_ppm": 100
+      },
+      "ram": 20904,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "ig_1_8_c": {
+      "artifact": "PASS",
+      "binary": "c5b8690647feeae1bd004ad7d923a53da794ad7749e8b0fb873a7ee3e458a848",
+      "elf": "281c42675945ab29fd57e83af717430d7a2cfd9e93d50e2d3cd358e3c90bc1a1",
+      "flash": 11356,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "f73d2c6eec48afb7db3dc6052f0d5e94ff595652070c5709352c7a457b7fca78",
+        "hardware.toml": "b6f12a88d0a7493de583c682d132bf18c025631ea671c8276d229bd7776054ef",
+        "system.toml": "fafe4cac9f35144f5ac5162feb339a000f6e266c74f98bb15e6f8ee975445c77"
+      },
+      "mcu": "STM32H743IGT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "plan": {
+        "base": 3221225472,
+        "bytes": 4194304,
+        "command_guard_cycles": 2561,
+        "controller_selector": 2,
+        "cycles": [
+          2,
+          3,
+          2,
+          3,
+          1,
+          1,
+          1
+        ],
+        "delay_after_clock_enable_us": 200,
+        "divider": 2,
+        "fmc_interval_hz": [
+          79992000,
+          80008000
+        ],
+        "fmc_source_hz": 80000000,
+        "linked_bytes": 0,
+        "physical": "UNKNOWN",
+        "pins_validated": true,
+        "scope": "standard_mapped",
+        "sdclk_floor_hz": 39996000,
+        "sdcmr_sequence": [
+          17,
+          18,
+          243,
+          278548
+        ],
+        "sdcr_mask_value": [
+          [
+            32767,
+            14660
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "sdrtr_count": 604,
+        "sdtr_mask_value": [
+          [
+            268435455,
+            8481
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "startup_enabled": true,
+        "tolerance_ppm": 100
+      },
+      "ram": 20904,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "zg_2_8_rs": {
+      "artifact": "PASS",
+      "binary": "3e580bdcbc65e6054f16f5414008e5edafc2d601e3bcd9901eef6b07d64fa2e0",
+      "elf": "b90cb1093a28c67cd536221ec7367c8296eabd3d0b42ee346fb69b67a6636a01",
+      "flash": 10380,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "47018c350a78f29f032e07893fd3d16abe196c834ddbd4acfa6ddb9169eefc62",
+        "hardware.toml": "6a61924ca1b04fe7c9ab963a5fe7122acb41837752ad8c89b841b6704fb701a1",
+        "system.toml": "42fb14ac985aaf50d9fe3e8eed61264ec239e021db3aba19827f5f6ce50f6abf"
+      },
+      "mcu": "STM32H743ZGT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "plan": {
+        "base": 3489660928,
+        "bytes": 4194304,
+        "command_guard_cycles": 512,
+        "controller_selector": 0,
+        "cycles": [
+          2,
+          3,
+          2,
+          3,
+          1,
+          1,
+          1
+        ],
+        "delay_after_clock_enable_us": 200,
+        "divider": 2,
+        "fmc_interval_hz": [
+          64000000,
+          64000000
+        ],
+        "fmc_source_hz": 64000000,
+        "linked_bytes": 0,
+        "physical": "UNKNOWN",
+        "pins_validated": true,
+        "scope": "standard_mapped",
+        "sdclk_floor_hz": 32000000,
+        "sdcmr_sequence": [
+          9,
+          10,
+          235,
+          278540
+        ],
+        "sdcr_mask_value": [
+          [
+            31744,
+            2048
+          ],
+          [
+            1023,
+            324
+          ]
+        ],
+        "sdrtr_count": 480,
+        "sdtr_mask_value": [
+          [
+            15790080,
+            8192
+          ],
+          [
+            252645375,
+            289
+          ]
+        ],
+        "startup_enabled": true,
+        "tolerance_ppm": 0
+      },
+      "ram": 20904,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "zi_1_16_c": {
+      "artifact": "PASS",
+      "binary": "80e6ddd8f6dd216b1933e35bfcd066ff7b637e7e98e8aa0d950aa37f3ec9e179",
+      "elf": "b10e5a2b046965e73653f045c6a3df56cd67c88f284fb6382b937404eaa01b5c",
+      "flash": 10324,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "f73d2c6eec48afb7db3dc6052f0d5e94ff595652070c5709352c7a457b7fca78",
+        "hardware.toml": "fcc5944fbdf78a87200f252cda7aaf3766033e8b5586ac5a5bc07fed1a683e52",
+        "system.toml": "3f2ce6f95941106b0e3e4afe070b3344de85652772290d53db0ab83a23386b93"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "mutations_rejected": 19,
+      "negative": 16,
+      "plan": {
+        "base": 3221225472,
+        "bytes": 8388608,
+        "command_guard_cycles": 512,
+        "controller_selector": 0,
+        "cycles": [
+          2,
+          3,
+          2,
+          3,
+          1,
+          1,
+          1
+        ],
+        "delay_after_clock_enable_us": 200,
+        "divider": 2,
+        "fmc_interval_hz": [
+          64000000,
+          64000000
+        ],
+        "fmc_source_hz": 64000000,
+        "linked_bytes": 0,
+        "physical": "UNKNOWN",
+        "pins_validated": true,
+        "scope": "standard_mapped",
+        "sdclk_floor_hz": 32000000,
+        "sdcmr_sequence": [
+          17,
+          18,
+          243,
+          278548
+        ],
+        "sdcr_mask_value": [
+          [
+            32767,
+            2388
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "sdrtr_count": 480,
+        "sdtr_mask_value": [
+          [
+            268435455,
+            8481
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "startup_enabled": true,
+        "tolerance_ppm": 0
+      },
+      "ram": 20904,
+      "stale_rejected": true,
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "62a47eebb9e210c324ee6bd3c6973738639b92588a8f58883a765283e262a555"
+}

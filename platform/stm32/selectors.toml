@@ -25,6 +25,7 @@ ADC345 = { reg = 0x88, shift = 30, bits = 2, sources = ["","PLL1P","SYSCLK"], in
 QUADSPI = { reg = 0x9c, shift = 20, bits = 2, sources = ["SYSCLK","HSI","PLL1Q"] }
 
 [h743]
+FMC = { reg = 0x4c, shift = 0, bits = 2, sources = ["HCLK","PLL1Q","PLL2R","PER"], max = 200000000 }
 QUADSPI = { reg = 0x4c, shift = 4, bits = 2, sources = ["HCLK","PLL1Q","PLL2R","PER"], max = 200000000 }
 SDMMC = { reg = 0x4c, shift = 16, bits = 1, sources = ["PLL1Q","PLL2R"], instances = ["SDMMC1","SDMMC2"], max = 200000000 }
 PER = { reg = 0x4c, shift = 28, bits = 2, sources = ["HSI","CSI","HSE"], max = 64000000 }

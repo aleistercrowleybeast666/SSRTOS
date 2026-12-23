@@ -306,6 +306,7 @@ impl Project {
                     if chip.driver=="f103" && d.name=="CAN1" {
                         pin.mode=if signal=="CAN1_RX"{0}else{4};
                     }
+                    if d.name=="FMC" {pin.speed=3;}
                     if d.name=="USB" || crate::dac::instance(&d.name) {
                         // G4 routes USB directly. Keep ordinary GPIO drivers disconnected.
                         pin.mode = 3;
@@ -366,6 +367,12 @@ impl Project {
                             return Err(issue("DAC reset_on_stop needs permission checks"));
                         }
                         true
+                    }
+                    "FMC" => {
+                        if self.system.kernel.mpu || !self.system.kernel.enforce_permissions || self.system.mode==Mode::Protected {
+                            return Err(issue("FMC mapped SDRAM needs Standard flat mode and declared permissions. No MPU mapping is installed"));
+                        }
+                        self.hardware.fmc_words()?.is_some()
                     }
                     "USB" => {
                         if !self.system.kernel.enforce_permissions {
@@ -611,6 +618,10 @@ impl Project {
                     } else {
                         "Sdmmc1".into()
                     }
+                }
+                "FMC"=>{
+                    if enabled{param=self.hardware.fmc_words()?.ok_or_else(||issue("missing FMC timing"))?[1];}
+                    "Fmc".into()
                 }
                 "USB"=>"Usb".into(),
                 "RTC"=>{

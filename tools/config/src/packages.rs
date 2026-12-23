@@ -72,6 +72,9 @@ pub enum DriverInterface {
     DacWrite,
     FlashRead,
     QspiIdentify,
+    SdramWindow,
+    SdramReadWord,
+    SdramWriteWord,
     UsbControl,
     UsbWriteTry,
     UsbReadTry,
@@ -91,14 +94,14 @@ impl DriverUse {
         let rights = match self.interface {
             GpioRead | GpioEdgeTry | UartReceiveTry | UartReadTry | I2cRead | CanReceiveTry
             | FdcanReceiveTry | TimerRead | TimerQuery | TimerCaptureTry | AdcRead
-            | AdcScanStart | FlashRead | QspiIdentify | RtcReadTry | WatchdogStatus | SdReadTry => vec![Read],
+            | AdcScanStart | FlashRead | SdramReadWord | QspiIdentify | RtcReadTry | WatchdogStatus | SdReadTry => vec![Read],
             TimerConfigure => vec![Configure],
             TimerRun | I2cRecoverStart => vec![Manage],
             TimerReset => vec![Reset],
-            GpioWrite | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite | RtcSetStart | RtcSetStatus | WatchdogRefreshTry => {
+            GpioWrite | SdramWriteWord | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite | RtcSetStart | RtcSetStatus | WatchdogRefreshTry => {
                 vec![Write]
             }
-            SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand | UsbControl | UsbWriteTry | UsbReadTry => vec![Read, Write],
+            SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand | SdramWindow | UsbControl | UsbWriteTry | UsbReadTry => vec![Read, Write],
             UartTransmitAsync | UartCompletionTry => vec![Write, Dma],
             UartDmaStart => vec![Read, Write, Dma],
         };
@@ -216,6 +219,7 @@ impl DriverInterface {
                 channels(d.mask) || (a == b && a >= 17 && a == d.parameter)
             }
             (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3,
+            (SdramWindow|SdramReadWord|SdramWriteWord,"FMC")=>a%4==0&&b%4==3&&b<d.parameter,
             (UsbControl|UsbWriteTry|UsbReadTry,"USB")=>a==0&&b==0,
             (RtcReadTry,"RTC")=>a==0&&b==0,
             (RtcSetStart|RtcSetStatus,"RTC")=>a==0&&b==0&&d.parameter>>31==1,

@@ -156,7 +156,7 @@ async function main() {
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
-  const created = await command(['new', primary, ...(vendorTest?['minimal','--mcu','STM32H743ZGT6']:[template]), '--shared-sdk'])
+  const created = await command(['new', primary, ...(vendorTest?['minimal','--mcu','STM32H743ZGT6']:process.argv.includes('--fmc')?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
   assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -231,6 +231,11 @@ async function main() {
       screenshot,
       validate,
       editor: () => command(['editor', project]),
+    }
+    if(process.argv.includes('--fmc')){
+      await require('./studio_fmc.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
     }
     if(fatCardTest){
       await require('./studio_fat_card.cjs')({...form,command,idle,current:()=>project})

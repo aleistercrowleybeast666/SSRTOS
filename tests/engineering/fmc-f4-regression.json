@@ -1,0 +1,44 @@
+[
+  {
+    "example": "minimal",
+    "target": "STM32F407VGT6",
+    "mode": "Standard",
+    "output": "build",
+    "status": "STANDARD",
+    "consistency": "IMAGE_CONSISTENT",
+    "flash_programmed": 2484,
+    "ram_reserved": 2704,
+    "theorems": null,
+    "elf_sha256": "5ac28f9831b64216415a694ddb72863861ec2cdcb78322483305b7bac4607638",
+    "bin_sha256": "ecb1cf1e9dd28534cdb99cbec99ca492572efaa16192b6b642d88201fa4999dd",
+    "artifact": "PASS"
+  },
+  {
+    "example": "minimal",
+    "target": "STM32F407VGT6",
+    "mode": "Standard",
+    "output": "simulation",
+    "status": "STANDARD",
+    "consistency": "IMAGE_CONSISTENT",
+    "flash_programmed": 2508,
+    "ram_reserved": 2704,
+    "theorems": null,
+    "elf_sha256": "516489a009583f5313dda06b89124ce52a002b22ec75741b83e5ea6e514435c6",
+    "bin_sha256": "cb59693b19099bf986c11bc20ea98ef1661bc48f895a05c16f39af269174368a",
+    "artifact": "PASS"
+  },
+  {
+    "example": "stepped_io",
+    "target": "STM32F407VET6",
+    "mode": "Standard",
+    "output": "build",
+    "status": "STANDARD",
+    "consistency": "IMAGE_CONSISTENT",
+    "flash_programmed": 24320,
+    "ram_reserved": 11472,
+    "theorems": 96,
+    "elf_sha256": "531236563d75dc9f6eba32334c4078c4c39db61a2f66bc47a13f294e0085d661",
+    "bin_sha256": "abc35e48706672272134ce76f9bb9ace6138f3acaadaff44e1585bd88ae7520b",
+    "artifact": "PASS"
+  }
+]

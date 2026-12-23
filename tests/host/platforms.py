@@ -143,9 +143,19 @@ def rejected_profile(family, expected, project):
         source = ROOT / "tests/host/fixtures/g474.ioc"
         preview = run("import-ioc", source, project)
         assert preview["can_apply"] and not any(d["settings"]["init"] for d in preview["hardware"]["devices"])
+        # A pin-only ADC is a single read on this legacy flat profile. An
+        # explicit sequence or DMA still needs periodic ticks and permissions.
+        for rule in ("ADC1.Resolution=ADC_RESOLUTION_10B", "Dma.ADC1.0.Instance=DMA1_Channel2",
+                     "PA1.Signal=ADC12_IN2"):
+            extra=project/"extra.ioc"
+            extra.write_text(source.read_text()+"\n"+rule+"\n")
+            review=run("import-ioc", extra, project, "--enable", "ADC1")
+            assert not review["can_apply"] and review["conflicts"], review
         applied = run("import-ioc", source, project, "--enable", "ADC1,FDCAN1,TIM1,USART2", "--apply")
+        assert not applied["adc_sequences"] and any("single-read" in w for w in applied["warnings"])
         assert applied["applied"]
         devices = {d["name"]: d for d in run("validate", project)["hardware"]["devices"]}
+        assert devices["ADC1"]["settings"]=={"init":1} and devices["ADC1"]["pins"]==["PA0"]
         assert devices["FDCAN1"]["settings"]["external"] == 1 and devices["FDCAN1"]["irq"] == 21
         assert devices["TIM1"]["pins"] == ["PA8"] and devices["USART2"]["dma"].endswith("Request27")
         assert run("build", project)["image"] == "IMAGE_CONSISTENT"

@@ -124,7 +124,11 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
     }
     let sdram = hw.sdram_plan().ok().flatten();
     if hw.sdram.is_some() {
-        missing.push("SDRAM requires a reviewed PCB pinout, FMC controller adapter, memory attributes and physical refresh test".into());
+        if hw.fmc_enabled() {
+            missing.push("Check actual SDRAM part, PCB wiring, bank access and refresh on the target".into());
+        }else{
+            missing.push("SDRAM planning only. Select a reviewed FMC pad set and an exclusive Standard owner before use".into());
+        }
     }
     let mut differences = vec![];
     let description = svd.map(|s| read_svd(root, s)).transpose()?;
@@ -206,7 +210,10 @@ fn generate(dir: &Path, report: &Value) -> Fallible<Value> {
     }
     if !report["sdram"].is_null() {
         let ext = &report["sdram"];
-        md += &format!("\n## SDRAM 规划\n\n{} B，SDCLK 下取整 {} Hz，刷新计数 {}。时序及掩码见 sdram.json。未校验板级引脚，未启动，计入链接 0 B。\n",
+        let status=if ext["startup_enabled"]==true {
+            "已选择 FMC 启动配置，需单独检查制品、接线及实物"
+        }else{"未启用 FMC"};
+        md += &format!("\n## SDRAM 规划\n\n{} B，SDCLK 下取整 {} Hz，刷新计数 {}。时序及掩码见 sdram.json。{status}，计入链接 0 B。\n",
             ext["bytes"],ext["sdclk_floor_hz"],ext["sdrtr_count"]);
         write_json(&pending.join("sdram.json"), ext)?;
     }

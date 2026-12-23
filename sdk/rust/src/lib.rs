@@ -468,6 +468,7 @@ pub mod driver {
     #[derive(Clone, Copy, Debug)]
     pub struct Device(pub u16);
     pub use ss_core::usb::Command as UsbCommand;
+    pub use ss_core::Region as SdramWindow;
 
     /// Phases of a bounded, owner-only SD transfer.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -621,6 +622,9 @@ pub mod driver {
 
     extern "C" {
         fn ss_driver_card_try(id:u16, code:u32, first:u32, blocks:u32, data:*mut u8)->i32;
+        fn ss_driver_sdram_window(id:u16, rights:u32, range:*mut SdramWindow)->i32;
+        fn ss_driver_sdram_read_word(id:u16, offset:u32, value:*mut u32)->i32;
+        fn ss_driver_sdram_write_word(id:u16, offset:u32, value:u32)->i32;
         fn ss_driver_usb_control(id:u16,cmd:UsbCommand,arg:u32,value:*mut u32)->i32;
         fn ss_driver_usb_write_try(id:u16,address:u32,packet:*const DriverPacket)->i32;
         fn ss_driver_usb_read_try(id:u16,address:u32,capacity:u32,packet:*mut DriverPacket)->i32;
@@ -698,6 +702,23 @@ pub mod driver {
         /// MPU grant query. A query never replaces the check at use.
         pub fn check(self, rights: u32, first: u32, last: u32) -> Result {
             checked(unsafe { ss_driver_device_check(self.0, rights, first, last) })
+        }
+        /// Standard flat mapping only. Rights 1 = read, 2 = write, 3 = both.
+        pub fn sdram_window(self, rights: u32, offset: u32, size: u32) -> Result<SdramWindow> {
+            let mut range = SdramWindow { base: offset, size };
+            // SAFETY: repr(C) region exists for the entire synchronous call.
+            checked(unsafe { ss_driver_sdram_window(self.0, rights, &mut range) })?;
+            Ok(range)
+        }
+        pub fn sdram_read_word(self, offset: u32) -> Result<u32> {
+            let mut value = 0;
+            // SAFETY: aligned word stays live throughout the C adapter.
+            checked(unsafe { ss_driver_sdram_read_word(self.0, offset, &mut value) })?;
+            Ok(value)
+        }
+        pub fn sdram_write_word(self, offset: u32, value: u32) -> Result {
+            // SAFETY: copy-only arguments. The SDK checks the full destination span.
+            checked(unsafe { ss_driver_sdram_write_word(self.0, offset, value) })
         }
         pub fn flash_read(self, address: u32) -> Result<u32> {
             let mut out = 0;

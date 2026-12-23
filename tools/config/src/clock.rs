@@ -9,7 +9,7 @@ mod outputs;
 mod plan;
 pub use mux::{selectors, AdcClock, Selector};
 pub use outputs::AuxPll;
-mod profile;
+pub(crate) mod profile;
 mod solve;
 pub use plan::Plan;
 pub use profile::{profile, Options, Point, Profile};
@@ -287,7 +287,7 @@ impl Rates {
             n if crate::can::fd(n) && driver == "h743" => 32_000_000,
             "IWDG" => *profile(driver)?.oscillators.get("LSI")?,
             "WWDG" => self.apb1_hz,
-            "QUADSPI" => self.ahb_hz,
+            "QUADSPI" | "FMC" => self.ahb_hz,
             n if crate::scan::adc(n) && matches!(driver, "f103" | "f407") => self.apb2_hz / 2,
             n if crate::scan::adc(n) && driver == "g474" => self.ahb_hz / 2,
             n if crate::scan::adc(n) && driver == "h743" => self.ahb_hz / 4,
@@ -355,12 +355,6 @@ impl Project {
         if hw.clock.is_none() {
             return Ok(r);
         }
-        if hw.sdram.is_some() {
-            return Err(issue(
-                "source",
-                "FMC clock plan only supports the reset profile",
-            ));
-        }
         for d in hw
             .devices
             .iter()
@@ -391,6 +385,7 @@ impl Project {
                         && (2_000_000..=42_000_000).contains(&r.apb1_hz)
                         && r.apb1_hz.is_multiple_of(1_000_000)
                 }
+                "FMC" => c.driver=="h743" && r.peripheral_hz.contains_key("FMC"),
                 "QUADSPI" => c.driver == "h743" && r.peripheral_hz.contains_key("QUADSPI"),
                 "SDMMC1" => {
                     c.driver == "h743" && r.peripheral_hz.get("SDMMC1") == Some(&32_000_000)

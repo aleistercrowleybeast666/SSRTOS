@@ -12,6 +12,8 @@ mod serial;
 mod rtc;
 #[cfg(ss_usb)]
 mod usb;
+#[cfg(ss_fmc)]
+mod sdram;
 #[cfg(ss_hw_watchdog)]
 pub(crate) mod watchdog;
 #[cfg(ss_f103)]
@@ -62,6 +64,11 @@ pub(super) fn init() -> Ss {
         }
         #[cfg(ss_can_tx)]
         if matches!(d.kind,Kind::Can1|Kind::Fdcan1) && d.enabled {
+            continue
+        }
+        #[cfg(ss_fmc)]
+        if d.kind==Kind::Fmc {
+            if d.enabled {ss_stm32::sdram::fmc::start(&mut board.io,&FMC_PLAN)?;}
             continue
         }
         board.init(d)?;
@@ -149,6 +156,8 @@ impl Devices {
 impl Runtime {
     pub(super) fn driver_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
         let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        #[cfg(ss_fmc)]
+        if op==179 { return self.sdram_window(frame,device,b) }
         #[cfg(ss_usb)]
         if matches!(op,176..=178){return self.usb_call(frame,op,device,b)}
         #[cfg(ss_rtc)]

@@ -292,6 +292,7 @@ fn endpoint_facts(
             };
             format!("({rx} = 1 ∨ {rx} = 2) ∧ ({bits} = 1 ∨ ({bits} = 3 ∧ {rx} = 2)) ∧ {} = true ∧ {hi} < {end}", g.exclusive)
         }
+        "FMC"=>format!("{mpu} = false ∧ {} = true ∧ {bits} = {rw} ∧ {lo} % 4 = 0 ∧ {hi} % 4 = 3 ∧ {hi} < {rx}",g.exclusive),
         "USB"=>format!("{hi} = 0 ∧ {bits} = 3 ∧ {} = true",g.exclusive),
         "RTC"|"WWDG"|"IWDG"=>format!("{hi} = 0 ∧ {bits} = {rw} ∧ ({rw} ≥ 2 → ({} = true ∧ {rx} ≥ 2147483648))",g.exclusive),
         "QUADSPI" => format!("{rw} = 1 ∧ {hi} ≤ 64"),

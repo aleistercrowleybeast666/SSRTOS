@@ -34,6 +34,14 @@ impl Permission {
         if crate::routing::uart(&self.device)&&d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::LINE!=0)&&(!self.exclusive||self.rights.iter().any(|r|!matches!(r,Read|Write|Dma))){
             return Err("UART line modes need exclusive I/O and, for DMA, a DMA grant")
         }
+        if self.device == "FMC" {
+            return if !mpu && self.exclusive && (read||write) && self.rights.iter().all(|r|matches!(r,Read|Write))
+                && first%4==0 && last%4==3 && last<d.parameter {
+                Ok(())
+            } else {
+                Err("FMC requires an exclusive, word-aligned read or write range of SDRAM byte offsets in flat Standard")
+            }
+        }
         if self.device == "USB" {
             return if self.exclusive && read && write && self.rights.len()==2 && first==0 && last==0 {
                 Ok(())

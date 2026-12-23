@@ -131,6 +131,8 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |uart_read_try|设备、当前线程栈上的 SsDriverPacket，取连续接收队列的可用前缀，最多 64 字节。环形 DMA 每次取 32 字节半区|rx_irq=1 或 dma_circular=1，独占读，空返回 WOULD_BLOCK，丢字节后报告 OVERFLOW 或 IO|
 |uart_dma_start|端点 0、栈上 SsBusRequest、超时 tick。发送、接收或同时收发，IDLE 可提前完成非空前缀。环形接收时仅提交发送|DMA 及对应方向。成功取 generation 后通过 bus_poll_try 或 bus_cancel 完成|
 |adc_scan_start|设备、超时、输出 generation。按引脚顺序采集，可追加内部参考，bus_poll_try 获取小端 16 位码值|静态通道、触发和 DMA 配置，按通道授权|
+|sdram_window|设备、权限位 1 读 2 写、栈上 SsRegion。输入相对偏移和长度，成功将偏移换成映射地址|Standard 平坦内存独占授权，非空并按整字对齐，检查控制器和权限|
+|sdram_read_word / sdram_write_word|设备、相对字节偏移、读取结果指针或写入值。每次一个 32 位字|应用线程访问，非 DMA。硬件总线错误可能触发异常|
 |usb_control|设备、命令、参数、栈上返回值。连接、轮询事件、复位、地址、配置、暂停、恢复、端点 STALL 和断开|独占读写 0，由连接线程维护会话|
 |usb_write_try|设备、IN 地址、栈上 SsDriverPacket。提交一包，允许零长度，通知端点最多 8 字节|未就绪 WOULD_BLOCK，提交不代表主机收到|
 |usb_read_try|设备、OUT 地址、容量 0..64、栈上 SsDriverPacket。成功取走一包|容量不足 OVERFLOW 保留包，无包 WOULD_BLOCK|

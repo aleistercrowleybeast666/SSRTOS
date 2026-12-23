@@ -94,7 +94,7 @@ function rename(old: string, name: string) {
     c.from = endpoint(c.from)
     c.to = endpoint(c.to)
   }
-  renameStorage(endpoint,ref)
+  renameStorage(endpoint, ref)
   for (const t of sys.topics) t.source = endpoint(t.source)
   for (const w of sys.windows) w.app = ref(w.app)
   for (const item of sys.apps) item.supervises = item.supervises.map(ref)
@@ -110,7 +110,7 @@ function rename(old: string, name: string) {
 }
 async function remove(app: App) {
   const sys = model().system
-  if(usesStorage(app.name)){
+  if (usesStorage(app.name)) {
     info(tr('请先在系统服务页移除相关的存储实例、记录路由或客户。'))
     return
   }
@@ -192,7 +192,7 @@ function ports(app: App) {
               if (c.from === source) c.from = prefix + v
               if (c.to === source) c.to = prefix + v
             }
-            renameStorage(path=>path===source?prefix+v:path)
+            renameStorage((path) => (path === source ? prefix + v : path))
             for (const t of model().system.topics) if (t.source === source) t.source = prefix + v
           },
         }),
@@ -205,9 +205,7 @@ function ports(app: App) {
       ),
       app.ports.some(isRecord)
         ? note(
-            tr(
-              '两端类型名区分大小写，长度为 1–512 B，版本为 1–65535。单次发布的全部接收端合计最多 1024 B。',
-            ),
+            tr('两端类型名区分大小写，长度为 1–512 B，版本为 1–65535。单次发布的全部接收端合计最多 1024 B。'),
           )
         : '',
       btn(tr('打开应用连接图'), () => s.navigate('connections'), { icon: 'wire', kind: 'soft' }),
@@ -439,10 +437,10 @@ function resources(app: App) {
           ),
     ),
     panel(
-      tr('Rust 应用库'),
+      tr('可选应用库'),
       checks(app.libraries, enumValues('Library'), protectedMode() && !app.libraries.length),
       '',
-      tr('仅 Standard 中的 Rust 应用可选，具体范围见服务说明。'),
+      tr('仅 Standard。USB CDC 可用于 C 和 Rust，其他库需要 Rust 源码。'),
     ),
   )
 }
@@ -573,9 +571,7 @@ function drivers(a: App) {
           ? installed.map((d) => driverDetails(d))
           : [blank(tr('尚未声明可复用驱动包。普通驱动也可直接列在应用源码中。'))]),
         installed.length
-          ? note(
-              tr('在应用线程中显式调用 ss_driver_package_init() 或 drivers_initialize()，并检查返回值。'),
-            )
+          ? note(tr('在应用线程中显式调用 ss_driver_package_init() 或 drivers_initialize()，并检查返回值。'))
           : '',
       ),
       tag(installed.length),
@@ -658,10 +654,9 @@ export function permissions() {
               [
                 tr('应用'),
                 ...hw.devices.map((d) =>
-                  [
-                    d.name,
-                    ...Object.keys(hw.bindings ?? {}).filter((k) => hw.bindings![k] === d.name),
-                  ].join(' · '),
+                  [d.name, ...Object.keys(hw.bindings ?? {}).filter((k) => hw.bindings![k] === d.name)].join(
+                    ' · ',
+                  ),
                 ),
               ],
               sys.apps.map((a) => [

@@ -313,6 +313,24 @@ function status() {
   const result = $('#sdram-summary')
   if (result) {
     const p = s.preview?.sdram
+    const pads = $('#fmc-pads')
+    if (pads) {
+      pads.hidden = !!(s.checking || s.error || !p?.pin_choices)
+      if (!pads.hidden && p) {
+        const selected = model().hardware.devices.find((d) => d.name === 'FMC')?.pins ?? []
+        const choices = Object.entries(p.pin_choices as Record<string, string[]>).sort(([left], [right]) =>
+          left.localeCompare(right, 'en', { numeric: true }),
+        )
+        const routes = choices.map(
+          ([signal, pins]) =>
+            signal.slice(4) +
+            ' ' +
+            (p.startup_enabled ? pins.filter((v) => selected.includes(v)) : pins).join('/'),
+        )
+        pads.textContent =
+          (p.startup_enabled ? tr('已核对配置引脚') : tr('待分配引脚')) + ' · ' + routes.join('　')
+      }
+    }
     result.textContent = s.checking
       ? tr('正在试算…')
       : s.error || !p

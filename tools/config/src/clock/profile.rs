@@ -167,7 +167,7 @@ impl Profile {
     }
 }
 
-pub(super) fn interval(hz: u32, ppm: u32) -> [u32; 2] {
+pub(crate) fn interval(hz: u32, ppm: u32) -> [u32; 2] {
     let n = (u64::from(hz) * u64::from(ppm)).div_ceil(1_000_000) as u32;
     [hz - n, hz + n]
 }

@@ -430,6 +430,9 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if sd_read(p) || p.native_storage() {
         result += &format!("const SD_TICK_HZ:u32={};\n", p.system.kernel.tick_hz);
     }
+    if let Some(words)=p.hardware.fmc_words()?{
+        result+=&format!("static FMC_PLAN:[u32;19]={words:?};\n");
+    }
     let mut grants = String::new();
     let mut count = 0;
     for (i, app) in p.system.apps.iter().enumerate() {

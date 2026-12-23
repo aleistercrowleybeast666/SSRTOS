@@ -520,6 +520,8 @@ impl Runtime {
             175 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_usb)]
             176..=178 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_fmc)]
+            179 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]

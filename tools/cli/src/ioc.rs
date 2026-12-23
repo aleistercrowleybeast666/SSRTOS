@@ -39,6 +39,63 @@ pub(crate) fn board(args: &Args) -> Fallible<ss_config::ioc::Board> {
         confirm_ldo: args.has("--ldo"),
     })
 }
+/// A pin-only IOC does not request a conversion sequence. Existing flat
+/// Standard projects may use the single-read ABI without scan permissions.
+/// Never erase a user sampling setting, an actual scan or a DMA assignment.
+fn preserve_scalar_adc(old: &Project, p: &mut ss_config::ioc::Import) {
+    if old.system.mode != ss_config::Mode::Standard
+        || old.system.kernel.enforce_permissions
+        || p.parameters.keys().any(|k| k.starts_with("ADC1."))
+        || p.dma_routes.iter().any(|a| a.request == "ADC1")
+        || p.requested_clocks
+            .keys()
+            .any(|k| k.to_ascii_uppercase().contains("ADC"))
+        || old.hardware.devices.iter().any(|d| {
+            d.name == "ADC1" && (d.dma.is_some() || d.settings.keys().any(|k| k != "init"))
+        })
+    {
+        return;
+    }
+    let Some(chip) = ss_config::chip::profile(&p.hardware.mcu) else {
+        return;
+    };
+    let Some(seq) = p
+        .adc_sequences
+        .iter()
+        .find(|s| s.device == "ADC1" && s.activated)
+    else {
+        return;
+    };
+    let &[channel] = seq.channels.as_slice() else {
+        return;
+    };
+    if seq.vrefint
+        || seq.trigger_tim != 0
+        || !matches!(
+            (chip.driver, channel),
+            ("f103" | "f407", 0..=9) | ("g474", 1..=2)
+        )
+    {
+        return;
+    }
+    let Some(d) = p.hardware.devices.iter_mut().find(|d| d.name == "ADC1") else {
+        return;
+    };
+    if !d.scan()
+        || d.pins.len() != 1
+        || d.dma.is_some()
+        || d.settings.keys().any(|k| {
+            !matches!(k.as_str(), "init" | "scan" | "resolution")
+                && k != &format!("sample_ch{channel}")
+        })
+    {
+        return;
+    }
+    d.settings.retain(|k, _| k == "init");
+    p.adc_sequences.retain(|s| s.device != "ADC1");
+    p.warnings.push(format!("ADC1 channel {channel} has only a pin assignment. Using the Standard single-read driver and its fixed sample time."));
+}
+
 /// Re-evaluate only previously active sequences and transfers. Passing
 /// init through the merge without their associated ranks would erase a
 /// valid configuration on the second import of an unchanged IOC.
@@ -219,6 +276,7 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
                 .conflicts
                 .push("current project has a different MCU".into());
         } else {
+            preserve_scalar_adc(&old, &mut report);
             // A pre-existing DMA assignment may be retained without re-enabling
             // other routes. No automatic first activation of a new DMA owner.
             for dev in &mut report.hardware.devices {

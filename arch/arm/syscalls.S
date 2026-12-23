@@ -775,6 +775,14 @@ ss_driver_usb_read_try:
     bx lr
 #endif
 
+#ifdef SS_FMC
+.global ss_driver_sdram_window
+.thumb_func
+ss_driver_sdram_window:
+    ss_call 179
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

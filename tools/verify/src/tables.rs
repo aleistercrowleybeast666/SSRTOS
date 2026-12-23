@@ -122,6 +122,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (p.has_lin(),173,174),
         (p.uart_line(),175,175),
         (p.usb_enabled(),176,178),
+        (p.hardware.fmc_enabled(),179,179),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {
@@ -625,6 +626,13 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                 )?;
             }
         }
+        let fmc=p.hardware.fmc_words()?;
+        let data=image.table("FMC_PLAN",if fmc.is_some(){76}else{0})?;
+        if let Some(plan)=fmc{
+            for (i,expected) in plan.into_iter().enumerate(){
+                check(word(data,i*4)==expected,"FMC SDRAM startup table mismatch")?;
+            }
+        }
         let rows = image.table("DEVICES", devices.len() * 16)?;
         let pads = devices
             .iter()
@@ -634,7 +642,7 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
         for (r, d) in rows.chunks_exact(16).zip(&devices) {
             let kind = [
                 "Gpio", "Usart2", "Spi1", "I2c1", "Can1", "Tim2", "Adc1", "Dac", "Flash", "Sdio",
-                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3", "Usb", "Route", "Iwdg","Wwdg","Rtc",
+                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3", "Usb", "Route", "Iwdg","Wwdg","Rtc","Fmc",
             ]
             .get(r[0] as usize)
             .ok_or("invalid device kind")?;

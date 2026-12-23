@@ -70,6 +70,7 @@ pub enum Kind {
     Iwdg,
     Wwdg,
     Rtc,
+    Fmc,
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]

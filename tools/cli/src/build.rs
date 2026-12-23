@@ -367,6 +367,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.burst_uart(), "ss_uart_burst"),
                 (self.p.has_scan(), "ss_adc_scan"),
                 (self.p.bus_recovery(),"ss_bus_recover"),
+                (self.p.hardware.fmc_enabled(),"ss_fmc"),
                 (self.p.usb_enabled(),"ss_usb"),
                 (self.p.watchdogs(),"ss_hw_watchdog"),
                 (self.p.rtc_enabled(),"ss_rtc"),
@@ -531,6 +532,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     a.push("-DSS_QSPI".into());
                 }
                 if self.p.bus_recovery() { a.push("-DSS_BUS_RECOVER".into()); }
+                if self.p.hardware.fmc_enabled(){a.push("-DSS_FMC".into());}
                 if self.p.usb_enabled(){a.push("-DSS_USB".into());}
                 if self.p.watchdogs(){a.push("-DSS_HW_WATCHDOG".into());}
                 if self.p.rtc_enabled(){a.push("-DSS_RTC".into());}
@@ -799,6 +801,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             if vendor.as_ref().is_some_and(|v| v.hal()) {
                 generated.push(("hal_time", self.out.join("ss_hal_time.c")));
+            }
+            if self.p.hardware.fmc_enabled() && app.permissions.iter().any(|g|self.p.hardware.controller(&g.device)=="FMC") {
+                generated.push(("sdram",root.join("sdk/c/src/ss_sdram.c")));
             }
             if self.p.shell_owner() == Some(ai) {
                 generated.push(("shell", root.join("sdk/c/src/ss_shell.c")));

@@ -39,3 +39,51 @@ af = 7
 [ADC3]
 irq = 127
 pins = {}
+
+# H743 FMC SDRAM, common AF12 pads on the Z/I/B LQFP variants.
+[FMC]
+irq = 48
+af = 12
+[FMC.pins]
+PF0 = "FMC_A0"
+PF1 = "FMC_A1"
+PF2 = "FMC_A2"
+PF3 = "FMC_A3"
+PF4 = "FMC_A4"
+PF5 = "FMC_A5"
+PF12 = "FMC_A6"
+PF13 = "FMC_A7"
+PF14 = "FMC_A8"
+PF15 = "FMC_A9"
+PG0 = "FMC_A10"
+PG1 = "FMC_A11"
+PG2 = "FMC_A12"
+PD14 = "FMC_D0"
+PD15 = "FMC_D1"
+PD0 = "FMC_D2"
+PD1 = "FMC_D3"
+PE7 = "FMC_D4"
+PE8 = "FMC_D5"
+PE9 = "FMC_D6"
+PE10 = "FMC_D7"
+PE11 = "FMC_D8"
+PE12 = "FMC_D9"
+PE13 = "FMC_D10"
+PE14 = "FMC_D11"
+PE15 = "FMC_D12"
+PD8 = "FMC_D13"
+PD9 = "FMC_D14"
+PD10 = "FMC_D15"
+PC0 = "FMC_SDNWE"
+PA7 = "FMC_SDNWE"
+PC4 = "FMC_SDNE0"
+PC5 = "FMC_SDCKE0"
+PB6 = "FMC_SDNE1"
+PB5 = "FMC_SDCKE1"
+PF11 = "FMC_SDNRAS"
+PG15 = "FMC_SDNCAS"
+PG8 = "FMC_SDCLK"
+PG4 = "FMC_BA0"
+PG5 = "FMC_BA1"
+PE0 = "FMC_NBL0"
+PE1 = "FMC_NBL1"

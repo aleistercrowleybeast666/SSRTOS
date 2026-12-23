@@ -182,7 +182,7 @@ tests/hardware/h743 使用串口 DMA、TIM1 计数及 FDCAN1 内部回环。FDCA
 
 [QEMU MPS2-AN500](https://www.qemu.org/docs/master/system/arm/mps2.html) 是独立的 Cortex-M7 代理平台。测试镜像代码和 RAM 分别位于 0x00000000 和 0x20000000，测试构建依据这一映射重算分区、栈和证明输入。独立检查器从命令行选择的构建类别重新推导地址，核对镜像中的仿真标识和 HEX 入口。M7 仿真不开缓存，不模拟 STM32 的 RCC、DMA 或内存时序。硬件入口只接受目标构建类别。
 
-### H743 外接 SDRAM 试算
+### H743 外接 SDRAM 试算和启用
 
 在硬件页添加试算，或把 [测试输入](../tests/host/fixtures/sdram.toml) 中的 `[sdram]` 表加入 H743 工程的 hardware.toml。测试值只用于演示，实际参数须来自所选 SDR SDRAM 及其温度等级、板级时钟范围和布线。保存前 CLI 和两个编辑器共用 SS210 检查。可按下列顺序复核。
 
@@ -193,14 +193,25 @@ ss port generate .
 Get-Content .ss/port/sdram.json
 ```
 
-试算针对默认映射、单颗器件、单个 Bank、64 MHz FMC 输入、分频 2 或 3。第 1 和第 2 个 Bank 的控制器地址分别为 0xC0000000 和 0xD0000000。rows 和 columns 分别是行、列地址位数，width 是数据位宽。容量以字节表示，计算式为 `2^(rows + columns) × internal_banks × width / 8`。计算结果不代表封装已引出足够引脚。控制器地址和共享字段见 [ST RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [ST FMC 配置代码](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_ll_fmc.c)。
+试算针对默认映射、单颗器件、单个 Bank、复位 64 MHz 或显式选择的 FMC 输入、分频 2 或 3。第 1 和第 2 个 Bank 的控制器地址分别为 0xC0000000 和 0xD0000000。rows 和 columns 分别是行、列地址位数，width 是数据位宽。容量以字节表示，计算式为 `2^(rows + columns) × internal_banks × width / 8`。计算结果不代表封装已引出足够引脚。控制器地址和共享字段见 [ST RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [ST FMC 配置代码](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_ll_fmc.c)。
 
 - max_clock_hz 要满足所选 CAS 与器件速度等级。选取标称频率仅适用于试算，评审时还须覆盖时钟公差。
 - startup_us 为启用时钟后等待时间，tmrd_clocks 为装载模式寄存器后的周期数。其余最短时间用 ns，换算为 SDCLK 时向上取整。cycles 按 tMRD、tXSR、tRAS、tRC、tWR、tRP、tRCD 排列。tRC 覆盖 tRFC 和 tRAS 与 tRP 之和。tWR 还受 [FMC_SDTR 约束](https://community.st.com/ysqtg83639/attachments/ysqtg83639/stm32-mcu-products-forum/58237/1/RM0433.pdf#page=863)。
 - refresh_window_us 和 refresh_cycles 应取自温度范围内最严格的刷新窗口及其刷新次数。使用完整分式向下取整每次刷新间隔，再扣除 20 周期。检查 [FMC_SDRTR 计数下限与冲突值](https://community.st.com/ysqtg83639/attachments/ysqtg83639/stm32-mcu-products-forum/58237/1/RM0433.pdf#page=866)。样例 64 ms、4096 次、32 MHz 对应 COUNT=480。减半窗口得到 230。
 - sdcr_mask_value 和 sdtr_mask_value 每项为掩码和写入值，两项依次对应 Bank 1、2。Bank 2 仍使用 Bank 1 的公共位。sdrtr_count 为未移位计数。命令按时钟启用、上电等待、全部预充电、连续 8 次自动刷新、装载模式寄存器、设置刷新计数的顺序执行。模式为顺序访问、突发长度 1、单次写。一个步骤失败立即终止。
 
-[无堆初始化顺序与控制器接口](../platform/stm32/src/sdram.rs) 可供编写板级适配器时使用。适配器需要实现供电和复位前提、FMC 时钟和引脚、寄存器掩码、带超时的命令完成判断及可靠延时等。完成控制器初始化后还要验证地址线、数据线、刷新保持、高温、缓存属性、DMA 并发和系统复位。SDK 默认不调用板外初始化，不猜测封装布线，不创建 MPU 授权，不分配链接空间。工具输出始终列出 linked_bytes 为 0。试算仅支持一个器件，不能叠加两份独立试算配置双 Bank。
+#### 启用 H743 的原生控制器
+
+仅填写 `[sdram]` 仍只会试算。默认不会驱动任何板外信号。使用 Standard 平坦内存模式，启用设备权限。LQFP144、176 和 208 的 H743 配置共用经核对的 A 至 G 端口 AF12 子集。LQFP100 缺少地址线。支持一颗 8 或 16 位器件，Bank 1 或 2，未启用 32 位布线、双器件、异步 SRAM/NAND、地址重映射、动态自刷新或 DMA。外接容量不加入链接、堆或线程栈，`linked_bytes` 始终为 0。
+
+1. 在 SSStudio 的硬件页添加试算，按器件数据手册填写几何、刷新周期、额定时钟和时序。按所选 Bank 连接 SDNE/SDCKE，核对 SDNWE 候选 PA7 或 PC0。外部上电必须先由板级电路保证。使用 CLI 可在 `ss port generate` 导出的 `sdram.json` 查 `pin_choices`。没有完整映射时该项为空。器件时序不从 IOC 的裸引脚推断。
+2. 选择所有者、起始字节和长度，按需要开启写权限，点“填入 FMC 接线与权限”。只修改草稿。手工配置时将每一个候选信号绑定到恰好一个引脚，列入同一 `[[devices]]` 的 `pins`，指定 `name = "FMC"` 和 `settings = { init = 1 }`。在应用 `permissions` 中填写例如 `{ device="FMC", rights=["read","write"], first=0, last=4095, exclusive=true }`。连续字节区间含首尾，大小为整字倍数，不能跨权限段。
+3. 运行 `ss validate`、`ss build`、`ss verify`。HCLK 是默认内核时钟，也可选择 PLL1Q、PLL2R、PER。规划使用 FMC 输入频率，不把 CPU 主频直接当成 FMC 时钟。时钟树与 SDRAM 的 `tolerance_ppm` 取较大值，未声明时按标称值计算。最短时序使用高端频率，刷新间隔使用低端频率。适配器上限 FMC 200 MHz，SDCLK 100 MHz，具体器件、管脚负载和电源条件可要求更低。可选 `read_pipe` 取 0..2，`read_burst` 取 0 或 1。
+4. 在拥有 FMC 的线程使用 `ss_driver_sdram_read_word`、`ss_driver_sdram_write_word`，或 Rust 的 `Device::sdram_read_word`、`Device::sdram_write_word`。偏移相对 Bank 起点，按 4 字节对齐。批量使用 `ss_driver_sdram_window`，传入权限位、栈上的偏移及长度，成功后取回起始地址。Rust 的 `sdram_window` 有相同约束。实际外部访问在应用上下文中执行，范围检查不会将 Standard 变成硬件隔离。应用应自行串行化共享访问。直接地址的使用期、重启后的旧数据和总线异常由集成方管理。
+
+[启动实现](../platform/stm32/src/sdram/fmc.rs) 在应用运行前检查时钟源、门控和默认映射，禁止重置已接管的控制器。写入控制与时序后检查读回。H743 对应 CMSIS 的 SDSR 提供模式和刷新错误位，命令间按至少 256 个 SDCLK 留出有界等待，覆盖连续 8 次刷新各 16 周期。等待使用核心频率高端和 SDCLK 低端的比值，不依赖 SysTick 或 DWT。命令执行的硬件完成情况仍需目标验证。启动失败沿用板级初始化失败路径。Protected 拒绝直接映射，尚无外部内存分区、缓存属性及总线故障隔离契约。
+
+[ARM 构建](../tests/engineering/fmc-build.json) 核对 C/Rust、两个 Bank、8/16 位、复位与 PLL2R 四种组合，覆盖 19 个初始化字段的制品变异。[M7 仿真](../tests/engineering/fmc-words.json) 用内部数组和测试窗口替身执行 SDK 字读写。实际 PCB 的地址线、数据完整性、刷新保持、复位和温度范围待集成验证。本轮无外接 SDRAM 实物读写。
 
 ## 既有实验平台
 

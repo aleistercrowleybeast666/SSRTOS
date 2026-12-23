@@ -1,6 +1,6 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 147 个 C 入口，Rust 提供 150 个公开函数或方法，对应其中 138 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+SDK 头文件有 150 个 C 入口，Rust 提供 153 个公开函数或方法，对应其中 141 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
 其中 9 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
@@ -110,6 +110,9 @@ SDK 头文件有 147 个 C 入口，Rust 提供 150 个公开函数或方法，�
 |`SsResult ss_driver_timer_run(SsId id, uint32_t running);`|[`ss::driver::Device::timer_run`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_timer_reset(SsId id);`|[`ss::driver::Device::timer_reset`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_timer_query(SsId id, SsTimerField field, uint32_t *value);`|[`ss::driver::Device::timer_query`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_sdram_window(SsId id, uint32_t rights, SsRegion *range);`|[`ss::driver::Device::sdram_window`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_sdram_read_word(SsId id, uint32_t offset, uint32_t *value);`|[`ss::driver::Device::sdram_read_word`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_sdram_write_word(SsId id, uint32_t offset, uint32_t value);`|[`ss::driver::Device::sdram_write_word`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_flash_read(SsId id, uint32_t address, uint32_t *value);`|[`ss::driver::Device::flash_read`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_qspi_identify(SsId id, uint32_t index, uint32_t *value);`|[`ss::driver::Device::qspi_identify`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_sd_read_try(SsId id, uint32_t lba, uint8_t block[512]);`|[`ss::driver::Device::sd_read_try`](../sdk/rust/src/lib.rs)|

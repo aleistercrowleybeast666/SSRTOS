@@ -846,3 +846,9 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 - [usb_cdc](../examples/usb_cdc/README.md) 提供 C 和 Rust 的回显入口。安装后可由 SSStudio 或 CLI 创建。VID/PID 未配置默认拒绝连接。单包背压保持原数据，RESET 丢弃旧包，允许在暂停或拥塞期间停止，断开异常上报。Standard 开启 libraries = ["usb"] 才编译，Protected 因第三方类库契约未适配而明确拒绝，保留原生包调用。
 - [合成标识构建](../tests/engineering/cdc-build.json) 首次 LTO 缺少 .llvmbc，修复 Cargo release 库参数后，C/Rust 四幅真实 ARM 制品通过并复核符号。C 的 Flash 为 25,316 / 15,028 B，Rust 为 24,756 / 14,340 B，分别为 LTO 关 / 开。RAM 预留均为 20,920 B。4 项拒绝、[默认模板](../tests/engineering/cdc-default.json)和 SS512 检查通过。无真实 USB 测量。
 - [复制工程](../tests/engineering/usb-offline.json) 使用中文和空格路径、项目随附工具及依赖、空 Cargo 缓存与离线模式，LTO 构建及 verify 均通过。8 包主机测试 316 项通过，含 5 个 CDC 类测试。API 索引 297 项。
+
+### 阶段 7k · H743 外部同步存储器和旧 ADC 工程兼容
+
+- [移植步骤](PORTING.md)加入 H743 FMC SDRAM Bank 1 或 2，8/16 位、时钟选择、基于容差的刷新计算、预充电和初始化命令、状态检查及 Standard 独占访问。保留原有仅规划路径，禁用时不启动控制器，不将外部内存用于内核或应用栈。SSStudio 双语配置、保存和重载通过。
+- [4 个 ARM 构建](../tests/engineering/fmc-build.json)覆盖 ZI、ZG、IG、BI、C/Rust，16 种配置拒绝和 19 个表字段篡改检查通过。[M7 仿真](../tests/engineering/fmc-words.json)在测试窗口执行 64 次写与回读，4 个无效请求和两个哨兵值符合预期。[F407 回归](../tests/engineering/fmc-f4-regression.json)保留无外存配置。主机 8 包 320 项，静态 42 个源码与 14 个汇编目标，API 索引 303 项通过。无新增实板证据。
+- 三系列平台回归先发现 G474 单引脚旧 IOC 被强制转换为 scan=1，原 Standard 工程无设备权限而报 SS614/SS208。修复后只对没有指定采样参数、DMA、已有模式的兼容输入保留单次读取。新增显式分辨率、第二路输入和 DMA 反例。tests/host/platforms.py 的 F103、G474、H743 交叉链接、QEMU、ABI 和 M7 MPU、DMA 变异检查均通过。

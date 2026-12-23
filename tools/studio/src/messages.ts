@@ -1,5 +1,34 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  'SDRAM 读流水级数': 'Read pipeline cycles',
+  '突发读（0 或 1）': 'Read burst (0 or 1)',
+  '器件时钟容差 ppm': 'Clock tolerance (ppm)',
+  '外部 SDRAM · 启动配置': 'External SDRAM · startup configuration',
+  '在外设页核对 FMC 接线，在权限页调整范围。映射不会增加链接 RAM。':
+    'Review the pins in Peripherals and adjust the range in Permissions. Mapping leaves linker RAM unchanged.',
+  '查看 FMC 引脚': 'Review FMC pins',
+  '此配置可试算时序。直接映射仅用于未启用 MPU 的 Standard 工程。':
+    'Timing estimates are available. Direct mapping requires Standard with the MPU disabled.',
+  '当前封装没有完整的 SDRAM 引脚组。': 'This package has no complete SDRAM pin set.',
+  '当前封装或位宽没有完整的 SDRAM 引脚组。': 'No complete SDRAM route for this package and width.',
+  '请先完成时序试算并选择所有者。': 'Complete the timing check and select an owner first.',
+  请先处理引脚冲突: 'Resolve the pad conflict first',
+  '现有 FMC 接线与试算不一致，请先复核外设页。':
+    'The existing FMC assignment differs. Check Peripherals first.',
+  '范围须为容量内的整字，长度不能为零。': 'Use a nonempty, word-aligned range within the bank.',
+  '请先在内核页启用设备权限检查。': 'Enable device permissions in Kernel first.',
+  '按当前试算填写引脚和独占权限。仅修改工程草稿，保存前请核对 SDRAM 型号和接线。':
+    'Fill in the pads and exclusive grant from this plan. Only the draft changes. Check the SDRAM part and wiring before saving.',
+  独占应用: 'Owner application',
+  起始字节: 'Byte offset',
+  授权字节数: 'Granted bytes',
+  '允许写入 SDRAM': 'Allow SDRAM writes',
+  '填入 FMC 接线与权限': 'Fill FMC pins and grant',
+  可选应用库: 'Optional application libraries',
+  '仅 Standard。USB CDC 可用于 C 和 Rust，其他库需要 Rust 源码。':
+    'Standard only. USB CDC supports C and Rust. Other libraries require Rust sources.',
+  待分配引脚: 'Proposed pads',
+  已核对配置引脚: 'Validated pin assignments',
   可写介质: 'Writable medium',
   只读介质: 'Read-only medium',
   '保留上游授权，不提供格式化功能。': 'Original upstream terms apply. No formatting support.',

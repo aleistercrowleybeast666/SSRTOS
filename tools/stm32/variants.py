@@ -82,7 +82,9 @@ def check_local(rows,lab):
                 require(not (pins>>index&1) or key in info["pads"],name+" unavailable "+key)
         types=set(models[driver]["instances"])|{"GPIO","RCC","DMA","RTC","IWDG","WWDG","SDIO","SDMMC1","QUADSPI"}
         if driver=="h743":
-            types|={"IWDG1","WWDG1"}
+            types|={"IWDG1","WWDG1","FMC"}
+        if driver=="g474":
+            types.add("USB")
         if driver=="f103":
             types.add("CAN")
         for dev in sorted(types):
@@ -105,6 +107,18 @@ def check_local(rows,lab):
                 if driver in ("g474","h743") and signal.endswith("_RTS"):
                     require(any(p["signal"]==signal[:-3]+"DE" and int(af) in p["af"] for p in info["pads"][pad]),
                             f"{name} {pad} DE mismatch")
+                checked+=1
+        # Non-generic pin sets retained in the adapter. A larger package
+        # must support every advertised FMC mapping, including both NWE pads.
+        for family,block,filename in (("h743","FMC","stm32h743zi"),("g474","USB","stm32g474re")):
+            if driver!=family or block in row["omit"]:
+                continue
+            path=silicon.ROOT/"platform/database"/(filename+".toml")
+            target=tomllib.loads(checked_file(path).decode())[block]
+            for pad,signal in target["pins"].items():
+                require(admitted(row["gpio"],pad) and any(p["signal"]==signal
+                        and ("af" not in target or target["af"] in p["af"]) for p in info["pads"].get(pad,[])),
+                        f"{name} {pad} {signal} unavailable")
                 checked+=1
         aliases[name]=checked
         file=db/(item["group"]+".xml")

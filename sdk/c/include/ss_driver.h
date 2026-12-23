@@ -204,6 +204,13 @@ SsResult ss_driver_timer_configure(SsId id, uint32_t period_us);
 SsResult ss_driver_timer_run(SsId id, uint32_t running);
 SsResult ss_driver_timer_reset(SsId id);
 SsResult ss_driver_timer_query(SsId id, SsTimerField field, uint32_t *value);
+/* Standard flat memory only. Use aligned byte offsets, one exclusive owner.
+ * window accepts a stack record {offset, bytes} and returns {base, bytes}. */
+#define SS_SDRAM_READ UINT32_C(1)
+#define SS_SDRAM_WRITE UINT32_C(2)
+SsResult ss_driver_sdram_window(SsId id, uint32_t rights, SsRegion *range);
+SsResult ss_driver_sdram_read_word(SsId id, uint32_t offset, uint32_t *value);
+SsResult ss_driver_sdram_write_word(SsId id, uint32_t offset, uint32_t value);
 SsResult ss_driver_flash_read(SsId id, uint32_t address, uint32_t *value);
 /* Index 0 is the 24-bit JEDEC ID, manufacturer first in bits 23:16.
  * Indices 1..64 select little-endian SFDP words at (index - 1) * 4. */

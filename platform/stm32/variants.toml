@@ -59,7 +59,7 @@ reference="STM32H743ZIT6"
 datasheet="https://www.st.com/resource/en/datasheet/stm32h743zg.pdf"
 packages={ V="LQFP100",Z="LQFP144",I="LQFP176",B="LQFP208" }
 densities="GI"
-gpio=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0x7ff8,0x0040]
+gpio=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0x8177]
 mask.V=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0,0]
-omit.V=["SPI5","QUADSPI"]
+omit.V=["SPI5","QUADSPI","FMC"]
 fixed=["ZI"]
