@@ -101,6 +101,19 @@ impl Plan {
                     self.keep(rcc, 1 << 27, 1 << 27);
                 }
             }
+            "g071"=>{
+                let mut fields=(2+ext)|((p.m-1)<<4)|(p.n<<8)|(1<<28)|((p.div-1)<<29);
+                let mut mask=0xf101_7f73;
+                if let Some(&d)=out.get("PLL1P"){
+                    fields|=(1<<16)|((d-1)<<17);
+                    mask|=31<<17;
+                }
+                if let Some(&d)=out.get("PLL1Q"){
+                    fields|=(1<<24)|((d-1)<<25);
+                    mask|=7<<25;
+                }
+                self.update(rcc+0xc,mask,fields);
+            }
             "g474" => {
                 let mut fields =
                     (2 + ext) | ((p.m - 1) << 4) | (p.n << 8) | (1 << 24) | ((p.div / 2 - 1) << 25);
@@ -133,6 +146,7 @@ impl Plan {
         if r.domains.contains_key("LSI") {
             let reg = rcc
                 + match driver {
+                    "c031"|"c071"|"g071"=>0x60,
                     "f103" => 0x24,
                     "g474" => 0x94,
                     _ => 0x74,
@@ -142,6 +156,7 @@ impl Plan {
         }
         if r.domains.contains_key("LSE") || r.selected.contains_key("RTC") {
             match driver {
+                "c031"|"c071"|"g071" if r.selected.contains_key("RTC")=>self.update(rcc+0x3c,1<<10,1<<10),
                 "f103" => self.update(rcc + 0x1c, 3 << 27, 3 << 27),
                 "g474" if r.selected.contains_key("RTC") => {
                     self.update(rcc + 0x58, 1 << 10, 1 << 10)
@@ -153,6 +168,7 @@ impl Plan {
             }
             let bdcr = rcc
                 + match driver {
+                    "c031"|"c071"|"g071"=>0x5c,
                     "f103" => 0x20,
                     "g474" => 0x90,
                     _ => 0x70,

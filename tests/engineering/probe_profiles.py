@@ -28,6 +28,8 @@ def run(part, desc):
         "stm32h7x":(0x5200201c,0x52002038),
         "stm32h7x_dual_bank":(0x5200201c,0x52002038),
         "stm32g4x":(0x40022020,0x4002202c),
+        "stm32g0x":(0x40022020,0x4002202c),
+        "stm32c0x":(0x40022020,0x4002202c),
     }[chip.target]
     if chip.target=="stm32f1x":
         words.update({rd:0,wp:0xffffffff})
@@ -35,6 +37,12 @@ def run(part, desc):
     elif chip.target=="stm32f4x":
         words[rd]=0xfffaa00
         rdp=0xfff0000
+    elif chip.target in ("stm32c0x","stm32g0x"):
+        m=15 if chip.device==0x453 else 63
+        words.update({wp:m,wp+4:m,rd:0xaa})
+        rdp=0
+        assert chip.id_register==0x40015800 and chip.sws_mask==0x38
+        assert swd.main_sram_kib(chip)*1024=={"C031":12288,"C071":24576,"G071":36864}[part[5:9]]
     elif chip.target=="stm32g4x":
         words.update({a:127 for a in (wp,wp+4,wp+32,wp+36)})
         words[rd]=0xaa

@@ -326,3 +326,23 @@ ss flash lab --adapter cmsis-dap
 最后一条是演练。实际下载前还要核对原理图、板卡供电、目标和探针。调试端能识别内核、器件组和容量，不能区分共享器件 ID 的封装和板卡。ST-Link 和 CMSIS-DAP 的烧录命令均在写入前检查身份与保护状态，不改选项字节。脚本按静态配置和额定容量限制 ELF 装载范围。未授权不要执行下载。
 
 F401/411 开放 ADC1、SPI1 至 3、I²C1 至 3、USART1/2/6、TIM1 至 5 和 TIM9 至 11 的已有子集，实际以引脚、实例和所选工作模式为准。无 PB11、CAN、DAC、USART3 或高级定时器 TIM8。48 脚 UFQFPN 不提供此处的 SDIO 接线。主机检查覆盖[资料核对](../tests/engineering/variant-compact-sources.json)、[时钟及上限](../tests/engineering/compact-clocks.json)、[编译与制品](../tests/engineering/variant-compact.json)、[下载脚本模型](../tests/engineering/probe-models.json)。新型号未上板。原 F407 的外设和耗时记录不转移。
+
+## STM32C031、C071、G071
+
+这三组采用 Armv6-M 的 Standard 入口。型号选项来自[封装表](../platform/stm32/variants.toml)。最小工程保留复位时钟。可按下列方式创建和试算。
+
+```powershell
+ss new small minimal --mcu STM32C071FBP6
+ss assess small
+ss build small
+ss verify small
+ss new demo minimal --ioc board.ioc --enable USART1,I2C1 --endpoints I2C1=0x3c --owner blink --preview
+```
+
+最后一条仅适用于具有匹配引脚的 IOC。确认供电、设备和时钟后，把 `--preview` 换成 `--review <摘要>`。Cube 省略 SYSCLK 源时，只有能交叉核对 HSI 和系统频率的紧凑型号才提出内部时钟假设。检查导入摘要中的遗漏及假设。SysTick、向量、RCC 由 SSRTOS 统一维护。
+
+- 在 SSStudio 的硬件页可用 48 MHz HSI 或 G071 的 64 MHz PLL 预设。C031/C071 复位为 HSI48 ÷ 4。显式 HSI 配置支持 `options.hsi_div`，C0 提供 `hsiker_div`，C071 另有 `sys_div`。两组 APB 字段反映同一个硬件分频器。时钟树按 [RM0490](https://www.st.com/resource/en/reference_manual/dm00781702.pdf)、[RM0444](https://www.st.com/resource/en/reference_manual/rm0444-stm32g0x1-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [G071 数据手册](https://www.st.com/resource/en/datasheet/stm32g071kb.pdf) 的保守工作范围静态生成。C0 低于 48 脚时 HSE 与 LSE 共用 PC14/15，不得同时用。较大封装的 HSE 方案要求 PF0/1，启动只读检查 HSE_NOT_REMAPPED。G071 的小封装没有这组 HSE 脚。复用 RTC 时不重置备份域。
+- USART、SPI、I²C 和 TIM 沿用共享 IP。GPIO 中断使用分离的上升和下降挂起位。I²C 的事件、错误共用一条向量。多个设备争用同一中断向量时应改用轮询或换实例。仅在明确提供边沿的情况下启用 EXTI。USART1 可在顶层 `remap = ["PA9","PA10"]` 中分别指定重映射到 PA11、PA12。20/28 脚封装的 PA9、PA10 自动走该路径。C071 TSSOP20 的 PB3 至 PB6 共用一个物理脚，PB7 与 PB8 同样互斥。核对板上 UCPD、启动脚和外接上拉。
+- 这里的 MPU 器件描述不能替代受保护异常入口和预算时钟适配。三组仅支持 Standard。QEMU microbit 仅复验 Armv6-M 公共 CPU 路径，最多 16 KiB RAM，不模拟板上 STM32 外设、精度或时延。
+- [44 个订货号](../tests/engineering/variant-m0.json)分别编译了初始化、UART 中断接收与最后一个 Flash 字读取，另有[组合工程](../tests/engineering/compact-import.json)、[资料摘要](../tests/engineering/variant-m0-sources.json)、[生成器](../tests/engineering/port-compact-model.json)和[下载脚本模型](../tests/engineering/probe-compact.json)。型号 ID 参考 [AN2606](https://www.st.com/resource/en/application_note/cd00167594-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf)。实际下载需支持对应芯片的 OpenOCD 和正确板级接线。识别、编译和 Tcl 模型均没有增加实物验证范围。
+- 本轮输入包含 ST 的 [G0 CMSIS 设备头文件](https://github.com/STMicroelectronics/cmsis-device-g0/tree/7c77b7cbcee497dfbb5cc08f9562a80515e78013)和 [G0 LL/HAL 声明](https://github.com/STMicroelectronics/stm32g0xx-hal-driver/tree/289ef6c8ff0922878e99d253f29be76851f8f28e)。分析使用本地副本，SDK 不附带这些包或 CubeMX 数据库。

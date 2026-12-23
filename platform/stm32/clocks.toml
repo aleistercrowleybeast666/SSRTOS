@@ -162,3 +162,65 @@ ahb = 200000000
 apb = [100000000,100000000]
 flash_step = 70000000
 max_ws = 7
+
+[c031]
+crystal = [4000000,48000000]
+bypass = [1000000,48000000]
+pads = ["PF0","PF1"]
+# No PLL. HSI48/4 is the 12 MHz reset source.
+m = [1,1]
+n = [1,1]
+input = [0,0]
+vco = [0,0]
+main = [0,0]
+divisors = []
+oscillators = { HSI=48000000, LSI=32000, LSE=32768 }
+[[c031.operating]]
+id = "fixed_48"
+scale = 1
+sys = 48000000
+ahb = 48000000
+apb = [48000000,48000000]
+flash_step = 24000000
+max_ws = 1
+
+[c071]
+crystal = [4000000,48000000]
+bypass = [1000000,48000000]
+pads = ["PF0","PF1"]
+# No PLL. HSI48/4 is the 12 MHz reset source.
+m = [1,1]
+n = [1,1]
+input = [0,0]
+vco = [0,0]
+main = [0,0]
+divisors = []
+oscillators = { HSI=48000000, LSI=32000, LSE=32768 }
+[[c071.operating]]
+id = "fixed_48"
+scale = 1
+sys = 48000000
+ahb = 48000000
+apb = [48000000,48000000]
+flash_step = 24000000
+max_ws = 1
+
+[g071]
+crystal = [4000000,48000000]
+bypass = [1000000,48000000]
+pads = ["PF0","PF1"]
+m = [1,8]
+n = [8,86]
+input = [2660000,16000000]
+vco = [96000000,344000000]
+main = [12000000,64000000]
+divisors = [2,3,4,5,6,7,8]
+oscillators = { HSI=16000000, LSI=32000, LSE=32768 }
+[[g071.operating]]
+id = "range1"
+scale = 1
+sys = 64000000
+ahb = 64000000
+apb = [64000000,64000000]
+flash_step = 24000000
+max_ws = 2

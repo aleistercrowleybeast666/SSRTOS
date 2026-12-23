@@ -20,6 +20,8 @@ mod usb;
 mod sdram;
 #[cfg(ss_hw_watchdog)]
 pub(crate) mod watchdog;
+#[cfg(ss_compact_stm32)]
+use ss_stm32::compact::Compact as Board;
 #[cfg(ss_f103)]
 use ss_stm32::f103::F103 as Board;
 #[cfg(ss_f407)]
@@ -256,10 +258,15 @@ impl Runtime {
             #[cfg(ss_wave)]
             let result=match DEVICES.get(device as usize).ok_or(SsResult::Invalid)?.kind{
                 Kind::Route(idx)=>IP_ROUTES.get(idx as usize).ok_or(SsResult::State)?.timer_command(&mut Io,command)?,
+                #[cfg(not(ss_compact_stm32))]
                 _=>backend().timer_command(device,command)?,
+                #[cfg(ss_compact_stm32)]
+                _=>return Err(SsResult::Invalid),
             };
-            #[cfg(not(ss_wave))]
+            #[cfg(all(not(ss_wave), not(ss_compact_stm32)))]
             let result = backend().timer_command(device, command)?;
+            #[cfg(all(not(ss_wave), ss_compact_stm32))]
+            compile_error!("compact timer calls require an IP route");
             if op == 125 {
                 write(c as usize, result);
             }
@@ -701,7 +708,7 @@ fn retire_controllers(owner: u8) -> Ss {
             Kind::Route(idx) if IP_ROUTES.get(idx as usize).is_some_and(|r|r.is_dac())=>{
                 IP_ROUTES[idx as usize].dac_restore(&mut board.io)
             }
-            #[cfg(ss_own_tim)]
+            #[cfg(all(ss_own_tim,not(ss_compact_stm32)))]
             Kind::Tim1 | Kind::Tim2 if d.mask == 1 && d.outputs == 0 => {
                 reset_compare(&mut board, id, d.parameter)
             }
@@ -727,7 +734,7 @@ pub(super) fn restore_lines(owner:u8)->Ss{
     Ok(())
 }
 
-#[cfg(ss_own_tim)]
+#[cfg(all(ss_own_tim,not(ss_compact_stm32)))]
 fn reset_compare(board: &mut Board<'_, Io>, id: u16, period: u32) -> Ss {
     use ss_driver::TimerCommand::{Query, Reset};
     board.timer_command(id, Reset)?;

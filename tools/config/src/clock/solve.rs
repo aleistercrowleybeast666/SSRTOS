@@ -53,10 +53,10 @@ impl Request {
         }
         let hclk = sys / ahb;
         let apb = |i: usize, n: Option<u32>| APB.into_iter().find(|d| fits(hclk, *d, p.apb[i], n));
-        let (Some(apb1_div), Some(apb2_div)) = (apb(0, self.apb1_hz), apb(1, self.apb2_hz)) else {
+        let (Some(apb1_div), Some(apb2_div)) = (apb(0, self.apb1_hz.or(self.apb2_hz.filter(|_| c.compact_stm32()))), apb(1, self.apb2_hz.or(self.apb1_hz.filter(|_| c.compact_stm32())))) else {
             return Ok(None);
         };
-        let flash = if c.driver == "f103" { sys } else { hclk };
+        let flash = if matches!(c.driver,"f103"|"c031"|"c071") { sys } else { hclk };
         let flash_wait_states = (flash.max(c.clock_hz).div_ceil(p.flash_step) - 1) as u8;
         Ok(Some(Clock {
             source: self.source,
@@ -93,9 +93,24 @@ impl Request {
             let Ok(Some(mut x)) = self.choose(c, sys, ahb) else {
                 continue;
             };
+            if c.compact_stm32() && !self.source.multiplied() {
+                let base=x.input(&c.reference("Clock"),c)?;
+                let hd = if self.options.hsi_div.is_none() && self.source == Source::Hsi {7} else {0};
+                let last = if c.driver=="c071" && self.options.sys_div.is_none(){8}else{1};
+                let found=(1..=last).find_map(|d|{
+                    let sd=self.options.sys_div.unwrap_or(d);
+                    (0..=hd).find_map(|p|{
+                        let div=sd<<p;
+                        (sys.checked_mul(div)==Some(base)).then_some((sd,1u32<<p))
+                    })
+                });
+                let Some((sd,hsi))=found else {continue};
+                if hsi>1 {x.options.hsi_div=Some(hsi);}
+                if sd>1 {x.options.sys_div=Some(sd);}
+            }
             let input = x.input(&c.reference("Clock"), c)?;
             if !self.source.multiplied() {
-                if sys == input {
+                if sys.checked_mul(x.options.sys_div.unwrap_or(1)) == Some(input) {
                     match self.realize(c, x, &mut remaining) {
                         Ok(s) => return Ok(s),
                         Err(e) => diagnostic = Some(e),

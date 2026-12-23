@@ -40,6 +40,8 @@ pub struct Family {
 #[serde(default, deny_unknown_fields)]
 struct ClockControls {
     vdd_floor: bool,
+    prescalers: Vec<String>,
+    one_apb: bool,
     ldo: bool,
     outputs: Vec<String>,
     auxiliary: BTreeMap<String, Vec<String>>,
@@ -76,6 +78,7 @@ pub fn selection(chip: &chip::Chip) -> Option<(&'static Plugin, &'static Family)
 pub(crate) fn database(part: &str) -> Option<&'static str> {
     let (_, family) = selection(chip::profile(part)?)?;
     Some(match family.database.as_str() {
+        "stm32c0g0" => include_str!("../../../platform/database/stm32c0g0.toml"),
         "stm32f103c8" => include_str!("../../../platform/database/stm32f103c8.toml"),
         "stm32f407vg" => include_str!("../../../platform/database/stm32f407vg.toml"),
         "stm32g474re" => include_str!("../../../platform/database/stm32g474re.toml"),

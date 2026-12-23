@@ -9,7 +9,7 @@ const POLLS: u32 = 250_000;
 #[cfg(any(test, feature = "backup-clock"))]
 fn backup(address: u32) -> Option<u32> {
     match address {
-        0x40021020 | 0x40023870 | 0x40021090 => Some(0x40007000),
+        0x4002105c | 0x40021020 | 0x40023870 | 0x40021090 => Some(0x40007000),
         0x58024470 => Some(0x58024800),
         _ => None,
     }
@@ -40,14 +40,17 @@ fn update_backup(
         return true;
     }
     let dbp = 1 << 8;
-    let reopen = io.read(pwr) & dbp == 0;
+    // C0 CSR1 shares the G0 BDCR address but has no DBP bit. A G0
+    // clock plan always applies VOS at PWR_CR1 before secondary clocks.
+    let has_dbp = a != 0x4002105c || plan.iter().any(|s|s[0]==pwr && s[1]==3<<9);
+    let reopen = has_dbp && io.read(pwr) & dbp == 0;
     if reopen {
         io.update(pwr, 0, dbp);
         io.fence();
     }
     let mut granted = false;
     for _ in 0..1024 {
-        if io.read(pwr) & dbp != 0 {
+        if !has_dbp || io.read(pwr) & dbp != 0 {
             granted = true;
             break;
         }
@@ -131,6 +134,23 @@ pub fn matches(io: &mut impl Registers, checks: &[[u32; 3]]) -> bool {
 mod tests {
     use super::*;
     use crate::model::Model;
+    #[test]
+    fn compact_backup_register_never_resets_or_writes_c0_reserved_dbp() {
+        let reg=0x4002105c;
+        let pwr=0x40007000;
+        for vos in [false,true] {
+            let mut io=Model::default();
+            let source=[[pwr,3<<9,1<<9,3<<9,1<<9],[reg,5,1,5,1],[reg,0x8300,0x8100,0x8300,0x8100]];
+            let steps=&source[usize::from(!vos)..];
+            start(&mut io,steps,&[[reg,0x8305,0x8101]]).unwrap();
+            assert_eq!(io.trace.iter().any(|&(a,v)|a==pwr&&v&256!=0),vos);
+            assert!(io.trace.iter().all(|&(a,v)|a!=reg||v&0x10000==0));
+            io.trace.clear();
+            io.map.insert(reg,0x8201);
+            assert!(start(&mut io,steps,&[]).is_err());
+            assert!(io.trace.iter().all(|&(a,_)|a!=reg));
+        }
+    }
     #[test]
     fn retained_backup_and_read_only_conflicts() {
         for a in [0x40021020, 0x40023870, 0x40021090, 0x58024470] {

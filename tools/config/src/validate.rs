@@ -252,7 +252,7 @@ impl Project {
                 "CPU reference models have no board pin or peripheral bindings",
             ));
         }
-        let mpu = chip.mpu;
+        let mpu = chip.supports_mpu();
         if h.ram_bank == RamBank::Dtcm && (chip.driver != "h743" || h.ram_bytes > 128 * 1024) {
             return Err(error(
                 "SS209",
@@ -343,7 +343,7 @@ impl Project {
             d.check_events().map_err(|e|error("SS205",&field,e))?;
             if d.irq
                 .is_some_and(|n| n >= chip.irq_count || !irqs.insert(n))
-                || d.event_bus()&&crate::routing::i2c(&d.name)&&d.irq.is_none_or(|n|n+1>=chip.irq_count||!irqs.insert(n+1)||protected&&chip.budget_timer().is_some_and(|(_,line)|line==n+1))
+                || !chip.compact_stm32()&&d.event_bus()&&crate::routing::i2c(&d.name)&&d.irq.is_none_or(|n|n+1>=chip.irq_count||!irqs.insert(n+1)||protected&&chip.budget_timer().is_some_and(|(_,line)|line==n+1))
                 || d.dma.as_ref().is_some_and(|d| !dma.insert(d))
             {
                 return Err(error(
@@ -386,7 +386,7 @@ impl Project {
             return Err(error("SS304", "build.opt", "invalid optimization level"));
         }
         if k.mpu && !mpu {
-            return Err(error("SS305", "kernel.mpu", "MPU unavailable"));
+            return Err(error("SS305", "kernel.mpu", "MPU switching unavailable in this port"));
         }
         if protected
             && (!k.mpu

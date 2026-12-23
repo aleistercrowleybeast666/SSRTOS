@@ -7,6 +7,7 @@ import cmsis
 import cube
 import silicon
 import svd_model
+import variants
 from inventory import (IDENT, checked_file, db_path, digest, hal_inventory, require)
 
 
@@ -16,14 +17,23 @@ def version():
 
 
 def match_profile(part, package):
-    hits = [v for v in silicon.load().values() if any(part.startswith(x) for x in v["family"])]
-    require(len(hits) <= 1, "ambiguous reviewed IP version")
-    if not hits:
+    # Admit reviewed order codes. A shared die does not imply identical
+    # pads, memories, peripheral inventory or vector table.
+    v = next((e for e in variants.entries() if e["mcu"] == part), None)
+    if not v:
         return None
-    policy = hits[0]
-    cpu = (package.get("Core") or "").lower()
+    policy = silicon.load()[v["driver"]]
+    cpu = (package.get("Core") or "").lower().replace("m0+", "m0plus")
     if policy["cpu"] not in cpu:
         return None
+    require(v["package"] == package.get("package") and
+            v["flash_bytes"] == int(package["Flash"]) * 1024, "order code / CubeMX layout conflict")
+    policy = dict(policy, instances={n:instance for n,instance in policy["instances"].items() if n not in v["omit"]})
+    if v.get("ram"):
+        require(v["clock"] in ("f401","f411"), "memory override needs a reviewed layout")
+        policy["domains"]=[dict(policy["domains"][0],size=v["ram"] * 1024)]
+        policy["vectors"]=v["irq_count"]
+        policy["reference"]={"f401":"RM0368","f411":"RM0383"}[v["clock"]]
     return policy
 
 
@@ -61,7 +71,8 @@ def collect(options):
     svd, svd_info = svd_model.parse(options.svd) if options.svd else ({}, None)
     require(info["ip"] or svd or header, "no device information available")
     inputs = [version(), dict(source="SSRTOS silicon.toml", version=1, license="MIT",
-                              sha256=digest(checked_file(silicon.CONFIG)))]
+                              sha256=digest(checked_file(silicon.CONFIG))),
+              dict(source="SSRTOS variants.toml",version=1,license="MIT",sha256=digest(checked_file(variants.CONFIG)))]
     if info.get("data"):
         inputs.append(info["data"])
     if header:
@@ -99,7 +110,10 @@ def collect(options):
         device = dict(info["ip"].get(name, dict(pins=[], dma=[], group=None, version=None)))
         if info["ip"] and name not in info["ip"]:
             warnings.append(name + " absent in package IP list")
-        device.update(header.peripheral(name) if header else dict(base=None, irq={}, registers={}, rcc={}))
+        if header:
+            device.update(silicon.header_gates(profile["startup"],name,header) if profile and name in profile["instances"] else header.peripheral(name))
+        else:
+            device.update(base=None,irq={},registers={},rcc={})
         if name in svd:
             svd_model.merge(device, svd[name])
         device["route"] = None
@@ -110,7 +124,7 @@ def collect(options):
                 require(route["irq"] in device["irq"].values(), "reviewed IRQ conflict " + name)
             if header:
                 for op in ("enable", "reset"):
-                    require(any(r["address"] == route[op] and r["bit"] == route["bit"]
+                    require(any(r["address"] == route[op] and r["bit"] == route["reset_bit" if op=="reset" else "bit"]
                                 for r in device["rcc"].get(op, [])), "reviewed gate conflict " + name)
             device["base"] = route["base"]
             device["route"] = route

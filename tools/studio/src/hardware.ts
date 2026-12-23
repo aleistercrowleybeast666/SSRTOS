@@ -109,10 +109,14 @@ function clockPanel(hw: Hardware, c: Json) {
           disabled: !active && hw.cpu_hz === c.clock_hz,
         }),
         plan
-          ? btn('PLL · ' + plan.cpu_hz / 1000000 + ' MHz', () => choose(true), {
-              id: 'clock-preset',
-              kind: 'soft',
-            })
+          ? btn(
+              (plan.clock.pll ? 'PLL' : plan.clock.source) + ' · ' + plan.cpu_hz / 1000000 + ' MHz',
+              () => choose(true),
+              {
+                id: 'clock-preset',
+                kind: 'soft',
+              },
+            )
           : '',
         btn(
           'hardware.toml',
@@ -556,11 +560,33 @@ function addDevice() {
     s.newDevice = ''
   })
 }
+function releasePin(hw: Hardware, pin: string) {
+  delete hw.pins[pin]
+  if (hw.remap) hw.remap = hw.remap.filter((p) => p !== pin)
+  if (!hw.remap?.length) delete hw.remap
+}
+function remapControl(hw: Hardware, pin: string) {
+  if (!['c031', 'c071', 'g071'].includes(profile().driver) || !['PA9', 'PA10'].includes(pin)) return ''
+  const physical = pin === 'PA9' ? 'PA11' : 'PA12'
+  const fixed = /^(TSSOP20|UFQFPN28)/.test(hw.package)
+  const enabled = !!hw.remap?.includes(pin)
+  return fixed
+    ? note(pin + ' → ' + physical + ' · ' + tr('封装固定'))
+    : toggle(pin + ' → ' + physical, { enabled }, 'enabled', tr('复用物理脚位'), {
+        render: true,
+        onChange(checked: boolean) {
+          const rest = (hw.remap ?? []).filter((p) => p !== pin)
+          if (checked) rest.push(pin)
+          if (rest.length) hw.remap = rest.sort()
+          else delete hw.remap
+        },
+      })
+}
 function removeDevice(d: Device) {
   const hw = model().hardware
   update(() => {
     hw.devices.splice(hw.devices.indexOf(d), 1)
-    for (const pad of d.pins) delete hw.pins[pad]
+    for (const pad of d.pins) releasePin(hw, pad)
   })
 }
 function deviceCard(d: Device) {
@@ -596,7 +622,7 @@ function deviceCard(d: Device) {
         update(() => {
           if (active) {
             d.pins.splice(d.pins.indexOf(pin), 1)
-            delete hw.pins[pin]
+            releasePin(hw, pin)
           } else {
             d.pins.push(pin)
             hw.pins[pin] = signal
@@ -645,6 +671,7 @@ function deviceCard(d: Device) {
     d.name,
     stack(
       grid(...fields),
+      ...d.pins.map((pin) => remapControl(hw, pin)),
       ...controls,
       d.name === 'FLASH' ? dataPartition(d) : '',
       sd || d.name === 'QUADSPI' ? blockOptions(d) : '',

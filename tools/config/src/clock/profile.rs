@@ -40,6 +40,15 @@ pub fn profile(driver: &str) -> Option<&'static Profile> {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct Options {
+    /// HSI system prescaler (C0/G0, direct HSI only).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hsi_div: Option<u32>,
+    /// C0 independent HSI kernel prescaler.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hsiker_div: Option<u32>,
+    /// C071 system clock prescaler before HPRE.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sys_div: Option<u32>,
     /// Guaranteed board supply floor, not a measurement. STM32F4 only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vdd_min_mv: Option<u32>,
@@ -81,6 +90,11 @@ impl Options {
     pub(crate) fn point(&self, driver: &str, sys: u32) -> Result<&'static Point> {
         let a =
             profile(driver).ok_or_else(|| issue("source", "no installed static clock adapter"))?;
+        if self.hsi_div.is_some_and(|v| !matches!(driver,"c031"|"c071"|"g071") || !v.is_power_of_two() || v>128)
+            || self.hsiker_div.is_some_and(|v| !matches!(driver,"c031"|"c071") || !(1..=8).contains(&v))
+            || self.sys_div.is_some_and(|v| driver!="c071" || !(1..=8).contains(&v)) {
+            return Err(issue("options","unsupported HSI, kernel or system divider"));
+        }
         if self.vdd_min_mv.is_some_and(|v| {
             !matches!(driver, "f407" | "f401" | "f411") || !(1800..=3600).contains(&v)
         }) {

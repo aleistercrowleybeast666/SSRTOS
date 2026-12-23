@@ -17,6 +17,11 @@ def profiles(device):
                     # Cortex-M part and nominal capacity can be checked this way.
                     code={"f401":0x423 if density in "BC" else 0x433,"f411":0x431}.get(key,0x413)
                     d=device("stm32f4x",0xc24,code,size,0x1fff7a22,0x40023808,12,0,0x20000000)
+                elif key in ("c031","c071","g071"):
+                    # RM0490 / RM0444. CPU ID, die and density, never the PCB.
+                    code={"c031":0x453,"c071":0x493,"g071":0x460}[key]
+                    d=device("stm32g0x" if key=="g071" else "stm32c0x",0xc60,code,size,
+                             0x1fff75e0 if key=="g071" else 0x1fff75a0,0x40021008,0x38,0,0x20000000)
                 elif key=="g474":
                     d=device("stm32g4x",0xc24,0x469,size,0x1fff75e0,0x40021008,12,4,0x20000000)
                 elif key=="h743":

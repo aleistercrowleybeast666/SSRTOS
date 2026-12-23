@@ -1,5 +1,12 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  封装固定: 'Fixed by package',
+  复用物理脚位: 'Use the alternate physical pin',
+  '两组 APB 参数对应同一个分频器，手动调整时请保持一致。':
+    'APB1 and APB2 share a divider. Enter equal values in manual mode.',
+  片选由应用管理: 'External chip select',
+  '仅 Standard。移除 NSS 和托管片选，应用负责释放外部片选。':
+    'Standard only. Remove NSS and managed selects. The app must release its external select.',
   'H7 USB 供电': 'H7 USB supply',
   '外部 3.3 V': 'External 3.3 V',
   '片内 USB 稳压器': 'On-chip USB regulator',

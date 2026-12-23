@@ -25,7 +25,7 @@ pub struct ClockImport {
 type Result<T> = std::result::Result<T, String>;
 
 pub(super) fn known(part: &Chip, k: &str) -> bool {
-    part.driver == "h743"
+    part.compact_stm32() && matches!(k,"RCC.APBCLKDivider"|"RCC.APBFreq_Value"|"RCC.APBTimFreq_Value"|"RCC.HSISYSCLKDivider"|"RCC.HSIKERCLKDivider"|"RCC.SysclkDivider"|"RCC.FCLKCortexFreq_Value") || part.driver == "h743"
         && matches!(
             k,
             "RCC.APB3Freq_Value"
@@ -195,14 +195,10 @@ impl Input<'_> {
         if pll.is_none() && self.1.pll_source.is_some() {
             return Err("unused --pll-source with direct SYSCLK".into());
         }
-        if self
-            .number(&["RCC.D1CPRE", "RCC.SYSCLKDivider"], &["RCC_SYSCLK_DIV"])?
-            .unwrap_or(1)
-            != 1
-            || self
-                .number(&["RCC.HSIDiv"], &["RCC_HSI_DIV", "RCC_PLLSAIDIVR_"])?
-                .unwrap_or(1)
-                != 1
+        let sys_div=self.number(&["RCC.D1CPRE","RCC.SYSCLKDivider","RCC.SysclkDivider"],&["RCC_SYSCLK_DIV","RCC_SYSCLKDIVIDER_DIV"])?;
+        let hsi_div=self.number(&["RCC.HSIDiv","RCC.HSISYSCLKDivider"],&["RCC_HSI_DIV","RCC_PLLSAIDIVR_"])?;
+        if part.driver!="c071" && sys_div.unwrap_or(1)!=1
+            || !(part.compact_stm32() && source==Source::Hsi) && hsi_div.unwrap_or(1)!=1
             || !matches!(
                 self.value(&["RCC.TIMPresSelection", "RCC.TIMPRE"])?,
                 None | Some("RCC_TIMPRES_DESACTIVATED" | "0")
@@ -218,8 +214,8 @@ impl Input<'_> {
             .unwrap_or(1);
         let apb1_div = self
             .number(
-                &["RCC.APB1CLKDivider", "RCC.D2PPRE1"],
-                &["RCC_HCLK_DIV", "RCC_APB1_DIV"],
+                &["RCC.APB1CLKDivider", "RCC.D2PPRE1","RCC.APBCLKDivider"],
+                &["RCC_HCLK_DIV", "RCC_APB1_DIV","RCC_APB_DIV"],
             )?
             .unwrap_or(1);
         let apb2_div = self
@@ -227,7 +223,7 @@ impl Input<'_> {
                 &["RCC.APB2CLKDivider", "RCC.D2PPRE2"],
                 &["RCC_HCLK_DIV", "RCC_APB2_DIV"],
             )?
-            .unwrap_or(1);
+            .unwrap_or(if part.compact_stm32(){apb1_div}else{1});
         if part.driver == "h743" {
             for k in [
                 "RCC.APB3CLKDivider",
@@ -245,6 +241,14 @@ impl Input<'_> {
         }
         let ws = self.number(&["RCC.FlashLatency", "FLASH.Latency"], &["FLASH_LATENCY_"])?;
         let mut options = self.options(part, source, pll, notes)?;
+        if part.compact_stm32(){
+            if source==Source::Hsi {
+                options.hsi_div=hsi_div.or_else(||(part.driver!="g071").then_some(4));
+            }
+            if part.driver=="c071" {options.sys_div=sys_div;}
+            options.hsiker_div=self.number(&["RCC.HSIKERCLKDivider"],&["RCC_HSIKER_DIV"])?;
+        }
+        let hsi=profile(part.clock_key()).ok_or("missing clock profile")?.oscillators["HSI"];
         for d in hw.devices.iter().filter(|d| d.scan()) {
             if let Some((_, value)) = raw.get(&format!("{}.ClockPrescaler", d.name)) {
                 let div = value
@@ -258,7 +262,7 @@ impl Input<'_> {
             }
         }
         let sys = match (source, pll) {
-            (Source::Hsi, None) => part.clock_hz,
+            (Source::Hsi, None) => hsi.checked_div(options.hsi_div.unwrap_or(1)).ok_or("zero HSI divisor")?,
             (Source::Csi, None) => profile(part.clock_key())
                 .and_then(|p| p.oscillators.get("CSI").copied())
                 .ok_or("missing CSI")?,
@@ -276,6 +280,7 @@ impl Input<'_> {
             }
             _ => return Err("missing PLL settings".into()),
         };
+        let sys=sys.checked_div(options.sys_div.unwrap_or(1)).ok_or("zero SYS divisor")?;
         let (voltage_scale, bound, step) = self.power(part, sys, &options, notes)?;
         let flash_wait_states = ws
             .unwrap_or(u32::from(bound))
@@ -327,13 +332,18 @@ impl Input<'_> {
         self.check(&["RCC.APB1TimFreq_Value"], rates.tim_apb1_hz)?;
         self.check(&["RCC.APB2TimFreq_Value"], rates.tim_apb2_hz)?;
         if matches!(source, Source::Hsi | Source::PllHsi) {
-            self.check(&["RCC.HSI_VALUE"], part.clock_hz)?;
+            self.check(&["RCC.HSI_VALUE"], hsi)?;
+        }
+        if part.compact_stm32(){
+            self.check(&["RCC.APBFreq_Value"],rates.apb1_hz)?;
+            self.check(&["RCC.APBTimFreq_Value"],rates.tim_apb1_hz)?;
+            self.check(&["RCC.FCLKCortexFreq_Value"],rates.cpu_hz)?;
         }
         if let Some(rate) = rates.domains.get("PLL1Q") {
             self.check(&["RCC.PLLQCLKFreq_Value", "RCC.PLL1QFreq_Value"], *rate)?;
         }
         if ws.is_none() {
-            let flash = if part.driver == "f103" {
+            let flash = if matches!(part.driver,"f103"|"c031"|"c071") {
                 rates.sys_hz
             } else {
                 rates.ahb_hz
@@ -359,6 +369,12 @@ pub(super) fn classify(import: &mut Import, part: &Chip, raw: &super::Fields) {
     let mut proposal = import.hardware.clone();
     let review = &mut import.clock_review;
     let result = match fields.value(&["RCC.SYSCLKSource", "RCC.SYSCLKSourceVirtual"]) {
+        Ok(None) if part.compact_stm32() && fields.0.contains_key("RCC.HSI_VALUE")
+            && (fields.0.contains_key("RCC.SYSCLKFreq_VALUE")||fields.0.contains_key("RCC.SYSCLKFreq_Value"))
+            && !fields.2.hse_in && !fields.0.contains_key("RCC.PLLSource") && !fields.0.contains_key("RCC.HSEState")=>{
+            review.assumptions.push("Cube omitted SYSCLKSource. Propose direct HSI with matching RCC rates. Confirm against the board.".into());
+            fields.plan(part,&mut proposal,"HSI",&mut review.assumptions,raw)
+        }
         Ok(None) => {
             review.status = if fields.0.is_empty() {
                 "absent"

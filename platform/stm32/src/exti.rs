@@ -15,6 +15,7 @@ pub const fn irq(pin: u8) -> Option<u8> {
 }
 #[derive(Clone, Copy)]
 pub struct Map {
+    split: bool,
     gate: u32,
     enable_bit: u8,
     sys: u32,
@@ -26,6 +27,7 @@ pub struct Map {
 }
 const fn legacy(gate: u32, enable_bit: u8, sys: u32, exti: u32, gpio: u32, idr: u32) -> Map {
     Map {
+        split: false,
         gate,
         enable_bit,
         sys,
@@ -62,6 +64,7 @@ pub const G474: Map = legacy(
     16,
 );
 pub const H743: Map = Map {
+    split: false,
     gate: h743::I2C4.enable,
     enable_bit: 1,
     sys: h743::SYSCFG,
@@ -71,12 +74,57 @@ pub const H743: Map = Map {
     pr: h743::EXTI + 0x88,
     rtsr: h743::EXTI,
 };
+/// EXTI interrupt groups used by C0/G0 parts with separate edge flags.
+pub const fn compact_irq(pin: u8) -> Option<u8> {
+    match pin {
+        0 | 1 => Some(5),
+        2 | 3 => Some(6),
+        4..=15 => Some(7),
+        _ => None,
+    }
+}
+pub const C031: Map = Map {
+    split: true,
+    gate: silicon::c031::RCC + 0x40,
+    enable_bit: 0,
+    sys: silicon::c031::EXTI + 0x60,
+    gpio: silicon::c031::GPIOA,
+    idr: 16,
+    imr: silicon::c031::EXTI + 0x80,
+    pr: silicon::c031::EXTI + 12,
+    rtsr: silicon::c031::EXTI,
+};
+pub const C071: Map = C031;
+pub const G071: Map = C031;
+
 impl Map {
+    fn clear(&self, io: &mut impl Registers, bits: u32) {
+        io.write(self.pr, bits);
+        if self.split {
+            io.write(self.pr + 4, bits);
+        }
+        io.fence();
+    }
+    fn flags(&self, io: &mut impl Registers) -> u32 {
+        let rising = io.read(self.pr);
+        if self.split {
+            rising | io.read(self.pr + 4)
+        } else {
+            rising
+        }
+    }
+    fn group(&self, pin: u8) -> Option<u8> {
+        if self.split {
+            compact_irq(pin)
+        } else {
+            irq(pin)
+        }
+    }
     pub fn init(&self, io: &mut impl Registers, plan: &[Plan]) -> Ss {
         let mut seen = 0u32;
         for &[_, _, bank, pin, edge, vector] in plan {
             if bank > 6
-                || irq(pin) != Some(vector)
+                || self.group(pin) != Some(vector)
                 || !(1..=3).contains(&edge)
                 || seen & (1 << pin) != 0
             {
@@ -88,14 +136,18 @@ impl Map {
         io.update(self.imr, seen, 0);
         for &[_, _, bank, pin, edge, vector] in plan {
             let bit = 1 << pin;
-            let shift = 4 * (pin % 4);
-            let reg = self.sys + 8 + 4 * u32::from(pin / 4);
-            io.update(reg, 15 << shift, u32::from(bank) << shift);
+            let (start, stride, mask) = if self.split {
+                (self.sys, 8, 7)
+            } else {
+                (self.sys + 8, 4, 15)
+            };
+            let shift = stride * (pin % 4);
+            let reg = start + 4 * u32::from(pin / 4);
+            io.update(reg, mask << shift, u32::from(bank) << shift);
             io.update(self.rtsr, bit, u32::from(edge & 1) << pin);
             io.update(self.rtsr + 4, bit, u32::from(edge >> 1) << pin);
-            io.write(self.pr, bit);
-            io.fence();
-            if (io.read(reg) >> shift) & 15 != u32::from(bank)
+            self.clear(io, bit);
+            if (io.read(reg) >> shift) & mask != u32::from(bank)
                 || io.read(self.imr) & bit != 0
                 || (io.read(self.rtsr) >> pin) & 1 != u32::from(edge & 1)
                 || (io.read(self.rtsr + 4) >> pin) & 1 != u32::from(edge >> 1)
@@ -140,7 +192,7 @@ impl Events {
         }
         let bit = 1 << pin;
         if self.armed & bit == 0 {
-            io.write(map.pr, bit);
+            map.clear(io, bit);
             io.update(map.imr, 0, bit);
             io.fence();
             if io.read(map.imr) & bit == 0 {
@@ -166,13 +218,12 @@ impl Events {
         if group == 0 {
             return Err(SsResult::Unsupported);
         }
-        let pending = group & self.armed & io.read(map.pr);
+        let pending = group & self.armed & map.flags(io);
         if pending == 0 {
             return Ok(());
         }
         io.update(map.imr, pending, 0);
-        io.write(map.pr, pending);
-        io.fence();
+        map.clear(io, pending);
         if io.read(map.imr) & pending != 0 {
             return Err(SsResult::Fault);
         }
@@ -199,8 +250,7 @@ impl Events {
             return Ok(());
         }
         io.update(map.imr, mask, 0);
-        io.write(map.pr, mask);
-        io.fence();
+        map.clear(io, mask);
         if io.read(map.imr) & mask != 0 {
             return Err(SsResult::Fault);
         }
@@ -215,6 +265,45 @@ impl Events {
 mod tests {
     use super::*;
     use crate::model::Model;
+    #[test]
+    fn compact_lines_ack_both_edges_without_clearing_a_neighbour() {
+        let plan = [[0, 0, 1, 3, 3, 6], [1, 1, 2, 6, 2, 7]];
+        for m in [C031, C071, G071] {
+            let mut io = Model::default();
+            io.w1c.insert(m.pr, m.pr);
+            io.w1c.insert(m.pr + 4, m.pr + 4);
+            io.map.insert(m.sys, 0x80000000);
+            m.init(&mut io, &plan).unwrap();
+            assert_eq!(io.map[&m.sys], 0x81000000);
+            assert_eq!(io.map[&(m.sys + 4)], 2 << 16);
+            let mut events = Events::new();
+            assert_eq!(
+                events.take(&mut io, m, &plan, 0, 0, 3),
+                Err(SsResult::WouldBlock)
+            );
+            assert_eq!(
+                events.take(&mut io, m, &plan, 1, 1, 6),
+                Err(SsResult::WouldBlock)
+            );
+            io.map.insert(m.pr, 8);
+            io.map.insert(m.pr + 4, 72);
+            events.interrupt(&mut io, m, &plan, 6).unwrap();
+            assert_eq!(io.map[&m.pr], 0);
+            assert_eq!(io.map[&(m.pr + 4)], 64);
+            assert_eq!(events.take(&mut io, m, &plan, 0, 0, 3), Ok(0));
+            events.interrupt(&mut io, m, &plan, 7).unwrap();
+            assert_eq!(io.map[&(m.pr + 4)], 0);
+            events.stop(&mut io, m, &plan, 1).unwrap();
+            assert_eq!(
+                events.take(&mut io, m, &plan, 1, 1, 6),
+                Err(SsResult::WouldBlock)
+            );
+            assert_eq!(
+                m.init(&mut io, &[[0, 0, 0, 3, 1, 9]]),
+                Err(SsResult::Invalid)
+            );
+        }
+    }
     const PLAN: [Plan; 3] = [
         [0, 0, 0, 6, 3, 23],
         [1, 1, 1, 7, 1, 23],

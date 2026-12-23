@@ -254,6 +254,7 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
             icache: false,
             dcache: false,
             sdram: None,
+            remap: vec![],
             pins: Default::default(),
             devices: vec![],
             bindings: Default::default(),

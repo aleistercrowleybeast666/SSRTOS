@@ -133,7 +133,12 @@ impl Project {
                         })
                     })
                     .ok_or_else(|| issue("each EXTI input needs an exclusive read grant"))?;
-                let irq = ss_stm32::exti::irq(pin).ok_or_else(|| issue("no EXTI vector"))?;
+                let irq = if self.chip()?.compact_stm32() {
+                    ss_stm32::exti::compact_irq(pin)
+                } else {
+                    ss_stm32::exti::irq(pin)
+                }
+                .ok_or_else(|| issue("no EXTI vector"))?;
                 if self
                     .hardware
                     .devices

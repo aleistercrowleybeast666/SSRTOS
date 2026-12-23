@@ -27,6 +27,15 @@ impl Plan {
     }
     fn power(&mut self, driver: &str, rcc: u32, states: u32, hclk: u32, x: &Clock, r: &Rates) {
         match driver {
+            "c031"|"c071"|"g071"=>{
+                if driver=="g071" {
+                    // VOS range 1 before raising HCLK, bounded wait on VOSF.
+                    self.update(rcc+0x3c,1<<28,1<<28);
+                    self.update(0x4000_7000,3<<9,1<<9);
+                    self.test(0x4000_7014,1<<10,0);
+                }
+                self.update(0x4002_2000,7,states);
+            }
             "f103" => self.update(0x4002_2000, 0x17, 0x10 | states),
             "f401" | "f411" => {
                 self.update(rcc + 0x40, 1 << 28, 1 << 28);
@@ -78,6 +87,22 @@ impl Plan {
         };
         let (p1, p2) = (ppre(x.apb1_div), ppre(x.apb2_div));
         match driver {
+            "c031"|"c071"|"g071"=>{
+                self.update(rcc+8,0x7f00,(ahb<<8)|(p1<<12));
+                // HPRE and latency must be in force before HSISYS accelerates.
+                let mut mask=7<<11;
+                let reset=if driver=="g071"{1u32}else{4};
+                let mut value=x.options.hsi_div.unwrap_or(if x.source==Source::Hsi {1}else{reset}).ilog2()<<11;
+                if driver!="g071"{
+                    mask|=7<<5;
+                    value|=(x.options.hsiker_div.unwrap_or(1)-1)<<5;
+                    if driver=="c071"{
+                        mask|=7<<2;
+                        value|=(x.options.sys_div.unwrap_or(1)-1)<<2;
+                    }
+                }
+                self.update(rcc,mask,value);
+            }
             "f407" => self.update(rcc + 8, 0xfcf0, (ahb << 4) | (p1 << 10) | (p2 << 13)),
             "f103" => self.update(rcc + 4, 0x3ff0, (ahb << 4) | (p1 << 8) | (p2 << 11)),
             "g474" if intermediate(driver, r) => {
@@ -105,6 +130,7 @@ pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> 
     let mut plan = Plan::default();
     let Some(x) = config else { return Ok(plan) };
     let (rcc, cfgr, ready, hsi, hse, pll, mask, shift) = match c.driver {
+        "c031"|"c071"|"g071" => (0x4002_1000, 8, 1<<10, 0, 1, 2, 7, 3),
         "f103" => (0x4002_1000, 4, 1 << 1, 0, 1, 2, 3, 2),
         "f407" => (0x4002_3800, 8, 1 << 1, 0, 1, 2, 3, 2),
         "g474" => (0x4002_1000, 8, 1 << 10, 1, 2, 3, 3, 2),
@@ -117,7 +143,17 @@ pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> 
         "f407" => 0x0c000000,
         _ => 0,
     };
-    plan.test(rcc, ready | 0x0303_0000 | aux, ready);
+    if c.compact_stm32() {
+        let (expected,off)=if c.driver=="g071"{(0,0x0303_0000)}else{(2<<11,0x0003_0000)};
+        plan.test(rcc, ready | off | (7<<11), ready|expected);
+        if c.driver=="c071" {plan.test(rcc,7<<2,0);}
+        if c.driver!="g071" && r.domains.contains_key("HSE") && !c.small_package(){
+            // PF0/1. Read option bits without writing or unlocking flash.
+            plan.keep(0x4002_2020,1<<21,1<<21);
+        }
+    } else {
+        plan.test(rcc, ready | 0x0303_0000 | aux, ready);
+    }
     plan.test(rcc + cfgr, (mask << shift) | mask, (hsi << shift) | hsi);
     if c.driver == "h743" {
         plan.keep(rcc, 0x1c, 4);

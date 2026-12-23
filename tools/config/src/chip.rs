@@ -117,6 +117,13 @@ const AN547: Chip = Chip {
     ..AN505
 };
 
+// Armv6-M exception entry is shared with the CPU proxy. An implemented
+// MPU in silicon does not give this port MPU switching or a budget timer.
+const STM32_COMPACT: Chip = Chip {
+    cpu:"cortex-m0plus", flash:0x0800_0000, mpu:true, protected:false,
+    simulation_scope:"Cortex-M0 ISA proxy only. No peripherals, board or physical timing evidence.",
+    ..NRF51_MODEL
+};
 const BASE_PROFILES: &[Chip] = &[
     F407_VG,
     Chip {
@@ -170,6 +177,24 @@ const BASE_PROFILES: &[Chip] = &[
         simulation_scope:"MPS2 AN500 Cortex-M7, remapped RAM and code; no STM32 peripherals, caches, board or timing validation",
         driver:"h743",
         gpio:[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0x8177],
+    },
+    Chip {
+        mcu:"STM32C031C6T6", driver:"c031", package:"LQFP48", clock_hz:12000000,
+        flash_bytes:32*1024,ram_bytes:12*1024,
+        gpio:[0x9fff,0xffff,0x20c0,0x000f,0,0,0],
+        ..STM32_COMPACT
+    },
+    Chip {
+        mcu:"STM32C071RBT6", driver:"c071", package:"LQFP64_GP", clock_hz:12000000,
+        flash_bytes:128*1024,ram_bytes:24*1024,
+        gpio:[0x9fff,0xffff,0x3fff,0x037f,0,0,0],
+        ..STM32_COMPACT
+    },
+    Chip {
+        mcu:"STM32G071RBT6", driver:"g071", package:"LQFP64", clock_hz:16000000,
+        flash_bytes:128*1024,ram_bytes:36*1024,
+        gpio:[0x9fff,0xffff,0x3fff,0x037f,0,0,0],
+        ..STM32_COMPACT
     },
     NRF51_MODEL,
     Chip {
@@ -251,6 +276,7 @@ pub struct Variant {
     pub package: &'static str,
     pub flash_bytes: u32,
     pub gpio: [u16; 7],
+    pub tied: &'static [&'static [&'static str]],
     pub omit: &'static [&'static str],
     pub fixed: bool,
 }
@@ -342,6 +368,15 @@ impl Chip {
             _ => 1,
         }
     }
+    pub(crate) fn small_package(&self) -> bool {
+        ["TSSOP20","UFQFPN28","LQFP32","UFQFPN32"].iter().any(|p|self.package.starts_with(p))
+    }
+    pub fn compact_stm32(&self) -> bool {
+        matches!(self.driver,"c031"|"c071"|"g071")
+    }
+    pub fn supports_mpu(&self) -> bool {
+        self.mpu && !self.thumb1()
+    }
     pub fn thumb1(&self) -> bool {
         matches!(
             self.target,
@@ -358,8 +393,14 @@ impl Chip {
     pub fn bare(&self) -> bool {
         matches!(self.driver, "rvvirt" | "esp32c3" | "esp32s3")
     }
+    /// The Armv6-M CPU-only proxy has 16 KiB, even on larger targets.
+    pub fn ram_limit(&self,simulation:bool,configured:u32)->u32{
+        if simulation && self.compact_stm32(){configured.min(NRF51_MODEL.ram_bytes)}else{configured}
+    }
     pub fn memory(&self, simulation: bool, bank: crate::RamBank) -> Mapping {
-        if simulation && self.simulation == Some("mps2-an500") {
+        if simulation && self.compact_stm32() {
+            Mapping{flash:0,ram:0x2000_0000}
+        } else if simulation && self.simulation == Some("mps2-an500") {
             Mapping {
                 flash: 0,
                 ram: 0x2000_0000,
@@ -402,6 +443,7 @@ impl Chip {
             icache: false,
             dcache: false,
             sdram: None,
+            remap: vec![],
             pins: Default::default(),
             devices: vec![],
             bindings: Default::default(),

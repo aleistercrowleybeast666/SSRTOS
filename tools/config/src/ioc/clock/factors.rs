@@ -53,7 +53,7 @@ impl Input<'_> {
             )?
         };
         let div = match part.driver {
-            "g474" => self.number(&["RCC.PLLR", "RCC.PLLR_VALUE"], &["RCC_PLLR_DIV"])?,
+            "g474" | "g071" => self.number(&["RCC.PLLR", "RCC.PLLR_VALUE"], &["RCC_PLLR_DIV"])?,
             "f103" => Some(1),
             _ => self.number(
                 &["RCC.PLLP", "RCC.PLL1P", "RCC.PLLP_VALUE", "RCC.PLLP1"],

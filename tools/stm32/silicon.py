@@ -31,6 +31,13 @@ def load():
     models = tomllib.loads(checked_file(CONFIG).decode("utf8"))
     require(models.pop("schema") == 1, "wrong target descriptor schema")
     for name, item in models.items():
+        parent=item.pop("extends",None)
+        if parent:
+            require(parent in list(models)[:list(models).index(name)] and
+                    not (item["instances"].keys() & models[parent]["instances"].keys()),
+                    "invalid, cyclic or overlapping IP extension")
+            base=models[parent]
+            item=models[name]={**base,**item,"instances":{**base["instances"],**item["instances"]}}
         require(IDENT.fullmatch(name) and item["startup"] == name, "bad platform key")
         used = set()
         for key, (base, bus, bit, irq) in item["instances"].items():
@@ -54,7 +61,36 @@ def route(model, key):
     rcc = model["bases"]["RCC"]
     group = GROUPS[re.sub(r"\d+$", "", key)]
     ip = model["ip"][group]
-    return dict(base=base, enable=rcc + enable, reset=rcc + reset, bit=bit, irq=irq, clock=domain, ip=ip)
+    # The ADCRST group bit on F4 is not the per-converter enable bit.
+    return dict(base=base, enable=rcc + enable, reset=rcc + reset, bit=bit, irq=irq, clock=domain, ip=ip,
+                reset_bit=8 if ip=="adc_f4" else bit, reset_shared=ip in ("adc_f4","adc_g4") or
+                ip=="adc_h7" and key!="ADC3" or key.startswith("FDCAN"))
+
+
+def header_gates(name, key, header):
+    """Include shared names before checking a route against the vendor header."""
+    found=header.peripheral(key)
+    if name=="g071" and key in ("USART3","USART4","LPUART1"):
+        vector="USART3_4_LPUART1"
+        found["irq"]={vector:header.irq[vector]}
+    # ADCs share group IRQs and some reset lines. Never treat an
+    # individual enable on F4 as permission to reset that ADC group.
+    if key.startswith("DAC"):
+        # G474 DAC1/3 and DAC2/4 share underrun IRQs with different
+        # timers. This data is descriptive. Synchronous DAC never
+        # claims or acknowledges the combined IRQ.
+        vector="TIM7_DAC" if name=="g474" and key in ("DAC2","DAC4") else "TIM6_DAC"
+        found["irq"]={vector:header.irq[vector]}
+        if name=="h743":
+            found["rcc"]=header.rcc["DAC12"]
+    if key.startswith("ADC"):
+        group={"f407":"ADC","g474":"ADC12" if key in ("ADC1","ADC2") else "ADC345",
+               "h743":"ADC12" if key!="ADC3" else key}.get(name,key)
+        vector={"f103":"ADC1_2","f407":"ADC","h743":"ADC" if key!="ADC3" else key,
+                "g474":"ADC1_2" if key in ("ADC1","ADC2") else key}[name]
+        found["irq"]={vector:header.irq[vector]}
+        found["rcc"]=dict(header.rcc[group],enable=header.rcc[key if name=="f407" else group]["enable"])
+    return found
 
 
 def compare(name, model, header):
@@ -62,6 +98,16 @@ def compare(name, model, header):
     # Older F1 headers declare CM3_REV but omit FPU_PRESENT. The M3 has no FP extension.
     if fpu is None and model["cpu"] == "cortex-m3" and header.macros.number("__CM3_REV") is not None:
         fpu = 0
+    if model["cpu"]=="cortex-m0plus":
+        require(header.macros.number("__CM0PLUS_REV") is not None and
+                header.macros.number("__NVIC_PRIO_BITS")==2,"unsupported compact core")
+        if fpu is None:
+            fpu=0
+        require(all(header.macros.number(key)==value for key,value in {
+            "RCC_CFGR_SW_Msk":7,"RCC_CFGR_SWS_Msk":56,"RCC_CFGR_HPRE_Msk":0xf00,
+            "RCC_CFGR_PPRE_Msk":0x7000,"RCC_CR_HSIDIV_Msk":0x3800,
+            "SYSCFG_CFGR1_PA11_RMP_Msk":8,"SYSCFG_CFGR1_PA12_RMP_Msk":16}.items()),
+            name+" compact clock or pin control mismatch")
     require(header.facts["mpu"] == model["mpu"] and fpu == model["fpu"],
             name + " CPU feature mismatch")
     for key, base in model["bases"].items():
@@ -70,40 +116,25 @@ def compare(name, model, header):
     layouts = registers()
     for key in model["instances"]:
         expected = route(model, key)
-        found = header.peripheral(key)
+        found = header_gates(name,key,header)
         for reg, offset in layouts.get(expected["ip"],{}).items():
             actual = found["registers"].get(reg,{}).get("offset")
             require(actual==offset, f"{name} {key}.{reg} expected {offset} found {actual}")
-        if key.startswith("I2C"):
+        if key.startswith("I2C") and model["cpu"]!="cortex-m0plus":
             require(header.irq[key+"_EV"]==expected["irq"] and header.irq[key+"_ER"]==expected["irq"]+1,
                     "I2C event/error vector pair mismatch: " + key)
-        # ADCs share group IRQs and some reset lines. Never treat an
-        # individual enable on F4 as permission to reset that ADC group.
+
         if key.startswith("LPTIM"):
             reg={"g474":"APB1SMENR1","h743":"APB1LLPENR" if key=="LPTIM1" else "APB4LPENR"}[name]
             field="SMEN" if name=="g474" else "LPEN"
             offset=header.peripheral("RCC")["registers"][reg]["offset"]
             require(offset == expected["enable"]-model["bases"]["RCC"]+(32 if name=="g474" else 40) and
                     header.macros.number(f"RCC_{reg}_{key}{field}_Pos")==expected["bit"],"LPTIM sleep gate mismatch")
-        if key.startswith("DAC"):
-            # G474 DAC1/3 and DAC2/4 share underrun IRQs with different
-            # timers. This data is descriptive. Synchronous DAC never
-            # claims or acknowledges the combined IRQ.
-            vector="TIM7_DAC" if name=="g474" and key in ("DAC2","DAC4") else "TIM6_DAC"
-            found["irq"]={vector:header.irq[vector]}
-            if name=="h743":
-                found["rcc"]=header.rcc["DAC12"]
-        if key.startswith("ADC"):
-            group={"f407":"ADC","g474":"ADC12" if key in ("ADC1","ADC2") else "ADC345",
-                   "h743":"ADC12" if key!="ADC3" else key}.get(name,key)
-            vector={"f103":"ADC1_2","f407":"ADC","h743":"ADC" if key!="ADC3" else key,
-                    "g474":"ADC1_2" if key in ("ADC1","ADC2") else key}[name]
-            found["irq"]={vector:header.irq[vector]}
-            found["rcc"]=dict(header.rcc[group],enable=header.rcc[key if name=="f407" else group]["enable"])
+
         require(expected["base"] == found["base"] and expected["irq"] in found["irq"].values(),
                 name + " address or IRQ mismatch " + key)
         for action in ("reset", "enable"):
-            require(any(i["address"] == expected[action] and i["bit"] == (8 if key.startswith("ADC") and name=="f407" and action=="reset" else expected["bit"])
+            require(any(i["address"] == expected[action] and i["bit"] == expected["reset_bit" if action=="reset" else "bit"]
                         for i in found["rcc"].get(action, [])), name + " RCC " + action + " mismatch " + key)
     return len(model["instances"])
 

@@ -146,7 +146,7 @@ impl Builder {
                 / sys.kernel.tick_hz;
             declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
         }
-        if hw.clock.is_some() || self.p.vendor_clocks() {
+        if hw.clock.is_some() || self.p.supplementary_setup() {
             let serial=["USART1","USART2","QUADSPI"].map(|name|rates.driver_hz(name,chip.driver).unwrap_or(0));
             declarations += &format!("const SERIAL_HZ:[u32;3]={serial:?};\n");
             let plan = self.p.clock_plan()?;
@@ -177,7 +177,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 "@RAM_BYTES@",
                 &areas
                     .last()
-                    .map_or(hw.ram_bytes, |a| a.ram - map.ram)
+                    .map_or(chip.ram_limit(self.sim,hw.ram_bytes), |a| a.ram - map.ram)
                     .to_string(),
             )
             .replace("@MSP_BYTES@", &self.p.exception_stack_bytes().to_string());
@@ -331,12 +331,15 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         if runtime {
             flags.extend(["--cfg".into(), format!("ss_{}", chip.driver)]);
+            if chip.compact_stm32() {
+                flags.extend(["--cfg".into(),"ss_v6m".into(),"--cfg".into(),"ss_compact_stm32".into()]);
+            }
             for feature in super::services::features(&self.p) {
                 flags.extend(["--cfg".into(), feature.into()]);
             }
             for (active, feature) in [
                 (self.p.hardware.clock.is_some(), "ss_clock_plan"),
-                (self.p.vendor_clocks(), "ss_vendor_gates"),
+                (self.p.supplementary_setup(), "ss_vendor_gates"),
                 (apps::enabled(&self.p), "ss_apps"),
                 (self.p.compact_stack(), "ss_compact_stack"),
                 (super::gen::direct_tick(&self.p), "ss_direct_tick"),
@@ -633,7 +636,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         if super::gen::drivers(&self.p)
             || self.p.hardware.clock.is_some()
-            || self.p.vendor_clocks()
+            || self.p.supplementary_setup()
             || self.p.system.kernel.mpu
             || (!self.sim
                 && (self.p.system.kernel.cycle_trace

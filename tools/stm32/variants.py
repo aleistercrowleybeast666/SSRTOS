@@ -24,7 +24,7 @@ def entries():
     sizes=data.pop("flash_kib")
     seen=set()
     for family,spec in data.items():
-        require(re.fullmatch("[fgh][0-9]{3}",family) and
+        require(re.fullmatch("[cfgh][0-9]{3}",family) and
                 pads.PARTS.get(spec["adapter"])==spec["reference"],"unknown adapter group")
         require(re.fullmatch(r"https://www\.st\.com/resource/en/datasheet/[a-z0-9]+\.pdf",spec["datasheet"]),
                 "expected datasheet URL")
@@ -33,18 +33,22 @@ def entries():
             omit=spec.get("absent",[])+spec.get("omit",{}).get(code,[])
             package_code=code[1:] or "T"
             require(len(mask)==7 and all(0<=v<=65535 for v in mask) and not (mask[0]&0x6000),"bad GPIO mask")
-            require(re.fullmatch("(LQFP|UFQFPN)[0-9]+",package) and package_code in ("T","U") and
+            require(re.fullmatch("(LQFP|UFQFPN|TSSOP)[0-9]+(_GP)?",package) and package_code in ("T","U","P") and
                     all(re.fullmatch("[A-Z0-9]+",i) for i in omit),"bad package")
             for density in spec["densities"]:
                 part="STM32"+family.upper()+code[0]+density+package_code+"6"
-                require(re.fullmatch("STM32[A-Z0-9]{6}[TU]6",part) and part not in seen,"bad part code")
+                require(re.fullmatch("STM32[A-Z0-9]{6}[TUP]6",part) and part not in seen,"bad part code")
                 seen.add(part)
                 ram=spec.get("ram_kib",{}).get(density)
                 if "clock" in spec:
                     require(spec["clock"]==family and ram and ram>0 and 1<=spec["irq_count"]<240,
                             "incomplete clock/CPU variant")
+                tied=spec.get("tied",{}).get(code,[])
+                require(all(len(set(group))==len(group)>=2 and
+                    all(re.fullmatch("P[A-G](?:[0-9]|1[0-5])",pad) and admitted(mask,pad)
+                    for pad in group) for group in tied),"invalid shared pad group")
                 yield dict(mcu=part,reference=spec["reference"],family=family,driver=spec["adapter"],
-                           fixed=code+density in spec.get("fixed",[]),package=package,
+                           fixed=code+density in spec.get("fixed",[]),tied=tied,package=package,
                            flash_bytes=sizes[density]*1024,gpio=mask,omit=omit,
                            clock=spec.get("clock"),ram=ram,irq_count=spec.get("irq_count"),
                            frequency=spec.get("frequency"),ip=spec.get("ip",{}),
@@ -95,7 +99,18 @@ def check_local(rows,lab):
             headers[header.name]=dict(sha256=digest(checked_file(header)),instances=checks)
         require(item["package"]==row["package"] and int(item["Flash"])*1024==row["flash_bytes"]
                 and int(item["Ram"])==int(row["ram"] or ref["Ram"]) and item["Core"]==ref["Core"]
-                and int(item["Frequency"])==int(row["frequency"] or ref["Frequency"]),"incompatible CPU/package/density "+name)
+                and (item["Frequency"]==ref["Frequency"] if not row["frequency"] else int(item["Frequency"])==row["frequency"]),"incompatible CPU/package/density "+name)
+        if driver in ("c031","c071","g071"):
+            require(int(item["Ram"])*1024==models[driver]["domains"][0]["size"],
+                    "compact SRAM differs from linked region")
+            file=inventory.xml(db/(item["group"]+".xml"))
+            positions={}
+            for node in file.findall(".//{*}Pin"):
+                pin=node.attrib.get("Name","")
+                if re.fullmatch("P[A-G][0-9]+",pin) and admitted(row["gpio"],pin):
+                    positions.setdefault(node.attrib["Position"],set()).add(pin)
+            tied={tuple(sorted(group)) for group in positions.values() if len(group)>1}
+            require(tied=={tuple(sorted(group)) for group in row["tied"]},name+" physical pad mismatch")
         for b,pins in enumerate(row["gpio"]):
             for index in range(16):
                 key=f"P{chr(65+b)}{index}"
@@ -129,7 +144,7 @@ def check_local(rows,lab):
                 if not admitted(row["gpio"],pad):
                     continue
                 signal=pads.reference_signal(driver,sig)
-                require(any(p["signal"]==signal and (af=="0" or int(af) in p["af"])
+                require(any(p["signal"]==signal and (driver=="f103" or device.startswith(("ADC","DAC")) or int(af) in p["af"])
                         for p in info["pads"][pad]),f"{name} {pad} {sig} AF disagreement")
                 if driver in ("g474","h743") and signal.endswith("_RTS"):
                     require(any(p["signal"]==signal[:-3]+"DE" and int(af) in p["af"] for p in info["pads"][pad]),
@@ -163,8 +178,9 @@ def render(rows):
         masks=",".join(f"0x{x:04x}" for x in row["gpio"])
         omit=json.dumps(row["omit"],separators=(",",":"))
         layout='Some(("%s",%d,%d))'%(row["clock"],row["ram"]*1024,row["irq_count"]) if row["clock"] else 'None'
-        lines.append('    Variant {layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
-                     layout,row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))
+        groups=",".join("&"+json.dumps(group,separators=(",",":")) for group in row["tied"])
+        lines.append('    Variant {tied:&[%s],layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
+                     groups,layout,row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))
     return ("\n".join(lines+["];",""])).encode()
 
 

@@ -43,7 +43,12 @@ struct Pad {
 impl Pad {
     fn decode(word: u32, shift: u32) -> Ss<Self> {
         let family = (word >> 24) & 3;
-        let gpio = [f103::GPIOA, f407::GPIOA, g474::GPIOA, h743::GPIOA][family as usize];
+        let compact = word & crate::native::I2C_COMPACT != 0;
+        let gpio = if compact {
+            crate::silicon::c031::GPIOA
+        } else {
+            [f103::GPIOA, f407::GPIOA, g474::GPIOA, h743::GPIOA][family as usize]
+        };
         let id = word >> shift & 127;
         if id >= 112 {
             return Err(SsResult::Invalid);
@@ -51,7 +56,7 @@ impl Pad {
         Ok(Self {
             base: gpio + 1024 * (id / 16),
             n: id % 16,
-            f1: family == 0,
+            f1: !compact && family == 0,
         })
     }
     fn high(self, io: &mut impl Registers) -> bool {

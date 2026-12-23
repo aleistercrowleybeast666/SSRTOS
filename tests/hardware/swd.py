@@ -22,6 +22,8 @@ class Device:
 
     @property
     def id_register(self):
+        if self.part==0xc60:
+            return 0x40015800
         return 0x5c001000 if self.device == 0x450 else 0xe0042000
 
 
@@ -97,6 +99,12 @@ def identity(mcu, writing=False, core_only=False):
                      f"set wp [expr {{({wrp} & 255) != 255}}]"])
         if writing:
             code.append(require("($opt & 0x80000000) == 0", "unexpected H7 bank swap"))
+    elif d.target in ("stm32g0x","stm32c0x"):
+        mask=15 if d.device==0x453 else 63
+        code.extend(["set opt [ss_read 0x40022020 32]", "set rdp [expr {$opt & 255}]",
+                     "set wp 0",f"set endmask {mask}",
+                     "foreach a {0x4002202c 0x40022030} {"
+                     "set zone [ss_read $a 32]; if {($zone & $endmask) <= (($zone >> 16) & $endmask)} {set wp 1}}"])
     elif d.device == 0x469:
         code.extend(["set opt [ss_read 0x40022020 32]", "set rdp [expr {$opt & 255}]",
                      "set wp 0",
@@ -170,7 +178,7 @@ def identify(serial, mcu):
 
 
 def main_sram_kib(part):
-    return {0x410:20,0x413:128,0x423:64,0x433:96,0x431:128,0x450:512,0x469:96}[part.device]
+    return {0x410:20,0x413:128,0x423:64,0x433:96,0x431:128,0x450:512,0x469:96,0x453:12,0x493:24,0x460:36}[part.device]
 
 
 def flash_ranges(raw, mcu, declared):

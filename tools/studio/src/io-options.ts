@@ -168,9 +168,14 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         ),
         f('lsb_first', tr('位序'), { 0: 'MSB', 1: 'LSB' }, true),
         f('hw_cs', tr('片选'), { 0: tr('软件'), 1: tr('硬件') }, true),
+        ...(model().system.mode === 'Standard' || o.no_cs
+          ? [f('no_cs', tr('片选由应用管理'), flags, true)]
+          : []),
         f('half_duplex', tr('双工'), { 0: tr('全双工'), 1: tr('半双工') }, true),
       ),
-      spiSelects(d, f, legacy, bits),
+      o.no_cs
+        ? note(tr('仅 Standard。移除 NSS 和托管片选，应用负责释放外部片选。'))
+        : spiSelects(d, f, legacy, bits),
     )
   } else if (name.startsWith('I2C')) {
     content.push(

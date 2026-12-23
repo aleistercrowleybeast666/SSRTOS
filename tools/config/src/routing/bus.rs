@@ -18,7 +18,7 @@ pub fn bus_setting(n: &str, k: &str) -> bool {
         || (spi(n)
             && matches!(
                 k,
-                "mode" | "divider" | "data_bits" | "lsb_first" | "half_duplex" | "hw_cs"
+                "mode" | "divider" | "data_bits" | "lsb_first" | "half_duplex" | "hw_cs" | "no_cs"
             ))
         || (i2c(n)
             && matches!(
@@ -49,7 +49,7 @@ impl crate::Project {
                     return None;
                 }
                 let primary = u8::try_from(d.irq?).ok()?;
-                let error = if i2c(&d.name) {
+                let error = if i2c(&d.name) && !self.chip().ok()?.compact_stm32() {
                     primary.checked_add(1)?
                 } else {
                     primary
@@ -67,6 +67,7 @@ impl Device {
     }
     pub(crate) fn clear_mapping(&self, driver: &str) -> Result<u32, &'static str> {
         let family = match driver {
+            "c031" | "c071" | "g071" => 0, // I2C_COMPACT selects GPIO v2 at 0x50000000
             "f103" => 0,
             "f407" => 1,
             "g474" => 2,
@@ -135,7 +136,9 @@ impl Device {
             return self.has_signals(hw, &["SCL", "SDA"]);
         }
         let count = self.select_count(hw);
-        if !(1..=8).contains(&count) || count > 1 && self.settings.get("hw_cs") == Some(&1) {
+        let unmanaged=self.settings.get("no_cs")==Some(&1);
+        if unmanaged && (count!=0 || self.settings.get("hw_cs")==Some(&1))
+            || !unmanaged && (!(1..=8).contains(&count) || count > 1 && self.settings.get("hw_cs") == Some(&1)) {
             return false;
         }
         let mut signals = vec!["SCK", "MOSI"];
@@ -174,7 +177,7 @@ impl Device {
             _ => None,
         }
     }
-    fn select_count(&self, hw: &Hardware) -> usize {
+    pub(crate) fn select_count(&self, hw: &Hardware) -> usize {
         self.pins
             .iter()
             .filter(|pin| {
@@ -202,6 +205,12 @@ impl Device {
             }
         }
         let count = self.select_count(hw);
+        if self.settings.get("no_cs")==Some(&1){
+            if count!=0 || self.settings.get("hw_cs")==Some(&1) || self.settings.keys().any(|s|cs_override(s).is_some()){
+                return Err("no_cs excludes all hardware and software selects");
+            }
+            return Ok(vec![super::Route::resolve(self,driver,hz,core,&[])?]);
+        }
         if count == 0 || count > pins.len() || pins[..count].iter().any(Option::is_none) {
             return Err("software chip selects must start at CS then CS1..CS7 without gaps");
         }
@@ -261,7 +270,7 @@ pub(super) fn spi_words(
     if mode > 3
         || lsb > 1
         || half > 1
-        || hard > 1
+        || hard > 1 || get("no_cs",0)>1
         || hz == 0
         || core == 0
         || !(2..=256).contains(&div)
@@ -278,7 +287,7 @@ pub(super) fn spi_words(
         return Err("SPI frame width outside selected IP limits");
     }
     let br = div.trailing_zeros() - 1;
-    let (bsrr, mask) = if hard == 1 {
+    let (bsrr, mask) = if hard == 1 || get("no_cs",0)==1 {
         (0, 0)
     } else {
         let cs = pins
@@ -286,6 +295,7 @@ pub(super) fn spi_words(
             .find(|p| p.mode == 1 && p.high)
             .ok_or("SPI software CS requires one active-low output")?;
         let base = match driver {
+            "c031" | "c071" | "g071" => silicon::c031::GPIOA + 0x18,
             "f103" => silicon::f103::GPIOA + 0x10,
             "f407" => silicon::f407::GPIOA + 0x18,
             "g474" => silicon::g474::GPIOA + 0x18,

@@ -1,0 +1,5 @@
+# The compact port uses generated, typed IP routes and GPIO banks.
+# FLASH is a memory-mapped read within the nominal application region.
+[FLASH]
+irq = 3
+pins = {}

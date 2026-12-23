@@ -38,7 +38,7 @@ pub(super) const fn service() -> BusService {
     let host = ss_stm32::bus::Host::F103;
     #[cfg(ss_f407)]
     let host = ss_stm32::bus::Host::F407;
-    #[cfg(any(ss_g474, ss_h743))]
+    #[cfg(any(ss_g474, ss_h743, ss_compact_stm32))]
     let host = ss_stm32::bus::Host::Routed;
     let controller = ss_stm32::bus::Controller::new(host, Io, &DEVICES);
     #[cfg(ss_routes)]
@@ -189,7 +189,9 @@ impl Runtime {
 
 #[cfg(ss_rx_irq)]
 fn line(device: u16) -> Ss<ss_stm32::uart_rx::Line<Io>> {
-    use ss_stm32::uart_rx::{Host, Line};
+    use ss_stm32::uart_rx::Line;
+    #[cfg(not(ss_compact_stm32))]
+    use ss_stm32::uart_rx::Host;
     let d = *DEVICES.get(device as usize).ok_or(SsResult::State)?;
     #[cfg(ss_routes)]
     if let Kind::Route(index) = d.kind {
@@ -203,7 +205,10 @@ fn line(device: u16) -> Ss<ss_stm32::uart_rx::Line<Io>> {
     let host = Host::G474;
     #[cfg(ss_h743)]
     let host = Host::H743;
-    Line::new(host, d, Io)
+    #[cfg(not(ss_compact_stm32))]
+    return Line::new(host, d, Io);
+    #[cfg(ss_compact_stm32)]
+    Err(SsResult::Unsupported)
 }
 
 #[cfg(ss_uart_rx)]

@@ -204,6 +204,7 @@ pub fn parse_board(
                     | "DEBUG"
                     | "CORTEX_M0"
                     | "CORTEX_M0PLUS"
+                    | "CORTEX_M0+"
                     | "CORTEX_M4"
                     | "CORTEX_M3"
                     | "CORTEX_M7"
@@ -314,6 +315,16 @@ pub fn parse_board(
             if name.starts_with("VP_SYS") && v.to_ascii_lowercase().contains("systick") {
                 import.warnings.push("CubeMX SYS timebase conflicts with the kernel SysTick. Exclude the vendor timebase when using the SSRTOS HAL bridge.".into());
                 continue;
+            }
+            if chip.compact_stm32() {
+                if matches!((name,v.as_str()),("VP_SYS_VS_PINREMAP","SYS_VS_PINREMAP")|("VP_SYS_VS_PINREMAP_10_12","SYS_VS_PINREMAP_10_12")){continue;}
+                match name {
+                    "PA9 [PA11]"=>import.hardware.remap.push("PA9".into()),
+                    "PA10 [PA12]"=>import.hardware.remap.push("PA10".into()),
+                    "PA11 [PA9]"|"PA12 [PA10]"=>(),
+                    _ if name.contains(" [PA")=>{import.conflicts.push(format!("unrecognized package remap {name}"));continue;}
+                    _=>(),
+                }
             }
             let pad = name.split(['-', ' ', '(']).next().unwrap_or("");
             if !pins.insert(pad.to_owned()) {
@@ -595,6 +606,16 @@ pub fn parse_board(
             d.settings.insert("data_bits".into(), bits);
         }
     }
+    // Cube software NSS alone does not identify a CS GPIO. Leave external
+    // selects untouched. Enabling requires explicit --enable and review.
+    for d in devices.values_mut().filter(|d|crate::routing::spi(&d.name)) {
+        let prop=|s:&str|data.get(&format!("{}.{s}",d.name)).map(|(_,v)|v.as_str());
+        if prop("Mode")==Some("SPI_MODE_MASTER") && matches!(prop("NSS"),Some("SPI_NSS_SOFT")|None)
+            && !d.pins.is_empty() && d.select_count(&import.hardware)==0{
+            import.warnings.push(format!("{}: no NSS pin. Standard uses no_cs=1 and never drives a select. Assign a managed CS for automatic release or Protected.",d.name));
+            d.settings.insert("no_cs".into(),1);
+        }
+    }
     // DAC channel routing depends on pads sorted after DAC*. in the IOC map.
     for (k,(line,v)) in &data {
         if let Some((name,_))=k.split_once('.') {
@@ -631,6 +652,7 @@ pub fn parse_board(
     {
         import.warnings.push("Inactive devices retain pins but do not initialize hardware. Review settings before enabling.".into());
     }
+    if let Err(e)=import.hardware.pin_routing(chip){import.conflicts.push(e.to_string());}
     clock::classify(&mut import, chip, &data);
     timer::apply(&data, &mut import, chip);
     adc::crosscheck(&data, &mut import, chip);

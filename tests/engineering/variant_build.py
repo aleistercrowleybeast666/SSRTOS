@@ -10,6 +10,8 @@ from uart_build import SOURCE, device
 sys.path.insert(0,str(ROOT/"tools/stm32"))
 import variants
 
+COMPACT={"c031","c071","g071"}
+WITH_PROTECTION={"f407","g474","h743"}
 PARTS={d["mcu"]:d for d in variants.entries()}
 
 
@@ -22,7 +24,7 @@ def prepare(path,part,protected):
     check=command("assess",path)
     need(check["variant"]["mcu"]==part and check["variant"]["flash_bytes"]==entry["flash_bytes"]
          and check["artifact"]["status"]=="UNKNOWN" and check["physical"]["status"]=="UNKNOWN"
-         and check["protected"]["adapter"]==(family!="f103"),"profile mismatch")
+         and check["protected"]["adapter"]==(family in WITH_PROTECTION),"profile mismatch")
     text=base.split("devices =")[0].split("[pins]")[0].strip()
     text=re.sub(r"flash_bytes = \d+",f'flash_bytes = {entry["flash_bytes"]}',text)
     if (clock:=entry["clock"]) in ("f401","f411"):
@@ -40,6 +42,12 @@ voltage_scale={scale}
 flash_wait_states={wait}
 options={{vdd_min_mv=2700}}
 """
+    if family in COMPACT:
+        sys_hz=64_000_000 if family=="g071" else 48_000_000
+        text=re.sub(r"cpu_hz = \d+",f"cpu_hz = {sys_hz}",text)
+        text+='\n[clock]\nvoltage_scale=1\nahb_div=1\napb1_div=1\napb2_div=1\n'
+        text+=('source="PLL_HSI"\npll={m=1,n=8,div=2}\nflash_wait_states=2\n' if family=="g071"
+               else 'source="HSI"\nflash_wait_states=1\n')
     lines,port=device(family,"USART1")
     hw=text+"\n\n[pins]\n"+"\n".join(lines)+"\n\n"+port
     grants='    {device="USART1",rights=["read","write"],exclusive=true}'
@@ -83,7 +91,7 @@ if __name__=="__main__":
             continue
         if args.mode!="protected":
             cases.append(part+"_standard")
-        if args.mode!="standard" and spec["driver"]!="f103":
+        if args.mode!="standard" and spec["driver"] in WITH_PROTECTION:
             cases.append(part+"_protected")
     need(bool(cases),"no order codes selected")
     suite(cases,run,args.out,args.jobs)

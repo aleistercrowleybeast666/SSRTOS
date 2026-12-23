@@ -81,7 +81,8 @@ impl Device {
     }
     pub fn uses_route(&self, driver: &str) -> bool {
         if uart(&self.name) {
-            return self.burst()
+            return matches!(driver, "c031" | "c071" | "g071")
+                || self.burst()
                 || !matches!(self.name.as_str(), "USART1" | "USART2")
                 || (self.name == "USART1" && driver == "g474")
                 || self
@@ -243,6 +244,9 @@ impl Route {
             Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => crate::dac::words(d, driver, hz)?,
             _ => return Err("no native controller protocol selected"),
         };
+        if i2c(&d.name) && matches!(driver, "c031" | "c071" | "g071") {
+            words[5] |= ss_stm32::native::I2C_COMPACT;
+        }
         if i2c(&d.name) && d.settings.get("address_bits") == Some(&10) {
             words[5] |= ss_stm32::native::I2C_TEN
         }

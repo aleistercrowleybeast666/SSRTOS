@@ -86,6 +86,8 @@ pub(super) fn legal_output(
     r: &Rates,
 ) -> bool {
     match (driver, name) {
+        ("g071","PLL1Q")=>(2..=8).contains(&div)&&(12_000_000..=128_000_000).contains(&hz),
+        ("g071","PLL1P")=>(2..=32).contains(&div)&&(3_090_000..=122_000_000).contains(&hz),
         ("f407", "PLL1Q") => (2..=15).contains(&div) && hz <= 75_000_000,
         ("g474", "PLL1P" | "PLL1Q") => {
             let p = name == "PLL1P";
@@ -118,6 +120,10 @@ fn extra(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
     let o = &x.options;
     let spec =
         profile(c.clock_key()).ok_or_else(|| issue("source", "no installed clock adapter"))?;
+    if c.compact_stm32() && (x.hse_hz.is_some()||o.aux_hse_hz.is_some()) && c.small_package()
+        && (c.driver=="g071"||o.lse_hz.is_some()){
+        return Err(issue("hse_hz","small packages have no PF0/PF1. Only C0 can use PC14/PC15 for HSE with LSE disabled"));
+    }
     if o.aux_bypass && o.aux_hse_hz.is_none() {
         return Err(issue("options.aux_bypass", "provide aux_hse_hz"));
     }
@@ -169,12 +175,16 @@ fn extra(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
 pub(super) fn synthesize(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
     for (key, value) in [
         ("SYSCLK", r.sys_hz),
-        ("HSI", c.clock_hz),
+        ("HSI", profile(c.clock_key()).map_or(c.clock_hz,|s|s.oscillators["HSI"])),
         ("HCLK", r.ahb_hz),
         ("PCLK1", r.apb1_hz),
         ("PCLK2", r.apb2_hz),
     ] {
         r.domains.insert(key.into(), value);
+    }
+    if matches!(c.driver,"c031"|"c071"){
+        let kernel=divide(48_000_000,x.options.hsiker_div.unwrap_or(1),"options.hsiker_div")?;
+        r.domains.insert("HSIKER".into(),kernel);
     }
     if c.driver == "h743" {
         r.domains.insert("PCLK3".into(), r.apb1_hz);
@@ -198,7 +208,7 @@ pub(super) fn synthesize(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Re
     }
     if let Some(vco) = r.pll_vco_hz {
         let main = match c.driver {
-            "g474" => "PLL1R",
+            "g474" | "g071" => "PLL1R",
             "f103" => "PLL1",
             _ => "PLL1P",
         };

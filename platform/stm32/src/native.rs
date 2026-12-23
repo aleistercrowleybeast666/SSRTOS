@@ -9,6 +9,8 @@ use ss_driver::{Operation, Request};
 
 /// Static 10-bit addressing for an I2C controller, independent of the address value.
 pub const I2C_TEN: u32 = 1 << 26;
+/// Armv6-M C0/G0 devices use a shared I2C vector and a distinct GPIO base.
+pub const I2C_COMPACT: u32 = 1 << 27;
 
 /// Fixed 40-byte table checked independently in the linked ARM ELF.
 #[repr(C)]

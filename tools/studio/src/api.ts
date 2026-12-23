@@ -93,6 +93,7 @@ export type Hardware = {
   clock?: Json
   platform?: string
   bindings?: Record<string, string>
+  remap?: string[]
   vendor?: Json
   flash_bytes: number
   ram_bytes: number

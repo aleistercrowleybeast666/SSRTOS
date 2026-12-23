@@ -23,7 +23,9 @@ fn fields(hw: &Hardware) -> Value {
         .iter()
         .filter(|(k, _)| k.as_str() != KEY)
         .collect::<BTreeMap<_, _>>();
-    json!({"devices":devices, "pins":hw.pins, "external":external, "clock":hw.clock})
+    let mut data = json!({"devices":devices, "pins":hw.pins, "external":external, "clock":hw.clock});
+    if !hw.remap.is_empty() { data["remap"]=json!(hw.remap); }
+    data
 }
 
 fn restore(hw: &mut Hardware, data: Value) -> Fallible<()> {
@@ -37,6 +39,7 @@ fn restore(hw: &mut Hardware, data: Value) -> Fallible<()> {
     }
     ordered.extend(devices.into_values());
     hw.devices = ordered;
+    hw.remap = data.get("remap").cloned().map(serde_json::from_value).transpose()?.unwrap_or_default();
     hw.pins = serde_json::from_value(data["pins"].clone())?;
     hw.external = serde_json::from_value(data["external"].clone())?;
     hw.clock = serde_json::from_value(data["clock"].clone())?;

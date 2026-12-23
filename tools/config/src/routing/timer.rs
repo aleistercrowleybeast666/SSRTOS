@@ -73,6 +73,9 @@ impl Device {
         if !timer(&self.name) {
             return false;
         }
+        if matches!(driver, "c031" | "c071" | "g071") {
+            return true;
+        }
         let (old, pin) = if matches!(driver, "f103" | "f407") {
             ("TIM2", "PA0")
         } else {

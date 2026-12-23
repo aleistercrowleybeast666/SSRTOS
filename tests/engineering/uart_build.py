@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import tomllib
+import sys
 
 from arm_fixture import ROOT, build, command, device_source, policy, suite, tamper, need
 
@@ -26,7 +27,9 @@ void Client_Run(void)
 }
 """
 PADS=tomllib.loads((ROOT/"platform/stm32/pads.toml").read_text("utf8"))
-HW=tomllib.loads((ROOT/"platform/stm32/silicon.toml").read_text("utf8"))
+sys.path.insert(0,str(ROOT/"tools/stm32"))
+import silicon
+HW=silicon.load()
 GROUPS={"f103":["USART1","USART2","USART3"], "f407":["USART1","USART2","USART3","UART4","UART5","USART6"],
         "g474":["USART1","USART2","USART3","UART4","UART5"],
         "h743":["USART1","USART2","USART3","UART4","UART5","USART6","UART7","UART8"]}

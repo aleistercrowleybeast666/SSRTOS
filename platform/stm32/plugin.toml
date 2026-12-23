@@ -80,3 +80,39 @@ scope = "H743ZI by image, board, cache state and clock plan"
 [family.h743.preset]
 cpu_hz = 128000000
 clock = { source = "PLL_HSI", pll = {m = 16, n = 64, div = 2}, ahb_div = 2, apb1_div = 2, apb2_div = 2, voltage_scale = 3, flash_wait_states = 1 }
+
+[family.c031]
+clock_controls = { one_apb = true, prescalers = ["hsi_div","hsiker_div"], peripheral = { RTC = ["LSE","LSI"] } }
+series = "STM32C0"
+database = "stm32c0g0"
+clocks = ["HSI","HSE"]
+reference = []
+scope = "Armv6-M Standard port. Board wiring, program and timing unverified."
+
+[family.c031.preset]
+cpu_hz = 48000000
+clock = { source = "HSI", ahb_div = 1, apb1_div = 1, apb2_div = 1, voltage_scale = 1, flash_wait_states = 1 }
+
+[family.c071]
+clock_controls = { one_apb = true, prescalers = ["hsi_div","hsiker_div", "sys_div"], peripheral = { RTC = ["LSE","LSI"] } }
+series = "STM32C0"
+database = "stm32c0g0"
+clocks = ["HSI","HSE"]
+reference = []
+scope = "Armv6-M Standard port. Board wiring, program and timing unverified."
+
+[family.c071.preset]
+cpu_hz = 48000000
+clock = { source = "HSI", ahb_div = 1, apb1_div = 1, apb2_div = 1, voltage_scale = 1, flash_wait_states = 1 }
+
+[family.g071]
+clock_controls = { one_apb = true, prescalers = ["hsi_div"], outputs = ["PLL1P","PLL1Q"], peripheral = { RTC = ["LSE","LSI"] } }
+series = "STM32G0"
+database = "stm32c0g0"
+clocks = ["HSI","HSE", "PLL_HSI", "PLL_HSE"]
+reference = []
+scope = "Armv6-M Standard port. Board wiring, program and timing unverified."
+
+[family.g071.preset]
+cpu_hz = 64000000
+clock = { source = "PLL_HSI", pll = {m=1,n=8,div=2}, ahb_div = 1, apb1_div = 1, apb2_div = 1, voltage_scale = 1, flash_wait_states = 2 }

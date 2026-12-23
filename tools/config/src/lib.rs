@@ -81,6 +81,9 @@ pub struct Hardware {
     pub dcache: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sdram: Option<Sdram>,
+    /// Logical PA9/PA10 routed to PA11/PA12 on packages with SYSCFG remap.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remap: Vec<String>,
     #[serde(default)]
     pub pins: BTreeMap<String, String>,
     #[serde(default)]

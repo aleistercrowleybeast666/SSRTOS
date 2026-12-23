@@ -2,6 +2,8 @@
 # the port. No vendor database files are copied into a distribution.
 # Package masks intentionally exclude clock, debug and unadapted pads.
 [flash_kib]
+"4"=16
+"6"=32
 "8"=64
 B=128
 C=256
@@ -122,3 +124,44 @@ gpio=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0x8177]
 mask.V=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0,0]
 omit.V=["SPI5","QUADSPI","FMC"]
 fixed=["ZI"]
+
+[c031]
+adapter="c031"
+reference="STM32C031C6T6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32c031c6.pdf"
+packages={ C="LQFP48",CU="UFQFPN48",GU="UFQFPN28",K="LQFP32",KU="UFQFPN32",FP="TSSOP20" }
+densities="46"
+gpio=[0x9fff,0xffff,0x20c0,0x000f,0,0,0]
+mask.GU=[0x9fff,0x01fb,0x0040,0,0,0,0]
+mask.K=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.KU=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.FP=[0x1fff,0x00c0,0,0,0,0,0]
+fixed=["C6"]
+
+[c071]
+adapter="c071"
+reference="STM32C071RBT6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32c071rb.pdf"
+packages={ C="LQFP48_GP",CU="UFQFPN48_GP",GU="UFQFPN28_GP",K="LQFP32_GP",KU="UFQFPN32_GP",R="LQFP64_GP",FP="TSSOP20_GP" }
+densities="8B"
+gpio=[0x9fff,0xffff,0x20c0,0x000f,0,0,0]
+mask.GU=[0x9fff,0x01fb,0x0040,0,0,0,0]
+mask.K=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.KU=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.R=[0x9fff,0xffff,0x3fff,0x037f,0,0,0]
+mask.FP=[0x1fff,0x01f8,0,0,0,0,0]
+tied.FP=[["PB3","PB4","PB5","PB6"],["PB7","PB8"]]
+fixed=["RB"]
+
+[g071]
+adapter="g071"
+reference="STM32G071RBT6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g071rb.pdf"
+packages={ C="LQFP48",CU="UFQFPN48",GU="UFQFPN28",K="LQFP32",KU="UFQFPN32",R="LQFP64" }
+densities="68B"
+gpio=[0x9fff,0xffff,0x20c0,0x000f,0,0,0]
+mask.GU=[0x9fff,0x01fb,0x0040,0,0,0,0]
+mask.K=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.KU=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.R=[0x9fff,0xffff,0x3fff,0x037f,0,0,0]
+fixed=["RB"]

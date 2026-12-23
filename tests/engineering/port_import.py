@@ -155,6 +155,9 @@ def local(work, sources):
              ("G474", "STM32G474RET6", "DMA1_Channel", 27, "thumbv7em-none-eabihf"),
              ("H743", "STM32H743ZIT6", "DMA1_Stream", 44, "thumbv7em-none-eabihf"),
              ("C031", "STM32C031C6T6", "", None, "thumbv6m-none-eabi")]
+    for key,part in (("C071","STM32C071FBP6"),("G071","STM32G071KBT6")):
+        if key in sources["parts"]:
+            tests.append((key,part,"",None,"thumbv6m-none-eabi"))
     result = {}
     for key, part, dma, request, target in tests:
         params = sources["parts"][key]
@@ -176,11 +179,11 @@ def local(work, sources):
         if dma:
             require(any(row["signal"] == "USART2_TX" and row["resources"].startswith(dma)
                         and row["request_id"] == request for row in d["dma"]), "DMA binding mismatch")
-        require((folder/"memory.ld").is_file() == (key != "C031"), "unreviewed linker")
+        require((folder/"memory.ld").is_file(), "missing reviewed layout")
         compile_sources(folder, work, target)
         print("PASS", part, "generated register layer", len(selection), "instances", flush=True)
         result[part] = {"generated":generated["generation"], "selected":selection, "target":target,
-                        "scope":"register / C binding cross-compile only", "source":data["inputs"][3]["sha256"],
+                        "scope":"register / C binding cross-compile only", "source":next(v["sha256"] for v in data["inputs"] if v.get("source")=="CMSIS device header"),
                         "generator":data["inputs"][0], "firmware":"UNKNOWN", "physical":"UNKNOWN"}
     return result
 

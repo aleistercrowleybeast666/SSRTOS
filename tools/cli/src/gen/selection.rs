@@ -158,7 +158,7 @@ fn check_flags(command: &[String], expected: &[String], sim: bool) -> Fallible<(
 pub(crate) fn needs_platform(p: &Project, sim: bool) -> bool {
     drivers(p)
         || p.hardware.clock.is_some()
-        || p.vendor_clocks()
+        || p.supplementary_setup()
         || (!sim && p.system.mode == Mode::Protected)
 }
 

@@ -76,6 +76,7 @@ function body() {
   }
   if (values.options) {
     const opts = values.options
+    if (values.source !== 'HSI') delete opts.hsi_div
     if (!opts.lse_hz) delete opts.lse_bypass
     if (!opts.aux_hse_hz) delete opts.aux_bypass
     if (values.source?.endsWith('HSE')) {
@@ -124,12 +125,14 @@ function tree(r: Json, x: Json) {
     esc(src),
     esc(hz(domain[String(src)])),
   ])
-  const apb = ['PCLK1', 'PCLK2', 'PCLK3', 'PCLK4'].filter((name, i) => i < 2 || domain[name])
+  const apb = current().family?.clock_controls?.one_apb
+    ? ['PCLK1']
+    : ['PCLK1', 'PCLK2', 'PCLK3', 'PCLK4'].filter((name, i) => i < 2 || domain[name])
   return stack(
     `<div class="clock-diagram">
-    <div class="clock-column">${chipBox((r.source || 'HSI').replace(/^PLL_/, ''), r.input_hz, x.bypass ? 'Bypass' : '')}</div>
+    <div class="clock-column">${chipBox((r.source || 'HSI').replace(/^PLL_/, ''), r.input_hz, x.bypass ? 'Bypass' : x.options?.hsi_div ? 'HSI ÷ ' + x.options.hsi_div : '')}</div>
     ${pll ? `<div class="clock-column">${chipBox('PLL · VCO', r.pll_vco_hz, '÷ ' + pll.m + ' × ' + pll.n)}</div>` : ''}
-    <div class="clock-column">${chipBox('SYSCLK', r.sys_hz, pll ? '÷ ' + pll.div : '', true)}</div>
+    <div class="clock-column">${chipBox('SYSCLK', r.sys_hz, pll ? '÷ ' + pll.div : x.options?.sys_div ? '÷ ' + x.options.sys_div : '', true)}</div>
     <div class="clock-column">${chipBox('HCLK', r.ahb_hz, 'AHB ÷ ' + (x.ahb_div || 1))}</div>
     <div class="clock-column clock-branch">${apb.map((k, i) => chipBox(k, domain[k] ?? r['apb' + (i + 1) + '_hz'], i < 2 ? 'APB ÷ ' + (x['apb' + (i + 1) + '_div'] || 1) : '')).join('')}</div></div>`,
     row(
@@ -309,6 +312,9 @@ export function clockTree() {
           controls.vdd_floor ? numberField(tr('最低电压'), options, 'vdd_min_mv', 'mV') : '',
           controls.ldo ? toggle(tr('已确认 H7 的 LDO 接线'), options, 'confirm_ldo', '', local) : '',
           numberField(tr('总时钟容差'), options, 'tolerance_ppm', 'ppm'),
+          ...(controls.prescalers || [])
+            .filter((k: string) => k !== 'hsi_div' || x.source === 'HSI')
+            .map((k: string) => numberField(k, options, k, '')),
         ),
         edit
           ? grid(
@@ -321,11 +327,12 @@ export function clockTree() {
               'bus',
               tr('总线目标频率'),
               grid(
-                ...['ahb_hz', 'apb1_hz', 'apb2_hz'].map((k) =>
+                ...(controls.one_apb ? ['ahb_hz', 'apb1_hz'] : ['ahb_hz', 'apb1_hz', 'apb2_hz']).map((k) =>
                   numberField(k.split('_')[0].toUpperCase(), x, k),
                 ),
               ),
             ),
+        controls.one_apb ? note(tr('两组 APB 参数对应同一个分频器，手动调整时请保持一致。')) : '',
         settings(adapter, controls, options, external),
         note(tr('供电、振荡器和容差由板级设计提供，频率不代表实测值。')),
         tools(

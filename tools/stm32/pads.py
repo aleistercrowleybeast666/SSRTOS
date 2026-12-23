@@ -12,7 +12,7 @@ from inventory import checked_output, checked_file, digest, require
 ROOT = silicon.ROOT
 CONFIG = ROOT/"platform/stm32/pads.toml"
 RUST = ROOT/"tools/config/src/instances.rs"
-PARTS = dict(f103="STM32F103C8T6", f407="STM32F407VET6", g474="STM32G474RET6", h743="STM32H743ZIT6")
+PARTS = dict(c031="STM32C031C6T6", c071="STM32C071RBT6", g071="STM32G071RBT6", f103="STM32F103C8T6", f407="STM32F407VET6", g474="STM32G474RET6", h743="STM32H743ZIT6")
 # Check the routing superset on a larger package where the primary
 # development board does not expose every controller. variants.py checks
 # each individual order code before filtering by its bonded GPIO masks.

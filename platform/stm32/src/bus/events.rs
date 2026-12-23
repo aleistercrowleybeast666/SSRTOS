@@ -22,7 +22,10 @@ impl Route {
     }
     fn lines(&self) -> core::ops::RangeInclusive<u32> {
         let start = u32::from(self.hw.irq);
-        let error = u32::from(matches!(self.hw.ip, Ip::I2C1 | Ip::I2C2));
+        let error = u32::from(
+            matches!(self.hw.ip, Ip::I2C1 | Ip::I2C2)
+                && self.words[5] & crate::native::I2C_COMPACT == 0,
+        );
         start..=start + error
     }
     fn interrupt_mask(&self, phase: Phase, last: bool) -> Ss<(u32, u32, u32)> {

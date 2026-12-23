@@ -49,7 +49,7 @@ impl Check {
 fn arm(c: &chip::Chip) -> bool {
     matches!(
         c.driver,
-        "f103" | "f407" | "g474" | "h743" | "v6m" | "v8base" | "v8m" | "v81m"
+        "c031" | "c071" | "g071" | "f103" | "f407" | "g474" | "h743" | "v6m" | "v8base" | "v8m" | "v81m"
     )
 }
 

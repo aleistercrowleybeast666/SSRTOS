@@ -90,6 +90,7 @@ fn kernel(part: &Chip, group: &str, raw: &str) -> Result<String> {
         raw
     };
     let src = match (driver, group, src) {
+        ("c031"|"c071"|"g071",_,"PCLK")=>"PCLK1",
         ("h743", _, "D1HCLK") => "HCLK",
         ("h743", _, "D2PCLK1") => "PCLK1",
         ("h743", _, "D2PCLK2") => "PCLK2",
@@ -231,7 +232,7 @@ impl Input<'_> {
         if pll.is_some() {
             let extras: &[&str] = match part.driver {
                 "f407" => &["Q"],
-                "g474" => &["P", "Q"],
+                "g474" | "g071" => &["P", "Q"],
                 "h743" => &["Q", "R"],
                 _ => &[],
             };

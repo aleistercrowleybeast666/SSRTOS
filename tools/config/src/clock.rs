@@ -4,6 +4,8 @@ use crate::{chip::Chip, validate::error, Diagnostic, Hardware, Mode, Project};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+#[cfg(test)]
+mod compact;
 mod mux;
 mod usb;
 mod outputs;
@@ -141,6 +143,9 @@ impl Clock {
         }
         let spec =
             profile(c.clock_key()).ok_or_else(|| issue("source", "no static clock description"))?;
+        if self.options.hsi_div.is_some() && self.source!=Source::Hsi {
+            return Err(issue("options.hsi_div","only direct HSI uses the HSI system prescaler"));
+        }
         if let Some(hz) = self.hse_hz {
             if !profile::contains(
                 if self.bypass {
@@ -167,17 +172,20 @@ impl Clock {
                 .copied()
                 .ok_or_else(|| issue("source", "CSI is unavailable"));
         }
-        Ok(c.clock_hz)
+        divide(spec.oscillators["HSI"],self.options.hsi_div.unwrap_or(1),"options.hsi_div")
     }
     fn limits(&self, c: &Chip, sys: u32, hclk: u32, p1: u32, p2: u32) -> Result<&'static Point> {
         let p = self.options.point(c.clock_key(), sys)?;
+        if c.compact_stm32() && p1!=p2 {
+            return Err(issue("apb2_div","there is one APB prescaler. Use the same divider for both views"));
+        }
         if self.voltage_scale != p.scale || hclk > p.ahb || p1 > p.apb[0] || p2 > p.apb[1] {
             return Err(issue(
                 "voltage_scale",
                 "unsupported voltage scale, AHB or APB frequency",
             ));
         }
-        let flash = if c.driver == "f103" { sys } else { hclk };
+        let flash = if matches!(c.driver,"f103"|"c031"|"c071") { sys } else { hclk };
         if self.flash_wait_states > p.max_ws
             || flash.max(c.clock_hz).div_ceil(p.flash_step) > u32::from(self.flash_wait_states) + 1
         {
@@ -191,7 +199,42 @@ impl Clock {
 }
 
 impl Hardware {
+    /// Validate every reservation including disabled devices and GPIO aliases.
+    /// Only active owners may cause a SYSCFG register update.
+    pub(crate) fn pin_routing(&self,c:&Chip)->Result<(u32,u32)> {
+        let bad=|s:String|error("SS211","remap",s);
+        if !c.compact_stm32(){
+            return if self.remap.is_empty(){Ok((0,0))}else{Err(bad("pin remap unavailable for this platform".into()))};
+        }
+        if let Some(v)=crate::chip::variant(c.mcu) {
+            for group in v.tied {
+                if group.iter().filter(|&&p|self.pins.contains_key(p)).count()>1 {
+                    return Err(bad(format!("{} share one package pin",group.join("/"))));
+                }
+            }
+        }
+        let small=c.package.starts_with("TSSOP20")||c.package.starts_with("UFQFPN28");
+        let mut count=0;
+        let (mut mask,mut value)=(0,0);
+        let active=|name:&str|self.devices.iter().any(|d|d.settings.get("init")==Some(&1)&&d.pins.iter().any(|p|p==name));
+        for (a,b,bit) in [("PA9","PA11",8),("PA10","PA12",16)]{
+            let explicit=self.remap.iter().any(|p|p==a);
+            if explicit {count+=1;}
+            let mapping=explicit || small && self.pins.contains_key(a);
+            if mapping && (!self.pins.contains_key(a) || self.pins.contains_key(b)){
+                return Err(bad(format!("remapping {a} to {b} requires {a} and excludes {b}")));
+            }
+            if active(b) || mapping && active(a) {
+                mask|=bit;
+                if mapping {value|=bit;}
+            }
+        }
+        if count!=self.remap.len() {return Err(bad("use PA9 and/or PA10 once each".into()));}
+        Ok((mask,value))
+    }
+
     pub fn clock_rates(&self, c: &Chip) -> Result<Rates> {
+        self.pin_routing(c)?;
         let (source, input, sys, ahb, apb1, apb2, pll_vco_hz) = match &self.clock {
             None => ("HSI", c.clock_hz, c.clock_hz, 1, 1, 1, None),
             Some(x) => {
@@ -202,7 +245,7 @@ impl Hardware {
                         .pll(c.driver, x.source, input, p)?;
                     (Some(vco), sys)
                 } else {
-                    (None, input)
+                    (None, divide(input,x.options.sys_div.unwrap_or(1),"options.sys_div")?)
                 };
                 (
                     x.source.name(),
@@ -314,10 +357,20 @@ impl Project {
     pub fn rates(&self) -> Result<Rates> {
         self.hardware.clock_rates(self.chip()?)
     }
+    pub fn supplementary_setup(&self)->bool{
+        self.vendor_clocks() || self.chip().is_ok_and(|c|self.hardware.pin_routing(c).is_ok_and(|(m,_)|m!=0))
+    }
     pub fn clock_plan(&self) -> Result<Plan> {
         let rates = self.rates()?;
         let chip=self.chip()?;
         let mut plan=plan::make(chip, self.hardware.clock.as_ref(), &rates)?;
+        let (mask,value)=self.hardware.pin_routing(chip)?;
+        if mask!=0 {
+            for (reg,m,v) in [(0x40021040,1,1),(0x40010000,mask,value)] {
+                plan.steps.push([reg,m,v,m,v]);
+                plan.checks.push([reg,m,v]);
+            }
+        }
         if let Some(v)=&self.hardware.vendor{
             let extensions=crate::vendor::extensions_for(chip);
             for n in v.backends.keys(){

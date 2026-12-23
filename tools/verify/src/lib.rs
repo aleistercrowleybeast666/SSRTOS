@@ -66,7 +66,8 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let flash_base = map.flash;
     let flash_end = flash_base + hw.flash_bytes;
     let ram_base = map.ram;
-    let ram_end = ram_base + hw.ram_bytes;
+    let capacity = chip.ram_limit(sim, hw.ram_bytes);
+    let ram_end = ram_base + capacity;
     let parts = p.partitions_for(sim)?;
     let msp = if s.kernel.mpu {
         16384
@@ -558,7 +559,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     )?;
     let allocated = main.ram + msp + total_app_ram;
     check(
-        allocated <= hw.ram_bytes && private_ram <= main.ram,
+        allocated <= capacity && private_ram <= main.ram,
         "total physical memory",
     )?;
     let timing = if protected && !sim {
@@ -586,7 +587,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "bin_gap_bytes":bin.len()-main.load_bytes,
             "kernel_and_unpartitioned":occupied-total_app_flash,"kernel_limit":code_limit,"partition_span":flash_end-code_limit,
             "padding_bytes":bin.len()-occupied,"headroom_before_partitions":code_limit-flash_base-(main.present[..((code_limit-flash_base) as usize).min(main.present.len())].iter().rposition(|b|*b).map_or(0,|i|i as u32+1))},
-        "ram":{"base":ram_base,"capacity":hw.ram_bytes,"loaded_or_reserved":allocated,
+        "ram":{"base":ram_base,"capacity":capacity,"loaded_or_reserved":allocated,
             "kernel_and_unpartitioned_segments":main.ram,"msp":msp, "compact_stack_requested":s.kernel.compact_stack, "compact_stack_active":msp == 1536,
             "thread_stacks":all_stacks,"idle_stack":256,
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,

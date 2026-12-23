@@ -96,6 +96,13 @@
       "format": "uint32",
       "minimum": 0.0
     },
+    "remap": {
+      "description": "Logical PA9/PA10 routed to PA11/PA12 on packages with SYSCFG remap.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "sdram": {
       "anyOf": [
         {
@@ -312,6 +319,24 @@
             "type": "string"
           }
         },
+        "hsi_div": {
+          "description": "HSI system prescaler (C0/G0, direct HSI only).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "hsiker_div": {
+          "description": "C0 independent HSI kernel prescaler.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
         "i2s": {
           "anyOf": [
             {
@@ -367,6 +392,15 @@
               "type": "null"
             }
           ]
+        },
+        "sys_div": {
+          "description": "C071 system clock prescaler before HPRE.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
         },
         "tolerance_ppm": {
           "description": "Total assumed tolerance for the CPU, including source and synthesis.",
