@@ -37,3 +37,5 @@ ss @selection --apply --review $plan.review
 ## 已执行的检查
 
 [初次跨系列记录](../tests/engineering/vendor-build.json)及[复核记录](../tests/engineering/vendor-bridge-current.json)包含五个真实 ARM 链接，覆盖 F103、F405、F407、G474、H743，含 C、Rust 和 LTO。初次接入时构建曾出现 SS452，原因是生成的桥接单元未纳入依赖复算。补录后通过，改写生成依赖或已选头文件仍会失效。主机替身检查所有者、上下文、串口、片选及错误锁定。[定时器记录](../tests/engineering/vendor-timer.json)补充四个链接和 16 次时钟表变更拒绝。以上没有实板传输证据，不能据此认定厂商全部 API 或回调可用。
+
+[紧凑器件复查](../tests/engineering/vendor-compact.json)将同一 GPIO 与 USART 混合工作流扩至 C031、C071 和 G071。选择对应系列的 HAL Inc、精确设备头和 CMSIS 的 core_cm0plus.h。Armv6-M 的上下文核对只使用 IPSR 和 PRIMASK。仍需目标设备的 RAM、Flash 预算和引脚可用。所有第三方源码只进入使用者的本地快照。

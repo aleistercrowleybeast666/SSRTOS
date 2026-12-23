@@ -38,7 +38,7 @@ def snapshot(options):
     part=options.mcu
     cpu=spec["define"]
     name=spec["family"]
-    require(re.fullmatch("STM32[A-Z0-9]{6}[TU]6",part) and re.fullmatch("stm32[fgh][0-9]xx",name)
+    require(re.fullmatch("STM32[A-Z0-9]{6}[TUP]6",part) and re.fullmatch("stm32[cfgh][0-9]xx",name)
             and re.fullmatch("STM32[A-Z0-9]{4}x[xBCE]",cpu) and cpu[:9]==part[:9]
             and name[:7]==part[:7].lower(),"pack identity mismatch")
     hal,device,core=roots(part,options.pack,options.hal,options.header,options.core)
@@ -72,7 +72,7 @@ def snapshot(options):
     # in the Cube tree are never exposed as compiler inputs.
     for leaf in [cpu.lower()+".h",name+".h","system_"+name+".h"]:
         add("Device",device,leaf)
-    core_name={"stm32f1xx":"cm3","stm32f4xx":"cm4","stm32g4xx":"cm4","stm32h7xx":"cm7"}[name]
+    core_name={"stm32c0xx":"cm0plus","stm32g0xx":"cm0plus","stm32f1xx":"cm3","stm32f4xx":"cm4","stm32g4xx":"cm4","stm32h7xx":"cm7"}[name]
     for file in sorted(core.glob("*.h")):
         if file.stem=="core_"+core_name or file.stem.startswith(("cmsis_","mpu_armv7","cachel1_armv7","pac_armv81")):
             add("Core",core,file.name)

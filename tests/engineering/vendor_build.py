@@ -6,7 +6,8 @@ import subprocess
 import tempfile
 from arm_fixture import ROOT, build, command, need, policy, sha, suite
 
-CONFIGS={"f103":"STM32F103CBT6","f405":"STM32F405RGT6","f407":"STM32F407VET6","g474":"STM32G474CET6","h743":"STM32H743ZGT6"}
+CONFIGS={"c031":"STM32C031C6T6","c071":"STM32C071RBT6","g071":"STM32G071RBT6",
+         "f103":"STM32F103CBT6","f405":"STM32F405RGT6","f407":"STM32F407VET6","g474":"STM32G474CET6","h743":"STM32H743ZGT6"}
 
 APP="""#include "ss_config.h"
 #include "ss_kernel.h"

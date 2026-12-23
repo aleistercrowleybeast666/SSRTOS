@@ -954,3 +954,7 @@ C071 的 32 位包内存与 G474 半字路径共用端点、会话、撤销、CD
 ### 阶段 8b · 修正 H743 无片选线路的 SPI v3
 
 寄存器模型复现 no_cs=1 时 CR1 初值 0，SSM 模式要求 SSI 为 0x1000。改按 CFG2.SSM 选择 SSI，启动、结束和复位用同一条件。硬件片选和 GPIO 片选维持原行为。380 项 Rust 测试通过。tests/engineering/spi-ssm.json 记录三份 H743 Standard ARM 制品，步进、中断和 DMA 均通过，12 个表项变异及三个 Protected 非托管 CS 请求被拒绝。未对实板作推论。
+
+### 阶段 8c · 为 Cortex-M0+ 提供实际 HAL 和 LL 入口
+
+C031、C071、G071 现在使用准确的 CMSIS 宏和 cm0plus 头文件。避免在 Armv6-M 上读取不存在的 BASEPRI 和 FAULTMASK。tests/engineering/vendor-compact.json 覆盖八个 ARM 制品，三份 M0+ 均为 Flash 9668 字节、RAM 6664 字节。每个均拒绝已修改的依赖，F407 另做主机分派替身核查。此处只验证链接和制品，不宣称外设实测。

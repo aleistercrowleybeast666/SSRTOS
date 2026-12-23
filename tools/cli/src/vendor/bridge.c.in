@@ -7,7 +7,11 @@
 
 static SsResult Bridge_CheckOwner(void)
 {
-    if ((__get_IPSR() | __get_PRIMASK() | __get_BASEPRI() | __get_FAULTMASK()) != 0u)
+    uint32_t context = __get_IPSR() | __get_PRIMASK();
+#if !defined(__ARM_ARCH_6M__)
+    context |= __get_BASEPRI() | __get_FAULTMASK();
+#endif
+    if (context != 0u)
     {
         return SS_CONTEXT;
     }
