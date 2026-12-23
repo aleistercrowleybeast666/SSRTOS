@@ -749,7 +749,7 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 ## 生成器专项 6b · Windows 工具链
 
 新增 [工具链检查和按需安装](TOOLCHAIN.md)。按 Cortex-M 目标列出版本、路径、标准库与缺项。受控下载和本地归档均需核对计划及 SHA-256，只使用新目录，不修改系统 PATH。Lean 为已记录的本地归档摘要。
-276 项 Rust 回归、56 个 CLI 帮助入口通过。真实的 [Arm GNU 和 Lean](../tests/engineering/toolchain-local.json)、[Python 与 OpenOCD](../tests/engineering/toolchain-download.json) 临时安装及检查通过。保留失败原因和修正，归档根 ./ 曾被误拒，Windows tar 对西里尔目标脚本输出本地编码也一度导致预检中止。改用字节核对路径，补充用例并复验。先前目录、错误摘要、过期复核和空路径场景均覆盖。工具能运行不授予板卡证据。
+276 项 Rust 回归、56 个 CLI 帮助入口通过。真实的 [Arm GNU 和 Lean](../tests/engineering/toolchain-archives.json)、[Python 与 OpenOCD](../tests/engineering/toolchain-download.json) 临时安装及检查通过。保留失败原因和修正，归档根 ./ 曾被误拒，Windows tar 对西里尔目标脚本输出本地编码也一度导致预检中止。改用字节核对路径，补充用例并复验。先前目录、错误摘要、过期复核和空路径场景均覆盖。工具能运行不授予板卡证据。
 
 ## 生成器专项 6c · 两种编辑器的共用调用与 API 目录
 
@@ -770,3 +770,7 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 
 - 两个宿主共用工程评估页，分别呈现两个模式的配置、目标制品、Protected 证据及实板结果。按控制器显示 Native、统一轮询和厂商扩展的条件。预览、许可摘要、显式移交、绑定和撤回均交给 CLI，外部变更清除旧评估。
 - 使用本地 H743 Cube 包执行 `tests/host/studio.cjs --vendor`，TIM6 LL 与 TIM7 HAL 组合，取消、应用、重载、解除及保留快照通过。F407 Protected 配置 PASS 时禁用厂商后端，没有制品和实板证据时维持 UNKNOWN。17 页三种宽度英文深色回归通过，VSIX 280 个签名。Windows WebView2 原生程序完成建工程、改配置与源码、构建、复核、条件分析和探针计划预览 15 步。全程离线，未连接台架。
+
+### STM32 阶段 6g · 发行输入预检
+
+公开源码扫描已核对受限文件、路径及第三方声明。将只含归档版本、摘要和测试结果的工具链报告更名为 toolchain-archives.json，保留原字节和历史引用映射。继续拒绝未审阅的 local 文件，不放宽发布过滤器。
