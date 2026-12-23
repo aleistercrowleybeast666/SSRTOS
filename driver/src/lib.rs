@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 pub mod adc;
 pub mod bus;
+pub mod can;
 pub mod dma;
 pub mod media;
 pub mod sector;

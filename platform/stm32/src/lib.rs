@@ -8,6 +8,7 @@ pub mod budget;
 #[cfg(any(test, feature = "stepped-bus"))]
 pub mod bus;
 mod bus_v1;
+pub mod can;
 pub mod clock;
 mod dma;
 pub mod f103;
