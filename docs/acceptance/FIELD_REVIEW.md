@@ -68,4 +68,4 @@ C 缺第 8、11、43、46、49、80、83、84、88、90 组，最大有效间隔
 * C03 八项测量以已公开的起止点验收。额外要求完整异常进出、全部屏蔽路径或用户有效 CPU 下界时仍无完整证据。C12 的条件分析成立不等于任何实际工程均满足 4 ms 或一定有可用 CPU 余量。
 * C06 的 C 站及 CAN 连续观测、旧 H7 回退与首轮停机继续单列。没有因此阻止常规开发。D08 的正式独立复核和完整 MC/DC 仍无结论，按扩展审核管理。
 
-在源码根目录运行 `python tests/engineering/history_check.py` 和 `python tests/engineering/field_review.py --negative`。两者均不接触开发板。
+在含原提交的 Git 工作区运行 `python tests/engineering/field_review.py --negative`。它先核验归档输入，再将原始修订的测试和 SDK 放入临时目录执行旧版全量检查。无 Git 的分发包运行 `python tests/engineering/field_review.py --observations` 可检查 385 份摘要、已记录轮次、接收位图和 ADC 见证，不包含原固件源码的重放。两者均不接触开发板。

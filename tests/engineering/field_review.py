@@ -4,6 +4,10 @@ from fractions import Fraction
 import argparse
 import json
 import sys
+import io
+import subprocess
+import tempfile
+from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -150,11 +154,53 @@ def controls():
     raise ValueError("corrupt receiver bitmap accepted")
 
 
+def historical_replay(negative):
+    # No live check is replaced. The original checks see ONLY their version of the firmware.
+    # Git is a source of bytes, never used to change the current worktree.
+    import history_check
+    history_check.audit()
+    if not (ROOT / ".git").exists():
+        raise SystemExit("Full replay requires a checkout with the archived Git revision. Use --observations for the recorded summaries.")
+    data = subprocess.check_output(["git", "archive", "--format=zip", SOURCE], cwd=ROOT)
+    with tempfile.TemporaryDirectory(prefix="ss-original-") as temporary, ZipFile(io.BytesIO(data)) as archive:
+        work = Path(temporary)
+        for entry in archive.infolist():
+            name = entry.filename
+            if name.startswith(("community/tmp102/", "examples/driver/")) or name in (
+                    "tests/host/max6675.c", "tests/host/tmp102.py", "tests/host/tmp102.c"):
+                continue
+            if not entry.is_dir():
+                archive.extract(entry, work)
+        mirror = work / "tests/engineering"
+        mirror.mkdir(exist_ok=True)
+        for path in (RECORD, Path(__file__)):
+            (mirror / path.name).write_bytes(path.read_bytes())
+        cmd = [sys.executable, "-B", "-I", str(mirror / "field_review.py"), "--original-inputs"]
+        subprocess.run(cmd + (["--negative"] if negative else []), cwd=work, check=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--negative", action="store_true")
+    ap.add_argument("--original-inputs", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--observations", action="store_true", help="check published observations, no source-replay claim")
     args = ap.parse_args()
+    if args.observations:
+        require(not (args.record or args.negative or args.original_inputs), "choose one mode")
+        import history_check
+        history_check.audit()
+        snapshot = json.loads(RECORD.read_bytes())
+        raw = read("soak-night")
+        require(raw["sdk"] == soak_results.c.lineage.CAN_PLL and snapshot["base"] == SOURCE and
+                snapshot["boards"] == {k: classify(row) for k, row in raw["summary"]["cpu"].items()}
+                and snapshot["can"] == bus_report(raw["summary"]) and snapshot["adc"] == adc_report(),
+                "changed observations")
+        print("PASS saved observations only, firmware inputs not re-executed")
+        raise SystemExit(0)
+    if not args.original_inputs and not args.record:
+        historical_replay(args.negative)
+        raise SystemExit(0)
     result = generate()
     if args.negative:
         controls()
