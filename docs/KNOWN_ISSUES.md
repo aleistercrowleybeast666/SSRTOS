@@ -14,7 +14,7 @@
 | SDIO 与 SDMMC1 传输 | 修复并分项复验。原 Protected 在 CMD17 出现接收溢出，放大窗口仍失败。H743 首个裸机对照多读一个字，F407 一个写入配置出现发送欠载 | [首轮数据](../tests/alpha/FOUR_BOARDS.md)与[修复后结果](../tests/alpha/FIELD30.md)分开保留。F407 使用具名传输时钟和写入预填充。H743 分批收取并核对终止条件。仅限单线、单块、PIO，不声称四线、多块命令和卡兼容性 |
 | F4-B 卡槽 | 本板例外。原卡在 CMD8 超时，换卡后 CMD55 CRC 错，独立裸机也在 CMD8 失败。两张卡分别在 A 可读 | 不能据此归因于 64 GB 容量或确定具体触点。B 不作卡验证板，保留[换卡和裸机诊断](../tests/alpha/FOUR_BOARDS.md) |
 | CAN 时钟与交付 | F407 的 CAN1 按实际 PCLK1 选 500 kbit/s 分频，仅接受 16 或 24 MHz。旧的单一分频不能覆盖 PLL 配置 | 应用自行确认交付。[拥塞段](../tests/alpha/FIELD30.md)接收端刻意延后，32 个入队仅取到 3 帧。同一次实验中另有 4096 轮经过校验的问答，不能混作无损压力结果 |
-| CAN 在线采集 | 初版校验遗漏辅助计数，A 第 21 组首快照和 B 第 73 组末快照均读到一对相同的异常字 | 保留 [A 原样本](../tests/alpha/results/can-acquisition.json)和[双端复核](../tests/alpha/MONITOR.md)。新检查拒收不满足计数关系的组，CPU 与链路分开评估。未定位到唯一硬件原因 |
+| CAN 在线采集 | 初版校验遗漏辅助计数，A 第 21 组首快照和 B 第 73 组末快照均读到一对相同的异常字。B 第 101 组首快照有 15 个字相同，含首尾提交 | 保留 [A 原样本](../tests/alpha/results/can-acquisition.json)和[双端复核](../tests/alpha/MONITOR.md)。新检查拒收不满足计数关系的组，CPU 与链路分开评估。未定位到唯一硬件原因 |
 | C09，F407 ADC 在线读 | 未解决。首轮运行中 1,300/2,208 个常量错读。[同板对照](../tests/alpha/results/adc-idle.json)仅替换空闲指令。NOP 时 0/2,208，原版 WFI 时 1,278/2,208。均未触发板内校验失败。[独立串口见证](../tests/alpha/FIELD30.md)在第 549 轮收到完整 108 B，板内 884 次比对一致，48 组在线固定参考仍不符 | [固件自检与完整暂停快照](../tests/alpha/results/adc-witness.json)支持目标实际有进展，问题也影响无关静态区。在线异常与空闲休眠相关，探针、总线或调试采集环节未唯一定位。不得用忙等替代正式空闲路径。暂用完整已提交的停核快照，保留 [未提交样本](../tests/alpha/results/adc-open.json) |
 | C06，H743 连续性 | 旧版回退原因未知。新增重启计数、复位标志和现场，三板 120 秒通过 | [先导失败与监测](../tests/alpha/MONITOR.md)分开保留。另有[暂停超时](../tests/alpha/results/after-nor.json)，SS721 同镜像复读前进 422 轮。3092511 为工具提示，不能解释长期回退 |
 | A22c、A28、A30 | 真实 CAN、UART 与单线读卡已有[分项证据](../tests/alpha/FIELD30.md)。A22c 的通用组合事务仍缺真实设备对照 | OLED 写入和 QUADSPI 读回不覆盖通用 SPI 或 I²C 的组合事务。固定台架不能推广为通用 USART3、故障总线恢复或所有卡种支持 |

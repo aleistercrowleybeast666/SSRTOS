@@ -302,8 +302,8 @@ def report(summary):
                      f'缺少有效 CAN 组号为 {bus[site]["missing"] or "无"}。')
         for incident in summary["can_audit"]["invalid"][site]:
             fields = "、".join(incident["endpoints"])
-            marker = "、".join(incident["repeated"])
-            clue = f"{marker} 的静默数与峰值均为 0x080001d1。" if marker else ""
+            clue = "".join(f'{side} 中 {len(names)} 个字段为 0x080001d1（{", ".join(names)}）。'
+                           for side, names in incident["repeated"].items() if names)
             lines.append(f'  * 第 {incident["index"]} 组，{incident["utc"]}，{fields} 快照不满足计数关系，'
                          f'整组 CAN 观察无效。{clue}')
     lines += ["", "连续性判据与外部总线分别复算。H743 这个诊断版本的结果不能关闭旧版计数回退的根因调查。"

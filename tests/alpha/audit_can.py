@@ -57,7 +57,8 @@ def project(items):
         for sample in item["samples"]["f407ve"]:
             problems = anomaly(sample["can"]) if "can" in sample else {}
             if problems:
-                markers = [side for side in problems if sample["can"][side][15:17] == [0x080001d1]*2]
+                markers = {side: [field for field, value in zip(duplex_can.FIELDS, sample["can"][side], strict=True)
+                                  if value == 0x080001d1] for side in problems}
                 rejected.append(dict(index=sample["index"], utc=sample["utc"], endpoints=problems,
                                      repeated=markers, raw=c.identity(sample["can"])))
                 # Leave the CPU samples, timestamp and index intact. The CAN
@@ -105,7 +106,7 @@ def paired_controls(items):
                 problem, = rejected[site]
                 raw = trial[site]["samples"]["f407ve"]
                 clean = view[site]["samples"]["f407ve"]
-                require(problem["index"] == index and problem["repeated"] == [side]
+                require(problem["index"] == index and problem["repeated"] == {side: ["silence", "peak"]}
                         and problem["raw"] == c.identity(raw[index]["can"])
                         and clean[index] == {k: v for k, v in raw[index].items() if k != "can"}
                         and clean[:index] == raw[:index] and clean[index+1:] == raw[index+1:],
@@ -163,6 +164,19 @@ def controls():
                     and flags["invalid"][site][0]["index"] == i and c.identity(trial) == snapshot,
                     "mutation or gap was ignored")
             count += 1
+    trial = deepcopy(items)
+    point = trial["F4-B"]["samples"]["f407ve"][2]["can"]
+    # The two commits and the attempted count can all agree on the same wrong word.
+    changed = [x for x in range(len(good)) if x not in (0, 4, 16)]
+    for index in changed:
+        point["first"][index] = 0x080001d1
+    _, _, flags = examine(trial)
+    event, = flags["invalid"]["F4-B"]
+    require(event["repeated"] == {"first": [duplex_can.FIELDS[i] for i in changed]}
+            and event["endpoints"] == {"first": "CAN transmission counters"}
+            and not flags["complete"] and duplex_can.group([point["first"]])["valid"] == 0,
+            "multiple stale words mistaken for one consistent frame")
+    count += 1
     paired_controls(items)
     print("PASS historical substitution, valid occupancies, malformed widths and", count, "injected errors")
 
