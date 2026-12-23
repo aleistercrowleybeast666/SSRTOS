@@ -28,6 +28,7 @@ let checked = '',
 export function resetStarter() {
   tab = 'templates'
   fileReport = null
+  mode.template = 'minimal'
   hasFile = false
   board = boardDefaults()
   checked = ''
@@ -39,6 +40,7 @@ function askIoc(choose: boolean) {
       fileReport = null
       hasFile = false
       checked = ''
+      mode.template = 'minimal'
       board = request
     }
     try {
@@ -197,9 +199,17 @@ function fatCard() {
 
 function importIoc() {
   const current = fileReport
-  const modeKey = mode.template === 'minimal' ? 'standard' : 'protected'
+  const variants = current?.standard?.templates ?? {}
+  const templates = ['minimal', 'protected_app', ...Object.keys(variants)]
+  if (!templates.includes(mode.template)) mode.template = 'minimal'
+  const selected =
+    mode.template === 'minimal'
+      ? current?.standard?.starter
+      : mode.template === 'protected_app'
+        ? current?.protected?.starter
+        : variants[mode.template]
   const valid = !!current && checked === JSON.stringify(board)
-  const canCreate = valid && current?.[modeKey]?.starter?.status === 'PASS'
+  const canCreate = valid && selected?.status === 'PASS'
   const choices: Json[] = Array.isArray(current?.devices) ? current.devices : []
   const set = new Set(board.enable.split(',').filter(Boolean))
   const local = { local: true, render: true }
@@ -303,16 +313,27 @@ function importIoc() {
           stack(
             grid(
               field(tr('工程名称'), s, 'newName', { local: true }),
-              field(tr('运行模式'), mode, 'template', {
+              field(tr('工程模板'), mode, 'template', {
                 ...local,
-                choices: ['minimal', 'protected_app'],
-                choiceLabels: { minimal: 'Standard', protected_app: 'Protected' },
+                choices: templates,
+                choiceLabels: {
+                  minimal: 'Standard · C',
+                  protected_app: 'Protected · C',
+                  rust_app: 'Standard · Rust',
+                  mixed: 'Standard · C + Rust',
+                  usb_cdc: 'Standard · USB CDC',
+                },
               }),
             ),
             layoutChoice(),
+            mode.template === 'usb_cdc'
+              ? note(tr('显式启用 USB，填写有权使用的 VID 和 PID 后设备才会连接。'))
+              : '',
             !canCreate
               ? note(
-                  valid ? tr('所选模板未通过，先处理上方说明。') : tr('设备或时钟已变更，请重新评估。'),
+                  valid
+                    ? selected?.reason || tr('所选模板未通过，先处理上方说明。')
+                    : tr('设备或时钟已变更，请重新评估。'),
                   'warn',
                 )
               : '',

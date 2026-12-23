@@ -946,3 +946,7 @@ C031、C071、G071 复用异步扫描 API。校准期间关闭 DMA，确认 EOCA
 C071 的 32 位包内存与 G474 半字路径共用端点、会话、撤销、CDC 和 C/Rust 接口。生成器核对专用时钟、CRS、控制寄存器和 PMA。HSIUSB48 与系统 HSI 分开。只连接设备端，USB 角色和时钟冲突保持显式，未向 C031、G071 或 Protected 扩展支持。
 
 379 项 Rust 测试、CMSIS / CubeMX 生成、SSStudio `--drd` 通过。模型对 0 到 64 字节逐包往返、末尾对齐、断开失败与越权检查。最初 IOC 反例仅得到时钟状态 unsupported，现保留时钟结果并在请求激活时提供 USB 冲突。[四个 C071 工程](../tests/engineering/compact-usb.json)含两份 CDC 和四个表改动反例，[五个旧平台工程](../tests/engineering/usb-post-drd.json)含两份 Protected。未做主机枚举或实物校准。详见 [USB](USB.md)。
+
+### 阶段 8a · 用配置校验决定起步模板
+
+移除对 C0、G0 和 F1 的模板白名单限制。原有架构、权限、内存和工作模式校验保留。USB CDC 可按 G474 或 C071 型号建工程，也可从支持 USB Device 的 IOC 显式启用。评估结果与向导共用同一个生成路径。主机 Rust 测试 379 项通过。tests/host/starters.py 检查 952 组模板和型号。tests/engineering/starter-matrix.json 的 23 个代表工程通过 ARM 构建和制品复核，拒绝 15 个未启用 USB 或所需保护能力不足的配置。SSStudio 的 --drd 从 IOC 建立 CDC 工程。未连接实板，未测试枚举和电气行为。

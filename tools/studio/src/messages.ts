@@ -1,5 +1,7 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '显式启用 USB，填写有权使用的 VID 和 PID 后设备才会连接。':
+    'Enable USB explicitly and supply an authorized VID and PID to connect the device.',
   'USB 使用独立 HSIUSB48 和 SOF 校准，或外部 48 MHz HSE。APB 至少 16 MHz。':
     'Use the separate HSIUSB48 oscillator with SOF correction, or external 48 MHz HSE. This driver requires APB at 16 MHz or above.',
   周期数: 'cycles',

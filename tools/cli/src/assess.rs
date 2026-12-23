@@ -243,6 +243,16 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
         };
         info[mode]["starter"] = proposal;
     }
+    // Offer single-owner examples using the same path that will materialize them.
+    if info["standard"]["configuration"] != "FAIL" {
+        for template in ["rust_app", "mixed", "usb_cdc"] {
+            if template == "usb_cdc" && !parsed.hardware.devices.iter().any(|d| d.name == "USB") {
+                continue;
+            }
+            info["standard"]["templates"][template] =
+                crate::project::candidate(root, &parsed, options, template);
+        }
+    }
     info["enabled"] = json!(enable);
     info["warnings"] = json!(parsed.warnings);
     info["pins"] = json!(parsed.hardware.pins);

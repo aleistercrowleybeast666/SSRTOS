@@ -1,6 +1,6 @@
-"""Check every advertised no-pad template/MCU pair. No probe access."""
+"""Check every advertised portable template/MCU pair. No probe access."""
 import argparse
-import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import tempfile
 import tomllib
@@ -17,7 +17,7 @@ PARTS = {
     "STM32G474RET6": ("LQFP64", 16, 128, 96),
 }
 TEMPLATES = ("minimal", "components", "bus", "mixed", "rust_app", "services", "control_loop",
-             "protected_records", "protected_app", "dual_storage", "multiboard_demo")
+             "protected_records", "protected_app", "dual_storage", "multiboard_demo", "usb_cdc")
 
 
 def read(folder, name):
@@ -27,13 +27,23 @@ def read(folder, name):
 def check(root, template, mcu, build):
     path = root / (template + "_" + mcu)
     created = run("new", path, template, "--mcu", mcu, "--shared-sdk")
-    assert (created["mcu"], created["board"]) == (mcu, "SWD-HSI")
+    cdc = template == "usb_cdc"
+    board = "USB-FS-HSI48" if cdc else "SWD-HSI"
+    assert (created["mcu"], created["board"]) == (mcu, board)
     assert run("editor", path)["model"] == run("validate", path)
     hw = read(path, "hardware")
     package, mhz, flash, ram = PARTS[mcu]
+    if cdc and mcu.startswith("STM32C071"):
+        mhz = 48
+        assert hw["clock"]["source"] == "HSI"
     assert (hw["mcu"], hw["package"], hw["board"], hw["cpu_hz"], hw["flash_bytes"], hw["ram_bytes"]) == (
-        mcu, package, "SWD-HSI", mhz * 1_000_000, flash * 1024, ram * 1024)
-    assert not any(hw.get(k) for k in ("devices", "pins", "sdram", "icache", "dcache", "external"))
+        mcu, package, board, mhz * 1_000_000, flash * 1024, ram * 1024)
+    assert not any(hw.get(k) for k in ("sdram", "icache", "dcache", "external"))
+    if cdc:
+        assert hw["pins"] == {"PA11":"USB_DM", "PA12":"USB_DP"}
+        assert [(d["name"],d["settings"]) for d in hw["devices"]] == [("USB",{"init":1})]
+    else:
+        assert not hw.get("devices") and not hw.get("pins")
     origin = ROOT / "examples" / template
     expected = read(origin, "system")
     expected["name"] = path.name
@@ -57,8 +67,8 @@ def main():
         raise RuntimeError("assertions required")
     data = run("catalog")
     catalog = data["templates"]
-    supported=set(json.loads((ROOT/"tests/engineering/variants.json").read_text("utf8"))["pin_routes"])
-    assert len(supported)==38 and set(PARTS)<=supported
+    supported={r["mcu"] for r in data["profiles"] if r["mcu"].startswith("STM32")}
+    assert len(supported)>=112 and set(PARTS)<=supported
     for row in data["profiles"]:
         part=row["mcu"]
         if part in supported:
@@ -68,19 +78,27 @@ def main():
     assert set(PARTS)==supported
     with tempfile.TemporaryDirectory(prefix="ss-starters-") as tmp:
         d = Path(tmp)
-        tested = 0
+        cases = []
         for row in catalog:
             template = row["id"]
             targets = row["starter_mcus"]
             if template not in TEMPLATES:
                 assert targets == []
                 continue
-            eligible = {p for p in supported if template=="minimal" or not p.startswith("STM32F103")}
+            if template == "usb_cdc":
+                eligible = {p for p in supported if p.startswith(("STM32G474","STM32C071"))}
+            elif template in ("minimal","rust_app","mixed","components","bus"):
+                eligible = supported
+            else:
+                eligible = {p for p in supported if not p.startswith(("STM32F103","STM32C0","STM32G0"))}
+                if template in ("dual_storage","protected_records"):
+                    eligible = {p for p in eligible if PARTS[p][3] > 64}
             assert len(targets)==len(eligible) and set(targets)==eligible,(template,set(targets)^eligible)
-            for part in targets:
-                check(d, template, part, opts.build)
-                tested += 1
-        assert tested == 358
+            cases.extend((template, part) for part in targets)
+        assert len(cases) >= 952
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(lambda case:check(d,*case,opts.build),cases))
+        tested=len(cases)
         for name, mcu in (("protected_records", "STM32F103C8T6"), ("sd_read", "STM32F407VET6"),
                           ("stepped_io", "STM32G474RCT6"), ("minimal", "not-a-part")):
             run("new", d / "bad", name, "--mcu", mcu, error="SS015")

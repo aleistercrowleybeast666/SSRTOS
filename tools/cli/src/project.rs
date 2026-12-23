@@ -2,15 +2,15 @@ use super::{Fallible, Project};
 use serde_json::{json, Value};
 use std::{fs, io::Write, path::Path};
 
-// These starter projects use internal clocks and do not claim any pads.
-// Port workspaces and examples that depend on a device keep their own layouts.
+// Only fresh templates with a defined board conversion are portable.
+// Device examples keep their own layouts unless explicitly handled here.
 pub(super) fn starter_mcus(template: &str, project: &Project) -> Vec<&'static str> {
-    if !pin_free(template, project) {
+    if !pin_free(template, project) && template != "usb_cdc" {
         return vec![];
     }
     ss_config::chip::PROFILES
         .iter()
-        .filter(|part| eligible(template, project, part))
+        .filter(|part| starter_board(template, project, part).is_some())
         .map(|part| part.mcu)
         .collect()
 }
@@ -46,27 +46,49 @@ fn pin_free(template: &str, project: &Project) -> bool {
     )
 }
 
-fn starter_board(part: &ss_config::chip::Chip) -> ss_config::Hardware {
+fn starter_board(
+    template: &str,
+    project: &Project,
+    part: &ss_config::chip::Chip,
+) -> Option<ss_config::Hardware> {
+    use ss_config::clock::{Request, Source};
+    ss_config::platform::selection(part)?;
     let mut hw = part.reference("SWD-HSI");
     hw.flash_bytes = hw.flash_bytes.min(128 * 1024);
-    hw
-}
-
-fn eligible(template: &str, project: &Project, part: &ss_config::chip::Chip) -> bool {
-    if ss_config::platform::selection(part).is_none() || !pin_free(template, project) {
-        return false;
+    if template == "usb_cdc" {
+        // OTG targets require explicit clock and board power data from the IOC.
+        if !matches!(part.driver, "g474" | "c071") || !project.usb_enabled() {
+            return None;
+        }
+        hw.board = "USB-FS-HSI48".into();
+        hw.pins = project.hardware.pins.clone();
+        hw.devices = project.hardware.devices.clone();
+        if part.driver == "c071" {
+            let solved = Request {
+                cpu_hz: 48_000_000,
+                source: Source::Hsi,
+                hse_hz: None,
+                bypass: false,
+                options: Default::default(),
+                ahb_hz: None,
+                apb1_hz: None,
+                apb2_hz: None,
+                peripheral_hz: [("USB".into(), 48_000_000)].into(),
+            }
+            .solve(part)
+            .ok()?;
+            hw.clock = Some(solved.clock);
+            hw.cpu_hz = solved.cpu_hz;
+        }
+    } else if !pin_free(template, project) {
+        return None;
     }
-    // Keep the small F1 SRAM profile for the minimal starter. The other
-    // templates depend on the M4/M7 runtime or reserve larger partitions.
-    if template != "minimal" && !matches!(part.driver, "f407" | "g474" | "h743") {
-        return false;
-    }
-    Project {
+    let candidate = Project {
         system: project.system.clone(),
-        hardware: starter_board(part),
-    }
-    .validate()
-    .is_ok()
+        hardware: hw,
+    };
+    candidate.validate().ok()?;
+    Some(candidate.hardware)
 }
 
 mod fat;

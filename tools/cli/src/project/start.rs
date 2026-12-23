@@ -1,6 +1,6 @@
 //! Dry-run and materialize the exact same starter. External IOC data is
 //! parsed once and pinned. Never copy a Cube project or execute its scripts.
-use super::{eligible, starter_board};
+use super::{pin_free, starter_board};
 use crate::{
     args::Args,
     editor::{self, Text},
@@ -38,7 +38,19 @@ fn attach(p: &mut Project, report: &Import, args: &Args, template: &str) -> Fall
         return Err(format!("SS614 {}", report.conflicts.join(", ")).into());
     }
     let part = chip::profile(&report.hardware.mcu).ok_or("SS612 unsupported MCU")?;
-    if !eligible(template, p, part) {
+    if template == "usb_cdc" {
+        if !args.has("--enable") || !report.hardware.devices.iter().any(|d| {
+            d.name=="USB" && d.settings.get("init")==Some(&1)
+        }) {
+            return Err("SS622 usb_cdc requires an explicitly enabled USB Device controller".into());
+        }
+        // Replace only the stock starter's fixed grant. Never discard user policies.
+        match p.system.apps.as_mut_slice() {
+            [app] if app.name=="client" && app.permissions.len()==1 && app.permissions[0].device=="USB" =>
+                app.permissions.clear(),
+            _ => return Err("SS622 expected the stock USB client policy".into())
+        }
+    } else if !pin_free(template,p) || ss_config::platform::selection(part).is_none() {
         return Err(format!(
             "SS015 {template} does not support {} as an IOC starter",
             part.mcu
@@ -165,9 +177,9 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
             return Err("SS003 board, device and clock options require --ioc".into());
         }
         if let Some(part) = args.value("--mcu") {
-            let c=chip::profile(part).filter(|c|eligible(template,&p,c))
-                .ok_or_else(||format!("SS015 {template} does not offer the requested pin-free MCU. See ss catalog or use ss port new."))?;
-            pair.hardware = toml::to_string_pretty(&starter_board(c))?
+            let board=chip::profile(part).and_then(|c|starter_board(template,&p,c))
+                .ok_or_else(||format!("SS015 {template} does not offer this MCU. See ss catalog or use ss port new."))?;
+            pair.hardware = toml::to_string_pretty(&board)?
         }
     }
     let mut p = pair.project()?;

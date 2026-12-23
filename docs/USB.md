@@ -66,7 +66,9 @@ Standard 和 Protected 均可选择三项原生包调用，见 [API](API.md)。E
 
 ## 可选 Standard CDC-ACM
 
-在 SSStudio 选 `usb_cdc`，或运行 `ss new <工程> usb_cdc`。参考[双语言回显示例](../examples/usb_cdc/README.md)。Standard 独占 USB 的应用加 `libraries = ["usb"]`，以 `client.c` 或 `client.rs` 作为唯一入口。两个例子默认用 0 作为 VID 和 PID，占位身份不会触发连接。应用开发者填写自己有权使用的标识。USB class、描述符、行编码等由应用中锁定的 usb-device 和 usbd-serial 实现，片内寄存器和包内存由 SSRTOS 原生 Rust 驱动处理。未选类库时不编译这些依赖。Protected 只开放原生包 ABI，仍拒绝未适配的应用库。
+在 SSStudio 选 `usb_cdc`，或运行 `ss new <工程> usb_cdc`。使用 `--mcu` 可选择目录所列的 C071 和 G474。已有 IOC 时用 `ss assess board.ioc --enable USB --json` 检查 `standard.templates.usb_cdc`。用 `ss new console usb_cdc --ioc board.ioc --enable USB` 生成。两步都补齐实际板级参数。F407 如实填写最低供电，H743 明确电源、USB 供电和时钟。时钟和角色确认后的[离线模板样本](../tests/engineering/starter-matrix.json)含 C071、F407、H743 的 IOC 制品。
+
+参考[双语言回显示例](../examples/usb_cdc/README.md)。Standard 独占 USB 的应用加 `libraries = ["usb"]`，以 `client.c` 或 `client.rs` 作为唯一入口。两个例子默认用 0 作为 VID 和 PID，占位身份不会触发连接。应用开发者填写自己有权使用的标识。USB class、描述符、行编码等由应用中锁定的 usb-device 和 usbd-serial 实现，片内寄存器和包内存由 SSRTOS 原生 Rust 驱动处理。未选类库时不编译这些依赖。Protected 只开放原生包 ABI，仍拒绝未适配的应用库。
 
 - C 引入 `ss_usb_cdc.h`，调用 `ss_service_usb_cdc_run`。回调在所有者线程内执行，不能跨回调保留帧。READY 表示主机已配置且当前未挂起，DTR 为主机给出的状态，RECEIVED 允许读取 rx（含零长度），TX_READY 允许填入 tx 并返回 SEND。CONTINUE 继续，STOP 退出后撤去上拉。未取走上一包或暂停期间仍可退出。STOP 不做长时间排空，使用前自行约定主机应答。
 - Rust 的 `ss_cdc::with_port` 在栈上分配会话，`port.run` 为回调提供同样的事件和发包空间。也可在闭包中显式调用 `poll`、`read`、`write`、`dtr` 和 `baud_rate`。设备栈返回错误时检查断开结果。应用线程负责在重试之间让出 CPU。

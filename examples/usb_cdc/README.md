@@ -1,6 +1,6 @@
 # USB CDC 回显
 
-`ss new <目录> usb_cdc` 创建 G474RE 的 Standard 工程。也可在 SSStudio 的模板中选择 usb_cdc。默认用 client.c。若选择 Rust，在 system.toml 中将 sources 改为 ["client.rs"]，保留 libraries = ["usb"]。两者只编译其中一个。
+`ss new <目录> usb_cdc` 创建 G474RE 的 Standard 工程。也可在 SSStudio 的模板中选择 usb_cdc，在目标芯片下选择支持的 G474 或 C071。例如 `ss new console usb_cdc --mcu STM32C071RBT6` 使用 HSIUSB48。已有 IOC 时可改用 `ss new console usb_cdc --ioc board.ioc --enable USB`，F407 和 H743 还需核对外部时钟和供电选项。默认用 client.c。若选择 Rust，在 system.toml 中将 sources 改为 ["client.rs"]，保留 libraries = ["usb"]。两者只编译其中一个。
 
 使用所选源码里的 VID 和 PID 变量填写有权使用的标识。默认值 0 会在连接之前退出，编译和离线检查无需任何 USB 身份。硬件需连接 USB FS 的 PA11/DM、PA12/DP，确认板级供电和 VBUS 处理。不要和占用相同引脚的其他外设一起使用。
 
