@@ -20,8 +20,8 @@ fn family(name: &str) -> Fallible<&'static str> {
         "QUADSPI" => Ok("ip-qspi"),
         "FMC" => Ok("ip-fmc"),
         "USB" => Ok("ip-usb"),
-        "RTC"=>Ok("ip-rtc"),
-        "IWDG"|"WWDG"=>Ok("ip-watchdog"),
+        "RTC" => Ok("ip-rtc"),
+        "IWDG" | "WWDG" => Ok("ip-watchdog"),
         s if s.starts_with("GPIO") => Ok("ip-gpio"),
         _ => Err(format!("SS447 no compiled device family for {name}").into()),
     }
@@ -35,8 +35,10 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             continue;
         }
         if d.routed(p.chip()?.driver) {
-            if ss_config::lptim::instance(&d.name){selected.insert("ip-lptim");}
-            if ss_config::dac::instance(&d.name){
+            if ss_config::lptim::instance(&d.name) {
+                selected.insert("ip-lptim");
+            }
+            if ss_config::dac::instance(&d.name) {
                 selected.insert("ip-dac");
             }
             if ss_config::routing::timer(&d.name) {
@@ -50,6 +52,13 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             }
             if ss_config::routing::uart(&d.name) {
                 selected.insert("ip-uart");
+                if ss_config::routing::prescaled_uart(d)
+                    || p.hardware.clock.as_ref().is_some_and(|clock| {
+                        clock.options.kernels.values().any(|source| source == "LSE")
+                    })
+                {
+                    selected.insert("ip-uart-prescale");
+                }
             }
             continue;
         }
@@ -78,24 +87,29 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         }
     }
     for (on, flag) in [
-        (p.hardware.clock.as_ref().is_some_and(|x|x.options.lse_hz.is_some()||x.options.kernels.contains_key("RTC")),"backup-clock"),
+        (
+            p.hardware.clock.as_ref().is_some_and(|x| {
+                x.options.lse_hz.is_some() || x.options.kernels.contains_key("RTC")
+            }),
+            "backup-clock",
+        ),
         (mode == Mode::Protected, "guarded-control"),
         (stepped_adc(p), "stepped-adc"),
         (stepped_bus(p), "stepped-bus"),
         (p.has_burst(), "ip-burst"),
-        (p.has_scan(),"ip-scan"),
-        (p.bus_recovery(),"ip-recover"),
-        (p.multiple_selects(),"ip-multics"),
-        (p.i2c_ten(),"ip-i2c10"),
-        (!p.bus_irqs().is_empty(),"ip-events"),
+        (p.has_scan(), "ip-scan"),
+        (p.bus_recovery(), "ip-recover"),
+        (p.multiple_selects(), "ip-multics"),
+        (p.i2c_ten(), "ip-i2c10"),
+        (!p.bus_irqs().is_empty(), "ip-events"),
         (uart_rx_irq(p), "uart-rx"),
-        (p.ring_uart(),"uart-ring"),
-        (p.ring_idle(),"uart-ring-idle"),
+        (p.ring_uart(), "uart-ring"),
+        (p.ring_idle(), "uart-ring-idle"),
         (sd_read(p) || p.native_card(), "sd-read"),
-        (p.hardware.flash_writable(),"flash-write"),
-        (p.usb_enabled(),"usb-fs"),
+        (p.hardware.flash_writable(), "flash-write"),
+        (p.usb_enabled(), "usb-fs"),
         (p.native_card(), "sd-media"),
-        (p.card_idma(),"sd-idma"),
+        (p.card_idma(), "sd-idma"),
         (p.native_nor(), "nor-media"),
         (
             p.writable_media("SDIO") || p.writable_media("SDMMC1"),
@@ -137,7 +151,10 @@ fn check_flags(command: &[String], expected: &[String], sim: bool) -> Fallible<(
 }
 
 pub(crate) fn needs_platform(p: &Project, sim: bool) -> bool {
-    drivers(p) || p.hardware.clock.is_some() || p.vendor_clocks() || (!sim && p.system.mode == Mode::Protected)
+    drivers(p)
+        || p.hardware.clock.is_some()
+        || p.vendor_clocks()
+        || (!sim && p.system.mode == Mode::Protected)
 }
 
 pub(crate) fn audit(p: &Project, sim: bool, commands: &[Vec<String>]) -> Fallible<()> {

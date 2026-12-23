@@ -241,3 +241,9 @@ settings = { init=1, prescaler=8, counts=320 }
 - `lptim_sample` 返回输入 Hz、分频、周期模式最低计数、默认计数、阶段、请求计数、当前计数和未取事件数。阶段 0..4 依次为空闲、装载、运行、待取终态、隔离。不稳定的异步计数读取可重试。仅请求线程可取结果和取消。退出、超时与撤销均按[时钟手册](STM32_CLOCKS.md#内部低功耗定时器)停止单个设备。无法确认静止时禁止复用。
 
 [可编译的双语言样例](../tests/engineering/lptim_build.py)包含长于租期的测试计数，测试编译和边界，不代表实板事件成功。[ARM 制品](../tests/engineering/lptim-build.json)与 [IOC 创建和复导](../tests/engineering/lptim-ioc.json)分别留证。
+
+### G474 和 H743 的 LPUART1
+
+LPUART 使用同一组 ss_driver_uart 接口、独立的分频规则和板级时钟选择。SSStudio 中按封装选 TX/RX 和可用流控引脚。G474 可用 DMA1/2 与 DMAMUX 请求 34/35，H743 当前支持轮询和 RX 中断，BDMA 暂未适配。详见[时钟和波特率](STM32_CLOCKS.md#lpuart1-和低波特率)。Standard 还可以选本地 HAL 或 LL 轮询接口，分别用 HAL UART 和 LL LPUART 头文件。两种后端都保持平台初始化和静态所有权。
+
+[交叉构建和拒绝用例](../tests/engineering/lpuart-build.json)包括 G474 LSE、H743 预分频、环形 DMA、IDLE、厂商轮询和 H743 SPI6 的默认时钟回归。没有测量实际波特率，也没有使用开发板。

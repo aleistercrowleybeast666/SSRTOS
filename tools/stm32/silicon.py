@@ -11,7 +11,7 @@ from inventory import checked_output, IDENT, checked_file, digest, require
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "platform/stm32/silicon.toml"
 RUST = ROOT / "platform/stm32/src/silicon.rs"
-GROUPS = {"USART": "uart", "UART": "uart", "SPI": "spi", "I2C": "i2c", "TIM": "timer",
+GROUPS = {"USART": "uart", "UART": "uart", "LPUART": "uart", "SPI": "spi", "I2C": "i2c", "TIM": "timer",
           "CAN": "can", "FDCAN": "can", "ADC":"adc", "DAC":"dac","LPTIM":"lptim"}
 
 

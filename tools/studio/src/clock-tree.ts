@@ -183,7 +183,7 @@ function settings(adapter: Json, controls: Json, options: Json, external: boolea
   const extra = Object.keys(form.peripheral_hz).filter((n) => !keys.includes(n))
   const fixed = Object.keys(s.catalog.devices[model().hardware.mcu] || {}).filter(
     (k) =>
-      /^(USART|UART|SPI|TIM|ADC|I2C|FDCAN|CAN)\d+$/.test(k) &&
+      /^(USART|UART|LPUART|SPI|TIM|ADC|I2C|FDCAN|CAN)\d+$/.test(k) &&
       !keys.includes(k) &&
       !keys.some((n) => routes[n].instances?.includes(k)),
   )

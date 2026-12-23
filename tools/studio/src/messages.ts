@@ -1,5 +1,8 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  串口预分频: 'UART prescaler',
+  '低功耗串口默认自动选择预分频。使用 LSE 时请先降低波特率。':
+    'LPUART selects the prescaler automatically by default. Reduce the baud rate when using LSE.',
   从机地址位数: 'Target address bits',
   端点: 'Endpoint',
   '硬件 NSS 仅支持端点 0。请在引脚列表选择对应的复用脚。':

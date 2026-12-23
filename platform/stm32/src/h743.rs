@@ -95,6 +95,7 @@ impl<R: Registers> H743<'_, R> {
     pub fn serial_source(&mut self, hw: super::silicon::Instance) -> Ss {
         use super::silicon::Ip;
         let (offset, mask) = match hw.ip {
+            Ip::Spi3 if hw.base == chip::SPI6.base => (0x58, 7 << 28),
             Ip::Spi3 if hw.base == chip::SPI4.base || hw.base == chip::SPI5.base => (0x50, 7 << 16),
             Ip::Spi3 => {
                 self.ensure_pll()?;
@@ -497,6 +498,15 @@ impl<R: Registers> H743<'_, R> {
 mod tests {
     use super::*;
     use crate::model::*;
+    #[test]
+    fn spi6_never_enables_an_unrelated_pll_or_reads_the_spi123_selector() {
+        let mut board=H743{io:Model::default(),devices:&[]};
+        board.io.map.insert(RCC+0x50,7<<12);
+        board.serial_source(chip::SPI6).unwrap();
+        board.io.map.insert(RCC+0x58,1<<28);
+        assert_eq!(board.serial_source(chip::SPI6),Err(SsResult::State));
+        assert_eq!(board.io.writes,0);
+    }
     #[test]
     fn configured_peripherals_recheck_the_selected_tree_before_enabling_clocks() {
         let mut board = H743 {

@@ -62,7 +62,7 @@ pub(super) fn init() -> Ss {
                 let route=IP_ROUTES.get(index as usize).ok_or(SsResult::State)?;
                 #[cfg(all(ss_h743,ss_bus,not(ss_clock_plan)))]
                 board.serial_source(route.hw)?;
-                route.init(&mut board.io)?;
+                route.initial_setup(&mut board.io,cfg!(ss_clock_plan))?;
             }
             continue
         }

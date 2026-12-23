@@ -93,9 +93,12 @@ fn operation(route: &Bridge, op: &str) -> String {
             if hal {
                 format!("static UART_HandleTypeDef port = {{ .Instance = {name} }};\n            return Bridge_HalUart(&port, ((1u << {width}) - 1u), {direction}u, {args});")
             } else {
-                format!(
-                    "return Bridge_LlUart({name}, ((1u << {width}) - 1u), {direction}u, {args});"
-                )
+                let function = if name == "LPUART1" {
+                    "Bridge_LlLpUart"
+                } else {
+                    "Bridge_LlUart"
+                };
+                format!("return {function}({name}, ((1u << {width}) - 1u), {direction}u, {args});")
             }
         }
         "SPI" => format!(
@@ -132,17 +135,22 @@ pub(super) fn source(p: &Project, routes: &[Bridge]) -> Fallible<String> {
     for r in routes {
         let ip = group(r);
         let hal = r.api == VendorApi::Hal;
+        let header_ip = if !hal && r.controller == "LPUART1" {
+            "LPUART"
+        } else {
+            ip
+        };
         headers.insert(format!(
-            "#define SS_ROUTE_{}_{ip} 1",
+            "#define SS_ROUTE_{}_{header_ip} 1",
             if hal { "HAL" } else { "LL" }
         ));
         if hal {
             headers.insert(format!("#include \"{family}_hal.h\""));
         } else {
-            let module = if ip == "UART" {
+            let module = if header_ip == "UART" {
                 "usart".to_owned()
             } else {
-                ip.to_ascii_lowercase()
+                header_ip.to_ascii_lowercase()
             };
             headers.insert(format!("#include \"{family}_ll_{module}.h\""));
         }
@@ -179,7 +187,14 @@ pub(super) fn source(p: &Project, routes: &[Bridge]) -> Fallible<String> {
         }
         code+=&format!("        default:\n            return __real_ss_driver_{op}(id, {args});\n    }}\n}}\n\n");
     }
+    // Generate the same bounded sequence against each vendor's LL header.
+    let ll = include_str!("ll_uart.c.in");
+    let lp = ll
+        .replace("LL_UART", "LL_LPUART")
+        .replace("LL_USART_", "LL_LPUART_")
+        .replace("Bridge_LlUart", "Bridge_LlLpUart");
     Ok(include_str!("bridge.c.in")
+        .replace("@LL_UART@", &format!("{ll}\n{lp}"))
         .replace(
             "@INCLUDES@",
             &headers.into_iter().collect::<Vec<_>>().join("\n"),

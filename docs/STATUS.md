@@ -892,3 +892,9 @@ LPTIM1 和 H7 的 2..5 使用现有设备路由、时钟选择和 IRQ 分派。�
 G474 复用 Q 封装核查引脚和 DMA 请求的并集，逐订货型号验证信号并在 C、R 裁去无引脚的 SPI4。H7 SPI6 用 APB4 和 SPI6SEL，保留 BDMA 未适配拒绝。127 个实例、678 个 AF 信号、108 个 DMA 请求及 38 个型号经本地资料核对。
 
 首次夹具仅改型号未更新封装，触发 SS203。改为从型号表生成对应封装后，[5 个 ARM 制品](../tests/engineering/spi-extra.json)和 345 项 Rust 检查通过，包含 3 个 Protected、原有 16 位上限、封装、DMA 拒绝和 11 个字段突变。实物 UNKNOWN。
+
+### STM32 阶段 7r · 低功耗串口与 SPI6 默认时钟
+
+- G474/H743 LPUART1 接入共享串口、包级引脚、SSStudio、IOC、DMA/IRQ 和 Standard 厂商轮询。低速时钟仅在启动时有界等待使能确认。H743 SPI6 在默认树下单独核对 D3 选择器，避免误启 PLL1Q。
+- 本地元数据重建、8 包 348 项 Rust 测试、SSStudio 设备用例、322 条 C/Rust 文档检查通过。核对导入的 G474 32768 Hz LSE 与 H743 DIV2。见 [8 个 ARM 工程](../tests/engineering/lpuart-build.json)，5 个 Protected、3 个 Standard、21 个最终表变异及 5 个配置拒绝。首次 H7 BDMA 反例先触发收发方向冲突，改成合法双向请求后按预期拒绝未支持映射。
+- 本轮没有连接硬件。两系列的时钟、长帧、恢复、DMA 及电气行为待一次性实板验证。

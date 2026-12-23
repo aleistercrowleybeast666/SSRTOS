@@ -106,6 +106,7 @@ bus = { p1=[0x58,0x38,0], p2=[0x60,0x40,1], p1b=[0x5c,0x3c,0], a2=[0x4c,0x2c,3] 
 ip = { adc="adc_g4", dac="dac_g4", lptim="lptim", uart="uart2", spi="spi2", i2c="i2c2", gpio="gpio2", timer="tim", can="fdcan_fixed" }
 [g474.instances]
 LPTIM1=[0x40007c00,"p1",31,49]
+LPUART1=[0x40008000,"p1b",0,91]
 TIM5=[0x40000c00,"p1",3,50]
 TIM6=[0x40001000,"p1",4,54]
 TIM7=[0x40001400,"p1",5,55]
@@ -168,6 +169,7 @@ bus = { p1=[0xe8,0x90,0], p2=[0xf0,0x98,1], p1h=[0xec,0x94,0], p4=[0xf4,0x9c,2],
 ip = { adc="adc_h7", dac="dac_h7", lptim="lptim", uart="uart2", spi="spi3", i2c="i2c2", gpio="gpio2", timer="tim", can="fdcan_ram" }
 [h743.instances]
 LPTIM1=[0x40002400,"p1",9,93]
+LPUART1=[0x58000c00,"p4",3,142]
 LPTIM2=[0x58002400,"p4",9,138]
 LPTIM3=[0x58002800,"p4",10,139]
 LPTIM4=[0x58002c00,"p4",11,140]

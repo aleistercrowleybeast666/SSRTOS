@@ -1,6 +1,6 @@
 # SSRTOS register offsets in bytes. Verify against each matching CMSIS instance.
 uart1 = {SR=0,DR=4,BRR=8,CR1=12,CR2=16,CR3=20}
-uart2 = {CR1=0,CR2=4,CR3=8,BRR=12,RQR=24,ISR=28,ICR=32,RDR=36,TDR=40}
+uart2 = {CR1=0,CR2=4,CR3=8,BRR=12,RQR=24,ISR=28,ICR=32,RDR=36,TDR=40,PRESC=44}
 spi1 = {CR1=0,CR2=4,SR=8,DR=12}
 spi2 = {CR1=0,CR2=4,SR=8,DR=12}
 spi3 = {CR1=0,CR2=4,CFG1=8,CFG2=12,IER=16,SR=20,IFCR=24,TXDR=32,RXDR=48}

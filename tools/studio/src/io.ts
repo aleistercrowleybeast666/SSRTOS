@@ -143,7 +143,7 @@ export function deviceOptions(d: Device, route?: Json) {
         d.irq = route.irq
       })
   }
-  if (route && /^US?ART\d+$/.test(d.name) && Number.isInteger(route.irq)) {
+  if (route && /^(US?ART|LPUART)\d+$/.test(d.name) && Number.isInteger(route.irq)) {
     option(
       'rx_irq',
       tr('接收中断'),

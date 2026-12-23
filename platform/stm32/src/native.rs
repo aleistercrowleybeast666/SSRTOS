@@ -8,7 +8,7 @@ use ss_core::{Ss, SsResult};
 use ss_driver::{Operation, Request};
 
 /// Static 10-bit addressing for an I2C controller, independent of the address value.
-pub const I2C_TEN:u32=1<<26;
+pub const I2C_TEN: u32 = 1 << 26;
 
 /// Fixed 40-byte table checked independently in the linked ARM ELF.
 #[repr(C)]
@@ -22,12 +22,12 @@ const _: () = assert!(core::mem::size_of::<Route>() == 40);
 
 pub const IDLE: u32 = 1 << 16;
 pub const CIRCULAR: u32 = 1 << 17;
-pub const LINE:u32=1<<18;
-#[cfg(any(test,feature="ip-uart"))]
+pub const LINE: u32 = 1 << 18;
+#[cfg(any(test, feature = "ip-uart"))]
 mod line;
-impl Route{
-    pub fn uart_ring(&self)->bool{
-        matches!(self.hw.ip, Ip::Uart1|Ip::Uart2)&&self.words[5]&CIRCULAR!=0
+impl Route {
+    pub fn uart_ring(&self) -> bool {
+        matches!(self.hw.ip, Ip::Uart1 | Ip::Uart2) && self.words[5] & CIRCULAR != 0
     }
 }
 impl Route {
@@ -56,11 +56,11 @@ impl Route {
     }
     pub fn init(&self, io: &mut impl Registers) -> Ss {
         match self.hw.ip {
-            #[cfg(any(test,feature="ip-dac"))]
+            #[cfg(any(test, feature = "ip-dac"))]
             Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => self.dac_init(io),
             #[cfg(any(test, feature = "ip-scan"))]
             Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 => self.scan_init(io),
-            #[cfg(any(test,feature="ip-lptim"))]
+            #[cfg(any(test, feature = "ip-lptim"))]
             Ip::Lptim => self.park(io),
             Ip::Tim if crate::selected::TIMER => self.timer_init(io),
             Ip::Uart1 | Ip::Uart2 if crate::selected::UART => self.uart_init(io),
@@ -74,16 +74,72 @@ impl Route {
 
     pub fn transfer(&self, io: &mut impl Registers, r: Request) -> Ss<u32> {
         match self.hw.ip {
-            #[cfg(any(test,feature="ip-dac"))]
-            Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => self.dac_transfer(io,r),
+            #[cfg(any(test, feature = "ip-dac"))]
+            Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => self.dac_transfer(io, r),
             Ip::Tim if crate::selected::TIMER => self.timer_transfer(io, r),
             Ip::Uart1 | Ip::Uart2 if crate::selected::UART => self.uart(io, r),
             _ => Err(SsResult::Unsupported),
         }
     }
+    #[inline(always)]
+    fn slow_uart(&self) -> bool {
+        cfg!(any(test, feature = "ip-uart-prescale"))
+            && self.hw.ip == Ip::Uart2
+            && (self.low_power() || self.words[5] >> 20 & 15 != 0 || self.words[0] < 1_000_000)
+    }
+    #[inline(always)]
+    fn low_power(&self) -> bool {
+        cfg!(any(test, feature = "ip-uart-prescale"))
+            && (self.hw.base == crate::silicon::h743::LPUART1.base
+                || self.hw.base == crate::silicon::g474::LPUART1.base)
+    }
+    #[inline(always)]
+    fn enable_ack(&self) -> u32 {
+        let cr1 = self.words[1];
+        ((cr1 & 8) << 18) | ((cr1 & 4) << 20)
+    }
+    /// Only before the scheduler starts. Do not wait for the slow clock in
+    /// the DMA abort, line restore or any other runtime path.
+    #[inline(always)]
+    pub fn initial_setup(&self, io: &mut impl Registers, _clock_plan: bool) -> Ss {
+        #[cfg(any(test, feature = "ip-uart-prescale"))]
+        if !_clock_plan && self.low_power() {
+            use crate::silicon::{g474, h743};
+            let (reg, mask) = if self.hw.base == g474::LPUART1.base {
+                (g474::RCC + 0x88, 3 << 10)
+            } else {
+                (h743::RCC + 0x58, 7)
+            };
+            if io.read(reg) & mask != 0 {
+                return Err(SsResult::State);
+            }
+        }
+        self.init(io)?;
+        #[cfg(any(test, feature = "ip-uart-prescale"))]
+        if self.slow_uart() {
+            let ack = self.enable_ack();
+            ip::wait_samples::<262144>(io, self.hw.base + 0x1c, ack, ack)?;
+        }
+        Ok(())
+    }
+    #[inline(always)]
+    pub(crate) fn line_ready(&self, io: &mut impl Registers) -> Ss {
+        if self.slow_uart() {
+            let ack = self.enable_ack();
+            if io.read(self.hw.base + 0x1c) & ack != ack {
+                return Err(SsResult::WouldBlock);
+            }
+        }
+        Ok(())
+    }
     fn uart_init(&self, io: &mut impl Registers) -> Ss {
         let [_, cr1, cr2, cr3, brr, word] = self.words;
-        if brr == 0 || brr > 65535 || cr1 & 12 == 0 || !matches!(word & 511, 127 | 255 | 511) {
+        let valid_baud = if self.low_power() {
+            (0x300..=0xfffff).contains(&brr) && cr1 & (1 << 15) == 0 && cr2 & (1 << 14) == 0
+        } else {
+            brr != 0 && brr <= 65535
+        };
+        if !valid_baud || cr1 & 12 == 0 || !matches!(word & 511, 127 | 255 | 511) {
             return Err(SsResult::Invalid);
         }
         self.reset(io)?;
@@ -98,14 +154,34 @@ impl Route {
             io.write(b, 0);
             io.write(b + 4, cr2);
             io.write(b + 8, cr3);
+            #[cfg(any(test, feature = "ip-uart-prescale"))]
+            if self.slow_uart() {
+                let presc = (word >> 20) & 15;
+                if presc > 11 {
+                    return Err(SsResult::Invalid);
+                }
+                let register = b + crate::silicon::layout::uart2::PRESC;
+                io.write(register, presc);
+                if io.read(register) & 15 != presc {
+                    return Err(SsResult::Io);
+                }
+            }
             io.write(b + 12, brr);
             io.write(b, cr1 | 1);
-            let ack = ((cr1 & 8) << 18) | ((cr1 & 4) << 20);
-            ip::wait_samples::<128>(io, b + 0x1c, ack, ack)?;
+            if self.slow_uart() {
+                io.fence();
+                if io.read(b + 12) != brr || io.read(b) & 13 != (cr1 | 1) & 13 {
+                    return Err(SsResult::Io);
+                }
+            } else {
+                let ack = self.enable_ack();
+                ip::wait_samples::<128>(io, b + 0x1c, ack, ack)?;
+            }
         }
         Ok(())
     }
     fn uart(&self, io: &mut impl Registers, r: Request) -> Ss<u32> {
+        self.line_ready(io)?;
         let b = self.hw.base;
         let legacy = self.hw.ip == Ip::Uart1;
         let rx = b + if legacy { 4 } else { 0x24 };
@@ -150,6 +226,41 @@ mod tests {
         model::{req, Model},
         silicon,
     };
+    #[test]
+    fn lpuart_uses_full_brr_and_defers_runtime_io_until_ack() {
+        for (hw, reg, mask) in [
+            (silicon::g474::LPUART1, silicon::g474::RCC + 0x88, 3 << 10),
+            (silicon::h743::LPUART1, silicon::h743::RCC + 0x58, 7),
+        ] {
+            let b = hw.base;
+            let mut io = Model::default();
+            let mut cfg = Route {
+                hw,
+                words: [64000000, 12, 0, 0, 853333, 0x1000ff],
+            };
+            io.map.insert(reg, mask);
+            assert_eq!(cfg.initial_setup(&mut io, false), Err(SsResult::State));
+            io.map.insert(reg, 0);
+            io.map.insert(b + 0x1c, 3 << 21);
+            cfg.initial_setup(&mut io, false).unwrap();
+            assert_eq!(io.map[&(b + 0x2c)], 1);
+            assert_eq!(io.map[&(b + 12)], 853333);
+            io.map.insert(b + 0x1c, 128);
+            cfg.init(&mut io).unwrap();
+            assert_eq!(
+                cfg.transfer(&mut io, req(Operation::UartTx, 0, 1)),
+                Err(SsResult::WouldBlock)
+            );
+            assert!(!io.map.contains_key(&(b + 0x28)));
+            io.map.insert(b + 0x1c, 128 | (3 << 21));
+            cfg.transfer(&mut io, req(Operation::UartTx, 0, 1)).unwrap();
+            assert_eq!(io.map[&(b + 0x28)], 1);
+            for invalid in [767, 0x100000] {
+                cfg.words[4] = invalid;
+                assert_eq!(cfg.init(&mut io), Err(SsResult::Invalid));
+            }
+        }
+    }
     #[test]
     fn mapped_uart_versions_enable_only_selected_gate_and_honor_ninth_bit() {
         for hw in [

@@ -48,7 +48,7 @@ export function dmaControls(d: Device, special: Set<string>) {
   if (!pins) return ''
   const adc = d.name.startsWith('ADC'),
     spi = d.name.startsWith('SPI'),
-    uart = /^US?ART\d+$/.test(d.name)
+    uart = /^(US?ART|LPUART)\d+$/.test(d.name)
   const i2c = d.name.startsWith('I2C')
   if (!(adc || spi || uart || i2c)) return ''
   if (i2c && (driver === 'f103' || driver === 'f407' || (driver === 'h743' && d.name === 'I2C4'))) return ''

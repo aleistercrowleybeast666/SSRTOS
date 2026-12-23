@@ -147,3 +147,9 @@ G474 LPTIM1 和 H743 LPTIM1..5 可用独占内部计数。H7 的 3、4、5 共�
 | H743 | 1 对应 93，2..5 对应 138..141 | 同上 | 同上，保留共享时钟源 |
 
 常规 Sleep 可保留工作实例的外设门。Tickless 模板可用无通知的锁存模式，唤醒和租期判定受 OS 时基与再次调度约束，不承诺唤醒延迟。未实现 Stop / Standby、异步外部计数、输出波形或低功耗功耗值保证。复位和清标志策略参考 [G4 勘误](https://www.st.com/resource/en/errata_sheet/dm00500968-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf#page=23)、[H7 勘误](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xi-g-and-stm32h743xi-g-device-limitations-stmicroelectronics.pdf#page=35) 及 [AN4865](https://www.st.com/resource/en/application_note/an4865-lowpower-timer-lptim-applicative-use-cases-on-stm32-mcus-and-mpus-stmicroelectronics.pdf#page=11)。详见[使用示例](STM32_DRIVERS.md#低功耗定时器)。
+
+### LPUART1 和低波特率
+
+G474 的 LPUART1 默认取 PCLK1，H743 默认取 PCLK4。也可在 `[clock.options.kernels]` 选择 `LPUART1 = "LSE"` 并在 options 确认 `lse_hz = 32768`。LSE 作为外设源不改变 CPU 时钟。使用 9600 baud 时预分频 1、BRR 为 874，来自四舍五入的 256 × 32768 / 9600。不能在该时钟下要求 115200 baud。求解检查分频后内核时钟与波特率的比值 3 至 4096、BRR 范围 0x300 至 0xFFFFF 以及量化偏差不超过 2%。实际晶体容差和链路双方误差仍需集成方核查。见 [ST RM0440](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=1789) 和 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的 LPUART 章节。
+
+在 G4/H7 的 USART、UART、LPUART 设备 settings 中可指定 `prescaler`，取 1、2、4、6、8、10、12、16、32、64、128、256。省略时普通串口保持除 1，低功耗串口选可用的最小分频。例，64 MHz、9600 baud 的 LPUART1 使用除 2 和 BRR 853333。IOC 中 ClockPrescaler 值会导入。LPUART1 不提供 8 倍过采样和 LIN。低速时钟的启动确认有采样上限，恢复路径未就绪时返回 WOULD_BLOCK。只配置静态时钟，不承诺 STOP 模式唤醒。

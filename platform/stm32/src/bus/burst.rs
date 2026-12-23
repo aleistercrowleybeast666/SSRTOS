@@ -160,6 +160,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                 return Err(SsResult::Busy)
             }
             Bus::Uart => {
+                p.line_ready(&mut self.io)?;
                 if p.uart_ring() && self.rx_len != 0 {
                     return Err(SsResult::Unsupported);
                 }

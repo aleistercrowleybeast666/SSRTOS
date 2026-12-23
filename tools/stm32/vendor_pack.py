@@ -48,11 +48,11 @@ def snapshot(options):
     hal_modules=set()
     ll_modules=set()
     for physical,kind in targets.items():
-        match=re.fullmatch(r"(GPIO|USART|UART|SPI|I2C|CAN|FDCAN|ADC|DAC|TIM)(?:\d{1,2}|[A-G])?",physical)
+        match=re.fullmatch(r"(GPIO|USART|UART|LPUART|SPI|I2C|CAN|FDCAN|ADC|DAC|TIM)(?:\d{1,2}|[A-G])?",physical)
         require(match and kind in ("LL","HAL"),"unsupported vendor API or device")
         module=match[1].lower()
         if kind=="HAL":
-            module="uart" if module=="usart" else module
+            module="uart" if module in ("usart","lpuart") else module
             hal_modules.add(module)
             # UART polling bridges use flag/register macros, not the blocking HAL UART API.
             if physical not in spec["managed"] or module!="uart":

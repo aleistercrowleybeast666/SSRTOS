@@ -118,7 +118,7 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
       ),
     )
   } else if (!route) return ''
-  else if (/^US?ART\d+$/.test(name)) {
+  else if (/^(US?ART|LPUART)\d+$/.test(name)) {
     content.push(
       grid(
         f('baud', tr('波特率')),
@@ -126,7 +126,8 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         f('data_bits', tr('数据位'), [7, 8, 9], true),
         f('parity', tr('校验'), { 0: tr('无校验'), 1: tr('偶校验'), 2: tr('奇校验') }),
         f('stop_bits', tr('停止位'), [1, 2]),
-        f('oversampling', tr('过采样'), driver === 'f103' ? [16] : [8, 16]),
+        ...(legacy ? [] : [f('prescaler', tr('串口预分频'), [1, 2, 4, 6, 8, 10, 12, 16, 32, 64, 128, 256])]),
+        ...(name === 'LPUART1' ? [] : [f('oversampling', tr('过采样'), driver === 'f103' ? [16] : [8, 16])]),
       ),
       note(tr('9 位数据使用轮询。校验位占帧长一位。修改格式前请核对原 DMA 路由。')),
       grid(
@@ -141,9 +142,10 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         ...(!legacy && o.rs485
           ? [f('de_assert', tr('DE 提前采样数')), f('de_release', tr('DE 延后采样数'))]
           : []),
-        f('lin', tr('LIN 间隔位检测'), [0, 10, 11]),
+        ...(name === 'LPUART1' ? [] : [f('lin', tr('LIN 间隔位检测'), [0, 10, 11])]),
         f('tx_complete', tr('查询本地发送完成'), flags),
       ),
+      name === 'LPUART1' ? note(tr('低功耗串口默认自动选择预分频。使用 LSE 时请先降低波特率。')) : '',
       o.rs485 ? note(tr('DE 使用 RTS 复用引脚。延时单位为过采样周期，取值 0–31。')) : '',
       o.lin ? note(tr('LIN 使用 8N1、16 倍采样、轮询收发。协议和校验由应用提供。')) : '',
     )

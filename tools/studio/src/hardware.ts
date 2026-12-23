@@ -529,7 +529,7 @@ function addDevice() {
   const db = s.catalog.devices[hw.mcu]?.[name]
   update(() => {
     const settings: Record<string, number> = { init: 0 }
-    if (/^US?ART\d+$/.test(name)) settings.baud = 115200
+    if (/^(US?ART|LPUART)\d+$/.test(name)) settings.baud = 115200
     if (/^SPI\d+$/.test(name)) settings.mode = 0
     if (name === 'ADC3' && reference(name)) settings.vrefint = 1
     if (['DAC3', 'DAC4'].includes(name)) settings.internal_mask = 1

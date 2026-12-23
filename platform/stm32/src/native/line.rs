@@ -13,6 +13,7 @@ impl Route {
         if !self.owns_line() || self.words[1] & required == 0 {
             return Err(SsResult::Unsupported);
         }
+        self.line_ready(io)?;
         let b = self.hw.base;
         let (ctrl, status, ue) = if self.hw.ip == Ip::Uart1 {
             (uart1::CR1, uart1::SR, 1 << 13)

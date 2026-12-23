@@ -401,6 +401,7 @@ pub fn parse_board(
                         "BreakDetectLength" | "LINBreakDetectLength"=>"lin",
                         "VirtualMode" if matches!(v.as_str(),"VM_ASYNC"|"VM_LIN"|"VM_RS485")=>continue,
                         "StopBits" => "stop_bits",
+                        "ClockPrescaler" if matches!(chip.driver, "g474"|"h743") => "prescaler",
                         "OverSampling" => "oversampling",
                         "Parity" => "parity",
                         "WordLength" => "word_length",
@@ -409,7 +410,9 @@ pub fn parse_board(
                             continue;
                         }
                     };
-                    let value = match (name, v.as_str()) {
+                    let normalized=if instance=="LPUART1" && v.starts_with("LPUART_") {&v[2..]}else{v.as_str()};
+                    let value = match (name, normalized) {
+                        ("prescaler",s)=>s.strip_prefix("UART_PRESCALER_DIV").or_else(||s.strip_prefix("USART_PRESCALER_DIV")).unwrap_or(s).parse().ok().filter(|n|matches!(n,1|2|4|6|8|10|12|16|32|64|128|256)),
                         ("baud", s) => s.parse::<u32>().ok().filter(|n| *n != 0),
                         ("hw_flow","UART_HWCONTROL_NONE")=>Some(0),
                         ("hw_flow","UART_HWCONTROL_RTS")=>Some(1),

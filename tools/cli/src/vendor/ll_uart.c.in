@@ -1,0 +1,42 @@
+#ifdef SS_ROUTE_LL_UART
+static SsResult Bridge_LlUart(USART_TypeDef *port, uint32_t mask,
+                              uint32_t direction, uint32_t tx, uint32_t *rx)
+{
+    if (rx == NULL)
+    {
+        if ((direction & 1u) == 0u || tx > mask)
+        {
+            return SS_INVALID;
+        }
+        if (!LL_USART_IsActiveFlag_TXE(port))
+        {
+            return SS_WOULD_BLOCK;
+        }
+        LL_USART_TransmitData9(port, (uint16_t)tx);
+        return SS_OK;
+    }
+    if ((direction & 2u) == 0u)
+    {
+        return SS_INVALID;
+    }
+    const uint32_t overrun = LL_USART_IsActiveFlag_ORE(port);
+    if (overrun || LL_USART_IsActiveFlag_FE(port)
+        || LL_USART_IsActiveFlag_NE(port) || LL_USART_IsActiveFlag_PE(port))
+    {
+        LL_USART_ClearFlag_ORE(port);
+#ifndef SS_UART_LEGACY
+        LL_USART_ClearFlag_NE(port);
+        LL_USART_ClearFlag_FE(port);
+        LL_USART_ClearFlag_PE(port);
+        LL_USART_RequestRxDataFlush(port);
+#endif
+        return overrun ? SS_OVERFLOW : SS_IO;
+    }
+    if (!LL_USART_IsActiveFlag_RXNE(port))
+    {
+        return SS_WOULD_BLOCK;
+    }
+    *rx = (uint32_t)LL_USART_ReceiveData9(port) & mask;
+    return SS_OK;
+}
+#endif

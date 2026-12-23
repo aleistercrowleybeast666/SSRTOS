@@ -10,7 +10,7 @@ use ss_stm32::{
     silicon::{Instance, Ip},
 };
 use std::collections::BTreeMap;
-pub use timer::{dead_ticks,timer, timer_setting};
+pub use timer::{dead_ticks, timer, timer_setting};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Route {
@@ -30,25 +30,33 @@ pub fn instance(driver: &str, name: &str) -> Option<Instance> {
 }
 
 pub fn uart(name: &str) -> bool {
-    name.starts_with("UART") || name.starts_with("USART")
+    name.starts_with("UART") || name.starts_with("USART") || name == "LPUART1"
 }
 pub fn uart_setting(k: &str) -> bool {
-    line::setting(k) || matches!(
-        k,
-        "baud"
-            | "data_bits"
-            | "parity"
-            | "stop_bits"
-            | "direction"
-            | "oversampling"
-            | "rx_irq"
-            | "idle"
-    )
+    line::setting(k)
+        || matches!(
+            k,
+            "baud"
+                | "data_bits"
+                | "parity"
+                | "stop_bits"
+                | "direction"
+                | "prescaler"
+                | "oversampling"
+                | "rx_irq"
+                | "idle"
+        )
 }
 pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
     for &(family, name, hw, pads) in ROUTES {
         if chip.driver != family
-            || !(uart(name) || bus(name) || timer(name) || crate::scan::adc(name) || crate::can::instance(name) || crate::dac::instance(name) || crate::lptim::instance(name))
+            || !(uart(name)
+                || bus(name)
+                || timer(name)
+                || crate::scan::adc(name)
+                || crate::can::instance(name)
+                || crate::dac::instance(name)
+                || crate::lptim::instance(name))
         {
             continue;
         }
@@ -81,7 +89,11 @@ impl Device {
                     .keys()
                     .any(|s| uart_setting(s) && !matches!(s.as_str(), "baud" | "rx_irq"));
         }
-        self.route_bus(driver) || self.route_timer(driver) || self.scan() || crate::dac::instance(&self.name) || crate::lptim::instance(&self.name)
+        self.route_bus(driver)
+            || self.route_timer(driver)
+            || self.scan()
+            || crate::dac::instance(&self.name)
+            || crate::lptim::instance(&self.name)
     }
     pub(crate) fn has_signals(&self, hw: &Hardware, signals: &[&str]) -> bool {
         self.pins.len() == signals.len()
@@ -93,6 +105,65 @@ impl Device {
                 })
             })
     }
+}
+
+pub fn prescaled_uart(d: &Device) -> bool {
+    uart(&d.name) && (d.name == "LPUART1" || d.settings.contains_key("prescaler"))
+}
+
+/// Keep the ratio exact through rounding and the error check. At very low
+/// rates an early truncation of a divided source would bias the result.
+fn baud_fields(
+    d: &Device,
+    legacy: bool,
+    hz: u32,
+    baud: u32,
+    over: u32,
+) -> Result<(u32, u32), &'static str> {
+    if hz == 0 || baud == 0 {
+        return Err("UART frequency and baud must be nonzero");
+    }
+    let low = d.name == "LPUART1";
+    let presc = d.settings.get("prescaler").copied();
+    if legacy && (low || presc.is_some()) {
+        return Err("UART prescaler requires a G4 or H7 port");
+    }
+    if low && (over != 16 || d.settings.get("lin").copied().unwrap_or(0) != 0) {
+        return Err("LPUART has no configurable oversampling or LIN break mode");
+    }
+    let numerator = u64::from(hz) * if low { 256 } else { 1 };
+    for (code, factor) in [1u32, 2, 4, 6, 8, 10, 12, 16, 32, 64, 128, 256]
+        .into_iter()
+        .enumerate()
+    {
+        if presc.is_some_and(|v| v != factor) || !low && presc.is_none() && factor != 1 {
+            continue;
+        }
+        let denominator = u64::from(baud) * u64::from(factor);
+        let div = (numerator + denominator / 2) / denominator;
+        if low {
+            if u64::from(hz) < 3 * denominator
+                || u64::from(hz) > 4096 * denominator
+                || !(0x300..=0xfffff).contains(&div)
+            {
+                continue;
+            }
+        } else if div < u64::from(over) || div > if over == 16 { 65535 } else { 32767 } {
+            continue;
+        }
+        let actual = div * denominator;
+        if actual.abs_diff(numerator) * 50 > actual {
+            continue;
+        }
+        let value = div as u32;
+        let encoded = if over == 16 {
+            value
+        } else {
+            (value / 8) << 4 | value % 8
+        };
+        return Ok((encoded, code as u32));
+    }
+    Err("UART divisor overflows or baud error exceeds 2% before oscillator tolerance. Check prescaler, kernel clock and baud")
 }
 
 pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'static str> {
@@ -124,19 +195,7 @@ pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'stati
     if length > 9 || (length == 7 && legacy) {
         return Err("unsupported UART frame size including parity");
     }
-    let div = (u64::from(hz) + u64::from(baud) / 2) / u64::from(baud);
-    if div < u64::from(over)
-        || div > if over == 16 { 65535 } else { 32767 }
-        || (div * u64::from(baud)).abs_diff(hz.into()) * 50 > div * u64::from(baud)
-    {
-        return Err("UART divisor overflows or baud error exceeds 2% before oscillator tolerance");
-    }
-    let div = div as u32;
-    let brr = if over == 16 {
-        div
-    } else {
-        ((div / 8) << 4) | (div % 8)
-    };
+    let (brr, presc) = baud_fields(d, legacy, hz, baud, over)?;
     let cr1 = (if direction & 1 != 0 { 8 } else { 0 })
         | (if direction & 2 != 0 { 4 } else { 0 })
         | match length {
@@ -152,13 +211,14 @@ pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'stati
         | if over == 8 { 1 << 15 } else { 0 };
     let cr2 = if stop == 2 { 2 << 12 } else { 0 };
     let word = (1 << bits) - 1
+        | presc << 20
         | if idle != 0 { IDLE } else { 0 }
         | if d.uart_ring() {
             ss_stm32::native::CIRCULAR
         } else {
             0
         };
-    line::apply(d,legacy,[hz, cr1, cr2, 0, brr, word])
+    line::apply(d, legacy, [hz, cr1, cr2, 0, brr, word])
 }
 
 impl Route {
@@ -178,13 +238,13 @@ impl Route {
             Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 if d.scan() => {
                 crate::scan::words(d, driver, hz, core)?
             }
-            Ip::Lptim => crate::lptim::words(d,driver,hz)?,
+            Ip::Lptim => crate::lptim::words(d, driver, hz)?,
             Ip::Tim => timer::words(d, driver, hz)?,
-            Ip::DacF4|Ip::DacG4|Ip::DacH7 => crate::dac::words(d,driver,hz)?,
+            Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => crate::dac::words(d, driver, hz)?,
             _ => return Err("no native controller protocol selected"),
         };
-        if i2c(&d.name)&&d.settings.get("address_bits")==Some(&10) {
-            words[5]|=ss_stm32::native::I2C_TEN
+        if i2c(&d.name) && d.settings.get("address_bits") == Some(&10) {
+            words[5] |= ss_stm32::native::I2C_TEN
         }
         if d.clearable() {
             words[5] |= d.clear_mapping(driver)?
@@ -206,6 +266,40 @@ mod tests {
     use super::*;
     fn dev(s: &str) -> Device {
         toml::from_str(&format!("name='USART3'\nirq=39\nsettings={{init=1,{s}}}")).unwrap()
+    }
+    #[test]
+    fn low_power_baud_has_a_distinct_ratio_range_and_prescaler() {
+        for family in ["h743", "g474"] {
+            let low = |s: &str, hz| {
+                let mut d = dev(s);
+                d.name = "LPUART1".into();
+                uart_words(&d, family, hz)
+            };
+            assert_eq!(low("baud=9600", 32768).unwrap()[4..], [874, 255]);
+            assert_eq!(low("baud=9600", 64000000).unwrap()[4..], [853333, 0x1000ff]);
+            assert_eq!(
+                low("baud=9600,prescaler=4", 64000000).unwrap()[4..],
+                [426667, 0x2000ff]
+            );
+            assert_eq!(low("baud=1200", 3600).unwrap()[4], 0x300);
+            assert!(low("baud=1200", 3599).is_err());
+            for bad in [
+                "baud=0",
+                "baud=115200",
+                "baud=9600,oversampling=8",
+                "baud=9600,lin=10",
+                "baud=9600,prescaler=2",
+                "baud=1200,prescaler=5",
+            ] {
+                assert!(low(bad, 32768).is_err(), "{bad}");
+            }
+            assert!(low("baud=9600,prescaler=1", 64000000).is_err());
+            assert_eq!(
+                uart_words(&dev("baud=1000000,prescaler=2"), family, 64000000).unwrap()[4..],
+                [32, 0x1000ff]
+            );
+        }
+        assert!(uart_words(&dev("baud=9600,prescaler=1"), "f407", 16000000).is_err());
     }
     #[test]
     fn uart_formats_preserve_parity_and_data_independently() {

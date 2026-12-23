@@ -191,7 +191,7 @@ impl Vendor {
                 || !direct
                 || !names.insert(physical)
                 || ![
-                    "GPIO", "USART", "UART", "SPI", "I2C", "ADC", "DAC", "TIM", "CAN", "FDCAN",
+                    "GPIO", "USART", "UART", "LPUART", "SPI", "I2C", "ADC", "DAC", "TIM", "CAN", "FDCAN",
                 ]
                 .iter()
                 .any(|ip| physical.starts_with(ip))

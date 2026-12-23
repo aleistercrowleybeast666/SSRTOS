@@ -31,7 +31,7 @@ def check(config,lab):
             hal=Path(lab["parts"][family.upper()]["hal"])
             db=cube.details(Path(lab["mx"]),CATALOG_PARTS[family],hal)
         for signal,spec in rows.items():
-            require(re.fullmatch(r"(?:SPI\d|I2C\d|U?S?ART\d)_(?:RX|TX)|ADC\d",signal),"invalid signal")
+            require(re.fullmatch(r"(?:SPI\d|I2C\d|US?ART\d|LPUART\d)_(?:RX|TX)|ADC\d",signal),"invalid signal")
             routes=choices(family,spec)
             count+=1
             if not lab:
