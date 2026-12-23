@@ -202,6 +202,16 @@ def check(data):
     return expected
 
 
+CAN_COLUMNS = (("attempted", "尝试"), ("accepted", "入邮箱"), ("received", "收到"),
+               ("busy", "忙"), ("errors", "驱动错误"), ("bad", "校验错误"),
+               ("duplicate", "重复"), ("gaps", "序号缺口"), ("backwards", "倒退"))
+
+
+def bus_row(label, values=None):
+    fields = [name if values is None else str(values[key]) for key, name in CAN_COLUMNS]
+    return "|" + "|".join([label, *fields]) + "|"
+
+
 def report(summary):
     cpus, bus = summary["cpu"], summary["can"]
     lines = ["# 四板持续运行与外部 CAN", "",
@@ -285,12 +295,12 @@ def report(summary):
         lines.append(f'|{site}|{reset}|{event["kind"]}|{event["fault_generation"]}|{event["fault_tick"]}|'
                      f'`{event["pc"]:#010x}`|`{event["sp"]:#010x}`|`{event["status"]:#010x}`|')
     lines += ["", "## 双 F407 外部 CAN1，500 kbit/s", "",
-              "|板及区间|尝试|入邮箱|收到|忙|驱动错误|校验错误|重复|序号缺口|倒退|",
+              bus_row("板及区间"),
               "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for site in ("F4-A", "F4-B"):
         row = bus[site]
         for name, values in (("整段", row["full"]), ("中段", row["interior"]["increments"])):
-            lines.append("|" + site + " " + name + "|" + "|".join(str(values[k]) for k in soak_can.TOTALS) + "|")
+            lines.append(bus_row(site + " " + name, values))
     lines += ["", "整段包括两端错开启动和终点采集。中段在双方有效在线观察的共同时间内选各自原始样本，不插值。"
               "入邮箱不证明总线已确认或对方应用已收到。序号缺口是计数器增量，不能用它单独确定物理丢帧原因。"]
     if not summary["can_audit"]["complete"]:
@@ -312,6 +322,11 @@ def report(summary):
 
 
 def exercise():
+    # Use distinct sentinels. Real simultaneous zero counters can conceal shifted columns.
+    values = dict(attempted=31, accepted=24, busy=5, errors=2, received=20, bad=3, duplicate=1, gaps=8, backwards=4)
+    require(set(values) == set(soak_can.TOTALS)
+            and bus_row("板及区间") == "|板及区间|尝试|入邮箱|收到|忙|驱动错误|校验错误|重复|序号缺口|倒退|"
+            and bus_row("X", values) == "|X|31|24|20|5|2|3|1|8|4|", "mislabelled CAN columns")
     rows = c.read(soak.PILOT)
     for run in rows.values():
         item = run["interval"]
