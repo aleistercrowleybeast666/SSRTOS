@@ -1,0 +1,209 @@
+{
+  "adc": {
+    "cause": null,
+    "contrast": {
+      "sram": [
+        1090,
+        1840
+      ],
+      "vectors": [
+        0,
+        920
+      ]
+    },
+    "debug_read": "UNRELIABLE",
+    "errors": {
+      "active": 0,
+      "original": 1300,
+      "vcp": 1373,
+      "wfi": 1278
+    },
+    "function": "PASS",
+    "internal_serial_halted": "PASS",
+    "patched_bytes": [
+      [
+        134219286,
+        48,
+        0
+      ]
+    ],
+    "serial_bytes": 108,
+    "verified_copies": 884
+  },
+  "base": "bad8383e13a02f99119fa3c6dbece77a8adab20a",
+  "boards": {
+    "F4-A": {
+      "acquisition": "PASS",
+      "boot": 6,
+      "comparison_ppm": 10000.0,
+      "continuity": "PASS",
+      "cpu_hz": 96000000,
+      "elf": "3a75d03972c7c58ede13ac071c6ed47561e153c94e39414cfc2066c22f292526",
+      "legacy": "UNKNOWN",
+      "missed": 0,
+      "missing": [],
+      "nominal": 540000,
+      "online_ppm": -1155,
+      "original_reason": "insufficient progress",
+      "progress": "PASS",
+      "round_ppm": -1144,
+      "rounds": 539382,
+      "sampled_scheduler": "PASS",
+      "source": "PLL_HSI",
+      "usable": 144
+    },
+    "F4-B": {
+      "acquisition": "PASS",
+      "boot": 6,
+      "comparison_ppm": 10000.0,
+      "continuity": "PASS",
+      "cpu_hz": 96000000,
+      "elf": "9f531c03b973a647d6447734fbf0b7f77a283ec2a0f7dcdd937c3c4f166f7b38",
+      "legacy": "PASS",
+      "missed": 0,
+      "missing": [],
+      "nominal": 540000,
+      "online_ppm": 4948,
+      "original_reason": null,
+      "progress": "PASS",
+      "round_ppm": 4952,
+      "rounds": 542674,
+      "sampled_scheduler": "PASS",
+      "source": "PLL_HSI",
+      "usable": 144
+    },
+    "F4-C": {
+      "acquisition": "UNKNOWN",
+      "boot": 1,
+      "comparison_ppm": 10000.0,
+      "continuity": "UNKNOWN",
+      "cpu_hz": 96000000,
+      "elf": "a5465cf87b144263428f77768d1d718b816221675eac3520143a8a77977b2557",
+      "legacy": "UNKNOWN",
+      "missed": 0,
+      "missing": [
+        8,
+        11,
+        43,
+        46,
+        49,
+        80,
+        83,
+        84,
+        88,
+        90
+      ],
+      "nominal": 540000,
+      "online_ppm": -5521,
+      "original_reason": "identity observation gap",
+      "progress": "PASS",
+      "round_ppm": -5507,
+      "rounds": 537026,
+      "sampled_scheduler": "PASS",
+      "source": "PLL_HSI",
+      "usable": 134
+    },
+    "H7": {
+      "acquisition": "PASS",
+      "boot": 4,
+      "comparison_ppm": 4687.5,
+      "continuity": "PASS",
+      "cpu_hz": 128000000,
+      "elf": "275eb4ee9ac41979cc040c2afd6f72af3eddfb534a8ab28eb8b13c0f7955ab3b",
+      "legacy": "PASS",
+      "missed": 0,
+      "missing": [],
+      "nominal": 540000,
+      "online_ppm": 198,
+      "original_reason": null,
+      "progress": "PASS",
+      "round_ppm": 209,
+      "rounds": 540113,
+      "sampled_scheduler": "PASS",
+      "source": "PLL_HSI",
+      "usable": 144
+    }
+  },
+  "can": {
+    "long_counters": {
+      "F4-A": {
+        "accepted": 539382,
+        "attempted": 539382,
+        "backwards": 2,
+        "bad": 0,
+        "busy": 0,
+        "duplicate": 0,
+        "errors": 0,
+        "gaps": 53,
+        "received": 542435
+      },
+      "F4-B": {
+        "accepted": 542674,
+        "attempted": 542674,
+        "backwards": 0,
+        "bad": 0,
+        "busy": 0,
+        "duplicate": 0,
+        "errors": 0,
+        "gaps": 49,
+        "received": 539335
+      }
+    },
+    "long_outcome": "UNKNOWN",
+    "no_auto_retry": true,
+    "rejected_groups": {
+      "F4-A": [
+        21,
+        135
+      ],
+      "F4-B": [
+        73,
+        101
+      ]
+    },
+    "short": {
+      "F4-A": {
+        "accepted": 8192,
+        "esr": 0,
+        "late": 0,
+        "lost": 0,
+        "received": 8186,
+        "sent": 8192
+      },
+      "F4-B": {
+        "accepted": 8192,
+        "esr": 0,
+        "late": 0,
+        "lost": 6,
+        "received": 8192,
+        "sent": 8186
+      }
+    },
+    "short_outcome": "PASS"
+  },
+  "historical": {
+    "f407ve-soak": {
+      "breaks": [],
+      "records": 11,
+      "segments": 1
+    },
+    "g474rc-soak": {
+      "breaks": [],
+      "records": 11,
+      "segments": 1
+    },
+    "h743zi-endurance": {
+      "breaks": [],
+      "records": 8,
+      "segments": 1
+    },
+    "h743zi-soak": {
+      "breaks": [
+        "h743zi-soak-hour11.json"
+      ],
+      "records": 11,
+      "segments": 2
+    }
+  },
+  "schema": "ssrtos-field-reassessment-v1"
+}
