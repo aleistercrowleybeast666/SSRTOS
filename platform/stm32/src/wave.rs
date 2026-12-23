@@ -7,6 +7,7 @@ use ss_driver::{Operation, Request, TimerCommand};
 pub const ADVANCED: u32 = 1;
 pub const ENCODER: u32 = 2;
 pub const ONE_PULSE: u32 = 4;
+pub const TRGO: u32 = 8;
 const CEN: u32 = 1;
 const OPM: u32 = 8;
 const ARPE: u32 = 128;
@@ -76,8 +77,16 @@ impl Route {
     fn latch_timer(&self, io: &mut impl Registers) -> Ss {
         let b = self.hw.base;
         io.write(b + SR, 0);
+        // During a software update, use the stopped counter enable as
+        // TRGO. MMS=0 would itself propagate UG to an armed converter.
+        if self.flag(TRGO) {
+            io.write(b + 4, 1 << 4)
+        }
         io.write(b + EGR, 1);
         ip::wait_samples::<32>(io, b + SR, 1, 1)?;
+        if self.flag(TRGO) {
+            io.write(b + 4, 2 << 4)
+        }
         io.write(b + SR, 0);
         io.fence();
         if io.read(b + SR) & 1 != 0 {
@@ -267,6 +276,22 @@ mod tests {
     }
     fn latch(io: &mut Model, b: u32) {
         io.sequence.insert(b + SR, [1, 0].into());
+    }
+    #[test]
+    fn software_reload_does_not_trigger_an_armed_adc() {
+        let p = plan(g474::TIM3, 0, TRGO | ONE_PULSE);
+        let b = p.hw.base;
+        let mut io = Model::default();
+        latch(&mut io, b);
+        p.init(&mut io).unwrap();
+        io.trace.clear();
+        latch(&mut io, b);
+        p.timer_command(&mut io, TimerCommand::Run(true)).unwrap();
+        let pos = |a, v| io.trace.iter().position(|&x| x == (a, v)).unwrap();
+        assert!(pos(b + 4, 16) < pos(b + EGR, 1));
+        assert!(pos(b + EGR, 1) < pos(b + 4, 32));
+        assert!(pos(b + 4, 32) < pos(b, ARPE | OPM | CEN));
+        assert_eq!(io.read(b + CCER), 0);
     }
     #[test]
     fn two_outputs_compare_and_capture_have_independent_registers() {

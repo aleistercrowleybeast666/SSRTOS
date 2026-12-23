@@ -106,6 +106,7 @@
         "timer_reset",
         "timer_query",
         "adc_read",
+        "adc_scan_start",
         "dac_write",
         "flash_read",
         "qspi_identify",

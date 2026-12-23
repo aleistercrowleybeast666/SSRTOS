@@ -4,6 +4,8 @@ use super::{bus_v1, native::Route, selected, silicon::Ip, Device, Kind, Register
 #[cfg(any(test, feature = "ip-burst"))]
 pub mod burst;
 mod routed;
+#[cfg(any(test, feature = "ip-scan"))]
+mod scan;
 pub trait FrameIo: Registers {
     /// A checked index into the kernel's fixed 64-byte DMA allocations.
     fn dma_buffer(&self, _index: u8) -> Option<u32> {
@@ -155,6 +157,11 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         if let Kind::Route(i) = d.kind {
             let plan = self.routes.get(i as usize).ok_or(SsResult::State)?;
             match (op.bus, plan.hw.ip) {
+                #[cfg(any(test, feature = "ip-scan"))]
+                (Bus::Adc, _)
+                    if plan.adc_channels().is_some_and(|m| {
+                        tx == 0 && op.endpoint == 0 && op.receive == 2 * m.count_ones() as usize
+                    }) && (plan.words[5] & 8 != 0) == d.dma => {}
                 (Bus::Uart, Ip::Uart1 | Ip::Uart2)
                     if d.dma && selected::UART && op.endpoint == 0 => {}
                 (Bus::Spi, Ip::Spi1 | Ip::Spi2 | Ip::Spi3)
@@ -432,6 +439,13 @@ impl<R: FrameIo> Port for Controller<'_, R> {
                 matches!(p.hw.ip, Ip::Uart1 | Ip::Uart2) && p.words[5] & crate::native::IDLE != 0
             })
     }
+    #[cfg(any(test, feature = "ip-scan"))]
+    fn scan_channels(&self, device: u16) -> Option<u32> {
+        let Kind::Route(i) = self.devices.get(device as usize)?.kind else {
+            return None;
+        };
+        self.routes.get(i as usize)?.adc_channels()
+    }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss {
         if self.phase != Phase::Idle {
             return Err(SsResult::Busy);
@@ -445,8 +459,12 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         self.data[..bytes.len()].copy_from_slice(bytes);
         if let Some(plan) = self.route {
             #[cfg(any(test, feature = "ip-burst"))]
-            if self.dma_for(op.device) {
+            if op.bus != Bus::Adc && self.dma_for(op.device) {
                 return self.start_dma(plan, op);
+            }
+            #[cfg(any(test, feature = "ip-scan"))]
+            if op.bus == Bus::Adc {
+                return self.begin_scan(plan, op);
             }
             return self.begin_routed(plan);
         }
@@ -466,6 +484,14 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     }
 
     fn step(&mut self) -> Ss<Option<&[u8]>> {
+        #[cfg(any(test, feature = "ip-scan"))]
+        if let Some(p) = self.route.filter(|p| p.adc_channels().is_some()) {
+            return if self.step_scan(p)? {
+                Ok(Some(&self.data[..self.received]))
+            } else {
+                Ok(None)
+            };
+        }
         #[cfg(any(test, feature = "ip-burst"))]
         if self.burst.active() {
             let plan = self.route.ok_or(SsResult::State)?;
@@ -495,6 +521,10 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     }
 
     fn abort(&mut self) -> Ss {
+        #[cfg(any(test, feature = "ip-scan"))]
+        if let Some(p) = self.route.filter(|p| p.adc_channels().is_some()) {
+            return self.abort_scan(p);
+        }
         #[cfg(any(test, feature = "ip-burst"))]
         if self.burst.active() {
             return self.abort_dma(self.route.ok_or(SsResult::State)?);

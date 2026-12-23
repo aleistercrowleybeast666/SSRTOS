@@ -75,6 +75,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (stepped_adc(p), "stepped-adc"),
         (stepped_bus(p), "stepped-bus"),
         (p.has_burst(), "ip-burst"),
+        (p.has_scan(),"ip-scan"),
         (uart_rx_irq(p), "uart-rx"),
         (sd_read(p) || p.native_card(), "sd-read"),
         (p.native_card(), "sd-media"),

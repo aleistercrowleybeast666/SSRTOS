@@ -98,6 +98,10 @@ impl Permission {
                 (!read || supports(TimerRead)) && (!write || supports(PwmWrite)),
                 "grant timer read on 0 and configured PWM CH1 write on 1 in separate entries",
             ),
+            n if crate::scan::adc(n)&&d.route.is_some()=>(
+                read&&!write&&supports(AdcScanStart),
+                "ADC scan requires selected single-ended channels"
+            ),
             "ADC1" | "ADC3" => (
                 read && !write && supports(AdcRead),
                 "ADC grants require read access to selected pad channels or the enabled internal reference",

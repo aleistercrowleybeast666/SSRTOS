@@ -681,6 +681,14 @@ ss_driver_uart_dma_start:
     bx lr
 #endif
 
+#ifdef SS_ADC_SCAN
+.global ss_driver_adc_scan_start
+.thumb_func
+ss_driver_adc_scan_start:
+    ss_call 165
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

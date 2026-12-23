@@ -503,6 +503,8 @@ impl Runtime {
             163 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_burst)]
             164 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_adc_scan)]
+            165 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]

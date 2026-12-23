@@ -293,6 +293,13 @@ fn endpoint_facts(
         "SDIO" | "SDMMC1" => format!(
             "{rw} = 3 ∧ {lo} = {hi} ∧ ({lo} = 0 ∨ {lo} = 8 ∨ {lo} = 13 ∨ {lo} = 41 ∨ {lo} = 55)"
         ),
+        n if ss_config::scan::adc(n) && d.route.is_some() => {
+            let mask = d.route.as_ref().unwrap().words[1];
+            for ch in lo..=hi.min(19) {
+                f.add("Endpoints", format!("{mask} / (2 ^ {ch}) % 2 = 1"));
+            }
+            format!("{} = true ∧ {rw} = 1 ∧ {hi} < 20", g.exclusive)
+        }
         "ADC1" | "ADC3" if lo >= 17 => {
             format!("{rw} = 1 ∧ {lo} = {hi} ∧ {hi} = {rx} ∧ 17 ≤ {rx} ∧ {rx} ≤ 19")
         }

@@ -67,6 +67,7 @@ pub enum DriverInterface {
     TimerReset,
     TimerQuery,
     AdcRead,
+    AdcScanStart,
     DacWrite,
     FlashRead,
     QspiIdentify,
@@ -80,8 +81,8 @@ impl DriverUse {
         use Right::*;
         let rights = match self.interface {
             GpioRead | GpioEdgeTry | UartReceiveTry | UartReadTry | I2cRead | CanReceiveTry
-            | FdcanReceiveTry | TimerRead | TimerQuery | TimerCaptureTry | AdcRead | FlashRead
-            | QspiIdentify | SdReadTry => vec![Read],
+            | FdcanReceiveTry | TimerRead | TimerQuery | TimerCaptureTry | AdcRead
+            | AdcScanStart | FlashRead | QspiIdentify | SdReadTry => vec![Read],
             TimerConfigure => vec![Configure],
             TimerRun => vec![Manage],
             TimerReset => vec![Reset],
@@ -190,7 +191,13 @@ impl DriverInterface {
             }
             (PwmWrite, "TIM1" | "TIM2") => a == 1 && b == 1 && (d.outputs | d.mask) & 1 != 0,
             (DacWrite, "DAC") => a == 1 && b == 1,
-            (AdcRead, "ADC1" | "ADC3") => {
+            (AdcScanStart, n) if crate::scan::adc(n) => {
+                b < 20
+                    && d.route
+                        .as_ref()
+                        .is_some_and(|p| (a..=b).all(|n| p.words[1] & (1 << n) != 0))
+            }
+            (AdcRead, "ADC1" | "ADC3") if d.route.is_none() => {
                 channels(d.mask) || (a == b && a >= 17 && a == d.parameter)
             }
             (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3,

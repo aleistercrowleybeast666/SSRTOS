@@ -17,10 +17,12 @@ cache_line = 0
 domains = [
   { name="Main", address=0x20000000, size=20480, dma12=true, link=true, tcm=false }
 ]
-bases = { RCC=0x40021000, GPIOA=0x40010800, AFIO=0x40010000, DMA1=0x40020000, EXTI=0x40010400, ADC1=0x40012400 }
+bases = { RCC=0x40021000, GPIOA=0x40010800, AFIO=0x40010000, DMA1=0x40020000, EXTI=0x40010400 }
 bus = { p1=[0x1c,0x10,0], p2=[0x18,0x0c,1] }
-ip = { uart="uart1", spi="spi1", i2c="i2c1", gpio="gpio1", timer="tim", can="bxcan" }
+ip = { adc="adc_f1", uart="uart1", spi="spi1", i2c="i2c1", gpio="gpio1", timer="tim", can="bxcan" }
 [f103.instances]
+ADC1=[0x40012400,"p2",9,18]
+ADC2=[0x40012800,"p2",10,18]
 TIM1=[0x40012c00,"p2",11,25]
 TIM2=[0x40000000,"p1",0,28]
 USART1=[0x40013800,"p2",14,37]
@@ -47,10 +49,13 @@ domains = [
   { name="Main", address=0x20000000, size=131072, dma12=true, link=true, tcm=false },
   { name="CCM", address=0x10000000, size=65536, dma12=false, link=false, tcm=true }
 ]
-bases = { RCC=0x40023800, GPIOA=0x40020000, SYSCFG=0x40013800, EXTI=0x40013c00, ADC1=0x40012000, DAC=0x40007400, SDIO=0x40012c00, DMA1=0x40026000, DMA2=0x40026400 }
+bases = { RCC=0x40023800, GPIOA=0x40020000, SYSCFG=0x40013800, EXTI=0x40013c00, DAC=0x40007400, SDIO=0x40012c00, DMA1=0x40026000, DMA2=0x40026400 }
 bus = { p1=[0x40,0x20,0], p2=[0x44,0x24,1] }
-ip = { uart="uart1", spi="spi1", i2c="i2c1", gpio="gpio2", timer="tim", can="bxcan" }
+ip = { adc="adc_f4", uart="uart1", spi="spi1", i2c="i2c1", gpio="gpio2", timer="tim", can="bxcan" }
 [f407.instances]
+ADC1=[0x40012000,"p2",8,18]
+ADC2=[0x40012100,"p2",9,18]
+ADC3=[0x40012200,"p2",10,18]
 TIM1=[0x40010000,"p2",0,25]
 TIM2=[0x40000000,"p1",0,28]
 TIM8=[0x40010400,"p2",1,44]
@@ -84,10 +89,15 @@ domains = [
   { name="Main", address=0x20000000, size=98304, dma12=true, link=true, tcm=false },
   { name="CCM", address=0x10000000, size=32768, dma12=false, link=false, tcm=true }
 ]
-bases = { RCC=0x40021000, GPIOA=0x48000000, SYSCFG=0x40010000, EXTI=0x40010400, ADC1=0x50000000, DMA1=0x40020000, DMA2=0x40020400, DMAMUX1=0x40020800 }
-bus = { p1=[0x58,0x38,0], p2=[0x60,0x40,1], p1b=[0x5c,0x3c,0] }
-ip = { uart="uart2", spi="spi2", i2c="i2c2", gpio="gpio2", timer="tim", can="fdcan_fixed" }
+bases = { RCC=0x40021000, GPIOA=0x48000000, SYSCFG=0x40010000, EXTI=0x40010400, DMA1=0x40020000, DMA2=0x40020400, DMAMUX1=0x40020800 }
+bus = { p1=[0x58,0x38,0], p2=[0x60,0x40,1], p1b=[0x5c,0x3c,0], a2=[0x4c,0x2c,3] }
+ip = { adc="adc_g4", uart="uart2", spi="spi2", i2c="i2c2", gpio="gpio2", timer="tim", can="fdcan_fixed" }
 [g474.instances]
+ADC1=[0x50000000,"a2",13,18]
+ADC2=[0x50000100,"a2",13,18]
+ADC3=[0x50000400,"a2",14,47]
+ADC4=[0x50000500,"a2",14,61]
+ADC5=[0x50000600,"a2",14,62]
 TIM1=[0x40012c00,"p2",11,25]
 TIM8=[0x40013400,"p2",13,44]
 USART1=[0x40013800,"p2",14,37]
@@ -127,10 +137,13 @@ domains = [
   { name="SRAM3", address=0x30040000, size=32768, dma12=true, link=false, tcm=false },
   { name="SRAM4", address=0x38000000, size=65536, dma12=true, link=false, tcm=false }
 ]
-bases = { RCC=0x58024400, GPIOA=0x58020000, SYSCFG=0x58000400, EXTI=0x58000000, ADC3=0x58026000, DMA1=0x40020000, DMA2=0x40020400, DMAMUX1=0x40020800, QUADSPI=0x52005000, SDMMC1=0x52007000 }
-bus = { p1=[0xe8,0x90,0], p2=[0xf0,0x98,1], p1h=[0xec,0x94,0], p4=[0xf4,0x9c,2] }
-ip = { uart="uart2", spi="spi3", i2c="i2c2", gpio="gpio2", timer="tim", can="fdcan_ram" }
+bases = { RCC=0x58024400, GPIOA=0x58020000, SYSCFG=0x58000400, EXTI=0x58000000, DMA1=0x40020000, DMA2=0x40020400, DMAMUX1=0x40020800, QUADSPI=0x52005000, SDMMC1=0x52007000 }
+bus = { p1=[0xe8,0x90,0], p2=[0xf0,0x98,1], p1h=[0xec,0x94,0], p4=[0xf4,0x9c,2], a1=[0xd8,0x80,3], a4=[0xe0,0x88,3] }
+ip = { adc="adc_h7", uart="uart2", spi="spi3", i2c="i2c2", gpio="gpio2", timer="tim", can="fdcan_ram" }
 [h743.instances]
+ADC1=[0x40022000,"a1",5,18]
+ADC2=[0x40022100,"a1",5,18]
+ADC3=[0x58026000,"a4",24,127]
 TIM1=[0x40010000,"p2",0,25]
 TIM8=[0x40010400,"p2",1,44]
 USART1=[0x40011000,"p2",4,37]

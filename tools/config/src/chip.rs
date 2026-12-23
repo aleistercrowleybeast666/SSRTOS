@@ -168,7 +168,7 @@ pub const PROFILES: &[Chip] = &[
         simulation:Some("mps2-an500"),
         simulation_scope:"MPS2 AN500 Cortex-M7, remapped RAM and code; no STM32 peripherals, caches, board or timing validation",
         driver:"h743",
-        gpio:[0x9fff,0xffff,0x3fff,0xffff,0xffff,0x07c0,0x0040],
+        gpio:[0x9fff,0xffff,0x3fff,0xffff,0xffff,0x7ff8,0x0040],
     },
     NRF51_MODEL,
     Chip {

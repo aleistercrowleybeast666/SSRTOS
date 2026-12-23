@@ -16,6 +16,7 @@ pub fn timer_setting(key: &str) -> bool {
             | "compare"
             | "encoder"
             | "one_pulse"
+            | "trgo"
             | "falling"
             | "input_filter"
             | "complementary"
@@ -137,7 +138,13 @@ pub(super) fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'sta
     {
         return Err("complementary outputs require TIM1/TIM8 PWM CH1..3 and deadtime_ticks 1..127");
     }
-    if one != 0 && (pwm == 0 || capture | compare | enc | n != 0) {
+    let trigger = get("trgo");
+    if trigger > 1
+        || trigger == 1 && (one != 1 || d.name != "TIM3" || pwm | compare | enc | n | capture != 0)
+    {
+        return Err("TRGO uses a pin-free TIM3 one_pulse=1");
+    }
+    if one != 0 && trigger == 0 && (pwm == 0 || capture | compare | enc | n != 0) {
         return Err("one_pulse needs only PWM channels without complementary drive");
     }
     if enc != 0 && (capture | pwm | compare != 0 || d.settings.contains_key("period_us")) {
@@ -169,6 +176,9 @@ pub(super) fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'sta
         flags |= wave::ENCODER
     }
     if one != 0 {
+        if trigger != 0 {
+            flags |= wave::TRGO
+        }
         flags |= wave::ONE_PULSE
     }
     Ok([hz, psc, period, channels, flags, 0])

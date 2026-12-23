@@ -69,6 +69,35 @@ impl Runtime {
             generation: arg,
         };
         match op {
+            #[cfg(ss_adc_scan)]
+            165 => {
+                self.output_word(self.actual, frame, ptr as usize)?;
+                let Kind::Route(i) = DEVICES[device as usize].kind else {
+                    return Err(SsResult::Unsupported);
+                };
+                let route = IP_ROUTES.get(i as usize).ok_or(SsResult::State)?;
+                let count = route
+                    .adc_channels()
+                    .ok_or(SsResult::Unsupported)?
+                    .count_ones();
+                let request = ss_driver::bus::Transfer {
+                    bus: ss_driver::bus::Bus::Adc,
+                    owner,
+                    thread,
+                    device,
+                    endpoint: 0,
+                    receive: count as usize * 2,
+                    timeout: arg,
+                };
+                let ticket = self.driver.buses[index].start(
+                    &mut self.driver.manager,
+                    &GRANTS,
+                    request,
+                    &[],
+                    now,
+                )?;
+                write(ptr as usize, ticket);
+            }
             150 | 151 | 164 => {
                 let request = ss_driver::bus::Transfer {
                     bus: if op == 164 {

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "platform/stm32/silicon.toml"
 RUST = ROOT / "platform/stm32/src/silicon.rs"
 GROUPS = {"USART": "uart", "UART": "uart", "SPI": "spi", "I2C": "i2c", "TIM": "timer",
-          "CAN": "can", "FDCAN": "can"}
+          "CAN": "can", "FDCAN": "can", "ADC":"adc"}
 
 
 def load():
@@ -57,10 +57,19 @@ def compare(name, model, header):
     for key in model["instances"]:
         expected = route(model, key)
         found = header.peripheral(key)
+        # ADCs share group IRQs and some reset lines. Never treat an
+        # individual enable on F4 as permission to reset that ADC group.
+        if key.startswith("ADC"):
+            group={"f407":"ADC","g474":"ADC12" if key in ("ADC1","ADC2") else "ADC345",
+                   "h743":"ADC12" if key!="ADC3" else key}.get(name,key)
+            vector={"f103":"ADC1_2","f407":"ADC","h743":"ADC" if key!="ADC3" else key,
+                    "g474":"ADC1_2" if key in ("ADC1","ADC2") else key}[name]
+            found["irq"]={vector:header.irq[vector]}
+            found["rcc"]=dict(header.rcc[group],enable=header.rcc[key if name=="f407" else group]["enable"])
         require(expected["base"] == found["base"] and expected["irq"] in found["irq"].values(),
                 name + " address or IRQ mismatch " + key)
         for action in ("reset", "enable"):
-            require(any(i["address"] == expected[action] and i["bit"] == expected["bit"]
+            require(any(i["address"] == expected[action] and i["bit"] == (8 if key.startswith("ADC") and name=="f407" and action=="reset" else expected["bit"])
                         for i in found["rcc"].get(action, [])), name + " RCC " + action + " mismatch " + key)
     return len(model["instances"])
 
@@ -73,7 +82,7 @@ def render(models):
              "pub struct Instance {", "    pub base: u32,", "    pub enable: u32,", "    pub reset: u32,",
              "    pub bit: u8,", "    pub irq: u8,", "    pub clock: u8,", "    pub ip: Ip,", "}",
              "#[derive(Clone, Copy, Debug, Eq, PartialEq)]", "#[repr(u8)]", "pub enum Ip {"]
-    ips = sorted({ip for model in models.values() for ip in model["ip"].values()})
+    ips = sorted({ip for model in models.values() for ip in model["ip"].values()},key=lambda i:(i.startswith("adc"),i))
     for ip in ips:
         require(IDENT.fullmatch(ip), "unsupported IP name")
         lines.append("    " + ip.title().replace("_", "") + ",")

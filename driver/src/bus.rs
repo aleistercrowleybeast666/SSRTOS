@@ -9,6 +9,7 @@ pub enum Bus {
     Spi,
     I2c,
     Uart,
+    Adc,
 }
 
 #[derive(Clone, Copy)]
@@ -23,13 +24,43 @@ pub struct Transfer {
 }
 
 impl Transfer {
-    fn authorize(&self, grants: &[Capability], tx: usize, maximum: Tick, dma: bool) -> Ss {
+    fn authorize(
+        &self,
+        grants: &[Capability],
+        tx: usize,
+        maximum: Tick,
+        dma: bool,
+        channels: Option<u32>,
+    ) -> Ss {
         if self.timeout == 0
             || self.timeout > maximum.min(super::MAX_INTERVAL)
             || tx > CAPACITY
             || self.receive > CAPACITY
         {
             return Err(SsResult::Invalid);
+        }
+        if self.bus == Bus::Adc {
+            let mask = channels.ok_or(SsResult::Invalid)?;
+            if mask == 0
+                || mask >= 1 << 20
+                || mask.count_ones() > 16
+                || self.endpoint != 0
+                || tx != 0
+                || self.receive != mask.count_ones() as usize * 2
+            {
+                return Err(SsResult::Invalid);
+            }
+            let rights = READ | if dma { super::DMA } else { 0 };
+            for n in 0..20 {
+                if mask & (1 << n) != 0
+                    && !grants.iter().any(|g| {
+                        g.exclusive && g.check(self.owner, self.device, rights, n, n).is_ok()
+                    })
+                {
+                    return Err(SsResult::Denied);
+                }
+            }
+            return Ok(());
         }
         let rights = match self.bus {
             Bus::Spi
@@ -74,6 +105,9 @@ pub trait Port {
     fn dma_for(&self, _device: Id) -> bool {
         false
     }
+    fn scan_channels(&self, _device: Id) -> Option<u32> {
+        None
+    }
     fn idle_prefix(&self) -> bool {
         false
     }
@@ -114,7 +148,13 @@ impl<P: Port> Service<P> {
         now: Tick,
     ) -> Ss<u32> {
         let dma = self.port.dma_for(op.device);
-        op.authorize(grants, bytes.len(), self.maximum, dma)?;
+        op.authorize(
+            grants,
+            bytes.len(),
+            self.maximum,
+            dma,
+            self.port.scan_channels(op.device),
+        )?;
         if self.active.is_some() {
             return Err(SsResult::Busy);
         }

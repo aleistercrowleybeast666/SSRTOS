@@ -68,6 +68,9 @@ SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, S
 /* Optional DMA UART, endpoint 0. TX only, RX only or simultaneous.
  * IDLE may complete with a nonempty prefix of the requested RX count. */
 SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);
+/* Acquire the static ADC sequence, then poll for little-endian uint16_t
+ * codes in pin order, optionally followed by the internal reference. */
+SsResult ss_driver_adc_scan_start(SsId id, SsTick timeout, uint32_t *generation);
 /* Poll from the issuing thread. SS_WOULD_BLOCK advances at most one bus
  * event. Only SS_OK writes length and that many received bytes. */
 SsResult ss_driver_bus_poll_try(SsId id, uint32_t generation, SsDriverPacket *packet);

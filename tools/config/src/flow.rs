@@ -66,6 +66,10 @@ impl Device {
             {
                 return Err("UART DMA needs matching TX/RX direction, <=8 payload bits and no RXNE interrupt. IDLE requires DMA RX");
             }
+        } else if self.scan() {
+            if tx != 0 || rx != 1 {
+                return Err("ADC only supports DMA reception");
+            }
         } else if routing::spi(&self.name) {
             if rx != 1 || tx != 1 || get("half_duplex") != 0 {
                 return Err("SPI DMA requires both directions and full duplex");
@@ -226,7 +230,11 @@ impl Project {
                 }
                 let key = format!("dma_{}_slot", dir.to_lowercase());
                 let pin = d.settings.get(&key).copied().unwrap_or(0);
-                let name = format!("{}_{dir}", d.name);
+                let name = if d.scan() {
+                    d.name.clone()
+                } else {
+                    format!("{}_{dir}", d.name)
+                };
                 let mut channels = choices(driver, &name);
                 channels.retain(|(slot, _)| pin == 0 || u32::from(*slot) == pin);
                 if channels.is_empty() {

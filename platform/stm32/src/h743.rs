@@ -25,7 +25,7 @@ const TX_CONTROL: u32 = (1 << 10) | (1 << 6) | (1 << 4) | (1 << 2) | (1 << 1);
 const TX_TERMINAL: u32 = (1 << 5) | (1 << 3) | (1 << 2);
 const MUX: u32 = chip::DMAMUX1;
 const TIM: u32 = chip::TIM1.base;
-pub(super) const ADC3: u32 = chip::ADC3;
+pub(super) const ADC3: u32 = chip::ADC3.base;
 const DBGMCU_IDCODE: u32 = 0x5C00_1000;
 const QSPI: u32 = chip::QUADSPI;
 const Q_SR: u32 = QSPI + 8;
@@ -146,7 +146,7 @@ impl<R: Registers> H743<'_, R> {
         Err(SsResult::Timeout)
     }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
-        if !matches!((p.bank, p.index), (0..=4, _) | (5, 6..=10) | (6, 6)) {
+        if !matches!((p.bank, p.index), (0..=4, _) | (5, 3..=14) | (6, 6)) {
             return Err(SsResult::Invalid);
         }
         ip::pin_v2(&mut self.io, AHB4, GPIO, p)

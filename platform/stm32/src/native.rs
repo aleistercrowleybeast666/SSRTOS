@@ -20,6 +20,10 @@ const _: () = assert!(core::mem::size_of::<Route>() == 40);
 pub const IDLE: u32 = 1 << 16;
 impl Route {
     pub(crate) fn reset(&self, io: &mut impl Registers) -> Ss {
+        // ADC reset lines can target multiple converters with different owners.
+        if matches!(self.hw.ip, Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7) {
+            return Err(SsResult::Unsupported);
+        }
         let hw = self.hw;
         let bit = 1u32 << hw.bit;
         ip::clock(io, hw.enable, hw.bit);
@@ -40,6 +44,8 @@ impl Route {
     }
     pub fn init(&self, io: &mut impl Registers) -> Ss {
         match self.hw.ip {
+            #[cfg(any(test, feature = "ip-scan"))]
+            Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 => self.scan_init(io),
             Ip::Tim if crate::selected::TIMER => self.timer_init(io),
             Ip::Uart1 | Ip::Uart2 if crate::selected::UART => self.uart_init(io),
             #[cfg(any(test, feature = "stepped-bus"))]

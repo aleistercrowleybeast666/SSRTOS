@@ -21,6 +21,7 @@ const GRANT: Capability = Capability {
 #[derive(Default)]
 struct Mock {
     dma: bool,
+    scan: Option<u32>,
     starts: u8,
     steps: u8,
     aborts: u8,
@@ -30,6 +31,9 @@ struct Mock {
 }
 
 impl Port for Mock {
+    fn scan_channels(&self, _: Id) -> Option<u32> {
+        self.scan
+    }
     fn dma_for(&self, _: Id) -> bool {
         self.dma
     }
@@ -133,6 +137,55 @@ fn partially_started_dma_is_quarantined_on_unconfirmed_stop() {
     s.port.stuck = false;
     s.revoke(&mut m, 1, None).unwrap();
     assert!(!m.active(1) && !s.pending(1, None));
+}
+
+#[test]
+fn adc_authorizes_all_ranks_before_start() {
+    let mut s = Service::new(
+        Mock {
+            dma: true,
+            scan: Some(1 << 19 | 1 << 9),
+            ..Mock::default()
+        },
+        10,
+    );
+    let mut m = Manager::<1>::new();
+    let op = Transfer {
+        bus: Bus::Adc,
+        endpoint: 0,
+        receive: 4,
+        ..OP
+    };
+    let g = Capability {
+        first: 9,
+        last: 9,
+        rights: READ | crate::DMA,
+        ..GRANT
+    };
+    let v = Capability {
+        first: 19,
+        last: 19,
+        ..g
+    };
+    for invalid in [
+        g,
+        Capability {
+            exclusive: false,
+            ..v
+        },
+        Capability { rights: READ, ..v },
+    ] {
+        assert_eq!(
+            s.start(&mut m, &[g, invalid], op, &[], 0),
+            Err(SsResult::Denied)
+        );
+    }
+    assert_eq!(
+        s.start(&mut m, &[g, v], Transfer { receive: 2, ..op }, &[], 0),
+        Err(SsResult::Invalid)
+    );
+    assert_eq!(s.port.starts, 0);
+    s.start(&mut m, &[g, v], op, &[], 0).unwrap();
 }
 
 fn submit(s: &mut Service<Mock>, m: &mut Manager<1>, now: u32) -> Transaction {

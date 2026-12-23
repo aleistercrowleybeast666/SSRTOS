@@ -23,19 +23,19 @@ def records(models, db):
         for name, choices in devices.items():
             require(name in models[driver]["instances"], "pad without instance " + name)
             group = silicon.GROUPS[re.sub(r"\d+$","",name)]
-            signals = SIGNALS[group]
+            signals = SIGNALS[group] if group!="adc" else ["IN"+("P" if driver=="h743" else "")+str(n) for n in range(20)]
             pins = {}
             for group_of_pads in choices:
                 pads=group_of_pads.split()
                 labels=signals+["CH1N","CH2N","CH3N"] if group=="timer" and len(pads)==7 else signals
                 for role,pad in zip(labels,pads,strict=True):
                     if pad=="-":
-                        require(group=="timer","empty pad outside timer")
+                        require(group in ('adc','timer'),'unrouted pad')
                         continue
                     require(re.fullmatch(r"P[A-G](?:[0-9]|1[0-5])(?:\.(?:[0-9]|1[0-5]))?",pad), "bad pin " + pad)
                     key,_,af = pad.partition(".")
                     signal=name+"_"+role
-                    require((driver=="f103")== (not af),"missing or invalid AF")
+                    require((driver=="f103" or group=="adc")== (not af),"missing or invalid AF")
                     if local:
                         choices_for_pad = local["pads"].get(key, [])
                         require(any(d["signal"]==signal and (not af or int(af) in d["af"])

@@ -14,7 +14,7 @@ const UART1: u32 = chip::USART1.base;
 const SPI: u32 = chip::SPI1.base;
 const I2C: u32 = chip::I2C1.base;
 const I2C2: u32 = chip::I2C2.base;
-pub(super) const ADC: u32 = chip::ADC1;
+pub(super) const ADC: u32 = chip::ADC1.base;
 const TIM: u32 = chip::TIM2.base;
 
 pub struct F103<'a, R: Registers> {

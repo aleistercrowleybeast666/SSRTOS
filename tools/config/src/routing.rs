@@ -46,7 +46,9 @@ pub fn uart_setting(k: &str) -> bool {
 }
 pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
     for &(family, name, hw, pads) in ROUTES {
-        if chip.driver != family || !(uart(name) || bus(name) || timer(name)) {
+        if chip.driver != family
+            || !(uart(name) || bus(name) || timer(name) || crate::scan::adc(name))
+        {
             continue;
         }
         let spec = db.entry(name.into()).or_insert_with(|| Peripheral {
@@ -78,7 +80,7 @@ impl Device {
                     .keys()
                     .any(|s| uart_setting(s) && !matches!(s.as_str(), "baud" | "rx_irq"));
         }
-        self.route_bus(driver) || self.route_timer(driver)
+        self.route_bus(driver) || self.route_timer(driver) || self.scan()
     }
     pub(crate) fn has_signals(&self, hw: &Hardware, signals: &[&str]) -> bool {
         self.pins.len() == signals.len()
@@ -174,6 +176,9 @@ impl Route {
             Ip::Uart1 | Ip::Uart2 => uart_words(d, driver, hz)?,
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 => bus::spi_words(d, driver, hw.ip, pins, hz, core)?,
             Ip::I2C1 | Ip::I2C2 => bus::i2c_words(d, hw.ip, hz)?,
+            Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 if d.scan() => {
+                crate::scan::words(d, driver, hz, core)?
+            }
             Ip::Tim => timer::words(d, driver, hz)?,
             _ => return Err("no native controller protocol selected"),
         };

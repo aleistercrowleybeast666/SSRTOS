@@ -12,8 +12,8 @@ const RX: usize = 1;
 
 pub(super) struct State<'a> {
     map: Map,
-    plans: &'a [Plan],
-    bound: Option<&'a Plan>,
+    pub(super) plans: &'a [Plan],
+    pub(super) bound: Option<&'a Plan>,
     held: u8,
     leases: [Option<Lease>; 2],
     started: bool,
@@ -36,7 +36,7 @@ impl<'a> State<'a> {
         let row = self.bound.ok_or(SsResult::State)?;
         self.map.lane(row[2 + dir * 2], row[3 + dir * 2])
     }
-    fn buffer(&self, io: &impl FrameIo, dir: usize) -> Ss<u32> {
+    pub(super) fn buffer(&self, io: &impl FrameIo, dir: usize) -> Ss<u32> {
         let row = self.bound.ok_or(SsResult::State)?;
         let address = io.dma_buffer(row[6 + dir]).ok_or(SsResult::State)?;
         if address & 31 != 0
@@ -47,13 +47,13 @@ impl<'a> State<'a> {
         }
         Ok(address)
     }
-    fn complete(&self, io: &mut impl Registers, dir: usize) -> Ss<bool> {
+    pub(super) fn complete(&self, io: &mut impl Registers, dir: usize) -> Ss<bool> {
         if self.held & (1 << dir) == 0 {
             return Ok(true);
         }
         self.lane(dir)?.complete(io)
     }
-    fn release(&mut self, io: &mut impl Registers, check_errors: bool) -> Ss<usize> {
+    pub(super) fn release(&mut self, io: &mut impl Registers, check_errors: bool) -> Ss<usize> {
         let mut rx_left = 0;
         let mut result = Ok(());
         for dir in [TX, RX] {
@@ -170,7 +170,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         Ok(row)
     }
 
-    fn prepare_dma(&mut self, dir: usize, reg: u32, width: usize, count: usize) -> Ss {
+    pub(super) fn prepare_dma(&mut self, dir: usize, reg: u32, width: usize, count: usize) -> Ss {
         let map = self.burst.map;
         let row = self.burst.bound.ok_or(SsResult::State)?;
         let memory = self.burst.buffer(&self.io, dir)?;
@@ -213,6 +213,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         }
         self.burst.started = true;
         match op.bus {
+            Bus::Adc => return Err(SsResult::Unsupported),
             Bus::Spi => {
                 if p.hw.ip == Ip::Spi3 {
                     // CFG1 is writable only with SPE clear. Start comes after CS.
@@ -374,7 +375,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         self.end_dma();
         Ok(true)
     }
-    fn end_dma(&mut self) {
+    pub(super) fn end_dma(&mut self) {
         self.burst.started = false;
         self.burst.bound = None;
         self.phase = Phase::Idle;

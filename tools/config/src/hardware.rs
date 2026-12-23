@@ -109,7 +109,8 @@ pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
 
 impl Device {
     pub fn stepped_bus(&self, mode: Mode, driver: &str) -> bool {
-        self.burst()
+        self.scan()
+            || self.burst()
             || crate::routing::bus(&self.name)
                 && self.settings.get("init") == Some(&1)
                 && (mode == Mode::Protected
@@ -118,7 +119,8 @@ impl Device {
     }
 
     pub fn stepped_adc(&self, mode: Mode) -> bool {
-        matches!(self.name.as_str(), "ADC1" | "ADC3")
+        !self.scan()
+            && matches!(self.name.as_str(), "ADC1" | "ADC3")
             && self.settings.get("init") == Some(&1)
             && (mode == Mode::Protected || self.settings.get("stepped") == Some(&1))
     }
@@ -150,6 +152,7 @@ impl Project {
                 return Err(issue("init must be 0 or 1"));
             }
             let enabled = init == 1;
+            d.check_adc(chip.driver).map_err(issue)?;
             let mut param = 0;
             let gpio = match d.name.as_bytes() {
                 [b'G', b'P', b'I', b'O', bank @ b'A'..=b'G'] => Some(bank - b'A'),
@@ -236,13 +239,19 @@ impl Project {
                     if matches!(d.name.as_str(), "TIM1" | "TIM2") {
                         outputs = 1;
                     }
-                    if d.name == "ADC1" {
+                    if d.scan() {
+                        pin.mode = 3;
+                        pin.af = 0;
+                    } else if d.name == "ADC1" {
                         pin.mode = 3;
                         let channel = signal
                             .strip_prefix("ADC1_IN")
                             .and_then(|s| s.parse::<u8>().ok())
                             .filter(|n| *n < 16)
                             .ok_or_else(|| issue("ADC channel unavailable"))?;
+                        if channel >= 10 || chip.driver == "g474" && !(1..=2).contains(&channel) {
+                            return Err(issue("extended ADC channels require scan=1"));
+                        }
                         mask |= 1 << channel;
                     }
                     if d.name == "DAC" {
@@ -288,6 +297,7 @@ impl Project {
             }
             if enabled {
                 let required = match d.name.as_str() {
+                    _ if d.scan() => !pins.is_empty() || reference == 1,
                     "ADC1" => !pins.is_empty() || reference == 1,
                     "ADC3" => pins.is_empty() && reference == 1,
                     n if crate::routing::timer(n) && d.uses_route(chip.driver) => {
@@ -491,6 +501,7 @@ impl Project {
                     param = rx << 1 | external;
                     "Fdcan1".into()
                 }
+                _ if d.scan() => format!("Route({route_index})"),
                 "ADC1" => "Adc1".into(),
                 "ADC3" => "Adc3".into(),
                 "DAC" => "Dac".into(),
@@ -517,6 +528,7 @@ impl Project {
                     && !(gpio.is_some() && crate::gpio::setting(k))
                     && !(crate::routing::uart(&d.name) && crate::routing::uart_setting(k))
                     && !(crate::routing::timer(&d.name) && crate::routing::timer_setting(k))
+                    && !(d.scan() && crate::scan::setting(k))
                     && !crate::flow::setting(k)
                     && !crate::routing::bus_setting(&d.name, k)
                     && !(d.can_options() && crate::can::option(k))
@@ -551,6 +563,7 @@ impl Project {
                 route,
             });
         }
+        self.check_scans(&result)?;
         self.exti_routes()?;
         self.dma_plan()?;
         Ok(result)

@@ -127,7 +127,7 @@ impl Runtime {
             return self.adc_read(frame, b);
         }
         #[cfg(ss_bus)]
-        if (150..=153).contains(&op) || cfg!(ss_uart_burst)&&op==164 {
+        if (150..=153).contains(&op) || cfg!(ss_uart_burst)&&op==164 || cfg!(ss_adc_scan)&&op==165 {
             return self.bus_call(frame, op, device, b);
         }
         #[cfg(ss_uart_rx)]

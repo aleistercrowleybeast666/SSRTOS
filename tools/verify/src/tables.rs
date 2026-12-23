@@ -114,6 +114,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (p.exti_enabled(), 162, 162),
         (p.has_capture(), 163, 163),
         (p.burst_uart(), 164, 164),
+        (p.has_scan(), 165, 165),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {

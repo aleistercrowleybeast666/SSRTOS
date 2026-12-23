@@ -312,7 +312,9 @@ impl Rates {
             "FDCAN1" if driver == "g474" => self.apb1_hz,
             "FDCAN1" if driver == "h743" => 32_000_000,
             "QUADSPI" => self.ahb_hz,
-            "ADC1" if driver == "f407" => self.apb2_hz / 2,
+            n if crate::scan::adc(n) && matches!(driver, "f103" | "f407") => self.apb2_hz / 2,
+            n if crate::scan::adc(n) && driver == "g474" => self.ahb_hz / 2,
+            n if crate::scan::adc(n) && driver == "h743" => self.ahb_hz / 4,
             n if n.starts_with("GPIO") && driver == "f103" => self.apb2_hz,
             n if n.starts_with("GPIO") => self.ahb_hz,
             _ => return None,
@@ -385,6 +387,7 @@ impl Project {
                         && r.apb1_hz.is_multiple_of(1_000_000)
                 }
                 "QUADSPI" => c.driver == "h743" && r.ahb_hz == 64_000_000,
+                _ if d.scan() => true,
                 "ADC1" => c.driver == "f407" && r.apb2_hz <= 60_000_000,
                 s => s.starts_with("GPIO"),
             };

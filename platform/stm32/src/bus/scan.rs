@@ -1,0 +1,560 @@
+//! One regular sequence at a time. Software sampling advances by one rank
+//! per poll. Hardware sequence triggers always use a private DMA destination.
+//! Never pulse a reset line shared with another converter.
+use super::*;
+use crate::{
+    ip,
+    silicon::{f407, g474, h743},
+};
+
+const DMA: u32 = 8;
+const TRGO: u32 = 16;
+const VREF: u32 = 32;
+const ADEN: u32 = 1;
+const ADSTART: u32 = 4;
+const ADSTP: u32 = 16;
+const ADRDY: u32 = 1;
+const ACTIVE: u32 = ADSTART | ADSTP | 2 | 8 | 1 << 31;
+const W1C: u32 = 0x1c;
+const RX: usize = 1;
+
+impl Route {
+    pub fn adc_channels(&self) -> Option<u32> {
+        matches!(self.hw.ip, Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7).then_some(self.words[1])
+    }
+    fn legacy_adc(&self) -> bool {
+        matches!(self.hw.ip, Ip::AdcF1 | Ip::AdcF4)
+    }
+    fn flag_adc(&self, bit: u32) -> bool {
+        self.words[5] & bit != 0
+    }
+    fn ranks(&self) -> usize {
+        self.words[1].count_ones() as usize
+    }
+    fn rank(&self, i: usize) -> u32 {
+        self.words[2 + i / 6] >> (5 * (i % 6)) & 31
+    }
+    fn resolution(&self) -> u32 {
+        self.words[5] >> 6 & 31
+    }
+    fn buffer_register(&self) -> u32 {
+        if self.legacy_adc() {
+            0x4c
+        } else {
+            0x40
+        }
+    }
+    fn adc_delay(&self, io: &mut impl Registers, us: u32) {
+        // For power-up only. Each volatile peripheral load consumes at
+        // least one core cycle. Do not use the application time service.
+        for _ in 0..self.words[0].div_ceil(1_000_000) * us {
+            let _ = io.read(self.hw.base);
+        }
+    }
+    fn sample_times(&self, io: &mut impl Registers) {
+        let mut samples = [0u32; 2];
+        for i in 0..self.ranks() {
+            let ch = self.rank(i);
+            let sample = if i + 1 == self.ranks() && self.flag_adc(VREF) {
+                7
+            } else {
+                self.words[5] & 7
+            };
+            samples[(ch / 10) as usize] |= sample << (3 * (ch % 10))
+        }
+        let b = self.hw.base;
+        if self.legacy_adc() {
+            io.write(b + 0x10, samples[0]);
+            io.write(b + 0x0c, samples[1]);
+        } else {
+            io.write(b + 0x14, samples[0]);
+            io.write(b + 0x18, samples[1]);
+            if self.hw.ip == Ip::AdcH7 {
+                io.write(b + 0x1c, self.words[1])
+            }
+        }
+    }
+    fn sequence(&self, io: &mut impl Registers, first: usize, count: usize) {
+        let b = self.hw.base;
+        if self.legacy_adc() {
+            let mut reg = [0u32, 0, (count as u32 - 1) << 20];
+            for i in 0..count {
+                reg[i / 6] |= self.rank(first + i) << (5 * (i % 6))
+            }
+            for (i, v) in reg.into_iter().enumerate() {
+                io.write(b + 0x34 - i as u32 * 4, v)
+            }
+        } else {
+            let mut reg = [count as u32 - 1, 0, 0, 0];
+            // SQ1 starts at bit 6. Subsequent registers hold 5, 5 and 2 ranks.
+            for i in 0..count {
+                reg[(i + 1) / 5] |= self.rank(first + i) << (6 * ((i + 1) % 5))
+            }
+            for (i, v) in reg.into_iter().enumerate() {
+                io.write(b + 0x30 + i as u32 * 4, v)
+            }
+        }
+    }
+    fn legacy_on(&self, io: &mut impl Registers, calibrate: bool) -> Ss {
+        let b = self.hw.base;
+        let f1 = self.hw.ip == Ip::AdcF1;
+        let cr = b + 8;
+        if io.read(cr) & 1 != 0 {
+            return Err(SsResult::Busy);
+        }
+        let base = if f1 {
+            u32::from(self.flag_adc(VREF)) << 23
+        } else {
+            0
+        };
+        io.write(cr, base | 1);
+        self.adc_delay(io, if self.flag_adc(VREF) { 25 } else { 4 });
+        if f1 && calibrate {
+            for action in [8, 4] {
+                io.write(cr, base | action | 1);
+                ip::wait(io, cr, action, 0)?;
+            }
+        }
+        if io.read(cr) & 1 == 0 {
+            return Err(SsResult::Fault);
+        }
+        io.write(b, 0);
+        Ok(())
+    }
+    fn init_legacy_adc(&self, io: &mut impl Registers) -> Ss {
+        let b = self.hw.base;
+        let resolution = if self.hw.ip == Ip::AdcF4 {
+            let ccr = f407::ADC1.base + 0x304;
+            if io.read(ccr) & ((3 << 16) | 31) != 0 {
+                return Err(SsResult::Busy);
+            }
+            if self.flag_adc(VREF) {
+                io.update(ccr, 0, 1 << 23)
+            }
+            ((12 - self.resolution()) / 2) << 24
+        } else {
+            0
+        };
+        let scan = u32::from(self.flag_adc(DMA) && self.ranks() > 1) << 8;
+        io.write(b + 4, resolution | scan);
+        self.sample_times(io);
+        self.legacy_on(io, true)
+    }
+
+    fn init_calibrated_adc(&self, io: &mut impl Registers) -> Ss {
+        let b = self.hw.base;
+        let cr = b + 8;
+        let h7 = self.hw.ip == Ip::AdcH7;
+        let group = if h7 {
+            if b == h743::ADC3.base {
+                b
+            } else {
+                h743::ADC1.base
+            }
+        } else if b >= g474::ADC3.base {
+            g474::ADC3.base
+        } else {
+            g474::ADC1.base
+        };
+        let common = group + 0x308;
+        let clock = if h7 { 3 << 16 } else { 2 << 16 };
+        let mode = io.read(common);
+        if mode & 31 != 0 || !matches!(mode & (3 << 16), 0) && mode & (3 << 16) != clock {
+            return Err(SsResult::Busy);
+        }
+        let wanted = mode | clock | u32::from(self.flag_adc(VREF)) << 22;
+        if wanted != mode {
+            io.write(common, wanted)
+        }
+        if io.read(common) != wanted {
+            return Err(SsResult::Io);
+        }
+        let boost = if h7 && io.read(0x5c00_1000) >> 16 > 0x1003 {
+            1 << 8
+        } else {
+            0
+        };
+        io.update(cr, 1 << 29, 0);
+        io.update(cr, if h7 { 3 << 8 } else { 0 }, 1 << 28 | boost);
+        self.adc_delay(io, 30);
+        if h7 {
+            ip::wait(io, b, 1 << 12, 1 << 12)?
+        }
+        let clear = 1 << 30 | if h7 { 1 << 16 } else { 0 };
+        io.update(cr, clear, 1 << 31);
+        ip::wait(io, cr, 1 << 31, 0)?;
+        for _ in 0..64 {
+            let _ = io.read(common);
+        }
+        let res = if h7 {
+            (16 - self.resolution()) / 2 << 2
+        } else {
+            (12 - self.resolution()) / 2 << 3
+        };
+        io.write(b + 12, res);
+        self.sample_times(io);
+        io.write(b, ADRDY | W1C);
+        io.update(cr, 0, ADEN);
+        ip::wait(io, b, ADRDY, ADRDY)
+    }
+    pub(crate) fn scan_init(&self, io: &mut impl Registers) -> Ss {
+        let valid = match self.hw.ip {
+            Ip::AdcF1 => self.resolution() == 12,
+            Ip::AdcF4 | Ip::AdcG4 => matches!(self.resolution(), 6 | 8 | 10 | 12),
+            Ip::AdcH7 => matches!(self.resolution(), 10 | 12 | 14 | 16),
+            _ => false,
+        };
+        if !valid
+            || !(1..=16).contains(&self.ranks())
+            || !(1..=500_000_000).contains(&self.words[0])
+            || self.flag_adc(TRGO) && !self.flag_adc(DMA)
+        {
+            return Err(SsResult::Invalid);
+        }
+        let mut mask = 0;
+        for i in 0..self.ranks() {
+            let n = self.rank(i);
+            if n >= 20 || self.legacy_adc() && n >= 18 {
+                return Err(SsResult::Invalid);
+            }
+            mask |= 1 << n;
+        }
+        if mask != self.words[1] || (self.ranks()..18).any(|i| self.rank(i) != 0) {
+            return Err(SsResult::Invalid);
+        }
+        let hw = self.hw;
+        ip::clock(io, hw.enable, hw.bit);
+        if io.read(hw.enable) & (1 << hw.bit) == 0 {
+            return Err(SsResult::Io);
+        }
+        if io.read(hw.base + 8) & (if self.legacy_adc() { 1 } else { ACTIVE | ADEN }) != 0 {
+            return Err(SsResult::Busy);
+        }
+        if self.legacy_adc() {
+            self.init_legacy_adc(io)
+        } else {
+            self.init_calibrated_adc(io)
+        }
+    }
+
+    fn scan_start(&self, io: &mut impl Registers, first: usize) {
+        let b = self.hw.base;
+        let dma = self.flag_adc(DMA);
+        let trigger = self.flag_adc(TRGO);
+        self.sequence(io, first, if dma { self.ranks() } else { 1 });
+        if self.legacy_adc() {
+            io.write(b, 0);
+            let ctrl = if self.hw.ip == Ip::AdcF1 {
+                let source = if trigger {
+                    4 << 17
+                } else {
+                    (7 << 17) | (1 << 22)
+                };
+                u32::from(self.flag_adc(VREF)) << 23 | source | (1 << 20)
+            } else if trigger {
+                (8 << 24) | (1 << 28)
+            } else {
+                1 << 30
+            };
+            io.write(b + 8, ctrl | 1 | u32::from(dma) << 8);
+        } else {
+            io.write(b, W1C);
+            let edge = if trigger { 4 << 5 | 1 << 10 } else { 0 };
+            io.update(b + 12, 0xfe3, edge | u32::from(dma));
+            io.update(b + 8, 0, ADSTART);
+        }
+    }
+    fn scan_stop(&self, io: &mut impl Registers, aborted: bool) -> Ss {
+        let b = self.hw.base;
+        if self.legacy_adc() {
+            if aborted || self.flag_adc(DMA) {
+                // Writing ADON=1 twice can trigger an F1 conversion. Power
+                // down just this converter before removing its DMA request.
+                let base = u32::from(self.hw.ip == Ip::AdcF1 && self.flag_adc(VREF)) << 23;
+                io.write(b + 8, base);
+                io.fence();
+                ip::wait_samples::<32>(io, b + 8, 257, 0)?;
+                let _ = io.read(b + 0x4c);
+                io.write(b, 0);
+            }
+        } else {
+            if io.read(b + 8) & ADSTART != 0 {
+                io.update(b + 8, 0, ADSTP);
+                ip::wait_samples::<64>(io, b + 8, ADSTP | ADSTART, 0)?;
+            }
+            io.update(b + 12, 0xfe3, 0);
+            if io.read(b + 12) & 0xfe3 != 0 {
+                return Err(SsResult::Fault);
+            }
+            if aborted {
+                let _ = io.read(b + 0x40);
+            }
+            io.write(b, W1C);
+        }
+        io.fence();
+        Ok(())
+    }
+}
+
+impl<R: FrameIo> Controller<'_, R> {
+    pub(super) fn begin_scan(&mut self, p: &Route, op: Transfer) -> Ss {
+        let cr = self.io.read(self.base + 8);
+        if p.legacy_adc() {
+            if cr & 1 == 0 {
+                p.legacy_on(&mut self.io, false)?
+            } else if cr & 256 != 0 || self.io.read(self.base) & 0x12 == 16 {
+                return Err(SsResult::Busy);
+            }
+        } else if cr & (ACTIVE | ADEN) != ADEN {
+            return Err(SsResult::Busy);
+        }
+        if p.flag_adc(DMA) {
+            #[cfg(not(any(test, feature = "ip-burst")))]
+            {
+                let _ = op;
+                return Err(SsResult::Unsupported);
+            }
+            #[cfg(any(test, feature = "ip-burst"))]
+            {
+                let row = self
+                    .burst
+                    .plans
+                    .iter()
+                    .find(|r| u16::from(r[0]) == op.device)
+                    .ok_or(SsResult::Unsupported)?;
+                if self.burst.active()
+                    || u16::from(row[1]) != op.owner
+                    || row[2] != 0
+                    || row[4] == 0
+                {
+                    return Err(SsResult::Denied);
+                }
+                self.phase = Phase::Start;
+                self.burst.bound = Some(row);
+                self.prepare_dma(RX, p.buffer_register(), 2, self.rx_len)?;
+            }
+        }
+        p.scan_start(&mut self.io, 0);
+        self.phase = Phase::Receive;
+        Ok(())
+    }
+    pub(super) fn step_scan(&mut self, p: &Route) -> Ss<bool> {
+        if self.phase != Phase::Receive {
+            return Err(SsResult::State);
+        }
+        let b = p.hw.base;
+        let status = self.io.read(b);
+        let over = match p.hw.ip {
+            Ip::AdcF1 => 0,
+            Ip::AdcF4 => 32,
+            _ => 16,
+        };
+        if status & over != 0 {
+            return Err(SsResult::Overflow);
+        }
+        if p.flag_adc(DMA) {
+            #[cfg(not(any(test, feature = "ip-burst")))]
+            return Err(SsResult::Unsupported);
+            #[cfg(any(test, feature = "ip-burst"))]
+            {
+                if !self.burst.complete(&mut self.io, RX)? {
+                    return Ok(false);
+                }
+                if !p.legacy_adc() && status & 8 == 0 {
+                    return Ok(false);
+                }
+                p.scan_stop(&mut self.io, false)?;
+                if self.burst.release(&mut self.io, true)? != 0 {
+                    return Err(SsResult::Io);
+                }
+                let memory = self.burst.buffer(&self.io, RX)?;
+                for i in 0..self.rx_len {
+                    self.data[i] = self.io.read_byte(memory + i as u32)
+                }
+                self.received = self.rx_len;
+                self.end_dma();
+                return Ok(true);
+            }
+        }
+        let ready = if p.legacy_adc() { 2 } else { 4 };
+        if status & ready == 0 {
+            return Ok(false);
+        }
+        let sample = self.io.read(b + p.buffer_register()) as u16;
+        self.data[self.received..self.received + 2].copy_from_slice(&sample.to_le_bytes());
+        self.received += 2;
+        self.io.write(b, if p.legacy_adc() { 0 } else { W1C });
+        if self.received == self.rx_len {
+            self.phase = Phase::Idle;
+            return Ok(true);
+        }
+        p.scan_start(&mut self.io, self.received / 2);
+        Ok(false)
+    }
+    pub(super) fn abort_scan(&mut self, p: &Route) -> Ss {
+        if self.phase == Phase::Idle {
+            return Ok(());
+        }
+        let halted = p.scan_stop(&mut self.io, true);
+        #[cfg(any(test, feature = "ip-burst"))]
+        if self.burst.active() {
+            let quiet = self.burst.release(&mut self.io, false);
+            halted?;
+            quiet?;
+            self.end_dma();
+        }
+        halted?;
+        self.phase = Phase::Idle;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        model::{Model, D},
+        silicon::{f103, Instance},
+    };
+    fn plan(hw: Instance, ranks: &[u32], flags: u32) -> Route {
+        let mut words = [16_000_000, 0, 0, 0, 0, flags | 12 << 6];
+        for (i, &ch) in ranks.iter().enumerate() {
+            words[1] |= 1 << ch;
+            words[2 + i / 6] |= ch << (5 * (i % 6));
+        }
+        Route { hw, words }
+    }
+    fn request(count: usize) -> Transfer {
+        Transfer {
+            bus: Bus::Adc,
+            owner: 1,
+            thread: 0,
+            device: 0,
+            endpoint: 0,
+            receive: count * 2,
+            timeout: 25,
+        }
+    }
+    #[test]
+    fn sequence_boundaries_in_all_four_sqr_registers() {
+        let ranks = [4, 2, 8, 1, 3, 12, 6, 7, 5, 0, 9, 11, 10, 14, 15, 13];
+        for hw in [f103::ADC1, f407::ADC3, g474::ADC2, h743::ADC1] {
+            let p = plan(hw, &ranks, DMA);
+            let b = hw.base;
+            let mut m = Model::default();
+            p.sequence(&mut m, 0, 16);
+            if p.legacy_adc() {
+                assert_eq!(
+                    m.read(b + 0x2c),
+                    15 << 20 | 13 << 15 | 15 << 10 | 14 << 5 | 10
+                );
+                assert_eq!(m.read(b + 0x30) & 31, 6);
+                assert_eq!(m.read(b + 0x34) >> 25, 12);
+            } else {
+                assert_eq!(m.read(b + 0x30) & 63, 15);
+                assert_eq!(m.read(b + 0x34) & 31, 3);
+                assert_eq!(m.read(b + 0x38) & 31, 0);
+                assert_eq!(m.read(b + 0x3c), 15 | 13 << 6);
+            }
+            assert_eq!(p.reset(&mut m), Err(SsResult::Unsupported));
+        }
+    }
+    #[test]
+    fn non_dma_scan_preserves_pin_order_and_discards_overruns() {
+        let p = plan(f407::ADC1, &[13, 1, 17], VREF | 2);
+        let b = p.hw.base;
+        let devices = [Device {
+            kind: Kind::Route(0),
+            ..D
+        }];
+        let mut c = Controller::new(Host::Routed, Model::default(), &devices)
+            .with_routes(core::slice::from_ref(&p));
+        p.init(&mut c.io).unwrap();
+        assert_eq!(c.io.read(b + 12) >> 21 & 7, 7);
+        assert_eq!(c.io.read(b + 12) >> 9 & 7, 2);
+        c.start(request(3), &[]).unwrap();
+        for (i, ch) in [13, 1, 17].into_iter().enumerate() {
+            assert_eq!(c.io.read(b + 0x34), ch);
+            assert_eq!(c.step(), Ok(None));
+            c.io.write(b + 0x4c, 0x120 + ch);
+            c.io.write(b, 2);
+            if i < 2 {
+                assert_eq!(c.step(), Ok(None))
+            }
+        }
+        assert_eq!(c.step(), Ok(Some(&[45, 1, 33, 1, 49, 1][..])));
+        c.start(request(3), &[]).unwrap();
+        c.io.write(b, 0x22);
+        assert_eq!(c.step(), Err(SsResult::Overflow));
+        c.abort().unwrap();
+        assert_eq!(c.io.read(b + 8) & 1, 0);
+        c.start(request(3), &[]).unwrap();
+        assert_eq!(c.io.read(b + 0x34), 13);
+    }
+    #[test]
+    fn hardware_trigger_follows_dma_enable_and_delivers_only_after_eos() {
+        let p = plan(g474::ADC1, &[1, 2, 18], VREF | DMA | TRGO | 7);
+        let b = p.hw.base;
+        let devices = [Device {
+            kind: Kind::Route(0),
+            dma: true,
+            ..D
+        }];
+        let mut c = Controller::new(Host::Routed, Model::default(), &devices)
+            .with_routes(core::slice::from_ref(&p))
+            .with_dma(burst::G474, &[[0, 1, 0, 0, 1, 5, 255, 0]]);
+        let io = &mut c.io;
+        io.write(b + 8, ADEN);
+        io.w1c.insert(b, b);
+        io.w1c.insert(g474::DMA1 + 4, g474::DMA1);
+        c.start(request(3), &[]).unwrap();
+        let ch = g474::DMA1 + 8;
+        assert_eq!(c.io.read(ch + 4), 3);
+        assert_eq!(c.io.read(ch + 8), b + 0x40);
+        assert_eq!(c.io.read(b + 12), 1 | 4 << 5 | 1 << 10);
+        assert_eq!(c.io.read(b + 0x30), 2 | 1 << 6 | 2 << 12 | 18 << 18);
+        let trace = &c.io.trace;
+        assert!(
+            trace
+                .iter()
+                .position(|&(a, v)| a == ch && v & 1 != 0)
+                .unwrap()
+                < trace
+                    .iter()
+                    .position(|&(a, v)| a == b + 8 && v & 4 != 0)
+                    .unwrap()
+        );
+        c.io.write(g474::DMA1, 2);
+        c.io.write(ch + 4, 0);
+        assert_eq!(c.step(), Ok(None));
+        c.io.map.insert(b, 8);
+        c.io.write(b + 8, 1);
+        c.io.write_byte(0x2400_0005, 15);
+        assert_eq!(c.step(), Ok(Some(&[0, 0, 0, 0, 0, 15][..])));
+        assert_eq!(c.io.read(g474::DMAMUX1), 0);
+        assert_eq!(c.io.read(b + 12) & 0xfe3, 0);
+        c.start(request(3), &[]).unwrap();
+        assert_eq!(c.abort(), Err(SsResult::Timeout));
+        assert!(c.burst.active());
+        c.io.write(b + 8, 1);
+        c.abort().unwrap();
+        assert!(!c.burst.active());
+    }
+    #[test]
+    fn calibration_and_common_clock_failures_leave_other_instances_alone() {
+        let mut io = Model::default();
+        let p = plan(h743::ADC2, &[5, 17], DMA);
+        let ccr = h743::ADC1.base + 0x308;
+        io.write(ccr, 1 << 16);
+        assert_eq!(p.init(&mut io), Err(SsResult::Busy));
+        assert_eq!(io.read(ccr), 1 << 16);
+        io.write(ccr, 0);
+        assert_eq!(p.init(&mut io), Err(SsResult::Timeout));
+        assert_eq!(io.read(p.hw.base + 8) & 1, 0);
+        assert!(!io.trace.iter().any(|&(a, _)| a == p.hw.reset));
+        assert_eq!(
+            plan(g474::ADC1, &[1, 1], DMA).init(&mut io),
+            Err(SsResult::Invalid)
+        );
+    }
+}
