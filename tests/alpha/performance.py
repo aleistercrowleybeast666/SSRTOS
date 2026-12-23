@@ -6,7 +6,7 @@ import sys
 
 import alpha_support as c
 from alpha_support import require
-import delta31
+import retest31
 import endpoints
 import field30
 import templates
@@ -23,7 +23,11 @@ def number(value):
 
 
 def render():
-    current, changes = delta31.load()
+    retests = c.read(retest31.RECORD)
+    with redirect_stdout(StringIO()):
+        current, matches = retest31.check(retests)
+    changes = retests["runs"]
+    require(len(matches) == 142 and len(changes) == 15, "unexpected transfer")
     runs = current["runs"]
     with redirect_stdout(StringIO()):
         images, qemu = templates.check(c.read(templates.CURRENT), fresh=True)
@@ -53,8 +57,8 @@ def render():
         sizes = [f"{r['image']['flash']:,} / {r['image']['ram']:,}" for r in group]
         lines.append(f"| `{case}` | {group[0]['mode']} | " + " | ".join(sizes) + " |")
     lines += [
-        "", f"[{len(runs)} 个配置](../tests/alpha/results/rebuild31.json)中，{len(changes)} 项变化需按"
-        "[影响范围](../tests/alpha/REBUILD31.md)分别复验。其余通过 ELF、BIN、HEX、工具、配置、"
+        "", f"[{len(runs)} 个配置](../tests/alpha/results/rebuild31.json)中，{len(changes)} 项变化已按"
+        "[影响范围](../tests/alpha/REBUILD31.md)逐项[实板复验](../tests/alpha/results/retest31.json)。其余通过 ELF、BIN、HEX、工具、配置、"
         "规范化命令和原证据适用性比对。表内名称可用 `python tests/acceptance/engineering.py "
         "--find g474rc-quota-pll` 回查。", "",
         "## PLL 下的 Standard 实测", "",

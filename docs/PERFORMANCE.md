@@ -25,7 +25,7 @@
 | `dma_recovery` | Protected | 87,166 / 50,552 | 87,306 / 50,552 | 93,518 / 50,560 |
 | `controller` | Protected | 84,054 / 50,464 | 91,510 / 50,464 | 94,558 / 50,464 |
 
-[142 个配置](../tests/alpha/results/rebuild31.json)中，15 项变化需按[影响范围](../tests/alpha/REBUILD31.md)分别复验。其余通过 ELF、BIN、HEX、工具、配置、规范化命令和原证据适用性比对。表内名称可用 `python tests/acceptance/engineering.py --find g474rc-quota-pll` 回查。
+[142 个配置](../tests/alpha/results/rebuild31.json)中，15 项变化已按[影响范围](../tests/alpha/REBUILD31.md)逐项[实板复验](../tests/alpha/results/retest31.json)。其余通过 ELF、BIN、HEX、工具、配置、规范化命令和原证据适用性比对。表内名称可用 `python tests/acceptance/engineering.py --find g474rc-quota-pll` 回查。
 
 ## PLL 下的 Standard 实测
 

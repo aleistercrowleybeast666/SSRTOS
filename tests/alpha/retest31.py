@@ -21,8 +21,8 @@ _spec.loader.exec_module(timing)
 RECORD = c.RECORDS / "retest31.json"
 LEAN = c.RECORDS / "trace31.json"
 SCHEMA = "ssrtos-alpha-targets-2"
-REJECTED = "e73ed623c0409224afa1767fd6d26f002ec6ff088bef84a7e241b9fe64faaf1f"
-SITES = {name: site for site, name in trial31.SITES.items()}
+REJECTED = "b50cef93a93ad07fd4545906195dba8a79e3fd6a6f97584d6f22b650deb10d33"
+SITES = frozenset(trial31.SITES.values())
 PENDING = {b + "-" + k for b in SITES for k in
            ("adc_trace", "adc_window", "controller", "device", "dma_recovery", "io_trace", "stepped")}
 PENDING.add("h743zi-cached_dma")
@@ -51,7 +51,7 @@ def baseline():
 
 
 def label(key):
-    return SITES[key.split("-", 1)[0]]
+    return trial31.assigned(key)
 
 
 def envelope(record):
@@ -73,6 +73,20 @@ def same_program_retry(data):
         key = event["key"]
         record = data["runs"][key]
         program = envelope(record)
+        if "rejected" in event:
+            # A complete sample on a different die revision is not a resample.
+            # Preserve the raw refusal, and require a fresh run on the original revision.
+            old = event["rejected"]
+            rejected = old["flash"]
+            require(key == "f407ve-controller" and event["phase"] == "sample"
+                    and event["site"] == "F4-A" and event["reason"] == "ValueError"
+                    and rejected["idcode"] == trial31.REVISION["F4-A"]
+                    and event["elf"] == rejected["elf"] and program["idcode"] == trial31.REVISION["F4-B"]
+                    and {**rejected, "idcode": program["idcode"], "observed_utc": program["observed_utc"]} == program
+                    and c.replay.utc(rejected["observed_utc"]) < c.replay.utc(old["report"]["utc"])
+                    <= c.replay.utc(event["utc"]) < c.replay.utc(program["observed_utc"])
+                    < c.replay.utc(record["report"]["utc"]), "lost original controller rejection")
+            continue
         require(event["phase"] == "sample" and event["elf"] == program["elf"]
                 and event["site"] == label(key) and event["reason"].strip()
                 and c.replay.utc(program["observed_utc"]) <= c.replay.utc(event["utc"])
@@ -139,11 +153,20 @@ def collect(folders):
             require(child.is_dir() and key in PENDING, "unexpected retest case")
             if (child / "incident.json").is_file():
                 failure = c.read(child / "incident.json")
-                require(failure["key"] == key and failure["phase"] == "sample"
-                        and {p.name for p in child.iterdir()} == {"incident.json", "program.json"},
-                        "review failed programming, partial samples or unexpected files")
+                require(failure["key"] == key and failure["phase"] == "sample", "review failed programming")
+                paths = {p.name for p in child.iterdir()}
+                program = c.read(child / "program.json")
+                if key == "f407ve-controller" and failure["site"] == "F4-A":
+                    require(paths == {"incident.json", "program.json", "sample0.json", "receipt.json"},
+                            "incomplete controller refusal")
+                    record = c.read(child / "receipt.json")
+                    require(record == c.read(child / "sample0.json") and envelope(record) == program,
+                            "rejected controller receipt changed")
+                    failure = dict(failure, rejected=record)
+                else:
+                    require(paths == {"incident.json", "program.json"}, "review partial samples or unexpected files")
+                    previous.append((key, program))
                 incidents.append(failure)
-                previous.append((key, c.read(child / "program.json")))
                 continue
             require(key not in files, "duplicate successful case")
             record = c.read(child / "receipt.json")
@@ -190,7 +213,10 @@ def negative(prepared, data=None):
         for failure in data["incidents"]:
             key = failure["key"]
             altered = deepcopy(data)
-            altered["runs"][key]["observation"]["observed_utc"] = failure["utc"]
+            if "rejected" in failure:
+                envelope(altered["runs"][key])["observed_utc"] = failure["utc"]
+            else:
+                altered["runs"][key]["observation"]["observed_utc"] = failure["utc"]
             reject(same_program_retry, altered)
             altered = deepcopy(data)
             envelope(altered["runs"][key])["elf"] = "0"*64

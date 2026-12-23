@@ -10,7 +10,16 @@ import bench_sites as sites
 import delta31
 import retest
 
-SITES = {"F4-A": "f407ve", "H7": "h743zi"}
+SITES = {"F4-A": "f407ve", "F4-B": "f407ve", "H7": "h743zi"}
+REVISION = {"F4-A": "100f6413", "F4-B": "10076413", "H7": "20036450"}
+
+
+def assigned(key):
+    if key == "f407ve-controller":
+        return "F4-B"  # Preserve the full silicon revision of the original controller trial.
+    return "H7" if key.startswith("h743zi-") else "F4-A"
+
+
 REPEAT = {"f407ve-adc_window": 3, "h743zi-cached_dma": 2}
 
 
@@ -18,7 +27,7 @@ def plan(root, site, requested):
     before, after = alpha_delta.load()[0], delta31.load()
     current, changed = after
     profile = SITES[site]
-    available = {k for k in changed if k.startswith(profile+"-")}
+    available = {k for k in changed if k.startswith(profile+"-") and assigned(k) == site}
     keys = list(sorted(available)) if requested is None else requested
     require(keys and len(set(keys)) == len(keys) and set(keys) <= available, "wrong site or unchanged case")
     result = {}
@@ -38,6 +47,8 @@ def plan(root, site, requested):
 
 
 def validate_record(current, key, record):
+    receipt = record["program"] if "program" in record else record["flash"]
+    require(receipt["idcode"] == REVISION[assigned(key)], "wrong silicon revision for site")
     return retest.validate(key, current["runs"][key], current["extra"][key], record,
                            current["sdk"], current["tools"])
 
