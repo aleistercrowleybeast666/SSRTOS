@@ -65,7 +65,8 @@ def compare(name, model, header):
     require(header.facts["mpu"] == model["mpu"] and fpu == model["fpu"],
             name + " CPU feature mismatch")
     for key, base in model["bases"].items():
-        require(header.peripheral(key)["base"] == base, name + " fixed mapping conflict " + key)
+        actual=header.macros.number("SRAMCAN_BASE") if key=="SRAMCAN" else header.peripheral(key)["base"]
+        require(actual == base, name + " fixed mapping conflict " + key)
     layouts = registers()
     for key in model["instances"]:
         expected = route(model, key)

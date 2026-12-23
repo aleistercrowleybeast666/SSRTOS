@@ -13,7 +13,13 @@ ROOT = silicon.ROOT
 CONFIG = ROOT/"platform/stm32/pads.toml"
 RUST = ROOT/"tools/config/src/instances.rs"
 PARTS = dict(f103="STM32F103C8T6", f407="STM32F407VET6", g474="STM32G474RET6", h743="STM32H743ZIT6")
-SIGNALS = dict(uart=["TX","RX"],spi=["NSS","SCK","MISO","MOSI"],i2c=["SCL","SDA"],timer=["CH1","CH2","CH3","CH4"])
+SIGNALS = dict(can=["TX","RX"],uart=["TX","RX"],spi=["NSS","SCK","MISO","MOSI"],i2c=["SCL","SDA"],timer=["CH1","CH2","CH3","CH4"])
+
+
+def reference_signal(driver,signal):
+    if driver=="f103" and signal.startswith("CAN1_"):
+        return "CAN_"+signal[5:]
+    return signal.replace("_CS","_NSS")
 
 
 def records(models, db):
@@ -38,7 +44,7 @@ def records(models, db):
                     require((driver=="f103" or group=="adc")== (not af),"missing or invalid AF")
                     if local:
                         choices_for_pad = local["pads"].get(key, [])
-                        require(any(d["signal"]==signal and (not af or int(af) in d["af"])
+                        require(any(d["signal"]==reference_signal(driver,signal) and (not af or int(af) in d["af"])
                                     for d in choices_for_pad), f"{driver} {name} {pad} {role} AF conflict")
                     exposed = name+"_CS" if role=="NSS" else signal
                     require(pins.setdefault(key,(exposed,af or "0"))==(exposed,af or "0"),"conflicting pad")

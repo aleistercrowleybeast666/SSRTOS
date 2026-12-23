@@ -10,17 +10,28 @@ const XTD: u32 = 1 << 30;
 const FDF: u32 = 1 << 21;
 
 impl<R: Registers, const IP: u8> Controller<'_, R, IP> {
-    const RAM_START: u32 = if IP == FIXED {
-        0x4000_a400
-    } else {
-        0x4000_ac00
-    };
+    // G4 has one fixed 212-word region per controller. H7 allocates
+    // 1280 words per instance out of a common 2560-word RAM.
+    fn region(&self) -> u32 {
+        if IP == FIXED {
+            self.bank * 848
+        } else {
+            self.bank * 5120
+        }
+    }
+    fn ram(&self) -> u32 {
+        (if IP == FIXED {
+            silicon::g474::SRAMCAN
+        } else {
+            silicon::h743::SRAMCAN
+        }) + self.region()
+    }
     pub(super) const TXP: u32 = if IP == FIXED { 0xc8 } else { 0xcc };
     pub(super) const RX0: u32 = if IP == FIXED { 0x90 } else { 0xa4 };
     pub(super) const RX1: u32 = if IP == FIXED { 0x98 } else { 0xb4 };
 
     fn fd_init(&mut self) -> Ss {
-        let control = Self::BASE + 0x18;
+        let control = self.base + 0x18;
         self.io.update(control, 1 << 4, 0);
         self.wait(0x18, 1 << 3, 0)?;
         self.io.update(control, 0, INIT);
@@ -57,12 +68,12 @@ impl<R: Registers, const IP: u8> Controller<'_, R, IP> {
             let mask = self.params[k + 1];
             let action = self.params[k + 2] + 1;
             if key & EXTENDED != 0 {
-                let ptr = Self::RAM_START + EXT + extended * 8;
+                let ptr = self.ram() + EXT + extended * 8;
                 self.io.write(ptr, (action << 29) | (key & !EXTENDED));
                 self.io.write(ptr + 4, (2 << 30) | mask);
                 extended += 1;
             } else {
-                let ptr = Self::RAM_START + standard * 4;
+                let ptr = self.ram() + standard * 4;
                 self.io
                     .write(ptr, (2 << 30) | (action << 27) | (key << 16) | mask);
                 standard += 1;
@@ -75,14 +86,18 @@ impl<R: Registers, const IP: u8> Controller<'_, R, IP> {
             self.write(0x84, 0x1fff_ffff);
             self.write(0xc0, u32::from(self.has(PRIORITY)) << 24);
         } else {
+            let sa = self.region();
             self.write(0x80, reject);
-            self.write(0x84, standard << 16);
-            self.write(0x88, (extended << 16) | EXT);
+            self.write(0x84, (standard << 16) | sa);
+            self.write(0x88, (extended << 16) | (sa + EXT));
             self.write(0x90, 0x1fff_ffff);
-            self.write(0xa0, (3 << 16) | RX);
-            self.write(0xb0, (3 << 16) | (RX + 3 * ELEMENT));
+            self.write(0xa0, (3 << 16) | (sa + RX));
+            self.write(0xb0, (3 << 16) | (sa + RX + 3 * ELEMENT));
             self.write(0xbc, 0x77);
-            self.write(0xc0, (u32::from(self.has(PRIORITY)) << 30) | (3 << 24) | TX);
+            self.write(
+                0xc0,
+                (u32::from(self.has(PRIORITY)) << 30) | (3 << 24) | (sa + TX),
+            );
             self.write(0xc8, 7);
             self.write(0xf0, 0);
         }
@@ -112,11 +127,11 @@ impl<R: Registers, const IP: u8> Controller<'_, R, IP> {
             self.write(0x48, self.params[5]);
         }
         for offset in (0..TX + 3 * ELEMENT).step_by(4) {
-            self.io.write(Self::RAM_START + offset, 0);
+            self.io.write(self.ram() + offset, 0);
         }
         self.fd_filters();
         self.io.fence();
-        self.io.update(Self::BASE + 0x18, INIT | CCE, 0);
+        self.io.update(self.base + 0x18, INIT | CCE, 0);
         self.wait(0x18, INIT | CCE, 0)
     }
     pub(super) fn fd_send(&mut self, f: &Frame, taken: u8, dlc: u8) -> Ss<u8> {
@@ -131,7 +146,7 @@ impl<R: Registers, const IP: u8> Controller<'_, R, IP> {
         if (self.read(Self::TXP) | u32::from(taken)) & (1 << i) != 0 {
             return Err(SsResult::WouldBlock);
         }
-        let ptr = Self::RAM_START + TX + i * ELEMENT;
+        let ptr = self.ram() + TX + i * ELEMENT;
         let key = if f.id & EXTENDED != 0 {
             XTD | (f.id & !EXTENDED)
         } else {
@@ -182,7 +197,7 @@ impl<R: Registers, const IP: u8> Controller<'_, R, IP> {
         if i >= 3 || status & 0x7f > 3 {
             return Err(SsResult::Io);
         }
-        let ptr = Self::RAM_START + RX + (3 * fifo + i) * ELEMENT;
+        let ptr = self.ram() + RX + (3 * fifo + i) * ELEMENT;
         self.io.fence();
         let raw = self.io.read(ptr);
         let ctrl = self.io.read(ptr + 4);

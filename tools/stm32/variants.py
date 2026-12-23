@@ -83,6 +83,8 @@ def check_local(rows,lab):
         types=set(models[driver]["instances"])|{"GPIO","RCC","DMA","RTC","IWDG","WWDG","SDIO","SDMMC1","QUADSPI"}
         if driver=="h743":
             types|={"IWDG1","WWDG1"}
+        if driver=="f103":
+            types.add("CAN")
         for dev in sorted(types):
             if dev in row["omit"]:
                 continue
@@ -97,7 +99,7 @@ def check_local(rows,lab):
             for pad,(sig,af) in options.items():
                 if not admitted(row["gpio"],pad):
                     continue
-                signal=sig.replace("_CS","_NSS")
+                signal=pads.reference_signal(driver,sig)
                 require(any(p["signal"]==signal and (af=="0" or int(af) in p["af"])
                         for p in info["pads"][pad]),f"{name} {pad} {sig} AF disagreement")
                 checked+=1

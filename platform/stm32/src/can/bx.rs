@@ -13,6 +13,70 @@ impl<R: Registers, const IP: u8> Controller<'_, R, IP> {
         // for request order, NART only in one-shot or software retry mode.
         8 | (if self.has(PRIORITY) { 0 } else { 4 }) | if self.has(AUTO) { 0 } else { 16 }
     }
+    fn bx_layout(&self) -> (u32, u32, u32) {
+        let first = 14 * self.bank;
+        let active = ((1 << self.params[14]) - 1) << first;
+        let fifo = (0..self.params[14]).fold(0, |v, n| {
+            v | (self.params[10 + 3 * n as usize] << (first + n))
+        });
+        (first, active, fifo)
+    }
+    fn bx_key(&self, n: u32) -> [u32; 2] {
+        let i = 8 + 3 * n as usize;
+        let key = self.params[i];
+        // IDE and RTR are always compared. Reject remote frames.
+        [
+            pack(key),
+            (self.params[i + 1] << if key & EXTENDED == 0 { 21 } else { 3 }) | 6,
+        ]
+    }
+    pub(super) fn banks(io: &mut R, plans: &[Plan]) -> Ss {
+        let b = Self::hardware(0).base;
+        io.update(b + 0x200, 0, 1);
+        if IP == BX {
+            io.update(b + 0x200, 63 << 8, 14 << 8);
+        }
+        for plan in plans {
+            // All entries were validated before entering FINIT.
+            let port = Controller::<R, IP>::bind(io, plan)?;
+            let (first, active, fifo) = port.bx_layout();
+            port.io.update(b + 0x21c, 0x3fff << first, 0);
+            port.io.update(b + 0x204, active, 0);
+            port.io.update(b + 0x20c, 0, active);
+            for n in 0..plan[14] {
+                let ptr = b + 0x240 + (first + n) * 8;
+                let [id, mask] = port.bx_key(n);
+                port.io.write(ptr, id);
+                port.io.write(ptr + 4, mask);
+            }
+            port.io.update(b + 0x214, active, fifo);
+            port.io.update(b + 0x21c, 0, active);
+        }
+        io.update(b + 0x200, 1, 0);
+        io.fence();
+        Ok(())
+    }
+    pub(super) fn bx_check(&mut self) -> Ss {
+        let b = Self::hardware(0).base;
+        let (first, active, fifo) = self.bx_layout();
+        let fmr = self.io.read(b + 0x200);
+        if fmr & 1 != 0
+            || IP == BX && (fmr >> 8) & 63 != 14
+            || self.io.read(b + 0x21c) & (0x3fff << first) != active
+            || self.io.read(b + 0x204) & active != 0
+            || self.io.read(b + 0x20c) & active != active
+            || self.io.read(b + 0x214) & active != fifo
+        {
+            return Err(SsResult::State);
+        }
+        for n in 0..self.params[14] {
+            let ptr = b + 0x240 + (first + n) * 8;
+            if [self.io.read(ptr), self.io.read(ptr + 4)] != self.bx_key(n) {
+                return Err(SsResult::State);
+            }
+        }
+        Ok(())
+    }
     pub(super) fn bx_start(&mut self) -> Ss {
         let config = self.bx_mcr();
         self.write(0, config | 1);
@@ -23,28 +87,6 @@ impl<R: Registers, const IP: u8> Controller<'_, R, IP> {
             self.params[3] | if self.has(EXTERNAL) { 0 } else { 3 << 30 },
         );
         self.bx_clear()?;
-        // CAN1 owns the two low filter banks only. No CAN2 reset.
-        let b = Self::BASE;
-        self.io.update(b + 0x200, 0, 1);
-        self.io.update(b + 0x21c, 3, 0);
-        self.io.update(b + 0x204, 3, 0);
-        self.io.update(b + 0x20c, 0, 3);
-        let mut fifo_bits = 0;
-        for n in 0..self.params[14] {
-            let k = 8 + 3 * n as usize;
-            let key = self.params[k];
-            let mask = self.params[k + 1];
-            self.write(0x240 + n * 8, pack(key));
-            // IDE and RTR are always compared. Reject remote frames.
-            self.write(
-                0x244 + n * 8,
-                (mask << if key & EXTENDED == 0 { 21 } else { 3 }) | 6,
-            );
-            fifo_bits |= self.params[k + 2] << n;
-        }
-        self.io.update(b + 0x214, 3, fifo_bits);
-        self.io.update(b + 0x21c, 0, (1 << self.params[14]) - 1);
-        self.io.update(b + 0x200, 1, 0);
         self.write(0, config);
         // Synchronization needs eleven recessive bits. Never spin here on a busy bus.
         self.io.fence();

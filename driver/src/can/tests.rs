@@ -245,3 +245,37 @@ fn detached_and_thread_revoke_do_not_drop_sibling_status() {
     let id = tx.submit(&mut io, JOB, &Frame::EMPTY).unwrap();
     assert_eq!(id, 3);
 }
+
+#[test]
+fn tickets_are_bound_to_the_physical_port_even_for_the_same_thread() {
+    let mut first = Engine::<0>::new();
+    let mut next = Engine::<0>::new();
+    let mut a = Model::new();
+    let mut b = Model::new();
+    let f = Frame::EMPTY;
+    for i in 0..3 {
+        let t = first.submit_for(&mut a, JOB, &f, 0, 2).unwrap();
+        let u = next.submit_for(&mut b, JOB, &f, 1, 2).unwrap();
+        assert_eq!((t, u), (2 * i + 1, 2 * i + 2));
+        assert_eq!(first.status(JOB.thread, u), Err(SsResult::Stale));
+        assert_eq!(next.cancel(&mut b, JOB.thread, t, 0), Err(SsResult::Stale));
+    }
+    a.fail_stop = true;
+    assert_eq!(first.revoke(&mut a, None), Err(SsResult::Timeout));
+    assert!(first.isolated() && a.isolated);
+    assert!(!next.isolated() && !b.isolated && next.pending(None));
+    assert_eq!(b.aborts, 0);
+    next.revoke(&mut b, None).unwrap();
+    next.arm(Ok(())).unwrap();
+    assert_eq!(next.status(JOB.thread, 6), Err(SsResult::Stale));
+    assert_eq!(next.submit_for(&mut b, JOB, &f, 1, 2), Ok(8));
+    next.sequence = u32::MAX - 1;
+    assert_eq!(
+        next.submit_for(&mut b, JOB, &f, 1, 2),
+        Err(SsResult::Exhausted)
+    );
+    assert_eq!(
+        next.submit_for(&mut b, JOB, &f, 2, 2),
+        Err(SsResult::Invalid)
+    );
+}

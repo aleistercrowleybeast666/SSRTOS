@@ -224,7 +224,21 @@ impl<const RETAIN: usize> Engine<RETAIN> {
         }
     }
     pub fn submit(&mut self, port: &mut impl TxPort, request: Request, frame: &Frame) -> Ss<u32> {
-        if request.interval == 0
+        self.submit_for(port, request, frame, 0, 1)
+    }
+    /// A controller gets a disjoint interleaved sequence of opaque tokens.
+    /// The static (row, count) never changes while a firmware image runs.
+    pub fn submit_for(
+        &mut self,
+        port: &mut impl TxPort,
+        request: Request,
+        frame: &Frame,
+        row: u32,
+        count: u32,
+    ) -> Ss<u32> {
+        if row >= count
+            || count > 3
+            || request.interval == 0
             || request.interval > MAX_INTERVAL
             || request.retries > 15
             || (request.retries != 0 && RETAIN != 3)
@@ -244,7 +258,8 @@ impl<const RETAIN: usize> Engine<RETAIN> {
             .iter()
             .position(|s| s.token == 0)
             .ok_or(SsResult::WouldBlock)?;
-        let token = self.sequence.checked_add(1).ok_or(SsResult::Exhausted)?;
+        let step = if self.sequence == 0 { row + 1 } else { count };
+        let token = self.sequence.checked_add(step).ok_or(SsResult::Exhausted)?;
         let taken = self.taken();
         let index = port.submit(frame, taken)?;
         if index >= 3 || taken & (1 << index) != 0 {

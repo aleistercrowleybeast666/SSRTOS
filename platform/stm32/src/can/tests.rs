@@ -186,3 +186,115 @@ fn reject_illegal_frame_and_mode_before_mmio() {
     assert_eq!(c.submit(&frame, 0), Err(SsResult::Invalid));
     assert_eq!((io.reads, io.writes), (0, 0));
 }
+
+#[test]
+fn dual_bx_filters_are_programmed_once_and_recovery_never_sets_finit() {
+    let mut a = plan(BX);
+    let mut b = a;
+    a[0] = 4;
+    b[1] |= 1 << 8;
+    b[8] = 0x456;
+    let mut io = bx_model();
+    let first = silicon::f407::CAN1;
+    let other = silicon::f407::CAN2.base;
+    io.map.insert(other + 8, 7 << 26);
+    io.sequence.insert(other + 4, vec![1, 1, 1].into());
+    io.w1c.insert(other + 8, other + 8);
+    for off in [12, 16] {
+        io.w1c.insert(other + off, other + off);
+    }
+    Controller::<_, BX>::boot(&mut io, &[b, a]).unwrap();
+    let shared = first.base;
+    assert_eq!(io.map[&first.enable] >> 25 & 3, 3);
+    assert_eq!(io.map[&(shared + 0x200)], 14 << 8);
+    assert_eq!(io.map[&(shared + 0x21c)], 3 | (3 << 14));
+    assert_eq!(io.map[&(shared + 0x240)], 0x123 << 21);
+    assert_eq!(io.map[&(shared + 0x240 + 14 * 8)], 0x456 << 21);
+    assert_eq!(
+        io.trace
+            .iter()
+            .filter(|(p, v)| *p == shared + 0x200 && v & 1 == 0)
+            .count(),
+        1
+    );
+    io.trace.clear();
+    let mut c = Controller::<_, BX>::bind(&mut io, &b).unwrap();
+    c.retire().unwrap();
+    c.resume().unwrap();
+    assert!(io
+        .trace
+        .iter()
+        .all(|(addr, _)| (other..other + 0x200).contains(addr)));
+    io.map.insert(shared + 0x240 + 14 * 8, 0);
+    io.trace.clear();
+    assert_eq!(
+        Controller::<_, BX>::bind(&mut io, &b).unwrap().resume(),
+        Err(SsResult::State)
+    );
+    assert!(io.trace.is_empty());
+}
+#[test]
+fn single_bx_never_programs_a_filter_split_and_duplicate_routes_fail_before_writes() {
+    let mut io = bx_model();
+    let p = plan(BX_F1);
+    let b = silicon::f103::CAN1;
+    assert_eq!(
+        Controller::<_, BX_F1>::boot(&mut io, &[p, p]),
+        Err(SsResult::Invalid)
+    );
+    let mut missing = p;
+    missing[1] += 1 << 8;
+    assert_eq!(
+        Controller::<_, BX_F1>::boot(&mut io, &[missing]),
+        Err(SsResult::Invalid)
+    );
+    assert_eq!((io.reads, io.writes), (0, 0));
+    Controller::<_, BX_F1>::boot(&mut io, &[p]).unwrap();
+    assert_eq!(io.map[&b.enable], 1 << 25);
+    assert_eq!(io.map[&(b.base + 0x200)], 0);
+    assert_eq!(io.map[&(b.base + 0x21c)], 3);
+}
+fn fd_multi<const IP: u8>(bases: &[u32], ram: u32, stride: u32) {
+    let mut io = Model::default();
+    let mut plans = vec![];
+    for (n, &base) in bases.iter().enumerate() {
+        let mut p = plan(IP);
+        p[0] = n as u32;
+        p[1] |= (n as u32) << 8;
+        p[8] = 0x100 + n as u32;
+        io.w1c.insert(base + 0x50, base + 0x50);
+        plans.push(p);
+    }
+    let after = ram + stride * bases.len() as u32;
+    io.map.insert(after, 0x90);
+    Controller::<_, IP>::boot(&mut io, &plans).unwrap();
+    for (n, &base) in bases.iter().enumerate() {
+        let sa = stride * n as u32;
+        assert_eq!(io.map[&(ram + sa)] >> 16 & 0x7ff, 0x100 + n as u32);
+        if IP == RAM {
+            for (reg, off) in [
+                (0x84, 0),
+                (0x88, 112),
+                (0xa0, 176),
+                (0xb0, 392),
+                (0xc0, 632),
+            ] {
+                assert_eq!(io.map[&(base + reg)] & 0xfffc, sa + off);
+            }
+        }
+        io.trace.clear();
+        let mut c = Controller::<_, IP>::bind(&mut io, &plans[n]).unwrap();
+        assert_eq!(c.submit(&Frame::EMPTY, 0), Ok(0));
+        c.retire().unwrap();
+        c.resume().unwrap();
+        assert!(io.trace.iter().all(
+            |(p, _)| (base..base + 0x100).contains(p) || (ram + sa..ram + sa + 848).contains(p)
+        ));
+        assert_eq!(io.map[&after], 0x90);
+    }
+}
+#[test]
+fn three_g4_and_two_h7_message_windows_are_disjoint_including_restart() {
+    fd_multi::<FIXED>(&[0x40006400, 0x40006800, 0x40006c00], 0x4000a400, 848);
+    fd_multi::<RAM>(&[0x4000a000, 0x4000a400], 0x4000ac00, 5120);
+}
