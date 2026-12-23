@@ -30,7 +30,7 @@ static CardTrialResult Card_Publish(uint32_t phase, uint32_t digest)
     s_read_marker.inverse = ~phase;
     s_read_marker.tick = ss_kernel_time_now();
     __asm__ volatile("dmb" ::: "memory");
-    s_read_marker.commit = UINT32_C(0x57440000) | phase;
+    s_read_marker.commit = UINT32_C(0x57450000) | phase;
     return CARD_OK;
 }
 
@@ -71,20 +71,23 @@ static CardTrialResult Card_Arm(uint32_t phase, uint8_t *block)
     {
         return CARD_START;
     }
-    /* A warm card normally passes CMD13 then CMD17. Deliberately withhold
-     * further polling. A real command observation is required separately. */
-    for (uint32_t step = 0u; step < 5u; ++step)
+    /* Open a fresh observation window after submission and before CMD17.
+     * At most 15 polls of 32 bytes cannot deliver a complete 512-byte block.
+     * A real command observation is required independently. */
+    const CardTrialResult marker = Card_Publish(phase, 0u);
+    if (marker != CARD_OK) { return marker; }
+    for (uint32_t step = 0u; step < 15u; ++step)
     {
         const SsTick begin = ss_kernel_time_now();
         uint32_t reads = 0u;
-        while (ss_kernel_time_now() - begin < 3u)
+        while (ss_kernel_time_now() - begin < 2u)
         {
             if (++reads == 4096u) { return CARD_SLOW; }
         }
         if (ss_driver_media_try(SS_STORAGE_DEVICE, SS_MEDIA_READ | SS_MEDIA_POLL, 0u, block) !=
             SS_WOULD_BLOCK) { return CARD_POLL; }
     }
-    return Card_Publish(phase, 0u);
+    return CARD_OK;
 }
 
 static CardTrialResult Card_Withdraw(uint32_t phase, uint8_t *block)
@@ -93,6 +96,9 @@ static CardTrialResult Card_Withdraw(uint32_t phase, uint8_t *block)
     if (r != CARD_OK) { return r; }
     r = Card_WaitJobs(phase == 4u ? 5u : 2u);
     if (r != CARD_OK) { return r; }
+    /* Never let a subsequent ordinary read inherit a withdrawal marker. */
+    s_read_marker.commit = 0u;
+    __asm__ volatile("dmb" ::: "memory");
     if (phase == 6u)
     {
         __asm__ volatile("udf #0");

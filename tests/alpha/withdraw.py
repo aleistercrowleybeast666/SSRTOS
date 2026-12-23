@@ -91,7 +91,7 @@ def host(project):
         udf = '__asm__ volatile("udf #0");'
         for index, name in enumerate(("control", "card")):
             original = (c.HERE / "withdraw" / (name+".c")).read_text("ascii")
-            require(original.count(barrier) == 1 and original.count(udf) == index, "changed host substitutions")
+            require(original.count(barrier) == 1 + index and original.count(udf) == index, "changed host substitutions")
             links.write(root / "subject.c", original.replace(barrier, "").replace(udf, "Oracle_Trap();"))
             for opt in ("-O0", "-O2"):
                 binary = root / f"oracle-{name}{opt}.exe"
@@ -128,9 +128,15 @@ def observe(ctx):
     uid = sites.UID_BASE[ctx["board"]]
     verify = ["for {set i 0} {$i < 16} {incr i} {",
               f'echo "UNIT [read_memory {uid:#x} 32 3]"', "sleep 5", "}"]
+    # A 200 kHz single-line transfer can finish between evenly spaced polls.
+    # Use three dense bursts near the worker releases (3, 4.5 and 7.5 s).
+    # Time only selects where to look. Never qualify a command by time alone.
     lines = ["init", *c.swd.identity(ctx["model"], core_only=True), *verify,
-             "for {set i 0} {$i < 840} {incr i} {",
-             f'echo "CARD $i {before} {command} {state} {before}"', "sleep 11", "}", *verify, "shutdown"]
+             "set epoch [ms]", "set i 0", "foreach delay {1470 2970 5970} {",
+             "set wait [expr {$delay - ([ms] - $epoch)}]",
+             "if {$wait > 0 && $wait <= $delay} {sleep $wait}",
+             "for {set j 0} {$j < 280} {incr j} {",
+             f'echo "CARD $i {before} {command} {state} {before}"', "incr i", "}", "}", *verify, "shutdown"]
     try:
         with tempfile.TemporaryDirectory() as folder:
             text = sites.connection(ctx, Path(folder), lines, timeout=60)
@@ -158,7 +164,7 @@ def command_seen(row):
     if command >= 1 << 13 or response != 17 or control & 0xf0 != 0x90 or status == 0x080001d1:
         return False
     return (row[0] < 840 and row[1:5] == row[11:] and phase in STEPS and inverse == phase ^ 0xffffffff
-            and commit == 0x57440000 | phase and 0 < tick < 13520
+            and commit == 0x57450000 | phase and 0 < tick < 13520
             and command & 63 == 17 and length == 512 and 0 < remaining < 512)
 
 
@@ -218,7 +224,7 @@ def proof_controls():
     import link_check
     rows = []
     for step in STEPS:
-        marker = [step, 0xffffffff ^ step, 1000*step, 0x57440000 | step]
+        marker = [step, 0xffffffff ^ step, 1000*step, 0x57450000 | step]
         for i in range(2):
             rows.append([step+i] + marker + [17, 17, 512, 0x92, 380, 0x20] + marker)
     # Only synthetic decoder tests. They supply no observation of a real card.
@@ -228,17 +234,17 @@ def proof_controls():
     command_check(summarize(source))
     for idx, val in ((1,0), (2,1), (3,0), (4,0), (5,13), (6,13), (7,32),
                      (9,512), (9,0), (12,0), (14,0), (5,0x080001d1), (6,0x080001d1),
-                     (8,0x080001d1), (10,0x080001d1)):
+                     (8,0x080001d1), (10,0x080001d1), (4,0), (14,0)):
         bad = [r[:] for r in source]
         bad[2][idx] = val
         link_check.reject(command_check, summarize(bad))
     link_check.reject(command_check, summarize(source[:-1]))
     link_check.reject(summarize, source[:2]+source[1:2]+source[3:])
     link_check.reject(summarize, source[:2]+source[3:])
-    print("PASS 18 command decoder controls")
+    print("PASS 20 command decoder controls")
 
 
-DATA = c.RECORDS / "withdraw.json"
+DATA = c.RECORDS / "withdraw-v2.json"
 
 
 def prepare(root):
@@ -270,7 +276,7 @@ def check(data):
 def load():
     data = c.read(DATA)
     check(data)
-    require(c.identity(data) == "dd6fdacfb34faa24ff540ac27598c14c0ad357c16d2b0ad622260e207f3bdfc0", "unreviewed withdrawal build")
+    require(c.identity(data) == "f9a559cbf1f443e182216ed7fd7e1db855e34e2287f24ab34d824adb660c5177", "unreviewed withdrawal build")
     return data
 
 

@@ -25,6 +25,7 @@ static SsTick s_tick = UINT32_MAX - 3050u;
 
 static void Oracle_Trap(void)
 {
+    assert(s_read_marker.commit == 0u);
     assert(s_active == 6u && s_phase == 6u && s_cancel == 1u && s_timeout == 1u);
     s_active = 0u;
     s_fault = 1u;
@@ -80,6 +81,7 @@ SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8
     }
     if (code == (SS_MEDIA_READ | SS_MEDIA_CANCEL))
     {
+        assert(s_read_marker.commit == 0u);
         assert(s_active == 2u && !buffer && (s_tick - s_begin) < 2000u);
         ++s_cancel;
         s_active = 0u;
@@ -97,11 +99,13 @@ SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8
     }
     if (s_tick - s_begin >= 2000u)
     {
+        assert(s_read_marker.commit == 0u);
         assert(s_active == 4u);
         s_active = 0u;
         ++s_timeout;
         return s_case == 7 ? SS_OK : SS_TIMEOUT;
     }
+    assert(s_read_marker.commit == (UINT32_C(0x57450000) | s_active));
     if (s_case == 9) { buffer[511] = 4u; }
     return SS_WOULD_BLOCK;
 }
