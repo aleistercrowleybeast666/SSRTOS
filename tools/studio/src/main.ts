@@ -4,6 +4,7 @@ import { $, dirty, info, log, model, Page, pageName, pages, profile, showError, 
 import { action, bind, btn, esc, installWidgets, resetWidgets, row, tabbar, tag, tools } from './widgets'
 import { code, currentFile, mountCode, resetCode, sourceAction } from './code'
 import { clockTree, resetClock } from './clock-tree'
+import { assessProject, migration, resetAssessment } from './migration'
 import { hardware, kernel, pcb } from './hardware'
 import { resolvedDma } from './io-dma'
 import { applications, permissions, services, timing } from './applications'
@@ -150,6 +151,7 @@ async function navigate(page: Page) {
   if (page === 'code' && !s.dirty) await command('source-list')
   if (page === 'build' && !s.doctor) await command('doctor')
   if (page === 'environment') await detect(true)
+  if (page === 'migration') await assessProject()
 }
 function pickedPage(page: string): Page {
   if (page === 'dap' && model() && !s.busy && ['f407', 'g474', 'h743'].includes(profile().driver)) {
@@ -230,6 +232,7 @@ async function openProject() {
   s.zoom = 1
   s.ioc = null
   resetClock()
+  resetAssessment()
   resetCode()
   s.wireSource = ''
   s.graphScroll = { x: 0, y: 0 }
@@ -418,6 +421,8 @@ async function command(name: string, options: Json = {}) {
     (name === 'bench' && options.execute)
   )
     s.observation = null
+  if (['build', 'verify', 'test', 'clean', 'save', 'generate', 'source-create', 'scaffold'].includes(name))
+    resetAssessment()
   s.busy = label
   if (name === 'port-check') s.portCheck = s.last = null
   s.toast = ''
@@ -696,7 +701,7 @@ function preferences() {
 type Section = { id: Page; label: string; glyph: string; children: Page[] }
 function sections(): Section[] {
   return [
-    { id: 'hardware', label: tr('硬件'), glyph: 'chip', children: ['hardware', 'pcb', 'clock'] },
+    { id: 'hardware', label: tr('硬件'), glyph: 'chip', children: ['hardware', 'pcb', 'clock', 'migration'] },
     {
       id: 'apps',
       label: tr('应用'),
@@ -806,6 +811,7 @@ function render() {
   const views: Record<Page, () => string> = {
     hardware,
     clock: clockTree,
+    migration,
     pcb,
     kernel,
     apps: applications,
@@ -924,6 +930,7 @@ async function start() {
       return
     }
     reading++
+    resetAssessment()
     s.toast = ''
     s.observation = s.report = s.last = s.impact = s.verified = null
     s.checkError = update.result ? null : failedChecks(update.failure)
@@ -936,6 +943,7 @@ async function start() {
   })
   window.addEventListener('studio-changed', () => {
     reading++
+    resetAssessment()
     s.toast = ''
     s.observation = s.last = s.report = s.impact = s.verified = s.realtime = s.checkError = null
     s.realtimeFailed = false
@@ -964,6 +972,7 @@ async function start() {
   render()
   if (s.path && s.page === 'code') await command('source-list')
   if (s.path && s.page === 'environment') await detect(true)
+  if (s.path && s.page === 'migration') await assessProject()
   if (s.path && ['analysis', 'verify'].includes(s.page)) await loadReport(true)
 }
 start().catch((e) => {

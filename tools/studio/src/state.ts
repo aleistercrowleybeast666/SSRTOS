@@ -5,6 +5,7 @@ export const pages = () =>
   [
     ['hardware', 'chip', tr('硬件'), 'Hardware'],
     ['clock', 'time', tr('时钟树'), 'Clock tree'],
+    ['migration', 'circuit', tr('工程与驱动'), 'Port & drivers'],
     ['pcb', 'circuit', tr('引脚与外设'), 'PCB'],
     ['kernel', 'kernel', tr('内核'), 'Kernel'],
     ['apps', 'apps', tr('应用与线程'), 'Applications'],

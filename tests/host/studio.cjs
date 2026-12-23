@@ -12,6 +12,7 @@ const evidence = path.join(process.env.TEMP, 'ss-studio-views')
 fs.mkdirSync(evidence, { recursive: true })
 const workspace = fs.mkdtempSync(path.join(process.env.TEMP, 'ss-editor-'))
 const primary = path.join(workspace, 'test_console')
+const vendorTest=process.argv.includes('--vendor')
 const cortexOnly = process.argv.includes('--cortex-m')
 let project = primary
 let emptyWindow = false
@@ -60,8 +61,12 @@ async function message(p) {
     if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,'tests/host/fixtures/reference.ioc'))
     if (p.action === 'create') args.push('--parent',workspace)
     if (['assess-project','sdk-status','vendor','vendor-clear','sdk-upgrade','sdk-rollback'].includes(p.action)) args.push('--project',project)
+    if (p.action==='vendor') {
+      assert(vendorTest && process.env.SS_TEST_PACK)
+      args.push('--asset',process.env.SS_TEST_PACK)
+    }
     if (p.apply) {
-      assert.equal(p.action, 'create', 'No tool installs, hardware actions or SDK changes during browser tests')
+      assert(p.action==='create'||(vendorTest && ['vendor','vendor-clear'].includes(p.action)&&project===primary), 'Only allow creation and explicit test project previews to write')
       args.push('--apply')
     }
     const reply=await command(args,p.data)
@@ -145,7 +150,7 @@ async function main() {
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
-  const created = await command(['new', primary, template, '--shared-sdk'])
+  const created = await command(['new', primary, ...(vendorTest?['minimal','--mcu','STM32H743ZGT6']:[template]), '--shared-sdk'])
   assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -220,6 +225,11 @@ async function main() {
       screenshot,
       validate,
       editor: () => command(['editor', project]),
+    }
+    if(vendorTest) {
+      await require('./studio_vendor.cjs')({...form,primary,idle})
+      assert.deepEqual(errors,[])
+      return
     }
     if (process.argv.includes('--workbench')) {
       await require('./studio_workbench.cjs')({...form,command,idle,current:()=>project})
@@ -345,6 +355,9 @@ async function main() {
     const screens = [
       'hardware',
       'pcb',
+      'clock',
+      'migration',
+      'environment',
       'kernel',
       'apps',
       'connections',
