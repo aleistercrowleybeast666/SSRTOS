@@ -58,6 +58,23 @@ pub fn apply(
             continue;
         };
         out.parameters.insert(key.clone(), s.clone());
+        if matches!(k, "GPIO_PuPd" | "GPIO_Pu")
+            && matches!(s.as_str(), "GPIO_PULLUP" | "GPIO_PULLDOWN")
+            && v == "GPIO_Output"
+            && crate::chip::profile(&out.hardware.mcu).is_some_and(|c| c.driver == "f103")
+        {
+            // ST's F1 GPIO init consumes Pull in input/EXTI modes only.
+            // Preserve the property in the report, not as an output pull bit.
+            let reason = format!("{pad}: F1 output mode cannot provide {s}. Cube HAL also ignores this field. Check external bias for open-drain use");
+            out.warnings.push(reason.clone());
+            out.unknown.push(super::Note {
+                line: *line,
+                key,
+                value: s.clone(),
+                reason,
+            });
+            continue;
+        }
         match (k, s.as_str()) {
             ("GPIO_PuPd" | "GPIO_Pu", "GPIO_PULLUP") => set("pull_up"),
             ("GPIO_PuPd" | "GPIO_Pu", "GPIO_PULLDOWN") => set("pull_down"),

@@ -122,11 +122,6 @@ fn apb(hclk: u32, prescaler: u32, key: &str) -> Result<(u32, u32)> {
     Ok((pclk, if prescaler == 1 { pclk } else { pclk * 2 }))
 }
 
-pub(crate) fn power_limits(driver: &str) -> Option<(u32, u32, u32)> {
-    let p = &profile(driver)?.operating[0];
-    Some((u32::from(p.scale), u32::from(p.max_ws), p.flash_step))
-}
-
 impl Clock {
     fn input(&self, h: &Hardware, c: &Chip) -> Result<u32> {
         if self.source.external() != self.hse_hz.is_some()

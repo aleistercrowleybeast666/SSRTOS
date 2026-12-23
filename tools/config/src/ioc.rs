@@ -5,7 +5,7 @@ mod clock;
 mod gpio;
 mod timer;
 use crate::{chip, hardware, Device, Hardware};
-pub use clock::ClockImport;
+pub use clock::{Board,ClockImport};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -141,11 +141,14 @@ fn normalized(s: &str) -> &str {
 }
 
 pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Import, String> {
+    parse_board(raw,selected,activate,Board::default())
+}
+pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)->Result<Import,String>{
     let data = fields(raw)?;
     let chip = part(&data, selected)?;
     let db = hardware::database(chip.mcu);
     let mut import = Import {
-        hardware:chip.reference("IOC-review"),clock_review:ClockImport::default(),requested_clocks:BTreeMap::new(),interrupts:BTreeMap::new(),
+        hardware:chip.reference("IOC-review"),clock_review:ClockImport{board,..ClockImport::default()},requested_clocks:BTreeMap::new(),interrupts:BTreeMap::new(),
         dma:BTreeMap::new(),parameters:BTreeMap::new(),unknown:vec![],conflicts:vec![],
         warnings:vec!["Review the exact part, PCB, clock plan and debugger before use. No HAL code imported.".into()],
         owner:"Kernel owns SysTick, PendSV, SVC and vectors. SSRTOS initializes only devices with settings.init = 1.",
@@ -195,7 +198,7 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
         }
         if k.starts_with("RCC.") || matches!(k.as_str(), "PWR.VoltageScaling" | "FLASH.Latency") {
             import.requested_clocks.insert(k.clone(), v.clone());
-            if !clock::known(k) {
+            if !clock::known(chip,k) {
                 unknown("not applied by the static clock adapter");
             }
             continue;
@@ -580,7 +583,7 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
     {
         import.warnings.push("Inactive devices retain pins but do not initialize hardware. Review settings before enabling.".into());
     }
-    clock::classify(&mut import, chip);
+    clock::classify(&mut import, chip,&data);
     timer::apply(&data, &mut import, chip);
     Ok(import)
 }

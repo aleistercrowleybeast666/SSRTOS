@@ -78,7 +78,7 @@ impl Options {
     pub(super) fn empty(&self) -> bool {
         *self == Self::default()
     }
-    pub(super) fn point(&self, driver: &str, sys: u32) -> Result<&'static Point> {
+    pub(crate) fn point(&self, driver: &str, sys: u32) -> Result<&'static Point> {
         let a =
             profile(driver).ok_or_else(|| issue("source", "no installed static clock adapter"))?;
         if self
@@ -124,7 +124,7 @@ pub(super) fn contains(bounds: [u32; 2], n: u32) -> bool {
 }
 
 impl Profile {
-    pub(super) fn pll(&self, driver: &str, src: Source, input: u32, p: Pll) -> Result<(u32, u32)> {
+    pub(crate) fn pll(&self, driver: &str, src: Source, input: u32, p: Pll) -> Result<(u32, u32)> {
         let div = if driver == "h743" {
             contains([self.divisors[0], self.divisors[1]], p.div) && p.div.is_multiple_of(2)
         } else {

@@ -117,3 +117,16 @@ permissions = [{device="RTC", rights=["read","write"], exclusive=true}]
 - `ss_driver_rtc_set_start(id, seconds)` 和 `h.rtc_set_start(seconds)` 提交校时。由同一线程轮询 `ss_driver_rtc_set_status(id)` 或 `h.rtc_set_status()`，等待期间应让出 CPU。不会保存用户指针。日历先申请 INIT，就绪后在同一阶段写分频、时间和日期，退出后等同步并读回，允许 0 至 2 秒前进。F1 直接写入计数、分频后等同步。最多八次未就绪轮询加一次日历提交，按已处理 tick 计数。时钟源和 tick 必须满足器件同步时间，不承诺写入瞬间精度。
 - 停止时可退出尚未写入的 INIT。已提交的时间不会回滚，未静止不予重新授权，写保护恢复异常或同步长期失败时隔离。启动仅请求寄存器同步，不设置日期，也不清空备份数据。闹钟、唤醒、校准、后备电源切换等没有在此接口开放。
 - [模型](../platform/stm32/src/rtc/tests.rs)、[2000 至 2099 的全部日期](../platform/stm32/src/rtc/calendar.rs)、[八个镜像](../tests/engineering/rtc-build.json)、[CMSIS 布局核对](../tests/engineering/time-layout.json)。未接板，实物时钟走时、复位保持及写保护同步仍待验证。
+
+## 从 CubeMX 迁移
+
+```powershell
+ss import-ioc .\board.ioc .\Demo --vdd-min-mv 2700 --json
+ss import-ioc .\board.ioc .\Demo --vdd-min-mv 2700 --apply --review <预览给出的摘要>
+```
+
+仅在 F407 项目有相应的供电下限时使用上述示例数值。H743 高速档须单独确认 `--ldo`。晶体频率可以通过 `--hse-hz` 或 `--lse-hz` 补齐。若 IOC 未声明状态且没有匹配型号的输入和输出配对，在确认电路后使用 `--hse-mode crystal|bypass` 或 `--lse-mode crystal|bypass`。不从目标频率反推板上装了多少 MHz 的晶振。补充参数与已有字段冲突会拒绝，不执行 CubeMX 或导入 HAL 时间基准。
+
+- 工具识别 F103 的 HSI/2、HSE 预分频和 PLLMUL，F407 和 H743 的 PLLP，G474 的 PLLR，H743 的 CSI 及第二、第三 PLL。核对已声明的总线、VCO、预算定时器时钟和 Flash 等待周期。整数 PLL 因子省略时只有唯一匹配解才给出提案，推导条件见 `clock_review.assumptions`。输入不唯一时可明确 `--pll-source HSI|HSE|CSI`。待选电源、源、分频或共享选择器有冲突时，不自动改用 HSI。
+- `derived` 表示支持的字段可以复算。没有 SYSCLK 选择时保留已有工程时钟，检查 `incomplete` 及所有未映射项。显式选择 `--keep-clock` 时也要复核实际波特率、定时器和外设时钟。不要照搬旧 TIMINGR。外部补充声明进入预览摘要；应用时重复相同参数。
+- [合成导入用例](../tests/engineering/ioc_fields.py) 使用 [ST 头文件核对过的选择常量](../tests/engineering/clock-fields.json) 检查 [35 处选择器的 133 项映射](../tests/engineering/ioc-fields.json)。这些是支持字段的合成样例，不代表覆盖每个 CubeMX 版本、板级供电或所有厂商扩展。

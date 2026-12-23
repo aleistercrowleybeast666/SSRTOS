@@ -6,11 +6,56 @@ use crate::{
 };
 use serde_json::{json, Value};
 use std::{fs, io::Write, path::Path};
+pub(crate) fn board(args: &Args) -> Fallible<ss_config::ioc::Board> {
+    let hz = |k: &str| -> Fallible<Option<u32>> {
+        args.value(k)
+            .map(|s| {
+                s.parse::<u32>()
+                    .ok()
+                    .filter(|n| *n > 0)
+                    .ok_or_else(|| format!("SS003 {k} requires a positive integer").into())
+            })
+            .transpose()
+    };
+    let mode = |k: &str| -> Fallible<Option<String>> {
+        match args.value(k) {
+            Some(v @ ("crystal" | "bypass")) => Ok(Some(v.into())),
+            None => Ok(None),
+            _ => Err(format!("SS003 {k} requires crystal or bypass").into()),
+        }
+    };
+    let source = match args.value("--pll-source") {
+        Some(v @ ("HSI" | "CSI" | "HSE")) => Some(v.to_string()),
+        None => None,
+        _ => return Err("SS003 --pll-source requires HSI, CSI or HSE".into()),
+    };
+    Ok(ss_config::ioc::Board {
+        hse_hz: hz("--hse-hz")?,
+        lse_hz: hz("--lse-hz")?,
+        hse_mode: mode("--hse-mode")?,
+        lse_mode: mode("--lse-mode")?,
+        pll_source: source,
+        vdd_min_mv: hz("--vdd-min-mv")?,
+        confirm_ldo: args.has("--ldo"),
+    })
+}
 pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
     let args = Args::parse(
         list,
-        &["--apply", "--keep-clock"],
-        &["--mcu", "--enable", "--out", "--review", "--prefer"],
+        &["--apply", "--keep-clock", "--ldo"],
+        &[
+            "--mcu",
+            "--enable",
+            "--out",
+            "--review",
+            "--prefer",
+            "--hse-hz",
+            "--hse-mode",
+            "--lse-hz",
+            "--lse-mode",
+            "--pll-source",
+            "--vdd-min-mv",
+        ],
         1,
         2,
     )?;
@@ -41,7 +86,8 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
         .value("--enable")
         .map(|s| s.split(',').collect::<Vec<_>>())
         .unwrap_or_default();
-    let mut report = ss_config::ioc::parse(&raw, args.value("--mcu"), &enable)?;
+    let board = board(&args)?;
+    let mut report = ss_config::ioc::parse_board(&raw, args.value("--mcu"), &enable, board)?;
     let dir = if let Some(path) = args.words.get(1) {
         Some(Path::new(path).canonicalize()?)
     } else {
@@ -125,6 +171,7 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
         prefer,
         enable,
         explicit_clock,
+        &report.clock_review.board,
         merge.prior,
         merge.changes,
         report.conflicts,
