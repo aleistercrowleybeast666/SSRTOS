@@ -103,7 +103,7 @@ fn describe(chip: &chip::Chip, p: Option<&Project>, blocked: &[String]) -> Value
         "protected":mode_report(chip,p,Mode::Protected,blocked),
         "artifact":{"status":"UNKNOWN"}, "physical":{"status":"UNKNOWN","reason":"match board, binary and setup separately"},
         "protected_evidence":{"status":"UNKNOWN","scope":"no matching deployment evidence"},
-        "automatic_fallback":false})
+        "backends":crate::vendor::setup::describe(chip,p), "automatic_fallback":false})
 }
 
 fn from_project(root: &Path, path: &Path) -> Fallible<Value> {

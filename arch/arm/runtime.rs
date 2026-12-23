@@ -22,6 +22,7 @@ mod dynamic;
 mod inspection;
 #[cfg(any(
     ss_clock_plan,
+    ss_vendor_gates,
     ss_driver,
     ss_cycle_budget,
     ss_cache,
@@ -551,7 +552,7 @@ impl Runtime {
 
 #[no_mangle]
 extern "C" fn ss_arch_init() {
-    #[cfg(ss_clock_plan)]
+    #[cfg(any(ss_clock_plan,ss_vendor_gates))]
     if let Err(code) = ss_stm32::clock::start(&mut io::Io, &CLOCK_STEPS, &CLOCK_CHECKS) {
         fatal(code);
     }

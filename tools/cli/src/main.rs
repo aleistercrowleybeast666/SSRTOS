@@ -209,6 +209,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "clock" => return clocks::run(list),
         "assess" => return assess::run(&sdk()?, list),
         "stm32" => return stm32::run(&sdk()?, list),
+        "vendor" => return vendor::setup::run(&sdk()?,list),
         "import-ioc" => return ioc::import(&sdk()?, list),
         "flash" | "monitor" | "debug" | "identify" | "observe" | "cycles" | "inspect" => {
             return bench::run(&sdk()?, command, list, structured)

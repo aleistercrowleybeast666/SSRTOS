@@ -206,6 +206,8 @@ if ($proposal.data.can_apply) {
 
 ## 选择 STM32Cube HAL 或 LL
 
+新工程建议用 [按控制器选择的向导和 CLI](STM32_VENDOR.md)，可预览、复核并固定一份本地快照，原生驱动和厂商模块可按实例混用。以下为旧项目直接指定源文件的兼容方式，限制仅适用于未声明 `vendor.backends` 的配置。
+
 `cubemx/` 默认仅供参照。`ss import-ioc` 不会把目录加入编译。Standard 的可信 C 应用可在 `hardware.toml` 中显式选择轮询组件。以 F103C8、应用 `blink` 和未接负载的 PA0 为例，把下面的表合并到同名配置中，删除顶层空的 `devices = []`，路径按实际工程调整。
 
 ```toml

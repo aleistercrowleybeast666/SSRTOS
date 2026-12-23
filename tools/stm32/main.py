@@ -13,8 +13,8 @@ import model
 
 def run():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("operation", choices=("list", "inspect", "generate", "select", "headers"))
-    for name in ("db", "ioc", "header", "svd", "patch", "hal", "out"):
+    parser.add_argument("operation", choices=("list", "inspect", "generate", "select", "headers", "vendor"))
+    for name in ("db", "ioc", "header", "svd", "patch", "hal", "out", "pack", "core"):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--no-db", action="store_true")
     parser.add_argument("--mcu")
@@ -22,6 +22,9 @@ def run():
     parser.add_argument("--select", help="comma separated peripherals")
     parser.add_argument("--generation")
     options = parser.parse_args()
+    if options.operation == "vendor":
+        from vendor_pack import snapshot
+        return snapshot(options)
     if options.operation == "list":
         db = inventory.db_path(options.db)
         rows = inventory.products(db)

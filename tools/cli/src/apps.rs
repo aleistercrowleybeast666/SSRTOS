@@ -174,16 +174,19 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
         let devices: Vec<_> = a
             .permissions
             .iter()
-            .filter(|g| seen.insert(&g.device))
+            .map(|g|&g.device)
+            .chain(p.vendor(&a.name).into_iter().flat_map(|v|v.devices.iter())
+                .filter(|n|p.hardware.devices.iter().any(|d|d.name==p.hardware.controller(n) && d.settings.get("init")==Some(&1))))
+            .filter(|n| seen.insert(*n))
             .collect();
-        for grant in &devices {
+        for name in &devices {
             let id = p
                 .hardware
                 .devices
                 .iter()
-                .position(|d| d.name == p.hardware.controller(&grant.device))
+                .position(|d| d.name == p.hardware.controller(name))
                 .unwrap();
-            constant("DEVICE", &grant.device, id);
+            constant("DEVICE", name, id);
         }
         for (j, peer) in p.system.apps.iter().enumerate() {
             if a.supervises.contains(&peer.name) {
@@ -202,8 +205,8 @@ pub fn headers(p: &Project, dir: &Path) -> Fallible<()> {
             &header,
             fs::read_to_string(&header)?.replace("#endif", &(c + "#endif")),
         )?;
-        for grant in devices {
-            let name = grant.device.to_ascii_uppercase();
+        for device in devices {
+            let name = device.to_ascii_uppercase();
             rust += &format!(
                 "pub const HANDLE_{name}:ss::driver::Device=ss::driver::Device(DEVICE_{name});\n"
             );

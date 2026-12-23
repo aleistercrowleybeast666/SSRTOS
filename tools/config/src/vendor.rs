@@ -19,6 +19,10 @@ pub struct Vendor {
     pub api: VendorApi,
     pub owner: String,
     pub devices: Vec<String>,
+    /// Empty retains the legacy direct extension. Explicit maps are keyed
+    /// by physical instance, independent of the logical binding used by an app.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub backends: std::collections::BTreeMap<String, VendorApi>,
     pub includes: Vec<String>,
     #[serde(default)]
     pub sources: Vec<String>,
@@ -29,9 +33,13 @@ fn issue(field: &str, text: &str) -> Diagnostic {
 }
 
 pub fn reference_path(name: &str) -> bool {
-    name.split('/')
-        .next()
-        .is_some_and(|s| s.eq_ignore_ascii_case("cubemx"))
+    let mut parts = name.split('/');
+    let first = parts.next().unwrap_or_default();
+    first.eq_ignore_ascii_case("cubemx")
+        || first.eq_ignore_ascii_case("drivers")
+            && parts
+                .next()
+                .is_some_and(|s| s.eq_ignore_ascii_case("stm32"))
 }
 
 fn family(part: &chip::Chip) -> Option<(&'static str, &'static str)> {
@@ -66,18 +74,20 @@ impl Vendor {
         }
         for dir in &self.includes {
             if !driver_path(dir)
-                || !(dir.starts_with("cubemx/Drivers/") || dir == "cubemx/Core/Inc")
+                || !(dir.starts_with("cubemx/Drivers/")
+                    || dir == "cubemx/Core/Inc"
+                    || dir.starts_with("drivers/stm32/"))
                 || !seen.insert(dir.to_ascii_lowercase())
             {
                 return Err(issue(
                     "includes",
-                    "use distinct directories in cubemx/Drivers or cubemx/Core/Inc",
+                    "choose distinct include roots under drivers/stm32 or selected CubeMX components",
                 ));
             }
         }
         for source in &self.sources {
             if !driver_path(source)
-                || !source.starts_with("cubemx/Drivers/")
+                || !(source.starts_with("cubemx/Drivers/") || source.starts_with("drivers/stm32/"))
                 || !seen.insert(source.to_ascii_lowercase())
             {
                 return Err(issue(
@@ -103,6 +113,7 @@ impl Vendor {
                 Some("spi") => "SPI",
                 Some("i2c") => "I2C",
                 Some("adc") => "ADC",
+                Some("tim") => "TIM",
                 Some("dac") => "DAC",
                 Some("can") => "CAN",
                 Some("fdcan") => "FDCAN",
@@ -113,7 +124,12 @@ impl Vendor {
                     ))
                 }
             };
-            if !peripherals.iter().any(|d| d.starts_with(ip)) {
+            if !peripherals.iter().any(|d| {
+                (d.starts_with(ip) || ip == "USART" && crate::routing::uart(d))
+                    && (self.backends.is_empty()
+                        || matches!(self.backend(d), VendorApi::Hal)
+                            == name.starts_with(&format!("{family}_hal_")))
+            }) {
                 return Err(issue(
                     "devices",
                     &format!("{name} requires an explicit {ip} device"),
@@ -126,15 +142,16 @@ impl Vendor {
     pub fn validate(&self, p: &Project) -> Result<(), Diagnostic> {
         let h = &p.hardware;
         let k = &p.system.kernel;
-        if p.system.mode != Mode::Standard || k.mpu || k.enforce_permissions {
-            return Err(issue("owner","direct HAL/LL requires Standard without MPU or enforced permissions; use SSRTOS device grants otherwise"));
-        }
-        if !p
-            .system
-            .apps
-            .iter()
-            .any(|a| a.name == self.owner && a.sources.iter().any(|s| s.ends_with(".c")))
+        if p.system.mode != Mode::Standard
+            || k.mpu
+            || k.enforce_permissions && self.backends.is_empty()
         {
+            return Err(issue("owner","HAL/LL requires flat Standard. Legacy direct mode cannot mix with enforced permissions. Protected requires Native or a separately verified adapter"));
+        }
+        if !p.system.apps.iter().any(|a| {
+            a.name == self.owner
+                && (!self.backends.is_empty() || a.sources.iter().any(|s| s.ends_with(".c")))
+        }) {
             return Err(issue(
                 "owner",
                 "choose an existing application with a C translation unit",
@@ -148,26 +165,40 @@ impl Vendor {
         }
         let (family, _) =
             family(p.chip()?).ok_or_else(|| issue("api", "no STM32 vendor adapter for target"))?;
+        self.bridges(p)?;
         let available = hardware::database(&h.mcu);
         let mut names = BTreeSet::new();
         for logical in &self.devices {
             let physical = h.controller(logical);
+            if extensions(p.chip()?.driver).contains_key(physical) {
+                if !self.backends.contains_key(physical)
+                    || !names.insert(physical)
+                    || h.devices.iter().any(|d| d.name == physical)
+                {
+                    return Err(issue("devices","pin-free timer extensions require an explicit HAL/LL selection and no native entry"));
+                }
+                continue;
+            }
             let direct = h.devices.iter().any(|d| {
                 d.name == physical
-                    && d.settings.get("init").copied().unwrap_or(0) == 0
+                    && (self.backends.contains_key(physical)
+                        || d.settings.get("init").copied().unwrap_or(0) == 0)
                     && d.dma.is_none()
                     && d.irq.is_none()
             });
-            if (!available.contains_key(physical) && !physical.starts_with("GPIO"))
+            if (!available.contains_key(physical)
+                && !matches!(physical.as_bytes(), [b'G', b'P', b'I', b'O', b'A'..=b'G']))
                 || !direct
                 || !names.insert(physical)
-                || !["GPIO", "USART", "SPI", "I2C", "ADC", "DAC", "CAN", "FDCAN"]
-                    .iter()
-                    .any(|ip| physical.starts_with(ip))
+                || ![
+                    "GPIO", "USART", "UART", "SPI", "I2C", "ADC", "DAC", "TIM", "CAN", "FDCAN",
+                ]
+                .iter()
+                .any(|ip| physical.starts_with(ip))
             {
                 return Err(issue(
                     "devices",
-                    "select unique, native-inactive polling devices without IRQ or DMA ownership",
+                    "select unique polling controllers without IRQ or DMA. Direct extensions require native init=0",
                 ));
             }
         }
@@ -192,5 +223,183 @@ impl Project {
                 .into_iter()
                 .flat_map(|v| v.sources.iter()),
         )
+    }
+}
+
+/// A platform-initialized polling instance. Only this owner's static thread
+/// calls the vendor code. No kernel permission is issued for the same device.
+#[derive(Debug, Serialize)]
+pub struct Bridge {
+    pub controller: String,
+    pub device: usize,
+    pub api: VendorApi,
+    pub thread: usize,
+    pub pins: u16,
+    pub outputs: u16,
+    pub bits: u32,
+    pub direction: u32,
+}
+
+impl Vendor {
+    pub fn family_name(&self, c: &chip::Chip) -> Option<&'static str> {
+        family(c).map(|v| v.0)
+    }
+    pub fn backend(&self, name: &str) -> VendorApi {
+        self.backends.get(name).copied().unwrap_or(self.api)
+    }
+    pub fn bridges(&self, p: &Project) -> Result<Vec<Bridge>, Diagnostic> {
+        if self.backends.is_empty() {
+            return Ok(vec![]);
+        }
+        let h = &p.hardware;
+        let mut routes = vec![];
+        let family = p.chip()?.driver;
+        let app = p
+            .system
+            .apps
+            .iter()
+            .find(|app| app.name == self.owner)
+            .ok_or_else(|| issue("owner", "no owner"))?;
+        let thread = p
+            .system
+            .apps
+            .iter()
+            .take_while(|a| a.name != self.owner)
+            .map(|a| a.threads.len())
+            .sum();
+        let devices: BTreeSet<_> = self.devices.iter().map(|n| h.controller(n)).collect();
+        if self.backends.len() != devices.len()
+            || self.backends.keys().any(|k| !devices.contains(k.as_str()))
+        {
+            return Err(issue(
+                "backends",
+                "map every selected physical controller once, without aliases",
+            ));
+        }
+        for (name, &api) in &self.backends {
+            if !matches!(api,VendorApi::Hal if self.hal())
+                && !matches!(api,VendorApi::Ll if self.ll())
+            {
+                return Err(issue(
+                    "backends",
+                    "choose one HAL or LL per physical controller, enabled by vendor.api",
+                ));
+            }
+            if extensions(family).contains_key(name) {
+                if p.system.kernel.recovery || app.threads.len() != 1 {
+                    return Err(issue("devices","direct extension requires a single owner thread and explicit recovery outside the kernel"));
+                }
+                continue;
+            }
+            let Some((device, d)) = h.devices.iter().enumerate().find(|(_, d)| d.name == *name)
+            else {
+                return Err(issue("devices", "missing configured controller"));
+            };
+            if p.system
+                .apps
+                .iter()
+                .flat_map(|a| &a.permissions)
+                .any(|g| h.controller(&g.device) == name)
+            {
+                return Err(issue(
+                    "devices",
+                    "vendor bridge and native grants cannot own the same physical controller",
+                ));
+            }
+            if d.settings.get("init") != Some(&1) {
+                continue;
+            }
+            if app.threads.len() != 1 || p.system.kernel.recovery {
+                return Err(issue("owner","a managed polling bridge needs one static owner thread and no automatic recovery"));
+            }
+            if d.dma.is_some()
+                || d.irq.is_some()
+                || d.burst()
+                || d.uart_rx_irq()
+                || d.event_bus()
+                || d.pins.is_empty()
+            {
+                return Err(issue(
+                    "devices",
+                    "managed vendor transfers require assigned pins, polling, no ISR or DMA",
+                ));
+            }
+            let mut pins = 0;
+            let mut outputs = 0;
+            let gpio = name.starts_with("GPIO");
+            let uart = crate::routing::uart(name);
+            let spi = name == "SPI1";
+            let i2c = matches!(name.as_str(), "I2C1" | "I2C2");
+            if gpio {
+                for pad in &d.pins {
+                    let (_, idx) = hardware::pin_id(pad)
+                        .ok_or_else(|| issue("devices", "unknown GPIO pin"))?;
+                    pins |= 1 << idx;
+                    if h.pins.get(pad).is_some_and(|s| s == "GPIO_Output") {
+                        outputs |= 1 << idx;
+                    }
+                }
+                if d.settings
+                    .keys()
+                    .any(|s| matches!(s.as_str(), "rising" | "falling"))
+                {
+                    return Err(issue("devices", "GPIO bridge does not route EXTI"));
+                }
+            } else if uart {
+                if d.settings.get("idle") == Some(&1) || d.settings.get("no_pads") == Some(&1) {
+                    return Err(issue(
+                        "devices",
+                        "UART bridge does not own IDLE or internal loopback",
+                    ));
+                }
+            } else if (spi || i2c) && matches!(family, "f407" | "f103") {
+                if d.stepped_bus(p.system.mode, family)
+                    || d.settings.get("no_pads") == Some(&1)
+                    || (spi && !d.pins.iter().any(|s| s == "PA4"))
+                    || (i2c && api != VendorApi::Hal)
+                {
+                    return Err(issue("devices","F1/F4 bridge uses legacy SPI1 with PA4 or synchronous HAL I2C register access"));
+                }
+            } else {
+                return Err(issue("devices","no uniform adapter for this instance. Use an explicit inactive vendor extension or Native"));
+            }
+            let get = |k: &str, default: u32| d.settings.get(k).copied().unwrap_or(default);
+            routes.push(Bridge {
+                controller: name.clone(),
+                api,
+                device,
+                thread,
+                pins,
+                outputs,
+                bits: get("data_bits", 8),
+                direction: get("direction", 3),
+            });
+        }
+        Ok(routes)
+    }
+}
+
+type Gates = std::collections::BTreeMap<String, [u32; 3]>;
+pub fn extensions(driver: &str) -> &'static Gates {
+    static GATES: std::sync::OnceLock<std::collections::BTreeMap<String, Gates>> =
+        std::sync::OnceLock::new();
+    static EMPTY: std::sync::OnceLock<Gates> = std::sync::OnceLock::new();
+    GATES
+        .get_or_init(|| {
+            toml::from_str(include_str!("../../../platform/stm32/vendor.toml"))
+                .expect("reviewed extension gate table")
+        })
+        .get(driver)
+        .unwrap_or_else(|| EMPTY.get_or_init(Gates::new))
+}
+impl Project {
+    pub fn vendor_clocks(&self) -> bool {
+        self.hardware.vendor.as_ref().is_some_and(|v| {
+            self.chip().is_ok_and(|c| {
+                v.backends
+                    .keys()
+                    .any(|n| extensions(c.driver).contains_key(n))
+            })
+        })
     }
 }

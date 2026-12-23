@@ -75,6 +75,24 @@ fn depfiles(out: &Path, record: &Manifest) -> Fallible<()> {
             let raw = fs::read_to_string(inputs::local(out, &key)?)?;
             found.extend(labels(record, &app.name, source, &raw)?);
         }
+        if let Some(v) = record.project.vendor(&app.name) {
+            if !v.bridges(&record.project)?.is_empty() {
+                let key = format!("user_{i}_bridge.d");
+                if record.simulation
+                    || !record.files.contains_key(&key)
+                    || !record.dependencies[&app.name].contains_key("generated/ss_vendor_bridge.c")
+                {
+                    return Err("SS452 missing vendor bridge compiler inputs".into());
+                }
+                let raw = fs::read_to_string(inputs::local(out, &key)?)?;
+                found.extend(labels(
+                    record,
+                    &app.name,
+                    ".ss/build.pending/ss_vendor_bridge.c",
+                    &raw,
+                )?);
+            }
+        }
         if found.iter().ne(record.dependencies[&app.name].keys()) {
             return Err(
                 format!("SS452 depfile disagrees with dependencies for {}", app.name).into(),

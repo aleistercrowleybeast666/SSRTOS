@@ -311,7 +311,19 @@ impl Project {
     }
     pub fn clock_plan(&self) -> Result<Plan> {
         let rates = self.rates()?;
-        plan::make(self.chip()?, self.hardware.clock.as_ref(), &rates)
+        let chip=self.chip()?;
+        let mut plan=plan::make(chip, self.hardware.clock.as_ref(), &rates)?;
+        if let Some(v)=&self.hardware.vendor{
+            let extensions=crate::vendor::extensions(chip.driver);
+            for n in v.backends.keys(){
+                if let Some(&[reg,bit,_])=extensions.get(n){
+                    let mask=1u32<<bit;
+                    plan.steps.push([reg,mask,mask,mask,mask]);
+                    plan.checks.push([reg,mask,mask]);
+                }
+            }
+        }
+        Ok(plan)
     }
 
     pub(crate) fn validate_clocks(&self, c: &Chip) -> Result<Rates> {

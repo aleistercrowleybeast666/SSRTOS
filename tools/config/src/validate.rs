@@ -470,7 +470,7 @@ impl Project {
                 .any(|src| crate::vendor::reference_path(src))
             {
                 return Err(error("SS341", format!("{field}.sources"),
-                    "cubemx is a reference tree; select supported STM32 components under hardware.vendor"));
+                    "select CubeMX and drivers/stm32 sources explicitly through hardware.vendor"));
             }
             if a.sources.iter().any(|src| !portable_source(src)) {
                 return Err(error(

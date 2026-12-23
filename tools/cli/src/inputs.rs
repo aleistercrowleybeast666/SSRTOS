@@ -48,7 +48,15 @@ fn walk(base: &Path, dir: &Path, files: &mut Digests) -> Fallible<()> {
             continue;
         }
         if ty.is_dir() {
-            if base == dir && e.file_name().eq_ignore_ascii_case("cubemx") {
+            // Immutable snapshots outside the selected revision are
+            // deliberately excluded. Active roots and sources are hashed below.
+            if base == dir && e.file_name().eq_ignore_ascii_case("cubemx")
+                || dir.parent() == Some(base)
+                    && dir
+                        .file_name()
+                        .is_some_and(|n| n.eq_ignore_ascii_case("drivers"))
+                    && e.file_name().eq_ignore_ascii_case("stm32")
+            {
                 continue;
             }
             if matches!(
@@ -193,8 +201,19 @@ pub(super) fn includes(
     let mut deps = BTreeMap::new();
     for (ai, app) in builder.p.system.apps.iter().enumerate() {
         let mut items = Digests::new();
-        for (i, src) in builder.p.build_sources(app).enumerate() {
-            let dep = fs::read_to_string(builder.out.join(format!("user_{ai}_{i}.d")))?;
+        let mut source_units = builder
+            .p
+            .build_sources(app)
+            .enumerate()
+            .map(|(i, src)| (format!("user_{ai}_{i}.d"), src.as_str()))
+            .collect::<Vec<_>>();
+        if let Some(v) = builder.p.vendor(&app.name) {
+            if !v.bridges(&builder.p)?.is_empty() {
+                source_units.push((format!("user_{ai}_bridge.d"), "ss_vendor_bridge.c"));
+            }
+        }
+        for (file, src) in source_units {
+            let dep = fs::read_to_string(builder.out.join(file))?;
             if builder.p.system.mode == ss_config::Mode::Protected
                 && dep.lines().any(|line| {
                     line.starts_with("# env-dep:") && !line.starts_with("# env-dep:SS_APP_CONFIG=")

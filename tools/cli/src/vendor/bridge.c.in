@@ -1,0 +1,230 @@
+/* SSRTOS Standard. This code runs in the selected application thread.
+ * The platform initialized pins and the peripheral. No vector, clock,
+ * callback, application pointer retention or interrupt masking here. */
+#include "ss_driver.h"
+#include "ss_kernel.h"
+@INCLUDES@
+
+static SsResult Bridge_CheckOwner(void)
+{
+    if ((__get_IPSR() | __get_PRIMASK() | __get_BASEPRI() | __get_FAULTMASK()) != 0u)
+    {
+        return SS_CONTEXT;
+    }
+    return ss_kernel_thread_id() == @THREAD@u ? SS_OK : SS_DENIED;
+}
+
+#if defined(SS_ROUTE_HAL_GPIO) || defined(SS_ROUTE_LL_GPIO)
+static SsResult Bridge_CheckPin(uint32_t pin, uint32_t allowed)
+{
+    if (pin >= 16u || ((allowed >> pin) & 1u) == 0u)
+    {
+        return SS_INVALID;
+    }
+    return Bridge_CheckOwner();
+}
+#endif
+
+#ifdef SS_ROUTE_HAL_UART
+static SsResult Bridge_HalUart(UART_HandleTypeDef *port, uint32_t mask,
+                               uint32_t direction, uint32_t tx, uint32_t *rx)
+{
+    if (rx == NULL)
+    {
+        if ((direction & 1u) == 0u || tx > mask)
+        {
+            return SS_INVALID;
+        }
+        if (!__HAL_UART_GET_FLAG(port, UART_FLAG_TXE))
+        {
+            return SS_WOULD_BLOCK;
+        }
+        /* HAL_UART_Transmit waits for TC even after queuing the byte. The
+         * single-byte try contract uses HAL flag and register macros. */
+#ifdef SS_UART_LEGACY
+        WRITE_REG(port->Instance->DR, tx);
+#else
+        WRITE_REG(port->Instance->TDR, tx);
+#endif
+        return SS_OK;
+    }
+    if ((direction & 2u) == 0u)
+    {
+        return SS_INVALID;
+    }
+    const uint32_t overrun = __HAL_UART_GET_FLAG(port, UART_FLAG_ORE);
+    if (overrun || __HAL_UART_GET_FLAG(port, UART_FLAG_FE)
+        || __HAL_UART_GET_FLAG(port, UART_FLAG_NE) || __HAL_UART_GET_FLAG(port, UART_FLAG_PE))
+    {
+#ifdef SS_UART_LEGACY
+        __HAL_UART_CLEAR_OREFLAG(port);
+#else
+        __HAL_UART_CLEAR_FLAG(port, UART_CLEAR_PEF | UART_CLEAR_FEF | UART_CLEAR_NEF | UART_CLEAR_OREF);
+        __HAL_UART_SEND_REQ(port, UART_RXDATA_FLUSH_REQUEST);
+#endif
+        return overrun ? SS_OVERFLOW : SS_IO;
+    }
+    if (!__HAL_UART_GET_FLAG(port, UART_FLAG_RXNE))
+    {
+        return SS_WOULD_BLOCK;
+    }
+#ifdef SS_UART_LEGACY
+    *rx = READ_REG(port->Instance->DR) & mask;
+#else
+    *rx = READ_REG(port->Instance->RDR) & mask;
+#endif
+    return SS_OK;
+}
+#endif
+
+#ifdef SS_ROUTE_LL_UART
+static SsResult Bridge_LlUart(USART_TypeDef *port, uint32_t mask,
+                              uint32_t direction, uint32_t tx, uint32_t *rx)
+{
+    if (rx == NULL)
+    {
+        if ((direction & 1u) == 0u || tx > mask)
+        {
+            return SS_INVALID;
+        }
+        if (!LL_USART_IsActiveFlag_TXE(port))
+        {
+            return SS_WOULD_BLOCK;
+        }
+        LL_USART_TransmitData9(port, (uint16_t)tx);
+        return SS_OK;
+    }
+    if ((direction & 2u) == 0u)
+    {
+        return SS_INVALID;
+    }
+    const uint32_t overrun = LL_USART_IsActiveFlag_ORE(port);
+    if (overrun || LL_USART_IsActiveFlag_FE(port)
+        || LL_USART_IsActiveFlag_NE(port) || LL_USART_IsActiveFlag_PE(port))
+    {
+        LL_USART_ClearFlag_ORE(port);
+#ifndef SS_UART_LEGACY
+        LL_USART_ClearFlag_NE(port);
+        LL_USART_ClearFlag_FE(port);
+        LL_USART_ClearFlag_PE(port);
+        LL_USART_RequestRxDataFlush(port);
+#endif
+        return overrun ? SS_OVERFLOW : SS_IO;
+    }
+    if (!LL_USART_IsActiveFlag_RXNE(port))
+    {
+        return SS_WOULD_BLOCK;
+    }
+    *rx = (uint32_t)LL_USART_ReceiveData9(port) & mask;
+    return SS_OK;
+}
+#endif
+
+#if defined(SS_ROUTE_HAL_SPI) || defined(SS_ROUTE_HAL_I2C)
+static SsResult Bridge_HalResult(HAL_StatusTypeDef status)
+{
+    switch (status)
+    {
+        case HAL_OK:      return SS_OK;
+        case HAL_TIMEOUT: return SS_TIMEOUT;
+        case HAL_BUSY:    return SS_BUSY;
+        default:          return SS_IO;
+    }
+}
+#endif
+
+#if defined(SS_ROUTE_HAL_SPI) || defined(SS_ROUTE_LL_SPI)
+static SsResult Bridge_Exchange(uint8_t *out, uint8_t *in, uint16_t count)
+{
+#ifdef SS_ROUTE_HAL_SPI
+    static SPI_HandleTypeDef bus = {
+        .Instance = SPI1,
+        .Init = {.Mode = SPI_MODE_MASTER, .Direction = SPI_DIRECTION_2LINES,
+                 .DataSize = SPI_DATASIZE_8BIT, .NSS = SPI_NSS_SOFT,
+                 .CRCCalculation = SPI_CRCCALCULATION_DISABLE},
+        .State = HAL_SPI_STATE_READY
+    };
+    const HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&bus, out, in, count, 5u);
+    bus.pTxBuffPtr = NULL;
+    bus.pRxBuffPtr = NULL;
+    return Bridge_HalResult(status);
+#else
+    for (uint16_t i = 0u; i < count; ++i)
+    {
+        uint32_t limit = 4096u;
+        while (!LL_SPI_IsActiveFlag_TXE(SPI1))
+        {
+            if (--limit == 0u) { return SS_TIMEOUT; }
+        }
+        LL_SPI_TransmitData8(SPI1, out[i]);
+        limit = 4096u;
+        while (!LL_SPI_IsActiveFlag_RXNE(SPI1))
+        {
+            if (--limit == 0u) { return SS_TIMEOUT; }
+        }
+        in[i] = LL_SPI_ReceiveData8(SPI1);
+    }
+    uint32_t limit = 4096u;
+    while (LL_SPI_IsActiveFlag_BSY(SPI1))
+    {
+        if (--limit == 0u) { return SS_TIMEOUT; }
+    }
+    if (LL_SPI_IsActiveFlag_OVR(SPI1) || LL_SPI_IsActiveFlag_MODF(SPI1))
+    {
+        return SS_IO;
+    }
+    return SS_OK;
+#endif
+}
+
+static SsResult Bridge_Spi(uint32_t cs, uint32_t tx, uint32_t *rx, uint16_t count)
+{
+    static uint8_t failed;
+    if (cs != 0u || tx > ((count == 1u) ? 255u : 65535u))
+    {
+        return SS_INVALID;
+    }
+    if (failed) { return SS_STATE; }
+    uint8_t out[2] = {(uint8_t)(count == 1u ? tx : tx >> 8), (uint8_t)tx};
+    uint8_t in[2] = {0u, 0u};
+    WRITE_REG(GPIOA->BSRR, 1u << 20);
+    SsResult result = Bridge_Exchange(out, in, count);
+    WRITE_REG(GPIOA->BSRR, 1u << 4);
+    if (result == SS_OK)
+    {
+        *rx = count == 1u ? in[0] : (((uint32_t)in[0] << 8) | in[1]);
+    }
+    else
+    {
+        failed = 1u;
+    }
+    return result;
+}
+#endif
+
+#ifdef SS_ROUTE_HAL_I2C
+static SsResult Bridge_I2c(I2C_HandleTypeDef *bus, uint8_t *failed, uint32_t address,
+                           uint32_t reg, uint32_t tx, uint32_t *rx)
+{
+    if (address < 8u || address > 119u || reg > 255u || tx > 255u)
+    {
+        return SS_INVALID;
+    }
+    if (*failed) { return SS_STATE; }
+    uint8_t data = (uint8_t)tx;
+    const uint16_t device = (uint16_t)(address << 1);
+    const HAL_StatusTypeDef status = rx == NULL
+        ? HAL_I2C_Mem_Write(bus, device, (uint16_t)reg, I2C_MEMADD_SIZE_8BIT, &data, 1u, 5u)
+        : HAL_I2C_Mem_Read(bus, device, (uint16_t)reg, I2C_MEMADD_SIZE_8BIT, &data, 1u, 5u);
+    bus->pBuffPtr = NULL;
+    if (status != HAL_OK)
+    {
+        *failed = 1u;
+        return Bridge_HalResult(status);
+    }
+    if (rx != NULL) { *rx = data; }
+    return SS_OK;
+}
+#endif
+
+@WRAPPERS@

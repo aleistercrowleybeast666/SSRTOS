@@ -64,6 +64,7 @@ impl Hardware {
                 .flat_map(|c| {
                     database(c.mcu)
                         .into_keys()
+                        .chain(crate::vendor::extensions(c.driver).keys().cloned())
                         .chain(c.budget_timer().map(|(name, _)| name.to_owned()))
                 })
                 .map(|key| key.to_ascii_uppercase())

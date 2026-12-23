@@ -1,5 +1,7 @@
 //! A source whitelist for Standard polling code; this is integration support,
 //! not a sandbox for vendor code or a privilege path for Protected.
+pub(super) mod bridge;
+pub(super) mod setup;
 use crate::{
     build::{text, write_json, Builder},
     Fallible, Project,
@@ -46,6 +48,13 @@ pub(super) fn describe(b: &Builder) -> Fallible<()> {
         selected(&b.dir, file, false)?;
     }
     let _ = flags(b, Some(v))?;
+    let bridges = v.bridges(&b.p)?;
+    if !bridges.is_empty() {
+        fs::write(
+            b.out.join("ss_vendor_bridge.c"),
+            bridge::source(&b.p, &bridges)?,
+        )?;
+    }
     let drivers = v
         .devices
         .iter()
@@ -54,7 +63,7 @@ pub(super) fn describe(b: &Builder) -> Fallible<()> {
     write_json(
         &b.out.join("vendor.json"),
         &json!({
-            "selection":v, "controllers":drivers, "mode":"Standard", "polling":true,
+            "selection":v, "controllers":drivers, "managed_polling":bridges, "link":bridge::link(&b.p)?, "mode":"Standard", "polling":true,
             "trusted_application_code":true, "mcu":b.p.hardware.mcu, "system_owned":["RCC","SVC","PendSV","SysTick","vectors","NVIC"],
             "tick_hz":tick, "thread_only":true, "irq_handlers":false, "dma":false,
             "timebase":v.hal().then_some("HAL_GetTick and HAL_Delay via SSRTOS"),
@@ -81,7 +90,7 @@ pub(super) fn check_input(p: &Project, app: &str, src: &str, name: &str) -> Fall
             return Ok(());
         }
     }
-    Err(format!("SS513 unselected CubeMX dependency {name} in {app}/{src}").into())
+    Err(format!("SS513 unselected vendor dependency {name} in {app}/{src}").into())
 }
 
 pub(super) fn check_symbols(b: &mut Builder, unit: &str, src: &str) -> Fallible<()> {
@@ -117,12 +126,17 @@ pub(super) fn check_symbols(b: &mut Builder, unit: &str, src: &str) -> Fallible<
                 | "HAL_ResumeTick"
                 | "HAL_Delay"
                 | "g_pfnVectors"
+                | "HAL_MspInit"
+                | "HAL_MspDeInit"
                 | "__Vectors"
         ) || sym.ends_with("_Handler")
             // HAL_GPIO_EXTI_IRQHandler and similar HAL_* helpers are
             // ordinary functions called by vectors, never CMSIS entries.
             || (sym.ends_with("_IRQHandler") && !sym.starts_with("HAL_"))
             || [
+                "__wrap_ss_",
+                "__real_ss_",
+                "ss_driver_",
                 "HAL_NVIC_",
                 "HAL_SYSTICK_",
                 "HAL_RCC_",

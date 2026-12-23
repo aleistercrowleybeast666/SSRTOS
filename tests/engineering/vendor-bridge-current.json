@@ -1,0 +1,438 @@
+{
+  "cli": "40c4b0cf74bce49ed39d9c98b60881c96ab05ae1a06f2cdcd77f8dd782afaea4",
+  "results": {
+    "f103": {
+      "application": "C",
+      "artifact": "PASS",
+      "binary": "be5c9da3df9076d613114aec0efca1f9cea68bc2c79e2c9b15f7e0927682243d",
+      "elf": "85d516e3e51e4058fffdde8dbec190ddadfcb5b0586ccb010629b66faf8bf834",
+      "entrypoints": [
+        "-Wl,--wrap=ss_driver_gpio_read",
+        "-Wl,--wrap=ss_driver_gpio_write",
+        "-Wl,--wrap=ss_driver_uart_send_try",
+        "-Wl,--wrap=ss_driver_uart_receive_try",
+        "-Wl,--wrap=ss_driver_spi_transfer",
+        "-Wl,--wrap=ss_driver_spi_transfer_word",
+        "-Wl,--wrap=ss_driver_i2c_read",
+        "-Wl,--wrap=ss_driver_i2c_write"
+      ],
+      "files": 33,
+      "flash": 14344,
+      "hardware": "UNKNOWN",
+      "header_change_rejected": true,
+      "inputs": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.c": "3e5c7487216eb7fad8c49e35f9f1e62f524489897b6d605bc692df7d4c22e878",
+        "hardware.toml": "2a7425d530424186421fec5669f74e06a652129b396c5d28e0fadf97f5de0ebd",
+        "system.toml": "671d50b2a1b9af39e37bdcdcf0b34bcdb02bfae865b07822379e5c2e7b916b15"
+      },
+      "managed": [
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "GPIOA",
+          "device": 0,
+          "direction": 3,
+          "outputs": 1,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "GPIOB",
+          "device": 1,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "I2C1",
+          "device": 6,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "SPI1",
+          "device": 5,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "USART1",
+          "device": 3,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "USART2",
+          "device": 4,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        }
+      ],
+      "mcu": "STM32F103CBT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6912,
+      "snapshot": "55b7bbd82133b85d7752ea3233c41639f814b882a90fdcd637bc6f2797b98833",
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "f405": {
+      "application": "C",
+      "artifact": "PASS",
+      "binary": "d40e38143535068605534336e1a28e163caddd347c8bd8c0d9587afac25afc9e",
+      "elf": "9b42892ecc9cc94bd729e1f96433714e0ff2c876595a290a122fef93850fd0c1",
+      "entrypoints": [
+        "-Wl,--wrap=ss_driver_gpio_read",
+        "-Wl,--wrap=ss_driver_gpio_write",
+        "-Wl,--wrap=ss_driver_uart_send_try",
+        "-Wl,--wrap=ss_driver_uart_receive_try",
+        "-Wl,--wrap=ss_driver_spi_transfer",
+        "-Wl,--wrap=ss_driver_spi_transfer_word",
+        "-Wl,--wrap=ss_driver_i2c_read",
+        "-Wl,--wrap=ss_driver_i2c_write"
+      ],
+      "files": 36,
+      "flash": 13648,
+      "hardware": "UNKNOWN",
+      "header_change_rejected": true,
+      "inputs": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.c": "3e5c7487216eb7fad8c49e35f9f1e62f524489897b6d605bc692df7d4c22e878",
+        "hardware.toml": "5e23aa7536f7ddf38f4c3f50db7ba47fb57dbdfd175812231124d9f4fd65fb6e",
+        "system.toml": "671d50b2a1b9af39e37bdcdcf0b34bcdb02bfae865b07822379e5c2e7b916b15"
+      },
+      "managed": [
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "GPIOA",
+          "device": 0,
+          "direction": 3,
+          "outputs": 1,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "GPIOB",
+          "device": 1,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "I2C1",
+          "device": 6,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "SPI1",
+          "device": 5,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "USART1",
+          "device": 3,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "USART2",
+          "device": 4,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        }
+      ],
+      "mcu": "STM32F405RGT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6816,
+      "snapshot": "1035b16fc10c955a44b73f22e3396f30c9834ea289c4fdd8e236a4a24f075a0e",
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "f407": {
+      "application": "C",
+      "artifact": "PASS",
+      "binary": "2a81e200e6c3c3b9b73f1c063a9c2cf5d2f10c7844fc861bf6961f3eacd10b91",
+      "depfile_change_rejected": true,
+      "elf": "a77b3bccbb9de433272421878bdecc2f24e59220ceea478e6f6ed3aa54b456db",
+      "entrypoints": [
+        "-Wl,--wrap=ss_driver_gpio_read",
+        "-Wl,--wrap=ss_driver_gpio_write",
+        "-Wl,--wrap=ss_driver_uart_send_try",
+        "-Wl,--wrap=ss_driver_uart_receive_try",
+        "-Wl,--wrap=ss_driver_spi_transfer",
+        "-Wl,--wrap=ss_driver_spi_transfer_word",
+        "-Wl,--wrap=ss_driver_i2c_read",
+        "-Wl,--wrap=ss_driver_i2c_write"
+      ],
+      "files": 37,
+      "flash": 14460,
+      "hardware": "UNKNOWN",
+      "header_change_rejected": true,
+      "inputs": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.c": "3e5c7487216eb7fad8c49e35f9f1e62f524489897b6d605bc692df7d4c22e878",
+        "hardware.toml": "8d41f02f22c2e55d1027c345e1a3e540e3ff3cb59ed39ebe640eb61b169aa461",
+        "system.toml": "671d50b2a1b9af39e37bdcdcf0b34bcdb02bfae865b07822379e5c2e7b916b15"
+      },
+      "managed": [
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "GPIOA",
+          "device": 0,
+          "direction": 3,
+          "outputs": 1,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "GPIOB",
+          "device": 1,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "I2C1",
+          "device": 6,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "SPI1",
+          "device": 5,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "USART1",
+          "device": 3,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "USART2",
+          "device": 4,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        }
+      ],
+      "mcu": "STM32F407VET6",
+      "mock_dispatch": "PASS",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6912,
+      "snapshot": "74c7849cbba06968697d731fefc24503470d8b7611d0db6d6a5887d0d33d8560",
+      "stale_rejected": false,
+      "theorem_count": null,
+      "unselected_revision_ignored": true
+    },
+    "g474": {
+      "application": "C",
+      "artifact": "PASS",
+      "binary": "0753061dffdac6ea8b0c7bfb1dfc095edaa174b6e8a674df8c0d581ce709f7ba",
+      "elf": "fbfb97d5563138e6ed1121635a964f8fd336436d43b5878822b13425a0b8de5a",
+      "entrypoints": [
+        "-Wl,--wrap=ss_driver_gpio_read",
+        "-Wl,--wrap=ss_driver_gpio_write",
+        "-Wl,--wrap=ss_driver_uart_send_try",
+        "-Wl,--wrap=ss_driver_uart_receive_try"
+      ],
+      "files": 33,
+      "flash": 6516,
+      "hardware": "UNKNOWN",
+      "header_change_rejected": true,
+      "inputs": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.c": "b9fa534f5fc59610678146dc0de4c370a2f44ca756b426565d564a38028f0a20",
+        "hardware.toml": "00aec0a1a1af638d9792264c453ba1f2bcd1933dc51f11a6bf64917992791dee",
+        "system.toml": "73f1fc8cb084b9424e91020b41d9aef8a299fd079d385763391ecb71fdbe04b9"
+      },
+      "managed": [
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "GPIOA",
+          "device": 0,
+          "direction": 3,
+          "outputs": 1,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "GPIOB",
+          "device": 1,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "USART1",
+          "device": 3,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "USART2",
+          "device": 4,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        }
+      ],
+      "mcu": "STM32G474CET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6664,
+      "snapshot": "41aeef594fdb0a7833a194df8d4308fc90da7319e1bd59b217214be199bf9e2e",
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "h743": {
+      "application": "Rust",
+      "artifact": "PASS",
+      "binary": "8110f5f02d4f42210ceeb56da17463d13988a428a69b61e6c887e45f33563203",
+      "elf": "61ca6586bd31466f0742c83e3a34439e2e759dbb8add7167e07979b25e9d8014",
+      "entrypoints": [
+        "-Wl,--wrap=ss_driver_gpio_read",
+        "-Wl,--wrap=ss_driver_gpio_write",
+        "-Wl,--wrap=ss_driver_uart_send_try",
+        "-Wl,--wrap=ss_driver_uart_receive_try"
+      ],
+      "files": 31,
+      "flash": 10280,
+      "hardware": "UNKNOWN",
+      "header_change_rejected": true,
+      "inputs": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "client.rs": "d2702adea79190ffa485e2c7738df2ef132adcdd92d1ef1e38990bed4cf14dd7",
+        "hardware.toml": "1852fe7c90af61e7c13ab206c510f76feba19eeca4ff7c481e336afc78779c5b",
+        "system.toml": "35cc1a2711bd89e1b07923238d0a2319fd91c1dec4b4c98f7949219bbd9b1971"
+      },
+      "managed": [
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "GPIOA",
+          "device": 0,
+          "direction": 3,
+          "outputs": 1,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "GPIOB",
+          "device": 1,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 1,
+          "thread": 0
+        },
+        {
+          "api": "LL",
+          "bits": 8,
+          "controller": "USART1",
+          "device": 3,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        },
+        {
+          "api": "HAL",
+          "bits": 8,
+          "controller": "USART2",
+          "device": 4,
+          "direction": 3,
+          "outputs": 0,
+          "pins": 0,
+          "thread": 0
+        }
+      ],
+      "mcu": "STM32H743ZGT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6664,
+      "snapshot": "aab644170efedb94c1886048e3fb906aabd32ebebd9c86f336c3d313a7c561d7",
+      "stale_rejected": false,
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "2bb517b339fc20b335c37e63dd6243b19b904e6562838b2cfea38e311b8d6694"
+}

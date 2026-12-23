@@ -568,6 +568,13 @@
         "api": {
           "$ref": "#/definitions/VendorApi"
         },
+        "backends": {
+          "description": "Empty retains the legacy direct extension. Explicit maps are keyed by physical instance, independent of the logical binding used by an app.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/VendorApi"
+          }
+        },
         "devices": {
           "type": "array",
           "items": {

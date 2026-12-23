@@ -142,7 +142,7 @@ impl Builder {
                 / sys.kernel.tick_hz;
             declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
         }
-        if hw.clock.is_some() {
+        if hw.clock.is_some() || self.p.vendor_clocks() {
             let serial=["USART1","USART2","QUADSPI"].map(|name|rates.driver_hz(name,chip.driver).unwrap_or(0));
             declarations += &format!("const SERIAL_HZ:[u32;3]={serial:?};\n");
             let plan = self.p.clock_plan()?;
@@ -329,6 +329,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             for (active, feature) in [
                 (self.p.hardware.clock.is_some(), "ss_clock_plan"),
+                (self.p.vendor_clocks(), "ss_vendor_gates"),
                 (apps::enabled(&self.p), "ss_apps"),
                 (self.p.compact_stack(), "ss_compact_stack"),
                 (super::gen::direct_tick(&self.p), "ss_direct_tick"),
@@ -608,6 +609,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         if super::gen::drivers(&self.p)
             || self.p.hardware.clock.is_some()
+            || self.p.vendor_clocks()
             || self.p.system.kernel.mpu
             || (!self.sim
                 && (self.p.system.kernel.cycle_trace
@@ -754,6 +756,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             for (name, path) in super::services::plan::sources(&self.p, ai) {
                 generated.push((name, root.join("sdk/c/src").join(path)));
             }
+            if let Some(v)=vendor.as_ref(){
+                if !v.bridges(&self.p)?.is_empty(){
+                    generated.push(("vendor_bridge", self.out.join("ss_vendor_bridge.c")));
+                }
+            }
             if vendor.as_ref().is_some_and(|v| v.hal()) {
                 generated.push(("hal_time", self.out.join("ss_hal_time.c")));
             }
@@ -766,6 +773,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             for (suffix, src) in generated {
                 let mut args = flags.clone();
                 let obj = format!("user_{ai}_{suffix}.o");
+                if suffix=="vendor_bridge"{
+                    args.extend(extra.iter().cloned());
+                    args.extend(["-MMD".into(),"-MF".into(),format!("user_{ai}_bridge.d")]);
+                }
                 args.extend([
                     format!("-Iapp_{ai}"),
                     "-c".into(),
@@ -800,6 +811,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             true,
         )?;
         let mut link = flags;
+        link.extend(super::vendor::bridge::link(&self.p)?);
         link.extend([
             "-nostdlib".into(),
             "-Tlink.ld".into(),
