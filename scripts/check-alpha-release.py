@@ -1,13 +1,46 @@
 """Local comparisons and rejection tests against copies. Never opens serial or debug devices."""
 import argparse
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import posixpath
+import re
 import shutil
 import tempfile
+from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile, ZipInfo
 
 import alpha_release as a
 from alpha_release import binding, kit, require
+
+
+def check_document_paths(files):
+    """Resolve inline Markdown targets against the shipped SDK, never the checkout."""
+    paths = set(files)
+    for name in files:
+        paths.update(p.as_posix() for p in PurePosixPath(name).parents)
+    links = 0
+    for name, data in files.items():
+        if not name.lower().endswith(".md"):
+            continue
+        fence = ""
+        for line in data.decode("utf8").splitlines():
+            marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+            if marker:
+                if not fence:
+                    fence = marker[1]
+                elif marker[1].startswith(fence):
+                    fence = ""
+                continue
+            if fence:
+                continue
+            for raw in re.findall(r"\[[^\]\n]*\]\(([^)\s]+)\)", line):
+                target = urlsplit(raw.strip("<>"))
+                if target.scheme or target.netloc or not target.path:
+                    continue
+                relative = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(target.path)))
+                require(relative in paths, "missing SDK document target " + name + " -> " + relative)
+                links += 1
+    return links
 
 
 def check_editor(path):
@@ -61,6 +94,13 @@ def check(folder):
             n += 1
             return
         raise AssertionError("accepted " + label)
+
+    sdk = {k: v for k, v in files.items() if k not in kit.DISTRIBUTION}
+    print("PASS", check_document_paths(sdk), "local SDK document paths")
+    reject("checkout-only file", check_document_paths,
+           {"CONTRIBUTING.md": b"[guide](AGENTS.md)"})
+    reject("missing nested guide", check_document_paths,
+           {"examples/README.md": b"[guide](../docs/missing%20file.md#intro)"})
 
     # Changes to the source, preflight and the unsigned review worksheets must
     # be caught even if a new SHA256SUMS file accompanies them.

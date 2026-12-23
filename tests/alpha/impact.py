@@ -11,7 +11,7 @@ import scope
 BASE = "e711c767f10d07c6829f69abcbbd04e1bdc6c67f"
 ORIGINAL = "f91e1136c62106c434a3786f57e1e38f9f4cf584ca42c244c25b9a37f6283f2b"
 STUDY = c.RECORDS / "impact.json"
-PIN = "d2c1bd0ed430420a072691dcc6ebf2eff7803c72d4bf26ee42b60dbbd04c6f14"
+PIN = "873c647136a93aaf48d4ae60b84d15a946e1b65208b397a4f0a47ea280f20953"
 PREFIX = "tests/alpha/"
 POLICY = (PREFIX + "impact.py", PREFIX + "results/impact.json")
 
@@ -79,7 +79,7 @@ DEPS = {
     "performance": family("", "performance.py", "docs/PERFORMANCE.md website/site_data.py"),
     # alpha_release.py pins the review forms, including this study. Its exact bytes
     # are bound downstream by the Git and package identities, avoiding a self-hash.
-    "audit": family("", "README.md", "tests/acceptance/engineering.py scripts/check-alpha.py "
+    "audit": family("", "README.md", "CONTRIBUTING.md tests/acceptance/engineering.py scripts/check-alpha.py "
                     "scripts/check-alpha-release.py scripts/build-alpha.ps1 website/binding.py"),
 }
 

@@ -26,7 +26,7 @@ PREFLIGHT = {
     "frontend34": "7a43b6dba027c6da28d0c5ba0828e8087da40d971da376d93d207f26d0611474",
     "studio-storage": "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56",
 }
-FORM_INDEX = "2f636baa21409a4dcdde1f978d6d7290a8090706f044460256de3a39a3e3cfa2"
+FORM_INDEX = "ba26d7875ca3333278ef3020b816041abc091176d6c90be20c7057bbf24645fc"
 FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "unsafe_asm.csv",
               "review-functions.csv", "review-sites.csv", "review-claims.csv", "source_review.json",
               "projections.csv"}
