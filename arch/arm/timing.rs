@@ -115,7 +115,7 @@ impl Runtime {
             Policy::Resume => Ok(()),
             #[cfg(ss_lifecycle)]
             Policy::RestartJob => {
-                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_can_tx))]
+                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx))]
                 if self.driver.manager.active(t.app as u16) {
                     self.apps.life[app].fault(0);
                     self.apps.pending = Some((t.app, ss_app::Action::Stop));
@@ -127,7 +127,7 @@ impl Runtime {
                     self.apps.pending = Some((t.app, ss_app::Action::Stop));
                     return Ok(());
                 }
-                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_can_tx))]
+                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx))]
                 self.cancel_transfers(t.app, Some(id as u8))?;
                 #[cfg(ss_pool)]
                 self.ipc.revoke_blocks(t.app, id as u8)?;

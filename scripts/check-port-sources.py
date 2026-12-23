@@ -42,7 +42,7 @@ def sources(root, rows):
         return
     run(rows, "syntax", trees.syntax)
     for name, fn in [("boundary", source.boundary), ("profiles", source.profiles), ("flags", source.build_flags),
-                     ("exports", source.exports), ("dispatch", source.dispatch), ("tim5", timer.check)]:
+                     ("exports", source.exports), ("dispatch", source.dispatch), ("transactions", source.transactions), ("tim5", timer.check)]:
         run(rows, name, fn, trees)
 
 

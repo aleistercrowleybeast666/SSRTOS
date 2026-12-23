@@ -393,3 +393,17 @@ def build_flags(tree):
             want += [protected, "super::gen::timed(&self.p)"]
         require(gates == want, f"assembly gate drift: {key}")
     return {"paired_flags": list(keys)}
+
+def transactions(tree):
+    """All stop, restart, exit and risk paths must include every transfer family."""
+    thread = "ss_dma,ss_sd_read,ss_media,ss_bus,ss_uart_rx,ss_adc_step,ss_rtc,ss_can_tx"
+    app = thread + ",ss_exti,ss_own_can,ss_own_tim"
+    for file, keys, count in [("runtime", thread, 1), ("dynamic", thread, 1), ("timing", thread, 2),
+                              ("driver", app, 1), ("apps", app, 2)]:
+        nodes = tree("arch/arm/" + file + ".rs")
+        actual = [compact(n) for n in walk(nodes, "attribute_item") if "ss_adc_step" in text(n) and "ss_sd_read" in text(n)]
+        expected = [f"#[cfg(any({keys}))]"] * count
+        if file == "apps":
+            expected.append(f"#[cfg(not(any({keys})))]")
+        require(sorted(actual) == sorted(expected), f"{file} cancellation gate does not cover all owners")
+    return {"thread": thread.split(","), "application": app.split(",")}

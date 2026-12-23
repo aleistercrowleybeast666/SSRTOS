@@ -272,7 +272,7 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_can_tx, ss_exti, ss_own_can, ss_own_tim))]
+#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);

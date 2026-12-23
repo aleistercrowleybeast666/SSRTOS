@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import re
+import subprocess
 import tomllib
 
 from arm_fixture import build,command,device_source,need,policy,suite
@@ -96,6 +97,14 @@ def one(path,key):
             file.write_text(files[name],"utf8")
     reasons={i:("device table mismatch",) for i in (0,2,4,7,8,10,12)}
     result=build(path,files,("DEVICES",list(reasons),reasons) if test else None,record=test)
+    if mode=="protected":
+        # At the required O0 profile, check real calls. A different enabled
+        # driver must never be needed to link the RTC cancellation path.
+        code=subprocess.check_output(["arm-none-eabi-objdump","-Cd",path/".ss/build/firmware.elf"]).decode()
+        for target in ["cancel_transfers","revoke_rtc","rtc::Request::revoke","transfers_pending"]:
+            need(any(re.search(r"\bbl(?:\.w)?\s+",line) and target+">" in line for line in code.splitlines()),
+                 ("missing RTC cancellation call",target))
+        result["revoke_calls"]="PASS"
     clocks=command("platform",path)["clocks"]
     hz=clocks["peripheral_hz"]["RTC"]
     need(hz==((40000 if board=="f103" else 32000) if mode=="standard" else 32768),"RTC rate")

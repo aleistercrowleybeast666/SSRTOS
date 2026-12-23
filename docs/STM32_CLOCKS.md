@@ -116,7 +116,7 @@ permissions = [{device="RTC", rights=["read","write"], exclusive=true}]
 - `ss_driver_rtc_read_try(id, &seconds)` 和 `h.rtc_read_try()` 返回 UTC Unix 秒，范围 2000-01-01 至 2099-12-31，忽略闰秒，不推测本地时区。F1 读取高低计数器并复核上半字。PRLH、PRLL 只写，沿用已有计数要求原固件也使用相同纪元与 1 秒分频。其他三族要求 24 小时日历、同步影子寄存器、名义分频匹配，日期、周几和 BCD 有效，连续两组 TR、DR 一致。不同步或读取跨跳变时返回 WOULD_BLOCK。保留的日期有效也不能证明时间准确。
 - `ss_driver_rtc_set_start(id, seconds)` 和 `h.rtc_set_start(seconds)` 提交校时。由同一线程轮询 `ss_driver_rtc_set_status(id)` 或 `h.rtc_set_status()`，等待期间应让出 CPU。不会保存用户指针。日历先申请 INIT，就绪后在同一阶段写分频、时间和日期，退出后等同步并读回，允许 0 至 2 秒前进。F1 直接写入计数、分频后等同步。最多八次未就绪轮询加一次日历提交，按已处理 tick 计数。时钟源和 tick 必须满足器件同步时间，不承诺写入瞬间精度。
 - 停止时可退出尚未写入的 INIT。已提交的时间不会回滚，未静止不予重新授权，写保护恢复异常或同步长期失败时隔离。启动仅请求寄存器同步，不设置日期，也不清空备份数据。闹钟、唤醒、校准、后备电源切换等没有在此接口开放。
-- [模型](../platform/stm32/src/rtc/tests.rs)、[2000 至 2099 的全部日期](../platform/stm32/src/rtc/calendar.rs)、[八个镜像](../tests/engineering/rtc-build.json)、[CMSIS 布局核对](../tests/engineering/time-layout.json)。未接板，实物时钟走时、复位保持及写保护同步仍待验证。
+- [模型](../platform/stm32/src/rtc/tests.rs)、[2000 至 2099 的全部日期](../platform/stm32/src/rtc/calendar.rs)、[八个含撤销路径的复验镜像](../tests/engineering/rtc-revoke-build.json)、[CMSIS 布局核对](../tests/engineering/time-layout.json)。未接板，实物时钟走时、复位保持及写保护同步仍待验证。
 
 ## 从 CubeMX 迁移
 
