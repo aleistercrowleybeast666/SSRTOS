@@ -33,6 +33,8 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("stm32 select", "--out <folder> --generation <sha256>", "Select a previous unmodified local generation."),
     ("stm32 headers", "--hal <folder>", "Summarize HAL and LL declarations. No build or hardware claim."),
     ("catalog", "", "List templates and target profiles."),
+    ("clock solve", "--mcu <part> (--stdin | --cpu-hz <Hz> [--source <source>] [--hse-hz <Hz>] [--bypass] [--ahb-hz <Hz>] [--apb1-hz <Hz>] [--apb2-hz <Hz>] [--ldo] [--vdd-min-mv <mV>] [--tolerance-ppm <ppm>])", "Solve an exact static clock tree without writing files. --ldo explicitly confirms H743 LDO board wiring."),
+    ("clock check", "--mcu <part> --stdin", "Check a manual JSON clock object using the installed MCU adapter."),
     ("platform", "[project | --mcu <part>]", "Inspect static platform plugins, MCU capabilities or a project clock plan."),
     ("doctor", "[--strict]", "Check local tools, versions and installed targets."),
     ("version", "", "Show CLI and schema versions."),

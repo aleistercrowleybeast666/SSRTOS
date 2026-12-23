@@ -12,9 +12,13 @@ debug = ["openocd", "arm-none-eabi-gdb"]
 [family.f103]
 series = "STM32F1"
 database = "stm32f103c8"
-clocks = []
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
 reference = []
 scope = "Standard cross-build and CPU proxy"
+
+[family.f103.preset]
+cpu_hz = 64000000
+clock = { source = "PLL_HSI", pll = {m = 2, n = 16, div = 1}, ahb_div = 1, apb1_div = 2, apb2_div = 1, voltage_scale = 1, flash_wait_states = 2 }
 
 [family.f407]
 series = "STM32F4"
@@ -41,7 +45,7 @@ clock = { source = "PLL_HSI", pll = {m = 4, n = 40, div = 2}, ahb_div = 1, apb1_
 [family.h743]
 series = "STM32H7"
 database = "stm32h743zi"
-clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE", "CSI", "PLL_CSI"]
 reference = ["STM32H743ZIT6"]
 scope = "H743ZI by image, board, cache state and clock plan"
 

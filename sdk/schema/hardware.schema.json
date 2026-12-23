@@ -167,6 +167,9 @@
           "format": "uint32",
           "minimum": 0.0
         },
+        "options": {
+          "$ref": "#/definitions/Options"
+        },
         "pll": {
           "anyOf": [
             {
@@ -232,6 +235,34 @@
       },
       "additionalProperties": false
     },
+    "Options": {
+      "type": "object",
+      "properties": {
+        "confirm_ldo": {
+          "description": "Explicit LDO board declaration. H743 only.",
+          "type": "boolean"
+        },
+        "tolerance_ppm": {
+          "description": "Total assumed tolerance for the CPU, including source and synthesis.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "vdd_min_mv": {
+          "description": "Guaranteed board supply floor, not a measurement. F407 only.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
     "Pll": {
       "type": "object",
       "required": [
@@ -241,7 +272,7 @@
       ],
       "properties": {
         "div": {
-          "description": "PLLP on F4/H7, PLLR on G4. PLLQ is not a selectable device source.",
+          "description": "PLLP on F4/H7, PLLR on G4, constant 1 on F103.",
           "type": "integer",
           "format": "uint32",
           "minimum": 0.0
@@ -394,7 +425,9 @@
         "HSI",
         "HSE",
         "PLL_HSI",
-        "PLL_HSE"
+        "PLL_HSE",
+        "CSI",
+        "PLL_CSI"
       ]
     },
     "Vendor": {

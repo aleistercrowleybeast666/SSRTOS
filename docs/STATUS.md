@@ -679,3 +679,9 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 `ss_driver_i2c_recover_start` 与 Rust 对应入口仅按配置引入。在中断、DMA 和轮询之间复用事务、超时与清理机制，要求独占管理权限。开漏恢复分步进行，最多九次恢复时钟，未确认退出的实例保持不可复用。见 [总线说明](STM32_BUSES.md)。
 
 主机六包 237 项通过，四系列 [7 个 ARM 制品](../tests/engineering/recover-build.json) 通过，含 F4/G4/H7 Protected，5 组错误配置、4 次路由表变更和过期证据被拒绝。静态移植检查 37 项源码与 14 项汇编链接反例通过。保留通用 SPI/I²C 设备事务和外部总线故障实板 UNKNOWN。未改内核及历史记录。
+
+### STM32 阶段 4a · 静态主时钟和供电条件
+
+引入主机端 [静态时钟描述](../platform/stm32/clocks.toml)、`ss clock solve` 和 `ss clock check`。包括 F103 的 HSI/2 与 HSE 倍频、H7 的 CSI、分频、供电档、Flash、标称频率及有来源声明时的 CPU 容差区间。G4 高频按中间分频切换。F407 和 H743 的扩展高频方案要求明确板级条件，见 [时钟指南](STM32_CLOCKS.md)。
+
+主机六包 240 项通过。[7 个 ARM 构建](../tests/engineering/clock-build.json)分别覆盖 72、168、170、400 MHz 的标称配置，含三个 Protected，20 次启动表变更、4 次过期证据被拒绝。旧三组 PLL、两种最终时钟表变更与 IOC 往返回归通过。没有实际改变硬件频率或认证高频档，不复用早期实板吞吐量。

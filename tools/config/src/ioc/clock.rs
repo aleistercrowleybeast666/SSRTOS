@@ -252,6 +252,7 @@ impl Input<'_> {
             .try_into()
             .map_err(|_| "invalid FLASH latency")?;
         hw.clock = Some(Clock {
+            options: Default::default(),
             source,
             hse_hz,
             bypass,

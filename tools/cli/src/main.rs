@@ -6,6 +6,7 @@ mod bare;
 mod bench;
 mod build;
 mod clock;
+mod clocks;
 mod editor;
 mod esp;
 mod evidence;
@@ -196,7 +197,8 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         return help::show(list);
     }
     if matches!(list.last().map(String::as_str), Some("-h" | "--help"))
-        && (list.len() == 1 || (list.len() == 2 && matches!(command, "port" | "driver" | "stm32")))
+        && (list.len() == 1
+            || (list.len() == 2 && matches!(command, "port" | "driver" | "stm32" | "clock")))
     {
         return help::show(&argv[..argv.len() - 1]);
     }
@@ -204,6 +206,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "version" | "--version" | "-V" => {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
         }
+        "clock" => return clocks::run(list),
         "assess" => return assess::run(&sdk()?, list),
         "stm32" => return stm32::run(&sdk()?, list),
         "import-ioc" => return ioc::import(&sdk()?, list),

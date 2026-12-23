@@ -24,8 +24,9 @@ impl Plan {
         self.steps.push([a, m, v, m, v]);
         self.checks.push([a, m, v]);
     }
-    fn power(&mut self, driver: &str, rcc: u32, states: u32, hclk: u32) {
+    fn power(&mut self, driver: &str, rcc: u32, states: u32, hclk: u32, x: &Clock, r: &Rates) {
         match driver {
+            "f103" => self.update(0x4002_2000, 0x17, 0x10 | states),
             "f407" => {
                 self.update(rcc + 0x40, 1 << 28, 1 << 28);
                 self.keep(0x4000_7000, 1 << 14, 1 << 14); // reset Scale 1
@@ -35,17 +36,28 @@ impl Plan {
                 self.update(rcc + 0x58, 1 << 28, 1 << 28);
                 self.keep(0x4000_7000, 3 << 9, 1 << 9);
                 self.keep(0x4000_7014, 1 << 10, 0);
-                self.update(0x4000_7080, 1 << 8, 1 << 8); // range 1 normal, still on HSI16
+                self.update(0x4000_7080, 1 << 8, u32::from(!boost(r)) << 8); // range 1, still on HSI16
                 self.update(0x4002_2000, 15, states);
             }
             _ => {
-                // Preserve the board-selected supply path. Never program CR3.
-                self.keep(0x5802_4818, 0xe000, 0x6000); // VOS3 and VOSRDY
-                self.update(
-                    0x5200_2000,
-                    0x3f,
-                    states | if hclk > 45_000_000 { 0x10 } else { 0 },
-                );
+                // Never select LDO over bypass. The opt-in board already uses LDO.
+                let wr = if x.options.confirm_ldo {
+                    self.keep(0x5802_480c, 3, 2);
+                    self.update(0x5802_480c, 4, 0); // finish SCUEN without changing supply path
+                    self.keep(0x5802_4804, 1 << 13, 1 << 13);
+                    self.update(0x5802_4818, 0xc000, 0xc000);
+                    self.keep(0x5802_4818, 0xe000, 0xe000);
+                    self.keep(0x5802_4804, 0xe000, 0xe000);
+                    match hclk {
+                        0..=70_000_000 => 0,
+                        70_000_001..=185_000_000 => 1,
+                        _ => 2,
+                    }
+                } else {
+                    self.keep(0x5802_4818, 0xe000, 0x6000);
+                    u32::from(hclk > 45_000_000)
+                };
+                self.update(0x5200_2000, 0x3f, states | (wr << 4));
             }
         }
     }
@@ -53,6 +65,14 @@ impl Plan {
         let Some(p) = x.pll else { return };
         let ext = u32::from(x.source.external());
         match driver {
+            "f103" => {
+                let pre = ext & (p.m - 1);
+                self.update(
+                    rcc + 4,
+                    0x3f0000,
+                    (ext << 16) | (pre << 17) | ((p.n - 2) << 18),
+                )
+            }
             "f407" => {
                 let fields = p.m | (p.n << 6) | ((p.div / 2 - 1) << 16) | (ext << 22) | (10 << 24);
                 self.update(rcc + 4, 0x0f43_7fff, fields);
@@ -68,7 +88,11 @@ impl Plan {
                     4_000_000..8_000_000 => 2,
                     _ => 3,
                 };
-                self.update(rcc + 0x28, 0x3f3, (ext * 2) | (p.m << 4));
+                self.update(
+                    rcc + 0x28,
+                    0x3f3,
+                    (ext * 2) | u32::from(x.source == Source::PllCsi) | (p.m << 4),
+                );
                 self.update(rcc + 0x2c, 0x0007_000f, range << 2 | 1 << 16);
                 self.update(rcc + 0x30, 0xffff, (p.n - 1) | ((p.div - 1) << 9));
             }
@@ -76,7 +100,7 @@ impl Plan {
         self.update(rcc, 1 << 24, 1 << 24);
         self.keep(rcc, 1 << 25, 1 << 25);
     }
-    fn prescale(&mut self, driver: &str, rcc: u32, x: &Clock) {
+    fn prescale(&mut self, driver: &str, rcc: u32, x: &Clock, r: &Rates) {
         let ppre = |d: u32| if d == 1 { 0 } else { 3 + d.ilog2() };
         let ahb = match x.ahb_div {
             1 => 0,
@@ -86,6 +110,11 @@ impl Plan {
         let (p1, p2) = (ppre(x.apb1_div), ppre(x.apb2_div));
         match driver {
             "f407" => self.update(rcc + 8, 0xfcf0, (ahb << 4) | (p1 << 10) | (p2 << 13)),
+            "f103" => self.update(rcc + 4, 0x3ff0, (ahb << 4) | (p1 << 8) | (p2 << 11)),
+            "g474" if intermediate(driver, r) => {
+                self.update(rcc + 8, 0x3f00, (p1 << 8) | (p2 << 11));
+                self.steps.push([rcc + 8, 0xf0, 0x80, 0xf0, 0x80]);
+            }
             "g474" => self.update(rcc + 8, 0x3ff0, (ahb << 4) | (p1 << 8) | (p2 << 11)),
             _ => {
                 self.update(rcc + 0x10, 1 << 15, 0); // TIMPRE=0
@@ -97,10 +126,17 @@ impl Plan {
     }
 }
 
+fn boost(r: &Rates) -> bool {
+    r.operating_point == Some("range1_boost")
+}
+fn intermediate(driver: &str, r: &Rates) -> bool {
+    driver == "g474" && r.ahb_hz > 80_000_000 && r.ahb_hz == r.sys_hz
+}
 pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> {
     let mut plan = Plan::default();
     let Some(x) = config else { return Ok(plan) };
     let (rcc, cfgr, ready, hsi, hse, pll, mask, shift) = match c.driver {
+        "f103" => (0x4002_1000, 4, 1 << 1, 0, 1, 2, 3, 2),
         "f407" => (0x4002_3800, 8, 1 << 1, 0, 1, 2, 3, 2),
         "g474" => (0x4002_1000, 8, 1 << 10, 1, 2, 3, 3, 2),
         "h743" => (0x5802_4400, 16, 1 << 2, 0, 2, 3, 7, 3),
@@ -112,7 +148,18 @@ pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> 
     if c.driver == "h743" {
         plan.keep(rcc, 0x1c, 4);
     }
-    plan.power(c.driver, rcc, u32::from(x.flash_wait_states), r.ahb_hz);
+    plan.power(
+        c.driver,
+        rcc,
+        u32::from(x.flash_wait_states),
+        r.ahb_hz,
+        x,
+        r,
+    );
+    if matches!(x.source, Source::Csi | Source::PllCsi) {
+        plan.update(rcc, 1 << 7, 1 << 7);
+        plan.keep(rcc, 1 << 8, 1 << 8);
+    }
     if x.source.external() {
         plan.update(rcc, 1 << 18, u32::from(x.bypass) << 18);
         plan.update(rcc, 1 << 16, 1 << 16);
@@ -121,13 +168,21 @@ pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> 
         plan.keep(rcc, ready, ready);
     }
     plan.pll(c.driver, rcc, x, r);
-    plan.prescale(c.driver, rcc, x);
+    plan.prescale(c.driver, rcc, x, r);
     let sw = match x.source {
         Source::Hsi => hsi,
         Source::Hse => hse,
+        Source::Csi => 1,
         _ => pll,
     };
     plan.update(rcc + cfgr, mask, sw);
     plan.keep(rcc + cfgr, mask << shift, sw << shift);
+    if intermediate(c.driver, r) {
+        // Keep HPRE=2 for at least the recommended 16 cycles after switching.
+        for _ in 0..16 {
+            plan.test(rcc + cfgr, 0xfc, 0x8c);
+        }
+        plan.update(rcc + cfgr, 0xf0, 0);
+    }
     Ok(plan)
 }
