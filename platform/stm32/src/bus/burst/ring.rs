@@ -14,6 +14,8 @@ pub struct Binding {
     cr: u32,
     memory: u32,
     legacy: bool,
+    #[cfg(any(test, feature = "uart-ring-idle"))]
+    idle: bool,
     mask: u8,
 }
 impl Binding {
@@ -21,7 +23,7 @@ impl Binding {
         let legacy = route.hw.ip == Ip::Uart1;
         let mask = route.words[5] & 511;
         if !route.uart_ring()
-            || route.words[5] & IDLE != 0
+            || !cfg!(any(test, feature = "uart-ring-idle")) && route.words[5] & IDLE != 0
             || !matches!(mask, 127 | 255)
             || route.words[1] & 4 == 0
             || row[4] == 0
@@ -46,6 +48,8 @@ impl Binding {
             cr: route.hw.base + if legacy { 20 } else { 8 },
             memory,
             legacy,
+            #[cfg(any(test, feature = "uart-ring-idle"))]
+            idle: route.words[5] & IDLE != 0,
             mask: mask as u8,
         })
     }
@@ -147,12 +151,70 @@ impl Stream {
         *self = Self::new();
         Ok(())
     }
+    /// Drain a short DMA tail only after the current lane has acknowledged
+    /// disable. In particular, never equate a live stream's NDTR with a
+    /// count of committed bytes in CPU-visible memory.
+    #[cfg(any(test, feature = "uart-ring-idle"))]
+    fn idle_tail(&mut self, io: &mut impl FrameIo, b: &Binding) -> Ss {
+        if !b.idle || b.status(io) & (32 | 16) != 16 {
+            return Err(SsResult::WouldBlock);
+        }
+        let end = if self.second { 32 } else { 64 };
+        let before = b.lane.remaining(io);
+        if before == end {
+            return Err(SsResult::WouldBlock);
+        }
+        if !(end - 31..end).contains(&before) {
+            // At an HT/TC boundary the next call uses the ordinary full
+            // half path. Do not acknowledge an edge that we didn't copy.
+            if b.lane.half(io, self.second)? {
+                return Err(SsResult::WouldBlock);
+            }
+            return Err(SsResult::Overflow);
+        }
+        b.gate(io, false)?;
+        if b.lane.half(io, self.second)? {
+            b.gate(io, true)?;
+            return Err(SsResult::WouldBlock);
+        }
+        let final_count = b.lane.stop(io, true)?;
+        if final_count != before {
+            return Err(SsResult::Overflow);
+        }
+        b.errors(io)?;
+        if !b.legacy {
+            io.write(b.base + 32, 16)
+        }
+        // On v1 use the prior SR read and the next receive DMA read of DR.
+        // A CPU read of DR here could steal the next byte. An empty stream
+        // never publishes a packet even if IDLE remains latched.
+        if let Some(lease) = &self.lease {
+            lease.refresh_rx_half(io, self.second)?
+        } else {
+            io.fence()
+        }
+        let length = (end - final_count) as usize;
+        let base = b.memory + u32::from(self.second) * 32;
+        for i in 0..length {
+            self.bytes[HALF - length + i] = io.read_byte(base + i as u32) & b.mask;
+        }
+        io.fence();
+        b.lane.circular(io, b.data(), b.memory)?;
+        b.gate(io, true)?;
+        b.errors(io)?;
+        self.second = false;
+        self.next = HALF - length;
+        Ok(())
+    }
     fn copy(&mut self, io: &mut impl FrameIo, b: &Binding) -> Ss {
         if io.read(b.cr) & DMAR == 0 {
             return Err(SsResult::Io);
         }
         b.errors(io)?;
         if !b.lane.half(io, self.second)? {
+            #[cfg(any(test, feature = "uart-ring-idle"))]
+            return self.idle_tail(io, b);
+            #[cfg(not(any(test, feature = "uart-ring-idle")))]
             return Err(SsResult::WouldBlock);
         }
         if let Some(l) = &self.lease {

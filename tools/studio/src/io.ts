@@ -156,8 +156,8 @@ export function deviceOptions(d: Device, route?: Json) {
     option(
       'idle',
       'IDLE',
-      tr('接收中断或 DMA RX 可用，不能同时开启环形 DMA。'),
-      !!d.dma || (!o.rx_irq && !o.dma_rx) || !!o.dma_circular,
+      tr('接收中断或 DMA RX 可用。环形模式在空闲时短暂停止 RX DMA，读取不足半区的数据。'),
+      !!d.dma || (!o.rx_irq && !o.dma_rx),
     )
   }
   if (d.settings.internal_test === 1)

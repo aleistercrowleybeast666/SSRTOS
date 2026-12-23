@@ -48,7 +48,7 @@ def one(path,key):
             (path/name).write_text(value,"utf8")
         for name,old,new,label in [
             ("hardware.toml","dma_circular=1","dma_circular=2","dma_circular"),
-            ("hardware.toml","dma_circular=1","dma_circular=1,idle=1","dma_circular"),
+            ("hardware.toml","dma_circular=1","dma_circular=1,idle=2","IDLE"),
             ("hardware.toml","dma_rx=1","dma_rx=0","dma_circular"),
             ("hardware.toml","dma_circular=1","dma_circular=1,rx_irq=1","IRQ"),
             ("system.toml",',"dma"',"","DMA"),

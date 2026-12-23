@@ -368,3 +368,143 @@ fn ten_bit_dma_keeps_full_address_on_both_pulses() {
     assert!(!c.burst.active());
     assert_eq!(c.io.read(g474::DMAMUX1 + 36), 0);
 }
+
+#[test]
+fn short_idle_prefix_stops_rx_only_and_restarts_from_first_half() {
+    use crate::native::CIRCULAR;
+    for (map, hw, slot, request) in [
+        (F103, f103::USART2, 6, 0),
+        (F407, f407::USART2, 6, 4),
+        (G474, g474::USART2, 1, 26),
+        (H743, h743::USART2, 1, 43),
+    ] {
+        let legacy = hw.ip == Ip::Uart1;
+        let route = Route {
+            hw,
+            words: [16_000_000, 12, 0, 0, 139, 127 | CIRCULAR | IDLE],
+        };
+        let row = [0, 1, 0, 0, slot, request, 255, 1];
+        let mut c = fixture(map, &route, &row);
+        let b = ring::Binding::new(&c.io, map, &route, row).unwrap();
+        let mut r = ring::Stream::new();
+        let m = &mut c.io;
+        let (cr, flags, ht) = if map == F103 {
+            (f103::DMA1 + 108, f103::DMA1, 4 << 20)
+        } else if map == F407 {
+            (f407::DMA1 + 136, f407::DMA1 + 4, 16 << 6)
+        } else if map == H743 {
+            (h743::DMA1 + 16, h743::DMA1, 16)
+        } else {
+            (g474::DMA1 + 8, g474::DMA1, 4)
+        };
+        let gate = hw.base + if legacy { 20 } else { 8 };
+        let status = hw.base + if legacy { 0 } else { 28 };
+        let data = hw.base + if legacy { 4 } else { 36 };
+        if !legacy {
+            m.w1c.insert(hw.base + 32, status);
+        }
+        if map == H743 {
+            m.write(0xe000_ed14, 1 << 16);
+        }
+        r.start(m, &b).unwrap();
+        m.write(gate, 192);
+        let mut packet = [0u8; 64];
+        m.write(status, 16);
+        assert_eq!(r.read(m, &b, &mut packet), Err(SsResult::WouldBlock));
+        for second in [false, true] {
+            for n in 1..32u32 {
+                if second {
+                    m.write(flags, ht);
+                    m.write(cr + 4, 32);
+                    assert_eq!(r.read(m, &b, &mut packet), Ok(32));
+                }
+                let from = RXMEM + u32::from(second) * 32;
+                for i in 0..n {
+                    m.write_byte(from + i, 128 + n as u8 + i as u8)
+                }
+                m.write(cr + 4, (if second { 32 } else { 64 }) - n);
+                for s in [0, 16 | 32] {
+                    m.write(status, s);
+                    assert_eq!(r.read(m, &b, &mut packet), Err(SsResult::WouldBlock));
+                }
+                m.sequence.insert(data, [0x91].into());
+                m.write(status, 16);
+                let start = m.trace.len();
+                assert_eq!(r.read(m, &b, &mut packet[..1]), Ok(1));
+                assert_eq!(m.read(cr + 4), 64);
+                assert_eq!(m.read(cr) & 1, 1);
+                assert_eq!(m.read(gate), 192);
+                assert_eq!(m.read(data), 0x91, "a DMA-owned DR was consumed");
+                if map == H743 {
+                    let stopped = m.trace[start..]
+                        .iter()
+                        .position(|(a, w)| *a == cr && w & 1 == 0)
+                        .unwrap();
+                    let invalidated = m.trace[start..]
+                        .iter()
+                        .position(|&(a, w)| a == 0xe000_ef5c && w == from)
+                        .unwrap();
+                    let restarted = m.trace[start..]
+                        .iter()
+                        .position(|(a, w)| *a == cr && w & 1 == 1)
+                        .unwrap();
+                    assert!(stopped < invalidated && invalidated < restarted);
+                }
+                if n > 1 {
+                    assert_eq!(r.read(m, &b, &mut packet[1..]), Ok(n as usize - 1));
+                }
+                for i in 0..n {
+                    assert_eq!(packet[i as usize], (n + i) as u8)
+                }
+                assert_eq!(r.read(m, &b, &mut packet), Err(SsResult::WouldBlock));
+            }
+        }
+        r.stop(m, &b).unwrap();
+        assert_eq!(m.read(gate), 128);
+    }
+}
+
+#[test]
+fn idle_half_race_is_deferred_or_rejected_before_any_stale_delivery() {
+    use crate::native::CIRCULAR;
+    let p = Route {
+        hw: h743::USART2,
+        words: [64_000_000, 12, 0, 0, 556, 255 | CIRCULAR | IDLE],
+    };
+    let row = [0, 1, 0, 0, 1, 43, 255, 1];
+    let mut c = fixture(H743, &p, &row);
+    let b = ring::Binding::new(&c.io, H743, &p, row).unwrap();
+    let mut r = ring::Stream::new();
+    let m = &mut c.io;
+    let flags = h743::DMA1;
+    let ndtr = flags + 20;
+    let status = p.hw.base + 28;
+    m.w1c.insert(p.hw.base + 32, status);
+    r.start(m, &b).unwrap();
+    m.write(status, 16);
+    m.write(ndtr, 32);
+    m.sequence.insert(flags, [0, 16].into());
+    let mut packet = [0x55; 64];
+    assert_eq!(r.read(m, &b, &mut packet), Err(SsResult::WouldBlock));
+    m.write(flags, 16);
+    m.write_byte(RXMEM, 0x33);
+    assert_eq!(r.read(m, &b, &mut packet), Ok(32));
+    assert_eq!(packet[0], 0x33);
+    // DMA raced with the gate and advanced NDTR. Publish nothing.
+    let old = packet;
+    m.sequence.insert(ndtr, [27, 26].into());
+    assert_eq!(r.read(m, &b, &mut packet), Err(SsResult::Overflow));
+    assert_eq!(packet, old);
+    assert_eq!(m.read(ndtr), 64);
+    assert!(r.active());
+    m.write(status, 16);
+    m.write(ndtr, 63);
+    m.write_byte(RXMEM, 0x44);
+    assert_eq!(r.read(m, &b, &mut packet), Ok(1));
+    assert_eq!(packet[0], 0x44);
+    m.write(status, 16 | 8);
+    m.write(ndtr, 61);
+    assert_eq!(r.read(m, &b, &mut packet), Err(SsResult::Overflow));
+    assert_eq!(packet[0], 0x44);
+    r.stop(m, &b).unwrap();
+}

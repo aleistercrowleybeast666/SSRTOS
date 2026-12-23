@@ -78,10 +78,8 @@ impl Device {
         {
             return Err("DMA burst needs init=1 and dma_tx or dma_rx=1 with optional matching slots 1..16. Do not mix legacy dma");
         }
-        if get("dma_circular") > 1
-            || get("dma_circular") == 1 && (!self.uart_ring() || rx != 1 || get("idle") != 0)
-        {
-            return Err("dma_circular=1 requires UART DMA RX, without IDLE or an IRQ-owned buffer");
+        if get("dma_circular") > 1 || get("dma_circular") == 1 && (!self.uart_ring() || rx != 1) {
+            return Err("dma_circular=1 requires UART DMA RX without an IRQ-owned buffer");
         }
         if routing::uart(&self.name) {
             let direction = self.settings.get("direction").copied().unwrap_or(3);
@@ -175,6 +173,12 @@ impl Project {
     }
     pub fn has_burst(&self) -> bool {
         self.hardware.devices.iter().any(Device::burst)
+    }
+    pub fn ring_idle(&self) -> bool {
+        self.hardware
+            .devices
+            .iter()
+            .any(|d| d.uart_ring() && d.settings.get("idle") == Some(&1))
     }
     pub fn ring_uart(&self) -> bool {
         self.hardware.devices.iter().any(Device::uart_ring)

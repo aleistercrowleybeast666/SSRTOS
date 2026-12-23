@@ -98,8 +98,9 @@ impl Transfer {
             invalidate_after: receive && enabled,
         })
     }
-    /// Invalidate exactly one completed receive line, retaining the lease.
-    /// Caller checks the opposite half is active both before and after copying.
+    /// Invalidate one receive line, retaining the lease. Caller checks
+    /// the opposite half is active before and after copying or confirms
+    /// the receive lane has stopped before reading a partial line.
     /// CPU writes are forbidden for the entire duration of circular reception.
     pub fn refresh_rx_half(&self, io: &mut impl Registers, second: bool) -> Ss {
         if self.span != 2 * LINE {

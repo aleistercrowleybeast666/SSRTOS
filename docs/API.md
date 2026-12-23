@@ -128,7 +128,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |gpio_read / gpio_write|端口内序号，输出电平指针或写入 0/1|读或写，立即|
 |gpio_edge_try|端口、引脚、当前电平输出。取走该引脚的一次 EXTI 事件，多个边沿可能合并|已配置中断且授权读，无事件 WOULD_BLOCK|
 |uart_send_try / uart_receive_try|按配置使用 7、8 或 9 位整数，接收使用指针。启用 rx_irq 时从同一接收队列读一个字节|写或读，未就绪 WOULD_BLOCK|
-|uart_read_try|设备、当前线程栈上的 SsDriverPacket，取连续接收队列的可用前缀，最多 64 字节。环形 DMA 每次取 32 字节半区|rx_irq=1 或 dma_circular=1，独占读，空返回 WOULD_BLOCK，丢字节后报告 OVERFLOW 或 IO|
+|uart_read_try|设备、当前线程栈上的 SsDriverPacket，取连续接收队列的可用前缀，最多 64 字节。环形 DMA 每次最多 32 字节，idle=1 可提前取短尾包|rx_irq=1 或 dma_circular=1，独占读，空返回 WOULD_BLOCK，丢字节后报告 OVERFLOW 或 IO|
 |uart_dma_start|端点 0、栈上 SsBusRequest、超时 tick。发送、接收或同时收发，IDLE 可提前完成非空前缀。环形接收时仅提交发送|DMA 及对应方向。成功取 generation 后通过 bus_poll_try 或 bus_cancel 完成|
 |adc_scan_start|设备、超时、输出 generation。按引脚顺序采集，可追加内部参考，bus_poll_try 获取小端 16 位码值|静态通道、触发和 DMA 配置，按通道授权|
 |sdram_window|设备、权限位 1 读 2 写、栈上 SsRegion。输入相对偏移和长度，成功将偏移换成映射地址|Standard 平坦内存独占授权，非空并按整字对齐，检查控制器和权限|

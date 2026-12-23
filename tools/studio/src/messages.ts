@@ -181,8 +181,8 @@ export const en = {
   '启用 SPI 或 I²C 事件推进，与 DMA 互斥。': 'Advance SPI or I²C using interrupts. Incompatible with DMA.',
   '每路串口独立配置。启用权限检查并为该实例授予独占读权限。':
     'Each port is independent. Enforce permissions and grant an exclusive reader on this instance.',
-  '接收中断或 DMA RX 可用，不能同时开启环形 DMA。':
-    'Use with RX interrupts or DMA RX. Incompatible with circular DMA.',
+  '接收中断或 DMA RX 可用。环形模式在空闲时短暂停止 RX DMA，读取不足半区的数据。':
+    'Use with RX interrupts or DMA RX. Circular mode briefly stops receive DMA to read a short tail on IDLE.',
   默认: 'Default',
   '掩码按引脚号置位，例如 5 代表引脚 0 和 2。EXTI 需独占输入。':
     'Use a bit mask by pin number. 5 selects pins 0 and 2. EXTI requires exclusive inputs.',
@@ -244,7 +244,8 @@ export const en = {
   选择全双工: 'Select full duplex',
   使用字节帧: 'Use byte frames',
   环形接收: 'Circular RX',
-  '每半区 32 字节，与 IDLE 互斥。': '32 bytes per half buffer. Incompatible with IDLE.',
+  '每半区 32 字节。可选 IDLE 读取短报文，需留出重装时间。':
+    '32 bytes per half. Optional IDLE handles short packets. Leave time to rearm.',
   '开启周期节拍和权限检查。由同一应用独占设备，授权 DMA，并为 TX 授予写、RX 授予读。':
     'Use periodic ticks and enforce permissions. Grant one application exclusive DMA rights plus write for TX and read for RX.',
   '传输方向需与 TX/RX 选择和引脚一致。': 'UART direction, TX/RX and pins must agree.',

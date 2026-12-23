@@ -105,9 +105,8 @@ export function dmaControls(d: Device, special: Set<string>) {
         tr('环形接收'),
         { dma_circular: enabled },
         'dma_circular',
-        tr('每半区 32 字节，与 IDLE 互斥。'),
+        tr('每半区 32 字节。可选 IDLE 读取短报文，需留出重装时间。'),
         {
-          disabled: !enabled && opts.idle === 1,
           render: true,
           onChange(v: boolean) {
             if (v) opts.dma_circular = 1

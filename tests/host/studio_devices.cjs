@@ -108,12 +108,15 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
   await u('dma_rx_slot').selectOption('6')
   await u('dma_circular').check()
   await validate()
-  assert(await u('idle').isDisabled())
+  assert(await u('idle').isEnabled())
   assert(await receive.isDisabled())
-  await u('dma_circular').uncheck()
   await u('idle').check()
   await validate()
-  assert(await u('dma_circular').isDisabled())
+  await u('dma_circular').uncheck()
+  await validate()
+  assert(await u('dma_circular').isEnabled())
+  await u('dma_circular').check()
+  await validate()
   await usart.locator('details[data-id=parameters-USART2] summary').click()
   await u('parity').selectOption('1')
   await u('data_bits').selectOption('8')
@@ -135,13 +138,13 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
     ],
     [6, 1, 1, 1, 1, 2],
   )
-  assert.equal(serial.settings.dma_circular, undefined)
+  assert.equal(serial.settings.dma_circular, 1)
   assert.equal(committed.dma.find((row) => row.device === 'USART2').rx.slot, 6)
   await usart.scrollIntoViewIfNeeded()
   await screenshot('dma-config')
   await go('hardware')
   console.log(
-    'PASS actual DMA assignments, automatic and manual slots, IDLE and circular exclusion, UART format roundtrip',
+    'PASS actual DMA assignments, automatic and manual slots, IDLE plus circular RX, UART format roundtrip',
   )
   await create('protected_device', 'protected_bus')
   await add('I2C1', ['PB6', 'PB7'])
