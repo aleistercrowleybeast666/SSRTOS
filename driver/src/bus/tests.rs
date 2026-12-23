@@ -447,3 +447,41 @@ fn spi_grants_cover_only_the_selected_endpoint_and_keep_one_controller_ticket() 
     )
     .unwrap();
 }
+
+#[test]
+fn irq_serial_preserves_grants_and_cannot_substitute_for_dma() {
+    let grant = Capability {
+        first: 0,
+        last: 0,
+        ..GRANT
+    };
+    let req = Transfer {
+        bus: Bus::UartIrq,
+        endpoint: 0,
+        ..OP
+    };
+    for rights in [READ, WRITE] {
+        let g = Capability { rights, ..grant };
+        assert_eq!(
+            req.authorize(&[g], 62, 10, false, None, false),
+            Err(SsResult::Denied)
+        );
+    }
+    assert!(req.authorize(&[grant], 62, 10, false, None, false).is_ok());
+    assert_eq!(
+        req.authorize(&[grant], 63, 10, false, None, false),
+        Err(SsResult::Invalid)
+    );
+    assert_eq!(
+        req.authorize(&[grant], 1, 10, true, None, false),
+        Err(SsResult::Invalid)
+    );
+    let dma = Transfer {
+        bus: Bus::Uart,
+        ..req
+    };
+    assert_eq!(
+        dma.authorize(&[grant], 1, 10, false, None, false),
+        Err(SsResult::Invalid)
+    );
+}

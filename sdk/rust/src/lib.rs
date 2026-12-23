@@ -662,6 +662,7 @@ pub mod driver {
         fn ss_driver_watchdog_refresh_try(id:u16)->i32;
         fn ss_driver_i2c_recover_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
         fn ss_driver_adc_scan_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
+        fn ss_driver_uart_irq_start(id: u16, endpoint: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_uart_dma_start(id: u16, endpoint: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_spi_start(id: u16, cs: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_i2c_start(id: u16, address: u32, req: *mut BusRequest, timeout: u32) -> i32;
@@ -954,6 +955,14 @@ pub mod driver {
             // SAFETY: output is a writable stack word for this call.
             checked(unsafe { ss_driver_adc_scan_start(self.0,timeout,&mut generation) })?;
             Ok(generation)
+        }
+        /// Interrupt UART, exact lengths, TX + RX <= 64 bytes. Use little-endian
+        /// pairs for nine data bits. The ticket includes the last TX stop bit.
+        pub fn uart_irq_start(self, tx: &[u8], receive: usize, timeout: u32) -> Result<u32> {
+            let mut request = BusRequest::new(tx, receive)?;
+            // SAFETY: the kernel copies the request during the call.
+            checked(unsafe { ss_driver_uart_irq_start(self.0,0,&mut request,timeout) })?;
+            Ok(request.generation)
         }
         /// UART DMA. The kernel copies TX and can deliver a short IDLE-terminated RX.
         pub fn uart_dma_start(self, tx: &[u8], receive: usize, timeout: u32) -> Result<u32> {

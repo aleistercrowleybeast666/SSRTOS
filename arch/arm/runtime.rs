@@ -526,6 +526,8 @@ impl Runtime {
             180..=184 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_lptim)]
             185..=188 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_uart_events)]
+            189 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]

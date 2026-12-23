@@ -109,6 +109,9 @@ SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, S
  * IDLE may complete with a nonempty prefix of the requested RX count.
  * In circular RX mode this call accepts TX only. */
 SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);
+/* event_irq UART, endpoint 0. TX plus exact RX <= 64 bytes. Nine-bit
+ * data uses little-endian pairs. Completion includes the last stop bit. */
+SsResult ss_driver_uart_irq_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);
 /* Acquire the static ADC sequence, then poll for little-endian uint16_t
  * codes in pin order, optionally followed by the internal reference. */
 SsResult ss_driver_adc_scan_start(SsId id, SsTick timeout, uint32_t *generation);

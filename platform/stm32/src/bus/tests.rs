@@ -1001,3 +1001,85 @@ fn v3_internal_select_tracks_ssm_even_without_gpio() {
         }
     }
 }
+
+#[test]
+fn event_serial_duplex_keeps_early_input_distinct_and_waits_for_tc() {
+    use crate::silicon::*;
+    use ss_driver::bus::EventPort;
+    for hw in [
+        f103::USART1,
+        f407::UART4,
+        g474::USART3,
+        h743::UART8,
+        c071::USART1,
+        g071::USART2,
+    ] {
+        let irq = u32::from(hw.irq);
+        let legacy = hw.ip == Ip::Uart1;
+        let b = hw.base;
+        let (sr, rx, tx, cr) = if legacy {
+            (b, b + 4, b + 4, b + 12)
+        } else {
+            (b + 28, b + 36, b + 40, b)
+        };
+        let p = Route {
+            hw,
+            words: [16_000_000, 12 | (1 << 12), 0, 0, 139, 511 | (1 << 31)],
+        };
+        let mut io = Model::default();
+        io.map.insert(sr, 3 << 21);
+        nvic(&mut io);
+        p.init(&mut io).unwrap();
+        let mut c =
+            Controller::new(Host::Routed, io, &ROUTED).with_routes(core::slice::from_ref(&p));
+        let req = Transfer {
+            bus: Bus::UartIrq,
+            ..op(0, 4)
+        };
+        assert_eq!(c.start(req, &[2, 2]), Err(SsResult::Invalid));
+        assert_eq!(c.start(req, &[2]), Err(SsResult::Invalid));
+        assert_eq!(c.start(req, &[0; 62]), Err(SsResult::Invalid));
+        assert_eq!(
+            c.start(
+                Transfer {
+                    bus: Bus::Uart,
+                    ..req
+                },
+                &[1, 0]
+            ),
+            Err(SsResult::Invalid)
+        );
+        c.start(req, &[0xde, 1, 0xed, 0]).unwrap();
+        assert_eq!(c.io.map[&cr] & 0xe0, 0xa0);
+        for value in [0x11, 0x1ff] {
+            c.io.map.insert(rx, value);
+            c.io.map.insert(sr, 32);
+            c.event(irq);
+        }
+        assert_eq!(c.io.map[&cr] & 0xe0, 128);
+        c.io.map.insert(sr, 192);
+        c.event(irq + 1);
+        assert_eq!(c.sent, 0);
+        c.event(irq);
+        assert_eq!(c.io.map[&tx], 0x1de);
+        c.event(irq);
+        assert_eq!(c.io.map[&tx], 0xed);
+        assert_eq!(c.io.map[&cr] & 0xe0, 64);
+        assert_eq!(c.step(), Ok(None));
+        c.event(irq);
+        assert_eq!(c.io.map[&cr] & 0xe0, 0);
+        assert_eq!(c.step(), Ok(Some(&[0x11, 0, 255, 1][..])));
+        c.start(req, &[]).unwrap();
+        c.io.map.insert(sr, 32 | 8);
+        c.event(irq);
+        assert_eq!(c.step(), Err(SsResult::Overflow));
+        c.io.map.insert(sr, 3 << 21);
+        c.abort().unwrap();
+        assert!(!c.armed());
+        c.start(Transfer { receive: 0, ..req }, &[42, 1]).unwrap();
+        c.abort().unwrap();
+        c.event(irq);
+        assert_eq!(c.io.map[&cr] & 0xe0, 0);
+        assert!(!c.armed());
+    }
+}

@@ -142,6 +142,7 @@ pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
 impl Device {
     pub fn stepped_bus(&self, mode: Mode, driver: &str) -> bool {
         self.scan()
+            || self.event_bus()
             || self.burst()
             || crate::routing::bus(&self.name)
                 && self.settings.get("init") == Some(&1)
@@ -443,7 +444,7 @@ impl Project {
             if (staged_bus || staged_adc)
                 && (stepped == Some(0) || k.tickless || !k.enforce_permissions)
             {
-                return Err(issue("stepped SPI/I2C/ADC needs periodic ticks and device permissions. Protected cannot select synchronous polling"));
+                return Err(issue("stepped UART/SPI/I2C/ADC needs periodic ticks and device permissions. Protected cannot select synchronous polling"));
             }
             if staged_adc {
                 // An ADC has no output pins. Bit 0 selects the staged

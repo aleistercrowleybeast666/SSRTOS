@@ -1,0 +1,190 @@
+{
+  "cli": "4b419e60320e0fd95d7ef9d5eca6c73b943861d7e9dadbe712f38aebba9d30fa",
+  "results": {
+    "f103_standard": {
+      "artifact": "PASS",
+      "binary": "c451f26cabadb265b4e2210c7c6ba1e6620d98b552e4e4f62e4e9ea8a442cda5",
+      "elf": "6c0439e0b236c525bb24a54aa7b5bc4c6ef4fca9c2504730ff688715ab9f9ea8",
+      "flash": 17548,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "327f32d5da36c2204007b96c8bf23f92df92bd37408e47644330610db30ac973",
+        "reader.c": "01bf9baed6fad008eabb201396aff8e8de9c54403293dc1bff52730e50f12a69",
+        "system.toml": "fd895af1ce10f675dba680a92133947cd903a6630e6426ec0db5a0af089456a1"
+      },
+      "mcu": "STM32F103C8T6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 9144,
+      "stale_rejected": false,
+      "theorem_count": null,
+      "uart_irq": [
+        "USART1",
+        "USART2",
+        "USART3"
+      ]
+    },
+    "f407_protected": {
+      "artifact": "PASS",
+      "binary": "14d583b87fdec35e8e64928cba6a4746b7c1897fbde61ea54d5b215968461894",
+      "elf": "1bdbcc789fd40def907235fbb38bd169bd92c0ad4f09ebef6d476fdbb906cfad",
+      "flash": 94302,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "5c35e7da150c6ef0dd4ae5362bd3e476943d796fe83761513798e1610619b5f7",
+        "reader.c": "f9f7836a0239c8086c71ba24d90a43da6ffd921cf7256f8703ef9a6ad8f4b94d",
+        "system.toml": "85de86ee01d26dca5d6a348f37aa3ef54503b94cb04ec410b3c668a6faf22ae3"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "mutations_rejected": 4,
+      "negative_configs": 5,
+      "ram": 51256,
+      "stale_rejected": true,
+      "theorem_count": 138,
+      "uart_irq": [
+        "USART1",
+        "USART2",
+        "USART3",
+        "UART4",
+        "UART5",
+        "USART6"
+      ]
+    },
+    "f407_standard": {
+      "artifact": "PASS",
+      "binary": "da11b79c0e0dc61623d001a3e3c2a87a07cd5990211ab2c607f61ba4713828da",
+      "elf": "c47efca1806ca9ddd0a4ecc33e4fb36ff46ce190a0a38b76e7df30b9b4ad03e5",
+      "flash": 18440,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "5c35e7da150c6ef0dd4ae5362bd3e476943d796fe83761513798e1610619b5f7",
+        "reader.c": "f9f7836a0239c8086c71ba24d90a43da6ffd921cf7256f8703ef9a6ad8f4b94d",
+        "system.toml": "216d9b3782983ff4147d741130264f77df3b52cd8915e8ca797e7cb1c7c6e3f3"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 9696,
+      "stale_rejected": false,
+      "theorem_count": null,
+      "uart_irq": [
+        "USART1",
+        "USART2",
+        "USART3",
+        "UART4",
+        "UART5",
+        "USART6"
+      ]
+    },
+    "g474_protected": {
+      "artifact": "PASS",
+      "binary": "c0ffa69b5d1e23a607633dd97b124ad5b42d38bb93815878da62cf05e3d54ba7",
+      "elf": "52732eb2487c80ef828c6c5fce46a9d163350327155545a4e9b8424d19dea380",
+      "flash": 94402,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "d102c6d6196b374b4fedbddb3315270a4a984b7950c4e389854fc55970bd472b",
+        "reader.c": "52c5b14d7f05c67345e6fb07f5c7e57244a82d8363458df37e4442f143dfa048",
+        "system.toml": "d693f7bc8333456199b37467aaa7b4515032dc5e82b574c73d4b7addb8b0c00f"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 51072,
+      "stale_rejected": false,
+      "theorem_count": 138,
+      "uart_irq": [
+        "USART1",
+        "USART2",
+        "USART3",
+        "UART4",
+        "UART5"
+      ]
+    },
+    "g474_standard": {
+      "artifact": "PASS",
+      "binary": "bd59b824b47ec37aa54c9f7ee7b751450b1602406872afeeefe63a72a20e5a07",
+      "elf": "163e5104e8fe8ddc53b32163f9ee30db1235ee42e4f6bc134bd4ac51982a09ae",
+      "flash": 18280,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "d102c6d6196b374b4fedbddb3315270a4a984b7950c4e389854fc55970bd472b",
+        "reader.c": "52c5b14d7f05c67345e6fb07f5c7e57244a82d8363458df37e4442f143dfa048",
+        "system.toml": "61750f750096b51a7a6b7092847679836331c8ddfaa36977bcf8431e60adb845"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 9512,
+      "stale_rejected": false,
+      "theorem_count": null,
+      "uart_irq": [
+        "USART1",
+        "USART2",
+        "USART3",
+        "UART4",
+        "UART5"
+      ]
+    },
+    "h743_protected": {
+      "artifact": "PASS",
+      "binary": "aceb87d6f2b63050552fc62134af55159514820566bb886fe729af6056120dc8",
+      "elf": "7940c9040ff3f0b54b457c63aa4235894492fc7736593baceb3f0fe2082757d4",
+      "flash": 99650,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "daa21d68f8c75a48548a1b59f12c0b73fc478a53679b336baf81c9e6889d5be3",
+        "reader.c": "489153051006e71586498e63a6a467600a2c335166b87cba4ee95c0936e5e014",
+        "system.toml": "7c60e22d13e8de8856737f5cacda2a01b98895547bef6066a9f8c0865cdbd2ab"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 51624,
+      "stale_rejected": false,
+      "theorem_count": 141,
+      "uart_irq": [
+        "USART1",
+        "USART2",
+        "USART3",
+        "UART4",
+        "UART5",
+        "USART6",
+        "UART7",
+        "UART8"
+      ]
+    },
+    "h743_standard": {
+      "artifact": "PASS",
+      "binary": "db978168f1f4e3aedac38990e603eb66f97538b6020ea0e0d3356d5e82e7194f",
+      "elf": "28564ed1773bfdfc24c7f3d4d282794df70a0cf3e84146a60a81a98441cb5098",
+      "flash": 19880,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "daa21d68f8c75a48548a1b59f12c0b73fc478a53679b336baf81c9e6889d5be3",
+        "reader.c": "489153051006e71586498e63a6a467600a2c335166b87cba4ee95c0936e5e014",
+        "system.toml": "ebca7524b77a2676b56986df4206e972197efd7b5495931a71eb2a42fc377e5e"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 10064,
+      "stale_rejected": false,
+      "theorem_count": null,
+      "uart_irq": [
+        "USART1",
+        "USART2",
+        "USART3",
+        "UART4",
+        "UART5",
+        "USART6",
+        "UART7",
+        "UART8"
+      ]
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "d2b4212fb5092fd60fdf750df550434440fda7c0c8c5f3928f526cf7e8aa6973"
+}

@@ -792,6 +792,10 @@ impl Project {
                    &&g.exclusive&&g.rights.contains(&Right::Manage)&&g.first==0&&g.last==0) {
                 return Err(error("SS208",format!("devices[{i}]"),"routed timer needs one exclusive owner with manage on 0 to start"));
             }
+            if crate::routing::uart(&source.name) && source.event_bus()
+                && !used.get(source.name.as_str()).is_some_and(|(_, exclusive)| *exclusive) {
+                return Err(error("SS208",format!("devices[{i}]"),"event_irq on UART needs an exclusive application owner"));
+            }
             if source.uart_rx_irq()
                 && !s.apps.iter().flat_map(|a| &a.permissions).any(|p| {
                     h.controller(&p.device) == source.name

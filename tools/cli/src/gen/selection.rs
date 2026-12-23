@@ -105,6 +105,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (!p.bus_irqs().is_empty(), "ip-events"),
         (uart_rx_irq(p), "uart-rx"),
         (p.split_uart(), "uart-split"),
+        (p.uart_events(), "uart-events"),
         (p.ring_uart(), "uart-ring"),
         (p.ring_idle(), "uart-ring-idle"),
         (sd_read(p) || p.native_card(), "sd-read"),

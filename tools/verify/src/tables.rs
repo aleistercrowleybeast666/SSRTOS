@@ -125,6 +125,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (p.hardware.fmc_enabled(),179,179),
         (p.hardware.flash_writable(),180,184),
         (p.has_lptim(),185,188),
+        (p.uart_events(),189,189),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {

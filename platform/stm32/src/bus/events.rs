@@ -17,7 +17,7 @@ impl Route {
     pub(super) fn events(&self) -> bool {
         matches!(
             self.hw.ip,
-            Ip::I2C1 | Ip::I2C2 | Ip::Spi1 | Ip::Spi2 | Ip::Spi3
+            Ip::I2C1 | Ip::I2C2 | Ip::Spi1 | Ip::Spi2 | Ip::Spi3 | Ip::Uart1 | Ip::Uart2
         ) && self.words[5] & ENABLED != 0
     }
     fn lines(&self) -> core::ops::RangeInclusive<u32> {
@@ -79,7 +79,26 @@ impl Route {
 impl<R: FrameIo> Controller<'_, R> {
     fn mask_events(&mut self, p: &Route, phase: Phase) -> Ss<u32> {
         let last = self.received + 1 == self.rx_len;
-        let (reg, mask, value) = p.interrupt_mask(phase, last)?;
+        #[cfg(any(test, feature = "uart-events"))]
+        let serial = matches!(p.hw.ip, Ip::Uart1 | Ip::Uart2);
+        #[cfg(not(any(test, feature = "uart-events")))]
+        let serial = false;
+        let (reg, mask, value) = if serial {
+            let register = p.hw.base + if p.hw.ip == Ip::Uart1 { 12 } else { 0 };
+            let rx = if phase != Phase::Idle && self.received < self.rx_len {
+                32
+            } else {
+                0
+            };
+            let tx = match phase {
+                Phase::Transmit => 128,
+                Phase::Transmitted => 64,
+                _ => 0,
+            };
+            (register, 0xe0, rx | tx)
+        } else {
+            p.interrupt_mask(phase, last)?
+        };
         self.io.update(reg, mask, value);
         self.io.fence();
         // The last TXTF on SPI v3 can automatically clear data enables.

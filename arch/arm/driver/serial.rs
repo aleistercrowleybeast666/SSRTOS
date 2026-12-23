@@ -122,9 +122,11 @@ impl Runtime {
                 )?;
                 write(ptr as usize, ticket);
             }
-            150 | 151 | 164 => {
+            150 | 151 | 164 | 189 => {
                 let request = ss_driver::bus::Transfer {
-                    bus: if op == 164 {
+                    bus: if op == 189 {
+                        ss_driver::bus::Bus::UartIrq
+                    } else if op == 164 {
                         ss_driver::bus::Bus::Uart
                     } else if op == 150 {
                         ss_driver::bus::Bus::Spi

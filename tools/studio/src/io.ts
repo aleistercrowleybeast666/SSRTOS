@@ -149,10 +149,19 @@ export function deviceOptions(d: Device, route?: Json) {
   }
   if (route && /^(US?ART|LPUART)\d+$/.test(d.name) && Number.isInteger(route.irq)) {
     option(
+      'event_irq',
+      tr('中断收发'),
+      tr('独占串口，发送和接收共 64 字节。与接收队列、DMA 和 LIN 互斥。'),
+      dma || !!d.dma || !!o.rx_irq || !!o.lin || !!o.idle,
+      () => {
+        d.irq = route.irq
+      },
+    )
+    option(
       'rx_irq',
       tr('接收中断'),
       'IRQ ' + route.irq + ' · ' + tr('每路串口独立配置。启用权限检查并为该实例授予独占读权限。'),
-      !!o.dma_rx || o.direction === 1 || o.data_bits === 9,
+      !!o.dma_rx || !!o.event_irq || o.direction === 1 || o.data_bits === 9,
       () => {
         d.irq = route.irq
       },

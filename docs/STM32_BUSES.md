@@ -156,6 +156,30 @@ permissions = [
 
 SCL 低时等待释放，不驱动高电平。两线空闲可直接结束。SDA 低时最多给出九个时钟，提前释放后生成 STOP。取消和错误清理恢复开漏复用、重装本实例的参数。无法确认设备退出忙状态时禁止复用。返回成功只表示本次恢复流程结束，调用方还需重新确认从机状态。旧同步接口的使用条件维持原限。参考[寄存器模型与逐步取消测试](../platform/stm32/src/bus/recovery.rs)和[ARM 构建及制品复核](../tests/engineering/recover-build.json)。外部上拉、时钟延展和实际从机恢复留待接线验证。
 
+## UART 中断收发
+
+在 SSStudio 的串口卡片中选择“中断收发”，或在硬件配置中将 `event_irq=1` 写入该串口的 settings，填写对应 IRQ。以下示例针对 F407 的 PA2 和 PA3，需要在引脚表选择 USART2_TX 和 USART2_RX。
+
+```toml
+[[devices]]
+name = "USART2"
+pins = ["PA2","PA3"]
+irq = 38
+settings = {init=1, baud=115200, event_irq=1, data_bits=8}
+```
+
+启用周期节拍和权限检查，给一个应用独占读、写权限。只用一个方向时，可配单向引脚并只授权该方向。中断票据占用这个外设的事件向量，不与 `rx_irq` 队列、DMA 或 LIN 共用。需要 IDLE 分帧时请用原接收队列或 DMA。接口按精确字节数收发，适合短消息。
+
+| 调用 | C | Rust |
+|---|---|---|
+| 发、收或同时开始 | `ss_driver_uart_irq_start(id,0,&request,ticks)` | `h.uart_irq_start(tx,receive,ticks)` |
+| 收取结果 | `ss_driver_bus_poll_try(id,generation,&packet)` | `h.bus_poll_try(generation)` |
+| 取消 | `ss_driver_bus_cancel(id,generation)` | `h.bus_cancel(generation)` |
+
+发送和接收长度合计为 1 至 64 字节，在一块内核缓冲区内分开放置。9 位载荷使用小端双字节，奇数长度或超出位宽的数据会被拒绝。每次中断最多取一帧、写一帧。接收必须收满，发送必须等到写入最后一帧之后的 TC。若对端可能先发，开始前须保证没有上一条消息留在接收寄存器，协议边界由应用确定。
+
+溢出和线路错误使整笔请求失败。取消、超时和撤销时屏蔽中断，复位并恢复该控制器，无法确认停止则保持隔离。已发出的数据无法收回，中途取消可能截断线上帧。高波特率或持续接收优先用 DMA，按实际时钟、中断干扰和接收间隔在板上复核。参见[交叉构建示例](../tests/engineering/uart_events.py)。
+
 ## UART 循环 DMA 接收
 
 ```toml

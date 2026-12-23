@@ -834,6 +834,14 @@ ss_driver_lptim_cancel:
     bx lr
 #endif
 
+#ifdef SS_UART_EVENTS
+.global ss_driver_uart_irq_start
+.thumb_func
+ss_driver_uart_irq_start:
+    ss_call 189
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

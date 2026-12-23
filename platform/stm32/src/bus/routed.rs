@@ -99,6 +99,8 @@ impl<R: FrameIo> Controller<'_, R> {
     pub(super) fn begin_routed(&mut self, p: &Route) -> Ss {
         let b = self.base;
         match p.hw.ip {
+            #[cfg(any(test, feature = "uart-events"))]
+            Ip::Uart1 | Ip::Uart2 if p.events() => self.begin_serial(p),
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if selected::STEP_SPI => self.start_spi(p),
             Ip::I2C1 if selected::STEP_I2C => {
                 if self.io.read(b + 0x18) & (BUSY | MASTER) != 0
@@ -127,6 +129,8 @@ impl<R: FrameIo> Controller<'_, R> {
     }
     pub(super) fn advance_routed(&mut self, p: &Route) -> Ss {
         match p.hw.ip {
+            #[cfg(any(test, feature = "uart-events"))]
+            Ip::Uart1 | Ip::Uart2 if p.events() => self.shift_serial(p),
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if selected::STEP_SPI => self.shift(p),
             Ip::I2C1 if selected::STEP_I2C => self.i2c(),
             Ip::I2C2 if selected::STEP_I2C => self.i2c2(),
@@ -363,6 +367,8 @@ impl<R: FrameIo> Controller<'_, R> {
     pub(super) fn abort_routed(&mut self, p: &Route) -> Ss {
         let b = self.base;
         match p.hw.ip {
+            #[cfg(any(test, feature = "uart-events"))]
+            Ip::Uart1 | Ip::Uart2 if p.events() => p.init(&mut self.io),
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if selected::STEP_SPI => {
                 let cs = self.release_spi(p);
                 p.spi_init(&mut self.io)?;

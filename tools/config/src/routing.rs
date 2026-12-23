@@ -45,6 +45,7 @@ pub fn uart_setting(k: &str) -> bool {
                 | "prescaler"
                 | "oversampling"
                 | "rx_irq"
+                | "event_irq"
                 | "idle"
         )
 }

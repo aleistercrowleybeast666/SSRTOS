@@ -8,6 +8,8 @@ mod events;
 #[cfg(any(test, feature = "ip-recover"))]
 mod recovery;
 mod routed;
+#[cfg(any(test, feature = "uart-events"))]
+mod uart_events;
 #[cfg(any(test, feature = "ip-scan"))]
 mod scan;
 pub trait FrameIo: Registers {
@@ -232,6 +234,9 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                     if plan.adc_channels().is_some_and(|m| {
                         tx == 0 && op.endpoint == 0 && op.receive == 2 * m.count_ones() as usize
                     }) && (plan.words[5] & 8 != 0) == d.dma => {}
+                #[cfg(any(test, feature = "uart-events"))]
+                (Bus::UartIrq, Ip::Uart1 | Ip::Uart2)
+                    if !d.dma && plan.events() && op.endpoint == 0 => {}
                 (Bus::Uart, Ip::Uart1 | Ip::Uart2)
                     if d.dma && selected::UART && op.endpoint == 0 => {}
                 (Bus::Spi, Ip::Spi1 | Ip::Spi2 | Ip::Spi3) if selected::STEP_SPI => {

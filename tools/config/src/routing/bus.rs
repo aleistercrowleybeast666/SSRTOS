@@ -37,6 +37,9 @@ impl crate::Project {
     pub fn bus_recovery(&self) -> bool {
         self.hardware.devices.iter().any(Device::clearable)
     }
+    pub fn uart_events(&self) -> bool {
+        self.hardware.devices.iter().any(|d| super::uart(&d.name) && d.event_bus())
+    }
     pub fn bus_irqs(&self) -> Vec<[u8; 4]> {
         self.hardware
             .devices
@@ -91,19 +94,22 @@ impl Device {
         Ok((family << 24) | (1 << 23) | (id("SDA")? << 16) | (id("SCL")? << 9))
     }
     pub fn event_bus(&self) -> bool {
-        bus(&self.name) && self.settings.get("event_irq") == Some(&1)
+        (bus(&self.name) || super::uart(&self.name)) && self.settings.get("event_irq") == Some(&1)
     }
     pub(crate) fn check_events(&self) -> Result<(), &'static str> {
         if let Some(enabled) = self.settings.get("event_irq") {
             if *enabled > 1
                 || *enabled == 1
-                    && (!bus(&self.name)
+                    && (!self.event_bus()
                         || self.burst()
+                        || self.dma.is_some()
+                        || self.uart_rx_irq()
+                        || self.settings.get("lin").is_some_and(|n| *n != 0)
                         || self.irq.is_none()
                         || self.settings.get("init") != Some(&1))
             {
                 return Err(
-                    "event_irq=1 requires an enabled SPI/I2C with its primary IRQ and no DMA",
+                    "event_irq=1 requires an enabled UART/SPI/I2C with its primary IRQ, no DMA, no rx_irq and no LIN",
                 );
             }
         }

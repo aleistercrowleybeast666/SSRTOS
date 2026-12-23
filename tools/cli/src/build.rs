@@ -368,6 +368,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.has_capture(), "ss_capture"),
                 (self.p.has_burst(), "ss_burst"),
                 (self.p.burst_uart(), "ss_uart_burst"),
+                (self.p.uart_events(), "ss_uart_events"),
                 (self.p.split_uart(),"ss_uart_split"),
                 (self.p.has_scan(), "ss_adc_scan"),
                 (self.p.bus_recovery(),"ss_bus_recover"),
@@ -548,6 +549,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 if self.p.has_lin(){a.push("-DSS_LIN".into());}
                 if self.p.uart_line(){a.push("-DSS_LINE".into());}
                 if self.p.has_scan() { a.push("-DSS_ADC_SCAN".into()); }
+                if self.p.uart_events() { a.push("-DSS_UART_EVENTS".into()); }
                 if self.p.burst_uart() { a.push("-DSS_UART_BURST".into()); }
                 if self.p.has_capture() {
                     a.push("-DSS_CAPTURE".into());

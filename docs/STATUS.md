@@ -966,3 +966,10 @@ SPI 标量兼容路径已去掉 SPI1 和 PA4 限制，支持每个控制器分�
 ### 阶段 8e · 兼容 IP 的型号增量
 
 同一 F4 寄存器驱动可按具体型号追加控制器及 DMA 配置。F401V 开放 SPI4，F411 V/R/CU 开放 SPI4/5。112 个型号核对、174 行实例布线、1024 个信号、157 项 DMA 请求，380 项 Rust 测试通过。tests/engineering/spi-f4*.json 核对 CMSIS、Cube、IOC、生成代码、六个 ARM 工程和 24 次变异拒绝，其中三份为 Protected。F401 首次链接分区不足，保留说明及离线修正范围于 docs/PORTING.md。SSStudio --f411-spi 验证 SPI5 模拟创建与保存。真实外设未验证。
+
+### 8f · 原生 UART 定长中断收发
+
+新增独立 SVC 189 和 C/Rust 票据接口，沿用静态请求、超时、撤销和故障隔离；按需选择代码，保留轮询、队列和 DMA 接口。TX 与 RX 共享 64 字节，支持先收后发和同时收发，等待最后一帧 TC。独占授权、方向、数据宽度及 IRQ 检查见 [总线说明](STM32_BUSES.md#uart-中断收发)。
+
+- 382 项 Rust 主机测试通过，包括两代 UART 的提前接收、9 位、完成、取消、溢出及 DMA 权限分离。移植检查 44 个源码和 14 个汇编/链接变异被拒绝，SSStudio 设备页和 CLI 真实联动通过。
+- [7 个 ARM 工程](../tests/engineering/uart-events.json)通过链接制品复核，含 3 个 Protected。5 个配置负例及向量表 4 字节变异拒绝。缺实板吞吐、抖动、打断帧及流控复验。

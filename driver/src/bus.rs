@@ -9,6 +9,7 @@ pub enum Bus {
     Spi,
     I2c,
     Uart,
+    UartIrq,
     Adc,
     Recover,
 }
@@ -86,7 +87,14 @@ impl Transfer {
             {
                 READ | WRITE
             }
-            Bus::Uart if dma && self.endpoint == 0 && tx + self.receive > 0 => {
+            Bus::Uart | Bus::UartIrq
+                if (self.bus == Bus::Uart) == dma
+                    && self.endpoint == 0
+                    && tx + self.receive > 0 =>
+            {
+                if !dma && tx + self.receive > CAPACITY {
+                    return Err(SsResult::Invalid);
+                }
                 (if tx > 0 { WRITE } else { 0 }) | if self.receive > 0 { READ } else { 0 }
             }
             Bus::I2c

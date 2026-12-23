@@ -49,7 +49,7 @@ def instances(*families):
 DEVICE_METHODS = {
     ("set_pin", "pin", "gpio_edge_try"): ["GPIO" + name for name in "ABCDEFG"],
     ("send_byte", "receive_byte", "uart_read_try", "uart_send_word", "uart_receive_word",
-     "uart_dma_start","uart_tx_complete_try"): instances("USART", "UART", "LPUART"),
+     "uart_dma_start","uart_irq_start","uart_tx_complete_try"): instances("USART", "UART", "LPUART"),
     ("lin_send_break_try","lin_take_break_try"): instances("USART", "UART"),
     ("transmit_async", "completion_try"): ["USART2"],
     ("sdram_window","sdram_read_word","sdram_write_word"): ["FMC"],
