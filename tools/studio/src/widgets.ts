@@ -30,11 +30,7 @@ export function bind(cb: (el: Control) => void, render = false) {
 export function installWidgets() {
   document.addEventListener('click', async (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-act]')
-    if (
-      !button ||
-      button.matches(':disabled') ||
-      (state.busy && !button.hasAttribute('data-allow-busy'))
-    )
+    if (!button || button.matches(':disabled') || (state.busy && !button.hasAttribute('data-allow-busy')))
       return
     try {
       await actions.get(Number(button.dataset.act))?.()
@@ -118,8 +114,7 @@ type FieldOptions = {
 }
 export function input(obj: Json, key: string, opt: FieldOptions = {}) {
   const value = obj[key]
-  const type =
-    opt.type ?? (typeof value === 'number' ? 'number' : Array.isArray(value) ? 'strings' : 'text')
+  const type = opt.type ?? (typeof value === 'number' ? 'number' : Array.isArray(value) ? 'strings' : 'text')
   const numeric = type === 'number' || type === 'nullable'
   const desc = opt.title ?? key
   const attr = bind((el) => {
@@ -148,7 +143,7 @@ export function input(obj: Json, key: string, opt: FieldOptions = {}) {
     const options = opt.choices.includes(String(value ?? ''))
       ? opt.choices
       : [String(value ?? ''), ...opt.choices]
-    html = `<select ${common}>${options.map((s) => `<option value="${esc(s)}" ${s === (value ?? '') ? 'selected' : ''}>${esc(opt.choiceLabels?.[s] ?? (s || opt.placeholder || tr('未指定')))}</option>`).join('')}</select>`
+    html = `<select ${common}>${options.map((s) => `<option value="${esc(s)}" ${s === String(value ?? '') ? 'selected' : ''}>${esc(opt.choiceLabels?.[s] ?? (s || opt.placeholder || tr('未指定')))}</option>`).join('')}</select>`
   } else {
     const display =
       type === 'strings'

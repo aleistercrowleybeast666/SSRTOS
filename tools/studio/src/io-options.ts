@@ -1,0 +1,171 @@
+import type { Device, Json } from './api'
+import { tr } from './locale'
+import { profile } from './state'
+import { esc, field, grid, note, stack } from './widgets'
+
+type Options = number[] | Record<number, string>
+
+export function reference(name: string) {
+  return name === (profile().driver === 'h743' ? 'ADC3' : 'ADC1')
+}
+
+export function parameters(d: Device, route: Json | undefined, special: Set<string>) {
+  const name = d.name,
+    driver = profile().driver,
+    o = d.settings
+  const legacy = driver === 'f103' || driver === 'f407'
+  const content: string[] = []
+  const f = (key: string, title = '', choices?: Options, render = false) => {
+    special.add(key)
+    const values = Array.isArray(choices) ? choices.map(String) : choices && Object.keys(choices)
+    const labels = choices && !Array.isArray(choices) ? choices : undefined
+    return field(title || key, { [key]: o[key] ?? null }, key, {
+      type: 'nullable',
+      choices: values && ['', ...values],
+      choiceLabels: labels,
+      title: title ? title + ' · ' + key : key,
+      placeholder: tr('默认'),
+      render,
+      onChange(n: number | null) {
+        if (n === null) delete o[key]
+        else o[key] = n
+      },
+    })
+  }
+  const flags = [0, 1]
+  const fields = (keys: string) => keys.split(' ').map((k) => f(k))
+  if (/^GPIO[A-Z]$/.test(name)) {
+    content.push(
+      note(tr('掩码按引脚号置位，例如 5 代表引脚 0 和 2。EXTI 需独占输入。')),
+      grid(
+        ...fields('pull_up pull_down open_drain initial_high rising falling'),
+        f('speed', tr('默认速度'), driver === 'f103' ? [0, 1, 2] : [0, 1, 2, 3]),
+        ...fields('speed_low speed_medium speed_high'),
+        driver === 'f103' ? '' : f('speed_very_high'),
+      ),
+    )
+  } else if (!route) return ''
+  else if (/^US?ART\d+$/.test(name)) {
+    content.push(
+      grid(
+        f('baud', tr('波特率')),
+        f('direction', tr('收发方向'), { 1: 'TX', 2: 'RX', 3: 'TX + RX' }, true),
+        f('data_bits', tr('数据位'), [7, 8, 9], true),
+        f('parity', tr('校验'), { 0: tr('无校验'), 1: tr('偶校验'), 2: tr('奇校验') }),
+        f('stop_bits', tr('停止位'), [1, 2]),
+        f('oversampling', tr('过采样'), driver === 'f103' ? [16] : [8, 16]),
+      ),
+      note(tr('9 位数据使用轮询。校验位占帧长一位。修改格式前请核对原 DMA 路由。')),
+    )
+  } else if (name.startsWith('SPI')) {
+    const bits = driver === 'h743' && /^SPI[123]$/.test(name) ? 32 : 16
+    content.push(
+      grid(
+        f('mode', tr('SPI 模式'), [0, 1, 2, 3]),
+        f('divider', tr('分频'), [2, 4, 8, 16, 32, 64, 128, 256], true),
+        f(
+          'data_bits',
+          tr('数据位'),
+          legacy ? [8, 16] : Array.from({ length: bits - 3 }, (_, i) => i + 4),
+          true,
+        ),
+        f('lsb_first', tr('位序'), { 0: 'MSB', 1: 'LSB' }, true),
+        f('hw_cs', tr('片选'), { 0: tr('软件'), 1: tr('硬件') }, true),
+        f('half_duplex', tr('双工'), { 0: tr('全双工'), 1: tr('半双工') }, true),
+      ),
+    )
+  } else if (name.startsWith('I2C')) {
+    content.push(
+      grid(
+        f('speed_hz', tr('速率 (Hz)'), undefined, true),
+        f('rise_ns', tr('上升时间 (ns)'), undefined, true),
+        f('fall_ns', tr('下降时间 (ns)'), undefined, true),
+      ),
+    )
+  } else if (name.startsWith('ADC') && o.scan === 1) {
+    const channels = d.pins.map((p) => route.pins[p]?.match(/_INP?(\d+)$/)?.[1]).filter(Boolean)
+    const ranks = d.pins.map((p, i) => i + 1 + ' · ' + p + ' ' + (route.pins[p] ?? ''))
+    if (o.vrefint === 1) ranks.push(ranks.length + 1 + ' · VREFINT')
+    content.push(
+      note(tr('采样顺序按引脚添加顺序，内部参考排在最后。') + ' ' + ranks.join(' → ')),
+      grid(
+        f(
+          'resolution',
+          tr('分辨率'),
+          driver === 'f103' ? [12] : driver === 'h743' ? [10, 12, 14, 16] : [6, 8, 10, 12],
+        ),
+        f('trigger_tim', tr('触发源'), { 0: tr('软件'), 3: 'TIM3 TRGO + DMA' }),
+        f('sample_code', tr('采样时间编码'), [0, 1, 2, 3, 4, 5, 6, 7]),
+        ...Array.from(new Set<string>(channels)).map((ch) =>
+          f('sample_ch' + ch, 'CH' + ch, [0, 1, 2, 3, 4, 5, 6, 7]),
+        ),
+      ),
+    )
+  } else if (/^TIM\d+$/.test(name)) {
+    content.push(
+      note(tr('通道掩码按 CH1 至 CH4 对应位 0 至 3。编码器使用 CH1 和 CH2，周期单位为计数。')),
+      grid(
+        f('period_us', tr('周期 (µs)')),
+        f('period_counts', tr('周期计数')),
+        ...fields('pwm capture compare falling input_filter'),
+        f('encoder', tr('编码器'), flags),
+        f('one_pulse', tr('单脉冲'), flags),
+        name === 'TIM3' ? f('trgo', 'TRGO', flags) : '',
+        ...(/^TIM[18]$/.test(name) ? fields('complementary deadtime_ticks') : []),
+      ),
+    )
+  } else if (name === 'RTC') {
+    content.push(grid(f('allow_set', tr('允许设置日历'), flags)))
+  } else if (name === 'IWDG' || name === 'WWDG') {
+    content.push(
+      grid(
+        f('manual', tr('手动喂狗'), flags),
+        ...fields('prescaler reload'),
+        name === 'WWDG' ? f('window') : '',
+      ),
+    )
+  } else if (/^(FD)?CAN\d+$/.test(name)) {
+    const fd = name.startsWith('FD')
+    content.push(
+      grid(
+        f('external', tr('总线连接'), { 0: tr('内部回环'), 1: tr('外部总线') }),
+        f('tx_mode', tr('发送策略'), { 0: tr('单次发送'), 1: tr('硬件自动重发'), 2: tr('有界重试') }),
+        f('retry_limit', tr('重试次数')),
+        f('timeout_ticks', tr('超时节拍')),
+        f('tx_priority', 'tx_priority', flags),
+      ),
+      note(
+        tr(
+          '外部常规通信建议显式选择自动重发并设置超时。保留默认值沿用旧配置。发送完成不代表对方应用已处理。',
+        ),
+      ),
+      grid(
+        f('bitrate', tr('仲裁速率 (bit/s)')),
+        f('sample_point', tr('采样点 (‰)')),
+        ...fields('prescaler seg1 seg2 sjw'),
+      ),
+      note(tr('过滤器按 ID 和掩码配置。扩展帧在 ID 的第 31 位置 1。')),
+      grid(...fields('rx_id rx_mask rx_fifo rx2_id rx2_mask rx2_fifo')),
+    )
+    if (fd)
+      content.push(
+        grid(
+          f('fd', 'CAN FD', flags),
+          f('brs', 'BRS', flags),
+          ...fields(
+            'data_bitrate data_sample_point data_prescaler data_seg1 data_seg2 data_sjw tdc_offset tdc_filter',
+          ),
+        ),
+      )
+  }
+  if (!content.length) return ''
+  return (
+    '<details data-id="parameters-' +
+    esc(name) +
+    '"><summary>' +
+    esc(tr('实例参数')) +
+    '</summary>' +
+    stack(...content) +
+    '</details>'
+  )
+}

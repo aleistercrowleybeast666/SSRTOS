@@ -57,6 +57,12 @@ impl Text {
                 value["partitions"] = json!(project.partitions().unwrap_or_default());
                 value["timing"] = crate::analysis::timing(&project);
                 value["rates"] = json!(project.rates().ok());
+                // Only publish resolved physical slots for a valid configuration.
+                value["dma"] = json!(project.dma_plan().ok().map(|rows| rows.into_iter().map(|r| {
+                    let request = |i:usize| (r[i] != 0).then(|| json!({"slot":r[i],"selector":r[i+1]}));
+                    json!({"device":project.hardware.devices[usize::from(r[0])].name,
+                        "owner":project.system.apps[usize::from(r[1])].name,"tx":request(2),"rx":request(4)})
+                }).collect::<Vec<_>>()));
                 value["sdram"] = json!(project.hardware.sdram_plan().ok().flatten());
                 value["model"] = json!(project);
             }
@@ -89,11 +95,18 @@ pub(super) fn catalog(root: &Path) -> Fallible<Value> {
     }
     templates.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
     // Shared per IP family. Omit repeated copies in each package descriptor.
-    let adapters = ss_config::platform::stm32().family.keys().map(|driver| {
-        (driver,json!({"clock":ss_config::clock::profile(driver),
+    let adapters = ss_config::platform::stm32()
+        .family
+        .keys()
+        .map(|driver| {
+            (
+                driver,
+                json!({"clock":ss_config::clock::profile(driver),
                 "selectors":ss_config::clock::selectors(driver),
-                "dma":ss_config::flow::catalog(driver)}))
-    }).collect::<std::collections::BTreeMap<_,_>>();
+                "dma":ss_config::flow::catalog(driver)}),
+            )
+        })
+        .collect::<std::collections::BTreeMap<_, _>>();
     Ok(
         json!({"adapters":adapters,"sdk":text(root),"version":env!("CARGO_PKG_VERSION"),"platforms":[ss_config::platform::stm32()],"profiles":ss_config::chip::PROFILES.iter().map(|c| {let mut item=json!(c);item["cores"]=json!(c.cores());item["experimental"]=json!(c.bare());item["cpu_reference"]=json!(c.cpu_reference());item["simulation_only"]=json!(c.driver=="rvvirt");item["proxy_excludes_devices"]=json!(c.proxy_excludes_devices());item}).collect::<Vec<_>>(),
         "memory":ss_config::chip::PROFILES.iter().map(|c| (c.mcu,c.banks())).collect::<std::collections::BTreeMap<_,_>>(),

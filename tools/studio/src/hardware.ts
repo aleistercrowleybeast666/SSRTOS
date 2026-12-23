@@ -3,6 +3,8 @@ import { tr } from './locale'
 import { Device, Hardware, Json, request } from './api'
 import { icon } from './icons'
 import { deviceOptions } from './io'
+import { reference } from './io-options'
+import { hasDma } from './io-dma'
 import { portReview } from './checks'
 import { state as s, profile, model, update, protectedMode, bytes, hex, info } from './state'
 import {
@@ -508,14 +510,20 @@ function addDevice() {
   const db = s.catalog.devices[hw.mcu]?.[name]
   update(() => {
     const settings: Record<string, number> = { init: 0 }
-    if (name === 'USART1' || name === 'USART2') settings.baud = 115200
-    if (name === 'SPI1') settings.mode = 0
-    if (name === 'ADC3') settings.vrefint = 1
+    if (/^US?ART\d+$/.test(name)) settings.baud = 115200
+    if (/^SPI\d+$/.test(name)) settings.mode = 0
+    if (name === 'ADC3' && reference(name)) settings.vrefint = 1
     if (name === 'I2C1' || name === 'I2C2') settings.bus_clear = 0
     if (name === 'TIM1' || name === 'TIM2') settings.period_us = 1000
-    if (name === 'CAN1' || name === 'FDCAN1') settings.external = 0
-    if (name === 'FDCAN1') settings.rx_id = 0x123
-    hw.devices.push({ name, irq: db?.irq ?? null, dma: null, pins: [], settings })
+    if (/^(FD)?CAN\d+$/.test(name)) settings.external = 0
+    if (/^FDCAN\d+$/.test(name)) settings.rx_id = 0x123
+    hw.devices.push({
+      name,
+      irq: db?.irq < 65535 && !['WWDG', 'IWDG', 'RTC'].includes(name) ? db.irq : null,
+      dma: null,
+      pins: [],
+      settings,
+    })
     s.newDevice = ''
   })
 }
@@ -545,6 +553,11 @@ function deviceCard(d: Device) {
     .map(([pin, signal]) => {
       const active = d.pins.includes(pin),
         assigned = Object.hasOwn(hw.pins, pin) && !active
+      const af = db?.pin_af?.[pin] ?? db?.af
+      const desc =
+        Number.isInteger(af) && profile().driver !== 'f103' && !d.name.startsWith('ADC')
+          ? signal + ' · AF' + af
+          : signal
       const reserved = pin === 'PA13' || pin === 'PA14'
       const switchPad = () =>
         update(() => {
@@ -557,14 +570,17 @@ function deviceCard(d: Device) {
           }
         })
       return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? tr('SWD 保留') : assigned ? tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : pin })}
-      ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned ? hw.pins[pin] : gpio ? 'GPIO' : signal)}</span>`}</div>`
+      ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned ? hw.pins[pin] : gpio ? 'GPIO' : desc)}</span>`}</div>`
     })
     .join('')
   const toggleInit = toggle(tr('启动时初始化'), { enabled: d.settings.init === 1 }, 'enabled', '', {
     onChange: (v: boolean) => {
       d.settings.init = v ? 1 : 0
+      if (v && d.name.startsWith('ADC') && !reference(d.name)) d.settings.scan = 1
       if (!v) {
         d.dma = null
+        for (const k of Object.keys(d.settings))
+          if (k.startsWith('dma_') || ['event_irq', 'idle', 'scan'].includes(k)) delete d.settings[k]
         delete d.settings.rx_irq
         delete d.settings.stepped
       }
@@ -583,7 +599,8 @@ function deviceCard(d: Device) {
       field(tr('DMA 路由'), d, 'dma', {
         type: 'optional',
         choices: ['', db.dma],
-        disabled: d.settings.init !== 1,
+        render: true,
+        disabled: !d.dma && (d.settings.init !== 1 || hasDma(d)),
       }),
     )
   return panel(
@@ -609,7 +626,7 @@ function deviceCard(d: Device) {
             },
           )
         : '',
-      ['ADC1', 'ADC3'].includes(d.name)
+      reference(d.name)
         ? toggle(
             tr('内部参考电压 VREFINT'),
             { vrefintEnabled: d.settings.vrefint === 1 },
@@ -698,6 +715,7 @@ export function pcb() {
         add(tr('添加实例'), addDevice),
       ),
     ),
+    '<div id="dma-plan"></div>',
     bindingPanel(h),
     ...h.devices.map(deviceCard),
     panel(

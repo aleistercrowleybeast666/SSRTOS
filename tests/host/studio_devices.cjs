@@ -11,9 +11,7 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
     await go('pcb')
   }
   const card = (device) =>
-    page
-      .locator('.device-card')
-      .filter({ has: page.getByRole('heading', { name: device, exact: true }) })
+    page.locator('.device-card').filter({ has: page.getByRole('heading', { name: device, exact: true }) })
   const field = (device, key) => card(device).locator(`[data-key=${key}]`)
   const issue = (text) => page.locator('#issue.error').filter({ hasText: text }).waitFor()
   const add = async (device, pins) => {
@@ -56,12 +54,14 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
   await validate()
   await add('USART1', ['PA9', 'PA10'])
   const other = field('USART1', 'rx_irq')
-  assert(await other.isDisabled())
-  await receive.uncheck()
+  assert(!(await other.isDisabled()))
   await other.check()
+  assert(await receive.isChecked())
+  assert.equal(await field('USART1', 'irq').inputValue(), '37')
+  // Both instances are now independently routable. The second still needs a reader.
   await issue('exclusive')
   await other.uncheck()
-  await receive.check()
+  assert(await receive.isChecked())
   await card('USART1').getByRole('button', { name: '删除外设' }).click()
   await validate()
   await go('permissions')
@@ -85,6 +85,64 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
   await screenshot('irq-receive')
   await trigger('[data-id=language]')
   await go('hardware')
+  await create('stepped_io', 'dma_routes')
+  const usart = card('USART2')
+  const u = (key) => field('USART2', key)
+  assert.match(await usart.innerText(), /USART2_TX · AF7/)
+  await usart.locator('details[data-id=dma-USART2] summary').click()
+  assert(await u('dma_tx').isDisabled())
+  await receive.uncheck()
+  await u('dma').selectOption('')
+  await u('dma_tx').check()
+  await issue('matching TX/RX')
+  await u('dma_rx').check()
+  await validate()
+  assert.match(await page.locator('#dma-plan').innerText(), /TX #7 · DMA1 S6 \/ Ch4/)
+  assert.match(await page.locator('#dma-plan').innerText(), /RX #6 · DMA1 S5 \/ Ch4/)
+  assert.deepEqual(
+    await u('dma_rx_slot')
+      .locator('option')
+      .evaluateAll((opts) => opts.map((o) => o.value)),
+    ['', '6'],
+  )
+  await u('dma_rx_slot').selectOption('6')
+  await u('dma_circular').check()
+  await validate()
+  assert(await u('idle').isDisabled())
+  assert(await receive.isDisabled())
+  await u('dma_circular').uncheck()
+  await u('idle').check()
+  await validate()
+  assert(await u('dma_circular').isDisabled())
+  await usart.locator('details[data-id=parameters-USART2] summary').click()
+  await u('parity').selectOption('1')
+  await u('data_bits').selectOption('8')
+  await u('stop_bits').selectOption('2')
+  await validate()
+  assert.equal(await u('parity').inputValue(), '1')
+  await trigger('[data-id=save]')
+  const committed = (await editor()).data
+  const serial = committed.model.hardware.devices.find((d) => d.name === 'USART2')
+  assert.equal(serial.dma, null)
+  assert.deepEqual(
+    [
+      serial.settings.dma_rx_slot,
+      serial.settings.dma_tx,
+      serial.settings.dma_rx,
+      serial.settings.idle,
+      serial.settings.parity,
+      serial.settings.stop_bits,
+    ],
+    [6, 1, 1, 1, 1, 2],
+  )
+  assert.equal(serial.settings.dma_circular, undefined)
+  assert.equal(committed.dma.find((row) => row.device === 'USART2').rx.slot, 6)
+  await usart.scrollIntoViewIfNeeded()
+  await screenshot('dma-config')
+  await go('hardware')
+  console.log(
+    'PASS actual DMA assignments, automatic and manual slots, IDLE and circular exclusion, UART format roundtrip',
+  )
   await create('protected_device', 'protected_bus')
   await add('I2C1', ['PB6', 'PB7'])
   await validate()

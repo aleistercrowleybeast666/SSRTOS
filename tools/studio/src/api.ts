@@ -131,6 +131,7 @@ export type Snapshot = {
   partitions?: Json[]
   sdram?: Json | null
   rates?: Json | null
+  dma?: Json[] | null
 }
 export type Packet = {
   id: number

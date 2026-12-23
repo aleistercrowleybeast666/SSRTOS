@@ -5,6 +5,7 @@ import { action, bind, btn, esc, installWidgets, resetWidgets, row, tabbar, tag,
 import { code, currentFile, mountCode, resetCode, sourceAction } from './code'
 import { clockTree, resetClock } from './clock-tree'
 import { hardware, kernel, pcb } from './hardware'
+import { resolvedDma } from './io-dma'
 import { applications, permissions, services, timing } from './applications'
 import { graph, mountGraph } from './graph'
 import { analysis, compiler, debug, verification } from './reports'
@@ -304,6 +305,8 @@ function status() {
     bar = $('#status'),
     toast = $('#toast')
   if (!modal || !bar || !issue || !toast) return
+  const allocation = $('#dma-plan')
+  if (allocation) allocation.innerHTML = resolvedDma()
   const result = $('#sdram-summary')
   if (result) {
     const p = s.preview?.sdram

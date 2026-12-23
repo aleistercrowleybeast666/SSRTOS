@@ -760,3 +760,8 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 
 [图形工作流](SSSTUDIO.md) 支持模板、IOC、芯片资料和本地开发环境，默认复制 SDK，允许共享。兼容性按模板、目标制品和实板分开。时钟树复用平台约束和同一求解器，修改后重新检查才可应用。静态 DMA 候选来自分配器。277 项 Rust 回归通过。
 [离线编辑器实验](../tests/host/studio_workbench.cjs) 两种布局、两种主题及语言、窄窗口、选择和取消、读取本地数据库与创建 Protected 工程均通过。只启用 USART2，GPIOD 保持未初始化。按 HSE 8 MHz、最低 3000 mV 求解 168 MHz CPU 和 48 MHz USB，手工 0 WS 被拒，恢复 5 WS 后成功保存再读取，PLL1Q 分频 7、80 ppm 作为输入。数据为配置计算，不是测量。
+
+### STM32 阶段 6e · 按实例配置原生驱动
+
+- SSStudio 的引脚与外设页使用平台 AF 和 DMA 资源表。允许多个串口分别配置接收 IRQ，保留独占读权限检查。新增扩展帧格式、事件、总线恢复、扫描、通道、监控与重发参数。draft/editor 直接提供 CLI 已核定的 DMA 实际槽位、选择号及所属应用。
+- 277 个 Rust 测试通过。WebView 共用页面通过 `tests/host/studio.cjs --devices`，含两路 IRQ 与缺失读权限拒绝、四系列 ADC 与 Protected 隐式分步、固定 TX 迁移到双向 DMA、自动与手动分配、IDLE / 环形互斥、8E2 保存后重读。仅主机配置与页面，无外设实测。

@@ -626,6 +626,7 @@ async function main() {
     await internalPwm.check()
     assert(await ch1.isDisabled())
     assert((await ch1.getAttribute('aria-label')).includes('内部比较模式'))
+    await tim.locator('details[data-id^=parameters-] summary').click()
     await tim.locator('[data-key=period_us]').fill('65536')
     await page.locator('#issue.error').waitFor()
     await tim.locator('[data-key=period_us]').fill('60000')
