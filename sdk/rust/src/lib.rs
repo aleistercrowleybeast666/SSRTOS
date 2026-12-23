@@ -610,6 +610,9 @@ pub mod driver {
     const _: () = assert!(core::mem::size_of::<DriverPacket>() == 68);
 
     extern "C" {
+        fn ss_driver_rtc_read_try(id:u16,seconds:*mut u32)->i32;
+        fn ss_driver_rtc_set_start(id:u16,seconds:u32)->i32;
+        fn ss_driver_rtc_set_status(id:u16)->i32;
         fn ss_driver_watchdog_status(id:u16,status:*mut u32)->i32;
         fn ss_driver_watchdog_refresh_try(id:u16)->i32;
         fn ss_driver_i2c_recover_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
@@ -743,6 +746,23 @@ pub mod driver {
             let mut v = 0;
             checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
             u8::try_from(v).map_err(|_| super::Error::OVERFLOW)
+        }
+        /// Coherent UTC seconds in the range 2000..2099.
+        pub fn rtc_read_try(self)->Result<u32>{
+            let mut v=0;
+            // SAFETY: output lives through this synchronous call.
+            checked(unsafe {ss_driver_rtc_read_try(self.0,&mut v)})?;
+            Ok(v)
+        }
+        /// Submit a bounded update. Wait for rtc_set_status before resubmitting.
+        pub fn rtc_set_start(self,seconds:u32)->Result{
+            // SAFETY: scalar arguments are validated by the RTC service.
+            checked(unsafe {ss_driver_rtc_set_start(self.0,seconds)})
+        }
+        /// Consume completion from the submitting thread.
+        pub fn rtc_set_status(self)->Result{
+            // SAFETY: handle, owner and thread are checked by the service.
+            checked(unsafe {ss_driver_rtc_set_status(self.0)})
         }
         /// IWDG_SR[2:0] or WWDG_CR[7:0]. IWDG does not expose its live counter.
         pub fn watchdog_status(self)->Result<u32>{

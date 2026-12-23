@@ -362,7 +362,7 @@ impl Project {
                 n if crate::routing::uart(n) => true,
                 n if crate::routing::spi(n) => true,
                 n if crate::routing::i2c(n) && d.route_bus(c.driver) => true,
-                "DAC" | "IWDG" | "WWDG" => true,
+                "DAC" | "IWDG" | "WWDG" | "RTC" => true,
                 "CAN1" if d.ticketed_can() => c.driver == "f407",
                 "FDCAN1" if d.ticketed_can() => {
                     matches!(c.driver, "g474" | "h743")

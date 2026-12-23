@@ -710,6 +710,24 @@ ss_driver_watchdog_refresh_try:
     bx lr
 #endif
 
+#ifdef SS_RTC
+.global ss_driver_rtc_read_try
+.thumb_func
+ss_driver_rtc_read_try:
+    ss_call 169
+    bx lr
+.global ss_driver_rtc_set_start
+.thumb_func
+ss_driver_rtc_set_start:
+    ss_call 170
+    bx lr
+.global ss_driver_rtc_set_status
+.thumb_func
+ss_driver_rtc_set_status:
+    ss_call 171
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

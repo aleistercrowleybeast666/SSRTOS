@@ -509,6 +509,8 @@ impl Runtime {
             166 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_hw_watchdog)]
             167..=168 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_rtc)]
+            169..=171 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]
@@ -757,6 +759,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.adc_tick();
         #[cfg(ss_can_tx)]
         rt.can_tick();
+        #[cfg(ss_rtc)]
+        rt.rtc_tick();
         #[cfg(ss_hw_watchdog)]
         driver::watchdog::supervise();
     }
@@ -802,6 +806,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.adc_tick();
         #[cfg(ss_can_tx)]
         rt.can_tick();
+        #[cfg(ss_rtc)]
+        rt.rtc_tick();
         #[cfg(ss_hw_watchdog)]
         driver::watchdog::supervise();
     }

@@ -19,6 +19,7 @@ fn family(name: &str) -> Fallible<&'static str> {
         "SDIO" | "SDMMC1" => Ok("ip-sd"),
         "QUADSPI" => Ok("ip-qspi"),
         "USB" => Ok("ip-usb"),
+        "RTC"=>Ok("ip-rtc"),
         "IWDG"|"WWDG"=>Ok("ip-watchdog"),
         s if s.starts_with("GPIO") => Ok("ip-gpio"),
         _ => Err(format!("SS447 no compiled device family for {name}").into()),

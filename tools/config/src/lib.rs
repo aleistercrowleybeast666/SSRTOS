@@ -11,6 +11,7 @@ pub mod can;
 pub mod chip;
 pub mod clock;
 pub mod watchdog;
+mod rtc;
 mod diagnostics;
 mod events;
 mod packages;

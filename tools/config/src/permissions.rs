@@ -28,6 +28,12 @@ impl Permission {
         {
             return Err("do not grant the same right twice");
         }
+        if self.device=="RTC"{
+            return if first==0 && last==0 && self.rights.iter().all(|r|matches!(r,Read|Write))
+                && (!write|| self.exclusive&&d.parameter>>31==1){
+                Ok(())
+            }else{Err("RTC supports read on endpoint 0, setting requires allow_set and exclusive write")}
+        }
         if crate::watchdog::device(&self.device){
             return if first==0&&last==0&&self.rights.iter().all(|r|matches!(r,Read|Write))&&
                 (!write|| self.exclusive&&d.parameter&ss_stm32::watchdog::APPLICATION!=0){

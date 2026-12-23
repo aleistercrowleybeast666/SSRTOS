@@ -399,7 +399,7 @@ pub fn uart_rx_irq(p: &Project) -> bool {
         .any(ss_config::Device::uart_rx_irq)
 }
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
-    Ok(p.watchdogs() || can_tx(p)
+    Ok(p.rtc_enabled() || p.watchdogs() || can_tx(p)
         || p.exti_enabled()
         || ip_routes(p)
         || p.hardware.vendor.is_some()

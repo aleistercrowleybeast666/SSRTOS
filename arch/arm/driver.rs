@@ -8,6 +8,8 @@ mod adc;
 mod can;
 #[cfg(any(ss_bus, ss_uart_rx))]
 mod serial;
+#[cfg(ss_rtc)]
+mod rtc;
 #[cfg(ss_hw_watchdog)]
 pub(crate) mod watchdog;
 #[cfg(ss_f103)]
@@ -36,6 +38,8 @@ pub(super) fn init() -> Ss {
     #[cfg(ss_exti)]
     EXTI_MAP.init(&mut board.io,&EDGE_PLAN)?;
     for d in DEVICES {
+        #[cfg(ss_rtc)]
+        if d.kind==Kind::Rtc{if d.enabled{rtc::init()?} continue}
         #[cfg(ss_hw_watchdog)]
         if matches!(d.kind,Kind::Iwdg|Kind::Wwdg){continue}
         #[cfg(ss_routes)]
@@ -98,6 +102,8 @@ pub(super) struct Devices {
     rx: [ss_driver::uart::Receiver;RX_COUNT],
     #[cfg(any(ss_sd_read, ss_media))]
     storage: media::Ports,
+    #[cfg(ss_rtc)]
+    rtc:ss_stm32::rtc::Request,
     pub(super) manager: Manager<DEVICE_COUNT>,
     #[cfg(ss_dma)]
     tx: ss_driver::dma::Transmitter<DmaLease, THREAD_COUNT>,
@@ -106,6 +112,8 @@ impl Devices {
     pub(super) const fn new() -> Self {
         Self {
             manager: Manager::new(),
+            #[cfg(ss_rtc)]
+            rtc:ss_stm32::rtc::Request::new(),
             #[cfg(ss_exti)]
             exti:ss_stm32::exti::Events::new(),
             #[cfg(ss_can_tx)]
@@ -126,6 +134,8 @@ impl Devices {
 impl Runtime {
     pub(super) fn driver_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
         let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        #[cfg(ss_rtc)]
+        if matches!(op,169..=171){return self.rtc_call(frame,op,device,b)}
         #[cfg(ss_hw_watchdog)]
         if matches!(op,167|168){return self.watchdog_call(frame,op,device,b)}
         #[cfg(ss_adc_step)]
@@ -266,6 +276,8 @@ impl Runtime {
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
+        #[cfg(ss_rtc)]
+        if self.driver.rtc.pending(id,thread){return true}
         #[cfg(ss_can_tx)]
         if can::owns(id) && self.driver.can.pending(thread) {return true;}
         #[cfg(ss_adc_step)]
@@ -294,6 +306,8 @@ impl Runtime {
         self.driver.adc.revoke(owner.into(), thread);
         #[allow(unused_mut)]
         let mut result: Ss = Ok(());
+        #[cfg(ss_rtc)]
+        {result=result.and(self.revoke_rtc(owner.into(),thread));}
         #[cfg(ss_can_tx)]
         if can::owns(owner.into()) {
             result=result.and(self.driver.can.revoke(&mut can::controller(&mut Io),thread));

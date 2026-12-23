@@ -1,0 +1,28 @@
+{
+  "profiles": {
+    "f103": {
+      "checks": 26,
+      "cmsis": "d9c7c613d9fea74220892b4fbc3e80617493acad82a04bafadab2b4a7198399c",
+      "status": "PASS"
+    },
+    "f407": {
+      "checks": 27,
+      "cmsis": "da76909fae5bddecba9cab7c9beaa7d08cebc827d47b1203943db07d51e53ddb",
+      "status": "PASS"
+    },
+    "g474": {
+      "checks": 27,
+      "cmsis": "745c18c5c802211b3b54e26b275e15742d219b2844eb0fe13c9cd1726b0820e5",
+      "status": "PASS"
+    },
+    "h743": {
+      "checks": 28,
+      "cmsis": "b9463dc0f4316851b411469d08a6f275062fc7324397d3d0a09edfb58cab2df1",
+      "status": "PASS"
+    }
+  },
+  "rtc": "319c4501fabb50f30ca1ea80b27d71dfabfca2878b53f2c0f067ea6217699f34",
+  "schema": 1,
+  "scope": "compiler checks only",
+  "watchdog": "84d91d16e848085ae68f2abe1cf9609eeb4a16217c11a6357f081c0174d3413b"
+}

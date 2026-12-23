@@ -91,6 +91,10 @@ def command(*args, reject=None):
 def tamper(path, table, deltas, expected):
     out = path / ".ss/build"
     snapshot = {name:(out/name).read_bytes() for name in ("firmware.elf","firmware.bin","firmware.hex")}
+    symbols=subprocess.check_output(["arm-none-eabi-nm","-S",out/"firmware.elf"]).decode()
+    sizes=[int(parts[1],16) for row in symbols.splitlines()
+           if len(parts:=row.split())==4 and parts[-1]=="ss_table_"+table]
+    need(len(sizes)==1 and all(0<=i<sizes[0] for i in deltas),("mutation outside table",table,deltas,sizes))
     try:
         for offset in deltas:
             alter(out, snapshot["firmware.elf"],"ss_table_"+table,offset)

@@ -22,6 +22,8 @@ mod ip;
 pub mod native;
 pub mod wave;
 pub mod watchdog;
+#[cfg(any(test,feature="ip-rtc"))]
+pub mod rtc;
 #[cfg(any(test, feature = "nor-media"))]
 pub mod nor;
 #[cfg(any(test, feature = "sd-read"))]
@@ -65,6 +67,7 @@ pub enum Kind {
     Route(u8),
     Iwdg,
     Wwdg,
+    Rtc,
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]

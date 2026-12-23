@@ -97,3 +97,23 @@ settings = {init=1, prescaler=8, reload=127, window=104}
 - `ss platform 工程目录 --json` 输出标称周期和刷新窗口。自动模式至少保留两个标称 tick 机会。这个检查不涵盖温漂、LSI 实际快慢、上电到首次刷新、长中断屏蔽、休眠和故障恢复路径。整机时限必须另行审核。
 - 有需求的应用可以声明端点 0 的 read，通过 `ss_driver_watchdog_status(id, &word)` 或 Rust `h.watchdog_status()` 读取 IWDG_SR 更新状态或 WWDG_CR 使能及当前计数。IWDG 不提供剩余计数。只有 Standard 可以显式设置 `manual=1` 并授予单一应用独占 write，使用 `ss_driver_watchdog_refresh_try(id)` 或 `h.watchdog_refresh_try()`。过早请求返回 WOULD_BLOCK。应用异常或暂停不会撤销已启动的硬件，需事先接受复位后果。Protected 下硬件刷新归平台，应用不能启动或延期。
 - 实现和条件见[看门狗模型](../platform/stm32/src/watchdog.rs)、[编译检查](../tools/config/src/watchdog.rs)和[七个镜像](../tests/engineering/watchdog-build.json)。未进行真实超时或复位注入，实板结果 UNKNOWN。
+
+## UTC 实时时钟
+
+先由 `ss clock solve` 生成静态时钟，再在已有 `clock.options.kernels` 下指定 `RTC = "LSI"`。使用 32768 Hz 外部晶体时指定 `RTC = "LSE"`，在 `clock.options` 下添加 `lse_hz = 32768`，并确认 PC14、PC15 可用。LSI 采用标称频率，并不提供高精度计时。RTC 与调度 tick、预算计时彼此独立。
+
+```toml
+# hardware.toml
+[[devices]]
+name = "RTC"
+settings = {init=1, allow_set=1}
+
+# system.toml 对应的 [[apps]]
+permissions = [{device="RTC", rights=["read","write"], exclusive=true}]
+```
+
+- 默认为只读。多应用只读时省略 `allow_set`，各自赋予 read。写时间需显式单一所有者、端点 0 独占 write 及周期 tick。上例为唯一读写者。备份域时钟已经选定且不相符时拒绝切换，不执行备份域复位。若另一固件留下未完成的校时、闹钟或不兼容格式，先在集成工程处理，不强制覆盖。
+- `ss_driver_rtc_read_try(id, &seconds)` 和 `h.rtc_read_try()` 返回 UTC Unix 秒，范围 2000-01-01 至 2099-12-31，忽略闰秒，不推测本地时区。F1 读取高低计数器并复核上半字。PRLH、PRLL 只写，沿用已有计数要求原固件也使用相同纪元与 1 秒分频。其他三族要求 24 小时日历、同步影子寄存器、名义分频匹配，日期、周几和 BCD 有效，连续两组 TR、DR 一致。不同步或读取跨跳变时返回 WOULD_BLOCK。保留的日期有效也不能证明时间准确。
+- `ss_driver_rtc_set_start(id, seconds)` 和 `h.rtc_set_start(seconds)` 提交校时。由同一线程轮询 `ss_driver_rtc_set_status(id)` 或 `h.rtc_set_status()`，等待期间应让出 CPU。不会保存用户指针。日历先申请 INIT，就绪后在同一阶段写分频、时间和日期，退出后等同步并读回，允许 0 至 2 秒前进。F1 直接写入计数、分频后等同步。最多八次未就绪轮询加一次日历提交，按已处理 tick 计数。时钟源和 tick 必须满足器件同步时间，不承诺写入瞬间精度。
+- 停止时可退出尚未写入的 INIT。已提交的时间不会回滚，未静止不予重新授权，写保护恢复异常或同步长期失败时隔离。启动仅请求寄存器同步，不设置日期，也不清空备份数据。闹钟、唤醒、校准、后备电源切换等没有在此接口开放。
+- [模型](../platform/stm32/src/rtc/tests.rs)、[2000 至 2099 的全部日期](../platform/stm32/src/rtc/calendar.rs)、[八个镜像](../tests/engineering/rtc-build.json)、[CMSIS 布局核对](../tests/engineering/time-layout.json)。未接板，实物时钟走时、复位保持及写保护同步仍待验证。

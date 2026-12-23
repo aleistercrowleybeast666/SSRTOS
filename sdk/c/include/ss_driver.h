@@ -71,6 +71,11 @@ SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *requ
 /* Acquire the static ADC sequence, then poll for little-endian uint16_t
  * codes in pin order, optionally followed by the internal reference. */
 SsResult ss_driver_adc_scan_start(SsId id, SsTick timeout, uint32_t *generation);
+/* UTC 2000..2099. Set is asynchronous. Only the submitting thread consumes
+ * completion. A successful submission does not mean time was written. */
+SsResult ss_driver_rtc_read_try(SsId id, uint32_t *unix_seconds);
+SsResult ss_driver_rtc_set_start(SsId id, uint32_t unix_seconds);
+SsResult ss_driver_rtc_set_status(SsId id);
 /* Status is IWDG_SR[2:0] or WWDG_CR[7:0]. Manual refresh is Standard-only. */
 SsResult ss_driver_watchdog_status(SsId id, uint32_t *status);
 SsResult ss_driver_watchdog_refresh_try(SsId id);
