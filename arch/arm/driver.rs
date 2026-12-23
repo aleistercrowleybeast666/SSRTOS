@@ -168,6 +168,24 @@ impl Runtime {
         let caller = u16::from(THREADS[self.actual].app);
         let c = read(frame + 8);
         let d = read(frame + 12);
+        #[cfg(ss_line)]
+        if op==175 || (cfg!(ss_lin)&&matches!(op,173|174)){
+            let operation=if op==174{Operation::UartRx}else{Operation::UartTx};
+            self.driver.manager.check_transfer(&GRANTS,caller,Request{device,op:operation,endpoint:0,value:0})?;
+            let Some(Device{kind:Kind::Route(idx),enabled:true,..})=DEVICES.get(device as usize) else{
+                return Err(SsResult::Unsupported);
+            };
+            let route=IP_ROUTES.get(*idx as usize).ok_or(SsResult::State)?;
+            match op{
+                #[cfg(ss_lin)]
+                173=>route.lin_send_break(&mut Io)?,
+                #[cfg(ss_lin)]
+                174=>route.lin_take_break(&mut Io)?,
+                175=>route.tx_complete(&mut Io)?,
+                _=>return Err(SsResult::Unsupported)
+            }
+            return Ok(0)
+        }
         #[cfg(ss_dac_pair)]
         if op==172{
             for (endpoint,value) in [(1,b),(2,c)]{
@@ -295,7 +313,7 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac))]
+#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
@@ -371,7 +389,7 @@ impl Runtime {
         if thread.is_none() {
             result = result.and(self.driver.stop_rx(owner));
         }
-        #[cfg(any(ss_own_can, ss_own_tim, ss_own_dac))]
+        #[cfg(any(ss_own_can, ss_own_tim, ss_own_dac, ss_line))]
         if thread.is_none() {
             result = result.and(retire_controllers(owner));
         }
@@ -598,7 +616,7 @@ extern "C" fn ss_platform_irq(irq: u32) {
 
 // Called once per owned controller at an application boundary. A pause or
 // a single thread exit must not disturb another user's transfer.
-#[cfg(any(ss_own_can, ss_own_tim, ss_own_dac))]
+#[cfg(any(ss_own_can, ss_own_tim, ss_own_dac, ss_line))]
 fn retire_controllers(owner: u8) -> Ss {
     let mut board = backend();
     let mut result = Ok(());
@@ -611,6 +629,10 @@ fn retire_controllers(owner: u8) -> Ss {
             #[cfg(ss_wave)]
             Kind::Route(idx) if IP_ROUTES.get(idx as usize).is_some_and(|r|r.hw.ip==ss_stm32::silicon::Ip::Tim)=>{
                 IP_ROUTES[idx as usize].timer_command(&mut board.io,ss_driver::TimerCommand::Reset).map(|_|())
+            }
+            #[cfg(ss_line)]
+            Kind::Route(idx) if IP_ROUTES.get(idx as usize).is_some_and(|r|r.owns_line())=>{
+                IP_ROUTES[idx as usize].stop_line(&mut board.io)
             }
             #[cfg(ss_own_dac)]
             Kind::Route(idx) if IP_ROUTES.get(idx as usize).is_some_and(|r|r.is_dac())=>{
@@ -627,6 +649,19 @@ fn retire_controllers(owner: u8) -> Ss {
         result = result.and(step);
     }
     result
+}
+
+#[cfg(all(ss_line,ss_lifecycle))]
+pub(super) fn restore_lines(owner:u8)->Ss{
+    for (slot,d) in DEVICES.iter().enumerate(){
+        if let Kind::Route(idx)=d.kind{
+            if d.enabled && ss_driver::exclusive_owner(&GRANTS,owner.into(),slot as u16){
+                let route=IP_ROUTES.get(idx as usize).ok_or(SsResult::State)?;
+                if route.owns_line(){route.init(&mut Io)?;}
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(ss_own_tim)]

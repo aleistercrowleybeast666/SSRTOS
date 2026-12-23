@@ -296,6 +296,10 @@ impl Project {
                         }
                         mask |= 1 << channel;
                     }
+                    if chip.driver=="f103" && crate::routing::uart(&d.name) {
+                        if signal.ends_with("_CTS"){pin.mode=0}
+                        if signal.ends_with("_RTS"){pin.mode=4}
+                    }
                     if chip.driver=="f103" && d.name=="CAN1" {
                         pin.mode=if signal=="CAN1_RX"{0}else{4};
                     }
@@ -470,6 +474,9 @@ impl Project {
             };
             let kind = match d.name.as_str() {
                 name if crate::routing::uart(name) => {
+                    if enabled&&d.line()&&!k.enforce_permissions {
+                        return Err(issue("UART line modes need permission checks and exclusive ownership"));
+                    }
                     let rx = d.settings.get("rx_irq").copied().unwrap_or(0);
                     if rx > 1
                         || (rx == 1

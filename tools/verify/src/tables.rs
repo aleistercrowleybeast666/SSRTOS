@@ -119,6 +119,8 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (p.watchdogs(),167,168),
         (p.rtc_enabled(),169,171),
         (p.dac_pair(),172,172),
+        (p.has_lin(),173,174),
+        (p.uart_line(),175,175),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {

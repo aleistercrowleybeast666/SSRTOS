@@ -364,6 +364,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.watchdogs(),"ss_hw_watchdog"),
                 (self.p.rtc_enabled(),"ss_rtc"),
                 (self.p.dac_pair(),"ss_dac_pair"),
+                (self.p.uart_line(),"ss_line"),
+                (self.p.has_lin(),"ss_lin"),
                 (self.p.restore_dac(),"ss_own_dac"),
                 (!self.p.bus_irqs().is_empty(),"ss_bus_irq"),
                 (super::gen::can_tx(&self.p), "ss_can_tx"),
@@ -524,6 +526,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 if self.p.watchdogs(){a.push("-DSS_HW_WATCHDOG".into());}
                 if self.p.rtc_enabled(){a.push("-DSS_RTC".into());}
                 if self.p.dac_pair(){a.push("-DSS_DAC_PAIR".into());}
+                if self.p.has_lin(){a.push("-DSS_LIN".into());}
+                if self.p.uart_line(){a.push("-DSS_LINE".into());}
                 if self.p.has_scan() { a.push("-DSS_ADC_SCAN".into()); }
                 if self.p.burst_uart() { a.push("-DSS_UART_BURST".into()); }
                 if self.p.has_capture() {

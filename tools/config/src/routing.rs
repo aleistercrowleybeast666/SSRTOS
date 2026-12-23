@@ -1,5 +1,6 @@
 //! Trusted package inventory and static, host-side IP configuration.
 mod bus;
+mod line;
 mod timer;
 use crate::{chip::Chip, hardware::Peripheral, instances::ROUTES, Device, Hardware};
 pub use bus::{bus, bus_setting, i2c, spi};
@@ -32,7 +33,7 @@ pub fn uart(name: &str) -> bool {
     name.starts_with("UART") || name.starts_with("USART")
 }
 pub fn uart_setting(k: &str) -> bool {
-    matches!(
+    line::setting(k) || matches!(
         k,
         "baud"
             | "data_bits"
@@ -91,14 +92,6 @@ impl Device {
                         .is_some_and(|s| s == &format!("{}_{signal}", self.name))
                 })
             })
-    }
-    pub(crate) fn uart_pins(&self, hw: &Hardware) -> bool {
-        match self.settings.get("direction").copied().unwrap_or(3) {
-            1 => self.has_signals(hw, &["TX"]),
-            2 => self.has_signals(hw, &["RX"]),
-            3 => self.has_signals(hw, &["TX", "RX"]),
-            _ => false,
-        }
     }
 }
 
@@ -165,7 +158,7 @@ pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'stati
         } else {
             0
         };
-    Ok([hz, cr1, cr2, 0, brr, word])
+    line::apply(d,legacy,[hz, cr1, cr2, 0, brr, word])
 }
 
 impl Route {

@@ -102,6 +102,9 @@ def check_local(rows,lab):
                 signal=pads.reference_signal(driver,sig)
                 require(any(p["signal"]==signal and (af=="0" or int(af) in p["af"])
                         for p in info["pads"][pad]),f"{name} {pad} {sig} AF disagreement")
+                if driver in ("g474","h743") and signal.endswith("_RTS"):
+                    require(any(p["signal"]==signal[:-3]+"DE" and int(af) in p["af"] for p in info["pads"][pad]),
+                            f"{name} {pad} DE mismatch")
                 checked+=1
         aliases[name]=checked
         file=db/(item["group"]+".xml")

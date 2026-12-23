@@ -36,7 +36,7 @@ pub enum Ip {
     DacH7,
 }
 
-// Register layout SHA256 0da5d795118e90e2bb542fa1de7e3193eaf2e60b490c974a3ae71c691d029c2d
+// Register layout SHA256 20f7b4372a45a88fdcab8a63bea01375704039896c8c437281242199772d837d
 #[rustfmt::skip]
 pub mod layout {
     pub mod uart1 {
@@ -52,6 +52,7 @@ pub mod layout {
         pub const CR2: u32 = 0x04;
         pub const CR3: u32 = 0x08;
         pub const BRR: u32 = 0x0c;
+        pub const RQR: u32 = 0x18;
         pub const ISR: u32 = 0x1c;
         pub const ICR: u32 = 0x20;
         pub const RDR: u32 = 0x24;
@@ -414,4 +415,4 @@ pub mod h743 {
     pub const TIM3: Instance = Instance { base: 0x40000400, enable: 0x580244e8, reset: 0x58024490, bit: 1, irq: 29, clock: 0, ip: Ip::Tim };
     pub const TIM4: Instance = Instance { base: 0x40000800, enable: 0x580244e8, reset: 0x58024490, bit: 2, irq: 30, clock: 0, ip: Ip::Tim };
 }
-// SSRTOS generated body SHA256 cc271b548f6b882af50b9eb291883fb9d5d18322c6933bf0f990d1ac5e6fe09d
+// SSRTOS generated body SHA256 0fddb281aa7c55aa9732c8a22ea0abca550041e75e6d2fa67df8123ed451dfda

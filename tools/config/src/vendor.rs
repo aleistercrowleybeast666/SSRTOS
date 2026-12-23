@@ -315,13 +315,14 @@ impl Vendor {
             if d.dma.is_some()
                 || d.irq.is_some()
                 || d.burst()
+                || d.line()
                 || d.uart_rx_irq()
                 || d.event_bus()
                 || d.pins.is_empty()
             {
                 return Err(issue(
                     "devices",
-                    "managed vendor transfers require assigned pins, polling, no ISR or DMA",
+                    "managed vendor transfers require assigned pins, polling, no UART line mode, ISR or DMA",
                 ));
             }
             let mut pins = 0;

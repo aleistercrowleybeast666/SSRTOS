@@ -259,9 +259,9 @@ impl Runtime {
             dma_active: self.dma_pending(_app, None),
             #[cfg(not(ss_dma))]
             dma_active: false,
-            #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac))]
+            #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line))]
             transaction_open: self.transfers_pending(_app, None),
-            #[cfg(not(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac)))]
+            #[cfg(not(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line)))]
             transaction_open: false,
             shared_commit: ports || services,
             #[cfg(ss_mutex)]
@@ -276,7 +276,7 @@ impl Runtime {
 
     #[cfg(ss_lifecycle)]
     fn stop_resources(&mut self, app: u8) -> Ss {
-        #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac))]
+        #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line))]
         self.cancel_transfers(app, None)?;
         self.remove_threads(app)?;
         #[cfg(ss_ports)]
@@ -350,6 +350,8 @@ impl Runtime {
             self.time.schedule.activate(i)?;
             self.core.start(i as u8, app, t.priority, t.threshold)?;
         }
+        #[cfg(ss_line)]
+        super::driver::restore_lines(app)?;
         #[cfg(ss_uart_ring)]
         self.driver.start_ring(Some(app))?;
         #[cfg(ss_rx_irq)]

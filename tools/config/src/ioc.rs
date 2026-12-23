@@ -160,6 +160,16 @@ pub fn parse_board(
     supervision::aliases(&mut data, chip)?;
     can::aliases(&mut data, chip)?;
     let db = hardware::database(chip.mcu);
+    let mut de_signals=BTreeSet::new();
+    if matches!(chip.driver,"g474"|"h743"){
+        for (key,(_,v)) in &mut data{
+            if !key.ends_with(".Signal"){continue;}
+            if let Some(id)=v.strip_suffix("_DE").filter(|n|crate::routing::uart(n)){
+                de_signals.insert(id.to_string());
+                *v=format!("{id}_RTS");
+            }
+        }
+    }
     let mut import = Import {
         hardware:chip.reference("IOC-review"),clock_review:ClockImport{board,..ClockImport::default()},requested_clocks:BTreeMap::new(),interrupts:BTreeMap::new(),
         dma:BTreeMap::new(),dma_routes:vec![],adc_sequences:vec![],parameters:BTreeMap::new(),unknown:vec![],conflicts:vec![],
@@ -382,6 +392,12 @@ pub fn parse_board(
                     let name = match key {
                         "BaudRate" | "BaudRate_Value" => "baud",
                         "Mode" => "direction",
+                        "HwFlowCtl"|"HwFlowControl"|"HardwareFlowControl" => "hw_flow",
+                        "DEPolarity" | "DriverEnablePolarity" => "rs485",
+                        "DEAssertionTime" | "DriverEnableAssertionTime" => "de_assert",
+                        "DEDeassertionTime" | "DriverEnableDeassertionTime" => "de_release",
+                        "BreakDetectLength" | "LINBreakDetectLength"=>"lin",
+                        "VirtualMode" if matches!(v.as_str(),"VM_ASYNC"|"VM_LIN"|"VM_RS485")=>continue,
                         "StopBits" => "stop_bits",
                         "OverSampling" => "oversampling",
                         "Parity" => "parity",
@@ -393,6 +409,15 @@ pub fn parse_board(
                     };
                     let value = match (name, v.as_str()) {
                         ("baud", s) => s.parse::<u32>().ok().filter(|n| *n != 0),
+                        ("hw_flow","UART_HWCONTROL_NONE")=>Some(0),
+                        ("hw_flow","UART_HWCONTROL_RTS")=>Some(1),
+                        ("hw_flow","UART_HWCONTROL_CTS")=>Some(2),
+                        ("hw_flow","UART_HWCONTROL_RTS_CTS")=>Some(3),
+                        ("rs485","UART_DE_POLARITY_HIGH")=>Some(1),
+                        ("rs485","UART_DE_POLARITY_LOW")=>Some(2),
+                        ("de_assert"|"de_release",s)=>s.parse::<u32>().ok().filter(|n|*n<=31),
+                        ("lin","UART_LINBREAKDETECTLENGTH_10B"|"10")=>Some(10),
+                        ("lin","UART_LINBREAKDETECTLENGTH_11B"|"11")=>Some(11),
                         ("direction", "UART_MODE_TX_RX" | "USART_MODE_TX_RX") => Some(3),
                         ("direction", "UART_MODE_TX" | "USART_MODE_TX") => Some(1),
                         ("direction", "UART_MODE_RX" | "USART_MODE_RX") => Some(2),
@@ -527,6 +552,24 @@ pub fn parse_board(
         .values_mut()
         .filter(|d| crate::routing::uart(&d.name))
     {
+        let mode=data.get(&format!("{}.VirtualMode",d.name)).map(|(_,v)|v.as_str());
+        if mode==Some("VM_LIN") && !d.settings.contains_key("lin") {
+            d.settings.insert("lin".into(),10);
+            import.warnings.push(format!("{}: confirm LIN 10-bit break detection and baud",d.name));
+        }
+        if (de_signals.contains(&d.name)||mode==Some("VM_RS485"))&&!d.settings.contains_key("rs485"){
+            d.settings.insert("rs485".into(),1);
+            import.warnings.push(format!("{}: DE uses the RTS pad, confirm active-high polarity and sample delays",d.name));
+        }
+        if !d.settings.contains_key("hw_flow") && !d.settings.contains_key("rs485") {
+            let mut flow=0;
+            for pad in &d.pins {
+                let role=&import.hardware.pins[pad];
+                if role.ends_with("_RTS"){flow|=1;}
+                if role.ends_with("_CTS"){flow|=2;}
+            }
+            if flow!=0{d.settings.insert("hw_flow".into(),flow);}
+        }
         let parity = u32::from(d.settings.get("parity").copied().unwrap_or(0) != 0);
         let length = d.settings.remove("word_length");
         if length.is_some() || parity != 0 {
@@ -610,6 +653,21 @@ mod tests {
         )
         .unwrap();
         assert!(!p.conflicts.is_empty());
+    }
+    #[test]
+    fn shared_de_and_rts_aliases_do_not_force_flow_control() {
+        let input="Mcu.CPN=STM32G474RET6\nPA1.Signal=USART2_DE\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\nUSART2.DEPolarity=UART_DE_POLARITY_LOW\nUSART2.DEAssertionTime=4\nUSART2.DEDeassertionTime=5\n";
+        let d=parse(input,None,&["USART2"]).unwrap();
+        assert!(d.conflicts.is_empty());
+        assert_eq!(d.hardware.pins["PA1"],"USART2_RTS");
+        let dev=&d.hardware.devices[0];
+        assert_eq!(dev.settings["rs485"],2);
+        assert!(!dev.settings.contains_key("hw_flow"));
+        assert!(dev.uart_pins(&d.hardware));
+        let d=parse("Mcu.CPN=STM32F103C8T6\nPA0.Signal=USART2_CTS\nPA1.Signal=USART2_RTS\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\n",None,&["USART2"]).unwrap();
+        assert_eq!(d.hardware.devices[0].settings["hw_flow"],3);
+        let d=parse("Mcu.CPN=STM32H743ZIT6\nUART4.VirtualMode=VM_LIN\nUART4.BreakDetectLength=UART_LINBREAKDETECTLENGTH_11B\n",None,&[]).unwrap();
+        assert_eq!(d.hardware.devices[0].settings["lin"],11);
     }
     #[test]
     fn multiple_uarts_keep_parity_out_of_payload_width() {

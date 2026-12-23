@@ -19,6 +19,9 @@ const _: () = assert!(core::mem::size_of::<Route>() == 40);
 
 pub const IDLE: u32 = 1 << 16;
 pub const CIRCULAR: u32 = 1 << 17;
+pub const LINE:u32=1<<18;
+#[cfg(any(test,feature="ip-uart"))]
+mod line;
 impl Route{
     pub fn uart_ring(&self)->bool{
         matches!(self.hw.ip, Ip::Uart1|Ip::Uart2)&&self.words[5]&CIRCULAR!=0

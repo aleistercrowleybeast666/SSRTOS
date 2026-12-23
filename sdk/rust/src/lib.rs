@@ -648,6 +648,9 @@ pub mod driver {
         fn ss_driver_fdcan_send_try(id: u16, frame: u32, data: *const u8, len: u32) -> i32;
         fn ss_driver_fdcan_receive_try(id: u16, frame: u32, out: *mut CanFdPayload) -> i32;
         fn ss_driver_adc_read(id: u16, channel: u32, sample: *mut u32) -> i32;
+        fn ss_driver_uart_lin_send_break_try(id: u16) -> i32;
+        fn ss_driver_uart_lin_take_break_try(id: u16) -> i32;
+        fn ss_driver_uart_tx_complete_try(id: u16) -> i32;
         fn ss_driver_dac_write(id: u16, channel: u32, value: u32) -> i32;
         fn ss_driver_dac_write_pair(id: u16, first: u32, second: u32) -> i32;
         fn ss_driver_pwm_write(id: u16, channel: u32, pulse: u32) -> i32;
@@ -924,6 +927,15 @@ pub mod driver {
             let mut v = 0;
             checked(unsafe { ss_driver_adc_read(self.0, ch.into(), &mut v) })?;
             Ok(v as u16)
+        }
+        pub fn lin_send_break_try(self) -> Result {
+            checked(unsafe { ss_driver_uart_lin_send_break_try(self.0) })
+        }
+        pub fn lin_take_break_try(self) -> Result {
+            checked(unsafe { ss_driver_uart_lin_take_break_try(self.0) })
+        }
+        pub fn uart_tx_complete_try(self) -> Result {
+            checked(unsafe { ss_driver_uart_tx_complete_try(self.0) })
         }
         pub fn dac_pair(self, first: u16, second: u16) -> Result {
             checked(unsafe { ss_driver_dac_write_pair(self.0, first.into(), second.into()) })

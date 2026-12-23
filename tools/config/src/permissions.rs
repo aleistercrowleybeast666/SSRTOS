@@ -31,6 +31,9 @@ impl Permission {
         if crate::dac::instance(&self.device) && self.rights.iter().any(|r|*r!=Write) {
             return Err("synchronous DAC only accepts a write grant");
         }
+        if crate::routing::uart(&self.device)&&d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::LINE!=0)&&(!self.exclusive||self.rights.iter().any(|r|!matches!(r,Read|Write|Dma))){
+            return Err("UART line modes need exclusive I/O and, for DMA, a DMA grant")
+        }
         if self.device=="RTC"{
             return if first==0 && last==0 && self.rights.iter().all(|r|matches!(r,Read|Write))
                 && (!write|| self.exclusive&&d.parameter>>31==1){

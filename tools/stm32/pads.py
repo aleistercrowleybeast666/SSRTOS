@@ -34,9 +34,11 @@ def records(models, db):
             for group_of_pads in choices:
                 pads=group_of_pads.split()
                 labels=signals+["CH1N","CH2N","CH3N"] if group=="timer" and len(pads)==7 else signals
+                if group=="uart" and len(pads)==4:
+                    labels=signals+["RTS","CTS"]
                 for role,pad in zip(labels,pads,strict=True):
                     if pad=="-":
-                        require(group in ('adc','timer','dac'),'unrouted pad')
+                        require(group in ('adc','timer','dac','uart'),'unrouted pad')
                         continue
                     require(re.fullmatch(r"P[A-G](?:[0-9]|1[0-5])(?:\.(?:[0-9]|1[0-5]))?",pad), "bad pin " + pad)
                     key,_,af = pad.partition(".")
@@ -46,6 +48,9 @@ def records(models, db):
                         choices_for_pad = local["pads"].get(key, [])
                         require(any(d["signal"]==reference_signal(driver,signal) and (not af or int(af) in d["af"])
                                     for d in choices_for_pad), f"{driver} {name} {pad} {role} AF conflict")
+                        if role=="RTS" and driver in ("h743","g474"):
+                            require(any(d["signal"]==name+"_DE" and int(af) in d["af"] for d in choices_for_pad),
+                                    f"{driver} {name} missing DE alias on {pad}")
                     exposed = name+"_CS" if role=="NSS" else signal
                     require(pins.setdefault(key,(exposed,af or "0"))==(exposed,af or "0"),"conflicting pad")
             yield driver, name, pins

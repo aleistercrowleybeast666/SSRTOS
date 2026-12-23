@@ -1,5 +1,14 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  "硬件流控": "Hardware flow control",
+  "高有效": "Active high",
+  "低有效": "Active low",
+  "DE 提前采样数": "DE assertion samples",
+  "DE 延后采样数": "DE release samples",
+  "LIN 间隔位检测": "LIN break detection",
+  "查询本地发送完成": "Query local TX completion",
+  "DE 使用 RTS 复用引脚。延时单位为过采样周期，取值 0–31。": "DE shares the RTS pad. Delays use 0–31 oversampling periods.",
+  "LIN 使用 8N1、16 倍采样、轮询收发。协议和校验由应用提供。": "LIN uses 8N1, 16x oversampling and polled I/O. Supply protocol and checksum in the application.",
   "DAC 同步输出，码值 0–4095。掩码 1 为第一路，2 为第二路，3 为两路。": "Synchronous DAC, codes 0–4095. Mask 1 selects channel 1, 2 selects channel 2 and 3 selects both.",
   "此实例只连接片内通道。": "This instance has internal connections only.",
   "片内连接掩码": "Internal connection mask",

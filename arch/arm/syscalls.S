@@ -736,6 +736,27 @@ ss_driver_dac_write_pair:
     bx lr
 #endif
 
+#ifdef SS_LIN
+.global ss_driver_uart_lin_send_break_try
+.thumb_func
+ss_driver_uart_lin_send_break_try:
+    ss_call 173
+    bx lr
+.global ss_driver_uart_lin_take_break_try
+.thumb_func
+ss_driver_uart_lin_take_break_try:
+    ss_call 174
+    bx lr
+#endif
+
+#ifdef SS_LINE
+.global ss_driver_uart_tx_complete_try
+.thumb_func
+ss_driver_uart_tx_complete_try:
+    ss_call 175
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

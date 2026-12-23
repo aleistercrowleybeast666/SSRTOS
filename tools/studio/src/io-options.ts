@@ -56,6 +56,23 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         f('oversampling', tr('过采样'), driver === 'f103' ? [16] : [8, 16]),
       ),
       note(tr('9 位数据使用轮询。校验位占帧长一位。修改格式前请核对原 DMA 路由。')),
+      grid(
+        ...(Object.values(route.pins).some((v) => String(v).endsWith('_RTS'))
+          ? [
+              f('hw_flow', tr('硬件流控'), { 0: tr('关闭'), 1: 'RTS', 2: 'CTS', 3: 'RTS + CTS' }),
+              ...(legacy
+                ? []
+                : [f('rs485', 'RS-485 DE', { 0: tr('关闭'), 1: tr('高有效'), 2: tr('低有效') }, true)]),
+            ]
+          : []),
+        ...(!legacy && o.rs485
+          ? [f('de_assert', tr('DE 提前采样数')), f('de_release', tr('DE 延后采样数'))]
+          : []),
+        f('lin', tr('LIN 间隔位检测'), [0, 10, 11]),
+        f('tx_complete', tr('查询本地发送完成'), flags),
+      ),
+      o.rs485 ? note(tr('DE 使用 RTS 复用引脚。延时单位为过采样周期，取值 0–31。')) : '',
+      o.lin ? note(tr('LIN 使用 8N1、16 倍采样、轮询收发。协议和校验由应用提供。')) : '',
     )
   } else if (name.startsWith('SPI')) {
     const bits = driver === 'h743' && /^SPI[123]$/.test(name) ? 32 : 16
