@@ -97,6 +97,20 @@ pub fn apply(data: &Fields, p: &mut Import, chip: &Chip) {
                 ));
             }
         }
+        let one = data.get(&key("OnePulseMode")).map(|(_, v)| v.as_str());
+        if one == Some("TIM_OPMODE_SINGLE") {
+            d.settings.insert("one_pulse".into(), 1);
+        }
+        if one.is_some() && !matches!(one, Some("TIM_OPMODE_SINGLE" | "TIM_OPMODE_REPETITIVE")) {
+            notes.push("unrecognized one-pulse mode")
+        }
+        if let Some((_, trgo)) = data.get(&key("MasterOutputTrigger")) {
+            if trgo == "TIM_TRGO_UPDATE" && d.name == "TIM3" && one == Some("TIM_OPMODE_SINGLE") {
+                d.settings.insert("trgo".into(), 1);
+            } else if trgo != "TIM_TRGO_RESET" {
+                notes.push("TRGO requires explicit TIM3 one-shot update")
+            }
+        }
         let period = number(data, &key("Period")).and_then(|v| v.checked_add(1));
         if data.contains_key(&key("Period")) && period.is_none() {
             notes.push("unresolved auto-reload expression");

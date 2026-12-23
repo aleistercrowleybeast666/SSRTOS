@@ -129,3 +129,7 @@ settings = {init=1, baud=115200, dma_rx=1, dma_tx=1, dma_circular=1}
 - 用 C `ss_driver_uart_read_try(id,&packet)` 或 Rust `h.uart_read_try()` 接收，单字节接口同样从这份序列取数。应用可经独立 TX 槽用 `ss_driver_uart_dma_start`，必须把 RX 长度设为 0。发送取消只关 TX 请求，末位未发完不能宣告静止。接收器随应用停启，不随单次读请求释放。
 - 读者需能在下一半区完成前取走数据。115200 波特、8N1 连续满速时，标称半区间隔约为 2.78 ms，须扣除拷贝、干扰和时钟偏差。在更高波特率下需重新规划调度。检测到半区覆盖时丢弃不能确认的内容，重置接收通道并报告 OVERFLOW。线路或通道异常返回错误，停止失败禁止直接重用。这里没有保证零丢帧。
 - [模型](../platform/stm32/src/bus/burst/tests.rs) 和 [ARM 制品](../tests/engineering/ring-build.json) 仅为离线记录。后续实体实验应覆盖低速尾包、连续跨半区、故意迟读、并行 TX 取消、热重启及开启 D-cache 的 H743。
+
+## CubeMX 的 DMA 请求
+
+`ss import-ioc board.ioc --json` 保留原始 `dma` 字段，并在 `dma_routes` 显示请求、物理槽位、通道或 DMAMUX 选择、循环模式及激活状态。用 `--enable USART2,SPI2` 等显式选择要投入运行的实例。驱动按芯片表核对方向、传输宽度、内存和外设递增、流和选择器。标准串口连续接收对应 `dma_circular=1`。特殊同步、双缓冲和总线突发等未建模属性需单独检查。IO 实例选择不会授予应用新的权限。物理槽位在完整工程中统一分配，独立控制器仍不得占用同一槽位。

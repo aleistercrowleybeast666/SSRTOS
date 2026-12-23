@@ -13,7 +13,7 @@ enum Entry {
 }
 type Map = BTreeMap<String, BTreeMap<String, Entry>>;
 type OptionPair = (u8, u8);
-fn choices(driver: &str, request: &str) -> Vec<OptionPair> {
+pub(crate) fn choices(driver: &str, request: &str) -> Vec<OptionPair> {
     static ROUTES: OnceLock<Map> = OnceLock::new();
     let rows = ROUTES.get_or_init(|| {
         toml::from_str(include_str!("../../../platform/stm32/streams.toml"))

@@ -68,6 +68,7 @@ def fixture(board,protected):
             opts+="trigger_tim=3,vrefint=1,"
         for ch in channels:
             if i!=primary or ch!=channels[-1]:
+                opts+=f"sample_ch{ch}={ch%8},"
                 selected.append(pads[ch])
                 prefix="INP" if board=="h743" else "IN"
                 signals.append(f'{pads[ch]}="{key}_{prefix}{ch}"')
@@ -92,6 +93,7 @@ def one(path,key):
         for name,old,new,label in [
             ("hardware.toml","trgo=1","trgo=0","one_pulse"),
             ("hardware.toml","sample_code=6","sample_code=8","ADC clock"),
+            ("hardware.toml","sample_code=6","sample_code=6,sample_ch18=5","external ADC"),
             ("hardware.toml","resolution=12","resolution=16","ADC clock"),
             ("hardware.toml","trigger_tim=3","trigger_tim=5","trigger_tim"),
             ("hardware.toml","dma_rx=1,","","TRGO"),
@@ -102,7 +104,7 @@ def one(path,key):
             file.write_text(files[name].replace(old,new,1),"utf8")
             command("validate",path,reject=label)
             file.write_text(files[name],"utf8")
-    check=("IP_ROUTES",[60,64,76],"native instance parameters mismatch") if test else None
+    check=("IP_ROUTES",[56,60,64,65,68,75,76,78],"native instance parameters mismatch") if test else None
     report=build(path,files,check,record=test)
     report["ranks"]=PROFILES[board]
     return report

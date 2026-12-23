@@ -151,6 +151,7 @@ impl Input<'_> {
         hw: &mut Hardware,
         source: &str,
         notes: &mut Vec<String>,
+        raw: &super::Fields,
     ) -> Result<()> {
         let (source, pll) = match source {
             "HSI" | "RCC_SYSCLKSOURCE_HSI" => (Source::Hsi, None),
@@ -231,7 +232,19 @@ impl Input<'_> {
             }
         }
         let ws = self.number(&["RCC.FlashLatency", "FLASH.Latency"], &["FLASH_LATENCY_"])?;
-        let options = self.options(part, source, pll, notes)?;
+        let mut options = self.options(part, source, pll, notes)?;
+        for d in hw.devices.iter().filter(|d| d.scan()) {
+            if let Some((_, value)) = raw.get(&format!("{}.ClockPrescaler", d.name)) {
+                let div = value
+                    .strip_prefix("ADC_CLOCK_SYNC_PCLK_DIV")
+                    .or_else(|| value.strip_prefix("ADC_CLOCK_ASYNC_DIV"))
+                    .and_then(|n| n.parse::<u32>().ok())
+                    .ok_or("invalid ADC prescaler")?;
+                if options.adc_div.replace(div).is_some_and(|v| v != div) {
+                    return Err("conflicting ADC dividers in a shared clock plan".into());
+                }
+            }
+        }
         let sys = match (source, pll) {
             (Source::Hsi, None) => part.clock_hz,
             (Source::Csi, None) => profile(part.driver)
@@ -332,7 +345,7 @@ pub(super) fn classify(import: &mut Import, part: &Chip, raw: &super::Fields) {
             }
             return;
         }
-        Ok(Some(source)) => fields.plan(part, &mut proposal, source, &mut review.assumptions),
+        Ok(Some(source)) => fields.plan(part, &mut proposal, source, &mut review.assumptions, raw),
         Err(why) => Err(why),
     };
     match result {

@@ -1,0 +1,515 @@
+//! Cube's suffix is a record identifier, not the conversion rank.
+//! Resolve channel -> physical pin independently of both iteration orders.
+use super::{chip::Chip, hardware::Peripheral, Device, Fields, Import};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Debug, serde::Serialize)]
+pub struct Sequence {
+    pub device: String,
+    pub channels: Vec<u8>,
+    pub sampling_codes: Vec<u8>,
+    pub resolution: u8,
+    pub vrefint: bool,
+    pub trigger_tim: u8,
+    pub activated: bool,
+}
+
+fn number(signal: &str) -> Option<u8> {
+    let ch = signal.split_once("_IN")?.1;
+    ch.strip_prefix('P').unwrap_or(ch).parse().ok()
+}
+
+pub(super) fn resolve<'a>(
+    db: &'a BTreeMap<String, Peripheral>,
+    raw: &Fields,
+    pad: &str,
+    s: &str,
+) -> Result<Option<&'a str>, String> {
+    let Some((id, _)) = s.strip_prefix("ADC").and_then(|s| s.split_once("_IN")) else {
+        return Ok(None);
+    };
+    let Some(ch) = number(s) else { return Ok(None) };
+    if id != "x" && !(2..=5).contains(&id.len()) {
+        return Ok(None);
+    }
+    if id != "x" && !id.bytes().all(|v| matches!(v, b'1'..=b'5')) {
+        return Ok(None);
+    }
+    let declared: BTreeSet<_> = raw
+        .iter()
+        .filter_map(|(k, (_, v))| {
+            if super::numbered(k, "Mcu.IP") && crate::scan::adc(v) {
+                Some(v.as_str())
+            } else {
+                k.split_once('.')
+                    .map(|(p, _)| p)
+                    .filter(|p| crate::scan::adc(p))
+            }
+        })
+        .collect();
+    let mut candidates = vec![];
+    for (dev, ip) in db.iter().filter(|(dev, _)| crate::scan::adc(dev)) {
+        if id != "x" && !id.contains(&dev[3..])
+            || !declared.is_empty() && !declared.contains(dev.as_str())
+        {
+            continue;
+        }
+        if let Some(sig) = ip.pins.get(pad).filter(|sig| number(sig) == Some(ch)) {
+            candidates.push((dev, sig))
+        }
+    }
+    if candidates.len() > 1 {
+        let channel = format!("ADC_CHANNEL_{ch}");
+        let list: Vec<_> = candidates
+            .iter()
+            .filter(|(dev, _)| {
+                raw.iter()
+                    .any(|(k, (_, v))| k.starts_with(&format!("{dev}.Channel")) && v == &channel)
+            })
+            .copied()
+            .collect();
+        if list.len() == 1 {
+            candidates = list;
+        }
+    }
+    match candidates.as_slice() {
+        [(_, sig)] => Ok(Some(sig.as_str())),
+        [] => Ok(None),
+        _ => Err(format!(
+            "ambiguous ADC instance for {pad} {s}, specify the converter and ranks"
+        )),
+    }
+}
+fn codes(driver: &str) -> [&'static str; 8] {
+    match driver {
+        "f103" => [
+            "1CYCLE_5",
+            "7CYCLES_5",
+            "13CYCLES_5",
+            "28CYCLES_5",
+            "41CYCLES_5",
+            "55CYCLES_5",
+            "71CYCLES_5",
+            "239CYCLES_5",
+        ],
+        "f407" => [
+            "3CYCLES",
+            "15CYCLES",
+            "28CYCLES",
+            "56CYCLES",
+            "84CYCLES",
+            "112CYCLES",
+            "144CYCLES",
+            "480CYCLES",
+        ],
+        "g474" => [
+            "2CYCLES_5",
+            "6CYCLES_5",
+            "12CYCLES_5",
+            "24CYCLES_5",
+            "47CYCLES_5",
+            "92CYCLES_5",
+            "247CYCLES_5",
+            "640CYCLES_5",
+        ],
+        "h743" => [
+            "1CYCLE_5",
+            "2CYCLES_5",
+            "8CYCLES_5",
+            "16CYCLES_5",
+            "32CYCLES_5",
+            "64CYCLES_5",
+            "387CYCLES_5",
+            "810CYCLES_5",
+        ],
+        _ => [""; 8],
+    }
+}
+fn suffix<'a>(s: &'a str, key: &str) -> Option<&'a str> {
+    let tail = s.strip_prefix(key)?;
+    if tail.is_empty() {
+        return Some("");
+    }
+    let idx = tail
+        .strip_prefix('-')?
+        .strip_suffix("#ChannelRegularConversion")?;
+    (!idx.is_empty() && idx.bytes().all(|b| b.is_ascii_digit())).then_some(tail)
+}
+pub(super) fn known(k: &str) -> bool {
+    let Some((_, n)) = k.split_once('.') else {
+        return false;
+    };
+    ["Channel", "Rank", "SamplingTime"]
+        .iter()
+        .any(|key| suffix(n, key).is_some())
+        || matches!(
+            n,
+            "Resolution"
+                | "SamplingTimeCommon1"
+                | "SamplingTimeCommon2"
+                | "NbrOfConversionFlag"
+                | "NbrOfConversion"
+                | "ClockPrescaler"
+                | "ExternalTrigConv"
+                | "ExternalTrigConvEdge"
+                | "ContinuousConvMode"
+                | "OversamplingMode"
+                | "DiscontinuousConvMode"
+                | "DataAlign"
+                | "DMAContinuousRequests"
+                | "ScanConvMode"
+                | "master"
+                | "IPParameters"
+        )
+}
+
+fn sequence(
+    data: &Fields,
+    pins: &BTreeMap<String, String>,
+    d: &Device,
+    chip: &Chip,
+) -> Result<Option<(Sequence, Vec<String>)>, String> {
+    let prefix = format!("{}.", d.name);
+    let args: BTreeMap<_, _> = data
+        .iter()
+        .filter_map(|(k, (_, v))| Some((k.strip_prefix(&prefix)?, v.as_str())))
+        .collect();
+    let value = |key: &str| args.get(key).copied();
+    for (k, v) in &args {
+        if matches!(
+            *k,
+            "ContinuousConvMode"
+                | "DiscontinuousConvMode"
+                | "OversamplingMode"
+                | "DMAContinuousRequests"
+                | "LowPowerAutoWait"
+                | "LeftBitShift"
+                | "LowPowerAutoPowerOff"
+        ) && !matches!(*v, "DISABLE" | "0" | "ADC_LEFTBITSHIFT_NONE")
+            || k.starts_with("SingleDiff") && *v != "ADC_SINGLE_ENDED"
+            || k.starts_with("OffsetNumber") && *v != "ADC_OFFSET_NONE"
+            || k.contains("Injected") && *v != "DISABLE"
+            || *k == "DataAlign" && *v != "ADC_DATAALIGN_RIGHT"
+            || *k == "ConversionDataManagement"
+                && !matches!(
+                    *v,
+                    "ADC_CONVERSIONDATA_DR" | "ADC_CONVERSIONDATA_DMA_ONESHOT"
+                )
+        {
+            return Err(format!("unsupported conversion setting {k}={v}"));
+        }
+    }
+    let resolution = match value("Resolution") {
+        Some(s) => s
+            .strip_prefix("ADC_RESOLUTION_")
+            .and_then(|v| v.strip_suffix('B'))
+            .and_then(|v| v.parse::<u8>().ok())
+            .ok_or("invalid ADC resolution")?,
+        None => 12,
+    };
+    if !match chip.driver {
+        "f103" => resolution == 12,
+        "h743" => matches!(resolution, 10 | 12 | 14 | 16),
+        _ => matches!(resolution, 6 | 8 | 10 | 12),
+    } {
+        return Err("unsupported ADC resolution".into());
+    }
+    let trigger_tim = match value("ExternalTrigConv") {
+        None | Some("ADC_SOFTWARE_START") => 0,
+        Some("ADC_EXTERNALTRIG_T3_TRGO" | "ADC_EXTERNALTRIGCONV_T3_TRGO") => 3,
+        _ => return Err("only software start or TIM3 TRGO supported".into()),
+    };
+    if let Some(edge) = value("ExternalTrigConvEdge") {
+        if !matches!(
+            (trigger_tim, edge),
+            (3, "ADC_EXTERNALTRIGCONVEDGE_RISING") | (0, "ADC_EXTERNALTRIGCONVEDGE_NONE")
+        ) {
+            return Err("trigger edge does not match conversion mode".into());
+        }
+    }
+    let mut by_ch = BTreeMap::new();
+    for pad in &d.pins {
+        let ch = pins
+            .get(pad)
+            .and_then(|s| number(s))
+            .ok_or("no ADC pin mapping")?;
+        if by_ch.insert(ch, pad).is_some() {
+            return Err("ambiguous physical ADC input".into());
+        }
+    }
+    let entries: Vec<_> = args
+        .iter()
+        .filter_map(|(k, v)| Some((suffix(k, "Channel")?, *v)))
+        .collect();
+    for k in args.keys() {
+        if let Some(t) = suffix(k, "Rank").or_else(|| suffix(k, "SamplingTime")) {
+            if !t.is_empty() && !entries.iter().any(|(s, _)| *s == t) {
+                return Err(format!("unmatched ADC field {k}"));
+            }
+        }
+    }
+    let mut ranks = BTreeMap::new();
+    if entries.is_empty() {
+        match by_ch.len() {
+            0 => return Ok(None),
+            1 => {
+                ranks.insert(1, (*by_ch.keys().next().unwrap(), false, ""));
+            }
+            _ => return Err("multiple ADC pins require explicit regular ranks".into()),
+        }
+    }
+    for (t, s) in &entries {
+        let (ch, internal) = if *s == "ADC_CHANNEL_VREFINT" {
+            (
+                match (chip.driver, d.name.as_str()) {
+                    ("f103" | "f407", "ADC1") => 17,
+                    ("g474", "ADC1") => 18,
+                    ("h743", "ADC3") => 19,
+                    _ => return Err("unsupported VREFINT source".into()),
+                },
+                true,
+            )
+        } else {
+            (
+                s.strip_prefix("ADC_CHANNEL_")
+                    .and_then(|n| n.parse::<u8>().ok())
+                    .filter(|n| *n < 20)
+                    .ok_or("unsupported ADC channel")?,
+                false,
+            )
+        };
+        let rank = match value(&format!("Rank{t}")) {
+            Some(v) => v
+                .strip_prefix("ADC_REGULAR_RANK_")
+                .unwrap_or(v)
+                .parse::<usize>()
+                .map_err(|_| "invalid ADC rank")?,
+            None if entries.len() == 1 => 1,
+            None => return Err("missing ADC rank".into()),
+        };
+        if !(1..=16).contains(&rank) || ranks.insert(rank, (ch, internal, *t)).is_some() {
+            return Err("duplicate or out-of-range ADC rank".into());
+        }
+    }
+    let count = ranks.len();
+    if value("NbrOfConversion").is_some_and(|n| n.parse().ok() != Some(count))
+        || count > 1
+            && matches!(
+                value("ScanConvMode"),
+                Some("DISABLE" | "ADC_SCAN_DISABLE" | "0")
+            )
+    {
+        return Err("rank count disagrees with scan configuration".into());
+    }
+    let mut order = vec![];
+    let mut seq = Sequence {
+        device: d.name.clone(),
+        channels: vec![],
+        sampling_codes: vec![],
+        resolution,
+        vrefint: false,
+        trigger_tim,
+        activated: d.settings.get("init") == Some(&1),
+    };
+    for idx in 1..=count {
+        let &(ch, internal, t) = ranks.get(&idx).ok_or("non-contiguous ADC ranks")?;
+        let raw = value(&format!("SamplingTime{t}")).or_else(|| value("SamplingTime"));
+        let code = if let Some(raw) = raw {
+            let v = match raw.strip_prefix("ADC_SAMPLINGTIME_COMMON_") {
+                Some(n @ ("1" | "2")) => value(&format!("SamplingTimeCommon{n}"))
+                    .ok_or("missing common ADC sampling time")?,
+                _ => raw,
+            };
+            let s = v
+                .strip_prefix("ADC_SAMPLETIME_")
+                .ok_or("invalid ADC sample time")?;
+            codes(chip.driver)
+                .iter()
+                .position(|c| *c == s)
+                .ok_or("ADC sample time unavailable on this IP")? as u8
+        } else {
+            7
+        };
+        if internal {
+            if idx != count || code != 7 {
+                return Err("VREFINT must be last and use the longest sampling time".into());
+            }
+            seq.vrefint = true
+        } else {
+            order.push(
+                by_ch
+                    .remove(&ch)
+                    .ok_or_else(|| format!("channel {ch} is repeated or has no matching pin"))?
+                    .clone(),
+            )
+        }
+        seq.channels.push(ch);
+        seq.sampling_codes.push(code);
+    }
+    if !by_ch.is_empty() {
+        return Err("ADC pad missing from the regular sequence".into());
+    }
+    Ok(Some((seq, order)))
+}
+
+pub(super) fn apply(
+    data: &Fields,
+    out: &mut Import,
+    devices: &mut BTreeMap<String, Device>,
+    chip: &Chip,
+) {
+    for d in devices.values_mut().filter(|d| crate::scan::adc(&d.name)) {
+        let active = d.settings.get("init") == Some(&1);
+        let result = sequence(data, &out.hardware.pins, d, chip);
+        let (seq, order) = match result {
+            Ok(Some(pair)) => pair,
+            Ok(None) if !active => continue,
+            err => {
+                let target = if active {
+                    &mut out.conflicts
+                } else {
+                    &mut out.warnings
+                };
+                target.push(format!(
+                    "{} {}",
+                    d.name,
+                    err.err().unwrap_or_else(|| "no mapped ADC channels".into())
+                ));
+                continue;
+            }
+        };
+        if active {
+            if seq.trigger_tim != 0
+                && (d.settings.get("dma_rx") != Some(&1)
+                    || data
+                        .get("TIM3.MasterOutputTrigger")
+                        .is_none_or(|(_, v)| v != "TIM_TRGO_UPDATE"))
+            {
+                out.conflicts.push(format!(
+                    "{} requires TIM3 one-shot TRGO update and an ADC DMA assignment",
+                    d.name
+                ))
+            }
+            d.pins = order;
+            d.settings.insert("scan".into(), 1);
+            d.settings
+                .insert("resolution".into(), seq.resolution.into());
+            if seq.trigger_tim != 0 {
+                d.settings
+                    .insert("trigger_tim".into(), seq.trigger_tim.into());
+            }
+            if seq.vrefint {
+                d.settings.insert("vrefint".into(), 1);
+            }
+            for (&ch, &code) in seq
+                .channels
+                .iter()
+                .zip(seq.sampling_codes.iter())
+                .take(d.pins.len())
+            {
+                d.settings.insert(format!("sample_ch{ch}"), code.into());
+            }
+        }
+        out.adc_sequences.push(seq);
+    }
+}
+
+pub(super) fn crosscheck(data: &Fields, p: &mut Import, chip: &Chip) {
+    let rates = p.hardware.clock_rates(chip).ok();
+    let tim = p.hardware.devices.iter().any(|d| {
+        d.name == "TIM3" && d.settings.get("init") == Some(&1) && d.settings.get("trgo") == Some(&1)
+    });
+    for seq in p.adc_sequences.iter().filter(|s| s.activated) {
+        if seq.trigger_tim == 3 && !tim {
+            p.conflicts
+                .push(format!("{} needs enabled TIM3 one-shot TRGO", seq.device));
+        }
+        let Some((_, v)) = data.get(&format!("{}.ClockPrescaler", seq.device)) else {
+            continue;
+        };
+        let matched = rates
+            .as_ref()
+            .and_then(|r| r.adc.get(&seq.device))
+            .is_some_and(|a| {
+                let kind = if matches!(a.source.as_str(), "PCLK2" | "HCLK") {
+                    "SYNC_PCLK"
+                } else {
+                    "ASYNC"
+                };
+                v == &format!("ADC_CLOCK_{kind}_DIV{}", a.divisor)
+            });
+        if !matched || p.clock_review.status != "derived" {
+            p.conflicts.push(format!(
+                "{} {v} needs a matching ADC clock source and divider",
+                seq.device
+            ));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::parse;
+    const RECORDS:&str="Mcu.CPN=STM32F407VET6\nMcu.IP0=ADC1\nPC0.Signal=ADCx_IN10\nPA1.Signal=ADC12_IN1\nADC1.Channel-9\\#ChannelRegularConversion=ADC_CHANNEL_10\nADC1.Rank-9\\#ChannelRegularConversion=1\nADC1.SamplingTime-9\\#ChannelRegularConversion=ADC_SAMPLETIME_56CYCLES\nADC1.Channel-2#ChannelRegularConversion=ADC_CHANNEL_1\nADC1.Rank-2#ChannelRegularConversion=ADC_REGULAR_RANK_2\nADC1.SamplingTime-2#ChannelRegularConversion=ADC_SAMPLETIME_144CYCLES\nADC1.Channel-7#ChannelRegularConversion=ADC_CHANNEL_VREFINT\nADC1.Rank-7#ChannelRegularConversion=3\nADC1.NbrOfConversion=3\nADC1.Resolution=ADC_RESOLUTION_10B\nRCC.SYSCLKSource=HSI\nADC1.ClockPrescaler=ADC_CLOCK_SYNC_PCLK_DIV4";
+    #[test]
+    fn explicit_rank_and_sampling_beat_sorted_pins_and_record_id() {
+        let preview = parse(RECORDS, None, &[]).unwrap();
+        assert_eq!(preview.adc_sequences[0].channels, [10, 1, 17]);
+        assert!(!preview.adc_sequences[0].activated);
+        assert_eq!(preview.hardware.devices[0].settings.len(), 1);
+        let p = parse(RECORDS, None, &["ADC1"]).unwrap();
+        assert!(p.conflicts.is_empty(), "{:?}", p.conflicts);
+        let d = &p.hardware.devices[0];
+        assert_eq!(d.pins, ["PC0", "PA1"]);
+        assert_eq!(d.settings["sample_ch10"], 3);
+        assert_eq!(d.settings["sample_ch1"], 6);
+        assert_eq!(d.settings["resolution"], 10);
+        assert_eq!(d.settings["vrefint"], 1);
+        assert_eq!(p.hardware.clock.as_ref().unwrap().options.adc_div, Some(4));
+    }
+    #[test]
+    fn reject_ambiguous_or_unrepresentable_adc_programs() {
+        for raw in [
+            RECORDS.replace("RANK_2", "RANK_1"),
+            RECORDS.replace("=3\nADC1.Resolution", "=4\nADC1.Resolution"),
+            RECORDS.replace("ADC_CHANNEL_1\n", "ADC_CHANNEL_2\n"),
+            RECORDS.replace("56CYCLES", "8CYCLES"),
+            format!("{RECORDS}\nADC1.ContinuousConvMode=ENABLE"),
+            format!("{RECORDS}\nADC1.ExternalTrigConv=ADC_EXTERNALTRIG_T3_TRGO"),
+            format!("{RECORDS}\nRCC.ADCPresc=RCC_ADCPCLK2_DIV2"),
+            format!("{RECORDS}\nADC1.SingleDiff-2#ChannelRegularConversion=ADC_DIFFERENTIAL_ENDED"),
+            format!("{RECORDS}\nMcu.IP1=ADC2\nADC2.Channel=ADC_CHANNEL_10"),
+        ] {
+            let p = parse(&raw, None, &["ADC1"]).unwrap();
+            assert!(!p.conflicts.is_empty(), "{raw}");
+        }
+    }
+    #[test]
+    fn family_sampling_and_shared_pad() {
+        for (part, adc, pad, name, sample, expect) in [
+            ("STM32F103C8T6", "ADC2", "PA0", "ADC12_IN0", "13CYCLES_5", 2),
+            ("STM32G474RET6", "ADC1", "PA0", "ADC1_IN1", "247CYCLES_5", 6),
+            (
+                "STM32H743ZIT6",
+                "ADC1",
+                "PA0",
+                "ADC1_INP16",
+                "810CYCLES_5",
+                7,
+            ),
+        ] {
+            let p=parse(&format!("Mcu.CPN={part}\nMcu.IP0={adc}\n{pad}.Signal={name}\n{adc}.SamplingTime=ADC_SAMPLETIME_{sample}"),None,&[adc]).unwrap();
+            assert!(p.conflicts.is_empty(), "{p:?}");
+            assert_eq!(p.adc_sequences[0].sampling_codes, [expect])
+        }
+    }
+    #[test]
+    fn dma_and_trigger_require_activated_one_shot_owner() {
+        let raw=format!("{RECORDS}\nMcu.IP1=TIM3\nTIM3.OnePulseMode=TIM_OPMODE_SINGLE\nTIM3.MasterOutputTrigger=TIM_TRGO_UPDATE\nTIM3.Period=15999\nADC1.ExternalTrigConv=ADC_EXTERNALTRIGCONV_T3_TRGO\nADC1.ExternalTrigConvEdge=ADC_EXTERNALTRIGCONVEDGE_RISING\nDma.ADC1.0.Instance=DMA2_Stream0\nDma.ADC1.0.Channel=DMA_CHANNEL_0");
+        let p = parse(&raw, None, &["ADC1", "TIM3"]).unwrap();
+        assert!(p.conflicts.is_empty(), "{p:?}");
+        assert_eq!(p.hardware.devices[0].settings["trigger_tim"], 3);
+        assert_eq!(p.hardware.devices[1].settings["trgo"], 1);
+        assert!(!parse(&raw, None, &["ADC1"]).unwrap().conflicts.is_empty());
+    }
+}

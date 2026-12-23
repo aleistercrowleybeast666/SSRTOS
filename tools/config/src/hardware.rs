@@ -251,7 +251,7 @@ impl Project {
                     if matches!(d.name.as_str(), "TIM1" | "TIM2") {
                         outputs = 1;
                     }
-                    if d.scan() {
+                    if d.scan()|| !enabled&&crate::scan::adc(&d.name) {
                         pin.mode = 3;
                         pin.af = 0;
                     } else if d.name == "ADC1" {
@@ -535,7 +535,7 @@ impl Project {
                     param = rx << 1 | external;
                     "Fdcan1".into()
                 }
-                _ if d.scan() => format!("Route({route_index})"),
+                _ if d.scan()||!enabled&&crate::scan::adc(&d.name)&&!matches!(d.name.as_str(),"ADC1"|"ADC3") => format!("Route({route_index})"),
                 "ADC1" => "Adc1".into(),
                 "ADC3" => "Adc3".into(),
                 "DAC" => "Dac".into(),

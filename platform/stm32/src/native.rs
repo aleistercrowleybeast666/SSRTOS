@@ -12,7 +12,7 @@ use ss_driver::{Operation, Request};
 #[derive(Clone, Copy, Debug)]
 pub struct Route {
     pub hw: Instance,
-    /// Kernel clock and five protocol-specific words generated on the host.
+    /// Six protocol-specific words. ADC packs the startup delay with its flags.
     pub words: [u32; 6],
 }
 const _: () = assert!(core::mem::size_of::<Route>() == 40);

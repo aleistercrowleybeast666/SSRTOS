@@ -1,11 +1,15 @@
 //! Read CubeMX key/value data without executing generators or HAL code.
 //! Only signals in the selected device database may become active routes.
+mod adc;
 mod can;
 mod clock;
+mod dma;
 mod gpio;
 mod timer;
 use crate::{chip, hardware, Device, Hardware};
-pub use clock::{Board,ClockImport};
+pub use adc::Sequence;
+pub use clock::{Board, ClockImport};
+pub use dma::Assignment;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -23,6 +27,8 @@ pub struct Import {
     pub requested_clocks: BTreeMap<String, String>,
     pub interrupts: BTreeMap<String, String>,
     pub dma: BTreeMap<String, String>,
+    pub dma_routes: Vec<Assignment>,
+    pub adc_sequences: Vec<Sequence>,
     pub parameters: BTreeMap<String, String>,
     pub unknown: Vec<Note>,
     pub conflicts: Vec<String>,
@@ -46,6 +52,7 @@ fn fields(raw: &str) -> Result<Fields, String> {
             .trim()
             .replace("\\: ", ": ")
             .replace("\\:", ":")
+            .replace("\\#", "#")
             .replace("\\ ", " ");
         if key.is_empty() || key.len() > 256 || value.len() > 65536 || fields.len() > 32768 {
             return Err(format!("SS610 invalid or oversized IOC entry at line {n}"));
@@ -133,32 +140,31 @@ fn normalized(s: &str) -> &str {
         "SPI4_NSS" => "SPI4_CS",
         "SPI5_NSS" => "SPI5_CS",
         "SPI6_NSS" => "SPI6_CS",
-        "ADCx_IN0" => "ADC1_IN0",
-        "ADCx_IN1" | "ADC12_IN1" => "ADC1_IN1",
-        "ADCx_IN2" | "ADC12_IN2" => "ADC1_IN2",
         _ => s,
     }
 }
 
 pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Import, String> {
-    parse_board(raw,selected,activate,Board::default())
+    parse_board(raw, selected, activate, Board::default())
 }
-pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)->Result<Import,String>{
+pub fn parse_board(
+    raw: &str,
+    selected: Option<&str>,
+    activate: &[&str],
+    board: Board,
+) -> Result<Import, String> {
     let data = fields(raw)?;
     let chip = part(&data, selected)?;
     let db = hardware::database(chip.mcu);
     let mut import = Import {
         hardware:chip.reference("IOC-review"),clock_review:ClockImport{board,..ClockImport::default()},requested_clocks:BTreeMap::new(),interrupts:BTreeMap::new(),
-        dma:BTreeMap::new(),parameters:BTreeMap::new(),unknown:vec![],conflicts:vec![],
+        dma:BTreeMap::new(),dma_routes:vec![],adc_sequences:vec![],parameters:BTreeMap::new(),unknown:vec![],conflicts:vec![],
         warnings:vec!["Review the exact part, PCB, clock plan and debugger before use. No HAL code imported.".into()],
         owner:"Kernel owns SysTick, PendSV, SVC and vectors. SSRTOS initializes only devices with settings.init = 1.",
     };
     let mut devices = BTreeMap::new();
-    let mut requests = BTreeSet::new();
-    let mut ip = BTreeSet::new();
     let mut used_irq = BTreeSet::new();
     let mut pins = BTreeSet::new();
-    let mut streams = BTreeMap::new();
     for (k, (line, v)) in &data {
         let mut unknown = |reason: &str| {
             import.unknown.push(Note {
@@ -169,7 +175,6 @@ pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)-
             })
         };
         if numbered(k, "Mcu.IP") {
-            ip.insert(v.clone());
             if db.contains_key(v) {
                 devices.entry(v.clone()).or_insert_with(|| peripheral(v));
             } else if !matches!(
@@ -198,7 +203,7 @@ pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)-
         }
         if k.starts_with("RCC.") || matches!(k.as_str(), "PWR.VoltageScaling" | "FLASH.Latency") {
             import.requested_clocks.insert(k.clone(), v.clone());
-            if !clock::known(chip,k) {
+            if !clock::known(chip, k) {
                 unknown("not applied by the static clock adapter");
             }
             continue;
@@ -240,7 +245,7 @@ pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)-
                             "IRQ {} mapped for {name}, no CubeMX ISR or NVIC priority installed",
                             profile.irq
                         ));
-                    } else if !matches!(irq, "DMA1_Stream6" | "DMA1_Channel1" | "DMA1_Stream0") {
+                    } else if dma::slot(chip.driver, irq).is_none() {
                         unknown("IRQ not in driver database");
                     }
                 }
@@ -249,38 +254,6 @@ pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)-
         }
         if k.starts_with("Dma.") || k.starts_with("DMA.") {
             import.dma.insert(k.clone(), v.clone());
-            let mut parts = k.split('.');
-            let request = parts.nth(1).unwrap_or("");
-            if k.ends_with(".Instance") {
-                if let Some(first) = streams.insert(v.clone(), request.to_owned()) {
-                    if first != request {
-                        import
-                            .conflicts
-                            .push(format!("DMA {v} requested by {first} and {request}"));
-                    }
-                }
-                if request == "USART2_TX"
-                    && v == "DMA1_Stream6"
-                    && db.get("USART2").and_then(|d| d.dma.as_deref())
-                        == Some("DMA1_Stream6_Channel4")
-                {
-                    requests.insert(("USART2", "DMA1_Stream6_Channel4"));
-                } else if request == "USART2_TX" && v == "DMA1_Channel1" && chip.driver == "g474" {
-                    requests.insert(("USART2", "DMA1_Channel1_DMAMUX1_Request27"));
-                } else if request == "USART2_TX" && v == "DMA1_Stream0" && chip.driver == "h743" {
-                    requests.insert(("USART2", "DMA1_Stream0_DMAMUX1_Request44"));
-                } else {
-                    unknown("DMA mapping not available");
-                }
-            } else if k.ends_with(".Channel") && request == "USART2_TX" && chip.driver == "f407" {
-                if !matches!(v.as_str(), "DMA_CHANNEL_4" | "4") {
-                    import
-                        .conflicts
-                        .push("USART2_TX requires DMA channel 4".into());
-                }
-            } else if !numbered(request, "Request") && request != "RequestsNb" {
-                unknown("DMA parameter not applied by the fixed TX driver");
-            }
             continue;
         }
         if gpio::property(k) {
@@ -321,7 +294,14 @@ pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)-
             let signal = if gpio::is_exti(v) {
                 "GPIO_Input"
             } else {
-                normalized(v)
+                match adc::resolve(&db, &data, pad, v) {
+                    Ok(Some(sig)) => sig,
+                    Ok(None) => normalized(v),
+                    Err(s) => {
+                        import.conflicts.push(s);
+                        v.as_str()
+                    }
+                }
             };
             let owner = if matches!(signal, "GPIO_Input" | "GPIO_Output") {
                 gpio(chip, pad)
@@ -511,19 +491,13 @@ pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)-
                     dev.settings
                         .insert("external".into(), (v == "CAN_MODE_NORMAL") as u32);
                 }
+                _ if crate::scan::adc(instance) && adc::known(k) => (),
                 _ if can::convert(dev, k, v) => (),
                 _ => unknown("peripheral property requires explicit driver review"),
             }
         } else {
             unknown("unmapped CubeMX property");
         }
-    }
-    if ip.iter().any(|id| id.starts_with("ADC") && id != "ADC1")
-        && data.values().any(|(_, v)| v.starts_with("ADCx_"))
-    {
-        import
-            .conflicts
-            .push("ambiguous ADC instance, select a single explicit ADC route".into());
     }
     for &name in activate {
         if let Some(dev) = devices.get_mut(name) {
@@ -532,22 +506,6 @@ pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)-
             import
                 .conflicts
                 .push(format!("cannot enable unrecognized or absent {name}"));
-        }
-    }
-    for (name, route) in requests {
-        let dev = devices
-            .entry(name.into())
-            .or_insert_with(|| peripheral(name));
-        if dev.settings["init"] == 1 {
-            dev.dma = Some(route.into());
-        } else {
-            import
-                .hardware
-                .external
-                .insert(format!("ioc.dma.{name}"), route.into());
-            import.warnings.push(format!(
-                "{route} preserved as inactive until {name} is explicitly enabled"
-            ));
         }
     }
     for d in devices
@@ -566,6 +524,8 @@ pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)-
             d.settings.insert("data_bits".into(), bits);
         }
     }
+    dma::apply(&data, &mut import, &mut devices, chip);
+    adc::apply(&data, &mut import, &mut devices, chip);
     if let Some(d) = devices.get_mut("FDCAN1") {
         if d.settings.get("brs") != Some(&1) && d.settings.keys().any(|s| s.starts_with("data_")) {
             d.settings.retain(|key, _| !key.starts_with("data_"));
@@ -583,8 +543,9 @@ pub fn parse_board(raw:&str,selected:Option<&str>,activate:&[&str],board:Board)-
     {
         import.warnings.push("Inactive devices retain pins but do not initialize hardware. Review settings before enabling.".into());
     }
-    clock::classify(&mut import, chip,&data);
+    clock::classify(&mut import, chip, &data);
     timer::apply(&data, &mut import, chip);
+    adc::crosscheck(&data, &mut import, chip);
     Ok(import)
 }
 

@@ -31,8 +31,14 @@ impl Route {
     fn ranks(&self) -> usize {
         self.words[1].count_ones() as usize
     }
+    fn entry(&self, i: usize) -> u32 {
+        self.words[[2, 3, 4, 0][i / 4]] >> (8 * (i % 4)) & 255
+    }
     fn rank(&self, i: usize) -> u32 {
-        self.words[2 + i / 6] >> (5 * (i % 6)) & 31
+        self.entry(i) & 31
+    }
+    fn cycles_per_us(&self) -> u32 {
+        self.words[5] >> 18 & 511
     }
     fn resolution(&self) -> u32 {
         self.words[5] >> 6 & 31
@@ -47,7 +53,7 @@ impl Route {
     fn adc_delay(&self, io: &mut impl Registers, us: u32) {
         // For power-up only. Each volatile peripheral load consumes at
         // least one core cycle. Do not use the application time service.
-        for _ in 0..self.words[0].div_ceil(1_000_000) * us {
+        for _ in 0..self.cycles_per_us() * us {
             let _ = io.read(self.hw.base);
         }
     }
@@ -58,7 +64,7 @@ impl Route {
             let sample = if i + 1 == self.ranks() && self.flag_adc(VREF) {
                 7
             } else {
-                self.words[5] & 7
+                self.entry(i) >> 5
             };
             samples[(ch / 10) as usize] |= sample << (3 * (ch % 10))
         }
@@ -232,7 +238,7 @@ impl Route {
         };
         if !valid
             || !(1..=16).contains(&self.ranks())
-            || !(1..=500_000_000).contains(&self.words[0])
+            || !(1..=500).contains(&self.cycles_per_us())
             || self.flag_adc(TRGO) && !self.flag_adc(DMA)
         {
             return Err(SsResult::Invalid);
@@ -245,7 +251,7 @@ impl Route {
             }
             mask |= 1 << n;
         }
-        if mask != self.words[1] || (self.ranks()..18).any(|i| self.rank(i) != 0) {
+        if mask != self.words[1] || (self.ranks()..16).any(|i| self.entry(i) != 0) {
             return Err(SsResult::Invalid);
         }
         let hw = self.hw;
@@ -443,12 +449,29 @@ mod tests {
         silicon::{f103, Instance},
     };
     fn plan(hw: Instance, ranks: &[u32], flags: u32) -> Route {
-        let mut words = [16_000_000, 0, 0, 0, 0, flags | 12 << 6];
+        let mut words = [0, 0, 0, 0, 0, flags | 12 << 6 | 16 << 18];
         for (i, &ch) in ranks.iter().enumerate() {
             words[1] |= 1 << ch;
-            words[2 + i / 6] |= ch << (5 * (i % 6));
+            words[[2, 3, 4, 0][i / 4]] |= (ch | (flags & 7) << 5) << (8 * (i % 4));
         }
         Route { hw, words }
+    }
+    #[test]
+    fn all_sixteen_ranks_have_independent_sample_codes() {
+        let ranks: [u32; 16] = core::array::from_fn(|i| 15 - i as u32);
+        let mut route = plan(f407::ADC1, &ranks, DMA);
+        for i in 0..16 {
+            route.words[[2, 3, 4, 0][i / 4]] |= ((i as u32) & 7) << (8 * (i % 4) + 5);
+        }
+        let mut io = Model::default();
+        route.sample_times(&mut io);
+        for (i, &ch) in ranks.iter().enumerate() {
+            let reg = route.hw.base + if ch < 10 { 0x10 } else { 0xc };
+            assert_eq!(route.rank(i), ch);
+            assert_eq!(io.read(reg) >> (3 * (ch % 10)) & 7, (i as u32) & 7)
+        }
+        assert_eq!(route.cycles_per_us(), 16);
+        assert_eq!(route.words[1], 65535)
     }
     fn request(count: usize) -> Transfer {
         Transfer {
