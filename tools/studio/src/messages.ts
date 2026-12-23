@@ -1,5 +1,11 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '四线 SD 卡': '4-bit SD card',
+  '按 512 字节扇区分配。请核对实际分区范围。': 'Allocate 512-byte sectors. Check the real partition range.',
+  '请在设备引脚中同步选择或取消 PC9、PC10 和 PC11。硬件行为待验证。':
+    'Select or clear PC9, PC10 and PC11 in the device pins as well. Hardware validation pending.',
+  '需要额外连接 PC9、PC10、PC11 和板级上拉。切换失败将终止请求。':
+    'Requires PC9, PC10, PC11 and board pull-ups. A negotiation failure stops the request.',
   中断收发: 'Interrupt transfer',
   '独占串口，发送和接收共 64 字节。与接收队列、DMA 和 LIN 互斥。':
     'Exclusive UART. TX and RX share 64 bytes. Incompatible with the RX queue, DMA and LIN.',

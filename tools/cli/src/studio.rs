@@ -25,6 +25,7 @@ struct Fields {
     sectors: String,
     write_card: bool,
     idma: bool,
+    wide: bool,
     standard: bool,
     name: String,
     owner: String,
@@ -117,6 +118,7 @@ impl Fields {
                 (self.write_card, "--card-write"),
                 (self.standard, "--card-standard"),
                 (self.idma, "--card-idma"),
+                (self.wide, "--card-wide"),
             ] {
                 if on {
                     cmd.push(flag.into());

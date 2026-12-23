@@ -1,4 +1,4 @@
-//! SDHC/SDXC in 1-bit SD mode, with an optional bounded CMD18/CMD25 stream. No command is supplied by
+//! SDHC/SDXC in 1-bit or negotiated 4-bit SD mode, with an optional bounded CMD18/CMD25 stream. No command is supplied by
 //! the caller. The driver owns the deadline and must abort any failed or
 //! cancelled operation before a new request is admitted.
 use super::{f407, h743, Registers};
@@ -104,6 +104,20 @@ impl Host {
         if command == Command::Stop && self == Self::H743 {
             flags |= 1 << 7;
         }
+        #[cfg(any(test, feature = "sd-wide"))]
+        if command == Command::Scr {
+            // The card is still in one-bit mode. SCR is eight bytes,
+            // independent of sector size and any reserved IDMA window.
+            io.write(base + DCTRL, 0);
+            io.write(base + DTIMER, 40_000);
+            io.write(base + DLEN, 8);
+            let mut ctrl = (3 << 4) | 2;
+            match self {
+                Self::F407 => ctrl |= 1,
+                Self::H743 => flags |= 1 << 6,
+            }
+            io.write(base + DCTRL, ctrl);
+        }
         if command == Command::Read || sending {
             io.write(base + DCTRL, 0);
             // 200 ms of card clock in either profile.
@@ -166,6 +180,10 @@ enum Command {
     Program = 24,
     Power = 41,
     App = 55,
+    #[cfg(any(test, feature = "sd-wide"))]
+    Scr = 51,
+    #[cfg(any(test, feature = "sd-wide"))]
+    Width = 6,
 }
 impl Command {
     fn index(self, bytes: usize) -> u32 {
@@ -182,6 +200,10 @@ enum Phase {
     Cold,
     Issue(Command, Tick),
     Wait(Command),
+    #[cfg(any(test, feature = "sd-wide"))]
+    Capabilities,
+    #[cfg(any(test, feature = "sd-wide"))]
+    Switch,
     #[cfg(all(any(test, feature = "sd-idma"), any(test, feature = "sd-write")))]
     Upload,
     #[cfg(any(test, feature = "sd-idma"))]
@@ -208,6 +230,8 @@ pub type Reader = Stream<512>;
 /// Trusted staging has a compile-time size. The service releases only the
 /// requested prefix, after all data, stop and status checks have passed.
 pub struct Stream<const N: usize> {
+    #[cfg(any(test, feature = "sd-wide"))]
+    width: wide::Width,
     host: Host,
     phase: Phase,
     lba: u32,
@@ -228,6 +252,8 @@ impl<const N: usize> Stream<N> {
         Self {
             host,
             phase: Phase::Cold,
+            #[cfg(any(test, feature = "sd-wide"))]
+            width: wide::Width::Single,
             lba: 0,
             rca: 0,
             last_lba: 0,
@@ -302,6 +328,10 @@ impl<const N: usize> Stream<N> {
             self.write = WritePhase::None;
         }
         self.phase = Phase::Cold;
+        #[cfg(any(test, feature = "sd-wide"))]
+        if self.width != wide::Width::Single {
+            self.width = wide::Width::Requested;
+        }
         self.filled = 0;
         self.rca = 0;
         self.last_lba = 0;
@@ -341,7 +371,12 @@ impl<const N: usize> Stream<N> {
                         self.write = WritePhase::Issued;
                         self.lba
                     }
-                    Idle | Cid | Address | App | Stop => 0,
+                    App => self.rca,
+                    #[cfg(any(test, feature = "sd-wide"))]
+                    Scr => 0,
+                    #[cfg(any(test, feature = "sd-wide"))]
+                    Width => 2,
+                    Idle | Cid | Address | Stop => 0,
                 };
                 if self.host == Host::F407 && f407::SD_NAMED && cmd == Select {
                     // Only switch while both host state machines are inactive.
@@ -373,7 +408,25 @@ impl<const N: usize> Stream<N> {
                     Idle => Interface,
                     Interface if r & 0xfff == 0x1aa => App,
                     Interface => return Err(SsResult::Unsupported),
-                    App if r & (1 << 5) != 0 => Power,
+                    #[cfg(any(test, feature = "sd-wide"))]
+                    App if self.rca != 0 && r & (1 << 5) != 0 => match self.width {
+                        wide::Width::Requested => Scr,
+                        wide::Width::Offered => Width,
+                        _ => return Err(SsResult::State),
+                    },
+                    #[cfg(any(test, feature = "sd-wide"))]
+                    Scr | Width => {
+                        if r & R1_ERRORS != 0 || r & 32 == 0 {
+                            return Err(SsResult::Io);
+                        }
+                        self.phase = if cmd == Scr {
+                            Phase::Capabilities
+                        } else {
+                            Phase::Switch
+                        };
+                        return Ok(());
+                    }
+                    App if r & (1 << 5) != 0 && self.rca == 0 => Power,
                     App => return Err(SsResult::Io),
                     Power if r & (1 << 31) == 0 => App,
                     Power if r & POWER_MASK != 0 && r & (1 << 30) != 0 && r & (1 << 24) == 0 => Cid,
@@ -399,6 +452,8 @@ impl<const N: usize> Stream<N> {
                         Select
                     }
                     Select | Stop => Status,
+                    #[cfg(any(test, feature = "sd-wide"))]
+                    Status if r & 0x1f00 == 0x900 && self.width == wide::Width::Requested => App,
                     Status if r & 0x1f00 == 0x900 && self.stopping => {
                         self.stopping = false;
                         #[cfg(any(test, feature = "sd-write"))]
@@ -446,6 +501,8 @@ impl<const N: usize> Stream<N> {
                 };
                 self.phase = Phase::Issue(next, now.wrapping_add(2));
             }
+            #[cfg(any(test, feature = "sd-wide"))]
+            Phase::Capabilities | Phase::Switch => self.negotiate(io, now)?,
             Phase::Data => self.receive(io, now)?,
             #[cfg(all(any(test, feature = "sd-idma"), any(test, feature = "sd-write")))]
             Phase::Upload => {
@@ -640,6 +697,8 @@ impl<R: Registers> ss_driver::sector::Hardware for Port<R> {
 
 #[cfg(any(test, feature = "sd-idma"))]
 mod idma;
+#[cfg(any(test, feature = "sd-wide"))]
+mod wide;
 #[cfg(any(test, feature = "sd-idma"))]
 impl<R: Registers, const N: usize, W: Window> Card<R, N, W> {
     pub const fn with_window(io: R, window: W) -> Self {

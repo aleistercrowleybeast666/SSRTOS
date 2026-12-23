@@ -1,0 +1,13 @@
+{
+  "result": "FAIL",
+  "cause": "The independent media SVC guard expected the single-line policy on four-bit builds. Artifact checks covered table bytes but not their consumer.",
+  "observed": "F407 Standard, arm-none-eabi-nm -C and size -A. Same binary SHA-256 on rebuild. No sd::Card...poll or start_range remained in the 4-bit ELF.",
+  "before_text_bytes": {
+    "f407_one_4": 19944,
+    "f407_one_1": 23260
+  },
+  "scope": "Offline. A uniform table mismatch made the other four-bit requests unusable as well. Only the F407 Standard symbol pair was inspected.",
+  "replaced_by": "card-width-fixed.json",
+  "invalid_runs": "card-width.json",
+  "invalid_runs_sha256": "3a3a8d7187bf5d28cb769a5dc9911324ce653ce5d9dd334433b270a2b7e82496"
+}

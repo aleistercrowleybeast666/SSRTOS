@@ -282,10 +282,17 @@ def media_routes(tree):
     driver = compact(item(tree("arch/arm/driver.rs"), "driver_call"))
     require("#[cfg(any(ss_sd_read,ss_media))]126|155=>returnself.storage_call(frame,op,device,b,c,d)" in driver,
             "storage dispatch or argument routing changed")
-    leaf = compact(item(tree("arch/arm/driver/media.rs"), "storage_call"))
+    media = tree("arch/arm/driver/media.rs")
+    leaf = compact(item(media, "storage_call"))
+    policy = compact(item(media, "CARD_POLICY", "const_item"))
+    for bit in ["(CARD_BYTES/512-1)asu16", "((cfg!(ss_card_idma)asu16)<<8)", "((cfg!(ss_card_wide)asu16)<<9)"]:
+        require(bit in policy, "storage policy bit mismatch: " + bit)
+    require("d.mask==CARD_POLICY" in compact(media), "missing storage policy assertion")
+    require("letcard=card.four_bit();" in compact(item(media,"card_port")), "missing wide card adapter")
     for branch in ("#[cfg(ss_sd_read)]ifop==126{returnself.sd_read(frame,device,code,addrasusize);}",
                    "#[cfg(ss_media)]ifop==155{", "!device_info.enabled||device_info.dma",
                    "p<frame+32||p<ctx.user_sp||!ctx.contains(p,bytes)",
+                   "ifdevice_info.mask!=CARD_POLICY{returnErr(SsResult::State);}",
                    "writable:device_info.parameter==2"):
         require(branch in leaf, "storage leaf guard changed: " + branch)
     require(leaf.endswith("Err(SsResult::Unsupported)}"), "missing storage fallback")

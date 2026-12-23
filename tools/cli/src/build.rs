@@ -399,6 +399,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.native_storage(), "ss_media"),
                 (self.p.native_card(), "ss_card"),
                 (self.p.card_idma(), "ss_card_idma"),
+                (self.p.card_wide(), "ss_card_wide"),
                 (self.p.native_nor(), "ss_nor"),
                 (super::gen::stepped_bus(&self.p), "ss_bus"),
                 (super::gen::stepped_adc(&self.p), "ss_adc_step"),

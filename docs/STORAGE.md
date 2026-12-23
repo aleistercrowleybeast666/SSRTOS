@@ -26,7 +26,7 @@
 
 |介质|硬件设置与范围|当前证据|
 |---|---|---|
-|F407 SDIO、H743 SDMMC1|`init=1, read_blocks=1`，单线 SDHC/SDXC，授权单位为包含两端的 512 B LBA|[实卡读、写后恢复与双介质](../tests/alpha/FIELD30.md)。按实测版本和 LBA 限定，读写均 Experimental|
+|F407 SDIO、H743 SDMMC1|`init=1, read_blocks=1`，默认单线 SDHC/SDXC，授权单位为包含两端的 512 B LBA|[实卡读、写后恢复与双介质](../tests/alpha/FIELD30.md)。按实测版本和 LBA 限定，读写均 Experimental|
 |H743 QUADSPI|`init=1, nor_blocks=1`，W25Q64JV，授权单位为 4 KiB 扇区 0..2047|仅第 7 扇区。已测读撤销后恢复、单段写入、全部擦除校验及未确认擦除时的重启隔离。[成功与失败条件](../tests/alpha/README.md#b13h-写入擦除确认和重启隔离)分别保留。原生介质仍为 Experimental|
 |SPI1、I²C1/2|既有受权分步总线，按设备接入适配器|具体存储芯片协议、短路恢复或页保证必须按适配器复核|
 |FatFs、littlefs|所有者应用链接选定适配器与合法上游源，提供块接口|双实例 Protected RAM 工程均通过 QEMU。原生卡文件系统尚未实物验证|
@@ -40,7 +40,7 @@
 - `ss_driver_card_try(device, code, first, count, data)` 和 Rust `Device::card_try(action, first, count, data)` 只供所有者线程使用。1 到 4 个连续逻辑块必须在同一项授权内，起点、长度、读写方向、设备和线程在整个事务中保持一致。多块使用 CMD18/CMD25，数据计数、CRC、活动标志检查后发 CMD12，再用 CMD13 确认卡就绪并处于传输态。确认之前不会交付读取结果。
 - 编程开始和读取轮询各需要当前栈上 `512 × count` 字节。其余阶段传空指针。内核保留相应静态容量，接收成功或提交写入的系统调用会一次复制该前缀。若限制最大不可抢占时间，先用小的 `max_blocks`，将拷贝、缓存维护、命令和窗口间隙纳入测量。高层 `ss_service_media_step` 仍按单块执行局部更新和读回校验。
 - 开启 IDMA 后再预留 `512 × max_blocks` 字节、32 B 对齐的专用窗口。固件核对设备表，验证器检查窗口大小、地址、与其他 DMA 分配是否重叠。缓存交接只操作完整专用行。应用始终不能借用该窗口。开始和完成各检查一次使能状态，收到 DATAEND 后确认传输计数归零、引擎停止，回收接收缓存，再分批搬回。中止时若 DMA 仍在途、多块卡未确认停止或写入状态不明，控制器及其窗口隔离至硬件复位。复位前先评估介质一致性。
-- 参考配置仍使用单线，F407 具名数据时钟 50 kHz，H743 为 200 kHz。只按数据位计算，4 扇区分别需要 327.68 ms、81.92 ms，另有协议开销和设备等待时间。项目必须选择能持续服务 FIFO 的调度方案。读写接口不提供掉电原子性、文件系统一致性或物理时间保证。
+- 默认单线，F407 具名数据时钟 50 kHz，H743 为 200 kHz。只按数据位计算，4 扇区分别需要 327.68 ms、81.92 ms，另有协议开销和设备等待时间。项目必须选择能持续服务 FIFO 的调度方案。读写接口不提供掉电原子性、文件系统一致性或物理时间保证。
 - 主机复验覆盖整段授权、部分传输、CMD12 错误、卡忙、读取和编程、IDMA 停止失败及缓存顺序。见[模型测试](../platform/stm32/src/sd/tests/ranges.rs)与[固件制品](../tests/engineering/card-build.json)。新组合为 Experimental，待使用独立空白分区复核多块内容、拔卡、异常、预算中断与恢复。旧单块记录只适用于原版本。
 
 ### 访问范围和时间预算
@@ -96,7 +96,7 @@ ss build CardDemo
 ss verify CardDemo
 ```
 
-- 默认 Protected、只读。F407 系列去掉 `--card-idma`，改为具有该总线的具体料号，例如 `STM32F407VET6`。可显式选择 `--card-standard`。F407 与 H743 的参考走线均为 PC8、PC12、PD2。请检查板卡的电源、上拉、卡槽和时钟。
+- 默认 Protected、只读。四线需显式加 `--card-wide`。F407 系列去掉 `--card-idma`，改为具有该总线的具体料号，例如 `STM32F407VET6`。可显式选择 `--card-standard`。F407 与 H743 的参考走线默认 PC8、PC12、PD2，四线另接 PC9、PC10、PC11。请检查板卡的电源、上拉、卡槽和时钟。
 - `--card-write` 才会配置写路径和授权。无论是否启用，示例应用只读取根目录中已有非空文件 `SS000000.BIN` 的第一个字节。工作线程首次挂载失败后保持离线。生成器关闭建立文件系统、TRIM 和长文件名，FAT12、FAT16、FAT32 使用 512 B 扇区，未支持 exFAT。
 - 队列只传小请求。FatFs、[磁盘回调](../community/storage/ss_fat_card.c)及其静态状态属于独立 SoftRt 应用。参考配置有一个连续授权和一个周期窗口。块回调分组，不把 FatFs 私有缓存交给 DMA。一次请求最多 256 个物理批次和 200 万次轮询，另检查超时和预算。余量不足时结束当前周期任务，下一次释放后在原调用栈继续。只有设备完成和状态确认之后才允许同步成功。取消失败时隔离。已提交到介质的修改不能由客户超时撤销。
 - 330 ms 启动余量、8 tick 让出余量和 10 s 客户期限是该示例的配置选择。它们不保证任意介质在窗口内完成。尤其注意 PIO 服务间隔、切窗时的 FIFO 溢出、超时后的写入状态和 FAT 元数据一致性。涉及重要数据时由集成方实施备份和掉电恢复。
@@ -121,3 +121,11 @@ python tests/alpha/files.py --fatfs target/card-fat --littlefs target/card-lfs
 两个项目均沿用双实例示例。控制应用只提交有界请求，`card` 在自己的软实时线程里挂载 RAM 文件系统，`audit` 独立记录。挂载失败就停止受理，客户有截止时间。RAM 回调内没有物理事务，不借出指针。每次写入后卸载再挂载，下一次读取须匹配。FatFs 模型为 128 个逻辑扇区稀疏分配 64 个 512 B 槽，未分配读取零，容量不足拒绝写入。littlefs 模型为 8 个 4 KiB 块。不要把同步 RAM 回调直接替换为轮询外设的代码。
 
 生成时给文件系统命名空间使用 `ss_fs_media.h`。SDK 的 `ss_media.h` 只定义物理块接口。不要把历史示例的同名头原样拼接。两个模型的 MPU 分区采用 256 KiB Flash 布局，**不适用于本轮仅授权前 128 KiB 的实物台架**。运行 `python tests/alpha/files.py` 可检查两种包含顺序、C/C++ 声明及[已保存结果](../tests/alpha/results/storage-files.json)。复核制品时另外检查挂载和适配器符号仅出现于 `card` 分区。模型不给出真实卡延迟、持久性或硬件取消保证。
+
+## 四线 SD 卡
+
+F4 SDIO 和 H7 SDMMC1 的具名卡服务可在原有 settings 增加 `bus_width=4`。除 D0、CK 和 CMD，在设备 pins 和引脚表额外选择 PC9/D1、PC10/D2、PC11/D3。若与 SPI、UART、SDRAM 等占用冲突，需先调整分配。使用 SSStudio 或 `ss new ... dual_storage ... --card-wide` 可直接生成六根信号线的配置。未配置宽度的旧工程仍按单线构建。设备表的 mask 位 9 记录四线选择，位 8 独立记录内部 DMA。四线不改变只读默认值、写授权、最大扇区数或应用隔离。
+
+[SD 协议第 4.3.1 节和 SCR 字段](https://www.sdcard.org/cms/wp-content/themes/sdcard-org/dl.php?f=Part1_Physical_Layer_Simplified_Specification_Ver6.00.pdf)要求在传输状态对未锁定的卡执行宽度切换。驱动从单线开始，在 CMD13 后通过带 RCA 的 CMD55 和 ACMD51 读取 SCR。只有能力位、数据计数、完成状态均匹配才发 CMD55 和 ACMD6(2)。回应通过后等待主机空闲，在 [F407 SDIO](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的 CLKCR 位 11 或 [H743 SDMMC](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的位 14 写入宽度，再回读并复查卡状态。失败不会继续扇区操作或静默回退。安全退出后重新协商，未确认静止的写入或 IDMA 仍保持隔离。
+
+保留静态卡时钟。在名义 50/200 kHz 下，每传送 32 字节数据，四线所需纯数据时长约为 1.28/0.32 ms。该计算未包括卡等待、协议开销和软件处理，不能作为吞吐承诺。PIO 需核对服务间隔和 FIFO 余量。H743 的持续传输宜另行评估 IDMA。四线、连续多块和 IDMA 的硬件结果仍为 UNKNOWN，历史单线数据不能替代。模型测试见 [sd/tests.rs](../platform/stm32/src/sd/tests.rs)，交叉构建见 [card_width.py](../tests/engineering/card_width.py)。

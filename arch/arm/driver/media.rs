@@ -32,6 +32,38 @@ pub(super) struct Ports {
     #[cfg(ss_nor)]
     nor: Service<ss_stm32::nor::Port<Io>, 32>,
 }
+#[cfg(ss_card)]
+const CARD_POLICY: u16 = (CARD_BYTES / 512 - 1) as u16
+    | ((cfg!(ss_card_idma) as u16) << 8)
+    | ((cfg!(ss_card_wide) as u16) << 9);
+
+// Fail the build if the generated device table cannot reach the storage
+// service. The runtime uses this exact policy for the caller's device.
+#[cfg(ss_card)]
+const _: () = {
+    let mut n = 0;
+    let mut found = 0;
+    while n < DEVICE_COUNT {
+        let d = &DEVICES[n];
+        if matches!(d.kind, Kind::Sdio | Kind::Sdmmc1) && d.enabled {
+            assert!(!d.dma && matches!(d.parameter, 1 | 2) && d.mask == CARD_POLICY);
+            found += 1;
+        }
+        n += 1;
+    }
+    assert!(found == 1);
+};
+
+#[cfg(ss_card)]
+const fn card_port() -> Card {
+    #[cfg(ss_card_idma)]
+    let card = Card::with_window(Io, Window);
+    #[cfg(not(ss_card_idma))]
+    let card = Card::new(SD_HOST, Io);
+    #[cfg(ss_card_wide)]
+    let card = card.four_bit();
+    card
+}
 impl Ports {
     pub(super) const fn new() -> Self {
         Self {
@@ -40,10 +72,8 @@ impl Ports {
                 ss_stm32::sd::Port::new(SD_HOST, Io),
                 SD_TICK_HZ,
             ),
-            #[cfg(all(ss_card, not(ss_card_idma)))]
-            card: Service::new(Card::new(SD_HOST, Io), SD_TICK_HZ),
-            #[cfg(ss_card_idma)]
-            card: Service::new(Card::with_window(Io, Window), SD_TICK_HZ),
+            #[cfg(ss_card)]
+            card: Service::new(card_port(), SD_TICK_HZ),
             #[cfg(ss_nor)]
             nor: Service::new(ss_stm32::nor::Port::new(Io), SD_TICK_HZ),
         }
@@ -123,9 +153,7 @@ impl Runtime {
             let (request, phase, bytes) = match device_info.kind {
                 #[cfg(ss_card)]
                 Kind::Sdio | Kind::Sdmmc1 => {
-                    let policy =
-                        (CARD_BYTES / 512 - 1) as u16 | (u16::from(cfg!(ss_card_idma)) << 8);
-                    if device_info.mask != policy {
+                    if device_info.mask != CARD_POLICY {
                         return Err(SsResult::State);
                     }
                     MediaRequest::decode_card(owner, id as u8, device, code, addr, CARD_BYTES)?

@@ -42,7 +42,7 @@ fn transaction(r: &mut Reader, m: &mut Model, now: &mut Tick, cmd: Command, arg:
         Host::H743 => {
             0x1000
                 | response << 8
-                | if matches!(cmd, Command::Read | Command::Program) {
+                | if matches!(cmd, Command::Read | Command::Program | Command::Scr) {
                     64
                 } else {
                     0
@@ -441,3 +441,102 @@ fn program_ack_must_precede_f407_transmit_enable() {
     assert_eq!(reader.abort(&mut io), Err(SsResult::Fault));
 }
 mod ranges;
+
+#[test]
+fn wide_negotiates_only_with_card_support_and_after_tran() {
+    use Command::*;
+    for host in HOSTS {
+        let b = host.base();
+        let clock = if host == Host::F407 {
+            510
+        } else {
+            80 | (1 << 17)
+        };
+        let bit = if host == Host::F407 { 1 << 11 } else { 1 << 14 };
+        for scr in [0x105, 0x505] {
+            let mut r = Card::<Model, 512>::new(host, Model::default())
+                .four_bit()
+                .reader;
+            let mut m = Model::default();
+            let mut now = 5;
+            let rca = 0x2_0000;
+            r.begin(4, now, 1000).unwrap();
+            r.rca = rca;
+            r.phase = Phase::Issue(Status, now);
+            m.map.insert(b + 4, clock);
+            for (cmd, arg, resp) in [
+                (Status, rca, 0xe00),
+                (Status, rca, 0x900),
+                (App, rca, 0x920),
+                (Scr, 0, 0x920),
+            ] {
+                transaction(&mut r, &mut m, &mut now, cmd, arg, resp);
+            }
+            assert_eq!(m.map[&(b + DLEN)], 8);
+            assert_eq!(
+                m.map[&(b + DCTRL)],
+                if host == Host::F407 { 51 } else { 50 }
+            );
+            m.sequence.insert(b + FIFO, [scr, 0].into());
+            m.map.insert(b + STA, word(host));
+            step(&mut r, &mut m, now);
+            assert_eq!(m.sequence[&(b + FIFO)].len(), 2);
+            assert_eq!(m.map[&(b + 4)], clock);
+            m.map.insert(
+                b + STA,
+                DATAEND | DBCKEND | if host == Host::F407 { 1 << 21 } else { 0 },
+            );
+            if scr == 0x105 {
+                assert_eq!(r.poll(&mut m, now), Err(SsResult::Unsupported));
+                assert_eq!(m.map[&(b + 4)], clock);
+            } else {
+                step(&mut r, &mut m, now);
+                transaction(&mut r, &mut m, &mut now, App, rca, 0x920);
+                transaction(&mut r, &mut m, &mut now, Width, 2, 0x920);
+                m.map.insert(b + STA, 1 << 12);
+                step(&mut r, &mut m, now);
+                assert_eq!(m.map[&(b + 4)], clock);
+                m.map.insert(b + STA, empty(host));
+                step(&mut r, &mut m, now);
+                assert_eq!(m.map[&(b + 4)], clock | bit);
+                transaction(&mut r, &mut m, &mut now, Status, rca, 0x900);
+                transaction(&mut r, &mut m, &mut now, Read, 4, 0x900);
+                assert_eq!(m.map[&(b + DLEN)], 512);
+            }
+            r.abort(&mut m).unwrap();
+            assert_eq!(r.width, wide::Width::Requested);
+            assert_eq!(m.map[&(b + 4)] & bit, 0);
+        }
+    }
+}
+
+#[test]
+fn wide_refuses_locked_card_wrong_ack_and_truncated_scr() {
+    for host in HOSTS {
+        let b = host.base();
+        for (phase, resp) in [
+            (Phase::Wait(Command::Status), 0x0200_0900),
+            (Phase::Wait(Command::Width), 0x900),
+            (Phase::Wait(Command::Width), 0x0040_0920),
+            (Phase::Capabilities, 0x920),
+        ] {
+            let mut r = Reader::new(host);
+            r.width = wide::Width::Requested;
+            r.phase = phase;
+            let mut m = Model::default();
+            m.map.insert(
+                b + RESPCMD,
+                if phase == Phase::Wait(Command::Status) {
+                    13
+                } else {
+                    6
+                },
+            );
+            m.map.insert(b + RESP1, resp);
+            m.map.insert(b + DCOUNT, 4);
+            m.map.insert(b + STA, DATAEND | CMDREND | DBCKEND);
+            assert_eq!(r.poll(&mut m, 1), Err(SsResult::Io));
+            assert_eq!(m.writes, 0);
+        }
+    }
+}

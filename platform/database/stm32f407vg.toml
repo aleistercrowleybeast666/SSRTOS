@@ -44,7 +44,7 @@ pins = {}
 
 [SDIO]
 irq = 49
-pins = { PC8 = "SDIO_D0", PC12 = "SDIO_CK", PD2 = "SDIO_CMD" }
+pins = { PC8 = "SDIO_D0", PC9 = "SDIO_D1", PC10 = "SDIO_D2", PC11 = "SDIO_D3", PC12 = "SDIO_CK", PD2 = "SDIO_CMD" }
 af = 12
 
 [USART1]

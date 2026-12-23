@@ -86,7 +86,10 @@ function createPlan(action: 'create' | 'create-card', form: Json) {
               plan.fatfs.last +
               ' · ' +
               (plan.fatfs.writable ? tr('可写介质') : tr('只读介质')) +
-              (plan.fatfs.idma ? ' · IDMA' : ''),
+              (plan.fatfs.idma ? ' · IDMA' : '') +
+              ' · ' +
+              plan.fatfs.bus_width +
+              ' bit',
             plan.fatfs.source.module + ' · ' + tr('保留上游授权，不提供格式化功能。'),
           ]
         : []),
@@ -109,6 +112,7 @@ const cardDefaults = () => ({
   mode: 'Protected',
   write_card: false,
   idma: false,
+  wide: false,
 })
 let card = cardDefaults()
 export function openFatCard() {
@@ -142,6 +146,7 @@ function fatCard() {
       first: card.first,
       sectors: card.sectors,
       idma: h7 && card.idma,
+      wide: card.wide,
       standard: card.mode === 'Standard',
       write_card: card.write_card,
     })
@@ -167,8 +172,15 @@ function fatCard() {
       ),
       note(
         (h7 ? 'SDMMC1' : 'SDIO') +
-          ' · PC8 / PC12 / PD2 · ' +
-          tr('单线，按 512 字节扇区分配。请核对实际分区范围。'),
+          (card.wide ? ' · PC8–PC12 / PD2 · ' : ' · PC8 / PC12 / PD2 · ') +
+          tr('按 512 字节扇区分配。请核对实际分区范围。'),
+      ),
+      toggle(
+        tr('四线 SD 卡'),
+        card,
+        'wide',
+        tr('需要额外连接 PC9、PC10、PC11 和板级上拉。切换失败将终止请求。'),
+        { ...local, render: true },
       ),
       h7
         ? toggle(tr('内部 DMA'), card, 'idma', tr('使用独立的 AXI SRAM 缓冲区。硬件行为待验证。'), local)

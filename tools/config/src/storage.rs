@@ -193,6 +193,11 @@ impl Project {
             .copied()
             .unwrap_or(1)
     }
+    pub fn card_wide(&self) -> bool {
+        self.hardware.devices.iter().any(|d| {
+            matches!(d.name.as_str(), "SDIO" | "SDMMC1") && d.settings.get("bus_width") == Some(&4)
+        })
+    }
     pub fn card_idma(&self) -> bool {
         self.hardware
             .devices
@@ -215,6 +220,13 @@ impl Project {
         let read = d.settings.get(mode).copied().unwrap_or(0);
         let write = d.settings.get("write_blocks").copied().unwrap_or(0);
         let named = self.storage_owner(&d.name).is_some();
+        if let Some(&width) = d.settings.get("bus_width") {
+            if nor || !matches!(width, 1 | 4) || width == 4 && (!named || read != 1 || !enabled) {
+                return Err(
+                    "bus_width=4 requires an enabled SD card with a named owner and block access",
+                );
+            }
+        }
         if d.settings.contains_key("max_blocks") || d.settings.contains_key("idma") {
             let count = d.settings.get("max_blocks").copied().unwrap_or(1);
             if nor || !named || read != 1 || !enabled || !(1..=4).contains(&count) {

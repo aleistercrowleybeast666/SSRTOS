@@ -25,7 +25,7 @@ const MODES: &str = "Set mode in system.toml. Both Standard and Protected use th
 
 // Name, arguments, purpose. Keep the short index and per-command usage together.
 const COMMANDS: &[(&str, &str, &str)] = &[
-    ("new", "<folder> [template] [--mcu <part>] [--shared-sdk | --embed-sdk] [--ioc <board.ioc> [--enable A,B] [--owner app] [--endpoints I2C1=0x3c] [board options]] [--preview | --review <sha256>]", "The default template is minimal. Use protected_app for a single Protected client. See ss catalog for starter_mcus and ss help import-ioc for board options. Creation never enables IOC controllers implicitly. For a named card worker use dual_storage --mcu <part> --fatfs <FatFs/src> --card-first <lba> --card-count <sectors> [--card-idma] [--card-write] [--card-standard]. The default is Protected read-only."),
+    ("new", "<folder> [template] [--mcu <part>] [--shared-sdk | --embed-sdk] [--ioc <board.ioc> [--enable A,B] [--owner app] [--endpoints I2C1=0x3c] [board options]] [--preview | --review <sha256>]", "The default template is minimal. Use protected_app for a single Protected client. See ss catalog for starter_mcus and ss help import-ioc for board options. Creation never enables IOC controllers implicitly. For a named card worker use dual_storage --mcu <part> --fatfs <FatFs/src> --card-first <lba> --card-count <sectors> [--card-wide] [--card-idma] [--card-write] [--card-standard]. The default is Protected read-only."),
     ("sdk list", "", "List installed and explicitly registered SDK directories."),
     ("sdk register", "<folder>", "Check and remember a local installed SDK. No downloads."),
     ("sdk remove", "<snapshot>", "Forget an SDK registration. Does not remove SDK files."),

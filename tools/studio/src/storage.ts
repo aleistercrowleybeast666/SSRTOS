@@ -371,7 +371,8 @@ export function blockOptions(d: Device) {
   const owner = instances().find(
     (i) => i.backend === 'Device' && i.device && (hw.bindings?.[i.device] ?? i.device) === d.name,
   )
-  const configured = d.settings.max_blocks !== undefined || d.settings.idma !== undefined
+  const configured =
+    d.settings.max_blocks !== undefined || d.settings.idma !== undefined || d.settings.bus_width !== undefined
   const count = d.settings.max_blocks ?? 1
   return stack(
     toggle(
@@ -387,6 +388,7 @@ export function blockOptions(d: Device) {
             delete d.settings.write_blocks
             delete d.settings.max_blocks
             delete d.settings.idma
+            delete d.settings.bus_width
           }
         },
         render: true,
@@ -415,6 +417,19 @@ export function blockOptions(d: Device) {
               else d.settings.max_blocks = v
             },
           }),
+          toggle(
+            tr('四线 SD 卡'),
+            { wide: d.settings.bus_width === 4 },
+            'wide',
+            tr('请在设备引脚中同步选择或取消 PC9、PC10 和 PC11。硬件行为待验证。'),
+            {
+              render: true,
+              onChange: (v) => {
+                if (v) d.settings.bus_width = 4
+                else delete d.settings.bus_width
+              },
+            },
+          ),
           d.name === 'SDMMC1'
             ? toggle(
                 tr('内部 DMA'),

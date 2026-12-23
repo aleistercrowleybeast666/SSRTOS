@@ -221,7 +221,7 @@ permissions = [{device="DAC3", rights=["write"], first=1, last=2, exclusive=true
 
 ## 批量存储
 
-具名卡一次 1 至 4 块，H743 可选 SDMMC1 单缓冲 IDMA。参阅[范围、缓存与停止](STORAGE.md#连续扇区与-h743-内部-dma)。新路径待实板，四线总线、双缓冲、调速及其他存储 IP 留待适配。
+具名卡一次 1 至 4 块，H743 可选 SDMMC1 单缓冲 IDMA。参阅[范围、缓存与停止](STORAGE.md#连续扇区与-h743-内部-dma)。可选[四线 SD 卡](STORAGE.md#四线-sd-卡)，新路径待实板。双缓冲、调速及其他存储 IP 留待适配。
 
 ## 低功耗定时器
 

@@ -26,6 +26,7 @@ pub(super) fn options(args: &Args<'_>, template: &str) -> Fallible<bool> {
         "--card-first",
         "--card-count",
         "--card-idma",
+        "--card-wide",
         "--card-standard",
     ];
     if !args.has("--fatfs") {
@@ -217,10 +218,16 @@ pub(super) fn apply(
     let controller = if h7 { "SDMMC1" } else { "SDIO" };
     let max_blocks = if idma { 4 } else { 2 };
     p.hardware.flash_bytes = 262144;
-    p.hardware.board = format!("{controller}-1bit-FatFs");
+    let wide = args.has("--card-wide");
+    let width = if wide { 4 } else { 1 };
+    p.hardware.board = format!("{controller}-{width}bit-FatFs");
     p.hardware.icache = h7;
     p.hardware.dcache = h7;
-    for (pin, signal) in [("PC8", "D0"), ("PC12", "CK"), ("PD2", "CMD")] {
+    let mut pads = vec![("PC8", "D0"), ("PC12", "CK"), ("PD2", "CMD")];
+    if wide {
+        pads.extend([("PC9", "D1"), ("PC10", "D2"), ("PC11", "D3")]);
+    }
+    for &(pin, signal) in &pads {
         p.hardware
             .pins
             .insert(pin.into(), format!("{controller}_{signal}"));
@@ -233,12 +240,15 @@ pub(super) fn apply(
     if write {
         settings.insert("write_blocks".into(), 1);
     }
+    if wide {
+        settings.insert("bus_width".into(), width);
+    }
     if idma {
         settings.insert("idma".into(), 1);
     }
     p.hardware.devices.push(Device {
         name: controller.into(),
-        pins: ["PC8", "PC12", "PD2"].map(String::from).to_vec(),
+        pins: pads.into_iter().map(|(pin, _)| pin.to_owned()).collect(),
         irq: None,
         dma: None,
         settings,
@@ -258,7 +268,7 @@ pub(super) fn apply(
         files,
     )?;
     let manifest = json!({"source":source,"controller":controller,"first":first,"count":count,"last":last,"writable":write,
-      "max_blocks":max_blocks,"idma":idma,"hardware":"UNKNOWN","formats_media":false});
+      "max_blocks":max_blocks,"idma":idma,"bus_width":width,"hardware":"UNKNOWN","formats_media":false});
     files.insert(
         "fatfs-origin.json".into(),
         serde_json::to_vec_pretty(&manifest)?,

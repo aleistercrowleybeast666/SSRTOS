@@ -973,3 +973,10 @@ SPI 标量兼容路径已去掉 SPI1 和 PA4 限制，支持每个控制器分�
 
 - 382 项 Rust 主机测试通过，包括两代 UART 的提前接收、9 位、完成、取消、溢出及 DMA 权限分离。移植检查 44 个源码和 14 个汇编/链接变异被拒绝，SSStudio 设备页和 CLI 真实联动通过。
 - [7 个 ARM 工程](../tests/engineering/uart-events.json)通过链接制品复核，含 3 个 Protected。5 个配置负例及向量表 4 字节变异拒绝。缺实板吞吐、抖动、打断帧及流控复验。
+
+### 8g · SDHC/SDXC 选择四线及制品检查缺口修正
+
+[四线 SD 卡](STORAGE.md#四线-sd-卡)由具名存储服务独占。保留默认单线和写权限边界。新增 ACMD51、宽度检查、ACMD6、空闲后主机切换和重复初始化。按配置编译，支持 F4 SDIO、H7 SDMMC1，FatFs 向导与 CLI 同步。
+
+- [原始结果](../tests/engineering/card-width.json)的制品检查虽然通过，[工具检查符号差异](../tests/engineering/card-width-before.json)发现 ARM 的媒体请求仍用旧策略，四线请求会全部被拒绝。该轮四线功能结论为 FAIL。已统一编译期及运行时检查并新增 3 个移植变异。
+- [复验 7 个 ARM 工程](../tests/engineering/card-width-fixed.json)，含 3 个 Protected。确认 5 份四线固件链接协商，2 份单线对照未链接。Standard 同配置单线到四线，F407 C Flash 30509→31005 字节，H743 Rust 33421→33989 字节，预留 RAM 各自不变。6 个错误配置被拒绝。384 项 Rust 主机测试、47 个源码与 14 个汇编链接变异、SSStudio 双语 FatFs 向导与保存重读通过。未接实板，介质吞吐、掉电和板级上拉仍需集成复核。

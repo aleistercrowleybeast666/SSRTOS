@@ -393,6 +393,11 @@ impl Project {
                         }
                         matches!(chip.driver,"g474"|"h743"|"f407"|"c071") && d.has_signals(&self.hardware,&["DM","DP"])
                     }
+                    "SDIO" | "SDMMC1" => match d.settings.get("bus_width").copied().unwrap_or(1) {
+                        1 => d.has_signals(&self.hardware, &["D0","CK","CMD"]),
+                        4 => d.has_signals(&self.hardware, &["D0","D1","D2","D3","CK","CMD"]),
+                        _ => return Err(issue("bus_width must be 1 or 4 for an SD card")),
+                    },
                     "TIM1" | "TIM2" | "FLASH" => true,
                     "USART2" | "SPI1" if no_pads == 1 => true,
                     name if crate::routing::uart(name) => d.uart_pins(&self.hardware),
@@ -653,7 +658,7 @@ impl Project {
                 "SDIO" | "SDMMC1" => {
                     param = self.media_parameter(d, enabled).map_err(issue)?;
                     // The old single-block PIO profile is encoded as zero.
-                    mask=((self.card_blocks()-1) as u16) | (u16::from(self.card_idma())<<8);
+                    mask=((self.card_blocks()-1) as u16) | (u16::from(self.card_idma())<<8) | (u16::from(self.card_wide())<<9);
                     if d.name == "SDIO" {
                         "Sdio".into()
                     } else {
@@ -727,7 +732,7 @@ impl Project {
                             | ("I2C1" | "I2C2", "bus_clear")
                             | ("TIM1" | "TIM2", "period_us" | "internal_pwm")
                             | ("FDCAN1", "external" | "rx_id")
-                            | ("SDIO" | "SDMMC1", "read_blocks" | "max_blocks" | "idma")
+                            | ("SDIO" | "SDMMC1", "read_blocks" | "max_blocks" | "idma" | "bus_width")
                             | ("QUADSPI", "nor_blocks")
                             | ("SDIO" | "SDMMC1" | "QUADSPI", "write_blocks")
                             | ("CAN1", "external")
