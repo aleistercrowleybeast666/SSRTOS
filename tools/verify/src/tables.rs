@@ -531,6 +531,7 @@ fn verify_ip_routes(
     let routes = devices
         .iter()
         .filter_map(|d| d.route.as_ref())
+        .chain(devices.iter().flat_map(|d| &d.selects))
         .collect::<Vec<_>>();
     let raw = image.table("IP_ROUTES", routes.len() * 40)?;
     for (row, route) in raw.chunks_exact(40).zip(routes) {

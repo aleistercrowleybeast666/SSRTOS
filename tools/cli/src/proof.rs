@@ -43,7 +43,7 @@ impl Facts {
             // Grouping only affects Decidable instance search. A fifth route
             // with two membership checks exceeds Lean 4.19's instance size.
             let width = match *name {
-                "Endpoints" | "Grants" => 3,
+                "Endpoints" | "Grants" | "SpiTargets" => 3,
                 "Route" => 4,
                 _ => 8,
             };
@@ -251,6 +251,20 @@ fn endpoint_facts(
     }
     let check = match g.device.as_str() {
         name if ss_config::routing::uart(name) => format!("{hi} = 0"),
+        n if ss_config::routing::spi(n) && !d.selects.is_empty() => {
+            let count=d.selects.len();
+            // All selected formats must refer to this physical controller
+            // and each software latch must identify a distinct output.
+            let ports:Vec<_>=d.route.iter().chain(d.selects.iter()).collect();
+            for (i,p) in ports.iter().enumerate(){
+                let bit=p.words[4].trailing_zeros();
+                f.add("SpiTargets",format!("{} = {} ∧ 0 < {} ∧ {} = 2 ^ {bit} ∧ {bit} < 16",p.hw.base,ports[0].hw.base,p.words[3],p.words[4]));
+                for other in &ports[..i]{
+                    f.add("SpiDistinct",format!("{} ≠ {} ∨ {} ≠ {}",p.words[3],other.words[3],p.words[4],other.words[4]));
+                }
+            }
+            format!("{rw} = 3 ∧ {hi} ≤ {count} ∧ {count} ≤ 7 ∧ {rx} % 256 = {count} ∧ 0 < {rx} / 256 ∧ {routed} = true")
+        }
         n if ss_config::routing::spi(n) => format!("{hi} = 0 ∧ {rw} = 3"),
         n if ss_config::routing::i2c(n) => format!("8 ≤ {lo} ∧ {hi} ≤ 119"),
         n if ss_config::can::instance(n)&&d.can.is_some() => format!(

@@ -172,7 +172,7 @@ impl DriverInterface {
                     })
             }
             (UartReadTry, key) if crate::routing::uart(key) => b == 0 && d.mask & 1 != 0 && !d.dma,
-            (SpiStart, n) if crate::routing::spi(n) => b == 0 && d.mask == 1,
+            (SpiStart, n) if crate::routing::spi(n) => b <= d.selects.len() as u32 && d.mask == 1,
             (I2cRecoverStart, n) if crate::routing::i2c(n) => {
                 b == 0
                     && d.route

@@ -865,3 +865,11 @@ LPTIM1 和 H7 的 2..5 使用现有设备路由、时钟选择和 IRQ 分派。�
 
 - [ARM](../tests/engineering/lptim-build.json) 6 个 C / Rust 制品，含 Tickless 与两种 Protected，10 个反例和 21 处制品字段变异被拒绝。补强 NVIC 屏蔽读回失败路径后再用 [IOC](../tests/engineering/lptim-ioc.json) 生成、构建和重导 G474 Standard、H743 Protected。
 - 337 项 Rust 检查，端口静态、交叉及突变检查，SSStudio 实际表单保存检查均通过。新硬件行为 UNKNOWN。
+
+## 7n · 同一 SPI 的多片选原生访问
+
+软件片选扩展到 0..7，每路独立模式、分频、位序、位宽，保留单实例串行提交与截止时间。未使用的额外表不进固件。原有 C / Rust 调用即可选端点。SSStudio 过滤已占用和 SWD 引脚并保存逐路参数。
+
+- 首次 DMA 模型复验暴露通用夹具把 UART 的 115200 用作 SPI route 参数，改为实际生成的单片选 0。新增超时测试核实旧票先返回一次 TIMEOUT，再返回 STALE，不取消新事务。原有生命周期语义保留。
+- Protected 首轮被原“只能选 0”配置定理拒绝。按选择数量检查端点范围、控制器一致性和逐对独立输出。八路单个长表达式超出 Lean 判定实例搜索，拆成多条定理后复验成功，未改 Lean 内核模型。
+- [6 项 ARM 复验](../tests/engineering/multics-build.json)含 4 项 Protected、F407 八片选、12 个字段破坏样例和 9 个配置反例。340 项 Rust 检查和 SSStudio --multics 浏览器实际保存通过。硬件 UNKNOWN。

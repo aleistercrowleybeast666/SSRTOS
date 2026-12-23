@@ -1,12 +1,85 @@
 import type { Device, Json } from './api'
 import { tr } from './locale'
-import { profile } from './state'
+import { model, profile } from './state'
 import { esc, field, grid, note, stack } from './widgets'
 
 type Options = number[] | Record<number, string>
 
 export function reference(name: string) {
   return name === (profile().driver === 'h743' ? 'ADC3' : 'ADC1')
+}
+
+function spiSelects(
+  d: Device,
+  f: (key: string, title: string, choices: Options) => string,
+  legacy: boolean,
+  bits: number,
+) {
+  const hw = model().hardware
+  const signal = (n: number) => d.name + '_CS' + (n || '')
+  const current = Array.from({ length: 8 }, (_, i) => d.pins.find((pin) => hw.pins[pin] === signal(i)))
+  const next = Math.min(
+    7,
+    current.reduce(
+      (max, p, i) => (p || Object.keys(d.settings).some((k) => k.startsWith('cs' + i + '_')) ? i + 1 : max),
+      0,
+    ),
+  )
+  const free: string[] = []
+  for (let bank = 0; bank < 7; bank++) {
+    for (let i = 0; i < 16; i++) {
+      const pin = 'P' + String.fromCharCode(65 + bank) + i
+      if (
+        (profile().gpio?.[bank] ?? 0) & (1 << i) &&
+        !Object.hasOwn(hw.pins, pin) &&
+        pin !== 'PA13' &&
+        pin !== 'PA14'
+      )
+        free.push(pin)
+    }
+  }
+  if (d.settings.hw_cs === 1 && next <= 1)
+    return note(tr('硬件 NSS 仅支持端点 0。请在引脚列表选择对应的复用脚。'))
+  const rows = []
+  for (let i = 0; i <= next; i++) {
+    const prev = current[i],
+      key = 'cs' + i + '_pad',
+      prefix = 'cs' + i + '_'
+    const port = field(signal(i) + ' · ' + tr('端点') + ' ' + i, { [key]: prev ?? '' }, key, {
+      choices: ['', ...free],
+      render: true,
+      onChange(value: string) {
+        if (prev) {
+          d.pins = d.pins.filter((pin) => pin !== prev)
+          delete hw.pins[prev]
+        }
+        if (value) {
+          d.pins.push(value)
+          hw.pins[value] = signal(i)
+        }
+      },
+    })
+    const hasSettings = Object.keys(d.settings).some((k) => k.startsWith(prefix))
+    if (!i || (!prev && !hasSettings)) rows.push(port)
+    else
+      rows.push(
+        grid(
+          port,
+          f(prefix + 'mode', tr('SPI 模式'), [0, 1, 2, 3]),
+          f(prefix + 'divider', tr('分频'), [2, 4, 8, 16, 32, 64, 128, 256]),
+          f(
+            prefix + 'data_bits',
+            tr('数据位'),
+            legacy ? [8, 16] : Array.from({ length: bits - 3 }, (_, n) => n + 4),
+          ),
+          f(prefix + 'lsb_first', tr('位序'), { 0: 'MSB', 1: 'LSB' }),
+        ),
+      )
+  }
+  return stack(
+    note(tr('低有效软件片选按端点 0–7 连续分配。空白参数沿用总线设置。请在资源权限中单独核对端点范围。')),
+    ...rows,
+  )
 }
 
 export function parameters(d: Device, route: Json | undefined, special: Set<string>) {
@@ -90,6 +163,7 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         f('hw_cs', tr('片选'), { 0: tr('软件'), 1: tr('硬件') }, true),
         f('half_duplex', tr('双工'), { 0: tr('全双工'), 1: tr('半双工') }, true),
       ),
+      spiSelects(d, f, legacy, bits),
     )
   } else if (name.startsWith('I2C')) {
     content.push(

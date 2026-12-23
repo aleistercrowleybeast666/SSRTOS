@@ -150,6 +150,57 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         self.routes = routes;
         self
     }
+    /// Primary route indices stay stable for IRQ/DMA. The low byte of the
+    /// SPI parameter counts optional targets and the high bytes point to a
+    /// contiguous suffix of reviewed routes. No new RAM per controller.
+    fn select_plan(&mut self, p: &'a Route, parameter: u32, cs: u32) -> Ss<&'a Route> {
+        if parameter == 0 {
+            return if cs == 0 {
+                Ok(p)
+            } else {
+                Err(SsResult::Invalid)
+            };
+        }
+        #[cfg(not(any(test, feature = "ip-multics")))]
+        return Err(SsResult::Unsupported);
+        #[cfg(any(test, feature = "ip-multics"))]
+        {
+            let count = parameter & 255;
+            if count == 0 || count > 7 || cs > count {
+                return Err(SsResult::Invalid);
+            }
+            let first = (parameter >> 8) as usize;
+            let others = self
+                .routes
+                .get(first..first + count as usize)
+                .ok_or(SsResult::State)?;
+            let mut selected = p;
+            // Always check every output latch before switching formats. An
+            // application can supply a CS number but never an output address.
+            for (n, r) in core::iter::once(p).chain(others.iter()).enumerate() {
+                if r.hw != p.hw
+                    || r.words[3] == 0
+                    || !r.words[4].is_power_of_two()
+                    || r.words[4] > 0x8000
+                {
+                    return Err(SsResult::State);
+                }
+                if self.io.read(r.words[3] - 4) & r.words[4] == 0 {
+                    return Err(SsResult::Busy);
+                }
+                if cs as usize == n {
+                    selected = r
+                }
+            }
+            let spe = if p.hw.ip == Ip::Spi3 { 1 } else { 64 };
+            if self.io.read(p.hw.base) & spe != 0 {
+                return Err(SsResult::Busy);
+            }
+            // No transfer, DMA request or clock edge is started by spi_init.
+            selected.spi_init(&mut self.io)?;
+            Ok(selected)
+        }
+    }
     fn resolve(&mut self, op: Transfer, tx: usize) -> Ss {
         if tx > CAPACITY || op.receive > CAPACITY || tx + op.receive == 0 && op.bus != Bus::Recover
         {
@@ -168,7 +219,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         }
         self.route = None;
         if let Kind::Route(i) = d.kind {
-            let plan = self.routes.get(i as usize).ok_or(SsResult::State)?;
+            let mut plan = self.routes.get(i as usize).ok_or(SsResult::State)?;
             match (op.bus, plan.hw.ip) {
                 #[cfg(any(test, feature = "ip-scan"))]
                 (Bus::Adc, _)
@@ -177,8 +228,9 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                     }) && (plan.words[5] & 8 != 0) == d.dma => {}
                 (Bus::Uart, Ip::Uart1 | Ip::Uart2)
                     if d.dma && selected::UART && op.endpoint == 0 => {}
-                (Bus::Spi, Ip::Spi1 | Ip::Spi2 | Ip::Spi3)
-                    if selected::STEP_SPI && op.endpoint == 0 => {}
+                (Bus::Spi, Ip::Spi1 | Ip::Spi2 | Ip::Spi3) if selected::STEP_SPI => {
+                    plan = self.select_plan(plan, d.parameter, op.endpoint)?;
+                }
                 #[cfg(any(test, feature = "ip-recover"))]
                 (Bus::Recover, Ip::I2C1 | Ip::I2C2)
                     if selected::STEP_I2C
@@ -474,7 +526,9 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         if self.events != events::State::Off {
             return true;
         }
-        false
+        // A chip-select readback failure can leave SPE enabled before
+        // DMA or event mode is armed. Force the same checked abort path.
+        self.phase != Phase::Idle
     }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss {
         if self.phase != Phase::Idle || self.armed() {
@@ -585,7 +639,7 @@ impl<R: FrameIo> Port for Controller<'_, R> {
             return self.clear_finish(self.route.ok_or(SsResult::State)?);
         }
         #[cfg(any(test, feature = "ip-events"))]
-        if self.armed() {
+        if self.events != events::State::Off {
             return self.cancel_event(self.route.ok_or(SsResult::State)?);
         }
         #[cfg(any(test, feature = "ip-scan"))]

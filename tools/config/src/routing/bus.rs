@@ -14,6 +14,7 @@ pub fn bus(n: &str) -> bool {
 }
 pub fn bus_setting(n: &str, k: &str) -> bool {
     (bus(n) && matches!(k, "stepped" | "event_irq"))
+        || (spi(n) && cs_override(k).is_some())
         || (spi(n)
             && matches!(
                 k,
@@ -125,11 +126,112 @@ impl Device {
         if i2c(&self.name) {
             return self.has_signals(hw, &["SCL", "SDA"]);
         }
-        if self.settings.get("half_duplex") == Some(&1) {
-            self.has_signals(hw, &["CS", "SCK", "MOSI"])
-        } else {
-            self.has_signals(hw, &["CS", "SCK", "MISO", "MOSI"])
+        let count = self.select_count(hw);
+        if !(1..=8).contains(&count) || count > 1 && self.settings.get("hw_cs") == Some(&1) {
+            return false;
         }
+        let mut signals = vec!["SCK", "MOSI"];
+        if self.settings.get("half_duplex") != Some(&1) {
+            signals.push("MISO");
+        }
+        signals
+            .extend_from_slice(&["CS", "CS1", "CS2", "CS3", "CS4", "CS5", "CS6", "CS7"][..count]);
+        self.has_signals(hw, &signals)
+    }
+}
+
+// Software selects share data pins, direction and interrupt/DMA policy.
+// Chip-select numbers come only from explicit signals, never pad or file order.
+fn cs_override(field: &str) -> Option<(usize, &str)> {
+    let (prefix, option) = field.split_once('_')?;
+    let [b'c', b's', id @ b'1'..=b'7'] = *prefix.as_bytes() else {
+        return None;
+    };
+    matches!(option, "mode" | "data_bits" | "divider" | "lsb_first")
+        .then_some(((id - b'0') as usize, option))
+}
+
+impl Device {
+    pub(crate) fn select_index(&self, signal: &str) -> Option<usize> {
+        if !spi(&self.name) {
+            return None;
+        }
+        match signal
+            .strip_prefix(self.name.as_str())?
+            .strip_prefix("_CS")?
+            .as_bytes()
+        {
+            [] => Some(0),
+            [id @ b'1'..=b'7'] => Some((id - b'0') as usize),
+            _ => None,
+        }
+    }
+    fn select_count(&self, hw: &Hardware) -> usize {
+        self.pins
+            .iter()
+            .filter(|pin| {
+                hw.pins
+                    .get(*pin)
+                    .is_some_and(|s| self.select_index(s).is_some())
+            })
+            .count()
+    }
+    pub(crate) fn select_plans(
+        &self,
+        hw: &Hardware,
+        resolved: &[ResolvedPin],
+        driver: &str,
+        hz: u32,
+        core: u32,
+    ) -> Result<Vec<super::Route>, &'static str> {
+        let mut pins = [None; 8];
+        for (name, p) in self.pins.iter().zip(resolved) {
+            let Some(id) = hw.pins.get(name).and_then(|s| self.select_index(s)) else {
+                continue;
+            };
+            if pins[id].replace(*p).is_some() {
+                return Err("duplicate SPI chip select");
+            }
+        }
+        let count = self.select_count(hw);
+        if count == 0 || count > pins.len() || pins[..count].iter().any(Option::is_none) {
+            return Err("software chip selects must start at CS then CS1..CS7 without gaps");
+        }
+        if count > 1 && self.settings.get("hw_cs") == Some(&1) {
+            return Err("hardware NSS supports only chip select 0");
+        }
+        let mut plans = Vec::new();
+        let options = self
+            .settings
+            .iter()
+            .filter_map(|(key, &value)| cs_override(key).map(|(id, opt)| (id, opt, value)))
+            .collect::<Vec<_>>();
+        if options.iter().any(|(id, _, _)| *id >= count) {
+            return Err("SPI format refers to a missing chip select");
+        }
+        for (id, pin) in pins[..count].iter().enumerate() {
+            let mut device = self.clone();
+            for &(n, k, value) in &options {
+                if n == id {
+                    device.settings.insert(k.into(), value);
+                }
+            }
+            plans.push(super::Route::resolve(
+                &device,
+                driver,
+                hz,
+                core,
+                &[pin.ok_or("missing SPI select")?],
+            )?);
+        }
+        Ok(plans)
+    }
+}
+impl crate::Project {
+    pub fn multiple_selects(&self) -> bool {
+        self.hardware.devices.iter().any(|d| {
+            spi(&d.name) && d.settings.get("init") == Some(&1) && d.select_count(&self.hardware) > 1
+        })
     }
 }
 

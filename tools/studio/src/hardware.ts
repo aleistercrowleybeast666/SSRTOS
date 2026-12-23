@@ -586,6 +586,7 @@ function deviceCard(d: Device) {
       const desc =
         Number.isInteger(af) &&
         profile().driver !== 'f103' &&
+        !(d.name.startsWith('SPI') && signal.endsWith('_CS') && d.settings.hw_cs !== 1) &&
         !d.name.startsWith('ADC') &&
         !d.name.startsWith('DAC')
           ? signal + ' · AF' + af
@@ -602,7 +603,7 @@ function deviceCard(d: Device) {
           }
         })
       return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? tr('SWD 保留') : assigned ? tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : pin })}
-      ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned ? hw.pins[pin] : gpio ? 'GPIO' : desc)}</span>`}</div>`
+      ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned || (active && hw.pins[pin] !== signal) ? hw.pins[pin] : gpio ? 'GPIO' : desc)}</span>`}</div>`
     })
     .join('')
   const toggleInit = toggle(tr('启动时初始化'), { enabled: d.settings.init === 1 }, 'enabled', '', {

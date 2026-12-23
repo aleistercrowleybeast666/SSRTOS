@@ -219,7 +219,11 @@ impl<R: FrameIo> Controller<'_, R> {
         }
         if bsrr != 0 {
             self.io.write(bsrr, mask << 16);
-            self.io.fence()
+            self.io.fence();
+            if self.io.read(bsrr - 4) & mask != 0 {
+                self.phase = Phase::Drain;
+                return Err(SsResult::Io);
+            }
         }
         if v3 {
             self.io.update(b, 0, V3_CSTART)

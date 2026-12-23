@@ -79,7 +79,7 @@ impl Transfer {
         }
         let rights = match self.bus {
             Bus::Spi
-                if self.endpoint == 0
+                if self.endpoint < 8
                     && tx + self.receive > 0
                     && (tx == self.receive || tx == 0 || self.receive == 0) =>
             {

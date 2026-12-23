@@ -6,6 +6,7 @@ use crate::{
 };
 const DEV: [Device; 1] = [Device {
     kind: Kind::Route(0),
+    parameter: 0, // generated route without additional SPI targets
     dma: true,
     ..D
 }];

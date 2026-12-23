@@ -393,3 +393,57 @@ fn ordinary_bus_rights_or_shared_control_cannot_pulse_clock() {
     );
     assert_eq!(s.port.aborts, 1);
 }
+
+#[test]
+fn spi_grants_cover_only_the_selected_endpoint_and_keep_one_controller_ticket() {
+    let mut m = Manager::<1>::new();
+    let mut s = Service::new(Mock::default(), 10);
+    let grant = Capability {
+        first: 1,
+        last: 7,
+        ..GRANT
+    };
+    let mut op = Transfer {
+        bus: Bus::Spi,
+        endpoint: 0,
+        ..OP
+    };
+    assert_eq!(
+        s.start(&mut m, &[grant], op, &[2, 3], 0),
+        Err(SsResult::Denied)
+    );
+    op.endpoint = 8;
+    assert_eq!(
+        s.start(&mut m, &[grant], op, &[2, 3], 0),
+        Err(SsResult::Invalid)
+    );
+    op.endpoint = 7;
+    assert_eq!(s.port.starts, 0);
+    let generation = s.start(&mut m, &[grant], op, &[2, 3], 0).unwrap();
+    let ticket = Transaction {
+        owner: op.owner,
+        thread: op.thread,
+        device: 0,
+        generation,
+    };
+    op.endpoint = 1;
+    assert_eq!(
+        s.start(&mut m, &[grant], op, &[2, 3], 1),
+        Err(SsResult::Busy)
+    );
+    s.tick(&mut m, 5);
+    assert_eq!(s.port.aborts, 1);
+    let next = s.start(&mut m, &[grant], op, &[2, 3], 6).unwrap();
+    assert_ne!(next, generation);
+    assert_eq!(s.cancel(&mut m, ticket), Err(SsResult::Timeout));
+    assert_eq!(s.cancel(&mut m, ticket), Err(SsResult::Stale));
+    assert_eq!(s.port.aborts, 1);
+    s.cancel(
+        &mut m,
+        Transaction {
+            generation: next,
+            ..ticket
+        },
+    )
+    .unwrap();
+}

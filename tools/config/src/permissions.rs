@@ -120,7 +120,7 @@ impl Permission {
             ),
             n if crate::routing::spi(n) => (
                 read && write && (supports(SpiTransfer)||supports(SpiStart)||(d.mask==3 && last==0)),
-                "SPI requires both read and write for the configured chip select 0",
+                "SPI needs read and write for a configured chip-select range",
             ),
             n if crate::routing::i2c(n) => (
                 supports(I2cRead)||supports(I2cStart),

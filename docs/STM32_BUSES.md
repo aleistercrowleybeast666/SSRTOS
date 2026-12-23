@@ -46,9 +46,32 @@ permissions = [
 | G474RE | SPI1..3 | 4..16 | 发送 |
 | H743ZI | SPI1..3 和 SPI4..5 | 前三路 4..32，后两路 4..16 | 按事务发送或接收 |
 
-* `mode` 为 0..3 的 CPOL/CPHA 组合，`divider` 为 2..256 的二次幂，默认 16。`lsb_first=1` 选择低位先出。软件片选为低有效推挽输出，允许其他空闲 GPIO，硬件片选使用 `hw_cs=1` 并核对 NSS 复用脚。当前每个控制器只管理一个片选，索引为 0。
+* `mode` 为 0..3 的 CPOL/CPHA 组合，`divider` 为 2..256 的二次幂，默认 16。`lsb_first=1` 选择低位先出。软件片选为低有效推挽输出，允许其他空闲 GPIO，硬件片选使用 `hw_cs=1` 并核对 NSS 复用脚。硬件 NSS 仅端点 0。软件片选最多 8 路，见下例。
 * 全双工收发等长。4..8、9..16、17..32 位帧分别用 1、2、4 字节小端存放，未用高位清零，整帧总长至多 64 字节。`half_duplex=1` 去掉 MISO，使用一条数据线，每次仅指定一个非零长度。F1/F4/G4 无定长单线接收，避免时钟失控。H7 启用 TSIZE，传输完成后保留一个 SCK 周期的分步延时并禁用 SPI，依据 [ES0392](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 规避过快重启和末位截短。单线接收仍需应用足够快地取数，溢出返回错误。
 * 第一次使用要核对时钟树、数据手册频率及电路限制。G4 SPI4 即使在芯片描述中存在，仍须有同一封装的完整可用引脚组。未适配从机、TI 帧、硬件 CRC。
+
+### 同一 SPI 接多个器件
+
+```toml
+[pins]
+PA5 = "SPI1_SCK"
+PA6 = "SPI1_MISO"
+PA7 = "SPI1_MOSI"
+PB0 = "SPI1_CS"
+PA4 = "SPI1_CS1"
+
+[[devices]]
+name = "SPI1"
+pins = ["PA4","PA5","PA6","PA7","PB0"]
+settings = { init=1, mode=0, divider=16, data_bits=8, cs1_mode=3, cs1_divider=64, cs1_data_bits=16 }
+```
+
+将 `{device="SPI1",rights=["read","write"],first=0,last=1,exclusive=true}` 加入所有者的授权。SSStudio 在实例参数内可将空闲 GPIO 分给各片选。端点按 `_CS`、`_CS1` 至 `_CS7` 连续编号，顺序与 pins 数组无关。第二路可用 C 的 `ss_driver_spi_start(SS_DEVICE_SPI1,1,&req,20)` 或 Rust 的 `d.spi_start(1,&[0x34,0x12],20)`。例中第二路采用 16 位帧，传输长度要为偶数。
+
+- 选项 `csN_mode`、`csN_divider`、`csN_data_bits` 和 `csN_lsb_first` 可分别覆盖主参数，未填时继承主参数。数据线、半双工选择、IRQ 和 DMA 模式由整个总线共用。需要 DMA 时给同一应用增加 dma 权限。
+- 硬件 NSS、内部寄存器台架及兼容同步调用不扩展端点。不会把 IOC 的普通 GPIO 自动认作某个从设备。请核对独立的片选绑定及授权，按实际芯片和器件规定选择速率。应用不得另行驱动这些片选。
+- 控制器一次只容纳一个请求。有额外片选时，每次在启动前检查全部片选输出锁存器均为高，再重新配置本实例。选中后在启动数据传输前复读锁存器。取消、超时与所有者退出用已选路由撤销。固件只能检查寄存器，不能证明外部设备实际释放了 MISO。未提供跨请求保持片选、改变电平极性或从机模式。
+- [C / Rust 样例](../tests/engineering/multics_build.py)和[离线检查](../tests/engineering/multics-build.json)分别覆盖分步、中断及 DMA 适配。回读失败、占用、换路与撤销另有[寄存器模型测试](../platform/stm32/src/bus/tests.rs)。
 
 ### I²C 主机
 

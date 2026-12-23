@@ -114,6 +114,8 @@ pub struct ResolvedDevice {
     pub can: Option<crate::can::Settings>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub route: Option<crate::routing::Route>,
+    #[serde(skip_serializing_if="Vec::is_empty")]
+    pub selects: Vec<crate::routing::Route>,
 }
 pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
     let bytes = s.as_bytes();
@@ -267,7 +269,7 @@ impl Project {
                     mask |= 1 << index;
                 } else {
                     let spec = desc.unwrap();
-                    let cs = crate::routing::spi(&d.name) && signal == &format!("{}_CS", d.name);
+                    let cs = d.select_index(signal).is_some();
                     let software = cs && d.settings.get("hw_cs") != Some(&1);
                     if !software && spec.pins.get(name) != Some(signal) {
                         return Err(issue("pin/alternate-function mismatch"));
@@ -464,6 +466,7 @@ impl Project {
             } else {
                 None
             };
+            let mut selects = Vec::new();
             let route = if d.routed(chip.driver) {
                 let hz = rates
                     .peripheral_hz
@@ -473,9 +476,12 @@ impl Project {
                 if d.dma.is_some() || no_pads != 0 {
                     return Err(issue("dedicated TX DMA bench mapping cannot be combined with a routed serial format"));
                 }
-                let mut selected =
-                    crate::routing::Route::resolve(d, chip.driver, hz, rates.cpu_hz, &pins)
-                        .map_err(issue)?;
+                let mut selected = if crate::routing::spi(&d.name) {
+                    selects=d.select_plans(&self.hardware,&pins,chip.driver,hz,rates.cpu_hz).map_err(issue)?;
+                    selects.remove(0)
+                } else {
+                    crate::routing::Route::resolve(d, chip.driver, hz, rates.cpu_hz, &pins).map_err(issue)?
+                };
                 if crate::lptim::instance(&d.name) {
                     if !k.enforce_permissions || k.tick_hz==0 {
                         return Err(issue("LPTIM requires ticks and exclusive device permissions"));
@@ -715,7 +721,16 @@ impl Project {
                 dma: d.dma.is_some() || d.burst(),
                 can,
                 route,
+                selects,
             });
+        }
+        // Primary routes retain the same ordinal for IRQs and DMA. Append
+        // extra SPI formats and index them directly by (controller, CS).
+        let mut next=route_count as u32;
+        for d in &mut result {
+            if d.selects.is_empty() {continue}
+            d.parameter=(next<<8)|d.selects.len() as u32;
+            next+=d.selects.len() as u32;
         }
         Ok(result)
     }

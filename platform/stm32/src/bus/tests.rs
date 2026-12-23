@@ -758,3 +758,99 @@ fn masked_unsupported_event_is_bounded_and_cancel_clears_pending() {
     assert_eq!(c.io.read(0xe000_e204), 1);
     assert!(!c.armed());
 }
+
+#[test]
+fn multi_select_switches_format_while_all_targets_are_idle_and_releases_on_abort() {
+    use crate::silicon::f407::{GPIOA, SPI2};
+    let cs = GPIOA + 24;
+    let b = SPI2.base;
+    let routes = [
+        Route {
+            hw: SPI2,
+            words: [16_000_000, 0x304, 0, cs, 1 << 4, 8],
+        },
+        Route {
+            hw: SPI2,
+            words: [16_000_000, 0xb3f, 0, cs + 1024, 1 << 5, 16],
+        },
+    ];
+    let devices = [Device {
+        parameter: 0x101,
+        ..ROUTED[0]
+    }];
+    let mut c = routed(&routes);
+    c.devices = &devices;
+    let request = Transfer {
+        endpoint: 1,
+        ..op(0, 2)
+    };
+    assert_eq!(
+        c.start(
+            Transfer {
+                endpoint: 2,
+                ..request
+            },
+            &[4, 5]
+        ),
+        Err(SsResult::Invalid)
+    );
+    c.io.map.insert(cs - 4, 0);
+    assert_eq!(c.start(request, &[4, 5]), Err(SsResult::Busy));
+    assert!(c.io.trace.is_empty());
+    c.io.map.insert(cs - 4, 1 << 4);
+    c.start(request, &[4, 5]).unwrap();
+    assert_eq!(c.io.map[&(cs - 4)], 1 << 4);
+    assert_eq!(c.io.map[&(cs + 1020)], 0);
+    assert_eq!(c.io.map[&b], 0xb7f);
+    assert_eq!(c.start(op(0, 1), &[2]), Err(SsResult::Busy));
+    c.io.map.insert(b + 8, 2);
+    assert!(c.step().unwrap().is_none());
+    assert_eq!(c.io.map[&(b + 12)], 0x504);
+    c.abort().unwrap();
+    assert_eq!(c.io.map[&(cs + 1020)], 1 << 5);
+    c.start(op(0, 1), &[2]).unwrap();
+    assert_eq!(c.io.map[&b], 0x344);
+    assert_eq!(c.io.map[&(cs + 1020)], 1 << 5);
+    assert_eq!(c.io.map[&(cs - 4)], 0);
+    assert!(c.step().unwrap().is_none());
+    c.io.map.insert(b + 8, 1);
+    c.io.map.insert(b + 12, 0x5a);
+    assert!(c.step().unwrap().is_none());
+    c.io.map.insert(b + 8, 2);
+    assert_eq!(c.step().unwrap(), Some([0x5a].as_slice()));
+    assert_eq!(c.io.map[&(cs - 4)], 1 << 4);
+    // A failed selection must not put any subsequent data on the wire.
+    c.io.bsrr.remove(&(cs + 1024));
+    c.io.trace.clear();
+    assert_eq!(c.start(request, &[9, 10]), Err(SsResult::Io));
+    assert!(c.armed());
+    assert!(!c.io.trace.iter().any(|&(a, _)| a == b + 12));
+    c.abort().unwrap();
+    assert!(!c.armed());
+    assert_eq!(c.io.map[&b] & 64, 0);
+}
+#[test]
+fn controller_never_accepts_a_secondary_route_from_a_different_spi_instance() {
+    use crate::silicon::g474::{GPIOA, SPI1, SPI2};
+    let routes = [SPI1, SPI2].map(|hw| Route {
+        hw,
+        words: [16_000_000, 0x304, 0x1700, GPIOA + 24, 16, 8],
+    });
+    let devices = [Device {
+        parameter: 0x101,
+        ..ROUTED[0]
+    }];
+    let mut c = routed(&routes);
+    c.devices = &devices;
+    assert_eq!(
+        c.start(
+            Transfer {
+                endpoint: 1,
+                ..op(0, 1)
+            },
+            &[4]
+        ),
+        Err(SsResult::State)
+    );
+    assert!(c.io.trace.is_empty());
+}

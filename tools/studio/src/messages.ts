@@ -1,5 +1,10 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  端点: 'Endpoint',
+  '硬件 NSS 仅支持端点 0。请在引脚列表选择对应的复用脚。':
+    'Hardware NSS supports endpoint 0 only. Select an NSS alternate function in the pin list.',
+  '低有效软件片选按端点 0–7 连续分配。空白参数沿用总线设置。请在资源权限中单独核对端点范围。':
+    'Assign active-low software selects consecutively from 0 through 7. Blank fields inherit bus settings. Check the endpoint range in device permissions.',
   '内部时钟计时。为该实例的端点 0 分配独占读写。需唤醒线程时开启线程通知并使用周期节拍。':
     'Internal clock. Grant exclusive read/write on endpoint 0. To wake the thread, enable notifications and periodic OS ticks.',
   低功耗定时器分频: 'Low-power timer divider',

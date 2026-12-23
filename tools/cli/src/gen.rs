@@ -518,7 +518,7 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     }
     let mut bindings = String::new();
     let mut routes = 0;
-    for r in devs.iter().filter_map(|d| d.route.as_ref()) {
+    for r in devs.iter().filter_map(|d| d.route.as_ref()).chain(devs.iter().flat_map(|d| &d.selects)) {
         bindings += &format!(
             "ss_stm32::native::Route{{hw:ss_stm32::silicon::{}::{},words:{:?}}},\n",
             r.family, r.name, r.words
