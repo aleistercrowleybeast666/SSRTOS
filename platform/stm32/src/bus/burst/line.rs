@@ -1,4 +1,4 @@
-//! Polled one-shot DMA. No interrupt enables, circular descriptors, FIFO
+//! Kernel-only DMA lanes. No interrupt enables, shared descriptors, FIFO
 //! bursts or caller-supplied addresses. Stream/request pairing is a host fact.
 use crate::{
     ip,
@@ -121,6 +121,23 @@ impl Lane {
         width: usize,
         tx: bool,
     ) -> Ss {
+        self.configure(io, periph, memory, bytes, width, tx, false)
+    }
+    #[cfg(any(test, feature = "uart-ring"))]
+    pub(super) fn circular(self, io: &mut impl Registers, periph: u32, memory: u32) -> Ss {
+        self.configure(io, periph, memory, 64, 1, false, true)
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn configure(
+        self,
+        io: &mut impl Registers,
+        periph: u32,
+        memory: u32,
+        bytes: usize,
+        width: usize,
+        tx: bool,
+        circular: bool,
+    ) -> Ss {
         if bytes == 0
             || bytes > 64
             || !matches!(width, 1 | 2 | 4)
@@ -143,6 +160,16 @@ impl Lane {
         } else {
             size << 10 | size << 8 | 1 << 7 | u32::from(tx) << 4
         };
+        let pattern = pattern
+            | if circular {
+                if self.stream {
+                    1 << 8
+                } else {
+                    1 << 5
+                }
+            } else {
+                0
+            };
         let count = (bytes / width) as u32;
         for (offset, value) in [(0, pattern), (4, count), (8, periph), (12, memory)] {
             io.write(self.cr + offset, value);
@@ -168,6 +195,51 @@ impl Lane {
             return Err(SsResult::Io);
         }
         Ok(flags)
+    }
+    #[cfg(any(test, feature = "uart-ring"))]
+    pub(super) fn half(self, io: &mut impl Registers, second: bool) -> Ss<bool> {
+        let flags = self.flags(io)?;
+        if io.read(self.cr) & 1 == 0 {
+            return Err(SsResult::Io);
+        }
+        let (ht, tc) = if self.stream { (16, 32) } else { (4, 2) };
+        let (ready, other) = if second { (tc, ht) } else { (ht, tc) };
+        if flags & other != 0 {
+            return Err(SsResult::Overflow);
+        }
+        if flags & ready == 0 {
+            return Ok(false);
+        }
+        let left = self.remaining(io);
+        if if second {
+            !(33..=64).contains(&left)
+        } else {
+            !(1..=32).contains(&left)
+        } {
+            return Err(SsResult::Overflow);
+        }
+        Ok(true)
+    }
+    #[cfg(any(test, feature = "uart-ring"))]
+    pub(super) fn acknowledge(self, io: &mut impl Registers, second: bool) -> Ss {
+        let flag = match (self.stream, second) {
+            (true, false) => 16,
+            (true, true) => 32,
+            (false, false) => 4,
+            (false, true) => 2,
+        };
+        // Clear only the consumed half. A second edge during the CPU copy
+        // means the buffer may already be in use. Never return that block.
+        io.write(
+            self.status + if self.stream { 8 } else { 4 },
+            flag << self.shift,
+        );
+        io.fence();
+        let flags = self.flags(io)?;
+        if flags & if self.stream { 48 } else { 6 } != 0 {
+            return Err(SsResult::Overflow);
+        }
+        Ok(())
     }
     pub(crate) fn complete(self, io: &mut impl Registers) -> Ss<bool> {
         let flags = self.flags(io)?;

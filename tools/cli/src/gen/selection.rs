@@ -82,6 +82,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (p.bus_recovery(),"ip-recover"),
         (!p.bus_irqs().is_empty(),"ip-events"),
         (uart_rx_irq(p), "uart-rx"),
+        (p.ring_uart(),"uart-ring"),
         (sd_read(p) || p.native_card(), "sd-read"),
         (p.native_card(), "sd-media"),
         (p.native_nor(), "nor-media"),

@@ -98,6 +98,20 @@ impl Transfer {
             invalidate_after: receive && enabled,
         })
     }
+    /// Invalidate exactly one completed receive line, retaining the lease.
+    /// Caller checks the opposite half is active both before and after copying.
+    /// CPU writes are forbidden for the entire duration of circular reception.
+    pub fn refresh_rx_half(&self, io: &mut impl Registers, second: bool) -> Ss {
+        if self.span != 2 * LINE {
+            return Err(SsResult::Invalid);
+        }
+        if self.invalidate_after {
+            maintain(io, DCIMVAC, self.start + u32::from(second) * LINE, LINE);
+        } else {
+            io.fence();
+        }
+        Ok(())
+    }
     pub fn complete(self, io: &mut impl Registers) {
         if self.invalidate_after {
             maintain(io, DCIMVAC, self.start, self.span);

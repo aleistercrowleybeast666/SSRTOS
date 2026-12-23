@@ -583,7 +583,9 @@ extern "C" fn ss_arch_init() {
     }
     #[cfg(ss_cycle_budget)]
     quota::init();
-    #[cfg(ss_uart_rx)]
+    #[cfg(ss_uart_ring)]
+    if rt.driver.start_ring(None).is_err(){fatal(0x80b)}
+    #[cfg(ss_rx_irq)]
     if rt.driver.start_rx().is_err() {
         fatal(0x804);
     }
@@ -819,7 +821,7 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
     #[cfg(ss_cycles)]
     profile::tick_return(before);
 }
-#[cfg(not(any(ss_dma, ss_uart_rx,ss_exti,ss_bus_irq)))]
+#[cfg(not(any(ss_dma, ss_rx_irq,ss_exti,ss_bus_irq)))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) -> ! {
     fatal(0x200 + irq)

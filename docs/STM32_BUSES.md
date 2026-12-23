@@ -80,7 +80,7 @@ settings = { init=1, baud=115200, idle=1, dma_tx=1, dma_rx=1, dma_tx_slot=7 }
 | I²C v2 读写或组合 | `ss_driver_i2c_start` | `h.i2c_start` |
 | 取回或取消 | `ss_driver_bus_poll_try`、`ss_driver_bus_cancel` | `h.bus_poll_try`、`h.bus_cancel` |
 
-通过 `dma_rx=1` 和 `dma_tx=1` 选择 SPI 两个方向，I²C v2 可选任一方向或同时启用。F1/F4 的 I²C v1 继续使用分步传输。H743 的 I²C4 等仅能用 BDMA 的实例没有本适配器。应用调用应及时轮询。硬件自行移动已启动的数据，轮询推进重复 START、总线结束、片选释放和 IDLE 观察。IDLE 返回非空前缀时以实际长度为准。两次轮询间如果又来一帧，有合并或溢出的可能。连续长流仍需中断环、适当调度或后续循环 DMA 后端。取消无法收回已发出的字节。
+通过 `dma_rx=1` 和 `dma_tx=1` 选择 SPI 两个方向，I²C v2 可选任一方向或同时启用。F1/F4 的 I²C v1 继续使用分步传输。H743 的 I²C4 等仅能用 BDMA 的实例没有本适配器。应用调用应及时轮询。硬件自行移动已启动的数据，轮询推进重复 START、总线结束、片选释放和 IDLE 观察。IDLE 返回非空前缀时以实际长度为准。两次轮询间如果又来一帧，有合并或溢出的可能。连续长流可用字节中断环或下节循环 DMA，仍需适当调度。取消无法收回已发出的字节。
 
 槽位 1 到 8 表示 DMA1 的通道 1 到 8 或 Stream 0 到 7，槽位 9 到 16 同理对应 DMA2。F103C8 只用 1 到 7。F407 的 CHSEL 由请求表给出，G474 和 H743 使用 DMAMUX1。请求表也记录尚未接入驱动的信号。给定硬件和配置，工具确定性地匹配可用资源，保留旧 USART2 TX 的硬连线或请求。冲突时配置拒绝。参考 [请求表](../platform/stm32/streams.toml)、[主机核查脚本](../tools/stm32/streams.py) 和 [7 个 ARM 构建结果](../tests/engineering/burst-build.json)。
 
@@ -113,3 +113,19 @@ permissions = [
 用 `ss_driver_i2c_recover_start(id,ticks,&generation)` 或 Rust `h.i2c_recover_start(ticks)` 启动，使用原总线轮询接口取回零字节结果或按代数取消。恢复占用该实例，普通从机地址权限不允许发起。配置限制为周期 tick 64 至 100000 Hz，超时以 tick 计。每次轮询最多推进一个阶段，间隔至少两个 tick。若每两 tick 轮询一次，可先给 100 tick 用于测试，仍应按实际调度间隔设置期限。
 
 SCL 低时等待释放，不驱动高电平。两线空闲可直接结束。SDA 低时最多给出九个时钟，提前释放后生成 STOP。取消和错误清理恢复开漏复用、重装本实例的参数。无法确认设备退出忙状态时禁止复用。返回成功只表示本次恢复流程结束，调用方还需重新确认从机状态。旧同步接口的使用条件维持原限。参考[寄存器模型与逐步取消测试](../platform/stm32/src/bus/recovery.rs)和[ARM 构建及制品复核](../tests/engineering/recover-build.json)。外部上拉、时钟延展和实际从机恢复留待接线验证。
+
+## UART 循环 DMA 接收
+
+```toml
+[[devices]]
+name = "USART2"
+pins = ["PA2","PA3"]
+settings = {init=1, baud=115200, dma_rx=1, dma_tx=1, dma_circular=1}
+```
+
+按前文分配引脚和独占读、写、DMA 权限。只收时选 `direction=2`、`dma_rx=1`、`dma_circular=1`，只分配 RX 引脚及独占 read、dma。不能为同一 UART 同时设置 `rx_irq=1` 或 `idle=1`。不使用同一条 DMA 请求收两次。
+
+- 64 字节循环区按两条 32 字节 Cache 行划分。HT/TC 标志、剩余计数、USART 错误在复制前后校验。H743 先维护整块，接收中仅失效已完成半区的缓存，停止并确认通道静止后归还整块。仅内核接触 DMA 内存。一次读最多发布一个完整半区或上次单字节读取后的剩余部分。少于 32 个字节的尾部需等后续数据。短报文请选中断环加 IDLE 或有超时的普通 DMA。
+- 用 C `ss_driver_uart_read_try(id,&packet)` 或 Rust `h.uart_read_try()` 接收，单字节接口同样从这份序列取数。应用可经独立 TX 槽用 `ss_driver_uart_dma_start`，必须把 RX 长度设为 0。发送取消只关 TX 请求，末位未发完不能宣告静止。接收器随应用停启，不随单次读请求释放。
+- 读者需能在下一半区完成前取走数据。115200 波特、8N1 连续满速时，标称半区间隔约为 2.78 ms，须扣除拷贝、干扰和时钟偏差。在更高波特率下需重新规划调度。检测到半区覆盖时丢弃不能确认的内容，重置接收通道并报告 OVERFLOW。线路或通道异常返回错误，停止失败禁止直接重用。这里没有保证零丢帧。
+- [模型](../platform/stm32/src/bus/burst/tests.rs) 和 [ARM 制品](../tests/engineering/ring-build.json) 仅为离线记录。后续实体实验应覆盖低速尾包、连续跨半区、故意迟读、并行 TX 取消、热重启及开启 D-cache 的 H743。

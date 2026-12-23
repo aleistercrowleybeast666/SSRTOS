@@ -2,6 +2,9 @@
 //! The caller's identity always comes from the active thread definition.
 use super::*;
 
+#[cfg(ss_uart_ring)]
+mod rx;
+
 const PACKET_BYTES: usize = 4 + 64;
 
 struct Output(usize);
@@ -184,7 +187,7 @@ impl Runtime {
     }
 }
 
-#[cfg(ss_uart_rx)]
+#[cfg(ss_rx_irq)]
 fn line(device: u16) -> Ss<ss_stm32::uart_rx::Line<Io>> {
     use ss_stm32::uart_rx::{Host, Line};
     let d = *DEVICES.get(device as usize).ok_or(SsResult::State)?;
@@ -212,7 +215,7 @@ fn rx_owner(owner: u8, device: u16) -> bool {
     })
 }
 
-#[cfg(ss_uart_rx)]
+#[cfg(ss_rx_irq)]
 impl Devices {
     pub(crate) fn start_rx(&mut self) -> Ss {
         for (i, &device) in RX_IDS.iter().enumerate() {
@@ -257,7 +260,7 @@ impl Devices {
     }
 }
 
-#[cfg(ss_uart_rx)]
+#[cfg(ss_rx_irq)]
 impl Runtime {
     pub(super) fn receive_uart(&mut self, frame: usize, op: u32, ptr: u32, device: u16) -> Ss<u32> {
         if !rx_owner(THREADS[self.actual].app, device) {

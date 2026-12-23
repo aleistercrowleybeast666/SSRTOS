@@ -197,3 +197,142 @@ fn inconsistent_tc_or_invalid_buffer_pair_cannot_release_partial_bytes() {
     c.abort().unwrap();
     assert_eq!(c.io.read(g474::DMA1), 0);
 }
+
+// The full channel and stream register maps are exercised by the one-shot
+// fixture above. These tests deliberately race a wrap against the CPU.
+#[test]
+fn continuous_half_cache_lines_and_gap_before_fresh_data() {
+    use crate::native::CIRCULAR;
+    let p = Route {
+        hw: h743::USART2,
+        words: [64000000, 12, 0, 0, 556, 127 | CIRCULAR],
+    };
+    let row = [0, 1, 0, 0, 1, 43, 255, 1];
+    let mut c = fixture(H743, &p, &row);
+    let b = ring::Binding::new(&c.io, H743, &p, row).unwrap();
+    let mut r = ring::Stream::new();
+    let m = &mut c.io;
+    let d = h743::DMA1;
+    let ndtr = d + 20;
+    m.write(0xe000_ed14, 1 << 16);
+    r.start(m, &b).unwrap();
+    assert_eq!(m.read(d + 16), 0x501);
+    assert_eq!(m.read(ndtr), 64);
+    assert_eq!(m.read(d + 24), p.hw.base + 36);
+    assert_eq!(m.read(p.hw.base + 8) & 192, 64);
+    let mut out = [0u8; 64];
+    assert_eq!(r.read(m, &b, &mut out), Err(SsResult::WouldBlock));
+    for n in 0..128u32 {
+        let second = n % 2;
+        let from = RXMEM + 32 * second;
+        for i in 0..32u32 {
+            m.write_byte(from + i, (128 + n + i) as u8)
+        }
+        m.write(d, 16 << second);
+        m.write(ndtr, 31 + 32 * second);
+        let start = m.trace.len();
+        assert_eq!(r.read(m, &b, &mut out[..3]), Ok(3));
+        assert_eq!(r.read(m, &b, &mut out[3..]), Ok(29));
+        for i in 0..32 {
+            assert_eq!(out[i], (n as u8 + i as u8) & 127)
+        }
+        assert_eq!(m.trace[start], (0xe000_ef5c, from));
+        assert_eq!(m.read(d), 0);
+    }
+    m.write(d, 48);
+    let before = out;
+    assert_eq!(r.read(m, &b, &mut out), Err(SsResult::Overflow));
+    assert_eq!(out, before);
+    assert!(r.active());
+    assert_eq!(r.read(m, &b, &mut out), Err(SsResult::WouldBlock));
+    m.sequence.insert(d, [16, 48].into());
+    m.write(ndtr, 20);
+    assert_eq!(r.read(m, &b, &mut out), Err(SsResult::Overflow));
+    assert_eq!(out, before);
+    m.sequence.insert(d, [16, 16, 32].into());
+    m.write(ndtr, 11);
+    assert_eq!(r.read(m, &b, &mut out), Err(SsResult::Overflow));
+    assert_eq!(out, before);
+    r.stop(m, &b).unwrap();
+    assert!(!r.active());
+    assert_eq!(m.read(h743::DMAMUX1), 0);
+    assert_eq!(m.read(p.hw.base + 8) & 192, 0);
+}
+#[test]
+fn f1_channel_gap_stop_and_no_stale_prefix_after_restart() {
+    use crate::native::CIRCULAR;
+    let p = Route {
+        hw: f103::USART2,
+        words: [8000000, 12, 0, 0, 69, 255 | CIRCULAR],
+    };
+    let row = [0, 1, 7, 0, 6, 0, 0, 1];
+    let mut c = fixture(F103, &p, &row);
+    let b = ring::Binding::new(&c.io, F103, &p, row).unwrap();
+    let mut r = ring::Stream::new();
+    let m = &mut c.io;
+    let cr = f103::DMA1 + 8 + 5 * 20;
+    r.start(m, &b).unwrap();
+    assert_eq!(m.read(cr), 0xa1);
+    assert_eq!(r.start(m, &b), Err(SsResult::Busy));
+    m.write(f103::DMA1, 4 << 20);
+    m.write(cr + 4, 32);
+    m.write_byte(RXMEM, 55);
+    let mut out = [1u8];
+    assert_eq!(r.read(m, &b, &mut out), Ok(1));
+    assert_eq!(out, [55]);
+    r.stop(m, &b).unwrap();
+    r.start(m, &b).unwrap();
+    assert_eq!(r.read(m, &b, &mut out), Err(SsResult::WouldBlock));
+    m.write(f103::DMA1, 8 << 20);
+    assert_eq!(r.read(m, &b, &mut out), Err(SsResult::Io));
+    m.sequence.insert(cr, [1; 34].into());
+    assert!(r.stop(m, &b).is_err());
+    assert!(r.active());
+    assert_eq!(r.read(m, &b, &mut out), Err(SsResult::State));
+    m.sequence.clear();
+    r.stop(m, &b).unwrap();
+    assert!(!r.active())
+}
+#[test]
+fn concurrent_tx_and_abort_do_not_reset_stream_or_spoof_dma_rx() {
+    use crate::native::CIRCULAR;
+    let p = Route {
+        hw: f407::USART2,
+        words: [16000000, 12, 0, 0, 139, 255 | CIRCULAR],
+    };
+    let row = [0, 1, 7, 4, 6, 4, 0, 1];
+    let mut c = fixture(F407, &p, &row);
+    let b = ring::Binding::new(&c.io, F407, &p, row).unwrap();
+    let mut r = ring::Stream::new();
+    r.start(&mut c.io, &b).unwrap();
+    let rx = f407::DMA1 + 16 + 5 * 24;
+    let tx = rx + 24;
+    let gate = p.hw.base + 20;
+    assert_eq!(
+        c.start(request(Bus::Uart, 16), &[]),
+        Err(SsResult::Unsupported)
+    );
+    c.abort().unwrap();
+    assert_eq!(c.io.read(gate) & 192, 64);
+    c.start(request(Bus::Uart, 0), &[123]).unwrap();
+    assert_eq!(c.io.read(gate) & 192, 192);
+    c.io.write(tx + 4, 0);
+    c.io.write(f407::DMA1 + 4, 32 << 16 | 16 << 6);
+    c.io.write(rx + 4, 19);
+    c.io.write(p.hw.base, 64);
+    assert_eq!(c.step(), Ok(Some(&[][..])));
+    assert_eq!(c.io.read(gate) & 192, 64);
+    assert_eq!(c.io.read(f407::DMA1 + 4), 16 << 6);
+    c.start(request(Bus::Uart, 0), &[4]).unwrap();
+    c.io.write(p.hw.base, 0);
+    assert_eq!(c.abort(), Err(SsResult::Busy));
+    assert_eq!(c.io.read(gate) & 192, 64);
+    assert_eq!(c.io.read(rx) & 1, 1);
+    c.io.write(p.hw.base, 64);
+    c.abort().unwrap();
+    let mut out = [0u8; 32];
+    assert_eq!(r.read(&mut c.io, &b, &mut out), Ok(32));
+    r.stop(&mut c.io, &b).unwrap();
+    assert_eq!(c.io.read(gate) & 192, 0);
+    assert!(!c.io.trace.iter().any(|&(a, _)| a == p.hw.reset));
+}

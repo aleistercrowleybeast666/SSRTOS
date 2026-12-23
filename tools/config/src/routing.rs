@@ -158,7 +158,13 @@ pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'stati
         }
         | if over == 8 { 1 << 15 } else { 0 };
     let cr2 = if stop == 2 { 2 << 12 } else { 0 };
-    let word = (1 << bits) - 1 | if idle != 0 { IDLE } else { 0 };
+    let word = (1 << bits) - 1
+        | if idle != 0 { IDLE } else { 0 }
+        | if d.uart_ring() {
+            ss_stm32::native::CIRCULAR
+        } else {
+            0
+        };
     Ok([hz, cr1, cr2, 0, brr, word])
 }
 

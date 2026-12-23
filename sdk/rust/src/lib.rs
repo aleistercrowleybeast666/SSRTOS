@@ -833,7 +833,8 @@ pub mod driver {
         pub fn bus_cancel(self, generation: u32) -> Result {
             checked(unsafe { ss_driver_bus_cancel(self.0, generation) })
         }
-        /// Read the available FIFO prefix from an interrupt-fed UART.
+        /// Read buffered IRQ bytes or a completed circular DMA half (32 bytes).
+        /// Handle overflow and line errors before continuing the sequence.
         pub fn uart_read_try(self) -> Result<DriverPacket> {
             let mut packet = DriverPacket::empty();
             // SAFETY: the service copies at most PACKET_BYTES and a length.

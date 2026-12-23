@@ -54,8 +54,8 @@ SsResult ss_driver_gpio_write(SsId id, uint32_t pin, uint32_t level);
 /* Polling uses the configured 7/8/9 data bits. IRQ packet mode is byte-oriented. */
 SsResult ss_driver_uart_send_try(SsId id, uint32_t byte);
 SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);
-/* Requires rx_irq = 1. Delivers a valid FIFO prefix, then reports any
- * gap once before rearming reception. The output is a stack object. */
+/* rx_irq=1 returns buffered bytes. dma_circular=1 delivers up to one
+ * complete 32-byte half. Check for overflow. Output is a stack object. */
 SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet);
 /* Stepped controllers. Timeout is 1..tick_hz ticks. SPI uses up to
  * 64 bytes per direction and chip select 0. I2C supports write,
@@ -66,7 +66,8 @@ SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet);
 SsResult ss_driver_spi_start(SsId id, uint32_t cs, SsBusRequest *request, SsTick timeout);
 SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, SsTick timeout);
 /* Optional DMA UART, endpoint 0. TX only, RX only or simultaneous.
- * IDLE may complete with a nonempty prefix of the requested RX count. */
+ * IDLE may complete with a nonempty prefix of the requested RX count.
+ * In circular RX mode this call accepts TX only. */
 SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);
 /* Acquire the static ADC sequence, then poll for little-endian uint16_t
  * codes in pin order, optionally followed by the internal reference. */

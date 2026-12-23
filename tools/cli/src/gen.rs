@@ -493,6 +493,10 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
             rx.len()
         );
     }
+    let ring:Vec<_>=p.hardware.devices.iter().enumerate().filter_map(|(i,d)|d.uart_ring().then_some(i)).collect();
+    if !ring.is_empty(){
+        result+=&format!("const RING_COUNT:usize={};\nstatic RING_IDS:[u16;RING_COUNT]={ring:?};\n",ring.len());
+    }
     let events=p.bus_irqs();
     if !events.is_empty(){
         result+=&format!("static BUS_VECTORS:[[u8;4];{}]={events:?};\n",events.len());

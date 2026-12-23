@@ -98,7 +98,9 @@ pub(super) struct Devices {
     adc: ss_driver::adc::Sampler<THREAD_COUNT>,
     #[cfg(ss_bus)]
     buses: [serial::BusService; BUS_COUNT],
-    #[cfg(ss_uart_rx)]
+    #[cfg(ss_uart_ring)]
+    rings:[ss_stm32::bus::burst::ring::Stream;RING_COUNT],
+    #[cfg(ss_rx_irq)]
     rx: [ss_driver::uart::Receiver;RX_COUNT],
     #[cfg(any(ss_sd_read, ss_media))]
     storage: media::Ports,
@@ -122,7 +124,9 @@ impl Devices {
             adc: ss_driver::adc::Sampler::new(ADC_TIMEOUT_TICKS),
             #[cfg(ss_bus)]
             buses: [const { serial::service() }; BUS_COUNT],
-            #[cfg(ss_uart_rx)]
+            #[cfg(ss_uart_ring)]
+            rings:[const{ss_stm32::bus::burst::ring::Stream::new()};RING_COUNT],
+            #[cfg(ss_rx_irq)]
             rx:[const{ss_driver::uart::Receiver::new()};RX_COUNT],
             #[cfg(any(ss_sd_read, ss_media))]
             storage: media::Ports::new(),
@@ -146,7 +150,11 @@ impl Runtime {
         if (150..=153).contains(&op) || cfg!(ss_uart_burst)&&op==164 || cfg!(ss_adc_scan)&&op==165 || cfg!(ss_bus_recover)&&op==166 {
             return self.bus_call(frame, op, device, b);
         }
-        #[cfg(ss_uart_rx)]
+        #[cfg(ss_uart_ring)]
+        if matches!(op,83|154)&&RING_IDS.contains(&device){
+            return self.read_ring(frame,op,b,device)
+        }
+        #[cfg(ss_rx_irq)]
         if matches!(op, 83 | 154) && RX_IDS.contains(&device) {
             return self.receive_uart(frame, op, b,device);
         }
@@ -292,7 +300,9 @@ impl Runtime {
         if self.driver.buses.iter().any(|s| s.pending(id, thread)) {
             return true;
         }
-        #[cfg(ss_uart_rx)]
+        #[cfg(ss_uart_ring)]
+        if thread.is_none()&&self.driver.ring_pending(owner){return true}
+        #[cfg(ss_rx_irq)]
         if thread.is_none() && self.driver.rx_pending(owner) {
             return true;
         }
@@ -335,7 +345,9 @@ impl Runtime {
         }
         #[cfg(ss_exti)]
         if thread.is_none(){result=result.and(self.driver.exti.stop(&mut Io,EXTI_MAP,&EDGE_PLAN,owner));}
-        #[cfg(ss_uart_rx)]
+        #[cfg(ss_uart_ring)]
+        if thread.is_none(){result=result.and(self.driver.stop_ring(owner));}
+        #[cfg(ss_rx_irq)]
         if thread.is_none() {
             result = result.and(self.driver.stop_rx(owner));
         }
@@ -523,7 +535,7 @@ impl Runtime {
         }
     }
 }
-#[cfg(any(ss_dma, ss_uart_rx,ss_exti,ss_bus_irq))]
+#[cfg(any(ss_dma, ss_rx_irq,ss_exti,ss_bus_irq))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) {
     // PRIMASK serializes this snapshot with SVC/PendSV cancellation.
@@ -557,7 +569,7 @@ extern "C" fn ss_platform_irq(irq: u32) {
         Err(SsResult::Unsupported)=>{},
         Err(_)=>fatal(0x210+irq),
     }
-    #[cfg(ss_uart_rx)]
+    #[cfg(ss_rx_irq)]
     if rt.driver.rx_irq(irq).is_ok() {
         return;
     }

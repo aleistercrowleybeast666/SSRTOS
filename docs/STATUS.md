@@ -711,3 +711,8 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 
 - 检查串口 DMA 生命周期时发现 rtc 请求的内部撤销已经实现，但调用者的条件编译漏了 ss_rtc。只启用 RTC 且不启用其他异步设备时，线程退出或应用停止会遗留校时请求。G474 Protected 复现，旧 73670 字节 ELF 有 start、step、take、stop_resources，无 cancel_transfers、revoke_rtc。[首次构建记录](../tests/engineering/rtc-build.json) 仅保留旧制品身份，其生命周期结论无效。
 - 修复线程退出、动态删除、预算作业重启、应用停止和风险观察的入口条件，未调整调度或计费策略。新增两项静态反例。39 项源码及 14 项汇编链接反例通过。[8 个复验镜像](../tests/engineering/rtc-revoke-build.json) 全部构建和核查通过，3 个 Protected 反汇编均有实际调用 cancel_transfers、transfers_pending、revoke_rtc 和 Request::revoke，G474 为 75294 字节。此项仍须在硬件上注入停机时序。
+
+### STM32 3k · 串口循环 DMA
+
+- 旧 IOC 常见的持续接收现在有独立原生路径。静态 64 字节内存按半区维护，HT/TC 和剩余计数复核，迟读或跨区拷贝异常报告溢出。无 DMA 应用指针。循环 RX 与同一实例的单次 TX 可并行，取消发送不重置串口。中断环和 IDLE 短报文保留。[开发条件](STM32_BUSES.md) 包括短尾及轮询间隔限制。
+- 261 项 Rust 测试通过，含 128 次交替半区、覆盖、Cache、流停止失败、无旧前缀和发送撤销。39 项源码、14 项汇编链接反例通过。[7 个固件](../tests/engineering/ring-build.json) 覆盖 4 个 Standard 和 3 个 Protected，混合两路循环、一路中断，拒绝 12 个表变异。无实物速率、过载或 Cache 实测。

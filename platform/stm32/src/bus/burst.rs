@@ -4,6 +4,8 @@
 use super::*;
 use ss_arm::cache::{Direction, Transfer as Lease};
 pub(crate) mod line;
+#[cfg(any(test, feature = "uart-ring"))]
+pub mod ring;
 pub use line::{Map, F103, F407, G474, H743};
 pub type Plan = [u8; 8];
 
@@ -84,9 +86,10 @@ impl<'a> State<'a> {
 
 fn gate(p: &Route) -> Ss<(u32, u32)> {
     let b = p.hw.base;
+    let uart_mask = if p.uart_ring() { 0x80 } else { 0xc0 };
     Ok(match p.hw.ip {
-        Ip::Uart1 => (b + 20, 0xc0),
-        Ip::Uart2 => (b + 8, 0xc0),
+        Ip::Uart1 => (b + 20, uart_mask),
+        Ip::Uart2 => (b + 8, uart_mask),
         Ip::Spi1 | Ip::Spi2 => (b + 4, 3),
         Ip::Spi3 => (b + 8, 0xc000),
         Ip::I2C2 => (b, 0xc000),
@@ -157,6 +160,9 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                 return Err(SsResult::Busy)
             }
             Bus::Uart => {
+                if p.uart_ring() && self.rx_len != 0 {
+                    return Err(SsResult::Unsupported);
+                }
                 let mask = p.words[5] & 511;
                 if !matches!(mask, 127 | 255)
                     || self.data[..self.tx_len]
@@ -401,6 +407,9 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                 result = enable(&mut self.io, p, 0)
             }
             let reset = match p.hw.ip {
+                // A continuous receive stream shares the UART. Never reset
+                // it to cancel TX. Confirm the last stop bit after DMA stop.
+                Ip::Uart1 | Ip::Uart2 if p.uart_ring() => Ok(()),
                 Ip::Uart1 | Ip::Uart2 => p.init(&mut self.io),
                 _ => self.abort_routed(p),
             };
@@ -409,6 +418,17 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         let quiet = self.burst.release(&mut self.io, false);
         result?;
         quiet?;
+        if p.uart_ring()
+            && self.burst.started
+            && self.tx_len != 0
+            && self
+                .io
+                .read(self.base + if p.hw.ip == Ip::Uart1 { 0 } else { 28 })
+                & 64
+                == 0
+        {
+            return Err(SsResult::Busy);
+        }
         self.end_dma();
         Ok(())
     }

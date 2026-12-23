@@ -380,7 +380,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.native_nor(), "ss_nor"),
                 (super::gen::stepped_bus(&self.p), "ss_bus"),
                 (super::gen::stepped_adc(&self.p), "ss_adc_step"),
-                (super::gen::uart_rx_irq(&self.p), "ss_uart_rx"),
+                (super::gen::uart_rx_irq(&self.p)||self.p.ring_uart(), "ss_uart_rx"),
+                (super::gen::uart_rx_irq(&self.p), "ss_rx_irq"),
+                (self.p.ring_uart(), "ss_uart_ring"),
                 (
                     !self.sim && (self.p.hardware.icache || self.p.hardware.dcache),
                     "ss_cache",
@@ -502,7 +504,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 if super::gen::stepped_bus(&self.p) {
                     a.push("-DSS_BUS".into());
                 }
-                if super::gen::uart_rx_irq(&self.p) {
+                if super::gen::uart_rx_irq(&self.p)||self.p.ring_uart() {
                     a.push("-DSS_UART_RX".into());
                 }
                 if super::gen::sd_read(&self.p) {

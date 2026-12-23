@@ -350,7 +350,9 @@ impl Runtime {
             self.time.schedule.activate(i)?;
             self.core.start(i as u8, app, t.priority, t.threshold)?;
         }
-        #[cfg(ss_uart_rx)]
+        #[cfg(ss_uart_ring)]
+        self.driver.start_ring(Some(app))?;
+        #[cfg(ss_rx_irq)]
         self.driver.restore_rx(app)?;
         self.apps.life[index].initialized()?;
         #[cfg(ss_watchdog)]

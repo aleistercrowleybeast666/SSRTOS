@@ -18,6 +18,12 @@ pub struct Route {
 const _: () = assert!(core::mem::size_of::<Route>() == 40);
 
 pub const IDLE: u32 = 1 << 16;
+pub const CIRCULAR: u32 = 1 << 17;
+impl Route{
+    pub fn uart_ring(&self)->bool{
+        matches!(self.hw.ip, Ip::Uart1|Ip::Uart2)&&self.words[5]&CIRCULAR!=0
+    }
+}
 impl Route {
     pub(crate) fn reset(&self, io: &mut impl Registers) -> Ss {
         // ADC reset lines can target multiple converters with different owners.

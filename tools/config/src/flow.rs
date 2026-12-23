@@ -33,9 +33,17 @@ fn choices(driver: &str, request: &str) -> Vec<OptionPair> {
 }
 
 pub fn setting(s: &str) -> bool {
-    matches!(s, "dma_tx" | "dma_rx" | "dma_tx_slot" | "dma_rx_slot")
+    matches!(
+        s,
+        "dma_tx" | "dma_rx" | "dma_tx_slot" | "dma_rx_slot" | "dma_circular"
+    )
 }
 impl Device {
+    pub fn uart_ring(&self) -> bool {
+        routing::uart(&self.name)
+            && self.settings.get("init") == Some(&1)
+            && self.settings.get("dma_circular") == Some(&1)
+    }
     pub fn burst(&self) -> bool {
         self.settings.keys().any(|k| setting(k))
     }
@@ -56,6 +64,11 @@ impl Device {
             || self.settings.get("dma_rx_slot") == Some(&0)
         {
             return Err("DMA burst needs init=1 and dma_tx or dma_rx=1 with optional matching slots 1..16. Do not mix legacy dma");
+        }
+        if get("dma_circular") > 1
+            || get("dma_circular") == 1 && (!self.uart_ring() || rx != 1 || get("idle") != 0)
+        {
+            return Err("dma_circular=1 requires UART DMA RX, without IDLE or an IRQ-owned buffer");
         }
         if routing::uart(&self.name) {
             let direction = self.settings.get("direction").copied().unwrap_or(3);
@@ -149,6 +162,9 @@ impl Project {
     }
     pub fn has_burst(&self) -> bool {
         self.hardware.devices.iter().any(Device::burst)
+    }
+    pub fn ring_uart(&self) -> bool {
+        self.hardware.devices.iter().any(Device::uart_ring)
     }
     pub fn burst_uart(&self) -> bool {
         self.hardware

@@ -62,7 +62,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             p.hardware.devices.iter().any(|d| {
                 ss_config::routing::uart(&d.name)
                     && d.settings.get("init") == Some(&1)
-                    && d.settings.get("rx_irq") == Some(&1)
+                    && (d.settings.get("rx_irq") == Some(&1)||d.uart_ring())
             }),
             154,
             154,
@@ -553,6 +553,11 @@ fn verify_ip_routes(
     let bytes = image.table("BUS_VECTORS", events.len() * 4)?;
     for (row, binding) in bytes.chunks_exact(4).zip(events) {
         check(row == binding, "SPI/I2C event vector mismatch")?;
+    }
+    let streaming=p.hardware.devices.iter().enumerate().filter_map(|(i,d)|d.uart_ring().then_some(i)).collect::<Vec<_>>();
+    let rings=image.table("RING_IDS",streaming.len()*2)?;
+    for (i,id) in streaming.iter().enumerate(){
+        check(half(rings,i*2) as usize==*id,"UART circular DMA index mismatch")?;
     }
     let raw = image.table("RX_IDS", ids.len() * 2)?;
     for (i, id) in ids.iter().enumerate() {
