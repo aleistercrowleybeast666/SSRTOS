@@ -13,6 +13,10 @@ ROOT = silicon.ROOT
 CONFIG = ROOT/"platform/stm32/pads.toml"
 RUST = ROOT/"tools/config/src/instances.rs"
 PARTS = dict(f103="STM32F103C8T6", f407="STM32F407VET6", g474="STM32G474RET6", h743="STM32H743ZIT6")
+# Check the routing superset on a larger package where the primary
+# development board does not expose every controller. variants.py checks
+# each individual order code before filtering by its bonded GPIO masks.
+CATALOG_PARTS = {**PARTS,"g474":"STM32G474QET6"}
 SIGNALS = dict(lptim=[],dac=["OUT1","OUT2"],can=["TX","RX"],uart=["TX","RX"],spi=["NSS","SCK","MISO","MOSI"],i2c=["SCL","SDA"],timer=["CH1","CH2","CH3","CH4"])
 
 
@@ -25,7 +29,7 @@ def reference_signal(driver,signal):
 def records(models, db):
     data = tomllib.loads(checked_file(CONFIG).decode("utf8"))
     for driver, devices in data.items():
-        local = cube.details(db, PARTS[driver]) if db else None
+        local = cube.details(db, CATALOG_PARTS[driver]) if db else None
         for name, choices in devices.items():
             require(name in models[driver]["instances"], "pad without instance " + name)
             group = silicon.GROUPS[re.sub(r"\d+$","",name)]

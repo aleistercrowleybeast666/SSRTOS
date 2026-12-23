@@ -66,7 +66,8 @@ def check_local(rows,lab):
         name=row["mcu"]
         driver=row["driver"]
         item,info=load(name)
-        ref,model=load(row["reference"])
+        ref,_=load(row["reference"])
+        _,model=load(pads.CATALOG_PARTS[driver])
         header=Path(source["parts"][driver.upper()]["header"])
         if row["header"]:
             header=header.with_name(row["header"])

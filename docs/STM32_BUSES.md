@@ -44,11 +44,13 @@ permissions = [
 | F103C8 | SPI1..2 | 8、16 | 发送 |
 | F407VE | SPI1..3 | 8、16 | 发送 |
 | G474RE | SPI1..3 | 4..16 | 发送 |
-| H743ZI | SPI1..3 和 SPI4..5 | 前三路 4..32，后两路 4..16 | 按事务发送或接收 |
+| G474M / V / Q | SPI1..4 | 4..16 | 发送 |
+| H743ZI | SPI1..3 和 SPI4..6 | 前三路 4..32，后三路 4..16 | 按事务发送或接收 |
 
 * `mode` 为 0..3 的 CPOL/CPHA 组合，`divider` 为 2..256 的二次幂，默认 16。`lsb_first=1` 选择低位先出。软件片选为低有效推挽输出，允许其他空闲 GPIO，硬件片选使用 `hw_cs=1` 并核对 NSS 复用脚。硬件 NSS 仅端点 0。软件片选最多 8 路，见下例。
 * 全双工收发等长。4..8、9..16、17..32 位帧分别用 1、2、4 字节小端存放，未用高位清零，整帧总长至多 64 字节。`half_duplex=1` 去掉 MISO，使用一条数据线，每次仅指定一个非零长度。F1/F4/G4 无定长单线接收，避免时钟失控。H7 启用 TSIZE，传输完成后保留一个 SCK 周期的分步延时并禁用 SPI，依据 [ES0392](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 规避过快重启和末位截短。单线接收仍需应用足够快地取数，溢出返回错误。
-* 第一次使用要核对时钟树、数据手册频率及电路限制。G4 SPI4 即使在芯片描述中存在，仍须有同一封装的完整可用引脚组。未适配从机、TI 帧、硬件 CRC。
+* 第一次使用要核对时钟树、数据手册频率及电路限制。未适配从机、TI 帧、硬件 CRC。
+* [G474 SPI4](https://www.st.com/resource/en/datasheet/stm32g474ce.pdf#page=62) 在 M、V、Q 封装可用 PE11..14 的 NSS/SCK/MISO/MOSI，DMA 请求为 RX 106、TX 107，IRQ 84。C、R 仍不列出此控制器。[H743 SPI6](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2159) 可选 PA4..7 AF8，或 PA15 AF7 与 PB3..5 AF8，IRQ 86，按 PCLK4 或显式内核时钟计算。只支持分步和事件中断。BDMA 尚未接入，不得借用其他控制器的 DMA1/2 请求。[跨封装示例](../tests/engineering/spi_extra.py) 与 [ARM 复核](../tests/engineering/spi-extra.json)限离线。
 
 ### 同一 SPI 接多个器件
 

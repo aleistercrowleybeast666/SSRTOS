@@ -279,6 +279,7 @@ impl Rates {
             n if crate::routing::timer(n) => self.tim_apb1_hz,
             "SPI1" | "SPI2" | "SPI3" if driver == "h743" => 32_000_000,
             "SPI2" | "SPI3" => self.apb1_hz,
+            "SPI6" if driver=="h743" => self.domains.get("PCLK4").copied().unwrap_or(self.apb1_hz),
             "SPI4" | "SPI5" | "USART1" | "USART6" | "SPI1" => self.apb2_hz,
             n if crate::routing::uart(n) => self.apb1_hz,
             "I2C1" | "I2C2" | "I2C3" | "I2C4" | "CAN1" | "CAN2" => self.apb1_hz,

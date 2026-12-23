@@ -36,7 +36,9 @@ void Client_Run(void)
 
 
 def fixture(board,protected):
-    keys=[k for k in PADS[board] if k.startswith(("SPI","I2C"))]
+    # This fixture's G474RE has no SPI4 pads. Larger packages are
+    # exercised separately with the same native SPI implementation.
+    keys=[k for k in PADS[board] if k.startswith(("SPI","I2C")) and not (board=="g474" and k=="SPI4")]
     pads,parts,permissions=[],[],[]
     for k in keys:
         n=int(k[-1])

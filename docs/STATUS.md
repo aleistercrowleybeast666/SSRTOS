@@ -886,3 +886,9 @@ LPTIM1 和 H7 的 2..5 使用现有设备路由、时钟选择和 IRQ 分派。�
 原有满 32 字节路径继续使用 HT/TC。加 idle=1 后只在有短尾包时关 RX 请求，确认通道停止并核对剩余计数后再拷贝，随后重新启动。不轮询外设等到空闲。与 TX 共存，不从 CPU 抢读 DMA 接收数据。SSStudio 可保存两选项，未启用的工程不含尾包实现。
 
 四系列模型逐一检查两个半区的 1..31 字节、停启、缓存、旧数据拒绝、覆盖、交界和并发 TX。[5 个离线 ARM 制品](../tests/engineering/ring-idle.json)包含 F103、三个 Protected 双环工程和 G474 无尾包回归。原来拒绝 idle=1 的夹具调整为拒绝非法 idle=2，保留当时的原始结果。实板 UNKNOWN，交接有重装间隔，不将 IDLE 当作协议帧边界。SSStudio --devices 实际保存及读回通过。
+
+## 7q · 按封装开放 G474 SPI4 和 H743 SPI6
+
+G474 复用 Q 封装核查引脚和 DMA 请求的并集，逐订货型号验证信号并在 C、R 裁去无引脚的 SPI4。H7 SPI6 用 APB4 和 SPI6SEL，保留 BDMA 未适配拒绝。127 个实例、678 个 AF 信号、108 个 DMA 请求及 38 个型号经本地资料核对。
+
+首次夹具仅改型号未更新封装，触发 SS203。改为从型号表生成对应封装后，[5 个 ARM 制品](../tests/engineering/spi-extra.json)和 345 项 Rust 检查通过，包含 3 个 Protected、原有 16 位上限、封装、DMA 拒绝和 11 个字段突变。实物 UNKNOWN。

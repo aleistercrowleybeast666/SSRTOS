@@ -6,7 +6,7 @@ import re
 import tomllib
 import cube
 from inventory import checked_file, require
-from pads import PARTS
+from pads import CATALOG_PARTS
 from silicon import ROOT
 
 
@@ -29,7 +29,7 @@ def check(config,lab):
     for family,rows in config.items():
         if lab:
             hal=Path(lab["parts"][family.upper()]["hal"])
-            db=cube.details(Path(lab["mx"]),PARTS[family],hal)
+            db=cube.details(Path(lab["mx"]),CATALOG_PARTS[family],hal)
         for signal,spec in rows.items():
             require(re.fullmatch(r"(?:SPI\d|I2C\d|U?S?ART\d)_(?:RX|TX)|ADC\d",signal),"invalid signal")
             routes=choices(family,spec)
