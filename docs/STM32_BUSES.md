@@ -186,3 +186,7 @@ IOC 若明确给出 SPI 主机、未提供 NSS 引脚且选择软件 NSS 或省�
 C031、C071、G071 分别使用 DMA1 的通道 1 至 3、1 至 5、1 至 7。DMAMUX 选择值由构建工具根据外设和方向固定，不能把请求号填写到 `dma_rx_slot` 或 `dma_tx_slot`。例如 USART2 的 RX 请求号是 52，C031 可指定 `dma_rx_slot=3` 或交由工具分配。UART、SPI 和 I²C 支持现有异步票据和内核私有缓冲协议。使用 DMA 需要周期节拍、独占设备和 DMA 授权。一次 SPI 全双工操作占两路。可在[工程脚本](../tests/engineering/compact_dma.py)中查看示例。
 
 [目标复验](../tests/engineering/compact-dma.json)中 C031 的 Rust 串口示例需要 16876 字节 Flash，I²C 需要 18528 字节，因此选择 32 KiB 的 C6。16 KiB 的 C4 可先使用中断或轮询。实际容量以各自构建报告为准。
+
+### H743 的软件 NSS
+
+在 `no_cs=1` 和由 GPIO 控制 CS 两种模式中，SPI v3 主机均保持软件 NSS 和内部 SSI 高电平。硬件 NSS 则由控制器管理。参考 [ST 的 SPI 初始化逻辑](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_spi.c)。原配置在不驱动 GPIO 时遗漏 SSI，寄存器模型已复现并覆盖初始化、收发、取消与再次提交。旧版 `no_cs` 的 SPI v3 运行结论需要重新验证。[三种传输路径](../tests/engineering/spi-ssm.json)只核查了 ARM 制品。Protected 仍需控制器或驱动管理 CS 的完整生命周期。

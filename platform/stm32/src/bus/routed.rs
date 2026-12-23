@@ -12,6 +12,7 @@ const V3_EOT: u32 = 1 << 3;
 const V3_TXC: u32 = 1 << 12;
 const V3_CSTART: u32 = 1 << 9;
 const V3_HDDIR: u32 = 1 << 11;
+const V3_SSM: u32 = 1 << 26;
 const V3_SSI: u32 = 1 << 12;
 const V3_CLEAR: u32 = 0xff8;
 const HALF: u32 = 1 << 6;
@@ -23,6 +24,15 @@ impl Route {
             && matches!(self.hw.ip, Ip::I2C1 | Ip::I2C2)
             && self.words[5] & crate::native::I2C_TEN != 0
     }
+    // Active-low master with software NSS. Both GPIO CS and a board with
+    // no CS use SSM. The presence of a GPIO address cannot distinguish it.
+    fn v3_select(&self) -> u32 {
+        if self.words[2] & V3_SSM != 0 {
+            V3_SSI
+        } else {
+            0
+        }
+    }
     pub(crate) fn spi_init(&self, io: &mut impl Registers) -> Ss {
         let b = self.hw.base;
         let [_, a, c, bsrr, mask, flags] = self.words;
@@ -31,11 +41,14 @@ impl Route {
         }
         self.reset(io)?;
         if self.hw.ip == Ip::Spi3 {
-            io.write(b, if bsrr != 0 { V3_SSI } else { 0 });
+            io.write(b, self.v3_select());
             io.write(b + 8, a);
             io.write(b + 12, c);
             io.write(b + v3reg::IFCR, V3_CLEAR);
-            if io.read(b + 8) != a || io.read(b + 12) != c || io.read(b) & 1 != 0 {
+            if io.read(b + 8) != a
+                || io.read(b + 12) != c
+                || io.read(b) & (1 | V3_SSI) != self.v3_select()
+            {
                 return Err(SsResult::Fault);
             }
         } else {
@@ -225,8 +238,7 @@ impl<R: FrameIo> Controller<'_, R> {
             } else {
                 0
             };
-            self.io
-                .write(b, 1 | direction | if bsrr != 0 { V3_SSI } else { 0 });
+            self.io.write(b, 1 | direction | p.v3_select());
         } else {
             if self.io.read(b) != a || self.io.read(b + 8) & (SPI_ERROR | SPI_RXNE | SPI_BUSY) != 0
             {
@@ -320,7 +332,7 @@ impl<R: FrameIo> Controller<'_, R> {
                 self.address = self.address.saturating_sub(8);
                 if self.address == 0 {
                     self.io.write(b + v3reg::IFCR, V3_CLEAR);
-                    self.io.write(b, if p.words[3] != 0 { V3_SSI } else { 0 });
+                    self.io.write(b, p.v3_select());
                     self.finish_spi(p)?;
                 }
             }

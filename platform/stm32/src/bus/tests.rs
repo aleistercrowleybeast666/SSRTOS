@@ -970,3 +970,34 @@ fn v2_uses_full_ten_bit_read_until_direction_changes_and_never_truncates() {
         }
     }
 }
+
+#[test]
+fn v3_internal_select_tracks_ssm_even_without_gpio() {
+    use crate::silicon::h743;
+    let b = h743::SPI2.base;
+    for (nss, expected) in [(1 << 26, 1 << 12), (1 << 29, 0)] {
+        let routes = [Route {
+            hw: h743::SPI2,
+            words: [16_000_000, 7 << 16 | 7, nss | 1 << 22, 0, 0, 8 | 1 << 8],
+        }];
+        let mut c = routed(&routes);
+        assert_eq!(c.io.map[&b], expected);
+        for cancel in [true, false] {
+            c.start(op(0, 1), &[0x42]).unwrap();
+            assert_eq!(c.io.map[&b] & 0x1001, expected | 1);
+            if cancel {
+                c.abort().unwrap();
+            } else {
+                c.io.map.insert(b + 0x14, 2);
+                assert_eq!(c.step(), Ok(None));
+                c.io.map.insert(b + 0x14, 1);
+                c.io.map.insert(b + 0x30, 0xa5);
+                assert_eq!(c.step(), Ok(None));
+                c.io.map.insert(b + 0x14, 0x1008);
+                assert_eq!(c.step(), Ok(None));
+                assert_eq!(c.step().unwrap().unwrap(), &[0xa5]);
+            }
+            assert_eq!(c.io.map[&b], expected);
+        }
+    }
+}

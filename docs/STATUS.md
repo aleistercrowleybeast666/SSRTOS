@@ -950,3 +950,7 @@ C071 的 32 位包内存与 G474 半字路径共用端点、会话、撤销、CD
 ### 阶段 8a · 用配置校验决定起步模板
 
 移除对 C0、G0 和 F1 的模板白名单限制。原有架构、权限、内存和工作模式校验保留。USB CDC 可按 G474 或 C071 型号建工程，也可从支持 USB Device 的 IOC 显式启用。评估结果与向导共用同一个生成路径。主机 Rust 测试 379 项通过。tests/host/starters.py 检查 952 组模板和型号。tests/engineering/starter-matrix.json 的 23 个代表工程通过 ARM 构建和制品复核，拒绝 15 个未启用 USB 或所需保护能力不足的配置。SSStudio 的 --drd 从 IOC 建立 CDC 工程。未连接实板，未测试枚举和电气行为。
+
+### 阶段 8b · 修正 H743 无片选线路的 SPI v3
+
+寄存器模型复现 no_cs=1 时 CR1 初值 0，SSM 模式要求 SSI 为 0x1000。改按 CFG2.SSM 选择 SSI，启动、结束和复位用同一条件。硬件片选和 GPIO 片选维持原行为。380 项 Rust 测试通过。tests/engineering/spi-ssm.json 记录三份 H743 Standard ARM 制品，步进、中断和 DMA 均通过，12 个表项变异及三个 Protected 非托管 CS 请求被拒绝。未对实板作推论。
