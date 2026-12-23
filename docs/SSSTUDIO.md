@@ -2,6 +2,26 @@
 
 SSStudio 和 VS Code 扩展共用编辑器与本地 `ss` 工具。Windows 需要 x64 系统和 WebView2 Runtime。桌面程序可从安装快捷方式或便携目录的 `dist\SSStudio.exe` 启动，无需打开 SSRTOS 仓库。
 
+## 安装、便携与卸载
+
+1. 下载同一版本的 Windows x64 Setup 或便携 ZIP，按发布摘要核对 SHA-256。预览安装程序未签名。摘要可比对字节，发布来源仍要另行确认。
+2. 双击安装程序，选择一个新目录。如果有本地 `D:\Tools`，默认在其下创建带版本的子目录。也可以用「浏览」选择其他父目录。默认在当前用户的开始菜单和 Windows 设置中注册，同时写入 VS Code 可发现的 SDK 位置。不改系统 PATH，不安装设备驱动。
+3. 便携版需要完整解压，启动解压根目录的 `dist\SSStudio.exe`，CLI 为 `dist\ss.exe`。无需克隆仓库。不应只复制这两个文件。自研源码、模板、离线 Cargo 依赖、MIT 正文和第三方声明都在目录内。编译器、WebView2 运行时和厂商 Cube 资料单独准备。
+4. VS Code 通过「从 VSIX 安装」选择 `dist` 下的扩展。用户设置 `ssrtos.sdkPath` 和 `SSRTOS_SDK` 优先于安装器登记的位置。要在多个版本之间切换，可从 SSStudio「开发环境」登记 SDK，另行预览和确认工程变更。
+5. 卸载前关闭编辑器和构建任务。使用 Windows 设置卸载，或运行同一安装程序加 `--remove`。已修改、缺失或占用的 SDK 文件会阻止卸载。先单独保存自己的修改，再复原 SDK。不属于清单的文件和未空目录保留，工具链和首选项保留。由设置启动的维护程序本身可能留在当前用户的 SSRTOS/Maintenance 目录。
+
+自动测试或非注册安装使用以下命令。安装程序退出码为 0 表示操作成功。路径必须是本地固定盘上尚不存在的新目录。
+
+```powershell
+$folder = 'D:\Tools\SSStudio Preview'
+$setup = '.\SSStudio-Setup.exe' # 替换为实际文件名
+$run = Start-Process -FilePath $setup -ArgumentList ('--quiet --dir "' + $folder + '"') -Wait -PassThru -WindowStyle Hidden
+if ($run.ExitCode) { throw '安装失败' }
+& "$folder\dist\ss.exe" catalog --json
+```
+
+对上述非注册安装，可再以 `--audit --dir "目录"` 核对清单，或以 `--quiet --dir "目录" --remove` 卸载。开发者可运行 `python scripts/studio_setup.py <Windows.zip> <新建的Setup.exe>`，与 ZIP 同目录需有相应的 `.zip.sha256`。测试见 `tests/engineering/desktop_setup.py`。
+
 ## 第一次使用
 
 1. 打开「开发环境」，按目标检查编译器、目标库和其他工具。仅编译 Standard 不需要探针。Protected 还需匹配的 Lean 和受控编译配置。按需选择安装，核对来源和安装位置后再执行，详见[主机工具](TOOLCHAIN.md)。
