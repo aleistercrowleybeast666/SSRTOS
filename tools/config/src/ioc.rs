@@ -3,6 +3,7 @@
 mod can;
 mod clock;
 mod gpio;
+mod timer;
 use crate::{chip, hardware, Device, Hardware};
 pub use clock::ClockImport;
 use serde::Serialize;
@@ -120,6 +121,9 @@ fn gpio(chip: &chip::Chip, pad: &str) -> Option<String> {
         .then(|| format!("GPIO{}", char::from(b'A' + bank)))
 }
 fn normalized(s: &str) -> &str {
+    if let Some(signal) = timer::signal(s) {
+        return signal;
+    }
     match s {
         "S_TIM2_CH1" | "S_TIM2_CH1_ETR" => "TIM2_CH1",
         "S_TIM1_CH1" | "S_TIM1_CH1_ETR" => "TIM1_CH1",
@@ -577,6 +581,7 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
         import.warnings.push("Inactive devices retain pins but do not initialize hardware. Review settings before enabling.".into());
     }
     clock::classify(&mut import, chip);
+    timer::apply(&data, &mut import, chip);
     Ok(import)
 }
 

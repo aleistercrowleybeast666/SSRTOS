@@ -16,7 +16,7 @@ const UART: u32 = chip::USART2.base;
 const DMA: u32 = chip::DMA1;
 const CH1: u32 = DMA + 8;
 const MUX: u32 = chip::DMAMUX1;
-const TIM: u32 = chip::TIM1;
+const TIM: u32 = chip::TIM1.base;
 pub(super) const ADC: u32 = chip::ADC1;
 const CAN: Controller = Controller {
     base: chip::FDCAN1.base,

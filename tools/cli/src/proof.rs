@@ -230,7 +230,7 @@ fn endpoint_facts(
         "{} = true ∧ {lo} ≤ {hi} ∧ {hi} < 4294967296 ∧ ({bits} / 4 % 8 > 0 → {hi} = 0) ∧ ({bits} ≥ 32 → {} = true ∧ {hi} = 0) ∧ {bits} % 4 = {rw}",
         d.enabled, d.dma
     ));
-    if matches!(g.device.as_str(), "TIM1" | "TIM2") && d.mask != 0 {
+    if d.route.is_none() && matches!(g.device.as_str(), "TIM1" | "TIM2") && d.mask != 0 {
         f.add(
             "Endpoints",
             format!(
@@ -258,6 +258,19 @@ fn endpoint_facts(
         ),
         "CAN1" => format!("{hi} < 2048"),
         "FDCAN1" => format!("{hi} < 2048 ∧ ({rw} % 2 = 1 → {lo} = {hi} ∧ {lo} = {rx} / 2)"),
+        n if ss_config::routing::timer(n) && d.route.is_some() => {
+            let mask = if rw == 1 { d.mask } else { d.outputs };
+            let ranges = (1..=4)
+                .map(|i| {
+                    format!(
+                        "({i} < {lo} ∨ {hi} < {i} ∨ {mask} / {} % 2 = 1)",
+                        1 << (i - 1)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(" ∧ ");
+            format!("{} = true ∧ (({rw} = 1 ∧ {hi} = 0) ∨ (({rw} = 1 ∨ {rw} = 2) ∧ 1 ≤ {lo} ∧ {hi} ≤ 4 ∧ {ranges}))",g.exclusive)
+        }
         "TIM1" | "TIM2" => format!(
             "({rw} = 1 ∧ {hi} = 0) ∨ ({rw} = 2 ∧ {lo} = 1 ∧ {hi} = 1 ∧ ({} = 1 ∨ {} = 1))",
             d.outputs, d.mask

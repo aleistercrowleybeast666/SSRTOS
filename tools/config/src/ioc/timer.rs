@@ -1,0 +1,196 @@
+//! Cube timer assignments vary by version. Parse only explicit, compatible
+//! selections. Preserve raw settings for other presets or slave triggers.
+use super::{Fields, Import};
+use crate::chip::Chip;
+
+pub fn signal(n: &str) -> Option<&str> {
+    let s = n.strip_prefix("S_").unwrap_or(n);
+    let s = s.strip_suffix("_ETR").unwrap_or(s);
+    let (dev, ch) = s.split_once("_CH")?;
+    (crate::routing::timer(dev) && matches!(ch, "1" | "2" | "3" | "4" | "1N" | "2N" | "3N"))
+        .then_some(s)
+}
+
+fn number(data: &Fields, key: &str) -> Option<u32> {
+    let s = data.get(key)?.1.trim();
+    if let Some(s) = s.strip_prefix("0x") {
+        u32::from_str_radix(s, 16).ok()
+    } else {
+        s.parse().ok()
+    }
+}
+pub fn apply(data: &Fields, p: &mut Import, chip: &Chip) {
+    let rates = p.hardware.clock_rates(chip).ok();
+    for d in p
+        .hardware
+        .devices
+        .iter_mut()
+        .filter(|d| crate::routing::timer(&d.name))
+    {
+        let key = |s: &str| format!("{}.{s}", d.name);
+        let active = d.settings.get("init") == Some(&1);
+        let mut notes = vec![];
+        let enc = data.get(&key("EncoderMode")).map(|(_, v)| v.as_str());
+        let encoder = enc == Some("TIM_ENCODERMODE_TI12");
+        if encoder {
+            d.settings.insert("encoder".into(), 1);
+        }
+        if enc.is_some() && !encoder {
+            notes.push("only TI12 quadrature mode is routed");
+        }
+        for pad in &d.pins {
+            let Some(pin) = p.hardware.pins.get(pad) else {
+                continue;
+            };
+            let Some((_, suffix)) = pin.split_once("_CH") else {
+                continue;
+            };
+            let complementary = suffix.ends_with('N');
+            let Ok(ch) = suffix.trim_end_matches('N').parse::<u8>() else {
+                continue;
+            };
+            if !(1..=4).contains(&ch) {
+                continue;
+            }
+            let bit = 1 << (ch - 1);
+            if complementary {
+                *d.settings.entry("complementary".into()).or_default() |= bit;
+                continue;
+            }
+            if encoder {
+                continue;
+            }
+            let indexed = format!("TIM_CHANNEL_{ch}");
+            let mut roles = std::collections::BTreeSet::new();
+            for (k, (_, v)) in data {
+                let text = if k.starts_with(&format!("SH.S_{pin}."))
+                    || k.starts_with(&format!("SH.S_{pin}_ETR."))
+                {
+                    v.as_str()
+                } else if k.starts_with(&key("Channel")) && v == &indexed {
+                    k.as_str()
+                } else {
+                    continue;
+                };
+                let role = text.to_ascii_lowercase().replace([' ', '_'], "");
+                if role.contains("pwmgeneration") || role.contains("pwmchannel") {
+                    roles.insert("pwm");
+                } else if role.contains("inputcapture") || role.contains("inputchannel") {
+                    roles.insert("capture");
+                } else if role.contains("outputcompare")
+                    && data
+                        .get(&key(&format!("OCMode_{ch}")))
+                        .is_some_and(|(_, v)| v == "TIM_OCMODE_TOGGLE")
+                {
+                    roles.insert("compare");
+                }
+            }
+            if roles.len() == 1 {
+                let mode = *roles.first().unwrap();
+                *d.settings.entry(mode.into()).or_default() |= bit;
+            } else if d.route_timer(chip.driver) || !roles.is_empty() {
+                notes.push("review channel role, including capture or PWM, before enabling");
+            } else {
+                p.warnings.push(format!(
+                    "{} CH{ch} uses legacy CH1 default without a mode declaration",
+                    d.name
+                ));
+            }
+        }
+        let period = number(data, &key("Period")).and_then(|v| v.checked_add(1));
+        if data.contains_key(&key("Period")) && period.is_none() {
+            notes.push("unresolved auto-reload expression");
+        }
+        if let Some(count) = period {
+            if encoder {
+                d.settings.insert("period_counts".into(), count);
+            } else {
+                let prescaler = number(data, &key("Prescaler"))
+                    .or_else(|| (!data.contains_key(&key("Prescaler"))).then_some(0));
+                let hz = rates
+                    .as_ref()
+                    .and_then(|r| r.driver_hz(&d.name, chip.driver));
+                let period_us = match (prescaler, hz) {
+                    (Some(psc), Some(hz))
+                        if psc <= 65535 && hz > 0 && p.clock_review.status == "derived" =>
+                    {
+                        u64::from(count)
+                            .checked_mul(u64::from(psc) + 1)
+                            .and_then(|v| v.checked_mul(1_000_000))
+                            .and_then(|n| {
+                                if n % u64::from(hz) == 0 {
+                                    u32::try_from(n / u64::from(hz)).ok()
+                                } else {
+                                    None
+                                }
+                            })
+                    }
+                    _ => None,
+                };
+                if let Some(us) = period_us {
+                    d.settings.insert("period_us".into(), us);
+                } else {
+                    notes.push("period conversion needs a known timer clock, prescaler and integral microseconds");
+                }
+            }
+        }
+        if data
+            .get(&key("CounterMode"))
+            .is_some_and(|(_, v)| v != "TIM_COUNTERMODE_UP" && !encoder)
+        {
+            notes.push("down and center-aligned modes require review");
+        }
+        if data.contains_key(&key("DeadTime")) && d.settings.get("complementary").is_some() {
+            if let Some(n) = number(data, &key("DeadTime")).filter(|n| (1..=127).contains(n)) {
+                d.settings.insert("deadtime_ticks".into(), n);
+            } else {
+                notes.push("review dead-time clock and encoded DTG value");
+            }
+        }
+        if encoder && data.get(&key("Prescaler")).is_some_and(|(_, v)| v != "0") {
+            notes.push("encoder prescaler must be zero");
+        }
+        for note in notes {
+            let target = if active {
+                &mut p.conflicts
+            } else {
+                &mut p.warnings
+            };
+            target.push(format!("{} {note}", d.name));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::parse;
+    #[test]
+    fn encoder_arr_max_and_timer_signal_aliases() {
+        let raw="Mcu.CPN=STM32G474RET6\nPA6.Signal=S_TIM3_CH1\nPA7.Signal=S_TIM3_CH2\nSH.S_TIM3_CH1.0=TIM3_CH1,Encoder_Interface\nSH.S_TIM3_CH2.0=TIM3_CH2,Encoder_Interface\nTIM3.EncoderMode=TIM_ENCODERMODE_TI12\nTIM3.Period=65535";
+        let p = parse(raw, None, &["TIM3"]).unwrap();
+        assert!(p.conflicts.is_empty());
+        let d = &p.hardware.devices[0];
+        assert_eq!(d.settings["encoder"], 1);
+        assert_eq!(d.settings["period_counts"], 65536);
+        assert_eq!(p.hardware.pins["PA7"], "TIM3_CH2");
+        assert!(!parse(&raw.replace("TI12", "TI1"), None, &["TIM3"])
+            .unwrap()
+            .conflicts
+            .is_empty());
+    }
+    #[test]
+    fn explicit_channel_role_needs_a_clock_for_period_conversion() {
+        let raw="Mcu.CPN=STM32F407VET6\nPB6.Signal=S_TIM4_CH1\nSH.S_TIM4_CH1.0=TIM4_CH1,PWM Generation1 CH1\nTIM4.Period=999\nTIM4.Prescaler=15";
+        assert!(!parse(raw, None, &["TIM4"]).unwrap().conflicts.is_empty());
+        let p = parse(
+            &format!("{raw}\nRCC.SYSCLKSource=RCC_SYSCLKSOURCE_HSI"),
+            None,
+            &["TIM4"],
+        )
+        .unwrap();
+        assert!(p.conflicts.is_empty(), "{:?}", p.conflicts);
+        let t = &p.hardware.devices[0];
+        assert_eq!(t.settings["pwm"], 1);
+        assert_eq!(t.settings["period_us"], 1000);
+    }
+}

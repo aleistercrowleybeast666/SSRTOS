@@ -15,7 +15,7 @@ const SPI: u32 = chip::SPI1.base;
 const I2C: u32 = chip::I2C1.base;
 const I2C2: u32 = chip::I2C2.base;
 pub(super) const ADC: u32 = chip::ADC1;
-const TIM: u32 = chip::TIM2;
+const TIM: u32 = chip::TIM2.base;
 
 pub struct F103<'a, R: Registers> {
     pub io: R,
@@ -34,6 +34,7 @@ impl<R: Registers> F103<'_, R> {
             return Err(SsResult::Invalid);
         }
         let bits = match (p.mode, p.bank, p.index, p.open_drain) {
+            (4, _, _, false) => 0b1010, // TIM output on a validated default map
             (0, _, _, false) if p.pull != 0 => 0b1000,
             (0, _, _, false) | (2, 0, 3 | 6 | 10, false) => 0b0100, // RX and MISO
             (1, _, _, drain) => [2, 1, 3][p.speed as usize] | (u32::from(drain) << 2),

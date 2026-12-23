@@ -161,6 +161,12 @@ impl Runtime {
             self.driver
                 .manager
                 .check_timer(&GRANTS, caller, device, command)?;
+            #[cfg(ss_wave)]
+            let result=match DEVICES.get(device as usize).ok_or(SsResult::Invalid)?.kind{
+                Kind::Route(idx)=>IP_ROUTES.get(idx as usize).ok_or(SsResult::State)?.timer_command(&mut Io,command)?,
+                _=>backend().timer_command(device,command)?,
+            };
+            #[cfg(not(ss_wave))]
             let result = backend().timer_command(device, command)?;
             if op == 125 {
                 write(c as usize, result);
@@ -192,6 +198,8 @@ impl Runtime {
             91 => (Adc, b, 0, Some(c)),
             92 => (Dac, b, c, None),
             93 => (Timer, 0, 0, Some(b)),
+            #[cfg(ss_capture)]
+            163 if (1..=4).contains(&b) && matches!(DEVICES.get(device as usize),Some(Device{kind:Kind::Route(_),enabled:true,..}))=>(Timer,b,0,Some(c)),
             94 => (FlashRead, b, 0, Some(c)),
             #[cfg(ss_qspi)]
             120 => (QspiIdentify, b, 0, Some(c)),
@@ -538,6 +546,10 @@ fn retire_controllers(owner: u8) -> Ss {
             continue;
         }
         let step = match d.kind {
+            #[cfg(ss_wave)]
+            Kind::Route(idx) if IP_ROUTES.get(idx as usize).is_some_and(|r|r.hw.ip==ss_stm32::silicon::Ip::Tim)=>{
+                IP_ROUTES[idx as usize].timer_command(&mut board.io,ss_driver::TimerCommand::Reset).map(|_|())
+            }
             #[cfg(ss_own_tim)]
             Kind::Tim1 | Kind::Tim2 if d.mask == 1 && d.outputs == 0 => {
                 reset_compare(&mut board, id, d.parameter)

@@ -499,6 +499,8 @@ impl Runtime {
             156..=161 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_exti)]
             162 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_capture)]
+            163 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]

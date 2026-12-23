@@ -162,3 +162,32 @@ def summary(db, rows):
                 source="local STM32CubeMX db/mcu/families.xml",
                 sha256=digest(checked_file(db / "families.xml")),
                 terms="local vendor data, redistribution excluded")
+
+
+_GENERATED = b"// SSRTOS generated body SHA256 "
+
+
+def checked_output(path, expected, write):
+    """Never clobber hand edits, even if a generated header is still present."""
+    import tempfile
+    content = expected + _GENERATED + digest(expected).encode() + b"\n"
+    require(not path.is_symlink(), "refusing redirected module " + path.name)
+    original = None
+    if path.exists():
+        original = checked_file(path)
+        if original == content:
+            return
+        body, sep, key = original.rpartition(_GENERATED)
+        require(original == expected or (sep and digest(body).encode()+b"\n" == key
+                and body.partition(b"\n")[0] == expected.partition(b"\n")[0]),
+                "modified generated module, retain changes in a separate file " + path.name)
+    require(write, "stale generated module " + path.name)
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as temp:
+        temp.write(content)
+    tmp = Path(temp.name)
+    try:
+        current = checked_file(path) if path.exists() else None
+        require(not path.is_symlink() and current == original, "output changed during generation")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)

@@ -40,6 +40,7 @@ impl Route {
     }
     pub fn init(&self, io: &mut impl Registers) -> Ss {
         match self.hw.ip {
+            Ip::Tim if crate::selected::TIMER => self.timer_init(io),
             Ip::Uart1 | Ip::Uart2 if crate::selected::UART => self.uart_init(io),
             #[cfg(any(test, feature = "stepped-bus"))]
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if crate::selected::STEP_SPI => self.spi_init(io),
@@ -51,6 +52,7 @@ impl Route {
 
     pub fn transfer(&self, io: &mut impl Registers, r: Request) -> Ss<u32> {
         match self.hw.ip {
+            Ip::Tim if crate::selected::TIMER => self.timer_transfer(io, r),
             Ip::Uart1 | Ip::Uart2 if crate::selected::UART => self.uart(io, r),
             _ => Err(SsResult::Unsupported),
         }

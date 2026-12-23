@@ -120,3 +120,26 @@ settings={init=1,rising=64,falling=64,pull_up=64,speed_medium=256,open_drain=256
 - 可选 `pull_up`、`pull_down`、`open_drain`、`initial_high`、`rising`、`falling`，以及 `speed_low`、`speed_medium`、`speed_high`、`speed_very_high` 掩码。整组速度 `speed=0..3` 可由各脚掩码覆盖。F1 对应 2、10、50 MHz，不提供第四档，输出模式不允许内部上下拉。
 - 对每条 EXTI 输入授予独占读权限。例中端点 6 和 8 应分开授权。每个线号允许一个端口。向量 23 共享线 5..9，向量 40 共享线 10..15，由生成器分派。首次调用 `ss_driver_gpio_edge_try` 或 Rust 的 `gpio_edge_try` 启用该线并返回 WOULD_BLOCK。中断保存输入采样并屏蔽该线，取走样本后重新启用。锁存期间的多次变化会合并。采样值代表中断处理时的电平，不能用作准确的脉冲计数或边沿时间戳。应用停止时丢弃未消费样本。
 - [六个 ARM 工程](../tests/engineering/gpio-build.json)含两种语言、两种模式和两个端口共享向量。原始 GPIO 测试的制品布局仍归旧版本。本次引脚表每行从 6 字节扩展至 8 字节，变更后的镜像必须重新验证。新增引脚配置及共享 EXTI 的实物表现未测。
+
+## 通用和高级定时器
+
+选中 TIM1、TIM2、TIM3、TIM4 或有映射的 TIM8，可在同一个控制器中按通道指定功能。保留参考板原先的 TIM1 或 TIM2 单通道设置、无引脚 `internal_pwm` 接口及 TIM5 预算保留。新配置示例如下。
+
+```toml
+[pins]
+PA6="TIM3_CH1"
+PA7="TIM3_CH2"
+PB0="TIM3_CH3"
+PB1="TIM3_CH4"
+
+[[devices]]
+name="TIM3"
+pins=["PA6","PA7","PB0","PB1"]
+settings={init=1, period_us=1000, pwm=3, capture=4, falling=4, compare=8}
+```
+
+- 位 0..3 对应 CH1..4。`pwm` 为 PWM1，`compare` 是匹配翻转，`capture` 为直接输入。不得重叠。输入默认上升沿，`falling` 选择下降沿，`input_filter` 0..15。输出/捕获时基 1 MHz，周期以 µs 计。普通 16 位配置允许 2..65535，32 位 TIM2 可更长。
+- `encoder=1` 单独使用 CH1 和 CH2，双相 TI12 模式，分频为 1。`period_counts` 指 ARR 加一，65536 可用。`one_pulse=1` 仅适用于独立 PWM，使用 PWM2 产生周期末尾的脉冲，脉宽必须小于周期。
+- TIM1/TIM8 的 `complementary` 可指定 CH1N..3N，必须同时声明对应 PWM 及 `deadtime_ticks=1..127`。单位是未预分频计时器的 tDTS，CKD=0。未覆盖硬件刹车、极性组合或外部电路安全状态。通道在显式 run 前关闭，互补端可能在主端为低时有效。所有电路保护、启动序列和安全余量由集成方验证。
+- 一个应用独占定时器。端点 0 授予 `manage`，可按需增加 `read` 和 `reset`。单独授予通道号 1..4 的读或写。先通过 `ss_driver_pwm_write` 设置脉宽或翻转比较点，再调用 `ss_driver_timer_run`。运行时写入按预装载更新，重新启动从周期起点开始。运行中再次启动返回忙。使用 `ss_driver_timer_read` 读取计数器，`ss_driver_timer_capture_try` 读取已到达的捕获值。过捕获返回溢出。Rust 等价接口见 [SDK](../sdk/rust/src/lib.rs)。停止与应用撤销关闭输出，reset 恢复为静态配置，不允许通过 configure 修改新通道布局。
+- [可复验的 C 和 Rust 夹具](../tests/engineering/timer_build.py)只做离线编译和验证。真实脉冲、捕获和编码器交互集中到后续台架。IOC 识别直接通道别名和明确的角色，尤其注意核对原始脉宽、极性、触发、滤波和时钟。用户业务逻辑及输出动作不会从 IOC 自动执行。

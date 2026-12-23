@@ -251,6 +251,7 @@ impl Project {
                 pins.push(pin);
             }
             if gpio.is_some() {
+                param = d.edge_mask();
                 d.resolve_gpio(chip.driver, &mut pins, mask, outputs)
                     .map_err(issue)?;
             }
@@ -288,6 +289,14 @@ impl Project {
                 let required = match d.name.as_str() {
                     "ADC1" => !pins.is_empty() || reference == 1,
                     "ADC3" => pins.is_empty() && reference == 1,
+                    n if crate::routing::timer(n) && d.uses_route(chip.driver) => {
+                        if !self.system.kernel.enforce_permissions {
+                            return Err(issue("routed timers require device permissions"));
+                        }
+                        d.timer_pads(&self.hardware, chip.driver, &mut pins)
+                            .map_err(issue)?;
+                        true
+                    }
                     "TIM1" | "TIM2" | "FLASH" => true,
                     "USART2" | "SPI1" if no_pads == 1 => true,
                     name if crate::routing::uart(name) => d.uart_pins(&self.hardware),
@@ -435,6 +444,15 @@ impl Project {
                     }
                     "Can1".into()
                 }
+                n if crate::routing::timer(n) && d.uses_route(chip.driver) => {
+                    if let Some(r) = &route {
+                        param = r.words[2];
+                        let channels = r.words[3];
+                        mask = ((channels >> 8) & 15) as u16;
+                        outputs = ((channels | channels >> 4) & 15) as u16;
+                    }
+                    format!("Route({route_index})")
+                }
                 "TIM1" | "TIM2" => {
                     param = *d.settings.get("period_us").unwrap_or(&1000);
                     if param == 0 || ((chip.driver == "f103" || d.name == "TIM1") && param > 65535)
@@ -497,6 +515,7 @@ impl Project {
                 if k != "init"
                     && !(gpio.is_some() && crate::gpio::setting(k))
                     && !(crate::routing::uart(&d.name) && crate::routing::uart_setting(k))
+                    && !(crate::routing::timer(&d.name) && crate::routing::timer_setting(k))
                     && !crate::routing::bus_setting(&d.name, k)
                     && !(d.can_options() && crate::can::option(k))
                     && !matches!(

@@ -20,6 +20,7 @@ pub mod h743;
 pub mod h7_memory;
 mod ip;
 pub mod native;
+pub mod wave;
 #[cfg(any(test, feature = "nor-media"))]
 pub mod nor;
 #[cfg(any(test, feature = "sd-read"))]

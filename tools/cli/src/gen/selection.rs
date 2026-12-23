@@ -32,6 +32,9 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             continue;
         }
         if d.routed(p.chip()?.driver) {
+            if ss_config::routing::timer(&d.name) {
+                selected.insert("ip-timer");
+            }
             if ss_config::routing::spi(&d.name) {
                 selected.insert("ip-step-spi");
             }

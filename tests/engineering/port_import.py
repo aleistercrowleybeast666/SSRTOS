@@ -194,6 +194,22 @@ if __name__ == "__main__":
     CLI = args.cli.resolve()
     with tempfile.TemporaryDirectory(prefix="ss-chips-") as home:
         work = Path(home)
+        sys.path.insert(0,str(ROOT/"tools/stm32"))
+        from inventory import checked_output
+        module=work/"probe.rs"
+        checked_output(module,b"// module\nversion one\n",True)
+        checked_output(module,b"// module\nversion two\n",True)
+        checked_output(module,b"// module\nversion two\n",False)
+        edited=module.read_bytes().replace(b"two",b"developer")
+        module.write_bytes(edited)
+        try:
+            checked_output(module,b"// module\nversion three\n",True)
+        except ValueError as caught:
+            assert "modified generated module" in str(caught)
+        else:
+            raise AssertionError("lost a manual modification")
+        assert module.read_bytes()==edited
+        print("PASS updated generated catalog, refused hand edits")
         negative(work)
         assess(work)
         if args.local:

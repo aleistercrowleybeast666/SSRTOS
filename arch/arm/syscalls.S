@@ -665,6 +665,14 @@ ss_driver_gpio_edge_try:
     bx lr
 #endif
 
+#ifdef SS_CAPTURE
+.global ss_driver_timer_capture_try
+.thumb_func
+ss_driver_timer_capture_try:
+    ss_call 163
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

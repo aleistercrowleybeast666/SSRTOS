@@ -302,8 +302,8 @@ impl Hardware {
 impl Rates {
     pub fn driver_hz(&self, name: &str, driver: &str) -> Option<u32> {
         Some(match name {
-            "TIM1" => self.tim_apb2_hz,
-            "TIM2" | "TIM5" => self.tim_apb1_hz,
+            "TIM1" | "TIM8" => self.tim_apb2_hz,
+            "TIM2" | "TIM3" | "TIM4" | "TIM5" => self.tim_apb1_hz,
             "SPI1" | "SPI2" | "SPI3" if driver == "h743" => 32_000_000,
             "SPI2" | "SPI3" => self.apb1_hz,
             "SPI4" | "SPI5" | "USART1" | "USART6" | "SPI1" => self.apb2_hz,
@@ -377,6 +377,7 @@ impl Project {
                 "CAN1" if d.ticketed_can() => c.driver == "f407",
                 "FDCAN1" if d.ticketed_can() => c.driver == "g474",
                 "CAN1" => c.driver == "f407" && matches!(r.apb1_hz, 16_000_000 | 24_000_000),
+                n if crate::routing::timer(n) && d.route_timer(c.driver) => true,
                 "TIM1" | "TIM2" => r.peripheral_hz[&d.name].is_multiple_of(1_000_000),
                 "I2C1" | "I2C2" => {
                     c.driver == "f407"

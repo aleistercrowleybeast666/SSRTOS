@@ -352,11 +352,12 @@ pub fn owned_controller(p: &Project, kinds: &[&str]) -> bool {
 }
 
 pub fn timer_control(p: &Project) -> bool {
-    p.hardware.devices.iter().any(|d| {
-        matches!(d.name.as_str(), "TIM1" | "TIM2")
-            && d.settings.get("internal_pwm") == Some(&1)
-            && d.settings.get("init") == Some(&1)
-    })
+    p.has_timer_routes()
+        || p.hardware.devices.iter().any(|d| {
+            matches!(d.name.as_str(), "TIM1" | "TIM2")
+                && d.settings.get("internal_pwm") == Some(&1)
+                && d.settings.get("init") == Some(&1)
+        })
 }
 
 pub fn qspi(p: &Project) -> bool {

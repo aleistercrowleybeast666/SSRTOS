@@ -12,7 +12,7 @@ impl Device {
     fn mask_setting(&self, name: &str) -> u32 {
         self.settings.get(name).copied().unwrap_or(0)
     }
-    fn edge_mask(&self) -> u32 {
+    pub(crate) fn edge_mask(&self) -> u32 {
         self.mask_setting("rising") | self.mask_setting("falling")
     }
     pub(crate) fn resolve_gpio(

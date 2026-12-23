@@ -145,6 +145,9 @@ SsResult ss_driver_pwm_write(SsId id, uint32_t channel, uint32_t pulse_us);
  * Retry on the same thread/channel. Only SS_OK publishes a sample. */
 SsResult ss_driver_adc_read(SsId id, uint32_t channel, uint32_t *value);
 SsResult ss_driver_dac_write(SsId id, uint32_t channel, uint32_t value);
+/* For routed timers use channel 1..4. Capture consumes the CCR flag.
+ * SS_OVERFLOW reports lost captures without publishing a new sample. */
+SsResult ss_driver_timer_capture_try(SsId id, uint32_t channel, uint32_t *value);
 SsResult ss_driver_timer_read(SsId id, uint32_t *counter);
 /* Internal compare only. Configuration and reset leave the counter paused. */
 SsResult ss_driver_timer_configure(SsId id, uint32_t period_us);

@@ -41,6 +41,9 @@ impl Permission {
                 Err("exclusive media ranges need read, optional enabled write, no DMA, admin or reset. W25Q64 uses sectors 0..2047")
             };
         }
+        if crate::routing::timer(&self.device)&&d.route.is_some()&&has(Configure){
+            return Err("routed timer period and masks are static")
+        }
         if has(Manage) || has(Reset) || has(Configure) {
             if !self.exclusive || first != 0 || last != 0 {
                 return Err("controller rights require an exclusive grant at endpoint 0");
@@ -81,6 +84,10 @@ impl Permission {
             "CAN1" | "FDCAN1" => (
                 (!read || supports(CanReceiveTry)) && (!write || supports(CanSend)),
                 "CAN IDs must be standard (0..0x7ff), FDCAN read requires the exact rx_id",
+            ),
+            n if crate::routing::timer(n)&&d.route.is_some()=>(
+                self.exclusive && (!read||supports(TimerRead)||supports(TimerCaptureTry))&&(!write||supports(PwmWrite)),
+                "timer endpoint 0 is the counter. Use separate capture read or PWM/compare write ranges on 1..4"
             ),
             "TIM1" | "TIM2" => (
                 (!read || supports(TimerRead)) && (!write || supports(PwmWrite)),

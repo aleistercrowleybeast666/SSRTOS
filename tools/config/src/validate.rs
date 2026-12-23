@@ -771,6 +771,11 @@ impl Project {
                     }
                 }
             }
+            if source.routed(chip.driver)&&crate::routing::timer(&source.name)
+                && !s.apps.iter().flat_map(|a|&a.permissions).any(|g|h.controller(&g.device)==source.name
+                   &&g.exclusive&&g.rights.contains(&Right::Manage)&&g.first==0&&g.last==0) {
+                return Err(error("SS208",format!("devices[{i}]"),"routed timer needs one exclusive owner with manage on 0 to start"));
+            }
             if source.uart_rx_irq()
                 && !s.apps.iter().flat_map(|a| &a.permissions).any(|p| {
                     h.controller(&p.device) == source.name

@@ -351,9 +351,12 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::ip_routes(&self.p), "ss_routes"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
                 (self.p.exti_enabled(), "ss_exti"),
+                (self.p.has_timer_routes(), "ss_wave"),
+                (self.p.has_capture(), "ss_capture"),
                 (super::gen::can_tx(&self.p), "ss_can_tx"),
                 (
-                    super::gen::owned_controller(&self.p, &["TIM1", "TIM2"]),
+                    super::gen::owned_controller(&self.p, &["TIM1", "TIM2"])
+                        || self.p.has_timer_routes(),
                     "ss_own_tim",
                 ),
                 (
@@ -501,6 +504,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
                 if super::gen::qspi(&self.p) {
                     a.push("-DSS_QSPI".into());
+                }
+                if self.p.has_capture() {
+                    a.push("-DSS_CAPTURE".into());
                 }
                 if self.p.exti_enabled() {
                     a.push("-DSS_EXTI".into());

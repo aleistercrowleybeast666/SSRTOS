@@ -1,0 +1,347 @@
+//! General and advanced TIM IP. No implicit starts, trigger interrupts or
+//! DMA requests. The host plan describes a single owner for all channels.
+use super::{ip, native::Route, silicon::Ip, Registers};
+use ss_core::{Ss, SsResult};
+use ss_driver::{Operation, Request, TimerCommand};
+
+pub const ADVANCED: u32 = 1;
+pub const ENCODER: u32 = 2;
+pub const ONE_PULSE: u32 = 4;
+const CEN: u32 = 1;
+const OPM: u32 = 8;
+const ARPE: u32 = 128;
+const DIER: u32 = 0xc;
+const SR: u32 = 0x10;
+const EGR: u32 = 0x14;
+const CCMR1: u32 = 0x18;
+const CCER: u32 = 0x20;
+const CNT: u32 = 0x24;
+const PSC: u32 = 0x28;
+const ARR: u32 = 0x2c;
+const CCR1: u32 = 0x34;
+const BDTR: u32 = 0x44;
+const MOE: u32 = 1 << 15;
+
+impl Route {
+    fn flag(&self, f: u32) -> bool {
+        self.words[4] & f != 0
+    }
+    fn inputs(&self) -> u32 {
+        if self.flag(ENCODER) {
+            3
+        } else {
+            (self.words[3] >> 8) & 15
+        }
+    }
+    fn outputs(&self) -> u32 {
+        let w = self.words[3];
+        (w | (w >> 4)) & 15
+    }
+    fn gate_mask(&self) -> u32 {
+        let mut mask = 0;
+        let n = self.words[3] >> 12 & 7;
+        let falling = self.words[4] >> 4 & 15;
+        for k in 0..4 {
+            let bit = 1 << k;
+            if (self.inputs() | self.outputs()) & bit != 0 {
+                mask |= 1 << (4 * k)
+            }
+            if falling & bit != 0 {
+                mask |= 2 << (4 * k)
+            }
+            if n & bit != 0 {
+                mask |= 4 << (4 * k)
+            }
+        }
+        mask
+    }
+    fn channel_mode(&self, i: u32) -> u32 {
+        let bit = 1 << i;
+        if self.inputs() & bit != 0 {
+            1 | ((self.words[4] >> 8 & 15) << 4)
+        } else if self.words[3] & bit != 0 {
+            if self.flag(ONE_PULSE) {
+                0x78
+            } else {
+                0x68
+            }
+        } else if self.outputs() & bit != 0 {
+            0x38
+        }
+        // toggle, CCR shadow
+        else {
+            0
+        }
+    }
+    fn latch_timer(&self, io: &mut impl Registers) -> Ss {
+        let b = self.hw.base;
+        io.write(b + SR, 0);
+        io.write(b + EGR, 1);
+        ip::wait_samples::<32>(io, b + SR, 1, 1)?;
+        io.write(b + SR, 0);
+        io.fence();
+        if io.read(b + SR) & 1 != 0 {
+            return Err(SsResult::Fault);
+        }
+        Ok(())
+    }
+    pub(crate) fn timer_init(&self, io: &mut impl Registers) -> Ss {
+        if self.hw.ip != Ip::Tim || self.words[2] < 2 || self.words[1] > 65535 {
+            return Err(SsResult::Invalid);
+        }
+        self.reset(io)?;
+        let b = self.hw.base;
+        io.write(b, ARPE | if self.flag(ONE_PULSE) { OPM } else { 0 });
+        io.write(b + DIER, 0);
+        io.write(b + CCER, 0);
+        if self.flag(ADVANCED) {
+            io.write(b + BDTR, self.words[4] >> 16 & 127);
+        }
+        io.write(b + PSC, self.words[1]);
+        io.write(b + ARR, self.words[2] - 1);
+        io.write(b + CCMR1, self.channel_mode(0) | self.channel_mode(1) << 8);
+        io.write(
+            b + CCMR1 + 4,
+            self.channel_mode(2) | self.channel_mode(3) << 8,
+        );
+        for k in 0..4 {
+            if self.outputs() & (1 << k) != 0 {
+                let zero = if self.flag(ONE_PULSE) || self.words[3] & (1 << k) == 0 {
+                    self.words[2]
+                } else {
+                    0
+                };
+                io.write(b + CCR1 + 4 * k, zero);
+            }
+        }
+        self.latch_timer(io)?;
+        if self.flag(ENCODER) {
+            io.write(b + 8, 3);
+        } // count both quadrature inputs
+        if io.read(b + ARR) != self.words[2] - 1 || io.read(b + PSC) != self.words[1] {
+            return Err(SsResult::State);
+        }
+        self.timer_off(io)
+    }
+    fn timer_off(&self, io: &mut impl Registers) -> Ss {
+        let b = self.hw.base;
+        if self.flag(ADVANCED) {
+            io.update(b + BDTR, MOE, 0);
+        }
+        io.write(b + CCER, 0);
+        io.update(b, CEN, 0);
+        io.fence();
+        if io.read(b) & CEN != 0
+            || io.read(b + CCER) != 0
+            || io.read(b + DIER) != 0
+            || (self.flag(ADVANCED) && io.read(b + BDTR) & MOE != 0)
+        {
+            return Err(SsResult::Fault);
+        }
+        Ok(())
+    }
+    fn start_timer(&self, io: &mut impl Registers) -> Ss {
+        let b = self.hw.base;
+        if io.read(b) & CEN != 0 {
+            return Err(SsResult::Busy);
+        }
+        self.timer_off(io)?;
+        self.latch_timer(io)?;
+        let mask = self.gate_mask();
+        io.write(b + CCER, mask);
+        let drive = self.flag(ADVANCED) && self.outputs() != 0;
+        if drive {
+            io.update(b + BDTR, 0, MOE);
+        }
+        io.fence();
+        if io.read(b + CCER) != mask || drive && io.read(b + BDTR) & MOE == 0 {
+            self.timer_off(io)?;
+            return Err(SsResult::Fault);
+        }
+        io.update(b, 0, CEN);
+        if !self.flag(ONE_PULSE) && io.read(b) & CEN == 0 {
+            self.timer_off(io)?;
+            return Err(SsResult::Fault);
+        }
+        Ok(())
+    }
+    pub fn timer_command(&self, io: &mut impl Registers, cmd: TimerCommand) -> Ss<u32> {
+        if self.hw.ip != Ip::Tim {
+            return Err(SsResult::Unsupported);
+        }
+        let b = self.hw.base;
+        match cmd {
+            TimerCommand::Configure(_) => return Err(SsResult::Unsupported),
+            TimerCommand::Reset => {
+                self.timer_off(io)?;
+                self.timer_init(io)?;
+            }
+            TimerCommand::Run(true) => self.start_timer(io)?,
+            TimerCommand::Run(false) => self.timer_off(io)?,
+            TimerCommand::Query(k) => {
+                return Ok(match k {
+                    0 if !self.flag(ENCODER) => self.words[2],
+                    1 if self.words[3] & 1 != 0 => {
+                        let raw = io.read(b + CCR1);
+                        if self.flag(ONE_PULSE) {
+                            self.words[2].checked_sub(raw).ok_or(SsResult::Fault)?
+                        } else {
+                            raw
+                        }
+                    }
+                    2 => io.read(b) & CEN,
+                    3 if self.outputs() & 1 != 0 => (io.read(b + SR) >> 1) & 1,
+                    4 => io.read(b + SR) & 1,
+                    _ => return Err(SsResult::Invalid),
+                })
+            }
+        }
+        Ok(0)
+    }
+    pub(crate) fn timer_transfer(&self, io: &mut impl Registers, r: Request) -> Ss<u32> {
+        let b = self.hw.base;
+        match r.op {
+            Operation::Timer if r.endpoint == 0 => Ok(io.read(b + CNT)),
+            Operation::Timer if (1..=4).contains(&r.endpoint) => {
+                let k = r.endpoint - 1;
+                if (self.words[3] >> 8) & (1 << k) == 0 {
+                    return Err(SsResult::Denied);
+                }
+                let pending = 2 << k;
+                let over = 1 << (9 + k);
+                let sr = io.read(b + SR);
+                if sr & pending == 0 {
+                    return Err(SsResult::WouldBlock);
+                }
+                // Reading CCR clears CCxIF. Overcapture is rc_w0 and must
+                // never deliver the latest value as a lossless sample.
+                let value = io.read(b + CCR1 + 4 * k);
+                if (sr | io.read(b + SR)) & over != 0 {
+                    io.write(b + SR, 0x1e1f & !over);
+                    return Err(SsResult::Overflow);
+                }
+                Ok(value)
+            }
+            Operation::Pwm if (1..=4).contains(&r.endpoint) => {
+                let k = r.endpoint - 1;
+                if self.outputs() & (1 << k) == 0 {
+                    return Err(SsResult::Denied);
+                }
+                let period = self.words[2];
+                let pwm = self.words[3] & (1 << k) != 0;
+                if r.value > period || r.value == period && (!pwm || self.flag(ONE_PULSE)) {
+                    return Err(SsResult::Invalid);
+                }
+                let val = if self.flag(ONE_PULSE) {
+                    period - r.value
+                } else {
+                    r.value
+                };
+                io.write(b + CCR1 + 4 * k, val);
+                Ok(0)
+            }
+            _ => Err(SsResult::Invalid),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        model::{req, Model},
+        silicon::*,
+    };
+    fn plan(hw: Instance, channels: u32, flags: u32) -> Route {
+        Route {
+            hw,
+            words: [
+                16_000_000,
+                if flags & ENCODER != 0 { 0 } else { 15 },
+                1000,
+                channels,
+                flags,
+                0,
+            ],
+        }
+    }
+    fn latch(io: &mut Model, b: u32) {
+        io.sequence.insert(b + SR, [1, 0].into());
+    }
+    #[test]
+    fn two_outputs_compare_and_capture_have_independent_registers() {
+        for hw in [f103::TIM2, f407::TIM3, g474::TIM4, h743::TIM2] {
+            let p = plan(hw, 0x483, 4 << 4 | 3 << 8);
+            let b = hw.base;
+            let mut io = Model::default();
+            latch(&mut io, b);
+            p.init(&mut io).unwrap();
+            assert_eq!(io.map[&(b + CCMR1)], 0x6868);
+            assert_eq!(io.map[&(b + CCMR1 + 4)], 0x3831);
+            assert_eq!(io.map[&(b + CCER)], 0);
+            assert_eq!(p.transfer(&mut io, req(Operation::Pwm, 2, 1000)), Ok(0));
+            assert_eq!(
+                p.transfer(&mut io, req(Operation::Pwm, 3, 3)),
+                Err(SsResult::Denied)
+            );
+            assert_eq!(
+                p.transfer(&mut io, req(Operation::Pwm, 4, 1000)),
+                Err(SsResult::Invalid)
+            );
+            latch(&mut io, b);
+            p.timer_command(&mut io, TimerCommand::Run(true)).unwrap();
+            assert_eq!(io.map[&(b + CCER)], 0x1311);
+            assert_eq!(io.map[&(b + CCR1 + 4)], 1000);
+            let capture = req(Operation::Timer, 3, 0);
+            assert_eq!(p.transfer(&mut io, capture), Err(SsResult::WouldBlock));
+            io.map.insert(b + SR, 8);
+            io.map.insert(b + CCR1 + 8, 456);
+            assert_eq!(p.transfer(&mut io, capture), Ok(456));
+            io.sequence.insert(b + SR, [8, 1 << 11].into());
+            assert_eq!(p.transfer(&mut io, capture), Err(SsResult::Overflow));
+            assert_eq!(io.map[&(b + SR)] & (1 << 11), 0);
+            p.timer_command(&mut io, TimerCommand::Run(false)).unwrap();
+            assert_eq!(io.map[&(b + CCER)], 0);
+            assert!(!io.map.contains_key(&(b + BDTR)));
+        }
+    }
+    #[test]
+    fn encoder_single_pulse_and_dead_time_enable_only_after_run() {
+        let mut io = Model::default();
+        for (channels, flags) in [
+            (0, ENCODER | ADVANCED),
+            (2, ONE_PULSE | ADVANCED),
+            (0x1001, ADVANCED | 16 << 16),
+        ] {
+            let p = plan(g474::TIM8, channels, flags);
+            let b = p.hw.base;
+            let mut io = Model::default();
+            latch(&mut io, b);
+            p.init(&mut io).unwrap();
+            assert_eq!(io.map[&(b + BDTR)] & MOE, 0);
+            if p.flag(ENCODER) {
+                assert_eq!(io.map[&(b + 8)], 3);
+                assert_eq!(io.map[&(b + CCMR1)], 257);
+            }
+            if p.flag(ONE_PULSE) {
+                assert_eq!(io.map[&b], ARPE | OPM);
+                p.transfer(&mut io, req(Operation::Pwm, 2, 400)).unwrap();
+                assert_eq!(io.map[&(b + CCR1 + 4)], 600);
+            }
+            latch(&mut io, b);
+            p.timer_command(&mut io, TimerCommand::Run(true)).unwrap();
+            assert_eq!(io.map[&(b + BDTR)] & MOE != 0, channels != 0);
+            if channels == 0x1001 {
+                assert_eq!(io.map[&(b + BDTR)], MOE | 16);
+                assert_eq!(io.map[&(b + CCER)], 5);
+            }
+            latch(&mut io, b);
+            p.timer_command(&mut io, TimerCommand::Reset).unwrap();
+            assert_eq!(io.map[&(b + CCER)], 0);
+            assert_eq!(io.map[&(b + BDTR)] & MOE, 0);
+        }
+        let p = plan(f407::TIM3, 1, 0);
+        assert_eq!(p.init(&mut io), Err(SsResult::Timeout));
+        assert_eq!(io.map[&(p.hw.base + CCER)], 0);
+    }
+}

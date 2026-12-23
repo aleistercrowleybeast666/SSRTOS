@@ -643,6 +643,7 @@ pub mod driver {
         fn ss_driver_dac_write(id: u16, channel: u32, value: u32) -> i32;
         fn ss_driver_pwm_write(id: u16, channel: u32, pulse: u32) -> i32;
         fn ss_driver_qspi_identify(id: u16, index: u32, value: *mut u32) -> i32;
+        fn ss_driver_timer_capture_try(id:u16,channel:u32,value:*mut u32)->i32;
         fn ss_driver_timer_read(id: u16, ticks: *mut u32) -> i32;
         fn ss_driver_timer_configure(id: u16, period_us: u32) -> i32;
         fn ss_driver_timer_run(id: u16, running: u32) -> i32;
@@ -883,6 +884,12 @@ pub mod driver {
         }
         pub fn pwm(self, ch: u8, pulse_us: u32) -> Result {
             checked(unsafe { ss_driver_pwm_write(self.0, ch.into(), pulse_us) })
+        }
+        pub fn timer_capture_try(self,ch:u8)->Result<u32>{
+            let mut value=0;
+            // SAFETY: the result is copied only to this stack word during the SVC.
+            checked(unsafe{ss_driver_timer_capture_try(self.0,ch.into(),&mut value)})?;
+            Ok(value)
         }
         pub fn timer(self) -> Result<u32> {
             let mut v = 0;

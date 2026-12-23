@@ -352,6 +352,7 @@
       "type": "string",
       "enum": [
         "gpio_read",
+        "gpio_edge_try",
         "gpio_write",
         "uart_send_try",
         "uart_receive_try",
@@ -370,6 +371,7 @@
         "fdcan_receive_try",
         "pwm_write",
         "timer_read",
+        "timer_capture_try",
         "timer_configure",
         "timer_run",
         "timer_reset",

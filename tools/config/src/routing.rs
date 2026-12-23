@@ -1,5 +1,6 @@
 //! Trusted package inventory and static, host-side IP configuration.
 mod bus;
+mod timer;
 use crate::{chip::Chip, hardware::Peripheral, instances::ROUTES, Device, Hardware};
 pub use bus::{bus, bus_setting, i2c, spi};
 use serde::Serialize;
@@ -8,6 +9,7 @@ use ss_stm32::{
     silicon::{Instance, Ip},
 };
 use std::collections::BTreeMap;
+pub use timer::{timer, timer_setting};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Route {
@@ -44,7 +46,7 @@ pub fn uart_setting(k: &str) -> bool {
 }
 pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
     for &(family, name, hw, pads) in ROUTES {
-        if chip.driver != family || !(uart(name) || bus(name)) {
+        if chip.driver != family || !(uart(name) || bus(name) || timer(name)) {
             continue;
         }
         let spec = db.entry(name.into()).or_insert_with(|| Peripheral {
@@ -75,7 +77,7 @@ impl Device {
                     .keys()
                     .any(|s| uart_setting(s) && !matches!(s.as_str(), "baud" | "rx_irq"));
         }
-        self.route_bus(driver)
+        self.route_bus(driver) || self.route_timer(driver)
     }
     pub(crate) fn has_signals(&self, hw: &Hardware, signals: &[&str]) -> bool {
         self.pins.len() == signals.len()
@@ -171,6 +173,7 @@ impl Route {
             Ip::Uart1 | Ip::Uart2 => uart_words(d, driver, hz)?,
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 => bus::spi_words(d, driver, hw.ip, pins, hz, core)?,
             Ip::I2C1 | Ip::I2C2 => bus::i2c_words(d, hw.ip, hz)?,
+            Ip::Tim => timer::words(d, driver, hz)?,
             _ => return Err("no native controller protocol selected"),
         };
         Ok(Route {

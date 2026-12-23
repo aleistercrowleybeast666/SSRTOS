@@ -41,6 +41,7 @@ pub struct DriverUse {
 #[serde(rename_all = "snake_case")]
 pub enum DriverInterface {
     GpioRead,
+    GpioEdgeTry,
     GpioWrite,
     UartSendTry,
     UartReceiveTry,
@@ -59,6 +60,7 @@ pub enum DriverInterface {
     FdcanReceiveTry,
     PwmWrite,
     TimerRead,
+    TimerCaptureTry,
     TimerConfigure,
     TimerRun,
     TimerReset,
@@ -76,8 +78,9 @@ impl DriverUse {
         use DriverInterface::*;
         use Right::*;
         let rights = match self.interface {
-            GpioRead | UartReceiveTry | UartReadTry | I2cRead | CanReceiveTry | FdcanReceiveTry
-            | TimerRead | TimerQuery | AdcRead | FlashRead | QspiIdentify | SdReadTry => vec![Read],
+            GpioRead | GpioEdgeTry | UartReceiveTry | UartReadTry | I2cRead | CanReceiveTry
+            | FdcanReceiveTry | TimerRead | TimerQuery | TimerCaptureTry | AdcRead | FlashRead
+            | QspiIdentify | SdReadTry => vec![Read],
             TimerConfigure => vec![Configure],
             TimerRun => vec![Manage],
             TimerReset => vec![Reset],
@@ -108,7 +111,7 @@ impl DriverUse {
         (self.exclusive
             || !matches!(
                 self.interface,
-                TimerConfigure | TimerRun | TimerReset | SdReadTry | UartReadTry
+                GpioEdgeTry | TimerConfigure | TimerRun | TimerReset | SdReadTry | UartReadTry
             ))
             && self
                 .interface
@@ -128,6 +131,7 @@ impl DriverInterface {
         }
         let channels = |mask: u16| b < 16 && (a..=b).all(|n| mask & (1 << n) != 0);
         match (self, name) {
+            (GpioEdgeTry, dev) if dev.starts_with("GPIO") => channels(d.parameter as u16),
             (GpioRead, dev) if dev.starts_with("GPIO") => channels(d.mask),
             (GpioWrite, dev) if dev.starts_with("GPIO") => channels(d.outputs),
             (UartSendTry | UartReceiveTry, key) if crate::routing::uart(key) => {
@@ -160,7 +164,18 @@ impl DriverInterface {
             (CanSend | CanReceiveTry, "CAN1") => b <= 0x7ff,
             (CanSend | FdcanSendTry, "FDCAN1") => b <= 0x7ff,
             (CanReceiveTry | FdcanReceiveTry, "FDCAN1") => a == b && a == d.parameter >> 1,
-            (TimerRead, "TIM1" | "TIM2") => b == 0,
+            (TimerRead, n) if crate::routing::timer(n) => b == 0,
+            (TimerRun | TimerReset | TimerQuery, n)
+                if crate::routing::timer(n) && d.route.is_some() =>
+            {
+                b == 0
+            }
+            (TimerCaptureTry, n) if crate::routing::timer(n) && d.route.is_some() => {
+                a >= 1 && b <= 4 && (a..=b).all(|ch| d.mask & (1 << (ch - 1)) != 0)
+            }
+            (PwmWrite, n) if crate::routing::timer(n) && d.route.is_some() => {
+                a >= 1 && b <= 4 && (a..=b).all(|ch| d.outputs & (1 << (ch - 1)) != 0)
+            }
             (TimerConfigure | TimerRun | TimerReset | TimerQuery, "TIM1" | "TIM2") => {
                 b == 0 && d.mask == 1 && d.outputs == 0
             }
