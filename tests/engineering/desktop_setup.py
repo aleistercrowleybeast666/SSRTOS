@@ -65,6 +65,8 @@ def test(archive, dest, gui, existing=None):
         found=json.loads(run(root/"dist/ss.exe","catalog","--json",cwd=base,env=env))["data"]
         require(Path(found["sdk"]) == root and found["templates"], "local SDK or templates missing")
         native=installed_ui(root,base,env) if gui else {"status":"NOT_RUN"}
+        extra={p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()} - set(same["files"]) - {kit.MANIFEST}
+        require(not extra, "SDK modified by host workflow: "+str(sorted(extra)[:3]))
         sentinel = root/"examples/minimal/keep-me.c"
         sentinel.write_bytes(b"/* user */\n")
         src=root/"driver/src/lib.rs"
@@ -82,7 +84,7 @@ def test(archive, dest, gui, existing=None):
         data=dict(schema=1,scope="offline host, no connected devices",source=original["git"],installer=result,
                   templates=len(found["templates"]),registered_in_fixture="PASS" if not existing else "NOT_RUN",
                   cases=["Unicode path","spaces","no SDK environment","payload equality","occupied destination",
-                         "audit","modified SDK stops removal","added file retained","portable copy intact"],
+                         "audit","modified SDK stops removal","no host caches in SDK","added file retained","portable copy intact"],
                   WebView2=native,status="PASS")
         if dest:
             require(not dest.exists(),"choose a new result file")

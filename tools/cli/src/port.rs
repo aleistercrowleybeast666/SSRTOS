@@ -18,7 +18,7 @@ const TEMPLATE: &str = include_str!("../../port/minimal.rs.in");
 fn read_svd(root: &Path, path: &str) -> Fallible<Value> {
     let source = Path::new(path).canonicalize()?;
     let result = Command::new("python")
-        .args(["-I", "-X", "utf8"])
+        .args(["-I", "-B", "-X", "utf8"])
         .arg(root.join("tools/port/svd.py"))
         .arg(&source)
         .output()?;

@@ -188,7 +188,7 @@ impl Selection {
                         return Err("SS640 no packaged SDK or development checkout. Install a Windows SDK, or choose --shared-sdk".into());
                     }
                     let result = Command::new("python")
-                        .arg("-I")
+                        .args(["-I", "-B", "-X", "utf8"])
                         .arg(helper)
                         .arg("--out")
                         .arg(&dest)
