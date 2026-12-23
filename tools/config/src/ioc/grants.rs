@@ -139,7 +139,7 @@ impl Project {
                         }
                     }
                 }
-                "CAN1" | "FDCAN1" => {
+                n if crate::can::instance(n) => {
                     let id = address()?;
                     if let Some(settings) = &r.can {
                         for (lo, hi) in settings.ranges() {

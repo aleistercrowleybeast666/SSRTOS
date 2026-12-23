@@ -281,9 +281,9 @@ impl Rates {
             "SPI2" | "SPI3" => self.apb1_hz,
             "SPI4" | "SPI5" | "USART1" | "USART6" | "SPI1" => self.apb2_hz,
             n if crate::routing::uart(n) => self.apb1_hz,
-            "I2C1" | "I2C2" | "I2C3" | "I2C4" | "CAN1" | "DAC" => self.apb1_hz,
-            "FDCAN1" if driver == "g474" => self.apb1_hz,
-            "FDCAN1" if driver == "h743" => 32_000_000,
+            "I2C1" | "I2C2" | "I2C3" | "I2C4" | "CAN1" | "CAN2" | "DAC" => self.apb1_hz,
+            n if crate::can::fd(n) && driver == "g474" => self.apb1_hz,
+            n if crate::can::fd(n) && driver == "h743" => 32_000_000,
             "IWDG" => *profile(driver)?.oscillators.get("LSI")?,
             "WWDG" => self.apb1_hz,
             "QUADSPI" => self.ahb_hz,
@@ -370,8 +370,8 @@ impl Project {
                 n if crate::routing::spi(n) => true,
                 n if crate::routing::i2c(n) && d.route_bus(c.driver) => true,
                 "DAC" | "IWDG" | "WWDG" | "RTC" => true,
-                "CAN1" if d.ticketed_can() => c.driver == "f407",
-                "FDCAN1" if d.ticketed_can() => {
+                n if crate::can::classic(n) && d.ticketed_can() => matches!(c.driver,"f407"|"f103"),
+                n if crate::can::fd(n) && d.ticketed_can() => {
                     matches!(c.driver, "g474" | "h743")
                         && r.peripheral_hz.get(&d.name).is_some_and(|&hz| {
                             hz <= if c.driver == "g474" {

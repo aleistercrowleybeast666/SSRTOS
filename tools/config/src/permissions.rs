@@ -94,7 +94,7 @@ impl Permission {
                 supports(I2cRead)||supports(I2cStart),
                 "use unshifted I2C addresses in 0x08..0x77",
             ),
-            "CAN1" | "FDCAN1" if d.can.is_some() => (
+            n if crate::can::instance(n) && d.can.is_some() => (
                 self.exclusive && crate::can::interval(first,last),
                 "use one exclusive application and separate standard and extended ID ranges",
             ),

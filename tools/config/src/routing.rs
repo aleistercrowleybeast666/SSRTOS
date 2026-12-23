@@ -47,7 +47,7 @@ pub fn uart_setting(k: &str) -> bool {
 pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
     for &(family, name, hw, pads) in ROUTES {
         if chip.driver != family
-            || !(uart(name) || bus(name) || timer(name) || crate::scan::adc(name))
+            || !(uart(name) || bus(name) || timer(name) || crate::scan::adc(name) || crate::can::instance(name))
         {
             continue;
         }

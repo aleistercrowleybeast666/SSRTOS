@@ -168,7 +168,7 @@ impl DriverInterface {
             }
             (SpiTransfer | SpiTransferWord, "SPI1") => d.mask == 0 && b == 0,
             (I2cRead | I2cWrite, "I2C1" | "I2C2") => d.mask == 0 && a >= 8 && b <= 119,
-            (CanReceiveTry | FdcanReceiveTry, "FDCAN1") if d.can.is_some() => {
+            (CanReceiveTry | FdcanReceiveTry, n) if crate::can::fd(n)&&d.can.is_some() => {
                 a == b
                     && b <= 0x7ff
                     && d.can.as_ref().is_some_and(|can| {
@@ -177,14 +177,14 @@ impl DriverInterface {
                             && (self != FdcanReceiveTry || can.words[2] & ss_stm32::can::FLEX != 0)
                     })
             }
-            (FdcanSendTry, "FDCAN1") if d.can.is_some() => {
+            (FdcanSendTry, n) if crate::can::fd(n)&&d.can.is_some() => {
                 b <= 0x7ff
                     && d.can
                         .as_ref()
                         .is_some_and(|can| can.words[2] & ss_stm32::can::FLEX != 0)
             }
-            (CanSend | CanReceiveTry, "CAN1") => b <= 0x7ff,
-            (CanSend | FdcanSendTry, "FDCAN1") => b <= 0x7ff,
+            (CanSend | CanReceiveTry, "CAN1"|"CAN2") => b <= 0x7ff,
+            (CanSend | FdcanSendTry, "FDCAN1"|"FDCAN2"|"FDCAN3") => b <= 0x7ff,
             (CanReceiveTry | FdcanReceiveTry, "FDCAN1") => a == b && a == d.parameter >> 1,
             (TimerRead, n) if crate::routing::timer(n) => b == 0,
             (TimerRun | TimerReset | TimerQuery, n)

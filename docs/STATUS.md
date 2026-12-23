@@ -796,3 +796,8 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 
 - 补齐 F103 CAN1、F407 CAN2、G474 FDCAN2/3、H743 FDCAN2。平台生成器按本机 CMSIS 对照 89 个实例，CubeMX 对照 88 个带布线描述的实例和 541 条信号，并复核 38 个订货型号。
 - 281 项主机测试通过，新增双路 bxCAN 启动与共享滤波器失配、单路 F1 保留位、G4/H7 消息 RAM 分区与撤销、跨实例票据误用及隔离。这里仅到寄存器模型和状态机，工程绑定、最终 ARM 及板上运行另评。
+
+### 阶段 7b · 多路 CAN 生成和分应用使用
+
+- IOC、原生路由、时钟、开发界面、权限、模型条件、制品表和恢复接入 F103、双 bxCAN 及双/三 FDCAN。原单路配置保留，拒绝旧复位路径与新多路模式混用。无调度改动。详见 [CAN](CAN.md)。
+- 282 项 Rust 测试、移植端静态和交叉检查通过。[6 个原单路工程](../tests/engineering/can-refresh.json)和 [8 个新配置](../tests/engineering/can-multi.json)均构建并复核 ARM 制品，其中 6 个 Protected。拒绝 96 处逐字变异及 10 个配置错误。三路 G474 的三个独立应用在 Protected 配置占 Flash 103926 B、RAM 43328 B。板上行为及新路径的实际开销 UNKNOWN。

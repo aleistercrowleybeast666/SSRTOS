@@ -253,7 +253,7 @@ fn endpoint_facts(
         name if ss_config::routing::uart(name) => format!("{hi} = 0"),
         n if ss_config::routing::spi(n) => format!("{hi} = 0 ∧ {rw} = 3"),
         n if ss_config::routing::i2c(n) => format!("8 ≤ {lo} ∧ {hi} ≤ 119"),
-        "CAN1" | "FDCAN1" if d.can.is_some() => format!(
+        n if ss_config::can::instance(n)&&d.can.is_some() => format!(
             "{} = true ∧ ({hi} < 2048 ∨ (2147483648 ≤ {lo} ∧ {hi} < 2684354560))",
             g.exclusive
         ),

@@ -37,6 +37,12 @@ pub(super) fn init() -> Ss {
     }
     #[cfg(ss_exti)]
     EXTI_MAP.init(&mut board.io,&EDGE_PLAN)?;
+    #[cfg(ss_can_tx)]
+    {
+        #[cfg(all(any(ss_g474,ss_h743),not(ss_clock_plan)))]
+        board.can_source()?;
+        ss_stm32::can::Controller::<_,CAN_MODEL>::boot(&mut board.io,&CAN_PLAN)?;
+    }
     for d in DEVICES {
         #[cfg(ss_rtc)]
         if d.kind==Kind::Rtc{if d.enabled{rtc::init()?} continue}
@@ -54,9 +60,6 @@ pub(super) fn init() -> Ss {
         }
         #[cfg(ss_can_tx)]
         if matches!(d.kind,Kind::Can1|Kind::Fdcan1) && d.enabled {
-            #[cfg(all(any(ss_g474,ss_h743),not(ss_clock_plan)))]
-            board.can_source()?;
-            can::controller(&mut board.io).enable()?;
             continue
         }
         board.init(d)?;
@@ -93,7 +96,7 @@ pub(super) struct Devices {
     #[cfg(ss_exti)]
     exti:ss_stm32::exti::Events,
     #[cfg(ss_can_tx)]
-    can: ss_driver::can::Engine<CAN_KEEP>,
+    can: [ss_driver::can::Engine<CAN_KEEP>; CAN_COUNT],
     #[cfg(ss_adc_step)]
     adc: ss_driver::adc::Sampler<THREAD_COUNT>,
     #[cfg(ss_bus)]
@@ -119,7 +122,7 @@ impl Devices {
             #[cfg(ss_exti)]
             exti:ss_stm32::exti::Events::new(),
             #[cfg(ss_can_tx)]
-            can:ss_driver::can::Engine::new(),
+            can:[const{ss_driver::can::Engine::new()};CAN_COUNT],
             #[cfg(ss_adc_step)]
             adc: ss_driver::adc::Sampler::new(ADC_TIMEOUT_TICKS),
             #[cfg(ss_bus)]
@@ -166,7 +169,7 @@ impl Runtime {
         let c = read(frame + 8);
         let d = read(frame + 12);
         #[cfg(ss_can_tx)]
-        if (156..=161).contains(&op) || (device==CAN_DEVICE && matches!(op,88|89|98|99)) {
+        if (156..=161).contains(&op) || (can::index(device).is_some() && matches!(op,88|89|98|99)) {
             return self.can_call(frame,op,device,b,c,d);
         }
         #[cfg(ss_timer_control)]
@@ -287,7 +290,8 @@ impl Runtime {
         #[cfg(ss_rtc)]
         if self.driver.rtc.pending(id,thread){return true}
         #[cfg(ss_can_tx)]
-        if can::owns(id) && self.driver.can.pending(thread) {return true;}
+        if self.driver.can.iter().zip(CAN_PLAN.iter()).any(|(engine,plan)|
+            can::owns(id,plan[0] as u16) && engine.pending(thread)){return true;}
         #[cfg(ss_adc_step)]
         if self.driver.adc.pending(id, thread) {
             return true;
@@ -319,8 +323,12 @@ impl Runtime {
         #[cfg(ss_rtc)]
         {result=result.and(self.revoke_rtc(owner.into(),thread));}
         #[cfg(ss_can_tx)]
-        if can::owns(owner.into()) {
-            result=result.and(self.driver.can.revoke(&mut can::controller(&mut Io),thread));
+        for (engine,plan) in self.driver.can.iter_mut().zip(CAN_PLAN.iter()) {
+            if can::owns(owner.into(),plan[0] as u16) {
+                // Attempt every owned port even if a previous revoke failed.
+                result=result.and(can::controller(&mut Io,plan)
+                    .and_then(|mut port|engine.revoke(&mut port,thread)));
+            }
         }
         #[cfg(any(ss_sd_read, ss_media))]
         {

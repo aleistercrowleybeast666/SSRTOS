@@ -1,6 +1,27 @@
 //! Only translate explicit CubeMX options. Keep unknown timing fields annotated.
 use crate::Device;
 
+pub(super) fn aliases(fields: &mut super::Fields, chip: &crate::chip::Chip) -> Result<(), String> {
+    if chip.driver != "f103" {
+        return Ok(());
+    }
+    for (mut key, (line, mut value)) in core::mem::take(fields) {
+        if let Some(field) = key.strip_prefix("CAN.") {
+            key = format!("CAN1.{field}");
+        } else if key.starts_with("Mcu.IP") && value == "CAN" {
+            value = "CAN1".into();
+        } else if key.ends_with(".Signal") && matches!(value.as_str(), "CAN_TX" | "CAN_RX") {
+            value.insert(3, '1');
+        }
+        if let Some((previous, _)) = fields.insert(key.clone(), (line, value)) {
+            return Err(format!(
+                "SS611 duplicate CAN alias {key} at lines {previous} and {line}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn enabled(s: &str) -> Option<u32> {
     match s {
         "ENABLE" | "CAN_ENABLE" | "1" | "true" => Some(1),
@@ -14,11 +35,37 @@ fn quanta(s: &str, tag: &str) -> Option<u32> {
         .or_else(|| s.strip_prefix(tag)?.strip_suffix("TQ")?.parse().ok())
 }
 
-pub(super) fn convert(dev: &mut Device, key: &str, s: &str) -> bool {
+pub(super) fn convert(dev: &mut Device, key: &str, s: &str, conflicts: &mut Vec<String>) -> bool {
     let Some((id, field)) = key.split_once('.') else {
         return false;
     };
+    if id != dev.name {
+        return false;
+    }
+    let id = if crate::can::classic(id) {
+        "CAN1"
+    } else if crate::can::fd(id) {
+        "FDCAN1"
+    } else {
+        return false;
+    };
     let (k, value) = match (id, field) {
+        ("CAN1", "Mode") => (
+            "external",
+            match s {
+                "CAN_MODE_NORMAL" => Some(1),
+                "CAN_MODE_LOOPBACK" | "CAN_MODE_SILENT_LOOPBACK" => Some(0),
+                _ => None,
+            },
+        ),
+        ("FDCAN1", "Mode") => (
+            "external",
+            match s {
+                "FDCAN_MODE_NORMAL" => Some(1),
+                "FDCAN_MODE_INTERNAL_LOOPBACK" => Some(0),
+                _ => None,
+            },
+        ),
         ("CAN1" | "FDCAN1", "AutoRetransmission" | "AutoRetransmissionMode") => {
             ("tx_mode", enabled(s))
         }
@@ -64,9 +111,14 @@ pub(super) fn convert(dev: &mut Device, key: &str, s: &str) -> bool {
     };
     if let Some(value) = value {
         if dev.settings.get(k).is_some_and(|old| *old != value) {
-            return false;
+            conflicts.push(format!("conflicting {} {k} via {key}", dev.name));
+            return true;
         }
         dev.settings.insert(k.into(), value);
+        return true;
+    }
+    if matches!(k, "external" | "tx_mode" | "tx_priority") {
+        conflicts.push(format!("unsupported controller policy {key}={s}"));
         return true;
     }
     false
@@ -88,6 +140,29 @@ mod tests {
                 .bitrate,
             500_000
         );
+    }
+    #[test]
+    fn f1_aliases_and_secondary_modes_are_local() {
+        let p=parse("Mcu.CPN=STM32F103C8T6\nMcu.IP0=CAN\nPA11.Signal=CAN_RX\nPA12.Signal=CAN_TX\nCAN.Mode=CAN_MODE_NORMAL\nNVIC.USB_LP_CAN1_RX0_IRQn=true:0:0\n",None,&["CAN1"]).unwrap();
+        let d = &p.hardware.devices[0];
+        assert_eq!(d.name, "CAN1");
+        assert_eq!(d.pins, ["PA11", "PA12"]);
+        assert_eq!(d.irq, Some(20));
+        assert_eq!((d.settings["external"], d.settings["tx_mode"]), (1, 0));
+        assert!(parse("Mcu.CPN=STM32F103C8T6\nCAN.Mode=x\nCAN1.Mode=y", None, &[]).is_err());
+        let q = parse(
+            "Mcu.CPN=STM32F407VET6\nCAN2.AutoRetransmission=ENABLE\nCAN2.NART=ENABLE\n",
+            None,
+            &[],
+        )
+        .unwrap();
+        assert!(q.conflicts.iter().any(|s| s.contains("CAN2 tx_mode")));
+        let m=parse("Mcu.CPN=STM32G474RET6\nFDCAN3.Mode=FDCAN_MODE_NORMAL\nFDCAN3.AutoRetransmission=ENABLE\nFDCAN2.FrameFormat=FDCAN_FRAME_CLASSIC\nFDCAN1.Mode=FDCAN_MODE_INTERNAL_LOOPBACK\n",None,&["FDCAN1","FDCAN3"]).unwrap();
+        let devices = &m.hardware.devices;
+        assert_eq!(devices[0].settings["tx_mode"], 0);
+        assert_eq!(devices[1].settings["init"], 0);
+        assert_eq!(devices[2].settings["tx_mode"], 1);
+        assert_eq!(devices[2].settings["external"], 1);
     }
     #[test]
     fn inactive_fd_timing_is_kept_as_input_without_enabling_brs() {

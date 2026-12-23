@@ -158,6 +158,7 @@ pub fn parse_board(
     let mut data = fields(raw)?;
     let chip = part(&data, selected)?;
     supervision::aliases(&mut data, chip)?;
+    can::aliases(&mut data, chip)?;
     let db = hardware::database(chip.mcu);
     let mut import = Import {
         hardware:chip.reference("IOC-review"),clock_review:ClockImport{board,..ClockImport::default()},requested_clocks:BTreeMap::new(),interrupts:BTreeMap::new(),
@@ -237,11 +238,14 @@ pub fn parse_board(
                 | "DebugMonitor" => (),
                 _ => {
                     let name = match irq {
-                        "CAN1_RX0" => "CAN1",
+                        "CAN1_RX0" | "USB_LP_CAN1_RX0" => "CAN1",
+                        "CAN2_RX0" => "CAN2",
                         "TIM6_DAC" => "DAC",
                         "ADC" | "ADC1_2" => "ADC1",
                         "TIM1_UP_TIM16" | "TIM1_UP" => "TIM1",
                         "FDCAN1_IT0" => "FDCAN1",
+                        "FDCAN2_IT0" => "FDCAN2",
+                        "FDCAN3_IT0" => "FDCAN3",
                         other => other,
                     };
                     if let Some(profile) = db.get(name) {
@@ -497,22 +501,9 @@ pub fn parse_board(
                         None => unknown("bus property requires explicit driver review"),
                     }
                 }
-                "FDCAN1.Mode"
-                    if matches!(
-                        v.as_str(),
-                        "FDCAN_MODE_NORMAL" | "FDCAN_MODE_INTERNAL_LOOPBACK"
-                    ) =>
-                {
-                    dev.settings
-                        .insert("external".into(), (v == "FDCAN_MODE_NORMAL") as u32);
-                }
-                "CAN1.Mode" if matches!(v.as_str(), "CAN_MODE_NORMAL" | "CAN_MODE_LOOPBACK") => {
-                    dev.settings
-                        .insert("external".into(), (v == "CAN_MODE_NORMAL") as u32);
-                }
                 _ if crate::scan::adc(instance) && adc::known(k) => (),
                 _ if supervision::known(k) => (),
-                _ if can::convert(dev, k, v) => (),
+                _ if can::convert(dev, k, v, &mut import.conflicts) => (),
                 _ => unknown("peripheral property requires explicit driver review"),
             }
         } else {
@@ -546,7 +537,12 @@ pub fn parse_board(
     }
     dma::apply(&data, &mut import, &mut devices, chip);
     adc::apply(&data, &mut import, &mut devices, chip);
-    if let Some(d) = devices.get_mut("FDCAN1") {
+    if chip.driver == "f103" || devices.values().any(|d| crate::can::additional(&d.name) && d.ticketed_can()) {
+        for d in devices.values_mut().filter(|d| crate::can::instance(&d.name) && d.settings.get("init") == Some(&1)) {
+            d.settings.entry("tx_mode".into()).or_insert(0);
+        }
+    }
+    for d in devices.values_mut().filter(|d| crate::can::fd(&d.name)) {
         if d.settings.get("brs") != Some(&1) && d.settings.keys().any(|s| s.starts_with("data_")) {
             d.settings.retain(|key, _| !key.starts_with("data_"));
             import

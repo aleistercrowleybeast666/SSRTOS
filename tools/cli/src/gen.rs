@@ -377,7 +377,7 @@ pub fn fdcan(p: &Project) -> bool {
     p.hardware
         .devices
         .iter()
-        .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1))
+        .any(|d| ss_config::can::fd(&d.name) && d.settings.get("init") == Some(&1))
 }
 pub fn stepped_bus(p: &Project) -> bool {
     p.hardware.devices.iter().any(|d| p.uses_bus(d))
@@ -455,10 +455,12 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if !drivers(p) {
         return Ok(result);
     }
-    if let Some(plan) = devs.iter().find_map(|dev| dev.can.as_ref()) {
-        let words = plan.words;
-        let kept = if words[7] == 0 { 0 } else { 3 };
-        result+=&format!("static CAN_PLAN:[u32;16]={words:?};\nconst CAN_DEVICE:u16={};\nconst CAN_MODEL:u8={};\nconst CAN_KEEP:usize={kept};\n",words[0],words[1]);
+    let plans: Vec<_> = devs.iter().filter_map(|dev| dev.can.as_ref().map(|p|p.words)).collect();
+    if let Some(first)=plans.first() {
+        let count=plans.len();
+        let model=first[1]&255;
+        let kept=if plans.iter().any(|p|p[7]!=0) {3} else {0};
+        result+=&format!("const CAN_COUNT:usize={count};\nstatic CAN_PLAN:[[u32;16];CAN_COUNT]={plans:?};\nconst CAN_MODEL:u8={model};\nconst CAN_KEEP:usize={kept};\n");
     }
     if stepped_bus(p) {
         let buses: Vec<_> = p

@@ -119,6 +119,19 @@ fn solve(d: &Device, ip: u8, hz: u32, data: bool) -> Result<BitTime, &'static st
     best.ok_or("CAN timing out of range or conflicts with bitrate")
 }
 
+pub fn classic(n: &str) -> bool {
+    matches!(n, "CAN1" | "CAN2")
+}
+pub fn fd(n: &str) -> bool {
+    matches!(n, "FDCAN1" | "FDCAN2" | "FDCAN3")
+}
+pub fn instance(n: &str) -> bool {
+    classic(n) || fd(n)
+}
+pub fn additional(n: &str) -> bool {
+    matches!(n, "CAN2" | "FDCAN2" | "FDCAN3")
+}
+
 pub fn interval(first: u32, last: u32) -> bool {
     first <= last && (last <= 0x7ff || first >= EXT && last <= EXT + 0x1fff_ffff)
 }
@@ -158,11 +171,12 @@ impl Device {
         self.settings.get("init") == Some(&1) && self.can_options()
     }
     pub fn can_options(&self) -> bool {
-        matches!(self.name.as_str(), "CAN1" | "FDCAN1")
-            && self
-                .settings
-                .keys()
-                .any(|k| option(k) && !(self.name == "FDCAN1" && k == "rx_id"))
+        additional(&self.name)
+            || instance(&self.name)
+                && self
+                    .settings
+                    .keys()
+                    .any(|k| option(k) && !(self.name == "FDCAN1" && k == "rx_id"))
     }
 }
 fn filters(d: &Device, words: &mut Plan) -> Result<(), &'static str> {
@@ -198,10 +212,14 @@ fn filters(d: &Device, words: &mut Plan) -> Result<(), &'static str> {
 }
 impl Settings {
     pub fn resolve(d: &Device, index: usize, driver: &str, hz: u32) -> Result<Self, &'static str> {
-        let ip = match (driver, d.name.as_str()) {
-            ("f407", "CAN1") => BX,
-            ("g474", "FDCAN1") => FIXED,
-            ("h743", "FDCAN1") => RAM,
+        let (ip, port) = match (driver, d.name.as_str()) {
+            ("f103" | "f407", "CAN1") => (BX, 0u32),
+            ("f407", "CAN2") => (BX, 1),
+            ("g474", "FDCAN1") => (FIXED, 0),
+            ("g474", "FDCAN2") => (FIXED, 1),
+            ("g474", "FDCAN3") => (FIXED, 2),
+            ("h743", "FDCAN1") => (RAM, 0),
+            ("h743", "FDCAN2") => (RAM, 1),
             _ => return Err("CAN controller has no reviewed clock and register layout"),
         };
         let get = |k: &str, default: u32| d.settings.get(k).copied().unwrap_or(default);
@@ -242,7 +260,12 @@ impl Settings {
         let arbitration = solve(d, ip, hz, false)?;
         let mut words = [0; 16];
         words[0] = index as u32;
-        words[1] = ip.into();
+        let model = if driver == "f103" {
+            ss_stm32::can::BX_F1
+        } else {
+            ip
+        };
+        words[1] = u32::from(model) | (port << 8);
         words[2] = flags;
         words[3] = arbitration.word(ip, false);
         let data = if flags & FAST != 0 {

@@ -515,7 +515,10 @@ function addDevice() {
     if (name === 'ADC3' && reference(name)) settings.vrefint = 1
     if (name === 'I2C1' || name === 'I2C2') settings.bus_clear = 0
     if (name === 'TIM1' || name === 'TIM2') settings.period_us = 1000
-    if (/^(FD)?CAN\d+$/.test(name)) settings.external = 0
+    if (/^(FD)?CAN\d+$/.test(name)) {
+      settings.external = 0
+      settings.tx_mode = 0
+    }
     if (/^FDCAN\d+$/.test(name)) settings.rx_id = 0x123
     hw.devices.push({
       name,
@@ -576,6 +579,9 @@ function deviceCard(d: Device) {
   const toggleInit = toggle(tr('启动时初始化'), { enabled: d.settings.init === 1 }, 'enabled', '', {
     onChange: (v: boolean) => {
       d.settings.init = v ? 1 : 0
+      if (v && /^(FD)?CAN\d+$/.test(d.name)) {
+        d.settings.tx_mode ??= 0
+      }
       if (v && d.name.startsWith('ADC') && !reference(d.name)) d.settings.scan = 1
       if (!v) {
         d.dma = null

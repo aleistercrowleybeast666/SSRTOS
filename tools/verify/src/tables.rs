@@ -53,7 +53,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             p.hardware
                 .devices
                 .iter()
-                .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1)),
+                .any(|d| ss_config::can::fd(&d.name) && d.settings.get("init") == Some(&1)),
             98,
             99,
         ),
@@ -611,12 +611,12 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
             .iter()
             .filter_map(|d| d.can.as_ref())
             .collect::<Vec<_>>();
-        check(plans.len() <= 1, "ambiguous CAN controller")?;
+        check(plans.len() <= 3, "too many CAN controllers")?;
         let can = image.table("CAN_PLAN", plans.len() * 64)?;
-        if let Some(plan) = plans.first() {
+        for (row, plan) in plans.iter().enumerate() {
             for (i, v) in plan.words.iter().enumerate() {
                 check(
-                    word(can, i * 4) == *v,
+                    word(can, row * 64 + i * 4) == *v,
                     "CAN controller policy or timing mismatch",
                 )?;
             }

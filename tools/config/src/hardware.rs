@@ -174,6 +174,17 @@ impl Project {
         if db.is_empty() {
             return Err(error("SS207", "devices", "no device profile for this part"));
         }
+        // bxCAN shares filter initialization. FDCAN instances share the
+        // clock and SRAM. Never run a legacy or vendor reset beside a plan.
+        let live_can=|d:&Device|crate::can::instance(&d.name)&&d.settings.get("init")==Some(&1);
+        let needs_plan=chip.driver=="f103"||self.hardware.devices.iter().any(Device::ticketed_can);
+        if needs_plan&&self.hardware.devices.iter().any(|d|live_can(d)&&!d.ticketed_can()){
+            return Err(error("SS208","devices","F103 and multi-controller CAN need ticketed configuration on each enabled port. Set tx_mode=0 (once), 1 (automatic) or 2 (bounded)"));
+        }
+        if self.hardware.devices.iter().any(live_can)&&self.hardware.vendor.as_ref().is_some_and(|v|
+            v.devices.iter().any(|n|crate::can::instance(self.hardware.controller(n)))){
+            return Err(error("SS208","devices","do not mix direct vendor CAN access with native controllers sharing filters, clocks or RAM"));
+        }
         let mut result = Vec::new();
         let mut route_count = 0;
         for (i, d) in self.hardware.devices.iter().enumerate() {
@@ -285,6 +296,9 @@ impl Project {
                         }
                         mask |= 1 << channel;
                     }
+                    if chip.driver=="f103" && d.name=="CAN1" {
+                        pin.mode=if signal=="CAN1_RX"{0}else{4};
+                    }
                     if d.name == "DAC" {
                         pin.mode = 3;
                     }
@@ -321,7 +335,7 @@ impl Project {
                     "internal_test=1 needs USART2 DMA or stepped F407 SPI1 with no pads",
                 ));
             }
-            if matches!(d.name.as_str(), "CAN1" | "FDCAN1")
+            if crate::can::instance(&d.name)
                 && d.settings.get("external").is_some_and(|n| *n > 1)
             {
                 return Err(issue("CAN external must be 0 or 1"));
@@ -343,15 +357,15 @@ impl Project {
                     "USART2" | "SPI1" if no_pads == 1 => true,
                     name if crate::routing::uart(name) => d.uart_pins(&self.hardware),
                     name if crate::routing::bus(name) => d.bus_pins(&self.hardware),
-                    "CAN1" if d.settings.get("external").copied().unwrap_or(0) == 0 => {
-                        // F407 also samples CAN_RX during synchronization in
-                        // silent loopback. Leave TX unassigned if requested.
-                        d.pins
-                            .iter()
-                            .any(|p| self.hardware.pins.get(p).is_some_and(|s| s == "CAN1_RX"))
-                    }
-                    "FDCAN1" if d.settings.get("external").copied().unwrap_or(0) == 0 => {
-                        pins.is_empty()
+                    n if crate::can::instance(n) => {
+                        if d.settings.get("external")==Some(&1) {
+                            d.has_signals(&self.hardware,&["TX","RX"])
+                        }else if crate::can::classic(n) {
+                            // bxCAN still samples RX in loopback, TX can be absent.
+                            d.has_signals(&self.hardware,&["RX"])||d.has_signals(&self.hardware,&["TX","RX"])
+                        }else{
+                            pins.is_empty()
+                        }
                     }
                     _ => desc.map_or(!pins.is_empty(), |p| p.pins.len() == pins.len()),
                 };
@@ -501,7 +515,7 @@ impl Project {
                         "I2c2".into()
                     }
                 }
-                "CAN1" => {
+                "CAN1" | "CAN2" => {
                     param = *d.settings.get("external").unwrap_or(&0);
                     if param > 1 {
                         return Err(issue("invalid CAN mode"));
@@ -541,7 +555,7 @@ impl Project {
                         "Tim2".into()
                     }
                 }
-                "FDCAN1" if can.is_some() => {
+                n if crate::can::fd(n) && (can.is_some()||!enabled&&crate::can::additional(n)) => {
                     param = d.settings.get("external").copied().unwrap_or(0);
                     "Fdcan1".into()
                 }
@@ -601,6 +615,7 @@ impl Project {
                     && !crate::flow::setting(k)
                     && !crate::routing::bus_setting(&d.name, k)
                     && !(d.can_options() && crate::can::option(k))
+                    && !(crate::can::instance(&d.name) && k=="external")
                     && !matches!(
                         (d.name.as_str(), k.as_str()),
                         ("USART1" | "USART2", "baud" | "rx_irq")

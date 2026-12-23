@@ -4,18 +4,21 @@ use super::*;
 use ss_driver::can::{Frame, Request as Submission, TxPort, FD};
 use ss_stm32::can::{Controller, RETRIES, TIMEOUT};
 type Port<'a> = Controller<'a, Io, CAN_MODEL>;
-pub(super) fn controller(io: &mut Io) -> Port<'_> {
-    Controller::new(io, &CAN_PLAN)
+pub(super) fn index(device: u16) -> Option<usize> {
+    CAN_PLAN.iter().position(|p| p[0] == u32::from(device))
 }
-pub(super) fn owns(owner: u16) -> bool {
-    ss_driver::exclusive_owner(&GRANTS, owner, CAN_DEVICE)
+pub(super) fn controller<'a>(io: &'a mut Io, plan: &'a ss_stm32::can::Plan) -> Ss<Port<'a>> {
+    Controller::bind(io, plan)
 }
-fn allowed(owner: u16, op: Operation, id: u32) -> Ss {
+pub(super) fn owns(owner: u16, device: u16) -> bool {
+    ss_driver::exclusive_owner(&GRANTS, owner, device)
+}
+fn allowed(owner: u16, device: u16, op: Operation, id: u32) -> Ss {
     ss_driver::authorize(
         &GRANTS,
         owner,
         Request {
-            device: CAN_DEVICE,
+            device,
             op,
             endpoint: id,
             value: 0,
@@ -29,9 +32,11 @@ fn store<const N: usize>(ptr: usize, words: [u32; N]) {
 }
 impl Runtime {
     pub(crate) fn can_tick(&mut self) {
-        self.driver
-            .can
-            .tick(&mut controller(&mut Io), self.core.now());
+        for (engine, plan) in self.driver.can.iter_mut().zip(CAN_PLAN.iter()) {
+            if let Ok(mut port) = controller(&mut Io, plan) {
+                engine.tick(&mut port, self.core.now());
+            }
+        }
     }
     fn can_range(&self, frame: usize, addr: u32, size: usize, aligned: bool) -> Ss<usize> {
         let p = addr as usize;
@@ -54,7 +59,7 @@ impl Runtime {
                 f.data[..4].copy_from_slice(&c.to_le_bytes());
                 return Ok(f);
             }
-            98 if b <= 0x7ff && d <= 64 && CAN_MODEL != 0 => {
+            98 if b <= 0x7ff && d <= 64 && !ss_stm32::can::classic(CAN_MODEL) => {
                 f.id = b;
                 f.length = d as u8;
                 f.flags = FD;
@@ -87,24 +92,30 @@ impl Runtime {
         }
         Ok(f)
     }
-    fn can_read(&self, stack: usize, op: u32, b: u32, addr: u32, port: &mut Port<'_>) -> Ss {
+    fn can_read(
+        &self,
+        stack: usize,
+        device: u16,
+        op: u32,
+        b: u32,
+        addr: u32,
+        port: &mut Port<'_>,
+    ) -> Ss {
         let owner = u16::from(THREADS[self.actual].app);
         let (fifo, bytes) = match op {
             89 if b <= 0x7ff => (0, 4),
-            99 if b <= 0x7ff && CAN_MODEL != 0 => (0, 68),
+            99 if b <= 0x7ff && !ss_stm32::can::classic(CAN_MODEL) => (0, 68),
             159 => (b, 72),
             _ => return Err(SsResult::Invalid),
         };
         let dest = self.can_range(stack, addr, bytes, true)?;
         if !GRANTS.iter().any(|g| {
-            g.owner == owner
-                && g.device == CAN_DEVICE
-                && g.rights & ss_kernel::protection::READ != 0
+            g.owner == owner && g.device == device && g.rights & ss_kernel::protection::READ != 0
         }) {
             return Err(SsResult::Denied);
         }
         let data = port.receive(fifo, |f| {
-            allowed(owner, Operation::CanReceive, f.id)?;
+            allowed(owner, device, Operation::CanReceive, f.id)?;
             if op != 159
                 && (f.id != b || (f.flags & FD != 0) != (op == 99) || (op == 89 && f.length != 4))
             {
@@ -147,24 +158,26 @@ impl Runtime {
     ) -> Ss<u32> {
         let owner = u16::from(THREADS[self.actual].app);
         let thread = self.actual as u8;
-        if device != CAN_DEVICE || !owns(owner) {
+        let idx = index(device).ok_or(SsResult::Denied)?;
+        let plan = &CAN_PLAN[idx];
+        if !owns(owner, device) {
             return Err(SsResult::Denied);
         }
         let now = self.core.now();
         let mut io = Io;
-        let mut port = controller(&mut io);
-        self.driver.can.tick(&mut port, now);
+        let mut port = controller(&mut io, plan)?;
+        self.driver.can[idx].tick(&mut port, now);
         match op {
             157 => {
                 let out = self.can_range(stack, c, 16, true)?;
-                store(out, self.driver.can.status(thread, b)?);
+                store(out, self.driver.can[idx].status(thread, b)?);
                 return Ok(0);
             }
             160 => {
                 let out = self.can_range(stack, b, 32, true)?;
                 let mut state = port.diagnostics();
-                state[0] |= (u32::from(self.driver.can.isolated()) << 5)
-                    | (u32::from(self.driver.can.stopped()) << 6);
+                state[0] |= (u32::from(self.driver.can[idx].isolated()) << 5)
+                    | (u32::from(self.driver.can[idx].stopped()) << 6);
                 store(out, state);
                 return Ok(0);
             }
@@ -175,31 +188,27 @@ impl Runtime {
                 }) {
                     return Err(SsResult::Denied);
                 }
-                self.driver.can.revoke(&mut port, None)?;
+                self.driver.can[idx].revoke(&mut port, None)?;
             }
             _ => {}
         }
-        if self.driver.can.isolated() {
+        if self.driver.can[idx].isolated() {
             return Err(SsResult::State);
         }
-        if self.driver.can.stopped() {
-            let started = port.enable();
+        if self.driver.can[idx].stopped() {
+            let started = port.resume();
             if started.is_err() {
                 port.isolate();
             }
-            self.driver.can.arm(started)?;
+            self.driver.can[idx].arm(started)?;
         }
         match op {
             88 | 98 | 156 => {
                 let f = self.can_frame(stack, op, b, c, d)?;
-                allowed(owner, Operation::CanSend, f.id)?;
+                allowed(owner, device, Operation::CanSend, f.id)?;
                 let detached = op != 156;
-                let interval = if detached || c == 0 {
-                    CAN_PLAN[TIMEOUT]
-                } else {
-                    c
-                };
-                if interval > CAN_PLAN[TIMEOUT] {
+                let interval = if detached || c == 0 { plan[TIMEOUT] } else { c };
+                if interval > plan[TIMEOUT] {
                     return Err(SsResult::Invalid);
                 }
                 if !detached {
@@ -209,16 +218,22 @@ impl Runtime {
                     thread,
                     now,
                     interval,
-                    retries: CAN_PLAN[RETRIES] as u8,
+                    retries: plan[RETRIES] as u8,
                     detached,
                 };
-                let token = self.driver.can.submit(&mut port, request, &f)?;
+                let token = self.driver.can[idx].submit_for(
+                    &mut port,
+                    request,
+                    &f,
+                    idx as u32,
+                    CAN_COUNT as u32,
+                )?;
                 if !detached {
                     write(d as usize, token);
                 }
             }
-            89 | 99 | 159 => self.can_read(stack, op, b, c, &mut port)?,
-            158 => self.driver.can.cancel(&mut port, thread, b, now)?,
+            89 | 99 | 159 => self.can_read(stack, device, op, b, c, &mut port)?,
+            158 => self.driver.can[idx].cancel(&mut port, thread, b, now)?,
             161 => {}
             _ => return Err(SsResult::Unsupported),
         }
