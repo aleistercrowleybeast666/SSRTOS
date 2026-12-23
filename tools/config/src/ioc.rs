@@ -5,6 +5,7 @@ mod can;
 mod clock;
 mod dma;
 mod gpio;
+mod grants;
 mod supervision;
 mod timer;
 use crate::{chip, hardware, Device, Hardware};
@@ -181,7 +182,17 @@ pub fn parse_board(
                 devices.entry(v.clone()).or_insert_with(|| peripheral(v));
             } else if !matches!(
                 v.as_str(),
-                "SYS" | "RCC" | "NVIC" | "GPIO" | "DMA" | "CORTEX_M4" | "CORTEX_M3" | "CORTEX_M7"
+                "SYS"
+                    | "RCC"
+                    | "NVIC"
+                    | "GPIO"
+                    | "DMA"
+                    | "DEBUG"
+                    | "CORTEX_M0"
+                    | "CORTEX_M0PLUS"
+                    | "CORTEX_M4"
+                    | "CORTEX_M3"
+                    | "CORTEX_M7"
             ) {
                 unknown("no IP driver for this part");
             }
@@ -286,8 +297,14 @@ pub fn parse_board(
             }
             if matches!(pad, "PA13" | "PA14") {
                 if !matches!(
-                    v.as_str(),
-                    "SYS_JTMS-SWDIO" | "SYS_JTCK-SWCLK" | "SYS_SWDIO" | "SYS_SWCLK"
+                    (pad, v.as_str()),
+                    (
+                        "PA13",
+                        "SYS_JTMS-SWDIO" | "SYS_SWDIO" | "DEBUG_JTMS-SWDIO" | "DEBUG_SWDIO"
+                    ) | (
+                        "PA14",
+                        "SYS_JTCK-SWCLK" | "SYS_SWCLK" | "DEBUG_JTCK-SWCLK" | "DEBUG_SWCLK"
+                    )
                 ) {
                     import.conflicts.push(format!("reserved SWD pad {pad}"));
                 }
@@ -612,6 +629,49 @@ mod tests {
         assert_eq!(
             p.hardware.devices[0].dma.as_deref(),
             Some("DMA1_Stream6_Channel4")
+        );
+    }
+    #[test]
+    fn swd_aliases_require_matching_pads() {
+        let raw="Mcu.CPN=STM32H743ZGT6\nMcu.IP0=DEBUG\nPA13\\ (JTMS/SWDIO).Signal=DEBUG_JTMS-SWDIO\nPA14\\ (JTCK/SWCLK).Signal=DEBUG_JTCK-SWCLK\nRCC.SYSCLKSource=RCC_SYSCLKSOURCE_HSI\nRCC.APB3Freq_Value=64000000";
+        let parse_part = |raw: &str| {
+            parse_board(
+                raw,
+                None,
+                &[],
+                Board {
+                    confirm_ldo: true,
+                    ..Board::default()
+                },
+            )
+            .unwrap()
+        };
+        let imported = parse_part(raw);
+        assert!(imported.conflicts.is_empty());
+        assert_eq!(imported.clock_review.status, "derived");
+        assert_eq!(
+            parse_part(&raw.replace("64000000", "32000000"))
+                .clock_review
+                .status,
+            "unsupported"
+        );
+        assert_eq!(
+            parse(raw, None, &[]).unwrap().clock_review.status,
+            "unsupported"
+        );
+        for wrong in ["SYS_SWCLK", "DEBUG_JTCK-SWCLK", "GPIO_Input"] {
+            assert_eq!(
+                parse_part(&raw.replace("DEBUG_JTMS-SWDIO", wrong))
+                    .conflicts
+                    .len(),
+                1
+            );
+        }
+        assert_eq!(
+            parse_part(&raw.replace("DEBUG_JTCK-SWCLK", "SYS_SWDIO"))
+                .conflicts
+                .len(),
+            1
         );
     }
     #[test]

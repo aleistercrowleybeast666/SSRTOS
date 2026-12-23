@@ -1,5 +1,6 @@
 """Check every advertised no-pad template/MCU pair. No probe access."""
 import argparse
+import json
 from pathlib import Path
 import tempfile
 import tomllib
@@ -16,7 +17,7 @@ PARTS = {
     "STM32G474RET6": ("LQFP64", 16, 128, 96),
 }
 TEMPLATES = ("minimal", "components", "bus", "mixed", "rust_app", "services", "control_loop",
-             "protected_records", "multiboard_demo")
+             "protected_records", "protected_app", "dual_storage", "multiboard_demo")
 
 
 def read(folder, name):
@@ -54,7 +55,17 @@ def main():
     opts = args.parse_args()
     if not __debug__:
         raise RuntimeError("assertions required")
-    catalog = run("catalog")["templates"]
+    data = run("catalog")
+    catalog = data["templates"]
+    supported=set(json.loads((ROOT/"tests/engineering/variants.json").read_text("utf8"))["pin_routes"])
+    assert len(supported)==38 and set(PARTS)<=supported
+    for row in data["profiles"]:
+        part=row["mcu"]
+        if part in supported:
+            hw=(row["package"],row["clock_hz"]//1_000_000,min(128,row["flash_bytes"]//1024),row["ram_bytes"]//1024)
+            assert PARTS.get(part,hw)==hw
+            PARTS[part]=hw
+    assert set(PARTS)==supported
     with tempfile.TemporaryDirectory(prefix="ss-starters-") as tmp:
         d = Path(tmp)
         tested = 0
@@ -64,11 +75,12 @@ def main():
             if template not in TEMPLATES:
                 assert targets == []
                 continue
-            assert targets == list(PARTS)[:len(PARTS) if template == "minimal" else 3]
+            eligible = {p for p in supported if template=="minimal" or not p.startswith("STM32F103")}
+            assert len(targets)==len(eligible) and set(targets)==eligible,(template,set(targets)^eligible)
             for part in targets:
                 check(d, template, part, opts.build)
                 tested += 1
-        assert tested == 31
+        assert tested == 358
         for name, mcu in (("protected_records", "STM32F103C8T6"), ("sd_read", "STM32F407VET6"),
                           ("stepped_io", "STM32G474RCT6"), ("minimal", "not-a-part")):
             run("new", d / "bad", name, "--mcu", mcu, error="SS015")

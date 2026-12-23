@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 
 EXPECTED = {
-    "assess", "stm32 list", "stm32 inspect", "stm32 generate", "stm32 select", "stm32 headers",
+    "assess", "vendor", "clock solve", "clock check", "stm32 list", "stm32 inspect", "stm32 generate", "stm32 select", "stm32 headers",
     "new", "catalog", "platform", "doctor", "version", "help", "configure", "validate",
     "source", "editor", "draft", "save", "scaffold", "migrate", "generate", "build",
     "test", "analyze", "verify", "report", "impact", "realtime", "clean", "import-ioc",
@@ -46,7 +46,7 @@ def check(cli):
             assert detail["usage"].startswith("ss " + name + " ") and "--json" in detail["usage"]
             if name in ("identify", "flash", "monitor", "observe", "inspect", "debug", "cycles"):
                 assert "--execute --confirm" in detail["usage"]
-        for category in ("driver", "port", "stm32"):
+        for category in ("driver", "port", "stm32", "clock"):
             assert ask(category, "--help") == ask("help", category)
             for name in commands:
                 if name.startswith(category + " "):

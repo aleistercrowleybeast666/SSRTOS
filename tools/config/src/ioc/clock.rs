@@ -25,7 +25,19 @@ pub struct ClockImport {
 type Result<T> = std::result::Result<T, String>;
 
 pub(super) fn known(part: &Chip, k: &str) -> bool {
-    selectors::known(part, k)
+    part.driver == "h743"
+        && matches!(
+            k,
+            "RCC.APB3Freq_Value"
+                | "RCC.APB4Freq_Value"
+                | "RCC.CpuClockFreq_Value"
+                | "RCC.D1CPREFreq_Value"
+                | "RCC.AXIClockFreq_Value"
+                | "RCC.AHB12Freq_Value"
+                | "RCC.AHB4Freq_Value"
+                | "RCC.HCLK3ClockFreq_Value"
+        )
+        || selectors::known(part, k)
         || matches!(
             k,
             "RCC.SYSCLKSource"
@@ -296,6 +308,22 @@ impl Input<'_> {
             &["RCC.APB2Freq_Value", "RCC.PCLK2Freq_Value"],
             rates.apb2_hz,
         )?;
+        if part.driver == "h743" {
+            self.check(&["RCC.APB3Freq_Value", "RCC.APB4Freq_Value"], rates.apb1_hz)?;
+            self.check(
+                &["RCC.CpuClockFreq_Value", "RCC.D1CPREFreq_Value"],
+                rates.cpu_hz,
+            )?;
+            self.check(
+                &[
+                    "RCC.AXIClockFreq_Value",
+                    "RCC.AHB12Freq_Value",
+                    "RCC.AHB4Freq_Value",
+                    "RCC.HCLK3ClockFreq_Value",
+                ],
+                rates.ahb_hz,
+            )?;
+        }
         self.check(&["RCC.APB1TimFreq_Value"], rates.tim_apb1_hz)?;
         self.check(&["RCC.APB2TimFreq_Value"], rates.tim_apb2_hz)?;
         if matches!(source, Source::Hsi | Source::PllHsi) {

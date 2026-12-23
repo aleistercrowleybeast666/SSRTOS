@@ -103,6 +103,49 @@ fn retain_modes(
     *report = next;
     Ok(())
 }
+pub(crate) fn enabled<'a>(args: &'a Args<'_>) -> Fallible<Vec<&'a str>> {
+    let enable = args
+        .value("--enable")
+        .map(|s| s.split(',').collect::<Vec<_>>())
+        .unwrap_or_default();
+    if enable
+        .iter()
+        .enumerate()
+        .any(|(i, n)| !ss_config::identifier(n) || enable[..i].contains(n))
+    {
+        return Err("SS003 --enable expects unique controller names".into());
+    }
+    Ok(enable)
+}
+
+pub(crate) fn clock_choice(report: &mut ss_config::ioc::Import, args: &Args) -> bool {
+    let explicit_clock = report.clock_review.status == "derived" && !args.has("--keep-clock");
+    if report.clock_review.status == "unsupported" && !args.has("--keep-clock") {
+        report.conflicts.push(format!(
+            "{}; use --keep-clock to preserve the project clock explicitly",
+            report.clock_review.message
+        ));
+    }
+    if args.has("--keep-clock") {
+        report
+            .warnings
+            .push("Using the existing project clock by request".into());
+        report.hardware.clock = None;
+        report.hardware.cpu_hz = ss_config::chip::profile(&report.hardware.mcu)
+            .unwrap()
+            .clock_hz;
+    }
+    explicit_clock
+}
+
+pub(crate) fn initial(dir: &Path, hardware: &mut ss_config::Hardware) -> Fallible<()> {
+    let _guard = output::lock(dir)?;
+    merge::initial(hardware)?.persist(dir, &hardware.mcu)
+}
+pub(crate) fn seed(hardware: &mut ss_config::Hardware) -> Fallible<()> {
+    merge::initial(hardware)?;
+    Ok(())
+}
 pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
     let args = Args::parse(
         list,
@@ -146,10 +189,7 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
         return Err("SS003 --apply requires a project and no --out".into());
     }
     let raw = fs::read_to_string(src)?;
-    let enable = args
-        .value("--enable")
-        .map(|s| s.split(',').collect::<Vec<_>>())
-        .unwrap_or_default();
+    let enable = enabled(&args)?;
     let board = board(&args)?;
     let mut report = ss_config::ioc::parse_board(&raw, args.value("--mcu"), &enable, board)?;
     let dir = if let Some(path) = args.words.get(1) {
@@ -169,22 +209,7 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
     if dir.is_some() {
         retain_modes(&raw, &args, &original, &enable, &mut report)?;
     }
-    let explicit_clock = report.clock_review.status == "derived" && !args.has("--keep-clock");
-    if report.clock_review.status == "unsupported" && !args.has("--keep-clock") {
-        report.conflicts.push(format!(
-            "{}; use --keep-clock to preserve the project clock explicitly",
-            report.clock_review.message
-        ));
-    }
-    if args.has("--keep-clock") {
-        report
-            .warnings
-            .push("Using the existing project clock by request".into());
-        report.hardware.clock = None;
-        report.hardware.cpu_hz = ss_config::chip::profile(&report.hardware.mcu)
-            .unwrap()
-            .clock_hz;
-    }
+    let explicit_clock = clock_choice(&mut report, &args);
     let proposed_clock = json!(report.hardware.clock);
     let mut merge = merge::Merge::default();
     if let Some(dir) = dir.as_deref() {

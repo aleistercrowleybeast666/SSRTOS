@@ -97,6 +97,17 @@ pub(super) struct Merge {
     snapshot: Vec<u8>,
 }
 
+pub(super) fn initial(hw: &mut Hardware) -> Fallible<Merge> {
+    let snapshot = serde_json::to_vec(&json!({"schema":1,"mcu":hw.mcu,"fields":fields(hw)}))?;
+    let key = ss_verify::hash(&snapshot);
+    hw.external.insert(KEY.to_string(), key.clone());
+    Ok(Merge {
+        snapshot,
+        key,
+        ..Default::default()
+    })
+}
+
 impl Merge {
     pub fn persist(&self, dir: &Path, mcu: &str) -> Fallible<()> {
         if self.snapshot.len() > 8 * 1024 * 1024 {

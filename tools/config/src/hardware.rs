@@ -154,6 +154,17 @@ impl Device {
 
 impl Project {
     pub fn resolve_devices(&self) -> Result<Vec<ResolvedDevice>, Diagnostic> {
+        let result=self.device_requirements()?;
+        if !result.is_empty() {
+            self.check_scans(&result)?;
+            self.exti_routes()?;
+            self.dma_plan()?;
+        }
+        Ok(result)
+    }
+    // Compute the physical channels before assigning the first IOC owner.
+    // No public caller can receive this projection as a validated project.
+    pub(crate) fn device_requirements(&self) -> Result<Vec<ResolvedDevice>, Diagnostic> {
         if self.hardware.devices.is_empty() {
             return Ok(vec![]);
         }
@@ -621,9 +632,6 @@ impl Project {
                 route,
             });
         }
-        self.check_scans(&result)?;
-        self.exti_routes()?;
-        self.dma_plan()?;
         Ok(result)
     }
 }

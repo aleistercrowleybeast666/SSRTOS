@@ -161,3 +161,27 @@ settings={init=1, period_us=1000, pwm=3, capture=4, falling=4, compare=8}
 `python tests/engineering/variant_build.py --out <新文件> --jobs 3` 在临时工程中按每个订货型号创建、编译并复核串口中断程序。Standard 加入对所声明 Flash 最后一个对齐字的只读调用。Protected 仅在已有 MPU、向量及预算适配的组上执行。这个过程不访问任何探针。更换封装不继承实板结论，额外电源、板上走线、勘误和测试映像都须重新核实。
 
 [离线跨型号结果](../tests/engineering/variants-build.json)包含 38 个 Standard 和 32 个 Protected 固件。后者各检查 134 个配置定理。实测范围仍按历史板次单列。
+
+## 由 IOC 创建可审查的原生工程
+
+例中使用 Protected 的单应用模板，应用名为 client。资料不完整时先运行第一条命令，查看需要补充的板级信息。向导和 CLI 不从项目名推断晶振、供电或外部总线地址。
+
+```powershell
+ss assess .\board.ioc --enable USART2,I2C1 --endpoints I2C1=0x3c --json
+$options = @("new", "Demo", "protected_app", "--ioc", ".\board.ioc", "--enable", "USART2,I2C1", "--owner", "client", "--endpoints", "I2C1=0x3c")
+$preview = (ss @options --preview --json | ConvertFrom-Json).data
+$preview.hardware_toml
+$preview.system_toml
+ss @options --review $preview.review
+ss build Demo
+ss verify Demo
+ss assess Demo --json
+```
+
+* Standard 起步模板为 `minimal`，应用名 blink。单应用时可省略 `--owner`。现有模板和可选型号见 `ss catalog --json`。同时指定 `--mcu` 与 `--ioc` 必须与订货号和封装相符。
+* 缺少 `--enable` 的导入只登记资源。选择实例后，按给定的应用、端口、串口方向、ADC 实际通道、定时器角色及 DMA 路由生成权限。多应用项目可先选一个所有者，再在 system.toml 中分配独立控制器。I²C 用未移位地址，CAN 用发送 ID，接收权限须覆盖硬件过滤器。不会自动放开 Flash、看门狗写权限或媒体写入。
+* `--hse-hz`、`--hse-mode`、`--vdd-min-mv`、`--ldo` 等选项与增量导入一致。只有核实供电条件后才可确认。H743 导入会对照 APB3/4 和 AHB 域的已列频率。时钟来源缺失时须另行复核，不能把仅有的派生频率直接写成 PLL。选用 `--keep-clock` 会保留新模板的默认时钟，不同时启用基于其他时钟计算的定时器。
+* `assess` 解析 IOC 时分别试配两个模板。成功表示可生成当前**选中子集**的配置，未启用实例、未映射 IP、时钟假设和注释需独立审查。原工程可能依赖其他 OS、中间件、回调、DMA 缓冲区和时限，命令不会移植这些应用代码。传入实际工程目录会复核配置及现有制品。只有真实目标制品复算匹配时才输出相应的 artifact PASS。实板覆盖另按镜像和试验条件核对。
+* 新建时预览不写文件。项目将所选 IOC 原文保存到 `cubemx/board.ioc`，以 `.ss/ioc/` 内的版本快照建立三方合并基线。下次用 `ss import-ioc <文件> Demo --json` 预览。跨设备迁移时应保留基线和两份主配置。不要向公开仓库提交含个人信息的 IOC。
+
+[本地样本汇总](../tests/engineering/ioc-library.json)只记录分组。共 29 份文件，22 份匹配已安装适配器。使用明列假设后，21 份时钟派生成功，1 份缺少时钟源，22 份可建未激活外设的 Standard 模板，其中 18 份也可建 Protected 模板。假设仅用于离线试算。其余 7 份当时只匹配本机 CubeMX 目录。历史工程的业务代码、FATFS、FREERTOS 和 MEMORYMAP 不纳入自动移植。七个合成的带设备工程另见[实测 ARM 构建](../tests/engineering/ioc-start.json)。

@@ -143,44 +143,46 @@ fn unknown(part: &str, reason: &str) -> Value {
         "physical":{"status":"UNKNOWN"},"automatic_fallback":false})
 }
 
-fn from_ioc(root: &Path, path: &Path, mcu: Option<&str>, db: Option<&str>) -> Fallible<Value> {
+fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
+    let mcu = options.value("--mcu");
+    let db = options.value("--db");
+    let enable = crate::ioc::enabled(options)?;
     if fs::metadata(path)?.len() > 4 * 1024 * 1024 {
         return Err("SS610 oversized IOC file".into());
     }
     let raw = fs::read_to_string(path)?;
-    let parsed = match ss_config::ioc::parse(&raw, mcu, &[]) {
-        Ok(i) => i,
-        Err(error) if error.starts_with("SS612") => {
-            let mut args = vec!["--ioc", path.to_str().ok_or("SS610 expected a UTF-8 path")?];
-            if let Some(name) = mcu {
-                args.extend(["--mcu", name]);
-            }
-            if let Some(folder) = db {
-                args.extend(["--db", folder]);
-            }
-            let mut result = unknown(mcu.unwrap_or(""), &error);
-            match stm32::host(root, "inspect", &args) {
-                Ok(info) => {
-                    result["recognized"] = json!(true);
-                    result["part"] = info["part"].clone();
-                    result["identity"] = info["identity"].clone();
-                    result["available"] = json!(info["devices"]
-                        .as_object()
-                        .map(|obj| obj.keys().collect::<Vec<_>>()));
+    let mut parsed =
+        match ss_config::ioc::parse_board(&raw, mcu, &enable, crate::ioc::board(options)?) {
+            Ok(i) => i,
+            Err(error) if error.starts_with("SS612") => {
+                let mut args = vec!["--ioc", path.to_str().ok_or("SS610 expected a UTF-8 path")?];
+                if let Some(name) = mcu {
+                    args.extend(["--mcu", name]);
                 }
-                Err(e) => result["inventory_error"] = json!(e.to_string()),
+                if let Some(folder) = db {
+                    args.extend(["--db", folder]);
+                }
+                let mut result = unknown(mcu.unwrap_or(""), &error);
+                match stm32::host(root, "inspect", &args) {
+                    Ok(info) => {
+                        result["recognized"] = json!(true);
+                        result["part"] = info["part"].clone();
+                        result["identity"] = info["identity"].clone();
+                        result["available"] = json!(info["devices"]
+                            .as_object()
+                            .map(|obj| obj.keys().collect::<Vec<_>>()));
+                    }
+                    Err(e) => result["inventory_error"] = json!(e.to_string()),
+                }
+                result["source"] = json!("IOC");
+                return Ok(result);
             }
-            result["source"] = json!("IOC");
-            return Ok(result);
-        }
-        Err(e) => return Err(e.into()),
-    };
+            Err(e) => return Err(e.into()),
+        };
+    crate::ioc::clock_choice(&mut parsed, options);
     let part = &parsed.hardware.mcu;
     let profile = chip::profile(part).ok_or("SS612 unrecognized part")?;
-    let mut blocks = parsed.conflicts.clone();
-    if parsed.clock_review.status == "unsupported" {
-        blocks.push(parsed.clock_review.message.clone());
-    }
+    let blocks = parsed.conflicts.clone();
     let db = hardware::database(part);
     let mut required = BTreeSet::new();
     for line in raw.lines() {
@@ -193,8 +195,20 @@ fn from_ioc(root: &Path, path: &Path, mcu: Option<&str>, db: Option<&str>) -> Fa
             .is_some_and(|i| !i.is_empty() && i.bytes().all(|b| b.is_ascii_digit()))
         {
             let name = value.trim();
-            if !matches!(name, "SYS" | "RCC" | "GPIO" | "NVIC" | "DMA" | "DEBUG")
-                && !db.contains_key(name)
+            if !matches!(
+                name,
+                "SYS"
+                    | "RCC"
+                    | "GPIO"
+                    | "NVIC"
+                    | "DMA"
+                    | "DEBUG"
+                    | "CORTEX_M3"
+                    | "CORTEX_M4"
+                    | "CORTEX_M7"
+                    | "CORTEX_M0"
+                    | "CORTEX_M0PLUS"
+            ) && !db.contains_key(name)
             {
                 required.insert(name.to_owned());
             }
@@ -218,6 +232,17 @@ fn from_ioc(root: &Path, path: &Path, mcu: Option<&str>, db: Option<&str>) -> Fa
                 )));
         }
     }
+    for (mode, template) in [("standard", "minimal"), ("protected", "protected_app")] {
+        let proposal = if info[mode]["configuration"] == "FAIL" {
+            json!({"status":"FAIL","template":template,"reasons":info[mode]["reasons"]})
+        } else {
+            crate::project::candidate(root, &parsed, options, template)
+        };
+        info[mode]["starter"] = proposal;
+    }
+    info["enabled"] = json!(enable);
+    info["warnings"] = json!(parsed.warnings);
+    info["pins"] = json!(parsed.hardware.pins);
     info["source"] = json!("IOC");
     info["clock"] = json!(parsed.clock_review);
     info["devices"] = json!(parsed.hardware.devices);
@@ -234,8 +259,29 @@ fn from_ioc(root: &Path, path: &Path, mcu: Option<&str>, db: Option<&str>) -> Fa
 }
 
 pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
-    let args = Args::parse(list, &[], &["--mcu", "--db"], 0, 1)?;
-    if args.words.is_empty() && args.has("--mcu") {
+    let args = Args::parse(
+        list,
+        &["--ldo", "--keep-clock"],
+        &[
+            "--mcu",
+            "--db",
+            "--enable",
+            "--endpoints",
+            "--hse-hz",
+            "--hse-mode",
+            "--lse-hz",
+            "--lse-mode",
+            "--pll-source",
+            "--vdd-min-mv",
+        ],
+        0,
+        1,
+    )?;
+    let specific = args
+        .forward()
+        .iter()
+        .any(|k| k.starts_with("--") && !matches!(*k, "--mcu" | "--db"));
+    if args.words.is_empty() && args.has("--mcu") && !specific {
         let part = args.value("--mcu").unwrap();
         if let Some(c) = chip::profile(part) {
             return Ok(describe(c, None, &[]));
@@ -276,8 +322,8 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("ioc"))
     {
-        from_ioc(root, &path, args.value("--mcu"), args.value("--db"))
-    } else if path.is_dir() && !args.has("--mcu") && !args.has("--db") {
+        from_ioc(root, &path, &args)
+    } else if path.is_dir() && !args.has("--mcu") && !args.has("--db") && !specific {
         from_project(root, &path)
     } else {
         Err("SS621 expected an SSRTOS project or CubeMX IOC file".into())

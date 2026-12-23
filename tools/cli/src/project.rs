@@ -4,7 +4,18 @@ use std::{fs, io::Write, path::Path};
 
 // These starter projects use internal clocks and do not claim any pads.
 // Port workspaces and examples that depend on a device keep their own layouts.
-pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'static str] {
+pub(super) fn starter_mcus(template: &str, project: &Project) -> Vec<&'static str> {
+    if !pin_free(template, project) {
+        return vec![];
+    }
+    ss_config::chip::PROFILES
+        .iter()
+        .filter(|part| eligible(template, project, part))
+        .map(|part| part.mcu)
+        .collect()
+}
+
+fn pin_free(template: &str, project: &Project) -> bool {
     let hw = &project.hardware;
     if !hw.pins.is_empty()
         || !hw.devices.is_empty()
@@ -17,115 +28,60 @@ pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'sta
         || hw.sdram.is_some()
         || hw.ram_bank != ss_config::RamBank::Main
     {
-        return &[];
+        return false;
     }
-    match template {
-        "minimal" => {
-            static PARTS: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
-            PARTS
-                .get_or_init(|| {
-                    ss_config::chip::PROFILES
-                        .iter()
-                        .filter(|c| ss_config::platform::selection(c).is_some())
-                        .map(|c| c.mcu)
-                        .collect()
-                })
-                .as_slice()
-        }
-        "components" | "rust_app" | "mixed" | "bus" | "services" | "control_loop"
-        | "protected_records" | "multiboard_demo" | "dual_storage" => {
-            &["STM32F407VET6", "STM32G474RCT6", "STM32H743ZIT6"]
-        }
-        _ => &[],
-    }
+    matches!(
+        template,
+        "minimal"
+            | "protected_app"
+            | "components"
+            | "rust_app"
+            | "mixed"
+            | "bus"
+            | "services"
+            | "control_loop"
+            | "protected_records"
+            | "multiboard_demo"
+            | "dual_storage"
+    )
 }
 
-fn starter_hardware(template: &str, project: &Project, target: &str) -> Fallible<String> {
-    let Some(profile) = ss_config::chip::profile(target)
-        .filter(|_| starter_mcus(template, project).contains(&target))
-    else {
-        return Err(format!("SS015 {template} does not offer the requested pin-free MCU. See ss catalog or use ss port new.").into());
-    };
-    let mut hw = profile.reference("SWD-HSI");
-    // Use the common SWD layout and the smaller nominal density on C8.
+fn starter_board(part: &ss_config::chip::Chip) -> ss_config::Hardware {
+    let mut hw = part.reference("SWD-HSI");
     hw.flash_bytes = hw.flash_bytes.min(128 * 1024);
-    Ok(toml::to_string_pretty(&hw)?)
+    hw
 }
+
+fn eligible(template: &str, project: &Project, part: &ss_config::chip::Chip) -> bool {
+    if ss_config::platform::selection(part).is_none() || !pin_free(template, project) {
+        return false;
+    }
+    // Keep the small F1 SRAM profile for the minimal starter. The other
+    // templates depend on the M4/M7 runtime or reserve larger partitions.
+    if template != "minimal" && !matches!(part.driver, "f407" | "g474" | "h743") {
+        return false;
+    }
+    Project {
+        system: project.system.clone(),
+        hardware: starter_board(part),
+    }
+    .validate()
+    .is_ok()
+}
+
+mod start;
+pub(crate) use start::candidate;
+pub(super) use start::run;
 
 pub fn create(root: &Path, dest: &Path, template: &str, mcu: Option<&str>) -> Fallible<Value> {
-    if !ss_config::identifier(template) || !ss_config::portable_component(template) {
-        return Err("SS011 invalid template".into());
+    let mut list = vec![
+        dest.to_str().ok_or("SS014 non Unicode path")?.to_string(),
+        template.into(),
+    ];
+    if let Some(value) = mcu {
+        list.extend(["--mcu".to_string(), value.to_string()])
     }
-    if dest.components().any(|c| {
-        matches!(c,std::path::Component::Normal(s)
-        if !s.to_str().is_some_and(ss_config::portable_component))
-    }) {
-        return Err("SS014 reserved or non-portable project folder name".into());
-    }
-    let source = root.join("examples").join(template);
-    let mut project = Project::read(&source)?;
-    if dest.exists() && dest.read_dir()?.next().is_some() {
-        return Err("SS012 destination must be empty".into());
-    }
-    if let Some(name) = dest
-        .file_name()
-        .and_then(|n| n.to_str())
-        .filter(|s| ss_config::identifier(s))
-    {
-        project.system.name = name.to_owned();
-    }
-    let hardware = mcu
-        .map(|part| starter_hardware(template, &project, part))
-        .transpose()?;
-    if let Some(text) = &hardware {
-        let system = fs::read_to_string(source.join("system.toml"))?;
-        Project::parse(text, &system)?.validate()?;
-    }
-    fs::create_dir_all(dest)?;
-    let mut system = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(dest.join("system.toml"))?;
-    let mut original =
-        fs::read_to_string(source.join("system.toml"))?.parse::<toml_edit::DocumentMut>()?;
-    original["name"] = toml_edit::value(&project.system.name);
-    system.write_all(original.to_string().as_bytes())?;
-    system.sync_all()?;
-    drop(system);
-    // Copy only ordinary project inputs. Never copy the source build directory.
-    for file in fs::read_dir(&source)? {
-        let item = file?;
-        if !item.file_type()?.is_file() || item.file_name() == "system.toml" {
-            continue;
-        }
-        if let Some(text) = hardware
-            .as_ref()
-            .filter(|_| item.file_name() == "hardware.toml")
-        {
-            let mut file = fs::OpenOptions::new()
-                .create_new(true)
-                .write(true)
-                .open(dest.join("hardware.toml"))?;
-            file.write_all(text.as_bytes())?;
-            file.sync_all()?;
-            continue;
-        }
-        let path = item.path();
-        if matches!(
-            path.extension().and_then(|s| s.to_str()),
-            Some("toml" | "c" | "h" | "rs" | "md")
-        ) {
-            fs::copy(&path, dest.join(item.file_name()))?;
-        }
-    }
-    for name in ["apps", "drivers", "include", "tests", "cubemx"] {
-        fs::create_dir(dest.join(name))?;
-    }
-    let created = Project::read(dest)?;
-    Ok(
-        json!({"project":super::build::text(&dest.canonicalize()?),"template":template,
-        "mcu":created.hardware.mcu,"board":created.hardware.board}),
-    )
+    start::run(root, &list)
 }
 
 pub fn clean(dir: &Path) -> Fallible<Value> {

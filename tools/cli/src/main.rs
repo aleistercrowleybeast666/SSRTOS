@@ -202,6 +202,9 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
     {
         return help::show(&argv[..argv.len() - 1]);
     }
+    if list.iter().any(|s| matches!(s.as_str(),"-h"|"--help")) {
+        return Err("SS003 use ss help <command> without other arguments".into());
+    }
     let args = match command {
         "version" | "--version" | "-V" => {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
@@ -219,7 +222,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "port" => return port::run(&sdk()?, list),
         "realtime" => return realtime::run(&sdk()?, list),
         "doctor" => Args::parse(list, &["--strict"], &[], 0, 0)?,
-        "new" => Args::parse(list, &[], &["--mcu"], 1, 2)?,
+        "new" => return project::run(&sdk()?, list),
         "platform" => Args::parse(list, &[], &["--mcu"], 0, 1)?,
         "catalog" => Args::parse(list, &[], &[], 0, 0)?,
         "generate" | "build" | "test" => Args::parse(list, &[], &[], 0, 1)?,
@@ -234,12 +237,6 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
     };
     let dir = args.dir();
     match command {
-        "new" => project::create(
-            &sdk()?,
-            dir,
-            args.words.get(1).copied().unwrap_or("minimal"),
-            args.value("--mcu"),
-        ),
         "clean" => project::clean(dir),
         "catalog" => editor::catalog(&sdk()?),
         "platform" => {
