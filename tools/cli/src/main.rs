@@ -1,6 +1,7 @@
 mod analysis;
 mod apps;
 mod args;
+mod assess;
 mod bare;
 mod bench;
 mod build;
@@ -26,6 +27,7 @@ mod realtime;
 mod services;
 mod smoke;
 mod source;
+mod stm32;
 mod vendor;
 mod verdict;
 use serde_json::{json, Value};
@@ -194,7 +196,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         return help::show(list);
     }
     if matches!(list.last().map(String::as_str), Some("-h" | "--help"))
-        && (list.len() == 1 || (list.len() == 2 && matches!(command, "port" | "driver")))
+        && (list.len() == 1 || (list.len() == 2 && matches!(command, "port" | "driver" | "stm32")))
     {
         return help::show(&argv[..argv.len() - 1]);
     }
@@ -202,6 +204,8 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "version" | "--version" | "-V" => {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
         }
+        "assess" => return assess::run(&sdk()?, list),
+        "stm32" => return stm32::run(&sdk()?, list),
         "import-ioc" => return ioc::import(&sdk()?, list),
         "flash" | "monitor" | "debug" | "identify" | "observe" | "cycles" | "inspect" => {
             return bench::run(&sdk()?, command, list, structured)

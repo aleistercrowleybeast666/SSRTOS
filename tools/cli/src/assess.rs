@@ -1,0 +1,285 @@
+//! A configuration, an installed adapter and a verified image are different claims.
+use crate::{args::Args, evidence, stm32, Fallible, Project};
+use serde_json::{json, Value};
+use ss_config::{chip, hardware, Mode};
+use std::{collections::BTreeSet, fs, path::Path};
+
+fn block(all: &mut Vec<String>, condition: bool, message: &str) {
+    if condition {
+        all.push(message.to_owned());
+    }
+}
+
+fn reasons(p: &Project, mode: Mode) -> Vec<String> {
+    let mut trial = p.clone();
+    trial.system.mode = mode;
+    let mut issues = Vec::new();
+    if mode == Mode::Protected {
+        let s = &trial.system;
+        let kernel = &s.kernel;
+        block(&mut issues, !kernel.mpu, "kernel.mpu must be true");
+        block(
+            &mut issues,
+            !kernel.enforce_permissions,
+            "kernel.enforce_permissions must be true",
+        );
+        block(
+            &mut issues,
+            !kernel.recovery,
+            "kernel.recovery must be true",
+        );
+        block(
+            &mut issues,
+            kernel.frame_ticks == 0 || s.windows.is_empty(),
+            "configure a frame and time windows",
+        );
+        block(
+            &mut issues,
+            kernel.tickless,
+            "tickless conflicts with protected time windows",
+        );
+        block(&mut issues, s.build.opt != "0", "build.opt must be 0");
+        block(&mut issues, s.build.lto, "build.lto must be false");
+        block(&mut issues, !s.build.lean, "build.lean must be true");
+        block(&mut issues, !s.build.impact, "build.impact must be true");
+        if let Ok(chip) = trial.chip() {
+            if let Some((timer, irq)) = chip.budget_timer() {
+                if trial
+                    .hardware
+                    .devices
+                    .iter()
+                    .any(|d| d.name == timer || d.irq == Some(irq))
+                {
+                    issues.push(format!("{timer} / IRQ {irq} reserved for the budget timer"));
+                }
+            }
+        }
+    }
+    if let Err(e) = trial.validate() {
+        issues.push(e.to_string());
+    }
+    issues
+}
+
+fn mode_report(chip: &chip::Chip, p: Option<&Project>, mode: Mode, extra: &[String]) -> Value {
+    let hardware_ok =
+        mode == Mode::Standard || (chip.protected && chip.mpu && chip.budget_timer().is_some());
+    let mut why = p.map_or_else(Vec::new, |p| reasons(p, mode));
+    block(
+        &mut why,
+        !hardware_ok,
+        "no qualified MPU, exception and budget combination in this port",
+    );
+    why.extend_from_slice(extra);
+    json!({"adapter":hardware_ok, "configured":p.is_some_and(|project| project.system.mode == mode),
+        "configuration": if !why.is_empty() {"FAIL"} else if p.is_some() {"PASS"} else {"UNKNOWN"},
+        "reasons":why})
+}
+
+fn record(root: &Path, dir: &Path, mode: Mode) -> Value {
+    if !dir.join(".ss/build/report.json").is_file() {
+        return json!({"status":"UNKNOWN","reason":"build and verify a target image first"});
+    }
+    match evidence::query(root, dir, "verify", false) {
+        Ok(v)
+            if v["verification"]["status"] == "PASS"
+                && v["verification"]["scope"] == "artifact"
+                && v["mode"] == json!(mode)
+                && v["simulation"] == false =>
+        {
+            json!({"status":"PASS","scope":"artifact","mode":mode,
+                "elf_sha256":v["elf_sha256"],"bin_sha256":v["bin_sha256"],
+                "verification":v["verification"],"lean_theorems":v["lean_theorems"]})
+        }
+        Ok(_) => json!({"status":"UNKNOWN","reason":"no matching authoritative artifact verdict"}),
+        Err(e) => json!({"status":"FAIL","reason":e.to_string()}),
+    }
+}
+
+fn describe(chip: &chip::Chip, p: Option<&Project>, blocked: &[String]) -> Value {
+    json!({"part":chip.mcu, "package":chip.package, "cpu":chip.cpu, "mpu":chip.mpu, "driver":chip.driver,
+        "budget_timer":chip.budget_timer(),"recognized":true, "adapter":true,
+        "standard":mode_report(chip,p,Mode::Standard,blocked),
+        "protected":mode_report(chip,p,Mode::Protected,blocked),
+        "artifact":{"status":"UNKNOWN"}, "physical":{"status":"UNKNOWN","reason":"match board, binary and setup separately"},
+        "protected_evidence":{"status":"UNKNOWN","scope":"no matching deployment evidence"},
+        "automatic_fallback":false})
+}
+
+fn from_project(root: &Path, path: &Path) -> Fallible<Value> {
+    let parsed = Project::read(path);
+    // A valid TOML pair with a rejected policy should still explain both options.
+    let project = match &parsed {
+        Ok(valid) => valid.clone(),
+        Err(_) => Project {
+            hardware: toml::from_str(&fs::read_to_string(path.join("hardware.toml"))?)?,
+            system: toml::from_str(&fs::read_to_string(path.join("system.toml"))?)?,
+        },
+    };
+    let Some(chip) = chip::profile(&project.hardware.mcu) else {
+        return Ok(unknown(&project.hardware.mcu, "no installed adapter"));
+    };
+    let mut result = describe(chip, Some(&project), &[]);
+    result["source"] = json!("project");
+    result["mode"] = json!(project.system.mode);
+    result["devices"] = json!(project.hardware.devices);
+    if let Err(e) = parsed {
+        result["diagnostic"] = json!(e);
+    } else {
+        let v = record(root, path, project.system.mode);
+        if project.system.mode == Mode::Protected && v["status"] == "PASS" {
+            result["protected_evidence"] = json!({"status":"PASS","scope":"artifact",
+                "conditions":"Only the checked configuration, toolchain, proofs and image. No physical or product guarantee."});
+        }
+        result["artifact"] = v;
+    }
+    Ok(result)
+}
+
+fn unknown(part: &str, reason: &str) -> Value {
+    let unresolved = json!({"adapter":false, "configuration":"UNKNOWN","reasons":[reason]});
+    json!({"part":part,"recognized":false,"adapter":false,"standard":unresolved,"protected":unresolved,
+        "protected_evidence":{"status":"UNKNOWN"},"artifact":{"status":"UNKNOWN"},
+        "physical":{"status":"UNKNOWN"},"automatic_fallback":false})
+}
+
+fn from_ioc(root: &Path, path: &Path, mcu: Option<&str>, db: Option<&str>) -> Fallible<Value> {
+    if fs::metadata(path)?.len() > 4 * 1024 * 1024 {
+        return Err("SS610 oversized IOC file".into());
+    }
+    let raw = fs::read_to_string(path)?;
+    let parsed = match ss_config::ioc::parse(&raw, mcu, &[]) {
+        Ok(i) => i,
+        Err(error) if error.starts_with("SS612") => {
+            let mut args = vec!["--ioc", path.to_str().ok_or("SS610 expected a UTF-8 path")?];
+            if let Some(name) = mcu {
+                args.extend(["--mcu", name]);
+            }
+            if let Some(folder) = db {
+                args.extend(["--db", folder]);
+            }
+            let mut result = unknown(mcu.unwrap_or(""), &error);
+            match stm32::host(root, "inspect", &args) {
+                Ok(info) => {
+                    result["recognized"] = json!(true);
+                    result["part"] = info["part"].clone();
+                    result["identity"] = info["identity"].clone();
+                    result["available"] = json!(info["devices"]
+                        .as_object()
+                        .map(|obj| obj.keys().collect::<Vec<_>>()));
+                }
+                Err(e) => result["inventory_error"] = json!(e.to_string()),
+            }
+            result["source"] = json!("IOC");
+            return Ok(result);
+        }
+        Err(e) => return Err(e.into()),
+    };
+    let part = &parsed.hardware.mcu;
+    let profile = chip::profile(part).ok_or("SS612 unrecognized part")?;
+    let mut blocks = parsed.conflicts.clone();
+    if parsed.clock_review.status == "unsupported" {
+        blocks.push(parsed.clock_review.message.clone());
+    }
+    let db = hardware::database(part);
+    let mut required = BTreeSet::new();
+    for line in raw.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        if key
+            .trim()
+            .strip_prefix("Mcu.IP")
+            .is_some_and(|i| !i.is_empty() && i.bytes().all(|b| b.is_ascii_digit()))
+        {
+            let name = value.trim();
+            if !matches!(name, "SYS" | "RCC" | "GPIO" | "NVIC" | "DMA" | "DEBUG")
+                && !db.contains_key(name)
+            {
+                required.insert(name.to_owned());
+            }
+        }
+    }
+    let mut info = describe(profile, None, &blocks);
+    if let Some((timer, irq)) = profile.budget_timer() {
+        if required.contains(timer)
+            || parsed
+                .hardware
+                .devices
+                .iter()
+                .any(|d| d.name == timer || d.irq == Some(irq))
+        {
+            info["protected"]["configuration"] = json!("FAIL");
+            info["protected"]["reasons"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!(format!(
+                    "{timer} / IRQ {irq} reserved for the budget timer"
+                )));
+        }
+    }
+    info["source"] = json!("IOC");
+    info["clock"] = json!(parsed.clock_review);
+    info["devices"] = json!(parsed.hardware.devices);
+    info["unmapped"] = json!(required);
+    info["annotations"] = json!(parsed.unknown.len());
+    info["dma_review"] = json!(parsed.dma);
+    info["irq_review"] = json!(parsed.interrupts);
+    info["requires"] = json!([
+        "review ownership and pin conflicts",
+        "complete system.toml and timing contracts",
+        "build and verify"
+    ]);
+    Ok(info)
+}
+
+pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
+    let args = Args::parse(list, &[], &["--mcu", "--db"], 0, 1)?;
+    if args.words.is_empty() && args.has("--mcu") {
+        let part = args.value("--mcu").unwrap();
+        if let Some(c) = chip::profile(part) {
+            return Ok(describe(c, None, &[]));
+        }
+        let mut info = unknown(part, "no installed adapter");
+        let mut filters = vec!["--mcu", part];
+        if let Some(db) = args.value("--db") {
+            filters.extend(["--db", db]);
+        }
+        match stm32::host(root, "inspect", &filters) {
+            Ok(catalog) => {
+                info["recognized"] = json!(true);
+                info["identity"] = catalog["identity"].clone();
+                info["generation"] = catalog["status"].clone();
+            }
+            Err(e) => info["inventory_error"] = json!(e.to_string()),
+        }
+        return Ok(info);
+    }
+    let mut path = args.dir().canonicalize()?;
+    if path.is_dir() && !path.join("system.toml").exists() {
+        let files: Vec<_> = path
+            .read_dir()?
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .filter(|f| {
+                f.extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("ioc"))
+            })
+            .collect();
+        if files.len() != 1 {
+            return Err("SS621 choose a project or a single IOC explicitly".into());
+        }
+        path = files[0].clone();
+    }
+    if path.is_file()
+        && path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("ioc"))
+    {
+        from_ioc(root, &path, args.value("--mcu"), args.value("--db"))
+    } else if path.is_dir() && !args.has("--mcu") && !args.has("--db") {
+        from_project(root, &path)
+    } else {
+        Err("SS621 expected an SSRTOS project or CubeMX IOC file".into())
+    }
+}

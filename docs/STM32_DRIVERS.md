@@ -52,3 +52,24 @@
 3. 工具读取本地 CubeMX、CMSIS、SVD、IOC 及包声明，提取来源、版本、摘要与许可。修正层单独维护。资料不全时保留未决项，禁止猜测 W1C、FIFO 或读副作用。生成目录与人工源码分开，拒绝静默覆盖。
 4. Native、LL、HAL 共享唯一所有权。普通应用只接触授权端点。厂商调用须通过已建模入口。HAL 默认时基、异常、RCC 与 NVIC 不可夺取 OS 所有权。Protected 缺少撤销、预算、缓存或隔离路径时拒绝对应配置。
 5. 目录识别、生成可检查的描述、链接可执行固件、实物功能和 Protected 条件分别记录。厂商包、用户工程和个人路径不随 MIT 发布。
+
+## 生成和移植预检
+
+在 SDK 已加入 PATH 的命令行中运行，Python 3.11 或以上版本用于本机数据库转换。已有平台构建不依赖 CubeMX。在本机有多份数据库时，用 `--db` 指定所需版本的 `db/mcu`。
+
+```powershell
+ss stm32 list --filter STM32F407V --json
+ss stm32 inspect --mcu STM32G474RET6 --select USART2,I2C1,SPI2 --json
+ss stm32 headers --hal $HalInclude --json
+ss stm32 generate --ioc .\board.ioc --header $DeviceHeader --hal $HalInclude --out .\chip-review
+ss stm32 select --out .\chip-review --generation $SavedId
+ss assess .\board.ioc --json
+ss assess . --json
+```
+
+* 只有 SVD 时用 `--no-db --svd device.svd --mcu <完整料号>`。SVD、CMSIS 和封装文件可能覆盖不同的密度与引脚。核对输入来源、警告、器件修订与封装，禁止从仅有的外设基址推断复用功能。HAL/LL 头文件清单用于对照，外部输入及其衍生资料留在本地。
+* `versions/<摘要>` 含输入输出清单、寄存器和中断索引、C 标识、Rust 常量和 Studio 数据。存在已审查的启动约束时附带主 RAM 链接片段。生成结果供选型、审阅及编译验证，固件只使用 SDK 内已接入的可信绑定。更新后可用旧摘要切换。检测到当前目录或目标版本被手改时拒绝覆盖，手工修正在单独的 `--patch rules.toml` 中维护。补丁需要器件、出处和逐寄存器语义，示例见[可执行夹具](../tests/engineering/port_import.py)。
+* 默认只生成地址与掩码。完整、对齐且有审查规则的 32 位寄存器可生成按操作区分的访问器。写 1 清除用直接写，读清除有专用取值入口。未建模的读写顺序、FIFO 同步、并发及勘误由 IP 层处理。中断归属列表不自动使能 NVIC。
+* `assess` 对选型和 IOC 识别可能的适配层、冲突和保留计时器。缺少应用、时间窗、权限或制品时不会宣告 Protected 已通过。对完整工程分别试算两种配置，原模式不变。验证记录与当前构建相符时才显示制品范围的 PASS。实物、集成及运行条件仍需匹配。未安装适配器的芯片仍可以查询目录能力。
+
+[生成记录](../tests/engineering/port-import.json)覆盖五个料号的所选实例，含 C031 的裸寄存器交叉编译。该记录不声称五种固件可运行。四组已建模芯片共 62 条实例路线与 CMSIS 对照，所选封装与本机数据库中存在的子集单独记录。[首批迁移差异](../tests/engineering/silicon-delta.json)中八个项目链接后 BIN 均与迁移前一致。后续增加驱动后须重新核算。

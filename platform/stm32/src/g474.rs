@@ -1,25 +1,25 @@
 //! STM32G474RE, reset HSI16. Only peripherals explicitly selected in the
 //! board description are initialized. DMA1 channel 1 owns DMAMUX1 channel 0.
-use super::selected;
+use super::{selected, silicon::g474 as chip};
 use super::{fdcan::Controller, ip, Device, Kind, Pin, Registers};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
-const HSI: u32 = 16_000_000;
-pub(super) const RCC: u32 = 0x4002_1000;
+const HSI: u32 = chip::HSI;
+pub(super) const RCC: u32 = chip::RCC;
 const AHB1: u32 = RCC + 0x48;
 const AHB2: u32 = RCC + 0x4c;
 pub(super) const APB1: u32 = RCC + 0x58;
 const APB2: u32 = RCC + 0x60;
-const GPIO: u32 = 0x4800_0000;
-const UART: u32 = 0x4000_4400;
-const DMA: u32 = 0x4002_0000;
+const GPIO: u32 = chip::GPIOA;
+const UART: u32 = chip::USART2.base;
+const DMA: u32 = chip::DMA1;
 const CH1: u32 = DMA + 8;
-const MUX: u32 = 0x4002_0800;
-const TIM: u32 = 0x4001_2c00;
-pub(super) const ADC: u32 = 0x5000_0000;
+const MUX: u32 = chip::DMAMUX1;
+const TIM: u32 = chip::TIM1;
+pub(super) const ADC: u32 = chip::ADC1;
 const CAN: Controller = Controller {
-    base: 0x4000_6400,
+    base: chip::FDCAN1.base,
     ram: 0x4000_a400,
     hz: HSI,
     configurable: false,

@@ -1,0 +1,189 @@
+{
+  "STM32C031C6T6": {
+    "firmware": "UNKNOWN",
+    "generated": "9ccd7cfb7989a66a19037944f87bc000749fd8cfbfb2ed0b4b093d2a87b92edb",
+    "generator": {
+      "files": {
+        "cmsis.py": "66d55723fc4e4aa05cde011ffe6de9681869415fd412f33f33829e3712a2446c",
+        "cube.py": "682a248903990c6bbfc2fde7f4e81553f81aa18f2e31d65c4a21e618782978bc",
+        "emit.py": "c4ac2d844c634323e61ca8fb0cbac77f44ac869ece53413d5ddac225b29ce92c",
+        "inventory.py": "fbc27e8fcd429463f52cbf35bceb531beb35be37e1622f1b29fa21a3d5c2aa17",
+        "main.py": "5f1fc446f0fa412e8ef28ea5882a88030850d71e04a045da43d9c2e01fae1d0a",
+        "model.py": "dd4ec073b713eeb4ee624e0bbe931c939f98adaeb9af3e6a1aa9816c55e94c74",
+        "silicon.py": "dd3882c548ec12266990a5f02348b8dfb512a58070f8f8ac0b15d11c3e4dc19e",
+        "svd_model.py": "faf807259c861ad1007a47f910bd7b88c3582907585f958758950d0ae9a98a09"
+      },
+      "license": "MIT",
+      "schema": 1,
+      "source": "SSRTOS host generator"
+    },
+    "physical": "UNKNOWN",
+    "scope": "register / C binding cross-compile only",
+    "selected": [
+      "USART2"
+    ],
+    "source": "97c305f4b8301ab6d47c600c5e0bba2755fef867d529aaf46af99e0f4cd012a8",
+    "target": "thumbv6m-none-eabi"
+  },
+  "STM32F103C8T6": {
+    "firmware": "UNKNOWN",
+    "generated": "b61189d4405cfdf2e77b50c46a61fef51fce5eb0dc2f996f92aea17a3eeca927",
+    "generator": {
+      "files": {
+        "cmsis.py": "66d55723fc4e4aa05cde011ffe6de9681869415fd412f33f33829e3712a2446c",
+        "cube.py": "682a248903990c6bbfc2fde7f4e81553f81aa18f2e31d65c4a21e618782978bc",
+        "emit.py": "c4ac2d844c634323e61ca8fb0cbac77f44ac869ece53413d5ddac225b29ce92c",
+        "inventory.py": "fbc27e8fcd429463f52cbf35bceb531beb35be37e1622f1b29fa21a3d5c2aa17",
+        "main.py": "5f1fc446f0fa412e8ef28ea5882a88030850d71e04a045da43d9c2e01fae1d0a",
+        "model.py": "dd4ec073b713eeb4ee624e0bbe931c939f98adaeb9af3e6a1aa9816c55e94c74",
+        "silicon.py": "dd3882c548ec12266990a5f02348b8dfb512a58070f8f8ac0b15d11c3e4dc19e",
+        "svd_model.py": "faf807259c861ad1007a47f910bd7b88c3582907585f958758950d0ae9a98a09"
+      },
+      "license": "MIT",
+      "schema": 1,
+      "source": "SSRTOS host generator"
+    },
+    "physical": "UNKNOWN",
+    "scope": "register / C binding cross-compile only",
+    "selected": [
+      "I2C1",
+      "I2C2",
+      "SPI1",
+      "SPI2",
+      "TIM3",
+      "TIM4",
+      "USART1",
+      "USART2",
+      "USART3"
+    ],
+    "source": "d9c7c613d9fea74220892b4fbc3e80617493acad82a04bafadab2b4a7198399c",
+    "target": "thumbv7m-none-eabi"
+  },
+  "STM32F407VET6": {
+    "firmware": "UNKNOWN",
+    "generated": "f3779c2d5685af04c8c48d380829b699f8a9bd5c30b9e7ac5bbb8420f20d45d4",
+    "generator": {
+      "files": {
+        "cmsis.py": "66d55723fc4e4aa05cde011ffe6de9681869415fd412f33f33829e3712a2446c",
+        "cube.py": "682a248903990c6bbfc2fde7f4e81553f81aa18f2e31d65c4a21e618782978bc",
+        "emit.py": "c4ac2d844c634323e61ca8fb0cbac77f44ac869ece53413d5ddac225b29ce92c",
+        "inventory.py": "fbc27e8fcd429463f52cbf35bceb531beb35be37e1622f1b29fa21a3d5c2aa17",
+        "main.py": "5f1fc446f0fa412e8ef28ea5882a88030850d71e04a045da43d9c2e01fae1d0a",
+        "model.py": "dd4ec073b713eeb4ee624e0bbe931c939f98adaeb9af3e6a1aa9816c55e94c74",
+        "silicon.py": "dd3882c548ec12266990a5f02348b8dfb512a58070f8f8ac0b15d11c3e4dc19e",
+        "svd_model.py": "faf807259c861ad1007a47f910bd7b88c3582907585f958758950d0ae9a98a09"
+      },
+      "license": "MIT",
+      "schema": 1,
+      "source": "SSRTOS host generator"
+    },
+    "physical": "UNKNOWN",
+    "scope": "register / C binding cross-compile only",
+    "selected": [
+      "CAN1",
+      "I2C1",
+      "I2C2",
+      "I2C3",
+      "SPI1",
+      "SPI2",
+      "SPI3",
+      "TIM3",
+      "TIM4",
+      "UART4",
+      "UART5",
+      "USART1",
+      "USART2",
+      "USART3",
+      "USART6"
+    ],
+    "source": "da76909fae5bddecba9cab7c9beaa7d08cebc827d47b1203943db07d51e53ddb",
+    "target": "thumbv7em-none-eabihf"
+  },
+  "STM32G474RET6": {
+    "firmware": "UNKNOWN",
+    "generated": "80b2c8237c6442404cb5ad81f1a1a384e95f0da61bc0824ecce4ba3d2f93b79b",
+    "generator": {
+      "files": {
+        "cmsis.py": "66d55723fc4e4aa05cde011ffe6de9681869415fd412f33f33829e3712a2446c",
+        "cube.py": "682a248903990c6bbfc2fde7f4e81553f81aa18f2e31d65c4a21e618782978bc",
+        "emit.py": "c4ac2d844c634323e61ca8fb0cbac77f44ac869ece53413d5ddac225b29ce92c",
+        "inventory.py": "fbc27e8fcd429463f52cbf35bceb531beb35be37e1622f1b29fa21a3d5c2aa17",
+        "main.py": "5f1fc446f0fa412e8ef28ea5882a88030850d71e04a045da43d9c2e01fae1d0a",
+        "model.py": "dd4ec073b713eeb4ee624e0bbe931c939f98adaeb9af3e6a1aa9816c55e94c74",
+        "silicon.py": "dd3882c548ec12266990a5f02348b8dfb512a58070f8f8ac0b15d11c3e4dc19e",
+        "svd_model.py": "faf807259c861ad1007a47f910bd7b88c3582907585f958758950d0ae9a98a09"
+      },
+      "license": "MIT",
+      "schema": 1,
+      "source": "SSRTOS host generator"
+    },
+    "physical": "UNKNOWN",
+    "scope": "register / C binding cross-compile only",
+    "selected": [
+      "FDCAN1",
+      "I2C1",
+      "I2C2",
+      "I2C3",
+      "I2C4",
+      "SPI1",
+      "SPI2",
+      "SPI3",
+      "TIM2",
+      "TIM3",
+      "TIM4",
+      "UART4",
+      "UART5",
+      "USART1",
+      "USART2",
+      "USART3"
+    ],
+    "source": "745c18c5c802211b3b54e26b275e15742d219b2844eb0fe13c9cd1726b0820e5",
+    "target": "thumbv7em-none-eabihf"
+  },
+  "STM32H743ZIT6": {
+    "firmware": "UNKNOWN",
+    "generated": "0cf54d2b9e554cbb6bd2c9bcb720817d7ef6aae3723438425a29f5ed764f512b",
+    "generator": {
+      "files": {
+        "cmsis.py": "66d55723fc4e4aa05cde011ffe6de9681869415fd412f33f33829e3712a2446c",
+        "cube.py": "682a248903990c6bbfc2fde7f4e81553f81aa18f2e31d65c4a21e618782978bc",
+        "emit.py": "c4ac2d844c634323e61ca8fb0cbac77f44ac869ece53413d5ddac225b29ce92c",
+        "inventory.py": "fbc27e8fcd429463f52cbf35bceb531beb35be37e1622f1b29fa21a3d5c2aa17",
+        "main.py": "5f1fc446f0fa412e8ef28ea5882a88030850d71e04a045da43d9c2e01fae1d0a",
+        "model.py": "dd4ec073b713eeb4ee624e0bbe931c939f98adaeb9af3e6a1aa9816c55e94c74",
+        "silicon.py": "dd3882c548ec12266990a5f02348b8dfb512a58070f8f8ac0b15d11c3e4dc19e",
+        "svd_model.py": "faf807259c861ad1007a47f910bd7b88c3582907585f958758950d0ae9a98a09"
+      },
+      "license": "MIT",
+      "schema": 1,
+      "source": "SSRTOS host generator"
+    },
+    "physical": "UNKNOWN",
+    "scope": "register / C binding cross-compile only",
+    "selected": [
+      "FDCAN1",
+      "I2C1",
+      "I2C2",
+      "I2C3",
+      "I2C4",
+      "SPI1",
+      "SPI2",
+      "SPI3",
+      "SPI4",
+      "SPI5",
+      "TIM2",
+      "TIM3",
+      "TIM4",
+      "UART4",
+      "UART5",
+      "UART7",
+      "UART8",
+      "USART1",
+      "USART2",
+      "USART3",
+      "USART6"
+    ],
+    "source": "b9463dc0f4316851b411469d08a6f275062fc7324397d3d0a09edfb58cab2df1",
+    "target": "thumbv7em-none-eabihf"
+  }
+}

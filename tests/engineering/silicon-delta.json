@@ -1,0 +1,343 @@
+{
+  "added": [],
+  "changed": [
+    "platform/stm32/src/f103.rs",
+    "platform/stm32/src/f407.rs",
+    "platform/stm32/src/g474.rs",
+    "platform/stm32/src/h743.rs",
+    "platform/stm32/src/lib.rs",
+    "platform/stm32/src/silicon.rs"
+  ],
+  "cli": "4a9f42e843d47ccbc99ea15450c8a12d2f48756c29b778bb5a2525dfdcecc2f1",
+  "delta": {
+    "bxcan": {
+      "binary_equal": true,
+      "flash": 0,
+      "ram": 0
+    },
+    "f103": {
+      "binary_equal": true,
+      "flash": 0,
+      "ram": 0
+    },
+    "g474": {
+      "binary_equal": true,
+      "flash": 0,
+      "ram": 0
+    },
+    "h743": {
+      "binary_equal": true,
+      "flash": 0,
+      "ram": 0
+    },
+    "minimal": {
+      "binary_equal": true,
+      "flash": 0,
+      "ram": 0
+    },
+    "protected": {
+      "binary_equal": true,
+      "flash": 0,
+      "ram": 0
+    },
+    "stepped": {
+      "binary_equal": true,
+      "flash": 0,
+      "ram": 0
+    },
+    "storage": {
+      "binary_equal": true,
+      "flash": 0,
+      "ram": 0
+    }
+  },
+  "gcc": "14.3.1",
+  "hardware_timing": {
+    "new_hardware": "UNKNOWN",
+    "sha256": "a344dfe55a7cb910da8e774c4399fcd6b3082111e74569f89d62e57775b29922",
+    "source": "tests/alpha/results/pll.json"
+  },
+  "images": {
+    "bxcan": {
+      "binary": "12e39bcc2b6a125d0068d434ac235f0ee1558ef7e528e303b053510fd3c7864e",
+      "elf": "9bc3f371107b0fd0a79d1a9f083d7e1d644d5dc9d076a366f5f909000ed94d75",
+      "flash": 7436,
+      "inputs": {
+        "bxcan.c": "b7125524934b4ea98908a0ae4315ef767e59155901311ff9c3ecbbc32fd0a206",
+        "hardware.toml": "21c4a80f4bcc15d6b7e386c9a233d6f444b17f02250a91f743b8b3a433c3d32e",
+        "system.toml": "936e4a307a3349825d9048bc25b3688e292204f767fb8460b059deb4f23db99d"
+      },
+      "mcu": "STM32F407VGT6",
+      "mode": "Standard",
+      "ram": 7648
+    },
+    "f103": {
+      "binary": "4fbbc5d166fb66a4c6646b6e6409cf1ee11079ebc0b7357920c3a06dd3ae8c08",
+      "elf": "92ece49ef1ef0290cd0f19e56b1bcdd9e0887d9c9b5c7858d191a04cb29d0e58",
+      "flash": 4968,
+      "inputs": {
+        "bench.c": "d8eee79d1ed2fc884570d68ca70462622ef543f0bbaee6053220cbc88463811f",
+        "hardware.toml": "15e943c4ff25093ebea52564db6c2debb75d99708bd8e5d6c401e740f570094a",
+        "system.toml": "3fa83392b7cf08c4e794c424e88e50b1d3cbfe7814a0a2f853bd9299f90acd33"
+      },
+      "mcu": "STM32F103C8T6",
+      "mode": "Standard",
+      "ram": 5576
+    },
+    "g474": {
+      "binary": "5c9a9927b4c442043cf8cad3e3e718a3ab4bcc65c0c20fc22210f37d96edcba4",
+      "elf": "2af06ae88cc3a6db903f8c65775f20e719b8bcab0d8554c936525c08b76f31bb",
+      "flash": 9680,
+      "inputs": {
+        "bench.c": "7b331d567bbdc1c2823990aea68574de22e510b897e4c8ea8f2cadf25220a5d2",
+        "hardware.toml": "15b0d3da9f7a26a735cf98f1b8027ba1633b509225ae35acc7983b16bb70d1e3",
+        "system.toml": "6e3cc2e8349df7fd702e6a491b0bb60734c8223b3ddf711f1b15f031719ad56d"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Standard",
+      "ram": 6756
+    },
+    "h743": {
+      "binary": "ce100f46dbbbc747ea6396ef3f7601dbb402dea113eb517a0beb7bef3a51e844",
+      "elf": "10af2edcd55b0925fa6643089b44d70943b55e2a52561fe973c15442c42e32cb",
+      "flash": 11420,
+      "inputs": {
+        "bench.c": "d8311c58405b28ddaf8f329e9d5128928dc4c44e093735425b15441d68401f94",
+        "hardware.toml": "c80fb71868ee7d40d5e96e49eb1335203caec6e7a14c9afb6ccb65bc230d5446",
+        "system.toml": "a6ffce5c4769f3306897b0b49dc82a9c801cfffe1a0ab397d6b0d6a4b207550d"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "ram": 6768
+    },
+    "minimal": {
+      "binary": "ecb1cf1e9dd28534cdb99cbec99ca492572efaa16192b6b642d88201fa4999dd",
+      "elf": "5ac28f9831b64216415a694ddb72863861ec2cdcb78322483305b7bac4607638",
+      "flash": 2484,
+      "inputs": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "50e191222388ab53b7d082c22ba17e17b43a631bdb00bde2effdf9de040b4988",
+        "system.toml": "eb54a422109fc5e9b13159d171b9e7cf227cff39a90a8986d3766d199e23ec71"
+      },
+      "mcu": "STM32F407VGT6",
+      "mode": "Standard",
+      "ram": 2704
+    },
+    "protected": {
+      "binary": "aa01277a87d462af4a036a3678587937ab4529b7e7bfb48136516aeef818b80f",
+      "elf": "9fd5e8e41b5cb6a75c49ce53d6065f24758e9a4c488677d5133ef3a2075ea41f",
+      "flash": 80170,
+      "inputs": {
+        "candidate.rs": "6f521b983c1b489ecb95877c288e095167bb05df270a7fd29ac6d27890ab1f0d",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "publisher.c": "775103fcad81f466f5de48e028ef944d96ada04c92dacb2ba230bdbfd8d1e4d3",
+        "records.h": "f4aed511ffb3fbe3ac17a73ca5b536e80ff262f3a2cee6bd3dc1370145dc0edd",
+        "supervisor.c": "1a8f41d9d30014aaefcb339efb6c45dedb7f8cf80fc721fe956757c6c0396981",
+        "system.toml": "6db38d519f6dcc59329d4f15b2632b089dee4149aa48740cfd5b30b92e7d17ac"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "ram": 67440
+    },
+    "stepped": {
+      "binary": "503b2d3f3d5fb58bdeb9f8534c1ddb45864c2dd54a72adff239b70c33b7dc762",
+      "elf": "0a8f5754d447f216558db606c143e0ce1d57c401a19df075d02adb063b896bfe",
+      "flash": 20900,
+      "inputs": {
+        "console.rs": "dd1ac374788c2dc5e70d4e4f73a1cadb8acaf0beb18d7f04f5bb12fb4c64f709",
+        "flash.c": "5597461c7d214722173ee575703849c6e6e731488a95b9bba46125f0b742159d",
+        "hardware.toml": "ae3f14f3c5600fb60d866d28db4343144f491701ef625a41ea6e45948ea4d50a",
+        "system.toml": "be76c7ef2293d47905319216d036ae470cc00dce7590ef0b2aa9ac099f156c8b"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Standard",
+      "ram": 11424
+    },
+    "storage": {
+      "binary": "2b17990b6ad51d9ba2eee066889f2679fec032312e238b9e72eb719ff0a29648",
+      "elf": "a2878e847ad40ad935783fbc7dd34448a247ea56fda3a50b48e40c406ff5f917",
+      "flash": 78674,
+      "inputs": {
+        "audit.c": "bae24a6ef99563eb48e3b760ceb6a6256a10525a4243bdf05ec8ade3f8a5b231",
+        "card.c": "1ee2572b2006ef36baa45fccd346c08a6202acb671ea53806a05c49e9867fcde",
+        "control.c": "93a69994c2c9302b88a9171219401b79e6aad94809eae98ffafde5a8efd23bf9",
+        "hardware.toml": "ef9ab42c3794b2fecf6d1a61e038c787fe2aab29442dbe642e9c598ed2e3b691",
+        "system.toml": "4ed202fee02b607cd9e0935cecaec38fe86a6936026aaa3b0582333b066301b0"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "ram": 67736
+    }
+  },
+  "public": {
+    "c_api": [
+      "ss_driver_adc_read",
+      "ss_driver_bus_cancel",
+      "ss_driver_bus_poll_try",
+      "ss_driver_can_receive_try",
+      "ss_driver_can_send",
+      "ss_driver_dac_write",
+      "ss_driver_device_check",
+      "ss_driver_fdcan_receive_try",
+      "ss_driver_fdcan_send_try",
+      "ss_driver_flash_read",
+      "ss_driver_gpio_read",
+      "ss_driver_gpio_write",
+      "ss_driver_i2c_read",
+      "ss_driver_i2c_start",
+      "ss_driver_i2c_write",
+      "ss_driver_media_try",
+      "ss_driver_pwm_write",
+      "ss_driver_qspi_identify",
+      "ss_driver_sd_read_try",
+      "ss_driver_sdio_command",
+      "ss_driver_spi_start",
+      "ss_driver_spi_transfer",
+      "ss_driver_spi_transfer_word",
+      "ss_driver_timer_configure",
+      "ss_driver_timer_query",
+      "ss_driver_timer_read",
+      "ss_driver_timer_reset",
+      "ss_driver_timer_run",
+      "ss_driver_uart_completion_try",
+      "ss_driver_uart_read_try",
+      "ss_driver_uart_receive_try",
+      "ss_driver_uart_send_try",
+      "ss_driver_uart_transmit_async"
+    ],
+    "files": {
+      "sdk/c/include/ss_app.h": "e0ca37ba96f8da0588d466f2db38c93c4a8d9d1b56a0da8cc5a0f5e959ea7ca1",
+      "sdk/c/include/ss_comm.h": "2b2385fac2649c114860d33442d5e99fd384ae03ba931af59507ceadd9772350",
+      "sdk/c/include/ss_core.h": "cb9bce0381c6602fe976a33da42246ce38930f6807f73fee951ff51dfa7f0b17",
+      "sdk/c/include/ss_diagnostics.h": "3a41fdc1d3c6b9873a770d625cb6577e722c895cb13b0f7fb8da0c39cc4021bf",
+      "sdk/c/include/ss_driver.h": "6b287ddc1af43f6070d3e103dbb3d8a44746b75f3a015c6303fdcdd140a934ab",
+      "sdk/c/include/ss_dynamic.h": "42c2c787b56d94de4baf49c5f4ae3ff67314a709f50fef9ceebb43b38e567f38",
+      "sdk/c/include/ss_kernel.h": "f32c1c086ecb0327761aa6c7212642271f5d79cb09d9ec8e9df931235fd7c928",
+      "sdk/c/include/ss_media.h": "eff676449e94066c0307cd56e447321282bb22dae8d15b61eaaaa15e216f7ca2",
+      "sdk/c/include/ss_protection.h": "a0ee8a93de48587bce2bbf6de4b6391779011969e8031e336be348d9d4093f48",
+      "sdk/c/include/ss_service.h": "721334477e132b3752c343e6ad4eaef74042ef9dbae652a23eee8389d121fed2",
+      "sdk/c/include/ss_storage.h": "156c085491b3f64c525d9a877455c91c4735d2e9e00448935c60877fcbca2d75",
+      "sdk/c/include/ss_store.h": "649b5951180022ca792f37f565d18314b894e181a61c2fc0f6e7dc4439abccc5",
+      "sdk/c/include/ss_test.h": "c19232062c81d4160f3df2f236db6177f079641fe0a29e0a32e7657327865f8e",
+      "sdk/rust/src/block.rs": "026ed25c5525a9ae838ee0abacd94f35b06e6a9d4319816e5bd581705793f100",
+      "sdk/rust/src/dynamic.rs": "0d22723a87c0cb4056c28ce33ed3d4b69c47498cf7648f5b1988b83a6823d67e",
+      "sdk/rust/src/lib.rs": "f1b932fd64bdefff8102c2b0aa673116f4117eb16435c91b43be0011185241f0",
+      "sdk/rust/src/storage.rs": "6f7db0674ea79fa0dcbe7a0325637c86e0b33325932fcd2713204bd35ed4ac04"
+    }
+  },
+  "revision": "4b9955060f31667ed0e7d24f54c64a83d347926f",
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)\nbinary: rustc\ncommit-hash: 1159e78c4747b02ef996e55082b704c09b970588\ncommit-date: 2025-09-14\nhost: x86_64-pc-windows-gnu\nrelease: 1.90.0\nLLVM version: 20.1.8",
+  "scope": "ARM build and verify only",
+  "sdk": {
+    "arch/arm/Cargo.toml": "503bd330f070958a064224c5a810d24dab3577cbbbb3b8dccfb2ef3e5803f4c3",
+    "arch/arm/apps.rs": "0a7188e02be87411a51d15c525bb3186ac4d9f2588ea56adbceb7174110f9168",
+    "arch/arm/apps/records.rs": "3e27d19f07e30d1a695916d2368628a9613f4d9cc52b512d6ea6e7d53a4979aa",
+    "arch/arm/blocks.rs": "bbac7c945cabe52129bd0cda486cd1807d210bceac93b4c443d6840c94987b32",
+    "arch/arm/budget_log.rs": "049a3680f42e1303892ddc312b29e42ca06b82d3d69b4e3127f28982fa5e2a91",
+    "arch/arm/cache.rs": "d8e6595565f0210ba14d1d9dd259fa597e12cdc7ed9a956f35dfc8a27ef41465",
+    "arch/arm/cycles.rs": "a7f3d68f29b9c6a713475f17bbb0d92c5f8c06bacc4f7b2af165950452312535",
+    "arch/arm/dispatch_trace.rs": "c5f89131ad945a84422e472c7d6ca686c90b9788358500e6c078937dc4df9af3",
+    "arch/arm/driver.rs": "0a0d8968ace718d829f09dcfd70dbf336de4b0f81cb8ee2e403f2bb7faa45c10",
+    "arch/arm/driver/adc.rs": "e90e6d907a26c010744e66436409c8f1e6133db691c345f19bc06328af2f2936",
+    "arch/arm/driver/media.rs": "b849fd41738fb8af7533cbc1709bed6214fffe2817fd8c0e0f379ad05b6778b4",
+    "arch/arm/driver/serial.rs": "fb70cce421a81c7f0e902a37073671499a1a98b4c712ad9eee0400cfe8bf0e5e",
+    "arch/arm/dynamic.rs": "c4689704cf8484ca08103ae70fd45a70403a0067eb51ec6b76b880b704340ca5",
+    "arch/arm/entry.S": "8a69928a9981fc490e39459b1309be1125952d885d690de0685f6013145618c5",
+    "arch/arm/entry_v6m.S": "a3db93f837bcce0019397b46b2c7220f5c1cde11f6b25803c4ed696c3f7e086d",
+    "arch/arm/frame.rs": "bd77d5628eecf882ee5b38b4760fc9cce41c1dc5793f65667d29728896dbd54d",
+    "arch/arm/inspection.rs": "2274ba3bef1b6fca654e0a62827fba86816fe5651c8cf9626cdc0133c0a468c3",
+    "arch/arm/io.rs": "a661969e980eb8c9137f296b4efd3492c30ff3551e39424dbc58f6f3f76b0110",
+    "arch/arm/ipc.rs": "6eb687120baac20c3c2ef2b8570512223edc4fff5c660ac62c1d2af5bd273861",
+    "arch/arm/job_log.rs": "a90aaa1d01ee08e988dbdacca36f742281f6bc8cba99390ec2022580e0a3a114",
+    "arch/arm/job_trace.rs": "8f0f2f88f0a7443aa07cbdd7b5d39c8a1547d9b2294f3107c531622fbc689571",
+    "arch/arm/lib.rs": "35be14c4e0268aadda13e06f3b62b68596a986089b43059096322633637c7298",
+    "arch/arm/link.ld.in": "1588527a12410e0f76b9ca0078a805f77f934ceb558ccdc31e0d8bd3354b9829",
+    "arch/arm/media.S": "8476704a994a3d80a53eb1ff6dbc30265e18ffbe92c57c4790342543a07e0256",
+    "arch/arm/mpu.rs": "bfae7e2ac344a8217f75de62d381257bb9d5d35aa4e48e97f16d3ba4f5b57eea",
+    "arch/arm/profile.rs": "f5f82032df2631e4b315e6e30ba113c3d7cb5eb5e25e79d7b448be98fbdfcb9d",
+    "arch/arm/quota.rs": "d776ae0672e16181d45bdf495fa9785a1d89f01463c80a0e946a2cf5d04ef223",
+    "arch/arm/quota_trace.rs": "9ca791119121c4f986ccaafb09ef196805e9782e7986ac2404b32daa6d18f378",
+    "arch/arm/regions.rs": "116218e2d77dcd79a7f06b4d405bc1fe23a6ba78ca95e68275f7450a4521db71",
+    "arch/arm/runtime.rs": "91d2d30b903ca15dd7bafcc9f3a67551d6e346cb5555e1aa7bb8b7dcd25b369b",
+    "arch/arm/schedule_log.rs": "5d3f8967b859defb0380daefe1998d56e292eee6e852125e0606b1825e96c183",
+    "arch/arm/services.rs": "26692b93396b02362e944229a572a951fffd9c3aae9a2d7ee73752db02119ed2",
+    "arch/arm/syscalls.S": "9f6201701e22e6e346ae0163b30322d762272b94e79cddcf3b977dbe2ba986d1",
+    "arch/arm/timing.rs": "fdecb0933e4c8ba9882e12ac9bfed2f105b9331f206911d8dca03a9268438ac2",
+    "comm/src/buffer.rs": "6880885d2fea2e47f898150d7831007c9d7fab738befb24dd5649d126a33e61e",
+    "comm/src/events.rs": "d5a602a9f757ff118510087dafe6136d4a777f18bfd216371d21914debb27f14",
+    "comm/src/leases.rs": "a85701799a33f3d41a42d1f84ed6c5022c7fc550399a59426475a8d17780afe9",
+    "comm/src/lib.rs": "54016b0446a6e79cabfd8de43425b6722ea77bf2df61e3520614dbd3f1ff74dc",
+    "comm/src/mutex.rs": "076a73f01c30c926d157f7f6f46486fdf9c1a63881e4cba8e7df83a493343afd",
+    "comm/src/sync.rs": "a53d7757c51a8a50a67ae70dbe15fdb1bfae87ba4b88c09941d1b5093154a967",
+    "comm/src/transfer.rs": "2f24b1f9f4d1eae1f6ae976567e643e425137c11a61111aee01599885cab7566",
+    "core/src/lib.rs": "55c13469bd19c9394be9d1faa606873c6ee28a9275cd6b056a057cac0f87375b",
+    "core/src/usb.rs": "f17787aecc5fc0df453ff82c5688bea2249e006c023f8c6314bae161341c4328",
+    "driver/src/adc.rs": "fb8a9ce6733b3efed82ca2ac55d83779b2165baa359e4eef581ce35eeab46e06",
+    "driver/src/bus.rs": "23af552b6e5c17467ce617fe62a2fbecfb80783976adecf4792f689c4efaeb6b",
+    "driver/src/bus/tests.rs": "e123639d56de89ba5400c7957e0462fbc149732e31e6277b54961d4070285986",
+    "driver/src/dma.rs": "f72e8f18f5c5236c22d024d5e0fb01ffef8782faf3f0014a045cd4110d6d8d2e",
+    "driver/src/dma/tests.rs": "814c2a77e608655a3083a1842da76905eac9bbbc9da9ec31134e70d66c49f81d",
+    "driver/src/lib.rs": "d2929490d80f0120bd3fbec721f96ade3c821776f62c82649b55250b05187876",
+    "driver/src/media.rs": "fce40e6e5c358b5923f1260de0c7e3c950bcb6571ef66f780f0f29ee3aeef142",
+    "driver/src/media/tests.rs": "726006cf768bba022e653a54b509086c8da410c2ef330405b31f25bb8e0c67b6",
+    "driver/src/sector.rs": "c5c6d6298655d253e0cf3893277a48c38d0fa28b1c16d8ffaffd2edefd771082",
+    "driver/src/sector/tests.rs": "e219c9cbcc1214a92e0c4ce5c2e645a2a1d9b9204288143bab606340e73b9303",
+    "driver/src/uart.rs": "73e2fca4941ef43f180e560c9aef7eb438d391e4f9447aa91d29d245de237283",
+    "kernel/src/lib.rs": "b238faf72dbc695ebbab367f4815ea682fe49c96357291d002898d1e796152df",
+    "kernel/src/meter.rs": "8dd3e44b26ca3679be1ec58fa3dd8f8b5ff3d3e1cb282c636db72870492df08b",
+    "kernel/src/protection.rs": "c688d226e72f1872482855bbe8b15d0711fc3a2c0d3ffeffeeac561810155bbb",
+    "kernel/src/scheduler.rs": "8e4e4e09758b5989202b1a800af1ba2cdb9aa5ad067d1e98304238f989f5e0d1",
+    "kernel/src/time.rs": "ae00ab53d6fd85fa15ea6f30f1347f68e57d35093aa625b1e36107bb2af5e95f",
+    "kernel/src/timers.rs": "2e537b49b633932a25ade0501a3e823abf84efec4fe45f97a8dc2da6a4e61fa3",
+    "kernel/src/wall.rs": "228907acfa9a9fa29432ea6e6e7f96855df3bf87c4fd367de89c9b032ed316d7",
+    "platform/database/stm32f103c8.toml": "accca3db25a49490757a78a98b251bae8787c30a3d4649901c666b7036cc75c9",
+    "platform/database/stm32f407vg.toml": "562460b242b36d0b62718bbb985abe7a9c40bca83fc739b6427206099d1cfccb",
+    "platform/database/stm32g474re.toml": "d6edfc03640863ae216611d9a38871feb588e6689812748ad29c2e47e642bbd4",
+    "platform/database/stm32h743zi.toml": "3b10280d001e0c1ea90b78b18c445810f4ef46103890181bc0bcc4e10fa8e3fa",
+    "platform/stm32/src/adc.rs": "ce8668c73a9d298e9c22b0d1b24562f489e78664983a6c911d5903ca81ba54e5",
+    "platform/stm32/src/budget.rs": "6f0c20dc30dfce8c3ee8b4a5af1b1f32d4663302f2540db957bde7947786460f",
+    "platform/stm32/src/bus.rs": "0d4f1d97f748574e141a73c400bec6101235296ee76f314305cd6d9db31cffaa",
+    "platform/stm32/src/bus/tests.rs": "0164df93eca6fa7c9bddcb2fdff098fbd486169b72d3d9828b41092a01e5ea6e",
+    "platform/stm32/src/bus_v1.rs": "e77cd80eedd77f4c3dbcf474e2f68e9a0b43ed41a70e73fd799f230215bf778e",
+    "platform/stm32/src/clock.rs": "1b351a18d7841460ad7f02c807c4216250d36996e8ac39a1e6940f65a4762241",
+    "platform/stm32/src/dma.rs": "f240a4e7f12c2f1b81bfded20caf71b4d8264dd12c4035ee634155d97b15a5ea",
+    "platform/stm32/src/f103.rs": "2efba977dc71abecb4d3041b12d74f64ed1d9cbcf66373e4ded3b7090d3ed5b2",
+    "platform/stm32/src/f407.rs": "27889cce67f14a0bfb807ecfd5a917daae34d8fc598132beb7ea59bbcd51a2ae",
+    "platform/stm32/src/fdcan.rs": "4246fa6d8f181154445d63de7c1ce49b69e1768f2de87937fa8c5ecbeeb1ce93",
+    "platform/stm32/src/g474.rs": "cff8297b575b9c2bfef86d2beaeb105554b55bb83e4b642c8c4e71bf33069d58",
+    "platform/stm32/src/h743.rs": "a5b3658fd33a9db34e239028c050fcf3d988058c49ff0ccd4fbee3fb4f36ebc8",
+    "platform/stm32/src/h7_memory.rs": "114fa4d970ca896c1acd4cf18f68d51c6046357fae58be5c1aaa67b02e804c41",
+    "platform/stm32/src/ip.rs": "1b4c699cc2e0facfea2fdc8be1bb1a93b2c42d21f60e8f2d7ef43a60d173a42b",
+    "platform/stm32/src/lib.rs": "3c9197b867c2c7eb971189fcd2ee7fb86bc1157228c9850a1b17ff44acfc8ac1",
+    "platform/stm32/src/model.rs": "2c8847a2a9e107d8915476dfd058cbf9f980ab14817466c6cb98e80e1e8b5dce",
+    "platform/stm32/src/nor.rs": "4a1468fa6aaca30d06069a9d218881d16c7f46e70caf78511f6d3b57d481402c",
+    "platform/stm32/src/nor/tests.rs": "28f1f56ba49faf838287ef1d894e0f1935907290527e2f0d67a29b74fb845b12",
+    "platform/stm32/src/sd.rs": "ba66f6d3762b5cc26e98a95eef22c654b1e269f4fb304ae2ebd8119f1851ea25",
+    "platform/stm32/src/sd/tests.rs": "fa25a5617feaf32b76be1182a00ab320206e7b8c2d5300b125368891bf919e08",
+    "platform/stm32/src/sdram.rs": "01edfd3772c448ab02f57a20a09caf06a127522e8a6d021ea523dc67fdacbde8",
+    "platform/stm32/src/selected.rs": "b32ebd30cd51e82927c12ba6dd14be72e82817bb6adde11bf7d7c9ada353f675",
+    "platform/stm32/src/silicon.rs": "932f3a98314bab47b4fa066deee2013f819790b17879d6acaafdf8f2a5c81f93",
+    "platform/stm32/src/timer.rs": "6721982268859b6621519b3e237d1c86c538f569d2f836bbc76522f642a9de2f",
+    "platform/stm32/src/uart_rx.rs": "7fe7014bf906548f32ff46497b8eaa619dc340fd57bb1f13bb5f854c85e7b171",
+    "platform/stm32/src/uart_rx/dma_tests.rs": "8f93e68b7f0ed36fdb0e38dfc7139b09254db691bc9a841da67238202caf993c",
+    "platform/stm32/src/usb.rs": "6d7b898173b01723f0370e44de7ded78b9355237412592309c07eb34aab08b1f",
+    "proof/SSArch.lean": "c9660c4c789870775225d9535f8371294c7c1f62e7f73f839de4720baf643557",
+    "proof/SSAssurance.lean": "d81d49b5c575dacd94996815924bf4bfaa2ac2a6b1683c8d8ab46dff33ade24e",
+    "proof/SSBlocks.lean": "c4cebcb8cfae838f13ed166204a060a8eb20c02df129918ae4afb5075bf2087a",
+    "proof/SSBuffers.lean": "9e8cbd1911e6d0f55764226fd949003c3398195ebd043ad4d585e02d3804228f",
+    "proof/SSCalendar.lean": "25de556fe0c3068c819873c5b555a6443276822c236a36ec5353207225287560",
+    "proof/SSClock.lean": "e906bf541c558e4923d27af2b1c1219872582b4b91af948c0ba9aa18b55cd638",
+    "proof/SSDispatch.lean": "ab5d9b6b8837c73163cb7a632a4a8c0ad3393f764c86ecb596d166325b4e0986",
+    "proof/SSDma.lean": "e0e4a5d3d7b64115caf088a258f2e01060dd9304a50a2812f835ac662e06d396",
+    "proof/SSEvents.lean": "4eb29b998d5b038bb86bd80525c048ea0817b67e4190e810c1f91dafda22080d",
+    "proof/SSFrame.lean": "468072a1d4e9e62bb563536c49baa5d66c4f180a305501ea818f9a95fad93683",
+    "proof/SSJob.lean": "1eb28bd512ce605e30a878f90ac6da91d7a0b29a9db258e34c0dd303b9754504",
+    "proof/SSMeter.lean": "5e438737f2514aeedae9932af7f8d01837746ab290c1de2630a5f50dc9d1b07a",
+    "proof/SSPartition.lean": "7d7ad14cdb6e3f3e1ac2eea5a44741a8369da5bfc337c5c19bf51edd723cdfe7",
+    "proof/SSProof.lean": "8e57880fdf9bfe406e01a5c2601623aadf2187b1490927b164b27968dd665075",
+    "proof/SSReady.lean": "34797b5c4721d00f0d88f7fa270da1e31723740340beb608695b0ae3ae6b2962",
+    "proof/SSRealtime.lean": "67710b262a8f3ed6a8f1ff7a6494af48c8791ca6b2624b6ccd850f4060463db1",
+    "proof/lakefile.toml": "fe9b698d75b231fedc281b95a482dd1ff4e5d6a3e3fa5e7000453256e52aeaad",
+    "proof/targets.toml": "eca5d9ac2c00cc9fe7f4705a9a19110f1752f57086a57b9b3df018e6a5c08d25"
+  }
+}

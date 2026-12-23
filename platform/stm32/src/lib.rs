@@ -23,6 +23,7 @@ pub mod nor;
 pub mod sd;
 pub mod sdram;
 mod selected;
+pub mod silicon;
 #[cfg(any(test, feature = "timer-control"))]
 mod timer;
 #[cfg(any(test, feature = "uart-rx"))]

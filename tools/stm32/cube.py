@@ -1,0 +1,129 @@
+"""CubeMX metadata is a local aid, never an authorization for a hardware operation."""
+from collections import defaultdict
+from pathlib import Path
+import re
+
+from inventory import (IDENT, checked_file, database_version, digest, lookup, products, require, xml)
+from cmsis import Constants
+
+
+def parse_ioc(path):
+    raw = checked_file(path)
+    values = {}
+    for line in raw.decode("utf-8-sig").splitlines():
+        if not line or line.lstrip().startswith("#") or "=" not in line:
+            continue
+        key, value = (s.strip() for s in line.split("=", 1))
+        require(key not in values or values[key] == value, "conflicting IOC keys")
+        values[key] = value
+    mcu = values.get("Mcu.CPN") or values.get("Mcu.UserName")
+    pins, enabled = {}, set()
+    for key, value in values.items():
+        if re.fullmatch(r"Mcu\.IP[0-9]+", key) and IDENT.fullmatch(value):
+            enabled.add(value)
+        pin = re.fullmatch(r"(P[A-Z]\d{1,2})(?:-[^.]*)?\.Signal", key)
+        if pin and IDENT.fullmatch(value):
+            signal = value.removeprefix("GPIO_")
+            pins[pin[1]] = value
+            if "_" in signal:
+                enabled.add(signal.partition("_")[0])
+    return dict(part=mcu, package=values.get("Mcu.Package"), pins=pins, instances=sorted(enabled),
+                clocks={k: v for k, v in values.items() if k.startswith("RCC.") and
+                        re.fullmatch(r"[A-Za-z0-9_.+-]{1,72}", v)},
+                source="user IOC", sha256=digest(raw), license=dict(terms="user-supplied", redistribute=False))
+
+
+def routes(path, constants):
+    root = xml(path)
+    result = defaultdict(list)
+    refs = {}
+    for mode in root.iter("RefMode"):
+        if mode.get("BaseMode") != "DMA_Request":
+            continue
+        row = {p.get("Name"): [n.text for n in p.findall("PossibleValue") if n.text]
+               for p in mode.findall("Parameter")}
+        signal = mode.get("Name")
+        request = row.get("Request", [])
+        idx = constants.number(request[0]) if len(request) == 1 and constants else None
+        refs[signal] = dict(channels=row.get("Channel", []), direction=row.get("Direction", []),
+                            request=request, request_id=idx)
+    for container in root.iter("Mode"):
+        group = container.get("Name", "")
+        if not re.match(r"^(?:B?DMA|GPDMA)\d*_(?:Stream|Channel)", group):
+            continue
+        for child in container.iter("Mode"):
+            name = child.get("Name")
+            if name in refs:
+                route = dict(**refs[name], resources=group, signal=name)
+                result[name.partition("_")[0]].append(route)
+    return result
+
+
+def pin_af(path):
+    mux = {}
+    for pin in xml(path).iter("GPIO_Pin"):
+        for signal in pin.findall("PinSignal"):
+            af = set()
+            for param in signal.findall("SpecificParameter"):
+                if param.get("Name") == "GPIO_AF":
+                    for value in param.findall("PossibleValue"):
+                        m = re.fullmatch(r"GPIO_AF([0-9]+)_\w+", value.text or "")
+                        if m and int(m[1]) <= 15:
+                            af.add(int(m[1]))
+            if af:
+                mux[(pin.get("Name"), signal.get("Name"))] = sorted(af)
+    return mux
+
+
+def details(db, requested, hal=None):
+    part = lookup(products(db), requested)
+    path = db / (part["group"] + ".xml")
+    mcu = xml(path)
+    require(mcu.tag == "Mcu" and mcu.get("Package") == part["package"], "CubeMX package conflict")
+    ips = {}
+    for ip in mcu.findall("IP"):
+        name = ip.get("InstanceName")
+        if name and IDENT.fullmatch(name):
+            ips[name] = dict(group=ip.get("Name"), version=ip.get("Version"), pins=[], dma=[])
+    sources = [db / "families.xml", path]
+    af, dma = {}, {}
+    for name in ("GPIO", "DMA"):
+        version = ips.get(name, {}).get("version")
+        if not version or not re.fullmatch(r"[A-Za-z0-9_.+-]+", version):
+            continue
+        ip_path = db / "IP" / (name + "-" + version + "_Modes.xml")
+        if ip_path.is_file():
+            sources.append(ip_path)
+            if name == "GPIO":
+                af = pin_af(ip_path)
+            else:
+                defines = []
+                if hal:
+                    inc = hal / "Inc" if (hal / "Inc").is_dir() else hal
+                    for f in sorted(inc.glob("*_hal_dma.h")):
+                        from cmsis import c_source
+                        sources.append(f)
+                        defines.append(c_source(f))
+                dma = routes(ip_path, Constants("\n".join(defines)))
+    pads = {}
+    for node in mcu.findall("Pin"):
+        key = re.match(r"^(P[A-Z]\d{1,2})\b", node.get("Name", ""))
+        if not key:
+            continue
+        pad = key[1]
+        pads.setdefault(pad, [])
+        for signal in node.findall("Signal"):
+            name = signal.get("Name", "")
+            if not IDENT.fullmatch(name):
+                continue
+            endpoint = name.partition("_")[0]
+            options = af.get((pad, name), [])
+            pads[pad].append(dict(signal=name, af=options))
+            if endpoint in ips:
+                ips[endpoint]["pins"].append(dict(pad=pad, signal=name, af=options))
+    for key in ips:
+        ips[key]["dma"] = dma.get(key, [])
+    return dict(identity=part, clock_tree=mcu.get("ClockTree"), pads=pads, ip=ips,
+                data=dict(source="local CubeMX", version=database_version(db),
+                          files={p.name: digest(checked_file(p)) for p in sources},
+                          license=dict(terms="local input only", redistribute=False)))

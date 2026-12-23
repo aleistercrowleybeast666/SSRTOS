@@ -1,21 +1,21 @@
 //! STM32F103C8 reference. Reset HSI and undivided APB1/2.
 //! GPIO uses CRL/CRH, not the MODER/AFR layout of newer STM32 parts.
-use super::selected;
+use super::{selected, silicon::f103 as chip};
 use super::{bus_v1, ip, Device, Kind, Pin, Registers};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
-const HSI: u32 = 8_000_000;
-const APB1: u32 = 0x4002_101c;
-const APB2: u32 = 0x4002_1018;
-const GPIO: u32 = 0x4001_0800;
-const UART: u32 = 0x4000_4400;
-const UART1: u32 = 0x4001_3800;
-const SPI: u32 = 0x4001_3000;
-const I2C: u32 = 0x4000_5400;
-const I2C2: u32 = 0x4000_5800;
-pub(super) const ADC: u32 = 0x4001_2400;
-const TIM: u32 = 0x4000_0000;
+const HSI: u32 = chip::HSI;
+const APB1: u32 = chip::USART2.enable;
+const APB2: u32 = chip::USART1.enable;
+const GPIO: u32 = chip::GPIOA;
+const UART: u32 = chip::USART2.base;
+const UART1: u32 = chip::USART1.base;
+const SPI: u32 = chip::SPI1.base;
+const I2C: u32 = chip::I2C1.base;
+const I2C2: u32 = chip::I2C2.base;
+pub(super) const ADC: u32 = chip::ADC1;
+const TIM: u32 = chip::TIM2;
 
 pub struct F103<'a, R: Registers> {
     pub io: R,

@@ -26,6 +26,12 @@ const MODES: &str = "Set mode in system.toml. Both Standard and Protected use th
 // Name, arguments, purpose. Keep the short index and per-command usage together.
 const COMMANDS: &[(&str, &str, &str)] = &[
     ("new", "<folder> [template] [--mcu <part>]", "Create a project. The default template is minimal. See ss catalog for each template’s starter_mcus. An explicit MCU selects a pin-free HSI profile."),
+    ("assess", "[project | file.ioc] [--mcu <part>] [--db <folder>]", "Compare Standard and Protected eligibility, configuration and verified artifact evidence. Read-only."),
+    ("stm32 list", "[--db <folder>] [--filter <part>]", "Search local CubeMX package references without granting a build profile."),
+    ("stm32 inspect", "[--mcu <part>] [--ioc <file>] [--db <folder> | --no-db] [--header <CMSIS>] [--svd <file>] [--hal <folder>] [--patch <file>] [--select <devices>]", "Merge local evidence, preserving unresolved register behavior."),
+    ("stm32 generate", "--out <folder> [--mcu <part>] [--ioc <file>] [--db <folder> | --no-db] [--header <CMSIS>] [--svd <file>] [--hal <folder>] [--patch <file>] [--select <devices>]", "Generate and retain a versioned local chip description."),
+    ("stm32 select", "--out <folder> --generation <sha256>", "Select a previous unmodified local generation."),
+    ("stm32 headers", "--hal <folder>", "Summarize HAL and LL declarations. No build or hardware claim."),
     ("catalog", "", "List templates and target profiles."),
     ("platform", "[project | --mcu <part>]", "Inspect static platform plugins, MCU capabilities or a project clock plan."),
     ("doctor", "[--strict]", "Check local tools, versions and installed targets."),
@@ -97,7 +103,7 @@ pub(super) fn show(words: &[String]) -> Fallible<Value> {
     let mut lines = Vec::new();
     let mut live = false;
     for &(name, args, description) in COMMANDS {
-        if name != key && !matches!(key.as_str(), "port" | "driver") {
+        if name != key && !matches!(key.as_str(), "port" | "driver" | "stm32") {
             continue;
         }
         if name != key && name.split_whitespace().next() != Some(&key) {

@@ -1,43 +1,43 @@
 //! STM32H743ZI. The default HSI64 path owns PLL1Q for FDCAN and SDMMC.
 //! Explicit clock plans are validated separately before peripheral startup.
-use super::selected;
+use super::{selected, silicon::h743 as chip};
 use super::{fdcan::Controller, h7_memory, ip, Device, Kind, Pin, Registers};
 use ss_arm::cache::{Direction, Transfer};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
-const HSI: u32 = 64_000_000;
-pub(super) const RCC: u32 = 0x5802_4400;
+const HSI: u32 = chip::HSI;
+pub(super) const RCC: u32 = chip::RCC;
 const AHB3: u32 = RCC + 0xd4;
 const AHB1: u32 = RCC + 0xd8;
 const AHB4: u32 = RCC + 0xe0;
 const APB1L: u32 = RCC + 0xe8;
 const APB1H: u32 = RCC + 0xec;
 const APB2: u32 = RCC + 0xf0;
-const GPIO: u32 = 0x5802_0000;
-const UART1: u32 = 0x4001_1000;
-const UART: u32 = 0x4000_4400;
-const DMA: u32 = 0x4002_0000;
+const GPIO: u32 = chip::GPIOA;
+const UART1: u32 = chip::USART1.base;
+const UART: u32 = chip::USART2.base;
+const DMA: u32 = chip::DMA1;
 const STREAM: u32 = DMA + 0x10;
 // Memory increment, memory-to-peripheral, TCIE, TEIE and DMEIE. Byte-wide
 // single transfers, normal mode, direct FIFO configuration (FCR=0).
 const TX_CONTROL: u32 = (1 << 10) | (1 << 6) | (1 << 4) | (1 << 2) | (1 << 1);
 const TX_TERMINAL: u32 = (1 << 5) | (1 << 3) | (1 << 2);
-const MUX: u32 = 0x4002_0800;
-const TIM: u32 = 0x4001_0000;
-pub(super) const ADC3: u32 = 0x5802_6000;
+const MUX: u32 = chip::DMAMUX1;
+const TIM: u32 = chip::TIM1;
+pub(super) const ADC3: u32 = chip::ADC3;
 const DBGMCU_IDCODE: u32 = 0x5C00_1000;
-const QSPI: u32 = 0x5200_5000;
+const QSPI: u32 = chip::QUADSPI;
 const Q_SR: u32 = QSPI + 8;
 const Q_FCR: u32 = QSPI + 12;
 const Q_DR: u32 = QSPI + 0x20;
 const Q_BUSY: u32 = 1 << 5;
 const Q_COUNT: u32 = 0x3f << 8;
-pub(super) const SD: u32 = 0x5200_7000;
+pub(super) const SD: u32 = chip::SDMMC1;
 // 32 MHz/(2*80), one bit. Pace the data path in hardware between PIO polls.
 pub(super) const SD_START: u32 = 80 | (1 << 17);
 const CAN: Controller = Controller {
-    base: 0x4000_a000,
+    base: chip::FDCAN1.base,
     ram: 0x4000_ac00,
     hz: 32_000_000,
     configurable: true,

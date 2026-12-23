@@ -1,26 +1,26 @@
 //! STM32F407VG reference profile. Reset HSI = 16 MHz, APB1/2 undivided.
 //! Bounded register polling. No pad, clock or DMA changes for disabled devices.
-use super::selected;
+use super::{selected, silicon::f407 as chip};
 use super::{bus_v1, ip, Registers};
 pub use super::{Device, Kind, Pin};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
-pub(super) const RCC: u32 = 0x4002_3800;
+pub(super) const RCC: u32 = chip::RCC;
 const AHB1: u32 = RCC + 0x30;
 const APB1: u32 = RCC + 0x40;
 const APB2: u32 = RCC + 0x44;
-const GPIO: u32 = 0x4002_0000;
-const UART1: u32 = 0x4001_1000;
-const UART: u32 = 0x4000_4400;
-const SPI: u32 = 0x4001_3000;
-const I2C: u32 = 0x4000_5400;
-const I2C2: u32 = 0x4000_5800;
-const CAN: u32 = 0x4000_6400;
-const TIM: u32 = 0x4000_0000;
-pub(super) const ADC: u32 = 0x4001_2000;
-const DAC: u32 = 0x4000_7400;
-pub(super) const SD: u32 = 0x4001_2c00;
-const DMA1: u32 = 0x4002_6000;
+const GPIO: u32 = chip::GPIOA;
+const UART1: u32 = chip::USART1.base;
+const UART: u32 = chip::USART2.base;
+const SPI: u32 = chip::SPI1.base;
+const I2C: u32 = chip::I2C1.base;
+const I2C2: u32 = chip::I2C2.base;
+const CAN: u32 = chip::CAN1.base;
+const TIM: u32 = chip::TIM2;
+pub(super) const ADC: u32 = chip::ADC1;
+const DAC: u32 = chip::DAC;
+pub(super) const SD: u32 = chip::SDIO;
+const DMA1: u32 = chip::DMA1;
 const STREAM6: u32 = DMA1 + 0xa0;
 const DMA_MASK: u32 = 0x3d << 16;
 // The PIO storage service has bounded, preemptible polling gaps at -O0.
@@ -28,7 +28,7 @@ const DMA_MASK: u32 = 0x3d << 16;
 // data. The legacy one-block reader retains its 48 MHz / 240 profile.
 pub(super) const SD_NAMED: bool = cfg!(feature = "sd-media");
 pub(super) const SD_START: u32 = (1 << 8) | if SD_NAMED { 126 } else { 238 };
-const HSI: u32 = 16_000_000;
+const HSI: u32 = chip::HSI;
 
 // bxCAN: 1 sync + 13 BS1 + 2 BS2 = 16 time quanta. BRP is divider - 1.
 // Check before enabling this peripheral, even for a hand-built descriptor.
