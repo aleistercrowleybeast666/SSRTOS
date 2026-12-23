@@ -697,6 +697,19 @@ ss_driver_i2c_recover_start:
     bx lr
 #endif
 
+#ifdef SS_HW_WATCHDOG
+.global ss_driver_watchdog_status
+.thumb_func
+ss_driver_watchdog_status:
+    ss_call 167
+    bx lr
+.global ss_driver_watchdog_refresh_try
+.thumb_func
+ss_driver_watchdog_refresh_try:
+    ss_call 168
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

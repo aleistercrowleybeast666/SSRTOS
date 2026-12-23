@@ -8,6 +8,8 @@ mod adc;
 mod can;
 #[cfg(any(ss_bus, ss_uart_rx))]
 mod serial;
+#[cfg(ss_hw_watchdog)]
+pub(crate) mod watchdog;
 #[cfg(ss_f103)]
 use ss_stm32::f103::F103 as Board;
 #[cfg(ss_f407)]
@@ -34,6 +36,8 @@ pub(super) fn init() -> Ss {
     #[cfg(ss_exti)]
     EXTI_MAP.init(&mut board.io,&EDGE_PLAN)?;
     for d in DEVICES {
+        #[cfg(ss_hw_watchdog)]
+        if matches!(d.kind,Kind::Iwdg|Kind::Wwdg){continue}
         #[cfg(ss_routes)]
         if let Kind::Route(index)=d.kind {
             if d.enabled {
@@ -122,6 +126,8 @@ impl Devices {
 impl Runtime {
     pub(super) fn driver_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
         let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        #[cfg(ss_hw_watchdog)]
+        if matches!(op,167|168){return self.watchdog_call(frame,op,device,b)}
         #[cfg(ss_adc_step)]
         if op == 91 && device == ADC_DEVICE {
             return self.adc_read(frame, b);

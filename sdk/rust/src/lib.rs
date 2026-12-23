@@ -610,6 +610,8 @@ pub mod driver {
     const _: () = assert!(core::mem::size_of::<DriverPacket>() == 68);
 
     extern "C" {
+        fn ss_driver_watchdog_status(id:u16,status:*mut u32)->i32;
+        fn ss_driver_watchdog_refresh_try(id:u16)->i32;
         fn ss_driver_i2c_recover_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
         fn ss_driver_adc_scan_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
         fn ss_driver_uart_dma_start(id: u16, endpoint: u32, req: *mut BusRequest, timeout: u32) -> i32;
@@ -741,6 +743,18 @@ pub mod driver {
             let mut v = 0;
             checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
             u8::try_from(v).map_err(|_| super::Error::OVERFLOW)
+        }
+        /// IWDG_SR[2:0] or WWDG_CR[7:0]. IWDG does not expose its live counter.
+        pub fn watchdog_status(self)->Result<u32>{
+            let mut v=0;
+            // SAFETY: writable local word lives throughout the synchronous call.
+            checked(unsafe { ss_driver_watchdog_status(self.0,&mut v) })?;
+            Ok(v)
+        }
+        /// Exclusive application-owned refresh in Standard only.
+        pub fn watchdog_refresh_try(self)->Result{
+            // SAFETY: device handle is a scalar, rechecked against the grant table.
+            checked(unsafe {ss_driver_watchdog_refresh_try(self.0)})
         }
         /// Explicit single-master bus recovery, at most one step per kernel tick.
         pub fn i2c_recover_start(self, timeout: u32) -> Result<u32> {

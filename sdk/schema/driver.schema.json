@@ -111,6 +111,8 @@
         "dac_write",
         "flash_read",
         "qspi_identify",
+        "watchdog_status",
+        "watchdog_refresh_try",
         "sdio_command",
         "sd_read_try"
       ]

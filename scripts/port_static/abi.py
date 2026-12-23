@@ -49,6 +49,7 @@ GROUPS = [
     ("SS_UART_BURST", 164, "driver_uart_dma_start"),
     ("SS_ADC_SCAN", 165, "driver_adc_scan_start"),
     ("SS_BUS_RECOVER", 166, "driver_i2c_recover_start"),
+    ("SS_HW_WATCHDOG", 167, "driver_watchdog_status driver_watchdog_refresh_try"),
     ("SS_SIMULATION", 250, "arch_simulation_end"),
 ]
 FEATURES = {gate for gate, _, _ in GROUPS if gate}

@@ -507,6 +507,8 @@ impl Runtime {
             165 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus_recover)]
             166 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_hw_watchdog)]
+            167..=168 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]
@@ -616,6 +618,8 @@ extern "C" fn ss_arch_init() {
         }
     }
     rt.saved[IDLE].init(stack_start + STACK_BYTES, IDLE_BYTES, ss_arch_idle);
+    #[cfg(ss_hw_watchdog)]
+    if driver::watchdog::arm().is_err(){fatal(0x809)}
     barriers();
 }
 
@@ -753,6 +757,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.adc_tick();
         #[cfg(ss_can_tx)]
         rt.can_tick();
+        #[cfg(ss_hw_watchdog)]
+        driver::watchdog::supervise();
     }
     #[cfg(not(ss_cycle_budget))]
     {
@@ -796,6 +802,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.adc_tick();
         #[cfg(ss_can_tx)]
         rt.can_tick();
+        #[cfg(ss_hw_watchdog)]
+        driver::watchdog::supervise();
     }
     #[cfg(all(ss_cycles, ss_time))]
     if rt.time.exhausted.is_some() {

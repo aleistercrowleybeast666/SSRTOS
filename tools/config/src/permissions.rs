@@ -28,6 +28,12 @@ impl Permission {
         {
             return Err("do not grant the same right twice");
         }
+        if crate::watchdog::device(&self.device){
+            return if first==0&&last==0&&self.rights.iter().all(|r|matches!(r,Read|Write))&&
+                (!write|| self.exclusive&&d.parameter&ss_stm32::watchdog::APPLICATION!=0){
+                Ok(())
+            }else{Err("watchdog status is read-only on 0. Only a manual Standard watchdog accepts an exclusive write grant")}
+        }
         if matches!(self.device.as_str(), "SDIO" | "SDMMC1" | "QUADSPI") && d.parameter != 0 {
             return if self.exclusive
                 && read

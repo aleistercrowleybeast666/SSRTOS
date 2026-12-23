@@ -21,6 +21,7 @@ pub mod h7_memory;
 mod ip;
 pub mod native;
 pub mod wave;
+pub mod watchdog;
 #[cfg(any(test, feature = "nor-media"))]
 pub mod nor;
 #[cfg(any(test, feature = "sd-read"))]
@@ -62,6 +63,8 @@ pub enum Kind {
     Adc3,
     Usb,
     Route(u8),
+    Iwdg,
+    Wwdg,
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]

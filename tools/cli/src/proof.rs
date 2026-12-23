@@ -289,6 +289,7 @@ fn endpoint_facts(
             };
             format!("({rx} = 1 ∨ {rx} = 2) ∧ ({bits} = 1 ∨ ({bits} = 3 ∧ {rx} = 2)) ∧ {} = true ∧ {hi} < {end}", g.exclusive)
         }
+        "WWDG"|"IWDG"=>format!("{hi} = 0 ∧ {bits} = {rw} ∧ ({rw} ≥ 2 → ({} = true ∧ {rx} ≥ 2147483648))",g.exclusive),
         "QUADSPI" => format!("{rw} = 1 ∧ {hi} ≤ 64"),
         "SDIO" | "SDMMC1" => format!(
             "{rw} = 3 ∧ {lo} = {hi} ∧ ({lo} = 0 ∨ {lo} = 8 ∨ {lo} = 13 ∨ {lo} = 41 ∨ {lo} = 55)"

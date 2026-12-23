@@ -186,6 +186,15 @@ pub(super) fn synthesize(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Re
         r.domains.insert("CSI".into(), r.input_hz);
     }
     extra(c, h, x, r)?;
+    if h.devices
+        .iter()
+        .any(|d| d.name == "IWDG" && d.settings.get("init") == Some(&1))
+    {
+        let hz = profile(c.driver)
+            .ok_or_else(|| issue("source", "no LSI clock"))?
+            .oscillators["LSI"];
+        r.domains.insert("LSI".into(), hz);
+    }
     if let Some(vco) = r.pll_vco_hz {
         let main = match c.driver {
             "g474" => "PLL1R",

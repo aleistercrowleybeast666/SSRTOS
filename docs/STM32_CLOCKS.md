@@ -76,3 +76,24 @@ kernels = {SPI123="PLL2P", SPI45="PLL2Q", USART2="HSI", I2C123="PLL3R", SDMMC1="
 - H7 旧 SDMMC 读卡路径仅接收 32 MHz 源。F407 既有命名存储服务的分步 SDIO 保留 12.8 MHz，旧单块路径为 48 MHz，复位 HSI 方案不受影响。H743 QUADSPI 按输入选不超过 1 MHz 的初始化频率。指定 USB 内核时钟需要恰好 48 MHz，G4 内置 CDC 仍使用 HSI48 和 CRS。时钟匹配没有验证板上 USB 精度或枚举。
 
 [非复位时钟构建](../tests/engineering/mux-build.json)分别检验 ADC、串口、总线与 CAN 配置。还需在硬件上复核 PLL 锁定、备份域断电保持、切换时序、实际采样以及高速组合负载。构建诊断和周期报告只能按对应的硬件假设复用。
+
+## 独立看门狗与窗口看门狗
+
+这两种片内外设都可能引发**整颗 MCU 复位**。默认不启用，不修改选项字节。下面配置假定复位时处于软件启动模式、无引导程序预先占用、LSI 可用、未冻结计数器。真实上板前由集成方检查看门狗选项、低功耗、调试冻结、复位影响及喂狗间隔。不能在运行中关闭已经启动的看门狗。
+
+```toml
+# hardware.toml
+[[devices]]
+name = "IWDG"
+settings = {init=1, prescaler=32, reload=999}
+
+[[devices]]
+name = "WWDG"
+settings = {init=1, prescaler=8, reload=127, window=104}
+```
+
+- 必须启用权限与周期 tick。自动模式在平台处理 tick 时刷新，不依赖应用线程。只检测到 tick 进展，检测不到仍能处理 tick 的线程死锁。监视特定应用请用 `services.watchdog_ticks`、`watchdog_apps` 和 `ss_service_watchdog_feed`。软件心跳服务和硬件看门狗可独立启用。
+- IWDG 使用 LSI，分频 4 至 256 的二次幂，重装 0 至 4095。标称周期为 `(reload+1) × prescaler / LSI`。不接管已有硬件窗口。WWDG 的标称周期为 `(reload-63) × 4096 × prescaler / PCLK`。F1/F4 允许分频 1、2、4、8，G4/H7 还可至 128。H7 WWDG1 使用 APB3，本适配器的 APB3 频率等于 APB1。只在计数值严格大于 64 且小于窗口时写入。
+- `ss platform 工程目录 --json` 输出标称周期和刷新窗口。自动模式至少保留两个标称 tick 机会。这个检查不涵盖温漂、LSI 实际快慢、上电到首次刷新、长中断屏蔽、休眠和故障恢复路径。整机时限必须另行审核。
+- 有需求的应用可以声明端点 0 的 read，通过 `ss_driver_watchdog_status(id, &word)` 或 Rust `h.watchdog_status()` 读取 IWDG_SR 更新状态或 WWDG_CR 使能及当前计数。IWDG 不提供剩余计数。只有 Standard 可以显式设置 `manual=1` 并授予单一应用独占 write，使用 `ss_driver_watchdog_refresh_try(id)` 或 `h.watchdog_refresh_try()`。过早请求返回 WOULD_BLOCK。应用异常或暂停不会撤销已启动的硬件，需事先接受复位后果。Protected 下硬件刷新归平台，应用不能启动或延期。
+- 实现和条件见[看门狗模型](../platform/stm32/src/watchdog.rs)、[编译检查](../tools/config/src/watchdog.rs)和[七个镜像](../tests/engineering/watchdog-build.json)。未进行真实超时或复位注入，实板结果 UNKNOWN。

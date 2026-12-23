@@ -72,6 +72,8 @@ pub enum DriverInterface {
     DacWrite,
     FlashRead,
     QspiIdentify,
+    WatchdogStatus,
+    WatchdogRefreshTry,
     SdioCommand,
     SdReadTry,
 }
@@ -83,11 +85,11 @@ impl DriverUse {
         let rights = match self.interface {
             GpioRead | GpioEdgeTry | UartReceiveTry | UartReadTry | I2cRead | CanReceiveTry
             | FdcanReceiveTry | TimerRead | TimerQuery | TimerCaptureTry | AdcRead
-            | AdcScanStart | FlashRead | QspiIdentify | SdReadTry => vec![Read],
+            | AdcScanStart | FlashRead | QspiIdentify | WatchdogStatus | SdReadTry => vec![Read],
             TimerConfigure => vec![Configure],
             TimerRun | I2cRecoverStart => vec![Manage],
             TimerReset => vec![Reset],
-            GpioWrite | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite => {
+            GpioWrite | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite | WatchdogRefreshTry => {
                 vec![Write]
             }
             SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand => vec![Read, Write],
@@ -208,6 +210,8 @@ impl DriverInterface {
                 channels(d.mask) || (a == b && a >= 17 && a == d.parameter)
             }
             (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3,
+            (WatchdogStatus,"IWDG"|"WWDG")=>a==0&&b==0,
+            (WatchdogRefreshTry,"IWDG"|"WWDG")=>a==0&&b==0&&d.parameter&ss_stm32::watchdog::APPLICATION!=0,
             (QspiIdentify, "QUADSPI") => d.parameter == 0 && b <= 64,
             (SdReadTry, "SDIO" | "SDMMC1") => d.parameter == 1,
             (SdioCommand, "SDIO" | "SDMMC1") => {

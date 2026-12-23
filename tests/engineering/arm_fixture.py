@@ -95,7 +95,9 @@ def tamper(path, table, deltas, expected):
         for offset in deltas:
             alter(out, snapshot["firmware.elf"],"ss_table_"+table,offset)
             r = subprocess.run([VERIFY, path], cwd=ROOT, capture_output=True, timeout=60)
-            need(r.returncode and expected in r.stderr.decode("utf8","replace"),(table, offset, r.stderr[:200]))
+            messages=expected[offset] if isinstance(expected,dict) else (expected,)
+            reason=r.stderr.decode("utf8","replace")
+            need(r.returncode and any(m in reason for m in messages),(table, offset, r.stderr[:200]))
     finally:
         for key, content in snapshot.items():
             (out/key).write_bytes(content)

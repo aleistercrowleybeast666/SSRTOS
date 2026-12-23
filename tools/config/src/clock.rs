@@ -289,6 +289,8 @@ impl Rates {
             "I2C1" | "I2C2" | "I2C3" | "I2C4" | "CAN1" | "DAC" => self.apb1_hz,
             "FDCAN1" if driver == "g474" => self.apb1_hz,
             "FDCAN1" if driver == "h743" => 32_000_000,
+            "IWDG" => *profile(driver)?.oscillators.get("LSI")?,
+            "WWDG" => self.apb1_hz,
             "QUADSPI" => self.ahb_hz,
             n if crate::scan::adc(n) && matches!(driver, "f103" | "f407") => self.apb2_hz / 2,
             n if crate::scan::adc(n) && driver == "g474" => self.ahb_hz / 2,
@@ -360,7 +362,7 @@ impl Project {
                 n if crate::routing::uart(n) => true,
                 n if crate::routing::spi(n) => true,
                 n if crate::routing::i2c(n) && d.route_bus(c.driver) => true,
-                "DAC" => true,
+                "DAC" | "IWDG" | "WWDG" => true,
                 "CAN1" if d.ticketed_can() => c.driver == "f407",
                 "FDCAN1" if d.ticketed_can() => {
                     matches!(c.driver, "g474" | "h743")

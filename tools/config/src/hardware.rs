@@ -16,6 +16,18 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
     let mut db = toml::from_str(input).expect("SDK peripheral database");
     if let Some(c) = chip::profile(part) {
         crate::routing::extend(c, &mut db);
+        for (name, irq) in [("WWDG", 0), ("IWDG", u16::MAX)] {
+            db.insert(
+                name.into(),
+                Peripheral {
+                    irq,
+                    pins: BTreeMap::new(),
+                    pin_af: BTreeMap::new(),
+                    af: None,
+                    dma: None,
+                },
+            );
+        }
     }
     db
 }
@@ -536,6 +548,16 @@ impl Project {
                         "Sdmmc1".into()
                     }
                 }
+                "IWDG" | "WWDG" => {
+                    if enabled {
+                        param = self.watchdog_word(d, &rates, chip.driver).map_err(issue)?;
+                    }
+                    if d.name == "IWDG" {
+                        "Iwdg".into()
+                    } else {
+                        "Wwdg".into()
+                    }
+                }
                 "QUADSPI" => {
                     param = self.media_parameter(d, enabled).map_err(issue)?;
                     "QuadSpi".into()
@@ -551,6 +573,7 @@ impl Project {
                     && !(crate::routing::uart(&d.name) && crate::routing::uart_setting(k))
                     && !(crate::routing::timer(&d.name) && crate::routing::timer_setting(k))
                     && !(d.scan() && crate::scan::setting(k))
+                    && !crate::watchdog::setting(&d.name, k)
                     && !crate::flow::setting(k)
                     && !crate::routing::bus_setting(&d.name, k)
                     && !(d.can_options() && crate::can::option(k))

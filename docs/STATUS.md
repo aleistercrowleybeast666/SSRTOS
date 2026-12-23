@@ -691,3 +691,8 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 增加共享时钟选择器、H7 PLL2/3、F4 PLLI2S、主 PLL 支路、LSI/LSE/CSI/HSI48 与外设需求求解。RTCSEL 已有不同选择时保留备份域并报告启动错误。F103 老式 UART、I²C、TIM2 现在使用实际总线频率。扩展 G4/H7 串口、总线、ADC、FDCAN 的非复位取钟，SD/QUADSPI 维持现有协议保证的频率限制。参考 [时钟指南](STM32_CLOCKS.md)。
 
 主机六包 245 项、旧时钟与 IOC 往返和静态移植反例通过。使用 ST 本地资料编译核对 [35 个字段和 133 项源编码](../tests/engineering/clock-fields.json)。[18 个镜像](../tests/engineering/mux-build.json)中 Standard 12、Protected 6，含 H743 组合时钟、G4/H7 FDCAN、ADC 扫描 DMA 与 UART。12 次读回表变更和 4 组过期证据被拒绝。脚本初版把顶层字段排入 PLL 子表，解析失败，已修复并对所有输入复验。以上是主机与 ARM 制品结果，实板 UNKNOWN。
+
+### STM32 4c1 · 原生硬件看门狗
+
+- IWDG 与 WWDG 静态分频、重载、窗口、标称时钟和启动时序见 [STM32_CLOCKS](STM32_CLOCKS.md)。所有外设就绪后才接通计数。自动刷新由完整 tick 驱动，手动刷新只允许 Standard 显式独占。软件心跳与硬件看门狗独立裁剪。未修改选项字节。
+- 六个 crate 的 248 项主机测试通过。37 项源码及 14 项汇编链接反例、依赖检查通过。[ARM 制品记录](../tests/engineering/watchdog-build.json) 覆盖 4 个 Standard、3 个 Protected，含 G474 同时启用软件心跳。首轮改坏类型字节时核查器在通用表比对前即指出非法类型，原测试只认后者。已限定该偏移接受这两种诊断并加测启用字节。重跑 7 个变异全部拒绝。实际超时复位、振荡器偏差和喂狗间隔尚无新实板证据。
