@@ -140,7 +140,7 @@ impl Clock {
             ));
         }
         let spec =
-            profile(c.driver).ok_or_else(|| issue("source", "no static clock description"))?;
+            profile(c.clock_key()).ok_or_else(|| issue("source", "no static clock description"))?;
         if let Some(hz) = self.hse_hz {
             if !profile::contains(
                 if self.bypass {
@@ -170,7 +170,7 @@ impl Clock {
         Ok(c.clock_hz)
     }
     fn limits(&self, c: &Chip, sys: u32, hclk: u32, p1: u32, p2: u32) -> Result<&'static Point> {
-        let p = self.options.point(c.driver, sys)?;
+        let p = self.options.point(c.clock_key(), sys)?;
         if self.voltage_scale != p.scale || hclk > p.ahb || p1 > p.apb[0] || p2 > p.apb[1] {
             return Err(issue(
                 "voltage_scale",
@@ -197,7 +197,7 @@ impl Hardware {
             Some(x) => {
                 let input = x.input(self, c)?;
                 let (pll_vco_hz, sys) = if let Some(p) = x.pll {
-                    let (vco, sys) = profile(c.driver)
+                    let (vco, sys) = profile(c.clock_key())
                         .ok_or_else(|| issue("pll", "no adapter"))?
                         .pll(c.driver, x.source, input, p)?;
                     (Some(vco), sys)
@@ -319,7 +319,7 @@ impl Project {
         let chip=self.chip()?;
         let mut plan=plan::make(chip, self.hardware.clock.as_ref(), &rates)?;
         if let Some(v)=&self.hardware.vendor{
-            let extensions=crate::vendor::extensions(chip.driver);
+            let extensions=crate::vendor::extensions_for(chip);
             for n in v.backends.keys(){
                 if let Some(&[reg,bit,_])=extensions.get(n){
                     let mask=1u32<<bit;
@@ -371,6 +371,9 @@ impl Project {
                 n if crate::dac::instance(n) => true,
                 n if crate::lptim::instance(n) => true,
                 "IWDG" | "WWDG" | "RTC" => true,
+                // A normal internal flash read uses the already checked HCLK and latency.
+                // Programming has a separate supply/geometry/maintenance contract.
+                "FLASH" if !hw.flash_writable() => true,
                 n if crate::can::classic(n) && d.ticketed_can() => matches!(c.driver,"f407"|"f103"),
                 n if crate::can::fd(n) && d.ticketed_can() => {
                     matches!(c.driver, "g474" | "h743")

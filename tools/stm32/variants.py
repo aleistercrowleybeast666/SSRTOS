@@ -12,6 +12,7 @@ import cube
 import inventory
 import pads
 import silicon
+import streams
 from inventory import require, checked_file, digest
 
 CONFIG=silicon.ROOT/"platform/stm32/variants.toml"
@@ -29,17 +30,25 @@ def entries():
                 "expected datasheet URL")
         for code,package in spec["packages"].items():
             mask=spec.get("mask",{}).get(code,spec["gpio"])
-            omit=spec.get("omit",{}).get(code,[])
+            omit=spec.get("absent",[])+spec.get("omit",{}).get(code,[])
+            package_code=code[1:] or "T"
             require(len(mask)==7 and all(0<=v<=65535 for v in mask) and not (mask[0]&0x6000),"bad GPIO mask")
-            require(re.fullmatch("LQFP[0-9]+",package) and
+            require(re.fullmatch("(LQFP|UFQFPN)[0-9]+",package) and package_code in ("T","U") and
                     all(re.fullmatch("[A-Z0-9]+",i) for i in omit),"bad package")
             for density in spec["densities"]:
-                part="STM32"+family.upper()+code+density+"T6"
-                require(re.fullmatch("STM32[A-Z0-9]{6}T6",part) and part not in seen,"bad part code")
+                part="STM32"+family.upper()+code[0]+density+package_code+"6"
+                require(re.fullmatch("STM32[A-Z0-9]{6}[TU]6",part) and part not in seen,"bad part code")
                 seen.add(part)
+                ram=spec.get("ram_kib",{}).get(density)
+                if "clock" in spec:
+                    require(spec["clock"]==family and ram and ram>0 and 1<=spec["irq_count"]<240,
+                            "incomplete clock/CPU variant")
                 yield dict(mcu=part,reference=spec["reference"],family=family,driver=spec["adapter"],
                            fixed=code+density in spec.get("fixed",[]),package=package,
-                           flash_bytes=sizes[density]*1024,gpio=mask,omit=omit,header=spec.get("header"))
+                           flash_bytes=sizes[density]*1024,gpio=mask,omit=omit,
+                           clock=spec.get("clock"),ram=ram,irq_count=spec.get("irq_count"),
+                           frequency=spec.get("frequency"),ip=spec.get("ip",{}),
+                           header=spec.get("headers",{}).get(density,spec.get("header")))
 
 
 def admitted(mask,pad):
@@ -53,6 +62,7 @@ def check_local(rows,lab):
     products=inventory.products(db)
     models=silicon.load()
     signals=list(pads.records(models,None))
+    dma=tomllib.loads(checked_file(silicon.ROOT/"platform/stm32/streams.toml").decode())
     headers={}
     aliases={}
     cache={}
@@ -71,17 +81,33 @@ def check_local(rows,lab):
         header=Path(source["parts"][driver.upper()]["header"])
         if row["header"]:
             header=header.with_name(row["header"])
-        if row["family"] not in headers:
-            checks=silicon.compare(driver,models[driver],silicon.Header(header))
-            headers[row["family"]]=dict(name=header.name,sha256=digest(checked_file(header)),instances=checks)
+        if header.name not in headers:
+            desc=models[driver]
+            selection={**desc, "instances": {k:v for k,v in desc["instances"].items() if k not in row["omit"]}}
+            hd=silicon.Header(header)
+            checks=silicon.compare(driver,selection,hd)
+            if row["irq_count"]:
+                require(1+max(hd.irq.values())==row["irq_count"] and hd.irq["TIM5"]==50,
+                        name+" unexpected vector range or budget timer")
+                require(hd.macros.number("PWR_CR_VOS_Msk")==3<<14 and
+                        hd.macros.number("RCC_PLLI2SCFGR_PLLI2SM_Pos")==
+                        (0 if row["clock"]=="f411" else None),name+" PLL/power layout mismatch")
+            headers[header.name]=dict(sha256=digest(checked_file(header)),instances=checks)
         require(item["package"]==row["package"] and int(item["Flash"])*1024==row["flash_bytes"]
-                and item["Ram"]==ref["Ram"] and item["Core"]==ref["Core"]
-                and item["Frequency"]==ref["Frequency"],"incompatible CPU/package/density "+name)
+                and int(item["Ram"])==int(row["ram"] or ref["Ram"]) and item["Core"]==ref["Core"]
+                and int(item["Frequency"])==int(row["frequency"] or ref["Frequency"]),"incompatible CPU/package/density "+name)
         for b,pins in enumerate(row["gpio"]):
             for index in range(16):
                 key=f"P{chr(65+b)}{index}"
                 require(not (pins>>index&1) or key in info["pads"],name+" unavailable "+key)
         types=set(models[driver]["instances"])|{"GPIO","RCC","DMA","RTC","IWDG","WWDG","SDIO","SDMMC1","QUADSPI"}
+        if driver=="f407":
+            types.add("USB_OTG_FS")
+            for signal,spec in dma[driver].items():
+                instance=signal.split("_")[0]
+                if instance in row["omit"]:
+                    continue
+                streams.verify(driver,info,signal,streams.choices(driver,spec))
         if driver=="h743":
             types|={"IWDG1","WWDG1","FMC"}
         if driver=="g474":
@@ -93,7 +119,7 @@ def check_local(rows,lab):
                 continue
             if dev not in model["ip"]:
                 continue
-            require(dev in info["ip"] and info["ip"][dev]["version"]==model["ip"][dev]["version"],
+            require(dev in info["ip"] and info["ip"][dev]["version"]==row["ip"].get(dev,model["ip"][dev]["version"]),
                     name+" incompatible or absent IP "+dev)
         checked=0
         for group,device,options in signals:
@@ -136,8 +162,9 @@ def render(rows):
     for row in rows:
         masks=",".join(f"0x{x:04x}" for x in row["gpio"])
         omit=json.dumps(row["omit"],separators=(",",":"))
-        lines.append('    Variant {mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
-                     row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))
+        layout='Some(("%s",%d,%d))'%(row["clock"],row["ram"]*1024,row["irq_count"]) if row["clock"] else 'None'
+        lines.append('    Variant {layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
+                     layout,row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))
     return ("\n".join(lines+["];",""])).encode()
 
 

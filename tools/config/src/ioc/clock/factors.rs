@@ -84,7 +84,7 @@ impl Input<'_> {
         if src == Some(Source::PllHse) && hse.is_none() {
             return Err("missing external oscillator frequency. Confirm --hse-hz".into());
         }
-        let p = profile(part.driver).ok_or("no PLL profile")?;
+        let p = profile(part.clock_key()).ok_or("no PLL profile")?;
         let divisors = if part.driver == "h743" {
             (2..=128).step_by(2).collect::<Vec<_>>()
         } else {

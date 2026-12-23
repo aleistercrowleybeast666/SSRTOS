@@ -25,7 +25,7 @@ pub(super) struct Wiring {
 }
 impl Wiring {
     pub(super) fn new(fields: &Fields, part: &Chip) -> Self {
-        let Some(p) = profile(part.driver) else {
+        let Some(p) = profile(part.clock_key()) else {
             return Self::default();
         };
         let signal = |pin: &str, aliases: &[&str]| {
@@ -115,7 +115,7 @@ impl Input<'_> {
         o: &Options,
         notes: &mut Vec<String>,
     ) -> Result<(u8, u8, u32)> {
-        let p = o.point(part.driver, sys).map_err(|e| e.to_string())?;
+        let p = o.point(part.clock_key(), sys).map_err(|e| e.to_string())?;
         let key = &[
             "RCC.VoltageScale",
             "RCC.PWRVoltageScale",

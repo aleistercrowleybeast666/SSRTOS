@@ -5,6 +5,7 @@
 "8"=64
 B=128
 C=256
+D=384
 E=512
 G=1024
 I=2048
@@ -39,18 +40,75 @@ gpio=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff]
 mask={ R=[0x9fff,0xffff,0xffff,0x0004,0,0,0], V=[0x9fff,0xffff,0xffff,0xffff,0xffff,0,0] }
 header="stm32f405xx.h"
 
+[f415]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f415zg.pdf"
+packages={ R="LQFP64",V="LQFP100",Z="LQFP144" }
+densities="G"
+gpio=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff]
+mask={ R=[0x9fff,0xffff,0xffff,0x0004,0,0,0], V=[0x9fff,0xffff,0xffff,0xffff,0xffff,0,0] }
+header="stm32f415xx.h"
+
+[f417]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f417vg.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176" }
+densities="EG"
+gpio=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff]
+mask={ V=[0x9fff,0xffff,0xffff,0xffff,0xffff,0,0] }
+header="stm32f417xx.h"
+
+[f401]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+packages={ CU="UFQFPN48",R="LQFP64",V="LQFP100" }
+gpio=[0x9fff,0xf7ff,0xffff,0xffff,0xffff,0,0]
+omit.CU=["SDIO"]
+mask={ R=[0x9fff,0xf7ff,0xffff,0x0004,0,0,0], CU=[0x9fff,0xf7ff,0x2000,0,0,0,0] }
+absent=["ADC2","ADC3","CAN1","CAN2","DAC","TIM6","TIM7","TIM8","TIM12","TIM13","TIM14","UART4","UART5","USART3"]
+clock="f401"
+densities="BCDE"
+header="stm32f401xe.h"
+headers={ B="stm32f401xc.h", C="stm32f401xc.h" }
+ram_kib={ B=64,C=64,D=96,E=96 }
+irq_count=85
+frequency=84
+ip={ GPIO="STM32F401_gpio_v1_0", DMA="STM32F401_dma_v2_0" }
+
+[f411]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f411re.pdf"
+packages={ CU="UFQFPN48",R="LQFP64",V="LQFP100" }
+gpio=[0x9fff,0xf7ff,0xffff,0xffff,0xffff,0,0]
+omit.CU=["SDIO"]
+mask={ R=[0x9fff,0xf7ff,0xffff,0x0004,0,0,0], CU=[0x9fff,0xf7ff,0x2000,0,0,0,0] }
+absent=["ADC2","ADC3","CAN1","CAN2","DAC","TIM6","TIM7","TIM8","TIM12","TIM13","TIM14","UART4","UART5","USART3"]
+clock="f411"
+densities="CE"
+header="stm32f411xe.h"
+ram_kib={ C=128,E=128 }
+irq_count=86
+frequency=100
+ip={ GPIO="STM32F411_gpio_v1_0", DMA="STM32F411_dma_v2_0", RCC="STM32F411-rcc_v1_0" }
+
 [g474]
 adapter="g474"
 reference="STM32G474RET6"
 datasheet="https://www.st.com/resource/en/datasheet/stm32g474re.pdf"
-packages={ C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
 densities="BCE"
 gpio=[0x9fff,0xffff,0x3fff,0xffff,0xffff,0xfffc,0]
 fixed=["RC","RE"]
+mask.CU=[0x9fff,0xffff,0x2000,0,0,0,0]
 mask.C=[0x9fff,0xffff,0x2000,0,0,0,0]
 mask.R=[0x9fff,0xffff,0x3fff,0x0004,0,0,0]
 mask.M=[0x9fff,0xffff,0x3fff,0x0707,0xff80,0,0]
 mask.V=[0x9fff,0xffff,0x3fff,0xffff,0xffff,0x0604,0]
+omit.CU=["UART4","UART5","SPI4"]
 omit.C=["UART4","UART5","SPI4"]
 omit.R=["SPI4"]
 

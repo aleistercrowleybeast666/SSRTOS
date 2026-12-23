@@ -46,7 +46,18 @@ fn family(part: &chip::Chip) -> Option<(&'static str, &'static str)> {
     Some(match part.driver {
         "f103" => ("stm32f1xx", "STM32F103xB"),
         "f407" if part.mcu.starts_with("STM32F405") => ("stm32f4xx", "STM32F405xx"),
-        "f407" => ("stm32f4xx", "STM32F407xx"),
+        "f407" if part.mcu.starts_with("STM32F415") => ("stm32f4xx", "STM32F415xx"),
+        "f407" if part.mcu.starts_with("STM32F417") => ("stm32f4xx", "STM32F417xx"),
+        "f407" if part.mcu.starts_with("STM32F407") => ("stm32f4xx", "STM32F407xx"),
+        "f407" if part.clock_key() == "f411" => ("stm32f4xx", "STM32F411xE"),
+        "f407" if part.clock_key() == "f401" => (
+            "stm32f4xx",
+            match part.mcu.as_bytes()[10] {
+                b'B' | b'C' => "STM32F401xC",
+                b'D' | b'E' => "STM32F401xE",
+                _ => return None,
+            },
+        ),
         "g474" => ("stm32g4xx", "STM32G474xx"),
         "h743" => ("stm32h7xx", "STM32H743xx"),
         _ => return None,
@@ -170,7 +181,7 @@ impl Vendor {
         let mut names = BTreeSet::new();
         for logical in &self.devices {
             let physical = h.controller(logical);
-            if extensions(p.chip()?.driver).contains_key(physical) {
+            if extensions_for(p.chip()?).contains_key(physical) {
                 if !self.backends.contains_key(physical)
                     || !names.insert(physical)
                     || h.devices.iter().any(|d| d.name == physical)
@@ -191,7 +202,8 @@ impl Vendor {
                 || !direct
                 || !names.insert(physical)
                 || ![
-                    "GPIO", "USART", "UART", "LPUART", "SPI", "I2C", "ADC", "DAC", "TIM", "CAN", "FDCAN",
+                    "GPIO", "USART", "UART", "LPUART", "SPI", "I2C", "ADC", "DAC", "TIM", "CAN",
+                    "FDCAN",
                 ]
                 .iter()
                 .any(|ip| physical.starts_with(ip))
@@ -285,7 +297,7 @@ impl Vendor {
                     "choose one HAL or LL per physical controller, enabled by vendor.api",
                 ));
             }
-            if extensions(family).contains_key(name) {
+            if extensions_for(p.chip()?).contains_key(name) {
                 if p.system.kernel.recovery || app.threads.len() != 1 {
                     return Err(issue("devices","direct extension requires a single owner thread and explicit recovery outside the kernel"));
                 }
@@ -393,14 +405,22 @@ pub fn extensions(driver: &str) -> &'static Gates {
         .get(driver)
         .unwrap_or_else(|| EMPTY.get_or_init(Gates::new))
 }
+/// The RCC register family alone does not imply presence on the selected die.
+pub fn extensions_for(c: &chip::Chip) -> Gates {
+    let mut result = extensions(c.driver).clone();
+    if let Some(row) = chip::variant(c.mcu) {
+        for &name in row.omit {
+            result.remove(name);
+        }
+    }
+    result
+}
+
 impl Project {
     pub fn vendor_clocks(&self) -> bool {
         self.hardware.vendor.as_ref().is_some_and(|v| {
-            self.chip().is_ok_and(|c| {
-                v.backends
-                    .keys()
-                    .any(|n| extensions(c.driver).contains_key(n))
-            })
+            self.chip()
+                .is_ok_and(|c| v.backends.keys().any(|n| extensions_for(c).contains_key(n)))
         })
     }
 }

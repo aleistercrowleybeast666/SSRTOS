@@ -13,10 +13,13 @@ let confirmed = '',
 
 function current() {
   const hw = model().hardware
-  const driver = profile().driver
+  const driver = profile().clock_key ?? profile().driver
   const plugin = s.catalog.platforms?.find((p: Json) => p.family?.[driver])
   const family = plugin?.family[driver]
-  const adapter = s.catalog.adapters?.[driver]
+  const adapter = {
+    ...s.catalog.adapters?.[profile().driver],
+    clock: s.catalog.adapters?.[driver]?.clock,
+  }
   const identity = JSON.stringify([s.path, hw.mcu, hw.cpu_hz, hw.clock])
   if (stamp !== identity) {
     stamp = identity
@@ -164,7 +167,10 @@ function settings(adapter: Json, controls: Json, options: Json, external: boolea
   const oscillator = Object.keys(spec.oscillators).filter((k) => ['LSI', 'HSI48', 'CSI'].includes(k))
   const enabled: string[] = (options.enable ??= [])
   const routes: Json = { ...adapter.selectors }
-  for (const [name, sources] of Object.entries(controls.peripheral)) routes[name] = { sources }
+  const devices = s.catalog.devices[model().hardware.mcu] || {}
+  for (const [name, sources] of Object.entries(controls.peripheral)) {
+    if (Object.hasOwn(devices, name)) routes[name] = { sources }
+  }
   const kernels: Json = (options.kernels ??= {})
   const keys = Object.keys(routes)
   const controlsFor = (name: string) => {
@@ -181,7 +187,7 @@ function settings(adapter: Json, controls: Json, options: Json, external: boolea
   }
   const params = Object.keys(controls.auxiliary)
   const extra = Object.keys(form.peripheral_hz).filter((n) => !keys.includes(n))
-  const fixed = Object.keys(s.catalog.devices[model().hardware.mcu] || {}).filter(
+  const fixed = Object.keys(devices).filter(
     (k) =>
       /^(USART|UART|LPUART|SPI|TIM|ADC|I2C|FDCAN|CAN)\d+$/.test(k) &&
       !keys.includes(k) &&

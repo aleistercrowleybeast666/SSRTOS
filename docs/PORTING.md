@@ -307,3 +307,22 @@ python tests/host/target_timing.py QEMU_AN505 QEMU_AN547 ARM_M23_REF
 ```
 
 [上下文测试](../tests/host/cortex_models.py)对每个配置构建普通和仿真固件，在实际模型上执行 256 轮。每次生成的仿真映像还要经过三次属性不一致的拒绝测试。[周期任务测试](../tests/host/target_timing.py)会校验两条时限的条件证明，运行 16 帧，独立复核两个映像。测试均不接触实板。
+
+## 紧凑 STM32F4 的移植边界
+
+同一个 F4 寄存器适配器能搭配多套封装、内存和时钟资料。F415/417 复用 F405/407 的已列驱动。F401/411 使用各自的时钟规则，主 SRAM 容量按订货号确定，不列出 CCM。F401 的 CPU 上限为 84 MHz，F411 为 100 MHz。APB1 上限分别是 42 MHz 与 50 MHz。时钟计划在开启 PLL 前写入双位 VOS，在 PLL 锁定和 VOSRDY 后切换。未提供供电保证时 Flash 等待周期按 16 MHz 档保守取整，明确最低 2700 mV 后用 30 MHz 档。参考 [RM0368](https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [RM0383](https://www.st.com/resource/en/reference_manual/dm00119316-stm32f411xe-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf)。
+
+例如 8.192 MHz HSE 输入可取 M=8、N=375、P=4、Q=8，产生 96 MHz 系统时钟和 48 MHz SDIO 输入。该解适用于已确认外部晶体和供电的 F411RCT6。F411 的 PLLI2SM 可独立设置。F401 仍共享主 PLL 的 M。小封装 用户要按完整订货号导入，不应套用大封装的布线。
+
+```powershell
+ss new lab minimal --mcu STM32F411RCT6
+ss vendor --mcu STM32F411RCT6 --json
+ss assess lab --json
+ss build lab
+ss verify lab
+ss flash lab --adapter cmsis-dap
+```
+
+最后一条是演练。实际下载前还要核对原理图、板卡供电、目标和探针。调试端能识别内核、器件组和容量，不能区分共享器件 ID 的封装和板卡。ST-Link 和 CMSIS-DAP 的烧录命令均在写入前检查身份与保护状态，不改选项字节。脚本按静态配置和额定容量限制 ELF 装载范围。未授权不要执行下载。
+
+F401/411 开放 ADC1、SPI1 至 3、I²C1 至 3、USART1/2/6、TIM1 至 5 和 TIM9 至 11 的已有子集，实际以引脚、实例和所选工作模式为准。无 PB11、CAN、DAC、USART3 或高级定时器 TIM8。48 脚 UFQFPN 不提供此处的 SDIO 接线。主机检查覆盖[资料核对](../tests/engineering/variant-compact-sources.json)、[时钟及上限](../tests/engineering/compact-clocks.json)、[编译与制品](../tests/engineering/variant-compact.json)、[下载脚本模型](../tests/engineering/probe-models.json)。新型号未上板。原 F407 的外设和耗时记录不转移。

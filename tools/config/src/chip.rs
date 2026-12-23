@@ -244,6 +244,8 @@ const BASE_PROFILES: &[Chip] = &[
 mod variants;
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct Variant {
+    /// Optional alternate clock profile, contiguous SRAM bytes and vector count.
+    pub layout: Option<(&'static str, u32, u16)>,
     pub mcu: &'static str,
     pub reference: &'static str,
     pub package: &'static str,
@@ -296,12 +298,19 @@ const fn assemble() -> [Chip; COUNT] {
                 j += 1
             }
             assert!(j < BASE_PROFILES.len(), "missing driver prototype");
+            let base = BASE_PROFILES[j];
+            let (ram_bytes, irq_count) = match row.layout {
+                Some((_, bytes, irqs)) => (bytes, irqs),
+                None => (base.ram_bytes, base.irq_count),
+            };
             result[n] = Chip {
+                ram_bytes,
+                irq_count,
                 mcu: row.mcu,
                 package: row.package,
                 flash_bytes: row.flash_bytes,
                 gpio: row.gpio,
-                ..BASE_PROFILES[j]
+                ..base
             };
             n += 1;
         }
@@ -366,6 +375,11 @@ impl Chip {
             }
         }
     }
+    /// Port omissions are applied before group aliases, including clock-only requests.
+    pub fn excludes(&self, name: &str) -> bool {
+        variant(self.mcu).is_some_and(|v| v.omit.contains(&name))
+    }
+
     pub fn allows_pad(&self, bank: u8, index: u8) -> bool {
         index < 16
             && self
@@ -398,6 +412,11 @@ impl Chip {
 }
 
 impl Chip {
+    pub fn clock_key(&self) -> &'static str {
+        variant(self.mcu)
+            .and_then(|v| v.layout)
+            .map_or(self.driver, |p| p.0)
+    }
     pub fn banks(&self) -> Vec<serde_json::Value> {
         use serde_json::json;
         if self.driver == "h743" {
@@ -413,7 +432,7 @@ impl Chip {
         }
         let mut list =
             vec![json!({"name":"SRAM","base":self.ram,"capacity":self.ram_bytes,"link":"Main"})];
-        if self.driver == "g474" || self.driver == "f407" {
+        if matches!(self.clock_key(), "g474" | "f407") {
             let capacity = if self.driver == "g474" {
                 32 * 1024
             } else {

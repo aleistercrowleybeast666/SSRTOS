@@ -24,6 +24,23 @@ def choices(family,spec):
     return result
 
 
+def verify(family,db,signal,routes):
+    name=signal.partition("_")[0]
+    entries=db["ip"][name]["dma"]
+    direction="DMA_MEMORY_TO_PERIPH" if signal.endswith("_TX") else "DMA_PERIPH_TO_MEMORY"
+    valid=[d for d in entries if d["signal"].partition(":")[0]==signal and direction in d["direction"]]
+    for slot,channel in routes:
+        if family in ("g474","h743"):
+            target="DMA1_Channel[1-8]:DMA2_Channel[1-8]" if family=="g474" else "DMA1_Stream[0-7]:DMA2_Stream[0-7]"
+            ok=any(d["request_id"]==channel and target==d["resources"] for d in valid)
+        elif family=="f407":
+            target=f"DMA{(slot-1)//8+1}_Stream{(slot-1)%8}"
+            ok=any(d["resources"]==target and f"DMA_CHANNEL_{channel}" in d["channels"] for d in valid)
+        else:
+            ok=any(d["resources"]==f"DMA1_Channel{slot}" for d in valid)
+        require(ok,f"unverified {family} {signal} {slot} {channel}")
+
+
 def check(config,lab):
     count=0
     for family,rows in config.items():
@@ -36,20 +53,7 @@ def check(config,lab):
             count+=1
             if not lab:
                 continue
-            name=signal.partition("_")[0]
-            entries=db["ip"][name]["dma"]
-            direction="DMA_MEMORY_TO_PERIPH" if signal.endswith("_TX") else "DMA_PERIPH_TO_MEMORY"
-            valid=[d for d in entries if d["signal"].partition(":")[0]==signal and direction in d["direction"]]
-            for slot,channel in routes:
-                if family in ("g474","h743"):
-                    target="DMA1_Channel[1-8]:DMA2_Channel[1-8]" if family=="g474" else "DMA1_Stream[0-7]:DMA2_Stream[0-7]"
-                    ok=any(d["request_id"]==channel and target==d["resources"] for d in valid)
-                elif family=="f407":
-                    target=f"DMA{(slot-1)//8+1}_Stream{(slot-1)%8}"
-                    ok=any(d["resources"]==target and f"DMA_CHANNEL_{channel}" in d["channels"] for d in valid)
-                else:
-                    ok=any(d["resources"]==f"DMA1_Channel{slot}" for d in valid)
-                require(ok,f"unverified {family} {signal} {slot} {channel}")
+            verify(family,db,signal,routes)
     return count
 
 

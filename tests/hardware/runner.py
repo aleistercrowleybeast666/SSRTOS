@@ -26,9 +26,7 @@ import samples
 import schedule_trace
 import swd
 
-TARGETS = {"STM32F407VGT6": "stm32f4x", "STM32F103C8T6": "stm32f1x",
-           "STM32G474RET6": "stm32g4x", "STM32H743ZIT6": "stm32h7x"}
-TARGETS.update({name: device.target for name, device in swd.DEVICES.items()})
+TARGETS = {name: device.target for name, device in swd.DEVICES.items()}
 ROOT = Path(__file__).resolve().parents[2]
 
 def check_planned_elf(digest):
@@ -190,7 +188,7 @@ def main():
         if dap:
             cmd = swd.program_command(serial, model)
         else:
-            cmd += ["-c", "program firmware.elf verify reset exit"]
+            cmd += ["-c", "gdb port disabled", "-c", swd.programming_script(model)]
     elif args.action == "observe":
         if not args.execute:
             print(json.dumps(dict(dry_run=True, board=expected, probe=serial, writes=False,
@@ -262,12 +260,14 @@ def main():
                 raise SystemExit(f"SS732 {error}") from None
             print(json.dumps(result))
             return
-        if dap and args.execute:
+        if args.execute and (dap or args.action == "flash"):
             ranges = swd.flash_ranges(raw, model, hw["flash_bytes"])
-            preflight = (swd.confirm_core(serial, model) if args.action in ('flash', 'cycles') or args.halt_check else swd.identify(serial, model))
+            preflight = {}
+            if dap:
+                preflight = (swd.confirm_core(serial, model) if args.action in ('flash', 'cycles') or args.halt_check else swd.identify(serial, model))
             if args.action == "flash":
                 log = swd.invoke(cmd, cwd=tmp, timeout=120,
-                                 retry_examine=swd.DEVICES[model].device == 0x450)
+                                 retry_examine=dap and swd.DEVICES[model].device == 0x450)
                 held = swd.summary(log)
                 if log.count("SS_EXAMINE_ALIAS"):
                     held["examine_retries"] = log.count("SS_EXAMINE_ALIAS")

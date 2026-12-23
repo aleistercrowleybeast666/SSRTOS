@@ -21,14 +21,14 @@ impl AuxPll {
     fn rates(&self, driver: &str, group: &str, x: &Clock, r: &mut Rates) -> Result<()> {
         let i2s = group == "I2S";
         if (i2s
-            && (driver != "f407"
+            && (!matches!(driver, "f407" | "f401" | "f411")
                 || self.p.is_some()
                 || self.q.is_some()
-                || x.pll.is_none_or(|p| p.m != self.m)))
+                || x.pll.is_none_or(|p| driver != "f411" && p.m != self.m)))
             || (!i2s && driver != "h743")
             || self.taps().iter().all(|(_, div)| div.is_none())
         {
-            return Err(issue("options","H743 secondary PLLs need outputs. F407 PLLI2S only has R and shares PLLM and PLLSRC with the main PLL"));
+            return Err(issue("options","H743 secondary PLLs need outputs. F4 PLLI2S needs R and the main PLL source. Only F411 has an independent M divider"));
         }
         let s = profile(driver).ok_or_else(|| issue("source", "no clock profile"))?;
         let input = u64::from(r.input_hz);
@@ -116,7 +116,8 @@ pub(super) fn legal_output(
 }
 fn extra(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
     let o = &x.options;
-    let spec = profile(c.driver).ok_or_else(|| issue("source", "no installed clock adapter"))?;
+    let spec =
+        profile(c.clock_key()).ok_or_else(|| issue("source", "no installed clock adapter"))?;
     if o.aux_bypass && o.aux_hse_hz.is_none() {
         return Err(issue("options.aux_bypass", "provide aux_hse_hz"));
     }
@@ -190,7 +191,7 @@ pub(super) fn synthesize(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Re
         .iter()
         .any(|d| d.name == "IWDG" && d.settings.get("init") == Some(&1))
     {
-        let hz = profile(c.driver)
+        let hz = profile(c.clock_key())
             .ok_or_else(|| issue("source", "no LSI clock"))?
             .oscillators["LSI"];
         r.domains.insert("LSI".into(), hz);
@@ -223,7 +224,7 @@ pub(super) fn synthesize(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Re
     }
     for (group, opt) in [("PLL2", &o.pll2), ("PLL3", &o.pll3), ("I2S", &o.i2s)] {
         if let Some(pll) = opt {
-            pll.rates(c.driver, group, x, r)?
+            pll.rates(c.clock_key(), group, x, r)?
         }
     }
     Ok(())

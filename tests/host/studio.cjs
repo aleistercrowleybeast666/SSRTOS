@@ -156,7 +156,7 @@ async function main() {
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
-  const created = await command(['new', primary, ...(vendorTest?['minimal','--mcu','STM32H743ZGT6']:(process.argv.includes('--fmc')||process.argv.includes('--internal-data')||process.argv.includes('--lptim')||process.argv.includes('--multics'))?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
+  const created = await command(['new', primary, ...(process.argv.includes('--compact-chip')?['minimal','--mcu','STM32F401CCU6']:vendorTest?['minimal','--mcu','STM32H743ZGT6']:(process.argv.includes('--fmc')||process.argv.includes('--internal-data')||process.argv.includes('--lptim')||process.argv.includes('--multics'))?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
   assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -231,6 +231,11 @@ async function main() {
       screenshot,
       validate,
       editor: () => command(['editor', project]),
+    }
+    if(process.argv.includes('--compact-chip')){
+      await require('./studio_compact.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
     }
     if(process.argv.includes('--otg')){
       await require('./studio_usb.cjs')({...form,idle})

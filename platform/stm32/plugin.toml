@@ -33,6 +33,30 @@ scope = "F407VE by image, board and clock plan"
 cpu_hz = 96000000
 clock = { source = "PLL_HSI", pll = {m = 8, n = 192, div = 4}, ahb_div = 1, apb1_div = 4, apb2_div = 2, voltage_scale = 1, flash_wait_states = 4 }
 
+[family.f401]
+clock_controls = { vdd_floor = true, outputs = ["PLL1Q"], auxiliary = { i2s = ["r"] }, peripheral = { RTC = ["LSE","LSI"], SDIO = ["PLL1Q"], USB = ["PLL1Q"] } }
+series = "STM32F4"
+database = "stm32f407vg"
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
+reference = []
+scope = "F401 generated map. Board, VDD and oscillator require integration checks"
+
+[family.f401.preset]
+cpu_hz = 84000000
+clock = { source = "PLL_HSI", pll = {m = 8, n = 168, div = 4}, ahb_div = 1, apb1_div = 2, apb2_div = 1, voltage_scale = 2, flash_wait_states = 5 }
+
+[family.f411]
+clock_controls = { vdd_floor = true, outputs = ["PLL1Q"], auxiliary = { i2s = ["r"] }, peripheral = { RTC = ["LSE","LSI"], SDIO = ["PLL1Q"], USB = ["PLL1Q"] } }
+series = "STM32F4"
+database = "stm32f407vg"
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
+reference = []
+scope = "F411 generated map. Board, VDD and oscillator require integration checks"
+
+[family.f411.preset]
+cpu_hz = 96000000
+clock = { source = "PLL_HSI", pll = {m = 8, n = 192, div = 4}, ahb_div = 1, apb1_div = 2, apb2_div = 1, voltage_scale = 1, flash_wait_states = 5 }
+
 [family.g474]
 clock_controls = { outputs = ["PLL1P","PLL1Q"], peripheral = { RTC = ["LSE","LSI"] } }
 series = "STM32G4"

@@ -159,6 +159,12 @@ pub(super) fn resolve(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Resul
     let spec = profile(driver).ok_or_else(|| issue("source", "unavailable clock adapter"))?;
     let mux = selectors(driver).ok_or_else(|| issue("source", "unavailable kernel selectors"))?;
     let o = &x.options;
+    if let Some(name) = o.kernels.keys().find(|n| c.excludes(n)) {
+        return Err(issue(
+            "options.kernels",
+            &format!("{name} is not available on {}", c.mcu),
+        ));
+    }
     let mut sel = requested(o, driver)?;
     for d in h
         .devices

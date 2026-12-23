@@ -38,8 +38,8 @@ def snapshot(options):
     part=options.mcu
     cpu=spec["define"]
     name=spec["family"]
-    require(re.fullmatch("STM32[A-Z0-9]{6}T6",part) and re.fullmatch("stm32[fgh][0-9]xx",name)
-            and re.fullmatch("STM32[A-Z0-9]{4}x[xB]",cpu) and cpu[:9]==part[:9]
+    require(re.fullmatch("STM32[A-Z0-9]{6}[TU]6",part) and re.fullmatch("stm32[fgh][0-9]xx",name)
+            and re.fullmatch("STM32[A-Z0-9]{4}x[xBCE]",cpu) and cpu[:9]==part[:9]
             and name[:7]==part[:7].lower(),"pack identity mismatch")
     hal,device,core=roots(part,options.pack,options.hal,options.header,options.core)
     targets=spec["selection"]

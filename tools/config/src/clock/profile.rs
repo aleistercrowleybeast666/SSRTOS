@@ -40,7 +40,7 @@ pub fn profile(driver: &str) -> Option<&'static Profile> {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct Options {
-    /// Guaranteed board supply floor, not a measurement. F407 only.
+    /// Guaranteed board supply floor, not a measurement. STM32F4 only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vdd_min_mv: Option<u32>,
     /// Explicit LDO board declaration. H743 only.
@@ -81,13 +81,12 @@ impl Options {
     pub(crate) fn point(&self, driver: &str, sys: u32) -> Result<&'static Point> {
         let a =
             profile(driver).ok_or_else(|| issue("source", "no installed static clock adapter"))?;
-        if self
-            .vdd_min_mv
-            .is_some_and(|v| driver != "f407" || !(1800..=3600).contains(&v))
-        {
+        if self.vdd_min_mv.is_some_and(|v| {
+            !matches!(driver, "f407" | "f401" | "f411") || !(1800..=3600).contains(&v)
+        }) {
             return Err(issue(
                 "options.vdd_min_mv",
-                "only F407 supply floors of 1800..3600 mV are modeled",
+                "only STM32F4 supply floors of 1800..3600 mV are modeled",
             ));
         }
         if self.confirm_ldo && driver != "h743" {
@@ -103,7 +102,7 @@ impl Options {
             ));
         }
         let extra = match driver {
-            "f407" => self.vdd_min_mv.is_some_and(|v| v >= 2700),
+            "f407" | "f401" | "f411" => self.vdd_min_mv.is_some_and(|v| v >= 2700),
             "g474" => sys > a.operating[0].sys,
             "h743" => self.confirm_ldo,
             _ => false,

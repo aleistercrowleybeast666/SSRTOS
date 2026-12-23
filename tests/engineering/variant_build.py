@@ -25,6 +25,21 @@ def prepare(path,part,protected):
          and check["protected"]["adapter"]==(family!="f103"),"profile mismatch")
     text=base.split("devices =")[0].split("[pins]")[0].strip()
     text=re.sub(r"flash_bytes = \d+",f'flash_bytes = {entry["flash_bytes"]}',text)
+    if (clock:=entry["clock"]) in ("f401","f411"):
+        # Exercise the real clock plan, not only the 16 MHz reset path.
+        mhz,scale,wait=(84,2,2) if clock=="f401" else (100,1,3)
+        text=re.sub(r"cpu_hz = \d+",f"cpu_hz = {mhz*1000000}",text)
+        text+=f"""
+[clock]
+source="PLL_HSI"
+pll={{m=8,n={mhz},div=2}}
+apb1_div=2
+apb2_div=1
+ahb_div=1
+voltage_scale={scale}
+flash_wait_states={wait}
+options={{vdd_min_mv=2700}}
+"""
     lines,port=device(family,"USART1")
     hw=text+"\n\n[pins]\n"+"\n".join(lines)+"\n\n"+port
     grants='    {device="USART1",rights=["read","write"],exclusive=true}'
@@ -52,16 +67,23 @@ def run(path,key):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     parser.add_argument("--out",type=Path)
+    parser.add_argument("--family",help="comma separated core groups or full ordering codes")
     parser.add_argument("--sample",action="store_true")
     parser.add_argument("--jobs",type=int,default=3)
     parser.add_argument("--mode",choices=("standard","protected","both"),default="both")
     args=parser.parse_args()
     cases=[]
+    requested=set(args.family.upper().split(",")) if args.family else set()
+    if requested-set(PARTS)-{x[5:9] for x in PARTS}:
+        parser.error("unrecognized variant or group")
     for part,spec in PARTS.items():
+        if requested and part not in requested and part[5:9] not in requested:
+            continue
         if args.sample and part not in ("STM32F103CBT6","STM32F405RGT6","STM32G474CBT6","STM32H743ZGT6"):
             continue
         if args.mode!="protected":
             cases.append(part+"_standard")
         if args.mode!="standard" and spec["driver"]!="f103":
             cases.append(part+"_protected")
+    need(bool(cases),"no order codes selected")
     suite(cases,run,args.out,args.jobs)

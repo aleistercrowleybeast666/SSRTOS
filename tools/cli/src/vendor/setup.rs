@@ -21,7 +21,7 @@ pub(crate) fn describe(c: &chip::Chip, p: Option<&Project>) -> Value {
             devices.insert(format!("GPIO{}", (b'A' + index as u8) as char));
         }
     }
-    let pin_free = ss_config::vendor::extensions(c.driver);
+    let pin_free = ss_config::vendor::extensions_for(c);
     devices.extend(pin_free.keys().cloned());
     let controllers=devices.into_iter().map(|name|{
         let standalone=pin_free.contains_key(&name);
@@ -74,7 +74,7 @@ fn mapping(p: &Project, raw: &str, owner: &str) -> Fallible<Vendor> {
         };
         let key = p.hardware.controller(device);
         if !p.hardware.devices.iter().any(|d| d.name == key)
-            && !ss_config::vendor::extensions(p.chip()?.driver).contains_key(key)
+            && !ss_config::vendor::extensions_for(p.chip()?).contains_key(key)
             || backends.insert(key.to_owned(), api).is_some()
         {
             return Err(format!("SS223 unknown or duplicate hardware controller {device}").into());

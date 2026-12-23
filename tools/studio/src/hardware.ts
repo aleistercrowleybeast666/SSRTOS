@@ -60,9 +60,9 @@ function mcuSwap(value: string) {
   if (hw.devices.length) s.notice = tr('已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。')
 }
 function clockPanel(hw: Hardware, c: Json) {
-  const plugin = s.catalog.platforms?.find((p: Json) => p.family?.[c.driver])
+  const plugin = s.catalog.platforms?.find((p: Json) => p.family?.[c.clock_key ?? c.driver])
   if (!plugin) return ''
-  const family = plugin.family[c.driver]
+  const family = plugin.family[c.clock_key ?? c.driver]
   const plan = family.preset
   const active = hw.clock
   const choose = (pll: boolean) =>

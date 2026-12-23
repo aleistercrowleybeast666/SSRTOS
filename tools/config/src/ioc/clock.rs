@@ -259,12 +259,12 @@ impl Input<'_> {
         }
         let sys = match (source, pll) {
             (Source::Hsi, None) => part.clock_hz,
-            (Source::Csi, None) => profile(part.driver)
+            (Source::Csi, None) => profile(part.clock_key())
                 .and_then(|p| p.oscillators.get("CSI").copied())
                 .ok_or("missing CSI")?,
             (Source::Hse, None) => hse_hz.ok_or("missing HSE")?,
             (_, Some(factors)) => {
-                let p = profile(part.driver).ok_or("missing clock profile")?;
+                let p = profile(part.clock_key()).ok_or("missing clock profile")?;
                 let input = if source == Source::PllCsi {
                     *p.oscillators.get("CSI").ok_or("missing CSI")?
                 } else {

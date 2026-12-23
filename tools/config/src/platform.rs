@@ -69,7 +69,7 @@ pub fn selection(chip: &chip::Chip) -> Option<(&'static Plugin, &'static Family)
     let plugin = stm32();
     plugin
         .family
-        .get(chip.driver)
+        .get(chip.clock_key())
         .map(|family| (plugin, family))
 }
 
@@ -127,7 +127,7 @@ pub fn describe(c: &chip::Chip) -> Option<Value> {
         json!({"plugin":plugin.id, "family":family, "chip":c, "memory":c.banks(),
         "reference_target":family.reference.iter().any(|x|x==c.mcu),
         "board_evidence":"UNKNOWN","confirmation":"requires matching board, firmware and clock plan",
-        "clock_limits":crate::clock::profile(c.driver),"clock_selectors":crate::clock::selectors(c.driver), "system_timer":"SysTick", "budget_timer":timer, "peripherals":hardware::database(c.mcu),
+        "clock_limits":crate::clock::profile(c.clock_key()),"clock_selectors":crate::clock::selectors(c.driver), "system_timer":"SysTick", "budget_timer":timer, "peripherals":hardware::database(c.mcu),
         "protection_available":c.protected && c.mpu && c.budget_timer().is_some(),
         "firmware_loading":"static", "host_plugin_runs_on_device":false,
         "trusted_adapter":plugin.backend, "reset_clock":"HSI"}),

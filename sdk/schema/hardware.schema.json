@@ -378,7 +378,7 @@
           "minimum": 0.0
         },
         "vdd_min_mv": {
-          "description": "Guaranteed board supply floor, not a measurement. F407 only.",
+          "description": "Guaranteed board supply floor, not a measurement. STM32F4 only.",
           "type": [
             "integer",
             "null"

@@ -49,6 +49,64 @@ apb = [42000000,84000000]
 flash_step = 30000000
 max_ws = 7
 
+# RM0368 table 6 and RM0383 table 5. Conservative bins also cover
+# the lowest declared VDD. A larger bin is used only with an explicit floor.
+[f401]
+crystal = [4000000,26000000]
+bypass = [1000000,50000000]
+pads = ["PH0","PH1"]
+m = [2,63]
+n = [50,432]
+input = [1000000,2000000]
+vco = [100000000,432000000]
+main = [24000000,84000000]
+divisors = [2,4,6,8]
+oscillators = { HSI=16000000, LSI=32000, LSE=32768 }
+[[f401.operating]]
+id = "conservative"
+scale = 2
+sys = 84000000
+ahb = 84000000
+apb = [42000000,84000000]
+flash_step = 16000000
+max_ws = 5
+[[f401.operating]]
+id = "vdd_2v7"
+scale = 2
+sys = 84000000
+ahb = 84000000
+apb = [42000000,84000000]
+flash_step = 30000000
+max_ws = 5
+
+[f411]
+crystal = [4000000,26000000]
+bypass = [1000000,50000000]
+pads = ["PH0","PH1"]
+m = [2,63]
+n = [50,432]
+input = [1000000,2000000]
+vco = [100000000,432000000]
+main = [24000000,100000000]
+divisors = [2,4,6,8]
+oscillators = { HSI=16000000, LSI=32000, LSE=32768 }
+[[f411.operating]]
+id = "conservative"
+scale = 1
+sys = 100000000
+ahb = 100000000
+apb = [50000000,100000000]
+flash_step = 16000000
+max_ws = 6
+[[f411.operating]]
+id = "vdd_2v7"
+scale = 1
+sys = 100000000
+ahb = 100000000
+apb = [50000000,100000000]
+flash_step = 30000000
+max_ws = 6
+
 [g474]
 crystal = [4000000,48000000]
 bypass = [4000000,48000000]

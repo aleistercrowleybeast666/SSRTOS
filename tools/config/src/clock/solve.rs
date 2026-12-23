@@ -47,7 +47,7 @@ fn fits(rate: u32, div: u32, max: u32, need: Option<u32>) -> bool {
 }
 impl Request {
     fn choose(&self, c: &Chip, sys: u32, ahb: u32) -> Result<Option<Clock>> {
-        let p = self.options.point(c.driver, sys)?;
+        let p = self.options.point(c.clock_key(), sys)?;
         if !fits(sys, ahb, p.ahb, self.ahb_hz) {
             return Ok(None);
         }
@@ -76,11 +76,11 @@ impl Request {
     }
     pub fn solve(&self, c: &Chip) -> Result<Solution> {
         let spec =
-            profile(c.driver).ok_or_else(|| issue("source", "no installed clock profile"))?;
+            profile(c.clock_key()).ok_or_else(|| issue("source", "no installed clock profile"))?;
         if self.cpu_hz == 0 {
             return Err(issue("cpu_hz", "positive CPU target required"));
         }
-        self.options.point(c.driver, self.cpu_hz)?;
+        self.options.point(c.clock_key(), self.cpu_hz)?;
         let mut diagnostic = None;
         let mut remaining = 8192usize;
         for ahb in AHB {

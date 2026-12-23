@@ -64,7 +64,7 @@ impl Search<'_> {
             return v == hz;
         }
         if matches!(s, "CSI" | "LSI" | "HSI48") {
-            return profile(self.c.driver)
+            return profile(self.c.clock_key())
                 .and_then(|a| a.oscillators.get(s))
                 .copied()
                 == Some(hz);
@@ -187,7 +187,8 @@ impl Request {
         let mut result = BTreeMap::new();
         for (name, &hz) in &self.peripheral_hz {
             let shared = mux::group(c.driver, name);
-            if hz == 0
+            if c.excludes(name)
+                || hz == 0
                 || shared.is_none()
                     && name != "RTC"
                     && !(c.driver == "f407" && matches!(name.as_str(), "SDIO" | "USB"))

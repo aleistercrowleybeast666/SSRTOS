@@ -28,6 +28,13 @@ impl Plan {
     fn power(&mut self, driver: &str, rcc: u32, states: u32, hclk: u32, x: &Clock, r: &Rates) {
         match driver {
             "f103" => self.update(0x4002_2000, 0x17, 0x10 | states),
+            "f401" | "f411" => {
+                self.update(rcc + 0x40, 1 << 28, 1 << 28);
+                // RM0368/RM0383. Program VOS before PLLON, check VOSRDY after lock.
+                let vos = if driver == "f401" { 2 } else { 3 };
+                self.update(0x4000_7000, 3 << 14, vos << 14);
+                self.update(0x4002_3c00, 7, states);
+            }
             "f407" => {
                 self.update(rcc + 0x40, 1 << 28, 1 << 28);
                 self.keep(0x4000_7000, 1 << 14, 1 << 14); // reset Scale 1
@@ -116,7 +123,7 @@ pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> 
         plan.keep(rcc, 0x1c, 4);
     }
     plan.power(
-        c.driver,
+        c.clock_key(),
         rcc,
         u32::from(x.flash_wait_states),
         r.ahb_hz,
@@ -138,7 +145,10 @@ pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> 
     }
     plan.keep(rcc, ready, ready);
     plan.secondary(c.driver, rcc, r, x);
-    plan.pll(c.driver, rcc, x, r);
+    plan.pll(c.clock_key(), rcc, x, r);
+    if matches!(c.clock_key(), "f401" | "f411") && x.pll.is_some() {
+        plan.keep(0x4000_7004, 1 << 14, 1 << 14);
+    }
     plan.prescale(c.driver, rcc, x, r);
     let sw = match x.source {
         Source::Hsi => hsi,

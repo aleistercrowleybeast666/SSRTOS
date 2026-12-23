@@ -81,15 +81,21 @@ impl Plan {
                     (ext << 16) | (pre << 17) | ((p.n - 2) << 18),
                 )
             }
-            "f407" => {
+            "f407" | "f401" | "f411" => {
                 let q = out.get("PLL1Q").copied().unwrap_or(10);
                 let fields = p.m | (p.n << 6) | ((p.div / 2 - 1) << 16) | (ext << 22) | (q << 24);
                 self.update(rcc + 4, 0x0f43_7fff, fields);
                 if let Some(i2s) = &x.options.i2s {
                     self.update(
                         rcc + 0x84,
-                        0x7000_7fc0,
-                        (i2s.n << 6) | (i2s.r.unwrap() << 28),
+                        if driver == "f411" {
+                            0x7000_7fff
+                        } else {
+                            0x7000_7fc0
+                        },
+                        (if driver == "f411" { i2s.m } else { 0 })
+                            | (i2s.n << 6)
+                            | (i2s.r.unwrap() << 28),
                     );
                     self.update(rcc, 1 << 26, 1 << 26);
                     self.keep(rcc, 1 << 27, 1 << 27);

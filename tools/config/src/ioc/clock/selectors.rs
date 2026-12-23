@@ -176,7 +176,7 @@ impl Input<'_> {
             confirm_ldo: self.1.confirm_ldo,
             ..Options::default()
         };
-        let p = crate::clock::profile(part.driver).ok_or("clock profile missing")?;
+        let p = crate::clock::profile(part.clock_key()).ok_or("clock profile missing")?;
         for (key, raw) in self.0 {
             if let Some(name) = group(part, key) {
                 let clock = kernel(part, &name, raw)?;
