@@ -23,10 +23,17 @@ pub fn bus_setting(n: &str, k: &str) -> bool {
         || (i2c(n)
             && matches!(
                 k,
-                "single_master" | "bus_clear" | "speed_hz" | "rise_ns" | "fall_ns"
+                "single_master" | "bus_clear" | "speed_hz" | "rise_ns" | "fall_ns" | "address_bits"
             ))
 }
 impl crate::Project {
+    pub fn i2c_ten(&self) -> bool {
+        self.hardware.devices.iter().any(|d| {
+            i2c(&d.name)
+                && d.settings.get("init") == Some(&1)
+                && d.settings.get("address_bits") == Some(&10)
+        })
+    }
     pub fn bus_recovery(&self) -> bool {
         self.hardware.devices.iter().any(Device::clearable)
     }
@@ -109,6 +116,7 @@ impl Device {
             || !matches!(driver, "f103" | "f407")
             || self.settings.keys().any(|k| {
                 bus_setting(&self.name, k)
+                    && !(k == "address_bits" && self.settings.get(k) == Some(&7))
                     && !matches!(k.as_str(), "mode" | "bus_clear" | "stepped")
             })
         {
@@ -317,6 +325,9 @@ pub(super) fn spi_words(
 
 pub(super) fn i2c_words(d: &Device, ip: Ip, hz: u32) -> Result<[u32; 6], &'static str> {
     let get = |k: &str, v: u32| d.settings.get(k).copied().unwrap_or(v);
+    if !matches!(get("address_bits", 7), 7 | 10) {
+        return Err("I2C address_bits must be 7 or 10");
+    }
     let rate = get("speed_hz", 100_000);
     if get("bus_clear", 0) > 1
         || get("single_master", 0) > 1

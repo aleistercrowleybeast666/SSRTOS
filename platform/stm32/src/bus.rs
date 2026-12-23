@@ -87,6 +87,12 @@ enum Phase {
     Lost,
     Start,
     Address,
+    #[cfg(any(test, feature = "ip-i2c10"))]
+    TenHeader,
+    #[cfg(any(test, feature = "ip-i2c10"))]
+    TenLow,
+    #[cfg(any(test, feature = "ip-i2c10"))]
+    TenAck,
     Transmit,
     Transmitted,
     Receive,
@@ -238,7 +244,12 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                         && tx + op.receive == 0
                         && op.endpoint == 0 => {}
                 (Bus::I2c, Ip::I2C1 | Ip::I2C2)
-                    if selected::STEP_I2C && (8..=119).contains(&op.endpoint) => {}
+                    if selected::STEP_I2C
+                        && if plan.ten_bit() {
+                            op.endpoint < 1024
+                        } else {
+                            (8..=119).contains(&op.endpoint)
+                        } => {}
                 _ => return Err(SsResult::Invalid),
             }
             self.base = plan.hw.base;
@@ -424,11 +435,36 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             return Err(SsResult::Io);
         }
         match self.phase {
+            // On v1 a 10-bit read always starts with the two-byte write
+            // address. A read after that exchange repeats only the header.
+            #[cfg(any(test, feature = "ip-i2c10"))]
+            Phase::TenHeader if sr & SB != 0 => {
+                self.io.write(r + 0x10, 0xf0 | ((self.address >> 7) & 6));
+                self.phase = Phase::TenLow;
+            }
+            #[cfg(any(test, feature = "ip-i2c10"))]
+            Phase::TenLow if sr & 8 != 0 => {
+                self.io.write(r + 0x10, self.address & 255);
+                self.phase = Phase::TenAck;
+            }
+            #[cfg(any(test, feature = "ip-i2c10"))]
+            Phase::TenAck if sr & ADDR != 0 => {
+                let _ = self.io.read(r + 0x18);
+                if self.tx_len == 0 {
+                    self.request_start()
+                } else {
+                    self.phase = Phase::Transmit
+                }
+            }
             Phase::Start if sr & SB != 0 => {
-                self.io.write(
-                    r + 0x10,
-                    self.address << 1 | u32::from(self.sent == self.tx_len),
-                );
+                let header = if cfg!(any(test, feature = "ip-i2c10"))
+                    && self.route.is_some_and(Route::ten_bit)
+                {
+                    0xf1 | ((self.address >> 7) & 6)
+                } else {
+                    self.address << 1 | u32::from(self.sent == self.tx_len)
+                };
+                self.io.write(r + 0x10, header);
                 self.phase = Phase::Address;
             }
             Phase::Address if sr & ADDR != 0 => self.clear_address(),
@@ -509,6 +545,13 @@ impl<R: FrameIo> Port for Controller<'_, R> {
             && self.route.is_some_and(|p| {
                 matches!(p.hw.ip, Ip::Uart1 | Ip::Uart2) && p.words[5] & crate::native::IDLE != 0
             })
+    }
+    #[cfg(any(test, feature = "ip-i2c10"))]
+    fn ten_bit(&self, device: u16) -> bool {
+        let Some(Kind::Route(i)) = self.devices.get(device as usize).map(|d| d.kind) else {
+            return false;
+        };
+        self.routes.get(i as usize).is_some_and(Route::ten_bit)
     }
     #[cfg(any(test, feature = "ip-scan"))]
     fn scan_channels(&self, device: u16) -> Option<u32> {

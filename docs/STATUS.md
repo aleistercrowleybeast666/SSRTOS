@@ -873,3 +873,10 @@ LPTIM1 和 H7 的 2..5 使用现有设备路由、时钟选择和 IRQ 分派。�
 - 首次 DMA 模型复验暴露通用夹具把 UART 的 115200 用作 SPI route 参数，改为实际生成的单片选 0。新增超时测试核实旧票先返回一次 TIMEOUT，再返回 STALE，不取消新事务。原有生命周期语义保留。
 - Protected 首轮被原“只能选 0”配置定理拒绝。按选择数量检查端点范围、控制器一致性和逐对独立输出。八路单个长表达式超出 Lean 判定实例搜索，拆成多条定理后复验成功，未改 Lean 内核模型。
 - [6 项 ARM 复验](../tests/engineering/multics-build.json)含 4 项 Protected、F407 八片选、12 个字段破坏样例和 9 个配置反例。340 项 Rust 检查和 SSStudio --multics 浏览器实际保存通过。硬件 UNKNOWN。
+
+## 7o · I²C 十位寻址
+
+新增按控制器选择的 7 位或 10 位静态地址空间，旧默认与同步调用保持七位。C 使用原 SVC 和未左移地址，Rust 新增 i2c_start_at。分步、事件与支持的 DMA 路径遵守地址权限，IOC 和 SSStudio 可配置。F1/F4 先发两字节写头，读时重复 START。G4/H7 用 ADD10，写后读才设 HEAD10R。
+
+- [6 份 ARM 制品](../tests/engineering/i2c-ten-build.json)含 2 个中文路径的 IOC 创建与复导、4 个 Protected 配置。F1 错位数及越界反例，制品地址宽度标志突变被拒绝。初始 G474 误用 PB6 被拒绝并保留为反例，改为本系列已核对的 PB8/PB9。
+- 3 组新增寄存器序列及 DMA NACK 主机测试、SSStudio --devices 回归和 322 个 C / Rust 索引条目通过。需真实十位外设确认，硬件 UNKNOWN。

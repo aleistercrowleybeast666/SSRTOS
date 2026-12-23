@@ -168,6 +168,7 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
   } else if (name.startsWith('I2C')) {
     content.push(
       grid(
+        f('address_bits', tr('从机地址位数'), [7, 10], true),
         f('speed_hz', tr('速率 (Hz)'), undefined, true),
         f('rise_ns', tr('上升时间 (ns)'), undefined, true),
         f('fall_ns', tr('下降时间 (ns)'), undefined, true),

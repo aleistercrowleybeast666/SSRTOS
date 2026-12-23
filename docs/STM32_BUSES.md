@@ -75,7 +75,9 @@ settings = { init=1, mode=0, divider=16, data_bits=8, cs1_mode=3, cs1_divider=64
 
 ### I²C 主机
 
-* F103C8 支持 I2C1..2，F407VE 支持 I2C1..3，G474RE 和 H743ZI 支持 I2C1..4。按未移位的七位地址 0x08..0x77 授权。每个方向 0..64 字节，至少一个方向非空。写后读在同一事务中发重复 START。
+* F103C8 支持 I2C1..2，F407VE 支持 I2C1..3，G474RE 和 H743ZI 支持 I2C1..4。默认按未移位的七位地址 0x08..0x77 授权。每个方向 0..64 字节，至少一个方向非空。写后读在同一事务中发重复 START。
+* 显式设置 `address_bits=10` 选择十位总线，使用原始地址 0..1023。一个控制器一次配置一种位数，所有授权和请求都按该位数解释。即使目标地址小于 128 仍发送十位地址帧。更改配置后重新核对每条授权。C 用原 `ss_driver_i2c_start`，Rust 用 `d.i2c_start_at(0x355,&[0x11],2,10)`。旧 `i2c_start` 的地址参数仍是 u8。旧同步 API 仅适用七位。IOC 的 `I2C_ADDRESSINGMODE_10BIT` 导入同一设置，`--endpoints I2C1=0x355` 只授权该设备。
+* [F1/F4 协议](https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=759) 先发写地址头和低八位，读时重复起始后只发含读位的头。[G4/H7 协议](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=1679) 对纯读设置完整十位序列，写后读才设 HEAD10R。主机模型验证两类序列、DMA 切向和 NACK。见 [C / Rust 与 IOC 样例](../tests/engineering/i2c_ten_build.py)和[离线记录](../tests/engineering/i2c-ten-build.json)。未做十位从设备实测。
 * `speed_hz` 为标称上限 10000..400000，默认 100000。`rise_ns` 与 `fall_ns` 为用户提供的线路假设。工具按速度等级计算 F1/F4 的 CCR、TRISE，或按模拟滤波器 50..260 ns、数字滤波器关闭计算 G4/H7 的 TIMINGR。分频向慢侧取整，边沿时间和同步可能进一步降低速率。代码不会把 IOC 中另一套时钟下的寄存器值直接写入芯片。
 * 分步恢复只复位本控制器，不在临界区试图脉冲解锁从设备。保持 SCL/SDA 为低的外设需独立处理。总线仲裁失败后不对其他主机发 STOP。外接设备、时序和实际恢复仍须集成验证。
 

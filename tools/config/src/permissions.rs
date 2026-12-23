@@ -124,7 +124,7 @@ impl Permission {
             ),
             n if crate::routing::i2c(n) => (
                 supports(I2cRead)||supports(I2cStart),
-                "use unshifted I2C addresses in 0x08..0x77",
+                "use unshifted I2C addresses in 0x08..0x77 or 0..0x3ff with address_bits=10",
             ),
             n if crate::can::instance(n) && d.can.is_some() => (
                 self.exclusive && crate::can::interval(first,last),

@@ -1,5 +1,6 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  从机地址位数: 'Target address bits',
   端点: 'Endpoint',
   '硬件 NSS 仅支持端点 0。请在引脚列表选择对应的复用脚。':
     'Hardware NSS supports endpoint 0 only. Select an NSS alternate function in the pin list.',

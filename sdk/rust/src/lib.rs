@@ -982,6 +982,10 @@ pub mod driver {
             receive: usize,
             timeout: u32,
         ) -> Result<u32> {
+            self.i2c_start_at(address.into(),tx,receive,timeout)
+        }
+        /// Use an unshifted address in the statically configured 7- or 10-bit namespace.
+        pub fn i2c_start_at(self, address:u16, tx:&[u8], receive:usize, timeout:u32)->Result<u32>{
             let mut request = BusRequest::new(tx, receive)?;
             // SAFETY: request storage is borrowed only for this synchronous copy.
             checked(unsafe { ss_driver_i2c_start(self.0, address.into(), &mut request, timeout) })?;

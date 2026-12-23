@@ -32,6 +32,7 @@ impl Transfer {
         maximum: Tick,
         dma: bool,
         channels: Option<u32>,
+        ten_bit: bool,
     ) -> Ss {
         if self.timeout == 0
             || self.timeout > maximum.min(super::MAX_INTERVAL)
@@ -88,7 +89,14 @@ impl Transfer {
             Bus::Uart if dma && self.endpoint == 0 && tx + self.receive > 0 => {
                 (if tx > 0 { WRITE } else { 0 }) | if self.receive > 0 { READ } else { 0 }
             }
-            Bus::I2c if (8..=119).contains(&self.endpoint) && tx + self.receive > 0 => {
+            Bus::I2c
+                if tx + self.receive > 0
+                    && if ten_bit {
+                        self.endpoint < 1024
+                    } else {
+                        (8..=119).contains(&self.endpoint)
+                    } =>
+            {
                 let read = if self.receive > 0 { READ } else { 0 };
                 read | if tx > 0 { WRITE } else { 0 }
             }
@@ -118,6 +126,10 @@ impl Transfer {
 pub trait Port {
     /// DMA controllers use a dedicated right and must be drained even on partial start.
     fn dma_for(&self, _device: Id) -> bool {
+        false
+    }
+    /// Static controller property. Never infer the wire address width from the value.
+    fn ten_bit(&self, _device: Id) -> bool {
         false
     }
     fn scan_channels(&self, _device: Id) -> Option<u32> {
@@ -198,6 +210,7 @@ impl<P: Port> Service<P> {
             self.maximum,
             dma,
             self.port.scan_channels(op.device),
+            op.bus == Bus::I2c && self.port.ten_bit(op.device),
         )?;
         if self.active.is_some() {
             return Err(SsResult::Busy);

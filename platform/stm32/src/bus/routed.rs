@@ -18,6 +18,11 @@ const HALF: u32 = 1 << 6;
 const BITS: u32 = 63;
 
 impl Route {
+    pub(super) fn ten_bit(&self) -> bool {
+        cfg!(any(test, feature = "ip-i2c10"))
+            && matches!(self.hw.ip, Ip::I2C1 | Ip::I2C2)
+            && self.words[5] & crate::native::I2C_TEN != 0
+    }
     pub(crate) fn spi_init(&self, io: &mut impl Registers) -> Ss {
         let b = self.hw.base;
         let [_, a, c, bsrr, mask, flags] = self.words;
@@ -89,6 +94,10 @@ impl<R: FrameIo> Controller<'_, R> {
                     return Err(SsResult::Busy);
                 }
                 self.request_start();
+                #[cfg(any(test, feature = "ip-i2c10"))]
+                if p.ten_bit() {
+                    self.phase = Phase::TenHeader;
+                }
                 Ok(())
             }
             Ip::I2C2 if selected::STEP_I2C => {
@@ -115,9 +124,17 @@ impl<R: FrameIo> Controller<'_, R> {
     pub(super) fn start_i2c2(&mut self, read: bool) {
         let size = if read { self.rx_len } else { self.tx_len };
         let end = if read || self.rx_len == 0 { V2_LAST } else { 0 };
+        // SADD is unshifted for ADD10. HEAD10R is legal only on the
+        // repeated read after a completed write to this same address.
+        let address =
+            if cfg!(any(test, feature = "ip-i2c10")) && self.route.is_some_and(Route::ten_bit) {
+                self.address | (1 << 11) | (u32::from(read && self.tx_len != 0) << 12)
+            } else {
+                self.address << 1
+            };
         self.io.write(
             self.base + 4,
-            self.address << 1 | u32::from(read) << 10 | V2_START | (size as u32) << 16 | end,
+            address | u32::from(read) << 10 | V2_START | (size as u32) << 16 | end,
         );
         self.phase = if read {
             Phase::Receive

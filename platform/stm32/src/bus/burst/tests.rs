@@ -337,3 +337,34 @@ fn concurrent_tx_and_abort_do_not_reset_stream_or_spoof_dma_rx() {
     assert_eq!(c.io.read(gate) & 192, 0);
     assert!(!c.io.trace.iter().any(|&(a, _)| a == p.hw.reset));
 }
+
+#[test]
+fn ten_bit_dma_keeps_full_address_on_both_pulses() {
+    let p = Route {
+        hw: g474::I2C1,
+        words: [16000000, 1, 0, 0, 0, crate::native::I2C_TEN],
+    };
+    let mut c = fixture(G474, &p, &[0, 1, 1, 17, 10, 16, 0, 1]);
+    let b = p.hw.base;
+    c.io.write(b, 1);
+    c.io.w1c.insert(b + 28, b + 24);
+    c.start(
+        Transfer {
+            endpoint: 0x355,
+            ..request(Bus::I2c, 2)
+        },
+        &[7],
+    )
+    .unwrap();
+    assert_eq!(c.io.read(b + 4), 0x0001_2b55);
+    c.io.write(g474::DMA1, 2);
+    c.io.write(g474::DMA1 + 12, 0);
+    c.io.write(b + 24, 64);
+    assert_eq!(c.step(), Ok(None));
+    assert_eq!(c.io.read(b + 4), 0x0202_3f55);
+    c.io.write(b + 24, 16 | 32);
+    assert_eq!(c.step(), Err(SsResult::Io));
+    c.abort().unwrap();
+    assert!(!c.burst.active());
+    assert_eq!(c.io.read(g474::DMAMUX1 + 36), 0);
+}

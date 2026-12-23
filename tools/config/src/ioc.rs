@@ -489,8 +489,9 @@ pub fn parse_board(
                         (true, "NSS", "SPI_NSS_HARD_OUTPUT" | "SPI_NSS_SOFT") => {
                             Some(("hw_cs", Some(u32::from(v.ends_with("_HARD_OUTPUT")))))
                         }
-                        (true, "Mode", "SPI_MODE_MASTER")
-                        | (false, "AddressingMode", "I2C_ADDRESSINGMODE_7BIT") => continue,
+                        (true, "Mode", "SPI_MODE_MASTER") => continue,
+                        (false, "AddressingMode", "I2C_ADDRESSINGMODE_10BIT") => Some(("address_bits",Some(10))),
+                        (false, "AddressingMode", "I2C_ADDRESSINGMODE_7BIT") => Some(("address_bits",Some(7))),
                         (false, "ClockSpeed" | "I2C_Speed_Frequency", s) => {
                             Some(("speed_hz", s.parse().ok()))
                         }

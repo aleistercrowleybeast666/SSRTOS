@@ -854,3 +854,119 @@ fn controller_never_accepts_a_secondary_route_from_a_different_spi_instance() {
     );
     assert!(c.io.trace.is_empty());
 }
+
+#[test]
+fn ten_bit_v1_addresses_repeated_start_and_legacy_ack_sequence() {
+    use crate::silicon::{f103, f407};
+    use ss_driver::bus::EventPort;
+    for (host, hw) in [(Host::F103, f103::I2C1), (Host::F407, f407::I2C2)] {
+        for address in [0, 0x52, 0x1a2, 0x27f, 0x3ff] {
+            let b = hw.base;
+            let irq = u32::from(hw.irq);
+            let first = 0xf0 | ((address >> 8) << 1);
+            let low = address & 255;
+            let p = Route {
+                hw,
+                words: [
+                    8_000_000,
+                    8,
+                    40,
+                    9,
+                    100_000,
+                    crate::native::I2C_TEN | (1 << 31),
+                ],
+            };
+            for (write, read) in [(true, false), (true, true), (false, true)] {
+                let mut c = routed(core::slice::from_ref(&p));
+                c.host = host;
+                nvic(&mut c.io);
+                let req = Transfer {
+                    bus: Bus::I2c,
+                    endpoint: address,
+                    ..op(0, usize::from(read))
+                };
+                c.start(req, if write { &[0xab] } else { &[] }).unwrap();
+                for sr in [SB, 8, ADDR] {
+                    c.io.map.insert(b + 20, sr);
+                    c.event(irq);
+                }
+                let mut expected = std::vec![first, low];
+                if write {
+                    for sr in [TXE, BTF] {
+                        c.io.map.insert(b + 20, sr);
+                        c.event(irq);
+                    }
+                    expected.push(0xab);
+                }
+                if read {
+                    for sr in [SB, ADDR, RXNE] {
+                        if sr == RXNE {
+                            c.io.map.insert(b + 16, 0x81);
+                        }
+                        c.io.map.insert(b + 20, sr);
+                        c.event(irq);
+                    }
+                    expected.push(first | 1);
+                }
+                let written =
+                    c.io.trace
+                        .iter()
+                        .filter_map(|&(a, v)| (a == b + 16).then_some(v))
+                        .collect::<Vec<_>>();
+                assert_eq!(written, expected);
+                assert_ne!(c.io.read(b) & STOP, 0);
+                c.io.map.insert(b, 1);
+                c.io.map.insert(b + 20, 0);
+                assert_eq!(c.step().unwrap().unwrap(), &[0x81][..usize::from(read)]);
+            }
+        }
+    }
+}
+#[test]
+fn v2_uses_full_ten_bit_read_until_direction_changes_and_never_truncates() {
+    use crate::silicon::{g474, h743};
+    for hw in [g474::I2C2, h743::I2C4] {
+        for address in [0, 0x52, 0x3ff] {
+            let b = hw.base;
+            let p = Route {
+                hw,
+                words: [16_000_000, 1, 100_000, 300, 300, crate::native::I2C_TEN],
+            };
+            let mut c = routed(core::slice::from_ref(&p));
+            let req = Transfer {
+                bus: Bus::I2c,
+                endpoint: address,
+                ..op(0, 1)
+            };
+            assert!(c.ten_bit(0));
+            assert_eq!(
+                c.start(
+                    Transfer {
+                        endpoint: 1024,
+                        ..req
+                    },
+                    &[]
+                ),
+                Err(SsResult::Invalid)
+            );
+            assert!(c.io.trace.is_empty());
+            for write in [false, true] {
+                c.start(req, if write { &[1] } else { &[] }).unwrap();
+                if write {
+                    assert_eq!(c.io.read(b + 4), 0x0001_2800 | address);
+                    c.io.map.insert(b + 24, 2);
+                    assert_eq!(c.step(), Ok(None));
+                    c.io.map.insert(b + 24, 64);
+                    assert_eq!(c.step(), Ok(None));
+                }
+                assert_eq!(
+                    c.io.read(b + 4),
+                    0x0201_2c00 | address | (u32::from(write) << 12)
+                );
+                c.io.map.insert(b + 24, 36);
+                c.io.map.insert(b + 36, 42);
+                assert_eq!(c.step(), Ok(Some(&[42][..])));
+            }
+        }
+    }
+}

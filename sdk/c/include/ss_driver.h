@@ -97,8 +97,9 @@ SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);
  * complete 32-byte half. Check for overflow. Output is a stack object. */
 SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet);
 /* Stepped controllers. Timeout is 1..tick_hz ticks. SPI uses up to
- * 64 bytes per direction and chip select 0. I2C supports write,
- * read or write plus repeated START read, 0..64 bytes per direction. */
+ * 64 bytes per direction and CS 0..7 (hardware NSS only CS 0). I2C uses
+ * unshifted 7- or 10-bit addresses per controller. Write, read or write
+ * plus repeated START read, 0..64 bytes per direction. */
 /* Full duplex uses equal TX and RX byte counts. Single-wire requests
  * specify one direction. Each 4..8/9..16/17..32-bit frame occupies
  * 1/2/4 little-endian bytes respectively. Zero unused upper bits. */

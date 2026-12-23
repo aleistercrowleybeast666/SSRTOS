@@ -7,6 +7,9 @@ use crate::{
 use ss_core::{Ss, SsResult};
 use ss_driver::{Operation, Request};
 
+/// Static 10-bit addressing for an I2C controller, independent of the address value.
+pub const I2C_TEN:u32=1<<26;
+
 /// Fixed 40-byte table checked independently in the linked ARM ELF.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]

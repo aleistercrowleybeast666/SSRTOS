@@ -143,7 +143,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |watchdog_refresh_try|请求刷新硬件看门狗，窗口不合适时不得强刷|仅 Standard 的手动刷新，端点 0 独占写|
 |spi_start|已配置的软件片选 0..7 或硬件 NSS 0、栈上 SsBusRequest、超时 tick。全双工等长或按半双工方向设置，最多 64 字节，帧按宽度小端存放，成功填写 generation|按当前实例配置及方向授权，单次事务|
 |i2c_recover_start|超时、generation 输出。单主机开漏恢复，最多 9 个时钟，按 tick 调用 bus_poll_try 推进|显式启用，端点 0 独占 manage|
-|i2c_start|设备、未移位 7 位地址、栈上 SsBusRequest、超时 tick。写、读或重复 START 组合，每方向 0..64 字节，至少一字节|分步 I²C，按方向授权，组合要求同条读写授权|
+|i2c_start|设备、未移位地址。默认 7 位，address_bits=10 使用 0..1023。Rust 的 i2c_start_at 接收 u16。栈上 SsBusRequest、超时 tick。写、读或重复 START 组合，每方向 0..64 字节，至少一字节|分步 I²C，按方向授权，组合要求同条读写授权|
 |bus_poll_try|设备、generation、栈上 SsDriverPacket。每次至多推进一个事件，成功返回完整接收前缀|发起线程，未完成 WOULD_BLOCK，超时 TIMEOUT，陈旧代次 STALE|
 |bus_cancel|设备、generation。撤销在途事务，已发送字节不可撤回|发起线程，停机未确认返回 BUSY 并隔离|
 |spi_transfer / spi_transfer_word|片选号，发送数据，接收指针，单次片选下交换 8/16 位|读写，轮询|

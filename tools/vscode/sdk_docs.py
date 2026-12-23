@@ -18,6 +18,7 @@ C_APP_LIBRARIES = {
     "ss_driver_media_try": "sdk/c/include/ss_media.h",
 }
 INDIRECT = {
+    "ss::driver::Device::i2c_start": "ss_driver_i2c_start",
     "ss::driver::Device::spi_start": "ss_driver_spi_start",
     "ss::comm::Block::acquire": "ss_comm_pool_acquire_try",
     "ss::comm::Block::receive": "ss_comm_pool_receive_try",
@@ -54,7 +55,7 @@ DEVICE_METHODS = {
     ("flash_read","flash_layout","flash_data_read","flash_erase_start","flash_program_start","flash_complete_try"): ["FLASH"],
     ("sdio_command", "sd_read_try", "card_try"): ["SDIO", "SDMMC1"],
     ("spi_byte", "spi_word", "spi_start", "spi_exchange_start"): instances("SPI"),
-    ("read_register", "write_register", "i2c_start", "i2c_recover_start"): instances("I2C"),
+    ("read_register", "write_register", "i2c_start", "i2c_start_at", "i2c_recover_start"): instances("I2C"),
     ("bus_poll_try", "bus_cancel"): instances("SPI", "I2C", "USART", "UART", "ADC"),
     ("can_send", "can_receive", "can_submit_try", "can_status", "can_cancel", "can_read_try",
      "can_diagnostics", "can_recover"): instances("CAN", "FDCAN"),

@@ -266,6 +266,10 @@ fn endpoint_facts(
             format!("{rw} = 3 ∧ {hi} ≤ {count} ∧ {count} ≤ 7 ∧ {rx} % 256 = {count} ∧ 0 < {rx} / 256 ∧ {routed} = true")
         }
         n if ss_config::routing::spi(n) => format!("{hi} = 0 ∧ {rw} = 3"),
+        n if ss_config::routing::i2c(n) && d.route.as_ref().is_some_and(|p|p.words[5]&(1<<26)!=0) => {
+            let flags=d.route.as_ref().map_or(0,|p|p.words[5]);
+            format!("{flags} / 67108864 % 2 = 1 ∧ {hi} < 1024 ∧ {} = 1",d.mask)
+        }
         n if ss_config::routing::i2c(n) => format!("8 ≤ {lo} ∧ {hi} ≤ 119"),
         n if ss_config::can::instance(n)&&d.can.is_some() => format!(
             "{} = true ∧ ({hi} < 2048 ∨ (2147483648 ≤ {lo} ∧ {hi} < 2684354560))",

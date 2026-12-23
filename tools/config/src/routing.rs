@@ -183,6 +183,9 @@ impl Route {
             Ip::DacF4|Ip::DacG4|Ip::DacH7 => crate::dac::words(d,driver,hz)?,
             _ => return Err("no native controller protocol selected"),
         };
+        if i2c(&d.name)&&d.settings.get("address_bits")==Some(&10) {
+            words[5]|=ss_stm32::native::I2C_TEN
+        }
         if d.clearable() {
             words[5] |= d.clear_mapping(driver)?
         }

@@ -179,7 +179,9 @@ impl DriverInterface {
                         .as_ref()
                         .is_some_and(|p| p.words[5] & (1 << 23) != 0)
             }
-            (I2cStart, n) if crate::routing::i2c(n) => a >= 8 && b <= 119 && d.mask == 1,
+            (I2cStart, n) if crate::routing::i2c(n) => d.mask==1 && if d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::I2C_TEN!=0){
+                b<=1023
+            }else{a>=8 && b<=119},
             (UartTransmitAsync | UartCompletionTry, "USART2") => {
                 b == 0 && d.dma && d.route.is_none()
             }
