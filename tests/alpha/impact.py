@@ -11,7 +11,7 @@ import scope
 BASE = "e711c767f10d07c6829f69abcbbd04e1bdc6c67f"
 ORIGINAL = "f91e1136c62106c434a3786f57e1e38f9f4cf584ca42c244c25b9a37f6283f2b"
 STUDY = c.RECORDS / "impact.json"
-PIN = "7deeb30b17a208210c82e0fe4fd4d4a8fd1dad286a1ba5dacb241ee336d1a85d"
+PIN = "d2c1bd0ed430420a072691dcc6ebf2eff7803c72d4bf26ee42b60dbbd04c6f14"
 PREFIX = "tests/alpha/"
 POLICY = (PREFIX + "impact.py", PREFIX + "results/impact.json")
 
@@ -63,7 +63,8 @@ DEPS = {
     "dma": family("dma_model", "", "tests/acceptance/dma_model.py tests/acceptance/dma_model.rs"),
     "timing": family("timing edges trace-lean trace31", "edges.py edge_check.py edge.S.in edge.rs.in timing.py",
                      "docs/acceptance/ALPHA_TIMING.md"),
-    "supply": family("supply", "supply.py", "docs/acceptance/ALPHA_SUPPLY.md"),
+    "supply": family("supply soak-pilot", "supply.py four_soak.py",
+                     "docs/acceptance/ALPHA_SUPPLY.md tests/acceptance/measured.py tests/acceptance/validation/cycles.json"),
     "pll": family("pll pll-reuse", "pll.py pll_reuse.py"),
     "interval": family("mixed-pll mixed-sim mixed-m4 mixed-pilot",
                        "mixed.py night.py mix.py mix account.py diagnostic.py reset_stamp.S.in MONITOR.md"),
@@ -202,7 +203,7 @@ SUPPLEMENTS = [
      "补充八项工程观测。计量点未覆盖完整进出、全部屏蔽路径及用户有效 CPU 供应。"),
     ("alpha-supply", "C12", "timing", "timing interval",
      "枚举 40 个相位，第二项无余量。增加阻塞、干扰和抖动使条件分析失败。4 ms 承诺仍缺前提。"),
-    ("alpha-phases", "C12", "supply", "timing supply interval field four",
+    ("alpha-phases", "C12", "supply", "timing supply interval field four cancel",
      "10 组配置、6,400 个相位对照。混合负载按现有条件最小余量 1 tick，额外 1 tick 干扰可导致供应不足。"),
     ("alpha-budget", "D03 B35", "trace31", "timing boards",
      "按当前配置重验变化的计费轨迹，只覆盖有限个数值关系。"),
@@ -354,6 +355,15 @@ def check(data, negative=False):
 
 def controls(data, expected, table):
     count = 0
+    # Timing values can stay identical across distinct images. The supply
+    # analysis must also track which builds and pilot runs it describes.
+    phases, = (row for row in data["checks"] if row["id"] == "alpha-phases")
+    cache = {}
+    for source in (result("withdraw-v2"), result("soak-pilot"), "tests/acceptance/validation/cycles.json"):
+        remaining = [path for path in phases["inputs"] if path != source]
+        require(source in phases["inputs"] and scope.tree_id(c.ROOT, remaining, cache) != phases["input_id"],
+                "untracked supply input " + source)
+        count += 1
     for i, test in enumerate(data["checks"]):
         trial = deepcopy(data)
         trial["checks"][i]["input_id"] = "0"*64
