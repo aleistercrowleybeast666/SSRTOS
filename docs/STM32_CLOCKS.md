@@ -93,7 +93,7 @@ settings = {init=1, prescaler=8, reload=127, window=104}
 ```
 
 - 必须启用权限与周期 tick。自动模式在平台处理 tick 时刷新，不依赖应用线程。只检测到 tick 进展，检测不到仍能处理 tick 的线程死锁。监视特定应用请用 `services.watchdog_ticks`、`watchdog_apps` 和 `ss_service_watchdog_feed`。软件心跳服务和硬件看门狗可独立启用。
-- IWDG 使用 LSI，分频 4 至 256 的二次幂，重装 0 至 4095。标称周期为 `(reload+1) × prescaler / LSI`。不接管已有硬件窗口。WWDG 的标称周期为 `(reload-63) × 4096 × prescaler / PCLK`。F1/F4 允许分频 1、2、4、8，G4/H7 还可至 128。H7 WWDG1 使用 APB3，本适配器的 APB3 频率等于 APB1。只在计数值严格大于 64 且小于窗口时写入。
+- IWDG 使用 LSI，分频 4 至 256 的二次幂，重装 0 至 4095。标称周期为 `(reload+1) × prescaler / LSI`。不接管已有硬件窗口。WWDG 的标称周期为 `(reload-63) × 4096 × prescaler / PCLK`。F1/F4 允许分频 1、2、4、8，C031/C071/G071/G4/H7 还可至 128。H7 WWDG1 使用 APB3，本适配器的 APB3 频率等于 APB1。只在计数值严格大于 64 且小于窗口时写入。
 - `ss platform 工程目录 --json` 输出标称周期和刷新窗口。自动模式至少保留两个标称 tick 机会。这个检查不涵盖温漂、LSI 实际快慢、上电到首次刷新、长中断屏蔽、休眠和故障恢复路径。整机时限必须另行审核。
 - 有需求的应用可以声明端点 0 的 read，通过 `ss_driver_watchdog_status(id, &word)` 或 Rust `h.watchdog_status()` 读取 IWDG_SR 更新状态或 WWDG_CR 使能及当前计数。IWDG 不提供剩余计数。只有 Standard 可以显式设置 `manual=1` 并授予单一应用独占 write，使用 `ss_driver_watchdog_refresh_try(id)` 或 `h.watchdog_refresh_try()`。过早请求返回 WOULD_BLOCK。应用异常或暂停不会撤销已启动的硬件，需事先接受复位后果。Protected 下硬件刷新归平台，应用不能启动或延期。
 - 实现和条件见[看门狗模型](../platform/stm32/src/watchdog.rs)、[编译检查](../tools/config/src/watchdog.rs)和[七个镜像](../tests/engineering/watchdog-build.json)。未进行真实超时或复位注入，实板结果 UNKNOWN。
@@ -130,6 +130,12 @@ ss import-ioc .\board.ioc .\Demo --vdd-min-mv 2700 --apply --review <预览给�
 - 工具识别 F103 的 HSI/2、HSE 预分频和 PLLMUL，F407 和 H743 的 PLLP，G474 的 PLLR，H743 的 CSI 及第二、第三 PLL。核对已声明的总线、VCO、预算定时器时钟和 Flash 等待周期。整数 PLL 因子省略时只有唯一匹配解才给出提案，推导条件见 `clock_review.assumptions`。输入不唯一时可明确 `--pll-source HSI|HSE|CSI`。待选电源、源、分频或共享选择器有冲突时，不自动改用 HSI。
 - `derived` 表示支持的字段可以复算。没有 SYSCLK 选择时保留已有工程时钟，检查 `incomplete` 及所有未映射项。显式选择 `--keep-clock` 时也要复核实际波特率、定时器和外设时钟。不要照搬旧 TIMINGR。外部补充声明进入预览摘要；应用时重复相同参数。
 - [合成导入用例](../tests/engineering/ioc_fields.py) 使用 [ST 头文件核对过的选择常量](../tests/engineering/clock-fields.json) 检查 [35 处选择器的 133 项映射](../tests/engineering/ioc-fields.json)。这些是支持字段的合成样例，不代表覆盖每个 CubeMX 版本、板级供电或所有厂商扩展。
+
+### C031、C071、G071
+
+Standard 可同时使用 RTC 日历、IWDG 和 WWDG。C0 使用 CSR1 且不写 PWR 的 DBP 位。G071 使用 BDCR，临时开启 DBP 后恢复原状态。两者都在写入后重新锁定 RTC。不要同时开启另一套日历或看门狗管理程序。不能由这些软件检查推断备份电源有效，日历跨断电保持、晶振起振和真实的复位时间须按具体板卡确定。
+
+[三份制品](../tests/engineering/compact-supervision.json)覆盖 12 / 48 / 64 MHz、LSI / LSE 及两种看门狗。运行 `python tests/engineering/compact_supervision.py` 可复核。加 `--previous` 复核[共享路径](../tests/engineering/supervision-post-compact.json)。两组均只构建和检查，避免将这些会启动看门狗并设置日期的示例直接烧入带有实际业务的设备。
 
 ### 导入 RTC 与看门狗
 

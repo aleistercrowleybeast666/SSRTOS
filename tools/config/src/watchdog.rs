@@ -15,6 +15,9 @@ pub struct Supervision {
     parameter: u32,
 }
 
+pub(crate) fn advanced(driver: &str) -> bool {
+    matches!(driver, "h743" | "g474" | "c031" | "c071" | "g071")
+}
 pub fn device(name: &str) -> bool {
     matches!(name, "IWDG" | "WWDG")
 }
@@ -54,7 +57,7 @@ impl Project {
     fn supervise(&self, d: &Device, r: &Rates, driver: &str) -> Result<Supervision, &'static str> {
         let get = |k: &str, v| d.settings.get(k).copied().unwrap_or(v);
         let windowed = d.name == "WWDG";
-        let advanced = matches!(driver, "h743" | "g474");
+        let advanced = advanced(driver);
         let manual = get("manual", 0);
         let k = &self.system.kernel;
         if d.irq.is_some()

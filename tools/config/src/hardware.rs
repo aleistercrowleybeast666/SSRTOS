@@ -25,7 +25,6 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
             peripheral.pins.retain(|key,_|pin_id(key).is_some_and(|(b,i)|c.allows_pad(b,i)));
             peripheral.pin_af.retain(|key,_|peripheral.pins.contains_key(key));
         }
-        if c.compact_stm32(){return db;}
         for (name, irq) in [("WWDG", 0), ("IWDG", u16::MAX), ("RTC",u16::MAX)] {
             db.insert(
                 name.into(),

@@ -934,3 +934,9 @@ The first F401CBU6 Standard run failed SS221 at clock.source when the fixture re
 C031、C071、G071 复用异步扫描 API。校准期间关闭 DMA，确认 EOCAL、CCRDY、ADRDY 后才允许启动。支持固定正反顺序、可编程顺序、每通道采样、VREFINT 和 TIM3 单次触发。配置与底层共享编码规则。超出硬件表达能力时保留原顺序并拒绝 DMA。扫描权限上限扩至 22，仍逐项匹配实际通道和所有者。IOC 对候选通道与显式排名冲突提供诊断。SSStudio 直接使用目录中的参考通道、采样周期与分辨率，见 [ADC 使用限制](STM32_ADC.md)。
 
 本地交叉检查通过 171 个实例、991 个信号及 151 个 DMA 路由，七组寄存器层重新生成通过。372 项 Rust 测试、静态移植检查及 Studio `--compact-m0` 通过。[四份新 ARM 映像](../tests/engineering/compact-adc.json)通过 7 个配置反例与 13 个最终表改动检查，Standard 占用 14,632 到 20,336 字节 Flash。[原七个工程回归](../tests/engineering/scan-post-compact.json)含三份 Protected 和 8 个制品反例。首次辅助脚本期待参数不匹配，验证器对表头实际报告路由不匹配，已按字段区分后复跑。主机与交叉编译结果不扩展既有实板范围。
+
+### 7y · C0/G0 日历与独立、窗口看门狗
+
+复用现有 RTC 和监督接口。记录并通过 CMSIS 检查公共寄存器布局、RTC 写权限差异、RCC 门控及 WWDG 扩展分频。C0 不涉及保留的 DBP 位，G071 撤销时恢复原权限。IOC 不隐式激活监督或设置日期。
+
+[新三例](../tests/engineering/compact-supervision.json)和[原平台五例](../tests/engineering/supervision-post-compact.json)完成交叉构建及最终制品核查，含两例 Protected。12 个新增配置反例和共 23 个制品反例拒绝。374 项 Rust 测试及生成器交叉检查通过。实际走时、喂狗与复位未测试。

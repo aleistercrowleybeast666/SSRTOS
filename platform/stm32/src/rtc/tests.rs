@@ -5,7 +5,7 @@ const T: u32 = 1_704_067_200;
 
 #[test]
 fn calendar_staged_write_and_torn_read() {
-    for hw in [F407, H743, G474] {
+    for hw in [F407, H743, G474, C031, C071, G071] {
         for hz in [32_000, 32_768] {
             let mut m = Model::default();
             let a = hw.base;
@@ -13,7 +13,7 @@ fn calendar_staged_write_and_torn_read() {
             m.map.insert(a + 4, 0xdeadbeef);
             hw.sync(&mut m).unwrap();
             assert_eq!(m.map[&(a + 4)], 0xdeadbeef);
-            assert_eq!(m.map[&hw.pwr], 0);
+            assert_eq!(m.map.get(&hw.pwr).copied(), hw.dbp.then_some(0));
             assert_eq!(m.map[&(a + WPR)], 255);
             assert_eq!(req.read_try(hw, &mut m, hz), Err(SsResult::WouldBlock));
             req.start(hw, &mut m, hz, WHO, T).unwrap();
@@ -41,13 +41,33 @@ fn calendar_staged_write_and_torn_read() {
             assert_eq!(req.read_try(hw, &mut m, hz), Err(SsResult::WouldBlock));
             m.map.insert(a + PRER, 0);
             assert_eq!(req.read_try(hw, &mut m, hz), Err(SsResult::State));
-            assert_eq!(m.map[&hw.pwr], 0);
+            assert_eq!(m.map.get(&hw.pwr).copied(), hw.dbp.then_some(0));
             assert_eq!(m.map[&(a + WPR)], 255);
             assert!(!m
                 .trace
                 .iter()
                 .any(|&(p, _)| p != hw.pwr && !(a..a + 40).contains(&p)));
         }
+    }
+}
+#[test]
+fn compact_revocation_obeys_each_power_gate_without_reset() {
+    for hw in [C031, C071, G071] {
+        let mut m = Model::default();
+        let mut req = Request::new();
+        m.map.insert(hw.pwr, 0x200);
+        m.map.insert(hw.base + 4, 0x242101);
+        req.start(hw, &mut m, 32_000, WHO, T).unwrap();
+        req.revoke(hw, &mut m, 1, None).unwrap();
+        assert_eq!(m.map[&(hw.base + ISR)] & INIT, 0);
+        assert_eq!(m.map[&(hw.base + WPR)], 255);
+        assert_eq!(m.map[&(hw.base + 4)], 0x242101);
+        assert_eq!(m.map[&hw.pwr], 0x200);
+        assert_eq!(m.trace.contains(&(hw.pwr, 0x200 | DBP)), hw.dbp);
+        assert!(m
+            .trace
+            .iter()
+            .all(|(a, _)| *a == hw.base + ISR || *a == hw.base + WPR || hw.dbp && *a == hw.pwr));
     }
 }
 #[test]

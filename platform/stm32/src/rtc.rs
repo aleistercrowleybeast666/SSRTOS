@@ -8,6 +8,7 @@ use ss_core::{Ss, SsResult};
 pub struct Hardware {
     base: u32,
     pwr: u32,
+    dbp: bool,
     control: u32,
     preserve: u32,
 }
@@ -15,6 +16,7 @@ const COUNTER: u32 = 0;
 pub const F103: Hardware = Hardware {
     base: 0x40002800,
     pwr: 0x40007000,
+    dbp: true,
     control: COUNTER,
     preserve: 7,
 };
@@ -31,8 +33,30 @@ pub const G474: Hardware = Hardware {
 pub const H743: Hardware = Hardware {
     base: 0x58004000,
     pwr: 0x58024800,
+    dbp: true,
     control: 8,
     preserve: 0x2ff00,
+};
+pub const C031: Hardware = Hardware {
+    base: crate::silicon::c031::RTC,
+    pwr: crate::silicon::c031::PWR,
+    dbp: crate::silicon::c031::BACKUP_DBP,
+    control: 24,
+    preserve: 0,
+};
+pub const C071: Hardware = Hardware {
+    base: crate::silicon::c071::RTC,
+    pwr: crate::silicon::c071::PWR,
+    dbp: crate::silicon::c071::BACKUP_DBP,
+    control: 24,
+    preserve: 0,
+};
+pub const G071: Hardware = Hardware {
+    base: crate::silicon::g071::RTC,
+    pwr: crate::silicon::g071::PWR,
+    dbp: crate::silicon::g071::BACKUP_DBP,
+    control: 24,
+    preserve: 0,
 };
 const CRL: u32 = 4;
 const RTOFF: u32 = 1 << 5;
@@ -48,7 +72,8 @@ const DBP: u32 = 1 << 8;
 
 impl Hardware {
     fn writable(self, io: &mut impl Registers) -> Ss<bool> {
-        let locked = io.read(self.pwr) & DBP == 0;
+        // The C0 calendar has its own WPR but no PWR backup-domain gate.
+        let locked = self.dbp && io.read(self.pwr) & DBP == 0;
         if locked {
             io.update(self.pwr, 0, DBP);
             io.fence();

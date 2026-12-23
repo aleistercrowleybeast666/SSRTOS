@@ -99,6 +99,25 @@ def compare(name, model, header):
     if fpu is None and model["cpu"] == "cortex-m3" and header.macros.number("__CM3_REV") is not None:
         fpu = 0
     if model["cpu"]=="cortex-m0plus":
+        for ip, fields in {
+            "RTC":dict(TR=0,DR=4,ICSR=12,PRER=16,CR=24,WPR=36),
+            "WWDG":dict(CR=0,CFR=4,SR=8),
+            "IWDG":dict(KR=0,PR=4,RLR=8,SR=12,WINR=16),
+            "RCC":dict(APBENR1=0x3c,**({"BDCR":0x5c,"CSR":0x60} if model["backup_dbp"]
+                                      else {"CSR1":0x5c,"CSR2":0x60})),
+        }.items():
+            registers_ip=header.peripheral(ip)["registers"]
+            require(all(registers_ip[f]["offset"]==offset for f,offset in fields.items()),
+                    name+" "+ip+" layout mismatch")
+        backup="RCC_BDCR" if model["backup_dbp"] else "RCC_CSR1"
+        require(header.macros.number("PWR_CR1_DBP")== (256 if model["backup_dbp"] else None)
+                and all(header.macros.number(key)==value for key,value in {
+                "RTC_ICSR_RSF":32, "RTC_ICSR_INIT":128, "RTC_ICSR_INITF":64, "RTC_ICSR_SHPF":8,
+                "RTC_CR_FMT":64,"RTC_CR_BYPSHAD":32, "RTC_PRER_PREDIV_A":0x7f0000,
+                backup+"_RTCEN":0x8000,backup+"_RTCSEL_Msk":0x300,
+                "RCC_APBENR1_RTCAPBEN":0x400,"RCC_APBENR1_WWDGEN":0x800,
+                "WWDG_CFR_WDGTB_Msk":0x3800,"WWDG_CFR_EWI":0x200,"IWDG_WINR_WIN_Msk":0xfff,
+                }.items()),name+" backup or watchdog fields disagree")
         require(header.macros.number("ADC1_COMMON_BASE")==model["instances"]["ADC1"][0]+0x308
                 and all(header.macros.number(key)==value for key,value in {
                 "RCC_CCIPR_ADCSEL_Pos":30, "ADC_CFGR1_CHSELRMOD":1<<21,"ADC_SMPR_SMPSEL_Msk":0x7ffff00,
@@ -175,6 +194,8 @@ def render(models):
     for name, model in models.items():
         lines += ["#[rustfmt::skip]", "pub mod " + name + " {", "    use super::{Instance, Ip};"]
         lines.append(f'    pub const HSI: u32 = {model["hsi"]};')
+        if "backup_dbp" in model:
+            lines.append(f'    pub const BACKUP_DBP: bool = {str(model["backup_dbp"]).lower()};')
         if "vref_channel" in model:
             lines.append(f'    pub const VREF_CHANNEL: u32 = {model["vref_channel"]};')
         if "dma_channels" in model:

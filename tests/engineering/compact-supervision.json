@@ -1,0 +1,155 @@
+{
+  "cli": "c35e4094efd135d63eff3fc5e6ce3d4ce075ac84b2872ee5b283d93f438df234",
+  "results": {
+    "c031": {
+      "artifact": "PASS",
+      "binary": "3f5ddb2303cbc39a16f7d327c2c7c7e59b1f296559a9aa4b679a9a1f7274d21a",
+      "cpu_mhz": 12,
+      "elf": "de8bf8ef19d1d4f16f9989983f73469761c2ad75eda9083ed5419aa769365cf0",
+      "flash": 12836,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "clock.c": "a961c1d8b781b2493c6d8a58748234b581a56f1732bc341b25470d72a3b7059e",
+        "hardware.toml": "d2850f4505df96145669b7480d77fb80a8a7b647faadef6d1281002d5cdcd351",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "c914c5015717c77aab714b8f3578444c62f8155bcc4bf1af344058b7cc468a69"
+      },
+      "mcu": "STM32C031C6T6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6648,
+      "rejected": 4,
+      "rtc": "LSI",
+      "stale_rejected": false,
+      "theorem_count": null,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 32000,
+          "nominal_period_us": 1000000,
+          "nominal_window_us": 1000000,
+          "parameter": 197607,
+          "prescaler": 32,
+          "refresh": "platform_tick",
+          "reload": 999,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 12000000,
+          "nominal_period_us": 2796202,
+          "nominal_window_us": 1485482,
+          "parameter": 52363391,
+          "prescaler": 128,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    },
+    "c071": {
+      "artifact": "PASS",
+      "binary": "03397127216354d8b156bc407aaad5c7b506aa3a9b12fcbbfc0dc5105ec3ba79",
+      "cpu_mhz": 48,
+      "elf": "27bd2d3330206701d683d30f6050d83b5e489fd169f17b7a94fbd5aa658baa7f",
+      "flash": 13032,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "clock.rs": "83f496b47b8cc4b8c05e5910be07492485cf6591b599f3cf76c6bc002e4ad75d",
+        "hardware.toml": "cffd46fc679d608478e07ce63f2cda331e058afbde36ebfd02a61ba4677d828a",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "4dd5974d43089eda42c39ca3395482f29eb37ac8d234c38d4a6f6b7456299c36"
+      },
+      "mcu": "STM32C071RBT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6648,
+      "rejected": 4,
+      "rtc": "LSE",
+      "stale_rejected": false,
+      "theorem_count": null,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 32000,
+          "nominal_period_us": 1000000,
+          "nominal_window_us": 1000000,
+          "parameter": 197607,
+          "prescaler": 32,
+          "refresh": "platform_tick",
+          "reload": 999,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 48000000,
+          "nominal_period_us": 699050,
+          "nominal_window_us": 371370,
+          "parameter": 52363391,
+          "prescaler": 128,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    },
+    "g071": {
+      "artifact": "PASS",
+      "binary": "814de4e41ad887be9523f6648dcd5e2c7417d2a1d3cb8b65968e1d36b81a96e8",
+      "cpu_mhz": 64,
+      "elf": "a895cbd9b1ff34644554bf8a35880bc90cf28a2deb95a2e9a0edcee1d6ca7786",
+      "flash": 13192,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "clock.rs": "83f496b47b8cc4b8c05e5910be07492485cf6591b599f3cf76c6bc002e4ad75d",
+        "hardware.toml": "59ce5b12f14f54727d3845e317b660a8659e8cc5c9ce107f1d58f0f81a6a335b",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "4dd5974d43089eda42c39ca3395482f29eb37ac8d234c38d4a6f6b7456299c36"
+      },
+      "mcu": "STM32G071KBT6",
+      "mode": "Standard",
+      "mutations_rejected": 9,
+      "ram": 6648,
+      "rejected": 4,
+      "rtc": "LSE",
+      "stale_rejected": false,
+      "theorem_count": null,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 32000,
+          "nominal_period_us": 1000000,
+          "nominal_window_us": 1000000,
+          "parameter": 197607,
+          "prescaler": 32,
+          "refresh": "platform_tick",
+          "reload": 999,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 64000000,
+          "nominal_period_us": 524288,
+          "nominal_window_us": 278528,
+          "parameter": 52363391,
+          "prescaler": 128,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "019bca526be0cc34b2fff97c5420ce4c890ca15bf75d7e509de60105ba007f00"
+}

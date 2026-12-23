@@ -91,7 +91,7 @@ pub(super) fn apply(fields: &Fields, out: &mut Import, chip: &Chip) {
             }
         } else if crate::watchdog::device(name) {
             let ww = name == "WWDG";
-            let adv = matches!(chip.driver, "g474" | "h743");
+            let adv = crate::watchdog::advanced(chip.driver);
             let mut params = [
                 if ww {
                     if adv {
@@ -165,6 +165,25 @@ pub(super) fn apply(fields: &Fields, out: &mut Import, chip: &Chip) {
 mod tests {
     use super::super::parse;
     const TEXT:&str="Mcu.CPN=STM32H743ZIT6\nMcu.IP0=RTC\nMcu.IP1=IWDG1\nMcu.IP2=WWDG1\nRCC.SYSCLKSource=HSI\nRCC.APB1CLKDivider=2\nRCC.APB2CLKDivider=2\nRCC.RTCClockSelection=RCC_RTCCLKSOURCE_LSI\nRTC.AsynchPrediv=127\nRTC.SynchPrediv=249\nIWDG1.Prescaler=IWDG_PRESCALER_64\nIWDG1.Reload=3000\nIWDG1.Window=IWDG_WINDOW_DISABLE\nWWDG1.Prescaler=WWDG_PRESCALER_64\nWWDG1.Window=101\nWWDG1.Counter=0x7f";
+    #[test]
+    fn compact_supervision_is_opt_in_and_preserves_a_calendar() {
+        for name in ["STM32C031C6T6", "STM32C071RBT6", "STM32G071KBT6"] {
+            let raw = TEXT
+                .replace("STM32H743ZIT6", name)
+                .replace("WDG1", "WDG")
+                .replace("WWDG_PRESCALER_64", "WWDG_PRESCALER_128");
+            let p = parse(&raw, None, &[]).unwrap();
+            assert_eq!(p.hardware.devices.len(), 3);
+            assert!(p.hardware.devices.iter().all(|d| d.settings["init"] == 0));
+            let p = parse(&raw, None, &["IWDG", "RTC", "WWDG"]).unwrap();
+            assert!(p.conflicts.is_empty(), "{name} {:?}", p.conflicts);
+            let dev = |key| p.hardware.devices.iter().find(|d| d.name == key).unwrap();
+            assert_eq!(dev("WWDG").settings["prescaler"], 128);
+            assert!(!dev("RTC").settings.contains_key("allow_set"));
+            let bad = raw.replace("WWDG_PRESCALER_128", "WWDG_PRESCALER_256");
+            assert!(!parse(&bad, None, &["WWDG"]).unwrap().conflicts.is_empty());
+        }
+    }
     #[test]
     fn supervision_aliases_do_not_start_peripherals() {
         let p = parse(TEXT, None, &[]).unwrap();

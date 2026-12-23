@@ -44,6 +44,24 @@ pub const H743: Hardware = Hardware {
     has_window_register: true,
 };
 
+pub const C031: Hardware = Hardware {
+    independent: crate::silicon::c031::IWDG,
+    window: crate::silicon::c031::WWDG,
+    gate: crate::silicon::c031::RCC + 0x3c,
+    ..G474
+};
+pub const C071: Hardware = Hardware {
+    independent: crate::silicon::c071::IWDG,
+    window: crate::silicon::c071::WWDG,
+    gate: crate::silicon::c071::RCC + 0x3c,
+    ..G474
+};
+pub const G071: Hardware = Hardware {
+    independent: crate::silicon::g071::IWDG,
+    window: crate::silicon::g071::WWDG,
+    gate: crate::silicon::g071::RCC + 0x3c,
+    ..G474
+};
 /// Two compile-time lookups in the actual verified DEVICES table.
 pub const fn indexes(devs: &[Device]) -> [usize; 2] {
     let mut out = [NONE; 2];
@@ -210,7 +228,7 @@ mod tests {
     use crate::model::{Model, D};
     #[test]
     fn independent_start_reload_and_busy_window_are_explicit() {
-        for h in [F103, F407, G474, H743] {
+        for h in [F103, F407, G474, H743, C031, C071, G071] {
             let b = h.independent;
             let d = Device {
                 kind: Kind::Iwdg,
@@ -243,7 +261,7 @@ mod tests {
     }
     #[test]
     fn window_does_not_refresh_early_late_or_for_wrong_owner() {
-        for h in [F103, F407, G474, H743] {
+        for h in [F103, F407, G474, H743, C031, C071, G071] {
             let div = if h.shift == 11 { 128 } else { 8 };
             let d = Device {
                 kind: Kind::Wwdg,

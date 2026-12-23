@@ -1,6 +1,12 @@
 //! Static heartbeat. It reports tick progress only, never application health.
 use super::*;
 use ss_stm32::watchdog::{self, Hardware, APPLICATION, NONE};
+#[cfg(ss_c031)]
+const HW: Hardware = watchdog::C031;
+#[cfg(ss_c071)]
+const HW: Hardware = watchdog::C071;
+#[cfg(ss_g071)]
+const HW: Hardware = watchdog::G071;
 #[cfg(ss_f103)]
 const HW: Hardware = watchdog::F103;
 #[cfg(ss_f407)]

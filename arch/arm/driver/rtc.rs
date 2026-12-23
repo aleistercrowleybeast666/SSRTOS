@@ -1,6 +1,12 @@
 //! RTC tickets never retain an application address.
 use super::*;
 use ss_stm32::rtc::{self, Hardware};
+#[cfg(ss_c031)]
+const HW: Hardware = rtc::C031;
+#[cfg(ss_c071)]
+const HW: Hardware = rtc::C071;
+#[cfg(ss_g071)]
+const HW: Hardware = rtc::G071;
 #[cfg(ss_f103)]
 const HW: Hardware = rtc::F103;
 #[cfg(ss_f407)]
