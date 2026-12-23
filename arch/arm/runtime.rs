@@ -476,7 +476,7 @@ impl Runtime {
                     .unwrap_or(0))
             }
             7 => {
-                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]
+                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_lptim, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]
                 self.cancel_transfers(THREADS[id].app, Some(id as u8))?;
                 #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
@@ -524,6 +524,8 @@ impl Runtime {
             179 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_iflash)]
             180..=184 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_lptim)]
+            185..=188 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]
@@ -774,6 +776,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.adc_tick();
         #[cfg(ss_can_tx)]
         rt.can_tick();
+        #[cfg(ss_lptim)]
+        if rt.lptim_tick().is_err(){fatal(0x317);}
         #[cfg(ss_iflash)]
         rt.iflash_tick();
         #[cfg(ss_rtc)]
@@ -823,6 +827,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.adc_tick();
         #[cfg(ss_can_tx)]
         rt.can_tick();
+        #[cfg(ss_lptim)]
+        if rt.lptim_tick().is_err(){fatal(0x317);}
         #[cfg(ss_iflash)]
         rt.iflash_tick();
         #[cfg(ss_rtc)]
@@ -838,7 +844,7 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
     #[cfg(ss_cycles)]
     profile::tick_return(before);
 }
-#[cfg(not(any(ss_dma, ss_rx_irq,ss_exti,ss_bus_irq)))]
+#[cfg(not(any(ss_dma, ss_rx_irq,ss_exti,ss_bus_irq,ss_lptim)))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) -> ! {
     fatal(0x200 + irq)

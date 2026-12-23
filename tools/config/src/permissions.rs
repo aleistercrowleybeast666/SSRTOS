@@ -48,6 +48,11 @@ impl Permission {
                 Err("FMC requires an exclusive, word-aligned read or write range of SDRAM byte offsets in flat Standard")
             }
         }
+        if crate::lptim::instance(&self.device) {
+            return if self.exclusive && read && write && self.rights.len()==2 && first==0 && last==0 && d.route.is_some() {
+                Ok(())
+            } else {Err("LPTIM requires exclusive read and write on endpoint 0")}
+        }
         if self.device == "USB" {
             return if self.exclusive && read && write && self.rights.len()==2 && first==0 && last==0 {
                 Ok(())

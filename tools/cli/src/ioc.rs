@@ -117,7 +117,7 @@ fn retain_modes(
         .filter(|d| {
             d.settings.get("init") == Some(&1)
                 && !enable.contains(&d.name.as_str())
-                && (d.scan() || d.burst() || matches!(d.name.as_str(), "WWDG" | "IWDG" | "RTC"))
+                && (d.scan() || d.burst() || ss_config::lptim::instance(&d.name) || matches!(d.name.as_str(), "WWDG" | "IWDG" | "RTC"))
                 && report.hardware.devices.iter().any(|s| s.name == d.name)
         })
         .collect::<Vec<_>>();

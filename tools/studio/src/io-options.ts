@@ -134,6 +134,15 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         ),
       ),
     )
+  } else if (/^LPTIM[1-5]$/.test(name)) {
+    content.push(
+      note(tr('内部时钟计时。为该实例的端点 0 分配独占读写。需唤醒线程时开启线程通知并使用周期节拍。')),
+      grid(
+        f('prescaler', tr('低功耗定时器分频'), [1, 2, 4, 8, 16, 32, 64, 128]),
+        f('counts', tr('默认计数 (2–65536)')),
+      ),
+      note(tr('计数按输入时钟分频后计算。请求的租期使用系统 tick，包含装载与运行时间。')),
+    )
   } else if (/^TIM\d+$/.test(name)) {
     const n = Number(name.slice(3))
     const count = [6, 7].includes(n)

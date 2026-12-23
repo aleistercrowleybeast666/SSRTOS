@@ -80,6 +80,10 @@ pub enum DriverInterface {
     SdramWindow,
     SdramReadWord,
     SdramWriteWord,
+    LptimStart,
+    LptimSample,
+    LptimTake,
+    LptimCancel,
     UsbControl,
     UsbWriteTry,
     UsbReadTry,
@@ -106,6 +110,7 @@ impl DriverUse {
             GpioWrite | SdramWriteWord | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite | RtcSetStart | RtcSetStatus | WatchdogRefreshTry => {
                 vec![Write]
             }
+            LptimStart | LptimSample | LptimTake | LptimCancel |
             FlashLayout | FlashDataRead | FlashEraseStart | FlashProgramStart | FlashCompleteTry |
             SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand | SdramWindow | UsbControl | UsbWriteTry | UsbReadTry => vec![Read, Write],
             UartTransmitAsync | UartCompletionTry => vec![Write, Dma],
@@ -228,6 +233,7 @@ impl DriverInterface {
             (FlashLayout|FlashDataRead|FlashEraseStart|FlashProgramStart|FlashCompleteTry, "FLASH")=>
                 d.outputs>0 && a==0x0800_0000+u32::from(d.mask)*1024 && b==a+u32::from(d.outputs)*1024-1,
             (SdramWindow|SdramReadWord|SdramWriteWord,"FMC")=>a%4==0&&b%4==3&&b<d.parameter,
+            (LptimStart|LptimSample|LptimTake|LptimCancel,n) if crate::lptim::instance(n)=>a==0&&b==0&&d.route.is_some(),
             (UsbControl|UsbWriteTry|UsbReadTry,"USB")=>a==0&&b==0,
             (RtcReadTry,"RTC")=>a==0&&b==0,
             (RtcSetStart|RtcSetStatus,"RTC")=>a==0&&b==0&&d.parameter>>31==1,

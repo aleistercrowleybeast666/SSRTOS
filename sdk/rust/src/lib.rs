@@ -469,6 +469,22 @@ pub mod driver {
     pub struct Device(pub u16);
     pub use ss_core::usb::Command as UsbCommand;
     pub use ss_core::Region as SdramWindow;
+    pub const LPTIM_PERIODIC:u32 = 1;
+    pub const LPTIM_NOTIFY:u32 = 2;
+    pub const LPTIM_NOTE:u32 = 1 << 30;
+    #[repr(C)]
+    #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct LptimSample {
+        pub input_hz:u32,
+        pub prescaler:u32,
+        pub minimum_periodic:u32,
+        pub default_counts:u32,
+        pub state:u32,
+        pub counts:u32,
+        pub counter:u32,
+        pub events:u32,
+    }
+    const _: () = assert!(core::mem::size_of::<LptimSample>() == 32);
     #[repr(C)]
     #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
     pub struct FlashLayout {
@@ -702,6 +718,10 @@ pub mod driver {
 
     extern "C" {
         fn ss_driver_device_check(device: u16, rights: u32, first: u32, last: u32) -> i32;
+        fn ss_driver_lptim_start(id:u16,counts:u32,flags:u32,timeout_ticks:u32)->i32;
+        fn ss_driver_lptim_sample(id:u16,sample:*mut LptimSample)->i32;
+        fn ss_driver_lptim_take(id:u16,events:*mut u32)->i32;
+        fn ss_driver_lptim_cancel(id:u16)->i32;
         fn ss_driver_flash_layout(id:u16, layout:*mut FlashLayout)->i32;
         fn ss_driver_flash_data_read(id:u16, address:u32, out:*mut u32)->i32;
         fn ss_driver_flash_erase_start(id:u16, address:u32)->i32;
@@ -735,6 +755,27 @@ pub mod driver {
         pub fn sdram_write_word(self, offset: u32, value: u32) -> Result {
             // SAFETY: copy-only arguments. The SDK checks the full destination span.
             checked(unsafe { ss_driver_sdram_write_word(self.0, offset, value) })
+        }
+        /// Use counts=0 to choose the static period. A lease always has an end.
+        pub fn lptim_start(self, counts:u32, flags:u32, timeout_ticks:u32) -> Result {
+            // SAFETY: the SVC checks all scalar arguments and the notification slot.
+            checked(unsafe { ss_driver_lptim_start(self.0, counts, flags, timeout_ticks) })
+        }
+        pub fn lptim_sample(self) -> Result<LptimSample> {
+            let mut sample=LptimSample::default();
+            // SAFETY: the aligned repr(C) sample is live throughout the call.
+            checked(unsafe { ss_driver_lptim_sample(self.0,&mut sample) })?;
+            Ok(sample)
+        }
+        pub fn lptim_take(self) -> Result<u32> {
+            let mut events=0;
+            // SAFETY: the SVC copies one checked word synchronously.
+            checked(unsafe { ss_driver_lptim_take(self.0,&mut events) })?;
+            Ok(events)
+        }
+        pub fn lptim_cancel(self) -> Result {
+            // SAFETY: scalar device id, ownership checked on the target.
+            checked(unsafe { ss_driver_lptim_cancel(self.0) })
         }
         /// Geometry of the separately authorized data area.
         pub fn flash_layout(self) -> Result<FlashLayout> {

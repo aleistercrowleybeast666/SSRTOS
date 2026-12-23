@@ -476,6 +476,15 @@ impl Project {
                 let mut selected =
                     crate::routing::Route::resolve(d, chip.driver, hz, rates.cpu_hz, &pins)
                         .map_err(issue)?;
+                if crate::lptim::instance(&d.name) {
+                    if !k.enforce_permissions || k.tick_hz==0 {
+                        return Err(issue("LPTIM requires ticks and exclusive device permissions"));
+                    }
+                    // Cap the nominal rate of periodic wakeups, separately from
+                    // the single-shot start limit in the controller session.
+                    selected.words[3]=hz.div_ceil(selected.words[1].saturating_mul(k.tick_hz)).max(2);
+                    selected.words[5]=u32::from(!k.tickless);
+                }
                 if let Some(clk) = rates.adc.get(&d.name) {
                     selected.words[5] |= (1 << 17) | (clk.control << 11);
                 }
@@ -608,6 +617,13 @@ impl Project {
                     }
                     format!("Route({route_index})")
                 }
+                n if crate::lptim::instance(n) => {
+                    if let Some(r)=&route {
+                        param=r.words[0];
+                        mask=r.words[1] as u16;
+                    }
+                    format!("Route({route_index})")
+                }
                 "FLASH" => {
                     param=self.hardware.flash_bytes;
                     if self.hardware.flash_writable(){
@@ -662,6 +678,7 @@ impl Project {
                     && !(crate::routing::timer(&d.name) && crate::routing::timer_setting(k))
                     && !(d.scan() && crate::scan::setting(k))
                     && !(d.name=="FLASH" && crate::iflash::setting(k))
+                    && !(crate::lptim::instance(&d.name) && matches!(k.as_str(),"prescaler"|"counts"))
                     && !(d.name=="RTC"&&k=="allow_set")
                     && !(crate::dac::instance(&d.name)&&crate::dac::setting(k))
                     && !crate::watchdog::setting(&d.name, k)

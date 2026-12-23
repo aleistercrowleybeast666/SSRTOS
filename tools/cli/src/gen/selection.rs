@@ -35,6 +35,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             continue;
         }
         if d.routed(p.chip()?.driver) {
+            if ss_config::lptim::instance(&d.name){selected.insert("ip-lptim");}
             if ss_config::dac::instance(&d.name){
                 selected.insert("ip-dac");
             }

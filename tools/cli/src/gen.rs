@@ -399,7 +399,7 @@ pub fn uart_rx_irq(p: &Project) -> bool {
         .any(ss_config::Device::uart_rx_irq)
 }
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
-    Ok(p.rtc_enabled() || p.watchdogs() || can_tx(p)
+    Ok(p.has_lptim() || p.hardware.flash_writable() || p.hardware.fmc_enabled() || p.usb_enabled() || p.rtc_enabled() || p.watchdogs() || can_tx(p)
         || p.exti_enabled()
         || ip_routes(p)
         || p.hardware.vendor.is_some()
@@ -507,6 +507,10 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     let ring:Vec<_>=p.hardware.devices.iter().enumerate().filter_map(|(i,d)|d.uart_ring().then_some(i)).collect();
     if !ring.is_empty(){
         result+=&format!("const RING_COUNT:usize={};\nstatic RING_IDS:[u16;RING_COUNT]={ring:?};\n",ring.len());
+    }
+    let wake=p.lp_vectors();
+    if !wake.is_empty(){
+        result+=&format!("const LP_COUNT:usize={};\nstatic LP_VECTORS:[[u8;3];LP_COUNT]={wake:?};\n",wake.len());
     }
     let events=p.bus_irqs();
     if !events.is_empty(){

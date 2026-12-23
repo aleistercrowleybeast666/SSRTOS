@@ -48,7 +48,7 @@ pub fn uart_setting(k: &str) -> bool {
 pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
     for &(family, name, hw, pads) in ROUTES {
         if chip.driver != family
-            || !(uart(name) || bus(name) || timer(name) || crate::scan::adc(name) || crate::can::instance(name) || crate::dac::instance(name))
+            || !(uart(name) || bus(name) || timer(name) || crate::scan::adc(name) || crate::can::instance(name) || crate::dac::instance(name) || crate::lptim::instance(name))
         {
             continue;
         }
@@ -81,7 +81,7 @@ impl Device {
                     .keys()
                     .any(|s| uart_setting(s) && !matches!(s.as_str(), "baud" | "rx_irq"));
         }
-        self.route_bus(driver) || self.route_timer(driver) || self.scan() || crate::dac::instance(&self.name)
+        self.route_bus(driver) || self.route_timer(driver) || self.scan() || crate::dac::instance(&self.name) || crate::lptim::instance(&self.name)
     }
     pub(crate) fn has_signals(&self, hw: &Hardware, signals: &[&str]) -> bool {
         self.pins.len() == signals.len()
@@ -178,6 +178,7 @@ impl Route {
             Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 if d.scan() => {
                 crate::scan::words(d, driver, hz, core)?
             }
+            Ip::Lptim => crate::lptim::words(d,driver,hz)?,
             Ip::Tim => timer::words(d, driver, hz)?,
             Ip::DacF4|Ip::DacG4|Ip::DacH7 => crate::dac::words(d,driver,hz)?,
             _ => return Err("no native controller protocol selected"),

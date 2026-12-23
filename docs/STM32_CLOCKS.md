@@ -136,3 +136,14 @@ ss import-ioc .\board.ioc .\Demo --vdd-min-mv 2700 --apply --review <预览给�
 `RCC.RTCClockSelection` 与显式系统时钟一起导入。启用 RTC 时核对 LSI 或 LSE、分频和 24 小时格式。日历、闹钟和备份域数据留在原处。允许写入必须重新配置并授予专属权限。F103 的秒计数和其他型号的日历不可直接混用。
 
 `IWDG.Prescaler`、`IWDG.Reload`、`WWDG.Prescaler`、`WWDG.Counter` 和 `WWDG.Window` 可映射到对应硬件参数，H743 的 IWDG1、WWDG1 作为别名识别。默认只预览。选择启用后，系统按实际时基检查窗口，未填写项会列出采用的默认值。禁止用导入的早期预警 ISR 或 IWDG 窗口替代现有心跳。重新导入时会保留原已激活模式并比较改动。板上启用前核对选项字节、容差和最长响应间隔，启动后可能只有复位才能关闭。
+
+## 内部低功耗定时器
+
+G474 LPTIM1 和 H743 LPTIM1..5 可用独占内部计数。H7 的 3、4、5 共用 LPTIM345 时钟选择器，每个实例保留自己的预分频、IRQ 与复位。未设选择器时使用对应总线默认值。可在时钟树中给 LPTIM1 请求 32000 Hz，核对实际选中 LSI。若使用外部低速晶体，需要匹配板载晶体、电源及备份域设置。LSI 的名义频率不提供墙钟精度保证。
+
+| 芯片 | LPTIM IRQ | 计数范围 | 停止路径 |
+|---|---|---|---|
+| G474 | 1 对应 49 | 2..65536 | 屏蔽 NVIC、单独 RCC 复位、清 pending、关运行和睡眠门 |
+| H743 | 1 对应 93，2..5 对应 138..141 | 同上 | 同上，保留共享时钟源 |
+
+常规 Sleep 可保留工作实例的外设门。Tickless 模板可用无通知的锁存模式，唤醒和租期判定受 OS 时基与再次调度约束，不承诺唤醒延迟。未实现 Stop / Standby、异步外部计数、输出波形或低功耗功耗值保证。复位和清标志策略参考 [G4 勘误](https://www.st.com/resource/en/errata_sheet/dm00500968-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf#page=23)、[H7 勘误](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xi-g-and-stm32h743xi-g-device-limitations-stmicroelectronics.pdf#page=35) 及 [AN4865](https://www.st.com/resource/en/application_note/an4865-lowpower-timer-lptim-applicative-use-cases-on-stm32-mcus-and-mpus-stmicroelectronics.pdf#page=11)。详见[使用示例](STM32_DRIVERS.md#低功耗定时器)。

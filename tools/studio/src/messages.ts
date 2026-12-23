@@ -1,5 +1,11 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '内部时钟计时。为该实例的端点 0 分配独占读写。需唤醒线程时开启线程通知并使用周期节拍。':
+    'Internal clock. Grant exclusive read/write on endpoint 0. To wake the thread, enable notifications and periodic OS ticks.',
+  低功耗定时器分频: 'Low-power timer divider',
+  '默认计数 (2–65536)': 'Default counts (2–65536)',
+  '计数按输入时钟分频后计算。请求的租期使用系统 tick，包含装载与运行时间。':
+    'Counts use the prescaled input clock. The lease is in OS ticks and includes register loading and run time.',
   '，链接 0 B，已配置 FMC 启动': ', 0 B linked, FMC startup configured',
   '片内 Flash 数据区仅支持平坦内存的 Standard 工程。':
     'Internal data flash requires a flat Standard project.',

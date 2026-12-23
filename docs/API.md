@@ -165,6 +165,10 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |uart_lin_send_break_try / uart_lin_take_break_try|启用 LIN 的 USART，发出间隔或领取检测标志|按方向授权，无空位或无事件返回 WOULD_BLOCK|
 |uart_tx_complete_try|查询发送器 TC，适用于 RS485 等需要区分数据写入和帧结束的模式|write。未完成返回 WOULD_BLOCK，完成不代表对端收到|
 |adc_read / dac_write|通道，读出或写入原始 12 位值|Protected 或 stepped=1 时 ADC 首次及未就绪返回 WOULD_BLOCK，同线程同通道重试。其余 ADC 同步，DAC 写立即|
+|lptim_start|设备、分频后周期数 2..65536（0 使用配置值）、标志位和有限租期 tick|独占读写。位 0 周期，位 1 使用线程通知。每设备每 tick 至多一次启动|
+|lptim_sample|设备、栈上 SsLptimSample，含输入频率、分频、最短周期、默认计数和状态|不消费事件。异步计数连续采样不一致时返回 WOULD_BLOCK|
+|lptim_take|设备、栈上事件数，读取并清空本线程累计到期事件|无事件返回 WOULD_BLOCK，到期或失败返回终态，周期模式成功后继续|
+|lptim_cancel|发起线程的设备|仅停止对应 LPTIM，撤销待取事件。通知位只是提示，可能已经置位|
 |flash_layout|栈上 SsFlashLayout，返回绝对首址、字节数、擦除与编程单位、是否分 Bank|Standard 片内数据区独占读写，返回静态规划，执行操作时另查硬件状态|
 |flash_data_read|绝对地址、栈上输出字，4 字节对齐|限定数据区，事务期间返回 BUSY|
 |flash_erase_start|对齐的绝对起始地址，提交一个完整擦除单元|明确划分的数据区。成功提交后必须轮询完成|

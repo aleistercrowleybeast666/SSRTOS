@@ -150,6 +150,7 @@ impl Project {
                         grant(id, id, vec![Read, Write])
                     }
                 }
+                n if crate::lptim::instance(n) => grant(0,0,rw()),
                 "USB" => grant(0, 0, rw()),
                 "RTC" | "IWDG" | "WWDG" => grant(0, 0, vec![Read]),
                 n if crate::dac::instance(n) => {

@@ -57,6 +57,8 @@ impl Route {
             Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => self.dac_init(io),
             #[cfg(any(test, feature = "ip-scan"))]
             Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 => self.scan_init(io),
+            #[cfg(any(test,feature="ip-lptim"))]
+            Ip::Lptim => self.park(io),
             Ip::Tim if crate::selected::TIMER => self.timer_init(io),
             Ip::Uart1 | Ip::Uart2 if crate::selected::UART => self.uart_init(io),
             #[cfg(any(test, feature = "stepped-bus"))]

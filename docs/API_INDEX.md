@@ -1,6 +1,6 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 155 个 C 入口，Rust 提供 158 个公开函数或方法，对应其中 146 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+SDK 头文件有 159 个 C 入口，Rust 提供 162 个公开函数或方法，对应其中 150 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
 其中 9 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
@@ -62,6 +62,10 @@ SDK 头文件有 155 个 C 入口，Rust 提供 158 个公开函数或方法，�
 
 |C 声明|Rust 包装器|
 |---|---|
+|`SsResult ss_driver_lptim_start(SsId id, uint32_t counts, uint32_t flags, uint32_t timeout_ticks);`|[`ss::driver::Device::lptim_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_lptim_sample(SsId id, SsLptimSample *sample);`|[`ss::driver::Device::lptim_sample`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_lptim_take(SsId id, uint32_t *events);`|[`ss::driver::Device::lptim_take`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_lptim_cancel(SsId id);`|[`ss::driver::Device::lptim_cancel`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_usb_control(SsId id, SsUsbCommand command, uint32_t argument, uint32_t *value);`|[`ss::driver::Device::usb_control`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_usb_write_try(SsId id, uint32_t address, const SsDriverPacket *packet);`|[`ss::driver::Device::usb_write_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_usb_read_try(SsId id, uint32_t address, uint32_t capacity, SsDriverPacket *packet);`|[`ss::driver::Device::usb_read_try`](../sdk/rust/src/lib.rs)|

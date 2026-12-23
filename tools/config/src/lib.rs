@@ -13,6 +13,7 @@ pub mod chip;
 pub mod clock;
 pub mod watchdog;
 pub mod iflash;
+pub mod lptim;
 mod rtc;
 mod diagnostics;
 mod events;

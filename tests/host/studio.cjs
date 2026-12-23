@@ -156,7 +156,7 @@ async function main() {
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
-  const created = await command(['new', primary, ...(vendorTest?['minimal','--mcu','STM32H743ZGT6']:(process.argv.includes('--fmc')||process.argv.includes('--internal-data'))?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
+  const created = await command(['new', primary, ...(vendorTest?['minimal','--mcu','STM32H743ZGT6']:(process.argv.includes('--fmc')||process.argv.includes('--internal-data')||process.argv.includes('--lptim'))?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
   assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -234,6 +234,11 @@ async function main() {
     }
     if(process.argv.includes('--internal-data')){
       await require('./studio_iflash.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--lptim')){
+      await require('./studio_lptim.cjs')(form)
       assert.deepEqual(errors,[])
       return
     }

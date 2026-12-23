@@ -24,6 +24,8 @@ pub mod h7_memory;
 pub mod iflash;
 mod ip;
 pub mod native;
+#[cfg(any(test, feature="ip-lptim"))]
+pub mod lptim;
 pub mod wave;
 pub mod watchdog;
 #[cfg(any(test,feature="ip-rtc"))]

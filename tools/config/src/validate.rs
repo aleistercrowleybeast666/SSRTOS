@@ -757,6 +757,9 @@ impl Project {
             if source.name=="FMC" && resolved.enabled && !used.get("FMC").is_some_and(|(_,e)| *e){
                 return Err(error("SS208",format!("devices[{i}]"),"enabled FMC requires an exclusive SDRAM owner"));
             }
+            if crate::lptim::instance(&source.name)&&resolved.enabled&&!used.get(source.name.as_str()).is_some_and(|(_,e)|*e){
+                return Err(error("SS208",format!("devices[{i}]"),"LPTIM needs an exclusive read and write owner"));
+            }
             if source.name == "USB" && resolved.enabled && !used.get("USB").is_some_and(|(_,exclusive)| *exclusive) {
                 return Err(error("SS208",format!("devices[{i}]"),"USB needs one exclusive application owner"));
             }

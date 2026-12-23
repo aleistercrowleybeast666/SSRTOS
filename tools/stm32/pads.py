@@ -13,7 +13,7 @@ ROOT = silicon.ROOT
 CONFIG = ROOT/"platform/stm32/pads.toml"
 RUST = ROOT/"tools/config/src/instances.rs"
 PARTS = dict(f103="STM32F103C8T6", f407="STM32F407VET6", g474="STM32G474RET6", h743="STM32H743ZIT6")
-SIGNALS = dict(dac=["OUT1","OUT2"],can=["TX","RX"],uart=["TX","RX"],spi=["NSS","SCK","MISO","MOSI"],i2c=["SCL","SDA"],timer=["CH1","CH2","CH3","CH4"])
+SIGNALS = dict(lptim=[],dac=["OUT1","OUT2"],can=["TX","RX"],uart=["TX","RX"],spi=["NSS","SCK","MISO","MOSI"],i2c=["SCL","SDA"],timer=["CH1","CH2","CH3","CH4"])
 
 
 def reference_signal(driver,signal):

@@ -65,11 +65,12 @@ def static_cases(root):
     budget = "platform/stm32/src/budget.rs"
     build = "tools/cli/src/build.rs"
     cases = [
-        (source.transactions, runtime, "ss_adc_step, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]", "ss_adc_step, ss_usb, ss_rtc, ss_can_tx))]", "cancellation gate"),
-        (source.transactions, runtime, "ss_adc_step, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]", "ss_adc_step, ss_rtc, ss_can_tx))]", "cancellation gate"),
-        (source.transactions, runtime, "ss_adc_step, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]",
+        (source.transactions, runtime, "ss_adc_step, ss_lptim, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]", "ss_adc_step, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]", "cancellation gate"),
+        (source.transactions, runtime, "ss_adc_step, ss_lptim, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]", "ss_adc_step, ss_usb, ss_rtc, ss_can_tx))]", "cancellation gate"),
+        (source.transactions, runtime, "ss_adc_step, ss_lptim, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]", "ss_adc_step, ss_rtc, ss_can_tx))]", "cancellation gate"),
+        (source.transactions, runtime, "ss_adc_step, ss_lptim, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]",
          "ss_adc_step, ss_can_tx))]", "cancellation gate"),
-        (source.transactions, "arch/arm/apps.rs", "ss_adc_step, ss_iflash, ss_usb, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line)))]",
+        (source.transactions, "arch/arm/apps.rs", "ss_adc_step, ss_lptim, ss_iflash, ss_usb, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line)))]",
          "ss_adc_step, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line)))]", "cancellation gate"),
         (source.transactions, "arch/arm/apps.rs", "ss_own_can, ss_own_tim, ss_own_dac, ss_line)))]",
          "ss_own_can, ss_own_tim, ss_line)))]", "cancellation gate"),

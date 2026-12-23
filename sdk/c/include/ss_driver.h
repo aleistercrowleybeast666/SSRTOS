@@ -68,6 +68,20 @@ typedef enum
 #define SS_USB_RESET UINT32_C(0x01000000)
 #define SS_USB_SUSPENDED UINT32_C(0x02000000)
 #define SS_USB_RESUMED UINT32_C(0x04000000)
+/* flags: 0 one-shot, 1 periodic, 2 notify, 3 periodic and notify.
+ * The notification bit is a hint only. Take the actual events separately. */
+#define SS_LPTIM_PERIODIC UINT32_C(1)
+#define SS_LPTIM_NOTIFY UINT32_C(2)
+#define SS_LPTIM_NOTE (UINT32_C(1) << 30)
+typedef struct {
+    uint32_t input_hz, prescaler, minimum_periodic, default_counts;
+    uint32_t state, counts, counter, events;
+} SsLptimSample;
+SsResult ss_driver_lptim_start(SsId id, uint32_t counts, uint32_t flags, uint32_t timeout_ticks);
+SsResult ss_driver_lptim_sample(SsId id, SsLptimSample *sample);
+SsResult ss_driver_lptim_take(SsId id, uint32_t *events);
+SsResult ss_driver_lptim_cancel(SsId id);
+
 SsResult ss_driver_usb_control(SsId id, SsUsbCommand command, uint32_t argument, uint32_t *value);
 SsResult ss_driver_usb_write_try(SsId id, uint32_t address, const SsDriverPacket *packet);
 SsResult ss_driver_usb_read_try(SsId id, uint32_t address, uint32_t capacity, SsDriverPacket *packet);

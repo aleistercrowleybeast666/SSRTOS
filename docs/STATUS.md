@@ -858,3 +858,10 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 - [片内 Flash](INTERNAL_FLASH.md)在显式声明的平坦 Standard 工程内按页或扇区独占。G474 E、H743 I 可分 Bank。同 Bank 限单线程维护程序。五个 C/Rust 接口包含参数核查、提交、分段回读、忙超时及停止后隔离。未改动选项字节和启动映射。未选择时沿用原只读路径。
 - [第一版构建](../tests/engineering/iflash-build.json)通过后按 ST 手册修正寄存器模型。新增 G474 选项锁独立状态、F103 HSI 前置条件后出现 4 个失败。修复后 [10 个模型测试](../platform/stm32/src/iflash/tests.rs)通过。[7 个 ARM 制品复验](../tests/engineering/iflash-recheck.json)覆盖四系列 C/Rust、19 个配置拒绝、7 个最终表变异和 G474 Standard 的 90 个配置证明项。无物理擦写，硬件结果 UNKNOWN。
 - 8 包主机 330 项，静态源码 43 项与汇编 14 项反例，API 313 项通过。SSStudio 的 --internal-data 回归先发现空地址显示 0x 和摘要滞后。修复后核对中文与英文、窄窗口、地址重叠、独占授权、重载和撤销，通过。修正 FMC 在分析页始终显示未启动的旧文本。
+
+## 7m · G474 / H743 原生低功耗定时器
+
+LPTIM1 和 H7 的 2..5 使用现有设备路由、时钟选择和 IRQ 分派。支持单次、周期、线程通知、非阻塞计数及有限租期，停止时复位本实例并检查门控。普通 Sleep 与 Tickless 锁存模式有边界，未宣称 Stop 或物理唤醒上界。IOC 增量导入保留已确认的 IRQ，SSStudio 可直接配置。未改动调度与计费语义。
+
+- [ARM](../tests/engineering/lptim-build.json) 6 个 C / Rust 制品，含 Tickless 与两种 Protected，10 个反例和 21 处制品字段变异被拒绝。补强 NVIC 屏蔽读回失败路径后再用 [IOC](../tests/engineering/lptim-ioc.json) 生成、构建和重导 G474 Standard、H743 Protected。
+- 337 项 Rust 检查，端口静态、交叉及突变检查，SSStudio 实际表单保存检查均通过。新硬件行为 UNKNOWN。

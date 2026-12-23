@@ -62,6 +62,7 @@ DEVICE_METHODS = {
     ("qspi_identify",): ["QUADSPI"],
     ("adc", "adc_scan_start"): instances("ADC"),
     ("rtc_read_try", "rtc_set_start", "rtc_set_status"): ["RTC"],
+    ("lptim_start","lptim_sample","lptim_take","lptim_cancel"): instances("LPTIM"),
     ("watchdog_refresh_try", "watchdog_status"): ["IWDG", "WWDG"],
     ("usb_control","usb_write_try","usb_read_try"): ["USB"],
     ("dac","dac_pair"): instances("DAC"),

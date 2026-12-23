@@ -811,6 +811,29 @@ ss_driver_flash_complete_try:
     bx lr
 #endif
 
+#ifdef SS_LPTIM
+.global ss_driver_lptim_start
+.thumb_func
+ss_driver_lptim_start:
+    ss_call 185
+    bx lr
+.global ss_driver_lptim_sample
+.thumb_func
+ss_driver_lptim_sample:
+    ss_call 186
+    bx lr
+.global ss_driver_lptim_take
+.thumb_func
+ss_driver_lptim_take:
+    ss_call 187
+    bx lr
+.global ss_driver_lptim_cancel
+.thumb_func
+ss_driver_lptim_cancel:
+    ss_call 188
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

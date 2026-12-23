@@ -124,6 +124,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (p.usb_enabled(),176,178),
         (p.hardware.fmc_enabled(),179,179),
         (p.hardware.flash_writable(),180,184),
+        (p.has_lptim(),185,188),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {
@@ -555,6 +556,11 @@ fn verify_ip_routes(
         .enumerate()
         .filter_map(|(i, d)| d.uart_rx_irq().then_some(i))
         .collect::<Vec<_>>();
+    let wake=p.lp_vectors();
+    let vectors=image.table("LP_VECTORS",wake.len()*3)?;
+    for(row, binding) in vectors.chunks_exact(3).zip(wake){
+        check(row==binding,"LPTIM wake vector mismatch")?;
+    }
     let events = p.bus_irqs();
     let bytes = image.table("BUS_VECTORS", events.len() * 4)?;
     for (row, binding) in bytes.chunks_exact(4).zip(events) {

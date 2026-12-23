@@ -287,6 +287,8 @@ impl Rates {
             n if crate::can::fd(n) && driver == "h743" => 32_000_000,
             "IWDG" => *profile(driver)?.oscillators.get("LSI")?,
             "WWDG" => self.apb1_hz,
+            "LPTIM1" => self.apb1_hz,
+            n if crate::lptim::instance(n) => self.domains.get("PCLK4").copied().unwrap_or(self.apb1_hz),
             "QUADSPI" | "FMC" => self.ahb_hz,
             n if crate::scan::adc(n) && matches!(driver, "f103" | "f407") => self.apb2_hz / 2,
             n if crate::scan::adc(n) && driver == "g474" => self.ahb_hz / 2,
@@ -365,6 +367,7 @@ impl Project {
                 n if crate::routing::spi(n) => true,
                 n if crate::routing::i2c(n) && d.route_bus(c.driver) => true,
                 n if crate::dac::instance(n) => true,
+                n if crate::lptim::instance(n) => true,
                 "IWDG" | "WWDG" | "RTC" => true,
                 n if crate::can::classic(n) && d.ticketed_can() => matches!(c.driver,"f407"|"f103"),
                 n if crate::can::fd(n) && d.ticketed_can() => {

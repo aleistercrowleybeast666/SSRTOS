@@ -40,7 +40,6 @@
 | P0 DMA / Cache | 固定 TX 路由、部分 H7 缓存限制 | 请求与流分配、RX、缓冲域、冲突与回收 |
 | P0 RTC / IWDG / WWDG | 无独立服务 | 备份域保护、超时误差、所有者、喂狗窗口 |
 | P0 SDIO / SDMMC / QSPI | 兼容单块读取、具名异步读写、显式 NOR 擦除、失败隔离 | 全事务撤销、在途写和复用，按实验范围报告 |
-| P1 批量 SD / IDMA | 具名卡一次 1 至 4 块，H743 可选 SDMMC1 单缓冲 IDMA。[范围、缓存与停止](STORAGE.md#连续扇区与-h743-内部-dma) | 待实板。四线总线、双缓冲、调速及其他存储 IP 留待适配 |
 | P1 | 少量 DAC、USB、SDRAM 辅助及 Flash 读取 | 高级定时器、串口特殊模式、真实 FatFs、多块、CDC、外存、擦写与低功耗 |
 | P2 | 尚无通用驱动 | Ethernet、DCMI、I²S、SAI、USB Host、LTDC、DMA2D、HRTIM |
 
@@ -219,3 +218,26 @@ permissions = [{device="DAC3", rights=["write"], first=1, last=2, exclusive=true
 ## 片内非易失数据
 
 [片内 Flash 使用说明](INTERNAL_FLASH.md)覆盖四种编程单位、维护和独立 Bank 方式。仅 Standard 选择了分区、供电和独占授权才包含写驱动。提供布局查询、单字读取、提交擦除或编程及分步回读。没有选项字节、全片擦除、保护修改和固件自更新接口。Protected、真实断电恢复及寿命评估不在本次支持范围内。
+
+## 批量存储
+
+具名卡一次 1 至 4 块，H743 可选 SDMMC1 单缓冲 IDMA。参阅[范围、缓存与停止](STORAGE.md#连续扇区与-h743-内部-dma)。新路径待实板，四线总线、双缓冲、调速及其他存储 IP 留待适配。
+
+## 低功耗定时器
+
+以 G474、LSI 标称 32 kHz、1 kHz 系统 tick 为例。先在时钟树指定 LPTIM1 时钟，再添加内部计数实例。无需 GPIO。
+
+```toml
+[[devices]]
+name = "LPTIM1"
+irq = 49
+settings = { init=1, prescaler=8, counts=320 }
+```
+
+在所有者应用的设备授权中加入 `{device="LPTIM1",first=0,last=0,rights=["read","write"],exclusive=true}`，使用通知的线程设 `notify=true`。分频必须是 1..128 的二次幂。此例名义周期为 320 × 8 / 32000 秒，即 80 ms。计数开始前还需异步同步 ARR。租期从请求开始计算，必须给启动、时钟偏差与调度留够余量。
+
+- C 调用 `ss_driver_lptim_start(SS_DEVICE_LPTIM1, 0u, SS_LPTIM_NOTIFY, 400u)`。Rust 使用生成的设备句柄调用 `.lptim_start(0, ss::driver::LPTIM_NOTIFY, 400)`。0 沿用静态 counts，也可显式传 2..65536。每实例每 tick 至多启动一次。
+- 标志位 0 置位表示周期模式，最低计数由驱动按输入频率、预分频及系统 tick 计算。标志位 1 表示用线程通知位 30 提示完成或错误。线程可能还有其他通知，请统一分派。到期以 `lptim_take` 为准。没有事件时返回 WOULD_BLOCK。成功后返回累计中断事件数并清空，硬件可能合并事件。超时终态优先于未取事件。
+- `lptim_sample` 返回输入 Hz、分频、周期模式最低计数、默认计数、阶段、请求计数、当前计数和未取事件数。阶段 0..4 依次为空闲、装载、运行、待取终态、隔离。不稳定的异步计数读取可重试。仅请求线程可取结果和取消。退出、超时与撤销均按[时钟手册](STM32_CLOCKS.md#内部低功耗定时器)停止单个设备。无法确认静止时禁止复用。
+
+[可编译的双语言样例](../tests/engineering/lptim_build.py)包含长于租期的测试计数，测试编译和边界，不代表实板事件成功。[ARM 制品](../tests/engineering/lptim-build.json)与 [IOC 创建和复导](../tests/engineering/lptim-ioc.json)分别留证。

@@ -10,6 +10,8 @@ mod can;
 mod serial;
 #[cfg(ss_iflash)]
 mod iflash;
+#[cfg(ss_lptim)]
+mod lptim;
 #[cfg(ss_rtc)]
 mod rtc;
 #[cfg(ss_usb)]
@@ -106,6 +108,8 @@ fn release_lease(_lease: DmaLease) {
 }
 
 pub(super) struct Devices {
+    #[cfg(ss_lptim)]
+    alarms: [ss_stm32::lptim::Alarm; LP_COUNT],
     #[cfg(ss_iflash)]
     iflash: ss_stm32::iflash::Session,
     #[cfg(ss_usb)]
@@ -134,6 +138,8 @@ impl Devices {
     pub(super) const fn new() -> Self {
         Self {
             manager: Manager::new(),
+            #[cfg(ss_lptim)]
+            alarms:[const{ss_stm32::lptim::Alarm::new()};LP_COUNT],
             #[cfg(ss_iflash)]
             iflash:ss_stm32::iflash::Session::new(),
             #[cfg(ss_usb)]
@@ -162,6 +168,8 @@ impl Devices {
 impl Runtime {
     pub(super) fn driver_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
         let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        #[cfg(ss_lptim)]
+        if matches!(op,185..=188){return self.lptim_call(frame,op,device,b)}
         #[cfg(ss_iflash)]
         if matches!(op,180..=184){return self.iflash_call(frame,op,device,b)}
         #[cfg(ss_fmc)]
@@ -340,10 +348,12 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_iflash, ss_usb, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line))]
+#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_lptim, ss_iflash, ss_usb, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
+        #[cfg(ss_lptim)]
+        if self.driver.alarms.iter().any(|a|a.pending(id,thread)){return true}
         #[cfg(ss_iflash)]
         if self.driver.iflash.pending(id,thread){return true}
         #[cfg(ss_usb)]
@@ -381,6 +391,8 @@ impl Runtime {
         self.driver.adc.revoke(owner.into(), thread);
         #[allow(unused_mut)]
         let mut result: Ss = Ok(());
+        #[cfg(ss_lptim)]
+        {result=result.and(self.revoke_lptim(owner.into(),thread));}
         #[cfg(ss_iflash)]
         {result=result.and(self.revoke_iflash(owner.into(),thread));}
         #[cfg(ss_usb)]
@@ -608,7 +620,7 @@ impl Runtime {
         }
     }
 }
-#[cfg(any(ss_dma, ss_rx_irq,ss_exti,ss_bus_irq))]
+#[cfg(any(ss_dma, ss_rx_irq,ss_exti,ss_bus_irq,ss_lptim))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) {
     // PRIMASK serializes this snapshot with SVC/PendSV cancellation.
@@ -626,6 +638,12 @@ extern "C" fn ss_platform_irq(irq: u32) {
             }
         }
         return;
+    }
+    #[cfg(ss_lptim)]
+    match rt.lptim_irq(irq){
+        Ok(true)=>return,
+        Ok(false)=>{},
+        Err(_)=>fatal(0x310+irq),
     }
     #[cfg(ss_bus_irq)]
     for &[dev,index,ev,err] in &BUS_VECTORS {

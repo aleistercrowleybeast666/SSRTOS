@@ -1,6 +1,7 @@
 //! Read CubeMX key/value data without executing generators or HAL code.
 //! Only signals in the selected device database may become active routes.
 mod adc;
+mod lptim;
 mod can;
 mod clock;
 mod dma;
@@ -531,6 +532,7 @@ pub fn parse_board(
                     }
                 }
                 _ if crate::scan::adc(instance) && adc::known(k) => (),
+                _ if crate::lptim::instance(instance) => (),
                 _ if supervision::known(k) => (),
                 _ if crate::dac::instance(instance) => (),
                 _ if can::convert(dev, k, v, &mut import.conflicts) => (),
@@ -593,6 +595,7 @@ pub fn parse_board(
             }
         }
     }
+    lptim::apply(&data,&mut import,&mut devices,&db);
     dma::apply(&data, &mut import, &mut devices, chip);
     adc::apply(&data, &mut import, &mut devices, chip);
     if chip.driver == "f103" || devices.values().any(|d| crate::can::additional(&d.name) && d.ticketed_can()) {
