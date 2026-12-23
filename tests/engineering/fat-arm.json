@@ -1,0 +1,224 @@
+{
+  "cli": "db66a29a93874be4ac1b2c81c9dc8f4f99297348b53795140add3a65486b9e47",
+  "results": {
+    "f407_protected_rw": {
+      "artifact": "PASS",
+      "binary": "69105242b0278f33b90679cd4717806012ecf360be607b869231f5231ae047ad",
+      "elf": "6e5005a6b19ca00aa0486790d15c0447112e52cf213aab129e50dd2f485e46c3",
+      "flash": 118230,
+      "format_linked": false,
+      "hardware": "UNKNOWN",
+      "imported": {
+        "controller": "SDIO",
+        "count": 256,
+        "first": 8,
+        "formats_media": false,
+        "hardware": "UNKNOWN",
+        "idma": false,
+        "last": 263,
+        "max_blocks": 2,
+        "source": {
+          "license": "Retain each upstream file notice. SSRTOS MIT does not replace those terms.",
+          "module": "FatFs R0.12c",
+          "sha256": {
+            "diskio.h": "d6c1d42c52a72796f7d2d4ebea1420026f55eb8bc4d31ff29f763ba4c9116f1a",
+            "ff.c": "d63c152f2c6cb10388b7ec8721c6510c5632ef46ceb55e77af3acc737788cf3a",
+            "ff.h": "e05e0fa39f796590e03bf8ca369ea61fe3e567e7d00a6fe258508972ac54e845"
+          },
+          "source": "local STM32CubeH7 1.12.1"
+        },
+        "writable": true
+      },
+      "inputs": {
+        "audit.c": "bae24a6ef99563eb48e3b760ceb6a6256a10525a4243bdf05ec8ade3f8a5b231",
+        "card.c": "0c0185e9f81b8cb2c764cc7a8a109380c4433300ae2aa79547cd9c96db7372e8",
+        "control.c": "c91981df985f8b3014a9b0e0e532a2039f4662aecc6762d888d6008ab631f644",
+        "diskio.h": "d6c1d42c52a72796f7d2d4ebea1420026f55eb8bc4d31ff29f763ba4c9116f1a",
+        "fatfs-origin.json": "7e506c743b245e65122feac50e7b0544dd10b1c08295271f7758c7a803e49914",
+        "ff.c": "d63c152f2c6cb10388b7ec8721c6510c5632ef46ceb55e77af3acc737788cf3a",
+        "ff.h": "e05e0fa39f796590e03bf8ca369ea61fe3e567e7d00a6fe258508972ac54e845",
+        "ffconf.h": "be2ebb14e1b15ccbf5b593f9a6c3a9c6ae69ed78b8fa893941ddaada309606ac",
+        "hardware.toml": "603148460d82dfd107f98b4b1c47c69a58764c7259ddac2355a37cfd2960419c",
+        "integer.h": "591ced70f813659695a95d4ac10c652e8271c7cdf82b4aa2959329fb7242aa2f",
+        "media_internal.h": "fc009a569adbf4a26c15f5a6cadfcea7d0613c238a23c1ec37161a58866ea014",
+        "ss_fat_card.c": "258bf1bba5bf45b71e5dc03683d4f24f7bdb8ed22c914877cc6bf43cd3d063a3",
+        "ss_fat_card.h": "4a444b4e6ee73a87bce4a6bdcf7775c4c12dff9ecd2bb1ac1ba94b8a021d54bb",
+        "ss_fatfs.c": "a16e75c91a1226f7054883b4e1590f1508c1620d37d4e640e15c9742f15e1697",
+        "ss_fs_media.h": "8559103caef7bc91af68b7c38fd8e89fbc651c0bc2c7d10a3f83814c41df0d80",
+        "system.toml": "6a1071b0e4ed5a04d1395b3eafb6464fb08b148887f12024734e225b564deac4"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 85248,
+      "rejected": 0,
+      "stale_rejected": false,
+      "theorem_count": 142
+    },
+    "f407_standard_ro": {
+      "artifact": "PASS",
+      "binary": "e32c2d3f006aae18edbfe17d23b16786a758caedf5925b699ed46a6a521105e6",
+      "elf": "776e68c961b440e3f54ff9d81b1f93a34c470a21352769f323b4678cb9d1f87f",
+      "flash": 35781,
+      "format_linked": false,
+      "hardware": "UNKNOWN",
+      "imported": {
+        "controller": "SDIO",
+        "count": 256,
+        "first": 8,
+        "formats_media": false,
+        "hardware": "UNKNOWN",
+        "idma": false,
+        "last": 263,
+        "max_blocks": 2,
+        "source": {
+          "license": "Retain each upstream file notice. SSRTOS MIT does not replace those terms.",
+          "module": "FatFs R0.12c",
+          "sha256": {
+            "diskio.h": "d6c1d42c52a72796f7d2d4ebea1420026f55eb8bc4d31ff29f763ba4c9116f1a",
+            "ff.c": "d63c152f2c6cb10388b7ec8721c6510c5632ef46ceb55e77af3acc737788cf3a",
+            "ff.h": "e05e0fa39f796590e03bf8ca369ea61fe3e567e7d00a6fe258508972ac54e845"
+          },
+          "source": "local STM32CubeH7 1.12.1"
+        },
+        "writable": false
+      },
+      "inputs": {
+        "audit.c": "bae24a6ef99563eb48e3b760ceb6a6256a10525a4243bdf05ec8ade3f8a5b231",
+        "card.c": "0c0185e9f81b8cb2c764cc7a8a109380c4433300ae2aa79547cd9c96db7372e8",
+        "control.c": "c91981df985f8b3014a9b0e0e532a2039f4662aecc6762d888d6008ab631f644",
+        "diskio.h": "d6c1d42c52a72796f7d2d4ebea1420026f55eb8bc4d31ff29f763ba4c9116f1a",
+        "fatfs-origin.json": "12d96a947c95af2bb125cb8f0b2b1ea6dbf04cfe9695505357b2dcb0712b29ad",
+        "ff.c": "d63c152f2c6cb10388b7ec8721c6510c5632ef46ceb55e77af3acc737788cf3a",
+        "ff.h": "e05e0fa39f796590e03bf8ca369ea61fe3e567e7d00a6fe258508972ac54e845",
+        "ffconf.h": "be2ebb14e1b15ccbf5b593f9a6c3a9c6ae69ed78b8fa893941ddaada309606ac",
+        "hardware.toml": "a35c7b8c2462b273e923402509b53ad36ad28fb5fef6e80437d50acf1469f449",
+        "integer.h": "591ced70f813659695a95d4ac10c652e8271c7cdf82b4aa2959329fb7242aa2f",
+        "media_internal.h": "fc009a569adbf4a26c15f5a6cadfcea7d0613c238a23c1ec37161a58866ea014",
+        "ss_fat_card.c": "258bf1bba5bf45b71e5dc03683d4f24f7bdb8ed22c914877cc6bf43cd3d063a3",
+        "ss_fat_card.h": "4a444b4e6ee73a87bce4a6bdcf7775c4c12dff9ecd2bb1ac1ba94b8a021d54bb",
+        "ss_fatfs.c": "a16e75c91a1226f7054883b4e1590f1508c1620d37d4e640e15c9742f15e1697",
+        "ss_fs_media.h": "8559103caef7bc91af68b7c38fd8e89fbc651c0bc2c7d10a3f83814c41df0d80",
+        "system.toml": "c48055407477d53434a43c8700d11230779264c5b3acab1c393d34f176b5f822"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 85040,
+      "rejected": 0,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "h743_protected_ro": {
+      "artifact": "PASS",
+      "binary": "7e709efcdb764e1ac7061d983c782a15474319b514a9d86507d6fff467a10aba",
+      "elf": "9c38cfee3ebabf1fe22d99c60b8b3e8af3ad9c0e28c992a8d06c6c8d7a922076",
+      "flash": 123954,
+      "format_linked": false,
+      "hardware": "UNKNOWN",
+      "imported": {
+        "controller": "SDMMC1",
+        "count": 256,
+        "first": 8,
+        "formats_media": false,
+        "hardware": "UNKNOWN",
+        "idma": true,
+        "last": 263,
+        "max_blocks": 4,
+        "source": {
+          "license": "Retain each upstream file notice. SSRTOS MIT does not replace those terms.",
+          "module": "FatFs R0.12c",
+          "sha256": {
+            "diskio.h": "d6c1d42c52a72796f7d2d4ebea1420026f55eb8bc4d31ff29f763ba4c9116f1a",
+            "ff.c": "d63c152f2c6cb10388b7ec8721c6510c5632ef46ceb55e77af3acc737788cf3a",
+            "ff.h": "e05e0fa39f796590e03bf8ca369ea61fe3e567e7d00a6fe258508972ac54e845"
+          },
+          "source": "local STM32CubeH7 1.12.1"
+        },
+        "writable": false
+      },
+      "inputs": {
+        "audit.c": "bae24a6ef99563eb48e3b760ceb6a6256a10525a4243bdf05ec8ade3f8a5b231",
+        "card.c": "0c0185e9f81b8cb2c764cc7a8a109380c4433300ae2aa79547cd9c96db7372e8",
+        "control.c": "c91981df985f8b3014a9b0e0e532a2039f4662aecc6762d888d6008ab631f644",
+        "diskio.h": "d6c1d42c52a72796f7d2d4ebea1420026f55eb8bc4d31ff29f763ba4c9116f1a",
+        "fatfs-origin.json": "110651d72d232524a33dfa2b0dbfa680c231c4e33051b6fa45851745c4ca9b0a",
+        "ff.c": "d63c152f2c6cb10388b7ec8721c6510c5632ef46ceb55e77af3acc737788cf3a",
+        "ff.h": "e05e0fa39f796590e03bf8ca369ea61fe3e567e7d00a6fe258508972ac54e845",
+        "ffconf.h": "be2ebb14e1b15ccbf5b593f9a6c3a9c6ae69ed78b8fa893941ddaada309606ac",
+        "hardware.toml": "0d432ba72cb72907fd43a8560a07dc4b8064c3006f3730001085e922c97548c0",
+        "integer.h": "591ced70f813659695a95d4ac10c652e8271c7cdf82b4aa2959329fb7242aa2f",
+        "media_internal.h": "fc009a569adbf4a26c15f5a6cadfcea7d0613c238a23c1ec37161a58866ea014",
+        "ss_fat_card.c": "258bf1bba5bf45b71e5dc03683d4f24f7bdb8ed22c914877cc6bf43cd3d063a3",
+        "ss_fat_card.h": "4a444b4e6ee73a87bce4a6bdcf7775c4c12dff9ecd2bb1ac1ba94b8a021d54bb",
+        "ss_fatfs.c": "a16e75c91a1226f7054883b4e1590f1508c1620d37d4e640e15c9742f15e1697",
+        "ss_fs_media.h": "8559103caef7bc91af68b7c38fd8e89fbc651c0bc2c7d10a3f83814c41df0d80",
+        "system.toml": "b4fa6993ba6e39c089cc293165e8b91355a764b514667e95d29804acb343e88f"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 88344,
+      "rejected": 8,
+      "stale_rejected": true,
+      "theorem_count": 142
+    },
+    "h743_standard_rw": {
+      "artifact": "PASS",
+      "binary": "3758d23e9b7f93e90c2cd82f183149013dded03908fbef195b5890562fca1279",
+      "elf": "b0110c8f35dd7e0d6a15f886d1241040bac1080fb698d784379de2112e72a7bf",
+      "flash": 42365,
+      "format_linked": false,
+      "hardware": "UNKNOWN",
+      "imported": {
+        "controller": "SDMMC1",
+        "count": 256,
+        "first": 8,
+        "formats_media": false,
+        "hardware": "UNKNOWN",
+        "idma": true,
+        "last": 263,
+        "max_blocks": 4,
+        "source": {
+          "license": "Retain each upstream file notice. SSRTOS MIT does not replace those terms.",
+          "module": "FatFs R0.12c",
+          "sha256": {
+            "diskio.h": "d6c1d42c52a72796f7d2d4ebea1420026f55eb8bc4d31ff29f763ba4c9116f1a",
+            "ff.c": "d63c152f2c6cb10388b7ec8721c6510c5632ef46ceb55e77af3acc737788cf3a",
+            "ff.h": "e05e0fa39f796590e03bf8ca369ea61fe3e567e7d00a6fe258508972ac54e845"
+          },
+          "source": "local STM32CubeH7 1.12.1"
+        },
+        "writable": true
+      },
+      "inputs": {
+        "audit.c": "bae24a6ef99563eb48e3b760ceb6a6256a10525a4243bdf05ec8ade3f8a5b231",
+        "card.c": "0c0185e9f81b8cb2c764cc7a8a109380c4433300ae2aa79547cd9c96db7372e8",
+        "control.c": "c91981df985f8b3014a9b0e0e532a2039f4662aecc6762d888d6008ab631f644",
+        "diskio.h": "d6c1d42c52a72796f7d2d4ebea1420026f55eb8bc4d31ff29f763ba4c9116f1a",
+        "fatfs-origin.json": "bc4aef9b32cdad5344fde9b9a592975b990eb0c478574119702911aa36da0892",
+        "ff.c": "d63c152f2c6cb10388b7ec8721c6510c5632ef46ceb55e77af3acc737788cf3a",
+        "ff.h": "e05e0fa39f796590e03bf8ca369ea61fe3e567e7d00a6fe258508972ac54e845",
+        "ffconf.h": "be2ebb14e1b15ccbf5b593f9a6c3a9c6ae69ed78b8fa893941ddaada309606ac",
+        "hardware.toml": "0188e6468af9d9aede39e567b37fe9bbfd760848980f19066f394c625308da50",
+        "integer.h": "591ced70f813659695a95d4ac10c652e8271c7cdf82b4aa2959329fb7242aa2f",
+        "media_internal.h": "fc009a569adbf4a26c15f5a6cadfcea7d0613c238a23c1ec37161a58866ea014",
+        "ss_fat_card.c": "258bf1bba5bf45b71e5dc03683d4f24f7bdb8ed22c914877cc6bf43cd3d063a3",
+        "ss_fat_card.h": "4a444b4e6ee73a87bce4a6bdcf7775c4c12dff9ecd2bb1ac1ba94b8a021d54bb",
+        "ss_fatfs.c": "a16e75c91a1226f7054883b4e1590f1508c1620d37d4e640e15c9742f15e1697",
+        "ss_fs_media.h": "8559103caef7bc91af68b7c38fd8e89fbc651c0bc2c7d10a3f83814c41df0d80",
+        "system.toml": "4742174c6561d441eda68feb151f615531c80058995b422a2c05a59cfd936496"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 88136,
+      "rejected": 0,
+      "stale_rejected": false,
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "30171c4004af6c5985886ff5cd3ce27354098b40120bcc4926c9c19ca18f7f5b"
+}

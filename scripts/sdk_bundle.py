@@ -31,9 +31,10 @@ offline = true
 '''
 ROOT_FILES = {"LICENSE", "THIRD_PARTY.md", "Cargo.toml", "Cargo.lock", "docs/DEPENDENCIES.md",
               "docs/dependencies.json", "docs/withheld.json", "docs/API_INDEX.md",
+              "tests/host/media/ffconf.h", "tests/host/media/integer.h",
               "scripts/env.ps1", "dist/ss.exe", "dist/ss-verify.exe", CONFIG}
 DIRS = ("app/", "core/", "comm/", "arch/", "driver/", "dynamic/", "kernel/", "multicore/",
-        "service/", "platform/", "proof/", "sdk/", "examples/", "tools/cli/", "tools/config/",
+        "service/", "platform/", "proof/", "sdk/", "examples/", "community/storage/", "tools/cli/", "tools/config/",
         "tools/verify/", "tools/profiles/", "tools/port/", "tools/stm32/", "tests/simulation/include/",
         "docs/licenses/", "notices/", "registry/")
 REQUIRED = ROOT_FILES | {"examples/minimal/system.toml", "examples/protected_app/system.toml",

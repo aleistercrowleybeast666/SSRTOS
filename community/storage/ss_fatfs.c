@@ -2,8 +2,8 @@
 #include "media_internal.h"
 #include "ff.h"
 
-#if _FATFS != 68300 || _FS_READONLY || _LFN_UNICODE || _FS_MINIMIZE > 2 || _USE_LFN == 3
-#error "Use the reviewed R0.12c read/write, non-heap configuration"
+#if _FATFS != 68300 || _LFN_UNICODE || _FS_MINIMIZE > 2 || _USE_LFN == 3
+#error "Use the reviewed R0.12c non-heap configuration"
 #endif
 
 static SsStorageResult Fat_Translate(FRESULT code)
@@ -30,8 +30,16 @@ static SsStorageResult Fat_Transfer(FIL *file, const SsStorageOp *op, uint8_t *o
     if (position != FR_OK) { return Fat_Translate(position); }
     if (f_tell(file) != op->offset) { return SS_STORAGE_IO; }
     UINT count = 0u;
-    const FRESULT status = op->action == SS_STORAGE_READ ?
-        f_read(file, output, op->length, &count) : f_write(file, op->data, op->length, &count);
+    FRESULT status;
+    if (op->action == SS_STORAGE_READ)
+    {
+        status = f_read(file, output, op->length, &count);
+    }
+#if _FS_READONLY
+    else { return SS_STORAGE_DENIED; }
+#else
+    else { status = f_write(file, op->data, op->length, &count); }
+#endif
     if (status != FR_OK) { return Fat_Translate(status); }
     return count == op->length ? SS_STORAGE_OK : SS_STORAGE_IO;
 }
@@ -47,8 +55,12 @@ SsStorageResult ss_service_storage_fatfs(void *context, const SsStorageOp *op,
     BYTE mode = FA_READ;
     if (op->action == SS_STORAGE_WRITE)
     {
+#if _FS_READONLY
+        return SS_STORAGE_DENIED;
+#else
         mode = FA_WRITE;
         if (op->offset == 0u) { mode |= FA_OPEN_ALWAYS; }
+#endif
     }
     FIL file;
     status = Fat_Translate(f_open(&file, path, mode));

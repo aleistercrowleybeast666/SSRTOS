@@ -103,7 +103,33 @@ pub(super) fn bindings(p: &Project, app: &str) -> String {
                     .iter()
                     .position(|d| d.name == physical)
                     .unwrap();
-                if matches!(physical,"SDIO"|"SDMMC1"){
+                if matches!(physical, "SDIO" | "SDMMC1") {
+                    if s.filesystem == ss_config::FileSystem::FatFs {
+                        let app = p.system.apps.iter().find(|a| a.name == s.owner).unwrap();
+                        let grants: Vec<_> = app
+                            .permissions
+                            .iter()
+                            .filter(|g| p.hardware.controller(&g.device) == physical)
+                            .collect();
+                        if let [grant] = grants.as_slice() {
+                            if let Some(count) = grant
+                                .last
+                                .checked_sub(grant.first)
+                                .and_then(|n| n.checked_add(1))
+                            {
+                                defs+=&format!("#define SS_STORAGE_CARD_FIRST {}u\n#define SS_STORAGE_CARD_COUNT {count}u\n",grant.first);
+                            }
+                        }
+                        let windows: Vec<_> = p
+                            .system
+                            .windows
+                            .iter()
+                            .filter(|w| w.app == app.name)
+                            .collect();
+                        if let [window] = windows.as_slice() {
+                            defs+=&format!("#define SS_STORAGE_CARD_WINDOW_END {}u\n#define SS_STORAGE_CARD_TICK_HZ {}u\n",window.start_ticks + window.length_ticks,p.system.kernel.tick_hz);
+                        }
+                    }
                     defs+=&format!("#define SS_STORAGE_CARD_MAX_BLOCKS {}u\n#define SS_STORAGE_CARD_IDMA {}u\n",p.card_blocks(),u8::from(p.card_idma()));
                 }
                 defs+=&format!("#include \"ss_media.h\"\n#define SS_STORAGE_DEVICE UINT16_C({number})\n#define SS_STORAGE_WRITABLE {}u\n",u8::from(p.writable_media(physical)));

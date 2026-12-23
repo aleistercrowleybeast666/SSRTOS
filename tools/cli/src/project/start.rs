@@ -96,6 +96,7 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
     if dest.components().any(|c|matches!(c,Component::Normal(s) if !s.to_str().is_some_and(ss_config::portable_component))){
         return Err("SS014 reserved or non-portable project folder name".into())
     }
+    let fat = super::fat::options(args, template)?;
     let source = root.join("examples").join(template).canonicalize()?;
     if source.parent() != Some(root.join("examples").canonicalize()?.as_path()) {
         return Err("SS011 redirected template".into());
@@ -148,7 +149,17 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
             k.starts_with("--")
                 && !matches!(
                     *k,
-                    "--preview" | "--review" | "--mcu" | "--shared-sdk" | "--embed-sdk"
+                    "--preview"
+                        | "--review"
+                        | "--mcu"
+                        | "--shared-sdk"
+                        | "--embed-sdk"
+                        | "--fatfs"
+                        | "--card-first"
+                        | "--card-count"
+                        | "--card-write"
+                        | "--card-idma"
+                        | "--card-standard"
                 )
         }) {
             return Err("SS003 board, device and clock options require --ioc".into());
@@ -159,7 +170,7 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
             pair.hardware = toml::to_string_pretty(&starter_board(c))?
         }
     }
-    let p = pair.project()?;
+    let mut p = pair.project()?;
     let mut inputs = BTreeMap::new();
     for entry in fs::read_dir(&source)? {
         let e = entry?;
@@ -183,6 +194,15 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
             inputs.insert(name, fs::read(path)?);
         }
     }
+    let card = if fat {
+        let details = super::fat::apply(root, args, &mut p, &mut inputs)?;
+        pair.hardware = toml::to_string_pretty(&p.hardware)?;
+        pair.system = toml::to_string_pretty(&p.system)?;
+        pair.project()?.validate()?;
+        Some(details)
+    } else {
+        None
+    };
     let hashes = inputs
         .iter()
         .map(|(k, b)| (k, ss_verify::hash(b)))
@@ -194,8 +214,11 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
         hashes,
         description
     ]))?);
-    let result = json!({"template":template,"mcu":p.hardware.mcu,"board":p.hardware.board,"mode":p.system.mode,
+    let mut result = json!({"template":template,"mcu":p.hardware.mcu,"board":p.hardware.board,"mode":p.system.mode,
         "ioc":description,"review":review,"created":false});
+    if let Some(details) = card {
+        result["fatfs"] = details;
+    }
     Ok(Proposal {
         pair,
         inputs,
@@ -236,9 +259,15 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
             "--keep-clock",
             "--shared-sdk",
             "--embed-sdk",
+            "--card-write",
+            "--card-idma",
+            "--card-standard",
         ],
         &[
             "--mcu",
+            "--fatfs",
+            "--card-first",
+            "--card-count",
             "--ioc",
             "--owner",
             "--endpoints",

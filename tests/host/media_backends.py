@@ -29,7 +29,7 @@ def sources(kind, library, build):
 
 def native(kind, raw, project, opt, work):
     print("Testing", kind, opt, flush=True)
-    cc = ["gcc", "-std=c11", opt, "-I", ROOT / "sdk/c/include", "-I", project,
+    cc = ["gcc", "-std=c11", opt, "-I", project, "-I", ROOT / "sdk/c/include",
           "-DMEDIA_TRANSFER=ss_service_storage_" + kind]
     if kind == "littlefs":
         cc += ["-D" + define for define in LFS_DEFINES]
@@ -87,7 +87,7 @@ def little_trials(library, work):
                         continue
                     raise ValueError("accepted a different external NOR operation")
         for opt in ("-O0", "-Os"):
-            flags = ["gcc", "-std=c11", opt, "-I", ROOT / "sdk/c/include", "-I", project,
+            flags = ["gcc", "-std=c11", opt, "-I", project, "-I", ROOT / "sdk/c/include",
                      "-DNOR_STAGE=" + str(stage)]
             objects = []
             sources = ["profile_trial.c", "nor_littlefs.c"]

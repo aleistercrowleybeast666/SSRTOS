@@ -79,6 +79,29 @@
 4. 使用 Device 时，先在硬件中选择已接线的控制器和引脚，再在异步存储中绑定。SDIO、SDMMC1 或 QUADSPI 要启用分步读取。需要写入时必须单独启用写入开关，并在“资源权限”分配允许的读写范围。**不要在有文件系统或用户数据的介质上调试裸块写入。**
 5. 保存两份配置后，核对生成的端口和客户端常量，同步调整工作线程中的文件表、容量和记录处理。编辑器不会改写已有的应用逻辑。最后构建、独立校验，再按实物条件决定是否烧录。`dual_storage` 默认只访问 RAM。
 
+## 从本地 FatFs 新建 SD 卡工程
+
+准备本地 STM32CubeH7 1.12.1 的 `Middlewares/Third_Party/FatFs/src` 目录。生成器核对 `ff.c`、`ff.h`、`diskio.h` 三个文件的 SHA-256，完整保留上游文件及其声明。发行包不附带这三个文件。导入后，`fatfs-origin.json` 记录来源、摘要及初始范围。SSRTOS 的 MIT 授权只适用于自研部分。
+
+以下 PowerShell 示例以 2048 为起始扇区，连续 32768 个扇区。先查清实际分区。控制器看到的范围包括两个端点。卷内逻辑 0 映射到授权范围首扇区，分区首扇区应当是 FAT 引导扇区。也可从卡的 LBA 0 开始，包含分区表和整个目标卷。
+
+```powershell
+$fat = 'D:\Cube\STM32Cube_FW_H7_V1.12.1\Middlewares\Third_Party\FatFs\src'
+$opts = @('dual_storage', '--mcu', 'STM32H743ZIT6', '--fatfs', $fat,
+          '--card-first', '2048', '--card-count', '32768', '--card-idma')
+$plan = (ss new CardDemo @opts --preview --json | ConvertFrom-Json).data
+$plan.fatfs
+ss new CardDemo @opts --review $plan.review
+ss build CardDemo
+ss verify CardDemo
+```
+
+- 默认 Protected、只读。F407 系列去掉 `--card-idma`，改为具有该总线的具体料号，例如 `STM32F407VET6`。可显式选择 `--card-standard`。F407 与 H743 的参考走线均为 PC8、PC12、PD2。请检查板卡的电源、上拉、卡槽和时钟。
+- `--card-write` 才会配置写路径和授权。无论是否启用，示例应用只读取根目录中已有非空文件 `SS000000.BIN` 的第一个字节。工作线程首次挂载失败后保持离线。生成器关闭建立文件系统、TRIM 和长文件名，FAT12、FAT16、FAT32 使用 512 B 扇区，未支持 exFAT。
+- 队列只传小请求。FatFs、[磁盘回调](../community/storage/ss_fat_card.c)及其静态状态属于独立 SoftRt 应用。参考配置有一个连续授权和一个周期窗口。块回调分组，不把 FatFs 私有缓存交给 DMA。一次请求最多 256 个物理批次和 200 万次轮询，另检查超时和预算。余量不足时结束当前周期任务，下一次释放后在原调用栈继续。只有设备完成和状态确认之后才允许同步成功。取消失败时隔离。已提交到介质的修改不能由客户超时撤销。
+- 330 ms 启动余量、8 tick 让出余量和 10 s 客户期限是该示例的配置选择。它们不保证任意介质在窗口内完成。尤其注意 PIO 服务间隔、切窗时的 FIFO 溢出、超时后的写入状态和 FAT 元数据一致性。涉及重要数据时由集成方实施备份和掉电恢复。
+- [离线 ARM 核查](../tests/engineering/fat-arm.json)覆盖两种模式、两种卡控制器，检查应用 ELF 中的挂载、读写和格式化符号。[主机镜像](../tests/engineering/fat-host.json)运行真实 FatFs 与生产回调，用模拟系统调用访问合成 FAT12 卷，覆盖多块拆分、文件扩展、重挂载、超时和隔离。可运行 `python tests/engineering/fat_card.py --source $fat --host`。存储卡实体结果仍为 UNKNOWN。
+
 ## 可选文件系统的 RAM 验证
 
 已有仓库和开发工具时，指定自己的 [FatFs R0.12c 与 littlefs v2.11.2 源码](../community/storage/README.md)。不需要板卡。下面每条生成命令只接受尚不存在的目录，并按[清单](../tests/hardware/media_fixture.py)逐文件检查输入。生成目录包含第三方源码，应留在本机。

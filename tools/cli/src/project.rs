@@ -69,6 +69,7 @@ fn eligible(template: &str, project: &Project, part: &ss_config::chip::Chip) -> 
     .is_ok()
 }
 
+mod fat;
 mod start;
 pub(crate) use start::candidate;
 pub(super) use start::run;
