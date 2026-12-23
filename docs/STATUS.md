@@ -829,3 +829,8 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 - [新建流程](STORAGE.md#从本地-fatfs-新建-sd-卡工程)复用 `ss new dual_storage`，从本机导入带原始声明的指定 FatFs R0.12c。只读默认，写入独立开启，示例无自动写、格式化及擦除。磁盘回调在存储所有者内按整个授权和可用预算推进。修复旧主机夹具中两个同名头文件的搜索顺序。
 - [4 份 ARM 镜像](../tests/engineering/fat-arm.json)通过，另拒绝 8 个无效输入和变更源码后的旧证据。F407 Protected 写、H743 Protected 读、F407 Standard 读及 H743 Standard 写均按配置裁剪。[主机](../tests/engineering/fat-host.json)两档优化一致。可写版本挂载合成 FAT12，写入、卸载、重挂并核对 1536 B。只读版本没有写入。超时和无法撤销均注入。既有 RAM 示例 GCC 两档和 QEMU 回归通过，仿真 ELF `b9771184947493b18076a16384cb0c650eda0d77ed34ea201e6b5ae1988283f1`。
 - 以上证据不含真实 FAT 卡测试，未验证外部介质的持续吞吐、掉电一致性或随意换卡。
+
+### 阶段 7h · SSStudio 和 VS Code 卡服务入口
+
+- [双存储模板](SSSTUDIO.md#新建-sd-卡文件服务)可选择本地 FatFs、新工程位置、运行模式、授权区间、允许写入及 IDMA。工作台通过 `ss studio create-card` 执行与 `ss new` 相同的预览和摘要检查，配置页可修改批量和内部 DMA。显示新工程时隐藏旧工程的 MCU 状态。
+- 300 项 Rust 测试、290 项签名检查、32 项 CLI 工作台核对、桌面及 VSIX 构建通过。新增 [670/1430 像素中英文测试](../tests/host/studio_fat_card.cjs)首次断言选中了同名全局开关，改为文件系统下拉项后预览、取消、创建、改配置、保存及磁盘回读通过。IOC 与 RAM 存储页面回归通过。浏览器测试使用真实 CLI 和代替原生选目录框的临时路径。

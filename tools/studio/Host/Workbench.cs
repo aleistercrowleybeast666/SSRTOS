@@ -11,6 +11,7 @@ namespace SSStudio
         private string starterIoc;
         private string starterParent;
         private string vendorPack;
+        private string fatSource, fatParent;
         private string upgradeSdk;
 
         private string Folder(string description)
@@ -61,6 +62,18 @@ namespace SSStudio
                     if (starterParent == null) return Result(null);
                     args.AddRange(new[] {"--parent",starterParent,"--ioc",starterIoc});
                     break;
+                case "create-card":
+                    writable = true;
+                    if (!apply) {
+                        fatParent = null;
+                        fatSource = Folder(Localize("选择 FatFs R0.12c 的 src 目录", "Choose the FatFs R0.12c src folder"));
+                        if (fatSource != null)
+                            fatParent = Folder(Localize("选择新工程的上级目录", "Choose a parent directory for the new project"));
+                    }
+                    if (fatSource == null || fatParent == null) return Result(null);
+                    asset = fatSource;
+                    args.AddRange(new[] {"--parent", fatParent});
+                    break;
                 case "vendor":
                     current = writable = true;
                     if (!apply) vendorPack = Folder(Localize("选择包含 Drivers 的 STM32Cube 固件包或工程目录", "Select the STM32Cube package or project containing Drivers"));
@@ -96,9 +109,9 @@ namespace SSStudio
             }
             var response = await cli.Run(args,data);
             if (apply && (bool)response["ok"]) {
-                if (action == "create") {
+                if (action == "create" || action == "create-card") {
                     project = CheckProject(Get((Dictionary<string,object>)response["data"],"project"));
-                    starterIoc = starterParent = selectedIoc = null;
+                    starterIoc = starterParent = selectedIoc = fatSource = fatParent = null;
                 }
                 vendorPack = upgradeSdk = null;
             }

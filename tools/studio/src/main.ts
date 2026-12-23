@@ -352,7 +352,7 @@ function status() {
   issue.classList.toggle('error', !!s.error)
   $('#issue-text').textContent = diag
   const summary = s.busy || (s.checking ? tr('检查中') : s.error ? tr('请检查') : tr('配置就绪'))
-  bar.innerHTML = `<span>${icon('pulse', 14)} SSRTOS ${esc(s.catalog.version ?? '0.1')}</span>${s.path ? `<span>${esc(model()?.hardware.mcu ?? 'TOML')}</span><span>${esc(summary)}</span><span class="save-state">${s.dirty ? tr('● 有未保存的更改') : tr('已载入磁盘版本')}</span>` : ''}<span class="host-tag">${esc(s.host)}</span>`
+  bar.innerHTML = `<span>${icon('pulse', 14)} SSRTOS ${esc(s.catalog.version ?? '0.1')}</span>${s.path && !s.showNew ? `<span>${esc(model()?.hardware.mcu ?? 'TOML')}</span><span>${esc(summary)}</span><span class="save-state">${s.dirty ? tr('● 有未保存的更改') : tr('已载入磁盘版本')}</span>` : ''}<span class="host-tag">${esc(s.host)}</span>`
   const jump = $<HTMLButtonElement>('[data-id=jump-source]')
   if (jump) jump.hidden = !d || d.field !== 'source' || s.dirty
   const saveSource = $<HTMLButtonElement>('[data-id=source-save]')

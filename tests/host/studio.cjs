@@ -12,6 +12,7 @@ const evidence = path.join(process.env.TEMP, 'ss-studio-views')
 fs.mkdirSync(evidence, { recursive: true })
 const workspace = fs.mkdtempSync(path.join(process.env.TEMP, 'ss-editor-'))
 const primary = path.join(workspace, 'test_console')
+const fatCardTest=process.argv.includes('--fat-card')
 const vendorTest=process.argv.includes('--vendor')
 const cortexOnly = process.argv.includes('--cortex-m')
 let project = primary
@@ -60,17 +61,21 @@ async function message(p) {
     const args = ['studio', p.action]
     if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,'tests/host/fixtures/reference.ioc'))
     if (p.action === 'create') args.push('--parent',workspace)
+    if (p.action==='create-card'){
+      assert(fatCardTest && process.env.SS_TEST_FATFS)
+      args.push('--asset',process.env.SS_TEST_FATFS,'--parent',workspace)
+    }
     if (['assess-project','sdk-status','vendor','vendor-clear','sdk-upgrade','sdk-rollback'].includes(p.action)) args.push('--project',project)
     if (p.action==='vendor') {
       assert(vendorTest && process.env.SS_TEST_PACK)
       args.push('--asset',process.env.SS_TEST_PACK)
     }
     if (p.apply) {
-      assert(p.action==='create'||(vendorTest && ['vendor','vendor-clear'].includes(p.action)&&project===primary), 'Only allow creation and explicit test project previews to write')
+      assert(p.action==='create'||(p.action==='create-card'&&fatCardTest)||(vendorTest && ['vendor','vendor-clear'].includes(p.action)&&project===primary), 'Only allow creation and explicit test project previews to write')
       args.push('--apply')
     }
     const reply=await command(args,p.data)
-    if (p.action==='create' && reply.ok && reply.data?.created) project=reply.data.project
+    if (['create','create-card'].includes(p.action) && reply.ok && reply.data?.created) project=reply.data.project
     return {id:p.id,...reply}
   }
   if (p.op === 'ioc')
@@ -226,6 +231,11 @@ async function main() {
       screenshot,
       validate,
       editor: () => command(['editor', project]),
+    }
+    if(fatCardTest){
+      await require('./studio_fat_card.cjs')({...form,command,idle,current:()=>project})
+      assert.deepEqual(errors,[])
+      return
     }
     if(vendorTest) {
       await require('./studio_vendor.cjs')({...form,primary,idle})
@@ -661,7 +671,7 @@ async function main() {
     await go('pcb')
     const sectors = page.locator('[data-key=readBlocks]')
     assert(await sectors.isChecked())
-    assert((await page.locator('#workspace').innerText()).includes('独占读权限'))
+    assert((await page.locator('#workspace').innerText()).includes('独占扇区范围'))
     await sectors.uncheck()
     await page.locator('#issue.error').waitFor()
     await sectors.check()

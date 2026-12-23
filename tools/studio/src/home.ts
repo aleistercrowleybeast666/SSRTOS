@@ -4,7 +4,7 @@ import { state as s } from './state'
 import { action, bind, btn, esc, field, tag, tools } from './widgets'
 import { icon } from './icons'
 
-import { homeTabs, homeContent, resetStarter } from './onboarding'
+import { homeTabs, homeContent, resetStarter, openFatCard } from './onboarding'
 import { layoutChoice } from './workbench'
 
 let query = ''
@@ -166,6 +166,7 @@ export function home() {
       ${starter}
       ${btn(tr('选择父目录并创建'), create, { icon: 'new', kind: 'primary', id: 'create', disabled: !selected })}
       ${layoutChoice()}
+      ${s.template === 'dual_storage' ? btn(tr('改用 SD 卡与 FatFs'), openFatCard, { id: 'fat-card' }) : ''}
       <p>${selected?.requires_board ? tr('此模板需要实板验证外设，QEMU 仅支持 CPU 测试。') : tr('工程名以字母开头，可含数字和下划线。目标目录必须为空。')}</p>
     </div>
     <div class="template-library">

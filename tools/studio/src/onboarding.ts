@@ -55,31 +55,143 @@ function askIoc(choose: boolean) {
   })
 }
 function starter() {
-  return task(tr('创建前核对'), async () => {
-    if (!fileReport || checked !== JSON.stringify(board))
+  if (!fileReport || checked !== JSON.stringify(board)) {
+    return task(tr('创建前核对'), async () => {
       throw new Error(tr('设备或时钟已变更，请重新评估。'))
+    })
+  }
+  return createPlan('create', { ...board, name: s.newName, template: mode.template, shared: s.sharedSdk })
+}
+function createPlan(action: 'create' | 'create-card', form: Json) {
+  return task(tr('创建前核对'), async () => {
     if (
       s.dirty &&
       !(await s.confirm(tr('放弃未保存的修改？'), tr('继续后，当前草稿将被磁盘内容替换。'), tr('放弃并继续')))
     )
       return
-    const form = { ...board, name: s.newName, template: mode.template, shared: s.sharedSdk }
-    const plan = await studio('create', form)
+    const plan = await studio(action, form)
     if (!plan) return
     const summary = [
-      s.newName + ' · ' + plan.mode + ' · ' + plan.mcu,
-      (s.sharedSdk ? tr('共享 SDK') : tr('工程内 SDK')) + ' · ' + plan.template,
+      form.name + ' · ' + plan.mode + ' · ' + plan.mcu,
+      (form.shared ? tr('共享 SDK') : tr('工程内 SDK')) + ' · ' + plan.template,
+      ...(plan.fatfs
+        ? [
+            plan.fatfs.controller +
+              ' · LBA ' +
+              plan.fatfs.first +
+              ' … ' +
+              plan.fatfs.last +
+              ' · ' +
+              (plan.fatfs.writable ? tr('可写介质') : tr('只读介质')) +
+              (plan.fatfs.idma ? ' · IDMA' : ''),
+            plan.fatfs.source.module + ' · ' + tr('保留上游授权，不提供格式化功能。'),
+          ]
+        : []),
       'hardware.toml\n' + plan.hardware_toml,
       'system.toml\n' + plan.system_toml,
       'SHA-256 · ' + plan.review,
     ]
     if (!(await s.confirm(tr('创建前核对'), summary.join('\n\n'), tr('确认并创建')))) return
-    const made = await studio('create', { ...form, review: plan.review }, { apply: true })
+    const made = await studio(action, { ...form, review: plan.review }, { apply: true })
     if (!made?.created || made.review !== plan.review) throw new Error(tr('请先重新比较。'))
     await s.loadProject()
     resetStarter()
     info(tr('已创建独立的工程目录。'))
   })
+}
+const cardDefaults = () => ({
+  mcu: 'STM32F407VET6',
+  first: '',
+  sectors: '',
+  mode: 'Protected',
+  write_card: false,
+  idma: false,
+})
+let card = cardDefaults()
+export function openFatCard() {
+  card = cardDefaults()
+  if (s.starterMcu && cardTargets().includes(s.starterMcu)) card.mcu = s.starterMcu
+  tab = 'fat-card'
+  s.render()
+}
+function cardTargets(): string[] {
+  const targets = s.catalog.templates.find((x: Json) => x.id === 'dual_storage')?.starter_mcus ?? []
+  return s.catalog.profiles
+    .filter(
+      (p: Json) =>
+        targets.includes(p.mcu) &&
+        ['f407', 'h743'].includes(p.driver) &&
+        p.flash_bytes >= 262144 &&
+        (s.catalog.devices[p.mcu]?.SDIO || s.catalog.devices[p.mcu]?.SDMMC1),
+    )
+    .map((p: Json) => p.mcu)
+}
+function fatCard() {
+  const targets = cardTargets()
+  const h7 = !!s.catalog.devices[card.mcu]?.SDMMC1
+  const local = { local: true }
+  const create = () =>
+    createPlan('create-card', {
+      name: s.newName,
+      template: 'dual_storage',
+      shared: s.sharedSdk,
+      mcu: card.mcu,
+      first: card.first,
+      sectors: card.sectors,
+      idma: h7 && card.idma,
+      standard: card.mode === 'Standard',
+      write_card: card.write_card,
+    })
+  return panel(
+    tr('SD 卡与 FatFs'),
+    stack(
+      note(tr('创建独立的文件服务和 RAM 日志应用。示例读取已有的 SS000000.BIN 文件。')),
+      grid(
+        field(tr('工程名称'), s, 'newName', local),
+        field(tr('目标芯片'), card, 'mcu', {
+          ...local,
+          choices: targets,
+          render: true,
+          onChange: () => {
+            card.idma = false
+          },
+        }),
+        field(tr('运行模式'), card, 'mode', { ...local, choices: ['Protected', 'Standard'] }),
+      ),
+      grid(
+        field(tr('起始扇区'), card, 'first', { ...local, placeholder: 'LBA' }),
+        field(tr('扇区数'), card, 'sectors', { ...local, placeholder: '≥ 128' }),
+      ),
+      note(
+        (h7 ? 'SDMMC1' : 'SDIO') +
+          ' · PC8 / PC12 / PD2 · ' +
+          tr('单线，按 512 字节扇区分配。请核对实际分区范围。'),
+      ),
+      h7
+        ? toggle(tr('内部 DMA'), card, 'idma', tr('使用独立的 AXI SRAM 缓冲区。硬件行为待验证。'), local)
+        : '',
+      toggle(tr('允许介质写入'), card, 'write_card', tr('启用写接口及扇区权限。示例仍只发起读取。'), local),
+      layoutChoice(),
+      note(tr('先选择本地 CubeH7 1.12.1 的 FatFs/src 目录，再选择工程上级目录。')),
+      row(
+        btn(tr('选择目录并预览'), create, {
+          id: 'create-card',
+          kind: 'primary',
+          icon: 'new',
+          disabled: !targets.includes(card.mcu),
+        }),
+        btn(
+          tr('返回模板库'),
+          () => {
+            tab = 'templates'
+            s.render()
+          },
+          { id: 'card-back' },
+        ),
+      ),
+    ),
+    tag('FatFs R0.12c'),
+  )
 }
 
 function importIoc() {
@@ -385,6 +497,7 @@ export function homeTabs() {
   )}</div>`
 }
 export function homeContent() {
+  if (tab === 'fat-card') return fatCard()
   return tab === 'ioc'
     ? importIoc()
     : tab === 'chips'

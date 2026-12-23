@@ -27,6 +27,8 @@ export class Editor implements vscode.Disposable {
   private selectedIoc?: string
   private starterIoc?: string
   private starterParent?: string
+  private fatSource?: string
+  private fatParent?: string
   private vendorPack?: string
   private upgradeSdk?: string
   private disposed = false
@@ -151,7 +153,15 @@ export class Editor implements vscode.Disposable {
   private async workbench(action: string, data: Data, choose: boolean, apply: boolean): Promise<Result> {
     const args = ['studio', action]
     const skip: Result = { ok: true, data: null }
-    const writes = ['vendor', 'vendor-clear', 'install', 'create', 'sdk-upgrade', 'sdk-rollback']
+    const writes = [
+      'vendor',
+      'vendor-clear',
+      'install',
+      'create',
+      'create-card',
+      'sdk-upgrade',
+      'sdk-rollback',
+    ]
     if (apply && !writes.includes(action)) throw new Error('当前操作不支持应用修改。')
     if (
       ['sdk-status', 'assess-project', 'vendor', 'vendor-clear', 'sdk-upgrade', 'sdk-rollback'].includes(
@@ -181,6 +191,15 @@ export class Editor implements vscode.Disposable {
         if (!apply) this.starterParent = await folderDialog('选择新工程的上级目录')
         if (!this.starterParent) return skip
         args.push('--parent', this.starterParent, '--ioc', this.starterIoc)
+        break
+      case 'create-card':
+        if (!apply) {
+          this.fatParent = undefined
+          this.fatSource = await folderDialog('选择 FatFs R0.12c 的 src 目录')
+          if (this.fatSource) this.fatParent = await folderDialog('选择新工程的上级目录')
+        }
+        if (!this.fatSource || !this.fatParent) return skip
+        args.push('--parent', this.fatParent, '--asset', this.fatSource)
         break
       case 'vendor':
         if (!apply) this.vendorPack = await folderDialog('选择包含 Drivers 的 STM32Cube 固件包或工程目录')
@@ -223,9 +242,14 @@ export class Editor implements vscode.Disposable {
     try {
       const result = await this.runner.run(args, data)
       if (apply && result.ok) {
-        if (action === 'create') {
+        if (action === 'create' || action === 'create-card') {
           this.projects.current = this.folder = result.data.project
-          this.starterIoc = this.starterParent = this.selectedIoc = undefined
+          this.starterIoc =
+            this.starterParent =
+            this.selectedIoc =
+            this.fatSource =
+            this.fatParent =
+              undefined
           this.updateTitle()
         }
         this.vendorPack = this.upgradeSdk = undefined

@@ -20,6 +20,11 @@ struct Fields {
     enable: String,
     endpoints: String,
     template: String,
+    first: String,
+    sectors: String,
+    write_card: bool,
+    idma: bool,
+    standard: bool,
     name: String,
     owner: String,
     select: String,
@@ -91,14 +96,35 @@ impl Fields {
             return Err("SS652 expected a project name and template".into());
         }
         let dir = Path::new(path(args, "--parent")?).join(&self.name);
-        let mut cmd = vec![
-            crate::build::text(&dir),
-            self.template.clone(),
-            "--ioc".into(),
-            path(args, "--ioc")?.into(),
-        ];
-        self.board(&mut cmd);
-        optional(&mut cmd, "--owner", &self.owner);
+        let mut cmd = vec![crate::build::text(&dir), self.template.clone()];
+        if args.words[0] == "create-card" {
+            if self.template != "dual_storage" || self.mcu.is_empty() || args.has("--ioc") {
+                return Err("SS652 select dual_storage and a card controller".into());
+            }
+            cmd.extend([
+                "--mcu".into(),
+                self.mcu.clone(),
+                "--fatfs".into(),
+                path(args, "--asset")?.into(),
+                "--card-first".into(),
+                self.first.clone(),
+                "--card-count".into(),
+                self.sectors.clone(),
+            ]);
+            for (on, flag) in [
+                (self.write_card, "--card-write"),
+                (self.standard, "--card-standard"),
+                (self.idma, "--card-idma"),
+            ] {
+                if on {
+                    cmd.push(flag.into());
+                }
+            }
+        } else {
+            cmd.extend(["--ioc".into(), path(args, "--ioc")?.into()]);
+            self.board(&mut cmd);
+            optional(&mut cmd, "--owner", &self.owner);
+        }
         cmd.push(
             if self.shared {
                 "--shared-sdk"
@@ -122,7 +148,13 @@ impl Fields {
         if apply
             && !matches!(
                 op,
-                "create" | "vendor" | "vendor-clear" | "sdk-upgrade" | "sdk-rollback" | "install"
+                "create"
+                    | "create-card"
+                    | "vendor"
+                    | "vendor-clear"
+                    | "sdk-upgrade"
+                    | "sdk-rollback"
+                    | "install"
             )
         {
             return Err("SS652 no --apply for this operation".into());
@@ -137,7 +169,7 @@ impl Fields {
                 self.board(&mut cmd);
                 assess::run(root, &cmd)
             }
-            "create" => project::run(root, &self.starter(args, apply)?),
+            "create" | "create-card" => project::run(root, &self.starter(args, apply)?),
             "solve" | "check" => clocks::from_json(op, &self.mcu, self.clock.clone()),
             "tools" => {
                 let mut cmd = vec!["list".into()];
@@ -245,6 +277,7 @@ mod tests {
             "assess-project",
             "sdk-register",
             "create",
+            "create-card",
             "vendor",
         ] {
             let words = [action.to_owned(), "--asset".into(), "relative".into()];

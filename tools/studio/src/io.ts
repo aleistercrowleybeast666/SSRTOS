@@ -49,7 +49,15 @@ function routedBus(d: Device) {
 }
 
 export function deviceOptions(d: Device, route?: Json) {
-  const special = new Set(['init', 'internal_pwm', 'read_blocks', 'nor_blocks', 'write_blocks'])
+  const special = new Set([
+    'init',
+    'internal_pwm',
+    'read_blocks',
+    'nor_blocks',
+    'write_blocks',
+    'max_blocks',
+    'idma',
+  ])
   const controls: string[] = []
   const o = d.settings,
     active = o.init === 1,

@@ -1,20 +1,7 @@
 import { App, Device, Json, Link, Port } from './api'
 import { tr } from './locale'
 import { model, unique, update, state as s } from './state'
-import {
-  add,
-  blank,
-  del,
-  field,
-  grid,
-  heading,
-  note,
-  panel,
-  row,
-  stack,
-  tag,
-  toggle,
-} from './widgets'
+import { add, blank, del, field, grid, heading, note, panel, row, stack, tag, toggle } from './widgets'
 
 type Client = { app: string; request: string; response: string; write: boolean }
 type Route = { source: string; kind: string; file: number; slots: number; priority: number }
@@ -195,9 +182,10 @@ function collectionHint(i: Instance, client: Client) {
   // Equality already expires. A polling opportunity says nothing about I/O completion.
   const n = Math.floor((i.timeout_ticks - 1) / period)
   return note(
-    tr(
-      '若客户从下个周期起在同一相位收取回复，截止前最多可尝试 {n} 次。实际完成时间需实测。',
-    ).replace('{n}', String(n)),
+    tr('若客户从下个周期起在同一相位收取回复，截止前最多可尝试 {n} 次。实际完成时间需实测。').replace(
+      '{n}',
+      String(n),
+    ),
     n === 0 ? 'warn' : '',
   )
 }
@@ -214,10 +202,7 @@ function channels(i: Instance, owner: App) {
           toggle(tr('允许写请求'), c, 'write', '', { disabled: i.backend === 'Rom' && !c.write }),
           discard(c.app, [c.request, c.response], () => i.clients.splice(j, 1)),
         ),
-        grid(
-          queueFields(lane(c.request), tr('请求容量')),
-          queueFields(lane(c.response), tr('应答容量')),
-        ),
+        grid(queueFields(lane(c.request), tr('请求容量')), queueFields(lane(c.response), tr('应答容量'))),
         collectionHint(i, c),
       ),
     ),
@@ -345,9 +330,7 @@ function instanceCard(i: Instance, j: number) {
           },
         }),
       ),
-      i.filesystem === 'Raw'
-        ? ''
-        : note(tr('请在所有者应用中添加文件系统适配器及对应的上游源码。')),
+      i.filesystem === 'Raw' ? '' : note(tr('请在所有者应用中添加文件系统适配器及对应的上游源码。')),
       media(i),
       app ? worker(app) : note(tr('每个实例需要一个独立应用和一个工作线程。'), 'warn'),
       app ? channels(i, app) : '',
@@ -384,19 +367,27 @@ export function blockOptions(d: Device) {
   const nor = d.name === 'QUADSPI',
     key = nor ? 'nor_blocks' : 'read_blocks'
   const active = d.settings[key] === 1
+  const hw = model().hardware
+  const owner = instances().find(
+    (i) => i.backend === 'Device' && i.device && (hw.bindings?.[i.device] ?? i.device) === d.name,
+  )
+  const configured = d.settings.max_blocks !== undefined || d.settings.idma !== undefined
+  const count = d.settings.max_blocks ?? 1
   return stack(
     toggle(
       tr('分步读取'),
       { readBlocks: active },
       'readBlocks',
-      nor
-        ? tr('独占范围按 4 KiB NOR 扇区填写。')
-        : tr('每次读取 512 字节。请为一个应用分配独占读权限，范围填写扇区号。'),
+      nor ? tr('独占范围按 4 KiB NOR 扇区填写。') : tr('每个扇区 512 字节。请为所有者分配独占扇区范围。'),
       {
         disabled: !active && d.settings.init !== 1,
         onChange: (v) => {
           d.settings[key] = v ? 1 : 0
-          if (!v) delete d.settings.write_blocks
+          if (!v) {
+            delete d.settings.write_blocks
+            delete d.settings.max_blocks
+            delete d.settings.idma
+          }
         },
         render: true,
       },
@@ -414,5 +405,40 @@ export function blockOptions(d: Device) {
         render: true,
       },
     ),
+    !nor && ((active && owner) || configured)
+      ? stack(
+          field(tr('每次最多传输的块数'), { max_blocks: count }, 'max_blocks', {
+            choices: ['1', '2', '3', '4'],
+            render: true,
+            onChange: (v) => {
+              if (v === 1) delete d.settings.max_blocks
+              else d.settings.max_blocks = v
+            },
+          }),
+          d.name === 'SDMMC1'
+            ? toggle(
+                tr('内部 DMA'),
+                { idma: d.settings.idma === 1 },
+                'idma',
+                tr('使用独立的 AXI SRAM 缓冲区。硬件行为待验证。'),
+                {
+                  render: true,
+                  onChange: (v) => {
+                    if (v) d.settings.idma = 1
+                    else delete d.settings.idma
+                  },
+                },
+              )
+            : '',
+          note(
+            tr('单次栈缓冲区') +
+              ' · ' +
+              count * 512 +
+              ' B' +
+              (d.settings.idma ? '  +  IDMA · ' + count * 512 + ' B' : ''),
+          ),
+          !owner ? note(tr('请在存储服务中绑定一个独占所有者。'), 'warn') : '',
+        )
+      : '',
   )
 }
