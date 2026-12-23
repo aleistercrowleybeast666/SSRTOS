@@ -745,3 +745,8 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 
 默认生成带本地快照的工程，保留显式共享模式。区分已锁定 SDK、可变开发副本和自定义源码。升级、回退带摘要复核，拒绝覆盖修改。参考 [独立工程](INDEPENDENT_SDK.md)。
 274 项 Rust 回归、CLI 帮助、开发包、编辑与 QEMU、厂商后端及 IOC 往返通过。[中文空格路径、Git 换行和移除原安装后离线复验](../tests/engineering/independent-sdk-git.json) 包含 63 个锁定依赖、Standard 构建和仿真、Protected 构建和 132 条配置定理、驱动变更后的旧证据拒绝及重验。烧录只生成计划，无新实板、物理时序或正式发布结论。
+
+## 生成器专项 6b · Windows 工具链
+
+新增 [工具链检查和按需安装](TOOLCHAIN.md)。按 Cortex-M 目标列出版本、路径、标准库与缺项。受控下载和本地归档均需核对计划及 SHA-256，只使用新目录，不修改系统 PATH。Lean 为已记录的本地归档摘要。
+276 项 Rust 回归、56 个 CLI 帮助入口通过。真实的 [Arm GNU 和 Lean](../tests/engineering/toolchain-local.json)、[Python 与 OpenOCD](../tests/engineering/toolchain-download.json) 临时安装及检查通过。保留失败原因和修正，归档根 ./ 曾被误拒，Windows tar 对西里尔目标脚本输出本地编码也一度导致预检中止。改用字节核对路径，补充用例并复验。先前目录、错误摘要、过期复核和空路径场景均覆盖。工具能运行不授予板卡证据。

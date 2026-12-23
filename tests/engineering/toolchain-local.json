@@ -1,0 +1,47 @@
+{
+  "STM32F103C8T6": {
+    "components": {
+      "arm": "FOUND",
+      "lean": "FOUND",
+      "openocd": "FOUND",
+      "python": "FOUND",
+      "qemu": "FOUND",
+      "rust": "FOUND"
+    },
+    "protected_tools": false,
+    "target": "thumbv7m-none-eabi"
+  },
+  "STM32F407VET6": {
+    "components": {
+      "arm": "FOUND",
+      "lean": "FOUND",
+      "openocd": "FOUND",
+      "python": "FOUND",
+      "qemu": "FOUND",
+      "rust": "FOUND"
+    },
+    "protected_tools": true,
+    "target": "thumbv7em-none-eabihf"
+  },
+  "bad_digest_rejection": "PASS",
+  "cli": "bb3ee59f6b3ae488934610f741d7bd4328972350c010a174f9446d762f77c046",
+  "occupied_preserved": "PASS",
+  "review_rejection": "PASS",
+  "schema": 1,
+  "scope": "host only, no connected devices",
+  "tested": {
+    "arm": {
+      "sha256": "836ebe51fd71b6542dd7884c8fb2011192464b16c28e4b38fddc9350daba5ee8",
+      "source": "local",
+      "status": "PASS",
+      "version": "arm-none-eabi-gcc.exe (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 14.3.1 20250623"
+    },
+    "lean": {
+      "sha256": "cf2eab6eb2a688d07bacdfa7fb60751d93f959aca04865ee5656523f6e885c8b",
+      "source": "local",
+      "status": "PASS",
+      "version": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)"
+    }
+  },
+  "unavailable_empty_path": "PASS"
+}

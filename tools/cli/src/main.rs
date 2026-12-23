@@ -30,6 +30,7 @@ mod sdk_link;
 mod smoke;
 mod source;
 mod stm32;
+mod toolchain;
 mod vendor;
 mod verdict;
 use serde_json::{json, Value};
@@ -199,7 +200,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
     }
     if matches!(list.last().map(String::as_str), Some("-h" | "--help"))
         && (list.len() == 1
-            || (list.len() == 2 && matches!(command, "port" | "driver" | "stm32" | "clock" | "sdk")))
+            || (list.len() == 2 && matches!(command, "port" | "driver" | "stm32" | "clock" | "sdk" | "toolchain")))
     {
         return help::show(&argv[..argv.len() - 1]);
     }
@@ -210,6 +211,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "version" | "--version" | "-V" => {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
         }
+        "toolchain" => return toolchain::run(list),
         "clock" => return clocks::run(list),
         "sdk" => return sdk_link::run(&sdk()?,list),
         "assess" => return assess::run(&sdk()?, list),
@@ -316,6 +318,7 @@ fn human(command: &str, data: &Value) {
     }
 }
 fn main() -> ExitCode {
+    toolchain::discover();
     let mut args: Vec<String> = env::args().skip(1).collect();
     let structured = args.iter().any(|a| a == "--json");
     args.retain(|a| a != "--json");
