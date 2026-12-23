@@ -161,6 +161,12 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             }
             Bus::Uart => {
                 p.line_ready(&mut self.io)?;
+                if p.split_uart()
+                    && (self.tx_len > 0 && p.words[5] & crate::native::CPU_TX != 0
+                        || self.rx_len > 0 && p.words[5] & crate::native::CPU_RX != 0)
+                {
+                    return Err(SsResult::Denied);
+                }
                 if p.uart_ring() && self.rx_len != 0 {
                     return Err(SsResult::Unsupported);
                 }
@@ -270,7 +276,9 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                 }
                 self.io.write(b + 32, 0x1f);
             }
-            if self.tx_len > 0 {
+            // On a shared UART the write to TDR clears TC. Leave the idle
+            // indication intact if cancellation wins before the first byte.
+            if self.tx_len > 0 && !p.split_uart() && !p.uart_ring() {
                 self.io.write(b + 32, 64);
             }
         }
@@ -410,7 +418,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             let reset = match p.hw.ip {
                 // A continuous receive stream shares the UART. Never reset
                 // it to cancel TX. Confirm the last stop bit after DMA stop.
-                Ip::Uart1 | Ip::Uart2 if p.uart_ring() => Ok(()),
+                Ip::Uart1 | Ip::Uart2 if p.uart_ring() || p.split_uart() => Ok(()),
                 Ip::Uart1 | Ip::Uart2 => p.init(&mut self.io),
                 _ => self.abort_routed(p),
             };
@@ -419,7 +427,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         let quiet = self.burst.release(&mut self.io, false);
         result?;
         quiet?;
-        if p.uart_ring()
+        if (p.uart_ring() || p.split_uart())
             && self.burst.started
             && self.tx_len != 0
             && self

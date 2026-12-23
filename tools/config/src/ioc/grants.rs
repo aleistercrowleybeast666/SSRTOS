@@ -101,7 +101,7 @@ impl Project {
                     }
                 }
                 n if routing::uart(n) => {
-                    let mut rights = rw();
+                    let mut rights = if d.split_uart() {vec![Read,Write]}else{rw()};
                     if !d.burst() {
                         rights.retain(|right| {
                             if *right == Read {

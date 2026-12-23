@@ -508,3 +508,62 @@ fn idle_half_race_is_deferred_or_rejected_before_any_stale_delivery() {
     assert_eq!(packet[0], 0x44);
     r.stop(m, &b).unwrap();
 }
+
+#[test]
+fn split_rx_can_poll_tx_during_a_dma_transfer_without_resetting_tx() {
+    use crate::{
+        model::req,
+        native::{CPU_RX, CPU_TX, LINE},
+    };
+    use ss_driver::Operation::{UartRx, UartTx};
+    let mut p = Route {
+        hw: f407::USART2,
+        words: [16000000, 12, 0, 0, 139, 255 | LINE | CPU_TX],
+    };
+    let b = p.hw.base;
+    assert!(p.cpu_direction(UartTx));
+    assert!(!p.cpu_direction(UartRx));
+    let mut c = fixture(F407, &p, &[0, 1, 0, 0, 6, 4, 255, 1]);
+    c.start(request(Bus::Uart, 8), &[]).unwrap();
+    c.io.write(b, 128);
+    p.transfer(&mut c.io, req(UartTx, 0, 0x37)).unwrap();
+    assert_eq!(c.io.read(b + 4), 0x37);
+    assert_eq!(c.io.read(b + 20) & 192, 64);
+    c.abort().unwrap();
+    assert_eq!(c.io.read(b + 20) & 192, 0);
+    assert!(!c.io.trace.iter().any(|&(a, _)| a == p.hw.reset));
+    assert_eq!(c.start(request(Bus::Uart, 0), &[1]), Err(SsResult::Denied));
+    p.words[5] |= CPU_RX;
+    assert!(!p.cpu_direction(UartTx));
+    assert!(!p.cpu_direction(UartRx));
+}
+#[test]
+fn split_tx_preserves_rx_interrupt_and_waits_for_tc_on_abort() {
+    use crate::{
+        model::req,
+        native::{CPU_RX, LINE},
+    };
+    use ss_driver::Operation::{UartRx, UartTx};
+    let p = Route {
+        hw: g474::USART2,
+        words: [16000000, 12, 0, 0, 139, 255 | LINE | CPU_RX],
+    };
+    let b = p.hw.base;
+    assert!(p.cpu_direction(UartRx));
+    assert!(!p.cpu_direction(UartTx));
+    let mut c = fixture(G474, &p, &[0, 1, 1, 27, 0, 0, 0, 255]);
+    c.io.write(b, 0x3d);
+    c.start(request(Bus::Uart, 0), &[2]).unwrap();
+    c.io.write(b + 28, 32);
+    c.io.write(b + 36, 0x31);
+    assert_eq!(p.transfer(&mut c.io, req(UartRx, 0, 0)), Ok(0x31));
+    assert_eq!(c.abort(), Err(SsResult::Busy));
+    c.io.write(b + 28, 64);
+    c.abort().unwrap();
+    assert_eq!(c.io.read(b), 0x3d);
+    assert!(!c
+        .io
+        .trace
+        .iter()
+        .any(|&(a, _)| a == p.hw.reset || a == b + 32));
+}

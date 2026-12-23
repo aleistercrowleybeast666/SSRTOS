@@ -62,7 +62,7 @@ export function dmaControls(d: Device, special: Set<string>) {
     !opts.init ? tr('启用初始化') : '',
     d.dma ? tr('清除旧版 DMA 路由') : '',
     adc && !opts.scan ? tr('启用扫描') : '',
-    opts.rx_irq || opts.event_irq ? tr('关闭接收或事件中断') : '',
+    (!uart && opts.rx_irq) || opts.event_irq ? tr('关闭接收或事件中断') : '',
     spi && opts.half_duplex ? tr('选择全双工') : '',
     uart && opts.data_bits === 9 ? tr('使用字节帧') : '',
   ].filter(Boolean)
@@ -82,7 +82,10 @@ export function dmaControls(d: Device, special: Set<string>) {
     if (spi && dir === 'rx') continue
     switches.push(
       toggle(spi ? 'DMA TX + RX' : 'DMA ' + dir.toUpperCase(), { [key]: on }, key, '', {
-        disabled: !on && reasons.length > 0,
+        disabled:
+          !on &&
+          (reasons.length > 0 ||
+            (uart && (dir === 'rx' ? !!opts.rx_irq || opts.direction === 1 : opts.direction === 2))),
         render: true,
         onChange(v: boolean) {
           for (const k of spi ? ['dma_tx', 'dma_rx'] : [key]) {
@@ -124,7 +127,7 @@ export function dmaControls(d: Device, special: Set<string>) {
     active
       ? note(
           tr('开启周期节拍和权限检查。由同一应用独占设备，授权 DMA，并为 TX 授予写、RX 授予读。') +
-            (uart ? ' ' + tr('传输方向需与 TX/RX 选择和引脚一致。') : ''),
+            (uart ? ' ' + tr('收发可分别选 DMA。另一方向可轮询，未选 DMA RX 时也可用接收中断。') : ''),
         )
       : '',
   )

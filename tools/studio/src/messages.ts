@@ -251,7 +251,8 @@ export const en = {
     '32 bytes per half. Optional IDLE handles short packets. Leave time to rearm.',
   '开启周期节拍和权限检查。由同一应用独占设备，授权 DMA，并为 TX 授予写、RX 授予读。':
     'Use periodic ticks and enforce permissions. Grant one application exclusive DMA rights plus write for TX and read for RX.',
-  '传输方向需与 TX/RX 选择和引脚一致。': 'UART direction, TX/RX and pins must agree.',
+  '收发可分别选 DMA。另一方向可轮询，未选 DMA RX 时也可用接收中断。':
+    'Select DMA separately for each direction. Poll the other side or use RX interrupts when DMA RX is off.',
   'DMA 请求与通道': 'DMA requests and channels',
   自动: 'Auto',
   求解时钟: 'Solve clocks',

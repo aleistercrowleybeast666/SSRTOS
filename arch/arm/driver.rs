@@ -330,9 +330,19 @@ impl Runtime {
         }
         #[cfg(ss_routes)]
         if let Some(Device{kind:Kind::Route(idx),enabled:true,..})=DEVICES.get(device as usize){
-            self.driver.manager.check_transfer(&GRANTS,caller,request)?;
-            if DEVICES[device as usize].dma {return Err(SsResult::Unsupported)}
             let route=IP_ROUTES.get(*idx as usize).ok_or(SsResult::State)?;
+            if DEVICES[device as usize].dma {
+                ss_driver::authorize(&GRANTS,caller,request)?;
+                #[cfg(not(ss_uart_split))]
+                return Err(SsResult::Unsupported);
+                #[cfg(ss_uart_split)]
+                {
+                    if !route.cpu_direction(operation){return Err(SsResult::Unsupported)}
+                    self.driver.manager.check_uart_peer(&GRANTS,caller,request)?;
+                }
+            }else{
+                self.driver.manager.check_transfer(&GRANTS,caller,request)?;
+            }
             let value=route.transfer(&mut Io,request)?;
             if let Some(ptr)=out{write(ptr as usize,value);}
             return Ok(0)

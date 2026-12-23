@@ -11,8 +11,14 @@ impl Device {
     fn opt(&self, name: &str) -> u32 {
         self.settings.get(name).copied().unwrap_or(0)
     }
+    pub fn split_uart(&self) -> bool {
+        uart(&self.name)
+            && self.settings.get("direction").copied().unwrap_or(3) == 3
+            && (self.opt("dma_tx") == 1) != (self.opt("dma_rx") == 1)
+    }
     pub fn line(&self) -> bool {
-        uart(&self.name) && self.settings.iter().any(|(k, v)| setting(k) && *v != 0)
+        self.split_uart()
+            || uart(&self.name) && self.settings.iter().any(|(k, v)| setting(k) && *v != 0)
     }
     pub(crate) fn uart_pins(&self, hw: &Hardware) -> bool {
         let direction = self.settings.get("direction").copied().unwrap_or(3);
@@ -91,6 +97,15 @@ pub(super) fn apply(
     }
     words[1] |= (start << 21) | (end << 16);
     words[3] |= (flow << 8) | (u32::from(de != 0) << 14) | (u32::from(de == 2) << 15);
+    if d.split_uart() {
+        // The bit identifies the non-DMA side. RX IRQ still owns the data
+        // register when selected. The public read goes through its queue.
+        words[5] |= if d.opt("dma_rx") == 1 {
+            ss_stm32::native::CPU_TX
+        } else {
+            ss_stm32::native::CPU_RX
+        };
+    }
     if d.line() {
         words[5] |= ss_stm32::native::LINE
     }

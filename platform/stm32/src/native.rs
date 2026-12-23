@@ -23,9 +23,31 @@ const _: () = assert!(core::mem::size_of::<Route>() == 40);
 pub const IDLE: u32 = 1 << 16;
 pub const CIRCULAR: u32 = 1 << 17;
 pub const LINE: u32 = 1 << 18;
+// One direction uses a CPU data register while the other owns a DMA lane.
+// Bits 20..23 hold PRESC and 0..8 hold the payload mask.
+pub const CPU_TX: u32 = 1 << 24;
+pub const CPU_RX: u32 = 1 << 25;
 #[cfg(any(test, feature = "ip-uart"))]
 mod line;
 impl Route {
+    #[cfg(any(test, feature = "ip-burst", feature = "uart-split"))]
+    #[inline(always)]
+    pub(crate) fn split_uart(&self) -> bool {
+        cfg!(any(test, feature = "uart-split"))
+            && matches!(self.hw.ip, Ip::Uart1 | Ip::Uart2)
+            && self.words[1] & 12 == 12
+            && self.words[5] & LINE != 0
+            && matches!(self.words[5] & (CPU_TX | CPU_RX), CPU_TX | CPU_RX)
+    }
+    #[cfg(any(test, feature = "uart-split"))]
+    pub fn cpu_direction(&self, op: Operation) -> bool {
+        self.split_uart()
+            && match op {
+                Operation::UartTx => self.words[5] & CPU_TX != 0,
+                Operation::UartRx => self.words[5] & CPU_RX != 0,
+                _ => false,
+            }
+    }
     pub fn uart_ring(&self) -> bool {
         matches!(self.hw.ip, Ip::Uart1 | Ip::Uart2) && self.words[5] & CIRCULAR != 0
     }

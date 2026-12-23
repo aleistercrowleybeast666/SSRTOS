@@ -83,12 +83,12 @@ impl Device {
         }
         if routing::uart(&self.name) {
             let direction = self.settings.get("direction").copied().unwrap_or(3);
-            if tx | rx << 1 != direction
-                || get("rx_irq") != 0
+            if (tx | rx << 1) & !direction != 0
+                || rx != 0 && get("rx_irq") != 0
                 || get("data_bits") > 8
-                || get("idle") > rx
+                || get("idle") > (rx | get("rx_irq"))
             {
-                return Err("UART DMA needs matching TX/RX direction, <=8 payload bits and no RXNE interrupt. IDLE requires DMA RX");
+                return Err("UART DMA needs matching TX/RX pins, <=8 payload bits and a single receiver. IDLE requires DMA RX or RX interrupt");
             }
         } else if self.scan() {
             if tx != 0 || rx != 1 {
@@ -183,6 +183,9 @@ impl Project {
     pub fn ring_uart(&self) -> bool {
         self.hardware.devices.iter().any(Device::uart_ring)
     }
+    pub fn split_uart(&self) -> bool {
+        self.hardware.devices.iter().any(Device::split_uart)
+    }
     pub fn burst_uart(&self) -> bool {
         self.hardware
             .devices
@@ -249,10 +252,12 @@ impl Project {
                 }
             }
             let app = owner.ok_or_else(|| issue("DMA owner missing"))?;
-            if rights
-                != d.settings.get("dma_tx").copied().unwrap_or(0)
-                    | d.settings.get("dma_rx").copied().unwrap_or(0) << 1
-            {
+            let dma_mask = d.settings.get("dma_tx").copied().unwrap_or(0)
+                | d.settings.get("dma_rx").copied().unwrap_or(0) << 1;
+            // A capability to poll the opposite UART direction does not
+            // allocate a stream, a request or a staging buffer for it.
+            let available = if d.split_uart() { 3 } else { dma_mask };
+            if rights & dma_mask != dma_mask || rights & !available != 0 {
                 return Err(issue(
                     "DMA write/TX and read/RX grants must match selected directions",
                 ));
@@ -268,7 +273,7 @@ impl Project {
                 255,
             ];
             for (i, dir) in ["TX", "RX"].into_iter().enumerate() {
-                if rights & (1 << i) == 0 {
+                if dma_mask & (1 << i) == 0 {
                     continue;
                 }
                 let key = format!("dma_{}_slot", dir.to_lowercase());

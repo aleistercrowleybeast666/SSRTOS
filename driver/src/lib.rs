@@ -184,6 +184,30 @@ impl<const N: usize> Manager<N> {
         }
         Ok(())
     }
+    /// UART only. The caller has selected the non-DMA direction from a
+    /// verified static route. Do not allow a bit of I/O on a quarantined
+    /// device, another application's transfer or an unowned endpoint.
+    pub fn check_uart_peer(&self, grants: &[Capability], owner: Id, r: Request) -> Ss {
+        if r.endpoint != 0 || !matches!(r.op, Operation::UartTx | Operation::UartRx) {
+            return Err(SsResult::Invalid);
+        }
+        if !grants
+            .iter()
+            .any(|g| g.exclusive && g.check(owner, r.device, r.op.rights() | DMA, 0, 0).is_ok())
+        {
+            return Err(SsResult::Denied);
+        }
+        match self
+            .slots
+            .get(r.device as usize)
+            .ok_or(SsResult::Invalid)?
+            .state
+        {
+            State::Idle => Ok(()),
+            State::InFlight(t, _) if t.owner == owner => Ok(()),
+            _ => Err(SsResult::Busy),
+        }
+    }
     pub fn begin(
         &mut self,
         grants: &[Capability],
@@ -308,6 +332,56 @@ mod tests {
         endpoint: 0,
         value: 1,
     };
+    #[test]
+    fn uart_peer_requires_exclusive_direction_and_rejects_quarantine() {
+        let mut m = Manager::<1>::new();
+        let rx = Request {
+            op: Operation::UartRx,
+            ..TX
+        };
+        let grants = [Capability {
+            rights: READ | WRITE | DMA,
+            ..GRANTS[0]
+        }];
+        assert_eq!(m.check_uart_peer(&grants, 1, TX), Err(SsResult::Invalid));
+        assert_eq!(
+            m.check_uart_peer(&grants, 1, Request { endpoint: 1, ..rx }),
+            Err(SsResult::Invalid)
+        );
+        assert_eq!(m.check_uart_peer(&GRANTS, 1, rx), Err(SsResult::Denied));
+        for grant in [
+            Capability {
+                rights: READ,
+                ..grants[0]
+            },
+            Capability {
+                exclusive: false,
+                ..grants[0]
+            },
+        ] {
+            assert_eq!(m.check_uart_peer(&[grant], 1, rx), Err(SsResult::Denied));
+        }
+        let t = m.begin(&grants, 1, 1, TX, 0, 1).unwrap();
+        assert_eq!(m.check_transfer(&grants, 1, rx), Err(SsResult::Busy));
+        m.check_uart_peer(&grants, 1, rx).unwrap();
+        assert_eq!(
+            m.check_uart_peer(
+                &[Capability {
+                    owner: 2,
+                    ..grants[0]
+                }],
+                2,
+                rx
+            ),
+            Err(SsResult::Busy)
+        );
+        assert_eq!(m.finish(t, false), Err(SsResult::Busy));
+        assert_eq!(m.check_uart_peer(&grants, 1, rx), Err(SsResult::Busy));
+        m.finish(t, true).unwrap();
+        m.check_uart_peer(&grants, 1, rx).unwrap();
+        m.slots[0].state = State::Isolated;
+        assert_eq!(m.check_uart_peer(&grants, 1, rx), Err(SsResult::Busy));
+    }
     #[test]
     fn controller_reset_requires_all_ranges_exclusive_to_one_application() {
         let grant = GRANTS[0];

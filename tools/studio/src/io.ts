@@ -148,7 +148,7 @@ export function deviceOptions(d: Device, route?: Json) {
       'rx_irq',
       tr('接收中断'),
       'IRQ ' + route.irq + ' · ' + tr('每路串口独立配置。启用权限检查并为该实例授予独占读权限。'),
-      dma || o.direction === 1 || o.data_bits === 9,
+      !!o.dma_rx || o.direction === 1 || o.data_bits === 9,
       () => {
         d.irq = route.irq
       },

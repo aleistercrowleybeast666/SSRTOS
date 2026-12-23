@@ -164,14 +164,17 @@ impl DriverInterface {
                 b == 0 && d.dma && d.route.is_some()
             }
             (UartSendTry | UartReceiveTry, key)
-                if crate::routing::uart(key) && !(d.dma && d.route.is_some()) =>
+                if crate::routing::uart(key) =>
             {
                 b == 0
                     && d.route.as_ref().is_none_or(|route| {
-                        route.words[1] & if self == UartSendTry { 8 } else { 4 } != 0
+                        let tx=self==UartSendTry;
+                        let peer=if tx{ss_stm32::native::CPU_TX}else{ss_stm32::native::CPU_RX};
+                        route.words[1] & if tx { 8 } else { 4 } != 0 && (!d.dma || route.words[5] & peer != 0)
                     })
             }
-            (UartReadTry, key) if crate::routing::uart(key) => b == 0 && d.mask & 1 != 0 && !d.dma,
+            (UartReadTry, key) if crate::routing::uart(key) => b==0 && (d.mask&1!=0 && (!d.dma || d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::CPU_RX!=0))
+                || d.dma && d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::CIRCULAR!=0)),
             (SpiStart, n) if crate::routing::spi(n) => b <= d.selects.len() as u32 && d.mask == 1,
             (I2cRecoverStart, n) if crate::routing::i2c(n) => {
                 b == 0

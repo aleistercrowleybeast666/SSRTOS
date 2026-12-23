@@ -553,7 +553,14 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
             let rule = if let Some(&[_, owner, tx, _, rx, _, _, _]) =
                 dma_routes.iter().find(|r| r[0] as usize == d)
             {
-                if h.devices[d].clearable() && mask == 8 {
+                if h.devices[d].split_uart() {
+                    let words=devices[d].route.as_ref().ok_or("missing split serial route")?.words;
+                    let read=(words[5] >> 25) & 1;
+                    let write=(words[5] >> 24) & 1;
+                    let cr=words[1] >> 2 & 3;
+                    // DMA and CPU are mutually exclusive for each direction.
+                    format!("{mask} ≥ 32 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ {cr} = 3 ∧ {read} + {write} = 1 ∧ ({tx} = 0 ↔ {write} = 1) ∧ ({rx} = 0 ↔ {read} = 1) ∧ ({mask} % 2 = 1 → 0 < {rx} + {read}) ∧ ({mask} / 2 % 2 = 1 → 0 < {tx} + {write})")
+                } else if h.devices[d].clearable() && mask == 8 {
                     format!(
                         "{mask} = 8 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ {} = 0 ∧ {} = 0",
                         grant.first, grant.last

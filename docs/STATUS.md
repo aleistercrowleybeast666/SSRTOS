@@ -898,3 +898,9 @@ G474 复用 Q 封装核查引脚和 DMA 请求的并集，逐订货型号验证�
 - G474/H743 LPUART1 接入共享串口、包级引脚、SSStudio、IOC、DMA/IRQ 和 Standard 厂商轮询。低速时钟仅在启动时有界等待使能确认。H743 SPI6 在默认树下单独核对 D3 选择器，避免误启 PLL1Q。
 - 本地元数据重建、8 包 348 项 Rust 测试、SSStudio 设备用例、322 条 C/Rust 文档检查通过。核对导入的 G474 32768 Hz LSE 与 H743 DIV2。见 [8 个 ARM 工程](../tests/engineering/lpuart-build.json)，5 个 Protected、3 个 Standard、21 个最终表变异及 5 个配置拒绝。首次 H7 BDMA 反例先触发收发方向冲突，改成合法双向请求后按预期拒绝未支持映射。
 - 本轮没有连接硬件。两系列的时钟、长帧、恢复、DMA 及电气行为待一次性实板验证。
+
+### STM32 阶段 7s · 串口单方向 DMA
+
+- 在同一独占控制器上分别选择 DMA RX 加 CPU TX 或 DMA TX 加轮询/中断 RX，保持双 DMA、单向、旧版 USART2 等路径。新配置只保留一组 DMA 通道和缓冲。取消不复位另一方向，TX 已开始时检查 TC。整应用撤销仍停收并复位。调度内核无变更。
+- ARM 分派对端操作检查方向、权限、独占、所有者和占用状态。新增交叉验证的静态方向字。Lean 检查权限事实和通道互斥，不能证明硬件完成时间。见[使用方法](STM32_BUSES.md#只用一个-dma-通道)。
+- 351 项 Rust 测试、SSStudio 设备 UI、移植静态及交叉检查通过。[5 个 ARM 工程](../tests/engineering/split-uart.json)覆盖 4 个系列，其中 4 个 Protected、1 个 Standard，拒绝 28 个最终表变异和 4 个错误配置。待实板验证并发数据、持续 IDLE 与取消时的末帧行为。

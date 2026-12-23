@@ -365,6 +365,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.has_capture(), "ss_capture"),
                 (self.p.has_burst(), "ss_burst"),
                 (self.p.burst_uart(), "ss_uart_burst"),
+                (self.p.split_uart(),"ss_uart_split"),
                 (self.p.has_scan(), "ss_adc_scan"),
                 (self.p.bus_recovery(),"ss_bus_recover"),
                 (self.p.has_lptim(),"ss_lptim"),

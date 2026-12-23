@@ -98,7 +98,20 @@ pins = ["PA2","PA3"]
 settings = { init=1, baud=115200, idle=1, dma_tx=1, dma_rx=1, dma_tx_slot=7 }
 ```
 
-在所属应用的 `system.toml` 带上 `permissions = [{device="USART2", rights=["read","write","dma"], exclusive=true}]`。只发时设 `direction=1`，删除 `read`、`dma_rx` 和 `idle`。只收时设 `direction=2`，删除 `write`、`dma_tx` 和 TX 槽位。单向模式只保留对应引脚。每个方向上限 64 字节，UART 载荷 7 或 8 位。RX 中断环与本模式互斥。
+在所属应用的 `system.toml` 带上 `permissions = [{device="USART2", rights=["read","write","dma"], exclusive=true}]`。只发时设 `direction=1`，删除 `read`、`dma_rx` 和 `idle`。只收时设 `direction=2`，删除 `write`、`dma_tx` 和 TX 槽位。单向模式只保留对应引脚。每个方向上限 64 字节，UART 载荷 7 或 8 位。同一条 RX 路径只能在 DMA 和 RXNE 中断中选一种。TX、RX 可以分别选择传输方式。
+
+#### 只用一个 DMA 通道
+
+在双向串口上保留 TX、RX 两根引脚。下表各行沿用 `init=1, baud=115200`，将所列选项追加到设备 settings。中断接收还需要在设备上分配匹配的 IRQ。使用 IOC 新建并启用设备时，双向串口会给同一应用独占读、写和 DMA 权限。现有工程手动更新权限，SSStudio 的开关只调整设备设置。
+
+| 选择 | 发送 | 接收 |
+|---|---|---|
+| `dma_rx=1,dma_circular=1,idle=1` | `ss_driver_uart_send_try` | `ss_driver_uart_read_try` 读取环形数据 |
+| `dma_rx=1,idle=1` | 同上 | `ss_driver_uart_dma_start`，tx_length 置 0 |
+| `dma_tx=1` | `ss_driver_uart_dma_start`，rx_length 置 0 | `ss_driver_uart_receive_try` |
+| `dma_tx=1,rx_irq=1,idle=1` | 同上 | `ss_driver_uart_read_try` 取中断队列 |
+
+Rust 分别调用 `send_byte`、`receive_byte`、`uart_read_try` 和 `uart_dma_start`。异步调用用同一票据轮询或取消。每个控制器当前同时最多一个短 DMA 请求，独立的接收环可继续工作。未分配的 DMA 方向不能通过填入非零长度临时启用。取消单次请求时保留另一方向，TX 已交给硬件的部分需等待 TC。若传输无法安全停止则保留隔离。应用整体撤销仍停止接收并复位串口。见[跨系列工程和表项检查](../tests/engineering/split-uart.json)。
 
 | 操作 | C | Rust |
 |---|---|---|
