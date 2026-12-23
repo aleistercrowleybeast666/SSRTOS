@@ -43,6 +43,7 @@ GROUPS = [
     ("SS_TIMER_CONTROL", 122, "driver_timer_configure driver_timer_run driver_timer_reset driver_timer_query"),
     ("SS_SD_READ", 126, "driver_sd_read_try"),
     ("SS_RECORDS", 140, "app_port_write_bytes app_port_read_bytes_try"),
+    ("SS_CAN_TX", 156, "driver_can_submit_try driver_can_status driver_can_cancel driver_can_read_try driver_can_diagnostics driver_can_recover"),
     ("SS_SIMULATION", 250, "arch_simulation_end"),
 ]
 FEATURES = {gate for gate, _, _ in GROUPS if gate}

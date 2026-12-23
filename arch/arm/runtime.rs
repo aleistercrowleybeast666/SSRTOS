@@ -475,7 +475,7 @@ impl Runtime {
                     .unwrap_or(0))
             }
             7 => {
-                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step))]
+                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_can_tx))]
                 self.cancel_transfers(THREADS[id].app, Some(id as u8))?;
                 #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
@@ -495,6 +495,8 @@ impl Runtime {
             100..=119 => return self.service_call(frame, op, a, b),
             #[cfg(ss_driver)]
             80..=99 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_can_tx)]
+            156..=161 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]
@@ -739,6 +741,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.bus_tick();
         #[cfg(ss_adc_step)]
         rt.adc_tick();
+        #[cfg(ss_can_tx)]
+        rt.can_tick();
     }
     #[cfg(not(ss_cycle_budget))]
     {
@@ -780,6 +784,8 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         rt.bus_tick();
         #[cfg(ss_adc_step)]
         rt.adc_tick();
+        #[cfg(ss_can_tx)]
+        rt.can_tick();
     }
     #[cfg(all(ss_cycles, ss_time))]
     if rt.time.exhausted.is_some() {

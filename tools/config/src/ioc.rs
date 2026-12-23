@@ -1,5 +1,6 @@
 //! Read CubeMX key/value data without executing generators or HAL code.
 //! Only signals in the selected device database may become active routes.
+mod can;
 mod clock;
 use crate::{chip, hardware, Device, Hardware};
 pub use clock::ClockImport;
@@ -365,6 +366,7 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                     dev.settings
                         .insert("external".into(), (v == "CAN_MODE_NORMAL") as u32);
                 }
+                _ if can::convert(dev, k, v) => (),
                 _ => unknown("peripheral property requires explicit driver review"),
             }
         } else {
@@ -401,6 +403,14 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
             import.warnings.push(format!(
                 "{route} preserved as inactive until {name} is explicitly enabled"
             ));
+        }
+    }
+    if let Some(d) = devices.get_mut("FDCAN1") {
+        if d.settings.get("brs") != Some(&1) && d.settings.keys().any(|s| s.starts_with("data_")) {
+            d.settings.retain(|key, _| !key.starts_with("data_"));
+            import
+                .warnings
+                .push("FDCAN data timing kept as annotations until BRS is selected".into());
         }
     }
     import.hardware.devices = devices.into_values().collect();

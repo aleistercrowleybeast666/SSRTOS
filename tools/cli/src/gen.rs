@@ -335,7 +335,9 @@ pub fn owned_controller(p: &Project, kinds: &[&str]) -> bool {
     p.hardware.devices.iter().any(|d| {
         let internal = match d.name.as_str() {
             "TIM1" | "TIM2" => d.settings.get("internal_pwm") == Some(&1),
-            "CAN1" | "FDCAN1" => d.settings.get("external").copied().unwrap_or(0) == 0,
+            "CAN1" | "FDCAN1" => {
+                !d.ticketed_can() && d.settings.get("external").copied().unwrap_or(0) == 0
+            }
             _ => false,
         };
         internal
@@ -364,6 +366,12 @@ pub fn qspi(p: &Project) -> bool {
             .iter()
             .any(|d| d.name == "QUADSPI" && d.settings.get("init") == Some(&1))
 }
+pub fn can_tx(p: &Project) -> bool {
+    p.hardware
+        .devices
+        .iter()
+        .any(ss_config::Device::ticketed_can)
+}
 pub fn fdcan(p: &Project) -> bool {
     p.hardware
         .devices
@@ -389,7 +397,8 @@ pub fn uart_rx_irq(p: &Project) -> bool {
         .any(ss_config::Device::uart_rx_irq)
 }
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
-    Ok(p.hardware.vendor.is_some()
+    Ok(can_tx(p)
+        || p.hardware.vendor.is_some()
         || sd_read(p)
         || p.native_storage()
         || stepped_bus(p)
@@ -441,6 +450,11 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     result += &format!("static GRANTS:[ss_kernel::protection::Capability;{count}]=[{grants}];\n");
     if !drivers(p) {
         return Ok(result);
+    }
+    if let Some(plan) = devs.iter().find_map(|dev| dev.can.as_ref()) {
+        let words = plan.words;
+        let kept = if words[7] == 0 { 0 } else { 3 };
+        result+=&format!("static CAN_PLAN:[u32;16]={words:?};\nconst CAN_DEVICE:u16={};\nconst CAN_MODEL:u8={};\nconst CAN_KEEP:usize={kept};\n",words[0],words[1]);
     }
     if stepped_bus(p) {
         let buses: Vec<_> = p

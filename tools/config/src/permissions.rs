@@ -74,6 +74,10 @@ impl Permission {
                 supports(I2cRead),
                 "use unshifted I2C addresses in 0x08..0x77",
             ),
+            "CAN1" | "FDCAN1" if d.can.is_some() => (
+                self.exclusive && crate::can::interval(first,last),
+                "use one exclusive application and separate standard and extended ID ranges",
+            ),
             "CAN1" | "FDCAN1" => (
                 (!read || supports(CanReceiveTry)) && (!write || supports(CanSend)),
                 "CAN IDs must be standard (0..0x7ff), FDCAN read requires the exact rx_id",

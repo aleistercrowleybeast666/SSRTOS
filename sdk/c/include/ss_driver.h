@@ -66,6 +66,67 @@ SsResult ss_driver_spi_transfer(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx)
 SsResult ss_driver_spi_transfer_word(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);
 SsResult ss_driver_i2c_read(SsId id, uint32_t address, uint32_t reg, uint32_t *value);
 SsResult ss_driver_i2c_write(SsId id, uint32_t address, uint32_t reg, uint32_t value);
+/* Ticketed CAN. Bit 31 selects the extended ID namespace. RX reports ESI.
+ * Stack buffers only, copied synchronously. No pointers survive a call. */
+#define SS_CAN_EXTENDED UINT32_C(0x80000000)
+#define SS_CAN_FD 1u
+#define SS_CAN_BRS 2u
+#define SS_CAN_ESI 4u
+
+typedef struct
+{
+    uint32_t id;
+    uint8_t length;
+    uint8_t flags;
+    uint16_t reserved;
+    uint8_t data[64];
+} SsCanFrame;
+
+typedef enum
+{
+    SS_CAN_PENDING = 0,
+    SS_CAN_SENT = 1,
+    SS_CAN_ARBITRATION_LOST = 2,
+    SS_CAN_TX_ERROR = 3,
+    SS_CAN_CANCELLED = 4,
+    SS_CAN_TIMEOUT = 5,
+    SS_CAN_BUS_OFF = 6,
+    SS_CAN_DISTURBED = 7,
+    SS_CAN_CANCELLING = 8,
+    SS_CAN_ISOLATED = 9,
+    SS_CAN_RETRYING = 10
+} SsCanTxState;
+
+typedef struct
+{
+    uint32_t state;
+    uint32_t submissions;
+    uint32_t mailbox;
+    uint32_t abort_cause;
+} SsCanTxStatus;
+
+typedef struct
+{
+    uint32_t flags; /* warning, passive, bus off, FIFO 0/1 loss, isolated, stopped */
+    uint32_t pending_mask;
+    uint32_t fifo0;
+    uint32_t fifo1;
+    uint32_t tx_error_count;
+    uint32_t rx_error_count;
+    uint32_t last_error;
+    uint32_t protocol_status;
+} SsCanDiagnostics;
+
+/* SS_OK means submitted. Zero timeout selects the configured maximum.
+ * The owner thread consumes terminal status once. Sent does not imply a
+ * peer application read the frame. A cancellation can race a successful TX. */
+SsResult ss_driver_can_submit_try(SsId id, const SsCanFrame *frame, uint32_t timeout_ticks, uint32_t *ticket);
+SsResult ss_driver_can_status(SsId id, uint32_t ticket, SsCanTxStatus *status);
+SsResult ss_driver_can_cancel(SsId id, uint32_t ticket);
+SsResult ss_driver_can_read_try(SsId id, uint32_t fifo, SsCanFrame *frame);
+SsResult ss_driver_can_diagnostics(SsId id, SsCanDiagnostics *diagnostics);
+SsResult ss_driver_can_recover(SsId id);
+
 SsResult ss_driver_can_send(SsId id, uint32_t frame_id, uint32_t data);
 SsResult ss_driver_can_receive_try(SsId id, uint32_t frame_id, uint32_t *data);
 /* 11-bit identifier. Payloads are copied during the call. Stack objects only.

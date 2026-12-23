@@ -252,6 +252,10 @@ fn endpoint_facts(
         "USART1" | "USART2" => format!("{hi} = 0"),
         "SPI1" => format!("{hi} = 0 ∧ {rw} = 3"),
         "I2C1" | "I2C2" => format!("8 ≤ {lo} ∧ {hi} ≤ 119"),
+        "CAN1" | "FDCAN1" if d.can.is_some() => format!(
+            "{} = true ∧ ({hi} < 2048 ∨ (2147483648 ≤ {lo} ∧ {hi} < 2684354560))",
+            g.exclusive
+        ),
         "CAN1" => format!("{hi} < 2048"),
         "FDCAN1" => format!("{hi} < 2048 ∧ ({rw} % 2 = 1 → {lo} = {hi} ∧ {lo} = {rx} / 2)"),
         "TIM1" | "TIM2" => format!(

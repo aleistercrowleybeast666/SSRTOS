@@ -73,3 +73,7 @@ ss assess . --json
 * `assess` 对选型和 IOC 识别可能的适配层、冲突和保留计时器。缺少应用、时间窗、权限或制品时不会宣告 Protected 已通过。对完整工程分别试算两种配置，原模式不变。验证记录与当前构建相符时才显示制品范围的 PASS。实物、集成及运行条件仍需匹配。未安装适配器的芯片仍可以查询目录能力。
 
 [生成记录](../tests/engineering/port-import.json)覆盖五个料号的所选实例，含 C031 的裸寄存器交叉编译。该记录不声称五种固件可运行。四组已建模芯片共 62 条实例路线与 CMSIS 对照，所选封装与本机数据库中存在的子集单独记录。[首批迁移差异](../tests/engineering/silicon-delta.json)中八个项目链接后 BIN 均与迁移前一致。后续增加驱动后须重新核算。
+
+## CAN 可选事务服务
+
+[使用说明和复验条件](CAN.md)覆盖两种 ID、时序求解、两个过滤器、收发 FIFO、发送状态与生命周期。三款芯片的 [6 项 ARM 制品复查](../tests/engineering/can-build.json)包含 F407 C 和 G474 / H743 Rust 示例，分别生成 Standard 与 Protected。运行 `python tests/engineering/can_build.py` 复验，无需 MCU。16 个固件配置字逐个改动后由独立 ELF 检查器拒绝。三个 Protected 工程分别执行 136 项配置证明，未证明收发器、状态机机器码或总线时限。域内硬件能力仍待一次实体实验。

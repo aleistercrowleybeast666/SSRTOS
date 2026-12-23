@@ -624,6 +624,39 @@ ss_app_port_read_bytes_try:
     bx lr
 #endif
 
+#ifdef SS_CAN_TX
+.global ss_driver_can_submit_try
+.thumb_func
+ss_driver_can_submit_try:
+    ss_call 156
+    bx lr
+.global ss_driver_can_status
+.thumb_func
+ss_driver_can_status:
+    ss_call 157
+    bx lr
+.global ss_driver_can_cancel
+.thumb_func
+ss_driver_can_cancel:
+    ss_call 158
+    bx lr
+.global ss_driver_can_read_try
+.thumb_func
+ss_driver_can_read_try:
+    ss_call 159
+    bx lr
+.global ss_driver_can_diagnostics
+.thumb_func
+ss_driver_can_diagnostics:
+    ss_call 160
+    bx lr
+.global ss_driver_can_recover
+.thumb_func
+ss_driver_can_recover:
+    ss_call 161
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

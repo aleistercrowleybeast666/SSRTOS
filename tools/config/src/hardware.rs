@@ -84,6 +84,8 @@ pub struct ResolvedDevice {
     pub mask: u16,
     pub outputs: u16,
     pub dma: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub can: Option<crate::can::Settings>,
 }
 pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
     let bytes = s.as_bytes();
@@ -258,6 +260,11 @@ impl Project {
                     "internal_test=1 needs USART2 DMA or stepped F407 SPI1 with no pads",
                 ));
             }
+            if matches!(d.name.as_str(), "CAN1" | "FDCAN1")
+                && d.settings.get("external").is_some_and(|n| *n > 1)
+            {
+                return Err(issue("CAN external must be 0 or 1"));
+            }
             if enabled {
                 let required = match d.name.as_str() {
                     "ADC1" => !pins.is_empty() || reference == 1,
@@ -309,6 +316,22 @@ impl Project {
                 // accesses for the pin-free SPI register bench.
                 mask = if no_pads == 1 { 3 } else { 1 };
             }
+            let can = if d.ticketed_can() {
+                if !enabled || !k.enforce_permissions || k.tickless {
+                    return Err(issue(
+                        "CAN tickets require init = 1, permission checks and periodic ticks",
+                    ));
+                }
+                let hz = rates
+                    .peripheral_hz
+                    .get(&d.name)
+                    .copied()
+                    .ok_or_else(|| issue("CAN kernel clock unavailable"))?;
+                mask = 0x8000;
+                Some(crate::can::Settings::resolve(d, i, chip.driver, hz).map_err(issue)?)
+            } else {
+                None
+            };
             let kind = match d.name.as_str() {
                 "USART1" | "USART2" => {
                     let rx = d.settings.get("rx_irq").copied().unwrap_or(0);
@@ -390,6 +413,10 @@ impl Project {
                         "Tim2".into()
                     }
                 }
+                "FDCAN1" if can.is_some() => {
+                    param = d.settings.get("external").copied().unwrap_or(0);
+                    "Fdcan1".into()
+                }
                 "FDCAN1" => {
                     let rx = *d.settings.get("rx_id").unwrap_or(&0x123);
                     let external = *d.settings.get("external").unwrap_or(&0);
@@ -422,6 +449,7 @@ impl Project {
             };
             for k in d.settings.keys() {
                 if k != "init"
+                    && !(d.can_options() && crate::can::option(k))
                     && !matches!(
                         (d.name.as_str(), k.as_str()),
                         ("USART1" | "USART2", "baud" | "rx_irq")
@@ -449,6 +477,7 @@ impl Project {
                 mask,
                 outputs,
                 dma: d.dma.is_some(),
+                can,
             });
         }
         Ok(result)

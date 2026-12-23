@@ -4,6 +4,8 @@ use super::*;
 use ss_driver::{Manager, Operation, Request};
 #[cfg(ss_adc_step)]
 mod adc;
+#[cfg(ss_can_tx)]
+mod can;
 #[cfg(any(ss_bus, ss_uart_rx))]
 mod serial;
 #[cfg(ss_f103)]
@@ -30,6 +32,13 @@ pub(super) fn init() -> Ss {
         board.configure_pin(pin)?;
     }
     for d in DEVICES {
+        #[cfg(ss_can_tx)]
+        if matches!(d.kind,Kind::Can1|Kind::Fdcan1) && d.enabled {
+            #[cfg(any(ss_g474,ss_h743))]
+            board.can_source()?;
+            can::controller(&mut board.io).enable()?;
+            continue
+        }
         board.init(d)?;
     }
     Ok(())
@@ -61,6 +70,8 @@ fn release_lease(_lease: DmaLease) {
 }
 
 pub(super) struct Devices {
+    #[cfg(ss_can_tx)]
+    can: ss_driver::can::Engine<CAN_KEEP>,
     #[cfg(ss_adc_step)]
     adc: ss_driver::adc::Sampler<THREAD_COUNT>,
     #[cfg(ss_bus)]
@@ -77,6 +88,8 @@ impl Devices {
     pub(super) const fn new() -> Self {
         Self {
             manager: Manager::new(),
+            #[cfg(ss_can_tx)]
+            can:ss_driver::can::Engine::new(),
             #[cfg(ss_adc_step)]
             adc: ss_driver::adc::Sampler::new(ADC_TIMEOUT_TICKS),
             #[cfg(ss_bus)]
@@ -112,6 +125,10 @@ impl Runtime {
         let caller = u16::from(THREADS[self.actual].app);
         let c = read(frame + 8);
         let d = read(frame + 12);
+        #[cfg(ss_can_tx)]
+        if (156..=161).contains(&op) || (device==CAN_DEVICE && matches!(op,88|89|98|99)) {
+            return self.can_call(frame,op,device,b,c,d);
+        }
         #[cfg(ss_timer_control)]
         if (122..=125).contains(&op) {
             use ss_driver::TimerCommand;
@@ -166,7 +183,7 @@ impl Runtime {
                     .take(&GRANTS, caller, self.actual as u8, device)?
                     as u32)
             }
-            #[cfg(ss_fdcan)]
+            #[cfg(all(ss_fdcan,not(ss_can_tx)))]
             98 | 99 => return self.fdcan_call(op, device, b, c as usize, d),
             _ => return Err(SsResult::Invalid),
         };
@@ -197,10 +214,12 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_own_can, ss_own_tim))]
+#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_can_tx, ss_own_can, ss_own_tim))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
+        #[cfg(ss_can_tx)]
+        if can::owns(id) && self.driver.can.pending(thread) {return true;}
         #[cfg(ss_adc_step)]
         if self.driver.adc.pending(id, thread) {
             return true;
@@ -227,6 +246,10 @@ impl Runtime {
         self.driver.adc.revoke(owner.into(), thread);
         #[allow(unused_mut)]
         let mut result: Ss = Ok(());
+        #[cfg(ss_can_tx)]
+        if can::owns(owner.into()) {
+            result=result.and(self.driver.can.revoke(&mut can::controller(&mut Io),thread));
+        }
         #[cfg(any(ss_sd_read, ss_media))]
         {
             result = result.and(self.driver.storage.cancel(&mut self.driver.manager, owner.into(), thread));
@@ -303,7 +326,7 @@ impl Runtime {
     }
 }
 
-#[cfg(ss_fdcan)]
+#[cfg(all(ss_fdcan,not(ss_can_tx)))]
 impl Runtime {
     fn fdcan_call(&self, op: u32, device: u16, sid: u32, ptr: usize, len: u32) -> Ss<u32> {
         let receive = op == 99;

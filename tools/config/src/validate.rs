@@ -747,6 +747,30 @@ impl Project {
             }
         }
         for (i, (source, resolved)) in h.devices.iter().zip(&devices).enumerate() {
+            if let Some(can) = &resolved.can {
+                let issue = |message| error("SS208", format!("devices[{i}]"), message);
+                if !used
+                    .get(source.name.as_str())
+                    .is_some_and(|(_, exclusive)| *exclusive)
+                {
+                    return Err(issue("CAN tickets require an exclusive application owner"));
+                }
+                let mut reads = s
+                    .apps
+                    .iter()
+                    .flat_map(|a| &a.permissions)
+                    .filter(|p| {
+                        h.controller(&p.device) == source.name && p.rights.contains(&Right::Read)
+                    })
+                    .peekable();
+                if reads.peek().is_some() {
+                    for (lo, hi) in can.ranges() {
+                        if !reads.clone().any(|g| g.first <= lo && hi <= g.last) {
+                            return Err(issue("CAN receive grant must cover every accepted filter, including extended ID bit 31"));
+                        }
+                    }
+                }
+            }
             if source.uart_rx_irq()
                 && !s.apps.iter().flat_map(|a| &a.permissions).any(|p| {
                     h.controller(&p.device) == source.name

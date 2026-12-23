@@ -111,6 +111,14 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             126,
         ),
         (has_records(p), 140, 141),
+        (
+            p.hardware
+                .devices
+                .iter()
+                .any(ss_config::Device::ticketed_can),
+            156,
+            161,
+        ),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {
@@ -547,6 +555,20 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
     }
     if driver(p) {
         let devices = p.resolve_devices()?;
+        let plans = devices
+            .iter()
+            .filter_map(|d| d.can.as_ref())
+            .collect::<Vec<_>>();
+        check(plans.len() <= 1, "ambiguous CAN controller")?;
+        let can = image.table("CAN_PLAN", plans.len() * 64)?;
+        if let Some(plan) = plans.first() {
+            for (i, v) in plan.words.iter().enumerate() {
+                check(
+                    word(can, i * 4) == *v,
+                    "CAN controller policy or timing mismatch",
+                )?;
+            }
+        }
         let rows = image.table("DEVICES", devices.len() * 16)?;
         let pads = devices
             .iter()

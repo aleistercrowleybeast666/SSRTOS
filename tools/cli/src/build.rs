@@ -349,6 +349,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (!self.sim && self.p.system.kernel.job_trace, "ss_job_trace"),
                 (super::gen::drivers(&self.p), "ss_driver"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
+                (super::gen::can_tx(&self.p), "ss_can_tx"),
                 (
                     super::gen::owned_controller(&self.p, &["TIM1", "TIM2"]),
                     "ss_own_tim",
@@ -498,6 +499,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
                 if super::gen::qspi(&self.p) {
                     a.push("-DSS_QSPI".into());
+                }
+                if super::gen::can_tx(&self.p) {
+                    a.push("-DSS_CAN_TX".into());
                 }
                 if super::gen::fdcan(&self.p) {
                     a.push("-DSS_FDCAN".into());

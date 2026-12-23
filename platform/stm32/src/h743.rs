@@ -1,7 +1,7 @@
 //! STM32H743ZI. The default HSI64 path owns PLL1Q for FDCAN and SDMMC.
 //! Explicit clock plans are validated separately before peripheral startup.
-use super::{selected, silicon::h743 as chip};
 use super::{fdcan::Controller, h7_memory, ip, Device, Kind, Pin, Registers};
+use super::{selected, silicon::h743 as chip};
 use ss_arm::cache::{Direction, Transfer};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
@@ -90,6 +90,11 @@ impl<R: Registers> H743<'_, R> {
         {
             return Err(SsResult::State);
         }
+        Ok(())
+    }
+    pub fn can_source(&mut self) -> Ss {
+        self.ensure_pll()?;
+        self.io.update(RCC + 0x50, 3 << 28, 1 << 28);
         Ok(())
     }
     fn ensure_pll(&mut self) -> Ss {

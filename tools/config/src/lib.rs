@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 mod bare;
+pub mod can;
 pub mod chip;
 pub mod clock;
 mod diagnostics;

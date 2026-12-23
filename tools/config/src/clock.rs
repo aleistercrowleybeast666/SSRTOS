@@ -306,6 +306,8 @@ impl Rates {
             "TIM2" | "TIM5" => self.tim_apb1_hz,
             "USART1" | "SPI1" => self.apb2_hz,
             "USART2" | "I2C1" | "I2C2" | "CAN1" | "DAC" => self.apb1_hz,
+            "FDCAN1" if driver == "g474" => self.apb1_hz,
+            "FDCAN1" if driver == "h743" => 32_000_000,
             "QUADSPI" => self.ahb_hz,
             "ADC1" if driver == "f407" => self.apb2_hz / 2,
             n if n.starts_with("GPIO") && driver == "f103" => self.apb2_hz,
@@ -365,6 +367,8 @@ impl Project {
         {
             let ok = match d.name.as_str() {
                 "USART1" | "USART2" | "SPI1" | "DAC" => true,
+                "CAN1" if d.ticketed_can() => c.driver == "f407",
+                "FDCAN1" if d.ticketed_can() => c.driver == "g474",
                 "CAN1" => c.driver == "f407" && matches!(r.apb1_hz, 16_000_000 | 24_000_000),
                 "TIM1" | "TIM2" => r.peripheral_hz[&d.name].is_multiple_of(1_000_000),
                 "I2C1" | "I2C2" => {

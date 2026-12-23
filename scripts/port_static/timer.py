@@ -26,8 +26,15 @@ def clocks(tree, timer):
             "Cortex-M clock selector mismatch")
     addresses = {}
     for driver in names:
-        rcc = item(tree(f"platform/stm32/src/{driver}.rs"), "RCC", "const_item")
-        addresses[f"{driver}::RCC"] = number(field(rcc, "value"))
+        source = tree(f"platform/stm32/src/{driver}.rs")
+        rcc = item(source, "RCC", "const_item")
+        require(compact(field(rcc, "value")) == "chip::RCC", "RCC must use reviewed silicon descriptor")
+        alias = single((n for n in walk(source, "use_as_clause")
+                        if compact(field(n, "alias")) == "chip"), "silicon alias")
+        require(compact(field(alias, "path")) == f"silicon::{driver}", "wrong silicon module")
+        module = item(tree("platform/stm32/src/silicon.rs"), driver, "mod_item")
+        actual = item(module, "RCC", "const_item")
+        addresses[f"{driver}::RCC"] = number(field(actual, "value"))
     banks = {}
     for arm in walk(item(timer, "registers"), "match_arm"):
         key = compact(field(arm, "pattern"))

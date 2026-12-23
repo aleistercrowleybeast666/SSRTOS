@@ -1,0 +1,16 @@
+version = 1
+mcu = "STM32F407VET6"
+package = "LQFP100"
+board = "Internal-bxCAN"
+cpu_hz = 16000000
+flash_bytes = 524288
+ram_bytes = 131072
+
+# CAN_RX must be recessive during synchronization. No TX pad.
+[pins]
+PB8 = "CAN1_RX"
+
+[[devices]]
+name = "CAN1"
+pins = ["PB8"]
+settings = { init=1, external=0, tx_mode=1, bitrate=500000, sample_point=812, timeout_ticks=20, rx_id=0x123, rx2_id=0x80012345 }

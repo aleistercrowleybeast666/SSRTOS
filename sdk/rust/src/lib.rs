@@ -487,6 +487,83 @@ pub mod driver {
         pub data: [u8; 64],
     }
 
+    pub const CAN_EXTENDED: u32 = 1 << 31;
+    pub const CAN_FD: u8 = 1;
+    pub const CAN_BRS: u8 = 2;
+    pub const CAN_ESI: u8 = 4;
+    #[derive(Clone, Copy, Debug)]
+    #[repr(C)]
+    pub struct CanFrame {
+        pub id: u32,
+        pub length: u8,
+        pub flags: u8,
+        reserved: u16,
+        pub data: [u8; 64],
+    }
+    impl CanFrame {
+        pub const EMPTY: Self = Self {
+            id: 0,
+            length: 0,
+            flags: 0,
+            reserved: 0,
+            data: [0; 64],
+        };
+        pub fn new(id: u32, flags: u8, data: &[u8]) -> Result<Self> {
+            if data.len() > 64 {
+                return Err(super::Error::INVALID);
+            }
+            let mut value = Self {
+                id,
+                flags,
+                length: data.len() as u8,
+                ..Self::EMPTY
+            };
+            value.data[..data.len()].copy_from_slice(data);
+            Ok(value)
+        }
+        pub fn bytes(&self) -> &[u8] {
+            &self.data[..self.length.min(64) as usize]
+        }
+    }
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+    #[repr(transparent)]
+    pub struct CanTxState(pub u32);
+    impl CanTxState {
+        pub const PENDING: Self = Self(0);
+        pub const SENT: Self = Self(1);
+        pub const ARBITRATION_LOST: Self = Self(2);
+        pub const TX_ERROR: Self = Self(3);
+        pub const CANCELLED: Self = Self(4);
+        pub const TIMEOUT: Self = Self(5);
+        pub const BUS_OFF: Self = Self(6);
+        pub const DISTURBED: Self = Self(7);
+        pub const CANCELLING: Self = Self(8);
+        pub const ISOLATED: Self = Self(9);
+        pub const RETRYING: Self = Self(10);
+        pub fn terminal(self) -> bool {
+            !matches!(self, Self::PENDING | Self::CANCELLING | Self::RETRYING)
+        }
+    }
+    #[derive(Clone, Copy, Debug, Default)]
+    #[repr(C)]
+    pub struct CanTxStatus {
+        pub state: CanTxState,
+        pub submissions: u32,
+        pub mailbox: u32,
+        pub abort_cause: CanTxState,
+    }
+    #[derive(Clone, Copy, Debug, Default)]
+    #[repr(C)]
+    pub struct CanDiagnostics {
+        pub flags: u32,
+        pub pending_mask: u32,
+        pub fifo0: u32,
+        pub fifo1: u32,
+        pub tx_error_count: u32,
+        pub rx_error_count: u32,
+        pub last_error: u32,
+        pub protocol_status: u32,
+    }
     pub const PACKET_BYTES: usize = 64;
 
     #[repr(C)]
@@ -546,6 +623,17 @@ pub mod driver {
         fn ss_driver_spi_transfer_word(id: u16, cs: u32, tx: u32, rx: *mut u32) -> i32;
         fn ss_driver_i2c_read(id: u16, address: u32, reg: u32, value: *mut u32) -> i32;
         fn ss_driver_i2c_write(id: u16, address: u32, reg: u32, value: u32) -> i32;
+        fn ss_driver_can_submit_try(
+            id: u16,
+            frame: *const CanFrame,
+            timeout: u32,
+            ticket: *mut u32,
+        ) -> i32;
+        fn ss_driver_can_status(id: u16, ticket: u32, status: *mut CanTxStatus) -> i32;
+        fn ss_driver_can_cancel(id: u16, ticket: u32) -> i32;
+        fn ss_driver_can_read_try(id: u16, fifo: u32, frame: *mut CanFrame) -> i32;
+        fn ss_driver_can_diagnostics(id: u16, report: *mut CanDiagnostics) -> i32;
+        fn ss_driver_can_recover(id: u16) -> i32;
         fn ss_driver_can_send(id: u16, frame: u32, data: u32) -> i32;
         fn ss_driver_can_receive_try(id: u16, frame: u32, data: *mut u32) -> i32;
         fn ss_driver_fdcan_send_try(id: u16, frame: u32, data: *const u8, len: u32) -> i32;
@@ -688,6 +776,32 @@ pub mod driver {
         }
         pub fn write_register(self, address: u8, reg: u8, v: u8) -> Result {
             checked(unsafe { ss_driver_i2c_write(self.0, address.into(), reg.into(), v.into()) })
+        }
+        pub fn can_submit_try(self, frame: CanFrame, timeout: u32) -> Result<u32> {
+            let mut token = 0;
+            checked(unsafe { ss_driver_can_submit_try(self.0, &frame, timeout, &mut token) })?;
+            Ok(token)
+        }
+        pub fn can_status(self, ticket: u32) -> Result<CanTxStatus> {
+            let mut result = CanTxStatus::default();
+            checked(unsafe { ss_driver_can_status(self.0, ticket, &mut result) })?;
+            Ok(result)
+        }
+        pub fn can_cancel(self, ticket: u32) -> Result {
+            checked(unsafe { ss_driver_can_cancel(self.0, ticket) })
+        }
+        pub fn can_read_try(self, fifo: u32) -> Result<CanFrame> {
+            let mut frame = CanFrame::EMPTY;
+            checked(unsafe { ss_driver_can_read_try(self.0, fifo, &mut frame) })?;
+            Ok(frame)
+        }
+        pub fn can_diagnostics(self) -> Result<CanDiagnostics> {
+            let mut result = CanDiagnostics::default();
+            checked(unsafe { ss_driver_can_diagnostics(self.0, &mut result) })?;
+            Ok(result)
+        }
+        pub fn can_recover(self) -> Result {
+            checked(unsafe { ss_driver_can_recover(self.0) })
         }
         pub fn can_send(self, id: u16, data: u32) -> Result {
             checked(unsafe { ss_driver_can_send(self.0, id.into(), data) })

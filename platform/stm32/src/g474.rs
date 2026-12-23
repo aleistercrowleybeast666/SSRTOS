@@ -1,7 +1,7 @@
 //! STM32G474RE, reset HSI16. Only peripherals explicitly selected in the
 //! board description are initialized. DMA1 channel 1 owns DMAMUX1 channel 0.
-use super::{selected, silicon::g474 as chip};
 use super::{fdcan::Controller, ip, Device, Kind, Pin, Registers};
+use super::{selected, silicon::g474 as chip};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
@@ -62,6 +62,10 @@ impl<R: Registers> G474<'_, R> {
             return Err(SsResult::Unsupported);
         }
         super::timer::command(&mut self.io, TIM, d.parameter, true, command)
+    }
+    pub fn can_source(&mut self) -> Ss {
+        self.io.update(RCC + 0x88, 3 << 24, 2 << 24);
+        Ok(())
     }
     pub fn init(&mut self, d: Device) -> Ss {
         if !d.enabled {
