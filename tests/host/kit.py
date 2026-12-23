@@ -41,7 +41,13 @@ def extension(files, *, extra=None, changed=None):
 
 def synthetic():
     files = {name: name.encode() for name in release.REQUIRED}
-    files["Cargo.lock"] = b'[[package]]\nname="mock"\nversion="1"\nsource="registry"\n'
+    mock=b"fixture mock package"
+    checksum=release.digest(mock)
+    files["Cargo.lock"] = f'[[package]]\nname="mock"\nversion="1"\nsource="registry+https://github.com/rust-lang/crates.io-index"\nchecksum="{checksum}"\n'.encode()
+    files["registry/mock-1.crate"]=mock
+    files["registry/index/mo/ck/mock"]=json.dumps({"name":"mock","vers":"1","cksum":checksum,"deps":[]}).encode()+b"\n"
+    files[release.sdk.CONFIG]=release.sdk.CONFIG_TEXT
+    files["website/release.json"]=json.dumps({"components":release.VERSION,"tag":"fixture"}).encode()
     files["notices/cargo/mock-1/LICENSE"] = b"fixture"
     for name in ("LICENSE", "THIRD_PARTY.md", release.layout.WITHHELD, release.layout.BUNDLER, "tools/vscode/LICENSE.txt"):
         files[name] = (release.ROOT / name).read_bytes()
@@ -50,6 +56,7 @@ def synthetic():
     for name in release.BINARIES + ("SSStudio.exe", "WebView2Loader.dll"):
         files["dist/" + name] = b"MZ" + bytes(58) + (64).to_bytes(4, "little") + b"PE\0\0\x64\x86"
     files["dist/" + release.VSIX] = extension(files)
+    files[release.sdk.MANIFEST]=release.sdk.snapshot(files,"1"*40,release.VERSION,"fixture")
     return files
 
 
@@ -71,6 +78,9 @@ def check_contents(path, revision, files):
         release.write_archive(path, revision, candidate)
         release.verify(path)
 
+    for item in ("registry/mock-1.crate", "registry/index/mo/ck/mock", "registry/unused.crate",
+                 ".cargo/config.toml", "project-sdk.json", "platform/stm32/vendor.toml"):
+        reject(lambda: check(files | {item:b"changed"}))
     # Even a self-consistent replacement manifest cannot silently expand the kit.
     for name in ("dist/gdb.exe", "scripts/other.exe", "scripts/.venv/python.py", "tools/studio/out/local.js",
                  "tools/private/file.rs", "tests/raw/photo.json", "tests/logs/runner.json", "docs/local.json",

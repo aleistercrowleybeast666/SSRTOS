@@ -50,6 +50,11 @@ fn labels(record: &Manifest, name: &str, source: &str, raw: &str) -> Fallible<Na
         let label = if let Some(relative) = path.strip_prefix(prefix) {
             if let Some(file) = relative.strip_prefix(pending) {
                 format!("generated/{file}")
+            } else if let Some(file) = relative
+                .strip_prefix("ssrtos/")
+                .filter(|_| record.inputs.sdk.contains_key("project-sdk.json"))
+            {
+                format!("sdk/{file}")
             } else {
                 format!("project/{relative}")
             }

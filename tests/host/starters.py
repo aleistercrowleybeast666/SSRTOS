@@ -26,7 +26,7 @@ def read(folder, name):
 
 def check(root, template, mcu, build):
     path = root / (template + "_" + mcu)
-    created = run("new", path, template, "--mcu", mcu)
+    created = run("new", path, template, "--mcu", mcu, "--shared-sdk")
     assert (created["mcu"], created["board"]) == (mcu, "SWD-HSI")
     assert run("editor", path)["model"] == run("validate", path)
     hw = read(path, "hardware")

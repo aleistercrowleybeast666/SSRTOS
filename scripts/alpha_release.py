@@ -67,7 +67,10 @@ def check_sources(info, git):
         require(kit.check_installed(ROOT) == info, "installed SDK does not match the release set")
         return
     tracked = kit.source_snapshot(git)
-    allowed = set(kit.DISTRIBUTION) | {k for k in binding.load(alpha_rights.RECORD)["assets"]
+    # kit.verify checks the closed registry against Cargo.lock and the SDK
+    # snapshot against all its files before this source comparison.
+    allowed = {kit.sdk.MANIFEST,kit.sdk.CONFIG} | {k for k in info["files"] if k.startswith("registry/")}
+    allowed |= set(kit.DISTRIBUTION) | {k for k in binding.load(alpha_rights.RECORD)["assets"]
                                       if k.startswith("notices/")}
     require((tracked.keys() | allowed) == info["files"].keys() and
             all(info["files"][k] == item for k, item in inventory(tracked).items()),
@@ -167,7 +170,7 @@ def form_sources(forms, files):
 
 def payload(kind, files, forms):
     if kind == "sdk":
-        return {k: v for k, v in files.items() if k not in kit.DISTRIBUTION}
+        return {k: v for k, v in files.items() if k not in kit.DISTRIBUTION | {kit.sdk.MANIFEST}}
     shared = {k: v for k, v in files.items() if k in DOCS or k.startswith(("docs/licenses/", "notices/"))}
     require(DOCS <= shared.keys(), "missing release documentation")
     if kind == "examples":

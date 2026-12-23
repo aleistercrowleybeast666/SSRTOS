@@ -34,6 +34,7 @@ impl Builder {
             return Err("SS013 not an SSRTOS project".into());
         }
         let _lock = super::output::lock(&dir)?;
+        let root=&crate::sdk_link::resolve(root,&dir)?;
         let p = Project::read(&dir)?;
         if !sim && !generate_only && p.chip()?.driver == "rvvirt" {
             return Err("SS531 QEMU_RV32_VIRT is simulation-only, use ss test".into());
@@ -670,10 +671,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     .map(|l| l.name())
                     .collect::<Vec<_>>()
                     .join(",");
-                self.run(
-                    "cargo",
-                    &[
-                        "build".into(),
+                let mut args=vec!["build".to_string()];
+                if root.join("project-sdk.json").is_file(){
+                    args.extend(["--offline".to_string(),"--config".to_string(),text(&root.join(".cargo/config.toml"))]);
+                }
+                args.extend([
                         "--manifest-path".into(),
                         text(&root.join("service/extensions/Cargo.toml")),
                         "--locked".into(),
@@ -682,8 +684,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                         format!("--target-dir=app_{ai}/extensions"),
                         "--no-default-features".into(),
                         format!("--features={libraries}"),
-                    ],
-                )?;
+                    ]);
+                self.run("cargo",&args)?;
             }
             let mut local = Vec::new();
             let mut rust_sources = Vec::new();

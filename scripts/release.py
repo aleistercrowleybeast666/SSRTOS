@@ -13,6 +13,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 import dependencies
 import kit_layout as layout
+import sdk_bundle as sdk
 from kit_layout import require
 
 ROOT = dependencies.ROOT
@@ -61,7 +62,7 @@ SOURCES = {
 } | {f"examples/{template}/{file}.toml" for template in TEMPLATES for file in ("system", "hardware")} \
   | {f"scripts/port_static/{module}.py" for module in ("__init__", "abi", "cross", "source", "timer", "types")} \
   | {f"sdk/schema/{schema}.schema.json" for schema in ("driver", "hardware", "system")}
-REQUIRED = SOURCES | DISTRIBUTION | NOTICE_FILES
+REQUIRED = SOURCES | DISTRIBUTION | NOTICE_FILES | sdk.REQUIRED | {sdk.MANIFEST, 'website/release.json'}
 MAX_KIT, MAX_MEMBER = 256 * 2**20, 64 * 2**20
 
 
@@ -188,7 +189,7 @@ def check_contents(info, names, read):
     layout.license_texts(read)
     for name in names:
         validate_name(name)
-        if name not in DISTRIBUTION and not name.startswith("notices/"):
+        if name not in DISTRIBUTION | {sdk.CONFIG, sdk.MANIFEST} and not name.startswith(("notices/", "registry/")):
             layout.source_name(name)
         content = read(name)
         layout.eligible(name, content, banned)
@@ -201,6 +202,7 @@ def check_contents(info, names, read):
         if name.startswith("notices/") or name.startswith("dist/"):
             require(content, "empty kit asset " + name)
     layout.notice_sources(names, read)
+    sdk.verify(names,read,info['git'])
     layout.extension(read("dist/" + VSIX), VERSION, read)
 
 
@@ -261,6 +263,7 @@ def build(dest=DEST):
     revision, files = source_files()
     files.update(binary_files(dest.parent))
     files.update(license_files())
+    sdk.prepare(files,revision)
     require(revision == git("rev-parse", "HEAD").decode().strip() and not git("status", "--porcelain"),
             "source snapshot changed during packaging")
     dest.parent.mkdir(parents=True, exist_ok=True)

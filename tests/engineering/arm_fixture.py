@@ -80,6 +80,8 @@ permissions = [
 
 
 def command(*args, reject=None):
+    if args and args[0]=="new" and not {"--shared-sdk","--embed-sdk"}.intersection(args):
+        args=(*args,"--shared-sdk")
     p = subprocess.run([EXE, *args, "--json"], cwd=ROOT, capture_output=True, timeout=400)
     result = json.loads(p.stdout)
     if reject is None:

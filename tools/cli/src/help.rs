@@ -25,7 +25,13 @@ const MODES: &str = "Set mode in system.toml. Both Standard and Protected use th
 
 // Name, arguments, purpose. Keep the short index and per-command usage together.
 const COMMANDS: &[(&str, &str, &str)] = &[
-    ("new", "<folder> [template] [--mcu <part>] [--ioc <board.ioc> [--enable A,B] [--owner app] [--endpoints I2C1=0x3c] [board options]] [--preview | --review <sha256>]", "The default template is minimal. Use protected_app for a single Protected client. See ss catalog for starter_mcus and ss help import-ioc for board options. Creation never enables IOC controllers implicitly."),
+    ("new", "<folder> [template] [--mcu <part>] [--shared-sdk | --embed-sdk] [--ioc <board.ioc> [--enable A,B] [--owner app] [--endpoints I2C1=0x3c] [board options]] [--preview | --review <sha256>]", "The default template is minimal. Use protected_app for a single Protected client. See ss catalog for starter_mcus and ss help import-ioc for board options. Creation never enables IOC controllers implicitly."),
+    ("sdk list", "", "List installed and explicitly registered SDK directories."),
+    ("sdk register", "<folder>", "Check and remember a local installed SDK. No downloads."),
+    ("sdk remove", "<snapshot>", "Forget an SDK registration. Does not remove SDK files."),
+    ("sdk status", "[project]", "Report the SDK lock, local modifications, evidence reuse and rollback history."),
+    ("sdk upgrade", "[project] [--from <sdk>] [--apply --review <sha256>]", "Preview changed files before switching. Refuses to overwrite local edits."),
+    ("sdk rollback", "[project] [--entry <id>] [--apply --review <sha256>]", "Review or restore a previous pinned SDK from outside that project."),
     ("vendor", "[project | --mcu <part>] [--select A=HAL,B=LL --owner app [--transfer] [--pack <folder> | --hal <inc> --header <device> --core <inc>] | --remove] [--apply --review <sha256>]", "Review or pin local STM32Cube controllers in flat Standard. Unselected devices stay Native."),
     ("assess", "[project | file.ioc] [--mcu <part>] [--db <folder>] [--enable A,B] [--endpoints I2C1=0x3c] [board options]", "Compare Standard and Protected eligibility, configuration and verified artifact evidence. Read-only."),
     ("stm32 list", "[--db <folder>] [--filter <part>]", "Search local CubeMX package references without granting a build profile."),
@@ -106,7 +112,7 @@ pub(super) fn show(words: &[String]) -> Fallible<Value> {
     let mut lines = Vec::new();
     let mut live = false;
     for &(name, args, description) in COMMANDS {
-        if name != key && !matches!(key.as_str(), "port" | "driver" | "stm32" | "clock") {
+        if name != key && !matches!(key.as_str(), "port" | "driver" | "stm32" | "clock" | "sdk") {
             continue;
         }
         if name != key && name.split_whitespace().next() != Some(&key) {

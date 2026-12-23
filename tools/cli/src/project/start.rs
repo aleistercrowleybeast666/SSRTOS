@@ -144,11 +144,13 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
         pair.hardware = toml::to_string_pretty(&p.hardware)?;
         pair.system = editor::from_model(&original, p)?.system;
     } else {
-        if args
-            .forward()
-            .iter()
-            .any(|k| k.starts_with("--") && !matches!(*k, "--preview" | "--review" | "--mcu"))
-        {
+        if args.forward().iter().any(|k| {
+            k.starts_with("--")
+                && !matches!(
+                    *k,
+                    "--preview" | "--review" | "--mcu" | "--shared-sdk" | "--embed-sdk"
+                )
+        }) {
             return Err("SS003 board, device and clock options require --ioc".into());
         }
         if let Some(part) = args.value("--mcu") {
@@ -228,7 +230,13 @@ fn materialize(dir: &Path, proposal: &Proposal) -> Fallible<()> {
 pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     let args = Args::parse(
         list,
-        &["--preview", "--ldo", "--keep-clock"],
+        &[
+            "--preview",
+            "--ldo",
+            "--keep-clock",
+            "--shared-sdk",
+            "--embed-sdk",
+        ],
         &[
             "--mcu",
             "--ioc",
@@ -251,6 +259,9 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         return Err("SS003 select --preview or --review".into());
     }
     let mut proposal = prepare(root, &args)?;
+    let sdk = crate::sdk_link::Selection::new(root, &args)?;
+    proposal.result["sdk"] = sdk.describe();
+    proposal.result["review"] = json!(ss_verify::hash(&serde_json::to_vec(&proposal.result)?));
     if args.has("--preview") {
         proposal.result["hardware_toml"] = json!(proposal.pair.hardware);
         proposal.result["system_toml"] = json!(proposal.pair.system);
@@ -290,8 +301,10 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
     ));
     fs::create_dir(&staging)?;
-    let install = || -> Fallible<()> {
+    let mut install = || -> Fallible<()> {
         materialize(&staging, &proposal)?;
+        let pin = sdk.materialize(root, &staging)?;
+        proposal.result["sdk"]["pin"] = pin;
         if let Some(src) = &proposal.raw {
             if fs::read(args.value("--ioc").unwrap())? != src.as_bytes() {
                 return Err("SS617 IOC changed during creation".into());

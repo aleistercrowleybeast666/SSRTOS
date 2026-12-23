@@ -121,6 +121,9 @@ fn from_project(root: &Path, path: &Path) -> Fallible<Value> {
     };
     let mut result = describe(chip, Some(&project), &[]);
     result["source"] = json!("project");
+    result["sdk"] = crate::sdk_link::status(root, path).unwrap_or_else(
+        |e| json!({"status":"FAIL","reason":e.to_string(),"evidence_reuse":"invalidated"}),
+    );
     result["mode"] = json!(project.system.mode);
     result["devices"] = json!(project.hardware.devices);
     if let Err(e) = parsed {

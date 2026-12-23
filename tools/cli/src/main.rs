@@ -26,6 +26,7 @@ mod project;
 mod proof;
 mod realtime;
 mod services;
+mod sdk_link;
 mod smoke;
 mod source;
 mod stm32;
@@ -198,7 +199,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
     }
     if matches!(list.last().map(String::as_str), Some("-h" | "--help"))
         && (list.len() == 1
-            || (list.len() == 2 && matches!(command, "port" | "driver" | "stm32" | "clock")))
+            || (list.len() == 2 && matches!(command, "port" | "driver" | "stm32" | "clock" | "sdk")))
     {
         return help::show(&argv[..argv.len() - 1]);
     }
@@ -210,6 +211,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
         }
         "clock" => return clocks::run(list),
+        "sdk" => return sdk_link::run(&sdk()?,list),
         "assess" => return assess::run(&sdk()?, list),
         "stm32" => return stm32::run(&sdk()?, list),
         "vendor" => return vendor::setup::run(&sdk()?,list),

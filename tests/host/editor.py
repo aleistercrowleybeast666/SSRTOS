@@ -12,6 +12,10 @@ IOC = ROOT/"tests/host/fixtures/reference.ioc"
 SVD = IOC.with_suffix(".svd")
 
 def run(*args, data=None, error=None):
+    # Tests intentionally share the checkout. Standalone installation and
+    # relocation are tested by tests/engineering/independent_sdk.py.
+    if args and args[0]=="new" and not {"--shared-sdk","--embed-sdk"}.intersection(args):
+        args=(*args,"--shared-sdk")
     payload = None if data is None else json.dumps(data, ensure_ascii=False).encode()
     out = subprocess.run([CLI, *args, "--json"], input=payload, capture_output=True, timeout=90)
     try:

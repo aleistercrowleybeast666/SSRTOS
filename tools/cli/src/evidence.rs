@@ -522,6 +522,7 @@ pub(super) fn complete(
 pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallible<Value> {
     let dir = dir.canonicalize()?;
     let _lock = output::inspect(&dir)?;
+    let root=&crate::sdk_link::resolve(root,&dir)?;
     let project = Project::read(&dir)?;
     let protected = project.system.mode == Mode::Protected;
     let out = dir
