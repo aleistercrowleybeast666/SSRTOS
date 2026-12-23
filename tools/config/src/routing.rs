@@ -1,5 +1,7 @@
 //! Trusted package inventory and static, host-side IP configuration.
+mod bus;
 use crate::{chip::Chip, hardware::Peripheral, instances::ROUTES, Device, Hardware};
+pub use bus::{bus, bus_setting, i2c, spi};
 use serde::Serialize;
 use ss_stm32::{
     native::IDLE,
@@ -42,7 +44,7 @@ pub fn uart_setting(k: &str) -> bool {
 }
 pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
     for &(family, name, hw, pads) in ROUTES {
-        if chip.driver != family || !uart(name) {
+        if chip.driver != family || !(uart(name) || bus(name)) {
             continue;
         }
         let spec = db.entry(name.into()).or_insert_with(|| Peripheral {
@@ -73,7 +75,7 @@ impl Device {
                     .keys()
                     .any(|s| uart_setting(s) && !matches!(s.as_str(), "baud" | "rx_irq"));
         }
-        false
+        self.route_bus(driver)
     }
     pub(crate) fn has_signals(&self, hw: &Hardware, signals: &[&str]) -> bool {
         self.pins.len() == signals.len()
@@ -156,11 +158,19 @@ pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'stati
 }
 
 impl Route {
-    pub fn resolve(d: &Device, driver: &str, hz: u32) -> Result<Self, &'static str> {
+    pub fn resolve(
+        d: &Device,
+        driver: &str,
+        hz: u32,
+        core: u32,
+        pins: &[crate::hardware::ResolvedPin],
+    ) -> Result<Self, &'static str> {
         let hw = instance(driver, &d.name)
             .ok_or("selected controller has no reviewed address and clock mapping")?;
         let words = match hw.ip {
             Ip::Uart1 | Ip::Uart2 => uart_words(d, driver, hz)?,
+            Ip::Spi1 | Ip::Spi2 | Ip::Spi3 => bus::spi_words(d, driver, hw.ip, pins, hz, core)?,
+            Ip::I2C1 | Ip::I2C2 => bus::i2c_words(d, hw.ip, hz)?,
             _ => return Err("no native controller protocol selected"),
         };
         Ok(Route {

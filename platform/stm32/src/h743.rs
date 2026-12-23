@@ -92,6 +92,23 @@ impl<R: Registers> H743<'_, R> {
         }
         Ok(())
     }
+    pub fn serial_source(&mut self, hw: super::silicon::Instance) -> Ss {
+        use super::silicon::Ip;
+        let (offset, mask) = match hw.ip {
+            Ip::Spi3 if hw.base == chip::SPI4.base || hw.base == chip::SPI5.base => (0x50, 7 << 16),
+            Ip::Spi3 => {
+                self.ensure_pll()?;
+                (0x50, 7 << 12)
+            }
+            Ip::I2C2 if hw.base == chip::I2C4.base => (0x58, 3 << 8),
+            Ip::I2C2 => (0x54, 3 << 12),
+            _ => return Ok(()),
+        };
+        if self.io.read(RCC + offset) & mask != 0 {
+            return Err(SsResult::State);
+        }
+        Ok(())
+    }
     pub fn can_source(&mut self) -> Ss {
         self.ensure_pll()?;
         self.io.update(RCC + 0x50, 3 << 28, 1 << 28);

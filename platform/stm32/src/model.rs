@@ -58,3 +58,12 @@ pub fn req(op: Operation, x: u32, v: u32) -> Request {
         value: v,
     }
 }
+
+impl crate::bus::FrameIo for Model {
+    fn read_half(&mut self, a: u32) -> u16 {
+        self.read(a) as u16
+    }
+    fn write_half(&mut self, a: u32, v: u16) {
+        self.write(a, u32::from(v))
+    }
+}

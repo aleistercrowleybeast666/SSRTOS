@@ -135,10 +135,8 @@ impl StorageInstance {
                 .ok_or_else(|| issue("missing physical controller"))?;
             if hw.settings.get("init") != Some(&1)
                 || hw.dma.is_some()
-                || !matches!(
-                    controller,
-                    "SDIO" | "SDMMC1" | "QUADSPI" | "SPI1" | "I2C1" | "I2C2"
-                )
+                || (!crate::routing::bus(controller)
+                    && !matches!(controller, "SDIO" | "SDMMC1" | "QUADSPI"))
             {
                 return Err(issue("use an enabled, supported, non-DMA storage adapter"));
             }

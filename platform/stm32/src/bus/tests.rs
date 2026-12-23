@@ -327,3 +327,274 @@ fn pin_free_spi_never_accesses_cs_including_cancel_and_legacy_attempts() {
     assert_eq!(other.start(op(0, 1), &[5]), Err(SsResult::Unsupported));
     assert!(other.io.trace.is_empty());
 }
+
+static ROUTED: [Device; 2] = [
+    Device {
+        kind: Kind::Route(0),
+        parameter: 0,
+        ..D
+    },
+    Device {
+        kind: Kind::Route(1),
+        parameter: 0,
+        ..D
+    },
+];
+
+fn routed<'a>(routes: &'a [Route]) -> Controller<'a, Model> {
+    let mut c = Controller::new(Host::Routed, Model::default(), &ROUTED).with_routes(routes);
+    for p in routes {
+        if matches!(p.hw.ip, Ip::Spi1 | Ip::Spi2 | Ip::Spi3) && p.words[3] != 0 {
+            c.io.bsrr.insert(p.words[3], p.words[3] - 4);
+            c.io.map.insert(p.words[3] - 4, p.words[4]);
+        }
+        if p.hw.ip == Ip::I2C2 {
+            c.io.w1c.insert(p.hw.base + 28, p.hw.base + 24);
+        }
+        p.init(&mut c.io).unwrap();
+    }
+    c.io.trace.clear();
+    c
+}
+
+#[test]
+fn routed_spi_widths_do_not_pack_extra_clock_edges_or_touch_pa4() {
+    use crate::silicon::*;
+    for (hw, bits) in [
+        (f103::SPI2, 16),
+        (f407::SPI3, 8),
+        (g474::SPI2, 12),
+        (g474::SPI1, 4),
+        (h743::SPI3, 32),
+        (h743::SPI5, 16),
+    ] {
+        let b = hw.base;
+        let wide = hw.ip == Ip::Spi3;
+        let width = if bits > 16 {
+            4
+        } else if bits > 8 {
+            2
+        } else {
+            1
+        };
+        let gpio = if wide {
+            h743::GPIOA
+        } else if hw.ip == Ip::Spi2 {
+            g474::GPIOA
+        } else if hw == f103::SPI2 {
+            f103::GPIOA
+        } else {
+            f407::GPIOA
+        };
+        let select = gpio + 0x400 + if hw == f103::SPI2 { 16 } else { 24 };
+        let a = if wide {
+            7 << 16 | (bits - 1)
+        } else {
+            0x304 | (u32::from(hw.ip == Ip::Spi1 && bits == 16) << 11)
+        };
+        let conf = if wide {
+            (1 << 22) | (1 << 26)
+        } else if hw.ip == Ip::Spi2 {
+            (bits - 1) << 8 | u32::from(bits <= 8) << 12
+        } else {
+            0
+        };
+        let routes = [Route {
+            hw,
+            words: [16_000_000, a, conf, select, 1 << 9, bits | (16 << 8)],
+        }];
+        let mut c = routed(&routes);
+        if bits == 4 || bits == 12 {
+            assert_eq!(
+                c.start(op(0, width), &[255, 255][..width]),
+                Err(SsResult::Invalid)
+            );
+            assert!(c.io.trace.is_empty());
+        }
+        if width > 1 {
+            assert_eq!(c.start(op(0, 1), &[1]), Err(SsResult::Invalid));
+        }
+        c.start(op(0, width * 2), &[3; 8][..width * 2]).unwrap();
+        assert_eq!(c.io.map[&(select - 4)], 0);
+        let sr = b + if wide { 16 } else { 8 };
+        for value in [5, 6] {
+            c.io.map.insert(sr, 2);
+            assert!(c.step().unwrap().is_none());
+            let data = c.io.map[&(b + if wide { 32 } else { 12 })];
+            assert_eq!(data, [3, 0x303, 0, 0x03030303][width - 1]);
+            c.io.map.insert(sr, 1);
+            c.io.map.insert(b + if wide { 48 } else { 12 }, value);
+            assert!(c.step().unwrap().is_none());
+        }
+        if wide {
+            c.io.map.insert(sr, 0x1008);
+            for _ in 0..2 {
+                assert!(c.step().unwrap().is_none());
+                assert_eq!(c.io.map[&(select - 4)], 0);
+            }
+        } else {
+            c.io.map.insert(sr, 2);
+        }
+        let reply = c.step().unwrap().unwrap().to_vec();
+        assert_eq!(reply[0], 5);
+        assert_eq!(reply[width], 6);
+        assert_eq!(reply.len(), width * 2);
+        assert_eq!(c.io.map[&(select - 4)], 1 << 9);
+        assert_eq!(
+            c.io.trace
+                .iter()
+                .filter(|(addr, _)| *addr == select)
+                .count(),
+            2
+        );
+        assert!(!c.io.trace.iter().any(|(addr, _)| *addr == gpio + 24));
+    }
+}
+
+#[test]
+fn single_wire_transfer_has_one_direction_and_no_legacy_unbounded_receive() {
+    use crate::silicon::*;
+    for hw in [f407::SPI3, g474::SPI1, h743::SPI2] {
+        let b = hw.base;
+        let wide = hw.ip == Ip::Spi3;
+        let routes = [Route {
+            hw,
+            words: [
+                16_000_000,
+                if wide { 7 << 16 | 7 } else { 0xc004 },
+                if wide { 1 << 29 | 1 << 22 | 3 << 17 } else { 4 },
+                0,
+                0,
+                72 | 1 << 8,
+            ],
+        }];
+        let mut c = routed(&routes);
+        assert_eq!(c.start(op(0, 1), &[0]), Err(SsResult::Invalid));
+        if !wide {
+            assert_eq!(c.start(op(0, 1), &[]), Err(SsResult::Invalid));
+        }
+        c.start(op(0, 0), &[4, 6]).unwrap();
+        let sr = b + if wide { 16 } else { 8 };
+        c.io.map.insert(sr, 2);
+        for _ in 0..2 {
+            assert_eq!(c.step(), Ok(None));
+        }
+        if wide {
+            c.io.map.insert(sr, 0x1008);
+            assert_eq!(c.step(), Ok(None));
+        }
+        assert!(c.step().unwrap().unwrap().is_empty());
+        if wide {
+            c.start(op(0, 1), &[]).unwrap();
+            assert_eq!(c.io.map[&b] & (1 << 11), 0);
+            c.io.map.insert(sr, 1);
+            c.io.map.insert(b + 48, 0x42);
+            assert_eq!(c.step(), Ok(None));
+            c.io.map.insert(sr, 0x1008);
+            assert_eq!(c.step(), Ok(None));
+            assert_eq!(c.step().unwrap().unwrap(), &[0x42]);
+        }
+    }
+}
+
+#[test]
+fn i2c_v2_stop_is_required_and_combined_rxne_stop_and_repeated_starts_are_not_lost() {
+    use crate::silicon::*;
+    for hw in [
+        g474::I2C1,
+        g474::I2C2,
+        g474::I2C3,
+        g474::I2C4,
+        h743::I2C1,
+        h743::I2C2,
+        h743::I2C3,
+        h743::I2C4,
+    ] {
+        let b = hw.base;
+        let routes = [
+            Route {
+                hw: h743::SPI2,
+                words: [32_000_000, 7, 0, 0, 0, 8],
+            },
+            Route {
+                hw,
+                words: [16_000_000, 0x125244, 100_000, 300, 300, 0],
+            },
+        ];
+        for (tx, rx) in [(0, 1), (1, 0), (2, 4), (64, 64)] {
+            let mut c = routed(&routes);
+            c.start(op(1, rx), &[0xab; 64][..tx]).unwrap();
+            assert_eq!(c.io.map[&(b + 4)] >> 16 & 255, tx.max(1) as u32);
+            assert_eq!(c.io.map[&(b + 4)] & 0xff, 0xa4);
+            assert_eq!(c.io.map[&(b + 4)] >> 25 & 1, u32::from(tx == 0 || rx == 0));
+            for _ in 0..tx {
+                c.io.map.insert(b + 24, 2);
+                assert_eq!(c.step(), Ok(None));
+                assert_eq!(c.io.map[&(b + 40)], 0xab);
+            }
+            if tx > 0 && rx > 0 {
+                c.io.map.insert(b + 24, 64);
+                assert_eq!(c.step(), Ok(None));
+                assert_eq!(c.io.map[&(b + 4)], 0x020024a4 | ((rx as u32) << 16));
+            }
+            for i in 1..rx {
+                c.io.map.insert(b + 24, 4);
+                c.io.map.insert(b + 36, i as u32);
+                assert_eq!(c.step(), Ok(None));
+            }
+            c.io.map.insert(b + 24, 0);
+            assert_eq!(c.step(), Ok(None));
+            c.io.map.insert(b + 24, if rx != 0 { 36 } else { 32 });
+            c.io.map.insert(b + 36, rx as u32);
+            assert_eq!(
+                c.step().unwrap().unwrap(),
+                (1..=rx as u8).collect::<Vec<_>>().as_slice()
+            );
+            assert_eq!(c.io.map[&(b + 24)] & 32, 0);
+            assert_eq!(c.io.map[&(b + 4)], 0);
+        }
+    }
+}
+
+#[test]
+fn arbitration_loss_does_not_stop_a_foreign_master_or_clear_another_controller() {
+    use crate::silicon::*;
+    let routes = [
+        Route {
+            hw: g474::SPI2,
+            words: [16_000_000, 4, 4, 0, 0, 8],
+        },
+        Route {
+            hw: g474::I2C4,
+            words: [16_000_000, 0x125244, 100_000, 300, 300, 0],
+        },
+    ];
+    let b = g474::I2C4.base;
+    let mut c = routed(&routes);
+    assert_eq!(
+        c.start(
+            Transfer {
+                device: 1,
+                ..op(0, 1)
+            },
+            &[1]
+        ),
+        Err(SsResult::Invalid)
+    );
+    c.io.map.insert(b + 24, 1 << 15);
+    assert_eq!(c.start(op(1, 1), &[]), Err(SsResult::Busy));
+    assert!(c.io.trace.is_empty());
+    for flags in [16, 32, 1 << 8, 1 << 10, 1 << 12] {
+        c.io.map.insert(b + 24, 0);
+        c.start(op(1, 1), &[]).unwrap();
+        c.io.map.insert(b + 24, flags);
+        assert_eq!(c.step(), Err(SsResult::Io));
+        c.abort().unwrap();
+    }
+    c.start(op(1, 1), &[]).unwrap();
+    c.io.map.insert(b + 24, (1 << 15) | (1 << 9));
+    assert_eq!(c.step(), Err(SsResult::Io));
+    assert_eq!(c.abort(), Err(SsResult::Busy));
+    assert!(!c.io.trace.contains(&(b + 4, 1 << 14)));
+    assert!(!c.io.trace.iter().any(|(addr, _)| *addr == g474::SPI2.reset));
+}

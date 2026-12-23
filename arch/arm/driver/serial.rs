@@ -35,10 +35,12 @@ pub(super) const fn service() -> BusService {
     let host = ss_stm32::bus::Host::F103;
     #[cfg(ss_f407)]
     let host = ss_stm32::bus::Host::F407;
-    BusService::new(
-        ss_stm32::bus::Controller::new(host, Io, &DEVICES),
-        BUS_MAX_TICKS,
-    )
+    #[cfg(any(ss_g474, ss_h743))]
+    let host = ss_stm32::bus::Host::Routed;
+    let controller = ss_stm32::bus::Controller::new(host, Io, &DEVICES);
+    #[cfg(ss_routes)]
+    let controller = controller.with_routes(&IP_ROUTES);
+    BusService::new(controller, BUS_MAX_TICKS)
 }
 
 #[cfg(ss_bus)]

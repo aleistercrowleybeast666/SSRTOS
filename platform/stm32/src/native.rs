@@ -40,14 +40,18 @@ impl Route {
     }
     pub fn init(&self, io: &mut impl Registers) -> Ss {
         match self.hw.ip {
-            Ip::Uart1 | Ip::Uart2 => self.uart_init(io),
+            Ip::Uart1 | Ip::Uart2 if crate::selected::UART => self.uart_init(io),
+            #[cfg(any(test, feature = "stepped-bus"))]
+            Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if crate::selected::STEP_SPI => self.spi_init(io),
+            #[cfg(any(test, feature = "stepped-bus"))]
+            Ip::I2C1 | Ip::I2C2 if crate::selected::STEP_I2C => self.i2c_init(io),
             _ => Err(SsResult::Unsupported),
         }
     }
 
     pub fn transfer(&self, io: &mut impl Registers, r: Request) -> Ss<u32> {
         match self.hw.ip {
-            Ip::Uart1 | Ip::Uart2 => self.uart(io, r),
+            Ip::Uart1 | Ip::Uart2 if crate::selected::UART => self.uart(io, r),
             _ => Err(SsResult::Unsupported),
         }
     }

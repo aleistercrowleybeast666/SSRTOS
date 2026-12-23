@@ -137,11 +137,11 @@ impl DriverInterface {
                     })
             }
             (UartReadTry, key) if crate::routing::uart(key) => b == 0 && d.mask & 1 != 0,
-            (SpiStart, "SPI1") => b == 0 && d.mask == 1,
-            (I2cStart, "I2C1" | "I2C2") => a >= 8 && b <= 119 && d.mask == 1,
+            (SpiStart, n) if crate::routing::spi(n) => b == 0 && d.mask == 1,
+            (I2cStart, n) if crate::routing::i2c(n) => a >= 8 && b <= 119 && d.mask == 1,
             (UartTransmitAsync | UartCompletionTry, "USART2") => b == 0 && d.dma,
-            (SpiTransfer | SpiTransferWord, "SPI1") => b == 0,
-            (I2cRead | I2cWrite, "I2C1" | "I2C2") => a >= 8 && b <= 119,
+            (SpiTransfer | SpiTransferWord, "SPI1") => d.mask == 0 && b == 0,
+            (I2cRead | I2cWrite, "I2C1" | "I2C2") => d.mask == 0 && a >= 8 && b <= 119,
             (CanReceiveTry | FdcanReceiveTry, "FDCAN1") if d.can.is_some() => {
                 a == b
                     && b <= 0x7ff

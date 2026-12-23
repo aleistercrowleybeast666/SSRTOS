@@ -1,6 +1,11 @@
-//! STM32F103/F407 SPI1 and I2C1/2 at reset bus clocks. Each service step
+//! Legacy and routed STM32 SPI and I2C master. Each service step
 //! advances a single hardware event. No wait loops or application pointers.
-use super::{bus_v1, selected, Device, Kind, Registers};
+use super::{bus_v1, native::Route, selected, silicon::Ip, Device, Kind, Registers};
+mod routed;
+pub trait FrameIo: Registers {
+    fn read_half(&mut self, address: u32) -> u16;
+    fn write_half(&mut self, address: u32, value: u16);
+}
 use ss_core::{Ss, SsResult};
 use ss_driver::bus::{Bus, Port, Transfer, CAPACITY};
 
@@ -30,18 +35,21 @@ const BUSY: u32 = 2;
 pub enum Host {
     F103,
     F407,
+    Routed,
 }
 
 impl Host {
     const fn gpio(self) -> (u32, u32) {
         // PA4 active-low select. BSRR and ODR differ on the legacy GPIO.
         match self {
+            Self::Routed => unreachable!(),
             Self::F103 => (0x4001_0810, 0x4001_080c),
             Self::F407 => (0x4002_0018, 0x4002_0014),
         }
     }
     const fn reset(self, spi: bool) -> u32 {
         match (self, spi) {
+            (Self::Routed, _) => unreachable!(),
             (Self::F103, true) => 0x4002_100c,
             (Self::F103, false) => 0x4002_1010,
             (Self::F407, true) => 0x4002_3824,
@@ -50,6 +58,7 @@ impl Host {
     }
     const fn mhz(self) -> u32 {
         match self {
+            Self::Routed => unreachable!(),
             Self::F103 => 8,
             Self::F407 => 16,
         }
@@ -62,6 +71,8 @@ enum Phase {
     ShiftOut,
     ShiftIn,
     Drain,
+    Guard,
+    Lost,
     Start,
     Address,
     Transmit,
@@ -74,6 +85,8 @@ pub struct Controller<'a, R> {
     pub(crate) io: R,
     host: Host,
     devices: &'a [Device],
+    routes: &'a [Route],
+    route: Option<&'a Route>,
     phase: Phase,
     internal: bool,
     base: u32,
@@ -88,12 +101,14 @@ pub struct Controller<'a, R> {
     data: [u8; CAPACITY],
 }
 
-impl<'a, R: Registers> Controller<'a, R> {
+impl<'a, R: FrameIo> Controller<'a, R> {
     pub const fn new(host: Host, io: R, devices: &'a [Device]) -> Self {
         Self {
             io,
             host,
             devices,
+            routes: &[],
+            route: None,
             phase: Phase::Idle,
             internal: false,
             base: 0,
@@ -107,6 +122,10 @@ impl<'a, R: Registers> Controller<'a, R> {
         }
     }
 
+    pub const fn with_routes(mut self, routes: &'a [Route]) -> Self {
+        self.routes = routes;
+        self
+    }
     fn resolve(&mut self, op: Transfer, tx: usize) -> Ss {
         if tx > CAPACITY || op.receive > CAPACITY || tx + op.receive == 0 {
             return Err(SsResult::Invalid);
@@ -117,6 +136,23 @@ impl<'a, R: Registers> Controller<'a, R> {
             .ok_or(SsResult::Invalid)?;
         let internal = self.host == Host::F407 && d.kind == Kind::Spi1 && d.mask == 3;
         if !d.enabled || (d.mask != 1 && !internal) || d.dma {
+            return Err(SsResult::Unsupported);
+        }
+        self.route = None;
+        if let Kind::Route(i) = d.kind {
+            let plan = self.routes.get(i as usize).ok_or(SsResult::State)?;
+            match (op.bus, plan.hw.ip) {
+                (Bus::Spi, Ip::Spi1 | Ip::Spi2 | Ip::Spi3)
+                    if selected::STEP_SPI && op.endpoint == 0 => {}
+                (Bus::I2c, Ip::I2C1 | Ip::I2C2)
+                    if selected::STEP_I2C && (8..=119).contains(&op.endpoint) => {}
+                _ => return Err(SsResult::Invalid),
+            }
+            self.base = plan.hw.base;
+            self.route = Some(plan);
+            return Ok(());
+        }
+        if self.host == Host::Routed {
             return Err(SsResult::Unsupported);
         }
         self.internal = internal;
@@ -367,7 +403,7 @@ impl<'a, R: Registers> Controller<'a, R> {
     }
 }
 
-impl<R: Registers> Port for Controller<'_, R> {
+impl<R: FrameIo> Port for Controller<'_, R> {
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss {
         if self.phase != Phase::Idle {
             return Err(SsResult::Busy);
@@ -379,6 +415,9 @@ impl<R: Registers> Port for Controller<'_, R> {
         self.received = 0;
         self.address = op.endpoint;
         self.data[..bytes.len()].copy_from_slice(bytes);
+        if let Some(plan) = self.route {
+            return self.begin_routed(plan);
+        }
         if selected::STEP_SPI && self.base == SPI {
             return self.select();
         }
@@ -398,7 +437,9 @@ impl<R: Registers> Port for Controller<'_, R> {
         if self.phase == Phase::Idle {
             return Err(SsResult::State);
         }
-        if selected::STEP_SPI && self.base == SPI {
+        if let Some(plan) = self.route {
+            self.advance_routed(plan)?;
+        } else if selected::STEP_SPI && self.base == SPI {
             self.spi()?;
         } else if selected::STEP_I2C && matches!(self.base, I2C1 | I2C2) {
             self.i2c()?;
@@ -416,7 +457,9 @@ impl<R: Registers> Port for Controller<'_, R> {
         if self.phase == Phase::Idle {
             return Ok(());
         }
-        if selected::STEP_SPI && self.base == SPI {
+        if let Some(plan) = self.route {
+            self.abort_routed(plan)?;
+        } else if selected::STEP_SPI && self.base == SPI {
             self.abort_spi()?;
         } else if selected::STEP_I2C && matches!(self.base, I2C1 | I2C2) {
             self.abort_i2c()?;

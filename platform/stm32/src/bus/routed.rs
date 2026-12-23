@@ -1,0 +1,363 @@
+//! Version-specific event handling. No operation retains a caller pointer.
+//! All control words are copied from audited, linked read-only tables.
+use super::*;
+const V2_ERROR: u32 = 0x3f10; // NACK, BERR, ARLO, OVR, PECERR, TIMEOUT, ALERT
+const V2_BUSY: u32 = 1 << 15;
+const V2_STOP: u32 = 1 << 5;
+const V2_START: u32 = 1 << 13;
+const V2_LAST: u32 = 1 << 25;
+const V3_ERROR: u32 = 0x3e0;
+const V3_EOT: u32 = 1 << 3;
+const V3_TXC: u32 = 1 << 12;
+const V3_CSTART: u32 = 1 << 9;
+const V3_HDDIR: u32 = 1 << 11;
+const V3_SSI: u32 = 1 << 12;
+const V3_CLEAR: u32 = 0xff8;
+const HALF: u32 = 1 << 6;
+const BITS: u32 = 63;
+
+impl Route {
+    pub(crate) fn spi_init(&self, io: &mut impl Registers) -> Ss {
+        let b = self.hw.base;
+        let [_, a, c, bsrr, mask, flags] = self.words;
+        if !(4..=32).contains(&(flags & BITS)) || bsrr != 0 && !mask.is_power_of_two() {
+            return Err(SsResult::Invalid);
+        }
+        self.reset(io)?;
+        if self.hw.ip == Ip::Spi3 {
+            io.write(b, if bsrr != 0 { V3_SSI } else { 0 });
+            io.write(b + 8, a);
+            io.write(b + 12, c);
+            io.write(b + 20, V3_CLEAR);
+            if io.read(b + 8) != a || io.read(b + 12) != c || io.read(b) & 1 != 0 {
+                return Err(SsResult::Fault);
+            }
+        } else {
+            // Keep SPE clear outside a transaction to release hardware NSS.
+            io.write(b + 4, c);
+            io.write(b, a);
+            if io.read(b) != a || io.read(b + 4) != c {
+                return Err(SsResult::Fault);
+            }
+        }
+        Ok(())
+    }
+    pub(crate) fn i2c_init(&self, io: &mut impl Registers) -> Ss {
+        let b = self.hw.base;
+        let [_, a, c, d, ..] = self.words;
+        self.reset(io)?;
+        io.write(b, 0);
+        if self.hw.ip == Ip::I2C2 {
+            io.write(b + 16, a);
+            io.write(b + 28, V2_ERROR | V2_STOP);
+            if io.read(b + 16) != a {
+                return Err(SsResult::Fault);
+            }
+        } else {
+            io.write(b + 4, a);
+            io.write(b + 28, c);
+            io.write(b + 32, d);
+            if io.read(b + 4) != a || io.read(b + 28) != c || io.read(b + 32) != d {
+                return Err(SsResult::Fault);
+            }
+        }
+        io.write(b, 1);
+        if io.read(b) & 1 == 0 {
+            return Err(SsResult::Fault);
+        }
+        Ok(())
+    }
+    fn width(&self) -> usize {
+        match self.words[5] & BITS {
+            0..=8 => 1,
+            9..=16 => 2,
+            _ => 4,
+        }
+    }
+}
+
+impl<R: FrameIo> Controller<'_, R> {
+    pub(super) fn begin_routed(&mut self, p: &Route) -> Ss {
+        let b = self.base;
+        match p.hw.ip {
+            Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if selected::STEP_SPI => self.start_spi(p),
+            Ip::I2C1 if selected::STEP_I2C => {
+                if self.io.read(b + 0x18) & (BUSY | MASTER) != 0
+                    || self.io.read(b) & (STOP | START | 1) != 1
+                {
+                    return Err(SsResult::Busy);
+                }
+                self.request_start();
+                Ok(())
+            }
+            Ip::I2C2 if selected::STEP_I2C => {
+                let status = self.io.read(b + 24);
+                if status & (V2_BUSY | 4) != 0 || self.io.read(b) & 1 == 0 {
+                    return Err(SsResult::Busy);
+                }
+                self.io.write(b + 28, V2_ERROR | V2_STOP);
+                self.start_i2c2(self.tx_len == 0);
+                Ok(())
+            }
+            _ => Err(SsResult::State),
+        }
+    }
+    pub(super) fn advance_routed(&mut self, p: &Route) -> Ss {
+        match p.hw.ip {
+            Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if selected::STEP_SPI => self.shift(p),
+            Ip::I2C1 if selected::STEP_I2C => self.i2c(),
+            Ip::I2C2 if selected::STEP_I2C => self.i2c2(),
+            _ => Err(SsResult::State),
+        }
+    }
+
+    fn start_i2c2(&mut self, read: bool) {
+        let size = if read { self.rx_len } else { self.tx_len };
+        let end = if read || self.rx_len == 0 { V2_LAST } else { 0 };
+        self.io.write(
+            self.base + 4,
+            self.address << 1 | u32::from(read) << 10 | V2_START | (size as u32) << 16 | end,
+        );
+        self.phase = if read {
+            Phase::Receive
+        } else {
+            Phase::Transmit
+        };
+    }
+    fn i2c2(&mut self) -> Ss {
+        let b = self.base;
+        let s = self.io.read(b + 24);
+        if s & V2_ERROR != 0 {
+            if s & (1 << 9) != 0 {
+                self.phase = Phase::Lost;
+            }
+            self.io.write(b + 28, s & (V2_ERROR | V2_STOP));
+            return Err(SsResult::Io);
+        }
+        if self.phase == Phase::Receive && s & 4 != 0 {
+            self.data[self.received] = self.io.read_byte(b + 36);
+            self.received += 1;
+            if self.received == self.rx_len {
+                self.phase = Phase::Stop;
+            }
+            // A final RXNE can be sampled together with STOPF.
+        }
+        if s & V2_STOP != 0 {
+            if self.phase != Phase::Stop || self.received != self.rx_len || self.sent != self.tx_len
+            {
+                return Err(SsResult::Io);
+            }
+            self.io.write(b + 28, V2_STOP);
+            self.io.write(b + 4, 0);
+            self.phase = Phase::Idle;
+        } else if self.phase == Phase::Transmit && s & 2 != 0 {
+            self.io.write_byte(b + 40, self.data[self.sent]);
+            self.sent += 1;
+            if self.sent == self.tx_len {
+                self.phase = if self.rx_len == 0 {
+                    Phase::Stop
+                } else {
+                    Phase::Transmitted
+                };
+            }
+        } else if self.phase == Phase::Transmitted && s & 64 != 0 {
+            self.start_i2c2(true);
+        }
+        Ok(())
+    }
+
+    fn frame(&self, offset: usize, width: usize) -> u32 {
+        let mut bytes = [0; 4];
+        bytes[..width].copy_from_slice(&self.data[offset..offset + width]);
+        u32::from_le_bytes(bytes)
+    }
+    fn start_spi(&mut self, p: &Route) -> Ss {
+        let b = self.base;
+        let [_, a, _, bsrr, mask, flags] = p.words;
+        let width = p.width();
+        let half = flags & HALF != 0;
+        let v3 = p.hw.ip == Ip::Spi3;
+        let count = self.tx_len.max(self.rx_len);
+        if !count.is_multiple_of(width)
+            || (!half && self.tx_len != self.rx_len)
+            || (half && self.tx_len * self.rx_len != 0)
+            || (self.tx_len == 0 && !v3)
+        {
+            return Err(SsResult::Invalid);
+        }
+        let bits = flags & BITS;
+        if bits < 32 && !(bits as usize).is_multiple_of(8 * width) {
+            for offset in (0..self.tx_len).step_by(width) {
+                if self.frame(offset, width) >> bits != 0 {
+                    return Err(SsResult::Invalid);
+                }
+            }
+        }
+        if bsrr != 0 && self.io.read(bsrr - 4) & mask == 0 {
+            return Err(SsResult::Busy);
+        }
+        if v3 {
+            if self.io.read(b) & 1 != 0 || self.io.read(b + 16) & (V3_ERROR | 1) != 0 {
+                return Err(SsResult::Busy);
+            }
+            self.io.write(b + 20, V3_CLEAR);
+            self.io.write(b + 4, (count / width) as u32);
+            let direction = if half && self.tx_len != 0 {
+                V3_HDDIR
+            } else {
+                0
+            };
+            self.io
+                .write(b, 1 | direction | if bsrr != 0 { V3_SSI } else { 0 });
+        } else {
+            if self.io.read(b) != a || self.io.read(b + 8) & (SPI_ERROR | SPI_RXNE | SPI_BUSY) != 0
+            {
+                return Err(SsResult::Busy);
+            }
+            self.io.write(b, a | 64);
+        }
+        if bsrr != 0 {
+            self.io.write(bsrr, mask << 16);
+            self.io.fence()
+        }
+        if v3 {
+            self.io.update(b, 0, V3_CSTART)
+        }
+        self.phase = if self.tx_len == 0 {
+            Phase::ShiftIn
+        } else {
+            Phase::ShiftOut
+        };
+        Ok(())
+    }
+    fn write_frame(&mut self, addr: u32, width: usize) {
+        let value = self.frame(self.sent, width);
+        match width {
+            1 => self.io.write_byte(addr, value as u8),
+            2 => self.io.write_half(addr, value as u16),
+            _ => self.io.write(addr, value),
+        }
+        self.sent += width;
+    }
+    fn read_frame(&mut self, addr: u32, p: &Route) {
+        let width = p.width();
+        let value = match width {
+            1 => u32::from(self.io.read_byte(addr)),
+            2 => u32::from(self.io.read_half(addr)),
+            _ => self.io.read(addr),
+        };
+        let bytes = (value & (u32::MAX >> (32 - (p.words[5] & BITS)))).to_le_bytes();
+        self.data[self.received..self.received + width].copy_from_slice(&bytes[..width]);
+        self.received += width;
+    }
+    fn shift(&mut self, p: &Route) -> Ss {
+        let b = self.base;
+        let v3 = p.hw.ip == Ip::Spi3;
+        let sr = self.io.read(b + if v3 { 16 } else { 8 });
+        if sr & if v3 { V3_ERROR } else { SPI_ERROR } != 0 {
+            return Err(SsResult::Io);
+        }
+        if p.words[3] != 0 && self.io.read(p.words[3] - 4) & p.words[4] != 0 {
+            return Err(SsResult::Io);
+        }
+        match self.phase {
+            Phase::ShiftOut if sr & SPI_TXE != 0 => {
+                self.write_frame(b + if v3 { 32 } else { 12 }, p.width());
+                if self.rx_len != 0 {
+                    self.phase = Phase::ShiftIn
+                } else if self.sent == self.tx_len {
+                    self.phase = Phase::Drain
+                }
+            }
+            Phase::ShiftIn if sr & SPI_RXNE != 0 => {
+                self.read_frame(b + if v3 { 48 } else { 12 }, p);
+                if self.received == self.rx_len {
+                    self.phase = Phase::Drain
+                } else if self.tx_len != 0 {
+                    self.phase = Phase::ShiftOut
+                }
+            }
+            Phase::Drain if v3 && sr & (V3_EOT | V3_TXC) == V3_EOT | V3_TXC => {
+                self.address = p.words[5] >> 8;
+                self.phase = Phase::Guard;
+            }
+            Phase::Drain if !v3 && sr & (SPI_BUSY | SPI_TXE) == SPI_TXE => {
+                if p.hw.ip == Ip::Spi2 && sr & (3 << 11) != 0 {
+                    return Ok(());
+                }
+                self.io.write(b, p.words[1]);
+                self.finish_spi(p)?;
+            }
+            Phase::Guard => {
+                // ES0392 sections 2.22.2/6. Never run a long delay in an
+                // exception. Each volatile peripheral sample consumes at
+                // least a processor cycle; split the hold across calls.
+                for _ in 0..self.address.min(8) {
+                    let _ = self.io.read(b + 16);
+                }
+                self.address = self.address.saturating_sub(8);
+                if self.address == 0 {
+                    self.io.write(b + 20, V3_CLEAR);
+                    self.io.write(b, if p.words[3] != 0 { V3_SSI } else { 0 });
+                    self.finish_spi(p)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    fn release_spi(&mut self, p: &Route) -> Ss {
+        let bsrr = p.words[3];
+        if bsrr != 0 {
+            self.io.write(bsrr, p.words[4]);
+            self.io.fence();
+            if self.io.read(bsrr - 4) & p.words[4] == 0 {
+                return Err(SsResult::Io);
+            }
+        }
+        Ok(())
+    }
+    fn finish_spi(&mut self, p: &Route) -> Ss {
+        self.release_spi(p)?;
+        let spe = if p.hw.ip == Ip::Spi3 { 1 } else { 64 };
+        if self.io.read(self.base) & spe != 0 {
+            return Err(SsResult::Io);
+        }
+        self.phase = Phase::Idle;
+        Ok(())
+    }
+    pub(super) fn abort_routed(&mut self, p: &Route) -> Ss {
+        let b = self.base;
+        match p.hw.ip {
+            Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if selected::STEP_SPI => {
+                let cs = self.release_spi(p);
+                p.spi_init(&mut self.io)?;
+                let (offset, pending) = if p.hw.ip == Ip::Spi3 {
+                    (16, V3_ERROR | 1)
+                } else {
+                    (8, SPI_ERROR | SPI_BUSY | 1)
+                };
+                if self.io.read(b + offset) & pending != 0 {
+                    return Err(SsResult::Fault);
+                }
+                cs
+            }
+            Ip::I2C1 | Ip::I2C2 if selected::STEP_I2C => {
+                let v2 = p.hw.ip == Ip::I2C2;
+                let sr = self.io.read(b + 24);
+                if v2 && self.phase != Phase::Lost && sr & V2_BUSY != 0 && sr & (1 << 9) == 0 {
+                    self.io.write(b + 4, 1 << 14);
+                } else if !v2 && sr & MASTER != 0 {
+                    self.io.update(b, 0, STOP);
+                }
+                self.io.fence();
+                p.i2c_init(&mut self.io)?;
+                if self.io.read(b + 24) & if v2 { V2_BUSY | 4 } else { BUSY | MASTER } != 0 {
+                    return Err(SsResult::Busy);
+                }
+                Ok(())
+            }
+            _ => Err(SsResult::State),
+        }
+    }
+}

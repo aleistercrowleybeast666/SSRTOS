@@ -123,6 +123,11 @@ fn normalized(s: &str) -> &str {
         "S_TIM2_CH1" | "S_TIM2_CH1_ETR" => "TIM2_CH1",
         "S_TIM1_CH1" | "S_TIM1_CH1_ETR" => "TIM1_CH1",
         "SPI1_NSS" => "SPI1_CS",
+        "SPI2_NSS" => "SPI2_CS",
+        "SPI3_NSS" => "SPI3_CS",
+        "SPI4_NSS" => "SPI4_CS",
+        "SPI5_NSS" => "SPI5_CS",
+        "SPI6_NSS" => "SPI6_CS",
         "ADCx_IN0" => "ADC1_IN0",
         "ADCx_IN1" | "ADC12_IN1" => "ADC1_IN1",
         "ADCx_IN2" | "ADC12_IN2" => "ADC1_IN2",
@@ -311,10 +316,10 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                     .or_insert_with(|| peripheral(&owner))
                     .pins
                     .push(pad.into());
-                if v == "SPI1_NSS" {
-                    import
-                        .warnings
-                        .push("SPI1_NSS is mapped to software-controlled SPI1_CS".into());
+                if v.ends_with("_NSS") && crate::routing::spi(&owner) {
+                    import.warnings.push(format!(
+                        "{v} mapped to {owner}_CS. Review hw_cs before enabling."
+                    ));
                 }
             } else {
                 unknown("unavailable pin/alternate function, retained as annotation only");
@@ -381,13 +386,84 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                             .push(format!("invalid {instance} {name} at line {line}"));
                     }
                 }
-                "SPI1.CLKPolarity" | "SPI1.CLKPhase" => {
+                _ if crate::routing::spi(instance)
+                    && k.split_once('.')
+                        .is_some_and(|(_, key)| matches!(key, "CLKPolarity" | "CLKPhase")) =>
+                {
                     let mode = dev.settings.entry("mode".into()).or_default();
                     match v.as_str() {
                         "SPI_POLARITY_HIGH" => *mode |= 2,
                         "SPI_PHASE_2EDGE" => *mode |= 1,
                         "SPI_POLARITY_LOW" | "SPI_PHASE_1EDGE" => (),
                         _ => unknown("not a supported SPI mode"),
+                    }
+                }
+                _ if crate::routing::bus(instance) => {
+                    let active = activate.contains(&instance);
+                    let Some((_, key)) = k.split_once('.') else {
+                        continue;
+                    };
+                    let parameter = match (crate::routing::spi(instance), key, v.as_str()) {
+                        (true, "BaudRatePrescaler", s) => Some((
+                            "divider",
+                            s.trim_start_matches("SPI_BAUDRATEPRESCALER_").parse().ok(),
+                        )),
+                        (true, "DataSize", s) => Some((
+                            "data_bits",
+                            s.trim_start_matches("SPI_DATASIZE_")
+                                .trim_end_matches("BIT")
+                                .parse()
+                                .ok(),
+                        )),
+                        (true, "FirstBit", "SPI_FIRSTBIT_LSB" | "SPI_FIRSTBIT_MSB") => {
+                            Some(("lsb_first", Some(u32::from(v.ends_with("_LSB")))))
+                        }
+                        (true, "Direction", "SPI_DIRECTION_1LINE" | "SPI_DIRECTION_2LINES") => {
+                            Some(("half_duplex", Some(u32::from(v.ends_with("_1LINE")))))
+                        }
+                        (true, "NSS", "SPI_NSS_HARD_OUTPUT" | "SPI_NSS_SOFT") => {
+                            Some(("hw_cs", Some(u32::from(v.ends_with("_HARD_OUTPUT")))))
+                        }
+                        (true, "Mode", "SPI_MODE_MASTER")
+                        | (false, "AddressingMode", "I2C_ADDRESSINGMODE_7BIT") => continue,
+                        (false, "ClockSpeed" | "I2C_Speed_Frequency", s) => {
+                            Some(("speed_hz", s.parse().ok()))
+                        }
+                        (false, "I2C_Speed_Mode", "I2C_Standard") => {
+                            Some(("speed_hz", Some(100_000)))
+                        }
+                        (false, "I2C_Speed_Mode", "I2C_Fast") => Some(("speed_hz", Some(400_000))),
+                        (false, "Timing", _) => {
+                            unknown("TIMINGR is clock-specific and is recomputed from speed_hz, rise_ns and fall_ns");
+                            continue;
+                        }
+                        (true, "Mode" | "Direction" | "NSS" | "FirstBit", _)
+                        | (false, "AddressingMode" | "I2C_Speed_Mode", _)
+                            if active =>
+                        {
+                            import
+                                .conflicts
+                                .push(format!("unsupported {k} at line {line}"));
+                            continue;
+                        }
+                        _ => None,
+                    };
+                    match parameter {
+                        Some((name, Some(n))) => {
+                            if dev
+                                .settings
+                                .insert(name.into(), n)
+                                .is_some_and(|old| old != n)
+                            {
+                                import
+                                    .conflicts
+                                    .push(format!("conflicting {instance} {name} at line {line}"));
+                            }
+                        }
+                        Some((name, None)) => import
+                            .conflicts
+                            .push(format!("invalid {instance} {name} at line {line}")),
+                        None => unknown("bus property requires explicit driver review"),
                     }
                 }
                 "FDCAN1.Mode"
@@ -483,6 +559,33 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
 mod tests {
     use super::*;
     const INPUT:&str="Mcu.CPN=STM32F407VGT6\nMcu.UserName=STM32F407VGTx\nMcu.Name=STM32F407V(E-G)Tx\nMcu.Package=LQFP100\nMcu.IP0=USART2\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\nUSART2.BaudRate=57600\nNVIC.USART2_IRQn=true\\:3\\:0\nDma.USART2_TX.0.Instance=DMA1_Stream6\nNVIC.SysTick_IRQn=true\\:0\\:0\n";
+    #[test]
+    fn bus_parameters_are_instance_specific_and_no_blind_timing_replay() {
+        let input="Mcu.CPN=STM32H743ZIT6\nPB12.Signal=SPI2_NSS\nSPI2.NSS=SPI_NSS_HARD_OUTPUT\nSPI2.CLKPolarity=SPI_POLARITY_HIGH\nSPI2.CLKPhase=SPI_PHASE_2EDGE\nSPI2.DataSize=SPI_DATASIZE_16BIT\nSPI2.BaudRatePrescaler=SPI_BAUDRATEPRESCALER_8\nI2C4.Timing=0xDEADBEEF\nI2C4.I2C_Speed_Mode=I2C_Fast";
+        let p = parse(input, None, &[]).unwrap();
+        assert!(p.conflicts.is_empty());
+        assert_eq!(p.hardware.pins["PB12"], "SPI2_CS");
+        let get = |name| {
+            &p.hardware
+                .devices
+                .iter()
+                .find(|d| d.name == name)
+                .unwrap()
+                .settings
+        };
+        for (k, v) in [("data_bits", 16), ("divider", 8), ("hw_cs", 1), ("mode", 3)] {
+            assert_eq!(get("SPI2")[k], v)
+        }
+        assert_eq!(get("I2C4")["speed_hz"], 400000);
+        assert!(!get("I2C4").contains_key("timing"));
+        let p = parse(
+            &(input.to_owned() + "\nSPI2.Mode=SPI_MODE_SLAVE"),
+            None,
+            &["SPI2"],
+        )
+        .unwrap();
+        assert!(!p.conflicts.is_empty());
+    }
     #[test]
     fn multiple_uarts_keep_parity_out_of_payload_width() {
         let p=parse("Mcu.CPN=STM32G474RET6\nUSART3.BaudRate=57600\nUSART3.WordLength=UART_WORDLENGTH_9B\nUSART3.Parity=UART_PARITY_ODD\nPB10.Signal=USART3_TX\nPB11.Signal=USART3_RX\nNVIC.USART3_IRQn=true:2:0\nUART4.Mode=UART_MODE_RX\nPC11.Signal=UART4_RX",None,&[]).unwrap();

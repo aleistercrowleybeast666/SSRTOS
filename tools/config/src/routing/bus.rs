@@ -1,0 +1,295 @@
+//! Host-side transaction plans. Validate the electrical assumptions before
+//! computing register fields. The firmware never searches for a divisor.
+use crate::{hardware::ResolvedPin, Device, Hardware};
+use ss_stm32::silicon::{self, Ip};
+
+pub fn spi(n: &str) -> bool {
+    matches!(n, "SPI1" | "SPI2" | "SPI3" | "SPI4" | "SPI5" | "SPI6")
+}
+pub fn i2c(n: &str) -> bool {
+    matches!(n, "I2C1" | "I2C2" | "I2C3" | "I2C4")
+}
+pub fn bus(n: &str) -> bool {
+    spi(n) || i2c(n)
+}
+pub fn bus_setting(n: &str, k: &str) -> bool {
+    (bus(n) && k == "stepped")
+        || (spi(n)
+            && matches!(
+                k,
+                "mode" | "divider" | "data_bits" | "lsb_first" | "half_duplex" | "hw_cs"
+            ))
+        || (i2c(n) && matches!(k, "bus_clear" | "speed_hz" | "rise_ns" | "fall_ns"))
+}
+impl Device {
+    pub fn route_bus(&self, driver: &str) -> bool {
+        if !bus(&self.name) {
+            return false;
+        }
+        if !matches!(driver, "f103" | "f407")
+            || self.settings.keys().any(|k| {
+                bus_setting(&self.name, k)
+                    && !matches!(k.as_str(), "mode" | "bus_clear" | "stepped")
+            })
+        {
+            return true;
+        }
+        let pins: &[&str] = match self.name.as_str() {
+            "SPI1" => &["PA4", "PA5", "PA6", "PA7"],
+            "I2C1" => &["PB6", "PB7"],
+            "I2C2" => &["PB10", "PB11"],
+            _ => return true,
+        };
+        self.pins.iter().any(|p| !pins.contains(&p.as_str()))
+    }
+    pub(crate) fn bus_pins(&self, hw: &Hardware) -> bool {
+        if i2c(&self.name) {
+            return self.has_signals(hw, &["SCL", "SDA"]);
+        }
+        if self.settings.get("half_duplex") == Some(&1) {
+            self.has_signals(hw, &["CS", "SCK", "MOSI"])
+        } else {
+            self.has_signals(hw, &["CS", "SCK", "MISO", "MOSI"])
+        }
+    }
+}
+
+pub(super) fn spi_words(
+    d: &Device,
+    driver: &str,
+    ip: Ip,
+    pins: &[ResolvedPin],
+    hz: u32,
+    core: u32,
+) -> Result<[u32; 6], &'static str> {
+    let get = |k: &str, v: u32| d.settings.get(k).copied().unwrap_or(v);
+    let bits = get("data_bits", 8);
+    let div = get("divider", 16);
+    let mode = get("mode", 0);
+    let lsb = get("lsb_first", 0);
+    let half = get("half_duplex", 0);
+    let hard = get("hw_cs", 0);
+    if mode > 3
+        || lsb > 1
+        || half > 1
+        || hard > 1
+        || hz == 0
+        || core == 0
+        || !(2..=256).contains(&div)
+        || !div.is_power_of_two()
+    {
+        return Err("SPI requires mode 0..3, binary flags and a power-of-two divider 2..256");
+    }
+    let max = match ip {
+        Ip::Spi1 if !matches!(bits, 8 | 16) => return Err("legacy SPI supports 8 or 16 data bits"),
+        Ip::Spi3 if matches!(d.name.as_str(), "SPI1" | "SPI2" | "SPI3") => 32,
+        _ => 16,
+    };
+    if !(4..=max).contains(&bits) {
+        return Err("SPI frame width outside selected IP limits");
+    }
+    let br = div.trailing_zeros() - 1;
+    let (bsrr, mask) = if hard == 1 {
+        (0, 0)
+    } else {
+        let cs = pins
+            .iter()
+            .find(|p| p.mode == 1 && p.high)
+            .ok_or("SPI software CS requires one active-low output")?;
+        let base = match driver {
+            "f103" => silicon::f103::GPIOA + 0x10,
+            "f407" => silicon::f407::GPIOA + 0x18,
+            "g474" => silicon::g474::GPIOA + 0x18,
+            "h743" => silicon::h743::GPIOA + 0x18,
+            _ => return Err("no GPIO register map"),
+        };
+        (base + 1024 * u32::from(cs.bank), 1 << cs.index)
+    };
+    let flags = bits | (half << 6);
+    if ip == Ip::Spi3 {
+        // ES0392: leave CRCSIZE at reset even for disabled CRC. Account for
+        // one SCK period between EOT and disabling SPE; split into poll steps.
+        let hold = (u64::from(core) * u64::from(div)).div_ceil(u64::from(hz));
+        if hold > 65535 {
+            return Err("SPI post-transfer guard does not fit");
+        }
+        let cfg1 = br << 28 | 7 << 16 | (bits - 1);
+        let cfg2 = (1 << 31)
+            | (hard << 29)
+            | ((1 - hard) << 26)
+            | (mode << 24)
+            | (lsb << 23)
+            | (1 << 22)
+            | (half * 3 << 17);
+        Ok([hz, cfg1, cfg2, bsrr, mask, flags | ((hold as u32) << 8)])
+    } else {
+        let mut cr1 = (half * 3 << 14) | ((1 - hard) * 3 << 8) | (lsb << 7) | (br << 3) | 4 | mode;
+        let mut cr2 = hard << 2;
+        if ip == Ip::Spi1 {
+            cr1 |= u32::from(bits == 16) << 11;
+        } else {
+            cr2 |= (bits - 1) << 8 | u32::from(bits <= 8) << 12
+        }
+        Ok([hz, cr1, cr2, bsrr, mask, flags])
+    }
+}
+
+pub(super) fn i2c_words(d: &Device, ip: Ip, hz: u32) -> Result<[u32; 6], &'static str> {
+    let get = |k: &str, v: u32| d.settings.get(k).copied().unwrap_or(v);
+    let rate = get("speed_hz", 100_000);
+    if get("bus_clear", 0) != 0 || !(10_000..=400_000).contains(&rate) {
+        return Err("routed I2C requires 10..400 kHz and no GPIO pulses");
+    }
+    let fast = rate > 100_000;
+    let rise = get("rise_ns", if fast { 300 } else { 1000 });
+    let fall = get("fall_ns", 300);
+    if rise > if fast { 300 } else { 1000 } || fall > 300 {
+        return Err("I2C rise_ns or fall_ns outside selected speed class");
+    }
+    if ip == Ip::I2C1 {
+        let mhz = hz / 1_000_000;
+        if !(if fast { 4 } else { 2 }..=42).contains(&mhz) || !hz.is_multiple_of(1_000_000) {
+            return Err("legacy I2C requires integral APB MHz, 2..42 or 4..42 in Fast mode");
+        }
+        let div = hz.div_ceil(if fast { 3 * rate } else { 2 * rate });
+        if !(if fast { 1 } else { 4 }..=4095).contains(&div) {
+            return Err("legacy I2C CCR overflow");
+        }
+        return Ok([
+            hz,
+            mhz,
+            div | (u32::from(fast) << 15),
+            1 + mhz * rise / 1000,
+            rate,
+            fall,
+        ]);
+    }
+    let timing = timing_v2(hz, rate, rise, fall).ok_or(
+        "I2C timing not realizable under the specified rise/fall bounds and analog filter limits",
+    )?;
+    Ok([hz, timing, rate, rise, fall, 0])
+}
+
+/// Durations in ps. Use floor/ceil at opposite ends of each interval.
+/// Analog filter 50..260 ns, DNF=0. Ignore synchronization and edges for
+/// the fastest SCL estimate. Extra synchronization only slows the bus.
+fn timing_v2(hz: u32, rate: u32, rise: u32, fall: u32) -> Option<u32> {
+    if !(2_000_000..=120_000_000).contains(&hz) {
+        return None;
+    }
+    let ps = 1_000_000_000_000u64;
+    let t = ps / u64::from(hz);
+    let tmax = ps.div_ceil(u64::from(hz));
+    let period = ps.div_ceil(u64::from(rate));
+    let (low, high, setup, valid) = if rate > 100_000 {
+        (1_300_000, 600_000, 100_000, 900_000u64)
+    } else {
+        (4_700_000, 4_000_000, 250_000, 3_450_000u64)
+    };
+    let rise = u64::from(rise) * 1000;
+    let fall = u64::from(fall) * 1000;
+    let delay_min = fall.saturating_sub(50_000 + 3 * t);
+    let delay_max = valid.checked_sub(rise + 260_000 + 4 * tmax)?;
+    let mut best = None;
+    for p in 1..=16u64 {
+        let unit = p * t;
+        let scldel = (rise + setup).div_ceil(unit);
+        let sdadel = delay_min.div_ceil(unit);
+        if scldel > 16 || sdadel > 15 || sdadel * p * tmax > delay_max {
+            continue;
+        }
+        let lo = low.max(period / 2).div_ceil(unit);
+        let hi = high.max(period.saturating_sub(lo * unit)).div_ceil(unit);
+        if lo > 256 || hi > 256 || lo * unit <= 4 * tmax || hi * unit <= tmax {
+            continue;
+        }
+        let timing =
+            ((p - 1) << 28) | ((scldel - 1) << 20) | (sdadel << 16) | ((hi - 1) << 8) | (lo - 1);
+        let candidate = ((lo + hi) * unit, timing as u32);
+        if best.is_none_or(|old| candidate < old) {
+            best = Some(candidate)
+        }
+    }
+    best.map(|(_, word)| word)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn dev(name: &str, settings: &str) -> Device {
+        toml::from_str(&format!("name='{name}'\nsettings={{init=1,{settings}}}")).unwrap()
+    }
+    #[test]
+    fn timing_respects_scl_limits_and_rejects_unsatisfied_data_windows() {
+        for hz in [
+            8_000_000,
+            16_000_000,
+            24_000_000,
+            64_000_000,
+            100_000_000,
+            120_000_000,
+        ] {
+            for rate in [10_000, 50_000, 100_000, 200_000, 400_000] {
+                let rise = if rate > 100_000 { 300 } else { 1000 };
+                let Some(t) = timing_v2(hz, rate, rise, 300) else {
+                    assert!(rate > 100_000 && hz < 16_000_000 || hz / rate > 8192);
+                    continue;
+                };
+                let p = (t >> 28) + 1;
+                let half_a = 1 + (t & 255);
+                let half_b = 1 + (t >> 8 & 255);
+                assert!(p * (half_a + half_b) * rate >= hz);
+                assert_eq!(t & 0xf00_0000, 0);
+            }
+        }
+        assert!(timing_v2(8_000_000, 400_000, 300, 300).is_none());
+        for bad in [
+            "rise_ns=1001",
+            "fall_ns=301",
+            "speed_hz=0",
+            "speed_hz=4294967295",
+            "bus_clear=1",
+        ] {
+            assert!(i2c_words(&dev("I2C3", bad), Ip::I2C2, 64_000_000).is_err());
+        }
+        assert_eq!(
+            i2c_words(&dev("I2C3", "speed_hz=400000"), Ip::I2C1, 42_000_000).unwrap()[2],
+            0x8023
+        );
+    }
+    #[test]
+    fn widths_and_polarities_follow_controller_revision() {
+        for (ip, name, limit) in [
+            (Ip::Spi1, "SPI2", 16),
+            (Ip::Spi2, "SPI3", 16),
+            (Ip::Spi3, "SPI2", 32),
+            (Ip::Spi3, "SPI4", 16),
+        ] {
+            for bits in 0..=33 {
+                let d = dev(
+                    name,
+                    &format!("hw_cs=1,mode=3,lsb_first=1,divider=32,data_bits={bits}"),
+                );
+                let plan = spi_words(&d, "h743", ip, &[], 64_000_000, 64_000_000);
+                assert_eq!(
+                    plan.is_ok(),
+                    if ip == Ip::Spi1 {
+                        bits == 8 || bits == 16
+                    } else {
+                        (4..=limit).contains(&bits)
+                    }
+                );
+                if let Ok(w) = plan {
+                    assert_eq!(w[3], 0);
+                    if ip == Ip::Spi3 {
+                        assert_eq!(w[1] & 31, bits - 1);
+                        assert_eq!(w[2] >> 24 & 3, 3)
+                    } else {
+                        assert_eq!(w[1] & 3, 3);
+                        assert_eq!(w[2] & 4, 4)
+                    }
+                }
+            }
+        }
+    }
+}

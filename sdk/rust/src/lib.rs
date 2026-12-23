@@ -732,7 +732,12 @@ pub mod driver {
         }
         /// Start 1..=64 full-duplex bytes under one active-low select.
         pub fn spi_start(self, cs: u8, tx: &[u8], timeout: u32) -> Result<u32> {
-            let mut request = BusRequest::new(tx, tx.len())?;
+            self.spi_exchange_start(cs,tx,tx.len(),timeout)
+        }
+        /// Full duplex has equal byte counts. In single-wire mode select
+        /// exactly one direction, with no transmit bytes on reception.
+        pub fn spi_exchange_start(self,cs:u8,tx:&[u8],receive:usize,timeout:u32)->Result<u32>{
+            let mut request = BusRequest::new(tx, receive)?;
             // SAFETY: the service copies only the initialized request prefix.
             checked(unsafe { ss_driver_spi_start(self.0, cs.into(), &mut request, timeout) })?;
             Ok(request.generation)

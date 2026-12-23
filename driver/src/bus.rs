@@ -31,7 +31,13 @@ impl Transfer {
             return Err(SsResult::Invalid);
         }
         let rights = match self.bus {
-            Bus::Spi if self.endpoint == 0 && tx > 0 && tx == self.receive => READ | WRITE,
+            Bus::Spi
+                if self.endpoint == 0
+                    && tx + self.receive > 0
+                    && (tx == self.receive || tx == 0 || self.receive == 0) =>
+            {
+                READ | WRITE
+            }
             Bus::I2c if (8..=119).contains(&self.endpoint) && tx + self.receive > 0 => {
                 let read = if self.receive > 0 { READ } else { 0 };
                 read | if tx > 0 { WRITE } else { 0 }

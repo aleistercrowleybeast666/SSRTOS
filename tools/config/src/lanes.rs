@@ -87,10 +87,9 @@ impl Storage {
             .as_deref()
             .ok_or_else(|| issue("missing storage device"))?;
         let controller = hw.controller(device);
-        if !matches!(
-            controller,
-            "SPI1" | "QUADSPI" | "SDIO" | "SDMMC1" | "FLASH" | "I2C1" | "I2C2"
-        ) {
+        if !crate::routing::bus(controller)
+            && !matches!(controller, "QUADSPI" | "SDIO" | "SDMMC1" | "FLASH")
+        {
             return Err(issue("unsupported storage controller"));
         }
         if hw

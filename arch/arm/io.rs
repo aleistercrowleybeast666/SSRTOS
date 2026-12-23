@@ -23,3 +23,16 @@ impl Registers for Io {
         barriers()
     }
 }
+
+// Only generated peripheral data registers on naturally aligned boundaries.
+#[cfg(ss_bus)]
+impl ss_stm32::bus::FrameIo for Io {
+    fn read_half(&mut self, a: u32) -> u16 {
+        // SAFETY: the selected SPI IP places RXDR/DR at aligned offsets.
+        unsafe { read_volatile(a as *const u16) }
+    }
+    fn write_half(&mut self, a: u32, value: u16) {
+        // SAFETY: only a validated static SPI route supplies this address.
+        unsafe { write_volatile(a as *mut u16, value) }
+    }
+}

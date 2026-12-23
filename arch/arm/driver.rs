@@ -34,7 +34,12 @@ pub(super) fn init() -> Ss {
     for d in DEVICES {
         #[cfg(ss_routes)]
         if let Kind::Route(index)=d.kind {
-            if d.enabled {IP_ROUTES.get(index as usize).ok_or(SsResult::State)?.init(&mut board.io)?;}
+            if d.enabled {
+                let route=IP_ROUTES.get(index as usize).ok_or(SsResult::State)?;
+                #[cfg(all(ss_h743,ss_bus))]
+                board.serial_source(route.hw)?;
+                route.init(&mut board.io)?;
+            }
             continue
         }
         #[cfg(ss_can_tx)]

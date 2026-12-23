@@ -33,8 +33,10 @@ impl<R: Registers> F103<'_, R> {
         let bits = match (p.mode, p.bank, p.index, p.open_drain) {
             (0, _, _, false) | (2, 0, 3 | 6 | 10, false) => 0b0100, // RX and MISO
             (1, _, _, false) => 0b0010,                             // push-pull 2 MHz
-            (2, 0, 0 | 2 | 5 | 7 | 9, false) | (2, 1, 10, false) => 0b1010,
-            (2, 1, 11, false) => 0b0100,
+            (2, 0, 0 | 2 | 5 | 7 | 9, false)
+            | (2, 0, 4, false)
+            | (2, 1, 10 | 12 | 13 | 15, false) => 0b1010,
+            (2, 1, 11 | 14, false) => 0b0100,
             (2, 1, 6 | 7 | 10 | 11, true) => 0b1110, // AF open drain
             (3, 0, 0..=7, false) | (3, 1, 0..=1, false) => 0, // analog
             _ => return Err(SsResult::Invalid),

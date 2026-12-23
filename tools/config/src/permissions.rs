@@ -66,12 +66,12 @@ impl Permission {
                 (!read||supports(UartReceiveTry)) && (!write||supports(UartSendTry)),
                 "UART read and write use endpoint 0",
             ),
-            "SPI1" => (
-                read && write && supports(SpiTransfer),
-                "SPI1 requires both read and write for the configured chip select 0",
+            n if crate::routing::spi(n) => (
+                read && write && (supports(SpiTransfer)||supports(SpiStart)||(d.mask==3 && last==0)),
+                "SPI requires both read and write for the configured chip select 0",
             ),
-            "I2C1" | "I2C2" => (
-                supports(I2cRead),
+            n if crate::routing::i2c(n) => (
+                supports(I2cRead)||supports(I2cStart),
                 "use unshifted I2C addresses in 0x08..0x77",
             ),
             "CAN1" | "FDCAN1" if d.can.is_some() => (

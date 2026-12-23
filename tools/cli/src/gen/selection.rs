@@ -31,16 +31,28 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         if d.settings.get("init") != Some(&1) {
             continue;
         }
-        if d.ticketed_can() || d.routed(p.chip()?.driver) {
+        if d.routed(p.chip()?.driver) {
+            if ss_config::routing::spi(&d.name) {
+                selected.insert("ip-step-spi");
+            }
+            if ss_config::routing::i2c(&d.name) {
+                selected.insert("ip-step-i2c");
+            }
+            if ss_config::routing::uart(&d.name) {
+                selected.insert("ip-uart");
+            }
+            continue;
+        }
+        if d.ticketed_can() {
             continue;
         }
         let kind = family(&d.name)?;
         selected.insert(kind);
         match kind {
-            "ip-spi" if !d.stepped_bus(mode) => {
+            "ip-spi" if !p.uses_bus(d) => {
                 selected.insert("ip-scalar-spi");
             }
-            "ip-i2c" if !d.stepped_bus(mode) => {
+            "ip-i2c" if !p.uses_bus(d) => {
                 selected.insert("ip-scalar-i2c");
             }
             "ip-spi" => {

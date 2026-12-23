@@ -379,10 +379,7 @@ pub fn fdcan(p: &Project) -> bool {
         .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1))
 }
 pub fn stepped_bus(p: &Project) -> bool {
-    p.hardware
-        .devices
-        .iter()
-        .any(|d| d.stepped_bus(p.system.mode))
+    p.hardware.devices.iter().any(|d| p.uses_bus(d))
 }
 pub fn stepped_adc(p: &Project) -> bool {
     p.hardware
@@ -467,7 +464,7 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
             .devices
             .iter()
             .enumerate()
-            .filter_map(|(index, d)| d.stepped_bus(p.system.mode).then_some(index))
+            .filter_map(|(index, d)| p.uses_bus(d).then_some(index))
             .collect();
         result+=&format!("const BUS_COUNT:usize={};\nconst BUS_IDS:[u16;BUS_COUNT]={buses:?};\nconst BUS_MAX_TICKS:u32={};\n",buses.len(),p.system.kernel.tick_hz);
     }

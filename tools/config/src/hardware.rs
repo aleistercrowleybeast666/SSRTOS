@@ -106,10 +106,12 @@ pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
 }
 
 impl Device {
-    pub fn stepped_bus(&self, mode: Mode) -> bool {
-        matches!(self.name.as_str(), "SPI1" | "I2C1" | "I2C2")
+    pub fn stepped_bus(&self, mode: Mode, driver: &str) -> bool {
+        crate::routing::bus(&self.name)
             && self.settings.get("init") == Some(&1)
-            && (mode == Mode::Protected || self.settings.get("stepped") == Some(&1))
+            && (mode == Mode::Protected
+                || self.settings.get("stepped") == Some(&1)
+                || self.route_bus(driver))
     }
 
     pub fn stepped_adc(&self, mode: Mode) -> bool {
@@ -212,15 +214,18 @@ impl Project {
                     mask |= 1 << index;
                 } else {
                     let spec = desc.unwrap();
-                    if spec.pins.get(name) != Some(signal) {
+                    let cs = crate::routing::spi(&d.name) && signal == &format!("{}_CS", d.name);
+                    let software = cs && d.settings.get("hw_cs") != Some(&1);
+                    if !software && spec.pins.get(name) != Some(signal) {
                         return Err(issue("pin/alternate-function mismatch"));
                     }
                     pin.af = spec.pin_af.get(name).copied().or(spec.af).unwrap_or(0);
-                    if signal == "SPI1_CS" {
+                    if software {
+                        pin.af = 0;
                         pin.mode = 1;
                         pin.high = true;
                     }
-                    if matches!(d.name.as_str(), "I2C1" | "I2C2") {
+                    if crate::routing::i2c(&d.name) {
                         pin.open_drain = true;
                     }
                     if matches!(d.name.as_str(), "TIM1" | "TIM2") {
@@ -258,7 +263,7 @@ impl Project {
             let no_pads = d.settings.get("internal_test").copied().unwrap_or(0);
             let internal = match d.name.as_str() {
                 "USART2" => d.dma.is_some(),
-                "SPI1" => chip.driver == "f407" && d.stepped_bus(self.system.mode),
+                "SPI1" => chip.driver == "f407" && d.stepped_bus(self.system.mode, chip.driver),
                 _ => false,
             };
             if no_pads > 1 || (no_pads == 1 && (!pins.is_empty() || !internal)) {
@@ -278,6 +283,7 @@ impl Project {
                     "TIM1" | "TIM2" | "FLASH" => true,
                     "USART2" | "SPI1" if no_pads == 1 => true,
                     name if crate::routing::uart(name) => d.uart_pins(&self.hardware),
+                    name if crate::routing::bus(name) => d.bus_pins(&self.hardware),
                     "CAN1" if d.settings.get("external").copied().unwrap_or(0) == 0 => {
                         // F407 also samples CAN_RX during synchronization in
                         // silent loopback. Leave TX unassigned if requested.
@@ -301,7 +307,7 @@ impl Project {
                     "stepped requires 0 or an enabled SPI/I2C/ADC controller with value 1",
                 ));
             }
-            let staged_bus = d.stepped_bus(self.system.mode);
+            let staged_bus = d.stepped_bus(self.system.mode, chip.driver);
             let staged_adc = d.stepped_adc(self.system.mode);
             if (staged_bus || staged_adc)
                 && (stepped == Some(0) || k.tickless || !k.enforce_permissions)
@@ -348,7 +354,10 @@ impl Project {
                 if d.dma.is_some() || no_pads != 0 {
                     return Err(issue("dedicated TX DMA bench mapping cannot be combined with a routed serial format"));
                 }
-                Some(crate::routing::Route::resolve(d, chip.driver, hz).map_err(issue)?)
+                Some(
+                    crate::routing::Route::resolve(d, chip.driver, hz, rates.cpu_hz, &pins)
+                        .map_err(issue)?,
+                )
             } else {
                 None
             };
@@ -389,6 +398,9 @@ impl Project {
                     } else {
                         "Usart2".into()
                     }
+                }
+                name if crate::routing::bus(name) && d.uses_route(chip.driver) => {
+                    format!("Route({route_index})")
                 }
                 "SPI1" => {
                     param = *d.settings.get("mode").unwrap_or(&0);
@@ -476,6 +488,7 @@ impl Project {
             for k in d.settings.keys() {
                 if k != "init"
                     && !(crate::routing::uart(&d.name) && crate::routing::uart_setting(k))
+                    && !crate::routing::bus_setting(&d.name, k)
                     && !(d.can_options() && crate::can::option(k))
                     && !matches!(
                         (d.name.as_str(), k.as_str()),
@@ -509,5 +522,12 @@ impl Project {
             });
         }
         Ok(result)
+    }
+}
+
+impl Project {
+    pub fn uses_bus(&self, d: &Device) -> bool {
+        self.chip()
+            .is_ok_and(|c| d.stepped_bus(self.system.mode, c.driver))
     }
 }

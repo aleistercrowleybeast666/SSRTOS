@@ -57,16 +57,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             98,
             99,
         ),
-        (
-            p.hardware.devices.iter().any(|d| {
-                matches!(d.name.as_str(), "SPI1" | "I2C1" | "I2C2")
-                    && d.settings.get("init") == Some(&1)
-                    && (s.mode == ss_config::Mode::Protected
-                        || d.settings.get("stepped") == Some(&1))
-            }),
-            150,
-            153,
-        ),
+        (p.hardware.devices.iter().any(|d| p.uses_bus(d)), 150, 153),
         (
             p.hardware.devices.iter().any(|d| {
                 ss_config::routing::uart(&d.name)

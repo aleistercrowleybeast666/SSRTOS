@@ -54,9 +54,12 @@ SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);
 /* Requires rx_irq = 1. Delivers a valid FIFO prefix, then reports any
  * gap once before rearming reception. The output is a stack object. */
 SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet);
-/* Stepped controllers. Timeout is 1..tick_hz ticks. SPI requires equal
- * tx_length and rx_length, 1..64, chip select 0. I2C supports write,
+/* Stepped controllers. Timeout is 1..tick_hz ticks. SPI uses up to
+ * 64 bytes per direction and chip select 0. I2C supports write,
  * read or write plus repeated START read, 0..64 bytes per direction. */
+/* Full duplex uses equal TX and RX byte counts. Single-wire requests
+ * specify one direction. Each 4..8/9..16/17..32-bit frame occupies
+ * 1/2/4 little-endian bytes respectively. Zero unused upper bits. */
 SsResult ss_driver_spi_start(SsId id, uint32_t cs, SsBusRequest *request, SsTick timeout);
 SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, SsTick timeout);
 /* Poll from the issuing thread. SS_WOULD_BLOCK advances at most one bus

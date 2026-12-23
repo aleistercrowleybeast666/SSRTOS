@@ -1,0 +1,61 @@
+# 原生 SPI 与 I²C
+
+每个启用的控制器有自己的事务、缓冲区、代次和截止时间。驱动不保留应用指针。已有 F1/F4 的单字节或单字接口保持原配置。Protected、扩展实例、扩展格式和显式 `stepped=1` 使用分步 API，要求开启设备权限和周期节拍。应用不轮询时，超时仍由内核节拍处理。分步服务不提供连续 SCK 或字节间最大间隔保证。
+
+## 示例
+
+G474RE 和 H743ZI 都可选择下面的组合。确认实际布线、片选极性和上拉电阻后再启用。示例展示配置，不指定外部器件。
+
+```toml
+[pins]
+PB0 = "SPI2_CS"
+PB13 = "SPI2_SCK"
+PB14 = "SPI2_MISO"
+PB15 = "SPI2_MOSI"
+PB8 = "I2C1_SCL"
+PB9 = "I2C1_SDA"
+
+[[devices]]
+name = "SPI2"
+pins = ["PB0","PB13","PB14","PB15"]
+settings = { init=1, mode=3, divider=16, data_bits=16, hw_cs=0 }
+
+[[devices]]
+name = "I2C1"
+pins = ["PB8","PB9"]
+settings = { init=1, speed_hz=100000, rise_ns=800, fall_ns=200 }
+```
+
+应用的 `permissions` 可写成
+
+```toml
+permissions = [
+  {device="SPI2",rights=["read","write"],exclusive=true},
+  {device="I2C1",rights=["read","write"],first=82,last=82,exclusive=true}
+]
+```
+
+使用 [C 头文件](../sdk/c/include/ss_driver.h)中的 `ss_driver_spi_start` 或 `ss_driver_i2c_start`。将 `SsBusRequest` 和输出 `SsDriverPacket` 放在发起线程栈上。提交成功后保留返回的 generation。同一线程用 `ss_driver_bus_poll_try` 取结果，遇到 `SS_WOULD_BLOCK` 让出执行时间后再试。需要中止时用 `ss_driver_bus_cancel`。超时为 1 到 tick_hz 个节拍。Rust 使用设备上的 `spi_start`、`spi_exchange_start`、`i2c_start`、`bus_poll_try` 和 `bus_cancel`。超时或撤销无法逆转从设备已经接受的字节。控制器无法确认停止时保留隔离。
+
+### SPI 主机
+
+| 系列 | 代表封装实例 | 数据位 | 单线 |
+|---|---|---|---|
+| F103C8 | SPI1..2 | 8、16 | 发送 |
+| F407VE | SPI1..3 | 8、16 | 发送 |
+| G474RE | SPI1..3 | 4..16 | 发送 |
+| H743ZI | SPI1..3 和 SPI4..5 | 前三路 4..32，后两路 4..16 | 按事务发送或接收 |
+
+* `mode` 为 0..3 的 CPOL/CPHA 组合，`divider` 为 2..256 的二次幂，默认 16。`lsb_first=1` 选择低位先出。软件片选为低有效推挽输出，允许其他空闲 GPIO，硬件片选使用 `hw_cs=1` 并核对 NSS 复用脚。当前每个控制器只管理一个片选，索引为 0。
+* 全双工收发等长。4..8、9..16、17..32 位帧分别用 1、2、4 字节小端存放，未用高位清零，整帧总长至多 64 字节。`half_duplex=1` 去掉 MISO，使用一条数据线，每次仅指定一个非零长度。F1/F4/G4 无定长单线接收，避免时钟失控。H7 启用 TSIZE，传输完成后保留一个 SCK 周期的分步延时并禁用 SPI，依据 [ES0392](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 规避过快重启和末位截短。单线接收仍需应用足够快地取数，溢出返回错误。
+* 第一次使用要核对时钟树、数据手册频率及电路限制。G4 SPI4 即使在芯片描述中存在，仍须有同一封装的完整可用引脚组。未适配从机、TI 帧、硬件 CRC。
+
+### I²C 主机
+
+* F103C8 支持 I2C1..2，F407VE 支持 I2C1..3，G474RE 和 H743ZI 支持 I2C1..4。按未移位的七位地址 0x08..0x77 授权。每个方向 0..64 字节，至少一个方向非空。写后读在同一事务中发重复 START。
+* `speed_hz` 为标称上限 10000..400000，默认 100000。`rise_ns` 与 `fall_ns` 为用户提供的线路假设。工具按速度等级计算 F1/F4 的 CCR、TRISE，或按模拟滤波器 50..260 ns、数字滤波器关闭计算 G4/H7 的 TIMINGR。分频向慢侧取整，边沿时间和同步可能进一步降低速率。代码不会把 IOC 中另一套时钟下的寄存器值直接写入芯片。
+* 分步恢复只复位本控制器，不在临界区试图脉冲解锁从设备。保持 SCL/SDA 为低的外设需独立处理。总线仲裁失败后不对其他主机发 STOP。外接设备、时序和实际恢复仍须集成验证。
+
+### 复核
+
+[配置计算](../tools/config/src/routing/bus.rs)、[事件处理](../platform/stm32/src/bus/routed.rs)、[寄存器模型](../platform/stm32/src/bus/tests.rs)、[交叉编译夹具](../tests/engineering/bus_build.py)。参考 ST [RM0008](https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf)、[RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)、[RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)、[RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)。新增路径的真实器件传输、超时、意外重启及 Cache/DMA 交互需要实板核对。
