@@ -202,7 +202,7 @@ impl DriverInterface {
                 b == 0 && d.mask == 1 && d.outputs == 0
             }
             (PwmWrite, "TIM1" | "TIM2") => a == 1 && b == 1 && (d.outputs | d.mask) & 1 != 0,
-            (DacWrite, "DAC") => a == 1 && b == 1,
+            (DacWrite,n) if crate::dac::instance(n)=>a>=1&&a<=b&&b<=2&&(a..=b).all(|ch|d.outputs&(1<<(ch-1))!=0),
             (AdcScanStart, n) if crate::scan::adc(n) => {
                 b < 20
                     && d.route

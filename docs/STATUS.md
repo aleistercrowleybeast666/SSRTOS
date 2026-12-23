@@ -801,3 +801,8 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 
 - IOC、原生路由、时钟、开发界面、权限、模型条件、制品表和恢复接入 F103、双 bxCAN 及双/三 FDCAN。原单路配置保留，拒绝旧复位路径与新多路模式混用。无调度改动。详见 [CAN](CAN.md)。
 - 282 项 Rust 测试、移植端静态和交叉检查通过。[6 个原单路工程](../tests/engineering/can-refresh.json)和 [8 个新配置](../tests/engineering/can-multi.json)均构建并复核 ARM 制品，其中 6 个 Protected。拒绝 96 处逐字变异及 10 个配置错误。三路 G474 的三个独立应用在 Protected 配置占 Flash 103926 B、RAM 43328 B。板上行为及新路径的实际开销 UNKNOWN。
+
+### 阶段 7c · 同步 DAC
+
+- [使用方法](STM32_DRIVERS.md#同步-dac)。F405/F407 双通道，G474 四实例及 H743 DAC1。高频接口、内部/外部连接、独立通道授权、12 位单写/配对写和独占应用停止恢复。新 SVC 172 仅双通道镜像选择。SSStudio 具备路由和初值选项。
+- 38 个料号的本地资料检查、95 条映射、548 个引脚信号、286 项 Rust 测试、静态与交叉检查及桌面构建通过。[6 个 ARM 工程](../tests/engineering/dac-build.json)均构建并复核，3 个 Protected。拒绝 8 个配置反例和 40 处表项变异。IOC 用合成数据核对。未连接 DAC，未验证模拟输出。

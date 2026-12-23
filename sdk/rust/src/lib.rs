@@ -649,6 +649,7 @@ pub mod driver {
         fn ss_driver_fdcan_receive_try(id: u16, frame: u32, out: *mut CanFdPayload) -> i32;
         fn ss_driver_adc_read(id: u16, channel: u32, sample: *mut u32) -> i32;
         fn ss_driver_dac_write(id: u16, channel: u32, value: u32) -> i32;
+        fn ss_driver_dac_write_pair(id: u16, first: u32, second: u32) -> i32;
         fn ss_driver_pwm_write(id: u16, channel: u32, pulse: u32) -> i32;
         fn ss_driver_qspi_identify(id: u16, index: u32, value: *mut u32) -> i32;
         fn ss_driver_timer_capture_try(id:u16,channel:u32,value:*mut u32)->i32;
@@ -923,6 +924,9 @@ pub mod driver {
             let mut v = 0;
             checked(unsafe { ss_driver_adc_read(self.0, ch.into(), &mut v) })?;
             Ok(v as u16)
+        }
+        pub fn dac_pair(self, first: u16, second: u16) -> Result {
+            checked(unsafe { ss_driver_dac_write_pair(self.0, first.into(), second.into()) })
         }
         pub fn dac(self, ch: u8, v: u16) -> Result {
             checked(unsafe { ss_driver_dac_write(self.0, ch.into(), v.into()) })

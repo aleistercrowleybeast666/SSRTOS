@@ -299,7 +299,7 @@ impl Project {
                     if chip.driver=="f103" && d.name=="CAN1" {
                         pin.mode=if signal=="CAN1_RX"{0}else{4};
                     }
-                    if d.name == "DAC" {
+                    if crate::dac::instance(&d.name) {
                         pin.mode = 3;
                     }
                 }
@@ -351,6 +351,12 @@ impl Project {
                         }
                         d.timer_pads(&self.hardware, chip.driver, &mut pins)
                             .map_err(issue)?;
+                        true
+                    }
+                    n if crate::dac::instance(n) => {
+                        if d.settings.get("reset_on_stop")==Some(&1)&&!self.system.kernel.enforce_permissions {
+                            return Err(issue("DAC reset_on_stop needs permission checks"));
+                        }
                         true
                     }
                     "TIM1" | "TIM2" | "FLASH" => true,
@@ -571,7 +577,13 @@ impl Project {
                 _ if d.scan()||!enabled&&crate::scan::adc(&d.name)&&!matches!(d.name.as_str(),"ADC1"|"ADC3") => format!("Route({route_index})"),
                 "ADC1" => "Adc1".into(),
                 "ADC3" => "Adc3".into(),
-                "DAC" => "Dac".into(),
+                n if crate::dac::instance(n) => {
+                    if let Some(r)=&route {
+                        outputs=r.words[1] as u16;
+                        param=r.words[5];
+                    }
+                    format!("Route({route_index})")
+                }
                 "FLASH" => {param=self.hardware.flash_bytes; "Flash".into()},
                 "SDIO" | "SDMMC1" => {
                     param = self.media_parameter(d, enabled).map_err(issue)?;
@@ -611,6 +623,7 @@ impl Project {
                     && !(crate::routing::timer(&d.name) && crate::routing::timer_setting(k))
                     && !(d.scan() && crate::scan::setting(k))
                     && !(d.name=="RTC"&&k=="allow_set")
+                    && !(crate::dac::instance(&d.name)&&crate::dac::setting(k))
                     && !crate::watchdog::setting(&d.name, k)
                     && !crate::flow::setting(k)
                     && !crate::routing::bus_setting(&d.name, k)

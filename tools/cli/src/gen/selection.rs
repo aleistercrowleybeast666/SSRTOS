@@ -34,6 +34,9 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             continue;
         }
         if d.routed(p.chip()?.driver) {
+            if ss_config::dac::instance(&d.name){
+                selected.insert("ip-dac");
+            }
             if ss_config::routing::timer(&d.name) {
                 selected.insert("ip-timer");
             }

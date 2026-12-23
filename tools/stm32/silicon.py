@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "platform/stm32/silicon.toml"
 RUST = ROOT / "platform/stm32/src/silicon.rs"
 GROUPS = {"USART": "uart", "UART": "uart", "SPI": "spi", "I2C": "i2c", "TIM": "timer",
-          "CAN": "can", "FDCAN": "can", "ADC":"adc"}
+          "CAN": "can", "FDCAN": "can", "ADC":"adc", "DAC":"dac"}
 
 
 LAYOUT = CONFIG.with_name("layout.toml")
@@ -79,6 +79,14 @@ def compare(name, model, header):
                     "I2C event/error vector pair mismatch: " + key)
         # ADCs share group IRQs and some reset lines. Never treat an
         # individual enable on F4 as permission to reset that ADC group.
+        if key.startswith("DAC"):
+            # G474 DAC1/3 and DAC2/4 share underrun IRQs with different
+            # timers. This data is descriptive. Synchronous DAC never
+            # claims or acknowledges the combined IRQ.
+            vector="TIM7_DAC" if name=="g474" and key in ("DAC2","DAC4") else "TIM6_DAC"
+            found["irq"]={vector:header.irq[vector]}
+            if name=="h743":
+                found["rcc"]=header.rcc["DAC12"]
         if key.startswith("ADC"):
             group={"f407":"ADC","g474":"ADC12" if key in ("ADC1","ADC2") else "ADC345",
                    "h743":"ADC12" if key!="ADC3" else key}.get(name,key)
@@ -102,7 +110,7 @@ def render(models):
              "pub struct Instance {", "    pub base: u32,", "    pub enable: u32,", "    pub reset: u32,",
              "    pub bit: u8,", "    pub irq: u8,", "    pub clock: u8,", "    pub ip: Ip,", "}",
              "#[derive(Clone, Copy, Debug, Eq, PartialEq)]", "#[repr(u8)]", "pub enum Ip {"]
-    ips = sorted({ip for model in models.values() for ip in model["ip"].values()},key=lambda i:(i.startswith("adc"),i))
+    ips = sorted({ip for model in models.values() for ip in model["ip"].values()},key=lambda i:(2 if i.startswith("dac") else int(i.startswith("adc")),i))
     for ip in ips:
         require(IDENT.fullmatch(ip), "unsupported IP name")
         lines.append("    " + ip.title().replace("_", "") + ",")

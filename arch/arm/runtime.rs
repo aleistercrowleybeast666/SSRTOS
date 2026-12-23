@@ -512,6 +512,8 @@ impl Runtime {
             167..=168 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_rtc)]
             169..=171 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_dac_pair)]
+            172 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]

@@ -276,7 +276,10 @@ fn endpoint_facts(
             "({rw} = 1 ∧ {hi} = 0) ∨ ({rw} = 2 ∧ {lo} = 1 ∧ {hi} = 1 ∧ ({} = 1 ∨ {} = 1))",
             d.outputs, d.mask
         ),
-        "DAC" => format!("{lo} = 1 ∧ {hi} = 1 ∧ {rw} = 2"),
+        n if ss_config::dac::instance(n) => format!(
+            "1 ≤ {lo} ∧ {hi} ≤ 2 ∧ {rw} = 2 ∧ ({lo} = 1 → {} % 2 = 1) ∧ ({hi} = 2 → {} / 2 = 1) ∧ ({} = 1 → {} = true)",
+            d.outputs,d.outputs,d.parameter,g.exclusive
+        ),
         "FLASH" => format!(
             "{mpu} = false ∧ {rw} = 1 ∧ {} ≤ {lo} ∧ {hi} < {} ∧ {lo} % 4 = 0 ∧ {hi} % 4 = 3",
             flash.start, flash.end

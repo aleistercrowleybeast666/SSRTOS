@@ -10,6 +10,8 @@ pub mod bus;
 mod bus_v1;
 pub mod can;
 pub mod clock;
+#[cfg(any(test,feature="ip-dac"))]
+mod dac;
 mod dma;
 pub mod exti;
 pub mod f103;

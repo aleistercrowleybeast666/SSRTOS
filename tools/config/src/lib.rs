@@ -8,6 +8,7 @@ use std::path::Path;
 
 mod bare;
 pub mod can;
+pub mod dac;
 pub mod chip;
 pub mod clock;
 pub mod watchdog;

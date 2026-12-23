@@ -118,6 +118,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (p.bus_recovery(), 166, 166),
         (p.watchdogs(),167,168),
         (p.rtc_enabled(),169,171),
+        (p.dac_pair(),172,172),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {

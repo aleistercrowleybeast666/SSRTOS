@@ -82,6 +82,22 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         f('fall_ns', tr('下降时间 (ns)'), undefined, true),
       ),
     )
+  } else if (/^DAC[1-4]?$/.test(name)) {
+    const onlyInside = ['DAC3', 'DAC4'].includes(name)
+    const mask = name === 'DAC2' ? [0, 1] : [0, 1, 2, 3]
+    content.push(
+      note(
+        tr('DAC 同步输出，码值 0–4095。掩码 1 为第一路，2 为第二路，3 为两路。') +
+          (onlyInside ? ' ' + tr('此实例只连接片内通道。') : ''),
+      ),
+      grid(
+        ...(driver === 'f407' ? [] : [f('internal_mask', tr('片内连接掩码'), mask)]),
+        ...(onlyInside ? [] : [f('unbuffered_mask', tr('关闭缓冲掩码'), mask)]),
+        f('initial1', tr('通道 1 初值')),
+        ...(name === 'DAC2' ? [] : [f('initial2', tr('通道 2 初值'))]),
+        f('reset_on_stop', tr('应用停止时恢复初值'), flags),
+      ),
+    )
   } else if (name.startsWith('ADC') && o.scan === 1) {
     const channels = d.pins.map((p) => route.pins[p]?.match(/_INP?(\d+)$/)?.[1]).filter(Boolean)
     const ranks = d.pins.map((p, i) => i + 1 + ' · ' + p + ' ' + (route.pins[p] ?? ''))

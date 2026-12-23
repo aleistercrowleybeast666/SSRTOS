@@ -240,7 +240,10 @@ pub fn parse_board(
                     let name = match irq {
                         "CAN1_RX0" | "USB_LP_CAN1_RX0" => "CAN1",
                         "CAN2_RX0" => "CAN2",
-                        "TIM6_DAC" => "DAC",
+                        "TIM6_DAC"|"TIM7_DAC"=>{
+                            import.warnings.push(format!("Shared {irq} retained as annotation. Synchronous DAC does not take the IRQ"));
+                            continue;
+                        }
                         "ADC" | "ADC1_2" => "ADC1",
                         "TIM1_UP_TIM16" | "TIM1_UP" => "TIM1",
                         "FDCAN1_IT0" => "FDCAN1",
@@ -503,6 +506,7 @@ pub fn parse_board(
                 }
                 _ if crate::scan::adc(instance) && adc::known(k) => (),
                 _ if supervision::known(k) => (),
+                _ if crate::dac::instance(instance) => (),
                 _ if can::convert(dev, k, v, &mut import.conflicts) => (),
                 _ => unknown("peripheral property requires explicit driver review"),
             }
@@ -533,6 +537,16 @@ pub fn parse_board(
                     .push(format!("{}: unsupported payload width", d.name));
             }
             d.settings.insert("data_bits".into(), bits);
+        }
+    }
+    // DAC channel routing depends on pads sorted after DAC*. in the IOC map.
+    for (k,(line,v)) in &data {
+        if let Some((name,_))=k.split_once('.') {
+            if let Some(d)=devices.get_mut(name).filter(|_|crate::dac::instance(name)){
+                if !crate::dac::convert(d,k,v,activate.contains(&name),&mut import.conflicts){
+                    import.unknown.push(Note{key:k.clone(),line:*line,value:v.clone(),reason:"DAC property needs explicit driver review".into()})
+                }
+            }
         }
     }
     dma::apply(&data, &mut import, &mut devices, chip);

@@ -50,6 +50,8 @@ impl Route {
     }
     pub fn init(&self, io: &mut impl Registers) -> Ss {
         match self.hw.ip {
+            #[cfg(any(test,feature="ip-dac"))]
+            Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => self.dac_init(io),
             #[cfg(any(test, feature = "ip-scan"))]
             Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 => self.scan_init(io),
             Ip::Tim if crate::selected::TIMER => self.timer_init(io),
@@ -64,6 +66,8 @@ impl Route {
 
     pub fn transfer(&self, io: &mut impl Registers, r: Request) -> Ss<u32> {
         match self.hw.ip {
+            #[cfg(any(test,feature="ip-dac"))]
+            Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => self.dac_transfer(io,r),
             Ip::Tim if crate::selected::TIMER => self.timer_transfer(io, r),
             Ip::Uart1 | Ip::Uart2 if crate::selected::UART => self.uart(io, r),
             _ => Err(SsResult::Unsupported),

@@ -513,6 +513,7 @@ function addDevice() {
     if (/^US?ART\d+$/.test(name)) settings.baud = 115200
     if (/^SPI\d+$/.test(name)) settings.mode = 0
     if (name === 'ADC3' && reference(name)) settings.vrefint = 1
+    if (['DAC3', 'DAC4'].includes(name)) settings.internal_mask = 1
     if (name === 'I2C1' || name === 'I2C2') settings.bus_clear = 0
     if (name === 'TIM1' || name === 'TIM2') settings.period_us = 1000
     if (/^(FD)?CAN\d+$/.test(name)) {
@@ -522,7 +523,8 @@ function addDevice() {
     if (/^FDCAN\d+$/.test(name)) settings.rx_id = 0x123
     hw.devices.push({
       name,
-      irq: db?.irq < 65535 && !['WWDG', 'IWDG', 'RTC'].includes(name) ? db.irq : null,
+      irq:
+        db?.irq < 65535 && !name.startsWith('DAC') && !['WWDG', 'IWDG', 'RTC'].includes(name) ? db.irq : null,
       dma: null,
       pins: [],
       settings,
@@ -558,7 +560,10 @@ function deviceCard(d: Device) {
         assigned = Object.hasOwn(hw.pins, pin) && !active
       const af = db?.pin_af?.[pin] ?? db?.af
       const desc =
-        Number.isInteger(af) && profile().driver !== 'f103' && !d.name.startsWith('ADC')
+        Number.isInteger(af) &&
+        profile().driver !== 'f103' &&
+        !d.name.startsWith('ADC') &&
+        !d.name.startsWith('DAC')
           ? signal + ' · AF' + af
           : signal
       const reserved = pin === 'PA13' || pin === 'PA14'

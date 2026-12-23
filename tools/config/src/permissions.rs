@@ -28,6 +28,9 @@ impl Permission {
         {
             return Err("do not grant the same right twice");
         }
+        if crate::dac::instance(&self.device) && self.rights.iter().any(|r|*r!=Write) {
+            return Err("synchronous DAC only accepts a write grant");
+        }
         if self.device=="RTC"{
             return if first==0 && last==0 && self.rights.iter().all(|r|matches!(r,Read|Write))
                 && (!write|| self.exclusive&&d.parameter>>31==1){
@@ -118,7 +121,7 @@ impl Permission {
                 read && !write && supports(AdcRead),
                 "ADC grants require read access to selected pad channels or the enabled internal reference",
             ),
-            "DAC" => (write && !read && supports(DacWrite), "DAC is write-only on channel 1"),
+            n if crate::dac::instance(n) => (write && !read && supports(DacWrite) && (d.parameter==0||self.exclusive), "DAC is write-only on selected channels 1..2. reset_on_stop requires an exclusive owner"),
             "FLASH" => (
                 !mpu && read && !write && flash.contains(&first) && flash.contains(&last) && supports(FlashRead),
                 "FLASH needs whole aligned read-only words within configured Flash in a flat image",

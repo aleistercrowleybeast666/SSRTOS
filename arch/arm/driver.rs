@@ -168,6 +168,18 @@ impl Runtime {
         let caller = u16::from(THREADS[self.actual].app);
         let c = read(frame + 8);
         let d = read(frame + 12);
+        #[cfg(ss_dac_pair)]
+        if op==172{
+            for (endpoint,value) in [(1,b),(2,c)]{
+                self.driver.manager.check_transfer(&GRANTS,caller,Request{device,op:Operation::Dac,endpoint,value})?;
+            }
+            let Some(Device{kind:Kind::Route(idx),enabled:true,..})=DEVICES.get(device as usize) else{
+                return Err(SsResult::Invalid);
+            };
+            let route=IP_ROUTES.get(*idx as usize).ok_or(SsResult::State)?;
+            route.dac_pair(&mut Io,b,c)?;
+            return Ok(0)
+        }
         #[cfg(ss_can_tx)]
         if (156..=161).contains(&op) || (can::index(device).is_some() && matches!(op,88|89|98|99)) {
             return self.can_call(frame,op,device,b,c,d);
@@ -283,7 +295,7 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim))]
+#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
@@ -359,7 +371,7 @@ impl Runtime {
         if thread.is_none() {
             result = result.and(self.driver.stop_rx(owner));
         }
-        #[cfg(any(ss_own_can, ss_own_tim))]
+        #[cfg(any(ss_own_can, ss_own_tim, ss_own_dac))]
         if thread.is_none() {
             result = result.and(retire_controllers(owner));
         }
@@ -586,7 +598,7 @@ extern "C" fn ss_platform_irq(irq: u32) {
 
 // Called once per owned controller at an application boundary. A pause or
 // a single thread exit must not disturb another user's transfer.
-#[cfg(any(ss_own_can, ss_own_tim))]
+#[cfg(any(ss_own_can, ss_own_tim, ss_own_dac))]
 fn retire_controllers(owner: u8) -> Ss {
     let mut board = backend();
     let mut result = Ok(());
@@ -599,6 +611,10 @@ fn retire_controllers(owner: u8) -> Ss {
             #[cfg(ss_wave)]
             Kind::Route(idx) if IP_ROUTES.get(idx as usize).is_some_and(|r|r.hw.ip==ss_stm32::silicon::Ip::Tim)=>{
                 IP_ROUTES[idx as usize].timer_command(&mut board.io,ss_driver::TimerCommand::Reset).map(|_|())
+            }
+            #[cfg(ss_own_dac)]
+            Kind::Route(idx) if IP_ROUTES.get(idx as usize).is_some_and(|r|r.is_dac())=>{
+                IP_ROUTES[idx as usize].dac_restore(&mut board.io)
             }
             #[cfg(ss_own_tim)]
             Kind::Tim1 | Kind::Tim2 if d.mask == 1 && d.outputs == 0 => {

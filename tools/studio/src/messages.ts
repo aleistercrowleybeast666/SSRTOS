@@ -1,5 +1,12 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  "DAC 同步输出，码值 0–4095。掩码 1 为第一路，2 为第二路，3 为两路。": "Synchronous DAC, codes 0–4095. Mask 1 selects channel 1, 2 selects channel 2 and 3 selects both.",
+  "此实例只连接片内通道。": "This instance has internal connections only.",
+  "片内连接掩码": "Internal connection mask",
+  "关闭缓冲掩码": "Unbuffered mask",
+  "通道 1 初值": "Initial value for channel 1",
+  "通道 2 初值": "Initial value for channel 2",
+  "应用停止时恢复初值": "Restore on application stop",
   工程与驱动: 'Port & drivers',
   识别平台及驱动: 'Assessing platform and drivers',
   复核驱动选择: 'Review driver choices',

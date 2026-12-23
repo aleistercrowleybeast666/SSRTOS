@@ -185,3 +185,22 @@ ss assess Demo --json
 * 新建时预览不写文件。项目将所选 IOC 原文保存到 `cubemx/board.ioc`，以 `.ss/ioc/` 内的版本快照建立三方合并基线。下次用 `ss import-ioc <文件> Demo --json` 预览。跨设备迁移时应保留基线和两份主配置。不要向公开仓库提交含个人信息的 IOC。
 
 [本地样本汇总](../tests/engineering/ioc-library.json)只记录分组。共 29 份文件，22 份匹配已安装适配器。使用明列假设后，21 份时钟派生成功，1 份缺少时钟源，22 份可建未激活外设的 Standard 模板，其中 18 份也可建 Protected 模板。假设仅用于离线试算。其余 7 份当时只匹配本机 CubeMX 目录。历史工程的业务代码、FATFS、FREERTOS 和 MEMORYMAP 不纳入自动移植。七个合成的带设备工程另见[实测 ARM 构建](../tests/engineering/ioc-start.json)。
+
+## 同步 DAC
+
+- F405/F407 使用 `DAC`，G474 和 H743 使用 `DAC1`。外部引脚 PA4、PA5 对应通道 1、2。G474 的 DAC2 另有 PA6 单通道，DAC3/4 各有两路片内通道。当前 F103 适配的 8/B 密度没有此项。输出由应用明确启用，默认初值为零，配对操作一次写入双通道数据寄存器。
+- 参数 `internal_mask` 与 `unbuffered_mask` 按通道 1、2 使用位 0、1。G4/H7 支持片内通道，不分配 GPIO 时自动采用片内无缓冲模式。片内和外部同时输出时需要缓冲。G4 的 HFSEL 按实际 AHB 频率选择，参见 [RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=756) 和 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1046)。共用的 TIM6/7 中断不由同步 DAC 使用。
+- `initial1`、`initial2` 和写入值为 0 至 4095，未启用通道不填初值。授权使用 `write`，端点范围 1 至 2。调用 `ss_driver_dac_write` 或 Rust 句柄 `.dac()` 设置单路，`ss_driver_dac_write_pair` 或 `.dac_pair()` 同时设置两路。双路系统调用仅在存在双路实例时生成，分别核对两个写权限。
+- `reset_on_stop=1` 要求权限检查和独占，应用停止时写回初值并检查保持寄存器。默认保持原输出。写入完成仅表示数字码已提交。模拟稳定时间、电路安全状态、精度及外部负载由集成方核实。本轮不包含 DAC DMA、定时器触发、波形生成和自动校准。
+
+G474 片内双路示例，以下两段分别放在 `hardware.toml` 和应用的 `permissions` 中。
+
+```toml
+[[devices]]
+name = "DAC3"
+settings = { init=1, internal_mask=3, initial1=128, initial2=256, reset_on_stop=1 }
+```
+
+```toml
+permissions = [{device="DAC3", rights=["write"], first=1, last=2, exclusive=true}]
+```

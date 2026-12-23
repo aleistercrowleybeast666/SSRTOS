@@ -728,6 +728,14 @@ ss_driver_rtc_set_status:
     bx lr
 #endif
 
+#ifdef SS_DAC_PAIR
+.global ss_driver_dac_write_pair
+.thumb_func
+ss_driver_dac_write_pair:
+    ss_call 172
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

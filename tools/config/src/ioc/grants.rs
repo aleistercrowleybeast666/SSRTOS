@@ -151,7 +151,11 @@ impl Project {
                     }
                 }
                 "RTC" | "IWDG" | "WWDG" => grant(0, 0, vec![Read]),
-                "DAC" => grant(1, 1, vec![Write]),
+                n if crate::dac::instance(n) => {
+                    for ch in 1..=2{
+                        if offer(DacWrite,ch){grant(ch,ch,vec![Write])}
+                    }
+                }
                 "QUADSPI" if r.parameter == 0 => grant(0, 64, vec![Read]),
                 "SDIO" | "SDMMC1" | "QUADSPI" if r.parameter != 0 => {
                     let block = address()?;
