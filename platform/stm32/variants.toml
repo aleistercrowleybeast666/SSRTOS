@@ -1,0 +1,65 @@
+# SSRTOS adapter groups. Public datasheet facts and the subset exposed by
+# the port. No vendor database files are copied into a distribution.
+# Package masks intentionally exclude clock, debug and unadapted pads.
+[flash_kib]
+"8"=64
+B=128
+C=256
+E=512
+G=1024
+I=2048
+
+[f103]
+adapter="f103"
+reference="STM32F103C8T6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f103v8.pdf"
+packages={ C="LQFP48",R="LQFP64",V="LQFP100" }
+densities="8B"
+gpio=[0x1fff,0xffe3,0x2000,0,0,0,0]
+# Port keeps the C8 route set including the restricted legacy GPIO driver.
+fixed=["C8"]
+
+[f407]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f407ze.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176" }
+densities="EG"
+gpio=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff]
+mask={ V=[0x9fff,0xffff,0xffff,0xffff,0xffff,0,0] }
+fixed=["VE","VG","ZE"]
+
+[f405]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f405zg.pdf"
+packages={ R="LQFP64",V="LQFP100",Z="LQFP144" }
+densities="G"
+gpio=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff]
+mask={ R=[0x9fff,0xffff,0xffff,0x0004,0,0,0], V=[0x9fff,0xffff,0xffff,0xffff,0xffff,0,0] }
+header="stm32f405xx.h"
+
+[g474]
+adapter="g474"
+reference="STM32G474RET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g474re.pdf"
+packages={ C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="BCE"
+gpio=[0x9fff,0xffff,0x3fff,0xffff,0xffff,0xfffc,0]
+fixed=["RC","RE"]
+mask.C=[0x9fff,0xffff,0x2000,0,0,0,0]
+mask.R=[0x9fff,0xffff,0x3fff,0x0004,0,0,0]
+mask.M=[0x9fff,0xffff,0x3fff,0x0707,0xff80,0,0]
+mask.V=[0x9fff,0xffff,0x3fff,0xffff,0xffff,0x0604,0]
+omit.C=["UART4","UART5"]
+
+[h743]
+adapter="h743"
+reference="STM32H743ZIT6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32h743zg.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176",B="LQFP208" }
+densities="GI"
+gpio=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0x7ff8,0x0040]
+mask.V=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0,0]
+omit.V=["SPI5","QUADSPI"]
+fixed=["ZI"]

@@ -16,6 +16,13 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
     let mut db = toml::from_str(input).expect("SDK peripheral database");
     if let Some(c) = chip::profile(part) {
         crate::routing::extend(c, &mut db);
+        if let Some(group)=chip::variant(part){
+            for &name in group.omit{db.remove(name);}
+        }
+        for peripheral in db.values_mut(){
+            peripheral.pins.retain(|key,_|pin_id(key).is_some_and(|(b,i)|c.allows_pad(b,i)));
+            peripheral.pin_af.retain(|key,_|peripheral.pins.contains_key(key));
+        }
         for (name, irq) in [("WWDG", 0), ("IWDG", u16::MAX), ("RTC",u16::MAX)] {
             db.insert(
                 name.into(),
@@ -539,7 +546,7 @@ impl Project {
                 "ADC1" => "Adc1".into(),
                 "ADC3" => "Adc3".into(),
                 "DAC" => "Dac".into(),
-                "FLASH" => "Flash".into(),
+                "FLASH" => {param=self.hardware.flash_bytes; "Flash".into()},
                 "SDIO" | "SDMMC1" => {
                     param = self.media_parameter(d, enabled).map_err(issue)?;
                     if d.name == "SDIO" {

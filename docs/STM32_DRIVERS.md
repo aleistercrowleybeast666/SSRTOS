@@ -143,3 +143,21 @@ settings={init=1, period_us=1000, pwm=3, capture=4, falling=4, compare=8}
 - TIM1/TIM8 的 `complementary` 可指定 CH1N..3N，必须同时声明对应 PWM 及 `deadtime_ticks=1..127`。单位是未预分频计时器的 tDTS，CKD=0。未覆盖硬件刹车、极性组合或外部电路安全状态。通道在显式 run 前关闭，互补端可能在主端为低时有效。所有电路保护、启动序列和安全余量由集成方验证。
 - 一个应用独占定时器。端点 0 授予 `manage`，可按需增加 `read` 和 `reset`。单独授予通道号 1..4 的读或写。先通过 `ss_driver_pwm_write` 设置脉宽或翻转比较点，再调用 `ss_driver_timer_run`。运行时写入按预装载更新，重新启动从周期起点开始。运行中再次启动返回忙。使用 `ss_driver_timer_read` 读取计数器，`ss_driver_timer_capture_try` 读取已到达的捕获值。过捕获返回溢出。Rust 等价接口见 [SDK](../sdk/rust/src/lib.rs)。停止与应用撤销关闭输出，reset 恢复为静态配置，不允许通过 configure 修改新通道布局。
 - [可复验的 C 和 Rust 夹具](../tests/engineering/timer_build.py)只做离线编译和验证。真实脉冲、捕获和编码器交互集中到后续台架。IOC 识别直接通道别名和明确的角色，尤其注意核对原始脉宽、极性、触发、滤波和时钟。用户业务逻辑及输出动作不会从 IOC 自动执行。
+
+## 从 7 个参考型号扩展到兼容封装
+
+`ss new sensor_demo minimal --mcu STM32H743ZGT6` 选择无外设的 HSI 起步布局。也可用 `ss assess board.ioc --json` 或 `ss assess sensor_demo --json` 区分是否有芯片资料、安装了适配、当前配置能否通过、是否有匹配制品及有无实板证据。示例工程默认只用开头至多 128 KiB Flash，迁移时按实际芯片和启动分区显式设置可用字节。表中容量为片内容量，链接时 RAM 只计适配器中的连续地址区。
+
+| 资料依据 | 可选 T6 型号的封装字母 | 容量字母 | 复用范围 |
+|---|---|---|---|
+| [STM32F103x8/xB](https://www.st.com/resource/en/datasheet/stm32f103v8.pdf) | C R V | 8 B | M3，64/128 KiB。限 Standard，延用 C8 的有限引脚集 |
+| [STM32F405](https://www.st.com/resource/en/datasheet/stm32f405zg.pdf) | R V Z | G | M4F，1 MiB。共用 F407 已核对的控制器，不提供以太网和 DCMI |
+| [STM32F407](https://www.st.com/resource/en/datasheet/stm32f407ze.pdf) | V Z I | E G | M4F，512 KiB/1 MiB。G 口以后的焊盘尚未列入 |
+| [STM32G474](https://www.st.com/resource/en/datasheet/stm32g474re.pdf) | C R M V Q | B C E | M4F，128/256/512 KiB。C 封装排除 UART4/5，保留 VDDIO2 等特殊供电引脚 |
+| [STM32H743](https://www.st.com/resource/en/datasheet/stm32h743zg.pdf) | V Z I B | G I | M7，1/2 MiB。V 封装排除 SPI5 和现有 QUADSPI 布线。PC2_C/PC3_C 不作为普通 PC2/PC3 |
+
+新增兼容型号先查 [分组定义](../platform/stm32/variants.toml)，写明允许的封装、容量、GPIO 掩码及不适用实例。执行 `python tools/stm32/variants.py --local <输入清单> --write` 会逐项比较本机 CMSIS、CubeMX、复用表和外设 IP 版本，生成主机端的 Rust 型号表。日常 CI 可不加参数，从自研描述检查生成结果。原始厂商输入及路径不打包。各 MCU 共享同一驱动程序，固件中没有全局选型数据库。检查数据见 [版本、头文件和封装摘要](../tests/engineering/variants.json)。
+
+`python tests/engineering/variant_build.py --out <新文件> --jobs 3` 在临时工程中按每个订货型号创建、编译并复核串口中断程序。Standard 加入对所声明 Flash 最后一个对齐字的只读调用。Protected 仅在已有 MPU、向量及预算适配的组上执行。这个过程不访问任何探针。更换封装不继承实板结论，额外电源、板上走线、勘误和测试映像都须重新核实。
+
+[离线跨型号结果](../tests/engineering/variants-build.json)包含 38 个 Standard 和 32 个 Protected 固件。后者各检查 134 个配置定理。实测范围仍按历史板次单列。

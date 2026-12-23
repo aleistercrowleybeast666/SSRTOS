@@ -37,6 +37,7 @@ pub fn reference_path(name: &str) -> bool {
 fn family(part: &chip::Chip) -> Option<(&'static str, &'static str)> {
     Some(match part.driver {
         "f103" => ("stm32f1xx", "STM32F103xB"),
+        "f407" if part.mcu.starts_with("STM32F405") => ("stm32f4xx", "STM32F405xx"),
         "f407" => ("stm32f4xx", "STM32F407xx"),
         "g474" => ("stm32g4xx", "STM32G474xx"),
         "h743" => ("stm32h7xx", "STM32H743xx"),

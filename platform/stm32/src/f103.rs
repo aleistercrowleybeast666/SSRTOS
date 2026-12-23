@@ -267,8 +267,7 @@ impl<R: Registers> Backend for F103<'_, R> {
             }
             (Kind::Flash, FlashRead)
                 if selected::FLASH
-                    && (0x0800_0000..=0x0800_fffc).contains(&r.endpoint)
-                    && r.endpoint & 3 == 0 =>
+                    && ip::flash_word(r.endpoint,d.parameter,128*1024) =>
             {
                 Ok(self.io.read(r.endpoint))
             }
@@ -377,6 +376,7 @@ mod tests {
             io: Model::default(),
             devices: &[Device {
                 kind: Kind::Flash,
+                parameter:64*1024,
                 ..D
             }],
         };

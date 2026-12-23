@@ -217,3 +217,24 @@ pub fn enable_irq(io: &mut impl Registers, irq: u32) {
     io.write(0xe000_e100 + (irq / 32) * 4, 1 << (irq % 32));
     io.fence();
 }
+
+#[inline(always)]
+pub(crate) fn flash_word(address: u32, configured: u32, maximum: u32) -> bool {
+    configured <= maximum
+        && configured >= 4
+        && address & 3 == 0
+        && address.wrapping_sub(0x0800_0000) <= configured - 4
+}
+#[cfg(test)]
+#[test]
+fn configured_internal_flash_does_not_extend_to_larger_density() {
+    for bytes in [64, 128, 256, 512, 1024, 2048].map(|n| n * 1024) {
+        let end = 0x0800_0000 + bytes;
+        assert!(flash_word(end - 4, bytes, bytes));
+        for bad in [0x07ff_fffc, end - 3, end, u32::MAX] {
+            assert!(!flash_word(bad, bytes, 2048 * 1024));
+        }
+        assert!(!flash_word(0x0800_0000, bytes, bytes - 1));
+    }
+    assert!(!flash_word(0x0800_0000, 0, 65536));
+}

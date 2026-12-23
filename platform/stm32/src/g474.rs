@@ -49,7 +49,7 @@ impl<R: Registers> G474<'_, R> {
         Self::TX.idle(&mut self.io)
     }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
-        if p.bank > 2 && (p.bank, p.index) != (3, 2) {
+        if p.bank > 5 {
             return Err(SsResult::Invalid);
         }
         ip::pin_v2(&mut self.io, AHB2, GPIO, p)
@@ -73,7 +73,7 @@ impl<R: Registers> G474<'_, R> {
         }
         let io = &mut self.io;
         match d.kind {
-            Kind::Gpio(bank) if selected::GPIO && bank <= 3 => ip::clock(io, AHB2, bank),
+            Kind::Gpio(bank) if selected::GPIO && bank <= 5 => ip::clock(io, AHB2, bank),
             Kind::Usart2 if selected::UART => {
                 ip::clock(io, APB1, 17);
                 ip::uart_v2_init(
@@ -199,7 +199,7 @@ impl<R: Registers> Backend for G474<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 3 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 5 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
             }
             (Kind::Usart2, UartTx | UartRx) if selected::UART => ip::uart_v2(&mut self.io, UART, r),
@@ -233,7 +233,7 @@ impl<R: Registers> Backend for G474<'_, R> {
                 Ok(u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
             }
             (Kind::Flash, FlashRead)
-                if selected::FLASH && (0x0800_0000..=0x0807_fffc).contains(&x) && x & 3 == 0 =>
+                if selected::FLASH && ip::flash_word(x,d.parameter,512*1024) =>
             {
                 Ok(self.io.read(x))
             }

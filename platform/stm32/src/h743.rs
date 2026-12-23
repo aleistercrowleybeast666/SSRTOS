@@ -464,7 +464,7 @@ impl<R: Registers> Backend for H743<'_, R> {
                 Ok(u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
             }
             (Kind::Flash, FlashRead)
-                if selected::FLASH && (0x0800_0000..=0x081f_fffc).contains(&x) && x & 3 == 0 =>
+                if selected::FLASH && ip::flash_word(x,d.parameter,2048*1024) =>
             {
                 Ok(self.io.read(x))
             }

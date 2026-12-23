@@ -20,15 +20,18 @@ pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'sta
         return &[];
     }
     match template {
-        "minimal" => &[
-            "STM32F407VET6",
-            "STM32G474RCT6",
-            "STM32H743ZIT6",
-            "STM32F103C8T6",
-            "STM32F407VGT6",
-            "STM32F407ZET6",
-            "STM32G474RET6",
-        ],
+        "minimal" => {
+            static PARTS: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+            PARTS
+                .get_or_init(|| {
+                    ss_config::chip::PROFILES
+                        .iter()
+                        .filter(|c| ss_config::platform::selection(c).is_some())
+                        .map(|c| c.mcu)
+                        .collect()
+                })
+                .as_slice()
+        }
         "components" | "rust_app" | "mixed" | "bus" | "services" | "control_loop"
         | "protected_records" | "multiboard_demo" | "dual_storage" => {
             &["STM32F407VET6", "STM32G474RCT6", "STM32H743ZIT6"]

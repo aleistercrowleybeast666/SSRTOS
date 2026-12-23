@@ -169,7 +169,8 @@ def profiles(tree):
     src = tree("tools/config/src/chip.rs")
     parents = {name: chip_fields(field(item(src, name, "const_item"), "value"), {})
                for name in ("F407_VG", "G474_RE")}
-    array = field(item(src, "PROFILES", "const_item"), "value").named_children[0]
+    require(compact(field(item(src,"PROFILES","const_item"),"value"))=="&assemble()", "expected merged static catalog")
+    array = field(item(src, "BASE_PROFILES", "const_item"), "value").named_children[0]
     require(array.type == "array_expression", "expected static PROFILES")
     for mcu, ref in REFERENCES.items():
         profile = single((p for p in array.named_children if p.type == "struct_expression"

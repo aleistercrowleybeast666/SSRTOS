@@ -117,7 +117,7 @@ const AN547: Chip = Chip {
     ..AN505
 };
 
-pub const PROFILES: &[Chip] = &[
+const BASE_PROFILES: &[Chip] = &[
     F407_VG,
     Chip {
         mcu: "STM32F407VET6",
@@ -128,6 +128,7 @@ pub const PROFILES: &[Chip] = &[
         mcu: "STM32F407ZET6",
         package: "LQFP144",
         flash_bytes: 512 * 1024,
+        gpio:[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff],
         ..F407_VG
     },
     Chip {
@@ -168,7 +169,7 @@ pub const PROFILES: &[Chip] = &[
         simulation:Some("mps2-an500"),
         simulation_scope:"MPS2 AN500 Cortex-M7, remapped RAM and code; no STM32 peripherals, caches, board or timing validation",
         driver:"h743",
-        gpio:[0x9fff,0xffff,0x3fff,0xffff,0xffff,0x7ff8,0x0040],
+        gpio:[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0x7ff8,0x0040],
     },
     NRF51_MODEL,
     Chip {
@@ -238,6 +239,78 @@ pub const PROFILES: &[Chip] = &[
         driver:"esp32s3",gpio:[0;7],
     },
 ];
+// Reviewed family descriptions are compiled into the host, never the target.
+// A derivative cannot supply new code, IRQ limits or protection mechanisms.
+mod variants;
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Variant {
+    pub mcu: &'static str,
+    pub reference: &'static str,
+    pub package: &'static str,
+    pub flash_bytes: u32,
+    pub gpio: [u16; 7],
+    pub omit: &'static [&'static str],
+    pub fixed: bool,
+}
+pub fn variant(name: &str) -> Option<&'static Variant> {
+    variants::GROUPS.iter().find(|v| v.mcu == name)
+}
+const fn extended_count() -> usize {
+    let mut n = 0;
+    let mut i = 0;
+    while i < variants::GROUPS.len() {
+        if !variants::GROUPS[i].fixed {
+            n += 1;
+        }
+        i += 1
+    }
+    n
+}
+const fn same_code(a: &str, b: &str) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a.as_bytes()[i] != b.as_bytes()[i] {
+            return false;
+        }
+        i += 1
+    }
+    true
+}
+const COUNT: usize = BASE_PROFILES.len() + extended_count();
+const fn assemble() -> [Chip; COUNT] {
+    let mut result = [BASE_PROFILES[0]; COUNT];
+    let mut n = 0;
+    while n < BASE_PROFILES.len() {
+        result[n] = BASE_PROFILES[n];
+        n += 1;
+    }
+    let mut i = 0;
+    while i < variants::GROUPS.len() {
+        let row = variants::GROUPS[i];
+        if !row.fixed {
+            let mut j = 0;
+            while j < BASE_PROFILES.len() && !same_code(BASE_PROFILES[j].mcu, row.reference) {
+                j += 1
+            }
+            assert!(j < BASE_PROFILES.len(), "missing driver prototype");
+            result[n] = Chip {
+                mcu: row.mcu,
+                package: row.package,
+                flash_bytes: row.flash_bytes,
+                gpio: row.gpio,
+                ..BASE_PROFILES[j]
+            };
+            n += 1;
+        }
+        i += 1;
+    }
+    result
+}
+pub const PROFILES: &[Chip] = &assemble();
+
 pub fn profile(name: &str) -> Option<&'static Chip> {
     PROFILES.iter().find(|c| c.mcu == name)
 }
@@ -349,5 +422,43 @@ impl Chip {
             list.push(json!({"name":"CCM","base":0x1000_0000u32,"capacity":capacity,"link":null}));
         }
         list
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn registered_variants_agree_with_the_catalog() {
+        let mut names = std::collections::BTreeSet::new();
+        for part in PROFILES {
+            assert!(names.insert(part.mcu));
+            if !part.mcu.starts_with("STM32") {
+                continue;
+            }
+            let row = variant(part.mcu).expect("missing variant");
+            let source = profile(row.reference).unwrap();
+            assert_eq!(part.driver, source.driver);
+            assert_eq!(
+                (part.gpio, part.flash_bytes, part.package),
+                (row.gpio, row.flash_bytes, row.package),
+                "{}",
+                part.mcu
+            );
+            let db = crate::hardware::database(part.mcu);
+            for name in row.omit {
+                assert!(!db.contains_key(*name))
+            }
+            for pad in db.values().flat_map(|v| v.pins.keys()) {
+                let (b, i) = crate::hardware::pin_id(pad).unwrap();
+                assert!(part.allows_pad(b, i))
+            }
+        }
+        for row in variants::GROUPS {
+            assert!(names.contains(row.mcu))
+        }
+        assert!(!profile("STM32H743ZGT6").unwrap().allows_pad(2, 2));
+        assert!(!profile("STM32F103CBT6").unwrap().protected);
+        assert!(profile("STM32G474CBT6").unwrap().protected);
     }
 }

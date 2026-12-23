@@ -98,7 +98,7 @@ fn record(root: &Path, dir: &Path, mode: Mode) -> Value {
 
 fn describe(chip: &chip::Chip, p: Option<&Project>, blocked: &[String]) -> Value {
     json!({"part":chip.mcu, "package":chip.package, "cpu":chip.cpu, "mpu":chip.mpu, "driver":chip.driver,
-        "budget_timer":chip.budget_timer(),"recognized":true, "adapter":true,
+        "budget_timer":chip.budget_timer(),"recognized":true,"variant":chip::variant(chip.mcu), "adapter":true,
         "standard":mode_report(chip,p,Mode::Standard,blocked),
         "protected":mode_report(chip,p,Mode::Protected,blocked),
         "artifact":{"status":"UNKNOWN"}, "physical":{"status":"UNKNOWN","reason":"match board, binary and setup separately"},

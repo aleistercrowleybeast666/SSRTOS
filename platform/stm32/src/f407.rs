@@ -425,7 +425,7 @@ impl<R: Registers> Backend for F407<'_, R> {
             }
             (Kind::Dac, Dac) if selected::DAC && x == 1 && v <= 4095 => self.io.write(DAC + 8, v),
             (Kind::Flash, FlashRead)
-                if selected::FLASH && (0x0800_0000..=0x080f_fffc).contains(&x) && x & 3 == 0 =>
+                if selected::FLASH && ip::flash_word(x,d.parameter,1024*1024) =>
             {
                 return Ok(self.io.read(x))
             }
