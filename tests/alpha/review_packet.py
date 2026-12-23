@@ -52,19 +52,29 @@ def packet():
         ("B13h", "tools/config/src/storage.rs", "Exclusivity, static allocation, authority and binding"),
         ("B13h", "sdk/c/src/ss_media.c", "Eight independent SVCs at most per SD poll, cancellation before programming"),
         ("B13h", "tests/alpha/field30.py", "Card readback, early abort versus in-flight fault and other owner progress"),
+        ("B13h", "tests/alpha/withdraw.py", "Check CMD17 marker lifetime, active reception and read restart limits"),
+        ("A22c", "tests/alpha/relay.py", "Separate OLED writes and initialization failure from generic combined reads"),
+        ("A28", "tests/alpha/mailboxes.py", "Compare mailbox acceptance, arbitration and the two peer RX bitmaps"),
+        ("A30", "tests/alpha/endpoint_scope.py", "Check external card reference, read-only scope and Protected dependencies"),
         ("A28", "platform/stm32/src/f407.rs", "Reviewed APB1 rates, CAN layout change, register values and external limits"),
+        ("C06", "tests/alpha/soak_results.py", "Check progress, reset history and observation gaps for each independent interval"),
+        ("C09", "tests/alpha/adc_contrast.py", "Check live RAM and Flash counts against the fixed frame and stopped copies"),
         ("C09", "tests/alpha/lab_vcp.py", "Independent UART snapshot and rejected online references"),
         ("C03", "tests/alpha/timing.py", "Event boundaries and omitted interference"),
-        ("C12", "tests/alpha/timing.py", "Conditional assumptions and separate integration obligations"),
+        ("C12", "tests/alpha/supply.py", "Conditional assumptions, blocking, phase and integration obligations"),
         ("D08", "tests/alpha/origins.py", "Tool provenance, library scope and residual uncertainty"),
         ("D08", "tests/alpha/objects.py", "Layout, call gates, selected instructions and uncovered paths"),
         ("D08", "tests/alpha/delta31.py", "Classify all changed payloads and review actual rechecks separately"),
         ("D08", "tests/acceptance/coverage_c.py", "Masks, pairs, folded and unexecuted code"),
     ]
+    require({k for k, _, _ in controls} == set("A22c A28 A30 B13h C03 C06 C09 C12 D08".split())
+            and len(set(controls)) == len(controls), "missing or duplicated field review questions")
     forms["review-claims.csv"] = sheet(["claim", "source", "review_focus"], controls)
     roots = set(review["sources"]) | set(c.lineage.current()) | {p for _, p, _ in controls}
     roots.update(p.relative_to(c.ROOT).as_posix() for p in c.RECORDS.glob("*.json"))
-    roots.update(["docs/acceptance/QUALITY.md", "docs/acceptance/ALPHA_TIMING.md", "docs/STORAGE.md",
+    roots.update(["tests/alpha/relay/bridge.c", "tests/alpha/withdraw/card.c", "tests/alpha/after_night.py",
+                  "tests/alpha/CLOSEOUT.md", "tests/alpha/NIGHT.md", "docs/acceptance/ALPHA_SUPPLY.md",
+                  "docs/acceptance/QUALITY.md", "docs/acceptance/ALPHA_TIMING.md", "docs/STORAGE.md",
                   "tests/alpha/review_packet.py", "tests/alpha/screen.py", "tests/acceptance/source_inventory.py",
                   "tests/acceptance/config_complexity.py", "tests/assurance/review.py"])
     forms["inputs.sha256"] = "".join(f"{c.digest(c.ROOT / p)}  {p}\n" for p in sorted(roots)).encode()

@@ -12,7 +12,7 @@ D08 仍为 UNKNOWN。Alpha 提供工程自检、失败记录和未审清单。�
 | [147 个构建](../tests/alpha/results/screen.json) | 142 份三板固件与 5 份存储构建。31 个候选函数，769 组候选，412 组存在独立符号，共 414 个位置。 | 仅 ARM、STM32、驱动和 SDK 范围中超过 15 的函数。不能由符号推导运行次数。内联、泛型、链接裁剪和符号格式都影响结果。 |
 | [主机覆盖](../tests/alpha/results/coverage.json) | C 工作线程 254/254 分支方向及 53/53 MC/DC 条件。路由 68/68 和 10/10。可写 SDIO 与 SDMMC1 各 127/127 分支、23/23 条件，QUADSPI 123/123、21/21。 | 只读卡各 98/105、20/23，NOR 95/101、19/21。第 35、88 行以及 SD 轮询第 181 行缺少可独立改变结果的组合，未计入覆盖。 |
 | [内核方向](../tests/acceptance/validation/coverage_kernel.json) | 核对冻结源码后复用 381/384，三处 Lean 条件不加覆盖分。 | 分支方向不能折算为 Rust MC/DC，更不能替代设备执行覆盖。 |
-| [目标指令检查](../tests/alpha/results/objects.json) | 55 个 Protected 镜像、155 个应用、176 个线程。 | 特定指令、段和入口约束。机器码细化、物理时间上界留作研究。 |
+| [目标指令检查](../tests/alpha/results/objects.json)与[变化镜像复核](../tests/alpha/REBUILD31.md) | 55 个 Protected 镜像、155 个应用、176 个线程。 | 特定指令、段和入口约束。机器码细化、物理时间上界留作研究。 |
 
 P0 的 104 份镜像、27 个函数和旧版本复核工具保留在原修订。旧筛查在新源码首次运行时因 `arch/arm/apps.rs` 摘要变化被拒绝。Alpha [配置复核器](../tests/alpha/screen.py)重新核对 ELF 和命令摘要，对应用另查子 ELF、BIN 摘要和镜像嵌入。Rust 按已识别的 cfg 条件重解析，保留宏和常量路径。C 的 `Media_Locate` 在 SD 配置仍保守保留 QSPI 条件。双介质里 `Service::call` 和 `Media_Locate` 分别有两处匹配，分支分母不按符号数量倍增。配置检查通过 18 个拒绝反例。
 
@@ -58,4 +58,4 @@ python tests/alpha/review_packet.py
 python tests/alpha/review_packet.py --output target/independent-review
 ```
 
-第一行重放记录。第二行需已构建的工具、匹配的安装与本地归档，文件名见 [origins.py](../tests/alpha/origins.py)。第三行在临时目录生成材料并逐项核对文件摘要。第四行写入新目录。复核人先检查 `forms.sha256` 和 `inputs.sha256`，保留原表，在副本记录人员身份和独立性、时间、结论、问题与复测依据。材料包括 133 个高复杂度函数、266 处 unsafe 或汇编相关位置、769 项配置投影和 10 道复核题。它们是复核输入，各行未填写代表待审核。工具链有变时重新生成，禁止沿用其他制品的结论。
+第一行重放记录。第二行需已构建的工具、匹配的安装与本地归档，文件名见 [origins.py](../tests/alpha/origins.py)。第三行在临时目录生成材料并逐项核对文件摘要。第四行写入新目录。复核人先检查 `forms.sha256` 和 `inputs.sha256`，保留原表，在副本记录人员身份和独立性、时间、结论、问题与复测依据。材料包括 133 个高复杂度函数、266 处 unsafe 或汇编相关位置、769 项配置投影和 21 道复核题。新增的 6 题分别核对屏幕写入边界、CAN 逐帧确认、实卡只读范围、CMD17 阶段、独立长测和静态 SRAM 对照。九项原待验范围都有可定位的复核题，见[试验索引](../tests/alpha/CLOSEOUT.md)。它们是复核输入，各行未填写代表待审核。工具链有变时重新生成，禁止沿用其他制品的结论。

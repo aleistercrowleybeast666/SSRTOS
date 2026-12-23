@@ -11,7 +11,7 @@ import scope
 BASE = "e711c767f10d07c6829f69abcbbd04e1bdc6c67f"
 ORIGINAL = "f91e1136c62106c434a3786f57e1e38f9f4cf584ca42c244c25b9a37f6283f2b"
 STUDY = c.RECORDS / "impact.json"
-PIN = "8eea328d06ddc1c6e77cd6a852babb077f54eb0643a2ae4e1de7884e94f9f542"
+PIN = "7deeb30b17a208210c82e0fe4fd4d4a8fd1dad286a1ba5dacb241ee336d1a85d"
 PREFIX = "tests/alpha/"
 POLICY = (PREFIX + "impact.py", PREFIX + "results/impact.json")
 

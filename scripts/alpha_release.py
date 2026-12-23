@@ -26,7 +26,7 @@ PREFLIGHT = {
     "frontend34": "7a43b6dba027c6da28d0c5ba0828e8087da40d971da376d93d207f26d0611474",
     "studio-storage": "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56",
 }
-FORM_INDEX = "639abad2fcd17ee72b644544a2793fd4df8ec7d3897a00d4a1e04463030979c6"
+FORM_INDEX = "cf762799322a2e2192b94ad29b6478fc5de10c9d697af9472616abaa6ecc2a59"
 FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "unsafe_asm.csv",
               "review-functions.csv", "review-sites.csv", "review-claims.csv", "source_review.json",
               "projections.csv"}
@@ -37,6 +37,8 @@ INDEX = "tests/acceptance/validation/current.json"
 PROOFS = [INDEX, "docs/acceptance/MATRIX.md", "docs/acceptance/CURRENT.html", "docs/acceptance/TRACEABILITY.md",
           "docs/acceptance/ALPHA_TIMING.md", "docs/acceptance/ALPHA_SUPPLY.md", "docs/acceptance/QUALITY.md",
           "tests/acceptance/engineering.py", "examples/dual_storage/system.toml", "tests/alpha/NIGHT.md",
+          "tests/alpha/CLOSEOUT.md", "tests/alpha/MONITOR.md", "tests/alpha/LINKS.md", "tests/alpha/REBUILD31.md",
+          "tests/alpha/FOUR_BOARDS.md", "tests/alpha/FIELD30.md", "docs/ALPHA_REVIEW.md",
           "docs/ALPHA_RELEASE.md", "docs/PERFORMANCE.md", "docs/KNOWN_ISSUES.md",
           FIXTURES + "impact.json", FIXTURES + "rights.json", FIXTURES + "installed34.json",
           FIXTURES + "rebuild31.json", FIXTURES + "endpoints.json", FIXTURES + "field30.json",
