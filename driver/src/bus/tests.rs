@@ -347,3 +347,49 @@ fn dirty_stop_retains_ownership_and_failed_starts_never_advance_hardware() {
     s.revoke(&mut m, 1, None).unwrap();
     assert!(!m.active(1));
 }
+
+#[test]
+fn ordinary_bus_rights_or_shared_control_cannot_pulse_clock() {
+    let mut s = Service::new(Mock::default(), 20);
+    let mut m = Manager::<1>::new();
+    let op = Transfer {
+        bus: Bus::Recover,
+        endpoint: 0,
+        receive: 0,
+        ..OP
+    };
+    let admin = Capability {
+        first: 0,
+        last: 0,
+        rights: ss_kernel::protection::MANAGE,
+        ..GRANT
+    };
+    for grant in [
+        Capability {
+            rights: READ | WRITE | crate::DMA,
+            ..admin
+        },
+        Capability {
+            exclusive: false,
+            ..admin
+        },
+    ] {
+        assert_eq!(s.start(&mut m, &[grant], op, &[], 0), Err(SsResult::Denied));
+    }
+    assert_eq!(s.port.starts, 0);
+    let token = s.start(&mut m, &[admin], op, &[], 0).unwrap();
+    s.tick(&mut m, 5);
+    assert_eq!(
+        s.cancel(
+            &mut m,
+            Transaction {
+                owner: 1,
+                device: 0,
+                thread: 2,
+                generation: token
+            }
+        ),
+        Err(SsResult::Timeout)
+    );
+    assert_eq!(s.port.aborts, 1);
+}

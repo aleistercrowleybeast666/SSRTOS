@@ -10,6 +10,7 @@ pub enum Bus {
     I2c,
     Uart,
     Adc,
+    Recover,
 }
 
 #[derive(Clone, Copy)]
@@ -38,6 +39,20 @@ impl Transfer {
             || self.receive > CAPACITY
         {
             return Err(SsResult::Invalid);
+        }
+        if self.bus == Bus::Recover {
+            if tx + self.receive != 0 || self.endpoint != 0 {
+                return Err(SsResult::Invalid);
+            }
+            return grants
+                .iter()
+                .any(|g| {
+                    g.exclusive
+                        && g.check(self.owner, self.device, ss_kernel::protection::MANAGE, 0, 0)
+                            .is_ok()
+                })
+                .then_some(())
+                .ok_or(SsResult::Denied);
         }
         if self.bus == Bus::Adc {
             let mask = channels.ok_or(SsResult::Invalid)?;
@@ -117,6 +132,9 @@ pub trait Port {
     }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss;
     fn step(&mut self) -> Ss<Option<&[u8]>>;
+    fn step_at(&mut self, _now: Tick) -> Ss<Option<&[u8]>> {
+        self.step()
+    }
     fn abort(&mut self) -> Ss;
 }
 
@@ -237,7 +255,7 @@ impl<P: Port> Service<P> {
             return Err(SsResult::Timeout);
         }
         let prefix = self.port.idle_prefix();
-        match self.port.step() {
+        match self.port.step_at(now) {
             Ok(None) => Err(SsResult::WouldBlock),
             Ok(Some(reply)) => {
                 manager.finish(ticket, true)?;

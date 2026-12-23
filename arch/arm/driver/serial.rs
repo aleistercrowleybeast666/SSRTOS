@@ -69,6 +69,27 @@ impl Runtime {
             generation: arg,
         };
         match op {
+            #[cfg(ss_bus_recover)]
+            166 => {
+                self.output_word(self.actual, frame, ptr as usize)?;
+                let request = ss_driver::bus::Transfer {
+                    bus: ss_driver::bus::Bus::Recover,
+                    owner,
+                    thread,
+                    device,
+                    endpoint: 0,
+                    receive: 0,
+                    timeout: arg,
+                };
+                let ticket = self.driver.buses[index].start(
+                    &mut self.driver.manager,
+                    &GRANTS,
+                    request,
+                    &[],
+                    now,
+                )?;
+                write(ptr as usize, ticket);
+            }
             #[cfg(ss_adc_scan)]
             165 => {
                 self.output_word(self.actual, frame, ptr as usize)?;

@@ -300,7 +300,7 @@ def destination(gate):
     if gate in ("ss_debug_snapshot", "ss_simulation"):
         return gate, ("self.publish_inspection" if gate == "ss_debug_snapshot" else "ss_arch_test_finish")
     receiver = {"ss_pool": "ipc", "ss_records": "record", "ss_ports": "port", "ss_lifecycle": "control",
-                "ss_can_tx": "driver", "ss_exti": "driver", "ss_capture": "driver", "ss_uart_burst": "driver", "ss_adc_scan": "driver", "ss_bus": "driver", "ss_timer_control": "driver", "ss_uart_rx": "driver",
+                "ss_can_tx": "driver", "ss_exti": "driver", "ss_capture": "driver", "ss_uart_burst": "driver", "ss_adc_scan": "driver", "ss_bus_recover": "driver", "ss_bus": "driver", "ss_timer_control": "driver", "ss_uart_rx": "driver",
                 "ss_sd_read": "driver", "ss_qspi": "driver"}.get(gate, gate[3:])
     return gate, "self." + receiver + "_call"
 

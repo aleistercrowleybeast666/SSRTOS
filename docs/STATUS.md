@@ -673,3 +673,9 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 新增 `event_irq=1`、成对预留事件与错误向量、硬件进度和应用取回分离。清除挂起、取消、无进度重复中断与超时由既有事务管理器协调。首次重复请求测试缺少 RXDR 读取消除 RXNE 的模型副作用，补上后复验。六包 Rust 234 项及端口静态与跨架构检查通过。[11 个实际 ARM 构建与复核](../tests/engineering/event-build.json)含四个 Standard、三个 Protected 的单次事件配置和 H743 两种模式的旧轮询/DMA 配置复验。
 
 发现 H743 SPI v3 的 SR 和 IFCR 偏移均少 4 字节，原寄存器模型存在相同错误，历史普通 SPI 证据按[影响说明](STM32_BUSES.md)限制使用。现由 layout.toml 生成。独立调用解析器和 ARM GCC，各以同一批 ST CMSIS 头文件完成 [762 次偏移核对](../tests/engineering/register-layout.json)，双路径均拒绝原错误。实板复验待后续接线。
+
+### STM32 阶段 3j · I²C 单主总线恢复
+
+`ss_driver_i2c_recover_start` 与 Rust 对应入口仅按配置引入。在中断、DMA 和轮询之间复用事务、超时与清理机制，要求独占管理权限。开漏恢复分步进行，最多九次恢复时钟，未确认退出的实例保持不可复用。见 [总线说明](STM32_BUSES.md)。
+
+主机六包 237 项通过，四系列 [7 个 ARM 制品](../tests/engineering/recover-build.json) 通过，含 F4/G4/H7 Protected，5 组错误配置、4 次路由表变更和过期证据被拒绝。静态移植检查 37 项源码与 14 项汇编链接反例通过。保留通用 SPI/I²C 设备事务和外部总线故障实板 UNKNOWN。未改内核及历史记录。

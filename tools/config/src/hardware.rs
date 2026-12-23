@@ -335,6 +335,25 @@ impl Project {
                     "stepped requires 0 or an enabled SPI/I2C/ADC controller with value 1",
                 ));
             }
+            if d.clearable() {
+                if !enabled
+                    || !(64..=100000).contains(&k.tick_hz)
+                    || !self
+                        .system
+                        .apps
+                        .iter()
+                        .flat_map(|a| &a.permissions)
+                        .any(|g| {
+                            self.hardware.controller(&g.device) == d.name
+                                && g.exclusive
+                                && g.first == 0
+                                && g.last == 0
+                                && g.rights == [Right::Manage]
+                        })
+                {
+                    return Err(issue("I2C recovery requires an enabled single-master bus, 64..100000 Hz kernel ticks and a separate exclusive manage grant on 0"));
+                }
+            }
             let staged_bus = d.stepped_bus(self.system.mode, chip.driver);
             let staged_adc = d.stepped_adc(self.system.mode);
             if (staged_bus || staged_adc)
@@ -348,9 +367,9 @@ impl Project {
                 outputs = 1;
             }
             if staged_bus {
-                if d.settings.get("bus_clear") == Some(&1) {
+                if d.settings.get("bus_clear") == Some(&1) && !d.clearable() {
                     return Err(issue(
-                        "stepped I2C cannot pulse GPIO for bus_clear in the service call",
+                        "stepped I2C cannot pulse GPIO for bus_clear without single_master=1 and explicit recovery",
                     ));
                 }
                 // Bit 0 selects the staged API. Bit 1 suppresses *all* GPIO

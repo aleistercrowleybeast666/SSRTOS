@@ -90,6 +90,7 @@
         "uart_completion_try",
         "spi_start",
         "i2c_start",
+        "i2c_recover_start",
         "spi_transfer",
         "spi_transfer_word",
         "i2c_read",

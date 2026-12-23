@@ -524,7 +524,14 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
             let rule = if let Some(&[_, owner, tx, _, rx, _, _, _]) =
                 dma_routes.iter().find(|r| r[0] as usize == d)
             {
-                format!("{mask} ≥ 32 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ ({mask} % 2 = 1 → 0 < {rx}) ∧ ({mask} / 2 % 2 = 1 → 0 < {tx})")
+                if h.devices[d].clearable() && mask == 8 {
+                    format!(
+                        "{mask} = 8 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ {} = 0 ∧ {} = 0",
+                        grant.first, grant.last
+                    )
+                } else {
+                    format!("{mask} ≥ 32 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ ({mask} % 2 = 1 → 0 < {rx}) ∧ ({mask} / 2 % 2 = 1 → 0 < {tx})")
+                }
             } else {
                 format!(
                     "{mask} ≥ 32 → {} = true ∧ {mask} / 2 % 2 = 1",

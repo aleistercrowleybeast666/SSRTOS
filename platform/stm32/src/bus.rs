@@ -5,6 +5,8 @@ use super::{bus_v1, native::Route, selected, silicon::Ip, Device, Kind, Register
 pub mod burst;
 #[cfg(any(test, feature = "ip-events"))]
 mod events;
+#[cfg(any(test, feature = "ip-recover"))]
+mod recovery;
 mod routed;
 #[cfg(any(test, feature = "ip-scan"))]
 mod scan;
@@ -101,6 +103,8 @@ pub struct Controller<'a, R> {
     burst: burst::State<'a>,
     #[cfg(any(test, feature = "ip-events"))]
     events: events::State,
+    #[cfg(any(test, feature = "ip-recover"))]
+    recovery: recovery::Clear,
     phase: Phase,
     internal: bool,
     base: u32,
@@ -127,6 +131,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             burst: burst::State::empty(),
             #[cfg(any(test, feature = "ip-events"))]
             events: events::State::Off,
+            #[cfg(any(test, feature = "ip-recover"))]
+            recovery: recovery::Clear::new(),
             phase: Phase::Idle,
             internal: false,
             base: 0,
@@ -145,7 +151,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         self
     }
     fn resolve(&mut self, op: Transfer, tx: usize) -> Ss {
-        if tx > CAPACITY || op.receive > CAPACITY || tx + op.receive == 0 {
+        if tx > CAPACITY || op.receive > CAPACITY || tx + op.receive == 0 && op.bus != Bus::Recover
+        {
             return Err(SsResult::Invalid);
         }
         let d = self
@@ -172,6 +179,12 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                     if d.dma && selected::UART && op.endpoint == 0 => {}
                 (Bus::Spi, Ip::Spi1 | Ip::Spi2 | Ip::Spi3)
                     if selected::STEP_SPI && op.endpoint == 0 => {}
+                #[cfg(any(test, feature = "ip-recover"))]
+                (Bus::Recover, Ip::I2C1 | Ip::I2C2)
+                    if selected::STEP_I2C
+                        && plan.words[5] & (1 << 23) != 0
+                        && tx + op.receive == 0
+                        && op.endpoint == 0 => {}
                 (Bus::I2c, Ip::I2C1 | Ip::I2C2)
                     if selected::STEP_I2C && (8..=119).contains(&op.endpoint) => {}
                 _ => return Err(SsResult::Invalid),
@@ -452,9 +465,16 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         };
         self.routes.get(i as usize)?.adc_channels()
     }
-    #[cfg(any(test, feature = "ip-events"))]
     fn armed(&self) -> bool {
-        self.events != events::State::Off
+        #[cfg(any(test, feature = "ip-recover"))]
+        if self.recovery.active() {
+            return true;
+        }
+        #[cfg(any(test, feature = "ip-events"))]
+        if self.events != events::State::Off {
+            return true;
+        }
+        false
     }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss {
         if self.phase != Phase::Idle || self.armed() {
@@ -469,12 +489,16 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         self.data[..bytes.len()].copy_from_slice(bytes);
         if let Some(plan) = self.route {
             #[cfg(any(test, feature = "ip-burst"))]
-            if op.bus != Bus::Adc && self.dma_for(op.device) {
+            if !matches!(op.bus, Bus::Adc | Bus::Recover) && self.dma_for(op.device) {
                 return self.start_dma(plan, op);
             }
             #[cfg(any(test, feature = "ip-scan"))]
             if op.bus == Bus::Adc {
                 return self.begin_scan(plan, op);
+            }
+            #[cfg(any(test, feature = "ip-recover"))]
+            if op.bus == Bus::Recover {
+                return self.clear_start(plan);
             }
             self.begin_routed(plan)?;
             #[cfg(any(test, feature = "ip-events"))]
@@ -498,6 +522,18 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         Ok(())
     }
 
+    #[cfg(any(test, feature = "ip-recover"))]
+    fn step_at(&mut self, now: u32) -> Ss<Option<&[u8]>> {
+        if self.recovery.active() {
+            let p = self.route.ok_or(SsResult::State)?;
+            return if self.clear_step(p, now)? {
+                Ok(Some(&[]))
+            } else {
+                Ok(None)
+            };
+        }
+        self.step()
+    }
     fn step(&mut self) -> Ss<Option<&[u8]>> {
         #[cfg(any(test, feature = "ip-events"))]
         if let Some(p) = self.route.filter(|p| p.events()) {
@@ -544,6 +580,10 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     }
 
     fn abort(&mut self) -> Ss {
+        #[cfg(any(test, feature = "ip-recover"))]
+        if self.recovery.active() {
+            return self.clear_finish(self.route.ok_or(SsResult::State)?);
+        }
         #[cfg(any(test, feature = "ip-events"))]
         if self.armed() {
             return self.cancel_event(self.route.ok_or(SsResult::State)?);

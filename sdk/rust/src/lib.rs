@@ -610,6 +610,7 @@ pub mod driver {
     const _: () = assert!(core::mem::size_of::<DriverPacket>() == 68);
 
     extern "C" {
+        fn ss_driver_i2c_recover_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
         fn ss_driver_adc_scan_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
         fn ss_driver_uart_dma_start(id: u16, endpoint: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_spi_start(id: u16, cs: u32, req: *mut BusRequest, timeout: u32) -> i32;
@@ -740,6 +741,13 @@ pub mod driver {
             let mut v = 0;
             checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
             u8::try_from(v).map_err(|_| super::Error::OVERFLOW)
+        }
+        /// Explicit single-master bus recovery, at most one step per kernel tick.
+        pub fn i2c_recover_start(self, timeout: u32) -> Result<u32> {
+            let mut generation = 0;
+            // SAFETY: output is a writable stack word for this call.
+            checked(unsafe { ss_driver_i2c_recover_start(self.0,timeout,&mut generation) })?;
+            Ok(generation)
         }
         /// Collect a static ADC sequence. Poll the ticket for little-endian u16 samples.
         pub fn adc_scan_start(self, timeout: u32) -> Result<u32> {

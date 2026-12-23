@@ -19,9 +19,16 @@ pub fn bus_setting(n: &str, k: &str) -> bool {
                 k,
                 "mode" | "divider" | "data_bits" | "lsb_first" | "half_duplex" | "hw_cs"
             ))
-        || (i2c(n) && matches!(k, "bus_clear" | "speed_hz" | "rise_ns" | "fall_ns"))
+        || (i2c(n)
+            && matches!(
+                k,
+                "single_master" | "bus_clear" | "speed_hz" | "rise_ns" | "fall_ns"
+            ))
 }
 impl crate::Project {
+    pub fn bus_recovery(&self) -> bool {
+        self.hardware.devices.iter().any(Device::clearable)
+    }
     pub fn bus_irqs(&self) -> Vec<[u8; 4]> {
         self.hardware
             .devices
@@ -45,6 +52,35 @@ impl crate::Project {
     }
 }
 impl Device {
+    pub fn clearable(&self) -> bool {
+        i2c(&self.name)
+            && self.settings.get("single_master") == Some(&1)
+            && self.settings.get("bus_clear") == Some(&1)
+    }
+    pub(crate) fn clear_mapping(&self, driver: &str) -> Result<u32, &'static str> {
+        let family = match driver {
+            "f103" => 0,
+            "f407" => 1,
+            "g474" => 2,
+            "h743" => 3,
+            _ => return Err("missing I2C pad adapter"),
+        };
+        let spec = crate::instances::ROUTES
+            .iter()
+            .find(|(f, k, ..)| *f == driver && *k == self.name)
+            .ok_or("missing I2C route")?
+            .3;
+        let id = |role: &str| {
+            let signal = format!("{}_{role}", self.name);
+            let pad = spec
+                .iter()
+                .find(|(pin, s, _)| *s == signal && self.pins.iter().any(|p| p == *pin))
+                .ok_or("missing I2C recovery pad")?;
+            let (bank, n) = crate::hardware::pin_id(pad.0).ok_or("bad recovery pin")?;
+            Ok::<u32, &'static str>(u32::from(bank) * 16 + u32::from(n))
+        };
+        Ok((family << 24) | (1 << 23) | (id("SDA")? << 16) | (id("SCL")? << 9))
+    }
     pub fn event_bus(&self) -> bool {
         bus(&self.name) && self.settings.get("event_irq") == Some(&1)
     }
@@ -180,8 +216,14 @@ pub(super) fn spi_words(
 pub(super) fn i2c_words(d: &Device, ip: Ip, hz: u32) -> Result<[u32; 6], &'static str> {
     let get = |k: &str, v: u32| d.settings.get(k).copied().unwrap_or(v);
     let rate = get("speed_hz", 100_000);
-    if get("bus_clear", 0) != 0 || !(10_000..=400_000).contains(&rate) {
-        return Err("routed I2C requires 10..400 kHz and no GPIO pulses");
+    if get("bus_clear", 0) > 1
+        || get("single_master", 0) > 1
+        || get("bus_clear", 0) != get("single_master", 0)
+        || !(10_000..=400_000).contains(&rate)
+    {
+        return Err(
+            "routed I2C requires 10..400 kHz, recovery needs bus_clear=1 and single_master=1",
+        );
     }
     let fast = rate > 100_000;
     let rise = get("rise_ns", if fast { 300 } else { 1000 });

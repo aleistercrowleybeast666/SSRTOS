@@ -51,6 +51,7 @@ pub enum DriverInterface {
     UartCompletionTry,
     SpiStart,
     I2cStart,
+    I2cRecoverStart,
     SpiTransfer,
     SpiTransferWord,
     I2cRead,
@@ -84,7 +85,7 @@ impl DriverUse {
             | FdcanReceiveTry | TimerRead | TimerQuery | TimerCaptureTry | AdcRead
             | AdcScanStart | FlashRead | QspiIdentify | SdReadTry => vec![Read],
             TimerConfigure => vec![Configure],
-            TimerRun => vec![Manage],
+            TimerRun | I2cRecoverStart => vec![Manage],
             TimerReset => vec![Reset],
             GpioWrite | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite => {
                 vec![Write]
@@ -150,6 +151,12 @@ impl DriverInterface {
             }
             (UartReadTry, key) if crate::routing::uart(key) => b == 0 && d.mask & 1 != 0 && !d.dma,
             (SpiStart, n) if crate::routing::spi(n) => b == 0 && d.mask == 1,
+            (I2cRecoverStart, n) if crate::routing::i2c(n) => {
+                b == 0
+                    && d.route
+                        .as_ref()
+                        .is_some_and(|p| p.words[5] & (1 << 23) != 0)
+            }
             (I2cStart, n) if crate::routing::i2c(n) => a >= 8 && b <= 119 && d.mask == 1,
             (UartTransmitAsync | UartCompletionTry, "USART2") => {
                 b == 0 && d.dma && d.route.is_none()

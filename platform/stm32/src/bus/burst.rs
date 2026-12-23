@@ -217,7 +217,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         }
         self.burst.started = true;
         match op.bus {
-            Bus::Adc => return Err(SsResult::Unsupported),
+            Bus::Adc | Bus::Recover => return Err(SsResult::Unsupported),
             Bus::Spi => {
                 if p.hw.ip == Ip::Spi3 {
                     // CFG1 is writable only with SPE clear. Start comes after CS.

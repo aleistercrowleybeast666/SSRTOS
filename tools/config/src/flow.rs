@@ -191,6 +191,16 @@ impl Project {
                     .iter()
                     .filter(|g| hw.controller(&g.device) == d.name)
                 {
+                    if d.clearable()
+                        && g.rights == [Right::Manage]
+                        && g.exclusive
+                        && g.first == 0
+                        && g.last == 0
+                        && owner.is_none_or(|old| old == i)
+                    {
+                        owner = Some(i);
+                        continue;
+                    }
                     if !g.exclusive
                         || !g.rights.contains(&Right::Dma)
                         || owner.is_some_and(|old| old != i)

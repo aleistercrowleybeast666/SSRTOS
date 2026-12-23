@@ -95,3 +95,21 @@ settings = { init=1, baud=115200, idle=1, dma_tx=1, dma_rx=1, dma_tx_slot=7 }
 ### H743 SPI v3 偏移更正
 
 `7e6ae48` 引入的普通 SPI v3 路径将状态寄存器看作 0x10、清除寄存器看作 0x14，旧寄存器模型也沿用了同样的假设。这会误读 IER 和尝试写 SR，传输可能无法推进。影响 H743 对应的普通 SPI 轮询和 `8a9fc77` 起的该 SPI DMA 路径。专用 QUADSPI 模块和其既往板载 Flash 读取不使用这套寄存器。依据 [ST H743 CMSIS](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h) 的 SPI_TypeDef，修正为 IER 0x10、SR 0x14 和 IFCR 0x18。新代码使用生成的常量。保留修订前的 bus-build 和 burst-build 记录用于历史追溯，原 H743 SPI 的模型及构建不可作为修订后制品的复验证据。新增测试核对只读状态、W1C 写入、保持时间和事件中断的区别。实板结果仍为 UNKNOWN。
+
+## 显式 I²C 总线恢复
+
+在已确认只有一个主机、引脚具备开漏与外部上拉的总线上启用。该功能用于从机未释放 SDA 的场景，操作可能改变从机状态，详见 [UM10204 §3.1.16](https://www.nxp.com/docs/en/user-guide/UM10204.pdf)。不支持多个主机竞争时通过 GPIO 强制接管。
+
+```toml
+# hardware.toml 的 I2C1 实例，SCL/SDA 仍按包型选择
+settings = {init=1, speed_hz=100000, single_master=1, bus_clear=1}
+# system.toml 的同一应用
+permissions = [
+    {device="I2C1", rights=["manage"], exclusive=true},
+    {device="I2C1", first=82, last=82, rights=["read","write"], exclusive=true}
+]
+```
+
+用 `ss_driver_i2c_recover_start(id,ticks,&generation)` 或 Rust `h.i2c_recover_start(ticks)` 启动，使用原总线轮询接口取回零字节结果或按代数取消。恢复占用该实例，普通从机地址权限不允许发起。配置限制为周期 tick 64 至 100000 Hz，超时以 tick 计。每次轮询最多推进一个阶段，间隔至少两个 tick。若每两 tick 轮询一次，可先给 100 tick 用于测试，仍应按实际调度间隔设置期限。
+
+SCL 低时等待释放，不驱动高电平。两线空闲可直接结束。SDA 低时最多给出九个时钟，提前释放后生成 STOP。取消和错误清理恢复开漏复用、重装本实例的参数。无法确认设备退出忙状态时禁止复用。返回成功只表示本次恢复流程结束，调用方还需重新确认从机状态。旧同步接口的使用条件维持原限。参考[寄存器模型与逐步取消测试](../platform/stm32/src/bus/recovery.rs)和[ARM 构建及制品复核](../tests/engineering/recover-build.json)。外部上拉、时钟延展和实际从机恢复留待接线验证。

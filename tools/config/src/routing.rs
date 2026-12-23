@@ -182,6 +182,9 @@ impl Route {
             Ip::Tim => timer::words(d, driver, hz)?,
             _ => return Err("no native controller protocol selected"),
         };
+        if d.clearable() {
+            words[5] |= d.clear_mapping(driver)?
+        }
         if d.event_bus() {
             words[5] |= 1 << 31;
         }
