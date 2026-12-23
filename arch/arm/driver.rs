@@ -38,7 +38,7 @@ pub(super) fn init() -> Ss {
         if let Kind::Route(index)=d.kind {
             if d.enabled {
                 let route=IP_ROUTES.get(index as usize).ok_or(SsResult::State)?;
-                #[cfg(all(ss_h743,ss_bus))]
+                #[cfg(all(ss_h743,ss_bus,not(ss_clock_plan)))]
                 board.serial_source(route.hw)?;
                 route.init(&mut board.io)?;
             }
@@ -46,7 +46,7 @@ pub(super) fn init() -> Ss {
         }
         #[cfg(ss_can_tx)]
         if matches!(d.kind,Kind::Can1|Kind::Fdcan1) && d.enabled {
-            #[cfg(any(ss_g474,ss_h743))]
+            #[cfg(all(any(ss_g474,ss_h743),not(ss_clock_plan)))]
             board.can_source()?;
             can::controller(&mut board.io).enable()?;
             continue

@@ -685,3 +685,9 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 引入主机端 [静态时钟描述](../platform/stm32/clocks.toml)、`ss clock solve` 和 `ss clock check`。包括 F103 的 HSI/2 与 HSE 倍频、H7 的 CSI、分频、供电档、Flash、标称频率及有来源声明时的 CPU 容差区间。G4 高频按中间分频切换。F407 和 H743 的扩展高频方案要求明确板级条件，见 [时钟指南](STM32_CLOCKS.md)。
 
 主机六包 240 项通过。[7 个 ARM 构建](../tests/engineering/clock-build.json)分别覆盖 72、168、170、400 MHz 的标称配置，含三个 Protected，20 次启动表变更、4 次过期证据被拒绝。旧三组 PLL、两种最终时钟表变更与 IOC 往返回归通过。没有实际改变硬件频率或认证高频档，不复用早期实板吞吐量。
+
+### STM32 阶段 4b · 外设时钟和启动一致性
+
+增加共享时钟选择器、H7 PLL2/3、F4 PLLI2S、主 PLL 支路、LSI/LSE/CSI/HSI48 与外设需求求解。RTCSEL 已有不同选择时保留备份域并报告启动错误。F103 老式 UART、I²C、TIM2 现在使用实际总线频率。扩展 G4/H7 串口、总线、ADC、FDCAN 的非复位取钟，SD/QUADSPI 维持现有协议保证的频率限制。参考 [时钟指南](STM32_CLOCKS.md)。
+
+主机六包 245 项、旧时钟与 IOC 往返和静态移植反例通过。使用 ST 本地资料编译核对 [35 个字段和 133 项源编码](../tests/engineering/clock-fields.json)。[18 个镜像](../tests/engineering/mux-build.json)中 Standard 12、Protected 6，含 H743 组合时钟、G4/H7 FDCAN、ADC 扫描 DMA 与 UART。12 次读回表变更和 4 组过期证据被拒绝。脚本初版把顶层字段排入 PLL 子表，解析失败，已修复并对所有输入复验。以上是主机与 ARM 制品结果，实板 UNKNOWN。

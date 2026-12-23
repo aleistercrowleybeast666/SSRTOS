@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 [features]
 fixed-ip = []
+backup-clock = []
 ip-adc = []
 ip-can = []
 ip-dac = []

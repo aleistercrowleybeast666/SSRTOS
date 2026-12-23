@@ -1,5 +1,6 @@
 //! Deterministic integer solver. The same validator checks automatic and manual trees.
 use super::*;
+mod peripherals;
 const AHB: [u32; 9] = [1, 2, 4, 8, 16, 64, 128, 256, 512];
 const APB: [u32; 5] = [1, 2, 4, 8, 16];
 
@@ -16,6 +17,8 @@ pub struct Request {
     pub ahb_hz: Option<u32>,
     pub apb1_hz: Option<u32>,
     pub apb2_hz: Option<u32>,
+    #[serde(default)]
+    pub peripheral_hz: BTreeMap<String, u32>,
 }
 #[derive(Debug, Clone, Serialize)]
 pub struct Solution {
@@ -79,6 +82,7 @@ impl Request {
         }
         self.options.point(c.driver, self.cpu_hz)?;
         let mut diagnostic = None;
+        let mut remaining = 8192usize;
         for ahb in AHB {
             let Some(sys) = self
                 .cpu_hz
@@ -92,7 +96,10 @@ impl Request {
             let input = x.input(&c.reference("Clock"), c)?;
             if !self.source.multiplied() {
                 if sys == input {
-                    return check(c, x);
+                    match self.realize(c, x, &mut remaining) {
+                        Ok(s) => return Ok(s),
+                        Err(e) => diagnostic = Some(e),
+                    }
                 }
                 continue;
             }
@@ -119,10 +126,14 @@ impl Request {
                         continue;
                     }
                     x.pll = Some(p);
-                    match check(c, x.clone()) {
+                    match self.realize(c, x.clone(), &mut remaining) {
                         Ok(s) if s.cpu_hz == self.cpu_hz => return Ok(s),
                         Err(e) => diagnostic = Some(e),
                         _ => {}
+                    }
+                    // Equivalent M/N pairs yield the same VCO and outputs.
+                    if self.options.i2s.is_none() {
+                        break;
                     }
                 }
             }

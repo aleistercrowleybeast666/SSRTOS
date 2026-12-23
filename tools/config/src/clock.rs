@@ -4,7 +4,11 @@ use crate::{chip::Chip, validate::error, Diagnostic, Hardware, Mode, Project};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+mod mux;
+mod outputs;
 mod plan;
+pub use mux::{selectors, AdcClock, Selector};
+pub use outputs::AuxPll;
 mod profile;
 mod solve;
 pub use plan::Plan;
@@ -86,6 +90,10 @@ pub struct Rates {
     pub tim_apb2_hz: u32,
     pub budget_hz: Option<u32>,
     pub peripheral_hz: BTreeMap<String, u32>,
+    /// Source rates, selected kernel inputs and shared fields before per-IP dividers.
+    pub domains: BTreeMap<String, u32>,
+    pub selected: BTreeMap<String, String>,
+    pub adc: BTreeMap<String, AdcClock>,
     pub flash_wait_states: Option<u8>,
     pub voltage_scale: Option<u8>,
 }
@@ -244,9 +252,16 @@ impl Hardware {
             tim_apb2_hz: t2,
             budget_hz: c.budget_timer().map(|_| t1),
             peripheral_hz: BTreeMap::new(),
+            domains: BTreeMap::new(),
+            selected: BTreeMap::new(),
+            adc: BTreeMap::new(),
             flash_wait_states: self.clock.as_ref().map(|x| x.flash_wait_states),
             voltage_scale: self.clock.as_ref().map(|x| x.voltage_scale),
         };
+        if let Some(x) = &self.clock {
+            outputs::synthesize(c, self, x, &mut rates)?;
+            mux::resolve(c, self, x, &mut rates)?;
+        }
         for d in &self.devices {
             if let Some(hz) = rates.driver_hz(&d.name, c.driver) {
                 rates.peripheral_hz.insert(d.name.clone(), hz);
@@ -258,6 +273,12 @@ impl Hardware {
 
 impl Rates {
     pub fn driver_hz(&self, name: &str, driver: &str) -> Option<u32> {
+        if let Some(clock) = self.adc.get(name) {
+            return Some(clock.hz);
+        }
+        if let Some(hz) = mux::frequency(&self.selected, &self.domains, driver, name) {
+            return Some(hz);
+        }
         Some(match name {
             "TIM1" | "TIM8" => self.tim_apb2_hz,
             "TIM2" | "TIM3" | "TIM4" | "TIM5" => self.tim_apb1_hz,
@@ -337,23 +358,49 @@ impl Project {
         {
             let ok = match d.name.as_str() {
                 n if crate::routing::uart(n) => true,
-                "SPI1" | "SPI2" | "SPI3" if c.driver == "h743" => false,
                 n if crate::routing::spi(n) => true,
                 n if crate::routing::i2c(n) && d.route_bus(c.driver) => true,
                 "DAC" => true,
                 "CAN1" if d.ticketed_can() => c.driver == "f407",
-                "FDCAN1" if d.ticketed_can() => c.driver == "g474",
+                "FDCAN1" if d.ticketed_can() => {
+                    matches!(c.driver, "g474" | "h743")
+                        && r.peripheral_hz.get(&d.name).is_some_and(|&hz| {
+                            hz <= if c.driver == "g474" {
+                                170_000_000
+                            } else {
+                                80_000_000
+                            }
+                        })
+                }
                 "CAN1" => c.driver == "f407" && matches!(r.apb1_hz, 16_000_000 | 24_000_000),
                 n if crate::routing::timer(n) && d.route_timer(c.driver) => true,
                 "TIM1" | "TIM2" => r.peripheral_hz[&d.name].is_multiple_of(1_000_000),
                 "I2C1" | "I2C2" => {
-                    c.driver == "f407"
+                    matches!(c.driver, "f103" | "f407")
                         && (2_000_000..=42_000_000).contains(&r.apb1_hz)
                         && r.apb1_hz.is_multiple_of(1_000_000)
                 }
-                "QUADSPI" => c.driver == "h743" && r.ahb_hz == 64_000_000,
+                "QUADSPI" => c.driver == "h743" && r.peripheral_hz.contains_key("QUADSPI"),
+                "SDMMC1" => {
+                    c.driver == "h743" && r.peripheral_hz.get("SDMMC1") == Some(&32_000_000)
+                }
+                "SDIO" => {
+                    c.driver == "f407"
+                        && r.peripheral_hz.get("SDIO")
+                            == Some(
+                                &(if self.native_card() {
+                                    12_800_000
+                                } else {
+                                    48_000_000
+                                }),
+                            )
+                }
+                "USB" => c.driver == "g474" && r.selected.get("USB").is_some_and(|s| s == "HSI48"),
                 _ if d.scan() => true,
-                "ADC1" => c.driver == "f407" && r.apb2_hz <= 60_000_000,
+                "ADC1" => {
+                    c.driver == "f103"
+                        || c.driver == "f407" && r.adc.get("ADC1").is_some_and(|a| a.divisor == 2)
+                }
                 s => s.starts_with("GPIO"),
             };
             if !ok {

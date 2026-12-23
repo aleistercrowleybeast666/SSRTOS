@@ -168,12 +168,24 @@ impl<R: Registers> H743<'_, R> {
             Kind::Gpio(bank) if selected::GPIO && bank <= 6 => ip::clock(&mut self.io, AHB4, bank),
             Kind::Usart1 if selected::UART => {
                 ip::clock(&mut self.io, APB2, 4);
-                ip::uart_v2_init(&mut self.io, UART1, Self::RATES[1], d.parameter, false)?;
+                ip::uart_v2_init(
+                    &mut self.io,
+                    UART1,
+                    R::SERIAL_HZ.map_or(Self::RATES[1], |v| v[0]),
+                    d.parameter,
+                    false,
+                )?;
             }
             Kind::Usart2 if selected::UART => {
                 let io = &mut self.io;
                 ip::clock(io, APB1L, 17);
-                ip::uart_v2_init(io, UART, Self::RATES[0], d.parameter, d.mask == 3 && d.dma)?;
+                ip::uart_v2_init(
+                    io,
+                    UART,
+                    R::SERIAL_HZ.map_or(Self::RATES[0], |v| v[1]),
+                    d.parameter,
+                    d.mask == 3 && d.dma,
+                )?;
                 if d.dma {
                     ip::clock(io, AHB1, 0);
                     if io.read(STREAM) & 1 != 0 {
@@ -195,8 +207,10 @@ impl<R: Registers> H743<'_, R> {
                 CAN.init(&mut self.io, d.parameter >> 1, d.parameter & 1 != 0)?;
             }
             Kind::Sdmmc1 if selected::SD && d.parameter <= 2 => {
-                self.ensure_pll()?;
-                self.io.update(RCC + 0x4c, 1 << 16, 0);
+                if R::BUS_HZ.is_none() {
+                    self.ensure_pll()?;
+                    self.io.update(RCC + 0x4c, 1 << 16, 0);
+                }
                 ip::clock(&mut self.io, AHB3, 16);
                 self.io.write(SD, 0);
                 self.io
@@ -210,16 +224,24 @@ impl<R: Registers> H743<'_, R> {
             }
             Kind::QuadSpi if selected::QSPI => {
                 let io = &mut self.io;
-                // Source HCLK3. Prescaler 63 selects 1 MHz at reset HSI64.
-                io.update(RCC + 0x4c, 3 << 4, 0);
+                let hz = if let Some(v) = R::SERIAL_HZ {
+                    v[2]
+                } else {
+                    io.update(RCC + 0x4c, 3 << 4, 0);
+                    64_000_000
+                };
+                if !(1..=200_000_000).contains(&hz) {
+                    return Err(SsResult::State);
+                }
+                let divider = hz.div_ceil(1_000_000) - 1;
                 ip::clock(io, AHB3, 14);
                 if io.read(Q_SR) & Q_BUSY != 0 {
                     return Err(SsResult::Busy);
                 }
-                io.write(QSPI, 63 << 24);
+                io.write(QSPI, divider << 24);
                 io.write(QSPI + 4, (22 << 16) | (7 << 8));
                 io.write(Q_FCR, 0x1b);
-                io.write(QSPI, (63 << 24) | 1);
+                io.write(QSPI, (divider << 24) | 1);
             }
             Kind::Adc3 if selected::ADC && d.parameter == 19 && d.mask == 0 => {
                 self.reference_init()?

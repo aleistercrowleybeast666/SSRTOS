@@ -124,6 +124,50 @@
   },
   "additionalProperties": false,
   "definitions": {
+    "AuxPll": {
+      "type": "object",
+      "required": [
+        "m",
+        "n"
+      ],
+      "properties": {
+        "m": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "n": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "p": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "q": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "r": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
     "Clock": {
       "type": "object",
       "required": [
@@ -238,9 +282,91 @@
     "Options": {
       "type": "object",
       "properties": {
+        "adc_div": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "aux_bypass": {
+          "type": "boolean"
+        },
+        "aux_hse_hz": {
+          "description": "Extra oscillator for peripherals when the main clock is independent.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
         "confirm_ldo": {
           "description": "Explicit LDO board declaration. H743 only.",
           "type": "boolean"
+        },
+        "enable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "i2s": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AuxPll"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kernels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "lse_bypass": {
+          "type": "boolean"
+        },
+        "lse_hz": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "outputs": {
+          "description": "Secondary PLL1 outputs, e.g. PLL1Q=7 means divide by seven.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0.0
+          }
+        },
+        "pll2": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AuxPll"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pll3": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AuxPll"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "tolerance_ppm": {
           "description": "Total assumed tolerance for the CPU, including source and synthesis.",

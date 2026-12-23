@@ -49,6 +49,30 @@ pub struct Options {
     /// Total assumed tolerance for the CPU, including source and synthesis.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tolerance_ppm: Option<u32>,
+    /// Extra oscillator for peripherals when the main clock is independent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aux_hse_hz: Option<u32>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub aux_bypass: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lse_hz: Option<u32>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub lse_bypass: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub enable: Vec<String>,
+    /// Secondary PLL1 outputs, e.g. PLL1Q=7 means divide by seven.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub outputs: BTreeMap<String, u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pll2: Option<AuxPll>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pll3: Option<AuxPll>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub i2s: Option<AuxPll>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub kernels: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub adc_div: Option<u32>,
 }
 impl Options {
     pub(super) fn empty(&self) -> bool {

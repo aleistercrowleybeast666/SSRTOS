@@ -1,0 +1,44 @@
+# Bit encodings of selected RCC fields. Index = selector. An empty string
+# indicates a reserved or unavailable source. Members share one field.
+[f103]
+USB = { reg = 0x4, shift = 22, bits = 1, sources = ["PLL1_1P5","PLL1"] }
+
+[f407]
+I2S = { reg = 0x8, shift = 23, bits = 1, sources = ["I2SR"], instances = ["I2S2","I2S3"] }
+
+[g474]
+USART1 = { reg = 0x88, shift = 0, bits = 2, sources = ["PCLK2","SYSCLK","HSI","LSE"] }
+USART2 = { reg = 0x88, shift = 2, bits = 2, sources = ["PCLK1","SYSCLK","HSI","LSE"] }
+USART3 = { reg = 0x88, shift = 4, bits = 2, sources = ["PCLK1","SYSCLK","HSI","LSE"] }
+UART4 = { reg = 0x88, shift = 6, bits = 2, sources = ["PCLK1","SYSCLK","HSI","LSE"] }
+UART5 = { reg = 0x88, shift = 8, bits = 2, sources = ["PCLK1","SYSCLK","HSI","LSE"] }
+LPUART1 = { reg = 0x88, shift = 10, bits = 2, sources = ["PCLK1","SYSCLK","HSI","LSE"] }
+I2C1 = { reg = 0x88, shift = 12, bits = 2, sources = ["PCLK1","SYSCLK","HSI"] }
+I2C2 = { reg = 0x88, shift = 14, bits = 2, sources = ["PCLK1","SYSCLK","HSI"] }
+I2C3 = { reg = 0x88, shift = 16, bits = 2, sources = ["PCLK1","SYSCLK","HSI"] }
+I2C4 = { reg = 0x9c, shift = 0, bits = 2, sources = ["PCLK1","SYSCLK","HSI"] }
+LPTIM1 = { reg = 0x88, shift = 18, bits = 2, sources = ["PCLK1","LSI","HSI","LSE"] }
+FDCAN = { reg = 0x88, shift = 24, bits = 2, sources = ["HSE","PLL1Q","PCLK1"], instances = ["FDCAN1","FDCAN2","FDCAN3"], max = 170000000 }
+USB = { reg = 0x88, shift = 26, bits = 2, sources = ["HSI48","","PLL1Q"] }
+ADC12 = { reg = 0x88, shift = 28, bits = 2, sources = ["","PLL1P","SYSCLK"], instances = ["ADC1","ADC2"] }
+ADC345 = { reg = 0x88, shift = 30, bits = 2, sources = ["","PLL1P","SYSCLK"], instances = ["ADC3","ADC4","ADC5"] }
+QUADSPI = { reg = 0x9c, shift = 20, bits = 2, sources = ["SYSCLK","HSI","PLL1Q"] }
+
+[h743]
+QUADSPI = { reg = 0x4c, shift = 4, bits = 2, sources = ["HCLK","PLL1Q","PLL2R","PER"], max = 200000000 }
+SDMMC = { reg = 0x4c, shift = 16, bits = 1, sources = ["PLL1Q","PLL2R"], instances = ["SDMMC1","SDMMC2"], max = 200000000 }
+PER = { reg = 0x4c, shift = 28, bits = 2, sources = ["HSI","CSI","HSE"], max = 64000000 }
+SPI123 = { reg = 0x50, shift = 12, bits = 3, sources = ["PLL1Q","PLL2P","PLL3P","","PER"], instances = ["SPI1","SPI2","SPI3"], max = 200000000 }
+SPI45 = { reg = 0x50, shift = 16, bits = 3, sources = ["PCLK2","PLL2Q","PLL3Q","HSI","CSI","HSE"], instances = ["SPI4","SPI5"], max = 100000000 }
+FDCAN = { reg = 0x50, shift = 28, bits = 2, sources = ["HSE","PLL1Q","PLL2Q"], instances = ["FDCAN1","FDCAN2"], max = 80000000 }
+USART234578 = { reg = 0x54, shift = 0, bits = 3, sources = ["PCLK1","PLL2Q","PLL3Q","HSI","CSI","LSE"], instances = ["USART2","USART3","UART4","UART5","UART7","UART8"], max = 100000000 }
+USART16 = { reg = 0x54, shift = 3, bits = 3, sources = ["PCLK2","PLL2Q","PLL3Q","HSI","CSI","LSE"], instances = ["USART1","USART6"], max = 100000000 }
+I2C123 = { reg = 0x54, shift = 12, bits = 2, sources = ["PCLK1","PLL3R","HSI","CSI"], instances = ["I2C1","I2C2","I2C3"], max = 100000000 }
+USB = { reg = 0x54, shift = 20, bits = 2, sources = ["","PLL1Q","PLL3Q","HSI48"] }
+LPTIM1 = { reg = 0x54, shift = 28, bits = 3, sources = ["PCLK1","PLL2P","PLL3R","LSE","LSI","PER"], max = 100000000 }
+LPUART1 = { reg = 0x58, shift = 0, bits = 3, sources = ["PCLK4","PLL2Q","PLL3Q","HSI","CSI","LSE"], max = 100000000 }
+I2C4 = { reg = 0x58, shift = 8, bits = 2, sources = ["PCLK4","PLL3R","HSI","CSI"], max = 100000000 }
+LPTIM2 = { reg = 0x58, shift = 10, bits = 3, sources = ["PCLK4","PLL2P","PLL3R","LSE","LSI","PER"], max = 100000000 }
+LPTIM345 = { reg = 0x58, shift = 13, bits = 3, sources = ["PCLK4","PLL2P","PLL3R","LSE","LSI","PER"], instances = ["LPTIM3","LPTIM4","LPTIM5"], max = 100000000 }
+ADC = { reg = 0x58, shift = 16, bits = 2, sources = ["PLL2P","PLL3R","PER"], instances = ["ADC1","ADC2","ADC3"] }
+SPI6 = { reg = 0x58, shift = 28, bits = 3, sources = ["PCLK4","PLL2Q","PLL3Q","HSI","CSI","HSE"], max = 100000000 }

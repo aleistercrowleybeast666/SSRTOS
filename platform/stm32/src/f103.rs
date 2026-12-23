@@ -22,6 +22,10 @@ pub struct F103<'a, R: Registers> {
     pub devices: &'a [Device],
 }
 impl<R: Registers> F103<'_, R> {
+    const RATES: [u32; 4] = match R::BUS_HZ {
+        Some(v) => v,
+        None => [HSI; 4],
+    };
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
         if p.index >= 16
             || p.bank > 2
@@ -80,7 +84,7 @@ impl<R: Registers> F103<'_, R> {
             return Err(SsResult::Invalid);
         }
         ip::clock(&mut self.io, APB2, 9);
-        // RM0008, regular sequence of one conversion, 4 MHz ADC clock.
+        // RM0008, regular sequence of one conversion. ADCPRE is set by the startup plan.
         // Allow the longest acquisition window (239.5 ADC clocks).
         self.io.write(ADC + 4, 0);
         self.io
@@ -145,7 +149,7 @@ impl<R: Registers> F103<'_, R> {
         self.io.write(cfg, mode);
         self.io.write(bsrr, (odr & mask) | ((!odr & mask) << 16));
         self.io.write(base, 1 << 15);
-        bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
+        bus_v1::i2c_init(&mut self.io, base, Self::RATES[0] / 1_000_000);
         result
     }
 
@@ -160,7 +164,7 @@ impl<R: Registers> F103<'_, R> {
             Kind::Gpio(b) if selected::GPIO && b <= 2 => ip::clock(&mut self.io, APB2, b + 2),
             Kind::Usart1 if selected::UART => {
                 ip::clock(&mut self.io, APB2, 14);
-                ip::uart_v1_init(&mut self.io, UART1, HSI, d.parameter)?;
+                ip::uart_v1_init(&mut self.io, UART1, Self::RATES[1], d.parameter)?;
             }
             Kind::Spi1 if selected::SPI => {
                 if d.parameter > 3 {
@@ -179,16 +183,16 @@ impl<R: Registers> F103<'_, R> {
                     (I2C2, 22)
                 };
                 ip::clock(&mut self.io, APB1, gate);
-                bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
+                bus_v1::i2c_init(&mut self.io, base, Self::RATES[0] / 1_000_000);
             }
             Kind::Adc1 if selected::ADC => self.adc_init(d.parameter)?,
             Kind::Usart2 if selected::UART => {
                 ip::clock(&mut self.io, APB1, 17);
-                ip::uart_v1_init(&mut self.io, UART, HSI, d.parameter)?;
+                ip::uart_v1_init(&mut self.io, UART, Self::RATES[0], d.parameter)?;
             }
             Kind::Tim2 if selected::TIMER && (1..=65535).contains(&d.parameter) => {
                 ip::clock(&mut self.io, APB1, 0);
-                ip::timer_init(&mut self.io, TIM, HSI, d, false)?;
+                ip::timer_init(&mut self.io, TIM, Self::RATES[2], d, false)?;
             }
             Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),

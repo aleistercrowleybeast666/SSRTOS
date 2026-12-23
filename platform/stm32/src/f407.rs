@@ -1,7 +1,7 @@
 //! STM32F407VG reference profile. Reset HSI = 16 MHz, APB1/2 undivided.
 //! Bounded register polling. No pad, clock or DMA changes for disabled devices.
-use super::{selected, silicon::f407 as chip};
 use super::{bus_v1, ip, Registers};
+use super::{selected, silicon::f407 as chip};
 pub use super::{Device, Kind, Pin};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
@@ -171,19 +171,23 @@ impl<R: Registers> F407<'_, R> {
                 self.io.write(DAC, 1);
             }
             Kind::Sdio if selected::SD && d.parameter <= 2 => {
-                // Dedicated PLLQ. SYSCLK remains HSI throughout.
-                if self.io.read(RCC) & (1 << 24) != 0 {
-                    return Err(SsResult::Busy);
+                if R::BUS_HZ.is_none() {
+                    // Dedicated PLLQ. SYSCLK remains HSI throughout.
+                    if self.io.read(RCC) & (1 << 24) != 0 {
+                        return Err(SsResult::Busy);
+                    }
+                    let card = d.parameter != 0 && SD_NAMED;
+                    let pll = if card {
+                        (15 << 24) | (192 << 6)
+                    } else {
+                        (7 << 24) | (336 << 6)
+                    };
+                    self.io.write(RCC + 4, pll | 16);
+                    self.io.update(RCC, 0, 1 << 24);
+                    self.wait(RCC, 1 << 25, 1 << 25)?;
+                } else if self.io.read(RCC) & (3 << 24) != 3 << 24 {
+                    return Err(SsResult::State);
                 }
-                let card = d.parameter != 0 && SD_NAMED;
-                let pll = if card {
-                    (15 << 24) | (192 << 6)
-                } else {
-                    (7 << 24) | (336 << 6)
-                };
-                self.io.write(RCC + 4, pll | 16);
-                self.io.update(RCC, 0, 1 << 24);
-                self.wait(RCC, 1 << 25, 1 << 25)?;
                 self.clock(APB2, 11);
                 self.io.write(SD, 3);
                 self.io.write(

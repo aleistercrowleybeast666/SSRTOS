@@ -401,10 +401,13 @@ impl Project {
                 if d.dma.is_some() || no_pads != 0 {
                     return Err(issue("dedicated TX DMA bench mapping cannot be combined with a routed serial format"));
                 }
-                Some(
+                let mut selected =
                     crate::routing::Route::resolve(d, chip.driver, hz, rates.cpu_hz, &pins)
-                        .map_err(issue)?,
-                )
+                        .map_err(issue)?;
+                if let Some(clk) = rates.adc.get(&d.name) {
+                    selected.words[5] |= (1 << 17) | (clk.control << 11);
+                }
+                Some(selected)
             } else {
                 None
             };

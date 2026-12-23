@@ -125,8 +125,24 @@ impl Route {
         let b = self.hw.base;
         let resolution = if self.hw.ip == Ip::AdcF4 {
             let ccr = f407::ADC1.base + 0x304;
-            if io.read(ccr) & ((3 << 16) | 31) != 0 {
+            let prescale = if self.words[5] & (1 << 17) != 0 {
+                self.words[5] >> 11 & 63
+            } else {
+                0
+            };
+            if prescale > 3 {
+                return Err(SsResult::Invalid);
+            }
+            let mode = io.read(ccr);
+            let need = prescale << 16;
+            if mode & 31 != 0 || mode & (3 << 16) != 0 && mode & (3 << 16) != need {
                 return Err(SsResult::Busy);
+            }
+            if mode & (3 << 16) != need {
+                io.update(ccr, 3 << 16, need);
+                if io.read(ccr) & (3 << 16) != need {
+                    return Err(SsResult::Io);
+                }
             }
             if self.flag_adc(VREF) {
                 io.update(ccr, 0, 1 << 23)
@@ -157,9 +173,19 @@ impl Route {
             g474::ADC1.base
         };
         let common = group + 0x308;
-        let clock = if h7 { 3 << 16 } else { 2 << 16 };
+        let selection = if self.words[5] & (1 << 17) != 0 {
+            self.words[5] >> 11 & 63
+        } else if h7 {
+            3
+        } else {
+            2
+        };
+        if selection > 44 || selection > 3 && selection % 4 != 0 {
+            return Err(SsResult::Invalid);
+        }
+        let clock = selection << 16;
         let mode = io.read(common);
-        if mode & 31 != 0 || !matches!(mode & (3 << 16), 0) && mode & (3 << 16) != clock {
+        if mode & 31 != 0 || !matches!(mode & (63 << 16), 0) && mode & (63 << 16) != clock {
             return Err(SsResult::Busy);
         }
         let wanted = mode | clock | u32::from(self.flag_adc(VREF)) << 22;

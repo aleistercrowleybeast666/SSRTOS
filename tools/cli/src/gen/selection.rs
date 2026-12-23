@@ -71,6 +71,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         }
     }
     for (on, flag) in [
+        (p.hardware.clock.as_ref().is_some_and(|x|x.options.lse_hz.is_some()||x.options.kernels.contains_key("RTC")),"backup-clock"),
         (mode == Mode::Protected, "guarded-control"),
         (stepped_adc(p), "stepped-adc"),
         (stepped_bus(p), "stepped-bus"),

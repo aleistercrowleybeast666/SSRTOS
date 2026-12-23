@@ -143,6 +143,8 @@ impl Builder {
             declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
         }
         if hw.clock.is_some() {
+            let serial=["USART1","USART2","QUADSPI"].map(|name|rates.driver_hz(name,chip.driver).unwrap_or(0));
+            declarations += &format!("const SERIAL_HZ:[u32;3]={serial:?};\n");
             let plan = self.p.clock_plan()?;
             declarations += &format!(
                 "const BUS_HZ:[u32;4]={:?};\nstatic CLOCK_STEPS:[[u32;5];{}]={:?};\nstatic CLOCK_CHECKS:[[u32;3];{}]={:?};\n",

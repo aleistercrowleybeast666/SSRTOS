@@ -7,6 +7,8 @@ pub(super) struct Io;
 impl Registers for Io {
     #[cfg(ss_clock_plan)]
     const BUS_HZ: Option<[u32; 4]> = Some(super::BUS_HZ);
+    #[cfg(ss_clock_plan)]
+    const SERIAL_HZ: Option<[u32; 3]> = Some(super::SERIAL_HZ);
     fn read(&mut self, a: u32) -> u32 {
         read(a as usize)
     }

@@ -2,6 +2,7 @@
 //! indirect callbacks or raw RCC values. A zero write mask means read only.
 use super::{issue, Chip, Clock, Rates, Result, Source};
 use serde::Serialize;
+mod selectors;
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Plan {
@@ -61,45 +62,6 @@ impl Plan {
             }
         }
     }
-    fn pll(&mut self, driver: &str, rcc: u32, x: &Clock, r: &Rates) {
-        let Some(p) = x.pll else { return };
-        let ext = u32::from(x.source.external());
-        match driver {
-            "f103" => {
-                let pre = ext & (p.m - 1);
-                self.update(
-                    rcc + 4,
-                    0x3f0000,
-                    (ext << 16) | (pre << 17) | ((p.n - 2) << 18),
-                )
-            }
-            "f407" => {
-                let fields = p.m | (p.n << 6) | ((p.div / 2 - 1) << 16) | (ext << 22) | (10 << 24);
-                self.update(rcc + 4, 0x0f43_7fff, fields);
-            }
-            "g474" => {
-                let fields =
-                    (2 + ext) | ((p.m - 1) << 4) | (p.n << 8) | (1 << 24) | ((p.div / 2 - 1) << 25);
-                self.update(rcc + 0x0c, 0x0711_7ff3, fields);
-            }
-            _ => {
-                let range = match r.input_hz / p.m {
-                    0..4_000_000 => 1,
-                    4_000_000..8_000_000 => 2,
-                    _ => 3,
-                };
-                self.update(
-                    rcc + 0x28,
-                    0x3f3,
-                    (ext * 2) | u32::from(x.source == Source::PllCsi) | (p.m << 4),
-                );
-                self.update(rcc + 0x2c, 0x0007_000f, range << 2 | 1 << 16);
-                self.update(rcc + 0x30, 0xffff, (p.n - 1) | ((p.div - 1) << 9));
-            }
-        }
-        self.update(rcc, 1 << 24, 1 << 24);
-        self.keep(rcc, 1 << 25, 1 << 25);
-    }
     fn prescale(&mut self, driver: &str, rcc: u32, x: &Clock, r: &Rates) {
         let ppre = |d: u32| if d == 1 { 0 } else { 3 + d.ilog2() };
         let ahb = match x.ahb_div {
@@ -143,7 +105,12 @@ pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> 
         _ => return Err(issue("source", "missing clock register plan")),
     };
     // These adapters take ownership after reset. Never edit a live PLL.
-    plan.test(rcc, ready | 0x0303_0000, ready);
+    let aux = match c.driver {
+        "h743" => 0x3c000000,
+        "f407" => 0x0c000000,
+        _ => 0,
+    };
+    plan.test(rcc, ready | 0x0303_0000 | aux, ready);
     plan.test(rcc + cfgr, (mask << shift) | mask, (hsi << shift) | hsi);
     if c.driver == "h743" {
         plan.keep(rcc, 0x1c, 4);
@@ -156,17 +123,21 @@ pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> 
         x,
         r,
     );
-    if matches!(x.source, Source::Csi | Source::PllCsi) {
+    if r.domains.contains_key("CSI") {
         plan.update(rcc, 1 << 7, 1 << 7);
         plan.keep(rcc, 1 << 8, 1 << 8);
     }
-    if x.source.external() {
-        plan.update(rcc, 1 << 18, u32::from(x.bypass) << 18);
+    if r.domains.contains_key("HSE") {
+        plan.update(
+            rcc,
+            1 << 18,
+            u32::from(x.bypass || x.options.aux_bypass) << 18,
+        );
         plan.update(rcc, 1 << 16, 1 << 16);
         plan.keep(rcc, 1 << 17, 1 << 17);
-    } else {
-        plan.keep(rcc, ready, ready);
     }
+    plan.keep(rcc, ready, ready);
+    plan.secondary(c.driver, rcc, r, x);
     plan.pll(c.driver, rcc, x, r);
     plan.prescale(c.driver, rcc, x, r);
     let sw = match x.source {
@@ -184,5 +155,6 @@ pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> 
         }
         plan.update(rcc + cfgr, 0xf0, 0);
     }
+    plan.mux(c.driver, rcc, r)?;
     Ok(plan)
 }

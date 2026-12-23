@@ -68,6 +68,7 @@ pub fn run(list: &[String]) -> Fallible<Value> {
                     ahb_hz: number("--ahb-hz")?,
                     apb1_hz: number("--apb1-hz")?,
                     apb2_hz: number("--apb2-hz")?,
+                    peripheral_hz: Default::default(),
                 }
             };
             r.solve(c)?

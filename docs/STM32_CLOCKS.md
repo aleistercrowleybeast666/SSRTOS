@@ -37,3 +37,42 @@ ss clock solve --mcu STM32H743ZIT6 --source PLL_CSI --cpu-hz 128000000 --apb1-hz
 | F407 | [数据手册](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf) · [RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f4xx-reference-manual-stmicroelectronics.pdf) |
 | G474 | [数据手册](https://www.st.com/resource/en/datasheet/stm32g474re.pdf) · [RM0440](https://www.st.com/resource/en/reference_manual/dm00355726.pdf) |
 | H743 | [数据手册](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf) · [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) |
+
+## 外设与多路 PLL
+
+主机安装的[选择器表](../platform/stm32/selectors.toml)定义共享组、合法源和硬件字段。[35 个字段、133 项选择编码](../tests/engineering/clock-fields.json)已用本地 ST CMSIS 与 HAL 常量做 ARM 编译期检查。选择器存在不表示相应外设已有可用协议驱动。示例将 H743 的三路 SPI、多个串口、FDCAN、SDMMC、USB 和 RTC 同时纳入时钟求解。
+
+```powershell
+@'
+{
+  "cpu_hz": 128000000,
+  "source": "PLL_HSI",
+  "options": {"lse_hz": 32768},
+  "peripheral_hz": {
+    "SPI1": 60000000, "SPI2": 60000000, "USART2": 64000000,
+    "FDCAN1": 40000000, "SDMMC1": 32000000, "I2C1": 16000000,
+    "USB": 48000000, "RTC": 32768
+  }
+}
+'@ | ss clock solve --mcu STM32H743ZIT6 --stdin --json
+```
+
+这里的需求指外设内核时钟。SPI 的总线位率还要除以外设分频，UART 波特率另由 BRR 决定。对 ADC 异步选择器给出的需求是 ADC 公共分频前的频率，最终 ADC 时钟见 `rates.adc`。TIM 使用 APB 定时器时钟，保持 TIMPRE 默认行为。H7 的 APB3 和 APB4 分频暂跟随 APB1。相同硬件字段的多个实例只能选一个源。求解搜索有上限，复杂工程可逐个固定 APB 或分组时钟再求解。每次保存时再检查具体设备能力。
+
+手动配置在 `[clock.options]` 中填写所需字段。以下片段按 H743 主源 HSI64 举例。
+
+```toml
+[clock.options]
+enable = ["LSI", "HSI48"]
+lse_hz = 32768
+pll2 = {m=8,n=48,p=12,q=6,r=12}
+pll3 = {m=16,n=60,p=10,q=5,r=15}
+kernels = {SPI123="PLL2P", SPI45="PLL2Q", USART2="HSI", I2C123="PLL3R", SDMMC1="PLL2R", USB="PLL3Q", ADC="PLL2P", RTC="LSE"}
+```
+
+- `outputs` 给定主 PLL 支路的分频比。F407 使用 PLL1Q，G474 使用 PLL1P/Q，H743 使用 PLL1Q/R。F407 的 `i2s={m=8,n=192,r=4}` 必须与主 PLL 共用 M 和源。H7 的 PLL2、PLL3 共享源，独立选择 M、N 和启用的 P/Q/R。未实现小数 PLL。
+- `enable` 可显式保留 LSI、CSI 或 HSI48。选择已有内部源时会自动启动。HSE 仅供外设时用 `aux_hse_hz` 和可选的 `aux_bypass`。LSE 需要显式声明 32768 Hz，PC14、PC15 必须未分配，旁路需 `lse_bypass=true`。RTC 只能选 LSE 或 LSI，遇到已有其他 RTCSEL 时启动拒绝，不写 BDRST。选择器配置不设置日期时间。
+- `adc_div` 可手动约束 ADC 公共分频。默认 F1、F4 选满足 ADC 限制的 APB2 分频。G4/H7 使用同步分频，H7 高主频无法满足时可选 PLL2P 或 PLL3R 等异步源。H7 修订版可能有内部再分频。查阅 [ADC 指南](STM32_ADC.md)。
+- H7 旧 SDMMC 读卡路径仅接收 32 MHz 源。F407 既有命名存储服务的分步 SDIO 保留 12.8 MHz，旧单块路径为 48 MHz，复位 HSI 方案不受影响。H743 QUADSPI 按输入选不超过 1 MHz 的初始化频率。指定 USB 内核时钟需要恰好 48 MHz，G4 内置 CDC 仍使用 HSI48 和 CRS。时钟匹配没有验证板上 USB 精度或枚举。
+
+[非复位时钟构建](../tests/engineering/mux-build.json)分别检验 ADC、串口、总线与 CAN 配置。还需在硬件上复核 PLL 锁定、备份域断电保持、切换时序、实际采样以及高速组合负载。构建诊断和周期报告只能按对应的硬件假设复用。
