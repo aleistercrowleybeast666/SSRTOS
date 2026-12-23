@@ -39,6 +39,70 @@ pub(crate) fn board(args: &Args) -> Fallible<ss_config::ioc::Board> {
         confirm_ldo: args.has("--ldo"),
     })
 }
+/// Re-evaluate only previously active sequences and transfers. Passing
+/// init through the merge without their associated ranks would erase a
+/// valid configuration on the second import of an unchanged IOC.
+fn retain_modes(
+    raw: &str,
+    args: &Args,
+    original: &Text,
+    enable: &[&str],
+    report: &mut ss_config::ioc::Import,
+) -> Fallible<()> {
+    let old = original.project()?;
+    if old.hardware.mcu != report.hardware.mcu {
+        return Ok(());
+    }
+    let existing = old
+        .hardware
+        .devices
+        .iter()
+        .filter(|d| {
+            d.settings.get("init") == Some(&1)
+                && !enable.contains(&d.name.as_str())
+                && (d.scan() || d.burst() || matches!(d.name.as_str(), "WWDG" | "IWDG" | "RTC"))
+                && report.hardware.devices.iter().any(|s| s.name == d.name)
+        })
+        .collect::<Vec<_>>();
+    if existing.is_empty() {
+        return Ok(());
+    }
+    let mut active = enable.to_vec();
+    active.extend(existing.iter().map(|d| d.name.as_str()));
+    // A triggered ADC cannot be transplanted without its existing timer.
+    if existing
+        .iter()
+        .any(|d| d.settings.get("trigger_tim") == Some(&3))
+        && !active.contains(&"TIM3")
+        && old
+            .hardware
+            .devices
+            .iter()
+            .any(|d| d.name == "TIM3" && d.settings.get("init") == Some(&1))
+    {
+        active.push("TIM3");
+    }
+    let mut next = ss_config::ioc::parse_board(raw, args.value("--mcu"), &active, board(args)?)?;
+    for before in existing {
+        if let Some(after) = next.hardware.devices.iter().find(|d| d.name == before.name) {
+            if before.dma != after.dma
+                || ["dma_rx", "dma_tx", "dma_circular", "trigger_tim", "scan"]
+                    .iter()
+                    .any(|k| {
+                        before.settings.get(*k).copied().unwrap_or(0)
+                            != after.settings.get(*k).copied().unwrap_or(0)
+                    })
+            {
+                next.conflicts.push(format!(
+                    "{} acquisition mode changed. Review and explicitly pass --enable {}",
+                    before.name, before.name
+                ))
+            }
+        }
+    }
+    *report = next;
+    Ok(())
+}
 pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
     let args = Args::parse(
         list,
@@ -102,6 +166,9 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
         dir.as_deref()
             .unwrap_or(&root.join("examples/minimal").canonicalize()?),
     )?;
+    if dir.is_some() {
+        retain_modes(&raw, &args, &original, &enable, &mut report)?;
+    }
     let explicit_clock = report.clock_review.status == "derived" && !args.has("--keep-clock");
     if report.clock_review.status == "unsupported" && !args.has("--keep-clock") {
         report.conflicts.push(format!(

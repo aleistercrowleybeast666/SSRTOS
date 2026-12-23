@@ -5,6 +5,7 @@ mod can;
 mod clock;
 mod dma;
 mod gpio;
+mod supervision;
 mod timer;
 use crate::{chip, hardware, Device, Hardware};
 pub use adc::Sequence;
@@ -153,8 +154,9 @@ pub fn parse_board(
     activate: &[&str],
     board: Board,
 ) -> Result<Import, String> {
-    let data = fields(raw)?;
+    let mut data = fields(raw)?;
     let chip = part(&data, selected)?;
+    supervision::aliases(&mut data, chip)?;
     let db = hardware::database(chip.mcu);
     let mut import = Import {
         hardware:chip.reference("IOC-review"),clock_review:ClockImport{board,..ClockImport::default()},requested_clocks:BTreeMap::new(),interrupts:BTreeMap::new(),
@@ -492,6 +494,7 @@ pub fn parse_board(
                         .insert("external".into(), (v == "CAN_MODE_NORMAL") as u32);
                 }
                 _ if crate::scan::adc(instance) && adc::known(k) => (),
+                _ if supervision::known(k) => (),
                 _ if can::convert(dev, k, v) => (),
                 _ => unknown("peripheral property requires explicit driver review"),
             }
@@ -546,6 +549,7 @@ pub fn parse_board(
     clock::classify(&mut import, chip, &data);
     timer::apply(&data, &mut import, chip);
     adc::crosscheck(&data, &mut import, chip);
+    supervision::apply(&data, &mut import, chip);
     Ok(import)
 }
 

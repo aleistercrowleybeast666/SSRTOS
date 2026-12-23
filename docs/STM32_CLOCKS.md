@@ -130,3 +130,9 @@ ss import-ioc .\board.ioc .\Demo --vdd-min-mv 2700 --apply --review <预览给�
 - 工具识别 F103 的 HSI/2、HSE 预分频和 PLLMUL，F407 和 H743 的 PLLP，G474 的 PLLR，H743 的 CSI 及第二、第三 PLL。核对已声明的总线、VCO、预算定时器时钟和 Flash 等待周期。整数 PLL 因子省略时只有唯一匹配解才给出提案，推导条件见 `clock_review.assumptions`。输入不唯一时可明确 `--pll-source HSI|HSE|CSI`。待选电源、源、分频或共享选择器有冲突时，不自动改用 HSI。
 - `derived` 表示支持的字段可以复算。没有 SYSCLK 选择时保留已有工程时钟，检查 `incomplete` 及所有未映射项。显式选择 `--keep-clock` 时也要复核实际波特率、定时器和外设时钟。不要照搬旧 TIMINGR。外部补充声明进入预览摘要；应用时重复相同参数。
 - [合成导入用例](../tests/engineering/ioc_fields.py) 使用 [ST 头文件核对过的选择常量](../tests/engineering/clock-fields.json) 检查 [35 处选择器的 133 项映射](../tests/engineering/ioc-fields.json)。这些是支持字段的合成样例，不代表覆盖每个 CubeMX 版本、板级供电或所有厂商扩展。
+
+### 导入 RTC 与看门狗
+
+`RCC.RTCClockSelection` 与显式系统时钟一起导入。启用 RTC 时核对 LSI 或 LSE、分频和 24 小时格式。日历、闹钟和备份域数据留在原处。允许写入必须重新配置并授予专属权限。F103 的秒计数和其他型号的日历不可直接混用。
+
+`IWDG.Prescaler`、`IWDG.Reload`、`WWDG.Prescaler`、`WWDG.Counter` 和 `WWDG.Window` 可映射到对应硬件参数，H743 的 IWDG1、WWDG1 作为别名识别。默认只预览。选择启用后，系统按实际时基检查窗口，未填写项会列出采用的默认值。禁止用导入的早期预警 ISR 或 IWDG 窗口替代现有心跳。重新导入时会保留原已激活模式并比较改动。板上启用前核对选项字节、容差和最长响应间隔，启动后可能只有复位才能关闭。

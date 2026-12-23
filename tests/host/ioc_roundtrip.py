@@ -106,6 +106,50 @@ def merge(base):
     print("PASS merge, IO ownership, stale review, manual baud, local binding and absent/corrupt base")
 
 
+def active_scan(base):
+    d=base/"scan"
+    run("new", d, "minimal", "--mcu", "STM32F407VET6")
+    h=d/"hardware.toml"
+    s=d/"system.toml"
+    s.write_text(s.read_text("utf8").replace("[kernel]","[kernel]\nenforce_permissions=true").replace(
+        'name = "blink"', 'name = "blink"\npermissions=[{device="ADC1",first=10,last=10,rights=["read","dma"],exclusive=true}]'
+    ),"utf8")
+    h.write_text(h.read_text("utf8").split("devices = []")[0] + """
+[pins]
+PC0="ADC1_IN10"
+[[devices]]
+name="ADC1"
+pins=["PC0"]
+settings={init=1, scan=1, dma_rx=1, dma_rx_slot=9, resolution=12, sample_ch10=3}
+""","utf8")
+    run("validate", d)
+    src=base/"scan.ioc"
+    raw=r"""Mcu.CPN=STM32F407VET6
+Mcu.IP0=ADC1
+PC0.Signal=ADCx_IN10
+ADC1.Channel-2\#ChannelRegularConversion=ADC_CHANNEL_10
+ADC1.Rank-2\#ChannelRegularConversion=1
+ADC1.SamplingTime-2\#ChannelRegularConversion=ADC_SAMPLETIME_56CYCLES
+Dma.ADC1.0.Instance=DMA2_Stream0
+Dma.ADC1.0.Channel=DMA_CHANNEL_0
+"""
+    src.write_text(raw,"utf8")
+    opts=("import-ioc",src,d,"--enable","ADC1","--prefer","ioc")
+    p=run(*opts)
+    assert p["can_apply"],p["conflicts"]
+    run(*opts,"--apply","--review",p["review"])
+    before=h.read_bytes()
+    p=run("import-ioc",src,d)
+    assert p["can_apply"] and not p["changes"],(p["changes"],p["conflicts"])
+    assert p["adc_sequences"][0]["activated"] and p["dma_routes"][0]["activated"]
+    src.write_text(raw.split("Dma.")[0],"utf8")
+    p=run("import-ioc",src,d)
+    assert any("acquisition mode" in conflict for conflict in p["conflicts"])
+    run("import-ioc",src,d,"--apply",error="SS614")
+    assert h.read_bytes()==before
+    print("PASS repeated active ADC scan and DMA import, rejected silent transport change")
+
+
 def bindings(base, build):
     d = prepare.prepare("f407ve", "timer", base)
     hw = d / "hardware.toml"
@@ -140,4 +184,5 @@ if __name__ == "__main__":
         root = Path(folder).resolve()
         clocks(root)
         merge(root)
+        active_scan(root)
         bindings(root, parser.parse_args().build)
