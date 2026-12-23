@@ -57,7 +57,9 @@ def project(items):
         for sample in item["samples"]["f407ve"]:
             problems = anomaly(sample["can"]) if "can" in sample else {}
             if problems:
-                rejected.append(dict(index=sample["index"], endpoints=problems, raw=c.identity(sample["can"])))
+                markers = [side for side in problems if sample["can"][side][15:17] == [0x080001d1]*2]
+                rejected.append(dict(index=sample["index"], utc=sample["utc"], endpoints=problems,
+                                     repeated=markers, raw=c.identity(sample["can"])))
                 # Leave the CPU samples, timestamp and index intact. The CAN
                 # reader records an explicit gap; neither endpoint replaces the other.
                 sample = {k: v for k, v in sample.items() if k != "can"}
@@ -86,6 +88,40 @@ def examine(items):
         counts = soak_can.pair(items)
     return view, counts, dict(strict_rejection=reason, invalid=rejected,
                               complete=not reason and not any(x["missing"] for x in counts.values()))
+
+
+def paired_controls(items):
+    """Use all pairs of positions in the 5-group pilot. Keep CPU evidence untouched."""
+    short = 0
+    for i in range(5):
+        for j in range(5):
+            trial = deepcopy(items)
+            damage = {"F4-A": (i, "first"), "F4-B": (j, "last")}
+            for site, (index, side) in damage.items():
+                trial[site]["samples"]["f407ve"][index]["can"][side][15:17] = [0x080001d1]*2
+            snapshot = c.identity(trial)
+            view, rejected = project(trial)
+            for site, (index, side) in damage.items():
+                problem, = rejected[site]
+                raw = trial[site]["samples"]["f407ve"]
+                clean = view[site]["samples"]["f407ve"]
+                require(problem["index"] == index and problem["repeated"] == [side]
+                        and problem["raw"] == c.identity(raw[index]["can"])
+                        and clean[index] == {k: v for k, v in raw[index].items() if k != "can"}
+                        and clean[:index] == raw[:index] and clean[index+1:] == raw[index+1:],
+                        "lost, moved or repaired a paired observation")
+            try:
+                _, stats, audit = examine(trial)
+            except ValueError as exc:
+                require(str(exc) == "short overlap", "unexpected paired failure")
+                short += 1
+            else:
+                require(not audit["complete"] and audit["invalid"] == rejected and audit["strict_rejection"]
+                        and all(stats[site]["missing"] == [pos] for site, (pos, _) in damage.items()),
+                        "accepted a partial CAN pair")
+            require(c.identity(trial) == snapshot, "paired raw data changed")
+    require(short == 11, "different pilot overlap")
+    print("PASS 25 paired substitutions, 14 separate gap reports and 11 insufficient overlaps")
 
 
 def controls():
@@ -127,6 +163,7 @@ def controls():
                     and flags["invalid"][site][0]["index"] == i and c.identity(trial) == snapshot,
                     "mutation or gap was ignored")
             count += 1
+    paired_controls(items)
     print("PASS historical substitution, valid occupancies, malformed widths and", count, "injected errors")
 
 

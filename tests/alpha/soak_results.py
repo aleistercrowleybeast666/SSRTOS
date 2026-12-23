@@ -302,7 +302,10 @@ def report(summary):
                      f'缺少有效 CAN 组号为 {bus[site]["missing"] or "无"}。')
         for incident in summary["can_audit"]["invalid"][site]:
             fields = "、".join(incident["endpoints"])
-            lines.append(f'  * 第 {incident["index"]} 组的 {fields} 快照不满足计数关系，整组 CAN 观察无效。')
+            marker = "、".join(incident["repeated"])
+            clue = f"{marker} 的静默数与峰值均为 0x080001d1。" if marker else ""
+            lines.append(f'  * 第 {incident["index"]} 组，{incident["utc"]}，{fields} 快照不满足计数关系，'
+                         f'整组 CAN 观察无效。{clue}')
     lines += ["", "连续性判据与外部总线分别复算。H743 这个诊断版本的结果不能关闭旧版计数回退的根因调查。"
               "使用 `python tests/alpha/soak_results.py --replay` 检查记录与报告。"]
     return "\n".join(lines) + "\n"
