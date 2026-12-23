@@ -1,5 +1,7 @@
 # v0.1.0-alpha.1 试验复核
 
+[九项验收与复验索引](CLOSEOUT.md) · [12 小时实测](NIGHT.md) · [读命令撤销、CAN 邮箱与三板联测](LINKS.md)
+
 本次四板记录见[物理链路与裸机对照](FOUR_BOARDS.md)、[真实存储与链路复验](FIELD30.md)、[固件差异](REBUILD31.md)及[独立长测](MONITOR.md)。[分项复审](endpoint_scope.py)保留旧合并项并校对实物对端，[时限和供应](../../docs/acceptance/ALPHA_SUPPLY.md)区分配置、实测与条件分析。下文保留早期实验的版本与范围。
 
 ## 标准模式 PLL 与指令缓存

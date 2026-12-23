@@ -282,7 +282,7 @@ GROUPS = (
     ("A22c",
      "DEVICE_PERMISSIONS STM32_PLATFORM",
      "platform/stm32/src/bus.rs platform/stm32/src/bus_v1.rs tests/alpha/links.py tests/alpha/link_run.py "
-     "tests/alpha/relay.py tests/alpha/relay",
+     "tests/alpha/relay.py tests/alpha/relay_display.py tests/alpha/relay",
      "",
      ""),
     ("A28",
@@ -598,13 +598,33 @@ def supplements():
         add("A53 B13h B48", key + "-media32-build", r["row"]["elf"])
     for b, r in readback("withdraw")["builds"].items():
         add("B13h B48", b + "-withdraw-build", r["elf"])
+    for b, r in readback("withdraw-v2")["builds"].items():
+        add("B13h B48", b + "-withdraw-v2-build", r["elf"])
     for name, r in readback("mailboxes")["builds"].items():
         add("A28", name + "-mailboxes-build", r["elf"])
+    relay_claims = {"F4-A": "A28 B13h", "F4-B": "A28 A22c", "F4-C": "A28"}
     for name, r in readback("relay-builds")["builds"].items():
-        ids = {"F4-A": "A28 B13h", "F4-B": "A28 A22c", "F4-C": "A28"}
-        add(ids[name], name + "-relay-build", r["row"]["elf"])
+        add(relay_claims[name], name + "-relay-build", r["row"]["elf"])
+    for name, r in readback("relay-builds-v2")["builds"].items():
+        add(relay_claims[name], name + "-relay-v2-build", r["row"]["elf"])
+    add("A22c", "f407ve-relay-display", readback("relay-display")["program"]["elf"])
     for name, r in readback("soak-pilot").items():
         add("A28 C06 C13", name + "-pilot", r["interval"]["programs"]["f407ve"]["elf"])
+    for b, row in readback("installed34")["boards"].items():
+        add("A37 A38 A39 A57 D01 D12", b + "-installed34", row["program"]["elf"])
+    for key, row in readback("rerun-a")["runs"].items():
+        add({"tf_f4": "A30", "vcp": "A25 C09"}[key], "f407ve-repeat-" + key, row["program"]["elf"])
+    for name, row in readback("soak-night")["summary"]["cpu"].items():
+        board = "h743zi" if name == "H7" else "f407ve"
+        group = "C06 C13 B28 B29 B32" + (" C09" if name != "H7" else "")
+        add(group + (" A28" if name in ("F4-A", "F4-B") else ""), board + "-overnight-" + name, row["elf"])
+    for name, row in readback("withdraw-read")["records"].items():
+        board = "h743zi" if name == "H7" else "f407ve"
+        add("B13h B48", board + "-withdraw-" + name, row["program"]["elf"])
+    for name, row in readback("mailboxes-live")["records"].items():
+        add("A28", "f407ve-mailboxes-" + name, row["program"]["elf"])
+    for name, row in readback("relay-live")["records"].items():
+        add(relay_claims[name], "f407ve-relay-" + name, row["program"]["elf"])
     return extra
 
 
@@ -911,7 +931,9 @@ def main():
                        ("ss_store.c", "B48"), ("nor_revoke.py", "B13h"), ("h743zi-nor-revoke", "B13h"),
                        ("f407ve-tf-owner-build", "A30"), ("mixed-pll", "C06"),
                        ("f407ve-field30-can_request", "A28"), ("h743zi-field30-tf_h7", "A30"),
-                       ("F4-B-relay-build", "A28"), ("adc_contrast.py", "C09"), ("supply.py", "C12")):
+                       ("F4-B-relay-build", "A28"), ("adc_contrast.py", "C09"), ("supply.py", "C12"),
+                       ("h743zi-overnight-H7", "C06"), ("f407ve-relay-F4-B", "A28"),
+                       ("f407ve-repeat-tf_f4", "A30"), ("h743zi-withdraw-H7", "B13h")):
         require(key in {r["requirement"] for r in select(chains, query)}, "trace query " + query)
     require(select(chains, "N01") and select(chains, "N29") and not select(chains, "N30"), "new command numbering")
     images = {k for r in chains.values() for k in r["related_images"]}

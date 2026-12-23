@@ -55,6 +55,25 @@ def measured():
     return out
 
 
+def followups():
+    import after_night
+    import followup
+    import relay
+    out = {}
+    for kind, (_, name) in after_night.KINDS.items():
+        record = load(c.RECORDS / (name+".json"))
+        out[kind] = after_night.validate(kind, record, after_night.plan(kind))
+    repeated = load(followup.SAVED)
+    out["card"] = followup.check(repeated)["tf_f4"]
+    out["relay"] = relay.validate(load(relay.RESULT), relay.load())
+    out["adc"] = {}
+    for field_name, key in (("vectors", "flash"), ("reference", "reference"), ("frozen", "copy")):
+        counts = [group for batch in repeated["contrast"]["runs"]
+                  for name, group in batch["summary"].items() if name.endswith("_"+field_name)]
+        out["adc"][key] = {k:sum(e[k] for e in counts) for k in ("wrong", "words", "alias")}
+    return out
+
+
 def bench():
     import endpoints
     import field30
@@ -67,6 +86,7 @@ def bench():
     w = {key: r["sample"]["words"] for key, r in field.items()}
     can, dual, tf = w["can_request"], w["twins"], w["tf_h7"]
     return dict(
+        followup=followups(),
         serial={direction: first[pair][pair + "_receive"]["sample"]["words"][4]
                 for direction, pair in (("to_b", "uart"), ("to_c", "back"))},
         can=dict(rounds=can[3], silent=can[6], accepted=can[7], received=can[8], blocked=can[9]),
@@ -181,7 +201,9 @@ def snapshot(meta, git, draft):
     paths.extend(c.RECORDS / (k + ".json") for k in (
         "installed", "mixed-pll", "edges", "media-builds", "pair-guard", "storage-files", "links",
         "four-fixtures", "field30", "endpoints", "supply", "adc-path", "rebuild", "templates33",
-        "tf-owner", "adc-witness", "adc-idle", "nor-revoke", "sector7", "mixstore", "impact", "studio-storage"))
+        "tf-owner", "adc-witness", "adc-idle", "nor-revoke", "sector7", "mixstore", "impact", "studio-storage",
+        "media32", "withdraw", "withdraw-v2", "withdraw-incomplete", "withdraw-read", "mailboxes", "mailboxes-live",
+        "relay-builds", "relay-failed", "relay-display", "relay-interrupted", "relay-builds-v2", "relay-live", "installed34", "rerun-a", "rebuild31", "retest31", "trace31"))
     night = overnight(draft, paths)
     inputs = {f.relative_to(ROOT).as_posix(): digest(f) for f in paths}
     if not draft:

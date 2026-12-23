@@ -239,6 +239,13 @@ STATES = ("PASS", "FAIL", "UNKNOWN", "N/A")
 def hardware(p):
     t, data = p.t, p.data["bench"]
     uart, can, tf, dual, adc = (data[k] for k in ("serial", "can", "card", "dual", "adc"))
+    follow = data["followup"]
+    counts, relay, card, errors = (follow[k] for k in ("can", "relay", "card", "adc"))
+    a, b = counts["F4-A"], counts["F4-B"]
+    def markers(site):
+        record = follow["withdraw"][site]["observed"]
+        return " / ".join(str(record[k]["count"]) for k in ("cancel", "timeout", "fault"))
+    ram = {key: errors["reference"][key] + errors["copy"][key] for key in ("words", "wrong")}
     rows = [
         ("A28", "UART · F4-B ↔ F4-C", "Standard · 115200 8N1",
          t(f'C → B {uart["to_b"]:,} B，B → C {uart["to_c"]:,} B。逐字节校验，分两次换向。C 为专用对端。',
@@ -246,9 +253,9 @@ def hardware(p):
         ("A28", "CAN · F4-A ↔ F4-B", "Standard · 500 kbit/s",
          t(f'{can["rounds"]:,} 轮请求与应答，中途重启 A 应用。另测对端静默 {can["silent"]} 次。拥塞段提交 {can["accepted"]} 次，取到 {can["received"]} 帧，{can["blocked"]} 次返回 WOULD_BLOCK。',
            f'{can["rounds"]:,} exchanges with an A application restart. {can["silent"]} unanswered attempts with the peer offline. Under pressure, {can["accepted"]} accepted, {can["received"]} received, {can["blocked"]} WOULD_BLOCK.')),
-        ("A30", "TF · H743", "Standard · SDMMC1",
-         t(f'LBA0 重复读取 {tf["reads"]} 次，共 {tf["size"]:,} B，{tf["ticks"]} ms。摘要匹配独立裸机对照。',
-           f'LBA0 read {tf["reads"]} times. {tf["size"]:,} B in {tf["ticks"]} ms. Digest matches the independent bare-metal run.')),
+        ("A30", "TF · H743 + F4-A", "Standard · SDMMC1 / SDIO",
+         t(f'H743 读 {tf["size"]:,} B 用时 {tf["ticks"]} ms，F4-A 读 {card["size"]:,} B 用时 {card["ticks"]} ms。重复读 LBA0，匹配裸机对照。',
+           f'H743 read {tf["size"]:,} B in {tf["ticks"]} ms. F4-A read {card["size"]:,} B in {card["ticks"]} ms. Repeated LBA0 reads matched bare-metal references.')),
         ("B13h", "TF · F4-C", "Protected · SDIO",
          t(f'{tf["requests"]} 个 32 B 读取，重组后匹配裸机参考。同期完成 {tf["audit"]} 次审计记录。',
            f'{tf["requests"]} reads of 32 B matched the bare-metal reference after assembly. {tf["audit"]} audit records in parallel.')),
@@ -257,7 +264,16 @@ def hardware(p):
            f'{dual["rounds"]} rounds, {dual["card"]} TF and {dual["nor"]} NOR reads. NOR completed {dual["isolated"]} while the card app stopped for {dual["stopped"]} rounds. Largest control gap {dual["gap"]} ms, {dual["missed"]} missed.')),
         ("C09", "ADC · F4-A", "Protected · WFI",
          t(f'第 {adc["vcp_round"]} 轮串口快照通过。固件 {adc["comparisons"]} 次内部比对一致。SWD 在线读取的 {adc["online"]} 组固定参考均不符。',
-           f'Serial frame verified at round {adc["vcp_round"]}. All {adc["comparisons"]} firmware comparisons matched. Live SWD missed the fixed reference in all {adc["online"]} groups.'))
+           f'Serial frame verified at round {adc["vcp_round"]}. All {adc["comparisons"]} firmware comparisons matched. Live SWD missed the fixed reference in all {adc["online"]} groups.')),
+        ("A28", t("CAN · 逐帧确认", "CAN · Per-frame checks"), "Standard · 500 kbit/s",
+         t(f'A 成功发送 {a["sent"]:,} 帧。B 成功发送 {b["sent"]:,} 帧，另有 {b["lost"]} 次仲裁失败。双方发送成功位图均与对端接收一致。',
+           f'A sent {a["sent"]:,} frames. B sent {b["sent"]:,} and lost arbitration {b["lost"]} times. Both TX success maps matched peer reception.')),
+        ("A28", "CAN ↔ UART · 3 × F407", "A / B Protected · C Standard",
+         t(f'三端各收发 {relay["F4-A"]["exchanges"]} 轮。A 同期读卡，B 完成 {relay["F4-B"]["auxiliary"]} 次 OLED 更新。首轮屏幕超时后拆分初始化，保留失败和重测记录。',
+           f'{relay["F4-A"]["exchanges"]} exchanges per site. A read the card while B sent {relay["F4-B"]["auxiliary"]} OLED updates. Setup was split after a timeout. The first run is preserved.')),
+        ("B13h", t("TF · 撤销与重启", "TF · Cancellation and restart"), "Protected · F4-A + H743",
+         t(f'取消、超时、应用故障前的读命令样本数为 A {markers("F4-A")}，H7 {markers("H7")}。两板均恢复读取。未覆盖移除和在途写入。',
+           f'CMD17 samples before cancel, timeout and fault. A {markers("F4-A")}, H7 {markers("H7")}. Reads resumed on both. Removal and active writes remain open.'))
     ]
     cards = "".join(f'<article><a class="plain" href="#{code}">{code} {icon("right")}</a>'
                     f'<h3>{name}</h3><small>{setup}</small><p>{text}</p></article>'
@@ -266,8 +282,8 @@ def hardware(p):
 <p>{t("F4-A、B、C 为三块独立的 F407。时间按板上 1 ms tick 计。下面是分项实验，B 板卡槽异常单列。每张卡片可回到相应验收项。",
       "F4-A, B and C are separate F407 boards. Times use nominal 1 ms ticks. These are separate trials. The B slot fault is tracked separately. Follow an ID to its criterion.")}</p>
 <div class="topics">{cards}</div>
-<p class="fineprint">{t("ADC 卡片保留首次串口实验。各镜像和限制见验证包内的 tests/alpha/FIELD30.md 和 FOUR_BOARDS.md。",
-                        "The ADC card preserves the first serial trial. See tests/alpha/FIELD30.md and FOUR_BOARDS.md in the verification kit for images and limits.")}</p></section>"""
+<p class="fineprint">{t(f'ADC 卡片保留首次串口实验。后续对照中，在线读取的 Flash 错字 {errors["flash"]["wrong"]}/{errors["flash"]["words"]}，SRAM 错字 {ram["wrong"]:,}/{ram["words"]:,}。详见验证包 tests/alpha/ 下的 FIELD30、LINKS 和 MONITOR。',
+                        f'The ADC card shows the first serial trial. Follow-up live reads found {errors["flash"]["wrong"]}/{errors["flash"]["words"]} wrong Flash words and {ram["wrong"]:,}/{ram["words"]:,} wrong SRAM words. See FIELD30, LINKS and MONITOR under tests/alpha/ in the verification kit.')}</p></section>"""
 
 
 def duration(p):

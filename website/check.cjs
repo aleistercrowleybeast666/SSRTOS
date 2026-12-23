@@ -115,7 +115,12 @@ async function exercise(browser, root, output) {
           await tab.selectOption('#mode','Protected');
           assert.equal(await n(),data.modes.Protected.total);
           await tab.click('a[href="#bench"]');
-          assert.equal(await tab.locator('#bench article').count(),6);
+          assert.equal(await tab.locator('#bench article').count(),9);
+          const trial = data.bench.followup;
+          for (const value of [trial.card.ticks, trial.can["F4-B"].sent, trial.relay["F4-B"].auxiliary,
+              trial.adc.reference.wrong + trial.adc.copy.wrong]) {
+            assert.ok((await tab.textContent('#bench')).includes(value.toLocaleString('en-US')));
+          }
           assert.ok((await tab.textContent('#bench')).includes(data.bench.can.rounds.toLocaleString('en-US')));
           await tab.locator('#bench a[href="#A28"]').first().click();
           await tab.waitForSelector('#A28 .sources',{state:'visible'});

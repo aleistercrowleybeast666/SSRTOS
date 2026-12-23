@@ -8,7 +8,7 @@ SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控�
 
 先用 `components` 跑通 C 与 Rust 通信，或用 [dual_storage](examples/dual_storage/README.md) 试验两个独立的 Protected 记录服务。当前可本地评估，公开分发仍在[核查](docs/LICENSE_REVIEW.md)。原生卡与外置 NOR 部分能力为 Experimental。
 
-[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [离线验收页](docs/acceptance/CURRENT.html) · [验收矩阵](docs/acceptance/MATRIX.md) · [四板实验](tests/alpha/FIELD30.md) · [调度分析](docs/acceptance/ALPHA_SUPPLY.md) · [双向追踪](docs/acceptance/TRACEABILITY.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
+[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [离线验收页](docs/acceptance/CURRENT.html) · [验收矩阵](docs/acceptance/MATRIX.md) · [四板验证与未决项](tests/alpha/CLOSEOUT.md) · [调度分析](docs/acceptance/ALPHA_SUPPLY.md) · [双向追踪](docs/acceptance/TRACEABILITY.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
 
 ## 快速开始
 

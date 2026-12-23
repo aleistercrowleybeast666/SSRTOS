@@ -12,6 +12,7 @@
 - [H743 第 7 扇区实测](tests/alpha/README.md#b13h-写入擦除确认和重启隔离)覆盖 Protected 写入、清理、换代隔离和独立读回。保留未按期确认的两份配置。
 - [三板性能及资源](docs/PERFORMANCE.md)、边界压力、带复位诊断的短测与[离线追踪](docs/acceptance/CURRENT.html)按构建身份关联。补充工程复核表、许可清单、分包脚本和[中英文静态站点](website/README.md)。
 - [四板实验](tests/alpha/FIELD30.md)补充双 F407 外部 CAN、双向 UART、TF 单线读写恢复、H743 两个独立物理存储所有者，以及串口与板内 ADC 自检。
+- [四站 12 小时运行](tests/alpha/NIGHT.md)分别给出结论。增加[实卡读命令撤销、邮箱和三板联测](tests/alpha/LINKS.md)，保留采集缺口、初次 OLED 超时和 C 烧录中断。15 份变化镜像完成实板重测。见[九项复核](tests/alpha/CLOSEOUT.md)。
 - 监测工具支持按板卡实例选择同型号 MCU、分别记录启动原因和进度。采集器增加 CAN 计数关系与 SD 命令完整性检查。工程使用者可按[供应和余量分析](docs/acceptance/ALPHA_SUPPLY.md)复核成本假设。
 
 ### 兼容性与修复

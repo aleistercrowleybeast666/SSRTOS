@@ -28,7 +28,7 @@ ss verify $p --simulation
 
 ## 一、已经完成的参考范围
 
-[验收矩阵](acceptance/MATRIX.md)的 A–E 共 128 项，另有 4 项研究扩展。上一轮汇总为 110 PASS、0 FAIL、9 UNKNOWN、9 N/A。**四板试验和驱动修正后的重验尚在进行，旧汇总不能作为新制品结论。** Standard 和 Protected 的共同参考集分别有 23 项和 52 项。共同集不覆盖全部外设或任意任务时限。单项实验中的失败单独保留。按声明选取判据，必要证据缺失时返回非零。下例最后一项涉及原生存储。
+[验收矩阵](acceptance/MATRIX.md)的 A–E 共 128 项，另有 4 项研究扩展。当前合计 **112 PASS、0 FAIL、7 UNKNOWN、9 N/A**。[九项复核与判据](../tests/alpha/CLOSEOUT.md)保留原始合并项、失败和实物边界。 Standard 和 Protected 的共同参考集分别有 23 项和 52 项。共同集不覆盖全部外设或任意任务时限。单项实验中的失败单独保留。按声明选取判据，必要证据缺失时返回非零。下例最后一项涉及原生存储。
 
 ```powershell
 python scripts/check-alpha.py
@@ -39,11 +39,11 @@ python tests/acceptance/scope.py --assess Protected --include A30
 
 | 范围 | 本轮结果与证据 |
 |---|---|
-| 开发工作流 | [安装预检](../tests/alpha/results/desktop33.json)在独立目录运行 WebView2 和隔离 VS Code，核对 15 项原生操作、23 条扩展命令和[33 项前端检查](../tests/alpha/results/frontend34.json)。[43 个 STM32 模板](../tests/alpha/results/templates33.json)完成目标构建，38 个完成 QEMU 检查，5 个硬件专用工程按预期拒绝仿真。[旧预检包三板烧录](../tests/alpha/results/installed.json)按原版本保留。 |
-| 增量验证 | [142 个参考镜像](../tests/alpha/results/rebuild31.json)在 SD 传输与 CAN 分频修正后独立复建。127 项制品相同，其余 15 项[逐项复核](../tests/alpha/REBUILD31.md)。[双向追踪](acceptance/TRACEABILITY.md)保留配置与证据边界。镜像不变不能代替新接线复核。 |
+| 开发工作流 | [安装预检](../tests/alpha/results/desktop33.json)在独立目录运行 WebView2 和隔离 VS Code，核对 15 项原生操作、23 条扩展命令和[33 项前端检查](../tests/alpha/results/frontend34.json)。[43 个 STM32 模板](../tests/alpha/results/templates33.json)完成目标构建，38 个完成 QEMU 检查，5 个硬件专用工程按预期拒绝仿真。[本轮预检包](../tests/alpha/results/installed34.json)在 A、H7 真实烧录并读回，运行 461、458 轮。[旧预检包三板烧录](../tests/alpha/results/installed.json)按原版本保留。 |
+| 增量验证 | [142 个参考镜像](../tests/alpha/results/rebuild31.json)在 SD 传输与 CAN 分频修正后独立复建。127 项制品相同，其余 15 项[实板复验通过](../tests/alpha/REBUILD31.md)。[双向追踪](acceptance/TRACEABILITY.md)保留配置与证据边界。镜像不变不能代替新接线复核。 |
 | 软实时存储 | [Protected 多实例](STORAGE.md)将文件请求、数据、日志和故障副本送入有界队列。所有者有各自的应用、线程、预算、MPU 和恢复策略。内核只保留原预分配故障记录。主机、QEMU 和[三板](../tests/alpha/results/storage-boards.json)覆盖双实例、离线、背压、故障、预算和恢复的不同子集。[三路共享记录仿真](../tests/alpha/README.md#同一实例的三路记录和另一实例的重复故障)在 48 个帧内核对 6 次存储应用恢复、队列满、丢旧、半条写入和独立进展。[FatFs 和 littlefs](../tests/alpha/results/storage-files.json)均在 QEMU 的 RAM 介质上挂载、写入、重挂载和回读。 |
 | 实板与计时 | [F407、G474、H743](PERFORMANCE.md)在 144、120、160 MHz 测量，另列 H743 指令缓存对照。单列不同镜像和频率的[八项时序](acceptance/ALPHA_TIMING.md)。[混合负载](../tests/alpha/MONITOR.md)早期分别在 96、80、128 MHz 短测 120 秒，观察到 807、869、937 次重启。 |
-| 四板实物对端 | A28 的 [CAN 与 UART](../tests/alpha/FIELD30.md)分别完成 4096 轮外部 CAN 问答和两个方向各 8192 B 的串口校验。串口分次换向。CAN 拥塞段与成功往返分开统计。A30 的 H743 单线卡读 8 次、4096 B，摘要匹配独立裸机。B 的卡槽另列板级例外。 |
+| 四板实物对端 | A28 的 [CAN 与 UART](../tests/alpha/FIELD30.md)分别完成 4096 轮外部 CAN 问答和两个方向各 8192 B 的串口校验。串口分次换向。CAN 拥塞段与成功往返分开统计。[三板联合链路](../tests/alpha/LINKS.md#首次失败修复与独立复验)完成 48 轮。独立验证 CAN 双端发送成功与接收位图一致，B 仲裁失败的 6 次提交没有交付。A30 的 H743 和 F4-A 单线卡各读 8 次、各 4,096 B，摘要匹配独立裸机。B 的卡槽另列板级例外。 |
 | 边界与复核 | [计数回绕、超支、队列及饱和](acceptance/ALPHA_BOUNDARY.md)的加速主机实验与实板分列。9 项 N/A 逐项检查禁止能力或集成方责任。新增支持或相关输入改变会重新触发适用性检查。 |
 
 F103C8 目前仅有 [Standard 构建和 CPU 代理](F103.md)。其他架构与移植看[静态检查范围](PORT_STATIC.md)。不将三板结果推广到其他芯片、时钟或总线。使用者负责应用正确性、硬件选型、任务成本、干扰、外部安全状态及具体产品验收，见[安全手册](SAFETY_MANUAL.md)。
@@ -53,8 +53,8 @@ F103C8 目前仅有 [Standard 构建和 CPU 代理](F103.md)。其他架构与�
 | 项目 | 已推进的部分 | 仍需解决 |
 |---|---|---|
 | C03 | 实测切换、IRQ、屏蔽区段、IPC、预算结算、窗口、故障到新代和 CPU 计费。给出采样点、样本数和转换条件 | 异常首尾、全部不可抢占路径、外部中断与 DMA 干扰没有全覆盖。观测峰值不能代替时限保证 |
-| C06 | 保存 H743 复位原因、启动计数、现场及连续性。[先导与中断记录](../tests/alpha/results/soak-history.json)与后续长测分开 | 历史回退原因不明。各板按原始起止、连续采样与进度判定，不拼接记录 |
-| C09 | [F407 板内、串口与调试口对照](../tests/alpha/FIELD30.md)在第 549 轮收齐 108 B。板内 884 次比对一致。先前[空闲指令对照](../tests/alpha/results/adc-idle.json)中 NOP / WFI 参考字错读分别为 0 / 1278，各 2208 字 | 首轮串口对照期间，48 组在线固定参考均错误。保留 WFI，拒收未提交帧。无法单靠错读判定 ADC 驱动故障或排除其他缺陷 |
+| C06 | 保存 H743 复位原因、启动计数、现场及连续性。[先导与中断记录](../tests/alpha/results/soak-history.json)与[四站 12 小时结果](../tests/alpha/NIGHT.md)分开。H7、B 通过，A 进度不足，C 进度不足并缺 10 组 | 历史回退原因不明。各板按原始起止、连续采样与进度判定，不拼接记录 |
+| C09 | [F407 板内、串口与调试口对照](../tests/alpha/FIELD30.md)在第 549 轮收齐 108 B。板内 884 次比对一致。先前[空闲指令对照](../tests/alpha/results/adc-idle.json)中 NOP / WFI 参考字错读分别为 0 / 1278，各 2208 字 | 两次串口对照各 48 组在线参考均有错。[第二轮](../tests/alpha/MONITOR.md#f4-a-的第二次串口对照与在线访问模式)的 Flash 对照字都正确，SRAM 对照错读 1,090/1,840。保留 WFI，拒收未提交帧。无法单靠错读判定 ADC 驱动故障或排除其他缺陷 |
 | C12 | [十组条件分析](acceptance/ALPHA_SUPPLY.md)按相位复核。混合负载余量 1 tick，H743 双物理介质的控制、卡、NOR 分别为 2、24、10 tick | 混合负载每帧另加 1 tick 中断成本，最小余量变为 −1。集成方须核对频率、IRQ、阻塞、执行成本及调度开销。4 ms 承诺的前提仍不足 |
 | D08 | [覆盖与静态复核](ALPHA_REVIEW.md)和[工具来源](../tests/alpha/results/origins32.json)已更新。生成未签署的审查表 | 部分分支和 MC/DC 未覆盖，133 个估算复杂度超过 15 的函数待分项审查。AI 和自动脚本不具备独立审核身份 |
 
@@ -63,9 +63,9 @@ F103C8 目前仅有 [Standard 构建和 CPU 代理](F103.md)。其他架构与�
 | 项目 | 当前证据 | 还需要的实验 |
 |---|---|---|
 | A22c | F407 的 PB10/PB11 OLED 写入和 H743 板载 NOR 读回 | 外部通用 SPI 和 I²C 组合事务，使用独立的设备型号或寄存器对照 |
-| B13h | [H743 双物理所有者](../tests/alpha/FIELD30.md)36 轮内完成 16 个 TF 片段与 26 次 NOR 读，卡应用停止期间 NOR 继续 4 次。A、H7 在受控 TF 扇区写后逐字节恢复。历史 [NOR 故障隔离](../tests/alpha/README.md#b13h-写入擦除确认和重启隔离)保留两份失败配置 | 原生介质为 Experimental。仍需读命令在途撤销、介质移除、编程中断与恢复证据。写入结果不明时不得盲目重试。不能确认设备静止时继续隔离 |
+| B13h | [H743 双物理所有者](../tests/alpha/FIELD30.md)36 轮内完成 16 个 TF 片段与 26 次 NOR 读，卡应用停止期间 NOR 继续 4 次。A、H7 在受控 TF 扇区写后逐字节恢复。历史 [NOR 故障隔离](../tests/alpha/README.md#b13h-写入擦除确认和重启隔离)保留两份失败配置 | [A、H7 的只读撤销](../tests/alpha/LINKS.md#撤销试验实测)已覆盖 CMD17 发出后取消、超时及应用换代。原生介质为 Experimental。仍需介质移除、在途写入中断及安全恢复证据。写入结果不明时不得盲目重试。不能确认设备静止时继续隔离 |
 
-[实板试验](../tests/alpha/LINKS.md)与[长测采集](../tests/alpha/MONITOR.md)有各自的权限、接线与判据。上轮九个待验编号均沿用。A28 和 A30 按实际对端另核，不能代替 A22c 或 B13h。B 卡槽及缺少额外板卡不构成内核缺陷。请勿通过更改板名直接运行实板操作。
+[实板试验](../tests/alpha/LINKS.md)与[长测采集](../tests/alpha/MONITOR.md)有各自的权限、接线与判据。上轮九个待验编号均沿用。A28 和 Standard 的 A30 已按实物对端通过。A22c、B13h 单独评估，Protected 选择 A30 时自动保留 B13h 依赖。B 卡槽及缺少额外板卡不构成内核缺陷。请勿通过更改板名直接运行实板操作。
 
 ## 四、未来研究
 

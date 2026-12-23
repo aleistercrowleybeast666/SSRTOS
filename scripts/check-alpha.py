@@ -8,14 +8,15 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORDED = (
-    "lineage", "alpha_delta", "retest --negative", "objects", "delta31", "retest31 --preview --negative",
-    "templates", "host", "desktop", "studio_storage", "installed", "development", "store_board",
-    "nor_revoke --negative", "sector7", "pll --negative", "adc", "adc_idle", "adc_path", "adc_contrast", "followup", "edge_check --negative",
+    "lineage", "alpha_delta", "retest --negative", "objects", "delta31", "retest31 --negative",
+    "templates", "host", "desktop", "studio_storage", "installed --candidate", "development", "store_board",
+    "nor_revoke --negative", "sector7", "pll --negative", "adc", "adc_idle", "adc_path", "adc_contrast", "followup --replay", "edge_check --negative",
     "mixed --negative", "night --replay tests/alpha/results/mixed-pll.json",
     "timing", "supply --negative", "origins", "applicability --check", "boundary --check",
     "links", "link_run tf_read --negative", "tf_owner", "files --records-only", "mixstore",
     "performance", "four_results", "field30 --negative", "endpoints --negative", "endpoint_scope",
-    "media32", "four_soak --negative", "monitor_book", "audit_can", "soak_results", "withdraw", "mailboxes", "relay",
+    "media32", "four_soak --negative", "monitor_book", "audit_can", "soak_results --replay", "withdraw", "mailboxes",
+    "after_night withdraw", "after_night can", "relay_display", "relay --replay",
 )
 HOST = ("storage", "sector7 --host", "media_check", "pair", "files", "link_check", "boundary", "applicability", "review_packet")
 
