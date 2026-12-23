@@ -97,13 +97,13 @@ def main(args):
             results[key] = {**result, "config": context}
     results["memory"] = instrument("memory", "sdk/c/src/ss_memory.c", "tests/host/memory.c",
                                     MEMORY, tools, env)
-    results["community_example"] = instrument("max6675", "examples/driver/max6675.c",
-                                              "tests/host/max6675.c", ["-Iexamples/driver"], tools, env)
+    results["community_example"] = instrument("pattern", "examples/driver/pattern.c",
+                                              "tests/host/pattern.c", ["-Iexamples/driver"], tools, env)
     for key in ("shell_1", "shell_2", "community_example"):
         require(results[key]["summary"]["mcdc"]["count"] > 0, "no compound condition instrumentation")
     sources = [row[key] for row in results.values() for key in ("source", "harness")]
     sources += ["tests/assurance/c_coverage.py", "examples/shell/system.toml", "examples/shell/hardware.toml",
-                "examples/driver/max6675.h", *sorted((ROOT / "sdk/c/include").glob("*.h"))]
+                "examples/driver/echo.h", *sorted((ROOT / "sdk/c/include").glob("*.h"))]
     save("c_coverage.json", {
         "scope": "host LLVM source instrumentation only, mocked services and SPI, counts per build",
         "tools": versions, "flags": FLAGS, "memory_flags": MEMORY,

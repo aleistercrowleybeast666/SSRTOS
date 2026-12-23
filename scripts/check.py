@@ -104,9 +104,9 @@ def main():
     run("python", "tests/host/self_test.py")
     run("python", "tests/host/examples.py")
     run(cli, "build", "examples/minimal")
-    decoder = ROOT / "target" / ("max6675.exe" if os.name == "nt" else "max6675")
+    decoder = ROOT / "target" / ("pattern.exe" if os.name == "nt" else "pattern")
     run("gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Iexamples/driver",
-        "-Isdk/c/include", "tests/host/max6675.c", "examples/driver/max6675.c", "-o", decoder)
+        "-Isdk/c/include", "tests/host/pattern.c", "examples/driver/pattern.c", "-o", decoder)
     run(decoder)
     for project in ("examples/minimal_led", "examples/driver", "tests/hardware/f407"):
         run(cli, "build", project)

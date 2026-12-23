@@ -33,7 +33,7 @@ NOTICE_FILES = {"notices/rust/COPYRIGHT-library.html", "notices/rust/licenses/MI
 TEMPLATES = {"minimal", "control_loop", "services", "telemetry", "firmware_check", "realtime",
              "bus", "shell", "stepped_io", "protected_memory", "protected_records"}
 SOURCES = {
-    "Cargo.toml", "Cargo.lock", "README.md", "examples/README.md", "arch/arm/entry.S",
+    "LICENSE", "THIRD_PARTY.md", layout.WITHHELD, layout.BUNDLER, "Cargo.toml", "Cargo.lock", "README.md", "examples/README.md", "arch/arm/entry.S",
     "proof/lakefile.toml", "proof/lake-manifest.json", "proof/lean-toolchain",
     "proof/SSCalendar.lean", "kernel/tests/calendar_model.rs", "tests/acceptance/calendar_model.py",
     "proof/SSProof.lean", "proof/SSMeter.lean", "proof/SSDma.lean", "proof/SSRealtime.lean",
@@ -44,7 +44,7 @@ SOURCES = {
     "tools/port/svd.py", "tools/vscode/sdk_docs.py", "tools/vscode/LICENSE.txt", "tools/vscode/test/host.cjs",
     "tools/frontend/package-lock.json", "docs/dependencies.json", "docs/DEPENDENCIES.md",
     "docs/API_INDEX.md", "docs/TEST_REPORT.md", "docs/WINDOWS.md", "docs/REVIEW.md", "docs/REVIEW.html", "docs/EXAMPLE_RESULTS.md",
-    "tests/hardware/runner.py", "tests/host/cli_help.py", "tests/host/tmp102.py", "tests/host/tmp102.c",
+    "tests/hardware/runner.py", "tests/host/cli_help.py", "tests/host/packages.py", "tests/host/pattern.c",
     "tests/host/kit.py", "tests/host/all_examples.py", "tests/assurance/requirements-win.lock",
     "tests/assurance/requirements.txt", "tests/assurance/results/examples.json", "tests/performance/review.py",
     "tests/performance/results/examples.json", "tests/performance/example_report.py",
@@ -56,9 +56,8 @@ SOURCES = {
     "tests/acceptance/meter_model.py", "tests/acceptance/dma_model.py", "tests/acceptance/dma_model.rs",
     "tests/acceptance/dma_glue.py", "examples/protected_records/records.h", "examples/protected_records/candidate.rs",
     "examples/stepped_io/console.rs", "examples/stepped_io/flash.c",
-    "community/tmp102/README.md", "community/tmp102/system.toml", "community/tmp102/hardware.toml",
-    "community/tmp102/sensor.c", "community/tmp102/drivers/tmp102/driver.toml",
-    "community/tmp102/drivers/tmp102/tmp102.c", "community/tmp102/drivers/tmp102/tmp102.h",
+    "examples/driver/README.md", "examples/driver/driver.toml", "examples/driver/echo.h",
+    "examples/driver/loop.c", "examples/driver/echo.c", "examples/driver/pattern.c",
 } | {f"examples/{template}/{file}.toml" for template in TEMPLATES for file in ("system", "hardware")} \
   | {f"scripts/port_static/{module}.py" for module in ("__init__", "abi", "cross", "source", "timer", "types")} \
   | {f"sdk/schema/{schema}.schema.json" for schema in ("driver", "hardware", "system")}
@@ -108,7 +107,10 @@ def source_snapshot(revision):
                  if not entry.is_dir() and entry.filename != "AGENTS.md"}
     require(names == files.keys() and len({n.casefold() for n in names}) == len(names),
             "Git archive differs from SDK sources")
+    banned = layout.withheld(files.__getitem__)
+    layout.license_texts(files.__getitem__)
     for name, data in files.items():
+        layout.eligible(name, data, banned)
         layout.public_data(name, data)
     return files
 
@@ -182,11 +184,14 @@ def check_contents(info, names, read):
     require(names == info["files"].keys() and REQUIRED <= names, "incomplete kit")
     require(len({name.casefold() for name in names | {MANIFEST}}) == len(names) + 1,
             "case-insensitive collision")
+    banned = layout.withheld(read)
+    layout.license_texts(read)
     for name in names:
         validate_name(name)
         if name not in DISTRIBUTION and not name.startswith("notices/"):
             layout.source_name(name)
         content = read(name)
+        layout.eligible(name, content, banned)
         require(info["files"][name] == dict(sha256=digest(content), bytes=len(content)),
                 "changed kit file " + name)
         if name != "dist/" + VSIX:

@@ -21,9 +21,9 @@ node website/check.cjs target/site
 
 ## 未来发布流程
 
-当前为 HOLD，保留[权利与发布核查](../docs/LICENSE_REVIEW.md)。这里只提供配置，未创建项目、凭据、Git 标签、Release 或部署。以下由维护者在确认公开授权和发布范围后实施。
+当前为 HOLD，保留[权利与发布核查](../docs/LICENSE_REVIEW.md)。这里只提供配置，未创建项目、凭据、Git 标签、Release 或部署。以下由维护者在确认发布范围后实施。
 
-1. 复核并更新根许可、第三方声明、权利检查脚本、发布状态和相应证据。批准的记录与 `release.json` 都必须落在要发布的同一提交。配置 [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) 项目 `ssrtos`，生产分支 `main`，预发布分支 `alpha`。不同项目名须同步更改工作流。
+1. 复核根 MIT 许可、第三方声明、权利检查脚本、发布状态和相应证据。批准的记录与 `release.json` 都必须落在要发布的同一提交。配置 [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) 项目 `ssrtos`，生产分支 `main`，预发布分支 `alpha`。不同项目名须同步更改工作流。
 2. 在 GitHub 设置受保护环境 `ssrtos-pages` 和所需审批，配置该环境的 `CLOUDFLARE_ACCOUNT_ID` 与最小范围的 `CLOUDFLARE_API_TOKEN`。显式开启仓库变量 `SSRTOS_PAGES_ENABLED=true` 才可运行。密钥不得放入工作树、示例、站点或分发文件。
 3. 从核对过的目标提交制作四个压缩包和 `release.json`、`SHA256SUMS.txt`，在草稿中备齐六个文件。维护者核对后才可公开。工作流只接收 [GitHub release.published 事件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)，也覆盖从草稿发布的 Alpha 预发布。不会在 push 或 PR 时部署。
 4. [工作流](../.github/workflows/website.yml)检查提交、精确版本、预发布标记和 [Release 资产](https://docs.github.com/en/rest/releases/assets)的 URL、大小、SHA-256。下载文件由本机和 CI 重新计算摘要，缺少摘要或依赖 latest 的链接均拒绝。只把生成的静态目录交给 [Wrangler Pages](https://developers.cloudflare.com/workers/wrangler/commands/pages/)。Zip 实物留在 Release。权限、分支策略、[响应头](https://developers.cloudflare.com/pages/configuration/headers/)及线上可用性需要届时复验。

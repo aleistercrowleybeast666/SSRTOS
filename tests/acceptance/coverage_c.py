@@ -12,13 +12,12 @@ import tempfile
 import baseline
 
 ROOT = baseline.ROOT
-SAVED = ROOT / "tests/alpha/results/coverage.json"
+SAVED = ROOT / "tests/engineering/coverage.json"
 sys.path[:0] = [str(ROOT / "tests/assurance"), str(ROOT / "tests/host")]
 import c_coverage
 from common import fingerprints, require, run, sha
 from console_rx import check_reader
 
-TMP102 = "community/tmp102/drivers/tmp102"
 BUILDS = {
     "storage": ("sdk/c/src/ss_storage.c", "tests/host/service_io.c", []),
     "diagnostics": ("sdk/c/src/ss_diagnostics.c", "tests/host/service_io.c", []),
@@ -27,8 +26,7 @@ BUILDS = {
     "console": ("examples/shell/console.c", "tests/host/console_rx.c", []),
     "console_tx": ("examples/shell/console.c", "tests/host/console_scenarios.c", []),
     "memory": ("sdk/c/src/ss_memory.c", "tests/host/memory.c", c_coverage.MEMORY),
-    "max6675": ("examples/driver/max6675.c", "tests/host/max6675.c", ["-Iexamples/driver"]),
-    "tmp102": (TMP102 + "/tmp102.c", "tests/host/tmp102.c", ["-I" + TMP102]),
+    "pattern": ("examples/driver/pattern.c", "tests/host/pattern.c", ["-Iexamples/driver"]),
 }
 SERVICES = ["sdk/c/src/ss_storage.c", "sdk/c/src/ss_store.c", "sdk/c/src/ss_diagnostics.c"]
 MULTI = {"multi_worker": SERVICES[0], "multi_routes": SERVICES[1]}
@@ -65,7 +63,7 @@ def bindings(name):
 def inputs():
     paths = ["tests/alpha/storage.py", "tests/acceptance/coverage_c.py", "tests/assurance/c_coverage.py", "tests/assurance/common.py",
              "tests/host/console_rx.py", "tests/host/editor.py", "tests/host/stepped_build.py",
-             "examples/driver/max6675.h", TMP102 + "/tmp102.h", "examples/shell/hardware.toml",
+             "examples/driver/echo.h", "examples/shell/hardware.toml",
              "examples/shell/system.toml", *sorted((ROOT / "sdk/c/include").glob("*.h"))]
     for source, harness, _ in BUILDS.values():
         paths.extend([source, harness])

@@ -31,7 +31,7 @@ FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "u
               "review-functions.csv", "review-sites.csv", "review-claims.csv", "source_review.json",
               "projections.csv"}
 FIXTURES = "tests/alpha/results/"
-DOCS = {"CHANGELOG.md", "docs/ALPHA_RELEASE.md", "docs/LICENSE_REVIEW.md", "docs/KNOWN_ISSUES.md",
+DOCS = {"LICENSE", "THIRD_PARTY.md", "docs/withheld.json", "tests/engineering/rights.json", "CHANGELOG.md", "docs/ALPHA_RELEASE.md", "docs/LICENSE_REVIEW.md", "docs/KNOWN_ISSUES.md",
         "docs/STORAGE.md", "docs/DEPENDENCIES.md", "docs/dependencies.json", "website/release.json"}
 INDEX = "tests/acceptance/validation/current.json"
 PROOFS = [INDEX, "docs/acceptance/MATRIX.md", "docs/acceptance/CURRENT.html", "docs/acceptance/TRACEABILITY.md",

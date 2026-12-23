@@ -190,7 +190,7 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 - [镜像抽查项](../../tests/acceptance/validation/objects-device.json)覆盖全部 55 个 Protected ELF，核对 155 个独立应用实例、向量、ABI、特权指令位置、O0、禁 LTO 与 Lean 调用。9 组共 315 个离线反例均拒绝。[独立制品检查](../../tools/verify/src)另核段、配置、HEX、BIN、入口及链接表。没有建立所有指令与源语义的端到端等价。
 - [主机与仿真](../../tests/acceptance/validation/engineering-host.json)覆盖 Rust 全工作区测试和 Clippy、移植检查、配置与故障反例、42 个 STM32 模板构建、37 个仿真与 31 个入门组合。设备修复后另对 12 个使用设备的模板及 F103 空设备模板复验，共 21 份构建或仿真制品。各项摘要、资源与原记录一致。其余模板数据保留原条件。日历、DMA、计费和 RAM 模型分别对照 4,992、4,399、3,627、12,674 行。主机反例及 CPU 代理与硅片实验分别统计。
 - [质量表](QUALITY.md)以实际配置为分母。存储 C 的分支方向 178/178、MC/DC 43/43，诊断 C 42/42、13/13。另有 Shell、控制台等未覆盖条件。复用的 Rust 内核条件方向 381/384，三个缺口单独记录。该统计不代表 Rust MC/DC。内核最高复杂度估计 14，ARM 端 12 个和 STM32 端 14 个函数超过 15，安排人工路径审核。unsafe、汇编、工具和依赖仍需独立审核。
-- [第三方清单](../DEPENDENCIES.md)与[锁定依赖](../dependencies.json)覆盖包内工具和组件。FatFs、littlefs 使用[独立来源与引入方法](../../community/storage/README.md)，未把上游库或 Cube 包默认为本项目授权。自有代码拟采用 [Apache-2.0](../LICENSE_REVIEW.md)，根授权尚未生效。公开再分发前须明确自有代码许可并逐项复查第三方要求。
+- [第三方清单](../DEPENDENCIES.md)与[锁定依赖](../dependencies.json)覆盖包内工具和组件。FatFs、littlefs 使用[独立来源与引入方法](../../community/storage/README.md)，未把上游库或 Cube 包默认为本项目授权。自研代码采用 [MIT](../../LICENSE)。分发前请核对[来源、排除目录与第三方要求](../LICENSE_REVIEW.md)。
 
 ### 交给集成方的复用清单
 

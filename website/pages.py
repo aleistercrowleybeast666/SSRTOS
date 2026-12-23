@@ -395,8 +395,8 @@ def downloads(p):
             checksum = f'<code class="hash">SHA-256 {item["sha256"]}</code>'
         items.append(f'<article><div>{icon("folder")}<h3>{label}</h3><p>{desc}</p>'
                      f'<code>{name}</code>{checksum}</div>{action}</article>')
-    note = t("本地评估阶段，尚未公开发布。自研部分预定采用 Apache-2.0，公开授权待确认。",
-             "Local evaluation only. No public Release. Apache-2.0 is planned for original work, pending confirmation of rights.")
+    note = t("本地候选版尚未正式发布。自研部分采用 MIT 许可，第三方组件保留原条款。用户应用可自行选择许可。",
+             "Local candidate awaiting publication. Original work is MIT licensed. Third-party terms remain in force. You choose your application license.")
     if links and not local:
         note = t("以下文件来自绑定的 GitHub Release。使用前请核对摘要。","Assets are bound to the GitHub Release. Check hashes before use.")
     intro = p.heading(t("获取 SSRTOS", "Get SSRTOS"), note)

@@ -43,7 +43,9 @@ def synthetic():
     files = {name: name.encode() for name in release.REQUIRED}
     files["Cargo.lock"] = b'[[package]]\nname="mock"\nversion="1"\nsource="registry"\n'
     files["notices/cargo/mock-1/LICENSE"] = b"fixture"
-    files["tools/vscode/package.json"] = json.dumps({"version": release.VERSION}).encode()
+    for name in ("LICENSE", "THIRD_PARTY.md", release.layout.WITHHELD, release.layout.BUNDLER, "tools/vscode/LICENSE.txt"):
+        files[name] = (release.ROOT / name).read_bytes()
+    files["tools/vscode/package.json"] = json.dumps({"version": release.VERSION, "license": "MIT"}).encode()
     # Header fixtures exercise the architecture discriminator, never executed.
     for name in release.BINARIES + ("SSStudio.exe", "WebView2Loader.dll"):
         files["dist/" + name] = b"MZ" + bytes(58) + (64).to_bytes(4, "little") + b"PE\0\0\x64\x86"
@@ -74,7 +76,12 @@ def check_contents(path, revision, files):
                  "tools/private/file.rs", "tests/raw/photo.json", "tests/logs/runner.json", "docs/local.json",
                  "examples/demo/.lake/blob.lean", "docs/trace.log", "notices/extra.txt", "notices/cargo/mock-1/tool.exe"):
         reject(lambda: check(files | {name: b"unused"}))
-    for name in ("community/tmp102/drivers/tmp102/tmp102.c", "tests/acceptance/dma_model.rs",
+    for name in ("community/tmp102/drivers/tmp102/tmp102.c", "examples/driver/max6675.c", "community/TMP102/data.md"):
+        reject(lambda: check(files | {name: b"fixture"}))
+    reject(lambda: check(files | {"examples/fake/driver.toml": b'license = "NOASSERTION"'}))
+    reject(lambda: check(files | {"LICENSE": files["LICENSE"] + b"extra restrictions"}))
+    reject(lambda: check(files | {"docs/withheld.json": b"{}"}))
+    for name in ("LICENSE", "THIRD_PARTY.md", "examples/driver/echo.c", "tests/acceptance/dma_model.rs",
                  "examples/stepped_io/console.rs", "examples/protected_records/records.h",
                  "scripts/port_static/source.py", "tests/assurance/results/examples.json",
                  "tests/acceptance/ledger.json", "tests/hardware/stand/lock_recovery/system.toml",

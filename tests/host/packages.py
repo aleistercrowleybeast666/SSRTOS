@@ -25,39 +25,39 @@ def example(project):
     file = project / "driver.toml"
     registered = run("driver", "list", project)
     app, = registered["applications"]
-    assert app["initialization"] == ["Max6675_WaitConversion"] and app["app"] == "sensor"
+    assert app["initialization"] == ["Echo_CheckPattern"] and app["app"] == "probe"
     recipe = app["packages"][0]
     text = file.read_text(encoding="utf-8")
     assert recipe == tomllib.loads(text)
-    attach(project, "driver.toml", "sensor", error="SS032")
+    attach(project, "driver.toml", "probe", error="SS032")
     bare = sys.read_text().split("[[apps.drivers]]")[0]
-    bare = bare.replace('"sensor.c", "max6675.c", "conversion.c"', '"sensor.c"')
+    bare = bare.replace('"loop.c", "echo.c", "pattern.c"', '"loop.c"')
     bare = "# keep source annotations\n" + bare.split("\npermissions =")[0]
     store(sys, bare)
     original = hw.read_bytes()
-    attach(project, "driver.toml", "sensor", error="SS339")
+    attach(project, "driver.toml", "probe", error="SS339")
     attach(project, "driver.toml", "nobody", error="SS032")
-    args = (project, "driver.toml", "sensor", "--grant")
+    args = (project, "driver.toml", "probe", "--grant")
     plan = attach(*args)
     assert not plan["applied"] and plan["package"] == recipe
-    assert plan["added_sources"] == ["max6675.c", "conversion.c"]
+    assert plan["added_sources"] == ["echo.c", "pattern.c"]
     cap, = plan["added_permissions"]
     assert cap == {"device": "SPI1", "first": 0, "last": 0, "exclusive": True, "rights": ["read", "write"]}
     assert sys.read_text() == bare and hw.read_bytes() == original
     for path in ["../driver.toml", "x/../driver.toml", "c:/driver.toml", "/driver.toml",
                  ".ss/driver.toml", "AUX/driver.toml", "driver.TOML", "missing/driver.toml"]:
-        attach(project, path, "sensor", "--grant", error="SS030")
+        attach(project, path, "probe", "--grant", error="SS030")
     for before, after, code in [
         ("format = 1", "format = 2", "SS336"),
         ("format = 1", 'command = "ignored"', "SS031"),
         ('"0.1.0"', '"1.x.0"', "SS336"),
         ('"0.1.0"', '"00.1.0"', "SS336"),
-        ("max6675.c", "../../max6675.c", "SS030"),
-        ("max6675.c", "max6675.o", "SS030"),
-        ("conversion.c", "missing.c", "SS030"),
-        ("max6675.c", "max6675.c\" , \"max6675.c", "SS336"),
-        ("Max6675_WaitConversion", "Reset_Handler", "SS336"),
-        ("Max6675_WaitConversion", "Max6675_Call();", "SS336"),
+        ("echo.c", "../../echo.c", "SS030"),
+        ("echo.c", "echo.o", "SS030"),
+        ("pattern.c", "missing.c", "SS030"),
+        ("echo.c", "echo.c\" , \"echo.c", "SS336"),
+        ("Echo_CheckPattern", "Reset_Handler", "SS336"),
+        ("Echo_CheckPattern", "Echo_Call();", "SS336"),
         ("1000", "500", "SS338"),
         ("STM32F407VGT6", "STM32H743ZIT6", "SS338"),
         ("spi_transfer_word", "nonexistent", "SS031"),
@@ -71,7 +71,7 @@ def example(project):
         attach(*args, "--apply", error=code)
         assert sys.read_text() == bare and hw.read_bytes() == original
     store(file, text)
-    source = project / "conversion.c"
+    source = project / "pattern.c"
     content = source.read_bytes()
     source.write_bytes(content + b"\n")
     attach(*args, "--apply", "--expect", plan["plan"], error="SS023")
@@ -94,7 +94,7 @@ def manifest(name, filename, needs):
     deps = ('{' + needs + '="1.2.3"}') if needs else "{}"
     return f'''format=1
 name="{name}"
-license="NOASSERTION"
+license="MIT"
 targets=["STM32F407VGT6"]
 version="1.2.3"
 sources=["{filename}"]
@@ -304,7 +304,7 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="ss-packs-") as home:
         root = Path(home)
-        pack = example(root / "thermocouple")
+        pack = example(root / "loopback")
         print("PASS driver preview, pinned inputs, permission opt-in, backup, no manifest at build time")
         project = sequence(root / "sequence")
         print("PASS order independence, version, cycle, ownership, configuration and source controls")

@@ -44,13 +44,18 @@ def check_catalog(sdk, catalog):
 
 
 def check_community(cli, folder):
-    args = ("driver", "add", folder, "drivers/tmp102/driver.toml", "--app", "sensor")
+    cli("new", folder, "driver")
+    system = folder / "system.toml"
+    app = system.read_text("utf8").split("\npermissions =")[0].replace(
+        '"loop.c", "echo.c", "pattern.c"', '"loop.c"')
+    system.write_text(app, encoding="utf8", newline="\n")
+    args = ("driver", "add", folder, "driver.toml", "--app", "probe")
     before = (folder / "system.toml").read_bytes()
     cli(*args, code="SS339")
     preview = cli(*args, "--grant")
-    grant = {"device": "I2C1", "exclusive": True, "first": 72, "last": 72, "rights": ["read", "write"]}
-    ensure(preview["applied"] is False and preview["app"] == "sensor"
-           and preview["added_permissions"] == [grant] and preview["package"]["license"] == "NOASSERTION"
+    grant = {"device": "SPI1", "exclusive": True, "first": 0, "last": 0, "rights": ["read", "write"]}
+    ensure(preview["applied"] is False and preview["app"] == "probe"
+           and preview["added_permissions"] == [grant] and preview["package"]["license"] == "MIT"
            and (folder / "system.toml").read_bytes() == before, "community preview changed or over-granted")
 
 
@@ -155,7 +160,7 @@ def smoke(archive, desktop, extension, records_only=False):
         count = check_catalog(sdk, cli("catalog"))
         invoke(sys.executable, sdk / "tests/host/cli_help.py", "--cli", tools / "ss.exe")
         print(f"PASS SDK relocation, help, SDK discovery and {count} official templates", flush=True)
-        check_community(cli, sdk / "community/tmp102")
+        check_community(cli, work / "Check_Driver")
         for template in ("protected_records", "stepped_io"):
             project = work / ("Check_" + template)
             cli("new", project, template)

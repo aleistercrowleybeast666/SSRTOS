@@ -14,23 +14,24 @@ import release
 from kit_layout import require
 
 ROOT = release.ROOT
-RECORD = ROOT / "tests/alpha/results/rights.json"
-DRAFT = "docs/licenses/Apache-2.0/LICENSE"
+RECORD = ROOT / "tests/engineering/rights.json"
+PROJECT = "LICENSE"
 BUNDLER = "docs/licenses/esbuild-0.25.12/LICENSE"
 EXT = "tools/vscode/LICENSE.txt"
-DRIVERS = ["examples/driver/driver.toml", "examples/driver/system.toml",
-           "community/tmp102/drivers/tmp102/driver.toml"]
+WORKSPACE = tomllib.loads((ROOT / "Cargo.toml").read_text("utf8"))["workspace"]
+CRATES = [d + "/Cargo.toml" for d in WORKSPACE["members"]]
+DRIVERS = ["examples/driver/driver.toml", "examples/driver/system.toml"]
 VOID = "docs/licenses/void-1.0.2/LICENSE-MIT"
 TIMELINE = ["Cargo.lock", "tools/frontend/package-lock.json", "docs/dependencies.json", "scripts/ui-tools.ps1",
             "scripts/requirements-esp.txt", "tests/assurance/requirements-win.lock", "tests/hardware/media_fixture.py",
-            VOID, DRAFT, BUNDLER, EXT, *DRIVERS]
+            VOID, PROJECT, "THIRD_PARTY.md", release.layout.WITHHELD, BUNDLER, EXT,
+            "Cargo.toml", *CRATES, "tools/vscode/package.json", *DRIVERS, "tools/vscode/media/logo.png",
+            "website/mark.svg", "scripts/write-icon.ps1"]
 BINDINGS = {"WebView2-LICENSE.txt": "LICENSE.txt", "WebView2-NOTICE.txt": "NOTICE.txt",
             "WebView2Loader.dll": "runtimes/win-x64/native/WebView2Loader.dll",
             **{f"Microsoft.Web.WebView2.{n}.dll": f"lib/net462/Microsoft.Web.WebView2.{n}.dll"
                for n in ("Core", "WinForms")}}
-PENDING = ["project-authorization", "driver-example", "tmp102-example", "artwork-and-input-rights",
-           "preview-publication-approval"]
-
+PENDING = ["preview-publication-approval"]
 
 def digest(data):
     return sha256(data).hexdigest()
@@ -77,7 +78,7 @@ def notices(tools, entries):
 
 def base():
     entries = index()
-    return dict(schema="ssrtos-rights-1", intended="Apache-2.0", publication="HOLD", blockers=PENDING,
+    return dict(schema="ssrtos-rights-2", license="MIT", withheld=17, publication="HOLD", blockers=PENDING,
                 inputs=snapshot(), counts={n: len(entries[n]) for n in ("cargo", "npm", "webview", "esptool", "review")},
                 cargo_terms=dict(Counter(p["license"] for p in entries["cargo"])),
                 webview_package=entries["webview"][0]["sha256"], archive_comparisons=len(entries["cargo"]),
@@ -87,17 +88,24 @@ def base():
 def check(record):
     require({k: v for k, v in record.items() if k != "assets"} == base(),
             "rights record changed, repeat source and rights review")
-    require(not any((ROOT / name).exists() for name in ("LICENSE", "LICENSE.txt", "LICENSE.md", "COPYING")),
-            "new project license requires a new rights review")
+    def read(name):
+        return (ROOT / name).read_bytes()
+
+    release.layout.license_texts(read)
+    banned = release.layout.withheld(read)
+    require(len(banned) == record["withheld"], "wrong number of withheld files")
+    for name in json.loads(read(release.layout.WITHHELD))["files"]:
+        if (ROOT / name).is_file():
+            release.layout.eligible(name, read(name), banned)
+    require(WORKSPACE["package"].get("license") == "MIT" and len(CRATES) == 15 and
+            all(tomllib.loads(read(n).decode())["package"].get("license") == {"workspace": True}
+                for n in CRATES), "missing Cargo MIT metadata")
+    require(json.loads(read("tools/vscode/package.json")).get("license") == "MIT", "extension license")
     for name in DRIVERS:
-        data = tomllib.loads((ROOT / name).read_text("utf8"))
+        data = tomllib.loads(read(name).decode())
         if name.endswith("/system.toml"):
             data, = [d for app in data["apps"] for d in app.get("drivers", [])]
-        require(data.get("license") == "NOASSERTION",
-                "driver license changed, check authorization and update review")
-    require(record["inputs"][DRAFT] == "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-            and record["inputs"][BUNDLER] == "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
-            and (ROOT / EXT).read_bytes().endswith((ROOT / BUNDLER).read_bytes()), "notice drift")
+        require(data.get("license") == "MIT" and data["name"] == "echo", "unreviewed driver package")
     assets = record["assets"]
     release.layout.notice_sources(assets, lambda n: (ROOT / n).read_bytes())
     require({k for k in assets if k.startswith("dist/")} == {"dist/" + n for n in BINDINGS}
@@ -114,6 +122,9 @@ def check_payload(record, names, read):
     required = {**record["inputs"], **record["assets"]}
     require(set(required) <= names and all(digest(read(name)) == sha for name, sha in required.items()),
             "kit does not match reviewed assets")
+    banned = release.layout.withheld(read)
+    for name in names:
+        release.layout.eligible(name, read(name), banned)
     with ZipFile(BytesIO(read("dist/" + release.VSIX))) as z:
         require(z.read("extension/LICENSE.txt") == read(EXT), "missing VSIX helper license")
     require(not any(Path(n).name.lower() in {"ff.c", "ff.h", "lfs.c", "lfs.h", "lfs_util.c", "lfs_util.h",
@@ -138,9 +149,9 @@ def main():
     else:
         require(row == json.loads(RECORD.read_bytes()), "updated assets need a reviewed record")
     print("PASS", "live archive comparisons" if opts.tools else "saved inventory",
-          "63 crates, 133 notices, 5 WebView2 files. Public redistribution HOLD.")
+          "63 crates, 133 notices, 5 WebView2 files. MIT checked. Publication awaits approval.")
     if opts.require_public:
-        raise SystemExit("HOLD. Resolve and review: " + ", ".join(row["blockers"]))
+        raise SystemExit("HOLD. Awaiting " + ", ".join(row["blockers"]))
 
 
 if __name__ == "__main__":

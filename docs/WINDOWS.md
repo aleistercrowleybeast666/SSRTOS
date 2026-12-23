@@ -221,6 +221,6 @@ python scripts/check-release.py --desktop --vscode
 
 桌面检查还会在独立 PowerShell 进程测试工具路径。覆盖缺失目录、含空格和方括号的工具根、重复加载和本地 CLI 选择。解压后的完整检查覆盖模板目录、社区驱动授权预览和 `stepped_io` 的仿真拒绝。Standard 检查普通固件与仿真。Protected 使用 `protected_memory` 构建并分别复核两种镜像，核对仿真的 4 次预期异常、独立验镜摘要、Lean 和影响分析。`realtime` 重放只给出条件模型结论，硬件时间上界保留 UNKNOWN。
 
-包内的 `notices`、WebView2 声明、扩展许可和 `docs/licenses` 各自对应原组件。社区示例的 `NOASSERTION` 不代表获得授权。本轮仅供本地复核。自研部分拟用 Apache-2.0，待权利人确认。请查阅[分发核查表](LICENSE_REVIEW.md)。
+包内的 `notices`、WebView2 声明、扩展许可和 `docs/licenses` 各自对应原组件。自研部分采用 [MIT](../LICENSE)。来源未确认的两组 `NOASSERTION` 示例未随包提供。请查阅[分发核查表](LICENSE_REVIEW.md)。
 
 Windows 上 GDB 偶尔用系统代码页输出重新加载符号时的路径。CLI 保留原始 `debugger.log`，只按 ASCII 解析自有的断点记录，并核对入口地址、故障计数和终止记录。带时间约束的 ARM 自检还要求 QEMU 支持 `-d exec,nochain -dfilter`，`simulation.log` 标明入口记录来源。只对自己构建或可确认来源的工程包运行这些程序。

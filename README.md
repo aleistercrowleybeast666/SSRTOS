@@ -109,6 +109,6 @@ ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI -
 
 ## 参与开发
 
-请先读[贡献约定](CONTRIBUTING.md)和[第三方依赖](docs/DEPENDENCIES.md)。自研部分预定采用 Apache-2.0，公开授权尚未生效。请先检查[分发范围及未决事项](docs/LICENSE_REVIEW.md)。
+请先读[贡献约定](CONTRIBUTING.md)和[第三方依赖](docs/DEPENDENCIES.md)。SSRTOS 自研部分采用 [MIT](LICENSE)，版权行为 `Copyright (c) 2026 SSRTOS Contributors`。允许商用、修改和再分发，请在副本或实质部分保留版权和许可声明。用户自己的应用可自行选择许可，无须公开业务源码。第三方组件保留[各自条款](THIRD_PARTY.md)。修改后请按差异重新验证，原有结论只覆盖记录的版本、配置、制品和条件。见[分发核查表](docs/LICENSE_REVIEW.md)。
 
 [当前进度](docs/STATUS.md) · [维护与历史记录](docs/history/README.md)

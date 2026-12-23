@@ -1,4 +1,5 @@
 """File policy shared by the source snapshot, portable ZIP and installed SDK."""
+from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import PurePosixPath
@@ -8,7 +9,7 @@ from zipfile import ZipFile
 
 # Reject newly tracked artefacts by default. A new public source type should
 # be added to its own root after review, without allowing arbitrary work files.
-TOP = {"Cargo.toml", "Cargo.lock", "README.md", "CONTRIBUTING.md", ".gitignore", ".gitattributes"}
+TOP = {"LICENSE", "THIRD_PARTY.md", "Cargo.toml", "Cargo.lock", "README.md", "CONTRIBUTING.md", ".gitignore", ".gitattributes"}
 # Only the reviewed release workflow and the static site sources go into SDK archives.
 TOP.update({".github/workflows/website.yml", "CHANGELOG.md", "README.en.md"})
 # Reviewed C fragments for the physical fixtures. Do not allow arbitrary includes.
@@ -57,6 +58,39 @@ def require(condition, why):
 def public_data(name, data):
     require(not HOME.search(data) and (b"\0" not in data or not HOME.search(data.replace(b"\0", b""))),
             "private path in " + name)
+
+
+MIT_DIGEST = "5ca875e056fe70e8fbd1651fca8b884e62f8e9e21cbf3da0664fce0437ef817e"
+WITHHELD = "docs/withheld.json"
+WITHHELD_DIGEST = "2d350ecae686c421ed93c7a718ac2a4537dc3b7d336c84dc9a30ca14db5bf312"
+EXTENSION_SEPARATOR = b"\nThird-party notice for esbuild 0.25.12 generated bundle helpers\n\n"
+BUNDLER = "docs/licenses/esbuild-0.25.12/LICENSE"
+BUNDLER_DIGEST = "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+
+
+def withheld(read):
+    body = read(WITHHELD)
+    require(sha256(body).hexdigest() == WITHHELD_DIGEST, "unreviewed exclusion list")
+    return set(json.loads(body)["files"].values())
+
+
+def eligible(name, body, banned):
+    path = name.lower()
+    require(not path.startswith("community/tmp102/") and
+            PurePosixPath(path).stem not in {"max6675", "tmp102"} and
+            sha256(body).hexdigest() not in banned, "withheld component " + name)
+    if path.endswith(".toml"):
+        require(not re.search(rb"""(?i)\blicen[cs]e\s*=\s*['"](?:NOASSERTION|UNLICENSED|NONE|UNKNOWN|)['"]""", body),
+                "unresolved license in " + name)
+
+
+def license_texts(read):
+    license_text = read("LICENSE")
+    require(sha256(license_text).hexdigest() == MIT_DIGEST, "missing or altered original MIT license")
+    require(b"third-party" in read("THIRD_PARTY.md").lower(), "third-party notice missing")
+    require(sha256(read(BUNDLER)).hexdigest() == BUNDLER_DIGEST and
+            read("tools/vscode/LICENSE.txt") == license_text + EXTENSION_SEPARATOR + read(BUNDLER),
+            "extension needs original MIT and upstream notice")
 
 
 def source_name(name):
@@ -111,8 +145,9 @@ def extension(data, version, read):
             else:
                 continue
             require(body == read(source), "changed VSIX asset " + name)
-        require(json.loads(vsix.read("extension/package.json"))["version"] == version,
-                "VSIX and SDK versions differ")
+        package = json.loads(vsix.read("extension/package.json"))
+        require(package["version"] == version and package.get("license") == "MIT",
+                "VSIX and SDK version or license mismatch")
 
 
 def check_build_paths(name, data, *directories):

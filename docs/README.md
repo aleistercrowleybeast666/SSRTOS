@@ -21,7 +21,7 @@
 | 在线程之间传递数据 | [IPC](IPC_VERIFICATION.md) · [事件链](EVENTS.md) · [应用内块池](BLOCKS.md) · [流与消息](../examples/frames) |
 | 应用间直连、主题与共享读者 | [端口、记录与版本](RECORD_PORTS.md) · [消息总线](../examples/bus) · [混合语言](../examples/protected_records) |
 | 操作芯片外设 | [设备权限](DEVICE_PERMISSIONS.md) · [开发接口](DRIVER_DEVELOPMENT.md) · [分步 SPI / I²C / UART](STEPPED_IO.md) · [模拟采集](ANALOG.md) · [定时器](TIMER_CONTROL.md) · [SD 读](SD_READ.md) |
-| 添加第三方芯片驱动 | [包管理与审查](DRIVER_PACKAGES.md) · [TMP102 示例](../community/tmp102) |
+| 添加第三方芯片驱动 | [包管理与审查](DRIVER_PACKAGES.md) · [SPI 回环](../examples/driver/README.md) |
 | 多介质和故障记录 | [存储服务](STORAGE.md) · [双实例](../examples/dual_storage/README.md) · [文件系统适配](../community/storage/README.md) |
 | 组合服务与调试 | [日志、命令、Shell 与可选服务](SERVICE_GUIDE.md) · [观察线程和故障](INSPECTION.md) · [服务工程](../examples/services) |
 

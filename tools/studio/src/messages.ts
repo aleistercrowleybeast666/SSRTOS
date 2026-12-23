@@ -303,7 +303,7 @@ export const en = {
   'C 动态线程与队列': 'Dynamic C threads',
   'Rust 动态资源': 'Dynamic Rust resources',
   线程与故障快照: 'Thread and fault snapshots',
-  'MAX6675 驱动': 'MAX6675 driver',
+  'SPI 回环驱动': 'SPI loopback driver',
   'F103 低资源示例': 'Low-memory F103',
   'F103 内部参考采样': 'F103 internal reference',
   '此模板需要实板验证外设，QEMU 仅支持 CPU 测试。':

@@ -28,4 +28,4 @@
 
 ### 未解决
 
-[待验条件与使用限制](docs/KNOWN_ISSUES.md)包括通用组合事务、原生介质在途写入、H743 长测历史回退、F407 ADC 在线读取、时间假设、覆盖和独立复核。[分发](docs/LICENSE_REVIEW.md)仍待确认。
+[待验条件与使用限制](docs/KNOWN_ISSUES.md)包括通用组合事务、原生介质在途写入、H743 长测历史回退、F407 ADC 在线读取、时间假设、覆盖和独立复核。自研部分采用 [MIT](LICENSE)，[分发清单](docs/LICENSE_REVIEW.md)排除尚未明确授权的示例，公开发布待确认。

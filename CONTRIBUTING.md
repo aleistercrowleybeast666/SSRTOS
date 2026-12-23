@@ -1,6 +1,6 @@
 # 参与 SSRTOS 开发
 
-请先读[安全手册](docs/SAFETY_MANUAL.md)、[已知问题](docs/KNOWN_ISSUES.md)和[验证边界](docs/ASSURANCE_GAP.md)。这是工程验证项目。仓库中的测试结果适用于记录的版本和条件。自研部分预定采用 Apache-2.0，公开授权尚未生效。[分发核查表](docs/LICENSE_REVIEW.md)列出待确认的自有内容、社区代码和第三方声明。公开前必须确认有权提交和分发代码、文档、测量数据及设备资料。
+请先读[安全手册](docs/SAFETY_MANUAL.md)、[已知问题](docs/KNOWN_ISSUES.md)和[验证边界](docs/ASSURANCE_GAP.md)。这是工程验证项目。仓库中的测试结果适用于记录的版本和条件。SSRTOS 自研部分采用 [MIT](LICENSE)。请确认你有权按 MIT 提交自研贡献。第三方材料应单独记录来源、版本、许可和必要声明，不能因纳入本项目被改授 MIT。未能确认的文件须在分发前排除，并列入[分发核查表](docs/LICENSE_REVIEW.md)。公开前必须确认有权提交和分发代码、文档、测量数据及设备资料。
 
 ## 提交内容
 

@@ -3,6 +3,7 @@ members = ["core", "kernel", "multicore", "comm", "dynamic", "app", "service", "
 resolver = "2"
 
 [workspace.package]
+license = "MIT"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.90"

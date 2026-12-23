@@ -262,7 +262,7 @@ GROUPS = (
     ("A19 B08 E03",
      "DRIVER_PACKAGES",
      "tools/config/src/packages.rs tools/cli/src/packages.rs",
-     "packages.py tmp102.py",
+     "packages.py",
      ""),
     ("A21 B12 B13b B21",
      "STEPPED_IO DRIVER_TIMING",

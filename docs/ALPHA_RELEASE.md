@@ -2,7 +2,7 @@
 
 [三步启动](#先运行一个工程) · [开发包](WINDOWS.md) · [性能和资源](PERFORMANCE.md) · [已知问题](KNOWN_ISSUES.md) · [变更记录](../CHANGELOG.md) · [English](QUICKSTART.en.md)
 
-**当前为本地候选版，公开分发暂缓。** 可在指定的 M4/M7 参考配置评估 Standard 和 Protected，试用 SSStudio、CLI 和 VS Code 扩展。受限的物理存储按 Experimental 处理。代码预定采用 Apache-2.0，仍需完成[权属与第三方核查](LICENSE_REVIEW.md)。没有正式标签、认证或产品级可靠性结论。
+**当前为本地候选版，公开分发暂缓。** 可在指定的 M4/M7 参考配置评估 Standard 和 Protected，试用 SSStudio、CLI 和 VS Code 扩展。受限的物理存储按 Experimental 处理。自研部分采用 [MIT](../LICENSE)，[第三方声明及排除范围](LICENSE_REVIEW.md)单独管理。没有正式标签、认证或产品级可靠性结论。
 
 ## 先运行一个工程
 
@@ -73,4 +73,4 @@ F103C8 目前仅有 [Standard 构建和 CPU 代理](F103.md)。其他架构与�
 
 ## 发布前核对
 
-先看[分发限制](LICENSE_REVIEW.md)和[分包说明](WINDOWS.md)。`release.json` 绑定候选版本、完整 Git、SDK 和四个 ZIP。`SHA256SUMS.txt` 仅用于比对字节，须独立核对来源。安装、上板和复核结果记录各自的具体修订。重新打包不会自动产生新的硬件记录。未清理权利和获得明确发布确认前，保持本地候选状态。
+先看[分发限制](LICENSE_REVIEW.md)和[分包说明](WINDOWS.md)。`release.json` 绑定候选版本、完整 Git、SDK 和四个 ZIP。`SHA256SUMS.txt` 仅用于比对字节，须独立核对来源。安装、上板和复核结果记录各自的具体修订。重新打包不会自动产生新的硬件记录。未获得明确发布确认前，保持本地候选状态。

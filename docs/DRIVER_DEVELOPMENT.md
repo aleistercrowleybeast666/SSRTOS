@@ -50,7 +50,7 @@
 
 [外部实板记录](../tests/alpha/FIELD30.md)包括两块 F407 的 CAN1 和另一对板间 UART。CAN 发送成功表示进入发送邮箱。接口不报告远端已收到，不能据此释放端到端确认状态。需要可靠交付时应在应用协议中校验序号和应答，并处理超时、拥塞和重复。UART 的 USART3 仅用作独立测试对端，未增加通用驱动。
 
-[MAX6675 示例](../examples/driver) 采用 Standard 的同步 SPI1 接口。参考 [MAX6675 数据手册](https://www.analog.com/media/en/technical-documentation/data-sheets/max6675.pdf)，片选保持低电平读 16 个时钟，检查断偶与保留位，返回以 0.25 °C 为单位的整数，间隔 250 ms。示例配置 PA4/5/6/7 为 CS/SCK/MISO/MOSI，传感器无需 MOSI。分步组合事务可参考 [TMP102 示例](../community/tmp102/README.md)，仅用 I²C1 地址 `0x48`。两个示例均有主机协议测试，未据此验证传感器或线路。
+[SPI 回环](../examples/driver/README.md)展示 Standard 的同步 SPI1 接口与驱动权限。示例使用独立夹具，PA4/5/6/7 分别为 CS/SCK/MISO/MOSI。主机模型验证数据图样。需要分步事务时参见[异步设备示例](../examples/stepped_io/README.md)。
 
 F407 参考 [ST RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f4xx-reference-manual-stmicroelectronics.pdf) 及 [CMSIS Device F4 v2.6.10](https://github.com/STMicroelectronics/cmsis-device-f4/blob/v2.6.10/Include/stm32f407xx.h) 核对寄存器。未链接厂商 HAL 或 RTOS。上述应用接口不提供通用 USB、Ethernet、外部存储器任意读写或 SD 卡写入。
 

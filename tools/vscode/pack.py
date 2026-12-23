@@ -21,6 +21,11 @@ def api_docs():
 
 def pack(output):
     p=json.loads((HERE/"package.json").read_text(encoding="utf-8"))
+    original = (SDK / "LICENSE").read_bytes()
+    helper = (SDK / "docs/licenses/esbuild-0.25.12/LICENSE").read_bytes()
+    if p.get("license") != "MIT" or (HERE / "LICENSE.txt").read_bytes() != (
+            original + b"\nThird-party notice for esbuild 0.25.12 generated bundle helpers\n\n" + helper):
+        raise ValueError("Missing extension MIT or esbuild notice")
     version=p["version"]
     name=p["name"]
     publisher=p["publisher"]

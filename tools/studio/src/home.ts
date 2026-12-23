@@ -65,7 +65,7 @@ export function home() {
     observer: ['apps', tr('线程与故障快照')],
     sd_fat: ['board', tr('SD 卡 FAT 文件读取')],
     sd_read: ['board', tr('SD 卡只读扇区')],
-    driver: ['board', tr('MAX6675 驱动')],
+    driver: ['board', tr('SPI 回环驱动')],
     stepped_io: ['board', tr('分步总线和串口接收中断')],
     f103: ['board', tr('F103 低资源示例')],
     f103_adc: ['board', tr('F103 内部参考采样')],

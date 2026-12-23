@@ -5,6 +5,6 @@
   "repository": "aleistercrowleybeast666/SSRTOS",
   "firmware_sdk": "eb7e4912f71e1e4472d9df591da6e2d5da504ec8f0d7c64310fe88fd822cfcbe",
   "packages": ["windows-x64", "sdk", "examples", "verification"],
-  "license": "Apache-2.0",
+  "license": "MIT",
   "publication": "hold"
 }

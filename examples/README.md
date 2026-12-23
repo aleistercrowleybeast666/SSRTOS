@@ -33,7 +33,7 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | [dual_storage](dual_storage/README.md) | control.c、card.c、audit.c | Protected 三应用，双存储所有者、日志与故障路由。默认用内存介质，无需接卡或改动外置 Flash |
 | [multiboard_demo](multiboard_demo/README.md) | sampler.c、recorder.c | 三板共用 Protected 双应用，异步 RAM 文件、队列满与三条隔离的诊断流 |
 | [bus](bus) | publisher.c、worker.c、archive.c | 状态直连、双队列主题、停读与部分投递、过期失效、RPC 的单请求和序号约束 |
-| [driver](driver) | max6675.c | [驱动包注册](../docs/DRIVER_PACKAGES.md)和 MAX6675 转换，主机检查译码，实板需指定 SPI 与片选接线 |
+| [driver](driver) | echo.c | [驱动包注册](../docs/DRIVER_PACKAGES.md)，SPI1 测试字回环，实物需独立夹具 |
 | [services](services/README.md) | console.c、sensor.c | 无串口服务自检，检查工作队列、参数、日志、追踪、ROM 文件、看门狗与恢复 |
 | [control_loop](control_loop/README.md) | plant.c、control.c | 每毫秒更新一次模拟对象和整数 PI 控制器，双向 State 端口、分区时间窗、软件看门狗，不驱动引脚 |
 | [firmware_check](firmware_check/README.md) | updater.rs、fixture.rs | 固定缓冲分块接收、取消、拒绝错误目标或版本、校验签名，不写入 Flash |
@@ -104,7 +104,7 @@ ss verify D:\Projects\Isolation --simulation
 
 ## 社区驱动
 
-[TMP102](../community/tmp102/README.md) 演示如何在应用侧接入社区驱动和检查设备授权。它单独放在 `community/`，不列入 `ss catalog` 的官方模板。主机协议测试与实际 I²C 硬件能力须分别验收。
+设备驱动导入示例见 [SPI 回环](driver/README.md)，分步协议见 [stepped_io](stepped_io/README.md)。历史外部传感器示例因许可未确认已排除。
 
 ## 检查全部模板
 

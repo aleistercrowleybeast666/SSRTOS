@@ -645,7 +645,7 @@ async function main() {
     await go('apps')
     await page.getByRole('button', { name: '驱动包', exact: true }).click()
     const packages = page.locator('#workspace')
-    assert((await packages.innerText()).includes('Max6675_WaitConversion'))
+    assert((await packages.innerText()).includes('Echo_CheckPattern'))
     await trigger('[data-id=driver-preview]')
     await page.locator('#issue.error').waitFor()
     const driverDir = path.join(project, 'drivers')
@@ -660,12 +660,12 @@ async function main() {
         'format=1',
         'name="readout"',
         'version="1.1.0"',
-        'license="NOASSERTION"',
+        'license="MIT"',
         'sources=["readout.c"]',
         'targets=["STM32F407VGT6"]',
         'init="Readout_Init"',
         'conditions=["<b>single owner</b>"]',
-        'dependencies={max6675="0.1.0"}',
+        'dependencies={echo="0.1.0"}',
         'requires=[]',
       ].join('\n'),
     )
@@ -673,7 +673,7 @@ async function main() {
     await trigger('[data-id=driver-preview]')
     await page.locator('[data-id=driver-stage]').waitFor()
     const planText = await packages.innerText()
-    assert(planText.includes('Max6675_WaitConversion → Readout_Init'))
+    assert(planText.includes('Echo_CheckPattern → Readout_Init'))
     assert(planText.includes('<b>single owner</b>'))
     assert((await packages.evaluate((e) => e.scrollWidth - e.clientWidth)) < 3)
     await screenshot('driver-preview')
@@ -688,7 +688,7 @@ async function main() {
     assert.equal(fs.readFileSync(path.join(project, 'system.toml'), 'utf8'), oldSys)
     await trigger('[data-id=save]')
     const sequence = (await command(['driver', 'list', project])).data.applications[0].initialization
-    assert.deepEqual(sequence, ['Max6675_WaitConversion', 'Readout_Init'])
+    assert.deepEqual(sequence, ['Echo_CheckPattern', 'Readout_Init'])
     await page.getByRole('button', { name: '线程', exact: true }).click()
     await go('hardware')
     console.log(

@@ -35,7 +35,7 @@ def ident():
     require(match and match[1] == data["components"] == package["version"]
             and bool(match[2]) is data["prerelease"] and data["repository"] == PUBLIC_REPO
             and data["packages"] == ["windows-x64", "sdk", "examples", "verification"]
-            and data["publication"] in ("hold", "approved") and data["license"] == "Apache-2.0",
+            and data["publication"] in ("hold", "approved") and data["license"] == "MIT",
             "release identity mismatch")
     return data
 

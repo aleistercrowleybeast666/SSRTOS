@@ -51,3 +51,7 @@ C 调用按 `ss_` 补全，Rust 支持 `ss::`、`ss::comm::Block::` 和 `ss::dri
 ## DAPLink
 
 在受信任工作区运行“SSRTOS DAPLink 芯片识别预演”，会为有识别配置的 F407、G474 或 H743 打开调试页并选中 `cmsis-dap`。烧录和调试命令跟随该工程已打开工作台的探针选择。预演不会连接设备。每次实机操作仍需在调试页指定探针序列号并确认目标。台架状态、性能采样和逐节拍记录的操作与 [SSStudio](../studio/README.md) 共用。
+
+## 许可
+
+自研扩展采用 MIT。包内 [LICENSE.txt](LICENSE.txt) 同时保留 esbuild 的原始声明。用户应用可采用自己的许可。
