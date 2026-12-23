@@ -56,6 +56,7 @@ GROUPS = [
     ("SS_LINE", 175, "driver_uart_tx_complete_try"),
     ("SS_USB", 176, "driver_usb_control driver_usb_write_try driver_usb_read_try"),
     ("SS_FMC", 179, "driver_sdram_window"),
+    ("SS_IFLASH", 180, "driver_flash_layout driver_flash_data_read driver_flash_erase_start driver_flash_program_start driver_flash_complete_try"),
     ("SS_SIMULATION", 250, "arch_simulation_end"),
 ]
 FEATURES = {gate for gate, _, _ in GROUPS if gate}

@@ -63,6 +63,7 @@ impl Text {
                     json!({"device":project.hardware.devices[usize::from(r[0])].name,
                         "owner":project.system.apps[usize::from(r[1])].name,"tx":request(2),"rx":request(4)})
                 }).collect::<Vec<_>>()));
+                value["internal_data"]=json!(project.flash_partition().ok().flatten());
                 value["sdram"] = json!(project.hardware.sdram_plan().ok().flatten());
                 value["model"] = json!(project);
             }

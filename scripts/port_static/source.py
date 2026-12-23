@@ -301,7 +301,7 @@ def destination(gate):
     if gate in ("ss_debug_snapshot", "ss_simulation"):
         return gate, ("self.publish_inspection" if gate == "ss_debug_snapshot" else "ss_arch_test_finish")
     receiver = {"ss_pool": "ipc", "ss_records": "record", "ss_ports": "port", "ss_lifecycle": "control",
-                "ss_can_tx": "driver", "ss_exti": "driver", "ss_capture": "driver", "ss_uart_burst": "driver", "ss_adc_scan": "driver", "ss_bus_recover": "driver", "ss_hw_watchdog": "driver", "ss_rtc": "driver", "ss_dac_pair": "driver", "ss_lin": "driver", "ss_line": "driver", "ss_usb": "driver", "ss_fmc": "driver", "ss_bus": "driver", "ss_timer_control": "driver", "ss_uart_rx": "driver",
+                "ss_can_tx": "driver", "ss_exti": "driver", "ss_capture": "driver", "ss_uart_burst": "driver", "ss_adc_scan": "driver", "ss_bus_recover": "driver", "ss_hw_watchdog": "driver", "ss_rtc": "driver", "ss_dac_pair": "driver", "ss_lin": "driver", "ss_line": "driver", "ss_usb": "driver", "ss_fmc": "driver", "ss_iflash": "driver", "ss_bus": "driver", "ss_timer_control": "driver", "ss_uart_rx": "driver",
                 "ss_sd_read": "driver", "ss_qspi": "driver"}.get(gate, gate[3:])
     return gate, "self." + receiver + "_call"
 
@@ -397,7 +397,7 @@ def build_flags(tree):
 
 def transactions(tree):
     """All stop, restart, exit and risk paths must include every transfer family."""
-    thread = "ss_dma,ss_sd_read,ss_media,ss_bus,ss_uart_rx,ss_adc_step,ss_usb,ss_rtc,ss_can_tx"
+    thread = "ss_dma,ss_sd_read,ss_media,ss_bus,ss_uart_rx,ss_adc_step,ss_iflash,ss_usb,ss_rtc,ss_can_tx"
     app = thread + ",ss_exti,ss_own_can,ss_own_tim,ss_own_dac,ss_line"
     for file, keys, count in [("runtime", thread, 1), ("dynamic", thread, 1), ("timing", thread, 2),
                               ("driver", app, 1), ("apps", app, 2)]:

@@ -211,6 +211,17 @@ SsResult ss_driver_timer_query(SsId id, SsTimerField field, uint32_t *value);
 SsResult ss_driver_sdram_window(SsId id, uint32_t rights, SsRegion *range);
 SsResult ss_driver_sdram_read_word(SsId id, uint32_t offset, uint32_t *value);
 SsResult ss_driver_sdram_write_word(SsId id, uint32_t offset, uint32_t value);
+/* Internal data partition. All addresses are absolute. Transfer buffers
+ * must be aligned words on the calling thread's stack. A successful start
+ * only submits one operation. Poll complete_try until a terminal result. */
+typedef struct {
+    uint32_t start, bytes, erase_bytes, program_bytes, rww;
+} SsFlashLayout;
+SsResult ss_driver_flash_layout(SsId id, SsFlashLayout *layout);
+SsResult ss_driver_flash_data_read(SsId id, uint32_t address, uint32_t *value);
+SsResult ss_driver_flash_erase_start(SsId id, uint32_t address);
+SsResult ss_driver_flash_program_start(SsId id, uint32_t address, const uint32_t *data, uint32_t words);
+SsResult ss_driver_flash_complete_try(SsId id);
 SsResult ss_driver_flash_read(SsId id, uint32_t address, uint32_t *value);
 /* Index 0 is the 24-bit JEDEC ID, manufacturer first in bits 23:16.
  * Indices 1..64 select little-endian SFDP words at (index - 1) * 4. */

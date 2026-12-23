@@ -123,6 +123,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (p.uart_line(),175,175),
         (p.usb_enabled(),176,178),
         (p.hardware.fmc_enabled(),179,179),
+        (p.hardware.flash_writable(),180,184),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {
@@ -624,6 +625,13 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                     word(can, row * 64 + i * 4) == *v,
                     "CAN controller policy or timing mismatch",
                 )?;
+            }
+        }
+        let region=p.flash_partition()?;
+        let data=image.table("FLASH_REGION",if region.is_some(){28}else{0})?;
+        if let Some(plan)=region{
+            for (i,expected) in plan.words().into_iter().enumerate(){
+                check(word(data,i*4)==expected,"internal FLASH data region mismatch")?;
             }
         }
         let fmc=p.hardware.fmc_words()?;

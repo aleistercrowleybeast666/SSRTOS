@@ -26,6 +26,25 @@ impl Registers for Io {
     }
 }
 
+
+#[cfg(ss_iflash)]
+impl ss_stm32::iflash::FlashIo for Io {
+    fn read_half(&mut self,address:u32)->u16{
+        // SAFETY: a family density constant or an aligned F1 halfword
+        // inside the statically reviewed data partition.
+        unsafe{read_volatile(address as *const u16)}
+    }
+    fn write_half(&mut self,address:u32,value:u16){
+        // SAFETY: F1 program unit checked for alignment, ownership,
+        // erased state and separation from the entire image.
+        unsafe{write_volatile(address as *mut u16,value)}
+    }
+    fn instruction_barrier(&mut self){
+        // SAFETY: G4 requires ISB between the two 32-bit stores.
+        unsafe{core::arch::asm!("isb",options(nostack,preserves_flags))}
+    }
+}
+
 #[cfg(ss_burst)]
 #[repr(C, align(32))]
 struct Lines([[u8; 64]; super::BURST_SLOTS]);

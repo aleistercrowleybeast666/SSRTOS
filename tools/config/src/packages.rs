@@ -71,6 +71,11 @@ pub enum DriverInterface {
     AdcScanStart,
     DacWrite,
     FlashRead,
+    FlashLayout,
+    FlashDataRead,
+    FlashEraseStart,
+    FlashProgramStart,
+    FlashCompleteTry,
     QspiIdentify,
     SdramWindow,
     SdramReadWord,
@@ -101,6 +106,7 @@ impl DriverUse {
             GpioWrite | SdramWriteWord | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite | RtcSetStart | RtcSetStatus | WatchdogRefreshTry => {
                 vec![Write]
             }
+            FlashLayout | FlashDataRead | FlashEraseStart | FlashProgramStart | FlashCompleteTry |
             SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand | SdramWindow | UsbControl | UsbWriteTry | UsbReadTry => vec![Read, Write],
             UartTransmitAsync | UartCompletionTry => vec![Write, Dma],
             UartDmaStart => vec![Read, Write, Dma],
@@ -218,7 +224,9 @@ impl DriverInterface {
             (AdcRead, "ADC1" | "ADC3") if d.route.is_none() => {
                 channels(d.mask) || (a == b && a >= 17 && a == d.parameter)
             }
-            (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3,
+            (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3 && a>=0x0800_0000 && b<0x0800_0000+d.parameter,
+            (FlashLayout|FlashDataRead|FlashEraseStart|FlashProgramStart|FlashCompleteTry, "FLASH")=>
+                d.outputs>0 && a==0x0800_0000+u32::from(d.mask)*1024 && b==a+u32::from(d.outputs)*1024-1,
             (SdramWindow|SdramReadWord|SdramWriteWord,"FMC")=>a%4==0&&b%4==3&&b<d.parameter,
             (UsbControl|UsbWriteTry|UsbReadTry,"USB")=>a==0&&b==0,
             (RtcReadTry,"RTC")=>a==0&&b==0,

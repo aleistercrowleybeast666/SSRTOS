@@ -1,3 +1,4 @@
+import { dataPartition } from './internal-data'
 import { fmcOwner } from './fmc'
 import { blockOptions } from './storage'
 import { tr } from './locale'
@@ -545,7 +546,7 @@ function addDevice() {
         db?.irq < 65535 &&
         !name.startsWith('DAC') &&
         !name.startsWith('TIM') &&
-        !['WWDG', 'IWDG', 'RTC'].includes(name)
+        !['WWDG', 'IWDG', 'RTC', 'FLASH'].includes(name)
           ? db.irq
           : null,
       dma: null,
@@ -622,6 +623,8 @@ function deviceCard(d: Device) {
     render: true,
   })
   const { special, controls } = deviceOptions(d, db)
+  if (d.name === 'FLASH')
+    for (const k of ['write_start', 'write_bytes', 'vdd_min_mv', 'maintenance']) special.add(k)
   const fields = [
     field(tr('IRQ 编号'), d, 'irq', { type: 'nullable' }),
     ...Object.keys(d.settings)
@@ -642,6 +645,7 @@ function deviceCard(d: Device) {
     stack(
       grid(...fields),
       ...controls,
+      d.name === 'FLASH' ? dataPartition(d) : '',
       sd || d.name === 'QUADSPI' ? blockOptions(d) : '',
       timer
         ? toggle(

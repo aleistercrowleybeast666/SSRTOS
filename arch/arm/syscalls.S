@@ -783,6 +783,34 @@ ss_driver_sdram_window:
     bx lr
 #endif
 
+#ifdef SS_IFLASH
+.global ss_driver_flash_layout
+.thumb_func
+ss_driver_flash_layout:
+    ss_call 180
+    bx lr
+.global ss_driver_flash_data_read
+.thumb_func
+ss_driver_flash_data_read:
+    ss_call 181
+    bx lr
+.global ss_driver_flash_erase_start
+.thumb_func
+ss_driver_flash_erase_start:
+    ss_call 182
+    bx lr
+.global ss_driver_flash_program_start
+.thumb_func
+ss_driver_flash_program_start:
+    ss_call 183
+    bx lr
+.global ss_driver_flash_complete_try
+.thumb_func
+ss_driver_flash_complete_try:
+    ss_call 184
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

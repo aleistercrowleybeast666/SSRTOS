@@ -12,6 +12,7 @@ pub mod dac;
 pub mod chip;
 pub mod clock;
 pub mod watchdog;
+pub mod iflash;
 mod rtc;
 mod diagnostics;
 mod events;

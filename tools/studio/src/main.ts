@@ -1,3 +1,4 @@
+import { partitionSummary } from './internal-data'
 import { Json, Raw, Snapshot, cli, request, signal, cleanError, CliError } from './api'
 import { failedChecks, matchesImage, reviewStatus } from './checks'
 import { $, dirty, info, log, model, Page, pageName, pages, profile, showError, state as s } from './state'
@@ -310,6 +311,12 @@ function status() {
   if (!modal || !bar || !issue || !toast) return
   const allocation = $('#dma-plan')
   if (allocation) allocation.innerHTML = resolvedDma()
+  const dataArea = $('#data-partition')
+  if (dataArea) {
+    const p = s.preview?.internal_data
+    dataArea.hidden = !!(s.checking || s.error || !p)
+    dataArea.textContent = p && !dataArea.hidden ? partitionSummary(p) : ''
+  }
   const result = $('#sdram-summary')
   if (result) {
     const p = s.preview?.sdram

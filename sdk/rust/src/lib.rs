@@ -469,6 +469,17 @@ pub mod driver {
     pub struct Device(pub u16);
     pub use ss_core::usb::Command as UsbCommand;
     pub use ss_core::Region as SdramWindow;
+    #[repr(C)]
+    #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct FlashLayout {
+        pub start: u32,
+        pub bytes: u32,
+        pub erase_bytes: u32,
+        pub program_bytes: u32,
+        /// 1 when the data partition is on a separate bank.
+        pub rww: u32,
+    }
+    const _: () = assert!(core::mem::size_of::<FlashLayout>() == 20);
 
     /// Phases of a bounded, owner-only SD transfer.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -691,6 +702,11 @@ pub mod driver {
 
     extern "C" {
         fn ss_driver_device_check(device: u16, rights: u32, first: u32, last: u32) -> i32;
+        fn ss_driver_flash_layout(id:u16, layout:*mut FlashLayout)->i32;
+        fn ss_driver_flash_data_read(id:u16, address:u32, out:*mut u32)->i32;
+        fn ss_driver_flash_erase_start(id:u16, address:u32)->i32;
+        fn ss_driver_flash_program_start(id:u16, address:u32, data:*const u32, words:u32)->i32;
+        fn ss_driver_flash_complete_try(id:u16)->i32;
         fn ss_driver_flash_read(id: u16, address: u32, out: *mut u32) -> i32;
         fn ss_driver_sd_read_try(id: u16, lba: u32, block: *mut u8) -> i32;
         fn ss_driver_sdio_command(id: u16, index: u32, arg: u32, out: *mut u32) -> i32;
@@ -719,6 +735,39 @@ pub mod driver {
         pub fn sdram_write_word(self, offset: u32, value: u32) -> Result {
             // SAFETY: copy-only arguments. The SDK checks the full destination span.
             checked(unsafe { ss_driver_sdram_write_word(self.0, offset, value) })
+        }
+        /// Geometry of the separately authorized data area.
+        pub fn flash_layout(self) -> Result<FlashLayout> {
+            let mut region = FlashLayout::default();
+            // SAFETY: exclusive, aligned five-word record lives across the call.
+            checked(unsafe { ss_driver_flash_layout(self.0, &mut region) })?;
+            Ok(region)
+        }
+        pub fn flash_data_read(self, address: u32) -> Result<u32> {
+            let mut value = 0;
+            // SAFETY: the checked driver copies one word into a live local.
+            checked(unsafe { ss_driver_flash_data_read(self.0, address, &mut value) })?;
+            Ok(value)
+        }
+        /// Submit exactly one erase unit at an absolute page/sector start.
+        pub fn flash_erase_start(self, address: u32) -> Result {
+            // SAFETY: scalar arguments. The driver checks the entire unit.
+            checked(unsafe { ss_driver_flash_erase_start(self.0, address) })
+        }
+        /// One program unit. Pass one zero-extended halfword for F1.
+        pub fn flash_program_start(self, address: u32, words: &[u32]) -> Result {
+            if !matches!(words.len(), 1|2|8) {
+                return Err(Error::INVALID);
+            }
+            let mut data = [0; 8];
+            data[..words.len()].copy_from_slice(words);
+            // SAFETY: the driver copies the checked stack slice before returning.
+            checked(unsafe { ss_driver_flash_program_start(self.0, address, data.as_ptr(), words.len() as u32) })
+        }
+        /// Collect a terminal result or retry after WOULD_BLOCK.
+        pub fn flash_complete_try(self) -> Result {
+            // SAFETY: device ID only. The issuing thread must match.
+            checked(unsafe { ss_driver_flash_complete_try(self.0) })
         }
         pub fn flash_read(self, address: u32) -> Result<u32> {
             let mut out = 0;

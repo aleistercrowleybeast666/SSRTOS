@@ -608,7 +608,15 @@ impl Project {
                     }
                     format!("Route({route_index})")
                 }
-                "FLASH" => {param=self.hardware.flash_bytes; "Flash".into()},
+                "FLASH" => {
+                    param=self.hardware.flash_bytes;
+                    if self.hardware.flash_writable(){
+                        let plan=self.flash_range(d,chip).map_err(issue)?;
+                        mask=((plan.start-chip.flash)/1024) as u16;
+                        outputs=(plan.bytes/1024) as u16;
+                    }
+                    "Flash".into()
+                },
                 "SDIO" | "SDMMC1" => {
                     param = self.media_parameter(d, enabled).map_err(issue)?;
                     // The old single-block PIO profile is encoded as zero.
@@ -653,6 +661,7 @@ impl Project {
                     && !(crate::routing::uart(&d.name) && crate::routing::uart_setting(k))
                     && !(crate::routing::timer(&d.name) && crate::routing::timer_setting(k))
                     && !(d.scan() && crate::scan::setting(k))
+                    && !(d.name=="FLASH" && crate::iflash::setting(k))
                     && !(d.name=="RTC"&&k=="allow_set")
                     && !(crate::dac::instance(&d.name)&&crate::dac::setting(k))
                     && !crate::watchdog::setting(&d.name, k)

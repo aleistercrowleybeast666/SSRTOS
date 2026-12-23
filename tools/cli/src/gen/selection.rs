@@ -88,6 +88,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (uart_rx_irq(p), "uart-rx"),
         (p.ring_uart(),"uart-ring"),
         (sd_read(p) || p.native_card(), "sd-read"),
+        (p.hardware.flash_writable(),"flash-write"),
         (p.usb_enabled(),"usb-fs"),
         (p.native_card(), "sd-media"),
         (p.card_idma(),"sd-idma"),

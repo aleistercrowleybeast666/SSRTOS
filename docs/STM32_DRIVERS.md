@@ -215,3 +215,7 @@ permissions = [{device="DAC3", rights=["write"], first=1, last=2, exclusive=true
 - F103/F407 可配置 `tx_complete=1`，由应用授权的 GPIO 控制外部收发器。等待使用 `ss_driver_uart_tx_complete_try` 或 `.uart_tx_complete_try()`。新串口模式也提供这个接口，成功表示本地移位寄存器完成并且数据寄存器空。DE 释放延迟和远端接收另行处理。应用应选择有限超时，在 `WOULD_BLOCK` 返回时让出执行。
 - `lin=10` 或 11 选择硬件 Break 检测阈值。建议初次试用 19200 波特、8N1、16 倍过采样、轮询双向，禁止和流控、DE、RX IRQ、DMA 同时使用。发送端调用 `ss_driver_uart_lin_send_break_try` 或 `.lin_send_break_try()` 提交一次 Break，接收端调用 `ss_driver_uart_lin_take_break_try` 或 `.lin_take_break_try()` 消费一次硬件锁存标志。标志可能合并，不会读取数据寄存器。同步字、受保护标识符、校验和与网络调度仍由应用提供。参见 [RM0008 的 SR](https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf#page=818) 和 [RM0433 的 LIN 模式](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2045)。
 - 新模式要求独占授权。只读不能发送 Break，只写不能取接收标志。停止应用时撤销已有 DMA 和 IRQ 服务，复位该串口，重启应用时先恢复串口，后恢复接收服务。停止可能截断一帧，外部对端由协议重新同步。使用 HAL/LL 轮询桥时不能静默忽略这些参数。
+
+## 片内非易失数据
+
+[片内 Flash 使用说明](INTERNAL_FLASH.md)覆盖四种编程单位、维护和独立 Bank 方式。仅 Standard 选择了分区、供电和独占授权才包含写驱动。提供布局查询、单字读取、提交擦除或编程及分步回读。没有选项字节、全片擦除、保护修改和固件自更新接口。Protected、真实断电恢复及寿命评估不在本次支持范围内。

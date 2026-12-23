@@ -1,5 +1,27 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '，链接 0 B，已配置 FMC 启动': ', 0 B linked, FMC startup configured',
+  '片内 Flash 数据区仅支持平坦内存的 Standard 工程。':
+    'Internal data flash requires a flat Standard project.',
+  '请填写所有分区参数，并选择独占应用。': 'Fill in all partition parameters and select one owner.',
+  '数据区必须避开固件预留空间，并位于标称容量内。':
+    'Keep the partition above the firmware reservation and within the rated capacity.',
+  '现有 Flash 权限冲突，请在授权页手动核对。': 'Review the conflicting Flash grants on the permissions page.',
+  '片内 Flash 数据区': 'Internal flash data partition',
+  擦除单元: 'Erase unit',
+  编程单位: 'Program unit',
+  '默认只读。请先在硬件页限定固件上限。此设置只会编辑草稿，不擦写芯片。同 Bank 操作可能暂停取指。':
+    'Read only by default. Set the firmware limit on the hardware page first. This edits the draft without accessing a chip. Same-bank operations can stall instruction fetch.',
+  '固件预留结束地址（不含）': 'Firmware end (exclusive)',
+  '芯片末地址（不含）': 'Device end (exclusive)',
+  数据区绝对地址: 'Absolute data address',
+  数据区字节数: 'Data partition bytes',
+  '保证供电下限 (mV)': 'Minimum guaranteed supply (mV)',
+  擦写方式: 'Erase and program mode',
+  '独立 Bank 2': 'Separate bank 2',
+  '同 Bank 单线程维护': 'Same bank, single-thread maintenance',
+  填入分区和独占读写授权: 'Set data partition and exclusive read/write grant',
+  撤销分区和写入授权: 'Remove partition and write grant',
   'SDRAM 读流水级数': 'Read pipeline cycles',
   '突发读（0 或 1）': 'Read burst (0 or 1)',
   '器件时钟容差 ppm': 'Clock tolerance (ppm)',

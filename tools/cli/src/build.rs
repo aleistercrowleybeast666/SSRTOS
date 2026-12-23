@@ -367,6 +367,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.burst_uart(), "ss_uart_burst"),
                 (self.p.has_scan(), "ss_adc_scan"),
                 (self.p.bus_recovery(),"ss_bus_recover"),
+                (self.p.hardware.flash_writable(),"ss_iflash"),
                 (self.p.hardware.fmc_enabled(),"ss_fmc"),
                 (self.p.usb_enabled(),"ss_usb"),
                 (self.p.watchdogs(),"ss_hw_watchdog"),
@@ -532,6 +533,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     a.push("-DSS_QSPI".into());
                 }
                 if self.p.bus_recovery() { a.push("-DSS_BUS_RECOVER".into()); }
+                if self.p.hardware.flash_writable(){a.push("-DSS_IFLASH".into());}
                 if self.p.hardware.fmc_enabled(){a.push("-DSS_FMC".into());}
                 if self.p.usb_enabled(){a.push("-DSS_USB".into());}
                 if self.p.watchdogs(){a.push("-DSS_HW_WATCHDOG".into());}

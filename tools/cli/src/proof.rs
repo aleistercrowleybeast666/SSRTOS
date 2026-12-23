@@ -280,6 +280,10 @@ fn endpoint_facts(
             "1 ≤ {lo} ∧ {hi} ≤ 2 ∧ {rw} = 2 ∧ ({lo} = 1 → {} % 2 = 1) ∧ ({hi} = 2 → {} / 2 = 1) ∧ ({} = 1 → {} = true)",
             d.outputs,d.outputs,d.parameter,g.exclusive
         ),
+        "FLASH" if d.outputs>0 && rw==3 => format!(
+            "{mpu} = false ∧ {bits} = 3 ∧ {} = true ∧ {lo} = {} + 1024 * {} ∧ {} ≤ {lo} ∧ {hi} + 1 = {lo} + 1024 * {}",
+            g.exclusive,flash.start,d.mask,flash.end,d.outputs
+        ),
         "FLASH" => format!(
             "{mpu} = false ∧ {rw} = 1 ∧ {} ≤ {lo} ∧ {hi} < {} ∧ {lo} % 4 = 0 ∧ {hi} % 4 = 3",
             flash.start, flash.end

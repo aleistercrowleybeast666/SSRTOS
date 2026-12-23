@@ -1,3 +1,4 @@
+import { partitionSummary } from './internal-data'
 import { incrementalImpact } from './impact'
 import { tr } from './locale'
 import { Json, request } from './api'
@@ -625,6 +626,9 @@ export function analysis() {
           ),
         )
       : '',
+    image?.internal_data
+      ? note(esc(tr('片内 Flash 数据区') + ' · ' + partitionSummary(image.internal_data)))
+      : '',
     image?.cpu === 'cortex-m7'
       ? panel(
           tr('M7 地址映射'),
@@ -635,7 +639,14 @@ export function analysis() {
               tag(image.simulation ? tr('CPU 代理') : tr('目标固件')),
             ),
             image.sdram
-              ? note(tr('SDRAM 规划') + ' ' + bytes(image.sdram.bytes) + tr('，链接 0 B，未启动'))
+              ? note(
+                  tr('SDRAM 规划') +
+                    ' ' +
+                    bytes(image.sdram.bytes) +
+                    (image.sdram.startup_enabled
+                      ? tr('，链接 0 B，已配置 FMC 启动')
+                      : tr('，链接 0 B，未启动')),
+                )
               : '',
             image.dma_staging
               ? note(

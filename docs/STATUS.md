@@ -852,3 +852,9 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 - [移植步骤](PORTING.md)加入 H743 FMC SDRAM Bank 1 或 2，8/16 位、时钟选择、基于容差的刷新计算、预充电和初始化命令、状态检查及 Standard 独占访问。保留原有仅规划路径，禁用时不启动控制器，不将外部内存用于内核或应用栈。SSStudio 双语配置、保存和重载通过。
 - [4 个 ARM 构建](../tests/engineering/fmc-build.json)覆盖 ZI、ZG、IG、BI、C/Rust，16 种配置拒绝和 19 个表字段篡改检查通过。[M7 仿真](../tests/engineering/fmc-words.json)在测试窗口执行 64 次写与回读，4 个无效请求和两个哨兵值符合预期。[F407 回归](../tests/engineering/fmc-f4-regression.json)保留无外存配置。主机 8 包 320 项，静态 42 个源码与 14 个汇编目标，API 索引 303 项通过。无新增实板证据。
 - 三系列平台回归先发现 G474 单引脚旧 IOC 被强制转换为 scan=1，原 Standard 工程无设备权限而报 SS614/SS208。修复后只对没有指定采样参数、DMA、已有模式的兼容输入保留单次读取。新增显式分辨率、第二路输入和 DMA 反例。tests/host/platforms.py 的 F103、G474、H743 交叉链接、QEMU、ABI 和 M7 MPU、DMA 变异检查均通过。
+
+### 阶段 7l · 片内数据区与擦写
+
+- [片内 Flash](INTERNAL_FLASH.md)在显式声明的平坦 Standard 工程内按页或扇区独占。G474 E、H743 I 可分 Bank。同 Bank 限单线程维护程序。五个 C/Rust 接口包含参数核查、提交、分段回读、忙超时及停止后隔离。未改动选项字节和启动映射。未选择时沿用原只读路径。
+- [第一版构建](../tests/engineering/iflash-build.json)通过后按 ST 手册修正寄存器模型。新增 G474 选项锁独立状态、F103 HSI 前置条件后出现 4 个失败。修复后 [10 个模型测试](../platform/stm32/src/iflash/tests.rs)通过。[7 个 ARM 制品复验](../tests/engineering/iflash-recheck.json)覆盖四系列 C/Rust、19 个配置拒绝、7 个最终表变异和 G474 Standard 的 90 个配置证明项。无物理擦写，硬件结果 UNKNOWN。
+- 8 包主机 330 项，静态源码 43 项与汇编 14 项反例，API 313 项通过。SSStudio 的 --internal-data 回归先发现空地址显示 0x 和摘要滞后。修复后核对中文与英文、窄窗口、地址重叠、独占授权、重载和撤销，通过。修正 FMC 在分析页始终显示未启动的旧文本。

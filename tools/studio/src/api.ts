@@ -130,6 +130,7 @@ export type Snapshot = {
   timing?: Json
   partitions?: Json[]
   sdram?: Json | null
+  internal_data?: Json | null
   rates?: Json | null
   dma?: Json[] | null
 }

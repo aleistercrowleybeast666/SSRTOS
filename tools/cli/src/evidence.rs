@@ -300,6 +300,11 @@ fn markdown(report: &Value) -> String {
             dma["bytes"], dma["alignment"], dma["coherency_required"]
         );
     }
+    if let Some(start)=image["internal_data"]["start"].as_u64(){
+        let f=&image["internal_data"];
+        let scope=if f["rww"]==true {"另一个 Bank，待实测并发访问"}else{"维护模式，同 Bank 擦写可能阻塞取指"};
+        md+=&format!("片内数据区 0x{start:08X} 起 {} B，擦除单元 {} B，编程单位 {} B。{scope}。\n\n",f["bytes"],f["erase_bytes"],f["program_bytes"]);
+    }
     if let Some(capacity) = image["sdram"]["bytes"].as_u64() {
         let state=if image["sdram"]["startup_enabled"]==true {
             "镜像包含 FMC 启动与授权窗口，板上访问和刷新待测"

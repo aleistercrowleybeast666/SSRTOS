@@ -8,6 +8,8 @@ mod adc;
 mod can;
 #[cfg(any(ss_bus, ss_uart_rx))]
 mod serial;
+#[cfg(ss_iflash)]
+mod iflash;
 #[cfg(ss_rtc)]
 mod rtc;
 #[cfg(ss_usb)]
@@ -104,6 +106,8 @@ fn release_lease(_lease: DmaLease) {
 }
 
 pub(super) struct Devices {
+    #[cfg(ss_iflash)]
+    iflash: ss_stm32::iflash::Session,
     #[cfg(ss_usb)]
     usb: ss_stm32::usb::Session,
     #[cfg(ss_exti)]
@@ -130,6 +134,8 @@ impl Devices {
     pub(super) const fn new() -> Self {
         Self {
             manager: Manager::new(),
+            #[cfg(ss_iflash)]
+            iflash:ss_stm32::iflash::Session::new(),
             #[cfg(ss_usb)]
             usb: ss_stm32::usb::Session::new(),
             #[cfg(ss_rtc)]
@@ -156,6 +162,8 @@ impl Devices {
 impl Runtime {
     pub(super) fn driver_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
         let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        #[cfg(ss_iflash)]
+        if matches!(op,180..=184){return self.iflash_call(frame,op,device,b)}
         #[cfg(ss_fmc)]
         if op==179 { return self.sdram_window(frame,device,b) }
         #[cfg(ss_usb)]
@@ -332,10 +340,12 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_usb, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line))]
+#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_iflash, ss_usb, ss_rtc, ss_can_tx, ss_exti, ss_own_can, ss_own_tim, ss_own_dac, ss_line))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
+        #[cfg(ss_iflash)]
+        if self.driver.iflash.pending(id,thread){return true}
         #[cfg(ss_usb)]
         if self.driver.usb.pending(id,thread){return true}
         #[cfg(ss_rtc)]
@@ -371,6 +381,8 @@ impl Runtime {
         self.driver.adc.revoke(owner.into(), thread);
         #[allow(unused_mut)]
         let mut result: Ss = Ok(());
+        #[cfg(ss_iflash)]
+        {result=result.and(self.revoke_iflash(owner.into(),thread));}
         #[cfg(ss_usb)]
         {result=result.and(self.driver.usb.revoke(&mut Io,owner.into(),thread));}
         #[cfg(ss_rtc)]

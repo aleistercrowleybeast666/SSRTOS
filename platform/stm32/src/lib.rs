@@ -20,6 +20,8 @@ mod fdcan;
 pub mod g474;
 pub mod h743;
 pub mod h7_memory;
+#[cfg(any(test,feature="flash-write"))]
+pub mod iflash;
 mod ip;
 pub mod native;
 pub mod wave;

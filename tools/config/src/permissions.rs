@@ -34,6 +34,12 @@ impl Permission {
         if crate::routing::uart(&self.device)&&d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::LINE!=0)&&(!self.exclusive||self.rights.iter().any(|r|!matches!(r,Read|Write|Dma))){
             return Err("UART line modes need exclusive I/O and, for DMA, a DMA grant")
         }
+        if self.device=="FLASH" && d.outputs!=0 && write {
+            return if !mpu && self.exclusive && read && self.rights.len()==2 &&
+                FlashProgramStart.supports(&self.device,d,first,last) {
+                Ok(())
+            }else{Err("internal flash data requires exclusive read and write over the exact declared area")}
+        }
         if self.device == "FMC" {
             return if !mpu && self.exclusive && (read||write) && self.rights.iter().all(|r|matches!(r,Read|Write))
                 && first%4==0 && last%4==3 && last<d.parameter {
