@@ -10,7 +10,7 @@ export function hasDma(d: Device) {
 function label(driver: string, slot: number, selector: number) {
   const unit = slot <= 8 ? 1 : 2
   const n = (slot - 1) % 8
-  const route = driver === 'f103' || driver === 'g474' ? 'Ch' + (n + 1) : 'S' + n
+  const route = driver !== 'f407' && driver !== 'h743' ? 'Ch' + (n + 1) : 'S' + n
   const suffix = driver === 'f103' ? '' : (driver === 'f407' ? ' / Ch' : ' / REQ') + selector
   return '#' + slot + ' · DMA' + unit + ' ' + route + suffix
 }

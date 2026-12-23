@@ -567,3 +567,52 @@ fn split_tx_preserves_rx_interrupt_and_waits_for_tc_on_abort() {
         .iter()
         .any(|&(a, _)| a == p.hw.reset || a == b + 32));
 }
+
+#[test]
+fn compact_dma_limits_mux_and_abort_do_not_touch_sibling_channels() {
+    use crate::silicon::{c031, c071, g071};
+    for (map, hw, max) in [
+        (C031, c031::I2C1, 3u8),
+        (C071, c071::I2C1, 5),
+        (G071, g071::I2C1, 7),
+    ] {
+        assert!(map.lane(max + 1, 10).is_err() && map.lane(1, 64).is_err());
+        let p = Route {
+            hw,
+            words: [16_000_000, 1, 0, 0, 0, crate::native::I2C_COMPACT],
+        };
+        let row = [0, 1, 1, 11, max, 10, 0, 1];
+        let mut c = fixture(map, &p, &row);
+        let b = p.hw.base;
+        let mux = c031::DMAMUX1;
+        let dma = c031::DMA1;
+        let id = u32::from(max - 1);
+        let other = dma + 8 + 20;
+        c.io.write(other, 1);
+        c.io.write(mux + 4, 53);
+        c.io.write(b, 1);
+        c.io.w1c.insert(b + 28, b + 24);
+        c.start(request(Bus::I2c, 2), &[7]).unwrap();
+        assert_eq!(c.io.read(c031::RCC + 0x38) & 1, 1);
+        assert_eq!(c.io.read(mux), 11);
+        assert_eq!(c.io.read(mux + 4 * id), 10);
+        c.io.write(dma, 2);
+        c.io.write(dma + 12, 0);
+        c.io.write(b + 24, 64);
+        assert_eq!(c.step(), Ok(None));
+        assert_eq!(c.io.read(b + 4), 0x0202_24a4);
+        // TX and RX completion flags share one ISR on these controllers.
+        c.io.write(dma, 2 | (2 << (id * 4)));
+        c.io.write(dma + 12 + 20 * id, 0);
+        c.io.write_byte(RXMEM, 9);
+        assert_eq!(c.step(), Ok(None));
+        c.io.write(b + 24, 32);
+        assert_eq!(c.step(), Ok(Some(&[9, 0][..])));
+        c.start(request(Bus::I2c, 2), &[7]).unwrap();
+        c.io.write(b + 24, 16 | 32);
+        assert_eq!(c.step(), Err(SsResult::Io));
+        c.abort().unwrap();
+        assert_eq!((c.io.read(mux), c.io.read(mux + 4 * id)), (0, 0));
+        assert_eq!((c.io.read(mux + 4), c.io.read(other)), (53, 1));
+    }
+}

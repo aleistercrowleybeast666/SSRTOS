@@ -19,7 +19,7 @@ pub(super) fn slot(driver: &str, name: &str) -> Option<u8> {
     let (unit, label) = name.split_once('_')?;
     let base = match unit {
         "DMA1" => 0,
-        "DMA2" if driver != "f103" => 8,
+        "DMA2" if crate::flow::channel_count(driver)>8 => 8,
         _ => return None,
     };
     let stream = matches!(driver, "f407" | "h743");
@@ -28,7 +28,7 @@ pub(super) fn slot(driver: &str, name: &str) -> Option<u8> {
         return None;
     }
     let n = number.parse::<u8>().ok()?.checked_add(u8::from(stream))?;
-    (1..=if driver == "f103" { 7 } else { 8 })
+    (1..=crate::flow::channel_count(driver).min(8))
         .contains(&n)
         .then_some(n + base)
 }
@@ -56,7 +56,7 @@ fn verify_attr(
         "Channel" if driver == "f407" => {
             v.strip_prefix("DMA_CHANNEL_").unwrap_or(v).parse::<u8>() == Ok(selector)
         }
-        "Request" | "RequestID" if matches!(driver, "g474" | "h743") => {
+        "Request" | "RequestID" if matches!(driver, "g474" | "h743" | "c031" | "c071" | "g071") => {
             v == format!("DMA_REQUEST_{req}") || v.parse::<u8>() == Ok(selector)
         }
         "Direction" => {
@@ -290,6 +290,19 @@ pub(super) fn apply(
 mod tests {
     use super::*;
     use crate::ioc::parse;
+    #[test]
+    fn compact_mux_range_and_request_are_both_checked(){
+        for (part,n) in [("C031C6T6",3),("C071KBT6",5),("G071KBT6",7)]{
+            let raw=format!("Mcu.CPN=STM32{part}\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\nDma.Request0=USART2_RX\nDma.USART2_RX.0.Instance=DMA1_Channel{n}\nDma.USART2_RX.0.Request=DMA_REQUEST_USART2_RX\nDma.USART2_RX.0.Mode=DMA_CIRCULAR");
+            let on=parse(&raw,None,&["USART2"]).unwrap();
+            assert!(on.conflicts.is_empty(),"{:?}",on.conflicts);
+            let d=&on.hardware.devices[0];
+            assert!(d.uart_ring() && d.settings["dma_rx_slot"]==n);
+            for bad in [raw.replace("DMA1_Channel","DMA2_Channel"),raw.replace(&format!("Channel{n}"),&format!("Channel{}",n+1)),raw.replace("DMA_REQUEST_USART2_RX","53")]{
+                assert!(!parse(&bad,None,&["USART2"]).unwrap().conflicts.is_empty());
+            }
+        }
+    }
     #[test]
     fn complete_pairs_never_downgrade_to_legacy() {
         let raw="Mcu.CPN=STM32F407VET6\nMcu.IP0=USART2\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\nDma.Request0=USART2_RX\nDma.Request1=USART2_TX\nDma.USART2_RX.0.Instance=DMA1_Stream5\nDma.USART2_RX.0.Mode=DMA_CIRCULAR\nDma.USART2_TX.1.Instance=DMA1_Stream6\nDma.USART2_TX.1.Channel=DMA_CHANNEL_4";

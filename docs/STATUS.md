@@ -923,3 +923,8 @@ The first F401CBU6 Standard run failed SS221 at clock.source when the fixture re
 - 已修正镜像编译时缺少 Routed 总线目标和误编入旧 TIM 回收函数、原生模型与通用生成器的多 ADC 门控差异、SPI 软件 NSS 无片选时导入受限、未启用配置误拦截、仿真容量高估。Standard 允许显式外部片选。Protected 启用时仍须确认释放。
 - 363 项 Rust、移植静态检查及 SSStudio 工作流通过。7 组 CMSIS 输入、168 实例、941 个复用信号、110 个 DMA 信号核对和 112 项离线下载脚本模型通过。560 个反例在模拟写入前拒绝。3 款最小工程的 QEMU CPU 代理各为 2176 / 5264 字节。真实目标交叉构建 44 项串口加 Flash 读取及 3 项组合导入。详见 [移植手册](PORTING.md#stm32c031c071g071)。
 - [29 份本地 IOC 脱敏统计](../tests/engineering/ioc-starters-current.json)中 29 份可创建 Standard 起步工程，21 份带额外板级假设，18 份有 Protected 起步方案。F411 使用预算定时器，F103 和 M0+ 端口缺保护入口。C071 一份和 G071 一份另以选定真实组合完成 ARM 复验，分别 10936 与 15944 字节 Flash。C071 的 PB3 未指定边沿，实图组合未启用 GPIOB。外设行为、时钟与烧录保持 UNKNOWN。
+
+## 7w · 在 3、5 和 7 路 DMAMUX 上复用串行 DMA
+
+- 根据 CMSIS、CubeMX、LL DMAMUX 和 HAL 的符号链复核 148 条请求，新增 C031、C071、G071 的 38 条。配置分配、IOC 显式通道、SSStudio 标签与固件共用硬件上限。仅 Standard。复用私有缓冲、取消和分向授权，不改内核。
+- [4 项 ARM/Rust 复验](../tests/engineering/compact-dma.json)和 8 项制品变异拒绝通过，4 项越界通道拒绝。365 项 Rust 检查通过。新增共用状态寄存器的 I²C 重复起始和 NACK 取消模型，覆盖相邻通道保持。未采集实物信号。

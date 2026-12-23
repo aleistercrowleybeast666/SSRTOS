@@ -180,3 +180,9 @@ settings = {init=1, baud=115200, dma_rx=1, dma_tx=1, dma_circular=1}
 Standard 的主机模式允许 `settings.no_cs=1`。保留 SCK、MOSI 以及全双工 MISO，控制器使用内部软件 NSS，驱动不会拉动片选 GPIO。应用应独占控制器、获取相应 GPIO 权限，并在成功、超时、异常和退出时释放片选。不要将该设置与硬件 NSS、托管 CS 或按端点的格式覆盖混用。仅用于固定目标或应用自行编排的总线。需要跨应用仲裁时选择托管片选。
 
 IOC 若明确给出 SPI 主机、未提供 NSS 引脚且选择软件 NSS 或省略 NSS，预览提出该设置并提示复核。不会根据 GPIO 名称推测外部片选。Protected 可保留未启用的注释，启用时要求改为托管片选并删除 `no_cs`，以便执行事务撤销检查。
+
+### Armv6-M 单控制器 DMA
+
+C031、C071、G071 分别使用 DMA1 的通道 1 至 3、1 至 5、1 至 7。DMAMUX 选择值由构建工具根据外设和方向固定，不能把请求号填写到 `dma_rx_slot` 或 `dma_tx_slot`。例如 USART2 的 RX 请求号是 52，C031 可指定 `dma_rx_slot=3` 或交由工具分配。UART、SPI 和 I²C 支持现有异步票据和内核私有缓冲协议。使用 DMA 需要周期节拍、独占设备和 DMA 授权。一次 SPI 全双工操作占两路。可在[工程脚本](../tests/engineering/compact_dma.py)中查看示例。
+
+[目标复验](../tests/engineering/compact-dma.json)中 C031 的 Rust 串口示例需要 16876 字节 Flash，I²C 需要 18528 字节，因此选择 32 KiB 的 C6。16 KiB 的 C4 可先使用中断或轮询。实际容量以各自构建报告为准。

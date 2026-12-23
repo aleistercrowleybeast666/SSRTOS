@@ -99,6 +99,13 @@ def compare(name, model, header):
     if fpu is None and model["cpu"] == "cortex-m3" and header.macros.number("__CM3_REV") is not None:
         fpu = 0
     if model["cpu"]=="cortex-m0plus":
+        channels=sum(bool(re.fullmatch(r"DMA1_Channel\d",i)) for i in header.alias)
+        require(channels==model["dma_channels"] and not any(i.startswith("DMA2_Channel") for i in header.alias)
+                and header.macros.number("RCC_AHBENR_DMA1EN")==1
+                and header.peripheral("RCC")["registers"]["AHBENR"]["offset"]==0x38
+                and header.macros.number("DMAMUX1_Channel0_BASE")==model["bases"]["DMAMUX1"]
+                and header.macros.number("DMAMUX_CxCR_DMAREQ_ID_Msk")>=63,
+                name+" DMA channel topology mismatch")
         require(header.macros.number("__CM0PLUS_REV") is not None and
                 header.macros.number("__NVIC_PRIO_BITS")==2,"unsupported compact core")
         if fpu is None:
@@ -161,6 +168,8 @@ def render(models):
     for name, model in models.items():
         lines += ["#[rustfmt::skip]", "pub mod " + name + " {", "    use super::{Instance, Ip};"]
         lines.append(f'    pub const HSI: u32 = {model["hsi"]};')
+        if "dma_channels" in model:
+            lines.append(f'    pub const DMA_CHANNELS: u8 = {model["dma_channels"]};')
         for key, base in sorted(model["bases"].items()):
             require(IDENT.fullmatch(key), "bad base identifier")
             lines.append(f"    pub const {key}: u32 = {base:#010x};")

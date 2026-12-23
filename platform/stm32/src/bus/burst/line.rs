@@ -2,13 +2,16 @@
 //! bursts or caller-supplied addresses. Stream/request pairing is a host fact.
 use crate::{
     ip,
-    silicon::{f103, f407, g474, h743},
+    silicon::{c031, c071, f103, f407, g071, g474, h743},
     Registers,
 };
 use ss_core::{Ss, SsResult};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Map {
+    C031,
+    C071,
+    G071,
     F103,
     F407,
     G474,
@@ -28,12 +31,19 @@ pub(crate) struct Lane {
 
 impl Map {
     pub(crate) fn lane(self, slot: u8, request: u8) -> Ss<Lane> {
-        let limit = if self == F103 { 7 } else { 16 };
+        let limit = match self {
+            C031 => c031::DMA_CHANNELS,
+            C071 => c071::DMA_CHANNELS,
+            G071 => g071::DMA_CHANNELS,
+            F103 => 7,
+            _ => 16,
+        };
         if slot == 0
             || slot > limit
             || !match self {
                 F103 => request == 0,
                 F407 => request <= 7,
+                C031 | C071 | G071 => (1..64).contains(&request),
                 G474 | H743 => (1..128).contains(&request),
             }
         {
@@ -44,6 +54,7 @@ impl Map {
         let n = id % 8;
         let stream = matches!(self, F407 | H743);
         let (base, mux) = match self {
+            C031 | C071 | G071 => (c031::DMA1, c031::DMAMUX1 + 4 * id),
             F103 => (f103::DMA1, 0),
             F407 => ([f407::DMA1, f407::DMA2][controller], 0),
             G474 => ([g474::DMA1, g474::DMA2][controller], g474::DMAMUX1 + 4 * id),
@@ -71,6 +82,7 @@ impl Map {
     pub(crate) fn clock(self, io: &mut impl Registers, slot: u8) -> Ss {
         let bank = u32::from(slot > 8);
         let (reg, mask) = match self {
+            C031 | C071 | G071 => (c031::RCC + 0x38, 1),
             F103 => (f103::RCC + 0x14, 1),
             F407 => (f407::RCC + 0x30, 1 << (21 + bank)),
             G474 => (g474::RCC + 0x48, 4 | 1 << bank),

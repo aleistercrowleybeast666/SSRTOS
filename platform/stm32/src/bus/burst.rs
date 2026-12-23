@@ -6,7 +6,7 @@ use ss_arm::cache::{Direction, Transfer as Lease};
 pub(crate) mod line;
 #[cfg(any(test, feature = "uart-ring"))]
 pub mod ring;
-pub use line::{Map, F103, F407, G474, H743};
+pub use line::{Map, C031, C071, F103, F407, G071, G474, H743};
 pub type Plan = [u8; 8];
 
 const TX: usize = 0;

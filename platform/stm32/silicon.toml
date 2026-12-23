@@ -216,6 +216,7 @@ TIM4=[0x40000800,"p1",2,30]
 # Shared STM32C0 and G0 register blocks (RM0490, RM0444). One PCLK,
 # two APBENR registers. Shared I2C events/errors use one vector.
 [c031]
+dma_channels = 3
 reference = "RM0490"
 cpu = "cortex-m0plus"
 startup = "c031"
@@ -226,7 +227,7 @@ mpu = true
 fpu = false
 cache_line = 0
 domains = [{ name="Main", address=0x20000000, size=12288, dma12=true, link=true, tcm=false }]
-bases = { RCC=0x40021000, GPIOA=0x50000000, SYSCFG=0x40010000, EXTI=0x40021800, DMA1=0x40020000 }
+bases = { RCC=0x40021000, GPIOA=0x50000000, SYSCFG=0x40010000, EXTI=0x40021800, DMA1=0x40020000, DMAMUX1=0x40020800 }
 bus = { p1=[0x3c,0x2c,0], p2=[0x40,0x30,1] }
 ip = { uart="uart2", spi="spi2", i2c="i2c2", gpio="gpio2", timer="tim" }
 [c031.instances]
@@ -241,6 +242,7 @@ TIM16=[0x40014400,"p2",17,21]
 TIM17=[0x40014800,"p2",18,22]
 
 [c071]
+dma_channels = 5
 extends = "c031"
 family = ["STM32C071"]
 startup = "c071"
@@ -251,6 +253,7 @@ I2C2=[0x40005800,"p1",22,24]
 TIM2=[0x40000000,"p1",0,15]
 
 [g071]
+dma_channels = 7
 extends = "c071"
 reference = "RM0444"
 family = ["STM32G071"]

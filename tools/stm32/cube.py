@@ -105,7 +105,7 @@ def details(db, requested, hal=None):
                 defines = []
                 if hal:
                     inc = hal / "Inc" if (hal / "Inc").is_dir() else hal
-                    for f in sorted(inc.glob("*_hal_dma.h")):
+                    for f in sorted([*inc.glob("*_hal_dma.h"), *inc.glob("*_ll_dmamux.h")]):
                         from cmsis import c_source
                         sources.append(f)
                         defines.append(c_source(f))

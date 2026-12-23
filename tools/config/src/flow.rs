@@ -31,10 +31,21 @@ pub fn catalog(driver: &str) -> BTreeMap<&'static str, Vec<(u8, u8)>> {
         .collect()
 }
 
+pub(crate) fn channel_count(driver:&str)->u8 {
+    use ss_stm32::silicon::{c031,c071,g071};
+    match driver {
+        "c031"=>c031::DMA_CHANNELS,
+        "c071"=>c071::DMA_CHANNELS,
+        "g071"=>g071::DMA_CHANNELS,
+        "f103"=>7,
+        "g474"|"h743"|"f407"=>16,
+        _=>0,
+    }
+}
 pub(crate) fn choices(driver: &str, request: &str) -> Vec<OptionPair> {
     match all_routes().get(driver).and_then(|r| r.get(request)) {
         None => vec![],
-        Some(Entry::Mux(id)) => (1..=16).map(|n| (n, *id)).collect(),
+        Some(Entry::Mux(id)) => (1..=channel_count(driver)).map(|n| (n, *id)).collect(),
         Some(Entry::Fixed(spec)) => spec
             .split_whitespace()
             .map(|s| {
@@ -99,7 +110,7 @@ impl Device {
                 return Err("SPI DMA requires both directions and full duplex");
             }
         } else if routing::i2c(&self.name) {
-            if !matches!(driver, "g474" | "h743") || self.name == "I2C4" && driver == "h743" {
+            if !matches!(driver, "g474" | "h743" | "c031" | "c071" | "g071") || self.name == "I2C4" && driver == "h743" {
                 return Err("I2C DMA needs the v2 IP and a DMA1/2 request. H7 I2C4 requires BDMA");
             }
         } else {
