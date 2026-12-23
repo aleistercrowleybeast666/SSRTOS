@@ -616,6 +616,7 @@ pub mod driver {
         fn ss_driver_bus_cancel(id: u16, generation: u32) -> i32;
         fn ss_driver_uart_read_try(id: u16, packet: *mut DriverPacket) -> i32;
         fn ss_driver_gpio_write(id: u16, pin: u32, high: u32) -> i32;
+        fn ss_driver_gpio_edge_try(id:u16,pin:u32,level:*mut u32)->i32;
         fn ss_driver_gpio_read(id: u16, pin: u32, level: *mut u32) -> i32;
         fn ss_driver_uart_send_try(id: u16, byte: u32) -> i32;
         fn ss_driver_uart_receive_try(id: u16, byte: *mut u32) -> i32;
@@ -707,6 +708,13 @@ pub mod driver {
         }
         pub fn set_pin(self, pin: u8, high: bool) -> Result {
             checked(unsafe { ss_driver_gpio_write(self.0, pin.into(), high.into()) })
+        }
+        /// Arm or consume an EXTI sample. Edges coalesce until consumption.
+        pub fn gpio_edge_try(self,pin:u8)->Result<bool>{
+            let mut value=0;
+            // SAFETY: only the typed local output is writable during this call.
+            checked(unsafe{ss_driver_gpio_edge_try(self.0,pin.into(),&mut value)})?;
+            Ok(value!=0)
         }
         pub fn pin(self, pin: u8) -> Result<bool> {
             let mut v = 0;

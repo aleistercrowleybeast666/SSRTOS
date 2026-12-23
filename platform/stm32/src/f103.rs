@@ -26,13 +26,17 @@ impl<R: Registers> F103<'_, R> {
         if p.index >= 16
             || p.bank > 2
             || p.af != 0
+            || p.pull > 2
+            || p.speed > 2
+            || (p.pull != 0 && p.mode != 0)
             || [0x1fffu16, 0xffe3, 0x2000][p.bank as usize] & (1 << p.index) == 0
         {
             return Err(SsResult::Invalid);
         }
         let bits = match (p.mode, p.bank, p.index, p.open_drain) {
+            (0, _, _, false) if p.pull != 0 => 0b1000,
             (0, _, _, false) | (2, 0, 3 | 6 | 10, false) => 0b0100, // RX and MISO
-            (1, _, _, false) => 0b0010,                             // push-pull 2 MHz
+            (1, _, _, drain) => [2, 1, 3][p.speed as usize] | (u32::from(drain) << 2),
             (2, 0, 0 | 2 | 5 | 7 | 9, false)
             | (2, 0, 4, false)
             | (2, 1, 10 | 12 | 13 | 15, false) => 0b1010,
@@ -43,10 +47,14 @@ impl<R: Registers> F103<'_, R> {
         };
         let base = GPIO + 0x400 * u32::from(p.bank);
         ip::clock(&mut self.io, APB2, p.bank + 2);
-        if p.mode == 1 {
+        if p.mode == 1 || p.pull != 0 {
             self.io.write(
                 base + 0x10,
-                1 << (if p.high { p.index } else { p.index + 16 }),
+                1 << (if p.high || p.pull == 1 {
+                    p.index
+                } else {
+                    p.index + 16
+                }),
             );
         }
         let shift = (p.index % 8) * 4;
@@ -275,6 +283,8 @@ mod tests {
         af: 0,
         open_drain: false,
         high: false,
+        pull: 0,
+        speed: 0,
     };
     #[test]
     fn gpio_nibbles_default_mux_and_reserved_pads() {

@@ -110,6 +110,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             156,
             161,
         ),
+        (p.exti_enabled(), 162, 162),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {
@@ -631,8 +632,13 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                 "device table mismatch",
             )?;
         }
-        let rows = image.table("PINS", pads.len() * 6)?;
-        for (row, pin) in rows.chunks_exact(6).zip(pads) {
+        let edges = p.exti_routes()?;
+        let edge = image.table("EDGE_PLAN", edges.len() * 6)?;
+        for (row, plan) in edge.chunks_exact(6).zip(&edges) {
+            check(row == plan, "EXTI route mismatch")?;
+        }
+        let rows = image.table("PINS", pads.len() * 8)?;
+        for (row, pin) in rows.chunks_exact(8).zip(pads) {
             check(
                 row == [
                     pin.bank,
@@ -641,6 +647,8 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                     pin.af,
                     pin.open_drain as u8,
                     pin.high as u8,
+                    pin.pull,
+                    pin.speed,
                 ],
                 "pad table mismatch",
             )?;

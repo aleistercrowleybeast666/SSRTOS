@@ -350,6 +350,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::drivers(&self.p), "ss_driver"),
                 (super::gen::ip_routes(&self.p), "ss_routes"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
+                (self.p.exti_enabled(), "ss_exti"),
                 (super::gen::can_tx(&self.p), "ss_can_tx"),
                 (
                     super::gen::owned_controller(&self.p, &["TIM1", "TIM2"]),
@@ -500,6 +501,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
                 if super::gen::qspi(&self.p) {
                     a.push("-DSS_QSPI".into());
+                }
+                if self.p.exti_enabled() {
+                    a.push("-DSS_EXTI".into());
                 }
                 if super::gen::can_tx(&self.p) {
                     a.push("-DSS_CAN_TX".into());

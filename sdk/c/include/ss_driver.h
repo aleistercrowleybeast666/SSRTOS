@@ -46,6 +46,9 @@ _Static_assert(sizeof(SsBusRequest) == 76 && sizeof(SsDriverPacket) == 68, "SSRT
 #ifdef __cplusplus
 extern "C" {
 #endif
+/* First call arms an EXTI input and returns SS_WOULD_BLOCK. A successful
+ * call consumes the latched ISR sample and rearms that input. */
+SsResult ss_driver_gpio_edge_try(SsId id, uint32_t pin, uint32_t *level);
 SsResult ss_driver_gpio_read(SsId id, uint32_t pin, uint32_t *level);
 SsResult ss_driver_gpio_write(SsId id, uint32_t pin, uint32_t level);
 /* Polling uses the configured 7/8/9 data bits. IRQ packet mode is byte-oriented. */

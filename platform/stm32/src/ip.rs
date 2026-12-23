@@ -139,7 +139,7 @@ pub fn wait_samples<const LIMIT: usize>(
 }
 
 pub fn pin_v2(io: &mut impl Registers, enable: u32, bank0: u32, p: super::Pin) -> Ss {
-    if p.bank > 8 || p.index >= 16 || p.mode > 3 || p.af >= 16 {
+    if p.bank > 8 || p.index >= 16 || p.mode > 3 || p.af >= 16 || p.pull > 2 || p.speed > 3 {
         return Err(SsResult::Invalid);
     }
     let base = bank0 + 0x400 * u32::from(p.bank);
@@ -149,8 +149,8 @@ pub fn pin_v2(io: &mut impl Registers, enable: u32, bank0: u32, p: super::Pin) -
         io.write(base + 0x18, 1 << (if p.high { pin } else { pin + 16 }));
     }
     io.update(base + 4, 1 << pin, u32::from(p.open_drain) << pin);
-    io.update(base + 8, 3 << (pin * 2), 2 << (pin * 2));
-    io.update(base + 12, 3 << (pin * 2), 0);
+    io.update(base + 8, 3 << (pin * 2), u32::from(p.speed) << (pin * 2));
+    io.update(base + 12, 3 << (pin * 2), u32::from(p.pull) << (pin * 2));
     if p.mode == 2 {
         let af = base + 0x20 + u32::from(pin / 8) * 4;
         let shift = (pin % 8) * 4;

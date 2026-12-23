@@ -497,6 +497,8 @@ impl Runtime {
             80..=99 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_can_tx)]
             156..=161 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_exti)]
+            162 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]
@@ -795,7 +797,7 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
     #[cfg(ss_cycles)]
     profile::tick_return(before);
 }
-#[cfg(not(any(ss_dma, ss_uart_rx)))]
+#[cfg(not(any(ss_dma, ss_uart_rx,ss_exti)))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) -> ! {
     fatal(0x200 + irq)

@@ -11,6 +11,7 @@ mod bus_v1;
 pub mod can;
 pub mod clock;
 mod dma;
+pub mod exti;
 pub mod f103;
 pub mod f407;
 mod fdcan;
@@ -80,4 +81,6 @@ pub struct Pin {
     pub af: u8,
     pub open_drain: bool,
     pub high: bool,
+    pub pull:u8,
+    pub speed:u8,
 }

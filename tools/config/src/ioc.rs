@@ -2,6 +2,7 @@
 //! Only signals in the selected device database may become active routes.
 mod can;
 mod clock;
+mod gpio;
 use crate::{chip, hardware, Device, Hardware};
 pub use clock::ClockImport;
 use serde::Serialize;
@@ -275,6 +276,15 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
             }
             continue;
         }
+        if gpio::property(k) {
+            if let Some((pin, _)) = k.split_once('.') {
+                if data.get(&format!("{pin}.Signal")).is_some_and(|(_, v)| {
+                    matches!(v.as_str(), "GPIO_Input" | "GPIO_Output") || gpio::is_exti(v)
+                }) {
+                    continue;
+                }
+            }
+        }
         if let Some(label) = k.strip_suffix(".GPIO_Label") {
             import
                 .hardware
@@ -301,7 +311,11 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                 }
                 continue;
             }
-            let signal = normalized(v);
+            let signal = if gpio::is_exti(v) {
+                "GPIO_Input"
+            } else {
+                normalized(v)
+            };
             let owner = if matches!(signal, "GPIO_Input" | "GPIO_Output") {
                 gpio(chip, pad)
             } else {
@@ -316,6 +330,17 @@ pub fn parse(raw: &str, selected: Option<&str>, activate: &[&str]) -> Result<Imp
                     .or_insert_with(|| peripheral(&owner))
                     .pins
                     .push(pad.into());
+                if owner.starts_with("GPIO") {
+                    gpio::apply(
+                        &data,
+                        name,
+                        pad,
+                        v,
+                        devices.get_mut(&owner).unwrap(),
+                        &mut import,
+                        activate.contains(&owner.as_str()),
+                    );
+                }
                 if v.ends_with("_NSS") && crate::routing::spi(&owner) {
                     import.warnings.push(format!(
                         "{v} mapped to {owner}_CS. Review hw_cs before enabling."

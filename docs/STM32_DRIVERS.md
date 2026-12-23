@@ -101,3 +101,22 @@ settings = { init=1, baud=115200, parity=1, data_bits=8, stop_bits=2, rx_irq=1, 
 ## 多总线事务
 
 [原生 SPI 与 I²C 手册](STM32_BUSES.md)列出每组控制器的引脚、格式、时钟、截止时间及恢复条件。[交叉编译记录](../tests/engineering/bus-build.json)中四个 Standard 和三个 Protected 固件均经 ELF、映像和权限检查。功能仅覆盖列出的 SPI 主机和七位 I²C 主机模式，真实外接器件仍按实例复核。
+
+## GPIO 与 EXTI
+
+沿用 GPIOA、GPIOB 等物理端口。每位掩码以物理脚号为下标。以下配置给 PB6 上拉并捕获两种边沿，PB8 为开漏输出，初始为高。线路仍需适当上拉。
+
+```toml
+[pins]
+PB6="GPIO_Input"
+PB8="GPIO_Output"
+
+[[devices]]
+name="GPIOB"
+pins=["PB6","PB8"]
+settings={init=1,rising=64,falling=64,pull_up=64,speed_medium=256,open_drain=256,initial_high=256}
+```
+
+- 可选 `pull_up`、`pull_down`、`open_drain`、`initial_high`、`rising`、`falling`，以及 `speed_low`、`speed_medium`、`speed_high`、`speed_very_high` 掩码。整组速度 `speed=0..3` 可由各脚掩码覆盖。F1 对应 2、10、50 MHz，不提供第四档，输出模式不允许内部上下拉。
+- 对每条 EXTI 输入授予独占读权限。例中端点 6 和 8 应分开授权。每个线号允许一个端口。向量 23 共享线 5..9，向量 40 共享线 10..15，由生成器分派。首次调用 `ss_driver_gpio_edge_try` 或 Rust 的 `gpio_edge_try` 启用该线并返回 WOULD_BLOCK。中断保存输入采样并屏蔽该线，取走样本后重新启用。锁存期间的多次变化会合并。采样值代表中断处理时的电平，不能用作准确的脉冲计数或边沿时间戳。应用停止时丢弃未消费样本。
+- [六个 ARM 工程](../tests/engineering/gpio-build.json)含两种语言、两种模式和两个端口共享向量。原始 GPIO 测试的制品布局仍归旧版本。本次引脚表每行从 6 字节扩展至 8 字节，变更后的镜像必须重新验证。新增引脚配置及共享 EXTI 的实物表现未测。

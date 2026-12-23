@@ -78,6 +78,8 @@ pub struct ResolvedPin {
     pub af: u8,
     pub open_drain: bool,
     pub high: bool,
+    pub pull: u8,
+    pub speed: u8,
 }
 #[derive(Clone, Debug, Serialize)]
 pub struct ResolvedDevice {
@@ -198,6 +200,8 @@ impl Project {
                     af: 0,
                     open_drain: false,
                     high: false,
+                    pull: 0,
+                    speed: if chip.driver == "f103" { 0 } else { 2 },
                 };
                 if let Some(port) = gpio {
                     if port != bank {
@@ -245,6 +249,10 @@ impl Project {
                     }
                 }
                 pins.push(pin);
+            }
+            if gpio.is_some() {
+                d.resolve_gpio(chip.driver, &mut pins, mask, outputs)
+                    .map_err(issue)?;
             }
             // External channels occupy the 16-bit pad mask. Reserve the
             // parameter for the selected internal reference channel (or 0).
@@ -487,6 +495,7 @@ impl Project {
             };
             for k in d.settings.keys() {
                 if k != "init"
+                    && !(gpio.is_some() && crate::gpio::setting(k))
                     && !(crate::routing::uart(&d.name) && crate::routing::uart_setting(k))
                     && !crate::routing::bus_setting(&d.name, k)
                     && !(d.can_options() && crate::can::option(k))
@@ -521,6 +530,7 @@ impl Project {
                 route,
             });
         }
+        self.exti_routes()?;
         Ok(result)
     }
 }

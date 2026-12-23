@@ -399,6 +399,7 @@ pub fn uart_rx_irq(p: &Project) -> bool {
 }
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
     Ok(can_tx(p)
+        || p.exti_enabled()
         || ip_routes(p)
         || p.hardware.vendor.is_some()
         || sd_read(p)
@@ -503,6 +504,10 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if routes != 0 {
         result += &format!("static IP_ROUTES:[ss_stm32::native::Route;{routes}]=[{bindings}];\n");
     }
+    let edges = p.exti_routes()?;
+    if !edges.is_empty() {
+        result+=&format!("const EXTI_MAP:ss_stm32::exti::Map=ss_stm32::exti::{};\nstatic EDGE_PLAN:[ss_stm32::exti::Plan;{}]={edges:?};\n",p.chip()?.driver.to_uppercase(),edges.len());
+    }
     let mut pins = String::new();
     let mut devices = String::new();
     let mut pin_count = 0;
@@ -514,8 +519,8 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
         if dev.enabled {
             for pad in &dev.pins {
                 pins += &format!(
-                    "Pin{{bank:{},index:{},mode:{},af:{},open_drain:{},high:{}}},\n",
-                    pad.bank, pad.index, pad.mode, pad.af, pad.open_drain, pad.high
+                    "Pin{{bank:{},index:{},mode:{},af:{},open_drain:{},high:{},pull:{},speed:{}}},\n",
+                    pad.bank, pad.index, pad.mode, pad.af, pad.open_drain, pad.high,pad.pull,pad.speed
                 );
                 pin_count += 1;
             }

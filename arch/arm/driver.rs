@@ -31,6 +31,8 @@ pub(super) fn init() -> Ss {
     for pin in PINS {
         board.configure_pin(pin)?;
     }
+    #[cfg(ss_exti)]
+    EXTI_MAP.init(&mut board.io,&EDGE_PLAN)?;
     for d in DEVICES {
         #[cfg(ss_routes)]
         if let Kind::Route(index)=d.kind {
@@ -80,6 +82,8 @@ fn release_lease(_lease: DmaLease) {
 }
 
 pub(super) struct Devices {
+    #[cfg(ss_exti)]
+    exti:ss_stm32::exti::Events,
     #[cfg(ss_can_tx)]
     can: ss_driver::can::Engine<CAN_KEEP>,
     #[cfg(ss_adc_step)]
@@ -98,6 +102,8 @@ impl Devices {
     pub(super) const fn new() -> Self {
         Self {
             manager: Manager::new(),
+            #[cfg(ss_exti)]
+            exti:ss_stm32::exti::Events::new(),
             #[cfg(ss_can_tx)]
             can:ss_driver::can::Engine::new(),
             #[cfg(ss_adc_step)]
@@ -163,6 +169,15 @@ impl Runtime {
         }
         use Operation::*;
         let (operation, endpoint, value, out) = match op {
+            #[cfg(ss_exti)]
+            162=>{
+                self.output_word(self.actual,frame,c as usize)?;
+                let req=Request{device,op:PinRead,endpoint:b,value:0};
+                self.driver.manager.check_transfer(&GRANTS,caller,req)?;
+                let sample=self.driver.exti.take(&mut Io,EXTI_MAP,&EDGE_PLAN,caller,device,b)?;
+                write(c as usize,sample);
+                return Ok(0)
+            }
             80 => (PinRead, b, 0, Some(c)),
             81 => (PinWrite, b, c, None),
             82 => (UartTx, 0, b, None),
@@ -232,7 +247,7 @@ impl Runtime {
     }
 }
 
-#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_can_tx, ss_own_can, ss_own_tim))]
+#[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_can_tx, ss_exti, ss_own_can, ss_own_tim))]
 impl Runtime {
     pub(super) fn transfers_pending(&self, owner: u8, thread: Option<u8>) -> bool {
         let id = u16::from(owner);
@@ -289,6 +304,8 @@ impl Runtime {
         for service in &mut self.driver.buses {
             result = result.and(service.revoke(&mut self.driver.manager, owner.into(), thread));
         }
+        #[cfg(ss_exti)]
+        if thread.is_none(){result=result.and(self.driver.exti.stop(&mut Io,EXTI_MAP,&EDGE_PLAN,owner));}
         #[cfg(ss_uart_rx)]
         if thread.is_none() {
             result = result.and(self.driver.stop_rx(owner));
@@ -477,7 +494,7 @@ impl Runtime {
         }
     }
 }
-#[cfg(any(ss_dma, ss_uart_rx))]
+#[cfg(any(ss_dma, ss_uart_rx,ss_exti))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) {
     // PRIMASK serializes this snapshot with SVC/PendSV cancellation.
@@ -495,6 +512,12 @@ extern "C" fn ss_platform_irq(irq: u32) {
             }
         }
         return;
+    }
+    #[cfg(ss_exti)]
+    match rt.driver.exti.interrupt(&mut Io,EXTI_MAP,&EDGE_PLAN,irq){
+        Ok(())=>return,
+        Err(SsResult::Unsupported)=>{},
+        Err(_)=>fatal(0x210+irq),
     }
     #[cfg(ss_uart_rx)]
     if rt.driver.rx_irq(irq).is_ok() {
