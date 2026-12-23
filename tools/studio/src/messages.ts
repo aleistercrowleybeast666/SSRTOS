@@ -1,5 +1,14 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  "TIM5 仅 Standard 可用。Protected 保留该定时器及 IRQ 50。": "TIM5 is available in Standard only. Protected reserves the timer and IRQ 50.",
+  "选择微秒周期，或填写周期计数和预分频寄存器 PSC。": "Choose a period in µs or specify counts with the raw prescaler PSC.",
+  "可用通道数": "Channel count",
+  "基础计数器": "Basic timer",
+  "计数方式": "Counter mode",
+  "向上": "Up",
+  "向下": "Down",
+  "编码器输入": "Encoder input",
+  "死区按 tDTS 计数。超过 127 后仅接受硬件能精确表示的值。": "Dead time uses tDTS units. Above 127, only exact hardware encodings are accepted.",
   "硬件流控": "Hardware flow control",
   "高有效": "Active high",
   "低有效": "Active low",

@@ -21,6 +21,7 @@ const PSC: u32 = 0x28;
 const ARR: u32 = 0x2c;
 const CCR1: u32 = 0x34;
 const BDTR: u32 = 0x44;
+const RCR: u32 = 0x30;
 const MOE: u32 = 1 << 15;
 
 impl Route {
@@ -38,10 +39,27 @@ impl Route {
         let w = self.words[3];
         (w | (w >> 4)) & 15
     }
+    fn channels(&self) -> u32 {
+        match self.words[5] >> 20 & 3 {
+            0 => 4,
+            n => n - 1,
+        }
+    }
+    fn clock_mode(&self) -> u32 {
+        let ckd = (self.words[4] >> 24) & 3;
+        let mode = (self.words[4] >> 26) & 7;
+        let bits = match mode {
+            1 => 1 << 4,
+            2..=4 => (mode - 1) << 5,
+            _ => 0,
+        };
+        (ckd << 8) | bits
+    }
     fn gate_mask(&self) -> u32 {
         let mut mask = 0;
         let n = self.words[3] >> 12 & 7;
-        let falling = self.words[4] >> 4 & 15;
+        let falling = (self.words[4] >> 4 | self.words[5] >> 8) & 15;
+        let opposite = self.words[5] >> 12 & 7;
         for k in 0..4 {
             let bit = 1 << k;
             if (self.inputs() | self.outputs()) & bit != 0 {
@@ -51,7 +69,7 @@ impl Route {
                 mask |= 2 << (4 * k)
             }
             if n & bit != 0 {
-                mask |= 4 << (4 * k)
+                mask |= (4 | u32::from(opposite & bit != 0) << 3) << (4 * k)
             }
         }
         mask
@@ -98,22 +116,52 @@ impl Route {
         if self.hw.ip != Ip::Tim || self.words[2] < 2 || self.words[1] > 65535 {
             return Err(SsResult::Invalid);
         }
+        let count = self.channels();
+        if self.inputs() | self.outputs() >= (1 << count)
+            || self.flag(ADVANCED) && count == 0
+            || self.flag(ENCODER) && count != 4
+        {
+            return Err(SsResult::Invalid);
+        }
         self.reset(io)?;
         let b = self.hw.base;
-        io.write(b, ARPE | if self.flag(ONE_PULSE) { OPM } else { 0 });
+        io.write(
+            b,
+            self.clock_mode() | ARPE | if self.flag(ONE_PULSE) { OPM } else { 0 },
+        );
         io.write(b + DIER, 0);
-        io.write(b + CCER, 0);
+        if self.channels() != 0 {
+            io.write(b + CCER, 0);
+        }
         if self.flag(ADVANCED) {
-            io.write(b + BDTR, self.words[4] >> 16 & 127);
+            io.write(b + RCR, self.words[5] & 255);
+            io.write(b + BDTR, self.words[4] >> 16 & 255);
+            if io.read(b + RCR) & 255 != self.words[5] & 255
+                || io.read(b + BDTR) & 255 != self.words[4] >> 16 & 255
+            {
+                return Err(SsResult::State);
+            }
         }
         io.write(b + PSC, self.words[1]);
         io.write(b + ARR, self.words[2] - 1);
-        io.write(b + CCMR1, self.channel_mode(0) | self.channel_mode(1) << 8);
-        io.write(
-            b + CCMR1 + 4,
-            self.channel_mode(2) | self.channel_mode(3) << 8,
-        );
-        for k in 0..4 {
+        if count != 0 {
+            io.write(
+                b + CCMR1,
+                self.channel_mode(0)
+                    | if count > 1 {
+                        self.channel_mode(1) << 8
+                    } else {
+                        0
+                    },
+            );
+        }
+        if count > 2 {
+            io.write(
+                b + CCMR1 + 4,
+                self.channel_mode(2) | self.channel_mode(3) << 8,
+            );
+        }
+        for k in 0..count {
             if self.outputs() & (1 << k) != 0 {
                 let zero = if self.flag(ONE_PULSE) || self.words[3] & (1 << k) == 0 {
                     self.words[2]
@@ -125,8 +173,9 @@ impl Route {
         }
         self.latch_timer(io)?;
         if self.flag(ENCODER) {
-            io.write(b + 8, 3);
-        } // count both quadrature inputs
+            let input = self.words[5] >> 16 & 3;
+            io.write(b + 8, if input == 0 { 3 } else { input });
+        }
         if io.read(b + ARR) != self.words[2] - 1 || io.read(b + PSC) != self.words[1] {
             return Err(SsResult::State);
         }
@@ -137,11 +186,13 @@ impl Route {
         if self.flag(ADVANCED) {
             io.update(b + BDTR, MOE, 0);
         }
-        io.write(b + CCER, 0);
+        if self.channels() != 0 {
+            io.write(b + CCER, 0);
+        }
         io.update(b, CEN, 0);
         io.fence();
         if io.read(b) & CEN != 0
-            || io.read(b + CCER) != 0
+            || (self.channels() != 0 && io.read(b + CCER) != 0)
             || io.read(b + DIER) != 0
             || (self.flag(ADVANCED) && io.read(b + BDTR) & MOE != 0)
         {
@@ -157,13 +208,17 @@ impl Route {
         self.timer_off(io)?;
         self.latch_timer(io)?;
         let mask = self.gate_mask();
-        io.write(b + CCER, mask);
+        if self.channels() != 0 {
+            io.write(b + CCER, mask);
+        }
         let drive = self.flag(ADVANCED) && self.outputs() != 0;
         if drive {
             io.update(b + BDTR, 0, MOE);
         }
         io.fence();
-        if io.read(b + CCER) != mask || drive && io.read(b + BDTR) & MOE == 0 {
+        if (self.channels() != 0 && io.read(b + CCER) != mask)
+            || drive && io.read(b + BDTR) & MOE == 0
+        {
             self.timer_off(io)?;
             return Err(SsResult::Fault);
         }
@@ -226,7 +281,8 @@ impl Route {
                 // never deliver the latest value as a lossless sample.
                 let value = io.read(b + CCR1 + 4 * k);
                 if (sr | io.read(b + SR)) & over != 0 {
-                    io.write(b + SR, 0x1e1f & !over);
+                    let channels = (1u32 << self.channels()) - 1;
+                    io.write(b + SR, (1 | channels << 1 | channels << 9) & !over);
                     return Err(SsResult::Overflow);
                 }
                 Ok(value)
@@ -276,6 +332,43 @@ mod tests {
     }
     fn latch(io: &mut Model, b: u32) {
         io.sequence.insert(b + SR, [1, 0].into());
+    }
+    #[test]
+    fn basic_and_reduced_timers_never_touch_absent_channels() {
+        for (hw, code, count) in [(f407::TIM6, 1, 0), (h743::TIM14, 2, 1), (g474::TIM15, 3, 2)] {
+            let mut p = plan(hw, (1 << count) - 1, if code == 3 { ADVANCED } else { 0 });
+            p.words[5] = code << 20;
+            let b = p.hw.base;
+            let mut io = Model::default();
+            latch(&mut io, b);
+            p.init(&mut io).unwrap();
+            latch(&mut io, b);
+            p.timer_command(&mut io, TimerCommand::Run(true)).unwrap();
+            p.timer_command(&mut io, TimerCommand::Run(false)).unwrap();
+            assert!(!io.map.contains_key(&(b + CCMR1 + 4)));
+            assert_eq!(io.map.contains_key(&(b + CCER)), count != 0);
+            assert_eq!(io.map.contains_key(&(b + BDTR)), code == 3);
+            for k in 0..4 {
+                assert_eq!(io.map.contains_key(&(b + CCR1 + k * 4)), k < count)
+            }
+        }
+    }
+    #[test]
+    fn clock_divisor_polarity_and_all_dead_time_fields_are_preserved() {
+        let mut p = plan(g474::TIM1, 0x1001, ADVANCED | 255 << 16 | 2 << 24 | 3 << 26);
+        p.words[5] = 1 << 8 | 1 << 12 | 23;
+        let mut io = Model::default();
+        let b = p.hw.base;
+        latch(&mut io, b);
+        p.init(&mut io).unwrap();
+        assert_eq!(io.map[&(b + BDTR)], 255);
+        assert_eq!(io.map[&(b + RCR)], 23);
+        assert_eq!(io.map[&b], ARPE | 2 << 8 | 2 << 5);
+        assert_eq!(io.map[&(b + CCER)], 0);
+        latch(&mut io, b);
+        p.timer_command(&mut io, TimerCommand::Run(true)).unwrap();
+        assert_eq!(io.map[&(b + CCER)], 15);
+        assert_eq!(io.map[&(b + BDTR)], MOE | 255);
     }
     #[test]
     fn software_reload_does_not_trigger_an_armed_adc() {

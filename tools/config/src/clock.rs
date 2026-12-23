@@ -275,8 +275,8 @@ impl Rates {
             return Some(hz);
         }
         Some(match name {
-            "TIM1" | "TIM8" => self.tim_apb2_hz,
-            "TIM2" | "TIM3" | "TIM4" | "TIM5" => self.tim_apb1_hz,
+            "TIM1" | "TIM8" | "TIM9" | "TIM10" | "TIM11" | "TIM15" | "TIM16" | "TIM17" | "TIM20" => self.tim_apb2_hz,
+            n if crate::routing::timer(n) => self.tim_apb1_hz,
             "SPI1" | "SPI2" | "SPI3" if driver == "h743" => 32_000_000,
             "SPI2" | "SPI3" => self.apb1_hz,
             "SPI4" | "SPI5" | "USART1" | "USART6" | "SPI1" => self.apb2_hz,

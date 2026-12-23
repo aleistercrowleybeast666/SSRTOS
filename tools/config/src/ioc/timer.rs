@@ -31,13 +31,60 @@ pub fn apply(data: &Fields, p: &mut Import, chip: &Chip) {
         let active = d.settings.get("init") == Some(&1);
         let mut notes = vec![];
         let enc = data.get(&key("EncoderMode")).map(|(_, v)| v.as_str());
-        let encoder = enc == Some("TIM_ENCODERMODE_TI12");
+        let encoder = matches!(
+            enc,
+            Some("TIM_ENCODERMODE_TI12" | "TIM_ENCODERMODE_TI1" | "TIM_ENCODERMODE_TI2")
+        );
         if encoder {
             d.settings.insert("encoder".into(), 1);
+            if enc != Some("TIM_ENCODERMODE_TI12") {
+                d.settings.insert(
+                    "encoder_input".into(),
+                    if enc == Some("TIM_ENCODERMODE_TI1") {
+                        1
+                    } else {
+                        2
+                    },
+                );
+            }
+        } else if enc.is_some() {
+            notes.push("unknown encoder input selection");
         }
-        if enc.is_some() && !encoder {
-            notes.push("only TI12 quadrature mode is routed");
+        let choice = |field: &str| data.get(&key(field)).map(|(_, v)| v.as_str());
+        let mode = match choice("CounterMode") {
+            Some("TIM_COUNTERMODE_DOWN") => 1,
+            Some("TIM_COUNTERMODE_CENTERALIGNED1") => 2,
+            Some("TIM_COUNTERMODE_CENTERALIGNED2") => 3,
+            Some("TIM_COUNTERMODE_CENTERALIGNED3") => 4,
+            None | Some("TIM_COUNTERMODE_UP") => 0,
+            _ => {
+                notes.push("unknown counter mode");
+                0
+            }
+        };
+        if mode != 0 && !encoder {
+            d.settings.insert("counter_mode".into(), mode);
         }
+        match choice("ClockDivision") {
+            Some("TIM_CLOCKDIVISION_DIV2") => {
+                d.settings.insert("clock_divider".into(), 2);
+            }
+            Some("TIM_CLOCKDIVISION_DIV4") => {
+                d.settings.insert("clock_divider".into(), 4);
+            }
+            None | Some("TIM_CLOCKDIVISION_DIV1") => (),
+            _ => notes.push("unknown sampling clock division"),
+        }
+        if data.contains_key(&key("RepetitionCounter")) {
+            match number(data, &key("RepetitionCounter")) {
+                Some(0) => (),
+                Some(repeat @ 1..=255) => {
+                    d.settings.insert("repetition".into(), repeat);
+                }
+                _ => notes.push("unresolved or unsupported repetition counter"),
+            }
+        }
+        let mut filters = std::collections::BTreeSet::new();
         for pad in &d.pins {
             let Some(pin) = p.hardware.pins.get(pad) else {
                 continue;
@@ -53,9 +100,42 @@ pub fn apply(data: &Fields, p: &mut Import, chip: &Chip) {
                 continue;
             }
             let bit = 1 << (ch - 1);
+            let polarity = if complementary {
+                "OCNPolarity"
+            } else {
+                "OCPolarity"
+            };
+            if let Some(r) = choice(&format!("{polarity}_{ch}"))
+                .or_else(|| (ch == 1).then(|| choice(polarity)).flatten())
+            {
+                match r {
+                    "TIM_OCPOLARITY_LOW" | "TIM_OCNPOLARITY_LOW" => {
+                        *d.settings
+                            .entry(if complementary {
+                                "n_active_low".into()
+                            } else {
+                                "active_low".into()
+                            })
+                            .or_default() |= bit;
+                    }
+                    "TIM_OCPOLARITY_HIGH" | "TIM_OCNPOLARITY_HIGH" => (),
+                    _ => notes.push("unsupported output polarity"),
+                }
+            }
             if complementary {
                 *d.settings.entry("complementary".into()).or_default() |= bit;
                 continue;
+            }
+            if choice(&format!("IC{ch}Polarity")) == Some("TIM_ICPOLARITY_FALLING") {
+                *d.settings.entry("falling".into()).or_default() |= bit;
+            }
+            if data.contains_key(&key(&format!("IC{ch}Filter"))) {
+                match number(data, &key(&format!("IC{ch}Filter"))) {
+                    Some(f @ 0..=15) => {
+                        filters.insert(f);
+                    }
+                    _ => notes.push("unresolved input filter"),
+                }
             }
             if encoder {
                 continue;
@@ -97,6 +177,11 @@ pub fn apply(data: &Fields, p: &mut Import, chip: &Chip) {
                 ));
             }
         }
+        if filters.len() > 1 {
+            notes.push("input filter must be the same on selected inputs")
+        } else if let Some(&f) = filters.first().filter(|&&f| f != 0) {
+            d.settings.insert("input_filter".into(), f);
+        }
         let one = data.get(&key("OnePulseMode")).map(|(_, v)| v.as_str());
         if one == Some("TIM_OPMODE_SINGLE") {
             d.settings.insert("one_pulse".into(), 1);
@@ -124,39 +209,28 @@ pub fn apply(data: &Fields, p: &mut Import, chip: &Chip) {
                 let hz = rates
                     .as_ref()
                     .and_then(|r| r.driver_hz(&d.name, chip.driver));
-                let period_us = match (prescaler, hz) {
+                match (prescaler, hz) {
                     (Some(psc), Some(hz))
                         if psc <= 65535 && hz > 0 && p.clock_review.status == "derived" =>
                     {
-                        u64::from(count)
-                            .checked_mul(u64::from(psc) + 1)
-                            .and_then(|v| v.checked_mul(1_000_000))
-                            .and_then(|n| {
-                                if n % u64::from(hz) == 0 {
-                                    u32::try_from(n / u64::from(hz)).ok()
-                                } else {
-                                    None
-                                }
-                            })
+                        if mode == 0
+                            && u64::from(psc + 1) * 1_000_000 == u64::from(hz)
+                            && count <= 65535
+                        {
+                            d.settings.insert("period_us".into(), count);
+                        } else {
+                            d.settings.insert("period_counts".into(), count);
+                            d.settings.insert("prescaler".into(), psc);
+                        }
                     }
-                    _ => None,
-                };
-                if let Some(us) = period_us {
-                    d.settings.insert("period_us".into(), us);
-                } else {
-                    notes.push("period conversion needs a known timer clock, prescaler and integral microseconds");
+                    _ => notes.push("check timer clock and prescaler before applying the period"),
                 }
             }
         }
-        if data
-            .get(&key("CounterMode"))
-            .is_some_and(|(_, v)| v != "TIM_COUNTERMODE_UP" && !encoder)
-        {
-            notes.push("down and center-aligned modes require review");
-        }
         if data.contains_key(&key("DeadTime")) && d.settings.get("complementary").is_some() {
-            if let Some(n) = number(data, &key("DeadTime")).filter(|n| (1..=127).contains(n)) {
-                d.settings.insert("deadtime_ticks".into(), n);
+            if let Some(n) = number(data, &key("DeadTime")).filter(|n| (1..=255).contains(n)) {
+                d.settings
+                    .insert("deadtime_ticks".into(), crate::routing::dead_ticks(n as u8));
             } else {
                 notes.push("review dead-time clock and encoded DTG value");
             }
@@ -187,7 +261,10 @@ mod tests {
         assert_eq!(d.settings["encoder"], 1);
         assert_eq!(d.settings["period_counts"], 65536);
         assert_eq!(p.hardware.pins["PA7"], "TIM3_CH2");
-        assert!(!parse(&raw.replace("TI12", "TI1"), None, &["TIM3"])
+        let single = parse(&raw.replace("TI12", "TI1"), None, &["TIM3"]).unwrap();
+        assert!(single.conflicts.is_empty());
+        assert_eq!(single.hardware.devices[0].settings["encoder_input"], 1);
+        assert!(!parse(&raw.replace("TI12", "UNKNOWN"), None, &["TIM3"])
             .unwrap()
             .conflicts
             .is_empty());
@@ -206,5 +283,19 @@ mod tests {
         let t = &p.hardware.devices[0];
         assert_eq!(t.settings["pwm"], 1);
         assert_eq!(t.settings["period_us"], 1000);
+    }
+}
+
+#[cfg(test)]
+mod timing {
+    #[test]
+    fn raw_divisors_and_encoded_deadtime() {
+        let ioc="Mcu.CPN=STM32F407VET6\nRCC.SYSCLKSource=RCC_SYSCLKSOURCE_HSI\nPA8.Signal=S_TIM1_CH1\nSH.S_TIM1_CH1.0=TIM1_CH1,PWM Generation1 CH1\nPB13.Signal=TIM1_CH1N\nTIM1.DeadTime=255\nTIM1.ClockDivision=TIM_CLOCKDIVISION_DIV2\nTIM1.CounterMode=TIM_COUNTERMODE_CENTERALIGNED2\nTIM1.OCNPolarity_1=TIM_OCNPOLARITY_LOW\nTIM1.Period=142\nTIM1.Prescaler=1";
+        let p = crate::ioc::parse(ioc, None, &["TIM1"]).unwrap();
+        assert!(p.conflicts.is_empty(), "{:?}", p.conflicts);
+        let opt = &p.hardware.devices[0].settings;
+        assert_eq!((opt["prescaler"], opt["period_counts"]), (1, 143));
+        assert_eq!((opt["counter_mode"], opt["clock_divider"]), (3, 2));
+        assert_eq!((opt["deadtime_ticks"], opt["n_active_low"]), (1008, 1));
     }
 }

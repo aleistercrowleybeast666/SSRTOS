@@ -524,7 +524,12 @@ function addDevice() {
     hw.devices.push({
       name,
       irq:
-        db?.irq < 65535 && !name.startsWith('DAC') && !['WWDG', 'IWDG', 'RTC'].includes(name) ? db.irq : null,
+        db?.irq < 65535 &&
+        !name.startsWith('DAC') &&
+        !name.startsWith('TIM') &&
+        !['WWDG', 'IWDG', 'RTC'].includes(name)
+          ? db.irq
+          : null,
       dma: null,
       pins: [],
       settings,

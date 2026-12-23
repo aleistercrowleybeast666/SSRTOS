@@ -1,4 +1,4 @@
-"""Two timer backends on controllers outside native PWM. No Cube sources leave the lab."""
+"""Two vendor timer backends on controllers without a native declaration. No Cube sources leave the lab."""
 import argparse
 import json
 from pathlib import Path

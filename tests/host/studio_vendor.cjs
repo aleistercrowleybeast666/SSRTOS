@@ -9,6 +9,10 @@ module.exports = async ({ page, primary, idle, trigger, go, editor, screenshot }
     await button('backend-apply').click()
     await page.locator('#confirm[open]').waitFor()
     await page.locator('#confirm button[value=' + (yes ? 'yes' : 'no') + ']').click()
+    // <dialog> dispatches close on a later turn. Waiting for a hidden busy
+    // bar alone could return before the commit callback even started.
+    await page.locator('#confirm[open]').waitFor({ state: 'detached' })
+    if (yes) await button('backend-apply').waitFor({ state: 'detached', timeout: 90000 })
     await idle()
   }
   const clean = async () => {
@@ -43,9 +47,13 @@ module.exports = async ({ page, primary, idle, trigger, go, editor, screenshot }
   await screenshot('mixed-backends')
   await select('TIM6').selectOption('')
   await select('TIM7').selectOption('')
+  assert.equal(await select('TIM6').inputValue(), '')
+  assert.equal(await select('TIM7').inputValue(), '')
   await preview()
+  assert(!/\[vendor\.backends\]/.test(await page.locator('[data-id=vendor-hardware] pre').textContent()))
   await confirm(true)
   await clean()
+  assert(!/^\[(hardware\.)?vendor[.\]]/m.test(fs.readFileSync(path.join(primary,'hardware.toml'),'utf8')))
   assert(!(await editor()).data.model.hardware.vendor)
   assert(fs.existsSync(snap))
   await page.locator('.nav-bottom .nav-link').first().click()

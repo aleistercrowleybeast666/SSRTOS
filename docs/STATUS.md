@@ -811,3 +811,9 @@ SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工�
 
 - [配置手册](STM32_DRIVERS.md#串口流控rs-485-与-lin)。按封装增加 RTS/CTS 和 G4/H7 的 DE 极性及时延。增加 LIN break 和本地 TC 查询，SVC 173 至 175 按能力裁剪。应用停止清理卡在 CTS 后的字节，再次启动前恢复串口，拒绝共享或后端缺失。IOC、SSStudio 同步。
 - 本地 MCU 与封装检查 38 个料号、600 个规范引脚信号。290 项 Rust 测试、41 个移植源文件反例及交叉检查通过。桌面设备配置回归通过。[8 个 ARM 工程](../tests/engineering/uart-line.json)复核通过，含 4 个 Protected 及 H743 DE + 环形 RX DMA。6 个无效配置和 15 处制品变异均被拒。未进行总线或收发器实测。
+
+### 阶段 7e · 定时器实例、计数精度与后端共存
+
+- [使用边界](STM32_DRIVERS.md#通用和高级定时器)。25 条附加映射，区分基础、单通道、双通道与完整定时器。Standard 才能选择 TIM5。原始 PSC / ARR 周期、向下与中心对齐、重复、编码器、输出极性、采样分频与 DTG 分段编码。拒绝不可表示的值。38 料号、120 条实例映射、661 个规范引脚信号复核通过。
+- 295 项 Rust 测试及 [7 个回归](../tests/engineering/timer-refresh.json)、[6 个新增](../tests/engineering/timer-extra.json) ARM 工程通过，含 6 个 Protected。3 次预算 TIM5 冲突及 41 处表项变异均被拒。[4 个本地 Cube 兼容工程](../tests/engineering/vendor-native-timer.json)通过并拒绝 8 处时钟变异。离线证据不覆盖引脚及实测时序。
+- 兼容页明确区分原生支持与可选无引脚扩展。界面用例首次未提供 Cube 目录，补齐后发现确认框异步关闭早于测试回读的竞态。加启动条件和提交结束检查，连续两轮取消、应用、重开、移除及磁盘回读通过。

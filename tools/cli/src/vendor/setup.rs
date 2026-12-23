@@ -14,10 +14,11 @@ use std::{collections::BTreeMap, path::Path};
 
 pub(crate) fn describe(c: &chip::Chip, p: Option<&Project>) -> Value {
     let v = p.and_then(|p| p.hardware.vendor.as_ref());
-    let mut devices = hardware::database(c.mcu).into_keys().collect::<Vec<_>>();
+    let native = hardware::database(c.mcu);
+    let mut devices = native.keys().cloned().collect::<std::collections::BTreeSet<_>>();
     for (index, &mask) in c.gpio.iter().enumerate() {
         if mask != 0 {
-            devices.push(format!("GPIO{}", (b'A' + index as u8) as char))
+            devices.insert(format!("GPIO{}", (b'A' + index as u8) as char));
         }
     }
     let pin_free = ss_config::vendor::extensions(c.driver);
@@ -32,11 +33,12 @@ pub(crate) fn describe(c: &chip::Chip, p: Option<&Project>) -> Value {
         let extension=gpio||uart||["SPI","I2C","ADC","DAC","TIM","CAN","FDCAN"].iter().any(|stem|name.starts_with(stem));
         let selected=v.filter(|v|v.devices.iter().any(|s|p.unwrap().hardware.controller(s)==name));
         let installed=p.and_then(|p|p.hardware.devices.iter().find(|d|d.name==name));
-        let choice=if let Some(v)=selected{json!(v.backend(&name))}else if standalone{Value::Null}else{json!("Native")};
+        let choice=if let Some(v)=selected{json!(v.backend(&name))}else if standalone&&installed.is_none(){Value::Null}else{json!("Native")};
         let plane=if selected.is_some(){
             if installed.is_some_and(|d|d.settings.get("init")==Some(&1)){"standard_polling"}else{"direct_extension"}
-        }else if standalone{"extension_only"}else{"native"};
-        (name,json!({"backend":choice,"path":plane,"declared":installed.is_some()||selected.is_some(),"native":!standalone, "pin_free_timer":standalone,"owner":selected.map(|v|&v.owner),
+        }else if standalone&&installed.is_none(){"optional"}else{"native"};
+        let has_native=gpio||native.contains_key(&name);
+        (name,json!({"backend":choice,"path":plane,"declared":installed.is_some()||selected.is_some(),"native":has_native, "pin_free_timer":standalone,"owner":selected.map(|v|&v.owner),
             "HAL":{"bridge":gpio||uart||spi||i2c,"extension":extension,"protected":false},
             "LL":{"bridge":gpio||uart||spi,"extension":extension,"protected":false},
             "protected_requires":"Native with valid device configuration and permissions",

@@ -151,7 +151,9 @@ function tableView(db: Record<string, Json>) {
       if (!c[api]?.extension) return '—'
       return c[api].bridge ? tr('轮询 / 扩展') : tr('仅扩展')
     }
-    const possible = ['HAL', 'LL'].filter((api) => (direct ? c[api]?.extension : c[api]?.bridge))
+    const possible = ['HAL', 'LL'].filter(
+      (api) => !(c.pin_free_timer && d) && (direct ? c[api]?.extension : c[api]?.bridge),
+    )
     const busy =
       d &&
       (d.irq != null ||
@@ -160,9 +162,11 @@ function tableView(db: Record<string, Json>) {
           (key) =>
             key.startsWith('dma_') ||
             (key === 'rx_irq' && d.settings[key]) ||
-            (key === 'event_irq' && d.settings[key]),
+            (key === 'event_irq' && d.settings[key]) ||
+            (['rs485', 'hw_flow', 'lin', 'de_assert', 'de_release', 'tx_complete'].includes(key) &&
+              d.settings[key]),
         ))
-    const choice = c.native ? 'Native' : ''
+    const choice = c.native && (!c.pin_free_timer || d) ? 'Native' : ''
     const variant =
       c.path === 'standard_polling' ? tr('轮询') : c.path === 'direct_extension' ? tr('直接扩展') : ''
     const status =

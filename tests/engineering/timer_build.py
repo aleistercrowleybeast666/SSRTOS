@@ -80,7 +80,7 @@ def one(path,key):
             ("system.toml","first=1,last=2","first=1,last=3","timer endpoint"),
             ("system.toml",'"read","manage","reset"','"read","reset"',"exclusive owner"),
             ("system.toml",'"manage","reset"','"configure","manage"',"static"),
-            ("hardware.toml","deadtime_ticks=32","deadtime_ticks=128","deadtime"),
+            ("hardware.toml","deadtime_ticks=32","deadtime_ticks=129","deadtime"),
             ("hardware.toml","capture=4","capture=5","disjoint"),
             ("hardware.toml","one_pulse=1,pwm=1","one_pulse=1,capture=1","one_pulse"),
             ("hardware.toml","PB6","PA5","alternate-function")]:

@@ -147,6 +147,7 @@ async function message(p) {
   return { id: p.id, ...reply }
 }
 async function main() {
+  if (vendorTest) assert(process.env.SS_TEST_PACK, '--vendor needs SS_TEST_PACK pointing to an STM32CubeH7 package')
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'

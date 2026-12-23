@@ -135,17 +135,46 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
       ),
     )
   } else if (/^TIM\d+$/.test(name)) {
+    const n = Number(name.slice(3))
+    const count = [6, 7].includes(n)
+      ? 0
+      : [10, 11, 13, 14, 16, 17].includes(n)
+        ? 1
+        : [9, 12, 15].includes(n)
+          ? 2
+          : 4
+    const advanced = [1, 8, 15, 16, 17, 20].includes(n)
     content.push(
-      note(tr('通道掩码按 CH1 至 CH4 对应位 0 至 3。编码器使用 CH1 和 CH2，周期单位为计数。')),
+      n === 5 ? note(tr('TIM5 仅 Standard 可用。Protected 保留该定时器及 IRQ 50。')) : '',
+      note(
+        tr('选择微秒周期，或填写周期计数和预分频寄存器 PSC。') +
+          (count ? ' ' + tr('可用通道数') + ' ' + count : ' ' + tr('基础计数器')),
+      ),
       grid(
         f('period_us', tr('周期 (µs)')),
         f('period_counts', tr('周期计数')),
-        ...fields('pwm capture compare falling input_filter'),
-        f('encoder', tr('编码器'), flags),
-        f('one_pulse', tr('单脉冲'), flags),
+        f('prescaler', 'PSC'),
+        count ? f('clock_divider', 'CKD', [1, 2, 4]) : '',
+        count === 4
+          ? f('counter_mode', tr('计数方式'), {
+              0: tr('向上'),
+              1: tr('向下'),
+              2: 'Center 1',
+              3: 'Center 2',
+              4: 'Center 3',
+            })
+          : '',
+        ...(count ? fields('pwm capture compare falling input_filter active_low') : []),
+        count === 4 ? f('encoder', tr('编码器'), flags, true) : '',
+        count === 4 && o.encoder
+          ? f('encoder_input', tr('编码器输入'), { 1: 'TI1', 2: 'TI2', 3: 'TI12' })
+          : '',
+        count >= 2 ? f('one_pulse', tr('单脉冲'), flags) : '',
         name === 'TIM3' ? f('trgo', 'TRGO', flags) : '',
-        ...(/^TIM[18]$/.test(name) ? fields('complementary deadtime_ticks') : []),
+        ...(advanced ? fields('complementary deadtime_ticks n_active_low repetition') : []),
       ),
+      count ? note(tr('通道掩码按 CH1 至 CH4 对应位 0 至 3。编码器使用 CH1 和 CH2，周期单位为计数。')) : '',
+      advanced ? note(tr('死区按 tDTS 计数。超过 127 后仅接受硬件能精确表示的值。')) : '',
     )
   } else if (name === 'RTC') {
     content.push(grid(f('allow_set', tr('允许设置日历'), flags)))

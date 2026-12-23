@@ -29,7 +29,7 @@ ss @selection --apply --review $plan.review
 | --- | --- | --- |
 | Native | 见[驱动表](STM32_DRIVERS.md) | IRQ、DMA、预算与恢复需按实例核对。只有满足 Protected 条件才可使用对应能力 |
 | Standard 统一接口 | GPIO 读写、USART/UART 单字节非阻塞轮询，可用 HAL 或 LL。F1/F4 的 SPI1 + PA4 标量交换可用两者，I²C1/2 的 8 位寄存器访问可用 HAL | 控制器须配置 `init=1`、引脚、可支持的格式。系统初始化一次。应用使用原 C 或 Rust 接口，选中函数在链接时路由到应用侧静态适配器 |
-| Standard 厂商扩展 | 已登记且 `init=0` 的独占控制器可从应用显式调用所选模块。额外定时器清单见 [vendor.toml](../platform/stm32/vendor.toml) | 扩展定时器由平台打开并复核时钟，应用调用本地 HAL 或 LL 轮询。无引脚、DMA 和 IRQ。TIM5 保留。其他扩展须单独审查初始化和硬件所有权 |
+| Standard 厂商扩展 | 已登记且 `init=0` 的独占控制器可从应用显式调用所选模块。额外定时器清单见 [vendor.toml](../platform/stm32/vendor.toml) | 扩展定时器由平台打开并复核时钟，应用调用本地 HAL 或 LL 轮询。该路径无引脚、DMA 和 IRQ，不开放 TIM5。注册原生 TIM6/7 等实例时必须先移除同名扩展，对应原生能力见[定时器](STM32_DRIVERS.md#通用和高级定时器)。其他扩展须单独审查初始化和硬件所有权 |
 | Protected | 目前只开放符合条件的 Native 路径 | 厂商后端缺少隔离、撤销和预算证据，拒绝引入。不会将项目切回 Standard |
 
 统一接口下，配置生成器为选中设备保留一个应用、一个线程。禁止 IRQ、DMA、自动恢复、EXTI 或 IDLE 混用。桥接层核对线程、上下文和参数。HAL UART 只用句柄、标志宏和数据寄存器访问。SPI 和 I²C 轮询传入 5 ms 超时或使用有次数限制的 LL 轮询。这个参数不能当作完成时间上界。错误后释放软件片选并暂停相应总线入口，复位后重新初始化。需要可撤销异步事务的任务优先用 Native。HAL_GetTick、HAL_Delay、SystemCoreClock 由 SSRTOS 提供，要求周期时基、频率整除 1000。禁止应用重新接管 RCC、SysTick、NVIC、启动和异常入口。直接寄存器访问、回调和头文件内联操作仍由 Standard 集成方审查。

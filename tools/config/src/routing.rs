@@ -10,7 +10,7 @@ use ss_stm32::{
     silicon::{Instance, Ip},
 };
 use std::collections::BTreeMap;
-pub use timer::{timer, timer_setting};
+pub use timer::{dead_ticks,timer, timer_setting};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Route {
