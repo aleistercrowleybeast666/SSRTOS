@@ -89,6 +89,11 @@ fn default_source(
             "PER"
         }),
         ("g474", "USB") => Some("HSI48"),
+        ("h743", "USB") => Some(if r.domains.get("PLL1Q") == Some(&48_000_000) {
+            "PLL1Q"
+        } else {
+            "PLL3Q"
+        }),
         ("h743", "SDMMC") => Some("PLL1Q"),
         (_, _) if crate::scan::adc(name) => None, // synchronous ADC by default
         _ if sel.sources.first().is_some_and(|s| s == "PCLK1") => Some("PCLK1"),
@@ -161,8 +166,8 @@ pub(super) fn resolve(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Resul
         .filter(|d| d.settings.get("init") == Some(&1))
     {
         let name = d.name.as_str();
-        if driver == "f407" && name == "SDIO" {
-            sel.entry("SDIO".into()).or_insert_with(|| "PLL1Q".into());
+        if driver == "f407" && matches!(name, "SDIO" | "USB") {
+            sel.entry(name.into()).or_insert_with(|| "PLL1Q".into());
         }
         if let Some(g) = group(driver, name) {
             if let Some(s) = default_source(driver, name, g, &mux[g], r) {

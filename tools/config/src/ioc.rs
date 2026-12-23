@@ -9,6 +9,7 @@ mod gpio;
 mod grants;
 mod supervision;
 mod timer;
+mod usb;
 use crate::{chip, hardware, Device, Hardware};
 pub use adc::Sequence;
 pub use clock::{Board, ClockImport};
@@ -160,6 +161,7 @@ pub fn parse_board(
     let chip = part(&data, selected)?;
     supervision::aliases(&mut data, chip)?;
     can::aliases(&mut data, chip)?;
+    usb::aliases(&mut data,chip.driver);
     let db = hardware::database(chip.mcu);
     let mut de_signals=BTreeSet::new();
     if matches!(chip.driver,"g474"|"h743"){
@@ -252,6 +254,10 @@ pub fn parse_board(
                         "CAN1_RX0" | "USB_LP_CAN1_RX0" => "CAN1",
                         "CAN2_RX0" => "CAN2",
                         "USB_LP" if chip.driver=="g474" => "USB",
+                        "OTG_FS"|"USB2_OTG_FS" if matches!(chip.driver,"h743"|"f407")=>{
+                            import.warnings.push("USB FS uses polling. CubeMX IRQ retained as annotation only".into());
+                            continue
+                        }
                         "TIM6_DAC"|"TIM7_DAC"=>{
                             import.warnings.push(format!("Shared {irq} retained as annotation. Synchronous DAC does not take the IRQ"));
                             continue;
@@ -599,6 +605,7 @@ pub fn parse_board(
             }
         }
     }
+    usb::apply(&data,&mut import,&mut devices,chip.driver);
     lptim::apply(&data,&mut import,&mut devices,&db);
     dma::apply(&data, &mut import, &mut devices, chip);
     adc::apply(&data, &mut import, &mut devices, chip);

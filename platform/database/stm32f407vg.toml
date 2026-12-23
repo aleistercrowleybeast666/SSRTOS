@@ -51,3 +51,8 @@ af = 12
 irq = 37
 pins = { PA9 = "USART1_TX", PA10 = "USART1_RX" }
 af = 7
+
+[USB]
+irq = 67
+pins = { PA11 = "USB_DM", PA12 = "USB_DP" }
+af = 10

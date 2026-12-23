@@ -67,7 +67,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("realtime", "[project] [--matrix] [--check] [--strict] [--require-latency]",
      "Check declared task costs. --check replays evidence. --matrix uses separate architecture assumptions. Measured maxima are not WCET bounds."),
     ("clean", "[project]", "Remove generated project output with SSRTOS ownership checks."),
-    ("import-ioc", "<file.ioc> [project] [--mcu <part>] [--enable A,B] [--keep-clock] [--pll-source HSI|CSI|HSE] [--hse-hz Hz] [--hse-mode crystal|bypass] [--lse-hz Hz] [--lse-mode crystal|bypass] [--vdd-min-mv mV] [--ldo] [--prefer local|ioc] [--out <new.toml> | --apply [--review <review>]]",
+    ("import-ioc", "<file.ioc> [project] [--mcu <part>] [--enable A,B] [--keep-clock] [--pll-source HSI|CSI|HSE] [--hse-hz Hz] [--hse-mode crystal|bypass] [--lse-hz Hz] [--lse-mode crystal|bypass] [--vdd-min-mv mV] [--ldo] [--usb-power external|regulator] [--prefer local|ioc] [--out <new.toml> | --apply [--review <review>]]",
      "Preview supported STM32 settings. Select --out or --apply to write them."),
     ("driver list", "[project]", "Read the local driver inventory."),
     ("driver add", "<project> <relative-path/driver.toml> --app <owner> [--grant] [--apply] [--expect <plan>]",

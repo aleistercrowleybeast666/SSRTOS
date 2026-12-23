@@ -276,6 +276,7 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
             "--lse-mode",
             "--pll-source",
             "--vdd-min-mv",
+            "--usb-power",
         ],
         0,
         1,

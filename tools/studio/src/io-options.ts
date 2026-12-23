@@ -117,6 +117,11 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         driver === 'f103' ? '' : f('speed_very_high'),
       ),
     )
+  } else if (name === 'USB') {
+    if (driver === 'h743')
+      content.push(f('usb_regulator', tr('H7 USB 供电'), { 0: tr('外部 3.3 V'), 1: tr('片内 USB 稳压器') }))
+    content.push(note(tr('仅支持全速设备模式。PA11 接 D−，PA12 接 D+。应用检查 VBUS 后再连接。')))
+    if (driver !== 'g474') content.push(note(tr('时钟树应使用 PLL_HSE，USB 选择 48 MHz 输出。')))
   } else if (!route) return ''
   else if (/^(US?ART|LPUART)\d+$/.test(name)) {
     content.push(

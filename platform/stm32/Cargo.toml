@@ -50,6 +50,7 @@ sd-idma = ["sd-media"]
 nor-media = []
 nor-write = ["nor-media"]
 usb-fs = []
+usb-otg = ["usb-fs","ip-usb"]
 
 [dependencies]
 ss-core.workspace = true

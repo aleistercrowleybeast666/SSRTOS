@@ -59,7 +59,7 @@ async function message(p) {
   }
   if (p.op === 'studio') {
     const args = ['studio', p.action]
-    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,'tests/host/fixtures/reference.ioc'))
+    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,process.argv.includes('--otg')?'tests/host/fixtures/h743-usb.ioc':'tests/host/fixtures/reference.ioc'))
     if (p.action === 'create') args.push('--parent',workspace)
     if (p.action==='create-card'){
       assert(fatCardTest && process.env.SS_TEST_FATFS)
@@ -231,6 +231,11 @@ async function main() {
       screenshot,
       validate,
       editor: () => command(['editor', project]),
+    }
+    if(process.argv.includes('--otg')){
+      await require('./studio_usb.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
     }
     if(process.argv.includes('--internal-data')){
       await require('./studio_iflash.cjs')(form)

@@ -1,5 +1,11 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  'H7 USB 供电': 'H7 USB supply',
+  '外部 3.3 V': 'External 3.3 V',
+  '片内 USB 稳压器': 'On-chip USB regulator',
+  '仅支持全速设备模式。PA11 接 D−，PA12 接 D+。应用检查 VBUS 后再连接。':
+    'Full-speed device only. PA11 is D− and PA12 is D+. The application must confirm VBUS before connecting.',
+  '时钟树应使用 PLL_HSE，USB 选择 48 MHz 输出。': 'Use PLL_HSE and select a 48 MHz output for USB.',
   串口预分频: 'UART prescaler',
   '低功耗串口默认自动选择预分频。使用 LSE 时请先降低波特率。':
     'LPUART selects the prescaler automatically by default. Reduce the baud rate when using LSE.',

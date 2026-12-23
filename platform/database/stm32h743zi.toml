@@ -87,3 +87,8 @@ PG4 = "FMC_BA0"
 PG5 = "FMC_BA1"
 PE0 = "FMC_NBL0"
 PE1 = "FMC_NBL1"
+
+[USB]
+irq = 101
+pins = { PA11 = "USB_DM", PA12 = "USB_DP" }
+af = 10

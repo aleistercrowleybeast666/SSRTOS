@@ -37,6 +37,10 @@ pub(crate) fn board(args: &Args) -> Fallible<ss_config::ioc::Board> {
         pll_source: source,
         vdd_min_mv: hz("--vdd-min-mv")?,
         confirm_ldo: args.has("--ldo"),
+        usb_regulator:match args.value("--usb-power") {
+            Some("external")=>Some(false),Some("regulator")=>Some(true),
+            None=>None,_=>return Err("SS003 --usb-power requires external or regulator".into()),
+        },
     })
 }
 /// A pin-only IOC does not request a conversion sequence. Existing flat
@@ -117,7 +121,7 @@ fn retain_modes(
         .filter(|d| {
             d.settings.get("init") == Some(&1)
                 && !enable.contains(&d.name.as_str())
-                && (d.scan() || d.burst() || ss_config::lptim::instance(&d.name) || matches!(d.name.as_str(), "WWDG" | "IWDG" | "RTC"))
+                && (d.scan() || d.burst() || ss_config::lptim::instance(&d.name) || matches!(d.name.as_str(), "WWDG" | "IWDG" | "RTC" | "USB"))
                 && report.hardware.devices.iter().any(|s| s.name == d.name)
         })
         .collect::<Vec<_>>();
@@ -139,7 +143,13 @@ fn retain_modes(
     {
         active.push("TIM3");
     }
-    let mut next = ss_config::ioc::parse_board(raw, args.value("--mcu"), &active, board(args)?)?;
+    let mut pins=board(args)?;
+    if let Some(d)=existing.iter().find(|d|d.name=="USB") {
+        if pins.usb_regulator.is_none() {
+            pins.usb_regulator=d.settings.get("usb_regulator").and_then(|v|match v {0=>Some(false),1=>Some(true),_=>None});
+        }
+    }
+    let mut next = ss_config::ioc::parse_board(raw, args.value("--mcu"), &active, pins)?;
     for before in existing {
         if let Some(after) = next.hardware.devices.iter().find(|d| d.name == before.name) {
             if before.dma != after.dma
@@ -219,6 +229,7 @@ pub(super) fn import(root: &Path, list: &[String]) -> Fallible<Value> {
             "--lse-mode",
             "--pll-source",
             "--vdd-min-mv",
+            "--usb-power",
         ],
         1,
         2,

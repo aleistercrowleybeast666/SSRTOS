@@ -247,6 +247,8 @@ impl<R: Registers> H743<'_, R> {
             Kind::Adc3 if selected::ADC && d.parameter == 19 && d.mask == 0 => {
                 self.reference_init()?
             }
+            #[cfg(any(test, feature="usb-otg"))]
+            Kind::Usb if selected::USB && !d.dma => super::usb::otg::prepare::<true>(&mut self.io,d.parameter)?,
             Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
         }

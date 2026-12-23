@@ -1,0 +1,49 @@
+{
+  "cli": "503dcc3c1452b30826b87e2e00b7b73d4babd60325337e8363d13a379e286044",
+  "results": {
+    "f407": {
+      "artifact": "UNKNOWN",
+      "config": "PASS",
+      "cpu_hz": 168000000,
+      "hardware": "UNKNOWN",
+      "mcu": "STM32F407VET6",
+      "preview": "PASS",
+      "reimport": "PASS",
+      "rejects": 2,
+      "usb": {
+        "name": "USB",
+        "pins": [
+          "PA11",
+          "PA12"
+        ],
+        "settings": {
+          "init": 1
+        }
+      }
+    },
+    "h743": {
+      "artifact": "UNKNOWN",
+      "config": "PASS",
+      "cpu_hz": 400000000,
+      "hardware": "UNKNOWN",
+      "mcu": "STM32H743ZIT6",
+      "preview": "PASS",
+      "reimport": "PASS",
+      "rejects": 3,
+      "usb": {
+        "name": "USB",
+        "pins": [
+          "PA11",
+          "PA12"
+        ],
+        "settings": {
+          "init": 1,
+          "usb_regulator": 0
+        }
+      }
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "80b835c7c8ac04a14c7f95250c1b8d58819fdc78f69c17dd0517bec3676bb900"
+}

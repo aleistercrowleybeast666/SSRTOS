@@ -199,6 +199,8 @@ impl<R: Registers> F407<'_, R> {
                     },
                 );
             }
+            #[cfg(any(test, feature="usb-otg"))]
+            Kind::Usb if selected::USB && !d.dma => super::usb::otg::prepare::<false>(&mut self.io,d.parameter)?,
             Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
         }

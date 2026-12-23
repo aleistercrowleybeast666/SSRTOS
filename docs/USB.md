@@ -23,7 +23,25 @@ permissions = [
 ]
 ```
 
-权限中的 0 表示整个设备。会话绑定 Attach 的线程，未连接、错误设备、跨线程或未授权请求被拒绝。退出、重启、超预算等撤销路径检查当前所有者并撤去上拉、清地址使能、复位端点。读回未确认时保留占用并拒绝下次 Attach，直至撤销重试确认静止。PMA 和寄存器由驱动管理，没有 DMA 和跨调用的用户地址。读写请求使用当前调用栈上的 68 字节记录。
+权限中的 0 表示整个设备。会话绑定 Attach 的线程，未连接、错误设备、跨线程或未授权请求被拒绝。退出、重启、超预算等撤销路径检查当前所有者并撤去上拉、清地址使能、复位端点。读回未确认时保留占用并拒绝下次 Attach，直至撤销重试确认静止。PMA 或 FIFO 和寄存器由驱动管理，没有 DMA 和跨调用的用户地址。读写请求使用当前调用栈上的 68 字节记录。
+
+## F405、F407 和 H743 的 OTG_FS
+
+PA11 与 PA12 都使用 AF10。F4 的 OTG_FS、H743 的 USB2 OTG_FS 使用片内全速 PHY。仅支持设备模式。供电、VBUS 在场检测和合法 VID/PID 由集成方提供。固件不驱动 VBUS，不启用主机功能，不从 IOC 复制 USB 中间件。外部晶振时钟和板级电源必须按实际设计填写。可对照 [ST AN4879](https://www.st.com/resource/en/application_note/an4879-usb-hardware-and-pcb-guidelines-stmicroelectronics.pdf)。
+
+1. 在 SSStudio 时钟页选择 PLL_HSE，要求 USB 为 48000000 Hz。HCLK 至少 14.2 MHz。F4 使用 PLL1Q，H743 使用 PLL1Q 或 PLL3Q。配置按 HCLK 选择 USB 总线周转时间。名义频率校验不能证明实际晶振精度。
+2. 在外设页启用 USB。数据引脚、设备名和权限同上。H743 额外要求设备 settings 明确 `usb_regulator=0`（外供 VDD33USB）或 `usb_regulator=1`（片内 USB 稳压器）。不能根据 MCU 型号猜测接线。CPU 的 LDO 确认和 USB 的供电确认相互独立。
+3. 从 IOC 创建时只映射专用 OTG_FS 数据引脚。H743 在创建向导中选择 USB 供电，CLI 使用 `--usb-power external` 或 `--usb-power regulator`。当前驱动不接管 CubeMX 的 VBUS 引脚、中断、Host、HS、ULPI 或 DMA 配置。对照[离线 IOC 样例](../tests/host/fixtures/h743-usb.ioc)，预览命令如下。
+
+```powershell
+ss new UsbDemo protected_app --ioc tests/host/fixtures/h743-usb.ioc --enable USB --owner client --ldo --usb-power external --preview
+```
+
+创建时将末尾的预览选项换为 `--review` 和预览给出的摘要。这个示例只建立原生包级授权。需要 CDC 类时用 Standard 并加入下节的库配置。USB 不会自行连接，应用应先确认主机连接和供电条件，拔出时调用 Detach。板端集成还应保证 VBUS 断开时不会反向供电。
+
+实现使用控制器自有的 128 个接收 FIFO 字和独立的 32、32、64 个发送 FIFO 字，不向外借出内存。一次正常 Poll 至多从硬件取一包，OUT 短缓冲可重试。端点撤销先断开，再检查 FIFO 与地址。不能确认时阻止接管。设备复位、STALL 和取消配置均有专用处理，恢复不表示能收回主机已接收的数据。启动前的强制设备模式稳定时间使用有界周期采样，计数器不可用时使用保守的读寄存器延时。不承诺低功耗暂停电流或硬件时限。
+
+设计对照 [RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)、[RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)、[ST F4 LL USB](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_ll_usb.c) 和 [ST H7 LL USB](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_ll_usb.c)。[IOC 回放](../tests/engineering/otg-ioc.json)、[ARM 制品](../tests/engineering/otg-build.json)和[寄存器模型](../platform/stm32/src/usb/otg/tests.rs)覆盖静态配置、端点数据路径和撤销。新控制器为 Experimental，尚无真实主机枚举、连续收发、掉线、恢复和重连证据。G474 共用会话的回归见[包级接口](../tests/engineering/usb-session.json)及 [CDC](../tests/engineering/cdc-session.json)。
 
 ## 包级接口
 

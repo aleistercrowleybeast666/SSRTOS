@@ -3,8 +3,29 @@ use super::{Access, Command, Function, Ss, SsResult};
 
 type Owner = (u16, u8);
 
-pub struct Session {
-    port: Function,
+pub trait Port {
+    fn detach(&mut self, io: &mut impl Access) -> Ss;
+    fn control(&mut self, io: &mut impl Access, cmd: Command, arg: u32) -> Ss<u32>;
+    fn write(&mut self, io: &mut impl Access, ep: u8, bytes: &[u8]) -> Ss;
+    fn read(&mut self, io: &mut impl Access, ep: u8, bytes: &mut [u8]) -> Ss<usize>;
+}
+impl Port for Function {
+    fn detach(&mut self, io: &mut impl Access) -> Ss {
+        Function::detach(self, io)
+    }
+    fn control(&mut self, io: &mut impl Access, cmd: Command, arg: u32) -> Ss<u32> {
+        Function::control(self, io, cmd, arg)
+    }
+    fn write(&mut self, io: &mut impl Access, ep: u8, bytes: &[u8]) -> Ss {
+        Function::write(self, io, ep, bytes)
+    }
+    fn read(&mut self, io: &mut impl Access, ep: u8, bytes: &mut [u8]) -> Ss<usize> {
+        Function::read(self, io, ep, bytes)
+    }
+}
+
+pub struct Session<P = Function> {
+    port: P,
     owner: Option<Owner>,
     quarantine: bool,
 }
@@ -16,8 +37,13 @@ impl Default for Session {
 }
 impl Session {
     pub const fn new() -> Self {
+        Self::from_port(Function::new())
+    }
+}
+impl<P: Port> Session<P> {
+    pub const fn from_port(port: P) -> Self {
         Self {
-            port: Function::new(),
+            port,
             owner: None,
             quarantine: false,
         }
@@ -82,12 +108,18 @@ impl Session {
         self.port.control(io, cmd, arg)
     }
 
-    pub fn write(&self, io: &mut impl Access, caller: Owner, ep: u8, bytes: &[u8]) -> Ss {
+    pub fn write(&mut self, io: &mut impl Access, caller: Owner, ep: u8, bytes: &[u8]) -> Ss {
         self.access(caller)?;
         self.port.write(io, ep, bytes)
     }
 
-    pub fn read(&self, io: &mut impl Access, caller: Owner, ep: u8, bytes: &mut [u8]) -> Ss<usize> {
+    pub fn read(
+        &mut self,
+        io: &mut impl Access,
+        caller: Owner,
+        ep: u8,
+        bytes: &mut [u8],
+    ) -> Ss<usize> {
         self.access(caller)?;
         self.port.read(io, ep, bytes)
     }

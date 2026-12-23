@@ -15,6 +15,7 @@ struct Fields {
     lse_mode: String,
     pll_source: String,
     vdd_min_mv: String,
+    usb_power:String,
     ldo: bool,
     keep_clock: bool,
     enable: String,
@@ -66,6 +67,7 @@ impl Fields {
             ("--lse-mode", &self.lse_mode),
             ("--pll-source", &self.pll_source),
             ("--vdd-min-mv", &self.vdd_min_mv),
+            ("--usb-power",&self.usb_power),
         ] {
             optional(cmd, key, value)
         }

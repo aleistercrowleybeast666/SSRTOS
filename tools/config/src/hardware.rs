@@ -309,7 +309,8 @@ impl Project {
                         pin.mode=if signal=="CAN1_RX"{0}else{4};
                     }
                     if d.name=="FMC" {pin.speed=3;}
-                    if d.name=="USB" || crate::dac::instance(&d.name) {
+                    if d.name=="USB"&&matches!(chip.driver,"h743"|"f407"){pin.speed=3;}
+                    if (d.name=="USB" && chip.driver=="g474") || crate::dac::instance(&d.name) {
                         // G4 routes USB directly. Keep ordinary GPIO drivers disconnected.
                         pin.mode = 3;
                     }
@@ -380,7 +381,7 @@ impl Project {
                         if !self.system.kernel.enforce_permissions {
                             return Err(issue("USB needs checked exclusive ownership"));
                         }
-                        chip.driver=="g474" && d.has_signals(&self.hardware,&["DM","DP"])
+                        matches!(chip.driver,"g474"|"h743"|"f407") && d.has_signals(&self.hardware,&["DM","DP"])
                     }
                     "TIM1" | "TIM2" | "FLASH" => true,
                     "USART2" | "SPI1" if no_pads == 1 => true,
@@ -653,7 +654,10 @@ impl Project {
                     if enabled{param=self.hardware.fmc_words()?.ok_or_else(||issue("missing FMC timing"))?[1];}
                     "Fmc".into()
                 }
-                "USB"=>"Usb".into(),
+                "USB"=>{
+                    if enabled && chip.driver!="g474"{param=rates.otg_word(d,chip.driver).map_err(issue)?;}
+                    "Usb".into()
+                }
                 "RTC"=>{
                     if enabled{param=self.rtc_word(d,&rates,chip.driver).map_err(issue)?;}
                     "Rtc".into()
@@ -685,6 +689,7 @@ impl Project {
                     && !(d.scan() && crate::scan::setting(k))
                     && !(d.name=="FLASH" && crate::iflash::setting(k))
                     && !(crate::lptim::instance(&d.name) && matches!(k.as_str(),"prescaler"|"counts"))
+                    && !(chip.driver=="h743" && d.name=="USB" && k=="usb_regulator")
                     && !(d.name=="RTC"&&k=="allow_set")
                     && !(crate::dac::instance(&d.name)&&crate::dac::setting(k))
                     && !crate::watchdog::setting(&d.name, k)

@@ -83,7 +83,9 @@ fn detached(io: &mut impl Access) -> Ss {
 }
 
 mod session;
-pub use session::Session;
+pub use session::{Port,Session};
+#[cfg(any(test,feature="usb-otg"))]
+pub mod otg;
 
 #[derive(Clone, Copy)]
 struct Endpoint {

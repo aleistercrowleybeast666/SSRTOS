@@ -2,6 +2,14 @@
 //! policy live in the owner application. Only one packet crosses each SVC.
 use super::*;
 use ss_core::usb::Command;
+use ss_stm32::usb::Session;
+
+#[cfg(any(ss_h743,ss_f407))]
+type Engine=ss_stm32::usb::otg::Device<{cfg!(ss_h743)}>;
+#[cfg(ss_g474)]
+type Engine=ss_stm32::usb::Function;
+pub(super) type Active=Session<Engine>;
+pub(super) const fn session()->Active{Session::from_port(Engine::new())}
 
 impl Runtime {
     pub(super) fn usb_call(&mut self, frame: usize, op: u32, device: u16, arg: u32) -> Ss<u32> {

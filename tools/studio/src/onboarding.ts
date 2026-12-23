@@ -12,6 +12,7 @@ const boardDefaults = () => ({
   lse_hz: '',
   lse_mode: '',
   vdd_min_mv: '',
+  usb_power: '',
   pll_source: '',
   ldo: false,
   keep_clock: false,
@@ -231,6 +232,11 @@ function importIoc() {
       field('LSE', board, 'lse_mode', { ...local, choices: ['', 'crystal', 'bypass'] }),
       field('PLL', board, 'pll_source', { ...local, choices: ['', 'HSI', 'CSI', 'HSE'] }),
       field(tr('最低电压') + ' · mV', board, 'vdd_min_mv', { ...local, placeholder: '2700' }),
+      field(tr('H7 USB 供电'), board, 'usb_power', {
+        ...local,
+        choices: ['', 'external', 'regulator'],
+        choiceLabels: { external: tr('外部 3.3 V'), regulator: tr('片内 USB 稳压器') },
+      }),
       toggle(tr('已确认 H7 的 LDO 接线'), board, 'ldo', '', local),
       toggle(tr('保留模板时钟'), board, 'keep_clock', '', local),
     )}

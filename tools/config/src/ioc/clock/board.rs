@@ -13,6 +13,8 @@ pub struct Board {
     pub lse_mode: Option<String>,
     pub vdd_min_mv: Option<u32>,
     pub confirm_ldo: bool,
+    #[serde(skip_serializing_if="Option::is_none")]
+    pub usb_regulator: Option<bool>,
 }
 #[derive(Default)]
 pub(super) struct Wiring {

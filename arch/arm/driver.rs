@@ -76,7 +76,7 @@ pub(super) fn init() -> Ss {
             continue
         }
         board.init(d)?;
-        #[cfg(ss_usb)]
+        #[cfg(all(ss_usb,ss_g474))]
         if d.enabled && d.kind == Kind::Usb { ss_stm32::usb::prepare(&mut board.io)?; }
     }
     Ok(())
@@ -113,7 +113,7 @@ pub(super) struct Devices {
     #[cfg(ss_iflash)]
     iflash: ss_stm32::iflash::Session,
     #[cfg(ss_usb)]
-    usb: ss_stm32::usb::Session,
+    usb: usb::Active,
     #[cfg(ss_exti)]
     exti:ss_stm32::exti::Events,
     #[cfg(ss_can_tx)]
@@ -143,7 +143,7 @@ impl Devices {
             #[cfg(ss_iflash)]
             iflash:ss_stm32::iflash::Session::new(),
             #[cfg(ss_usb)]
-            usb: ss_stm32::usb::Session::new(),
+            usb: usb::session(),
             #[cfg(ss_rtc)]
             rtc:ss_stm32::rtc::Request::new(),
             #[cfg(ss_exti)]
