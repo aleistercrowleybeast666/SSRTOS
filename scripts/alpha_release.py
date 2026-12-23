@@ -26,7 +26,7 @@ PREFLIGHT = {
     "frontend34": "7a43b6dba027c6da28d0c5ba0828e8087da40d971da376d93d207f26d0611474",
     "studio-storage": "43514a3657cda0dca15597c0933f909fb3d7577edb45724bdc79eb18ed2a0e56",
 }
-FORM_INDEX = "ba26d7875ca3333278ef3020b816041abc091176d6c90be20c7057bbf24645fc"
+FORM_INDEX = "da659d1960ac994c1b09cd500253967fb59601695d5928097356937920690cb5"
 FORM_FILES = {"forms.sha256", "inputs.sha256", "README.txt", "functions.csv", "unsafe_asm.csv",
               "review-functions.csv", "review-sites.csv", "review-claims.csv", "source_review.json",
               "projections.csv"}
@@ -177,6 +177,8 @@ def payload(kind, files, forms):
     else:
         require(kind == "verification", "unrecognised package role")
         selected = {k: v for k, v in files.items() if k.startswith(("docs/", "tests/"))}
+        # Website inputs can live outside docs/ and tests/ (e.g. the storage schedule).
+        selected.update({k: files[k] for k in evidence(files)})
         selected.update(form_sources(forms, files))
         selected.update({"review/" + k: v for k, v in forms.items()})
     return {**selected, **shared}
@@ -230,6 +232,13 @@ def evidence(files):
     return inventory({k: files[k] for k in sorted(required)})
 
 
+def check_verification(items, expected):
+    """A reviewer must find every indexed input in the verification ZIP itself."""
+    for name, entry in expected.items():
+        require(name in items and len(items[name]) == entry["bytes"] and kit.digest(items[name]) == entry["sha256"],
+                "missing or different verification input " + name)
+
+
 def manifest(meta, git, assets, files, tools):
     return dict(schema="ssrtos-release-1", release=meta, identity=binding.digest(binding.CONFIG),
                 git=git, packages=assets, evidence=evidence(files),
@@ -258,7 +267,8 @@ def verify(folder, review=False):
     assets = {k: records[k] for k in names.values()}
     win = names[WINDOWS]
     files, tools = windows(folder / win, git, assets[win]["sha256"], meta)
-    require((folder / binding.SUMMARY).read_bytes() == encode(manifest(meta, git, assets, files, tools)),
+    expected = manifest(meta, git, assets, files, tools)
+    require((folder / binding.SUMMARY).read_bytes() == encode(expected),
             "changed release identity, evidence or approval")
     counts = {WINDOWS: len(files) + 1}
     for kind, name in names.items():
@@ -266,8 +276,10 @@ def verify(folder, review=False):
             continue
         items = read_subset(folder / name)
         forms = {k[7:]: v for k, v in items.items() if k.startswith("review/")}
-        if review and kind == "verification":
-            require(forms == fresh_forms(), "regenerated review packet differs")
+        if kind == "verification":
+            check_verification(items, expected["evidence"])
+            if review:
+                require(forms == fresh_forms(), "regenerated review packet differs")
         require(items == contents(kind, meta, git, files, forms), "wrong contents for " + kind)
         counts[kind] = len(items)
     require(binding.verify_files(folder, git, meta) == records, "release changed during checks")

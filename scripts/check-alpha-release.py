@@ -130,6 +130,16 @@ def check(folder):
         data[len(data) // 2] ^= 1
         reject(k, a.bind_preflight, meta, {**files, k: bytes(data)})
     contents = a.read_subset(folder / names["verification"])
+    schedule = "examples/dual_storage/system.toml"
+    require(schedule in evidence and schedule in contents, "missing published dual-storage schedule")
+    a.check_verification(contents, evidence)
+    reject("omitted verification schedule", a.check_verification,
+           {k: v for k, v in contents.items() if k != schedule}, evidence)
+    different = bytearray(contents[schedule])
+    different[0] ^= 1
+    reject("same-size change to verification schedule", a.check_verification,
+           {**contents, schedule: bytes(different)}, evidence)
+    print("PASS", len(evidence), "release evidence entries in verification ZIP")
     forms = {k[7:]: v for k, v in contents.items() if k.startswith("review/")}
     inputs = a.form_sources(forms, files)
     for key in sorted(forms):
