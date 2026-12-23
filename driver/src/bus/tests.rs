@@ -20,6 +20,7 @@ const GRANT: Capability = Capability {
 
 #[derive(Default)]
 struct Mock {
+    dma: bool,
     starts: u8,
     steps: u8,
     aborts: u8,
@@ -29,6 +30,12 @@ struct Mock {
 }
 
 impl Port for Mock {
+    fn dma_for(&self, _: Id) -> bool {
+        self.dma
+    }
+    fn idle_prefix(&self) -> bool {
+        self.dma
+    }
     fn start(&mut self, _: Transfer, _: &[u8]) -> Ss {
         self.starts += 1;
         self.steps = 0;
@@ -56,6 +63,76 @@ impl Port for Mock {
             Ok(())
         }
     }
+}
+
+#[test]
+fn dma_requires_both_data_and_dma_rights_then_allows_short_idle_reply() {
+    let mut s = Service::new(
+        Mock {
+            dma: true,
+            ..Mock::default()
+        },
+        10,
+    );
+    let mut m = Manager::<1>::new();
+    let op = Transfer {
+        bus: Bus::Uart,
+        endpoint: 0,
+        receive: 5,
+        ..OP
+    };
+    let grant = Capability {
+        first: 0,
+        last: 0,
+        rights: READ | WRITE | crate::DMA,
+        ..GRANT
+    };
+    for missing in [READ, WRITE, crate::DMA] {
+        let g = Capability {
+            rights: grant.rights & !missing,
+            ..grant
+        };
+        assert_eq!(s.start(&mut m, &[g], op, &[1], 1), Err(SsResult::Denied));
+    }
+    assert_eq!(s.port.starts, 0);
+    let generation = s.start(&mut m, &[grant], op, &[1], 1).unwrap();
+    let tx = Transaction {
+        owner: 1,
+        thread: 2,
+        device: 0,
+        generation,
+    };
+    assert_eq!(
+        s.poll(&mut m, tx, 2, |_| panic!()),
+        Err(SsResult::WouldBlock)
+    );
+    s.poll(&mut m, tx, 3, |data| assert_eq!(data, [7, 9]))
+        .unwrap();
+    assert_eq!(s.poll(&mut m, tx, 3, |_| panic!()), Err(SsResult::Stale));
+}
+#[test]
+fn partially_started_dma_is_quarantined_on_unconfirmed_stop() {
+    let mut s = Service::new(
+        Mock {
+            dma: true,
+            fail_start: true,
+            stuck: true,
+            ..Mock::default()
+        },
+        10,
+    );
+    let mut m = Manager::<1>::new();
+    let grant = Capability {
+        rights: GRANT.rights | crate::DMA,
+        ..GRANT
+    };
+    assert_eq!(s.start(&mut m, &[grant], OP, &[1], 1), Err(SsResult::Busy));
+    assert!(m.active(1) && s.pending(1, None));
+    assert_eq!(s.start(&mut m, &[grant], OP, &[1], 2), Err(SsResult::Busy));
+    assert_eq!(s.port.starts, 1);
+    s.port.stuck = false;
+    s.revoke(&mut m, 1, None).unwrap();
+    assert!(!m.active(1) && !s.pending(1, None));
 }
 
 fn submit(s: &mut Service<Mock>, m: &mut Manager<1>, now: u32) -> Transaction {

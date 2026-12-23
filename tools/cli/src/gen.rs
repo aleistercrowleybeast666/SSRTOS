@@ -505,6 +505,10 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if routes != 0 {
         result += &format!("static IP_ROUTES:[ss_stm32::native::Route;{routes}]=[{bindings}];\n");
     }
+    let dma=p.dma_plan()?;
+    if !dma.is_empty(){
+        result+=&format!("const DMA_MAP:ss_stm32::bus::burst::Map=ss_stm32::bus::burst::{};\nconst BURST_SLOTS:usize={};\nstatic BURST_PLAN:[ss_stm32::bus::burst::Plan;{}]={dma:?};\n",p.chip()?.driver.to_uppercase(),p.burst_slots()?,dma.len());
+    }
     let edges = p.exti_routes()?;
     if !edges.is_empty() {
         result+=&format!("const EXTI_MAP:ss_stm32::exti::Map=ss_stm32::exti::{};\nstatic EDGE_PLAN:[ss_stm32::exti::Plan;{}]={edges:?};\n",p.chip()?.driver.to_uppercase(),edges.len());

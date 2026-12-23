@@ -1,0 +1,406 @@
+//! Copy-only serial DMA transactions. The caller has no way to select a
+//! register, request, memory address or descriptor. Static assignments are
+//! cross-checked in the linked image, then matched to the application here.
+use super::*;
+use ss_arm::cache::{Direction, Transfer as Lease};
+pub(crate) mod line;
+pub use line::{Map, F103, F407, G474, H743};
+pub type Plan = [u8; 8];
+
+const TX: usize = 0;
+const RX: usize = 1;
+
+pub(super) struct State<'a> {
+    map: Map,
+    plans: &'a [Plan],
+    bound: Option<&'a Plan>,
+    held: u8,
+    leases: [Option<Lease>; 2],
+    started: bool,
+}
+impl<'a> State<'a> {
+    pub(super) const fn empty() -> Self {
+        Self {
+            map: F103,
+            plans: &[],
+            bound: None,
+            held: 0,
+            leases: [None, None],
+            started: false,
+        }
+    }
+    pub(super) fn active(&self) -> bool {
+        self.bound.is_some()
+    }
+    fn lane(&self, dir: usize) -> Ss<line::Lane> {
+        let row = self.bound.ok_or(SsResult::State)?;
+        self.map.lane(row[2 + dir * 2], row[3 + dir * 2])
+    }
+    fn buffer(&self, io: &impl FrameIo, dir: usize) -> Ss<u32> {
+        let row = self.bound.ok_or(SsResult::State)?;
+        let address = io.dma_buffer(row[6 + dir]).ok_or(SsResult::State)?;
+        if address & 31 != 0
+            || address.checked_add(64).is_none()
+            || self.map == H743 && !(0x2400_0000..=0x2407_ffc0).contains(&address)
+        {
+            return Err(SsResult::Invalid);
+        }
+        Ok(address)
+    }
+    fn complete(&self, io: &mut impl Registers, dir: usize) -> Ss<bool> {
+        if self.held & (1 << dir) == 0 {
+            return Ok(true);
+        }
+        self.lane(dir)?.complete(io)
+    }
+    fn release(&mut self, io: &mut impl Registers, check_errors: bool) -> Ss<usize> {
+        let mut rx_left = 0;
+        let mut result = Ok(());
+        for dir in [TX, RX] {
+            if self.held & (1 << dir) == 0 {
+                continue;
+            }
+            match self.lane(dir)?.stop(io, check_errors) {
+                Ok(n) => {
+                    if dir == RX {
+                        rx_left = n as usize
+                    }
+                }
+                Err(e) => result = Err(e),
+            }
+        }
+        // On failure keep *both* buffers owned until a successful abort.
+        result?;
+        for lease in &mut self.leases {
+            if let Some(l) = lease.take() {
+                l.complete(io)
+            }
+        }
+        io.fence();
+        self.held = 0;
+        Ok(rx_left)
+    }
+}
+
+fn gate(p: &Route) -> Ss<(u32, u32)> {
+    let b = p.hw.base;
+    Ok(match p.hw.ip {
+        Ip::Uart1 => (b + 20, 0xc0),
+        Ip::Uart2 => (b + 8, 0xc0),
+        Ip::Spi1 | Ip::Spi2 => (b + 4, 3),
+        Ip::Spi3 => (b + 8, 0xc000),
+        Ip::I2C2 => (b, 0xc000),
+        _ => return Err(SsResult::Unsupported),
+    })
+}
+fn enable(io: &mut impl Registers, p: &Route, bits: u32) -> Ss {
+    let (address, mask) = gate(p)?;
+    io.update(address, mask, bits);
+    io.fence();
+    if io.read(address) & mask != bits {
+        return Err(SsResult::Fault);
+    }
+    Ok(())
+}
+fn data_registers(p: &Route) -> Ss<(u32, u32, usize)> {
+    Ok(match p.hw.ip {
+        Ip::Uart1 if selected::UART => (4, 4, 1),
+        Ip::Uart2 if selected::UART => (40, 36, 1),
+        Ip::Spi1 | Ip::Spi2 if selected::STEP_SPI => (12, 12, p.width()),
+        Ip::Spi3 if selected::STEP_SPI => (32, 48, p.width()),
+        Ip::I2C2 if selected::STEP_I2C => (40, 36, 1),
+        _ => return Err(SsResult::Unsupported),
+    })
+}
+
+impl<'a, R: FrameIo> Controller<'a, R> {
+    pub const fn with_dma(mut self, map: Map, plans: &'a [Plan]) -> Self {
+        self.burst.map = map;
+        self.burst.plans = plans;
+        self
+    }
+    fn check_dma(&mut self, p: &Route, op: Transfer, width: usize) -> Ss<&'a Plan> {
+        let row = self
+            .burst
+            .plans
+            .iter()
+            .find(|r| u16::from(r[0]) == op.device)
+            .ok_or(SsResult::Unsupported)?;
+        if self.burst.active()
+            || u16::from(row[1]) != op.owner
+            || self.tx_len > 0 && row[2] == 0
+            || self.rx_len > 0 && row[4] == 0
+        {
+            return Err(SsResult::Denied);
+        }
+        if self.tx_len > 0 && self.rx_len > 0 && (row[2] == row[4] || row[6] == row[7]) {
+            return Err(SsResult::Invalid);
+        }
+        let (reg, mask) = gate(p)?;
+        if self.io.read(reg) & mask != 0 {
+            return Err(SsResult::Busy);
+        }
+        let b = self.base;
+        match op.bus {
+            Bus::Spi
+                if self.tx_len != self.rx_len
+                    || !self.tx_len.is_multiple_of(width)
+                    || p.words[5] & 64 != 0 =>
+            {
+                return Err(SsResult::Invalid)
+            }
+            Bus::Spi if self.io.read(b) & if p.hw.ip == Ip::Spi3 { 1 } else { 64 } != 0 => {
+                return Err(SsResult::Busy)
+            }
+            Bus::Uart => {
+                let mask = p.words[5] & 511;
+                if !matches!(mask, 127 | 255)
+                    || self.data[..self.tx_len]
+                        .iter()
+                        .any(|&v| u32::from(v) > mask)
+                {
+                    return Err(SsResult::Invalid);
+                }
+            }
+            Bus::I2c if self.io.read(b + 24) & 0x8004 != 0 || self.io.read(b) & 1 == 0 => {
+                return Err(SsResult::Busy)
+            }
+            _ => {}
+        }
+        Ok(row)
+    }
+
+    fn prepare_dma(&mut self, dir: usize, reg: u32, width: usize, count: usize) -> Ss {
+        let map = self.burst.map;
+        let row = self.burst.bound.ok_or(SsResult::State)?;
+        let memory = self.burst.buffer(&self.io, dir)?;
+        let lane = self.burst.lane(dir)?;
+        map.clock(&mut self.io, row[2 + 2 * dir])?;
+        self.burst.held |= 1 << dir;
+        lane.ready(&mut self.io)?;
+        if dir == TX {
+            for (i, &value) in self.data[..count].iter().enumerate() {
+                self.io.write_byte(memory + i as u32, value)
+            }
+        }
+        if map == H743 {
+            let access = if dir == TX {
+                Direction::ToDevice
+            } else {
+                Direction::FromDevice
+            };
+            self.burst.leases[dir] = Some(Lease::begin(&mut self.io, memory, 64, access)?);
+        }
+        lane.arm(
+            &mut self.io,
+            self.base + reg,
+            memory,
+            count,
+            width,
+            dir == TX,
+        )
+    }
+
+    pub(super) fn start_dma(&mut self, p: &Route, op: Transfer) -> Ss {
+        let (out, input, width) = data_registers(p)?;
+        let row = self.check_dma(p, op, width)?;
+        self.burst.bound = Some(row);
+        if self.rx_len > 0 {
+            self.prepare_dma(RX, input, width, self.rx_len)?
+        }
+        if self.tx_len > 0 {
+            self.prepare_dma(TX, out, width, self.tx_len)?
+        }
+        self.burst.started = true;
+        match op.bus {
+            Bus::Spi => {
+                if p.hw.ip == Ip::Spi3 {
+                    // CFG1 is writable only with SPE clear. Start comes after CS.
+                    enable(&mut self.io, p, 0xc000)?;
+                    self.start_spi(p)?;
+                } else {
+                    self.start_spi(p)?;
+                    // Do not feed TXE until the software CS line is asserted.
+                    enable(&mut self.io, p, 3)?;
+                }
+                self.phase = Phase::Drain;
+            }
+            Bus::I2c => {
+                self.io.write(self.base + 28, 0x3f30);
+                enable(
+                    &mut self.io,
+                    p,
+                    if self.tx_len > 0 { 0x4000 } else { 0x8000 },
+                )?;
+                self.start_i2c2(self.tx_len == 0);
+            }
+            Bus::Uart => {
+                self.clear_serial(p);
+                let mask = u32::from(self.tx_len > 0) << 7 | u32::from(self.rx_len > 0) << 6;
+                enable(&mut self.io, p, mask)?;
+                self.phase = Phase::Receive;
+            }
+        }
+        Ok(())
+    }
+
+    fn clear_serial(&mut self, p: &Route) {
+        let b = self.base;
+        if p.hw.ip == Ip::Uart1 {
+            let _ = self.io.read(b);
+            if self.rx_len > 0 {
+                let _ = self.io.read(b + 4);
+            }
+        } else {
+            if self.rx_len > 0 {
+                if self.io.read(b + 28) & 32 != 0 {
+                    let _ = self.io.read(b + 36);
+                }
+                self.io.write(b + 32, 0x1f);
+            }
+            if self.tx_len > 0 {
+                self.io.write(b + 32, 64);
+            }
+        }
+    }
+
+    fn uart_ready(&mut self, p: &Route, tx: bool, rx: bool) -> Ss<bool> {
+        let legacy = p.hw.ip == Ip::Uart1;
+        let status = self.io.read(self.base + if legacy { 0 } else { 28 });
+        if self.rx_len > 0 && status & 15 != 0 {
+            return Err(if status & 8 != 0 {
+                SsResult::Overflow
+            } else {
+                SsResult::Io
+            });
+        }
+        if !rx && status & 16 != 0 && self.idle_prefix() {
+            let remaining = self.burst.lane(RX)?.remaining(&mut self.io) as usize;
+            if remaining < self.rx_len {
+                // Freeze receipt before retiring the prefix. TX may still
+                // have to wait for the final stop bit in a later poll.
+                enable(&mut self.io, p, if self.tx_len > 0 { 128 } else { 0 })?;
+                self.phase = Phase::Stop;
+            } else if legacy {
+                // Legacy IDLE is cleared by reading SR followed by DR.
+                if status & 32 == 0 {
+                    let _ = self.io.read(self.base + 4);
+                }
+            } else {
+                self.io.write(self.base + 32, 16)
+            }
+        }
+        Ok(tx && (self.tx_len == 0 || status & 64 != 0) && (rx || self.phase == Phase::Stop))
+    }
+    fn i2c_ready(&mut self, p: &Route, tx: bool, rx: bool) -> Ss<bool> {
+        let b = self.base;
+        let s = self.io.read(b + 24);
+        if s & 0x3f10 != 0 {
+            if s & (1 << 9) != 0 {
+                self.phase = Phase::Lost
+            }
+            self.io.write(b + 28, s & 0x3f30);
+            return Err(SsResult::Io);
+        }
+        if self.phase == Phase::Transmit && self.rx_len > 0 {
+            if s & 32 != 0 {
+                return Err(SsResult::Io);
+            }
+            if tx && s & 64 != 0 {
+                enable(&mut self.io, p, 0x8000)?;
+                self.start_i2c2(true);
+            }
+            return Ok(false);
+        }
+        if s & 32 == 0 || !tx || !rx {
+            return Ok(false);
+        }
+        self.io.write(b + 28, 32);
+        self.io.write(b + 4, 0);
+        Ok(true)
+    }
+    fn spi_ready(&mut self, p: &Route, tx: bool, rx: bool) -> Ss<bool> {
+        let v3 = p.hw.ip == Ip::Spi3;
+        if self.io.read(self.base + if v3 { 16 } else { 8 }) & if v3 { 0x3e0 } else { SPI_ERROR }
+            != 0
+        {
+            return Err(SsResult::Io);
+        }
+        if !tx || !rx {
+            return Ok(false);
+        }
+        // Reuse the final BSY/EOT and H7 erratum guard, never a data step.
+        if !matches!(self.phase, Phase::Drain | Phase::Guard) {
+            return Err(SsResult::State);
+        }
+        self.shift(p)?;
+        Ok(self.phase == Phase::Idle)
+    }
+
+    pub(super) fn step_dma(&mut self, p: &Route) -> Ss<bool> {
+        if !self.burst.started {
+            return Err(SsResult::State);
+        }
+        let tx = self.burst.complete(&mut self.io, TX)?;
+        let rx = self.burst.complete(&mut self.io, RX)?;
+        let ready = match p.hw.ip {
+            Ip::Uart1 | Ip::Uart2 if selected::UART => self.uart_ready(p, tx, rx)?,
+            Ip::I2C2 if selected::STEP_I2C => self.i2c_ready(p, tx, rx)?,
+            Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if selected::STEP_SPI => self.spi_ready(p, tx, rx)?,
+            _ => return Err(SsResult::State),
+        };
+        if !ready {
+            return Ok(false);
+        }
+        enable(&mut self.io, p, 0)?;
+        let left = self.burst.release(&mut self.io, true)?;
+        let prefix = self.idle_prefix();
+        if left != 0 && (!prefix || left >= self.rx_len) {
+            return Err(SsResult::Io);
+        }
+        self.received = self.rx_len - left;
+        if self.received > 0 {
+            let base = self.burst.buffer(&self.io, RX)?;
+            let (width, mask) = match p.hw.ip {
+                Ip::Uart1 | Ip::Uart2 => (1, p.words[5] & 255),
+                Ip::Spi1 | Ip::Spi2 | Ip::Spi3 => (p.width(), u32::MAX >> (32 - (p.words[5] & 63))),
+                _ => (1, 255),
+            };
+            for i in 0..self.received {
+                self.data[i] =
+                    self.io.read_byte(base + i as u32) & (mask >> (8 * (i % width))) as u8;
+            }
+        }
+        self.end_dma();
+        Ok(true)
+    }
+    fn end_dma(&mut self) {
+        self.burst.started = false;
+        self.burst.bound = None;
+        self.phase = Phase::Idle;
+    }
+    pub(super) fn abort_dma(&mut self, p: &Route) -> Ss {
+        // A running SPI v3 locks CFG1. Reset it before disabling the streams.
+        // If either the peripheral or a DMA line cannot be brought to rest,
+        // retain the binding so the manager can retry or quarantine.
+        let mut result = Ok(());
+        if self.burst.started {
+            if p.hw.ip != Ip::Spi3 {
+                result = enable(&mut self.io, p, 0)
+            }
+            let reset = match p.hw.ip {
+                Ip::Uart1 | Ip::Uart2 => p.init(&mut self.io),
+                _ => self.abort_routed(p),
+            };
+            result = result.and(reset).and(enable(&mut self.io, p, 0));
+        }
+        let quiet = self.burst.release(&mut self.io, false);
+        result?;
+        quiet?;
+        self.end_dma();
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -281,6 +281,34 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     } else {
         None
     };
+    let burst = if p.has_burst() {
+        let (addr, span) = main.allocation("ss_burst_staging")?;
+        let end = addr.checked_add(span).ok_or("DMA extent overflow")?;
+        check(
+            span == 64 * p.burst_slots()? as u32
+                && addr.is_multiple_of(32)
+                && addr >= ram_base
+                && end <= kernel_limit - msp
+                && (chip.driver != "h743" || (addr >= 0x2400_0000 && end <= 0x2408_0000)),
+            "DMA burst staging outside reachable, aligned kernel memory",
+        )?;
+        if dma.is_some() {
+            let (other, bytes) = main.allocation("ss_dma_staging")?;
+            check(
+                other >= end || addr >= other + bytes,
+                "DMA staging allocations alias",
+            )?;
+        }
+        Some(
+            json!({"address":addr,"bytes":span,"alignment":32,"coherency_required":hw.dcache,"routes":p.dma_plan()?}),
+        )
+    } else {
+        check(
+            main.symbol("ss_burst_staging").is_err(),
+            "unexpected burst staging",
+        )?;
+        None
+    };
     let config = main.section(".ss_config")?;
     let digest = Sha256::digest(serde_json::to_vec(&p)?);
     check(
@@ -527,7 +555,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
+        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_status":"UNKNOWN"},
         "simulation":sim,"mode":s.mode
     }))

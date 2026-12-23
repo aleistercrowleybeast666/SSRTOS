@@ -610,6 +610,7 @@ pub mod driver {
     const _: () = assert!(core::mem::size_of::<DriverPacket>() == 68);
 
     extern "C" {
+        fn ss_driver_uart_dma_start(id: u16, endpoint: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_spi_start(id: u16, cs: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_i2c_start(id: u16, address: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_bus_poll_try(id: u16, generation: u32, packet: *mut DriverPacket) -> i32;
@@ -738,6 +739,13 @@ pub mod driver {
             let mut v = 0;
             checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
             u8::try_from(v).map_err(|_| super::Error::OVERFLOW)
+        }
+        /// UART DMA. The kernel copies TX and can deliver a short IDLE-terminated RX.
+        pub fn uart_dma_start(self, tx: &[u8], receive: usize, timeout: u32) -> Result<u32> {
+            let mut request = BusRequest::new(tx, receive)?;
+            // SAFETY: stack storage is borrowed only during the synchronous copy.
+            checked(unsafe { ss_driver_uart_dma_start(self.0,0,&mut request,timeout) })?;
+            Ok(request.generation)
         }
         /// Start 1..=64 full-duplex bytes under one active-low select.
         pub fn spi_start(self, cs: u8, tx: &[u8], timeout: u32) -> Result<u32> {

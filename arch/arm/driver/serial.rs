@@ -40,6 +40,8 @@ pub(super) const fn service() -> BusService {
     let controller = ss_stm32::bus::Controller::new(host, Io, &DEVICES);
     #[cfg(ss_routes)]
     let controller = controller.with_routes(&IP_ROUTES);
+    #[cfg(ss_burst)]
+    let controller = controller.with_dma(DMA_MAP, &BURST_PLAN);
     BusService::new(controller, BUS_MAX_TICKS)
 }
 
@@ -67,9 +69,11 @@ impl Runtime {
             generation: arg,
         };
         match op {
-            150 | 151 => {
+            150 | 151 | 164 => {
                 let request = ss_driver::bus::Transfer {
-                    bus: if op == 150 {
+                    bus: if op == 164 {
+                        ss_driver::bus::Bus::Uart
+                    } else if op == 150 {
                         ss_driver::bus::Bus::Spi
                     } else {
                         ss_driver::bus::Bus::I2c

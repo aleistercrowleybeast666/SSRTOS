@@ -358,6 +358,7 @@
         "uart_receive_try",
         "uart_read_try",
         "uart_transmit_async",
+        "uart_dma_start",
         "uart_completion_try",
         "spi_start",
         "i2c_start",

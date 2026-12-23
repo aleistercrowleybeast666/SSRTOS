@@ -113,6 +113,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         ),
         (p.exti_enabled(), 162, 162),
         (p.has_capture(), 163, 163),
+        (p.burst_uart(), 164, 164),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {
@@ -632,6 +633,14 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                     && half(r, 10) == d.outputs
                     && r[12] == d.dma as u8,
                 "device table mismatch",
+            )?;
+        }
+        let bursts = p.dma_plan()?;
+        let plan = image.table("BURST_PLAN", bursts.len() * 8)?;
+        for (row, binding) in plan.chunks_exact(8).zip(bursts) {
+            check(
+                row == binding,
+                "DMA owner, slot, request or staging mismatch",
             )?;
         }
         let edges = p.exti_routes()?;

@@ -55,7 +55,11 @@ impl Permission {
         }
         let name = self.device.as_str();
         let supports = |op: DriverInterface| op.supports(name, d, first, last);
-        if dma && (!write || !supports(UartTransmitAsync)) {
+        let burst = d.dma && d.route.is_some();
+        if burst && !(dma && self.exclusive && (read||write)) {
+            return Err("routed DMA requires exclusive access with DMA and at least one I/O direction")
+        }
+        if dma && !burst && (!write || !supports(UartTransmitAsync)) {
             return Err(
                 "DMA requires write access to a configured USART2 TX DMA channel at endpoint 0",
             );
@@ -65,6 +69,7 @@ impl Permission {
                 (!read || supports(GpioRead)) && (!write || supports(GpioWrite)),
                 "each GPIO pin must be assigned to this bank, with GPIO_Output for write",
             ),
+            kind if crate::routing::uart(kind) && burst => (supports(UartDmaStart),"UART DMA uses endpoint 0"),
             kind if crate::routing::uart(kind) => (
                 (!read||supports(UartReceiveTry)) && (!write||supports(UartSendTry)),
                 "UART read and write use endpoint 0",

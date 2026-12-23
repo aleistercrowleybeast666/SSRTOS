@@ -673,6 +673,14 @@ ss_driver_timer_capture_try:
     bx lr
 #endif
 
+#ifdef SS_UART_BURST
+.global ss_driver_uart_dma_start
+.thumb_func
+ss_driver_uart_dma_start:
+    ss_call 164
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

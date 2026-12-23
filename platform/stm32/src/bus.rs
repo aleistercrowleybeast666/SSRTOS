@@ -1,8 +1,14 @@
 //! Legacy and routed STM32 SPI and I2C master. Each service step
 //! advances a single hardware event. No wait loops or application pointers.
 use super::{bus_v1, native::Route, selected, silicon::Ip, Device, Kind, Registers};
+#[cfg(any(test, feature = "ip-burst"))]
+pub mod burst;
 mod routed;
 pub trait FrameIo: Registers {
+    /// A checked index into the kernel's fixed 64-byte DMA allocations.
+    fn dma_buffer(&self, _index: u8) -> Option<u32> {
+        None
+    }
     fn read_half(&mut self, address: u32) -> u16;
     fn write_half(&mut self, address: u32, value: u16);
 }
@@ -87,6 +93,8 @@ pub struct Controller<'a, R> {
     devices: &'a [Device],
     routes: &'a [Route],
     route: Option<&'a Route>,
+    #[cfg(any(test, feature = "ip-burst"))]
+    burst: burst::State<'a>,
     phase: Phase,
     internal: bool,
     base: u32,
@@ -109,6 +117,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             devices,
             routes: &[],
             route: None,
+            #[cfg(any(test, feature = "ip-burst"))]
+            burst: burst::State::empty(),
             phase: Phase::Idle,
             internal: false,
             base: 0,
@@ -135,13 +145,18 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             .get(op.device as usize)
             .ok_or(SsResult::Invalid)?;
         let internal = self.host == Host::F407 && d.kind == Kind::Spi1 && d.mask == 3;
-        if !d.enabled || (d.mask != 1 && !internal) || d.dma {
+        if !d.enabled
+            || (d.mask != 1 && !internal)
+            || d.dma && !(cfg!(any(test, feature = "ip-burst")) && matches!(d.kind, Kind::Route(_)))
+        {
             return Err(SsResult::Unsupported);
         }
         self.route = None;
         if let Kind::Route(i) = d.kind {
             let plan = self.routes.get(i as usize).ok_or(SsResult::State)?;
             match (op.bus, plan.hw.ip) {
+                (Bus::Uart, Ip::Uart1 | Ip::Uart2)
+                    if d.dma && selected::UART && op.endpoint == 0 => {}
                 (Bus::Spi, Ip::Spi1 | Ip::Spi2 | Ip::Spi3)
                     if selected::STEP_SPI && op.endpoint == 0 => {}
                 (Bus::I2c, Ip::I2C1 | Ip::I2C2)
@@ -404,6 +419,19 @@ impl<'a, R: FrameIo> Controller<'a, R> {
 }
 
 impl<R: FrameIo> Port for Controller<'_, R> {
+    #[cfg(any(test, feature = "ip-burst"))]
+    fn dma_for(&self, device: u16) -> bool {
+        self.devices
+            .get(device as usize)
+            .is_some_and(|dev| dev.dma && matches!(dev.kind, Kind::Route(_)))
+    }
+    #[cfg(any(test, feature = "ip-burst"))]
+    fn idle_prefix(&self) -> bool {
+        self.burst.active()
+            && self.route.is_some_and(|p| {
+                matches!(p.hw.ip, Ip::Uart1 | Ip::Uart2) && p.words[5] & crate::native::IDLE != 0
+            })
+    }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss {
         if self.phase != Phase::Idle {
             return Err(SsResult::Busy);
@@ -416,6 +444,10 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         self.address = op.endpoint;
         self.data[..bytes.len()].copy_from_slice(bytes);
         if let Some(plan) = self.route {
+            #[cfg(any(test, feature = "ip-burst"))]
+            if self.dma_for(op.device) {
+                return self.start_dma(plan, op);
+            }
             return self.begin_routed(plan);
         }
         if selected::STEP_SPI && self.base == SPI {
@@ -434,6 +466,15 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     }
 
     fn step(&mut self) -> Ss<Option<&[u8]>> {
+        #[cfg(any(test, feature = "ip-burst"))]
+        if self.burst.active() {
+            let plan = self.route.ok_or(SsResult::State)?;
+            return if self.step_dma(plan)? {
+                Ok(Some(&self.data[..self.received]))
+            } else {
+                Ok(None)
+            };
+        }
         if self.phase == Phase::Idle {
             return Err(SsResult::State);
         }
@@ -454,6 +495,10 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     }
 
     fn abort(&mut self) -> Ss {
+        #[cfg(any(test, feature = "ip-burst"))]
+        if self.burst.active() {
+            return self.abort_dma(self.route.ok_or(SsResult::State)?);
+        }
         if self.phase == Phase::Idle {
             return Ok(());
         }

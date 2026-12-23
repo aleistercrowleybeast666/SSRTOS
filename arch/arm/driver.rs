@@ -127,7 +127,7 @@ impl Runtime {
             return self.adc_read(frame, b);
         }
         #[cfg(ss_bus)]
-        if (150..=153).contains(&op) {
+        if (150..=153).contains(&op) || cfg!(ss_uart_burst)&&op==164 {
             return self.bus_call(frame, op, device, b);
         }
         #[cfg(ss_uart_rx)]
@@ -239,6 +239,7 @@ impl Runtime {
         #[cfg(ss_routes)]
         if let Some(Device{kind:Kind::Route(idx),enabled:true,..})=DEVICES.get(device as usize){
             self.driver.manager.check_transfer(&GRANTS,caller,request)?;
+            if DEVICES[device as usize].dma {return Err(SsResult::Unsupported)}
             let route=IP_ROUTES.get(*idx as usize).ok_or(SsResult::State)?;
             let value=route.transfer(&mut Io,request)?;
             if let Some(ptr)=out{write(ptr as usize,value);}

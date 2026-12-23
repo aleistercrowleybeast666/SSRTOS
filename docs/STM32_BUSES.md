@@ -59,3 +59,29 @@ permissions = [
 ### 复核
 
 [配置计算](../tools/config/src/routing/bus.rs)、[事件处理](../platform/stm32/src/bus/routed.rs)、[寄存器模型](../platform/stm32/src/bus/tests.rs)、[交叉编译夹具](../tests/engineering/bus_build.py)。参考 ST [RM0008](https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf)、[RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)、[RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)、[RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)。新增路径的真实器件传输、超时、意外重启及 Cache/DMA 交互需要实板核对。
+
+## 原生 DMA 短帧
+
+下例在 `hardware.toml` 配置一个双向串口。PA2、PA3 需分别绑定 USART2_TX 和 USART2_RX，所选封装必须提供这组复用。可将 `dma_tx_slot` 删去改为自动分配。示例不与旧 `dma="..."` 同用。
+
+```toml
+[[devices]]
+name = "USART2"
+pins = ["PA2","PA3"]
+settings = { init=1, baud=115200, idle=1, dma_tx=1, dma_rx=1, dma_tx_slot=7 }
+```
+
+在所属应用的 `system.toml` 带上 `permissions = [{device="USART2", rights=["read","write","dma"], exclusive=true}]`。只发时设 `direction=1`，删除 `read`、`dma_rx` 和 `idle`。只收时设 `direction=2`，删除 `write`、`dma_tx` 和 TX 槽位。单向模式只保留对应引脚。每个方向上限 64 字节，UART 载荷 7 或 8 位。RX 中断环与本模式互斥。
+
+| 操作 | C | Rust |
+|---|---|---|
+| UART 发送、接收或同时收发 | `ss_driver_uart_dma_start(id,0,&request,ticks)` | `h.uart_dma_start(tx,receive,ticks)` |
+| SPI 全双工，两方向长度相同 | `ss_driver_spi_start` | `h.spi_start` |
+| I²C v2 读写或组合 | `ss_driver_i2c_start` | `h.i2c_start` |
+| 取回或取消 | `ss_driver_bus_poll_try`、`ss_driver_bus_cancel` | `h.bus_poll_try`、`h.bus_cancel` |
+
+通过 `dma_rx=1` 和 `dma_tx=1` 选择 SPI 两个方向，I²C v2 可选任一方向或同时启用。F1/F4 的 I²C v1 继续使用分步传输。H743 的 I²C4 等仅能用 BDMA 的实例没有本适配器。应用调用应及时轮询。硬件自行移动已启动的数据，轮询推进重复 START、总线结束、片选释放和 IDLE 观察。IDLE 返回非空前缀时以实际长度为准。两次轮询间如果又来一帧，有合并或溢出的可能。连续长流仍需中断环、适当调度或后续循环 DMA 后端。取消无法收回已发出的字节。
+
+槽位 1 到 8 表示 DMA1 的通道 1 到 8 或 Stream 0 到 7，槽位 9 到 16 同理对应 DMA2。F103C8 只用 1 到 7。F407 的 CHSEL 由请求表给出，G474 和 H743 使用 DMAMUX1。请求表也记录尚未接入驱动的信号。给定硬件和配置，工具确定性地匹配可用资源，保留旧 USART2 TX 的硬连线或请求。冲突时配置拒绝。参考 [请求表](../platform/stm32/streams.toml)、[主机核查脚本](../tools/stm32/streams.py) 和 [7 个 ARM 构建结果](../tests/engineering/burst-build.json)。
+
+每个启用方向保留一个 32 字节对齐的 64 字节缓冲区。核查器核对设备、所有者、请求、槽位、索引、符号长度和内核 RAM 界限。H743 限制在 AXI SRAM，按发送或接收方向维护整个分配区的 Cache。错误或取消时关闭请求并确认通道停止。不能确认时保留事务并阻止复用。无物理测量，流控时序、勘误影响、总线负载和缓存一致性的最终结果仍需在用户接线下复测。

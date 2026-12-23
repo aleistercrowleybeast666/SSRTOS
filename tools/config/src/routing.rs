@@ -70,7 +70,8 @@ impl Device {
     }
     pub fn uses_route(&self, driver: &str) -> bool {
         if uart(&self.name) {
-            return !matches!(self.name.as_str(), "USART1" | "USART2")
+            return self.burst()
+                || !matches!(self.name.as_str(), "USART1" | "USART2")
                 || (self.name == "USART1" && driver == "g474")
                 || self
                     .settings
@@ -120,9 +121,9 @@ pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'stati
         || idle > 1
         || rx > 1
         || (rx == 1 && (direction & 2 == 0 || bits > 8 || d.irq.is_none()))
-        || (idle != 0 && rx != 1)
+        || (idle != 0 && rx != 1 && get("dma_rx", 0) != 1)
     {
-        return Err("UART data_bits 7..9, parity 0/1/2, stop_bits 1/2. IDLE requires byte RX with an assigned IRQ");
+        return Err("UART data_bits 7..9, parity 0/1/2, stop_bits 1/2. IDLE requires DMA RX or byte RX with an assigned IRQ");
     }
     let length = bits + u32::from(parity != 0);
     if length > 9 || (length == 7 && legacy) {

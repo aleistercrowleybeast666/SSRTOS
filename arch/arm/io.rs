@@ -24,9 +24,24 @@ impl Registers for Io {
     }
 }
 
+#[cfg(ss_burst)]
+#[repr(C, align(32))]
+struct Lines([[u8; 64]; super::BURST_SLOTS]);
+#[cfg(ss_burst)]
+#[used]
+#[link_section = ".bss.ss_burst_staging"]
+#[export_name = "ss_burst_staging"]
+static DMA_LINES: super::SingleCore<Lines> =
+    super::SingleCore(super::UnsafeCell::new(Lines([[0; 64]; super::BURST_SLOTS])));
+
 // Only generated peripheral data registers on naturally aligned boundaries.
 #[cfg(ss_bus)]
 impl ss_stm32::bus::FrameIo for Io {
+    #[cfg(ss_burst)]
+    fn dma_buffer(&self, index: u8) -> Option<u32> {
+        (usize::from(index) < super::BURST_SLOTS)
+            .then(|| DMA_LINES.0.get() as u32 + u32::from(index) * 64)
+    }
     fn read_half(&mut self, a: u32) -> u16 {
         // SAFETY: the selected SPI IP places RXDR/DR at aligned offsets.
         unsafe { read_volatile(a as *const u16) }

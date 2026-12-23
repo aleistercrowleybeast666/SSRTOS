@@ -226,8 +226,9 @@ fn endpoint_facts(
     let (lo, hi) = (g.first, g.last);
     let rw = bits % 4;
     let rx = d.parameter;
+    let routed = d.route.is_some();
     f.add("Endpoints", format!(
-        "{} = true ∧ {lo} ≤ {hi} ∧ {hi} < 4294967296 ∧ ({bits} / 4 % 8 > 0 → {hi} = 0) ∧ ({bits} ≥ 32 → {} = true ∧ {hi} = 0) ∧ {bits} % 4 = {rw}",
+        "{} = true ∧ {lo} ≤ {hi} ∧ {hi} < 4294967296 ∧ ({bits} / 4 % 8 > 0 → {hi} = 0) ∧ ({bits} ≥ 32 → {} = true ∧ ({routed} = true ∨ {hi} = 0)) ∧ {bits} % 4 = {rw}",
         d.enabled, d.dma
     ));
     if d.route.is_none() && matches!(g.device.as_str(), "TIM1" | "TIM2") && d.mask != 0 {
@@ -469,6 +470,40 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     let mut used = BTreeMap::<usize, (usize, bool)>::new();
     let devices = p.resolve_devices()?;
     let base = p.chip()?.flash;
+    let dma_routes = p.dma_plan()?;
+    if !dma_routes.is_empty() {
+        let mut lines = Vec::new();
+        let mut buffers = Vec::new();
+        let n = p.burst_slots()?;
+        if h.devices.iter().any(|dev| dev.dma.is_some()) {
+            lines.push(if p.chip()?.driver == "f407" { 7 } else { 1 });
+        }
+        for &[dev, app, tx, tx_request, rx, rx_request, out, input] in &dma_routes {
+            f.add(
+                "Grants",
+                format!(
+                    "{dev} < {} ∧ {app} < {count} ∧ 0 < {tx} + {rx}",
+                    devices.len()
+                ),
+            );
+            for (line, request, slot) in [(tx, tx_request, out), (rx, rx_request, input)] {
+                if line != 0 {
+                    lines.push(line);
+                    buffers.push(slot);
+                    f.add(
+                        "Grants",
+                        format!("0 < {line} ∧ {line} ≤ 16 ∧ {slot} < {n} ∧ {request} < 128"),
+                    );
+                } else {
+                    f.add("Grants", format!("{slot} = 255 ∧ {request} = 0"));
+                }
+            }
+        }
+        f.add(
+            "Grants",
+            format!("({lines:?} : List Nat).Nodup ∧ ({buffers:?} : List Nat).Nodup"),
+        );
+    }
     let mut caps = 0usize;
     for (ai, a) in s.apps.iter().enumerate() {
         for grant in &a.permissions {
@@ -479,7 +514,16 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
                 .unwrap();
             let mask = grant.rights.iter().fold(0u8, |mask, r| mask | right_bit(r));
             let exclusive = grant.exclusive;
-            let dma = h.devices[d].dma.is_some();
+            let rule = if let Some(&[_, owner, tx, _, rx, _, _, _]) =
+                dma_routes.iter().find(|r| r[0] as usize == d)
+            {
+                format!("{mask} ≥ 32 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ ({mask} % 2 = 1 → 0 < {rx}) ∧ ({mask} / 2 % 2 = 1 → 0 < {tx})")
+            } else {
+                format!(
+                    "{mask} ≥ 32 → {} = true ∧ {mask} / 2 % 2 = 1",
+                    h.devices[d].dma.is_some()
+                )
+            };
             endpoint_facts(
                 &mut f,
                 &h.bound_permission(grant),
@@ -488,7 +532,7 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
                 base..base + h.flash_bytes,
                 k.mpu,
             )?;
-            f.add("Grants",format!("{ai} < {count} ∧ {d} < {} ∧ {} ≤ {} ∧ 0 < {mask} ∧ {mask} < 64 ∧ ({mask} / 4 % 8 > 0 → {exclusive} = true) ∧ ({mask} ≥ 32 → {dma} = true ∧ {mask} / 2 % 2 = 1)",h.devices.len(),grant.first,grant.last));
+            f.add("Grants",format!("{ai} < {count} ∧ {d} < {} ∧ {} ≤ {} ∧ 0 < {mask} ∧ {mask} < 64 ∧ ({mask} / 4 % 8 > 0 → {exclusive} = true) ∧ ({rule})",h.devices.len(),grant.first,grant.last));
             if let Some((owner, prev)) = used.insert(d, (ai, exclusive)) {
                 f.add(
                     "Grants",

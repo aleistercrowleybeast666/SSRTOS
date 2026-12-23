@@ -353,6 +353,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.exti_enabled(), "ss_exti"),
                 (self.p.has_timer_routes(), "ss_wave"),
                 (self.p.has_capture(), "ss_capture"),
+                (self.p.has_burst(), "ss_burst"),
+                (self.p.burst_uart(), "ss_uart_burst"),
                 (super::gen::can_tx(&self.p), "ss_can_tx"),
                 (
                     super::gen::owned_controller(&self.p, &["TIM1", "TIM2"])
@@ -505,6 +507,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 if super::gen::qspi(&self.p) {
                     a.push("-DSS_QSPI".into());
                 }
+                if self.p.burst_uart() { a.push("-DSS_UART_BURST".into()); }
                 if self.p.has_capture() {
                     a.push("-DSS_CAPTURE".into());
                 }

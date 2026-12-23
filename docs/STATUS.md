@@ -655,3 +655,9 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 [参考](STM32_DRIVERS.md)和[七个工程](../tests/engineering/timer-build.json)。多 PWM、捕获和翻转比较、TI12、单脉冲以及高级定时器互补通道与线性死区。新控制器须独占，显式启动，停止时关断输出。只新增可选捕获 SVC 163。CMSIS 对照 71 个实例，CubeMX 对照 67 组 369 个信号。IOC 保留编码器计数范围，普通计时器只按明确时钟换算。
 
 复验发现生成器无法识别自己带句点的文件头，已修复并测试正文手改保护。新增包接口导致 schema 检查失败，重导 driver/system 后通过。214 项 Rust 测试、授权反例、IOC 往返、静态检查及 7 个 C/Rust ARM 工程通过，包含 3 个 Protected 工程。六次定时器参数表改动全部识别。尚无这些驱动的实物证据。
+
+### STM32 专项 3g · 静态 DMA 分配与串行传输
+
+[短帧用法](STM32_BUSES.md)和[交叉构建](../tests/engineering/burst-build.json)。四系列 106 个信号与本机 CubeMX 及 HAL 资料核对。UART 双向和 IDLE、全双工 SPI、G4/H7 I²C v2 DMA 使用分离缓冲，复用事务代次、撤销和超时。新增可选 SVC 164。受影响的授权、配置证明、ABI、ELF 绑定表和 RAM 分配已复核。调度未变。
+
+六包 Rust 224 项通过。模型首次因虚构的 UART 分频 0 触发恢复拒绝，修正输入为实际 BRR 后复验通过。四个 Standard、三个 Protected 的 C 或 Rust 构建、复核及评估通过，G474 七个无效配置、八次制品表变异和源码失效检查均按期拒绝。端口静态与交叉检查通过。实板、持续流 DMA、BDMA、I²C v1 DMA 未验证。

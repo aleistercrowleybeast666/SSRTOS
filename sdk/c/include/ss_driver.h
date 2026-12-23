@@ -65,6 +65,9 @@ SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet);
  * 1/2/4 little-endian bytes respectively. Zero unused upper bits. */
 SsResult ss_driver_spi_start(SsId id, uint32_t cs, SsBusRequest *request, SsTick timeout);
 SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, SsTick timeout);
+/* Optional DMA UART, endpoint 0. TX only, RX only or simultaneous.
+ * IDLE may complete with a nonempty prefix of the requested RX count. */
+SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);
 /* Poll from the issuing thread. SS_WOULD_BLOCK advances at most one bus
  * event. Only SS_OK writes length and that many received bytes. */
 SsResult ss_driver_bus_poll_try(SsId id, uint32_t generation, SsDriverPacket *packet);

@@ -47,6 +47,7 @@ pub enum DriverInterface {
     UartReceiveTry,
     UartReadTry,
     UartTransmitAsync,
+    UartDmaStart,
     UartCompletionTry,
     SpiStart,
     I2cStart,
@@ -89,6 +90,7 @@ impl DriverUse {
             }
             SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand => vec![Read, Write],
             UartTransmitAsync | UartCompletionTry => vec![Write, Dma],
+            UartDmaStart => vec![Read, Write, Dma],
         };
         Permission {
             device: self.device.clone(),
@@ -134,16 +136,23 @@ impl DriverInterface {
             (GpioEdgeTry, dev) if dev.starts_with("GPIO") => channels(d.parameter as u16),
             (GpioRead, dev) if dev.starts_with("GPIO") => channels(d.mask),
             (GpioWrite, dev) if dev.starts_with("GPIO") => channels(d.outputs),
-            (UartSendTry | UartReceiveTry, key) if crate::routing::uart(key) => {
+            (UartDmaStart, key) if crate::routing::uart(key) => {
+                b == 0 && d.dma && d.route.is_some()
+            }
+            (UartSendTry | UartReceiveTry, key)
+                if crate::routing::uart(key) && !(d.dma && d.route.is_some()) =>
+            {
                 b == 0
                     && d.route.as_ref().is_none_or(|route| {
                         route.words[1] & if self == UartSendTry { 8 } else { 4 } != 0
                     })
             }
-            (UartReadTry, key) if crate::routing::uart(key) => b == 0 && d.mask & 1 != 0,
+            (UartReadTry, key) if crate::routing::uart(key) => b == 0 && d.mask & 1 != 0 && !d.dma,
             (SpiStart, n) if crate::routing::spi(n) => b == 0 && d.mask == 1,
             (I2cStart, n) if crate::routing::i2c(n) => a >= 8 && b <= 119 && d.mask == 1,
-            (UartTransmitAsync | UartCompletionTry, "USART2") => b == 0 && d.dma,
+            (UartTransmitAsync | UartCompletionTry, "USART2") => {
+                b == 0 && d.dma && d.route.is_none()
+            }
             (SpiTransfer | SpiTransferWord, "SPI1") => d.mask == 0 && b == 0,
             (I2cRead | I2cWrite, "I2C1" | "I2C2") => d.mask == 0 && a >= 8 && b <= 119,
             (CanReceiveTry | FdcanReceiveTry, "FDCAN1") if d.can.is_some() => {

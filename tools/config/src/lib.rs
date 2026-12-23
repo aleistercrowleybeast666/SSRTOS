@@ -22,6 +22,7 @@ pub use packages::{driver_path, portable_source, DriverInterface, DriverPackage,
 pub use records::{RecordLane, RecordPlan};
 mod gpio;
 pub mod hardware;
+pub mod flow;
 mod instances;
 pub mod ioc;
 mod lanes;

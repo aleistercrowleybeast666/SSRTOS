@@ -67,7 +67,7 @@ impl Route {
         }
         Ok(())
     }
-    fn width(&self) -> usize {
+    pub(super) fn width(&self) -> usize {
         match self.words[5] & BITS {
             0..=8 => 1,
             9..=16 => 2,
@@ -111,7 +111,7 @@ impl<R: FrameIo> Controller<'_, R> {
         }
     }
 
-    fn start_i2c2(&mut self, read: bool) {
+    pub(super) fn start_i2c2(&mut self, read: bool) {
         let size = if read { self.rx_len } else { self.tx_len };
         let end = if read || self.rx_len == 0 { V2_LAST } else { 0 };
         self.io.write(
@@ -171,7 +171,7 @@ impl<R: FrameIo> Controller<'_, R> {
         bytes[..width].copy_from_slice(&self.data[offset..offset + width]);
         u32::from_le_bytes(bytes)
     }
-    fn start_spi(&mut self, p: &Route) -> Ss {
+    pub(super) fn start_spi(&mut self, p: &Route) -> Ss {
         let b = self.base;
         let [_, a, _, bsrr, mask, flags] = p.words;
         let width = p.width();
@@ -250,7 +250,7 @@ impl<R: FrameIo> Controller<'_, R> {
         self.data[self.received..self.received + width].copy_from_slice(&bytes[..width]);
         self.received += width;
     }
-    fn shift(&mut self, p: &Route) -> Ss {
+    pub(super) fn shift(&mut self, p: &Route) -> Ss {
         let b = self.base;
         let v3 = p.hw.ip == Ip::Spi3;
         let sr = self.io.read(b + if v3 { 16 } else { 8 });

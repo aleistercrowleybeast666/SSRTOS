@@ -60,6 +60,9 @@ pub fn req(op: Operation, x: u32, v: u32) -> Request {
 }
 
 impl crate::bus::FrameIo for Model {
+    fn dma_buffer(&self, index: u8) -> Option<u32> {
+        (index < 16).then_some(0x2400_0000 + 64 * u32::from(index))
+    }
     fn read_half(&mut self, a: u32) -> u16 {
         self.read(a) as u16
     }

@@ -109,11 +109,12 @@ pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
 
 impl Device {
     pub fn stepped_bus(&self, mode: Mode, driver: &str) -> bool {
-        crate::routing::bus(&self.name)
-            && self.settings.get("init") == Some(&1)
-            && (mode == Mode::Protected
-                || self.settings.get("stepped") == Some(&1)
-                || self.route_bus(driver))
+        self.burst()
+            || crate::routing::bus(&self.name)
+                && self.settings.get("init") == Some(&1)
+                && (mode == Mode::Protected
+                    || self.settings.get("stepped") == Some(&1)
+                    || self.route_bus(driver))
     }
 
     pub fn stepped_adc(&self, mode: Mode) -> bool {
@@ -516,6 +517,7 @@ impl Project {
                     && !(gpio.is_some() && crate::gpio::setting(k))
                     && !(crate::routing::uart(&d.name) && crate::routing::uart_setting(k))
                     && !(crate::routing::timer(&d.name) && crate::routing::timer_setting(k))
+                    && !crate::flow::setting(k)
                     && !crate::routing::bus_setting(&d.name, k)
                     && !(d.can_options() && crate::can::option(k))
                     && !matches!(
@@ -544,12 +546,13 @@ impl Project {
                 pins,
                 mask,
                 outputs,
-                dma: d.dma.is_some(),
+                dma: d.dma.is_some() || d.burst(),
                 can,
                 route,
             });
         }
         self.exti_routes()?;
+        self.dma_plan()?;
         Ok(result)
     }
 }

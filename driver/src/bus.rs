@@ -1,4 +1,4 @@
-//! A staged, poll-driven SPI/I2C transaction. One service per physical bus.
+//! A staged, poll-driven SPI/I2C/UART transaction. One service per physical bus.
 //! All methods are serialized by the caller, including lifecycle and expiry.
 use super::{Capability, Id, Manager, Ss, SsResult, Tick, Transaction, READ, WRITE};
 
@@ -8,6 +8,7 @@ pub const CAPACITY: usize = 64;
 pub enum Bus {
     Spi,
     I2c,
+    Uart,
 }
 
 #[derive(Clone, Copy)]
@@ -22,7 +23,7 @@ pub struct Transfer {
 }
 
 impl Transfer {
-    fn authorize(&self, grants: &[Capability], tx: usize, maximum: Tick) -> Ss {
+    fn authorize(&self, grants: &[Capability], tx: usize, maximum: Tick, dma: bool) -> Ss {
         if self.timeout == 0
             || self.timeout > maximum.min(super::MAX_INTERVAL)
             || tx > CAPACITY
@@ -38,12 +39,16 @@ impl Transfer {
             {
                 READ | WRITE
             }
+            Bus::Uart if dma && self.endpoint == 0 && tx + self.receive > 0 => {
+                (if tx > 0 { WRITE } else { 0 }) | if self.receive > 0 { READ } else { 0 }
+            }
             Bus::I2c if (8..=119).contains(&self.endpoint) && tx + self.receive > 0 => {
                 let read = if self.receive > 0 { READ } else { 0 };
                 read | if tx > 0 { WRITE } else { 0 }
             }
             _ => return Err(SsResult::Invalid),
         };
+        let rights = rights | if dma { super::DMA } else { 0 };
         grants
             .iter()
             .any(|g| {
@@ -61,10 +66,17 @@ impl Transfer {
     }
 }
 
-/// A rejected start must not initiate any transfer. The port must copy
+/// A rejected non-DMA start must not initiate any transfer. The port must copy
 /// the request synchronously and return only its own completed data.
 /// Abort succeeds only after the local controller has relinquished the bus.
 pub trait Port {
+    /// DMA controllers use a dedicated right and must be drained even on partial start.
+    fn dma_for(&self, _device: Id) -> bool {
+        false
+    }
+    fn idle_prefix(&self) -> bool {
+        false
+    }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss;
     fn step(&mut self) -> Ss<Option<&[u8]>>;
     fn abort(&mut self) -> Ss;
@@ -101,13 +113,19 @@ impl<P: Port> Service<P> {
         bytes: &[u8],
         now: Tick,
     ) -> Ss<u32> {
-        op.authorize(grants, bytes.len(), self.maximum)?;
+        let dma = self.port.dma_for(op.device);
+        op.authorize(grants, bytes.len(), self.maximum, dma)?;
         if self.active.is_some() {
             return Err(SsResult::Busy);
         }
         let ticket = manager.reserve(op.owner, op.thread, op.device, now, op.timeout)?;
         if let Err(e) = self.port.start(op, bytes) {
-            manager.finish(ticket, true)?;
+            if dma {
+                self.active = Some(ticket);
+                self.abort(manager, ticket)?;
+            } else {
+                manager.finish(ticket, true)?;
+            }
             return Err(e);
         }
         self.expected = op.receive;
@@ -152,12 +170,15 @@ impl<P: Port> Service<P> {
             self.abort(manager, ticket)?;
             return Err(SsResult::Timeout);
         }
+        let prefix = self.port.idle_prefix();
         match self.port.step() {
             Ok(None) => Err(SsResult::WouldBlock),
             Ok(Some(reply)) => {
                 manager.finish(ticket, true)?;
                 self.active = None;
-                if reply.len() != self.expected {
+                if reply.len() != self.expected
+                    && !(prefix && !reply.is_empty() && reply.len() < self.expected)
+                {
                     return Err(SsResult::Io);
                 }
                 deliver(reply);

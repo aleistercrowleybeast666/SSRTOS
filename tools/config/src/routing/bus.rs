@@ -26,7 +26,8 @@ impl Device {
         if !bus(&self.name) {
             return false;
         }
-        if !matches!(driver, "f103" | "f407")
+        if self.burst()
+            || !matches!(driver, "f103" | "f407")
             || self.settings.keys().any(|k| {
                 bus_setting(&self.name, k)
                     && !matches!(k.as_str(), "mode" | "bus_clear" | "stepped")
