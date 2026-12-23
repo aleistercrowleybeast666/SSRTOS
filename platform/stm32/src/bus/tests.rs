@@ -348,8 +348,12 @@ fn routed<'a>(routes: &'a [Route]) -> Controller<'a, Model> {
             c.io.bsrr.insert(p.words[3], p.words[3] - 4);
             c.io.map.insert(p.words[3] - 4, p.words[4]);
         }
+        if p.hw.ip == Ip::Spi3 {
+            c.io.w1c.insert(p.hw.base + 0x18, p.hw.base + 0x14);
+        }
         if p.hw.ip == Ip::I2C2 {
             c.io.w1c.insert(p.hw.base + 28, p.hw.base + 24);
+            c.io.read_clear.insert(p.hw.base + 36, (p.hw.base + 24, 4));
         }
         p.init(&mut c.io).unwrap();
     }
@@ -416,7 +420,7 @@ fn routed_spi_widths_do_not_pack_extra_clock_edges_or_touch_pa4() {
         }
         c.start(op(0, width * 2), &[3; 8][..width * 2]).unwrap();
         assert_eq!(c.io.map[&(select - 4)], 0);
-        let sr = b + if wide { 16 } else { 8 };
+        let sr = b + if wide { 0x14 } else { 8 };
         for value in [5, 6] {
             c.io.map.insert(sr, 2);
             assert!(c.step().unwrap().is_none());
@@ -474,7 +478,7 @@ fn single_wire_transfer_has_one_direction_and_no_legacy_unbounded_receive() {
             assert_eq!(c.start(op(0, 1), &[]), Err(SsResult::Invalid));
         }
         c.start(op(0, 0), &[4, 6]).unwrap();
-        let sr = b + if wide { 16 } else { 8 };
+        let sr = b + if wide { 0x14 } else { 8 };
         c.io.map.insert(sr, 2);
         for _ in 0..2 {
             assert_eq!(c.step(), Ok(None));
@@ -597,4 +601,160 @@ fn arbitration_loss_does_not_stop_a_foreign_master_or_clear_another_controller()
     assert_eq!(c.abort(), Err(SsResult::Busy));
     assert!(!c.io.trace.contains(&(b + 4, 1 << 14)));
     assert!(!c.io.trace.iter().any(|(addr, _)| *addr == g474::SPI2.reset));
+}
+
+fn nvic(io: &mut Model) {
+    for offset in [0, 4, 8, 12] {
+        io.w1c.insert(0xe000_e180 + offset, 0xe000_e100 + offset);
+        io.w1c.insert(0xe000_e280 + offset, 0xe000_e200 + offset);
+    }
+}
+#[test]
+fn event_spi_reads_only_sr_never_ier_and_preserves_post_eot_guard() {
+    use crate::silicon::*;
+    use ss_driver::bus::EventPort;
+    for hw in [f103::SPI1, f407::SPI2, g474::SPI3, h743::SPI4] {
+        let b = hw.base;
+        let wide = hw.ip == Ip::Spi3;
+        let p = Route {
+            hw,
+            words: [
+                16_000_000,
+                if wide { 7 << 16 | 7 } else { 4 },
+                0,
+                0,
+                0,
+                8 | 9 << 8 | 1 << 31,
+            ],
+        };
+        let mut c = routed(core::slice::from_ref(&p));
+        nvic(&mut c.io);
+        let irq = u32::from(hw.irq);
+        let sr = b + if wide { 0x14 } else { 8 };
+        let ier = b + if wide { 0x10 } else { 4 };
+        c.start(op(0, 1), &[17]).unwrap();
+        assert_eq!(c.step(), Ok(None));
+        assert_ne!(c.io.read(ier), 0);
+        c.io.map.insert(sr, 2);
+        c.event(irq + 1);
+        assert_eq!(c.sent, 0);
+        c.event(irq);
+        assert_eq!(c.sent, 1);
+        assert_eq!(c.io.read(b + if wide { 32 } else { 12 }), 17);
+        c.io.write(b + if wide { 48 } else { 12 }, 0xab);
+        c.io.map.insert(sr, 1);
+        c.event(irq);
+        assert_eq!(c.io.read(ier), 0);
+        assert_eq!(c.step(), Ok(None));
+        c.io.map.insert(sr, if wide { 0x1008 } else { 2 });
+        if wide {
+            assert_eq!(c.step(), Ok(None));
+            assert_eq!(c.step(), Ok(None));
+        }
+        assert_eq!(c.step(), Ok(Some(&[0xab][..])));
+        assert!(!c.armed());
+        if wide {
+            assert!(c.io.trace.contains(&(b + 0x18, 0xff8)));
+            assert!(!c.io.trace.iter().any(|&(a, _)| a == sr));
+        }
+    }
+}
+#[test]
+fn event_i2c2_repeated_start_error_vector_and_completion_latch() {
+    use ss_driver::bus::EventPort;
+    for hw in [crate::silicon::g474::I2C3, crate::silicon::h743::I2C4] {
+        let b = hw.base;
+        let irq = u32::from(hw.irq);
+        let p = Route {
+            hw,
+            words: [16000000, 0x125244, 100000, 500, 300, 1 << 31],
+        };
+        let mut c = routed(core::slice::from_ref(&p));
+        nvic(&mut c.io);
+        let req = Transfer {
+            bus: Bus::I2c,
+            endpoint: 0x30,
+            ..op(0, 1)
+        };
+        c.start(req, &[7]).unwrap();
+        assert_eq!(c.io.read(b) & 0xf6, 0xb2);
+        c.io.map.insert(b + 24, 2);
+        c.event(irq);
+        assert_eq!(c.io.read(b + 40), 7);
+        c.io.map.insert(b + 24, 64);
+        c.event(irq);
+        assert_eq!(c.io.read(b + 4) & 0x2400, 0x2400);
+        c.io.write(b + 36, 0x45);
+        c.io.map.insert(b + 24, 4 | 32);
+        c.event(irq);
+        assert_eq!(c.io.read(b) & 0xf6, 0);
+        assert_eq!(c.start(req, &[2]), Err(SsResult::Busy));
+        assert_eq!(c.step(), Ok(Some(&[0x45][..])));
+        assert_eq!(c.io.read(b + 24) & 4, 0);
+        c.start(req, &[2]).unwrap();
+        c.io.map.insert(b + 24, 1 << 9);
+        c.event(irq + 1);
+        assert_eq!(c.step(), Err(SsResult::Io));
+        assert_eq!(c.io.read(b) & 0xf6, 0);
+        c.abort().unwrap();
+        assert!(!c.io.trace.contains(&(b + 4, 1 << 14)));
+        assert!(!c.armed());
+    }
+}
+#[test]
+fn event_i2c1_tail_waits_for_btf_and_retires_irqs_before_stop_poll() {
+    use ss_driver::bus::EventPort;
+    let hw = crate::silicon::f407::I2C1;
+    let p = Route {
+        hw,
+        words: [16_000_000, 16, 80, 17, 100000, 1 << 31],
+    };
+    let mut c = routed(core::slice::from_ref(&p));
+    nvic(&mut c.io);
+    let b = hw.base;
+    let irq = u32::from(hw.irq);
+    c.start(
+        Transfer {
+            bus: Bus::I2c,
+            endpoint: 0x30,
+            ..op(0, 2)
+        },
+        &[],
+    )
+    .unwrap();
+    for sr in [SB, ADDR] {
+        c.io.map.insert(b + 20, sr);
+        c.event(irq);
+    }
+    assert_eq!(c.io.read(b + 4) & 0x700, 0x300);
+    c.io.map.insert(b + 20, BTF | RXNE);
+    c.io.sequence.insert(b + 16, [11, 12].into());
+    c.event(irq);
+    assert_eq!(c.io.read(b + 4) & 0x700, 0);
+    assert_eq!(c.step(), Ok(None));
+    c.io.map.insert(b, 1);
+    assert_eq!(c.step(), Ok(Some(&[11, 12][..])));
+}
+#[test]
+fn masked_unsupported_event_is_bounded_and_cancel_clears_pending() {
+    use ss_driver::bus::EventPort;
+    let hw = crate::silicon::g474::SPI2;
+    let p = Route {
+        hw,
+        words: [16_000_000, 4, 0, 0, 0, 8 | 1 << 31],
+    };
+    let mut c = routed(core::slice::from_ref(&p));
+    nvic(&mut c.io);
+    let irq = u32::from(hw.irq);
+    c.start(op(0, 1), &[1]).unwrap();
+    c.event(irq);
+    assert_eq!(c.step(), Ok(None));
+    c.event(irq);
+    assert_eq!(c.step(), Err(SsResult::Io));
+    assert_eq!(c.io.read(hw.base + 4) & 0xe0, 0);
+    let bit = 1 << (irq % 32);
+    c.io.map.insert(0xe000_e204, bit | 1);
+    c.abort().unwrap();
+    assert_eq!(c.io.read(0xe000_e204), 1);
+    assert!(!c.armed());
 }

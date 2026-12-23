@@ -667,3 +667,9 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 [用法及边界](STM32_ADC.md)。新增 13 个 ADC 实例，共 84 个地址、中断和门控描述通过本机 CMSIS 交叉核对。80 个有引脚的实例共 507 个信号与 CubeMX 相符。单端扫描按声明的引脚排序，内参在末尾，支持软件分步或单次 DMA，TIM3 TRGO 必须和转换器同属一个应用。新增可选 SVC 165，扫描按每个通道授权，不发出整组复位。旧单通道接口保留。
 
 六包 Rust 230 项通过，另有端口静态和交叉检查。[7 个 C/Rust 构建和核查](../tests/engineering/scan-build.json)通过，覆盖 4 个 Standard 和 3 个 Protected，另有 7 个配置拒绝和 3 个映像表变异。均非实板。晚到的计时器脉冲、模拟器件准确性与硬件过载须按使用条件确认。
+
+### STM32 专项 3i · SPI/I²C 事件与 H743 SPI 状态偏移修正
+
+新增 `event_irq=1`、成对预留事件与错误向量、硬件进度和应用取回分离。清除挂起、取消、无进度重复中断与超时由既有事务管理器协调。首次重复请求测试缺少 RXDR 读取消除 RXNE 的模型副作用，补上后复验。六包 Rust 234 项及端口静态与跨架构检查通过。[11 个实际 ARM 构建与复核](../tests/engineering/event-build.json)含四个 Standard、三个 Protected 的单次事件配置和 H743 两种模式的旧轮询/DMA 配置复验。
+
+发现 H743 SPI v3 的 SR 和 IFCR 偏移均少 4 字节，原寄存器模型存在相同错误，历史普通 SPI 证据按[影响说明](STM32_BUSES.md)限制使用。现由 layout.toml 生成。独立调用解析器和 ARM GCC，各以同一批 ST CMSIS 头文件完成 [762 次偏移核对](../tests/engineering/register-layout.json)，双路径均拒绝原错误。实板复验待后续接线。

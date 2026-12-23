@@ -108,12 +108,38 @@ pub trait Port {
     fn scan_channels(&self, _device: Id) -> Option<u32> {
         None
     }
+    /// True if a failed start still needs explicit hardware cleanup.
+    fn armed(&self) -> bool {
+        false
+    }
     fn idle_prefix(&self) -> bool {
         false
     }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss;
     fn step(&mut self) -> Ss<Option<&[u8]>>;
     fn abort(&mut self) -> Ss;
+}
+
+pub trait EventPort: Port {
+    /// One hardware event, no application pointer or user callback.
+    fn event(&mut self, irq: u32);
+}
+impl<P: EventPort> Service<P> {
+    pub fn on_event<const N: usize>(
+        &mut self,
+        manager: &mut Manager<N>,
+        now: Tick,
+        device: Id,
+        irq: u32,
+    ) {
+        if let Some(ticket) = self.active.filter(|t| t.device == device) {
+            match manager.expired(ticket, now) {
+                Ok(false) => self.port.event(irq),
+                Ok(true) => self.tick(manager, now),
+                Err(_) => {}
+            }
+        }
+    }
 }
 
 pub struct Service<P> {
@@ -160,7 +186,7 @@ impl<P: Port> Service<P> {
         }
         let ticket = manager.reserve(op.owner, op.thread, op.device, now, op.timeout)?;
         if let Err(e) = self.port.start(op, bytes) {
-            if dma {
+            if dma || self.port.armed() {
                 self.active = Some(ticket);
                 self.abort(manager, ticket)?;
             } else {

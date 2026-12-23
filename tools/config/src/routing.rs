@@ -172,7 +172,7 @@ impl Route {
     ) -> Result<Self, &'static str> {
         let hw = instance(driver, &d.name)
             .ok_or("selected controller has no reviewed address and clock mapping")?;
-        let words = match hw.ip {
+        let mut words = match hw.ip {
             Ip::Uart1 | Ip::Uart2 => uart_words(d, driver, hz)?,
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 => bus::spi_words(d, driver, hw.ip, pins, hz, core)?,
             Ip::I2C1 | Ip::I2C2 => bus::i2c_words(d, hw.ip, hz)?,
@@ -182,6 +182,9 @@ impl Route {
             Ip::Tim => timer::words(d, driver, hz)?,
             _ => return Err("no native controller protocol selected"),
         };
+        if d.event_bus() {
+            words[5] |= 1 << 31;
+        }
         Ok(Route {
             name: d.name.clone(),
             family: driver.into(),

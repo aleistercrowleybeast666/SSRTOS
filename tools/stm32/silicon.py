@@ -15,6 +15,18 @@ GROUPS = {"USART": "uart", "UART": "uart", "SPI": "spi", "I2C": "i2c", "TIM": "t
           "CAN": "can", "FDCAN": "can", "ADC":"adc"}
 
 
+LAYOUT = CONFIG.with_name("layout.toml")
+
+
+def registers():
+    rows = tomllib.loads(checked_file(LAYOUT).decode("utf8"))
+    for ip, values in rows.items():
+        require(IDENT.fullmatch(ip) and len(set(values.values())) == len(values) and
+                all(IDENT.fullmatch(k) and type(v) is int and 0<=v<4096 and v%4==0 for k,v in values.items()),
+                "invalid word register layout " + ip)
+    return rows
+
+
 def load():
     models = tomllib.loads(checked_file(CONFIG).decode("utf8"))
     require(models.pop("schema") == 1, "wrong target descriptor schema")
@@ -54,9 +66,16 @@ def compare(name, model, header):
             name + " CPU feature mismatch")
     for key, base in model["bases"].items():
         require(header.peripheral(key)["base"] == base, name + " fixed mapping conflict " + key)
+    layouts = registers()
     for key in model["instances"]:
         expected = route(model, key)
         found = header.peripheral(key)
+        for reg, offset in layouts.get(expected["ip"],{}).items():
+            actual = found["registers"].get(reg,{}).get("offset")
+            require(actual==offset, f"{name} {key}.{reg} expected {offset} found {actual}")
+        if key.startswith("I2C"):
+            require(header.irq[key+"_EV"]==expected["irq"] and header.irq[key+"_ER"]==expected["irq"]+1,
+                    "I2C event/error vector pair mismatch: " + key)
         # ADCs share group IRQs and some reset lines. Never treat an
         # individual enable on F4 as permission to reset that ADC group.
         if key.startswith("ADC"):
@@ -86,7 +105,13 @@ def render(models):
     for ip in ips:
         require(IDENT.fullmatch(ip), "unsupported IP name")
         lines.append("    " + ip.title().replace("_", "") + ",")
-    lines += ["}", ""]
+    lines += ["}", "", "// Register layout SHA256 " + digest(checked_file(LAYOUT)), "#[rustfmt::skip]", "pub mod layout {"]
+    for ip, offsets in registers().items():
+        lines.append(f"    pub mod {ip} {{")
+        for reg, offset in offsets.items():
+            lines.append(f"        pub const {reg}: u32 = {offset:#04x};")
+        lines.append("    }")
+    lines+=["}", ""]
     for name, model in models.items():
         lines += ["#[rustfmt::skip]", "pub mod " + name + " {", "    use super::{Instance, Ip};"]
         lines.append(f'    pub const HSI: u32 = {model["hsi"]};')

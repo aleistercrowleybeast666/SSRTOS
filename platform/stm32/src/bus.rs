@@ -3,6 +3,8 @@
 use super::{bus_v1, native::Route, selected, silicon::Ip, Device, Kind, Registers};
 #[cfg(any(test, feature = "ip-burst"))]
 pub mod burst;
+#[cfg(any(test, feature = "ip-events"))]
+mod events;
 mod routed;
 #[cfg(any(test, feature = "ip-scan"))]
 mod scan;
@@ -97,6 +99,8 @@ pub struct Controller<'a, R> {
     route: Option<&'a Route>,
     #[cfg(any(test, feature = "ip-burst"))]
     burst: burst::State<'a>,
+    #[cfg(any(test, feature = "ip-events"))]
+    events: events::State,
     phase: Phase,
     internal: bool,
     base: u32,
@@ -121,6 +125,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             route: None,
             #[cfg(any(test, feature = "ip-burst"))]
             burst: burst::State::empty(),
+            #[cfg(any(test, feature = "ip-events"))]
+            events: events::State::Off,
             phase: Phase::Idle,
             internal: false,
             base: 0,
@@ -446,8 +452,12 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         };
         self.routes.get(i as usize)?.adc_channels()
     }
+    #[cfg(any(test, feature = "ip-events"))]
+    fn armed(&self) -> bool {
+        self.events != events::State::Off
+    }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss {
-        if self.phase != Phase::Idle {
+        if self.phase != Phase::Idle || self.armed() {
             return Err(SsResult::Busy);
         }
         self.resolve(op, bytes.len())?;
@@ -466,7 +476,12 @@ impl<R: FrameIo> Port for Controller<'_, R> {
             if op.bus == Bus::Adc {
                 return self.begin_scan(plan, op);
             }
-            return self.begin_routed(plan);
+            self.begin_routed(plan)?;
+            #[cfg(any(test, feature = "ip-events"))]
+            if plan.events() {
+                return self.arm_events(plan);
+            }
+            return Ok(());
         }
         if selected::STEP_SPI && self.base == SPI {
             return self.select();
@@ -484,6 +499,14 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     }
 
     fn step(&mut self) -> Ss<Option<&[u8]>> {
+        #[cfg(any(test, feature = "ip-events"))]
+        if let Some(p) = self.route.filter(|p| p.events()) {
+            return if self.event_poll(p)? {
+                Ok(Some(&self.data[..self.received]))
+            } else {
+                Ok(None)
+            };
+        }
         #[cfg(any(test, feature = "ip-scan"))]
         if let Some(p) = self.route.filter(|p| p.adc_channels().is_some()) {
             return if self.step_scan(p)? {
@@ -521,6 +544,10 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     }
 
     fn abort(&mut self) -> Ss {
+        #[cfg(any(test, feature = "ip-events"))]
+        if self.armed() {
+            return self.cancel_event(self.route.ok_or(SsResult::State)?);
+        }
         #[cfg(any(test, feature = "ip-scan"))]
         if let Some(p) = self.route.filter(|p| p.adc_channels().is_some()) {
             return self.abort_scan(p);

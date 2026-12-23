@@ -10,6 +10,8 @@ pub struct Model {
     pub w1c: BTreeMap<u32, u32>,
     /// Optional GPIO BSRR-to-ODR mapping for latch readback tests.
     pub bsrr: BTreeMap<u32, u32>,
+    /// A read of this register consumes pending bits at a distinct status address.
+    pub read_clear: BTreeMap<u32, (u32, u32)>,
     pub trace: std::vec::Vec<(u32, u32)>,
     pub reads: usize,
     pub sequence: BTreeMap<u32, std::collections::VecDeque<u32>>,
@@ -17,6 +19,9 @@ pub struct Model {
 impl Registers for Model {
     fn read(&mut self, a: u32) -> u32 {
         self.reads += 1;
+        if let Some(&(status, bits)) = self.read_clear.get(&a) {
+            *self.map.entry(status).or_default() &= !bits;
+        }
         if let Some(v) = self.sequence.get_mut(&a).and_then(|q| q.pop_front()) {
             return v;
         }

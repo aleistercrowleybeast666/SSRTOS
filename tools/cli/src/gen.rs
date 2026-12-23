@@ -493,6 +493,10 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
             rx.len()
         );
     }
+    let events=p.bus_irqs();
+    if !events.is_empty(){
+        result+=&format!("static BUS_VECTORS:[[u8;4];{}]={events:?};\n",events.len());
+    }
     let mut bindings = String::new();
     let mut routes = 0;
     for r in devs.iter().filter_map(|d| d.route.as_ref()) {

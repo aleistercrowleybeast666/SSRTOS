@@ -503,7 +503,7 @@ impl Runtime {
         }
     }
 }
-#[cfg(any(ss_dma, ss_uart_rx,ss_exti))]
+#[cfg(any(ss_dma, ss_uart_rx,ss_exti,ss_bus_irq))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) {
     // PRIMASK serializes this snapshot with SVC/PendSV cancellation.
@@ -521,6 +521,15 @@ extern "C" fn ss_platform_irq(irq: u32) {
             }
         }
         return;
+    }
+    #[cfg(ss_bus_irq)]
+    for &[dev,index,ev,err] in &BUS_VECTORS {
+        if irq==ev as u32 || irq==err as u32 {
+            let now=rt.core.now();
+            let service=&mut rt.driver.buses[index as usize];
+            service.on_event(&mut rt.driver.manager,now,dev as u16,irq);
+            return
+        }
     }
     #[cfg(ss_exti)]
     match rt.driver.exti.interrupt(&mut Io,EXTI_MAP,&EDGE_PLAN,irq){

@@ -1,6 +1,7 @@
 //! Version-specific event handling. No operation retains a caller pointer.
 //! All control words are copied from audited, linked read-only tables.
 use super::*;
+use crate::silicon::layout::spi3 as v3reg;
 const V2_ERROR: u32 = 0x3f10; // NACK, BERR, ARLO, OVR, PECERR, TIMEOUT, ALERT
 const V2_BUSY: u32 = 1 << 15;
 const V2_STOP: u32 = 1 << 5;
@@ -28,7 +29,7 @@ impl Route {
             io.write(b, if bsrr != 0 { V3_SSI } else { 0 });
             io.write(b + 8, a);
             io.write(b + 12, c);
-            io.write(b + 20, V3_CLEAR);
+            io.write(b + v3reg::IFCR, V3_CLEAR);
             if io.read(b + 8) != a || io.read(b + 12) != c || io.read(b) & 1 != 0 {
                 return Err(SsResult::Fault);
             }
@@ -197,10 +198,10 @@ impl<R: FrameIo> Controller<'_, R> {
             return Err(SsResult::Busy);
         }
         if v3 {
-            if self.io.read(b) & 1 != 0 || self.io.read(b + 16) & (V3_ERROR | 1) != 0 {
+            if self.io.read(b) & 1 != 0 || self.io.read(b + v3reg::SR) & (V3_ERROR | 1) != 0 {
                 return Err(SsResult::Busy);
             }
-            self.io.write(b + 20, V3_CLEAR);
+            self.io.write(b + v3reg::IFCR, V3_CLEAR);
             self.io.write(b + 4, (count / width) as u32);
             let direction = if half && self.tx_len != 0 {
                 V3_HDDIR
@@ -253,7 +254,7 @@ impl<R: FrameIo> Controller<'_, R> {
     pub(super) fn shift(&mut self, p: &Route) -> Ss {
         let b = self.base;
         let v3 = p.hw.ip == Ip::Spi3;
-        let sr = self.io.read(b + if v3 { 16 } else { 8 });
+        let sr = self.io.read(b + if v3 { v3reg::SR } else { 8 });
         if sr & if v3 { V3_ERROR } else { SPI_ERROR } != 0 {
             return Err(SsResult::Io);
         }
@@ -262,7 +263,7 @@ impl<R: FrameIo> Controller<'_, R> {
         }
         match self.phase {
             Phase::ShiftOut if sr & SPI_TXE != 0 => {
-                self.write_frame(b + if v3 { 32 } else { 12 }, p.width());
+                self.write_frame(b + if v3 { v3reg::TXDR } else { 12 }, p.width());
                 if self.rx_len != 0 {
                     self.phase = Phase::ShiftIn
                 } else if self.sent == self.tx_len {
@@ -270,7 +271,7 @@ impl<R: FrameIo> Controller<'_, R> {
                 }
             }
             Phase::ShiftIn if sr & SPI_RXNE != 0 => {
-                self.read_frame(b + if v3 { 48 } else { 12 }, p);
+                self.read_frame(b + if v3 { v3reg::RXDR } else { 12 }, p);
                 if self.received == self.rx_len {
                     self.phase = Phase::Drain
                 } else if self.tx_len != 0 {
@@ -278,7 +279,7 @@ impl<R: FrameIo> Controller<'_, R> {
                 }
             }
             Phase::Drain if v3 && sr & (V3_EOT | V3_TXC) == V3_EOT | V3_TXC => {
-                self.address = p.words[5] >> 8;
+                self.address = (p.words[5] >> 8) & 0xffff;
                 self.phase = Phase::Guard;
             }
             Phase::Drain if !v3 && sr & (SPI_BUSY | SPI_TXE) == SPI_TXE => {
@@ -293,11 +294,11 @@ impl<R: FrameIo> Controller<'_, R> {
                 // exception. Each volatile peripheral sample consumes at
                 // least a processor cycle; split the hold across calls.
                 for _ in 0..self.address.min(8) {
-                    let _ = self.io.read(b + 16);
+                    let _ = self.io.read(b + v3reg::SR);
                 }
                 self.address = self.address.saturating_sub(8);
                 if self.address == 0 {
-                    self.io.write(b + 20, V3_CLEAR);
+                    self.io.write(b + v3reg::IFCR, V3_CLEAR);
                     self.io.write(b, if p.words[3] != 0 { V3_SSI } else { 0 });
                     self.finish_spi(p)?;
                 }
@@ -333,7 +334,7 @@ impl<R: FrameIo> Controller<'_, R> {
                 let cs = self.release_spi(p);
                 p.spi_init(&mut self.io)?;
                 let (offset, pending) = if p.hw.ip == Ip::Spi3 {
-                    (16, V3_ERROR | 1)
+                    (v3reg::SR, V3_ERROR | 1)
                 } else {
                     (8, SPI_ERROR | SPI_BUSY | 1)
                 };

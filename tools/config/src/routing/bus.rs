@@ -13,7 +13,7 @@ pub fn bus(n: &str) -> bool {
     spi(n) || i2c(n)
 }
 pub fn bus_setting(n: &str, k: &str) -> bool {
-    (bus(n) && k == "stepped")
+    (bus(n) && matches!(k, "stepped" | "event_irq"))
         || (spi(n)
             && matches!(
                 k,
@@ -21,7 +21,49 @@ pub fn bus_setting(n: &str, k: &str) -> bool {
             ))
         || (i2c(n) && matches!(k, "bus_clear" | "speed_hz" | "rise_ns" | "fall_ns"))
 }
+impl crate::Project {
+    pub fn bus_irqs(&self) -> Vec<[u8; 4]> {
+        self.hardware
+            .devices
+            .iter()
+            .enumerate()
+            .filter(|(_, d)| self.uses_bus(d))
+            .enumerate()
+            .filter_map(|(index, (dev, d))| {
+                if !d.event_bus() {
+                    return None;
+                }
+                let primary = u8::try_from(d.irq?).ok()?;
+                let error = if i2c(&d.name) {
+                    primary.checked_add(1)?
+                } else {
+                    primary
+                };
+                Some([dev as u8, index as u8, primary, error])
+            })
+            .collect()
+    }
+}
 impl Device {
+    pub fn event_bus(&self) -> bool {
+        bus(&self.name) && self.settings.get("event_irq") == Some(&1)
+    }
+    pub(crate) fn check_events(&self) -> Result<(), &'static str> {
+        if let Some(enabled) = self.settings.get("event_irq") {
+            if *enabled > 1
+                || *enabled == 1
+                    && (!bus(&self.name)
+                        || self.burst()
+                        || self.irq.is_none()
+                        || self.settings.get("init") != Some(&1))
+            {
+                return Err(
+                    "event_irq=1 requires an enabled SPI/I2C with its primary IRQ and no DMA",
+                );
+            }
+        }
+        Ok(())
+    }
     pub fn route_bus(&self, driver: &str) -> bool {
         if !bus(&self.name) {
             return false;

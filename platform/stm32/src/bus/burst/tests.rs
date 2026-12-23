@@ -132,7 +132,7 @@ fn h7_cache_acquisition_and_release_follow_both_streams_and_spi_guard() {
     let mut c = fixture(H743, &p, &[0, 1, 1, 40, 2, 39, 0, 1]);
     let b = p.hw.base;
     c.io.write(0xe000_ed14, 1 << 16);
-    c.io.w1c.insert(b + 20, b + 16);
+    c.io.w1c.insert(b + 0x18, b + 0x14);
     c.start(request(Bus::Spi, 4), &[1, 0, 2, 0]).unwrap();
     let tx = h743::DMA1 + 16;
     assert_eq!(c.io.read(tx + 4), 2);
@@ -141,7 +141,7 @@ fn h7_cache_acquisition_and_release_follow_both_streams_and_spi_guard() {
     assert_eq!(c.io.read(tx) >> 25, 0);
     assert_eq!(c.io.read(0xe000_ef70), RXMEM + 32);
     assert_eq!(c.io.read(0xe000_ef68), TXMEM + 32);
-    c.io.write(b + 16, 0x1008);
+    c.io.write(b + 0x14, 0x1008);
     assert_eq!(c.step(), Ok(None));
     c.io.write(h743::DMA1, 32 | 32 << 6);
     c.io.write(tx + 4, 0);

@@ -107,7 +107,11 @@ fn data_registers(p: &Route) -> Ss<(u32, u32, usize)> {
         Ip::Uart1 if selected::UART => (4, 4, 1),
         Ip::Uart2 if selected::UART => (40, 36, 1),
         Ip::Spi1 | Ip::Spi2 if selected::STEP_SPI => (12, 12, p.width()),
-        Ip::Spi3 if selected::STEP_SPI => (32, 48, p.width()),
+        Ip::Spi3 if selected::STEP_SPI => (
+            crate::silicon::layout::spi3::TXDR,
+            crate::silicon::layout::spi3::RXDR,
+            p.width(),
+        ),
         Ip::I2C2 if selected::STEP_I2C => (40, 36, 1),
         _ => return Err(SsResult::Unsupported),
     })
@@ -322,7 +326,14 @@ impl<'a, R: FrameIo> Controller<'a, R> {
     }
     fn spi_ready(&mut self, p: &Route, tx: bool, rx: bool) -> Ss<bool> {
         let v3 = p.hw.ip == Ip::Spi3;
-        if self.io.read(self.base + if v3 { 16 } else { 8 }) & if v3 { 0x3e0 } else { SPI_ERROR }
+        if self.io.read(
+            self.base
+                + if v3 {
+                    crate::silicon::layout::spi3::SR
+                } else {
+                    8
+                },
+        ) & if v3 { 0x3e0 } else { SPI_ERROR }
             != 0
         {
             return Err(SsResult::Io);

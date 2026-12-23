@@ -1,0 +1,52 @@
+{
+  "gcc": "14.3.1",
+  "layout": "b6fe9fb8bface532a79be9ff9eaff433bd2b2b0608cb9b8ce5abdb6c4fd8062f",
+  "profiles": {
+    "f103": {
+      "gcc": "PASS",
+      "header_sha256": "d9c7c613d9fea74220892b4fbc3e80617493acad82a04bafadab2b4a7198399c",
+      "importer": "PASS",
+      "offset_checks": 122,
+      "routes": 13
+    },
+    "f407": {
+      "gcc": "PASS",
+      "header_sha256": "da76909fae5bddecba9cab7c9beaa7d08cebc827d47b1203943db07d51e53ddb",
+      "importer": "PASS",
+      "offset_checks": 176,
+      "routes": 21
+    },
+    "g474": {
+      "gcc": "PASS",
+      "header_sha256": "745c18c5c802211b3b54e26b275e15742d219b2844eb0fe13c9cd1726b0820e5",
+      "importer": "PASS",
+      "offset_checks": 214,
+      "routes": 24
+    },
+    "h743": {
+      "gcc": "PASS",
+      "header_sha256": "b9463dc0f4316851b411469d08a6f275062fc7324397d3d0a09edfb58cab2df1",
+      "importer": "PASS",
+      "offset_checks": 250,
+      "replay": [
+        {
+          "current": 20,
+          "gcc_rejected": true,
+          "importer_rejected": true,
+          "old": 16,
+          "reg": "SR"
+        },
+        {
+          "current": 24,
+          "gcc_rejected": true,
+          "importer_rejected": true,
+          "old": 20,
+          "reg": "IFCR"
+        }
+      ],
+      "routes": 26
+    }
+  },
+  "scope": "local CMSIS layout only",
+  "silicon": "943a1ea438a0de73204677997690c726df9e7a45fe55f11aedb69a4224aa12f8"
+}

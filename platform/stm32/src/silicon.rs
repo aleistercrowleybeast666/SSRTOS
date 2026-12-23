@@ -33,6 +33,135 @@ pub enum Ip {
     AdcH7,
 }
 
+// Register layout SHA256 b6fe9fb8bface532a79be9ff9eaff433bd2b2b0608cb9b8ce5abdb6c4fd8062f
+#[rustfmt::skip]
+pub mod layout {
+    pub mod uart1 {
+        pub const SR: u32 = 0x00;
+        pub const DR: u32 = 0x04;
+        pub const BRR: u32 = 0x08;
+        pub const CR1: u32 = 0x0c;
+        pub const CR2: u32 = 0x10;
+        pub const CR3: u32 = 0x14;
+    }
+    pub mod uart2 {
+        pub const CR1: u32 = 0x00;
+        pub const CR2: u32 = 0x04;
+        pub const CR3: u32 = 0x08;
+        pub const BRR: u32 = 0x0c;
+        pub const ISR: u32 = 0x1c;
+        pub const ICR: u32 = 0x20;
+        pub const RDR: u32 = 0x24;
+        pub const TDR: u32 = 0x28;
+    }
+    pub mod spi1 {
+        pub const CR1: u32 = 0x00;
+        pub const CR2: u32 = 0x04;
+        pub const SR: u32 = 0x08;
+        pub const DR: u32 = 0x0c;
+    }
+    pub mod spi2 {
+        pub const CR1: u32 = 0x00;
+        pub const CR2: u32 = 0x04;
+        pub const SR: u32 = 0x08;
+        pub const DR: u32 = 0x0c;
+    }
+    pub mod spi3 {
+        pub const CR1: u32 = 0x00;
+        pub const CR2: u32 = 0x04;
+        pub const CFG1: u32 = 0x08;
+        pub const CFG2: u32 = 0x0c;
+        pub const IER: u32 = 0x10;
+        pub const SR: u32 = 0x14;
+        pub const IFCR: u32 = 0x18;
+        pub const TXDR: u32 = 0x20;
+        pub const RXDR: u32 = 0x30;
+    }
+    pub mod i2c1 {
+        pub const CR1: u32 = 0x00;
+        pub const CR2: u32 = 0x04;
+        pub const DR: u32 = 0x10;
+        pub const SR1: u32 = 0x14;
+        pub const SR2: u32 = 0x18;
+        pub const CCR: u32 = 0x1c;
+        pub const TRISE: u32 = 0x20;
+    }
+    pub mod i2c2 {
+        pub const CR1: u32 = 0x00;
+        pub const CR2: u32 = 0x04;
+        pub const TIMINGR: u32 = 0x10;
+        pub const ISR: u32 = 0x18;
+        pub const ICR: u32 = 0x1c;
+        pub const RXDR: u32 = 0x24;
+        pub const TXDR: u32 = 0x28;
+    }
+    pub mod adc_f1 {
+        pub const SR: u32 = 0x00;
+        pub const CR1: u32 = 0x04;
+        pub const CR2: u32 = 0x08;
+        pub const SMPR1: u32 = 0x0c;
+        pub const SMPR2: u32 = 0x10;
+        pub const SQR1: u32 = 0x2c;
+        pub const SQR2: u32 = 0x30;
+        pub const SQR3: u32 = 0x34;
+        pub const DR: u32 = 0x4c;
+    }
+    pub mod adc_g4 {
+        pub const ISR: u32 = 0x00;
+        pub const CR: u32 = 0x08;
+        pub const CFGR: u32 = 0x0c;
+        pub const SMPR1: u32 = 0x14;
+        pub const SMPR2: u32 = 0x18;
+        pub const SQR1: u32 = 0x30;
+        pub const SQR2: u32 = 0x34;
+        pub const SQR3: u32 = 0x38;
+        pub const SQR4: u32 = 0x3c;
+        pub const DR: u32 = 0x40;
+    }
+    pub mod tim {
+        pub const CR1: u32 = 0x00;
+        pub const CR2: u32 = 0x04;
+        pub const SMCR: u32 = 0x08;
+        pub const DIER: u32 = 0x0c;
+        pub const SR: u32 = 0x10;
+        pub const EGR: u32 = 0x14;
+        pub const CCMR1: u32 = 0x18;
+        pub const CCMR2: u32 = 0x1c;
+        pub const CCER: u32 = 0x20;
+        pub const CNT: u32 = 0x24;
+        pub const PSC: u32 = 0x28;
+        pub const ARR: u32 = 0x2c;
+        pub const CCR1: u32 = 0x34;
+        pub const CCR2: u32 = 0x38;
+        pub const CCR3: u32 = 0x3c;
+        pub const CCR4: u32 = 0x40;
+    }
+    pub mod adc_f4 {
+        pub const SR: u32 = 0x00;
+        pub const CR1: u32 = 0x04;
+        pub const CR2: u32 = 0x08;
+        pub const SMPR1: u32 = 0x0c;
+        pub const SMPR2: u32 = 0x10;
+        pub const SQR1: u32 = 0x2c;
+        pub const SQR2: u32 = 0x30;
+        pub const SQR3: u32 = 0x34;
+        pub const DR: u32 = 0x4c;
+    }
+    pub mod adc_h7 {
+        pub const ISR: u32 = 0x00;
+        pub const CR: u32 = 0x08;
+        pub const CFGR: u32 = 0x0c;
+        pub const SMPR1: u32 = 0x14;
+        pub const SMPR2: u32 = 0x18;
+        pub const PCSEL: u32 = 0x1c;
+        pub const SQR1: u32 = 0x30;
+        pub const SQR2: u32 = 0x34;
+        pub const SQR3: u32 = 0x38;
+        pub const SQR4: u32 = 0x3c;
+        pub const DR: u32 = 0x40;
+    }
+}
+
 #[rustfmt::skip]
 pub mod f103 {
     use super::{Instance, Ip};
@@ -169,4 +298,4 @@ pub mod h743 {
     pub const TIM3: Instance = Instance { base: 0x40000400, enable: 0x580244e8, reset: 0x58024490, bit: 1, irq: 29, clock: 0, ip: Ip::Tim };
     pub const TIM4: Instance = Instance { base: 0x40000800, enable: 0x580244e8, reset: 0x58024490, bit: 2, irq: 30, clock: 0, ip: Ip::Tim };
 }
-// SSRTOS generated body SHA256 ac0ede110fd8763801a6a38038e582f029af55df5210149f9117f2e74c3986e2
+// SSRTOS generated body SHA256 0deb50b1a9a67b74914f3ccfa4eabd7fb0fb908ebbfd86be86f575652d35c964

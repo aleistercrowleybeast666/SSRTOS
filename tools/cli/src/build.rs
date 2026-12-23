@@ -356,6 +356,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.has_burst(), "ss_burst"),
                 (self.p.burst_uart(), "ss_uart_burst"),
                 (self.p.has_scan(), "ss_adc_scan"),
+                (!self.p.bus_irqs().is_empty(),"ss_bus_irq"),
                 (super::gen::can_tx(&self.p), "ss_can_tx"),
                 (
                     super::gen::owned_controller(&self.p, &["TIM1", "TIM2"])

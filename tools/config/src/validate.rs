@@ -340,8 +340,10 @@ impl Project {
                     "invalid, duplicate or kernel-reserved peripheral",
                 ));
             }
+            d.check_events().map_err(|e|error("SS205",&field,e))?;
             if d.irq
                 .is_some_and(|n| n >= chip.irq_count || !irqs.insert(n))
+                || d.event_bus()&&crate::routing::i2c(&d.name)&&d.irq.is_none_or(|n|n+1>=chip.irq_count||!irqs.insert(n+1)||protected&&chip.budget_timer().is_some_and(|(_,line)|line==n+1))
                 || d.dma.as_ref().is_some_and(|d| !dma.insert(d))
             {
                 return Err(error(

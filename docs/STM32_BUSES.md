@@ -85,3 +85,13 @@ settings = { init=1, baud=115200, idle=1, dma_tx=1, dma_rx=1, dma_tx_slot=7 }
 槽位 1 到 8 表示 DMA1 的通道 1 到 8 或 Stream 0 到 7，槽位 9 到 16 同理对应 DMA2。F103C8 只用 1 到 7。F407 的 CHSEL 由请求表给出，G474 和 H743 使用 DMAMUX1。请求表也记录尚未接入驱动的信号。给定硬件和配置，工具确定性地匹配可用资源，保留旧 USART2 TX 的硬连线或请求。冲突时配置拒绝。参考 [请求表](../platform/stm32/streams.toml)、[主机核查脚本](../tools/stm32/streams.py) 和 [7 个 ARM 构建结果](../tests/engineering/burst-build.json)。
 
 每个启用方向保留一个 32 字节对齐的 64 字节缓冲区。核查器核对设备、所有者、请求、槽位、索引、符号长度和内核 RAM 界限。H743 限制在 AXI SRAM，按发送或接收方向维护整个分配区的 Cache。错误或取消时关闭请求并确认通道停止。不能确认时保留事务并阻止复用。无物理测量，流控时序、勘误影响、总线负载和缓存一致性的最终结果仍需在用户接线下复测。
+
+## SPI 和 I²C 中断
+
+在已启用的 SPI 或 I²C 设备中指定 `irq` 并添加 `settings.event_irq=1`。例为 F407 SPI2 的 `irq=36`，I²C1 使用事件向量 `irq=31` 同时保留错误向量 32。具体值查[芯片表](../platform/stm32/silicon.toml)。事务接口和权限不变，不能同时请求同一实例的 DMA 传输。每次中断只推进一次事件处理，所有结果保存在已有票据关联的内核缓冲区内，不调用用户回调。发起线程必须在期限内取回。仍需轮询的情况包括 SPI 的 BSY、H7 的 EOT 保持时间和旧 I²C 的 STOP 释放。应用持续不取回会超时。取消时关闭设备中断源及对应 NVIC 线，清理本实例的待处理中断，无法确认时保留事务。
+
+[事件构建](../tests/engineering/event-build.json)包括 H743 的普通 SPI 轮询和 DMA 复验。[布局复核](../tests/engineering/register-layout.json)将本地 ST CMSIS 与手工维护的寄存器偏移交叉检查。用 `python tests/engineering/register_layout.py --local 本地输入清单` 复现。导入器和 ARM GCC 分别对同一份供应商定义进行解析和编译，不属于独立审核。
+
+### H743 SPI v3 偏移更正
+
+`7e6ae48` 引入的普通 SPI v3 路径将状态寄存器看作 0x10、清除寄存器看作 0x14，旧寄存器模型也沿用了同样的假设。这会误读 IER 和尝试写 SR，传输可能无法推进。影响 H743 对应的普通 SPI 轮询和 `8a9fc77` 起的该 SPI DMA 路径。专用 QUADSPI 模块和其既往板载 Flash 读取不使用这套寄存器。依据 [ST H743 CMSIS](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h) 的 SPI_TypeDef，修正为 IER 0x10、SR 0x14 和 IFCR 0x18。新代码使用生成的常量。保留修订前的 bus-build 和 burst-build 记录用于历史追溯，原 H743 SPI 的模型及构建不可作为修订后制品的复验证据。新增测试核对只读状态、W1C 写入、保持时间和事件中断的区别。实板结果仍为 UNKNOWN。
