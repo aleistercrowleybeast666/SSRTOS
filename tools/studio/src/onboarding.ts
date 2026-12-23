@@ -1,0 +1,395 @@
+import { Json } from './api'
+import { tr } from './locale'
+import { state as s, info } from './state'
+import { btn, esc, field, grid, note, panel, row, stack, table, tag, tabbar, toggle, tools } from './widgets'
+import { audit, detail, layoutChoice, studio, task } from './workbench'
+import { environment, detect } from './environment'
+
+const boardDefaults = () => ({
+  mcu: '',
+  hse_hz: '',
+  hse_mode: '',
+  lse_hz: '',
+  lse_mode: '',
+  vdd_min_mv: '',
+  pll_source: '',
+  ldo: false,
+  keep_clock: false,
+  enable: '',
+  endpoints: '',
+})
+let tab = 'templates',
+  board = boardDefaults(),
+  hasFile = false,
+  fileReport: Json | null = null
+let checked = '',
+  mode = { template: 'minimal' }
+export function resetStarter() {
+  tab = 'templates'
+  fileReport = null
+  hasFile = false
+  board = boardDefaults()
+  checked = ''
+}
+function askIoc(choose: boolean) {
+  return task(tr('评估 IOC'), async () => {
+    const request = choose ? boardDefaults() : board
+    if (choose) {
+      fileReport = null
+      hasFile = false
+      checked = ''
+      board = request
+    }
+    try {
+      const report = await studio('assess-ioc', request, { choose })
+      if (report) {
+        hasFile = true
+        fileReport = report
+        checked = JSON.stringify(request)
+      }
+    } catch (e) {
+      hasFile = true
+      fileReport = null
+      throw e
+    }
+  })
+}
+function starter() {
+  return task(tr('创建前核对'), async () => {
+    if (!fileReport || checked !== JSON.stringify(board))
+      throw new Error(tr('设备或时钟已变更，请重新评估。'))
+    if (
+      s.dirty &&
+      !(await s.confirm(tr('放弃未保存的修改？'), tr('继续后，当前草稿将被磁盘内容替换。'), tr('放弃并继续')))
+    )
+      return
+    const form = { ...board, name: s.newName, template: mode.template, shared: s.sharedSdk }
+    const plan = await studio('create', form)
+    if (!plan) return
+    const summary = [
+      s.newName + ' · ' + plan.mode + ' · ' + plan.mcu,
+      (s.sharedSdk ? tr('共享 SDK') : tr('工程内 SDK')) + ' · ' + plan.template,
+      'hardware.toml\n' + plan.hardware_toml,
+      'system.toml\n' + plan.system_toml,
+      'SHA-256 · ' + plan.review,
+    ]
+    if (!(await s.confirm(tr('创建前核对'), summary.join('\n\n'), tr('确认并创建')))) return
+    const made = await studio('create', { ...form, review: plan.review }, { apply: true })
+    if (!made?.created || made.review !== plan.review) throw new Error(tr('请先重新比较。'))
+    await s.loadProject()
+    resetStarter()
+    info(tr('已创建独立的工程目录。'))
+  })
+}
+
+function importIoc() {
+  const current = fileReport
+  const modeKey = mode.template === 'minimal' ? 'standard' : 'protected'
+  const valid = !!current && checked === JSON.stringify(board)
+  const canCreate = valid && current?.[modeKey]?.starter?.status === 'PASS'
+  const choices: Json[] = Array.isArray(current?.devices) ? current.devices : []
+  const set = new Set(board.enable.split(',').filter(Boolean))
+  const local = { local: true, render: true }
+  const inventory = choices
+    .map((d) => {
+      const name = String(d.name),
+        selected = set.has(name)
+      return `<div class="ioc-endpoint">${toggle(
+        name,
+        { enabled: selected },
+        'enabled',
+        (d.pins || []).join(' · ') || tr('内部资源'),
+        {
+          ...local,
+          onChange: (v) => {
+            if (v) set.add(name)
+            else set.delete(name)
+            board.enable = [...set].join(',')
+          },
+        },
+      )}${d.irq != null ? tag('IRQ ' + d.irq) : ''}</div>`
+    })
+    .join('')
+  const boardFields = `<details data-id="board-options" class="desk-detail" ${hasFile && !current ? 'open' : ''}><summary>${tr('晶振、电源和型号修正')}</summary>
+    ${grid(
+      field(tr('精确料号'), board, 'mcu', { ...local, placeholder: tr('从 IOC 读取') }),
+      field('HSE · Hz', board, 'hse_hz', { ...local, placeholder: '8000000' }),
+      field('HSE', board, 'hse_mode', { ...local, choices: ['', 'crystal', 'bypass'] }),
+      field('LSE · Hz', board, 'lse_hz', { ...local, placeholder: '32768' }),
+      field('LSE', board, 'lse_mode', { ...local, choices: ['', 'crystal', 'bypass'] }),
+      field('PLL', board, 'pll_source', { ...local, choices: ['', 'HSI', 'CSI', 'HSE'] }),
+      field(tr('最低电压') + ' · mV', board, 'vdd_min_mv', { ...local, placeholder: '2700' }),
+      toggle(tr('已确认 H7 的 LDO 接线'), board, 'ldo', '', local),
+      toggle(tr('保留模板时钟'), board, 'keep_clock', '', local),
+    )}
+      ${note(tr('只填写已核实的板级信息。未声明的信息不会自动当作实测值。'))}
+    </details>`
+  return stack(
+    panel(
+      'STM32CubeMX',
+      stack(
+        hasFile ? boardFields : '',
+        inventory ? '<div class="ioc-choices">' + inventory + '</div>' : '',
+        hasFile
+          ? grid(
+              field(tr('启用设备'), board, 'enable', { ...local, placeholder: 'USART2,I2C1' }),
+              field(tr('地址与帧 ID'), board, 'endpoints', { ...local, placeholder: 'I2C1=0x3c,CAN1=0x123' }),
+            )
+          : '',
+        hasFile
+          ? row(
+              btn(tr('重新评估'), () => askIoc(false), { kind: 'soft', id: 'assess-ioc' }),
+              !valid ? tag(tr('需重新评估'), 'amber') : '',
+            )
+          : '',
+        current && Array.isArray(current.unmapped) && current.unmapped.length
+          ? note(tr('未映射') + ' · ' + current.unmapped.join(', '), 'warn')
+          : '',
+      ),
+      btn(hasFile ? tr('更换 IOC') : tr('选择 IOC 文件'), () => askIoc(true), {
+        kind: 'primary',
+        icon: 'open',
+        id: 'pick-ioc',
+      }),
+      tr('先读取资源，再选择启用的控制器。保留原始文件，不执行 CubeMX 用户代码。'),
+    ),
+    current && valid
+      ? panel(
+          tr('移植评估'),
+          stack(
+            audit(current),
+            current.clock?.message
+              ? note(current.clock.message, current.clock.status === 'PASS' ? '' : 'warn')
+              : '',
+            current.warnings?.length
+              ? detail(
+                  'ioc-warnings',
+                  tr('导入提示') + ' · ' + current.warnings.length,
+                  current.warnings.join('\n'),
+                )
+              : '',
+            detail('ioc-pins', tr('引脚、时钟和中断'), {
+              pins: current.pins,
+              clock: current.clock,
+              dma: current.dma_review,
+              irq: current.irq_review,
+              devices: current.devices,
+              annotations: current.annotations,
+            }),
+          ),
+        )
+      : '',
+    current
+      ? panel(
+          tr('创建工程'),
+          stack(
+            grid(
+              field(tr('工程名称'), s, 'newName', { local: true }),
+              field(tr('运行模式'), mode, 'template', {
+                ...local,
+                choices: ['minimal', 'protected_app'],
+                choiceLabels: { minimal: 'Standard', protected_app: 'Protected' },
+              }),
+            ),
+            layoutChoice(),
+            !canCreate
+              ? note(
+                  valid ? tr('所选模板未通过，先处理上方说明。') : tr('设备或时钟已变更，请重新评估。'),
+                  'warn',
+                )
+              : '',
+            row(
+              btn(tr('选择目录并预览'), starter, {
+                id: 'create-ioc',
+                icon: 'new',
+                kind: 'primary',
+                disabled: !canCreate,
+              }),
+            ),
+          ),
+        )
+      : '',
+  )
+}
+
+const localDb = { filter: 'STM32F407V', mcu: 'STM32F407VET6', select: '', generation: '' }
+let parts: Json | null = null,
+  chosen: Json | null = null,
+  details: Json | null = null,
+  generated: Json | null = null
+function query(op: string) {
+  return task(tr('芯片资料'), async () => {
+    const { mcu, filter, select, generation } = localDb
+    if (op === 'chip-list') {
+      parts = await studio(op, { filter })
+      return
+    }
+    if (op === 'assess-chip') {
+      chosen = details = generated = null
+      chosen = await studio(op, { mcu })
+      return
+    }
+    if (op === 'chip-inspect') {
+      details = null
+      details = await studio(op, { mcu, select })
+      return
+    }
+    const change = await studio(op, op === 'chip-select' ? { generation } : { mcu, select })
+    if (change) {
+      generated = change
+      localDb.generation = change.generation ?? change.active ?? ''
+    }
+  })
+}
+function chips() {
+  const shown: Json[] = parts?.matches?.slice(0, 30) || []
+  const select = (part: string) => {
+    localDb.mcu = part
+    chosen = details = generated = null
+    s.render()
+  }
+  const target = chosen && chosen.part === localDb.mcu ? chosen : null
+  const canStart =
+    target?.adapter &&
+    s.catalog.templates.some((t: Json) => t.id === 'minimal' && t.starter_mcus?.includes(localDb.mcu))
+  const listed = (s.catalog.profiles as Json[]).filter((p) => p.mcu.startsWith('STM32'))
+  return stack(
+    panel(
+      tr('已安装平台'),
+      stack(
+        grid(
+          field(tr('精确料号'), localDb, 'mcu', {
+            local: true,
+            onChange: () => {
+              chosen = details = generated = null
+            },
+            render: true,
+          }),
+          field(tr('直接选择'), { part: '' }, 'part', {
+            local: true,
+            choices: ['', ...listed.map((p) => p.mcu)],
+            onChange: (v) => {
+              if (v) select(v)
+            },
+          }),
+        ),
+        row(
+          btn(tr('评估型号'), () => query('assess-chip'), { id: 'assess-chip', kind: 'primary' }),
+          canStart
+            ? btn(
+                tr('用此型号新建'),
+                () => {
+                  s.template = 'minimal'
+                  s.starterMcu = localDb.mcu
+                  tab = 'templates'
+                  s.render()
+                },
+                { kind: 'soft', id: 'use-chip' },
+              )
+            : '',
+        ),
+        target ? audit(target) : '',
+      ),
+      tag(String(listed.length) + ' STM32'),
+      tr('选择已安装的适配，或输入需要分析的新料号。'),
+    ),
+    panel(
+      tr('本地 CubeMX 数据库'),
+      stack(
+        row(
+          field(tr('型号前缀'), localDb, 'filter', { local: true }),
+          btn(tr('搜索本地资料'), () => query('chip-list'), { icon: 'search', id: 'find-chip' }),
+        ),
+        parts
+          ? row(
+              tag(parts.version),
+              tag(tr('资料条目') + ' · ' + parts.count),
+              tag(tr('匹配') + ' · ' + parts.matches.length),
+            )
+          : '',
+        parts
+          ? table(
+              [tr('封装料号'), tr('封装'), 'CPU', 'Flash · KiB', 'RAM · KiB'],
+              shown.map((p) => [
+                btn(p.part, () => select(p.part), { kind: 'quiet mono small' }),
+                esc(p.package),
+                esc(p.Core),
+                esc(p.Flash),
+                esc(p.Ram),
+              ]),
+            )
+          : '',
+        parts?.matches?.length > 30 ? note(tr('只显示前 30 项，可缩小搜索范围。')) : '',
+        note(tr('x 是料号通配符。生成工程前应核实精确型号。芯片资料留在本机。')),
+      ),
+    ),
+    panel(
+      tr('生成芯片描述'),
+      stack(
+        row(
+          tag(localDb.mcu),
+          field(tr('外设筛选'), localDb, 'select', {
+            local: true,
+            placeholder: 'USART2,SPI1',
+            onChange: () => {
+              details = null
+            },
+            render: true,
+          }),
+          btn(tr('读取引脚和 DMA'), () => query('chip-inspect'), { id: 'inspect-chip' }),
+        ),
+        details
+          ? stack(
+              row(
+                tag(tr('引脚') + ' · ' + Object.keys(details.pads ?? {}).length),
+                tag(tr('外设') + ' · ' + Object.keys(details.devices ?? {}).length),
+              ),
+              detail('chip-pads', tr('引脚复用'), details.pads),
+              detail('chip-ip', tr('外设、IRQ 和 DMA'), details.devices),
+              detail('chip-caps', tr('内存和启动条件'), {
+                memory: details.memory,
+                clock: details.clock_tree,
+                startup: details.startup,
+                warnings: details.warnings,
+              }),
+              btn(tr('选择目录并生成'), () => query('chip-generate'), { id: 'generate-chip', kind: 'soft' }),
+            )
+          : '',
+        generated ? detail('generated', tr('生成记录'), generated, true) : '',
+        row(
+          field(tr('历史版本摘要'), localDb, 'generation', { local: true, render: true }),
+          btn(tr('切换本地描述版本'), () => query('chip-select'), {
+            id: 'select-chip',
+            disabled: !/^[0-9a-f]{64}$/.test(localDb.generation),
+          }),
+        ),
+        note(tr('生成的寄存器和实例描述需配套 IP 行为和平台启动代码。仅生成资料不授予构建或实板结论。')),
+      ),
+    ),
+  )
+}
+export function homeTabs() {
+  return `<div class="desk-tabs">${tabbar(
+    [
+      ['templates', tr('工程模板')],
+      ['ioc', tr('导入 IOC')],
+      ['chips', tr('芯片资料')],
+      ['environment', tr('开发环境')],
+    ],
+    tab,
+    (key) => {
+      tab = key
+      s.render()
+      if (tab === 'environment') void detect(false)
+    },
+  )}</div>`
+}
+export function homeContent() {
+  return tab === 'ioc'
+    ? importIoc()
+    : tab === 'chips'
+      ? chips()
+      : tab === 'environment'
+        ? environment(false)
+        : ''
+}

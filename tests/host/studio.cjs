@@ -51,9 +51,22 @@ async function message(p) {
     })
   if (p.op === 'new') {
     const dest = path.join(workspace, p.data.name)
-    const r = await command(['new', dest, p.data.template, ...(p.data.mcu ? ['--mcu', p.data.mcu] : [])])
+    const r = await command(['new', dest, p.data.template, '--shared-sdk', ...(p.data.mcu ? ['--mcu', p.data.mcu] : [])])
     if (r.ok) project = dest
     return { id: p.id, ...r }
+  }
+  if (p.op === 'studio') {
+    const args = ['studio', p.action]
+    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,'tests/host/fixtures/reference.ioc'))
+    if (p.action === 'create') args.push('--parent',workspace)
+    if (['assess-project','sdk-status','vendor','vendor-clear','sdk-upgrade','sdk-rollback'].includes(p.action)) args.push('--project',project)
+    if (p.apply) {
+      assert.equal(p.action, 'create', 'No tool installs, hardware actions or SDK changes during browser tests')
+      args.push('--apply')
+    }
+    const reply=await command(args,p.data)
+    if (p.action==='create' && reply.ok && reply.data?.created) project=reply.data.project
+    return {id:p.id,...reply}
   }
   if (p.op === 'ioc')
     return {
@@ -132,7 +145,7 @@ async function main() {
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
-  const created = await command(['new', primary, template])
+  const created = await command(['new', primary, template, '--shared-sdk'])
   assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -175,7 +188,7 @@ async function main() {
     const idle = async () => page.locator('#busy').waitFor({ state: 'hidden', timeout: 90000 })
     const go = async (pageName) => {
       await idle()
-      const group = {kernel:'apps',connections:'apps',services:'apps',timing:'apps',permissions:'apps',pcb:'hardware',analysis:'build',verify:'build',toml:'code'}[pageName]
+      const group = {kernel:'apps',connections:'apps',services:'apps',timing:'apps',permissions:'apps',pcb:'hardware',migration:'hardware',clock:'hardware',environment:'build',analysis:'build',verify:'build',toml:'code'}[pageName]
       if (group) {
         if (!(await page.locator('[data-subpage="'+pageName+'"]').count())) {
           await page.locator('[data-page="'+group+'"]').click()
@@ -207,6 +220,11 @@ async function main() {
       screenshot,
       validate,
       editor: () => command(['editor', project]),
+    }
+    if (process.argv.includes('--workbench')) {
+      await require('./studio_workbench.cjs')({...form,command,idle,current:()=>project})
+      assert.deepEqual(errors,[])
+      return
     }
     if (process.argv.includes('--storage')) {
       await require('./studio_storage.cjs')({...form, project, command, idle})

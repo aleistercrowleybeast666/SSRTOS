@@ -27,10 +27,23 @@ pub struct Family {
     series: String,
     database: String,
     clocks: Vec<String>,
+    #[serde(default)]
+    clock_controls: ClockControls,
     reference: Vec<String>,
     scope: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     preset: Option<Preset>,
+}
+
+/// Display hints for the reviewed solver. They never authorize hardware.
+#[derive(Debug, Default, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+struct ClockControls {
+    vdd_floor: bool,
+    ldo: bool,
+    outputs: Vec<String>,
+    auxiliary: BTreeMap<String, Vec<String>>,
+    peripheral: BTreeMap<String, Vec<String>>,
 }
 
 /// Authoring suggestion only. The full project is validated on every change.

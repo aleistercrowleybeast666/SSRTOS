@@ -28,10 +28,7 @@ import {
 function packageDrawing(count: number) {
   // Package silhouette only. Do not present arbitrary pads as physical routes.
   const n = Math.min(48, Math.floor(count / 4))
-  const edge = Array.from(
-    { length: n },
-    (_, i) => `<path d="M${48 + (104 * i) / (n - 1)} 26v13" />`,
-  ).join('')
+  const edge = Array.from({ length: n }, (_, i) => `<path d="M${48 + (104 * i) / (n - 1)} 26v13" />`).join('')
   return `<svg class="package" viewBox="0 0 200 200" aria-label="${tr('封装示意')}"><g stroke="#b6d4ff" stroke-width="${76 / n}">${[0, 90, 180, 270].map((d) => `<g transform="rotate(${d} 100 100)">${edge}</g>`).join('')}</g>
     <rect x="36" y="36" width="128" height="128" rx="6" fill="#101d39" stroke="#739bd3"/>
     <rect x="41" y="41" width="118" height="118" rx="4" fill="#1a3154" stroke="#45618b"/>
@@ -102,6 +99,7 @@ function clockPanel(hw: Hardware, c: Json) {
           )
         : '',
       row(
+        btn(tr('打开时钟树'), () => s.navigate('clock'), { id: 'clock-tree', icon: 'time', kind: 'soft' }),
         btn(tr('恢复 HSI'), () => choose(false), {
           id: 'clock-reset',
           disabled: !active && hw.cpu_hz === c.clock_hz,
@@ -124,12 +122,7 @@ function clockPanel(hw: Hardware, c: Json) {
       '<p class="muted">' + tr('以上为配置推算。请在上板前检查供电、时钟源和引脚。') + '</p>',
       hw.vendor
         ? note(
-            'STM32Cube · ' +
-              hw.vendor.api +
-              ' · ' +
-              hw.vendor.owner +
-              ' · ' +
-              hw.vendor.devices.join(', '),
+            'STM32Cube · ' + hw.vendor.api + ' · ' + hw.vendor.owner + ' · ' + hw.vendor.devices.join(', '),
           )
         : '',
     ),
@@ -225,7 +218,7 @@ export function hardware() {
   const active = hw.devices.filter((d) => d.settings.init === 1).length
   const virtual = c.simulation_only
   const reference = c.cpu_reference
-  const tiles = `<div class="overview-stats">${stat(virtual || esp ? tr('计时基准') : tr('主频'), hw.cpu_hz / 1e6 + ' MHz', reference ? tr('标称仿真时钟') : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : hw.clock?.source ?? tr('参考复位时钟'))}${stat(virtual || reference ? tr('代码空间') : tr('可用 Flash'), bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? tr('片内 DRAM') : tr('连续 RAM'), bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat(tr('指令 IRAM'), bytes(128 * 1024), '0x40380000') : stat(tr('外设实例'), String(hw.devices.length), `${active} ${tr('个启用 ·')} ${assigned} ${tr('个引脚')}`)}</div>`
+  const tiles = `<div class="overview-stats">${stat(virtual || esp ? tr('计时基准') : tr('主频'), hw.cpu_hz / 1e6 + ' MHz', reference ? tr('标称仿真时钟') : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : (hw.clock?.source ?? tr('参考复位时钟')))}${stat(virtual || reference ? tr('代码空间') : tr('可用 Flash'), bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? tr('片内 DRAM') : tr('连续 RAM'), bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat(tr('指令 IRAM'), bytes(128 * 1024), '0x40380000') : stat(tr('外设实例'), String(hw.devices.length), `${active} ${tr('个启用 ·')} ${assigned} ${tr('个引脚')}`)}</div>`
   return stack(
     `<section class="board-banner"><div class="board-copy"><small>${tr('MCU 型号')}　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
     <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
@@ -320,9 +313,7 @@ export function hardware() {
           : virtual
             ? panel(
                 tr('核间通信'),
-                note(
-                  tr('每个应用静态绑定 CPU 0 或 1，使用直接队列或固定缓冲池。核间通知由 CLINT 触发。'),
-                ),
+                note(tr('每个应用静态绑定 CPU 0 或 1，使用直接队列或固定缓冲池。核间通知由 CLINT 触发。')),
               )
             : panel(
                 tr('硬件连接'),
@@ -384,8 +375,7 @@ async function pickIoc() {
   }
   const result = await request<Json | null>('ioc')
   if (!result) return
-  if (s.dirty || s.revision !== result.revision)
-    throw new Error(tr('配置与磁盘版本不同。重新载入后再预览。'))
+  if (s.dirty || s.revision !== result.revision) throw new Error(tr('配置与磁盘版本不同。重新载入后再预览。'))
   s.iocKeep = false
   s.iocPrefer = ''
   s.iocChoice = JSON.stringify({ keep: false, prefer: '' })
@@ -398,8 +388,7 @@ function importPreview(ioc: Json) {
     .map((v: string, i: number) => note(v, i < ioc.conflicts.length ? 'warn' : ''))
     .join('')
   const stale = s.iocChoice !== JSON.stringify({ keep: s.iocKeep, prefer: s.iocPrefer })
-  const cell = (value: unknown) =>
-    '<code>' + esc(value === null ? '—' : JSON.stringify(value)) + '</code>'
+  const cell = (value: unknown) => '<code>' + esc(value === null ? '—' : JSON.stringify(value)) + '</code>'
   return panel(
     tr('IOC 导入预览'),
     stack(
@@ -671,9 +660,7 @@ export function pcb() {
         note(
           profile().simulation_only
             ? tr('本机型使用模拟机 CLINT 和调试终端。')
-            : tr(
-                '裸机示例只操作系统定时器、中断控制器及仿真诊断串口。板级引脚、复用和无线组件尚未适配。',
-              ),
+            : tr('裸机示例只操作系统定时器、中断控制器及仿真诊断串口。板级引脚、复用和无线组件尚未适配。'),
         ),
         btn(tr('查看目标配置'), () => s.navigate('hardware'), { icon: 'circuit' }),
       ),
@@ -744,9 +731,7 @@ export function pcb() {
         ),
       ),
     ),
-    note(
-      tr('PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。'),
-    ),
+    note(tr('PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。')),
   )
 }
 
@@ -869,8 +854,7 @@ function traceSelector(k: Json) {
     k.mpu &&
     !k.tickless
   const supported = physical && !protectedMode()
-  const budget =
-    s.catalog.schema?.system?.definitions?.Kernel?.properties?.budget_trace?.type === 'boolean'
+  const budget = s.catalog.schema?.system?.definitions?.Kernel?.properties?.budget_trace?.type === 'boolean'
   const options = ['off']
   if (physical && protectedMode() && budget) options.push('budget_trace')
   if (supported) {

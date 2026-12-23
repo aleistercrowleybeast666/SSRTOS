@@ -4,6 +4,7 @@ export type Job = () => void | Promise<void>
 export const pages = () =>
   [
     ['hardware', 'chip', tr('硬件'), 'Hardware'],
+    ['clock', 'time', tr('时钟树'), 'Clock tree'],
     ['pcb', 'circuit', tr('引脚与外设'), 'PCB'],
     ['kernel', 'kernel', tr('内核'), 'Kernel'],
     ['apps', 'apps', tr('应用与线程'), 'Applications'],
@@ -13,6 +14,7 @@ export const pages = () =>
     ['services', 'service', tr('系统服务'), 'Services'],
     ['code', 'file', tr('代码'), 'Code'],
     ['build', 'build', tr('构建'), 'Build'],
+    ['environment', 'build', tr('开发环境'), 'Environment'],
     ['verify', 'shield', tr('验证结果'), 'Verification'],
     ['analysis', 'bar', tr('资源分析'), 'Analysis'],
     ['debug', 'debug', tr('调试与串口'), 'Debug'],
@@ -89,7 +91,9 @@ export const state = {
   },
   terminal: '',
   newName: 'my_control',
-  template: 'components',
+  template: 'minimal',
+  sharedSdk: false,
+  loadProject: async () => {},
   starterMcu: '',
   newDevice: '',
   newPin: '',
@@ -102,8 +106,7 @@ export const state = {
   command: async (_name: string, _options?: Json) => {},
   confirm: async (_title: string, _detail: string, _button: string) => false,
 }
-export const $ = <T extends Element = HTMLElement>(selector: string) =>
-  document.querySelector<T>(selector)!
+export const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 export const all = <T extends Element = HTMLElement>(selector: string) => [
   ...document.querySelectorAll<T>(selector),
 ]
@@ -181,13 +184,4 @@ export function bytes(n: number | null | undefined) {
 export function ratio(n: number, max: number) {
   return max > 0 ? Math.min(100, Math.max(0, (n / max) * 100)) : 0
 }
-export const hues = [
-  '#225fc8',
-  '#147771',
-  '#ab6542',
-  '#8461af',
-  '#598550',
-  '#bc5273',
-  '#18758f',
-  '#806538',
-]
+export const hues = ['#225fc8', '#147771', '#ab6542', '#8461af', '#598550', '#bc5273', '#18758f', '#806538']

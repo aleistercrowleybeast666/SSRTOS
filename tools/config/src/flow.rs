@@ -13,13 +13,26 @@ enum Entry {
 }
 type Map = BTreeMap<String, BTreeMap<String, Entry>>;
 type OptionPair = (u8, u8);
-pub(crate) fn choices(driver: &str, request: &str) -> Vec<OptionPair> {
+fn all_routes() -> &'static Map {
     static ROUTES: OnceLock<Map> = OnceLock::new();
-    let rows = ROUTES.get_or_init(|| {
+    ROUTES.get_or_init(|| {
         toml::from_str(include_str!("../../../platform/stm32/streams.toml"))
             .expect("SDK DMA schema")
-    });
-    match rows.get(driver).and_then(|r| r.get(request)) {
+    })
+}
+/// Host inventory uses the allocator's exact (physical slot, selector) pairs.
+/// This is capability data, not a grant or a claim that a slot is free.
+pub fn catalog(driver: &str) -> BTreeMap<&'static str, Vec<(u8, u8)>> {
+    all_routes()
+        .get(driver)
+        .into_iter()
+        .flat_map(|m| m.keys())
+        .map(|k| (k.as_str(), choices(driver, k)))
+        .collect()
+}
+
+pub(crate) fn choices(driver: &str, request: &str) -> Vec<OptionPair> {
+    match all_routes().get(driver).and_then(|r| r.get(request)) {
         None => vec![],
         Some(Entry::Mux(id)) => (1..=16).map(|n| (n, *id)).collect(),
         Some(Entry::Fixed(spec)) => spec

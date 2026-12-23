@@ -755,3 +755,8 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 
 SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工程路径由本地选择器提供，执行动作限定为现有 CLI 的配置、预览、复核、安装和 SDK 操作。VS Code 工程发现排除嵌入 SDK 的示例。新增 16 个公开 C 入口说明，同步 Rust 包装、实例补全和编辑器索引。277 项 Rust 回归、57 个帮助入口、Windows 桌面端和 VSIX 构建通过。[32 次 CLI 交叉核对](../tests/engineering/studio-bridge.json) 包含配置审查、过期复核、路径、时钟、2,674 个本地资料条目、138 个 C 与 142 个 Rust 索引项。界面操作另验。
 [真实 Rust GNU 安装](../tests/engineering/toolchain-rust.json) 通过。[QEMU 复验](../tests/engineering/toolchain-simulation-runtime.json) 保留无额外运行库时启动失败。在空系统 PATH 基础上仅提供 Rust GNU 的 RUSTUP_HOME，由 CLI 附加匹配的运行库目录后通过。无新硬件或发行授权。
+
+## 生成器专项 6d · SSStudio 启动、IOC 和静态时钟
+
+[图形工作流](SSSTUDIO.md) 支持模板、IOC、芯片资料和本地开发环境，默认复制 SDK，允许共享。兼容性按模板、目标制品和实板分开。时钟树复用平台约束和同一求解器，修改后重新检查才可应用。静态 DMA 候选来自分配器。277 项 Rust 回归通过。
+[离线编辑器实验](../tests/host/studio_workbench.cjs) 两种布局、两种主题及语言、窄窗口、选择和取消、读取本地数据库与创建 Protected 工程均通过。只启用 USART2，GPIOD 保持未初始化。按 HSE 8 MHz、最低 3000 mV 求解 168 MHz CPU 和 48 MHz USB，手工 0 WS 被拒，恢复 5 WS 后成功保存再读取，PLL1Q 分频 7、80 ppm 作为输入。数据为配置计算，不是测量。

@@ -1,25 +1,15 @@
 import { Json, Raw, Snapshot, cli, request, signal, cleanError, CliError } from './api'
 import { failedChecks, matchesImage, reviewStatus } from './checks'
-import {
-  $,
-  dirty,
-  info,
-  log,
-  model,
-  Page,
-  pageName,
-  pages,
-  profile,
-  showError,
-  state as s,
-} from './state'
+import { $, dirty, info, log, model, Page, pageName, pages, profile, showError, state as s } from './state'
 import { action, bind, btn, esc, installWidgets, resetWidgets, row, tabbar, tag, tools } from './widgets'
 import { code, currentFile, mountCode, resetCode, sourceAction } from './code'
+import { clockTree, resetClock } from './clock-tree'
 import { hardware, kernel, pcb } from './hardware'
 import { applications, permissions, services, timing } from './applications'
 import { graph, mountGraph } from './graph'
 import { analysis, compiler, debug, verification } from './reports'
 import { icon, logo } from './icons'
+import { environment, detect } from './environment'
 import { home, mountHome, resetHome } from './home'
 import { applyAppearance, appearance, type Appearance, count, tr } from './locale'
 
@@ -155,10 +145,10 @@ async function navigate(page: Page) {
   s.page = page
   s.showNew = false
   render()
-  if (['analysis', 'verify'].includes(page) && !s.dirty && !s.report && !s.checkError)
-    await loadReport(true)
+  if (['analysis', 'verify'].includes(page) && !s.dirty && !s.report && !s.checkError) await loadReport(true)
   if (page === 'code' && !s.dirty) await command('source-list')
   if (page === 'build' && !s.doctor) await command('doctor')
+  if (page === 'environment') await detect(true)
 }
 function pickedPage(page: string): Page {
   if (page === 'dap' && model() && !s.busy && ['f407', 'g474', 'h743'].includes(profile().driver)) {
@@ -238,6 +228,7 @@ async function openProject() {
   s.positions.clear()
   s.zoom = 1
   s.ioc = null
+  resetClock()
   resetCode()
   s.wireSource = ''
   s.graphScroll = { x: 0, y: 0 }
@@ -267,7 +258,8 @@ async function switchProject(op: 'pick' | 'new' | 'reload') {
     return
   if (op !== 'reload') {
     const chosen = await request<Json | null>(op, {
-      data: op === 'new' ? { template: s.template, name: s.newName, mcu: s.starterMcu } : {},
+      data:
+        op === 'new' ? { template: s.template, name: s.newName, mcu: s.starterMcu, shared: s.sharedSdk } : {},
     })
     if (!chosen) return
   }
@@ -391,9 +383,7 @@ async function command(name: string, options: Json = {}) {
   const inspect = artifact || name === 'port-check'
   const beforeSave =
     (timing ||
-      ['build', 'test', 'generate', 'verify', 'scaffold', 'impact', 'report', 'port-check'].includes(
-        name,
-      )) &&
+      ['build', 'test', 'generate', 'verify', 'scaffold', 'impact', 'report', 'port-check'].includes(name)) &&
     s.dirty
   if (
     beforeSave &&
@@ -446,8 +436,7 @@ async function command(name: string, options: Json = {}) {
         throw new Error(tr('配置与磁盘版本不同。重新载入后再预览。'))
       const chosen = { keep: s.iocKeep, prefer: s.iocPrefer }
       if (name === 'ioc-apply') {
-        if (!s.ioc.can_apply || s.iocChoice !== JSON.stringify(chosen))
-          throw new Error(tr('请先重新比较。'))
+        if (!s.ioc.can_apply || s.iocChoice !== JSON.stringify(chosen)) throw new Error(tr('请先重新比较。'))
         if (
           !(await confirm(
             tr('导入硬件配置'),
@@ -497,8 +486,7 @@ async function command(name: string, options: Json = {}) {
         s.driverPlan = result
       }
     } else if (name === 'bench') {
-      s.terminal +=
-        '\n> ss ' + options.action + (options.execute ? ' --execute' : '  ' + tr('[预演]')) + '\n'
+      s.terminal += '\n> ss ' + options.action + (options.execute ? ' --execute' : '  ' + tr('[预演]')) + '\n'
       const result = await request('bench', options)
       if (options.action === 'inspect' && options.execute && result.inspection) {
         if (s.sim) s.report = s.impact = s.verified = null
@@ -532,11 +520,7 @@ async function command(name: string, options: Json = {}) {
           return
         }
         if (
-          !(await confirm(
-            tr('创建应用源码？'),
-            plan.preview.map((v: Json) => v.file).join('\n'),
-            tr('创建'),
-          ))
+          !(await confirm(tr('创建应用源码？'), plan.preview.map((v: Json) => v.file).join('\n'), tr('创建')))
         )
           return
       }
@@ -693,15 +677,11 @@ function preferences() {
   const english = appearance.language === 'en'
   const dark = appearance.theme === 'dark'
   return tools(
-    btn(
-      english ? '中文' : 'EN',
-      () => changeAppearance({ language: english ? 'zh-CN' : 'en' }, 'language'),
-      {
-        id: 'language',
-        kind: 'quiet language-button',
-        title: english ? '切换到中文' : 'Switch to English',
-      },
-    ),
+    btn(english ? '中文' : 'EN', () => changeAppearance({ language: english ? 'zh-CN' : 'en' }, 'language'), {
+      id: 'language',
+      kind: 'quiet language-button',
+      title: english ? '切换到中文' : 'Switch to English',
+    }),
     btn('', () => changeAppearance({ theme: dark ? 'light' : 'dark' }, 'theme'), {
       icon: dark ? 'sun' : 'moon',
       id: 'theme',
@@ -713,7 +693,7 @@ function preferences() {
 type Section = { id: Page; label: string; glyph: string; children: Page[] }
 function sections(): Section[] {
   return [
-    { id: 'hardware', label: tr('硬件'), glyph: 'chip', children: ['hardware', 'pcb'] },
+    { id: 'hardware', label: tr('硬件'), glyph: 'chip', children: ['hardware', 'pcb', 'clock'] },
     {
       id: 'apps',
       label: tr('应用'),
@@ -721,7 +701,12 @@ function sections(): Section[] {
       children: ['apps', 'connections', 'permissions', 'timing', 'services', 'kernel'],
     },
     { id: 'code', label: tr('代码'), glyph: 'file', children: ['code', 'toml'] },
-    { id: 'build', label: tr('构建'), glyph: 'build', children: ['build', 'analysis', 'verify'] },
+    {
+      id: 'build',
+      label: tr('构建'),
+      glyph: 'build',
+      children: ['build', 'analysis', 'verify', 'environment'],
+    },
     { id: 'debug', label: tr('调试'), glyph: 'debug', children: ['debug'] },
   ]
 }
@@ -784,9 +769,7 @@ function header() {
       icon: 'save',
       id: 'save',
       title:
-        s.page === 'code' && (!s.dirty || s.sourceDirty)
-          ? tr('保存文件 (Ctrl+S)')
-          : tr('保存配置 (Ctrl+S)'),
+        s.page === 'code' && (!s.dirty || s.sourceDirty) ? tr('保存文件 (Ctrl+S)') : tr('保存配置 (Ctrl+S)'),
     }),
     btn(tr('校验'), () => command('validate'), { icon: 'check', id: 'validate' }),
     btn(
@@ -819,6 +802,7 @@ function render() {
   resetWidgets()
   const views: Record<Page, () => string> = {
     hardware,
+    clock: clockTree,
     pcb,
     kernel,
     apps: applications,
@@ -827,6 +811,7 @@ function render() {
     timing,
     services,
     build: compiler,
+    environment,
     analysis,
     verify: verification,
     debug,
@@ -899,17 +884,11 @@ function render() {
   })
 }
 async function start() {
-  Object.assign(s, { render, status, schedule, navigate, command, confirm })
+  Object.assign(s, { render, status, schedule, navigate, command, confirm, loadProject: openProject })
   installWidgets()
   narrow.addEventListener('change', closeNavigation)
   window.addEventListener('keydown', (e) => {
-    if (
-      (e.ctrlKey || e.metaKey) &&
-      !s.busy &&
-      s.path &&
-      !s.showNew &&
-      !$('#confirm').hasAttribute('open')
-    ) {
+    if ((e.ctrlKey || e.metaKey) && !s.busy && s.path && !s.showNew && !$('#confirm').hasAttribute('open')) {
       if (e.key.toLowerCase() === 's') {
         e.preventDefault()
         void command('save')
@@ -981,6 +960,7 @@ async function start() {
   }
   render()
   if (s.path && s.page === 'code') await command('source-list')
+  if (s.path && s.page === 'environment') await detect(true)
   if (s.path && ['analysis', 'verify'].includes(s.page)) await loadReport(true)
 }
 start().catch((e) => {
