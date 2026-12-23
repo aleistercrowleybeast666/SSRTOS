@@ -1,5 +1,6 @@
 """Offline checks. Table mutations only affect temporary copies."""
 import argparse
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -14,7 +15,8 @@ def adapter(tmp):
         for write in (0, 1):
             (tmp / "ss_services.h").write_text(
                 '#include "ss_media.h"\n#include "ss_store.h"\n#define SS_STORAGE_DEVICE 9u\n'
-                f"#define SS_STORAGE_CONTROLLER_{bus} 1\n#define SS_STORAGE_WRITABLE {write}u\n", "ascii")
+                f"#define SS_STORAGE_CONTROLLER_{bus} 1\n#define SS_STORAGE_WRITABLE {write}u\n"
+                + ("#define SS_STORAGE_CARD_MAX_BLOCKS 4u\n" if bus == "SDMMC1" else ""), "ascii")
             binary = tmp / f"{bus}{write}.exe"
             for opt in ("-O0", "-O2"):
                 subprocess.run(["gcc", "-std=c11", opt, "-Werror", "-Wall", "-Wextra", "-Wpedantic",
@@ -69,7 +71,7 @@ def linked(project, case):
     text = subprocess.check_output(["arm-none-eabi-nm", "-C", out / "firmware.elf"]).decode("utf8")
     c.require(" ss_driver_media_try" in text and " ss_driver_sd_read_try" not in text
               and " ss_driver_qspi_identify" not in text, "wrong ABI")
-    c.require(("::sd::Reader::transmit" in text) == (case in media.PAIRS)
+    c.require(bool(re.search(r"::sd::(?:Reader|Stream<[^>]*>)::transmit",text)) == (case in media.PAIRS)
               and ("::next_write" in text) == (case == "pair_build_only"), "unexpected write paths")
     return dict(case=case, sdk=c.identity(sdk), row=row, proofs=extra["theorems"],
                 sectors=[a.get("permissions", []) for a in system["apps"]])

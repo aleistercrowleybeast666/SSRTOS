@@ -309,6 +309,43 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         None
     };
+    let card_idma = if p.card_idma() {
+        let (addr, span) = main.allocation("ss_card_staging")?;
+        let end = addr.checked_add(span).ok_or("SDMMC window overflow")?;
+        check(
+            p.native_card()
+                && !sim
+                && chip.driver == "h743"
+                && span == p.card_blocks() * 512
+                && addr.is_multiple_of(32)
+                && addr >= ram_base
+                && addr >= 0x2400_0000
+                && end <= 0x2408_0000
+                && end <= kernel_limit - msp,
+            "SDMMC IDMA staging size, alignment or AXI reachability",
+        )?;
+        for (active, name) in [
+            (dma.is_some(), "ss_dma_staging"),
+            (burst.is_some(), "ss_burst_staging"),
+        ] {
+            if active {
+                let (other, bytes) = main.allocation(name)?;
+                check(
+                    other >= end || other.checked_add(bytes).is_some_and(|limit| limit <= addr),
+                    "SDMMC staging aliases another DMA allocation",
+                )?;
+            }
+        }
+        Some(
+            json!({"address":addr,"bytes":span,"alignment":32,"coherency_required":hw.dcache,"hardware":"UNKNOWN"}),
+        )
+    } else {
+        check(
+            main.symbol("ss_card_staging").is_err(),
+            "unexpected SDMMC staging",
+        )?;
+        None
+    };
     let config = main.section(".ss_config")?;
     let digest = Sha256::digest(serde_json::to_vec(&p)?);
     check(
@@ -555,7 +592,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
+        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"card_idma":card_idma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_status":"UNKNOWN"},
         "simulation":sim,"mode":s.mode
     }))

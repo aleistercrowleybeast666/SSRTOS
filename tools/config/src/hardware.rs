@@ -594,6 +594,8 @@ impl Project {
                 "FLASH" => {param=self.hardware.flash_bytes; "Flash".into()},
                 "SDIO" | "SDMMC1" => {
                     param = self.media_parameter(d, enabled).map_err(issue)?;
+                    // The old single-block PIO profile is encoded as zero.
+                    mask=((self.card_blocks()-1) as u16) | (u16::from(self.card_idma())<<8);
                     if d.name == "SDIO" {
                         "Sdio".into()
                     } else {
@@ -646,7 +648,7 @@ impl Project {
                             | ("I2C1" | "I2C2", "bus_clear")
                             | ("TIM1" | "TIM2", "period_us" | "internal_pwm")
                             | ("FDCAN1", "external" | "rx_id")
-                            | ("SDIO" | "SDMMC1", "read_blocks")
+                            | ("SDIO" | "SDMMC1", "read_blocks" | "max_blocks" | "idma")
                             | ("QUADSPI", "nor_blocks")
                             | ("SDIO" | "SDMMC1" | "QUADSPI", "write_blocks")
                             | ("CAN1", "external")

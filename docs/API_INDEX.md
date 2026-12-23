@@ -1,6 +1,6 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 122 个 C 入口，Rust 提供 120 个公开函数或方法，对应其中 114 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+SDK 头文件有 143 个 C 入口，Rust 提供 147 个公开函数或方法，对应其中 135 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
 其中 8 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
@@ -62,26 +62,46 @@ SDK 头文件有 122 个 C 入口，Rust 提供 120 个公开函数或方法，�
 
 |C 声明|Rust 包装器|
 |---|---|
+|`SsResult ss_driver_gpio_edge_try(SsId id, uint32_t pin, uint32_t *level);`|[`ss::driver::Device::gpio_edge_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_gpio_read(SsId id, uint32_t pin, uint32_t *level);`|[`ss::driver::Device::pin`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_gpio_write(SsId id, uint32_t pin, uint32_t level);`|[`ss::driver::Device::set_pin`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_driver_uart_send_try(SsId id, uint32_t byte);`|[`ss::driver::Device::send_byte`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);`|[`ss::driver::Device::receive_byte`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_uart_send_try(SsId id, uint32_t byte);`|[`ss::driver::Device::uart_send_word`](../sdk/rust/src/lib.rs)<br>[`ss::driver::Device::send_byte`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);`|[`ss::driver::Device::uart_receive_word`](../sdk/rust/src/lib.rs)<br>[`ss::driver::Device::receive_byte`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet);`|[`ss::driver::Device::uart_read_try`](../sdk/rust/src/lib.rs)|
-|`SsResult ss_driver_spi_start(SsId id, uint32_t cs, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::spi_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_spi_start(SsId id, uint32_t cs, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::spi_start`](../sdk/rust/src/lib.rs)<br>[`ss::driver::Device::spi_exchange_start`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::i2c_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::uart_dma_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_adc_scan_start(SsId id, SsTick timeout, uint32_t *generation);`|[`ss::driver::Device::adc_scan_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_rtc_read_try(SsId id, uint32_t *unix_seconds);`|[`ss::driver::Device::rtc_read_try`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_rtc_set_start(SsId id, uint32_t unix_seconds);`|[`ss::driver::Device::rtc_set_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_rtc_set_status(SsId id);`|[`ss::driver::Device::rtc_set_status`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_watchdog_status(SsId id, uint32_t *status);`|[`ss::driver::Device::watchdog_status`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_watchdog_refresh_try(SsId id);`|[`ss::driver::Device::watchdog_refresh_try`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_i2c_recover_start(SsId id, SsTick timeout, uint32_t *generation);`|[`ss::driver::Device::i2c_recover_start`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_bus_poll_try(SsId id, uint32_t generation, SsDriverPacket *packet);`|[`ss::driver::Device::bus_poll_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_bus_cancel(SsId id, uint32_t generation);`|[`ss::driver::Device::bus_cancel`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_spi_transfer(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);`|[`ss::driver::Device::spi_byte`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_spi_transfer_word(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);`|[`ss::driver::Device::spi_word`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_i2c_read(SsId id, uint32_t address, uint32_t reg, uint32_t *value);`|[`ss::driver::Device::read_register`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_i2c_write(SsId id, uint32_t address, uint32_t reg, uint32_t value);`|[`ss::driver::Device::write_register`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_can_submit_try(SsId id, const SsCanFrame *frame, uint32_t timeout_ticks, uint32_t *ticket);`|[`ss::driver::Device::can_submit_try`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_can_status(SsId id, uint32_t ticket, SsCanTxStatus *status);`|[`ss::driver::Device::can_status`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_can_cancel(SsId id, uint32_t ticket);`|[`ss::driver::Device::can_cancel`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_can_read_try(SsId id, uint32_t fifo, SsCanFrame *frame);`|[`ss::driver::Device::can_read_try`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_can_diagnostics(SsId id, SsCanDiagnostics *diagnostics);`|[`ss::driver::Device::can_diagnostics`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_can_recover(SsId id);`|[`ss::driver::Device::can_recover`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_can_send(SsId id, uint32_t frame_id, uint32_t data);`|[`ss::driver::Device::can_send`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_can_receive_try(SsId id, uint32_t frame_id, uint32_t *data);`|[`ss::driver::Device::can_receive`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_fdcan_send_try(SsId id, uint32_t frame_id, const uint8_t *data, uint32_t length);`|[`ss::driver::Device::fdcan_send`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_fdcan_receive_try(SsId id, uint32_t frame_id, SsCanFdPayload *payload);`|[`ss::driver::Device::fdcan_receive`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_pwm_write(SsId id, uint32_t channel, uint32_t pulse_us);`|[`ss::driver::Device::pwm`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_adc_read(SsId id, uint32_t channel, uint32_t *value);`|[`ss::driver::Device::adc`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_uart_lin_send_break_try(SsId id);`|[`ss::driver::Device::lin_send_break_try`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_uart_lin_take_break_try(SsId id);`|[`ss::driver::Device::lin_take_break_try`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_uart_tx_complete_try(SsId id);`|[`ss::driver::Device::uart_tx_complete_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_dac_write(SsId id, uint32_t channel, uint32_t value);`|[`ss::driver::Device::dac`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_dac_write_pair(SsId id, uint32_t first, uint32_t second);`|[`ss::driver::Device::dac_pair`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_timer_capture_try(SsId id, uint32_t channel, uint32_t *value);`|[`ss::driver::Device::timer_capture_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_timer_read(SsId id, uint32_t *counter);`|[`ss::driver::Device::timer`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_timer_configure(SsId id, uint32_t period_us);`|[`ss::driver::Device::timer_configure`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_timer_run(SsId id, uint32_t running);`|[`ss::driver::Device::timer_run`](../sdk/rust/src/lib.rs)|
@@ -124,6 +144,7 @@ SDK 头文件有 122 个 C 入口，Rust 提供 120 个公开函数或方法，�
 |C 声明|Rust 包装器|
 |---|---|
 |`SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8_t *block);`|仅 C 直接入口|
+|`SsResult ss_driver_card_try(SsId device, uint32_t code, uint32_t first, uint32_t blocks, uint8_t *buffer);`|[`ss::driver::Device::card_try`](../sdk/rust/src/lib.rs)|
 |`SsStorageResult ss_service_media_step(void *volume, SsStoragePhase phase, const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES]);`|仅 C 直接入口|
 
 ## [ss_protection.h](../sdk/c/include/ss_protection.h)
@@ -192,6 +213,9 @@ SDK 头文件有 122 个 C 入口，Rust 提供 120 个公开函数或方法，�
 - [`ss::dynamic::Allocation::bytes_mut`](../sdk/rust/src/dynamic.rs) 独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。
 - [`ss::app::Sample::timestamp`](../sdk/rust/src/lib.rs) 将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。
 - [`ss::app::RecordInfo::timestamp`](../sdk/rust/src/lib.rs) 把定长消息元数据的高低两个 32 位时间字段拼成 64 位 tick，不读取队列。
+- [`ss::driver::CanFrame::new`](../sdk/rust/src/lib.rs) 复制至多 64 字节至本地帧。提交时另行检查 ID、DLC、标志及权限。
+- [`ss::driver::CanFrame::bytes`](../sdk/rust/src/lib.rs) 借用帧的有效数据前缀，不访问总线。
+- [`ss::driver::CanTxState::terminal`](../sdk/rust/src/lib.rs) 判断是否已离开发送、撤销或重试状态。终态也可能是超时或失败。
 - [`ss::driver::DriverPacket::bytes`](../sdk/rust/src/lib.rs) 借用本次接收包的有效字节，不读取设备，返回切片长度最多 64 B。
 - [`ss::storage::Client::active`](../sdk/rust/src/storage.rs) 查询本地客户端是否仍有请求在途。不读取介质或消息队列。
 

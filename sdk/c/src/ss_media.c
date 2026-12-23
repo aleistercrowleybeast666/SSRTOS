@@ -10,6 +10,39 @@
 #define SS_MEDIA_BLOCK 512u
 #endif
 
+#ifndef SS_STORAGE_CARD_MAX_BLOCKS
+#define SS_STORAGE_CARD_MAX_BLOCKS 1u
+#endif
+
+SsResult ss_driver_card_try(SsId device, uint32_t code, uint32_t first,
+    uint32_t blocks, uint8_t *buffer)
+{
+#if defined(SS_STORAGE_CONTROLLER_SDIO) || defined(SS_STORAGE_CONTROLLER_SDMMC1)
+    const uint32_t action = code & UINT32_C(255);
+    const uint32_t phase = code >> 8u;
+    if (device != SS_STORAGE_DEVICE) { return SS_DENIED; }
+    if (blocks == 0u || blocks > SS_STORAGE_CARD_MAX_BLOCKS || blocks > 4u ||
+        first > UINT32_MAX - (blocks - 1u) || phase > 2u ||
+        (action != SS_MEDIA_READ && action != SS_MEDIA_PROGRAM))
+    {
+        return SS_INVALID;
+    }
+    if ((buffer != NULL) != ((action == SS_MEDIA_PROGRAM && phase == 0u) ||
+        (action == SS_MEDIA_READ && phase == 1u)))
+    {
+        return SS_INVALID;
+    }
+    return ss_driver_media_try(device, code | ((blocks - 1u) << 16u), first, buffer);
+#else
+    (void)device;
+    (void)code;
+    (void)first;
+    (void)blocks;
+    (void)buffer;
+    return SS_UNSUPPORTED;
+#endif
+}
+
 typedef enum
 {
     MEDIA_IDLE, MEDIA_READING, MEDIA_STAGED, MEDIA_PROGRAMMING, MEDIA_WRITTEN, MEDIA_VERIFYING

@@ -44,7 +44,7 @@ def inspect(project, expected=None):
         address = c.swd.application_symbol(out, Path(tmp), image, "control", "s_link_report", 44)
     table = subprocess.check_output(["arm-none-eabi-nm", "-C", out / "firmware.elf"]).decode("utf8")
     require(" ss_driver_media_try" in table and " ss_driver_sd_read_try" not in table and
-            "::sd::Reader::transmit" not in table and "::next_write" not in table, "unexpected path")
+            not re.search(r"::sd::(?:Reader|Stream<[^>]*>)::transmit",table) and "::next_write" not in table, "unexpected path")
     row, extra, _, _ = c.board_delta.inspect(project)
     artifact = dict(elf=digest, sdk=c.identity(c.lineage.current()), pins=hw["pins"], files=c.identity(files),
                     config=image["configuration_sha256"], address=hex(address), flash=sum(len(x) for _, x in ranges),

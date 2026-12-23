@@ -1,4 +1,4 @@
-/* Optional leaf for protected, partition-owned PIO media only. */
+/* Optional leaf for partition-owned media only. */
 .syntax unified
 .thumb
 .section .ss_abi,"ax",%progbits

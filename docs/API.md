@@ -156,13 +156,17 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |timer_query|设备 ID、SsTimerField、u32 输出。读取周期、脉宽、运行、比较或回绕标志|内部比较，read 端点 0，立即|
 |timer_capture_try|通道 1..4 和锁存计数指针，按计时器配置采集|对应通道读，无新捕获时返回 WOULD_BLOCK|
 |timer_read / pwm_write|计数指针或通道和脉宽（µs）|读或写，立即|
+|dac_write_pair|同一 DAC 的通道 1、2，两个 12 位原始值。双通道保持寄存器单次写入|需同时启用并授权两个通道。模拟建立时间取决于器件与负载|
+|uart_lin_send_break_try / uart_lin_take_break_try|启用 LIN 的 USART，发出间隔或领取检测标志|按方向授权，无空位或无事件返回 WOULD_BLOCK|
+|uart_tx_complete_try|查询发送器 TC，适用于 RS485 等需要区分数据写入和帧结束的模式|write。未完成返回 WOULD_BLOCK，完成不代表对端收到|
 |adc_read / dac_write|通道，读出或写入原始 12 位值|Protected 或 stepped=1 时 ADC 首次及未就绪返回 WOULD_BLOCK，同线程同通道重试。其余 ADC 同步，DAC 写立即|
 |flash_read|物理字节地址，值指针，4 字节整体须在授权范围内|读，立即|
 |qspi_identify|索引 0 返回 JEDEC ID，1 到 64 读 SFDP 小端字。只允许 H743 QUADSPI，输出为对齐 u32|read，按索引授权，有界轮询|
 |fdcan_send_try|11 位 ID、当前栈数据指针与合法 FD 长度。提交到发送队列，满时 WOULD_BLOCK|write，立即，复制至多 64 B|
 |fdcan_receive_try|11 位 ID、栈上 SsCanFdPayload 输出，必须匹配 rx_id。无匹配帧 WOULD_BLOCK|read，立即，复制至多 64 B|
 |sdio_command|命令号，参数，短响应指针|仅识别模式，读写，轮询|
-|media_try|仅具名介质所有者，READ、PROGRAM 或 ERASE，轮询加 POLL，撤销加 CANCEL。SD 按 512 字节扇区号，NOR 按 32 字节对齐的字节地址，擦除按 4 KiB 对齐|独占授权和范围，分步 PIO。编程起始及读轮询仅接受有效栈块，其他步骤传 NULL。WOULD_BLOCK 后必须推进或撤销，隔离后拒绝再用|
+|card_try|仅具名 SD 所有者。起始扇区、块数 1 到 max_blocks，最大 4。READ 或 PROGRAM 配合 POLL、CANCEL。Rust 使用 Device::card_try 和 CardAction|编程起始和读轮询提供栈上 512 × 块数字节，其余传 NULL。每步匹配原请求，WOULD_BLOCK 需推进，超时或无法确认停止时可能隔离|
+|media_try|仅具名介质所有者，READ、PROGRAM 或 ERASE，轮询加 POLL，撤销加 CANCEL。SD 按 512 字节扇区号，NOR 按 32 字节对齐的字节地址，擦除按 4 KiB 对齐|独占授权和范围，默认分步 PIO，H743 具名卡可选内部 DMA。编程起始及读轮询仅接受有效栈块，其他步骤传 NULL。WOULD_BLOCK 后必须推进或撤销，隔离后拒绝再用|
 |sd_read_try|设备、扇区号、当前线程栈内 512 字节输出。WOULD_BLOCK 时用原扇区继续，只有成功才写回整个块|read_blocks=1，独占只读，2 秒节拍超时|
 |uart_transmit_async|当前栈的字节数组、长度 1..64、有限超时 tick|DMA + 写，复制后返回，完成或超时可触发调度|
 |uart_completion_try|先复核设备写和 DMA 授权，未授权 DENIED。取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|

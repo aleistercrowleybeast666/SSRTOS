@@ -267,3 +267,149 @@ fn uncertain_pio_never_rearms_or_stops_other_controller() {
         assert_eq!((s.port.begins, s.port.aborts), (1, 1));
     }
 }
+
+struct Card;
+impl Hardware<2048> for Card {
+    fn start(&mut self, _: Command, _: u32, _: Option<&[u8; 2048]>, _: Tick, _: u32) -> Ss {
+        panic!("use the checked prefix")
+    }
+    fn start_range(&mut self, op: RangeCall<'_>, _: u32) -> Ss {
+        assert_eq!(op.phase, Phase::Start);
+        assert_eq!(op.request.address, 7);
+        assert!(op.bytes <= 1024);
+        Ok(())
+    }
+    fn poll(&mut self, _: Tick) -> Ss<Option<&[u8; 2048]>> {
+        Ok(Some(&[0x5a; 2048]))
+    }
+    fn abort(&mut self) -> Ss {
+        Ok(())
+    }
+}
+
+#[test]
+fn sd_ranges_never_merge_grants_or_publish_a_tail_or_accept_stale_counts() {
+    use Phase::*;
+    let dec = |code| Request::decode_card(1, 2, 0, code, 7, 2048);
+    for code in [0x10003, 0x40001, 0x1000101, 0x0010301, 0xffff0001] {
+        assert_eq!(dec(code), Err(SsResult::Invalid));
+    }
+    assert_eq!(
+        Request::decode_card(1, 2, 0, 0x10001, 7, 512),
+        Err(SsResult::Invalid)
+    );
+    let (request, phase, bytes) = dec(0x10001).unwrap();
+    let mut s = Service::new(Card, 100);
+    let mut m = Manager::<1>::new();
+    let op = RangeCall {
+        request,
+        phase,
+        bytes,
+        writable: true,
+        input: None,
+        now: u32::MAX - 1,
+    };
+    let mut call = |grants: &[Capability], op| {
+        s.call_range(&mut m, grants, op, |_| panic!("premature publication"))
+    };
+    for bytes in [0, 32, 513, 1536, 2048, 2560] {
+        assert!(matches!(
+            call(&[CAP], RangeCall { bytes, ..op }),
+            Err(SsResult::Denied | SsResult::Invalid)
+        ));
+    }
+    assert_eq!(
+        call(
+            &[
+                Capability { last: 7, ..CAP },
+                Capability { first: 8, ..CAP }
+            ],
+            op
+        ),
+        Err(SsResult::Denied)
+    );
+    assert_eq!(
+        call(
+            &[CAP],
+            RangeCall {
+                request: Request {
+                    address: u32::MAX,
+                    ..request
+                },
+                ..op
+            }
+        ),
+        Err(SsResult::Invalid)
+    );
+    let write = RangeCall {
+        request: Request {
+            command: Command::Program,
+            ..request
+        },
+        input: Some(&[0; 512]),
+        ..op
+    };
+    assert_eq!(call(&[CAP], write), Err(SsResult::Invalid));
+    assert_eq!(
+        call(
+            &[CAP],
+            RangeCall {
+                writable: false,
+                input: Some(&[0; 1024]),
+                ..write
+            }
+        ),
+        Err(SsResult::Denied)
+    );
+    assert_eq!(call(&[CAP], op), Err(SsResult::WouldBlock));
+    for phase in [Poll, Cancel] {
+        assert_eq!(
+            call(
+                &[CAP],
+                RangeCall {
+                    phase,
+                    bytes: 512,
+                    ..op
+                }
+            ),
+            Err(SsResult::Stale)
+        );
+    }
+    let mut len = 0;
+    assert_eq!(
+        s.call_range(
+            &mut m,
+            &[CAP],
+            RangeCall {
+                phase: Poll,
+                now: 3,
+                ..op
+            },
+            |data| len = data.len()
+        ),
+        Ok(())
+    );
+    assert_eq!(len, 1024);
+    assert!(!s.pending(1, None));
+    assert_eq!(
+        s.call_range(&mut m, &[CAP], op, |_| panic!()),
+        Err(SsResult::WouldBlock)
+    );
+    s.tick(&mut m, 210);
+    for (bytes, err) in [(512, SsResult::Stale), (1024, SsResult::Timeout)] {
+        assert_eq!(
+            s.call_range(
+                &mut m,
+                &[CAP],
+                RangeCall {
+                    phase: Poll,
+                    bytes,
+                    now: 211,
+                    ..op
+                },
+                |_| panic!()
+            ),
+            Err(err)
+        );
+    }
+}

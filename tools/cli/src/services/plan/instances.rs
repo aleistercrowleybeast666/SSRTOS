@@ -103,6 +103,9 @@ pub(super) fn bindings(p: &Project, app: &str) -> String {
                     .iter()
                     .position(|d| d.name == physical)
                     .unwrap();
+                if matches!(physical,"SDIO"|"SDMMC1"){
+                    defs+=&format!("#define SS_STORAGE_CARD_MAX_BLOCKS {}u\n#define SS_STORAGE_CARD_IDMA {}u\n",p.card_blocks(),u8::from(p.card_idma()));
+                }
                 defs+=&format!("#include \"ss_media.h\"\n#define SS_STORAGE_DEVICE UINT16_C({number})\n#define SS_STORAGE_WRITABLE {}u\n",u8::from(p.writable_media(physical)));
             }
             defs += &format!(

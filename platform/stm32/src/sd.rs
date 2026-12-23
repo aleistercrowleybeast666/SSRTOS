@@ -1,4 +1,4 @@
-//! One block at a time in 1-bit SD mode. No command is supplied by
+//! SDHC/SDXC in 1-bit SD mode, with an optional bounded CMD18/CMD25 stream. No command is supplied by
 //! the caller. The driver owns the deadline and must abort any failed or
 //! cancelled operation before a new request is admitted.
 use super::{f407, h743, Registers};
@@ -62,9 +62,9 @@ impl Host {
     // DATAEND plus the exact host and software counts is authoritative
     // for H743. DBCKEND is not raised for every H743 single-block transfer.
     // The caller separately checks errors, activity and any remaining FIFO.
-    fn complete(self, io: &mut impl Registers, status: u32, filled: usize) -> bool {
+    fn complete(self, io: &mut impl Registers, status: u32, filled: usize, bytes: usize) -> bool {
         status & DATAEND != 0
-            && filled == 512
+            && filled == bytes
             && (self == Self::H743 || status & DBCKEND != 0)
             && io.read(self.base() + DCOUNT) == 0
     }
@@ -76,7 +76,7 @@ impl Host {
         // DCRCFAIL, TXUNDERR, RXOVERR, STBITERR (v1) or DHOLD (v2).
         // Only the v1 response to ACMD41 can signal a missing R3 CRC.
         if status & 0x232 != 0
-            || (self == Self::H743 && status & (1 << 11) != 0)
+            || (self == Self::H743 && status & ((1 << 11) | (1 << 27)) != 0)
             || (status & CCRCFAIL != 0 && !(self == Self::F407 && command == Command::Power))
         {
             return Err(SsResult::Io);
@@ -84,7 +84,7 @@ impl Host {
         Ok(())
     }
 
-    fn issue(self, io: &mut impl Registers, command: Command, arg: u32) {
+    fn prepare(self, io: &mut impl Registers, command: Command, bytes: usize) -> u32 {
         let base = self.base();
         io.write(base + ICR, if self == Self::F407 { 0x7ff } else { 0xfff });
         let response = match command {
@@ -101,6 +101,9 @@ impl Host {
         let sending = command == Command::Program;
         #[cfg(not(any(test, feature = "sd-write")))]
         let sending = false;
+        if command == Command::Stop && self == Self::H743 {
+            flags |= 1 << 7;
+        }
         if command == Command::Read || sending {
             io.write(base + DCTRL, 0);
             // 200 ms of card clock in either profile.
@@ -109,21 +112,20 @@ impl Host {
             } else {
                 40_000
             };
-            io.write(base + DTIMER, clocks);
-            io.write(base + DLEN, 512);
-            let mut ctrl = (9 << 4) | if sending { 0 } else { 2 }; // one 512 byte block
+            io.write(base + DTIMER, clocks * (bytes / 512) as u32);
+            io.write(base + DLEN, bytes as u32);
+            let mut ctrl = (9 << 4) | if sending { 0 } else { 2 }; // 512-byte block size
             match self {
                 Self::F407 => ctrl |= 1,       // DTEN
                 Self::H743 => flags |= 1 << 6, // CMDTRANS
             }
-            // SDIO starts a transmit when DTEN is set. Wait for CMD24's
+            // SDIO starts a transmit when DTEN is set. Wait for CMD24/25's
             // response first. SDMMC has CMDTRANS to synchronize both.
             if !sending || self != Self::F407 {
                 io.write(base + DCTRL, ctrl);
             }
         }
-        io.write(base + ARG, arg);
-        io.write(base + CMD, flags | command as u32);
+        flags | command.index(bytes)
     }
 
     // Pulse only the card host reset. This flushes both FIFOs and both
@@ -157,6 +159,7 @@ enum Command {
     Select = 7,
     Interface = 8,
     Csd = 9,
+    Stop = 12,
     Status = 13,
     Read = 17,
     #[cfg(any(test, feature = "sd-write"))]
@@ -164,11 +167,25 @@ enum Command {
     Power = 41,
     App = 55,
 }
+impl Command {
+    fn index(self, bytes: usize) -> u32 {
+        match self {
+            Self::Read if bytes > 512 => 18,
+            #[cfg(any(test, feature = "sd-write"))]
+            Self::Program if bytes > 512 => 25,
+            _ => self as u32,
+        }
+    }
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
     Cold,
     Issue(Command, Tick),
     Wait(Command),
+    #[cfg(all(any(test, feature = "sd-idma"), any(test, feature = "sd-write")))]
+    Upload,
+    #[cfg(any(test, feature = "sd-idma"))]
+    Download,
     Data,
     #[cfg(any(test, feature = "sd-write"))]
     Transmit,
@@ -185,20 +202,28 @@ enum WritePhase {
     Verify,
 }
 
-/// Exactly one internal staging block. Only a successful `poll` exposes it.
-pub struct Reader {
+/// The legacy reader always operates on exactly one sector.
+pub type Reader = Stream<512>;
+
+/// Trusted staging has a compile-time size. The service releases only the
+/// requested prefix, after all data, stop and status checks have passed.
+pub struct Stream<const N: usize> {
     host: Host,
     phase: Phase,
     lba: u32,
     rca: u32,
     last_lba: u32,
     filled: usize,
-    buffer: [u8; 512],
+    bytes: usize,
+    stopping: bool,
+    buffer: [u8; N],
+    #[cfg(any(test, feature = "sd-idma"))]
+    dma: Option<idma::Session>,
     #[cfg(any(test, feature = "sd-write"))]
     write: WritePhase,
 }
 
-impl Reader {
+impl<const N: usize> Stream<N> {
     pub const fn new(host: Host) -> Self {
         Self {
             host,
@@ -207,7 +232,11 @@ impl Reader {
             rca: 0,
             last_lba: 0,
             filled: 0,
-            buffer: [0; 512],
+            bytes: 512,
+            stopping: false,
+            buffer: [0; N],
+            #[cfg(any(test, feature = "sd-idma"))]
+            dma: None,
             #[cfg(any(test, feature = "sd-write"))]
             write: WritePhase::None,
         }
@@ -216,20 +245,33 @@ impl Reader {
     /// Clock source and IO pads must already be configured. A complete
     /// guard tick covers the arbitrary phase of the first call.
     pub fn begin(&mut self, lba: u32, now: Tick, tick_hz: u32) -> Ss {
-        if !(100..=10_000).contains(&tick_hz) {
+        self.start(lba, 512, now, tick_hz)
+    }
+    fn start(&mut self, lba: u32, bytes: usize, now: Tick, tick_hz: u32) -> Ss {
+        if bytes > N
+            || bytes == 0
+            || bytes > 2048
+            || !bytes.is_multiple_of(512)
+            || !(100..=10_000).contains(&tick_hz)
+        {
             return Err(SsResult::Invalid);
         }
+        let last = lba
+            .checked_add((bytes / 512 - 1) as u32)
+            .ok_or(SsResult::Invalid)?;
         let next = match self.phase {
             Phase::Cold => {
                 // More than 74 SD clocks and at least 2 ms after power-up.
                 Phase::Issue(Command::Idle, now.wrapping_add(1 + tick_hz.div_ceil(500)))
             }
-            Phase::Complete if lba > self.last_lba => return Err(SsResult::Invalid),
+            Phase::Complete if last > self.last_lba => return Err(SsResult::Invalid),
             Phase::Complete => Phase::Issue(Command::Status, now.wrapping_add(2)),
             Phase::Failed => return Err(SsResult::State),
             _ => return Err(SsResult::Busy),
         };
         self.lba = lba;
+        self.bytes = bytes;
+        self.stopping = false;
         self.filled = 0;
         self.phase = next;
         Ok(())
@@ -238,6 +280,19 @@ impl Reader {
     pub fn abort(&mut self, io: &mut impl Registers) -> Ss {
         self.phase = Phase::Failed;
         self.host.reset(io)?;
+        // A peripheral reset alone proves neither that a card stopped an
+        // open transfer nor that AHB writes are drained. Retain staging.
+        #[cfg(any(test, feature = "sd-idma"))]
+        if self.dma.as_ref().is_some_and(idma::Session::owned) {
+            return Err(SsResult::Fault);
+        }
+        if self.stopping {
+            return Err(SsResult::Fault);
+        }
+        #[cfg(any(test, feature = "sd-idma"))]
+        {
+            self.dma = None;
+        }
         #[cfg(any(test, feature = "sd-write"))]
         {
             // A host reset is not a proof that a card finished programming.
@@ -256,7 +311,7 @@ impl Reader {
     /// A single state transition or at most eight FIFO words per call.
     /// The outer transaction supplies a finite tick timeout, including
     /// repeated ACMD41 attempts and waits for the card to become ready.
-    pub fn poll(&mut self, io: &mut impl Registers, now: Tick) -> Ss<Option<&[u8; 512]>> {
+    pub fn poll(&mut self, io: &mut impl Registers, now: Tick) -> Ss<Option<&[u8; N]>> {
         if let Err(e) = self.step(io, now) {
             self.phase = Phase::Failed;
             return Err(e);
@@ -286,14 +341,13 @@ impl Reader {
                         self.write = WritePhase::Issued;
                         self.lba
                     }
-                    Idle | Cid | Address | App => 0,
+                    Idle | Cid | Address | App | Stop => 0,
                 };
                 if self.host == Host::F407 && f407::SD_NAMED && cmd == Select {
                     // Only switch while both host state machines are inactive.
                     io.write(b + 4, (1 << 8) | 254);
                 }
-                self.host.issue(io, cmd, arg);
-                self.phase = Phase::Wait(cmd);
+                self.send(io, cmd, arg)?;
             }
             Phase::Wait(cmd) => {
                 let sr = io.read(b + STA);
@@ -307,12 +361,12 @@ impl Reader {
                     return Ok(());
                 }
                 if !matches!(cmd, Idle | Power | Cid | Csd)
-                    && io.read(b + RESPCMD) & 63 != cmd as u32
+                    && io.read(b + RESPCMD) & 63 != cmd.index(self.bytes)
                 {
                     return Err(SsResult::Io);
                 }
                 let r = if cmd == Idle { 0 } else { io.read(b + RESP1) };
-                if matches!(cmd, App | Select | Status | Read) && r & R1_ERRORS != 0 {
+                if matches!(cmd, App | Select | Status | Read | Stop) && r & R1_ERRORS != 0 {
                     return Err(SsResult::Io);
                 }
                 let next = match cmd {
@@ -339,12 +393,23 @@ impl Reader {
                             return Err(SsResult::Unsupported);
                         }
                         self.last_lba = (size << 10) | 1023;
-                        if self.lba > self.last_lba {
+                        if self.lba + (self.bytes / 512 - 1) as u32 > self.last_lba {
                             return Err(SsResult::Invalid);
                         }
                         Select
                     }
-                    Select => Status,
+                    Select | Stop => Status,
+                    Status if r & 0x1f00 == 0x900 && self.stopping => {
+                        self.stopping = false;
+                        #[cfg(any(test, feature = "sd-write"))]
+                        if self.write == WritePhase::Verify {
+                            self.write = WritePhase::None;
+                            self.phase = Phase::Complete;
+                            return Ok(());
+                        }
+                        self.publish();
+                        return Ok(());
+                    }
                     #[cfg(any(test, feature = "sd-write"))]
                     Status if r & 0x1f00 == 0x900 && self.write == WritePhase::Verify => {
                         self.write = WritePhase::None;
@@ -352,7 +417,14 @@ impl Reader {
                         return Ok(());
                     }
                     #[cfg(any(test, feature = "sd-write"))]
-                    Status if r & 0x1f00 == 0x900 && self.write == WritePhase::Staged => Program,
+                    Status if r & 0x1f00 == 0x900 && self.write == WritePhase::Staged => {
+                        #[cfg(any(test, feature = "sd-idma"))]
+                        if self.dma.is_some() {
+                            self.phase = Phase::Upload;
+                            return Ok(());
+                        }
+                        Program
+                    }
                     Status if r & 0x1f00 == 0x900 => Read,
                     Status if matches!((r >> 9) & 15, 4..=7) => Status,
                     Status => return Err(SsResult::Io),
@@ -374,7 +446,21 @@ impl Reader {
                 };
                 self.phase = Phase::Issue(next, now.wrapping_add(2));
             }
-            Phase::Data => self.receive(io)?,
+            Phase::Data => self.receive(io, now)?,
+            #[cfg(all(any(test, feature = "sd-idma"), any(test, feature = "sd-write")))]
+            Phase::Upload => {
+                let dma = self.dma.as_mut().ok_or(SsResult::State)?;
+                if dma.upload(io, &self.buffer[..self.bytes])? {
+                    self.phase = Phase::Issue(Command::Program, now);
+                }
+            }
+            #[cfg(any(test, feature = "sd-idma"))]
+            Phase::Download => {
+                let dma = self.dma.as_mut().ok_or(SsResult::State)?;
+                if dma.download(io, &mut self.buffer[..self.bytes])? {
+                    self.phase = Phase::Complete;
+                }
+            }
             #[cfg(any(test, feature = "sd-write"))]
             Phase::Transmit => self.transmit(io, now)?,
 
@@ -383,6 +469,70 @@ impl Reader {
         Ok(())
     }
 
+    fn send(&mut self, io: &mut impl Registers, cmd: Command, arg: u32) -> Ss {
+        let data = match cmd {
+            Command::Read => true,
+            #[cfg(any(test, feature = "sd-write"))]
+            Command::Program => true,
+            _ => false,
+        };
+        let flags = self.host.prepare(io, cmd, self.bytes);
+        if data {
+            #[cfg(any(test, feature = "sd-idma"))]
+            if let Some(s) = self.dma.as_mut() {
+                s.arm(io, self.bytes, cmd == Command::Read)?;
+            }
+            self.stopping = self.bytes > 512;
+        }
+        io.write(self.host.base() + ARG, arg);
+        io.write(self.host.base() + CMD, flags);
+        self.phase = Phase::Wait(cmd);
+        Ok(())
+    }
+    fn publish(&mut self) {
+        #[cfg(any(test, feature = "sd-idma"))]
+        if self.dma.is_some() {
+            self.phase = Phase::Download;
+            return;
+        }
+        self.phase = Phase::Complete;
+    }
+    fn end_data(&mut self, io: &mut impl Registers, status: u32, now: Tick, sending: bool) -> Ss {
+        let b = self.host.base();
+        #[cfg(any(test, feature = "sd-idma"))]
+        if self.dma.is_some() {
+            self.filled = self.bytes;
+        }
+        if !self.host.complete(io, status, self.filled, self.bytes) {
+            return Err(SsResult::Io);
+        }
+        #[cfg(any(test, feature = "sd-idma"))]
+        if let Some(s) = self.dma.as_mut() {
+            s.finish(io)?;
+        }
+        io.write(b + DCTRL, 0);
+        io.write(
+            b + ICR,
+            if self.host == Host::F407 {
+                0x7ff
+            } else {
+                0xfff
+            },
+        );
+        #[cfg(any(test, feature = "sd-write"))]
+        if sending {
+            self.write = WritePhase::Verify;
+        }
+        if self.stopping {
+            // Do not wait for DAT0 before issuing the mandatory stop.
+            self.send(io, Command::Stop, 0)?;
+        } else if sending {
+            self.phase = Phase::Issue(Command::Status, now.wrapping_add(2));
+        } else {
+            self.publish();
+        }
+        Ok(())
+    }
     #[cfg(any(test, feature = "sd-write"))]
     fn transmit(&mut self, io: &mut impl Registers, now: Tick) -> Ss {
         let base = self.host.base();
@@ -392,21 +542,12 @@ impl Reader {
             if self.host.active(status) {
                 return Ok(());
             }
-            if !self.host.complete(io, status, self.filled) {
-                return Err(SsResult::Io);
+            return self.end_data(io, status, now, true);
+        } else if status & (1 << 14) != 0 && self.filled < self.bytes {
+            #[cfg(any(test, feature = "sd-idma"))]
+            if self.dma.is_some() {
+                return Ok(());
             }
-            io.write(base + DCTRL, 0);
-            io.write(
-                base + ICR,
-                if self.host == Host::F407 {
-                    0x7ff
-                } else {
-                    0xfff
-                },
-            );
-            self.write = WritePhase::Verify;
-            self.phase = Phase::Issue(Command::Status, now.wrapping_add(2));
-        } else if status & (1 << 14) != 0 && self.filled < 512 {
             // TXFIFOHE guarantees room for eight words on both reference hosts.
             for _ in 0..WORDS_PER_POLL {
                 let word = self.buffer[self.filled..self.filled + 4]
@@ -419,16 +560,27 @@ impl Reader {
         Ok(())
     }
 
-    fn receive(&mut self, io: &mut impl Registers) -> Ss {
+    fn receive(&mut self, io: &mut impl Registers, now: Tick) -> Ss {
         let base = self.host.base();
         let mut sr = io.read(base + STA);
+        #[cfg(any(test, feature = "sd-idma"))]
+        if self.dma.is_some() {
+            self.host.errors(sr, Command::Read)?;
+            if sr & DATAEND != 0 && !self.host.active(sr) {
+                if self.host.available(sr) {
+                    return Err(SsResult::Io);
+                }
+                return self.end_data(io, sr, now, false);
+            }
+            return Ok(());
+        }
         for index in 0..WORDS_PER_POLL {
             self.host.errors(sr, Command::Read)?;
             // Once H7 indicates half full, consume the entire guaranteed burst.
             if (index == 0 || self.host == Host::F407) && !self.host.available(sr) {
                 break;
             }
-            if self.filled >= self.buffer.len() {
+            if self.filled >= self.bytes {
                 return Err(SsResult::Overflow);
             }
             let word = io.read(base + FIFO).to_le_bytes();
@@ -438,34 +590,38 @@ impl Reader {
         }
         self.host.errors(sr, Command::Read)?;
         if sr & DATAEND != 0 && !self.host.available(sr) && !self.host.active(sr) {
-            if !self.host.complete(io, sr, self.filled) {
-                return Err(SsResult::Io);
-            }
-            io.write(base + DCTRL, 0);
-            io.write(
-                base + ICR,
-                if self.host == Host::F407 {
-                    0x7ff
-                } else {
-                    0xfff
-                },
-            );
-            self.phase = Phase::Complete;
+            return self.end_data(io, sr, now, false);
         }
         Ok(())
     }
 }
 
 /// Privileged bus adapter for the platform-independent transaction owner.
-pub struct Port<R> {
-    io: R,
-    reader: Reader,
+pub type Port<R> = Card<R, 512>;
+
+/// Only the board adapter can supply the address of the dedicated window.
+/// PIO has no registered address and never enables the IDMA.
+pub trait Window {
+    fn base(&self) -> Option<u32>;
 }
-impl<R: Registers> Port<R> {
+pub struct Pio;
+impl Window for Pio {
+    fn base(&self) -> Option<u32> {
+        None
+    }
+}
+
+pub struct Card<R, const N: usize, W = Pio> {
+    io: R,
+    reader: Stream<N>,
+    _window: W,
+}
+impl<R: Registers, const N: usize> Card<R, N> {
     pub const fn new(host: Host, io: R) -> Self {
         Self {
             io,
-            reader: Reader::new(host),
+            reader: Stream::new(host),
+            _window: Pio,
         }
     }
 }
@@ -482,30 +638,86 @@ impl<R: Registers> ss_driver::sector::Hardware for Port<R> {
     }
 }
 
+#[cfg(any(test, feature = "sd-idma"))]
+mod idma;
+#[cfg(any(test, feature = "sd-idma"))]
+impl<R: Registers, const N: usize, W: Window> Card<R, N, W> {
+    pub const fn with_window(io: R, window: W) -> Self {
+        Self {
+            io,
+            _window: window,
+            reader: Stream::new(Host::H743),
+        }
+    }
+}
+
 #[cfg(any(test, feature = "sd-media"))]
-impl<R: Registers> ss_driver::media::Hardware<512> for Port<R> {
+impl<R: Registers, const N: usize, W: Window> Card<R, N, W> {
+    fn begin(
+        &mut self,
+        command: ss_driver::media::Command,
+        address: u32,
+        bytes: usize,
+        input: Option<&[u8]>,
+        now: Tick,
+        hz: u32,
+    ) -> Ss {
+        let _data = match command {
+            ss_driver::media::Command::Read if input.is_none() => None::<&[u8]>,
+            #[cfg(any(test, feature = "sd-write"))]
+            ss_driver::media::Command::Program => Some(
+                input
+                    .filter(|b| b.len() == bytes)
+                    .ok_or(SsResult::Invalid)?,
+            ),
+            _ => return Err(SsResult::Unsupported),
+        };
+        #[cfg(any(test, feature = "sd-idma"))]
+        let dma = self
+            ._window
+            .base()
+            .map(|a| idma::Session::new(self.reader.host, a, N))
+            .transpose()?;
+        self.reader.start(address, bytes, now, hz)?;
+        #[cfg(any(test, feature = "sd-idma"))]
+        {
+            self.reader.dma = dma;
+            if let Some(session) = self.reader.dma.as_mut() {
+                session.check_idle(&mut self.io)?;
+            }
+        }
+        #[cfg(any(test, feature = "sd-write"))]
+        if let Some(data) = _data {
+            self.reader.buffer[..bytes].copy_from_slice(data);
+            self.reader.write = WritePhase::Staged;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(any(test, feature = "sd-media"))]
+impl<R: Registers, const N: usize, W: Window> ss_driver::media::Hardware<N> for Card<R, N, W> {
     fn start(
         &mut self,
         command: ss_driver::media::Command,
         address: u32,
-        _input: Option<&[u8; 512]>,
+        input: Option<&[u8; N]>,
         now: Tick,
         hz: u32,
     ) -> Ss {
-        match command {
-            ss_driver::media::Command::Read => self.reader.begin(address, now, hz),
-            #[cfg(any(test, feature = "sd-write"))]
-            ss_driver::media::Command::Program => {
-                let data = _input.ok_or(SsResult::Invalid)?;
-                self.reader.begin(address, now, hz)?;
-                self.reader.buffer.copy_from_slice(data);
-                self.reader.write = WritePhase::Staged;
-                Ok(())
-            }
-            _ => Err(SsResult::Unsupported),
-        }
+        self.begin(command, address, N, input.map(|b| b.as_slice()), now, hz)
     }
-    fn poll(&mut self, now: Tick) -> Ss<Option<&[u8; 512]>> {
+    fn start_range(&mut self, op: ss_driver::media::RangeCall<'_>, hz: u32) -> Ss {
+        self.begin(
+            op.request.command,
+            op.request.address,
+            op.bytes,
+            op.input,
+            op.now,
+            hz,
+        )
+    }
+    fn poll(&mut self, now: Tick) -> Ss<Option<&[u8; N]>> {
         self.reader.poll(&mut self.io, now)
     }
     fn abort(&mut self) -> Ss {

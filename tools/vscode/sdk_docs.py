@@ -47,10 +47,10 @@ def instances(*families):
 DEVICE_METHODS = {
     ("set_pin", "pin", "gpio_edge_try"): ["GPIO" + name for name in "ABCDEFG"],
     ("send_byte", "receive_byte", "uart_read_try", "uart_send_word", "uart_receive_word",
-     "uart_dma_start"): instances("USART", "UART"),
+     "uart_dma_start","lin_send_break_try","lin_take_break_try","uart_tx_complete_try"): instances("USART", "UART"),
     ("transmit_async", "completion_try"): ["USART2"],
     ("flash_read",): ["FLASH"],
-    ("sdio_command", "sd_read_try"): ["SDIO", "SDMMC1"],
+    ("sdio_command", "sd_read_try", "card_try"): ["SDIO", "SDMMC1"],
     ("spi_byte", "spi_word", "spi_start", "spi_exchange_start"): instances("SPI"),
     ("read_register", "write_register", "i2c_start", "i2c_recover_start"): instances("I2C"),
     ("bus_poll_try", "bus_cancel"): instances("SPI", "I2C", "USART", "UART", "ADC"),
@@ -61,7 +61,7 @@ DEVICE_METHODS = {
     ("adc", "adc_scan_start"): instances("ADC"),
     ("rtc_read_try", "rtc_set_start", "rtc_set_status"): ["RTC"],
     ("watchdog_refresh_try", "watchdog_status"): ["IWDG", "WWDG"],
-    ("dac",): ["DAC"],
+    ("dac","dac_pair"): instances("DAC"),
     ("timer", "pwm", "timer_configure", "timer_run", "timer_reset", "timer_query",
      "timer_capture_try"): instances("TIM"),
 }

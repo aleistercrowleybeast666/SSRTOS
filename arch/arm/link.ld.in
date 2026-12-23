@@ -26,6 +26,7 @@ SECTIONS {
     .bss (NOLOAD) : ALIGN(8) {
         __bss_start = .;
         KEEP(*(.bss.ss_dma_staging))
+        KEEP(*(.bss.ss_card_staging))
         KEEP(*(.bss.ss_cycle_samples))
         *(.bss .bss.* COMMON)
         . = ALIGN(8);

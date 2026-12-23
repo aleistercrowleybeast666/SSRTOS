@@ -468,6 +468,15 @@ pub mod driver {
     #[derive(Clone, Copy, Debug)]
     pub struct Device(pub u16);
 
+    /// Phases of a bounded, owner-only SD transfer.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum CardAction {
+        Read = 1, Program = 2,
+        PollRead = 257, PollProgram = 258,
+        CancelRead = 513, CancelProgram = 514,
+    }
+
     /// Readable internal timer properties. Values are reported in
     /// microseconds, or as a boolean encoded by 0 and 1.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -610,6 +619,7 @@ pub mod driver {
     const _: () = assert!(core::mem::size_of::<DriverPacket>() == 68);
 
     extern "C" {
+        fn ss_driver_card_try(id:u16, code:u32, first:u32, blocks:u32, data:*mut u8)->i32;
         fn ss_driver_rtc_read_try(id:u16,seconds:*mut u32)->i32;
         fn ss_driver_rtc_set_start(id:u16,seconds:u32)->i32;
         fn ss_driver_rtc_set_status(id:u16)->i32;
@@ -750,6 +760,21 @@ pub mod driver {
             let mut v = 0;
             checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
             u8::try_from(v).map_err(|_| super::Error::OVERFLOW)
+        }
+        /// Supply a stack slice for Program and PollRead only. Match the
+        /// original sector and count on each subsequent poll or cancel.
+        pub fn card_try(self, action: CardAction, first: u32, blocks: u8, data: Option<&mut [u8]>) -> Result {
+            if !(1..=4).contains(&blocks) || first.checked_add(u32::from(blocks)-1).is_none() {
+                return Err(super::Error::INVALID);
+            }
+            let ptr = match (action,data) {
+                (CardAction::Program | CardAction::PollRead,Some(buf)) if buf.len()==usize::from(blocks)*512 => buf.as_mut_ptr(),
+                (CardAction::Read | CardAction::PollProgram | CardAction::CancelRead | CardAction::CancelProgram,None) => core::ptr::null_mut(),
+                _ => return Err(super::Error::INVALID),
+            };
+            // SAFETY: the slice is exclusive and exactly matches the copy
+            // extent. The driver copies synchronously, retaining no pointer.
+            checked(unsafe { ss_driver_card_try(self.0, action as u32, first, blocks.into(), ptr) })
         }
         /// Coherent UTC seconds in the range 2000..2099.
         pub fn rtc_read_try(self)->Result<u32>{

@@ -39,7 +39,8 @@
 | P0 ADC | 单次、分步、部分内部参考 | 扫描、定时触发、DMA |
 | P0 DMA / Cache | 固定 TX 路由、部分 H7 缓存限制 | 请求与流分配、RX、缓冲域、冲突与回收 |
 | P0 RTC / IWDG / WWDG | 无独立服务 | 备份域保护、超时误差、所有者、喂狗窗口 |
-| P0 SDIO / SDMMC / QSPI | 只读与具名异步服务子集 | 全事务撤销、在途写和复用，按实验范围报告 |
+| P0 SDIO / SDMMC / QSPI | 兼容单块读取、具名异步读写、显式 NOR 擦除、失败隔离 | 全事务撤销、在途写和复用，按实验范围报告 |
+| P1 批量 SD / IDMA | 具名卡一次 1 至 4 块，H743 可选 SDMMC1 单缓冲 IDMA。[范围、缓存与停止](STORAGE.md#连续扇区与-h743-内部-dma) | 待实板。四线总线、双缓冲、调速及其他存储 IP 留待适配 |
 | P1 | 少量 DAC、USB、SDRAM 辅助及 Flash 读取 | 高级定时器、串口特殊模式、真实 FatFs、多块、CDC、外存、擦写与低功耗 |
 | P2 | 尚无通用驱动 | Ethernet、DCMI、I²S、SAI、USB Host、LTDC、DMA2D、HRTIM |
 

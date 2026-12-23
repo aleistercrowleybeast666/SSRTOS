@@ -138,7 +138,9 @@ impl StorageInstance {
                 || (!crate::routing::bus(controller)
                     && !matches!(controller, "SDIO" | "SDMMC1" | "QUADSPI"))
             {
-                return Err(issue("use an enabled, supported, non-DMA storage adapter"));
+                return Err(issue(
+                    "select an enabled storage controller without user DMA channels",
+                ));
             }
             if matches!(controller, "SDIO" | "SDMMC1" | "QUADSPI") && !p.stepped_media(controller) {
                 return Err(issue(
@@ -181,6 +183,22 @@ impl Project {
             .any(|name| self.storage_owner(name).is_some() && self.stepped_media(name))
     }
 
+    /// Per-call upper bound, also determines kernel staging and the ARM copy bound.
+    pub fn card_blocks(&self) -> u32 {
+        self.hardware
+            .devices
+            .iter()
+            .find(|d| matches!(d.name.as_str(), "SDIO" | "SDMMC1"))
+            .and_then(|d| d.settings.get("max_blocks"))
+            .copied()
+            .unwrap_or(1)
+    }
+    pub fn card_idma(&self) -> bool {
+        self.hardware
+            .devices
+            .iter()
+            .any(|d| d.name == "SDMMC1" && d.settings.get("idma") == Some(&1))
+    }
     pub fn native_nor(&self) -> bool {
         self.storage_owner("QUADSPI").is_some() && self.stepped_media("QUADSPI")
     }
@@ -197,6 +215,24 @@ impl Project {
         let read = d.settings.get(mode).copied().unwrap_or(0);
         let write = d.settings.get("write_blocks").copied().unwrap_or(0);
         let named = self.storage_owner(&d.name).is_some();
+        if d.settings.contains_key("max_blocks") || d.settings.contains_key("idma") {
+            let count = d.settings.get("max_blocks").copied().unwrap_or(1);
+            if nor || !named || read != 1 || !enabled || !(1..=4).contains(&count) {
+                return Err(
+                    "max_blocks in 1..4 and idma require an enabled SD card with a named owner",
+                );
+            }
+            if let Some(&idma) = d.settings.get("idma") {
+                if d.name != "SDMMC1"
+                    || idma > 1
+                    || (idma == 1 && self.hardware.ram_bank != RamBank::Main)
+                {
+                    return Err(
+                        "idma=0/1 requires SDMMC1 and enabled IDMA requires AXI SRAM (Main)",
+                    );
+                }
+            }
+        }
         if read > 1 || write > read {
             return Err("use block mode 0/1 and require block reads before enabling writes");
         }
@@ -214,7 +250,7 @@ impl Project {
             || d.dma.is_some()
             || ((self.system.mode == Mode::Protected || nor || write != 0) && !named)
         {
-            return Err("enable a non-DMA block device with enforced permissions and periodic tick_hz in 100..10000. Protected, NOR and writes require a named storage owner");
+            return Err("enable a block device without user DMA channels with enforced permissions and periodic tick_hz in 100..10000. Protected, NOR and writes require a named storage owner");
         }
         Ok(1 + write)
     }

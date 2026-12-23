@@ -440,3 +440,4 @@ fn program_ack_must_precede_f407_transmit_enable() {
     assert_eq!(reader.poll(&mut io, 3), Err(SsResult::Io));
     assert_eq!(reader.abort(&mut io), Err(SsResult::Fault));
 }
+mod ranges;

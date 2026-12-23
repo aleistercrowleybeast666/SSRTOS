@@ -27,6 +27,11 @@ typedef struct
 extern "C" {
 #endif
 SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8_t *block);
+/* Named card owner only. Use READ or PROGRAM with optional POLL or CANCEL.
+ * Repeat first and blocks on each call. Pass a live stack array of blocks*512
+ * bytes on PROGRAM start and READ poll, NULL on all other steps. */
+SsResult ss_driver_card_try(SsId device, uint32_t code, uint32_t first,
+    uint32_t blocks, uint8_t *buffer);
 /* One static volume per owner. An extent is in 512-byte card sectors or
  * 4096-byte NOR sectors. This adapter performs no implicit erase. */
 SsStorageResult ss_service_media_step(void *volume, SsStoragePhase phase,

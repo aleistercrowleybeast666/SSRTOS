@@ -57,7 +57,8 @@ def bindings(name):
         return ast.literal_eval(literal).encode("ascii")
     bus, enabled = MEDIA[name]
     return ('#include "ss_media.h"\n#include "ss_store.h"\n#define SS_STORAGE_DEVICE 9u\n'
-            f'#define SS_STORAGE_CONTROLLER_{bus} 1\n#define SS_STORAGE_WRITABLE {enabled}u\n').encode("ascii")
+            f'#define SS_STORAGE_CONTROLLER_{bus} 1\n#define SS_STORAGE_WRITABLE {enabled}u\n'
+            + ('#define SS_STORAGE_CARD_MAX_BLOCKS 4u\n' if bus == 'SDMMC1' else '')).encode("ascii")
 
 
 def inputs():

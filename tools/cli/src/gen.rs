@@ -424,6 +424,9 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if !drivers(p) && !p.system.kernel.mpu {
         return Ok(result);
     }
+    if p.native_card() {
+        result+= &format!("const CARD_BYTES:usize={};\n",p.card_blocks()*512);
+    }
     if sd_read(p) || p.native_storage() {
         result += &format!("const SD_TICK_HZ:u32={};\n", p.system.kernel.tick_hz);
     }

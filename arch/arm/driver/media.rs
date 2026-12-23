@@ -1,13 +1,34 @@
 //! Selected controllers only. No application pointer survives a media SVC.
 use super::*;
 #[cfg(ss_media)]
-use ss_driver::media::{Call, Command, Hardware, Phase, Request as MediaRequest, Service};
+use ss_driver::media::{Command, Hardware, Phase, RangeCall, Request as MediaRequest, Service};
+
+#[cfg(ss_card_idma)]
+#[repr(C, align(32))]
+struct Lines([u8; CARD_BYTES]);
+#[cfg(ss_card_idma)]
+#[used]
+#[link_section = ".bss.ss_card_staging"]
+#[export_name = "ss_card_staging"]
+static LINES: SingleCore<Lines> = SingleCore(UnsafeCell::new(Lines([0; CARD_BYTES])));
+#[cfg(ss_card_idma)]
+struct Window;
+#[cfg(ss_card_idma)]
+impl ss_stm32::sd::Window for Window {
+    fn base(&self) -> Option<u32> {
+        Some(LINES.0.get() as u32)
+    }
+}
+#[cfg(ss_card_idma)]
+type Card = ss_stm32::sd::Card<Io, CARD_BYTES, Window>;
+#[cfg(all(ss_card, not(ss_card_idma)))]
+type Card = ss_stm32::sd::Card<Io, CARD_BYTES>;
 
 pub(super) struct Ports {
     #[cfg(ss_sd_read)]
     pub(super) legacy: ss_driver::sector::Service<ss_stm32::sd::Port<Io>, THREAD_COUNT>,
     #[cfg(ss_card)]
-    card: Service<ss_stm32::sd::Port<Io>, 512>,
+    card: Service<Card, CARD_BYTES>,
     #[cfg(ss_nor)]
     nor: Service<ss_stm32::nor::Port<Io>, 32>,
 }
@@ -19,8 +40,10 @@ impl Ports {
                 ss_stm32::sd::Port::new(SD_HOST, Io),
                 SD_TICK_HZ,
             ),
-            #[cfg(ss_card)]
-            card: Service::new(ss_stm32::sd::Port::new(SD_HOST, Io), SD_TICK_HZ),
+            #[cfg(all(ss_card, not(ss_card_idma)))]
+            card: Service::new(Card::new(SD_HOST, Io), SD_TICK_HZ),
+            #[cfg(ss_card_idma)]
+            card: Service::new(Card::with_window(Io, Window), SD_TICK_HZ),
             #[cfg(ss_nor)]
             nor: Service::new(ss_stm32::nor::Port::new(Io), SD_TICK_HZ),
         }
@@ -95,14 +118,23 @@ impl Runtime {
             if !device_info.enabled || device_info.dma || !matches!(device_info.parameter, 1 | 2) {
                 return Err(SsResult::Unsupported);
             }
-            let (request, phase) =
-                MediaRequest::decode(u16::from(THREADS[id].app), id as u8, device, code, addr)?;
+            let owner = u16::from(THREADS[id].app);
             let p = _buf as usize;
-            let bytes = match device_info.kind {
+            let (request, phase, bytes) = match device_info.kind {
                 #[cfg(ss_card)]
-                Kind::Sdio | Kind::Sdmmc1 => 512,
+                Kind::Sdio | Kind::Sdmmc1 => {
+                    let policy =
+                        (CARD_BYTES / 512 - 1) as u16 | (u16::from(cfg!(ss_card_idma)) << 8);
+                    if device_info.mask != policy {
+                        return Err(SsResult::State);
+                    }
+                    MediaRequest::decode_card(owner, id as u8, device, code, addr, CARD_BYTES)?
+                }
                 #[cfg(ss_nor)]
-                Kind::QuadSpi => 32,
+                Kind::QuadSpi => {
+                    let (r, phase) = MediaRequest::decode(owner, id as u8, device, code, addr)?;
+                    (r, phase, 32)
+                }
                 _ => return Err(SsResult::Unsupported),
             };
             let data = matches!(
@@ -123,6 +155,7 @@ impl Runtime {
                 now: self.core.now(),
                 writable: device_info.parameter == 2,
                 ptr: p,
+                bytes,
             };
             let m = &mut self.driver.manager;
             match device_info.kind {
@@ -145,6 +178,7 @@ struct IoCall {
     now: u32,
     writable: bool,
     ptr: usize,
+    bytes: usize,
 }
 #[cfg(ss_media)]
 impl IoCall {
@@ -154,25 +188,25 @@ impl IoCall {
         m: &mut Manager<DEVICE_COUNT>,
     ) -> Ss {
         let input = if self.phase == Phase::Start && self.request.command == Command::Program {
-            // SAFETY: checked N bytes in the current live stack, above the frame.
-            // Byte arrays need no extra alignment. This PIO call synchronously
-            // copies the block before returning to the caller.
-            Some(unsafe { &*(self.ptr as *const [u8; N]) })
+            // SAFETY: the live stack above the frame was checked for this
+            // exact byte count. The port copies input before returning.
+            Some(unsafe { core::slice::from_raw_parts(self.ptr as *const u8, self.bytes) })
         } else {
             None
         };
-        let op = Call {
+        let op = RangeCall {
+            bytes: self.bytes,
             request: self.request,
             phase: self.phase,
             now: self.now,
             writable: self.writable,
             input,
         };
-        service.call(m, &GRANTS, op, |bytes| {
+        service.call_range(m, &GRANTS, op, |bytes| {
             // SAFETY: delivery occurs only after a successful read poll. The
             // complete destination was checked separately from kernel staging.
             unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), self.ptr as *mut u8, N);
+                core::ptr::copy_nonoverlapping(bytes.as_ptr(), self.ptr as *mut u8, bytes.len());
             }
         })
     }
