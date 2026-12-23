@@ -158,10 +158,10 @@ fn extra(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
         return Err(issue("options.lse_bypass", "provide lse_hz"));
     }
     for source in &o.enable {
-        if !matches!(source.as_str(), "LSI" | "CSI" | "HSI48") {
+        if !matches!(source.as_str(), "LSI" | "CSI" | "HSI48" | "HSIUSB48") {
             return Err(issue(
                 "options.enable",
-                "choose LSI, CSI or HSI48. For LSE provide lse_hz",
+                "choose LSI, CSI, HSI48 or HSIUSB48. For LSE provide lse_hz",
             ));
         }
         let hz = spec

@@ -1,5 +1,7 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  'USB 使用独立 HSIUSB48 和 SOF 校准，或外部 48 MHz HSE。APB 至少 16 MHz。':
+    'Use the separate HSIUSB48 oscillator with SOF correction, or external 48 MHz HSE. This driver requires APB at 16 MHz or above.',
   周期数: 'cycles',
   封装固定: 'Fixed by package',
   复用物理脚位: 'Use the alternate physical pin',

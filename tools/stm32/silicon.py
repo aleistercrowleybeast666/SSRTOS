@@ -37,6 +37,8 @@ def load():
                     not (item["instances"].keys() & models[parent]["instances"].keys()),
                     "invalid, cyclic or overlapping IP extension")
             base=models[parent]
+            # A different model sharing serial IP does not inherit the USB PHY.
+            item.setdefault("usb_drd",None)
             item=models[name]={**base,**item,"instances":{**base["instances"],**item["instances"]}}
         require(IDENT.fullmatch(name) and item["startup"] == name, "bad platform key")
         used = set()
@@ -141,6 +143,26 @@ def compare(name, model, header):
             "RCC_CFGR_PPRE_Msk":0x7000,"RCC_CR_HSIDIV_Msk":0x3800,
             "SYSCFG_CFGR1_PA11_RMP_Msk":8,"SYSCFG_CFGR1_PA12_RMP_Msk":16}.items()),
             name+" compact clock or pin control mismatch")
+    if usb:=model.get("usb_drd"):
+        require(header.irq["USB_DRD_FS"]==usb["irq"] and
+                all(header.macros.number(key)==value for key,value in {
+                "USB_DRD_BASE":usb["base"], "USB_DRD_PMAADDR":usb["pma"],
+                "USB_DRD_PMA_SIZE":usb["bytes"],"CRS_BASE":usb["crs"],
+                "USB_CHEP_UTYPE_Msk":0x600,"USB_CHEP_RX_STRX":0x3000,"USB_CHEP_TX_STTX":0x30,
+                "USB_CHEP_VTRX":0x8000,"USB_CHEP_VTTX":128, "USB_CHEP_SETUP":2048,
+                "USB_CNTR_HOST":1<<31, "USB_CNTR_USBRST":1,"USB_CNTR_SUSPEN":8,
+                "USB_ISTR_RESET":0x400,"USB_DADDR_EF":128,"USB_BCDR_DPPU":1<<15,
+                "RCC_CR_HSIUSB48ON":1<<22,"RCC_CR_HSIUSB48RDY":1<<23,
+                "RCC_CCIPR2_USBSEL":1<<12,"RCC_APBENR1_USBEN":1<<13,
+                "RCC_APBENR1_CRSEN":1<<16,"CRS_CR_AUTOTRIMEN":64,"CRS_CR_CEN":32,
+                "CRS_CFGR_SYNCSRC_1":1<<29}.items()),name+" USB_DRD device field mismatch")
+        registers_usb=header.peripheral("USB_DRD_FS")["registers"]
+        require("BTABLE" not in registers_usb and
+                all(registers_usb[k]["offset"]==v for k,v in dict(CHEP0R=0,CHEP1R=4,CHEP2R=8,
+                    CNTR=64,ISTR=68,DADDR=76,BCDR=88).items()) and
+                header.peripheral("RCC")["registers"]["CCIPR2"]["offset"]==88 and
+                header.peripheral("CRS")["registers"]["CFGR"]["offset"]==4,
+                name+" USB_DRD layout mismatch")
     require(header.facts["mpu"] == model["mpu"] and fpu == model["fpu"],
             name + " CPU feature mismatch")
     for key, base in model["bases"].items():
@@ -194,6 +216,9 @@ def render(models):
     for name, model in models.items():
         lines += ["#[rustfmt::skip]", "pub mod " + name + " {", "    use super::{Instance, Ip};"]
         lines.append(f'    pub const HSI: u32 = {model["hsi"]};')
+        if usb:=model.get("usb_drd"):
+            for k,v in usb.items():
+                lines.append(f'    pub const USB_{k.upper()}: u32 = {v:#010x};')
         if "backup_dbp" in model:
             lines.append(f'    pub const BACKUP_DBP: bool = {str(model["backup_dbp"]).lower()};')
         if "vref_channel" in model:

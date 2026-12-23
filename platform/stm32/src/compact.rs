@@ -39,6 +39,8 @@ impl<R: Registers> Compact<'_, R> {
                     return Err(SsResult::Io);
                 }
             }
+            #[cfg(any(test,feature="usb-drd"))]
+            Kind::Usb if selected::USB && !d.dma => super::usb::drd::clocks(&mut self.io,d.parameter)?,
             Kind::Flash if selected::FLASH && d.parameter > 0 && d.parameter <= 128 * 1024 => (),
             _ => return Err(SsResult::Unsupported),
         }

@@ -63,7 +63,7 @@ impl Search<'_> {
         if let Some(&v) = new.extra.get(s) {
             return v == hz;
         }
-        if matches!(s, "CSI" | "LSI" | "HSI48") {
+        if matches!(s, "CSI" | "LSI" | "HSI48" | "HSIUSB48") {
             return profile(self.c.clock_key())
                 .and_then(|a| a.oscillators.get(s))
                 .copied()

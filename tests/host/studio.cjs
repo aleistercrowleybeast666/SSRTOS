@@ -59,7 +59,7 @@ async function message(p) {
   }
   if (p.op === 'studio') {
     const args = ['studio', p.action]
-    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,process.argv.includes('--otg')?'tests/host/fixtures/h743-usb.ioc':'tests/host/fixtures/reference.ioc'))
+    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,process.argv.includes('--drd')?'tests/host/fixtures/c071-usb.ioc':process.argv.includes('--otg')?'tests/host/fixtures/h743-usb.ioc':'tests/host/fixtures/reference.ioc'))
     if (p.action === 'create') args.push('--parent',workspace)
     if (p.action==='create-card'){
       assert(fatCardTest && process.env.SS_TEST_FATFS)
@@ -239,6 +239,11 @@ async function main() {
     }
     if(process.argv.includes('--compact-chip')){
       await require('./studio_compact.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--drd')){
+      await require('./studio_drd.cjs')({...form,idle})
       assert.deepEqual(errors,[])
       return
     }

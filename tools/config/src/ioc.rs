@@ -254,6 +254,10 @@ pub fn parse_board(
                     let name = match irq {
                         "CAN1_RX0" | "USB_LP_CAN1_RX0" => "CAN1",
                         "CAN2_RX0" => "CAN2",
+                        "USB_DRD_FS" if chip.driver=="c071"=>{
+                            import.warnings.push("C071 USB uses polling. NVIC settings retained as annotation only".into());
+                            continue
+                        }
                         "USB_LP" if chip.driver=="g474" => "USB",
                         "OTG_FS"|"USB2_OTG_FS" if matches!(chip.driver,"h743"|"f407")=>{
                             import.warnings.push("USB FS uses polling. CubeMX IRQ retained as annotation only".into());
@@ -656,6 +660,7 @@ pub fn parse_board(
     clock::classify(&mut import, chip, &data);
     timer::apply(&data, &mut import, chip);
     adc::crosscheck(&data, &mut import, chip);
+    usb::crosscheck(&data,&mut import,chip);
     supervision::apply(&data, &mut import, chip);
     Ok(import)
 }

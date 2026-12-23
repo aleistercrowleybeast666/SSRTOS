@@ -110,6 +110,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (sd_read(p) || p.native_card(), "sd-read"),
         (p.hardware.flash_writable(), "flash-write"),
         (p.usb_enabled(), "usb-fs"),
+        (p.usb_enabled() && p.chip()?.driver=="c071","usb-drd"),
         (
             p.usb_enabled() && matches!(p.chip()?.driver, "f407" | "h743"),
             "usb-otg",

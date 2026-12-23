@@ -134,6 +134,10 @@ impl Plan {
         self.keep(rcc, 1 << 25, 1 << 25);
     }
     pub(super) fn secondary(&mut self, driver: &str, rcc: u32, r: &Rates, x: &Clock) {
+        if r.domains.contains_key("HSIUSB48"){
+            self.update(rcc,1<<22,1<<22);
+            self.keep(rcc,1<<23,1<<23);
+        }
         if r.domains.contains_key("HSI48") {
             let (reg, bit) = if driver == "g474" {
                 (rcc + 0x98, 0)

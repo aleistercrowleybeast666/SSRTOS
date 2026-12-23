@@ -25,6 +25,14 @@ permissions = [
 
 权限中的 0 表示整个设备。会话绑定 Attach 的线程，未连接、错误设备、跨线程或未授权请求被拒绝。退出、重启、超预算等撤销路径检查当前所有者并撤去上拉、清地址使能、复位端点。读回未确认时保留占用并拒绝下次 Attach，直至撤销重试确认静止。PMA 或 FIFO 和寄存器由驱动管理，没有 DMA 和跨调用的用户地址。读写请求使用当前调用栈上的 68 字节记录。
 
+## C071 的 USB_DRD_FS 设备模式
+
+仅 Standard，PA11 和 PA12 使用和上例相同的专用 USB 信号与授权。检查实际端口供电、USB 线、VBUS 以及 PA9/PA10 重映射占用。选用的 [C071 设备定义](https://github.com/STMicroelectronics/cmsis-device-c0/blob/main/Include/stm32c071xx.h) 和 [ST USB 驱动](https://github.com/STMicroelectronics/stm32c0xx-hal-driver/blob/main/Src/stm32c0xx_ll_usb.c) 对应 2 KiB 包内存。使用 32 位读写，描述符位于固定起点。端点、会话和权限与 G474 共享。只使用前 384 字节，硬件支持的双角色、主机、低功耗和中断传输均未启用。
+
+1. 选 C071，设置直接 HSI 48 MHz。时钟页要求 USB 为 48000000 Hz，通常使用独立的 HSIUSB48 和 USB SOF 自动校准。若板上有准确的 48 MHz 外源，也可选 HSE 并明确频率与旁路。当前轮询适配把 APB 最低值设为 16 MHz，这是软件验证范围。USB 专用振荡器与 CPU 默认的 48 MHz 振荡器互相独立，详见 [ST 的 C071 数据手册](https://www.st.com/resource/en/datasheet/stm32c071fb.pdf)。
+2. 可从 [IOC 样例](../tests/host/fixtures/c071-usb.ioc) 创建，启用 `USB`，选择 `minimal`。向导只启动设备模式并生成独占授权，不生成主机栈或假设板卡已接线。`USB_DRD_FS` 的主机配置和显式关闭了所需时钟的配置会报告冲突。
+3. [四个 ARM 构建](../tests/engineering/compact-usb.json)包含 C 和 Rust、两路时钟、包接口和 CDC。[原平台回归](../tests/engineering/usb-post-drd.json)覆盖 G474、F407 和 H743。主机模型逐包比较 0 至 64 字节，校验尾部填充、撤销、背压、复位和两套访问宽度。未接 USB 主机做实际枚举。
+
 ## F405、F407 和 H743 的 OTG_FS
 
 PA11 与 PA12 都使用 AF10。F4 的 OTG_FS、H743 的 USB2 OTG_FS 使用片内全速 PHY。仅支持设备模式。供电、VBUS 在场检测和合法 VID/PID 由集成方提供。固件不驱动 VBUS，不启用主机功能，不从 IOC 复制 USB 中间件。外部晶振时钟和板级电源必须按实际设计填写。可对照 [ST AN4879](https://www.st.com/resource/en/application_note/an4879-usb-hardware-and-pcb-guidelines-stmicroelectronics.pdf)。

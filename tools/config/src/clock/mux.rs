@@ -89,6 +89,7 @@ fn default_source(
             "PER"
         }),
         ("g474", "USB") => Some("HSI48"),
+        ("c071","USB") => Some("HSIUSB48"),
         ("h743", "USB") => Some(if r.domains.get("PLL1Q") == Some(&48_000_000) {
             "PLL1Q"
         } else {
@@ -212,6 +213,9 @@ pub(super) fn resolve(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Resul
             mux.get(g)
                 .is_some_and(|m| m.sources.contains(s) && (m.max == 0 || *hz <= m.max))
         };
+        if g=="USB" && driver=="c071" && r.apb1_hz<16_000_000 {
+            return Err(issue("apb1_div","the C071 USB polling adapter requires APB >= 16 MHz"));
+        }
         if !valid || g == "USB" && *hz != 48_000_000 {
             return Err(issue(
                 "options.kernels",

@@ -1,4 +1,4 @@
-//! STM32G474 full-speed device, polling, single-buffered packet memory.
+//! STM32 USB FS and USB_DRD_FS (device mode), polling, single-buffered packet memory.
 //! Only the CDC endpoint layout is available. Neither PMA addresses nor
 //! register masks are derived from packet data or supplied by applications.
 use super::{
@@ -40,8 +40,14 @@ const VALID: u16 = 3;
 const STALL: u16 = 1;
 const RX64: u16 = 0x8400; // BL_SIZE = 1, NUM_BLOCK = 1: 2 * 32 bytes
 
-/// STM32G4 uses two consecutive halfword accesses per 32 bits of PMA.
+mod memory;
+use memory::PacketIo;
+#[cfg(any(test, feature = "usb-drd"))]
+pub(crate) mod drd;
+
+/// Board-selected access width. Device controllers are statically bound to their port.
 pub trait Access: Registers {
+    const WORD_PMA: bool = false;
     fn read_half(&mut self, address: u32) -> u16;
     fn write_half(&mut self, address: u32, value: u16);
 }
@@ -63,28 +69,28 @@ pub(super) fn clocks(io: &mut impl Registers) -> Ss {
 /// Runs at board initialization after the USB clock has been selected.
 /// Keep the device detached, with no IRQ and no endpoint enabled.
 pub fn prepare(io: &mut impl Access) -> Ss {
-    io.write_half(BCDR, 0);
-    io.write_half(CNTR, 1); // FRES set, PDWN cleared
+    io.put_reg(BCDR, 0);
+    io.put_reg(CNTR, 1); // FRES set, PDWN cleared
     for _ in 0..16_000 {
-        let _ = io.read_half(CNTR);
+        let _ = io.get_reg(CNTR);
     }
-    io.write_half(CNTR, 0);
-    io.write_half(ISTR, 0);
-    io.write_half(DADDR, 0);
+    io.put_reg(CNTR, 0);
+    io.put_reg(ISTR, 0);
+    io.put_reg(DADDR, 0);
     detached(io)
 }
 
 fn detached(io: &mut impl Access) -> Ss {
     io.fence();
-    if io.read_half(BCDR) & DPPU != 0 || io.read_half(DADDR) & EF != 0 {
+    if io.get_reg(BCDR) & DPPU != 0 || io.get_reg(DADDR) & EF != 0 {
         return Err(SsResult::Io);
     }
     Ok(())
 }
 
 mod session;
-pub use session::{Port,Session};
-#[cfg(any(test,feature="usb-otg"))]
+pub use session::{Port, Session};
+#[cfg(any(test, feature = "usb-otg"))]
 pub mod otg;
 
 #[derive(Clone, Copy)]
@@ -127,18 +133,15 @@ impl Endpoint {
     fn initialize(self, io: &mut impl Access, enable: bool) {
         // Disable both directions before touching descriptors. Status and
         // DTOG fields toggle on ones. CTR flags clear on zeros.
-        let old = io.read_half(self.reg());
-        io.write_half(self.reg(), (old & TOGGLES) | self.kind | self.index);
-        let table = self.table();
+        let old = io.get_reg(self.reg());
+        io.put_reg(self.reg(), (old & TOGGLES) | self.kind | self.index);
         let rx = enable && self.rx != 0;
-        io.write_half(table, self.tx);
-        io.write_half(table + 2, 0);
-        io.write_half(table + 4, self.rx);
-        io.write_half(table + 6, if rx { RX64 } else { 0 });
+        io.describe(self, false, 0, true);
+        io.describe(self, true, if rx { RX64 } else { 0 }, true);
         io.fence();
         if enable {
             let stat = (NAK << 4) | if rx { VALID << 12 } else { 0 };
-            io.write_half(self.reg(), self.kind | self.index | stat);
+            io.put_reg(self.reg(), self.kind | self.index | stat);
         }
     }
 
@@ -148,17 +151,17 @@ impl Endpoint {
         } else {
             (12, DTOG_RX, CTR_RX)
         };
-        let old = io.read_half(self.reg());
+        let old = io.get_reg(self.reg());
         let toggles =
             ((old ^ (state << shift)) & (3 << shift)) | if clear_toggle { old & toggle } else { 0 };
         // Write ones for both completion flags unless explicitly
         // acknowledging one. Never lose a simultaneous opposite transfer.
         let keep = (CTR_RX | CTR_TX) & if ack { !ctr } else { u16::MAX };
-        io.write_half(self.reg(), (old & RW) | toggles | keep);
+        io.put_reg(self.reg(), (old & RW) | toggles | keep);
     }
 
     fn events(self, io: &mut impl Access) -> u32 {
-        let e = io.read_half(self.reg());
+        let e = io.get_reg(self.reg());
         let mut events = 0;
         if e & CTR_RX != 0 && self.rx != 0 {
             events |= if self.index == 0 && e & SETUP != 0 {
@@ -169,7 +172,7 @@ impl Endpoint {
         }
         if e & CTR_TX != 0 {
             // IN completions are edge events. OUT stays pending until read.
-            io.write_half(self.reg(), (e & RW) | CTR_RX);
+            io.put_reg(self.reg(), (e & RW) | CTR_RX);
             events |= 1 << (8 + self.index);
         }
         events
@@ -194,12 +197,12 @@ impl Function {
         }
     }
     pub fn detach(&mut self, io: &mut impl Access) -> Ss {
-        io.write_half(BCDR, 0);
-        io.write_half(DADDR, 0);
-        io.write_half(CNTR, 1);
+        io.put_reg(BCDR, 0);
+        io.put_reg(DADDR, 0);
+        io.put_reg(CNTR, 1);
         io.fence();
-        io.write_half(CNTR, 0);
-        io.write_half(ISTR, 0);
+        io.put_reg(CNTR, 0);
+        io.put_reg(ISTR, 0);
         detached(io)?;
         *self = Self::new();
         Ok(())
@@ -216,24 +219,24 @@ impl Function {
     }
 
     fn reset(&mut self, io: &mut impl Access) {
-        io.write_half(DADDR, 0);
-        io.write_half(ISTR, 0);
-        io.write_half(CNTR, 0);
-        io.write_half(BTABLE, 0);
+        io.put_reg(DADDR, 0);
+        io.put_reg(ISTR, 0);
+        io.put_reg(CNTR, 0);
+        io.select_table();
         CONTROL.initialize(io, true);
         NOTIFY.initialize(io, false);
         BULK.initialize(io, false);
-        io.write_half(DADDR, EF);
+        io.put_reg(DADDR, EF);
         self.addressed = false;
         self.configured = false;
         self.suspended = false;
     }
 
     fn ready(&self, io: &mut impl Access) -> Ss {
-        if !self.attached || self.suspended || io.read_half(DADDR) & EF == 0 {
+        if !self.attached || self.suspended || io.get_reg(DADDR) & EF == 0 {
             return Err(SsResult::State);
         }
-        let sr = io.read_half(ISTR);
+        let sr = io.get_reg(ISTR);
         if sr & ERRORS != 0 {
             return Err(SsResult::Io);
         }
@@ -244,7 +247,7 @@ impl Function {
     }
 
     fn events(&mut self, io: &mut impl Access) -> Ss<u32> {
-        let sr = io.read_half(ISTR);
+        let sr = io.get_reg(ISTR);
         if sr & RESET != 0 {
             return Ok(wire::RESET);
         }
@@ -252,12 +255,12 @@ impl Function {
             return Err(SsResult::Io);
         }
         if sr & WKUP != 0 {
-            io.write_half(ISTR, 0x7f80 & !(SUSP | WKUP));
+            io.put_reg(ISTR, 0x7f80 & !(SUSP | WKUP));
             if self.suspended {
                 return Ok(wire::RESUME);
             }
         } else if sr & SUSP != 0 {
-            io.write_half(ISTR, 0x7f80 & !SUSP);
+            io.put_reg(ISTR, 0x7f80 & !SUSP);
             return Ok(wire::SUSPEND);
         }
         if self.suspended {
@@ -282,11 +285,11 @@ impl Function {
                 if self.attached {
                     return Err(SsResult::Busy);
                 }
-                io.write_half(DADDR, 0);
-                io.write_half(ISTR, 0);
-                io.write_half(BCDR, DPPU);
+                io.put_reg(DADDR, 0);
+                io.put_reg(ISTR, 0);
+                io.put_reg(BCDR, DPPU);
                 io.fence();
-                if io.read_half(BCDR) & DPPU == 0 {
+                if io.get_reg(BCDR) & DPPU == 0 {
                     return Err(SsResult::Io);
                 }
                 self.attached = true;
@@ -294,17 +297,17 @@ impl Function {
             Command::Detach => self.detach(io)?,
             Command::Poll => return self.events(io),
             Command::BusReset => {
-                if io.read_half(ISTR) & RESET == 0 {
+                if io.get_reg(ISTR) & RESET == 0 {
                     return Err(SsResult::State);
                 }
                 self.reset(io);
             }
             Command::Suspend => {
-                io.write_half(CNTR, FSUSP);
+                io.put_reg(CNTR, FSUSP);
                 self.suspended = true;
             }
             Command::Resume => {
-                io.write_half(CNTR, 0);
+                io.put_reg(CNTR, 0);
                 self.suspended = false;
             }
             Command::SetAddress => {
@@ -312,7 +315,7 @@ impl Function {
                 if self.configured {
                     return Err(SsResult::State);
                 }
-                io.write_half(DADDR, EF | arg as u16);
+                io.put_reg(DADDR, EF | arg as u16);
                 self.addressed = arg != 0;
             }
             Command::Configure => {
@@ -328,7 +331,7 @@ impl Function {
                 self.ready(io)?;
                 let ep = self.endpoint(arg)?;
                 let tx = arg & 0x80 != 0;
-                let stalled = io.read_half(ep.reg()) >> if tx { 4 } else { 12 } & 3 == STALL;
+                let stalled = io.get_reg(ep.reg()) >> if tx { 4 } else { 12 } & 3 == STALL;
                 if cmd == Command::Stalled {
                     return Ok(u32::from(stalled));
                 }
@@ -351,18 +354,11 @@ impl Function {
             return Err(SsResult::Overflow);
         }
         self.ready(io)?;
-        let reg = io.read_half(ep.reg());
+        let reg = io.get_reg(ep.reg());
         if reg & CTR_TX != 0 || reg & STAT_TX != NAK << 4 {
             return Err(SsResult::WouldBlock);
         }
-        for (i, bytes) in data.chunks(2).enumerate() {
-            let pair = [bytes[0], bytes.get(1).copied().unwrap_or(0)];
-            io.write_half(
-                PMA + u32::from(ep.tx) + i as u32 * 2,
-                u16::from_le_bytes(pair),
-            );
-        }
-        io.write_half(ep.table() + 2, data.len() as u16);
+        io.transmit(ep, data);
         io.fence();
         self.ready(io)?;
         ep.set(io, true, VALID, false, false);
@@ -375,25 +371,20 @@ impl Function {
         }
         let ep = self.endpoint(addr.into())?;
         self.ready(io)?;
-        let reg = io.read_half(ep.reg());
+        let reg = io.get_reg(ep.reg());
         if reg & CTR_RX == 0 {
             return Err(SsResult::WouldBlock);
         }
-        let n = usize::from(io.read_half(ep.table() + 6) & 0x3ff);
+        let n = io.received(ep);
         if n > 64 || n > data.len() {
             return Err(SsResult::Overflow);
         }
         if reg & SETUP != 0 && (n != 8 || addr != 0) {
             return Err(SsResult::Io);
         }
-        for (i, chunk) in data[..n].chunks_mut(2).enumerate() {
-            let bytes = io
-                .read_half(PMA + u32::from(ep.rx) + i as u32 * 2)
-                .to_le_bytes();
-            chunk.copy_from_slice(&bytes[..chunk.len()]);
-        }
+        io.receive(ep, &mut data[..n]);
         self.ready(io)?;
-        io.write_half(ep.table() + 6, RX64);
+        io.describe(ep, true, RX64, false);
         io.fence();
         ep.set(io, false, VALID, true, false);
         Ok(n)

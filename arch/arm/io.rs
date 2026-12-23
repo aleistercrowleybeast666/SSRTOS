@@ -75,6 +75,7 @@ impl ss_stm32::bus::FrameIo for Io {
 
 #[cfg(ss_usb)]
 impl ss_stm32::usb::Access for Io {
+    const WORD_PMA:bool=cfg!(ss_c071);
     fn read_half(&mut self, a: u32) -> u16 {
         // SAFETY: only the driver's fixed USB halfword registers and PMA are passed.
         unsafe { read_volatile(a as *const u16) }

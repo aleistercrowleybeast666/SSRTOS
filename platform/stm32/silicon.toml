@@ -245,6 +245,7 @@ TIM16=[0x40014400,"p2",17,21]
 TIM17=[0x40014800,"p2",18,22]
 
 [c071]
+usb_drd = { base=0x40005c00, pma=0x40009800, bytes=2048, crs=0x40006c00, irq=8 }
 vref_channel = 10
 dma_channels = 5
 extends = "c031"

@@ -167,7 +167,9 @@ function tree(r: Json, x: Json) {
 }
 function settings(adapter: Json, controls: Json, options: Json, external: boolean) {
   const spec = adapter.clock
-  const oscillator = Object.keys(spec.oscillators).filter((k) => ['LSI', 'HSI48', 'CSI'].includes(k))
+  const oscillator = Object.keys(spec.oscillators).filter((k) =>
+    ['LSI', 'HSI48', 'HSIUSB48', 'CSI'].includes(k),
+  )
   const enabled: string[] = (options.enable ??= [])
   const routes: Json = { ...adapter.selectors }
   const devices = s.catalog.devices[model().hardware.mcu] || {}

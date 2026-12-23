@@ -6,7 +6,7 @@ use ss_stm32::usb::Session;
 
 #[cfg(any(ss_h743,ss_f407))]
 type Engine=ss_stm32::usb::otg::Device<{cfg!(ss_h743)}>;
-#[cfg(ss_g474)]
+#[cfg(any(ss_g474,ss_c071))]
 type Engine=ss_stm32::usb::Function;
 pub(super) type Active=Session<Engine>;
 pub(super) const fn session()->Active{Session::from_port(Engine::new())}

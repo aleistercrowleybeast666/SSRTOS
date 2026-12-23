@@ -195,7 +195,7 @@ input = [0,0]
 vco = [0,0]
 main = [0,0]
 divisors = []
-oscillators = { HSI=48000000, LSI=32000, LSE=32768 }
+oscillators = { HSI=48000000, HSIUSB48=48000000, LSI=32000, LSE=32768 }
 [[c071.operating]]
 id = "fixed_48"
 scale = 1

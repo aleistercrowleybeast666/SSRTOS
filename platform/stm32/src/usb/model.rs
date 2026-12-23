@@ -101,13 +101,109 @@ impl Access for Model {
     }
 }
 
+trait Emulated: Access + Default {
+    fn host(&mut self) -> &mut Model;
+}
+impl Emulated for Model {
+    fn host(&mut self) -> &mut Model {
+        self
+    }
+}
+
+// Same bus transactions, different register interface. No halfword, byte,
+// G4 PMA or reserved BTABLE access is accepted for the DRD device.
+#[derive(Default)]
+struct WordDevice(Model);
+impl Emulated for WordDevice {
+    fn host(&mut self) -> &mut Model {
+        &mut self.0
+    }
+}
+impl Registers for WordDevice {
+    fn read(&mut self, a: u32) -> u32 {
+        use crate::silicon::c071::USB_PMA;
+        assert_eq!(a % 4, 0);
+        if (USB_PMA..USB_PMA + 0x180).contains(&a) {
+            let i = ((a - USB_PMA) / 2) as usize;
+            return u32::from(self.0.pma[i]) | (u32::from(self.0.pma[i + 1]) << 16);
+        }
+        assert!((BASE..BASE + 32).contains(&a) || matches!(a, CNTR | DADDR | ISTR | BCDR));
+        self.0.read_half(a).into()
+    }
+    fn write(&mut self, a: u32, v: u32) {
+        use crate::silicon::c071::USB_PMA;
+        assert_eq!(a % 4, 0);
+        if (USB_PMA..USB_PMA + 0x180).contains(&a) {
+            let i = ((a - USB_PMA) / 2) as usize;
+            self.0.pma[i] = v as u16;
+            self.0.pma[i + 1] = (v >> 16) as u16;
+            return;
+        }
+        assert!((BASE..BASE + 32).contains(&a) || matches!(a, CNTR | DADDR | ISTR | BCDR));
+        assert_eq!(v >> 16, 0);
+        self.0.write_half(a, v as u16);
+    }
+    fn read_byte(&mut self, _: u32) -> u8 {
+        panic!("byte read")
+    }
+    fn write_byte(&mut self, _: u32, _: u8) {
+        panic!("byte write")
+    }
+    fn fence(&mut self) {}
+}
+impl Access for WordDevice {
+    const WORD_PMA: bool = true;
+    fn read_half(&mut self, _: u32) -> u16 {
+        panic!("halfword read")
+    }
+    fn write_half(&mut self, _: u32, _: u16) {
+        panic!("halfword write")
+    }
+}
+#[test]
+fn drd_packet_tails_are_zero_padded_without_touching_siblings() {
+    use crate::silicon::c071::USB_PMA;
+    let mut io = WordDevice::default();
+    for n in 0..=64usize {
+        let bytes: [u8; 64] = core::array::from_fn(|i| i as u8 + 1);
+        io.0.pma.fill(0xbeef);
+        io.transmit(BULK, &bytes[..n]);
+        assert_eq!(
+            io.read(USB_PMA + 16),
+            u32::from(BULK.tx) | ((n as u32) << 16)
+        );
+        assert_eq!(io.read(USB_PMA + 20), 0xbeefbeef);
+        for i in 0..=16 {
+            let start = 4 * i;
+            let expected = if start >= n {
+                0xbeefbeef
+            } else {
+                u32::from_le_bytes(core::array::from_fn(|j| {
+                    if start + j < n {
+                        bytes[start + j]
+                    } else {
+                        0
+                    }
+                }))
+            };
+            assert_eq!(io.read(USB_PMA + 0x100 + start as u32), expected);
+        }
+    }
+}
 const OWNER: (u16, u8) = (4, 7);
 
 #[test]
 fn owner_retained_until_detach_observed() {
+    owner_lease::<Model>()
+}
+#[test]
+fn drd_owner_retained_until_detach_observed() {
+    owner_lease::<WordDevice>()
+}
+fn owner_lease<M: Emulated>() {
     use Command::*;
     let mut bus = Session::new();
-    let mut m = Model::default();
+    let mut m = M::default();
     prepare(&mut m).unwrap();
     assert_eq!(
         bus.control(&mut m, OWNER, Attach, 1),
@@ -126,12 +222,12 @@ fn owner_retained_until_detach_observed() {
         bus.revoke(&mut m, caller.0, Some(caller.1)).unwrap();
     }
     assert!(bus.pending(4, Some(7)));
-    m.detach_stuck = true;
+    m.host().detach_stuck = true;
     assert_eq!(bus.revoke(&mut m, 4, None), Err(SsResult::Io));
     assert!(bus.pending(4, None));
     assert_eq!(bus.control(&mut m, OWNER, Poll, 0), Err(SsResult::Io));
     assert_eq!(bus.control(&mut m, OWNER, Attach, 0), Err(SsResult::Busy));
-    m.detach_stuck = false;
+    m.host().detach_stuck = false;
     bus.revoke(&mut m, 4, Some(7)).unwrap();
     assert!(!bus.pending(4, None));
     bus.control(&mut m, (4, 8), Attach, 0).unwrap();
@@ -143,13 +239,20 @@ fn owner_retained_until_detach_observed() {
 
 #[test]
 fn enumerate_short_packets_backpressure_and_reset() {
+    traffic::<Model>()
+}
+#[test]
+fn drd_enumerate_short_packets_backpressure_and_reset() {
+    traffic::<WordDevice>()
+}
+fn traffic<M: Emulated>() {
     use Command::*;
     let mut bus = Session::new();
-    let mut m = Model::default();
+    let mut m = M::default();
     prepare(&mut m).unwrap();
     bus.control(&mut m, OWNER, Attach, 0).unwrap();
     assert!(bus.control(&mut m, OWNER, BusReset, 0).is_err());
-    m.host_reset();
+    m.host().host_reset();
     assert_eq!(bus.control(&mut m, OWNER, Poll, 0), Ok(wire::RESET));
     bus.control(&mut m, OWNER, BusReset, 0).unwrap();
     assert_eq!(
@@ -157,13 +260,13 @@ fn enumerate_short_packets_backpressure_and_reset() {
         Err(SsResult::State)
     );
     let setup = [0, 5, 7, 0, 0, 0, 0, 0];
-    m.out(CONTROL, &setup, true);
+    m.host().out(CONTROL, &setup, true);
     assert_eq!(bus.control(&mut m, OWNER, Poll, 0), Ok(wire::SETUP));
     let mut buf = [0xa5; 64];
     assert_eq!(bus.read(&mut m, OWNER, 0, &mut buf), Ok(8));
     assert_eq!(&buf[..8], &setup);
     bus.write(&mut m, OWNER, 0x80, &[]).unwrap();
-    m.sent(CONTROL, &[]);
+    m.host().sent(CONTROL, &[]);
     assert_eq!(bus.control(&mut m, OWNER, Poll, 0), Ok(1 << 8));
     bus.control(&mut m, OWNER, SetAddress, 7).unwrap();
     bus.control(&mut m, OWNER, Configure, 1).unwrap();
@@ -182,8 +285,8 @@ fn enumerate_short_packets_backpressure_and_reset() {
             bus.write(&mut m, OWNER, 0x82, &[]),
             Err(SsResult::WouldBlock)
         );
-        m.out(BULK, &data[..n], false);
-        m.sent(BULK, &data[..n]);
+        m.host().out(BULK, &data[..n], false);
+        m.host().sent(BULK, &data[..n]);
         assert_eq!(bus.control(&mut m, OWNER, Poll, 0), Ok(0x404));
         assert_eq!(bus.control(&mut m, OWNER, Poll, 0), Ok(4));
         buf.fill(0xa5);
@@ -204,16 +307,16 @@ fn enumerate_short_packets_backpressure_and_reset() {
     bus.control(&mut m, OWNER, Stall, 0x82).unwrap();
     assert_eq!(bus.control(&mut m, OWNER, Stalled, 0x82), Ok(1));
     bus.control(&mut m, OWNER, Unstall, 0x82).unwrap();
-    *m.at(ISTR) |= SUSP;
+    *m.host().at(ISTR) |= SUSP;
     assert_eq!(bus.control(&mut m, OWNER, Poll, 0), Ok(wire::SUSPEND));
     bus.control(&mut m, OWNER, Suspend, 0).unwrap();
     assert_eq!(bus.write(&mut m, OWNER, 0x82, &[1]), Err(SsResult::State));
-    *m.at(ISTR) |= WKUP;
+    *m.host().at(ISTR) |= WKUP;
     assert_eq!(bus.control(&mut m, OWNER, Poll, 0), Ok(wire::RESUME));
     bus.control(&mut m, OWNER, Resume, 0).unwrap();
     bus.write(&mut m, OWNER, 0x82, &[1]).unwrap();
-    m.out(BULK, &[9], false);
-    m.host_reset();
+    m.host().out(BULK, &[9], false);
+    m.host().host_reset();
     assert_eq!(
         bus.read(&mut m, OWNER, 2, &mut buf),
         Err(SsResult::WouldBlock)

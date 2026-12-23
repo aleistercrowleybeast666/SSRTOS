@@ -940,3 +940,9 @@ C031、C071、G071 复用异步扫描 API。校准期间关闭 DMA，确认 EOCA
 复用现有 RTC 和监督接口。记录并通过 CMSIS 检查公共寄存器布局、RTC 写权限差异、RCC 门控及 WWDG 扩展分频。C0 不涉及保留的 DBP 位，G071 撤销时恢复原权限。IOC 不隐式激活监督或设置日期。
 
 [新三例](../tests/engineering/compact-supervision.json)和[原平台五例](../tests/engineering/supervision-post-compact.json)完成交叉构建及最终制品核查，含两例 Protected。12 个新增配置反例和共 23 个制品反例拒绝。374 项 Rust 测试及生成器交叉检查通过。实际走时、喂狗与复位未测试。
+
+### 7z · C071 的 USB_DRD_FS 设备路径
+
+C071 的 32 位包内存与 G474 半字路径共用端点、会话、撤销、CDC 和 C/Rust 接口。生成器核对专用时钟、CRS、控制寄存器和 PMA。HSIUSB48 与系统 HSI 分开。只连接设备端，USB 角色和时钟冲突保持显式，未向 C031、G071 或 Protected 扩展支持。
+
+379 项 Rust 测试、CMSIS / CubeMX 生成、SSStudio `--drd` 通过。模型对 0 到 64 字节逐包往返、末尾对齐、断开失败与越权检查。最初 IOC 反例仅得到时钟状态 unsupported，现保留时钟结果并在请求激活时提供 USB 冲突。[四个 C071 工程](../tests/engineering/compact-usb.json)含两份 CDC 和四个表改动反例，[五个旧平台工程](../tests/engineering/usb-post-drd.json)含两份 Protected。未做主机枚举或实物校准。详见 [USB](USB.md)。

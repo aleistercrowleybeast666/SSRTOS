@@ -21,6 +21,13 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
         if let Some(group)=chip::variant(part){
             for &name in group.omit{db.remove(name);}
         }
+        if c.driver=="c071" {
+            db.insert("USB".into(),Peripheral{
+                irq:ss_stm32::silicon::c071::USB_IRQ as u16,
+                pins:BTreeMap::from([("PA11".into(),"USB_DM".into()),("PA12".into(),"USB_DP".into())]),
+                af:None,pin_af:BTreeMap::new(),dma:None,adc:None,
+            });
+        }
         for peripheral in db.values_mut(){
             peripheral.pins.retain(|key,_|pin_id(key).is_some_and(|(b,i)|c.allows_pad(b,i)));
             peripheral.pin_af.retain(|key,_|peripheral.pins.contains_key(key));
@@ -313,8 +320,8 @@ impl Project {
                     }
                     if d.name=="FMC" {pin.speed=3;}
                     if d.name=="USB"&&matches!(chip.driver,"h743"|"f407"){pin.speed=3;}
-                    if (d.name=="USB" && chip.driver=="g474") || crate::dac::instance(&d.name) {
-                        // G4 routes USB directly. Keep ordinary GPIO drivers disconnected.
+                    if (d.name=="USB" && matches!(chip.driver,"g474"|"c071")) || crate::dac::instance(&d.name) {
+                        // G4 and C071 route USB directly. Keep ordinary GPIO drivers disconnected.
                         pin.mode = 3;
                     }
                 }
@@ -383,7 +390,7 @@ impl Project {
                         if !self.system.kernel.enforce_permissions {
                             return Err(issue("USB needs checked exclusive ownership"));
                         }
-                        matches!(chip.driver,"g474"|"h743"|"f407") && d.has_signals(&self.hardware,&["DM","DP"])
+                        matches!(chip.driver,"g474"|"h743"|"f407"|"c071") && d.has_signals(&self.hardware,&["DM","DP"])
                     }
                     "TIM1" | "TIM2" | "FLASH" => true,
                     "USART2" | "SPI1" if no_pads == 1 => true,
@@ -657,7 +664,17 @@ impl Project {
                     "Fmc".into()
                 }
                 "USB"=>{
-                    if enabled && chip.driver!="g474"{param=rates.otg_word(d,chip.driver).map_err(issue)?;}
+                    if enabled {
+                        match chip.driver {
+                            "g474"=>(),
+                            "c071"=>param=match rates.selected.get("USB").map(String::as_str) {
+                                Some("HSIUSB48")=>0,
+                                Some("HSE")=>1,
+                                _=>return Err(issue("select a C071 USB clock with the static clock solver")),
+                            },
+                            _=>param=rates.otg_word(d,chip.driver).map_err(issue)?,
+                        }
+                    }
                     "Usb".into()
                 }
                 "RTC"=>{

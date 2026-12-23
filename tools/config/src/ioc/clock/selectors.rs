@@ -42,6 +42,8 @@ pub(super) fn known(part: &Chip, k: &str) -> bool {
             | "LSE_VALUE"
             | "LSEFreq_Value"
             | "HSI48State"
+            | "HSIUSB48State"
+            | "HSIUSB48_VALUE"
             | "CSIState"
             | "HSI48_VALUE"
             | "CSI_VALUE"
@@ -96,6 +98,7 @@ fn kernel(part: &Chip, group: &str, raw: &str) -> Result<String> {
         ("h743", _, "D2PCLK2") => "PCLK2",
         ("h743", _, "D3PCLK1") => "PCLK4",
         ("h743", _, "CLKP" | "CKPER") => "PER",
+        ("c071","USB","HSI48"|"HSIUSB48")=>"HSIUSB48",
         ("f103", "USB", "PLL_DIV1_5") => "PLL1_1P5",
         ("f103", "USB", "PLL") => "PLL1",
         ("f407", "I2S", "PLLI2S") => "I2SR",
@@ -206,12 +209,14 @@ impl Input<'_> {
             o.lse_hz = Some(agree("LSE frequency", hz, self.1.lse_hz)?.ok_or("confirm --lse-hz")?);
             o.lse_bypass = self.osc(true)?;
         }
-        for osc in ["LSI", "CSI", "HSI48"] {
-            let key = format!("RCC.{osc}State");
+        for name in ["LSI", "CSI", "HSI48","HSIUSB48"] {
+            let osc=if part.driver=="c071"&&name=="HSI48" {"HSIUSB48"} else {name};
+            if name!=osc && !self.0.contains_key("RCC.HSI48State"){continue;}
+            let key = format!("RCC.{name}State");
             let state = self
                 .0
                 .get(&key)
-                .map(|s| s.strip_prefix(&format!("RCC_{osc}_")).unwrap_or(s));
+                .map(|s| s.strip_prefix(&format!("RCC_{name}_")).unwrap_or(s));
             if state.is_some_and(|v| !matches!(v, "ON" | "OFF")) {
                 return Err(format!("unsupported {key}"));
             }
@@ -222,12 +227,12 @@ impl Input<'_> {
             }
             if state == Some("ON") || active {
                 self.check(
-                    &[&format!("RCC.{osc}_VALUE")],
+                    &[&format!("RCC.{name}_VALUE")],
                     *p.oscillators
                         .get(osc)
                         .ok_or_else(|| format!("no {osc} on this part"))?,
                 )?;
-                o.enable.push(osc.into());
+                if !o.enable.iter().any(|v|v==osc){o.enable.push(osc.into());}
             }
         }
         if pll.is_some() {

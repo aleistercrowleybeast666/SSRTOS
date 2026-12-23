@@ -50,6 +50,7 @@ USART1 = { reg = 0x54, shift = 0, bits = 2, sources = ["PCLK1","SYSCLK","HSIKER"
 I2C1 = { reg = 0x54, shift = 12, bits = 2, sources = ["PCLK1","SYSCLK","HSIKER"] }
 
 [c071]
+USB = { reg = 0x58, shift = 12, bits = 1, sources = ["HSIUSB48","HSE"] }
 ADC = { reg = 0x54, shift = 30, bits = 2, sources = ["SYSCLK","","HSIKER"], instances = ["ADC1"] }
 USART1 = { reg = 0x54, shift = 0, bits = 2, sources = ["PCLK1","SYSCLK","HSIKER","LSE"] }
 I2C1 = { reg = 0x54, shift = 12, bits = 2, sources = ["PCLK1","SYSCLK","HSIKER"] }

@@ -78,7 +78,7 @@ pub(super) fn init() -> Ss {
             continue
         }
         board.init(d)?;
-        #[cfg(all(ss_usb,ss_g474))]
+        #[cfg(all(ss_usb,any(ss_g474,ss_c071)))]
         if d.enabled && d.kind == Kind::Usb { ss_stm32::usb::prepare(&mut board.io)?; }
     }
     Ok(())

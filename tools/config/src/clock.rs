@@ -463,6 +463,7 @@ impl Project {
                                 }),
                             )
                 }
+                "USB" if c.driver=="c071"=>r.peripheral_hz.get("USB")==Some(&48_000_000),
                 "USB" if c.driver=="g474"=>r.selected.get("USB").is_some_and(|s|s=="HSI48"),
                 "USB"=>{r.otg_word(d,c.driver).map_err(|e|issue("USB",e))?;true},
                 _ if d.scan() => true,
