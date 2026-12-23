@@ -30,6 +30,7 @@ mod sdk_link;
 mod smoke;
 mod source;
 mod stm32;
+mod studio;
 mod toolchain;
 mod vendor;
 mod verdict;
@@ -211,6 +212,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "version" | "--version" | "-V" => {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
         }
+        "studio" => return studio::run(&sdk()?,list),
         "toolchain" => return toolchain::run(list),
         "clock" => return clocks::run(list),
         "sdk" => return sdk_link::run(&sdk()?,list),

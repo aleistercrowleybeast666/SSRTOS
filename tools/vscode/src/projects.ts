@@ -61,7 +61,7 @@ export class Projects {
       }
       const matches = await vscode.workspace.findFiles(
         new vscode.RelativePattern(folder, '**/system.toml'),
-        '**/{.ss,.git,node_modules,target,dist,.lake}/**',
+        '**/{.ss,.git,node_modules,target,dist,.lake,ssrtos}/**',
         200,
       )
       for (const uri of matches) {
@@ -95,7 +95,7 @@ export class Projects {
     if (!projectAt(directory)) throw new Error('该目录需同时包含 hardware.toml 和 system.toml。')
     return (this.current = directory)
   }
-  async create(name?: string, template?: string, mcu = '') {
+  async create(name?: string, template?: string, mcu = '', shared = false) {
     requireTrust()
     if (!template) {
       const catalog = await this.runner.data(['catalog'])
@@ -119,7 +119,13 @@ export class Projects {
     const parent = await folderDialog('选择 ' + name + ' 的上级目录')
     if (!parent) return
     const dir = path.join(parent, name)
-    await this.runner.data(['new', dir, template, ...(mcu ? ['--mcu', mcu] : [])])
+    await this.runner.data([
+      'new',
+      dir,
+      template,
+      shared ? '--shared-sdk' : '--embed-sdk',
+      ...(mcu ? ['--mcu', mcu] : []),
+    ])
     return (this.current = dir)
   }
 }

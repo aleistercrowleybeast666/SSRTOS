@@ -43,6 +43,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("clock solve", "--mcu <part> (--stdin | --cpu-hz <Hz> [--source <source>] [--hse-hz <Hz>] [--bypass] [--ahb-hz <Hz>] [--apb1-hz <Hz>] [--apb2-hz <Hz>] [--ldo] [--vdd-min-mv <mV>] [--tolerance-ppm <ppm>])", "Solve an exact static clock tree without writing files. --ldo explicitly confirms H743 LDO board wiring."),
     ("clock check", "--mcu <part> --stdin", "Check a manual JSON clock object using the installed MCU adapter."),
     ("platform", "[project | --mcu <part>]", "Inspect static platform plugins, MCU capabilities or a project clock plan."),
+    ("studio", "<operation> [--project <folder>] [--ioc <file>] [--asset <folder>] [--parent <folder>] [--apply]", "Desktop and extension JSON transport. Receive typed fields on stdin. Use normal ss commands in scripts."),
     ("toolchain list", "[--mcu <part>]", "Inspect Windows host tools and target libraries for the requested Cortex-M build."),
     ("toolchain install", "rust|arm|lean|qemu|openocd|python [--archive <pinned file>] [--apply --review <sha256>]", "Review a pinned Windows component. Apply installs under SS_TOOLS without changing the system PATH. Rustup needs Internet access for the toolchain and targets."),
     ("doctor", "[--strict]", "Check local tools, versions and installed targets."),

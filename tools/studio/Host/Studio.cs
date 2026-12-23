@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace SSStudio
 {
-    internal sealed class Studio : Form
+    internal sealed partial class Studio : Form
     {
         private const string Page = "https://ssstudio.local/index.html";
         private readonly WebView2 view = new WebView2();
@@ -132,6 +132,7 @@ namespace SSStudio
             string action = Get(packet,"action");
             var data = packet.ContainsKey("data") ? packet["data"] as Dictionary<string,object> : null;
             if (data == null) data = new Dictionary<string,object>();
+            if (op == "studio") return await Workbench(action, data, Flag(packet,"choose"), Flag(packet,"apply"));
             if (op == "init") return Result(new { host = "SSStudio · Windows", project = project, page = page });
             if (op == "appearance") {
                 english = Get(data,"language") == "en";
@@ -175,7 +176,7 @@ namespace SSStudio
                     picker.Description = Localize("选择 " + name + " 的上级目录", "Choose the parent directory for " + name);
                     if (picker.ShowDialog(this) != DialogResult.OK) return Result(null);
                     string folder = Path.Combine(picker.SelectedPath,name);
-                    var create = new List<string> {"new",folder,template};
+                    var create = new List<string> {"new",folder,template,Flag(data,"shared") ? "--shared-sdk" : "--embed-sdk"};
                     if (mcu.Length > 0) create.AddRange(new[] {"--mcu",mcu});
                     var result = await cli.Run(create);
                     if ((bool)result["ok"]) { selectedIoc = null; project = CheckProject(folder); }

@@ -75,6 +75,20 @@ pub fn run(list: &[String]) -> Fallible<Value> {
         }
         _ => return Err("SS003 use clock solve or clock check --stdin".into()),
     };
+    describe(c, result)
+}
+
+pub(super) fn from_json(op: &str, part: &str, input: Value) -> Fallible<Value> {
+    let c = chip::profile(part).ok_or("SS220 no installed MCU profile")?;
+    let result = match op {
+        "check" => clock::check(c, serde_json::from_value(input)?)?,
+        "solve" => serde_json::from_value::<Request>(input)?.solve(c)?,
+        _ => return Err("SS003 expected solve or check".into()),
+    };
+    describe(c, result)
+}
+
+fn describe(c: &chip::Chip, result: clock::Solution) -> Fallible<Value> {
     let mut v = json!(result);
     v["toml"] = json!(toml::to_string_pretty(
         &json!({"cpu_hz":result.cpu_hz,"clock":result.clock})

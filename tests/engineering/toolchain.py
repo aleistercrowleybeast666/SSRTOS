@@ -63,6 +63,11 @@ def verify(opts):
         for name in opts.install:
             with tempfile.TemporaryDirectory(prefix="组件 ", dir=tmp) as folder:
                 env["SS_TOOLS"] = folder
+                if name == "qemu":
+                    # Fresh PATH; expose only the supported Rust GNU installation.
+                    env["RUSTUP_HOME"] = ambient["RUSTUP_HOME"]
+                else:
+                    env.pop("RUSTUP_HOME", None)
                 args = ["install", name]
                 if opts.cache:
                     plan = cli(*args, env=env)
@@ -80,6 +85,14 @@ def verify(opts):
                 assert Path(item["path"]).is_relative_to(Path(folder))
                 if name == "rust":
                     assert info["target_installed"]
+                    for mcu in ("STM32F103C8T6", "STM32F407VET6"):
+                        assert cli("list", "--mcu", mcu, env=env)["target_installed"]
+                if name == "qemu":
+                    result["qemu_runtime"] = "Rust 1.90.0 GNU bin via RUSTUP_HOME"
+                    before = {**env}
+                    before.pop("RUSTUP_HOME", None)
+                    standalone = next(c for c in cli("list", env=before)["components"] if c["name"] == name)
+                    result["without_rust_or_path"] = standalone["state"]
                 cli(*args, "--apply", "--review", plan["review"], env=env, error="SS650")
                 result["tested"][name] = {"sha256": item["sha256"], "version": item["version"],
                                           "source": "local" if plan["local_archive"] else "upstream", "status": "PASS"}

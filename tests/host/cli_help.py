@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 
 EXPECTED = {
-    "toolchain list", "toolchain install", "sdk register", "sdk list", "sdk remove", "sdk upgrade", "sdk status", "sdk rollback",
+    "studio", "toolchain list", "toolchain install", "sdk register", "sdk list", "sdk remove", "sdk upgrade", "sdk status", "sdk rollback",
     "assess", "vendor", "clock solve", "clock check", "stm32 list", "stm32 inspect", "stm32 generate", "stm32 select", "stm32 headers",
     "new", "catalog", "platform", "doctor", "version", "help", "configure", "validate",
     "source", "editor", "draft", "save", "scaffold", "migrate", "generate", "build",

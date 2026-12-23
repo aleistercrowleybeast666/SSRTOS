@@ -138,6 +138,7 @@ export type Packet = {
   action?: string
   sim?: boolean
   apply?: boolean
+  choose?: boolean
   execute?: boolean
   data?: Json
 }

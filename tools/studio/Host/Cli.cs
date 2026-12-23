@@ -25,16 +25,16 @@ namespace SSStudio
         public Cli(string sdk)
         {
             string home = AppDomain.CurrentDomain.BaseDirectory;
-            string candidate = sdk ?? Environment.GetEnvironmentVariable("SSRTOS_SDK");
+            string candidate = sdk;
             if (string.IsNullOrWhiteSpace(candidate)) {
                 var dir = new DirectoryInfo(home);
                 while (dir != null && !File.Exists(Path.Combine(dir.FullName, "arch/arm/entry.S"))) dir = dir.Parent;
-                if (dir != null) candidate = dir.FullName;
+                candidate = dir != null ? dir.FullName : Environment.GetEnvironmentVariable("SSRTOS_SDK");
             }
             if (string.IsNullOrWhiteSpace(candidate) || !File.Exists(Path.Combine(candidate, "arch/arm/entry.S")))
                 throw new InvalidOperationException("找不到完整 SDK。请设置 SSRTOS_SDK 或将 SSStudio 放在 SDK 的 dist 目录。\nSDK missing. Set SSRTOS_SDK or place SSStudio in the SDK dist directory.");
             Sdk = Path.GetFullPath(candidate);
-            foreach (string name in new[] { Path.Combine(home, "ss.exe"), Path.Combine(Sdk, "dist/ss.exe"),
+            foreach (string name in new[] { Path.Combine(Sdk, "dist/ss.exe"),
                        Path.Combine(Sdk, "target/debug/ss.exe"), Path.Combine(Sdk, "target/release/ss.exe") }) {
                 if (File.Exists(name)) { FileName = name; break; }
             }
@@ -66,18 +66,7 @@ namespace SSStudio
             var env = start.EnvironmentVariables;
             env["SSRTOS_SDK"] = Sdk;
             env["TEMP"] = env["TMP"] = Path.Combine(Cache, "tmp");
-            var bins = new List<string>();
-            foreach (string sub in new[] { "Rust/cargo/bin", "Lean/4.19.0/bin", "ArmGNU/14.3-rel1/bin",
-                    "OpenOCD/20250710-0.12.0/bin", "ZephyrSDK/zephyr-sdk-1.0.1/hosttools/qemu" }) {
-                string path = Path.Combine(tools, sub);
-                if (Directory.Exists(path)) bins.Add(Path.GetFullPath(path));
-            }
-            if (Directory.Exists(Path.Combine(tools, "Rust/rustup"))) {
-                env["CARGO_HOME"] = Path.Combine(tools, "Rust/cargo");
-                env["RUSTUP_HOME"] = Path.Combine(tools, "Rust/rustup");
-            }
-            bins.Add(env["PATH"] ?? "");
-            env["PATH"] = string.Join(";", bins);
+            // The CLI resolves compiler and runtime paths for every host.
         }
 
         private async Task ReadStream(StreamReader input)

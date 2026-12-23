@@ -24,7 +24,9 @@ $plan
 | `arm` | Arm GNU Toolchain 14.3.Rel1、binutils、GDB | [Arm 官方 i686 归档摘要](https://developer.arm.com/-/media/Files/downloads/gnu/14.3.rel1/binrel/arm-gnu-toolchain-14.3.rel1-mingw-w64-i686-arm-none-eabi.zip.sha256asc) |
 | `lean` | Protected 证明使用 Lean 4.19.0 | [上游 Windows tar.zst](https://github.com/leanprover/lean4/releases/tag/v4.19.0) 和[本地已核对的归档](ALPHA_REVIEW.md)，没有独立上游 SHA-256 记录 |
 | `python` | 导入本地 STM32 数据库，嵌入版 3.13.12 | [PSF 的 Windows x64 归档摘要](https://www.python.org/downloads/release/python-31312/) |
-| `qemu` | CPU 仿真使用 Zephyr SDK 1.0.1 的 Windows hosttools；调试还用到 Arm GDB | [Zephyr 发布资产](https://github.com/zephyrproject-rtos/sdk-ng/releases/tag/v1.0.1) 摘要 |
+| `qemu` | CPU 仿真使用 Zephyr SDK 1.0.1 的 Windows hosttools；需要 Rust GNU 的 GCC 运行库，调试还用到 Arm GDB | [Zephyr 发布资产](https://github.com/zephyrproject-rtos/sdk-ng/releases/tag/v1.0.1) 摘要 |
 | `openocd` | 烧录和调试，xPack 0.12.0-7 | [xPack 发布资产](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) 摘要。工具能启动不代表探针或板卡已验证 |
+
+在只保留系统 PATH 的主机上，Zephyr 随附的 pixman 和 JPEG 组件会额外查找 `libgcc_s_seh-1.dll`。CLI 从 Rust GNU 1.90.0 的 `RUSTUP_HOME` 定位这份运行库。选择其他宿主环境时，请在 PATH 提供匹配的 MinGW 运行库。仅安装 QEMU 的可执行文件不足以进行仿真。
 
 若需要修改已注册的工具版本，可以切换 `SS_TOOLS` 或使用经过核实的 PATH。已生成的快照、制品和验证证据随工具变化重新判定。保留[历史归档身份记录](../tests/alpha/results/origins.json) 作为指定实验环境的独立依据。

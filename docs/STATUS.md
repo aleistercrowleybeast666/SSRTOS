@@ -750,3 +750,8 @@ C12 的分析行现追踪撤销构建、长测先导与原周期输入。逐个�
 
 新增 [工具链检查和按需安装](TOOLCHAIN.md)。按 Cortex-M 目标列出版本、路径、标准库与缺项。受控下载和本地归档均需核对计划及 SHA-256，只使用新目录，不修改系统 PATH。Lean 为已记录的本地归档摘要。
 276 项 Rust 回归、56 个 CLI 帮助入口通过。真实的 [Arm GNU 和 Lean](../tests/engineering/toolchain-local.json)、[Python 与 OpenOCD](../tests/engineering/toolchain-download.json) 临时安装及检查通过。保留失败原因和修正，归档根 ./ 曾被误拒，Windows tar 对西里尔目标脚本输出本地编码也一度导致预检中止。改用字节核对路径，补充用例并复验。先前目录、错误摘要、过期复核和空路径场景均覆盖。工具能运行不授予板卡证据。
+
+## 生成器专项 6c · 两种编辑器的共用调用与 API 目录
+
+SSStudio 与 VS Code 均使用同一套有类型的表单处理。文件和工程路径由本地选择器提供，执行动作限定为现有 CLI 的配置、预览、复核、安装和 SDK 操作。VS Code 工程发现排除嵌入 SDK 的示例。新增 16 个公开 C 入口说明，同步 Rust 包装、实例补全和编辑器索引。277 项 Rust 回归、57 个帮助入口、Windows 桌面端和 VSIX 构建通过。[32 次 CLI 交叉核对](../tests/engineering/studio-bridge.json) 包含配置审查、过期复核、路径、时钟、2,674 个本地资料条目、138 个 C 与 142 个 Rust 索引项。界面操作另验。
+[真实 Rust GNU 安装](../tests/engineering/toolchain-rust.json) 通过。[QEMU 复验](../tests/engineering/toolchain-simulation-runtime.json) 保留无额外运行库时启动失败。在空系统 PATH 基础上仅提供 Rust GNU 的 RUSTUP_HOME，由 CLI 附加匹配的运行库目录后通过。无新硬件或发行授权。

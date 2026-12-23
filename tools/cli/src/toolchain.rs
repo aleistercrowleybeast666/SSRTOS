@@ -209,6 +209,19 @@ pub(super) fn discover() {
             bins.push(path)
         }
     }
+    // Zephyr's Windows QEMU loads libpixman/libjpeg, which need the GCC
+    // runtime. Rust GNU already ships it. Do not pull in another compiler
+    // or change the precedence of user-selected tools.
+    if bins.iter().any(|b| b.join("qemu-system-arm.exe").is_file()) {
+        let rust = absolute_env("RUSTUP_HOME")
+            .or_else(|| absolute_env("USERPROFILE").map(|p| p.join(".rustup")));
+        if let Some(home) = rust {
+            let bin = home.join("toolchains/1.90.0-x86_64-pc-windows-gnu/bin");
+            if bin.join("libgcc_s_seh-1.dll").is_file() && !bins.contains(&bin) {
+                bins.push(bin)
+            }
+        }
+    }
     if let Ok(path) = env::join_paths(bins) {
         env::set_var("PATH", path)
     }
@@ -245,7 +258,7 @@ fn check(tool: &Tool, base: &Path) -> Value {
     };
     let dir = tool.managed(base);
     json!({"name":tool.name,"purpose":tool.purpose,"path":path.as_deref().map(text),"version":actual,
-        "missing":missing,"state":state,"package":tool.directory,"source":tool.url,"sha256":tool.digest,
+        "missing":missing,"state":state,"package":tool.directory,"source":tool.url,"sha256":tool.digest,"note":if tool.name=="qemu"&&actual.is_none(){"Zephyr Windows QEMU requires the GCC runtime. Install Rust GNU or supply libgcc_s_seh-1.dll on PATH."}else{""},
         "provenance":tool.origin,"destination":text(&dir),"exists":dir.exists(),"install":cfg!(windows)&&!dir.exists()})
 }
 

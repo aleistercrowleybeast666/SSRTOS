@@ -126,19 +126,35 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |接口后缀（均以 ss_driver_ 开头）|参数和语义|权限与时序|
 |---|---|---|
 |gpio_read / gpio_write|端口内序号，输出电平指针或写入 0/1|读或写，立即|
-|uart_send_try / uart_receive_try|字节或接收指针。启用 rx_irq 时从同一接收队列读一个字节|写或读，未就绪 WOULD_BLOCK|
-|uart_read_try|设备、当前线程栈上的 SsDriverPacket，取连续接收队列的可用前缀，最多 64 字节|rx_irq=1，独占读，空返回 WOULD_BLOCK，丢字节后报告 OVERFLOW 或 IO|
-|spi_start|设备、片选 0、栈上 SsBusRequest、超时 tick。全双工等长 1..64 字节，成功填写 generation|分步 SPI1，读写，单次片选|
-|i2c_start|设备、未移位 7 位地址、栈上 SsBusRequest、超时 tick。写、读或重复 START 组合，每方向 0..64 字节，至少一字节|分步 I2C1/2，按方向授权，组合要求同条读写授权|
+|gpio_edge_try|端口、引脚、当前电平输出。取走该引脚的一次 EXTI 事件，多个边沿可能合并|已配置中断且授权读，无事件 WOULD_BLOCK|
+|uart_send_try / uart_receive_try|按配置使用 7、8 或 9 位整数，接收使用指针。启用 rx_irq 时从同一接收队列读一个字节|写或读，未就绪 WOULD_BLOCK|
+|uart_read_try|设备、当前线程栈上的 SsDriverPacket，取连续接收队列的可用前缀，最多 64 字节。环形 DMA 每次取 32 字节半区|rx_irq=1 或 dma_circular=1，独占读，空返回 WOULD_BLOCK，丢字节后报告 OVERFLOW 或 IO|
+|uart_dma_start|端点 0、栈上 SsBusRequest、超时 tick。发送、接收或同时收发，IDLE 可提前完成非空前缀。环形接收时仅提交发送|DMA 及对应方向。成功取 generation 后通过 bus_poll_try 或 bus_cancel 完成|
+|adc_scan_start|设备、超时、输出 generation。按引脚顺序采集，可追加内部参考，bus_poll_try 获取小端 16 位码值|静态通道、触发和 DMA 配置，按通道授权|
+|rtc_read_try|输出 2000..2099 UTC 的 Unix 秒值|端点 0 读，日历未稳定时重试|
+|rtc_set_start|提交设置 Unix 秒值。提交成功后等待 rtc_set_status|端点 0 独占写并显式允许设置，异步|
+|rtc_set_status|发起线程查询并取走设置结果|端点 0 独占写，未完成时重试|
+|watchdog_status|输出 IWDG_SR 低 3 位或 WWDG_CR 低 8 位|端点 0 读，立即|
+|watchdog_refresh_try|请求刷新硬件看门狗，窗口不合适时不得强刷|仅 Standard 的手动刷新，端点 0 独占写|
+|spi_start|片选、栈上 SsBusRequest、超时 tick。全双工等长或按半双工方向设置，最多 64 字节，帧按宽度小端存放，成功填写 generation|按当前实例配置及方向授权，单次事务|
+|i2c_recover_start|超时、generation 输出。单主机开漏恢复，最多 9 个时钟，按 tick 调用 bus_poll_try 推进|显式启用，端点 0 独占 manage|
+|i2c_start|设备、未移位 7 位地址、栈上 SsBusRequest、超时 tick。写、读或重复 START 组合，每方向 0..64 字节，至少一字节|分步 I²C，按方向授权，组合要求同条读写授权|
 |bus_poll_try|设备、generation、栈上 SsDriverPacket。每次至多推进一个事件，成功返回完整接收前缀|发起线程，未完成 WOULD_BLOCK，超时 TIMEOUT，陈旧代次 STALE|
 |bus_cancel|设备、generation。撤销在途事务，已发送字节不可撤回|发起线程，停机未确认返回 BUSY 并隔离|
 |spi_transfer / spi_transfer_word|片选号，发送数据，接收指针，单次片选下交换 8/16 位|读写，轮询|
 |i2c_read / i2c_write|7 位从机地址，8 位寄存器，读出指针或写入值|按读写方向授权，有界同步|
-|can_send / can_receive_try|11 位 ID 和数据或指针|写或读，邮箱占用或未匹配 WOULD_BLOCK|
+|can_submit_try|栈上 SsCanFrame、超时 tick 和 ticket 输出。0 选择配置上限，扩展 ID 置位 31，FD 和 BRS 需控制器支持|写，复制 0..64 字节，成功表示提交|
+|can_status|ticket 和栈上 SsCanTxStatus 输出。区分发送中、重试、撤销中和终态，终态只消费一次|提交线程，非阻塞|
+|can_cancel|按 ticket 请求撤销。发送可能已完成，继续查询终态|提交线程，不等待硬件停机|
+|can_read_try|FIFO 号和栈上 SsCanFrame 输出。按实际 ID、帧格式和过滤器读取|读，无帧 WOULD_BLOCK|
+|can_diagnostics|栈上 SsCanDiagnostics 输出，含控制器错误、邮箱及隔离状态|当前设备所有者，立即|
+|can_recover|按配置尝试重启控制器，不能确认安全时保留隔离|端点 0 reset，仅限所有者|
+|can_send / can_receive_try|11 位 ID 和四字节数据或指针|写或读，邮箱占用或未匹配 WOULD_BLOCK|
 |timer_configure|设备 ID、周期微秒数，2 到配置上限。仅内部比较，运行中 BUSY|独占 configure，端点 0，更新时有界轮询|
 |timer_run|设备 ID、0 停止或 1 重新开始。重复相同状态不重计。超出 0 和 1 返回 INVALID|独占 manage，端点 0，启动时有界轮询|
 |timer_reset|设备 ID，停表并恢复配置周期、清零脉宽和状态|独占 reset，端点 0，有界轮询|
 |timer_query|设备 ID、SsTimerField、u32 输出。读取周期、脉宽、运行、比较或回绕标志|内部比较，read 端点 0，立即|
+|timer_capture_try|通道 1..4 和锁存计数指针，按计时器配置采集|对应通道读，无新捕获时返回 WOULD_BLOCK|
 |timer_read / pwm_write|计数指针或通道和脉宽（µs）|读或写，立即|
 |adc_read / dac_write|通道，读出或写入原始 12 位值|Protected 或 stepped=1 时 ADC 首次及未就绪返回 WOULD_BLOCK，同线程同通道重试。其余 ADC 同步，DAC 写立即|
 |flash_read|物理字节地址，值指针，4 字节整体须在授权范围内|读，立即|
@@ -214,7 +230,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 
 ## CAN FD
 
-具备 FDCAN1 且 init 为 1 的工程提供 ss_driver_fdcan_send_try 和 ss_driver_fdcan_receive_try，Rust 对应 Device::fdcan_send 和 Device::fdcan_receive。仅允许线程上下文。11 位标准 ID 同时受应用 read/write 授权区间约束。settings.rx_id 默认为 0x123，硬件使用单个精确 ID 过滤器，默认内部回环。若要外部总线，需显式设置 external = 1 并指定全部引脚。名义速率固定 500 kbit/s，未启用 BRS 或自动重发。
+具备 FDCAN1 且 init 为 1 的工程提供 ss_driver_fdcan_send_try 和 ss_driver_fdcan_receive_try，Rust 对应 Device::fdcan_send 和 Device::fdcan_receive。仅允许线程上下文。11 位标准 ID 同时受应用 read/write 授权区间约束。settings.rx_id 默认为 0x123，硬件使用单个精确 ID 过滤器，默认内部回环。若要外部总线，需显式设置 external = 1 并指定全部引脚。旧工程默认名义速率 500 kbit/s、单次发送。可通过[原生驱动配置](STM32_DRIVERS.md)显式选择位时序、过滤器、硬件自动重发及有界重试。需要 BRS、扩展 ID 或发送终态时请使用 `can_submit_try` 及 `can_status`。
 
 发送数据为当前栈中的连续字节，长度允许 0 至 8、12、16、20、24、32、48 和 64，不自动补长。接收参数为四字节对齐的栈内 SsCanFdPayload，含 u32 长度及 64 个字节。同步复制后不保留调用者指针。发送成功表示已提交硬件队列，不代表远端确认。无匹配待收帧或队列满时返回 SS_WOULD_BLOCK。错误 ID 或帧类型不会取走队首，应用必须按约定接收。传统 can_send 与 can_receive_try 继续处理四字节经典 CAN 帧。仅在固件包含该外设时链接 CAN FD 入口。
 

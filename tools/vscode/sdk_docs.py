@@ -1,5 +1,6 @@
 """Build the editor's API index from the public SDK and its reference tables."""
 import re
+import tomllib
 from pathlib import Path
 
 SDK = Path(__file__).resolve().parents[2]
@@ -16,10 +17,14 @@ C_APP_LIBRARIES = {
     "ss_driver_media_try": "sdk/c/include/ss_media.h",
 }
 INDIRECT = {
+    "ss::driver::Device::spi_start": "ss_driver_spi_start",
     "ss::comm::Block::acquire": "ss_comm_pool_acquire_try",
     "ss::comm::Block::receive": "ss_comm_pool_receive_try",
 }
 LOCAL = {
+    "ss::driver::CanFrame::new": "复制至多 64 字节至本地帧。提交时另行检查 ID、DLC、标志及权限。",
+    "ss::driver::CanFrame::bytes": "借用帧的有效数据前缀，不访问总线。",
+    "ss::driver::CanTxState::terminal": "判断是否已离开发送、撤销或重试状态。终态也可能是超时或失败。",
     "ss::storage::Client::active": "查询本地客户端是否仍有请求在途。不读取介质或消息队列。",
     "ss::dynamic::Allocation::bytes_mut": "独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。",
     "ss::app::Sample::timestamp": "将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。",
@@ -28,21 +33,37 @@ LOCAL = {
 }
 
 
+# Generate instance families from the host adapter. A completion is a name
+# hint only; the CLI still checks package, mode, driver and actual grants.
+with (SDK / "platform/stm32/silicon.toml").open("rb") as source:
+    parts = tomllib.load(source)
+INSTANCES = {k for v in parts.values() if isinstance(v, dict) for k in v["instances"]}
+
+
+def instances(*families):
+    return sorted(k for k in INSTANCES if k.startswith(families))
+
+
 DEVICE_METHODS = {
-    ("set_pin", "pin"): ["GPIO" + name for name in "ABCDEFG"],
-    ("send_byte", "receive_byte", "uart_read_try"): ["USART1", "USART2"],
+    ("set_pin", "pin", "gpio_edge_try"): ["GPIO" + name for name in "ABCDEFG"],
+    ("send_byte", "receive_byte", "uart_read_try", "uart_send_word", "uart_receive_word",
+     "uart_dma_start"): instances("USART", "UART"),
     ("transmit_async", "completion_try"): ["USART2"],
     ("flash_read",): ["FLASH"],
     ("sdio_command", "sd_read_try"): ["SDIO", "SDMMC1"],
-    ("spi_byte", "spi_word", "spi_start"): ["SPI1"],
-    ("read_register", "write_register", "i2c_start"): ["I2C1", "I2C2"],
-    ("bus_poll_try", "bus_cancel"): ["SPI1", "I2C1", "I2C2"],
-    ("can_send", "can_receive"): ["CAN1", "FDCAN1"],
-    ("fdcan_send", "fdcan_receive"): ["FDCAN1"],
+    ("spi_byte", "spi_word", "spi_start", "spi_exchange_start"): instances("SPI"),
+    ("read_register", "write_register", "i2c_start", "i2c_recover_start"): instances("I2C"),
+    ("bus_poll_try", "bus_cancel"): instances("SPI", "I2C", "USART", "UART", "ADC"),
+    ("can_send", "can_receive", "can_submit_try", "can_status", "can_cancel", "can_read_try",
+     "can_diagnostics", "can_recover"): instances("CAN", "FDCAN"),
+    ("fdcan_send", "fdcan_receive"): instances("FDCAN"),
     ("qspi_identify",): ["QUADSPI"],
-    ("adc",): ["ADC1", "ADC3"],
+    ("adc", "adc_scan_start"): instances("ADC"),
+    ("rtc_read_try", "rtc_set_start", "rtc_set_status"): ["RTC"],
+    ("watchdog_refresh_try", "watchdog_status"): ["IWDG", "WWDG"],
     ("dac",): ["DAC"],
-    ("timer", "pwm", "timer_configure", "timer_run", "timer_reset", "timer_query"): ["TIM1", "TIM2"],
+    ("timer", "pwm", "timer_configure", "timer_run", "timer_reset", "timer_query",
+     "timer_capture_try"): instances("TIM"),
 }
 
 
