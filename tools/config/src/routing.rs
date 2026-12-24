@@ -71,7 +71,7 @@ pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
             adc: None,
         });
         if crate::scan::adc(name) {
-            spec.adc = Some(crate::scan::properties(chip.driver,name));
+            spec.adc = Some(crate::scan::properties(chip.driver, name));
         }
         for &(pin, signal, af) in pads {
             if crate::hardware::pin_id(pin).is_some_and(|(bank, i)| chip.allows_pad(bank, i)) {
@@ -251,6 +251,22 @@ impl Route {
             Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => crate::dac::words(d, driver, hz)?,
             _ => return Err("no native controller protocol selected"),
         };
+        if hw.ip == Ip::I2C2 && words[2] > 400_000 {
+            let bank = match driver {
+                "c031" | "c071" | "g071" => 1,
+                "g474" => 2,
+                "h743" => 3,
+                _ => return Err("I2C Fast-mode Plus SYSCFG mapping unavailable"),
+            };
+            let index = match d.name.as_str() {
+                "I2C1" => 0,
+                "I2C2" => 1,
+                "I2C3" => 2,
+                "I2C4" => 3,
+                _ => return Err("I2C FMP controller index unavailable"),
+            };
+            words[5] |= (bank << 6) | (index << 4);
+        }
         if i2c(&d.name) && matches!(driver, "c031" | "c071" | "g071") {
             words[5] |= ss_stm32::native::I2C_COMPACT;
         }

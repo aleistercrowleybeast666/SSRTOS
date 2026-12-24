@@ -27,6 +27,13 @@ pub fn bus_setting(n: &str, k: &str) -> bool {
             ))
 }
 impl crate::Project {
+    pub fn i2c_plus(&self) -> bool {
+        self.hardware.devices.iter().any(|d| {
+            i2c(&d.name)
+                && d.settings.get("init") == Some(&1)
+                && d.settings.get("speed_hz").is_some_and(|&n| n > 400_000)
+        })
+    }
     pub fn i2c_ten(&self) -> bool {
         self.hardware.devices.iter().any(|d| {
             i2c(&d.name)
@@ -38,7 +45,10 @@ impl crate::Project {
         self.hardware.devices.iter().any(Device::clearable)
     }
     pub fn uart_events(&self) -> bool {
-        self.hardware.devices.iter().any(|d| super::uart(&d.name) && d.event_bus())
+        self.hardware
+            .devices
+            .iter()
+            .any(|d| super::uart(&d.name) && d.event_bus())
     }
     pub fn bus_irqs(&self) -> Vec<[u8; 4]> {
         self.hardware
@@ -142,9 +152,12 @@ impl Device {
             return self.has_signals(hw, &["SCL", "SDA"]);
         }
         let count = self.select_count(hw);
-        let unmanaged=self.settings.get("no_cs")==Some(&1);
-        if unmanaged && (count!=0 || self.settings.get("hw_cs")==Some(&1))
-            || !unmanaged && (!(1..=8).contains(&count) || count > 1 && self.settings.get("hw_cs") == Some(&1)) {
+        let unmanaged = self.settings.get("no_cs") == Some(&1);
+        if unmanaged && (count != 0 || self.settings.get("hw_cs") == Some(&1))
+            || !unmanaged
+                && (!(1..=8).contains(&count)
+                    || count > 1 && self.settings.get("hw_cs") == Some(&1))
+        {
             return false;
         }
         let mut signals = vec!["SCK", "MOSI"];
@@ -211,11 +224,14 @@ impl Device {
             }
         }
         let count = self.select_count(hw);
-        if self.settings.get("no_cs")==Some(&1){
-            if count!=0 || self.settings.get("hw_cs")==Some(&1) || self.settings.keys().any(|s|cs_override(s).is_some()){
+        if self.settings.get("no_cs") == Some(&1) {
+            if count != 0
+                || self.settings.get("hw_cs") == Some(&1)
+                || self.settings.keys().any(|s| cs_override(s).is_some())
+            {
                 return Err("no_cs excludes all hardware and software selects");
             }
-            return Ok(vec![super::Route::resolve(self,driver,hz,core,&[])?]);
+            return Ok(vec![super::Route::resolve(self, driver, hz, core, &[])?]);
         }
         if count == 0 || count > pins.len() || pins[..count].iter().any(Option::is_none) {
             return Err("software chip selects must start at CS then CS1..CS7 without gaps");
@@ -276,7 +292,8 @@ pub(super) fn spi_words(
     if mode > 3
         || lsb > 1
         || half > 1
-        || hard > 1 || get("no_cs",0)>1
+        || hard > 1
+        || get("no_cs", 0) > 1
         || hz == 0
         || core == 0
         || !(2..=256).contains(&div)
@@ -293,7 +310,7 @@ pub(super) fn spi_words(
         return Err("SPI frame width outside selected IP limits");
     }
     let br = div.trailing_zeros() - 1;
-    let (bsrr, mask) = if hard == 1 || get("no_cs",0)==1 {
+    let (bsrr, mask) = if hard == 1 || get("no_cs", 0) == 1 {
         (0, 0)
     } else {
         let cs = pins
@@ -348,16 +365,28 @@ pub(super) fn i2c_words(d: &Device, ip: Ip, hz: u32) -> Result<[u32; 6], &'stati
     if get("bus_clear", 0) > 1
         || get("single_master", 0) > 1
         || get("bus_clear", 0) != get("single_master", 0)
-        || !(10_000..=400_000).contains(&rate)
+        || !(10_000..=1_000_000).contains(&rate)
     {
         return Err(
-            "routed I2C requires 10..400 kHz, recovery needs bus_clear=1 and single_master=1",
+            "routed I2C requires 10..1000 kHz, recovery needs bus_clear=1 and single_master=1",
         );
     }
     let fast = rate > 100_000;
-    let rise = get("rise_ns", if fast { 300 } else { 1000 });
-    let fall = get("fall_ns", 300);
-    if rise > if fast { 300 } else { 1000 } || fall > 300 {
+    let plus = rate > 400_000;
+    if plus && ip != Ip::I2C2 {
+        return Err("I2C v1 is limited to 400 kHz. Fast-mode Plus requires native v2 with an FMP pad control");
+    }
+    let max_rise = if plus {
+        120
+    } else if fast {
+        300
+    } else {
+        1000
+    };
+    let max_fall = if plus { 120 } else { 300 };
+    let rise = get("rise_ns", max_rise);
+    let fall = get("fall_ns", max_fall);
+    if rise > max_rise || fall > max_fall {
         return Err("I2C rise_ns or fall_ns outside selected speed class");
     }
     if ip == Ip::I2C1 {
@@ -381,11 +410,18 @@ pub(super) fn i2c_words(d: &Device, ip: Ip, hz: u32) -> Result<[u32; 6], &'stati
     let timing = timing_v2(hz, rate, rise, fall).ok_or(
         "I2C timing not realizable under the specified rise/fall bounds and analog filter limits",
     )?;
-    Ok([hz, timing, rate, rise, fall, 0])
+    let depth = if plus { filter_depth(hz) } else { 0 };
+    Ok([hz, timing, rate, rise, fall, depth])
+}
+
+// Fm+ uses a digital-only spike filter. Reject pulses up through
+// 50 ns at the selected nominal clock. Other classes retain the analog path.
+fn filter_depth(hz: u32) -> u32 {
+    hz / 20_000_000 + 1
 }
 
 /// Durations in ps. Use floor/ceil at opposite ends of each interval.
-/// Analog filter 50..260 ns, DNF=0. Ignore synchronization and edges for
+/// Analog filter 50..260 ns, DNF=0 through 400 kHz. Ignore synchronization and edges for
 /// the fastest SCL estimate. Extra synchronization only slows the bus.
 fn timing_v2(hz: u32, rate: u32, rise: u32, fall: u32) -> Option<u32> {
     if !(2_000_000..=120_000_000).contains(&hz) {
@@ -395,15 +431,24 @@ fn timing_v2(hz: u32, rate: u32, rise: u32, fall: u32) -> Option<u32> {
     let t = ps / u64::from(hz);
     let tmax = ps.div_ceil(u64::from(hz));
     let period = ps.div_ceil(u64::from(rate));
-    let (low, high, setup, valid) = if rate > 100_000 {
+    let plus = rate > 400_000;
+    let (low, high, setup, valid) = if plus {
+        (500_000, 260_000, 50_000, 450_000u64)
+    } else if rate > 100_000 {
         (1_300_000, 600_000, 100_000, 900_000u64)
     } else {
         (4_700_000, 4_000_000, 250_000, 3_450_000u64)
     };
     let rise = u64::from(rise) * 1000;
     let fall = u64::from(fall) * 1000;
-    let delay_min = fall.saturating_sub(50_000 + 3 * t);
-    let delay_max = valid.checked_sub(rise + 260_000 + 4 * tmax)?;
+    let (filter_min, filter_max) = if plus {
+        let depth = u64::from(filter_depth(hz));
+        (depth * t, depth * tmax)
+    } else {
+        (50_000, 260_000)
+    };
+    let delay_min = fall.saturating_sub(filter_min + 3 * t);
+    let delay_max = valid.checked_sub(rise.max(fall) + filter_max + 4 * tmax)?;
     let mut best = None;
     for p in 1..=16u64 {
         let unit = p * t;
@@ -432,6 +477,47 @@ mod tests {
     use super::*;
     fn dev(name: &str, settings: &str) -> Device {
         toml::from_str(&format!("name='{name}'\nsettings={{init=1,{settings}}}")).unwrap()
+    }
+    #[test]
+    fn fast_plus_boundaries_and_filter_depth() {
+        for hz in [
+            16_000_000u32,
+            24_000_000,
+            48_000_000,
+            64_000_000,
+            100_000_000,
+            120_000_000,
+        ] {
+            for rate in [400_001u32, 800_000, 1_000_000] {
+                let plan =
+                    i2c_words(&dev("I2C1", &format!("speed_hz={rate}")), Ip::I2C2, hz).unwrap();
+                let t = plan[1];
+                let depth = plan[5];
+                let prescale = (t >> 28) + 1;
+                let low = (1 + (t & 255)) * prescale;
+                let high = (1 + ((t >> 8) & 255)) * prescale;
+                let setup = (1 + ((t >> 20) & 15)) * prescale;
+                let hold = ((t >> 16) & 15) * prescale;
+                let ps = 1_000_000_000_000u64 / u64::from(hz);
+                let ceil = 1_000_000_000_000u64.div_ceil(u64::from(hz));
+                assert!(depth <= 15 && u64::from(depth) * ps > 50_000);
+                assert!(u64::from(low) * ps >= 500_000 && u64::from(high) * ps >= 260_000);
+                assert!(u64::from(setup) * ps >= 170_000);
+                assert!(u64::from(hold + depth + 3) * ps >= 120_000);
+                assert!(u64::from(hold + depth + 4) * ceil <= 330_000);
+                assert!(u64::from(low + high) * u64::from(rate) >= u64::from(hz));
+            }
+        }
+        let fast = dev("I2C1", "speed_hz=1000000");
+        assert!(i2c_words(&fast, Ip::I2C1, 32_000_000).is_err());
+        assert!(i2c_words(&fast, Ip::I2C2, 8_000_000).is_err());
+        for bad in [
+            "speed_hz=1000001",
+            "speed_hz=400001,fall_ns=121",
+            "speed_hz=900000,rise_ns=121",
+        ] {
+            assert!(i2c_words(&dev("I2C1", bad), Ip::I2C2, 64_000_000).is_err());
+        }
     }
     #[test]
     fn timing_respects_scl_limits_and_rejects_unsatisfied_data_windows() {

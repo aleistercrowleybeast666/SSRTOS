@@ -78,6 +78,13 @@ def one(path,key,part):
         hw.write_text(changed,"utf8")
         command("validate",path,reject="SS223")
         rejected+=1
+    if tag=="H743":
+        for source in ("100000","400000"):
+            changed=re.sub(r"speed_hz\s*=\s*"+source+r"\b","speed_hz = 1000000",raw,count=1)
+            need(changed!=raw,"test did not change I2C speed")
+            hw.write_text(re.sub(r"rise_ns\s*=\s*\d+","rise_ns = 120",changed),"utf8")
+            command("validate",path,reject="Fast-mode Plus")
+            rejected+=1
     hw.write_text(raw,"utf8")
     report=build(path,{})
     out=path/".ss/build"

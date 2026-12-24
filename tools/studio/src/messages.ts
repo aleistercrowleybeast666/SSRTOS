@@ -1,5 +1,8 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  'I²C 支持 10–400 kHz。': 'I²C supports 10–400 kHz.',
+  '原生 I²C 支持 10–1000 kHz。超过 400 kHz 需 Fast-mode Plus，升降时间均不超过 120 ns。':
+    'Native I²C accepts 10–1000 kHz. Above 400 kHz use Fast-mode Plus with rise and fall times up to 120 ns.',
   '四线 SD 卡': '4-bit SD card',
   '按 512 字节扇区分配。请核对实际分区范围。': 'Allocate 512-byte sectors. Check the real partition range.',
   '请在设备引脚中同步选择或取消 PC9、PC10 和 PC11。硬件行为待验证。':

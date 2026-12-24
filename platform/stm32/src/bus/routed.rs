@@ -61,6 +61,36 @@ impl Route {
         }
         Ok(())
     }
+    // words[5] carries the FMP bank, controller index and DNF setting.
+    // Change only the peripheral-specific bit. A GPIO-wide override could
+    // affect an unrelated alternate function on PB6..PB9.
+    #[cfg(any(test, feature = "ip-fmp"))]
+    fn fast_plus(&self, io: &mut impl Registers) -> Ss<u32> {
+        use crate::silicon::{c031, g474, h743};
+        let flags = self.words[5];
+        let index = (flags >> 4) & 3;
+        let depth = flags & 15;
+        if depth == 0 || depth != self.words[0] / 20_000_000 + 1 || self.words[2] > 1_000_000 {
+            return Err(SsResult::Invalid);
+        }
+        let (gate, bit, config, shift) = match (flags >> 6) & 3 {
+            1 if index < 2 => (c031::USART1.enable, 0, c031::SYSCFG, 20),
+            2 => (g474::USART1.enable, 0, g474::SYSCFG + 4, 20),
+            3 => (h743::I2C4.enable, 1, h743::SYSCFG + 4, 0),
+            _ => return Err(SsResult::Unsupported),
+        };
+        crate::ip::clock(io, gate, bit);
+        if io.read(gate) & (1 << bit) == 0 {
+            return Err(SsResult::Fault);
+        }
+        let fmp = 1 << (index + shift);
+        io.update(config, 0, fmp);
+        io.fence();
+        if io.read(config) & fmp == 0 {
+            return Err(SsResult::Fault);
+        }
+        Ok((1 << 12) | (depth << 8))
+    }
     pub(crate) fn i2c_init(&self, io: &mut impl Registers) -> Ss {
         let b = self.hw.base;
         let [_, a, c, d, ..] = self.words;
@@ -80,8 +110,23 @@ impl Route {
                 return Err(SsResult::Fault);
             }
         }
-        io.write(b, 1);
-        if io.read(b) & 1 == 0 {
+        #[cfg(any(test, feature = "ip-fmp"))]
+        let filter = if self.hw.ip == Ip::I2C2 && c > 400_000 {
+            self.fast_plus(io)?
+        } else {
+            0
+        };
+        #[cfg(not(any(test, feature = "ip-fmp")))]
+        let filter = 0;
+        if filter != 0 {
+            // ANFOFF and DNF are writable only with PE clear.
+            io.write(b, filter);
+            if io.read(b) & 0x1f01 != filter {
+                return Err(SsResult::Fault);
+            }
+        }
+        io.write(b, 1 | filter);
+        if io.read(b) & (1 | filter) != (1 | filter) {
             return Err(SsResult::Fault);
         }
         Ok(())

@@ -1083,3 +1083,35 @@ fn event_serial_duplex_keeps_early_input_distinct_and_waits_for_tc() {
         assert!(!c.armed());
     }
 }
+
+#[test]
+fn fmp_preserves_the_other_syscfg_bits_and_filter_across_reinit() {
+    use crate::silicon::*;
+    for (hw, bank, index, reg, gate, bit) in [
+        (g474::I2C3, 2, 2, g474::SYSCFG + 4, g474::USART1.enable, 0),
+        (h743::I2C4, 3, 3, h743::SYSCFG + 4, h743::I2C4.enable, 1),
+        (c031::I2C1, 1, 0, c031::SYSCFG, c031::USART1.enable, 0),
+        (c071::I2C2, 1, 1, c071::SYSCFG, c071::USART1.enable, 0),
+        (g071::I2C1, 1, 0, g071::SYSCFG, g071::USART1.enable, 0),
+    ] {
+        let flags = (bank << 6) | (index << 4) | 1;
+        let mut p = Route {
+            hw,
+            words: [16_000_000, 0x00200707, 1_000_000, 120, 120, flags],
+        };
+        let mut io = Model::default();
+        io.map.insert(reg, 0x8000);
+        for _ in 0..2 {
+            p.i2c_init(&mut io).unwrap();
+            assert_eq!(
+                io.map[&reg],
+                0x8000 | (1 << (index + if bank == 3 { 0 } else { 20 }))
+            );
+            assert_eq!(io.map[&hw.base], 0x1101);
+            assert_ne!(io.map[&gate] & (1 << bit), 0);
+        }
+        p.words[5] &= !15;
+        assert_eq!(p.i2c_init(&mut io), Err(SsResult::Invalid));
+        assert_eq!(io.map[&hw.base], 0);
+    }
+}

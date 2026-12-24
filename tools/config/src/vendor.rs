@@ -438,6 +438,8 @@ impl Vendor {
                 }
                 if spi {
                     (selects, guard_cycles) = managed_spi(p, d, family)?;
+                } else if d.settings.get("speed_hz").is_some_and(|&hz|hz > 400_000) {
+                    return Err(issue("devices","select Native for I2C Fast-mode Plus filter and SYSCFG controls"));
                 } else if (api != VendorApi::Hal && matches!(family, "f103" | "f407"))
                     || d.settings.get("address_bits").copied().unwrap_or(7) != 7
                 {

@@ -523,6 +523,7 @@ pub fn parse_board(
                             Some(("speed_hz", Some(100_000)))
                         }
                         (false, "I2C_Speed_Mode", "I2C_Fast") => Some(("speed_hz", Some(400_000))),
+                        (false, "I2C_Speed_Mode", "I2C_Fast_Plus") => Some(("speed_hz", Some(1_000_000))),
                         (false, "Timing", _) => {
                             unknown("TIMINGR is clock-specific and is recomputed from speed_hz, rise_ns and fall_ns");
                             continue;
@@ -688,6 +689,9 @@ mod tests {
         }
         assert_eq!(get("I2C4")["speed_hz"], 400000);
         assert!(!get("I2C4").contains_key("timing"));
+        let plus = parse(&input.replace("I2C_Fast","I2C_Fast_Plus"),None,&[]).unwrap();
+        let bus = plus.hardware.devices.iter().find(|d|d.name=="I2C4").unwrap();
+        assert_eq!(bus.settings["speed_hz"],1_000_000);
         let p = parse(
             &(input.to_owned() + "\nSPI2.Mode=SPI_MODE_SLAVE"),
             None,

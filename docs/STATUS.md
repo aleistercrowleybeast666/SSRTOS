@@ -980,3 +980,9 @@ SPI 标量兼容路径已去掉 SPI1 和 PA4 限制，支持每个控制器分�
 
 - [原始结果](../tests/engineering/card-width.json)的制品检查虽然通过，[工具检查符号差异](../tests/engineering/card-width-before.json)发现 ARM 的媒体请求仍用旧策略，四线请求会全部被拒绝。该轮四线功能结论为 FAIL。已统一编译期及运行时检查并新增 3 个移植变异。
 - [复验 7 个 ARM 工程](../tests/engineering/card-width-fixed.json)，含 3 个 Protected。确认 5 份四线固件链接协商，2 份单线对照未链接。Standard 同配置单线到四线，F407 C Flash 30509→31005 字节，H743 Rust 33421→33989 字节，预留 RAM 各自不变。6 个错误配置被拒绝。384 项 Rust 主机测试、47 个源码与 14 个汇编链接变异、SSStudio 双语 FatFs 向导与保存重读通过。未接实板，介质吞吐、掉电和板级上拉仍需集成复核。
+
+### 8h · I²C Fast-mode Plus
+
+原生 I²C v2 按 SYSCFG 的控制器位、数字滤波深度和板级边沿求解至 1 MHz 的标称上限。保留 v1 和未适配的 HAL/LL 桥接 400 kHz 上限。识别 IOC 的 I2C_Fast_Plus。时序中数据有效上界采用两个边沿中较慢的一项，部分原先只填很短上升沿的项目可能需要复核下降沿。见[总线时序](STM32_BUSES.md)。
+
+[5 份 ARM 工程](../tests/engineering/i2c-plus.json)含 G474/H743 Protected IRQ、C031/G071 DMA 及 F407 对照，拒绝 13 份配置。C031 用例假设各 25 ns 转换。[H743 双厂商桥接](../tests/engineering/i2c-vendor-after-plus.json)复核低速运行路径与高速拒绝。386 项 Rust 主机测试通过，厂商主机控制模型通过。高速总线与真实器件互通仍为 UNKNOWN。

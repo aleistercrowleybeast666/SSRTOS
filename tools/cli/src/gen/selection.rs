@@ -102,6 +102,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (p.bus_recovery(), "ip-recover"),
         (p.multiple_selects(), "ip-multics"),
         (p.i2c_ten(), "ip-i2c10"),
+        (p.i2c_plus(), "ip-fmp"),
         (!p.bus_irqs().is_empty(), "ip-events"),
         (uart_rx_irq(p), "uart-rx"),
         (p.split_uart(), "uart-split"),

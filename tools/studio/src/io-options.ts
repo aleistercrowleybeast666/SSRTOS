@@ -181,6 +181,11 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
     )
   } else if (name.startsWith('I2C')) {
     content.push(
+      note(
+        legacy
+          ? tr('I²C 支持 10–400 kHz。')
+          : tr('原生 I²C 支持 10–1000 kHz。超过 400 kHz 需 Fast-mode Plus，升降时间均不超过 120 ns。'),
+      ),
       grid(
         f('address_bits', tr('从机地址位数'), [7, 10], true),
         f('speed_hz', tr('速率 (Hz)'), undefined, true),
