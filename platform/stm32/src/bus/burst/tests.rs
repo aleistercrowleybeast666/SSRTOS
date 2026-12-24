@@ -90,6 +90,31 @@ fn f4_stream_high_flags_and_selector_need_uart_tc() {
 }
 
 #[test]
+fn g431_dma2_channel_one_follows_six_mux_inputs() {
+    let mut io = Model::default();
+    io.w1c.insert(g474::DMA2 + 4, g474::DMA2);
+    let buffer = G431.memory(9, 0x2000_57c0).unwrap();
+    assert!(G431.memory(9, 0x2000_57e0).is_err());
+    assert!(G431.memory(9, 0x1000_0000).is_err());
+    for hole in [0, 7, 8, 15, 16] {
+        assert!(G431.lane(hole, 12).is_err());
+    }
+    for (slot, mux) in [(9, 6), (14, 11)] {
+        let lane = G431.lane(slot, 12).unwrap();
+        let ctrl = g474::DMA2 + 8 + 20 * (u32::from(slot) - 9);
+        assert_eq!(lane.cr, ctrl);
+        let reg = g474::DMAMUX1 + mux * 4;
+        io.write(reg + 8, 77);
+        lane.arm(&mut io, g474::SPI2.base + 12, buffer, 8, 1, false).unwrap();
+        assert_eq!(io.read(reg), 12);
+        assert_eq!(io.read(ctrl + 12), buffer);
+        assert_eq!(lane.stop(&mut io, false), Ok(8));
+        assert_eq!(io.read(reg), 0);
+        assert_eq!(io.read(reg + 8), 77);
+    }
+}
+
+#[test]
 fn i2c_mux_repeated_start_and_nack_never_returns_dirty_rx() {
     let p = Route {
         hw: g474::I2C1,

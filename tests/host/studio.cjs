@@ -156,8 +156,19 @@ async function main() {
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
-  const created = await command(['new', primary, ...(process.argv.includes('--bdma')?['minimal','--ioc',path.join(root,'tests/host/fixtures/h743-bdma.ioc'),'--ldo',
-    '--enable','SPI6,I2C4,LPUART1,USART2','--endpoints','I2C4=0x52']:process.argv.includes('--f411-spi')?['components','--mcu','STM32F411CEU6']:process.argv.includes('--compact-m0')?['minimal','--mcu','STM32C071FBP6']:process.argv.includes('--compact-chip')?['minimal','--mcu','STM32F401CCU6']:vendorTest?['minimal','--mcu','STM32H743ZGT6']:(process.argv.includes('--fmc')||process.argv.includes('--internal-data')||process.argv.includes('--lptim')||process.argv.includes('--sleep')||process.argv.includes('--raster')||process.argv.includes('--single-spi')||process.argv.includes('--multics'))?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
+  const profiles = {
+    '--g431': ['components', '--mcu', 'STM32G431RBT6'],
+    '--bdma': ['minimal', '--ioc', path.join(root,'tests/host/fixtures/h743-bdma.ioc'), '--ldo',
+      '--enable', 'SPI6,I2C4,LPUART1,USART2', '--endpoints', 'I2C4=0x52'],
+    '--f411-spi': ['components','--mcu','STM32F411CEU6'],
+    '--compact-m0': ['minimal','--mcu','STM32C071FBP6'],
+    '--compact-chip': ['minimal','--mcu','STM32F401CCU6'],
+    '--vendor': ['minimal','--mcu','STM32H743ZGT6'],
+  }
+  for(const opt of ['--fmc','--internal-data','--lptim','--sleep','--raster','--single-spi','--multics'])
+    profiles[opt] = ['components','--mcu','STM32H743ZIT6']
+  const flags = Object.keys(profiles).find(k=>process.argv.includes(k))
+  const created = await command(['new', primary, ...(profiles[flags] ?? [template]), '--shared-sdk'])
   assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -265,6 +276,11 @@ async function main() {
     }
     if(process.argv.includes('--multics')){
       await require('./studio_multics.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--g431')){
+      await require('./studio_g431.cjs')(form)
       assert.deepEqual(errors,[])
       return
     }

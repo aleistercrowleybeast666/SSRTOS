@@ -1088,3 +1088,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 ### STM32 9b 追加制品清单
 
 以 `6efe54c` 独立源码快照完成 [其余 35 个型号的 70 个 ARM 镜像](../tests/engineering/variants-9b-build.json)。每个订货号各一组 Standard 与 Protected，全部通过 `ss verify` 和相应的 `assess` 核查。每个 Protected 项目生成 134 条模型定理。与先行两款的 [4 份制品](../tests/engineering/variants-new-small.json) 合计覆盖 37 个新型号。最大用量为 Flash 82,570 B、RAM 50,264 B，实板状态全部 UNKNOWN。外层脚本在写完清单后因工作目录仍占用导致空目录清理报错。已核对完整的 70 条结果并清理空目录，后续任务在退出临时目录后清理。
+
+## 移植第 9d 阶段 · 以实际 DMA 通道和内存域扩展 G4
+
+[平台记录](PORTING.md)新增 G431、G441、G471、G491、G4A1 共 58 个 Standard 订货号。215 份设备资料通过本机 CMSIS / CubeMX 比对。主 RAM、CCM、Flash Bank、未装配的外设和缺失的 TIM5 随型号变化。类别 2 的 DMA2 从逻辑槽 9 开始，DMAMUX 从 6 开始。IOC、分配器、SSStudio 和低层映射一致，运行中禁止把 DMA 中转区放入 CCM。该检查点未给替代定时器授予 Protected。
+
+通过 436 项 Rust 检查、静态端口及交叉检查（拒绝 49 个源级和 14 个汇编链接变异）、[离线下载模型](../tests/engineering/probe-9d.json)的 1,135 个写入前拒绝。真实 Edge 表单选择了 DMA2 Channel1 并读回槽 9。5 份 [USART 和 Flash 读镜像](../tests/engineering/variants-new-g4.json)与 6 份 [UART/SPI/I²C 并行配置](../tests/engineering/g4-dma.json)全部通过 ARM 构建与制品检查。G431 的 8 次 DMA 表变异均被检出。另通过 G431K6T6、G431RBT6 和 C071KBT6 的 USB CDC 构建及复核。没有烧录或实物测试。

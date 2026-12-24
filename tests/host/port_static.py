@@ -83,6 +83,8 @@ def static_cases(root):
         (source.profiles, chip, "irq_count: 82,", "irq_count: 81,", "STM32F407VET6.irq_count"),
         (source.profiles, chip, 'mcu: "STM32G474RCT6",\n        flash_bytes: 256 * 1024,',
          'mcu: "STM32G474RCT6",\n        flash_bytes: 512 * 1024,', "STM32G474RCT6.flash_bytes"),
+        (source.profiles, chip, 'base.protected && row.budget_timer', 'base.protected', "budget timer"),
+        (source.profiles, chip, 'if self.protected && self.irq_count > 50', 'if self.irq_count > 50', "TIM5"),
         (source.profiles, chip, 'Some(("TIM5", 50))', 'Some(("TIM5", 49))', "TIM5"),
         (source.profiles, "tools/config/src/validate.rs", "d.name == name || d.irq == Some(irq)",
          "d.name == name && d.irq == Some(irq)", "missing Protected guard"),

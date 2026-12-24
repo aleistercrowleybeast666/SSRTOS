@@ -378,3 +378,18 @@ ss new demo minimal --ioc board.ioc --enable USART1,I2C1 --endpoints I2C1=0x3c -
 [DS12110 表 7](https://www.st.com/resource/en/datasheet/stm32h742zi.pdf#page=54)列明 H742 和 H743 的不同内存图。H742 的 G、I 密度可选 V、Z、I、B 封装，使用 H743 的外设实现。主 RAM 在 0x24000000，容量 384 KiB，结束地址不含 0x24060000。DTCM 仍为 128 KiB。D2 分别在 0x30000000 和 0x30020000 提供 32、16 KiB，两者间有空洞，没有 SRAM3。SRAM4 为 64 KiB。备份 RAM 不参与一般分配。
 
 在 H742ZIT6 上生成工程时使用 `ram_bytes = 393216` 或更小的主 RAM 预算。默认 AXI DMA、DMA2D、SDMMC IDMA 和串口中转都服从较小的范围。BDMA 仍使用 SRAM4。选择模板后可在硬件页检查分区。见[设备输入](../tests/engineering/variants-9c.json)、[对照方法](../tests/engineering/h742_memory.py)、[构建结果](../tests/engineering/h742-memory.json)和[下载前模型](../tests/engineering/probe-9c.json)。本项仅验证生成器、编译、寄存器模型与制品。
+
+### G4 先按芯片类别选择内存和 DMA
+
+[RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+中三类 G4 的外设并不相同。下表只列这次增加的订货号。引脚按订货号与封装过滤，缺少 TIM5 的五个子系列先使用 Standard。导入后用 `ss assess --mcu STM32G431RBT6` 查看保护模式的拒绝原因。当前移植要求经过验证的硬件预算比较通道。单有 MPU 和足够的向量表长度还不够。
+
+| 子系列 | 类别 | 主 SRAM / CCM | DMA1 + DMA2 | 片内 Flash 服务 |
+|---|---|---|---|---|
+| [G431](https://www.st.com/resource/en/datasheet/stm32g431rb.pdf)、[G441](https://www.st.com/resource/en/datasheet/stm32g441kb.pdf) | 2 | 22 / 10 KiB | 6 + 6 | 读 |
+| [G471](https://www.st.com/resource/en/errata_sheet/dm00500968-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf) | 3 | 96 / 32 KiB | 8 + 8 | 双 Bank 限制同 G474 |
+| [G491](https://www.st.com/resource/en/datasheet/stm32g491re.pdf)、[G4A1](https://www.st.com/resource/en/datasheet/stm32g4a1re.pdf) | 4 | 96 / 16 KiB | 8 + 8 | 读 |
+
+例如 USART2 RX 在 G431 上选 `dma_rx_slot=9`，对应 DMA2 Channel1，选择器 26，DMAMUX1 输入通道的寄存器序号为 6。逻辑槽 7、8、15、16 不存在。配置器、IOC 和 SSStudio 使用相同的候选表。DMA 中转区使用连续主 SRAM。不要把 CCM 计入主 SRAM。G431K6T6 的 USB CDC 模板实编用去 25,344 B Flash 和 20,920 B 主 RAM，余下主 RAM 1,608 B，增加线程或队列前请重新核对链接报告。
+
+见 [215 个订货号的输入核对](../tests/engineering/variants-9d.json)、[USART1 和 Flash 读](../tests/engineering/variants-new-g4.json)、[六份联合 DMA 制品](../tests/engineering/g4-dma.json)与[下载前脚本的模型](../tests/engineering/probe-9d.json)。这些均为离线结果。片内写服务的限制与探针下载应用程序分开处理。

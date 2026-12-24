@@ -1,0 +1,118 @@
+{
+  "cli": "5aa05ab7fa59d87d29db3586f5dbaae46e356670aaa7823a762b490825b1cd5d",
+  "results": {
+    "STM32G431K6T6_standard": {
+      "artifact": "PASS",
+      "binary": "d356cca6c66beba81d4ae7f416d8f4f826be195c8e922b6c1db85ae2a133f12e",
+      "elf": "94131e39b586028aeed217a80d26d63f0f02c3840943cc6b3440c602a2ee49c5",
+      "flash": 11692,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "465a1ec94bb1d8b060eb2f3655a8cf04d82d1dcad84a6f44eb16267727f494b7",
+        "port.c": "12782b09d11ae7332071257c145b30da828d783907cf22647e0ddc71bb7593c3",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "bc1effbffd921a82785e4eee05f50d9243e381c41dc352a5472dbf65f5db11f8"
+      },
+      "mcu": "STM32G431K6T6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6680,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "STM32G441KBU6_standard": {
+      "artifact": "PASS",
+      "binary": "43031db80cd04922ea3012137ab43631714eaa56a3a4ccbc9b9926a0908cff98",
+      "elf": "dd861d8473bab44c1e3f8fa39b2577408411c582476ee24be9f4a856c65df771",
+      "flash": 11692,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "aa28570b65e6a1a25b74cc9db882c40de5608f77ee1317ad1a8494ae60099010",
+        "port.c": "701f4a4ea322f242ade15c9c28199e26179baaa4fc8178b2437c689112897d2a",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "60a5cbd954461c57227f3b9ea9e770d5cc294f491ced43700bfb72838decead9"
+      },
+      "mcu": "STM32G441KBU6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6680,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "STM32G471RET6_standard": {
+      "artifact": "PASS",
+      "binary": "bf4b0f21206d2dcd82c2efd1e3d81bc40e098450988b165e3280c3178196537f",
+      "elf": "30e3cb399f176128c920b476f36e57bc68f85c82d4c4c605e11a699e29c1120d",
+      "flash": 11692,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "ef00b0603c03a43e4f084272a77925a9df34b03c54ae6bf7f33b5a5094bfee19",
+        "port.c": "c7108fad4744bb4174a7285b54ce44ba221eef915bc3fb965bfe16d316f64cb5",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "66ffd849680226447e23b6a43bd4d8192c78c47570435e4cf9a5e9ca5a990ae5"
+      },
+      "mcu": "STM32G471RET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6680,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "STM32G491RCT6_standard": {
+      "artifact": "PASS",
+      "binary": "0944fbc527321a78f757cbd66b0e111165692629aaa4701bf9d3ba65f1acfcc3",
+      "elf": "bedf36c56c199941d022e06b649a22011bc070ab744d04343ffe3492c5ba3f93",
+      "flash": 11692,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "bf290ffb8f97380689ffd3e29e878b88c1893a3ab5a837f806660a694e52cd23",
+        "port.c": "fdeb6734fc59d3a2e6371187ae3c8f50d01e9e203b6fe8c87efa6c922688913e",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "c850eb7428d96a436e955fc2b3d9b69acde5b660923c7d7a4d60ee00109095d7"
+      },
+      "mcu": "STM32G491RCT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6680,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "STM32G4A1RET6_standard": {
+      "artifact": "PASS",
+      "binary": "24e2a8ab1087165aa77ee00104c191d27eaf06f6eb44dddfbe4781bde03a1413",
+      "elf": "1a6ca631308e8e3e4c6eaea50ede243edf187d0e63662ad283f00f9d9d22d353",
+      "flash": 11692,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "c1fc48739dd59ab9dda0aacec33844e656d502e321039697bcf9745cbc316c84",
+        "port.c": "c7108fad4744bb4174a7285b54ce44ba221eef915bc3fb965bfe16d316f64cb5",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "66ffd849680226447e23b6a43bd4d8192c78c47570435e4cf9a5e9ca5a990ae5"
+      },
+      "mcu": "STM32G4A1RET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 6680,
+      "stale_rejected": false,
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "64dab13bf8d2133f5abcc5a91f88072bafa77e0d009803062dcf2024fa9fe5b7"
+}

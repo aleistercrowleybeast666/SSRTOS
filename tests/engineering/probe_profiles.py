@@ -44,7 +44,12 @@ def run(part, desc):
         assert chip.id_register==0x40015800 and chip.sws_mask==0x38
         assert swd.main_sram_kib(chip)*1024=={"C031":12288,"C071":24576,"G071":36864}[part[5:9]]
     elif chip.target=="stm32g4x":
-        words.update({a:127 for a in (wp,wp+4,wp+32,wp+36)})
+        cat=desc["g4_category"]
+        assert chip.device=={2:0x468,3:0x469,4:0x479}[cat]
+        mask=63 if cat==2 else 127
+        words.update({wp:mask,wp+4:mask})
+        if cat==3:
+            words.update({wp+32:mask,wp+36:mask})
         words[rd]=0xaa
         rdp=0
     else:

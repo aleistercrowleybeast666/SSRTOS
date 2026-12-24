@@ -269,6 +269,9 @@ const BASE_PROFILES: &[Chip] = &[
 mod variants;
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct Variant {
+    /// RM0440 category (0 outside G4). Die-specific flash and DMA geometry.
+    pub g4_category: u8,
+    pub budget_timer: bool,
     /// Series include prefix and exact CMSIS device define.
     pub cmsis: (&'static str, &'static str),
     /// Optional alternate clock profile, contiguous SRAM bytes and vector count.
@@ -338,6 +341,7 @@ const fn assemble() -> [Chip; COUNT] {
                 package: row.package,
                 flash_bytes: row.flash_bytes,
                 gpio: row.gpio,
+                protected: base.protected && row.budget_timer,
                 ..base
             };
             n += 1;
@@ -360,7 +364,7 @@ impl Chip {
     /// A declared, privileged compare source, never a CPU proxy.
     pub fn budget_timer(&self) -> Option<(&'static str, u16)> {
         match self.driver {
-            "f407" | "g474" | "h743" if self.irq_count > 50 => Some(("TIM5", 50)),
+            "f407" | "g474" | "h743" if self.protected && self.irq_count > 50 => Some(("TIM5", 50)),
             _ => None,
         }
     }
@@ -462,6 +466,12 @@ impl Chip {
             .and_then(|v| v.layout)
             .map_or(self.driver, |p| p.0)
     }
+    pub fn g4_category(&self) -> u8 {
+        variant(self.mcu).map_or(0, |v| v.g4_category)
+    }
+    pub fn dma_key(&self) -> &'static str {
+        if self.g4_category() == 2 { "g431" } else { self.clock_key() }
+    }
     pub fn small_axi(&self) -> bool {
         self.driver=="h743" && self.ram_bytes==384*1024
     }
@@ -482,11 +492,12 @@ impl Chip {
         let mut list =
             vec![json!({"name":"SRAM","base":self.ram,"capacity":self.ram_bytes,"link":"Main"})];
         if matches!(self.clock_key(), "g474" | "f407") {
-            let capacity = if self.driver == "g474" {
-                32 * 1024
-            } else {
-                64 * 1024
-            };
+            let capacity = match self.g4_category() {
+                2 => 10,
+                3 => 32,
+                4 => 16,
+                _ => 64,
+            } * 1024;
             list.push(json!({"name":"CCM","base":0x1000_0000u32,"capacity":capacity,"link":null}));
         }
         list
@@ -496,6 +507,26 @@ impl Chip {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn die_level_memory_and_budget_source_follow_device_not_core() {
+        for (mcu, cat, main, ccm, tim5) in [
+            ("STM32G431KBT6", 2, 22, 10, false),
+            ("STM32G441KBU6", 2, 22, 10, false),
+            ("STM32G471RET6", 3, 96, 32, false),
+            ("STM32G474RET6", 3, 96, 32, true),
+            ("STM32G491RET6", 4, 96, 16, false),
+            ("STM32G4A1RET6", 4, 96, 16, false),
+        ] {
+            let p = profile(mcu).unwrap();
+            assert!(p.mpu);
+            assert_eq!(p.protected, tim5);
+            assert_eq!(p.budget_timer().is_some(), tim5);
+            assert_eq!(p.g4_category(), cat);
+            assert_eq!(p.ram_bytes, main * 1024);
+            assert_eq!(p.banks()[1]["capacity"], ccm * 1024);
+            assert_eq!(p.dma_key(), if cat == 2 { "g431" } else { "g474" });
+        }
+    }
     #[test]
     fn h742_banks_do_not_inherit_larger_capacity_or_phantom_sram3() {
         let small=profile("STM32H742ZIT6").unwrap();

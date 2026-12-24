@@ -15,6 +15,10 @@ WITH_PROTECTION={"f407","g474","h743"}
 PARTS={d["mcu"]:d for d in variants.entries()}
 
 
+def qualified(entry):
+    return entry["driver"] in WITH_PROTECTION and "TIM5" not in entry["omit"]
+
+
 def prepare(path,part,protected):
     entry=PARTS[part]
     family=entry["driver"]
@@ -24,7 +28,9 @@ def prepare(path,part,protected):
     check=command("assess",path)
     need(check["variant"]["mcu"]==part and check["variant"]["flash_bytes"]==entry["flash_bytes"]
          and check["artifact"]["status"]=="UNKNOWN" and check["physical"]["status"]=="UNKNOWN"
-         and check["protected"]["adapter"]==(family in WITH_PROTECTION),"profile mismatch")
+         and check["protected"]["adapter"]==qualified(entry),"profile mismatch")
+    if "TIM5" in entry["omit"]:
+        need("TIM5" in str(check["protected"]["reasons"]),"missing timer diagnostic")
     text=base.split("devices =")[0].split("[pins]")[0].strip()
     text=re.sub(r"flash_bytes = \d+",f'flash_bytes = {entry["flash_bytes"]}',text)
     if (clock:=entry["clock"]) in ("f401","f411"):
@@ -91,7 +97,7 @@ if __name__=="__main__":
             continue
         if args.mode!="protected":
             cases.append(part+"_standard")
-        if args.mode!="standard" and spec["driver"] in WITH_PROTECTION:
+        if args.mode!="standard" and qualified(spec):
             cases.append(part+"_protected")
     need(bool(cases),"no order codes selected")
     suite(cases,run,args.out,args.jobs)

@@ -21,10 +21,13 @@ fn all_routes() -> &'static Map {
             .expect("SDK DMA schema")
     })
 }
+fn dma_base(driver: &str) -> &str {
+    if driver == "g431" { "g474" } else { crate::instances::base_driver(driver) }
+}
 /// Host inventory uses the allocator's exact (physical slot, selector) pairs.
 /// This is capability data, not a grant or a claim that a slot is free.
 pub fn catalog(driver: &str) -> BTreeMap<&'static str, Vec<(u8, u8)>> {
-    let base = crate::instances::base_driver(driver);
+    let base = dma_base(driver);
     all_routes()
         .get(base)
         .into_iter()
@@ -46,14 +49,17 @@ pub(crate) fn channel_count(driver:&str)->u8 {
     }
 }
 pub(crate) fn choices(driver: &str, request: &str) -> Vec<OptionPair> {
-    let base = crate::instances::base_driver(driver);
+    let base = dma_base(driver);
     let find = |key:&str| all_routes().get(key).and_then(|r|r.get(request));
     match find(driver).or_else(||find(base)) {
         None => vec![],
         Some(Entry::Basic { bdma }) if base=="h743" && (9..=14).contains(bdma) =>
             (17..=24).map(|n| (n, *bdma)).collect(),
         Some(Entry::Basic { .. }) => vec![],
-        Some(Entry::Mux(id)) => (1..=channel_count(base)).map(|n| (n, *id)).collect(),
+        Some(Entry::Mux(id)) => (1..=channel_count(base))
+            // Preserve the eight-slot address namespace of each controller.
+            .filter(|&n| driver != "g431" || matches!(n, 1..=6 | 9..=14))
+            .map(|n| (n, *id)).collect(),
         Some(Entry::Fixed(spec)) => spec
             .split_whitespace()
             .map(|s| {
@@ -312,7 +318,7 @@ impl Project {
                 } else {
                     format!("{}_{dir}", d.name)
                 };
-                let mut channels = choices(chip.clock_key(), &name);
+                let mut channels = choices(chip.dma_key(), &name);
                 channels.retain(|(slot, _)| pin == 0 || u32::from(*slot) == pin);
                 if channels.is_empty() {
                     return Err(issue(&format!("unsupported DMA route {name} slot {pin}")));

@@ -153,6 +153,82 @@ datasheet="https://www.st.com/resource/en/datasheet/stm32g484re.pdf"
 packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
 densities="E"
 
+[g471]
+extends="g474"
+# Family locator. Verification is against RM0440, ES0430, local CMSIS and CubeMX.
+datasheet="https://www.st.com/resource/en/datasheet/stm32g471re.pdf"
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="CE"
+absent=["ADC4","ADC5","DAC2","DAC4","FDCAN3","TIM5","HRTIM1","FMC"]
+
+[g431]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g431rb.pdf"
+packages={ K="LQFP32",KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
+densities="68B"
+g4_category=2
+banks_kib={ Main=22,CCM=10 }
+total_kib=32
+irq_count=102
+ip={ GPIO="STM32G43x_gpio_v1_0",RCC="STM32G454_rcc_v1_0" }
+absent=["ADC3","FDCAN2","TIM20","UART5","QUADSPI","QUADSPI1","ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
+mask.K=[0x9fff,0x01f9,0,0,0,0,0]
+omit.K=["UART4","USART3"]
+mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
+omit.KU=["UART4","USART3"]
+omit.C=["UART4"]
+omit.CU=["UART4"]
+
+[g441]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g441kb.pdf"
+packages={ K="LQFP32",KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
+densities="B"
+g4_category=2
+banks_kib={ Main=22,CCM=10 }
+total_kib=32
+irq_count=102
+ip={ GPIO="STM32G43x_gpio_v1_0",RCC="STM32G454_rcc_v1_0" }
+absent=["ADC3","FDCAN2","TIM20","UART5","QUADSPI","QUADSPI1","ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
+mask.K=[0x9fff,0x01f9,0,0,0,0,0]
+omit.K=["UART4","USART3"]
+mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
+omit.KU=["UART4","USART3"]
+omit.C=["UART4"]
+omit.CU=["UART4"]
+
+[g491]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g491re.pdf"
+packages={ KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
+densities="CE"
+g4_category=4
+banks_kib={ Main=96,CCM=16 }
+total_kib=112
+irq_count=102
+ip={ RCC="STM32G4-479_rcc_v1_0",GPIO="STM32G49x_gpio_v1_0",DMA="STM32G491_dma1_v1_3" }
+absent=["ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
+mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
+omit.KU=["UART4","UART5","USART3"]
+omit.C=["UART4","UART5"]
+omit.CU=["UART4","UART5"]
+
+[g4a1]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g4a1re.pdf"
+packages={ KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
+densities="E"
+g4_category=4
+banks_kib={ Main=96,CCM=16 }
+total_kib=112
+irq_count=102
+ip={ RCC="STM32G4-479_rcc_v1_0",GPIO="STM32G49x_gpio_v1_0",DMA="STM32G491_dma1_v1_3" }
+absent=["ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
+mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
+omit.KU=["UART4","UART5","USART3"]
+omit.C=["UART4","UART5"]
+omit.CU=["UART4","UART5"]
+
 [h742]
 extends="h743"
 datasheet="https://www.st.com/resource/en/datasheet/stm32h742zi.pdf"

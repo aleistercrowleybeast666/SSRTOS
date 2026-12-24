@@ -538,8 +538,9 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     let dma=p.dma_plan()?;
     if !dma.is_empty(){
         let bdma=p.bdma_slots()?;
+        let map=if p.chip()?.g4_category()==2 { "g431" } else { p.chip()?.driver };
         if bdma>0 { result+=&format!("const BDMA_SLOTS:usize={bdma};\n"); }
-        result+=&format!("const DMA_MAP:ss_stm32::bus::burst::Map=ss_stm32::bus::burst::{};\nconst BURST_SLOTS:usize={};\nstatic BURST_PLAN:[ss_stm32::bus::burst::Plan;{}]={dma:?};\n",p.chip()?.driver.to_uppercase(),p.burst_slots()?-bdma,dma.len());
+        result+=&format!("const DMA_MAP:ss_stm32::bus::burst::Map=ss_stm32::bus::burst::{};\nconst BURST_SLOTS:usize={};\nstatic BURST_PLAN:[ss_stm32::bus::burst::Plan;{}]={dma:?};\n",map.to_uppercase(),p.burst_slots()?-bdma,dma.len());
     }
     let edges = p.exti_routes()?;
     if !edges.is_empty() {

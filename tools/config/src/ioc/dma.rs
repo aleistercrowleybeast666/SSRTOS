@@ -197,7 +197,7 @@ pub(super) fn apply(
         };
         let active = d.settings.get("init") == Some(&1);
         let pin = slot(driver, name);
-        let Some((index, selector)) = choices(part.clock_key(), req)
+        let Some((index, selector)) = choices(part.dma_key(), req)
             .into_iter()
             .find(|(s, _)| Some(*s) == pin)
         else {
@@ -360,6 +360,23 @@ mod tests {
                 .conflicts
                 .is_empty())
         }
+    }
+    #[test]
+    fn category_two_uses_physical_slots_without_phantom_channels() {
+        let raw="Mcu.CPN=STM32G431RBT6\nMcu.IP0=SPI2\nDma.SPI2_RX.1.Instance=DMA2_Channel6\nDma.SPI2_TX.2.Instance=DMA1_Channel1";
+        let ok = parse(raw, None, &["SPI2"]).unwrap();
+        assert!(ok.conflicts.is_empty());
+        assert_eq!(ok.dma_routes[0].slot, 14);
+        assert_eq!(ok.dma_routes[0].selector, 12);
+        assert_eq!(ok.hardware.devices[0].settings["dma_rx_slot"], 14);
+        for invalid in ["DMA2_Channel8","DMA1_Channel7","DMA1_Channel8","DMA2_Channel7"] {
+            assert!(!parse(&raw.replace("DMA2_Channel6", invalid), None, &["SPI2"])
+                .unwrap().conflicts.is_empty());
+        }
+        let choices=crate::flow::catalog("g431");
+        let valid:Vec<_>=(1..=6).chain(9..=14).collect();
+        assert_eq!(choices["SPI2_RX"],valid.iter().map(|&n|(n,12)).collect::<Vec<_>>());
+        assert_eq!(crate::flow::catalog("g474")["SPI2_RX"].len(),16);
     }
     #[test]
     fn adc_and_spi_directions_and_widths() {

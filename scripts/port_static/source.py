@@ -180,9 +180,11 @@ def profiles(tree):
                     "protected": ref.protected, "mpu": ref.protected}
         for name, value in expected.items():
             require(name in got and got[name] == value, f"{mcu}.{name}: expected {value}, found {got.get(name)}")
+    require("protected:base.protected&&row.budget_timer" in compact(item(src,"assemble")),
+            "derived profile must declare a budget timer")
     timer = item(src, "budget_timer")
     arms = [compact(n).rstrip(",") for n in walk(timer, "match_arm")]
-    require(arms == ['"f407"|"g474"|"h743"ifself.irq_count>50=>Some(("TIM5",50))', '_=>None'],
+    require(arms == ['"f407"|"g474"|"h743"ifself.protected&&self.irq_count>50=>Some(("TIM5",50))', '_=>None'],
             "expected TIM5 exclusively on reviewed driver profiles with IRQ 50")
     admission(tree("tools/config/src/validate.rs"))
     return {mcu: ref.driver for mcu, ref in REFERENCES.items()}

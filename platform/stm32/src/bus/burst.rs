@@ -8,7 +8,7 @@ mod i2c1;
 pub(crate) mod line;
 #[cfg(any(test, feature = "uart-ring"))]
 pub mod ring;
-pub use line::{Map, C031, C071, F103, F407, G071, G474, H743};
+pub use line::{Map, C031, C071, F103, F407, G071, G431, G474, H743};
 pub type Plan = [u8; 8];
 
 /// Prime the reserved SRAM4 ECC words before caches or any DMA clients

@@ -100,8 +100,9 @@ def identity(mcu, writing=False, core_only=False):
                      f"set wp [expr {{({wrp} & 255) != 255}}]"])
         if writing:
             code.append(require("($opt & 0x80000000) == 0", "unexpected H7 bank swap"))
-    elif d.target in ("stm32g0x","stm32c0x"):
-        mask=15 if d.device==0x453 else 63
+    elif d.device in (0x453,0x493,0x460,0x468,0x479):
+        # One bank only. G4 categories 2 and 4 have 6- and 7-bit WRP fields.
+        mask={0x453:15,0x479:127}.get(d.device,63)
         code.extend(["set opt [ss_read 0x40022020 32]", "set rdp [expr {$opt & 255}]",
                      "set wp 0",f"set endmask {mask}",
                      "foreach a {0x4002202c 0x40022030} {"

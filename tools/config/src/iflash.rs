@@ -45,6 +45,9 @@ impl Partition {
     }
 }
 fn geometry(chip: &chip::Chip, start: u32, end: u32) -> Result<(u32, u32, bool), &'static str> {
+    if chip.driver == "g474" && chip.g4_category() != 3 {
+        return Err("FLASH write service needs the reviewed dual-bank G4 layout");
+    }
     let half = chip.flash_bytes / 2;
     // Only dense, contiguous, non-swapped bank 2 profiles. For smaller
     // G4/H7 density codes, don't infer the second bank from a larger die.

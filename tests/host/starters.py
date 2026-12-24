@@ -86,11 +86,16 @@ def main():
                 assert targets == []
                 continue
             if template == "usb_cdc":
-                eligible = {p for p in supported if p.startswith(("STM32G474","STM32C071"))}
+                eligible = {p for p in supported if p.startswith(("STM32G4","STM32C071"))}
             elif template in ("minimal","rust_app","mixed","components","bus"):
                 eligible = supported
             else:
-                eligible = {p for p in supported if not p.startswith(("STM32F103","STM32C0","STM32G0"))}
+                if template in ("services","control_loop"):
+                    eligible = {p for p in supported if PARTS[p][3]>=64}
+                else:
+                    eligible = {p for p in supported if p[5:9] in
+                                ("F401","F405","F407","F411","F415","F417","G473","G474","G483","G484",
+                                 "H742","H743","H750","H753")}
                 if template in ("dual_storage","protected_records"):
                     eligible = {p for p in eligible if PARTS[p][3] > 64}
             assert len(targets)==len(eligible) and set(targets)==eligible,(template,set(targets)^eligible)

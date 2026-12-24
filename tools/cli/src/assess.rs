@@ -68,7 +68,11 @@ fn mode_report(chip: &chip::Chip, p: Option<&Project>, mode: Mode, extra: &[Stri
     block(
         &mut why,
         !hardware_ok,
-        "no qualified MPU, exception and budget combination in this port",
+        if chip.driver == "g474" && chip.budget_timer().is_none() {
+            "TIM5 is absent on this device. This port requires a qualified budget timer for Protected"
+        } else {
+            "no qualified MPU, exception and budget combination in this port"
+        },
     );
     why.extend_from_slice(extra);
     json!({"adapter":hardware_ok, "configured":p.is_some_and(|project| project.system.mode == mode),

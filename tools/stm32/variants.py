@@ -29,14 +29,18 @@ def entries():
             require(parent.get("adapter")==base and not parent.get("extends") and
                     all(spec.get(k) for k in ("packages","densities","datasheet")) and
                     not set(spec)&{"adapter","reference","fixed"},"unknown or indirect prototype")
-            require(all(parent["packages"].get(k)==p for k,p in spec["packages"].items()),
+            require(all(parent["packages"].get(k)==p or
+                        (k in spec.get("mask",{}) and k not in parent["packages"]) for k,p in spec["packages"].items()),
                     "package is not in the reused pin map")
             common={k:parent[k] for k in ("adapter","reference","gpio","mask","omit","tied") if k in parent}
-            spec={**common,**spec}
-        require(re.fullmatch("[cfgh][0-9]{3}",family) and
+            spec={**common,**spec,"mask":{**parent.get("mask",{}),**spec.get("mask",{})}}
+        require(re.fullmatch("[cfgh][0-9][0-9a-z]{2}",family) and
                 pads.PARTS.get(spec["adapter"])==spec["reference"],"unknown adapter group")
         require(re.fullmatch(r"https://www\.st\.com/resource/en/datasheet/[a-z0-9]+\.pdf",spec["datasheet"]),
                 "expected datasheet URL")
+        category=spec.get("g4_category",3 if spec["adapter"]=="g474" else 0)
+        require(category==({"g431":2,"g441":2,"g491":4,"g4a1":4}.get(family,3)
+                          if spec["adapter"]=="g474" else 0),"unexpected G4 die")
         for code,package in spec["packages"].items():
             mask=spec.get("mask",{}).get(code,spec["gpio"])
             omit=spec.get("absent",[])+spec.get("omit",{}).get(code,[])
@@ -50,11 +54,14 @@ def entries():
                 seen.add(part)
                 ram=spec.get("ram_kib",{}).get(density)
                 banks=spec.get("banks_kib",{})
+                if category in (2,4):
+                    require(banks and "TIM5" in omit,"missing G4 memory or budget exclusions")
                 if banks:
-                    require(family=="h742" and spec["adapter"]=="h743" and
-                            banks==dict(Main=384,SRAM1=32,SRAM2=16,SRAM3=0) and
-                            spec.get("irq_count")==150 and spec.get("total_kib")==692 and
-                            not ram and "clock" not in spec,"unreviewed memory variant")
+                    layouts={"h742":(dict(Main=384,SRAM1=32,SRAM2=16,SRAM3=0),150,692),
+                             2:(dict(Main=22,CCM=10),102,32),4:(dict(Main=96,CCM=16),102,112)}
+                    require(layouts.get(category or family)==(banks,spec.get("irq_count"),spec.get("total_kib"))
+                            and (category or spec["adapter"]=="h743") and not ram and "clock" not in spec,
+                            "unreviewed memory variant")
                     ram=banks["Main"]
                 if "clock" in spec:
                     require(spec["clock"]==family and ram and ram>0 and 1<=spec["irq_count"]<240,
@@ -73,7 +80,7 @@ def entries():
                            flash_bytes=sizes[density]*1024,gpio=mask,omit=omit,
                            extra=spec.get("extra",[]),clock=spec.get("clock"),ram=ram,irq_count=spec.get("irq_count"),
                            frequency=spec.get("frequency"),ip=spec.get("ip",{}),
-                           banks=banks,total=spec.get("total_kib"),header=header)
+                           banks=banks,g4_category=category,total=spec.get("total_kib"),header=header)
 
 
 def admitted(mask,pad):
@@ -146,16 +153,26 @@ def check_local(rows,lab):
             selection["instances"].update(extended)
             hd=silicon.Header(header)
             checks=silicon.compare(driver,selection,hd)
+            timer=None if "TIM5" in row["omit"] else 50
             if row["irq_count"]:
-                require(1+max(hd.irq.values())==row["irq_count"] and hd.irq["TIM5"]==50,
+                require(1+max(hd.irq.values())==row["irq_count"] and hd.irq.get("TIM5")==timer,
                         name+" unexpected vector range or budget timer")
                 if driver=="f407":
                     require(hd.macros.number("PWR_CR_VOS_Msk")==3<<14 and
                             hd.macros.number("RCC_PLLI2SCFGR_PLLI2SM_Pos")==
                             (0 if row["clock"]=="f411" else None),name+" PLL/power layout mismatch")
             if driver in ("g474","h743"):
-                require(max(hd.irq.values())+1==desc["vectors"] and hd.irq["TIM5"]==50,
+                require(max(hd.irq.values())+1==desc["vectors"] and hd.irq.get("TIM5")==timer,
                         name+" unexpected vector range or budget timer")
+            if driver=="g474":
+                cat=row["g4_category"]
+                reg=hd.macros.number
+                memory=(reg("SRAM1_SIZE_MAX")+reg("SRAM2_SIZE"),reg("CCMSRAM_SIZE"))
+                require(memory==tuple(b["size"] for b in memory_for(row,desc["domains"])) and
+                        reg("FLASH_OPTR_DBANK")==((1<<22) if cat==3 else None) and
+                        reg("FLASH_WRP1AR_WRP1A_STRT_Msk")==(63 if cat==2 else 127) and
+                        all(sum(bool(reg(f"DMA{i}_Channel{j}_BASE")) for j in range(1,9))==
+                            (6 if cat==2 else 8) for i in (1,2)),name+" SRAM, DMA or option layout mismatch")
             headers[header.name]=dict(sha256=digest(checked_file(header)),instances=checks,
                 define=row["symbol"],selector_sha256=digest(checked_file(selector)))
         require(item["package"]==row["package"] and int(item["Flash"])*1024==row["flash_bytes"]
@@ -163,9 +180,9 @@ def check_local(rows,lab):
                 and (item["Frequency"]==ref["Frequency"] if not row["frequency"] else int(item["Frequency"])==row["frequency"]),"incompatible CPU/package/density "+name)
         if row["banks"]:
             banks=memory_for(row,models[driver]["domains"])
-            require(4+sum(b["size"] for b in banks)//1024==row["total"] and
+            require((4 if driver=="h743" else 0)+sum(b["size"] for b in banks)//1024==row["total"] and
                     sum(b["size"] for b in banks if b["link"])==row["ram"]*1024,
-                    "incorrect H742 memory totals")
+                    "incorrect memory totals")
         if driver in ("c031","c071","g071"):
             require(int(item["Ram"])*1024==models[driver]["domains"][0]["size"],
                     "compact SRAM differs from linked region")
@@ -245,7 +262,8 @@ def render(rows):
         omit=json.dumps(row["omit"],separators=(",",":"))
         layout='Some(("%s",%d,%d))'%(row["clock"] or row["driver"],row["ram"]*1024,row["irq_count"]) if row["ram"] else 'None'
         groups=",".join("&"+json.dumps(group,separators=(",",":")) for group in row["tied"])
-        lines.append('    Variant {cmsis:("%s","%s"),tied:&[%s],layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
+        lines.append('    Variant {g4_category:%d,budget_timer:%s,cmsis:("%s","%s"),tied:&[%s],layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
+                     row["g4_category"],str(row["driver"] in ("g474","h743","f407") and "TIM5" not in row["omit"]).lower(),
                      row["series"],row["symbol"],groups,layout,row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))
     return ("\n".join(lines+["];",""])).encode()
 

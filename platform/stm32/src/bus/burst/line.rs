@@ -14,6 +14,7 @@ pub enum Map {
     G071,
     F103,
     F407,
+    G431,
     G474,
     H743,
 }
@@ -40,6 +41,9 @@ impl Map {
             || bytes > ss_driver::bus::frame::LIMIT as u32
             || address.checked_add(bytes).is_none()
         {
+            return Err(SsResult::Invalid);
+        }
+        if self == G431 && (address < 0x2000_0000 || address + bytes > 0x2000_5800) {
             return Err(SsResult::Invalid);
         }
         if self == H743 {
@@ -81,6 +85,7 @@ impl Map {
                 F103 => request == 0,
                 F407 => request <= 7,
                 C031 | C071 | G071 => (1..64).contains(&request),
+                G431 => matches!(slot, 1..=6 | 9..=14) && (1..128).contains(&request),
                 G474 | H743 => (1..128).contains(&request),
             }
         {
@@ -94,7 +99,11 @@ impl Map {
             C031 | C071 | G071 => (c031::DMA1, c031::DMAMUX1 + 4 * id),
             F103 => (f103::DMA1, 0),
             F407 => ([f407::DMA1, f407::DMA2][controller], 0),
-            G474 => ([g474::DMA1, g474::DMA2][controller], g474::DMAMUX1 + 4 * id),
+            G431 | G474 => {
+                // RM0440. The second block starts at channel 6 on category 2.
+                let index = if self == G431 && controller == 1 { id - 2 } else { id };
+                ([g474::DMA1, g474::DMA2][controller], g474::DMAMUX1 + 4 * index)
+            }
             H743 => ([h743::DMA1, h743::DMA2][controller], h743::DMAMUX1 + 4 * id),
         };
         let (cr, status, shift) = if stream {
@@ -122,7 +131,7 @@ impl Map {
             C031 | C071 | G071 => (c031::RCC + 0x38, 1),
             F103 => (f103::RCC + 0x14, 1),
             F407 => (f407::RCC + 0x30, 1 << (21 + bank)),
-            G474 => (g474::RCC + 0x48, 4 | 1 << bank),
+            G431 | G474 => (g474::RCC + 0x48, 4 | 1 << bank),
             #[cfg(any(test, feature = "ip-bdma"))]
             H743 if (17..=24).contains(&slot) => (h743::RCC + 0xe0, 1 << 21),
             H743 => (h743::RCC + 0xd8, 1 << bank),
