@@ -69,7 +69,7 @@ fn mode_report(chip: &chip::Chip, p: Option<&Project>, mode: Mode, extra: &[Stri
         &mut why,
         !hardware_ok,
         if chip.driver == "g474" && chip.budget_timer().is_none() {
-            "TIM5 is absent on this device. This port requires a qualified budget timer for Protected"
+            "The current contiguous RAM layout has less than the 24 KiB kernel reserve for Protected. No budget timer is assigned"
         } else {
             "no qualified MPU, exception and budget combination in this port"
         },

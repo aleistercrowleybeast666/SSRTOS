@@ -51,7 +51,7 @@ def links(root, rows):
         rows["cross"] = {"status": "UNKNOWN", "reason": "GNU Arm Embedded tools not found"}
         return
     run(rows, "thumb_veneers", cross.veneers, root)
-    for mcu, ref in REFERENCES.items():
+    for mcu, ref in {**REFERENCES,**cross.DERIVED}.items():
         run(rows, mcu + "/Standard", cross.fixture, root, mcu)
         if ref.protected:
             run(rows, mcu + "/Protected", cross.fixture, root, mcu, True)

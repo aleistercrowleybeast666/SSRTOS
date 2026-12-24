@@ -16,7 +16,7 @@ PARTS={d["mcu"]:d for d in variants.entries()}
 
 
 def qualified(entry):
-    return entry["driver"] in WITH_PROTECTION and "TIM5" not in entry["omit"]
+    return entry["driver"] in WITH_PROTECTION and entry["timer"] is not None
 
 
 def prepare(path,part,protected):
@@ -29,8 +29,10 @@ def prepare(path,part,protected):
     need(check["variant"]["mcu"]==part and check["variant"]["flash_bytes"]==entry["flash_bytes"]
          and check["artifact"]["status"]=="UNKNOWN" and check["physical"]["status"]=="UNKNOWN"
          and check["protected"]["adapter"]==qualified(entry),"profile mismatch")
-    if "TIM5" in entry["omit"]:
-        need("TIM5" in str(check["protected"]["reasons"]),"missing timer diagnostic")
+    if entry["g4_category"]==2:
+        need("24 KiB" in str(check["protected"]["reasons"]),"missing memory diagnostic")
+    if entry["timer"]=="TIM2":
+        need(check["budget_timer"]==["TIM2",28],"wrong compare selection")
     text=base.split("devices =")[0].split("[pins]")[0].strip()
     text=re.sub(r"flash_bytes = \d+",f'flash_bytes = {entry["flash_bytes"]}',text)
     if (clock:=entry["clock"]) in ("f401","f411"):

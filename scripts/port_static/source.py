@@ -180,12 +180,32 @@ def profiles(tree):
                     "protected": ref.protected, "mpu": ref.protected}
         for name, value in expected.items():
             require(name in got and got[name] == value, f"{mcu}.{name}: expected {value}, found {got.get(name)}")
-    require("protected:base.protected&&row.budget_timer" in compact(item(src,"assemble")),
+    require("protected:base.protected&&row.budget_timer!=0" in compact(item(src,"assemble")),
             "derived profile must declare a budget timer")
     timer = item(src, "budget_timer")
     arms = [compact(n).rstrip(",") for n in walk(timer, "match_arm")]
-    require(arms == ['"f407"|"g474"|"h743"ifself.protected&&self.irq_count>50=>Some(("TIM5",50))', '_=>None'],
-            "expected TIM5 exclusively on reviewed driver profiles with IRQ 50")
+    require('match(self.driver,variant(self.mcu)?.budget_timer)' in compact(timer) and arms==[
+        '("f407"|"g474"|"h743",5)ifself.protected&&self.irq_count>50=>Some(("TIM5",50))',
+        '("g474",2)ifself.protected&&self.irq_count>28=>Some(("TIM2",28))','_=>None'],
+        "unexpected TIM5 or TIM2 compare source or vector")
+    # Independent of the CLI and the metadata renderer. Confirm each derived
+    # order code's timer against the reviewed die family, even if idle.
+    table = tree("tools/config/src/chip/variants.rs")
+    rows = list(walk(item(table,"GROUPS","const_item"),"struct_expression"))
+    require(bool(rows), "missing variant timer data")
+    for entry in rows:
+        fields = {text(field(f,"field")):field(f,"value") for f in field(entry,"body").named_children
+                  if f.type=="field_initializer"}
+        code = literal(fields["mcu"])
+        key = code[5:9]
+        timer_id = literal(fields["budget_timer"])
+        expected_id = 2 if key in ("G471","G491","G4A1") else (5 if
+            key in ("F401","F405","F407","F411","F415","F417","G473","G474","G483","G484",
+                    "H742","H743","H750","H753") else 0)
+        require(expected_id==timer_id, code+" wrong budget timer")
+    selector=compact(item(tree("tools/cli/src/gen/selection.rs"),"features"))
+    require('(mode==Mode::Protected&&p.chip()?.budget_timer()==Some(("TIM2",28)),"budget-tim2")' in selector,
+            "TIM2 platform binding not derived from the protected timer")
     admission(tree("tools/config/src/validate.rs"))
     return {mcu: ref.driver for mcu, ref in REFERENCES.items()}
 

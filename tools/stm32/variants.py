@@ -44,6 +44,12 @@ def entries():
         for code,package in spec["packages"].items():
             mask=spec.get("mask",{}).get(code,spec["gpio"])
             omit=spec.get("absent",[])+spec.get("omit",{}).get(code,[])
+            timer=spec.get("compare","TIM5" if spec["adapter"] in ("f407","g474","h743")
+                           and "TIM5" not in omit else None)
+            if timer:
+                require(timer not in omit and (timer=="TIM5" or
+                        timer=="TIM2" and category in (3,4) and "TIM5" in omit),
+                        "unreviewed budget source")
             package_code=code[1:] or "T"
             require(len(mask)==7 and all(0<=v<=65535 for v in mask) and not (mask[0]&0x6000),"bad GPIO mask")
             require(re.fullmatch("(LQFP|UFQFPN|TSSOP)[0-9]+(_GP)?",package) and package_code in ("T","U","P") and
@@ -80,7 +86,7 @@ def entries():
                            flash_bytes=sizes[density]*1024,gpio=mask,omit=omit,
                            extra=spec.get("extra",[]),clock=spec.get("clock"),ram=ram,irq_count=spec.get("irq_count"),
                            frequency=spec.get("frequency"),ip=spec.get("ip",{}),
-                           banks=banks,g4_category=category,total=spec.get("total_kib"),header=header)
+                           banks=banks,timer=timer,g4_category=category,total=spec.get("total_kib"),header=header)
 
 
 def admitted(mask,pad):
@@ -167,6 +173,12 @@ def check_local(rows,lab):
             if driver=="g474":
                 cat=row["g4_category"]
                 reg=hd.macros.number
+                if row["timer"]=="TIM2":
+                    require(hd.irq.get("TIM2")==28 and reg("TIM2_BASE")==0x40000000 and
+                            all(reg(k)==1 for k in ("RCC_APB1ENR1_TIM2EN","RCC_APB1RSTR1_TIM2RST",
+                                                   "DBGMCU_APB1FZR1_DBG_TIM2_STOP")) and
+                            re.search(rb"(?m)^#define\s+IS_TIM_32B_COUNTER_INSTANCE\(INSTANCE\)[^\n]*==\s*TIM2\b",
+                                      checked_file(header)),name+" incorrect TIM2 compare binding")
                 memory=(reg("SRAM1_SIZE_MAX")+reg("SRAM2_SIZE"),reg("CCMSRAM_SIZE"))
                 require(memory==tuple(b["size"] for b in memory_for(row,desc["domains"])) and
                         reg("FLASH_OPTR_DBANK")==((1<<22) if cat==3 else None) and
@@ -263,7 +275,7 @@ def render(rows):
         layout='Some(("%s",%d,%d))'%(row["clock"] or row["driver"],row["ram"]*1024,row["irq_count"]) if row["ram"] else 'None'
         groups=",".join("&"+json.dumps(group,separators=(",",":")) for group in row["tied"])
         lines.append('    Variant {g4_category:%d,budget_timer:%s,cmsis:("%s","%s"),tied:&[%s],layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
-                     row["g4_category"],str(row["driver"] in ("g474","h743","f407") and "TIM5" not in row["omit"]).lower(),
+                     row["g4_category"],{None:0,"TIM2":2,"TIM5":5}[row["timer"]],
                      row["series"],row["symbol"],groups,layout,row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))
     return ("\n".join(lines+["];",""])).encode()
 

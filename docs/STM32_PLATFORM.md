@@ -51,7 +51,7 @@ flash_wait_states = 3
 
 `source` 接受 HSI、HSE、PLL_HSI、PLL_HSE。直通源省略 `pll`。外部源必须显式填 `hse_hz`，有源时钟输入才配置 `bypass = true`。外部源占用 G4 的 PF0/PF1 或 F4、H7 的 PH0/PH1。本轮未验证板载外部晶振，先核对板卡电路、晶振范围和供电再启用。内核不提供动态变频。
 
-PLL 输出为输入除以 M、乘 N、再除以 div，F4/H7 选 P，G4 选 R。F4、G4 上 CPU 取 HCLK。H7 上 D1CPRE 固定为 1，CPU 取 SYSCLK，AHB 再分频。SysTick 跟随 CPU，TIMPRE 使用常规规则。APB 分频为 1 时定时器使用 PCLK，否则取两倍 PCLK。TIM5 与 TIM2 取 APB1，TIM1 取 APB2。预算计数单位是 `budget_hz / tick_hz`，SysTick LOAD 是 `systick_hz / tick_hz - 1`，均要求整除。平台声明比较中断，当前三种适配均为 TIM5_CH1、IRQ 50，Protected 不能另行分配。
+PLL 输出为输入除以 M、乘 N、再除以 div，F4/H7 选 P，G4 选 R。F4、G4 上 CPU 取 HCLK。H7 上 D1CPRE 固定为 1，CPU 取 SYSCLK，AHB 再分频。SysTick 跟随 CPU，TIMPRE 使用常规规则。APB 分频为 1 时定时器使用 PCLK，否则取两倍 PCLK。TIM5 与 TIM2 取 APB1，TIM1 取 APB2。预算计数单位是 `budget_hz / tick_hz`，SysTick LOAD 是 `systick_hz / tick_hz - 1`，均要求整除。平台声明比较中断，F4、H7 和带 TIM5 的 G4 端口使用 TIM5_CH1、IRQ 50。G471、G491、G4A1 选 TIM2_CH1、IRQ 28。Protected 不能另行分配对应定时器和中断。
 
 | 参考配置 | M/N/div | CPU / AHB / APB1 / APB2 MHz | TIM5 MHz | 电源档 / 等待周期 | 适用限制 |
 | --- | --- | --- | ---: | --- | --- |

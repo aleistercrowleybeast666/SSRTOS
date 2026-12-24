@@ -271,7 +271,8 @@ mod variants;
 pub struct Variant {
     /// RM0440 category (0 outside G4). Die-specific flash and DMA geometry.
     pub g4_category: u8,
-    pub budget_timer: bool,
+    /// Compare instance number. Zero means the target has no selected budget timer.
+    pub budget_timer: u8,
     /// Series include prefix and exact CMSIS device define.
     pub cmsis: (&'static str, &'static str),
     /// Optional alternate clock profile, contiguous SRAM bytes and vector count.
@@ -341,7 +342,7 @@ const fn assemble() -> [Chip; COUNT] {
                 package: row.package,
                 flash_bytes: row.flash_bytes,
                 gpio: row.gpio,
-                protected: base.protected && row.budget_timer,
+                protected: base.protected && row.budget_timer != 0,
                 ..base
             };
             n += 1;
@@ -363,8 +364,9 @@ pub struct Mapping {
 impl Chip {
     /// A declared, privileged compare source, never a CPU proxy.
     pub fn budget_timer(&self) -> Option<(&'static str, u16)> {
-        match self.driver {
-            "f407" | "g474" | "h743" if self.protected && self.irq_count > 50 => Some(("TIM5", 50)),
+        match (self.driver, variant(self.mcu)?.budget_timer) {
+            ("f407" | "g474" | "h743", 5) if self.protected && self.irq_count > 50 => Some(("TIM5", 50)),
+            ("g474", 2) if self.protected && self.irq_count > 28 => Some(("TIM2", 28)),
             _ => None,
         }
     }
@@ -519,8 +521,10 @@ mod tests {
         ] {
             let p = profile(mcu).unwrap();
             assert!(p.mpu);
-            assert_eq!(p.protected, tim5);
-            assert_eq!(p.budget_timer().is_some(), tim5);
+            let timer = if tim5 { Some(("TIM5", 50)) }
+                else if cat == 2 { None } else { Some(("TIM2", 28)) };
+            assert_eq!(p.protected, timer.is_some());
+            assert_eq!(p.budget_timer(), timer);
             assert_eq!(p.g4_category(), cat);
             assert_eq!(p.ram_bytes, main * 1024);
             assert_eq!(p.banks()[1]["capacity"], ccm * 1024);

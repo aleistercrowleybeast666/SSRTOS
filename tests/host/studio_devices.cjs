@@ -298,6 +298,12 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
   await field('ADC1','temperature').check()
   assert(await field('ADC1','vbat').isDisabled())
   await card('ADC1').locator('button[title="删除外设"]').click()
+  // Leave no draft behind. The next workflow must not dismiss a loss-of-edits warning.
+  await validate()
+  await trigger('[data-id=save]')
+  const migrated = (await editor()).data.model.hardware
+  assert.equal(migrated.mcu, 'STM32F411RET6')
+  assert(!migrated.devices.some((d)=>d.name==='ADC1'))
   console.log('PASS ADC internal rank movement, removal, default restoration, F411 input mux')
   console.log('PASS Protected implicit ADC and optional four-family ADC reference sampling')
   console.log(

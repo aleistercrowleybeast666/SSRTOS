@@ -94,7 +94,7 @@ def main():
                     eligible = {p for p in supported if PARTS[p][3]>=64}
                 else:
                     eligible = {p for p in supported if p[5:9] in
-                                ("F401","F405","F407","F411","F415","F417","G473","G474","G483","G484",
+                                ("F401","F405","F407","F411","F415","F417","G471","G473","G474","G483","G484","G491","G4A1",
                                  "H742","H743","H750","H753")}
                 if template in ("dual_storage","protected_records"):
                     eligible = {p for p in eligible if PARTS[p][3] > 64}

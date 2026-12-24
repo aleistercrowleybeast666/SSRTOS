@@ -382,7 +382,7 @@ ss new demo minimal --ioc board.ioc --enable USART1,I2C1 --endpoints I2C1=0x3c -
 ### G4 先按芯片类别选择内存和 DMA
 
 [RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
-中三类 G4 的外设并不相同。下表只列这次增加的订货号。引脚按订货号与封装过滤，缺少 TIM5 的五个子系列先使用 Standard。导入后用 `ss assess --mcu STM32G431RBT6` 查看保护模式的拒绝原因。当前移植要求经过验证的硬件预算比较通道。单有 MPU 和足够的向量表长度还不够。
+中三类 G4 的外设并不相同。下表只列这次增加的订货号。引脚按订货号与封装过滤，G471、G491 和 G4A1 的 Protected 改用 TIM2。G431 与 G441 暂按 Standard 布局处理。导入后用 `ss assess --mcu STM32G431RBT6` 查看保护模式的拒绝原因。当前移植要求经过验证的硬件预算比较通道。单有 MPU 和足够的向量表长度还不够。
 
 | 子系列 | 类别 | 主 SRAM / CCM | DMA1 + DMA2 | 片内 Flash 服务 |
 |---|---|---|---|---|
@@ -393,3 +393,16 @@ ss new demo minimal --ioc board.ioc --enable USART1,I2C1 --endpoints I2C1=0x3c -
 例如 USART2 RX 在 G431 上选 `dma_rx_slot=9`，对应 DMA2 Channel1，选择器 26，DMAMUX1 输入通道的寄存器序号为 6。逻辑槽 7、8、15、16 不存在。配置器、IOC 和 SSStudio 使用相同的候选表。DMA 中转区使用连续主 SRAM。不要把 CCM 计入主 SRAM。G431K6T6 的 USB CDC 模板实编用去 25,344 B Flash 和 20,920 B 主 RAM，余下主 RAM 1,608 B，增加线程或队列前请重新核对链接报告。
 
 见 [215 个订货号的输入核对](../tests/engineering/variants-9d.json)、[USART1 和 Flash 读](../tests/engineering/variants-new-g4.json)、[六份联合 DMA 制品](../tests/engineering/g4-dma.json)与[下载前脚本的模型](../tests/engineering/probe-9d.json)。这些均为离线结果。片内写服务的限制与探针下载应用程序分开处理。
+
+### G4 的第二种预算定时器
+
+对照 [RM0440 的通用定时器与 CCR1](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=1390)、[G491 的 TIM2](https://www.st.com/resource/en/datasheet/stm32g491re.pdf#page=34)和安装的 CMSIS 头文件核对 32 位计数器、比较寄存器、中断、复位与时钟。在 G471、G491、G4A1 上，Protected 选择 TIM2 的通道 1 和外部 IRQ 28。Standard 仍可分配 TIM2。其余已支持的 G4 Protected 工程保留 TIM5。比较中断始终在同一优先级，预算算法、内核和 MPU 实现未变化。
+
+```powershell
+ss assess --mcu STM32G491RCT6
+ss new instrument protected_app --mcu STM32G491RCT6
+ss build instrument
+ss verify instrument
+```
+
+配置文件里即使只是列出 TIM2 或把 IRQ 28 分配给别的设备，也会得到 SS205。请调整设备和引脚，不能只移除 irq 字段后复用该定时器。核查 `image.json` 的 `time_enforcement`、编译选项和向量表。[四份实编对照](../tests/engineering/budget-binding.json)验证了配置冲突、编译选项漂移和中断向量互换会被拒绝。模型证明、交叉编译和链接复核均不涵盖硬件中断延迟、引脚或真实总线负载。实际项目还需复核系统时钟与中断负载。

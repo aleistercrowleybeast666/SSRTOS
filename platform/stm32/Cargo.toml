@@ -6,6 +6,7 @@ license.workspace = true
 [features]
 fixed-ip = []
 axi-384 = []
+budget-tim2 = []
 backup-clock = []
 ip-adc = []
 ip-can = []

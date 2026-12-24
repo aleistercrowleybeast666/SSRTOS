@@ -155,6 +155,7 @@ densities="E"
 
 [g471]
 extends="g474"
+compare="TIM2"
 # Family locator. Verification is against RM0440, ES0430, local CMSIS and CubeMX.
 datasheet="https://www.st.com/resource/en/datasheet/stm32g471re.pdf"
 packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
@@ -199,6 +200,7 @@ omit.CU=["UART4"]
 
 [g491]
 extends="g474"
+compare="TIM2"
 datasheet="https://www.st.com/resource/en/datasheet/stm32g491re.pdf"
 packages={ KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
 densities="CE"
@@ -215,6 +217,7 @@ omit.CU=["UART4","UART5"]
 
 [g4a1]
 extends="g474"
+compare="TIM2"
 datasheet="https://www.st.com/resource/en/datasheet/stm32g4a1re.pdf"
 packages={ KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
 densities="E"

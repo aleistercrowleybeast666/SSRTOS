@@ -83,9 +83,13 @@ def static_cases(root):
         (source.profiles, chip, "irq_count: 82,", "irq_count: 81,", "STM32F407VET6.irq_count"),
         (source.profiles, chip, 'mcu: "STM32G474RCT6",\n        flash_bytes: 256 * 1024,',
          'mcu: "STM32G474RCT6",\n        flash_bytes: 512 * 1024,', "STM32G474RCT6.flash_bytes"),
-        (source.profiles, chip, 'base.protected && row.budget_timer', 'base.protected', "budget timer"),
+        (source.profiles, chip, 'base.protected && row.budget_timer != 0', 'base.protected', "budget timer"),
         (source.profiles, chip, 'if self.protected && self.irq_count > 50', 'if self.irq_count > 50', "TIM5"),
-        (source.profiles, chip, 'Some(("TIM5", 50))', 'Some(("TIM5", 49))', "TIM5"),
+        (source.profiles, chip, '=> Some(("TIM2", 28))', '=> Some(("TIM2", 29))', "TIM2"),
+        (source.profiles, "tools/config/src/chip/variants.rs", 'budget_timer:2,cmsis:("stm32g4xx","STM32G471xx"),tied:&[],layout:None,mcu:"STM32G471CCU6"',
+         'budget_timer:5,cmsis:("stm32g4xx","STM32G471xx"),tied:&[],layout:None,mcu:"STM32G471CCU6"', "wrong budget timer"),
+        (source.profiles, "tools/cli/src/gen/selection.rs", '"budget-tim2"', '"budget-tim5"', "TIM2 platform"),
+        (source.profiles, chip, '=> Some(("TIM5", 50))', '=> Some(("TIM5", 49))', "TIM5"),
         (source.profiles, "tools/config/src/validate.rs", "d.name == name || d.irq == Some(irq)",
          "d.name == name && d.irq == Some(irq)", "missing Protected guard"),
         (source.build_flags, build, '"-DSS_CYCLE_BUDGET"', '"-DSS_UNRESERVED"', "SS_CYCLE_BUDGET"),
@@ -114,6 +118,11 @@ def static_cases(root):
          "pub const RCC: u32 = 0x40023804;", "TIM5 clock/reset bank drift"),
         (timer.check, "platform/stm32/src/h743.rs", "silicon::h743 as chip", "silicon::f407 as chip", "wrong silicon module"),
         (source.dispatch, runtime, "156..=161 =>", "156..=160 =>", "routing mismatch"),
+        (timer.check, budget, "1 << 28;", "1 << 29;", "TIM2 IRQ"),
+        (timer.check, budget, "0x4000_0000;", "0x4000_0400;", "TIM2 BASE"),
+        (timer.check, budget, "0xe000_e400 + 28", "0xe000_e400 + 29", "TIM2 IPR"),
+        (timer.check, budget, "1 << 0;", "1 << 1;", "TIM2 GATE"),
+        (timer.check, budget, "0xe000_e200;", "0xe000_e204;", "TIM2 ISPR"),
         (timer.check, budget, "1 << (50 - 32)", "1 << (49 - 32)", "TIM5 IRQ"),
         (timer.check, budget, "io.write(BASE + 0x20, 0);", "io.write(BASE + 0x20, 1);", "TIM5 output"),
         (timer.check, budget, "wrapping_sub(start) >= grant", "wrapping_sub(start) > grant", "exactly at arming"),
@@ -168,9 +177,12 @@ def cross_cases(root):
     for path, before, after, reason in cases:
         with change(root, path, before, after):
             reject(cross.fixture, reason, root, "STM32H743ZIT6", True, True)
+    assert cross.fixture(root,"STM32G491RCT6",True,True)["compare_irq"]==28
+    with change(root,entry,".word ss_budget_irq",".word ss_arch_irq"):
+        reject(cross.fixture,"vector target",root,"STM32G491RCT6",True)
     reject(cross.fixture, "no Protected adapter", root, "STM32F103C8T6", True)
     assert cross.fixture(root, "STM32F103C8T6") == cross.fixture(root, "STM32F103C8T6")
-    print("PASS", len(cases), "assembly/link defects and F103 Protected rejected; repeatable F103 fixture")
+    print("PASS", len(cases), "assembly/link defects, alternate TIM2 vector drift and F103 Protected rejected; repeatable F103 fixture")
 
 
 def main():
