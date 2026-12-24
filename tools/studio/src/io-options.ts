@@ -368,11 +368,14 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
     content.push(
       n === 5 ? note(tr('TIM5 仅 Standard 可用。Protected 保留该定时器及 IRQ 50。')) : '',
       note(
-        tr('选择微秒周期，或填写周期计数和预分频寄存器 PSC。') +
-          (count ? ' ' + tr('可用通道数') + ' ' + count : ' ' + tr('基础计数器')),
+        tr(
+          '微秒、频率、纳秒和周期计数只填一种。仅微秒模式的比较和捕获值使用 µs，其余均用计数。PSC 仅配合周期计数。',
+        ) + (count ? ' ' + tr('可用通道数') + ' ' + count : ' ' + tr('基础计数器')),
       ),
       grid(
         f('period_us', tr('周期 (µs)')),
+        f('frequency_hz', tr('计数周期频率 (Hz)')),
+        f('period_ns', tr('周期 (ns)')),
         f('period_counts', tr('周期计数')),
         f('prescaler', 'PSC'),
         count ? f('clock_divider', 'CKD', [1, 2, 4]) : '',
@@ -394,6 +397,7 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         name === 'TIM3' ? f('trgo', 'TRGO', flags) : '',
         ...(advanced ? fields('complementary deadtime_ticks n_active_low repetition') : []),
       ),
+      `<div class="note" data-timer-plan="${esc(name)}" aria-live="polite" hidden></div>`,
       count ? note(tr('通道掩码按 CH1 至 CH4 对应位 0 至 3。编码器使用 CH1 和 CH2，周期单位为计数。')) : '',
       advanced ? note(tr('死区按 tDTS 计数。超过 127 后仅接受硬件能精确表示的值。')) : '',
     )

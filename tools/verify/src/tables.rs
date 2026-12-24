@@ -526,6 +526,7 @@ fn verify_links(p: &Project, image: &Image<'_>) -> Result<()> {
     check(expected.is_empty(), "missing event route")
 }
 
+mod timer;
 fn verify_ip_routes(
     p: &Project,
     devices: &[ss_config::hardware::ResolvedDevice],
@@ -551,6 +552,9 @@ fn verify_ip_routes(
                 word(row, 16 + i * 4) == *v,
                 "native instance parameters mismatch",
             )?;
+        }
+        if ss_config::routing::timer(&route.name) {
+            timer::verify(p,&route.name,row)?;
         }
     }
     let ids = p

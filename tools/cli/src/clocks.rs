@@ -6,6 +6,47 @@ use ss_config::{
     clock::{self, Options, Request},
 };
 use std::io::Read;
+pub(crate) fn timers(p: &crate::Project) -> Fallible<Value> {
+    let mut timers = serde_json::Map::new();
+    if p.has_timer_routes() {
+        for route in p
+            .resolve_devices()?
+            .into_iter()
+            .filter_map(|d| d.route)
+            .filter(|r| ss_config::routing::timer(&r.name))
+        {
+            let d = p
+                .hardware
+                .devices
+                .iter()
+                .find(|d| d.name == route.name)
+                .ok_or("missing timer configuration")?;
+            let s = &d.settings;
+            let [input, psc, counts, ..] = route.words;
+            let encoder = s.get("encoder") == Some(&1);
+            let center = s.get("counter_mode").is_some_and(|v| *v >= 2);
+            let raw = encoder
+                || ["period_counts", "period_ns", "frequency_hz"]
+                    .iter()
+                    .any(|k| s.contains_key(*k));
+            let ticks = if center {
+                2 * u64::from(counts - 1)
+            } else {
+                u64::from(counts)
+            };
+            let divisor = ticks * (u64::from(psc) + 1);
+            timers.insert(
+                route.name,
+                json!({"source_hz":input,"psc":psc,"arr":counts-1,"counts":counts,
+              "units":if raw {"count"}else{"us"},"center_aligned":center,"external_encoder":encoder,
+              "cycle_clocks":(!encoder).then_some(divisor),
+              "nominal_hz":(!encoder).then_some(f64::from(input)/divisor as f64),
+              "scope":"one nominal counter cycle, before repetition and one-pulse gating"}),
+            );
+        }
+    }
+    Ok(Value::Object(timers))
+}
 pub fn run(list: &[String]) -> Fallible<Value> {
     let (op, rest) = list
         .split_first()

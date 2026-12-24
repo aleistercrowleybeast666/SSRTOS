@@ -263,6 +263,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
                 info["bindings"] = json!(project.hardware.bindings);
                 info["vendor"] = json!(project.hardware.vendor);
                 info["clocks"] = json!(project.rates()?);
+                info["timers"] = clocks::timers(&project)?;
                 info["watchdogs"]=json!(project.supervision()?);
                 info["initialization"] = json!(project.clock_plan()?);
                 info["sleep_clocks"] = json!(project.sleep_plan()?);

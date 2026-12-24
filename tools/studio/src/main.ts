@@ -350,6 +350,21 @@ function status() {
         ? tr('等待有效配置')
         : `${tr('容量')} ${p.bytes / 1048576} MiB　·　SDCLK ${p.sdclk_floor_hz} ${tr('Hz　·　刷新计数')} ${p.sdrtr_count}　${tr('·　链接 0 B')}`
   }
+  for (const el of document.querySelectorAll<HTMLElement>('[data-timer-plan]')) {
+    const t = s.preview?.timers?.[el.dataset.timerPlan!]
+    el.hidden = !!(s.checking || s.error || s.sourceDirty || s.checkError || !t)
+    el.textContent = el.hidden
+      ? ''
+      : [
+          t.external_encoder ? tr('外部编码器') : t.source_hz + ' Hz',
+          'PSC ' + t.psc,
+          'ARR ' + t.arr,
+          ...(t.external_encoder
+            ? []
+            : [tr('标称计数周期频率') + ' ' + Number(t.nominal_hz.toPrecision(9)) + ' Hz']),
+          'CCR (' + (t.units === 'count' ? tr('计数') : 'µs') + ')',
+        ].join('  ·  ')
+  }
   const clockSummary = $('#clock-summary')
   if (clockSummary) {
     const r = s.preview?.rates

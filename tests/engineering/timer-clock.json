@@ -1,0 +1,112 @@
+{
+  "arr": 12499,
+  "compile_and_verify": {
+    "artifact": "PASS",
+    "binary": "14f51f419b350f0d1f0285967d005cd880327b2f0cfedd57c8213bd3e3b141f9",
+    "elf": "22e986f28f0a4204192239ea7e5fc93592e8acf2386f81b8222eba6c639dec60",
+    "flash": 9528,
+    "hardware": "UNKNOWN",
+    "inputs": {
+      "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+      "hardware.toml": "0cd13093504d82011c59ccb180dcda6e35da445dfdcc9c729d75a2350332ff1d",
+      "system.toml": "9f8cf0e31e94ef4c46b03605097795816fb0a95c637871d0047ca7072b5fc4f0"
+    },
+    "mcu": "STM32F407VET6",
+    "mode": "Standard",
+    "mutations_rejected": 4,
+    "ram": 8616,
+    "stale_rejected": false,
+    "theorem_count": null
+  },
+  "f407_center": {
+    "compile_and_verify": {
+      "artifact": "PASS",
+      "binary": "cbb8cf394b246e95f36baffe3cb67d19c0a80c45b3ccea051e18c0443560ed03",
+      "elf": "62166e34b04b321d8d8848110046b89e8631f743a791a04f1dd10eb94913ae47",
+      "flash": 77978,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "644332067005a79c0fce2017015594990726eb972611399e7acb672d3583e5e2",
+        "system.toml": "4d069b33f38608b839eff2c711c626f08ed6e8ec9c4f16ede9e24859e60036e3",
+        "timers.c": "d4e52ae12676276b2d61392f3c3b5710edd12e155bfa102ecf93de38b3aa49f2"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 50272,
+      "stale_rejected": false,
+      "theorem_count": 146
+    },
+    "timer": {
+      "arr": 8000,
+      "center_aligned": true,
+      "counts": 8001,
+      "cycle_clocks": 16000,
+      "external_encoder": false,
+      "nominal_hz": 1000.0,
+      "psc": 0,
+      "scope": "one nominal counter cycle, before repetition and one-pulse gating",
+      "source_hz": 16000000,
+      "units": "count"
+    }
+  },
+  "g474_center": {
+    "compile_and_verify": {
+      "artifact": "PASS",
+      "binary": "80ece076b6e3d8d591df28a9276350e686ba68379b858f6fd51e0432c2077647",
+      "elf": "21f8d5cd5e210eaaab804d7e322b7e31c0a6960bdf5930a4fbe4241bf73b796b",
+      "flash": 79802,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "d4316196d5960b2c8e68ea8c5f678f776ed6d68956b5deeeef20c460290dbbcb",
+        "system.toml": "1b2adba357159aa910c098891e541104caadd186223a1a863b8b442bbe6a481d",
+        "timers.rs": "237f127e9513ef8200ebecc3bf3ef9bd238ac3402b2d76548e645b21089e7141"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 50272,
+      "stale_rejected": false,
+      "theorem_count": 146
+    },
+    "timer": {
+      "arr": 8000,
+      "center_aligned": true,
+      "counts": 8001,
+      "cycle_clocks": 16000,
+      "external_encoder": false,
+      "nominal_hz": 1000.0,
+      "psc": 0,
+      "scope": "one nominal counter cycle, before repetition and one-pulse gating",
+      "source_hz": 16000000,
+      "units": "count"
+    }
+  },
+  "manual_counts": {
+    "artifact": "PASS",
+    "binary": "89ea1f0cb2a8f18fc6c6f9acfaa2fa35fdebf10d8bd2982b3eecc5f712268d9a",
+    "elf": "7c3408e507a3d9bd06876d015d7f7b65acec88896a7ac215f29feace3a6f3087",
+    "flash": 9528,
+    "hardware": "UNKNOWN",
+    "inputs": {
+      "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+      "hardware.toml": "c9e2886fb45a5d4947cc1c174d03e8b2628024ebad56259f9244b64ec6e2e57d",
+      "system.toml": "9f8cf0e31e94ef4c46b03605097795816fb0a95c637871d0047ca7072b5fc4f0"
+    },
+    "mcu": "STM32F407VET6",
+    "mode": "Standard",
+    "mutations_rejected": 0,
+    "ram": 8616,
+    "stale_rejected": false,
+    "theorem_count": null
+  },
+  "nominal_from_registers_us": 1000,
+  "period_us_rejected": true,
+  "phase": "corrected",
+  "prescaler": 0,
+  "requested_us": 1000,
+  "scope": "ARM artifact, no hardware or measured waveform",
+  "ss": "d70d13bda87d0c59be29cfe5c4a42cb6fcd98abbefe21365fc15686c590d773d",
+  "timer_source_hz": 12500000,
+  "timing_contract": "PASS"
+}

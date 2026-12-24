@@ -135,6 +135,7 @@ export type Snapshot = {
   sdram?: Json | null
   internal_data?: Json | null
   rates?: Json | null
+  timers?: Json | null
   dma?: Json[] | null
 }
 export type Packet = {

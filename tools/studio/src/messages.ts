@@ -1,5 +1,12 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '微秒、频率、纳秒和周期计数只填一种。仅微秒模式的比较和捕获值使用 µs，其余均用计数。PSC 仅配合周期计数。':
+    'Choose just one of µs, frequency, ns or counts. Only the µs mode uses µs for compare and capture. Other modes use counts. PSC requires a count period.',
+  '计数周期频率 (Hz)': 'Counter cycle frequency (Hz)',
+  '周期 (ns)': 'Period (ns)',
+  外部编码器: 'External encoder',
+  标称计数周期频率: 'Nominal counter frequency',
+  计数: 'counts',
   帧格式: 'Frame format',
   '帧间 NSS 脉冲': 'NSS pulse between frames',
   '交换 MISO 与 MOSI': 'Swap MISO and MOSI',

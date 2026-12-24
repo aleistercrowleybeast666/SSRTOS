@@ -58,6 +58,7 @@ impl Text {
                 value["partitions"] = json!(project.partitions().unwrap_or_default());
                 value["timing"] = crate::analysis::timing(&project);
                 value["rates"] = json!(project.rates().ok());
+                value["timers"] = crate::clocks::timers(&project).unwrap_or(Value::Null);
                 // Only publish resolved physical slots for a valid configuration.
                 value["dma"] = json!(project.dma_plan().ok().map(|rows| rows.into_iter().map(|r| {
                     let request = |i:usize| (r[i] != 0).then(|| json!({"slot":r[i],"selector":r[i+1]}));

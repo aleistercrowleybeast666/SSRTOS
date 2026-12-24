@@ -2,6 +2,8 @@
 
 ## v0.1.0-alpha.1
 
+**定时器微秒时基取整已修正**　旧版通用 TIM 路由对非整 MHz 输入向下取整分频。使用微秒周期或沿用默认值的输出、计数、捕获及相关触发均应重新检查。F407 TIM3 输入 12.5 MHz、要求 1000 µs，[旧制品](../tests/engineering/timer-clock-before.json)虽通过核查，按寄存器值计算仅 960 µs。当前拒绝无法形成 1 MHz 时基的微秒配置，支持[自动求解与手动计数](STM32_DRIVERS.md)。升级 SDK 后重新计算 CCR、重新生成并构建。[复验](../tests/engineering/timer-clock.json)检查 ELF 和标称周期，未测振荡器和实际输出。
+
 **H7 旧启动引脚范围已修正**　旧 H743 启动适配器只接受 PF3–PF14 和 PG6 等部分引脚。此前符合配置的 FMC SDRAM、USART6 流控等工程可能在初始化阶段返回 Invalid，旧制品检查无法暴露此问题。[失败记录](../tests/engineering/sdmmc-10f-before.json)列出 19 个受影响引脚和 16 个复用组合，包含新增的 SDMMC2_D2。请使用已修复的 SDK 显式迁移并重新构建。新增[封装与启动交叉检查](../tools/config/tests/pin_startup.rs)覆盖 GPIO 及 H7 复用寄存器，另有 [FMC](../tests/engineering/fmc-build-10f.json) 和 [SDMMC](../tests/engineering/sdmmc-pair-10f.json) 制品复验。施加实际信号、验证外接设备和介质仍需目标板。
 
 **G474 台架型号更正（2026-12-22）**　板主复核丝印为 **STM32G474RET6**，停核读回 512 KiB，芯片标识与该板原维护固件的目标一致。早期将实际板型登记为 RCT6 有误。历史表格、旧网页及原始记录中的 `G474RC`、`g474rc` 和 `STM32G474RCT6` 保留当时的构建配置。可追溯至这块板的结果仅证明该配置在该 RET6 样片上的表现。独立 RCT6 实板验证仍为 UNKNOWN。仅靠容量读数不能判定封装或完整料号。

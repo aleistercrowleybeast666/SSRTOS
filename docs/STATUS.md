@@ -1215,3 +1215,7 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 
 - 在主机端为 F4 和更新 IP 编码 TI 同步，为 G4 / C0 / G0 编码 Motorola NSS 脉冲，为 H7 编码主机片选建立与帧间间隔、极性、复用保持和全双工交换。旧格式沿用，未启用时无新增寄存器操作。IOC 对不生效的默认选项给提示，启用未实现的硬件 CRC 时报告冲突。限制见[总线手册](STM32_BUSES.md)。
 - 本地 CMSIS 与 CubeMX 复查 215 个订货号，包括 UART HDSEL、I²C 匹配和 SPI 控制字段。Rust 回归 495 项，SSStudio Edge 设备流程通过。[8 个 IOC 到 ARM 制品](../tests/engineering/spi-framing.json)包括 5 个 Protected，核对最终寄存器表并拒绝 32 处篡改。实板帧时序和对端确认 UNKNOWN。
+
+## 驱动专项 11g　定时器整除缺陷与独立周期核查
+
+[原 ELF](../tests/engineering/timer-clock-before.json) 在 F407 TIM3、12.5 MHz 下将 1000 µs 配成 960 µs，旧核查返回 PASS。通用路由的微秒配置现要求精确 1 MHz，另可用频率、纳秒自动求最大计数分辨率，或显式 PSC、ARR+1。制品验证器单独检查单位和完整周期。SSStudio 显示计数、CCR 单位，配置失效时隐藏旧值。[复验](../tests/engineering/timer-clock.json) 2 Standard + 2 Protected，5 类配置和 4 处制品改变拒绝。自动求解后标称 1000 µs，F407 9528 B Flash、8616 B RAM 与原制品等大。既有 timer_build 四系列 7 工程通过，6 处修改拒绝。8 个 Rust 包 498 测试与 Edge --devices 通过。没有变更板端执行逻辑或调度，未测物理周期。

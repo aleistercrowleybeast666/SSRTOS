@@ -1,0 +1,30 @@
+{
+  "arr": 999,
+  "compile_and_verify": {
+    "artifact": "PASS",
+    "binary": "66351ed3f99e2f569c1145be473f1d1d1adb146f654ae21f3a869c633154f656",
+    "elf": "c87afb93eb4048d1253fef5405f73eed55ab76e9de130114acb6651fd76234b2",
+    "flash": 9528,
+    "hardware": "UNKNOWN",
+    "inputs": {
+      "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+      "hardware.toml": "e9c230451bb8d244a02e34a01c862ed480dc7067fd2d7837c85f6e51df2febb1",
+      "system.toml": "9f8cf0e31e94ef4c46b03605097795816fb0a95c637871d0047ca7072b5fc4f0"
+    },
+    "mcu": "STM32F407VET6",
+    "mode": "Standard",
+    "mutations_rejected": 0,
+    "ram": 8616,
+    "stale_rejected": false,
+    "theorem_count": null
+  },
+  "nominal_from_registers_us": 960,
+  "period_us_rejected": false,
+  "phase": "before",
+  "prescaler": 11,
+  "requested_us": 1000,
+  "scope": "ARM artifact, no hardware or measured waveform",
+  "ss": "bdb1bf715e69da760683d52625f3333cfc93cb9525df6072197d8d5ae02e06d3",
+  "timer_source_hz": 12500000,
+  "timing_contract": "FAIL"
+}

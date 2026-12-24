@@ -2,6 +2,7 @@
 //! physical channel numbering as the STM32 manuals.
 use crate::{hardware::ResolvedPin, Device, Hardware, Project};
 use ss_stm32::wave;
+mod period;
 
 pub fn timer(name: &str) -> bool {
     matches!(
@@ -30,6 +31,8 @@ pub fn timer_setting(key: &str) -> bool {
     matches!(
         key,
         "period_us"
+            | "period_ns"
+            | "frequency_hz"
             | "period_counts"
             | "pwm"
             | "capture"
@@ -178,6 +181,7 @@ pub(super) fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'sta
     let edge = get("falling");
     let filter = get("input_filter");
     let inputs = if enc != 0 { 3 } else { capture };
+    let automatic = period::solve(d, hz, limit, counter >= 2)?;
     if get("internal_pwm") != 0
         || enc > 1
         || one > 1
@@ -207,11 +211,11 @@ pub(super) fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'sta
                 || enc != 0
                 || one != 0
                 || d.settings.contains_key("period_us")
-                || !d.settings.contains_key("period_counts")))
+                || !d.settings.contains_key("period_counts") && automatic.is_none()))
         || !(1..=3).contains(&encoder_input)
         || enc == 0 && d.settings.contains_key("encoder_input")
     {
-        return Err("check timer counter_mode, channel count, encoder, clock_divider or repetition (advanced 0..255). Down/center modes require period_counts");
+        return Err("check timer counter_mode, channel count, encoder, clock_divider or repetition (advanced 0..255). Down/center modes require counts, period_ns or frequency_hz");
     }
     let fourth = driver == "g474" && matches!(id, "TIM1" | "TIM8" | "TIM20");
     if n > (if fourth { 15 } else { 7 })
@@ -244,7 +248,9 @@ pub(super) fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'sta
     {
         return Err("encoder uses only CH1 and CH2 with period_counts");
     }
-    let (psc, period) = if enc == 1 {
+    let (psc, period) = if let Some(exact) = automatic {
+        exact
+    } else if enc == 1 {
         (0, d.settings.get("period_counts").copied().unwrap_or(65535))
     } else if let Some(count) = d.settings.get("period_counts") {
         let psc = get("prescaler");
@@ -255,8 +261,11 @@ pub(super) fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'sta
         }
         (psc, *count)
     } else {
-        if d.settings.contains_key("prescaler") || !(1_000_000..=500_000_000).contains(&hz) {
-            return Err("use period_us with an integral MHz timer clock");
+        if d.settings.contains_key("prescaler")
+            || !(1_000_000..=500_000_000).contains(&hz)
+            || !hz.is_multiple_of(1_000_000)
+        {
+            return Err("period_us needs an integral MHz timer clock. Use frequency_hz, period_ns, or period_counts and prescaler in count units");
         }
         (
             hz / 1_000_000 - 1,
