@@ -1094,3 +1094,7 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 [平台记录](PORTING.md)新增 G431、G441、G471、G491、G4A1 共 58 个 Standard 订货号。215 份设备资料通过本机 CMSIS / CubeMX 比对。主 RAM、CCM、Flash Bank、未装配的外设和缺失的 TIM5 随型号变化。类别 2 的 DMA2 从逻辑槽 9 开始，DMAMUX 从 6 开始。IOC、分配器、SSStudio 和低层映射一致，运行中禁止把 DMA 中转区放入 CCM。该检查点未给替代定时器授予 Protected。
 
 通过 436 项 Rust 检查、静态端口及交叉检查（拒绝 49 个源级和 14 个汇编链接变异）、[离线下载模型](../tests/engineering/probe-9d.json)的 1,135 个写入前拒绝。真实 Edge 表单选择了 DMA2 Channel1 并读回槽 9。5 份 [USART 和 Flash 读镜像](../tests/engineering/variants-new-g4.json)与 6 份 [UART/SPI/I²C 并行配置](../tests/engineering/g4-dma.json)全部通过 ARM 构建与制品检查。G431 的 8 次 DMA 表变异均被检出。另通过 G431K6T6、G431RBT6 和 C071KBT6 的 USB CDC 构建及复核。没有烧录或实物测试。
+
+### STM32 9c–9d 增量制品
+
+从 `9b7f78b` 的独立快照完成 [69 个补充镜像](../tests/engineering/variants-9cd-build.json)。H742 的 8 个订货号全部完成双模式制品检查，每份 Protected 生成 134 条模型定理。五个新增 G4 子系列各密度封装合计 53 个后续 Standard 镜像均通过。连同先行的 5 份，覆盖这批 58 个 G4 全部订货号。这里仍采用 9d 当时的 SRAM 布局与 TIM5 要求，无新增实板结果。
