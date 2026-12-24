@@ -275,6 +275,9 @@ impl Route {
             Ip::DacF4 | Ip::DacG4 | Ip::DacH7 => crate::dac::words(d, driver, hz)?,
             _ => return Err("no native controller protocol selected"),
         };
+        if d.i2c_target() {
+            words[4] = (words[4] & 0xff00_0000) | ss_stm32::native::I2C_TARGET | d.settings["slave_address"];
+        }
         if hw.ip == Ip::I2C2 && words[2] > 400_000 {
             let bank = match driver {
                 "c031" | "c071" | "g071" => 1,

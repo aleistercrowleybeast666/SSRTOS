@@ -301,6 +301,10 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                         } => {}
                 _ => return Err(SsResult::Invalid),
             }
+            #[cfg(any(test, feature = "ip-i2c-target"))]
+            if plan.i2c_target() && (op.endpoint != (plan.words[4]&127) || op.bus != Bus::I2c || d.dma) {
+                return Err(SsResult::Denied);
+            }
             self.base = plan.hw.base;
             self.route = Some(plan);
             return Ok(());

@@ -93,6 +93,14 @@ impl Permission {
         if crate::routing::timer(&self.device)&&d.route.is_some()&&has(Configure){
             return Err("routed timer period and masks are static")
         }
+        if crate::routing::i2c(&self.device) && d.route.as_ref().is_some_and(|r|r.words[4]&ss_stm32::native::I2C_TARGET!=0) {
+            return if self.exclusive && self.rights.iter().all(|r|matches!(r,Read|Write))
+                && I2cStart.supports(&self.device,d,first,last) {
+                Ok(())
+            }else{
+                Err("I2C slave requires exclusive read and/or write on its own unshifted address only")
+            }
+        }
         if has(Manage) || has(Reset) || has(Configure) {
             if !self.exclusive || first != 0 || last != 0 {
                 return Err("controller rights require an exclusive grant at endpoint 0");

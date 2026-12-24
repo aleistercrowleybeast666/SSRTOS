@@ -409,6 +409,9 @@ impl Vendor {
                     ));
                 }
             } else if spi || i2c {
+                if d.i2c_target() {
+                    return Err(issue("devices","select Native for an I2C slave. The managed polling bridge is master-only"));
+                }
                 if d.settings.get("stepped") == Some(&1)
                     || d.settings.get("internal_test") == Some(&1)
                     || d.settings.get("bus_clear") == Some(&1)

@@ -36,6 +36,7 @@ pub fn bus_setting(n: &str, k: &str) -> bool {
                     | "rise_ns"
                     | "fall_ns"
                     | "address_bits"
+                    | "slave_address"
                     | "analog_filter"
                     | "digital_filter"
                     | "duty_cycle"
@@ -96,6 +97,9 @@ impl crate::Project {
 impl Device {
     pub fn spi_target(&self) -> bool {
         spi(&self.name) && self.settings.get("slave") == Some(&1)
+    }
+    pub fn i2c_target(&self) -> bool {
+        i2c(&self.name) && self.settings.contains_key("slave_address")
     }
     pub fn i2c_filter(&self) -> bool {
         i2c(&self.name)
@@ -494,6 +498,18 @@ pub(super) fn i2c_plan(
     let get = |k: &str, v: u32| d.settings.get(k).copied().unwrap_or(v);
     if !matches!(get("address_bits", 7), 7 | 10) {
         return Err("I2C address_bits must be 7 or 10");
+    }
+    if d.i2c_target()
+        && (!(8..=119).contains(&get("slave_address", 0))
+            || get("address_bits", 7) != 7
+            || d.dma.is_some()
+            || d.burst()
+            || get("bus_clear", 0) != 0
+            || get("single_master", 0) != 0)
+    {
+        return Err(
+            "native I2C slave needs one 7-bit slave_address (8..119), no bus recovery and no DMA",
+        );
     }
     let rate = get("speed_hz", 100_000);
     if get("bus_clear", 0) > 1

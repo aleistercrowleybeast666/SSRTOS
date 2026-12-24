@@ -78,6 +78,50 @@ fn upload(c: &mut Controller<Model>, bytes: &[u8]) {
     }
 }
 #[test]
+fn armed_i2c_slave_reply_never_aliases_the_long_rx_window() {
+    let p = Route {
+        hw: h743::I2C4,
+        words: [
+            16_000_000,
+            0x0050_3d5a,
+            100000,
+            100,
+            crate::native::I2C_TARGET | 0x52,
+            0,
+        ],
+    };
+    let b = p.hw.base;
+    for n in [65, 255, 256, 1025, LIMIT] {
+        let mut c = routed(core::slice::from_ref(&p));
+        c.io.frame_area = Some(AREA);
+        let arm = |c: &mut Controller<Model>, event| {
+            c.io.map.insert(b + 24, event);
+            assert!(ready(c).is_none());
+        };
+        let bytes: Vec<_> = (0..n).map(|i| (i * 17) as u8).collect();
+        let incoming: Vec<_> = bytes.iter().map(|v| v ^ 0xff).collect();
+        c.open(request(Bus::I2c, n), n).unwrap();
+        assert_eq!(c.io.map[&b] & 1, 0);
+        upload(&mut c, &bytes);
+        arm(&mut c, (0x52 << 17) | 8);
+        for v in &incoming {
+            c.io.map.insert(b + 36, u32::from(*v));
+            arm(&mut c, 4);
+        }
+        arm(&mut c, (0x52 << 17) | (1 << 16) | 8);
+        for v in &bytes {
+            arm(&mut c, 2);
+            assert_eq!(c.io.map[&(b + 40)], u32::from(*v));
+        }
+        arm(&mut c, 16);
+        c.io.map.insert(b + 24, 32);
+        let first = ready(&mut c).unwrap();
+        assert_eq!(tail(&mut c, first), incoming);
+        assert!(!c.armed())
+    }
+}
+
+#[test]
 fn one_spi_select_covers_many_user_fragments() {
     let cs = f407::GPIOA + 0x418;
     let p = Route {

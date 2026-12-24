@@ -115,7 +115,14 @@ impl Project {
                 }
                 n if routing::spi(n) => grant(0, 0, dma(rw())),
                 n if routing::i2c(n) => {
-                    let addr = address()?;
+                    let addr = if let Some(&own) = d.settings.get("slave_address") {
+                        if addresses.remove(key).is_some_and(|a| a != own) {
+                            return Err(format!("SS622 {key} slave grant must match slave_address={own}"));
+                        }
+                        own
+                    } else {
+                        address()?
+                    };
                     grant(addr, addr, dma(rw()))
                 }
                 n if scan::adc(n) => {

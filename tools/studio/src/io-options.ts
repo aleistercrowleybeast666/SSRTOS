@@ -225,6 +225,7 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
       ),
       grid(
         f('address_bits', tr('从机地址位数'), [7, 10], true),
+        f('slave_address', tr('本机从地址（留空作主机）'), undefined, true),
         f('speed_hz', tr('速率 (Hz)'), undefined, true),
         f('rise_ns', tr('上升时间 (ns)'), undefined, true),
         f('fall_ns', tr('下降时间 (ns)'), undefined, true),
@@ -241,6 +242,9 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
             ]
           : []),
       ),
+      o.slave_address !== undefined
+        ? note(tr('实验性从机。仅支持 8–119 的单一独占地址，预装应答后等待对端。不支持 DMA 或总线恢复。'))
+        : '',
       profile().i2c_filter
         ? note(tr('滤波设置影响时序。Fast-mode Plus 默认仅用数字滤波，其余模式默认启用模拟滤波。'))
         : '',

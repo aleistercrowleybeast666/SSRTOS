@@ -567,6 +567,7 @@ pub fn parse_board(
                         (true, "Mode", "SPI_MODE_MASTER") => continue,
                         (false, "AddressingMode", "I2C_ADDRESSINGMODE_10BIT") => Some(("address_bits",Some(10))),
                         (false, "AddressingMode", "I2C_ADDRESSINGMODE_7BIT") => Some(("address_bits",Some(7))),
+                        (false, k, _) if i2c::address_field(k) => continue,
                         (false, "Timing", _) => {
                             unknown("TIMINGR is clock-specific and is recomputed from speed_hz, rise_ns and fall_ns");
                             continue;
@@ -657,6 +658,19 @@ pub fn parse_board(
                     .push(format!("{}: unsupported payload width", d.name));
             }
             d.settings.insert("data_bits".into(), bits);
+        }
+    }
+    for d in devices.values_mut().filter(|d|crate::routing::i2c(&d.name)) {
+        match i2c::address(&data,d) {
+            Ok(Some(addr)) => {
+                d.settings.insert("slave_address".into(),addr);
+                import.warnings.push(format!("{}: nonzero OwnAddress maps to an experimental I2C slave at {addr:#04x}. Review the role before arming. Clear slave_address to use master transfers.",d.name));
+            }
+            Ok(None)=>(),
+            Err(reason)=>{
+                let note=format!("{}: {reason}",d.name);
+                if activate.contains(&d.name.as_str()){import.conflicts.push(note)}else{import.warnings.push(note)}
+            }
         }
     }
     // Cube software NSS alone does not identify a CS GPIO. Leave external

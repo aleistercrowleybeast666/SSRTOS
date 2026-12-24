@@ -6,7 +6,7 @@
 
 | 需求 | 接口 | 缓冲及边界 |
 |---|---|---|
-|少量寄存器访问、传感器指令|原有 `spi_start`、`i2c_start`、`uart_dma_start` 或 `uart_irq_start`|保持既有短包 ABI，最多 64 B，UART 事件模式收发合计 64 B|
+|少量寄存器访问、传感器指令|原有 `spi_start`、`i2c_start`、`uart_dma_start` 或 `uart_irq_start`|保持既有短包 ABI，最多 64 B，UART 事件模式和 I²C 从机收发合计 64 B|
 |较长的独立事务、保持片选、I²C 组合访问、不定长串口包|新增长帧接口 `bus_frame_*`|每个有效方向可选 65..4096 B 容量，每次在栈上交接最多 64 B|
 |连续的串口字节流|接收中断或循环 DMA 与 `uart_read_try`|需要及时消费，循环接收有独立缓冲，不能同时收长帧|
 
@@ -134,6 +134,29 @@ settings = { init=1, slave=1, hw_cs=1, mode=0, data_bits=8, event_irq=1 }
 * 超过 400 kHz 时选择 Native。工具要求 `rise_ns`、`fall_ns` 均不超过 120，默认均为 120。只开启该控制器的 SYSCFG FMP 位，默认在 PE 清零时关闭模拟滤波，配置超过 50 ns 的数字滤波深度。静态求解约束低电平至少 500 ns、高电平至少 260 ns、数据建立至少 50 ns，数据有效时间最多 450 ns。计算分别使用时钟周期向下和向上取整值，覆盖输入的转换区间和滤波延迟。参数依据 [UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf)、[ST 的时序说明](https://www.st.com/resource/en/application_note/an4235-i2c-timing-configuration-tool-for-stm32f3xxxx-and-stm32f0xxxx-microcontrollers-stmicroelectronics.pdf)、[RM0433](https://www.st.com/resource/en/reference_manual/dm00314099-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 与 [G4 的 I²C 驱动能力选择](https://www.st.com/resource/en/product_training/STM32G4-System-System_Configuration_Controller_SYSCFG.pdf)。
 * 高速示例 `settings={init=1,speed_hz=1000000}` 适用于时序可解的 v2 内核时钟。在 12 MHz 的 C031 构建用例中，默认边沿无法通过时序检查，测试额外假设各为 25 ns。优先选合适的内核时钟，避免为了通过检查填入不真实的边沿值。电压、上拉、引脚能力、时钟误差和对端 Fm+ 支持由项目核对。原生轮询推进、中断和 DMA 使用相同的初始化参数。当前没有高速模式实测速率。
 * 分步恢复只复位本控制器，不在临界区试图脉冲解锁从设备。保持 SCL/SDA 为低的外设需独立处理。总线仲裁失败后不对其他主机发 STOP。外接设备、时序和实际恢复仍须集成验证。
+
+### I²C 从机（Experimental）
+
+以 Native 在一个控制器上预挂一次固定长度的请求。仅在有活跃事务时使能地址应答，完成或撤销后需要再次挂接。需要周期节拍、权限和支持时钟拉伸的外部主机。F407 配置如下。
+
+```toml
+# hardware.toml，PB6 和 PB7 分别复用为 I2C1_SCL 和 I2C1_SDA
+[[devices]]
+name = "I2C1"
+pins = ["PB6","PB7"]
+irq = 31
+settings = { init=1, slave_address=66, speed_hz=100000, event_irq=1 }
+
+# system.toml 的所属应用
+permissions = [{device="I2C1",first=66,last=66,rights=["read","write"],exclusive=true}]
+```
+
+- C 用 `SsBusRequest req = { .tx_length=2, .rx_length=1, .data={0x10,0x20} };` 并调用 `ss_driver_i2c_start(SS_DEVICE_I2C1, 0x42, &req, 20)`。Rust 用 `HANDLE_I2C1.i2c_start_at(0x42, &[0x10, 0x20], 1, 20)`。此例先收一个字节，再等同地址重复 START 向外部主机发两个预设字节。应答内容在挂接时确定。使用现有总线轮询和取消接口。超时从请求开始计，包含等待外部主机的时间。
+- 仅接收就把应答长度设为零，仅应答就把接收长度设为零。授权按本机收发方向，接收需要 read，应答需要 write。短包收发合计最多 64 字节。更大请求使用 `frame_bytes` 和分块接口，收发分别占独立的静态空间。移除 irq 和 event_irq 可用分步轮询，需要及时推进避免长时间拉伸时钟。
+- IOC 的 OwnAddress 使用未左移的 8 到 119。非零值提示复核从机角色，如需主机请清空 SSStudio 的本机从地址。若还提供 OwnAddress1，需要等于两倍的 OwnAddress。这里不支持从机 DMA、十位从地址、双地址、广播、SMBus、禁用时钟拉伸、自动清总线和不定长协议。速率用于选择本地时序，实际 SCL 由外部主机给出。
+- 老版本发送等待 BTF 或最后一字节 AF，之后确认总线释放。新版本核对 ADDCODE、方向、末字节 NACK 和 STOP。长度或方向不合约定时丢弃本次请求。撤销不会代对端发主机 STOP，复位验证失败时保持占用。对端须能终止当前帧并在收到重新就绪指示后重试。
+
+参考 [RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=847) 和 [RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1684)。[寄存器测试](../platform/stm32/src/bus/tests/target_i2c.rs)、[长帧测试](../platform/stm32/src/bus/frame/tests.rs)和 [ARM 制品记录](../tests/engineering/i2c-target.json)只覆盖离线条件。实板需核对拉伸容忍度、背靠背读写、对端提前终止、超时撤销与重新同步。
 
 ### I²C 占空比和输入滤波
 

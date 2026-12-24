@@ -30,6 +30,10 @@ impl Route {
     }
     fn interrupt_mask(&self, phase: Phase, last: bool) -> Ss<(u32, u32, u32)> {
         let b = self.hw.base;
+        #[cfg(any(test, feature = "ip-i2c-target"))]
+        if self.i2c_target() {
+            return Ok(self.target_irq_mask(phase));
+        }
         let (register, clear, set) = match self.hw.ip {
             Ip::I2C1 => {
                 let buffers = phase == Phase::Transmit || phase == Phase::Receive && last;

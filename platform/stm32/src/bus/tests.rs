@@ -1,6 +1,7 @@
 extern crate std;
 use super::*;
 mod target;
+mod target_i2c;
 use crate::model::{Model, D};
 use std::vec::Vec;
 

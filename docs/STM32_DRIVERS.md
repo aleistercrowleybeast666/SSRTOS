@@ -102,7 +102,7 @@ settings = { init=1, baud=115200, parity=1, data_bits=8, stop_bits=2, rx_irq=1, 
 
 ## 多总线事务
 
-[原生 SPI 与 I²C 手册](STM32_BUSES.md)列出每组控制器的引脚、格式、时钟、截止时间及恢复条件。[交叉编译记录](../tests/engineering/bus-build.json)中四个 Standard 和三个 Protected 固件均经 ELF、映像和权限检查。后续另加[多软件片选](../tests/engineering/multics-build.json)和[十位地址](../tests/engineering/i2c-ten-build.json)。SPI、I²C 均为主机模式，真实外接器件仍按实例复核。
+[原生 SPI 与 I²C 手册](STM32_BUSES.md)列出每组控制器的引脚、格式、时钟、截止时间及恢复条件。[交叉编译记录](../tests/engineering/bus-build.json)中四个 Standard 和三个 Protected 固件均经 ELF、映像和权限检查。后续另加[多软件片选](../tests/engineering/multics-build.json)和[十位地址](../tests/engineering/i2c-ten-build.json)。上述记录属于主机模式。后续另有实验性 [SPI 从机](../tests/engineering/spi-target.json)和 [I²C 从机](../tests/engineering/i2c-target.json)，真实外接器件仍按实例复核。
 
 ## GPIO 与 EXTI
 

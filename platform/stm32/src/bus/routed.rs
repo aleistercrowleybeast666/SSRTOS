@@ -4,6 +4,8 @@ use super::*;
 use crate::silicon::layout::spi3 as v3reg;
 #[cfg(any(test, feature = "ip-spi-target"))]
 mod target;
+#[cfg(any(test, feature = "ip-i2c-target"))]
+mod target_i2c;
 const V2_ERROR: u32 = 0x3f10; // NACK, BERR, ARLO, OVR, PECERR, TIMEOUT, ALERT
 const V2_BUSY: u32 = 1 << 15;
 const V2_STOP: u32 = 1 << 5;
@@ -154,6 +156,10 @@ impl Route {
                 return Err(SsResult::Fault);
             }
         }
+        #[cfg(any(test, feature = "ip-i2c-target"))]
+        if self.i2c_target() {
+            return self.park_i2c(io);
+        }
         io.write(b, 1 | filter);
         let check = if cfg!(any(test, feature = "ip-i2c-filter")) && self.hw.ip == Ip::I2C2 {
             0x1f01
@@ -177,6 +183,10 @@ impl Route {
 
 impl<R: FrameIo> Controller<'_, R> {
     pub(super) fn begin_routed(&mut self, p: &Route) -> Ss {
+        #[cfg(any(test, feature = "ip-i2c-target"))]
+        if p.i2c_target() {
+            return self.listen_i2c(p);
+        }
         let b = self.base;
         match p.hw.ip {
             #[cfg(any(test, feature = "uart-events"))]
@@ -208,6 +218,10 @@ impl<R: FrameIo> Controller<'_, R> {
         }
     }
     pub(super) fn advance_routed(&mut self, p: &Route) -> Ss {
+        #[cfg(any(test, feature = "ip-i2c-target"))]
+        if p.i2c_target() {
+            return self.serve_i2c(p);
+        }
         match p.hw.ip {
             #[cfg(any(test, feature = "uart-events"))]
             Ip::Uart1 | Ip::Uart2 if p.events() => self.shift_serial(p),
@@ -504,6 +518,10 @@ impl<R: FrameIo> Controller<'_, R> {
         Ok(())
     }
     pub(super) fn abort_routed(&mut self, p: &Route) -> Ss {
+        #[cfg(any(test, feature = "ip-i2c-target"))]
+        if p.i2c_target() {
+            return p.i2c_init(&mut self.io);
+        }
         let b = self.base;
         match p.hw.ip {
             #[cfg(any(test, feature = "uart-events"))]

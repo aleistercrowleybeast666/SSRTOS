@@ -1199,3 +1199,9 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 [从机契约](STM32_BUSES.md)支持先提交、硬件 NSS、外部 SCK 下等长全双工，轮询、IRQ 和双向 DMA 共用票据。F1 只输出 MISO。外部尚未释放 NSS、DMA 未完成或 H7 缺少 EOT 时不发布成功。核对首次预装、超时、取消、异常和残留。未修改内核、权限格式或公共请求结构。
 
 八包 Rust 482 项和 SSStudio --devices 通过。模型起初误用 F4 GPIO 地址与 G4 DMA 寄存器重合，按芯片区分后复验通过。首轮主机调试环境覆盖被 SS441 拒绝，保留门禁，移除环境覆盖后重建。[10 个 ARM 镜像](../tests/engineering/spi-target.json)含 7 个 Protected，核对实际 ELF 中 PB12 IDR、主从位、帧宽和中断标志。拒绝 48 个配置变体、56 个制品变体。外部内容、首位、连续选择和允许时钟为 UNKNOWN，按 Experimental 使用。
+
+### 平台 11d · 原生 I²C 单地址从机
+
+- 复用分步或中断总线票据、短包和 65..4096 字节静态窗口，预挂接收、应答或先收后发。v1 等 ACK/BTF 与最终 AF 后的总线释放，v2 处理匹配、NACK 与 STOP。超时或取消只停本实例，不发主机 STOP，不修改调度或 SVC。地址必须独占，过滤配置和无关主机路径保持原语义。见 [总线手册](STM32_BUSES.md)。
+- SSStudio 支持设置和清空本机地址，导入核对 CubeMX 未移位地址及派生值。Edge 设备流程通过。8 个 Rust 包共 487 项通过。首轮模拟器把旧 IP 写零清位当作普通写入，故障注入还误判复位失败的 State。修正寄存器模型和期望后复验通过。
+- [10 个 ARM 应用](../tests/engineering/i2c-target.json)中 7 个 Protected。49 组非法配置和 30 处制品变体被拒绝。新增从机仅为 Experimental，实板时钟拉伸、外部主机异常和重入时序 UNKNOWN。从机 DMA、双地址与 SMBus 暂未支持。

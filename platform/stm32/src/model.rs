@@ -36,6 +36,8 @@ pub struct Model {
     pub frame_area:Option<crate::bus::frame::Window>,
     /// Explicit fixture mapping from a write-one-to-clear address to its status register.
     pub w1c: BTreeMap<u32, u32>,
+    /// Bits cleared when zero is written. Other bits in status are read-only.
+    pub rc_w0: BTreeMap<u32, u32>,
     /// Optional GPIO BSRR-to-ODR mapping for latch readback tests.
     pub bsrr: BTreeMap<u32, u32>,
     /// A read of this register consumes pending bits at a distinct status address.
@@ -60,6 +62,8 @@ impl Registers for Model {
         self.trace.push((a, v));
         if let Some(status) = self.w1c.get(&a) {
             *self.map.entry(*status).or_default() &= !v;
+        } else if let Some(&mask) = self.rc_w0.get(&a) {
+            *self.map.entry(a).or_default() &= v | !mask;
         } else if let Some(odr) = self.bsrr.get(&a) {
             let latch = self.map.entry(*odr).or_default();
             *latch = (*latch & !(v >> 16)) | (v & 0xffff);

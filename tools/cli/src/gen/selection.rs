@@ -53,6 +53,9 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             }
             if ss_config::routing::i2c(&d.name) {
                 selected.insert("ip-step-i2c");
+                if d.i2c_target() {
+                    selected.insert("ip-i2c-target");
+                }
                 if d.i2c_filter() {
                     selected.insert("ip-i2c-filter");
                 }
