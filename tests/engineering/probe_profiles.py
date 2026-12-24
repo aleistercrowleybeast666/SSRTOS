@@ -84,6 +84,22 @@ def run(part, desc):
             raise AssertionError((part,fault))
         finally:
             words[key]=before
+    if chip.device==0x469 and chip.kib < 512:
+        # The common first bank is always available. Do not touch OPTR.
+        first = chip.kib * 512
+        words[rd] |= 1 << 22
+        actions.clear()
+        model.eval(swd.programming_script(part,first))
+        assert any(s.startswith("flash ") for s in actions)
+        for extent in (first+1, None):
+            actions.clear()
+            try:
+                model.eval(swd.programming_script(part,extent))
+            except TclError as exc:
+                assert "dual-bank Flash gap" in str(exc) and not any(s.startswith("flash ") for s in actions)
+                deny+=1
+            else:
+                raise AssertionError((part, "dual-bank Flash gap", extent))
     return deny
 
 
@@ -102,6 +118,8 @@ def main():
                 "tests/hardware/stm32_targets.py","tests/engineering/probe_profiles.py"]
         data=dict(schema=1,scope="offline Tcl model, no physical device or actual flash access",
                   parts=sorted(results),successful_sequences=len(results),
+                  g4_boundary_pairs={p:{"first_bank_end_accepted":True,"gap_rejections":2} for p in results
+                                     if swd.DEVICES[p].device==0x469 and swd.DEVICES[p].kib<512},
                   injected_mismatches=["core","family","capacity","read protection","write protection"],
                   rejected_before_write=sum(results.values()),source={s:sha(s) for s in inputs})
         with out.open("x",encoding="utf8",newline="\n") as f:

@@ -672,6 +672,10 @@ impl Project {
                         let plan=self.flash_range(d,chip).map_err(issue)?;
                         mask=((plan.start-chip.flash)/1024) as u16;
                         outputs=(plan.bytes/1024) as u16;
+                    } else if chip.driver=="g474" && chip.flash_bytes<512*1024 && param>chip.flash_bytes/2 {
+                        // On category 3 the second bank always starts at +256 KiB.
+                        // A flat read above this first-bank limit needs DBANK=0.
+                        mask=(chip.flash_bytes/2048) as u16;
                     }
                     "Flash".into()
                 },

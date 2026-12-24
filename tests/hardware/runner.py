@@ -186,9 +186,9 @@ def main():
             raise SystemExit("SS732 enable debug_snapshot in a Standard console")
     elif args.action == "flash":
         if dap:
-            cmd = swd.program_command(serial, model)
+            cmd = swd.program_command(serial, model, hw["flash_bytes"])
         else:
-            cmd += ["-c", "gdb port disabled", "-c", swd.programming_script(model)]
+            cmd += ["-c", "gdb port disabled", "-c", swd.programming_script(model, hw["flash_bytes"])]
     elif args.action == "observe":
         if not args.execute:
             print(json.dumps(dict(dry_run=True, board=expected, probe=serial, writes=False,
@@ -266,6 +266,10 @@ def main():
             if dap:
                 preflight = (swd.confirm_core(serial, model) if args.action in ('flash', 'cycles') or args.halt_check else swd.identify(serial, model))
             if args.action == "flash":
+                # Use the immutable, rechecked ELF extents. Reserving extra
+                # Flash in the project does not imply it will be programmed.
+                extent = max(base + len(data) for base, data in ranges) - 0x08000000
+                cmd[-1] = swd.programming_script(model, extent)
                 log = swd.invoke(cmd, cwd=tmp, timeout=120,
                                  retry_examine=dap and swd.DEVICES[model].device == 0x450)
                 held = swd.summary(log)

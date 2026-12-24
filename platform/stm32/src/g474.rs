@@ -235,6 +235,14 @@ impl<R: Registers> Backend for G474<'_, R> {
             (Kind::Flash, FlashRead)
                 if selected::FLASH && ip::flash_word(x,d.parameter,512*1024) =>
             {
+                // A read-only descriptor can name a range that is contiguous
+                // only in single-bank mode. Never issue a load into the gap.
+                if d.outputs == 0 && d.mask != 0
+                    && x >= 0x0800_0000 + u32::from(d.mask) * 1024
+                    && self.io.read(0x4002_2020) & (1 << 22) != 0
+                {
+                    return Err(SsResult::Unsupported);
+                }
                 Ok(self.io.read(x))
             }
             _ => Err(SsResult::Invalid),
@@ -257,6 +265,30 @@ impl<R: Registers> G474<'_, R> {
 mod tests {
     use super::*;
     use crate::model::*;
+    #[test]
+    fn short_density_dual_bank_gap_is_not_read() {
+        for first in [64u16, 128] {
+            let d = Device {
+                kind: Kind::Flash,
+                parameter: u32::from(first) * 2048,
+                mask: first,
+                outputs: 0,
+                ..D
+            };
+            let end = 0x0800_0000 + u32::from(first) * 1024;
+            let mut b = G474 { io: Model::default(), devices: &[d] };
+            b.io.map.insert(0x4002_2020, 1 << 22);
+            b.io.map.insert(end - 4, 1);
+            b.io.map.insert(end, 2);
+            assert_eq!(b.transfer(req(Operation::FlashRead, end - 4, 0)), Ok(1));
+            let before = b.io.reads;
+            assert_eq!(b.transfer(req(Operation::FlashRead, end, 0)), Err(SsResult::Unsupported));
+            assert_eq!(b.io.reads, before + 1); // OPTR only
+            b.io.map.insert(0x4002_2020, 0);
+            assert_eq!(b.transfer(req(Operation::FlashRead, end, 0)), Ok(2));
+            assert_eq!(b.transfer(req(Operation::FlashRead, 0x0800_0000 + d.parameter, 0)), Err(SsResult::Invalid));
+        }
+    }
     #[test]
     fn uart_dmamux_route_limits_completion_and_error() {
         let d = Device { dma: true, ..D };

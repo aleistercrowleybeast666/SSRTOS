@@ -206,15 +206,26 @@ def flash_ranges(raw, mcu, declared):
     return sorted(ranges)
 
 
-def programming_script(mcu):
+def programming_script(mcu, extent=None):
     # Use the reset HSI. Do not request the default reset-init PLL change.
-    code = ["init", *identity(mcu, True), "flash write_image erase firmware.elf",
-            "verify_image firmware.elf", "echo SS_VERIFIED", "reset run", "shutdown"]
+    d = DEVICES[mcu]
+    code = ["init", *identity(mcu, True)]
+    if d.device == 0x469 and d.kib < 512:
+        # RM0440 category 3. Bank 2 starts at +256 KiB even on smaller
+        # densities. An image crossing the first bank needs single-bank mode.
+        if extent is None:
+            extent = d.kib * 1024
+        if not 0 < extent <= d.kib * 1024:
+            raise ValueError("image outside nominal G4 Flash")
+        if extent > d.kib * 512:
+            code.append(require("($opt & 0x00400000) == 0", "G4 image crosses dual-bank Flash gap"))
+    code += ["flash write_image erase firmware.elf", "verify_image firmware.elf",
+             "echo SS_VERIFIED", "reset run", "shutdown"]
     return "; ".join(code)
 
 
-def program_command(serial, mcu):
-    code = programming_script(mcu)
+def program_command(serial, mcu, extent=None):
+    code = programming_script(mcu, extent)
     return interface(serial) + ["-f", "target/" + DEVICES[mcu].target + ".cfg",
                                 "-c", "reset_config none", "-c", "adapter speed 500" if DEVICES[mcu].device == 0x450 else "adapter speed 1000",
                                 "-c", code]

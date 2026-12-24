@@ -153,6 +153,14 @@ F103 的 SPI1、I²C、双串口和 ADC1 见 [F103 外设表及测试边界](F10
 * FDCAN1 采用 PCLK1 及时钟默认分频，固定消息 RAM 布局参考 [ST G4 FDCAN 驱动定义](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Src/stm32g4xx_hal_fdcan.c)。内部回环配置不占引脚。外部模式需要 PA11/PA12、独立收发器和匹配的网络时序。未验证 HSI 作为实车或工业总线时钟的适用性。
 * tests/host/fixtures/g474.ioc 演示从外部 CAN 及 PWM 配置导入，默认全部停用。运行 python tests/host/platforms.py 仅对临时工程应用配置并编译，不连接硬件。
 
+### G4 的双 Bank 地址边界
+
+[RM0440 的 Flash 组织表](https://www2.st.com/resource/en/reference_manual/dm00355726-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=95)中，第 3 类器件启用 DBANK 时，Bank 2 从 0x08040000 开始。标称 128 或 256 KiB 的器件只有前 64 或 128 KiB 一定连续。在 `hardware.toml` 配置更大的镜像上限不能让空洞变为有效地址。按当前板的映射安排连续代码和应用分区，使用外部烧录程序时同样需要核实映射。
+
+* 原生 `ss_driver_flash_read` 仍按工程容量和授权检查完整字。在上述型号上访问第一块以外的连续区前会读 OPTR，在双 Bank 模式返回 UNSUPPORTED。不会改写选项字节。单 Bank 的普通读取不代表其擦写几何已经适配。
+* 打包的下载工具用复核过的 ELF 装载段最高端检查写入范围。普通程序即使预留的空间较大，只要没有写入空洞仍能使用。G474RCT6 的历史台架另外保留前 128 KiB 限制。这里没有增加任何更新选项字节的指令。
+* [下载前检查](../tests/engineering/probe-g4-banks.json)用 Tcl 寄存器模型区分刚好到边界和越界，另有[三种容量的 ARM 构建](../tests/engineering/g474-banks.json)。测试没有接触实物。
+
 ## STM32H743ZIT6 · LQFP144
 
 使用 [ST 数据手册 DS12110 §3.3.2](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=26) 中 H743 的容量与 [H743 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h)。不能将同一数据手册中 H742 的 SRAM 规格套用到 H743。冷复位 HSI64，参考配置不改 SYSCLK 和 APB 分频。编译目标为 Cortex-M7、fpv5-d16、硬浮点、150 个外部向量槽，向量表按 1024 字节对齐。支持 Standard 和 [Protected](PROTECTED.md)。参考配置不依赖外部晶振。

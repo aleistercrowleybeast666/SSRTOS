@@ -1066,3 +1066,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 `ss assess`、SSStudio 与链接错误使用同一份容量和分区计算。列出镜像上限、应用及对齐空隙、异常栈、长帧分配和内核可用上限。保持原有链接断言，不改变任何分区或烧录范围。
 
 [真实链接器对照](../tests/engineering/partition-limits.json)中 F407VET6 的 128 KiB Flash 限额和 64 KiB RAM 限额分别触发 SS503，工程文件均未改变。临时副本显式选择 256 KiB Flash 与 128 KiB RAM 后通过 Protected 构建和制品核查。主机 430 项和桌面设备页通过，详见[操作说明](SSSTUDIO.md)。
+
+## 移植第 9a 阶段 · G4 双 Bank 的地址空洞
+
+审查 RM0440 时发现，第 3 类 128 和 256 KiB 器件的双 Bank 地址不连续。过去只在原 RC 台架限定前 128 KiB。现在普通字读取按标称密度和只读的 OPTR 判断空洞，下载前另以实际 ELF 装载段核对，保持 RC 原有限制。未改设备选项或保护配置。
+
+[三种容量制品](../tests/engineering/g474-banks.json)、431 项 Rust 测试和 [Tcl 模型](../tests/engineering/probe-g4-banks.json)通过。112 个原有型号下拒绝 584 个不匹配条件，其中有 24 次 G4 地址边界拒绝，另核对第一块刚好用尽的正例。未连接设备，参见[移植说明](PORTING.md)。
