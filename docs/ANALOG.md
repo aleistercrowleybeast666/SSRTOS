@@ -27,7 +27,7 @@ settings = {init=1, vrefint=1}
 permissions = [{device="ADC3", rights=["read"], first=19, last=19}]
 ```
 
-应用使用 `ss_driver_adc_read(SS_DEVICE_ADC3, 19, &sample)` 或 Rust 设备句柄的 `adc(19)`。检查返回值后再使用结果。F407 与 G474 上若同时使用外部模拟输入，应另列引脚映射和对应通道的授权。验证器会逐个检查闭区间中每个通道。未启用的实例、未分配的通道、跨过空洞或加入写权限会被拒绝。H743 当前只开放 ADC3 内部参考。
+应用使用 `ss_driver_adc_read(SS_DEVICE_ADC3, 19, &sample)` 或 Rust 设备句柄的 `adc(19)`。检查返回值后再使用结果。F407 与 G474 上若同时使用外部模拟输入，应另列引脚映射和对应通道的授权。验证器会逐个检查闭区间中每个通道。未启用的实例、未分配的通道、跨过空洞或加入写权限会被拒绝。这个单次读取示例在 H743 上使用 ADC3 内部参考。更多实例、片内温度和 VBAT 见[常规序列](STM32_ADC.md)。
 
 驱动在复位 HSI 频率下使用长采样时间。F407 检查 STRT、EOC 与 OVR。G474、H743 使用稳压器启动等待、单端校准及就绪检查。H743 还按芯片版本决定 BOOST 设置，见 [ST H7 校准和时钟处理](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_adc.c#L3707-L3736)。布局和配置复核不能证明模拟外设可用。
 

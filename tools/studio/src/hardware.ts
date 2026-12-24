@@ -6,6 +6,7 @@ import { Device, Hardware, Json, request } from './api'
 import { icon } from './icons'
 import { deviceOptions } from './io'
 import { reference } from './io-options'
+import { refreshRanks } from './adc-order'
 import { hasDma } from './io-dma'
 import { portReview } from './checks'
 import { state as s, profile, model, update, protectedMode, bytes, hex, info } from './state'
@@ -671,6 +672,11 @@ function deviceCard(d: Device) {
             d.pins.push(pin)
             hw.pins[pin] = signal
           }
+          if (db?.adc) {
+            const ch = signal.match(/_INP?(\d+)$/)?.[1]
+            if (active && ch != null) delete d.settings['sample_ch' + ch]
+            refreshRanks(d, db)
+          }
         })
       return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? tr('SWD 保留') : assigned ? tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : pin })}
       ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned || (active && hw.pins[pin] !== signal) ? hw.pins[pin] : gpio ? 'GPIO' : desc)}</span>`}</div>`
@@ -743,8 +749,10 @@ function deviceCard(d: Device) {
             'vrefintEnabled',
             tr('无需外部引脚。读取通道') + ' ' + db.adc.vref + tr('，需在资源权限中授予该通道读权限。'),
             {
+              disabled: db.adc.shared && d.settings.vbat === 1 && d.settings.vrefint !== 1,
               onChange: (enabled: boolean) => {
                 d.settings.vrefint = enabled ? 1 : 0
+                refreshRanks(d, db)
               },
               render: true,
             },

@@ -4,6 +4,7 @@
 use super::*;
 use crate::{
     ip,
+    native::{ADC_GROUP_REF, ADC_SHARED, ADC_TEMP, ADC_VBAT},
     silicon::{f407, g474, h743},
 };
 
@@ -34,6 +35,24 @@ impl Route {
     }
     fn flag_adc(&self, bit: u32) -> bool {
         self.words[5] & bit != 0
+    }
+    fn adc_temp(&self) -> bool {
+        cfg!(any(test, feature = "ip-adc-internal")) && self.flag_adc(ADC_TEMP)
+    }
+    fn adc_vbat(&self) -> bool {
+        cfg!(any(test, feature = "ip-adc-internal")) && self.flag_adc(ADC_VBAT)
+    }
+    fn legacy_reference(&self) -> bool {
+        self.flag_adc(VREF) || self.adc_temp()
+    }
+    fn internal_paths(&self) -> u32 {
+        (u32::from(self.flag_adc(VREF | ADC_GROUP_REF)) << 22)
+            | (u32::from(self.adc_temp()) << 23)
+            | (u32::from(self.adc_vbat()) << 24)
+    }
+    fn regulator_delay(&self, io: &mut impl Registers) {
+        // Includes up to 120 us for the internal sensor, plus regulator margin.
+        self.adc_delay(io, if self.adc_temp() { 150 } else { 30 });
     }
     fn ranks(&self) -> usize {
         self.words[1].count_ones() as usize
@@ -68,11 +87,7 @@ impl Route {
         let mut samples = [0u32; 2];
         for i in 0..self.ranks() {
             let ch = self.rank(i);
-            let sample = if i + 1 == self.ranks() && self.flag_adc(VREF) {
-                7
-            } else {
-                self.entry(i) >> 5
-            };
+            let sample = self.entry(i) >> 5;
             samples[(ch / 10) as usize] |= sample << (3 * (ch % 10))
         }
         let b = self.hw.base;
@@ -116,12 +131,12 @@ impl Route {
             return Err(SsResult::Busy);
         }
         let base = if f1 {
-            u32::from(self.flag_adc(VREF)) << 23
+            u32::from(self.legacy_reference()) << 23
         } else {
             0
         };
         io.write(cr, base | 1);
-        self.adc_delay(io, if self.flag_adc(VREF) { 25 } else { 4 });
+        self.adc_delay(io, if self.legacy_reference() { 25 } else { 4 });
         if f1 && calibrate {
             for action in [8, 4] {
                 io.write(cr, base | action | 1);
@@ -157,8 +172,22 @@ impl Route {
                     return Err(SsResult::Io);
                 }
             }
-            if self.flag_adc(VREF) {
-                io.update(ccr, 0, 1 << 23)
+            let enable =
+                (u32::from(self.legacy_reference()) << 23) | (u32::from(self.adc_vbat()) << 22);
+            if enable != 0 {
+                // The F411 mux permits TSVREFE or VBATE, never both.
+                let mask = if self.flag_adc(ADC_SHARED) {
+                    3 << 22
+                } else {
+                    enable
+                };
+                if enable == 3 << 22 && self.flag_adc(ADC_SHARED) {
+                    return Err(SsResult::Invalid);
+                }
+                io.update(ccr, mask, enable);
+                if io.read(ccr) & mask != enable {
+                    return Err(SsResult::Io);
+                }
             }
             ((12 - self.resolution()) / 2) << 24
         } else {
@@ -201,7 +230,7 @@ impl Route {
         if mode & 31 != 0 || !matches!(mode & (63 << 16), 0) && mode & (63 << 16) != clock {
             return Err(SsResult::Busy);
         }
-        let wanted = mode | clock | u32::from(self.flag_adc(VREF)) << 22;
+        let wanted = mode | clock | self.internal_paths();
         if wanted != mode {
             io.write(common, wanted)
         }
@@ -215,7 +244,7 @@ impl Route {
         };
         io.update(cr, 1 << 29, 0);
         io.update(cr, if h7 { 3 << 8 } else { 0 }, 1 << 28 | boost);
-        self.adc_delay(io, 30);
+        self.regulator_delay(io);
         if h7 {
             ip::wait(io, b, 1 << 12, 1 << 12)?
         }
@@ -244,6 +273,7 @@ impl Route {
             _ => false,
         };
         if !valid
+            || self.flag_adc(ADC_TEMP | ADC_VBAT) && !cfg!(any(test, feature = "ip-adc-internal"))
             || !(1..=16).contains(&self.ranks())
             || !(1..=500).contains(&self.cycles_per_us())
             || self.flag_adc(TRGO) && !self.flag_adc(DMA)
@@ -253,7 +283,12 @@ impl Route {
         let mut mask = 0;
         for i in 0..self.ranks() {
             let n = self.rank(i);
-            if n >= if self.hw.ip == Ip::AdcCg { 23 } else { 20 } || self.legacy_adc() && n >= 18 {
+            if n >= match self.hw.ip {
+                Ip::AdcCg => 23,
+                Ip::AdcF1 => 18,
+                Ip::AdcF4 => 19,
+                _ => 20,
+            } {
                 return Err(SsResult::Invalid);
             }
             mask |= 1 << n;
@@ -307,7 +342,7 @@ impl Route {
                 } else {
                     (7 << 17) | (1 << 22)
                 };
-                u32::from(self.flag_adc(VREF)) << 23 | source | (1 << 20)
+                u32::from(self.legacy_reference()) << 23 | source | (1 << 20)
             } else if trigger {
                 (8 << 24) | (1 << 28)
             } else {
@@ -328,7 +363,7 @@ impl Route {
             if aborted || self.flag_adc(DMA) {
                 // Writing ADON=1 twice can trigger an F1 conversion. Power
                 // down just this converter before removing its DMA request.
-                let base = u32::from(self.hw.ip == Ip::AdcF1 && self.flag_adc(VREF)) << 23;
+                let base = u32::from(self.hw.ip == Ip::AdcF1 && self.legacy_reference()) << 23;
                 io.write(b + 8, base);
                 io.fence();
                 ip::wait_samples::<32>(io, b + 8, 257, 0)?;
@@ -493,7 +528,7 @@ mod tests {
         io.sequence.insert(b + 8, [0, 1 << 31, 0, 0].into());
         io.sequence.insert(
             b,
-            core::iter::repeat_n(0, 30 * 16)
+            core::iter::repeat_n(0, if p.adc_temp() { 150 * 16 } else { 30 * 16 })
                 .chain([1 << 11])
                 .chain(core::iter::repeat_n(0, 2 * 16))
                 .chain([1 << 13, ADRDY])
@@ -594,6 +629,49 @@ mod tests {
         assert_eq!(c.io.trace.iter().filter(|(a, _)| *a == b + 0x28).count(), 1);
     }
     #[test]
+    fn f4_internal_inputs_and_mutually_exclusive_mux() {
+        let mut io = Model::default();
+        let ccr = f407::ADC1.base + 0x304;
+        let mut p = plan(
+            f407::ADC1,
+            &[16, 17, 18, 3],
+            ADC_TEMP | ADC_VBAT | VREF | DMA | 7,
+        );
+        p.words[2] &= !(7 << 29);
+        p.init(&mut io).unwrap();
+        assert_eq!(io.read(ccr), 3 << 22);
+        assert_eq!(io.read(p.hw.base + 0x10), 0);
+        assert_eq!(io.read(p.hw.base + 12), 0x1ff << 18);
+        for (before, flag, after) in [(1 << 23, ADC_VBAT, 1 << 22), (1 << 22, ADC_TEMP, 1 << 23)] {
+            let mut m = Model::default();
+            m.write(ccr, before | 1 << 13);
+            let p = plan(f407::ADC1, &[18], ADC_SHARED | flag | 7);
+            p.init(&mut m).unwrap();
+            assert_eq!(m.read(ccr), after | 1 << 13);
+        }
+        let p = plan(f407::ADC1, &[18], ADC_SHARED | ADC_TEMP | ADC_VBAT | 7);
+        assert_eq!(p.init(&mut Model::default()), Err(SsResult::Invalid));
+    }
+    #[test]
+    fn internal_path_startup_preserves_reserved_bits_and_rank_mask() {
+        use crate::silicon::{c031, g071};
+        for (hw, ch, flags, enable) in [
+            (c031::ADC1, 9, ADC_TEMP, 1 << 23),
+            (g071::ADC1, 12, ADC_TEMP, 1 << 23),
+            (g071::ADC1, 14, ADC_VBAT, 1 << 24),
+        ] {
+            let p = plan(hw, &[ch], flags | 7);
+            let mut io = Model::default();
+            io.write(hw.base + 0x308, 1 << 30);
+            compact_init(&p, &mut io);
+            assert_eq!(io.read(hw.base + 0x308), 1 << 30 | enable);
+            assert_eq!(p.adc_channels(), Some(1 << ch));
+        }
+        let p = plan(g474::ADC3, &[2], ADC_GROUP_REF | ADC_TEMP | ADC_VBAT | 7);
+        assert_eq!(p.internal_paths(), 7 << 22);
+        assert_eq!(p.adc_channels(), Some(4));
+    }
+    #[test]
     fn all_sixteen_ranks_have_independent_sample_codes() {
         let ranks: [u32; 16] = core::array::from_fn(|i| 15 - i as u32);
         let mut route = plan(f407::ADC1, &ranks, DMA);
@@ -647,7 +725,8 @@ mod tests {
     }
     #[test]
     fn non_dma_scan_preserves_pin_order_and_discards_overruns() {
-        let p = plan(f407::ADC1, &[13, 1, 17], VREF | 2);
+        let mut p = plan(f407::ADC1, &[13, 1, 17], VREF | 2);
+        p.words[2] |= 7 << 21;
         let b = p.hw.base;
         let devices = [Device {
             kind: Kind::Route(0),

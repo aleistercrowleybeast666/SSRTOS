@@ -71,7 +71,7 @@ pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
             adc: None,
         });
         if crate::scan::adc(name) {
-            spec.adc = Some(crate::scan::properties(chip.driver, name));
+            spec.adc = Some(crate::scan::properties(chip.clock_key(), name));
         }
         for &(pin, signal, af) in pads {
             if crate::hardware::pin_id(pin).is_some_and(|(bank, i)| chip.allows_pad(bank, i)) {
@@ -239,13 +239,14 @@ impl Route {
     ) -> Result<Self, &'static str> {
         let hw = instance(driver, &d.name)
             .ok_or("selected controller has no reviewed address and clock mapping")?;
+        let profile=driver;
         let driver = crate::instances::base_driver(driver);
         let mut words = match hw.ip {
             Ip::Uart1 | Ip::Uart2 => uart_words(d, driver, hz)?,
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 => bus::spi_words(d, driver, hw.ip, pins, hz, core)?,
             Ip::I2C1 | Ip::I2C2 => bus::i2c_words(d, hw.ip, hz)?,
             Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 | Ip::AdcCg if d.scan() => {
-                crate::scan::words(d, driver, hz, core)?
+                crate::scan::words(d, profile, hz, core)?
             }
             Ip::Lptim => crate::lptim::words(d, driver, hz)?,
             Ip::Tim => timer::words(d, driver, hz)?,

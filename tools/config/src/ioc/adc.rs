@@ -3,8 +3,20 @@
 use super::{chip::Chip, hardware::Peripheral, Device, Fields, Import};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Source {
+    Pad,
+    Temperature,
+    Vbat,
+    Vrefint,
+}
+
 #[derive(Debug, serde::Serialize)]
 pub struct Sequence {
+    sources: Vec<Source>,
+    pub temperature: bool,
+    pub vbat: bool,
     pub device: String,
     pub channels: Vec<u8>,
     pub sampling_codes: Vec<u8>,
@@ -212,19 +224,30 @@ fn sequence(
             Some("ADC_SCAN_SEQ_FIXED" | "ADC_SCAN_SEQ_FIXED_BACKWARD")
         );
     let mut selected = BTreeMap::new();
-    let channel = |s: &str| -> Result<(u8, bool), String> {
-        if s == "ADC_CHANNEL_VREFINT" {
-            return Ok((
-                crate::scan::vref(chip.driver, &d.name).ok_or("unsupported VREFINT source")? as u8,
-                true,
-            ));
+    let paths = crate::scan::internal(chip.clock_key(), &d.name);
+    let channel = |s: &str| -> Result<(u8, Source), String> {
+        let internal = match s {
+            "ADC_CHANNEL_VREFINT" => Some((paths.vref, Source::Vrefint)),
+            "ADC_CHANNEL_VBAT" => Some((paths.vbat, Source::Vbat)),
+            "ADC_CHANNEL_TEMPSENSOR" => Some((paths.temperature, Source::Temperature)),
+            "ADC_CHANNEL_TEMPSENSOR_ADC1" | "ADC_CHANNEL_TEMPSENSOR_ADC5"
+                if chip.driver == "g474" && s.ends_with(&d.name) =>
+            {
+                Some((paths.temperature, Source::Temperature))
+            }
+            _ => None,
+        };
+        if let Some((n, source)) = internal {
+            return n
+                .map(|ch| (ch as u8, source))
+                .ok_or_else(|| format!("unsupported {s} source on {}", d.name));
         }
         let n = s
             .strip_prefix("ADC_CHANNEL_")
             .and_then(|n| n.parse::<u8>().ok())
             .filter(|n| *n < if compact { 23 } else { 20 })
             .ok_or("unsupported ADC channel")?;
-        Ok((n, false))
+        Ok((n, Source::Pad))
     };
     if let Some(list) = value("SelectedChannel") {
         if !compact {
@@ -265,7 +288,7 @@ fn sequence(
             match by_ch.len() {
                 0 => return Ok(None),
                 1 => {
-                    ranks.insert(1, (*by_ch.keys().next().unwrap(), false, ""));
+                    ranks.insert(1, (*by_ch.keys().next().unwrap(), Source::Pad, ""));
                 }
                 _ => return Err("multiple ADC pins require explicit regular ranks".into()),
             }
@@ -310,6 +333,9 @@ fn sequence(
         channels: vec![],
         sampling_codes: vec![],
         resolution,
+        sources: vec![],
+        temperature: false,
+        vbat: false,
         vrefint: false,
         trigger_tim,
         activated: d.settings.get("init") == Some(&1),
@@ -335,11 +361,22 @@ fn sequence(
         } else {
             7
         };
-        if internal {
-            if idx != count || code != 7 {
-                return Err("VREFINT must be last and use the longest sampling time".into());
+        if seq.channels.contains(&ch) {
+            return Err(format!("channel {ch} is repeated or has no matching pin"));
+        }
+        seq.sources.push(internal);
+        if internal != Source::Pad {
+            if code != 7 {
+                return Err(format!(
+                    "internal ADC input {ch} requires the longest sampling time"
+                ));
             }
-            seq.vrefint = true
+            seq.vrefint |= internal == Source::Vrefint;
+            seq.temperature |= internal == Source::Temperature;
+            seq.vbat |= internal == Source::Vbat;
+            if paths.shared && seq.vbat && (seq.temperature || seq.vrefint) {
+                return Err("VBAT shares a mux with temperature/VREFINT on this MCU".into());
+            }
         } else {
             order.push(
                 by_ch
@@ -403,16 +440,24 @@ pub(super) fn apply(
                 d.settings
                     .insert("trigger_tim".into(), seq.trigger_tim.into());
             }
-            if seq.vrefint {
-                d.settings.insert("vrefint".into(), 1);
+            for (name, on) in [
+                ("vrefint", seq.vrefint),
+                ("temperature", seq.temperature),
+                ("vbat", seq.vbat),
+            ] {
+                if on {
+                    d.settings.insert(name.into(), 1);
+                }
             }
-            for (&ch, &code) in seq
-                .channels
-                .iter()
-                .zip(seq.sampling_codes.iter())
-                .take(d.pins.len())
-            {
-                d.settings.insert(format!("sample_ch{ch}"), code.into());
+            let explicit = !seq.sources.is_sorted();
+            for (i, &ch) in seq.channels.iter().enumerate() {
+                if explicit {
+                    d.settings.insert(format!("rank_ch{ch}"), i as u32 + 1);
+                }
+                if seq.sources[i] == Source::Pad {
+                    d.settings
+                        .insert(format!("sample_ch{ch}"), seq.sampling_codes[i].into());
+                }
             }
         }
         out.adc_sequences.push(seq);
@@ -490,6 +535,33 @@ mod tests {
         }
     }
     #[test]
+    fn internal_sources_follow_exact_ranks_and_disallow_cross_part_aliases() {
+        let raw="Mcu.CPN=STM32F407VET6\nMcu.IP0=ADC1\nPA1.Signal=ADC12_IN1\nADC1.Channel-0#ChannelRegularConversion=ADC_CHANNEL_TEMPSENSOR\nADC1.Rank-0#ChannelRegularConversion=1\nADC1.Channel-1#ChannelRegularConversion=ADC_CHANNEL_1\nADC1.Rank-1#ChannelRegularConversion=2\nADC1.SamplingTime-1#ChannelRegularConversion=ADC_SAMPLETIME_56CYCLES\nADC1.Channel-3#ChannelRegularConversion=ADC_CHANNEL_VBAT\nADC1.Rank-3#ChannelRegularConversion=3\nADC1.NbrOfConversion=3";
+        let p = parse(raw, None, &["ADC1"]).unwrap();
+        assert!(p.conflicts.is_empty(), "{:?}", p.conflicts);
+        let d = &p.hardware.devices[0];
+        assert_eq!(p.adc_sequences[0].channels, [16, 1, 18]);
+        assert_eq!(d.settings["temperature"], 1);
+        assert_eq!(d.settings["vbat"], 1);
+        assert_eq!(d.settings["rank_ch16"], 1);
+        assert_eq!(d.settings["rank_ch1"], 2);
+        assert_eq!(d.settings["sample_ch1"], 3);
+        assert!(!d.settings.contains_key("sample_ch16"));
+        for bad in [
+            format!("{raw}\nADC1.SamplingTime-0#ChannelRegularConversion=ADC_SAMPLETIME_56CYCLES"),
+            raw.replace("TEMPSENSOR", "TEMPSENSOR_ADC5"),
+            raw.replace("VBAT", "TEMPSENSOR"),
+            raw.replace("F407VET6", "F411RET6")
+                .replace("ADC12_IN1", "ADC1_IN1"),
+        ] {
+            let p = parse(&bad, None, &["ADC1"]).unwrap();
+            assert!(
+                !p.conflicts.is_empty() && p.adc_sequences.is_empty(),
+                "{bad}"
+            );
+        }
+    }
+    #[test]
     fn compact_fixed_bitmap_and_ambiguous_cube_selection() {
         let raw="Mcu.CPN=STM32G071KBT6\nMcu.IP0=ADC1\nPA3.Signal=ADC1_IN3\nADC1.ScanConvMode=ADC_SCAN_SEQ_FIXED\nADC1.SelectedChannel=ADC_CHANNEL_VREFINT|ADC_CHANNEL_3\nADC1.SamplingTimeCommon1=ADC_SAMPLETIME_160CYCLES_5\nRCC.SYSCLKSource=HSI\nADC1.ClockPrescaler=ADC_CLOCK_SYNC_PCLK_DIV2";
         let p = parse(raw, None, &["ADC1"]).unwrap();
@@ -508,10 +580,11 @@ mod tests {
             &["ADC1"],
         )
         .unwrap();
-        assert!(p
-            .conflicts
-            .iter()
-            .any(|m| m.contains("VREFINT must be last")));
+        assert!(p.conflicts.is_empty(), "{:?}", p.conflicts);
+        assert_eq!(p.adc_sequences[0].channels, [13, 3]);
+        let d = &p.hardware.devices[0];
+        assert_eq!((d.settings["rank_ch13"], d.settings["rank_ch3"]), (1, 2));
+        assert!(!d.settings.contains_key("sample_ch13"));
     }
     #[test]
     fn compact_fixed_backward_high_analog_and_async_prescaler() {

@@ -1,5 +1,19 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  片内温度: 'On-chip temperature',
+  '多个信号共用同一 ADC 输入。请保留一个。': 'Multiple signals share one ADC input. Select one signal.',
+  按引脚和内部输入恢复默认顺序: 'Restore pin and internal input order',
+  '顺序表与输入不符。请修正序号或恢复默认顺序。':
+    'Ranks and inputs disagree. Correct them or restore the default order.',
+  '请先选择模拟引脚或内部输入。': 'Select an analog pad or internal input first.',
+  采样顺序: 'Sampling order',
+  采样序号: 'Sequence rank',
+  '返回原始码值。按芯片校准数据换算温度。':
+    'Returns raw counts. Apply part-specific calibration for temperature.',
+  '分压器在运行期间保持开启，会增加电池负载。':
+    'The divider remains enabled while running, increasing battery load.',
+  '本型号使用复用输入。VBAT 与片内温度、VREFINT 不能同时开启。':
+    'This part shares an input. VBAT conflicts with temperature and VREFINT.',
   '中断收发时，空闲可提前结束非空接收。仍须等待发送完成。':
     'UART interrupts can finish a nonempty receive early on IDLE. TX must still complete.',
   '主 RAM': 'Main RAM',
@@ -276,7 +290,6 @@ export const en = {
   '速率 (Hz)': 'Bit rate (Hz)',
   '上升时间 (ns)': 'Rise (ns)',
   '下降时间 (ns)': 'Fall (ns)',
-  '采样顺序按引脚添加顺序，内部参考排在最后。': 'Ranks follow pin selection order, with VREFINT last.',
   分辨率: 'Resolution',
   触发源: 'Trigger source',
   采样时间编码: 'Sample time code',

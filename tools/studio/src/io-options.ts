@@ -1,5 +1,6 @@
 import type { Device, Json } from './api'
 import { tr } from './locale'
+import { scanOrder } from './adc-order'
 import { model, profile, state } from './state'
 import { esc, field, grid, note, stack } from './widgets'
 
@@ -221,10 +222,8 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
       (route.adc?.sample_cycles ?? []).map((t: string, i: number) => [i, i + ' · ' + t + ' ' + tr('周期数')]),
     )
     const channels = d.pins.map((p) => route.pins[p]?.match(/_INP?(\d+)$/)?.[1]).filter(Boolean)
-    const ranks = d.pins.map((p, i) => i + 1 + ' · ' + p + ' ' + (route.pins[p] ?? ''))
-    if (o.vrefint === 1) ranks.push(ranks.length + 1 + ' · VREFINT')
     content.push(
-      note(tr('采样顺序按引脚添加顺序，内部参考排在最后。') + ' ' + ranks.join(' → ')),
+      scanOrder(d, route, special),
       grid(
         f('resolution', tr('分辨率'), route.adc?.resolutions),
         f('trigger_tim', tr('触发源'), { 0: tr('软件'), 3: 'TIM3 TRGO + DMA' }),

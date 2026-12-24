@@ -2,6 +2,7 @@ import type { Device, Json } from './api'
 import { tr } from './locale'
 import { profile, protectedMode } from './state'
 import { note, toggle } from './widgets'
+import { refreshRanks } from './adc-order'
 import { parameters, reference } from './io-options'
 import { dmaControls, hasDma } from './io-dma'
 
@@ -82,6 +83,29 @@ export function deviceOptions(d: Device, route?: Json) {
     bus = i2c || d.name.startsWith('SPI'),
     adc = d.name.startsWith('ADC')
   if (route && adc) {
+    if (o.scan === 1) {
+      const sync = () => refreshRanks(d, route)
+      const a = route.adc
+      if (a?.temperature != null)
+        option(
+          'temperature',
+          tr('片内温度') + ' · CH' + a.temperature,
+          tr('返回原始码值。按芯片校准数据换算温度。'),
+          a.shared && o.vbat === 1,
+          sync,
+          sync,
+        )
+      if (a?.vbat != null)
+        option(
+          'vbat',
+          'VBAT · CH' + a.vbat,
+          tr('分压器在运行期间保持开启，会增加电池负载。'),
+          a.shared && (o.temperature === 1 || o.vrefint === 1),
+          sync,
+          sync,
+        )
+      if (a?.shared) controls.push(note(tr('本型号使用复用输入。VBAT 与片内温度、VREFINT 不能同时开启。')))
+    }
     if (!binary('scan') || o.scan === 0) controls.push(note(tr('取消扫描时请删除 scan 键。'), 'warn'))
     else {
       special.add('scan')

@@ -46,21 +46,22 @@ impl Route {
         if clock > 44 || clock > 3 && clock & 3 != 0 {
             return Err(SsResult::Invalid);
         }
-        let reference = u32::from(self.flag_adc(VREF)) << 22;
-        let common = reference | (clock >> 2) << 18;
+        let common = self.internal_paths() | (clock >> 2) << 18;
+        // Bit 24 is reserved on C0. Do not touch it on a temperature-only route.
+        let mask = (0x1f << 18) | self.internal_paths();
         io.write(b + 4, 0);
         io.write(b + 12, 0); // DMA off while self-calibrating.
-        io.update(b + 0x308, 0x1f << 18, common);
+        io.update(b + 0x308, mask, common);
         let mode = (clock & 3) << 30 | LOW_TRIGGER_RATE;
         io.write(b + 16, mode);
-        if io.read(b + 0x308) & (0x1f << 18) != common
+        if io.read(b + 0x308) & mask != common
             || io.read(b + 16) != mode
             || io.read(b + 12) & 3 != 0
         {
             return Err(SsResult::Io);
         }
         io.write(b + 8, ENABLE_REGULATOR);
-        self.adc_delay(io, 30);
+        self.regulator_delay(io);
         io.write(b, EOCAL);
         io.write(b + 8, ENABLE_REGULATOR | ADCAL);
         ip::wait(io, b + 8, ADCAL, 0)?;

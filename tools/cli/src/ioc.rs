@@ -74,6 +74,8 @@ fn preserve_scalar_adc(old: &Project, p: &mut ss_config::ioc::Import) {
         return;
     };
     if seq.vrefint
+        || seq.temperature
+        || seq.vbat
         || seq.trigger_tim != 0
         || !matches!(
             (chip.driver, channel),

@@ -106,6 +106,15 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (p.has_burst(), "ip-burst"),
         (p.bdma_slots()? > 0, "ip-bdma"),
         (p.has_scan(), "ip-scan"),
+        (
+            p.hardware.devices.iter().any(|d| {
+                d.scan()
+                    && ["vbat", "temperature"]
+                        .iter()
+                        .any(|k| d.settings.get(*k) == Some(&1))
+            }),
+            "ip-adc-internal",
+        ),
         (p.has_scan() && p.chip()?.compact_stm32(), "ip-scan-cg"),
         (p.bus_recovery(), "ip-recover"),
         (p.multiple_selects(), "ip-multics"),
@@ -121,7 +130,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (sd_read(p) || p.native_card(), "sd-read"),
         (p.hardware.flash_writable(), "flash-write"),
         (p.usb_enabled(), "usb-fs"),
-        (p.usb_enabled() && p.chip()?.driver=="c071","usb-drd"),
+        (p.usb_enabled() && p.chip()?.driver == "c071", "usb-drd"),
         (
             p.usb_enabled() && matches!(p.chip()?.driver, "f407" | "h743"),
             "usb-otg",

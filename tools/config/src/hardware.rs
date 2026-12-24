@@ -222,7 +222,7 @@ impl Project {
                 return Err(issue("init must be 0 or 1"));
             }
             let enabled = init == 1;
-            d.check_adc(chip.driver).map_err(issue)?;
+            d.check_adc(chip.clock_key()).map_err(issue)?;
             let mut param = 0;
             let gpio = match d.name.as_bytes() {
                 [b'G', b'P', b'I', b'O', bank @ b'A'..=b'G'] => Some(bank - b'A'),
@@ -358,7 +358,7 @@ impl Project {
                 return Err(issue("vrefint must be 0 or 1"));
             }
             if reference == 1 {
-                param = crate::scan::vref(chip.driver, &d.name)
+                param = crate::scan::vref(chip.clock_key(), &d.name)
                     .ok_or_else(|| issue("internal ADC reference unavailable on this device"))?;
             }
             if enabled && d.settings.get("no_cs")==Some(&1) && self.system.mode==crate::Mode::Protected {
@@ -382,7 +382,7 @@ impl Project {
             }
             if enabled {
                 let required = match d.name.as_str() {
-                    _ if d.scan() => !pins.is_empty() || reference == 1,
+                    _ if d.scan() => !pins.is_empty() || reference == 1 || d.settings.get("temperature")==Some(&1) || d.settings.get("vbat")==Some(&1),
                     "ADC1" => !pins.is_empty() || reference == 1,
                     "ADC3" => pins.is_empty() && reference == 1,
                     n if crate::routing::timer(n) && d.uses_route(chip.driver) => {
@@ -785,6 +785,7 @@ impl Project {
             d.parameter=(next<<8)|d.selects.len() as u32;
             next+=d.selects.len() as u32;
         }
+        if chip.driver=="g474" {crate::scan::prime_common(&mut result);}
         Ok(result)
     }
 }

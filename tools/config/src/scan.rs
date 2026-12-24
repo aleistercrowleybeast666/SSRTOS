@@ -1,17 +1,42 @@
-//! A regular single-ended sequence. Ranks follow the explicitly declared
-//! pin order; the optional internal reference always occupies the last rank.
+//! Regular single-ended scans. Pin order then internal inputs by default.
+//! A complete explicit rank map can interleave the two without widening grants.
 use crate::{instances::ROUTES, validate::error, Device, Diagnostic, Project, Right};
+use ss_stm32::native::{ADC_GROUP_REF, ADC_SHARED, ADC_TEMP, ADC_VBAT};
+
+#[derive(Clone, Copy, Debug, Default, serde::Deserialize, serde::Serialize)]
+pub(crate) struct Internal {
+    pub vref: Option<u32>,
+    pub temperature: Option<u32>,
+    pub vbat: Option<u32>,
+    #[serde(default)]
+    pub shared: bool,
+}
+pub(crate) fn internal(profile: &str, name: &str) -> Internal {
+    use std::{collections::BTreeMap, sync::OnceLock};
+    static DB: OnceLock<BTreeMap<String, BTreeMap<String, Internal>>> = OnceLock::new();
+    let db = DB.get_or_init(|| {
+        toml::from_str(include_str!("../../../platform/stm32/analog.toml"))
+            .expect("bundled ADC map")
+    });
+    db.get(profile)
+        .or_else(|| db.get(crate::instances::base_driver(profile)))
+        .and_then(|m| m.get(name))
+        .copied()
+        .unwrap_or_default()
+}
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Properties {
-    vref: Option<u32>,
+    #[serde(flatten)]
+    internal: Internal,
     scan_required: bool,
     resolutions: Vec<u8>,
     sample_cycles: [String; 8],
 }
-pub(crate) fn properties(driver: &str, name: &str) -> Properties {
+pub(crate) fn properties(profile: &str, name: &str) -> Properties {
+    let driver = crate::instances::base_driver(profile);
     Properties {
-        vref: vref(driver, name),
+        internal: internal(profile, name),
         scan_required: !matches!(
             (driver, name),
             ("f103" | "f407" | "g474", "ADC1") | ("h743", "ADC3")
@@ -87,28 +112,32 @@ pub(crate) fn codes(driver: &str) -> [&'static str; 8] {
 pub fn adc(n: &str) -> bool {
     matches!(n, "ADC1" | "ADC2" | "ADC3" | "ADC4" | "ADC5")
 }
-pub(crate) fn vref(driver: &str, device: &str) -> Option<u32> {
-    use ss_stm32::silicon::{c031, c071, g071};
-    match (driver, device) {
-        ("f103" | "f407", "ADC1") => Some(17),
-        ("g474", "ADC1") => Some(18),
-        ("h743", "ADC3") => Some(19),
-        ("c031", "ADC1") => Some(c031::VREF_CHANNEL),
-        ("c071", "ADC1") => Some(c071::VREF_CHANNEL),
-        ("g071", "ADC1") => Some(g071::VREF_CHANNEL),
-        _ => None,
-    }
+pub(crate) fn vref(profile: &str, device: &str) -> Option<u32> {
+    internal(profile, device).vref
 }
 fn sample_channel(k: &str) -> Option<u32> {
-    let digits = k.strip_prefix("sample_ch")?;
+    channel_suffix(k, "sample_ch")
+}
+fn rank_channel(k: &str) -> Option<u32> {
+    channel_suffix(k, "rank_ch")
+}
+fn channel_suffix(k: &str, prefix: &str) -> Option<u32> {
+    let digits = k.strip_prefix(prefix)?;
     let ch = digits.parse::<u32>().ok()?;
     (ch < 23 && digits == ch.to_string()).then_some(ch)
 }
 pub fn setting(k: &str) -> bool {
     sample_channel(k).is_some()
+        || rank_channel(k).is_some()
         || matches!(
             k,
-            "scan" | "sample_code" | "resolution" | "trigger_tim" | "vrefint"
+            "scan"
+                | "sample_code"
+                | "resolution"
+                | "trigger_tim"
+                | "vrefint"
+                | "temperature"
+                | "vbat"
         )
 }
 
@@ -142,10 +171,11 @@ impl Device {
 
 pub(crate) fn words(
     d: &Device,
-    driver: &str,
+    profile: &str,
     hz: u32,
     core: u32,
 ) -> Result<[u32; 6], &'static str> {
+    let driver = crate::instances::base_driver(profile);
     let get = |key: &str, default: u32| d.settings.get(key).copied().unwrap_or(default);
     let sample = get("sample_code", 7);
     let bits = get("resolution", 12);
@@ -169,9 +199,31 @@ pub(crate) fn words(
     if tim != 0 && !d.burst() {
         return Err("TIM3 TRGO requires a one-shot DMA regular sequence");
     }
-    let count = d.pins.len() + vref as usize;
+    let paths = internal(profile, &d.name);
+    let temp = get("temperature", 0);
+    let vbat = get("vbat", 0);
+    if paths.shared && vbat != 0 && (temp | vref) != 0 {
+        return Err("VBAT shares a mux with temperature/VREFINT on this MCU");
+    }
+    let mut extra = Vec::new();
+    for (on, channel, message) in [
+        (
+            temp,
+            paths.temperature,
+            "temperature must be 0 or 1 on a supported ADC",
+        ),
+        (vbat, paths.vbat, "vbat must be 0 or 1 on a supported ADC"),
+        (vref, paths.vref, "unsupported internal reference route"),
+    ] {
+        match on {
+            0 => (),
+            1 => extra.push(channel.ok_or(message)?),
+            _ => return Err(message),
+        }
+    }
+    let count = d.pins.len() + extra.len();
     if !(1..=16).contains(&count) {
-        return Err("select 1..16 ADC ranks including the reference");
+        return Err("select 1..16 ADC ranks including internal inputs");
     }
     let pins = ROUTES
         .iter()
@@ -194,6 +246,20 @@ pub(crate) fn words(
             | (bits << 6)
             | (core.div_ceil(1_000_000) << 18),
     ];
+    if temp != 0 {
+        words[5] |= ADC_TEMP;
+    }
+    if vbat != 0 {
+        words[5] |= ADC_VBAT;
+    }
+    if paths.shared && !extra.is_empty() {
+        words[5] |= ADC_SHARED;
+    }
+    let explicit = d.settings.keys().filter_map(|k| rank_channel(k)).count();
+    if explicit != 0 && explicit != count {
+        return Err("rank_chN must cover every configured channel once");
+    }
+    let mut used = 0u32;
     let mut ranks = [0u8; 16];
     let mut external = 0;
     for i in 0..count {
@@ -208,7 +274,7 @@ pub(crate) fn words(
                 .filter(|n| *n < 23)
                 .ok_or("invalid single-ended ADC channel")?
         } else {
-            self::vref(driver, &d.name).ok_or("unsupported internal reference route")?
+            extra[i - d.pins.len()]
         };
         if words[1] & (1 << ch) != 0 {
             return Err("duplicate ADC rank");
@@ -218,10 +284,20 @@ pub(crate) fn words(
         if value > 7 {
             return Err("sample_chN must be 0..7");
         }
-        let code = if i == d.pins.len() { 7 } else { value };
+        let code = if i >= d.pins.len() { 7 } else { value };
         if i < d.pins.len() {
             external |= 1u32 << ch;
         }
+        let ordinal = if explicit != 0 {
+            get(&format!("rank_ch{ch}"), 0) as usize
+        } else {
+            i + 1
+        };
+        if !(1..=count).contains(&ordinal) || used & (1 << (ordinal - 1)) != 0 {
+            return Err("rank_chN must assign consecutive unique ranks starting at 1");
+        }
+        let i = ordinal - 1;
+        used |= 1 << i;
         ranks[i] = (ch | code << 5) as u8;
         words[[2, 3, 4, 0][i / 4]] |= (ch | code << 5) << (8 * (i % 4));
     }
@@ -241,6 +317,37 @@ pub(crate) fn words(
         return Err("sample_chN must name a configured external ADC channel");
     }
     Ok(words)
+}
+
+/// On G4 a group may have several converters. Establish all of its internal
+/// paths before *any* member is enabled. Never copy a peer's ranks or grants.
+pub(crate) fn prime_common(devices: &mut [crate::hardware::ResolvedDevice]) {
+    use ss_stm32::silicon::{g474, Ip};
+    let mut groups = [0; 2];
+    for r in devices
+        .iter()
+        .filter_map(|d| d.route.as_ref())
+        .filter(|r| r.hw.ip == Ip::AdcG4)
+    {
+        let bits = r.words[5];
+        let i = usize::from(r.hw.base >= g474::ADC3.base);
+        groups[i] |= bits & (ADC_TEMP | ADC_VBAT);
+        if bits & 32 != 0 {
+            groups[i] |= ADC_GROUP_REF;
+        }
+    }
+    for r in devices
+        .iter_mut()
+        .filter_map(|d| d.route.as_mut())
+        .filter(|r| r.hw.ip == Ip::AdcG4)
+    {
+        let bits = groups[usize::from(r.hw.base >= g474::ADC3.base)];
+        r.words[5] |= if r.words[5] & 32 != 0 {
+            bits & !ADC_GROUP_REF
+        } else {
+            bits
+        };
+    }
 }
 
 impl Project {
@@ -316,5 +423,67 @@ impl Project {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn plan(settings: &str) -> Device {
+        toml::from_str(&format!(
+            r#"name="ADC1"
+settings={{scan=1,init=1,{settings}}}"#
+        ))
+        .unwrap()
+    }
+    #[test]
+    fn disallow_shared_mux_and_partial_rank_maps() {
+        for bad in [
+            "vbat=1,temperature=1",
+            "vbat=1,vrefint=1",
+            "temperature=2",
+            "vbat=3",
+            "vbat=1,sample_ch18=1",
+            "temperature=1,vrefint=1,rank_ch18=2",
+            "vrefint=1,rank_ch17=0",
+            "vrefint=1,rank_ch18=1",
+            "vrefint=1,temperature=1,rank_ch18=1,rank_ch17=1",
+        ] {
+            assert!(
+                words(&plan(bad), "f411", 8_000_000, 16_000_000).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(!setting("rank_ch023") && !setting("rank_ch01") && !setting("rank_ch23"));
+        assert!(words(&plan("vbat=1"), "c031", 8_000_000, 16_000_000).is_err());
+        let d = plan("temperature=1,vrefint=1,rank_ch18=1,rank_ch17=2");
+        let result = words(&d, "f411", 8_000_000, 16_000_000).unwrap();
+        assert_eq!(result[1], 3 << 17);
+        assert_eq!(result[2], 0xf1f2);
+        assert_eq!(
+            result[5] & (ADC_TEMP | ADC_SHARED | ADC_VBAT),
+            ADC_TEMP | ADC_SHARED
+        );
+    }
+    #[test]
+    fn no_aliases_between_groups_or_controllers() {
+        assert_eq!(internal("g474", "ADC2").vref, None);
+        assert_eq!(internal("g474", "ADC4").vbat, None);
+        assert_eq!(internal("g474", "ADC5").temperature, Some(4));
+        assert_eq!(internal("h743", "ADC1").temperature, None);
+        assert_eq!(internal("h743", "ADC3").temperature, Some(18));
+        assert_eq!(internal("f401", "ADC1").temperature, Some(16));
+        for (profile, key, expected) in [
+            ("g474", "vbat=1", 17),
+            ("g071", "temperature=1", 12),
+            ("c031", "temperature=1", 9),
+            ("f103", "temperature=1", 16),
+            ("f407", "temperature=1", 16),
+            ("f411", "temperature=1", 18),
+        ] {
+            let out = words(&plan(key), profile, 8_000_000, 16_000_000).unwrap();
+            assert_eq!(out[1], 1 << expected);
+            assert_eq!(out[2], expected | 7 << 5);
+        }
     }
 }

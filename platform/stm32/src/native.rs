@@ -9,6 +9,13 @@ use ss_driver::{Operation, Request};
 
 pub mod compact_adc;
 
+// Upper bits of ADC word 5 follow the nine-bit startup clock. The trigger
+// flags, rank mask and channel grants remain local even for a shared CCR.
+pub const ADC_TEMP: u32 = 1 << 27;
+pub const ADC_VBAT: u32 = 1 << 28;
+pub const ADC_SHARED: u32 = 1 << 29;
+pub const ADC_GROUP_REF: u32 = 1 << 30;
+
 /// Static 10-bit addressing for an I2C controller, independent of the address value.
 pub const I2C_TEN: u32 = 1 << 26;
 /// Armv6-M C0/G0 devices use a shared I2C vector and a distinct GPIO base.
