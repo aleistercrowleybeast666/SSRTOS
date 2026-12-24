@@ -56,6 +56,9 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             }
             if ss_config::routing::uart(&d.name) {
                 selected.insert("ip-uart");
+                if d.burst() && d.settings.get("data_bits") == Some(&9) {
+                    selected.insert("uart-dma9");
+                }
                 if ss_config::routing::prescaled_uart(d)
                     || p.hardware.clock.as_ref().is_some_and(|clock| {
                         clock.options.kernels.values().any(|source| source == "LSE")

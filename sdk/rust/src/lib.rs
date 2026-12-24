@@ -999,6 +999,7 @@ pub mod driver {
             Ok(request.generation)
         }
         /// UART DMA. The kernel copies TX and can deliver a short IDLE-terminated RX.
+        /// Nine-bit payloads use little-endian pairs and even byte counts.
         pub fn uart_dma_start(self, tx: &[u8], receive: usize, timeout: u32) -> Result<u32> {
             let mut request = BusRequest::new(tx, receive)?;
             // SAFETY: stack storage is borrowed only during the synchronous copy.

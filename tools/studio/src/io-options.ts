@@ -136,7 +136,7 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         ...(legacy ? [] : [f('prescaler', tr('串口预分频'), [1, 2, 4, 6, 8, 10, 12, 16, 32, 64, 128, 256])]),
         ...(name === 'LPUART1' ? [] : [f('oversampling', tr('过采样'), driver === 'f103' ? [16] : [8, 16])]),
       ),
-      note(tr('9 位数据使用轮询。校验位占帧长一位。修改格式前请核对原 DMA 路由。')),
+      note(tr('9 位载荷不带校验，轮询用整字，事件中断和 DMA 用小端双字节。字节接收中断只支持 7 或 8 位。')),
       grid(
         ...(Object.values(route.pins).some((v) => String(v).endsWith('_RTS'))
           ? [

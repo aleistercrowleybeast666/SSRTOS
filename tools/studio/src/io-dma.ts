@@ -65,7 +65,6 @@ export function dmaControls(d: Device, special: Set<string>) {
     d.dma ? tr('清除旧版 DMA 路由') : '',
     adc && !opts.scan ? tr('启用扫描') : '',
     (!uart && opts.rx_irq) || opts.event_irq ? tr('关闭接收或事件中断') : '',
-    uart && opts.data_bits === 9 ? tr('使用字节帧') : '',
   ].filter(Boolean)
   const fields: string[] = [],
     switches: string[] = []

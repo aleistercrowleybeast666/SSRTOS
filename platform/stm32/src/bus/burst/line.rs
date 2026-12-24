@@ -136,8 +136,14 @@ impl Lane {
         self.configure(io, periph, memory, bytes, width, tx, false)
     }
     #[cfg(any(test, feature = "uart-ring"))]
-    pub(super) fn circular(self, io: &mut impl Registers, periph: u32, memory: u32) -> Ss {
-        self.configure(io, periph, memory, 64, 1, false, true)
+    pub(super) fn circular(
+        self,
+        io: &mut impl Registers,
+        periph: u32,
+        memory: u32,
+        width: usize,
+    ) -> Ss {
+        self.configure(io, periph, memory, 64, width, false, true)
     }
     #[allow(clippy::too_many_arguments)]
     fn configure(
@@ -209,7 +215,7 @@ impl Lane {
         Ok(flags)
     }
     #[cfg(any(test, feature = "uart-ring"))]
-    pub(super) fn half(self, io: &mut impl Registers, second: bool) -> Ss<bool> {
+    pub(super) fn half(self, io: &mut impl Registers, second: bool, width: usize) -> Ss<bool> {
         let flags = self.flags(io)?;
         if io.read(self.cr) & 1 == 0 {
             return Err(SsResult::Io);
@@ -222,7 +228,10 @@ impl Lane {
         if flags & ready == 0 {
             return Ok(false);
         }
-        let left = self.remaining(io);
+        let left = self
+            .remaining(io)
+            .checked_mul(width as u32)
+            .ok_or(SsResult::Overflow)?;
         if if second {
             !(33..=64).contains(&left)
         } else {

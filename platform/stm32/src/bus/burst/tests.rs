@@ -831,3 +831,132 @@ fn v3_dma_single_wire_has_finite_size_one_direction_and_checked_tails() {
     assert_eq!(c.io.read(b) & 0x201, 0);
     c.abort().unwrap();
 }
+
+// Counts are halfwords in NDTR. The public length always counts bytes.
+#[test]
+fn nine_bit_uart_dma_short_prefix_has_even_bytes_and_high_bit() {
+    for (map, hw, plan) in [
+        (F103, f103::USART2, [0, 1, 7, 0, 6, 0, 0, 1]),
+        (F407, f407::USART2, [0, 1, 7, 4, 6, 4, 0, 1]),
+        (G474, g474::USART2, [0, 1, 2, 27, 1, 26, 0, 1]),
+        (H743, h743::USART2, [0, 1, 2, 44, 1, 43, 0, 1]),
+    ] {
+        let p = Route {
+            hw,
+            words: [16_000_000, 12 | 4096, 0, 0, 139, 511 | IDLE],
+        };
+        let mut c = fixture(map, &p, &plan);
+        let status = hw.base + if hw.ip == Ip::Uart1 { 0 } else { 28 };
+        let tx = map.lane(plan[2], plan[3]).unwrap().cr;
+        let rx = map.lane(plan[4], plan[5]).unwrap().cr;
+        assert_eq!(c.start(request(Bus::Uart, 3), &[]), Err(SsResult::Invalid));
+        assert_eq!(c.start(request(Bus::Uart, 0), &[0]), Err(SsResult::Invalid));
+        assert_eq!(
+            c.start(request(Bus::Uart, 0), &[0, 2]),
+            Err(SsResult::Invalid)
+        );
+        assert!(!c.burst.active());
+        c.start(request(Bus::Uart, 0), &[0xcd, 1, 0x88, 0]).unwrap();
+        assert_eq!(c.io.read(tx + 4), 2);
+        assert_eq!(c.io.read_byte(TXMEM + 1), 1);
+        if hw.ip == Ip::Uart2 {
+            assert_eq!(c.abort(), Err(SsResult::Timeout));
+            assert!(c.burst.active());
+            c.io.write(status, 3 << 21); // restored TEACK + REACK
+        }
+        c.abort().unwrap();
+        for count in 1..32u32 {
+            c.start(request(Bus::Uart, 64), &[]).unwrap();
+            assert_eq!(c.io.read(rx + 4), 32);
+            let size = if matches!(map, F103 | G474) { 8 } else { 11 };
+            assert_eq!(c.io.read(rx) >> size & 15, 5);
+            c.io.write(status, 16);
+            assert_eq!(c.step(), Ok(None));
+            for i in 0..count * 2 {
+                c.io.write_byte(RXMEM + i, if i % 2 == 0 { i as u8 } else { 0xff });
+            }
+            c.io.write(rx + 4, 32 - count);
+            let data = c.step().unwrap().unwrap();
+            assert_eq!(data.len(), 2 * count as usize);
+            for (i, chunk) in data.chunks_exact(2).enumerate() {
+                assert_eq!(chunk, &[(2 * i) as u8, 1]);
+            }
+        }
+    }
+}
+
+#[test]
+fn circular_nine_bit_tails_and_wrapping_halves_always_align() {
+    for (map, hw, slot, sel) in [
+        (F103, f103::USART2, 6, 0),
+        (F407, f407::USART2, 6, 4),
+        (G474, g474::USART2, 1, 26),
+        (H743, h743::USART2, 1, 43),
+    ] {
+        let p = Route {
+            hw,
+            words: [
+                16_000_000,
+                12 | 4096,
+                0,
+                0,
+                139,
+                511 | IDLE | crate::native::CIRCULAR,
+            ],
+        };
+        let row = [0, 1, 0, 0, slot, sel, 255, 1];
+        let mut c = fixture(map, &p, &row);
+        let b = ring::Binding::new(&c.io, map, &p, row).unwrap();
+        let mut r = ring::Stream::new();
+        let io = &mut c.io;
+        let cr = map.lane(slot, sel).unwrap().cr;
+        let status = hw.base + if hw.ip == Ip::Uart1 { 0 } else { 28 };
+        let (flags, ht, tc) = match map {
+            F103 => (f103::DMA1, 4 << 20, 2 << 20),
+            F407 => (f407::DMA1 + 4, 16 << 6, 32 << 6),
+            G474 => (g474::DMA1, 4, 2),
+            H743 => (h743::DMA1, 16, 32),
+            _ => unreachable!(),
+        };
+        if hw.ip != Ip::Uart1 {
+            io.w1c.insert(hw.base + 32, status);
+        }
+        if map == H743 {
+            io.write(0xe000_ed14, 1 << 16);
+        }
+        r.start(io, &b).unwrap();
+        assert_eq!(b.frame_bytes(), 2);
+        assert_eq!(io.read(cr + 4), 32);
+        let mut out = [0u8; 32];
+        assert_eq!(r.read(io, &b, &mut out[..1]), Err(SsResult::Invalid));
+        for j in 0..64u32 {
+            io.write_byte(RXMEM + j, if j % 2 == 0 { j as u8 } else { 0xff });
+        }
+        for second in [false, true] {
+            for count in 1..16u32 {
+                if second {
+                    io.write(flags, ht);
+                    io.write(cr + 4, 16);
+                    assert_eq!(r.read(io, &b, &mut out), Ok(32));
+                }
+                let from = if second { 32 } else { 0 };
+                io.write(cr + 4, 32 - from / 2 - count);
+                io.write(status, 16);
+                assert_eq!(r.read(io, &b, &mut out[..2]), Ok(2));
+                assert_eq!(&out[..2], &[from as u8, 1]);
+                if count > 1 {
+                    assert_eq!(r.read(io, &b, &mut out[2..]), Ok(count as usize * 2 - 2));
+                    assert_eq!(out[count as usize * 2 - 2], (from + 2 * count - 2) as u8);
+                }
+                assert_eq!(io.read(cr + 4), 32);
+            }
+        }
+        for (edge, left, first) in [(ht, 16, 0), (tc, 32, 32), (ht, 16, 0), (tc, 31, 32)] {
+            io.write(flags, edge);
+            io.write(cr + 4, left);
+            assert_eq!(r.read(io, &b, &mut out), Ok(32));
+            assert_eq!(&out[..2], &[first, 1]);
+        }
+        r.stop(io, &b).unwrap();
+    }
+}

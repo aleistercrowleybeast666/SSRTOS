@@ -16,7 +16,7 @@ pub struct Binding {
     legacy: bool,
     #[cfg(any(test, feature = "uart-ring-idle"))]
     idle: bool,
-    mask: u8,
+    mask: u16,
 }
 impl Binding {
     pub fn new(io: &impl FrameIo, map: Map, route: &Route, row: Plan) -> Ss<Self> {
@@ -24,7 +24,7 @@ impl Binding {
         let mask = route.words[5] & 511;
         if !route.uart_ring()
             || !cfg!(any(test, feature = "uart-ring-idle")) && route.words[5] & IDLE != 0
-            || !matches!(mask, 127 | 255)
+            || !(matches!(mask, 127 | 255) || mask == 511 && super::serial_width(route) == 2)
             || route.words[1] & 4 == 0
             || row[4] == 0
             || row[7] == 255
@@ -50,8 +50,18 @@ impl Binding {
             legacy,
             #[cfg(any(test, feature = "uart-ring-idle"))]
             idle: route.words[5] & IDLE != 0,
-            mask: mask as u8,
+            mask: mask as u16,
         })
+    }
+    pub fn frame_bytes(&self) -> usize {
+        if cfg!(any(test, feature = "uart-dma9")) && self.mask == 511 {
+            2
+        } else {
+            1
+        }
+    }
+    fn byte_mask(&self, i: usize) -> u8 {
+        (self.mask >> (8 * (i % self.frame_bytes()))) as u8
     }
     fn data(&self) -> u32 {
         self.base + if self.legacy { 4 } else { 36 }
@@ -127,7 +137,7 @@ impl Stream {
         self.active = true;
         let start = b
             .lane
-            .circular(io, b.data(), b.memory)
+            .circular(io, b.data(), b.memory, b.frame_bytes())
             .and_then(|_| b.gate(io, true));
         if let Err(e) = start {
             self.stop(io, b)?;
@@ -159,21 +169,22 @@ impl Stream {
         if !b.idle || b.status(io) & (32 | 16) != 16 {
             return Err(SsResult::WouldBlock);
         }
-        let end = if self.second { 32 } else { 64 };
+        let width = b.frame_bytes() as u32;
+        let end = (if self.second { 32 } else { 64 }) / width;
         let before = b.lane.remaining(io);
         if before == end {
             return Err(SsResult::WouldBlock);
         }
-        if !(end - 31..end).contains(&before) {
+        if !(end - (32 / width - 1)..end).contains(&before) {
             // At an HT/TC boundary the next call uses the ordinary full
             // half path. Do not acknowledge an edge that we didn't copy.
-            if b.lane.half(io, self.second)? {
+            if b.lane.half(io, self.second, b.frame_bytes())? {
                 return Err(SsResult::WouldBlock);
             }
             return Err(SsResult::Overflow);
         }
         b.gate(io, false)?;
-        if b.lane.half(io, self.second)? {
+        if b.lane.half(io, self.second, b.frame_bytes())? {
             b.gate(io, true)?;
             return Err(SsResult::WouldBlock);
         }
@@ -193,13 +204,13 @@ impl Stream {
         } else {
             io.fence()
         }
-        let length = (end - final_count) as usize;
+        let length = ((end - final_count) * width) as usize;
         let base = b.memory + u32::from(self.second) * 32;
         for i in 0..length {
-            self.bytes[HALF - length + i] = io.read_byte(base + i as u32) & b.mask;
+            self.bytes[HALF - length + i] = io.read_byte(base + i as u32) & b.byte_mask(i);
         }
         io.fence();
-        b.lane.circular(io, b.data(), b.memory)?;
+        b.lane.circular(io, b.data(), b.memory, b.frame_bytes())?;
         b.gate(io, true)?;
         b.errors(io)?;
         self.second = false;
@@ -211,7 +222,7 @@ impl Stream {
             return Err(SsResult::Io);
         }
         b.errors(io)?;
-        if !b.lane.half(io, self.second)? {
+        if !b.lane.half(io, self.second, b.frame_bytes())? {
             #[cfg(any(test, feature = "uart-ring-idle"))]
             return self.idle_tail(io, b);
             #[cfg(not(any(test, feature = "uart-ring-idle")))]
@@ -224,10 +235,10 @@ impl Stream {
         }
         let from = b.memory + u32::from(self.second) * 32;
         for (i, byte) in self.bytes.iter_mut().enumerate() {
-            *byte = io.read_byte(from + i as u32) & b.mask;
+            *byte = io.read_byte(from + i as u32) & b.byte_mask(i);
         }
         io.fence();
-        if !b.lane.half(io, self.second)? {
+        if !b.lane.half(io, self.second, b.frame_bytes())? {
             return Err(SsResult::Overflow);
         }
         b.lane.acknowledge(io, self.second)?;
@@ -240,7 +251,7 @@ impl Stream {
         if !self.running {
             return Err(SsResult::State);
         }
-        if out.is_empty() {
+        if out.is_empty() || !out.len().is_multiple_of(b.frame_bytes()) {
             return Err(SsResult::Invalid);
         }
         if self.next == HALF {

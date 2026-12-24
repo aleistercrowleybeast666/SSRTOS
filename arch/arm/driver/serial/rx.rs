@@ -58,9 +58,9 @@ impl Runtime {
         let b = binding(device)?;
         if op == 83 {
             self.output_word(self.actual, frame, ptr as usize)?;
-            let mut byte = [0u8; 1];
-            self.driver.rings[i].read(&mut Io, &b, &mut byte)?;
-            write(ptr as usize, byte[0] as u32);
+            let mut word = [0u8; 2];
+            self.driver.rings[i].read(&mut Io, &b, &mut word[..b.frame_bytes()])?;
+            write(ptr as usize, u32::from(u16::from_le_bytes(word)));
         } else {
             let out = Output::check(self, frame, ptr)?;
             let mut bytes = [0u8; 32];

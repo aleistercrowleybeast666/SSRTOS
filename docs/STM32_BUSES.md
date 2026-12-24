@@ -102,7 +102,7 @@ pins = ["PA2","PA3"]
 settings = { init=1, baud=115200, idle=1, dma_tx=1, dma_rx=1, dma_tx_slot=7 }
 ```
 
-在所属应用的 `system.toml` 带上 `permissions = [{device="USART2", rights=["read","write","dma"], exclusive=true}]`。只发时设 `direction=1`，删除 `read`、`dma_rx` 和 `idle`。只收时设 `direction=2`，删除 `write`、`dma_tx` 和 TX 槽位。单向模式只保留对应引脚。每个方向上限 64 字节，UART 载荷 7 或 8 位。同一条 RX 路径只能在 DMA 和 RXNE 中断中选一种。TX、RX 可以分别选择传输方式。
+在所属应用的 `system.toml` 带上 `permissions = [{device="USART2", rights=["read","write","dma"], exclusive=true}]`。只发时设 `direction=1`，删除 `read`、`dma_rx` 和 `idle`。只收时设 `direction=2`，删除 `write`、`dma_tx` 和 TX 槽位。单向模式只保留对应引脚。每个方向上限 64 字节，UART DMA 的有效载荷 7–9 位。同一条 RX 路径只能在 DMA 和 RXNE 中断中选一种。TX、RX 可以分别选择传输方式。
 
 #### 只用一个 DMA 通道
 
@@ -246,3 +246,11 @@ permissions = [{device="I2C1",first=60,last=60,rights=["read","write","dma"],exc
 
 - 发送示例为 `spi_exchange_start(0, &[0x55, 0x12], 0, 10)`。在 H743 上，单线读取四个 16 位字使用 `spi_exchange_start(0, &[], 8, 10)`。驱动按帧设置 TSIZE，确认方向后启用 SPI，等待 EOT、TXC 和末位保护时间。
 - [构建与拒绝测试](../tests/engineering/spi_single.py) 检查 DMA 分配、全双工与单线的权限差别、十六位数据、多片选以及由 IOC 创建的 F407 工程。当前实物未测。寄存器操作参考 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [CubeH7 HAL SPI 驱动](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_spi.c)。
+
+### 九位串口 DMA
+
+串口已使用通用 DMA 路由时可设 `data_bits=9, parity=0, dma_rx=1, dma_tx=1`。按需设置 `idle=1` 或 `dma_circular=1`。9 位无校验以半字搬运，例如数据字 0x155 的两个字节依次为 0x55 和 0x01。若采用 8 位有效数据加校验，请配置 `data_bits=8` 和相应 parity，DMA 仍为字节。IOC 先换算有效位数，再核对内存和外设对齐。可对照 [ST 的 F4 UART DMA 说明](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal_uart.c)。
+
+- SSRTOS 接口的长度始终按**字节**给出。9 位时两个方向长度均为偶数，各自至多 64 B 即 32 个数据字。发送高字节的上 7 位必须为零，接收清除未用位。IDLE 短包只发布停稳后的完整数据字。DMA 的 NDTR 按数据字计数。
+- 循环接收保留两个独立对齐的 32 B 半区，每半区 16 个九位数据字。整字读使用 `ss_driver_uart_receive_try` 或 Rust `uart_receive_word`。整段用 `ss_driver_uart_read_try` 或 `uart_read_try` 得到小端字节对。不要对九位载荷调用 Rust 的 `receive_byte`，超出 u8 的字会被消费并报告 OVERFLOW。
+- 旧 `dma="..."` TX 通道及 `rx_irq=1` 为字节流。需要 9 位有效载荷时选择上述 DMA 方式、整字轮询或 `event_irq=1`。循环和 IDLE 模式有相同的重装空隙、及时消费要求和线路错误处理边界。参见 [交叉构建脚本](../tests/engineering/uart_dma9.py)。

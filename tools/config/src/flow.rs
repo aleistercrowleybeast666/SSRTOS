@@ -100,10 +100,10 @@ impl Device {
             let direction = self.settings.get("direction").copied().unwrap_or(3);
             if (tx | rx << 1) & !direction != 0
                 || rx != 0 && get("rx_irq") != 0
-                || get("data_bits") > 8
+                || get("data_bits") > 9
                 || get("idle") > (rx | get("rx_irq"))
             {
-                return Err("UART DMA needs matching TX/RX pins, <=8 payload bits and a single receiver. IDLE requires DMA RX or RX interrupt");
+                return Err("UART DMA needs matching TX/RX pins, <=9 payload bits and a single receiver. IDLE requires DMA RX or RX interrupt");
             }
         } else if self.scan() {
             if tx != 0 || rx != 1 {

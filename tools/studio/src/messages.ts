@@ -247,8 +247,8 @@ export const en = {
   奇校验: 'Odd',
   停止位: 'Stop bits',
   过采样: 'Oversampling',
-  '9 位数据使用轮询。校验位占帧长一位。修改格式前请核对原 DMA 路由。':
-    '9-bit data requires polling. Parity uses one frame bit. Check legacy DMA routes before changing format.',
+  '9 位载荷不带校验，轮询用整字，事件中断和 DMA 用小端双字节。字节接收中断只支持 7 或 8 位。':
+    'For 9 data bits use no parity. Poll whole words or use little-endian pairs for event IRQ and DMA. The byte RX interrupt supports 7 or 8 bits.',
   'SPI 模式': 'SPI mode',
   分频: 'Prescaler',
   位序: 'Bit order',

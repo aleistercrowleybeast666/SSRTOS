@@ -120,7 +120,8 @@ SsResult ss_driver_gpio_write(SsId id, uint32_t pin, uint32_t level);
 SsResult ss_driver_uart_send_try(SsId id, uint32_t byte);
 SsResult ss_driver_uart_receive_try(SsId id, uint32_t *byte);
 /* rx_irq=1 returns buffered bytes. dma_circular=1 delivers up to one
- * complete 32-byte half. Check for overflow. Output is a stack object. */
+ * complete 32-byte half or a short IDLE tail. Nine-bit circular data
+ * uses little-endian pairs. Check for overflow. Output is a stack object. */
 SsResult ss_driver_uart_read_try(SsId id, SsDriverPacket *packet);
 /* Stepped controllers. Timeout is 1..tick_hz ticks. SPI uses up to
  * 64 bytes per direction and CS 0..7 (hardware NSS only CS 0). I2C uses
@@ -133,7 +134,8 @@ SsResult ss_driver_spi_start(SsId id, uint32_t cs, SsBusRequest *request, SsTick
 SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, SsTick timeout);
 /* Optional DMA UART, endpoint 0. TX only, RX only or simultaneous.
  * IDLE may complete with a nonempty prefix of the requested RX count.
- * In circular RX mode this call accepts TX only. */
+ * In circular RX mode this call accepts TX only. Use even byte counts
+ * and little-endian pairs for nine data bits, with upper seven bits zero. */
 SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);
 /* command is an SsDma2dCommand. Use the returned generation for poll/cancel. */
 SsResult ss_driver_dma2d_start(SsId id, uint32_t command, SsDma2dRequest *request, SsTick timeout);

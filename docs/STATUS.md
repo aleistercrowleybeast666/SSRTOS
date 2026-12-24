@@ -1012,3 +1012,7 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 使用原 ss_driver_spi_start 和 Rust spi_exchange_start 接口。所有当前可达的 SPI DMA 主机可选单线发送，H743 另支持受 TSIZE 约束的接收。分开授予 DMA 和所需的传输方向，单向只占一块 64 B 缓冲。保留全双工成对分配和末位保护。Protected 静态校验核查单线格式、方向与所分配通道。界面 --single-spi 完成建模、权限与重读。
 
 - 初次 Rust 测试工程误用 spi_start 等长简写，rustc E0061 阻止生成。改为使用已有 spi_exchange_start，未改 ABI。[5 个 ARM 制品](../tests/engineering/spi-single.json)通过，含 F407 IOC、H743 纯读与多片选、G474 纯发、F103 纯发，4 个 Protected。拒绝 4 个配置和 1 处制品变化。398 项主机测试通过。实机数据方向及末位仍为 UNKNOWN。
+
+## 驱动第 8m 阶段 · 九位串口 DMA
+
+原生串口九位无校验格式使用半字 DMA，支持定长、IDLE 尾段和循环接收。每两个小端字节传一个完整数据帧，拒绝奇数字节、超范围高位及不一致的 IOC/DMA 位宽。主机模型检查四系列 1–31 帧尾段、1–15 帧半环、取消时缺少收发确认后的占用和恢复。首次模型复位未提供 TEACK/REACK，保留超时用例后补齐确认路径。八个 Rust 包 401 项、47 项源码与 14 项汇编/链接反例、SSStudio 设备页、326 个 API 签名均通过。[五个 ARM 镜像](../tests/engineering/uart-dma9.json) 覆盖 F103、F407、G474、H743 及 C、Rust，含 Protected 构建与 IOC 重导入，拒绝 3 份错误配置及两处路由表篡改。新增范围尚未接板。

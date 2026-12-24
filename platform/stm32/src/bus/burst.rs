@@ -109,10 +109,19 @@ fn enable(io: &mut impl Registers, p: &Route, bits: u32) -> Ss {
     }
     Ok(())
 }
+// NDTR counts peripheral transfers. Request lengths and the C/Rust ABI
+// count bytes, including the high byte of each nine-bit payload.
+fn serial_width(p: &Route) -> usize {
+    if cfg!(any(test, feature = "uart-dma9")) && p.words[5] & 511 == 511 {
+        2
+    } else {
+        1
+    }
+}
 fn data_registers(p: &Route) -> Ss<(u32, u32, usize)> {
     Ok(match p.hw.ip {
-        Ip::Uart1 if selected::UART => (4, 4, 1),
-        Ip::Uart2 if selected::UART => (40, 36, 1),
+        Ip::Uart1 if selected::UART => (4, 4, serial_width(p)),
+        Ip::Uart2 if selected::UART => (40, 36, serial_width(p)),
         Ip::Spi1 | Ip::Spi2 if selected::STEP_SPI => (12, 12, p.width()),
         Ip::Spi3 if selected::STEP_SPI => (
             crate::silicon::layout::spi3::TXDR,
@@ -181,10 +190,13 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                     return Err(SsResult::Unsupported);
                 }
                 let mask = p.words[5] & 511;
-                if !matches!(mask, 127 | 255)
+                if !(matches!(mask, 127 | 255) || mask == 511 && width == 2)
+                    || !self.tx_len.is_multiple_of(width)
+                    || !self.rx_len.is_multiple_of(width)
                     || self.data[..self.tx_len]
                         .iter()
-                        .any(|&v| u32::from(v) > mask)
+                        .enumerate()
+                        .any(|(i, &v)| v & !((mask >> (8 * (i % width))) as u8) != 0)
                 {
                     return Err(SsResult::Invalid);
                 }
@@ -313,7 +325,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         }
         if !rx && status & 16 != 0 && self.idle_prefix() {
             let remaining = self.burst.lane(RX)?.remaining(&mut self.io) as usize;
-            if remaining < self.rx_len {
+            if remaining < self.rx_len / serial_width(p) {
                 // Freeze receipt before retiring the prefix. TX may still
                 // have to wait for the final stop bit in a later poll.
                 enable(&mut self.io, p, if self.tx_len > 0 { 128 } else { 0 })?;
@@ -399,8 +411,13 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             return Ok(false);
         }
         enable(&mut self.io, p, 0)?;
-        let left = self.burst.release(&mut self.io, true)?;
+        let remaining = self.burst.release(&mut self.io, true)?;
         let prefix = self.idle_prefix();
+        let left = if prefix {
+            remaining.checked_mul(serial_width(p)).ok_or(SsResult::Io)?
+        } else {
+            remaining
+        };
         if left != 0 && (!prefix || left >= self.rx_len) {
             return Err(SsResult::Io);
         }
@@ -408,7 +425,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         if self.received > 0 {
             let base = self.burst.buffer(&self.io, RX)?;
             let (width, mask) = match p.hw.ip {
-                Ip::Uart1 | Ip::Uart2 => (1, p.words[5] & 255),
+                Ip::Uart1 | Ip::Uart2 => (serial_width(p), p.words[5] & 511),
                 Ip::Spi1 | Ip::Spi2 | Ip::Spi3 => (p.width(), u32::MAX >> (32 - (p.words[5] & 63))),
                 _ => (1, 255),
             };

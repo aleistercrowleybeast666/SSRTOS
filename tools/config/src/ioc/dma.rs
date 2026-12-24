@@ -193,7 +193,7 @@ pub(super) fn apply(
             );
             continue;
         };
-        let width = if scan::adc(id) {
+        let width = if scan::adc(id) || routing::uart(id) && d.settings.get("data_bits")==Some(&9) {
             "HALFWORD"
         } else if routing::spi(id) {
             match d.settings.get("data_bits").copied().unwrap_or(8) {
@@ -302,6 +302,22 @@ mod tests {
                 assert!(!parse(&bad,None,&["USART2"]).unwrap().conflicts.is_empty());
             }
         }
+    }
+    #[test]
+    fn uart_dma_uses_payload_width_after_parity_conversion() {
+        let raw="Mcu.CPN=STM32F407VET6\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\nUSART2.WordLength=UART_WORDLENGTH_9B\nDma.Request0=USART2_RX\nDma.USART2_RX.0.Instance=DMA1_Stream5\nDma.USART2_RX.0.MemDataAlignment=DMA_MDATAALIGN_HALFWORD\nDma.USART2_RX.0.PeriphDataAlignment=DMA_PDATAALIGN_HALFWORD\n";
+        let parsed=|s:&str|parse(s,None,&["USART2"]).unwrap();
+        let p=parsed(raw);
+        assert!(p.conflicts.is_empty(),"{:?}",p.conflicts);
+        assert_eq!(p.hardware.devices[0].settings["data_bits"],9);
+        for bad in [raw.replace("MDATAALIGN_HALFWORD","MDATAALIGN_BYTE"),raw.replace("PDATAALIGN_HALFWORD","PDATAALIGN_BYTE")]{
+            assert!(!parsed(&bad).conflicts.is_empty());
+        }
+        let parity=format!("{raw}USART2.Parity=UART_PARITY_EVEN\n");
+        assert!(!parsed(&parity).conflicts.is_empty());
+        let byte=parsed(&parity.replace("HALFWORD","BYTE"));
+        assert!(byte.conflicts.is_empty());
+        assert_eq!(byte.hardware.devices[0].settings["data_bits"],8);
     }
     #[test]
     fn complete_pairs_never_downgrade_to_legacy() {
