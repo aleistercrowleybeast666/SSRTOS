@@ -1,0 +1,12 @@
+{
+  "candidates": 378,
+  "db": "DB.6.0.150",
+  "devices": 215,
+  "primary_sha256": "2353b3874d176b484d1e67164b57ee5a50777f5a9df25a4f1fdd41a8cd4bbff8",
+  "proposal_sha256": "841cfdb445215069e391b91c41968883133983697e0e8002fb354fcdad8a1ee4",
+  "reviewed": 378,
+  "reviewed_sha256": "841cfdb445215069e391b91c41968883133983697e0e8002fb354fcdad8a1ee4",
+  "scope": "Host AF availability only. No firmware behavior or board claim.",
+  "unreviewed": 0,
+  "withheld_partial": []
+}

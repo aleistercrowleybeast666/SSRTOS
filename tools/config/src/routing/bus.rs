@@ -83,7 +83,7 @@ impl Device {
             && self.settings.get("single_master") == Some(&1)
             && self.settings.get("bus_clear") == Some(&1)
     }
-    pub(crate) fn clear_mapping(&self, driver: &str) -> Result<u32, &'static str> {
+    pub(crate) fn clear_mapping(&self, driver: &str, board: &Hardware) -> Result<u32, &'static str> {
         let family = match driver {
             "c031" | "c071" | "g071" => 0, // I2C_COMPACT selects GPIO v2 at 0x50000000
             "f103" => 0,
@@ -92,18 +92,14 @@ impl Device {
             "h743" => 3,
             _ => return Err("missing I2C pad adapter"),
         };
-        let spec = crate::instances::ROUTES
-            .iter()
-            .find(|(f, k, ..)| *f == driver && *k == self.name)
-            .ok_or("missing I2C route")?
-            .3;
+        // The same pad can represent either line (e.g. C0 PB7). Find the
+        // selected signal on this owner, not the first catalog match.
         let id = |role: &str| {
             let signal = format!("{}_{role}", self.name);
-            let pad = spec
-                .iter()
-                .find(|(pin, s, _)| *s == signal && self.pins.iter().any(|p| p == *pin))
+            let pad = self.pins.iter()
+                .find(|pin| board.pins.get(*pin) == Some(&signal))
                 .ok_or("missing I2C recovery pad")?;
-            let (bank, n) = crate::hardware::pin_id(pad.0).ok_or("bad recovery pin")?;
+            let (bank, n) = crate::hardware::pin_id(pad).ok_or("bad recovery pin")?;
             if bank > 7 {
                 return Err("I2C recovery fields only represent GPIOA through GPIOH");
             }
@@ -239,7 +235,7 @@ impl Device {
             {
                 return Err("no_cs excludes all hardware and software selects");
             }
-            return Ok(vec![super::Route::resolve(self, driver, hz, core, &[])?]);
+            return Ok(vec![super::Route::resolve(self, driver, hz, core, &[], hw)?]);
         }
         if count == 0 || count > pins.len() || pins[..count].iter().any(Option::is_none) {
             return Err("software chip selects must start at CS then CS1..CS7 without gaps");
@@ -269,6 +265,7 @@ impl Device {
                 hz,
                 core,
                 &[pin.ok_or("missing SPI select")?],
+                hw,
             )?);
         }
         Ok(plans)

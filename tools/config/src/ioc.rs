@@ -406,7 +406,7 @@ pub fn parse_board(
                 gpio(chip, pad)
             } else {
                 db.iter()
-                    .find(|(_, d)| d.pins.get(pad).is_some_and(|s| s == signal))
+                    .find(|(_, d)| d.alternate_function(pad, signal).is_some())
                     .map(|(name, _)| name.clone())
             };
             if let Some(owner) = owner {

@@ -83,10 +83,15 @@ fn v2_catalog_alternate_functions_reach_the_expected_register_and_gate() {
             _ => continue,
         };
         for (device, def) in ss_config::hardware::database(chip.mcu) {
-            for (pad, signal) in &def.pins {
-                let Some(af) = def.pin_af.get(pad).copied().or(def.af) else {
+            let extra = def
+                .alternatives
+                .iter()
+                .flat_map(|(pad, signals)| signals.keys().map(move |signal| (pad, signal)));
+            for (pad, signal) in def.pins.iter().chain(extra) {
+                if !def.pin_af.contains_key(pad) && def.af.is_none() {
                     continue;
-                };
+                }
+                let af = def.alternate_function(pad, signal).unwrap();
                 let bank = pad.as_bytes()[1] - b'A';
                 let index: u8 = pad[2..].parse().unwrap();
                 let mut io = Bus::default();
@@ -106,4 +111,46 @@ fn v2_catalog_alternate_functions_reach_the_expected_register_and_gate() {
     }
     println!("{count} GPIO v2 catalog pad/AF pairs including package variants");
     assert!(failed.is_empty(), "{failed:?}");
+}
+
+#[test]
+fn shared_driver_does_not_grant_the_union_of_subfamily_routes() {
+    use ss_config::hardware::database;
+    let a = database("STM32F401RET6");
+    let b = database("STM32F411RET6");
+    let c = database("STM32F407VET6");
+    for db in [&a, &b] {
+        assert_eq!(
+            db["USART6"].alternate_function("PA11", "USART6_TX"),
+            Some(8)
+        );
+        assert_eq!(db["I2C2"].alternate_function("PB3", "I2C2_SDA"), Some(9));
+    }
+    assert_eq!(c["USART6"].alternate_function("PA11", "USART6_TX"), None);
+    assert_eq!(c["I2C2"].alternate_function("PB3", "I2C2_SDA"), None);
+    assert_eq!(a["I2C2"].alternate_function("PB9", "I2C2_SDA"), None);
+    assert_eq!(b["I2C2"].alternate_function("PB9", "I2C2_SDA"), Some(9));
+    assert_eq!(b["I2C2"].alternate_function("PB9", "I2C2_SCL"), None);
+}
+
+#[test]
+fn shared_pin_selects_the_signal_and_preserves_the_original_default() {
+    use ss_config::hardware::database;
+    let db = database("STM32C071RBT6");
+    let i2c = &db["I2C1"];
+    assert_eq!(i2c.pins["PB7"], "I2C1_SDA");
+    assert_eq!(i2c.alternate_function("PB7", "I2C1_SDA"), Some(6));
+    assert_eq!(i2c.alternate_function("PB7", "I2C1_SCL"), Some(14));
+    assert_eq!(i2c.alternate_function("PB7", "I2C2_SCL"), None);
+    for (role, af) in [("MISO", 9), ("MOSI", 8), ("SCK", 10)] {
+        assert_eq!(
+            db["SPI1"].alternate_function("PB6", &format!("SPI1_{role}")),
+            Some(af)
+        );
+    }
+    for d in db.values() {
+        for (pad, alternatives) in &d.alternatives {
+            assert!(!alternatives.contains_key(&d.pins[pad]));
+        }
+    }
 }

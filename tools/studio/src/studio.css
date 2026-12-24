@@ -1066,7 +1066,12 @@ tbody tr:hover {
   border-color: var(--blue-edge);
   color: var(--blue);
 }
+.pin span {
+  overflow-wrap: anywhere;
+}
 .pin select {
+  min-width: 0;
+  flex: 1;
   font-size: 12px;
   height: 30px;
   padding: 5px;

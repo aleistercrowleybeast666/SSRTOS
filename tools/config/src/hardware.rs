@@ -7,10 +7,24 @@ pub struct Peripheral {
     pub af: Option<u8>,
     #[serde(default)]
     pub pin_af: BTreeMap<String, u8>,
+    /// Alternative functions on a pad already used by this same controller.
+    /// Keep the primary pins/pin_af map stable for existing template callers.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub alternatives: BTreeMap<String, BTreeMap<String, u8>>,
     pub dma: Option<String>,
     #[serde(default, skip_serializing_if="Option::is_none")]
     pub adc: Option<crate::scan::Properties>,
 }
+impl Peripheral {
+    pub fn alternate_function(&self, pad: &str, signal: &str) -> Option<u8> {
+        if self.pins.get(pad).is_some_and(|primary| primary == signal) {
+            Some(self.pin_af.get(pad).copied().or(self.af).unwrap_or(0))
+        } else {
+            self.alternatives.get(pad)?.get(signal).copied()
+        }
+    }
+}
+
 pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
     let Some(input) = crate::platform::database(part) else {
         return BTreeMap::new();
@@ -25,12 +39,13 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
             db.insert("USB".into(),Peripheral{
                 irq:ss_stm32::silicon::c071::USB_IRQ as u16,
                 pins:BTreeMap::from([("PA11".into(),"USB_DM".into()),("PA12".into(),"USB_DP".into())]),
-                af:None,pin_af:BTreeMap::new(),dma:None,adc:None,
+                af:None,pin_af:BTreeMap::new(),alternatives:BTreeMap::new(),dma:None,adc:None,
             });
         }
         for peripheral in db.values_mut(){
             peripheral.pins.retain(|key,_|pin_id(key).is_some_and(|(b,i)|c.allows_pad(b,i)));
             peripheral.pin_af.retain(|key,_|peripheral.pins.contains_key(key));
+            peripheral.alternatives.retain(|key,_|peripheral.pins.contains_key(key));
         }
         for (name, irq) in [("WWDG", 0), ("IWDG", u16::MAX), ("RTC",u16::MAX)] {
             db.insert(
@@ -39,6 +54,7 @@ pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
                     irq,
                     pins: BTreeMap::new(),
                     pin_af: BTreeMap::new(),
+                    alternatives: BTreeMap::new(),
                     af: None,
                     dma: None,
                     adc: None,
@@ -305,14 +321,12 @@ impl Project {
                     let spec = desc.unwrap();
                     let cs = d.select_index(signal).is_some();
                     let software = cs && d.settings.get("hw_cs") != Some(&1);
-                    if !software && spec.pins.get(name) != Some(signal) {
-                        return Err(issue("pin/alternate-function mismatch"));
-                    }
-                    pin.af = spec.pin_af.get(name).copied().or(spec.af).unwrap_or(0);
                     if software {
-                        pin.af = 0;
                         pin.mode = 1;
                         pin.high = true;
+                    } else {
+                        pin.af = spec.alternate_function(name, signal)
+                            .ok_or_else(|| issue("pin/alternate-function mismatch"))?;
                     }
                     if crate::routing::i2c(&d.name) {
                         pin.open_drain = true;
@@ -521,7 +535,7 @@ impl Project {
                     selects=d.select_plans(&self.hardware,&pins,chip.clock_key(),hz,rates.cpu_hz).map_err(issue)?;
                     selects.remove(0)
                 } else {
-                    crate::routing::Route::resolve(d, chip.clock_key(), hz, rates.cpu_hz, &pins).map_err(issue)?
+                    crate::routing::Route::resolve(d, chip.clock_key(), hz, rates.cpu_hz, &pins, &self.hardware).map_err(issue)?
                 };
                 if crate::lptim::instance(&d.name) {
                     if !k.enforce_permissions || k.tick_hz==0 {

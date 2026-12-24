@@ -67,6 +67,7 @@ pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
             irq: hw.irq.into(),
             pins: BTreeMap::new(),
             pin_af: BTreeMap::new(),
+            alternatives: BTreeMap::new(),
             af: None,
             dma: None,
             adc: None,
@@ -76,6 +77,23 @@ pub fn extend(chip: &Chip, db: &mut BTreeMap<String, Peripheral>) {
         }
         for &(pin, signal, af) in pads {
             if crate::hardware::pin_id(pin).is_some_and(|(bank, i)| chip.allows_pad(bank, i)) {
+                spec.pins.insert(pin.into(), signal.into());
+                spec.pin_af.insert(pin.into(), af);
+            }
+        }
+    }
+    for &(family, name, pads) in crate::instances::ALTERNATES {
+        if chip.driver != family && chip.clock_key() != family {
+            continue;
+        }
+        let Some(spec) = db.get_mut(name) else { continue };
+        for &(pin, signal, af) in pads {
+            if !crate::hardware::pin_id(pin).is_some_and(|(bank, i)| chip.allows_pad(bank, i)) {
+                continue;
+            }
+            if spec.pins.contains_key(pin) {
+                spec.alternatives.entry(pin.into()).or_default().insert(signal.into(), af);
+            } else {
                 spec.pins.insert(pin.into(), signal.into());
                 spec.pin_af.insert(pin.into(), af);
             }
@@ -237,6 +255,7 @@ impl Route {
         hz: u32,
         core: u32,
         pins: &[crate::hardware::ResolvedPin],
+        board: &Hardware,
     ) -> Result<Self, &'static str> {
         let hw = instance(driver, &d.name)
             .ok_or("selected controller has no reviewed address and clock mapping")?;
@@ -277,7 +296,7 @@ impl Route {
             words[5] |= ss_stm32::native::I2C_TEN
         }
         if d.clearable() {
-            words[5] |= d.clear_mapping(driver)?
+            words[5] |= d.clear_mapping(driver, board)?
         }
         if d.event_bus() {
             words[5] |= 1 << 31;

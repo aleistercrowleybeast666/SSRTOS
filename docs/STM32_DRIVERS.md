@@ -132,6 +132,21 @@ settings={init=1,rising=64,falling=64,pull_up=64,speed_medium=256,open_drain=256
 - 对每条 EXTI 输入授予独占读权限。例中端点 6 和 8 应分开授权。每个线号允许一个端口。向量 23 共享线 5..9，向量 40 共享线 10..15，由生成器分派。首次调用 `ss_driver_gpio_edge_try` 或 Rust 的 `gpio_edge_try` 启用该线并返回 WOULD_BLOCK。中断保存输入采样并屏蔽该线，取走样本后重新启用。锁存期间的多次变化会合并。采样值代表中断处理时的电平，不能用作准确的脉冲计数或边沿时间戳。应用停止时丢弃未消费样本。
 - [六个 ARM 工程](../tests/engineering/gpio-build.json)含两种语言、两种模式和两个端口共享向量。原始 GPIO 测试的制品布局仍归旧版本。本次引脚表每行从 6 字节扩展至 8 字节，变更后的镜像必须重新验证。新增引脚配置及共享 EXTI 的实物表现未测。
 
+### 同一引脚选不同信号
+
+当同一控制器在某个引脚有多种复用选择，SSStudio 会把信号列在同一个按钮旁。点击引脚，再在下拉框选择角色。配置只保存信号，生成器按料号和封装确定 AF。例如在 [C071 示例](../tests/host/fixtures/c071-af.ioc)中，SPI1 的 PB6 可在 MISO、MOSI、SCK 间选择，对应 AF9、AF8、AF10，单次只能选一个。I²C1 的 PB7 可用作 AF6 的 SDA 或 AF14 的 SCL，总线恢复按已选信号分配两根线。原生路径和兼容路径共用引脚计划，每个物理脚仍限一个所有者。F411 支持 PB9 作为 I²C2 SDA，F401、F407 不能照搬该连线。
+
+平台维护者在本地运行以下命令。命令中的 JSON 是指向已安装资料的本地清单，不能随产品分发。
+
+```powershell
+python tools/stm32/alternates.py --local <本地清单.json> --suggest <新候选文件.toml>
+python tools/stm32/pads.py --local <本地清单.json> --write
+python tools/stm32/variants.py --local <本地清单.json>
+cargo test --frozen -p ss-config --test pin_startup -- --nocapture
+```
+
+第一步只收集已适配功能的引脚事实，检查同组每个可见该管脚和控制器的料号，条件不全时保留差异。复查芯片版本、手册及勘误后，才把适用规则纳入 `platform/stm32/alternates.toml`，再执行后续步骤。首选组合留在 `pads.toml`。F1 通过 AFIO 全局控制重映射，不走这套单脚 AFR 规则。候选数量不能反映整个芯片的 HAL 覆盖率。见[本地资料核对](../tests/engineering/alternates-10j.json)和[五个制品的引脚复核](../tests/engineering/af-10j.json)。
+
 ## 通用和高级定时器
 
 支持 F103 的 TIM1 至 4、F405/F407 的 TIM1 至 14、G474 的 TIM1 至 8 和 TIM15/16/17/20、H743 的 TIM1 至 8 和 TIM12 至 17。以封装路由为准。保留原先单路与无引脚 `internal_pwm` 接口。TIM5 仅供 Standard 使用，Protected 仍保留 TIM5 及 IRQ 50。TIM6/7 是基础计数器。TIM9/12/15 提供两路，TIM10/11/13/14/16/17 提供一路。其他定时器使用已映射的 CH1 至 CH4。参考 [ST AN4013](https://www.st.com/resource/en/application_note/an4013-stm32-crossseries-timer-overview-stmicroelectronics.pdf)。

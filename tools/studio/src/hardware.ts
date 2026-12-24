@@ -697,15 +697,30 @@ function deviceCard(d: Device) {
     .map(([pin, signal]) => {
       const active = d.pins.includes(pin),
         assigned = Object.hasOwn(hw.pins, pin) && !active
-      const af = db?.pin_af?.[pin] ?? db?.af
+      const choices = gpio
+        ? ['GPIO_Input', 'GPIO_Output']
+        : [signal, ...Object.keys(db?.alternatives?.[pin] ?? {})]
+      const describe = (role: string) => {
+        const af = db?.alternatives?.[pin]?.[role] ?? db?.pin_af?.[pin] ?? db?.af
+        return Number.isInteger(af) &&
+          profile().driver !== 'f103' &&
+          !(d.name.startsWith('SPI') && role.endsWith('_CS') && d.settings.hw_cs !== 1) &&
+          !d.name.startsWith('ADC') &&
+          !d.name.startsWith('DAC')
+          ? role + ' · AF' + af
+          : role
+      }
+      const labels = Object.fromEntries(
+        choices.map((role) => [role, gpio ? role : describe(role).slice(d.name.length + 1)]),
+      )
       const desc =
-        Number.isInteger(af) &&
-        profile().driver !== 'f103' &&
-        !(d.name.startsWith('SPI') && signal.endsWith('_CS') && d.settings.hw_cs !== 1) &&
-        !d.name.startsWith('ADC') &&
-        !d.name.startsWith('DAC')
-          ? signal + ' · AF' + af
-          : signal
+        choices.length === 1
+          ? describe(signal)
+          : choices.map((role) => role.slice(d.name.length + 1)).join(' / ')
+      const selector =
+        active && choices.length > 1
+          ? input(hw.pins, pin, { choices, choiceLabels: labels, render: true })
+          : ''
       const reserved = pin === 'PA13' || pin === 'PA14'
       const switchPad = () =>
         update(() => {
@@ -722,8 +737,8 @@ function deviceCard(d: Device) {
             refreshRanks(d, db)
           }
         })
-      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? tr('SWD 保留') : assigned ? tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : pin })}
-      ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned || (active && hw.pins[pin] !== signal) ? hw.pins[pin] : gpio ? 'GPIO' : desc)}</span>`}</div>`
+      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? pin + ' · ' + tr('SWD 保留') : assigned ? pin + ' · ' + tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : pin })}
+      ${selector || `<span>${esc(reserved ? 'SWD' : assigned || (active && hw.pins[pin] !== signal) ? hw.pins[pin] : gpio ? 'GPIO' : desc)}</span>`}</div>`
     })
     .join('')
   const toggleInit = toggle(tr('启动时初始化'), { enabled: d.settings.init === 1 }, 'enabled', '', {

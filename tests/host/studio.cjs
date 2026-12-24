@@ -156,6 +156,8 @@ async function main() {
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
   const profiles = {
+    '--alternate': ['minimal','--ioc',path.join(root,'tests/host/fixtures/c071-af.ioc'),
+      '--enable','SPI1,I2C1,USART1,TIM3','--endpoints','I2C1=0x52'],
     '--reimport': ['minimal','--mcu','STM32H743BIT6'],
     '--upper-ports': ['minimal','--mcu','STM32H743BIT6'],
     '--g431': ['components', '--mcu', 'STM32G431RBT6'],
@@ -278,6 +280,32 @@ async function main() {
     if(process.argv.includes('--multics')){
       await require('./studio_multics.cjs')(form)
       assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--alternate')){
+      await go('pcb')
+      const card=name=>page.locator('.device-card').filter({has:page.getByRole('heading',{name,exact:true})})
+      const spi=card('SPI1')
+      const select=spi.locator('select[data-key=PB6]')
+      assert.equal(await select.inputValue(),'SPI1_MISO')
+      for(const [signal,af] of [['SCK',10],['MISO',9],['MOSI',8]]) {
+        const option=select.locator('option[value=SPI1_'+signal+']')
+        assert.equal(await option.textContent(),signal+' · AF'+af)
+      }
+      assert.equal(await card('I2C1').locator('select[data-key=PB7]').inputValue(),'I2C1_SCL')
+      assert.equal(await card('TIM3').locator('select[data-key=PA8]').inputValue(),'TIM3_CH4')
+      assert(await card('I2C1').getByRole('button',{name:/PB6.*其他实例已占用/}).isDisabled())
+      await spi.getByRole('button',{name:'PA5',exact:true}).click()
+      await select.selectOption('SPI1_SCK')
+      await spi.getByRole('button',{name:'PA6',exact:true}).click()
+      await validate()
+      await trigger('[data-id=save]')
+      const hw=(await form.editor()).data.model.hardware
+      assert.equal(hw.pins.PB6,'SPI1_SCK')
+      assert.equal(hw.pins.PA6,'SPI1_MISO')
+      assert.equal(hw.pins.PA5,undefined)
+      assert.deepEqual(errors,[])
+      console.log('PASS C071 same-pad AF change, I2C/TIM round-trip and controller ownership')
       return
     }
     if(process.argv.includes('--reimport')){

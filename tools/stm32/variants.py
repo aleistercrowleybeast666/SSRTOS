@@ -9,6 +9,7 @@ import json
 import re
 import tomllib
 import cube
+import alternates
 import inventory
 import pads
 import silicon
@@ -167,6 +168,7 @@ def check_local(rows,lab):
     products=inventory.products(db)
     models=silicon.load()
     signals=list(pads.records(models,None))
+    additional=list(alternates.records(signals))
     dma=tomllib.loads(checked_file(silicon.ROOT/"platform/stm32/streams.toml").decode())
     headers={}
     descriptions={}
@@ -305,6 +307,15 @@ def check_local(rows,lab):
                     require(any(p["signal"]==signal[:-3]+"DE" and int(af) in p["af"] for p in info["pads"][pad]),
                             f"{name} {pad} DE mismatch")
                 checked+=1
+        for group,device,options in additional:
+            if group not in (driver,overlay) or device in row["omit"]:
+                continue
+            for pad,sig,af in options:
+                if admitted(row["gpio"],pad):
+                    signal=pads.reference_signal(driver,sig)
+                    require(alternates.matches(driver,info["pads"][pad],signal,af),
+                            f"{name} {pad} {sig} AF disagreement")
+                    checked+=1
         if driver in ("h743","g474") and "QUADSPI" not in row["omit"]:
             target="stm32g474re" if driver=="g474" else "stm32h743zi"
             config=silicon.ROOT/"platform/database"/(target+".toml")
