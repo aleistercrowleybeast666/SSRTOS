@@ -124,7 +124,7 @@ Rust 分别调用 `send_byte`、`receive_byte`、`uart_read_try` 和 `uart_dma_s
 | I²C v2 读写或组合 | `ss_driver_i2c_start` | `h.i2c_start` |
 | 取回或取消 | `ss_driver_bus_poll_try`、`ss_driver_bus_cancel` | `h.bus_poll_try`、`h.bus_cancel` |
 
-通过 `dma_rx=1` 和 `dma_tx=1` 选择 SPI 两个方向，I²C v2 可选任一方向或同时启用。F1/F4 的 I²C v1 继续使用分步传输。H743 的 I²C4 等仅能用 BDMA 的实例没有本适配器。应用调用应及时轮询。硬件自行移动已启动的数据，轮询推进重复 START、总线结束、片选释放和 IDLE 观察。IDLE 返回非空前缀时以实际长度为准。两次轮询间如果又来一帧，有合并或溢出的可能。连续长流可用字节中断环或下节循环 DMA，仍需适当调度。取消无法收回已发出的字节。
+通过 `dma_rx=1` 和 `dma_tx=1` 选择 SPI 两个方向，I²C v1 和 v2 可选任一方向或同时启用。H743 的 I²C4 等仅能用 BDMA 的实例没有本适配器。应用调用应及时轮询。硬件自行移动已启动的数据，轮询推进重复 START、总线结束、片选释放和 IDLE 观察。IDLE 返回非空前缀时以实际长度为准。两次轮询间如果又来一帧，有合并或溢出的可能。连续长流可用字节中断环或下节循环 DMA，仍需适当调度。取消无法收回已发出的字节。
 
 槽位 1 到 8 表示 DMA1 的通道 1 到 8 或 Stream 0 到 7，槽位 9 到 16 同理对应 DMA2。F103C8 只用 1 到 7。F407 的 CHSEL 由请求表给出，G474 和 H743 使用 DMAMUX1。请求表也记录尚未接入驱动的信号。给定硬件和配置，工具确定性地匹配可用资源，保留旧 USART2 TX 的硬连线或请求。冲突时配置拒绝。参考 [请求表](../platform/stm32/streams.toml)、[主机核查脚本](../tools/stm32/streams.py) 和 [7 个 ARM 构建结果](../tests/engineering/burst-build.json)。
 
@@ -218,3 +218,24 @@ C031、C071、G071 分别使用 DMA1 的通道 1 至 3、1 至 5、1 至 7。DMA
 ### H743 的软件 NSS
 
 在 `no_cs=1` 和由 GPIO 控制 CS 两种模式中，SPI v3 主机均保持软件 NSS 和内部 SSI 高电平。硬件 NSS 则由控制器管理。参考 [ST 的 SPI 初始化逻辑](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_spi.c)。原配置在不驱动 GPIO 时遗漏 SSI，寄存器模型已复现并覆盖初始化、收发、取消与再次提交。旧版 `no_cs` 的 SPI v3 运行结论需要重新验证。[三种传输路径](../tests/engineering/spi-ssm.json)只核查了 ARM 制品。Protected 仍需控制器或驱动管理 CS 的完整生命周期。
+
+### I²C v1 的 DMA
+
+F103、F401、F405、F407、F411、F415、F417 的可用 I²C 实例复用同一主机驱动。按封装引脚、静态分配的通道和设备授权选择。下例的权限只允许访问七位地址 0x3c。
+
+```toml
+# hardware.toml 的一条设备记录。先在 pins 表中给 PB6/PB7 分配 I2C1_SCL/I2C1_SDA
+[[devices]]
+name = "I2C1"
+pins = ["PB6", "PB7"]
+settings = { init = 1, speed_hz = 80000, dma_tx = 1, dma_rx = 1 }
+```
+
+```toml
+# system.toml 的所有者
+permissions = [{device="I2C1",first=60,last=60,rights=["read","write","dma"],exclusive=true}]
+```
+
+接口与分步传输相同。地址应答后才开放数据请求。TX 等待 DMA 完成和 BTF，组合访问再发起重复 START。RX 首字节即末字节时在地址事件处理 NACK，多个字节时使用 LAST。只有 STOP、控制器空闲和通道停止均确认后才发布接收缓存。若许可只有单个方向，请只开启对应的 DMA 开关，组合事务必须同时拥有读写和两个通道。地址与总线阶段由轮询推进，慢应用会延长占线。超时或取消无法回滚从设备已接受的数据。
+
+依据 [RM0008](https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=761)、[RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=859) 及本地 CubeMX 请求表。F405/407/415/417 的 [ES0182 §2.10.4](https://www.st.com/resource/en/errata_sheet/dm00037591.pdf#page=23) 记录了标准模式 88–100 kHz 重复起始时序限制，示例采用 80 kHz。其他芯片按自身勘误处理。[离线证据](../tests/engineering/i2c-v1-dma.json) 仅包括 IOC 生成、ARM 交叉构建与制品复核。物理从设备的 NACK、时钟拉伸和总线释放需上板核实。

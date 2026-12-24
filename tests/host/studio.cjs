@@ -267,6 +267,32 @@ async function main() {
       assert.deepEqual(errors,[])
       return
     }
+    if(process.argv.includes('--v1-dma')){
+      await go('pcb')
+      const i=page.locator('.device-card').filter({has:page.getByRole('heading',{name:'I2C1',exact:true})})
+      await i.locator('details[data-id=dma-I2C1] summary').click()
+      const k = name => i.locator('[data-key='+name+']')
+      await k('dma_tx').check()
+      await k('dma_rx').check()
+      await go('permissions')
+      await page.locator('.inner-card').filter({hasText:'I2C1'}).locator('.checks').getByLabel('dma',{exact:true}).check()
+      await validate()
+      await go('pcb')
+      await k('dma_rx_slot').selectOption('1')
+      await k('dma_tx_slot').selectOption('7')
+      await page.locator('#issue.error').filter({hasText:'DMA'}).waitFor()
+      await k('dma_tx_slot').selectOption('8')
+      await validate()
+      assert.match(await page.locator('#dma-plan').innerText(), /TX #8 · DMA1 S7 \/ Ch1/)
+      assert.match(await page.locator('#dma-plan').innerText(), /RX #1 · DMA1 S0 \/ Ch1/)
+      await trigger('[data-id=save]')
+      const dev=(await form.editor()).data.model.hardware.devices.find(d=>d.name==='I2C1')
+      assert.equal(dev.settings.dma_rx_slot,1)
+      assert.equal(dev.settings.dma_tx_slot,8)
+      assert.deepEqual(errors,[])
+      console.log('PASS F407 legacy I2C DMA, reserved USART2 stream, explicit route and grants')
+      return
+    }
     if(process.argv.includes('--raster')){
       await require('./studio_raster.cjs')(form)
       assert.deepEqual(errors,[])

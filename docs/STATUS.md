@@ -999,3 +999,10 @@ Native 的 Standard 与 Protected 共用静态 AXI RGB565 区和异步事务。�
 
 - 初次模型用例写错 SCB_CCR 模拟地址，实际走了缓存关闭分支。纠正后检查三行无效化和清理。复查纠正了所有者清理错误依赖 ip-burst 的条件。392 项主机测试通过，含 5 项新增，端口离线检查含 47 项源码及 14 项汇编链接反例，桌面 --raster 通过。
 - 首轮 Protected 因 SS421 缺端点约束停止。补充 Lean 静态授权、尺寸、容量和掩码约束。[四个独立 ARM 镜像](../tests/engineering/dma2d-build.json)通过构建与复核，覆盖 C/Rust、缓存开关，两份 Protected 各 134 个配置定理。拒绝 10 个不合法配置和 4 处制品变化。320 × 240 表面为 153600 B。对照 [驱动边界](STM32_DRIVERS.md#h743-dma2d-与片内画面)。没有实机结论，不能外推显示输出或总线时延。
+
+## 驱动第 8k 阶段 · I²C v1 DMA
+
+F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共用 DMAEN，仅在数据地址应答时开放。单字节先撤 ACK，多字节用 LAST。等待 BTF、STOP、控制器和通道静止，仲裁丢失不发 STOP。SSStudio 能选通道并显示冲突。
+
+- 395 项 Rust 主机测试通过，含 F1/F4 组合、十位纯读、单字节和错误分支。桌面 --v1-dma 在 F407 避开 USART2 固定流后保存、重读通过。另用本地 CubeMX 对照 F401/405/407/411/415/417 各一款可用 I²C 请求。
+- [5 个 ARM 镜像](../tests/engineering/i2c-v1-dma.json)，含两个 IOC 新建与无差异重导、F103 Standard 两项、F407 Protected 三项，拒绝 4 个配置及 8 个制品变化。物理状态 UNKNOWN，后续按 [I²C v1 使用条件](STM32_BUSES.md#i²c-v1-的-dma) 核对。

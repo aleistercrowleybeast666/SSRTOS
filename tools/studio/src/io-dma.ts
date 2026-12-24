@@ -51,7 +51,7 @@ export function dmaControls(d: Device, special: Set<string>) {
     uart = /^(US?ART|LPUART)\d+$/.test(d.name)
   const i2c = d.name.startsWith('I2C')
   if (!(adc || spi || uart || i2c)) return ''
-  if (i2c && (driver === 'f103' || driver === 'f407' || (driver === 'h743' && d.name === 'I2C4'))) return ''
+  if (i2c && driver === 'h743' && d.name === 'I2C4') return ''
   const specs: Record<string, number[][]> = {
     tx: adc ? [] : (pins[d.name + '_TX'] ?? []),
     rx: pins[adc ? d.name : d.name + '_RX'] ?? [],

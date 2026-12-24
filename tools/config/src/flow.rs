@@ -114,8 +114,8 @@ impl Device {
                 return Err("SPI DMA requires both directions and full duplex");
             }
         } else if routing::i2c(&self.name) {
-            if !matches!(driver, "g474" | "h743" | "c031" | "c071" | "g071") || self.name == "I2C4" && driver == "h743" {
-                return Err("I2C DMA needs the v2 IP and a DMA1/2 request. H7 I2C4 requires BDMA");
+            if !matches!(driver, "f103" | "f407" | "g474" | "h743" | "c031" | "c071" | "g071") || self.name == "I2C4" && driver == "h743" {
+                return Err("I2C DMA needs a mapped DMA1/2 request. H7 I2C4 requires BDMA");
             }
         } else {
             return Err("selected peripheral has no DMA transfer adapter");

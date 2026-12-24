@@ -444,8 +444,12 @@ impl<'a, R: FrameIo> Controller<'a, R> {
     }
 
     fn i2c(&mut self) -> Ss {
+        let sr = self.io.read(self.base + 0x14);
+        self.i2c_event(sr)
+    }
+
+    fn i2c_event(&mut self, sr: u32) -> Ss {
         let r = self.base;
-        let sr = self.io.read(r + 0x14);
         if sr & ERROR != 0 {
             return Err(SsResult::Io);
         }

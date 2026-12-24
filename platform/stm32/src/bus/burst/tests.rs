@@ -616,3 +616,145 @@ fn compact_dma_limits_mux_and_abort_do_not_touch_sibling_channels() {
         assert_eq!((c.io.read(mux + 4), c.io.read(other)), (53, 1));
     }
 }
+
+fn v1_frame(c: &mut Controller<'_, Model>, sr: u32) -> Ss<bool> {
+    c.io.map.insert(c.base + 0x14, sr);
+    Ok(c.step()?.is_some())
+}
+
+#[test]
+fn legacy_i2c_dma_write_waits_for_btf_then_read_waits_for_stop() {
+    for (map, hw, plan) in [
+        (F103, f103::I2C1, [0, 1, 6, 0, 7, 0, 0, 1]),
+        (F407, f407::I2C1, [0, 1, 7, 1, 1, 1, 0, 1]),
+    ] {
+        let b = hw.base;
+        let p = Route {
+            hw,
+            words: [16_000_000, 16, 100, 17, 80_000, 0],
+        };
+        let mut c = fixture(map, &p, &plan);
+        let (tx, rx) = (
+            map.lane(plan[2], plan[3]).unwrap(),
+            map.lane(plan[4], plan[5]).unwrap(),
+        );
+        c.io.write(b, 1);
+        c.io.write(b + 4, 16);
+        c.start(request(Bus::I2c, 2), &[9, 8]).unwrap();
+        assert_eq!(c.io.read(tx.cr + 8), b + 0x10);
+        assert_eq!(c.io.read(rx.cr + 8), b + 0x10);
+        assert_eq!(c.io.read(b + 4), 16);
+        assert_eq!(v1_frame(&mut c, SB), Ok(false));
+        assert_eq!(c.io.read(b + 0x10), 0xa4);
+        c.io.map.insert(b + 0x18, 7);
+        assert_eq!(v1_frame(&mut c, ADDR), Ok(false));
+        assert_eq!(c.io.read(b + 4), 16 | 0x800);
+        c.io.map.insert(b, 1);
+        c.io.map.insert(tx.cr + 4, 0);
+        let (dma, status, tx_tc, rx_tc) = if map == F103 {
+            (f103::DMA1, f103::DMA1, 2 << 20, 2 << 24)
+        } else {
+            (f407::DMA1, f407::DMA1 + 4, 32 << 16, 32)
+        };
+        c.io.map.insert(status, tx_tc);
+        assert_eq!(v1_frame(&mut c, TXE), Ok(false));
+        assert_eq!(c.io.read(b) & START, 0);
+        assert_eq!(v1_frame(&mut c, TXE | BTF), Ok(false));
+        assert_eq!(c.io.read(b + 4), 16);
+        assert_eq!(c.io.read(b) & START, START);
+        assert_eq!(v1_frame(&mut c, SB), Ok(false));
+        assert_eq!(c.io.read(b + 0x10), 0xa5);
+        c.io.map.insert(b + 0x18, 3);
+        c.io.map.insert(b, 1 | ACK);
+        assert_eq!(v1_frame(&mut c, ADDR), Ok(false));
+        assert_eq!(c.io.read(b + 4), 16 | 0x1800);
+        assert_eq!(v1_frame(&mut c, RXNE), Ok(false));
+        assert_eq!(c.io.read(b) & STOP, 0);
+        c.io.map.insert(rx.cr + 4, 0);
+        *c.io.map.entry(dma).or_default() |= rx_tc;
+        c.io.write_byte(RXMEM, 7);
+        c.io.write_byte(RXMEM + 1, 42);
+        assert_eq!(v1_frame(&mut c, 0), Ok(false));
+        assert_eq!(c.io.read(b) & STOP, STOP);
+        assert_eq!(c.io.read(b + 4), 16);
+        assert_eq!(v1_frame(&mut c, 0), Ok(false));
+        c.io.map.insert(b + 0x18, 0);
+        assert_eq!(v1_frame(&mut c, 0), Ok(false));
+        c.io.map.insert(b, 1 | ACK);
+        assert_eq!(c.step(), Ok(Some(&[7, 42][..])));
+        assert_eq!(c.io.read(b), 1);
+        assert!(!c.burst.active());
+    }
+}
+
+#[test]
+fn legacy_i2c_dma_ten_bit_read_has_no_write_payload_and_nacks_one_byte() {
+    let p = Route {
+        hw: f103::I2C2,
+        words: [8_000_000, 8, 50, 9, 80_000, crate::native::I2C_TEN],
+    };
+    let b = p.hw.base;
+    let mut c = fixture(F103, &p, &[0, 1, 0, 0, 5, 0, 255, 1]);
+    c.io.write(b, 1);
+    c.io.write(b + 4, 8);
+    c.start(
+        Transfer {
+            endpoint: 0x3ab,
+            ..request(Bus::I2c, 1)
+        },
+        &[],
+    )
+    .unwrap();
+    assert_eq!(v1_frame(&mut c, SB), Ok(false));
+    assert_eq!(c.io.read(b + 16), 0xf6);
+    assert_eq!(v1_frame(&mut c, 8), Ok(false));
+    assert_eq!(c.io.read(b + 16), 0xab);
+    c.io.map.insert(b + 24, 7);
+    assert_eq!(v1_frame(&mut c, ADDR), Ok(false));
+    assert_eq!(c.io.read(b + 4), 8);
+    assert_eq!(v1_frame(&mut c, SB), Ok(false));
+    assert_eq!(c.io.read(b + 16), 0xf7);
+    c.io.map.insert(b + 24, 3);
+    c.io.map.insert(b, 1 | ACK);
+    assert_eq!(v1_frame(&mut c, ADDR), Ok(false));
+    assert_eq!(c.io.read(b + 4), 8 | 0x800);
+    assert_eq!(c.io.read(b), 1 | STOP);
+    c.io.map.insert(b + 24, 0);
+    c.io.map.insert(b, 1);
+    c.io.map.insert(f103::DMA1 + 8 + 4 * 20 + 4, 0);
+    c.io.map.insert(f103::DMA1, 2 << 16);
+    c.io.write_byte(RXMEM, 0x78);
+    assert_eq!(v1_frame(&mut c, 0), Ok(false));
+    assert_eq!(c.step(), Ok(Some(&[0x78][..])));
+}
+
+#[test]
+fn legacy_i2c_dma_does_not_publish_after_address_loss_or_transfer_error() {
+    let p = Route {
+        hw: f407::I2C3,
+        words: [16_000_000, 16, 100, 17, 80_000, 0],
+    };
+    let b = p.hw.base;
+    for (event, fault, mode) in [
+        (0x200, 0, 1),
+        (0x400, 0, 0),
+        (ADDR, 0, 1),
+        (ADDR, 8 << 16, 7),
+    ] {
+        let mut c = fixture(F407, &p, &[0, 1, 5, 3, 3, 3, 0, 1]);
+        c.io.write(b, 1);
+        c.io.write(b + 4, 16);
+        c.start(request(Bus::I2c, 1), &[9]).unwrap();
+        assert_eq!(v1_frame(&mut c, SB), Ok(false));
+        c.io.map.insert(b + 24, mode);
+        c.io.map.insert(f407::DMA1, fault);
+        assert_eq!(v1_frame(&mut c, event), Err(SsResult::Io));
+        c.io.sequence.insert(b + 24, [mode, 0].into());
+        c.abort().unwrap();
+        assert_eq!(c.io.read(b + 4), 16);
+        assert!(!c.burst.active());
+        if event == 0x200 {
+            assert!(!c.io.trace.iter().any(|&(a, v)| a == b && v & STOP != 0));
+        }
+    }
+}

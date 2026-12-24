@@ -4,6 +4,8 @@
 use super::*;
 use ss_arm::cache::{Direction, Transfer as Lease};
 pub(crate) mod line;
+#[cfg(any(test, feature = "ip-i2c1-dma"))]
+mod i2c1;
 #[cfg(any(test, feature = "uart-ring"))]
 pub mod ring;
 pub use line::{Map, C031, C071, F103, F407, G071, G474, H743};
@@ -92,6 +94,8 @@ fn gate(p: &Route) -> Ss<(u32, u32)> {
         Ip::Uart2 => (b + 8, uart_mask),
         Ip::Spi1 | Ip::Spi2 => (b + 4, 3),
         Ip::Spi3 => (b + 8, 0xc000),
+        #[cfg(any(test, feature = "ip-i2c1-dma"))]
+        Ip::I2C1 => (b + 4, i2c1::DMAEN | i2c1::LAST),
         Ip::I2C2 => (b, 0xc000),
         _ => return Err(SsResult::Unsupported),
     })
@@ -115,6 +119,8 @@ fn data_registers(p: &Route) -> Ss<(u32, u32, usize)> {
             crate::silicon::layout::spi3::RXDR,
             p.width(),
         ),
+        #[cfg(any(test, feature = "ip-i2c1-dma"))]
+        Ip::I2C1 if selected::STEP_I2C => (16, 16, 1),
         Ip::I2C2 if selected::STEP_I2C => (40, 36, 1),
         _ => return Err(SsResult::Unsupported),
     })
@@ -179,6 +185,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                     return Err(SsResult::Invalid);
                 }
             }
+            #[cfg(any(test, feature = "ip-i2c1-dma"))]
+            Bus::I2c if p.hw.ip == Ip::I2C1 => self.check_v1_dma()?,
             Bus::I2c if self.io.read(b + 24) & 0x8004 != 0 || self.io.read(b) & 1 == 0 => {
                 return Err(SsResult::Busy)
             }
@@ -243,6 +251,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                 }
                 self.phase = Phase::Drain;
             }
+            #[cfg(any(test, feature = "ip-i2c1-dma"))]
+            Bus::I2c if p.hw.ip == Ip::I2C1 => self.begin_routed(p)?,
             Bus::I2c => {
                 self.io.write(self.base + 28, 0x3f30);
                 enable(
@@ -372,6 +382,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         let rx = self.burst.complete(&mut self.io, RX)?;
         let ready = match p.hw.ip {
             Ip::Uart1 | Ip::Uart2 if selected::UART => self.uart_ready(p, tx, rx)?,
+            #[cfg(any(test, feature = "ip-i2c1-dma"))]
+            Ip::I2C1 if selected::STEP_I2C => self.v1_dma_ready(p, tx, rx)?,
             Ip::I2C2 if selected::STEP_I2C => self.i2c_ready(p, tx, rx)?,
             Ip::Spi1 | Ip::Spi2 | Ip::Spi3 if selected::STEP_SPI => self.spi_ready(p, tx, rx)?,
             _ => return Err(SsResult::State),

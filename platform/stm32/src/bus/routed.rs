@@ -432,7 +432,7 @@ impl<R: FrameIo> Controller<'_, R> {
                 let sr = self.io.read(b + 24);
                 if v2 && self.phase != Phase::Lost && sr & V2_BUSY != 0 && sr & (1 << 9) == 0 {
                     self.io.write(b + 4, 1 << 14);
-                } else if !v2 && sr & MASTER != 0 {
+                } else if !v2 && self.phase != Phase::Lost && sr & MASTER != 0 {
                     self.io.update(b, 0, STOP);
                 }
                 self.io.fence();
