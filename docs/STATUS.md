@@ -1110,3 +1110,8 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 - 按 RM0440 系统总线别名链接单一 32 KiB 区域，避免 CCM 重复分配。元数据、内核外的寄存器适配、DMA 地址检查和调试模型同步。未改变调度、计费、MPU 算法及 Lean 模型。
 - 新增 `protected_small`。SSStudio 导入 G431K8T6 IOC 并重读 4 KiB 分区与 2 KiB 线程栈。CLI 评估将硬件条件、模板容量、实际构建与实测分开。保留 32 KiB Flash 的 SS503 记录。
 - [215 个映射](../tests/engineering/variants-9f.json)、[离线下载边界](../tests/engineering/probe-9f.json)、[四份 ELF 与一个容量拒绝](../tests/engineering/g4-ccm.json)。G431K8T6、G441RBT6 各复核 132 条生成义务。437 个 Rust 单测、默认布局对照、57 个源码与 14+1 个汇编/向量变异检查、Edge G431 向导通过。上阶段完整 Cortex-M 界面回归 30 组通过。本阶段无新增实板结果。
+
+## 驱动专项 9e 与 9f · 模板和 TIM2 回归
+
+- [27 个新增 Protected 构建](../tests/engineering/variants-9e-build.json)来自 `411c417` 隔离副本，与 [3 个代表型号和 1 个原有对照](../tests/engineering/budget-binding.json)合计覆盖 G471、G491、G4A1 的 30 个新增型号。每个新增构建复核 134 条生成义务和最终 ELF，Flash 80,178、RAM 50,264 字节。没有在这些芯片上运行过镜像。
+- 在 `22e3365` 的隔离副本运行 `python tests/host/starters.py`，2,191 组模板与型号组合完成新建、编辑器读回和静态校验，另核对默认值、拒绝及已有文件保护。该组未要求逐模板编译。
