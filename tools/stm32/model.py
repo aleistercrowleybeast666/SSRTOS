@@ -31,6 +31,9 @@ def match_profile(part, package):
     selected={**policy["instances"], **{n:policy["extra"][n]for n in v["extra"]}}
     policy = dict(policy, instances={n:instance for n,instance in selected.items() if n not in v["omit"]})
     policy.pop("extra",None)
+    if "QUADSPI" in v["omit"]:
+        policy.pop("quad",None)
+        policy["bases"]={k:b for k,b in policy["bases"].items() if k!="QUADSPI"}
     if v.get("banks"):
         policy["domains"]=variants.link_domains(v,policy["domains"])
         policy["vectors"]=v["irq_count"]
@@ -57,6 +60,30 @@ def header_for(options, part):
     return cmsis.Header(header)
 
 
+def quad_alias(info, ioc, requested, svd):
+    """Canonicalize G4's single QUADSPI1. Preserve the original input hashes."""
+    def name(k):
+        return "QUADSPI" if k=="QUADSPI1" else k
+
+    def signal(s):
+        return s.replace("QUADSPI1_","QUADSPI_",1) if s.startswith("QUADSPI1_") else s
+
+    for source in (info["ip"],svd):
+        if "QUADSPI1" in source:
+            require("QUADSPI" not in source,"conflicting QUADSPI controller aliases")
+            source["QUADSPI"]=source.pop("QUADSPI1")
+    for pad in info["pads"].values():
+        for pin in pad:
+            pin["signal"]=signal(pin["signal"])
+    for item in ("pins","dma"):
+        for rec in info["ip"].get("QUADSPI",{}).get(item,[]):
+            rec["signal"]=signal(rec["signal"])
+    if ioc:
+        ioc["instances"]=sorted(set(map(name,ioc["instances"])))
+        ioc["pins"]={p:signal(s) for p,s in ioc["pins"].items()}
+    return set(map(name,requested))
+
+
 def collect(options):
     ioc = cube.parse_ioc(options.ioc) if options.ioc else None
     part = (options.mcu or (ioc or {}).get("part") or "").upper()
@@ -76,6 +103,8 @@ def collect(options):
     profile = match_profile(part, info["identity"])
     header = header_for(options, part)
     svd, svd_info = svd_model.parse(options.svd) if options.svd else ({}, None)
+    if profile and profile["startup"]=="g474":
+        requested=quad_alias(info,ioc,requested,svd)
     require(info["ip"] or svd or header, "no device information available")
     inputs = [version(), dict(source="SSRTOS silicon.toml", version=1, license="MIT",
                               sha256=digest(checked_file(silicon.CONFIG))),
@@ -117,14 +146,23 @@ def collect(options):
         device = dict(info["ip"].get(name, dict(pins=[], dma=[], group=None, version=None)))
         if info["ip"] and name not in info["ip"]:
             warnings.append(name + " absent in package IP list")
+        routed=profile and (name in profile["instances"] or name=="QUADSPI" and "quad" in profile)
+        if name=="QUADSPI" and profile and not routed:
+            warnings.append("QUADSPI has no supported Bank 1 route in this package")
         if header:
-            device.update(silicon.header_gates(profile["startup"],name,header) if profile and name in profile["instances"] else header.peripheral(name))
+            device.update(silicon.header_gates(profile["startup"],name,header) if routed else header.peripheral(name))
         else:
             device.update(base=None,irq={},registers={},rcc={})
         if name in svd:
             svd_model.merge(device, svd[name])
         device["route"] = None
-        if profile and name in profile["instances"] and name in info["ip"]:
+        if routed and name in info["ip"]:
+            if name=="QUADSPI":
+                expected={"g474":"quadspi1_v4_1_Cube","h743":"quadspi1_v1_0_Cube"}
+                require(device.get("version")==expected[profile["startup"]],"unsupported QUADSPI revision")
+                required={"QUADSPI_CLK","QUADSPI_BK1_NCS",*(f"QUADSPI_BK1_IO{i}" for i in range(4))}
+                require(required<={p["signal"] for p in device["pins"] if p["af"]},
+                        "incomplete QUADSPI Bank 1 pins")
             route = silicon.route(profile, name)
             require(device["base"] in (None, route["base"]), "reviewed base conflict " + name)
             if device["irq"]:

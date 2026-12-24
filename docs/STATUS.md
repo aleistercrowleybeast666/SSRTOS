@@ -1137,3 +1137,8 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 - [新模板](../examples/serial_nor)和[控制器说明](STORAGE.md)适用于本地资料核对过的 75 个 G4 和 23 个 H7 配置。映射表按封装筛选全套 Bank 1 信号。G431/G441 和缺少 BK1_IO0 的三款 32 脚型号未开放。具名服务与原始识别路径独立。C 和 Rust 新增检查设备与缓冲长度的 nor_try，沿用 SVC 155。
 - [共享实现](../platform/stm32/src/quad.rs)配合[事务状态机](../platform/stm32/src/nor.rs)按 16/32 字节 FIFO 分段。G4 写前检查全块，半途失败隔离，擦除后读回 256 次。452 个 Rust 测试、12 个主机 C 适配器组合、31 个错误配置、全部 98 组模板的创建与往返校验、Edge IOC 新建流程通过。VS Code 核对 336 个签名。
 - [8 个 ARM 制品](../tests/engineering/qspi-10c.json)含 4 个 Protected、4 个 Standard，9 次制品变更和 6 次配置拒绝。G474 IOC 读服务 94538 B Flash / 42624 B RAM，G471 可写版仅构建，G4A1 用 Rust 直接调用和异步服务。[H743 双实例](../tests/engineering/qspi-dual-10c.json)仍满足原 128 KiB 布局，分区前余 848 B。未接板、未发命令到介质，实板增量 UNKNOWN。
+
+## 驱动专项 10d · 芯片资料同名控制器合并
+
+- 本地 `ss stm32 inspect / generate` 将 G4 的 QUADSPI1 与 QUADSPI 合并为一个控制器，保留原输入摘要。G491KCU6 的 Bank 1 不完整，保留资料但不生成可用路由。CMSIS 对照涵盖基址、门控、复位、时钟选择、IRQ 和 FIFO 位宽。仅新增主机描述和未使用的复位常量，不执行额外外设复位。
+- [七个型号的 171 个选中实例](../tests/engineering/port-quad-10d.json)完成寄存器及 C/Rust 绑定交叉编译。另核对两种名称的去重、未引出 IO0 的封装、215 个订货号和 58 个源码、14+1 个汇编变更检查。未操作目标板。

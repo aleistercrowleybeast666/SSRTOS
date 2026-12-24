@@ -146,7 +146,20 @@ def assess(work):
     print("PASS assessment, incomplete IOC, budget conflict and mode distinction")
 
 
+def quad(sources):
+    args=("stm32", "inspect", "--db", sources["mx"], "--select", "QUADSPI,QUADSPI1")
+    report=cli(*args,"--ioc",ROOT/"tests/host/fixtures/g474-quad.ioc")
+    require(list(report["devices"])==["QUADSPI"] and report["ioc"]["instances"]==["QUADSPI"]
+            and all(pin.startswith("QUADSPI_") for pin in report["ioc"]["pins"].values()),
+            "QUADSPI alias produced a second physical controller")
+    unbonded=cli(*args,"--mcu","STM32G491KCU6")
+    require(unbonded["devices"]["QUADSPI"]["route"] is None
+            and any("Bank 1" in s for s in unbonded["warnings"]),"exposed incomplete bank")
+    print("PASS QUADSPI1 is one controller, incomplete package retained as inventory only")
+
+
 def local(work, sources):
+    quad(sources)
     inventory = cli("stm32", "list", "--db", sources["mx"], "--filter", "STM32F407V")
     require(len(inventory["matches"]) >= 2, "no packages")
     print("PASS installed directory", inventory["count"], "references")
@@ -164,6 +177,10 @@ def local(work, sources):
         selection = list(load().get(key.lower(), {"instances":{"USART2":None}})["instances"])
         selected = cli("stm32", "inspect", "--mcu", part, "--db", sources["mx"])
         selection = sorted(k for k in selection if k in selected["devices"])
+        if key in ("G474","H743"):
+            require("QUADSPI" in selected["devices"] and "QUADSPI1" not in selected["devices"],
+                    "duplicate/missing QSPI identity")
+            selection.append("QUADSPI1" if key=="G474" else "QUADSPI")
         args = ("--db", sources["mx"], "--header", params["header"], "--hal", params["hal"],
                 "--select", ",".join(selection), "--out", work / part)
         if key in {"G474", "H743"}:
@@ -174,6 +191,13 @@ def local(work, sources):
         folder = Path(generated["folder"])
         data = json.loads((folder / "model.json").read_bytes())
         require(data["part"] == part and data["status"]["physical"] == "UNKNOWN", "model identity")
+        if key in ("G474","H743"):
+            dev=data["devices"]["QUADSPI"]
+            expect=(0xa0001000,95,16,8) if key=="G474" else (0x52005000,92,32,14)
+            require(tuple(dev["route"][v] for v in ("base","irq","fifo","bit"))==expect
+                    and dev["registers"]["DR"]["offset"]==32 and "QUADSPI1" not in data["devices"]
+                    and "QUADSPI_BK1_IO0" in [p["signal"] for p in dev["pins"]],
+                    "QUADSPI register base (not XIP), gates, FIFO and routed pins")
         d = data["devices"]["USART2"]
         require(d["base"] == 0x40004400, "UART address mismatch")
         if dma:
@@ -182,7 +206,7 @@ def local(work, sources):
         require((folder/"memory.ld").is_file(), "missing reviewed layout")
         compile_sources(folder, work, target)
         print("PASS", part, "generated register layer", len(selection), "instances", flush=True)
-        result[part] = {"generated":generated["generation"], "selected":selection, "target":target,
+        result[part] = {"generated":generated["generation"], "selected":sorted(data["devices"]), "target":target,
                         "scope":"register / C binding cross-compile only", "source":next(v["sha256"] for v in data["inputs"] if v.get("source")=="CMSIS device header"),
                         "generator":data["inputs"][0], "firmware":"UNKNOWN", "physical":"UNKNOWN"}
     return result

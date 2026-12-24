@@ -219,6 +219,10 @@ permissions = [{device="DAC3", rights=["write"], first=1, last=2, exclusive=true
 
 [片内 Flash 使用说明](INTERNAL_FLASH.md)覆盖四种编程单位、维护和独立 Bank 方式。仅 Standard 选择了分区、供电和独占授权才包含写驱动。提供布局查询、单字读取、提交擦除或编程及分步回读。没有选项字节、全片擦除、保护修改和固件自更新接口。Protected、真实断电恢复及寿命评估不在本次支持范围内。
 
+## QUADSPI 与外部 NOR
+
+[只读入门工程](../examples/serial_nor)按 75 个 G4、23 个 H7 的引脚表生成。可以选择芯片或从 IOC 导入。普通模式提供识别，具名服务负责分步读写与撤销，详见[权限、时序和取消边界](STORAGE.md#quadspi-具名服务与普通识别)。`ss stm32 inspect` 合并 G4 CubeMX 的 QUADSPI1 与设备头的 QUADSPI，使用控制寄存器基址，避免错用映射窗口地址。缺少 IO0 的小封装可以识别控制器，`route` 为空。[本地生成检查](../tests/engineering/port-quad-10d.json)将 G4 和 H7 的寄存器、门控、复位、FIFO 深度和 IRQ 一同核对。中间描述中的中断号不意味着运行时默认开中断。
+
 ## 批量存储
 
 具名卡一次 1 至 4 块，H743 可选 SDMMC1 单缓冲 IDMA。参阅[范围、缓存与停止](STORAGE.md#连续扇区与-h743-内部-dma)。可选[四线 SD 卡](STORAGE.md#四线-sd-卡)，新路径待实板。双缓冲、调速及其他存储 IP 留待适配。

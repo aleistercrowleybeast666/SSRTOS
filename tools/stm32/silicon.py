@@ -60,6 +60,12 @@ def load():
 
 
 def route(model, key):
+    if key=="QUADSPI" and "quad" in model:
+        q=model["quad"]
+        rcc=model["bases"]["RCC"]
+        return dict(base=model["bases"][key],enable=rcc+q["gate"],reset=rcc+q["reset"],
+                    bit=q["bit"],irq=q["irq"],clock=3,ip="quadspi",reset_bit=q["bit"],
+                    reset_shared=False,selector=rcc+q["mux"],shift=q["shift"],fifo=q["fifo"])
     base, bus, bit, irq = (model["instances"] if key in model["instances"] else model["extra"])[key]
     enable, reset, domain = model["bus"][bus]
     rcc = model["bases"]["RCC"]
@@ -74,6 +80,8 @@ def route(model, key):
 def header_gates(name, key, header):
     """Include shared names before checking a route against the vendor header."""
     found=header.peripheral(key)
+    if key=="QUADSPI" and name in {"g474","h743"}:
+        found["rcc"]=header.rcc["QSPI"]
     if name=="g071" and key in ("USART3","USART4","LPUART1"):
         vector="USART3_4_LPUART1"
         found["irq"]={vector:header.irq[vector]}
@@ -193,6 +201,8 @@ def compare(name, model, header):
                 header.irq["QUADSPI"]==q["irq"]<model["vectors"] and
                 all(regs[k]["offset"]==v for k,v in dict(CR=0,DCR=4,SR=8,FCR=12,DLR=16,CCR=20,
                                                          AR=24,DR=32).items()) and
+                rcc["AHB3RSTR"]["offset"]==q["reset"] and
+                header.macros.number("RCC_AHB3RSTR_QSPIRST_Pos")==q["bit"] and
                 rcc["AHB3ENR"]["offset"]==q["gate"] and rcc[sel]["offset"]==q["mux"] and
                 header.macros.number("RCC_AHB3ENR_QSPIEN_Pos")==q["bit"] and
                 header.macros.number("RCC_"+sel+"_QSPISEL_Pos")==q["shift"] and
