@@ -127,6 +127,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (p.has_lptim(),185,188),
         (p.uart_events(),189,189),
         (p.has_dma2d(),190,190),
+        (p.has_frames(),191,193),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {
@@ -685,6 +686,13 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                 row == binding,
                 "DMA owner, slot, request or staging mismatch",
             )?;
+        }
+        let frames=p.frame_plan()?;
+        let raw=image.table("FRAME_PLAN",frames.windows.len()*16)?;
+        for (r,plan) in raw.chunks_exact(16).zip(frames.windows) {
+            for (i,n) in plan.into_iter().enumerate(){
+                check(word(r,i*4)==n,"frame allocation table mismatch")?;
+            }
         }
         let edges = p.exti_routes()?;
         let edge = image.table("EDGE_PLAN", edges.len() * 6)?;

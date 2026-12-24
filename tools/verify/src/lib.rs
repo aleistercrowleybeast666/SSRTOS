@@ -81,7 +81,9 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let bytes = fs::read(out.join("firmware.elf"))?;
     let bdma_slots=p.bdma_slots()?;
     let main_slots=p.burst_slots()? - bdma_slots;
-    let bdma_bytes=bdma_slots as u32*64;
+    let frame_plan=p.frame_plan()?;
+    let bdma_bytes=bdma_slots as u32*64+frame_plan.d3_bytes;
+    check(frame_plan.d3_bytes<=bdma_slots as u32*4096,"invalid D3 frame reservation")?;
     check(bdma_slots==0 || (!sim && chip.driver=="h743" && bdma_slots<=8),
         "SRAM4 staging requires physical H743 configuration")?;
     let main = Image::layout(&bytes,flash_base..flash_end,ram_base..kernel_limit-msp,
@@ -366,6 +368,27 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         None
     };
+    let frame_pool=if frame_plan.main_bytes!=0 {
+        let (addr,span)=main.allocation("ss_frame_staging")?;
+        let end=addr.checked_add(span).ok_or("frame allocation wraps")?;
+        check(!sim && span==frame_plan.main_bytes && addr.is_multiple_of(32) &&
+            addr>=ram_base && end<=kernel_limit-msp &&
+            !(chip.driver=="h743" && main_slots>0 && (addr<0x2400_0000 || end>0x2408_0000)),
+            "invalid frame allocation, alignment or DMA reachability")?;
+        for (active,name) in [
+            (dma.is_some(),"ss_dma_staging"),(burst.is_some(),"ss_burst_staging"),
+            (card_idma.is_some(),"ss_card_staging"),(p.has_dma2d(),"ss_raster_surface")
+        ] {
+            if active{
+                let (other,n)=main.allocation(name)?;
+                check(other>=end||other.checked_add(n).is_some_and(|e|e<=addr),"frame buffers overlap DMA storage")?;
+            }
+        }
+        Some(json!({"address":addr,"bytes":span,"alignment":32}))
+    }else{
+        check(main.symbol("ss_frame_staging").is_err(),"unexpected frame staging")?;
+        None
+    };
     let raster = if p.has_dma2d() {
         let (addr,span)=main.allocation("ss_raster_surface")?;
         let end=addr.checked_add(span).ok_or("DMA2D surface overflow")?;
@@ -636,7 +659,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"bdma_staging":bdma,"card_idma":card_idma,"raster":raster,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,"internal_data":p.flash_partition()?,
+        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"bdma_staging":bdma,"frame_staging":frame_pool,"frame_layout":frame_plan,"card_idma":card_idma,"raster":raster,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,"internal_data":p.flash_partition()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_status":"UNKNOWN"},
         "simulation":sim,"mode":s.mode
     }))

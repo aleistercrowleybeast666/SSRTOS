@@ -55,17 +55,37 @@ struct Lines<const N:usize>([[u8;64];N]);
 static DMA_LINES: super::SingleCore<Lines<{super::BURST_SLOTS}>> =
     super::SingleCore(super::UnsafeCell::new(Lines([[0; 64]; super::BURST_SLOTS])));
 
+#[cfg(any(ss_bdma,ss_frame_main))]
+#[repr(C,align(32))]
+struct Windows<const N:usize>([u8;N]);
+
+#[cfg(ss_frame_main)]
+#[used]
+#[link_section = ".bss.ss_frame_staging"]
+#[export_name = "ss_frame_staging"]
+static FRAMES:super::SingleCore<Windows<{super::FRAME_BYTES}>> =
+    super::SingleCore(super::UnsafeCell::new(Windows([0;super::FRAME_BYTES])));
+
+#[cfg(all(ss_bdma,not(ss_frame)))]
+const D3_SPAN:usize=super::BDMA_SLOTS*64;
+#[cfg(all(ss_bdma,ss_frame))]
+const D3_SPAN:usize=super::BDMA_SLOTS*64+super::D3_EXTRA;
+
 // Dedicated NOLOAD reservation. No reference to uninitialized SRAM4 is
 // formed. init_bdma primes full ECC words before cache enable and clients.
 #[cfg(ss_bdma)]
 #[used]
 #[link_section = ".ss.bdma"]
 #[export_name = "ss_bdma_staging"]
-static BDMA_LINES: super::SingleCore<core::mem::MaybeUninit<Lines<{super::BDMA_SLOTS}>>> =
+static BDMA_LINES: super::SingleCore<core::mem::MaybeUninit<Windows<D3_SPAN>>> =
     super::SingleCore(super::UnsafeCell::new(core::mem::MaybeUninit::uninit()));
 
 #[cfg(ss_bdma)]
 pub(super) fn init_bdma() -> ss_core::Ss {
+    #[cfg(ss_frame)]
+    return ss_stm32::bus::burst::init_bdma_frames(&mut Io, BDMA_LINES.0.get() as u32,
+        super::BDMA_SLOTS as u32,super::D3_EXTRA as u32);
+    #[cfg(not(ss_frame))]
     ss_stm32::bus::burst::init_bdma(&mut Io,BDMA_LINES.0.get() as u32,
         (super::BDMA_SLOTS*64) as u32)
 }
@@ -83,6 +103,31 @@ static RASTER: super::SingleCore<Surface> =
 // Naturally aligned register accesses and private, prevalidated SRAM windows.
 #[cfg(ss_bus)]
 impl ss_stm32::bus::FrameIo for Io {
+    #[cfg(ss_frame)]
+    fn frame_window(&self,device:u16)->Option<ss_stm32::bus::frame::Window>{
+        let &[_,n,tx,rx]=super::FRAME_PLAN.iter().find(|r|r[0]==u32::from(device))?;
+        if !(65..=4096).contains(&n){return None}
+        let address=|offset:u32|->Option<u32>{
+            if offset==u32::MAX{return Some(0)}
+            if offset&31!=0{return None}
+            let d3=offset>>31!=0;
+            let pos=offset&0x7fff_ffff;
+            let end=pos.checked_add(n.next_multiple_of(32))?;
+            if d3 {
+                #[cfg(ss_bdma)]
+                if end<=super::D3_EXTRA as u32 {
+                    return (BDMA_LINES.0.get() as u32).checked_add(super::BDMA_SLOTS as u32*64+pos)
+                }
+            }else{
+                #[cfg(ss_frame_main)]
+                if end<=super::FRAME_BYTES as u32 {
+                    return (FRAMES.0.get() as u32).checked_add(pos)
+                }
+            }
+            None
+        };
+        Some(ss_stm32::bus::frame::Window{tx:address(tx)?,rx:address(rx)?,capacity:n as usize})
+    }
     #[cfg(ss_dma2d)]
     fn raster_surface(&self) -> Option<(u32, u32)> {
         Some((RASTER.0.get() as u32, super::RASTER_BYTES as u32))

@@ -130,7 +130,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |uart_send_try / uart_receive_try|按配置使用 7、8 或 9 位整数，接收使用指针。启用 rx_irq 时从同一接收队列读一个字节|写或读，未就绪 WOULD_BLOCK|
 |uart_read_try|设备、当前线程栈上的 SsDriverPacket，取连续接收队列的可用前缀，最多 64 字节。环形 DMA 每次最多 32 字节，idle=1 可提前取短尾包。9 位按小端双字节返回完整数据字|rx_irq=1 或 dma_circular=1，独占读，空返回 WOULD_BLOCK，丢字节后报告 OVERFLOW 或 IO|
 |uart_dma_start|端点 0、栈上 SsBusRequest、超时 tick。发送、接收或同时收发，IDLE 可提前完成非空前缀。环形接收时仅提交发送。9 位载荷用小端双字节，长度按字节且须为偶数|DMA 及对应方向。成功取 generation 后通过 bus_poll_try 或 bus_cancel 完成|
-|adc_scan_start|设备、超时、输出 generation。按引脚顺序采集，可追加内部参考，bus_poll_try 获取小端 16 位码值|静态通道、触发和 DMA 配置，按通道授权|
+|adc_scan_start|设备、超时、输出 generation。按静态顺序采集，可混排片内温度、VBAT、参考和外部输入，bus_poll_try 获取小端 16 位码值|静态通道、触发和 DMA 配置，按通道授权|
 |sdram_window|设备、权限位 1 读 2 写、栈上 SsRegion。输入相对偏移和长度，成功将偏移换成映射地址|Standard 平坦内存独占授权，非空并按整字对齐，检查控制器和权限|
 |sdram_read_word / sdram_write_word|设备、相对字节偏移、读取结果指针或写入值。每次一个 32 位字|应用线程访问，非 DMA。硬件总线错误可能触发异常|
 |usb_control|设备、命令、参数、栈上返回值。连接、轮询事件、复位、地址、配置、暂停、恢复、端点 STALL 和断开|独占读写 0，由连接线程维护会话|
@@ -146,6 +146,9 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |i2c_start|设备、未移位地址。默认 7 位，address_bits=10 使用 0..1023。Rust 的 i2c_start_at 接收 u16。栈上 SsBusRequest、超时 tick。写、读或重复 START 组合，每方向 0..64 字节，至少一字节|分步 I²C，按方向授权，组合要求同条读写授权|
 |bus_poll_try|设备、generation、栈上 SsDriverPacket。每次至多推进一个事件，成功返回完整接收前缀|发起线程，未完成 WOULD_BLOCK，超时 TIMEOUT，陈旧代次 STALE|
 |bus_cancel|设备、generation。撤销在途事务，已发送字节不可撤回|发起线程，停机未确认返回 BUSY 并隔离|
+|bus_frame_start|设备、端点、栈上 SsBusFrameRequest、总超时。返回 generation，只收立即启动|启用 frame_bytes 的 SPI、I²C、UART，按方向及 DMA 校验|
+|bus_frame_write|设备、generation、栈上 SsBusFrameWrite。offset 从零连续递增，最后一段启动硬件|发起线程，每次提交 1 到 64 字节|
+|bus_frame_read_try|设备、generation、栈上 SsBusFrameReply。WOULD_BLOCK 未完成，OK 后按 offset 和 length 取出，累计至 total 释放|发起线程，纯发送完成返回空段，取消用 bus_cancel|
 |spi_transfer / spi_transfer_word|片选号，发送数据，接收指针，单次片选下交换 8/16 位|读写，轮询|
 |i2c_read / i2c_write|7 位从机地址，8 位寄存器，读出指针或写入值|按读写方向授权，有界同步|
 |can_submit_try|栈上 SsCanFrame、超时 tick 和 ticket 输出。0 选择配置上限，扩展 ID 置位 31，FD 和 BRS 需控制器支持|写，复制 0..64 字节，成功表示提交|

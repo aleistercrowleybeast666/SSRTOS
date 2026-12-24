@@ -175,7 +175,7 @@ export function deviceOptions(d: Device, route?: Json) {
     option(
       'event_irq',
       tr('中断收发'),
-      tr('独占串口，发送和接收共 64 字节。与接收队列、DMA 和 LIN 互斥。'),
+      tr('独占串口，普通请求收发共 64 字节。与接收队列、DMA 和 LIN 互斥。'),
       dma || !!d.dma || !!o.rx_irq || !!o.lin,
       () => {
         d.irq = route.irq

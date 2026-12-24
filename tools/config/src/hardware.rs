@@ -187,6 +187,7 @@ impl Project {
             self.check_scans(&result)?;
             self.exti_routes()?;
             self.dma_plan()?;
+            self.frame_plan()?;
         }
         Ok(result)
     }
@@ -462,6 +463,7 @@ impl Project {
                     return Err(issue("I2C recovery requires an enabled single-master bus, 64..100000 Hz kernel ticks and a separate exclusive manage grant on 0"));
                 }
             }
+            d.check_frame().map_err(issue)?;
             let staged_bus = d.stepped_bus(self.system.mode, chip.driver);
             let staged_adc = d.stepped_adc(self.system.mode);
             if (staged_bus || staged_adc)

@@ -60,6 +60,7 @@ GROUPS = [
     ("SS_LPTIM", 185, "driver_lptim_start driver_lptim_sample driver_lptim_take driver_lptim_cancel"),
     ("SS_UART_EVENTS", 189, "driver_uart_irq_start"),
     ("SS_DMA2D", 190, "driver_dma2d_start"),
+    ("SS_FRAME", 191, "driver_bus_frame_start driver_bus_frame_write driver_bus_frame_read_try"),
     ("SS_SIMULATION", 250, "arch_simulation_end"),
 ]
 FEATURES = {gate for gate, _, _ in GROUPS if gate}

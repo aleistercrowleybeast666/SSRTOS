@@ -31,6 +31,8 @@ LOCAL = {
     "ss::dynamic::Allocation::bytes_mut": "独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。",
     "ss::app::Sample::timestamp": "将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。",
     "ss::app::RecordInfo::timestamp": "把定长消息元数据的高低两个 32 位时间字段拼成 64 位 tick，不读取队列。",
+    "ss::driver::BusFrameReply::bytes": "借用已完成长帧中当前分段的有效数据，每段最多 64 字节。",
+    "ss::driver::BusFrameReply::is_last": "检查当前分段是否已到实际接收末尾。纯发送的空回复也标记为末段。",
     "ss::driver::DriverPacket::bytes": "借用本次接收包的有效字节，不读取设备，返回切片长度最多 64 B。",
 }
 
@@ -58,6 +60,7 @@ DEVICE_METHODS = {
     ("sdio_command", "sd_read_try", "card_try"): ["SDIO", "SDMMC1"],
     ("spi_byte", "spi_word", "spi_start", "spi_exchange_start"): instances("SPI"),
     ("read_register", "write_register", "i2c_start", "i2c_start_at", "i2c_recover_start"): instances("I2C"),
+    ("bus_frame_start", "bus_frame_write", "bus_frame_read_try"): instances("SPI", "I2C", "USART", "UART", "LPUART"),
     ("bus_poll_try", "bus_cancel"): instances("SPI", "I2C", "USART", "UART", "LPUART", "ADC"),
     ("can_send", "can_receive", "can_submit_try", "can_status", "can_cancel", "can_read_try",
      "can_diagnostics", "can_recover"): instances("CAN", "FDCAN"),

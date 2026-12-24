@@ -29,6 +29,7 @@ mod gpio;
 pub mod hardware;
 pub mod scan;
 pub mod flow;
+pub mod frames;
 mod instances;
 pub mod ioc;
 mod lanes;

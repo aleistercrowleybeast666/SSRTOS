@@ -38,6 +38,7 @@ pub fn uart_setting(k: &str) -> bool {
         || matches!(
             k,
             "baud"
+                | "frame_bytes"
                 | "data_bits"
                 | "parity"
                 | "stop_bits"

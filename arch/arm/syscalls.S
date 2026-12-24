@@ -850,6 +850,24 @@ ss_driver_dma2d_start:
     bx lr
 #endif
 
+#ifdef SS_FRAME
+.global ss_driver_bus_frame_start
+.thumb_func
+ss_driver_bus_frame_start:
+    ss_call 191
+    bx lr
+.global ss_driver_bus_frame_write
+.thumb_func
+ss_driver_bus_frame_write:
+    ss_call 192
+    bx lr
+.global ss_driver_bus_frame_read_try
+.thumb_func
+ss_driver_bus_frame_read_try:
+    ss_call 193
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

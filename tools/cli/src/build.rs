@@ -186,7 +186,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             if self.sim || chip.driver!="h743" || bdma>8 {
                 return Err("SS208 BDMA requires an H743 target with dedicated D3 SRAM4".into())
             }
-            let span=bdma*64;
+            let span=bdma*64+self.p.frame_plan()?.d3_bytes as usize;
             script=script.replace("/* @BDMA_MEMORY@ */",&format!(
                 "D3 (rw) : ORIGIN = 0x38000000, LENGTH = {span}"))
                 .replace("/* @BDMA_SECTION@ */",&format!(
@@ -378,6 +378,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.has_timer_routes(), "ss_wave"),
                 (self.p.has_capture(), "ss_capture"),
                 (self.p.has_burst(), "ss_burst"),
+                (self.p.has_frames(),"ss_frame"),
+                (self.p.frame_plan()?.main_bytes>0,"ss_frame_main"),
                 (self.p.bdma_slots()? != 0, "ss_bdma"),
                 (self.p.burst_slots()? > self.p.bdma_slots()?, "ss_burst_main"),
                 (self.p.burst_uart(), "ss_uart_burst"),
@@ -566,6 +568,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 if self.p.has_scan() { a.push("-DSS_ADC_SCAN".into()); }
                 if self.p.uart_events() { a.push("-DSS_UART_EVENTS".into()); }
                 if self.p.has_dma2d() { a.push("-DSS_DMA2D".into()); }
+                if self.p.has_frames(){a.push("-DSS_FRAME".into());}
                 if self.p.burst_uart() { a.push("-DSS_UART_BURST".into()); }
                 if self.p.has_capture() {
                     a.push("-DSS_CAPTURE".into());

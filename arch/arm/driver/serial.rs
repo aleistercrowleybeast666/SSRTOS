@@ -72,6 +72,60 @@ impl Runtime {
             generation: arg,
         };
         match op {
+            #[cfg(ss_frame)]
+            191..=193 => {
+                // Each ABI record must fit the active thread's live stack
+                // above the exception frame. No user pointer survives this SVC.
+                let addr=ptr as usize;
+                let extent=match op {191=>12,192=>72,_=>76};
+                self.output_word(self.actual,frame,addr)?;
+                if !self.saved[self.actual].contains(addr,extent) {
+                    return Err(SsResult::Denied);
+                }
+                let driver=&mut self.driver;
+                let service=&mut driver.buses[index];
+                match op {
+                    191=>{
+                        use ss_driver::bus::{Bus,Transfer};
+                        use ss_stm32::silicon::Ip;
+                        let d=DEVICES.get(usize::from(device)).ok_or(SsResult::Invalid)?;
+                        let Kind::Route(i)=d.kind else {return Err(SsResult::Unsupported)};
+                        let bus=match IP_ROUTES.get(i as usize).ok_or(SsResult::State)?.hw.ip {
+                            Ip::I2C1|Ip::I2C2=>Bus::I2c,
+                            Ip::Spi1|Ip::Spi2|Ip::Spi3=>Bus::Spi,
+                            Ip::Uart1|Ip::Uart2 if d.dma=>Bus::Uart,
+                            Ip::Uart1|Ip::Uart2=>Bus::UartIrq,
+                            _=>return Err(SsResult::Unsupported)
+                        };
+                        let request=Transfer{device,bus,thread,owner,endpoint:arg,
+                            receive:read(addr+4) as usize,timeout:read(frame+12)};
+                        let ticket=service.start_frame(&mut driver.manager,&GRANTS,request,read(addr) as usize,now)?;
+                        write(addr+8,ticket);
+                    }
+                    192=>{
+                        let offset=read(addr) as usize;
+                        let n=read(addr+4) as usize;
+                        let mut data=[0u8;ss_driver::bus::CAPACITY];
+                        if n>data.len(){return Err(SsResult::Invalid)}
+                        // SAFETY: the checked 72-byte record contains both
+                        // words and the complete initialized prefix of length n.
+                        unsafe {core::ptr::copy_nonoverlapping((addr+8) as *const u8,data.as_mut_ptr(),n);}
+                        service.write_frame(&mut driver.manager,token,now,offset,&data[..n])?;
+                    }
+                    _=>{
+                        service.read_frame(&mut driver.manager,token,now,|part|{
+                            let n=part.size();
+                            // SAFETY: the checked 76-byte stack reply contains
+                            // three words and 64 bytes. Fragment::size never
+                            // exceeds 64. The source is private to this call.
+                            unsafe { core::ptr::copy_nonoverlapping(part.bytes.as_ptr(),(addr+12) as *mut u8,n); }
+                            write(addr,part.offset as u32);
+                            write(addr+4,part.total as u32);
+                            write(addr+8,n as u32);
+                        })?;
+                    }
+                }
+            }
             #[cfg(ss_bus_recover)]
             166 => {
                 self.output_word(self.actual, frame, ptr as usize)?;

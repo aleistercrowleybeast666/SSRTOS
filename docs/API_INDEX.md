@@ -1,6 +1,6 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 161 个 C 入口，Rust 提供 165 个公开函数或方法，对应其中 152 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+SDK 头文件有 164 个 C 入口，Rust 提供 170 个公开函数或方法，对应其中 155 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
 其中 9 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
@@ -89,6 +89,9 @@ SDK 头文件有 161 个 C 入口，Rust 提供 165 个公开函数或方法，�
 |`SsResult ss_driver_i2c_recover_start(SsId id, SsTick timeout, uint32_t *generation);`|[`ss::driver::Device::i2c_recover_start`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_bus_poll_try(SsId id, uint32_t generation, SsDriverPacket *packet);`|[`ss::driver::Device::bus_poll_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_bus_cancel(SsId id, uint32_t generation);`|[`ss::driver::Device::bus_cancel`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_bus_frame_start(SsId id, uint32_t endpoint, SsBusFrameRequest *request, SsTick timeout);`|[`ss::driver::Device::bus_frame_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_bus_frame_write(SsId id, uint32_t generation, const SsBusFrameWrite *part);`|[`ss::driver::Device::bus_frame_write`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_bus_frame_read_try(SsId id, uint32_t generation, SsBusFrameReply *part);`|[`ss::driver::Device::bus_frame_read_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_spi_transfer(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);`|[`ss::driver::Device::spi_byte`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_spi_transfer_word(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);`|[`ss::driver::Device::spi_word`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_i2c_read(SsId id, uint32_t address, uint32_t reg, uint32_t *value);`|[`ss::driver::Device::read_register`](../sdk/rust/src/lib.rs)|
@@ -239,6 +242,8 @@ SDK 头文件有 161 个 C 入口，Rust 提供 165 个公开函数或方法，�
 - [`ss::driver::CanFrame::new`](../sdk/rust/src/lib.rs) 复制至多 64 字节至本地帧。提交时另行检查 ID、DLC、标志及权限。
 - [`ss::driver::CanFrame::bytes`](../sdk/rust/src/lib.rs) 借用帧的有效数据前缀，不访问总线。
 - [`ss::driver::CanTxState::terminal`](../sdk/rust/src/lib.rs) 判断是否已离开发送、撤销或重试状态。终态也可能是超时或失败。
+- [`ss::driver::BusFrameReply::bytes`](../sdk/rust/src/lib.rs) 借用已完成长帧中当前分段的有效数据，每段最多 64 字节。
+- [`ss::driver::BusFrameReply::is_last`](../sdk/rust/src/lib.rs) 检查当前分段是否已到实际接收末尾。纯发送的空回复也标记为末段。
 - [`ss::driver::DriverPacket::bytes`](../sdk/rust/src/lib.rs) 借用本次接收包的有效字节，不读取设备，返回切片长度最多 64 B。
 - [`ss::storage::Client::active`](../sdk/rust/src/storage.rs) 查询本地客户端是否仍有请求在途。不读取介质或消息队列。
 

@@ -1,0 +1,15 @@
+version = 1
+mcu = "STM32F407VET6"
+package = "LQFP100"
+board = "UART-RX-HSI"
+cpu_hz = 16000000
+flash_bytes = 131072
+ram_bytes = 131072
+
+[pins]
+PA3 = "USART2_RX"
+
+[[devices]]
+name = "USART2"
+pins = ["PA3"]
+settings = { init=1, direction=2, baud=115200, idle=1, dma_rx=1, frame_bytes=512 }

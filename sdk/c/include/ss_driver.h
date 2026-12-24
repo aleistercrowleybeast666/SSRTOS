@@ -31,6 +31,30 @@ typedef struct
     uint8_t data[SS_DRIVER_PACKET_BYTES];
 } SsBusRequest;
 
+/* Extended frames use independent stack records, one generation and deadline.
+ * The sizes count bytes even when each hardware word spans several bytes. */
+typedef struct
+{
+    uint32_t tx_length;
+    uint32_t rx_length;
+    uint32_t generation;
+} SsBusFrameRequest;
+
+typedef struct
+{
+    uint32_t offset;
+    uint32_t length;
+    uint8_t data[SS_DRIVER_PACKET_BYTES];
+} SsBusFrameWrite;
+
+typedef struct
+{
+    uint32_t offset;
+    uint32_t total;
+    uint32_t length;
+    uint8_t data[SS_DRIVER_PACKET_BYTES];
+} SsBusFrameReply;
+
 typedef enum
 {
     SS_DMA2D_FILL = 0,
@@ -64,9 +88,13 @@ typedef struct
 } SsDriverPacket;
 
 #ifdef __cplusplus
-static_assert(sizeof(SsBusRequest) == 76 && sizeof(SsDriverPacket) == 68, "SSRTOS bus ABI");
+static_assert(sizeof(SsBusRequest) == 76 && sizeof(SsDriverPacket) == 68 &&
+    sizeof(SsBusFrameRequest) == 12 && sizeof(SsBusFrameWrite) == 72 &&
+    sizeof(SsBusFrameReply) == 76, "SSRTOS bus ABI");
 #else
-_Static_assert(sizeof(SsBusRequest) == 76 && sizeof(SsDriverPacket) == 68, "SSRTOS bus ABI");
+_Static_assert(sizeof(SsBusRequest) == 76 && sizeof(SsDriverPacket) == 68 &&
+    sizeof(SsBusFrameRequest) == 12 && sizeof(SsBusFrameWrite) == 72 &&
+    sizeof(SsBusFrameReply) == 76, "SSRTOS bus ABI");
 #endif
 
 #ifdef __cplusplus
@@ -161,6 +189,15 @@ SsResult ss_driver_i2c_recover_start(SsId id, SsTick timeout, uint32_t *generati
  * event. Only SS_OK writes length and that many received bytes. */
 SsResult ss_driver_bus_poll_try(SsId id, uint32_t generation, SsDriverPacket *packet);
 SsResult ss_driver_bus_cancel(SsId id, uint32_t generation);
+/* Requires frame_bytes. Endpoint is SPI CS, unshifted I2C address or UART 0.
+ * Upload sequential chunks (1..64 bytes, first offset zero). The last chunk
+ * launches the transaction. RX-only frames launch at start. Use the same
+ * thread for all calls. Retain the generation until drained or cancelled.
+ * Read SS_OK while offset + length < total. SS_WOULD_BLOCK means pending.
+ * A completed write-only frame returns one zero-length SS_OK reply. */
+SsResult ss_driver_bus_frame_start(SsId id, uint32_t endpoint, SsBusFrameRequest *request, SsTick timeout);
+SsResult ss_driver_bus_frame_write(SsId id, uint32_t generation, const SsBusFrameWrite *part);
+SsResult ss_driver_bus_frame_read_try(SsId id, uint32_t generation, SsBusFrameReply *part);
 SsResult ss_driver_spi_transfer(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);
 SsResult ss_driver_spi_transfer_word(SsId id, uint32_t cs, uint32_t tx, uint32_t *rx);
 SsResult ss_driver_i2c_read(SsId id, uint32_t address, uint32_t reg, uint32_t *value);

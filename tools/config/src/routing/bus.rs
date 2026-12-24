@@ -13,7 +13,7 @@ pub fn bus(n: &str) -> bool {
     spi(n) || i2c(n)
 }
 pub fn bus_setting(n: &str, k: &str) -> bool {
-    (bus(n) && matches!(k, "stepped" | "event_irq"))
+    (bus(n) && matches!(k, "stepped" | "event_irq" | "frame_bytes"))
         || (spi(n) && cs_override(k).is_some())
         || (spi(n)
             && matches!(

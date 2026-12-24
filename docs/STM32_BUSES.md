@@ -1,6 +1,14 @@
-# 原生 SPI 与 I²C
+# 原生 SPI、I²C 和 UART
 
 每个启用的控制器有自己的事务、缓冲区、代次和截止时间。驱动不保留应用指针。已有 F1/F4 的单字节或单字接口保持原配置。Protected、扩展实例、扩展格式和显式 `stepped=1` 使用分步 API，要求开启设备权限和周期节拍。应用不轮询时，超时仍由内核节拍处理。分步服务不提供连续 SCK 或字节间最大间隔保证。
+
+## 选择传输方式
+
+| 需求 | 接口 | 缓冲及边界 |
+|---|---|---|
+|少量寄存器访问、传感器指令|原有 `spi_start`、`i2c_start`、`uart_dma_start` 或 `uart_irq_start`|保持既有短包 ABI，最多 64 B，UART 事件模式收发合计 64 B|
+|较长的独立事务、保持片选、I²C 组合访问、不定长串口包|新增长帧接口 `bus_frame_*`|每个有效方向可选 65..4096 B 容量，每次在栈上交接最多 64 B|
+|连续的串口字节流|接收中断或循环 DMA 与 `uart_read_try`|需要及时消费，循环接收有独立缓冲，不能同时收长帧|
 
 ## 示例
 
@@ -37,6 +45,21 @@ permissions = [
 
 使用 [C 头文件](../sdk/c/include/ss_driver.h)中的 `ss_driver_spi_start` 或 `ss_driver_i2c_start`。将 `SsBusRequest` 和输出 `SsDriverPacket` 放在发起线程栈上。提交成功后保留返回的 generation。同一线程用 `ss_driver_bus_poll_try` 取结果，遇到 `SS_WOULD_BLOCK` 让出执行时间后再试。需要中止时用 `ss_driver_bus_cancel`。超时为 1 到 tick_hz 个节拍。Rust 使用设备上的 `spi_start`、`spi_exchange_start`、`i2c_start`、`bus_poll_try` 和 `bus_cancel`。超时或撤销无法逆转从设备已经接受的字节。控制器无法确认停止时保留隔离。
 
+## 一次事务传输超过 64 字节
+
+在 SSStudio 选择已启用的原生控制器，在“实例参数”填入长帧容量。也可在上面的 `settings` 增加 `frame_bytes=512`。SPI 和 I²C 可以用分步访问、中断或已支持的 DMA，UART 需要 `event_irq=1` 或显式的 DMA 方向。若 RX 选择了循环 DMA，仅 TX 可用于长帧。短包和长帧共用同一控制器、同一权限和忙状态。仅用短包时删除该参数即可裁剪长帧系统调用、表和额外缓冲。
+
+[完整 C 示例](../examples/uart_frames/receiver.c)在 F407 上为 USART2 RX 预留 512 字节。编译用 `ss new rx uart_frames`、`ss build rx`、`ss verify rx`。如下把事务步骤应用到其他外设。
+
+1. 在当前线程栈上准备 `SsBusFrameRequest`，设置总发送和接收**字节**数。调用 `ss_driver_bus_frame_start(id, endpoint, &request, timeout)`，成功后保留 `request.generation`。Rust 用 `handle.bus_frame_start(endpoint, tx_bytes, rx_bytes, timeout)`。端点沿用 SPI 片选或 I²C 未移位地址，UART 用 0。纯接收立即启动。
+2. 有发送数据时，按 0 开始的连续字节偏移填写 `SsBusFrameWrite`，依次调用 `ss_driver_bus_frame_write(id, generation, &part)` 或 Rust `bus_frame_write(generation, offset, bytes)`，每次 1..64 B。上传最后一段后自动启动。SPI 全双工收发等长，单线仅选一个方向。多字节数据沿用原位宽和掩码规则，长度须为整字倍数。授权和 DMA 方向不随分段改变。
+3. 循环调用 `ss_driver_bus_frame_read_try(id, generation, &reply)` 或 `bus_frame_read_try(generation)`。收到 WOULD_BLOCK 时按总线速率、调度预算和超时选择下一次轮询时机。成功时检查实际总长、偏移和数据长度，消费 `reply.data[0..length]` 或 Rust 的 `bytes()`。到 `offset + length == total` 或 `is_last()` 结束。只发也要取一次长度为零的完成记录。UART IDLE 可提前给出非空前缀。
+4. 同一线程持有事务直至完成、取消或故障。需要放弃时用 `ss_driver_bus_cancel` 或 `bus_cancel`。超时从申请开始计入上传、硬件和取回，不能靠分段续期。错误可能发生在外部器件已收到部分数据之后，重新提交前由应用判断是否可重复执行。无法确认设备停稳时隔离。
+
+每个方向的额外空间为 `ceil(frame_bytes / 32) × 32` B，另有少量控制状态。H743 上 BDMA 缓冲在 SRAM4 既有短包区之后，其余 DMA 使用 AXI SRAM。查看 `.ss/build/image.json` 的 `frame_layout`、`frame_staging` 和 `bdma_staging`。I²C v2 用 TCR/RELOAD 续接 255 字节段，内部换段不发布中间结果。SPI 不因上传或取回分段重新选择外设。这里不保证连续时钟、无间隙串口捕获或设备持续响应。
+
+[交叉构建检查](../tests/engineering/frames_build.py)和[结果](../tests/engineering/frames-build.json)覆盖短包裁剪、F103、F407、G474、H743，包含 DMA、BDMA、事件、分步模式与受保护镜像。实物吞吐率和总线时序待复测。
+
 ### SPI 主机
 
 | 系列 | 代表封装实例 | 数据位 | 单线 |
@@ -50,7 +73,7 @@ permissions = [
 | H743ZI | SPI1..3 和 SPI4..6 | 前三路 4..32，后三路 4..16 | 按事务发送或接收 |
 
 * `mode` 为 0..3 的 CPOL/CPHA 组合，`divider` 为 2..256 的二次幂，默认 16。`lsb_first=1` 选择低位先出。软件片选为低有效推挽输出，允许其他空闲 GPIO，硬件片选使用 `hw_cs=1` 并核对 NSS 复用脚。硬件 NSS 仅端点 0。软件片选最多 8 路，见下例。
-* 全双工收发等长。4..8、9..16、17..32 位帧分别用 1、2、4 字节小端存放，未用高位清零，整帧总长至多 64 字节。`half_duplex=1` 去掉 MISO，使用一条数据线，每次仅指定一个非零长度。F1/F4/G4/C0/G0 当前均不开放单线主机接收，避免时钟失控。H7 启用 TSIZE，传输完成后保留一个 SCK 周期的分步延时并禁用 SPI，依据 [ES0392](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 规避过快重启和末位截短。单线接收仍需应用足够快地取数，溢出返回错误。
+* 全双工收发等长。4..8、9..16、17..32 位帧分别用 1、2、4 字节小端存放，未用高位清零，普通请求至多 64 字节。`half_duplex=1` 去掉 MISO，使用一条数据线，每次仅指定一个非零长度。F1/F4/G4/C0/G0 当前均不开放单线主机接收，避免时钟失控。H7 启用 TSIZE，传输完成后保留一个 SCK 周期的分步延时并禁用 SPI，依据 [ES0392](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 规避过快重启和末位截短。单线接收仍需应用足够快地取数，溢出返回错误。
 * 第一次使用要核对时钟树、数据手册频率及电路限制。未适配从机、TI 帧、硬件 CRC。
 * [G474 SPI4](https://www.st.com/resource/en/datasheet/stm32g474ce.pdf#page=62) 在 M、V、Q 封装可用 PE11..14 的 NSS/SCK/MISO/MOSI，DMA 请求为 RX 106、TX 107，IRQ 84。C、R 仍不列出此控制器。[H743 SPI6](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2159) 可选 PA4..7 AF8，或 PA15 AF7 与 PB3..5 AF8，IRQ 86，按 PCLK4 或显式内核时钟计算。支持分步、事件中断和 [BDMA](#h743-的-bdma)。不得借用其他控制器的 DMA1/2 请求。[跨封装示例](../tests/engineering/spi_extra.py) 与 [ARM 复核](../tests/engineering/spi-extra.json)限离线。
 
@@ -79,7 +102,7 @@ settings = { init=1, mode=0, divider=16, data_bits=8, cs1_mode=3, cs1_divider=64
 
 ### I²C 主机
 
-* F103C8 支持 I2C1..2，F407VE 支持 I2C1..3，G474RE 和 H743ZI 支持 I2C1..4。默认按未移位的七位地址 0x08..0x77 授权。每个方向 0..64 字节，至少一个方向非空。写后读在同一事务中发重复 START。
+* F103C8 支持 I2C1..2，F407VE 支持 I2C1..3，G474RE 和 H743ZI 支持 I2C1..4。默认按未移位的七位地址 0x08..0x77 授权。普通请求每个方向 0..64 字节，至少一个方向非空。写后读在同一事务中发重复 START。
 * 显式设置 `address_bits=10` 选择十位总线，使用原始地址 0..1023。一个控制器一次配置一种位数，所有授权和请求都按该位数解释。即使目标地址小于 128 仍发送十位地址帧。更改配置后重新核对每条授权。C 用原 `ss_driver_i2c_start`，Rust 用 `d.i2c_start_at(0x355,&[0x11],2,10)`。旧 `i2c_start` 的地址参数仍是 u8。旧同步 API 仅适用七位。IOC 的 `I2C_ADDRESSINGMODE_10BIT` 导入同一设置，`--endpoints I2C1=0x355` 只授权该设备。
 * [F1/F4 协议](https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=759) 先发写地址头和低八位，读时重复起始后只发含读位的头。[G4/H7 协议](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=1679) 对纯读设置完整十位序列，写后读才设 HEAD10R。主机模型验证两类序列、DMA 切向和 NACK。见 [C / Rust 与 IOC 样例](../tests/engineering/i2c_ten_build.py)和[离线记录](../tests/engineering/i2c-ten-build.json)。未做十位从设备实测。
 * `speed_hz` 是标称上限，默认 100000。F1/F4 支持 10–400 kHz，工具计算 CCR 和 TRISE。C031/C071/G071/G474/H743 的 I²C v2 支持从 10 kHz 到 1 MHz 的目标，取决于时钟和线路。普通模式和快速模式用模拟滤波器 50–260 ns。分频向慢侧取整，边沿、同步、滤波和时钟拉伸会进一步降低速率。导入 IOC 识别 `I2C_Fast_Plus`，按当前时钟重算 TIMINGR。
@@ -178,7 +201,7 @@ settings = {init=1, baud=115200, event_irq=1, data_bits=8}
 | 收取结果 | `ss_driver_bus_poll_try(id,generation,&packet)` | `h.bus_poll_try(generation)` |
 | 取消 | `ss_driver_bus_cancel(id,generation)` | `h.bus_cancel(generation)` |
 
-发送和接收长度合计为 1 至 64 字节，在一块内核缓冲区内分开放置。9 位载荷使用小端双字节，奇数长度或超出位宽的数据会被拒绝。每次中断最多取一帧、写一帧。定长接收必须收满，发送必须等到写入最后一帧之后的 TC。若对端可能先发，开始前须保证没有上一条消息留在接收寄存器，协议边界由应用确定。
+普通请求的发送和接收长度合计为 1 至 64 字节，在一块内核缓冲区内分开放置。9 位载荷使用小端双字节，奇数长度或超出位宽的数据会被拒绝。每次中断最多取一帧、写一帧。定长接收必须收满，发送必须等到写入最后一帧之后的 TC。若对端可能先发，开始前须保证没有上一条消息留在接收寄存器，协议边界由应用确定。
 
 可选的 IDLE 方式仍使用原票据。第一帧之前的空闲不能交付空包。数据和 IDLE 同时出现时先记入该帧，旧版串口读 SR / DR，新版只写 IDLECF 清空闲标志。短报文也只交付完整数据字，实际接收长度从结果包读取。接收结束后不再为这笔请求收字节。若发送仍未完成，必须等到 TC 后才能轮询成功。超时先于轮询成功时丢弃整笔结果。IDLE 基于线路空闲，不能作可靠的协议分隔符，发送与下一笔请求之间要留出处理时间。连续无间隙的数据流宜使用 RX 队列或循环 DMA。参见 [IDLE 回归](../tests/engineering/uart_idle_irq.py)。
 
@@ -253,7 +276,7 @@ permissions = [{device="I2C1",first=60,last=60,rights=["read","write","dma"],exc
 
 串口已使用通用 DMA 路由时可设 `data_bits=9, parity=0, dma_rx=1, dma_tx=1`。按需设置 `idle=1` 或 `dma_circular=1`。9 位无校验以半字搬运，例如数据字 0x155 的两个字节依次为 0x55 和 0x01。若采用 8 位有效数据加校验，请配置 `data_bits=8` 和相应 parity，DMA 仍为字节。IOC 先换算有效位数，再核对内存和外设对齐。可对照 [ST 的 F4 UART DMA 说明](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal_uart.c)。
 
-- SSRTOS 接口的长度始终按**字节**给出。9 位时两个方向长度均为偶数，各自至多 64 B 即 32 个数据字。发送高字节的上 7 位必须为零，接收清除未用位。IDLE 短包只发布停稳后的完整数据字。DMA 的 NDTR 按数据字计数。
+- SSRTOS 接口的长度始终按**字节**给出。9 位时两个方向长度均为偶数，普通请求各自至多 64 B 即 32 个数据字。发送高字节的上 7 位必须为零，接收清除未用位。IDLE 短包只发布停稳后的完整数据字。DMA 的 NDTR 按数据字计数。
 - 循环接收保留两个独立对齐的 32 B 半区，每半区 16 个九位数据字。整字读使用 `ss_driver_uart_receive_try` 或 Rust `uart_receive_word`。整段用 `ss_driver_uart_read_try` 或 `uart_read_try` 得到小端字节对。不要对九位载荷调用 Rust 的 `receive_byte`，超出 u8 的字会被消费并报告 OVERFLOW。
 - 旧 `dma="..."` TX 通道及 `rx_irq=1` 为字节流。需要 9 位有效载荷时选择上述 DMA 方式、整字轮询或 `event_irq=1`。循环和 IDLE 模式有相同的重装空隙、及时消费要求和线路错误处理边界。参见 [交叉构建脚本](../tests/engineering/uart_dma9.py)。
 

@@ -531,6 +531,10 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if routes != 0 {
         result += &format!("static IP_ROUTES:[ss_stm32::native::Route;{routes}]=[{bindings}];\n");
     }
+    if p.has_frames(){
+        let plan=p.frame_plan()?;
+        result+=&format!("const FRAME_BYTES:usize={};\nconst D3_EXTRA:usize={};\nstatic FRAME_PLAN:[[u32;4];{}]={:?};\n",plan.main_bytes,plan.d3_bytes,plan.windows.len(),plan.windows);
+    }
     let dma=p.dma_plan()?;
     if !dma.is_empty(){
         let bdma=p.bdma_slots()?;

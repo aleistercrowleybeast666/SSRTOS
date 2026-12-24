@@ -1,5 +1,15 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '长帧容量（每方向字节）': 'Long frame capacity (bytes per direction)',
+  '留空沿用普通请求。长帧可设 65–4096 字节，应用每次传递最多 64 字节。':
+    'Leave blank for regular requests. Long frames allow 65–4096 bytes per direction in chunks of up to 64 bytes.',
+  额外缓冲区: 'Additional buffers',
+  '长帧占用整个事务的超时额度。循环接收沿用原缓冲区。':
+    'The timeout covers the entire frame transaction. Circular RX keeps its own buffer.',
+  '请先启用原生分步模式、事件中断或非循环 DMA。':
+    'Enable native stepped transfers, event interrupts or non-circular DMA first.',
+  '独占串口，普通请求收发共 64 字节。与接收队列、DMA 和 LIN 互斥。':
+    'Exclusive UART. Normal requests allow 64 bytes of TX and RX combined. Incompatible with the RX queue, DMA and LIN.',
   片内温度: 'On-chip temperature',
   '多个信号共用同一 ADC 输入。请保留一个。': 'Multiple signals share one ADC input. Select one signal.',
   按引脚和内部输入恢复默认顺序: 'Restore pin and internal input order',

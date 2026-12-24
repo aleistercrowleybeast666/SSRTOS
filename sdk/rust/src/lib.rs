@@ -631,6 +631,39 @@ pub mod driver {
     const _: () = assert!(core::mem::size_of::<Dma2dRequest>() == 68);
 
     #[repr(C)]
+    struct BusFrameRequest {
+        tx_length: u32,
+        rx_length: u32,
+        generation: u32,
+    }
+    #[repr(C)]
+    struct BusFrameWrite {
+        offset: u32,
+        length: u32,
+        data: [u8; PACKET_BYTES],
+    }
+    /// One completed frame can span several replies. Offset and total count bytes.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct BusFrameReply {
+        pub offset: u32,
+        pub total: u32,
+        length: u32,
+        data: [u8; PACKET_BYTES],
+    }
+    impl BusFrameReply {
+        pub fn bytes(&self) -> &[u8] {
+            &self.data[..self.length as usize]
+        }
+        pub fn is_last(&self) -> bool {
+            self.offset.checked_add(self.length) == Some(self.total)
+        }
+    }
+    const _: () = assert!(core::mem::size_of::<BusFrameRequest>() == 12);
+    const _: () = assert!(core::mem::size_of::<BusFrameWrite>() == 72);
+    const _: () = assert!(core::mem::size_of::<BusFrameReply>() == 76);
+
+    #[repr(C)]
     struct BusRequest {
         tx_length: u32,
         rx_length: u32,
@@ -695,6 +728,9 @@ pub mod driver {
         fn ss_driver_i2c_start(id: u16, address: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_bus_poll_try(id: u16, generation: u32, packet: *mut DriverPacket) -> i32;
         fn ss_driver_bus_cancel(id: u16, generation: u32) -> i32;
+        fn ss_driver_bus_frame_start(id: u16, endpoint: u32, req: *mut BusFrameRequest, timeout: u32) -> i32;
+        fn ss_driver_bus_frame_write(id: u16, generation: u32, part: *const BusFrameWrite) -> i32;
+        fn ss_driver_bus_frame_read_try(id: u16, generation: u32, part: *mut BusFrameReply) -> i32;
         fn ss_driver_uart_read_try(id: u16, packet: *mut DriverPacket) -> i32;
         fn ss_driver_gpio_write(id: u16, pin: u32, high: u32) -> i32;
         fn ss_driver_gpio_edge_try(id:u16,pin:u32,level:*mut u32)->i32;
@@ -1035,6 +1071,42 @@ pub mod driver {
             // SAFETY: request storage is borrowed only for this synchronous copy.
             checked(unsafe { ss_driver_i2c_start(self.0, address.into(), &mut request, timeout) })?;
             Ok(request.generation)
+        }
+        /// Reserve one SPI, I2C or UART request up to the configured frame_bytes.
+        /// Endpoint selects CS, an unshifted address or UART endpoint zero.
+        /// Upload, wire activity and draining together share one tick deadline.
+        pub fn bus_frame_start(self, endpoint: u32, tx: usize, rx: usize, timeout: u32) -> Result<u32> {
+            if tx > 4096 || rx > 4096 || tx + rx == 0 {
+                return Err(super::Error::INVALID);
+            }
+            let mut req = BusFrameRequest {tx_length: tx as u32, rx_length: rx as u32, generation: 0};
+            // SAFETY: the selected instance is resolved in the kernel. Only
+            // the stack record is borrowed until the synchronous copy returns.
+            checked(unsafe { ss_driver_bus_frame_start(self.0, endpoint, &mut req, timeout) })?;
+            Ok(req.generation)
+        }
+        /// Append 1..64 bytes at the next offset. The final write starts I/O.
+        pub fn bus_frame_write(self, generation: u32, offset: usize, bytes: &[u8]) -> Result {
+            if bytes.is_empty() || bytes.len() > PACKET_BYTES || offset > 4096 - bytes.len() {
+                return Err(super::Error::INVALID);
+            }
+            let mut part = BusFrameWrite {offset:offset as u32, length:bytes.len() as u32, data:[0;PACKET_BYTES]};
+            part.data[..bytes.len()].copy_from_slice(bytes);
+            // SAFETY: a fully initialized local copy is read before return.
+            checked(unsafe { ss_driver_bus_frame_write(self.0, generation, &part) })
+        }
+        /// Retry WOULD_BLOCK, then collect sequential chunks until is_last().
+        /// A TX-only completion returns one empty reply. Cancel with bus_cancel.
+        pub fn bus_frame_read_try(self, generation: u32) -> Result<BusFrameReply> {
+            let mut part = BusFrameReply {offset:0, total:0, length:0, data:[0;PACKET_BYTES]};
+            // SAFETY: the SVC checks the complete reply and only writes the
+            // declared prefix on success. The reply stays on this stack.
+            checked(unsafe { ss_driver_bus_frame_read_try(self.0, generation, &mut part) })?;
+            if part.length as usize > PACKET_BYTES || part.total>4096
+                || part.offset.checked_add(part.length).is_none_or(|n| n>part.total) {
+                return Err(super::Error::INVALID);
+            }
+            Ok(part)
         }
         /// Advance one event. Retry WOULD_BLOCK with the original generation.
         pub fn bus_poll_try(self, generation: u32) -> Result<DriverPacket> {

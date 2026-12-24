@@ -530,6 +530,8 @@ impl Runtime {
             189 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_dma2d)]
             190 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_frame)]
+            191..=193 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]

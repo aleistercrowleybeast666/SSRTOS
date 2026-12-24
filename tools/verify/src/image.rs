@@ -73,7 +73,7 @@ impl<'a> Image<'a> {
     ) -> Result<Self> {
         let d3_base = 0x3800_0000u32;
         check(
-            bdma_bytes <= 512 && bdma_bytes.is_multiple_of(64),
+            bdma_bytes <= 8*(4096+64) && bdma_bytes.is_multiple_of(32),
             "invalid BDMA area size",
         )?;
         let mut d3_segment = false;

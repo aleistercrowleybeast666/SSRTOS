@@ -335,6 +335,34 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         ),
       )
   }
+  const serial = /^(US?ART|LPUART)\d+$/.test(name)
+  const bus = /^(SPI|I2C)\d+$/.test(name)
+  const mapped = !d.dma && o.internal_test !== 1 && o.init === 1
+  const burst = o.dma_tx === 1 || o.dma_rx === 1
+  const tx = burst ? o.dma_tx === 1 : !serial || o.direction !== 2
+  const rx = burst
+    ? o.dma_rx === 1 && !o.dma_circular
+    : serial
+      ? o.direction !== 1
+      : !o.half_duplex || driver === 'h743'
+  const available = mapped && (tx || rx) && (bus || (serial && (burst || o.event_irq === 1)))
+  if (available || o.frame_bytes !== undefined) {
+    const n = o.frame_bytes
+    content.push(
+      grid(f('frame_bytes', tr('长帧容量（每方向字节）'), undefined, true)),
+      note(tr('留空沿用普通请求。长帧可设 65–4096 字节，应用每次传递最多 64 字节。')),
+    )
+    if (!available) content.push(note(tr('请先启用原生分步模式、事件中断或非循环 DMA。')))
+    else if (n >= 65 && n <= 4096) {
+      const lanes = [tx ? 'TX' : '', rx ? 'RX' : ''].filter(Boolean)
+      content.push(
+        note(
+          tr('额外缓冲区') + ' · ' + lanes.join(' + ') + ' · ' + Math.ceil(n / 32) * 32 * lanes.length + ' B',
+        ),
+      )
+      content.push(note(tr('长帧占用整个事务的超时额度。循环接收沿用原缓冲区。')))
+    }
+  }
   if (!content.length) return ''
   return (
     '<details data-id="parameters-' +

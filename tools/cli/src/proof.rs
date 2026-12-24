@@ -565,6 +565,24 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
             format!("({lines:?} : List Nat).Nodup ∧ ({buffers:?} : List Nat).Nodup"),
         );
     }
+    if p.has_frames(){
+        let layout=p.frame_plan()?;
+        let mut cursor=[0u32;2];
+        for [dev,n,tx,rx] in layout.windows{
+            f.add("Grants",format!("{dev} < {} ∧ 64 < {n} ∧ {n} ≤ 4096",devices.len()));
+            for offset in [tx,rx].into_iter().filter(|v|*v!=ss_config::frames::ABSENT){
+                let bank=(offset>>31) as usize;
+                let pos=offset&0x7fff_ffff;
+                let top=[layout.main_bytes,layout.d3_bytes][bank];
+                let prev=cursor[bank];
+                // Disjoint line-aligned slices. No physical timing or device claims.
+                f.add("Grants",format!("{prev} ≤ {pos} ∧ {pos} % 32 = 0 ∧ {pos} + {n} ≤ {top}"));
+                cursor[bank]=pos+n;
+            }
+        }
+        let d3=p.bdma_slots()?;
+        f.add("Grants",format!("{d3} * 64 + {} ≤ 65536 ∧ {} ≤ {}",layout.d3_bytes,layout.main_bytes,h.ram_bytes));
+    }
     let mut caps = 0usize;
     for (ai, a) in s.apps.iter().enumerate() {
         for grant in &a.permissions {
