@@ -217,13 +217,26 @@ impl Vendor {
         {
             return Err(issue("owner","HAL/LL requires flat Standard. Legacy direct mode cannot mix with enforced permissions. Protected requires Native or a separately verified adapter"));
         }
-        if !p.system.apps.iter().any(|a| {
+        let Some(owner) = p.system.apps.iter().find(|a| {
             a.name == self.owner
                 && (!self.backends.is_empty() || a.sources.iter().any(|s| s.ends_with(".c")))
-        }) {
+        }) else {
             return Err(issue(
                 "owner",
                 "choose an existing application with a C translation unit",
+            ));
+        };
+        if k.recovery
+            || owner.recovery != crate::Recovery::Resume
+            || owner.shell_control
+            || p.system
+                .apps
+                .iter()
+                .any(|a| a.supervises.iter().any(|peer| peer == &self.owner))
+        {
+            return Err(issue(
+                "owner",
+                "vendor HAL/LL owner cannot use automatic recovery, stop/restart policies, shell control or external supervision",
             ));
         }
         if self.hal() && (k.tick_hz == 0 || !1000u32.is_multiple_of(k.tick_hz) || k.tickless) {
@@ -582,5 +595,86 @@ impl Project {
             self.chip()
                 .is_ok_and(|c| v.backends.keys().any(|n| extensions_for(&c).contains_key(n)))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Project, Recovery};
+
+    fn sample_vendor_project() -> Project {
+        Project::parse(
+            r#"
+version = 1
+mcu = "STM32F407VGT6"
+package = "LQFP100"
+board = "test"
+cpu_hz = 16000000
+flash_bytes = 1048576
+ram_bytes = 131072
+
+[pins]
+PA0 = "GPIO_Input"
+
+[[devices]]
+name = "GPIOA"
+pins = ["PA0"]
+settings = { init = 0 }
+
+[vendor]
+api = "LL"
+owner = "app"
+devices = ["GPIOA"]
+includes = ["drivers/stm32/inc"]
+sources = []
+"#,
+            r#"
+version = 1
+name = "vendor_guard"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+
+[[apps]]
+name = "app"
+sources = ["app.c"]
+threads = [{ entry = "App_Run", priority = 1, stack_bytes = 1024 }]
+
+[[apps]]
+name = "watch"
+sources = ["watch.c"]
+threads = [{ entry = "Watch_Run", priority = 2, stack_bytes = 1024 }]
+"#,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn vendor_owner_rejects_lifecycle_and_recovery_policies() {
+        let base = sample_vendor_project();
+        base.validate().unwrap();
+
+        let mut p = base.clone();
+        p.system.kernel.recovery = true;
+        assert_eq!(p.validate().unwrap_err().code, "SS223");
+
+        for policy in [Recovery::RestartJob, Recovery::RestartApp, Recovery::StopApp] {
+            let mut p = base.clone();
+            p.system.apps[0].recovery = policy;
+            p.system.apps[0].restart_safe = true;
+            assert_eq!(p.validate().unwrap_err().code, "SS223");
+        }
+
+        let mut p = base.clone();
+        p.system.apps[0].shell_control = true;
+        assert_eq!(p.validate().unwrap_err().code, "SS223");
+
+        let mut p = base.clone();
+        p.system.apps[1].supervises = vec!["app".into()];
+        assert_eq!(p.validate().unwrap_err().code, "SS223");
     }
 }

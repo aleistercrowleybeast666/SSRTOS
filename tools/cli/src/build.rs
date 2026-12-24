@@ -872,7 +872,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     generated.push(("vendor_bridge", self.out.join("ss_vendor_bridge.c")));
                 }
             }
-            if vendor.as_ref().is_some_and(|v| v.hal()) {
+            if vendor.is_some() {
                 generated.push(("hal_time", self.out.join("ss_hal_time.c")));
             }
             if self.p.hardware.fmc_enabled() && app.permissions.iter().any(|g|self.p.hardware.controller(&g.device)=="FMC") {

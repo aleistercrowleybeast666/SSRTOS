@@ -85,6 +85,17 @@ pub(super) fn describe(b: &Builder) -> Fallible<()> {
             rates.sys_hz, rates.ahb_hz, rates.apb1_hz, rates.apb2_hz
         );
         fs::write(b.out.join("ss_hal_time.c"), raw)?;
+    } else {
+        fs::write(
+            b.out.join("ss_hal_time.c"),
+            format!(
+                "/* Standard LL only. Provide CMSIS SystemCoreClock from SSRTOS.\n\
+                 * RCC register writes remain strictly outside vendor code. */\n\
+                 #include <stdint.h>\n\n\
+                 uint32_t SystemCoreClock = {}u;\n",
+                b.p.hardware.cpu_hz
+            ),
+        )?;
     }
     Ok(())
 }

@@ -22,12 +22,36 @@ ROOT = Path(__file__).resolve().parents[2]
 CLI = Path(os.environ.get("SSRTOS_CLI", ROOT / "target/debug/ss.exe"))
 DB = Path(os.environ.get("STM32CUBEMX_DB", r"D:\DevTools-System\STM32CubeMX\db\mcu"))
 
-PACK_F4 = Path(r"D:\Tools\Embedded\STM32\Repository\STM32Cube_FW_F4_V1.28.3")
-PACK_F1 = Path(r"C:\Users\chdxm\STM32Cube\Repository\STM32Cube_FW_F1_V1.8.7")
-PACK_H7 = Path(r"C:\Users\chdxm\STM32Cube\Repository\STM32Cube_FW_H7_V1.12.1")
-PACK_C0 = Path(r"C:\Users\chdxm\STM32Cube\Repository\STM32Cube_FW_C0_V1.4.1")
-G0_HAL = Path(r"D:\Tools\Environment\STM32-Reference\stm32g0xx-hal-driver\Inc")
-G0_DEV = Path(r"D:\Tools\Environment\STM32-Reference\cmsis-device-g0\Include")
+
+def _find_pack(env_name, prefix):
+    explicit = os.environ.get(env_name)
+    if explicit:
+        return Path(explicit)
+    roots = []
+    if os.environ.get("STM32CUBE_REPO"):
+        roots.append(Path(os.environ["STM32CUBE_REPO"]))
+    roots.append(Path.home() / "STM32Cube/Repository")
+    roots.append(Path(r"D:\Tools\Embedded\STM32\Repository"))
+    for repo in roots:
+        if repo.is_dir():
+            matches = sorted((m for m in repo.glob(f"{prefix}*") if m.is_dir()), reverse=True)
+            if matches:
+                return matches[0]
+    return Path.home() / "STM32Cube/Repository" / prefix
+
+
+_REF_DIR = Path(
+    os.environ.get(
+        "STM32_REF_DIR",
+        Path(os.environ.get("SS_TOOLS", r"D:\Tools\Environment")) / "STM32-Reference",
+    )
+)
+PACK_F4 = _find_pack("STM32CUBE_F4", "STM32Cube_FW_F4_")
+PACK_F1 = _find_pack("STM32CUBE_F1", "STM32Cube_FW_F1_")
+PACK_H7 = _find_pack("STM32CUBE_H7", "STM32Cube_FW_H7_")
+PACK_C0 = _find_pack("STM32CUBE_C0", "STM32Cube_FW_C0_")
+G0_HAL = _REF_DIR / "stm32g0xx-hal-driver/Inc"
+G0_DEV = _REF_DIR / "cmsis-device-g0/Include"
 G0_CORE = PACK_C0 / "Drivers/CMSIS/Core/Include"
 
 
@@ -275,6 +299,39 @@ void Blink_Run(void)
         print(f"PASS {mcu:15s} ({series}) {sel:18s}: flash={built['flash_programmed']:5d} B ram={built['ram_reserved']:5d} B")
 
 
+def test_pure_ll_system_core_clock(tmp):
+    proj = tmp / "f446_pure_ll"
+    run_ss(["new", str(proj), "minimal", "--mcu", "STM32F446RET6", "--db", str(DB), "--pack", str(PACK_F4), "--shared-sdk"])
+    attach_vendor(proj, "blink", "TIM2=LL", pack=PACK_F4)
+    bump_stack(proj, 2048)
+    (proj / "blink.c").write_text(
+        """#include "ss_kernel.h"
+#include "stm32f4xx_ll_bus.h"
+#include "stm32f4xx_ll_tim.h"
+
+static volatile uint32_t observed_hz;
+
+void Blink_Run(void)
+{
+    LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM2);
+    observed_hz = SystemCoreClock;
+    LL_TIM_SetAutoReload(TIM2, (observed_hz / 1000u) - 1u);
+    LL_TIM_EnableCounter(TIM2);
+    for (;;)
+    {
+        if (ss_kernel_time_sleep(10u) != SS_OK) { return; }
+    }
+}
+""",
+        encoding="utf-8",
+    )
+    built = run_ss(["build", str(proj)])
+    assert built["image"] == "IMAGE_CONSISTENT"
+    ver = run_ss(["verify", str(proj)])
+    assert ver["verification"]["status"] == "PASS"
+    print(f"PASS STM32F446RET6 pure-LL TIM2 + SystemCoreClock: flash={built['flash_programmed']} B ram={built['ram_reserved']} B")
+
+
 def test_negative_system_ips(tmp):
     proj = tmp / "neg_sys"
     run_ss(["new", str(proj), "minimal", "--mcu", "STM32F446RET6", "--db", str(DB), "--pack", str(PACK_F4), "--shared-sdk"])
@@ -284,7 +341,19 @@ def test_negative_system_ips(tmp):
             expect_ok=False,
         )
         assert "SS223" in json.dumps(err), (bad, err)
-    print("PASS negative system-owned IP rejection (RCC/DMA1/NVIC/FLASH/EXTI/CORTEX)")
+    # Negative lifecycle/recovery guard on vendor owner
+    attach_vendor(proj, "blink", "TIM2=LL", pack=PACK_F4)
+    sys_toml = proj / "system.toml"
+    orig_sys = sys_toml.read_text(encoding="utf-8")
+    for field in ('shell_control = true', 'recovery = "stop_app"'):
+        sys_toml.write_text(
+            orig_sys.replace('name = "blink"\n', f'name = "blink"\n{field}\n', 1),
+            encoding="utf-8",
+        )
+        err = run_ss(["validate", str(proj)], expect_ok=False)
+        assert "SS223" in json.dumps(err), (field, err)
+    sys_toml.write_text(orig_sys, encoding="utf-8")
+    print("PASS negative system-owned IP and lifecycle/recovery rejections")
 
 
 def main():
@@ -293,11 +362,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="ss-vendor-cubemx-") as td:
         tmp = Path(td)
         test_negative_system_ips(tmp)
+        test_pure_ll_system_core_clock(tmp)
         test_f446_hal_uart_and_ll_tim(tmp)
         test_f429_mixed_rust_plus_c_hal_ll(tmp)
         test_f103ze_hal_uart(tmp)
         test_h723_c091_g0b1_hal_ll(tmp)
-    print("PASS all Tier B HAL/LL direct-extension, Mixed Rust+C, and boundary checks")
+    print("PASS all Tier B HAL/LL direct-extension, pure-LL, Mixed Rust+C, and boundary checks")
 
 
 if __name__ == "__main__":

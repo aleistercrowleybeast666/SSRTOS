@@ -64,10 +64,12 @@ impl Project {
             let reserved = chip.budget_timer().is_some_and(|(t, _)| t == name)
                 || hw.devices.iter().any(|d| hw.controller(&d.name) == name)
                 || hw.bindings.values().any(|n| n == name)
-                || hw
-                    .vendor
-                    .as_ref()
-                    .is_some_and(|v| v.backends.keys().any(|n| hw.controller(n) == name));
+                || hw.vendor.as_ref().is_some_and(|v| {
+                    v.backends
+                        .keys()
+                        .chain(&v.devices)
+                        .any(|n| hw.controller(n) == name)
+                });
             let force_off = options.gate.iter().any(|x| x == name);
             if reserved && force_off {
                 return Err(bad(&format!(
@@ -124,5 +126,64 @@ mod tests {
                 assert!(used.insert((reg, bit)));
             }
         }
+    }
+
+    #[test]
+    fn vendor_legacy_devices_and_backends_are_kept_in_sleep() {
+        let mut p: Project = crate::Project::parse(
+            r#"
+version = 1
+mcu = "STM32F407VGT6"
+package = "LQFP100"
+board = "test"
+cpu_hz = 16000000
+flash_bytes = 1048576
+ram_bytes = 131072
+
+[sleep_clocks]
+gate_unused = true
+
+[bindings]
+aux_uart = "USART2"
+
+[[devices]]
+name = "USART2"
+pins = ["PA2", "PA3"]
+settings = { init = 0 }
+
+[pins]
+PA2 = "USART2_TX"
+PA3 = "USART2_RX"
+
+[vendor]
+api = "HAL"
+owner = "app"
+devices = ["aux_uart"]
+includes = ["drivers/stm32/inc"]
+sources = []
+"#,
+            r#"
+version = 1
+name = "sleep_vendor"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+
+[build]
+opt = "s"
+
+[[apps]]
+name = "app"
+sources = ["app.c"]
+threads = [{ entry = "App_Run", priority = 1, stack_bytes = 1024 }]
+"#,
+        )
+        .unwrap();
+        let plan = p.sleep_plan().unwrap();
+        assert!(plan.keep.contains(&"USART2"));
+        assert!(!plan.gate.contains(&"USART2"));
+        p.hardware.sleep_clocks.as_mut().unwrap().gate = vec!["USART2".into()];
+        assert!(p.sleep_plan().is_err());
     }
 }
