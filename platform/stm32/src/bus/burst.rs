@@ -3,9 +3,9 @@
 //! cross-checked in the linked image, then matched to the application here.
 use super::*;
 use ss_arm::cache::{Direction, Transfer as Lease};
-pub(crate) mod line;
 #[cfg(any(test, feature = "ip-i2c1-dma"))]
 mod i2c1;
+pub(crate) mod line;
 #[cfg(any(test, feature = "uart-ring"))]
 pub mod ring;
 pub use line::{Map, C031, C071, F103, F407, G071, G474, H743};
@@ -156,9 +156,13 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         let b = self.base;
         match op.bus {
             Bus::Spi
-                if self.tx_len != self.rx_len
-                    || !self.tx_len.is_multiple_of(width)
-                    || p.words[5] & 64 != 0 =>
+                if !self.tx_len.max(self.rx_len).is_multiple_of(width)
+                    || self.tx_len + self.rx_len == 0
+                    || if p.words[5] & 64 == 0 {
+                        self.tx_len != self.rx_len
+                    } else {
+                        self.tx_len * self.rx_len != 0 || self.tx_len == 0 && p.hw.ip != Ip::Spi3
+                    } =>
             {
                 return Err(SsResult::Invalid)
             }
@@ -238,16 +242,19 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         }
         self.burst.started = true;
         match op.bus {
-            Bus::Raster | Bus::UartIrq | Bus::Adc | Bus::Recover => return Err(SsResult::Unsupported),
+            Bus::Raster | Bus::UartIrq | Bus::Adc | Bus::Recover => {
+                return Err(SsResult::Unsupported)
+            }
             Bus::Spi => {
+                let directions = u32::from(self.rx_len > 0) | (u32::from(self.tx_len > 0) << 1);
                 if p.hw.ip == Ip::Spi3 {
                     // CFG1 is writable only with SPE clear. Start comes after CS.
-                    enable(&mut self.io, p, 0xc000)?;
+                    enable(&mut self.io, p, directions << 14)?;
                     self.start_spi(p)?;
                 } else {
                     self.start_spi(p)?;
                     // Do not feed TXE until the software CS line is asserted.
-                    enable(&mut self.io, p, 3)?;
+                    enable(&mut self.io, p, directions)?;
                 }
                 self.phase = Phase::Drain;
             }

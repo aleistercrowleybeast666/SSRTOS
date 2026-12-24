@@ -258,7 +258,7 @@ impl<R: FrameIo> Controller<'_, R> {
         let half = flags & HALF != 0;
         let v3 = p.hw.ip == Ip::Spi3;
         let count = self.tx_len.max(self.rx_len);
-        if !count.is_multiple_of(width)
+        if count == 0 || !count.is_multiple_of(width)
             || (!half && self.tx_len != self.rx_len)
             || (half && self.tx_len * self.rx_len != 0)
             || (self.tx_len == 0 && !v3)
@@ -287,6 +287,17 @@ impl<R: FrameIo> Controller<'_, R> {
             } else {
                 0
             };
+            // HDDIR and TSIZE are static at CSTART. A zero or stale TSIZE
+            // could turn a bounded single-wire receive into free running SCK.
+            if half {
+                self.io.write(b, direction | p.v3_select());
+                self.io.fence();
+                if self.io.read(b) & (V3_HDDIR | 1) != direction
+                    || self.io.read(b + 4) != (count / width) as u32
+                {
+                    return Err(SsResult::Fault);
+                }
+            }
             self.io.write(b, 1 | direction | p.v3_select());
         } else {
             if self.io.read(b) != a || self.io.read(b + 8) & (SPI_ERROR | SPI_RXNE | SPI_BUSY) != 0

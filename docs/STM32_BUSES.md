@@ -50,7 +50,7 @@ permissions = [
 | H743ZI | SPI1..3 和 SPI4..6 | 前三路 4..32，后三路 4..16 | 按事务发送或接收 |
 
 * `mode` 为 0..3 的 CPOL/CPHA 组合，`divider` 为 2..256 的二次幂，默认 16。`lsb_first=1` 选择低位先出。软件片选为低有效推挽输出，允许其他空闲 GPIO，硬件片选使用 `hw_cs=1` 并核对 NSS 复用脚。硬件 NSS 仅端点 0。软件片选最多 8 路，见下例。
-* 全双工收发等长。4..8、9..16、17..32 位帧分别用 1、2、4 字节小端存放，未用高位清零，整帧总长至多 64 字节。`half_duplex=1` 去掉 MISO，使用一条数据线，每次仅指定一个非零长度。F1/F4/G4 无定长单线接收，避免时钟失控。H7 启用 TSIZE，传输完成后保留一个 SCK 周期的分步延时并禁用 SPI，依据 [ES0392](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 规避过快重启和末位截短。单线接收仍需应用足够快地取数，溢出返回错误。
+* 全双工收发等长。4..8、9..16、17..32 位帧分别用 1、2、4 字节小端存放，未用高位清零，整帧总长至多 64 字节。`half_duplex=1` 去掉 MISO，使用一条数据线，每次仅指定一个非零长度。F1/F4/G4/C0/G0 当前均不开放单线主机接收，避免时钟失控。H7 启用 TSIZE，传输完成后保留一个 SCK 周期的分步延时并禁用 SPI，依据 [ES0392](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 规避过快重启和末位截短。单线接收仍需应用足够快地取数，溢出返回错误。
 * 第一次使用要核对时钟树、数据手册频率及电路限制。未适配从机、TI 帧、硬件 CRC。
 * [G474 SPI4](https://www.st.com/resource/en/datasheet/stm32g474ce.pdf#page=62) 在 M、V、Q 封装可用 PE11..14 的 NSS/SCK/MISO/MOSI，DMA 请求为 RX 106、TX 107，IRQ 84。C、R 仍不列出此控制器。[H743 SPI6](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2159) 可选 PA4..7 AF8，或 PA15 AF7 与 PB3..5 AF8，IRQ 86，按 PCLK4 或显式内核时钟计算。只支持分步和事件中断。BDMA 尚未接入，不得借用其他控制器的 DMA1/2 请求。[跨封装示例](../tests/engineering/spi_extra.py) 与 [ARM 复核](../tests/engineering/spi-extra.json)限离线。
 
@@ -124,7 +124,7 @@ Rust 分别调用 `send_byte`、`receive_byte`、`uart_read_try` 和 `uart_dma_s
 | I²C v2 读写或组合 | `ss_driver_i2c_start` | `h.i2c_start` |
 | 取回或取消 | `ss_driver_bus_poll_try`、`ss_driver_bus_cancel` | `h.bus_poll_try`、`h.bus_cancel` |
 
-通过 `dma_rx=1` 和 `dma_tx=1` 选择 SPI 两个方向，I²C v1 和 v2 可选任一方向或同时启用。H743 的 I²C4 等仅能用 BDMA 的实例没有本适配器。应用调用应及时轮询。硬件自行移动已启动的数据，轮询推进重复 START、总线结束、片选释放和 IDLE 观察。IDLE 返回非空前缀时以实际长度为准。两次轮询间如果又来一帧，有合并或溢出的可能。连续长流可用字节中断环或下节循环 DMA，仍需适当调度。取消无法收回已发出的字节。
+通过 `dma_rx=1` 和 `dma_tx=1` 选择全双工 SPI 两个方向，I²C v1 和 v2 可选任一方向或同时启用。H743 的 I²C4 等仅能用 BDMA 的实例没有本适配器。应用调用应及时轮询。硬件自行移动已启动的数据，轮询推进重复 START、总线结束、片选释放和 IDLE 观察。IDLE 返回非空前缀时以实际长度为准。两次轮询间如果又来一帧，有合并或溢出的可能。连续长流可用字节中断环或下节循环 DMA，仍需适当调度。取消无法收回已发出的字节。
 
 槽位 1 到 8 表示 DMA1 的通道 1 到 8 或 Stream 0 到 7，槽位 9 到 16 同理对应 DMA2。F103C8 只用 1 到 7。F407 的 CHSEL 由请求表给出，G474 和 H743 使用 DMAMUX1。请求表也记录尚未接入驱动的信号。给定硬件和配置，工具确定性地匹配可用资源，保留旧 USART2 TX 的硬连线或请求。冲突时配置拒绝。参考 [请求表](../platform/stm32/streams.toml)、[主机核查脚本](../tools/stm32/streams.py) 和 [7 个 ARM 构建结果](../tests/engineering/burst-build.json)。
 
@@ -239,3 +239,10 @@ permissions = [{device="I2C1",first=60,last=60,rights=["read","write","dma"],exc
 接口与分步传输相同。地址应答后才开放数据请求。TX 等待 DMA 完成和 BTF，组合访问再发起重复 START。RX 首字节即末字节时在地址事件处理 NACK，多个字节时使用 LAST。只有 STOP、控制器空闲和通道停止均确认后才发布接收缓存。若许可只有单个方向，请只开启对应的 DMA 开关，组合事务必须同时拥有读写和两个通道。地址与总线阶段由轮询推进，慢应用会延长占线。超时或取消无法回滚从设备已接受的数据。
 
 依据 [RM0008](https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=761)、[RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=859) 及本地 CubeMX 请求表。F405/407/415/417 的 [ES0182 §2.10.4](https://www.st.com/resource/en/errata_sheet/dm00037591.pdf#page=23) 记录了标准模式 88–100 kHz 重复起始时序限制，示例采用 80 kHz。其他芯片按自身勘误处理。[离线证据](../tests/engineering/i2c-v1-dma.json) 仅包括 IOC 生成、ARM 交叉构建与制品复核。物理从设备的 NACK、时钟拉伸和总线释放需上板核实。
+
+### 单线 SPI DMA
+
+沿用 `ss_driver_spi_start`。Rust 的 `spi_start` 只用于等长全双工，单线用 `spi_exchange_start(cs, tx, receive_bytes, timeout)`。单线模式只分配 SCK、MOSI 以及已选片选。配置 `half_duplex=1, dma_tx=1` 做发送，独占授权只需 write 和 dma。H743 的 DMA1/2 可达 SPI 还可以单独配置 `dma_rx=1`，对应 read 和 dma。两个方向都配置时，分别预留独立的 64 B 区，每一笔只能选择一个方向。单次传输后释放片选，不支持保持选中连续换向。
+
+- 发送示例为 `spi_exchange_start(0, &[0x55, 0x12], 0, 10)`。在 H743 上，单线读取四个 16 位字使用 `spi_exchange_start(0, &[], 8, 10)`。驱动按帧设置 TSIZE，确认方向后启用 SPI，等待 EOT、TXC 和末位保护时间。
+- [构建与拒绝测试](../tests/engineering/spi_single.py) 检查 DMA 分配、全双工与单线的权限差别、十六位数据、多片选以及由 IOC 创建的 F407 工程。当前实物未测。寄存器操作参考 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [CubeH7 HAL SPI 驱动](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_spi.c)。

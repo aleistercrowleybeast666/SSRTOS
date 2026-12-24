@@ -58,12 +58,13 @@ export function dmaControls(d: Device, special: Set<string>) {
   }
   if ((!specs.tx.length && !specs.rx.length) || (spi && (!specs.tx.length || !specs.rx.length))) return ''
   const opts = d.settings
+  const single = spi && opts.half_duplex === 1
+  const pair = spi && !single
   const reasons = [
     !opts.init ? tr('启用初始化') : '',
     d.dma ? tr('清除旧版 DMA 路由') : '',
     adc && !opts.scan ? tr('启用扫描') : '',
     (!uart && opts.rx_irq) || opts.event_irq ? tr('关闭接收或事件中断') : '',
-    spi && opts.half_duplex ? tr('选择全双工') : '',
     uart && opts.data_bits === 9 ? tr('使用字节帧') : '',
   ].filter(Boolean)
   const fields: string[] = [],
@@ -79,16 +80,17 @@ export function dmaControls(d: Device, special: Set<string>) {
       special.add(key + '_slot')
       fields.push(slot(d, dir, specs[dir], driver))
     }
-    if (spi && dir === 'rx') continue
+    if (pair && dir === 'rx') continue
     switches.push(
-      toggle(spi ? 'DMA TX + RX' : 'DMA ' + dir.toUpperCase(), { [key]: on }, key, '', {
+      toggle(pair ? 'DMA TX + RX' : 'DMA ' + dir.toUpperCase(), { [key]: on }, key, '', {
         disabled:
           !on &&
           (reasons.length > 0 ||
+            (single && dir === 'rx' && driver !== 'h743') ||
             (uart && (dir === 'rx' ? !!opts.rx_irq || opts.direction === 1 : opts.direction === 2))),
         render: true,
         onChange(v: boolean) {
-          for (const k of spi ? ['dma_tx', 'dma_rx'] : [key]) {
+          for (const k of pair ? ['dma_tx', 'dma_rx'] : [key]) {
             if (v) opts[k] = 1
             else {
               delete opts[k]

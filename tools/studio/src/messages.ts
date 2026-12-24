@@ -1,5 +1,9 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '单线模式无需 MISO，每笔只选一个方向。可独立启用 DMA 发送或接收。':
+    'Omit MISO for single-wire operation. Choose one direction per transfer. Enable TX and RX DMA independently.',
+  '单线主机只发送。不分配 MISO，DMA 仅启用 TX 和写权限。':
+    'Single-wire master transmit only. Omit MISO. For DMA select TX and grant write and DMA.',
   '端点 0 需独占读、写与 DMA。首次访问及取消后先填满画面。':
     'Grant exclusive read, write and DMA to endpoint 0. Fill the whole surface before first access and after cancellation.',
   '宽度（像素）': 'Width (pixels)',

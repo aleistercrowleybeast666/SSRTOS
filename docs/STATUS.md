@@ -1006,3 +1006,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 
 - 395 项 Rust 主机测试通过，含 F1/F4 组合、十位纯读、单字节和错误分支。桌面 --v1-dma 在 F407 避开 USART2 固定流后保存、重读通过。另用本地 CubeMX 对照 F401/405/407/411/415/417 各一款可用 I²C 请求。
 - [5 个 ARM 镜像](../tests/engineering/i2c-v1-dma.json)，含两个 IOC 新建与无差异重导、F103 Standard 两项、F407 Protected 三项，拒绝 4 个配置及 8 个制品变化。物理状态 UNKNOWN，后续按 [I²C v1 使用条件](STM32_BUSES.md#i²c-v1-的-dma) 核对。
+
+## 驱动第 8l 阶段 · 单线 SPI DMA
+
+使用原 ss_driver_spi_start 和 Rust spi_exchange_start 接口。所有当前可达的 SPI DMA 主机可选单线发送，H743 另支持受 TSIZE 约束的接收。分开授予 DMA 和所需的传输方向，单向只占一块 64 B 缓冲。保留全双工成对分配和末位保护。Protected 静态校验核查单线格式、方向与所分配通道。界面 --single-spi 完成建模、权限与重读。
+
+- 初次 Rust 测试工程误用 spi_start 等长简写，rustc E0061 阻止生成。改为使用已有 spi_exchange_start，未改 ABI。[5 个 ARM 制品](../tests/engineering/spi-single.json)通过，含 F407 IOC、H743 纯读与多片选、G474 纯发、F103 纯发，4 个 Protected。拒绝 4 个配置和 1 处制品变化。398 项主机测试通过。实机数据方向及末位仍为 UNKNOWN。

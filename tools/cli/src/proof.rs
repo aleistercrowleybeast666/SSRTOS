@@ -227,6 +227,7 @@ fn endpoint_facts(
     let rw = bits % 4;
     let rx = d.parameter;
     let routed = d.route.is_some();
+    let single_spi=d.dma && d.route.as_ref().is_some_and(|r|r.words[5]&64!=0);
     f.add("Endpoints", format!(
         "{} = true ∧ {lo} ≤ {hi} ∧ {hi} < 4294967296 ∧ ({bits} / 4 % 8 > 0 → {hi} = 0) ∧ ({bits} ≥ 32 → {} = true ∧ ({routed} = true ∨ {hi} = 0)) ∧ {bits} % 4 = {rw}",
         d.enabled, d.dma
@@ -257,13 +258,21 @@ fn endpoint_facts(
             // and each software latch must identify a distinct output.
             let ports:Vec<_>=d.route.iter().chain(d.selects.iter()).collect();
             for (i,p) in ports.iter().enumerate(){
+                if single_spi {
+                    f.add("SpiTargets",format!("{} / 64 % 2 = 1",p.words[5]));
+                }
                 let bit=p.words[4].trailing_zeros();
                 f.add("SpiTargets",format!("{} = {} ∧ 0 < {} ∧ {} = 2 ^ {bit} ∧ {bit} < 16",p.hw.base,ports[0].hw.base,p.words[3],p.words[4]));
                 for other in &ports[..i]{
                     f.add("SpiDistinct",format!("{} ≠ {} ∨ {} ≠ {}",p.words[3],other.words[3],p.words[4],other.words[4]));
                 }
             }
-            format!("{rw} = 3 ∧ {hi} ≤ {count} ∧ {count} ≤ 7 ∧ {rx} % 256 = {count} ∧ 0 < {rx} / 256 ∧ {routed} = true")
+            let access=if single_spi {format!("0 < {rw} ∧ {bits} ≥ 32")} else {format!("{rw} = 3")};
+            format!("{access} ∧ {hi} ≤ {count} ∧ {count} ≤ 7 ∧ {rx} % 256 = {count} ∧ 0 < {rx} / 256 ∧ {routed} = true")
+        }
+        n if ss_config::routing::spi(n) && single_spi => {
+            let format=d.route.as_ref().ok_or("SPI DMA requires static route")?.words[5];
+            format!("{hi} = 0 ∧ 0 < {rw} ∧ {bits} ≥ 32 ∧ {format} / 64 % 2 = 1")
         }
         n if ss_config::routing::spi(n) => format!("{hi} = 0 ∧ {rw} = 3"),
         n if ss_config::routing::i2c(n) && d.route.as_ref().is_some_and(|p|p.words[5]&(1<<26)!=0) => {
@@ -560,7 +569,11 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
             let rule = if let Some(&[_, owner, tx, _, rx, _, _, _]) =
                 dma_routes.iter().find(|r| r[0] as usize == d)
             {
-                if h.devices[d].split_uart() {
+                if ss_config::routing::spi(&h.devices[d].name) && h.devices[d].settings.get("half_duplex")==Some(&1) {
+                    let fmt=devices[d].route.as_ref().ok_or("missing single-line SPI route")?.words[5];
+                    let bounded=p.chip()?.driver=="h743";
+                    format!("{fmt} / 64 % 2 = 1 ∧ {mask} ≥ 32 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ ({mask} % 2 = 1 → 0 < {rx} ∧ {bounded} = true) ∧ ({mask} / 2 % 2 = 1 → 0 < {tx})")
+                } else if h.devices[d].split_uart() {
                     let words=devices[d].route.as_ref().ok_or("missing split serial route")?.words;
                     let read=(words[5] >> 25) & 1;
                     let write=(words[5] >> 24) & 1;

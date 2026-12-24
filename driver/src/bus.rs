@@ -44,12 +44,18 @@ impl Transfer {
             return Err(SsResult::Invalid);
         }
         if self.bus == Bus::Raster {
-            if !(16..=CAPACITY).contains(&tx) || self.endpoint>3 {
+            if !(16..=CAPACITY).contains(&tx) || self.endpoint > 3 {
                 return Err(SsResult::Invalid);
             }
-            return grants.iter().any(|g| g.exclusive &&
-                g.check(self.owner, self.device, READ | WRITE | super::DMA,0,0).is_ok())
-                .then_some(()).ok_or(SsResult::Denied);
+            return grants
+                .iter()
+                .any(|g| {
+                    g.exclusive
+                        && g.check(self.owner, self.device, READ | WRITE | super::DMA, 0, 0)
+                            .is_ok()
+                })
+                .then_some(())
+                .ok_or(SsResult::Denied);
         }
         if self.bus == Bus::Recover {
             if tx + self.receive != 0 || self.endpoint != 0 {
@@ -94,7 +100,16 @@ impl Transfer {
                     && tx + self.receive > 0
                     && (tx == self.receive || tx == 0 || self.receive == 0) =>
             {
-                READ | WRITE
+                // Static validation requires paired rights for a full-duplex
+                // controller. The native SPI port independently rejects
+                // one-sided requests unless its wire format is single-line.
+                if dma && tx == 0 {
+                    READ
+                } else if dma && self.receive == 0 {
+                    WRITE
+                } else {
+                    READ | WRITE
+                }
             }
             Bus::Uart | Bus::UartIrq
                 if (self.bus == Bus::Uart) == dma

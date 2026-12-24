@@ -758,3 +758,76 @@ fn legacy_i2c_dma_does_not_publish_after_address_loss_or_transfer_error() {
         }
     }
 }
+
+#[test]
+fn half_duplex_legacy_tx_opens_only_the_transmit_request() {
+    let p = Route {
+        hw: f407::SPI2,
+        words: [16_000_000, 0xc304, 0, 0, 0, 8 | 64],
+    };
+    let mut c = fixture(F407, &p, &[0, 1, 5, 0, 0, 0, 0, 255]);
+    let b = p.hw.base;
+    c.io.write(b, p.words[1]);
+    c.start(request(Bus::Spi, 0), &[0xaa, 0xbb]).unwrap();
+    assert_eq!(c.io.read(b + 4), 2);
+    assert_eq!(c.io.read(b) & 0xc040, 0xc040);
+    let tx = f407::DMA1 + 16 + 24 * 4;
+    assert_eq!(c.io.read(tx + 4), 2);
+    assert_eq!(c.io.read(tx + 12), TXMEM);
+    c.io.write(tx + 4, 0);
+    c.io.write(f407::DMA1 + 4, 32);
+    c.io.write(b + 8, SPI_BUSY | SPI_TXE);
+    assert_eq!(c.step(), Ok(None));
+    c.io.write(b + 8, SPI_TXE);
+    assert_eq!(c.step(), Ok(Some(&[][..])));
+    assert_eq!(c.io.read(b + 4), 0);
+    let mut c = fixture(F407, &p, &[0, 1, 5, 0, 4, 0, 0, 1]);
+    c.io.write(b, p.words[1]);
+    assert_eq!(c.start(request(Bus::Spi, 1), &[]), Err(SsResult::Invalid));
+    assert_eq!(c.start(request(Bus::Spi, 1), &[42]), Err(SsResult::Invalid));
+    assert!(!c.burst.active());
+}
+
+#[test]
+fn v3_dma_single_wire_has_finite_size_one_direction_and_checked_tails() {
+    let b = h743::SPI2.base;
+    let p = Route {
+        hw: h743::SPI2,
+        words: [32_000_000, 23, 3 << 17 | 1 << 26, 0, 0, 24 | 64 | 1 << 8],
+    };
+    let mut c = fixture(H743, &p, &[0, 1, 1, 40, 2, 39, 0, 1]);
+    c.io.w1c.insert(b + 0x18, b + 0x14);
+    assert_eq!(c.start(request(Bus::Spi, 2), &[]), Err(SsResult::Invalid));
+    assert_eq!(
+        c.start(request(Bus::Spi, 4), &[1, 2, 3, 0]),
+        Err(SsResult::Invalid)
+    );
+    c.start(request(Bus::Spi, 4), &[]).unwrap();
+    assert_eq!(c.io.read(b) & 0x1a01, 0x1201);
+    assert_eq!(c.io.read(b + 4), 1);
+    assert_eq!(c.io.read(b + 8) & 0xc000, 0x4000);
+    assert_eq!(c.io.read(h743::DMA1 + 16), 0);
+    let rx = h743::DMA1 + 40;
+    assert_eq!(c.io.read(rx + 4), 1);
+    c.io.write(h743::DMA1, 32 << 6);
+    c.io.write(rx + 4, 0);
+    for j in 0..4 {
+        c.io.write_byte(RXMEM + j, 0xff);
+    }
+    assert_eq!(c.step(), Ok(None));
+    c.io.write(b + 0x14, 0x1008);
+    assert_eq!(c.step(), Ok(None));
+    assert_eq!(c.step(), Ok(Some(&[0xff, 0xff, 0xff, 0][..])));
+    assert_eq!(c.io.read(b + 8) & 0xc000, 0);
+    c.start(request(Bus::Spi, 0), &[0x55, 0x22, 0, 0]).unwrap();
+    assert_eq!(c.io.read(b) & 0x1a01, 0x1a01);
+    assert_eq!(c.io.read(b + 8) & 0xc000, 0x8000);
+    c.abort().unwrap();
+    assert_eq!(c.io.read(b) & 1, 0);
+    assert!(!c.burst.active());
+    c.io.map.insert(b + 0x14, 0);
+    c.io.sequence.insert(b + 4, [0].into());
+    assert_eq!(c.start(request(Bus::Spi, 8), &[]), Err(SsResult::Fault));
+    assert_eq!(c.io.read(b) & 0x201, 0);
+    c.abort().unwrap();
+}

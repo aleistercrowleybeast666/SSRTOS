@@ -123,6 +123,10 @@ impl Permission {
                 (!read||supports(UartReceiveTry)) && (!write||supports(UartSendTry)),
                 "UART read and write use endpoint 0",
             ),
+            n if crate::routing::spi(n) && burst && d.route.as_ref().is_some_and(|r|r.words[5]&64!=0) => (
+                (read || write) && supports(SpiStart),
+                "single-line SPI DMA needs a direction and a configured chip-select range",
+            ),
             n if crate::routing::spi(n) => (
                 read && write && (supports(SpiTransfer)||supports(SpiStart)||(d.mask==3 && last==0)),
                 "SPI needs read and write for a configured chip-select range",

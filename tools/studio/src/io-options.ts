@@ -175,6 +175,13 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
           : []),
         f('half_duplex', tr('双工'), { 0: tr('全双工'), 1: tr('半双工') }, true),
       ),
+      o.half_duplex
+        ? note(
+            driver === 'h743'
+              ? tr('单线模式无需 MISO，每笔只选一个方向。可独立启用 DMA 发送或接收。')
+              : tr('单线主机只发送。不分配 MISO，DMA 仅启用 TX 和写权限。'),
+          )
+        : '',
       o.no_cs
         ? note(tr('仅 Standard。移除 NSS 和托管片选，应用负责释放外部片选。'))
         : spiSelects(d, f, legacy, bits),

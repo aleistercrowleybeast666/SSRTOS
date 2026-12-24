@@ -559,3 +559,42 @@ fn raster_requires_one_complete_exclusive_grant_and_quarantines_stuck_abort() {
         generation
     );
 }
+
+#[test]
+fn spi_dma_one_wire_rights_are_directional_and_never_combine_grants() {
+    let out = Capability {
+        first: 0,
+        last: 0,
+        rights: WRITE | crate::DMA,
+        ..GRANT
+    };
+    let input = Capability {
+        rights: READ | crate::DMA,
+        ..out
+    };
+    let op = Transfer {
+        bus: Bus::Spi,
+        endpoint: 0,
+        receive: 2,
+        ..OP
+    };
+    assert_eq!(
+        op.authorize(&[out], 0, 10, true, None, false),
+        Err(SsResult::Denied)
+    );
+    assert_eq!(op.authorize(&[input], 0, 10, true, None, false), Ok(()));
+    assert_eq!(
+        op.authorize(&[input, out], 2, 10, true, None, false),
+        Err(SsResult::Denied)
+    );
+    let send = Transfer { receive: 0, ..op };
+    assert_eq!(
+        send.authorize(&[input], 2, 10, true, None, false),
+        Err(SsResult::Denied)
+    );
+    assert_eq!(send.authorize(&[out], 2, 10, true, None, false), Ok(()));
+    assert_eq!(
+        send.authorize(&[out], 2, 10, false, None, false),
+        Err(SsResult::Denied)
+    );
+}

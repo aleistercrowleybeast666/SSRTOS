@@ -110,8 +110,12 @@ impl Device {
                 return Err("ADC only supports DMA reception");
             }
         } else if routing::spi(&self.name) {
-            if rx != 1 || tx != 1 || get("half_duplex") != 0 {
-                return Err("SPI DMA requires both directions and full duplex");
+            if get("half_duplex") == 1 {
+                if rx == 1 && driver != "h743" {
+                    return Err("SPI single-line master DMA receive requires a bounded TSIZE on H743. Enable TX only");
+                }
+            } else if rx != 1 || tx != 1 {
+                return Err("full-duplex SPI DMA requires both directions");
             }
         } else if routing::i2c(&self.name) {
             if !matches!(driver, "f103" | "f407" | "g474" | "h743" | "c031" | "c071" | "g071") || self.name == "I2C4" && driver == "h743" {
