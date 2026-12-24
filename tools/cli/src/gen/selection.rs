@@ -16,7 +16,7 @@ fn family(name: &str) -> Fallible<&'static str> {
         "TIM1" | "TIM2" => Ok("ip-timer"),
         "DAC" => Ok("ip-dac"),
         "FLASH" => Ok("ip-flash"),
-        "SDIO" | "SDMMC1" => Ok("ip-sd"),
+        "SDIO" | "SDMMC1" | "SDMMC2" => Ok("ip-sd"),
         "QUADSPI" => Ok("ip-qspi"),
         "FMC" => Ok("ip-fmc"),
         "DMA2D" => Ok("ip-dma2d"),
@@ -71,6 +71,9 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         }
         if d.ticketed_can() {
             continue;
+        }
+        if d.name == "SDMMC2" {
+            selected.insert("sdmmc2");
         }
         let kind = family(&d.name)?;
         selected.insert(kind);
@@ -147,11 +150,11 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             "usb-otg",
         ),
         (p.native_card(), "sd-media"),
-        (p.card_idma(), "sd-idma"),
-        (p.card_wide(), "sd-wide"),
+        (p.card_idma(false) || p.card_idma(true), "sd-idma"),
+        (p.card_wide(false) || p.card_wide(true), "sd-wide"),
         (p.native_nor(), "nor-media"),
         (
-            p.writable_media("SDIO") || p.writable_media("SDMMC1"),
+            p.writable_media("SDIO") || p.writable_media("SDMMC1") || p.writable_media("SDMMC2"),
             "sd-write",
         ),
         (p.writable_media("QUADSPI"), "nor-write"),

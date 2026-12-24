@@ -27,6 +27,7 @@
 |介质|硬件设置与范围|当前证据|
 |---|---|---|
 |F407 SDIO、H743 SDMMC1|`init=1, read_blocks=1`，默认单线 SDHC/SDXC，授权单位为包含两端的 512 B LBA|[实卡读、写后恢复与双介质](../tests/alpha/FIELD30.md)。按实测版本和 LBA 限定，读写均 Experimental|
+|H7 SDMMC2|支持单独启用或与 SDMMC1 分别绑定工作线程，单线或四线、PIO 或 IDMA|[双卡接入](#h7-双卡)，实板 UNKNOWN|
 |H743 QUADSPI|`init=1, nor_blocks=1`，W25Q64JV，授权单位为 4 KiB 扇区 0..2047|仅第 7 扇区。已测读撤销后恢复、单段写入、全部擦除校验及未确认擦除时的重启隔离。[成功与失败条件](../tests/alpha/README.md#b13h-写入擦除确认和重启隔离)分别保留。原生介质仍为 Experimental|
 |SPI1、I²C1/2|既有受权分步总线，按设备接入适配器|具体存储芯片协议、短路恢复或页保证必须按适配器复核|
 |FatFs、littlefs|所有者应用链接选定适配器与合法上游源，提供块接口|双实例 Protected RAM 工程均通过 QEMU。原生卡文件系统尚未实物验证|
@@ -35,7 +36,7 @@
 
 ### 连续扇区与 H743 内部 DMA
 
-在已有具名控制器上配置 `settings = { init=1, read_blocks=1, max_blocks=4 }`。共同启用写权限时才增加 `write_blocks=1`。H743 的 SDMMC1 还可以加 `idma=1`，要求主 RAM 位于 AXI SRAM。保护域仍只授予指定扇区范围，禁止把应用指针直接交给硬件。默认值为一次 1 块、PIO。Standard 兼容只读入口不接受这些扩展。
+在已有具名控制器上配置 `settings = { init=1, read_blocks=1, max_blocks=4 }`。共同启用写权限时才增加 `write_blocks=1`。H743 的 SDMMC1 与 SDMMC2 还可以加 `idma=1`，要求主 RAM 位于 AXI SRAM。保护域仍只授予指定扇区范围，禁止把应用指针直接交给硬件。默认值为一次 1 块、PIO。Standard 兼容只读入口不接受这些扩展。
 
 - `ss_driver_card_try(device, code, first, count, data)` 和 Rust `Device::card_try(action, first, count, data)` 只供所有者线程使用。1 到 4 个连续逻辑块必须在同一项授权内，起点、长度、读写方向、设备和线程在整个事务中保持一致。多块使用 CMD18/CMD25，数据计数、CRC、活动标志检查后发 CMD12，再用 CMD13 确认卡就绪并处于传输态。确认之前不会交付读取结果。
 - 编程开始和读取轮询各需要当前栈上 `512 × count` 字节。其余阶段传空指针。内核保留相应静态容量，接收成功或提交写入的系统调用会一次复制该前缀。若限制最大不可抢占时间，先用小的 `max_blocks`，将拷贝、缓存维护、命令和窗口间隙纳入测量。高层 `ss_service_media_step` 仍按单块执行局部更新和读回校验。
@@ -76,7 +77,7 @@
 1. 从“新建工程”选择 `dual_storage`。打开“应用与线程”，为每个实例准备独立的静态单线程应用和足够的栈与 RAM。在“时间调度”分配窗口、优先级与截止期。使用英文时对应页面为 Applications 和 Timing。
 2. 打开“系统服务 → 异步存储”（Services → Asynchronous storage）。选定空闲应用，添加存储实例，设置工作线程为 `SoftRt`、应用与线程预算、恢复策略、介质、静态缓冲和时限。选择 FatFs 或 littlefs 后，需将上游和适配器源文件加入对应应用。请先检查其许可证。
 3. “添加客户”会增加一对专用队列，默认只读。“添加路由”创建独立记录队列。可为各路设置文件编号、槽数、容量、优先级和溢出策略。调整请求时限会同步相应的独占队列。移除时会确认是否删除对应的专用端口和队列。既有权限与源文件需单独检查。
-4. 使用 Device 时，先在硬件中选择已接线的控制器和引脚，再在异步存储中绑定。SDIO、SDMMC1 或 QUADSPI 要启用分步读取。需要写入时必须单独启用写入开关，并在“资源权限”分配允许的读写范围。**不要在有文件系统或用户数据的介质上调试裸块写入。**
+4. 使用 Device 时，先在硬件中选择已接线的控制器和引脚，再在异步存储中绑定。SDIO、SDMMC1、SDMMC2 或 QUADSPI 要启用分步读取。需要写入时必须单独启用写入开关，并在“资源权限”分配允许的读写范围。**不要在有文件系统或用户数据的介质上调试裸块写入。**
 5. 保存两份配置后，核对生成的端口和客户端常量，同步调整工作线程中的文件表、容量和记录处理。编辑器不会改写已有的应用逻辑。最后构建、独立校验，再按实物条件决定是否烧录。`dual_storage` 默认只访问 RAM。
 
 ## 从本地 FatFs 新建 SD 卡工程
@@ -96,7 +97,7 @@ ss build CardDemo
 ss verify CardDemo
 ```
 
-- 默认 Protected、只读。四线需显式加 `--card-wide`。F407 系列去掉 `--card-idma`，改为具有该总线的具体料号，例如 `STM32F407VET6`。可显式选择 `--card-standard`。F407 与 H743 的参考走线默认 PC8、PC12、PD2，四线另接 PC9、PC10、PC11。请检查板卡的电源、上拉、卡槽和时钟。
+- 默认 Protected、只读。H7 的第二控制器使用 `--card-sdmmc2`。四线需显式加 `--card-wide`。F407 系列去掉 `--card-idma`，改为具有该总线的具体料号，例如 `STM32F407VET6`。可显式选择 `--card-standard`。F407 与 H743 的参考走线默认 PC8、PC12、PD2，四线另接 PC9、PC10、PC11。请检查板卡的电源、上拉、卡槽和时钟。
 - `--card-write` 才会配置写路径和授权。无论是否启用，示例应用只读取根目录中已有非空文件 `SS000000.BIN` 的第一个字节。工作线程首次挂载失败后保持离线。生成器关闭建立文件系统、TRIM 和长文件名，FAT12、FAT16、FAT32 使用 512 B 扇区，未支持 exFAT。
 - 队列只传小请求。FatFs、[磁盘回调](../community/storage/ss_fat_card.c)及其静态状态属于独立 SoftRt 应用。参考配置有一个连续授权和一个周期窗口。块回调分组，不把 FatFs 私有缓存交给 DMA。一次请求最多 256 个物理批次和 200 万次轮询，另检查超时和预算。余量不足时结束当前周期任务，下一次释放后在原调用栈继续。只有设备完成和状态确认之后才允许同步成功。取消失败时隔离。已提交到介质的修改不能由客户超时撤销。
 - 330 ms 启动余量、8 tick 让出余量和 10 s 客户期限是该示例的配置选择。它们不保证任意介质在窗口内完成。尤其注意 PIO 服务间隔、切窗时的 FIFO 溢出、超时后的写入状态和 FAT 元数据一致性。涉及重要数据时由集成方实施备份和掉电恢复。
@@ -122,9 +123,37 @@ python tests/alpha/files.py --fatfs target/card-fat --littlefs target/card-lfs
 
 生成时给文件系统命名空间使用 `ss_fs_media.h`。SDK 的 `ss_media.h` 只定义物理块接口。不要把历史示例的同名头原样拼接。两个模型的 MPU 分区采用 256 KiB Flash 布局，**不适用于本轮仅授权前 128 KiB 的实物台架**。运行 `python tests/alpha/files.py` 可检查两种包含顺序、C/C++ 声明及[已保存结果](../tests/alpha/results/storage-files.json)。复核制品时另外检查挂载和适配器符号仅出现于 `card` 分区。模型不给出真实卡延迟、持久性或硬件取消保证。
 
+## H7 双卡
+
+选用支持相应封装的 H7，可单独启用 SDMMC2，也可以和 SDMMC1 并用。SSStudio 的 FatFs 向导可在两路间选择一张卡，CLI 在上述 `dual_storage --fatfs` 命令中加 `--card-sdmmc2`。保留 RAM 审计实例。改接两张物理卡时，另建第二个具名设备与所有者，分别指定扇区范围和读写权限。Standard 的兼容读取入口只适合单控制器。
+
+| 控制器 | 默认 D0、CK、CMD | 四线附加 D1、D2、D3 | 可选复用 |
+|---|---|---|---|
+| SDMMC1 | PC8、PC12、PD2 | PC9、PC10、PC11 | 本配置 AF12 |
+| SDMMC2 | PB14、PC1、PA0 | PB15、PB3、PB4 | CK 和 CMD 可分别用 PD6 和 PD7，D2 可用已引出的 PG11 |
+
+[核对封装和 AF](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=96)。100 脚 V 封装没有 PG11。使用 PB3、PB4 的板卡应使用双线 SWD 并释放 JTAG 和 SWO，保留 PA13、PA14。核查 PA0 与板上按键、PB14/PB15 与 USB 等连接。示例选线不会判断实际电路。
+
+```toml
+# hardware.toml 中的第二张卡。把这些信号合并到已有 [pins] 表。
+[pins]
+PB14 = "SDMMC2_D0"
+PD6 = "SDMMC2_CK"
+PD7 = "SDMMC2_CMD"
+
+[[devices]]
+name = "SDMMC2"
+pins = ["PB14", "PD6", "PD7"]
+settings = { init=1, read_blocks=1, idma=1, max_blocks=2, card_hz=8000000 }
+```
+
+- [RM0433 的总线矩阵](https://www.st.com/resource/en/reference_manual/rm0433-stm32h743-753-and-stm32h750-value-line-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf#page=105)中，SDMMC1 在 D1，SDMMC2 在 D2。共用一个时钟源选择器，设置相同的 `peripheral_hz` 输入目标，卡上分频由各自的 `card_hz` 确定。例如同为 48 MHz 输入，可分别用 24 MHz 和 8 MHz 传输。默认不提速。
+- 两者共用状态机实现，各自持有服务状态、所有者、租期、位宽和传输上限。开启内部 DMA 时分别预留 `ss_card_staging` 和 `ss_card2_staging`。一次传输异常只处理指定控制器和它的缓存窗口。不能证明静止时仍隔离，另一控制器可继续推进。总线和内存竞争须由项目评估。
+- [双路构建脚本](../tests/engineering/sdmmc_pair.py)与[离线复验结果](../tests/engineering/sdmmc-pair-10f.json)覆盖双 IDMA、逆序声明和 PIO 与 IDMA 混用。双 IDMA 的 Protected 夹具按 256 KiB Flash 布局，编程字节数 132,042 B，不能用于旧 128 KiB 窗口。脚本中的写入配置仅用于编译。实物待验证，两张卡先只读，交替核查不同已知内容，分别中断一侧的请求，再核对另一侧数据、调度和继续接收的能力。任何写入另需明确可破坏区域。
+
 ## 四线 SD 卡
 
-F4 SDIO 和 H7 SDMMC1 的具名卡服务可在原有 settings 增加 `bus_width=4`。除 D0、CK 和 CMD，在设备 pins 和引脚表额外选择 PC9/D1、PC10/D2、PC11/D3。若与 SPI、UART、SDRAM 等占用冲突，需先调整分配。使用 SSStudio 或 `ss new ... dual_storage ... --card-wide` 可直接生成六根信号线的配置。未配置宽度的旧工程仍按单线构建。设备表的 mask 位 9 记录四线选择，位 8 独立记录内部 DMA。四线不改变只读默认值、写授权、最大扇区数或应用隔离。
+F4 SDIO 和 H7 SDMMC1、SDMMC2 的具名卡服务可在原有 settings 增加 `bus_width=4`。SDMMC2 的引脚见上表。F4 SDIO 和 SDMMC1 除 D0、CK 和 CMD，在设备 pins 和引脚表额外选择 PC9/D1、PC10/D2、PC11/D3。若与 SPI、UART、SDRAM 等占用冲突，需先调整分配。使用 SSStudio 或 `ss new ... dual_storage ... --card-wide` 可直接生成六根信号线的配置。未配置宽度的旧工程仍按单线构建。设备表的 mask 位 9 记录四线选择，位 8 独立记录内部 DMA。四线不改变只读默认值、写授权、最大扇区数或应用隔离。
 
 [SD 协议第 4.3.1 节和 SCR 字段](https://www.sdcard.org/cms/wp-content/themes/sdcard-org/dl.php?f=Part1_Physical_Layer_Simplified_Specification_Ver6.00.pdf)要求在传输状态对未锁定的卡执行宽度切换。驱动从单线开始，在 CMD13 后通过带 RCA 的 CMD55 和 ACMD51 读取 SCR。只有能力位、数据计数、完成状态均匹配才发 CMD55 和 ACMD6(2)。回应通过后等待主机空闲，在 [F407 SDIO](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的 CLKCR 位 11 或 [H743 SDMMC](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的位 14 写入宽度，再回读并复查卡状态。失败不会继续扇区操作或静默回退。安全退出后重新协商，未确认静止的写入或 IDMA 仍保持隔离。
 
@@ -154,6 +183,8 @@ ss new Imported serial_nor --ioc board.ioc --enable QUADSPI --review <预览返�
 仅含具名介质的工程不链接无关设备入口。全功能分派和精简分派共用存储授权、事务、取消和恢复逻辑。加入任一通用设备会重新选择分派路径，需复查制品大小。128 KiB 的 H743 双实例样例曾在应用分区前发生[链接越界](../tests/engineering/storage-clock-before.json)。保持相同的六个输入文件，[修复后](../tests/engineering/storage-clock-default.json)只余 960 B 连续空间。扩展项目可在实际容量和允许的地址范围内增加 Flash 预算，示例布局不代表可用空间承诺。其他时钟与混合设备的检查见[增量记录](../tests/engineering/storage-clock.json)。
 
 ## SDMMC1 识别与传输分频
+
+这组速率设置也适用于 SDMMC2，两个控制器单独配置。
 
 若已确认支持 IDMA、总线接线和卡供电，可在具名卡的 `hardware.toml` 中试用下列设置。仅有 D0 时去掉 `bus_width=4`。授权范围和写权限仍独立控制，下面配置只读。
 

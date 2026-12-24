@@ -13,6 +13,8 @@ impl Registers for Io {
     const CARD_KERNEL_HZ: Option<u32> = Some(super::CARD_KERNEL_HZ);
     #[cfg(ss_card_idma)]
     const CARD_DATA_DIV: u16 = super::CARD_DATA_DIV;
+    #[cfg(ss_card2_idma)]
+    const CARD2_DATA_DIV: u16 = super::CARD2_DATA_DIV;
     fn read(&mut self, a: u32) -> u32 {
         read(a as usize)
     }

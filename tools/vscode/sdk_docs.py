@@ -57,7 +57,7 @@ DEVICE_METHODS = {
     ("dma2d_start",): ["DMA2D"],
     ("sdram_window","sdram_read_word","sdram_write_word"): ["FMC"],
     ("flash_read","flash_layout","flash_data_read","flash_erase_start","flash_program_start","flash_complete_try"): ["FLASH"],
-    ("sdio_command", "sd_read_try", "card_try"): ["SDIO", "SDMMC1"],
+    ("sdio_command", "sd_read_try", "card_try"): ["SDIO", "SDMMC1", "SDMMC2"],
     ("spi_byte", "spi_word", "spi_start", "spi_exchange_start"): instances("SPI"),
     ("read_register", "write_register", "i2c_start", "i2c_start_at", "i2c_recover_start"): instances("I2C"),
     ("bus_frame_start", "bus_frame_write", "bus_frame_read_try"): instances("SPI", "I2C", "USART", "UART", "LPUART"),

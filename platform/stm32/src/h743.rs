@@ -8,6 +8,7 @@ use ss_driver::{Backend, Operation, Request};
 
 const HSI: u32 = chip::HSI;
 pub(super) const RCC: u32 = chip::RCC;
+#[cfg(test)]
 const AHB3: u32 = RCC + 0xd4;
 const AHB1: u32 = RCC + 0xd8;
 const AHB4: u32 = RCC + 0xe0;
@@ -36,6 +37,8 @@ const Q_DR:u32=QSPI+0x20;
 #[cfg(test)]
 const Q_BUSY:u32=1<<5;
 pub(super) const SD: u32 = chip::SDMMC1;
+#[cfg(any(test, feature = "sdmmc2"))]
+pub(super) const SD2: u32 = chip::SDMMC2;
 
 const CAN: Controller = Controller {
     base: chip::FDCAN1.base,
@@ -148,7 +151,9 @@ impl<R: Registers> H743<'_, R> {
         Err(SsResult::Timeout)
     }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
-        if !matches!((p.bank, p.index), (0..=4, _) | (5, 3..=14) | (6, 6)) {
+        // PINS is filtered by the chip/package mask and checked in the ELF.
+        // The H7 adapter must not narrow that table to a particular board.
+        if p.bank > 6 || (p.bank == 0 && matches!(p.index, 13|14)) {
             return Err(SsResult::Invalid);
         }
         ip::pin_v2(&mut self.io, AHB4, GPIO, p)
@@ -208,23 +213,29 @@ impl<R: Registers> H743<'_, R> {
                 ip::clock(&mut self.io, APB1H, 8);
                 CAN.init(&mut self.io, d.parameter >> 1, d.parameter & 1 != 0)?;
             }
-            Kind::Sdmmc1 if selected::SD && d.parameter <= 2 => {
+            Kind::Sdmmc1 | Kind::Sdmmc2 if selected::SD && d.parameter <= 2 => {
                 use super::media_clock::Fixed;
+                let (base, gate, bit) = match d.kind {
+                    Kind::Sdmmc1 => (SD, chip::SDMMC1_ENABLE, chip::SDMMC1_BIT),
+                    #[cfg(any(test, feature = "sdmmc2"))]
+                    Kind::Sdmmc2 => (SD2, chip::SDMMC2_ENABLE, chip::SDMMC2_BIT),
+                    _ => return Err(SsResult::Unsupported),
+                };
                 let start=if d.parameter==0 {Fixed::<R>::SDMMC_RAW} else {Fixed::<R>::SDMMC.startup};
                 if start==0 {return Err(SsResult::State);}
                 if R::BUS_HZ.is_none() {
                     self.ensure_pll()?;
                     self.io.update(RCC + 0x4c, 1 << 16, 0);
                 }
-                ip::clock(&mut self.io, AHB3, 16);
-                self.io.write(SD, 0);
-                self.io.write(SD + 4, start);
-                if self.io.read(SD+4) != start {return Err(SsResult::Io)}
-                self.io.write(SD, 3);
+                ip::clock(&mut self.io, gate, bit as u8);
+                self.io.write(base, 0);
+                self.io.write(base + 4, start);
+                if self.io.read(base+4) != start {return Err(SsResult::Io)}
+                self.io.write(base, 3);
                 // Boot-only guard before commands. Board must supply the card
                 // and its external pull-ups before entering the application.
                 for _ in 0..65536 {
-                    let _ = self.io.read(SD);
+                    let _ = self.io.read(base);
                 }
             }
             Kind::QuadSpi if selected::QSPI => super::quad::Block::<false>::init(&mut self.io)?,
@@ -273,21 +284,21 @@ impl<R: Registers> H743<'_, R> {
         io.update(cr, 0, 1);
         ip::wait(io, ADC3, 1, 1)
     }
-    fn sd_command(&mut self, index: u32, arg: u32) -> Ss<u32> {
+    fn sd_command(&mut self, base: u32, index: u32, arg: u32) -> Ss<u32> {
         // Identification/status only. No data path, writes or card lock.
         if !matches!(index, 0 | 8 | 13 | 41 | 55) {
             return Err(SsResult::Unsupported);
         }
         let io = &mut self.io;
-        if io.read(SD + 0x34) & (1 << 13) != 0 {
+        if io.read(base + 0x34) & (1 << 13) != 0 {
             return Err(SsResult::Busy);
         }
-        io.write(SD + 0x38, 0xc5);
-        io.write(SD + 8, arg);
+        io.write(base + 0x38, 0xc5);
+        io.write(base + 8, arg);
         let response = u32::from(index != 0);
-        io.write(SD + 12, (1 << 12) | (response << 8) | index);
+        io.write(base + 12, (1 << 12) | (response << 8) | index);
         for _ in 0..65536 {
-            let status = io.read(SD + 0x34);
+            let status = io.read(base + 0x34);
             if status & 4 != 0 {
                 return Err(SsResult::Timeout);
             }
@@ -298,7 +309,7 @@ impl<R: Registers> H743<'_, R> {
                 return Ok(0);
             }
             if index != 0 && (status & 0x40 != 0 || (index == 41 && status & 1 != 0)) {
-                return Ok(io.read(SD + 0x14));
+                return Ok(io.read(base + 0x14));
             }
         }
         Err(SsResult::Timeout)
@@ -413,7 +424,9 @@ impl<R: Registers> Backend for H743<'_, R> {
             (Kind::QuadSpi, QspiIdentify) if selected::QSPI_IDENTIFY && d.parameter == 0 => {
                 super::quad::Block::<false>::identify(&mut self.io, x)
             }
-            (Kind::Sdmmc1, SdCommand) if selected::SD_COMMAND && d.parameter == 0 => self.sd_command(x, v),
+            (Kind::Sdmmc1, SdCommand) if selected::SD_COMMAND && d.parameter == 0 => self.sd_command(SD, x, v),
+            #[cfg(any(test, feature = "sdmmc2"))]
+            (Kind::Sdmmc2, SdCommand) if selected::SD_COMMAND && d.parameter == 0 => self.sd_command(SD2, x, v),
             _ => Err(SsResult::Invalid),
         }
     }
@@ -616,15 +629,15 @@ mod tests {
         }
         assert_eq!(b.io.writes, 0);
         b.io.map.insert(SD + 0x34, 1 << 13);
-        assert_eq!(b.sd_command(8, 0x1aa), Err(SsResult::Busy));
+        assert_eq!(b.sd_command(SD, 8, 0x1aa), Err(SsResult::Busy));
         b.io.map.insert(SD + 0x34, 1);
-        assert_eq!(b.sd_command(8, 0x1aa), Err(SsResult::Io));
+        assert_eq!(b.sd_command(SD, 8, 0x1aa), Err(SsResult::Io));
         b.io.map.insert(SD + 0x14, 0x80ff8000);
-        assert_eq!(b.sd_command(41, 0), Ok(0x80ff8000));
+        assert_eq!(b.sd_command(SD, 41, 0), Ok(0x80ff8000));
         b.io.map.insert(SD + 0x34, 4);
-        assert_eq!(b.sd_command(55, 0), Err(SsResult::Timeout));
+        assert_eq!(b.sd_command(SD, 55, 0), Err(SsResult::Timeout));
         b.io.map.insert(SD + 0x34, 0x80);
-        assert_eq!(b.sd_command(0, 0), Ok(0));
+        assert_eq!(b.sd_command(SD, 0, 0), Ok(0));
         assert_eq!(b.io.map[&(SD + 12)], 1 << 12);
     }
     #[test]

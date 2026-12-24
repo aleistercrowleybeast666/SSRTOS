@@ -3,14 +3,14 @@ use super::*;
 #[cfg(ss_media)]
 use ss_driver::media::{Command, Hardware, Phase, RangeCall, Request as MediaRequest, Service};
 
-#[cfg(ss_card_idma)]
+#[cfg(any(ss_card_idma, ss_card2_idma))]
 #[repr(C, align(32))]
-struct Lines([u8; CARD_BYTES]);
+struct Lines<const N: usize>([u8; N]);
 #[cfg(ss_card_idma)]
 #[used]
 #[link_section = ".bss.ss_card_staging"]
 #[export_name = "ss_card_staging"]
-static LINES: SingleCore<Lines> = SingleCore(UnsafeCell::new(Lines([0; CARD_BYTES])));
+static LINES: SingleCore<Lines<CARD_BYTES>> = SingleCore(UnsafeCell::new(Lines([0; CARD_BYTES])));
 #[cfg(ss_card_idma)]
 struct Window;
 #[cfg(ss_card_idma)]
@@ -24,38 +24,92 @@ type Card = ss_stm32::sd::Card<Io, CARD_BYTES, Window>;
 #[cfg(all(ss_card, not(ss_card_idma)))]
 type Card = ss_stm32::sd::Card<Io, CARD_BYTES>;
 
+#[cfg(ss_card2_idma)]
+#[used]
+#[link_section = ".bss.ss_card2_staging"]
+#[export_name = "ss_card2_staging"]
+static LINES2: SingleCore<Lines<CARD2_BYTES>> =
+    SingleCore(UnsafeCell::new(Lines([0; CARD2_BYTES])));
+#[cfg(ss_card2_idma)]
+struct Window2;
+#[cfg(ss_card2_idma)]
+impl ss_stm32::sd::Window for Window2 {
+    fn base(&self) -> Option<u32> {
+        Some(LINES2.0.get() as u32)
+    }
+}
+#[cfg(ss_card2_idma)]
+type Card2 = ss_stm32::sd::Card<Io, CARD2_BYTES, Window2>;
+#[cfg(all(ss_card2, not(ss_card2_idma)))]
+type Card2 = ss_stm32::sd::Card<Io, CARD2_BYTES>;
+
 pub(super) struct Ports {
     #[cfg(ss_sd_read)]
     pub(super) legacy: ss_driver::sector::Service<ss_stm32::sd::Port<Io>, THREAD_COUNT>,
     #[cfg(ss_card)]
     card: Service<Card, CARD_BYTES>,
+    #[cfg(ss_card2)]
+    card2: Service<Card2, CARD2_BYTES>,
     #[cfg(ss_nor)]
-    nor: Service<ss_stm32::nor::Port<Io,{cfg!(ss_g474)}>, 32>,
+    nor: Service<ss_stm32::nor::Port<Io, { cfg!(ss_g474) }>, 32>,
 }
 #[cfg(ss_card)]
 const CARD_POLICY: u16 = (CARD_BYTES / 512 - 1) as u16
     | ((cfg!(ss_card_idma) as u16) << 8)
     | ((cfg!(ss_card_wide) as u16) << 9);
+#[cfg(ss_card2)]
+const CARD2_POLICY: u16 = (CARD2_BYTES / 512 - 1) as u16
+    | ((cfg!(ss_card2_idma) as u16) << 8)
+    | ((cfg!(ss_card2_wide) as u16) << 9);
 
 // Fail the build if the generated device table cannot reach the storage
 // service. The runtime uses this exact policy for the caller's device.
-#[cfg(ss_card)]
+#[cfg(any(ss_card, ss_card2))]
 const _: () = {
     let mut n = 0;
     let mut found = 0;
     while n < DEVICE_COUNT {
         let d = &DEVICES[n];
-        if matches!(d.kind, Kind::Sdio | Kind::Sdmmc1) && d.enabled {
-            assert!(!d.dma && matches!(d.parameter, 1 | 2) && d.mask == CARD_POLICY);
-            #[cfg(ss_card_idma)]
-            assert!(matches!(d.kind,Kind::Sdmmc1) && d.outputs==CARD_DATA_DIV && CARD_DATA_DIV<=1023);
-            #[cfg(not(ss_card_idma))]
-            assert!(d.outputs==0);
-            found += 1;
+        if d.enabled && d.parameter != 0 {
+            match d.kind {
+                #[cfg(ss_card)]
+                Kind::Sdio | Kind::Sdmmc1 => {
+                    assert!(
+                        found & 1 == 0
+                            && !d.dma
+                            && matches!(d.parameter, 1 | 2)
+                            && d.mask == CARD_POLICY
+                    );
+                    #[cfg(ss_card_idma)]
+                    assert!(
+                        matches!(d.kind, Kind::Sdmmc1)
+                            && d.outputs == CARD_DATA_DIV
+                            && CARD_DATA_DIV <= 1023
+                    );
+                    #[cfg(not(ss_card_idma))]
+                    assert!(d.outputs == 0);
+                    found |= 1;
+                }
+                #[cfg(ss_card2)]
+                Kind::Sdmmc2 => {
+                    assert!(
+                        found & 2 == 0
+                            && !d.dma
+                            && matches!(d.parameter, 1 | 2)
+                            && d.mask == CARD2_POLICY
+                    );
+                    #[cfg(ss_card2_idma)]
+                    assert!(d.outputs == CARD2_DATA_DIV && CARD2_DATA_DIV <= 1023);
+                    #[cfg(not(ss_card2_idma))]
+                    assert!(d.outputs == 0);
+                    found |= 2;
+                }
+                _ => {}
+            }
         }
         n += 1;
     }
-    assert!(found == 1);
+    assert!(found == (cfg!(ss_card) as u8 | ((cfg!(ss_card2) as u8) << 1)));
 };
 
 #[cfg(ss_card)]
@@ -65,6 +119,16 @@ const fn card_port() -> Card {
     #[cfg(not(ss_card_idma))]
     let card = Card::new(SD_HOST, Io);
     #[cfg(ss_card_wide)]
+    let card = card.four_bit();
+    card
+}
+#[cfg(ss_card2)]
+const fn card2_port() -> Card2 {
+    #[cfg(ss_card2_idma)]
+    let card = Card2::with_host_window(ss_stm32::sd::Host::H743Second, Io, Window2);
+    #[cfg(not(ss_card2_idma))]
+    let card = Card2::new(ss_stm32::sd::Host::H743Second, Io);
+    #[cfg(ss_card2_wide)]
     let card = card.four_bit();
     card
 }
@@ -78,6 +142,8 @@ impl Ports {
             ),
             #[cfg(ss_card)]
             card: Service::new(card_port(), SD_TICK_HZ),
+            #[cfg(ss_card2)]
+            card2: Service::new(card2_port(), SD_TICK_HZ),
             #[cfg(ss_nor)]
             nor: Service::new(ss_stm32::nor::Port::new(Io), SD_TICK_HZ),
         }
@@ -89,6 +155,10 @@ impl Ports {
         }
         #[cfg(ss_card)]
         if self.card.pending(id, thread) {
+            return true;
+        }
+        #[cfg(ss_card2)]
+        if self.card2.pending(id, thread) {
             return true;
         }
         #[cfg(ss_nor)]
@@ -112,6 +182,10 @@ impl Ports {
         {
             result = result.and(self.card.revoke(m, id, thread));
         }
+        #[cfg(ss_card2)]
+        {
+            result = result.and(self.card2.revoke(m, id, thread));
+        }
         #[cfg(ss_nor)]
         {
             result = result.and(self.nor.revoke(m, id, thread));
@@ -129,6 +203,8 @@ impl Runtime {
         ports.legacy.tick(m, now);
         #[cfg(ss_card)]
         ports.card.tick(m, now);
+        #[cfg(ss_card2)]
+        ports.card2.tick(m, now);
         #[cfg(ss_nor)]
         ports.nor.tick(m, now);
     }
@@ -162,6 +238,13 @@ impl Runtime {
                     }
                     MediaRequest::decode_card(owner, id as u8, device, code, addr, CARD_BYTES)?
                 }
+                #[cfg(ss_card2)]
+                Kind::Sdmmc2 => {
+                    if device_info.mask != CARD2_POLICY {
+                        return Err(SsResult::State);
+                    }
+                    MediaRequest::decode_card(owner, id as u8, device, code, addr, CARD2_BYTES)?
+                }
                 #[cfg(ss_nor)]
                 Kind::QuadSpi => {
                     let (r, phase) = MediaRequest::decode(owner, id as u8, device, code, addr)?;
@@ -193,6 +276,8 @@ impl Runtime {
             match device_info.kind {
                 #[cfg(ss_card)]
                 Kind::Sdio | Kind::Sdmmc1 => io.run(&mut self.driver.storage.card, m)?,
+                #[cfg(ss_card2)]
+                Kind::Sdmmc2 => io.run(&mut self.driver.storage.card2, m)?,
                 #[cfg(ss_nor)]
                 Kind::QuadSpi => io.run(&mut self.driver.storage.nor, m)?,
                 _ => return Err(SsResult::Unsupported),

@@ -18,6 +18,8 @@ pub trait Registers {
     const CARD_KERNEL_HZ: Option<u32> = None;
     /// Optional SDMMC transfer divider, valid only after card negotiation.
     const CARD_DATA_DIV: u16 = 0;
+    /// SDMMC2 shares the kernel clock, not SDMMC1's negotiated bus speed.
+    const CARD2_DATA_DIV: u16 = 0;
     fn read(&mut self, address: u32) -> u32;
     fn write(&mut self, address: u32, value: u32);
     fn write_byte(&mut self, address: u32, value: u8);

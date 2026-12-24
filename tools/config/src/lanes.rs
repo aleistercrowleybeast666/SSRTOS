@@ -88,7 +88,7 @@ impl Storage {
             .ok_or_else(|| issue("missing storage device"))?;
         let controller = hw.controller(device);
         if !crate::routing::bus(controller)
-            && !matches!(controller, "QUADSPI" | "SDIO" | "SDMMC1" | "FLASH")
+            && !matches!(controller, "QUADSPI" | "SDIO" | "SDMMC1" | "SDMMC2" | "FLASH")
         {
             return Err(issue("unsupported storage controller"));
         }
@@ -118,7 +118,7 @@ impl Storage {
             || (writable
                 && (!write
                     || controller == "FLASH"
-                    || (matches!(controller, "SDIO" | "SDMMC1" | "QUADSPI")
+                    || (matches!(controller, "SDIO" | "SDMMC1" | "SDMMC2" | "QUADSPI")
                         && !p.writable_media(controller))))
         {
             return Err(issue(

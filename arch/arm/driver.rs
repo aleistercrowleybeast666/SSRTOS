@@ -100,8 +100,10 @@ static DMA_BUFFER: SingleCore<Staging> = SingleCore(UnsafeCell::new(Staging([0; 
 
 #[cfg(all(any(ss_sd_read, ss_card), ss_f407))]
 const SD_HOST: ss_stm32::sd::Host = ss_stm32::sd::Host::F407;
-#[cfg(all(any(ss_sd_read, all(ss_card,not(ss_card_idma))), ss_h743))]
+#[cfg(all(any(ss_sd_read, all(ss_card,not(ss_card_idma))), ss_h743,not(ss_sd_read_second)))]
 const SD_HOST: ss_stm32::sd::Host = ss_stm32::sd::Host::H743;
+#[cfg(ss_sd_read_second)]
+const SD_HOST: ss_stm32::sd::Host = ss_stm32::sd::Host::H743Second;
 
 #[cfg(all(ss_dma, ss_h743))]
 type DmaLease = ss_arm::cache::Transfer;
@@ -488,7 +490,8 @@ impl Runtime {
             return Err(SsResult::Denied);
         }
         let dev = DEVICES.get(device as usize).ok_or(SsResult::Invalid)?;
-        if !dev.enabled || dev.parameter != 1 || !matches!(dev.kind, Kind::Sdio | Kind::Sdmmc1) {
+        if !dev.enabled || dev.parameter != 1 || !matches!(dev.kind, Kind::Sdio | Kind::Sdmmc1 | Kind::Sdmmc2)
+            || matches!(dev.kind, Kind::Sdmmc2)!=cfg!(ss_sd_read_second) {
             return Err(SsResult::Unsupported);
         }
         let read = ss_driver::sector::Read {

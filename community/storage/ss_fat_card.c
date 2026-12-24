@@ -18,7 +18,8 @@
 #if _FS_READONLY == SS_STORAGE_WRITABLE
 #error "FatFs mode and the service grant disagree"
 #endif
-#if !defined(SS_STORAGE_CONTROLLER_SDIO) && !defined(SS_STORAGE_CONTROLLER_SDMMC1)
+#if (defined(SS_STORAGE_CONTROLLER_SDIO) + defined(SS_STORAGE_CONTROLLER_SDMMC1) + \
+     defined(SS_STORAGE_CONTROLLER_SDMMC2)) != 1
 #error "Bind this owner to a native SD controller"
 #endif
 

@@ -203,6 +203,10 @@ impl Project {
         if db.is_empty() {
             return Err(error("SS207", "devices", "no device profile for this part"));
         }
+        if self.block_card(false).is_some() && self.block_card(true).is_some()
+            && !(self.named_card(false) && self.named_card(true)) {
+            return Err(error("SS208","devices","two block controllers need two named SDMMC storage owners. The legacy reader supports one card"));
+        }
         // bxCAN shares filter initialization. FDCAN instances share the
         // clock and SRAM. Never run a legacy or vendor reset beside a plan.
         let live_can=|d:&Device|crate::can::instance(&d.name)&&d.settings.get("init")==Some(&1);
@@ -413,7 +417,7 @@ impl Project {
                         matches!(chip.driver,"g474"|"h743"|"f407"|"c071") && d.has_signals(&self.hardware,&["DM","DP"])
                     }
                     "QUADSPI" => d.has_signals(&self.hardware,&["CLK","BK1_NCS","BK1_IO0","BK1_IO1","BK1_IO2","BK1_IO3"]),
-                    "SDIO" | "SDMMC1" => match d.settings.get("bus_width").copied().unwrap_or(1) {
+                    "SDIO" | "SDMMC1" | "SDMMC2" => match d.settings.get("bus_width").copied().unwrap_or(1) {
                         1 => d.has_signals(&self.hardware, &["D0","CK","CMD"]),
                         4 => d.has_signals(&self.hardware, &["D0","D1","D2","D3","CK","CMD"]),
                         _ => return Err(issue("bus_width must be 1 or 4 for an SD card")),
@@ -680,16 +684,20 @@ impl Project {
                     }
                     "Flash".into()
                 },
-                "SDIO" | "SDMMC1" => {
+                "SDIO" | "SDMMC1" | "SDMMC2" => {
                     param = self.media_parameter(d, enabled).map_err(issue)?;
                     // The old single-block PIO profile is encoded as zero.
-                    mask=((self.card_blocks()-1) as u16) | (u16::from(self.card_idma())<<8) | (u16::from(self.card_wide())<<9);
-                    outputs=rates.sdmmc_data_div.unwrap_or(0);
-                    if d.name == "SDIO" {
-                        "Sdio".into()
-                    } else {
-                        "Sdmmc1".into()
+                    let second=d.name=="SDMMC2";
+                    if param!=0 {
+                        mask=((self.card_blocks(second)-1) as u16)
+                            | (u16::from(self.card_idma(second))<<8) | (u16::from(self.card_wide(second))<<9);
+                        outputs=if second {rates.sdmmc2_data_div} else {rates.sdmmc_data_div}.unwrap_or(0);
                     }
+                    match d.name.as_str() {
+                        "SDIO"=>"Sdio",
+                        "SDMMC2"=>"Sdmmc2",
+                        _=>"Sdmmc1",
+                    }.into()
                 }
                 "DMA2D"=>{
                     if enabled{param=d.settings["width"] | d.settings["height"]<<16;}
@@ -763,9 +771,9 @@ impl Project {
                             | ("I2C1" | "I2C2", "bus_clear")
                             | ("TIM1" | "TIM2", "period_us" | "internal_pwm")
                             | ("FDCAN1", "external" | "rx_id")
-                            | ("SDIO" | "SDMMC1", "read_blocks" | "max_blocks" | "idma" | "bus_width" | "card_hz")
+                            | ("SDIO" | "SDMMC1" | "SDMMC2", "read_blocks" | "max_blocks" | "idma" | "bus_width" | "card_hz")
                             | ("QUADSPI", "nor_blocks")
-                            | ("SDIO" | "SDMMC1" | "QUADSPI", "write_blocks")
+                            | ("SDIO" | "SDMMC1" | "SDMMC2" | "QUADSPI", "write_blocks")
                             | ("CAN1", "external")
                     )
                 {

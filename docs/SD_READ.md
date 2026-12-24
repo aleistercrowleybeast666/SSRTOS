@@ -6,7 +6,7 @@
 
 ## 工程接入
 
-运行 `ss new CardDemo sd_read` 创建 [F407VE 只读示例](../examples/sd_read)，再执行 `ss build CardDemo` 和 `ss verify CardDemo`。示例只检查扇区 0 最后的两个字节。H743ZI 使用 `SDMMC1` 及同名前缀的信号。两个目标均拒绝 `ss test`，错误码为 SS512，避免把通用 CPU 模拟器当作卡座。
+运行 `ss new CardDemo sd_read` 创建 [F407VE 只读示例](../examples/sd_read)，再执行 `ss build CardDemo` 和 `ss verify CardDemo`。示例只检查扇区 0 最后的两个字节。H743ZI 可选择 `SDMMC1` 或 `SDMMC2` 及同名前缀的信号。两张卡同时启用分步读取时都要改用[具名实例](STORAGE.md#h7-双卡)。两个目标均拒绝 `ss test`，错误码为 SS512，避免把通用 CPU 模拟器当作卡座。
 
 1. 在硬件页设置启动时初始化并选择“只读扇区”，或写入 `settings = { init = 1, read_blocks = 1 }`。未开启时仍为原识别模式。
 2. 使用 Standard、`enforce_permissions = true` 和 100 到 10000 Hz 的周期节拍。只允许一个独占应用，`rights = ["read"]`，`first` 和 `last` 为闭区间扇区号。切换模式时检查原授权，命令号与扇区号含义不同。
@@ -19,7 +19,7 @@
 
 ## 平台逻辑
 
-[控制器实现](../platform/stm32/src/sd.rs)使用 PC8/D0、PC12/CK、PD2/CMD，AF12。未指定时钟树时，Standard 兼容只读路径使用单线 200 kHz。具名服务另有[IDMA 数据时钟](STORAGE.md#sdmmc1-识别与传输分频)可选。显式配置时按[静态时钟树](STM32_CLOCKS.md)重新分频。下列是原有复位时钟的示例。F407 取 PLLQ 的 48 MHz 除以 240，H743 取 32 MHz 除以 160。两个平台的响应编码、命令启动、FIFO 可读位和错误位不同。控制器复位只作用于选定的 SDIO 或 SDMMC1。
+[控制器实现](../platform/stm32/src/sd.rs)在 SDIO 和 SDMMC1 上使用 PC8/D0、PC12/CK、PD2/CMD，AF12。SDMMC2 默认 PB14/D0、PC1/CK、PA0/CMD，AF9。未指定时钟树时，Standard 兼容只读路径使用单线 200 kHz。具名服务另有[IDMA 数据时钟](STORAGE.md#sdmmc1-识别与传输分频)可选。显式配置时按[静态时钟树](STM32_CLOCKS.md)重新分频。下列是原有复位时钟的示例。F407 取 PLLQ 的 48 MHz 除以 240，H743 取 32 MHz 除以 160。两个平台的响应编码、命令启动、FIFO 可读位和错误位不同。控制器复位只作用于选定的 SDIO、SDMMC1 或 SDMMC2。
 
 - 等待时钟稳定后发 CMD0 和 CMD8，再循环 CMD55 与 ACMD41。只接收 3.3 V 高容量块寻址卡。F407 只在读 R3 时容许命令 CRC 缺失，H743 使用无 CRC 短响应。
 - CMD2、CMD3、CMD9 获取标识、相对地址和容量。只识别版本 2 的 CSD，扇区固定为 512 字节。末扇区号为 `(C_SIZE << 10) | 1023`，这样 2³² 个扇区的末地址也能用 32 位表示。

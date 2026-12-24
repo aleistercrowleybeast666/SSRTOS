@@ -332,14 +332,18 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         None
     };
-    let card_idma = if p.card_idma() {
-        let (addr, span) = main.allocation("ss_card_staging")?;
+    let card_window = |second: bool, symbol: &str| -> Result<Option<Value>> {
+        if !p.card_idma(second) {
+            check(main.symbol(symbol).is_err(), "unexpected SDMMC staging")?;
+            return Ok(None);
+        }
+        let (addr, span) = main.allocation(symbol)?;
         let end = addr.checked_add(span).ok_or("SDMMC window overflow")?;
         check(
-            p.native_card()
+            p.named_card(second)
                 && !sim
                 && chip.driver == "h743"
-                && span == p.card_blocks() * 512
+                && span == p.card_blocks(second) * 512
                 && addr.is_multiple_of(32)
                 && addr >= ram_base
                 && addr >= 0x2400_0000
@@ -350,6 +354,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         for (active, name) in [
             (dma.is_some(), "ss_dma_staging"),
             (burst.is_some(), "ss_burst_staging"),
+            (second && p.card_idma(false), "ss_card_staging"),
         ] {
             if active {
                 let (other, bytes) = main.allocation(name)?;
@@ -359,16 +364,12 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 )?;
             }
         }
-        Some(
+        Ok(Some(
             json!({"address":addr,"bytes":span,"alignment":32,"coherency_required":hw.dcache,"hardware":"UNKNOWN"}),
-        )
-    } else {
-        check(
-            main.symbol("ss_card_staging").is_err(),
-            "unexpected SDMMC staging",
-        )?;
-        None
+        ))
     };
+    let card_idma = card_window(false, "ss_card_staging")?;
+    let card2_idma = card_window(true, "ss_card2_staging")?;
     let frame_pool=if frame_plan.main_bytes!=0 {
         let (addr,span)=main.allocation("ss_frame_staging")?;
         let end=addr.checked_add(span).ok_or("frame allocation wraps")?;
@@ -378,7 +379,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "invalid frame allocation, alignment or DMA reachability")?;
         for (active,name) in [
             (dma.is_some(),"ss_dma_staging"),(burst.is_some(),"ss_burst_staging"),
-            (card_idma.is_some(),"ss_card_staging"),(p.has_dma2d(),"ss_raster_surface")
+            (card_idma.is_some(),"ss_card_staging"),(card2_idma.is_some(),"ss_card2_staging"),(p.has_dma2d(),"ss_raster_surface")
         ] {
             if active{
                 let (other,n)=main.allocation(name)?;
@@ -400,7 +401,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         for (active,name) in [
             (dma.is_some(),"ss_dma_staging"),
             (burst.is_some(),"ss_burst_staging"),
-            (card_idma.is_some(),"ss_card_staging"),
+            (card_idma.is_some(),"ss_card_staging"),(card2_idma.is_some(),"ss_card2_staging"),
         ] {
             if active {
                 let (other,bytes)=main.allocation(name)?;
@@ -660,7 +661,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"bdma_staging":bdma,"frame_staging":frame_pool,"frame_layout":frame_plan,"card_idma":card_idma,"raster":raster,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,"internal_data":p.flash_partition()?,
+        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"bdma_staging":bdma,"frame_staging":frame_pool,"frame_layout":frame_plan,"card_idma":card_idma,"card2_idma":card2_idma,"raster":raster,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,"internal_data":p.flash_partition()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_status":"UNKNOWN"},
         "simulation":sim,"mode":s.mode
     }))

@@ -146,7 +146,7 @@ def collect(options):
         device = dict(info["ip"].get(name, dict(pins=[], dma=[], group=None, version=None)))
         if info["ip"] and name not in info["ip"]:
             warnings.append(name + " absent in package IP list")
-        routed=profile and (name in profile["instances"] or name=="QUADSPI" and "quad" in profile)
+        routed=profile and (name in profile["instances"] or name in profile.get("sdmmc",{}) or name=="QUADSPI" and "quad" in profile)
         if name=="QUADSPI" and profile and not routed:
             warnings.append("QUADSPI has no supported Bank 1 route in this package")
         if header:
@@ -163,6 +163,10 @@ def collect(options):
                 required={"QUADSPI_CLK","QUADSPI_BK1_NCS",*(f"QUADSPI_BK1_IO{i}" for i in range(4))}
                 require(required<={p["signal"] for p in device["pins"] if p["af"]},
                         "incomplete QUADSPI Bank 1 pins")
+            if name in profile.get("sdmmc",{}):
+                require(device.get("version")=="sdmmc2_v1_0_Cube","unsupported SDMMC revision")
+                require({name+"_"+s for s in ("CK","CMD","D0")}<={p["signal"] for p in device["pins"] if p["af"]},
+                        "incomplete SDMMC single-bit pins")
             route = silicon.route(profile, name)
             require(device["base"] in (None, route["base"]), "reviewed base conflict " + name)
             if device["irq"]:

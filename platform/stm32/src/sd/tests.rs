@@ -3,7 +3,7 @@ use crate::model::{req, Model, D};
 use crate::{Device, Kind};
 use ss_driver::{Backend, Operation};
 
-const HOSTS: [Host; 2] = [Host::F407, Host::H743];
+const HOSTS: [Host; 3] = [Host::F407, Host::H743, Host::H743Second];
 
 fn empty(h: Host) -> u32 {
     if h == Host::F407 {
@@ -34,12 +34,12 @@ fn transaction(r: &mut Reader, m: &mut Model, now: &mut Tick, cmd: Command, arg:
     let response = match cmd {
         Command::Idle => 0,
         Command::Cid | Command::Csd => 3,
-        Command::Power if r.host == Host::H743 => 2,
+        Command::Power if r.host != Host::F407 => 2,
         _ => 1,
     };
     let flags = match r.host {
         Host::F407 => 0x400 | response << 6,
-        Host::H743 => {
+        Host::H743 | Host::H743Second => {
             0x1000
                 | response << 8
                 | if matches!(cmd, Command::Read | Command::Program | Command::Scr) {
@@ -177,12 +177,13 @@ fn card_and_response_failures_require_reinitialization() {
             let (addr, bit) = match h {
                 Host::F407 => (f407::RCC + 0x24, 11),
                 Host::H743 => (h743::RCC + 0x7c, 16),
+                Host::H743Second => (h743::RCC + 0x84, 9),
             };
             assert_eq!(m.trace[..2], [(addr, 1 << bit), (addr, 0)]);
             let expected = match h {
                 Host::F407 if cfg!(feature = "sd-media") => 0x17e,
                 Host::F407 => 0x1ee,
-                Host::H743 => 0x20050,
+                Host::H743 | Host::H743Second => 0x20050,
             };
             assert_eq!(m.map[&(b + 4)], expected);
             assert_eq!(m.map[&b], 3);
@@ -381,7 +382,7 @@ fn single_block_completes_only_with_host_specific_end_conditions() {
         reader.filled = 512;
         // Physical H743: CMDREND | DATAEND, no DBCKEND or RXFIFOE.
         io.map.insert(b + STA, 0x140);
-        if h == Host::H743 {
+        if h != Host::F407 {
             assert!(reader.poll(&mut io, 1).unwrap().is_some());
         } else {
             assert_eq!(reader.poll(&mut io, 1), Err(SsResult::Io));
@@ -399,7 +400,7 @@ fn single_block_completes_only_with_host_specific_end_conditions() {
         let value = match h {
             Host::F407 if cfg!(feature = "sd-media") => 0x17e,
             Host::F407 => 0x1ee,
-            Host::H743 => 0x20050,
+            Host::H743 | Host::H743Second => 0x20050,
         };
         assert_eq!(io.map[&(b + 4)], value);
     }
@@ -450,6 +451,8 @@ fn clocked_card_host_recovers_its_startup_divider_after_reset() {
         let devices = [Device {
             kind: if host == Host::F407 {
                 Kind::Sdio
+            } else if host == Host::H743Second {
+                Kind::Sdmmc2
             } else {
                 Kind::Sdmmc1
             },
@@ -467,7 +470,7 @@ fn clocked_card_host_recovers_its_startup_divider_after_reset() {
                 d.init(devices[0]).unwrap();
                 d.io
             }
-            Host::H743 => {
+            Host::H743 | Host::H743Second => {
                 let mut d = h743::H743 {
                     io,
                     devices: &devices,
@@ -488,6 +491,7 @@ fn clocked_card_host_recovers_its_startup_divider_after_reset() {
         io.0.sequence.insert(b + 4, [0].into());
         assert_eq!(reader.abort(&mut io), Err(SsResult::Io));
     }
+    check::<48_000_000>(Host::H743Second, 120 | (1 << 17), 120 | (1 << 17), 40_000);
     check::<48_000_000>(Host::H743, 120 | (1 << 17), 120 | (1 << 17), 40_000);
     check::<200_000_000>(Host::H743, 500 | (1 << 17), 500 | (1 << 17), 40_000);
     if f407::SD_NAMED {

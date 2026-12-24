@@ -193,6 +193,7 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
                         | "--card-write"
                         | "--card-idma"
                         | "--card-wide"
+                        | "--card-sdmmc2"
                         | "--card-standard"
                 )
         }) {
@@ -299,6 +300,7 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
             "--card-write",
             "--card-idma",
             "--card-wide",
+            "--card-sdmmc2",
             "--card-standard",
         ],
         &[

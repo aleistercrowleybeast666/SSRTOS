@@ -27,6 +27,7 @@ pub(super) fn options(args: &Args<'_>, template: &str) -> Fallible<bool> {
         "--card-count",
         "--card-idma",
         "--card-wide",
+        "--card-sdmmc2",
         "--card-standard",
     ];
     if !args.has("--fatfs") {
@@ -199,8 +200,9 @@ pub(super) fn apply(
     let part = p.chip()?;
     let h7 = part.driver == "h743";
     let idma = args.has("--card-idma");
-    if !(h7 || part.driver == "f407") || (idma && !h7) || part.flash_bytes < 262144 {
-        return Err("SS653 select a modeled F4 SDIO or H7 SDMMC1 part with at least 256 KiB flash. IDMA is H743 only".into());
+    let second = args.has("--card-sdmmc2");
+    if !(h7 || part.driver == "f407") || ((idma || second) && !h7) || part.flash_bytes < 262144 {
+        return Err("SS653 select a modeled F4 SDIO or H7 SDMMC part with at least 256 KiB flash. IDMA and SDMMC2 are H743 only".into());
     }
     let num = |name: &str| {
         args.value(name)
@@ -215,7 +217,13 @@ pub(super) fn apply(
         .filter(|_| count >= 128)
         .ok_or("SS653 assign at least 128 sectors without overflowing the LBA")?;
     let write = args.has("--card-write");
-    let controller = if h7 { "SDMMC1" } else { "SDIO" };
+    let controller = if second {
+        "SDMMC2"
+    } else if h7 {
+        "SDMMC1"
+    } else {
+        "SDIO"
+    };
     let max_blocks = if idma { 4 } else { 2 };
     p.hardware.flash_bytes = 262144;
     let wide = args.has("--card-wide");
@@ -223,10 +231,28 @@ pub(super) fn apply(
     p.hardware.board = format!("{controller}-{width}bit-FatFs");
     p.hardware.icache = h7;
     p.hardware.dcache = h7;
-    let mut pads = vec![("PC8", "D0"), ("PC12", "CK"), ("PD2", "CMD")];
+    let mut pads = if second {
+        vec![("PB14", "D0"), ("PC1", "CK"), ("PA0", "CMD")]
+    } else {
+        vec![("PC8", "D0"), ("PC12", "CK"), ("PD2", "CMD")]
+    };
     if wide {
-        pads.extend([("PC9", "D1"), ("PC10", "D2"), ("PC11", "D3")]);
+        pads.extend(if second {
+            [("PB15", "D1"), ("PB3", "D2"), ("PB4", "D3")]
+        } else {
+            [("PC9", "D1"), ("PC10", "D2"), ("PC11", "D3")]
+        });
     }
+    let wiring = pads
+        .iter()
+        .map(|(p, s)| format!("{p}/{s}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let debug = if second && wide {
+        " Use two-wire SWD and release PB3/PB4 from JTAG and SWO."
+    } else {
+        ""
+    };
     for &(pin, signal) in &pads {
         p.hardware
             .pins
@@ -273,6 +299,6 @@ pub(super) fn apply(
         "fatfs-origin.json".into(),
         serde_json::to_vec_pretty(&manifest)?,
     );
-    files.insert("README.md".into(),format!("# SD card file worker\n\n{controller}, PC8 / PC12 / PD2, 1-bit. Review the LBA grant {first} through {last} and board clocks before use. Check the current configuration in hardware.toml and system.toml.\n\nDrive 0 maps logical sector zero to LBA {first}. Use an existing FAT12/16/32 volume with a nonempty SS000000.BIN in its root. The example only reads byte zero. It never formats a card. Keep the separate audit job in RAM. No physical test is implied.\n\nThe imported ff.c, ff.h and diskio.h keep their original notices. See fatfs-origin.json for the initial checksums. The MIT grant applies only to SSRTOS code.\n").into_bytes());
+    files.insert("README.md".into(),format!("# SD card file worker\n\n{controller}, {wiring}, {width}-bit.{debug} Review the LBA grant {first} through {last} and board clocks before use. Check the current configuration in hardware.toml and system.toml.\n\nDrive 0 maps logical sector zero to LBA {first}. Use an existing FAT12/16/32 volume with a nonempty SS000000.BIN in its root. The example only reads byte zero. It never formats a card. Keep the separate audit job in RAM. No physical test is implied.\n\nThe imported ff.c, ff.h and diskio.h keep their original notices. See fatfs-origin.json for the initial checksums. The MIT grant applies only to SSRTOS code.\n").into_bytes());
     Ok(manifest)
 }

@@ -77,7 +77,7 @@ impl Permission {
                 Ok(())
             }else{Err("watchdog status is read-only on 0. Only a manual Standard watchdog accepts an exclusive write grant")}
         }
-        if matches!(self.device.as_str(), "SDIO" | "SDMMC1" | "QUADSPI") && d.parameter != 0 {
+        if matches!(self.device.as_str(), "SDIO" | "SDMMC1" | "SDMMC2" | "QUADSPI") && d.parameter != 0 {
             return if self.exclusive
                 && read
                 && !dma
@@ -168,7 +168,7 @@ impl Permission {
                 read && !write && supports(QspiIdentify),
                 "QUADSPI identification is read-only on indices 0..64",
             ),
-            "SDIO" | "SDMMC1" => (
+            "SDIO" | "SDMMC1" | "SDMMC2" => (
                 read && write && supports(SdioCommand),
                 "grant read and write together for one identification command (0, 8, 13, 41 or 55)",
             ),

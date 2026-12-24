@@ -1147,3 +1147,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 
 - 允许 SDMMC1 单缓冲 IDMA 在完成低速识别和位宽协商后切换静态 SDR 分频。支持配置输入容差，保留未填写时的低速路径。传输前复查控制器状态，无法安全撤销的在途写入仍隔离。详见[用法与限制](STORAGE.md#sdmmc1-识别与传输分频)。
 - 456 项 Rust 测试、58+14+1 移植检查和 Edge 的 FatFs 表单保存检查通过。[4 份 ARM 制品](../tests/engineering/card-rate-10e.json)覆盖 Standard、Protected、单线、四线、默认时钟和 PLL。6 个无效设置、8 处设备表变异均拒绝。100 MHz 四线对照中新增分频和检查路径增加 696 B Flash，RAM 不变。历史单线实测不覆盖新配置，实际卡速和可靠性 UNKNOWN。
+
+## 10f　H7 第二路卡控制器和启动引脚复验
+
+- [双卡](STORAGE.md#h7-双卡)共用 Rust 状态机和时钟源，分别保留授权、分频、PIO/IDMA、线程、队列和故障现场。新增独立 IDMA 窗口、ELF 区间及复用检查。CLI 和 SSStudio 的 FatFs 向导均可选 SDMMC2，取消及重读在中英文界面复验。兼容入口可读任一单卡。双路块访问要求两个具名所有者。
+- [修复前](../tests/engineering/sdmmc-10f-before.json)的启动白名单拒绝 H7 的 19 个 PF/PG 引脚，旧 FatFs 预处理条件拒绝第二路。修复后 11,646 个允许的封装 GPIO 位置及 6,909 个 H7 AF 对均通过寄存器模型复核，包含 FMC、USART6 和 PG11。旧的 ELF 通过记录只代表当时的制品检查。
+- 460 项 Rust 测试，63 项源代码变异、14 项汇编和链接变异及类型与依赖检查通过。七个[生成器夹具](../tests/engineering/port-sdmmc2.json)、215 个订货号逐一复核。[六个卡镜像](../tests/engineering/sdmmc-pair-10f.json)包括双 IDMA、声明逆序混用、兼容单卡、C/Rust 和 FatFs，32 次制品变异拒绝。另有 [FMC 四镜像](../tests/engineering/fmc-build-10f.json)、[FatFs 内存盘](../tests/engineering/fat-host-10f.json)及修复前旧接线的[三项回归](../tests/engineering/sdmmc-regression-10f.json)。静态检查和模型均不证明实际卡速、并发仲裁、拔卡或真实 SDRAM 可用。后续按独立实验清单上板，未访问介质。

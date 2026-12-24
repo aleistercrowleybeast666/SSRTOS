@@ -60,6 +60,12 @@ def load():
 
 
 def route(model, key):
+    if key in model.get("sdmmc",{}):
+        s=model["sdmmc"][key]
+        rcc=model["bases"]["RCC"]
+        return dict(base=model["bases"][key],enable=rcc+s["gate"],reset=rcc+s["reset"],
+                    bit=s["bit"],irq=s["irq"],clock=3,ip="sdmmc2",reset_bit=s["bit"],
+                    reset_shared=False,selector=rcc+0x4c,shift=16)
     if key=="QUADSPI" and "quad" in model:
         q=model["quad"]
         rcc=model["bases"]["RCC"]
@@ -210,6 +216,22 @@ def compare(name, model, header):
                     QUADSPI_SR_FLEVEL_Msk=(2*q["fifo"]-1)<<8,QUADSPI_CR_PRESCALER_Msk=255<<24,
                     QUADSPI_SR_BUSY=32,QUADSPI_SR_TCF=2,QUADSPI_CR_ABORT=2).items()),
                 name+" QUADSPI register or FIFO mismatch")
+    for key,host in model.get("sdmmc",{}).items():
+        path=route(model,key)
+        dev=header.peripheral(key)
+        rcc=header.peripheral("RCC")["registers"]
+        require(name=="h743" and key in {"SDMMC1","SDMMC2"} and
+                header.irq[key]==host["irq"]<model["vectors"] and
+                all(any(e["address"]==path[k] and e["bit"]==path["bit"] for e in header.rcc[key][k])
+                    for k in ("enable","reset")) and
+                rcc["D1CCIPR"]["offset"]==0x4c and header.macros.number("RCC_D1CCIPR_SDMMCSEL_Pos")==16 and
+                all(dev["registers"][k]["offset"]==v for k,v in dict(
+                    POWER=0,CLKCR=4,ARG=8,CMD=12,RESPCMD=16,RESP1=20,RESP2=24,RESP3=28,DTIMER=36,
+                    DLEN=40,DCTRL=44,DCOUNT=48,STA=52,ICR=56,IDMACTRL=80,IDMABASE0=88,FIFO=128).items()) and
+                all(header.macros.number("SDMMC_"+k)==v for k,v in dict(
+                    CLKCR_CLKDIV_Msk=1023,CLKCR_WIDBUS_Pos=14,IDMA_IDMAEN=1,CMD_CMDTRANS=64,
+                    STA_DPSMACT=1<<12,STA_IDMATE=1<<27,STA_BUSYD0=1<<20).items()),
+                name+" "+key+" register or RCC mismatch")
     if "DMA2D" in model["bases"]:
         dma2d=header.peripheral("DMA2D")["registers"]
         rcc=header.peripheral("RCC")["registers"]
@@ -270,6 +292,11 @@ def render(models):
     for name, model in models.items():
         lines += ["#[rustfmt::skip]", "pub mod " + name + " {", "    use super::{Instance, Ip};"]
         lines.append(f'    pub const HSI: u32 = {model["hsi"]};')
+        for instance,host in model.get("sdmmc",{}).items():
+            require(IDENT.fullmatch(instance),"bad card instance")
+            path=route(model,instance)
+            for k in ("enable","reset","bit"):
+                lines.append(f'    pub const {instance}_{k.upper()}: u32 = {path[k]:#04x};')
         for k,v in model.get("quad",{}).items():
             lines.append(f'    pub const QUAD_{k.upper()}: u32 = {v:#04x};')
         if usb:=model.get("usb_drd"):

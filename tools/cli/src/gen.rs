@@ -328,7 +328,7 @@ pub fn media_only(p: &Project) -> bool {
 pub fn sd_read(p: &Project) -> bool {
     !p.native_card()
         && p.hardware.devices.iter().any(|d| {
-            matches!(d.name.as_str(), "SDIO" | "SDMMC1")
+            matches!(d.name.as_str(), "SDIO" | "SDMMC1" | "SDMMC2")
                 && d.settings.get("read_blocks") == Some(&1)
                 && d.settings.get("init") == Some(&1)
         })
@@ -436,8 +436,10 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if let Some(bytes)=p.raster_bytes() {
         result+=&format!("const RASTER_BYTES:usize={bytes};\n");
     }
-    if p.native_card() {
-        result+= &format!("const CARD_BYTES:usize={};\n",p.card_blocks()*512);
+    for (second,name) in [(false,"CARD_BYTES"),(true,"CARD2_BYTES")] {
+        if p.named_card(second) {
+            result+= &format!("const {name}:usize={};\n",p.card_blocks(second)*512);
+        }
     }
     if sd_read(p) || p.native_storage() {
         result += &format!("const SD_TICK_HZ:u32={};\n", p.system.kernel.tick_hz);

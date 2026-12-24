@@ -146,13 +146,16 @@ impl Builder {
                 / sys.kernel.tick_hz;
             declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
         }
-        if self.p.card_idma() {
+        if self.p.card_idma(false) {
             declarations += &format!("const CARD_DATA_DIV:u16={};\n",rates.sdmmc_data_div.unwrap_or(0));
+        }
+        if self.p.card_idma(true) {
+            declarations += &format!("const CARD2_DATA_DIV:u16={};\n",rates.sdmmc2_data_div.unwrap_or(0));
         }
         if hw.clock.is_some() || self.p.supplementary_setup() {
             let serial=["USART1","USART2","QUADSPI"].map(|name|rates.driver_hz(name,chip.driver).unwrap_or(0));
             declarations += &format!("const SERIAL_HZ:[u32;3]={serial:?};\n");
-            let card = ["SDIO","SDMMC1"].iter().find_map(|n|rates.peripheral_hz.get(*n)).copied().unwrap_or(0);
+            let card = ["SDIO","SDMMC1","SDMMC2"].iter().find_map(|n|rates.peripheral_hz.get(*n)).copied().unwrap_or(0);
             declarations += &format!("const CARD_KERNEL_HZ:u32={card};\n");
             let plan = self.p.clock_plan()?;
             declarations += &format!(
@@ -423,9 +426,13 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::sd_read(&self.p), "ss_sd_read"),
                 (self.p.native_storage(), "ss_media"),
                 (super::gen::media_only(&self.p), "ss_media_only"),
-                (self.p.native_card(), "ss_card"),
-                (self.p.card_idma(), "ss_card_idma"),
-                (self.p.card_wide(), "ss_card_wide"),
+                (super::gen::sd_read(&self.p) && self.p.block_card(true).is_some(), "ss_sd_read_second"),
+                (self.p.named_card(false), "ss_card"),
+                (self.p.card_idma(false), "ss_card_idma"),
+                (self.p.card_wide(false), "ss_card_wide"),
+                (self.p.named_card(true), "ss_card2"),
+                (self.p.card_idma(true), "ss_card2_idma"),
+                (self.p.card_wide(true), "ss_card2_wide"),
                 (self.p.native_nor(), "ss_nor"),
                 (super::gen::stepped_bus(&self.p), "ss_bus"),
                 (super::gen::stepped_adc(&self.p), "ss_adc_step"),

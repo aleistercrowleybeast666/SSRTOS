@@ -28,6 +28,11 @@ irq = 49
 pins = { PC8 = "SDMMC1_D0", PC9 = "SDMMC1_D1", PC10 = "SDMMC1_D2", PC11 = "SDMMC1_D3", PC12 = "SDMMC1_CK", PD2 = "SDMMC1_CMD" }
 af = 12
 
+[SDMMC2]
+irq = 124
+pins = { PB14 = "SDMMC2_D0", PB15 = "SDMMC2_D1", PB3 = "SDMMC2_D2", PG11 = "SDMMC2_D2", PB4 = "SDMMC2_D3", PC1 = "SDMMC2_CK", PD6 = "SDMMC2_CK", PA0 = "SDMMC2_CMD", PD7 = "SDMMC2_CMD" }
+pin_af = { PB14 = 9, PB15 = 9, PB3 = 9, PG11 = 10, PB4 = 9, PC1 = 9, PD6 = 11, PA0 = 9, PD7 = 11 }
+
 # QUADSPI Bank 1. The part's physical pad mask filters the choices.
 [QUADSPI]
 irq = 92

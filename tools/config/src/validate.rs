@@ -812,7 +812,7 @@ impl Project {
                     "rx_irq requires an exclusive application owner with UART read permission",
                 ));
             }
-            if matches!(source.name.as_str(), "SDIO" | "SDMMC1" | "QUADSPI")
+            if matches!(source.name.as_str(), "SDIO" | "SDMMC1" | "SDMMC2" | "QUADSPI")
                 && resolved.parameter != 0
                 && !used.contains_key(source.name.as_str())
             {

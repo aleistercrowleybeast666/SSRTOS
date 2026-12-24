@@ -286,7 +286,7 @@ function media(i: Instance) {
   const controller = (name: string) => hw.bindings?.[name] ?? name
   const options = [...hw.devices.map((d) => d.name), ...Object.keys(hw.bindings ?? {})].filter(
     (k) =>
-      ['SDIO', 'SDMMC1', 'QUADSPI', 'I2C1', 'I2C2', 'SPI1'].includes(controller(k)) &&
+      ['SDIO', 'SDMMC1', 'SDMMC2', 'QUADSPI', 'I2C1', 'I2C2', 'SPI1'].includes(controller(k)) &&
       !instances().some((o) => o !== i && o.device && controller(o.device) === controller(k)),
   )
   return stack(
@@ -425,7 +425,9 @@ export function blockOptions(d: Device) {
             tr('四线 SD 卡'),
             { wide: d.settings.bus_width === 4 },
             'wide',
-            tr('请在设备引脚中同步选择或取消 PC9、PC10 和 PC11。硬件行为待验证。'),
+            d.name === 'SDMMC2'
+              ? tr('请在设备引脚中同步选择或取消 D1、D2 和 D3。PB3 与 PB4 可能占用 JTAG 或 SWO。')
+              : tr('请在设备引脚中同步选择或取消 PC9、PC10 和 PC11。硬件行为待验证。'),
             {
               render: true,
               onChange: (v) => {
@@ -434,7 +436,7 @@ export function blockOptions(d: Device) {
               },
             },
           ),
-          d.name === 'SDMMC1'
+          ['SDMMC1', 'SDMMC2'].includes(d.name)
             ? toggle(
                 tr('内部 DMA'),
                 { idma: d.settings.idma === 1 },
@@ -452,7 +454,7 @@ export function blockOptions(d: Device) {
                 },
               )
             : '',
-          d.name === 'SDMMC1' && (d.settings.idma === 1 || d.settings.card_hz !== undefined)
+          ['SDMMC1', 'SDMMC2'].includes(d.name) && (d.settings.idma === 1 || d.settings.card_hz !== undefined)
             ? stack(
                 toggle(
                   tr('自定义传输频率'),

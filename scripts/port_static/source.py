@@ -313,6 +313,19 @@ def media_routes(tree):
         require(bit in policy, "storage policy bit mismatch: " + bit)
     require("d.mask==CARD_POLICY" in compact(media), "missing storage policy assertion")
     require("letcard=card.four_bit();" in compact(item(media,"card_port")), "missing wide card adapter")
+    policy2=compact(item(media,"CARD2_POLICY","const_item"))
+    require(policy2==policy.replace("CARD_","CARD2_").replace("ss_card_","ss_card2_")
+            and "d.mask==CARD2_POLICY" in compact(media)
+            and "letcard=card.four_bit();" in compact(item(media,"card2_port"))
+            and "with_host_window(ss_stm32::sd::Host::H743Second,Io,Window2)" in compact(item(media,"card2_port"))
+            and "Card2::new(ss_stm32::sd::Host::H743Second,Io)" in compact(item(media,"card2_port"))
+            and "staticLINES2:SingleCore<Lines<CARD2_BYTES>>" in compact(media)
+            and "Some(LINES2.0.get()asu32)" in compact(media)
+            and "ifdevice_info.mask!=CARD2_POLICY{returnErr(SsResult::State);}" in leaf
+            and "Kind::Sdmmc2=>io.run(&mutself.driver.storage.card2,m)?" in leaf
+            and "ports.card2.tick(m,now)" in compact(media)
+            and "self.card2.revoke(m,id,thread)" in compact(media),
+            "SDMMC2 policy, host, dispatch or independent lifetime changed")
     for branch in ("#[cfg(ss_sd_read)]ifop==126{returnself.sd_read(frame,device,code,addrasusize);}",
                    "#[cfg(ss_media)]ifop==155{", "!device_info.enabled||device_info.dma",
                    "p<frame+32||p<ctx.user_sp||!ctx.contains(p,bytes)",

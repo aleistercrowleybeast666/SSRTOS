@@ -94,7 +94,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         ),
         (
             p.hardware.devices.iter().any(|d| {
-                matches!(d.name.as_str(), "SDIO" | "SDMMC1")
+                matches!(d.name.as_str(), "SDIO" | "SDMMC1" | "SDMMC2")
                     && d.settings.get("init") == Some(&1)
                     && d.settings.get("read_blocks") == Some(&1)
                     && !p.native_card()
@@ -660,7 +660,7 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
         for (r, d) in rows.chunks_exact(16).zip(&devices) {
             let kind = [
                 "Gpio", "Usart2", "Spi1", "I2c1", "Can1", "Tim2", "Adc1", "Dac", "Flash", "Sdio",
-                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3", "Usb", "Route", "Iwdg","Wwdg","Rtc","Fmc","Dma2d",
+                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3", "Usb", "Route", "Iwdg","Wwdg","Rtc","Fmc","Dma2d","Sdmmc2",
             ]
             .get(r[0] as usize)
             .ok_or("invalid device kind")?;

@@ -75,7 +75,7 @@ kernels = {SPI123="PLL2P", SPI45="PLL2Q", USART2="HSI", I2C123="PLL3R", SDMMC1="
 - `adc_div` 可手动约束 ADC 公共分频。默认 F1、F4 选满足 ADC 限制的 APB2 分频。G4/H7 使用同步分频，H7 高主频无法满足时可选 PLL2P 或 PLL3R 等异步源。H7 修订版可能有内部再分频。查阅 [ADC 指南](STM32_ADC.md)。
 - 时钟树中的 SDMMC、SDIO 和 QUADSPI 指外设输入频率。保存工程后，在 SSStudio 时钟页或 `ss platform 工程 --json` 的 `clocks.storage_hz` 查看分频后的识别频率（ID）、数据频率（DATA）和串行 Flash 时钟（SCK）。这些数字按标称输入计算，向上取整至整 Hz。
 - F4 SDIO 采用 [RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1064) 的偶数分频。具名存储服务优先慢速 PIO，保留原复位配置的 12.8 MHz 输入、100 kHz 识别和 50 kHz 传输。48 MHz 的 PLL1Q 可与 USB 共享，分频 256 后是 187.5 kHz。集成方需检查应用能否及时服务 FIFO，尤其在四线、低主频和预算窗口切换时。旧单块读取保留复位配置的 48 MHz 输入。F407 对应外设输入不得高于 50 MHz，另检查 PCLK2 与卡端频率的关系。
-- H7 SDMMC 使用 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2442) 的非旁路 SDR 分频，默认识别与传输均不超过 200 kHz。具名 IDMA 卡可通过 [card_hz](STORAGE.md#sdmmc1-识别与传输分频) 单独提高数据时钟，并显式预留晶振偏差。驱动按分频后的卡时钟设置数据超时，复位后恢复启动分频。QUADSPI 的识别、存储和取消路径共享不超过 1 MHz 的分频，发现寄存器漂移仍会拒绝继续操作。
+- H7 SDMMC 使用 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2442) 的非旁路 SDR 分频，默认识别与传输均不超过 200 kHz。[双卡](STORAGE.md#h7-双卡)共用 SDMMC 内核时钟选择器，各自配置 CLKDIV。具名 IDMA 卡可通过 [card_hz](STORAGE.md#sdmmc1-识别与传输分频) 单独提高数据时钟，并显式预留晶振偏差。驱动按分频后的卡时钟设置数据超时，复位后恢复启动分频。QUADSPI 的识别、存储和取消路径共享不超过 1 MHz 的分频，发现寄存器漂移仍会拒绝继续操作。
 - 指定 USB 内核时钟需要恰好 48 MHz，G4 内置 CDC 仍使用 HSI48 和 CRS。时钟匹配没有验证板上 USB 精度或枚举。
 
 [非复位时钟构建](../tests/engineering/mux-build.json)分别检验 ADC、串口、总线与 CAN 配置。还需在硬件上复核 PLL 锁定、备份域断电保持、切换时序、实际采样以及高速组合负载。构建诊断和周期报告只能按对应的硬件假设复用。

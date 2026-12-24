@@ -31,6 +31,8 @@ const WORDS_PER_POLL: usize = 8;
 pub enum Host {
     F407,
     H743,
+    #[cfg(any(test, feature = "sdmmc2"))]
+    H743Second,
 }
 
 impl Host {
@@ -38,6 +40,8 @@ impl Host {
         match self {
             Self::F407 => f407::SD,
             Self::H743 => h743::SD,
+            #[cfg(any(test, feature = "sdmmc2"))]
+            Self::H743Second => h743::SD2,
         }
     }
 
@@ -45,7 +49,7 @@ impl Host {
         status
             & match self {
                 Self::F407 => 7 << 11, // CMDACT, TXACT, RXACT
-                Self::H743 => 3 << 12, // DPSMACT, CPSMACT
+                _ => 3 << 12,          // DPSMACT, CPSMACT
             }
             != 0
     }
@@ -55,7 +59,7 @@ impl Host {
     fn available(self, status: u32) -> bool {
         match self {
             Self::F407 => status & (1 << 21) != 0, // RXDAVL
-            Self::H743 => status & (1 << 15) != 0, // RXFIFOHF, eight valid words
+            _ => status & (1 << 15) != 0,          // RXFIFOHF, eight valid words
         }
     }
 
@@ -65,7 +69,7 @@ impl Host {
     fn complete(self, io: &mut impl Registers, status: u32, filled: usize, bytes: usize) -> bool {
         status & DATAEND != 0
             && filled == bytes
-            && (self == Self::H743 || status & DBCKEND != 0)
+            && (self != Self::F407 || status & DBCKEND != 0)
             && io.read(self.base() + DCOUNT) == 0
     }
 
@@ -76,7 +80,7 @@ impl Host {
         // DCRCFAIL, TXUNDERR, RXOVERR, STBITERR (v1) or DHOLD (v2).
         // Only the v1 response to ACMD41 can signal a missing R3 CRC.
         if status & 0x232 != 0
-            || (self == Self::H743 && status & ((1 << 11) | (1 << 27)) != 0)
+            || (self != Self::F407 && status & ((1 << 11) | (1 << 27)) != 0)
             || (status & CCRCFAIL != 0 && !(self == Self::F407 && command == Command::Power))
         {
             return Err(SsResult::Io);
@@ -89,7 +93,18 @@ impl Host {
         match self {
             Self::F407 => &Fixed::<R>::SDIO,
             Self::H743 => &Fixed::<R>::SDMMC,
+            #[cfg(any(test, feature = "sdmmc2"))]
+            Self::H743Second => &Fixed::<R>::SDMMC2,
         }
+    }
+    #[cfg(any(test, feature = "sd-idma"))]
+    #[inline(always)]
+    fn accelerated<R: Registers>(self) -> bool {
+        #[cfg(any(test, feature = "sdmmc2"))]
+        if self == Self::H743Second {
+            return R::CARD2_DATA_DIV != 0;
+        }
+        R::CARD_DATA_DIV != 0
     }
     fn prepare(self, io: &mut impl Registers, command: Command, bytes: usize) -> Ss<u32> {
         let base = self.base();
@@ -97,18 +112,18 @@ impl Host {
         let response = match command {
             Command::Idle => 0,
             Command::Cid | Command::Csd => 3,
-            Command::Power if self == Self::H743 => 2, // short, no CRC
+            Command::Power if self != Self::F407 => 2, // short, no CRC
             _ => 1,
         };
         let mut flags = match self {
             Self::F407 => (1 << 10) | (response << 6),
-            Self::H743 => (1 << 12) | (response << 8),
+            _ => (1 << 12) | (response << 8),
         };
         #[cfg(any(test, feature = "sd-write"))]
         let sending = command == Command::Program;
         #[cfg(not(any(test, feature = "sd-write")))]
         let sending = false;
-        if command == Command::Stop && self == Self::H743 {
+        if command == Command::Stop && self != Self::F407 {
             flags |= 1 << 7;
         }
         #[cfg(any(test, feature = "sd-wide"))]
@@ -121,7 +136,7 @@ impl Host {
             let mut ctrl = (3 << 4) | 2;
             match self {
                 Self::F407 => ctrl |= 1,
-                Self::H743 => flags |= 1 << 6,
+                _ => flags |= 1 << 6,
             }
             io.write(base + DCTRL, ctrl);
         }
@@ -136,8 +151,8 @@ impl Host {
             io.write(base + DLEN, bytes as u32);
             let mut ctrl = (9 << 4) | if sending { 0 } else { 2 }; // 512-byte block size
             match self {
-                Self::F407 => ctrl |= 1,       // DTEN
-                Self::H743 => flags |= 1 << 6, // CMDTRANS
+                Self::F407 => ctrl |= 1, // DTEN
+                _ => flags |= 1 << 6,    // CMDTRANS
             }
             // SDIO starts a transmit when DTEN is set. Wait for CMD24/25's
             // response first. SDMMC has CMDTRANS to synchronize both.
@@ -157,7 +172,15 @@ impl Host {
         }
         let (reg, mask) = match self {
             Self::F407 => (f407::RCC + 0x24, 1 << 11),
-            Self::H743 => (h743::RCC + 0x7c, 1 << 16),
+            Self::H743 => (
+                crate::silicon::h743::SDMMC1_RESET,
+                1 << crate::silicon::h743::SDMMC1_BIT,
+            ),
+            #[cfg(any(test, feature = "sdmmc2"))]
+            Self::H743Second => (
+                crate::silicon::h743::SDMMC2_RESET,
+                1 << crate::silicon::h743::SDMMC2_BIT,
+            ),
         };
         io.update(reg, 0, mask);
         io.fence();
@@ -376,7 +399,7 @@ impl<const N: usize> Stream<N> {
                     return Ok(());
                 }
                 let sr = io.read(b + STA);
-                if self.host.active(sr) || (self.host == Host::H743 && sr & (1 << 20) != 0) {
+                if self.host.active(sr) || (self.host != Host::F407 && sr & (1 << 20) != 0) {
                     return Ok(());
                 }
                 let arg = match cmd {
@@ -464,7 +487,7 @@ impl<const N: usize> Stream<N> {
                         // CMD6 high-speed switching. CSD[103:96] must report
                         // the default 25 MHz coding after CMD0.
                         #[cfg(any(test, feature = "sd-idma"))]
-                        if R::CARD_DATA_DIV != 0 && r & 255 != 0x32 {
+                        if self.host.accelerated::<R>() && r & 255 != 0x32 {
                             return Err(SsResult::Unsupported);
                         }
                         // RESP1..4 contain bits [127:96] .. [31:0]. Store an
@@ -563,7 +586,7 @@ impl<const N: usize> Stream<N> {
             _ => false,
         };
         #[cfg(any(test, feature = "sd-idma"))]
-        if R::CARD_DATA_DIV != 0 && data {
+        if self.host.accelerated::<R>() && data {
             self.select_data_clock(io)?;
         }
         let flags = self.host.prepare(io, cmd, self.bytes)?;
@@ -741,10 +764,13 @@ mod wide;
 #[cfg(any(test, feature = "sd-idma"))]
 impl<R: Registers, const N: usize, W: Window> Card<R, N, W> {
     pub const fn with_window(io: R, window: W) -> Self {
+        Self::with_host_window(Host::H743, io, window)
+    }
+    pub const fn with_host_window(host: Host, io: R, window: W) -> Self {
         Self {
             io,
             _window: window,
-            reader: Stream::new(Host::H743),
+            reader: Stream::new(host),
         }
     }
 }

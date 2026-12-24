@@ -79,6 +79,7 @@ pub enum Kind {
     Rtc,
     Fmc,
     Dma2d,
+    Sdmmc2,
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]

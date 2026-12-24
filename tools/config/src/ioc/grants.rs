@@ -159,7 +159,7 @@ impl Project {
                     }
                 }
                 "QUADSPI" if r.parameter == 0 => grant(0, 64, vec![Read]),
-                "SDIO" | "SDMMC1" | "QUADSPI" if r.parameter != 0 => {
+                "SDIO" | "SDMMC1" | "SDMMC2" | "QUADSPI" if r.parameter != 0 => {
                     let block = address()?;
                     grant(block, block, vec![Read])
                 }

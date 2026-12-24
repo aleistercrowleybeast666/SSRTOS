@@ -315,7 +315,7 @@ fn endpoint_facts(
             "{mpu} = false ∧ {rw} = 1 ∧ {} ≤ {lo} ∧ {hi} < {} ∧ {lo} % 4 = 0 ∧ {hi} % 4 = 3",
             flash.start, flash.end
         ),
-        "QUADSPI" | "SDIO" | "SDMMC1" if rx != 0 => {
+        "QUADSPI" | "SDIO" | "SDMMC1" | "SDMMC2" if rx != 0 => {
             let end = if g.device == "QUADSPI" {
                 2048u64
             } else {
@@ -335,7 +335,7 @@ fn endpoint_facts(
         "USB"=>format!("{hi} = 0 ∧ {bits} = 3 ∧ {} = true",g.exclusive),
         "RTC"|"WWDG"|"IWDG"=>format!("{hi} = 0 ∧ {bits} = {rw} ∧ ({rw} ≥ 2 → ({} = true ∧ {rx} ≥ 2147483648))",g.exclusive),
         "QUADSPI" => format!("{rw} = 1 ∧ {hi} ≤ 64"),
-        "SDIO" | "SDMMC1" => format!(
+        "SDIO" | "SDMMC1" | "SDMMC2" => format!(
             "{rw} = 3 ∧ {lo} = {hi} ∧ ({lo} = 0 ∨ {lo} = 8 ∨ {lo} = 13 ∨ {lo} = 41 ∨ {lo} = 55)"
         ),
         n if ss_config::scan::adc(n) && d.route.is_some() => {

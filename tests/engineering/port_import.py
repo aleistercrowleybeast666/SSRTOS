@@ -181,6 +181,8 @@ def local(work, sources):
             require("QUADSPI" in selected["devices"] and "QUADSPI1" not in selected["devices"],
                     "duplicate/missing QSPI identity")
             selection.append("QUADSPI1" if key=="G474" else "QUADSPI")
+        if key=="H743":
+            selection.extend(("SDMMC1","SDMMC2"))
         args = ("--db", sources["mx"], "--header", params["header"], "--hal", params["hal"],
                 "--select", ",".join(selection), "--out", work / part)
         if key in {"G474", "H743"}:
@@ -198,6 +200,17 @@ def local(work, sources):
                     and dev["registers"]["DR"]["offset"]==32 and "QUADSPI1" not in data["devices"]
                     and "QUADSPI_BK1_IO0" in [p["signal"] for p in dev["pins"]],
                     "QUADSPI register base (not XIP), gates, FIFO and routed pins")
+        if key=="H743":
+            for controller,base,irq,gate,reset,bit in (
+                ("SDMMC1",0x52007000,49,0xd4,0x7c,16),
+                ("SDMMC2",0x48022400,124,0xdc,0x84,9),
+            ):
+                dev=data["devices"][controller]
+                require(tuple(dev["route"][v] for v in ("base","irq","enable","reset","bit","selector","shift"))==
+                        (base,irq,0x58024400+gate,0x58024400+reset,bit,0x5802444c,16)
+                        and dev["registers"]["IDMABASE0"]["offset"]==0x58 and
+                        {controller+"_"+n for n in ("D0","D1","D2","D3","CMD","CK")}<=
+                        {p["signal"] for p in dev["pins"] if p["af"]}, "SDMMC metadata or domain mismatch")
         d = data["devices"]["USART2"]
         require(d["base"] == 0x40004400, "UART address mismatch")
         if dma:

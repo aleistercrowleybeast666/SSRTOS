@@ -307,12 +307,21 @@ export function hardware() {
     tiles,
     selected?.ccm_alias
       ? note(
-          'CCM · ' + hex(selected.ccm_alias) + ' · ' + bytes(selected.ccm_bytes) + ' · ' +
+          'CCM · ' +
+            hex(selected.ccm_alias) +
+            ' · ' +
+            bytes(selected.ccm_bytes) +
+            ' · ' +
             tr('连续 RAM 已包含 CCM 别名。请勿把直接地址区重复加入链接脚本。'),
         )
       : '',
     c.protected_small_overflow
-      ? note(tr('此芯片有 MPU 和预算定时器。32 KiB Flash 装不下当前 Protected 示例，自定义镜像须单独链接和复核。'), 'warn')
+      ? note(
+          tr(
+            '此芯片有 MPU 和预算定时器。32 KiB Flash 装不下当前 Protected 示例，自定义镜像须单独链接和复核。',
+          ),
+          'warn',
+        )
       : '',
     esp
       ? note(
@@ -363,7 +372,9 @@ export function hardware() {
           [tr('外部 IRQ'), c.irq_count],
           [tr('仿真平台'), c.simulation ?? tr('无')],
           ['Protected', c.protected ? tr('可选择') : tr('不支持')],
-          ...(c.budget_timer ? [[tr('预算比较源'), c.budget_timer[0] + ' CH1 · IRQ ' + c.budget_timer[1]]] : []),
+          ...(c.budget_timer
+            ? [[tr('预算比较源'), c.budget_timer[0] + ' CH1 · IRQ ' + c.budget_timer[1]]]
+            : []),
         ]
           .map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(value)}</dd>`)
           .join('')}</dl>`,
@@ -666,7 +677,7 @@ function deviceCard(d: Device) {
     db = s.catalog.devices[hw.mcu]?.[d.name]
   const gpio = d.name.startsWith('GPIO')
   const timer = ['TIM1', 'TIM2'].includes(d.name)
-  const sd = ['SDIO', 'SDMMC1'].includes(d.name)
+  const sd = ['SDIO', 'SDMMC1', 'SDMMC2'].includes(d.name)
   const internal = timer && d.settings.internal_pwm === 1
   const available = profile().gpio?.[d.name.charCodeAt(4) - 65] ?? 0
   const choices: Record<string, string> = gpio

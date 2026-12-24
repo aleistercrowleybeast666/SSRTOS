@@ -176,7 +176,7 @@ const BASE_PROFILES: &[Chip] = &[
         simulation:Some("mps2-an500"),
         simulation_scope:"MPS2 AN500 Cortex-M7, remapped RAM and code; no STM32 peripherals, caches, board or timing validation",
         driver:"h743",
-        gpio:[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0x8177],
+        gpio:[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0xffff],
     },
     Chip {
         mcu:"STM32C031C6T6", driver:"c031", package:"LQFP48", clock_hz:12000000,
@@ -588,6 +588,14 @@ mod tests {
         for row in variants::GROUPS {
             assert!(names.contains(row.mcu))
         }
+        for mcu in ["STM32H743ZIT6", "STM32H743ZGT6", "STM32H743IIT6", "STM32H743BIT6"] {
+            let db=crate::hardware::database(mcu);
+            assert_eq!(db["SDMMC2"].pin_af["PG11"],10);
+            assert_eq!(db["SDMMC2"].pins["PG11"],"SDMMC2_D2");
+        }
+        let small=crate::hardware::database("STM32H743VIT6");
+        assert!(!small["SDMMC2"].pins.contains_key("PG11"));
+        assert_eq!(small["SDMMC2"].pin_af["PB3"],9);
         assert!(!profile("STM32H743ZGT6").unwrap().allows_pad(2, 2));
         assert!(!profile("STM32F103CBT6").unwrap().protected);
         assert!(profile("STM32G474CBT6").unwrap().protected);

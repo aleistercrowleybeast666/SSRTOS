@@ -129,14 +129,14 @@ pub(crate) const fn sdio<R: Registers>(raw: bool) -> Option<Card> {
     Card::sdio(hz, named, raw)
 }
 
-pub(crate) const fn sdmmc<R: Registers>(raw: bool) -> Option<Card> {
+pub(crate) const fn sdmmc<R: Registers>(raw: bool, div: u16) -> Option<Card> {
     let hz = match R::CARD_KERNEL_HZ {
         Some(hz) => hz,
         None if R::BUS_HZ.is_some() => return None,
         None => 32_000_000,
     };
-    if !raw && R::CARD_DATA_DIV != 0 {
-        Card::sdmmc_div(hz, R::CARD_DATA_DIV)
+    if !raw && div != 0 {
+        Card::sdmmc_div(hz, div)
     } else {
         Card::sdmmc(hz, raw)
     }
@@ -176,8 +176,10 @@ pub(crate) struct Fixed<R, const G4: bool = false>(core::marker::PhantomData<R>)
 impl<R: Registers, const G4: bool> Fixed<R, G4> {
     pub const SDIO: Words = words(sdio::<R>(false));
     pub const SDIO_RAW: u32 = words(sdio::<R>(true)).startup;
-    pub const SDMMC: Words = words(sdmmc::<R>(false));
-    pub const SDMMC_RAW: u32 = words(sdmmc::<R>(true)).startup;
+    pub const SDMMC: Words = words(sdmmc::<R>(false, R::CARD_DATA_DIV));
+    #[cfg(any(test, all(feature = "sdmmc2", feature = "sd-read")))]
+    pub const SDMMC2: Words = words(sdmmc::<R>(false, R::CARD2_DATA_DIV));
+    pub const SDMMC_RAW: u32 = words(sdmmc::<R>(true, 0)).startup;
     pub const QUAD: u32 = match quad_control::<R, G4>() {
         Some(v) => v,
         None => 0,

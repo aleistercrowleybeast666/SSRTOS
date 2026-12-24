@@ -228,7 +228,7 @@ def check_local(rows,lab):
             for index in range(16):
                 key=f"P{chr(65+b)}{index}"
                 require(not (pins>>index&1) or key in info["pads"],name+" unavailable "+key)
-        types=set(models[driver]["instances"])|{"GPIO","RCC","DMA","RTC","IWDG","WWDG","SDIO","SDMMC1","QUADSPI"}
+        types=set(models[driver]["instances"])|{"GPIO","RCC","DMA","RTC","IWDG","WWDG","SDIO","SDMMC1","SDMMC2","QUADSPI"}
         if driver=="f407":
             types.add("USB_OTG_FS")
             for signal,spec in {**dma[driver],**dma.get(overlay,{})}.items():
@@ -279,6 +279,24 @@ def check_local(rows,lab):
                 found.add(signal.removeprefix("QUADSPI_"))
                 checked+=1
             require(found=={"BK1_NCS","CLK",*(f"BK1_IO{i}" for i in range(4))}, name+" incomplete QSPI")
+        if driver=="h743":
+            config=silicon.ROOT/"platform/database/stm32h743zi.toml"
+            devices=tomllib.loads(checked_file(config).decode())
+            for card,path in models[driver]["sdmmc"].items():
+                require(devices[card]["irq"]==path["irq"] and
+                        info["ip"][card]["version"]=="sdmmc2_v1_0_Cube",
+                        name+" "+card+" IRQ or IP mismatch")
+                pins=devices[card]
+                found=set()
+                for pad,signal in pins["pins"].items():
+                    if not admitted(row["gpio"],pad):
+                        continue
+                    af=pins["af"] if "af" in pins else pins["pin_af"][pad]
+                    require(any(p["signal"]==signal and af in p["af"] for p in info["pads"][pad]),
+                            f"{name} {pad} {signal} AF disagreement")
+                    found.add(signal.removeprefix(card+"_"))
+                    checked+=1
+                require(found=={"CK","CMD","D0","D1","D2","D3"},name+" incomplete "+card)
         # Non-generic pin sets retained in the adapter. A larger package
         # must support every advertised FMC mapping, including both NWE pads.
         for family,block,filename in (("h743","FMC","stm32h743zi"),("g474","USB","stm32g474re")):

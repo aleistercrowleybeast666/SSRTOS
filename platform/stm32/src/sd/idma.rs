@@ -8,6 +8,7 @@ const BASE0: u32 = 0x58;
 const DMA_FLAGS: u32 = 3 << 27;
 
 pub(super) struct Session {
+    host: Host,
     base: u32,
     cursor: usize,
     lease: Option<Transfer>,
@@ -15,7 +16,7 @@ pub(super) struct Session {
 }
 impl Session {
     pub(super) fn new(host: Host, base: u32, span: usize) -> Ss<Self> {
-        if host != Host::H743
+        if host == Host::F407
             || !(512..=2048).contains(&span)
             || !span.is_multiple_of(512)
             || !base.is_multiple_of(32)
@@ -24,6 +25,7 @@ impl Session {
             return Err(SsResult::Invalid);
         }
         Ok(Self {
+            host,
             base,
             cursor: 0,
             lease: None,
@@ -35,7 +37,7 @@ impl Session {
     }
 
     pub(super) fn check_idle(&mut self, io: &mut impl Registers) -> Ss {
-        if self.owned() || io.read(Host::H743.base() + CONTROL) & 3 != 0 {
+        if self.owned() || io.read(self.host.base() + CONTROL) & 3 != 0 {
             self.uncertain = true;
             return Err(SsResult::Fault);
         }
@@ -74,7 +76,7 @@ impl Session {
         Ok(self.cursor == data.len())
     }
     pub(super) fn arm(&mut self, io: &mut impl Registers, bytes: usize, rx: bool) -> Ss {
-        let b = Host::H743.base();
+        let b = self.host.base();
         self.check_idle(io)?;
         if self.cursor != if rx { 0 } else { bytes } {
             return Err(SsResult::State);
@@ -102,12 +104,12 @@ impl Session {
     /// DATAEND, zero remaining bytes and idle DPSM/CPSM were checked by
     /// the caller. Recheck the engine and late errors before cache handoff.
     pub(super) fn finish(&mut self, io: &mut impl Registers) -> Ss {
-        let b = Host::H743.base();
+        let b = self.host.base();
         io.write(b + CONTROL, 0);
         io.fence();
         let sr = io.read(b + STA);
-        Host::H743.errors(sr, super::Command::Read)?;
-        if Host::H743.active(sr) || io.read(b + CONTROL) & 3 != 0 || io.read(b + BASE0) != self.base
+        self.host.errors(sr, super::Command::Read)?;
+        if self.host.active(sr) || io.read(b + CONTROL) & 3 != 0 || io.read(b + BASE0) != self.base
         {
             return Err(SsResult::Fault);
         }
@@ -123,7 +125,7 @@ impl<const N: usize> super::Stream<N> {
     /// and flow-control word before every subsequent data command.
     pub(super) fn select_data_clock<R: Registers>(&mut self, io: &mut R) -> Ss {
         use super::STA;
-        if self.host != Host::H743 {
+        if self.host == Host::F407 {
             return Err(SsResult::State);
         }
         let b = self.host.base();

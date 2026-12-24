@@ -101,6 +101,8 @@ pub struct Rates {
     /// Present only when a named SDMMC service requests a data rate.
     #[serde(skip_serializing_if="Option::is_none")]
     pub sdmmc_data_div: Option<u16>,
+    #[serde(skip_serializing_if="Option::is_none")]
+    pub sdmmc2_data_div: Option<u16>,
     /// Source rates, selected kernel inputs and shared fields before per-IP dividers.
     pub domains: BTreeMap<String, u32>,
     pub selected: BTreeMap<String, String>,
@@ -301,6 +303,7 @@ impl Hardware {
             peripheral_hz: BTreeMap::new(),
             storage_hz: BTreeMap::new(),
             sdmmc_data_div: None,
+            sdmmc2_data_div: None,
             domains: BTreeMap::new(),
             selected: BTreeMap::new(),
             adc: BTreeMap::new(),
@@ -375,7 +378,7 @@ impl Project {
             let raw=d.settings.get("read_blocks")!=Some(&1);
             let fallback=match n {
                 "SDIO" if chip.driver=="f407"=>if named {12_800_000} else {48_000_000},
-                "SDMMC1" if chip.driver=="h743"=>32_000_000,
+                "SDMMC1"|"SDMMC2" if chip.driver=="h743"=>32_000_000,
                 "QUADSPI" if chip.driver=="h743"=>64_000_000,
                 "QUADSPI" if chip.driver=="g474"=>16_000_000,
                 _=>continue,
@@ -397,14 +400,15 @@ impl Project {
                     }
                     p
                 },
-                "SDMMC1" if d.settings.contains_key("card_hz")=>{
+                "SDMMC1"|"SDMMC2" if d.settings.contains_key("card_hz")=>{
                     let ppm=self.hardware.clock.as_ref().and_then(|c|c.options.tolerance_ppm).unwrap_or(0);
                     let card=Card::sdmmc_rate(hz,d.settings["card_hz"],ppm).ok_or_else(||issue(n,
                         "card_hz must be 400000..25000000 and permit a faster SDR divider than identification"))?;
-                    r.sdmmc_data_div=Some((card.data&1023) as u16);
+                    let div=Some((card.data&1023) as u16);
+                    if n=="SDMMC2" { r.sdmmc2_data_div=div; } else { r.sdmmc_data_div=div; }
                     card
                 },
-                "SDMMC1"=>Card::sdmmc(hz,raw).ok_or_else(||issue(n,"SDMMC kernel must be 400 kHz to 200 MHz"))?,
+                "SDMMC1"|"SDMMC2"=>Card::sdmmc(hz,raw).ok_or_else(||issue(n,"SDMMC kernel must be 400 kHz to 200 MHz"))?,
                 _=>{
                     let word=qspi(hz).ok_or_else(||issue(n,"QUADSPI input must be nonzero and at most 200 MHz"))?;
                     r.storage_hz.insert(format!("{n}.SCK"),hz.div_ceil(1+(word>>24)));
@@ -512,7 +516,7 @@ impl Project {
                 }
                 "FMC" => c.driver=="h743" && r.peripheral_hz.contains_key("FMC"),
                 "QUADSPI" => matches!(c.driver,"h743"|"g474") && r.storage_hz.contains_key("QUADSPI.SCK"),
-                "SDMMC1" => c.driver=="h743" && r.storage_hz.contains_key("SDMMC1.DATA"),
+                "SDMMC1"|"SDMMC2" => c.driver=="h743" && r.storage_hz.contains_key(&format!("{}.DATA",d.name)),
                 "SDIO" => c.driver=="f407" && r.storage_hz.contains_key("SDIO.DATA"),
                 "USB" if c.driver=="c071"=>r.peripheral_hz.get("USB")==Some(&48_000_000),
                 "USB" if c.driver=="g474"=>r.selected.get("USB").is_some_and(|s|s=="HSI48"),

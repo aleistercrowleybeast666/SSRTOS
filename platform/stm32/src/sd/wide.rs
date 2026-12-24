@@ -25,7 +25,7 @@ impl<const N: usize> Stream<N> {
         let scr = self.phase == Phase::Capabilities;
         self.host
             .errors(status, if scr { Command::Scr } else { Command::Width })?;
-        if self.host.active(status) || self.host == Host::H743 && status & (1 << 20) != 0 {
+        if self.host.active(status) || self.host != Host::F407 && status & (1 << 20) != 0 {
             return Ok(());
         }
         if scr {
@@ -38,7 +38,7 @@ impl<const N: usize> Stream<N> {
                 || !self.host.complete(io, status, 8, 8)
                 || match self.host {
                     Host::F407 => status & (1 << 21) == 0,
-                    Host::H743 => status & (1 << 19) != 0,
+                    _ => status & (1 << 19) != 0,
                 }
             {
                 return Err(SsResult::Io);

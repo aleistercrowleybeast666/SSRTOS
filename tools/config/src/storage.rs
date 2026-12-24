@@ -136,18 +136,18 @@ impl StorageInstance {
             if hw.settings.get("init") != Some(&1)
                 || hw.dma.is_some()
                 || (!crate::routing::bus(controller)
-                    && !matches!(controller, "SDIO" | "SDMMC1" | "QUADSPI"))
+                    && !matches!(controller, "SDIO" | "SDMMC1" | "SDMMC2" | "QUADSPI"))
             {
                 return Err(issue(
                     "select an enabled storage controller without user DMA channels",
                 ));
             }
-            if matches!(controller, "SDIO" | "SDMMC1" | "QUADSPI") && !p.stepped_media(controller) {
+            if matches!(controller, "SDIO" | "SDMMC1" | "SDMMC2" | "QUADSPI") && !p.stepped_media(controller) {
                 return Err(issue(
                     "select read_blocks=1 for native cards or nor_blocks=1 for serial NOR",
                 ));
             }
-            if matches!(controller, "SDIO" | "SDMMC1" | "QUADSPI")
+            if matches!(controller, "SDIO" | "SDMMC1" | "SDMMC2" | "QUADSPI")
                 && self.writable() != p.writable_media(controller)
             {
                 return Err(issue(
@@ -177,32 +177,30 @@ impl Project {
         })
     }
 
-    pub fn native_card(&self) -> bool {
-        ["SDIO", "SDMMC1"]
-            .iter()
-            .any(|name| self.storage_owner(name).is_some() && self.stepped_media(name))
-    }
-
-    /// Per-call upper bound, also determines kernel staging and the ARM copy bound.
-    pub fn card_blocks(&self) -> u32 {
-        self.hardware
-            .devices
-            .iter()
-            .find(|d| matches!(d.name.as_str(), "SDIO" | "SDMMC1"))
-            .and_then(|d| d.settings.get("max_blocks"))
-            .copied()
-            .unwrap_or(1)
-    }
-    pub fn card_wide(&self) -> bool {
-        self.hardware.devices.iter().any(|d| {
-            matches!(d.name.as_str(), "SDIO" | "SDMMC1") && d.settings.get("bus_width") == Some(&4)
+    // The second physical host is identified by name. Configuration order must
+    // never exchange the DMA windows or route a request to the other card.
+    pub fn block_card(&self, second: bool) -> Option<&Device> {
+        self.hardware.devices.iter().find(|d| {
+            let matches = if second { d.name == "SDMMC2" }
+                else { matches!(d.name.as_str(), "SDIO"|"SDMMC1") };
+            matches && d.settings.get("init") == Some(&1) && d.settings.get("read_blocks") == Some(&1)
         })
     }
-    pub fn card_idma(&self) -> bool {
-        self.hardware
-            .devices
-            .iter()
-            .any(|d| d.name == "SDMMC1" && d.settings.get("idma") == Some(&1))
+    pub fn named_card(&self, second: bool) -> bool {
+        self.block_card(second).is_some_and(|d| self.storage_owner(&d.name).is_some())
+    }
+    pub fn native_card(&self) -> bool {
+        self.named_card(false) || self.named_card(true)
+    }
+    /// Per-call upper bound, also determines kernel staging and the ARM copy bound.
+    pub fn card_blocks(&self, second: bool) -> u32 {
+        self.block_card(second).and_then(|d| d.settings.get("max_blocks")).copied().unwrap_or(1)
+    }
+    pub fn card_wide(&self, second: bool) -> bool {
+        self.block_card(second).is_some_and(|d| d.settings.get("bus_width") == Some(&4))
+    }
+    pub fn card_idma(&self, second: bool) -> bool {
+        self.block_card(second).is_some_and(|d| d.settings.get("idma") == Some(&1))
     }
     pub fn native_nor(&self) -> bool {
         self.storage_owner("QUADSPI").is_some() && self.stepped_media("QUADSPI")
@@ -228,9 +226,9 @@ impl Project {
             }
         }
         if let Some(&rate)=d.settings.get("card_hz") {
-            if d.name!="SDMMC1" || !enabled || !named || read!=1 || d.settings.get("idma")!=Some(&1)
+            if !matches!(d.name.as_str(),"SDMMC1"|"SDMMC2") || !enabled || !named || read!=1 || d.settings.get("idma")!=Some(&1)
                 || !(400_000..=25_000_000).contains(&rate) {
-                return Err("card_hz requires SDMMC1, named block access, idma=1 and 400000..25000000 Hz");
+                return Err("card_hz requires SDMMC1 or SDMMC2, named block access, idma=1 and 400000..25000000 Hz");
             }
         }
         if d.settings.contains_key("max_blocks") || d.settings.contains_key("idma") {
@@ -241,12 +239,12 @@ impl Project {
                 );
             }
             if let Some(&idma) = d.settings.get("idma") {
-                if d.name != "SDMMC1"
+                if !matches!(d.name.as_str(), "SDMMC1" | "SDMMC2")
                     || idma > 1
                     || (idma == 1 && self.hardware.ram_bank != RamBank::Main)
                 {
                     return Err(
-                        "idma=0/1 requires SDMMC1 and enabled IDMA requires AXI SRAM (Main)",
+                        "idma=0/1 requires SDMMC1 or SDMMC2 and enabled IDMA requires AXI SRAM (Main)",
                     );
                 }
             }
@@ -275,7 +273,7 @@ impl Project {
 
     pub fn stepped_media(&self, controller: &str) -> bool {
         let key = match controller {
-            "SDIO" | "SDMMC1" => "read_blocks",
+            "SDIO" | "SDMMC1" | "SDMMC2" => "read_blocks",
             "QUADSPI" => "nor_blocks",
             _ => return false,
         };

@@ -245,8 +245,8 @@ impl DriverInterface {
             (WatchdogStatus,"IWDG"|"WWDG")=>a==0&&b==0,
             (WatchdogRefreshTry,"IWDG"|"WWDG")=>a==0&&b==0&&d.parameter&ss_stm32::watchdog::APPLICATION!=0,
             (QspiIdentify, "QUADSPI") => d.parameter == 0 && b <= 64,
-            (SdReadTry, "SDIO" | "SDMMC1") => d.parameter == 1,
-            (SdioCommand, "SDIO" | "SDMMC1") => {
+            (SdReadTry, "SDIO" | "SDMMC1" | "SDMMC2") => d.parameter == 1,
+            (SdioCommand, "SDIO" | "SDMMC1" | "SDMMC2") => {
                 d.parameter == 0 && a == b && matches!(a, 0 | 8 | 13 | 41 | 55)
             }
             _ => false,

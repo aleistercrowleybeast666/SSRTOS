@@ -14,6 +14,7 @@ fn data<W: Window>(p: &mut Card<Model, 2048, W>, write: bool, bytes: usize) {
     let h = p.reader.host;
     let b = h.base();
     let dma = p._window.base().is_some();
+    let window = p._window.base().unwrap_or(0);
     let input = [0xab; 2048];
     p.reader.phase = Phase::Complete;
     p.reader.last_lba = 99;
@@ -48,7 +49,7 @@ fn data<W: Window>(p: &mut Card<Model, 2048, W>, write: bool, bytes: usize) {
         for burst in 0..bytes / 32 {
             assert_eq!(p.io.map.get(&(b + CTRL)), None);
             assert_eq!(p.poll(3), Ok(None));
-            assert_eq!(p.io.map[&(WIN + burst as u32 * 32 + 28)], 0xabab_abab);
+            assert_eq!(p.io.map[&(window + burst as u32 * 32 + 28)], 0xabab_abab);
         }
     }
     assert_eq!(p.poll(4), Ok(None));
@@ -61,13 +62,16 @@ fn data<W: Window>(p: &mut Card<Model, 2048, W>, write: bool, bytes: usize) {
     assert_eq!(p.io.map[&(b + DLEN)], bytes as u32);
     if dma {
         assert_eq!(p.io.map[&(b + CTRL)], 1);
-        assert_eq!(p.io.map[&(b + 0x58)], WIN);
+        assert_eq!(p.io.map[&(b + 0x58)], window);
         let dirty = if write { 0xe000_ef68 } else { 0xe000_ef70 };
         assert_eq!(
-            p.io.trace.iter().filter(|x| x.0 == dirty).count(),
+            p.io.trace
+                .iter()
+                .filter(|x| x.0 == dirty && (window..window + bytes as u32).contains(&x.1))
+                .count(),
             bytes / 32
         );
-        assert_eq!(p.io.map[&dirty], WIN + bytes as u32 - 32);
+        assert_eq!(p.io.map[&dirty], window + bytes as u32 - 32);
         let pos = |a| p.io.trace.iter().rposition(|x| x.0 == a).unwrap();
         assert!(pos(dirty) < pos(b + CTRL) && pos(b + CTRL) < pos(b + CMD));
     }
@@ -82,7 +86,7 @@ fn stop<W: Window>(p: &mut Card<Model, 2048, W>, write: bool) {
     assert_eq!(p.reader.phase, Phase::Wait(Command::Stop));
     assert_eq!(
         p.io.map[&(b + CMD)] & 0xff,
-        if h == Host::H743 { 0x8c } else { 0x4c }
+        if h != Host::F407 { 0x8c } else { 0x4c }
     );
     assert_eq!(p.io.map[&(b + ARG)], 0);
     p.io.map.insert(b + STA, CMDREND);
@@ -90,7 +94,7 @@ fn stop<W: Window>(p: &mut Card<Model, 2048, W>, write: bool) {
     p.io.map.insert(b + RESP1, 0x900);
     assert_eq!(p.poll(6), Ok(None));
     p.io.map
-        .insert(b + STA, if h == Host::H743 { 1 << 20 } else { 1 << 12 });
+        .insert(b + STA, if h != Host::F407 { 1 << 20 } else { 1 << 12 });
     assert_eq!(p.poll(8), Ok(None));
     assert_eq!(p.io.map[&(b + CMD)] & 63, 12);
     for now in [8, 10] {
@@ -271,6 +275,59 @@ fn h7_idma_bad_addresses_incomplete_stop_and_inflight_abort_stay_isolated() {
         assert!(!p.io.map.contains_key(&0xe000_ef5c));
         assert!(p.reader.dma.as_ref().unwrap().owned());
     }
+}
+
+#[test]
+fn abort_of_either_active_idma_leaves_peer_session_and_buffer_intact() {
+    for (a, b) in [
+        (Host::H743, Host::H743Second),
+        (Host::H743Second, Host::H743),
+    ] {
+        let mut good = Card::<_, 2048, _>::with_host_window(a, Model::default(), Dma(WIN));
+        let mut bad = Card::<_, 2048, _>::with_host_window(b, Model::default(), Dma(WIN + 2048));
+        data(&mut good, false, 512);
+        // Both adapters see the same memory and MMIO state on the CM7.
+        core::mem::swap(&mut bad.io, &mut good.io);
+        let peer = a.base();
+        assert_eq!(bad.io.map[&(peer + CTRL)], 1);
+        for i in (0..512).step_by(4) {
+            bad.io.map.insert(WIN + i, 0xcafe_0000 + i);
+        }
+        let before = bad.io.writes;
+        data(&mut bad, true, 512);
+        assert_eq!(bad.io.map[&(b.base() + CTRL)], 1);
+        assert_eq!(bad.abort(), Err(SsResult::Fault));
+        assert!(bad.reader.dma.as_ref().unwrap().owned());
+        assert!(bad.io.trace[before..bad.io.writes]
+            .iter()
+            .all(|&(addr, _)| !(peer..peer + 0x400).contains(&addr)
+                && !(WIN..WIN + 2048).contains(&addr)));
+        core::mem::swap(&mut bad.io, &mut good.io);
+        assert_eq!(good.io.map[&(peer + CTRL)], 1);
+        assert_eq!(good.io.map[&(peer + 0x58)], WIN);
+        good.io.map.insert(peer + STA, DATAEND);
+        assert_eq!(good.poll(6), Ok(None));
+        for index in 1..=16 {
+            assert_eq!(good.poll(7).unwrap().is_some(), index == 16);
+        }
+        for (i, w) in good.reader.buffer[..512].chunks_exact(4).enumerate() {
+            assert_eq!(w, (0xcafe_0000 + 4 * i as u32).to_le_bytes());
+        }
+        assert_eq!(good.abort(), Ok(()));
+    }
+}
+
+#[test]
+fn hosts_share_one_kernel_clock_but_keep_individual_rates() {
+    let io = crate::model::Clocked::<48_000_000, 0, 3>::default();
+    let primary = Host::H743.clock(&io);
+    let second = Host::H743Second.clock(&io);
+    assert_eq!((primary.startup, second.startup), (SLOW, SLOW));
+    assert_eq!((primary.data, second.data), (SLOW, (1 << 17) | 3));
+    assert_eq!((primary.timeout, second.timeout), (40_000, 1_600_000));
+    type Rates = crate::model::Clocked<48_000_000, 0, 3>;
+    assert!(!Host::H743.accelerated::<Rates>());
+    assert!(Host::H743Second.accelerated::<Rates>());
 }
 
 type Clocked = crate::model::Clocked<48_000_000, 1>;

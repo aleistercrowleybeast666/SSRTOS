@@ -45,7 +45,7 @@ SsResult ss_driver_nor_try(SsId device, uint32_t code, uint32_t address,
 SsResult ss_driver_card_try(SsId device, uint32_t code, uint32_t first,
     uint32_t blocks, uint8_t *buffer)
 {
-#if defined(SS_STORAGE_CONTROLLER_SDIO) || defined(SS_STORAGE_CONTROLLER_SDMMC1)
+#if defined(SS_STORAGE_CONTROLLER_SDIO) || defined(SS_STORAGE_CONTROLLER_SDMMC1) || defined(SS_STORAGE_CONTROLLER_SDMMC2)
     const uint32_t action = code & UINT32_C(255);
     const uint32_t phase = code >> 8u;
     if (device != SS_STORAGE_DEVICE) { return SS_DENIED; }
@@ -231,7 +231,7 @@ SsStorageResult ss_service_media_step(void *volume, SsStoragePhase phase,
     if (op == NULL || output == NULL) { return SS_STORAGE_INVALID; }
     if (phase == SS_STORAGE_POLL)
     {
-#if defined(SS_STORAGE_CONTROLLER_SDIO) || defined(SS_STORAGE_CONTROLLER_SDMMC1)
+#if defined(SS_STORAGE_CONTROLLER_SDIO) || defined(SS_STORAGE_CONTROLLER_SDMMC1) || defined(SS_STORAGE_CONTROLLER_SDMMC2)
         /* Amortize queue/cancel checks without extending a privileged
          * section. Every poll is a separate SVC. Return at state changes
          * so a pending cancellation can precede a new program command. */

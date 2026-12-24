@@ -112,6 +112,7 @@ const cardDefaults = () => ({
   mode: 'Protected',
   write_card: false,
   idma: false,
+  controller: 'SDMMC1',
   wide: false,
 })
 let card = cardDefaults()
@@ -136,6 +137,8 @@ function cardTargets(): string[] {
 function fatCard() {
   const targets = cardTargets()
   const h7 = !!s.catalog.devices[card.mcu]?.SDMMC1
+  const dual = h7 && !!s.catalog.devices[card.mcu]?.SDMMC2
+  const second = dual && card.controller === 'SDMMC2'
   const local = { local: true }
   const create = () =>
     createPlan('create-card', {
@@ -146,6 +149,7 @@ function fatCard() {
       first: card.first,
       sectors: card.sectors,
       idma: h7 && card.idma,
+      sdmmc2: second,
       wide: card.wide,
       standard: card.mode === 'Standard',
       write_card: card.write_card,
@@ -162,8 +166,16 @@ function fatCard() {
           render: true,
           onChange: () => {
             card.idma = false
+            card.controller = 'SDMMC1'
           },
         }),
+        dual
+          ? field(tr('卡控制器'), card, 'controller', {
+              ...local,
+              choices: ['SDMMC1', 'SDMMC2'],
+              render: true,
+            })
+          : '',
         field(tr('运行模式'), card, 'mode', { ...local, choices: ['Protected', 'Standard'] }),
       ),
       grid(
@@ -171,15 +183,23 @@ function fatCard() {
         field(tr('扇区数'), card, 'sectors', { ...local, placeholder: '≥ 128' }),
       ),
       note(
-        (h7 ? 'SDMMC1' : 'SDIO') +
-          (card.wide ? ' · PC8–PC12 / PD2 · ' : ' · PC8 / PC12 / PD2 · ') +
+        (second ? 'SDMMC2' : h7 ? 'SDMMC1' : 'SDIO') +
+          (second
+            ? card.wide
+              ? ' · PB14 / PB15 / PB3 / PB4 / PC1 / PA0 · '
+              : ' · PB14 / PC1 / PA0 · '
+            : card.wide
+              ? ' · PC8–PC12 / PD2 · '
+              : ' · PC8 / PC12 / PD2 · ') +
           tr('按 512 字节扇区分配。请核对实际分区范围。'),
       ),
       toggle(
         tr('四线 SD 卡'),
         card,
         'wide',
-        tr('需要额外连接 PC9、PC10、PC11 和板级上拉。切换失败将终止请求。'),
+        second
+          ? tr('D1–D3 使用 PB15、PB3 和 PB4。请使用双线 SWD，释放 JTAG 和 SWO 引脚，核对板级上拉。')
+          : tr('需要额外连接 PC9、PC10、PC11 和板级上拉。切换失败将终止请求。'),
         { ...local, render: true },
       ),
       h7

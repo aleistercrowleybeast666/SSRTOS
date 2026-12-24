@@ -1,5 +1,10 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  卡控制器: 'Card controller',
+  'D1–D3 使用 PB15、PB3 和 PB4。请使用双线 SWD，释放 JTAG 和 SWO 引脚，核对板级上拉。':
+    'D1–D3 use PB15, PB3 and PB4. Use two-wire SWD, release JTAG and SWO pins and check board pull-ups.',
+  '请在设备引脚中同步选择或取消 D1、D2 和 D3。PB3 与 PB4 可能占用 JTAG 或 SWO。':
+    'Also select or clear D1, D2 and D3 on the device pin list. PB3 and PB4 can conflict with JTAG or SWO.',
   自定义传输频率: 'Custom transfer clock',
   '识别和总线协商保持低速。只在卡片就绪后提速，实际频率见时钟树。':
     'Keep identification and bus negotiation slow. Speed up only once the card is ready. Check the resulting rate in the clock tree.',
