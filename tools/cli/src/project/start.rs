@@ -33,7 +33,7 @@ fn endpoints(args: &Args) -> Fallible<BTreeMap<String, u32>> {
     Ok(values)
 }
 
-fn attach(p: &mut Project, report: &Import, args: &Args, template: &str) -> Fallible<()> {
+pub(crate) fn attach(p: &mut Project, report: &Import, args: &Args, template: &str) -> Fallible<()> {
     if !report.conflicts.is_empty() {
         return Err(format!("SS614 {}", report.conflicts.join(", ")).into());
     }

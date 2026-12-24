@@ -79,6 +79,11 @@ fn aliases(name: &str) -> Option<(&'static str, Option<u8>)> {
     }
     None
 }
+pub(super) fn mapped(key: &str) -> bool {
+    let (name, mode) = key.split_once('-').unwrap_or((key, ""));
+    let indexed = !mode.is_empty() && parse_role(mode, None).is_some();
+    name == "Channel" && indexed || aliases(name).is_some() && (mode.is_empty() || indexed)
+}
 fn set(d: &mut Device, key: &str, bit: u32) {
     *d.settings.entry(key.into()).or_default() |= bit
 }

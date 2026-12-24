@@ -1,5 +1,19 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '尚未启用外设。下方模板结果只检查未启用外设的工程。':
+    'No controller is enabled. The template verdict below covers a project with controllers disabled.',
+  当前选择: 'Selected',
+  逐一启用试算: 'Individual activation checks',
+  'Standard 可选轮询': 'Standard polling options',
+  待核对属性: 'Settings to review',
+  已选择: 'Selected',
+  全部已映射设备同时启用: 'All mapped controllers enabled together',
+  单独启用: 'One enabled',
+  兼容选项与限制: 'Options and limitations',
+  '使用相同引脚和板级约束，每行仅启用一项。选中的实际组合仍需单独评估。':
+    'Each row activates one controller with the same pin and board constraints. Recheck the selected combination separately.',
+  '试算只检查默认单应用模板配置，未映射 IP 与原工程代码另行处理。不执行生成、构建或后端切换。':
+    'Checks the single-owner starter configuration. Review unmapped IPs and original project code separately. No generation, build or backend change.',
   关闭通道: 'Channel off',
   翻转比较: 'Compare toggle',
   直接捕获: 'Direct capture',

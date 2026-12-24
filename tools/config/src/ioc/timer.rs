@@ -4,6 +4,18 @@ mod channels;
 use super::{Fields, Import};
 use crate::chip::Chip;
 
+pub(super) fn mapped(key: &str) -> bool {
+    matches!(
+        key,
+        "Period"
+            | "CounterMode"
+            | "RepetitionCounter"
+            | "EncoderMode"
+            | "ClockDivision"
+            | "MasterOutputTrigger"
+            | "OnePulseMode"
+    ) || channels::mapped(key)
+}
 pub fn signal(n: &str) -> Option<&str> {
     let s = n.strip_prefix("S_").unwrap_or(n);
     let s = s.strip_suffix("_ETR").unwrap_or(s);
@@ -137,7 +149,7 @@ pub fn apply(data: &Fields, p: &mut Import, chip: &Chip) {
                 }
             }
         }
-        if data.contains_key(&key("DeadTime")) && d.settings.get("complementary").is_some() {
+        if data.contains_key(&key("DeadTime")) && d.settings.contains_key("complementary") {
             if let Some(n) = number(data, &key("DeadTime")).filter(|n| (1..=255).contains(n)) {
                 d.settings
                     .insert("deadtime_ticks".into(), crate::routing::dead_ticks(n as u8));

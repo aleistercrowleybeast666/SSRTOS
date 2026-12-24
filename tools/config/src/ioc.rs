@@ -43,6 +43,29 @@ pub struct Import {
     pub owner: &'static str,
 }
 impl Import {
+    /// Keys that still need human review. Do not disclose raw values,
+    /// comments, source paths or unrelated project properties.
+    pub fn device_annotations<'a>(&'a self, name: &str) -> BTreeSet<&'a str> {
+        let device = self.hardware.devices.iter().find(|d| d.name == name);
+        self.unknown
+            .iter()
+            .filter_map(|n| n.key.split_once('.'))
+            .filter_map(|(owner, key)| {
+                (owner == name
+                    && key != "IPParameters"
+                    && !(crate::routing::timer(name)
+                        && (timer::mapped(key)
+                            || key == "Prescaler"
+                                && (self.parameters.contains_key(&format!("{name}.Period"))
+                                    || device
+                                        .is_some_and(|d| d.settings.get("encoder") == Some(&1)))
+                            || key == "DeadTime"
+                                && device
+                                    .is_some_and(|d| d.settings.contains_key("deadtime_ticks")))))
+                .then_some(key)
+            })
+            .collect()
+    }
     /// Only unresolved IP declarations, after chip-specific aliases and the
     /// system-owned IP filter. Keep unknown properties as separate annotations.
     pub fn unmapped_devices(&self) -> BTreeSet<String> {
@@ -932,5 +955,44 @@ mod tests {
         .unwrap();
         assert_eq!(p.conflicts.len(), 2);
         assert!(p.unknown.iter().any(|n| n.key == "Tool.X"));
+    }
+    #[test]
+    fn device_annotations_skip_mapped_timer_and_ip_parameters_only() {
+        let raw = r#"Mcu.CPN=STM32F407VET6
+RCC.SYSCLKSource=RCC_SYSCLKSOURCE_HSI
+PA2.Signal=USART2_TX
+PA3.Signal=USART2_RX
+USART2.IPParameters=BaudRate,FIFOMode
+USART2.BaudRate=115200
+USART2.FIFOMode=UART_FIFOMODE_DISABLE
+PA6.Signal=S_TIM3_CH1
+PB1.Signal=S_TIM3_CH4
+SH.S_TIM3_CH1.0=TIM3_CH1,Input_Capture1_from_TI1
+SH.S_TIM3_CH4.0=TIM3_CH4,PWM Generation4 CH4
+TIM3.IPParameters=Prescaler,Period,AutoReloadPreload
+TIM3.Prescaler=15
+TIM3.Period=999
+TIM3.AutoReloadPreload=TIM_AUTORELOAD_PRELOAD_ENABLE
+TIM3.Pulse=500
+TIM3.DeadTime=10
+TIM3.Channel-Input_Capture1_from_TI1=TIM_CHANNEL_1
+TIM3.ICFilter-Input_Capture1_from_TI1=2
+TIM3.OCMode_PWM-PWM\ Generation4\ CH4=TIM_OCMODE_PWM2
+"#;
+        let imported = parse(raw, None, &[]).unwrap();
+        assert_eq!(
+            imported.device_annotations("USART2"),
+            BTreeSet::from(["FIFOMode"])
+        );
+        assert_eq!(
+            imported.device_annotations("TIM3"),
+            BTreeSet::from(["AutoReloadPreload", "DeadTime", "Pulse"])
+        );
+        let encoder = "Mcu.CPN=STM32G474RET6\nPA6.Signal=S_TIM3_CH1\nPA7.Signal=S_TIM3_CH2\nTIM3.EncoderMode=TIM_ENCODERMODE_TI12\nTIM3.Prescaler=0\nTIM3.CustomFlag=1";
+        let enc_imported = parse(encoder, None, &[]).unwrap();
+        assert_eq!(
+            enc_imported.device_annotations("TIM3"),
+            BTreeSet::from(["CustomFlag"])
+        );
     }
 }

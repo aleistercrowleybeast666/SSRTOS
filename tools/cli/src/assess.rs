@@ -1,4 +1,5 @@
 //! A configuration, an installed adapter and a verified image are different claims.
+mod activation;
 use crate::{args::Args, evidence, stm32, Fallible, Project};
 use serde_json::{json, Value};
 use ss_config::{chip, Mode};
@@ -239,6 +240,7 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
         info["protected"]["templates"]["serial_nor"] =
             crate::project::candidate(root,&parsed,options,"serial_nor");
     }
+    info["activation"] = activation::assess(root, &raw, &parsed, options, &info, isolated);
     info["enabled"] = json!(enable);
     info["warnings"] = json!(parsed.warnings);
     info["pins"] = json!(parsed.hardware.pins);

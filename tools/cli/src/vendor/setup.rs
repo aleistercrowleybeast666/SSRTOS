@@ -74,7 +74,7 @@ fn transfer(p: &mut Project, v: &Vendor) -> Vec<String> {
 
 /// An isolated, static check using the same mapping, transfer and validation
 /// path as a preview. Whole-plan and local Cube snapshot checks remain required.
-fn trial(p: &Project, owner: &str, name: &str, api: &str) -> Value {
+pub(crate) fn trial(p: &Project, owner: &str, name: &str, api: &str) -> Value {
     let attempt = || -> Fallible<Value> {
         let v = mapping(p, &format!("{name}={api}"), owner)?;
         let mut draft = p.clone();

@@ -55,8 +55,30 @@ def trial(temp, ioc):
     data = command("assess", ioc, *CONTROL)
     need("TIM5" in str(data["protected"]["reasons"]) and
          data["protected"]["starter"]["status"] == "FAIL", "budget conflict")
+    act = data["activation"]
+    need(act["mapped_together"]["protected"]["status"] == "FAIL" and
+         "TIM5" in act["mapped_together"]["protected"]["reason"], "activation budget block")
+    need(all(row["protected"]["status"] == "FAIL" and "TIM5" in row["protected"]["reason"]
+             for row in act["devices"].values()), "per-device protected budget block")
     ioc.write_text(SERIAL, "utf8")
+    inactive = command("assess", ioc)["activation"]
+    need(inactive["mapped"] == 2 and inactive["selected"] == [] and
+         not inactive["automatic_activation"] and
+         inactive["implementation_equivalence"] == "UNKNOWN", "inactive activation metadata")
+    need(inactive["mapped_together"]["standard"]["status"] == "UNKNOWN" and
+         inactive["devices"]["I2C1"]["standard"]["status"] == "UNKNOWN" and
+         inactive["devices"]["USART2"]["standard"]["status"] == "PASS" and
+         inactive["devices"]["USART2"]["protected"]["status"] == "PASS", "missing endpoint stays UNKNOWN")
     data = command("assess", ioc, *CONTROL)
+    active = data["activation"]
+    need(active["mapped"] == 2 and sorted(active["selected"]) == ["I2C1", "USART2"] and
+         active["mapped_together"]["standard"]["status"] == "PASS" and
+         active["mapped_together"]["protected"]["status"] == "PASS" and
+         active["individually_configurable"] == {"standard": 2, "protected": 2} and
+         active["devices"]["I2C1"]["standard"]["HAL"]["status"] == "CANDIDATE" and
+         "v2" in active["devices"]["I2C1"]["standard"]["LL"]["reason"] and
+         active["devices"]["USART2"]["standard"]["HAL"]["status"] == "CANDIDATE" and
+         active["devices"]["USART2"]["standard"]["LL"]["status"] == "CANDIDATE", "active activation probe")
     only_native(data["protected"]["starter"]["backend_review"])
     review = data["standard"]["starter"]["backend_review"]
     owner = review["owners"]["blink"]
@@ -91,6 +113,16 @@ threads = [{entry = "Reader_Run", priority = 10, stack_bytes = 1024}]
     blocked = data["standard"]["starter"]["backend_review"]["owners"]["blink"]["USART2"]
     need(all(a["status"] == "BLOCKED" and "ISR or DMA" in a["reason"] for a in blocked.values()),
          "IRQ/DMA polling mismatch")
+    ref_act = data["activation"]
+    need(ref_act["devices"]["GPIOD"]["standard"]["HAL"]["status"] == "CANDIDATE" and
+         ref_act["devices"]["GPIOD"]["standard"]["LL"]["status"] == "CANDIDATE" and
+         all(ref_act["devices"]["USART2"]["standard"][api]["status"] == "BLOCKED" for api in ("HAL", "LL")),
+         "reference activation backend candidates")
+    mixed = command("assess", ROOT / "tests/host/fixtures/timer-mixed.ioc")["activation"]
+    need(mixed["devices"]["TIM3"]["annotations"] == 0 and
+         mixed["devices"]["TIM3"]["standard"]["status"] == "PASS" and
+         mixed["devices"]["TIM3"]["protected"]["status"] == "PASS",
+         "mapped timer IOC keys should not show as unreviewed")
     only_native(command("assess", ROOT / "examples/protected_device")["backends"]["review"])
     print("PASS IOC/project/vendor parity, budget IRQ, exclusive transfer, tick, DMA, two owners, Protected")
 

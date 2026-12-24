@@ -3,7 +3,7 @@ import { Json } from './api'
 import { tr } from './locale'
 import { state as s, info } from './state'
 import { btn, esc, field, grid, note, panel, row, stack, table, tag, tabbar, toggle, tools } from './widgets'
-import { audit, detail, layoutChoice, studio, task } from './workbench'
+import { audit, detail, layoutChoice, studio, task, stateTag } from './workbench'
 import { environment, detect } from './environment'
 
 const boardDefaults = () => ({
@@ -222,6 +222,57 @@ function fatCard() {
   )
 }
 
+function activation(info: Json, isolated: boolean) {
+  const summary = info.activation
+  if (!summary?.mapped) return ''
+  const together = summary.mapped_together
+  const statuses = (entry: Json) => {
+    const results = [
+      stateTag(entry.standard.status, 'Standard'),
+      stateTag(entry.protected.status, 'Protected'),
+    ]
+    return row(...results)
+  }
+  const failures = (e: Json) =>
+    ['standard', 'protected'].map((k) => (e[k].reason ? k + ' · ' + e[k].reason : '')).filter(Boolean)
+  const explanations = failures(together)
+  const perDevice = Object.entries<Json>(summary.devices).map(([name, d]) => {
+    const backend = isolated ? [] : ['HAL', 'LL'].filter((api) => d.standard[api]?.status === 'CANDIDATE')
+    const issues = failures(d)
+    const keys = d.review_keys ?? []
+    return [
+      '<b>' + esc(name) + '</b>' + (d.selected ? ' · ' + esc(tr('已选择')) : ''),
+      statuses(d),
+      stack(
+        backend.length ? note(tr('Standard 可选轮询') + ' · ' + backend.join(' / ')) : '',
+        keys.length
+          ? note(
+              tr('待核对属性') + ' · ' + keys.join(', ') + (keys.length < d.annotations ? ' …' : ''),
+              'warn',
+            )
+          : '',
+        ...issues.map((t) => note(t, 'warn')),
+        !keys.length && !issues.length && !backend.length ? tag('Native') : '',
+      ),
+    ]
+  })
+  return `<div data-id="ioc-activation">${stack(
+    row(
+      tag(
+        tr('当前选择') + ' ' + summary.selected.length + ' / ' + summary.mapped,
+        summary.selected.length ? '' : 'amber',
+      ),
+      tag(tr('待核对属性') + ' ' + summary.properties_to_review, summary.properties_to_review ? 'amber' : ''),
+    ),
+    !summary.selected.length ? note(tr('尚未启用外设。下方模板结果只检查未启用外设的工程。'), 'warn') : '',
+    row('<b>' + esc(tr('全部已映射设备同时启用')) + '</b>', statuses(together)),
+    ...explanations.map((v) => note(v, 'warn')),
+    `<details class="desk-detail" data-id="ioc-individual"><summary>${esc(tr('逐一启用试算'))} · Standard ${summary.individually_configurable.standard}/${summary.mapped} · Protected ${summary.individually_configurable.protected}/${summary.mapped}</summary>${table([tr('控制器'), tr('单独启用'), tr('兼容选项与限制')], perDevice)}
+    ${note(tr('使用相同引脚和板级约束，每行仅启用一项。选中的实际组合仍需单独评估。'))}</details>`,
+    note(tr('试算只检查默认单应用模板配置，未映射 IP 与原工程代码另行处理。不执行生成、构建或后端切换。')),
+  )}</div>`
+}
+
 function importIoc() {
   const current = fileReport
   const variants = { ...current?.standard?.templates, ...current?.protected?.templates }
@@ -242,6 +293,13 @@ function importIoc() {
   const local = { local: true, render: true }
   const reviews = valid && selected?.status === 'PASS' ? (selected.backend_review?.owners ?? {}) : {}
   const backendHint = (name: string) => {
+    if (!valid) return ''
+    if (!set.has(name)) {
+      const d = current?.activation?.devices?.[name]
+      const a = selected?.mode === 'Protected' ? d?.protected : d?.standard
+      if (!a) return ''
+      return tr('单独启用') + ' · ' + a.status
+    }
     const entries = Object.values<Json>(reviews)
     if (!entries.length) return ''
     const candidates = ['HAL', 'LL'].filter((api) =>
@@ -321,6 +379,10 @@ function importIoc() {
       ? panel(
           tr('移植评估'),
           stack(
+            activation(
+              current,
+              selected?.mode === 'Protected' || mode.template === isolated || mode.template === 'serial_nor',
+            ),
             audit(current, mode.template),
             current.clock?.message
               ? note(current.clock.message, current.clock.status === 'PASS' ? '' : 'warn')

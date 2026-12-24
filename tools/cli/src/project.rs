@@ -131,7 +131,7 @@ fn starter_board(
 
 mod fat;
 mod start;
-pub(crate) use start::candidate;
+pub(crate) use start::{attach as activate, candidate};
 pub(super) use start::run;
 
 pub fn create(root: &Path, dest: &Path, template: &str, mcu: Option<&str>) -> Fallible<Value> {

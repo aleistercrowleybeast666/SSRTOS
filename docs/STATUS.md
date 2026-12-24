@@ -1224,3 +1224,9 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 
 原生 TIM 增加每路 ICxF、ICxPSC、非 F103 双沿、配对 TI 和常规 PWM2。SSStudio 通道选择器可操作，保留手动位掩码，预算源按料号提示。IOC 解析通道限定参数、别名和成对输入，矛盾、非直接编码器、未知极性及特殊 TRC 等停在复核。六字描述符和 C/Rust 调用不变，扩展路径按需构建。没有变更调度、预算或通用授权。
 [混合 IOC](../tests/host/fixtures/timer-mixed.ioc) 的 Standard 与 Protected 预览、读写授权、再导入和 ELF 字段核对通过。[六个 ARM 工程](../tests/engineering/timer-channels.json) 3 Standard 和 3 Protected，12 次配置拒绝、34 次制品改变拒绝。第一次负例触发了更早的引脚不一致，保留配对输入后复测目标掩码拒绝。旧 F407 例保持 11400/8712 B。215 料号本地 CMSIS/CubeMX 核对、503 项 Rust 测试和 Edge --devices 通过。外部捕获、真实占空比与触发时序仍未实测。
+
+## 驱动专项 11i　IOC 导入启用探针、参数注解收口与 SSStudio 引导预览
+
+`ss assess <file.ioc>` 新增逐控制器 `activation` 探针，基于同一 `project::activate` 与 `vendor::setup::trial` 路径预演单外设启用结果（区分 Native / Standard HAL·LL 候选、Protected 预算源阻断与需 `--endpoints` 的 `UNKNOWN` 项），不静默更改模式或授权。`ioc.rs` 修正 `annotations` 计数，仅跳过已映射的外设及编码器/定时器配置键，避免把已解析参数误报为未映射注解。SSStudio 引导页接入中英文启用预览、后端候选与确认创建流程，修改启用列表后自动失效旧预览直至重新评估。
+
+主机与界面验证通过：`ss-config` 92 项单元测试 + 28 项集成测试、`ss-cli` 30 项单元测试、`python tests/engineering/backend_assess.py`（覆盖 IOC/工程/vendor 一致性、预算 IRQ 阻断、端点缺失 `UNKNOWN`、`reference.ioc` 与 `timer-mixed.ioc` 注解计数）、`scripts/build-studio.ps1` 与 `node tests/host/studio.cjs --workbench`（中英文/主题与 IOC 预览创建）。本次仅调整主机配置、评估与 SSStudio 流程，未改动内核/运行时固件，未连接实板。
