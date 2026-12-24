@@ -1,5 +1,7 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '与 AFIO 组冲突': 'Conflicting AFIO group',
+  '可用 AFIO 组合': 'Compatible AFIO groups',
   晶振与供电条件: 'Oscillators and supply',
   卡控制器: 'Card controller',
   'D1–D3 使用 PB15、PB3 和 PB4。请使用双线 SWD，释放 JTAG 和 SWO 引脚，核对板级上拉。':

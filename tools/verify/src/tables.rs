@@ -694,6 +694,11 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                 check(word(r,i*4)==n,"frame allocation table mismatch")?;
             }
         }
+        let remap = p.afio_map()?;
+        let afio = image.table("AFIO_PLAN", if remap == 0 { 0 } else { 4 })?;
+        if remap != 0 {
+            check(word(afio, 0) == remap, "AFIO selection mismatch")?;
+        }
         let edges = p.exti_routes()?;
         let edge = image.table("EDGE_PLAN", edges.len() * 6)?;
         for (row, plan) in edge.chunks_exact(6).zip(&edges) {

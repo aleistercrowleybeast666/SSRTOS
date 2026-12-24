@@ -387,6 +387,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::ip_routes(&self.p), "ss_routes"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
                 (self.p.exti_enabled(), "ss_exti"),
+                (self.p.afio_map()? != 0, "ss_afio"),
                 (self.p.has_timer_routes(), "ss_wave"),
                 (self.p.has_capture(), "ss_capture"),
                 (self.p.has_burst(), "ss_burst"),

@@ -156,6 +156,8 @@ async function main() {
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
   const profiles = {
+    '--afio': ['minimal','--ioc',path.join(root,'tests/host/fixtures/f103-afio.ioc'),
+      '--enable','USART1,USART2,USART3,TIM1,TIM2,TIM3,TIM4,I2C1','--endpoints','I2C1=0x52'],
     '--alternate': ['minimal','--ioc',path.join(root,'tests/host/fixtures/c071-af.ioc'),
       '--enable','SPI1,I2C1,USART1,TIM3','--endpoints','I2C1=0x52'],
     '--reimport': ['minimal','--mcu','STM32H743BIT6'],
@@ -280,6 +282,29 @@ async function main() {
     if(process.argv.includes('--multics')){
       await require('./studio_multics.cjs')(form)
       assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--afio')){
+      await go('pcb')
+      const serial=page.locator('.device-card').filter({has:page.getByRole('heading',{name:'USART2',exact:true})})
+      const pin=name=>serial.locator('button').filter({hasText:new RegExp('^'+name+'$')})
+      assert.match(await serial.innerText(),/可用 AFIO 组合.*PD5/)
+      assert(await pin('PA2').isDisabled())
+      await pin('PD6').click()
+      assert(await pin('PA3').isDisabled())
+      await pin('PD5').click()
+      assert(await pin('PA3').isEnabled())
+      await pin('PA3').click()
+      assert(await pin('PD5').isDisabled())
+      await pin('PA2').click()
+      await validate()
+      await trigger('[data-id=save]')
+      const hw=(await form.editor()).data.model.hardware
+      assert.equal(hw.pins.PA3,'USART2_RX')
+      assert.equal(hw.pins.PA2,'USART2_TX')
+      assert.equal(hw.pins.PD5,undefined)
+      assert.deepEqual(errors,[])
+      console.log('PASS F103 AFIO groups, no split pair and reviewed reassignment')
       return
     }
     if(process.argv.includes('--alternate')){

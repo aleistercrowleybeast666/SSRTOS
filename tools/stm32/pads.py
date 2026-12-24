@@ -17,7 +17,7 @@ PARTS = dict(c031="STM32C031C6T6", c071="STM32C071RBT6", g071="STM32G071RBT6", f
 # Check the routing superset on a larger package where the primary
 # development board does not expose every controller. variants.py checks
 # each individual order code before filtering by its bonded GPIO masks.
-CATALOG_PARTS = {**PARTS,"g474":"STM32G474QET6","f407":"STM32F407IGT6","h743":"STM32H743BIT6"}
+CATALOG_PARTS = {**PARTS,"f103":"STM32F103VBT6","g474":"STM32G474QET6","f407":"STM32F407IGT6","h743":"STM32H743BIT6"}
 # A profile may add a controller present on its silicon but absent from the
 # reference die. Never give the reference part a union of the variants' pads.
 RULES = tomllib.loads(checked_file(CONFIG.with_name("variants.toml")).decode("utf8"))
@@ -28,6 +28,43 @@ def adapter(key):
 
 
 SIGNALS = dict(lptim=[],dac=["OUT1","OUT2"],can=["TX","RX"],uart=["TX","RX"],spi=["NSS","SCK","MISO","MOSI"],i2c=["SCL","SDA"],timer=["CH1","CH2","CH3","CH4"])
+
+
+# AFIO_MAPR choices in the same order as the corresponding F103 rows.
+# A missing channel (e.g. TIM3_CH1 on PB4) stays reserved for SWJ.
+F1_GROUPS={
+    "I2C1":(("I2C1_REMAP",0x02),),
+    "USART1":(("USART1_REMAP",0x04),),
+    "USART2":(("USART2_REMAP",0x08),),
+    "USART3":(("USART3_REMAP_PARTIALREMAP",0x10),("USART3_REMAP_FULLREMAP",0x30)),
+    "TIM1":(("TIM1_REMAP_PARTIALREMAP",0x40),("TIM1_REMAP_FULLREMAP",0xc0)),
+    "TIM2":(("TIM2_REMAP_PARTIALREMAP2",0x200),),
+    "TIM3":(("TIM3_REMAP_PARTIALREMAP",0x800),("TIM3_REMAP_FULLREMAP",0xc00)),
+    "TIM4":(("TIM4_REMAP",0x1000),),
+    "CAN1":(("CAN_REMAP_REMAP2",0x4000),),
+}
+
+
+def verify_f103(h):
+    for choices in F1_GROUPS.values():
+        for key,value in choices:
+            require(h.macros.number("AFIO_MAPR_"+key)==value,"F103 MAPR "+key+" mismatch")
+    require(h.macros.number("AFIO_MAPR_SWJ_CFG")==7<<24 and
+            any(r["bit"]==0 and r["address"]==0x40021018 for r in h.rcc["AFIO"]["enable"]),
+            "F103 MAPR debug or AFIO gate mismatch")
+
+
+def f103_table():
+    devices=tomllib.loads(checked_file(CONFIG).decode("utf8"))["f103"]
+    lines=["pub type AfioGroups = &'static [(u32,&'static [&'static str])];",
+           "#[rustfmt::skip]", "pub const AFIO: &[(&str, AfioGroups)] = &["]
+    for name,choices in F1_GROUPS.items():
+        variants=[]
+        for bits,group in zip([0]+[n for _,n in choices],devices[name],strict=True):
+            pads=",".join(f'"{pin}"' for pin in group.split() if pin!="-")
+            variants.append(f'(0x{bits:04x},&[{pads}])')
+        lines.append(f'    ("{name}",&[{",".join(variants)}]),')
+    return lines+["];",""]
 
 
 def reference_signal(driver,signal):
@@ -90,7 +127,7 @@ def render(rows,additional):
     for family,name,choices in additional:
         items=",".join(f'("{pin}","{signal}",{af})' for pin,signal,af in choices)
         lines.append(f'    ("{family}","{name}",&[{items}]),')
-    lines+=["];","", "pub fn base_driver(profile: &str) -> &str {", "    match profile {"]
+    lines+=["];",""]+f103_table()+["pub fn base_driver(profile: &str) -> &str {", "    match profile {"]
     for name,rule in OVERLAYS.items():
         require(rule["clock"]==name and re.fullmatch("[a-z][0-9]{3}",name) and adapter(name) in PARTS,
                 "invalid variant adapter")

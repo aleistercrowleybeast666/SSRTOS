@@ -42,6 +42,8 @@ pub(super) fn init() -> Ss {
     board.reset_tree()?;
     #[cfg(all(ss_h743, ss_clock_plan))]
     board.configured_tree(&CLOCK_CHECKS)?;
+    #[cfg(ss_afio)]
+    board.remap(AFIO_PLAN[0])?;
     for pin in PINS {
         #[cfg(ss_f103)]
         board.configure_bonded_pin(pin, BONDED_PADS)?;

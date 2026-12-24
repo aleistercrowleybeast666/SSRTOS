@@ -109,6 +109,9 @@ pub(super) fn catalog(root: &Path) -> Fallible<Value> {
             )
         })
         .collect::<std::collections::BTreeMap<_, _>>();
+    if let Some(profile) = adapters.get_mut("f103") {
+        profile["afio"] = json!(ss_config::hardware::afio_groups());
+    }
     adapters.insert("g431", json!({"dma":ss_config::flow::catalog("g431")}));
     Ok(
         json!({"adapters":adapters,"sdk":text(root),"version":env!("CARGO_PKG_VERSION"),"platforms":[ss_config::platform::stm32()],"profiles":ss_config::chip::PROFILES.iter().map(|c| {let mut item=json!(c);item["clock_key"]=json!(c.clock_key());item["dma_key"]=json!(c.dma_key());item["budget_timer"]=json!(c.budget_timer());item["protected_small_overflow"]=json!(super::project::starter_limit(c,"protected_small").is_some());item["sleep_controllers"]=json!(ss_config::clock::sleep_controllers(c));item["cores"]=json!(c.cores());item["experimental"]=json!(c.bare());item["cpu_reference"]=json!(c.cpu_reference());item["simulation_only"]=json!(c.driver=="rvvirt");item["proxy_excludes_devices"]=json!(c.proxy_excludes_devices());item}).collect::<Vec<_>>(),

@@ -693,6 +693,12 @@ function deviceCard(d: Device) {
         ),
       )
     : (db?.pins ?? {})
+  const groups: [number, string[]][] | undefined =
+    profile().driver === 'f103' ? s.catalog.adapters?.f103?.afio?.[d.name] : undefined
+  const possible = groups?.filter(([, pins]) => d.pins.every((pin) => pins.includes(pin)))
+  const groupList = possible
+    ?.map(([, pins]) => pins.filter((pin) => pin in choices).join(' / '))
+    .filter(Boolean)
   const signals = Object.entries(choices)
     .map(([pin, signal]) => {
       const active = d.pins.includes(pin),
@@ -721,6 +727,7 @@ function deviceCard(d: Device) {
         active && choices.length > 1
           ? input(hw.pins, pin, { choices, choiceLabels: labels, render: true })
           : ''
+      const excluded = !!possible && !possible.some(([, pins]) => pins.includes(pin))
       const reserved = pin === 'PA13' || pin === 'PA14'
       const switchPad = () =>
         update(() => {
@@ -737,7 +744,7 @@ function deviceCard(d: Device) {
             refreshRanks(d, db)
           }
         })
-      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? pin + ' · ' + tr('SWD 保留') : assigned ? pin + ' · ' + tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : pin })}
+      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal || excluded) && !active), title: reserved ? pin + ' · ' + tr('SWD 保留') : assigned ? pin + ' · ' + tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : excluded ? pin + ' · ' + tr('与 AFIO 组冲突') : pin })}
       ${selector || `<span>${esc(reserved ? 'SWD' : assigned || (active && hw.pins[pin] !== signal) ? hw.pins[pin] : gpio ? 'GPIO' : desc)}</span>`}</div>`
     })
     .join('')
@@ -817,6 +824,11 @@ function deviceCard(d: Device) {
             },
           )
         : '',
+      groupList && groupList.length > 0
+        ? note(tr('可用 AFIO 组合') + ' · ' + [...new Set(groupList)].join(' | '))
+        : groupList
+          ? note(tr('与 AFIO 组冲突'), 'warn')
+          : '',
       signals ? `<div class="pin-grid">${signals}</div>` : '',
     ),
     tools(

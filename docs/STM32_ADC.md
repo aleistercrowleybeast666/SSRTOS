@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | C031、C071 | 1 | 6、8、10、12 | ADC1 通道 10 | Standard，3.5 到 16 MHz，需 `scan=1` |
 | G071 | 1 | 6、8、10、12 | ADC1 通道 13 | Standard，3.5 到 16 MHz，需 `scan=1` |
-| F103C8 | 1、2 | 12 | ADC1 通道 17 | ADC2 无独立 DMA 请求，PCLK2 分频后不超过 14 MHz |
+| F103 x8/xB | 1、2 | 12 | ADC1 通道 17 | ADC2 无独立 DMA 请求，PCLK2 分频后不超过 14 MHz。R、V 封装可用 PC0..5 作为通道 10..15，需 `scan=1`。见 [ST 数据手册](https://www.st.com/resource/en/datasheet/stm32f103v8.pdf) |
 | F407VE | 1、2、3 | 6、8、10、12 | ADC1 通道 17 | PCLK2 分频后不超过 30 MHz |
 | G474RE | 1 到 5 | 6、8、10、12 | ADC1、3、4、5 通道 18 | 同步或显式异步分频，不超过 42.5 MHz |
 | H743ZI | 1、2、3 | 10、12、14、16 | ADC3 通道 19 | 同步或显式异步分频，不超过 20 MHz，转换时钟另受硅修订影响。DMA 暂存仅在 AXI SRAM |

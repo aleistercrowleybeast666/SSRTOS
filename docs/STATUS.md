@@ -1171,3 +1171,7 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 - `tools/stm32/alternates.py` 生成独立候选，在现有角色和每个适用封装上交叉比对。原有 1,126 个主信号旁增加[378 个选项](../tests/engineering/alternates-10j.json)。按已支持的功能和资料统计，含共享选项和子系列分别记录的相同选项。F401/F411 的 12 组特有连线不会授权给 F407。没有复制厂商数据库或改写驱动实现。
 - 同一引脚的不同信号在硬件配置、IOC、SSStudio 及生成表中按实际选择解析。修正 I²C 恢复依赖唯一引脚角色的旧假设。C071 PB7 支持 SDA 与 SCL，恢复严格使用当前应用拥有的信号。
 - [215 个料号](../tests/engineering/variants-10j.json)资料核对、八包 Rust 465 项和补充 2 项通过，主机启动 42,124 个 GPIOv2 组合通过。Edge `--alternate` 确认选项、冲突和保存。[C071、F411、H743 五个 ARM 工程](../tests/engineering/af-10j.json)经 IOC 复导、构建、最终 41 个 AF 字段和恢复计划核对，41 处引脚变异均被拒绝。尚无新增实板结论。
+
+### 10k · F103 AFIO 整组映射和大封装 ADC
+- 在 F103 x8/xB 上扩展 USART1/2/3、TIM1/2/3/4、CAN1、I²C1 和 ADC1/2，共新增 49 个信号。SSStudio、CLI 按同一 AFIO 组取交集。仅非零选择保留启动表，保留调试口与振荡器。生成器核实 CMSIS 字段及[各料号引脚](../tests/engineering/variants-10k.json)。
+- 八包 Rust 469 项，含 MAPR 写前拒绝、读回失败和 C/R/V 模拟输入范围。移植静态检查 63+14 和跨目标、Edge `--afio` 重分配通过。[4 个 ARM Standard 工程](../tests/engineering/afio-10k.json)覆盖 C8 CAN1、RB 双 ADC、VB 两个不同的八控制器组合，读回 MAPR 计划 0x4000、无表、0x1ede、0x1a7e。拒绝 6 种跨组配置和 12 处制品变异。未连接或烧录硬件，F103 Protected 仍拒绝。

@@ -577,6 +577,10 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     }
     let mask=p.chip()?.gpio;
     if p.chip()?.driver=="f103" {
+        let remap=p.afio_map()?;
+        if remap!=0 {
+            result+=&format!("static AFIO_PLAN:[u32;1]=[{remap}];\n");
+        }
         result+=&format!("const BONDED_PADS:&[u16]=&{:?};\n",&mask[..5]);
     }
     result+=&format!("use ss_stm32::{{Device,Kind,Pin}};\nconst DEVICE_COUNT:usize={};\nstatic DEVICES:[Device;DEVICE_COUNT]=[{devices}];\nstatic PINS:[Pin;{pin_count}]=[{pins}];\n",devs.len());

@@ -25,6 +25,10 @@ impl Peripheral {
     }
 }
 
+pub fn afio_groups() -> BTreeMap<&'static str, crate::instances::AfioGroups> {
+    crate::instances::AFIO.iter().copied().collect()
+}
+
 pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
     let Some(input) = crate::platform::database(part) else {
         return BTreeMap::new();
@@ -352,6 +356,9 @@ impl Project {
                     if chip.driver=="f103" && crate::routing::uart(&d.name) {
                         if signal.ends_with("_CTS"){pin.mode=0}
                         if signal.ends_with("_RTS"){pin.mode=4}
+                        if matches!(bank,2|3) || bank==1 && d.name=="USART1" {
+                            pin.mode=if signal.ends_with("_RX")||signal.ends_with("_CTS"){0}else{4};
+                        }
                     }
                     if chip.driver=="f103" && d.name=="CAN1" {
                         pin.mode=if signal=="CAN1_RX"{0}else{4};
@@ -807,6 +814,7 @@ impl Project {
                 selects,
             });
         }
+        self.afio_map()?;
         // Primary routes retain the same ordinal for IRQs and DMA. Append
         // extra SPI formats and index them directly by (controller, CS).
         let mut next=route_count as u32;
@@ -821,6 +829,30 @@ impl Project {
 }
 
 impl Project {
+    /// F103 MAPR selects a group, not an independent AF for each pad.
+    /// Prefer the default projection when the active subset is ambiguous.
+    pub fn afio_map(&self) -> Result<u32, Diagnostic> {
+        if self.chip()?.driver != "f103" {
+            return Ok(0);
+        }
+        let mut bits = 0;
+        for (index, d) in self.hardware.devices.iter().enumerate() {
+            if d.settings.get("init") != Some(&1) || d.pins.is_empty() {
+                continue;
+            }
+            let Some((_, groups)) = crate::instances::AFIO.iter().find(|(name, _)| *name == d.name) else {
+                continue;
+            };
+            let selection = groups.iter().find(|(_, pads)| {
+                d.pins.iter().all(|pad| pads.contains(&pad.as_str()))
+            }).ok_or_else(|| error("SS208", format!("devices[{index}].pins"),
+                &format!("{} needs one F103 AFIO group. Choose a subset of {}",
+                    d.name, groups.iter().map(|(_, pads)| pads.join("/")).collect::<Vec<_>>().join(" or "))))?;
+            bits |= selection.0;
+        }
+        Ok(bits)
+    }
+
     pub fn uses_bus(&self, d: &Device) -> bool {
         self.chip()
             .is_ok_and(|c| d.stepped_bus(self.system.mode, c.driver))

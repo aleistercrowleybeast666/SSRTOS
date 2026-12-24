@@ -26,8 +26,32 @@ impl<R: Registers> F103<'_, R> {
         Some(v) => v,
         None => [HSI; 4],
     };
+    /// Install the reviewed MAPR projection before switching the GPIO pins.
+    /// SWJ_CFG is write-only. Use the no-change encoding rather than feeding
+    /// a readback of the debug field back to the peripheral.
+    pub fn remap(&mut self, bits: u32) -> Ss {
+        const MAPR: u32 = chip::AFIO + 4;
+        const ROUTES: u32 = 0x7fff;
+        const SWJ_KEEP: u32 = 7 << 24;
+        if bits == 0
+            || bits & !0x5efe != 0
+            || bits & 0x30 == 0x20
+            || bits & 0xc0 == 0x80
+            || bits & 0xc00 == 0x400
+        {
+            return Err(SsResult::Invalid);
+        }
+        ip::clock(&mut self.io, APB2, 0);
+        let prior = self.io.read(MAPR);
+        self.io.write(MAPR, prior & !ROUTES | SWJ_KEEP | bits);
+        self.io.fence();
+        if self.io.read(MAPR) & ROUTES != bits {
+            return Err(SsResult::Fault);
+        }
+        Ok(())
+    }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
-        self.configure_bonded_pin(p, &[0x1fff,0xffe3,0x2000])
+        self.configure_bonded_pin(p, &[0x1fff, 0xffe3, 0x2000])
     }
 
     /// Startup supplies the selected package, while the original entry
@@ -45,7 +69,7 @@ impl<R: Registers> F103<'_, R> {
             return Err(SsResult::Invalid);
         }
         let bits = match (p.mode, p.bank, p.index, p.open_drain) {
-            (4, _, _, false) => 0b1010, // TIM output on a validated default map
+            (4, _, _, false) => 0b1010, // validated AF push-pull output
             (0, _, _, false) if p.pull != 0 => 0b1000,
             (0, _, _, false) | (2, 0, 3 | 6 | 10, false) => 0b0100, // RX and MISO
             (1, _, _, drain) => [2, 1, 3][p.speed as usize] | (u32::from(drain) << 2),
@@ -53,8 +77,8 @@ impl<R: Registers> F103<'_, R> {
             | (2, 0, 4, false)
             | (2, 1, 10 | 12 | 13 | 15, false) => 0b1010,
             (2, 1, 11 | 14, false) => 0b0100,
-            (2, 1, 6 | 7 | 10 | 11, true) => 0b1110, // AF open drain
-            (3, 0, 0..=7, false) | (3, 1, 0..=1, false) => 0, // analog
+            (2, 1, 6..=11, true) => 0b1110, // AF open drain
+            (3, 0, 0..=7, false) | (3, 1, 0..=1, false) | (3, 2, 0..=5, false) => 0, // analog
             _ => return Err(SsResult::Invalid),
         };
         let base = GPIO + 0x400 * u32::from(p.bank);
@@ -273,8 +297,7 @@ impl<R: Registers> Backend for F103<'_, R> {
                 Ok(0)
             }
             (Kind::Flash, FlashRead)
-                if selected::FLASH
-                    && ip::flash_word(r.endpoint,d.parameter,128*1024) =>
+                if selected::FLASH && ip::flash_word(r.endpoint, d.parameter, 128 * 1024) =>
             {
                 Ok(self.io.read(r.endpoint))
             }
@@ -297,6 +320,77 @@ mod tests {
         pull: 0,
         speed: 0,
     };
+    #[test]
+    fn afio_group_projection_keeps_debug_and_reports_mismatched_readback() {
+        let mut board = F103 {
+            io: Model::default(),
+            devices: &[],
+        };
+        const MAPR: u32 = chip::AFIO + 4;
+        for bad in [0, 1, 0x20, 0x80, 0x100, 0x400, 0x2000, 0x8000, 0x0200_0000] {
+            assert_eq!(board.remap(bad), Err(SsResult::Invalid));
+        }
+        assert_eq!(board.io.writes, 0);
+        for selection in [
+            2, 4, 8, 16, 48, 64, 192, 512, 2048, 3072, 4096, 16384, 0x5efe,
+        ] {
+            let prior = 1 << 17 | 2 << 24;
+            board
+                .io
+                .sequence
+                .insert(MAPR, [prior, (1 << 17) | selection].into());
+            board.remap(selection).unwrap();
+            assert_eq!(board.io.map[&MAPR], 1 << 17 | 7 << 24 | selection);
+            assert_ne!(board.io.map[&APB2] & 1, 0);
+        }
+        board.io.sequence.insert(MAPR, [0, 0].into());
+        assert_eq!(board.remap(4), Err(SsResult::Fault));
+    }
+    #[test]
+    fn extra_analog_and_remapped_open_drain_require_bonded_pads() {
+        let mut board = F103 {
+            io: Model::default(),
+            devices: &[],
+        };
+        let banks = [0x1fff, 0xffe3, 0x3fff, 4, 0];
+        for index in 0..6 {
+            let pad = Pin {
+                bank: 2,
+                index,
+                mode: 3,
+                ..PIN
+            };
+            assert_eq!(board.configure_pin(pad), Err(SsResult::Invalid));
+            board.configure_bonded_pin(pad, &banks).unwrap();
+        }
+        assert_eq!(
+            board.configure_bonded_pin(
+                Pin {
+                    bank: 2,
+                    index: 6,
+                    mode: 3,
+                    ..PIN
+                },
+                &banks
+            ),
+            Err(SsResult::Invalid)
+        );
+        for index in [8, 9] {
+            board
+                .configure_bonded_pin(
+                    Pin {
+                        bank: 1,
+                        index,
+                        mode: 2,
+                        open_drain: true,
+                        ..PIN
+                    },
+                    &banks,
+                )
+                .unwrap();
+        }
+        assert_eq!(board.io.map[&(GPIO + 0x404)] & 255, 0xee);
+    }
     #[test]
     fn gpio_nibbles_default_mux_and_reserved_pads() {
         let d = Device {
@@ -383,7 +477,7 @@ mod tests {
             io: Model::default(),
             devices: &[Device {
                 kind: Kind::Flash,
-                parameter:64*1024,
+                parameter: 64 * 1024,
                 ..D
             }],
         };

@@ -147,6 +147,16 @@ cargo test --frozen -p ss-config --test pin_startup -- --nocapture
 
 第一步只收集已适配功能的引脚事实，检查同组每个可见该管脚和控制器的料号，条件不全时保留差异。复查芯片版本、手册及勘误后，才把适用规则纳入 `platform/stm32/alternates.toml`，再执行后续步骤。首选组合留在 `pads.toml`。F1 通过 AFIO 全局控制重映射，不走这套单脚 AFR 规则。候选数量不能反映整个芯片的 HAL 覆盖率。见[本地资料核对](../tests/engineering/alternates-10j.json)和[五个制品的引脚复核](../tests/engineering/af-10j.json)。
 
+### F103 整组映射
+
+F103 的单个控制器采用同一组 AFIO 映射。CLI 对所有已启用引脚求共同选择，多个组都能满足时优先采用默认组。SSStudio 会列出当前封装中的相容组合，已经选中一个引脚后，冲突项会停用。需要整组迁移时，先取消原引脚。硬件配置保持普通的 `[pins]` 和 `[[devices]]`，无需在应用中写 MAPR。
+
+[多控制器 IOC](../tests/host/fixtures/f103-afio.ioc) 在 F103V 上使用三组串口、四个定时器和 I²C1。可执行 `ss assess tests/host/fixtures/f103-afio.ioc --enable USART1,USART2,USART3,TIM1,TIM2,TIM3,TIM4,I2C1 --endpoints I2C1=0x52`。改用 C、R 封装时需重选实际引出的管脚。
+
+- USART1 可换到 PB6/PB7，USART2 可到 PD5/PD6，USART3 可到 PC10/PC11 或 PD8/PD9。流控脚随同一组选择。I²C1 可到 PB8/PB9，与 CAN1 的 PB8/PB9 仍然互斥。
+- TIM1 支持部分及完全重映射，TIM2 允许 CH3/4 使用 PB10/PB11，TIM3 允许 PB5 或 PC6..9 对应的映射，TIM4 可以到 PD12..15。SPI1 和 TIM2/3 涉及保留调试脚的连线不开放。PD0/PD1 保留给晶振。
+- 初始化前由平台一次写入已选映射并回读。无重映射时裁掉启动表。第三方代码不要在启动后改写共享 AFIO 字段。默认映射、重映射与调试保留位依据 [ST F1 GPIO 扩展定义](https://raw.githubusercontent.com/STMicroelectronics/stm32f1xx-hal-driver/master/Inc/stm32f1xx_hal_gpio_ex.h)核对。[构建与映射读回](../tests/engineering/afio-10k.json)为 Standard 离线证据，未取得新增板测或 Protected 结论。
+
 ## 通用和高级定时器
 
 支持 F103 的 TIM1 至 4、F405/F407 的 TIM1 至 14、G474 的 TIM1 至 8 和 TIM15/16/17/20、H743 的 TIM1 至 8 和 TIM12 至 17。以封装路由为准。保留原先单路与无引脚 `internal_pwm` 接口。TIM5 仅供 Standard 使用，Protected 仍保留 TIM5 及 IRQ 50。TIM6/7 是基础计数器。TIM9/12/15 提供两路，TIM10/11/13/14/16/17 提供一路。其他定时器使用已映射的 CH1 至 CH4。参考 [ST AN4013](https://www.st.com/resource/en/application_note/an4013-stm32-crossseries-timer-overview-stmicroelectronics.pdf)。

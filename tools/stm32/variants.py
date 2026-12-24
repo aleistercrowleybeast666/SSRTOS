@@ -218,6 +218,8 @@ def check_local(rows,lab):
             selection["instances"].update(extended)
             hd=descriptions[header.name]=silicon.Header(header)
             checks=silicon.compare(driver,selection,hd)
+            if driver=="f103":
+                pads.verify_f103(hd)
             timer=None if "TIM5" in row["omit"] else 50
             if row["irq_count"]:
                 require(1+max(hd.irq.values())==row["irq_count"] and hd.irq.get("TIM5")==timer,
