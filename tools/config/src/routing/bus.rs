@@ -1,5 +1,6 @@
 //! Host-side transaction plans. Validate the electrical assumptions before
 //! computing register fields. The firmware never searches for a divisor.
+mod framing;
 use crate::{hardware::ResolvedPin, Device, Hardware};
 use ss_stm32::silicon::{self, Ip};
 
@@ -26,6 +27,13 @@ pub fn bus_setting(n: &str, k: &str) -> bool {
                     | "hw_cs"
                     | "no_cs"
                     | "slave"
+                    | "ti_mode"
+                    | "nss_pulse"
+                    | "nss_high"
+                    | "ss_idle"
+                    | "data_idle"
+                    | "io_swap"
+                    | "keep_io"
             ))
         || (i2c(n)
             && matches!(
@@ -361,6 +369,7 @@ pub(super) fn spi_words(
     if !(4..=max).contains(&bits) {
         return Err("SPI frame width outside selected IP limits");
     }
+    let protocol=framing::bits(d,driver,ip)?;
     if get("slave", 0) > 1 {
         return Err("SPI slave must be 0 or 1");
     }
@@ -401,7 +410,7 @@ pub(super) fn spi_words(
                 (bits - 1) << 8 | u32::from(bits <= 8) << 12,
             )
         };
-        return Ok([hz, a, c, 0, idr, flags]);
+        return Ok([hz, a, c | protocol, 0, idr, flags]);
     }
     let br = div.trailing_zeros() - 1;
     let (bsrr, mask) = if hard == 1 || get("no_cs", 0) == 1 {
@@ -430,7 +439,7 @@ pub(super) fn spi_words(
             return Err("SPI post-transfer guard does not fit");
         }
         let cfg1 = br << 28 | 7 << 16 | (bits - 1);
-        let cfg2 = (1 << 31)
+        let cfg2 = protocol
             | (hard << 29)
             | ((1 - hard) << 26)
             | (mode << 24)
@@ -440,7 +449,7 @@ pub(super) fn spi_words(
         Ok([hz, cfg1, cfg2, bsrr, mask, flags | ((hold as u32) << 8)])
     } else {
         let mut cr1 = (half * 3 << 14) | ((1 - hard) * 3 << 8) | (lsb << 7) | (br << 3) | 4 | mode;
-        let mut cr2 = hard << 2;
+        let mut cr2 = hard << 2 | protocol;
         if ip == Ip::Spi1 {
             cr1 |= u32::from(bits == 16) << 11;
         } else {
@@ -667,7 +676,7 @@ mod tests {
             NoiseFilter::configure(&dev("I2C1", "speed_hz=100000"), hz, rate > 400_000).unwrap(),
         )
     }
-    fn dev(name: &str, settings: &str) -> Device {
+    pub(super) fn dev(name: &str, settings: &str) -> Device {
         toml::from_str(&format!("name='{name}'\nsettings={{init=1,{settings}}}")).unwrap()
     }
     #[test]

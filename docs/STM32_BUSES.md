@@ -77,6 +77,21 @@ permissions = [
 * 第一次使用要核对时钟树、数据手册频率及电路限制。从机见下节。未适配 TI 帧、硬件 CRC。
 * [G474 SPI4](https://www.st.com/resource/en/datasheet/stm32g474ce.pdf#page=62) 在 M、V、Q 封装可用 PE11..14 的 NSS/SCK/MISO/MOSI，DMA 请求为 RX 106、TX 107，IRQ 84。C、R 仍不列出此控制器。[H743 SPI6](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2159) 可选 PA4..7 AF8，或 PA15 AF7 与 PB3..5 AF8，IRQ 86，按 PCLK4 或显式内核时钟计算。支持分步、事件中断和 [BDMA](#h743-的-bdma)。不得借用其他控制器的 DMA1/2 请求。[跨封装示例](../tests/engineering/spi_extra.py) 与 [ARM 复核](../tests/engineering/spi-extra.json)限离线。
 
+### SPI 帧格式与片选时序
+
+默认采用 Motorola 帧。以下选项在主机上叠加到常规设置。控制字由主机构建工具计算，固件沿用原先的初始化、读回、逐步收发、中断和静态 DMA。实物边界见[工程记录](../tests/engineering/spi-framing.json)。
+
+|配置|适用范围|行为|
+|---|---|---|
+|`ti_mode=1, hw_cs=1, mode=0`|F4、G4、H7、C0、G0|使用 TI 同步脉冲和硬件时钟相位，使用全双工和 MSB 优先。当前从机需普通低有效 NSS|
+|`nss_pulse=1, hw_cs=1`|G4、C0、G0|在 Motorola 模式 0 或 2 的帧间插入片选脉冲|
+|`nss_pulse=1, hw_cs=1, data_idle=3, ss_idle=2`|H7|帧间空闲 MIDI 和片选建立 MSSI 取值各为 0 至 15 个 SCK 周期。产生脉冲时 MIDI 至少为 2。未启用脉冲时仍可单独设置间隔|
+|`nss_high=1, hw_cs=1`|H7|硬件主机 NSS 高有效。软件选通仍低有效|
+|`io_swap=1`|H7 全双工|交换 MOSI 与 MISO 的数据方向。引脚仍按芯片原复用名称选择|
+|`keep_io=0`|H7 主机|取消空闲时强制保留复用输出，板上须保证外部器件不会误选中。默认保持原先的 AFCNTR=1|
+
+CubeMX 对应 TIMode、NSSPMode、NSSPolarity、MasterSSIdleness、MasterInterDataIdleness、IOSwap 及 MasterKeepIOState。存在软件片选、从机、TI 或不满足时序等条件时，导入器对未生效的普通 NSS 脉冲给出提示。开启硬件 CRC 的实例须另行适配。参考 [RM0440](https://www.st.com/resource/en/reference_manual/dm00355726-stm32g4-series-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf#page=1851) 和 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2183)。硬件提供的帧间隔下限不能约束应用或中断引入的额外空隙。接入实际主从设备时复核帧边界、极性、间隔及取消后的重新同步。
+
 ### 同一 SPI 接多个器件
 
 ```toml

@@ -1,10 +1,9 @@
 """Turnaround policy, final open-drain pad and HDSEL in the target object."""
 import argparse
-import struct
 from pathlib import Path
 import ioc_start
 from arm_fixture import build, command, device_source, policy, suite, tamper, need
-from image_check import execute
+from arm_fixture import table
 
 PADS={"c031":"C031C6","c071":"C071RB","g071":"G071RB","f103":"F103CB","f411_p":"F411RE"}
 CASES=list(PADS)+["f103_irq_c","f407_dma_c","g474_irq_rs","h743_dma_rs","h743_irq_c","f407_poll_c"]
@@ -12,22 +11,6 @@ CASES=list(PADS)+["f103_irq_c","f407_dma_c","g474_irq_rs","h743_dma_rs","h743_ir
 ioc_start.UART="PA2.Mode=Half_duplex(single_wire_mode)\n"+ioc_start.UART.replace("PA3.Signal=USART2_RX\n","")
 for key,part in PADS.items():
     ioc_start.CASES[key]=("STM32"+part+"T6","","USART2",[])
-
-
-def table(image,name):
-    data=image.read_bytes()
-    elf=execute("arm-none-eabi-nm","-S",image)
-    syms=[r.split()[:2] for r in elf.splitlines() if r.endswith(" ss_table_"+name)]
-    need(len(syms)==1,name)
-    addr,size=[int(x,16) for x in syms[0]]
-    start=struct.unpack_from("<I",data,28)[0]
-    step,count=struct.unpack_from("<HH",data,42)
-    for idx in range(count):
-        kind,offset,base,_,length=struct.unpack_from("<5I",data,start+step*idx)
-        if kind==1 and base<=addr and addr+size<=base+length:
-            pos=offset+addr-base
-            return data[pos:pos+size]
-    raise ValueError("table outside image")
 
 
 def fixture(key):

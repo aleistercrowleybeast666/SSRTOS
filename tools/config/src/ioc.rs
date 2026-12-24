@@ -9,6 +9,7 @@ mod gpio;
 mod grants;
 mod supervision;
 mod serial;
+mod spi;
 mod i2c;
 mod timer;
 mod usb;
@@ -540,6 +541,7 @@ pub fn parse_board(
                         "SPI_POLARITY_HIGH" => *mode |= 2,
                         "SPI_PHASE_2EDGE" => *mode |= 1,
                         "SPI_POLARITY_LOW" | "SPI_PHASE_1EDGE" => (),
+                        _ if activate.contains(&instance)=>import.conflicts.push(format!("{instance}: invalid SPI clock mode at line {line}")),
                         _ => unknown("not a supported SPI mode"),
                     }
                 }
@@ -549,6 +551,11 @@ pub fn parse_board(
                         continue;
                     };
                     let parameter = match (crate::routing::spi(instance), key, v.as_str()) {
+                        (true,"CRCCalculation","SPI_CRCCALCULATION_DISABLE")=>continue,
+                        (true,"CRCCalculation",_) if active=>{
+                            import.conflicts.push(format!("{instance}: native SPI CRC insertion/checking is unavailable at line {line}"));
+                            continue;
+                        }
                         (true, "BaudRatePrescaler", _) if data.get(&format!("{instance}.Mode")).is_some_and(|(_,v)|v=="SPI_MODE_SLAVE") => {
                             import.warnings.push(format!("{instance}: external SCK, ignored slave baud prescaler"));
                             continue
@@ -593,7 +600,7 @@ pub fn parse_board(
                             continue;
                         }
                         (false, k, value) => i2c::convert(&data, instance, k, value),
-                        _ => None,
+                        (true, k, value) => spi::framing(k,value),
                     };
                     match parameter {
                         Some((name, Some(n))) => {
@@ -696,6 +703,7 @@ pub fn parse_board(
     // Cube software NSS alone does not identify a CS GPIO. Leave external
     // selects untouched. Enabling requires explicit --enable and review.
     for d in devices.values_mut().filter(|d|crate::routing::spi(&d.name)) {
+        spi::normalize(d,chip.driver,&mut import.warnings);
         let prop=|s:&str|data.get(&format!("{}.{s}",d.name)).map(|(_,v)|v.as_str());
         if d.spi_target() || prop("NSS")==Some("SPI_NSS_HARD_INPUT"){
             if d.spi_target() && prop("NSS")==Some("SPI_NSS_HARD_INPUT") && d.select_count(&import.hardware)==1{

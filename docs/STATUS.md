@@ -1210,3 +1210,8 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 
 - 复用串口权限、单字、事件、静态 DMA 和域恢复。单线独占 TX 脚并设为 AF 开漏，TE 与 RE 只启用一个。未消费数据及接收错误阻止发送，TC 前禁止转回接收，现代 IP 按当前方向检查应答位。中断允许先发后收，普通 DMA 每请求单向。CubeMX 单线引脚模式和 SSStudio 选项可生成相同控制字。见[示例](STM32_BUSES.md)。
 - 492 个 Rust 测试及 Edge 设备流程通过。首轮新增前端用例变量重名，修正后重跑。LIN 中断和 DMA 方向授权错误会提前被其他校验拦截，修正诊断断言，保留原保护。11 个 [ARM 镜像](../tests/engineering/uart-wire.json)独立核对开漏引脚和 HDSEL，6 个 Protected，36 个错误配置与 55 个错误表字段被拒绝。未接实板，外部上拉、实际转向间隔和 DMA 交易间隙仍属集成条件。
+
+### 平台 11f · SPI 帧格式、主机空闲周期及芯片检查
+
+- 在主机端为 F4 和更新 IP 编码 TI 同步，为 G4 / C0 / G0 编码 Motorola NSS 脉冲，为 H7 编码主机片选建立与帧间间隔、极性、复用保持和全双工交换。旧格式沿用，未启用时无新增寄存器操作。IOC 对不生效的默认选项给提示，启用未实现的硬件 CRC 时报告冲突。限制见[总线手册](STM32_BUSES.md)。
+- 本地 CMSIS 与 CubeMX 复查 215 个订货号，包括 UART HDSEL、I²C 匹配和 SPI 控制字段。Rust 回归 495 项，SSStudio Edge 设备流程通过。[8 个 IOC 到 ARM 制品](../tests/engineering/spi-framing.json)包括 5 个 Protected，核对最终寄存器表并拒绝 32 处篡改。实板帧时序和对端确认 UNKNOWN。

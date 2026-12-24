@@ -1,5 +1,16 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  帧格式: 'Frame format',
+  '帧间 NSS 脉冲': 'NSS pulse between frames',
+  '交换 MISO 与 MOSI': 'Swap MISO and MOSI',
+  'NSS 有效电平': 'NSS polarity',
+  空闲保持复用输出: 'Keep alternate outputs in idle',
+  片选建立周期: 'SS setup cycles',
+  帧间空闲周期: 'Interframe idle cycles',
+  'TI 帧由硬件产生同步脉冲。请选择硬件片选、全双工、MSB 和模式 0。':
+    'TI framing uses hardware sync pulses. Select hardware NSS, full duplex, MSB-first and mode 0.',
+  '硬件帧间脉冲需要至少两个帧间空闲周期。': 'Hardware NSS pulses need at least two interframe idle cycles.',
+  '帧间脉冲需要硬件片选和模式 0 或 2。': 'NSS pulses require hardware chip select and mode 0 or 2.',
   单线半双工: 'Single-wire half duplex',
   '只分配 TX 脚，使用开漏与外部上拉。中断事务先发后收，DMA 每次只能选择一个方向。':
     'Assign only TX, with an open drain and an external pull-up. IRQ sends before receiving. DMA uses one direction per request.',

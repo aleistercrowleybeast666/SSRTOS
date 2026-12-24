@@ -9,7 +9,8 @@ from tempfile import TemporaryDirectory
 
 from port_baseline import ROOT, sha, cli
 sys.path.insert(0, str(ROOT / "tests/host"))
-from image_check import alter
+from image_check import alter, execute
+import struct
 
 EXE = ROOT / ("target/debug/ss.exe" if os.name == "nt" else "target/debug/ss")
 VERIFY = EXE.with_name("ss-verify" + EXE.suffix)
@@ -88,6 +89,22 @@ def command(*args, reject=None):
         need(result["ok"] and not p.returncode, str(result)[:900])
         return result["data"]
     need(not result["ok"] and p.returncode and reject in str(result), (args[0], reject, str(result)[:440]))
+
+
+def table(image,name):
+    data=image.read_bytes()
+    elf=execute("arm-none-eabi-nm","-S",image)
+    syms=[r.split()[:2] for r in elf.splitlines() if r.endswith(" ss_table_"+name)]
+    need(len(syms)==1,name)
+    addr,size=[int(x,16) for x in syms[0]]
+    start=struct.unpack_from("<I",data,28)[0]
+    step,count=struct.unpack_from("<HH",data,42)
+    for idx in range(count):
+        kind,offset,base,_,length=struct.unpack_from("<5I",data,start+step*idx)
+        if kind==1 and base<=addr and addr+size<=base+length:
+            pos=offset+addr-base
+            return data[pos:pos+size]
+    raise ValueError("table outside image")
 
 
 def tamper(path, table, deltas, expected):

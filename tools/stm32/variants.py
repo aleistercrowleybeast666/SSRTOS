@@ -225,6 +225,20 @@ def check_local(rows,lab):
             for bit,field in enumerate(("SWAP","RXINV","TXINV","DATAINV","MSBFIRST"),15):
                 require(reg("USART_CR2_"+field)==(1<<bit if modern else None),name+" UART signal "+field)
             require(reg("USART_CR3_ONEBIT")== (None if driver=="f103" else 1<<11),name+" UART sampling")
+            require(reg("USART_CR3_HDSEL")==8,name+" UART half-duplex")
+            # Only active modes of the exact IP are emitted. A different
+            # register or address layout requires a reviewed adapter.
+            oar=hd.peripheral("I2C1")["registers"].get("OAR1")
+            require(oar and oar["offset"]==8 and oar["access"]=="read-write",name+" I2C slave address")
+            slave=(dict(I2C_OAR1_OA1EN=32768,I2C_ISR_DIR=1<<16,I2C_ISR_ADDCODE=127<<17,
+                        I2C_ISR_ADDR=8,I2C_ICR_ADDRCF=8,I2C_ISR_NACKF=16,I2C_ISR_STOPF=32)
+                   if modern else dict(I2C_SR1_ADDR=2,I2C_SR2_TRA=4,I2C_SR1_STOPF=16,I2C_SR1_AF=1024))
+            require(all(reg(k)==v for k,v in slave.items()),name+" I2C slave protocol")
+            v3=driver=="h743"
+            require(reg("SPI_CR2_FRF")== (None if v3 or driver=="f103" else 16),name+" SPI TI protocol")
+            require(reg("SPI_CR2_NSSP")== (8 if modern and not v3 else None),name+" SPI NSS pulse")
+            for k,v in dict(SSOM=1<<30,SSIOP=1<<28,SP=7<<19,IOSWP=1<<15,MIDI=240,MSSI=15).items():
+                require(reg("SPI_CFG2_"+k)==(v if v3 else None),name+" SPI framing "+k)
             control=hd.peripheral("I2C1")["registers"].get("FLTR")
             if modern:
                 require(reg("I2C_CR1_DNF")==15<<8 and reg("I2C_CR1_ANFOFF")==1<<12,name+" I2C filter")

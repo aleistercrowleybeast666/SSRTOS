@@ -248,9 +248,11 @@ fn managed_spi(
     if value("data_bits", 8) != 8
         || value("hw_cs", 0) != 0
         || value("half_duplex", 0) != 0
+        || ["io_swap","ti_mode","ss_idle","data_idle","nss_pulse","nss_high"].iter().any(|s|value(s,0)!=0)
+        || d.settings.contains_key("keep_io")
         || d.settings.keys().any(|s| s.starts_with("cs"))
     {
-        return Err(issue("devices","polling SPI bridge needs one full-duplex 8-bit format and software NSS. Use Native for per-select formats, hardware NSS or half duplex"));
+        return Err(issue("devices","polling SPI bridge needs one full-duplex 8-bit format and software NSS. Use Native for per-select formats, hardware NSS, special timing, swap or half duplex"));
     }
     let mut selects = Vec::new();
     for pad in &d.pins {

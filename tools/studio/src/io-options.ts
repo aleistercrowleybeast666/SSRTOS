@@ -199,7 +199,36 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
           ? [f('no_cs', tr('片选由应用管理'), flags, true)]
           : []),
         f('half_duplex', tr('双工'), { 0: tr('全双工'), 1: tr('半双工') }, true),
+        ...(driver !== 'f103' && (!o.slave || o.ti_mode)
+          ? [f('ti_mode', tr('帧格式'), { 0: 'Motorola', 1: 'TI' }, true)]
+          : []),
+        ...(!legacy && (!o.slave || o.nss_pulse) ? [f('nss_pulse', tr('帧间 NSS 脉冲'), flags, true)] : []),
+        ...(driver === 'h743' ? [f('io_swap', tr('交换 MISO 与 MOSI'), flags, true)] : []),
+        ...(driver === 'h743' && (!o.slave || o.keep_io != null || o.nss_high || o.ss_idle || o.data_idle)
+          ? [
+              f('nss_high', tr('NSS 有效电平'), { 0: tr('低有效'), 1: tr('高有效') }),
+              f('keep_io', tr('空闲保持复用输出'), flags),
+              f(
+                'ss_idle',
+                tr('片选建立周期'),
+                Array.from({ length: 16 }, (_, i) => i),
+              ),
+              f(
+                'data_idle',
+                tr('帧间空闲周期'),
+                Array.from({ length: 16 }, (_, i) => i),
+              ),
+            ]
+          : []),
       ),
+      o.ti_mode ? note(tr('TI 帧由硬件产生同步脉冲。请选择硬件片选、全双工、MSB 和模式 0。')) : '',
+      o.nss_pulse
+        ? note(
+            driver === 'h743'
+              ? tr('硬件帧间脉冲需要至少两个帧间空闲周期。')
+              : tr('帧间脉冲需要硬件片选和模式 0 或 2。'),
+          )
+        : '',
       o.slave === 1
         ? note(
             tr(
