@@ -66,7 +66,7 @@ pub fn stm32() -> &'static Plugin {
     })
 }
 
-pub fn selection(chip: &chip::Chip) -> Option<(&'static Plugin, &'static Family)> {
+pub fn selection(chip: &chip::Chip<'_>) -> Option<(&'static Plugin, &'static Family)> {
     // Family keys are compiled CPU/MCU backend identifiers, not user paths.
     let plugin = stm32();
     plugin
@@ -87,7 +87,7 @@ pub(crate) fn database(part: &str) -> Option<&'static str> {
     })
 }
 
-pub(crate) fn validate(hw: &Hardware, chip: &chip::Chip) -> Result<(), Diagnostic> {
+pub(crate) fn validate(hw: &Hardware, chip: &chip::Chip<'_>) -> Result<(), Diagnostic> {
     match selection(chip) {
         Some((plugin, family)) => {
             if hw.platform.as_ref().is_some_and(|s| s != &plugin.id) || database(chip.mcu).is_none()
@@ -108,6 +108,15 @@ pub(crate) fn validate(hw: &Hardware, chip: &chip::Chip) -> Result<(), Diagnosti
                 }
             }
         }
+        None if chip.cubemx_standard() => {
+            if hw.platform.is_some() || hw.clock.is_some() || hw.sleep_clocks.is_some() {
+                return Err(error(
+                    "SS220",
+                    "platform",
+                    "CubeMX Standard targets use the reset clock without a compiled native platform clock adapter",
+                ));
+            }
+        }
         None if hw.platform.is_some() || hw.clock.is_some() || chip.mcu.starts_with("STM32") => {
             return Err(error(
                 "SS220",
@@ -120,7 +129,7 @@ pub(crate) fn validate(hw: &Hardware, chip: &chip::Chip) -> Result<(), Diagnosti
     Ok(())
 }
 
-pub fn describe(c: &chip::Chip) -> Option<Value> {
+pub fn describe(c: &chip::Chip<'_>) -> Option<Value> {
     let (plugin, family) = selection(c)?;
     let mut timer = Value::Null;
     if let Some((name, irq)) = c.budget_timer() {

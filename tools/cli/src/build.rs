@@ -208,7 +208,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
     }
     pub(super) fn run(&mut self, tool: &str, args: &[String]) -> Fallible<String> {
         if self.p.system.mode == Mode::Protected {
-            super::policy::check_command(tool, args, self.p.chip()?)?;
+            super::policy::check_command(tool, args, &self.p.chip()?)?;
         }
         self.commands.push(
             std::iter::once(tool.to_owned())
@@ -319,7 +319,17 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         // v8.1-M uses the scalar Armv8-M Mainline Rust target. Avoid enabling
         // MVE state until the context adapter explicitly supports it.
-        if chip.cpu == "cortex-m7" || (chip.cpu_reference() && chip.driver != "v81m") {
+        if chip.cpu == "cortex-m7" {
+            flags.push("-Ctarget-cpu=cortex-m7".into());
+            if chip.fpu == Some("fpv5-sp-d16") {
+                flags.push("-Ctarget-feature=-fp64".into());
+            }
+        } else if (chip.cpu_reference() || chip.cubemx_standard())
+            && matches!(
+                chip.cpu,
+                "cortex-m0" | "cortex-m0plus" | "cortex-m1" | "cortex-m23" | "cortex-m33" | "cortex-m35p"
+            )
+        {
             flags.push(format!("-Ctarget-cpu={}", chip.cpu));
         }
         let user = name
@@ -492,10 +502,21 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let root = self.root.clone();
         let apps = self.p.system.apps.clone();
         let build = self.p.system.build.clone();
-        let chip = self.p.chip()?;
-        let feature = if chip.driver == "v81m" { "+nomve" } else { "" };
-        let mut abi = vec!["-mthumb".to_owned(), format!("-mcpu={}{feature}", chip.cpu)];
-        if let Some(fpu) = chip.fpu {
+        let (chip_cpu, chip_target, chip_fpu, chip_driver, chip_thumb1, chip_irq_count, chip_budget) = {
+            let chip = self.p.chip()?;
+            (
+                chip.cpu,
+                chip.target,
+                chip.fpu,
+                chip.driver,
+                chip.thumb1(),
+                chip.irq_count,
+                chip.budget_timer(),
+            )
+        };
+        let feature = if chip_driver == "v81m" { "+nomve" } else { "" };
+        let mut abi = vec!["-mthumb".to_owned(), format!("-mcpu={chip_cpu}{feature}")];
+        if let Some(fpu) = chip_fpu {
             abi.extend([format!("-mfpu={fpu}"), "-mfloat-abi=hard".into()]);
         } else {
             abi.push("-mfloat-abi=soft".into());
@@ -532,7 +553,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             u8::from(!self.sim && self.p.system.kernel.cycle_trace)
         ));
         let mut objects = vec![];
-        let reset = if chip.thumb1() { "entry_v6m" } else { "entry" };
+        let reset = if chip_thumb1 { "entry_v6m" } else { "entry" };
         for file in [reset, "syscalls"]
             .into_iter()
             .chain(self.p.native_storage().then_some("media"))
@@ -608,7 +629,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 a.push("-DSS_TIME".into());
                 if !self.sim && self.p.system.mode == Mode::Protected {
                     a.push("-DSS_CYCLE_BUDGET".into());
-                    let (_, irq) = chip.budget_timer().ok_or("SS407 missing compare source")?;
+                    let (_, irq) = chip_budget.ok_or("SS407 missing compare source")?;
                     a.push(format!("-DSS_BUDGET_IRQ={irq}"));
                     if self.p.system.kernel.budget_trace {
                         a.push("-DSS_BUDGET_TRACE".into());
@@ -632,7 +653,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             a.extend([
                 "-c".into(),
-                format!("-DSS_IRQ_COUNT={}", chip.irq_count),
+                format!("-DSS_IRQ_COUNT={chip_irq_count}"),
                 text(&root.join(format!("arch/arm/{file}.S"))),
                 "-o".into(),
                 format!("{file}.o"),
@@ -750,7 +771,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                         text(&root.join("service/extensions/Cargo.toml")),
                         "--locked".into(),
                         "--release".into(),
-                        format!("--target={}", chip.target),
+                        format!("--target={chip_target}"),
                         format!("--target-dir=app_{ai}/extensions"),
                         "--no-default-features".into(),
                         format!("--features={libraries}"),
@@ -929,7 +950,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         super::gen::selection::audit(&self.p, self.sim, &self.commands)?;
         let size = self.run("arm-none-eabi-size", &["firmware.elf".into()])?;
         if self.p.system.mode == Mode::Protected {
-            super::policy::audit(&self.out, &self.commands, self.p.chip()?)?;
+            super::policy::audit(&self.out, &self.commands, &self.p.chip()?)?;
         }
         let image = ss_verify::inspect(&self.dir, &self.out, self.sim)
             .map_err(|e| format!("SS430 image verification failed: {e}"))?;

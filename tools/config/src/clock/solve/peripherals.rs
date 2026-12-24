@@ -49,13 +49,13 @@ fn auxiliary(input: u32, group: &str, extra: &BTreeMap<String, u32>) -> Option<A
     None
 }
 
-struct Search<'a> {
-    c: &'a Chip,
+struct Search<'a, 'c> {
+    c: &'a Chip<'c>,
     base: &'a Rates,
     keys: &'a [(String, u32)],
     remaining: &'a mut usize,
 }
-impl Search<'_> {
+impl Search<'_, '_> {
     fn source(&self, new: &mut Candidate, s: &str, hz: u32) -> bool {
         if let Some(&v) = self.base.domains.get(s) {
             return v == hz;

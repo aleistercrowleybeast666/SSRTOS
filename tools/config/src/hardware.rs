@@ -721,7 +721,7 @@ impl Project {
                 "FLASH" => {
                     param=self.hardware.flash_bytes;
                     if self.hardware.flash_writable(){
-                        let plan=self.flash_range(d,chip).map_err(issue)?;
+                        let plan=self.flash_range(d,&chip).map_err(issue)?;
                         mask=((plan.start-chip.flash)/1024) as u16;
                         outputs=(plan.bytes/1024) as u16;
                     } else if chip.g4_category()==3 && chip.flash_bytes<512*1024 && param>chip.flash_bytes/2 {

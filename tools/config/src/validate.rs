@@ -53,6 +53,25 @@ fn valid_budget(b: u32, r: u32, required: bool) -> bool {
     (!required && b == 0 && r == 0) || (b > 0 && b <= r && r <= MAX_INTERVAL)
 }
 
+impl Hardware {
+    pub fn chip(&self) -> Result<chip::Chip<'_>, Diagnostic> {
+        if let Some(c) = chip::profile(&self.mcu) {
+            if self.target.is_some() {
+                return Err(error(
+                    "SS203",
+                    "target",
+                    "reviewed built-in MCU profile cannot be overridden by hardware.target",
+                ));
+            }
+            return Ok(*c);
+        }
+        if let Some(target) = &self.target {
+            return target.resolve(&self.mcu, &self.package);
+        }
+        Err(error("SS202", "mcu", "unsupported reference part"))
+    }
+}
+
 impl Project {
     pub fn source<'a>(&'a self, from: &'a str) -> Option<&'a str> {
         match from.strip_prefix('@') {
@@ -70,9 +89,8 @@ impl Project {
         let a = self.system.apps.iter().find(|a| a.name == app)?;
         Some((a, a.ports.iter().find(|p| p.name == port)?))
     }
-    pub fn chip(&self) -> Result<&'static chip::Chip, Diagnostic> {
-        chip::profile(&self.hardware.mcu)
-            .ok_or_else(|| error("SS202", "mcu", "unsupported reference part"))
+    pub fn chip(&self) -> Result<chip::Chip<'_>, Diagnostic> {
+        self.hardware.chip()
     }
     /// Keep the smaller exception stack opt-in and topology dependent.
     /// CPU and application stacks are separate. This selects a reservation,
@@ -140,7 +158,7 @@ impl Project {
             return Err(error("SS301", "version", "expected schema v1"));
         }
         let chip = self.chip()?;
-        let rates = self.validate_clocks(chip)?;
+        let rates = self.validate_clocks(&chip)?;
         if let Some(v) = &h.vendor {
             v.validate(self)?;
         }
@@ -437,7 +455,7 @@ impl Project {
         let mut count = 0;
         // Check package requirements before any permissions derived from them,
         // so a mismatch points to the manifest interface that must be fixed.
-        self.validate_drivers(chip, &devices)?;
+        self.validate_drivers(&chip, &devices)?;
         let mut used = BTreeMap::new();
         let mut ipc_count = 0;
         let mut event_link_count = 0usize;
@@ -906,7 +924,7 @@ impl Project {
         self.partitions()?;
         self.validate_services()?;
         if chip.bare() {
-            self.validate_bare(chip)?;
+            self.validate_bare(&chip)?;
         }
         let mut commands = BTreeSet::new();
         for cmd in &s.commands {

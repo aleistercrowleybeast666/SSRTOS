@@ -62,14 +62,16 @@ fn reasons(p: &Project, mode: Mode) -> Vec<String> {
     issues
 }
 
-fn mode_report(chip: &chip::Chip, p: Option<&Project>, mode: Mode, extra: &[String]) -> Value {
+fn mode_report(chip: &chip::Chip<'_>, p: Option<&Project>, mode: Mode, extra: &[String]) -> Value {
     let hardware_ok =
         mode == Mode::Standard || (chip.protected && chip.mpu && chip.budget_timer().is_some());
     let mut why = p.map_or_else(Vec::new, |p| reasons(p, mode));
     block(
         &mut why,
         !hardware_ok,
-        if chip.driver == "g474" && chip.budget_timer().is_none() {
+        if chip.cubemx_standard() {
+            "CubeMX Standard target has no reviewed Native MPU, exception, and hardware budget compare timer port"
+        } else if chip.driver == "g474" && chip.budget_timer().is_none() {
             "This part has no selected budget timer in the supported deployment profile"
         } else {
             "no qualified MPU, exception and budget combination in this port"
@@ -101,8 +103,9 @@ fn record(root: &Path, dir: &Path, mode: Mode) -> Value {
     }
 }
 
-fn describe(chip: &chip::Chip, p: Option<&Project>, blocked: &[String]) -> Value {
+fn describe(chip: &chip::Chip<'_>, p: Option<&Project>, blocked: &[String]) -> Value {
     json!({"part":chip.mcu, "package":chip.package, "cpu":chip.cpu, "mpu":chip.mpu, "driver":chip.driver,
+        "tier": if chip.cubemx_standard() { "cubemx_standard" } else { "native_reviewed" },
         "budget_timer":chip.budget_timer(),"recognized":true,"variant":chip::variant(chip.mcu), "adapter":true,
         "standard":mode_report(chip,p,Mode::Standard,blocked),
         "protected":mode_report(chip,p,Mode::Protected,blocked),
@@ -126,10 +129,10 @@ fn from_project(root: &Path, path: &Path) -> Fallible<Value> {
             system: toml::from_str(&fs::read_to_string(path.join("system.toml"))?)?,
         },
     };
-    let Some(chip) = chip::profile(&project.hardware.mcu) else {
+    let Ok(chip) = project.hardware.chip() else {
         return Ok(unknown(&project.hardware.mcu, "no installed adapter"));
     };
-    let mut result = describe(chip, Some(&project), &[]);
+    let mut result = describe(&chip, Some(&project), &[]);
     result["source"] = json!("project");
     result["sdk"] = crate::sdk_link::status(root, path).unwrap_or_else(
         |e| json!({"status":"FAIL","reason":e.to_string(),"evidence_reuse":"invalidated"}),
@@ -179,9 +182,63 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
                 let mut result = unknown(mcu.unwrap_or(""), &error);
                 match stm32::host(root, "inspect", &args) {
                     Ok(info) => {
+                        if info["target"]["supported_mcu"] == true {
+                            let pins = info["ioc"]["pins"]
+                                .as_object()
+                                .map(|m| {
+                                    m.iter()
+                                        .filter_map(|(k, v)| {
+                                            v.as_str().map(|s| (k.clone(), s.to_owned()))
+                                        })
+                                        .collect::<std::collections::BTreeMap<_, _>>()
+                                })
+                                .unwrap_or_default();
+                            if let Ok(hw) = crate::project::cubemx_hardware(
+                                &info["target"],
+                                "CubeMX-IOC-Standard",
+                                pins,
+                            ) {
+                                if let Ok(chip) = hw.chip() {
+                                    let mut out = describe(&chip, None, &[]);
+                                    out["standard"]["starter"] =
+                                        crate::project::cubemx_candidate(root, &hw, "minimal");
+                                    for template in ["rust_app", "mixed"] {
+                                        out["standard"]["templates"][template] =
+                                            crate::project::cubemx_candidate(root, &hw, template);
+                                    }
+                                    out["protected"]["starter"] = json!({
+                                        "status": "FAIL",
+                                        "template": "protected_app",
+                                        "reasons": out["protected"]["reasons"]
+                                    });
+                                    out["identity"] = info["identity"].clone();
+                                    out["target"] = info["target"].clone();
+                                    out["pins"] = json!(hw.pins);
+                                    out["warnings"] = info["target"]["warnings"].clone();
+                                    out["available"] = json!(info["devices"]
+                                        .as_object()
+                                        .map(|obj| obj.keys().collect::<Vec<_>>()));
+                                    out["source"] = json!("IOC");
+                                    out["requires"] = json!([
+                                        "CubeMX Standard target uses reset clock without compiled native STM32 drivers",
+                                        "Attach local STM32Cube HAL/LL drivers via ss vendor in flat Standard mode if peripheral access is needed",
+                                        "build and verify"
+                                    ]);
+                                    return Ok(out);
+                                }
+                            }
+                        }
                         result["recognized"] = json!(true);
                         result["part"] = info["part"].clone();
                         result["identity"] = info["identity"].clone();
+                        if !info["target"].is_null() {
+                            result["tier"] = info["target"]["tier"].clone();
+                            result["target"] = info["target"].clone();
+                            if let Some(reason) = info["target"]["reason"].as_str() {
+                                result["standard"]["reasons"] = json!([reason]);
+                                result["protected"]["reasons"] = json!([reason]);
+                            }
+                        }
                         result["available"] = json!(info["devices"]
                             .as_object()
                             .map(|obj| obj.keys().collect::<Vec<_>>()));
@@ -302,9 +359,33 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         }
         match stm32::host(root, "inspect", &filters) {
             Ok(catalog) => {
+                if catalog["target"]["supported_mcu"] == true {
+                    if let Ok(hw) = crate::project::cubemx_hardware(
+                        &catalog["target"],
+                        "CubeMX-Standard",
+                        Default::default(),
+                    ) {
+                        if let Ok(chip) = hw.chip() {
+                            let mut out = describe(&chip, None, &[]);
+                            out["identity"] = catalog["identity"].clone();
+                            out["target"] = catalog["target"].clone();
+                            out["warnings"] = catalog["target"]["warnings"].clone();
+                            out["generation"] = catalog["status"].clone();
+                            return Ok(out);
+                        }
+                    }
+                }
                 info["recognized"] = json!(true);
                 info["identity"] = catalog["identity"].clone();
                 info["generation"] = catalog["status"].clone();
+                if !catalog["target"].is_null() {
+                    info["tier"] = catalog["target"]["tier"].clone();
+                    info["target"] = catalog["target"].clone();
+                    if let Some(reason) = catalog["target"]["reason"].as_str() {
+                        info["standard"]["reasons"] = json!([reason]);
+                        info["protected"]["reasons"] = json!([reason]);
+                    }
+                }
             }
             Err(e) => info["inventory_error"] = json!(e.to_string()),
         }

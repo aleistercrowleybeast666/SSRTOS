@@ -79,7 +79,7 @@ fn cpu_bus_and_counter_are_distinct_and_startup_is_bounded() {
                 assert_ne!(a, 0x5802480c); // board supply is not configurable
             }
         }
-        let desc = platform::describe(p.chip().unwrap()).unwrap();
+        let desc = platform::describe(&p.chip().unwrap()).unwrap();
         assert_eq!(desc["board_evidence"], "UNKNOWN");
         assert_eq!(desc["firmware_loading"], "static");
         assert_eq!(desc["protection_available"], true);

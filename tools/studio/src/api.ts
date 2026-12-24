@@ -88,6 +88,7 @@ export type Hardware = {
   version: number
   mcu: string
   package: string
+  target?: Json
   board: string
   cpu_hz: number
   clock?: Json

@@ -57,8 +57,13 @@ def license_info(path):
 
 
 def db_path(path=None):
+    import shutil
+    which_mx = shutil.which("STM32CubeMX")
+    mx_dir = Path(which_mx).resolve().parent if which_mx else None
     choices = [path] if path else [
         os.environ.get("STM32CUBEMX_DB"),
+        os.environ.get("STM32CUBEMX_HOME"),
+        mx_dir,
         Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "STMicroelectronics/STM32Cube/STM32CubeMX",
         Path.home() / "STM32CubeMX", "/opt/st/stm32cubemx"]
     for choice in filter(None, choices):
@@ -82,17 +87,23 @@ def products(db):
     families = xml(db / "families.xml")
     require(families.tag == "Families", "expected CubeMX families.xml")
     entries = {}
-    for record in families.iter("Mcu"):
-        ref = record.get("RefName", "")
-        name = record.get("Name", "")
-        # The product index is descriptive. Resolution to a package and profile is separate.
-        if not ref.startswith("STM32"):
-            continue
-        require(re.fullmatch(r"[A-Za-z0-9._()+\-]+", name) and ".." not in name and ref not in entries,
-                "invalid or duplicate package " + ref)
-        item = {k: record.findtext(k) for k in ("Ram", "Flash", "Frequency", "Core")}
-        entries[ref] = dict(part=ref, group=name, package=record.get("PackageName"),
-                            rpn=record.get("RPN"), **item)
+    for fam in families.findall("Family"):
+        fam_name = fam.get("Name", "")
+        for sub in fam.findall("SubFamily"):
+            sub_name = sub.get("Name", "")
+            for record in sub.findall("Mcu"):
+                ref = record.get("RefName", "")
+                name = record.get("Name", "")
+                # The product index is descriptive. Resolution to a package and profile is separate.
+                if not ref.startswith("STM32"):
+                    continue
+                require(re.fullmatch(r"[A-Za-z0-9._()+\-]+", name) and ".." not in name and ref not in entries,
+                        "invalid or duplicate package " + ref)
+                item = {k: record.findtext(k) for k in ("Ram", "Flash", "Frequency", "Core")}
+                cores = [c.text.strip() for c in record.findall("Core") if c.text and c.text.strip()]
+                entries[ref] = dict(part=ref, group=name, package=record.get("PackageName"),
+                                    rpn=record.get("RPN"), family=fam_name, subfamily=sub_name,
+                                    cores=cores, **item)
     require(entries, "empty CubeMX catalog")
     return entries
 

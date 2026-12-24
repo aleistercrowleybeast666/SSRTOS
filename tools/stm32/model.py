@@ -7,6 +7,7 @@ import cmsis
 import cube
 import silicon
 import svd_model
+import target as target_model
 import variants
 from inventory import (IDENT, checked_file, db_path, digest, hal_inventory, require)
 
@@ -200,7 +201,12 @@ def collect(options):
                     ([1] if profile["fpu"] else [0, None]), "CPU feature conflict")
     else:
         warnings.append("No reviewed startup and linker region. No physical build inferred.")
+    standard_target = None
+    if not options.no_db:
+        standard_target = target_model.resolve(
+            db_path(options.db), part, pack=getattr(options, "pack", None), header=options.header
+        )
     return dict(schema=1, part=part, identity=info["identity"], pads=info["pads"], devices=devices, memory=memory,
-                startup=start, clock_tree=info["clock_tree"], hal=hal, ioc=ioc, warnings=warnings, inputs=inputs,
+                startup=start, target=standard_target, clock_tree=info["clock_tree"], hal=hal, ioc=ioc, warnings=warnings, inputs=inputs,
                 authorization="inventory only", status=dict(recognized=True, generated=False,
                     build="UNKNOWN", physical="UNKNOWN", protected="UNKNOWN"))

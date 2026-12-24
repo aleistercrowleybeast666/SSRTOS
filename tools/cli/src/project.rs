@@ -4,13 +4,100 @@ use std::{fs, io::Write, path::Path};
 
 /// The smallest stock O0 Protected image exceeds 32 KiB on the G431.
 /// Keep this scoped to starter selection. The linker checks custom images.
-pub(super) fn starter_limit(part: &ss_config::chip::Chip, template: &str) -> Option<&'static str> {
+pub(super) fn starter_limit(part: &ss_config::chip::Chip<'_>, template: &str) -> Option<&'static str> {
     (part.g4_category() == 2 && part.flash_bytes == 32 * 1024 && template == "protected_small")
         .then_some("SS015 protected_small overflows 32 KiB Flash with Protected O0. Use a 64 KiB or larger device for this template")
 }
 
-pub(super) fn protected_template(part: &ss_config::chip::Chip) -> &'static str {
+pub(super) fn protected_template(part: &ss_config::chip::Chip<'_>) -> &'static str {
     if part.g4_category() == 2 { "protected_small" } else { "protected_app" }
+}
+
+pub(crate) fn cubemx_hardware(
+    info: &Value,
+    board: &str,
+    pins: std::collections::BTreeMap<String, String>,
+) -> Fallible<ss_config::Hardware> {
+    if info["supported_mcu"] != true {
+        let reason = info["reason"]
+            .as_str()
+            .unwrap_or("unsupported STM32 target");
+        return Err(format!("SS015 {reason}").into());
+    }
+    let target: ss_config::chip::TargetProfile = serde_json::from_value(info["target"].clone())?;
+    let mcu = info["part"]
+        .as_str()
+        .ok_or("SS620 missing part in CubeMX target")?;
+    let package = info["package"]
+        .as_str()
+        .ok_or("SS620 missing package in CubeMX target")?;
+    Ok(ss_config::Hardware {
+        version: 1,
+        mcu: mcu.to_owned(),
+        package: package.to_owned(),
+        board: board.to_owned(),
+        cpu_hz: target.reset_clock_hz,
+        flash_bytes: target.flash_max_bytes.min(128 * 1024),
+        ram_bytes: target.ram_max_bytes,
+        target: Some(target),
+        platform: None,
+        clock: None,
+        sleep_clocks: None,
+        ram_bank: ss_config::RamBank::Main,
+        icache: false,
+        dcache: false,
+        sdram: None,
+        remap: vec![],
+        pins,
+        devices: vec![],
+        bindings: Default::default(),
+        vendor: None,
+        external: Default::default(),
+    })
+}
+
+pub(crate) fn cubemx_starter(
+    template: &str,
+    project: &Project,
+    hw: ss_config::Hardware,
+) -> Fallible<ss_config::Hardware> {
+    if project.system.mode == ss_config::Mode::Protected {
+        return Err(
+            "SS407 Protected mode requires a reviewed Tier A Native MCU with MPU and hardware budget compare timer"
+                .into(),
+        );
+    }
+    if !pin_free(template, project) {
+        return Err(format!(
+            "SS015 {template} requires compiled native board peripherals; CubeMX Standard targets support pin-free Standard templates"
+        )
+        .into());
+    }
+    let candidate = Project {
+        system: project.system.clone(),
+        hardware: hw,
+    };
+    candidate.validate()?;
+    Ok(candidate.hardware)
+}
+
+pub(crate) fn cubemx_candidate(
+    root: &Path,
+    hw: &ss_config::Hardware,
+    template: &str,
+) -> Value {
+    let check = || -> Fallible<Value> {
+        let mut p = Project::read(&root.join("examples").join(template))?;
+        p.hardware = cubemx_starter(template, &p, hw.clone())?;
+        Ok(json!({
+            "status": "PASS",
+            "template": template,
+            "mode": p.system.mode,
+            "scope": "CubeMX Standard starter configuration only; attach local HAL/LL via ss vendor for peripherals",
+            "grants": p.system.apps.iter().map(|a| (&a.name, &a.permissions)).collect::<std::collections::BTreeMap<_, _>>()
+        }))
+    };
+    check().unwrap_or_else(|e| json!({"status":"FAIL","template":template,"reason":e.to_string()}))
 }
 
 // Only fresh templates with a defined board conversion are portable.
@@ -61,7 +148,7 @@ fn pin_free(template: &str, project: &Project) -> bool {
 fn starter_board(
     template: &str,
     project: &Project,
-    part: &ss_config::chip::Chip,
+    part: &ss_config::chip::Chip<'_>,
 ) -> Option<ss_config::Hardware> {
     use ss_config::clock::{Request, Source};
     ss_config::platform::selection(part)?;

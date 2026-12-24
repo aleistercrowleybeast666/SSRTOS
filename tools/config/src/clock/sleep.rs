@@ -23,7 +23,7 @@ pub struct SleepPlan {
     pub steps: Vec<[u32; 3]>,
 }
 
-fn available(chip: &Chip) -> BTreeMap<&'static str, (u32, u8)> {
+fn available(chip: &Chip<'_>) -> BTreeMap<&'static str, (u32, u8)> {
     let key = chip.clock_key();
     let db = hardware::installed(chip.mcu);
     map::GATES
@@ -34,7 +34,7 @@ fn available(chip: &Chip) -> BTreeMap<&'static str, (u32, u8)> {
         .collect()
 }
 
-pub fn sleep_controllers(chip: &Chip) -> Vec<&'static str> {
+pub fn sleep_controllers(chip: &Chip<'_>) -> Vec<&'static str> {
     available(chip).into_keys().collect()
 }
 
@@ -46,7 +46,7 @@ impl Project {
             return Ok(plan);
         };
         let chip = self.chip()?;
-        let map = available(chip);
+        let map = available(&chip);
         let bad = |why: &str| error("SS221", "sleep_clocks", why);
         if map.is_empty() {
             return Err(bad("no APB sleep clock adapter for this target"));

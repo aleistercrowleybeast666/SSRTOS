@@ -73,6 +73,11 @@ export function audit(info: Json, selected?: string) {
       ${row(
         '<strong class="mono">' + esc(info.part) + '</strong>',
         tag(info.recognized ? tr('已识别') : tr('未识别'), info.recognized ? 'green' : 'amber'),
+        info.tier === 'cubemx_standard'
+          ? tag(tr('CubeMX 标准适配'), 'amber')
+          : info.tier === 'unsupported_mpu'
+            ? tag(tr('非 Cortex-M'), 'failed')
+            : '',
         info.cpu ? tag(info.cpu) : '',
         info.package ? tag(info.package) : '',
         info.mpu != null ? tag(info.mpu ? 'MPU' : tr('无 MPU')) : '',

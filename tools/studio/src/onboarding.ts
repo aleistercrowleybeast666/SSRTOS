@@ -496,7 +496,8 @@ function chips() {
   const target = chosen && chosen.part === localDb.mcu ? chosen : null
   const canStart =
     target?.adapter &&
-    s.catalog.templates.some((t: Json) => t.id === 'minimal' && t.starter_mcus?.includes(localDb.mcu))
+    (target.tier === 'cubemx_standard' ||
+      s.catalog.templates.some((t: Json) => t.id === 'minimal' && t.starter_mcus?.includes(localDb.mcu)))
   const listed = (s.catalog.profiles as Json[]).filter((p) => p.mcu.startsWith('STM32'))
   return stack(
     panel(

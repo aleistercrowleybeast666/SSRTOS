@@ -24,7 +24,7 @@ fn selected(root: &Path, relative: &str, folder: bool) -> Fallible<String> {
 pub(super) fn flags(b: &Builder, vendor: Option<&Vendor>) -> Fallible<Vec<String>> {
     let Some(v) = vendor else { return Ok(vec![]) };
     let define = v
-        .cpu_define(b.p.chip()?)
+        .cpu_define(&b.p.chip()?)
         .ok_or("SS513 unknown CMSIS part")?;
     let mut args = vec![format!("-D{define}")];
     if v.hal() {

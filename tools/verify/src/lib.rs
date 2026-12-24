@@ -89,7 +89,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let main = Image::layout(&bytes,flash_base..flash_end,ram_base..kernel_limit-msp,
         object::Architecture::Arm,bdma_bytes)?;
     main.check_abi(chip.fpu.is_some())?;
-    attributes::verify(main.section(".ARM.attributes")?, chip)?;
+    attributes::verify(main.section(".ARM.attributes")?, &chip)?;
     main.check_entry(main.entry)?;
     check(
         main.symbol("Reset_Handler")? | 1 == main.entry,
@@ -511,7 +511,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 "application binary not embedded at assigned location",
             )?;
             unit.check_abi(chip.fpu.is_some())?;
-            attributes::verify(unit.section(".ARM.attributes")?, chip)?;
+            attributes::verify(unit.section(".ARM.attributes")?, &chip)?;
             tables::abi(&p, sim, &unit)?;
             check(
                 unit.section(".ss_abi")? == main.section(".ss_abi")?

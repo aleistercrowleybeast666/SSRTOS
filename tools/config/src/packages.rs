@@ -413,7 +413,7 @@ impl Application {
 impl Project {
     pub(super) fn validate_drivers(
         &self,
-        chip: &chip::Chip,
+        chip: &chip::Chip<'_>,
         devices: &[ResolvedDevice],
     ) -> Result<(), Diagnostic> {
         let hw = &self.hardware;

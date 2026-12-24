@@ -115,8 +115,31 @@ export const model = () => state.model
 export const protectedMode = () => model()?.system.mode === 'Protected'
 export const currentApp = () => model().system.apps[state.selectedApp]
 export const names = () => model().system.apps.map((a) => a.name)
-export const profile = (): Json =>
-  state.catalog.profiles.find((p: Json) => p.mcu === model().hardware.mcu) ?? {}
+export const profile = (): Json => {
+  const hw = model()?.hardware
+  const known = state.catalog.profiles.find((p: Json) => p.mcu === hw?.mcu)
+  if (known) return known
+  const t = hw?.target
+  if (!t) return {}
+  return {
+    mcu: hw.mcu,
+    package: hw.package,
+    cpu: t.cpu,
+    clock_hz: t.reset_clock_hz,
+    flash: t.flash_base,
+    flash_bytes: t.flash_max_bytes,
+    ram: t.ram_base,
+    ram_bytes: t.ram_max_bytes,
+    irq_count: t.irq_count,
+    fpu: t.fpu ?? null,
+    mpu: false,
+    protected: false,
+    cores: 1,
+    driver: 'cubemx',
+    cubemx_standard: true,
+    gpio: [0, 0, 0, 0, 0, 0, 0],
+  }
+}
 export function enumValues(type: string): string[] {
   const v = state.catalog.schema?.system?.definitions?.[type]
   return v?.enum || v?.oneOf?.map((it: Json) => it.const) || []

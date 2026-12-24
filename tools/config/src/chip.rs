@@ -1,11 +1,163 @@
 //! Explicit reference profiles. Capacities describe a contiguous usable
 //! region, not every memory domain advertised for a device family.
-use crate::{Hardware, Serialize};
+use crate::{validate::error, Diagnostic, Hardware, Serialize};
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+/// Host-generated target geometry for CubeMX Cortex-M STM32 parts outside the
+/// compiled native family table. Standard mode only; never authorizes Protected.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TargetProfile {
+    pub source: String,
+    pub family: String,
+    pub series: String,
+    pub cmsis_define: String,
+    pub cpu: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fpu: Option<String>,
+    pub flash_base: u32,
+    pub flash_max_bytes: u32,
+    pub ram_base: u32,
+    pub ram_max_bytes: u32,
+    pub irq_count: u16,
+    pub reset_clock_hz: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub db_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub db_sha256: Option<String>,
+}
+
+impl TargetProfile {
+    pub fn resolve<'a>(&'a self, mcu: &'a str, package: &'a str) -> Result<Chip<'a>, Diagnostic> {
+        let bad = |field: &str, msg: &str| error("SS203", format!("target.{field}"), msg);
+        if !mcu.starts_with("STM32") || mcu.starts_with("STM32MP") {
+            return Err(error(
+                "SS202",
+                "mcu",
+                "CubeMX target profiles apply to Cortex-M STM32 MCUs only",
+            ));
+        }
+        if !matches!(self.source.as_str(), "cubemx" | "cubemx+cmsis") {
+            return Err(bad("source", "expected cubemx or cubemx+cmsis"));
+        }
+        if !self.family.starts_with("STM32") || self.family.starts_with("STM32MP") || self.family.len() > 16 {
+            return Err(bad("family", "expected a Cortex-M STM32 family"));
+        }
+        if !self.series.starts_with("stm32")
+            || !(7..=12).contains(&self.series.len())
+            || !self
+                .series
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        {
+            return Err(bad("series", "invalid STM32 series prefix"));
+        }
+        if !self.cmsis_define.starts_with("STM32")
+            || !(8..=24).contains(&self.cmsis_define.len())
+            || !self
+                .cmsis_define
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        {
+            return Err(bad("cmsis_define", "invalid CMSIS device macro"));
+        }
+        let (cpu, target, driver, fpu): (&'static str, &'static str, &'static str, Option<&'static str>) =
+            match (self.cpu.as_str(), self.fpu.as_deref()) {
+                ("cortex-m0", None) => ("cortex-m0", "thumbv6m-none-eabi", "v6m", None),
+                ("cortex-m0plus", None) => ("cortex-m0plus", "thumbv6m-none-eabi", "v6m", None),
+                ("cortex-m3", None) => ("cortex-m3", "thumbv7m-none-eabi", "v7m", None),
+                ("cortex-m4", Some("fpv4-sp-d16")) => {
+                    ("cortex-m4", "thumbv7em-none-eabihf", "v7em", Some("fpv4-sp-d16"))
+                }
+                ("cortex-m7", Some("fpv5-sp-d16")) => {
+                    ("cortex-m7", "thumbv7em-none-eabihf", "v7em", Some("fpv5-sp-d16"))
+                }
+                ("cortex-m7", Some("fpv5-d16")) => {
+                    ("cortex-m7", "thumbv7em-none-eabihf", "v7em", Some("fpv5-d16"))
+                }
+                ("cortex-m33", None) => ("cortex-m33", "thumbv8m.main-none-eabi", "v8m", None),
+                ("cortex-m33", Some("fpv5-sp-d16")) => (
+                    "cortex-m33",
+                    "thumbv8m.main-none-eabihf",
+                    "v8m",
+                    Some("fpv5-sp-d16"),
+                ),
+                ("cortex-m55", Some("fpv5-sp-d16")) => (
+                    "cortex-m55",
+                    "thumbv8m.main-none-eabihf",
+                    "v81m",
+                    Some("fpv5-sp-d16"),
+                ),
+                ("cortex-m55", Some("fpv5-d16")) => (
+                    "cortex-m55",
+                    "thumbv8m.main-none-eabihf",
+                    "v81m",
+                    Some("fpv5-d16"),
+                ),
+                _ => {
+                    return Err(bad(
+                        "cpu",
+                        "unsupported Cortex-M CPU or FPU combination",
+                    ))
+                }
+            };
+        let vtor_align = if self.irq_count > 112 { 1024 } else { 256 };
+        let Some(flash_end) = self.flash_base.checked_add(self.flash_max_bytes) else {
+            return Err(bad("flash_base", "flash region overflows 32-bit address space"));
+        };
+        let Some(ram_end) = self.ram_base.checked_add(self.ram_max_bytes) else {
+            return Err(bad("ram_base", "RAM region overflows 32-bit address space"));
+        };
+        if !self.flash_base.is_multiple_of(vtor_align)
+            || self.flash_max_bytes < 4096
+            || !self.ram_base.is_multiple_of(8)
+            || self.ram_max_bytes < 4096
+            || !self.ram_max_bytes.is_multiple_of(8)
+            || (self.flash_base < ram_end && self.ram_base < flash_end)
+        {
+            return Err(bad(
+                "ram_base",
+                "flash and RAM regions must be aligned, at least 4 KiB and disjoint",
+            ));
+        }
+        if !(1..=240).contains(&self.irq_count) {
+            return Err(bad("irq_count", "expected 1..=240 external IRQ vectors"));
+        }
+        if self.reset_clock_hz < 100_000 {
+            return Err(bad("reset_clock_hz", "reset clock must be at least 100 kHz"));
+        }
+        if let Some(sha) = &self.db_sha256 {
+            if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(bad("db_sha256", "expected 64-character hex SHA-256"));
+            }
+        }
+        Ok(Chip {
+            mcu,
+            package,
+            cpu,
+            target,
+            clock_hz: self.reset_clock_hz,
+            flash: self.flash_base,
+            flash_bytes: self.flash_max_bytes,
+            ram: self.ram_base,
+            ram_bytes: self.ram_max_bytes,
+            irq_count: self.irq_count,
+            fpu,
+            mpu: false,
+            protected: false,
+            simulation: None,
+            simulation_scope: "CubeMX Standard target; no built-in QEMU peripheral proxy",
+            driver,
+            gpio: &[0; 7],
+        })
+    }
+}
 
 #[derive(Debug, Clone, Copy, Serialize)]
-pub struct Chip {
-    pub mcu: &'static str,
-    pub package: &'static str,
+pub struct Chip<'a> {
+    pub mcu: &'a str,
+    pub package: &'a str,
     pub cpu: &'static str,
     pub target: &'static str,
     pub clock_hz: u32,
@@ -24,7 +176,7 @@ pub struct Chip {
     pub gpio: &'static [u16],
 }
 
-const F407_VG: Chip = Chip {
+const F407_VG: Chip<'static> = Chip {
     mcu: "STM32F407VGT6",
     package: "LQFP100",
     cpu: "cortex-m4",
@@ -44,7 +196,7 @@ const F407_VG: Chip = Chip {
     gpio: &[0x9fff, 0xffff, 0xffff, 0xffff, 0xffff, 0, 0],
 };
 
-const G474_RE: Chip = Chip {
+const G474_RE: Chip<'static> = Chip {
     mcu: "STM32G474RET6",
     package: "LQFP64",
     cpu: "cortex-m4",
@@ -65,7 +217,7 @@ const G474_RE: Chip = Chip {
 };
 
 // CPU reference layout. No board peripheral initialization or live flash plan.
-const NRF51_MODEL: Chip = Chip {
+const NRF51_MODEL: Chip<'static> = Chip {
     mcu: "QEMU_NRF51",
     package: "VIRTUAL",
     cpu: "cortex-m0",
@@ -87,7 +239,7 @@ const NRF51_MODEL: Chip = Chip {
 
 // Secure reset aliases on AN505 and the internal TCMs on AN547.
 // These profiles run in one domain, with no TrustZone or MPU transition.
-const AN505: Chip = Chip {
+const AN505: Chip<'static> = Chip {
     mcu: "QEMU_AN505",
     cpu: "cortex-m33",
     target: "thumbv8m.main-none-eabihf",
@@ -103,7 +255,7 @@ const AN505: Chip = Chip {
     driver: "v8m",
     ..NRF51_MODEL
 };
-const AN547: Chip = Chip {
+const AN547: Chip<'static> = Chip {
     mcu: "QEMU_AN547",
     cpu: "cortex-m55",
     clock_hz: 32_000_000,
@@ -119,12 +271,12 @@ const AN547: Chip = Chip {
 
 // Armv6-M exception entry is shared with the CPU proxy. An implemented
 // MPU in silicon does not give this port MPU switching or a budget timer.
-const STM32_COMPACT: Chip = Chip {
+const STM32_COMPACT: Chip<'static> = Chip {
     cpu:"cortex-m0plus", flash:0x0800_0000, mpu:true, protected:false,
     simulation_scope:"Cortex-M0 ISA proxy only. No peripherals, board or physical timing evidence.",
     ..NRF51_MODEL
 };
-const BASE_PROFILES: &[Chip] = &[
+const BASE_PROFILES: &[Chip<'static>] = &[
     F407_VG,
     Chip {
         mcu: "STM32F407VET6",
@@ -314,7 +466,7 @@ const fn same_code(a: &str, b: &str) -> bool {
     true
 }
 const COUNT: usize = BASE_PROFILES.len() + extended_count();
-const fn assemble() -> [Chip; COUNT] {
+const fn assemble() -> [Chip<'static>; COUNT] {
     let mut result = [BASE_PROFILES[0]; COUNT];
     let mut n = 0;
     while n < BASE_PROFILES.len() {
@@ -351,9 +503,9 @@ const fn assemble() -> [Chip; COUNT] {
     }
     result
 }
-pub const PROFILES: &[Chip] = &assemble();
+pub const PROFILES: &[Chip<'static>] = &assemble();
 
-pub fn profile(name: &str) -> Option<&'static Chip> {
+pub fn profile(name: &str) -> Option<&'static Chip<'static>> {
     PROFILES.iter().find(|c| c.mcu == name)
 }
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -361,7 +513,12 @@ pub struct Mapping {
     pub flash: u32,
     pub ram: u32,
 }
-impl Chip {
+impl<'a> Chip<'a> {
+    /// True for Tier B CubeMX-derived Cortex-M targets (Standard-only, outside
+    /// the compiled native STM32 family database).
+    pub fn cubemx_standard(&self) -> bool {
+        self.mcu.starts_with("STM32") && profile(self.mcu).is_none()
+    }
     /// A declared, privileged compare source, never a CPU proxy.
     pub fn budget_timer(&self) -> Option<(&'static str, u16)> {
         match (self.driver, variant(self.mcu)?.budget_timer) {
@@ -443,6 +600,7 @@ impl Chip {
             package: self.package.into(),
             board: board.into(),
             cpu_hz: self.clock_hz,
+            target: None,
             platform: None,
             clock: None,
             sleep_clocks: None,
@@ -470,7 +628,7 @@ pub(crate) fn i2c_filter_register(profile: &str) -> Option<&'static str> {
     }
 }
 
-impl Chip {
+impl<'a> Chip<'a> {
     pub fn clock_key(&self) -> &'static str {
         variant(self.mcu)
             .and_then(|v| v.layout)
@@ -611,5 +769,43 @@ mod tests {
         assert!(!profile("STM32H743ZGT6").unwrap().allows_pad(2, 2));
         assert!(!profile("STM32F103CBT6").unwrap().protected);
         assert!(profile("STM32G474CBT6").unwrap().protected);
+    }
+
+    #[test]
+    fn cubemx_target_profile_validates_bounds_and_never_grants_protected() {
+        let valid = TargetProfile {
+            source: "cubemx".into(),
+            family: "STM32L4".into(),
+            series: "stm32l4xx".into(),
+            cmsis_define: "STM32L476xx".into(),
+            cpu: "cortex-m4".into(),
+            fpu: Some("fpv4-sp-d16".into()),
+            flash_base: 0x0800_0000,
+            flash_max_bytes: 1024 * 1024,
+            ram_base: 0x2000_0000,
+            ram_max_bytes: 96 * 1024,
+            irq_count: 82,
+            reset_clock_hz: 4_000_000,
+            db_version: Some("DB.6.0.150".into()),
+            db_sha256: None,
+        };
+        let chip = valid.resolve("STM32L476RGT6", "LQFP64").unwrap();
+        assert!(chip.cubemx_standard());
+        assert!(!chip.protected && !chip.mpu && chip.budget_timer().is_none());
+        assert_eq!(chip.driver, "v7em");
+        assert_eq!(chip.target, "thumbv7em-none-eabihf");
+        assert_eq!(chip.fpu, Some("fpv4-sp-d16"));
+
+        // Reject Cortex-A MPUs, bad CPU/FPU, overlapping memory, invalid IRQ counts.
+        assert_eq!(valid.resolve("STM32MP157AAC3", "TFBGA361").unwrap_err().code, "SS202");
+        let mut bad_cpu = valid.clone();
+        bad_cpu.cpu = "cortex-a7".into();
+        assert_eq!(bad_cpu.resolve("STM32L476RGT6", "LQFP64").unwrap_err().code, "SS203");
+        let mut bad_overlap = valid.clone();
+        bad_overlap.ram_base = 0x0800_1000;
+        assert_eq!(bad_overlap.resolve("STM32L476RGT6", "LQFP64").unwrap_err().code, "SS203");
+        let mut bad_irq = valid.clone();
+        bad_irq.irq_count = 0;
+        assert_eq!(bad_irq.resolve("STM32L476RGT6", "LQFP64").unwrap_err().code, "SS203");
     }
 }

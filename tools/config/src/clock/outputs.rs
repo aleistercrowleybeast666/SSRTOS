@@ -116,7 +116,7 @@ pub(super) fn legal_output(
         _ => false,
     }
 }
-fn extra(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
+fn extra(c: &Chip<'_>, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
     let o = &x.options;
     let spec =
         profile(c.clock_key()).ok_or_else(|| issue("source", "no installed clock adapter"))?;
@@ -172,7 +172,7 @@ fn extra(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
     }
     Ok(())
 }
-pub(super) fn synthesize(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
+pub(super) fn synthesize(c: &Chip<'_>, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
     for (key, value) in [
         ("SYSCLK", r.sys_hz),
         ("HSI", profile(c.clock_key()).map_or(c.clock_hz,|s|s.oscillators["HSI"])),

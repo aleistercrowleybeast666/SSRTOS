@@ -3,7 +3,7 @@ use super::*;
 use crate::validate::error;
 
 impl Project {
-    pub(super) fn validate_bare(&self, chip: &chip::Chip) -> Result<(), Diagnostic> {
+    pub(super) fn validate_bare(&self, chip: &chip::Chip<'_>) -> Result<(), Diagnostic> {
         let h = &self.hardware;
         let s = &self.system;
         if !h.devices.is_empty()

@@ -104,7 +104,7 @@ fn fields(raw: &str) -> Result<Fields, String> {
     Ok(fields)
 }
 
-fn part(data: &Fields, selected: Option<&str>) -> Result<&'static chip::Chip, String> {
+fn part(data: &Fields, selected: Option<&str>) -> Result<&'static chip::Chip<'static>, String> {
     let mut chip = selected
         .map(|name| {
             chip::profile(name).ok_or_else(|| format!("SS612 unsupported selected part {name}"))

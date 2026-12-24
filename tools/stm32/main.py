@@ -9,11 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import emit
 import inventory
 import model
+import target as target_model
 
 
 def run():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("operation", choices=("list", "inspect", "generate", "select", "headers", "vendor"))
+    parser.add_argument("operation", choices=("list", "inspect", "generate", "select", "headers", "vendor", "target"))
     for name in ("db", "ioc", "header", "svd", "patch", "hal", "out", "pack", "core"):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--no-db", action="store_true")
@@ -25,6 +26,16 @@ def run():
     if options.operation == "vendor":
         from vendor_pack import snapshot
         return snapshot(options)
+    if options.operation == "target":
+        import cube
+        ioc = cube.parse_ioc(options.ioc) if options.ioc else None
+        part = (options.mcu or (ioc or {}).get("part") or "").strip().upper()
+        inventory.require(bool(part), "supply --mcu or --ioc with Mcu.CPN")
+        db = inventory.db_path(options.db)
+        res = target_model.resolve(db, part, pack=options.pack, header=options.header)
+        if ioc:
+            res["ioc"] = ioc
+        return res
     if options.operation == "list":
         db = inventory.db_path(options.db)
         rows = inventory.products(db)

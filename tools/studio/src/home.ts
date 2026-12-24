@@ -135,10 +135,17 @@ export function home() {
   const selected = list.get(s.template)
   const hint = tr('查找模板或芯片')
   const targets: string[] = selected?.starter_mcus ?? []
-  if (!targets.includes(s.starterMcu)) s.starterMcu = ''
+  const customStm32 =
+    !!s.starterMcu &&
+    selected?.mode === 'Standard' &&
+    targets.length > 0 &&
+    /^STM32[A-Z0-9]+$/i.test(s.starterMcu) &&
+    !s.starterMcu.toUpperCase().startsWith('STM32MP')
+  if (!targets.includes(s.starterMcu) && !customStm32) s.starterMcu = ''
+  const starterChoices = customStm32 && !targets.includes(s.starterMcu) ? [s.starterMcu, ...targets] : targets
   const starter = targets.length
     ? field(tr('目标芯片'), s, 'starterMcu', {
-        choices: ['', ...targets],
+        choices: ['', ...starterChoices],
         local: true,
         choiceLabels: { '': tr('模板默认') + ' · ' + selected?.mcu },
       })

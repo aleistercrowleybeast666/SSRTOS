@@ -69,6 +69,8 @@ pub struct Hardware {
     pub board: String,
     pub cpu_hz: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<chip::TargetProfile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platform: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clock: Option<clock::Clock>,

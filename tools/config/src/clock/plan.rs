@@ -126,7 +126,7 @@ fn boost(r: &Rates) -> bool {
 fn intermediate(driver: &str, r: &Rates) -> bool {
     driver == "g474" && r.ahb_hz > 80_000_000 && r.ahb_hz == r.sys_hz
 }
-pub(super) fn make(c: &Chip, config: Option<&Clock>, r: &Rates) -> Result<Plan> {
+pub(super) fn make(c: &Chip<'_>, config: Option<&Clock>, r: &Rates) -> Result<Plan> {
     let mut plan = Plan::default();
     let Some(x) = config else { return Ok(plan) };
     let (rcc, cfgr, ready, hsi, hse, pll, mask, shift) = match c.driver {

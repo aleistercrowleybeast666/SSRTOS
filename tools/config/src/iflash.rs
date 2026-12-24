@@ -44,7 +44,7 @@ impl Partition {
         ]
     }
 }
-fn geometry(chip: &chip::Chip, start: u32, end: u32) -> Result<(u32, u32, bool), &'static str> {
+fn geometry(chip: &chip::Chip<'_>, start: u32, end: u32) -> Result<(u32, u32, bool), &'static str> {
     if chip.driver == "g474" && chip.g4_category() != 3 {
         return Err("FLASH write service needs the reviewed dual-bank G4 layout");
     }
@@ -97,7 +97,7 @@ impl Project {
     pub(crate) fn flash_range(
         &self,
         d: &Device,
-        chip: &chip::Chip,
+        chip: &chip::Chip<'_>,
     ) -> Result<Partition, &'static str> {
         let h = &self.hardware;
         let s = &self.system;

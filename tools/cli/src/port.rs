@@ -55,7 +55,7 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
         .get("port.level")
         .map(String::as_str)
         .unwrap_or("pcb");
-    let chip = chip::profile(&hw.mcu);
+    let chip = hw.chip().ok();
     let db = hardware::database(&hw.mcu);
     let parsed = raw.project();
     let mut missing = Vec::<String>::new();
@@ -82,6 +82,10 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
             missing.push(
                 "CPU reference only. No board peripheral bindings or live programming.".into(),
             );
+        } else if c.cubemx_standard() {
+            candidates.push("arch/arm");
+            missing.push("No compiled native STM32 peripheral drivers (attach local HAL/LL via ss vendor in flat Standard)".into());
+            missing.push("No compiled native clock tree adapter (uses reset clock)".into());
         } else {
             candidates.push("arch/arm");
             candidates.push("platform/stm32");
@@ -140,7 +144,7 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
             .as_ref()
             .is_ok_and(|p| p.system.mode == ss_config::Mode::Protected)
         {
-            if let Some((name, irq)) = chip.and_then(chip::Chip::budget_timer) {
+            if let Some((name, irq)) = chip.as_ref().and_then(chip::Chip::budget_timer) {
                 compare_irq(data, name, Some(irq), &mut differences);
             }
         }
@@ -246,6 +250,7 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
             package: "UNSPECIFIED".into(),
             board: "Port-draft".into(),
             cpu_hz: 0,
+            target: None,
             platform: None,
             clock: None,
             sleep_clocks: None,

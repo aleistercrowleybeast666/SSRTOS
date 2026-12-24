@@ -161,22 +161,62 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
             return Err("SS610 expected a .ioc file of at most 4 MiB".into());
         }
         let source = fs::read_to_string(path)?;
-        let mut report = ss_config::ioc::parse_board(
+        match ss_config::ioc::parse_board(
             &source,
             args.value("--mcu"),
             &ioc::enabled(args)?,
             ioc::board(args)?,
-        )?;
-        ioc::clock_choice(&mut report, args);
-        attach(&mut p, &report, args, template)?;
-        ioc::seed(&mut p.hardware)?;
-        description = json!({"sha256":ss_verify::hash(source.as_bytes()),"clock":report.clock_review,"warnings":report.warnings,
-          "annotations":report.unknown.len(),"active":ioc::enabled(args)?,"device_count":p.hardware.devices.len(),
-          "grants":p.system.apps.iter().map(|a|(&a.name,&a.permissions)).collect::<BTreeMap<_,_>>()});
-        raw = Some(source);
-        // Write fresh hardware in a stable order, preserve the application's comments.
-        pair.hardware = toml::to_string_pretty(&p.hardware)?;
-        pair.system = editor::from_model(&original, p)?.system;
+        ) {
+            Ok(mut report) => {
+                ioc::clock_choice(&mut report, args);
+                attach(&mut p, &report, args, template)?;
+                ioc::seed(&mut p.hardware)?;
+                description = json!({"sha256":ss_verify::hash(source.as_bytes()),"clock":report.clock_review,"warnings":report.warnings,
+                  "annotations":report.unknown.len(),"active":ioc::enabled(args)?,"device_count":p.hardware.devices.len(),
+                  "grants":p.system.apps.iter().map(|a|(&a.name,&a.permissions)).collect::<BTreeMap<_,_>>()});
+                raw = Some(source);
+                // Write fresh hardware in a stable order, preserve the application's comments.
+                pair.hardware = toml::to_string_pretty(&p.hardware)?;
+                pair.system = editor::from_model(&original, p)?.system;
+            }
+            Err(err) if err.starts_with("SS612") => {
+                if args.has("--enable") || args.has("--endpoints") || args.has("--owner") {
+                    return Err("SS622 CubeMX Standard targets have no compiled native peripheral drivers; create the Standard project first and attach local HAL/LL drivers via ss vendor".into());
+                }
+                let resolved = crate::stm32::resolve_target(
+                    root,
+                    args.value("--mcu"),
+                    Some(file),
+                    args.value("--db"),
+                    args.value("--header"),
+                    args.value("--pack"),
+                )?;
+                let pins = resolved["ioc"]["pins"]
+                    .as_object()
+                    .map(|m| {
+                        m.iter()
+                            .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_owned())))
+                            .collect::<BTreeMap<_, _>>()
+                    })
+                    .unwrap_or_default();
+                let mut hw = super::cubemx_hardware(&resolved, "CubeMX-IOC-Standard", pins)?;
+                hw = super::cubemx_starter(template, &p, hw)?;
+                ioc::seed(&mut hw)?;
+                p.hardware = hw;
+                description = json!({
+                    "sha256": ss_verify::hash(source.as_bytes()),
+                    "tier": "cubemx_standard",
+                    "warnings": resolved["warnings"],
+                    "active": [],
+                    "device_count": 0,
+                    "grants": p.system.apps.iter().map(|a| (&a.name, &a.permissions)).collect::<BTreeMap<_, _>>()
+                });
+                raw = Some(source);
+                pair.hardware = toml::to_string_pretty(&p.hardware)?;
+                pair.system = editor::from_model(&original, p)?.system;
+            }
+            Err(e) => return Err(e.into()),
+        }
     } else {
         if args.forward().iter().any(|k| {
             k.starts_with("--")
@@ -185,6 +225,9 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
                     "--preview"
                         | "--review"
                         | "--mcu"
+                        | "--db"
+                        | "--header"
+                        | "--pack"
                         | "--shared-sdk"
                         | "--embed-sdk"
                         | "--fatfs"
@@ -200,12 +243,29 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
             return Err("SS003 board, device and clock options require --ioc".into());
         }
         if let Some(part) = args.value("--mcu") {
-            if let Some(reason) = chip::profile(part).and_then(|c| super::starter_limit(c, template)) {
-                return Err(reason.into());
+            if let Some(c) = chip::profile(part) {
+                if let Some(reason) = super::starter_limit(c, template) {
+                    return Err(reason.into());
+                }
+                let board = starter_board(template, &p, c).ok_or_else(|| {
+                    format!("SS015 {template} does not offer this MCU. See ss catalog or use ss port new.")
+                })?;
+                pair.hardware = toml::to_string_pretty(&board)?;
+            } else if part.to_ascii_uppercase().starts_with("STM32") {
+                let resolved = crate::stm32::resolve_target(
+                    root,
+                    Some(part),
+                    None,
+                    args.value("--db"),
+                    args.value("--header"),
+                    args.value("--pack"),
+                )?;
+                let hw = super::cubemx_hardware(&resolved, "CubeMX-Standard", Default::default())?;
+                let board = super::cubemx_starter(template, &p, hw)?;
+                pair.hardware = toml::to_string_pretty(&board)?;
+            } else {
+                return Err(format!("SS015 {template} does not offer this MCU. See ss catalog or use ss port new.").into());
             }
-            let board=chip::profile(part).and_then(|c|starter_board(template,&p,c))
-                .ok_or_else(||format!("SS015 {template} does not offer this MCU. See ss catalog or use ss port new."))?;
-            pair.hardware = toml::to_string_pretty(&board)?
         }
     }
     let mut p = pair.project()?;
@@ -305,6 +365,9 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         ],
         &[
             "--mcu",
+            "--db",
+            "--header",
+            "--pack",
             "--fatfs",
             "--card-first",
             "--card-count",

@@ -1,5 +1,7 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  'CubeMX 标准适配': 'CubeMX Standard',
+  '非 Cortex-M': 'Non-Cortex-M',
   '尚未启用外设。下方模板结果只检查未启用外设的工程。':
     'No controller is enabled. The template verdict below covers a project with controllers disabled.',
   当前选择: 'Selected',

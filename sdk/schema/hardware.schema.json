@@ -123,6 +123,16 @@
         }
       ]
     },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/TargetProfile"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "vendor": {
       "anyOf": [
         {
@@ -642,6 +652,89 @@
         "CSI",
         "PLL_CSI"
       ]
+    },
+    "TargetProfile": {
+      "description": "Host-generated target geometry for CubeMX Cortex-M STM32 parts outside the compiled native family table. Standard mode only; never authorizes Protected.",
+      "type": "object",
+      "required": [
+        "cmsis_define",
+        "cpu",
+        "family",
+        "flash_base",
+        "flash_max_bytes",
+        "irq_count",
+        "ram_base",
+        "ram_max_bytes",
+        "reset_clock_hz",
+        "series",
+        "source"
+      ],
+      "properties": {
+        "cmsis_define": {
+          "type": "string"
+        },
+        "cpu": {
+          "type": "string"
+        },
+        "db_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "db_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "family": {
+          "type": "string"
+        },
+        "flash_base": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "flash_max_bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "fpu": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "irq_count": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        },
+        "ram_base": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "ram_max_bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "reset_clock_hz": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "series": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     },
     "Vendor": {
       "type": "object",

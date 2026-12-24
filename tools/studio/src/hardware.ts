@@ -49,6 +49,7 @@ function mcuSwap(value: string) {
   const hw = model().hardware
   delete hw.clock
   delete hw.platform
+  delete hw.target
   s.ioc = null
   Object.assign(hw, {
     cpu_hz: chip.clock_hz,

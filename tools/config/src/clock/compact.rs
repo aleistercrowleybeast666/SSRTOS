@@ -1,7 +1,7 @@
 //! C0/G0 share RCC offsets but not their PLL, reset clocks or backup writes.
 use super::*;
 
-fn target(name: &str) -> &'static Chip {
+fn target(name: &str) -> &'static Chip<'static> {
     crate::chip::profile(name).unwrap()
 }
 fn request(cpu_hz: u32, source: Source) -> Request {

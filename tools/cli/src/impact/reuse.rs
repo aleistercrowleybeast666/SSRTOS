@@ -70,7 +70,7 @@ impl Artifact<'_> {
         if p.system.mode == ss_config::Mode::Protected {
             let commands: Vec<Vec<String>> =
                 serde_json::from_value(read(self.folder, "commands.json")?)?;
-            policy::audit(self.folder, &commands, p.chip()?)?;
+            policy::audit(self.folder, &commands, &p.chip()?)?;
         }
         let image = ss_verify::inspect(dir, self.folder, self.record.simulation)?;
         if image != read(self.folder, "image.json")? {

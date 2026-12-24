@@ -161,7 +161,7 @@ impl AdcClock {
     }
 }
 
-pub(super) fn resolve(c: &Chip, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
+pub(super) fn resolve(c: &Chip<'_>, h: &Hardware, x: &Clock, r: &mut Rates) -> Result<()> {
     let driver = c.driver;
     let spec = profile(driver).ok_or_else(|| issue("source", "unavailable clock adapter"))?;
     let mux = selectors(driver).ok_or_else(|| issue("source", "unavailable kernel selectors"))?;

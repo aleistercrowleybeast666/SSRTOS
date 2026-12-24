@@ -28,7 +28,7 @@ pub struct Solution {
     pub initialization: Plan,
 }
 
-pub fn check(c: &Chip, x: Clock) -> Result<Solution> {
+pub fn check(c: &Chip<'_>, x: Clock) -> Result<Solution> {
     let mut hw = c.reference("Clock");
     hw.clock = Some(x.clone());
     crate::platform::validate(&hw, c)?;
@@ -46,7 +46,7 @@ fn fits(rate: u32, div: u32, max: u32, need: Option<u32>) -> bool {
     rate.is_multiple_of(div) && rate / div <= max && need.is_none_or(|n| rate / div == n)
 }
 impl Request {
-    fn choose(&self, c: &Chip, sys: u32, ahb: u32) -> Result<Option<Clock>> {
+    fn choose(&self, c: &Chip<'_>, sys: u32, ahb: u32) -> Result<Option<Clock>> {
         let p = self.options.point(c.clock_key(), sys)?;
         if !fits(sys, ahb, p.ahb, self.ahb_hz) {
             return Ok(None);
@@ -74,7 +74,7 @@ impl Request {
             options: self.options.clone(),
         }))
     }
-    pub fn solve(&self, c: &Chip) -> Result<Solution> {
+    pub fn solve(&self, c: &Chip<'_>) -> Result<Solution> {
         let spec =
             profile(c.clock_key()).ok_or_else(|| issue("source", "no installed clock profile"))?;
         if self.cpu_hz == 0 {

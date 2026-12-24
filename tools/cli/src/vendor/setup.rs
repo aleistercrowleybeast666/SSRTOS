@@ -12,7 +12,7 @@ use ss_config::{
 };
 use std::{collections::BTreeMap, path::Path};
 
-pub(crate) fn describe(c: &chip::Chip, p: Option<&Project>) -> Value {
+pub(crate) fn describe(c: &chip::Chip<'_>, p: Option<&Project>) -> Value {
     let v = p.and_then(|p| p.hardware.vendor.as_ref());
     let native = hardware::database(c.mcu);
     let mut devices = native
@@ -100,7 +100,7 @@ pub(crate) fn review(p: &Project) -> Value {
         .map(|d| d.name.clone())
         .collect::<std::collections::BTreeSet<_>>();
     if let Ok(c) = p.chip() {
-        names.extend(ss_config::vendor::extensions_for(c).into_keys());
+        names.extend(ss_config::vendor::extensions_for(&c).into_keys());
     }
     let mut owners = serde_json::Map::new();
     for app in &p.system.apps {
@@ -138,7 +138,7 @@ fn mapping(p: &Project, raw: &str, owner: &str) -> Fallible<Vendor> {
         };
         let key = p.hardware.controller(device);
         if !p.hardware.devices.iter().any(|d| d.name == key)
-            && !ss_config::vendor::extensions_for(p.chip()?).contains_key(key)
+            && !ss_config::vendor::extensions_for(&p.chip()?).contains_key(key)
             || backends.insert(key.to_owned(), api).is_some()
         {
             return Err(format!("SS223 unknown or duplicate hardware controller {device}").into());
@@ -192,18 +192,20 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     };
     let original = Text::read(&dir)?;
     let mut p = original.project()?;
-    let c = p.chip()?;
+    let mcu = p.hardware.mcu.clone();
+    let _ = p.chip()?;
     if !args.has("--select") && !args.has("--remove") {
         if list.len() != args.words.len() {
             return Err("SS003 expected --select device=HAL,device=LL".into());
         }
-        return Ok(describe(c, Some(&p)));
+        let c = p.chip()?;
+        return Ok(describe(&c, Some(&p)));
     }
     let mut notice = vec![];
     let mut snapshot = Value::Null;
     let mut spec = String::new();
     let input = |spec: &str, out: Option<&str>, generation: Option<&str>| -> Fallible<Value> {
-        let mut f = vec!["--mcu", c.mcu, "--select", spec];
+        let mut f = vec!["--mcu", mcu.as_str(), "--select", spec];
         for key in ["--pack", "--header", "--hal", "--core"] {
             if let Some(s) = args.value(key) {
                 f.extend([key, s])
@@ -248,16 +250,22 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
             .into_iter()
             .map(|r| r.controller)
             .collect::<Vec<_>>();
-        spec = serde_json::to_string(
-            &json!({"define":v.cpu_define(c),"family":v.family_name(c),"selection":v.backends,"managed":managed}),
-        )?;
+        {
+            let c = p.chip()?;
+            spec = serde_json::to_string(
+                &json!({"define":v.cpu_define(&c),"family":v.family_name(&c),"selection":v.backends,"managed":managed}),
+            )?;
+        }
         snapshot = input(&spec, None, None)?;
         v.includes = serde_json::from_value(snapshot["includes"].clone())?;
         v.sources = serde_json::from_value(snapshot["sources"].clone())?;
         p.hardware.vendor = Some(v);
     }
     p.validate()?;
-    let after = describe(c, Some(&p));
+    let after = {
+        let c = p.chip()?;
+        describe(&c, Some(&p))
+    };
     let draft = editor::from_model(&original, p)?;
     let review = ss_verify::hash(&serde_json::to_vec(&json!([
         original.revision(),

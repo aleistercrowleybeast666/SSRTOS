@@ -136,7 +136,7 @@ fn apb(hclk: u32, prescaler: u32, key: &str) -> Result<(u32, u32)> {
 }
 
 impl Clock {
-    fn input(&self, h: &Hardware, c: &Chip) -> Result<u32> {
+    fn input(&self, h: &Hardware, c: &Chip<'_>) -> Result<u32> {
         if self.source.external() != self.hse_hz.is_some()
             || (self.bypass && !self.source.external())
         {
@@ -184,7 +184,7 @@ impl Clock {
         }
         divide(spec.oscillators["HSI"],self.options.hsi_div.unwrap_or(1),"options.hsi_div")
     }
-    fn limits(&self, c: &Chip, sys: u32, hclk: u32, p1: u32, p2: u32) -> Result<&'static Point> {
+    fn limits(&self, c: &Chip<'_>, sys: u32, hclk: u32, p1: u32, p2: u32) -> Result<&'static Point> {
         let p = self.options.point(c.clock_key(), sys)?;
         if c.compact_stm32() && p1!=p2 {
             return Err(issue("apb2_div","there is one APB prescaler. Use the same divider for both views"));
@@ -231,7 +231,7 @@ impl Clock {
 impl Hardware {
     /// Validate every reservation including disabled devices and GPIO aliases.
     /// Only active owners may cause a SYSCFG register update.
-    pub(crate) fn pin_routing(&self,c:&Chip)->Result<(u32,u32)> {
+    pub(crate) fn pin_routing(&self, c: &Chip<'_>) -> Result<(u32, u32)> {
         let bad=|s:String|error("SS211","remap",s);
         if !c.compact_stm32(){
             return if self.remap.is_empty(){Ok((0,0))}else{Err(bad("pin remap unavailable for this platform".into()))};
@@ -263,7 +263,7 @@ impl Hardware {
         Ok((mask,value))
     }
 
-    pub fn clock_rates(&self, c: &Chip) -> Result<Rates> {
+    pub fn clock_rates(&self, c: &Chip<'_>) -> Result<Rates> {
         self.pin_routing(c)?;
         let (source, input, sys, ahb, apb1, apb2, pll_vco_hz) = match &self.clock {
             None => ("HSI", c.clock_hz, c.clock_hz, 1, 1, 1, None),
@@ -390,8 +390,8 @@ impl Rates {
 impl Project {
     pub fn rates(&self) -> Result<Rates> {
         use ss_stm32::media_clock::{qspi,Card};
-        let chip=self.chip()?;
-        let mut r=self.hardware.clock_rates(chip)?;
+        let chip = self.chip()?;
+        let mut r = self.hardware.clock_rates(&chip)?;
         let named=self.native_card();
         for d in self.hardware.devices.iter().filter(|d| d.settings.get("init")==Some(&1)) {
             let n=d.name.as_str();
@@ -441,17 +441,17 @@ impl Project {
         Ok(r)
     }
     pub fn supplementary_setup(&self)->bool{
-        self.hardware.sleep_clocks.is_some() || self.vendor_clocks() || self.chip().is_ok_and(|c|self.hardware.pin_routing(c).is_ok_and(|(m,_)|m!=0))
+        self.hardware.sleep_clocks.is_some() || self.vendor_clocks() || self.chip().is_ok_and(|c|self.hardware.pin_routing(&c).is_ok_and(|(m,_)|m!=0))
     }
     pub fn clock_plan(&self) -> Result<Plan> {
         let rates = self.rates()?;
-        let chip=self.chip()?;
-        let mut plan=plan::make(chip, self.hardware.clock.as_ref(), &rates)?;
+        let chip = self.chip()?;
+        let mut plan = plan::make(&chip, self.hardware.clock.as_ref(), &rates)?;
         for [addr,mask,value] in self.sleep_plan()?.steps {
             plan.steps.push([addr,mask,value,mask,value]);
             plan.checks.push([addr,mask,value]);
         }
-        let (mask,value)=self.hardware.pin_routing(chip)?;
+        let (mask,value)=self.hardware.pin_routing(&chip)?;
         if mask!=0 {
             for (reg,m,v) in [(0x40021040,1,1),(0x40010000,mask,value)] {
                 plan.steps.push([reg,m,v,m,v]);
@@ -459,7 +459,7 @@ impl Project {
             }
         }
         if let Some(v)=&self.hardware.vendor{
-            let extensions=crate::vendor::extensions_for(chip);
+            let extensions=crate::vendor::extensions_for(&chip);
             for n in v.backends.keys(){
                 if let Some(&[reg,bit,_])=extensions.get(n){
                     let mask=1u32<<bit;
@@ -471,7 +471,7 @@ impl Project {
         Ok(plan)
     }
 
-    pub(crate) fn validate_clocks(&self, c: &Chip) -> Result<Rates> {
+    pub(crate) fn validate_clocks(&self, c: &Chip<'_>) -> Result<Rates> {
         let hw = &self.hardware;
         crate::platform::validate(hw, c)?;
         self.sleep_plan()?;

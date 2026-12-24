@@ -603,7 +603,7 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
         crate::gen::selection::audit(&project, sim, &cmds)?;
     }
     if protected {
-        policy::audit(&out, &cmds, project.chip()?)?;
+        policy::audit(&out, &cmds, &project.chip()?)?;
     }
     let image = ss_verify::inspect(&dir, &out, sim)?;
     let image_report = fs::read(out.join("image.json"))?;

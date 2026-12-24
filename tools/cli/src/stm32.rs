@@ -26,17 +26,45 @@ pub(crate) fn host(root: &Path, action: &str, args: &[&str]) -> Fallible<Value> 
     Ok(value)
 }
 
+pub(crate) fn resolve_target(
+    root: &Path,
+    mcu: Option<&str>,
+    ioc: Option<&str>,
+    db: Option<&str>,
+    header: Option<&str>,
+    pack: Option<&str>,
+) -> Fallible<Value> {
+    let mut args = Vec::new();
+    if let Some(v) = mcu {
+        args.extend(["--mcu", v]);
+    }
+    if let Some(v) = ioc {
+        args.extend(["--ioc", v]);
+    }
+    if let Some(v) = db {
+        args.extend(["--db", v]);
+    }
+    if let Some(v) = header {
+        args.extend(["--header", v]);
+    }
+    if let Some(v) = pack {
+        args.extend(["--pack", v]);
+    }
+    host(root, "target", &args)
+}
+
 pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     let Some((kind, fields)) = list.split_first() else {
-        return Err("SS003 expected stm32 list, inspect, generate, select or headers".into());
+        return Err("SS003 expected stm32 list, inspect, target, generate, select or headers".into());
     };
     let mut inputs = vec![
-        "--db", "--header", "--mcu", "--hal", "--svd", "--ioc", "--patch", "--select",
+        "--db", "--header", "--mcu", "--hal", "--svd", "--ioc", "--patch", "--select", "--pack",
     ];
     let args = match kind.as_str() {
         "list" => Args::parse(fields, &[], &["--db", "--filter"], 0, 0)?,
         "headers" => Args::parse(fields, &[], &["--hal"], 0, 0)?,
         "select" => Args::parse(fields, &[], &["--out", "--generation"], 0, 0)?,
+        "target" => Args::parse(fields, &[], &["--db", "--mcu", "--ioc", "--header", "--pack"], 0, 0)?,
         "generate" | "inspect" => {
             if kind == "generate" {
                 inputs.push("--out");

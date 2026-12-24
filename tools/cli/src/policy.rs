@@ -196,7 +196,7 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
     }
     let mut profile: Profile = toml::from_str(POLICY)?;
     let chip = p.chip()?;
-    let abi = protected_abi(chip)?;
+    let abi = protected_abi(&chip)?;
     let gcc = profile
         .libgcc
         .get(chip.cpu)

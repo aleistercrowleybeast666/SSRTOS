@@ -258,7 +258,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
                 Ok(ss_config::platform::inventory())
             } else {
                 let project = Project::read(dir)?;
-                let mut info = ss_config::platform::describe(project.chip()?)
+                let mut info = ss_config::platform::describe(&project.chip()?)
                     .ok_or("SS220 no installed platform backend for this project")?;
                 info["bindings"] = json!(project.hardware.bindings);
                 info["vendor"] = json!(project.hardware.vendor);
