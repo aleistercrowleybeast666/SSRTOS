@@ -1,5 +1,13 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  快速模式低高时间比: 'Fast mode low/high ratio',
+  模拟滤波: 'Analog filter',
+  开启: 'Enabled',
+  数字滤波周期: 'Digital filter cycles',
+  '滤波设置影响时序。Fast-mode Plus 默认仅用数字滤波，其余模式默认启用模拟滤波。':
+    'Filters affect timing. Fast-mode Plus defaults to digital filtering only. Other modes use the analog filter by default.',
+  '两种滤波均关闭。请核对外部抗干扰要求。':
+    'Both filters are off. Check the noise requirements of the external bus.',
   '交换 TX/RX 引脚': 'Swap TX/RX pins',
   'TX 电平反相': 'Invert TX pin level',
   'RX 电平反相': 'Invert RX pin level',

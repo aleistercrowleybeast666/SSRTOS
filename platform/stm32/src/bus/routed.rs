@@ -70,7 +70,14 @@ impl Route {
         let flags = self.words[5];
         let index = (flags >> 4) & 3;
         let depth = flags & 15;
-        if depth == 0 || depth != self.words[0] / 20_000_000 + 1 || self.words[2] > 1_000_000 {
+        let configured = cfg!(any(test, feature = "ip-i2c-filter"))
+            && self.words[4] & crate::native::I2C_FILTER != 0;
+        let valid = if configured {
+            depth == (self.words[4] >> 24) & 15
+        } else {
+            depth != 0 && depth == self.words[0] / 20_000_000 + 1
+        };
+        if !valid || self.words[2] > 1_000_000 {
             return Err(SsResult::Invalid);
         }
         let (gate, bit, config, shift) = match (flags >> 6) & 3 {
@@ -118,7 +125,27 @@ impl Route {
         };
         #[cfg(not(any(test, feature = "ip-fmp")))]
         let filter = 0;
-        if filter != 0 {
+        #[cfg(any(test, feature = "ip-i2c-filter"))]
+        let filter = if self.words[4] & crate::native::I2C_FILTER != 0 {
+            let value = (self.words[4] >> 24) & 31;
+            if self.hw.ip == Ip::I2C1 {
+                // The F401/F411 I2C_FLTR register is absent from other
+                // v1 targets. Its presence is checked on the host.
+                io.write(b + 36, value);
+                if io.read(b + 36) & 31 != value {
+                    return Err(SsResult::Fault);
+                }
+                0
+            } else {
+                value << 8
+            }
+        } else {
+            filter
+        };
+        let explicit = cfg!(any(test, feature = "ip-i2c-filter"))
+            && self.words[4] & crate::native::I2C_FILTER != 0
+            && self.hw.ip == Ip::I2C2;
+        if filter != 0 || explicit {
             // ANFOFF and DNF are writable only with PE clear.
             io.write(b, filter);
             if io.read(b) & 0x1f01 != filter {
@@ -126,7 +153,13 @@ impl Route {
             }
         }
         io.write(b, 1 | filter);
-        if io.read(b) & (1 | filter) != (1 | filter) {
+        let check = if cfg!(any(test, feature = "ip-i2c-filter")) && self.hw.ip == Ip::I2C2 {
+            0x1f01
+        } else {
+            1 | filter
+        };
+        if io.read(b) & check != (1 | filter) {
+            io.write(b, 0);
             return Err(SsResult::Fault);
         }
         Ok(())

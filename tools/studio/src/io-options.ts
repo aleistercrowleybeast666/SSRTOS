@@ -216,7 +216,25 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         f('speed_hz', tr('速率 (Hz)'), undefined, true),
         f('rise_ns', tr('上升时间 (ns)'), undefined, true),
         f('fall_ns', tr('下降时间 (ns)'), undefined, true),
+        ...(legacy ? [f('duty_cycle', tr('快速模式低高时间比'), { 2: '2:1', 16: '16:9' })] : []),
+        ...(profile().i2c_filter
+          ? [
+              f('analog_filter', tr('模拟滤波'), { 0: tr('关闭'), 1: tr('开启') }, true),
+              f(
+                'digital_filter',
+                tr('数字滤波周期'),
+                Array.from({ length: 16 }, (_, i) => i),
+                true,
+              ),
+            ]
+          : []),
       ),
+      profile().i2c_filter
+        ? note(tr('滤波设置影响时序。Fast-mode Plus 默认仅用数字滤波，其余模式默认启用模拟滤波。'))
+        : '',
+      o.analog_filter === 0 && (o.digital_filter ?? ((o.speed_hz ?? 0) > 400000 ? 1 : 0)) === 0
+        ? note(tr('两种滤波均关闭。请核对外部抗干扰要求。'))
+        : '',
     )
   } else if (/^DAC[1-4]?$/.test(name)) {
     const onlyInside = ['DAC3', 'DAC4'].includes(name)

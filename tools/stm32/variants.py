@@ -218,6 +218,23 @@ def check_local(rows,lab):
             selection["instances"].update(extended)
             hd=descriptions[header.name]=silicon.Header(header)
             checks=silicon.compare(driver,selection,hd)
+            # Pin-format controls are shared only by UART v2. I2C FLTR
+            # is absent even on some F4s with otherwise identical I2C v1.
+            reg=hd.macros.number
+            modern=driver not in ("f103","f407")
+            for bit,field in enumerate(("SWAP","RXINV","TXINV","DATAINV","MSBFIRST"),15):
+                require(reg("USART_CR2_"+field)==(1<<bit if modern else None),name+" UART signal "+field)
+            require(reg("USART_CR3_ONEBIT")== (None if driver=="f103" else 1<<11),name+" UART sampling")
+            control=hd.peripheral("I2C1")["registers"].get("FLTR")
+            if modern:
+                require(reg("I2C_CR1_DNF")==15<<8 and reg("I2C_CR1_ANFOFF")==1<<12,name+" I2C filter")
+            else:
+                require(reg("I2C_CCR_DUTY")==1<<14,name+" I2C duty cycle")
+            if row["clock"] in ("f401","f411"):
+                require(control and control["access"]=="read-write" and control["offset"]==36 and
+                        reg("I2C_FLTR_DNF")==15 and reg("I2C_FLTR_ANOFF")==16,name+" FLTR mismatch")
+            else:
+                require(not control and not reg("I2C_FLTR_DNF"),name+" new FLTR requires review")
             if driver=="f103":
                 pads.verify_f103(hd)
             timer=None if "TIM5" in row["omit"] else 50

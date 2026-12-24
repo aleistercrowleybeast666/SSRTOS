@@ -9,6 +9,7 @@ mod gpio;
 mod grants;
 mod supervision;
 mod serial;
+mod i2c;
 mod timer;
 mod usb;
 use crate::{chip, hardware, Device, Hardware};
@@ -560,20 +561,12 @@ pub fn parse_board(
                         (true, "Mode", "SPI_MODE_MASTER") => continue,
                         (false, "AddressingMode", "I2C_ADDRESSINGMODE_10BIT") => Some(("address_bits",Some(10))),
                         (false, "AddressingMode", "I2C_ADDRESSINGMODE_7BIT") => Some(("address_bits",Some(7))),
-                        (false, "ClockSpeed" | "I2C_Speed_Frequency", s) => {
-                            Some(("speed_hz", s.parse().ok()))
-                        }
-                        (false, "I2C_Speed_Mode", "I2C_Standard") => {
-                            Some(("speed_hz", Some(100_000)))
-                        }
-                        (false, "I2C_Speed_Mode", "I2C_Fast") => Some(("speed_hz", Some(400_000))),
-                        (false, "I2C_Speed_Mode", "I2C_Fast_Plus") => Some(("speed_hz", Some(1_000_000))),
                         (false, "Timing", _) => {
                             unknown("TIMINGR is clock-specific and is recomputed from speed_hz, rise_ns and fall_ns");
                             continue;
                         }
                         (true, "Mode" | "Direction" | "NSS" | "FirstBit", _)
-                        | (false, "AddressingMode" | "I2C_Speed_Mode", _)
+                        | (false, "AddressingMode", _)
                             if active =>
                         {
                             import
@@ -581,6 +574,7 @@ pub fn parse_board(
                                 .push(format!("unsupported {k} at line {line}"));
                             continue;
                         }
+                        (false, k, value) => i2c::convert(&data, instance, k, value),
                         _ => None,
                     };
                     match parameter {

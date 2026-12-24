@@ -462,11 +462,23 @@ impl Chip {
     }
 }
 
+pub(crate) fn i2c_filter_register(profile: &str) -> Option<&'static str> {
+    match profile {
+        "f401" | "f411" => Some("FLTR"),
+        "g474" | "h743" | "c031" | "c071" | "g071" => Some("CR1"),
+        _ => None,
+    }
+}
+
 impl Chip {
     pub fn clock_key(&self) -> &'static str {
         variant(self.mcu)
             .and_then(|v| v.layout)
             .map_or(self.driver, |p| p.0)
+    }
+    /// Filter register access varies within the legacy F4 I2C block.
+    pub fn i2c_filter_register(&self) -> Option<&'static str> {
+        i2c_filter_register(self.clock_key())
     }
     pub fn g4_category(&self) -> u8 {
         variant(self.mcu).map_or(0, |v| v.g4_category)

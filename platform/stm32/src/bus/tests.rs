@@ -1117,6 +1117,63 @@ fn fmp_preserves_the_other_syscfg_bits_and_filter_across_reinit() {
 }
 
 #[test]
+fn i2c_filter_readback_and_recovery_use_the_right_register() {
+    use crate::{native::I2C_FILTER, silicon::*};
+    // F401/F411 share the v1 block address. FLTR is opt-in on those parts.
+    for hw in [f407::I2C1, g474::I2C2, h743::I2C4, g071::I2C1] {
+        let legacy = hw.ip == Ip::I2C1;
+        for value in 0..32 {
+            let b = hw.base;
+            let addr = if legacy { b + 36 } else { b };
+            let raw = if legacy { value } else { value << 8 };
+            let control = I2C_FILTER | (value << 24);
+            let words = if legacy {
+                [16_000_000, 16, 80, 17, control | 100_000, 300]
+            } else {
+                [
+                    16_000_000,
+                    0x0f100101,
+                    100_000,
+                    1000,
+                    control | 300,
+                    value & 15,
+                ]
+            };
+            let p = Route { hw, words };
+            let mut io = Model::default();
+            for _ in 0..2 {
+                p.i2c_init(&mut io).unwrap();
+                assert_eq!(io.map[&addr], if legacy { raw } else { raw | 1 });
+                assert_eq!(io.map.contains_key(&(b + 36)), legacy);
+            }
+            io.sequence
+                .insert(addr, [if raw == 0 { 0x101 } else { 0 }].into());
+            assert_eq!(p.i2c_init(&mut io), Err(SsResult::Fault));
+        }
+    }
+    let hw = g474::I2C1;
+    let mut p = Route {
+        hw,
+        words: [
+            64_000_000,
+            0x00050303,
+            1_000_000,
+            40,
+            I2C_FILTER | 40,
+            2 << 6,
+        ],
+    };
+    let mut io = Model::default();
+    p.i2c_init(&mut io).unwrap();
+    assert_eq!(io.map[&hw.base], 1);
+    p.words[4] |= 3 << 24;
+    assert_eq!(p.i2c_init(&mut io), Err(SsResult::Invalid));
+    p.words[5] |= 3;
+    p.i2c_init(&mut io).unwrap();
+    assert_eq!(io.map[&hw.base], 0x301);
+}
+
+#[test]
 fn idle_irq_delivers_complete_frames_before_the_limit_after_tc() {
     use crate::{native::IDLE, silicon::*};
     use ss_driver::bus::EventPort;

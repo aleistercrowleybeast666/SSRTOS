@@ -23,7 +23,15 @@ pub fn bus_setting(n: &str, k: &str) -> bool {
         || (i2c(n)
             && matches!(
                 k,
-                "single_master" | "bus_clear" | "speed_hz" | "rise_ns" | "fall_ns" | "address_bits"
+                "single_master"
+                    | "bus_clear"
+                    | "speed_hz"
+                    | "rise_ns"
+                    | "fall_ns"
+                    | "address_bits"
+                    | "analog_filter"
+                    | "digital_filter"
+                    | "duty_cycle"
             ))
 }
 impl crate::Project {
@@ -51,9 +59,10 @@ impl crate::Project {
             .any(|d| super::uart(&d.name) && d.event_bus())
     }
     pub fn uart_event_idle(&self) -> bool {
-        self.hardware.devices.iter().any(|d| {
-            super::uart(&d.name) && d.event_bus() && d.settings.get("idle") == Some(&1)
-        })
+        self.hardware
+            .devices
+            .iter()
+            .any(|d| super::uart(&d.name) && d.event_bus() && d.settings.get("idle") == Some(&1))
     }
     pub fn bus_irqs(&self) -> Vec<[u8; 4]> {
         self.hardware
@@ -78,6 +87,12 @@ impl crate::Project {
     }
 }
 impl Device {
+    pub fn i2c_filter(&self) -> bool {
+        i2c(&self.name)
+            && ["analog_filter", "digital_filter"]
+                .iter()
+                .any(|&k| self.settings.contains_key(k))
+    }
     pub fn clearable(&self) -> bool {
         i2c(&self.name)
             && self.settings.get("single_master") == Some(&1)
@@ -361,7 +376,51 @@ pub(super) fn spi_words(
     }
 }
 
-pub(super) fn i2c_words(d: &Device, ip: Ip, hz: u32) -> Result<[u32; 6], &'static str> {
+/// Shared I2C input filter controls. The special Fm+ default is preserved
+/// unless the project explicitly selects a different analog or digital path.
+#[derive(Clone, Copy)]
+struct NoiseFilter {
+    analog: bool,
+    depth: u32,
+}
+impl NoiseFilter {
+    fn configure(d: &Device, hz: u32, plus: bool) -> Result<Self, &'static str> {
+        let analog = match d.settings.get("analog_filter").copied() {
+            None => !plus,
+            Some(0) => false,
+            Some(1) => true,
+            _ => return Err("I2C analog_filter needs 0 or 1"),
+        };
+        let depth = d
+            .settings
+            .get("digital_filter")
+            .copied()
+            .unwrap_or_else(|| if plus && !analog { filter_depth(hz) } else { 0 });
+        if depth > 15 {
+            return Err("I2C digital_filter needs 0..15 peripheral clock cycles");
+        }
+        Ok(Self { analog, depth })
+    }
+    fn control(self) -> u32 {
+        ss_stm32::native::I2C_FILTER | ((u32::from(!self.analog) << 4 | self.depth) << 24)
+    }
+    fn limits(self, t: u64, tmax: u64) -> (u64, u64) {
+        let (lo, hi) = if self.analog {
+            (50_000, 260_000)
+        } else {
+            (0, 0)
+        };
+        let depth = u64::from(self.depth);
+        (lo + depth * t, hi + depth * tmax)
+    }
+}
+
+pub(super) fn i2c_plan(
+    d: &Device,
+    ip: Ip,
+    hz: u32,
+    profile: &str,
+) -> Result<[u32; 6], &'static str> {
     let get = |k: &str, v: u32| d.settings.get(k).copied().unwrap_or(v);
     if !matches!(get("address_bits", 7), 7 | 10) {
         return Err("I2C address_bits must be 7 or 10");
@@ -394,29 +453,58 @@ pub(super) fn i2c_words(d: &Device, ip: Ip, hz: u32) -> Result<[u32; 6], &'stati
     if rise > max_rise || fall > max_fall {
         return Err("I2C rise_ns or fall_ns outside selected speed class");
     }
+    let filter = NoiseFilter::configure(d, hz, plus)?;
+    let control = if d.i2c_filter() {
+        let field = if ip == Ip::I2C1 { "FLTR" } else { "CR1" };
+        if crate::chip::i2c_filter_register(profile) != Some(field) {
+            return Err("I2C programmable filters require F401/F411 FLTR or v2 CR1");
+        }
+        filter.control()
+    } else {
+        0
+    };
     if ip == Ip::I2C1 {
         let mhz = hz / 1_000_000;
-        if !(if fast { 4 } else { 2 }..=42).contains(&mhz) || !hz.is_multiple_of(1_000_000) {
-            return Err("legacy I2C requires integral APB MHz, 2..42 or 4..42 in Fast mode");
+        let highest = match profile {
+            "f411" => 50,
+            "f103" => 36,
+            _ => 42,
+        };
+        if !(if fast { 4 } else { 2 }..=highest).contains(&mhz) || !hz.is_multiple_of(1_000_000) {
+            return Err("legacy I2C requires integral APB MHz, at least 2 MHz (4 MHz for Fast mode), within the MCU APB limit");
         }
-        let div = hz.div_ceil(if fast { 3 * rate } else { 2 * rate });
+        let wide = match get("duty_cycle", 2) {
+            2 => false,
+            16 if fast => true,
+            _ => return Err("legacy I2C duty_cycle must be 2 or 16 (16:9 in Fast mode only)"),
+        };
+        let clocks = if wide {
+            25
+        } else if fast {
+            3
+        } else {
+            2
+        };
+        let div = hz.div_ceil(clocks * rate);
         if !(if fast { 1 } else { 4 }..=4095).contains(&div) {
             return Err("legacy I2C CCR overflow");
         }
         return Ok([
             hz,
             mhz,
-            div | (u32::from(fast) << 15),
+            div | (u32::from(fast) << 15) | (u32::from(wide) << 14),
             1 + mhz * rise / 1000,
-            rate,
+            rate | control,
             fall,
         ]);
     }
-    let timing = timing_v2(hz, rate, rise, fall).ok_or(
-        "I2C timing not realizable under the specified rise/fall bounds and analog filter limits",
+    if d.settings.contains_key("duty_cycle") {
+        return Err("I2C duty_cycle is only available on legacy F1 and F4");
+    }
+    let timing = timing_v2_filtered(hz, rate, rise, fall, filter).ok_or(
+        "I2C timing not realizable under the specified rise/fall bounds and filter delays",
     )?;
-    let depth = if plus { filter_depth(hz) } else { 0 };
-    Ok([hz, timing, rate, rise, fall, depth])
+    Ok([hz, timing, rate, rise, fall | control, filter.depth])
 }
 
 // Fm+ uses a digital-only spike filter. Reject pulses up through
@@ -426,9 +514,15 @@ fn filter_depth(hz: u32) -> u32 {
 }
 
 /// Durations in ps. Use floor/ceil at opposite ends of each interval.
-/// Analog filter 50..260 ns, DNF=0 through 400 kHz. Ignore synchronization and edges for
+/// Analog filter 50..260 ns if enabled, plus DNF. Ignore synchronization and edges for
 /// the fastest SCL estimate. Extra synchronization only slows the bus.
-fn timing_v2(hz: u32, rate: u32, rise: u32, fall: u32) -> Option<u32> {
+fn timing_v2_filtered(
+    hz: u32,
+    rate: u32,
+    rise: u32,
+    fall: u32,
+    filter: NoiseFilter,
+) -> Option<u32> {
     if !(2_000_000..=120_000_000).contains(&hz) {
         return None;
     }
@@ -446,12 +540,7 @@ fn timing_v2(hz: u32, rate: u32, rise: u32, fall: u32) -> Option<u32> {
     };
     let rise = u64::from(rise) * 1000;
     let fall = u64::from(fall) * 1000;
-    let (filter_min, filter_max) = if plus {
-        let depth = u64::from(filter_depth(hz));
-        (depth * t, depth * tmax)
-    } else {
-        (50_000, 260_000)
-    };
+    let (filter_min, filter_max) = filter.limits(t, tmax);
     let delay_min = fall.saturating_sub(filter_min + 3 * t);
     let delay_max = valid.checked_sub(rise.max(fall) + filter_max + 4 * tmax)?;
     let mut best = None;
@@ -480,9 +569,99 @@ fn timing_v2(hz: u32, rate: u32, rise: u32, fall: u32) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn i2c_words(d: &Device, ip: Ip, hz: u32) -> Result<[u32; 6], &'static str> {
+        i2c_plan(d, ip, hz, if ip == Ip::I2C1 { "f407" } else { "g474" })
+    }
+    fn timing_v2(hz: u32, rate: u32, rise: u32, fall: u32) -> Option<u32> {
+        timing_v2_filtered(
+            hz,
+            rate,
+            rise,
+            fall,
+            NoiseFilter::configure(&dev("I2C1", "speed_hz=100000"), hz, rate > 400_000).unwrap(),
+        )
+    }
     fn dev(name: &str, settings: &str) -> Device {
         toml::from_str(&format!("name='{name}'\nsettings={{init=1,{settings}}}")).unwrap()
     }
+    #[test]
+    fn filters_follow_chip_and_bus_clock() {
+        let plan = |driver, hz, s| i2c_plan(&dev("I2C1", s), Ip::I2C1, hz, driver);
+        for driver in ["f401", "f411"] {
+            let hz = if driver == "f411" {
+                50_000_000
+            } else {
+                42_000_000
+            };
+            let words = plan(
+                driver,
+                hz,
+                "speed_hz=400000,analog_filter=0,digital_filter=3,duty_cycle=16",
+            )
+            .unwrap();
+            assert_eq!(words[1], hz / 1_000_000);
+            assert_eq!(words[2], 0xc005);
+            assert_eq!(words[4], 0x33000000 | 400000);
+            assert!(plan(driver, hz + 1_000_000, "speed_hz=100000").is_err());
+        }
+        for driver in ["f103", "f407"] {
+            for setting in [
+                "analog_filter=1",
+                "digital_filter=2",
+                "duty_cycle=16",
+                "duty_cycle=9",
+            ] {
+                assert!(plan(driver, 16_000_000, setting).is_err());
+            }
+            let words = plan(driver, 16_000_000, "speed_hz=400000,duty_cycle=16").unwrap();
+            assert_eq!(words[2], 0xc002);
+        }
+        for bad in [
+            "digital_filter=16",
+            "analog_filter=3",
+            "duty_cycle=2",
+            "digital_filter=15,speed_hz=400000",
+        ] {
+            assert!(
+                i2c_words(&dev("I2C1", bad), Ip::I2C2, 16_000_000).is_err(),
+                "{bad}"
+            );
+        }
+    }
+    #[test]
+    fn filter_bounds_are_included_in_both_directions() {
+        let mut valid = 0;
+        let mut infeasible = 0;
+        for hz in [16_000_000, 48_000_000, 64_000_000, 100_000_000, 120_000_000] {
+            for (rate, rise, fall, limit) in [
+                (100_000, 235, 210, 3450u64),
+                (400_000, 205, 123, 900),
+                (1_000_000, 80, 105, 450),
+            ] {
+                for i in 0..32u32 {
+                    let dev=dev("I2C1",&format!("speed_hz={rate},rise_ns={rise},fall_ns={fall},analog_filter={},digital_filter={}",i>>4,i&15));
+                    let Ok(words) = i2c_words(&dev, Ip::I2C2, hz) else {
+                        infeasible += 1;
+                        continue;
+                    };
+                    valid += 1;
+                    let timing = words[1];
+                    let p = u64::from((timing >> 28) + 1);
+                    let hold = u64::from((timing >> 16) & 15) * p + u64::from(i & 15);
+                    let mhz = u64::from(hz) / 1_000_000;
+                    let af = u64::from(i >> 4);
+                    assert!((hold + 3) * 1000 + 50 * af * mhz >= fall * mhz);
+                    assert!((hold + 4) * 1000 + (rise.max(fall) + 260 * af) * mhz <= limit * mhz);
+                    assert_eq!(words[4] >> 24, 32 | (i ^ 16));
+                    assert_eq!(words[5], i & 15);
+                }
+            }
+        }
+        assert_eq!(valid + infeasible, 480);
+        assert!(valid > 250 && infeasible > 0);
+        println!("I2C timing plans accepted {valid}, infeasible {infeasible}");
+    }
+
     #[test]
     fn fast_plus_boundaries_and_filter_depth() {
         for hz in [

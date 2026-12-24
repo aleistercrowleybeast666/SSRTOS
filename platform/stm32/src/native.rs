@@ -21,6 +21,8 @@ pub const ADC_GROUP_REF: u32 = 1 << 30;
 pub const I2C_TEN: u32 = 1 << 26;
 /// Armv6-M C0/G0 devices use a shared I2C vector and a distinct GPIO base.
 pub const I2C_COMPACT: u32 = 1 << 27;
+/// I2C route word 4 only. Bits 24..28 hold DNF and inverted ANF enabled.
+pub const I2C_FILTER: u32 = 1 << 29;
 
 /// Fixed 40-byte table checked independently in the linked ARM ELF.
 #[repr(C)]

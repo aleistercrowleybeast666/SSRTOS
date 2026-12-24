@@ -1187,3 +1187,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先。另给 F4 及上述平台普通 UART 加入单点采样。交换后单向授权按实际引脚检查，保持 DMA 逻辑方向。复用设备字、启动顺序和 C/Rust 接口，按需读回，未增加 SVC。详见[总线手册](STM32_BUSES.md)。
 
 八包 Rust 473 项。覆盖 5×64 组配置、错误读回时保持 UE 关闭、IOC 重复和冲突。SSStudio Edge --devices 通过。[11 个 ARM 工程](../tests/engineering/uart-signals.json)包括 6 个 Protected、F4 单点采样、单向交换、双向 DMA 和各一个 Standard HAL/LL 桥。拒绝 5 个错误配置和 9 处制品变体。新增模式的外部收发、采样质量及性能为 UNKNOWN。
+
+## 阶段 11b · I²C 速率、滤波与占空比
+
+[总线手册](STM32_BUSES.md)区分 Speed 的 kHz 与 ClockSpeed 的 Hz，保留指定速率和边沿。新旧 IP 共享路由，F1/F4 可选 16∶9。按子系列限定 FLTR 或 CR1，F411 APB1 上限 50 MHz。保留原默认值。重新核对 215 个料号的串口和 I²C 位定义。未改变调度或 API。
+
+八包 Rust 477 项通过。480 组时序扫描中 377 组解满足检查，103 组不可行。模拟全部 32 种输入滤波、读回异常与重新初始化。[8 个 IOC 工程](../tests/engineering/i2c-filter.json)包含 5 个 Protected，4 次不支持的滤波选项、12 次制品变化被拒绝。测试的 G474 用 PB8/PB9，初选 PB6/PB7 未通过配置。SSStudio 初跑因夹具未保存触发确认，补保存后 --devices 通过。输入边沿、抗干扰和吞吐量仍由具体集成验证。
