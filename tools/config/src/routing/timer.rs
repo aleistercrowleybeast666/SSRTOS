@@ -2,6 +2,7 @@
 //! physical channel numbering as the STM32 manuals.
 use crate::{hardware::ResolvedPin, Device, Hardware, Project};
 use ss_stm32::wave;
+mod channels;
 mod period;
 
 pub fn timer(name: &str) -> bool {
@@ -28,30 +29,31 @@ pub fn timer(name: &str) -> bool {
     )
 }
 pub fn timer_setting(key: &str) -> bool {
-    matches!(
-        key,
-        "period_us"
-            | "period_ns"
-            | "frequency_hz"
-            | "period_counts"
-            | "pwm"
-            | "capture"
-            | "compare"
-            | "encoder"
-            | "one_pulse"
-            | "trgo"
-            | "falling"
-            | "input_filter"
-            | "complementary"
-            | "deadtime_ticks"
-            | "clock_divider"
-            | "counter_mode"
-            | "prescaler"
-            | "repetition"
-            | "active_low"
-            | "n_active_low"
-            | "encoder_input"
-    )
+    channels::option(key)
+        || matches!(
+            key,
+            "period_us"
+                | "period_ns"
+                | "frequency_hz"
+                | "period_counts"
+                | "pwm"
+                | "capture"
+                | "compare"
+                | "encoder"
+                | "one_pulse"
+                | "trgo"
+                | "falling"
+                | "input_filter"
+                | "complementary"
+                | "deadtime_ticks"
+                | "clock_divider"
+                | "counter_mode"
+                | "prescaler"
+                | "repetition"
+                | "active_low"
+                | "n_active_low"
+                | "encoder_input"
+        )
 }
 impl Project {
     pub fn has_timer_routes(&self) -> bool {
@@ -102,6 +104,7 @@ impl Device {
         let mut inv = 0;
         let enc = get("encoder") != 0;
         let inputs = if enc { 3 } else { get("capture") };
+        let inputs = channels::pads(self, inputs);
         let required = inputs | get("pwm") | get("compare");
         for (name, pin) in self.pins.iter().zip(pins) {
             let signal = hw.pins.get(name).ok_or("unbound timer pin")?;
@@ -294,7 +297,9 @@ pub(super) fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'sta
         | (neg_low << 12)
         | (if enc != 0 { encoder_input << 16 } else { 0 })
         | (if count == 4 { 0 } else { (count + 1) << 20 });
-    Ok([hz, psc, period, channels, flags, detail])
+    let mut words = [hz, psc, period, channels, flags, detail];
+    channels::extend(d, driver, count, &mut words)?;
+    Ok(words)
 }
 
 #[cfg(test)]

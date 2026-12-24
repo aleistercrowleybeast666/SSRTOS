@@ -226,6 +226,14 @@ def check_local(rows,lab):
                 require(reg("USART_CR2_"+field)==(1<<bit if modern else None),name+" UART signal "+field)
             require(reg("USART_CR3_ONEBIT")== (None if driver=="f103" else 1<<11),name+" UART sampling")
             require(reg("USART_CR3_HDSEL")==8,name+" UART half-duplex")
+            for index in range(4):
+                channel=index+1
+                offset=(index%2)*8
+                prefix=f"TIM_CCMR{index//2+1}_IC{channel}"
+                require(reg(prefix+"PSC")==12<<offset and reg(prefix+"F")==240<<offset,
+                        name+" timer capture filter and prescaler")
+                if driver!="f103":
+                    require(reg(f"TIM_CCER_CC{channel}NP")==8<<(4*index),name+" both-edge polarity")
             # Only active modes of the exact IP are emitted. A different
             # register or address layout requires a reviewed adapter.
             oar=hd.peripheral("I2C1")["registers"].get("OAR1")

@@ -1,5 +1,6 @@
 //! Cube timer assignments vary by version. Parse only explicit, compatible
 //! selections. Preserve raw settings for other presets or slave triggers.
+mod channels;
 use super::{Fields, Import};
 use crate::chip::Chip;
 
@@ -7,7 +8,7 @@ pub fn signal(n: &str) -> Option<&str> {
     let s = n.strip_prefix("S_").unwrap_or(n);
     let s = s.strip_suffix("_ETR").unwrap_or(s);
     let (dev, ch) = s.split_once("_CH")?;
-    (crate::routing::timer(dev) && matches!(ch, "1" | "2" | "3" | "4" | "1N" | "2N" | "3N"))
+    (crate::routing::timer(dev) && matches!(ch, "1" | "2" | "3" | "4" | "1N" | "2N" | "3N" | "4N"))
         .then_some(s)
 }
 
@@ -27,7 +28,8 @@ pub fn apply(data: &Fields, p: &mut Import, chip: &Chip) {
         .iter_mut()
         .filter(|d| crate::routing::timer(&d.name))
     {
-        let key = |s: &str| format!("{}.{s}", d.name);
+        let instance = d.name.clone();
+        let key = |s: &str| format!("{instance}.{s}");
         let active = d.settings.get("init") == Some(&1);
         let mut notes = vec![];
         let enc = data.get(&key("EncoderMode")).map(|(_, v)| v.as_str());
@@ -84,103 +86,11 @@ pub fn apply(data: &Fields, p: &mut Import, chip: &Chip) {
                 _ => notes.push("unresolved or unsupported repetition counter"),
             }
         }
-        let mut filters = std::collections::BTreeSet::new();
-        for pad in &d.pins {
-            let Some(pin) = p.hardware.pins.get(pad) else {
-                continue;
-            };
-            let Some((_, suffix)) = pin.split_once("_CH") else {
-                continue;
-            };
-            let complementary = suffix.ends_with('N');
-            let Ok(ch) = suffix.trim_end_matches('N').parse::<u8>() else {
-                continue;
-            };
-            if !(1..=4).contains(&ch) {
-                continue;
-            }
-            let bit = 1 << (ch - 1);
-            let polarity = if complementary {
-                "OCNPolarity"
-            } else {
-                "OCPolarity"
-            };
-            if let Some(r) = choice(&format!("{polarity}_{ch}"))
-                .or_else(|| (ch == 1).then(|| choice(polarity)).flatten())
-            {
-                match r {
-                    "TIM_OCPOLARITY_LOW" | "TIM_OCNPOLARITY_LOW" => {
-                        *d.settings
-                            .entry(if complementary {
-                                "n_active_low".into()
-                            } else {
-                                "active_low".into()
-                            })
-                            .or_default() |= bit;
-                    }
-                    "TIM_OCPOLARITY_HIGH" | "TIM_OCNPOLARITY_HIGH" => (),
-                    _ => notes.push("unsupported output polarity"),
-                }
-            }
-            if complementary {
-                *d.settings.entry("complementary".into()).or_default() |= bit;
-                continue;
-            }
-            if choice(&format!("IC{ch}Polarity")) == Some("TIM_ICPOLARITY_FALLING") {
-                *d.settings.entry("falling".into()).or_default() |= bit;
-            }
-            if data.contains_key(&key(&format!("IC{ch}Filter"))) {
-                match number(data, &key(&format!("IC{ch}Filter"))) {
-                    Some(f @ 0..=15) => {
-                        filters.insert(f);
-                    }
-                    _ => notes.push("unresolved input filter"),
-                }
-            }
-            if encoder {
-                continue;
-            }
-            let indexed = format!("TIM_CHANNEL_{ch}");
-            let mut roles = std::collections::BTreeSet::new();
-            for (k, (_, v)) in data {
-                let text = if k.starts_with(&format!("SH.S_{pin}."))
-                    || k.starts_with(&format!("SH.S_{pin}_ETR."))
-                {
-                    v.as_str()
-                } else if k.starts_with(&key("Channel")) && v == &indexed {
-                    k.as_str()
-                } else {
-                    continue;
-                };
-                let role = text.to_ascii_lowercase().replace([' ', '_'], "");
-                if role.contains("pwmgeneration") || role.contains("pwmchannel") {
-                    roles.insert("pwm");
-                } else if role.contains("inputcapture") || role.contains("inputchannel") {
-                    roles.insert("capture");
-                } else if role.contains("outputcompare")
-                    && data
-                        .get(&key(&format!("OCMode_{ch}")))
-                        .is_some_and(|(_, v)| v == "TIM_OCMODE_TOGGLE")
-                {
-                    roles.insert("compare");
-                }
-            }
-            if roles.len() == 1 {
-                let mode = *roles.first().unwrap();
-                *d.settings.entry(mode.into()).or_default() |= bit;
-            } else if d.route_timer(chip.driver) || !roles.is_empty() {
-                notes.push("review channel role, including capture or PWM, before enabling");
-            } else {
-                p.warnings.push(format!(
-                    "{} CH{ch} uses legacy CH1 default without a mode declaration",
-                    d.name
-                ));
-            }
-        }
-        if filters.len() > 1 {
-            notes.push("input filter must be the same on selected inputs")
-        } else if let Some(&f) = filters.first().filter(|&&f| f != 0) {
-            d.settings.insert("input_filter".into(), f);
+        if channels::collect(data, d, chip.driver, encoder, &p.hardware.pins, &mut notes) {
+            p.warnings.push(format!(
+                "{} CH1 uses legacy CH1 default without a mode declaration",
+                d.name
+            ));
         }
         let one = data.get(&key("OnePulseMode")).map(|(_, v)| v.as_str());
         if one == Some("TIM_OPMODE_SINGLE") {

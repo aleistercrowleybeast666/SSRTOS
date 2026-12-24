@@ -8,6 +8,14 @@ pub const ADVANCED: u32 = 1;
 pub const ENCODER: u32 = 2;
 pub const ONE_PULSE: u32 = 4;
 pub const TRGO: u32 = 8;
+/// Only active when at least one timer uses per-channel options. Legacy
+/// descriptors use the common ICxF and leave the high halves untouched.
+pub const CHANNELS: u32 = 1 << 29;
+const EXT: bool = cfg!(any(
+    test,
+    feature = "ip-timer-channels",
+    not(feature = "fixed-ip")
+));
 const CEN: u32 = 1;
 const OPM: u32 = 8;
 const ARPE: u32 = 128;
@@ -61,6 +69,22 @@ impl Route {
         use super::silicon::g474;
         self.hw == g474::TIM1 || self.hw == g474::TIM8 || self.hw == g474::TIM20
     }
+    fn pwm2_mask(&self) -> u32 {
+        if EXT && self.flag(CHANNELS) && !self.flag(ENCODER) {
+            self.words[5] >> 16 & 15
+        } else {
+            0
+        }
+    }
+    fn capture_mode(&self, i: u32) -> u32 {
+        if EXT && self.flag(CHANNELS) {
+            let filter = (self.words[3] >> (16 + i * 4)) & 15;
+            let divider = (self.words[5] >> (24 + i * 2)) & 3;
+            let input = 1 + ((self.words[4] >> (8 + i)) & 1);
+            return input | divider << 2 | filter << 4;
+        }
+        1 | ((self.words[4] >> 8 & 15) << 4)
+    }
     fn gate_mask(&self) -> u32 {
         let mut mask = 0;
         let n = self.words[3] >> 12 & 15;
@@ -70,6 +94,10 @@ impl Route {
             let bit = 1 << k;
             if (self.inputs() | self.outputs()) & bit != 0 {
                 mask |= 1 << (4 * k)
+            }
+            if EXT && self.flag(CHANNELS) && self.words[4] & (bit << 12) != 0 {
+                // CCxP and CCxNP together, never the complementary output enable.
+                mask |= 10 << (4 * k)
             }
             if falling & bit != 0 {
                 mask |= 2 << (4 * k)
@@ -83,9 +111,13 @@ impl Route {
     fn channel_mode(&self, i: u32) -> u32 {
         let bit = 1 << i;
         if self.inputs() & bit != 0 {
-            1 | ((self.words[4] >> 8 & 15) << 4)
+            if EXT {
+                self.capture_mode(i)
+            } else {
+                1 | ((self.words[4] >> 8 & 15) << 4)
+            }
         } else if self.words[3] & bit != 0 {
-            if self.flag(ONE_PULSE) {
+            if self.flag(ONE_PULSE) || EXT && (self.pwm2_mask() & bit) != 0 {
                 0x78
             } else {
                 0x68
@@ -130,6 +162,17 @@ impl Route {
             || n & 8 != 0 && !self.fourth_pair()
         {
             return Err(SsResult::Invalid);
+        }
+        if EXT && self.flag(CHANNELS) {
+            let both = self.words[4] >> 12 & 15;
+            let indirect = self.words[4] >> 8 & 15;
+            let capture = self.words[3] >> 8 & 15;
+            if (indirect | both) & !capture != 0
+                || both & (self.words[4] >> 4) != 0
+                || self.pwm2_mask() & !self.words[3] != 0
+            {
+                return Err(SsResult::Invalid);
+            }
         }
         let count = self.channels();
         if self.inputs() | self.outputs() >= (1 << count)
@@ -178,7 +221,10 @@ impl Route {
         }
         for k in 0..count {
             if self.outputs() & (1 << k) != 0 {
-                let zero = if self.flag(ONE_PULSE) || self.words[3] & (1 << k) == 0 {
+                let zero = if self.flag(ONE_PULSE)
+                    || self.words[3] & (1 << k) == 0
+                    || (EXT && self.pwm2_mask() & (1 << k) != 0)
+                {
                     self.words[2]
                 } else {
                     0
@@ -370,7 +416,14 @@ mod tests {
     }
     #[test]
     fn fourth_pair_reaches_ccer_only_when_supported_and_running() {
-        for hw in [g474::TIM1, g474::TIM8, g474::TIM20, f407::TIM1, h743::TIM8, g474::TIM15] {
+        for hw in [
+            g474::TIM1,
+            g474::TIM8,
+            g474::TIM20,
+            f407::TIM1,
+            h743::TIM8,
+            g474::TIM15,
+        ] {
             let mut p = plan(hw, 0x8008, ADVANCED | 8 << 16);
             p.words[5] = 8 << 12;
             let b = p.hw.base;
@@ -424,6 +477,56 @@ mod tests {
         assert!(pos(b + EGR, 1) < pos(b + 4, 32));
         assert!(pos(b + 4, 32) < pos(b, ARPE | OPM | CEN));
         assert_eq!(io.read(b + CCER), 0);
+    }
+    #[test]
+    fn paired_input_edges_dividers_and_pwm2_never_share_output_enable() {
+        for hw in [f407::TIM3, g474::TIM4, h743::TIM2] {
+            // CH1 direct, CH2 indirect TI1, CH3 both, CH4 PWM2.
+            let mut p = plan(hw, 0x0fc20708, CHANNELS | 2 << 4 | 2 << 8 | 4 << 12);
+            p.words[5] = 8 << 16 | 0x39 << 24;
+            let b = p.hw.base;
+            let mut io = Model::default();
+            latch(&mut io, b);
+            p.init(&mut io).unwrap();
+            assert_eq!(io.map[&(b + CCMR1)], 0xca25);
+            assert_eq!(io.map[&(b + CCMR1 + 4)], 0x78fd);
+            assert_eq!(io.map[&(b + CCR1 + 12)], 1000);
+            assert_eq!(p.transfer(&mut io, req(Operation::Pwm, 4, 123)), Ok(0));
+            assert_eq!(io.map[&(b + CCR1 + 12)], 123);
+            latch(&mut io, b);
+            p.timer_command(&mut io, TimerCommand::Run(true)).unwrap();
+            assert_eq!(io.map[&(b + CCER)], 0x1b31);
+            p.timer_command(&mut io, TimerCommand::Run(false)).unwrap();
+            assert_eq!(io.map[&(b + CCER)], 0);
+            p.words[4] |= 8 << 12;
+            assert_eq!(p.init(&mut io), Err(SsResult::Invalid));
+        }
+    }
+    #[test]
+    fn all_input_capture_channels_program_their_own_bits() {
+        for k in 0..4 {
+            for filter in 0..16 {
+                for code in 0..4 {
+                    let mut p = plan(
+                        h743::TIM3,
+                        (1 << (8 + k)) | filter << (16 + 4 * k),
+                        CHANNELS | (1 << (12 + k)),
+                    );
+                    p.words[5] = code << (24 + 2 * k);
+                    assert_eq!(p.gate_mask(), 11 << (4 * k));
+                    for ch in 0..4 {
+                        assert_eq!(
+                            p.channel_mode(ch),
+                            if ch == k {
+                                1 + 4 * code + 16 * filter
+                            } else {
+                                0
+                            }
+                        );
+                    }
+                }
+            }
+        }
     }
     #[test]
     fn two_outputs_compare_and_capture_have_independent_registers() {

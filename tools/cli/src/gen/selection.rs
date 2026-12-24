@@ -44,6 +44,9 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             }
             if ss_config::routing::timer(&d.name) {
                 selected.insert("ip-timer");
+                if d.extended_timer() {
+                    selected.insert("ip-timer-channels");
+                }
             }
             if ss_config::routing::spi(&d.name) {
                 selected.insert("ip-step-spi");

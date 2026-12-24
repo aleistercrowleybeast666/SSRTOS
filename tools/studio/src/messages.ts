@@ -1,5 +1,17 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  关闭通道: 'Channel off',
+  翻转比较: 'Compare toggle',
+  直接捕获: 'Direct capture',
+  间接捕获: 'Indirect capture',
+  上升沿: 'Rising',
+  下降沿: 'Falling',
+  双边沿: 'Both edges',
+  边沿: 'Edge',
+  通道掩码与极性: 'Channel masks and polarity',
+  '按通道选择功能，再分配对应引脚。间接捕获使用配对输入脚。ICxF 留空时沿用 input_filter，ICxPSC 为每几次事件捕获一次。':
+    'Select a role per channel, then assign pins. Indirect capture uses the paired TI input. A blank ICxF inherits input_filter. ICxPSC selects how many events to count per capture.',
+  'Protected 保留预算定时器': 'Protected reserves this budget timer',
   '微秒、频率、纳秒和周期计数只填一种。仅微秒模式的比较和捕获值使用 µs，其余均用计数。PSC 仅配合周期计数。':
     'Choose just one of µs, frequency, ns or counts. Only the µs mode uses µs for compare and capture. Other modes use counts. PSC requires a count period.',
   '计数周期频率 (Hz)': 'Counter cycle frequency (Hz)',

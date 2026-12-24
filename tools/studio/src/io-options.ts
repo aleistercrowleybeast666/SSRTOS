@@ -10,6 +10,107 @@ export function reference(name: string) {
   return state.catalog.devices[model().hardware.mcu]?.[name]?.adc?.vref != null
 }
 
+function timerChannels(
+  d: Device,
+  count: number,
+  f: (key: string, label: string, choices?: Options) => string,
+) {
+  const o = d.settings,
+    channels = []
+  const set = (key: string, mask: number, on: boolean) => {
+    const next = on ? o[key] | mask : o[key] & ~mask
+    if (next) o[key] = next
+    else delete o[key]
+  }
+  for (let i = 0; i < count; i++) {
+    const bit = 1 << i,
+      n = i + 1,
+      name = 'CH' + n,
+      pair = (i ^ 1) + 1
+    const enc = o.encoder === 1 && i < 2
+    const role = enc
+      ? 'encoder'
+      : o.pwm & bit
+        ? o.pwm2 & bit
+          ? 'pwm2'
+          : 'pwm'
+        : o.compare & bit
+          ? 'compare'
+          : o.capture & bit
+            ? o.indirect & bit
+              ? 'paired'
+              : 'capture'
+            : 'off'
+    const labels: Record<string, string> = {
+      off: tr('关闭通道'),
+      pwm: 'PWM1',
+      pwm2: 'PWM2',
+      compare: tr('翻转比较'),
+      capture: tr('直接捕获') + ' TI' + n,
+    }
+    if (count > 1) labels.paired = tr('间接捕获') + ' TI' + pair
+    if (enc) labels.encoder = tr('编码器') + ' TI' + n
+    const key = 'timerRole' + n
+    const entry = field(name, { [key]: role }, key, {
+      choices: Object.keys(labels),
+      choiceLabels: labels,
+      render: true,
+      disabled: !!o.encoder,
+      onChange(v: string) {
+        const capture = v === 'capture' || v === 'paired',
+          pwm = v === 'pwm' || v === 'pwm2'
+        set('capture', bit, capture)
+        set('indirect', bit, v === 'paired')
+        set('pwm', bit, pwm)
+        set('pwm2', bit, v === 'pwm2')
+        set('compare', bit, v === 'compare')
+        if (!capture) {
+          set('both_edges', bit, false)
+          set('falling', bit, false)
+          delete o['ic' + n + '_filter']
+          delete o['ic' + n + '_div']
+        }
+        if (!pwm && v !== 'compare') set('active_low', bit, false)
+      },
+    })
+    const controls = [entry]
+    const filter = 'ic' + n + '_filter',
+      div = 'ic' + n + '_div'
+    if (enc || o.capture & bit) {
+      const edge = 'timerEdge' + n
+      const choices: Record<string, string> = { rising: tr('上升沿'), falling: tr('下降沿') }
+      if (!enc && profile().driver !== 'f103') choices.both = tr('双边沿')
+      controls.push(
+        field(
+          name + ' · ' + tr('边沿'),
+          { [edge]: o.both_edges & bit ? 'both' : o.falling & bit ? 'falling' : 'rising' },
+          edge,
+          {
+            choices: Object.keys(choices),
+            choiceLabels: choices,
+            render: true,
+            onChange(v: string) {
+              set('falling', bit, v === 'falling')
+              set('both_edges', bit, v === 'both')
+            },
+          },
+        ),
+      )
+    }
+    if (enc || o.capture & bit || o[filter] != null)
+      controls.push(
+        f(
+          filter,
+          name + ' · ICxF',
+          Array.from({ length: 16 }, (_, j) => j),
+        ),
+      )
+    if (o.capture & bit || o[div] != null) controls.push(f(div, name + ' · ICxPSC', [1, 2, 4, 8]))
+    channels.push(grid(...controls))
+  }
+  return stack(...channels)
+}
+
 function spiSelects(
   d: Device,
   f: (key: string, title: string, choices: Options) => string,
@@ -366,7 +467,9 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
           : 4
     const advanced = [1, 8, 15, 16, 17, 20].includes(n)
     content.push(
-      n === 5 ? note(tr('TIM5 仅 Standard 可用。Protected 保留该定时器及 IRQ 50。')) : '',
+      profile().budget_timer?.[0] === name
+        ? note(tr('Protected 保留预算定时器') + ' ' + name + ' · IRQ ' + profile().budget_timer?.[1])
+        : '',
       note(
         tr(
           '微秒、频率、纳秒和周期计数只填一种。仅微秒模式的比较和捕获值使用 µs，其余均用计数。PSC 仅配合周期计数。',
@@ -388,7 +491,6 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
               4: 'Center 3',
             })
           : '',
-        ...(count ? fields('pwm capture compare falling input_filter active_low') : []),
         count === 4 ? f('encoder', tr('编码器'), flags, true) : '',
         count === 4 && o.encoder
           ? f('encoder_input', tr('编码器输入'), { 1: 'TI1', 2: 'TI2', 3: 'TI12' })
@@ -398,6 +500,22 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         ...(advanced ? fields('complementary deadtime_ticks n_active_low repetition') : []),
       ),
       `<div class="note" data-timer-plan="${esc(name)}" aria-live="polite" hidden></div>`,
+      count
+        ? note(
+            tr(
+              '按通道选择功能，再分配对应引脚。间接捕获使用配对输入脚。ICxF 留空时沿用 input_filter，ICxPSC 为每几次事件捕获一次。',
+            ),
+          )
+        : '',
+      count ? timerChannels(d, count, f) : '',
+      count
+        ? `<details data-id="tim-masks-${esc(name)}"><summary>${esc(tr('通道掩码与极性'))}</summary>${grid(
+            ...'pwm pwm2 capture compare indirect falling both_edges input_filter active_low'
+              .split(' ')
+              .filter((k) => k !== 'both_edges' || driver !== 'f103' || o[k] != null)
+              .map((k) => f(k, '', undefined, true)),
+          )}</details>`
+        : '',
       count ? note(tr('通道掩码按 CH1 至 CH4 对应位 0 至 3。编码器使用 CH1 和 CH2，周期单位为计数。')) : '',
       advanced ? note(tr('死区按 tDTS 计数。超过 127 后仅接受硬件能精确表示的值。')) : '',
     )

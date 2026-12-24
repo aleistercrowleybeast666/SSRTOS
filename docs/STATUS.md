@@ -1219,3 +1219,8 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 ## 驱动专项 11g　定时器整除缺陷与独立周期核查
 
 [原 ELF](../tests/engineering/timer-clock-before.json) 在 F407 TIM3、12.5 MHz 下将 1000 µs 配成 960 µs，旧核查返回 PASS。通用路由的微秒配置现要求精确 1 MHz，另可用频率、纳秒自动求最大计数分辨率，或显式 PSC、ARR+1。制品验证器单独检查单位和完整周期。SSStudio 显示计数、CCR 单位，配置失效时隐藏旧值。[复验](../tests/engineering/timer-clock.json) 2 Standard + 2 Protected，5 类配置和 4 处制品改变拒绝。自动求解后标称 1000 µs，F407 9528 B Flash、8616 B RAM 与原制品等大。既有 timer_build 四系列 7 工程通过，6 处修改拒绝。8 个 Rust 包 498 测试与 Edge --devices 通过。没有变更板端执行逻辑或调度，未测物理周期。
+
+## 驱动专项 11h　成对捕获和 PWM 通道独立设置
+
+原生 TIM 增加每路 ICxF、ICxPSC、非 F103 双沿、配对 TI 和常规 PWM2。SSStudio 通道选择器可操作，保留手动位掩码，预算源按料号提示。IOC 解析通道限定参数、别名和成对输入，矛盾、非直接编码器、未知极性及特殊 TRC 等停在复核。六字描述符和 C/Rust 调用不变，扩展路径按需构建。没有变更调度、预算或通用授权。
+[混合 IOC](../tests/host/fixtures/timer-mixed.ioc) 的 Standard 与 Protected 预览、读写授权、再导入和 ELF 字段核对通过。[六个 ARM 工程](../tests/engineering/timer-channels.json) 3 Standard 和 3 Protected，12 次配置拒绝、34 次制品改变拒绝。第一次负例触发了更早的引脚不一致，保留配对输入后复测目标掩码拒绝。旧 F407 例保持 11400/8712 B。215 料号本地 CMSIS/CubeMX 核对、503 项 Rust 测试和 Edge --devices 通过。外部捕获、真实占空比与触发时序仍未实测。

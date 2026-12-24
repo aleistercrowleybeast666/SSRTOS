@@ -161,7 +161,7 @@ F103 的单个控制器采用同一组 AFIO 映射。CLI 对所有已启用引�
 
 ## 通用和高级定时器
 
-支持 F103 的 TIM1 至 4、F405/F407 的 TIM1 至 14、G474 的 TIM1 至 8 和 TIM15/16/17/20、H743 的 TIM1 至 8 和 TIM12 至 17。以封装路由为准。保留原先单路与无引脚 `internal_pwm` 接口。TIM5 仅供 Standard 使用，Protected 仍保留 TIM5 及 IRQ 50。TIM6/7 是基础计数器。TIM9/12/15 提供两路，TIM10/11/13/14/16/17 提供一路。其他定时器使用已映射的 CH1 至 CH4。参考 [ST AN4013](https://www.st.com/resource/en/application_note/an4013-stm32-crossseries-timer-overview-stmicroelectronics.pdf)。
+支持 F103 的 TIM1 至 4、F405/F407 的 TIM1 至 14、G474 的 TIM1 至 8 和 TIM15/16/17/20、H743 的 TIM1 至 8 和 TIM12 至 17。以封装路由为准。保留原先单路与无引脚 `internal_pwm` 接口。Protected 保留当前型号的预算比较源和 IRQ，通常为 TIM5，部分 G4 使用 TIM2。以 `ss platform` 和编辑器提示为准。TIM6/7 是基础计数器。TIM9/12/15 提供两路，TIM10/11/13/14/16/17 提供一路。其他定时器使用已映射的 CH1 至 CH4。参考 [ST AN4013](https://www.st.com/resource/en/application_note/an4013-stm32-crossseries-timer-overview-stmicroelectronics.pdf)。
 
 ```toml
 [pins]
@@ -177,6 +177,9 @@ settings={init=1, period_us=1000, pwm=3, capture=4, falling=4, compare=8}
 ```
 
 - 位 0..3 表示 CH1..4。`pwm` 为 PWM1，`compare` 是匹配翻转，`capture` 为直接输入，三种掩码不能重叠。输入默认上升沿，`falling` 选择下降沿，`input_filter` 为 0..15。输出和互补输出的低有效掩码分别是 `active_low`、`n_active_low`。
+- SSStudio 的通道选择器按 CH1 至 CH4 选择 PWM1、PWM2、翻转比较、直接捕获或配对捕获。保留可展开的高级掩码。普通 PWM 用 `pwm` 选择输出，`pwm2` 是其中采用 PWM 模式 2 的位，默认全为模式 1。两种模式都写 CCR 比较值。向上计数时，模式 1 在 CNT 小于 CCR 时有效，模式 2 在其余部分有效。模式 2 初始化时写入 ARR 加一，运行前请先显式设置比较值。单脉冲保留原有周期末尾脉冲宽度语义。
+- `capture` 选择可读端点，`falling` 选择下降沿。具备 CCxNP 的已适配系列除 F103 外可用 `both_edges` 捕获双沿，同一通道不再设置 `falling`。这只记录时间戳，不附带边沿类型。编码器不接受双沿或捕获事件分频。各通道的 `ic1_filter` 至 `ic4_filter` 覆盖共用 `input_filter`，0 关闭滤波，1..15 是 ICxF 字段。每个捕获端点可用 `ic1_div` 至 `ic4_div` 设置每 1、2、4 或 8 个有效事件记录一次。参见 [RM0090 的捕获模式和极性设置](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=694)。
+- `indirect` 将选中的捕获端点改接同组的另一输入，CH1/CH2 一组，CH3/CH4 一组。比如 `capture=3, indirect=2, falling=2` 只分配 CH1 引脚，CH1 与 CH2 分别捕获 TI1 的上升沿和下降沿。两个端点各自需要读权限。这里保留自由运行计数器，差值和计数回绕由应用处理。没有自动打开从模式复位、TRC、异步 DMA 或任意 IRQ 回调。见[混合 IOC](../tests/host/fixtures/timer-mixed.ioc)与[跨系列 ARM 制品](../tests/engineering/timer-channels.json)。
 - 原有 `period_us` 使用 1 MHz 时基，输出和捕获值单位为 µs。精确配置用 `prescaler` 作为原始 PSC，`period_counts` 作为 ARR 加一，脉宽和捕获值单位为计数。普通 16 位配置允许 2..65535 计数，纯计数和捕获可以到 65536，32 位 TIM2、TIM5 可更长。全通道定时器可选 `counter_mode` 为 0 递增、1 递减、2..4 中心对齐模式 1..3。向下或中心对齐使用显式计数或自动求解。中心对齐每个上下周期是 2 × ARR 个计数。IOC 导入仅在原分频确实对应 1 MHz 且语义等价时转换为微秒。
 - 也可以填 `frequency_hz=1000` 或 `period_ns=1000000` 自动求解单个完整计数周期，不与手动 PSC、其他周期参数、编码器或 ADC TRGO 混用。以整数源时钟精确求解，选最小可用 PSC，不作近似。自动模式的捕获、比较与 PWM API 都使用计数。比如 TIM3 输入 12.5 MHz，`frequency_hz=1000,pwm=1` 得到 PSC 0、ARR 12499，向上计数 50% 占空比写 6250。相同频率中心对齐为 PSC 0、ARR 6250。`ss platform 工程 --json` 的 `timers` 和 SSStudio 参数区显示标称结果，不计 RCR、单次启动、触发、外部时钟误差和 GPIO 传播。编码器不预测外部频率。
 - 旧 `period_us` 要求 TIM 输入是整 MHz，否则无法精确表达 1 µs 单位。涉及此限制的工程请迁移并重新核对 CCR 数据，见[原失败](../tests/engineering/timer-clock-before.json)和[新制品检查](../tests/engineering/timer-clock.json)。
