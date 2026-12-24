@@ -27,6 +27,11 @@ typedef struct
 extern "C" {
 #endif
 SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8_t *block);
+/* Named QUADSPI owner. Address in bytes. Use 32 bytes on PROGRAM
+ * start and READ poll. Supply NULL, 0 on every other phase. The NOR
+ * wrapper rejects SD controllers before passing the buffer to the OS. */
+SsResult ss_driver_nor_try(SsId device, uint32_t code, uint32_t address,
+    uint8_t *buffer, uint32_t bytes);
 /* Named card owner only. Use READ or PROGRAM with optional POLL or CANCEL.
  * Repeat first and blocks on each call. Pass a live stack array of blocks*512
  * bytes on PROGRAM start and READ poll, NULL on all other steps. */

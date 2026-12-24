@@ -10,10 +10,11 @@ pub const fn qspi(kernel_hz: u32) -> Option<u32> {
     Some(((kernel_hz.div_ceil(1_000_000) - 1) << 24) | 1)
 }
 
-pub(crate) const fn quad_control<R: Registers>() -> Option<u32> {
+pub(crate) const fn quad_control<R: Registers, const G4: bool>() -> Option<u32> {
     qspi(match R::SERIAL_HZ {
         Some(rates) => rates[2],
-        None => 64_000_000,
+        None if G4 => super::silicon::g474::HSI,
+        None => super::silicon::h743::HSI,
     })
 }
 
@@ -134,13 +135,13 @@ const fn words(card: Option<Card>) -> Words {
     }
 }
 
-pub(crate) struct Fixed<R>(core::marker::PhantomData<R>);
-impl<R: Registers> Fixed<R> {
+pub(crate) struct Fixed<R, const G4: bool = false>(core::marker::PhantomData<R>);
+impl<R: Registers, const G4: bool> Fixed<R, G4> {
     pub const SDIO: Words = words(sdio::<R>(false));
     pub const SDIO_RAW: u32 = words(sdio::<R>(true)).startup;
     pub const SDMMC: Words = words(sdmmc::<R>(false));
     pub const SDMMC_RAW: u32 = words(sdmmc::<R>(true)).startup;
-    pub const QUAD: u32 = match quad_control::<R>() {
+    pub const QUAD: u32 = match quad_control::<R, G4>() {
         Some(v) => v,
         None => 0,
     };

@@ -141,6 +141,33 @@ fn gpio(chip: &chip::Chip, pad: &str) -> Option<String> {
     chip.allows_pad(bank, index)
         .then(|| format!("GPIO{}", char::from(b'A' + bank)))
 }
+// Normalize the instance and all of its pin and property labels before
+// matching ownership. No aliases may silently replace another property.
+fn rename_ip(raw:&mut Fields,long:&str,short:&str)->Result<(),String>{
+        for (key, (_, v)) in raw.iter_mut() {
+            if numbered(key, "Mcu.IP") && v == long {
+                *v = short.to_owned()
+            } else if key.ends_with(".Signal") {
+                if let Some(suffix)=v.strip_prefix(long).filter(|tail|tail.starts_with('_')){
+                    *v=format!("{short}{suffix}");
+                }
+            }
+        }
+        let prefix = format!("{long}.");
+        for key in raw
+            .keys()
+            .filter(|k| k.starts_with(&prefix))
+            .cloned()
+            .collect::<Vec<_>>()
+        {
+            let val = raw.remove(&key).unwrap();
+            let target = format!("{short}.{}", &key[prefix.len()..]);
+            if raw.insert(target.clone(), val).is_some() {
+                return Err(format!("SS611 duplicate {target} and {key}"));
+            }
+        }
+    Ok(())
+}
 fn normalized(s: &str) -> &str {
     if let Some(signal) = timer::signal(s) {
         return signal;
@@ -169,6 +196,9 @@ pub fn parse_board(
 ) -> Result<Import, String> {
     let mut data = fields(raw)?;
     let chip = part(&data, selected)?;
+    if chip.driver=="g474" && !chip.excludes("QUADSPI"){
+        rename_ip(&mut data,"QUADSPI1","QUADSPI")?;
+    }
     supervision::aliases(&mut data, chip)?;
     can::aliases(&mut data, chip)?;
     usb::aliases(&mut data,chip.driver);
@@ -579,6 +609,10 @@ pub fn parse_board(
         }
     }
     for &name in activate {
+        let name=if chip.driver=="g474" && name=="QUADSPI1" {"QUADSPI"} else {name};
+        if name=="QUADSPI" {
+            import.warnings.push("QUADSPI uses Bank 1, indirect 1-1-1 SDR. Review chip select, pin routing, clock and media type separately. No automatic NOR writes.".into());
+        }
         if let Some(dev) = devices.get_mut(name) {
             dev.settings.insert("init".into(), 1);
         } else {
@@ -709,6 +743,26 @@ mod tests {
         )
         .unwrap();
         assert!(!p.conflicts.is_empty());
+    }
+    #[test]
+    fn quadspi_alias_keeps_one_controller_without_activating_media_writes() {
+        let ioc="Mcu.CPN=STM32G474RET6\nMcu.IP0=QUADSPI1\nPB10.Signal=QUADSPI1_CLK\nPB11.Signal=QUADSPI1_BK1_NCS\nPB1.Signal=QUADSPI1_BK1_IO0\nPB0.Signal=QUADSPI1_BK1_IO1\nPA7.Signal=QUADSPI1_BK1_IO2\nPA6.Signal=QUADSPI1_BK1_IO3\n";
+        for enabled in ["QUADSPI","QUADSPI1"] {
+            let p=parse(ioc,None,&[enabled]).unwrap();
+            assert!(p.unknown.is_empty() && p.conflicts.is_empty());
+            assert_eq!(p.hardware.devices.len(),1);
+            let d=&p.hardware.devices[0];
+            assert_eq!(d.name,"QUADSPI");
+            assert_eq!(d.settings.len(),1);
+            assert_eq!(d.settings["init"],1);
+            assert!(d.has_signals(&p.hardware,&["CLK","BK1_NCS","BK1_IO0","BK1_IO1","BK1_IO2","BK1_IO3"]));
+        }
+        assert!(parse(&(ioc.to_string()+"QUADSPI1.ClockPrescaler=8\nQUADSPI.ClockPrescaler=2"),None,&[]).is_err());
+        for part in ["G431KBT6","G491KCU6","G4A1KEU6"] {
+            let p=parse(&ioc.replace("G474RET6",part),None,&["QUADSPI"]).unwrap();
+            assert!(!p.conflicts.is_empty());
+            assert!(p.hardware.devices.iter().all(|d| d.name!="QUADSPI"));
+        }
     }
     #[test]
     fn shared_de_and_rts_aliases_do_not_force_flow_control() {

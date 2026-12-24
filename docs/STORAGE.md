@@ -130,6 +130,23 @@ F4 SDIO 和 H7 SDMMC1 的具名卡服务可在原有 settings 增加 `bus_width=
 
 保留静态卡时钟。在名义 50/200 kHz 下，每传送 32 字节数据，四线所需纯数据时长约为 1.28/0.32 ms。该计算未包括卡等待、协议开销和软件处理，不能作为吞吐承诺。PIO 需核对服务间隔和 FIFO 余量。H743 的持续传输宜另行评估 IDMA。四线、连续多块和 IDMA 的硬件结果仍为 UNKNOWN，历史单线数据不能替代。模型测试见 [sd/tests.rs](../platform/stm32/src/sd/tests.rs)，交叉构建见 [card_width.py](../tests/engineering/card_width.py)。
 
+## QUADSPI 具名服务与普通识别
+
+```powershell
+ss new Sample serial_nor --mcu STM32G474RET6
+ss assess board.ioc --enable QUADSPI
+ss new Imported serial_nor --ioc board.ioc --enable QUADSPI --preview
+ss new Imported serial_nor --ioc board.ioc --enable QUADSPI --review <预览返回的摘要>
+```
+
+[serial_nor](../examples/serial_nor) 使用两个保护分区。周期应用只提交请求和取回应，`nor` 软实时线程在自己的窗口内分步读取扇区 0 的前 32 字节。内核没有等待介质的路径。客户端只保留申请、成功和错误计数，不输出介质内容。读写操作受固定范围和独占权限控制。检查实际板卡的 CLK、BK1_NCS 和 BK1_IO0…3 六条线，避免与其他设备冲突。模板给出的引脚只代表复用可行。
+
+- CubeMX 的 G4 `QUADSPI1` 归入同一物理控制器 `QUADSPI`。在 SSStudio 导入时仅启用这个控制器，重算后选 Protected 的专用模板。通用模板的原始访问拒绝结论会保留。IOC 无法证明外接器件型号、供电、上拉或数据布局。未解释的参数须自行复核。
+- Standard 可使用索引 0 读 JEDEC，索引 1…64 读 SFDP。该路径不会进入纯具名服务镜像。Protected 需要具名服务、静态缓冲区、软实时预算和明确授权。写入还需 `write_blocks = 1`、可写客户或记录路由、读写权限及对应区间，模板均不启用。
+- 介质适配限 W25Q64JV，JEDEC `EF 40 17`，8 MiB，Bank 1 间接 1-1-1 SDR，名义串行时钟至多 1 MHz。C 的 `ss_driver_nor_try` 与 Rust 的 `Device::nor_try(NorAction, ...)` 使用字节地址。读写按 32 字节对齐，擦除按 4096 字节对齐，程序启动或读轮询需 32 字节栈缓冲，其他步骤传空。权限的单位是 4096 字节扇区。标准消息服务用 `ss_service_media_step` 或 Rust `ss::storage::advance_media_try`。不要在同一控制器交错使用直接调用与消息传输。
+- [G4 RM0440 §20](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=570) 的 FIFO 为 16 字节，按两条命令完成 32 字节读写。[H7 RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 使用 32 字节 FIFO。所有读取都带指令，避开 [ES0430 §2.6.1](https://www.st.com/resource/en/errata_sheet/dm00500968-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf) 的纯数据阶段限制。G4 在写使能前检查两半都无需 0→1，分别检查 WEL、等待 WIP 清零、读回核对。中途取消或部分写入无法确认时隔离。掉电可能留下部分写入，调用方需要保留恢复信息，禁止假定 32 字节写入原子性。
+- 98 个可选配置来自 75 个 G4 和 23 个 H7。G431/G441 无对应外设，G491/G4A1 的 32 引脚封装缺 BK1_IO0。未覆盖外部并行映射、双 Flash、Bank 2、四线数据传输、DDR 或通用 NOR 等待时间。[主机测试](../platform/stm32/src/nor/tests.rs)、[八个增量构建](../tests/engineering/qspi-10c.json)和[双实例回归](../tests/engineering/qspi-dual-10c.json)只覆盖记录条件。新驱动的实板复核为 UNKNOWN。
+
 ## 静态分频与双介质镜像
 
 选好 CPU、PLL 和外设内核时钟后，执行 `ss platform <项目> --json` 查看 `storage_hz` 下的卡识别、数据和 QUADSPI 串行频率。计算细节见[时钟手册](STM32_CLOCKS.md)。F407 的 SDIO 输入 48 MHz 时，具名服务用最大偶分频 256，名义卡时钟为 187.5 kHz。H7 的 SDMMC1 输入 48 或 100 MHz 时，保守预设仍为 200 kHz。NOR 启动、访问和撤销检查使用同一份分频参数，若读回不符，拒绝继续复用控制器。通过[模型](../platform/stm32/src/nor/tests.rs)和[六组配置](../tests/engineering/storage_clock.py)复核。实际信号和吞吐需要对应硬件。

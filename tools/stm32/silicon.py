@@ -184,6 +184,22 @@ def compare(name, model, header):
                     RCC_AHB4LPENR_SRAM4LPEN=1<<29,BDMA_CCR_DIR=16,BDMA_CCR_CIRC=32,
                     BDMA_CCR_MINC=128,BDMA_CCR_PSIZE=3<<8,BDMA_CCR_MSIZE=3<<10).items()),
                 name+" BDMA register layout mismatch")
+    if "QUADSPI" in model["bases"]:
+        q=model["quad"]
+        rcc=header.peripheral("RCC")["registers"]
+        regs=header.peripheral("QUADSPI")["registers"]
+        sel="CCIPR2" if name=="g474" else "D1CCIPR"
+        require(q["fifo"]=={"g474":16,"h743":32}[name] and
+                header.irq["QUADSPI"]==q["irq"]<model["vectors"] and
+                all(regs[k]["offset"]==v for k,v in dict(CR=0,DCR=4,SR=8,FCR=12,DLR=16,CCR=20,
+                                                         AR=24,DR=32).items()) and
+                rcc["AHB3ENR"]["offset"]==q["gate"] and rcc[sel]["offset"]==q["mux"] and
+                header.macros.number("RCC_AHB3ENR_QSPIEN_Pos")==q["bit"] and
+                header.macros.number("RCC_"+sel+"_QSPISEL_Pos")==q["shift"] and
+                all(header.macros.number(k)==v for k,v in dict(
+                    QUADSPI_SR_FLEVEL_Msk=(2*q["fifo"]-1)<<8,QUADSPI_CR_PRESCALER_Msk=255<<24,
+                    QUADSPI_SR_BUSY=32,QUADSPI_SR_TCF=2,QUADSPI_CR_ABORT=2).items()),
+                name+" QUADSPI register or FIFO mismatch")
     if "DMA2D" in model["bases"]:
         dma2d=header.peripheral("DMA2D")["registers"]
         rcc=header.peripheral("RCC")["registers"]
@@ -244,6 +260,8 @@ def render(models):
     for name, model in models.items():
         lines += ["#[rustfmt::skip]", "pub mod " + name + " {", "    use super::{Instance, Ip};"]
         lines.append(f'    pub const HSI: u32 = {model["hsi"]};')
+        for k,v in model.get("quad",{}).items():
+            lines.append(f'    pub const QUAD_{k.upper()}: u32 = {v:#04x};')
         if usb:=model.get("usb_drd"):
             for k,v in usb.items():
                 lines.append(f'    pub const USB_{k.upper()}: u32 = {v:#010x};')

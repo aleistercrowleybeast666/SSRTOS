@@ -1,5 +1,7 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '仅启用 QUADSPI。独立服务只读第 0 扇区，烧录前核对芯片和 Bank 1 接线。':
+    'Enable only QUADSPI. The dedicated service has read access to sector 0 only. Check the exact part and Bank 1 wiring before flashing.',
   存储输出: 'Storage clock outputs',
   '标称频率，向上取整至 Hz': 'Nominal frequency rounded up to Hz',
   每个样本的转换次数: 'Conversions per sample',

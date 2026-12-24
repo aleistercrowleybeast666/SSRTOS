@@ -1131,3 +1131,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 - 修复 NOR 重新使用时仍硬编码 64 MHz 分频导致其他合法时钟持续 Busy 的问题。F4 SDIO、H7 SDMMC1 共用生成和驱动分频，时钟树显示名义卡速率。模型覆盖错误读回和旧参数。保护内核、公开接口及两份工程配置保持不变。
 - 在 `ae2e356` 单独复现 H743 双介质 128 KiB [SS503](../tests/engineering/storage-clock-before.json)。实参常量化、按需选入原始命令和分派后，同样六文件构建为 [119826 B Flash、68504 B RAM](../tests/engineering/storage-clock-default.json)，143 条生成模型检查，应用分区前仅余 960 B。
 - 446 项 Rust 测试、无默认特性时钟回归、58 个源码与 14+1 个汇编变更检查、Edge FatFs 向导通过。[另五份 ARM 镜像](../tests/engineering/storage-clock.json)覆盖 F407 40/48 MHz、H743 48/100 MHz、QSPI 输入 48/200 MHz 和混合设备。旧版 `storage_demo` Standard 构建核查通过，9784 B Flash。均未连接硬件，实测增量 UNKNOWN。
+
+## 驱动专项 10c · G4/H7 共用 QUADSPI 与只读 Protected 向导
+
+- [新模板](../examples/serial_nor)和[控制器说明](STORAGE.md)适用于本地资料核对过的 75 个 G4 和 23 个 H7 配置。映射表按封装筛选全套 Bank 1 信号。G431/G441 和缺少 BK1_IO0 的三款 32 脚型号未开放。具名服务与原始识别路径独立。C 和 Rust 新增检查设备与缓冲长度的 nor_try，沿用 SVC 155。
+- [共享实现](../platform/stm32/src/quad.rs)配合[事务状态机](../platform/stm32/src/nor.rs)按 16/32 字节 FIFO 分段。G4 写前检查全块，半途失败隔离，擦除后读回 256 次。452 个 Rust 测试、12 个主机 C 适配器组合、31 个错误配置、全部 98 组模板的创建与往返校验、Edge IOC 新建流程通过。VS Code 核对 336 个签名。
+- [8 个 ARM 制品](../tests/engineering/qspi-10c.json)含 4 个 Protected、4 个 Standard，9 次制品变更和 6 次配置拒绝。G474 IOC 读服务 94538 B Flash / 42624 B RAM，G471 可写版仅构建，G4A1 用 Rust 直接调用和异步服务。[H743 双实例](../tests/engineering/qspi-dual-10c.json)仍满足原 128 KiB 布局，分区前余 848 B。未接板、未发命令到介质，实板增量 UNKNOWN。

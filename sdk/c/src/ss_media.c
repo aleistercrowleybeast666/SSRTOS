@@ -14,6 +14,34 @@
 #define SS_STORAGE_CARD_MAX_BLOCKS 1u
 #endif
 
+SsResult ss_driver_nor_try(SsId device, uint32_t code, uint32_t address,
+    uint8_t *buffer, uint32_t bytes)
+{
+#ifdef SS_STORAGE_CONTROLLER_QUADSPI
+    const uint32_t action = code & UINT32_C(255);
+    const uint32_t phase = code >> 8u;
+    const uint32_t count = ((action == SS_MEDIA_PROGRAM && phase == 0u) ||
+        (action == SS_MEDIA_READ && phase == 1u)) ? SS_MEDIA_BLOCK : 0u;
+    const uint32_t alignment = action == SS_MEDIA_ERASE ? SS_MEDIA_SECTOR : SS_MEDIA_BLOCK;
+
+    if (device != SS_STORAGE_DEVICE) { return SS_DENIED; }
+    if (phase > 2u || action < SS_MEDIA_READ || action > SS_MEDIA_ERASE ||
+        address % alignment != 0u || bytes != count || ((buffer == NULL) != (count == 0u)))
+    {
+        return SS_INVALID;
+    }
+    if (action != SS_MEDIA_READ && SS_STORAGE_WRITABLE == 0u) { return SS_DENIED; }
+    return ss_driver_media_try(device, code, address, buffer);
+#else
+    (void)device;
+    (void)code;
+    (void)address;
+    (void)buffer;
+    (void)bytes;
+    return SS_UNSUPPORTED;
+#endif
+}
+
 SsResult ss_driver_card_try(SsId device, uint32_t code, uint32_t first,
     uint32_t blocks, uint8_t *buffer)
 {

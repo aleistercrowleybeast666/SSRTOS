@@ -156,7 +156,7 @@ settings={init=1, period_us=1000, pwm=3, capture=4, falling=4, compare=8}
 | [STM32F405](https://www.st.com/resource/en/datasheet/stm32f405zg.pdf) | R V Z | G | M4F，1 MiB。共用 F407 已核对的控制器，不提供以太网和 DCMI |
 | [STM32F407](https://www.st.com/resource/en/datasheet/stm32f407ze.pdf) | V Z I | E G | M4F，512 KiB/1 MiB。G 口以后的焊盘尚未列入 |
 | [STM32G474](https://www.st.com/resource/en/datasheet/stm32g474re.pdf) | C R M V Q | B C E | M4F，128/256/512 KiB。C 封装排除 UART4/5，保留 VDDIO2 等特殊供电引脚 |
-| [STM32H743](https://www.st.com/resource/en/datasheet/stm32h743zg.pdf) | V Z I B | G I | M7，1/2 MiB。V 封装排除 SPI5 和现有 QUADSPI 布线。PC2_C/PC3_C 不作为普通 PC2/PC3 |
+| [STM32H743](https://www.st.com/resource/en/datasheet/stm32h743zg.pdf) | V Z I B | G I | M7，1/2 MiB。V 封装排除 SPI5，QUADSPI 可用 PB2/PB6、PD11…13 与 PE2。PC2_C/PC3_C 不作为普通 PC2/PC3 |
 
 新增兼容型号先查 [分组定义](../platform/stm32/variants.toml)，写明允许的封装、容量、GPIO 掩码及不适用实例。执行 `python tools/stm32/variants.py --local <输入清单> --write` 会逐项比较本机 CMSIS、CubeMX、复用表和外设 IP 版本，生成主机端的 Rust 型号表。日常 CI 可不加参数，从自研描述检查生成结果。原始厂商输入及路径不打包。各 MCU 共享同一驱动程序，固件中没有全局选型数据库。检查数据见 [版本、头文件和封装摘要](../tests/engineering/variants.json)。
 

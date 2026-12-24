@@ -1,19 +1,10 @@
-//! STM32H743 QUADSPI bank 1, W25Q64JV indirect 1-1-1 SDR. One instruction
+//! QUADSPI bank 1, W25Q64JV indirect 1-1-1 SDR. At most one instruction
 //! or one completion per call. No memory mapping, DMA or supplied opcodes.
-use super::Registers;
+//! One logical 32-byte request spans two complete operations on a 16-byte FIFO.
+use super::{quad::Block as Q, Registers};
 use ss_core::{Ss, SsResult, Tick};
 use ss_driver::media::{Command, Hardware};
 
-const CR: u32 = 0x5200_5000;
-const DCR: u32 = CR + 4;
-const SR: u32 = CR + 8;
-const FCR: u32 = CR + 12;
-const DLR: u32 = CR + 16;
-const CCR: u32 = CR + 20;
-const AR: u32 = CR + 24;
-const DR: u32 = CR + 32;
-const LEVEL: u32 = 63 << 8;
-const BUSY: u32 = 1 << 5;
 const SINGLE: u32 = 1 << 8;
 const ADDRESS: u32 = (1 << 10) | (2 << 12);
 const READ: u32 = (1 << 26) | (1 << 24);
@@ -48,20 +39,22 @@ enum Phase {
     Drain(Step),
 }
 
-pub struct Port<R> {
+pub struct Port<R, const G4: bool = false> {
     io: R,
     phase: Phase,
     address: u32,
     command: Command,
     data: [u8; 32],
-    // Set *before* WREN and cleared only on a confirmed WIP=0, WEL=0.
+    offset: u8,
+    // Set before WREN. A split program stays uncertain across *both*
+    // halves until WIP and WEL are clear and readback confirms completion.
     uncertain: bool,
     #[cfg(any(test, feature = "nor-write"))]
     program: [u8; 32],
     #[cfg(any(test, feature = "nor-write"))]
     verified: u32,
 }
-impl<R: Registers> Port<R> {
+impl<R: Registers, const G4: bool> Port<R, G4> {
     pub const fn new(io: R) -> Self {
         Self {
             io,
@@ -70,37 +63,56 @@ impl<R: Registers> Port<R> {
             command: Command::Read,
             data: [0; 32],
             uncertain: false,
+            offset: 0,
             #[cfg(any(test, feature = "nor-write"))]
             program: [0; 32],
             #[cfg(any(test, feature = "nor-write"))]
             verified: 0,
         }
     }
+    fn chunk_address(&self) -> u32 {
+        if G4 {
+            self.address + u32::from(self.offset)
+        } else {
+            self.address
+        }
+    }
+    fn advance_chunk(&mut self) -> bool {
+        if G4 && self.offset == 0 {
+            self.offset = Q::<G4>::FIFO as u8;
+            true
+        } else {
+            if G4 {
+                self.offset = 0;
+            }
+            false
+        }
+    }
     fn ready(&mut self) -> bool {
-        self.io.read(SR) & (BUSY | LEVEL) == 0
-            && super::media_clock::Fixed::<R>::QUAD != 0
-            && self.io.read(CR) == super::media_clock::Fixed::<R>::QUAD
-            && self.io.read(DCR) == (22 << 16) | (7 << 8)
+        self.io.read(Q::<G4>::SR) & (Q::<G4>::BUSY | Q::<G4>::LEVEL) == 0
+            && super::media_clock::Fixed::<R, G4>::QUAD != 0
+            && self.io.read(Q::<G4>::CR) == super::media_clock::Fixed::<R, G4>::QUAD
+            && self.io.read(Q::<G4>::DCR) == Q::<G4>::CONFIG
     }
     fn read(&mut self, opcode: u32, n: u32, address: Option<u32>) {
-        self.io.write(DLR, n - 1);
+        self.io.write(Q::<G4>::DLR, n - 1);
         self.io.write(
-            CCR,
+            Q::<G4>::CCR,
             SINGLE | READ | opcode | if address.is_some() { ADDRESS } else { 0 },
         );
         if let Some(address) = address {
-            self.io.write(AR, address);
+            self.io.write(Q::<G4>::AR, address);
         }
     }
     fn issue(&mut self, s: Step) -> Ss {
         if !self.ready() {
             return Err(SsResult::Busy);
         }
-        self.io.write(FCR, 0x1b);
+        self.io.write(Q::<G4>::FCR, 0x1b);
         match s {
             Step::Status => self.read(5, 1, None),
             Step::Identity => self.read(0x9f, 3, None),
-            Step::Data => self.read(3, 32, Some(self.address)),
+            Step::Data => self.read(3, Q::<G4>::FIFO, Some(self.chunk_address())),
             #[cfg(any(test, feature = "nor-write"))]
             Step::Modify(w) => self.issue_write(w),
         }
@@ -110,16 +122,16 @@ impl<R: Registers> Port<R> {
     fn count(s: Step) -> u32 {
         match s {
             Step::Identity => 3,
-            Step::Data => 32,
+            Step::Data => Q::<G4>::FIFO,
             #[cfg(any(test, feature = "nor-write"))]
             Step::Modify(Write::Enable | Write::Submit) => 0,
             #[cfg(any(test, feature = "nor-write"))]
-            Step::Modify(Write::Blank | Write::Verify) => 32,
+            Step::Modify(Write::Blank | Write::Verify) => Q::<G4>::FIFO,
             _ => 1,
         }
     }
     fn take(&mut self, s: Step) -> Ss {
-        let sr = self.io.read(SR);
+        let sr = self.io.read(Q::<G4>::SR);
         if sr & 1 != 0 {
             return Err(SsResult::Io);
         }
@@ -127,11 +139,18 @@ impl<R: Registers> Port<R> {
             return Ok(());
         }
         let n = Self::count(s);
-        if sr & LEVEL != n << 8 {
+        if sr & Q::<G4>::LEVEL != n << 8 {
             return Err(SsResult::Io);
         }
-        for b in &mut self.data[..n as usize] {
-            *b = self.io.read_byte(DR);
+        // Short status/ID replies always use index 0. Only payload
+        // commands use a full FIFO, and only those advance the offset.
+        let bytes = if G4 && n == Q::<G4>::FIFO && self.offset != 0 {
+            &mut self.data[16..]
+        } else {
+            &mut self.data[..n as usize]
+        };
+        for b in bytes {
+            *b = self.io.read_byte(Q::<G4>::DR);
         }
         self.phase = Phase::Drain(s);
         Ok(())
@@ -150,6 +169,7 @@ impl<R: Registers> Port<R> {
             Step::Identity => Ok(Phase::Issue(Step::Modify(Write::Protection))),
             #[cfg(not(any(test, feature = "nor-write")))]
             Step::Identity => Err(SsResult::Denied),
+            Step::Data if G4 && self.advance_chunk() => Ok(Phase::Issue(Step::Data)),
             Step::Data => Ok(Phase::Idle),
             #[cfg(any(test, feature = "nor-write"))]
             Step::Modify(w) => self.next_write(w),
@@ -158,31 +178,40 @@ impl<R: Registers> Port<R> {
 }
 
 #[cfg(any(test, feature = "nor-write"))]
-impl<R: Registers> Port<R> {
+impl<R: Registers, const G4: bool> Port<R, G4> {
     fn issue_write(&mut self, w: Write) {
         use Write::*;
         match w {
             Protection => self.read(0x35, 1, None),
-            Blank => self.read(3, 32, Some(self.address)),
+            Blank => self.read(3, Q::<G4>::FIFO, Some(self.chunk_address())),
             Enable => {
                 self.uncertain = true;
-                self.io.write(CCR, SINGLE | 6);
+                self.io.write(Q::<G4>::CCR, SINGLE | 6);
             }
             Check | Busy => self.read(5, 1, None),
             Submit if self.command == Command::Erase => {
-                self.io.write(CCR, SINGLE | ADDRESS | 0x20);
-                self.io.write(AR, self.address);
+                self.io.write(Q::<G4>::CCR, SINGLE | ADDRESS | 0x20);
+                self.io.write(Q::<G4>::AR, self.address);
             }
             Submit => {
-                self.io.write(DLR, 31);
-                self.io.write(CCR, SINGLE | ADDRESS | (1 << 24) | 2);
-                self.io.write(AR, self.address);
-                // A checked empty FIFO holds exactly this one chunk.
-                for &b in &self.program {
-                    self.io.write_byte(DR, b);
+                self.io.write(Q::<G4>::DLR, Q::<G4>::FIFO - 1);
+                self.io
+                    .write(Q::<G4>::CCR, SINGLE | ADDRESS | (1 << 24) | 2);
+                self.io.write(Q::<G4>::AR, self.chunk_address());
+                let bytes = if G4 {
+                    if self.offset == 0 {
+                        &self.program[..16]
+                    } else {
+                        &self.program[16..]
+                    }
+                } else {
+                    &self.program[..]
+                };
+                for &b in bytes {
+                    self.io.write_byte(Q::<G4>::DR, b);
                 }
             }
-            Verify => self.read(3, 32, Some(self.address + self.verified)),
+            Verify => self.read(3, Q::<G4>::FIFO, Some(self.chunk_address() + self.verified)),
         }
     }
     fn next_write(&mut self, w: Write) -> Ss<Phase> {
@@ -192,6 +221,9 @@ impl<R: Registers> Port<R> {
             Protection if status & 0x40 != 0 => return Err(SsResult::Denied),
             Protection if self.command == Command::Program => Blank,
             Protection => Enable,
+            // Validate both halves before WREN. No first-half program
+            // may be submitted if the second half would need an erase.
+            Blank if G4 && self.advance_chunk() => Blank,
             // Do not attempt an implicit sector erase or a 0 -> 1 transition.
             Blank
                 if self
@@ -210,8 +242,21 @@ impl<R: Registers> Port<R> {
             Busy if status & 1 != 0 => Busy,
             Busy if status & 2 != 0 => return Err(SsResult::Fault),
             Busy => {
-                self.uncertain = false;
+                if !G4 || self.command != Command::Program {
+                    self.uncertain = false;
+                }
                 Verify
+            }
+            Verify if G4 && self.command == Command::Program => {
+                let half = if self.offset == 0 { 0..16 } else { 16..32 };
+                if self.data[half.clone()] != self.program[half] {
+                    return Err(SsResult::Io);
+                }
+                if !self.advance_chunk() {
+                    self.uncertain = false;
+                    return Ok(Phase::Idle);
+                }
+                Enable
             }
             Verify if self.command == Command::Program => {
                 return if self.data == self.program {
@@ -220,6 +265,7 @@ impl<R: Registers> Port<R> {
                     Err(SsResult::Io)
                 };
             }
+            Verify if G4 && self.advance_chunk() => Verify,
             Verify if self.data != [255; 32] => return Err(SsResult::Io),
             Verify => {
                 self.verified += 32;
@@ -233,7 +279,7 @@ impl<R: Registers> Port<R> {
     }
 }
 
-impl<R: Registers> Hardware<32> for Port<R> {
+impl<R: Registers, const G4: bool> Hardware<32> for Port<R, G4> {
     fn start(
         &mut self,
         command: Command,
@@ -261,6 +307,7 @@ impl<R: Registers> Hardware<32> for Port<R> {
                 self.program = *bytes;
             }
         }
+        self.offset = 0;
         self.address = address;
         self.command = command;
         self.phase = Phase::Issue(Step::Status);
@@ -273,14 +320,14 @@ impl<R: Registers> Hardware<32> for Port<R> {
             Phase::Issue(s) => self.issue(s)?,
             Phase::Wait(s) => self.take(s)?,
             Phase::Drain(s) => {
-                let sr = self.io.read(SR);
+                let sr = self.io.read(Q::<G4>::SR);
                 if sr & 1 != 0 {
                     return Err(SsResult::Io);
                 }
-                if sr & (BUSY | LEVEL) != 0 {
+                if sr & (Q::<G4>::BUSY | Q::<G4>::LEVEL) != 0 {
                     return Ok(None);
                 }
-                self.io.write(FCR, 0x1b);
+                self.io.write(Q::<G4>::FCR, 0x1b);
                 if s == Step::Status && self.command != Command::Read && self.data[0] & 0x7c != 0 {
                     return Err(SsResult::Denied);
                 }
@@ -290,14 +337,14 @@ impl<R: Registers> Hardware<32> for Port<R> {
         Ok((self.phase == Phase::Idle).then_some(&self.data))
     }
     fn abort(&mut self) -> Ss {
-        if self.io.read(SR) & (BUSY | LEVEL) != 0 {
-            self.io.update(CR, 0, 2);
+        if self.io.read(Q::<G4>::SR) & (Q::<G4>::BUSY | Q::<G4>::LEVEL) != 0 {
+            self.io.update(Q::<G4>::CR, 0, 2);
             self.io.fence();
         }
         if self.uncertain || !self.ready() {
             return Err(SsResult::Fault);
         }
-        self.io.write(FCR, 0x1b);
+        self.io.write(Q::<G4>::FCR, 0x1b);
         self.phase = Phase::Idle;
         Ok(())
     }

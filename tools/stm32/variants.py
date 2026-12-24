@@ -173,6 +173,7 @@ def check_local(rows,lab):
             require(re.search(include,text),"CMSIS part selector disagreement "+name)
             desc=models[driver]
             selection={**desc, "instances": {k:v for k,v in desc["instances"].items() if k not in common_omit[header.name]}}
+            selection["bases"]={k:v for k,v in desc["bases"].items() if k not in common_omit[header.name]}
             selection["instances"].update(extended)
             hd=silicon.Header(header)
             checks=silicon.compare(driver,selection,hd)
@@ -238,7 +239,7 @@ def check_local(rows,lab):
         if driver=="h743":
             types|={"IWDG1","WWDG1","FMC"}
         if driver=="g474":
-            types.add("USB")
+            types.update(("USB","QUADSPI1"))
         if driver=="f103":
             types.add("CAN")
         for dev in sorted(types):
@@ -262,6 +263,22 @@ def check_local(rows,lab):
                     require(any(p["signal"]==signal[:-3]+"DE" and int(af) in p["af"] for p in info["pads"][pad]),
                             f"{name} {pad} DE mismatch")
                 checked+=1
+        if driver in ("h743","g474") and "QUADSPI" not in row["omit"]:
+            target="stm32g474re" if driver=="g474" else "stm32h743zi"
+            config=silicon.ROOT/"platform/database"/(target+".toml")
+            quad=tomllib.loads(checked_file(config).decode())["QUADSPI"]
+            require(quad["irq"]==models[driver]["quad"]["irq"],name+" QSPI IRQ mismatch")
+            found=set()
+            for pad,signal in quad["pins"].items():
+                if not admitted(row["gpio"],pad):
+                    continue
+                alias=signal.replace("QUADSPI_","QUADSPI1_") if driver=="g474" else signal
+                af=quad["af"] if "af" in quad else quad["pin_af"][pad]
+                require(any(p["signal"]==alias and af in p["af"] for p in info["pads"][pad]),
+                        f"{name} {pad} {alias} AF disagreement")
+                found.add(signal.removeprefix("QUADSPI_"))
+                checked+=1
+            require(found=={"BK1_NCS","CLK",*(f"BK1_IO{i}" for i in range(4))}, name+" incomplete QSPI")
         # Non-generic pin sets retained in the adapter. A larger package
         # must support every advertised FMC mapping, including both NWE pads.
         for family,block,filename in (("h743","FMC","stm32h743zi"),("g474","USB","stm32g474re")):

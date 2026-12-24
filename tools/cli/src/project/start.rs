@@ -41,6 +41,23 @@ fn attach(p: &mut Project, report: &Import, args: &Args, template: &str) -> Fall
     if let Some(reason) = super::starter_limit(part, template) {
         return Err(reason.into());
     }
+    if template == "serial_nor" {
+        if ioc::enabled(args)? != ["QUADSPI"] || args.has("--endpoints")
+            || args.value("--owner").is_some_and(|name| name != "nor") {
+            return Err("SS622 serial_nor requires --enable QUADSPI only, owner nor, fixed read-only sector 0 and no --endpoints".into());
+        }
+        if !matches!(part.driver,"g474"|"h743") || part.excludes("QUADSPI") {
+            return Err("SS622 serial_nor requires a routed QUADSPI Bank 1".into());
+        }
+        p.hardware=report.hardware.clone();
+        let dev=p.hardware.devices.iter_mut().find(|d|d.name=="QUADSPI" && d.settings.get("init")==Some(&1))
+            .ok_or("SS622 select QUADSPI Bank 1 for serial_nor")?;
+        dev.settings.insert("nor_blocks".into(),1);
+        // Retain the stock, read-only grant. The two-app project must not
+        // grant access to the client or copy an IOC-selected write mode.
+        p.validate()?;
+        return Ok(());
+    }
     if template == "usb_cdc" {
         if !args.has("--enable") || !report.hardware.devices.iter().any(|d| {
             d.name=="USB" && d.settings.get("init")==Some(&1)

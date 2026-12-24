@@ -497,6 +497,16 @@ pub mod driver {
     }
     const _: () = assert!(core::mem::size_of::<FlashLayout>() == 20);
 
+    /// One logical 32-byte NOR payload or a 4 KiB erase sector. Pass a
+    /// byte address and keep it unchanged throughout the transaction.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum NorAction {
+        Read = 1, Program = 2, Erase = 3,
+        PollRead = 257, PollProgram = 258, PollErase = 259,
+        CancelRead = 513, CancelProgram = 514, CancelErase = 515,
+    }
+
     /// Phases of a bounded, owner-only SD transfer.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     #[repr(u32)]
@@ -707,6 +717,7 @@ pub mod driver {
     const _: () = assert!(core::mem::size_of::<DriverPacket>() == 68);
 
     extern "C" {
+        fn ss_driver_nor_try(id:u16, code:u32, address:u32, data:*mut u8, bytes:u32)->i32;
         fn ss_driver_card_try(id:u16, code:u32, first:u32, blocks:u32, data:*mut u8)->i32;
         fn ss_driver_sdram_window(id:u16, rights:u32, range:*mut SdramWindow)->i32;
         fn ss_driver_sdram_read_word(id:u16, offset:u32, value:*mut u32)->i32;
@@ -940,6 +951,21 @@ pub mod driver {
             checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
             u8::try_from(v).map_err(|_| super::Error::OVERFLOW)
         }
+        /// Advance one owner-only serial NOR phase. Provide a live stack
+        /// block only at Program start or PollRead. No implicit erase.
+        pub fn nor_try(self, action: NorAction, address: u32, data: Option<&mut [u8; 32]>) -> Result {
+            let (ptr, bytes) = match (action, data) {
+                (NorAction::Program | NorAction::PollRead, Some(buf)) => (buf.as_mut_ptr(), 32),
+                (NorAction::Program | NorAction::PollRead, None) | (_, Some(_)) => return Err(Error::INVALID),
+                (_, None) => (core::ptr::null_mut(), 0),
+            };
+            // SAFETY: the C bridge verifies this is the generated NOR
+            // owner's device before dispatch. A 32-byte block must never
+            // reach a card path which would expect a 512-byte sector.
+            // The copy is synchronous and retains no application pointer.
+            checked(unsafe { ss_driver_nor_try(self.0, action as u32, address, ptr, bytes) })
+        }
+
         /// Supply a stack slice for Program and PollRead only. Match the
         /// original sector and count on each subsequent poll or cancel.
         pub fn card_try(self, action: CardAction, first: u32, blocks: u8, data: Option<&mut [u8]>) -> Result {

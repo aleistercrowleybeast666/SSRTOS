@@ -1,0 +1,21 @@
+version = 1
+mcu = "STM32G474RET6"
+package = "LQFP64"
+board = "QUADSPI-Bank1-example"
+cpu_hz = 16000000
+flash_bytes = 131072
+ram_bytes = 98304
+
+[pins]
+PB11 = "QUADSPI_BK1_NCS"
+PB10 = "QUADSPI_CLK"
+PB1 = "QUADSPI_BK1_IO0"
+PB0 = "QUADSPI_BK1_IO1"
+PA7 = "QUADSPI_BK1_IO2"
+PA6 = "QUADSPI_BK1_IO3"
+
+[[devices]]
+name = "QUADSPI"
+irq = 95
+pins = ["PB11", "PB10", "PB1", "PB0", "PA7", "PA6"]
+settings = { init = 1, nor_blocks = 1 }

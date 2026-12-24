@@ -16,7 +16,7 @@ pub(super) fn protected_template(part: &ss_config::chip::Chip) -> &'static str {
 // Only fresh templates with a defined board conversion are portable.
 // Device examples keep their own layouts unless explicitly handled here.
 pub(super) fn starter_mcus(template: &str, project: &Project) -> Vec<&'static str> {
-    if !pin_free(template, project) && template != "usb_cdc" {
+    if !pin_free(template, project) && !matches!(template,"usb_cdc"|"serial_nor") {
         return vec![];
     }
     ss_config::chip::PROFILES
@@ -70,7 +70,30 @@ fn starter_board(
     }
     let mut hw = part.reference("SWD-HSI");
     hw.flash_bytes = hw.flash_bytes.min(128 * 1024);
-    if template == "usb_cdc" {
+    if template == "serial_nor" {
+        // A starter suggests a complete route. The PCB must match before use.
+        if !matches!(part.driver,"g474"|"h743") || part.excludes("QUADSPI"){
+            return None;
+        }
+        let [source] = project.hardware.devices.as_slice() else { return None; };
+        if source.name!="QUADSPI" || source.settings.get("nor_blocks")!=Some(&1)
+            || source.settings.contains_key("write_blocks") { return None; }
+        let spec=ss_config::hardware::database(part.mcu).remove("QUADSPI")?;
+        let mut device=source.clone();
+        device.irq=Some(spec.irq);
+        let pads=match part.driver{
+            "g474"=>["PB11","PB10","PB1","PB0","PA7","PA6"],
+            _ if spec.pins.contains_key("PG6")=>["PG6","PF10","PF8","PF9","PF7","PF6"],
+            _=>["PB6","PB2","PD11","PD12","PE2","PD13"],
+        };
+        device.pins.clear();
+        for pad in pads{
+            hw.pins.insert(pad.into(),spec.pins.get(pad)?.clone());
+            device.pins.push(pad.into());
+        }
+        hw.devices.push(device);
+        hw.board="QUADSPI-Bank1-example".into();
+    } else if template == "usb_cdc" {
         // OTG targets require explicit clock and board power data from the IOC.
         if !matches!(part.driver, "g474" | "c071") || !project.usb_enabled() {
             return None;

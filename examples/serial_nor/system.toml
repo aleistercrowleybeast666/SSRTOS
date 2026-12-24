@@ -1,0 +1,91 @@
+version = 1
+name = "serial_nor"
+mode = "Protected"
+
+[kernel]
+tick_hz = 1000
+frame_ticks = 60
+mpu = true
+enforce_permissions = true
+recovery = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[[services.storage_instances]]
+name = "serial"
+owner = "nor"
+backend = "Device"
+device = "QUADSPI"
+filesystem = "Raw"
+buffer_bytes = 512
+timeout_ticks = 600
+clients = [
+    { app = "reader", request = "reader.request", response = "nor.response", write = false }
+]
+
+[[apps]]
+name = "reader"
+sources = ["reader.c"]
+rt_class = "HardRt"
+flash_bytes = 8192
+ram_bytes = 8192
+budget_ticks = 15
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Reader_Run", priority = 3, stack_bytes = 4096, budget_ticks = 12, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+ports = [
+    { name = "request", direction = "Output", data_type = "StorageRequest", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "response", direction = "Input", data_type = "StorageResponse", message_bytes = 64, schema_version = 1, accepts = ["Queue"] }
+]
+
+[[apps]]
+name = "nor"
+sources = ["nor.c"]
+rt_class = "SoftRt"
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 33
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+permissions = [{device = "QUADSPI", rights = ["read"], first = 0, last = 0, exclusive = true}]
+threads = [
+    { entry = "Nor_Run", priority = 7, stack_bytes = 8192, budget_ticks = 30, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+ports = [
+    { name = "request", direction = "Input", data_type = "StorageRequest", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "response", direction = "Output", data_type = "StorageResponse", message_bytes = 64, schema_version = 1, accepts = ["Queue"] }
+]
+
+[[connections]]
+from = "reader.request"
+to = "nor.request"
+channel = "Queue"
+capacity = 2
+max_age_ticks = 600
+
+[[connections]]
+from = "nor.response"
+to = "reader.response"
+channel = "Queue"
+capacity = 1
+max_age_ticks = 600
+
+[[windows]]
+app = "reader"
+start_ticks = 0
+length_ticks = 20
+
+[[windows]]
+app = "nor"
+start_ticks = 20
+length_ticks = 40

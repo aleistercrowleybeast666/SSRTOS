@@ -6,24 +6,7 @@ pub(super) fn aliases(raw: &mut Fields, chip: &Chip) -> Result<(), String> {
         return Ok(());
     }
     for (long, short) in [("IWDG1", "IWDG"), ("WWDG1", "WWDG")] {
-        for (key, (_, v)) in raw.iter_mut() {
-            if super::numbered(key, "Mcu.IP") && v == long {
-                *v = short.to_owned()
-            }
-        }
-        let prefix = format!("{long}.");
-        for key in raw
-            .keys()
-            .filter(|k| k.starts_with(&prefix))
-            .cloned()
-            .collect::<Vec<_>>()
-        {
-            let val = raw.remove(&key).unwrap();
-            let target = format!("{short}.{}", &key[prefix.len()..]);
-            if raw.insert(target.clone(), val).is_some() {
-                return Err(format!("SS611 duplicate {target} and {key}"));
-            }
-        }
+        super::rename_ip(raw,long,short)?;
     }
     Ok(())
 }

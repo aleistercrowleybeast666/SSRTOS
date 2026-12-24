@@ -44,9 +44,16 @@ export function layoutChoice() {
     true,
   )}><span>${tr('共享 SDK')}</span><small>${s.sharedSdk ? tr('迁移时需要注册相同版本') : tr('默认随工程复制源码和依赖')}</small></label>`
 }
-export function audit(info: Json) {
+export function audit(info: Json, selected?: string) {
   const display = (mode: string) => {
-    const m = info[mode.toLowerCase()] ?? {}
+    const proposal = info[mode.toLowerCase()] ?? {}
+    const m =
+      selected && proposal.templates?.[selected]
+        ? { ...proposal, starter: proposal.templates[selected] }
+        : proposal
+    const options = Object.values<Json>(proposal.templates ?? {}).filter(
+      (v) => v.status === 'PASS' && v.template !== m.starter?.template,
+    )
     const status = m.starter?.status ?? m.configuration ?? 'UNKNOWN'
     const issues = [
       ...new Set<string>(
@@ -55,6 +62,8 @@ export function audit(info: Json) {
     ]
     return `<div class="mode-card" data-mode="${mode}">
       ${row('<b>' + mode + '</b>', stateTag(status, m.starter ? tr('模板配置') : tr('工程配置')))}
+      ${m.starter?.template ? '<code>' + esc(m.starter.template) + '</code>' : ''}
+      ${options.length && status === 'FAIL' ? row(...options.map((v) => stateTag(v.status, v.template))) : ''}
       <p>${m.adapter ? tr('已安装平台适配') : tr('缺少适用的构建适配')}</p>
       ${issues.length ? '<ul>' + issues.map((issue) => '<li>' + esc(issue) + '</li>').join('') + '</ul>' : ''}
       ${m.starter?.grants ? detail('grants-' + mode, tr('生成的授权'), m.starter.grants) : ''}

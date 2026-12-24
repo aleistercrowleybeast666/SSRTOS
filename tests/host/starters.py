@@ -17,7 +17,7 @@ PARTS = {
     "STM32G474RET6": ("LQFP64", 16, 128, 96),
 }
 TEMPLATES = ("minimal", "components", "bus", "mixed", "rust_app", "services", "control_loop",
-             "protected_records", "protected_app", "protected_small", "dual_storage", "multiboard_demo", "usb_cdc")
+             "protected_records", "protected_app", "protected_small", "dual_storage", "multiboard_demo", "usb_cdc", "serial_nor")
 
 
 def read(folder, name):
@@ -28,7 +28,8 @@ def check(root, template, mcu, build):
     path = root / (template + "_" + mcu)
     created = run("new", path, template, "--mcu", mcu, "--shared-sdk")
     cdc = template == "usb_cdc"
-    board = "USB-FS-HSI48" if cdc else "SWD-HSI"
+    nor = template == "serial_nor"
+    board = "USB-FS-HSI48" if cdc else "QUADSPI-Bank1-example" if nor else "SWD-HSI"
     assert (created["mcu"], created["board"]) == (mcu, board)
     assert run("editor", path)["model"] == run("validate", path)
     hw = read(path, "hardware")
@@ -42,6 +43,11 @@ def check(root, template, mcu, build):
     if cdc:
         assert hw["pins"] == {"PA11":"USB_DM", "PA12":"USB_DP"}
         assert [(d["name"],d["settings"]) for d in hw["devices"]] == [("USB",{"init":1})]
+    elif nor:
+        [device] = hw["devices"]
+        assert device["name"]=="QUADSPI" and device["settings"]=={"init":1,"nor_blocks":1}
+        assert device["irq"]==(95 if mcu.startswith("STM32G4") else 92)
+        assert set(hw["pins"])==set(device["pins"]) and len(device["pins"])==6
     else:
         assert not hw.get("devices") and not hw.get("pins")
     origin = ROOT / "examples" / template
@@ -62,6 +68,7 @@ def check(root, template, mcu, build):
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--build", action="store_true", help="also cross-compile and check all starter images")
+    args.add_argument("--only",choices=TEMPLATES,help="check only the affected template on every eligible part")
     opts = args.parse_args()
     if not __debug__:
         raise RuntimeError("assertions required")
@@ -87,6 +94,10 @@ def main():
                 continue
             if template == "usb_cdc":
                 eligible = {p for p in supported if p.startswith(("STM32G4","STM32C071"))}
+            elif template=="serial_nor":
+                eligible = {p for p in supported if p[5:9] in
+                            ("G471","G473","G474","G483","G484","G491","G4A1","H742","H743","H750","H753")
+                            and p[9]!="K"}
             elif template in ("minimal","rust_app","mixed","components","bus"):
                 eligible = supported
             else:
@@ -105,6 +116,9 @@ def main():
             assert len(targets)==len(eligible) and set(targets)==eligible,(template,set(targets)^eligible)
             cases.extend((template, part) for part in targets)
         assert len(cases) >= 952
+        if opts.only:
+            cases=[c for c in cases if c[0]==opts.only]
+            assert cases
         with ThreadPoolExecutor(max_workers=3) as pool:
             list(pool.map(lambda case:check(d,*case,opts.build),cases))
         tested=len(cases)

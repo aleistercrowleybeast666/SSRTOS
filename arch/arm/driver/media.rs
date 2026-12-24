@@ -30,7 +30,7 @@ pub(super) struct Ports {
     #[cfg(ss_card)]
     card: Service<Card, CARD_BYTES>,
     #[cfg(ss_nor)]
-    nor: Service<ss_stm32::nor::Port<Io>, 32>,
+    nor: Service<ss_stm32::nor::Port<Io,{cfg!(ss_g474)}>, 32>,
 }
 #[cfg(ss_card)]
 const CARD_POLICY: u16 = (CARD_BYTES / 512 - 1) as u16

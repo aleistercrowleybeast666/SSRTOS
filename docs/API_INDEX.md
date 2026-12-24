@@ -1,6 +1,6 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 164 个 C 入口，Rust 提供 170 个公开函数或方法，对应其中 155 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+SDK 头文件有 165 个 C 入口，Rust 提供 171 个公开函数或方法，对应其中 156 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
 其中 9 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
@@ -164,6 +164,7 @@ SDK 头文件有 164 个 C 入口，Rust 提供 170 个公开函数或方法，�
 |C 声明|Rust 包装器|
 |---|---|
 |`SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8_t *block);`|仅 C 直接入口|
+|`SsResult ss_driver_nor_try(SsId device, uint32_t code, uint32_t address, uint8_t *buffer, uint32_t bytes);`|[`ss::driver::Device::nor_try`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_card_try(SsId device, uint32_t code, uint32_t first, uint32_t blocks, uint8_t *buffer);`|[`ss::driver::Device::card_try`](../sdk/rust/src/lib.rs)|
 |`SsStorageResult ss_service_media_step(void *volume, SsStoragePhase phase, const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES]);`|仅 C 直接入口|
 

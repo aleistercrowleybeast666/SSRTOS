@@ -175,7 +175,7 @@ fn retain_modes(
 pub(crate) fn enabled<'a>(args: &'a Args<'_>) -> Fallible<Vec<&'a str>> {
     let enable = args
         .value("--enable")
-        .map(|s| s.split(',').collect::<Vec<_>>())
+        .map(|s| s.split(',').map(|n| if n=="QUADSPI1" {"QUADSPI"} else {n}).collect::<Vec<_>>())
         .unwrap_or_default();
     if enable
         .iter()

@@ -211,8 +211,9 @@ function fatCard() {
 
 function importIoc() {
   const current = fileReport
-  const variants = current?.standard?.templates ?? {}
-  const isolated = current?.protected?.starter?.template === 'protected_small' ? 'protected_small' : 'protected_app'
+  const variants = { ...current?.standard?.templates, ...current?.protected?.templates }
+  const isolated =
+    current?.protected?.starter?.template === 'protected_small' ? 'protected_small' : 'protected_app'
   const templates = ['minimal', isolated, ...Object.keys(variants)]
   if (!templates.includes(mode.template)) mode.template = 'minimal'
   const selected =
@@ -318,7 +319,7 @@ function importIoc() {
       ? panel(
           tr('移植评估'),
           stack(
-            audit(current),
+            audit(current, mode.template),
             current.clock?.message
               ? note(current.clock.message, current.clock.status === 'PASS' ? '' : 'warn')
               : '',
@@ -356,12 +357,16 @@ function importIoc() {
                   rust_app: 'Standard · Rust',
                   mixed: 'Standard · C + Rust',
                   usb_cdc: 'Standard · USB CDC',
+                  serial_nor: 'Protected · QUADSPI / W25Q64JV',
                 },
               }),
             ),
             layoutChoice(),
             Object.keys(reviews).length && choices.length
               ? detail('ioc-backends', tr('逐项试算与拒绝原因'), selected?.backend_review)
+              : '',
+            mode.template === 'serial_nor'
+              ? note(tr('仅启用 QUADSPI。独立服务只读第 0 扇区，烧录前核对芯片和 Bank 1 接线。'))
               : '',
             mode.template === 'usb_cdc'
               ? note(tr('显式启用 USB，填写有权使用的 VID 和 PID 后设备才会连接。'))

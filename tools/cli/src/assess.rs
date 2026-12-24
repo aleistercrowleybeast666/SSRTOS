@@ -234,6 +234,11 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
                 crate::project::candidate(root, &parsed, options, template);
         }
     }
+    if info["protected"]["configuration"]!="FAIL"
+        && parsed.hardware.devices.iter().any(|d| d.name=="QUADSPI") {
+        info["protected"]["templates"]["serial_nor"] =
+            crate::project::candidate(root,&parsed,options,"serial_nor");
+    }
     info["enabled"] = json!(enable);
     info["warnings"] = json!(parsed.warnings);
     info["pins"] = json!(parsed.hardware.pins);

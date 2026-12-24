@@ -128,7 +128,7 @@ packages={ V="LQFP100",Z="LQFP144",I="LQFP176",B="LQFP208" }
 densities="GI"
 gpio=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0x8177]
 mask.V=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0,0]
-omit.V=["SPI5","QUADSPI","FMC"]
+omit.V=["SPI5","FMC"]
 fixed=["ZI"]
 
 # Compatible dies reuse only the prototype's pin and IP restrictions.
@@ -215,7 +215,7 @@ irq_count=102
 ip={ RCC="STM32G4-479_rcc_v1_0",GPIO="STM32G49x_gpio_v1_0",DMA="STM32G491_dma1_v1_3" }
 absent=["ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
 mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
-omit.KU=["UART4","UART5","USART3"]
+omit.KU=["UART4","UART5","USART3","QUADSPI","QUADSPI1"]
 omit.C=["UART4","UART5"]
 omit.CU=["UART4","UART5"]
 
@@ -232,7 +232,7 @@ irq_count=102
 ip={ RCC="STM32G4-479_rcc_v1_0",GPIO="STM32G49x_gpio_v1_0",DMA="STM32G491_dma1_v1_3" }
 absent=["ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
 mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
-omit.KU=["UART4","UART5","USART3"]
+omit.KU=["UART4","UART5","USART3","QUADSPI","QUADSPI1"]
 omit.C=["UART4","UART5"]
 omit.CU=["UART4","UART5"]
 

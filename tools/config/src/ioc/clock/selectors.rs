@@ -17,6 +17,7 @@ fn group(part: &Chip, key: &str) -> Option<String> {
     .find_map(|label| k.strip_suffix(label))?;
     let name = match name {
         "QSPI" => "QUADSPI",
+        "QUADSPI1" if part.driver=="g474" => "QUADSPI",
         "CLKP" | "CKPER" => "PER",
         "RTC" => return Some("RTC".into()),
         "USB" | "SDIO" if part.driver == "f407" => return Some(name.into()),

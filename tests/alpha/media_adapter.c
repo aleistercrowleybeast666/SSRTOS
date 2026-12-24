@@ -36,7 +36,6 @@ uint8_t *ss_service_store_buffer(void) { return s_buffer; }
 SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8_t *block)
 {
     assert(device == 9u && address == BASE);
-    assert((code & 255u) == SS_MEDIA_READ || (code & 255u) == SS_MEDIA_PROGRAM);
     if (s_expected != 0u)
     {
         assert(s_expected == code && s_expectedBuffer == block);
@@ -44,6 +43,7 @@ SsResult ss_driver_media_try(SsId device, uint32_t code, uint32_t address, uint8
         s_expectedBuffer = NULL;
         return SS_WOULD_BLOCK;
     }
+    assert((code & 255u) == SS_MEDIA_READ || (code & 255u) == SS_MEDIA_PROGRAM);
     if ((code & SS_MEDIA_POLL) != 0u) { ++s_polls; }
     if (s_override != 0u)
     {
@@ -187,6 +187,43 @@ static void Media_CheckWriteRace(SsMediaVolume *volume, const SsStorageOp *op)
 }
 #endif
 
+static void Media_CheckNorInterface(void)
+{
+    uint8_t block[32] = { 0u };
+#ifdef SS_STORAGE_CONTROLLER_QUADSPI
+    assert(ss_driver_nor_try(8u, SS_MEDIA_READ, BASE, NULL, 0u) == SS_DENIED);
+    assert(ss_driver_nor_try(9u, SS_MEDIA_READ, BASE + 1u, NULL, 0u) == SS_INVALID);
+    assert(ss_driver_nor_try(9u, SS_MEDIA_ERASE, BASE + 32u, NULL, 0u) == SS_INVALID);
+    assert(ss_driver_nor_try(9u, SS_MEDIA_READ, BASE, block, 0u) == SS_INVALID);
+    assert(ss_driver_nor_try(9u, SS_MEDIA_READ | SS_MEDIA_POLL, BASE, block, 31u) == SS_INVALID);
+    assert(ss_driver_nor_try(9u, SS_MEDIA_READ | SS_MEDIA_POLL, BASE, block, 512u) == SS_INVALID);
+    assert(ss_driver_nor_try(9u, SS_MEDIA_PROGRAM, BASE, NULL, 32u) == SS_INVALID);
+    assert(ss_driver_nor_try(9u, SS_MEDIA_READ | UINT32_C(768), BASE, NULL, 0u) == SS_INVALID);
+    assert(ss_driver_nor_try(9u, UINT32_C(4), BASE, NULL, 0u) == SS_INVALID);
+    for (uint32_t action = SS_MEDIA_READ; action <= SS_MEDIA_ERASE; ++action)
+    {
+        for (uint32_t phase = 0u; phase <= SS_MEDIA_CANCEL; phase += SS_MEDIA_POLL)
+        {
+            const uint32_t code = phase | action;
+            uint8_t *data = (code == SS_MEDIA_PROGRAM ||
+                code == (SS_MEDIA_POLL | SS_MEDIA_READ)) ? block : NULL;
+            const uint32_t count = data == NULL ? 0u : 32u;
+            if (SS_STORAGE_WRITABLE == 0u && action != SS_MEDIA_READ)
+            {
+                assert(ss_driver_nor_try(9u, code, BASE, data, count) == SS_DENIED);
+                continue;
+            }
+            s_expectedBuffer = data;
+            s_expected = code;
+            assert(ss_driver_nor_try(9u, code, BASE, data, count) == SS_WOULD_BLOCK);
+            assert(s_expected == 0u && s_expectedBuffer == NULL);
+        }
+    }
+#else
+    assert(ss_driver_nor_try(9u, SS_MEDIA_READ | SS_MEDIA_POLL, BASE, block, 32u) == SS_UNSUPPORTED);
+#endif
+}
+
 static void Media_CheckCardInterface(void)
 {
 #ifdef SS_STORAGE_CONTROLLER_QUADSPI
@@ -229,6 +266,7 @@ static void Media_CheckCardInterface(void)
 int main(void)
 {
     Media_CheckCardInterface();
+    Media_CheckNorInterface();
     SsMediaExtent files[2] = {{.first = 7u, .count = 1u}, {.first = 7u, .count = 3u}};
     SsMediaVolume volume = {.files = files, .count = 2u};
     SsStorageOp op = {.action = SS_STORAGE_READ, .file = 0u, .offset = 7u, .length = 4u,

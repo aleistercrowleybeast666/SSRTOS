@@ -133,6 +133,7 @@ impl<R: Registers> G474<'_, R> {
                 io.update(ADC + 8, 0, 1);
                 ip::wait(io, ADC, 1, 1)?;
             }
+            Kind::QuadSpi if selected::QSPI => super::quad::Block::<true>::init(io)?,
             Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
         }
@@ -232,6 +233,9 @@ impl<R: Registers> Backend for G474<'_, R> {
                     return Err(SsResult::Io);
                 }
                 Ok(u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
+            }
+            (Kind::QuadSpi,QspiIdentify) if selected::QSPI_IDENTIFY && d.parameter==0 => {
+                super::quad::Block::<true>::identify(&mut self.io, x)
             }
             (Kind::Flash, FlashRead)
                 if selected::FLASH && ip::flash_word(x,d.parameter,512*1024) =>

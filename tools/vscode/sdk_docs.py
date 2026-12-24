@@ -65,7 +65,7 @@ DEVICE_METHODS = {
     ("can_send", "can_receive", "can_submit_try", "can_status", "can_cancel", "can_read_try",
      "can_diagnostics", "can_recover"): instances("CAN", "FDCAN"),
     ("fdcan_send", "fdcan_receive"): instances("FDCAN"),
-    ("qspi_identify",): ["QUADSPI"],
+    ("qspi_identify","nor_try"): ["QUADSPI"],
     ("adc", "adc_scan_start"): instances("ADC"),
     ("rtc_read_try", "rtc_set_start", "rtc_set_status"): ["RTC"],
     ("lptim_start","lptim_sample","lptim_take","lptim_cancel"): instances("LPTIM"),

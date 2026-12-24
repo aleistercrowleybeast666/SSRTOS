@@ -180,10 +180,11 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |flash_program_start|绝对地址、调用栈上的字数组、32 位字数。F1 用一个零扩展半字，F4 一个字，G4 两个字，H7 八个字|只提交一个擦后编程单元。拒绝未擦除或全 1 数据|
 |flash_complete_try|原线程领取。控制器未完成或擦除回读尚未结束时返回 WOULD_BLOCK|成功表示命令结束且回读匹配。超时、读回不一致或在途撤销后隔离，不保证回滚|
 |flash_read|物理字节地址，值指针，4 字节整体须在授权范围内|读，立即|
-|qspi_identify|索引 0 返回 JEDEC ID，1 到 64 读 SFDP 小端字。只允许 H743 QUADSPI，输出为对齐 u32|read，按索引授权，有界轮询|
+|qspi_identify|索引 0 返回 JEDEC ID，1 到 64 读 SFDP 小端字。适用于有完整 Bank 1 引脚的 G4/H7 Standard QUADSPI，输出为对齐 u32|read，按索引授权，有界轮询|
 |fdcan_send_try|11 位 ID、当前栈数据指针与合法 FD 长度。提交到发送队列，满时 WOULD_BLOCK|write，立即，复制至多 64 B|
 |fdcan_receive_try|11 位 ID、栈上 SsCanFdPayload 输出，必须匹配 rx_id。无匹配帧 WOULD_BLOCK|read，立即，复制至多 64 B|
 |sdio_command|命令号，参数，短响应指针|仅识别模式，读写，轮询|
+|nor_try|具名 QUADSPI 所有者按字节地址推进 READ、PROGRAM 或 ERASE。数据地址 32 字节对齐，擦除 4 KiB 对齐。Rust 使用 Device::nor_try 和 NorAction|PROGRAM 启动和 READ 轮询提供栈上 32 字节，其他阶段传 NULL 和 0。不自动擦除。G4 两段传输完成后才确认，设备隔离后无法再次提交|
 |card_try|仅具名 SD 所有者。起始扇区、块数 1 到 max_blocks，最大 4。READ 或 PROGRAM 配合 POLL、CANCEL。Rust 使用 Device::card_try 和 CardAction|编程起始和读轮询提供栈上 512 × 块数字节，其余传 NULL。每步匹配原请求，WOULD_BLOCK 需推进，超时或无法确认停止时可能隔离|
 |media_try|仅具名介质所有者，READ、PROGRAM 或 ERASE，轮询加 POLL，撤销加 CANCEL。SD 按 512 字节扇区号，NOR 按 32 字节对齐的字节地址，擦除按 4 KiB 对齐|独占授权和范围，默认分步 PIO，H743 具名卡可选内部 DMA。编程起始及读轮询仅接受有效栈块，其他步骤传 NULL。WOULD_BLOCK 后必须推进或撤销，隔离后拒绝再用|
 |sd_read_try|设备、扇区号、当前线程栈内 512 字节输出。WOULD_BLOCK 时用原扇区继续，只有成功才写回整个块|read_blocks=1，独占只读，2 秒节拍超时|

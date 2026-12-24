@@ -59,7 +59,7 @@ async function message(p) {
   }
   if (p.op === 'studio') {
     const args = ['studio', p.action]
-    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,process.argv.includes('--g431')?'tests/host/fixtures/g431-small.ioc':process.argv.includes('--drd')?'tests/host/fixtures/c071-usb.ioc':process.argv.includes('--otg')?'tests/host/fixtures/h743-usb.ioc':'tests/host/fixtures/reference.ioc'))
+    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,process.argv.includes('--quad')?'tests/host/fixtures/g474-quad.ioc':process.argv.includes('--g431')?'tests/host/fixtures/g431-small.ioc':process.argv.includes('--drd')?'tests/host/fixtures/c071-usb.ioc':process.argv.includes('--otg')?'tests/host/fixtures/h743-usb.ioc':'tests/host/fixtures/reference.ioc'))
     if (p.action === 'create') args.push('--parent',workspace)
     if (p.action==='create-card'){
       assert(fatCardTest && process.env.SS_TEST_FATFS)
@@ -276,6 +276,11 @@ async function main() {
     }
     if(process.argv.includes('--multics')){
       await require('./studio_multics.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--quad')){
+      await require('./studio_quad.cjs')({...form,idle})
       assert.deepEqual(errors,[])
       return
     }

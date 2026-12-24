@@ -373,6 +373,7 @@ impl Project {
                 "SDIO" if chip.driver=="f407"=>if named {12_800_000} else {48_000_000},
                 "SDMMC1" if chip.driver=="h743"=>32_000_000,
                 "QUADSPI" if chip.driver=="h743"=>64_000_000,
+                "QUADSPI" if chip.driver=="g474"=>16_000_000,
                 _=>continue,
             };
             let hz=if self.hardware.clock.is_some() {
@@ -499,7 +500,7 @@ impl Project {
                         && r.apb1_hz.is_multiple_of(1_000_000)
                 }
                 "FMC" => c.driver=="h743" && r.peripheral_hz.contains_key("FMC"),
-                "QUADSPI" => c.driver == "h743" && r.storage_hz.contains_key("QUADSPI.SCK"),
+                "QUADSPI" => matches!(c.driver,"h743"|"g474") && r.storage_hz.contains_key("QUADSPI.SCK"),
                 "SDMMC1" => c.driver=="h743" && r.storage_hz.contains_key("SDMMC1.DATA"),
                 "SDIO" => c.driver=="f407" && r.storage_hz.contains_key("SDIO.DATA"),
                 "USB" if c.driver=="c071"=>r.peripheral_hz.get("USB")==Some(&48_000_000),

@@ -412,6 +412,7 @@ impl Project {
                         }
                         matches!(chip.driver,"g474"|"h743"|"f407"|"c071") && d.has_signals(&self.hardware,&["DM","DP"])
                     }
+                    "QUADSPI" => d.has_signals(&self.hardware,&["CLK","BK1_NCS","BK1_IO0","BK1_IO1","BK1_IO2","BK1_IO3"]),
                     "SDIO" | "SDMMC1" => match d.settings.get("bus_width").copied().unwrap_or(1) {
                         1 => d.has_signals(&self.hardware, &["D0","CK","CMD"]),
                         4 => d.has_signals(&self.hardware, &["D0","D1","D2","D3","CK","CMD"]),

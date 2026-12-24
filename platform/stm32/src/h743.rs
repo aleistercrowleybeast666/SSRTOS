@@ -27,12 +27,14 @@ const MUX: u32 = chip::DMAMUX1;
 const TIM: u32 = chip::TIM1.base;
 pub(super) const ADC3: u32 = chip::ADC3.base;
 const DBGMCU_IDCODE: u32 = 0x5C00_1000;
-const QSPI: u32 = chip::QUADSPI;
-const Q_SR: u32 = QSPI + 8;
-const Q_FCR: u32 = QSPI + 12;
-const Q_DR: u32 = QSPI + 0x20;
-const Q_BUSY: u32 = 1 << 5;
-const Q_COUNT: u32 = 0x3f << 8;
+#[cfg(test)]
+const QSPI:u32=chip::QUADSPI;
+#[cfg(test)]
+const Q_SR:u32=QSPI+8;
+#[cfg(test)]
+const Q_DR:u32=QSPI+0x20;
+#[cfg(test)]
+const Q_BUSY:u32=1<<5;
 pub(super) const SD: u32 = chip::SDMMC1;
 
 const CAN: Controller = Controller {
@@ -225,25 +227,7 @@ impl<R: Registers> H743<'_, R> {
                     let _ = self.io.read(SD);
                 }
             }
-            Kind::QuadSpi if selected::QSPI => {
-                let io = &mut self.io;
-                let control=super::media_clock::Fixed::<R>::QUAD;
-                if control==0 {return Err(SsResult::State);}
-                if R::SERIAL_HZ.is_none() {
-                    io.update(RCC + 0x4c, 3 << 4, 0);
-                }
-                ip::clock(io, AHB3, 14);
-                if io.read(Q_SR) & Q_BUSY != 0 {
-                    return Err(SsResult::Busy);
-                }
-                io.write(QSPI, control & !1);
-                io.write(QSPI + 4, (22 << 16) | (7 << 8));
-                io.write(Q_FCR, 0x1b);
-                io.write(QSPI, control);
-                if io.read(QSPI) != control || io.read(QSPI+4) != (22<<16 | 7<<8) {
-                    return Err(SsResult::Io);
-                }
-            }
+            Kind::QuadSpi if selected::QSPI => super::quad::Block::<false>::init(&mut self.io)?,
             Kind::Adc3 if selected::ADC && d.parameter == 19 && d.mask == 0 => {
                 self.reference_init()?
             }
@@ -288,56 +272,6 @@ impl<R: Registers> H743<'_, R> {
         io.write(ADC3, 1);
         io.update(cr, 0, 1);
         ip::wait(io, ADC3, 1, 1)
-    }
-    // RM0433 indirect read, single-bit SDR, bank 1. No application-supplied
-    // opcode and no memory-array access. Never read DR with an empty FIFO.
-    fn qspi_identify(&mut self, index: u32) -> Ss<u32> {
-        let (count, ccr) = match index {
-            0 => (3, 0x9f),
-            1..=64 => (4, 0x5a | (1 << 10) | (2 << 12) | (8 << 18)),
-            _ => return Err(SsResult::Invalid),
-        };
-        let io = &mut self.io;
-        if io.read(Q_SR) & (Q_BUSY | Q_COUNT) != 0 {
-            return Err(SsResult::Busy);
-        }
-        io.write(Q_FCR, 0x1b);
-        io.write(QSPI + 0x10, count - 1);
-        io.write(QSPI + 0x14, ccr | (1 << 8) | (1 << 24) | (1 << 26));
-        if index != 0 {
-            io.write(QSPI + 0x18, (index - 1) * 4);
-        }
-        let result = (|| {
-            for _ in 0..2048 {
-                let sr = io.read(Q_SR);
-                if sr & 1 != 0 {
-                    return Err(SsResult::Io);
-                }
-                if sr & 2 == 0 {
-                    continue;
-                }
-                if sr & Q_COUNT != count << 8 {
-                    return Err(SsResult::Io);
-                }
-                let mut data = [0u8; 4];
-                for b in &mut data[..count as usize] {
-                    *b = io.read_byte(Q_DR);
-                }
-                ip::wait(io, Q_SR, Q_BUSY | Q_COUNT, 0)?;
-                return Ok(if index == 0 {
-                    u32::from_be_bytes(data) >> 8
-                } else {
-                    u32::from_le_bytes(data)
-                });
-            }
-            Err(SsResult::Timeout)
-        })();
-        if result.is_err() {
-            io.update(QSPI, 0, 2);
-            ip::wait(io, Q_SR, Q_BUSY | Q_COUNT, 0)?;
-        }
-        io.write(Q_FCR, 0x1b);
-        result
     }
     fn sd_command(&mut self, index: u32, arg: u32) -> Ss<u32> {
         // Identification/status only. No data path, writes or card lock.
@@ -477,7 +411,7 @@ impl<R: Registers> Backend for H743<'_, R> {
                 ip::adc_single(&mut self.io, ADC3, x)
             }
             (Kind::QuadSpi, QspiIdentify) if selected::QSPI_IDENTIFY && d.parameter == 0 => {
-                self.qspi_identify(x)
+                super::quad::Block::<false>::identify(&mut self.io, x)
             }
             (Kind::Sdmmc1, SdCommand) if selected::SD_COMMAND && d.parameter == 0 => self.sd_command(x, v),
             _ => Err(SsResult::Invalid),

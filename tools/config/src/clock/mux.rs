@@ -77,6 +77,7 @@ fn default_source(
     r: &Rates,
 ) -> Option<&'static str> {
     match (driver, group) {
+        ("g474", "QUADSPI") => Some("SYSCLK"),
         ("g474", "FDCAN") => Some("PCLK1"),
         ("h743", "FDCAN") => Some(if r.domains.contains_key("PLL1Q") {
             "PLL1Q"
