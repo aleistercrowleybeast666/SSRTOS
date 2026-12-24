@@ -95,7 +95,21 @@ impl<R: FrameIo> Controller<'_, R> {
                 Phase::Transmitted => 64,
                 _ => 0,
             };
-            (register, 0xe0, rx | tx)
+            // Enable IDLE only after the first complete frame. No empty
+            // replies and no storm from a line that was already idle.
+            let idle = if cfg!(any(test, feature = "uart-event-idle"))
+                && p.words[5] & crate::native::IDLE != 0
+            {
+                16
+            } else {
+                0
+            };
+            let listen = if rx != 0 && self.received != 0 {
+                idle
+            } else {
+                0
+            };
+            (register, 0xe0 | idle, rx | tx | listen)
         } else {
             p.interrupt_mask(phase, last)?
         };
@@ -134,7 +148,7 @@ impl<R: FrameIo> Controller<'_, R> {
         Ok(())
     }
     fn transition(&mut self, p: &Route) -> Ss {
-        let before = (self.phase, self.sent, self.received);
+        let before = (self.phase, self.sent, self.received, self.rx_len);
         self.advance_routed(p)?;
         if self.phase == Phase::Idle {
             self.disarm(p)?;
@@ -143,7 +157,7 @@ impl<R: FrameIo> Controller<'_, R> {
         }
         // A delayed NVIC indication may have outlived its source. Suppress
         // level-sensitive storms, even if a peripheral stops making progress.
-        if before == (self.phase, self.sent, self.received) {
+        if before == (self.phase, self.sent, self.received, self.rx_len) {
             if self.events == State::Spurious {
                 return Err(SsResult::Io);
             }

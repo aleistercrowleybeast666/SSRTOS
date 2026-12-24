@@ -194,9 +194,10 @@ pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'stati
         || idle > 1
         || rx > 1
         || (rx == 1 && (direction & 2 == 0 || bits > 8 || d.irq.is_none()))
-        || (idle != 0 && rx != 1 && get("dma_rx", 0) != 1)
+        || (idle != 0 && (direction & 2 == 0
+            || (rx != 1 && get("dma_rx", 0) != 1 && !d.event_bus())))
     {
-        return Err("UART data_bits 7..9, parity 0/1/2, stop_bits 1/2. IDLE requires DMA RX or byte RX with an assigned IRQ");
+        return Err("UART data_bits 7..9, parity 0/1/2, stop_bits 1/2. IDLE requires a receiver using DMA RX, event_irq or rx_irq");
     }
     let length = bits + u32::from(parity != 0);
     if length > 9 || (length == 7 && legacy) {
@@ -355,6 +356,7 @@ mod tests {
             "parity=3",
             "baud=0",
             "idle=1",
+            "idle=1,direction=1,event_irq=1",
             "rx_irq=1,data_bits=9",
             "direction=1,rx_irq=1",
         ] {

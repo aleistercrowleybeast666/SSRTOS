@@ -990,8 +990,9 @@ pub mod driver {
             checked(unsafe { ss_driver_dma2d_start(self.0, command as u32, &mut request, timeout) })?;
             Ok(request.generation)
         }
-        /// Interrupt UART, exact lengths, TX + RX <= 64 bytes. Use little-endian
-        /// pairs for nine data bits. The ticket includes the last TX stop bit.
+        /// Interrupt UART. TX plus RX limit <= 64 bytes. With idle=1 the receiver
+        /// may return a nonempty prefix. Nine-bit frames use little-endian pairs.
+        /// Completion includes the last stop bit of TX.
         pub fn uart_irq_start(self, tx: &[u8], receive: usize, timeout: u32) -> Result<u32> {
             let mut request = BusRequest::new(tx, receive)?;
             // SAFETY: the kernel copies the request during the call.

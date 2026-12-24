@@ -152,7 +152,7 @@ export function deviceOptions(d: Device, route?: Json) {
       'event_irq',
       tr('中断收发'),
       tr('独占串口，发送和接收共 64 字节。与接收队列、DMA 和 LIN 互斥。'),
-      dma || !!d.dma || !!o.rx_irq || !!o.lin || !!o.idle,
+      dma || !!d.dma || !!o.rx_irq || !!o.lin,
       () => {
         d.irq = route.irq
       },
@@ -169,8 +169,10 @@ export function deviceOptions(d: Device, route?: Json) {
     option(
       'idle',
       'IDLE',
-      tr('接收中断或 DMA RX 可用。环形模式在空闲时短暂停止 RX DMA，读取不足半区的数据。'),
-      !!d.dma || (!o.rx_irq && !o.dma_rx),
+      o.event_irq
+        ? tr('中断收发时，空闲可提前结束非空接收。仍须等待发送完成。')
+        : tr('接收中断或 DMA RX 可用。环形模式在空闲时短暂停止 RX DMA，读取不足半区的数据。'),
+      !!d.dma || o.direction === 1 || (!o.rx_irq && !o.dma_rx && !o.event_irq),
     )
   }
   if (d.settings.internal_test === 1)

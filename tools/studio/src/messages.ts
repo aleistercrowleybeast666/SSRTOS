@@ -1,5 +1,7 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '中断收发时，空闲可提前结束非空接收。仍须等待发送完成。':
+    'UART interrupts can finish a nonempty receive early on IDLE. TX must still complete.',
   '主 RAM': 'Main RAM',
   'FATFS 需单独选择介质、文件系统和卷权限。':
     'FATFS requires separate medium, file system and volume access settings.',

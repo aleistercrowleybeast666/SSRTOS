@@ -604,7 +604,7 @@ fn arbitration_loss_does_not_stop_a_foreign_master_or_clear_another_controller()
 }
 
 fn nvic(io: &mut Model) {
-    for offset in [0, 4, 8, 12] {
+    for offset in [0, 4, 8, 12, 16] {
         io.w1c.insert(0xe000_e180 + offset, 0xe000_e100 + offset);
         io.w1c.insert(0xe000_e280 + offset, 0xe000_e200 + offset);
     }
@@ -1113,5 +1113,166 @@ fn fmp_preserves_the_other_syscfg_bits_and_filter_across_reinit() {
         p.words[5] &= !15;
         assert_eq!(p.i2c_init(&mut io), Err(SsResult::Invalid));
         assert_eq!(io.map[&hw.base], 0);
+    }
+}
+
+#[test]
+fn idle_irq_delivers_complete_frames_before_the_limit_after_tc() {
+    use crate::{native::IDLE, silicon::*};
+    use ss_driver::bus::EventPort;
+    for hw in [
+        f103::USART1,
+        f407::UART4,
+        g474::USART3,
+        h743::UART8,
+        c031::USART1,
+        c071::USART1,
+        g071::USART2,
+    ] {
+        let irq = u32::from(hw.irq);
+        let legacy = hw.ip == Ip::Uart1;
+        let b = hw.base;
+        let (sr, rx, cr) = if legacy {
+            (b, b + 4, b + 12)
+        } else {
+            (b + 28, b + 36, b)
+        };
+        for width in [1, 2] {
+            let p = Route {
+                hw,
+                words: [
+                    16_000_000,
+                    12 | if width == 2 { 1 << 12 } else { 0 },
+                    0,
+                    0,
+                    139,
+                    IDLE | (1 << 31) | if width == 2 { 511 } else { 255 },
+                ],
+            };
+            for together in [true, false] {
+                for frames in 1..64 / width {
+                    let mut io = Model::default();
+                    io.map.insert(sr, 3 << 21);
+                    nvic(&mut io);
+                    if legacy {
+                        io.read_clear.insert(rx, (sr, 48));
+                    } else {
+                        io.w1c.insert(b + 32, sr);
+                    }
+                    p.init(&mut io).unwrap();
+                    let mut c = Controller::new(Host::Routed, io, &ROUTED)
+                        .with_routes(core::slice::from_ref(&p));
+                    let req = Transfer {
+                        bus: Bus::UartIrq,
+                        ..op(0, 64 - width)
+                    };
+                    // Stale empty IDLE is discarded. The first active TXE can
+                    // report IDLE with no data, never a zero-length completion.
+                    c.io.map.insert(sr, 16);
+                    c.start(req, &[7, 1][..width]).unwrap();
+                    assert_eq!(c.io.read(sr) & 16, 0);
+                    assert_eq!(c.io.read(cr) & 0xf0, 0xa0);
+                    c.io.map.insert(sr, 16);
+                    c.event(irq);
+                    assert_eq!(c.step(), Ok(None));
+                    for index in 0..frames {
+                        let last = together && index + 1 == frames;
+                        c.io.map.insert(rx, (index as u32 + 1) | 256);
+                        c.io.map.insert(sr, if last { 48 } else { 32 });
+                        c.event(irq);
+                    }
+                    if !together && frames * width < req.receive {
+                        assert_eq!(c.io.read(cr) & 0xf0, 0xb0);
+                        c.io.map.insert(sr, 16);
+                        c.event(irq);
+                    }
+                    assert_eq!(c.io.read(cr) & 0xf0, 0x80);
+                    assert_eq!(c.step(), Ok(None));
+                    c.io.map.insert(sr, 192);
+                    c.event(irq);
+                    assert_eq!(c.io.read(cr) & 0xf0, 64);
+                    assert_eq!(c.step(), Ok(None));
+                    c.event(irq);
+                    assert!(c.idle_prefix());
+                    assert_eq!(c.io.read(cr) & 0xf0, 0);
+                    let answer = c.step().unwrap().unwrap();
+                    assert_eq!(answer.len(), width * frames);
+                    for (i, word) in answer.chunks_exact(width).enumerate() {
+                        assert_eq!(word[0], (i + 1) as u8);
+                        if width == 2 {
+                            assert_eq!(word[1], 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn idle_irq_errors_discard_prefix_and_cancel_masks_late_idle() {
+    use crate::{native::IDLE, silicon::*};
+    use ss_driver::bus::EventPort;
+    for hw in [f407::USART1, h743::LPUART1] {
+        let b = hw.base;
+        let irq = u32::from(hw.irq);
+        let (sr, rx, cr) = if hw.ip == Ip::Uart1 {
+            (b, b + 4, b + 12)
+        } else {
+            (b + 28, b + 36, b)
+        };
+        let p = Route {
+            hw,
+            words: [
+                16_000_000,
+                12,
+                0,
+                0,
+                if hw.ip == Ip::Uart1 { 139 } else { 35_556 },
+                IDLE | 255 | (1 << 31),
+            ],
+        };
+        let mut io = Model::default();
+        io.map.insert(sr, 3 << 21);
+        nvic(&mut io);
+        p.init(&mut io).unwrap();
+        let mut c =
+            Controller::new(Host::Routed, io, &ROUTED).with_routes(core::slice::from_ref(&p));
+        let req = Transfer {
+            bus: Bus::UartIrq,
+            ..op(0, 10)
+        };
+        for fault in [1, 2, 4, 8, 0] {
+            c.start(req, &[]).unwrap();
+            c.io.map.insert(rx, 42);
+            c.io.map.insert(sr, 32);
+            c.event(irq);
+            assert_eq!(c.io.read(cr) & 0xf0, 48);
+            if fault != 0 {
+                c.io.map.insert(sr, 16 | 32 | fault);
+                c.event(irq);
+                assert_eq!(
+                    c.step(),
+                    Err(if fault == 8 {
+                        SsResult::Overflow
+                    } else {
+                        SsResult::Io
+                    })
+                );
+                assert!(!c.idle_prefix());
+            }
+            c.io.map.insert(sr, 3 << 21);
+            c.abort().unwrap();
+            c.io.map.insert(sr, 16);
+            c.event(irq);
+            assert_eq!(c.io.read(cr) & 0xf0, 0);
+            assert!(!c.armed());
+            c.io.map.insert(sr, 3 << 21);
+        }
+        c.start(req, &[]).unwrap();
+        c.io.map.insert(rx, 23);
+        c.io.map.insert(sr, 48);
+        c.event(irq);
+        assert_eq!(c.step(), Ok(Some(&[23][..])));
     }
 }

@@ -50,6 +50,11 @@ impl crate::Project {
             .iter()
             .any(|d| super::uart(&d.name) && d.event_bus())
     }
+    pub fn uart_event_idle(&self) -> bool {
+        self.hardware.devices.iter().any(|d| {
+            super::uart(&d.name) && d.event_bus() && d.settings.get("idle") == Some(&1)
+        })
+    }
     pub fn bus_irqs(&self) -> Vec<[u8; 4]> {
         self.hardware
             .devices

@@ -562,12 +562,20 @@ impl<R: FrameIo> Port for Controller<'_, R> {
             .get(device as usize)
             .is_some_and(|dev| dev.dma && matches!(dev.kind, Kind::Route(_)))
     }
-    #[cfg(any(test, feature = "ip-burst"))]
+    #[cfg(any(test, feature = "ip-burst",feature="uart-event-idle"))]
     fn idle_prefix(&self) -> bool {
-        self.burst.active()
-            && self.route.is_some_and(|p| {
-                matches!(p.hw.ip, Ip::Uart1 | Ip::Uart2) && p.words[5] & crate::native::IDLE != 0
-            })
+        let Some(p) = self.route else {return false};
+        if !matches!(p.hw.ip, Ip::Uart1 | Ip::Uart2) || p.words[5]&crate::native::IDLE==0 {
+            return false
+        }
+        #[cfg(any(test,feature="uart-event-idle"))]
+        if p.events() {
+            return self.events==events::State::Ready
+        }
+        #[cfg(any(test,feature="ip-burst"))]
+        return self.burst.active();
+        #[cfg(not(any(test,feature="ip-burst")))]
+        false
     }
     #[cfg(any(test, feature = "ip-i2c10"))]
     fn ten_bit(&self, device: u16) -> bool {

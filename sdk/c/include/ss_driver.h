@@ -139,8 +139,9 @@ SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, S
 SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);
 /* command is an SsDma2dCommand. Use the returned generation for poll/cancel. */
 SsResult ss_driver_dma2d_start(SsId id, uint32_t command, SsDma2dRequest *request, SsTick timeout);
-/* event_irq UART, endpoint 0. TX plus exact RX <= 64 bytes. Nine-bit
- * data uses little-endian pairs. Completion includes the last stop bit. */
+/* event_irq UART, endpoint 0. TX plus RX limit <= 64 bytes. Nine-bit
+ * data uses little-endian pairs. With idle=1 RX may complete early with
+ * a nonempty prefix. Completion includes the last TX stop bit. */
 SsResult ss_driver_uart_irq_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);
 /* Acquire the static ADC sequence, then poll for little-endian uint16_t
  * codes in pin order, optionally followed by the internal reference. */

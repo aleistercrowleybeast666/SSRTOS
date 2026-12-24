@@ -1,4 +1,4 @@
-//! Exact-length, interrupt-driven UART. RX and TX make independent
+//! Interrupt-driven UART with fixed or IDLE-terminated receive. RX and TX make independent
 //! progress without retaining application pointers or borrowing DMA lanes.
 use super::*;
 
@@ -21,6 +21,25 @@ impl<R: FrameIo> Controller<'_, R> {
             }
         }
         p.line_ready(&mut self.io)?;
+        if self.rx_len != 0 && p.words[5] & crate::native::IDLE != 0 {
+            #[cfg(not(any(test, feature = "uart-event-idle")))]
+            return Err(SsResult::Unsupported);
+            #[cfg(any(test, feature = "uart-event-idle"))]
+            {
+                let b = p.hw.base;
+                if p.hw.ip == Ip::Uart1 {
+                    // An idle boundary already pending on an empty port
+                    // predates the request. Never discard a pending frame or
+                    // clear its line error as a side effect of the SR/DR pair.
+                    if self.io.read(b) & 63 == 16 {
+                        self.io.read(b + 4);
+                    }
+                } else {
+                    self.io.write(b + 32, 16);
+                }
+                self.io.fence();
+            }
+        }
         // Keep TX at the end. An early RX burst cannot overwrite unsent data.
         self.data.copy_within(..self.tx_len, CAPACITY - self.tx_len);
         self.phase = if self.tx_len == 0 {
@@ -55,6 +74,20 @@ impl<R: FrameIo> Controller<'_, R> {
                     self.data[self.received] = (value >> 8) as u8;
                     self.received += 1;
                 }
+            }
+            #[cfg(any(test, feature = "uart-event-idle"))]
+            if p.words[5] & crate::native::IDLE != 0 && sr & 16 != 0 && self.received != 0 {
+                if legacy {
+                    // Reading the last frame above has already cleared IDLE.
+                    if sr & 32 == 0 {
+                        self.io.read(b + 4);
+                    }
+                } else {
+                    self.io.write(b + 32, 16);
+                }
+                self.io.fence();
+                // End only this RX leg. A pending TX must still reach TC.
+                self.rx_len = self.received;
             }
         }
         // A TC bit sampled before writing DR/TDR cannot retire that byte.
