@@ -21,6 +21,8 @@ pub struct Sequence {
     pub channels: Vec<u8>,
     pub sampling_codes: Vec<u8>,
     pub resolution: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub oversampling: Option<[u32; 2]>,
     pub vrefint: bool,
     pub trigger_tim: u8,
     pub activated: bool,
@@ -122,6 +124,10 @@ pub(super) fn known(k: &str) -> bool {
                 | "ExternalTrigConvEdge"
                 | "ContinuousConvMode"
                 | "OversamplingMode"
+                | "Ratio"
+                | "RightBitShift"
+                | "TriggeredMode"
+                | "OversamplingStopReset"
                 | "DiscontinuousConvMode"
                 | "DataAlign"
                 | "DMAContinuousRequests"
@@ -129,6 +135,58 @@ pub(super) fn known(k: &str) -> bool {
                 | "master"
                 | "IPParameters"
         )
+}
+
+fn oversampling(
+    args: &BTreeMap<&str, &str>,
+    driver: &str,
+    resolution: u8,
+) -> Result<Option<[u32; 2]>, String> {
+    let value = |key: &str| args.get(key).copied();
+    match value("OversamplingMode") {
+        Some("ENABLE" | "1") => {}
+        Some("DISABLE" | "0") => return Ok(None),
+        None if [
+            "Ratio",
+            "RightBitShift",
+            "TriggeredMode",
+            "OversamplingStopReset",
+        ]
+        .iter()
+        .all(|k| value(k).is_none()) =>
+        {
+            return Ok(None)
+        }
+        _ => return Err("ADC oversampling needs an explicit ENABLE or DISABLE".into()),
+    }
+    if !matches!(
+        value("TriggeredMode"),
+        None | Some("ADC_TRIGGEREDMODE_SINGLE_TRIGGER")
+    ) || !matches!(
+        value("OversamplingStopReset"),
+        None | Some("ADC_REGOVERSAMPLING_CONTINUED_MODE")
+    ) {
+        return Err("ADC oversampling supports a complete accumulation per trigger and continued regular mode".into());
+    }
+    let raw = value("Ratio").ok_or("missing ADC oversampling Ratio")?;
+    let ratio = raw
+        .strip_prefix("ADC_OVERSAMPLING_RATIO_")
+        .unwrap_or(raw)
+        .parse::<u32>()
+        .map_err(|_| "invalid ADC oversampling Ratio")?;
+    let shift = match value("RightBitShift")
+        .ok_or("set ADC RightBitShift explicitly, including ADC_RIGHTBITSHIFT_NONE")?
+    {
+        "ADC_RIGHTBITSHIFT_NONE" | "0" => 0,
+        k => k
+            .strip_prefix("ADC_RIGHTBITSHIFT_")
+            .unwrap_or(k)
+            .parse::<u32>()
+            .map_err(|_| "invalid ADC RightBitShift")?,
+    };
+    crate::scan::accumulation(driver, resolution.into(), ratio, Some(shift))?
+        .ok_or("ADC oversampling ratio must be at least two")?;
+    Ok(Some([ratio, shift]))
 }
 
 fn sequence(
@@ -148,7 +206,6 @@ fn sequence(
             *k,
             "ContinuousConvMode"
                 | "DiscontinuousConvMode"
-                | "OversamplingMode"
                 | "DMAContinuousRequests"
                 | "LowPowerAutoWait"
                 | "LeftBitShift"
@@ -182,6 +239,7 @@ fn sequence(
     } {
         return Err("unsupported ADC resolution".into());
     }
+    let oversampling = oversampling(&args, chip.driver, resolution)?;
     let trigger_tim = match value("ExternalTrigConv") {
         None | Some("ADC_SOFTWARE_START") => 0,
         Some("ADC_EXTERNALTRIG_T3_TRGO" | "ADC_EXTERNALTRIGCONV_T3_TRGO") => 3,
@@ -333,6 +391,7 @@ fn sequence(
         channels: vec![],
         sampling_codes: vec![],
         resolution,
+        oversampling,
         sources: vec![],
         temperature: false,
         vbat: false,
@@ -436,6 +495,10 @@ pub(super) fn apply(
             d.settings.insert("scan".into(), 1);
             d.settings
                 .insert("resolution".into(), seq.resolution.into());
+            if let Some([ratio, shift]) = seq.oversampling {
+                d.settings.insert("oversample".into(), ratio);
+                d.settings.insert("oversample_shift".into(), shift);
+            }
             if seq.trigger_tim != 0 {
                 d.settings
                     .insert("trigger_tim".into(), seq.trigger_tim.into());
@@ -516,6 +579,42 @@ mod tests {
         assert_eq!(d.settings["resolution"], 10);
         assert_eq!(d.settings["vrefint"], 1);
         assert_eq!(p.hardware.clock.as_ref().unwrap().options.adc_div, Some(4));
+    }
+    #[test]
+    fn imports_only_unambiguous_regular_accumulation() {
+        let src="Mcu.CPN=STM32G474RET6\nMcu.IP0=ADC1\nPA0.Signal=ADC1_IN1\nADC1.OversamplingMode=ENABLE\nADC1.Ratio=ADC_OVERSAMPLING_RATIO_128\nADC1.RightBitShift=ADC_RIGHTBITSHIFT_3\nADC1.TriggeredMode=ADC_TRIGGEREDMODE_SINGLE_TRIGGER\nADC1.OversamplingStopReset=ADC_REGOVERSAMPLING_CONTINUED_MODE";
+        let preview = parse(src, None, &[]).unwrap();
+        assert_eq!(preview.adc_sequences[0].oversampling, Some([128, 3]));
+        assert!(!preview.hardware.devices[0]
+            .settings
+            .contains_key("oversample"));
+        let g4 = parse(src, None, &["ADC1"]).unwrap();
+        assert!(g4.conflicts.is_empty(), "{:?}", g4.conflicts);
+        assert_eq!(g4.hardware.devices[0].settings["oversample"], 128);
+        assert_eq!(g4.hardware.devices[0].settings["oversample_shift"], 3);
+        let h7 = src
+            .replace("G474RET6", "H743ZIT6")
+            .replace("_IN1", "_INP16")
+            .replace("ADC_OVERSAMPLING_RATIO_128", "53");
+        let p = parse(&h7, None, &["ADC1"]).unwrap();
+        assert!(p.conflicts.is_empty(), "{:?}", p.conflicts);
+        assert_eq!(p.adc_sequences[0].oversampling, Some([53, 3]));
+        for raw in [
+            src.replace("SINGLE_TRIGGER", "MULTI_TRIGGER"),
+            src.replace("CONTINUED", "RESUMED"),
+            src.replace("RATIO_128", "RATIO_33"),
+            src.replace("RATIO_128", "RATIO_1"),
+            src.replace("BITSHIFT_3", "BITSHIFT_2"),
+            src.replace("ADC1.RightBitShift", "ADC1.Unknown"),
+            src.replace("ADC1.OversamplingMode", "ADC1.Unspecified"),
+            src.replace("OversamplingMode=ENABLE", "OversamplingMode=typo"),
+            format!("{src}\nADC1.EnableInjectedOversampling=ENABLE"),
+        ] {
+            assert!(
+                !parse(&raw, None, &["ADC1"]).unwrap().conflicts.is_empty(),
+                "{raw}"
+            );
+        }
     }
     #[test]
     fn reject_ambiguous_or_unrepresentable_adc_programs() {

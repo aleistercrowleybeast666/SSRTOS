@@ -11,7 +11,7 @@
 | G474RE | 1 到 5 | 6、8、10、12 | ADC1、3、4、5 通道 18 | 同步或显式异步分频，不超过 42.5 MHz |
 | H743ZI | 1、2、3 | 10、12、14、16 | ADC3 通道 19 | 同步或显式异步分频，不超过 20 MHz，转换时钟另受硅修订影响。DMA 暂存仅在 AXI SRAM |
 
-引脚按具体封装和板级保留项筛选。H743 用正输入 `INP`，不切换模拟开关，不启用差分。功耗、参考稳定、源阻抗、采样时间和绝对精度由板级设计确认。参考 [ST 的 ADC 应用说明 AN2834](https://www.st.com/resource/en/application_note/an2834-how-to-get-the-best-adc-accuracy-in-stm32-microcontrollers-stmicroelectronics.pdf)。不同时承诺注入组、多 ADC 同步、过采样、连续循环及模拟看门狗。
+引脚按具体封装和板级保留项筛选。H743 用正输入 `INP`，不切换模拟开关，不启用差分。功耗、参考稳定、源阻抗、采样时间和绝对精度由板级设计确认。参考 [ST 的 ADC 应用说明 AN2834](https://www.st.com/resource/en/application_note/an2834-how-to-get-the-best-adc-accuracy-in-stm32-microcontrollers-stmicroelectronics.pdf)。不同时承诺注入组、多 ADC 同步、连续循环及模拟看门狗。
 
 ## 片内温度、VBAT 和混合序列
 
@@ -79,6 +79,29 @@ SSStudio 在打开 ADC 初始化时自动选择规则组扫描。添加外部引
 * 软件扫描按声明次序逐项确认通道切换，可分别使用全部八种采样时间。DMA 用固定方向位图，或对不超过八项且全部为 IN0 至 IN14 的序列使用可编程序列。包含更高通道或超过八项时，通道号必须严格递增或递减。参考也计入排序。DMA 最多两种采样时间。对 C0 的 IN19 至 IN22，当前不使用未经核对的 SMPSEL 扩展位，整组使用相同时间。
 * 例如 C071RBT6 的 PA4、PA1 和 VREFINT 使用 `pins=["PA4","PA1"]`、`settings={init=1,scan=1,dma_rx=1,sample_code=5,vrefint=1}`。按 4、1、10 三项授权。C031C6T6 的 PB12、PB0 和 VREFINT 对应 22、17、10，使用 `sample_code=7`。是否有足够的 Flash 容量以最终链接为准。
 * 对照 [C0 LL](https://github.com/STMicroelectronics/stm32c0xx-hal-driver/blob/main/Inc/stm32c0xx_ll_adc.h)、[G0 LL](https://github.com/STMicroelectronics/stm32g0xx-hal-driver/blob/289ef6c8ff0922878e99d253f29be76851f8f28e/Inc/stm32g0xx_ll_adc.h) 和本地 CMSIS 设备定义。[四份 ARM 制品](../tests/engineering/compact-adc.json)与[原四组平台回归](../tests/engineering/scan-post-compact.json)记录构建条件。实物仍需确认采样稳定、通道切换、TIM3 触发、满量程与取消后再启动。
+
+## 单次触发的硬件过采样
+
+一个 Rank 返回一个小端 16 位值，按 ADC 的硬件规则累加并右移。C、Rust、分步读取和 DMA 共用这一格式。每个通道的采样时间重复 `oversample` 次，原有 DMA 半字数、授权通道、超时和取消语义不变。SSStudio 在扫描模式的“实例参数”中提供两个输入。在 G4 的 ADC1 上对 PA0 采样 16 次取平均，可以在已有的 PA0 复用和应用读权限下配置
+
+```toml
+[[devices]]
+name = "ADC1"
+pins = ["PA0"]
+settings = { init=1, scan=1, resolution=12, oversample=16, oversample_shift=4 }
+```
+
+| 端口 | 每个结果的转换次数 | 右移 |
+|---|---|---|
+| C031、C071、G071、G4 | 2、4、8、16、32、64、128、256 | 0 至 8 位 |
+| H742、H743、H750、H753 | 2 至 1024 的整数 | 0 至 11 位 |
+| F1、F4 | 无此硬件路径 | 不适用 |
+
+省略倍率或填 1 表示关闭。手写配置中，倍率是 2 的幂且省略右移量时，默认按倍率取平均。其他倍率须显式填写右移位数。若需要累加值，右移填 0。编译器要求 `(2^分辨率 − 1) × 倍率 ≤ 65535 × 2^右移位数`。例如 12 位、256 次、右移 4 位的满量程结果为 65,520，右移 3 位会超宽。应用换算内部参考、温度等物理量时需要考虑实际缩放。过采样不会自动保证某个有效位数。
+
+IOC 使用 `OversamplingMode=ENABLE`、`Ratio` 和 `RightBitShift`，支持数值及对应的 ST 常量。导入器不会把缺少的右移量推断成平均。每次触发完成当前 Rank 的全部累加。要求逐次触发、多组交错或注入组打断后复位的配置需要另行适配。转换总时间应包含所有 Rank 的采样、转换、累加和 DMA 完成时间，增加倍率后请重新评估超时和触发周期。
+
+依据 [ST G4 ADC](https://www.st.com/resource/en/product_training/STM32G4-Analog-ADC.pdf#page=16)、[RM0444](https://www.st.com/resource/en/reference_manual/rm0444-stm32g0x1-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=372)、[RM0433](https://www.st.com/content/ccc/resource/technical/document/reference_manual/group0/c9/a3/76/fa/55/46/45/fa/DM00314099/files/DM00314099.pdf/jcr%3Acontent/translations/en.DM00314099.pdf#page=971) 和 [C0 LL](https://github.com/STMicroelectronics/stm32c0xx-hal-driver/blob/main/Inc/stm32c0xx_ll_adc.h)。[交叉编译记录](../tests/engineering/adc-oversample.json)只覆盖相应镜像。尚需在实物上比较单次、平均及放大输出，并复核超时撤销后的下一次转换。
 
 ## 从 IOC 导入常规序列
 

@@ -1,7 +1,10 @@
 //! Regular single-ended scans. Pin order then internal inputs by default.
 //! A complete explicit rank map can interleave the two without widening grants.
 use crate::{instances::ROUTES, validate::error, Device, Diagnostic, Project, Right};
-use ss_stm32::native::{ADC_GROUP_REF, ADC_SHARED, ADC_TEMP, ADC_VBAT};
+use ss_stm32::native::{
+    oversample::{self, Accumulation},
+    ADC_GROUP_REF, ADC_SHARED, ADC_TEMP, ADC_VBAT,
+};
 
 #[derive(Clone, Copy, Debug, Default, serde::Deserialize, serde::Serialize)]
 pub(crate) struct Internal {
@@ -32,6 +35,8 @@ pub struct Properties {
     scan_required: bool,
     resolutions: Vec<u8>,
     sample_cycles: [String; 8],
+    oversample_max: u16,
+    shift_max: u8,
 }
 pub(crate) fn properties(profile: &str, name: &str) -> Properties {
     let driver = crate::instances::base_driver(profile);
@@ -46,6 +51,12 @@ pub(crate) fn properties(profile: &str, name: &str) -> Properties {
             "h743" => vec![10, 12, 14, 16],
             _ => vec![6, 8, 10, 12],
         },
+        oversample_max: match driver {
+            "h743" => 1024,
+            "g474" | "c031" | "c071" | "g071" => 256,
+            _ => 1,
+        },
+        shift_max: if driver == "h743" { 11 } else { 8 },
         sample_cycles: codes(driver).map(|value| {
             value
                 .replace("CYCLES", "")
@@ -135,6 +146,8 @@ pub fn setting(k: &str) -> bool {
                 | "sample_code"
                 | "resolution"
                 | "trigger_tim"
+                | "oversample"
+                | "oversample_shift"
                 | "vrefint"
                 | "temperature"
                 | "vbat"
@@ -167,6 +180,30 @@ impl Device {
         }
         Ok(())
     }
+}
+
+pub(crate) fn accumulation(
+    driver: &str,
+    bits: u32,
+    ratio: u32,
+    shift: Option<u32>,
+) -> Result<Option<Accumulation>, &'static str> {
+    if ratio == 1 && shift.unwrap_or(0) == 0 {
+        return Ok(None);
+    }
+    if !matches!(driver, "g474" | "c031" | "c071" | "g071" | "h743") {
+        return Err("hardware oversampling not supported by this ADC");
+    }
+    let shift = match shift {
+        Some(value) => value,
+        None if ratio.is_power_of_two() => ratio.trailing_zeros(),
+        None => return Err("set oversample_shift for non-power-of-two oversample"),
+    };
+    let p = Accumulation { ratio, shift };
+    if !p.fits(driver == "h743", bits) {
+        return Err("oversample or oversample_shift unsupported, or full-scale accumulated value exceeds the 16-bit sample");
+    }
+    Ok(Some(p))
 }
 
 pub(crate) fn words(
@@ -316,6 +353,16 @@ pub(crate) fn words(
     {
         return Err("sample_chN must name a configured external ADC channel");
     }
+    if let Some(p) = accumulation(
+        driver,
+        bits,
+        get("oversample", 1),
+        d.settings.get("oversample_shift").copied(),
+    )? {
+        if !p.try_pack(driver == "h743", &mut words) {
+            return Err("ADC oversample encoding conflict");
+        }
+    }
     Ok(words)
 }
 
@@ -397,7 +444,7 @@ impl Project {
                     }
                 }
             }
-            if channels != route.words[1] {
+            if channels != oversample::channels(route.hw.ip, &route.words) {
                 return Err(err(
                     "ADC permissions must cover exactly all configured ranks",
                 ));
@@ -435,6 +482,46 @@ mod tests {
 settings={{scan=1,init=1,{settings}}}"#
         ))
         .unwrap()
+    }
+    #[test]
+    fn hardware_oversampling_is_optional_and_does_not_add_ranks() {
+        use ss_stm32::silicon::Ip;
+        for driver in ["g474", "g071", "c031", "c071"] {
+            let w = words(
+                &plan("vrefint=1,oversample=256"),
+                driver,
+                8_000_000,
+                16_000_000,
+            )
+            .unwrap();
+            assert_eq!(
+                oversample::channels(Ip::AdcCg, &w),
+                1 << vref(driver, "ADC1").unwrap()
+            );
+            assert_eq!(oversample::cfgr2(Ip::AdcCg, &w), Some(1 | 7 << 2 | 8 << 5));
+        }
+        for (driver, settings) in [
+            ("g474", "oversample=3,oversample_shift=2"),
+            ("g474", "oversample=512"),
+            ("g071", "oversample=0"),
+            ("c031", "oversample=256,oversample_shift=3"),
+            ("c071", "oversample=8,oversample_shift=9"),
+            ("f103", "oversample=2"),
+            ("f407", "oversample=4"),
+            ("g474", "oversample_shift=1"),
+        ] {
+            assert!(words(
+                &plan(&format!("vrefint=1,{settings}")),
+                driver,
+                8_000_000,
+                16_000_000
+            )
+            .is_err());
+        }
+        assert!(accumulation("h743", 16, 777, None).is_err());
+        assert!(accumulation("h743", 16, 777, Some(10)).is_ok());
+        assert!(accumulation("h743", 16, 1024, Some(9)).is_err());
+        assert!(accumulation("h743", 16, 1025, Some(11)).is_err());
     }
     #[test]
     fn disallow_shared_mux_and_partial_rank_maps() {

@@ -1,9 +1,15 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
-  "连续 RAM 已包含 CCM 别名。请勿把直接地址区重复加入链接脚本。": "Contiguous RAM already includes the CCM alias. Do not map its direct address again.",
-  "预算比较源": "Budget compare",
-  "此芯片有 MPU 和预算定时器。32 KiB Flash 装不下当前 Protected 示例，自定义镜像须单独链接和复核。": "An MPU and budget timer are present. The stock Protected example exceeds 32 KiB Flash. Link and verify custom images individually.",
-  "小内存应用分区": "Small application partition",
+  每个样本的转换次数: 'Conversions per sample',
+  累加后右移位数: 'Right shift after accumulation',
+  '1 或留空表示关闭。2 的幂次默认取平均值，其他倍率需要填写右移位数。请预留每次转换所需的时间。':
+    'Enter 1 or leave blank to disable. Powers of two default to averaging. Set the shift for other ratios. Allow time for every conversion.',
+  '连续 RAM 已包含 CCM 别名。请勿把直接地址区重复加入链接脚本。':
+    'Contiguous RAM already includes the CCM alias. Do not map its direct address again.',
+  预算比较源: 'Budget compare',
+  '此芯片有 MPU 和预算定时器。32 KiB Flash 装不下当前 Protected 示例，自定义镜像须单独链接和复核。':
+    'An MPU and budget timer are present. The stock Protected example exceeds 32 KiB Flash. Link and verify custom images individually.',
+  小内存应用分区: 'Small application partition',
   'MPU 分区后可用于内核的空间': 'Kernel limits after MPU placement',
   异常栈已预留: 'Exception stack reserved',
   应用与对齐空隙: 'Applications and alignment gaps',

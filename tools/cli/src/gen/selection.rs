@@ -110,6 +110,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (p.has_frames(), "ip-frames"),
         (p.bdma_slots()? > 0, "ip-bdma"),
         (p.has_scan(), "ip-scan"),
+        (p.hardware.devices.iter().any(|d| d.scan() && d.settings.get("oversample").is_some_and(|r| *r>1)), "ip-adc-oversample"),
         (
             p.hardware.devices.iter().any(|d| {
                 d.scan()

@@ -221,9 +221,31 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
     const times: Options = Object.fromEntries(
       (route.adc?.sample_cycles ?? []).map((t: string, i: number) => [i, i + ' · ' + t + ' ' + tr('周期数')]),
     )
+    const limit = route.adc?.oversample_max ?? 1
     const channels = d.pins.map((p) => route.pins[p]?.match(/_INP?(\d+)$/)?.[1]).filter(Boolean)
     content.push(
       scanOrder(d, route, special),
+      ...(limit > 1
+        ? [
+            grid(
+              f(
+                'oversample',
+                tr('每个样本的转换次数') + ' (1–' + limit + ')',
+                limit === 256 ? [1, 2, 4, 8, 16, 32, 64, 128, 256] : undefined,
+              ),
+              f(
+                'oversample_shift',
+                tr('累加后右移位数'),
+                Array.from({ length: route.adc?.shift_max + 1 }, (_, i) => i),
+              ),
+            ),
+            note(
+              tr(
+                '1 或留空表示关闭。2 的幂次默认取平均值，其他倍率需要填写右移位数。请预留每次转换所需的时间。',
+              ),
+            ),
+          ]
+        : []),
       grid(
         f('resolution', tr('分辨率'), route.adc?.resolutions),
         f('trigger_tim', tr('触发源'), { 0: tr('软件'), 3: 'TIM3 TRGO + DMA' }),

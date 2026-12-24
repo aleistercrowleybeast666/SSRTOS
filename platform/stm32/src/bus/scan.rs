@@ -4,7 +4,7 @@
 use super::*;
 use crate::{
     ip,
-    native::{ADC_GROUP_REF, ADC_SHARED, ADC_TEMP, ADC_VBAT},
+    native::{oversample, ADC_GROUP_REF, ADC_SHARED, ADC_TEMP, ADC_VBAT},
     silicon::{f407, g474, h743},
 };
 
@@ -28,7 +28,23 @@ impl Route {
             self.hw.ip,
             Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 | Ip::AdcCg
         )
-        .then_some(self.words[1])
+        .then(|| self.channel_bits())
+    }
+    fn channel_bits(&self) -> u32 {
+        if cfg!(any(feature = "ip-adc-oversample", test)) {
+            oversample::channels(self.hw.ip, &self.words)
+        } else {
+            self.words[1]
+        }
+    }
+    fn accumulation(&self) -> Ss<u32> {
+        if cfg!(any(feature = "ip-adc-oversample", test)) {
+            oversample::cfgr2(self.hw.ip, &self.words).ok_or(SsResult::Invalid)
+        } else if self.flag_adc(oversample::ENABLED) {
+            Err(SsResult::Unsupported)
+        } else {
+            Ok(0)
+        }
     }
     fn legacy_adc(&self) -> bool {
         matches!(self.hw.ip, Ip::AdcF1 | Ip::AdcF4)
@@ -55,7 +71,7 @@ impl Route {
         self.adc_delay(io, if self.adc_temp() { 150 } else { 30 });
     }
     fn ranks(&self) -> usize {
-        self.words[1].count_ones() as usize
+        self.channel_bits().count_ones() as usize
     }
     fn entry(&self, i: usize) -> u32 {
         self.words[[2, 3, 4, 0][i / 4]] >> (8 * (i % 4)) & 255
@@ -98,7 +114,7 @@ impl Route {
             io.write(b + 0x14, samples[0]);
             io.write(b + 0x18, samples[1]);
             if self.hw.ip == Ip::AdcH7 {
-                io.write(b + 0x1c, self.words[1])
+                io.write(b + 0x1c, self.channel_bits())
             }
         }
     }
@@ -199,7 +215,7 @@ impl Route {
         self.legacy_on(io, true)
     }
 
-    fn init_calibrated_adc(&self, io: &mut impl Registers) -> Ss {
+    fn init_calibrated_adc(&self, io: &mut impl Registers, cfgr2: u32) -> Ss {
         let b = self.hw.base;
         let cr = b + 8;
         let h7 = self.hw.ip == Ip::AdcH7;
@@ -260,6 +276,10 @@ impl Route {
             (12 - self.resolution()) / 2 << 3
         };
         io.write(b + 12, res);
+        io.write(b + 16, cfgr2);
+        if io.read(b + 16) != cfgr2 {
+            return Err(SsResult::Io);
+        }
         self.sample_times(io);
         io.write(b, ADRDY | W1C);
         io.update(cr, 0, ADEN);
@@ -293,9 +313,10 @@ impl Route {
             }
             mask |= 1 << n;
         }
-        if mask != self.words[1] || (self.ranks()..16).any(|i| self.entry(i) != 0) {
+        if mask != self.channel_bits() || (self.ranks()..16).any(|i| self.entry(i) != 0) {
             return Err(SsResult::Invalid);
         }
+        let cfgr2 = self.accumulation()?;
         let hw = self.hw;
         ip::clock(io, hw.enable, hw.bit);
         if io.read(hw.enable) & (1 << hw.bit) == 0 {
@@ -306,7 +327,7 @@ impl Route {
         }
         if self.hw.ip == Ip::AdcCg {
             #[cfg(any(test, feature = "ip-scan-cg"))]
-            return self.compact_init(io);
+            return self.compact_init(io, cfgr2);
             #[cfg(not(any(test, feature = "ip-scan-cg")))]
             return Err(SsResult::Unsupported);
         }
@@ -316,7 +337,7 @@ impl Route {
         if self.legacy_adc() {
             self.init_legacy_adc(io)
         } else {
-            self.init_calibrated_adc(io)
+            self.init_calibrated_adc(io, cfgr2)
         }
     }
 
@@ -627,6 +648,54 @@ mod tests {
         assert_eq!(c.step(), Ok(Some(&[0, 0, 0, 9, 0, 0][..])));
         assert_eq!(c.io.read(g071::DMAMUX1), 0);
         assert_eq!(c.io.trace.iter().filter(|(a, _)| *a == b + 0x28).count(), 1);
+    }
+    #[test]
+    fn hardware_accumulation_programs_only_the_requested_controller() {
+        use crate::silicon::c031;
+        let mut small = plan(c031::ADC1, &[22, 10], VREF | DMA | TRGO | 7);
+        assert!(oversample::Accumulation {
+            ratio: 64,
+            shift: 4
+        }
+        .try_pack(false, &mut small.words));
+        let mut io = Model::default();
+        compact_init(&small, &mut io);
+        assert_eq!(small.adc_channels(), Some(1 << 22 | 1 << 10));
+        assert_eq!(small.ranks(), 2);
+        assert_eq!(io.read(small.hw.base + 16), 3 << 29 | 1 | 5 << 2 | 4 << 5);
+        for hw in [g474::ADC1, h743::ADC3] {
+            let h7 = hw.ip == Ip::AdcH7;
+            let b = hw.base;
+            let mut p = plan(hw, &[17, 3], DMA | TRGO | 6);
+            let ratio = if h7 { 777 } else { 256 };
+            let shift = if h7 { 10 } else { 5 };
+            assert!(oversample::Accumulation { ratio, shift }.try_pack(h7, &mut p.words));
+            let cfg = 1 | (shift << 5) | if h7 { 776 << 16 } else { 7 << 2 };
+            for fail in [false, true] {
+                let mut io = Model::default();
+                io.w1c.insert(b, b);
+                io.sequence.insert(b + 8, [0, 0, 0, 0, 1 << 31, 0].into());
+                io.sequence.insert(
+                    b,
+                    core::iter::repeat_n(0, 30 * 16)
+                        .chain([1 << 12, ADRDY])
+                        .collect(),
+                );
+                if fail {
+                    io.sequence.insert(b + 16, [0].into());
+                    assert_eq!(p.init(&mut io), Err(SsResult::Io));
+                    assert_eq!(io.read(b + 8) & ADEN, 0);
+                } else {
+                    p.init(&mut io).unwrap();
+                    assert_eq!(io.read(b + 16), cfg);
+                    if h7 {
+                        assert_eq!(io.read(b + 0x1c), 1 << 17 | 1 << 3);
+                    }
+                    assert_eq!(p.adc_channels(), Some(1 << 17 | 1 << 3));
+                    assert_eq!(p.ranks(), 2);
+                }
+            }
+        }
     }
     #[test]
     fn f4_internal_inputs_and_mutually_exclusive_mux() {

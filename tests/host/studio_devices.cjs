@@ -277,6 +277,7 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
     if(!await details.evaluate((el)=>el.open))await details.locator('summary').click()
   }
   await showRanks()
+  assert.equal(await field('ADC1','oversample').count(),0)
   await field('ADC1','rank_ch17').selectOption('1')
   assert.equal(await field('ADC1','rank_ch0').inputValue(),'2')
   assert.equal(await field('ADC1','rank_ch18').inputValue(),'4')

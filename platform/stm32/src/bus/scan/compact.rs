@@ -35,7 +35,7 @@ impl Route {
         }
         Ok(())
     }
-    pub(super) fn compact_init(&self, io: &mut impl Registers) -> Ss {
+    pub(super) fn compact_init(&self, io: &mut impl Registers, cfgr2: u32) -> Ss {
         let plan = self.compact_plan(0)?;
         let b = self.hw.base;
         let clock = if self.flag_adc(1 << 17) {
@@ -52,7 +52,7 @@ impl Route {
         io.write(b + 4, 0);
         io.write(b + 12, 0); // DMA off while self-calibrating.
         io.update(b + 0x308, mask, common);
-        let mode = (clock & 3) << 30 | LOW_TRIGGER_RATE;
+        let mode = (clock & 3) << 30 | LOW_TRIGGER_RATE | cfgr2;
         io.write(b + 16, mode);
         if io.read(b + 0x308) & mask != common
             || io.read(b + 16) != mode

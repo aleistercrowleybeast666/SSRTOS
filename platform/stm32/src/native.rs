@@ -8,6 +8,7 @@ use ss_core::{Ss, SsResult};
 use ss_driver::{Operation, Request};
 
 pub mod compact_adc;
+pub mod oversample;
 
 // Upper bits of ADC word 5 follow the nine-bit startup clock. The trigger
 // flags, rank mask and channel grants remain local even for a shared CCR.
