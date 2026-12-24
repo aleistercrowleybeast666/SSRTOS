@@ -55,11 +55,17 @@ impl Route {
         };
         (ckd << 8) | bits
     }
+    fn fourth_pair(&self) -> bool {
+        // Only G4 has CC4NE among the current ports. Match the full gate
+        // and instance identity. Bus addresses repeat across families.
+        use super::silicon::g474;
+        self.hw == g474::TIM1 || self.hw == g474::TIM8 || self.hw == g474::TIM20
+    }
     fn gate_mask(&self) -> u32 {
         let mut mask = 0;
-        let n = self.words[3] >> 12 & 7;
+        let n = self.words[3] >> 12 & 15;
         let falling = (self.words[4] >> 4 | self.words[5] >> 8) & 15;
-        let opposite = self.words[5] >> 12 & 7;
+        let opposite = self.words[5] >> 12 & 15;
         for k in 0..4 {
             let bit = 1 << k;
             if (self.inputs() | self.outputs()) & bit != 0 {
@@ -114,6 +120,15 @@ impl Route {
     }
     pub(crate) fn timer_init(&self, io: &mut impl Registers) -> Ss {
         if self.hw.ip != Ip::Tim || self.words[2] < 2 || self.words[1] > 65535 {
+            return Err(SsResult::Invalid);
+        }
+        let n = self.words[3] >> 12 & 15;
+        let np = self.words[5] >> 12 & 15;
+        if n & !self.words[3] != 0
+            || np & !n != 0
+            || n != 0 && (!self.flag(ADVANCED) || self.words[4] >> 16 & 255 == 0)
+            || n & 8 != 0 && !self.fourth_pair()
+        {
             return Err(SsResult::Invalid);
         }
         let count = self.channels();
@@ -351,6 +366,30 @@ mod tests {
             for k in 0..4 {
                 assert_eq!(io.map.contains_key(&(b + CCR1 + k * 4)), k < count)
             }
+        }
+    }
+    #[test]
+    fn fourth_pair_reaches_ccer_only_when_supported_and_running() {
+        for hw in [g474::TIM1, g474::TIM8, g474::TIM20, f407::TIM1, h743::TIM8, g474::TIM15] {
+            let mut p = plan(hw, 0x8008, ADVANCED | 8 << 16);
+            p.words[5] = 8 << 12;
+            let b = p.hw.base;
+            let mut io = Model::default();
+            if [f407::TIM1, h743::TIM8, g474::TIM15].contains(&hw) {
+                assert_eq!(p.timer_init(&mut io), Err(SsResult::Invalid));
+                assert!(io.map.is_empty());
+                continue;
+            }
+            latch(&mut io, b);
+            p.init(&mut io).unwrap();
+            assert_eq!(io.map[&(b + CCER)], 0);
+            latch(&mut io, b);
+            p.timer_command(&mut io, TimerCommand::Run(true)).unwrap();
+            assert_eq!(io.map[&(b + CCER)], 0xd000);
+            assert_eq!(io.map[&(b + BDTR)], MOE | 8);
+            p.timer_command(&mut io, TimerCommand::Run(false)).unwrap();
+            assert_eq!(io.map[&(b + CCER)], 0);
+            assert_eq!(io.map[&(b + BDTR)] & MOE, 0);
         }
     }
     #[test]

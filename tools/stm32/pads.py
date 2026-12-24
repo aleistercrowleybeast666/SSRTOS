@@ -50,6 +50,9 @@ def records(models, db):
             for group_of_pads in choices:
                 pads=group_of_pads.split()
                 labels=signals+["CH1N","CH2N","CH3N"] if group=="timer" and len(pads)==7 else signals
+                if group=="timer" and len(pads)==8:
+                    require(driver=="g474" and name in ("TIM1","TIM8","TIM20"),"CH4N unavailable")
+                    labels=signals+["CH1N","CH2N","CH3N","CH4N"]
                 if group=="uart" and len(pads)==4:
                     labels=signals+["RTS","CTS"]
                 for role,pad in zip(labels,pads,strict=True):

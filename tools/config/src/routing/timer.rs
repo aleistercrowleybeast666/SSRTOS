@@ -213,7 +213,8 @@ pub(super) fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'sta
     {
         return Err("check timer counter_mode, channel count, encoder, clock_divider or repetition (advanced 0..255). Down/center modes require period_counts");
     }
-    if n > 7
+    let fourth = driver == "g474" && matches!(id, "TIM1" | "TIM8" | "TIM20");
+    if n > (if fourth { 15 } else { 7 })
         || n & !pwm != 0
         || count < 4 && n > 1
         || (n != 0 && (!adv || dead == 0))
@@ -294,6 +295,22 @@ mod tests {
         let d: Device =
             toml::from_str(&format!("name='{name}'\nsettings={{init=1,{opt}}}")).unwrap();
         words(&d, "f407", 84_000_000)
+    }
+    #[test]
+    fn fourth_pair_needs_g4_advanced_timer_and_matching_outputs() {
+        for name in ["TIM1", "TIM8", "TIM20", "TIM3", "TIM15"] {
+            let d: Device = toml::from_str(&format!(
+                "name='{name}'\nsettings={{init=1,pwm=8,complementary=8,deadtime_ticks=4,n_active_low=8}}"
+            )).unwrap();
+            for driver in ["f103", "f407", "h743", "g474", "c071"] {
+                let ok = driver == "g474" && matches!(name, "TIM1" | "TIM8" | "TIM20");
+                let plan = words(&d, driver, 16_000_000);
+                assert_eq!(plan.is_ok(), ok);
+                if let Ok(v) = plan {
+                    assert_eq!((v[3], v[5]), (0x8008, 0x8000));
+                }
+            }
+        }
     }
     #[test]
     fn every_pwm_capture_compare_partition_and_width() {

@@ -228,6 +228,8 @@ def check_local(rows,lab):
                 require(max(hd.irq.values())+1==desc["vectors"] and hd.irq.get("TIM5")==timer,
                         name+" unexpected vector range or budget timer")
             if driver=="g474":
+                require(hd.macros.number("TIM_CCER_CC4NE")==1<<14 and
+                        hd.macros.number("TIM_CCER_CC4NP")==1<<15,name+" unsupported CCER complementary bits")
                 cat=row["g4_category"]
                 reg=hd.macros.number
                 if row["timer"]=="TIM2":
