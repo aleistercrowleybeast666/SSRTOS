@@ -372,7 +372,10 @@ export function blockOptions(d: Device) {
     (i) => i.backend === 'Device' && i.device && (hw.bindings?.[i.device] ?? i.device) === d.name,
   )
   const configured =
-    d.settings.max_blocks !== undefined || d.settings.idma !== undefined || d.settings.bus_width !== undefined
+    d.settings.card_hz !== undefined ||
+    d.settings.max_blocks !== undefined ||
+    d.settings.idma !== undefined ||
+    d.settings.bus_width !== undefined
   const count = d.settings.max_blocks ?? 1
   return stack(
     toggle(
@@ -389,6 +392,7 @@ export function blockOptions(d: Device) {
             delete d.settings.max_blocks
             delete d.settings.idma
             delete d.settings.bus_width
+            delete d.settings.card_hz
           }
         },
         render: true,
@@ -440,9 +444,36 @@ export function blockOptions(d: Device) {
                   render: true,
                   onChange: (v) => {
                     if (v) d.settings.idma = 1
-                    else delete d.settings.idma
+                    else {
+                      delete d.settings.idma
+                      delete d.settings.card_hz
+                    }
                   },
                 },
+              )
+            : '',
+          d.name === 'SDMMC1' && (d.settings.idma === 1 || d.settings.card_hz !== undefined)
+            ? stack(
+                toggle(
+                  tr('自定义传输频率'),
+                  { customClock: d.settings.card_hz !== undefined },
+                  'customClock',
+                  tr('识别和总线协商保持低速。只在卡片就绪后提速，实际频率见时钟树。'),
+                  {
+                    render: true,
+                    onChange: (v) => {
+                      if (v) d.settings.card_hz = 24000000
+                      else delete d.settings.card_hz
+                    },
+                  },
+                ),
+                d.settings.card_hz !== undefined
+                  ? field(tr('传输时钟上限'), d.settings, 'card_hz', {
+                      min: 400000,
+                      max: 25000000,
+                      unit: 'Hz',
+                    })
+                  : '',
               )
             : '',
           note(

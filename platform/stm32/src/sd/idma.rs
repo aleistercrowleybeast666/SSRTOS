@@ -116,3 +116,51 @@ impl Session {
         Ok(())
     }
 }
+
+impl<const N: usize> super::Stream<N> {
+    /// Only CMD17/18/24/25 use the data rate. Keep CMD7, SCR and ACMD6 on
+    /// the identification clock. Recheck the exact divider, bus width
+    /// and flow-control word before every subsequent data command.
+    pub(super) fn select_data_clock<R: Registers>(&mut self, io: &mut R) -> Ss {
+        use super::STA;
+        if self.host != Host::H743 {
+            return Err(SsResult::State);
+        }
+        let b = self.host.base();
+        let status = io.read(b + STA);
+        if self.host.active(status) || status & (1 << 20) != 0 {
+            return Err(SsResult::Busy);
+        }
+        self.dma.as_mut().ok_or(SsResult::State)?.check_idle(io)?;
+        #[cfg(any(test, feature = "sd-wide"))]
+        let width = match self.width {
+            super::wide::Width::Single => 0,
+            super::wide::Width::Active => 1 << 14,
+            _ => return Err(SsResult::State),
+        };
+        #[cfg(not(any(test, feature = "sd-wide")))]
+        let width = 0;
+        let clock = self.host.clock(io);
+        if clock.startup == 0 || clock.data == 0 {
+            return Err(SsResult::State);
+        }
+        let want = clock.data | width;
+        let current = io.read(b + 4);
+        if self.data_clock {
+            if current != want {
+                return Err(SsResult::Io);
+            }
+            return Ok(());
+        }
+        if current != clock.startup | width {
+            return Err(SsResult::Io);
+        }
+        io.write(b + 4, want);
+        io.fence();
+        if io.read(b + 4) != want {
+            return Err(SsResult::Io);
+        }
+        self.data_clock = true;
+        Ok(())
+    }
+}

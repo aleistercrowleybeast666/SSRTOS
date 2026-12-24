@@ -4,8 +4,9 @@ use ss_driver::{Operation, Request};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
-pub struct Clocked<const HZ: u32>(pub Model);
-impl<const HZ: u32> Registers for Clocked<HZ> {
+pub struct Clocked<const HZ: u32,const DIV:u16=0>(pub Model);
+impl<const HZ: u32,const DIV:u16> Registers for Clocked<HZ,DIV> {
+    const CARD_DATA_DIV:u16=DIV;
     const BUS_HZ: Option<[u32;4]> = Some([24_000_000;4]);
     const CARD_KERNEL_HZ: Option<u32> = Some(HZ);
     const SERIAL_HZ: Option<[u32; 3]> = Some([0, 0, HZ]);

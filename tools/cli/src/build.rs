@@ -146,6 +146,9 @@ impl Builder {
                 / sys.kernel.tick_hz;
             declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
         }
+        if self.p.card_idma() {
+            declarations += &format!("const CARD_DATA_DIV:u16={};\n",rates.sdmmc_data_div.unwrap_or(0));
+        }
         if hw.clock.is_some() || self.p.supplementary_setup() {
             let serial=["USART1","USART2","QUADSPI"].map(|name|rates.driver_hz(name,chip.driver).unwrap_or(0));
             declarations += &format!("const SERIAL_HZ:[u32;3]={serial:?};\n");

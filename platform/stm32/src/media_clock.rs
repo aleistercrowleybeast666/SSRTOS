@@ -71,6 +71,39 @@ impl Card {
         })
     }
 
+    /// Static SDR data speed. Never use bypass or enter high-speed mode.
+    /// Nominal output must meet the request. If supplied, oscillator
+    /// tolerance is also included against the 25 MHz default-speed limit.
+    pub const fn sdmmc_rate(kernel_hz: u32, ceiling: u32, ppm: u32) -> Option<Self> {
+        if ceiling < 400_000 || ceiling > 25_000_000 || ppm > 1_000_000 {
+            return None;
+        }
+        let nominal = kernel_hz.div_ceil(2 * ceiling);
+        let upper = (kernel_hz as u64 * (1_000_000 + ppm as u64))
+            .div_ceil(50_000_000 * 1_000_000u64) as u32;
+        let div = if upper > nominal { upper } else { nominal };
+        if div == 0 || div > 1023 {
+            return None;
+        }
+        Self::sdmmc_div(kernel_hz, div as u16)
+    }
+
+    const fn sdmmc_div(kernel_hz: u32, divider: u16) -> Option<Self> {
+        let div = divider as u32;
+        let Some(mut card) = Self::sdmmc(kernel_hz, false) else {
+            return None;
+        };
+        if div == 0 || div > 1023 || div >= (card.startup & 1023) {
+            return None;
+        }
+        card.data_hz = kernel_hz.div_ceil(2 * div);
+        if card.data_hz > 25_000_000 {
+            return None;
+        }
+        card.data = div | (1 << 17);
+        Some(card)
+    }
+
     pub const fn timeout(self) -> u32 {
         self.data_hz.div_ceil(5)
     }
@@ -102,7 +135,11 @@ pub(crate) const fn sdmmc<R: Registers>(raw: bool) -> Option<Card> {
         None if R::BUS_HZ.is_some() => return None,
         None => 32_000_000,
     };
-    Card::sdmmc(hz, raw)
+    if !raw && R::CARD_DATA_DIV != 0 {
+        Card::sdmmc_div(hz, R::CARD_DATA_DIV)
+    } else {
+        Card::sdmmc(hz, raw)
+    }
 }
 
 // Materialize three integers per selected controller as associated constants.
@@ -172,6 +209,36 @@ mod tests {
             (1 << 17) + 80
         );
         assert_eq!(Card::sdmmc(32_000_000, false).unwrap().timeout(), 40_000);
+    }
+
+    #[test]
+    fn sdmmc_ceiling_never_changes_identification_or_exceeds_default_speed() {
+        for (hz, ceiling, ppm, div, rate) in [
+            (32_000_000, 24_000_000, 0, 1, 16_000_000),
+            (48_000_000, 24_000_000, 0, 1, 24_000_000),
+            (100_000_000, 24_000_000, 0, 3, 16_666_667),
+            (100_000_000, 25_000_000, 0, 2, 25_000_000),
+            (100_000_000, 25_000_000, 1, 3, 16_666_667),
+            (200_000_000, 400_000, 0, 250, 400_000),
+        ] {
+            let c = Card::sdmmc_rate(hz, ceiling, ppm).unwrap();
+            assert_eq!(c.startup, Card::sdmmc(hz, false).unwrap().startup);
+            assert_eq!(c.data, div | (1 << 17));
+            assert_eq!(c.data_hz, rate);
+            assert_eq!(c.timeout(), rate.div_ceil(5));
+        }
+        for (hz, div) in [
+            (0, 0),
+            (400_000, 1),
+            (100_000_000, 1),
+            (48_000_000, 1024),
+            (48_000_000, 120),
+        ] {
+            assert!(Card::sdmmc_div(hz, div).is_none());
+        }
+        for ceiling in [0, 399_999, 25_000_001, u32::MAX] {
+            assert!(Card::sdmmc_rate(48_000_000, ceiling, 0).is_none());
+        }
     }
 
     #[test]

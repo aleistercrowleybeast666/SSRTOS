@@ -1,5 +1,9 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  自定义传输频率: 'Custom transfer clock',
+  '识别和总线协商保持低速。只在卡片就绪后提速，实际频率见时钟树。':
+    'Keep identification and bus negotiation slow. Speed up only once the card is ready. Check the resulting rate in the clock tree.',
+  传输时钟上限: 'Transfer clock ceiling',
   '仅启用 QUADSPI。独立服务只读第 0 扇区，烧录前核对芯片和 Bank 1 接线。':
     'Enable only QUADSPI. The dedicated service has read access to sector 0 only. Check the exact part and Bank 1 wiring before flashing.',
   存储输出: 'Storage clock outputs',

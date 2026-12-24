@@ -58,6 +58,8 @@ export function deviceOptions(d: Device, route?: Json) {
     'write_blocks',
     'max_blocks',
     'idma',
+    'bus_width',
+    'card_hz',
   ])
   const controls: string[] = []
   const o = d.settings,

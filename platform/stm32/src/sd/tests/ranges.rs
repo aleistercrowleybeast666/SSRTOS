@@ -272,3 +272,146 @@ fn h7_idma_bad_addresses_incomplete_stop_and_inflight_abort_stay_isolated() {
         assert!(p.reader.dma.as_ref().unwrap().owned());
     }
 }
+
+type Clocked = crate::model::Clocked<48_000_000, 1>;
+type Accelerated = Card<Clocked, 2048, Dma>;
+const SLOW: u32 = 1 << 17 | 120;
+const FAST: u32 = 1 << 17 | 1;
+
+fn staged(command: Op, bytes: usize) -> Accelerated {
+    let mut p = Accelerated::with_window(Clocked::default(), Dma(WIN));
+    let buf = [0x7a; 2048];
+    p.begin(
+        command,
+        0,
+        bytes,
+        (command == Op::Program).then_some(&buf[..bytes]),
+        0,
+        1000,
+    )
+    .unwrap();
+    let b = Host::H743.base();
+    p.io.write(b + 4, SLOW);
+    p.reader.rca = 1 << 16;
+    p.reader.phase = Phase::Wait(Command::Csd);
+    p.io.write(b + STA, CMDREND);
+    p.io.write(b + RESP1, 0x4000_0032);
+    p.io.write(b + RESP2, 9 << 16);
+    p.io.write(b + RESP3, 0x1100 << 16);
+    p
+}
+fn select_card(p: &mut Accelerated) {
+    let b = Host::H743.base();
+    assert_eq!(p.poll(0), Ok(None));
+    assert_eq!(p.reader.phase, Phase::Issue(Command::Select, 2));
+    for (tick, cmd) in [(2, 7), (4, 13)] {
+        p.io.write(b + STA, empty(Host::H743));
+        assert_eq!(p.poll(tick), Ok(None));
+        assert_eq!(p.io.read(b + 4), SLOW);
+        assert_eq!(p.io.read(b + CMD) & 63, cmd);
+        p.io.write(b + STA, CMDREND);
+        p.io.write(b + RESPCMD, cmd);
+        p.io.write(b + RESP1, 0x900);
+        assert_eq!(p.poll(tick), Ok(None));
+    }
+    assert!(!p.reader.data_clock);
+    assert_eq!(p.io.read(b + 4), SLOW);
+    p.io.write(b + STA, empty(Host::H743));
+}
+
+#[test]
+fn transfer_clock_requires_csd_and_tran_and_follows_width_before_dma() {
+    let b = Host::H743.base();
+    for bad in [0, 0x31, 0x5a, 255] {
+        let mut p = staged(Op::Read, 512);
+        p.io.write(b + RESP1, 0x4000_0000 | bad);
+        assert_eq!(p.poll(0), Err(SsResult::Unsupported));
+        assert_eq!(p.io.read(b + 4), SLOW);
+        assert!(p.abort().is_ok());
+    }
+    for (bytes, width) in [(512, 0), (2048, 1 << 14)] {
+        let mut p = staged(Op::Read, bytes);
+        select_card(&mut p);
+        if width != 0 {
+            // Continue at the point after SCR, ACMD6 and status confirmation.
+            p.reader.width = wide::Width::Active;
+            p.io.write(b + 4, SLOW | width);
+        }
+        for busy in [1 << 12, 1 << 13, 1 << 20] {
+            p.io.write(b + STA, busy);
+            assert_eq!(p.poll(6), Ok(None));
+            assert_eq!(p.io.read(b + 4), SLOW | width);
+            assert_eq!(p.io.read(b + CTRL), 0);
+        }
+        p.io.write(b + STA, empty(Host::H743));
+        assert_eq!(p.poll(6), Ok(None));
+        assert_eq!(p.io.read(b + 4), FAST | width);
+        assert_eq!(p.io.read(b + DTIMER), 4_800_000 * (bytes as u32 / 512));
+        let pos = |a| p.io.0.trace.iter().rposition(|x| x.0 == a).unwrap();
+        assert!(pos(b + 4) < pos(b + CTRL) && pos(b + CTRL) < pos(b + CMD));
+        assert_eq!(p.io.read(b + CMD) & 63, if width == 0 { 17 } else { 18 });
+        assert_eq!(p.abort(), Err(SsResult::Fault));
+        assert_eq!(p.io.read(b + 4), SLOW);
+    }
+}
+#[test]
+fn transfer_clock_failures_do_not_arm_dma_or_publish_a_write() {
+    let b = Host::H743.base();
+    for failure in 0..4 {
+        let mut p = staged(Op::Program, 512);
+        select_card(&mut p);
+        for _ in 0..16 {
+            assert_eq!(p.poll(6), Ok(None));
+        }
+        assert_eq!(p.reader.phase, Phase::Issue(Command::Program, 6));
+        match failure {
+            0 => p.io.write(b + 4, SLOW | 1 << 14),
+            1 => {
+                p.io.0.sequence.insert(b + 4, [SLOW, SLOW].into());
+            }
+            2 => p.reader.width = wide::Width::Offered,
+            _ => p.reader.dma = None,
+        }
+        let expected = if failure < 2 {
+            SsResult::Io
+        } else {
+            SsResult::State
+        };
+        assert_eq!(p.poll(6), Err(expected));
+        assert_eq!(p.io.read(b + CTRL), 0);
+        assert_eq!(p.io.read(b + CMD) & 63, 13);
+        assert_eq!(p.reader.write, WritePhase::Staged);
+        assert!(p.abort().is_ok());
+        assert_eq!(p.io.read(b + 4), SLOW);
+    }
+}
+#[test]
+fn transfer_clock_drift_rejects_next_command_until_reset() {
+    let b = Host::H743.base();
+    let mut p = staged(Op::Read, 512);
+    select_card(&mut p);
+    assert_eq!(p.poll(6), Ok(None));
+    p.io.write(b + STA, CMDREND);
+    p.io.write(b + RESPCMD, 17);
+    assert_eq!(p.poll(6), Ok(None));
+    p.io.write(b + STA, DATAEND);
+    assert_eq!(p.poll(7), Ok(None));
+    for n in 0..16 {
+        assert_eq!(p.poll(7).unwrap().is_some(), n == 15);
+    }
+    assert_eq!(p.reader.phase, Phase::Complete);
+    assert_eq!(p.io.read(b + 4), FAST);
+    p.begin(Op::Read, 1, 512, None, 8, 1000).unwrap();
+    p.io.write(b + STA, empty(Host::H743));
+    assert_eq!(p.poll(10), Ok(None));
+    p.io.write(b + STA, CMDREND);
+    p.io.write(b + RESPCMD, 13);
+    assert_eq!(p.poll(10), Ok(None));
+    p.io.write(b + 4, SLOW);
+    p.io.write(b + STA, empty(Host::H743));
+    assert_eq!(p.poll(12), Err(SsResult::Io));
+    assert_eq!(p.io.read(b + CTRL), 0);
+    assert_eq!(p.abort(), Ok(()));
+    assert!(!p.reader.data_clock);
+    assert_eq!(p.io.read(b + 4), SLOW);
+}

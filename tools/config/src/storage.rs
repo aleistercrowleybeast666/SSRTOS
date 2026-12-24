@@ -227,6 +227,12 @@ impl Project {
                 );
             }
         }
+        if let Some(&rate)=d.settings.get("card_hz") {
+            if d.name!="SDMMC1" || !enabled || !named || read!=1 || d.settings.get("idma")!=Some(&1)
+                || !(400_000..=25_000_000).contains(&rate) {
+                return Err("card_hz requires SDMMC1, named block access, idma=1 and 400000..25000000 Hz");
+            }
+        }
         if d.settings.contains_key("max_blocks") || d.settings.contains_key("idma") {
             let count = d.settings.get("max_blocks").copied().unwrap_or(1);
             if nor || !named || read != 1 || !enabled || !(1..=4).contains(&count) {

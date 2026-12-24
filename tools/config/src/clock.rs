@@ -98,6 +98,9 @@ pub struct Rates {
     /// Adapter output frequencies, rounded up to the next whole Hz.
     #[serde(skip_serializing_if="BTreeMap::is_empty")]
     pub storage_hz: BTreeMap<String,u32>,
+    /// Present only when a named SDMMC service requests a data rate.
+    #[serde(skip_serializing_if="Option::is_none")]
+    pub sdmmc_data_div: Option<u16>,
     /// Source rates, selected kernel inputs and shared fields before per-IP dividers.
     pub domains: BTreeMap<String, u32>,
     pub selected: BTreeMap<String, String>,
@@ -297,6 +300,7 @@ impl Hardware {
             budget_hz: c.budget_timer().map(|_| t1),
             peripheral_hz: BTreeMap::new(),
             storage_hz: BTreeMap::new(),
+            sdmmc_data_div: None,
             domains: BTreeMap::new(),
             selected: BTreeMap::new(),
             adc: BTreeMap::new(),
@@ -392,6 +396,13 @@ impl Project {
                         return Err(issue(n,"PCLK2 must be at least 3/8 of the card clock"));
                     }
                     p
+                },
+                "SDMMC1" if d.settings.contains_key("card_hz")=>{
+                    let ppm=self.hardware.clock.as_ref().and_then(|c|c.options.tolerance_ppm).unwrap_or(0);
+                    let card=Card::sdmmc_rate(hz,d.settings["card_hz"],ppm).ok_or_else(||issue(n,
+                        "card_hz must be 400000..25000000 and permit a faster SDR divider than identification"))?;
+                    r.sdmmc_data_div=Some((card.data&1023) as u16);
+                    card
                 },
                 "SDMMC1"=>Card::sdmmc(hz,raw).ok_or_else(||issue(n,"SDMMC kernel must be 400 kHz to 200 MHz"))?,
                 _=>{

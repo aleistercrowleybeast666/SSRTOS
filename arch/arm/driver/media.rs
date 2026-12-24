@@ -47,6 +47,10 @@ const _: () = {
         let d = &DEVICES[n];
         if matches!(d.kind, Kind::Sdio | Kind::Sdmmc1) && d.enabled {
             assert!(!d.dma && matches!(d.parameter, 1 | 2) && d.mask == CARD_POLICY);
+            #[cfg(ss_card_idma)]
+            assert!(matches!(d.kind,Kind::Sdmmc1) && d.outputs==CARD_DATA_DIV && CARD_DATA_DIV<=1023);
+            #[cfg(not(ss_card_idma))]
+            assert!(d.outputs==0);
             found += 1;
         }
         n += 1;

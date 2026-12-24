@@ -16,6 +16,8 @@ pub trait Registers {
     const SERIAL_HZ: Option<[u32; 3]> = None;
     /// Clock selected for the static SDIO or SDMMC card host.
     const CARD_KERNEL_HZ: Option<u32> = None;
+    /// Optional SDMMC transfer divider, valid only after card negotiation.
+    const CARD_DATA_DIV: u16 = 0;
     fn read(&mut self, address: u32) -> u32;
     fn write(&mut self, address: u32, value: u32);
     fn write_byte(&mut self, address: u32, value: u8);

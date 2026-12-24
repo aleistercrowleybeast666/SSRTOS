@@ -256,6 +256,8 @@ pub struct Stream<const N: usize> {
     buffer: [u8; N],
     #[cfg(any(test, feature = "sd-idma"))]
     dma: Option<idma::Session>,
+    #[cfg(any(test, feature = "sd-idma"))]
+    data_clock: bool,
     #[cfg(any(test, feature = "sd-write"))]
     write: WritePhase,
 }
@@ -276,6 +278,8 @@ impl<const N: usize> Stream<N> {
             buffer: [0; N],
             #[cfg(any(test, feature = "sd-idma"))]
             dma: None,
+            #[cfg(any(test, feature = "sd-idma"))]
+            data_clock: false,
             #[cfg(any(test, feature = "sd-write"))]
             write: WritePhase::None,
         }
@@ -331,6 +335,7 @@ impl<const N: usize> Stream<N> {
         #[cfg(any(test, feature = "sd-idma"))]
         {
             self.dma = None;
+            self.data_clock = false;
         }
         #[cfg(any(test, feature = "sd-write"))]
         {
@@ -362,7 +367,7 @@ impl<const N: usize> Stream<N> {
         Ok((self.phase == Phase::Complete).then_some(&self.buffer))
     }
 
-    fn step(&mut self, io: &mut impl Registers, now: Tick) -> Ss {
+    fn step<R: Registers>(&mut self, io: &mut R, now: Tick) -> Ss {
         use Command::*;
         let b = self.host.base();
         match self.phase {
@@ -380,10 +385,7 @@ impl<const N: usize> Stream<N> {
                     Csd | Select | Status => self.rca,
                     Read => self.lba,
                     #[cfg(any(test, feature = "sd-write"))]
-                    Program => {
-                        self.write = WritePhase::Issued;
-                        self.lba
-                    }
+                    Program => self.lba,
                     App => self.rca,
                     #[cfg(any(test, feature = "sd-wide"))]
                     Scr => 0,
@@ -458,6 +460,13 @@ impl<const N: usize> Stream<N> {
                     }
                     Address => return Err(SsResult::Io),
                     Csd => {
+                        // The clocked IDMA profile uses SD default speed, not
+                        // CMD6 high-speed switching. CSD[103:96] must report
+                        // the default 25 MHz coding after CMD0.
+                        #[cfg(any(test, feature = "sd-idma"))]
+                        if R::CARD_DATA_DIV != 0 && r & 255 != 0x32 {
+                            return Err(SsResult::Unsupported);
+                        }
                         // RESP1..4 contain bits [127:96] .. [31:0]. Store an
                         // inclusive endpoint so even 2^32 sectors fit u32.
                         let mid = io.read(b + RESP2);
@@ -546,13 +555,17 @@ impl<const N: usize> Stream<N> {
         Ok(())
     }
 
-    fn send(&mut self, io: &mut impl Registers, cmd: Command, arg: u32) -> Ss {
+    fn send<R: Registers>(&mut self, io: &mut R, cmd: Command, arg: u32) -> Ss {
         let data = match cmd {
             Command::Read => true,
             #[cfg(any(test, feature = "sd-write"))]
             Command::Program => true,
             _ => false,
         };
+        #[cfg(any(test, feature = "sd-idma"))]
+        if R::CARD_DATA_DIV != 0 && data {
+            self.select_data_clock(io)?;
+        }
         let flags = self.host.prepare(io, cmd, self.bytes)?;
         if data {
             #[cfg(any(test, feature = "sd-idma"))]
@@ -560,6 +573,12 @@ impl<const N: usize> Stream<N> {
                 s.arm(io, self.bytes, cmd == Command::Read)?;
             }
             self.stopping = self.bytes > 512;
+            #[cfg(any(test, feature = "sd-write"))]
+            if cmd == Command::Program {
+                // Clock readback and DMA setup may still reject the
+                // request. No media write was issued before this point.
+                self.write = WritePhase::Issued;
+            }
         }
         io.write(self.host.base() + ARG, arg);
         io.write(self.host.base() + CMD, flags);
