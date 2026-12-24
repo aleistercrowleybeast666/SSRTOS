@@ -8,6 +8,7 @@ mod dma;
 mod gpio;
 mod grants;
 mod supervision;
+mod serial;
 mod timer;
 mod usb;
 use crate::{chip, hardware, Device, Hardware};
@@ -466,9 +467,12 @@ pub fn parse_board(
                         "OverSampling" => "oversampling",
                         "Parity" => "parity",
                         "WordLength" => "word_length",
-                        _ => {
-                            unknown("peripheral property requires explicit driver review");
-                            continue;
+                        _ => match serial::setting(key) {
+                            Some(field) => field,
+                            None => {
+                                unknown("peripheral property requires explicit driver review");
+                                continue;
+                            }
                         }
                     };
                     let normalized=if instance=="LPUART1" && v.starts_with("LPUART_") {&v[2..]}else{v.as_str()};
@@ -497,7 +501,7 @@ pub fn parse_board(
                         ("word_length", "UART_WORDLENGTH_7B" | "USART_WORDLENGTH_7B") => Some(7),
                         ("word_length", "UART_WORDLENGTH_8B" | "USART_WORDLENGTH_8B") => Some(8),
                         ("word_length", "UART_WORDLENGTH_9B" | "USART_WORDLENGTH_9B") => Some(9),
-                        _ => None,
+                        (k,s) => serial::value(k,s),
                     };
                     if let Some(value) = value {
                         if dev

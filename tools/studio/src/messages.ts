@@ -1,5 +1,12 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '交换 TX/RX 引脚': 'Swap TX/RX pins',
+  'TX 电平反相': 'Invert TX pin level',
+  'RX 电平反相': 'Invert RX pin level',
+  数据反相: 'Invert data',
+  单点采样: 'Single sample',
+  '引脚仍按芯片复用名称选择。交换后，TX 从 RX 脚发出，RX 从 TX 脚接收。':
+    'Keep the hardware alternate function names. With swap enabled, the RX pad transmits and the TX pad receives.',
   '与 AFIO 组冲突': 'Conflicting AFIO group',
   '可用 AFIO 组合': 'Compatible AFIO groups',
   晶振与供电条件: 'Oscillators and supply',

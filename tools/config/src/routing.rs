@@ -35,6 +35,7 @@ pub fn uart(name: &str) -> bool {
 }
 pub fn uart_setting(k: &str) -> bool {
     line::setting(k)
+        || line::signal(k)
         || matches!(
             k,
             "baud"
@@ -245,7 +246,8 @@ pub fn uart_words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'stati
         } else {
             0
         };
-    line::apply(d, legacy, [hz, cr1, cr2, 0, brr, word])
+    let (signals, sampling) = line::configure_signals(d, driver, cr1)?;
+    line::apply(d, legacy, [hz, cr1, cr2 | signals, sampling, brr, word])
 }
 
 impl Route {

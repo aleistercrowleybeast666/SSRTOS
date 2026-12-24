@@ -7,7 +7,21 @@ pub(super) fn setting(k: &str) -> bool {
         "hw_flow" | "rs485" | "de_assert" | "de_release" | "lin" | "tx_complete"
     )
 }
+const SIGNALS: [&str; 6] = [
+    "swap",
+    "rx_invert",
+    "tx_invert",
+    "data_invert",
+    "msb_first",
+    "one_bit",
+];
+pub(super) fn signal(k: &str) -> bool {
+    SIGNALS.contains(&k)
+}
 impl Device {
+    pub fn uart_signals(&self) -> bool {
+        uart(&self.name) && SIGNALS.iter().any(|k| self.opt(k) != 0)
+    }
     fn opt(&self, name: &str) -> u32 {
         self.settings.get(name).copied().unwrap_or(0)
     }
@@ -23,12 +37,13 @@ impl Device {
     pub(crate) fn uart_pins(&self, hw: &Hardware) -> bool {
         let direction = self.settings.get("direction").copied().unwrap_or(3);
         let flow = self.opt("hw_flow");
+        let swapped = self.opt("swap") == 1;
         let mut signals = Vec::new();
         if direction & 1 != 0 {
-            signals.push("TX");
+            signals.push(if swapped { "RX" } else { "TX" });
         }
         if direction & 2 != 0 {
-            signals.push("RX");
+            signals.push(if swapped { "TX" } else { "RX" });
         }
         if flow & 1 != 0 || self.opt("rs485") != 0 {
             signals.push("RTS");
@@ -53,6 +68,34 @@ impl Project {
             .any(|d| d.line() && d.opt("init") == 1 && d.opt("lin") != 0)
     }
 }
+pub(super) fn configure_signals(
+    d: &Device,
+    driver: &str,
+    cr1: u32,
+) -> Result<(u32, u32), &'static str> {
+    let values = SIGNALS.map(|key| d.opt(key));
+    let [swap, rx, tx, data, msb, one] = values;
+    if values.iter().any(|&v| v > 1) {
+        return Err(
+            "UART swap, rx_invert, tx_invert, data_invert, msb_first and one_bit use 0 or 1",
+        );
+    }
+    let signals = (swap | (rx << 1) | (tx << 2) | (data << 3) | (msb << 4)) << 15;
+    if signals != 0 && !matches!(driver, "c031" | "c071" | "g071" | "g474" | "h743") {
+        return Err("UART swap, inversion and MSB-first require a v2 UART (C0/G0/G4/H7)");
+    }
+    if one != 0 && (driver == "f103" || d.name.starts_with("LPUART")) {
+        return Err("UART one_bit sampling is unavailable on F1 and LPUART");
+    }
+    if (tx != 0 && cr1 & 8 == 0) || ((rx | one) != 0 && cr1 & 4 == 0) {
+        return Err("UART pin inversion and one_bit sampling require the corresponding direction");
+    }
+    if (signals | one) != 0 && (d.opt("internal_test") != 0 || d.opt("lin") != 0) {
+        return Err("UART signal options require routed pads and asynchronous mode without LIN");
+    }
+    Ok((signals, one << 11))
+}
+
 pub(super) fn apply(
     d: &Device,
     legacy: bool,
@@ -122,6 +165,52 @@ mod tests {
         .unwrap();
         uart_words(&d, driver, 16_000_000)
     }
+    #[test]
+    fn signal_controls_are_configuration_only() {
+        for family in ["g474", "h743", "c031", "c071", "g071"] {
+            for mask in 0..64 {
+                let key = super::SIGNALS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, k)| format!("{k}={}", mask >> i & 1))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                let w = frame(&key, family).unwrap();
+                assert_eq!(
+                    w,
+                    [
+                        16_000_000,
+                        12,
+                        (mask & 31) << 15,
+                        (mask >> 5) << 11,
+                        833,
+                        255
+                    ]
+                );
+            }
+        }
+        for name in super::SIGNALS {
+            assert!(frame(&format!("{name}=2"), "g474").is_err());
+            assert!(frame(&format!("{name}=1"), "f103").is_err());
+            assert_eq!(
+                frame(&format!("{name}=1"), "f407").is_ok(),
+                name == "one_bit"
+            );
+        }
+        for key in [
+            "swap=1,lin=11",
+            "one_bit=1,lin=10",
+            "tx_invert=1,direction=2",
+            "one_bit=1,direction=1",
+            "rx_invert=1,direction=1",
+            "swap=1,internal_test=1",
+        ] {
+            assert!(frame(key, "h743").is_err(), "{key}");
+        }
+        let w = frame("rs485=1,swap=1,msb_first=1,stop_bits=2,one_bit=1", "g474").unwrap();
+        assert_eq!((w[2], w[3]), (17 << 15 | 2 << 12, 1 << 14 | 1 << 11));
+    }
+
     #[test]
     fn modem_conflicts_and_sample_units() {
         let w = frame("rs485=2,de_assert=31,de_release=3", "g474").unwrap();

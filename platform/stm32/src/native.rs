@@ -67,7 +67,10 @@ impl Route {
 impl Route {
     pub(crate) fn reset(&self, io: &mut impl Registers) -> Ss {
         // ADC reset lines can target multiple converters with different owners.
-        if matches!(self.hw.ip, Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 | Ip::AdcCg) {
+        if matches!(
+            self.hw.ip,
+            Ip::AdcF1 | Ip::AdcF4 | Ip::AdcG4 | Ip::AdcH7 | Ip::AdcCg
+        ) {
             return Err(SsResult::Unsupported);
         }
         let hw = self.hw;
@@ -166,6 +169,20 @@ impl Route {
         }
         Ok(())
     }
+    #[cfg(any(test, feature = "ip-uart-signals"))]
+    fn check_signals(&self, io: &mut impl Registers, cr2_addr: u32) -> Ss {
+        let [_, _, cr2, cr3, _, _] = self.words;
+        let mask = 31 << 15;
+        // These two control registers are readable without clearing status or consuming RDR.
+        // Check while UE remains clear, before starting the transmitter.
+        if cr2 & mask != 0 && (self.hw.ip != Ip::Uart2 || (io.read(cr2_addr) ^ cr2) & mask != 0) {
+            return Err(SsResult::Io);
+        }
+        if cr3 & (1 << 11) != 0 && io.read(cr2_addr + 4) & (1 << 11) == 0 {
+            return Err(SsResult::Io);
+        }
+        Ok(())
+    }
     fn uart_init(&self, io: &mut impl Registers) -> Ss {
         let [_, cr1, cr2, cr3, brr, word] = self.words;
         let valid_baud = if self.low_power() {
@@ -182,12 +199,16 @@ impl Route {
             io.write(b + 12, 0);
             io.write(b + 16, cr2);
             io.write(b + 20, cr3);
+            #[cfg(any(test, feature = "ip-uart-signals"))]
+            self.check_signals(io, b + 16)?;
             io.write(b + 8, brr);
             io.write(b + 12, cr1 | (1 << 13));
         } else {
             io.write(b, 0);
             io.write(b + 4, cr2);
             io.write(b + 8, cr3);
+            #[cfg(any(test, feature = "ip-uart-signals"))]
+            self.check_signals(io, b + 4)?;
             #[cfg(any(test, feature = "ip-uart-prescale"))]
             if self.slow_uart() {
                 let presc = (word >> 20) & 15;
@@ -292,6 +313,41 @@ mod tests {
             for invalid in [767, 0x100000] {
                 cfg.words[4] = invalid;
                 assert_eq!(cfg.init(&mut io), Err(SsResult::Invalid));
+            }
+        }
+    }
+    #[test]
+    fn swapped_inverted_uart_reads_back_before_enable_and_keeps_payload_order() {
+        for hw in [
+            silicon::f407::USART1,
+            silicon::g474::USART1,
+            silicon::h743::UART8,
+        ] {
+            let legacy = hw.ip == Ip::Uart1;
+            let b = hw.base;
+            let cr1 = if legacy { b + 12 } else { b };
+            let status = if legacy { b } else { b + 0x1c };
+            let cr2 = if legacy { 0 } else { 31 << 15 };
+            let route = Route {
+                hw,
+                words: [16_000_000, 12, cr2, 1 << 11, 139, 255],
+            };
+            for reg in [cr1 + 4, cr1 + 8] {
+                if reg == cr1 + 4 && legacy {
+                    continue;
+                }
+                let mut io = Model::default();
+                io.map.insert(status, 3 << 21);
+                io.sequence.insert(reg, [0].into());
+                assert_eq!(route.init(&mut io), Err(SsResult::Io));
+                assert_eq!(io.map[&cr1], 0);
+                route.init(&mut io).unwrap();
+                assert_eq!((io.map[&(cr1 + 4)], io.map[&(cr1 + 8)]), (cr2, 1 << 11));
+                io.map.insert(status, 0x80);
+                route
+                    .transfer(&mut io, req(Operation::UartTx, 0, 0x47))
+                    .unwrap();
+                assert_eq!(io.map[&(b + if legacy { 4 } else { 0x28 })], 0x47);
             }
         }
     }

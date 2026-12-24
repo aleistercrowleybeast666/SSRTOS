@@ -296,3 +296,22 @@ SSStudio 在引脚与外设页提供该实例可选的通道。导入器接受 `
 - 启动保持 SRAM4 和 BDMA 在普通睡眠下的时钟。活动的环形接收只确认单个半传输或完成标志。[ES0392 第 2.4.1 节](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 所述全局清除与传输错误冲突由停止确认和单标志确认规避。若无法确认停止，保留占用并阻止新事务。未配置同步触发、双缓冲、任意用户地址、后台 D3 低功耗采集或 MDMA 搬运。
 - `image.json` 中的 `ram.loaded_or_reserved` 和容量指主 RAM。`dedicated_sram4_bytes` 是另行保留量，`all_banks_bytes` 和 CLI 的 `ram_reserved` 包括两者。检查器只接纳与实例计划完全匹配的不可执行、可读写、无初始载荷的 `.ss_bdma`。
 - [交叉构建记录](../tests/engineering/bdma-build.json) 包括 C / Rust、Standard / Protected、混用、按需裁剪及错误制品拒绝。初次链接因 Rust 添加 `SHF_GNU_RETAIN` 被拒绝，经核对仅兼容这一保留标志。配置证明核对槽位、请求范围和索引分离。新范围均缺实板证据。接板时复核 SRAM4 冷启动、WFI、接收回绕、超时取消、外设 NACK、两域并发与缓存开启前后数据一致性。
+
+### 串口引脚交换、反相和采样
+
+G4、H7、C0、G0 当前适配的异步串口在初始化时设置 CR2。引脚仍填数据手册的信号名。以 G474 的 USART2 只发送为例，交换后 PA3 接外部接收端，工程不占用 PA2。
+
+```toml
+[pins]
+PA3 = "USART2_RX"
+
+[[devices]]
+name = "USART2"
+pins = ["PA3"]
+settings = { init=1, baud=115200, direction=1, swap=1 }
+```
+
+- `swap` 交换 TX/RX 引脚，不交换 API、DMA 请求、授权或 RTS/CTS。`tx_invert`、`rx_invert` 反转对应电平。`data_invert` 在硬件内反转数据，`msb_first` 选择高位先传。内存中的字节或九位数据容器均不变。每个开关为 0 或 1，默认 0。
+- `one_bit=1` 在有 RX 的 F4、C0、G0、G4、H7 普通串口选择单点采样。LPUART 和 F1 不支持。选用前核对线路噪声和接收容差。上述选项不与 LIN 或无引脚自测合用。
+- IOC 可读 `SwapParam=ADVFEATURE_SWAP_ENABLE`、`TxPinLevelInvert=UART_ADVFEATURE_TXINV_ENABLE` 等显式参数及其关闭值。初始化标志本身不能说明是否启用。导入后核对所用方向、信号名和线路约定。参考 [ST 的 UART 定义](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Inc/stm32g4xx_hal_uart.h)和 [RM0444](https://www.st.com/resource/en/reference_manual/rm0444-stm32g0x1-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=1106)。
+- 使用原有启动和收发接口。固件只在选用时编入附加读回检查，在使能前核实选中的位。复核见[寄存器模型](../platform/stm32/src/native.rs)和[工程测试](../tests/engineering/uart_signals.py)。外部反相电路、对端解码和时序尚需实测。

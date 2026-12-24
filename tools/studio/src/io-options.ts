@@ -153,6 +153,23 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         ...(name === 'LPUART1' ? [] : [f('lin', tr('LIN 间隔位检测'), [0, 10, 11])]),
         f('tx_complete', tr('查询本地发送完成'), flags),
       ),
+      ...(driver === 'f103'
+        ? []
+        : [
+            grid(
+              ...(legacy
+                ? []
+                : [
+                    f('swap', tr('交换 TX/RX 引脚'), flags, true),
+                    f('tx_invert', tr('TX 电平反相'), flags),
+                    f('rx_invert', tr('RX 电平反相'), flags),
+                    f('data_invert', tr('数据反相'), flags),
+                    f('msb_first', tr('位序'), { 0: 'LSB', 1: 'MSB' }),
+                  ]),
+              ...(name === 'LPUART1' ? [] : [f('one_bit', tr('单点采样'), flags)]),
+            ),
+          ]),
+      o.swap ? note(tr('引脚仍按芯片复用名称选择。交换后，TX 从 RX 脚发出，RX 从 TX 脚接收。')) : '',
       name === 'LPUART1' ? note(tr('低功耗串口默认自动选择预分频。使用 LSE 时请先降低波特率。')) : '',
       o.rs485 ? note(tr('DE 使用 RTS 复用引脚。延时单位为过采样周期，取值 0–31。')) : '',
       o.lin ? note(tr('LIN 使用 8N1、16 倍采样、轮询收发。协议和校验由应用提供。')) : '',

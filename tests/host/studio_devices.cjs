@@ -241,6 +241,21 @@ module.exports = async function devices({ page, go, trigger, screenshot, validat
     const model = (await editor()).data.model
     assert.equal(model.hardware.mcu, part)
     assert.equal(model.hardware.devices[0].settings.rx_irq, 1)
+    if (part.startsWith('STM32F103')) {
+      assert.equal(await field('USART2','swap').count(),0)
+      assert.equal(await field('USART2','one_bit').count(),0)
+    } else {
+      const details=card('USART2').locator('details[data-id=parameters-USART2]')
+      if (!(await details.evaluate((el)=>el.open))) await details.locator('summary').click()
+      for (const key of ['tx_invert','rx_invert','msb_first','data_invert','one_bit','swap']) {
+        await field('USART2',key).selectOption('1')
+      }
+      await card('USART2').getByText(/TX 从 RX 脚发出/).waitFor()
+      await validate()
+      await trigger('[data-id=save]')
+      const current=(await editor()).data.model.hardware.devices[0].settings
+      for (const k of ['tx_invert','rx_invert','msb_first','data_invert','one_bit','swap']) assert.equal(current[k],1)
+    }
     await go('hardware')
   }
   console.log('PASS F103, G474 and H743 USART2 route changes and saved IRQ settings')
