@@ -25,7 +25,7 @@ pub struct SleepPlan {
 
 fn available(chip: &Chip) -> BTreeMap<&'static str, (u32, u8)> {
     let key = chip.clock_key();
-    let db = hardware::database(chip.mcu);
+    let db = hardware::installed(chip.mcu);
     map::GATES
         .iter()
         .filter_map(|&(family, name, register, bit)| {

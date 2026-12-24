@@ -1175,3 +1175,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 ### 10k · F103 AFIO 整组映射和大封装 ADC
 - 在 F103 x8/xB 上扩展 USART1/2/3、TIM1/2/3/4、CAN1、I²C1 和 ADC1/2，共新增 49 个信号。SSStudio、CLI 按同一 AFIO 组取交集。仅非零选择保留启动表，保留调试口与振荡器。生成器核实 CMSIS 字段及[各料号引脚](../tests/engineering/variants-10k.json)。
 - 八包 Rust 469 项，含 MAPR 写前拒绝、读回失败和 C/R/V 模拟输入范围。移植静态检查 63+14 和跨目标、Edge `--afio` 重分配通过。[4 个 ARM Standard 工程](../tests/engineering/afio-10k.json)覆盖 C8 CAN1、RB 双 ADC、VB 两个不同的八控制器组合，读回 MAPR 计划 0x4000、无表、0x1ede、0x1a7e。拒绝 6 种跨组配置和 12 处制品变异。未连接或烧录硬件，F103 Protected 仍拒绝。
+
+## 阶段 10l · 料号清单与主机端配置复用
+
+[支持表](STM32_SUPPORT.md)和 JSON 按完整料号查历史构建、当前模板与适配、历史实物。215 个 Standard、158 个 Protected 各至少一份实际镜像记录，165 个有保护适配条件。G431 的七个 32 KiB 料号保留模板限制。3 个历史实物料号，G474 的 RE 实物和 RC 配置分列。
+
+主机只缓存编入 SDK 的只读设备表，工程编辑仍按值隔离。开发机各 3 次启动 debug CLI 的 catalog 输出均为 2,030,620 字节，前后逐字节相同。实测耗时中位数约 2027→941 ms，仅供主机开销比较。八包 Rust 470 项、starters.py 2,289 组合、清单重算和 3,458 项证据变体拒绝通过。固件、实物证据和运行时保持原范围。

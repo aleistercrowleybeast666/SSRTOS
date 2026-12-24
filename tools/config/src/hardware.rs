@@ -29,7 +29,25 @@ pub fn afio_groups() -> BTreeMap<&'static str, crate::instances::AfioGroups> {
     crate::instances::AFIO.iter().copied().collect()
 }
 
+/// Immutable, host-only views. Keys are indices into the compiled registry,
+/// never arbitrary project input. No file or project state is cached.
+pub fn installed(part: &str) -> &'static BTreeMap<String, Peripheral> {
+    use std::sync::OnceLock;
+    static EMPTY: BTreeMap<String, Peripheral> = BTreeMap::new();
+    static SLOTS: [OnceLock<BTreeMap<String, Peripheral>>; chip::PROFILES.len()] =
+        [const { OnceLock::new() }; chip::PROFILES.len()];
+    let Some(index) = chip::PROFILES.iter().position(|entry| entry.mcu == part) else {
+        return &EMPTY;
+    };
+    SLOTS[index].get_or_init(|| assemble_database(chip::PROFILES[index].mcu))
+}
+
+/// Callers that tailor a project get their own copy of the base tables.
 pub fn database(part: &str) -> BTreeMap<String, Peripheral> {
+    installed(part).clone()
+}
+
+fn assemble_database(part: &str) -> BTreeMap<String, Peripheral> {
     let Some(input) = crate::platform::database(part) else {
         return BTreeMap::new();
     };
@@ -92,8 +110,8 @@ impl Hardware {
             chip::PROFILES
                 .iter()
                 .flat_map(|c| {
-                    database(c.mcu)
-                        .into_keys()
+                    installed(c.mcu)
+                        .keys().cloned()
                         .chain(crate::vendor::extensions(c.driver).keys().cloned())
                         .chain(c.budget_timer().map(|(name, _)| name.to_owned()))
                 })
@@ -218,7 +236,7 @@ impl Project {
             return Ok(vec![]);
         }
         let chip = self.chip()?;
-        let db = database(&self.hardware.mcu);
+        let db = installed(&self.hardware.mcu);
         let rates = self.rates()?;
         if db.is_empty() {
             return Err(error("SS207", "devices", "no device profile for this part"));
@@ -856,5 +874,29 @@ impl Project {
     pub fn uses_bus(&self, d: &Device) -> bool {
         self.chip()
             .is_ok_and(|c| d.stepped_bus(self.system.mode, c.driver))
+    }
+}
+
+#[cfg(test)]
+mod installed_profiles {
+    use super::*;
+
+    #[test]
+    fn cache_matches_fresh_profiles_and_project_edits_are_private() {
+        for part in chip::PROFILES {
+            let view = installed(part.mcu);
+            assert!(std::ptr::eq(view, installed(part.mcu)));
+            assert_eq!(
+                serde_json::to_vec(view).unwrap(),
+                serde_json::to_vec(&assemble_database(part.mcu)).unwrap(),
+                "{}",
+                part.mcu
+            );
+        }
+        let mut edited = database("STM32F411RET6");
+        edited.get_mut("USART1").unwrap().pins.clear();
+        assert!(installed("STM32F411RET6")["USART1"].pins.contains_key("PA9"));
+        assert!(!installed("STM32F401RET6")["USART1"].pins.contains_key("PA15"));
+        assert!(installed("not-a-device").is_empty());
     }
 }
