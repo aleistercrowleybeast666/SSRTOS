@@ -46,6 +46,87 @@ fn family(part: &chip::Chip<'_>) -> Option<(&'static str, &'static str)> {
     chip::variant(part.mcu).map(|v| v.cmsis)
 }
 
+fn family_for<'a>(hw: &'a crate::Hardware) -> Option<(&'a str, &'a str)> {
+    if let Some(v) = chip::variant(&hw.mcu) {
+        return Some(v.cmsis);
+    }
+    hw.target
+        .as_ref()
+        .map(|t| (t.series.as_str(), t.cmsis_define.as_str()))
+}
+
+/// Non-system peripheral instance names accepted for flat Standard HAL/LL extensions.
+/// System-owned controllers (RCC, NVIC, EXTI, DMA, FLASH, PWR, SysTick) remain forbidden.
+pub fn extension_stem(name: &str) -> Option<&'static str> {
+    const STEMS: &[&str] = &[
+        "GPIO", "USART", "UART", "LPUART", "SPI", "I2C", "CAN", "FDCAN", "ADC", "DAC", "TIM",
+        "LPTIM", "COMP", "OPAMP", "HRTIM", "RNG", "CRC", "CRYP", "HASH", "I2S", "SAI", "ETH",
+        "DCMI", "LTDC", "DMA2D", "QUADSPI", "QSPI", "OCTOSPI", "OSPI", "XSPI", "FMC", "FSMC",
+        "SDIO", "SDMMC", "RTC", "IWDG", "WWDG", "CORDIC", "FMAC", "USB", "PCD", "HCD",
+    ];
+    let stem = STEMS.iter().copied().find(|s| name.starts_with(s))?;
+    let tail = &name[stem.len()..];
+    let valid_tail = if stem == "GPIO" {
+        tail.len() == 1 && matches!(tail.as_bytes()[0], b'A'..=b'K')
+    } else {
+        tail.is_empty()
+            || ((1..=2).contains(&tail.len()) && tail.bytes().all(|b| b.is_ascii_digit()))
+    };
+    valid_tail.then_some(stem)
+}
+
+fn module_ip(module: &str) -> Option<&'static str> {
+    Some(match module {
+        "gpio" => "GPIO",
+        "uart" | "usart" | "lpuart" => "USART",
+        "spi" => "SPI",
+        "i2c" => "I2C",
+        "adc" => "ADC",
+        "tim" => "TIM",
+        "lptim" => "LPTIM",
+        "dac" => "DAC",
+        "can" => "CAN",
+        "fdcan" => "FDCAN",
+        "comp" => "COMP",
+        "opamp" => "OPAMP",
+        "hrtim" => "HRTIM",
+        "rng" => "RNG",
+        "crc" => "CRC",
+        "cryp" => "CRYP",
+        "hash" => "HASH",
+        "i2s" => "I2S",
+        "sai" => "SAI",
+        "eth" => "ETH",
+        "dcmi" => "DCMI",
+        "ltdc" => "LTDC",
+        "dma2d" => "DMA2D",
+        "qspi" => "QUADSPI",
+        "ospi" => "OCTOSPI",
+        "xspi" => "XSPI",
+        "nor" | "nand" | "sdram" | "sram" => "FMC",
+        "sd" | "mmc" => "SDMMC",
+        "rtc" => "RTC",
+        "iwdg" => "IWDG",
+        "wwdg" => "WWDG",
+        "cordic" => "CORDIC",
+        "fmac" => "FMAC",
+        "pcd" | "hcd" => "USB",
+        _ => return None,
+    })
+}
+
+fn matches_module_ip(device: &str, ip: &str) -> bool {
+    match ip {
+        "USART" => crate::routing::uart(device) || device.starts_with("USART") || device.starts_with("UART") || device.starts_with("LPUART"),
+        "QUADSPI" => device.starts_with("QUADSPI") || device.starts_with("QSPI"),
+        "OCTOSPI" => device.starts_with("OCTOSPI") || device.starts_with("OSPI"),
+        "FMC" => device.starts_with("FMC") || device.starts_with("FSMC"),
+        "SDMMC" => device.starts_with("SDMMC") || device.starts_with("SDIO"),
+        "USB" => device.starts_with("USB") || device.starts_with("PCD") || device.starts_with("HCD"),
+        _ => device.starts_with(ip),
+    }
+}
+
 impl Vendor {
     pub fn hal(&self) -> bool {
         matches!(self.api, VendorApi::Hal | VendorApi::HalLl)
@@ -55,6 +136,12 @@ impl Vendor {
     }
     pub fn cpu_define(&self, part: &chip::Chip<'_>) -> Option<&'static str> {
         family(part).map(|(_, symbol)| symbol)
+    }
+    pub fn cpu_define_for<'a>(&self, hw: &'a crate::Hardware) -> Option<&'a str> {
+        family_for(hw).map(|(_, symbol)| symbol)
+    }
+    pub fn family_name_for<'a>(&self, hw: &'a crate::Hardware) -> Option<&'a str> {
+        family_for(hw).map(|(series, _)| series)
     }
 
     fn paths(&self, family: &str, peripherals: &BTreeSet<&str>) -> Result<(), Diagnostic> {
@@ -100,25 +187,14 @@ impl Vendor {
                         .or_else(|| n.strip_prefix("_ll_").filter(|_| self.ll()))
                 })
                 .map(|n| n.strip_suffix("_ex").unwrap_or(n));
-            let ip = match module {
-                Some("gpio") => "GPIO",
-                Some("uart" | "usart") => "USART",
-                Some("spi") => "SPI",
-                Some("i2c") => "I2C",
-                Some("adc") => "ADC",
-                Some("tim") => "TIM",
-                Some("dac") => "DAC",
-                Some("can") => "CAN",
-                Some("fdcan") => "FDCAN",
-                _ => {
-                    return Err(issue(
-                        "sources",
-                        &format!("unsupported or system-owned component {name}"),
-                    ))
-                }
-            };
+            let ip = module.and_then(module_ip).ok_or_else(|| {
+                issue(
+                    "sources",
+                    &format!("unsupported or system-owned component {name}"),
+                )
+            })?;
             if !peripherals.iter().any(|d| {
-                (d.starts_with(ip) || ip == "USART" && crate::routing::uart(d))
+                matches_module_ip(d, ip)
                     && (self.backends.is_empty()
                         || matches!(self.backend(d), VendorApi::Hal)
                             == name.starts_with(&format!("{family}_hal_")))
@@ -158,12 +234,24 @@ impl Vendor {
         }
         let chip = p.chip()?;
         let (family, _) =
-            family(&chip).ok_or_else(|| issue("api", "no STM32 vendor adapter for target"))?;
+            family_for(h).ok_or_else(|| issue("api", "no STM32 vendor adapter for target"))?;
         self.bridges(p)?;
         let available = hardware::database(&h.mcu);
         let mut names = BTreeSet::new();
         for logical in &self.devices {
             let physical = h.controller(logical);
+            if chip.cubemx_standard() {
+                if extension_stem(physical).is_none()
+                    || !names.insert(physical)
+                    || h.devices.iter().any(|d| d.name == physical)
+                {
+                    return Err(issue(
+                        "devices",
+                        "select unique non-system STM32 peripherals for CubeMX Standard HAL/LL direct extensions",
+                    ));
+                }
+                continue;
+            }
             if extensions_for(&chip).contains_key(physical) {
                 if !self.backends.contains_key(physical)
                     || !names.insert(physical)
@@ -309,7 +397,8 @@ impl Vendor {
         }
         let h = &p.hardware;
         let mut routes = vec![];
-        let family = p.chip()?.driver;
+        let chip = p.chip()?;
+        let family = chip.driver;
         let app = p
             .system
             .apps
@@ -341,7 +430,16 @@ impl Vendor {
                     "choose one HAL or LL per physical controller, enabled by vendor.api",
                 ));
             }
-            if extensions_for(&p.chip()?).contains_key(name) {
+            if chip.cubemx_standard() {
+                if p.system.kernel.recovery || app.threads.len() != 1 || !app.sources.iter().any(|s| s.ends_with(".c")) {
+                    return Err(issue(
+                        "owner",
+                        "CubeMX Standard HAL/LL direct extension requires a C translation unit, one owner thread and no automatic recovery",
+                    ));
+                }
+                continue;
+            }
+            if extensions_for(&chip).contains_key(name) {
                 if p.system.kernel.recovery || app.threads.len() != 1 {
                     return Err(issue("devices","direct extension requires a single owner thread and explicit recovery outside the kernel"));
                 }

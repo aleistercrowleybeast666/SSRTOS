@@ -193,7 +193,9 @@ pub(super) fn source(p: &Project, routes: &[Bridge]) -> Fallible<String> {
         .vendor
         .as_ref()
         .ok_or("SS513 no vendor selection")?;
-    let family = v.family_name(&chip).ok_or("SS513 no vendor family")?;
+    let family = v
+        .family_name_for(&p.hardware)
+        .ok_or("SS513 no vendor family")?;
     let thread = routes.first().ok_or("SS513 empty bridge")?.thread;
     let mut headers = BTreeSet::new();
     let mut code = String::new();

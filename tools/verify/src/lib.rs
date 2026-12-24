@@ -603,6 +603,33 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
     }
     tables::verify(&p, &main, &entries, sim)?;
+    if hw.vendor.is_some() {
+        check(
+            !protected && !s.kernel.mpu,
+            "HAL/LL vendor backend is forbidden in Protected or MPU images",
+        )?;
+        for forbidden in [
+            "SystemInit",
+            "SystemClock_Config",
+            "PeriphCommonClock_Config",
+            "HAL_Init",
+            "HAL_DeInit",
+            "HAL_IncTick",
+            "HAL_InitTick",
+            "HAL_RCC_ClockConfig",
+            "HAL_RCC_OscConfig",
+            "HAL_NVIC_SetPriority",
+            "HAL_NVIC_EnableIRQ",
+            "HAL_SYSTICK_Config",
+            "g_pfnVectors",
+            "__Vectors",
+        ] {
+            check(
+                main.symbol(forbidden).is_err(),
+                "vendor backend defined a forbidden system-owned symbol in final ELF",
+            )?;
+        }
+    }
     check(
         main.symbol("__stacks_end")?
             .checked_sub(main.symbol("__stacks_start")?)

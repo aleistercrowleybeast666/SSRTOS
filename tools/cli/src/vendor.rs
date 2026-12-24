@@ -24,7 +24,7 @@ fn selected(root: &Path, relative: &str, folder: bool) -> Fallible<String> {
 pub(super) fn flags(b: &Builder, vendor: Option<&Vendor>) -> Fallible<Vec<String>> {
     let Some(v) = vendor else { return Ok(vec![]) };
     let define = v
-        .cpu_define(&b.p.chip()?)
+        .cpu_define_for(&b.p.hardware)
         .ok_or("SS513 unknown CMSIS part")?;
     let mut args = vec![format!("-D{define}")];
     if v.hal() {
@@ -71,9 +71,19 @@ pub(super) fn describe(b: &Builder) -> Fallible<()> {
         }),
     )?;
     if v.hal() {
-        let raw = include_str!("vendor_time.c.in")
+        let rates = b.p.rates()?;
+        let mut raw = include_str!("vendor_time.c.in")
             .replace("@STEP@", &(1000 / tick).to_string())
             .replace("@CPU@", &b.p.hardware.cpu_hz.to_string());
+        raw += &format!(
+            "\n/* Read-only SSRTOS-owned bus clock queries for HAL peripheral init.\n\
+             * RCC register writes remain strictly outside HAL. */\n\
+             uint32_t HAL_RCC_GetSysClockFreq(void) {{ return {}u; }}\n\
+             uint32_t HAL_RCC_GetHCLKFreq(void) {{ return {}u; }}\n\
+             uint32_t HAL_RCC_GetPCLK1Freq(void) {{ return {}u; }}\n\
+             uint32_t HAL_RCC_GetPCLK2Freq(void) {{ return {}u; }}\n",
+            rates.sys_hz, rates.ahb_hz, rates.apb1_hz, rates.apb2_hz
+        );
         fs::write(b.out.join("ss_hal_time.c"), raw)?;
     }
     Ok(())

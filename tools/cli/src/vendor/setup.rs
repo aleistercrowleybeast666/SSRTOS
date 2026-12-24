@@ -14,6 +14,45 @@ use std::{collections::BTreeMap, path::Path};
 
 pub(crate) fn describe(c: &chip::Chip<'_>, p: Option<&Project>) -> Value {
     let v = p.and_then(|p| p.hardware.vendor.as_ref());
+    if c.cubemx_standard() {
+        let mut controllers = BTreeMap::new();
+        if let Some(vendor) = v {
+            for (name, api) in &vendor.backends {
+                controllers.insert(
+                    name.clone(),
+                    json!({
+                        "backend": api,
+                        "path": "direct_extension",
+                        "declared": true,
+                        "native": false,
+                        "pin_free_timer": false,
+                        "owner": &vendor.owner,
+                        "HAL": {"bridge": false, "extension": true, "protected": false},
+                        "LL": {"bridge": false, "extension": true, "protected": false},
+                        "protected_requires": "Tier A reviewed Native port",
+                        "physical": "UNKNOWN"
+                    }),
+                );
+            }
+        }
+        return json!({
+            "mcu": c.mcu,
+            "tier": "cubemx_standard",
+            "target": p.and_then(|proj| proj.hardware.target.as_ref()),
+            "controllers": controllers,
+            "selection": v,
+            "review": Value::Null,
+            "default": "HAL/LL Direct Extension (flat Standard)",
+            "automatic_fallback": false,
+            "limitations": [
+                "CubeMX Standard targets have no compiled native STM32 peripheral database; attach local Cube HAL/LL via ss vendor in flat Standard mode",
+                "SSRTOS retains Reset_Handler, vector table, SysTick, PendSV, SVC, and read-only HAL timebase/clock queries",
+                "System-owned HAL/LL sources (RCC, Cortex, NVIC, DMA, EXTI, FLASH, PWR) remain excluded",
+                "Mixed Rust + C applications can keep app logic/IPC in Rust and call HAL/LL from a companion C unit",
+                "Protected mode requires a Tier A reviewed Native port with MPU and hardware budget compare timer"
+            ]
+        });
+    }
     let native = hardware::database(c.mcu);
     let mut devices = native
         .keys()
@@ -137,10 +176,14 @@ fn mapping(p: &Project, raw: &str, owner: &str) -> Fallible<Vendor> {
             _ => return Err("SS003 choose exactly HAL or LL for each controller".into()),
         };
         let key = p.hardware.controller(device);
-        if !p.hardware.devices.iter().any(|d| d.name == key)
-            && !ss_config::vendor::extensions_for(&p.chip()?).contains_key(key)
-            || backends.insert(key.to_owned(), api).is_some()
-        {
+        let chip = p.chip()?;
+        let allowed = if chip.cubemx_standard() {
+            ss_config::vendor::extension_stem(key).is_some()
+        } else {
+            p.hardware.devices.iter().any(|d| d.name == key)
+                || ss_config::vendor::extensions_for(&chip).contains_key(key)
+        };
+        if !allowed || backends.insert(key.to_owned(), api).is_some() {
             return Err(format!("SS223 unknown or duplicate hardware controller {device}").into());
         }
         names.push(device.to_owned());
@@ -252,9 +295,13 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
             .collect::<Vec<_>>();
         {
             let c = p.chip()?;
-            spec = serde_json::to_string(
-                &json!({"define":v.cpu_define(&c),"family":v.family_name(&c),"selection":v.backends,"managed":managed}),
-            )?;
+            spec = serde_json::to_string(&json!({
+                "define": v.cpu_define_for(&p.hardware),
+                "family": v.family_name_for(&p.hardware),
+                "cpu": c.cpu,
+                "selection": v.backends,
+                "managed": managed
+            }))?;
         }
         snapshot = input(&spec, None, None)?;
         v.includes = serde_json::from_value(snapshot["includes"].clone())?;

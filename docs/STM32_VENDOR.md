@@ -2,6 +2,18 @@
 
 先用 `ss assess <工程目录> --json` 查看配置。默认使用原生 Rust 驱动。若要保留厂商调用，先按物理实例选择后端，同一控制器的不同名字共享所有权。程序不自动改后端或降低保护级别。可选项见 `ss vendor --mcu STM32F407VET6 --json` 或 `ss vendor <工程目录> --json`。目录里显示的扩展能力仍需本地固件包、有效配置和链接验证。
 
+## 原生 Rust 驱动与 STM32Cube HAL/LL 分层架构
+
+SSRTOS 将系统核心边界与外设驱动清晰分为两层，不在两者间静默降级：
+
+1. **内核与系统边界（永远由 SSRTOS 持有，绝不交由 HAL/LL）**：
+   `Reset_Handler`、向量表、异常栈、`SysTick`、`PendSV`、`SVC`、调度、IPC、MPU、Protected 硬件预算比较定时器及后链校验（`ss verify`）始终归属 SSRTOS。启用 HAL 时，由 SSRTOS 生成的 `ss_hal_time.c` 提供 `SystemCoreClock`、`HAL_GetTick`、`HAL_Delay` 与只读 `HAL_RCC_Get{SysClock,HCLK,PCLK1,PCLK2}Freq` 桥接；`check_symbols`（编译期）与 `ss-verify`（链接后 ELF）双重拦截 `HAL_Init`、`SystemClock_Config`、`HAL_RCC_*`、`HAL_NVIC_*`、`HAL_SYSTICK_*`、`g_pfnVectors` 等越权符号。
+2. **驱动选择决策矩阵**：
+   - **原生 Rust 驱动（Tier A 已审阅系列，优先默认）**：运行于内核受控边界，支持有界轮询、中断、DMA、EXTI、故障恢复、按应用粒度授权；**Protected 模式强制仅允许原生 Rust**。
+   - **受管 HAL/LL 统一轮询桥（Tier A · flat Standard）**：针对 GPIO、UART/USART/LPUART、SPI、I²C 的单线程轮询场景，由 SSRTOS 完成初始化与引脚配置，应用继续调用统一 `ss_driver_*` / Rust `ss::driver::*` 接口（通过链接 `--wrap` 无感切换），无需改动业务代码。
+   - **HAL/LL 直接扩展（Tier A 未建模外设 + Tier B 全部 CubeMX Cortex-M STM32 · flat Standard）**：适用于 Tier B（全系列 23 个 Cortex-M 家族的任意 CubeMX 料号）或 Tier A 的未建模 P2 外设（如 `TIM6/7`、`CRC`、`RNG`、`COMP`、`OPAMP`、`SAI`、`ETH`、`LTDC`、`HRTIM` 等）。通过 `ss vendor --pack <本地 STM32Cube 固件包>` 固化带 SHA-256 与上游许可声明的项目内只读快照（`drivers/stm32/<hash16>/`），信任的 flat Standard C 单元直接调用 HAL/LL，LL 自动附带纯头文件内联门控 `*_ll_bus.h`。
+   - **混合 Rust + C HAL/LL 模式（推荐在 Tier B 上使用 Rust 开发时采用）**：用 `mixed` 模板将安全业务逻辑、状态机、IPC 与任务调度写在 Rust（`app.rs`），将板级外设封装写在同应用配套的薄 C 单元（`bsp.c`，导出少量 `extern "C"` 函数给 Rust 调用），直接复用本地 ST HAL/LL 头文件与宏而无需引入 `bindgen`/不稳定宏转译。
+
 ## 选择和撤销
 
 以下 PowerShell 示例要求本机已有 STM32Cube 固件包和 Python。空的 F407 工程可直接启用 TIM6 和 TIM7，两个控制器都不占用引脚。先查看变更，再以相同输入批准。示例定时器不产生外部信号。

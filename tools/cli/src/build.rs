@@ -810,6 +810,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     let mut args = flags.clone();
                     args.push(format!("-Iapp_{ai}"));
                     args.extend(extra.iter().cloned());
+                    if ss_config::vendor::reference_path(src) {
+                        // Upstream ST HAL/LL sources may have unused callback parameters;
+                        // user translation units keep strict -Wall -Wextra -Werror.
+                        args.push("-Wno-unused-parameter".into());
+                    }
                     args.extend(["-MMD".into(), "-MF".into(), format!("{name}.d")]);
                     if self.sim {
                         args.push(format!(
