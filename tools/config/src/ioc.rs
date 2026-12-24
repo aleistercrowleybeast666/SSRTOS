@@ -538,6 +538,10 @@ pub fn parse_board(
                         continue;
                     };
                     let parameter = match (crate::routing::spi(instance), key, v.as_str()) {
+                        (true, "BaudRatePrescaler", _) if data.get(&format!("{instance}.Mode")).is_some_and(|(_,v)|v=="SPI_MODE_SLAVE") => {
+                            import.warnings.push(format!("{instance}: external SCK, ignored slave baud prescaler"));
+                            continue
+                        }
                         (true, "BaudRatePrescaler", s) => Some((
                             "divider",
                             s.trim_start_matches("SPI_BAUDRATEPRESCALER_").parse().ok(),
@@ -558,6 +562,8 @@ pub fn parse_board(
                         (true, "NSS", "SPI_NSS_HARD_OUTPUT" | "SPI_NSS_SOFT") => {
                             Some(("hw_cs", Some(u32::from(v.ends_with("_HARD_OUTPUT")))))
                         }
+                        (true, "NSS", "SPI_NSS_HARD_INPUT") => Some(("hw_cs",Some(1))),
+                        (true, "Mode", "SPI_MODE_SLAVE") => Some(("slave",Some(1))),
                         (true, "Mode", "SPI_MODE_MASTER") => continue,
                         (false, "AddressingMode", "I2C_ADDRESSINGMODE_10BIT") => Some(("address_bits",Some(10))),
                         (false, "AddressingMode", "I2C_ADDRESSINGMODE_7BIT") => Some(("address_bits",Some(7))),
@@ -657,6 +663,14 @@ pub fn parse_board(
     // selects untouched. Enabling requires explicit --enable and review.
     for d in devices.values_mut().filter(|d|crate::routing::spi(&d.name)) {
         let prop=|s:&str|data.get(&format!("{}.{s}",d.name)).map(|(_,v)|v.as_str());
+        if d.spi_target() || prop("NSS")==Some("SPI_NSS_HARD_INPUT"){
+            if d.spi_target() && prop("NSS")==Some("SPI_NSS_HARD_INPUT") && d.select_count(&import.hardware)==1{
+                import.warnings.push(format!("{}: experimental full-duplex SPI slave. Pre-arm before the external master asserts NSS. One fixed-length request per selection.",d.name));
+            }else{
+                let reason=format!("{}: SPI slave needs SPI_MODE_SLAVE, SPI_NSS_HARD_INPUT and one mapped NSS input",d.name);
+                if activate.contains(&d.name.as_str()){import.conflicts.push(reason)}else{import.warnings.push(reason)}
+            }
+        }
         if prop("Mode")==Some("SPI_MODE_MASTER") && matches!(prop("NSS"),Some("SPI_NSS_SOFT")|None)
             && !d.pins.is_empty() && d.select_count(&import.hardware)==0{
             import.warnings.push(format!("{}: no NSS pin. Standard uses no_cs=1 and never drives a select. Assign a managed CS for automatic release or Protected.",d.name));
@@ -741,6 +755,19 @@ mod tests {
         )
         .unwrap();
         assert!(!p.conflicts.is_empty());
+    }
+    #[test]
+    fn slave_spi_requires_an_external_hardware_selection(){
+        let body="Mcu.CPN=STM32G474RET6\nPA4.Signal=SPI1_NSS\nPA5.Signal=SPI1_SCK\nPA6.Signal=SPI1_MISO\nPA7.Signal=SPI1_MOSI\nSPI1.NSS=SPI_NSS_HARD_INPUT\nSPI1.Mode=SPI_MODE_SLAVE\nSPI1.BaudRatePrescaler=SPI_BAUDRATEPRESCALER_32\n";
+        let p=parse(body,None,&["SPI1"]).unwrap();
+        assert!(p.conflicts.is_empty());
+        let d=&p.hardware.devices[0];
+        assert_eq!(d.settings["slave"],1);
+        assert_eq!(d.settings["hw_cs"],1);
+        assert!(!d.settings.contains_key("divider"));
+        for bad in [body.replace("HARD_INPUT","HARD_OUTPUT"),body.replace("HARD_INPUT","SOFT"),body.replace("SPI_MODE_SLAVE","SPI_MODE_MASTER"),body.replace("PA4.Signal=SPI1_NSS\n","")]{
+            assert!(!parse(&bad,None,&["SPI1"]).unwrap().conflicts.is_empty());
+        }
     }
     #[test]
     fn quadspi_alias_keeps_one_controller_without_activating_media_writes() {

@@ -2,6 +2,8 @@
 //! All control words are copied from audited, linked read-only tables.
 use super::*;
 use crate::silicon::layout::spi3 as v3reg;
+#[cfg(any(test, feature = "ip-spi-target"))]
+mod target;
 const V2_ERROR: u32 = 0x3f10; // NACK, BERR, ARLO, OVR, PECERR, TIMEOUT, ALERT
 const V2_BUSY: u32 = 1 << 15;
 const V2_STOP: u32 = 1 << 5;
@@ -340,6 +342,10 @@ impl<R: FrameIo> Controller<'_, R> {
                 }
             }
         }
+        #[cfg(any(test, feature = "ip-spi-target"))]
+        if p.spi_target() {
+            return self.listen_spi(p, count / width);
+        }
         if bsrr != 0 && self.io.read(bsrr - 4) & mask == 0 {
             return Err(SsResult::Busy);
         }
@@ -418,6 +424,10 @@ impl<R: FrameIo> Controller<'_, R> {
         self.received += width;
     }
     pub(super) fn shift(&mut self, p: &Route) -> Ss {
+        #[cfg(any(test, feature = "ip-spi-target"))]
+        if p.spi_target() {
+            return self.shift_target(p);
+        }
         let b = self.base;
         let v3 = p.hw.ip == Ip::Spi3;
         let sr = self.io.read(b + if v3 { v3reg::SR } else { 8 });

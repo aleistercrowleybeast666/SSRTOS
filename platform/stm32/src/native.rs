@@ -23,6 +23,8 @@ pub const I2C_TEN: u32 = 1 << 26;
 pub const I2C_COMPACT: u32 = 1 << 27;
 /// I2C route word 4 only. Bits 24..28 hold DNF and inverted ANF enabled.
 pub const I2C_FILTER: u32 = 1 << 29;
+/// SPI word 5. Target NSS pin index is in bits 8..11, GPIO IDR in word 4.
+pub const SPI_TARGET: u32 = 1 << 7;
 
 /// Fixed 40-byte table checked independently in the linked ARM ELF.
 #[repr(C)]

@@ -74,7 +74,7 @@ permissions = [
 
 * `mode` 为 0..3 的 CPOL/CPHA 组合，`divider` 为 2..256 的二次幂，默认 16。`lsb_first=1` 选择低位先出。软件片选为低有效推挽输出，允许其他空闲 GPIO，硬件片选使用 `hw_cs=1` 并核对 NSS 复用脚。硬件 NSS 仅端点 0。软件片选最多 8 路，见下例。
 * 全双工收发等长。4..8、9..16、17..32 位帧分别用 1、2、4 字节小端存放，未用高位清零，普通请求至多 64 字节。`half_duplex=1` 去掉 MISO，使用一条数据线，每次仅指定一个非零长度。F1/F4/G4/C0/G0 当前均不开放单线主机接收，避免时钟失控。H7 启用 TSIZE，传输完成后保留一个 SCK 周期的分步延时并禁用 SPI，依据 [ES0392](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 规避过快重启和末位截短。单线接收仍需应用足够快地取数，溢出返回错误。
-* 第一次使用要核对时钟树、数据手册频率及电路限制。未适配从机、TI 帧、硬件 CRC。
+* 第一次使用要核对时钟树、数据手册频率及电路限制。从机见下节。未适配 TI 帧、硬件 CRC。
 * [G474 SPI4](https://www.st.com/resource/en/datasheet/stm32g474ce.pdf#page=62) 在 M、V、Q 封装可用 PE11..14 的 NSS/SCK/MISO/MOSI，DMA 请求为 RX 106、TX 107，IRQ 84。C、R 仍不列出此控制器。[H743 SPI6](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2159) 可选 PA4..7 AF8，或 PA15 AF7 与 PB3..5 AF8，IRQ 86，按 PCLK4 或显式内核时钟计算。支持分步、事件中断和 [BDMA](#h743-的-bdma)。不得借用其他控制器的 DMA1/2 请求。[跨封装示例](../tests/engineering/spi_extra.py) 与 [ARM 复核](../tests/engineering/spi-extra.json)限离线。
 
 ### 同一 SPI 接多个器件
@@ -97,8 +97,33 @@ settings = { init=1, mode=0, divider=16, data_bits=8, cs1_mode=3, cs1_divider=64
 
 - 选项 `csN_mode`、`csN_divider`、`csN_data_bits` 和 `csN_lsb_first` 可分别覆盖主参数，未填时继承主参数。数据线、半双工选择、IRQ 和 DMA 模式由整个总线共用。需要 DMA 时给同一应用增加 dma 权限。
 - 硬件 NSS、内部寄存器台架及兼容同步调用不扩展端点。不会把 IOC 的普通 GPIO 自动认作某个从设备。请核对独立的片选绑定及授权，按实际芯片和器件规定选择速率。应用不得另行驱动这些片选。
-- 控制器一次只容纳一个请求。有额外片选时，每次在启动前检查全部片选输出锁存器均为高，再重新配置本实例。选中后在启动数据传输前复读锁存器。取消、超时与所有者退出用已选路由撤销。固件只能检查寄存器，不能证明外部设备实际释放了 MISO。未提供跨请求保持片选、改变电平极性或从机模式。
+- 控制器一次只容纳一个请求。有额外片选时，每次在启动前检查全部片选输出锁存器均为高，再重新配置本实例。选中后在启动数据传输前复读锁存器。取消、超时与所有者退出用已选路由撤销。固件只能检查寄存器，不能证明外部设备实际释放了 MISO。未提供跨请求保持片选、改变电平极性或同一从机的多个 NSS 输入。
 - [C / Rust 样例](../tests/engineering/multics_build.py)和[离线检查](../tests/engineering/multics-build.json)分别覆盖分步、中断及 DMA 适配。回读失败、占用、换路与撤销另有[寄存器模型测试](../platform/stm32/src/bus/tests.rs)。
+
+### SPI 从机（Experimental）
+
+固定长度、全双工、外部时钟和低有效硬件 NSS，一次选中对应一次请求。与 SPI 主机共用帧宽、模式、位序、分步推进、中断、静态 DMA、缓存和票据接口，按实例选择。当前仅走 Native，Standard 和 Protected 都要求周期节拍与设备权限。没有器件协议、持续监听和帧长自发现。
+
+```toml
+# hardware.toml，F407 的 SPI2
+[pins]
+PB12 = "SPI2_CS"
+PB13 = "SPI2_SCK"
+PB14 = "SPI2_MISO"
+PB15 = "SPI2_MOSI"
+
+[[devices]]
+name = "SPI2"
+pins = ["PB12","PB13","PB14","PB15"]
+irq = 36
+settings = { init=1, slave=1, hw_cs=1, mode=0, data_bits=8, event_irq=1 }
+```
+
+- 在 system.toml 给所有者授权端点 0 的独占读写。轮询时去掉 irq 和 event_irq。DMA 用 `dma_tx=1,dma_rx=1` 替换中断选项，另授 dma 权限。省略 divider，外部主机控制时钟。CubeMX 需要 `SPI_MODE_SLAVE`、`SPI_NSS_HARD_INPUT` 和真实 NSS 复用脚。只影响指定外设。不要把 NSS 当成 GPIO 输出。
+- 先准备响应。C 用 `ss_driver_spi_start`，Rust 用 `port.spi_start(0, &bytes, timeout)`，收发长度相等并按帧宽对齐。提交成功后通过应用协议通知主机可以拉低 NSS。DMA 提交还检查发送计数已经推进。每次启动必须重新预装，主机不可背靠背选中。参考 [ST AN5543](https://www.st.com/resource/en/application_note/an5543-enhanced-methods-to-handle-spi-communication-on-stm32-devices-stmicroelectronics.pdf)。
+- 轮询或中断时主机须留足换字间隔。仍须调用总线轮询接口收尾。驱动检查接收计数、NSS 高电平以及 H7 的 EOT。DMA 还需收发两侧完成。F4、G4 的从机 BSY 可能不复位，见 [F407 勘误](https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf#page=29)和 [G474 勘误](https://www.st.com/resource/en/errata_sheet/dm00500968-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf#page=29)。
+- 可观测的溢出、短选中和多余接收会报错。外部主机停止时，未完成的请求可能只能通过超时结束。取消会复位本实例。DMA 无法停止时保留绑定。NSS 仍低时拒绝重新启动。软件采样无法发现每个短脉冲，旧 IP 不能可靠检测所有 TX 欠载。不能据此推断对端收到了预期字节。高吞吐量优先用 DMA，按应用要求加序号和校验。
+- [主机切点](../platform/stm32/src/bus/tests/target.rs) · [DMA](../platform/stm32/src/bus/burst/tests/target.rs) · [离线工程](../tests/engineering/spi_target.py) · [10 份 ARM 制品检查](../tests/engineering/spi-target.json)。待实测首位、双向内容、最大可用外部时钟、连续片选间隔和异常重新同步。未经验证不要把从机直接接入多从机共享 MISO 的总线。
 
 ### I²C 主机
 

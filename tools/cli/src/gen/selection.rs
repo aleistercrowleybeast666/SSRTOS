@@ -47,6 +47,9 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             }
             if ss_config::routing::spi(&d.name) {
                 selected.insert("ip-step-spi");
+                if d.spi_target() {
+                    selected.insert("ip-spi-target");
+                }
             }
             if ss_config::routing::i2c(&d.name) {
                 selected.insert("ip-step-i2c");

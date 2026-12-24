@@ -354,6 +354,10 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                     // Do not feed TXE until the software CS line is asserted.
                     enable(&mut self.io, p, directions)?;
                 }
+                #[cfg(any(test, feature = "ip-spi-target"))]
+                if p.spi_target() {
+                    self.confirm_target_dma(p, width)?;
+                }
                 self.phase = Phase::Drain;
             }
             #[cfg(any(test, feature = "ip-i2c1-dma"))]
@@ -458,6 +462,21 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         self.io.write(b + 4, 0);
         Ok(true)
     }
+    // Neither NSS nor SCK can be delayed by a local call. Refuse to
+    // advertise readiness unless the DMA engine consumed a TX word.
+    #[cfg(any(test, feature = "ip-spi-target"))]
+    fn confirm_target_dma(&mut self, p: &Route, width: usize) -> Ss {
+        let tx = self.burst.lane(TX)?;
+        let count = (self.tx_len / width) as u32;
+        for _ in 0..32 {
+            if tx.remaining(&mut self.io) < count {
+                self.burst.complete(&mut self.io, TX)?;
+                return self.check_preload(p);
+            }
+        }
+        Err(SsResult::Timeout)
+    }
+
     fn spi_ready(&mut self, p: &Route, tx: bool, rx: bool) -> Ss<bool> {
         let v3 = p.hw.ip == Ip::Spi3;
         if self.io.read(

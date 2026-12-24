@@ -1,5 +1,11 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  'SPI 角色': 'SPI role',
+  主机: 'Master',
+  '从机（实验性）': 'Slave (experimental)',
+  '硬件 NSS 输入': 'Hardware NSS input',
+  '从机由外部提供 SCK。选择硬件 NSS 输入、全双工，清空分频。接收和发送等长，提交成功后才允许对端选中。':
+    'External SCK. Select hardware NSS input and full duplex. Clear the divider. TX and RX lengths must match. The peer may select only after successful arming.',
   快速模式低高时间比: 'Fast mode low/high ratio',
   模拟滤波: 'Analog filter',
   开启: 'Enabled',

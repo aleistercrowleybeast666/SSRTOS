@@ -1,4 +1,4 @@
-//! Legacy and routed STM32 SPI and I2C master. Each service step
+//! Legacy and routed STM32 SPI and I2C transfers. Each service step
 //! advances a single hardware event. No wait loops or application pointers.
 use super::{bus_v1, native::Route, selected, silicon::Ip, Device, Kind, Registers};
 #[cfg(any(test, feature = "ip-burst"))]

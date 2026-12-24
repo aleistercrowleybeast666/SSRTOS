@@ -371,6 +371,10 @@ impl Project {
                         }
                         mask |= 1 << channel;
                     }
+                    if chip.driver=="f103" && d.spi_target() {
+                        // On F1 only MISO is an alternate function output in slave mode.
+                        pin.mode=if signal.ends_with("_MISO"){4}else{0};
+                    }
                     if chip.driver=="f103" && crate::routing::uart(&d.name) {
                         if signal.ends_with("_CTS"){pin.mode=0}
                         if signal.ends_with("_RTS"){pin.mode=4}

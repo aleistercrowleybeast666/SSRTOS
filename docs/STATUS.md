@@ -1193,3 +1193,9 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 [总线手册](STM32_BUSES.md)区分 Speed 的 kHz 与 ClockSpeed 的 Hz，保留指定速率和边沿。新旧 IP 共享路由，F1/F4 可选 16∶9。按子系列限定 FLTR 或 CR1，F411 APB1 上限 50 MHz。保留原默认值。重新核对 215 个料号的串口和 I²C 位定义。未改变调度或 API。
 
 八包 Rust 477 项通过。480 组时序扫描中 377 组解满足检查，103 组不可行。模拟全部 32 种输入滤波、读回异常与重新初始化。[8 个 IOC 工程](../tests/engineering/i2c-filter.json)包含 5 个 Protected，4 次不支持的滤波选项、12 次制品变化被拒绝。测试的 G474 用 PB8/PB9，初选 PB6/PB7 未通过配置。SSStudio 初跑因夹具未保存触发确认，补保存后 --devices 通过。输入边沿、抗干扰和吞吐量仍由具体集成验证。
+
+## 阶段 11c · 有界 SPI 从机
+
+[从机契约](STM32_BUSES.md)支持先提交、硬件 NSS、外部 SCK 下等长全双工，轮询、IRQ 和双向 DMA 共用票据。F1 只输出 MISO。外部尚未释放 NSS、DMA 未完成或 H7 缺少 EOT 时不发布成功。核对首次预装、超时、取消、异常和残留。未修改内核、权限格式或公共请求结构。
+
+八包 Rust 482 项和 SSStudio --devices 通过。模型起初误用 F4 GPIO 地址与 G4 DMA 寄存器重合，按芯片区分后复验通过。首轮主机调试环境覆盖被 SS441 拒绝，保留门禁，移除环境覆盖后重建。[10 个 ARM 镜像](../tests/engineering/spi-target.json)含 7 个 Protected，核对实际 ELF 中 PB12 IDR、主从位、帧宽和中断标志。拒绝 48 个配置变体、56 个制品变体。外部内容、首位、连续选择和允许时钟为 UNKNOWN，按 Experimental 使用。

@@ -178,8 +178,11 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
     const bits = driver === 'h743' && /^SPI[123]$/.test(name) ? 32 : 16
     content.push(
       grid(
+        f('slave', tr('SPI 角色'), { 0: tr('主机'), 1: tr('从机（实验性）') }, true),
         f('mode', tr('SPI 模式'), [0, 1, 2, 3]),
-        f('divider', tr('分频'), [2, 4, 8, 16, 32, 64, 128, 256], true),
+        ...(o.slave !== 1 || o.divider != null
+          ? [f('divider', tr('分频'), [2, 4, 8, 16, 32, 64, 128, 256], true)]
+          : []),
         f(
           'data_bits',
           tr('数据位'),
@@ -187,13 +190,20 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
           true,
         ),
         f('lsb_first', tr('位序'), { 0: 'MSB', 1: 'LSB' }, true),
-        f('hw_cs', tr('片选'), { 0: tr('软件'), 1: tr('硬件') }, true),
+        f('hw_cs', tr('片选'), { 0: tr('软件'), 1: o.slave === 1 ? tr('硬件 NSS 输入') : tr('硬件') }, true),
         ...(model().system.mode === 'Standard' || o.no_cs
           ? [f('no_cs', tr('片选由应用管理'), flags, true)]
           : []),
         f('half_duplex', tr('双工'), { 0: tr('全双工'), 1: tr('半双工') }, true),
       ),
-      o.half_duplex
+      o.slave === 1
+        ? note(
+            tr(
+              '从机由外部提供 SCK。选择硬件 NSS 输入、全双工，清空分频。接收和发送等长，提交成功后才允许对端选中。',
+            ),
+          )
+        : '',
+      o.half_duplex && !o.slave
         ? note(
             driver === 'h743'
               ? tr('单线模式无需 MISO，每笔只选一个方向。可独立启用 DMA 发送或接收。')
@@ -202,7 +212,9 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         : '',
       o.no_cs
         ? note(tr('仅 Standard。移除 NSS 和托管片选，应用负责释放外部片选。'))
-        : spiSelects(d, f, legacy, bits),
+        : o.slave === 1 && !Object.keys(o).some((k) => /^cs[0-7]_/.test(k))
+          ? ''
+          : spiSelects(d, f, legacy, bits),
     )
   } else if (name.startsWith('I2C')) {
     content.push(

@@ -18,7 +18,14 @@ pub fn bus_setting(n: &str, k: &str) -> bool {
         || (spi(n)
             && matches!(
                 k,
-                "mode" | "divider" | "data_bits" | "lsb_first" | "half_duplex" | "hw_cs" | "no_cs"
+                "mode"
+                    | "divider"
+                    | "data_bits"
+                    | "lsb_first"
+                    | "half_duplex"
+                    | "hw_cs"
+                    | "no_cs"
+                    | "slave"
             ))
         || (i2c(n)
             && matches!(
@@ -87,6 +94,9 @@ impl crate::Project {
     }
 }
 impl Device {
+    pub fn spi_target(&self) -> bool {
+        spi(&self.name) && self.settings.get("slave") == Some(&1)
+    }
     pub fn i2c_filter(&self) -> bool {
         i2c(&self.name)
             && ["analog_filter", "digital_filter"]
@@ -98,7 +108,11 @@ impl Device {
             && self.settings.get("single_master") == Some(&1)
             && self.settings.get("bus_clear") == Some(&1)
     }
-    pub(crate) fn clear_mapping(&self, driver: &str, board: &Hardware) -> Result<u32, &'static str> {
+    pub(crate) fn clear_mapping(
+        &self,
+        driver: &str,
+        board: &Hardware,
+    ) -> Result<u32, &'static str> {
         let family = match driver {
             "c031" | "c071" | "g071" => 0, // I2C_COMPACT selects GPIO v2 at 0x50000000
             "f103" => 0,
@@ -111,7 +125,9 @@ impl Device {
         // selected signal on this owner, not the first catalog match.
         let id = |role: &str| {
             let signal = format!("{}_{role}", self.name);
-            let pad = self.pins.iter()
+            let pad = self
+                .pins
+                .iter()
                 .find(|pin| board.pins.get(*pin) == Some(&signal))
                 .ok_or("missing I2C recovery pad")?;
             let (bank, n) = crate::hardware::pin_id(pad).ok_or("bad recovery pin")?;
@@ -243,6 +259,11 @@ impl Device {
             }
         }
         let count = self.select_count(hw);
+        if self.spi_target()
+            && (count != 1 || self.settings.keys().any(|s| cs_override(s).is_some()))
+        {
+            return Err("SPI slave needs one hardware NSS input without per-select format changes");
+        }
         if self.settings.get("no_cs") == Some(&1) {
             if count != 0
                 || self.settings.get("hw_cs") == Some(&1)
@@ -250,7 +271,14 @@ impl Device {
             {
                 return Err("no_cs excludes all hardware and software selects");
             }
-            return Ok(vec![super::Route::resolve(self, driver, hz, core, &[], hw)?]);
+            return Ok(vec![super::Route::resolve(
+                self,
+                driver,
+                hz,
+                core,
+                &[],
+                hw,
+            )?]);
         }
         if count == 0 || count > pins.len() || pins[..count].iter().any(Option::is_none) {
             return Err("software chip selects must start at CS then CS1..CS7 without gaps");
@@ -328,6 +356,48 @@ pub(super) fn spi_words(
     };
     if !(4..=max).contains(&bits) {
         return Err("SPI frame width outside selected IP limits");
+    }
+    if get("slave", 0) > 1 {
+        return Err("SPI slave must be 0 or 1");
+    }
+    if d.spi_target() {
+        if hard != 1
+            || get("no_cs", 0) != 0
+            || half != 0
+            || get("internal_test", 0) != 0
+            || d.settings.contains_key("divider")
+        {
+            return Err("SPI slave needs hw_cs=1, full duplex, NSS input and external SCK. Remove divider, internal_test and no_cs");
+        }
+        let [cs] = pins else {
+            return Err("SPI slave requires one NSS input");
+        };
+        let (base, offset) = match driver {
+            "f103" => (silicon::f103::GPIOA, 8),
+            "f407" => (silicon::f407::GPIOA, 16),
+            "g474" => (silicon::g474::GPIOA, 16),
+            "h743" => (silicon::h743::GPIOA, 16),
+            "c031" | "c071" | "g071" => (silicon::c031::GPIOA, 16),
+            _ => return Err("unavailable SPI slave GPIO map"),
+        };
+        if cs.mode != if driver == "f103" { 0 } else { 2 } || cs.index >= 16 {
+            return Err("SPI slave NSS must be an input pad");
+        }
+        let idr = base + 1024 * u32::from(cs.bank) + offset;
+        let flags = bits | ss_stm32::native::SPI_TARGET | (u32::from(cs.index) << 8);
+        // Keep the CS output address zero. Only the read-only input data
+        // register is retained. SPE, master, SSOE, SSM and CSTART stay clear.
+        let (a, c) = if ip == Ip::Spi3 {
+            (7 << 16 | (bits - 1), mode << 24 | lsb << 23)
+        } else if ip == Ip::Spi1 {
+            (u32::from(bits == 16) << 11 | lsb << 7 | mode, 0)
+        } else {
+            (
+                lsb << 7 | mode,
+                (bits - 1) << 8 | u32::from(bits <= 8) << 12,
+            )
+        };
+        return Ok([hz, a, c, 0, idr, flags]);
     }
     let br = div.trailing_zeros() - 1;
     let (bsrr, mask) = if hard == 1 || get("no_cs", 0) == 1 {
@@ -583,6 +653,54 @@ mod tests {
     }
     fn dev(name: &str, settings: &str) -> Device {
         toml::from_str(&format!("name='{name}'\nsettings={{init=1,{settings}}}")).unwrap()
+    }
+    #[test]
+    fn hardware_nss_is_input_and_clock_outputs_stay_disabled() {
+        use ss_stm32::native::SPI_TARGET;
+        for (driver, ip, idr) in [
+            ("f103", Ip::Spi1, 0x4001_0c08),
+            ("f407", Ip::Spi1, 0x4002_0410),
+            ("c071", Ip::Spi2, 0x5000_0410),
+            ("g071", Ip::Spi2, 0x5000_0410),
+            ("g474", Ip::Spi2, 0x4800_0410),
+            ("h743", Ip::Spi3, 0x5802_0410),
+        ] {
+            let pin = ResolvedPin {
+                bank: 1,
+                index: 12,
+                mode: if driver == "f103" { 0 } else { 2 },
+                af: 0,
+                open_drain: false,
+                high: false,
+                pull: 0,
+                speed: 0,
+            };
+            let encode =
+                |s: &str| spi_words(&dev("SPI2", s), driver, ip, &[pin], 16_000_000, 16_000_000);
+            for n in [8, 16] {
+                let [_, a, c, bsrr, r, flags] =
+                    encode(&format!("slave=1,hw_cs=1,data_bits={n},lsb_first=1,mode=3")).unwrap();
+                assert_eq!((bsrr, r, flags), (0, idr, SPI_TARGET | n | 12 << 8));
+                if ip == Ip::Spi3 {
+                    assert_eq!(c, 3 << 24 | 1 << 23);
+                    assert_eq!(a, 7 << 16 | (n - 1));
+                } else {
+                    assert_eq!(a & (4 | 3 << 8 | 64), 0);
+                    assert_eq!(c & 4, 0);
+                }
+            }
+            for s in [
+                "slave=2",
+                "slave=1",
+                "slave=1,hw_cs=0",
+                "slave=1,hw_cs=1,half_duplex=1",
+                "slave=1,hw_cs=1,divider=4",
+                "slave=1,hw_cs=1,no_cs=1",
+                "slave=1,hw_cs=1,internal_test=1",
+            ] {
+                assert!(encode(s).is_err(), "{s}");
+            }
+        }
     }
     #[test]
     fn filters_follow_chip_and_bus_clock() {
