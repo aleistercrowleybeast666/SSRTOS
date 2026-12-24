@@ -43,7 +43,7 @@ impl Map {
         {
             return Err(SsResult::Invalid);
         }
-        if self == G431 && (address < 0x2000_0000 || address + bytes > 0x2000_5800) {
+        if self == G431 && (address < 0x2000_0000 || address + bytes > 0x2000_8000) {
             return Err(SsResult::Invalid);
         }
         if self == H743 {

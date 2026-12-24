@@ -48,7 +48,7 @@ def entries():
                            and "TIM5" not in omit else None)
             if timer:
                 require(timer not in omit and (timer=="TIM5" or
-                        timer=="TIM2" and category in (3,4) and "TIM5" in omit),
+                        timer=="TIM2" and category in (2,3,4) and "TIM5" in omit),
                         "unreviewed budget source")
             package_code=code[1:] or "T"
             require(len(mask)==7 and all(0<=v<=65535 for v in mask) and not (mask[0]&0x6000),"bad GPIO mask")
@@ -60,6 +60,8 @@ def entries():
                 seen.add(part)
                 ram=spec.get("ram_kib",{}).get(density)
                 banks=spec.get("banks_kib",{})
+                alias=spec.get("ccm_alias")
+                require(alias==(0x20005800 if category==2 else None),"invalid CCM alias policy")
                 if category in (2,4):
                     require(banks and "TIM5" in omit,"missing G4 memory or budget exclusions")
                 if banks:
@@ -68,7 +70,7 @@ def entries():
                     require(layouts.get(category or family)==(banks,spec.get("irq_count"),spec.get("total_kib"))
                             and (category or spec["adapter"]=="h743") and not ram and "clock" not in spec,
                             "unreviewed memory variant")
-                    ram=banks["Main"]
+                    ram=banks["Main"]+(banks["CCM"] if alias else 0)
                 if "clock" in spec:
                     require(spec["clock"]==family and ram and ram>0 and 1<=spec["irq_count"]<240,
                             "incomplete clock/CPU variant")
@@ -86,7 +88,7 @@ def entries():
                            flash_bytes=sizes[density]*1024,gpio=mask,omit=omit,
                            extra=spec.get("extra",[]),clock=spec.get("clock"),ram=ram,irq_count=spec.get("irq_count"),
                            frequency=spec.get("frequency"),ip=spec.get("ip",{}),
-                           banks=banks,timer=timer,g4_category=category,total=spec.get("total_kib"),header=header)
+                           banks=banks,ccm_alias=alias,timer=timer,g4_category=category,total=spec.get("total_kib"),header=header)
 
 
 def admitted(mask,pad):
@@ -105,6 +107,21 @@ def memory_for(row,domains):
         if n:
             banks.append(dict(b,size=n))
     return banks
+
+
+def link_domains(row,domains):
+    """Use only one physical view of G43x/G44x CCM, RM0440 section 2."""
+    banks=memory_for(row,domains)
+    if row["ccm_alias"] is None:
+        return banks
+    main,ccm=banks
+    alias=row["ccm_alias"]
+    require(main["name"]=="Main" and main["link"] and main["dma12"] and
+            ccm["name"]=="CCM" and not ccm["link"] and not ccm["dma12"] and
+            ccm["address"]==0x10000000 and alias==main["address"]+main["size"] and
+            alias+ccm["size"]==0x20008000,"non-contiguous CCM or duplicate link range")
+    return [dict(main, size=main["size"]+ccm["size"],ccm_alias=alias,
+                 ccm_bytes=ccm["size"],ccm_direct_excluded=ccm["address"])]
 
 
 def check_local(rows,lab):
@@ -191,7 +208,7 @@ def check_local(rows,lab):
                 and int(item["Ram"])==int(row["total"] or row["ram"] or ref["Ram"]) and item["Core"]==ref["Core"]
                 and (item["Frequency"]==ref["Frequency"] if not row["frequency"] else int(item["Frequency"])==row["frequency"]),"incompatible CPU/package/density "+name)
         if row["banks"]:
-            banks=memory_for(row,models[driver]["domains"])
+            banks=link_domains(row,models[driver]["domains"])
             require((4 if driver=="h743" else 0)+sum(b["size"] for b in banks)//1024==row["total"] and
                     sum(b["size"] for b in banks if b["link"])==row["ram"]*1024,
                     "incorrect memory totals")

@@ -139,7 +139,8 @@ impl<R: Registers> G474<'_, R> {
         Ok(())
     }
     pub fn dma_start(&mut self, source: u32, len: u32) -> Ss {
-        if !(1..=64).contains(&len) || source < 0x2000_0000 || source > 0x2001_8000 - len {
+        let end = if cfg!(feature = "g4-32k") { 0x2000_8000 } else { 0x2001_8000 };
+        if !(1..=64).contains(&len) || source < 0x2000_0000 || source > end - len {
             return Err(SsResult::Invalid);
         }
         let io = &mut self.io;
@@ -302,15 +303,16 @@ mod tests {
         assert_eq!(b.io.map[&MUX], 27);
         assert_eq!(b.io.map[&(UART + 12)], 139);
         assert_eq!(b.io.map[&0xe000_e100], 1 << 11);
+        let last = if cfg!(feature = "g4-32k") { 0x2000_7fc0 } else { 0x2001_7fc0 };
         for (start, n) in [
             (0x10000000, 4),
-            (0x20017fc1, 64),
+            (last + 1, 64),
             (0x20000000, 0),
             (0x20000000, 65),
         ] {
             assert_eq!(b.dma_start(start, n), Err(SsResult::Invalid))
         }
-        b.dma_start(0x20017fc0, 64).unwrap();
+        b.dma_start(last, 64).unwrap();
         assert_eq!(b.io.map[&(CH1 + 8)], UART + 0x28);
         assert_eq!(b.io.map[&CH1], 0x9b);
         assert_eq!(b.dma_start(0x20000000, 1), Err(SsResult::Busy));

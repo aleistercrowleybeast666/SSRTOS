@@ -59,7 +59,7 @@ async function message(p) {
   }
   if (p.op === 'studio') {
     const args = ['studio', p.action]
-    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,process.argv.includes('--drd')?'tests/host/fixtures/c071-usb.ioc':process.argv.includes('--otg')?'tests/host/fixtures/h743-usb.ioc':'tests/host/fixtures/reference.ioc'))
+    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,process.argv.includes('--g431')?'tests/host/fixtures/g431-small.ioc':process.argv.includes('--drd')?'tests/host/fixtures/c071-usb.ioc':process.argv.includes('--otg')?'tests/host/fixtures/h743-usb.ioc':'tests/host/fixtures/reference.ioc'))
     if (p.action === 'create') args.push('--parent',workspace)
     if (p.action==='create-card'){
       assert(fatCardTest && process.env.SS_TEST_FATFS)
@@ -280,7 +280,7 @@ async function main() {
       return
     }
     if(process.argv.includes('--g431')){
-      await require('./studio_g431.cjs')(form)
+      await require('./studio_g431.cjs')({...form,idle})
       assert.deepEqual(errors,[])
       return
     }

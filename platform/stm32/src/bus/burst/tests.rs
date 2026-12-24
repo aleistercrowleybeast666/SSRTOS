@@ -94,7 +94,9 @@ fn g431_dma2_channel_one_follows_six_mux_inputs() {
     let mut io = Model::default();
     io.w1c.insert(g474::DMA2 + 4, g474::DMA2);
     let buffer = G431.memory(9, 0x2000_57c0).unwrap();
-    assert!(G431.memory(9, 0x2000_57e0).is_err());
+    assert!(G431.memory(9, 0x2000_57e0).is_ok());
+    assert!(G431.memory(9, 0x2000_7fc0).is_ok());
+    assert!(G431.memory(9, 0x2000_7fe0).is_err());
     assert!(G431.memory(9, 0x1000_0000).is_err());
     for hole in [0, 7, 8, 15, 16] {
         assert!(G431.lane(hole, 12).is_err());

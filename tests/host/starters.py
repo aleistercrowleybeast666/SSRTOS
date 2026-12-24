@@ -17,7 +17,7 @@ PARTS = {
     "STM32G474RET6": ("LQFP64", 16, 128, 96),
 }
 TEMPLATES = ("minimal", "components", "bus", "mixed", "rust_app", "services", "control_loop",
-             "protected_records", "protected_app", "dual_storage", "multiboard_demo", "usb_cdc")
+             "protected_records", "protected_app", "protected_small", "dual_storage", "multiboard_demo", "usb_cdc")
 
 
 def read(folder, name):
@@ -96,6 +96,10 @@ def main():
                     eligible = {p for p in supported if p[5:9] in
                                 ("F401","F405","F407","F411","F415","F417","G471","G473","G474","G483","G484","G491","G4A1",
                                  "H742","H743","H750","H753")}
+                if template=="protected_small":
+                    eligible.update(p for p in supported if p[5:9] in ("G431","G441") and PARTS[p][2]>=64)
+                if template=="control_loop":
+                    eligible.update(p for p in supported if p[5:9] in ("G431","G441"))
                 if template in ("dual_storage","protected_records"):
                     eligible = {p for p in eligible if PARTS[p][3] > 64}
             assert len(targets)==len(eligible) and set(targets)==eligible,(template,set(targets)^eligible)

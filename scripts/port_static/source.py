@@ -199,7 +199,7 @@ def profiles(tree):
         code = literal(fields["mcu"])
         key = code[5:9]
         timer_id = literal(fields["budget_timer"])
-        expected_id = 2 if key in ("G471","G491","G4A1") else (5 if
+        expected_id = 2 if key in ("G431","G441","G471","G491","G4A1") else (5 if
             key in ("F401","F405","F407","F411","F415","F417","G473","G474","G483","G484",
                     "H742","H743","H750","H753") else 0)
         require(expected_id==timer_id, code+" wrong budget timer")

@@ -382,7 +382,7 @@ ss new demo minimal --ioc board.ioc --enable USART1,I2C1 --endpoints I2C1=0x3c -
 ### G4 先按芯片类别选择内存和 DMA
 
 [RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
-中三类 G4 的外设并不相同。下表只列这次增加的订货号。引脚按订货号与封装过滤，G471、G491 和 G4A1 的 Protected 改用 TIM2。G431 与 G441 暂按 Standard 布局处理。导入后用 `ss assess --mcu STM32G431RBT6` 查看保护模式的拒绝原因。当前移植要求经过验证的硬件预算比较通道。单有 MPU 和足够的向量表长度还不够。
+中三类 G4 的外设并不相同。下表只列这次增加的订货号。引脚按订货号与封装过滤，缺少 TIM5 的五个子系列使用 TIM2。用 `ss assess --mcu STM32G431RBT6` 查适配能力、小型模板和限制。当前移植要求经过验证的硬件预算比较通道。单有 MPU 和足够的向量表长度还不够。
 
 | 子系列 | 类别 | 主 SRAM / CCM | DMA1 + DMA2 | 片内 Flash 服务 |
 |---|---|---|---|---|
@@ -390,13 +390,13 @@ ss new demo minimal --ioc board.ioc --enable USART1,I2C1 --endpoints I2C1=0x3c -
 | [G471](https://www.st.com/resource/en/errata_sheet/dm00500968-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf) | 3 | 96 / 32 KiB | 8 + 8 | 双 Bank 限制同 G474 |
 | [G491](https://www.st.com/resource/en/datasheet/stm32g491re.pdf)、[G4A1](https://www.st.com/resource/en/datasheet/stm32g4a1re.pdf) | 4 | 96 / 16 KiB | 8 + 8 | 读 |
 
-例如 USART2 RX 在 G431 上选 `dma_rx_slot=9`，对应 DMA2 Channel1，选择器 26，DMAMUX1 输入通道的寄存器序号为 6。逻辑槽 7、8、15、16 不存在。配置器、IOC 和 SSStudio 使用相同的候选表。DMA 中转区使用连续主 SRAM。不要把 CCM 计入主 SRAM。G431K6T6 的 USB CDC 模板实编用去 25,344 B Flash 和 20,920 B 主 RAM，余下主 RAM 1,608 B，增加线程或队列前请重新核对链接报告。
+例如 USART2 RX 在 G431 上选 `dma_rx_slot=9`，对应 DMA2 Channel1，选择器 26，DMAMUX1 输入通道的寄存器序号为 6。逻辑槽 7、8、15、16 不存在。配置器、IOC 和 SSStudio 使用相同的候选表。DMA 中转区使用连续主 SRAM。第 9d 阶段仅启用 22 KiB，G431K6T6 的 USB CDC 工程使用 25,344 B Flash 和 20,920 B 主 RAM。下节的连续布局扩展到 32 KiB，旧工程按原 `ram_bytes` 继续工作。
 
 见 [215 个订货号的输入核对](../tests/engineering/variants-9d.json)、[USART1 和 Flash 读](../tests/engineering/variants-new-g4.json)、[六份联合 DMA 制品](../tests/engineering/g4-dma.json)与[下载前脚本的模型](../tests/engineering/probe-9d.json)。这些均为离线结果。片内写服务的限制与探针下载应用程序分开处理。
 
 ### G4 的第二种预算定时器
 
-对照 [RM0440 的通用定时器与 CCR1](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=1390)、[G491 的 TIM2](https://www.st.com/resource/en/datasheet/stm32g491re.pdf#page=34)和安装的 CMSIS 头文件核对 32 位计数器、比较寄存器、中断、复位与时钟。在 G471、G491、G4A1 上，Protected 选择 TIM2 的通道 1 和外部 IRQ 28。Standard 仍可分配 TIM2。其余已支持的 G4 Protected 工程保留 TIM5。比较中断始终在同一优先级，预算算法、内核和 MPU 实现未变化。
+对照 [RM0440 的通用定时器与 CCR1](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=1390)、[G491 的 TIM2](https://www.st.com/resource/en/datasheet/stm32g491re.pdf#page=34)和安装的 CMSIS 头文件核对 32 位计数器、比较寄存器、中断、复位与时钟。在 G431、G441、G471、G491、G4A1 上，Protected 选择 TIM2 的通道 1 和外部 IRQ 28。Standard 仍可分配 TIM2。其余已支持的 G4 Protected 工程保留 TIM5。比较中断始终在同一优先级，预算算法、内核和 MPU 实现未变化。
 
 ```powershell
 ss assess --mcu STM32G491RCT6
@@ -406,3 +406,18 @@ ss verify instrument
 ```
 
 配置文件里即使只是列出 TIM2 或把 IRQ 28 分配给别的设备，也会得到 SS205。请调整设备和引脚，不能只移除 irq 字段后复用该定时器。核查 `image.json` 的 `time_enforcement`、编译选项和向量表。[四份实编对照](../tests/engineering/budget-binding.json)验证了配置冲突、编译选项漂移和中断向量互换会被拒绝。模型证明、交叉编译和链接复核均不涵盖硬件中断延迟、引脚或真实总线负载。实际项目还需复核系统时钟与中断负载。
+
+### G431 和 G441 的连续 RAM 与小型 Protected 示例
+
+[RM0440 第 89 页](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=89)给出 CCM 在系统总线上的别名。类别 2 的 SRAM1、SRAM2 共 22 KiB，其后是 10 KiB 的 CCM 映射。SSRTOS 只链接 0x2000_0000 至 0x2000_7fff 这一份，最后 10 KiB 从 0x2000_5800 开始。唯一的内存区域可供 DMA1/2 使用。禁止把 0x1000_0000 当另一块物理内存重复分配或作为 DMA 地址。开启硬件奇偶校验时，集成方需按 RM0440 检查启动期写入与首次读取顺序，重启时不可假定未初始化区有效。
+
+```powershell
+ss new small protected_small --mcu STM32G431K8T6
+ss build small
+ss verify small
+ss assess small
+```
+
+用 [小型 C 模板](../examples/protected_small/system.toml) 从一个 2 KiB 线程栈、4 KiB 应用 RAM 和 4 KiB 应用 Flash 开始。内核侧仍保留完整的异常栈，编译保持 O0 和禁 LTO。默认模板只操作内核 API，不接管任何引脚。增加设备前先核对分区和链接余量。对于 32 KiB Flash 的 G431x6，已有真实 SS503 超量记录，SSStudio 和 CLI 不推荐该模板。仍可在 Standard 下使用，也可独立尝试自定义配置。导入器不会自动更改模式。移植资格、配置可生成、镜像验证和实物状态分开报告。
+
+[ARM 交叉构建和拒绝记录](../tests/engineering/g4-ccm.json)中，G431K8T6 和 G441RBT6 这份小型示例各占用 Flash 54,358 字节、预留 RAM 21,480 字节。G431K6T6 可构建 Standard 控制环和 CDC 示例，对应的 Flash 用量分别为 18,573 和 25,344 字节。结果只针对记录中的二进制和设置，尚未在这些板卡上验证内存访问和外设行为。

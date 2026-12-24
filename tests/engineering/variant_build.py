@@ -19,6 +19,10 @@ def qualified(entry):
     return entry["driver"] in WITH_PROTECTION and entry["timer"] is not None
 
 
+def qualified_fixture(entry):
+    return qualified(entry) and not (entry["g4_category"]==2 and entry["flash_bytes"]==32768)
+
+
 def prepare(path,part,protected):
     entry=PARTS[part]
     family=entry["driver"]
@@ -29,8 +33,6 @@ def prepare(path,part,protected):
     need(check["variant"]["mcu"]==part and check["variant"]["flash_bytes"]==entry["flash_bytes"]
          and check["artifact"]["status"]=="UNKNOWN" and check["physical"]["status"]=="UNKNOWN"
          and check["protected"]["adapter"]==qualified(entry),"profile mismatch")
-    if entry["g4_category"]==2:
-        need("24 KiB" in str(check["protected"]["reasons"]),"missing memory diagnostic")
     if entry["timer"]=="TIM2":
         need(check["budget_timer"]==["TIM2",28],"wrong compare selection")
     text=base.split("devices =")[0].split("[pins]")[0].strip()
@@ -71,12 +73,18 @@ options={{vdd_min_mv=2700}}
     }}
     const SsId""")
     sysfile=policy("variants","port.c",grants,protected).replace("stack_bytes = 16384","stack_bytes = 2048")
+    if protected and entry["g4_category"]==2:
+        sysfile=sysfile.replace("ram_bytes = 32768","ram_bytes = 4096").replace("flash_bytes = 32768","flash_bytes = 4096")
     return {"hardware.toml":hw,"port.c":app,"system.toml":sysfile}
 
 
 def run(path,key):
     part,mode=key.split("_")
-    files=prepare(path,part,mode=="protected")
+    if mode=="protected" and PARTS[part]["g4_category"]==2:
+        command("new",path,"protected_small","--mcu",part)
+        files={p.name:p.read_text("utf8") for p in path.iterdir() if p.suffix in (".toml",".c")}
+    else:
+        files=prepare(path,part,mode=="protected")
     return build(path,files)
 
 
@@ -99,7 +107,7 @@ if __name__=="__main__":
             continue
         if args.mode!="protected":
             cases.append(part+"_standard")
-        if args.mode!="standard" and qualified(spec):
+        if args.mode!="standard" and qualified_fixture(spec):
             cases.append(part+"_protected")
     need(bool(cases),"no order codes selected")
     suite(cases,run,args.out,args.jobs)

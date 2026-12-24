@@ -1,0 +1,7 @@
+version = 1
+mcu = "STM32G431RBT6"
+package = "LQFP64"
+board = "SWD-HSI"
+cpu_hz = 16000000
+flash_bytes = 131072
+ram_bytes = 32768

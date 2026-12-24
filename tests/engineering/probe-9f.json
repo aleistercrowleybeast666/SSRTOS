@@ -1,0 +1,359 @@
+{
+  "g4_boundary_pairs": {
+    "STM32G471CCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G471CCU6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G471MCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G471QCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G471RCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G471VCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473CBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473CBU6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473CCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473CCU6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473MBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473MCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473QBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473QCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473RBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473RCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473VBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G473VCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474CBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474CBU6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474CCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474CCU6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474MBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474MCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474QBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474QCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474RBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474RCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474VBT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    },
+    "STM32G474VCT6": {
+      "first_bank_end_accepted": true,
+      "gap_rejections": 2
+    }
+  },
+  "injected_mismatches": [
+    "core",
+    "family",
+    "capacity",
+    "read protection",
+    "write protection"
+  ],
+  "parts": [
+    "STM32C031C4T6",
+    "STM32C031C4U6",
+    "STM32C031C6T6",
+    "STM32C031C6U6",
+    "STM32C031F4P6",
+    "STM32C031F6P6",
+    "STM32C031G4U6",
+    "STM32C031G6U6",
+    "STM32C031K4T6",
+    "STM32C031K4U6",
+    "STM32C031K6T6",
+    "STM32C031K6U6",
+    "STM32C071C8T6",
+    "STM32C071C8U6",
+    "STM32C071CBT6",
+    "STM32C071CBU6",
+    "STM32C071F8P6",
+    "STM32C071FBP6",
+    "STM32C071G8U6",
+    "STM32C071GBU6",
+    "STM32C071K8T6",
+    "STM32C071K8U6",
+    "STM32C071KBT6",
+    "STM32C071KBU6",
+    "STM32C071R8T6",
+    "STM32C071RBT6",
+    "STM32F103C8T6",
+    "STM32F103CBT6",
+    "STM32F103R8T6",
+    "STM32F103RBT6",
+    "STM32F103V8T6",
+    "STM32F103VBT6",
+    "STM32F401CBU6",
+    "STM32F401CCU6",
+    "STM32F401CDU6",
+    "STM32F401CEU6",
+    "STM32F401RBT6",
+    "STM32F401RCT6",
+    "STM32F401RDT6",
+    "STM32F401RET6",
+    "STM32F401VBT6",
+    "STM32F401VCT6",
+    "STM32F401VDT6",
+    "STM32F401VET6",
+    "STM32F405RGT6",
+    "STM32F405VGT6",
+    "STM32F405ZGT6",
+    "STM32F407IET6",
+    "STM32F407IGT6",
+    "STM32F407VET6",
+    "STM32F407VGT6",
+    "STM32F407ZET6",
+    "STM32F407ZGT6",
+    "STM32F411CCU6",
+    "STM32F411CEU6",
+    "STM32F411RCT6",
+    "STM32F411RET6",
+    "STM32F411VCT6",
+    "STM32F411VET6",
+    "STM32F415RGT6",
+    "STM32F415VGT6",
+    "STM32F415ZGT6",
+    "STM32F417IET6",
+    "STM32F417IGT6",
+    "STM32F417VET6",
+    "STM32F417VGT6",
+    "STM32F417ZET6",
+    "STM32F417ZGT6",
+    "STM32G071C6T6",
+    "STM32G071C6U6",
+    "STM32G071C8T6",
+    "STM32G071C8U6",
+    "STM32G071CBT6",
+    "STM32G071CBU6",
+    "STM32G071G6U6",
+    "STM32G071G8U6",
+    "STM32G071GBU6",
+    "STM32G071K6T6",
+    "STM32G071K6U6",
+    "STM32G071K8T6",
+    "STM32G071K8U6",
+    "STM32G071KBT6",
+    "STM32G071KBU6",
+    "STM32G071R6T6",
+    "STM32G071R8T6",
+    "STM32G071RBT6",
+    "STM32G431C6T6",
+    "STM32G431C6U6",
+    "STM32G431C8T6",
+    "STM32G431C8U6",
+    "STM32G431CBT6",
+    "STM32G431CBU6",
+    "STM32G431K6T6",
+    "STM32G431K6U6",
+    "STM32G431K8T6",
+    "STM32G431K8U6",
+    "STM32G431KBT6",
+    "STM32G431KBU6",
+    "STM32G431M6T6",
+    "STM32G431M8T6",
+    "STM32G431MBT6",
+    "STM32G431R6T6",
+    "STM32G431R8T6",
+    "STM32G431RBT6",
+    "STM32G431V6T6",
+    "STM32G431V8T6",
+    "STM32G431VBT6",
+    "STM32G441CBT6",
+    "STM32G441CBU6",
+    "STM32G441KBT6",
+    "STM32G441KBU6",
+    "STM32G441MBT6",
+    "STM32G441RBT6",
+    "STM32G441VBT6",
+    "STM32G471CCT6",
+    "STM32G471CCU6",
+    "STM32G471CET6",
+    "STM32G471CEU6",
+    "STM32G471MCT6",
+    "STM32G471MET6",
+    "STM32G471QCT6",
+    "STM32G471QET6",
+    "STM32G471RCT6",
+    "STM32G471RET6",
+    "STM32G471VCT6",
+    "STM32G471VET6",
+    "STM32G473CBT6",
+    "STM32G473CBU6",
+    "STM32G473CCT6",
+    "STM32G473CCU6",
+    "STM32G473CET6",
+    "STM32G473CEU6",
+    "STM32G473MBT6",
+    "STM32G473MCT6",
+    "STM32G473MET6",
+    "STM32G473QBT6",
+    "STM32G473QCT6",
+    "STM32G473QET6",
+    "STM32G473RBT6",
+    "STM32G473RCT6",
+    "STM32G473RET6",
+    "STM32G473VBT6",
+    "STM32G473VCT6",
+    "STM32G473VET6",
+    "STM32G474CBT6",
+    "STM32G474CBU6",
+    "STM32G474CCT6",
+    "STM32G474CCU6",
+    "STM32G474CET6",
+    "STM32G474CEU6",
+    "STM32G474MBT6",
+    "STM32G474MCT6",
+    "STM32G474MET6",
+    "STM32G474QBT6",
+    "STM32G474QCT6",
+    "STM32G474QET6",
+    "STM32G474RBT6",
+    "STM32G474RCT6",
+    "STM32G474RET6",
+    "STM32G474VBT6",
+    "STM32G474VCT6",
+    "STM32G474VET6",
+    "STM32G483CET6",
+    "STM32G483CEU6",
+    "STM32G483MET6",
+    "STM32G483QET6",
+    "STM32G483RET6",
+    "STM32G483VET6",
+    "STM32G484CET6",
+    "STM32G484CEU6",
+    "STM32G484MET6",
+    "STM32G484QET6",
+    "STM32G484RET6",
+    "STM32G484VET6",
+    "STM32G491CCT6",
+    "STM32G491CCU6",
+    "STM32G491CET6",
+    "STM32G491CEU6",
+    "STM32G491KCU6",
+    "STM32G491KEU6",
+    "STM32G491MCT6",
+    "STM32G491MET6",
+    "STM32G491RCT6",
+    "STM32G491RET6",
+    "STM32G491VCT6",
+    "STM32G491VET6",
+    "STM32G4A1CET6",
+    "STM32G4A1CEU6",
+    "STM32G4A1KEU6",
+    "STM32G4A1MET6",
+    "STM32G4A1RET6",
+    "STM32G4A1VET6",
+    "STM32H742BGT6",
+    "STM32H742BIT6",
+    "STM32H742IGT6",
+    "STM32H742IIT6",
+    "STM32H742VGT6",
+    "STM32H742VIT6",
+    "STM32H742ZGT6",
+    "STM32H742ZIT6",
+    "STM32H743BGT6",
+    "STM32H743BIT6",
+    "STM32H743IGT6",
+    "STM32H743IIT6",
+    "STM32H743VGT6",
+    "STM32H743VIT6",
+    "STM32H743ZGT6",
+    "STM32H743ZIT6",
+    "STM32H750IBT6",
+    "STM32H750VBT6",
+    "STM32H750ZBT6",
+    "STM32H753BIT6",
+    "STM32H753IIT6",
+    "STM32H753VIT6",
+    "STM32H753ZIT6"
+  ],
+  "rejected_before_write": 1135,
+  "schema": 1,
+  "scope": "offline Tcl model, no physical device or actual flash access",
+  "source": {
+    "platform/stm32/variants.toml": "542369b36d32b63093655f282956467134c1454b67ed69c5b819088d9e8facd8",
+    "tests/engineering/probe_profiles.py": "eb19b28c9fb0f14bf45219003051d6b4a9c0144c1561c9761c2f4ae3bdf93cb5",
+    "tests/hardware/runner.py": "fcaded05f7775d40cada2d4e96ec876f13f349f326f2c8d65dac87ecae96c037",
+    "tests/hardware/stm32_targets.py": "66e46323832d70b85e8c1be07a97f8b802f2d68e4c69a1619ca2c32ff616939f",
+    "tests/hardware/swd.py": "4ad684df505ab236b88c635f91df9f023a9b2e42dbfe77179e1146b583855b4b"
+  },
+  "successful_sequences": 215
+}

@@ -2,6 +2,17 @@ use super::{Fallible, Project};
 use serde_json::{json, Value};
 use std::{fs, io::Write, path::Path};
 
+/// The smallest stock O0 Protected image exceeds 32 KiB on the G431.
+/// Keep this scoped to starter selection. The linker checks custom images.
+pub(super) fn starter_limit(part: &ss_config::chip::Chip, template: &str) -> Option<&'static str> {
+    (part.g4_category() == 2 && part.flash_bytes == 32 * 1024 && template == "protected_small")
+        .then_some("SS015 protected_small overflows 32 KiB Flash with Protected O0. Use a 64 KiB or larger device for this template")
+}
+
+pub(super) fn protected_template(part: &ss_config::chip::Chip) -> &'static str {
+    if part.g4_category() == 2 { "protected_small" } else { "protected_app" }
+}
+
 // Only fresh templates with a defined board conversion are portable.
 // Device examples keep their own layouts unless explicitly handled here.
 pub(super) fn starter_mcus(template: &str, project: &Project) -> Vec<&'static str> {
@@ -34,6 +45,7 @@ fn pin_free(template: &str, project: &Project) -> bool {
         template,
         "minimal"
             | "protected_app"
+            | "protected_small"
             | "components"
             | "rust_app"
             | "mixed"
@@ -53,6 +65,9 @@ fn starter_board(
 ) -> Option<ss_config::Hardware> {
     use ss_config::clock::{Request, Source};
     ss_config::platform::selection(part)?;
+    if starter_limit(part, template).is_some() {
+        return None;
+    }
     let mut hw = part.reference("SWD-HSI");
     hw.flash_bytes = hw.flash_bytes.min(128 * 1024);
     if template == "usb_cdc" {

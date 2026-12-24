@@ -38,6 +38,9 @@ fn attach(p: &mut Project, report: &Import, args: &Args, template: &str) -> Fall
         return Err(format!("SS614 {}", report.conflicts.join(", ")).into());
     }
     let part = chip::profile(&report.hardware.mcu).ok_or("SS612 unsupported MCU")?;
+    if let Some(reason) = super::starter_limit(part, template) {
+        return Err(reason.into());
+    }
     if template == "usb_cdc" {
         if !args.has("--enable") || !report.hardware.devices.iter().any(|d| {
             d.name=="USB" && d.settings.get("init")==Some(&1)
@@ -179,6 +182,9 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
             return Err("SS003 board, device and clock options require --ioc".into());
         }
         if let Some(part) = args.value("--mcu") {
+            if let Some(reason) = chip::profile(part).and_then(|c| super::starter_limit(c, template)) {
+                return Err(reason.into());
+            }
             let board=chip::profile(part).and_then(|c|starter_board(template,&p,c))
                 .ok_or_else(||format!("SS015 {template} does not offer this MCU. See ss catalog or use ss port new."))?;
             pair.hardware = toml::to_string_pretty(&board)?

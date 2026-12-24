@@ -32,7 +32,7 @@ def match_profile(part, package):
     policy = dict(policy, instances={n:instance for n,instance in selected.items() if n not in v["omit"]})
     policy.pop("extra",None)
     if v.get("banks"):
-        policy["domains"]=variants.memory_for(v,policy["domains"])
+        policy["domains"]=variants.link_domains(v,policy["domains"])
         policy["vectors"]=v["irq_count"]
     elif v.get("ram"):
         require(v["clock"] in ("f401","f411"), "memory override needs a reviewed layout")

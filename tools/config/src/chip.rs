@@ -493,9 +493,14 @@ impl Chip {
         }
         let mut list =
             vec![json!({"name":"SRAM","base":self.ram,"capacity":self.ram_bytes,"link":"Main"})];
-        if matches!(self.clock_key(), "g474" | "f407") {
+        if self.g4_category() == 2 {
+            // RM0440. Only the contiguous system-bus view enters the linker or DMA.
+            list[0]["dma12"] = json!(true);
+            list[0]["ccm_alias"] = json!(0x2000_5800u32);
+            list[0]["ccm_bytes"] = json!(10 * 1024);
+            list[0]["ccm_direct_excluded"] = json!(0x1000_0000u32);
+        } else if matches!(self.clock_key(), "g474" | "f407") {
             let capacity = match self.g4_category() {
-                2 => 10,
                 3 => 32,
                 4 => 16,
                 _ => 64,
@@ -512,8 +517,8 @@ mod tests {
     #[test]
     fn die_level_memory_and_budget_source_follow_device_not_core() {
         for (mcu, cat, main, ccm, tim5) in [
-            ("STM32G431KBT6", 2, 22, 10, false),
-            ("STM32G441KBU6", 2, 22, 10, false),
+            ("STM32G431KBT6", 2, 32, 10, false),
+            ("STM32G441KBU6", 2, 32, 10, false),
             ("STM32G471RET6", 3, 96, 32, false),
             ("STM32G474RET6", 3, 96, 32, true),
             ("STM32G491RET6", 4, 96, 16, false),
@@ -522,12 +527,20 @@ mod tests {
             let p = profile(mcu).unwrap();
             assert!(p.mpu);
             let timer = if tim5 { Some(("TIM5", 50)) }
-                else if cat == 2 { None } else { Some(("TIM2", 28)) };
+                else { Some(("TIM2", 28)) };
             assert_eq!(p.protected, timer.is_some());
             assert_eq!(p.budget_timer(), timer);
             assert_eq!(p.g4_category(), cat);
             assert_eq!(p.ram_bytes, main * 1024);
-            assert_eq!(p.banks()[1]["capacity"], ccm * 1024);
+            if cat == 2 {
+                let banks = p.banks();
+                assert_eq!(banks.len(), 1);
+                assert_eq!(banks[0]["ccm_alias"], 0x2000_5800);
+                assert_eq!(banks[0]["ccm_bytes"], ccm * 1024);
+                assert_eq!(banks[0]["capacity"], 32 * 1024);
+            } else {
+                assert_eq!(p.banks()[1]["capacity"], ccm * 1024);
+            }
             assert_eq!(p.dma_key(), if cat == 2 { "g431" } else { "g474" });
         }
     }

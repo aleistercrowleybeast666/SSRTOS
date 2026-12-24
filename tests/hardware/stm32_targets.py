@@ -26,7 +26,7 @@ def profiles(device):
                     category=rule.get("g4_category",3)
                     code={2:0x468,3:0x469,4:0x479}[category]
                     d=device("stm32g4x",0xc24,code,size,0x1fff75e0,0x40021008,12,4,0x20000000,
-                             rule.get("banks_kib",{}).get("Main",96))
+                             rule["total_kib"] if "ccm_alias" in rule else 96)
                 elif key in ("h742","h743","h750","h753"):
                     # The G part links to the first 1 MiB only. Do not assume a second bank.
                     d=device("stm32h7x_dual_bank" if size==2048 else "stm32h7x",0xc27,0x450,

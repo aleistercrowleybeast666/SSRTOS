@@ -69,7 +69,7 @@ fn mode_report(chip: &chip::Chip, p: Option<&Project>, mode: Mode, extra: &[Stri
         &mut why,
         !hardware_ok,
         if chip.driver == "g474" && chip.budget_timer().is_none() {
-            "The current contiguous RAM layout has less than the 24 KiB kernel reserve for Protected. No budget timer is assigned"
+            "This part has no selected budget timer in the supported deployment profile"
         } else {
             "no qualified MPU, exception and budget combination in this port"
         },
@@ -105,6 +105,11 @@ fn describe(chip: &chip::Chip, p: Option<&Project>, blocked: &[String]) -> Value
         "budget_timer":chip.budget_timer(),"recognized":true,"variant":chip::variant(chip.mcu), "adapter":true,
         "standard":mode_report(chip,p,Mode::Standard,blocked),
         "protected":mode_report(chip,p,Mode::Protected,blocked),
+        "protected_starter":if chip.protected {
+            let name=crate::project::protected_template(chip);
+            json!({"template":name,"restriction":crate::project::starter_limit(chip,name),
+                   "scope":"stock template only, custom images need a link and verify"})
+        } else { Value::Null },
         "artifact":{"status":"UNKNOWN"}, "physical":{"status":"UNKNOWN","reason":"match board, binary and setup separately"},
         "protected_evidence":{"status":"UNKNOWN","scope":"no matching deployment evidence"},
         "backends":crate::vendor::setup::describe(chip,p), "automatic_fallback":false})
@@ -210,7 +215,8 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
                 )));
         }
     }
-    for (mode, template) in [("standard", "minimal"), ("protected", "protected_app")] {
+    let isolated = crate::project::protected_template(profile);
+    for (mode, template) in [("standard", "minimal"), ("protected", isolated)] {
         let proposal = if info[mode]["configuration"] == "FAIL" {
             json!({"status":"FAIL","template":template,"reasons":info[mode]["reasons"]})
         } else {

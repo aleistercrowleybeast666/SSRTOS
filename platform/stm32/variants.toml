@@ -168,6 +168,8 @@ datasheet="https://www.st.com/resource/en/datasheet/stm32g431rb.pdf"
 packages={ K="LQFP32",KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
 densities="68B"
 g4_category=2
+compare="TIM2"
+ccm_alias=0x20005800
 banks_kib={ Main=22,CCM=10 }
 total_kib=32
 irq_count=102
@@ -186,6 +188,8 @@ datasheet="https://www.st.com/resource/en/datasheet/stm32g441kb.pdf"
 packages={ K="LQFP32",KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
 densities="B"
 g4_category=2
+compare="TIM2"
+ccm_alias=0x20005800
 banks_kib={ Main=22,CCM=10 }
 total_kib=32
 irq_count=102

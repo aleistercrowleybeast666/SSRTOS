@@ -305,6 +305,15 @@ export function hardware() {
     <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
     <p>${esc(hw.board)}　·　${virtual || reference ? tr('仅限仿真') : tr('板级状态见移植检查')}</p></div><div class="chip-silhouette">${reference ? '<strong>' + esc(cpu) + '</strong>' : virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
     tiles,
+    selected?.ccm_alias
+      ? note(
+          'CCM · ' + hex(selected.ccm_alias) + ' · ' + bytes(selected.ccm_bytes) + ' · ' +
+            tr('连续 RAM 已包含 CCM 别名。请勿把直接地址区重复加入链接脚本。'),
+        )
+      : '',
+    c.protected_small_overflow
+      ? note(tr('此芯片有 MPU 和预算定时器。32 KiB Flash 装不下当前 Protected 示例，自定义镜像须单独链接和复核。'), 'warn')
+      : '',
     esp
       ? note(
           tr(
@@ -354,6 +363,7 @@ export function hardware() {
           [tr('外部 IRQ'), c.irq_count],
           [tr('仿真平台'), c.simulation ?? tr('无')],
           ['Protected', c.protected ? tr('可选择') : tr('不支持')],
+          ...(c.budget_timer ? [[tr('预算比较源'), c.budget_timer[0] + ' CH1 · IRQ ' + c.budget_timer[1]]] : []),
         ]
           .map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(value)}</dd>`)
           .join('')}</dl>`,
@@ -908,8 +918,10 @@ function defaults() {
       sys.windows = sys.apps.map((a, i) => ({ app: a.name, start_ticks: i * 20, length_ticks: 20 }))
     }
     for (const app of sys.apps) {
-      if (!app.ram_bytes) app.ram_bytes = 16384
-      if (!app.flash_bytes) app.flash_bytes = 65536
+      // Only fill unset values. Never shrink an existing partition or stack.
+      const compact = chip.ram_bytes <= 32768
+      if (!app.ram_bytes) app.ram_bytes = compact ? 4096 : 16384
+      if (!app.flash_bytes) app.flash_bytes = compact ? 4096 : 65536
       if (!app.budget_ticks) {
         app.budget_ticks = 16
         app.replenish_ticks = sys.kernel.frame_ticks

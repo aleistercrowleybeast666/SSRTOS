@@ -212,12 +212,13 @@ function fatCard() {
 function importIoc() {
   const current = fileReport
   const variants = current?.standard?.templates ?? {}
-  const templates = ['minimal', 'protected_app', ...Object.keys(variants)]
+  const isolated = current?.protected?.starter?.template === 'protected_small' ? 'protected_small' : 'protected_app'
+  const templates = ['minimal', isolated, ...Object.keys(variants)]
   if (!templates.includes(mode.template)) mode.template = 'minimal'
   const selected =
     mode.template === 'minimal'
       ? current?.standard?.starter
-      : mode.template === 'protected_app'
+      : mode.template === isolated
         ? current?.protected?.starter
         : variants[mode.template]
   const valid = !!current && checked === JSON.stringify(board)
@@ -351,6 +352,7 @@ function importIoc() {
                 choiceLabels: {
                   minimal: 'Standard · C',
                   protected_app: 'Protected · C',
+                  protected_small: 'Protected · C · 4 KiB RAM',
                   rust_app: 'Standard · Rust',
                   mixed: 'Standard · C + Rust',
                   usb_cdc: 'Standard · USB CDC',

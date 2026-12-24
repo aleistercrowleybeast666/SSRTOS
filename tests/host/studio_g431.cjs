@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict')
 
-module.exports = async function({page,go,trigger,validate,editor}) {
+module.exports = async function({page,go,trigger,validate,editor,idle}) {
+  await go('hardware')
+  assert.match(await page.locator('#workspace').innerText(),/TIM2 CH1 · IRQ 28/)
+  assert.match(await page.locator('#workspace').innerText(),/20005800/)
   await go('pcb')
   const picker = page.locator('[data-key=newDevice]')
   const ips = await picker.locator('option').evaluateAll(opts=>opts.map(o=>o.value))
@@ -25,5 +28,22 @@ module.exports = async function({page,go,trigger,validate,editor}) {
   assert.match(await page.locator('#dma-plan').innerText(), /RX #9 · DMA2 Ch1 \/ REQ26/)
   await trigger('[data-id=save]')
   assert.equal((await editor()).data.model.hardware.devices[0].settings.dma_rx_slot,9)
+  await page.getByRole('button',{name:'新建工程'}).click()
+  await page.locator('.desk-tabs button').nth(1).click()
+  await trigger('[data-id=pick-ioc]')
+  await page.locator('[data-key=newName]').fill('Small_Example')
+  await page.locator('[data-key=template]').selectOption('protected_small')
+  await page.locator('[data-key=sharedSdk]').check()
+  await page.locator('[data-id=create-ioc]').click()
+  await page.locator('#confirm button[value=yes]').click({timeout:20000})
+  await idle()
+  await page.locator('.board-banner').waitFor()
+  const project=(await editor()).data.model
+  assert.equal(project.hardware.mcu,'STM32G431K8T6')
+  assert.equal(project.hardware.ram_bytes,32768)
+  assert.equal(project.system.mode,'Protected')
+  assert.equal(project.system.apps[0].ram_bytes,4096)
+  assert.equal(project.system.apps[0].threads[0].stack_bytes,2048)
+  console.log('PASS actual IOC to small Protected with 4 KiB RAM and preserved 2 KiB stack')
   console.log('PASS G431 absent IP, 12 DMA lanes, DMA2 Channel1 round-trip')
 }
