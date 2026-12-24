@@ -276,6 +276,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         None
     };
+    let axi_end=chip.ram.checked_add(chip.ram_bytes).ok_or("RAM extent overflow")?;
     let dma = if hw.devices.iter().any(|d| d.dma.is_some()) {
         let (addr, span) = main.allocation("ss_dma_staging")?;
         check(
@@ -283,7 +284,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 && addr.is_multiple_of(32)
                 && addr >= ram_base
                 && addr <= kernel_limit - msp - span
-                && (chip.driver != "h743" || (0x2400_0000..=0x2407_ffc0).contains(&addr)),
+                && (chip.driver != "h743" || (chip.ram..=axi_end - 64).contains(&addr)),
             "DMA location or cache-line overlap",
         )?;
         Some(json!({"address":addr,"bytes":span,"alignment":32,"coherency_required":hw.dcache}))
@@ -311,7 +312,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 && addr.is_multiple_of(32)
                 && addr >= ram_base
                 && end <= kernel_limit - msp
-                && (chip.driver != "h743" || (addr >= 0x2400_0000 && end <= 0x2408_0000)),
+                && (chip.driver != "h743" || (addr >= 0x2400_0000 && end <= axi_end)),
             "DMA burst staging outside reachable, aligned kernel memory",
         )?;
         if dma.is_some() {
@@ -342,7 +343,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 && addr.is_multiple_of(32)
                 && addr >= ram_base
                 && addr >= 0x2400_0000
-                && end <= 0x2408_0000
+                && end <= axi_end
                 && end <= kernel_limit - msp,
             "SDMMC IDMA staging size, alignment or AXI reachability",
         )?;
@@ -373,7 +374,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         let end=addr.checked_add(span).ok_or("frame allocation wraps")?;
         check(!sim && span==frame_plan.main_bytes && addr.is_multiple_of(32) &&
             addr>=ram_base && end<=kernel_limit-msp &&
-            !(chip.driver=="h743" && main_slots>0 && (addr<0x2400_0000 || end>0x2408_0000)),
+            !(chip.driver=="h743" && main_slots>0 && (addr<0x2400_0000 || end>axi_end)),
             "invalid frame allocation, alignment or DMA reachability")?;
         for (active,name) in [
             (dma.is_some(),"ss_dma_staging"),(burst.is_some(),"ss_burst_staging"),
@@ -394,7 +395,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         let end=addr.checked_add(span).ok_or("DMA2D surface overflow")?;
         check(!sim && chip.driver=="h743" && Some(span)==p.raster_bytes()
             && addr.is_multiple_of(32) && addr>=ram_base && addr>=0x2400_0000
-            && end<=0x2408_0000 && end<=kernel_limit-msp,
+            && end<=axi_end && end<=kernel_limit-msp,
             "DMA2D surface size, alignment or AXI reachability")?;
         for (active,name) in [
             (dma.is_some(),"ss_dma_staging"),

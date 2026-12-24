@@ -1,0 +1,81 @@
+{
+  "cli": "691e6857ec7b3b146bb93e92c89ea5280ecb11f71bd388502c4d65af25bdfcf8",
+  "results": {
+    "card": {
+      "artifact": "PASS",
+      "binary": "f7067f9e3470d8da2e4c4ec3a3105817f046f2bf44ec7e34d52454a529f824f1",
+      "buffers": {
+        "card_idma": 1024
+      },
+      "elf": "c7acb01e1a0f0cb0ff63111bf6bf5237ff5e14f866055446249ee41ff06ca83a",
+      "flash": 33429,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "audit.c": "bae24a6ef99563eb48e3b760ceb6a6256a10525a4243bdf05ec8ade3f8a5b231",
+        "card.rs": "ac469f9595d37b6a87d5d4a4cb43d1e313b7a7b85c8895152ba5ff8001dc64b6",
+        "control.c": "93a69994c2c9302b88a9171219401b79e6aad94809eae98ffafde5a8efd23bf9",
+        "hardware.toml": "5e5cc0b66edaf1a28f5168d790c56e9db6a9249672c78bee983f70e5ccfce5cc",
+        "system.toml": "da0211b64c4703b77a54b6979be06647944f70950061ecb1b27244ff3df631a5"
+      },
+      "mcu": "STM32H742ZIT6",
+      "missing_flag_rejected": true,
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "over_capacity_rejected": true,
+      "ram": 69704,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "mixed": {
+      "artifact": "PASS",
+      "binary": "8c499b72670f9053afa05a22edf62b8f866d5dd66b9eea8062ef531660ff2ca0",
+      "buffers": {
+        "bdma_staging": 20864,
+        "burst_staging": 128,
+        "frame_staging": 8192
+      },
+      "elf": "83c2b2ec10d2156964f765911c6407f4c24f0a3e892dc8483e4416956a7bdc2c",
+      "flash": 157518,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "app.rs": "f18e4d535d6351a782d18c3ca750afdc1f93b7d85918d73cbc3a1d3905771b9a",
+        "hardware.toml": "22ecdeed617c63e33d4e3a448a4904d65b0ca556aa8a2187125a3252451d20f1",
+        "system.toml": "17fa24e6c40fad3b378a62ff968c294468ee11ebddf29c70e1a1ac2f25b303cb"
+      },
+      "mcu": "STM32H742ZIT6",
+      "missing_flag_rejected": true,
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "over_capacity_rejected": true,
+      "ram": 80424,
+      "stale_rejected": false,
+      "theorem_count": 145
+    },
+    "raster": {
+      "artifact": "PASS",
+      "binary": "ebc86729de1555209c8c4a73f6856760793d30b86614cffd63530b23622168d3",
+      "buffers": {
+        "raster": 153600
+      },
+      "elf": "c7491075cd84d3295c9d4cb3b0e3bfc57ffb579ed1858f261f1c88b037329c6a",
+      "flash": 14520,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "a2e786f9343401637d7b00cda71f02d811255b1121d5eaf526c4eb97c01f1bf9",
+        "hardware.toml": "afee9f7c699ab6adb67e66fba2ba30ec8f49fdc3b88fe975afcb78a455fb5cf2",
+        "system.toml": "e65029f0afc279f8773e64b1efaf3161545dabd00cdbf5723002299150dca823"
+      },
+      "mcu": "STM32H742ZIT6",
+      "missing_flag_rejected": true,
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "over_capacity_rejected": true,
+      "ram": 174664,
+      "stale_rejected": false,
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "29f58050af698cb1083bcc85e26e26d9f63155e8102b1a243b4ff8baeec6a904"
+}

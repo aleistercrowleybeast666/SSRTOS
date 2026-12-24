@@ -462,11 +462,15 @@ impl Chip {
             .and_then(|v| v.layout)
             .map_or(self.driver, |p| p.0)
     }
+    pub fn small_axi(&self) -> bool {
+        self.driver=="h743" && self.ram_bytes==384*1024
+    }
     pub fn banks(&self) -> Vec<serde_json::Value> {
         use serde_json::json;
         if self.driver == "h743" {
-            use ss_stm32::h7_memory::{Master, BANKS};
-            return BANKS.iter().map(|bank|json!({
+            use ss_stm32::h7_memory::{Master, BANKS_384, BANKS_512};
+            let banks = if self.small_axi() { BANKS_384 } else { BANKS_512 };
+            return banks.iter().map(|bank|json!({
                 "name":bank.name,"domain":bank.domain,"base":bank.range.base,"capacity":bank.range.size,
                 "link": match bank.name{"AXI SRAM"=>Some("Main"),"DTCM"=>Some("DTCM"),_=>None},
                 "tcm":bank.tcm,"reserved":bank.retained,
@@ -492,6 +496,21 @@ impl Chip {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn h742_banks_do_not_inherit_larger_capacity_or_phantom_sram3() {
+        let small=profile("STM32H742ZIT6").unwrap();
+        let full=profile("STM32H743ZIT6").unwrap();
+        assert!(small.small_axi() && !full.small_axi());
+        assert_eq!(small.ram_bytes,384*1024);
+        let layout=small.banks();
+        let regions:Vec<_>=layout.iter().map(|b|(b["base"].as_u64().unwrap(),b["capacity"].as_u64().unwrap())).collect();
+        assert!(regions.contains(&(0x24000000,384*1024)));
+        assert!(regions.contains(&(0x30000000,32*1024)));
+        assert!(regions.contains(&(0x30020000,16*1024)));
+        assert!(!regions.iter().any(|(addr,_)| *addr==0x30040000));
+        assert_eq!(regions.iter().map(|r|r.1).sum::<u64>(),692*1024);
+        assert_eq!(full.banks().len(),layout.len()+1);
+    }
     #[test]
     fn registered_variants_agree_with_the_catalog() {
         let mut names = std::collections::BTreeSet::new();

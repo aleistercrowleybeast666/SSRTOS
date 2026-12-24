@@ -1,4 +1,4 @@
-//! Single address view for every SRAM bank of STM32H743ZI. Alternate aliases
+//! Single address view for the STM32H742/743/750/753 SRAM banks. Alternate aliases
 //! are intentionally excluded. Reachability does not imply clocks or grants.
 use ss_core::{Region, Ss, SsResult};
 
@@ -35,18 +35,39 @@ const fn bank(
         retained,
     }
 }
-pub const AXI: Bank = bank("AXI SRAM", 1, 0x2400_0000, 512, false, false);
+const AXI_512: Bank = bank("AXI SRAM", 1, 0x2400_0000, 512, false, false);
+const AXI_384: Bank = bank("AXI SRAM", 1, 0x2400_0000, 384, false, false);
 pub const SRAM4: Bank = bank("SRAM4", 3, 0x3800_0000, 64, false, false);
-pub const BANKS: &[Bank] = &[
+pub const BANKS_512: &[Bank] = &[
     bank("ITCM", 1, 0, 64, true, false),
     bank("DTCM", 1, 0x2000_0000, 128, true, false),
-    AXI,
+    AXI_512,
     bank("SRAM1", 2, 0x3000_0000, 128, false, false),
     bank("SRAM2", 2, 0x3002_0000, 128, false, false),
     bank("SRAM3", 2, 0x3004_0000, 32, false, false),
     SRAM4,
     bank("Backup SRAM", 3, 0x3880_0000, 4, false, true),
 ];
+pub const BANKS_384: &[Bank] = &[
+    BANKS_512[0],
+    BANKS_512[1],
+    AXI_384,
+    bank("SRAM1", 2, 0x3000_0000, 32, false, false),
+    bank("SRAM2", 2, 0x3002_0000, 16, false, false),
+    SRAM4,
+    BANKS_512[7],
+];
+pub const AXI: Bank = if cfg!(feature = "axi-384") {
+    AXI_384
+} else {
+    AXI_512
+};
+pub const BANKS: &[Bank] = if cfg!(feature = "axi-384") {
+    BANKS_384
+} else {
+    BANKS_512
+};
+
 impl Bank {
     pub const fn reachable(&self, master: Master) -> bool {
         match master {
@@ -110,13 +131,25 @@ mod tests {
         assert!(check(Master::Mdma, 0x2000_0000, 32).is_ok());
     }
     #[test]
+    fn linked_h7_uses_only_real_domains() {
+        for address in [0x2406_0000, 0x3000_8000, 0x3002_4000, 0x3004_0000] {
+            assert_eq!(
+                check(Master::Dma12, address, 32).is_err(),
+                cfg!(feature = "axi-384")
+            );
+        }
+        assert!(check(Master::Dma12, 0x2405_ffe0, 32).is_ok());
+        assert!(check(Master::Bdma, 0x3800_ffe0, 32).is_ok());
+    }
+    #[test]
     fn uart_allocation_has_no_implicit_cache_line_sharing() {
-        for (address, n) in [(0x24000000, 1), (0x2407ffc0, 64)] {
+        let end = AXI.range.base + AXI.range.size;
+        for (address, n) in [(0x24000000, 1), (end - 64, 64)] {
             check_tx(address, n).unwrap();
         }
         for (address, n) in [
             (0x24000001, 1),
-            (0x2407ffe0, 1),
+            (end - 32, 1),
             (0x24000000, 65),
             (0x24000000, 0),
             (0x30000000, 4),

@@ -153,6 +153,17 @@ datasheet="https://www.st.com/resource/en/datasheet/stm32g484re.pdf"
 packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
 densities="E"
 
+[h742]
+extends="h743"
+datasheet="https://www.st.com/resource/en/datasheet/stm32h742zi.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176",B="LQFP208" }
+densities="GI"
+absent=["LTDC","JPEG"]
+# DS12110 Table 7, excluding backup from the allocatable domains.
+banks_kib={ Main=384, SRAM1=32, SRAM2=16, SRAM3=0 }
+irq_count=150
+total_kib=692
+
 [h750]
 extends="h743"
 datasheet="https://www.st.com/resource/en/datasheet/stm32h750vb.pdf"

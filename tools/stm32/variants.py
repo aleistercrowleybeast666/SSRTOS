@@ -49,6 +49,13 @@ def entries():
                 require(re.fullmatch("STM32[A-Z0-9]{6}[TUP]6",part) and part not in seen,"bad part code")
                 seen.add(part)
                 ram=spec.get("ram_kib",{}).get(density)
+                banks=spec.get("banks_kib",{})
+                if banks:
+                    require(family=="h742" and spec["adapter"]=="h743" and
+                            banks==dict(Main=384,SRAM1=32,SRAM2=16,SRAM3=0) and
+                            spec.get("irq_count")==150 and spec.get("total_kib")==692 and
+                            not ram and "clock" not in spec,"unreviewed memory variant")
+                    ram=banks["Main"]
                 if "clock" in spec:
                     require(spec["clock"]==family and ram and ram>0 and 1<=spec["irq_count"]<240,
                             "incomplete clock/CPU variant")
@@ -66,12 +73,25 @@ def entries():
                            flash_bytes=sizes[density]*1024,gpio=mask,omit=omit,
                            extra=spec.get("extra",[]),clock=spec.get("clock"),ram=ram,irq_count=spec.get("irq_count"),
                            frequency=spec.get("frequency"),ip=spec.get("ip",{}),
-                           header=header)
+                           banks=banks,total=spec.get("total_kib"),header=header)
 
 
 def admitted(mask,pad):
     bank=ord(pad[1])-65
     return 0<=bank<len(mask) and mask[bank]&(1<<int(pad[2:]))
+
+
+def memory_for(row,domains):
+    """Override reviewed region capacities while preserving the physical holes."""
+    sizes=row["banks"]
+    require(set(sizes)<={b["name"] for b in domains},"missing memory domain")
+    banks=[]
+    for b in domains:
+        n=sizes[b["name"]]*1024 if b["name"] in sizes else b["size"]
+        require(0<=n<=b["size"],"region exceeds prototype")
+        if n:
+            banks.append(dict(b,size=n))
+    return banks
 
 
 def check_local(rows,lab):
@@ -129,17 +149,23 @@ def check_local(rows,lab):
             if row["irq_count"]:
                 require(1+max(hd.irq.values())==row["irq_count"] and hd.irq["TIM5"]==50,
                         name+" unexpected vector range or budget timer")
-                require(hd.macros.number("PWR_CR_VOS_Msk")==3<<14 and
-                        hd.macros.number("RCC_PLLI2SCFGR_PLLI2SM_Pos")==
-                        (0 if row["clock"]=="f411" else None),name+" PLL/power layout mismatch")
+                if driver=="f407":
+                    require(hd.macros.number("PWR_CR_VOS_Msk")==3<<14 and
+                            hd.macros.number("RCC_PLLI2SCFGR_PLLI2SM_Pos")==
+                            (0 if row["clock"]=="f411" else None),name+" PLL/power layout mismatch")
             if driver in ("g474","h743"):
                 require(max(hd.irq.values())+1==desc["vectors"] and hd.irq["TIM5"]==50,
                         name+" unexpected vector range or budget timer")
             headers[header.name]=dict(sha256=digest(checked_file(header)),instances=checks,
                 define=row["symbol"],selector_sha256=digest(checked_file(selector)))
         require(item["package"]==row["package"] and int(item["Flash"])*1024==row["flash_bytes"]
-                and int(item["Ram"])==int(row["ram"] or ref["Ram"]) and item["Core"]==ref["Core"]
+                and int(item["Ram"])==int(row["total"] or row["ram"] or ref["Ram"]) and item["Core"]==ref["Core"]
                 and (item["Frequency"]==ref["Frequency"] if not row["frequency"] else int(item["Frequency"])==row["frequency"]),"incompatible CPU/package/density "+name)
+        if row["banks"]:
+            banks=memory_for(row,models[driver]["domains"])
+            require(4+sum(b["size"] for b in banks)//1024==row["total"] and
+                    sum(b["size"] for b in banks if b["link"])==row["ram"]*1024,
+                    "incorrect H742 memory totals")
         if driver in ("c031","c071","g071"):
             require(int(item["Ram"])*1024==models[driver]["domains"][0]["size"],
                     "compact SRAM differs from linked region")
@@ -217,7 +243,7 @@ def render(rows):
     for row in rows:
         masks=",".join(f"0x{x:04x}" for x in row["gpio"])
         omit=json.dumps(row["omit"],separators=(",",":"))
-        layout='Some(("%s",%d,%d))'%(row["clock"],row["ram"]*1024,row["irq_count"]) if row["clock"] else 'None'
+        layout='Some(("%s",%d,%d))'%(row["clock"] or row["driver"],row["ram"]*1024,row["irq_count"]) if row["ram"] else 'None'
         groups=",".join("&"+json.dumps(group,separators=(",",":")) for group in row["tied"])
         lines.append('    Variant {cmsis:("%s","%s"),tied:&[%s],layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
                      row["series"],row["symbol"],groups,layout,row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))

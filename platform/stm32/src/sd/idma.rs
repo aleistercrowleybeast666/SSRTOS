@@ -19,8 +19,7 @@ impl Session {
             || !(512..=2048).contains(&span)
             || !span.is_multiple_of(512)
             || !base.is_multiple_of(32)
-            || base < 0x2400_0000
-            || base > 0x2408_0000 - span as u32
+            || !crate::h7_memory::AXI.range.contains(base, span as u32)
         {
             return Err(SsResult::Invalid);
         }

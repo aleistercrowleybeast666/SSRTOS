@@ -31,7 +31,10 @@ def match_profile(part, package):
     selected={**policy["instances"], **{n:policy["extra"][n]for n in v["extra"]}}
     policy = dict(policy, instances={n:instance for n,instance in selected.items() if n not in v["omit"]})
     policy.pop("extra",None)
-    if v.get("ram"):
+    if v.get("banks"):
+        policy["domains"]=variants.memory_for(v,policy["domains"])
+        policy["vectors"]=v["irq_count"]
+    elif v.get("ram"):
         require(v["clock"] in ("f401","f411"), "memory override needs a reviewed layout")
         policy["domains"]=[dict(policy["domains"][0],size=v["ram"] * 1024)]
         policy["vectors"]=v["irq_count"]

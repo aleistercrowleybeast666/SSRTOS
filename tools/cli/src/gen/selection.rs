@@ -103,6 +103,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (mode == Mode::Protected, "guarded-control"),
         (stepped_adc(p), "stepped-adc"),
         (stepped_bus(p), "stepped-bus"),
+        (p.chip()?.small_axi(), "axi-384"),
         (p.has_burst(), "ip-burst"),
         (p.has_frames(), "ip-frames"),
         (p.bdma_slots()? > 0, "ip-bdma"),

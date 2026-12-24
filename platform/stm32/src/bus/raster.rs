@@ -86,8 +86,7 @@ impl<R: FrameIo> Controller<'_, R> {
             || size != stride * rows * 2
             || !size.is_multiple_of(cache::LINE)
             || !base.is_multiple_of(cache::LINE)
-            || base < 0x2400_0000
-            || base.checked_add(size).is_none_or(|end| end > 0x2408_0000)
+            || !crate::h7_memory::AXI.range.contains(base, size)
         {
             return Err(SsResult::State);
         }

@@ -19,6 +19,7 @@ class Device:
     sws_mask: int
     hsi: int
     ram: int
+    main_kib: int = 0
 
     @property
     def id_register(self):
@@ -178,7 +179,7 @@ def identify(serial, mcu):
 
 
 def main_sram_kib(part):
-    return {0x410:20,0x413:128,0x423:64,0x433:96,0x431:128,0x450:512,0x469:96,0x453:12,0x493:24,0x460:36}[part.device]
+    return part.main_kib or {0x410:20,0x413:128,0x423:64,0x433:96,0x431:128,0x450:512,0x469:96,0x453:12,0x493:24,0x460:36}[part.device]
 
 
 def flash_ranges(raw, mcu, declared):

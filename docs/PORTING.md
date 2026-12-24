@@ -372,3 +372,9 @@ ss new demo minimal --ioc board.ioc --enable USART1,I2C1 --endpoints I2C1=0x3c -
 `variants.toml` 的 `extends` 只复用已审核原型的引脚、IP 和约束，仍需明确可订购的封装和容量。新行有自己的 CMSIS 定义，并核对系列头文件实际选择的设备文件。同一头文件的寄存器检查覆盖不同封装上所需的实例并集。选择本机 CMSIS 目录时，已建模型号用该表精确选头，避免 F103C8 和 F401 等同密度组成员在文件名模式匹配时漏选。
 
 [资料核对](../tests/engineering/variants-9b.json)覆盖 149 个订货型号。两种 128 KiB 型号的 [USART1 构建](../tests/engineering/variants-new-small.json)对照 Standard 与 Protected。另有 [7 个混合 HAL/LL 工程](../tests/engineering/vendor-9b.json)核对实际参与编译的设备头、API 调用和不兼容模式拒绝，以及[离线探针模型](../tests/engineering/probe-9b.json)。这里没有实板结论。实际烧录先确认器件丝印、供电和存储布局，不能仅凭调试端口的器件族 ID 推断板型。
+
+### H742 的非连续 SRAM
+
+[DS12110 表 7](https://www.st.com/resource/en/datasheet/stm32h742zi.pdf#page=54)列明 H742 和 H743 的不同内存图。H742 的 G、I 密度可选 V、Z、I、B 封装，使用 H743 的外设实现。主 RAM 在 0x24000000，容量 384 KiB，结束地址不含 0x24060000。DTCM 仍为 128 KiB。D2 分别在 0x30000000 和 0x30020000 提供 32、16 KiB，两者间有空洞，没有 SRAM3。SRAM4 为 64 KiB。备份 RAM 不参与一般分配。
+
+在 H742ZIT6 上生成工程时使用 `ram_bytes = 393216` 或更小的主 RAM 预算。默认 AXI DMA、DMA2D、SDMMC IDMA 和串口中转都服从较小的范围。BDMA 仍使用 SRAM4。选择模板后可在硬件页检查分区。见[设备输入](../tests/engineering/variants-9c.json)、[对照方法](../tests/engineering/h742_memory.py)、[构建结果](../tests/engineering/h742-memory.json)和[下载前模型](../tests/engineering/probe-9c.json)。本项仅验证生成器、编译、寄存器模型与制品。
