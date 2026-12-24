@@ -92,7 +92,7 @@ def details(db, requested, hal=None):
             ips[name] = dict(group=ip.get("Name"), version=ip.get("Version"), pins=[], dma=[])
     sources = [db / "families.xml", path]
     af, dma = {}, {}
-    for name in ("GPIO", "DMA"):
+    for name in ("GPIO", "DMA", "BDMA"):
         version = ips.get(name, {}).get("version")
         if not version or not re.fullmatch(r"[A-Za-z0-9_.+-]+", version):
             continue
@@ -107,9 +107,11 @@ def details(db, requested, hal=None):
                     inc = hal / "Inc" if (hal / "Inc").is_dir() else hal
                     for f in sorted([*inc.glob("*_hal_dma.h"), *inc.glob("*_ll_dmamux.h")]):
                         from cmsis import c_source
-                        sources.append(f)
+                        if f not in sources:
+                            sources.append(f)
                         defines.append(c_source(f))
-                dma = routes(ip_path, Constants("\n".join(defines)))
+                for key, values in routes(ip_path, Constants("\n".join(defines))).items():
+                    dma.setdefault(key, []).extend(values)
     pads = {}
     for node in mcu.findall("Pin"):
         key = re.match(r"^(P[A-Z]\d{1,2})\b", node.get("Name", ""))

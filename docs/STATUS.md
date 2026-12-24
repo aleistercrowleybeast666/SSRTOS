@@ -1022,3 +1022,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 修复重复读取原始 Mcu.IP 导致的 USB、CAN、看门狗和内核别名误报。IOC、工程、ss vendor 和 SSStudio 现按同一静态配置逐应用模拟选择 HAL / LL，给出受阻原因、需移交的独占授权、轮询或直调条件。保留完整方案的本地包复核，未接触工程授权。[离线回归](../tests/engineering/backend_assess.py) 覆盖五种 IOC、TIM5、传输模式、两个所有者、时基和 Protected 拒绝。八包 401 项及桌面工作流、C071 USB 导入和 H743 混用预览通过。
 
 [本机样本](../tests/engineering/ioc-library-8n.json) 为 29 份、7 种料号。记录的板级假设下 Standard 未启用外设模板 29 份、Protected 18 份可生成。10 份没有适用的保护组合，1 份 F411 的 TIM5 冲突。保留一份时钟资料不全的 H743 及 9 份需手动迁移的中间件或内存布局。不能据此推断外设已运行、工程能直接编译或整机受保护。
+
+## 驱动第 8o 阶段 · H743 BDMA 和独立 SRAM4
+
+为 LPUART1、SPI6、I²C4 接入 DMAMUX2 的六条请求。普通 DMA 保留槽 1–16，BDMA 只分配 17–24，静态预留独立缓存行，启动时确认停止并初始化 SRAM4。IOC、SSStudio、Lean 配置检查、镜像核查与 RAM 账目同步更新。未修改调度、MPU 或计费逻辑。旧测试要求 I²C4 无候选，现改验两个域不能混用，并保留通道争用拒绝。首个链接的保留标志被误拒，核对 ELF 后增加 SHF_GNU_RETAIN 兼容，无权限放宽。
+
+八包 407 项、47 处源码和 14 处汇编/链接反例通过。核对 112 个料号、174 条实例路由、1,024 个复用信号和 163 个 DMA 请求，SSStudio 修改及冲突提示通过。[五个 ARM 镜像](../tests/engineering/bdma-build.json) 有 2 个 Protected，分别 138、141 条配置定理，另拒绝 6 个错误 IOC、6 个路由表变更和 9 个 ELF 变更。混合 C 配置 133,730 B Flash，51,592 B RAM，含 384 B SRAM4。只接普通 DMA 时独立区为 0。实板缓存、传输速率与错误时序仍待[一次性复核](STM32_BUSES.md#h743-的-bdma)。

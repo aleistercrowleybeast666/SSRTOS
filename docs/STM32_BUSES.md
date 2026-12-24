@@ -52,7 +52,7 @@ permissions = [
 * `mode` 为 0..3 的 CPOL/CPHA 组合，`divider` 为 2..256 的二次幂，默认 16。`lsb_first=1` 选择低位先出。软件片选为低有效推挽输出，允许其他空闲 GPIO，硬件片选使用 `hw_cs=1` 并核对 NSS 复用脚。硬件 NSS 仅端点 0。软件片选最多 8 路，见下例。
 * 全双工收发等长。4..8、9..16、17..32 位帧分别用 1、2、4 字节小端存放，未用高位清零，整帧总长至多 64 字节。`half_duplex=1` 去掉 MISO，使用一条数据线，每次仅指定一个非零长度。F1/F4/G4/C0/G0 当前均不开放单线主机接收，避免时钟失控。H7 启用 TSIZE，传输完成后保留一个 SCK 周期的分步延时并禁用 SPI，依据 [ES0392](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 规避过快重启和末位截短。单线接收仍需应用足够快地取数，溢出返回错误。
 * 第一次使用要核对时钟树、数据手册频率及电路限制。未适配从机、TI 帧、硬件 CRC。
-* [G474 SPI4](https://www.st.com/resource/en/datasheet/stm32g474ce.pdf#page=62) 在 M、V、Q 封装可用 PE11..14 的 NSS/SCK/MISO/MOSI，DMA 请求为 RX 106、TX 107，IRQ 84。C、R 仍不列出此控制器。[H743 SPI6](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2159) 可选 PA4..7 AF8，或 PA15 AF7 与 PB3..5 AF8，IRQ 86，按 PCLK4 或显式内核时钟计算。只支持分步和事件中断。BDMA 尚未接入，不得借用其他控制器的 DMA1/2 请求。[跨封装示例](../tests/engineering/spi_extra.py) 与 [ARM 复核](../tests/engineering/spi-extra.json)限离线。
+* [G474 SPI4](https://www.st.com/resource/en/datasheet/stm32g474ce.pdf#page=62) 在 M、V、Q 封装可用 PE11..14 的 NSS/SCK/MISO/MOSI，DMA 请求为 RX 106、TX 107，IRQ 84。C、R 仍不列出此控制器。[H743 SPI6](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=2159) 可选 PA4..7 AF8，或 PA15 AF7 与 PB3..5 AF8，IRQ 86，按 PCLK4 或显式内核时钟计算。支持分步、事件中断和 [BDMA](#h743-的-bdma)。不得借用其他控制器的 DMA1/2 请求。[跨封装示例](../tests/engineering/spi_extra.py) 与 [ARM 复核](../tests/engineering/spi-extra.json)限离线。
 
 ### 同一 SPI 接多个器件
 
@@ -124,11 +124,11 @@ Rust 分别调用 `send_byte`、`receive_byte`、`uart_read_try` 和 `uart_dma_s
 | I²C v2 读写或组合 | `ss_driver_i2c_start` | `h.i2c_start` |
 | 取回或取消 | `ss_driver_bus_poll_try`、`ss_driver_bus_cancel` | `h.bus_poll_try`、`h.bus_cancel` |
 
-通过 `dma_rx=1` 和 `dma_tx=1` 选择全双工 SPI 两个方向，I²C v1 和 v2 可选任一方向或同时启用。H743 的 I²C4 等仅能用 BDMA 的实例没有本适配器。应用调用应及时轮询。硬件自行移动已启动的数据，轮询推进重复 START、总线结束、片选释放和 IDLE 观察。IDLE 返回非空前缀时以实际长度为准。两次轮询间如果又来一帧，有合并或溢出的可能。连续长流可用字节中断环或下节循环 DMA，仍需适当调度。取消无法收回已发出的字节。
+通过 `dma_rx=1` 和 `dma_tx=1` 选择全双工 SPI 两个方向，I²C v1 和 v2 可选任一方向或同时启用。H743 的 I²C4 走 BDMA。应用调用应及时轮询。硬件自行移动已启动的数据，轮询推进重复 START、总线结束、片选释放和 IDLE 观察。IDLE 返回非空前缀时以实际长度为准。两次轮询间如果又来一帧，有合并或溢出的可能。连续长流可用字节中断环或下节循环 DMA，仍需适当调度。取消无法收回已发出的字节。
 
 槽位 1 到 8 表示 DMA1 的通道 1 到 8 或 Stream 0 到 7，槽位 9 到 16 同理对应 DMA2。F103C8 只用 1 到 7。F407 的 CHSEL 由请求表给出，G474 和 H743 使用 DMAMUX1。请求表也记录尚未接入驱动的信号。给定硬件和配置，工具确定性地匹配可用资源，保留旧 USART2 TX 的硬连线或请求。冲突时配置拒绝。参考 [请求表](../platform/stm32/streams.toml)、[主机核查脚本](../tools/stm32/streams.py) 和 [7 个 ARM 构建结果](../tests/engineering/burst-build.json)。
 
-每个启用方向保留一个 32 字节对齐的 64 字节缓冲区。核查器核对设备、所有者、请求、槽位、索引、符号长度和内核 RAM 界限。H743 限制在 AXI SRAM，按发送或接收方向维护整个分配区的 Cache。错误或取消时关闭请求并确认通道停止。不能确认时保留事务并阻止复用。无物理测量，流控时序、勘误影响、总线负载和缓存一致性的最终结果仍需在用户接线下复测。
+每个启用方向保留一个 32 字节对齐的 64 字节缓冲区。核查器核对设备、所有者、请求、槽位、索引、符号长度和内核 RAM 界限。H743 的 DMA1/2 使用 AXI SRAM，BDMA 使用独立的 SRAM4，按发送或接收方向维护整个分配区的 Cache。错误或取消时关闭请求并确认通道停止。不能确认时保留事务并阻止复用。无物理测量，流控时序、勘误影响、总线负载和缓存一致性的最终结果仍需在用户接线下复测。
 
 ## SPI 和 I²C 中断
 
@@ -242,7 +242,7 @@ permissions = [{device="I2C1",first=60,last=60,rights=["read","write","dma"],exc
 
 ### 单线 SPI DMA
 
-沿用 `ss_driver_spi_start`。Rust 的 `spi_start` 只用于等长全双工，单线用 `spi_exchange_start(cs, tx, receive_bytes, timeout)`。单线模式只分配 SCK、MOSI 以及已选片选。配置 `half_duplex=1, dma_tx=1` 做发送，独占授权只需 write 和 dma。H743 的 DMA1/2 可达 SPI 还可以单独配置 `dma_rx=1`，对应 read 和 dma。两个方向都配置时，分别预留独立的 64 B 区，每一笔只能选择一个方向。单次传输后释放片选，不支持保持选中连续换向。
+沿用 `ss_driver_spi_start`。Rust 的 `spi_start` 只用于等长全双工，单线用 `spi_exchange_start(cs, tx, receive_bytes, timeout)`。单线模式只分配 SCK、MOSI 以及已选片选。配置 `half_duplex=1, dma_tx=1` 做发送，独占授权只需 write 和 dma。H743 的 SPI1 至 SPI6 还可以单独配置 `dma_rx=1`，对应 read 和 dma。两个方向都配置时，分别预留独立的 64 B 区，每一笔只能选择一个方向。单次传输后释放片选，不支持保持选中连续换向。
 
 - 发送示例为 `spi_exchange_start(0, &[0x55, 0x12], 0, 10)`。在 H743 上，单线读取四个 16 位字使用 `spi_exchange_start(0, &[], 8, 10)`。驱动按帧设置 TSIZE，确认方向后启用 SPI，等待 EOT、TXC 和末位保护时间。
 - [构建与拒绝测试](../tests/engineering/spi_single.py) 检查 DMA 分配、全双工与单线的权限差别、十六位数据、多片选以及由 IOC 创建的 F407 工程。当前实物未测。寄存器操作参考 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [CubeH7 HAL SPI 驱动](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_hal_spi.c)。
@@ -254,3 +254,20 @@ permissions = [{device="I2C1",first=60,last=60,rights=["read","write","dma"],exc
 - SSRTOS 接口的长度始终按**字节**给出。9 位时两个方向长度均为偶数，各自至多 64 B 即 32 个数据字。发送高字节的上 7 位必须为零，接收清除未用位。IDLE 短包只发布停稳后的完整数据字。DMA 的 NDTR 按数据字计数。
 - 循环接收保留两个独立对齐的 32 B 半区，每半区 16 个九位数据字。整字读使用 `ss_driver_uart_receive_try` 或 Rust `uart_receive_word`。整段用 `ss_driver_uart_read_try` 或 `uart_read_try` 得到小端字节对。不要对九位载荷调用 Rust 的 `receive_byte`，超出 u8 的字会被消费并报告 OVERFLOW。
 - 旧 `dma="..."` TX 通道及 `rx_irq=1` 为字节流。需要 9 位有效载荷时选择上述 DMA 方式、整字轮询或 `event_irq=1`。循环和 IDLE 模式有相同的重装空隙、及时消费要求和线路错误处理边界。参见 [交叉构建脚本](../tests/engineering/uart_dma9.py)。
+
+## H743 的 BDMA
+
+[RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的 D3 外设采用第二个请求复用器。普通 DMA1/2 保留槽 1 至 16，BDMA 的 Channel0 至 Channel7 对应槽 17 至 24。配置时可省略槽号交给工具求解。每个方向静态预留两个完整缓存行。混合示例见 [CubeMX 输入](../tests/host/fixtures/h743-bdma.ioc)，使用 HSI 64 MHz 和实验假设 `--ldo`。实际供电方式须按板卡选择。
+
+| 实例 | DMAMUX2 接收 | DMAMUX2 发送 | 使用接口 |
+|---|---:|---:|---|
+| LPUART1 | 9 | 10 | 串口异步收发、循环接收 |
+| SPI6 | 11 | 12 | SPI 交换、单线分向 |
+| I2C4 | 13 | 14 | I²C 写、读、重复起始 |
+
+SSStudio 在引脚与外设页提供该实例可选的通道。导入器接受 `Bdma`、`BDma` 和 `BDMA` 前缀，也能按 `Dma` 中的真实 Instance 识别 BDMA。主动选择的方向、请求、位宽或通道冲突会阻止生成。工具端在本地核对 CMSIS、CubeMX 的 BDMA XML 和 HAL 请求常量。Native 不链接这些厂商源码。
+
+- BDMA 从 0x38000000 起按启用方向保留各 64 B，仅允许内核中转。DMA1/2 的中转区仍在 AXI SRAM。链接时不装载 SRAM4 的初始内容，启动前置检查要求 D-Cache 关闭、BDMA 通道全部停止。按 [AN5342](https://www.st.com/resource/en/application_note/an5342-error-correction-code-ecc-management-for-internal-memories-protection-on-stm32h7-series-stmicroelectronics.pdf) 的 ECC 约束用对齐字写入这块预留区，随后按配置启用缓存。自定义启动器必须移交空闲外设、时钟和干净缓存，不能占用该区。当前不接受仿真或 DTCM 主存配置。
+- 启动保持 SRAM4 和 BDMA 在普通睡眠下的时钟。活动的环形接收只确认单个半传输或完成标志。[ES0392 第 2.4.1 节](https://www.st.com/resource/en/errata_sheet/dm00368411-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf) 所述全局清除与传输错误冲突由停止确认和单标志确认规避。若无法确认停止，保留占用并阻止新事务。未配置同步触发、双缓冲、任意用户地址、后台 D3 低功耗采集或 MDMA 搬运。
+- `image.json` 中的 `ram.loaded_or_reserved` 和容量指主 RAM。`dedicated_sram4_bytes` 是另行保留量，`all_banks_bytes` 和 CLI 的 `ram_reserved` 包括两者。检查器只接纳与实例计划完全匹配的不可执行、可读写、无初始载荷的 `.ss_bdma`。
+- [交叉构建记录](../tests/engineering/bdma-build.json) 包括 C / Rust、Standard / Protected、混用、按需裁剪及错误制品拒绝。初次链接因 Rust 添加 `SHF_GNU_RETAIN` 被拒绝，经核对仅兼容这一保留标志。配置证明核对槽位、请求范围和索引分离。新范围均缺实板证据。接板时复核 SRAM4 冷启动、WFI、接收回绕、超时取消、外设 NACK、两域并发与缓存开启前后数据一致性。

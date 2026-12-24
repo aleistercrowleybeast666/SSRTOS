@@ -527,6 +527,11 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
         let mut lines = Vec::new();
         let mut buffers = Vec::new();
         let n = p.burst_slots()?;
+        let d3=p.bdma_slots()?;
+        let main=n-d3;
+        if d3!=0 {
+            f.add("Grants",format!("{d3} ≤ 8 ∧ {d3} * 64 ≤ 65536 ∧ {main} + {d3} = {n}"));
+        }
         if h.devices.iter().any(|dev| dev.dma.is_some()) {
             lines.push(if p.chip()?.driver == "f407" { 7 } else { 1 });
         }
@@ -544,7 +549,11 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
                     buffers.push(slot);
                     f.add(
                         "Grants",
-                        format!("0 < {line} ∧ {line} ≤ 16 ∧ {slot} < {n} ∧ {request} < 128"),
+                        if line>16 {
+                            format!("16 < {line} ∧ {line} ≤ 24 ∧ {main} ≤ {slot} ∧ {slot} < {n} ∧ 9 ≤ {request} ∧ {request} ≤ 14")
+                        } else {
+                            format!("0 < {line} ∧ {line} ≤ 16 ∧ {slot} < {main} ∧ {request} < 128")
+                        },
                     );
                 } else {
                     f.add("Grants", format!("{slot} = 255 ∧ {request} = 0"));

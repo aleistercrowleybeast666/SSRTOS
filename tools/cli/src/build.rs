@@ -169,7 +169,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             self.out.join("bindings.rs"),
             super::metadata::tables(&self.p, self.sim, bindings)?,
         )?;
-        let script = fs::read_to_string(self.root.join("arch/arm/link.ld.in"))?
+        let bdma=self.p.bdma_slots()?;
+        let mut script = fs::read_to_string(self.root.join("arch/arm/link.ld.in"))?
             .replace("@FLASH_BASE@", &format!("{:#x}", map.flash))
             .replace("@RAM_BASE@", &format!("{:#x}", map.ram))
             .replace("@FLASH_BYTES@", &hw.flash_bytes.to_string())
@@ -181,6 +182,16 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     .to_string(),
             )
             .replace("@MSP_BYTES@", &self.p.exception_stack_bytes().to_string());
+        if bdma != 0 {
+            if self.sim || chip.driver!="h743" || bdma>8 {
+                return Err("SS208 BDMA requires an H743 target with dedicated D3 SRAM4".into())
+            }
+            let span=bdma*64;
+            script=script.replace("/* @BDMA_MEMORY@ */",&format!(
+                "D3 (rw) : ORIGIN = 0x38000000, LENGTH = {span}"))
+                .replace("/* @BDMA_SECTION@ */",&format!(
+                ".ss_bdma (NOLOAD) : ALIGN(32) {{ KEEP(*(.ss.bdma)) }} > D3\n    ASSERT(SIZEOF(.ss_bdma) == {span}, \"invalid SRAM4 allocation\")"));
+        }
         fs::write(
             self.out.join("link.ld"),
             apps::layout(&self.p, self.partition_script(script, &areas)),
@@ -367,6 +378,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.has_timer_routes(), "ss_wave"),
                 (self.p.has_capture(), "ss_capture"),
                 (self.p.has_burst(), "ss_burst"),
+                (self.p.bdma_slots()? != 0, "ss_bdma"),
+                (self.p.burst_slots()? > self.p.bdma_slots()?, "ss_burst_main"),
                 (self.p.burst_uart(), "ss_uart_burst"),
                 (self.p.uart_events(), "ss_uart_events"),
                 (self.p.has_dma2d(), "ss_dma2d"),
@@ -901,7 +914,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             .map_err(|e| format!("SS430 image verification failed: {e}"))?;
         write_json(&self.out.join("image.json"), &image)?;
         let report = json!({"elf":text(&self.destination.join("firmware.elf")),"size":size,
-            "flash_programmed":image["flash"]["programmed_bytes"],"ram_reserved":image["ram"]["loaded_or_reserved"],"image":image["outcome"],
+            "flash_programmed":image["flash"]["programmed_bytes"],"ram_reserved":image["ram"]["all_banks_bytes"],"image":image["outcome"],
             "mode":self.p.system.mode,"status":if self.p.system.mode==Mode::Protected{"PROTECTED"}else{"STANDARD"},"simulation":self.sim,"lean_theorems":proof.as_ref().map(|v|&v["theorems"])});
         Ok(report)
     }

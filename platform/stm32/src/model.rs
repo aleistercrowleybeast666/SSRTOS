@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 pub struct Model {
     pub map: BTreeMap<u32, u32>,
     pub writes: usize,
+    pub dma_base: Option<u32>,
     /// Explicit fixture mapping from a write-one-to-clear address to its status register.
     pub w1c: BTreeMap<u32, u32>,
     /// Optional GPIO BSRR-to-ODR mapping for latch readback tests.
@@ -66,10 +67,14 @@ pub fn req(op: Operation, x: u32, v: u32) -> Request {
 
 impl crate::bus::FrameIo for Model {
     fn raster_surface(&self) -> Option<(u32, u32)> {
-        Some((self.map.get(&0x2000_0000).copied().unwrap_or(0x2401_0000), 64 * 16 * 2))
+        Some((
+            self.map.get(&0x2000_0000).copied().unwrap_or(0x2401_0000),
+            64 * 16 * 2,
+        ))
     }
     fn dma_buffer(&self, index: u8) -> Option<u32> {
-        (index < 16).then_some(0x2400_0000 + 64 * u32::from(index))
+        let base = self.dma_base.unwrap_or(0x2400_0000);
+        (index < 24).then_some(base + 64 * u32::from(index))
     }
     fn read_half(&mut self, a: u32) -> u16 {
         self.read(a) as u16

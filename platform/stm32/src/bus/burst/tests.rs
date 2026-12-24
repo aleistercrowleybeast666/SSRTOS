@@ -960,3 +960,155 @@ fn circular_nine_bit_tails_and_wrapping_halves_always_align() {
         r.stop(io, &b).unwrap();
     }
 }
+
+const D3: u32 = 0x3800_0000;
+fn sram4(io: &mut Model) {
+    io.dma_base = Some(D3);
+    io.w1c.insert(h743::BDMA + 4, h743::BDMA);
+}
+
+#[test]
+fn d3_cold_start_is_bounded_before_first_cache_or_dma_use() {
+    let mut m = Model::default();
+    for (a, n) in [(D3, 0), (D3, 63), (D3, 576), (D3 + 64, 64), (TXMEM, 128)] {
+        assert_eq!(init_bdma(&mut m, a, n), Err(SsResult::Invalid));
+    }
+    assert_eq!(m.writes, 0);
+    m.map.insert(0xe000_ed14, 1 << 16);
+    assert_eq!(init_bdma(&mut m, D3, 64), Err(SsResult::State));
+    m.map.clear();
+    m.map.insert(h743::BDMA + 8 + 7 * 20, 1);
+    assert_eq!(init_bdma(&mut m, D3, 64), Err(SsResult::Busy));
+    assert!(!m.map.contains_key(&D3));
+    m.map.clear();
+    init_bdma(&mut m, D3, 384).unwrap();
+    for n in 0..96 {
+        assert_eq!(m.map.get(&(D3 + 4 * n)), Some(&0));
+    }
+    assert!(!m.map.contains_key(&(D3 + 384)));
+    assert_ne!(m.read(h743::RCC + 0xe0) & (1 << 21), 0);
+    assert_eq!(m.read(h743::RCC + 0x108), (1 << 21) | (1 << 29));
+}
+
+#[test]
+fn d3_domains_peripheral_and_direction_must_all_agree() {
+    assert!(H743.memory(1, D3).is_err());
+    assert!(H743.memory(17, TXMEM).is_err());
+    assert!(H743.memory(24, D3 + 65536 - 32).is_err());
+    assert!(H743.memory(24, D3 + 65536 - 64).is_ok());
+    assert!(G474.lane(17, 9).is_err());
+    for (slot, req) in [(25, 10), (17, 8), (24, 15)] {
+        assert!(H743.lane(slot, req).is_err());
+    }
+    let lane = H743.lane(23, 12).unwrap();
+    let mut m = Model::default();
+    for (reg, mem, tx) in [
+        (h743::SPI1.base + 32, D3, true),
+        (h743::SPI6.base + 32, TXMEM, true),
+        (h743::SPI6.base + 32, D3, false),
+    ] {
+        assert_eq!(lane.arm(&mut m, reg, mem, 4, 1, tx), Err(SsResult::Invalid));
+    }
+    assert_eq!(m.writes, 0);
+}
+
+#[test]
+fn spi6_bdma_fences_both_ends_and_preserves_other_channels() {
+    let p = Route {
+        hw: h743::SPI6,
+        words: [32000000, 15, 0, 0, 0, 16 | 9 << 8],
+    };
+    let mut c = fixture(H743, &p, &[0, 1, 17, 12, 24, 11, 0, 1]);
+    sram4(&mut c.io);
+    let b = p.hw.base;
+    c.io.write(0xe000_ed14, 1 << 16);
+    c.io.w1c.insert(b + 0x18, b + 0x14);
+    c.io.write(h743::DMAMUX2 + 4, 19);
+    c.start(request(Bus::Spi, 4), &[1, 0, 2, 0]).unwrap();
+    let tx = h743::BDMA + 8;
+    let rx = tx + 7 * 20;
+    assert_eq!(c.io.read(tx + 4), 2);
+    for (off, reg, addr) in [(tx, b + 32, D3), (rx, b + 48, D3 + 64)] {
+        assert_eq!(c.io.read(off + 8), reg);
+        assert_eq!(c.io.read(off + 12), addr);
+    }
+    assert_eq!(c.io.read(h743::DMAMUX2), 12);
+    assert_eq!(c.io.read(h743::DMAMUX2 + 28), 11);
+    assert_eq!(c.io.read(0xe000_ef70), D3 + 96);
+    assert_eq!(c.io.read(0xe000_ef68), D3 + 32);
+    c.io.write(b + 0x14, 0x1008);
+    c.io.write(h743::BDMA, 2 | 2 << 28 | 8 << 4);
+    c.io.write(tx + 4, 0);
+    c.io.write(rx + 4, 0);
+    c.io.write_byte(D3 + 64, 25);
+    assert_eq!(c.step(), Ok(None));
+    assert_eq!(c.step(), Ok(None));
+    assert_eq!(c.step(), Ok(Some(&[25, 0, 0, 0][..])));
+    assert_eq!(c.io.read(0xe000_ef5c), D3 + 96);
+    assert_eq!(c.io.read(h743::DMAMUX2), 0);
+    assert_eq!(c.io.read(h743::DMAMUX2 + 28), 0);
+    assert_eq!(c.io.read(h743::DMAMUX2 + 4), 19);
+    assert_eq!(c.io.read(h743::BDMA), 8 << 4);
+}
+
+#[test]
+fn i2c4_bdma_cancel_waits_for_disable_before_flag_clear() {
+    let p = Route {
+        hw: h743::I2C4,
+        words: [64000000, 1, 0, 0, 0, 0],
+    };
+    let mut c = fixture(H743, &p, &[0, 1, 18, 14, 19, 13, 0, 1]);
+    sram4(&mut c.io);
+    c.io.write(p.hw.base, 1);
+    c.io.w1c.insert(p.hw.base + 28, p.hw.base + 24);
+    let op = request(Bus::I2c, 2);
+    c.start(op, &[7]).unwrap();
+    let tx = h743::BDMA + 8 + 20;
+    assert_eq!(c.io.read(h743::DMAMUX2 + 4), 14);
+    assert_eq!(c.io.read(h743::DMAMUX2 + 8), 13);
+    c.io.write(h743::BDMA, 8 << 4);
+    assert_eq!(c.step(), Err(SsResult::Io));
+    c.io.sequence.insert(tx, [1; 33].into());
+    let before = c.io.trace.len();
+    assert_eq!(c.abort(), Err(SsResult::Timeout));
+    assert!(!c.io.trace[before..]
+        .iter()
+        .any(|(a, v)| *a == h743::BDMA + 4 && v & (1 << 4) != 0));
+    assert_eq!(c.start(op, &[7]), Err(SsResult::Busy));
+    c.abort().unwrap();
+    assert_eq!(c.io.read(h743::DMAMUX2 + 4), 0);
+    assert_eq!(c.io.read(h743::DMAMUX2 + 8), 0);
+}
+
+#[test]
+fn lpuart_bdma_active_ack_uses_individual_flags() {
+    let p = Route {
+        hw: h743::LPUART1,
+        words: [64000000, 12, 0, 0, 556, 255 | crate::native::CIRCULAR],
+    };
+    let row = [0, 1, 0, 0, 20, 9, 255, 0];
+    let mut m = Model::default();
+    sram4(&mut m);
+    let b = ring::Binding::new(&m, H743, &p, row).unwrap();
+    let mut r = ring::Stream::new();
+    r.start(&mut m, &b).unwrap();
+    let ch = h743::BDMA + 8 + 3 * 20;
+    let mut out = [0u8; 32];
+    for i in 0..8 {
+        let half = i % 2;
+        let flag = (4 >> half) << 12;
+        m.write_byte(D3 + 32 * half, i as u8);
+        m.write(h743::BDMA, flag);
+        m.write(ch + 4, 31 + 32 * half);
+        let start = m.trace.len();
+        assert_eq!(r.read(&mut m, &b, &mut out), Ok(32));
+        assert_eq!(out[0], i as u8);
+        let mut acks = m.trace[start..]
+            .iter()
+            .filter(|(a, _)| *a == h743::BDMA + 4);
+        assert_eq!(acks.next(), Some(&(h743::BDMA + 4, flag)));
+        assert!(acks.next().is_none());
+    }
+    r.stop(&mut m, &b).unwrap();
+    assert_eq!(m.read(h743::DMAMUX2 + 12), 0);
+}

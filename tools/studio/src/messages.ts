@@ -1,5 +1,6 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '主 RAM': 'Main RAM',
   'FATFS 需单独选择介质、文件系统和卷权限。':
     'FATFS requires separate medium, file system and volume access settings.',
   'FreeRTOS 任务和同步对象需迁移到 SSRTOS，不会同时启动两个调度器。':

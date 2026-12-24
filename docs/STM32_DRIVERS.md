@@ -244,7 +244,7 @@ settings = { init=1, prescaler=8, counts=320 }
 
 ### G474 和 H743 的 LPUART1
 
-LPUART 使用同一组 ss_driver_uart 接口、独立的分频规则和板级时钟选择。SSStudio 中按封装选 TX/RX 和可用流控引脚。G474 可用 DMA1/2 与 DMAMUX 请求 34/35，H743 当前支持轮询和 RX 中断，BDMA 暂未适配。详见[时钟和波特率](STM32_CLOCKS.md#lpuart1-和低波特率)。Standard 还可以选本地 HAL 或 LL 轮询接口，分别用 HAL UART 和 LL LPUART 头文件。两种后端都保持平台初始化和静态所有权。
+LPUART 使用同一组 ss_driver_uart 接口、独立的分频规则和板级时钟选择。SSStudio 中按封装选 TX/RX 和可用流控引脚。G474 可用 DMA1/2 与 DMAMUX 请求 34/35，H743 可选轮询、RX 中断或 [BDMA](STM32_BUSES.md#h743-的-bdma) 收发及循环接收。详见[时钟和波特率](STM32_CLOCKS.md#lpuart1-和低波特率)。Standard 还可以选本地 HAL 或 LL 轮询接口，分别用 HAL UART 和 LL LPUART 头文件。两种后端都保持平台初始化和静态所有权。
 
 [交叉构建和拒绝用例](../tests/engineering/lpuart-build.json)包括 G474 LSE、H743 预分频、环形 DMA、IDLE、厂商轮询和 H743 SPI6 的默认时钟回归。没有测量实际波特率，也没有使用开发板。
 

@@ -2,6 +2,7 @@ ENTRY(Reset_Handler)
 MEMORY {
     FLASH (rx) : ORIGIN = @FLASH_BASE@, LENGTH = @FLASH_BYTES@
     RAM (rwx) : ORIGIN = @RAM_BASE@, LENGTH = @RAM_BYTES@
+    /* @BDMA_MEMORY@ */
 }
 __msp_top = ORIGIN(RAM) + LENGTH(RAM);
 __msp_floor = __msp_top - @MSP_BYTES@;
@@ -38,6 +39,7 @@ SECTIONS {
         . = ALIGN(8);
         __stacks_end = .;
     } > RAM
+    /* @BDMA_SECTION@ */
     .ss_sizes 0 (INFO) : { KEEP(*(.ss.sizes)) }
     /DISCARD/ : { *(.comment) *(.note*) }
 }

@@ -168,7 +168,7 @@ F103 的 SPI1、I²C、双串口和 ADC1 见 [F103 外设表及测试边界](F10
 |SRAM4|0x38000000|64 KiB|D3，可达性模型|
 |Backup SRAM|0x38800000|4 KiB|保留，不用于 DMA|
 
-在 hardware.toml 顶级设置 ram_bank 为 "Main" 或 "DTCM"。选 DTCM 时同时把 ram_bytes 限制在 131072 以内。默认不把其它内存域、别名和板外存储器计入主 RAM。ss port inspect 和两个图形宿主提供可达性表。按照 [ST 关于不同 DMA 控制器及数据缓存的说明](https://community.st.com/t5/stm32-mcus/dma-is-not-working-on-stm32h7-devices/ta-p/49498) 处理 DMA1/2、BDMA、MDMA。可达性表只描述芯片总线和 SDK 保留限制，已接入实际事务的是 DMA1 Stream0 的 USART2_TX，使用 [DMAMUX 请求号 44](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_hal_dma.h)。其余控制器未接入传输。
+在 hardware.toml 顶级设置 ram_bank 为 "Main" 或 "DTCM"。选 DTCM 时同时把 ram_bytes 限制在 131072 以内。默认不把其它内存域、别名和板外存储器计入主 RAM。ss port inspect 和两个图形宿主提供可达性表。按照 [ST 关于不同 DMA 控制器及数据缓存的说明](https://community.st.com/t5/stm32-mcus/dma-is-not-working-on-stm32h7-devices/ta-p/49498) 处理 DMA1/2、BDMA、MDMA。可达性表只描述芯片总线和 SDK 保留限制，保留原有 DMA1 Stream0 的 USART2_TX 路由，使用 [DMAMUX 请求号 44](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_hal_dma.h)。原生通用总线还可分配 DMA1/2 和 [BDMA](STM32_BUSES.md#h743-的-bdma) 独立缓冲区，SDMMC1 支持可选 IDMA。MDMA 尚未提供通用传输 API。
 
 ### 缓存与地址一致性
 

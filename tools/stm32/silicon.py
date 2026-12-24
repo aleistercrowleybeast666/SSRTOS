@@ -170,6 +170,20 @@ def compare(name, model, header):
     for key, base in model["bases"].items():
         actual=header.macros.number("SRAMCAN_BASE") if key=="SRAMCAN" else header.peripheral(key)["base"]
         require(actual == base, name + " fixed mapping conflict " + key)
+    if "BDMA" in model["bases"]:
+        regs = header.peripheral("BDMA_Channel0")["registers"]
+        rcc = header.peripheral("RCC")["registers"]
+        require(name=="h743" and all(regs[k]["offset"]==v for k,v in
+                dict(CCR=0,CNDTR=4,CPAR=8,CM0AR=12,CM1AR=16).items())
+                and all(header.macros.number("BDMA_Channel%d_BASE"%i)==model["bases"]["BDMA"]+8+20*i and
+                        header.macros.number("DMAMUX2_Channel%d_BASE"%i)==model["bases"]["DMAMUX2"]+4*i
+                        for i in range(8))
+                and rcc["AHB4ENR"]["offset"]==0xe0 and rcc["AHB4LPENR"]["offset"]==0x108
+                and all(header.macros.number(k)==v for k,v in dict(D3_SRAM_BASE=0x38000000,
+                    RCC_AHB4ENR_BDMAEN=1<<21,RCC_AHB4LPENR_BDMALPEN=1<<21,
+                    RCC_AHB4LPENR_SRAM4LPEN=1<<29,BDMA_CCR_DIR=16,BDMA_CCR_CIRC=32,
+                    BDMA_CCR_MINC=128,BDMA_CCR_PSIZE=3<<8,BDMA_CCR_MSIZE=3<<10).items()),
+                name+" BDMA register layout mismatch")
     if "DMA2D" in model["bases"]:
         dma2d=header.peripheral("DMA2D")["registers"]
         rcc=header.peripheral("RCC")["registers"]

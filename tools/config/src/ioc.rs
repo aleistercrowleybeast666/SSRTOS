@@ -204,7 +204,7 @@ pub fn parse_board(
         if numbered(k, "Mcu.IP") {
             if db.contains_key(v) {
                 devices.entry(v.clone()).or_insert_with(|| peripheral(v));
-            } else if !matches!(
+            } else if !(v == "BDMA" && chip.driver == "h743") && !matches!(
                 v.as_str(),
                 "SYS"
                     | "RCC"
@@ -305,7 +305,7 @@ pub fn parse_board(
             }
             continue;
         }
-        if k.starts_with("Dma.") || k.starts_with("DMA.") {
+        if dma::suffix(k).is_some() {
             import.dma.insert(k.clone(), v.clone());
             continue;
         }

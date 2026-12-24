@@ -169,7 +169,7 @@ domains = [
   { name="SRAM3", address=0x30040000, size=32768, dma12=true, link=false, tcm=false },
   { name="SRAM4", address=0x38000000, size=65536, dma12=true, link=false, tcm=false }
 ]
-bases = { RCC=0x58024400, GPIOA=0x58020000, SYSCFG=0x58000400, EXTI=0x58000000, DMA1=0x40020000, DMA2=0x40020400, DMAMUX1=0x40020800, QUADSPI=0x52005000, DMA2D=0x52001000, SDMMC1=0x52007000, SRAMCAN=0x4000ac00 }
+bases = { RCC=0x58024400, GPIOA=0x58020000, SYSCFG=0x58000400, EXTI=0x58000000, DMA1=0x40020000, DMA2=0x40020400, DMAMUX1=0x40020800, BDMA=0x58025400, DMAMUX2=0x58025800, QUADSPI=0x52005000, DMA2D=0x52001000, SDMMC1=0x52007000, SRAMCAN=0x4000ac00 }
 bus = { p1=[0xe8,0x90,0], p2=[0xf0,0x98,1], p1h=[0xec,0x94,0], p4=[0xf4,0x9c,2], a1=[0xd8,0x80,3], a4=[0xe0,0x88,3] }
 ip = { adc="adc_h7", dac="dac_h7", lptim="lptim", uart="uart2", spi="spi3", i2c="i2c2", gpio="gpio2", timer="tim", can="fdcan_ram" }
 [h743.instances]

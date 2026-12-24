@@ -80,6 +80,13 @@ UART5_TX=33
 LPUART1_RX=34
 LPUART1_TX=35
 [h743]
+# D3 BDMA channel 0..7 through DMAMUX2. Never offer these to DMA1/2.
+LPUART1_RX={bdma=9}
+LPUART1_TX={bdma=10}
+SPI6_RX={bdma=11}
+SPI6_TX={bdma=12}
+I2C4_RX={bdma=13}
+I2C4_TX={bdma=14}
 ADC1=9
 ADC2=10
 ADC3=115

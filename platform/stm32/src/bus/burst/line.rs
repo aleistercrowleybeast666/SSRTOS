@@ -30,7 +30,36 @@ pub(crate) struct Lane {
 }
 
 impl Map {
+    pub(super) fn memory(self, slot: u8, address: u32) -> Ss<u32> {
+        if address & 31 != 0 || address.checked_add(64).is_none() {
+            return Err(SsResult::Invalid);
+        }
+        if self == H743 {
+            let bank = if cfg!(any(test, feature = "ip-bdma")) && slot > 16 {
+                crate::h7_memory::SRAM4
+            } else {
+                crate::h7_memory::AXI
+            };
+            if !bank.range.contains(address, 64) {
+                return Err(SsResult::Invalid);
+            }
+        }
+        Ok(address)
+    }
+
     pub(crate) fn lane(self, slot: u8, request: u8) -> Ss<Lane> {
+        #[cfg(any(test, feature = "ip-bdma"))]
+        if self == H743 && (17..=24).contains(&slot) && (9..=14).contains(&request) {
+            let n = u32::from(slot - 17);
+            return Ok(Lane {
+                cr: h743::BDMA + 8 + n * 20,
+                status: h743::BDMA,
+                shift: n * 4,
+                mux: h743::DMAMUX2 + n * 4,
+                request: u32::from(request),
+                stream: false,
+            });
+        }
         let limit = match self {
             C031 => c031::DMA_CHANNELS,
             C071 => c071::DMA_CHANNELS,
@@ -86,6 +115,8 @@ impl Map {
             F103 => (f103::RCC + 0x14, 1),
             F407 => (f407::RCC + 0x30, 1 << (21 + bank)),
             G474 => (g474::RCC + 0x48, 4 | 1 << bank),
+            #[cfg(any(test, feature = "ip-bdma"))]
+            H743 if (17..=24).contains(&slot) => (h743::RCC + 0xe0, 1 << 21),
             H743 => (h743::RCC + 0xd8, 1 << bank),
         };
         io.update(reg, 0, mask);
@@ -99,6 +130,12 @@ impl Map {
 
 impl Lane {
     fn clear(self, io: &mut impl Registers) -> Ss {
+        // ES0392, BDMA 2.4.1. Global flag clear is legal here only
+        // after EN read back as zero. Active ring ACK uses HT/TC only.
+        #[cfg(any(test, feature = "ip-bdma"))]
+        if self.status == h743::BDMA {
+            self.ready(io)?;
+        }
         let mask = if self.stream { 0x3d } else { 0xf } << self.shift;
         io.write(self.status + if self.stream { 8 } else { 4 }, mask);
         io.fence();
@@ -164,6 +201,23 @@ impl Lane {
             || periph % (width as u32) != 0
         {
             return Err(SsResult::Invalid);
+        }
+        #[cfg(any(test, feature = "ip-bdma"))]
+        if self.status == h743::BDMA {
+            // The second mux has overlapping request numbers with the first.
+            // Require the exact register, direction and an entire private line pair.
+            let expected = match (self.request, tx) {
+                (9, false) => h743::LPUART1.base + 36,
+                (10, true) => h743::LPUART1.base + 40,
+                (11, false) => h743::SPI6.base + crate::silicon::layout::spi3::RXDR,
+                (12, true) => h743::SPI6.base + crate::silicon::layout::spi3::TXDR,
+                (13, false) => h743::I2C4.base + 36,
+                (14, true) => h743::I2C4.base + 40,
+                _ => return Err(SsResult::Invalid),
+            };
+            if periph != expected || !crate::h7_memory::SRAM4.range.contains(memory, 64) {
+                return Err(SsResult::Invalid);
+            }
         }
         self.ready(io)?;
         self.clear(io)?;

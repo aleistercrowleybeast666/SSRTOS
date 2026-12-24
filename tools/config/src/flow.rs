@@ -10,6 +10,7 @@ use std::sync::OnceLock;
 enum Entry {
     Fixed(String),
     Mux(u8),
+    Basic { bdma: u8 },
 }
 type Map = BTreeMap<String, BTreeMap<String, Entry>>;
 type OptionPair = (u8, u8);
@@ -49,6 +50,9 @@ pub(crate) fn choices(driver: &str, request: &str) -> Vec<OptionPair> {
     let find = |key:&str| all_routes().get(key).and_then(|r|r.get(request));
     match find(driver).or_else(||find(base)) {
         None => vec![],
+        Some(Entry::Basic { bdma }) if base=="h743" && (9..=14).contains(bdma) =>
+            (17..=24).map(|n| (n, *bdma)).collect(),
+        Some(Entry::Basic { .. }) => vec![],
         Some(Entry::Mux(id)) => (1..=channel_count(base)).map(|n| (n, *id)).collect(),
         Some(Entry::Fixed(spec)) => spec
             .split_whitespace()
@@ -77,6 +81,7 @@ impl Device {
     }
     fn check_burst(&self, driver: &str) -> Result<(), &'static str> {
         let get = |key: &str| self.settings.get(key).copied().unwrap_or(0);
+        let limit = if driver=="h743" {24} else {16};
         let tx = get("dma_tx");
         let rx = get("dma_rx");
         if self.dma.is_some()
@@ -86,12 +91,12 @@ impl Device {
             || tx | rx == 0
             || (tx == 0 && get("dma_tx_slot") != 0)
             || (rx == 0 && get("dma_rx_slot") != 0)
-            || get("dma_tx_slot") > 16
-            || get("dma_rx_slot") > 16
+            || get("dma_tx_slot") > limit
+            || get("dma_rx_slot") > limit
             || self.settings.get("dma_tx_slot") == Some(&0)
             || self.settings.get("dma_rx_slot") == Some(&0)
         {
-            return Err("DMA burst needs init=1 and dma_tx or dma_rx=1 with optional matching slots 1..16. Do not mix legacy dma");
+            return Err("DMA burst needs init=1 and dma_tx or dma_rx=1 with optional matching physical slots. Do not mix legacy dma");
         }
         if get("dma_circular") > 1 || get("dma_circular") == 1 && (!self.uart_ring() || rx != 1) {
             return Err("dma_circular=1 requires UART DMA RX without an IRQ-owned buffer");
@@ -118,8 +123,8 @@ impl Device {
                 return Err("full-duplex SPI DMA requires both directions");
             }
         } else if routing::i2c(&self.name) {
-            if !matches!(driver, "f103" | "f407" | "g474" | "h743" | "c031" | "c071" | "g071") || self.name == "I2C4" && driver == "h743" {
-                return Err("I2C DMA needs a mapped DMA1/2 request. H7 I2C4 requires BDMA");
+            if !matches!(driver, "f103" | "f407" | "g474" | "h743" | "c031" | "c071" | "g071") {
+                return Err("I2C DMA needs a mapped channel and request");
             }
         } else {
             return Err("selected peripheral has no DMA transfer adapter");
@@ -141,7 +146,7 @@ fn place(
     flows: &[Flow],
     busy: u32,
     seen: &mut u32,
-    slots: &mut [Option<usize>; 17],
+    slots: &mut [Option<usize>; 25],
 ) -> bool {
     for &(slot, _) in &flows[i].channels {
         let bit = 1 << slot;
@@ -158,7 +163,7 @@ fn place(
     false
 }
 fn assign(flows: &[Flow], busy: u32) -> Result<Vec<OptionPair>, String> {
-    let mut slots = [None; 17];
+    let mut slots = [None; 25];
     for i in 0..flows.len() {
         if !place(i, flows, busy, &mut 0, &mut slots) {
             let blockers = flows[i]
@@ -189,6 +194,11 @@ impl Project {
             .iter()
             .map(|r| usize::from(r[2] != 0) + usize::from(r[4] != 0))
             .sum())
+    }
+    /// The SRAM4 pool follows the AXI pool in logical slot order.
+    pub fn bdma_slots(&self) -> Result<usize, Diagnostic> {
+        Ok(self.dma_plan()?.iter()
+            .map(|r| usize::from(r[2] > 16) + usize::from(r[4] > 16)).sum())
     }
     pub fn has_burst(&self) -> bool {
         self.hardware.devices.iter().any(Device::burst)
@@ -223,7 +233,6 @@ impl Project {
         let mut busy = 0u32;
         let mut flows = vec![];
         let mut plan = vec![];
-        let mut next = 0;
         for (id, d) in hw.devices.iter().enumerate() {
             let issue = |s: &str| error("SS208", format!("devices[{id}]"), s);
             if d.dma.is_some() {
@@ -282,7 +291,7 @@ impl Project {
                     "DMA write/TX and read/RX grants must match selected directions",
                 ));
             }
-            let mut row = [
+            let row = [
                 u8::try_from(id).map_err(|_| issue("DMA device index"))?,
                 u8::try_from(app).map_err(|_| issue("DMA owner index"))?,
                 0,
@@ -314,19 +323,20 @@ impl Project {
                     name,
                     channels,
                 });
-                row[6 + i] = next;
-                next += 1;
-                if next > 16 {
-                    return Err(issue("more than 16 DMA requests"));
-                }
             }
             plan.push(row)
         }
         let slots = assign(&flows, busy).map_err(|s| error("SS205", "devices", s))?;
+        // Index only the selected directions. Keep AXI and SRAM4 disjoint
+        // even when their devices are interleaved in hardware.toml.
+        let mut next = [0u8, slots.iter().filter(|(slot,_)| *slot<=16).count() as u8];
         for (flow, (slot, sel)) in flows.iter().zip(slots) {
             let idx = if flow.tx { 2 } else { 4 };
             plan[flow.index][idx] = slot;
             plan[flow.index][idx + 1] = sel;
+            let counter = &mut next[usize::from(slot > 16)];
+            plan[flow.index][if flow.tx {6} else {7}] = *counter;
+            *counter += 1;
         }
         Ok(plan)
     }
@@ -355,7 +365,17 @@ mod tests {
         f[0].channels.truncate(1);
         assert!(assign(&f, 0).is_err());
         assert!(assign(&requests("f103", &["USART2_RX", "I2C1_TX"]), 0).is_err());
-        assert!(choices("h743", "I2C4_RX").is_empty());
+        assert_eq!(choices("h743", "I2C4_RX"),(17..=24).map(|s|(s,13)).collect::<Vec<_>>());
+        assert!(choices("h743","I2C1_RX").iter().all(|r|r.0<=16));
+    }
+    #[test]
+    fn d3_channels_never_borrow_an_axi_slot() {
+        let mut f=requests("h743",&["SPI6_RX","SPI6_TX","I2C4_RX","I2C4_TX","LPUART1_RX","LPUART1_TX"]);
+        assert!(assign(&f,0x1_fffe).unwrap().iter().all(|r| r.0>16));
+        assert!(assign(&f,0x1fe_0000).is_err());
+        f[0].channels.truncate(1);
+        f[1].channels.truncate(1);
+        assert!(assign(&f,0).is_err());
     }
     #[test]
     fn mux_slots_are_distinct_including_reserved_legacy_tx() {

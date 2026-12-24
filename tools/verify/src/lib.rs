@@ -79,7 +79,13 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let kernel_limit = parts.last().map_or(ram_end, |x| x.ram);
     let code_limit = parts.last().map_or(flash_end, |x| x.flash);
     let bytes = fs::read(out.join("firmware.elf"))?;
-    let main = Image::read(&bytes, flash_base..flash_end, ram_base..kernel_limit - msp)?;
+    let bdma_slots=p.bdma_slots()?;
+    let main_slots=p.burst_slots()? - bdma_slots;
+    let bdma_bytes=bdma_slots as u32*64;
+    check(bdma_slots==0 || (!sim && chip.driver=="h743" && bdma_slots<=8),
+        "SRAM4 staging requires physical H743 configuration")?;
+    let main = Image::layout(&bytes,flash_base..flash_end,ram_base..kernel_limit-msp,
+        object::Architecture::Arm,bdma_bytes)?;
     main.check_abi(chip.fpu.is_some())?;
     attributes::verify(main.section(".ARM.attributes")?, chip)?;
     main.check_entry(main.entry)?;
@@ -282,11 +288,24 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     } else {
         None
     };
-    let burst = if p.has_burst() {
+    let bdma = if bdma_slots>0 {
+        let routes=p.dma_plan()?;
+        for row in &routes {
+            for (lane,stage) in [(row[2],row[6]),(row[4],row[7])] {
+                if lane>0 {
+                    check((lane>16)==(usize::from(stage)>=main_slots) && usize::from(stage)<main_slots+bdma_slots,
+                        "DMA staging assigned to the wrong memory bank")?;
+                }
+            }
+        }
+        Some(json!({"address":0x3800_0000u32,"bytes":bdma_bytes,"first_slot":main_slots,
+            "alignment":32,"coherency_required":hw.dcache,"routes":routes,"hardware":"UNKNOWN"}))
+    } else {None};
+    let burst = if main_slots>0 {
         let (addr, span) = main.allocation("ss_burst_staging")?;
         let end = addr.checked_add(span).ok_or("DMA extent overflow")?;
         check(
-            span == 64 * p.burst_slots()? as u32
+            span == 64 * main_slots as u32
                 && addr.is_multiple_of(32)
                 && addr >= ram_base
                 && end <= kernel_limit - msp
@@ -611,12 +630,13 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "kernel_and_unpartitioned":occupied-total_app_flash,"kernel_limit":code_limit,"partition_span":flash_end-code_limit,
             "padding_bytes":bin.len()-occupied,"headroom_before_partitions":code_limit-flash_base-(main.present[..((code_limit-flash_base) as usize).min(main.present.len())].iter().rposition(|b|*b).map_or(0,|i|i as u32+1))},
         "ram":{"base":ram_base,"capacity":capacity,"loaded_or_reserved":allocated,
+            "dedicated_sram4_bytes":bdma_bytes,"all_banks_bytes":allocated+bdma_bytes,
             "kernel_and_unpartitioned_segments":main.ram,"msp":msp, "compact_stack_requested":s.kernel.compact_stack, "compact_stack_active":msp == 1536,
             "thread_stacks":all_stacks,"idle_stack":256,
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"card_idma":card_idma,"raster":raster,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,"internal_data":p.flash_partition()?,
+        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"bdma_staging":bdma,"card_idma":card_idma,"raster":raster,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,"internal_data":p.flash_partition()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_status":"UNKNOWN"},
         "simulation":sim,"mode":s.mode
     }))

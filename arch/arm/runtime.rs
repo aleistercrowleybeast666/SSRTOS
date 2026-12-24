@@ -580,6 +580,10 @@ extern "C" fn ss_arch_init() {
     dispatch_trace::init();
     #[cfg(ss_job_trace)]
     job_trace::init();
+    #[cfg(ss_bdma)]
+    if io::init_bdma().is_err() {
+        fatal(0x851);
+    }
     #[cfg(ss_cache)]
     if ss_arm::cache::start(&mut io::Io, cfg!(ss_icache), cfg!(ss_dcache)).is_err() {
         fatal(0x850);

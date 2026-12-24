@@ -47,13 +47,28 @@ impl ss_stm32::iflash::FlashIo for Io {
 
 #[cfg(ss_burst)]
 #[repr(C, align(32))]
-struct Lines([[u8; 64]; super::BURST_SLOTS]);
-#[cfg(ss_burst)]
+struct Lines<const N:usize>([[u8;64];N]);
+#[cfg(ss_burst_main)]
 #[used]
 #[link_section = ".bss.ss_burst_staging"]
 #[export_name = "ss_burst_staging"]
-static DMA_LINES: super::SingleCore<Lines> =
+static DMA_LINES: super::SingleCore<Lines<{super::BURST_SLOTS}>> =
     super::SingleCore(super::UnsafeCell::new(Lines([[0; 64]; super::BURST_SLOTS])));
+
+// Dedicated NOLOAD reservation. No reference to uninitialized SRAM4 is
+// formed. init_bdma primes full ECC words before cache enable and clients.
+#[cfg(ss_bdma)]
+#[used]
+#[link_section = ".ss.bdma"]
+#[export_name = "ss_bdma_staging"]
+static BDMA_LINES: super::SingleCore<core::mem::MaybeUninit<Lines<{super::BDMA_SLOTS}>>> =
+    super::SingleCore(super::UnsafeCell::new(core::mem::MaybeUninit::uninit()));
+
+#[cfg(ss_bdma)]
+pub(super) fn init_bdma() -> ss_core::Ss {
+    ss_stm32::bus::burst::init_bdma(&mut Io,BDMA_LINES.0.get() as u32,
+        (super::BDMA_SLOTS*64) as u32)
+}
 
 #[cfg(ss_dma2d)]
 #[repr(C, align(32))]
@@ -65,7 +80,7 @@ struct Surface([u8; super::RASTER_BYTES]);
 static RASTER: super::SingleCore<Surface> =
     super::SingleCore(super::UnsafeCell::new(Surface([0; super::RASTER_BYTES])));
 
-// Naturally aligned register accesses and private, prevalidated AXI windows.
+// Naturally aligned register accesses and private, prevalidated SRAM windows.
 #[cfg(ss_bus)]
 impl ss_stm32::bus::FrameIo for Io {
     #[cfg(ss_dma2d)]
@@ -74,8 +89,16 @@ impl ss_stm32::bus::FrameIo for Io {
     }
     #[cfg(ss_burst)]
     fn dma_buffer(&self, index: u8) -> Option<u32> {
-        (usize::from(index) < super::BURST_SLOTS)
-            .then(|| DMA_LINES.0.get() as u32 + u32::from(index) * 64)
+        let n=usize::from(index);
+        #[cfg(ss_burst_main)]
+        if n<super::BURST_SLOTS {
+            return Some(DMA_LINES.0.get() as u32+u32::from(index)*64)
+        }
+        #[cfg(ss_bdma)]
+        if let Some(offset)=n.checked_sub(super::BURST_SLOTS).filter(|n|*n<super::BDMA_SLOTS) {
+            return Some(BDMA_LINES.0.get() as u32+offset as u32*64)
+        }
+        None
     }
     fn read_half(&mut self, a: u32) -> u16 {
         // SAFETY: the SPI register or validated RGB565 pixel is aligned.

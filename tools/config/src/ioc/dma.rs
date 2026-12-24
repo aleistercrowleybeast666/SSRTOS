@@ -15,8 +15,22 @@ pub struct Assignment {
     pub activated: bool,
     pub legacy: Option<String>,
 }
+pub(super) fn suffix(name:&str) -> Option<(bool,&str)> {
+    let (unit, key) = name.split_once('.')?;
+    match unit {
+        "Dma" | "DMA" => Some((false,key)),
+        "Bdma" | "BDma" | "BDMA" => Some((true,key)),
+        _ => None
+    }
+}
+
 pub(super) fn slot(driver: &str, name: &str) -> Option<u8> {
     let (unit, label) = name.split_once('_')?;
+    if unit == "BDMA" && driver=="h743" {
+        let ch=label.strip_prefix("Channel")?;
+        let n=ch.parse::<u8>().ok()?;
+        return (ch.len()==1 && n<8).then(||17+n);
+    }
     let base = match unit {
         "DMA1" => 0,
         "DMA2" if crate::flow::channel_count(driver)>8 => 8,
@@ -57,7 +71,11 @@ fn verify_attr(
             v.strip_prefix("DMA_CHANNEL_").unwrap_or(v).parse::<u8>() == Ok(selector)
         }
         "Request" | "RequestID" if matches!(driver, "g474" | "h743" | "c031" | "c071" | "g071") => {
-            v == format!("DMA_REQUEST_{req}") || v.parse::<u8>() == Ok(selector)
+            {
+                let bdma = driver=="h743" && matches!(target(req).map(|(d,_)| d),Some("SPI6"|"LPUART1"|"I2C4"));
+                let unit = if bdma {"BDMA"} else {"DMA"};
+                v == format!("{unit}_REQUEST_{req}") || v.parse::<u8>() == Ok(selector)
+            }
         }
         "Direction" => {
             v == if tx {
@@ -108,25 +126,24 @@ pub(super) fn apply(
     let driver = part.driver;
     let mut requests = BTreeSet::new();
     let mut channels = BTreeMap::new();
-    let mut groups = BTreeMap::<&str, Vec<(&str, usize, &str)>>::new();
+    let mut groups = BTreeMap::<(bool,&str), Vec<(&str, usize, &str)>>::new();
     let mut expected = BTreeMap::new();
     for (key, (line, v)) in fields {
-        let Some(rest) = key
-            .strip_prefix("Dma.")
-            .or_else(|| key.strip_prefix("DMA."))
-        else {
+        let Some((basic,rest))=suffix(key) else {
             continue;
         };
         if super::numbered(rest, "Request") {
-            expected.insert(&rest[7..], v.as_str());
+            if expected.insert((basic,&rest[7..]), v.as_str()).is_some(){
+                out.conflicts.push(format!("duplicate DMA declaration {key}"));
+            }
         } else if let Some((prefix, _)) = rest.rsplit_once('.') {
-            groups.entry(prefix).or_default().push((key, *line, v));
+            groups.entry((basic,prefix)).or_default().push((key, *line, v));
         } else if rest != "RequestsNb" {
             issue(out, key, *line, v, "unrecognized DMA property", false)
         }
     }
-    let legacy_candidate = groups.keys().filter(|p| p.starts_with("USART2_")).count() == 1;
-    for (prefix, entries) in groups {
+    let legacy_candidate = groups.keys().filter(|(_,p)| p.starts_with("USART2_")).count() == 1;
+    for ((basic,prefix), entries) in groups {
         let (req, n) = prefix.split_once('.').unwrap_or((prefix, ""));
         let Some((key, line, name)) = entries
             .iter()
@@ -151,7 +168,8 @@ pub(super) fn apply(
                 .push(format!("DMA {name} requested by {old} and {req}"))
         }
         if !requests.insert(req)
-            || expected.get(n).is_some_and(|s| *s != req)
+            || expected.get(&(basic,n)).is_some_and(|s| *s != req)
+            || basic && !name.starts_with("BDMA_")
             || entries
                 .iter()
                 .filter(|(k, _, _)| k.ends_with(".Instance"))
@@ -376,6 +394,10 @@ mod tests {
                 let options = choices(&family, name);
                 assert!(!options.is_empty());
                 for (n, _id) in options {
+                    if n>16 {
+                        assert_eq!(slot(adapter,&format!("BDMA_Channel{}",n-17)),Some(n));
+                        continue;
+                    }
                     let suffix = if matches!(adapter, "f407" | "h743") {
                         format!("Stream{}", (n - 1) % 8)
                     } else {

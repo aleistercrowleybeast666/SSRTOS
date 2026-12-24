@@ -10,6 +10,8 @@ export function hasDma(d: Device) {
 function label(driver: string, slot: number, selector: number) {
   const unit = slot <= 8 ? 1 : 2
   const n = (slot - 1) % 8
+  if (driver === 'h743' && slot > 16)
+    return '#' + slot + ' · BDMA Ch' + n + ' / DMAMUX2 REQ' + selector + ' · SRAM4'
   const route = driver !== 'f407' && driver !== 'h743' ? 'Ch' + (n + 1) : 'S' + n
   const suffix = driver === 'f103' ? '' : (driver === 'f407' ? ' / Ch' : ' / REQ') + selector
   return '#' + slot + ' · DMA' + unit + ' ' + route + suffix
@@ -51,7 +53,6 @@ export function dmaControls(d: Device, special: Set<string>) {
     uart = /^(US?ART|LPUART)\d+$/.test(d.name)
   const i2c = d.name.startsWith('I2C')
   if (!(adc || spi || uart || i2c)) return ''
-  if (i2c && driver === 'h743' && d.name === 'I2C4') return ''
   const specs: Record<string, number[][]> = {
     tx: adc ? [] : (pins[d.name + '_TX'] ?? []),
     rx: pins[adc ? d.name : d.name + '_RX'] ?? [],

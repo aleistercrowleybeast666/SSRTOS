@@ -11,6 +11,38 @@ pub mod ring;
 pub use line::{Map, C031, C071, F103, F407, G071, G474, H743};
 pub type Plan = [u8; 8];
 
+/// Prime the reserved SRAM4 ECC words before caches or any DMA clients
+/// start. Caller supplies the verified linker allocation, never an app buffer.
+/// Reject a warm handoff with a live BDMA channel or a dirty data cache.
+#[cfg(any(test, feature = "ip-bdma"))]
+pub fn init_bdma(io: &mut impl Registers, start: u32, bytes: u32) -> Ss {
+    use crate::{h7_memory::SRAM4, silicon::h743};
+    if start != SRAM4.range.base || bytes == 0 || bytes > 8 * 64 || bytes % 64 != 0 {
+        return Err(SsResult::Invalid);
+    }
+    if io.read(0xe000_ed14) & (1 << 16) != 0 {
+        return Err(SsResult::State);
+    }
+    H743.clock(io, 17)?;
+    let sleep = h743::RCC + 0x108;
+    let keep = (1 << 29) | (1 << 21);
+    io.update(sleep, 0, keep);
+    io.fence();
+    if io.read(sleep) & keep != keep {
+        return Err(SsResult::Io);
+    }
+    for n in 0..8 {
+        if io.read(h743::BDMA + 8 + n * 20) & 1 != 0 {
+            return Err(SsResult::Busy);
+        }
+    }
+    for word in 0..bytes / 4 {
+        io.write(start + 4 * word, 0);
+    }
+    io.fence();
+    Ok(())
+}
+
 const TX: usize = 0;
 const RX: usize = 1;
 
@@ -43,13 +75,7 @@ impl<'a> State<'a> {
     pub(super) fn buffer(&self, io: &impl FrameIo, dir: usize) -> Ss<u32> {
         let row = self.bound.ok_or(SsResult::State)?;
         let address = io.dma_buffer(row[6 + dir]).ok_or(SsResult::State)?;
-        if address & 31 != 0
-            || address.checked_add(64).is_none()
-            || self.map == H743 && !(0x2400_0000..=0x2407_ffc0).contains(&address)
-        {
-            return Err(SsResult::Invalid);
-        }
-        Ok(address)
+        self.map.memory(row[2 + 2 * dir], address)
     }
     pub(super) fn complete(&self, io: &mut impl Registers, dir: usize) -> Ss<bool> {
         if self.held & (1 << dir) == 0 {

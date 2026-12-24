@@ -234,6 +234,10 @@ fn markdown(report: &Value) -> String {
     }
     md += "\n本次结论仅汇总构建制品。实板观测和用户项目的时限另列。\n\n";
     md+=&format!("|资源|字节|\n|---|---:|\n|Flash 编程内容|{}|\n|BIN（包含填充）|{}|\n|RAM 装载与预留|{}|\n|异常栈|{}|\n|应用线程栈合计|{}|\n|运行时结构体|{}|\n|其中系统服务|{}|\n\n",flash["programmed_bytes"],flash["raw_bin_bytes"],ram["loaded_or_reserved"],ram["msp"],ram["thread_stacks"],ram["compiler_layout"]["runtime"],ram["compiler_layout"]["services"]);
+    if let Some(n) = ram["dedicated_sram4_bytes"].as_u64().filter(|&n|n>0) {
+        md = md.replace("|RAM 装载与预留|","|主 RAM 装载与预留|");
+        md += &format!("BDMA 在 SRAM4 独立预留 {n} 字节。含主 RAM 合计 {} 字节。\n\n",ram["all_banks_bytes"]);
+    }
     if let Some(load) = flash["elf_load_bytes"].as_u64() {
         md = md.replace("Flash 编程内容", "Flash 有效内容（HEX）");
         md += &format!(

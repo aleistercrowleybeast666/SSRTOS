@@ -34,12 +34,7 @@ impl Binding {
             return Err(SsResult::Invalid);
         }
         let memory = io.dma_buffer(row[7]).ok_or(SsResult::State)?;
-        if memory & 31 != 0
-            || memory.checked_add(64).is_none()
-            || map == H743 && !(0x2400_0000..=0x2407_ffc0).contains(&memory)
-        {
-            return Err(SsResult::Invalid);
-        }
+        map.memory(row[4], memory)?;
         Ok(Self {
             map,
             slot: row[4],

@@ -36,6 +36,7 @@ const fn bank(
     }
 }
 pub const AXI: Bank = bank("AXI SRAM", 1, 0x2400_0000, 512, false, false);
+pub const SRAM4: Bank = bank("SRAM4", 3, 0x3800_0000, 64, false, false);
 pub const BANKS: &[Bank] = &[
     bank("ITCM", 1, 0, 64, true, false),
     bank("DTCM", 1, 0x2000_0000, 128, true, false),
@@ -43,7 +44,7 @@ pub const BANKS: &[Bank] = &[
     bank("SRAM1", 2, 0x3000_0000, 128, false, false),
     bank("SRAM2", 2, 0x3002_0000, 128, false, false),
     bank("SRAM3", 2, 0x3004_0000, 32, false, false),
-    bank("SRAM4", 3, 0x3800_0000, 64, false, false),
+    SRAM4,
     bank("Backup SRAM", 3, 0x3880_0000, 4, false, true),
 ];
 impl Bank {

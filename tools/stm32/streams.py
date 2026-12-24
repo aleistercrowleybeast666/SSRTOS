@@ -17,6 +17,10 @@ def choices(family,spec):
     if family in COMPACT:
         require(type(spec) is int and 1<=spec<=63,"invalid compact DMA request")
         return [(i,spec) for i in range(1,COMPACT[family]+1)]
+    if family=="h743" and isinstance(spec,dict):
+        require(list(spec)==["bdma"] and type(spec["bdma"]) is int and 9<=spec["bdma"]<=14,
+                "invalid BDMA multiplexer")
+        return [(i,spec["bdma"]) for i in range(17,25)]
     if family in ("g474","h743"):
         require(type(spec) is int and 1<=spec<=127,"invalid multiplexer")
         return [(i,spec) for i in range(1,17)]
@@ -40,6 +44,9 @@ def verify(family,db,signal,routes):
         if family in COMPACT:
             target=f"DMA1_Channel[1-{COMPACT[family]}]"
             ok=any(d["request_id"]==channel and target==d["resources"] for d in valid)
+        elif family=="h743" and slot>16:
+            ok=any(d["request_id"]==channel and d["resources"]=="BDMA_Channel[0-7]"
+                   and d["request"]==["BDMA_REQUEST_"+signal] for d in valid)
         elif family in ("g474","h743"):
             target="DMA1_Channel[1-8]:DMA2_Channel[1-8]" if family=="g474" else "DMA1_Stream[0-7]:DMA2_Stream[0-7]"
             ok=any(d["request_id"]==channel and target==d["resources"] for d in valid)
