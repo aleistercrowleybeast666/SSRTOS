@@ -225,6 +225,15 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
         ...Array.from(new Set<string>(channels)).map((ch) => f('sample_ch' + ch, 'CH' + ch, times)),
       ),
     )
+  } else if (name === 'DMA2D') {
+    const bytes = (o.width ?? 0) * (o.height ?? 0) * 2
+    content.push(
+      note(tr('端点 0 需独占读、写与 DMA。首次访问及取消后先填满画面。')),
+      grid(f('width', tr('宽度（像素）'), undefined, true), f('height', tr('高度（像素）'), undefined, true)),
+      note(
+        'RGB565 · AXI SRAM · ' + bytes + ' B · ' + tr('边长 1–1024，容量为 32 字节的倍数，最多 256 KiB。'),
+      ),
+    )
   } else if (/^LPTIM[1-5]$/.test(name)) {
     content.push(
       note(tr('内部时钟计时。为该实例的端点 0 分配独占读写。需唤醒线程时开启线程通知并使用周期节拍。')),

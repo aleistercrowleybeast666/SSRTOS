@@ -170,6 +170,18 @@ def compare(name, model, header):
     for key, base in model["bases"].items():
         actual=header.macros.number("SRAMCAN_BASE") if key=="SRAMCAN" else header.peripheral(key)["base"]
         require(actual == base, name + " fixed mapping conflict " + key)
+    if "DMA2D" in model["bases"]:
+        dma2d=header.peripheral("DMA2D")["registers"]
+        rcc=header.peripheral("RCC")["registers"]
+        require(name=="h743" and header.irq["DMA2D"]==90 and
+                all(dma2d[k]["offset"]==v for k,v in dict(CR=0,ISR=4,IFCR=8,FGMAR=12,
+                    FGOR=16,FGPFCCR=28,OPFCCR=52,OCOLR=56,OMAR=60,OOR=64,NLR=68).items()) and
+                all(rcc[k]["offset"]==v for k,v in dict(AHB3RSTR=0x7c,AHB3ENR=0xd4,AHB3LPENR=0xfc).items()) and
+                all(header.macros.number(k)==v for k,v in dict(RCC_AHB3ENR_DMA2DEN=16,
+                    RCC_AHB3LPENR_DMA2DLPEN=16,RCC_AHB3RSTR_DMA2DRST=16,
+                    DMA2D_CR_START=1,DMA2D_CR_ABORT=4,DMA2D_ISR_TCIF=2,
+                    DMA2D_ISR_TEIF=1,DMA2D_ISR_CEIF=32,DMA2D_ISR_CAEIF=8).items()),
+                name+" DMA2D register layout mismatch")
     layouts = registers()
     for key in model["instances"]:
         expected = route(model, key)

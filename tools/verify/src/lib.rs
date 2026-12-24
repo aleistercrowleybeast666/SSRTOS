@@ -347,6 +347,29 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         None
     };
+    let raster = if p.has_dma2d() {
+        let (addr,span)=main.allocation("ss_raster_surface")?;
+        let end=addr.checked_add(span).ok_or("DMA2D surface overflow")?;
+        check(!sim && chip.driver=="h743" && Some(span)==p.raster_bytes()
+            && addr.is_multiple_of(32) && addr>=ram_base && addr>=0x2400_0000
+            && end<=0x2408_0000 && end<=kernel_limit-msp,
+            "DMA2D surface size, alignment or AXI reachability")?;
+        for (active,name) in [
+            (dma.is_some(),"ss_dma_staging"),
+            (burst.is_some(),"ss_burst_staging"),
+            (card_idma.is_some(),"ss_card_staging"),
+        ] {
+            if active {
+                let (other,bytes)=main.allocation(name)?;
+                check(other>=end || other.checked_add(bytes).is_some_and(|limit|limit<=addr),
+                    "DMA2D surface aliases DMA staging")?;
+            }
+        }
+        Some(json!({"address":addr,"bytes":span,"alignment":32,"format":"RGB565","coherency_required":hw.dcache,"hardware":"UNKNOWN"}))
+    } else {
+        check(main.symbol("ss_raster_surface").is_err(),"unexpected DMA2D surface")?;
+        None
+    };
     let config = main.section(".ss_config")?;
     let digest = Sha256::digest(serde_json::to_vec(&p)?);
     check(
@@ -593,7 +616,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"card_idma":card_idma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,"internal_data":p.flash_partition()?,
+        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"card_idma":card_idma,"raster":raster,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,"internal_data":p.flash_partition()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_status":"UNKNOWN"},
         "simulation":sim,"mode":s.mode
     }))

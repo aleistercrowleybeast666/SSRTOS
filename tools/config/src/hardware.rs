@@ -141,7 +141,8 @@ pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
 
 impl Device {
     pub fn stepped_bus(&self, mode: Mode, driver: &str) -> bool {
-        self.scan()
+        self.name=="DMA2D" && self.settings.get("init")==Some(&1)
+            || self.scan()
             || self.event_bus()
             || self.burst()
             || crate::routing::bus(&self.name)
@@ -166,6 +167,17 @@ impl Device {
 }
 
 impl Project {
+    pub fn has_dma2d(&self) -> bool {
+        self.hardware.devices.iter().any(|d| d.name == "DMA2D" && d.settings.get("init") == Some(&1))
+    }
+    pub fn raster_bytes(&self) -> Option<u32> {
+        let settings=&self.hardware.devices.iter().find(|d|d.name=="DMA2D"&&d.settings.get("init")==Some(&1))?.settings;
+        let width=*settings.get("width")?;
+        let height=*settings.get("height")?;
+        if !(1..=1024).contains(&width)||!(1..=1024).contains(&height){return None}
+        let size=width*height*2;
+        (size<=262144 && size.is_multiple_of(32)).then_some(size)
+    }
     pub fn usb_enabled(&self) -> bool {
         self.hardware.devices.iter().any(|d| d.name == "USB" && d.settings.get("init") == Some(&1))
     }
@@ -225,6 +237,12 @@ impl Project {
             }
             if d.irq.is_some_and(|irq| desc.is_none_or(|v| v.irq != irq)) {
                 return Err(issue("IRQ does not match the selected instance"));
+            }
+            if d.name=="DMA2D" && (chip.driver!="h743" || !d.pins.is_empty() ||
+                d.irq.is_some() || d.dma.is_some() ||
+                d.settings.keys().any(|k|!matches!(k.as_str(),"init"|"width"|"height")) ||
+                enabled && (self.hardware.ram_bank!=RamBank::Main || self.raster_bytes().is_none())){
+                return Err(issue("DMA2D requires H743 AXI SRAM, no pins, IRQ or DMA stream, and RGB565 width/height of 1..1024 with 32-byte aligned size up to 256 KiB"));
             }
             if let Some(s) = &d.dma {
                 if !enabled
@@ -398,7 +416,7 @@ impl Project {
                         4 => d.has_signals(&self.hardware, &["D0","D1","D2","D3","CK","CMD"]),
                         _ => return Err(issue("bus_width must be 1 or 4 for an SD card")),
                     },
-                    "TIM1" | "TIM2" | "FLASH" => true,
+                    "TIM1" | "TIM2" | "FLASH" | "DMA2D" => true,
                     "USART2" | "SPI1" if no_pads == 1 => true,
                     name if crate::routing::uart(name) => d.uart_pins(&self.hardware),
                     name if crate::routing::bus(name) => d.bus_pins(&self.hardware),
@@ -449,7 +467,7 @@ impl Project {
             if (staged_bus || staged_adc)
                 && (stepped == Some(0) || k.tickless || !k.enforce_permissions)
             {
-                return Err(issue("stepped UART/SPI/I2C/ADC needs periodic ticks and device permissions. Protected cannot select synchronous polling"));
+                return Err(issue("stepped UART/SPI/I2C/ADC/DMA2D needs periodic ticks and device permissions. Protected cannot select synchronous polling"));
             }
             if staged_adc {
                 // An ADC has no output pins. Bit 0 selects the staged
@@ -665,6 +683,10 @@ impl Project {
                         "Sdmmc1".into()
                     }
                 }
+                "DMA2D"=>{
+                    if enabled{param=d.settings["width"] | d.settings["height"]<<16;}
+                    "Dma2d".into()
+                }
                 "FMC"=>{
                     if enabled{param=self.hardware.fmc_words()?.ok_or_else(||issue("missing FMC timing"))?[1];}
                     "Fmc".into()
@@ -712,6 +734,7 @@ impl Project {
                     && !(crate::routing::uart(&d.name) && crate::routing::uart_setting(k))
                     && !(crate::routing::timer(&d.name) && crate::routing::timer_setting(k))
                     && !(d.scan() && crate::scan::setting(k))
+                    && !(d.name=="DMA2D" && matches!(k.as_str(),"width"|"height"))
                     && !(d.name=="FLASH" && crate::iflash::setting(k))
                     && !(crate::lptim::instance(&d.name) && matches!(k.as_str(),"prescaler"|"counts"))
                     && !(chip.driver=="h743" && d.name=="USB" && k=="usb_regulator")
@@ -748,7 +771,7 @@ impl Project {
                 pins,
                 mask,
                 outputs,
-                dma: d.dma.is_some() || d.burst(),
+                dma: d.dma.is_some() || d.burst() || enabled && d.name=="DMA2D",
                 can,
                 route,
                 selects,

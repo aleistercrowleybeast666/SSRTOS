@@ -122,6 +122,54 @@ impl Runtime {
                 )?;
                 write(ptr as usize, ticket);
             }
+            #[cfg(ss_dma2d)]
+            190 => {
+                let ptr = ptr as usize;
+                self.output_word(self.actual, frame, ptr)?;
+                if !self.saved[self.actual].contains(ptr, 68) {
+                    return Err(SsResult::Denied);
+                }
+                let mut tx = [0u8; ss_driver::bus::CAPACITY];
+                // SAFETY: validated 68-byte stack record, descriptor starts
+                // after the output word. No pointer survives this call.
+                unsafe {
+                    core::ptr::copy_nonoverlapping((ptr + 4) as *const u8, tx.as_mut_ptr(), 16);
+                }
+                let width = u16::from_le_bytes([tx[4], tx[5]]) as usize;
+                let (len, receive) = match arg {
+                    0 | 1 => (16, 0),
+                    2 if (1..=24).contains(&width) => {
+                        // SAFETY: at most 48 bytes follow the descriptor.
+                        unsafe {
+                            core::ptr::copy_nonoverlapping(
+                                (ptr + 20) as *const u8,
+                                tx[16..].as_mut_ptr(),
+                                2 * width,
+                            );
+                        }
+                        (16 + 2 * width, 0)
+                    }
+                    3 if (1..=32).contains(&width) => (16, 2 * width),
+                    _ => return Err(SsResult::Invalid),
+                };
+                let request = ss_driver::bus::Transfer {
+                    bus: ss_driver::bus::Bus::Raster,
+                    owner,
+                    thread,
+                    device,
+                    endpoint: arg,
+                    receive,
+                    timeout: read(frame + 12),
+                };
+                let ticket = self.driver.buses[index].start(
+                    &mut self.driver.manager,
+                    &GRANTS,
+                    request,
+                    &tx[..len],
+                    now,
+                )?;
+                write(ptr, ticket);
+            }
             150 | 151 | 164 | 189 => {
                 let request = ss_driver::bus::Transfer {
                     bus: if op == 189 {
@@ -191,9 +239,9 @@ impl Runtime {
 
 #[cfg(ss_rx_irq)]
 fn line(device: u16) -> Ss<ss_stm32::uart_rx::Line<Io>> {
-    use ss_stm32::uart_rx::Line;
     #[cfg(not(ss_compact_stm32))]
     use ss_stm32::uart_rx::Host;
+    use ss_stm32::uart_rx::Line;
     let d = *DEVICES.get(device as usize).ok_or(SsResult::State)?;
     #[cfg(ss_routes)]
     if let Kind::Route(index) = d.kind {

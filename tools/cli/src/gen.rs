@@ -424,6 +424,9 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if !drivers(p) && !p.system.kernel.mpu {
         return Ok(result);
     }
+    if let Some(bytes)=p.raster_bytes() {
+        result+=&format!("const RASTER_BYTES:usize={bytes};\n");
+    }
     if p.native_card() {
         result+= &format!("const CARD_BYTES:usize={};\n",p.card_blocks()*512);
     }

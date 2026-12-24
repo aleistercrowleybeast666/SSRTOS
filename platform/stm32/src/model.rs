@@ -65,6 +65,9 @@ pub fn req(op: Operation, x: u32, v: u32) -> Request {
 }
 
 impl crate::bus::FrameIo for Model {
+    fn raster_surface(&self) -> Option<(u32, u32)> {
+        Some((self.map.get(&0x2000_0000).copied().unwrap_or(0x2401_0000), 64 * 16 * 2))
+    }
     fn dma_buffer(&self, index: u8) -> Option<u32> {
         (index < 16).then_some(0x2400_0000 + 64 * u32::from(index))
     }

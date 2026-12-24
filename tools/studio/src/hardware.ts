@@ -575,6 +575,10 @@ function addDevice() {
     const settings: Record<string, number> = { init: 0 }
     if (/^(US?ART|LPUART)\d+$/.test(name)) settings.baud = 115200
     if (/^SPI\d+$/.test(name)) settings.mode = 0
+    if (name === 'DMA2D') {
+      settings.width = 128
+      settings.height = 64
+    }
     if (name === 'ADC3' && reference(name)) settings.vrefint = 1
     if (['DAC3', 'DAC4'].includes(name)) settings.internal_mask = 1
     if (name === 'I2C1' || name === 'I2C2') settings.bus_clear = 0
@@ -590,7 +594,7 @@ function addDevice() {
         db?.irq < 65535 &&
         !name.startsWith('DAC') &&
         !name.startsWith('TIM') &&
-        !['WWDG', 'IWDG', 'RTC', 'FLASH'].includes(name)
+        !['WWDG', 'IWDG', 'RTC', 'FLASH', 'DMA2D'].includes(name)
           ? db.irq
           : null,
       dma: null,
@@ -693,7 +697,7 @@ function deviceCard(d: Device) {
   if (d.name === 'FLASH')
     for (const k of ['write_start', 'write_bytes', 'vdd_min_mv', 'maintenance']) special.add(k)
   const fields = [
-    field(tr('IRQ 编号'), d, 'irq', { type: 'nullable' }),
+    field(tr('IRQ 编号'), d, 'irq', { type: 'nullable', disabled: d.name === 'DMA2D' }),
     ...Object.keys(d.settings)
       .filter((k) => !special.has(k))
       .map((k) => field(k, d.settings, k)),

@@ -40,6 +40,11 @@ impl Permission {
                 Ok(())
             }else{Err("internal flash data requires exclusive read and write over the exact declared area")}
         }
+        if self.device=="DMA2D" {
+            return if self.exclusive && read && write && dma && self.rights.len()==3 && first==0 && last==0 {
+                Ok(())
+            } else {Err("DMA2D requires exclusive read, write and DMA on endpoint 0")}
+        }
         if self.device == "FMC" {
             return if !mpu && self.exclusive && (read||write) && self.rights.iter().all(|r|matches!(r,Read|Write))
                 && first%4==0 && last%4==3 && last<d.parameter {

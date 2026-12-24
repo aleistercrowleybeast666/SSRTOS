@@ -8,11 +8,15 @@ mod events;
 #[cfg(any(test, feature = "ip-recover"))]
 mod recovery;
 mod routed;
+#[cfg(any(test,feature="ip-dma2d"))]
+pub mod raster;
 #[cfg(any(test, feature = "uart-events"))]
 mod uart_events;
 #[cfg(any(test, feature = "ip-scan"))]
 mod scan;
 pub trait FrameIo: Registers {
+    #[cfg(any(test,feature="ip-dma2d"))]
+    fn raster_surface(&self) -> Option<(u32,u32)>{None}
     /// A checked index into the kernel's fixed 64-byte DMA allocations.
     fn dma_buffer(&self, _index: u8) -> Option<u32> {
         None
@@ -82,6 +86,8 @@ impl Host {
 #[derive(PartialEq, Eq, Clone, Copy)]
 enum Phase {
     Idle,
+    #[cfg(any(test,feature="ip-dma2d"))]
+    Raster,
     ShiftOut,
     ShiftIn,
     Drain,
@@ -114,6 +120,8 @@ pub struct Controller<'a, R> {
     #[cfg(any(test, feature = "ip-recover"))]
     recovery: recovery::Clear,
     phase: Phase,
+    #[cfg(any(test,feature="ip-dma2d"))]
+    surface_owner:Option<u16>,
     internal: bool,
     base: u32,
     mode: u32,
@@ -142,6 +150,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             #[cfg(any(test, feature = "ip-recover"))]
             recovery: recovery::Clear::new(),
             phase: Phase::Idle,
+            #[cfg(any(test,feature="ip-dma2d"))]
+            surface_owner:None,
             internal: false,
             base: 0,
             mode: 0,
@@ -538,6 +548,10 @@ impl<'a, R: FrameIo> Controller<'a, R> {
 }
 
 impl<R: FrameIo> Port for Controller<'_, R> {
+    #[cfg(any(test, feature = "ip-dma2d"))]
+    fn forget_owner(&mut self, owner:u16) {
+        if self.surface_owner==Some(owner){self.surface_owner=None;}
+    }
     #[cfg(any(test, feature = "ip-burst"))]
     fn dma_for(&self, device: u16) -> bool {
         self.devices
@@ -581,6 +595,10 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss {
         if self.phase != Phase::Idle || self.armed() {
             return Err(SsResult::Busy);
+        }
+        #[cfg(any(test,feature="ip-dma2d"))]
+        if op.bus==Bus::Raster {
+            return self.begin_raster(op,bytes);
         }
         self.resolve(op, bytes.len())?;
         self.tx_len = bytes.len();
@@ -637,6 +655,8 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         self.step()
     }
     fn step(&mut self) -> Ss<Option<&[u8]>> {
+        #[cfg(any(test,feature="ip-dma2d"))]
+        if self.phase==Phase::Raster {return self.poll_raster();}
         #[cfg(any(test, feature = "ip-events"))]
         if let Some(p) = self.route.filter(|p| p.events()) {
             return if self.event_poll(p)? {
@@ -682,6 +702,8 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     }
 
     fn abort(&mut self) -> Ss {
+        #[cfg(any(test,feature="ip-dma2d"))]
+        if self.phase==Phase::Raster {return self.abort_raster();}
         #[cfg(any(test, feature = "ip-recover"))]
         if self.recovery.active() {
             return self.clear_finish(self.route.ok_or(SsResult::State)?);

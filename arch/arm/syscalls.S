@@ -842,6 +842,14 @@ ss_driver_uart_irq_start:
     bx lr
 #endif
 
+#ifdef SS_DMA2D
+.global ss_driver_dma2d_start
+.thumb_func
+ss_driver_dma2d_start:
+    ss_call 190
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

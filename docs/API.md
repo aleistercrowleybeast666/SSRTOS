@@ -163,6 +163,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |timer_read / pwm_write|计数指针或通道和脉宽（µs）|读或写，立即|
 |dac_write_pair|同一 DAC 的通道 1、2，两个 12 位原始值。双通道保持寄存器单次写入|需同时启用并授权两个通道。模拟建立时间取决于器件与负载|
 |uart_lin_send_break_try / uart_lin_take_break_try|启用 LIN 的 USART，发出间隔或领取检测标志|按方向授权，无空位或无事件返回 WOULD_BLOCK|
+|dma2d_start|H743 专用 RGB565 缓冲区。栈上 SsDma2dRequest，首次完整填充，支持无交叠复制、单行上传 1..24 像素或读取 1..32 像素|端点 0 独占读写和 DMA，通过 bus_poll_try 或 bus_cancel 完成。取消及重新授权后必须重新完整填充|
 |uart_irq_start|独占串口 event_irq=1，端点 0，TX 与定长 RX 合计 1..64 字节，9 位用小端双字节|按方向读写授权，完成需发完最后一帧且收齐请求。通过 bus_poll 和 bus_cancel 管理票据|
 |uart_tx_complete_try|查询发送器 TC，适用于 RS485 等需要区分数据写入和帧结束的模式|write。未完成返回 WOULD_BLOCK，完成不代表对端收到|
 |adc_read / dac_write|通道，读出或写入原始 12 位值|Protected 或 stepped=1 时 ADC 首次及未就绪返回 WOULD_BLOCK，同线程同通道重试。其余 ADC 同步，DAC 写立即|

@@ -126,6 +126,7 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (p.hardware.flash_writable(),180,184),
         (p.has_lptim(),185,188),
         (p.uart_events(),189,189),
+        (p.has_dma2d(),190,190),
         (sim, 250, 250),
         (p.native_storage(), 155, 155),
     ] {
@@ -658,7 +659,7 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
         for (r, d) in rows.chunks_exact(16).zip(&devices) {
             let kind = [
                 "Gpio", "Usart2", "Spi1", "I2c1", "Can1", "Tim2", "Adc1", "Dac", "Flash", "Sdio",
-                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3", "Usb", "Route", "Iwdg","Wwdg","Rtc","Fmc",
+                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3", "Usb", "Route", "Iwdg","Wwdg","Rtc","Fmc","Dma2d",
             ]
             .get(r[0] as usize)
             .ok_or("invalid device kind")?;

@@ -485,3 +485,77 @@ fn irq_serial_preserves_grants_and_cannot_substitute_for_dma() {
         Err(SsResult::Invalid)
     );
 }
+
+#[test]
+fn raster_requires_one_complete_exclusive_grant_and_quarantines_stuck_abort() {
+    let cmd = Transfer {
+        bus: Bus::Raster,
+        endpoint: 0,
+        receive: 0,
+        ..OP
+    };
+    let grant = Capability {
+        first: 0,
+        last: 0,
+        rights: READ | WRITE | crate::DMA,
+        ..GRANT
+    };
+    let mut s = Service::new(
+        Mock {
+            stuck: true,
+            ..Mock::default()
+        },
+        20,
+    );
+    let mut m = Manager::<1>::new();
+    for g in [
+        Capability {
+            rights: READ | WRITE,
+            ..grant
+        },
+        Capability {
+            rights: READ | crate::DMA,
+            ..grant
+        },
+        Capability {
+            rights: WRITE | crate::DMA,
+            ..grant
+        },
+        Capability {
+            exclusive: false,
+            ..grant
+        },
+        Capability { owner: 2, ..grant },
+    ] {
+        assert_eq!(
+            s.start(&mut m, &[g], cmd, &[0; 16], 1),
+            Err(SsResult::Denied)
+        );
+    }
+    assert_eq!(s.port.starts, 0);
+    let generation = s.start(&mut m, &[grant], cmd, &[0; 16], 1).unwrap();
+    let ticket = Transaction {
+        owner: 1,
+        thread: 2,
+        device: 0,
+        generation,
+    };
+    s.tick(&mut m, 6);
+    assert!(s.pending(1, None) && m.active(1));
+    assert_eq!(
+        s.poll(&mut m, ticket, 7, |_| panic!()),
+        Err(SsResult::Fault)
+    );
+    assert_eq!(s.revoke(&mut m, 1, None), Err(SsResult::Busy));
+    assert_eq!(
+        s.start(&mut m, &[grant], cmd, &[0; 16], 8),
+        Err(SsResult::Busy)
+    );
+    s.port.stuck = false;
+    s.revoke(&mut m, 1, None).unwrap();
+    assert_eq!(s.cancel(&mut m, ticket), Err(SsResult::Stale));
+    assert_ne!(
+        s.start(&mut m, &[grant], cmd, &[0; 16], 9).unwrap(),
+        generation
+    );
+}

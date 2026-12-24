@@ -52,6 +52,7 @@ DEVICE_METHODS = {
      "uart_dma_start","uart_irq_start","uart_tx_complete_try"): instances("USART", "UART", "LPUART"),
     ("lin_send_break_try","lin_take_break_try"): instances("USART", "UART"),
     ("transmit_async", "completion_try"): ["USART2"],
+    ("dma2d_start",): ["DMA2D"],
     ("sdram_window","sdram_read_word","sdram_write_word"): ["FMC"],
     ("flash_read","flash_layout","flash_data_read","flash_erase_start","flash_program_start","flash_complete_try"): ["FLASH"],
     ("sdio_command", "sd_read_try", "card_try"): ["SDIO", "SDMMC1"],

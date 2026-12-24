@@ -31,6 +31,32 @@ typedef struct
     uint8_t data[SS_DRIVER_PACKET_BYTES];
 } SsBusRequest;
 
+typedef enum
+{
+    SS_DMA2D_FILL = 0,
+    SS_DMA2D_COPY = 1,
+    SS_DMA2D_UPLOAD = 2,
+    SS_DMA2D_READ = 3
+} SsDma2dCommand;
+
+/* RGB565, coordinates and dimensions in pixels. Zero unused fields.
+ * Stack only. Initialize ownership with a full FILL. COPY cannot overlap.
+ * UPLOAD accepts one row of up to 24 pixels. READ returns up to 32
+ * pixels in one row as little-endian pairs via ss_driver_bus_poll_try. */
+typedef struct
+{
+    uint32_t generation;
+    uint16_t x;
+    uint16_t y;
+    uint16_t width;
+    uint16_t height;
+    uint16_t source_x;
+    uint16_t source_y;
+    uint16_t color;
+    uint16_t reserved;
+    uint16_t pixels[24];
+} SsDma2dRequest;
+
 typedef struct
 {
     uint32_t length;
@@ -109,6 +135,8 @@ SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, S
  * IDLE may complete with a nonempty prefix of the requested RX count.
  * In circular RX mode this call accepts TX only. */
 SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);
+/* command is an SsDma2dCommand. Use the returned generation for poll/cancel. */
+SsResult ss_driver_dma2d_start(SsId id, uint32_t command, SsDma2dRequest *request, SsTick timeout);
 /* event_irq UART, endpoint 0. TX plus exact RX <= 64 bytes. Nine-bit
  * data uses little-endian pairs. Completion includes the last stop bit. */
 SsResult ss_driver_uart_irq_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);

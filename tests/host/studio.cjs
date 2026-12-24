@@ -156,7 +156,7 @@ async function main() {
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
-  const created = await command(['new', primary, ...(process.argv.includes('--f411-spi')?['components','--mcu','STM32F411CEU6']:process.argv.includes('--compact-m0')?['minimal','--mcu','STM32C071FBP6']:process.argv.includes('--compact-chip')?['minimal','--mcu','STM32F401CCU6']:vendorTest?['minimal','--mcu','STM32H743ZGT6']:(process.argv.includes('--fmc')||process.argv.includes('--internal-data')||process.argv.includes('--lptim')||process.argv.includes('--sleep')||process.argv.includes('--multics'))?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
+  const created = await command(['new', primary, ...(process.argv.includes('--f411-spi')?['components','--mcu','STM32F411CEU6']:process.argv.includes('--compact-m0')?['minimal','--mcu','STM32C071FBP6']:process.argv.includes('--compact-chip')?['minimal','--mcu','STM32F401CCU6']:vendorTest?['minimal','--mcu','STM32H743ZGT6']:(process.argv.includes('--fmc')||process.argv.includes('--internal-data')||process.argv.includes('--lptim')||process.argv.includes('--sleep')||process.argv.includes('--raster')||process.argv.includes('--multics'))?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
   assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -264,6 +264,11 @@ async function main() {
     }
     if(process.argv.includes('--multics')){
       await require('./studio_multics.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--raster')){
+      await require('./studio_raster.cjs')(form)
       assert.deepEqual(errors,[])
       return
     }

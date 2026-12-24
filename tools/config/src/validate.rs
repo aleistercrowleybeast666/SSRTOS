@@ -754,6 +754,9 @@ impl Project {
         }
         self.check_flash_owner()?;
         for (i, (source, resolved)) in h.devices.iter().zip(&devices).enumerate() {
+            if source.name=="DMA2D" && resolved.enabled && !used.get("DMA2D").is_some_and(|(_,e)| *e){
+                return Err(error("SS208",format!("devices[{i}]"),"enabled DMA2D requires one exclusive surface owner"));
+            }
             if source.name=="FMC" && resolved.enabled && !used.get("FMC").is_some_and(|(_,e)| *e){
                 return Err(error("SS208",format!("devices[{i}]"),"enabled FMC requires an exclusive SDRAM owner"));
             }

@@ -992,3 +992,10 @@ SPI 标量兼容路径已去掉 SPI1 和 PA4 限制，支持每个控制器分�
 复用 WFI 和时钟启动表，在 hardware.toml 及 SSStudio 提供可选的 [sleep_clocks](STM32_CLOCKS.md#wfi-空闲时的-apb-时钟)。默认配置不增加 RCC 写操作。已分配设备、别名、后端及预算计时器禁止门控，外部代码自行声明保留项。未启用深睡、STOP 或动态变频。
 
 [167 条门控映射](../tests/engineering/sleep-map.json)核对 12 份 CMSIS 头，主机复核运行和睡眠位。[8 个目标工程](../tests/engineering/sleep-build.json)含 2 个 Protected，拒绝 30 项冲突及 24 个启动表字节变异。SSStudio H743 保存、重读、保留和关闭测试通过。清理可重建的调试缓存后，387 项 Rust 主机测试通过。跨 WFI 的外设进展、唤醒延时与功耗待实测。
+
+## 驱动第 8j 阶段 · H743 原生 DMA2D
+
+Native 的 Standard 与 Protected 共用静态 AXI RGB565 区和异步事务。新增 SVC 190、C/Rust 对称入口、SSStudio 容量与权限编辑。默认裁剪。只开放矩形、颜色与小段像素，取消或应用重启后要求重新填充。硬件未确认静止时不交还。未改调度、MPU、计费、恢复算法和 Lean 内核模型。
+
+- 初次模型用例写错 SCB_CCR 模拟地址，实际走了缓存关闭分支。纠正后检查三行无效化和清理。复查纠正了所有者清理错误依赖 ip-burst 的条件。392 项主机测试通过，含 5 项新增，端口离线检查含 47 项源码及 14 项汇编链接反例，桌面 --raster 通过。
+- 首轮 Protected 因 SS421 缺端点约束停止。补充 Lean 静态授权、尺寸、容量和掩码约束。[四个独立 ARM 镜像](../tests/engineering/dma2d-build.json)通过构建与复核，覆盖 C/Rust、缓存开关，两份 Protected 各 134 个配置定理。拒绝 10 个不合法配置和 4 处制品变化。320 × 240 表面为 153600 B。对照 [驱动边界](STM32_DRIVERS.md#h743-dma2d-与片内画面)。没有实机结论，不能外推显示输出或总线时延。

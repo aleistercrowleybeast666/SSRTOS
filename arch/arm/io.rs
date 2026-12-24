@@ -55,20 +55,34 @@ struct Lines([[u8; 64]; super::BURST_SLOTS]);
 static DMA_LINES: super::SingleCore<Lines> =
     super::SingleCore(super::UnsafeCell::new(Lines([[0; 64]; super::BURST_SLOTS])));
 
-// Only generated peripheral data registers on naturally aligned boundaries.
+#[cfg(ss_dma2d)]
+#[repr(C, align(32))]
+struct Surface([u8; super::RASTER_BYTES]);
+#[cfg(ss_dma2d)]
+#[used]
+#[link_section = ".bss.ss_raster_surface"]
+#[export_name = "ss_raster_surface"]
+static RASTER: super::SingleCore<Surface> =
+    super::SingleCore(super::UnsafeCell::new(Surface([0; super::RASTER_BYTES])));
+
+// Naturally aligned register accesses and private, prevalidated AXI windows.
 #[cfg(ss_bus)]
 impl ss_stm32::bus::FrameIo for Io {
+    #[cfg(ss_dma2d)]
+    fn raster_surface(&self) -> Option<(u32, u32)> {
+        Some((RASTER.0.get() as u32, super::RASTER_BYTES as u32))
+    }
     #[cfg(ss_burst)]
     fn dma_buffer(&self, index: u8) -> Option<u32> {
         (usize::from(index) < super::BURST_SLOTS)
             .then(|| DMA_LINES.0.get() as u32 + u32::from(index) * 64)
     }
     fn read_half(&mut self, a: u32) -> u16 {
-        // SAFETY: the selected SPI IP places RXDR/DR at aligned offsets.
+        // SAFETY: the SPI register or validated RGB565 pixel is aligned.
         unsafe { read_volatile(a as *const u16) }
     }
     fn write_half(&mut self, a: u32, value: u16) {
-        // SAFETY: only a validated static SPI route supplies this address.
+        // SAFETY: validated static SPI route or owned RGB565 pixel.
         unsafe { write_volatile(a as *mut u16, value) }
     }
 }

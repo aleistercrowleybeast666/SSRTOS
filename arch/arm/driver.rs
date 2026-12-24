@@ -72,6 +72,11 @@ pub(super) fn init() -> Ss {
         if matches!(d.kind,Kind::Can1|Kind::Fdcan1) && d.enabled {
             continue
         }
+        #[cfg(ss_dma2d)]
+        if d.kind==Kind::Dma2d {
+            if d.enabled {ss_stm32::bus::raster::initialize(&mut board.io)?;}
+            continue
+        }
         #[cfg(ss_fmc)]
         if d.kind==Kind::Fmc {
             if d.enabled {ss_stm32::sdram::fmc::start(&mut board.io,&FMC_PLAN)?;}
@@ -187,7 +192,7 @@ impl Runtime {
             return self.adc_read(frame, b);
         }
         #[cfg(ss_bus)]
-        if (150..=153).contains(&op) || cfg!(ss_uart_events)&&op==189 || cfg!(ss_uart_burst)&&op==164 || cfg!(ss_adc_scan)&&op==165 || cfg!(ss_bus_recover)&&op==166 {
+        if (150..=153).contains(&op) || cfg!(ss_dma2d)&&op==190 || cfg!(ss_uart_events)&&op==189 || cfg!(ss_uart_burst)&&op==164 || cfg!(ss_adc_scan)&&op==165 || cfg!(ss_bus_recover)&&op==166 {
             return self.bus_call(frame, op, device, b);
         }
         #[cfg(ss_uart_ring)]

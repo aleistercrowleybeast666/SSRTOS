@@ -314,6 +314,13 @@ fn endpoint_facts(
             };
             format!("({rx} = 1 ∨ {rx} = 2) ∧ ({bits} = 1 ∨ ({bits} = 3 ∧ {rx} = 2)) ∧ {} = true ∧ {hi} < {end}", g.exclusive)
         }
+        "DMA2D"=>{
+            let (width,height)=(rx&0xffff,rx>>16);
+            f.add("Endpoints",format!(
+                "{rx} = {height} * 65536 + {width} ∧ 0 < {width} ∧ {width} ≤ 1024 ∧ 0 < {height} ∧ {height} ≤ 1024 ∧ 2 * {width} * {height} ≤ 262144 ∧ (2 * {width} * {height}) % 32 = 0"
+            ));
+            format!("{lo} = 0 ∧ {hi} = 0 ∧ {bits} = 35 ∧ {} = true ∧ {} = 1 ∧ {} = 0",g.exclusive,d.mask,d.pins.len())
+        }
         "FMC"=>format!("{mpu} = false ∧ {} = true ∧ {bits} = {rw} ∧ {lo} % 4 = 0 ∧ {hi} % 4 = 3 ∧ {hi} < {rx}",g.exclusive),
         n if ss_config::lptim::instance(n)=>format!("{hi} = 0 ∧ {bits} = 3 ∧ {} = true ∧ {routed} = true ∧ {rx} > 0",g.exclusive),
         "USB"=>format!("{hi} = 0 ∧ {bits} = 3 ∧ {} = true",g.exclusive),
@@ -568,6 +575,10 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
                 } else {
                     format!("{mask} ≥ 32 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ ({mask} % 2 = 1 → 0 < {rx}) ∧ ({mask} / 2 % 2 = 1 → 0 < {tx})")
                 }
+            } else if h.devices[d].name=="DMA2D" {
+                let bytes=p.raster_bytes().ok_or("missing DMA2D surface")?;
+                let param=devices[d].parameter;
+                format!("{mask} = 35 ∧ {exclusive} = true ∧ {bytes} = 2 * ({param} % 65536) * ({param} / 65536) ∧ {} = false",h.devices[d].dma.is_some())
             } else {
                 format!(
                     "{mask} ≥ 32 → {} = true ∧ {mask} / 2 % 2 = 1",

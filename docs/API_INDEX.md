@@ -1,6 +1,6 @@
 # C 与 Rust 接口索引
 
-SDK 头文件有 160 个 C 入口，Rust 提供 164 个公开函数或方法，对应其中 151 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
+SDK 头文件有 161 个 C 入口，Rust 提供 165 个公开函数或方法，对应其中 152 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。
 其中 9 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。
 
 索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。参数、配额、权限、超时和错误语义见[接口说明](API.md)。名称对应关系不能证明 ABI 或函数行为等价。
@@ -78,6 +78,7 @@ SDK 头文件有 160 个 C 入口，Rust 提供 164 个公开函数或方法，�
 |`SsResult ss_driver_spi_start(SsId id, uint32_t cs, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::spi_start`](../sdk/rust/src/lib.rs)<br>[`ss::driver::Device::spi_exchange_start`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_i2c_start(SsId id, uint32_t address, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::i2c_start`](../sdk/rust/src/lib.rs)<br>[`ss::driver::Device::i2c_start_at`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_uart_dma_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::uart_dma_start`](../sdk/rust/src/lib.rs)|
+|`SsResult ss_driver_dma2d_start(SsId id, uint32_t command, SsDma2dRequest *request, SsTick timeout);`|[`ss::driver::Device::dma2d_start`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_uart_irq_start(SsId id, uint32_t endpoint, SsBusRequest *request, SsTick timeout);`|[`ss::driver::Device::uart_irq_start`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_adc_scan_start(SsId id, SsTick timeout, uint32_t *generation);`|[`ss::driver::Device::adc_scan_start`](../sdk/rust/src/lib.rs)|
 |`SsResult ss_driver_rtc_read_try(SsId id, uint32_t *unix_seconds);`|[`ss::driver::Device::rtc_read_try`](../sdk/rust/src/lib.rs)|

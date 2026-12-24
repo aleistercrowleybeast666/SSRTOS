@@ -604,6 +604,32 @@ pub mod driver {
     }
     pub const PACKET_BYTES: usize = 64;
 
+    #[repr(u32)]
+    #[derive(Clone, Copy)]
+    pub enum Dma2dCommand {
+        Fill = 0,
+        Copy = 1,
+        Upload = 2,
+        Read = 3,
+    }
+
+    /// RGB565 coordinates and dimensions in pixels. Initialize unused fields to zero.
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    pub struct Dma2dRequest {
+        pub generation: u32,
+        pub x: u16,
+        pub y: u16,
+        pub width: u16,
+        pub height: u16,
+        pub source_x: u16,
+        pub source_y: u16,
+        pub color: u16,
+        pub reserved: u16,
+        pub pixels: [u16; 24],
+    }
+    const _: () = assert!(core::mem::size_of::<Dma2dRequest>() == 68);
+
     #[repr(C)]
     struct BusRequest {
         tx_length: u32,
@@ -662,6 +688,7 @@ pub mod driver {
         fn ss_driver_watchdog_refresh_try(id:u16)->i32;
         fn ss_driver_i2c_recover_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
         fn ss_driver_adc_scan_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
+        fn ss_driver_dma2d_start(id: u16, command: u32, request: *mut Dma2dRequest, timeout: u32) -> i32;
         fn ss_driver_uart_irq_start(id: u16, endpoint: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_uart_dma_start(id: u16, endpoint: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_spi_start(id: u16, cs: u32, req: *mut BusRequest, timeout: u32) -> i32;
@@ -955,6 +982,13 @@ pub mod driver {
             // SAFETY: output is a writable stack word for this call.
             checked(unsafe { ss_driver_adc_scan_start(self.0,timeout,&mut generation) })?;
             Ok(generation)
+        }
+        /// Full fill before access. Copy non-overlapping rectangles, upload up to
+        /// 24 pixels or poll for up to 32 little-endian pixels from a single row.
+        pub fn dma2d_start(self, command: Dma2dCommand, mut request: Dma2dRequest, timeout: u32) -> Result<u32> {
+            // SAFETY: writable local copy, checked layout, synchronous copy in SVC.
+            checked(unsafe { ss_driver_dma2d_start(self.0, command as u32, &mut request, timeout) })?;
+            Ok(request.generation)
         }
         /// Interrupt UART, exact lengths, TX + RX <= 64 bytes. Use little-endian
         /// pairs for nine data bits. The ticket includes the last TX stop bit.

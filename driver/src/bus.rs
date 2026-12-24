@@ -10,6 +10,7 @@ pub enum Bus {
     I2c,
     Uart,
     UartIrq,
+    Raster,
     Adc,
     Recover,
 }
@@ -41,6 +42,14 @@ impl Transfer {
             || self.receive > CAPACITY
         {
             return Err(SsResult::Invalid);
+        }
+        if self.bus == Bus::Raster {
+            if !(16..=CAPACITY).contains(&tx) || self.endpoint>3 {
+                return Err(SsResult::Invalid);
+            }
+            return grants.iter().any(|g| g.exclusive &&
+                g.check(self.owner, self.device, READ | WRITE | super::DMA,0,0).is_ok())
+                .then_some(()).ok_or(SsResult::Denied);
         }
         if self.bus == Bus::Recover {
             if tx + self.receive != 0 || self.endpoint != 0 {
@@ -132,6 +141,8 @@ impl Transfer {
 /// the request synchronously and return only its own completed data.
 /// Abort succeeds only after the local controller has relinquished the bus.
 pub trait Port {
+    /// Drop any private session state even when there is no pending ticket.
+    fn forget_owner(&mut self, _owner: Id) {}
     /// DMA controllers use a dedicated right and must be drained even on partial start.
     fn dma_for(&self, _device: Id) -> bool {
         false
@@ -310,6 +321,9 @@ impl<P: Port> Service<P> {
         owner: Id,
         thread: Option<u8>,
     ) -> Ss {
+        if thread.is_none() {
+            self.port.forget_owner(owner);
+        }
         if let Some(t) = self.active.filter(|t| matches(*t, owner, thread)) {
             self.abort(manager, t)?;
         }

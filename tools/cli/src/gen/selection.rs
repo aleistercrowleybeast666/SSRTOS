@@ -19,6 +19,7 @@ fn family(name: &str) -> Fallible<&'static str> {
         "SDIO" | "SDMMC1" => Ok("ip-sd"),
         "QUADSPI" => Ok("ip-qspi"),
         "FMC" => Ok("ip-fmc"),
+        "DMA2D" => Ok("ip-dma2d"),
         "USB" => Ok("ip-usb"),
         "RTC" => Ok("ip-rtc"),
         "IWDG" | "WWDG" => Ok("ip-watchdog"),

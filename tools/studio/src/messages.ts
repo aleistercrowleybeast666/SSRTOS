@@ -1,5 +1,11 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  '端点 0 需独占读、写与 DMA。首次访问及取消后先填满画面。':
+    'Grant exclusive read, write and DMA to endpoint 0. Fill the whole surface before first access and after cancellation.',
+  '宽度（像素）': 'Width (pixels)',
+  '高度（像素）': 'Height (pixels)',
+  '边长 1–1024，容量为 32 字节的倍数，最多 256 KiB。':
+    'Each side must be 1–1024. The surface must occupy a multiple of 32 bytes, at most 256 KiB.',
   空闲时钟: 'Idle clocks',
   管理睡眠时钟: 'Manage sleep clocks',
   '仅控制 WFI 期间的 APB 时钟。保留已分配设备和预算定时器。未启用时沿用复位配置。':

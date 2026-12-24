@@ -247,3 +247,26 @@ settings = { init=1, prescaler=8, counts=320 }
 LPUART 使用同一组 ss_driver_uart 接口、独立的分频规则和板级时钟选择。SSStudio 中按封装选 TX/RX 和可用流控引脚。G474 可用 DMA1/2 与 DMAMUX 请求 34/35，H743 当前支持轮询和 RX 中断，BDMA 暂未适配。详见[时钟和波特率](STM32_CLOCKS.md#lpuart1-和低波特率)。Standard 还可以选本地 HAL 或 LL 轮询接口，分别用 HAL UART 和 LL LPUART 头文件。两种后端都保持平台初始化和静态所有权。
 
 [交叉构建和拒绝用例](../tests/engineering/lpuart-build.json)包括 G474 LSE、H743 预分频、环形 DMA、IDLE、厂商轮询和 H743 SPI6 的默认时钟回归。没有测量实际波特率，也没有使用开发板。
+
+## H743 DMA2D 与片内画面
+
+此预览实现可在 H743 的 AXI SRAM 上做 RGB565 矩形填充及不重叠复制。使用同一 `ss_driver_bus_poll_try` / `ss_driver_bus_cancel` 票据接口。单行写入 1–24 个像素和读回 1–32 个像素由 CPU 复制，每次维护至多三个完整缓存行。未实现 LTDC 扫描输出、外部显存、格式转换、CLUT 和混合。像素为小端，不依赖 [ES0392 §2.2.29](https://www.st.com/resource/en/errata_sheet/es0392-stm32h742xig-stm32h743xig-stm32h750xb-stm32h753xi-device-errata-stmicroelectronics.pdf) 指出的字节交换功能。寄存器见 [RM0433 的 Chrom-ART 章节](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)。
+
+```toml
+# hardware.toml，使用主 RAM，不选 DTCM，无须 IRQ、DMA Stream 或引脚
+[[devices]]
+name = "DMA2D"
+settings = { init = 1, width = 320, height = 240 }
+```
+
+```toml
+# system.toml，加入所有者的 permissions，要求周期节拍和授权检查
+permissions = [
+  {device="DMA2D",first=0,last=0,rights=["read","write","dma"],exclusive=true}
+]
+```
+
+- 预留宽 × 高 × 2 字节内核私有空间，上例为 153,600 B。边长 1–1024 像素，容量为 32 B 倍数且不超过 256 KiB，还须放得下内核及应用。ELF 验证检查 `ss_raster_surface` 长度、AXI 可达性、对齐、与 MSP 和其他 DMA 缓冲区的分离。Standard 平坦内存下用户须自律，不能依赖硬件隔离。
+- 冷启动，不继承活动 DMA 或脏缓存。用栈上清零的 `SsDma2dRequest` 设置坐标、大小与颜色，首次使用 `SS_DMA2D_FILL` 填充整个区域。调用 `ss_driver_dma2d_start`，超时 1 至 tick_hz，成功取得 generation。轮询返回 SS_WOULD_BLOCK 时让出执行机会。完成后才可读写。READ 的结果通过 SsDriverPacket 返回，小端两字节一像素。Rust 对应 `ss::driver::{Device, Dma2dCommand, Dma2dRequest}`。
+- 整面初始化成功前、取消后及应用重启后，局部操作返回状态错误。线程结束仅撤销本线程票据，画面按应用持有。无法确认停止时保留隔离，禁止直接复用。取消不承诺回滚已经写入的像素。时间预算限制应用的 CPU，不保证 DMA 对 AXI 总线的干扰上界。
+- [离线用例](../tests/engineering/raster_build.py)及 [寄存器模型](../platform/stm32/src/bus/raster/tests.rs) 分别检查配置、制品与读写序列。实机须用缓存开关对照图案、交错读写、满屏传输中重启和总线竞争观察，当前为 Experimental。
