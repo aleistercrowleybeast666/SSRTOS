@@ -1,5 +1,15 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  空闲时钟: 'Idle clocks',
+  管理睡眠时钟: 'Manage sleep clocks',
+  '仅控制 WFI 期间的 APB 时钟。保留已分配设备和预算定时器。未启用时沿用复位配置。':
+    'Control APB clocks during WFI. Assigned devices and the budget timer stay clocked. Leave off for reset defaults.',
+  关闭未分配的睡眠时钟: 'Gate unused controllers in sleep',
+  '仅涉及下列控制器。外部代码需要的时钟请手动保留。':
+    'Only the controllers listed below are affected. Keep clocks needed by external code.',
+  额外保留: 'Also keep',
+  明确关闭: 'Explicitly gate',
+  '按实例名填写，多个用英文逗号分隔。': 'Use comma-separated instance names.',
   'I²C 支持 10–400 kHz。': 'I²C supports 10–400 kHz.',
   '原生 I²C 支持 10–1000 kHz。超过 400 kHz 需 Fast-mode Plus，升降时间均不超过 120 ns。':
     'Native I²C accepts 10–1000 kHz. Above 400 kHz use Fast-mode Plus with rise and fall times up to 120 ns.',

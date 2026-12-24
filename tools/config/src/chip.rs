@@ -437,6 +437,7 @@ impl Chip {
             cpu_hz: self.clock_hz,
             platform: None,
             clock: None,
+            sleep_clocks: None,
             flash_bytes: self.flash_bytes,
             ram_bytes: self.ram_bytes,
             ram_bank: crate::RamBank::Main,

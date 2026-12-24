@@ -264,6 +264,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
                 info["clocks"] = json!(project.rates()?);
                 info["watchdogs"]=json!(project.supervision()?);
                 info["initialization"] = json!(project.clock_plan()?);
+                info["sleep_clocks"] = json!(project.sleep_plan()?);
                 Ok(info)
             }
         }

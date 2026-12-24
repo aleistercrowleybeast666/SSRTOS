@@ -91,6 +91,7 @@ export type Hardware = {
   board: string
   cpu_hz: number
   clock?: Json
+  sleep_clocks?: { gate_unused: boolean; keep: string[]; gate: string[] }
   platform?: string
   bindings?: Record<string, string>
   remap?: string[]

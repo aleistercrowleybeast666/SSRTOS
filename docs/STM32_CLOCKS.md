@@ -159,3 +159,21 @@ G474 LPTIM1 和 H743 LPTIM1..5 可用独占内部计数。H7 的 3、4、5 共�
 G474 的 LPUART1 默认取 PCLK1，H743 默认取 PCLK4。也可在 `[clock.options.kernels]` 选择 `LPUART1 = "LSE"` 并在 options 确认 `lse_hz = 32768`。LSE 作为外设源不改变 CPU 时钟。使用 9600 baud 时预分频 1、BRR 为 874，来自四舍五入的 256 × 32768 / 9600。不能在该时钟下要求 115200 baud。求解检查分频后内核时钟与波特率的比值 3 至 4096、BRR 范围 0x300 至 0xFFFFF 以及量化偏差不超过 2%。实际晶体容差和链路双方误差仍需集成方核查。见 [ST RM0440](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=1789) 和 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的 LPUART 章节。
 
 在 G4/H7 的 USART、UART、LPUART 设备 settings 中可指定 `prescaler`，取 1、2、4、6、8、10、12、16、32、64、128、256。省略时普通串口保持除 1，低功耗串口选可用的最小分频。例，64 MHz、9600 baud 的 LPUART1 使用除 2 和 BRR 853333。IOC 中 ClockPrescaler 值会导入。LPUART1 不提供 8 倍过采样和 LIN。低速时钟的启动确认有采样上限，恢复路径未就绪时返回 WOULD_BLOCK。只配置静态时钟，不承诺 STOP 模式唤醒。
+
+## WFI 空闲时的 APB 时钟
+
+SSStudio 在硬件页提供“空闲时钟”。默认关闭管理，不改动旧工程的低功耗时钟位。启用后在 `hardware.toml` 生成可选表。下例为 H743，假设项目没有使用 TIM12，外部代码需要 SPI6 和 UART8。
+
+```toml
+[sleep_clocks]
+gate_unused = true
+keep = ["SPI6", "UART8"]
+gate = ["TIM12"]
+```
+
+- `keep` 显式保留，`gate` 显式关闭。启用 `gate_unused` 会对[已建模的 APB 子集](../tools/config/src/clock/sleep/map.rs)中未分配且未要求保留的控制器关闭睡眠时钟。若只需要精确指定，使用 `gate_unused=false`。
+- 始终为该子集内的设备声明、应用别名目标、厂商后端和保留的预算定时器保留时钟。即使设备未初始化也按已声明处理。关闭这些时钟、未知控制器、跨列表重复配置均报 SS221。仅通过外部应用代码启用的资源无法自动推断，集成方需加到 keep。
+- 启动阶段写入 RCC 的 LPENR 或 SMENR 并回读，`ss platform <工程目录> --json` 的 `sleep_clocks` 列出计划，`ss verify` 复核最终映像。没有额外的调度器路径或用户态 RCC 接口。低功耗计时器和唤醒源还需要匹配的源时钟与 IRQ 配置，保留睡眠时钟本身不会创建唤醒事件。
+- 覆盖 F401/F405/F407/F411/F415/F417、G474、H743、C031/C071 和 G071 的已建模 UART、SPI、I²C、TIM、LPTIM。F103 没有该适配。保持 SRAM、DMA、Cache、Flash、电源域和 CPU 时钟配置不变。未进入 STOP 或 Standby。此功能与 Standard 的空闲节拍抑制分开配置，Protected 的周期预算要求保持原样。
+
+[生成器](../tools/stm32/sleep.py)用本机 CMSIS 设备头交叉检查运行与睡眠寄存器的偏移、门控位和实例名。参见 [12 份输入摘要及许可说明](../tests/engineering/sleep-map.json)、[8 份 ARM 制品与负例](../tests/engineering/sleep-build.json)、[F4 参考手册](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f4xx-reference-manual-stmicroelectronics.pdf)和 [C0 参考手册](https://www.st.com/resource/en/reference_manual/dm00781702.pdf)。未启动的设备可能本来就不消耗时钟功率。实际电流、唤醒延迟、首帧完整性和外设跨 WFI 的连续性需要按具体板卡和应用负载测量。

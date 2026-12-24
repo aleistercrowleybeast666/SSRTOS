@@ -59,6 +59,45 @@ function mcuSwap(value: string) {
   })
   if (hw.devices.length) s.notice = tr('已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。')
 }
+function sleepPanel(hw: Hardware, c: Json) {
+  const names = c.sleep_controllers as string[] | undefined
+  const policy = hw.sleep_clocks
+  if (!names?.length && !policy) return ''
+  return panel(
+    tr('空闲时钟'),
+    stack(
+      toggle(
+        tr('管理睡眠时钟'),
+        { manage_sleep: !!policy },
+        'manage_sleep',
+        tr('仅控制 WFI 期间的 APB 时钟。保留已分配设备和预算定时器。未启用时沿用复位配置。'),
+        {
+          render: true,
+          onChange: (on) => {
+            if (on) hw.sleep_clocks = { gate_unused: true, keep: [], gate: [] }
+            else delete hw.sleep_clocks
+          },
+        },
+      ),
+      policy
+        ? stack(
+            toggle(
+              tr('关闭未分配的睡眠时钟'),
+              policy,
+              'gate_unused',
+              tr('仅涉及下列控制器。外部代码需要的时钟请手动保留。'),
+              { render: true },
+            ),
+            grid(
+              field(tr('额外保留'), policy, 'keep', { placeholder: 'USART1, SPI2' }),
+              field(tr('明确关闭'), policy, 'gate', { placeholder: 'TIM3' }),
+            ),
+            note(tr('按实例名填写，多个用英文逗号分隔。') + ' ' + (names ?? []).join(' · ')),
+          )
+        : '',
+    ),
+  )
+}
 function clockPanel(hw: Hardware, c: Json) {
   const plugin = s.catalog.platforms?.find((p: Json) => p.family?.[c.clock_key ?? c.driver])
   if (!plugin) return ''
@@ -355,6 +394,7 @@ export function hardware() {
               ),
     )}</div>`,
     clockPanel(hw, c),
+    sleepPanel(hw, c),
     s.portCheck ? portReview(s.portCheck) : '',
     c.cpu === 'cortex-m7'
       ? panel(

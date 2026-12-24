@@ -156,7 +156,7 @@ async function main() {
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
-  const created = await command(['new', primary, ...(process.argv.includes('--f411-spi')?['components','--mcu','STM32F411CEU6']:process.argv.includes('--compact-m0')?['minimal','--mcu','STM32C071FBP6']:process.argv.includes('--compact-chip')?['minimal','--mcu','STM32F401CCU6']:vendorTest?['minimal','--mcu','STM32H743ZGT6']:(process.argv.includes('--fmc')||process.argv.includes('--internal-data')||process.argv.includes('--lptim')||process.argv.includes('--multics'))?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
+  const created = await command(['new', primary, ...(process.argv.includes('--f411-spi')?['components','--mcu','STM32F411CEU6']:process.argv.includes('--compact-m0')?['minimal','--mcu','STM32C071FBP6']:process.argv.includes('--compact-chip')?['minimal','--mcu','STM32F401CCU6']:vendorTest?['minimal','--mcu','STM32H743ZGT6']:(process.argv.includes('--fmc')||process.argv.includes('--internal-data')||process.argv.includes('--lptim')||process.argv.includes('--sleep')||process.argv.includes('--multics'))?['components','--mcu','STM32H743ZIT6']:[template]), '--shared-sdk'])
   assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -265,6 +265,27 @@ async function main() {
     if(process.argv.includes('--multics')){
       await require('./studio_multics.cjs')(form)
       assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--sleep')){
+      await go('hardware')
+      const opt = k => page.locator('[data-key="'+k+'"]')
+      assert.equal(await opt('manage_sleep').isChecked(),false)
+      await opt('manage_sleep').check()
+      assert(await opt('gate_unused').isChecked())
+      await opt('keep').fill('SPI6, UART8')
+      await opt('gate').fill('TIM5')
+      await page.locator('#issue.error').filter({hasText:'TIM5'}).waitFor()
+      await opt('gate').fill('TIM12')
+      await validate()
+      await trigger('[data-id=save]')
+      assert.deepEqual((await form.editor()).data.model.hardware.sleep_clocks,
+        {gate_unused:true,keep:['SPI6','UART8'],gate:['TIM12']})
+      await opt('manage_sleep').uncheck()
+      await trigger('[data-id=save]')
+      assert.equal((await form.editor()).data.model.hardware.sleep_clocks,undefined)
+      assert.deepEqual(errors,[])
+      console.log("PASS H743 sleep clocks, reserved timer guard, save, reload and opt-out")
       return
     }
     if(process.argv.includes('--lptim')){

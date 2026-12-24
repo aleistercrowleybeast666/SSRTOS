@@ -42,7 +42,7 @@ impl Builder {
         if !sim && dir.starts_with(root.join("tests/simulation")) {
             return Err("SS509 use ss test for simulation-only fixtures".into());
         }
-        if sim && p.hardware.clock.is_some() {
+        if sim && (p.hardware.clock.is_some() || p.hardware.sleep_clocks.is_some()) {
             return Err("SS512 the CPU proxy cannot apply or validate board clock plans".into());
         }
         if sim && p.system.kernel.budget_trace {

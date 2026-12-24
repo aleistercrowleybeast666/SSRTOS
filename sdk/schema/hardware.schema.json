@@ -113,6 +113,16 @@
         }
       ]
     },
+    "sleep_clocks": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/SleepClocks"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "vendor": {
       "anyOf": [
         {
@@ -594,6 +604,30 @@
           "type": "integer",
           "format": "uint8",
           "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "SleepClocks": {
+      "type": "object",
+      "properties": {
+        "gate": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gate_unused": {
+          "default": false,
+          "type": "boolean"
+        },
+        "keep": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false

@@ -986,3 +986,9 @@ SPI 标量兼容路径已去掉 SPI1 和 PA4 限制，支持每个控制器分�
 原生 I²C v2 按 SYSCFG 的控制器位、数字滤波深度和板级边沿求解至 1 MHz 的标称上限。保留 v1 和未适配的 HAL/LL 桥接 400 kHz 上限。识别 IOC 的 I2C_Fast_Plus。时序中数据有效上界采用两个边沿中较慢的一项，部分原先只填很短上升沿的项目可能需要复核下降沿。见[总线时序](STM32_BUSES.md)。
 
 [5 份 ARM 工程](../tests/engineering/i2c-plus.json)含 G474/H743 Protected IRQ、C031/G071 DMA 及 F407 对照，拒绝 13 份配置。C031 用例假设各 25 ns 转换。[H743 双厂商桥接](../tests/engineering/i2c-vendor-after-plus.json)复核低速运行路径与高速拒绝。386 项 Rust 主机测试通过，厂商主机控制模型通过。高速总线与真实器件互通仍为 UNKNOWN。
+
+### 8i · 普通睡眠期间的静态 APB 外设时钟
+
+复用 WFI 和时钟启动表，在 hardware.toml 及 SSStudio 提供可选的 [sleep_clocks](STM32_CLOCKS.md#wfi-空闲时的-apb-时钟)。默认配置不增加 RCC 写操作。已分配设备、别名、后端及预算计时器禁止门控，外部代码自行声明保留项。未启用深睡、STOP 或动态变频。
+
+[167 条门控映射](../tests/engineering/sleep-map.json)核对 12 份 CMSIS 头，主机复核运行和睡眠位。[8 个目标工程](../tests/engineering/sleep-build.json)含 2 个 Protected，拒绝 30 项冲突及 24 个启动表字节变异。SSStudio H743 保存、重读、保留和关闭测试通过。清理可重建的调试缓存后，387 项 Rust 主机测试通过。跨 WFI 的外设进展、唤醒延时与功耗待实测。

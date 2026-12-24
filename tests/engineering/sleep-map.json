@@ -1,0 +1,115 @@
+{
+  "scope": "APB peripheral sleep register layout and bit positions, checked against local CMSIS headers",
+  "sources": [
+    {
+      "model": "C031",
+      "file": "stm32c031xx.h",
+      "sha256": "97c305f4b8301ab6d47c600c5e0bba2755fef867d529aaf46af99e0f4cd012a8",
+      "notice": "Package terms, Apache-2.0 fallback",
+      "notice_sha256": "135fb2d86e9ecdf6824cc3bba21c72b8e380c07b055fbebb6b995463eb609baf",
+      "redistributed": false,
+      "controllers": 9
+    },
+    {
+      "model": "C071",
+      "file": "stm32c071xx.h",
+      "sha256": "fa5f83d0763b0446aff74182074f52343fc0f2056e54661469e4ed8605484361",
+      "notice": "Package terms, Apache-2.0 fallback",
+      "notice_sha256": "135fb2d86e9ecdf6824cc3bba21c72b8e380c07b055fbebb6b995463eb609baf",
+      "redistributed": false,
+      "controllers": 12
+    },
+    {
+      "model": "G071",
+      "file": "stm32g071xx.h",
+      "sha256": "0b19058af668cff72649ae3871f6729b0fa68c6e81794cefbd1b0d63e0943fb3",
+      "notice": "Apache-2.0",
+      "notice_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "redistributed": false,
+      "controllers": 18
+    },
+    {
+      "model": "F401",
+      "file": "stm32f401xc.h",
+      "sha256": "b41d58be94b9024051334a3d37dcc0442f465bc018268bb12869beb1aeeadafc",
+      "notice": "Apache-2.0",
+      "notice_sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+      "redistributed": false,
+      "controllers": 18
+    },
+    {
+      "model": "F401",
+      "file": "stm32f401xe.h",
+      "sha256": "5fd32e9167f39094c12f93b2db5d0bb2bad9795665677a1ffacbcf93cf4e65cb",
+      "notice": "Apache-2.0",
+      "notice_sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+      "redistributed": false,
+      "controllers": 18
+    },
+    {
+      "model": "F407",
+      "file": "stm32f407xx.h",
+      "sha256": "da76909fae5bddecba9cab7c9beaa7d08cebc827d47b1203943db07d51e53ddb",
+      "notice": "Apache-2.0",
+      "notice_sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+      "redistributed": false,
+      "controllers": 26
+    },
+    {
+      "model": "F407",
+      "file": "stm32f405xx.h",
+      "sha256": "5512e540c255b083d29b407cf9725e4dd4348b6383c1ef440cb62941ed8a2e2f",
+      "notice": "Apache-2.0",
+      "notice_sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+      "redistributed": false,
+      "controllers": 26
+    },
+    {
+      "model": "F407",
+      "file": "stm32f415xx.h",
+      "sha256": "d39913e5545fa3d4677808b986a9d99b0a3426a529081383769e94399ec2a6ce",
+      "notice": "Apache-2.0",
+      "notice_sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+      "redistributed": false,
+      "controllers": 26
+    },
+    {
+      "model": "F407",
+      "file": "stm32f417xx.h",
+      "sha256": "9a1a55e098a85c3afff0583b9dadd99d8f67160bae83ad99e0897d125f742c63",
+      "notice": "Apache-2.0",
+      "notice_sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+      "redistributed": false,
+      "controllers": 26
+    },
+    {
+      "model": "F411",
+      "file": "stm32f411xe.h",
+      "sha256": "8742a310238634352c629e922719618e4986472a5bd272ca5fe37744901d7c92",
+      "notice": "Apache-2.0",
+      "notice_sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+      "redistributed": false,
+      "controllers": 19
+    },
+    {
+      "model": "G474",
+      "file": "stm32g474xx.h",
+      "sha256": "745c18c5c802211b3b54e26b275e15742d219b2844eb0fe13c9cd1726b0820e5",
+      "notice": "Apache-2.0",
+      "notice_sha256": "44fd163ed2e04fe99f519f1093c2c39b21d9cc9371071de902ff0c2c8c3c57dc",
+      "redistributed": false,
+      "controllers": 27
+    },
+    {
+      "model": "H743",
+      "file": "stm32h743xx.h",
+      "sha256": "b9463dc0f4316851b411469d08a6f275062fc7324397d3d0a09edfb58cab2df1",
+      "notice": "Package terms, Apache-2.0 fallback",
+      "notice_sha256": "135fb2d86e9ecdf6824cc3bba21c72b8e380c07b055fbebb6b995463eb609baf",
+      "redistributed": false,
+      "controllers": 38
+    }
+  ],
+  "table": "d07140974c8419615c12ea51c022630dab325101bcfd1fce347035e6e2b9b228",
+  "routes": 167
+}

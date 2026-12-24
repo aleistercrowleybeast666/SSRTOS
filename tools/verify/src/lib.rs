@@ -103,7 +103,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let clocks = p.rates()?;
     let plan = p.clock_plan()?;
     check(
-        !sim || hw.clock.is_none(),
+        !sim || (hw.clock.is_none() && hw.sleep_clocks.is_none()),
         "custom clock plans require physical targets",
     )?;
     for (name, expected) in [

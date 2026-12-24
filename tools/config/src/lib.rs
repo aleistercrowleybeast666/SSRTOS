@@ -71,6 +71,8 @@ pub struct Hardware {
     pub platform: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clock: Option<clock::Clock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sleep_clocks: Option<clock::SleepClocks>,
     pub flash_bytes: u32,
     pub ram_bytes: u32,
     #[serde(default)]

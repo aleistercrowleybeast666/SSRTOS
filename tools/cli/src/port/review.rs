@@ -62,7 +62,11 @@ pub(super) fn inputs(
     json!({
         "target":digest(&json!([hw.version,hw.mcu,hw.package,part,part.map(|c| c.banks())])),
         "board":digest(&json!([hw.board,hw.external,hw.pins])),
-        "clock":digest(&json!([hw.platform,hw.clock,hw.cpu_hz,tick,timer])),
+        "clock":if hw.sleep_clocks.is_some() {
+            digest(&json!([hw.platform,hw.clock,hw.cpu_hz,tick,timer,hw.sleep_clocks]))
+        }else{
+            digest(&json!([hw.platform,hw.clock,hw.cpu_hz,tick,timer]))
+        },
         "memory":digest(&json!([hw.flash_bytes,hw.ram_bytes,hw.ram_bank,
             hw.icache,hw.dcache,hw.sdram])),
         "devices":digest(&json!([hw.devices,hw.bindings,hw.vendor,database,svd.map(|s| &s["sha256"])])),

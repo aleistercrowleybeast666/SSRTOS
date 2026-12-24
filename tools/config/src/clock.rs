@@ -10,6 +10,8 @@ mod mux;
 mod usb;
 mod outputs;
 mod plan;
+mod sleep;
+pub use sleep::{sleep_controllers, SleepClocks, SleepPlan};
 pub use mux::{selectors, AdcClock, Selector};
 pub use outputs::AuxPll;
 pub(crate) mod profile;
@@ -359,12 +361,16 @@ impl Project {
         self.hardware.clock_rates(self.chip()?)
     }
     pub fn supplementary_setup(&self)->bool{
-        self.vendor_clocks() || self.chip().is_ok_and(|c|self.hardware.pin_routing(c).is_ok_and(|(m,_)|m!=0))
+        self.hardware.sleep_clocks.is_some() || self.vendor_clocks() || self.chip().is_ok_and(|c|self.hardware.pin_routing(c).is_ok_and(|(m,_)|m!=0))
     }
     pub fn clock_plan(&self) -> Result<Plan> {
         let rates = self.rates()?;
         let chip=self.chip()?;
         let mut plan=plan::make(chip, self.hardware.clock.as_ref(), &rates)?;
+        for [addr,mask,value] in self.sleep_plan()?.steps {
+            plan.steps.push([addr,mask,value,mask,value]);
+            plan.checks.push([addr,mask,value]);
+        }
         let (mask,value)=self.hardware.pin_routing(chip)?;
         if mask!=0 {
             for (reg,m,v) in [(0x40021040,1,1),(0x40010000,mask,value)] {
@@ -388,6 +394,7 @@ impl Project {
     pub(crate) fn validate_clocks(&self, c: &Chip) -> Result<Rates> {
         let hw = &self.hardware;
         crate::platform::validate(hw, c)?;
+        self.sleep_plan()?;
         let r = hw.clock_rates(c)?;
         let k = &self.system.kernel;
         if let (Some([floor, _]), Some(latency)) = (r.assumed_cpu_hz, k.latency.as_ref()) {
