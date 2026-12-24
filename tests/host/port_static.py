@@ -103,6 +103,7 @@ def static_cases(root):
         (source.dispatch, runtime, "if !rt.saved[rt.actual].check(psp, exc)", "if rt.saved[rt.actual].check(psp, exc)",
          "frame guard"),
         (source.dispatch, runtime, "126 | 155 =>", "126 | 249 =>", "routing mismatch"),
+        (source.dispatch, "arch/arm/driver.rs", "b, read(frame + 8), read(frame + 12)", "b, read(frame + 12), read(frame + 8)", "storage-only SVC"),
         (source.dispatch, "arch/arm/driver/media.rs", "as u16) << 9", "as u16) << 7", "storage policy bit"),
         (source.dispatch, "arch/arm/driver/media.rs", "device_info.mask != CARD_POLICY", "device_info.mask == CARD_POLICY", "storage leaf"),
         (source.dispatch, "arch/arm/driver/media.rs", "card.four_bit()", "card", "wide card adapter"),

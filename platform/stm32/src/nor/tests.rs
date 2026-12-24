@@ -119,3 +119,38 @@ fn never_reissue_unknown_operation_or_publish_short_reads() {
     assert_eq!(p.poll(0), Err(SsResult::Io));
     assert_eq!(p.abort(), Err(SsResult::Fault));
 }
+
+// A non-reset static clock is part of the physical port contract. Share
+// the same model between platform setup and the first storage transaction.
+use crate::model::Clocked as Board;
+
+#[test]
+fn static_kernel_clock_matches_storage_and_abort() {
+    fn check<const HZ: u32>(divider: u32) {
+        let devices = [crate::Device {
+            kind: crate::Kind::QuadSpi,
+            parameter: 1,
+            ..crate::model::D
+        }];
+        let mut b = crate::h743::H743 {
+            io: Board::<HZ>::default(),
+            devices: &devices,
+        };
+        b.init(devices[0]).unwrap();
+        let expected = (divider << 24) | 1;
+        assert_eq!(b.io.read(CR), expected);
+        let mut p = Port::new(b.io);
+        p.start(Command::Read, 0, None, 0, 1000).unwrap();
+        assert_eq!(p.poll(1), Ok(None));
+        assert_eq!(p.io.read(CCR), SINGLE | READ | 5);
+        p.abort().unwrap();
+        p.io.write(CR, expected ^ (1 << 24));
+        p.start(Command::Read, 0, None, 2, 1000).unwrap();
+        assert_eq!(p.poll(3), Err(SsResult::Busy));
+        assert_eq!(p.abort(), Err(SsResult::Fault));
+    }
+    check::<64_000_000>(63);
+    check::<48_000_000>(47);
+    check::<97_500_000>(97);
+    check::<200_000_000>(199);
+}

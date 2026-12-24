@@ -443,6 +443,62 @@ fn program_ack_must_precede_f407_transmit_enable() {
 mod ranges;
 
 #[test]
+fn clocked_card_host_recovers_its_startup_divider_after_reset() {
+    use crate::model::Clocked;
+    fn check<const HZ: u32>(host: Host, initial: u32, data: u32, cycles: u32) {
+        let b = host.base();
+        let devices = [Device {
+            kind: if host == Host::F407 {
+                Kind::Sdio
+            } else {
+                Kind::Sdmmc1
+            },
+            parameter: 1,
+            ..D
+        }];
+        let mut io = Clocked::<HZ>::default();
+        let mut io = match host {
+            Host::F407 => {
+                io.write(f407::RCC, 3 << 24);
+                let mut d = f407::F407 {
+                    io,
+                    devices: &devices,
+                };
+                d.init(devices[0]).unwrap();
+                d.io
+            }
+            Host::H743 => {
+                let mut d = h743::H743 {
+                    io,
+                    devices: &devices,
+                };
+                d.init(devices[0]).unwrap();
+                d.io
+            }
+        };
+        assert_eq!(io.read(b + 4), initial);
+        let mut reader = Reader::new(host);
+        reader.phase = Phase::Issue(Command::Select, 0);
+        reader.poll(&mut io, 1).unwrap();
+        assert_eq!(io.read(b + 4), data);
+        host.prepare(&mut io, Command::Read, 1024).unwrap();
+        assert_eq!(io.read(b + DTIMER), cycles * 2);
+        reader.abort(&mut io).unwrap();
+        assert_eq!(io.read(b + 4), initial);
+        io.0.sequence.insert(b + 4, [0].into());
+        assert_eq!(reader.abort(&mut io), Err(SsResult::Io));
+    }
+    check::<48_000_000>(Host::H743, 120 | (1 << 17), 120 | (1 << 17), 40_000);
+    check::<200_000_000>(Host::H743, 500 | (1 << 17), 500 | (1 << 17), 40_000);
+    if f407::SD_NAMED {
+        check::<48_000_000>(Host::F407, 510, 510, 37_500);
+        check::<20_000_000>(Host::F407, 454, 510, 15_625);
+    } else {
+        check::<48_000_000>(Host::F407, 494, 494, 40_000);
+    }
+}
+
+#[test]
 fn wide_negotiates_only_with_card_support_and_after_tran() {
     use Command::*;
     for host in HOSTS {

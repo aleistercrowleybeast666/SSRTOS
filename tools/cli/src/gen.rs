@@ -316,6 +316,15 @@ static POLICIES:[Policy;APP_COUNT]=[{policies}];\n",
     )
 }
 
+// A storage-only build still uses the real permission manager, timeouts
+// and revoke hooks. Its raw and scalar peripheral calls have no targets.
+pub fn media_only(p: &Project) -> bool {
+    (p.native_storage() || sd_read(p))
+        && p.hardware.devices.iter().all(|d| {
+            d.settings.get("init") != Some(&1) || p.stepped_media(&d.name)
+        })
+}
+
 pub fn sd_read(p: &Project) -> bool {
     !p.native_card()
         && p.hardware.devices.iter().any(|d| {

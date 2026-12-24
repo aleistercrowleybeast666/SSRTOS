@@ -78,7 +78,8 @@ impl<R: Registers> Port<R> {
     }
     fn ready(&mut self) -> bool {
         self.io.read(SR) & (BUSY | LEVEL) == 0
-            && self.io.read(CR) == (63 << 24) | 1
+            && super::media_clock::Fixed::<R>::QUAD != 0
+            && self.io.read(CR) == super::media_clock::Fixed::<R>::QUAD
             && self.io.read(DCR) == (22 << 16) | (7 << 8)
     }
     fn read(&mut self, opcode: u32, n: u32, address: Option<u32>) {

@@ -9,6 +9,8 @@ impl Registers for Io {
     const BUS_HZ: Option<[u32; 4]> = Some(super::BUS_HZ);
     #[cfg(ss_clock_plan)]
     const SERIAL_HZ: Option<[u32; 3]> = Some(super::SERIAL_HZ);
+    #[cfg(ss_clock_plan)]
+    const CARD_KERNEL_HZ: Option<u32> = Some(super::CARD_KERNEL_HZ);
     fn read(&mut self, a: u32) -> u32 {
         read(a as usize)
     }

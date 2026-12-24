@@ -34,8 +34,7 @@ const Q_DR: u32 = QSPI + 0x20;
 const Q_BUSY: u32 = 1 << 5;
 const Q_COUNT: u32 = 0x3f << 8;
 pub(super) const SD: u32 = chip::SDMMC1;
-// 32 MHz/(2*80), one bit. Pace the data path in hardware between PIO polls.
-pub(super) const SD_START: u32 = 80 | (1 << 17);
+
 const CAN: Controller = Controller {
     base: chip::FDCAN1.base,
     ram: 0x4000_ac00,
@@ -208,14 +207,17 @@ impl<R: Registers> H743<'_, R> {
                 CAN.init(&mut self.io, d.parameter >> 1, d.parameter & 1 != 0)?;
             }
             Kind::Sdmmc1 if selected::SD && d.parameter <= 2 => {
+                use super::media_clock::Fixed;
+                let start=if d.parameter==0 {Fixed::<R>::SDMMC_RAW} else {Fixed::<R>::SDMMC.startup};
+                if start==0 {return Err(SsResult::State);}
                 if R::BUS_HZ.is_none() {
                     self.ensure_pll()?;
                     self.io.update(RCC + 0x4c, 1 << 16, 0);
                 }
                 ip::clock(&mut self.io, AHB3, 16);
                 self.io.write(SD, 0);
-                self.io
-                    .write(SD + 4, if d.parameter == 0 { 80 } else { SD_START });
+                self.io.write(SD + 4, start);
+                if self.io.read(SD+4) != start {return Err(SsResult::Io)}
                 self.io.write(SD, 3);
                 // Boot-only guard before commands. Board must supply the card
                 // and its external pull-ups before entering the application.
@@ -225,24 +227,22 @@ impl<R: Registers> H743<'_, R> {
             }
             Kind::QuadSpi if selected::QSPI => {
                 let io = &mut self.io;
-                let hz = if let Some(v) = R::SERIAL_HZ {
-                    v[2]
-                } else {
+                let control=super::media_clock::Fixed::<R>::QUAD;
+                if control==0 {return Err(SsResult::State);}
+                if R::SERIAL_HZ.is_none() {
                     io.update(RCC + 0x4c, 3 << 4, 0);
-                    64_000_000
-                };
-                if !(1..=200_000_000).contains(&hz) {
-                    return Err(SsResult::State);
                 }
-                let divider = hz.div_ceil(1_000_000) - 1;
                 ip::clock(io, AHB3, 14);
                 if io.read(Q_SR) & Q_BUSY != 0 {
                     return Err(SsResult::Busy);
                 }
-                io.write(QSPI, divider << 24);
+                io.write(QSPI, control & !1);
                 io.write(QSPI + 4, (22 << 16) | (7 << 8));
                 io.write(Q_FCR, 0x1b);
-                io.write(QSPI, (divider << 24) | 1);
+                io.write(QSPI, control);
+                if io.read(QSPI) != control || io.read(QSPI+4) != (22<<16 | 7<<8) {
+                    return Err(SsResult::Io);
+                }
             }
             Kind::Adc3 if selected::ADC && d.parameter == 19 && d.mask == 0 => {
                 self.reference_init()?
@@ -476,10 +476,10 @@ impl<R: Registers> Backend for H743<'_, R> {
             {
                 ip::adc_single(&mut self.io, ADC3, x)
             }
-            (Kind::QuadSpi, QspiIdentify) if selected::QSPI && d.parameter == 0 => {
+            (Kind::QuadSpi, QspiIdentify) if selected::QSPI_IDENTIFY && d.parameter == 0 => {
                 self.qspi_identify(x)
             }
-            (Kind::Sdmmc1, SdCommand) if selected::SD && d.parameter == 0 => self.sd_command(x, v),
+            (Kind::Sdmmc1, SdCommand) if selected::SD_COMMAND && d.parameter == 0 => self.sd_command(x, v),
             _ => Err(SsResult::Invalid),
         }
     }

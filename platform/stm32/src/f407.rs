@@ -23,11 +23,9 @@ pub(super) const SD: u32 = chip::SDIO;
 const DMA1: u32 = chip::DMA1;
 const STREAM6: u32 = DMA1 + 0xa0;
 const DMA_MASK: u32 = 0x3d << 16;
-// The PIO storage service has bounded, preemptible polling gaps at -O0.
-// Use its own PLLQ = 12.8 MHz with 100 kHz identification then 50 kHz
-// data. The legacy one-block reader retains its 48 MHz / 240 profile.
+// Named PIO uses the slowest practical divider. In reset-clock builds
+// it owns a 12.8 MHz PLLQ. A supplied clock tree may also share USB PLLQ.
 pub(super) const SD_NAMED: bool = cfg!(feature = "sd-media");
-pub(super) const SD_START: u32 = (1 << 8) | if SD_NAMED { 126 } else { 238 };
 const HSI: u32 = chip::HSI;
 
 // bxCAN: 1 sync + 13 BS1 + 2 BS2 = 16 time quanta. BRP is divider - 1.
@@ -171,6 +169,9 @@ impl<R: Registers> F407<'_, R> {
                 self.io.write(DAC, 1);
             }
             Kind::Sdio if selected::SD && d.parameter <= 2 => {
+                use super::media_clock::Fixed;
+                let start=if d.parameter==0 {Fixed::<R>::SDIO_RAW} else {Fixed::<R>::SDIO.startup};
+                if start==0 {return Err(SsResult::State);}
                 if R::BUS_HZ.is_none() {
                     // Dedicated PLLQ. SYSCLK remains HSI throughout.
                     if self.io.read(RCC) & (1 << 24) != 0 {
@@ -190,14 +191,8 @@ impl<R: Registers> F407<'_, R> {
                 }
                 self.clock(APB2, 11);
                 self.io.write(SD, 3);
-                self.io.write(
-                    SD + 4,
-                    if d.parameter != 0 {
-                        SD_START
-                    } else {
-                        (1 << 8) | 118
-                    },
-                );
+                self.io.write(SD+4, start);
+                if self.io.read(SD+4) != start {return Err(SsResult::Io)}
             }
             #[cfg(any(test, feature="usb-otg"))]
             Kind::Usb if selected::USB && !d.dma => super::usb::otg::prepare::<false>(&mut self.io,d.parameter)?,
@@ -431,7 +426,7 @@ impl<R: Registers> Backend for F407<'_, R> {
             {
                 return Ok(self.io.read(x))
             }
-            (Kind::Sdio, SdCommand) if selected::SD && d.parameter == 0 => {
+            (Kind::Sdio, SdCommand) if selected::SD_COMMAND && d.parameter == 0 => {
                 return self.sd_command(x, v)
             }
             _ => return Err(SsResult::Invalid),

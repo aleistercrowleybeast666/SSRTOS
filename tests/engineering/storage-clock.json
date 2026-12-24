@@ -1,0 +1,165 @@
+{
+  "cli": "31e462d271d6824518cd73fa0bbd885fb34831fea0024fdfd42887860f33be54",
+  "results": {
+    "dual_200": {
+      "artifact": "PASS",
+      "binary": "85beecac6b10bc151b0192996e149d12740cd1c8d61601e64fa1a0c194e485cb",
+      "cpu_hz": 400000000,
+      "elf": "320b1629f3962c247f6396c946e1de02f90f788073cc0487be39396b35c97639",
+      "flash": 120882,
+      "flash_before_apps": 130976,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "README.md": "c31e0586bd3c14e49001b776195c03ff2a6d0bea1f263101f4a58bb41f31fbe0",
+        "audit.c": "0d0736c3a85d5b879e8c52b0c235b9b6bb82f2b94658d2bff94e87c8c0332db4",
+        "card.c": "3bee51060d7304a1d13051201a28bcaf34a58a89834f71c913b0d862125574ec",
+        "control.c": "0dcedbb32cec76aeacae0a82eb83cc3a99088050205a5a6f40618f7f450ddd14",
+        "hardware.toml": "ad56776bb5da160dad0acb5ea551d10642b2faca467bbd7b5ab7d7e381b651f0",
+        "system.toml": "de0a53f31c723e6115a784d2b415e648fe2e51d23af377d94d7d5455b4bc9a15"
+      },
+      "kernel_inputs": {
+        "QUADSPI": 200000000,
+        "SDMMC1": 100000000
+      },
+      "mcu": "STM32H743ZIT6",
+      "mixed": false,
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "outputs": {
+        "QUADSPI.SCK": 1000000,
+        "SDMMC1.DATA": 200000,
+        "SDMMC1.ID": 200000
+      },
+      "ram": 68504,
+      "stale_rejected": true,
+      "theorem_count": 143
+    },
+    "dual_48": {
+      "artifact": "PASS",
+      "binary": "a13680f96c66720d033ad48f274d479f3a780db8367614802d5d0bfd1b1be86e",
+      "cpu_hz": 128000000,
+      "elf": "9db8eddace2a02ce739289dbe7e08ce829ab869610b3c523c974cbd0d053ad5c",
+      "flash": 120810,
+      "flash_before_apps": 131048,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "README.md": "c31e0586bd3c14e49001b776195c03ff2a6d0bea1f263101f4a58bb41f31fbe0",
+        "audit.c": "0d0736c3a85d5b879e8c52b0c235b9b6bb82f2b94658d2bff94e87c8c0332db4",
+        "card.c": "3bee51060d7304a1d13051201a28bcaf34a58a89834f71c913b0d862125574ec",
+        "control.c": "0dcedbb32cec76aeacae0a82eb83cc3a99088050205a5a6f40618f7f450ddd14",
+        "hardware.toml": "896db183598cab07c4ebb89bcdfa0639c1c8beda1b7f160a1b9dc91f57dccf65",
+        "system.toml": "de0a53f31c723e6115a784d2b415e648fe2e51d23af377d94d7d5455b4bc9a15"
+      },
+      "kernel_inputs": {
+        "QUADSPI": 48000000,
+        "SDMMC1": 48000000
+      },
+      "mcu": "STM32H743ZIT6",
+      "mixed": false,
+      "mode": "Protected",
+      "mutations_rejected": 3,
+      "outputs": {
+        "QUADSPI.SCK": 1000000,
+        "SDMMC1.DATA": 200000,
+        "SDMMC1.ID": 200000
+      },
+      "ram": 68504,
+      "stale_rejected": false,
+      "theorem_count": 143
+    },
+    "f407_one": {
+      "artifact": "PASS",
+      "binary": "361cc3970dace113aabf70b686b1e6caba42d2905212bd7bdab1195c95f27478",
+      "cpu_hz": 120000000,
+      "elf": "0b5ffead484209e96e19001d11c033b0cc555f9dcab59b51b6f1391a20d2ba23",
+      "flash": 31965,
+      "flash_before_apps": 454968,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "audit.c": "bae24a6ef99563eb48e3b760ceb6a6256a10525a4243bdf05ec8ade3f8a5b231",
+        "card.c": "9b8e06378e4bb9e0842d84322e9c9609be0a591bd3dadff7af2642dcd0eae651",
+        "control.c": "93a69994c2c9302b88a9171219401b79e6aad94809eae98ffafde5a8efd23bf9",
+        "hardware.toml": "3b001ecf721727116a1bd218cb80d3a98271cf35bb8b68cf56e464a49ebbf557",
+        "system.toml": "d8307afacbce11c115773d32fb5e32e19470eaa9823b426f3590043febf56dbc"
+      },
+      "kernel_inputs": {
+        "SDIO": 40000000,
+        "USART2": 30000000
+      },
+      "mcu": "STM32F407VET6",
+      "mixed": true,
+      "mode": "Standard",
+      "mutations_rejected": 3,
+      "outputs": {
+        "SDIO.DATA": 156250,
+        "SDIO.ID": 156250
+      },
+      "ram": 68168,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "f407_pio": {
+      "artifact": "PASS",
+      "binary": "fcd7701c98c763bf050a7f9fcc9b824b4747c10af8479b60b75df4e3d3de7846",
+      "cpu_hz": 168000000,
+      "elf": "efbab2670a44b5f1c5f8fa085a29735d939a2f3f9a6b2e33b9be1d72c44c9444",
+      "flash": 103638,
+      "flash_before_apps": 385288,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "audit.c": "bae24a6ef99563eb48e3b760ceb6a6256a10525a4243bdf05ec8ade3f8a5b231",
+        "card.c": "9b8e06378e4bb9e0842d84322e9c9609be0a591bd3dadff7af2642dcd0eae651",
+        "control.c": "93a69994c2c9302b88a9171219401b79e6aad94809eae98ffafde5a8efd23bf9",
+        "hardware.toml": "6d0e436db0199dd0804632e9adc6ab0dfdb0e2a7ee17890f770e02c0d8596261",
+        "system.toml": "957fbe2396ac834a8fad0f9a8a3a90d07f5bbbcaac333c1d34e071e8d7067564"
+      },
+      "kernel_inputs": {
+        "SDIO": 48000000
+      },
+      "mcu": "STM32F407VET6",
+      "mixed": false,
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "outputs": {
+        "SDIO.DATA": 187500,
+        "SDIO.ID": 187500
+      },
+      "ram": 69376,
+      "stale_rejected": false,
+      "theorem_count": 142
+    },
+    "h743_dma": {
+      "artifact": "PASS",
+      "binary": "b7c7baf5a121ac92b0e5dd2f3b81a1cf826f3864e704d77587417b94f9cd697e",
+      "cpu_hz": 400000000,
+      "elf": "ce80e2462727c134de803bd7d8560a3e846173dff4d83e1267f396e6cf28a440",
+      "flash": 116970,
+      "flash_before_apps": 1944832,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "audit.c": "bae24a6ef99563eb48e3b760ceb6a6256a10525a4243bdf05ec8ade3f8a5b231",
+        "card.c": "9b8e06378e4bb9e0842d84322e9c9609be0a591bd3dadff7af2642dcd0eae651",
+        "control.c": "93a69994c2c9302b88a9171219401b79e6aad94809eae98ffafde5a8efd23bf9",
+        "hardware.toml": "73e27b2fdb94ae53e465d1c53d049c7e245f07d032aec0908a149dd58bf6fe49",
+        "system.toml": "7f3e7e3a8e8ffc71d59530bfdec140c12d3435086d3380da35756b367a4642c5"
+      },
+      "kernel_inputs": {
+        "SDMMC1": 100000000
+      },
+      "mcu": "STM32H743ZIT6",
+      "mixed": false,
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "outputs": {
+        "SDMMC1.DATA": 200000,
+        "SDMMC1.ID": 200000
+      },
+      "ram": 71960,
+      "stale_rejected": false,
+      "theorem_count": 142
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "e8d1243efe5e4a61ef0024cf84065669a04c199d406e052ebb5a05856470b5a2"
+}

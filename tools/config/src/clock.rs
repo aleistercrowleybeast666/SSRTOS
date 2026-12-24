@@ -95,6 +95,9 @@ pub struct Rates {
     pub tim_apb2_hz: u32,
     pub budget_hz: Option<u32>,
     pub peripheral_hz: BTreeMap<String, u32>,
+    /// Adapter output frequencies, rounded up to the next whole Hz.
+    #[serde(skip_serializing_if="BTreeMap::is_empty")]
+    pub storage_hz: BTreeMap<String,u32>,
     /// Source rates, selected kernel inputs and shared fields before per-IP dividers.
     pub domains: BTreeMap<String, u32>,
     pub selected: BTreeMap<String, String>,
@@ -293,6 +296,7 @@ impl Hardware {
             tim_apb2_hz: t2,
             budget_hz: c.budget_timer().map(|_| t1),
             peripheral_hz: BTreeMap::new(),
+            storage_hz: BTreeMap::new(),
             domains: BTreeMap::new(),
             selected: BTreeMap::new(),
             adc: BTreeMap::new(),
@@ -358,7 +362,47 @@ impl Rates {
 
 impl Project {
     pub fn rates(&self) -> Result<Rates> {
-        self.hardware.clock_rates(self.chip()?)
+        use ss_stm32::media_clock::{qspi,Card};
+        let chip=self.chip()?;
+        let mut r=self.hardware.clock_rates(chip)?;
+        let named=self.native_card();
+        for d in self.hardware.devices.iter().filter(|d| d.settings.get("init")==Some(&1)) {
+            let n=d.name.as_str();
+            let raw=d.settings.get("read_blocks")!=Some(&1);
+            let fallback=match n {
+                "SDIO" if chip.driver=="f407"=>if named {12_800_000} else {48_000_000},
+                "SDMMC1" if chip.driver=="h743"=>32_000_000,
+                "QUADSPI" if chip.driver=="h743"=>64_000_000,
+                _=>continue,
+            };
+            let hz=if self.hardware.clock.is_some() {
+                *r.peripheral_hz.get(n).ok_or_else(||issue(n,"card or serial NOR kernel clock missing"))?
+            } else {
+                r.peripheral_hz.insert(n.to_owned(),fallback);
+                fallback
+            };
+            let card=match n {
+                "SDIO"=>{
+                    if hz>48_000_000 && matches!(chip.clock_key(),"f401"|"f411") {
+                        return Err(issue(n,"use an SDIO kernel clock no higher than 48 MHz on this adapter"));
+                    }
+                    let p=Card::sdio(hz,named,raw).ok_or_else(||issue(n,"SDIO kernel must be 200 kHz to 50 MHz"))?;
+                    if u64::from(r.apb2_hz)*8 < u64::from(p.startup_hz.max(p.data_hz))*3 {
+                        return Err(issue(n,"PCLK2 must be at least 3/8 of the card clock"));
+                    }
+                    p
+                },
+                "SDMMC1"=>Card::sdmmc(hz,raw).ok_or_else(||issue(n,"SDMMC kernel must be 400 kHz to 200 MHz"))?,
+                _=>{
+                    let word=qspi(hz).ok_or_else(||issue(n,"QUADSPI input must be nonzero and at most 200 MHz"))?;
+                    r.storage_hz.insert(format!("{n}.SCK"),hz.div_ceil(1+(word>>24)));
+                    continue;
+                }
+            };
+            r.storage_hz.insert(format!("{n}.ID"),card.startup_hz);
+            r.storage_hz.insert(format!("{n}.DATA"),card.data_hz);
+        }
+        Ok(r)
     }
     pub fn supplementary_setup(&self)->bool{
         self.hardware.sleep_clocks.is_some() || self.vendor_clocks() || self.chip().is_ok_and(|c|self.hardware.pin_routing(c).is_ok_and(|(m,_)|m!=0))
@@ -395,7 +439,7 @@ impl Project {
         let hw = &self.hardware;
         crate::platform::validate(hw, c)?;
         self.sleep_plan()?;
-        let r = hw.clock_rates(c)?;
+        let r = self.rates()?;
         let k = &self.system.kernel;
         if let (Some([floor, _]), Some(latency)) = (r.assumed_cpu_hz, k.latency.as_ref()) {
             if latency.min_cpu_hz > floor {
@@ -455,21 +499,9 @@ impl Project {
                         && r.apb1_hz.is_multiple_of(1_000_000)
                 }
                 "FMC" => c.driver=="h743" && r.peripheral_hz.contains_key("FMC"),
-                "QUADSPI" => c.driver == "h743" && r.peripheral_hz.contains_key("QUADSPI"),
-                "SDMMC1" => {
-                    c.driver == "h743" && r.peripheral_hz.get("SDMMC1") == Some(&32_000_000)
-                }
-                "SDIO" => {
-                    c.driver == "f407"
-                        && r.peripheral_hz.get("SDIO")
-                            == Some(
-                                &(if self.native_card() {
-                                    12_800_000
-                                } else {
-                                    48_000_000
-                                }),
-                            )
-                }
+                "QUADSPI" => c.driver == "h743" && r.storage_hz.contains_key("QUADSPI.SCK"),
+                "SDMMC1" => c.driver=="h743" && r.storage_hz.contains_key("SDMMC1.DATA"),
+                "SDIO" => c.driver=="f407" && r.storage_hz.contains_key("SDIO.DATA"),
                 "USB" if c.driver=="c071"=>r.peripheral_hz.get("USB")==Some(&48_000_000),
                 "USB" if c.driver=="g474"=>r.selected.get("USB").is_some_and(|s|s=="HSI48"),
                 "USB"=>{r.otg_word(d,c.driver).map_err(|e|issue("USB",e))?;true},

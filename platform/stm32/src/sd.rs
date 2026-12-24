@@ -84,7 +84,14 @@ impl Host {
         Ok(())
     }
 
-    fn prepare(self, io: &mut impl Registers, command: Command, bytes: usize) -> u32 {
+    fn clock<R: Registers>(self, _: &R) -> &'static super::media_clock::Words {
+        use super::media_clock::Fixed;
+        match self {
+            Self::F407 => &Fixed::<R>::SDIO,
+            Self::H743 => &Fixed::<R>::SDMMC,
+        }
+    }
+    fn prepare(self, io: &mut impl Registers, command: Command, bytes: usize) -> Ss<u32> {
         let base = self.base();
         io.write(base + ICR, if self == Self::F407 { 0x7ff } else { 0xfff });
         let response = match command {
@@ -120,12 +127,11 @@ impl Host {
         }
         if command == Command::Read || sending {
             io.write(base + DCTRL, 0);
-            // 200 ms of card clock in either profile.
-            let clocks = if self == Self::F407 && f407::SD_NAMED {
-                10_000
-            } else {
-                40_000
-            };
+            // 200 ms per block at the divided data clock.
+            let clocks = self.clock(io).timeout;
+            if clocks == 0 {
+                return Err(SsResult::State);
+            }
             io.write(base + DTIMER, clocks * (bytes / 512) as u32);
             io.write(base + DLEN, bytes as u32);
             let mut ctrl = (9 << 4) | if sending { 0 } else { 2 }; // 512-byte block size
@@ -139,15 +145,19 @@ impl Host {
                 io.write(base + DCTRL, ctrl);
             }
         }
-        flags | command.index(bytes)
+        Ok(flags | command.index(bytes))
     }
 
     // Pulse only the card host reset. This flushes both FIFOs and both
     // machines without reprogramming PLLs or changing any other device.
     fn reset(self, io: &mut impl Registers) -> Ss {
-        let (reg, mask, clock) = match self {
-            Self::F407 => (f407::RCC + 0x24, 1 << 11, f407::SD_START),
-            Self::H743 => (h743::RCC + 0x7c, 1 << 16, h743::SD_START),
+        let clock = self.clock(io).startup;
+        if clock == 0 {
+            return Err(SsResult::State);
+        }
+        let (reg, mask) = match self {
+            Self::F407 => (f407::RCC + 0x24, 1 << 11),
+            Self::H743 => (h743::RCC + 0x7c, 1 << 16),
         };
         io.update(reg, 0, mask);
         io.fence();
@@ -158,6 +168,9 @@ impl Host {
             return Err(SsResult::Busy);
         }
         io.write(self.base() + 4, clock);
+        if io.read(self.base() + 4) != clock {
+            return Err(SsResult::Io);
+        }
         io.write(self.base(), 3);
         io.fence();
         Ok(())
@@ -380,7 +393,14 @@ impl<const N: usize> Stream<N> {
                 };
                 if self.host == Host::F407 && f407::SD_NAMED && cmd == Select {
                     // Only switch while both host state machines are inactive.
-                    io.write(b + 4, (1 << 8) | 254);
+                    let active = self.host.clock(io).data;
+                    if active == 0 {
+                        return Err(SsResult::State);
+                    }
+                    io.write(b + 4, active);
+                    if io.read(b + 4) != active {
+                        return Err(SsResult::Io);
+                    }
                 }
                 self.send(io, cmd, arg)?;
             }
@@ -533,7 +553,7 @@ impl<const N: usize> Stream<N> {
             Command::Program => true,
             _ => false,
         };
-        let flags = self.host.prepare(io, cmd, self.bytes);
+        let flags = self.host.prepare(io, cmd, self.bytes)?;
         if data {
             #[cfg(any(test, feature = "sd-idma"))]
             if let Some(s) = self.dma.as_mut() {

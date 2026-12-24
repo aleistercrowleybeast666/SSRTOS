@@ -149,6 +149,8 @@ impl Builder {
         if hw.clock.is_some() || self.p.supplementary_setup() {
             let serial=["USART1","USART2","QUADSPI"].map(|name|rates.driver_hz(name,chip.driver).unwrap_or(0));
             declarations += &format!("const SERIAL_HZ:[u32;3]={serial:?};\n");
+            let card = ["SDIO","SDMMC1"].iter().find_map(|n|rates.peripheral_hz.get(*n)).copied().unwrap_or(0);
+            declarations += &format!("const CARD_KERNEL_HZ:u32={card};\n");
             let plan = self.p.clock_plan()?;
             declarations += &format!(
                 "const BUS_HZ:[u32;4]={:?};\nstatic CLOCK_STEPS:[[u32;5];{}]={:?};\nstatic CLOCK_CHECKS:[[u32;3];{}]={:?};\n",
@@ -417,6 +419,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::timer_control(&self.p), "ss_timer_control"),
                 (super::gen::sd_read(&self.p), "ss_sd_read"),
                 (self.p.native_storage(), "ss_media"),
+                (super::gen::media_only(&self.p), "ss_media_only"),
                 (self.p.native_card(), "ss_card"),
                 (self.p.card_idma(), "ss_card_idma"),
                 (self.p.card_wide(), "ss_card_wide"),

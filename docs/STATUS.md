@@ -1125,3 +1125,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 
 - `22e3365` 隔离副本的 [47 份镜像](../tests/engineering/variants-9f-build.json)包含 G431、G441 全部 28 个 Standard 和其余 19 个小型 Protected。另两个小型配置已在[布局对照](../tests/engineering/g4-ccm.json)中完成资格和向量核对。7 个 32 KiB Flash 型号不计入已通过 Protected 构建的型号。
 - 按完整订货号和模式对历次 ARM 报告去重，215 个 Standard、158 个 Protected 至少各有一个工程通过对应制品核查。该数是历次抽样并集，仅指所测配置，不能推广为当前树在所有配置或实板上的保证。
+
+## 驱动专项 10b · 存储时钟与 128 KiB 布局
+
+- 修复 NOR 重新使用时仍硬编码 64 MHz 分频导致其他合法时钟持续 Busy 的问题。F4 SDIO、H7 SDMMC1 共用生成和驱动分频，时钟树显示名义卡速率。模型覆盖错误读回和旧参数。保护内核、公开接口及两份工程配置保持不变。
+- 在 `ae2e356` 单独复现 H743 双介质 128 KiB [SS503](../tests/engineering/storage-clock-before.json)。实参常量化、按需选入原始命令和分派后，同样六文件构建为 [119826 B Flash、68504 B RAM](../tests/engineering/storage-clock-default.json)，143 条生成模型检查，应用分区前仅余 960 B。
+- 446 项 Rust 测试、无默认特性时钟回归、58 个源码与 14+1 个汇编变更检查、Edge FatFs 向导通过。[另五份 ARM 镜像](../tests/engineering/storage-clock.json)覆盖 F407 40/48 MHz、H743 48/100 MHz、QSPI 输入 48/200 MHz 和混合设备。旧版 `storage_demo` Standard 构建核查通过，9784 B Flash。均未连接硬件，实测增量 UNKNOWN。

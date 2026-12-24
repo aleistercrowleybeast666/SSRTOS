@@ -175,6 +175,12 @@ impl Devices {
 impl Runtime {
     pub(super) fn driver_call(&mut self, frame: usize, op: u32, a: u32, b: u32) -> Ss<u32> {
         let device = u16::try_from(a).map_err(|_| SsResult::Invalid)?;
+        // Constant dispatch removes the unneeded synchronous backend from
+        // storage-only images, including O0. The leaf rejects other opcodes.
+        #[cfg(any(ss_sd_read, ss_media))]
+        if cfg!(ss_media_only) {
+            return self.storage_call(frame, op, device, b, read(frame + 8), read(frame + 12));
+        }
         #[cfg(ss_lptim)]
         if matches!(op,185..=188){return self.lptim_call(frame,op,device,b)}
         #[cfg(ss_iflash)]

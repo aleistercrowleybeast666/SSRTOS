@@ -24,6 +24,7 @@ pub mod h7_memory;
 #[cfg(any(test,feature="flash-write"))]
 pub mod iflash;
 mod ip;
+pub mod media_clock;
 pub mod native;
 #[cfg(any(test, feature="ip-lptim"))]
 pub mod lptim;

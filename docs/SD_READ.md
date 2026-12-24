@@ -19,7 +19,7 @@
 
 ## 平台逻辑
 
-[控制器实现](../platform/stm32/src/sd.rs)使用 PC8/D0、PC12/CK、PD2/CMD，AF12。Standard 兼容只读路径使用单线 200 kHz。F407 取 PLLQ 的 48 MHz 除以 240，H743 取 32 MHz 除以 160。两个平台的响应编码、命令启动、FIFO 可读位和错误位不同。控制器复位只作用于选定的 SDIO 或 SDMMC1。
+[控制器实现](../platform/stm32/src/sd.rs)使用 PC8/D0、PC12/CK、PD2/CMD，AF12。未指定时钟树时，Standard 兼容只读路径使用单线 200 kHz。显式配置时按[静态时钟树](STM32_CLOCKS.md)重新分频。下列是原有复位时钟的示例。F407 取 PLLQ 的 48 MHz 除以 240，H743 取 32 MHz 除以 160。两个平台的响应编码、命令启动、FIFO 可读位和错误位不同。控制器复位只作用于选定的 SDIO 或 SDMMC1。
 
 - 等待时钟稳定后发 CMD0 和 CMD8，再循环 CMD55 与 ACMD41。只接收 3.3 V 高容量块寻址卡。F407 只在读 R3 时容许命令 CRC 缺失，H743 使用无 CRC 短响应。
 - CMD2、CMD3、CMD9 获取标识、相对地址和容量。只识别版本 2 的 CSD，扇区固定为 512 字节。末扇区号为 `(C_SIZE << 10) | 1023`，这样 2³² 个扇区的末地址也能用 32 位表示。

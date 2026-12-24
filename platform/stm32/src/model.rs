@@ -2,6 +2,30 @@ extern crate std;
 use super::*;
 use ss_driver::{Operation, Request};
 use std::collections::BTreeMap;
+
+#[derive(Default)]
+pub struct Clocked<const HZ: u32>(pub Model);
+impl<const HZ: u32> Registers for Clocked<HZ> {
+    const BUS_HZ: Option<[u32;4]> = Some([24_000_000;4]);
+    const CARD_KERNEL_HZ: Option<u32> = Some(HZ);
+    const SERIAL_HZ: Option<[u32; 3]> = Some([0, 0, HZ]);
+    fn read(&mut self, a: u32) -> u32 {
+        self.0.read(a)
+    }
+    fn write(&mut self, a: u32, v: u32) {
+        self.0.write(a, v)
+    }
+    fn read_byte(&mut self, a: u32) -> u8 {
+        self.0.read_byte(a)
+    }
+    fn write_byte(&mut self, a: u32, v: u8) {
+        self.0.write_byte(a, v)
+    }
+    fn fence(&mut self) {
+        self.0.fence()
+    }
+}
+
 #[derive(Default)]
 pub struct Model {
     pub map: BTreeMap<u32, u32>,

@@ -1,5 +1,7 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  存储输出: 'Storage clock outputs',
+  '标称频率，向上取整至 Hz': 'Nominal frequency rounded up to Hz',
   每个样本的转换次数: 'Conversions per sample',
   累加后右移位数: 'Right shift after accumulation',
   '1 或留空表示关闭。2 的幂次默认取平均值，其他倍率需要填写右移位数。请预留每次转换所需的时间。':

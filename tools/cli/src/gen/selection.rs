@@ -75,6 +75,12 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         let kind = family(&d.name)?;
         selected.insert(kind);
         match kind {
+            "ip-sd" if !p.stepped_media(&d.name) => {
+                selected.insert("ip-sd-command");
+            }
+            "ip-qspi" if !p.stepped_media(&d.name) => {
+                selected.insert("ip-qspi-identify");
+            }
             "ip-spi" if !p.uses_bus(d) => {
                 selected.insert("ip-scalar-spi");
             }

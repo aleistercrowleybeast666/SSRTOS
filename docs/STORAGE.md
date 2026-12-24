@@ -129,3 +129,9 @@ F4 SDIO 和 H7 SDMMC1 的具名卡服务可在原有 settings 增加 `bus_width=
 [SD 协议第 4.3.1 节和 SCR 字段](https://www.sdcard.org/cms/wp-content/themes/sdcard-org/dl.php?f=Part1_Physical_Layer_Simplified_Specification_Ver6.00.pdf)要求在传输状态对未锁定的卡执行宽度切换。驱动从单线开始，在 CMD13 后通过带 RCA 的 CMD55 和 ACMD51 读取 SCR。只有能力位、数据计数、完成状态均匹配才发 CMD55 和 ACMD6(2)。回应通过后等待主机空闲，在 [F407 SDIO](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的 CLKCR 位 11 或 [H743 SDMMC](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的位 14 写入宽度，再回读并复查卡状态。失败不会继续扇区操作或静默回退。安全退出后重新协商，未确认静止的写入或 IDMA 仍保持隔离。
 
 保留静态卡时钟。在名义 50/200 kHz 下，每传送 32 字节数据，四线所需纯数据时长约为 1.28/0.32 ms。该计算未包括卡等待、协议开销和软件处理，不能作为吞吐承诺。PIO 需核对服务间隔和 FIFO 余量。H743 的持续传输宜另行评估 IDMA。四线、连续多块和 IDMA 的硬件结果仍为 UNKNOWN，历史单线数据不能替代。模型测试见 [sd/tests.rs](../platform/stm32/src/sd/tests.rs)，交叉构建见 [card_width.py](../tests/engineering/card_width.py)。
+
+## 静态分频与双介质镜像
+
+选好 CPU、PLL 和外设内核时钟后，执行 `ss platform <项目> --json` 查看 `storage_hz` 下的卡识别、数据和 QUADSPI 串行频率。计算细节见[时钟手册](STM32_CLOCKS.md)。F407 的 SDIO 输入 48 MHz 时，具名服务用最大偶分频 256，名义卡时钟为 187.5 kHz。H7 的 SDMMC1 输入 48 或 100 MHz 时，保守预设仍为 200 kHz。NOR 启动、访问和撤销检查使用同一份分频参数，若读回不符，拒绝继续复用控制器。通过[模型](../platform/stm32/src/nor/tests.rs)和[六组配置](../tests/engineering/storage_clock.py)复核。实际信号和吞吐需要对应硬件。
+
+仅含具名介质的工程不链接无关设备入口。全功能分派和精简分派共用存储授权、事务、取消和恢复逻辑。加入任一通用设备会重新选择分派路径，需复查制品大小。128 KiB 的 H743 双实例样例曾在应用分区前发生[链接越界](../tests/engineering/storage-clock-before.json)。保持相同的六个输入文件，[修复后](../tests/engineering/storage-clock-default.json)只余 960 B 连续空间。扩展项目可在实际容量和允许的地址范围内增加 Flash 预算，示例布局不代表可用空间承诺。其他时钟与混合设备的检查见[增量记录](../tests/engineering/storage-clock.json)。

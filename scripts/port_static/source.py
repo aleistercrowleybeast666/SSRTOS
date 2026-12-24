@@ -304,6 +304,8 @@ def media_routes(tree):
     driver = compact(item(tree("arch/arm/driver.rs"), "driver_call"))
     require("#[cfg(any(ss_sd_read,ss_media))]126|155=>returnself.storage_call(frame,op,device,b,c,d)" in driver,
             "storage dispatch or argument routing changed")
+    require("#[cfg(any(ss_sd_read,ss_media))]ifcfg!(ss_media_only){returnself.storage_call(frame,op,device,b,read(frame+8),read(frame+12));}" in driver,
+            "storage-only SVC routing or argument order")
     media = tree("arch/arm/driver/media.rs")
     leaf = compact(item(media, "storage_call"))
     policy = compact(item(media, "CARD_POLICY", "const_item"))

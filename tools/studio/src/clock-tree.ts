@@ -159,6 +159,12 @@ function tree(r: Json, x: Json) {
             '</div>',
         )
       : '',
+    Object.keys(r.storage_hz || {}).length
+      ? table(
+          [tr('存储输出'), tr('标称频率，向上取整至 Hz')],
+          Object.entries(r.storage_hz).map(([name, value]) => [esc(name), esc(hz(value))]),
+        )
+      : '',
     Object.keys(r.adc || {}).length ? detail('adc-rates', 'ADC', r.adc) : '',
     Object.keys(r.peripheral_hz || {}).length
       ? detail('device-hz', tr('外设频率') + ' · Hz', r.peripheral_hz)
