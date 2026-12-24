@@ -186,16 +186,9 @@ namespace SSStudio
             if (op == "ioc-review" || op == "ioc-apply") {
                 NeedProject();
                 if (selectedIoc == null || dirty) throw new InvalidOperationException("Select an IOC after saving.");
-                var args = new List<string> {"import-ioc",selectedIoc,project};
-                string prefer = Get(data,"prefer");
-                if (prefer == "ioc" || prefer == "local") args.AddRange(new [] {"--prefer",prefer});
-                if (Flag(data,"keep")) args.Add("--keep-clock");
-                if (op == "ioc-apply") {
-                    string review = Get(data,"review");
-                    if (!Regex.IsMatch(review, @"\A[0-9a-f]{64}\z")) throw new InvalidDataException("Review required.");
-                    args.AddRange(new [] {"--apply","--review",review});
-                }
-                var result = await cli.Run(args);
+                var args = new List<string> {"studio","reimport","--ioc",selectedIoc,"--project",project};
+                if (op == "ioc-apply") args.Add("--apply");
+                var result = await cli.Run(args,data);
                 if (op == "ioc-apply" && (bool)result["ok"]) selectedIoc = null;
                 return result;
             }

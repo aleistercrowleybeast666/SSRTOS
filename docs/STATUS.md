@@ -1158,3 +1158,7 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 - 扩展 F103 R/V、F407/417 I、G4 Q 与 H743 I/B。按料号累加，GPIO 位置从 11,646 增至 12,390。扩展 93 个复用选项，仍保留封装、启动、调试及未建模限制。CLI、SSStudio、HAL/LL、原生启动表、EXTI 和 I²C 恢复使用相同端口编号。F103 启动传入封装掩码，旧 C8 接口保留。
 - [本地资料核对](../tests/engineering/variants-10g.json)覆盖 215 个料号的地址、门控、复位和 EXTI。八包 Rust 462 项、端口静态 63+14 与跨目标检查通过。主机启动路径覆盖 12,390 个位置输入输出和 34,411 组新版 GPIO 寄存器的 AF 配置。Edge 的 `--upper-ports` 保存并复读 GPIOK 与 SPI5。
 - [六个 ARM 工程](../tests/engineering/upper-ports-10g.json)均通过，拒绝 40 处制品变异及 9 个无效配置。[H743B 双模式复导](../tests/engineering/upper-ioc-10g.json)和[混用 HAL、LL 的 Rust 应用](../tests/engineering/vendor-10g.json)通过。复导需显式重复 LDO 供电确认，漏传时 APB 超限的诊断待细化。全部为离线验证，未操作板卡。
+
+### 10h · 已有工程的 IOC 供电与晶振复导
+- 复现 H743 直接 HSI 复导未携带 LDO 条件的提示问题。SS221 改为报告对应总线、实际频率、配置上限及可选调整，原判据不变。SSStudio 与 VS Code 复用新建工程的板级选项和同一 CLI 导入逻辑，仍对比原始 IOC、板级声明、当前配置和上次基线。GUI 不通过复导静默新增设备授权。
+- Rust 463 项，`python tests/host/ioc_roundtrip.py` 五组复导，Edge `--reimport` 的取消、过期、核对及写入通过。重建桌面和 VSIX，336 个 SDK 签名。此阶段只调整主机流程，未更新固件与板级结论。

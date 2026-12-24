@@ -78,17 +78,16 @@ async function message(p) {
     if (['create','create-card'].includes(p.action) && reply.ok && reply.data?.created) project=reply.data.project
     return {id:p.id,...reply}
   }
+  const importFile=path.join(root,'tests/host/fixtures',process.argv.includes('--reimport')?'h743-upper.ioc':'reference.ioc')
   if (p.op === 'ioc')
     return {
       id: p.id,
-      ...(await command(['import-ioc', 'tests/host/fixtures/reference.ioc', project])),
+      ...(await command(['import-ioc', importFile, project])),
     }
   if (['ioc-review','ioc-apply'].includes(p.op)) {
-    const args = ['import-ioc','tests/host/fixtures/reference.ioc',project]
-    if (p.data.keep) args.push('--keep-clock')
-    if (p.data.prefer) args.push('--prefer',p.data.prefer)
-    if (p.op === 'ioc-apply') args.push('--apply','--review',p.data.review)
-    return {id:p.id,...(await command(args))}
+    const args=['studio','reimport','--ioc',importFile,'--project',project]
+    if(p.op==='ioc-apply') args.push('--apply')
+    return {id:p.id,...(await command(args,p.data))}
   }
   if (p.op === 'bench') {
     assert(!p.execute)
@@ -157,6 +156,7 @@ async function main() {
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
   const profiles = {
+    '--reimport': ['minimal','--mcu','STM32H743BIT6'],
     '--upper-ports': ['minimal','--mcu','STM32H743BIT6'],
     '--g431': ['components', '--mcu', 'STM32G431RBT6'],
     '--bdma': ['minimal', '--ioc', path.join(root,'tests/host/fixtures/h743-bdma.ioc'), '--ldo',
@@ -278,6 +278,41 @@ async function main() {
     if(process.argv.includes('--multics')){
       await require('./studio_multics.cjs')(form)
       assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--reimport')){
+      await go('pcb')
+      const pick = async () => {
+        await page.locator('[data-id=import-ioc]').click()
+        await page.locator('[data-id=ioc-review]').waitFor()
+        await idle()
+      }
+      const ldo = page.locator('[data-id=reimport-board] [data-key=ldo]')
+      const apply = page.locator('[data-id=ioc-apply]')
+      await pick()
+      assert.match(await page.locator('#workspace').innerText(),/45000000/)
+      assert(await apply.isDisabled())
+      await ldo.check()
+      assert(await apply.isDisabled())
+      await trigger('[data-id=ioc-review]')
+      assert(await apply.isEnabled())
+      await page.getByRole('button',{name:'取消',exact:true}).click()
+      assert.equal((await form.editor()).data.model.hardware.pins?.PJ8,undefined)
+      await pick()
+      assert(!await ldo.isChecked())
+      await ldo.check()
+      await trigger('[data-id=ioc-review]')
+      await page.locator('[data-key=keep_clock]').check()
+      assert(await apply.isDisabled())
+      await page.locator('[data-key=keep_clock]').uncheck()
+      await apply.click()
+      await page.locator('#confirm button[value=yes]').click()
+      await idle()
+      const written=(await form.editor()).data.model.hardware
+      assert.equal(written.clock.options.confirm_ldo,true)
+      assert.equal(written.pins.PJ8,'UART8_TX')
+      assert.deepEqual(errors,[])
+      console.log('PASS H743 repeated import, LDO, stale choices, cancellation and reviewed write')
       return
     }
     if(process.argv.includes('--upper-ports')){

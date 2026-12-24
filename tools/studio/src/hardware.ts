@@ -1,3 +1,4 @@
+import { boardInputs, boardOptions } from './board-options'
 import { dataPartition } from './internal-data'
 import { fmcOwner } from './fmc'
 import { blockOptions } from './storage'
@@ -480,9 +481,9 @@ async function pickIoc() {
   const result = await request<Json | null>('ioc')
   if (!result) return
   if (s.dirty || s.revision !== result.revision) throw new Error(tr('配置与磁盘版本不同。重新载入后再预览。'))
-  s.iocKeep = false
+  s.iocBoard = boardOptions()
   s.iocPrefer = ''
-  s.iocChoice = JSON.stringify({ keep: false, prefer: '' })
+  s.iocChoice = JSON.stringify({ ...s.iocBoard, prefer: '' })
   s.ioc = result
   await s.navigate('pcb')
 }
@@ -491,7 +492,7 @@ function importPreview(ioc: Json) {
   const messages = [...ioc.conflicts, ...ioc.warnings]
     .map((v: string, i: number) => note(v, i < ioc.conflicts.length ? 'warn' : ''))
     .join('')
-  const stale = s.iocChoice !== JSON.stringify({ keep: s.iocKeep, prefer: s.iocPrefer })
+  const stale = s.iocChoice !== JSON.stringify({ ...s.iocBoard, prefer: s.iocPrefer })
   const cell = (value: unknown) => '<code>' + esc(value === null ? '—' : JSON.stringify(value)) + '</code>'
   return panel(
     tr('IOC 导入预览'),
@@ -526,8 +527,13 @@ function importPreview(ioc: Json) {
           render: true,
           choiceLabels: { '': tr('保留冲突'), local: tr('保留本地值'), ioc: tr('采用文件值') },
         }),
-        toggle(tr('保留本地时钟'), s, 'iocKeep', '', { local: true, render: true }),
+        toggle(tr('保留本地时钟'), s.iocBoard, 'keep_clock', '', { local: true, render: true }),
       ),
+      `<details data-id="reimport-board" class="desk-detail" ${ioc.clock_review.status === 'unsupported' ? 'open' : ''}>
+        <summary>${tr('晶振与供电条件')}</summary>
+        ${grid(...boardInputs(s.iocBoard))}
+        ${note(tr('只填写已核实的板级信息。未声明的信息不会自动当作实测值。'))}
+      </details>`,
       stale ? note(tr('请先重新比较。'), 'warn') : '',
       `<details><summary>${tr('查看建议的 hardware.toml')}</summary><pre>${esc(ioc.hardware_toml)}</pre></details>`,
       `<details><summary>${tr('未映射字段 ·')} ${ioc.unknown.length}</summary>${table(

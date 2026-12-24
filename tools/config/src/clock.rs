@@ -189,11 +189,31 @@ impl Clock {
         if c.compact_stm32() && p1!=p2 {
             return Err(issue("apb2_div","there is one APB prescaler. Use the same divider for both views"));
         }
-        if self.voltage_scale != p.scale || hclk > p.ahb || p1 > p.apb[0] || p2 > p.apb[1] {
+        let hint = if c.driver == "h743" && !self.options.confirm_ldo {
+            " For the higher LDO profile, verify internal LDO wiring before setting clock.options.confirm_ldo or using --ldo."
+        } else {
+            ""
+        };
+        if self.voltage_scale != p.scale {
             return Err(issue(
                 "voltage_scale",
-                "unsupported voltage scale, AHB or APB frequency",
+                &format!("{} requires voltage scale {}.{hint}", p.id, p.scale),
             ));
+        }
+        for (name, field, hz, max) in [
+            ("AHB", "ahb_div", hclk, p.ahb),
+            ("APB1", "apb1_div", p1, p.apb[0]),
+            ("APB2", "apb2_div", p2, p.apb[1]),
+        ] {
+            if hz > max {
+                return Err(issue(
+                    field,
+                    &format!(
+                        "{name} at {hz} Hz exceeds the {} limit of {max} Hz. Increase the divider or reduce the input frequency.{hint}",
+                        p.id
+                    ),
+                ));
+            }
         }
         let flash = if matches!(c.driver,"f103"|"c031"|"c071") { sys } else { hclk };
         if self.flash_wait_states > p.max_ws

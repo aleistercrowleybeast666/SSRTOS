@@ -18,6 +18,7 @@ struct Fields {
     usb_power:String,
     ldo: bool,
     keep_clock: bool,
+    prefer: String,
     enable: String,
     endpoints: String,
     template: String,
@@ -156,6 +157,7 @@ impl Fields {
                 op,
                 "create"
                     | "create-card"
+                    | "reimport"
                     | "vendor"
                     | "vendor-clear"
                     | "sdk-upgrade"
@@ -174,6 +176,16 @@ impl Fields {
                 let mut cmd = vec![path(args, "--ioc")?.to_owned()];
                 self.board(&mut cmd);
                 assess::run(root, &cmd)
+            }
+            "reimport" => {
+                if !self.endpoints.is_empty() || !self.enable.is_empty() || !self.mcu.is_empty() {
+                    return Err("SS652 import preserves project ownership and part identity".into());
+                }
+                let mut cmd = vec![path(args, "--ioc")?.to_owned(), dir()?.to_owned()];
+                self.board(&mut cmd);
+                optional(&mut cmd, "--prefer", &self.prefer);
+                self.apply(&mut cmd, apply)?;
+                crate::ioc::import(root, &cmd)
             }
             "create" | "create-card" => project::run(root, &self.starter(args, apply)?),
             "solve" | "check" => clocks::from_json(op, &self.mcu, self.clock.clone()),
@@ -281,6 +293,7 @@ mod tests {
             "monitor",
             "clean",
             "assess-project",
+            "reimport",
             "sdk-register",
             "create",
             "create-card",

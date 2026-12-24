@@ -14,6 +14,26 @@ def read(path):
     return tomllib.loads(path.read_text(encoding="utf8"))
 
 
+def board_form(base):
+    src=IOC.with_name("h743-upper.ioc")
+    project=base/"newboard"
+    run("new",project,"minimal","--mcu","STM32H743BIT6")
+    before=(project/"hardware.toml").read_bytes()
+    cmd=("studio","reimport","--project",project,"--ioc",src)
+    missing=run(*cmd,data={})
+    assert not missing["can_apply"] and "--ldo" in str(missing["conflicts"])
+    preview=run(*cmd,data={"ldo":True})
+    assert preview["can_apply"] and preview["review"]==run("import-ioc",src,project,"--ldo")["review"]
+    run(*cmd,data={"enable":"SPI5"},error="SS652")
+    run(*cmd,data={"ldo":True,"prefer":"--apply"},error="SS003")
+    run(*cmd,"--apply",data={"ldo":True},error="SS652")
+    run(*cmd,"--apply",data={"keep_clock":True,"review":preview["review"]},error="SS617")
+    assert before==(project/"hardware.toml").read_bytes()
+    changed=run(*cmd,"--apply",data={"ldo":True,"review":preview["review"]})
+    assert changed["applied"] and read(project/"hardware.toml")["clock"]["options"]["confirm_ldo"]
+    print("PASS board conditions bound to the import preview, ownership, stale digest and explicit confirmation")
+
+
 def clocks(base):
     for board in ("g474rc", "f407ve", "h743zi"):
         part = prepare.BOARDS[board][0]
@@ -182,6 +202,7 @@ if __name__ == "__main__":
     parser.add_argument("--build", action="store_true")
     with tempfile.TemporaryDirectory(prefix="ss-ioc-") as folder:
         root = Path(folder).resolve()
+        board_form(root)
         clocks(root)
         merge(root)
         active_scan(root)

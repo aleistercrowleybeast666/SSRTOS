@@ -481,7 +481,7 @@ async function command(name: string, options: Json = {}) {
     } else if (name === 'ioc-apply' || name === 'ioc-review') {
       if (s.dirty || !s.ioc || s.revision !== s.ioc.revision)
         throw new Error(tr('配置与磁盘版本不同。重新载入后再预览。'))
-      const chosen = { keep: s.iocKeep, prefer: s.iocPrefer }
+      const chosen = { ...s.iocBoard, prefer: s.iocPrefer }
       if (name === 'ioc-apply') {
         if (!s.ioc.can_apply || s.iocChoice !== JSON.stringify(chosen)) throw new Error(tr('请先重新比较。'))
         if (

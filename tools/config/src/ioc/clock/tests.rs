@@ -155,6 +155,21 @@ RCC.USBCLOCKSelection=RCC_USBCLKSOURCE_HSI48";
 }
 
 #[test]
+fn h7_direct_hsi_explains_bus_overflow_without_assuming_wiring() {
+    let m = "STM32H743BIT6";
+    let raw = "RCC.SYSCLKSource=RCC_SYSCLKSOURCE_HSI";
+    let review = check(m, raw, Board::default());
+    for reason in ["apb1_div", "APB1", "64000000", "45000000", "divider", "--ldo"] {
+        assert!(review.clock_review.message.contains(reason));
+    }
+    bad(review, "vos3");
+    let div = format!("{raw}\nRCC.AHBCLKDivider=RCC_HCLK_DIV2");
+    assert_eq!(valid(check(m, &div, Board::default())).ahb_hz, 32_000_000);
+    let board = Board { confirm_ldo: true, ..Board::default() };
+    assert_eq!(valid(check(m, raw, board)).ahb_hz, 64_000_000);
+}
+
+#[test]
 fn h7_aux_shared_clocks_and_disallowed_features() {
     let m = "STM32H743ZIT6";
     let raw = "RCC.SYSCLKSource=RCC_SYSCLKSOURCE_PLLCLK

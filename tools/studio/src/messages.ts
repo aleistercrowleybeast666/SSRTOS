@@ -1,5 +1,6 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  晶振与供电条件: 'Oscillators and supply',
   卡控制器: 'Card controller',
   'D1–D3 使用 PB15、PB3 和 PB4。请使用双线 SWD，释放 JTAG 和 SWO 引脚，核对板级上拉。':
     'D1–D3 use PB15, PB3 and PB4. Use two-wire SWD, release JTAG and SWO pins and check board pull-ups.',

@@ -1,3 +1,4 @@
+import { boardInputs, boardOptions } from './board-options'
 import { Json } from './api'
 import { tr } from './locale'
 import { state as s, info } from './state'
@@ -7,15 +8,7 @@ import { environment, detect } from './environment'
 
 const boardDefaults = () => ({
   mcu: '',
-  hse_hz: '',
-  hse_mode: '',
-  lse_hz: '',
-  lse_mode: '',
-  vdd_min_mv: '',
-  usb_power: '',
-  pll_source: '',
-  ldo: false,
-  keep_clock: false,
+  ...boardOptions(),
   enable: '',
   endpoints: '',
 })
@@ -283,18 +276,7 @@ function importIoc() {
   const boardFields = `<details data-id="board-options" class="desk-detail" ${hasFile && !current ? 'open' : ''}><summary>${tr('晶振、电源和型号修正')}</summary>
     ${grid(
       field(tr('精确料号'), board, 'mcu', { ...local, placeholder: tr('从 IOC 读取') }),
-      field('HSE · Hz', board, 'hse_hz', { ...local, placeholder: '8000000' }),
-      field('HSE', board, 'hse_mode', { ...local, choices: ['', 'crystal', 'bypass'] }),
-      field('LSE · Hz', board, 'lse_hz', { ...local, placeholder: '32768' }),
-      field('LSE', board, 'lse_mode', { ...local, choices: ['', 'crystal', 'bypass'] }),
-      field('PLL', board, 'pll_source', { ...local, choices: ['', 'HSI', 'CSI', 'HSE'] }),
-      field(tr('最低电压') + ' · mV', board, 'vdd_min_mv', { ...local, placeholder: '2700' }),
-      field(tr('H7 USB 供电'), board, 'usb_power', {
-        ...local,
-        choices: ['', 'external', 'regulator'],
-        choiceLabels: { external: tr('外部 3.3 V'), regulator: tr('片内 USB 稳压器') },
-      }),
-      toggle(tr('已确认 H7 的 LDO 接线'), board, 'ldo', '', local),
+      ...boardInputs(board),
       toggle(tr('保留模板时钟'), board, 'keep_clock', '', local),
     )}
       ${note(tr('只填写已核实的板级信息。未声明的信息不会自动当作实测值。'))}

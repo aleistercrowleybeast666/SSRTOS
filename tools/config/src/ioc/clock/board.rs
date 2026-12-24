@@ -127,7 +127,12 @@ impl Input<'_> {
             _ => self.number(key, &["PWR_REGULATOR_VOLTAGE_SCALE"])?,
         };
         if scale.is_some_and(|s| s != u32::from(p.scale)) {
-            return Err(format!("voltage scale disagrees with {}", p.id));
+            let hint = if p.id == "vos3" && scale == Some(1) && part.driver == "h743" {
+                ". Confirm internal LDO wiring before using --ldo"
+            } else {
+                ""
+            };
+            return Err(format!("voltage scale disagrees with {}{hint}", p.id));
         }
         if scale.is_none() {
             notes.push(format!("use {} voltage profile, verify board supply", p.id));

@@ -342,17 +342,13 @@ export class Editor implements vscode.Disposable {
       case 'ioc-apply': {
         if (!dir || !this.selectedIoc || this.dirty) throw new Error('请先保存工程并选择 IOC。')
         requireSaved(dir)
-        const args = ['import-ioc', this.selectedIoc, dir]
-        if (['ioc', 'local'].includes(data.prefer)) args.push('--prefer', data.prefer)
-        if (data.keep === true) args.push('--keep-clock')
+        const args = ['studio', 'reimport', '--ioc', this.selectedIoc, '--project', dir]
         if (p.op === 'ioc-apply') {
-          if (typeof data.review !== 'string' || !/^[0-9a-f]{64}$/.test(data.review))
-            throw new Error('请先核对差异。')
-          args.push('--apply', '--review', data.review)
+          args.push('--apply')
           this.writing = true
         }
         try {
-          const result = await this.runner.run(args)
+          const result = await this.runner.run(args, data)
           if (result.ok && p.op === 'ioc-apply') {
             this.selectedIoc = undefined
             this.revision = result.data.saved.revision

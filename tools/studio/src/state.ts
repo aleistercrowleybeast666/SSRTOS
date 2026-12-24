@@ -67,7 +67,7 @@ export const state = {
   logs: [] as string[],
   last: null as Json | null,
   ioc: null as Json | null,
-  iocKeep: false,
+  iocBoard: {} as Json,
   iocPrefer: '',
   iocChoice: '',
   bindingName: '',
