@@ -113,6 +113,15 @@ impl<R: FrameIo> Controller<'_, R> {
         } else {
             p.interrupt_mask(phase, last)?
         };
+        #[cfg(any(test, feature = "ip-frames"))]
+        let value = if p.hw.ip == Ip::I2C2
+            && self.stream.reload != 0
+            && matches!(phase, Phase::Transmit | Phase::Receive)
+        {
+            value | 64 // TCIE also enables TCR.
+        } else {
+            value
+        };
         self.io.update(reg, mask, value);
         self.io.fence();
         // The last TXTF on SPI v3 can automatically clear data enables.
@@ -149,6 +158,8 @@ impl<R: FrameIo> Controller<'_, R> {
     }
     fn transition(&mut self, p: &Route) -> Ss {
         let before = (self.phase, self.sent, self.received, self.rx_len);
+        #[cfg(any(test, feature = "ip-frames"))]
+        let remaining = self.stream.reload;
         self.advance_routed(p)?;
         if self.phase == Phase::Idle {
             self.disarm(p)?;
@@ -157,7 +168,11 @@ impl<R: FrameIo> Controller<'_, R> {
         }
         // A delayed NVIC indication may have outlived its source. Suppress
         // level-sensitive storms, even if a peripheral stops making progress.
-        if before == (self.phase, self.sent, self.received, self.rx_len) {
+        #[cfg(any(test, feature = "ip-frames"))]
+        let same = remaining == self.stream.reload;
+        #[cfg(not(any(test, feature = "ip-frames")))]
+        let same = true;
+        if same && before == (self.phase, self.sent, self.received, self.rx_len) {
             if self.events == State::Spurious {
                 return Err(SsResult::Io);
             }

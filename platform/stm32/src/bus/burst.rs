@@ -16,8 +16,27 @@ pub type Plan = [u8; 8];
 /// Reject a warm handoff with a live BDMA channel or a dirty data cache.
 #[cfg(any(test, feature = "ip-bdma"))]
 pub fn init_bdma(io: &mut impl Registers, start: u32, bytes: u32) -> Ss {
+    if bytes > 8 * 64 || bytes % 64 != 0 {
+        return Err(SsResult::Invalid);
+    }
+    prime_sram4(io, start, bytes)
+}
+
+#[cfg(all(any(test, feature = "ip-bdma"), any(test, feature = "ip-frames")))]
+pub fn init_bdma_frames(io: &mut impl Registers, start: u32, short_slots: u32, extra: u32) -> Ss {
+    if !(1..=8).contains(&short_slots)
+        || extra > short_slots * ss_driver::bus::frame::LIMIT as u32
+        || extra % 32 != 0
+    {
+        return Err(SsResult::Invalid);
+    }
+    prime_sram4(io, start, short_slots * 64 + extra)
+}
+
+#[cfg(any(test, feature = "ip-bdma"))]
+fn prime_sram4(io: &mut impl Registers, start: u32, bytes: u32) -> Ss {
     use crate::{h7_memory::SRAM4, silicon::h743};
-    if start != SRAM4.range.base || bytes == 0 || bytes > 8 * 64 || bytes % 64 != 0 {
+    if start != SRAM4.range.base || bytes == 0 || !SRAM4.range.contains(start, bytes) {
         return Err(SsResult::Invalid);
     }
     if io.read(0xe000_ed14) & (1 << 16) != 0 {
@@ -167,6 +186,33 @@ impl<'a, R: FrameIo> Controller<'a, R> {
         self.burst.plans = plans;
         self
     }
+    #[cfg(any(test, feature = "ip-frames"))]
+    pub(super) fn check_windows(
+        &self,
+        op: Transfer,
+        tx: usize,
+        window: super::frame::Window,
+    ) -> Ss {
+        let row = self
+            .burst
+            .plans
+            .iter()
+            .find(|r| u16::from(r[0]) == op.device)
+            .ok_or(SsResult::Unsupported)?;
+        if self.burst.active() || u16::from(row[1]) != op.owner {
+            return Err(SsResult::Denied);
+        }
+        let span = (window.capacity as u32).next_multiple_of(32);
+        for (n, addr, slot) in [(tx, window.tx, row[2]), (op.receive, window.rx, row[4])] {
+            if n > 0 {
+                if slot == 0 {
+                    return Err(SsResult::Denied);
+                }
+                self.burst.map.region(slot, addr, span)?;
+            }
+        }
+        Ok(())
+    }
     fn check_dma(&mut self, p: &Route, op: Transfer, width: usize) -> Ss<&'a Plan> {
         let row = self
             .burst
@@ -219,10 +265,11 @@ impl<'a, R: FrameIo> Controller<'a, R> {
                 if !(matches!(mask, 127 | 255) || mask == 511 && width == 2)
                     || !self.tx_len.is_multiple_of(width)
                     || !self.rx_len.is_multiple_of(width)
-                    || self.data[..self.tx_len]
-                        .iter()
-                        .enumerate()
-                        .any(|(i, &v)| v & !((mask >> (8 * (i % width))) as u8) != 0)
+                    || !self.extended()
+                        && self.data[..self.tx_len]
+                            .iter()
+                            .enumerate()
+                            .any(|(i, &v)| v & !((mask >> (8 * (i % width))) as u8) != 0)
                 {
                     return Err(SsResult::Invalid);
                 }
@@ -240,12 +287,25 @@ impl<'a, R: FrameIo> Controller<'a, R> {
     pub(super) fn prepare_dma(&mut self, dir: usize, reg: u32, width: usize, count: usize) -> Ss {
         let map = self.burst.map;
         let row = self.burst.bound.ok_or(SsResult::State)?;
-        let memory = self.burst.buffer(&self.io, dir)?;
+        #[cfg(any(test, feature = "ip-frames"))]
+        let (memory, span) = if self.stream.active() {
+            let window = self.stream.window;
+            let memory = if dir == TX { window.tx } else { window.rx };
+            let span = (count as u32).next_multiple_of(32);
+            if memory == 0 || count > window.capacity {
+                return Err(SsResult::Denied);
+            }
+            (map.region(row[2 + 2 * dir], memory, span)?, span)
+        } else {
+            (self.burst.buffer(&self.io, dir)?, 64)
+        };
+        #[cfg(not(any(test, feature = "ip-frames")))]
+        let (memory, span) = (self.burst.buffer(&self.io, dir)?, 64);
         let lane = self.burst.lane(dir)?;
         map.clock(&mut self.io, row[2 + 2 * dir])?;
         self.burst.held |= 1 << dir;
         lane.ready(&mut self.io)?;
-        if dir == TX {
+        if dir == TX && !self.extended() {
             for (i, &value) in self.data[..count].iter().enumerate() {
                 self.io.write_byte(memory + i as u32, value)
             }
@@ -256,7 +316,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             } else {
                 Direction::FromDevice
             };
-            self.burst.leases[dir] = Some(Lease::begin(&mut self.io, memory, 64, access)?);
+            self.burst.leases[dir] = Some(Lease::begin(&mut self.io, memory, span, access)?);
         }
         lane.arm(
             &mut self.io,
@@ -377,6 +437,10 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             self.io.write(b + 28, s & 0x3f30);
             return Err(SsResult::Io);
         }
+        #[cfg(any(test, feature = "ip-frames"))]
+        if self.stream.active() && self.reload_i2c2(s, true)? {
+            return Ok(false);
+        }
         if self.phase == Phase::Transmit && self.rx_len > 0 {
             if s & 32 != 0 {
                 return Err(SsResult::Io);
@@ -448,7 +512,7 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             return Err(SsResult::Io);
         }
         self.received = self.rx_len - left;
-        if self.received > 0 {
+        if self.received > 0 && !self.extended() {
             let base = self.burst.buffer(&self.io, RX)?;
             let (width, mask) = match p.hw.ip {
                 Ip::Uart1 | Ip::Uart2 => (serial_width(p), p.words[5] & 511),

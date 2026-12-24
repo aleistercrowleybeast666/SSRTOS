@@ -184,8 +184,15 @@ impl<R: FrameIo> Controller<'_, R> {
     }
 
     pub(super) fn start_i2c2(&mut self, read: bool) {
-        let size = if read { self.rx_len } else { self.tx_len };
-        let end = if read || self.rx_len == 0 { V2_LAST } else { 0 };
+        self.i2c2_segment(read,if read { self.rx_len } else {self.tx_len},V2_START)
+    }
+    fn i2c2_segment(&mut self,read:bool,remaining:usize,start:u32){
+        #[cfg(any(test,feature="ip-frames"))]
+        { self.stream.reload=remaining.saturating_sub(255); }
+        let size=remaining.min(255);
+        // NBYTES is eight bits. RELOAD pauses on TCR without issuing
+        // STOP or changing direction. Only the final leg uses AUTOEND.
+        let end=if remaining>255 {1<<24}else if read||self.rx_len==0 {V2_LAST}else{0};
         // SADD is unshifted for ADD10. HEAD10R is legal only on the
         // repeated read after a completed write to this same address.
         let address =
@@ -196,13 +203,31 @@ impl<R: FrameIo> Controller<'_, R> {
             };
         self.io.write(
             self.base + 4,
-            address | u32::from(read) << 10 | V2_START | (size as u32) << 16 | end,
+            address | u32::from(read) << 10 | start | (size as u32) << 16 | end,
         );
         self.phase = if read {
             Phase::Receive
         } else {
             Phase::Transmit
         };
+    }
+    #[cfg(any(test,feature="ip-frames"))]
+    pub(super) fn reload_i2c2(&mut self,status:u32,dma:bool)->Ss<bool>{
+        let rem=self.stream.reload;
+        if status & (1<<7)==0 {
+            if rem!=0 && status&(V2_STOP|64)!=0 {return Err(SsResult::Io)}
+            return Ok(false)
+        }
+        let (read,all,progress)=match self.phase{
+            Phase::Transmit=>(false,self.tx_len,self.sent),
+            Phase::Receive=>(true,self.rx_len,self.received),
+            _=>return Err(SsResult::Io)
+        };
+        if status & (V2_STOP|64)!=0 || rem==0 || rem>=all || (!dma && progress!=all-rem) {
+            return Err(SsResult::Io)
+        }
+        self.i2c2_segment(read,rem,0);
+        Ok(true)
     }
     fn i2c2(&mut self) -> Ss {
         let b = self.base;
@@ -215,13 +240,16 @@ impl<R: FrameIo> Controller<'_, R> {
             return Err(SsResult::Io);
         }
         if self.phase == Phase::Receive && s & 4 != 0 {
-            self.data[self.received] = self.io.read_byte(b + 36);
+            let byte=self.io.read_byte(b+36);
+            self.rx_byte(self.received,byte);
             self.received += 1;
             if self.received == self.rx_len {
                 self.phase = Phase::Stop;
             }
             // A final RXNE can be sampled together with STOPF.
         }
+        #[cfg(any(test,feature="ip-frames"))]
+        if self.stream.active() && self.reload_i2c2(s,false)?{return Ok(())}
         if s & V2_STOP != 0 {
             if self.phase != Phase::Stop || self.received != self.rx_len || self.sent != self.tx_len
             {
@@ -231,7 +259,8 @@ impl<R: FrameIo> Controller<'_, R> {
             self.io.write(b + 4, 0);
             self.phase = Phase::Idle;
         } else if self.phase == Phase::Transmit && s & 2 != 0 {
-            self.io.write_byte(b + 40, self.data[self.sent]);
+            let value=self.tx_byte(self.sent);
+            self.io.write_byte(b+40,value);
             self.sent += 1;
             if self.sent == self.tx_len {
                 self.phase = if self.rx_len == 0 {
@@ -246,8 +275,13 @@ impl<R: FrameIo> Controller<'_, R> {
         Ok(())
     }
 
-    fn frame(&self, offset: usize, width: usize) -> u32 {
+    fn frame(&mut self, offset: usize, width: usize) -> u32 {
         let mut bytes = [0; 4];
+        #[cfg(any(test,feature="ip-frames"))]
+        if self.stream.active(){
+            for (i,v) in bytes[..width].iter_mut().enumerate(){*v=self.tx_byte(offset+i);}
+            return u32::from_le_bytes(bytes)
+        }
         bytes[..width].copy_from_slice(&self.data[offset..offset + width]);
         u32::from_le_bytes(bytes)
     }
@@ -266,7 +300,7 @@ impl<R: FrameIo> Controller<'_, R> {
             return Err(SsResult::Invalid);
         }
         let bits = flags & BITS;
-        if bits < 32 && !(bits as usize).is_multiple_of(8 * width) {
+        if !self.extended() && bits < 32 && !(bits as usize).is_multiple_of(8 * width) {
             for offset in (0..self.tx_len).step_by(width) {
                 if self.frame(offset, width) >> bits != 0 {
                     return Err(SsResult::Invalid);
@@ -341,6 +375,12 @@ impl<R: FrameIo> Controller<'_, R> {
             _ => self.io.read(addr),
         };
         let bytes = (value & (u32::MAX >> (32 - (p.words[5] & BITS)))).to_le_bytes();
+        #[cfg(any(test,feature="ip-frames"))]
+        if self.stream.active(){
+            for (i,&v) in bytes[..width].iter().enumerate(){self.rx_byte(self.received+i,v);}
+            self.received+=width;
+            return
+        }
         self.data[self.received..self.received + width].copy_from_slice(&bytes[..width]);
         self.received += width;
     }

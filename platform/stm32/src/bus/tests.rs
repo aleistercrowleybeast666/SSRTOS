@@ -341,7 +341,7 @@ static ROUTED: [Device; 2] = [
     },
 ];
 
-fn routed<'a>(routes: &'a [Route]) -> Controller<'a, Model> {
+pub(super) fn routed<'a>(routes: &'a [Route]) -> Controller<'a, Model> {
     let mut c = Controller::new(Host::Routed, Model::default(), &ROUTED).with_routes(routes);
     for p in routes {
         if matches!(p.hw.ip, Ip::Spi1 | Ip::Spi2 | Ip::Spi3) && p.words[3] != 0 {
@@ -603,7 +603,7 @@ fn arbitration_loss_does_not_stop_a_foreign_master_or_clear_another_controller()
     assert!(!c.io.trace.iter().any(|(addr, _)| *addr == g474::SPI2.reset));
 }
 
-fn nvic(io: &mut Model) {
+pub(super) fn nvic(io: &mut Model) {
     for offset in [0, 4, 8, 12, 16] {
         io.w1c.insert(0xe000_e180 + offset, 0xe000_e100 + offset);
         io.w1c.insert(0xe000_e280 + offset, 0xe000_e200 + offset);

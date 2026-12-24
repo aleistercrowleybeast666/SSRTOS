@@ -31,7 +31,15 @@ pub(crate) struct Lane {
 
 impl Map {
     pub(super) fn memory(self, slot: u8, address: u32) -> Ss<u32> {
-        if address & 31 != 0 || address.checked_add(64).is_none() {
+        self.region(slot, address, 64)
+    }
+    pub(super) fn region(self, slot: u8, address: u32, bytes: u32) -> Ss<u32> {
+        if address & 31 != 0
+            || bytes == 0
+            || bytes & 31 != 0
+            || bytes > ss_driver::bus::frame::LIMIT as u32
+            || address.checked_add(bytes).is_none()
+        {
             return Err(SsResult::Invalid);
         }
         if self == H743 {
@@ -40,7 +48,7 @@ impl Map {
             } else {
                 crate::h7_memory::AXI
             };
-            if !bank.range.contains(address, 64) {
+            if !bank.range.contains(address, bytes) {
                 return Err(SsResult::Invalid);
             }
         }
@@ -194,7 +202,12 @@ impl Lane {
         circular: bool,
     ) -> Ss {
         if bytes == 0
-            || bytes > 64
+            || bytes
+                > if cfg!(any(test, feature = "ip-frames")) && !circular {
+                    ss_driver::bus::frame::LIMIT
+                } else {
+                    64
+                }
             || !matches!(width, 1 | 2 | 4)
             || !bytes.is_multiple_of(width)
             || memory & 31 != 0
@@ -205,7 +218,7 @@ impl Lane {
         #[cfg(any(test, feature = "ip-bdma"))]
         if self.status == h743::BDMA {
             // The second mux has overlapping request numbers with the first.
-            // Require the exact register, direction and an entire private line pair.
+            // Require the exact register, direction and the whole aligned range.
             let expected = match (self.request, tx) {
                 (9, false) => h743::LPUART1.base + 36,
                 (10, true) => h743::LPUART1.base + 40,
@@ -215,7 +228,11 @@ impl Lane {
                 (14, true) => h743::I2C4.base + 40,
                 _ => return Err(SsResult::Invalid),
             };
-            if periph != expected || !crate::h7_memory::SRAM4.range.contains(memory, 64) {
+            if periph != expected
+                || !crate::h7_memory::SRAM4
+                    .range
+                    .contains(memory, (bytes as u32).max(64).next_multiple_of(32))
+            {
                 return Err(SsResult::Invalid);
             }
         }

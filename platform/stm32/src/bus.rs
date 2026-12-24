@@ -14,7 +14,11 @@ pub mod raster;
 mod uart_events;
 #[cfg(any(test, feature = "ip-scan"))]
 mod scan;
+#[cfg(any(test,feature="ip-frames"))]
+pub mod frame;
 pub trait FrameIo: Registers {
+    #[cfg(any(test,feature="ip-frames"))]
+    fn frame_window(&self, _device:u16)->Option<frame::Window>{None}
     #[cfg(any(test,feature="ip-dma2d"))]
     fn raster_surface(&self) -> Option<(u32,u32)>{None}
     /// A checked index into the kernel's fixed 64-byte DMA allocations.
@@ -133,6 +137,8 @@ pub struct Controller<'a, R> {
     // Both protocols permit in-place reuse. SPI clocks one byte at a time;
     // a repeated START follows the final transmit handshake on I2C.
     data: [u8; CAPACITY],
+    #[cfg(any(test,feature="ip-frames"))]
+    stream:frame::Stream,
 }
 
 impl<'a, R: FrameIo> Controller<'a, R> {
@@ -161,6 +167,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             sent: 0,
             received: 0,
             data: [0; CAPACITY],
+            #[cfg(any(test,feature="ip-frames"))]
+            stream:frame::Stream::EMPTY,
         }
     }
 
@@ -219,8 +227,34 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             Ok(selected)
         }
     }
-    fn resolve(&mut self, op: Transfer, tx: usize) -> Ss {
-        if tx > CAPACITY || op.receive > CAPACITY || tx + op.receive == 0 && op.bus != Bus::Recover
+    #[inline(always)]
+    fn extended(&self)->bool{
+        #[cfg(any(test,feature="ip-frames"))]
+        return self.stream.active();
+        #[cfg(not(any(test,feature="ip-frames")))]
+        false
+    }
+    #[inline(always)]
+    fn tx_byte(&mut self,index:usize)->u8{
+        #[cfg(any(test,feature="ip-frames"))]
+        if self.stream.active(){
+            debug_assert!(index<self.tx_len && index<self.stream.window.capacity);
+            return self.io.read_byte(self.stream.window.tx+index as u32)
+        }
+        self.data[index]
+    }
+    #[inline(always)]
+    fn rx_byte(&mut self,index:usize,value:u8){
+        #[cfg(any(test,feature="ip-frames"))]
+        if self.stream.active(){
+            debug_assert!(index<self.rx_len && index<self.stream.window.capacity);
+            self.io.write_byte(self.stream.window.rx+index as u32,value);
+            return
+        }
+        self.data[index]=value;
+    }
+    fn resolve(&mut self, op: Transfer, tx: usize, capacity:usize) -> Ss {
+        if tx > capacity || op.receive > capacity || tx + op.receive == 0 && op.bus != Bus::Recover
         {
             return Err(SsResult::Invalid);
         }
@@ -405,7 +439,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
     }
 
     fn take(&mut self) {
-        self.data[self.received] = self.io.read(self.base + 0x10) as u8;
+        let byte=self.io.read(self.base+0x10) as u8;
+        self.rx_byte(self.received,byte);
         self.received += 1;
     }
 
@@ -488,7 +523,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             }
             Phase::Address if sr & ADDR != 0 => self.clear_address(),
             Phase::Transmit if sr & TXE != 0 => {
-                self.io.write(r + 0x10, self.data[self.sent] as u32);
+                let value=self.tx_byte(self.sent);
+                self.io.write(r+0x10,u32::from(value));
                 self.sent += 1;
                 if self.sent == self.tx_len {
                     self.phase = Phase::Transmitted;
@@ -552,6 +588,8 @@ impl<'a, R: FrameIo> Controller<'a, R> {
 }
 
 impl<R: FrameIo> Port for Controller<'_, R> {
+    #[cfg(any(test,feature="ip-frames"))]
+    fn framed(&self)->bool {self.stream.active()}
     #[cfg(any(test, feature = "ip-dma2d"))]
     fn forget_owner(&mut self, owner:u16) {
         if self.surface_owner==Some(owner){self.surface_owner=None;}
@@ -568,6 +606,8 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         if !matches!(p.hw.ip, Ip::Uart1 | Ip::Uart2) || p.words[5]&crate::native::IDLE==0 {
             return false
         }
+        #[cfg(any(test,feature="ip-frames"))]
+        if self.stream.draining() {return true}
         #[cfg(any(test,feature="uart-event-idle"))]
         if p.events() {
             return self.events==events::State::Ready
@@ -605,14 +645,14 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         self.phase != Phase::Idle
     }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss {
-        if self.phase != Phase::Idle || self.armed() {
+        if self.phase != Phase::Idle || self.armed() || self.extended() {
             return Err(SsResult::Busy);
         }
         #[cfg(any(test,feature="ip-dma2d"))]
         if op.bus==Bus::Raster {
             return self.begin_raster(op,bytes);
         }
-        self.resolve(op, bytes.len())?;
+        self.resolve(op, bytes.len(),CAPACITY)?;
         self.tx_len = bytes.len();
         self.rx_len = op.receive;
         self.sent = 0;
@@ -667,6 +707,7 @@ impl<R: FrameIo> Port for Controller<'_, R> {
         self.step()
     }
     fn step(&mut self) -> Ss<Option<&[u8]>> {
+        if self.extended(){return Err(SsResult::Invalid)}
         #[cfg(any(test,feature="ip-dma2d"))]
         if self.phase==Phase::Raster {return self.poll_raster();}
         #[cfg(any(test, feature = "ip-events"))]
@@ -714,6 +755,20 @@ impl<R: FrameIo> Port for Controller<'_, R> {
     }
 
     fn abort(&mut self) -> Ss {
+        #[cfg(any(test,feature="ip-frames"))]
+        if self.stream.active(){
+            // No route has been armed while loading. Draining starts only
+            // after release. Do not touch another channel on either path.
+            if self.stream.running(){self.stop_transfer()?;}
+            self.stream=frame::Stream::EMPTY;
+            return Ok(())
+        }
+        self.stop_transfer()
+    }
+}
+
+impl<R: FrameIo> Controller<'_,R>{
+    fn stop_transfer(&mut self)->Ss{
         #[cfg(any(test,feature="ip-dma2d"))]
         if self.phase==Phase::Raster {return self.abort_raster();}
         #[cfg(any(test, feature = "ip-recover"))]

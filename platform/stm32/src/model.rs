@@ -7,6 +7,7 @@ pub struct Model {
     pub map: BTreeMap<u32, u32>,
     pub writes: usize,
     pub dma_base: Option<u32>,
+    pub frame_area:Option<crate::bus::frame::Window>,
     /// Explicit fixture mapping from a write-one-to-clear address to its status register.
     pub w1c: BTreeMap<u32, u32>,
     /// Optional GPIO BSRR-to-ODR mapping for latch readback tests.
@@ -72,6 +73,7 @@ impl crate::bus::FrameIo for Model {
             64 * 16 * 2,
         ))
     }
+    fn frame_window(&self,_:u16)->Option<crate::bus::frame::Window>{self.frame_area}
     fn dma_buffer(&self, index: u8) -> Option<u32> {
         let base = self.dma_base.unwrap_or(0x2400_0000);
         (index < 24).then_some(base + 64 * u32::from(index))
