@@ -2,7 +2,9 @@
 //! All methods are serialized by the caller, including lifecycle and expiry.
 use super::{Capability, Id, Manager, Ss, SsResult, Tick, Transaction, READ, WRITE};
 
+/// Upper bound for one kernel/user copy, including extended frames.
 pub const CAPACITY: usize = 64;
+pub mod frame;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Bus {
@@ -36,11 +38,26 @@ impl Transfer {
         channels: Option<u32>,
         ten_bit: bool,
     ) -> Ss {
-        if self.timeout == 0
-            || self.timeout > maximum.min(super::MAX_INTERVAL)
-            || tx > CAPACITY
+        if tx > CAPACITY
             || self.receive > CAPACITY
+            || self.bus == Bus::UartIrq && tx + self.receive > CAPACITY
         {
+            return Err(SsResult::Invalid);
+        }
+        self.check_access(grants, tx, maximum, dma, channels, ten_bit)
+    }
+
+    // Both callers have bounded each length before any addition.
+    fn check_access(
+        &self,
+        grants: &[Capability],
+        tx: usize,
+        maximum: Tick,
+        dma: bool,
+        channels: Option<u32>,
+        ten_bit: bool,
+    ) -> Ss {
+        if self.timeout == 0 || self.timeout > maximum.min(super::MAX_INTERVAL) {
             return Err(SsResult::Invalid);
         }
         if self.bus == Bus::Raster {
@@ -116,9 +133,6 @@ impl Transfer {
                     && self.endpoint == 0
                     && tx + self.receive > 0 =>
             {
-                if !dma && tx + self.receive > CAPACITY {
-                    return Err(SsResult::Invalid);
-                }
                 (if tx > 0 { WRITE } else { 0 }) | if self.receive > 0 { READ } else { 0 }
             }
             Bus::I2c
@@ -174,6 +188,10 @@ pub trait Port {
         false
     }
     fn idle_prefix(&self) -> bool {
+        false
+    }
+    /// A legacy single-packet read must never consume a segmented response.
+    fn framed(&self) -> bool {
         false
     }
     fn start(&mut self, op: Transfer, bytes: &[u8]) -> Ss;
@@ -300,6 +318,9 @@ impl<P: Port> Service<P> {
         if manager.expired(ticket, now)? {
             self.abort(manager, ticket)?;
             return Err(SsResult::Timeout);
+        }
+        if self.port.framed() {
+            return Err(SsResult::Invalid);
         }
         let prefix = self.port.idle_prefix();
         match self.port.step_at(now) {
