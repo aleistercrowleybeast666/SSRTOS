@@ -43,12 +43,14 @@ def header_for(options, part):
     header = options.header
     if not header:
         return None
+    known = next((v for v in variants.entries() if v["mcu"] == part), None)
     if header.is_dir():
-        header = cmsis.header_candidate(header, part)
+        header = header / known["header"] if known else cmsis.header_candidate(header, part)
     # Density siblings can share one device header. Do not apply this rule across lines.
     stem = header.stem.lower()
     if stem.startswith("stm32"):
         require(part.lower().startswith(stem[:9]), "CMSIS header does not match target line")
+        require(not known or header.name.lower()==known["header"], "CMSIS header does not match target density")
     return cmsis.Header(header)
 
 

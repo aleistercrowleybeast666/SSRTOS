@@ -360,3 +360,15 @@ ss new demo minimal --ioc board.ioc --enable USART1,I2C1 --endpoints I2C1=0x3c -
 - 这里的 MPU 器件描述不能替代受保护异常入口和预算时钟适配。三组仅支持 Standard。QEMU microbit 仅复验 Armv6-M 公共 CPU 路径，最多 16 KiB RAM，不模拟板上 STM32 外设、精度或时延。
 - [44 个订货号](../tests/engineering/variant-m0.json)分别编译了初始化、UART 中断接收与最后一个 Flash 字读取，另有[组合工程](../tests/engineering/compact-import.json)、[资料摘要](../tests/engineering/variant-m0-sources.json)、[生成器](../tests/engineering/port-compact-model.json)和[下载脚本模型](../tests/engineering/probe-compact.json)。型号 ID 参考 [AN2606](https://www.st.com/resource/en/application_note/cd00167594-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf)。实际下载需支持对应芯片的 OpenOCD 和正确板级接线。识别、编译和 Tcl 模型均没有增加实物验证范围。
 - 本轮输入包含 ST 的 [G0 CMSIS 设备头文件](https://github.com/STMicroelectronics/cmsis-device-g0/tree/7c77b7cbcee497dfbb5cc08f9562a80515e78013)和 [G0 LL/HAL 声明](https://github.com/STMicroelectronics/stm32g0xx-hal-driver/tree/289ef6c8ff0922878e99d253f29be76851f8f28e)。分析使用本地副本，SDK 不附带这些包或 CubeMX 数据库。
+
+### 同一驱动原型下的 G4 和 H7 订单型号
+
+| 芯片族 | 原型 | 芯片选择和限制 |
+|---|---|---|
+| [G473](https://www.st.com/resource/en/datasheet/stm32g473re.pdf)、[G483](https://www.st.com/resource/en/datasheet/stm32g483re.pdf)、[G484](https://www.st.com/resource/en/datasheet/stm32g484re.pdf) | G474 | G473 提供 B、C、E 密度，G483 与 G484 仅 E。覆盖 48 脚 LQFP／UFQFPN 及 64、80、100、128 脚 LQFP。前两系列没有 HRTIM1。连续 RAM 上限 96 KiB。小容量双 Bank 的 Flash 边界见上文。 |
+| [H750](https://www.st.com/resource/en/datasheet/stm32h750vb.pdf) | H743 | V、Z、I 封装，严格按 B 密度 128 KiB 片内 Flash。无单独扇区供片内维护写入。不依赖外部存储启动。 |
+| [H753](https://www.st.com/resource/en/datasheet/stm32h753zi.pdf) | H743 | V、Z、I、B 封装，I 密度 2 MiB。两种 H7 的 V 封装均不开放本适配所用的 SPI5、QUADSPI、FMC 引脚组。 |
+
+`variants.toml` 的 `extends` 只复用已审核原型的引脚、IP 和约束，仍需明确可订购的封装和容量。新行有自己的 CMSIS 定义，并核对系列头文件实际选择的设备文件。同一头文件的寄存器检查覆盖不同封装上所需的实例并集。选择本机 CMSIS 目录时，已建模型号用该表精确选头，避免 F103C8 和 F401 等同密度组成员在文件名模式匹配时漏选。
+
+[资料核对](../tests/engineering/variants-9b.json)覆盖 149 个订货型号。两种 128 KiB 型号的 [USART1 构建](../tests/engineering/variants-new-small.json)对照 Standard 与 Protected。另有 [7 个混合 HAL/LL 工程](../tests/engineering/vendor-9b.json)核对实际参与编译的设备头、API 调用和不兼容模式拒绝，以及[离线探针模型](../tests/engineering/probe-9b.json)。这里没有实板结论。实际烧录先确认器件丝印、供电和存储布局，不能仅凭调试端口的器件族 ID 推断板型。

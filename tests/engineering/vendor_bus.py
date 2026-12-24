@@ -11,15 +11,15 @@ PARTS={"F103":"F103CBT6","F407":"F407VET6","G474":"G474RET6","H743":"H743ZIT6",
        "C031":"C031C6T6","C071":"C071RBT6","G071":"G071RBT6"}
 
 
-def fixture(path,tag,language):
-    mcu="STM32"+PARTS[tag]
+def fixture(path,tag,language,order=None):
+    mcu=order or "STM32"+PARTS[tag]
     command("new",path,"minimal","--mcu",mcu)
     hw=(path/"hardware.toml").read_text("utf8").split("devices =")[0].split("[pins]")[0]
     buses={"SPI1":("HAL","PB0 PB1 PA5 PA6 PA7","CS CS1 SCK MISO MOSI","mode=2,divider=32"),
            "I2C1":("HAL","PB8 PB9" if tag=="G474" else "PB6 PB7","SCL SDA","speed_hz=100000,rise_ns=240")}
     if tag!="C031":
         buses.update(SPI2=("LL","PB12 PB13 PB14 PB15","CS SCK MISO MOSI","mode=3,divider=64"))
-    if tag not in ("C031","G474"):
+    if tag not in ("C031","G474") and not (order and order[5:9] in ("F401","F411")):
         buses["I2C2"]=("HAL" if tag.startswith("F") else "LL","PB10 PB11","SCL SDA","speed_hz=400000,rise_ns=180")
     cfg=[]
     calls=[]
@@ -57,10 +57,10 @@ def fixture(path,tag,language):
     return {name:v[0] for name,v in buses.items()}
 
 
-def one(path,key,part):
+def one(path,key,part,order=None):
     tag,language=key.split("_")
     inputs=part[tag]
-    choices=fixture(path,tag,language)
+    choices=fixture(path,tag,language,order)
     cmd=("vendor",path,"--owner","client","--select",",".join(k+"="+v for k,v in choices.items()),
          "--hal",inputs["hal"],"--header",inputs["cmsis"],"--core",inputs["core"])
     plan=command(*cmd)
@@ -112,6 +112,13 @@ def one(path,key,part):
                         root/"tests/engineering/vendor_spi_host.c","-o",exe],check=True,timeout=20)
         subprocess.run([exe],check=True,timeout=3)
         report["host_guard_and_latches"]="PASS"
+    if order:
+        manifest=json.loads((path/plan["snapshot"]["prefix"]/"manifest.json").read_bytes())
+        define=manifest["define"]
+        deps=json.loads((out/"evidence.json").read_bytes())["dependencies"]["client"]
+        need(define[:9]==order[:9] and any(k.lower().endswith("/"+define.lower()+".h") for k in deps),
+             "wrong device selected in compiled dependencies")
+        report.update(define=define,series=tag)
     report.update(managed=choices,selected_spi_pads=routes["SPI1"]["selects"],language=language,
                   guard_cycles={k:r["guard_cycles"]for k,r in routes.items()if "guard_cycles"in r},
                   snapshot=plan["snapshot"]["sha256"],rejected=rejected)

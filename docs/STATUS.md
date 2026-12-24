@@ -1072,3 +1072,9 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 审查 RM0440 时发现，第 3 类 128 和 256 KiB 器件的双 Bank 地址不连续。过去只在原 RC 台架限定前 128 KiB。现在普通字读取按标称密度和只读的 OPTR 判断空洞，下载前另以实际 ELF 装载段核对，保持 RC 原有限制。未改设备选项或保护配置。
 
 [三种容量制品](../tests/engineering/g474-banks.json)、431 项 Rust 测试和 [Tcl 模型](../tests/engineering/probe-g4-banks.json)通过。112 个原有型号下拒绝 584 个不匹配条件，其中有 24 次 G4 地址边界拒绝，另核对第一块刚好用尽的正例。未连接设备，参见[移植说明](PORTING.md)。
+
+## 移植第 9b 阶段 · G473、G483、G484、H750、H753
+
+五组新增 37 个订货型号，累计 149 个。CMSIS 宏和系列头改由统一表给出，按头文件覆盖全部合格实例，资料选错密度时拒绝。范围和原始文件摘要见[移植说明](PORTING.md)。
+
+431 项 Rust 测试与移植静态检查通过。检查 18 种本机头选择和 2 种错误头，[混合后端](../tests/engineering/vendor-9b.json)实编七项。两种 128 KiB 小容量型号在[原生项目](../tests/engineering/variants-new-small.json)分别通过 Standard 与 Protected 核查。H750 仍按标称容量。149 组探针模型拒绝 793 项输入，不执行下载。

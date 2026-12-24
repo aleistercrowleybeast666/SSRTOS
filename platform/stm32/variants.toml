@@ -13,6 +13,7 @@ G=1024
 I=2048
 
 [f103]
+header="stm32f103xb.h"
 adapter="f103"
 reference="STM32F103C8T6"
 datasheet="https://www.st.com/resource/en/datasheet/stm32f103v8.pdf"
@@ -129,6 +130,40 @@ gpio=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0x8177]
 mask.V=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0,0]
 omit.V=["SPI5","QUADSPI","FMC"]
 fixed=["ZI"]
+
+# Compatible dies reuse only the prototype's pin and IP restrictions.
+# Every ordering code must declare its own datasheet, packages and sizes.
+[g473]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g473re.pdf"
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="BCE"
+absent=["HRTIM1"]
+
+[g483]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g483re.pdf"
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="E"
+absent=["HRTIM1"]
+
+[g484]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g484re.pdf"
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="E"
+
+[h750]
+extends="h743"
+datasheet="https://www.st.com/resource/en/datasheet/stm32h750vb.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176" }
+densities="B"
+
+[h753]
+extends="h743"
+datasheet="https://www.st.com/resource/en/datasheet/stm32h753zi.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176",B="LQFP208" }
+densities="I"
 
 [c031]
 adapter="c031"

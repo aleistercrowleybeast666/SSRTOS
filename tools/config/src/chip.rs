@@ -269,6 +269,8 @@ const BASE_PROFILES: &[Chip] = &[
 mod variants;
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct Variant {
+    /// Series include prefix and exact CMSIS device define.
+    pub cmsis: (&'static str, &'static str),
     /// Optional alternate clock profile, contiguous SRAM bytes and vector count.
     pub layout: Option<(&'static str, u32, u16)>,
     pub mcu: &'static str,

@@ -43,28 +43,7 @@ pub fn reference_path(name: &str) -> bool {
 }
 
 fn family(part: &chip::Chip) -> Option<(&'static str, &'static str)> {
-    Some(match part.driver {
-        "c031" => ("stm32c0xx", "STM32C031xx"),
-        "c071" => ("stm32c0xx", "STM32C071xx"),
-        "g071" => ("stm32g0xx", "STM32G071xx"),
-        "f103" => ("stm32f1xx", "STM32F103xB"),
-        "f407" if part.mcu.starts_with("STM32F405") => ("stm32f4xx", "STM32F405xx"),
-        "f407" if part.mcu.starts_with("STM32F415") => ("stm32f4xx", "STM32F415xx"),
-        "f407" if part.mcu.starts_with("STM32F417") => ("stm32f4xx", "STM32F417xx"),
-        "f407" if part.mcu.starts_with("STM32F407") => ("stm32f4xx", "STM32F407xx"),
-        "f407" if part.clock_key() == "f411" => ("stm32f4xx", "STM32F411xE"),
-        "f407" if part.clock_key() == "f401" => (
-            "stm32f4xx",
-            match part.mcu.as_bytes()[10] {
-                b'B' | b'C' => "STM32F401xC",
-                b'D' | b'E' => "STM32F401xE",
-                _ => return None,
-            },
-        ),
-        "g474" => ("stm32g4xx", "STM32G474xx"),
-        "h743" => ("stm32h7xx", "STM32H743xx"),
-        _ => return None,
-    })
+    chip::variant(part.mcu).map(|v| v.cmsis)
 }
 
 impl Vendor {

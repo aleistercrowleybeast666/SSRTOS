@@ -24,6 +24,15 @@ def entries():
     sizes=data.pop("flash_kib")
     seen=set()
     for family,spec in data.items():
+        if base:=spec.get("extends"):
+            parent=data.get(base,{})
+            require(parent.get("adapter")==base and not parent.get("extends") and
+                    all(spec.get(k) for k in ("packages","densities","datasheet")) and
+                    not set(spec)&{"adapter","reference","fixed"},"unknown or indirect prototype")
+            require(all(parent["packages"].get(k)==p for k,p in spec["packages"].items()),
+                    "package is not in the reused pin map")
+            common={k:parent[k] for k in ("adapter","reference","gpio","mask","omit","tied") if k in parent}
+            spec={**common,**spec}
         require(re.fullmatch("[cfgh][0-9]{3}",family) and
                 pads.PARTS.get(spec["adapter"])==spec["reference"],"unknown adapter group")
         require(re.fullmatch(r"https://www\.st\.com/resource/en/datasheet/[a-z0-9]+\.pdf",spec["datasheet"]),
@@ -47,12 +56,17 @@ def entries():
                 require(all(len(set(group))==len(group)>=2 and
                     all(re.fullmatch("P[A-G](?:[0-9]|1[0-5])",pad) and admitted(mask,pad)
                     for pad in group) for group in tied),"invalid shared pad group")
-                yield dict(mcu=part,reference=spec["reference"],family=family,driver=spec["adapter"],
+                default="stm32"+family+"xx.h"
+                header=spec.get("headers",{}).get(density,spec.get("header",default))
+                require(re.fullmatch("stm32"+family+r"x[x0-9a-z]\.h",header),"invalid CMSIS header")
+                suffix=header[10]
+                symbol=part[:9]+"x"+(suffix if suffix=="x" else suffix.upper())
+                yield dict(mcu=part,series=header[:7]+"xx",symbol=symbol,reference=spec["reference"],family=family,driver=spec["adapter"],
                            fixed=code+density in spec.get("fixed",[]),tied=tied,package=package,
                            flash_bytes=sizes[density]*1024,gpio=mask,omit=omit,
                            extra=spec.get("extra",[]),clock=spec.get("clock"),ram=ram,irq_count=spec.get("irq_count"),
                            frequency=spec.get("frequency"),ip=spec.get("ip",{}),
-                           header=spec.get("headers",{}).get(density,spec.get("header")))
+                           header=header)
 
 
 def admitted(mask,pad):
@@ -76,6 +90,12 @@ def check_local(rows,lab):
         if item["group"] not in cache:
             cache[item["group"]]=cube.details(db,name)
         return item,cache[item["group"]]
+    # Check the union of physically present instances, not only those on
+    # the first (often the smallest) package encountered for each header.
+    common_omit={}
+    for row in rows:
+        key=row["header"]
+        common_omit[key]=common_omit.get(key,set(row["omit"]))&set(row["omit"])
     for row in rows:
         name=row["mcu"]
         driver=row["driver"]
@@ -97,8 +117,12 @@ def check_local(rows,lab):
         if row["header"]:
             header=header.with_name(row["header"])
         if header.name not in headers:
+            selector=header.with_name(row["series"]+".h")
+            text=checked_file(selector).decode("utf8","replace")
+            include=r'#\s*(?:if|elif)\s+defined\s*\(\s*'+row["symbol"]+r'\s*\)\s*#\s*include\s+"'+re.escape(header.name)+'"'
+            require(re.search(include,text),"CMSIS part selector disagreement "+name)
             desc=models[driver]
-            selection={**desc, "instances": {k:v for k,v in desc["instances"].items() if k not in row["omit"]}}
+            selection={**desc, "instances": {k:v for k,v in desc["instances"].items() if k not in common_omit[header.name]}}
             selection["instances"].update(extended)
             hd=silicon.Header(header)
             checks=silicon.compare(driver,selection,hd)
@@ -108,7 +132,11 @@ def check_local(rows,lab):
                 require(hd.macros.number("PWR_CR_VOS_Msk")==3<<14 and
                         hd.macros.number("RCC_PLLI2SCFGR_PLLI2SM_Pos")==
                         (0 if row["clock"]=="f411" else None),name+" PLL/power layout mismatch")
-            headers[header.name]=dict(sha256=digest(checked_file(header)),instances=checks)
+            if driver in ("g474","h743"):
+                require(max(hd.irq.values())+1==desc["vectors"] and hd.irq["TIM5"]==50,
+                        name+" unexpected vector range or budget timer")
+            headers[header.name]=dict(sha256=digest(checked_file(header)),instances=checks,
+                define=row["symbol"],selector_sha256=digest(checked_file(selector)))
         require(item["package"]==row["package"] and int(item["Flash"])*1024==row["flash_bytes"]
                 and int(item["Ram"])==int(row["ram"] or ref["Ram"]) and item["Core"]==ref["Core"]
                 and (item["Frequency"]==ref["Frequency"] if not row["frequency"] else int(item["Frequency"])==row["frequency"]),"incompatible CPU/package/density "+name)
@@ -191,8 +219,8 @@ def render(rows):
         omit=json.dumps(row["omit"],separators=(",",":"))
         layout='Some(("%s",%d,%d))'%(row["clock"],row["ram"]*1024,row["irq_count"]) if row["clock"] else 'None'
         groups=",".join("&"+json.dumps(group,separators=(",",":")) for group in row["tied"])
-        lines.append('    Variant {tied:&[%s],layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
-                     groups,layout,row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))
+        lines.append('    Variant {cmsis:("%s","%s"),tied:&[%s],layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
+                     row["series"],row["symbol"],groups,layout,row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))
     return ("\n".join(lines+["];",""])).encode()
 
 

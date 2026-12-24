@@ -22,9 +22,9 @@ def profiles(device):
                     code={"c031":0x453,"c071":0x493,"g071":0x460}[key]
                     d=device("stm32g0x" if key=="g071" else "stm32c0x",0xc60,code,size,
                              0x1fff75e0 if key=="g071" else 0x1fff75a0,0x40021008,0x38,0,0x20000000)
-                elif key=="g474":
+                elif key in ("g473","g474","g483","g484"):
                     d=device("stm32g4x",0xc24,0x469,size,0x1fff75e0,0x40021008,12,4,0x20000000)
-                elif key=="h743":
+                elif key in ("h743","h750","h753"):
                     # The G part links to the first 1 MiB only. Do not assume a second bank.
                     d=device("stm32h7x_dual_bank" if size==2048 else "stm32h7x",0xc27,0x450,
                              size,0x1ff1e880,0x58024410,56,0,0x24000000)
