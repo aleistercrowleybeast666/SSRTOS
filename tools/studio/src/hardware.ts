@@ -268,6 +268,22 @@ function sdramPanel(hw: Hardware) {
   )
 }
 
+export function memoryLimits(b: Json) {
+  const summary = [
+    tr('芯片标称 Flash') + ' ' + bytes(b.flash_nominal) + ' · ' + tr('当前上限') + ' ' + bytes(b.flash_limit),
+    tr('MPU 分区后可用于内核的空间') + ' · Flash ' + bytes(b.kernel_flash) + ' · RAM ' + bytes(b.kernel_ram),
+    tr('应用与对齐空隙') +
+      ' · Flash ' +
+      bytes(b.application_flash + b.padding_flash) +
+      ' · RAM ' +
+      bytes(b.application_ram + b.padding_ram),
+    tr('异常栈已预留') + ' ' + bytes(b.exception_stack),
+  ]
+  if (b.frame_ram) summary.push(tr('长帧已计入内核 RAM') + ' ' + bytes(b.frame_ram))
+  if (b.frame_sram4) summary.push('SRAM4 · frame_bytes ' + bytes(b.frame_sram4))
+  return summary.join('　') + '　' + tr('这里显示链接上限，实际占用见构建报告。')
+}
+
 export function hardware() {
   const hw = model().hardware,
     c = profile(),
@@ -325,6 +341,7 @@ export function hardware() {
             disabled: c.experimental,
           }),
         ),
+        '<div class="note" id="memory-limits" hidden></div>',
       ),
       tag('hardware.toml'),
     )}

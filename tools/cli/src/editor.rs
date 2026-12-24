@@ -54,6 +54,7 @@ impl Text {
         let mut value = json!({"path":text(dir),"raw":self,"revision":revision});
         match self.project() {
             Ok(project) => {
+                value["memory_limits"] = json!(crate::memory::limits(&project, false));
                 value["partitions"] = json!(project.partitions().unwrap_or_default());
                 value["timing"] = crate::analysis::timing(&project);
                 value["rates"] = json!(project.rates().ok());

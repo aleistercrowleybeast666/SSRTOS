@@ -131,6 +131,7 @@ export type Snapshot = {
   diagnostic?: Json
   timing?: Json
   partitions?: Json[]
+  memory_limits?: Json | null
   sdram?: Json | null
   internal_data?: Json | null
   rates?: Json | null

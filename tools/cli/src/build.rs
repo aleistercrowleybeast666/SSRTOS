@@ -235,7 +235,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 result.status,
                 String::from_utf8_lossy(&result.stdout)
             );
-            return Err(super::source::compiler_failure(&self.dir, &self.p, detail).into());
+            let mut failure = super::source::compiler_failure(&self.dir, &self.p, detail);
+            if args.iter().any(|a| a == "-Tlink.ld" || a == "-Clink-arg=-Tlink.ld") {
+                super::memory::link_failure(&self.p, self.sim, &mut failure);
+            }
+            return Err(failure.into());
         }
         if !stderr.is_empty() {
             eprint!("{stderr}");

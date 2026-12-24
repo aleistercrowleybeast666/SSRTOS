@@ -6,7 +6,7 @@ import { action, bind, btn, esc, installWidgets, resetWidgets, row, tabbar, tag,
 import { code, currentFile, mountCode, resetCode, sourceAction } from './code'
 import { clockTree, resetClock } from './clock-tree'
 import { assessProject, migration, resetAssessment } from './migration'
-import { hardware, kernel, pcb } from './hardware'
+import { hardware, kernel, memoryLimits, pcb } from './hardware'
 import { resolvedDma } from './io-dma'
 import { applications, permissions, services, timing } from './applications'
 import { graph, mountGraph } from './graph'
@@ -311,6 +311,12 @@ function status() {
   if (!modal || !bar || !issue || !toast) return
   const allocation = $('#dma-plan')
   if (allocation) allocation.innerHTML = resolvedDma()
+  const preview = $('#memory-limits')
+  if (preview) {
+    const limits = s.preview?.memory_limits
+    preview.hidden = !!(s.checking || (s.error && !s.diagnostic?.layout) || !limits)
+    preview.textContent = limits && !preview.hidden ? memoryLimits(limits) : ''
+  }
   const dataArea = $('#data-partition')
   if (dataArea) {
     const p = s.preview?.internal_data
@@ -375,7 +381,15 @@ function status() {
     : s.error || s.notice
   issue.hidden = !diag
   issue.classList.toggle('error', !!s.error)
-  $('#issue-text').textContent = diag
+  const hint =
+    d?.code === 'SS503' && d.layout
+      ? d.field === 'flash_bytes'
+        ? tr(
+            '内核 Flash 超出分区。核对启动布局、保留扇区和芯片容量后再调整 Flash 上限，或精简驱动并复核应用分区。',
+          )
+        : tr('内核 RAM 或异常栈超出分区。核对 RAM 区域、静态缓冲和应用分区。')
+      : ''
+  $('#issue-text').textContent = hint ? hint + ' ' + diag : diag
   const summary = s.busy || (s.checking ? tr('检查中') : s.error ? tr('请检查') : tr('配置就绪'))
   bar.innerHTML = `<span>${icon('pulse', 14)} SSRTOS ${esc(s.catalog.version ?? '0.1')}</span>${s.path && !s.showNew ? `<span>${esc(model()?.hardware.mcu ?? 'TOML')}</span><span>${esc(summary)}</span><span class="save-state">${s.dirty ? tr('● 有未保存的更改') : tr('已载入磁盘版本')}</span>` : ''}<span class="host-tag">${esc(s.host)}</span>`
   const jump = $<HTMLButtonElement>('[data-id=jump-source]')

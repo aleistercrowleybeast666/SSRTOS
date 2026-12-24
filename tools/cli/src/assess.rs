@@ -129,6 +129,7 @@ fn from_project(root: &Path, path: &Path) -> Fallible<Value> {
     if let Err(e) = parsed {
         result["diagnostic"] = json!(e);
     } else {
+        result["memory_limits"] = json!(crate::memory::limits(&project,false));
         let v = record(root, path, project.system.mode);
         if project.system.mode == Mode::Protected && v["status"] == "PASS" {
             result["protected_evidence"] = json!({"status":"PASS","scope":"artifact",

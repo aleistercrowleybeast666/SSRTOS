@@ -16,6 +16,7 @@ mod impact;
 mod inputs;
 mod ioc;
 mod matrix;
+mod memory;
 mod metadata;
 mod output;
 mod packages;

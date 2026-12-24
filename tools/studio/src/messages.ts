@@ -1,5 +1,16 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  'MPU 分区后可用于内核的空间': 'Kernel limits after MPU placement',
+  异常栈已预留: 'Exception stack reserved',
+  应用与对齐空隙: 'Applications and alignment gaps',
+  '长帧已计入内核 RAM': 'Long frames included in kernel RAM',
+  '这里显示链接上限，实际占用见构建报告。': 'These are link limits. See the build report for actual usage.',
+  '内核 Flash 超出分区。核对启动布局、保留扇区和芯片容量后再调整 Flash 上限，或精简驱动并复核应用分区。':
+    'Kernel Flash exceeds its region. Check the boot layout, reserved sectors and chip capacity before changing the limit, or reduce drivers and review application regions.',
+  '内核 RAM 或异常栈超出分区。核对 RAM 区域、静态缓冲和应用分区。':
+    'Kernel RAM or exception stack exceeds its region. Check the RAM bank, static buffers and application partitions.',
+  '芯片标称 Flash': 'Nominal chip Flash',
+  当前上限: 'Configured limit',
   '长帧容量（每方向字节）': 'Long frame capacity (bytes per direction)',
   '留空沿用普通请求。长帧可设 65–4096 字节，应用每次传递最多 64 字节。':
     'Leave blank for regular requests. Long frames allow 65–4096 bytes per direction in chunks of up to 64 bytes.',

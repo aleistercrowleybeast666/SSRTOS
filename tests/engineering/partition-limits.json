@@ -1,0 +1,95 @@
+{
+  "cli": "aa982ce435b8164743a14fe7ccbac987308e067e29f98164a09f26418cd77e14",
+  "results": {
+    "flash": {
+      "field": "flash_bytes",
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "ea4adc3bb99d8024c721c0a973b06b72b31d066d35a2d3fa2117bd2f9cd18502",
+        "stream.c": "e0e7401c5601d3da5a1cd40067cf0d53e3dc77b7769c443c27d2c1e06e3b2dca",
+        "system.toml": "a1b5b719fef19b7fe2101da924f82b57b54a3b34bb12b5207da413faf1e740b0"
+      },
+      "memory_limits": {
+        "application_flash": 32768,
+        "application_ram": 32768,
+        "exception_stack": 16384,
+        "flash_limit": 131072,
+        "flash_nominal": 524288,
+        "frame_ram": 2048,
+        "frame_sram4": 0,
+        "kernel_flash": 98304,
+        "kernel_ram": 81920,
+        "mcu": "STM32F407VET6",
+        "padding_flash": 0,
+        "padding_ram": 0,
+        "ram_limit": 131072
+      },
+      "reason": "kernel flash overlaps application",
+      "rejected": "SS503",
+      "unchanged": true
+    },
+    "ram": {
+      "field": "ram_bytes",
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "e36088f19154238dbe1fe00f593246879943f0f1c6a75c74eb1859e67e15464d",
+        "stream.c": "e0e7401c5601d3da5a1cd40067cf0d53e3dc77b7769c443c27d2c1e06e3b2dca",
+        "system.toml": "a1b5b719fef19b7fe2101da924f82b57b54a3b34bb12b5207da413faf1e740b0"
+      },
+      "memory_limits": {
+        "application_flash": 32768,
+        "application_ram": 32768,
+        "exception_stack": 16384,
+        "flash_limit": 524288,
+        "flash_nominal": 524288,
+        "frame_ram": 16384,
+        "frame_sram4": 0,
+        "kernel_flash": 491520,
+        "kernel_ram": 16384,
+        "mcu": "STM32F407VET6",
+        "padding_flash": 0,
+        "padding_ram": 0,
+        "ram_limit": 65536
+      },
+      "reason": "kernel RAM or interrupt stack overflow",
+      "rejected": "SS503",
+      "unchanged": true
+    },
+    "reviewed": {
+      "artifact": "PASS",
+      "binary": "ae3d11a50ce03957f453c09b93993c65fc04d8fddd1aa7c274282e8f32955109",
+      "elf": "d4b76e4f8070304e2ba0a9bb0d84e87c3323a8e48249e3287ce402c52c25e3a9",
+      "flash": 122690,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "abc545f52d8ae87790399135530856448665eda79d4f411c78fb63b701d93d88",
+        "stream.c": "e0e7401c5601d3da5a1cd40067cf0d53e3dc77b7769c443c27d2c1e06e3b2dca",
+        "system.toml": "a1b5b719fef19b7fe2101da924f82b57b54a3b34bb12b5207da413faf1e740b0"
+      },
+      "mcu": "STM32F407VET6",
+      "memory_limits": {
+        "application_flash": 32768,
+        "application_ram": 32768,
+        "exception_stack": 16384,
+        "flash_limit": 262144,
+        "flash_nominal": 524288,
+        "frame_ram": 2048,
+        "frame_sram4": 0,
+        "kernel_flash": 229376,
+        "kernel_ram": 81920,
+        "mcu": "STM32F407VET6",
+        "padding_flash": 0,
+        "padding_ram": 0,
+        "ram_limit": 131072
+      },
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 52976,
+      "stale_rejected": false,
+      "theorem_count": 140
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "a894633589927a2c4ed11a27c8839a4549ac18f4a6cdf7a9ffd4af8918ba2556"
+}

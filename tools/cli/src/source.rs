@@ -340,7 +340,7 @@ pub(super) fn run(list: &[String]) -> Fallible<Value> {
 /// only for a source in this project, never an arbitrary path from stderr.
 #[derive(Debug)]
 pub(super) struct CompilerFailure {
-    detail: String,
+    pub(super) detail: String,
     pub(super) location: Option<Value>,
 }
 
