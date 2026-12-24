@@ -225,6 +225,19 @@ function importIoc() {
   const choices: Json[] = Array.isArray(current?.devices) ? current.devices : []
   const set = new Set(board.enable.split(',').filter(Boolean))
   const local = { local: true, render: true }
+  const reviews = valid && selected?.status === 'PASS' ? (selected.backend_review?.owners ?? {}) : {}
+  const backendHint = (name: string) => {
+    const entries = Object.values<Json>(reviews)
+    if (!entries.length) return ''
+    const candidates = ['HAL', 'LL'].filter((api) =>
+      entries.some((row) => row[name]?.[api]?.status === 'CANDIDATE'),
+    )
+    if (!candidates.length) return tr('仅 Native')
+    const direct = entries.some((row) =>
+      candidates.some((api) => row[name]?.[api]?.path === 'direct_extension'),
+    )
+    return 'Native · ' + (direct ? tr('可选直接扩展') : tr('可选轮询')) + ' ' + candidates.join(' / ')
+  }
   const inventory = choices
     .map((d) => {
       const name = String(d.name),
@@ -233,7 +246,7 @@ function importIoc() {
         name,
         { enabled: selected },
         'enabled',
-        (d.pins || []).join(' · ') || tr('内部资源'),
+        [(d.pins || []).join(' · ') || tr('内部资源'), backendHint(name)].filter(Boolean).join(' · '),
         {
           ...local,
           onChange: (v) => {
@@ -282,8 +295,15 @@ function importIoc() {
               !valid ? tag(tr('需重新评估'), 'amber') : '',
             )
           : '',
-        current && Array.isArray(current.unmapped) && current.unmapped.length
-          ? note(tr('未映射') + ' · ' + current.unmapped.join(', '), 'warn')
+        current?.unresolved_ip?.length
+          ? note(tr('未映射') + ' · ' + current.unresolved_ip.join(', '), 'warn')
+          : '',
+        current?.manual_import?.includes('FATFS') ? note(tr('FATFS 需单独选择介质、文件系统和卷权限。')) : '',
+        current?.manual_import?.includes('FREERTOS')
+          ? note(tr('FreeRTOS 任务和同步对象需迁移到 SSRTOS，不会同时启动两个调度器。'))
+          : '',
+        current?.manual_import?.includes('MEMORYMAP')
+          ? note(tr('MEMORYMAP 需核对链接布局、保留区和 DMA 可达性。'))
           : '',
       ),
       btn(hasFile ? tr('更换 IOC') : tr('选择 IOC 文件'), () => askIoc(true), {
@@ -338,6 +358,9 @@ function importIoc() {
               }),
             ),
             layoutChoice(),
+            Object.keys(reviews).length && choices.length
+              ? detail('ioc-backends', tr('逐项试算与拒绝原因'), selected?.backend_review)
+              : '',
             mode.template === 'usb_cdc'
               ? note(tr('显式启用 USB，填写有权使用的 VID 和 PID 后设备才会连接。'))
               : '',

@@ -135,6 +135,7 @@ function tableView(db: Record<string, Json>) {
       result = null
     },
   }
+  const checks = report?.backends?.review?.owners?.[draft.owner] ?? {}
   const all = Object.entries(db)
   const controllerRows = all.filter(
     ([n, c]) =>
@@ -147,33 +148,24 @@ function tableView(db: Record<string, Json>) {
   const rows = controllerRows.map(([n, c]) => {
     const d = devices.find((item) => item.name === n)
     const direct = d?.settings.init !== 1
+    const check = checks[n]
     const explain = (api: string) => {
-      if (!c[api]?.extension) return '—'
-      return c[api].bridge ? tr('轮询 / 扩展') : tr('仅扩展')
+      const value = check?.[api]
+      if (!value) return !c[api]?.extension ? '—' : c[api].bridge ? tr('轮询 / 扩展') : tr('仅扩展')
+      if (value.status !== 'CANDIDATE')
+        return '<span title="' + esc(value.reason) + '">' + tr('不可用') + '</span>'
+      return value.path === 'standard_polling' ? tr('轮询') : tr('直接扩展')
     }
-    const possible = ['HAL', 'LL'].filter(
-      (api) => !(c.pin_free_timer && d) && (direct ? c[api]?.extension : c[api]?.bridge),
-    )
-    const busy =
-      d &&
-      (d.irq != null ||
-        d.dma ||
-        Object.keys(d.settings).some(
-          (key) =>
-            key.startsWith('dma_') ||
-            (key === 'rx_irq' && d.settings[key]) ||
-            (key === 'event_irq' && d.settings[key]) ||
-            (['rs485', 'hw_flow', 'lin', 'de_assert', 'de_release', 'tx_complete'].includes(key) &&
-              d.settings[key]),
-        ))
+    const possible = ['HAL', 'LL'].filter((api) => check?.[api]?.status === 'CANDIDATE')
+    const needsTransfer = possible.some((api) => check[api]?.transfer_grants > 0)
     const choice = c.native && (!c.pin_free_timer || d) ? 'Native' : ''
     const variant =
       c.path === 'standard_polling' ? tr('轮询') : c.path === 'direct_extension' ? tr('直接扩展') : ''
     const status =
       !c.declared && !c.pin_free_timer
         ? tr('先添加实例')
-        : busy
-          ? tr('需解除 IRQ / DMA')
+        : needsTransfer && !draft.transfer
+          ? tr('需移交独占授权')
           : !possible.length
             ? tr('无适用兼容后端')
             : direct
@@ -191,7 +183,7 @@ function tableView(db: Record<string, Json>) {
             title: n + ' · ' + tr('后端'),
             choices: [choice, ...possible],
             placeholder: tr('不绑定'),
-            disabled: restricted || ((!!busy || !possible.length) && pick[n] === choice),
+            disabled: restricted || (!possible.length && pick[n] === choice),
           })
         : '—',
       esc(status),
@@ -199,6 +191,13 @@ function tableView(db: Record<string, Json>) {
     ]
   })
   const assigned = assignments()
+  const pending = Object.keys(pick).some((n) => {
+    const value = checks[n]?.[pick[n]]
+    return (
+      ['HAL', 'LL'].includes(pick[n]) &&
+      (value?.status !== 'CANDIDATE' || (value.transfer_grants > 0 && !draft.transfer))
+    )
+  })
   const changes = assigned.length > 0 || !!report?.backends?.selection
   return panel(
     tr('按控制器选择后端'),
@@ -238,9 +237,11 @@ function tableView(db: Record<string, Json>) {
         btn(assigned.length ? tr('选择本地 Cube 包并预览') : tr('预览移除绑定'), preview, {
           id: 'backend-plan',
           kind: 'soft',
-          disabled: restricted || !changes,
+          disabled: restricted || !changes || pending,
         }),
       ),
+      !restricted && pending ? note(tr('请移交独占授权或调整后端和所有者。'), 'warn') : '',
+      !restricted ? detail('backend-checks', tr('逐项试算与拒绝原因'), checks) : '',
       detail('backend-notes', tr('适配限制'), report?.backends?.limitations),
     ),
   )

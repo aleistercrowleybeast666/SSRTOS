@@ -86,6 +86,7 @@ pub(crate) fn candidate(root: &Path, report: &Import, args: &Args, template: &st
         attach(&mut p, report, args, template)?;
         Ok(
             json!({"status":"PASS","template":template,"mode":p.system.mode,"scope":"starter configuration only",
+           "backend_review":crate::vendor::setup::review(&p),
            "grants":p.system.apps.iter().map(|a|(&a.name,&a.permissions)).collect::<BTreeMap<_,_>>() }),
         )
     };

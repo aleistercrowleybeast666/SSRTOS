@@ -13,6 +13,8 @@ module.exports = async ({page,idle,trigger,screenshot,validate,editor,go}) => {
   await trigger('[data-id=assess-ioc]')
   assert.match(await page.locator('[data-mode=Standard]').innerText(), /PASS/)
   assert.doesNotMatch(await page.locator('[data-mode=Protected]').innerText(), /PASS/)
+  assert.doesNotMatch(await page.locator('.welcome').innerText(),/USB_DRD_FS/)
+  assert.match(await page.locator('.ioc-endpoint').filter({hasText:'USB'}).innerText(),/Native/)
   await page.locator('[data-key=newName]').fill('C071_USB')
   for (const t of ['rust_app','mixed','usb_cdc']) {
     await template.selectOption(t)

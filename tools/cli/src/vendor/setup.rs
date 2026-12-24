@@ -15,7 +15,10 @@ use std::{collections::BTreeMap, path::Path};
 pub(crate) fn describe(c: &chip::Chip, p: Option<&Project>) -> Value {
     let v = p.and_then(|p| p.hardware.vendor.as_ref());
     let native = hardware::database(c.mcu);
-    let mut devices = native.keys().cloned().collect::<std::collections::BTreeSet<_>>();
+    let mut devices = native
+        .keys()
+        .cloned()
+        .collect::<std::collections::BTreeSet<_>>();
     for (index, &mask) in c.gpio.iter().enumerate() {
         if mask != 0 {
             devices.insert(format!("GPIO{}", (b'A' + index as u8) as char));
@@ -44,12 +47,73 @@ pub(crate) fn describe(c: &chip::Chip, p: Option<&Project>) -> Value {
             "physical":"UNKNOWN"}))
     }).collect::<BTreeMap<_,_>>();
     json!({"mcu":c.mcu,"variant":chip::variant(c.mcu),"controllers":controllers,"selection":v,
-      "default":"Native","automatic_fallback":false,"limitations":[
+      "review":p.map(review), "default":"Native","automatic_fallback":false,"limitations":[
         "HAL and LL require local Cube drivers, flat Standard and exclusive ownership",
         "A bridge uses SSRTOS initialization and a single owner thread for polling. No IRQ, DMA or automatic recovery",
         "SPI scalar bridge requires full duplex, 8-bit data and software NSS. I2C register bridge requires 7-bit targets",
         "An inactive extension uses vendor calls in trusted application code. Review every register access",
         "Preview may reject unsupported pins, modes, aliases or shared resources. No hardware evidence implied"]})
+}
+
+/// Transfer only exclusive grants already owned by the selected application.
+/// Resolve logical names before comparing, including for a read-only preview.
+fn transfer(p: &mut Project, v: &Vendor) -> Vec<String> {
+    let mut notice = Vec::new();
+    for app in p.system.apps.iter_mut().filter(|a| a.name == v.owner) {
+        app.permissions.retain(|g| {
+            if g.exclusive && v.backends.contains_key(p.hardware.controller(&g.device)) {
+                notice.push(format!("{}: remove exclusive native grant. Vendor owner has direct access to its configured controller",g.device));
+                false
+            } else {
+                true
+            }
+        });
+    }
+    notice
+}
+
+/// An isolated, static check using the same mapping, transfer and validation
+/// path as a preview. Whole-plan and local Cube snapshot checks remain required.
+fn trial(p: &Project, owner: &str, name: &str, api: &str) -> Value {
+    let attempt = || -> Fallible<Value> {
+        let v = mapping(p, &format!("{name}={api}"), owner)?;
+        let mut draft = p.clone();
+        let grants = transfer(&mut draft, &v).len();
+        draft.hardware.vendor = Some(v);
+        draft.validate()?;
+        let managed = draft
+            .hardware
+            .devices
+            .iter()
+            .any(|d| d.name == name && d.settings.get("init") == Some(&1));
+        Ok(json!({"status":"CANDIDATE","transfer_grants":grants,
+            "path":if managed {"standard_polling"} else {"direct_extension"}}))
+    };
+    attempt().unwrap_or_else(|e| json!({"status":"BLOCKED","reason":e.to_string()}))
+}
+
+pub(crate) fn review(p: &Project) -> Value {
+    let mut names = p
+        .hardware
+        .devices
+        .iter()
+        .map(|d| d.name.clone())
+        .collect::<std::collections::BTreeSet<_>>();
+    if let Ok(c) = p.chip() {
+        names.extend(ss_config::vendor::extensions_for(c).into_keys());
+    }
+    let mut owners = serde_json::Map::new();
+    for app in &p.system.apps {
+        let mut results = serde_json::Map::new();
+        for name in &names {
+            let hal = trial(p, &app.name, name, "HAL");
+            let ll = trial(p, &app.name, name, "LL");
+            results.insert(name.clone(), json!({"HAL":hal,"LL":ll}));
+        }
+        owners.insert(app.name.clone(), Value::Object(results));
+    }
+    json!({"scope":"One controller and one owner at a time. Verify the full selection and local Cube sources before switching.",
+        "owners":owners, "local_pack":"UNKNOWN", "physical":"UNKNOWN"})
 }
 
 fn mapping(p: &Project, raw: &str, owner: &str) -> Fallible<Vendor> {
@@ -176,17 +240,7 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         let owner = args.value("--owner").ok_or("SS003 select --owner app")?;
         let mut v = mapping(&p, args.value("--select").unwrap(), owner)?;
         if args.has("--transfer") {
-            for app in &mut p.system.apps {
-                if app.name != owner {
-                    continue;
-                }
-                app.permissions.retain(|g|{
-                    if g.exclusive&&v.backends.contains_key(p.hardware.controller(&g.device)){
-                        notice.push(format!("{}: remove exclusive native grant. Vendor owner has direct access to its configured controller",g.device));
-                        false
-                    }else{true}
-                });
-            }
+            notice.extend(transfer(&mut p, &v));
         }
         v.validate(&p)?;
         let managed = v

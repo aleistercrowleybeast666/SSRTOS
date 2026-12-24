@@ -1,5 +1,18 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  'FATFS 需单独选择介质、文件系统和卷权限。':
+    'FATFS requires separate medium, file system and volume access settings.',
+  'FreeRTOS 任务和同步对象需迁移到 SSRTOS，不会同时启动两个调度器。':
+    'Migrate FreeRTOS tasks and synchronization objects to SSRTOS. Only one scheduler can start.',
+  'MEMORYMAP 需核对链接布局、保留区和 DMA 可达性。':
+    'Review MEMORYMAP against linker regions, reservations and DMA reachability.',
+  '仅 Native': 'Native only',
+  可选轮询: 'Polling option',
+  可选直接扩展: 'Extension option',
+  '请移交独占授权或调整后端和所有者。': 'Transfer the exclusive grants or choose another backend and owner.',
+  需移交独占授权: 'Transfer required',
+  逐项试算与拒绝原因: 'Per-controller checks and reasons',
+  不可用: 'Unavailable',
   '单线模式无需 MISO，每笔只选一个方向。可独立启用 DMA 发送或接收。':
     'Omit MISO for single-wire operation. Choose one direction per transfer. Enable TX and RX DMA independently.',
   '单线主机只发送。不分配 MISO，DMA 仅启用 TX 和写权限。':

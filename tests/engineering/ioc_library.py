@@ -23,10 +23,11 @@ def inventory(files):
             return d[side].get("starter",{}).get("status","UNKNOWN")
         counts[(mcu,conditional["recognized"],conditional["adapter"],base.get("clock",{}).get("status","UNKNOWN"),
                 conditional.get("clock",{}).get("status","UNKNOWN"),key(conditional,"standard"),key(conditional,"protected"),
-                len(conditional.get("unmapped") or []))]+=1
-    columns=("mcu","identified","adapter","as_supplied_clock","conditional_clock","standard_starter","protected_starter","unmapped_ips")
+                len(conditional.get("unmapped") or []),tuple(conditional.get("manual_import") or []),
+                len(conditional["unresolved_ip"]) if "unresolved_ip" in conditional else None)]+=1
+    columns=("mcu","identified","adapter","as_supplied_clock","conditional_clock","standard_starter","protected_starter","unmapped_ips","manual_import","unresolved_ips")
     return {"scope":"IOC identity and starter checks only. Controllers inactive. No board, build or user application claims.",
-        "cli":sha(EXE),"schema":1,"files":sum(counts.values()),"conditional_hypotheses":OPTIONS,
+        "cli":sha(EXE),"schema":2,"files":sum(counts.values()),"conditional_hypotheses":OPTIONS,
         "rows":[dict(zip(columns,row),files=count) for row,count in sorted(counts.items())]}
 
 

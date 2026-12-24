@@ -39,6 +39,16 @@ pub struct Import {
     pub warnings: Vec<String>,
     pub owner: &'static str,
 }
+impl Import {
+    /// Only unresolved IP declarations, after chip-specific aliases and the
+    /// system-owned IP filter. Keep unknown properties as separate annotations.
+    pub fn unmapped_devices(&self) -> BTreeSet<String> {
+        self.unknown.iter()
+            .filter(|note| numbered(&note.key, "Mcu.IP"))
+            .map(|note| note.value.clone())
+            .collect()
+    }
+}
 type Fields = BTreeMap<String, (usize, String)>;
 
 fn fields(raw: &str) -> Result<Fields, String> {

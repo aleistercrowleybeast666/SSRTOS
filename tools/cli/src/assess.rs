@@ -1,8 +1,8 @@
 //! A configuration, an installed adapter and a verified image are different claims.
 use crate::{args::Args, evidence, stm32, Fallible, Project};
 use serde_json::{json, Value};
-use ss_config::{chip, hardware, Mode};
-use std::{collections::BTreeSet, fs, path::Path};
+use ss_config::{chip, Mode};
+use std::{fs, path::Path};
 
 fn block(all: &mut Vec<String>, condition: bool, message: &str) {
     if condition {
@@ -186,37 +186,7 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
     let part = &parsed.hardware.mcu;
     let profile = chip::profile(part).ok_or("SS612 unrecognized part")?;
     let blocks = parsed.conflicts.clone();
-    let db = hardware::database(part);
-    let mut required = BTreeSet::new();
-    for line in raw.lines() {
-        let Some((key, value)) = line.split_once('=') else {
-            continue;
-        };
-        if key
-            .trim()
-            .strip_prefix("Mcu.IP")
-            .is_some_and(|i| !i.is_empty() && i.bytes().all(|b| b.is_ascii_digit()))
-        {
-            let name = value.trim();
-            if !matches!(
-                name,
-                "SYS"
-                    | "RCC"
-                    | "GPIO"
-                    | "NVIC"
-                    | "DMA"
-                    | "DEBUG"
-                    | "CORTEX_M3"
-                    | "CORTEX_M4"
-                    | "CORTEX_M7"
-                    | "CORTEX_M0"
-                    | "CORTEX_M0PLUS"
-            ) && !db.contains_key(name)
-            {
-                required.insert(name.to_owned());
-            }
-        }
-    }
+    let required = parsed.unmapped_devices();
     let mut info = describe(profile, None, &blocks);
     if let Some((timer, irq)) = profile.budget_timer() {
         if required.contains(timer)
@@ -259,6 +229,13 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
     info["source"] = json!("IOC");
     info["clock"] = json!(parsed.clock_review);
     info["devices"] = json!(parsed.hardware.devices);
+    // Keep the historical aggregate. Some Cube "IP" names describe
+    // middleware / project layout and do not identify hardware instances.
+    let (manual, unresolved): (Vec<_>, Vec<_>) = required
+        .iter()
+        .partition(|ip| matches!(ip.as_str(), "FATFS" | "FREERTOS" | "MEMORYMAP"));
+    info["manual_import"] = json!(manual);
+    info["unresolved_ip"] = json!(unresolved);
     info["unmapped"] = json!(required);
     info["annotations"] = json!(parsed.unknown.len());
     info["dma_review"] = json!(parsed.dma);

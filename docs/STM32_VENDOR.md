@@ -49,3 +49,16 @@ ss @selection --apply --review $plan.review
 [紧凑器件复查](../tests/engineering/vendor-compact.json)将同一 GPIO 与 USART 混合工作流扩至 C031、C071 和 G071。选择对应系列的 HAL Inc、精确设备头和 CMSIS 的 core_cm0plus.h。Armv6-M 的上下文核对只使用 IPSR 和 PRIMASK。仍需目标设备的 RAM、Flash 预算和引脚可用。所有第三方源码只进入使用者的本地快照。
 
 [跨系列总线记录](../tests/engineering/vendor-bus.json)含七份 C 或 Rust 制品、21 个配置拒绝。初次误用 PB6 作为 G474 的 I²C1 SCL，配置报 SS208 后按映射改成 PB8/PB9。H743 默认 HSI64 配合 PLL1Q 32 MHz，SPI 分频 32/64 时换算为 64/128 个内核周期。原测试把两路时钟当作同频，且主机替身曾用同名变量递增了循环终值，已纠正并启用 -Wshadow。运行 `python tests/engineering/vendor_bus_control.py` 核对 SPI 调用次序、片选释放、独立故障锁定及 I²C 的重启、超时、仲裁丢失和 NACK。以上仅为主机控制流和交叉编译结果。
+
+## 导入时判断适用性
+
+`ss assess board.ioc --enable USART2 --json` 在 `standard.starter.backend_review.owners` 下给出默认应用逐控制器的 HAL、LL 试算。Rust、混合和 USB 模板在 `standard.templates` 下单列。已建工程使用 `ss assess my_project --json` 的 `backends.review.owners`，或 `ss vendor my_project --json` 的 `review.owners`。SSStudio 在导入页和移植评估页读取相同结果。切换应用后应重新核对“逐项试算与拒绝原因”。
+
+- `CANDIDATE` 表示在配置副本中只绑定这一项、显式移交该所有者的独占授权后，静态配置可接受。`transfer_grants` 是需移交的授权数量。源文件未变动，本地包状态和实板状态均为 `UNKNOWN`。真实选择还要对整组控制器及本地包执行预览、确认、构建和验证。
+- `standard_polling` 走统一的轮询接口。`direct_extension` 要求由应用处理初始化、调用与生命周期。未启用的 IOC 条目并未因此获得厂商功能。
+- `BLOCKED` 的 `reason` 给出校验器报告的首个原因。先修正再评估。F407 的 I²C v1 支持 HAL 轮询，LL 统一轮询需要 v2。使用定时窗口的 Protected 保留 Native，禁止按推荐自动切换或降级。
+- `unmapped` 取自同一 IOC 导入结果，已归一的厂商别名只算一次。保留的未知 IP 和属性需要单独审查。模板通过仅针对选中范围。实板和整机结论不能从 IOC 推导。
+
+离线回归使用 `python tests/engineering/backend_assess.py`，不依赖接板或厂商固件包。
+
+历史合计 `unmapped` 继续保留。`manual_import` 单列 FATFS、FREERTOS 和 MEMORYMAP，分别提示卷权限、任务迁移和链接布局。其余未解析声明进入 `unresolved_ip`。这两组都不会自动启用。[29 个项目的只读抽样](../tests/engineering/ioc-library-8n.json) 中有 8 个需要复核 FATFS，包含 2 个还需迁移 FreeRTOS，另有 1 个需核对 MEMORYMAP。没有剩余未解析的 IP 名称，仍需复核属性、引脚和板级假设。
