@@ -7,7 +7,7 @@ import tempfile
 from arm_fixture import ROOT, build, command, need, policy, sha, suite
 
 CONFIGS={"c031":"STM32C031C6T6","c071":"STM32C071RBT6","g071":"STM32G071RBT6",
-         "f103":"STM32F103CBT6","f405":"STM32F405RGT6","f407":"STM32F407VET6","g474":"STM32G474CET6","h743":"STM32H743ZGT6"}
+         "f103":"STM32F103CBT6","f405":"STM32F405RGT6","f407":"STM32F407VET6","g474":"STM32G474CET6","h743":"STM32H743ZGT6","h743b":"STM32H743BIT6"}
 
 APP="""#include "ss_config.h"
 #include "ss_kernel.h"
@@ -69,14 +69,23 @@ def create(path,kind,inputs):
         hw+=f'\n[[devices]]\nname="{ip}"\npins={json.dumps(pads)}\nsettings={{init=1{option}}}\n'
     path_hw.write_text(hw,"utf8")
     gr='    {device="GPIOC",rights=["read"],first=13,last=13,exclusive=true},\n    {device="GPIOA",rights=["write"],first=0,last=0,exclusive=true}'
-    name="client.rs" if kind=="h743" else "client.c"
+    name="client.rs" if kind.startswith("h743") else "client.c"
     sysfile=policy("vendor",name,gr,False).replace("stack_bytes = 16384","stack_bytes = 2048")
     if kind=="g474":
         sysfile=sysfile.replace("lto = false","lto = true")
     (path/"system.toml").write_text(sysfile,"utf8")
-    (path/name).write_text(RUST if name.endswith(".rs") else APP.replace("@BUS@",BUS if spi else ""),"utf8")
+    app=RUST if name.endswith(".rs") else APP.replace("@BUS@",BUS if spi else "")
+    if kind=="h743b":
+        # Same HAL/LL API on two GPIO banks absent on the smaller packages.
+        def upper(s):
+            return s.replace("GPIOA","GPIOK").replace("GPIOB","GPIOJ")
+        path_hw.write_text(upper(hw).replace("PA0","PK0").replace("PB0","PJ0"),"utf8")
+        (path/"system.toml").write_text(upper(sysfile),"utf8")
+        bindings={upper(ip):backend for ip,backend in bindings.items()}
+        app=upper(app)
+    (path/name).write_text(app,"utf8")
     command("validate",path)
-    inputs=inputs["F407" if kind=="f405" else kind.upper()]
+    inputs=inputs["F407" if kind=="f405" else kind[:4].upper()]
     choices=",".join(k+"="+v for k,v in bindings.items())
     cmd=("vendor",path,"--owner","client","--select",choices,"--hal",inputs["hal"],"--header",inputs["cmsis"],"--core",inputs["core"])
     command(*cmd,reject="SS223")
@@ -139,7 +148,7 @@ def one(path,kind,inputs):
     target.write_bytes(original)
     command("verify",path)
     report.update(snapshot=snap["sha256"],files=snap["file_count"],managed=v["managed_polling"],
-                  entrypoints=v["link"],header_change_rejected=True,application="Rust" if kind=="h743" else "C")
+                  entrypoints=v["link"],header_change_rejected=True,application="Rust" if kind.startswith("h743") else "C")
     return report
 
 

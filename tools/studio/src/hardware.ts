@@ -811,7 +811,9 @@ export function pcb() {
     db = s.catalog.devices[h.mcu] ?? {}
   const names = [
     ...Object.keys(db),
-    ...Array.from('ABCDEFG', (l) => 'GPIO' + l).filter((_, i) => profile().gpio?.[i]),
+    ...(profile().gpio ?? []).flatMap((mask: number, i: number) =>
+      mask ? ['GPIO' + String.fromCharCode(65 + i)] : [],
+    ),
   ].filter((name) => !h.devices.some((d) => d.name === name))
   const pins = Object.entries(h.pins)
   if (profile().cpu_reference && !pins.length && !h.devices.length && !s.ioc)

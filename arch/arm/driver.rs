@@ -43,6 +43,9 @@ pub(super) fn init() -> Ss {
     #[cfg(all(ss_h743, ss_clock_plan))]
     board.configured_tree(&CLOCK_CHECKS)?;
     for pin in PINS {
+        #[cfg(ss_f103)]
+        board.configure_bonded_pin(pin, BONDED_PADS)?;
+        #[cfg(not(ss_f103))]
         board.configure_pin(pin)?;
     }
     #[cfg(ss_exti)]

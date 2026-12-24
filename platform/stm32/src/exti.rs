@@ -16,6 +16,7 @@ pub const fn irq(pin: u8) -> Option<u8> {
 #[derive(Clone, Copy)]
 pub struct Map {
     split: bool,
+    last_bank: u8,
     gate: u32,
     enable_bit: u8,
     sys: u32,
@@ -28,6 +29,13 @@ pub struct Map {
 const fn legacy(gate: u32, enable_bit: u8, sys: u32, exti: u32, gpio: u32, idr: u32) -> Map {
     Map {
         split: false,
+        last_bank: if gpio == silicon::f407::GPIOA {
+            8
+        } else if gpio == silicon::f103::GPIOA {
+            4
+        } else {
+            6
+        },
         gate,
         enable_bit,
         sys,
@@ -65,6 +73,7 @@ pub const G474: Map = legacy(
 );
 pub const H743: Map = Map {
     split: false,
+    last_bank: 10,
     gate: h743::I2C4.enable,
     enable_bit: 1,
     sys: h743::SYSCFG,
@@ -85,6 +94,7 @@ pub const fn compact_irq(pin: u8) -> Option<u8> {
 }
 pub const C031: Map = Map {
     split: true,
+    last_bank: 3,
     gate: silicon::c031::RCC + 0x40,
     enable_bit: 0,
     sys: silicon::c031::EXTI + 0x60,
@@ -123,7 +133,7 @@ impl Map {
     pub fn init(&self, io: &mut impl Registers, plan: &[Plan]) -> Ss {
         let mut seen = 0u32;
         for &[_, _, bank, pin, edge, vector] in plan {
-            if bank > 6
+            if bank > self.last_bank
                 || self.group(pin) != Some(vector)
                 || !(1..=3).contains(&edge)
                 || seen & (1 << pin) != 0
@@ -309,6 +319,32 @@ mod tests {
         [1, 1, 1, 7, 1, 23],
         [1, 1, 1, 10, 2, 40],
     ];
+    #[test]
+    fn upper_port_selection_reaches_the_expected_input_and_no_neighbour() {
+        for (map, bank) in [(F103, 4), (F407, 8), (G474, 6), (H743, 10)] {
+            let mut io = Model::default();
+            assert_eq!(
+                map.init(&mut io, &[[0, 0, bank + 1, 5, 3, 23]]),
+                Err(SsResult::Invalid)
+            );
+            assert!(io.trace.is_empty());
+            let plan = [[0, 0, bank, 5, 3, 23]];
+            io.w1c.insert(map.pr, map.pr);
+            io.map.insert(map.sys + 12, 0xabcd_0002);
+            map.init(&mut io, &plan).unwrap();
+            assert_eq!(io.map[&(map.sys + 12)], 0xabcd_0002 | u32::from(bank) << 4);
+            let mut e = Events::new();
+            assert_eq!(
+                e.take(&mut io, map, &plan, 0, 0, 5),
+                Err(SsResult::WouldBlock)
+            );
+            io.map
+                .insert(map.gpio + 1024 * u32::from(bank) + map.idr, 1 << 5);
+            io.map.insert(map.pr, 1 << 5);
+            e.interrupt(&mut io, map, &plan, 23).unwrap();
+            assert_eq!(e.take(&mut io, map, &plan, 0, 0, 5), Ok(1));
+        }
+    }
     #[test]
     fn shared_vectors_are_masked_per_line_and_never_replay_old_events() {
         for map in [F103, F407, G474, H743] {

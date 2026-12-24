@@ -16,7 +16,7 @@ PARTS = dict(c031="STM32C031C6T6", c071="STM32C071RBT6", g071="STM32G071RBT6", f
 # Check the routing superset on a larger package where the primary
 # development board does not expose every controller. variants.py checks
 # each individual order code before filtering by its bonded GPIO masks.
-CATALOG_PARTS = {**PARTS,"g474":"STM32G474QET6"}
+CATALOG_PARTS = {**PARTS,"g474":"STM32G474QET6","f407":"STM32F407IGT6","h743":"STM32H743BIT6"}
 # A profile may add a controller present on its silicon but absent from the
 # reference die. Never give the reference part a union of the variants' pads.
 RULES = tomllib.loads(checked_file(CONFIG.with_name("variants.toml")).decode("utf8"))
@@ -56,7 +56,7 @@ def records(models, db):
                     if pad=="-":
                         require(group in ('adc','timer','dac','uart'),'unrouted pad')
                         continue
-                    require(re.fullmatch(r"P[A-G](?:[0-9]|1[0-5])(?:\.(?:[0-9]|1[0-5]))?",pad), "bad pin " + pad)
+                    require(re.fullmatch(r"P[A-K](?:[0-9]|1[0-5])(?:\.(?:[0-9]|1[0-5]))?",pad), "bad pin " + pad)
                     key,_,af = pad.partition(".")
                     signal=name+"_"+role
                     require((driver=="f103" or group in ("adc","dac"))== (not af),"missing or invalid AF")

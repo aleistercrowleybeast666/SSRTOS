@@ -24,7 +24,7 @@ impl Registers for &mut Bus {
 fn configure(chip: &Chip, pin: Pin, io: &mut Bus) -> ss_core::Ss {
     let devices = &[];
     match chip.driver {
-        "f103" => F103 { io, devices }.configure_pin(pin),
+        "f103" => F103 { io, devices }.configure_bonded_pin(pin, &chip.gpio[..5]),
         "f407" => F407 { io, devices }.configure_pin(pin),
         "g474" => G474 { io, devices }.configure_pin(pin),
         "h743" => H743 { io, devices }.configure_pin(pin),
@@ -71,10 +71,17 @@ fn each_bonded_and_admitted_gpio_reaches_boot() {
 }
 
 #[test]
-fn h7_catalog_alternate_functions_reach_the_expected_register_and_gate() {
+fn v2_catalog_alternate_functions_reach_the_expected_register_and_gate() {
     let mut failed = BTreeSet::new();
     let mut count = 0;
-    for chip in PROFILES.iter().filter(|p| p.driver == "h743") {
+    for chip in PROFILES.iter() {
+        let (gpio, gate) = match chip.driver {
+            "h743" => (0x5802_0000, 0x5802_44e0),
+            "f407" => (0x4002_0000, 0x4002_3830),
+            "g474" => (0x4800_0000, 0x4002_104c),
+            "c031" | "c071" | "g071" => (0x5000_0000, 0x4002_1034),
+            _ => continue,
+        };
         for (device, def) in ss_config::hardware::database(chip.mcu) {
             for (pad, signal) in &def.pins {
                 let Some(af) = def.pin_af.get(pad).copied().or(def.af) else {
@@ -85,18 +92,18 @@ fn h7_catalog_alternate_functions_reach_the_expected_register_and_gate() {
                 let mut io = Bus::default();
                 count += 1;
                 let result = configure(chip, sample(bank, index, 2, af), &mut io);
-                let base = 0x5802_0000 + 1024 * u32::from(bank);
+                let base = gpio + 1024 * u32::from(bank);
                 let reg = base + 0x20 + 4 * u32::from(index / 8);
                 if result.is_err()
-                    || io.0.get(&0x5802_44e0) != Some(&(1 << bank))
+                    || io.0.get(&gate) != Some(&(1 << bank))
                     || io.0.get(&reg) != Some(&(u32::from(af) << (4 * (index % 8))))
                     || io.0.get(&base) != Some(&(2 << (index * 2)))
                 {
-                    failed.insert(format!("{device} {pad}/{signal}"));
+                    failed.insert(format!("{} {device} {pad}/{signal}", chip.mcu));
                 }
             }
         }
     }
-    println!("{count} H7 catalog pad/AF pairs including package variants");
+    println!("{count} GPIO v2 catalog pad/AF pairs including package variants");
     assert!(failed.is_empty(), "{failed:?}");
 }

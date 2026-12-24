@@ -157,6 +157,7 @@ async function main() {
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
   const profiles = {
+    '--upper-ports': ['minimal','--mcu','STM32H743BIT6'],
     '--g431': ['components', '--mcu', 'STM32G431RBT6'],
     '--bdma': ['minimal', '--ioc', path.join(root,'tests/host/fixtures/h743-bdma.ioc'), '--ldo',
       '--enable', 'SPI6,I2C4,LPUART1,USART2', '--endpoints', 'I2C4=0x52'],
@@ -276,6 +277,11 @@ async function main() {
     }
     if(process.argv.includes('--multics')){
       await require('./studio_multics.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--upper-ports')){
+      await require('./studio_upper.cjs')({...form,idle})
       assert.deepEqual(errors,[])
       return
     }

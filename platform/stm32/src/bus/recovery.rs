@@ -50,7 +50,14 @@ impl Pad {
             [f103::GPIOA, f407::GPIOA, g474::GPIOA, h743::GPIOA][family as usize]
         };
         let id = word >> shift & 127;
-        if id >= 112 {
+        // Two seven-bit fields hold lines through PH15. PH is present
+        // only on the big F4 and H7 packages supported by this mapping.
+        let last = if compact {
+            3
+        } else {
+            [4, 7, 6, 7][family as usize]
+        };
+        if id / 16 > last {
             return Err(SsResult::Invalid);
         }
         Ok(Self {
@@ -313,6 +320,24 @@ mod tests {
                 }
                 restored(&mut c, &p);
             }
+        }
+    }
+    #[test]
+    fn upper_gpio_port_h_is_preserved_in_both_recovery_fields() {
+        for (hw, family, base) in [(f407::I2C2, 1, f407::GPIOA), (h743::I2C2, 3, h743::GPIOA)] {
+            let mut p = route(hw, family);
+            p.words[5] = (family << 24) | (1 << 23) | (117 << 16) | (116 << 9);
+            let (scl, sda) = pads(&p).unwrap();
+            assert_eq!(
+                (scl.base, sda.base, scl.n, sda.n),
+                (base + 7 * 1024, base + 7 * 1024, 4, 5)
+            );
+            let mut c = fixture(&p);
+            c.start(request(), &[]).unwrap();
+            c.abort().unwrap();
+            restored(&mut c, &p);
+            p.words[5] = (2 << 24) | (1 << 23) | (117 << 16) | (116 << 9);
+            assert!(pads(&p).is_err());
         }
     }
     #[test]

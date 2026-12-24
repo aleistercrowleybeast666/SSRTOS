@@ -21,7 +21,7 @@ pub struct Chip {
     pub simulation_scope: &'static str,
     pub driver: &'static str,
     /// Pads exposed in this reference package. Reserve SWD and board clocks.
-    pub gpio: [u16; 7],
+    pub gpio: &'static [u16],
 }
 
 const F407_VG: Chip = Chip {
@@ -41,7 +41,7 @@ const F407_VG: Chip = Chip {
     simulation: Some("netduinoplus2"),
     simulation_scope: "STM32F405 Cortex-M4F proxy, no board or timing validation",
     driver: "f407",
-    gpio: [0x9fff, 0xffff, 0xffff, 0xffff, 0xffff, 0, 0],
+    gpio: &[0x9fff, 0xffff, 0xffff, 0xffff, 0xffff, 0, 0],
 };
 
 const G474_RE: Chip = Chip {
@@ -61,7 +61,7 @@ const G474_RE: Chip = Chip {
     simulation: Some("netduinoplus2"),
     simulation_scope: "STM32F405 Cortex-M4F proxy, no G4 peripheral, board or timing validation",
     driver: "g474",
-    gpio: [0x9fff, 0xffff, 0x3fff, 0x0004, 0, 0, 0],
+    gpio: &[0x9fff, 0xffff, 0x3fff, 0x0004, 0, 0, 0],
 };
 
 // CPU reference layout. No board peripheral initialization or live flash plan.
@@ -82,7 +82,7 @@ const NRF51_MODEL: Chip = Chip {
     simulation: Some("microbit"),
     simulation_scope: "nRF51 QEMU Cortex-M0, CPU and SysTick only, no hardware time evidence",
     driver: "v6m",
-    gpio: [0; 7],
+    gpio: &[0; 7],
 };
 
 // Secure reset aliases on AN505 and the internal TCMs on AN547.
@@ -135,7 +135,7 @@ const BASE_PROFILES: &[Chip] = &[
         mcu: "STM32F407ZET6",
         package: "LQFP144",
         flash_bytes: 512 * 1024,
-        gpio:[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff],
+        gpio:&[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff],
         ..F407_VG
     },
     Chip {
@@ -155,7 +155,7 @@ const BASE_PROFILES: &[Chip] = &[
         simulation: Some("netduino2"),
         simulation_scope: "STM32F205 Cortex-M3 proxy, no F1 peripheral, board or timing validation",
         driver: "f103",
-        gpio: [0x1fff, 0xffe3, 0x2000, 0, 0, 0, 0],
+        gpio: &[0x1fff, 0xffe3, 0x2000, 0, 0, 0, 0],
     },
     G474_RE,
     Chip {
@@ -176,24 +176,24 @@ const BASE_PROFILES: &[Chip] = &[
         simulation:Some("mps2-an500"),
         simulation_scope:"MPS2 AN500 Cortex-M7, remapped RAM and code; no STM32 peripherals, caches, board or timing validation",
         driver:"h743",
-        gpio:[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0xffff],
+        gpio:&[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0xffff],
     },
     Chip {
         mcu:"STM32C031C6T6", driver:"c031", package:"LQFP48", clock_hz:12000000,
         flash_bytes:32*1024,ram_bytes:12*1024,
-        gpio:[0x9fff,0xffff,0x20c0,0x000f,0,0,0],
+        gpio:&[0x9fff,0xffff,0x20c0,0x000f,0,0,0],
         ..STM32_COMPACT
     },
     Chip {
         mcu:"STM32C071RBT6", driver:"c071", package:"LQFP64_GP", clock_hz:12000000,
         flash_bytes:128*1024,ram_bytes:24*1024,
-        gpio:[0x9fff,0xffff,0x3fff,0x037f,0,0,0],
+        gpio:&[0x9fff,0xffff,0x3fff,0x037f,0,0,0],
         ..STM32_COMPACT
     },
     Chip {
         mcu:"STM32G071RBT6", driver:"g071", package:"LQFP64", clock_hz:16000000,
         flash_bytes:128*1024,ram_bytes:36*1024,
-        gpio:[0x9fff,0xffff,0x3fff,0x037f,0,0,0],
+        gpio:&[0x9fff,0xffff,0x3fff,0x037f,0,0,0],
         ..STM32_COMPACT
     },
     NRF51_MODEL,
@@ -246,7 +246,7 @@ const BASE_PROFILES: &[Chip] = &[
         ram:0x8010_0000, ram_bytes:1024*1024, irq_count:0, fpu:None,mpu:false,
         protected:false,simulation:Some("virt"),
         simulation_scope:"Two RV32 harts in QEMU virt, M mode, coherent shared RAM, no physical MCU",
-        driver:"rvvirt", gpio:[0;7],
+        driver:"rvvirt", gpio:&[0;7],
     },
     Chip {
         mcu:"ESP32C3", package:"QFN32", cpu:"rv32imc",
@@ -254,14 +254,14 @@ const BASE_PROFILES: &[Chip] = &[
         flash:0,flash_bytes:2*1024*1024,ram:0x3fca_0000,ram_bytes:128*1024,
         irq_count:31, fpu:None,mpu:false,protected:false,simulation:Some("esp32c3"),
         simulation_scope:"Espressif QEMU ESP32-C3, M mode, TIMG0, UART0. No radio, flash writing or board validation.",
-        driver:"esp32c3",gpio:[0;7],
+        driver:"esp32c3",gpio:&[0;7],
     },
     Chip {
         mcu:"ESP32S3",package:"QFN56",cpu:"xtensa-lx7",target:"xtensa-esp32s3-none-elf",
         clock_hz:40_000_000,flash:0,flash_bytes:2*1024*1024,ram:0x3fcb_0000,ram_bytes:128*1024,
         irq_count:32,fpu:Some("xtensa-fp"),mpu:false,protected:false,simulation:Some("esp32s3"),
         simulation_scope:"Espressif QEMU ESP32-S3, two LX7 cores and TIMG0/1, no radio or physical validation",
-        driver:"esp32s3",gpio:[0;7],
+        driver:"esp32s3",gpio:&[0;7],
     },
 ];
 // Reviewed family descriptions are compiled into the host, never the target.
@@ -281,7 +281,7 @@ pub struct Variant {
     pub reference: &'static str,
     pub package: &'static str,
     pub flash_bytes: u32,
-    pub gpio: [u16; 7],
+    pub gpio: &'static [u16],
     pub tied: &'static [&'static [&'static str]],
     pub omit: &'static [&'static str],
     pub fixed: bool,

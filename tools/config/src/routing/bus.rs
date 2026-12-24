@@ -104,6 +104,9 @@ impl Device {
                 .find(|(pin, s, _)| *s == signal && self.pins.iter().any(|p| p == *pin))
                 .ok_or("missing I2C recovery pad")?;
             let (bank, n) = crate::hardware::pin_id(pad.0).ok_or("bad recovery pin")?;
+            if bank > 7 {
+                return Err("I2C recovery fields only represent GPIOA through GPIOH");
+            }
             Ok::<u32, &'static str>(u32::from(bank) * 16 + u32::from(n))
         };
         Ok((family << 24) | (1 << 23) | (id("SDA")? << 16) | (id("SCL")? << 9))

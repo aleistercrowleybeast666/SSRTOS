@@ -27,13 +27,20 @@ impl<R: Registers> F103<'_, R> {
         None => [HSI; 4],
     };
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
+        self.configure_bonded_pin(p, &[0x1fff,0xffe3,0x2000])
+    }
+
+    /// Startup supplies the selected package, while the original entry
+    /// retains the small C8 pin set. Keep SWJ, BOOT1 and clocks untouched.
+    pub fn configure_bonded_pin(&mut self, p: Pin, pads: &[u16]) -> Ss {
         if p.index >= 16
-            || p.bank > 2
+            || p.bank > 4
             || p.af != 0
             || p.pull > 2
             || p.speed > 2
             || (p.pull != 0 && p.mode != 0)
-            || [0x1fffu16, 0xffe3, 0x2000][p.bank as usize] & (1 << p.index) == 0
+            || [0x1fffu16, 0xffe3, 0x3fff, 0xfffc, 0xffff][p.bank as usize] & (1 << p.index) == 0
+            || pads.get(p.bank as usize).copied().unwrap_or(0) & (1 << p.index) == 0
         {
             return Err(SsResult::Invalid);
         }
@@ -161,7 +168,7 @@ impl<R: Registers> F103<'_, R> {
             return Err(SsResult::Unsupported);
         }
         match d.kind {
-            Kind::Gpio(b) if selected::GPIO && b <= 2 => ip::clock(&mut self.io, APB2, b + 2),
+            Kind::Gpio(b) if selected::GPIO && b <= 4 => ip::clock(&mut self.io, APB2, b + 2),
             Kind::Usart1 if selected::UART => {
                 ip::clock(&mut self.io, APB2, 14);
                 ip::uart_v1_init(&mut self.io, UART1, Self::RATES[1], d.parameter)?;
@@ -217,7 +224,7 @@ impl<R: Registers> Backend for F103<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 2 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 4 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 8, 0x10, d, r)
             }
             (Kind::Usart1, UartTx | UartRx) if selected::UART => {

@@ -49,7 +49,7 @@ impl<R: Registers> G474<'_, R> {
         Self::TX.idle(&mut self.io)
     }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
-        if p.bank > 5 {
+        if p.bank > 6 || (p.bank == 6 && p.index >= 10) {
             return Err(SsResult::Invalid);
         }
         ip::pin_v2(&mut self.io, AHB2, GPIO, p)
@@ -73,7 +73,7 @@ impl<R: Registers> G474<'_, R> {
         }
         let io = &mut self.io;
         match d.kind {
-            Kind::Gpio(bank) if selected::GPIO && bank <= 5 => ip::clock(io, AHB2, bank),
+            Kind::Gpio(bank) if selected::GPIO && bank <= 6 => ip::clock(io, AHB2, bank),
             Kind::Usart2 if selected::UART => {
                 ip::clock(io, APB1, 17);
                 ip::uart_v2_init(
@@ -201,7 +201,7 @@ impl<R: Registers> Backend for G474<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 5 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 6 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
             }
             (Kind::Usart2, UartTx | UartRx) if selected::UART => ip::uart_v2(&mut self.io, UART, r),

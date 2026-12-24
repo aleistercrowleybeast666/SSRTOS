@@ -27,7 +27,7 @@ function spiSelects(
     ),
   )
   const free: string[] = []
-  for (let bank = 0; bank < 7; bank++) {
+  for (let bank = 0; bank < (profile().gpio?.length ?? 0); bank++) {
     for (let i = 0; i < 16; i++) {
       const pin = 'P' + String.fromCharCode(65 + bank) + i
       if (

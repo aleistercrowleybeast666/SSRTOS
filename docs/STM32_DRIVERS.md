@@ -104,6 +104,17 @@ settings = { init=1, baud=115200, parity=1, data_bits=8, stop_bits=2, rx_irq=1, 
 
 ## GPIO 与 EXTI
 
+先选完整料号，再在 SSStudio 的 PCB 页添加端口。F103 的 R、V 封装补出 PC、PD 和可用的 PE，F407/417 的 I 封装可到 PI11，G4 的 Q 封装可到 PG9，H743 的 I、B 封装分别可到 PI11 和 PK7。具体以封装掩码为准。引导、调试、时钟专用或未建模的引脚不会因同系列较大封装存在该端口而自动开放。静态检查同时核对封装位置、时钟门控、复位、GPIO 寄存器步距和外部中断选路。复用引脚另需对应 IP 与信号通过核对。
+
+例如使用[H743B 示例 IOC](../tests/host/fixtures/h743-upper.ioc)，让 UART8 使用 PJ8、PJ9，SPI5 使用 PK0、PK1、PJ10、PJ11，I²C4 使用 PH11、PH12，同时配置 PK7 通用输出。下面的命令仅适用于确认使用内部 LDO 的目标板。检查本机接线、设备地址与授权，再将预览末尾的 `--preview` 改为 `--review <摘要>`。复导时传递同样的供电条件。
+
+```text
+ss new wide protected_app --ioc tests/host/fixtures/h743-upper.ioc --ldo --enable GPIOK,UART8,SPI5,I2C4 --endpoints I2C4=0x52 --owner client --preview
+ss import-ioc tests/host/fixtures/h743-upper.ioc wide --ldo
+```
+
+[引脚交叉构建](../tests/engineering/upper-ports-10g.json)、[IOC 双模式检查](../tests/engineering/upper-ioc-10g.json)和[Standard 的 HAL 与 LL 混用](../tests/engineering/vendor-10g.json)均为离线证据，真实电气行为待板测。
+
 沿用 GPIOA、GPIOB 等物理端口。每位掩码以物理脚号为下标。以下配置给 PB6 上拉并捕获两种边沿，PB8 为开漏输出，初始为高。线路仍需适当上拉。
 
 ```toml

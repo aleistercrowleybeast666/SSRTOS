@@ -153,7 +153,7 @@ impl<R: Registers> H743<'_, R> {
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
         // PINS is filtered by the chip/package mask and checked in the ELF.
         // The H7 adapter must not narrow that table to a particular board.
-        if p.bank > 6 || (p.bank == 0 && matches!(p.index, 13|14)) {
+        if p.bank > 10 || (p.bank == 10 && p.index > 7) || (p.bank == 0 && matches!(p.index, 13 | 14)) {
             return Err(SsResult::Invalid);
         }
         ip::pin_v2(&mut self.io, AHB4, GPIO, p)
@@ -172,7 +172,7 @@ impl<R: Registers> H743<'_, R> {
             return Ok(());
         }
         match d.kind {
-            Kind::Gpio(bank) if selected::GPIO && bank <= 6 => ip::clock(&mut self.io, AHB4, bank),
+            Kind::Gpio(bank) if selected::GPIO && bank <= 10 => ip::clock(&mut self.io, AHB4, bank),
             Kind::Usart1 if selected::UART => {
                 ip::clock(&mut self.io, APB2, 4);
                 ip::uart_v2_init(
@@ -382,7 +382,7 @@ impl<R: Registers> Backend for H743<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 6 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 10 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
             }
             (Kind::Usart1, UartTx | UartRx) if selected::UART => {

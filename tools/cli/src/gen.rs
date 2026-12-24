@@ -575,6 +575,17 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
             }
         }
     }
+    let mask=p.chip()?.gpio;
+    if p.chip()?.driver=="f103" {
+        result+=&format!("const BONDED_PADS:&[u16]=&{:?};\n",&mask[..5]);
+    }
     result+=&format!("use ss_stm32::{{Device,Kind,Pin}};\nconst DEVICE_COUNT:usize={};\nstatic DEVICES:[Device;DEVICE_COUNT]=[{devices}];\nstatic PINS:[Pin;{pin_count}]=[{pins}];\n",devs.len());
+    // Cross-check emitted startup pins against the selected package. No
+    // runtime catalog or per-call lookup is needed by the v2 GPIO adapters.
+    if pin_count>0 {
+        result+=&format!("const _:()={{let allowed:[u16;{}]={mask:?};let mut i=0;
+        while i<PINS.len(){{let p=PINS[i];assert!(p.index<16&&allowed[p.bank as usize]&(1<<p.index)!=0);i+=1;}}
+        }};\n",mask.len());
+    }
     Ok(result)
 }

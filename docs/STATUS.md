@@ -1153,3 +1153,8 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 - [双卡](STORAGE.md#h7-双卡)共用 Rust 状态机和时钟源，分别保留授权、分频、PIO/IDMA、线程、队列和故障现场。新增独立 IDMA 窗口、ELF 区间及复用检查。CLI 和 SSStudio 的 FatFs 向导均可选 SDMMC2，取消及重读在中英文界面复验。兼容入口可读任一单卡。双路块访问要求两个具名所有者。
 - [修复前](../tests/engineering/sdmmc-10f-before.json)的启动白名单拒绝 H7 的 19 个 PF/PG 引脚，旧 FatFs 预处理条件拒绝第二路。修复后 11,646 个允许的封装 GPIO 位置及 6,909 个 H7 AF 对均通过寄存器模型复核，包含 FMC、USART6 和 PG11。旧的 ELF 通过记录只代表当时的制品检查。
 - 460 项 Rust 测试，63 项源代码变异、14 项汇编和链接变异及类型与依赖检查通过。七个[生成器夹具](../tests/engineering/port-sdmmc2.json)、215 个订货号逐一复核。[六个卡镜像](../tests/engineering/sdmmc-pair-10f.json)包括双 IDMA、声明逆序混用、兼容单卡、C/Rust 和 FatFs，32 次制品变异拒绝。另有 [FMC 四镜像](../tests/engineering/fmc-build-10f.json)、[FatFs 内存盘](../tests/engineering/fat-host-10f.json)及修复前旧接线的[三项回归](../tests/engineering/sdmmc-regression-10f.json)。静态检查和模型均不证明实际卡速、并发仲裁、拔卡或真实 SDRAM 可用。后续按独立实验清单上板，未访问介质。
+
+### 10g · 按封装开放 GPIO、EXTI 和复用功能
+- 扩展 F103 R/V、F407/417 I、G4 Q 与 H743 I/B。按料号累加，GPIO 位置从 11,646 增至 12,390。扩展 93 个复用选项，仍保留封装、启动、调试及未建模限制。CLI、SSStudio、HAL/LL、原生启动表、EXTI 和 I²C 恢复使用相同端口编号。F103 启动传入封装掩码，旧 C8 接口保留。
+- [本地资料核对](../tests/engineering/variants-10g.json)覆盖 215 个料号的地址、门控、复位和 EXTI。八包 Rust 462 项、端口静态 63+14 与跨目标检查通过。主机启动路径覆盖 12,390 个位置输入输出和 34,411 组新版 GPIO 寄存器的 AF 配置。Edge 的 `--upper-ports` 保存并复读 GPIOK 与 SPI5。
+- [六个 ARM 工程](../tests/engineering/upper-ports-10g.json)均通过，拒绝 40 处制品变异及 9 个无效配置。[H743B 双模式复导](../tests/engineering/upper-ioc-10g.json)和[混用 HAL、LL 的 Rust 应用](../tests/engineering/vendor-10g.json)通过。复导需显式重复 LDO 供电确认，漏传时 APB 超限的诊断待细化。全部为离线验证，未操作板卡。

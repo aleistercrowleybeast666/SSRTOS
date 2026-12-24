@@ -51,7 +51,9 @@ def entries():
                         timer=="TIM2" and category in (2,3,4) and "TIM5" in omit),
                         "unreviewed budget source")
             package_code=code[1:] or "T"
-            require(len(mask)==7 and all(0<=v<=65535 for v in mask) and not (mask[0]&0x6000),"bad GPIO mask")
+            require(7<=len(mask)<={"h743":11,"f407":9}.get(spec["adapter"],7) and
+                    all(0<=v<=65535 for v in mask) and not mask[0]&0x6000
+                    and not (len(mask)>7 and mask[7]&3),"bad GPIO mask")
             require(re.fullmatch("(LQFP|UFQFPN|TSSOP)[0-9]+(_GP)?",package) and package_code in ("T","U","P") and
                     all(re.fullmatch("[A-Z0-9]+",i) for i in omit),"bad package")
             for density in spec["densities"]:
@@ -76,7 +78,7 @@ def entries():
                             "incomplete clock/CPU variant")
                 tied=spec.get("tied",{}).get(code,[])
                 require(all(len(set(group))==len(group)>=2 and
-                    all(re.fullmatch("P[A-G](?:[0-9]|1[0-5])",pad) and admitted(mask,pad)
+                    all(re.fullmatch("P[A-K](?:[0-9]|1[0-5])",pad) and admitted(mask,pad)
                     for pad in group) for group in tied),"invalid shared pad group")
                 default="stm32"+family+"xx.h"
                 header=spec.get("headers",{}).get(density,spec.get("header",default))
@@ -124,6 +126,41 @@ def link_domains(row,domains):
                  ccm_bytes=ccm["size"],ccm_direct_excluded=ccm["address"])]
 
 
+def check_gpio(row,desc,hd):
+    """Check every admitted EXTI source and the GPIO bank arithmetic used by the port."""
+    driver=row["driver"]
+    name=row["mcu"]
+    compact=driver in ("c031","c071","g071")
+    f1=driver=="f103"
+    rcc=desc["bases"]["RCC"]
+    en,rst={"f103":(0x18,0x0c),"f407":(0x30,0x10),"g474":(0x4c,0x2c),
+            "h743":(0xe0,0x88)}.get(driver,(0x34,0x24))
+    reg=hd.macros.number
+    for bank,mask in enumerate(row["gpio"]):
+        if not mask:
+            continue
+        letter=chr(65+bank)
+        pin="P"+letter
+        key=("IOP" if f1 else "GPIO")+letter
+        require(reg("GPIO"+letter+"_BASE")==desc["bases"]["GPIOA"]+1024*bank,
+                f"{name} {pin} address disagreement")
+        for operation,offset in (("enable",en),("reset",rst)):
+            routes=hd.rcc.get(key,{}).get(operation,[])
+            require(any(r["bit"]==bank+(2 if f1 else 0) and r["address"]==rcc+offset for r in routes),
+                    f"{name} {pin} RCC {operation} disagreement")
+        for line in range(16):
+            if not mask>>line&1:
+                continue
+            ext=f"_EXTICR{line//4+1}_EXTI{line}_"
+            if compact:
+                # C0/G0 headers describe the field, not a constant for each port.
+                matches=bank<=7 and reg("EXTI"+ext+"Msk")==7<<(8*(line%4))
+            else:
+                matches=reg(("AFIO" if f1 else "SYSCFG")+ext+pin)==bank<<(4*(line%4))
+            require(matches,f"{name} {pin}{line} EXTI selection disagreement")
+    return sum(m.bit_count() for m in row["gpio"])
+
+
 def check_local(rows,lab):
     source=json.loads(checked_file(lab))
     db=Path(source["mx"])
@@ -132,6 +169,8 @@ def check_local(rows,lab):
     signals=list(pads.records(models,None))
     dma=tomllib.loads(checked_file(silicon.ROOT/"platform/stm32/streams.toml").decode())
     headers={}
+    descriptions={}
+    selectors={}
     aliases={}
     cache={}
     packages={}
@@ -175,7 +214,7 @@ def check_local(rows,lab):
             selection={**desc, "instances": {k:v for k,v in desc["instances"].items() if k not in common_omit[header.name]}}
             selection["bases"]={k:v for k,v in desc["bases"].items() if k not in common_omit[header.name]}
             selection["instances"].update(extended)
-            hd=silicon.Header(header)
+            hd=descriptions[header.name]=silicon.Header(header)
             checks=silicon.compare(driver,selection,hd)
             timer=None if "TIM5" in row["omit"] else 50
             if row["irq_count"]:
@@ -205,6 +244,7 @@ def check_local(rows,lab):
                             (6 if cat==2 else 8) for i in (1,2)),name+" SRAM, DMA or option layout mismatch")
             headers[header.name]=dict(sha256=digest(checked_file(header)),instances=checks,
                 define=row["symbol"],selector_sha256=digest(checked_file(selector)))
+        selectors[name]=check_gpio(row,models[driver],descriptions[header.name])
         require(item["package"]==row["package"] and int(item["Flash"])*1024==row["flash_bytes"]
                 and int(item["Ram"])==int(row["total"] or row["ram"] or ref["Ram"]) and item["Core"]==ref["Core"]
                 and (item["Frequency"]==ref["Frequency"] if not row["frequency"] else int(item["Frequency"])==row["frequency"]),"incompatible CPU/package/density "+name)
@@ -220,7 +260,7 @@ def check_local(rows,lab):
             positions={}
             for node in file.findall(".//{*}Pin"):
                 pin=node.attrib.get("Name","")
-                if re.fullmatch("P[A-G][0-9]+",pin) and admitted(row["gpio"],pin):
+                if re.fullmatch("P[A-K][0-9]+",pin) and admitted(row["gpio"],pin):
                     positions.setdefault(node.attrib["Position"],set()).add(pin)
             tied={tuple(sorted(group)) for group in positions.values() if len(group)>1}
             require(tied=={tuple(sorted(group)) for group in row["tied"]},name+" physical pad mismatch")
@@ -312,7 +352,7 @@ def check_local(rows,lab):
         aliases[name]=checked
         file=db/(item["group"]+".xml")
         packages[file.name]=digest(checked_file(file))
-    return dict(headers=headers,pin_routes=aliases,package_digests=packages,
+    return dict(headers=headers,exti_sources=selectors,pin_routes=aliases,package_digests=packages,
                 db=inventory.database_version(db),index_sha256=digest(checked_file(db/"families.xml")),
                 license="Local semiconductor package and CubeMX checks only. No vendor inputs distributed.")
 
@@ -326,7 +366,7 @@ def render(rows):
         omit=json.dumps(row["omit"],separators=(",",":"))
         layout='Some(("%s",%d,%d))'%(row["clock"] or row["driver"],row["ram"]*1024,row["irq_count"]) if row["ram"] else 'None'
         groups=",".join("&"+json.dumps(group,separators=(",",":")) for group in row["tied"])
-        lines.append('    Variant {g4_category:%d,budget_timer:%s,cmsis:("%s","%s"),tied:&[%s],layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:[%s], omit:&%s, fixed:%s},'%(
+        lines.append('    Variant {g4_category:%d,budget_timer:%s,cmsis:("%s","%s"),tied:&[%s],layout:%s,mcu:"%s", reference:"%s", package:"%s", flash_bytes:%d, gpio:&[%s], omit:&%s, fixed:%s},'%(
                      row["g4_category"],{None:0,"TIM2":2,"TIM5":5}[row["timer"]],
                      row["series"],row["symbol"],groups,layout,row["mcu"],row["reference"],row["package"],row["flash_bytes"],masks,omit,str(row["fixed"]).lower()))
     return ("\n".join(lines+["];",""])).encode()

@@ -129,7 +129,7 @@ pub struct ResolvedDevice {
 }
 pub(crate) fn pin_id(s: &str) -> Option<(u8, u8)> {
     let bytes = s.as_bytes();
-    if !(3..=4).contains(&s.len()) || bytes[0] != b'P' || !(b'A'..=b'G').contains(&bytes[1]) {
+    if !(3..=4).contains(&s.len()) || bytes[0] != b'P' || !(b'A'..=b'K').contains(&bytes[1]) {
         return None;
     }
     let number = s.get(2..)?.parse::<u8>().ok()?;
@@ -230,10 +230,10 @@ impl Project {
             d.check_adc(chip.clock_key()).map_err(issue)?;
             let mut param = 0;
             let gpio = match d.name.as_bytes() {
-                [b'G', b'P', b'I', b'O', bank @ b'A'..=b'G'] => Some(bank - b'A'),
+                [b'G', b'P', b'I', b'O', bank @ b'A'..=b'K'] => Some(bank - b'A'),
                 _ => None,
             };
-            if gpio.is_some_and(|b| chip.gpio[b as usize] == 0) {
+            if gpio.is_some_and(|b| chip.gpio.get(b as usize).copied().unwrap_or(0) == 0) {
                 return Err(issue("GPIO bank unavailable on this package"));
             }
             let desc = db.get(&d.name);

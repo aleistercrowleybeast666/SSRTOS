@@ -1,0 +1,69 @@
+{
+  "cli": "863344838f6df33d1a22efdddb136c6473dd052732488db8bf0106e23ab7961f",
+  "results": {
+    "native": {
+      "artifact": "PASS",
+      "assessed": true,
+      "binary": "b8164b510423f39859fbab666df216f3710df9d2524640562f6d34db2dc4447d",
+      "elf": "917c4f6b3d4cfa249dc913c7e4c51e8783db49843d6647b192e8733ce3a82b32",
+      "enabled": [
+        "GPIOK",
+        "UART8",
+        "SPI5",
+        "I2C4"
+      ],
+      "flash": 15172,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "628ae2b10fa877551d74ff58d260de60ff6e5b0ca59045338cb49e998679b338",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "872f837d79e862191daac2e94c017292b16e638cc662c5dbcc7a0748cf8bc6ae"
+      },
+      "ioc": "796666a00189c7953368af78e2274cab26925416b3dc96ec64ac8e4a110daa63",
+      "mcu": "STM32H743BIT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 5680,
+      "reimport": true,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "protected": {
+      "artifact": "PASS",
+      "assessed": true,
+      "binary": "2300e2d24adc27c3cba5570f0fd91b7e86eb76a3dac9f7d9ba52226028fa150f",
+      "elf": "ff44956a88846b63021b8cd55d2b00d19a26ceff66baa13b23731738c19703bd",
+      "enabled": [
+        "GPIOK",
+        "UART8",
+        "SPI5",
+        "I2C4"
+      ],
+      "flash": 101638,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "README.md": "f5b599ae4ba77b1b26df8eb87f8839874c5dbec770b51ebc1d4c06c439c8e950",
+        "client.c": "7382f7ac62371677312fa02cc229d400d7227c7de82b8a36dcb69f69d3bebd5f",
+        "hardware.toml": "628ae2b10fa877551d74ff58d260de60ff6e5b0ca59045338cb49e998679b338",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "9e3223eec49a1011744ac059d9381602d35a4065f75165870c16236006260268"
+      },
+      "ioc": "796666a00189c7953368af78e2274cab26925416b3dc96ec64ac8e4a110daa63",
+      "mcu": "STM32H743BIT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 34176,
+      "reimport": true,
+      "stale_rejected": false,
+      "theorem_count": 137
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "ed2e6f310b1c86906a6ccac93a1aa73285877c3fcbeb8c78c2c69e794aed64e0"
+}

@@ -139,7 +139,8 @@ pub fn wait_samples<const LIMIT: usize>(
 }
 
 pub fn pin_v2(io: &mut impl Registers, enable: u32, bank0: u32, p: super::Pin) -> Ss {
-    if p.bank > 8 || p.index >= 16 || p.mode > 3 || p.af >= 16 || p.pull > 2 || p.speed > 3 {
+    let last = if bank0 == super::silicon::h743::GPIOA { 10 } else { 8 };
+    if p.bank > last || p.index >= 16 || p.mode > 3 || p.af >= 16 || p.pull > 2 || p.speed > 3 {
         return Err(SsResult::Invalid);
     }
     let base = bank0 + 0x400 * u32::from(p.bank);

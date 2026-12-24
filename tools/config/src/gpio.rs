@@ -109,7 +109,7 @@ impl Project {
                 .strip_prefix("GPIO")
                 .filter(|s| s.len() == 1)
                 .map(|s| s.as_bytes()[0])
-                .filter(|b| (b'A'..=b'G').contains(b))
+                .filter(|b| (b'A'..=b'K').contains(b))
                 .ok_or_else(|| issue("invalid EXTI bank"))?
                 - b'A';
             for pin in 0u8..16 {

@@ -48,7 +48,7 @@ def snapshot(options):
     hal_modules=set()
     ll_modules=set()
     for physical,kind in targets.items():
-        match=re.fullmatch(r"(GPIO|USART|UART|LPUART|SPI|I2C|CAN|FDCAN|ADC|DAC|TIM)(?:\d{1,2}|[A-G])?",physical)
+        match=re.fullmatch(r"(GPIO|USART|UART|LPUART|SPI|I2C|CAN|FDCAN|ADC|DAC|TIM)(?:\d{1,2}|[A-K])?",physical)
         require(match and kind in ("LL","HAL"),"unsupported vendor API or device")
         module=match[1].lower()
         if kind=="HAL":

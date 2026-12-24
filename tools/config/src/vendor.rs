@@ -180,7 +180,7 @@ impl Vendor {
                     && d.irq.is_none()
             });
             if (!available.contains_key(physical)
-                && !matches!(physical.as_bytes(), [b'G', b'P', b'I', b'O', b'A'..=b'G']))
+                && !matches!(physical.as_bytes(), [b'G', b'P', b'I', b'O', b'A'..=b'K']))
                 || !direct
                 || !names.insert(physical)
                 || ![
