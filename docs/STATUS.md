@@ -1084,3 +1084,7 @@ F1/F4 复用现有异步读写、静态授权、DMA 分配及撤销。双向共�
 按 DS12110 表 7 缩减 H742 的主 RAM 和 D2，移除不存在的 SRAM3。芯片表、生成内存图、SSStudio、平台 DMA 守卫、下载模型及最终制品按型号选择，H743/750/753 继续使用原布局。累计 157 个订货型号通过本机资料检查。
 
 433 项全特性 Rust 测试和 3 项默认 H7 边界测试通过。[三份 ARM 制品](../tests/engineering/h742-memory.json)分别覆盖 153,600 B DMA2D 画面、1,024 B SDMMC IDMA、Protected 的 8,192 B 主长帧和 20,864 B SRAM4。每份均拒绝主区误配 512 KiB 或删除编译选择标记。另编译 H742 与 H743 两份自动生成的寄存器层。无实物或介质操作。
+
+### STM32 9b 追加制品清单
+
+以 `6efe54c` 独立源码快照完成 [其余 35 个型号的 70 个 ARM 镜像](../tests/engineering/variants-9b-build.json)。每个订货号各一组 Standard 与 Protected，全部通过 `ss verify` 和相应的 `assess` 核查。每个 Protected 项目生成 134 条模型定理。与先行两款的 [4 份制品](../tests/engineering/variants-new-small.json) 合计覆盖 37 个新型号。最大用量为 Flash 82,570 B、RAM 50,264 B，实板状态全部 UNKNOWN。外层脚本在写完清单后因工作目录仍占用导致空目录清理报错。已核对完整的 70 条结果并清理空目录，后续任务在退出临时目录后清理。
