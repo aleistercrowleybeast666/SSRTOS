@@ -7,7 +7,8 @@
 SSRTOS 将系统核心边界与外设驱动清晰分为两层，不在两者间静默降级：
 
 1. **内核与系统边界（永远由 SSRTOS 持有，绝不交由 HAL/LL）**：
-   `Reset_Handler`、向量表、异常栈、`SysTick`、`PendSV`、`SVC`、调度、IPC、MPU、Protected 硬件预算比较定时器及后链校验（`ss verify`）始终归属 SSRTOS。启用 HAL 时，由 SSRTOS 生成的 `ss_hal_time.c` 提供 `SystemCoreClock`、`HAL_GetTick`、`HAL_Delay` 与只读 `HAL_RCC_Get{SysClock,HCLK,PCLK1,PCLK2}Freq` 桥接；`check_symbols`（编译期）与 `ss-verify`（链接后 ELF）双重拦截 `HAL_Init`、`SystemClock_Config`、`HAL_RCC_*`、`HAL_NVIC_*`、`HAL_SYSTICK_*`、`g_pfnVectors` 等越权符号。
+   `Reset_Handler`、向量表、异常栈、`SysTick`、`PendSV`、`SVC`、调度、IPC、MPU、Protected 硬件预算比较定时器及后链校验（`ss verify`）始终归属 SSRTOS。启用 HAL 时，由 SSRTOS 生成的 `ss_hal_time.c` 提供 `SystemCoreClock`、`HAL_GetTick`、`HAL_Delay` 与只读 `HAL_RCC_Get{SysClock,HCLK,PCLK1,PCLK2}Freq` 桥接；纯 LL（`api = "LL"`）同样由 `ss_hal_time.c` 导出 `SystemCoreClock`；`check_symbols`（编译期）与 `ss-verify`（链接后 ELF）双重拦截 `HAL_Init`、`SystemClock_Config`、`SystemCoreClockUpdate`、`HAL_MspInit`、`HAL_RCC_*`、`LL_RCC_*`、`HAL_NVIC_*`、`HAL_SYSTICK_*`、`g_pfnVectors` 等越权符号。
+   *生命周期与休眠边界*：厂商 HAL/LL 所有者禁止配置 `kernel.recovery`、非 `resume` 的恢复策略（`stop_app`/`restart_app`/`restart_job`）、`shell_control` 或被其他应用 `supervises`，避免直接编程硬件寄存器在应用重启时失控残留；`sleep_clocks` 同时保留显式 `vendor.backends` 与旧版直连 `vendor.devices` 的 APB 休眠门控。未提供 `HAL_RCCEx_Get*Freq` 外设扩展时钟查询（例如 H7 `HAL_UART_Init` 引用 `HAL_RCCEx_GetD3PCLK1Freq`/`GetPLL2/3ClockFreq` 时建议改用 LL 或由集成方审阅）。
 2. **驱动选择决策矩阵**：
    - **原生 Rust 驱动（Tier A 已审阅系列，优先默认）**：运行于内核受控边界，支持有界轮询、中断、DMA、EXTI、故障恢复、按应用粒度授权；**Protected 模式强制仅允许原生 Rust**。
    - **受管 HAL/LL 统一轮询桥（Tier A · flat Standard）**：针对 GPIO、UART/USART/LPUART、SPI、I²C 的单线程轮询场景，由 SSRTOS 完成初始化与引脚配置，应用继续调用统一 `ss_driver_*` / Rust `ss::driver::*` 接口（通过链接 `--wrap` 无感切换），无需改动业务代码。

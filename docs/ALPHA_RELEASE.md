@@ -4,6 +4,8 @@
 
 **当前为本地候选版，公开分发暂缓。** 可在指定的 M4/M7 参考配置评估 Standard 和 Protected，试用 SSStudio、CLI 和 VS Code 扩展。受限的物理存储按 Experimental 处理。自研部分采用 [MIT](../LICENSE)，[第三方声明及排除范围](LICENSE_REVIEW.md)单独管理。没有正式标签、认证或产品级可靠性结论。
 
+> **当前分支增量口径**：本页保留 `v0.1.0-alpha.1`（`bad8383`）历史参考板与预检记录不作改写。后续在当前预览分支新增的 STM32 分层支持（215 颗原生 Tier A 料号、2,442 颗可解析 CubeMX Cortex-M Tier B Standard 工作流、25 颗跨系列代表构建、泛化 HAL/LL 与 G071 原生 DAC1/LPTIM1/2）均基于当前提交重新完成离线主机/配置/交叉编译验证与新制品打包，实板验证维持 3 颗历史参考板（原固件绑定），新增料号与新驱动实板为 `NOT RUN` / `UNKNOWN`，详见 [STM32_SUPPORT.md](STM32_SUPPORT.md)、[KNOWN_ISSUES.md](KNOWN_ISSUES.md) 与 [STATUS.md](STATUS.md)。
+
 ## 先运行一个工程
 
 首次上板前请检查[启动程序和应用区布局](SAFETY_MANUAL.md#已有启动程序的板卡)。通用烧录会从内部 Flash 起点覆盖已有程序。下文的 G474RC 是历史构建标识，实物复核为 RET6，适用范围见[型号更正](KNOWN_ISSUES.md)。

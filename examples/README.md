@@ -54,6 +54,8 @@ ss verify "D:\Projects\Learning SSRTOS\FirstPipeline" --simulation
 | 实物模板 | 入口 | 验收范围 |
 | --- | --- | --- |
 | [f103_adc](f103_adc/README.md) | reference.c | F103C8 内部参考电压通道，交叉构建与权限检查 |
+| [can_tickets](can_tickets/README.md) | echo.c | F407VE CAN1 静默内部回环、发送票据与独占复位权限，离线交叉构建 |
+| [uart_frames](uart_frames/README.md) | receiver.c | F407VE USART2 RX 不定长 DMA 与 IDLE 有界接收，离线交叉构建 |
 | [usb_cdc](usb_cdc/README.md) | client.c 或 client.rs | G474RE USB FS CDC 包回显。填写自己的 USB 标识后才能连接 |
 | [stepped_io](stepped_io/README.md) | flash.c、console.rs | F407VE 单次片选 SPI、双 I²C 组合读、USART2 中断接收和 DMA 发送。需按示例接线 |
 | [sd_read](sd_read/README.md) | card.c | F407VE 读取 SD 卡第零扇区，需实卡 |
@@ -76,6 +78,9 @@ ss verify D:\Projects\Isolation --simulation
 | 模板 | 预期 CPU 异常数 | 验收要点 |
 | --- | ---: | --- |
 | [incremental](incremental) | — | 变更源应用头文件，比较依赖闭包、独立镜像和全局检查。内置仿真只检查启动 |
+| [protected_app](protected_app/README.md) | 0 | 无故障注入与外设依赖的 Protected 起步模板，含时间窗、MPU 与停机策略 |
+| [protected_small](protected_small) | 0 | 面向 4 KiB 分区的小容量 Protected 起步模板（适配 G431/G441 等小内存型号） |
+| [serial_nor](serial_nor/README.md) | 0 | Protected 原生 Rust QUADSPI 只读异步服务（W25Q64JV Bank 1），需实板核对引脚 |
 | [protected_access](protected_access/README.md) | 1 | 检查通信拒绝和审计，触发故障后继续核对发布者与监督者进度 |
 | [protected_records](protected_records/README.md) | 1 | 通过队列和共享最新值传递 64 字节 C/Rust 数据，检查回送、故障隔离和后续帧 |
 | [protected_memory](protected_memory) | 4 | 读取内核和其他分区、Rust 边界检查进入 panic、递归小栈帧触碰保护区，逐项核对异常并检查两帧心跳 |

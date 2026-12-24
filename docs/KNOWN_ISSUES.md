@@ -1,5 +1,13 @@
 # 已知边界
 
+## 当前预览增量（MIT 转换与 STM32 阶段 1–12）
+
+**Tier B CubeMX Cortex-M（2,442 颗）仅支持 flat Standard 复位时钟与本地 HAL/LL 扩展**　本地 CubeMX DB.6.0.150 解析覆盖 2,442 个 Cortex-M MCU（拒绝 232 颗 Cortex-A `STM32MP1/MP2`），[跨系列离线验证](../tests/engineering/cubemx_universal.py)完成全 23 个系列 25 颗代表料号交叉构建与 `ss verify`，[实包扩展验证](../tests/engineering/vendor_cubemx_hal_ll.py)完成 7 组真实 Cube 包 HAL/LL、纯 LL 与 Mixed Rust+C 构建。Tier B 无内置原生外设数据库，**拒绝 Protected 模式（SS407）**，无任何新实板结果（`UNKNOWN` / `NOT RUN`）。不得将元数据解析或代表性交叉编译等同于全型号实测支持。另 SSRTOS 仅为 HAL 提供只读 `HAL_RCC_Get{SysClock,HCLK,PCLK1,PCLK2}Freq` 桥接，不提供 `HAL_RCCEx_Get*Freq`（如 H7 `HAL_UART_Init` 内部引用 `HAL_RCCEx_GetD3PCLK1Freq`/`GetPLL2/3ClockFreq` 时应改用 LL 或显式审阅外设时钟依赖）。
+
+**历史 Git 提交中的 MAX6675 / TMP102 溯源限制**　17 个历史 `NOASSERTION` 相关文件（`MAX6675`、`TMP102` 及对应测试）已在 `87d0dd5` 从当前源码树彻底移除，且由 [withheld.json](withheld.json) 摘要表与 `kit_layout.eligible()` 在所有 SDK/发布包打包与核验中硬性拦截，当前工作树与分发制品均不含这些文件。但 `87d0dd5` 之前的 Git 历史提交（`e77ccea..bad8383`，含原远端 `origin/main` `e711c76`）仍保留历史对象；在维护者确认是否重写公开历史前，勿直接将含旧历史的仓库设为公开，详见 [LICENSE_REVIEW.md](LICENSE_REVIEW.md)。
+
+**Alpha-1 冻结基线（`bad8383`）与当前主干验收脚本边界**　`tests/alpha/lineage.py`、`scripts/check-alpha.py`、`scripts/alpha_release.py`（硬编码 `bad8383` 预检包与 `SSStudio.exe` 68,608 B 布局）及 `tests/acceptance/scope.py`（锚定 `7505178dc755` 57 文件冻结清单与 `current.json`）均绑定 MIT 转换前的 Alpha-1 冻结修订。当前树中 57 个冻结文件的内核/调度/IPC/上下文/MPU/Lean 核心实现未改动（仅 `core/kernel/comm/Cargo.toml` 增 1 行 MIT 许可元数据、`arch/arm/syscalls.S` 末尾追加 `#ifdef SS_*` 可选外设 SVC 156..193），故上述冻结基线脚本会在当前修订明确报错以防冒用旧实板或旧预检结论；当前版本的验证与制品核查以新提交重跑的主机、配置、交叉编译与新包自检为准，硬件回归记为 `NOT RUN`。
+
 ## v0.1.0-alpha.1
 
 **定时器微秒时基取整已修正**　旧版通用 TIM 路由对非整 MHz 输入向下取整分频。使用微秒周期或沿用默认值的输出、计数、捕获及相关触发均应重新检查。F407 TIM3 输入 12.5 MHz、要求 1000 µs，[旧制品](../tests/engineering/timer-clock-before.json)虽通过核查，按寄存器值计算仅 960 µs。当前拒绝无法形成 1 MHz 时基的微秒配置，支持[自动求解与手动计数](STM32_DRIVERS.md)。升级 SDK 后重新计算 CCR、重新生成并构建。[复验](../tests/engineering/timer-clock.json)检查 ELF 和标称周期，未测振荡器和实际输出。

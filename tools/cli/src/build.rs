@@ -502,21 +502,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let root = self.root.clone();
         let apps = self.p.system.apps.clone();
         let build = self.p.system.build.clone();
-        let (chip_cpu, chip_target, chip_fpu, chip_driver, chip_thumb1, chip_irq_count, chip_budget) = {
-            let chip = self.p.chip()?;
-            (
-                chip.cpu,
-                chip.target,
-                chip.fpu,
-                chip.driver,
-                chip.thumb1(),
-                chip.irq_count,
-                chip.budget_timer(),
-            )
-        };
-        let feature = if chip_driver == "v81m" { "+nomve" } else { "" };
-        let mut abi = vec!["-mthumb".to_owned(), format!("-mcpu={chip_cpu}{feature}")];
-        if let Some(fpu) = chip_fpu {
+        let hw = self.p.hardware.clone();
+        let chip = hw.chip()?;
+        let feature = if chip.driver == "v81m" { "+nomve" } else { "" };
+        let mut abi = vec!["-mthumb".to_owned(), format!("-mcpu={}{feature}", chip.cpu)];
+        if let Some(fpu) = chip.fpu {
             abi.extend([format!("-mfpu={fpu}"), "-mfloat-abi=hard".into()]);
         } else {
             abi.push("-mfloat-abi=soft".into());
@@ -553,7 +543,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             u8::from(!self.sim && self.p.system.kernel.cycle_trace)
         ));
         let mut objects = vec![];
-        let reset = if chip_thumb1 { "entry_v6m" } else { "entry" };
+        let reset = if chip.thumb1() { "entry_v6m" } else { "entry" };
         for file in [reset, "syscalls"]
             .into_iter()
             .chain(self.p.native_storage().then_some("media"))
@@ -629,7 +619,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 a.push("-DSS_TIME".into());
                 if !self.sim && self.p.system.mode == Mode::Protected {
                     a.push("-DSS_CYCLE_BUDGET".into());
-                    let (_, irq) = chip_budget.ok_or("SS407 missing compare source")?;
+                    let (_, irq) = chip.budget_timer().ok_or("SS407 missing compare source")?;
                     a.push(format!("-DSS_BUDGET_IRQ={irq}"));
                     if self.p.system.kernel.budget_trace {
                         a.push("-DSS_BUDGET_TRACE".into());
@@ -653,7 +643,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             }
             a.extend([
                 "-c".into(),
-                format!("-DSS_IRQ_COUNT={chip_irq_count}"),
+                format!("-DSS_IRQ_COUNT={}", chip.irq_count),
                 text(&root.join(format!("arch/arm/{file}.S"))),
                 "-o".into(),
                 format!("{file}.o"),
@@ -771,7 +761,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                         text(&root.join("service/extensions/Cargo.toml")),
                         "--locked".into(),
                         "--release".into(),
-                        format!("--target={chip_target}"),
+                        format!("--target={}", chip.target),
                         format!("--target-dir=app_{ai}/extensions"),
                         "--no-default-features".into(),
                         format!("--features={libraries}"),
