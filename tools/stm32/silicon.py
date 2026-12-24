@@ -94,10 +94,10 @@ def header_gates(name, key, header):
     # ADCs share group IRQs and some reset lines. Never treat an
     # individual enable on F4 as permission to reset that ADC group.
     if key.startswith("DAC"):
-        # G474 DAC1/3 and DAC2/4 share underrun IRQs with different
-        # timers. This data is descriptive. Synchronous DAC never
-        # claims or acknowledges the combined IRQ.
-        vector="TIM7_DAC" if name=="g474" and key in ("DAC2","DAC4") else "TIM6_DAC"
+        # G071 DAC1 shares IRQ 17 with TIM6 and LPTIM1. G474 DAC1/3 and
+        # DAC2/4 share underrun IRQs with different timers. This data is
+        # descriptive. Synchronous DAC never claims or acknowledges the combined IRQ.
+        vector="TIM6_DAC_LPTIM1" if name=="g071" else "TIM7_DAC" if name=="g474" and key in ("DAC2","DAC4") else "TIM6_DAC"
         found["irq"]={vector:header.irq[vector]}
         if name=="h743":
             found["rcc"]=header.rcc["DAC12"]
@@ -256,10 +256,11 @@ def compare(name, model, header):
                     "I2C event/error vector pair mismatch: " + key)
 
         if key.startswith("LPTIM"):
-            reg={"g474":"APB1SMENR1","h743":"APB1LLPENR" if key=="LPTIM1" else "APB4LPENR"}[name]
-            field="SMEN" if name=="g474" else "LPEN"
+            reg={"g071":"APBSMENR1","g474":"APB1SMENR1","h743":"APB1LLPENR" if key=="LPTIM1" else "APB4LPENR"}[name]
+            field="SMEN" if name in ("g071","g474") else "LPEN"
+            delta={"g071":16,"g474":32,"h743":40}[name]
             offset=header.peripheral("RCC")["registers"][reg]["offset"]
-            require(offset == expected["enable"]-model["bases"]["RCC"]+(32 if name=="g474" else 40) and
+            require(offset == expected["enable"]-model["bases"]["RCC"]+delta and
                     header.macros.number(f"RCC_{reg}_{key}{field}_Pos")==expected["bit"],"LPTIM sleep gate mismatch")
 
         require(expected["base"] == found["base"] and expected["irq"] in found["irq"].values(),

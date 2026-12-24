@@ -116,5 +116,15 @@ mod tests {
                 "{line}"
             );
         }
+        let g0 = "Mcu.CPN=STM32G071RBT6\nMcu.IP0=LPTIM1\nMcu.IP1=LPTIM2\nRCC.SYSCLKSource=RCC_SYSCLKSOURCE_HSI\nRCC.LPTIM1ClockSelection=RCC_LPTIM1CLKSOURCE_LSI\nRCC.LPTIM2ClockSelection=RCC_LPTIM2CLKSOURCE_PCLK\nLPTIM1.ClockPrescaler=LPTIM_PRESCALER_DIV8\nLPTIM1.Period=319\nLPTIM1.ClockSource=LPTIM_CLOCKSOURCE_APBCLOCK_LPOSC\nLPTIM2.ClockPrescaler=LPTIM_PRESCALER_DIV16\nLPTIM2.Period=999\nLPTIM2.ClockSource=LPTIM_CLOCKSOURCE_APBCLOCK_LPOSC\nNVIC.TIM6_DAC_LPTIM1_IRQn=true:0:0\nNVIC.TIM7_LPTIM2_IRQn=true:0:0\n";
+        let parsed = parse(g0, None, &["LPTIM1", "LPTIM2"]).unwrap();
+        assert!(parsed.conflicts.is_empty(), "{:?}", parsed.conflicts);
+        let l1 = parsed.hardware.devices.iter().find(|d| d.name == "LPTIM1").unwrap();
+        let l2 = parsed.hardware.devices.iter().find(|d| d.name == "LPTIM2").unwrap();
+        assert_eq!((l1.irq, l1.settings["prescaler"], l1.settings["counts"]), (Some(17), 8, 320));
+        assert_eq!((l2.irq, l2.settings["prescaler"], l2.settings["counts"]), (Some(18), 16, 1000));
+        let clk = parsed.hardware.clock.unwrap();
+        assert_eq!(clk.options.kernels["LPTIM1"], "LSI");
+        assert_eq!(clk.options.kernels["LPTIM2"], "PCLK1");
     }
 }

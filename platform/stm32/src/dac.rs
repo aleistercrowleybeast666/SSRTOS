@@ -143,7 +143,12 @@ mod tests {
     use crate::model::{req, Model};
     #[test]
     fn selected_channels_and_atomic_pair() {
-        for hw in [silicon::f407::DAC, silicon::g474::DAC1, silicon::h743::DAC1] {
+        for hw in [
+            silicon::f407::DAC,
+            silicon::g071::DAC1,
+            silicon::g474::DAC1,
+            silicon::h743::DAC1,
+        ] {
             let mut io = Model::default();
             let hf = if hw.ip == Ip::DacG4 { 2 } else { 0 };
             let route = Route {

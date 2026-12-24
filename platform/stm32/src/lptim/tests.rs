@@ -1,7 +1,7 @@
 //! Synthetic RCC/NVIC and LPTIM request/release tests. Not elapsed time.
 extern crate std;
 use super::*;
-use crate::silicon::{g474, h743};
+use crate::silicon::{g071, g474, h743};
 use std::{collections::BTreeMap, vec::Vec};
 const A: Owner = (2, 5);
 const B: Owner = (3, 1);
@@ -12,12 +12,15 @@ fn route(id: u8) -> Route {
         3 => h743::LPTIM2,
         4 => h743::LPTIM3,
         5 => h743::LPTIM4,
-        _ => h743::LPTIM5,
+        6 => h743::LPTIM5,
+        7 => g071::LPTIM1,
+        _ => g071::LPTIM2,
     };
     let gate = match id {
         1 => 0x40021078,
         2 => 0x58024510,
-        _ => 0x5802451c,
+        3..=6 => 0x5802451c,
+        _ => 0x4002104c,
     };
     Route {
         hw,
@@ -76,7 +79,7 @@ impl Registers for Mock {
             self.set(a - 128, self.cell(a - 128) & !v);
             return;
         }
-        for i in 1..=6 {
+        for i in 1..=8 {
             let hw = route(i).hw;
             let b = hw.base;
             if a == hw.reset && v & (1 << hw.bit) != 0 {
@@ -104,9 +107,9 @@ impl Registers for Mock {
 }
 
 #[test]
-fn six_routes_and_isolated_sleep_gates() {
+fn eight_routes_and_isolated_sleep_gates() {
     let mut io = Mock::default();
-    for id in 1..=6 {
+    for id in 1..=8 {
         let r = route(id);
         let mut a = Alarm::new();
         let b = r.hw.base;

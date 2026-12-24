@@ -275,7 +275,11 @@ family = ["STM32G071"]
 startup = "g071"
 hsi = 16000000
 domains = [{ name="Main", address=0x20000000, size=36864, dma12=true, link=true, tcm=false }]
+ip = { adc="adc_cg", dac="dac_h7", lptim="lptim", uart="uart2", spi="spi2", i2c="i2c2", gpio="gpio2", timer="tim" }
 [g071.instances]
+DAC1=[0x40007400,"p1",29,17]
+LPTIM1=[0x40007c00,"p1",31,17]
+LPTIM2=[0x40009400,"p1",30,18]
 USART3=[0x40004800,"p1",18,29]
 USART4=[0x40004c00,"p1",19,29]
 LPUART1=[0x40008000,"p1",20,29]

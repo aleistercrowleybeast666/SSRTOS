@@ -61,7 +61,7 @@ pub fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'static str
         || unbuffered & internal & pads != 0
     {
         return Err(
-            "DAC internal routing needs G4/H7. Buffered output is required for internal + pad",
+            "DAC internal routing needs G0/G4/H7. Buffered output is required for internal + pad",
         );
     }
     if first.max(second) > 4095
@@ -112,6 +112,10 @@ mod tests {
             );
         }
         assert!(words(&d, "f407", 16_000_000).is_err());
+        assert_eq!(
+            words(&d, "g071", 64_000_000),
+            Ok([64_000_000, 3, 0x20001, 0, 0x0fff0000, 0])
+        );
         let g = device("name='DAC3'\nsettings={internal_mask=3}");
         assert_eq!(words(&g, "g474", 16_000_000).unwrap()[2], 0x30003);
         for settings in [
@@ -192,5 +196,11 @@ mod imported {
         let input = format!("{s}DAC1.DAC_Trigger1=DAC_TRIGGER_T6_TRGO\n");
         let p = crate::ioc::parse(&input, None, &["DAC1"]).unwrap();
         assert!(p.conflicts.iter().any(|v| v.contains("synchronous DAC")));
+        let g0 = "Mcu.CPN=STM32G071RBT6\nPA4.Signal=DAC1_OUT1\nPA5.Signal=DAC1_OUT2\nDAC1.DAC_OutputBuffer2=DAC_OUTPUTBUFFER_DISABLE\nNVIC.TIM6_DAC_LPTIM1_IRQn=true:0:0\n";
+        let p = crate::ioc::parse(g0, None, &["DAC1"]).unwrap();
+        assert!(p.conflicts.is_empty(), "{:?}", p.conflicts);
+        let d = &p.hardware.devices[0];
+        assert_eq!(d.irq, None);
+        assert_eq!(d.settings["unbuffered_mask"], 2);
     }
 }

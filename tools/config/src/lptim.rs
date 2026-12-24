@@ -17,6 +17,7 @@ pub(crate) fn words(d: &Device, driver: &str, hz: u32) -> Result<[u32; 6], &'sta
         return Err("LPTIM needs its IRQ, no pads, power-of-two prescaler 1..128 and optional counts 2..65536");
     }
     let sleep = match driver {
+        "g071" => hw.enable + 0x10,
         "g474" => hw.enable + 0x20,
         "h743" => hw.enable + 0x28,
         _ => return Err("no LPTIM sleep clock gate installed"),

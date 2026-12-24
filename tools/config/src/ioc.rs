@@ -333,6 +333,10 @@ pub fn parse_board(
                             import.warnings.push(format!("Shared {irq} retained as annotation. Synchronous DAC does not take the IRQ"));
                             continue;
                         }
+                        "TIM6_DAC_LPTIM1"|"TIM7_LPTIM2" if chip.driver=="g071"=>{
+                            import.warnings.push(format!("Shared {irq} retained as annotation. Synchronous DAC does not take the IRQ and LPTIM binds its wake vector explicitly"));
+                            continue;
+                        }
                         "ADC" | "ADC1_2" => "ADC1",
                         "TIM1_UP_TIM16" | "TIM1_UP" => "TIM1",
                         "FDCAN1_IT0" => "FDCAN1",
