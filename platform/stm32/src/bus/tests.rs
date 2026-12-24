@@ -1005,6 +1005,77 @@ fn v3_internal_select_tracks_ssm_even_without_gpio() {
 }
 
 #[test]
+fn single_wire_interrupt_defers_rx_until_tc_and_recovers_to_receive() {
+    use crate::silicon::*;
+    use ss_driver::bus::EventPort;
+    for hw in [
+        f103::USART2,
+        f407::UART4,
+        g474::USART1,
+        h743::UART8,
+        c031::USART1,
+        c071::USART1,
+        g071::USART2,
+    ] {
+        let b = hw.base;
+        let legacy = hw.ip == Ip::Uart1;
+        let (sr, rx, tx, cr) = if legacy {
+            (b, b + 4, b + 4, b + 12)
+        } else {
+            (b + 28, b + 36, b + 40, b)
+        };
+        let irq = u32::from(hw.irq);
+        let p = Route {
+            hw,
+            words: [
+                16_000_000,
+                12,
+                0,
+                8,
+                139,
+                255 | (1 << 31) | crate::native::LINE,
+            ],
+        };
+        let mut io = Model::default();
+        io.map.insert(sr, 1 << 22);
+        nvic(&mut io);
+        p.init(&mut io).unwrap();
+        let mut c =
+            Controller::new(Host::Routed, io, &ROUTED).with_routes(core::slice::from_ref(&p));
+        let req = Transfer {
+            bus: Bus::UartIrq,
+            ..op(0, 1)
+        };
+        if !legacy {
+            assert_eq!(c.start(req, &[91]), Err(SsResult::WouldBlock));
+            assert!(!c.armed());
+            c.io.map.insert(sr, 1 << 21);
+        }
+        c.start(req, &[91]).unwrap();
+        assert_eq!(c.io.map[&cr] & 0xec, 0x88);
+        c.io.map.insert(sr, (1 << 21) | 128 | 64 | 32);
+        c.event(irq);
+        assert_eq!(c.io.map[&tx], 91);
+        assert_eq!(c.received, 0);
+        assert_eq!(c.io.map[&cr] & 0xec, 0x48);
+        c.io.map.insert(sr, (1 << 21) | 64 | 32);
+        c.event(irq);
+        assert_eq!(c.received, 0);
+        assert_eq!(c.io.map[&cr] & 0xec, 0x24);
+        c.io.map.insert(rx, 17);
+        c.io.map.insert(sr, (1 << 22) | 32);
+        c.event(irq);
+        assert_eq!(c.step(), Ok(Some(&[17][..])));
+        assert_eq!(c.io.map[&cr] & 0xec, 4);
+        c.io.map.insert(sr, 1 << 22);
+        c.start(req, &[]).unwrap();
+        c.abort().unwrap();
+        assert_eq!(c.io.map[&cr] & 0xec, 4);
+        assert!(!c.armed());
+    }
+}
+
+#[test]
 fn event_serial_duplex_keeps_early_input_distinct_and_waits_for_tc() {
     use crate::silicon::*;
     use ss_driver::bus::EventPort;

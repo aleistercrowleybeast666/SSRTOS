@@ -65,6 +65,9 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             }
             if ss_config::routing::uart(&d.name) {
                 selected.insert("ip-uart");
+                if d.single_wire() {
+                    selected.insert("ip-uart-wire");
+                }
                 if d.uart_signals() {
                     selected.insert("ip-uart-signals");
                 }

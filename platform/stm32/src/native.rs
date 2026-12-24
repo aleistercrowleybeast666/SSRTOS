@@ -47,6 +47,9 @@ pub const CPU_TX: u32 = 1 << 24;
 pub const CPU_RX: u32 = 1 << 25;
 #[cfg(any(test, feature = "ip-uart"))]
 mod line;
+#[cfg(any(test, feature = "ip-uart-wire"))]
+mod wire;
+pub const HDSEL: u32 = 1 << 3;
 impl Route {
     #[cfg(any(test, feature = "ip-burst", feature = "uart-split"))]
     #[inline(always)]
@@ -137,8 +140,17 @@ impl Route {
                 || self.hw.base == crate::silicon::g474::LPUART1.base)
     }
     #[inline(always)]
-    fn enable_ack(&self) -> u32 {
+    fn enabled_cr1(&self) -> u32 {
         let cr1 = self.words[1];
+        if cfg!(any(test, feature = "ip-uart-wire")) && self.words[3] & HDSEL != 0 && cr1 & 4 != 0 {
+            cr1 & !8
+        } else {
+            cr1
+        }
+    }
+    #[inline(always)]
+    fn enable_ack(&self) -> u32 {
+        let cr1 = self.enabled_cr1();
         ((cr1 & 8) << 18) | ((cr1 & 4) << 20)
     }
     /// Only before the scheduler starts. Do not wait for the slow clock in
@@ -167,6 +179,10 @@ impl Route {
     }
     #[inline(always)]
     pub(crate) fn line_ready(&self, io: &mut impl Registers) -> Ss {
+        #[cfg(any(test, feature = "ip-uart-wire"))]
+        if self.single_wire() {
+            return self.wire_ready(io);
+        }
         if self.slow_uart() {
             let ack = self.enable_ack();
             if io.read(self.hw.base + 0x1c) & ack != ack {
@@ -190,7 +206,8 @@ impl Route {
         Ok(())
     }
     fn uart_init(&self, io: &mut impl Registers) -> Ss {
-        let [_, cr1, cr2, cr3, brr, word] = self.words;
+        let [_, _, cr2, cr3, brr, word] = self.words;
+        let cr1 = self.enabled_cr1();
         let valid_baud = if self.low_power() {
             (0x300..=0xfffff).contains(&brr) && cr1 & (1 << 15) == 0 && cr2 & (1 << 14) == 0
         } else {
@@ -205,6 +222,8 @@ impl Route {
             io.write(b + 12, 0);
             io.write(b + 16, cr2);
             io.write(b + 20, cr3);
+            #[cfg(any(test, feature = "ip-uart-wire"))]
+            self.check_wire(io, b + 20)?;
             #[cfg(any(test, feature = "ip-uart-signals"))]
             self.check_signals(io, b + 16)?;
             io.write(b + 8, brr);
@@ -213,6 +232,8 @@ impl Route {
             io.write(b, 0);
             io.write(b + 4, cr2);
             io.write(b + 8, cr3);
+            #[cfg(any(test, feature = "ip-uart-wire"))]
+            self.check_wire(io, b + 8)?;
             #[cfg(any(test, feature = "ip-uart-signals"))]
             self.check_signals(io, b + 4)?;
             #[cfg(any(test, feature = "ip-uart-prescale"))]
@@ -249,6 +270,11 @@ impl Route {
         let mask = self.words[5] & 511;
         match r.op {
             Operation::UartTx if self.words[1] & 8 != 0 && r.endpoint == 0 && r.value <= mask => {
+                #[cfg(any(test, feature = "ip-uart-wire"))]
+                if self.single_wire() {
+                    self.wire_select(io, true)?;
+                    self.wire_ready(io)?;
+                }
                 if io.read(b + if legacy { 0 } else { 0x1c }) & (1 << 7) == 0 {
                     return Err(SsResult::WouldBlock);
                 }
@@ -256,6 +282,11 @@ impl Route {
                 Ok(0)
             }
             Operation::UartRx if self.words[1] & 4 != 0 && r.endpoint == 0 => {
+                #[cfg(any(test, feature = "ip-uart-wire"))]
+                if self.single_wire() {
+                    self.wire_select(io, false)?;
+                    self.wire_ready(io)?;
+                }
                 let status = io.read(b + if legacy { 0 } else { 0x1c });
                 if status & 15 != 0 {
                     if legacy || status & 32 != 0 {

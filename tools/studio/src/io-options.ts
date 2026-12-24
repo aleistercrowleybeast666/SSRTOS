@@ -131,6 +131,7 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
       grid(
         f('baud', tr('波特率')),
         f('direction', tr('收发方向'), { 1: 'TX', 2: 'RX', 3: 'TX + RX' }, true),
+        f('single_wire', tr('单线半双工'), flags, true),
         f('data_bits', tr('数据位'), [7, 8, 9], true),
         f('parity', tr('校验'), { 0: tr('无校验'), 1: tr('偶校验'), 2: tr('奇校验') }),
         f('stop_bits', tr('停止位'), [1, 2]),
@@ -169,6 +170,9 @@ export function parameters(d: Device, route: Json | undefined, special: Set<stri
               ...(name === 'LPUART1' ? [] : [f('one_bit', tr('单点采样'), flags)]),
             ),
           ]),
+      o.single_wire
+        ? note(tr('只分配 TX 脚，使用开漏与外部上拉。中断事务先发后收，DMA 每次只能选择一个方向。'))
+        : '',
       o.swap ? note(tr('引脚仍按芯片复用名称选择。交换后，TX 从 RX 脚发出，RX 从 TX 脚接收。')) : '',
       name === 'LPUART1' ? note(tr('低功耗串口默认自动选择预分频。使用 LSE 时请先降低波特率。')) : '',
       o.rs485 ? note(tr('DE 使用 RTS 复用引脚。延时单位为过采样周期，取值 0–31。')) : '',

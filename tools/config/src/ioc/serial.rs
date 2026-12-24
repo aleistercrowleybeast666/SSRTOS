@@ -1,4 +1,10 @@
 //! CubeMX asynchronous UART controls. Init bitmasks alone are not pin settings.
+pub(super) fn wire_mode(mode: &str) -> bool {
+    matches!(
+        mode,
+        "Half_duplex(single_wire_mode)" | "VM_HALF_DUPLEX" | "VM_HALFDUPLEX"
+    )
+}
 pub(super) fn setting(key: &str) -> Option<&'static str> {
     Some(match key.strip_suffix("Param").unwrap_or(key) {
         "Swap" => "swap",
@@ -29,6 +35,29 @@ pub(super) fn value(name: &str, raw: &str) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use crate::ioc::parse;
+    #[test]
+    fn cube_single_wire_needs_explicit_mode_and_exactly_one_tx_pad() {
+        let s =
+            "Mcu.CPN=STM32F103CBT6\nPA2.Signal=USART2_TX\nPA2.Mode=Half_duplex(single_wire_mode)\n";
+        let d = parse(s, None, &["USART2"]).unwrap();
+        let dev = &d.hardware.devices[0];
+        assert!(d.conflicts.is_empty() && dev.single_wire() && dev.uart_pins(&d.hardware));
+        assert!(d.warnings.iter().any(|s| s.contains("pull-up")));
+        for bad in [
+            s.replace("2_TX", "2_RX"),
+            format!("{s}PA3.Signal=USART2_RX\n"),
+            format!("{s}USART2.VirtualMode=VM_LIN\n"),
+        ] {
+            assert!(!parse(&bad, None, &["USART2"]).unwrap().conflicts.is_empty());
+        }
+        let d = parse(
+            &s.replace("Half_duplex(single_wire_mode)", "Asynchronous"),
+            None,
+            &["USART2"],
+        )
+        .unwrap();
+        assert!(!d.hardware.devices[0].single_wire());
+    }
     #[test]
     fn cube_signal_arguments_and_physical_pads() {
         let base = "Mcu.CPN=STM32G474RET6\nUSART2.SwapParam=ADVFEATURE_SWAP_ENABLE\n";

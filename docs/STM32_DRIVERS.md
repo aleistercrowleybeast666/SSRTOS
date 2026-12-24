@@ -247,6 +247,8 @@ permissions = [{device="DAC3", rights=["write"], first=1, last=2, exclusive=true
 
 ## 串口流控、RS-485 与 LIN
 
+另见 [单线半双工](STM32_BUSES.md#uart-单线半双工experimental)，复用现有 C/Rust 调用。
+
 - 使用 `hw_flow` 选择 RTS=1、CTS=2、两者=3。还要在 pins 中分配对应引脚。需要 RTS 时启用 RX，CTS 时启用 TX。F1/F4 的 UART4、UART5 不支持硬件流控。能用的引脚以当前封装的 `ss catalog` 输出为准。
 - G474、H743 的硬件驱动使能用 `rs485=1` 表示高有效，2 表示低有效。DE 与 RTS 共用复用引脚，配置中使用 `USART2_RTS` 等规范信号。IOC 的 `USART2_DE` 自动转换并选择 DE。按实际收发器设置 `de_assert` 和 `de_release`，取 0 至 31 个过采样周期。不能同时启用流控。使用 DMA 时仍按原路径配置槽位和超时。参见 [RM0440 四线串口和驱动使能](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=1741)。
 - F103/F407 可配置 `tx_complete=1`，由应用授权的 GPIO 控制外部收发器。等待使用 `ss_driver_uart_tx_complete_try` 或 `.uart_tx_complete_try()`。新串口模式也提供这个接口，成功表示本地移位寄存器完成并且数据寄存器空。DE 释放延迟和远端接收另行处理。应用应选择有限超时，在 `WOULD_BLOCK` 返回时让出执行。

@@ -357,6 +357,10 @@ pub fn parse_board(
                 .insert(format!("label.{label}"), v.clone());
             continue;
         }
+        if serial::wire_mode(v) && k.strip_suffix(".Mode").and_then(|name|data.get(&format!("{name}.Signal")))
+            .is_some_and(|(_,signal)|signal.strip_suffix("_TX").is_some_and(crate::routing::uart)){
+            continue;
+        }
         if let Some(name) = k.strip_suffix(".Signal") {
             if name.starts_with("VP_SYS") && v.to_ascii_lowercase().contains("systick") {
                 import.warnings.push("CubeMX SYS timebase conflicts with the kernel SysTick. Exclude the vendor timebase when using the SSRTOS HAL bridge.".into());
@@ -418,6 +422,9 @@ pub fn parse_board(
                     .or_insert_with(|| peripheral(&owner))
                     .pins
                     .push(pad.into());
+                if crate::routing::uart(&owner) && data.get(&format!("{name}.Mode")).is_some_and(|(_,s)|serial::wire_mode(s)) {
+                    devices.get_mut(&owner).unwrap().settings.insert("single_wire".into(),1);
+                }
                 if owner.starts_with("GPIO") {
                     gpio::apply(
                         &data,
@@ -462,6 +469,10 @@ pub fn parse_board(
                         "DEAssertionTime" | "DriverEnableAssertionTime" => "de_assert",
                         "DEDeassertionTime" | "DriverEnableDeassertionTime" => "de_release",
                         "BreakDetectLength" | "LINBreakDetectLength"=>"lin",
+                        "VirtualMode" if serial::wire_mode(v)=>{
+                            dev.settings.insert("single_wire".into(),1);
+                            continue;
+                        }
                         "VirtualMode" if matches!(v.as_str(),"VM_ASYNC"|"VM_LIN"|"VM_RS485")=>continue,
                         "StopBits" => "stop_bits",
                         "ClockPrescaler" if matches!(chip.driver, "g474"|"h743") => "prescaler",
@@ -631,6 +642,15 @@ pub fn parse_board(
         .filter(|d| crate::routing::uart(&d.name))
     {
         let mode=data.get(&format!("{}.VirtualMode",d.name)).map(|(_,v)|v.as_str());
+        if d.single_wire() {
+            let bad=d.pins.len()!=1||!d.uart_pins(&import.hardware)
+                ||mode.is_some_and(|v|!serial::wire_mode(v)&&v!="VM_ASYNC");
+            if bad{
+                let note=format!("{}: single_wire requires only the TX pin and no other UART protocol",d.name);
+                if activate.contains(&d.name.as_str()){import.conflicts.push(note)}else{import.warnings.push(note)}
+            }
+            import.warnings.push(format!("{}: single-wire half-duplex uses open-drain TX. Verify an external pull-up and peer turnaround.",d.name));
+        }
         if mode==Some("VM_LIN") && !d.settings.contains_key("lin") {
             d.settings.insert("lin".into(),10);
             import.warnings.push(format!("{}: confirm LIN 10-bit break detection and baud",d.name));

@@ -1,5 +1,8 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  单线半双工: 'Single-wire half duplex',
+  '只分配 TX 脚，使用开漏与外部上拉。中断事务先发后收，DMA 每次只能选择一个方向。':
+    'Assign only TX, with an open drain and an external pull-up. IRQ sends before receiving. DMA uses one direction per request.',
   '本机从地址（留空作主机）': 'Own target address (blank for master)',
   '实验性从机。仅支持 8–119 的单一独占地址，预装应答后等待对端。不支持 DMA 或总线恢复。':
     'Experimental slave. Grant one exclusive address between 8 and 119. Arm a reply before the peer starts. No DMA or bus recovery.',

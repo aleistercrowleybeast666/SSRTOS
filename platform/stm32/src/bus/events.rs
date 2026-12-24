@@ -89,7 +89,11 @@ impl<R: FrameIo> Controller<'_, R> {
         let serial = false;
         let (reg, mask, value) = if serial {
             let register = p.hw.base + if p.hw.ip == Ip::Uart1 { 12 } else { 0 };
-            let rx = if phase != Phase::Idle && self.received < self.rx_len {
+            #[cfg(any(test, feature = "ip-uart-wire"))]
+            let listening = !p.single_wire() || phase == Phase::Receive;
+            #[cfg(not(any(test, feature = "ip-uart-wire")))]
+            let listening = true;
+            let rx = if phase != Phase::Idle && listening && self.received < self.rx_len {
                 32
             } else {
                 0

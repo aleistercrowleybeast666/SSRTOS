@@ -69,6 +69,7 @@ impl<R: Registers> F103<'_, R> {
             return Err(SsResult::Invalid);
         }
         let bits = match (p.mode, p.bank, p.index, p.open_drain) {
+            (4, _, _, true) => 0b1110, // routed single-wire USART TX
             (4, _, _, false) => 0b1010, // validated AF push-pull output
             (0, _, _, false) if p.pull != 0 => 0b1000,
             (0, _, _, false) | (2, 0, 3 | 6 | 10, false) => 0b0100, // RX and MISO

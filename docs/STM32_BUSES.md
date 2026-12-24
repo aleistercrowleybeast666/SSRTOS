@@ -236,6 +236,34 @@ permissions = [
 
 SCL 低时等待释放，不驱动高电平。两线空闲可直接结束。SDA 低时最多给出九个时钟，提前释放后生成 STOP。取消和错误清理恢复开漏复用、重装本实例的参数。无法确认设备退出忙状态时禁止复用。返回成功只表示本次恢复流程结束，调用方还需重新确认从机状态。旧同步接口的使用条件维持原限。参考[寄存器模型与逐步取消测试](../platform/stm32/src/bus/recovery.rs)和[ARM 构建及制品复核](../tests/engineering/recover-build.json)。外部上拉、时钟延展和实际从机恢复留待接线验证。
 
+## UART 单线半双工（Experimental）
+
+配置 `single_wire=1` 时只给控制器分配 TX 复用脚。外部线路需要上拉，终端约定发言顺序和转换间隔。驱动配置开漏，HDSEL 连接内部发送与接收路径，不同时使能 TE 和 RE。默认双向从接收开始。只发或只收可指定 `direction=1` 或 `direction=2`，仍然接 TX。不要把省略 RX 脚的普通 TX 工程误认为单线。
+
+```toml
+# hardware.toml，F407 的 USART2
+[pins]
+PA2="USART2_TX"
+
+[[devices]]
+name="USART2"
+pins=["PA2"]
+irq=38
+settings={init=1, baud=57600, single_wire=1, event_irq=1, idle=1}
+```
+
+在 system.toml 为所有者授予独占读写权限，端点为 0。仅写权限用 direction=1。启用周期节拍。CubeMX 的 TX 引脚模式 `Half_duplex(single_wire_mode)` 可经 IOC 导入。不同传输方式的交接要求如下。
+
+|方式|应用操作|交接条件|
+|---|---|---|
+|轮询|去掉 irq、event_irq 和 idle。调用原发送与接收接口|发送未完成时接收返回 WouldBlock，继续等待 TC。接收时有待处理数据或错误会拒绝转为发送，应先读取。新 IP 切换后若方向尚未生效，重试同一个调用|
+|中断|例如 Rust 用 `HANDLE_USART2.uart_irq_start(&[0x55,0x33],3,30)`，C 用 `ss_driver_uart_irq_start` 传相同的长度。超时单位为 tick|先发后收。TC 之后才打开接收中断。例中最多接收三个字节，IDLE 可提前结束。可仅发或仅收|
+|普通 DMA|以 `dma_tx=1,dma_rx=1` 替换示例中的 irq 和 event_irq，增加 dma 授权。按需保留 idle|一个请求只传一个方向。发送需同时满足搬运结束与串口 TC。若要立即接收应答，优先用一笔中断事务。DMA 两笔之间不保证保留对端提前发送的数据|
+
+有方向确认位的 UART 可能需要重试尚未签发票据的 WouldBlock。交接期间不忙等。带后台 rx_irq 或循环 DMA 的接收仅允许单独接收。双向单线 DMA 不混用 CPU 轮询传输。不与 LIN、RS-485 DE、硬件流控、引脚交换或电平反相共用。单线不提供争用仲裁或碰撞检测。
+
+参考 [F407 单线模式](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=999)及 [G4 低功耗串口](https://www.st.com/resource/en/reference_manual/dm00355726-stm32g4-series-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf#page=1794)。[寄存器测试](../platform/stm32/src/native/wire.rs)和[编译记录](../tests/engineering/uart-wire.json)未接实体线。外部上拉及双方周转时间需由集成方确认，新增能力仍待实板验证。
+
 ## UART 中断收发
 
 在 SSStudio 的串口卡片中选择“中断收发”，或在硬件配置中将 `event_irq=1` 写入该串口的 settings，填写对应 IRQ。以下示例针对 F407 的 PA2 和 PA3，需要在引脚表选择 USART2_TX 和 USART2_RX。

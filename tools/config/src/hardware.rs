@@ -382,6 +382,10 @@ impl Project {
                             pin.mode=if signal.ends_with("_RX")||signal.ends_with("_CTS"){0}else{4};
                         }
                     }
+                    if d.single_wire() && signal.ends_with("_TX") {
+                        pin.open_drain=true;
+                        if chip.driver=="f103" {pin.mode=4;}
+                    }
                     if chip.driver=="f103" && d.name=="CAN1" {
                         pin.mode=if signal=="CAN1_RX"{0}else{4};
                     }

@@ -34,6 +34,10 @@ impl Permission {
         if crate::routing::uart(&self.device)&&d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::LINE!=0)&&(!self.exclusive||self.rights.iter().any(|r|!matches!(r,Read|Write|Dma))){
             return Err("UART line modes need exclusive I/O and, for DMA, a DMA grant")
         }
+        if write && !read && crate::routing::uart(&self.device) && d.route.as_ref().is_some_and(|r|
+            r.words[3]&ss_stm32::native::HDSEL!=0 && r.words[1]&12==12) {
+            return Err("bidirectional single_wire TX requires read so the owner can drain a pending byte. Select direction=1 for write only")
+        }
         if self.device=="FLASH" && d.outputs!=0 && write {
             return if !mpu && self.exclusive && read && self.rights.len()==2 &&
                 FlashProgramStart.supports(&self.device,d,first,last) {

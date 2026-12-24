@@ -4,7 +4,7 @@ use crate::Project;
 pub(super) fn setting(k: &str) -> bool {
     matches!(
         k,
-        "hw_flow" | "rs485" | "de_assert" | "de_release" | "lin" | "tx_complete"
+        "hw_flow" | "rs485" | "de_assert" | "de_release" | "lin" | "tx_complete" | "single_wire"
     )
 }
 const SIGNALS: [&str; 6] = [
@@ -25,6 +25,9 @@ impl Device {
     fn opt(&self, name: &str) -> u32 {
         self.settings.get(name).copied().unwrap_or(0)
     }
+    pub fn single_wire(&self) -> bool {
+        uart(&self.name) && self.opt("single_wire") == 1
+    }
     pub fn split_uart(&self) -> bool {
         uart(&self.name)
             && self.settings.get("direction").copied().unwrap_or(3) == 3
@@ -35,6 +38,9 @@ impl Device {
             || uart(&self.name) && self.settings.iter().any(|(k, v)| setting(k) && *v != 0)
     }
     pub(crate) fn uart_pins(&self, hw: &Hardware) -> bool {
+        if self.single_wire() {
+            return self.has_signals(hw, &["TX"]);
+        }
         let direction = self.settings.get("direction").copied().unwrap_or(3);
         let flow = self.opt("hw_flow");
         let swapped = self.opt("swap") == 1;
@@ -107,6 +113,26 @@ pub(super) fn apply(
     let end = d.opt("de_release");
     let lin = d.opt("lin");
     let [_, cr1, _, _, _, _] = words;
+    if d.opt("single_wire") > 1 {
+        return Err("single_wire must be 0 or 1");
+    }
+    if d.single_wire() {
+        if (flow
+            | de
+            | lin
+            | d.opt("swap")
+            | d.opt("tx_invert")
+            | d.opt("rx_invert")
+            | d.opt("internal_test")
+            | d.opt("no_pads"))
+            != 0
+            || d.split_uart()
+            || (d.uart_rx_irq() || d.uart_ring()) && cr1 & 8 != 0
+        {
+            return Err("single_wire uses the open-drain TX pin. Disable LIN, DE, RTS/CTS, pad inversion, swap, split DMA and simultaneous background RX");
+        }
+        words[3] |= ss_stm32::native::HDSEL;
+    }
     if d.opt("tx_complete") > 1 || d.opt("tx_complete") == 1 && cr1 & 8 == 0 {
         return Err("tx_complete=1 needs UART TX");
     }
@@ -211,6 +237,36 @@ mod tests {
         assert_eq!((w[2], w[3]), (17 << 15 | 2 << 12, 1 << 14 | 1 << 11));
     }
 
+    #[test]
+    fn single_wire_uses_only_one_pad_with_bounded_turnaround() {
+        for driver in ["f103", "f407", "g474", "h743", "c031", "c071", "g071"] {
+            for (direction, cr1) in [(1, 8), (2, 4), (3, 12)] {
+                let w = frame(&format!("single_wire=1,direction={direction}"), driver).unwrap();
+                assert_eq!(
+                    (w[1] & 12, w[3], w[5] & ss_stm32::native::LINE),
+                    (cr1, 8, 1 << 18)
+                );
+            }
+            for flag in [
+                "lin=10",
+                "rs485=1",
+                "hw_flow=1",
+                "swap=1",
+                "rx_invert=1",
+                "tx_invert=1",
+                "dma_tx=1",
+                "dma_rx=1",
+                "no_pads=1",
+                "internal_test=1",
+            ] {
+                assert!(
+                    frame(&format!("single_wire=1,{flag}"), driver).is_err(),
+                    "{driver} {flag}"
+                );
+            }
+            assert!(frame("single_wire=2", driver).is_err());
+        }
+    }
     #[test]
     fn modem_conflicts_and_sample_units() {
         let w = frame("rs485=2,de_assert=31,de_release=3", "g474").unwrap();

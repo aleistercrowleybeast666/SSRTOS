@@ -23,6 +23,11 @@ impl<R: FrameIo> Controller<'_, R> {
             }
         }
         p.line_ready(&mut self.io)?;
+        #[cfg(any(test, feature = "ip-uart-wire"))]
+        if p.single_wire() {
+            p.wire_select(&mut self.io, self.tx_len != 0)?;
+            p.wire_ready(&mut self.io)?;
+        }
         if self.rx_len != 0 && p.words[5] & crate::native::IDLE != 0 {
             #[cfg(not(any(test, feature = "uart-event-idle")))]
             return Err(SsResult::Unsupported);
@@ -60,7 +65,11 @@ impl<R: FrameIo> Controller<'_, R> {
         let mask = p.words[5] & 511;
         let wide = mask == 511;
         let sr = self.io.read(b + if legacy { 0 } else { 28 });
-        if self.received < self.rx_len {
+        #[cfg(any(test, feature = "ip-uart-wire"))]
+        let tx_leg = p.single_wire() && self.phase != Phase::Receive;
+        #[cfg(not(any(test, feature = "ip-uart-wire")))]
+        let tx_leg = false;
+        if !tx_leg && self.received < self.rx_len {
             // The ticket is failed in full. On cancellation or error the
             // event engine masks the IRQ and resets this instance only.
             if sr & 15 != 0 {
@@ -112,7 +121,13 @@ impl<R: FrameIo> Controller<'_, R> {
                     self.phase = Phase::Transmitted;
                 }
             }
-            Phase::Transmitted if sr & 64 != 0 => self.phase = Phase::Receive,
+            Phase::Transmitted if sr & 64 != 0 => {
+                #[cfg(any(test, feature = "ip-uart-wire"))]
+                if p.single_wire() && p.words[1] & 4 != 0 {
+                    p.wire_select(&mut self.io, false)?;
+                }
+                self.phase = Phase::Receive
+            }
             _ => {}
         }
         if self.phase == Phase::Receive && self.received == self.rx_len {

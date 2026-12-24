@@ -331,6 +331,14 @@ impl<'a, R: FrameIo> Controller<'a, R> {
     pub(super) fn start_dma(&mut self, p: &Route, op: Transfer) -> Ss {
         let (out, input, width) = data_registers(p)?;
         let row = self.check_dma(p, op, width)?;
+        #[cfg(any(test, feature = "ip-uart-wire"))]
+        if p.single_wire() {
+            if self.tx_len != 0 && self.rx_len != 0 {
+                return Err(SsResult::Invalid);
+            }
+            p.wire_select(&mut self.io, self.tx_len != 0)?;
+            p.wire_ready(&mut self.io)?;
+        }
         self.burst.bound = Some(row);
         if self.rx_len > 0 {
             self.prepare_dma(RX, input, width, self.rx_len)?
@@ -520,6 +528,10 @@ impl<'a, R: FrameIo> Controller<'a, R> {
             return Ok(false);
         }
         enable(&mut self.io, p, 0)?;
+        #[cfg(any(test, feature = "ip-uart-wire"))]
+        if p.single_wire() && self.tx_len != 0 && p.words[1] & 4 != 0 {
+            p.wire_select(&mut self.io, false)?;
+        }
         let remaining = self.burst.release(&mut self.io, true)?;
         let prefix = self.idle_prefix();
         let left = if prefix {

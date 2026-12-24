@@ -46,6 +46,35 @@ const TXMEM: u32 = 0x2400_0000;
 const RXMEM: u32 = TXMEM + 64;
 
 #[test]
+fn uart_half_duplex_dma_rejects_duplex_and_requires_tc_before_release() {
+    let p = Route {
+        hw: f103::USART2,
+        words: [8000000, 12, 0, 8, 69, 255 | crate::native::LINE],
+    };
+    let b = p.hw.base;
+    let mut c = fixture(F103, &p, &[0, 1, 7, 0, 6, 0, 0, 1]);
+    p.init(&mut c.io).unwrap();
+    assert_eq!(c.start(request(Bus::Uart, 1), &[7]), Err(SsResult::Invalid));
+    assert!(!c.armed());
+    c.start(request(Bus::Uart, 0), &[7]).unwrap();
+    assert_eq!(c.io.read(b + 12) & 12, 8);
+    assert_eq!(c.io.read(b + 20), 136);
+    c.io.map.insert(f103::DMA1, 2 << 24);
+    c.io.map.insert(f103::DMA1 + 12 + 6 * 20, 0);
+    assert_eq!(c.step(), Ok(None));
+    assert_eq!(c.io.read(b + 12) & 12, 8);
+    c.io.map.insert(b, 64);
+    assert_eq!(c.step(), Ok(Some(&[][..])));
+    assert_eq!(c.io.read(b + 12) & 12, 4);
+    assert_eq!(c.io.read(b + 20), 8);
+    c.start(request(Bus::Uart, 1), &[]).unwrap();
+    assert_eq!(c.io.read(b + 20), 72);
+    c.abort().unwrap();
+    assert_eq!(c.io.read(b + 12) & 12, 4);
+    assert_eq!(c.io.read(b + 20), 8);
+}
+
+#[test]
 fn fixed_f1_rx_idle_prefix_and_stale_byte_mask() {
     let p = Route {
         hw: f103::USART2,
@@ -108,7 +137,8 @@ fn g431_dma2_channel_one_follows_six_mux_inputs() {
         assert_eq!(lane.cr, ctrl);
         let reg = g474::DMAMUX1 + mux * 4;
         io.write(reg + 8, 77);
-        lane.arm(&mut io, g474::SPI2.base + 12, buffer, 8, 1, false).unwrap();
+        lane.arm(&mut io, g474::SPI2.base + 12, buffer, 8, 1, false)
+            .unwrap();
         assert_eq!(io.read(reg), 12);
         assert_eq!(io.read(ctrl + 12), buffer);
         assert_eq!(lane.stop(&mut io, false), Ok(8));
