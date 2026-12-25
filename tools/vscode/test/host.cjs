@@ -245,9 +245,15 @@ async function suite() {
   assert.equal(rust.getText(runItem.range.replacing ?? runItem.range), 'timer_')
   const serial = await suggestions('HANDLE_USART2.')
   assert(
-    ['send_byte', 'transmit_async', 'uart_read_try', 'check'].every((name) =>
-      serial.some((i) => i.label === name),
-    ) && !serial.some((i) => i.label.startsWith('timer') || i.label.startsWith('bus_')),
+    ['send_byte', 'transmit_async', 'uart_read_try', 'bus_poll_try', 'bus_cancel', 'check'].every(
+      (name) => serial.some((i) => i.label === name),
+    ) &&
+      !serial.some(
+        (i) =>
+          i.label.startsWith('timer') ||
+          i.label.startsWith('spi_') ||
+          i.label.startsWith('i2c_'),
+      ),
     JSON.stringify(serial),
   )
   assert(
