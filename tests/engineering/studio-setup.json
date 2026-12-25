@@ -1,0 +1,50 @@
+{
+  "WebView2": {
+    "embedded": true,
+    "runtime": "159.0.4402.78",
+    "status": "PASS",
+    "steps": [
+      "new",
+      "load",
+      "language",
+      "light-dark",
+      "modify",
+      "save",
+      "source-edit",
+      "connections",
+      "doctor",
+      "build",
+      "analysis",
+      "verify",
+      "realtime",
+      "realtime-check",
+      "identify-plan"
+    ]
+  },
+  "cases": [
+    "Unicode path",
+    "spaces",
+    "no SDK environment",
+    "payload equality",
+    "occupied destination",
+    "audit",
+    "modified SDK stops removal",
+    "no host caches in SDK",
+    "added file retained",
+    "portable copy intact"
+  ],
+  "installer": {
+    "archive": "a95a3173e7932fc024347c87772f1dcd6216b93e05154d376d578b69b01fe2e6",
+    "bytes": 21713920,
+    "entries": 2219,
+    "git": "10f77e9def05093153ef9ba3518c3e89e3bc5a4f",
+    "sha256": "a6b807379e775fcd99c5298ec824c0a9da472e418cb820abeff8fc34bbf32dfe",
+    "signed": false
+  },
+  "registered_in_fixture": "PASS",
+  "schema": 1,
+  "scope": "offline host, no connected devices",
+  "source": "10f77e9def05093153ef9ba3518c3e89e3bc5a4f",
+  "status": "PASS",
+  "templates": 51
+}

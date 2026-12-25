@@ -79,12 +79,12 @@ def check_progress(report, elf):
     return [x[3:7] for x in (first, later)]
 
 
-def check_build(data):
+def check_build(data, *, sdk=None):
     ref = replay.read(board_delta.BUILDS)
     row, extra, flash = data["row"], data["extra"], data["flash"]
     board_delta.verify_extra(row, extra)
     fixture = {p.name: board_delta.digest(p) for p in FIXTURE.iterdir() if p.is_file()}
-    require(row["project"] == fixture and identity(dict(project=fixture, sdk=ref["sdk"])) ==
+    require(row["project"] == fixture and identity(dict(project=fixture, sdk=ref["sdk"] if sdk is None else sdk)) ==
             row["source"]["inputs"] and row["source"]["toolchain"] in ref["tools"]
             and row["mode"] == "Protected" and extra["name"] == "bench_cached_dma",
             "project, mode, toolchain or SDK mismatch")
@@ -105,9 +105,9 @@ def check_build(data):
             "flash or staging range")
 
 
-def check(data):
+def check(data, *, sdk=None):
     require(data["schema"] == "ssrtos-h743-cache-1", "wrong record type")
-    check_build(data)
+    check_build(data, sdk=sdk)
     elf = data["row"]["elf"]
     check_pair(data["pair"], elf)
     primary = check_progress(data["report"], elf)

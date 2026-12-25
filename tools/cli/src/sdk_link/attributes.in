@@ -1,0 +1,9 @@
+# Preserve SDK and IOC digests across Git checkouts even with core.autocrlf=true.
+ssrtos/** -text
+ssrtos.lock -text
+ss.cmd -text
+.ss/ioc/*.json -text
+cubemx/*.ioc -text
+/ff.c -text
+/ff.h -text
+/diskio.h -text

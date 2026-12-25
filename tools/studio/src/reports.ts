@@ -1,3 +1,4 @@
+import { partitionSummary } from './internal-data'
 import { incrementalImpact } from './impact'
 import { tr } from './locale'
 import { Json, request } from './api'
@@ -100,13 +101,11 @@ export function compiler() {
               }),
               tag(
                 bytes(s.report.image.flash.programmed_bytes) +
-                  (esp
-                    ? ' ROM BIN'
-                    : c.simulation_only || c.cpu_reference
-                      ? ' ' + tr('代码')
-                      : ' Flash'),
+                  (esp ? ' ROM BIN' : c.simulation_only || c.cpu_reference ? ' ' + tr('代码') : ' Flash'),
               ),
-              tag(bytes(s.report.image.ram.loaded_or_reserved) + ' RAM'),
+              tag(
+                bytes(s.report.image.ram.all_banks_bytes ?? s.report.image.ram.loaded_or_reserved) + ' RAM',
+              ),
             )
           : s.checkError
             ? checkDetails(s.checkError)
@@ -472,7 +471,13 @@ function memoryLayout(f: Json, r: Json) {
         [tr('内核和未分区数据'), count(r.kernel_and_unpartitioned_segments)],
         [tr('异常栈'), count(r.msp)],
         [tr('应用分区'), count(r.application_partitions)],
-        [tr('已分配或保留 RAM'), count(r.loaded_or_reserved)],
+        ...(r.dedicated_sram4_bytes
+          ? [
+              [tr('主 RAM'), count(r.loaded_or_reserved)],
+              ['BDMA · SRAM4', count(r.dedicated_sram4_bytes)],
+            ]
+          : []),
+        [tr('已分配或保留 RAM'), count(r.all_banks_bytes ?? r.loaded_or_reserved)],
       ],
     ),
     note(tr('Flash 按文件布局统计。线程栈已计入 RAM 各项，分区间的对齐空隙另计。')),
@@ -504,9 +509,24 @@ export function analysis() {
                 f.capacity,
                 hues[0],
               ),
-              meter(tr('已分配或保留 RAM'), r.loaded_or_reserved, r.capacity, hues[1]),
+              meter(
+                r.dedicated_sram4_bytes ? tr('主 RAM') : tr('已分配或保留 RAM'),
+                r.loaded_or_reserved,
+                r.capacity,
+                hues[1],
+              ),
             ),
             `<div class="overview-stats">${stat(f.rom_boot_image ? tr('BIN 含文件头') : tr('BIN 含空洞'), bytes(f.raw_bin_bytes))}${stat(tr('异常栈'), bytes(r.msp))}${stat(tr('线程栈'), bytes(r.thread_stacks))}${stat(tr('实测 RAM 峰值'), bytes(r.measured_peak))}</div>`,
+            r.dedicated_sram4_bytes
+              ? note(
+                  'BDMA · SRAM4 ' +
+                    bytes(r.dedicated_sram4_bytes) +
+                    ' · ' +
+                    tr('已分配或保留 RAM') +
+                    ' ' +
+                    bytes(r.all_banks_bytes),
+                )
+              : '',
             memoryLayout(f, r),
             r.compact_stack_requested
               ? note(
@@ -625,6 +645,9 @@ export function analysis() {
           ),
         )
       : '',
+    image?.internal_data
+      ? note(esc(tr('片内 Flash 数据区') + ' · ' + partitionSummary(image.internal_data)))
+      : '',
     image?.cpu === 'cortex-m7'
       ? panel(
           tr('M7 地址映射'),
@@ -635,7 +658,14 @@ export function analysis() {
               tag(image.simulation ? tr('CPU 代理') : tr('目标固件')),
             ),
             image.sdram
-              ? note(tr('SDRAM 规划') + ' ' + bytes(image.sdram.bytes) + tr('，链接 0 B，未启动'))
+              ? note(
+                  tr('SDRAM 规划') +
+                    ' ' +
+                    bytes(image.sdram.bytes) +
+                    (image.sdram.startup_enabled
+                      ? tr('，链接 0 B，已配置 FMC 启动')
+                      : tr('，链接 0 B，未启动')),
+                )
               : '',
             image.dma_staging
               ? note(

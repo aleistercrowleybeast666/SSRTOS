@@ -34,6 +34,7 @@ impl Builder {
             return Err("SS013 not an SSRTOS project".into());
         }
         let _lock = super::output::lock(&dir)?;
+        let root=&crate::sdk_link::resolve(root,&dir)?;
         let p = Project::read(&dir)?;
         if !sim && !generate_only && p.chip()?.driver == "rvvirt" {
             return Err("SS531 QEMU_RV32_VIRT is simulation-only, use ss test".into());
@@ -41,7 +42,7 @@ impl Builder {
         if !sim && dir.starts_with(root.join("tests/simulation")) {
             return Err("SS509 use ss test for simulation-only fixtures".into());
         }
-        if sim && p.hardware.clock.is_some() {
+        if sim && (p.hardware.clock.is_some() || p.hardware.sleep_clocks.is_some()) {
             return Err("SS512 the CPU proxy cannot apply or validate board clock plans".into());
         }
         if sim && p.system.kernel.budget_trace {
@@ -93,6 +94,9 @@ impl Builder {
         let mut count = 0;
         let mut stacks = 0;
         for (app, a) in sys.apps.iter().enumerate() {
+            if !sys.kernel.mpu && a.libraries.contains(&ss_config::Library::Usb) {
+                declarations += &format!("extern crate user_{app}_cdc;\n");
+            }
             for (i, source) in a.sources.iter().enumerate() {
                 if !sys.kernel.mpu && source.ends_with(".rs") {
                     declarations += &format!("extern crate user_{app}_{i};\n");
@@ -142,7 +146,17 @@ impl Builder {
                 / sys.kernel.tick_hz;
             declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
         }
-        if hw.clock.is_some() {
+        if self.p.card_idma(false) {
+            declarations += &format!("const CARD_DATA_DIV:u16={};\n",rates.sdmmc_data_div.unwrap_or(0));
+        }
+        if self.p.card_idma(true) {
+            declarations += &format!("const CARD2_DATA_DIV:u16={};\n",rates.sdmmc2_data_div.unwrap_or(0));
+        }
+        if hw.clock.is_some() || self.p.supplementary_setup() {
+            let serial=["USART1","USART2","QUADSPI"].map(|name|rates.driver_hz(name,chip.driver).unwrap_or(0));
+            declarations += &format!("const SERIAL_HZ:[u32;3]={serial:?};\n");
+            let card = ["SDIO","SDMMC1","SDMMC2"].iter().find_map(|n|rates.peripheral_hz.get(*n)).copied().unwrap_or(0);
+            declarations += &format!("const CARD_KERNEL_HZ:u32={card};\n");
             let plan = self.p.clock_plan()?;
             declarations += &format!(
                 "const BUS_HZ:[u32;4]={:?};\nstatic CLOCK_STEPS:[[u32;5];{}]={:?};\nstatic CLOCK_CHECKS:[[u32;3];{}]={:?};\n",
@@ -163,7 +177,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             self.out.join("bindings.rs"),
             super::metadata::tables(&self.p, self.sim, bindings)?,
         )?;
-        let script = fs::read_to_string(self.root.join("arch/arm/link.ld.in"))?
+        let bdma=self.p.bdma_slots()?;
+        let mut script = fs::read_to_string(self.root.join("arch/arm/link.ld.in"))?
             .replace("@FLASH_BASE@", &format!("{:#x}", map.flash))
             .replace("@RAM_BASE@", &format!("{:#x}", map.ram))
             .replace("@FLASH_BYTES@", &hw.flash_bytes.to_string())
@@ -171,10 +186,20 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 "@RAM_BYTES@",
                 &areas
                     .last()
-                    .map_or(hw.ram_bytes, |a| a.ram - map.ram)
+                    .map_or(chip.ram_limit(self.sim,hw.ram_bytes), |a| a.ram - map.ram)
                     .to_string(),
             )
             .replace("@MSP_BYTES@", &self.p.exception_stack_bytes().to_string());
+        if bdma != 0 {
+            if self.sim || chip.driver!="h743" || bdma>8 {
+                return Err("SS208 BDMA requires an H743 target with dedicated D3 SRAM4".into())
+            }
+            let span=bdma*64+self.p.frame_plan()?.d3_bytes as usize;
+            script=script.replace("/* @BDMA_MEMORY@ */",&format!(
+                "D3 (rw) : ORIGIN = 0x38000000, LENGTH = {span}"))
+                .replace("/* @BDMA_SECTION@ */",&format!(
+                ".ss_bdma (NOLOAD) : ALIGN(32) {{ KEEP(*(.ss.bdma)) }} > D3\n    ASSERT(SIZEOF(.ss_bdma) == {span}, \"invalid SRAM4 allocation\")"));
+        }
         fs::write(
             self.out.join("link.ld"),
             apps::layout(&self.p, self.partition_script(script, &areas)),
@@ -183,7 +208,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
     }
     pub(super) fn run(&mut self, tool: &str, args: &[String]) -> Fallible<String> {
         if self.p.system.mode == Mode::Protected {
-            super::policy::check_command(tool, args, self.p.chip()?)?;
+            super::policy::check_command(tool, args, &self.p.chip()?)?;
         }
         self.commands.push(
             std::iter::once(tool.to_owned())
@@ -218,7 +243,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 result.status,
                 String::from_utf8_lossy(&result.stdout)
             );
-            return Err(super::source::compiler_failure(&self.dir, &self.p, detail).into());
+            let mut failure = super::source::compiler_failure(&self.dir, &self.p, detail);
+            if args.iter().any(|a| a == "-Tlink.ld" || a == "-Clink-arg=-Tlink.ld") {
+                super::memory::link_failure(&self.p, self.sim, &mut failure);
+            }
+            return Err(failure.into());
         }
         if !stderr.is_empty() {
             eprint!("{stderr}");
@@ -290,7 +319,17 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         // v8.1-M uses the scalar Armv8-M Mainline Rust target. Avoid enabling
         // MVE state until the context adapter explicitly supports it.
-        if chip.cpu == "cortex-m7" || (chip.cpu_reference() && chip.driver != "v81m") {
+        if chip.cpu == "cortex-m7" {
+            flags.push("-Ctarget-cpu=cortex-m7".into());
+            if chip.fpu == Some("fpv5-sp-d16") {
+                flags.push("-Ctarget-feature=-fp64".into());
+            }
+        } else if (chip.cpu_reference() || chip.cubemx_standard())
+            && matches!(
+                chip.cpu,
+                "cortex-m0" | "cortex-m0plus" | "cortex-m1" | "cortex-m23" | "cortex-m33" | "cortex-m35p"
+            )
+        {
             flags.push(format!("-Ctarget-cpu={}", chip.cpu));
         }
         let user = name
@@ -311,6 +350,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     format!("ss_extensions={path}/libss_extensions.rlib"),
                 ]);
             }
+            if user==Some(i) && app.libraries.contains(&ss_config::Library::Usb) && name!=format!("user_{i}_cdc"){
+                flags.extend(["--extern".into(),format!("ss_cdc=libuser_{i}_cdc.rlib")]);
+            }
             if user == Some(i) || runtime {
                 flags.push(format!("-Ldependency={path}/deps"));
             }
@@ -322,11 +364,15 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         if runtime {
             flags.extend(["--cfg".into(), format!("ss_{}", chip.driver)]);
+            if chip.compact_stm32() {
+                flags.extend(["--cfg".into(),"ss_v6m".into(),"--cfg".into(),"ss_compact_stm32".into()]);
+            }
             for feature in super::services::features(&self.p) {
                 flags.extend(["--cfg".into(), feature.into()]);
             }
             for (active, feature) in [
                 (self.p.hardware.clock.is_some(), "ss_clock_plan"),
+                (self.p.supplementary_setup(), "ss_vendor_gates"),
                 (apps::enabled(&self.p), "ss_apps"),
                 (self.p.compact_stack(), "ss_compact_stack"),
                 (super::gen::direct_tick(&self.p), "ss_direct_tick"),
@@ -348,9 +394,38 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.system.kernel.schedule_trace, "ss_schedule_trace"),
                 (!self.sim && self.p.system.kernel.job_trace, "ss_job_trace"),
                 (super::gen::drivers(&self.p), "ss_driver"),
+                (super::gen::ip_routes(&self.p), "ss_routes"),
                 (super::gen::fdcan(&self.p), "ss_fdcan"),
+                (self.p.exti_enabled(), "ss_exti"),
+                (self.p.afio_map()? != 0, "ss_afio"),
+                (self.p.has_timer_routes(), "ss_wave"),
+                (self.p.has_capture(), "ss_capture"),
+                (self.p.has_burst(), "ss_burst"),
+                (self.p.has_frames(),"ss_frame"),
+                (self.p.frame_plan()?.main_bytes>0,"ss_frame_main"),
+                (self.p.bdma_slots()? != 0, "ss_bdma"),
+                (self.p.burst_slots()? > self.p.bdma_slots()?, "ss_burst_main"),
+                (self.p.burst_uart(), "ss_uart_burst"),
+                (self.p.uart_events(), "ss_uart_events"),
+                (self.p.has_dma2d(), "ss_dma2d"),
+                (self.p.split_uart(),"ss_uart_split"),
+                (self.p.has_scan(), "ss_adc_scan"),
+                (self.p.bus_recovery(),"ss_bus_recover"),
+                (self.p.has_lptim(),"ss_lptim"),
+                (self.p.hardware.flash_writable(),"ss_iflash"),
+                (self.p.hardware.fmc_enabled(),"ss_fmc"),
+                (self.p.usb_enabled(),"ss_usb"),
+                (self.p.watchdogs(),"ss_hw_watchdog"),
+                (self.p.rtc_enabled(),"ss_rtc"),
+                (self.p.dac_pair(),"ss_dac_pair"),
+                (self.p.uart_line(),"ss_line"),
+                (self.p.has_lin(),"ss_lin"),
+                (self.p.restore_dac(),"ss_own_dac"),
+                (!self.p.bus_irqs().is_empty(),"ss_bus_irq"),
+                (super::gen::can_tx(&self.p), "ss_can_tx"),
                 (
-                    super::gen::owned_controller(&self.p, &["TIM1", "TIM2"]),
+                    super::gen::owned_controller(&self.p, &["TIM1", "TIM2"])
+                        || self.p.has_timer_routes(),
                     "ss_own_tim",
                 ),
                 (
@@ -360,9 +435,21 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (super::gen::qspi(&self.p), "ss_qspi"),
                 (super::gen::timer_control(&self.p), "ss_timer_control"),
                 (super::gen::sd_read(&self.p), "ss_sd_read"),
+                (self.p.native_storage(), "ss_media"),
+                (super::gen::media_only(&self.p), "ss_media_only"),
+                (super::gen::sd_read(&self.p) && self.p.block_card(true).is_some(), "ss_sd_read_second"),
+                (self.p.named_card(false), "ss_card"),
+                (self.p.card_idma(false), "ss_card_idma"),
+                (self.p.card_wide(false), "ss_card_wide"),
+                (self.p.named_card(true), "ss_card2"),
+                (self.p.card_idma(true), "ss_card2_idma"),
+                (self.p.card_wide(true), "ss_card2_wide"),
+                (self.p.native_nor(), "ss_nor"),
                 (super::gen::stepped_bus(&self.p), "ss_bus"),
                 (super::gen::stepped_adc(&self.p), "ss_adc_step"),
-                (super::gen::uart_rx_irq(&self.p), "ss_uart_rx"),
+                (super::gen::uart_rx_irq(&self.p)||self.p.ring_uart(), "ss_uart_rx"),
+                (super::gen::uart_rx_irq(&self.p), "ss_rx_irq"),
+                (self.p.ring_uart(), "ss_uart_ring"),
                 (
                     !self.sim && (self.p.hardware.icache || self.p.hardware.dcache),
                     "ss_cache",
@@ -415,7 +502,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         let root = self.root.clone();
         let apps = self.p.system.apps.clone();
         let build = self.p.system.build.clone();
-        let chip = self.p.chip()?;
+        let hw = self.p.hardware.clone();
+        let chip = hw.chip()?;
         let feature = if chip.driver == "v81m" { "+nomve" } else { "" };
         let mut abi = vec!["-mthumb".to_owned(), format!("-mcpu={}{feature}", chip.cpu)];
         if let Some(fpu) = chip.fpu {
@@ -456,7 +544,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         ));
         let mut objects = vec![];
         let reset = if chip.thumb1() { "entry_v6m" } else { "entry" };
-        for file in [reset, "syscalls"] {
+        for file in [reset, "syscalls"]
+            .into_iter()
+            .chain(self.p.native_storage().then_some("media"))
+        {
             let mut a: Vec<_> = abi.iter().map(|s| s.to_string()).collect();
             for feature in super::services::features(&self.p) {
                 a.push(format!("-D{}", feature.to_ascii_uppercase()));
@@ -481,7 +572,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 if super::gen::stepped_bus(&self.p) {
                     a.push("-DSS_BUS".into());
                 }
-                if super::gen::uart_rx_irq(&self.p) {
+                if super::gen::uart_rx_irq(&self.p)||self.p.ring_uart() {
                     a.push("-DSS_UART_RX".into());
                 }
                 if super::gen::sd_read(&self.p) {
@@ -492,6 +583,30 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
                 if super::gen::qspi(&self.p) {
                     a.push("-DSS_QSPI".into());
+                }
+                if self.p.bus_recovery() { a.push("-DSS_BUS_RECOVER".into()); }
+                if self.p.has_lptim(){a.push("-DSS_LPTIM".into());}
+                if self.p.hardware.flash_writable(){a.push("-DSS_IFLASH".into());}
+                if self.p.hardware.fmc_enabled(){a.push("-DSS_FMC".into());}
+                if self.p.usb_enabled(){a.push("-DSS_USB".into());}
+                if self.p.watchdogs(){a.push("-DSS_HW_WATCHDOG".into());}
+                if self.p.rtc_enabled(){a.push("-DSS_RTC".into());}
+                if self.p.dac_pair(){a.push("-DSS_DAC_PAIR".into());}
+                if self.p.has_lin(){a.push("-DSS_LIN".into());}
+                if self.p.uart_line(){a.push("-DSS_LINE".into());}
+                if self.p.has_scan() { a.push("-DSS_ADC_SCAN".into()); }
+                if self.p.uart_events() { a.push("-DSS_UART_EVENTS".into()); }
+                if self.p.has_dma2d() { a.push("-DSS_DMA2D".into()); }
+                if self.p.has_frames(){a.push("-DSS_FRAME".into());}
+                if self.p.burst_uart() { a.push("-DSS_UART_BURST".into()); }
+                if self.p.has_capture() {
+                    a.push("-DSS_CAPTURE".into());
+                }
+                if self.p.exti_enabled() {
+                    a.push("-DSS_EXTI".into());
+                }
+                if super::gen::can_tx(&self.p) {
+                    a.push("-DSS_CAN_TX".into());
                 }
                 if super::gen::fdcan(&self.p) {
                     a.push("-DSS_FDCAN".into());
@@ -571,6 +686,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         }
         if super::gen::drivers(&self.p)
             || self.p.hardware.clock.is_some()
+            || self.p.supplementary_setup()
             || self.p.system.kernel.mpu
             || (!self.sim
                 && (self.p.system.kernel.cycle_trace
@@ -607,9 +723,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         // -ffreestanding permits GCC to emit these four helpers. In an MPU
         // build the kernel's compiler_builtins are deliberately unreachable.
         if self.p.system.kernel.mpu
-            && apps
-                .iter()
-                .any(|app| app.sources.iter().any(|p| p.ends_with(".c")))
+            && (!self.p.system.services.storage_instances.is_empty()
+                || apps
+                    .iter()
+                    .any(|app| app.sources.iter().any(|p| p.ends_with(".c"))))
         {
             let mut args = flags.clone();
             args.extend([
@@ -630,10 +747,16 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     .map(|l| l.name())
                     .collect::<Vec<_>>()
                     .join(",");
-                self.run(
-                    "cargo",
-                    &[
-                        "build".into(),
+                let mut args=vec!["build".to_string()];
+                // The image is linked by a separate rustc. Cargo otherwise
+                // strips the LLVM bitcode needed by the final fat LTO pass.
+                if self.p.system.build.lto {
+                    args.extend(["--config".into(),"profile.release.lto=true".into()]);
+                }
+                if root.join("project-sdk.json").is_file(){
+                    args.extend(["--offline".to_string(),"--config".to_string(),text(&root.join(".cargo/config.toml"))]);
+                }
+                args.extend([
                         "--manifest-path".into(),
                         text(&root.join("service/extensions/Cargo.toml")),
                         "--locked".into(),
@@ -642,11 +765,24 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                         format!("--target-dir=app_{ai}/extensions"),
                         "--no-default-features".into(),
                         format!("--features={libraries}"),
-                    ],
-                )?;
+                    ]);
+                self.run("cargo",&args)?;
             }
             let mut local = Vec::new();
             let mut rust_sources = Vec::new();
+            if app.libraries.contains(&ss_config::Library::Usb) {
+                if !sdk_built {
+                    self.rust("ss", &root.join("sdk/rust/src/lib.rs"), &["ss_core"], false)?;
+                    sdk_built = true;
+                }
+                let name=format!("user_{ai}_cdc");
+                self.rust(&name,&root.join("service/extensions/adapter/cdc.rs"),&["ss"],false)?;
+                if self.p.system.kernel.mpu {
+                    rust_sources.push(name);
+                } else {
+                    rust_deps.push(name);
+                }
+            }
             let vendor = self.p.vendor(&app.name).cloned();
             let sources = self.p.build_sources(app).cloned().collect::<Vec<_>>();
             let extra = super::vendor::flags(self, vendor.as_ref())?;
@@ -664,6 +800,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                     let mut args = flags.clone();
                     args.push(format!("-Iapp_{ai}"));
                     args.extend(extra.iter().cloned());
+                    if ss_config::vendor::reference_path(src) {
+                        // Upstream ST HAL/LL sources may have unused callback parameters;
+                        // user translation units keep strict -Wall -Wextra -Werror.
+                        args.push("-Wno-unused-parameter".into());
+                    }
                     args.extend(["-MMD".into(), "-MF".into(), format!("{name}.d")]);
                     if self.sim {
                         args.push(format!(
@@ -716,8 +857,16 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             for (name, path) in super::services::plan::sources(&self.p, ai) {
                 generated.push((name, root.join("sdk/c/src").join(path)));
             }
-            if vendor.as_ref().is_some_and(|v| v.hal()) {
+            if let Some(v)=vendor.as_ref(){
+                if !v.bridges(&self.p)?.is_empty(){
+                    generated.push(("vendor_bridge", self.out.join("ss_vendor_bridge.c")));
+                }
+            }
+            if vendor.is_some() {
                 generated.push(("hal_time", self.out.join("ss_hal_time.c")));
+            }
+            if self.p.hardware.fmc_enabled() && app.permissions.iter().any(|g|self.p.hardware.controller(&g.device)=="FMC") {
+                generated.push(("sdram",root.join("sdk/c/src/ss_sdram.c")));
             }
             if self.p.shell_owner() == Some(ai) {
                 generated.push(("shell", root.join("sdk/c/src/ss_shell.c")));
@@ -728,6 +877,10 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             for (suffix, src) in generated {
                 let mut args = flags.clone();
                 let obj = format!("user_{ai}_{suffix}.o");
+                if suffix=="vendor_bridge"{
+                    args.extend(extra.iter().cloned());
+                    args.extend(["-MMD".into(),"-MF".into(),format!("user_{ai}_bridge.d")]);
+                }
                 args.extend([
                     format!("-Iapp_{ai}"),
                     "-c".into(),
@@ -743,7 +896,9 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 }
             }
             if self.p.system.kernel.mpu {
-                if app.sources.iter().any(|p| p.ends_with(".c")) {
+                if app.sources.iter().any(|p| p.ends_with(".c"))
+                    || !super::services::plan::sources(&self.p, ai).is_empty()
+                {
                     local.push("ss_memory.o".into());
                 }
                 self.link_partition(ai, &flags, &mut local, &rust_sources)?;
@@ -760,6 +915,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             true,
         )?;
         let mut link = flags;
+        link.extend(super::vendor::bridge::link(&self.p)?);
         link.extend([
             "-nostdlib".into(),
             "-Tlink.ld".into(),
@@ -789,13 +945,13 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
         super::gen::selection::audit(&self.p, self.sim, &self.commands)?;
         let size = self.run("arm-none-eabi-size", &["firmware.elf".into()])?;
         if self.p.system.mode == Mode::Protected {
-            super::policy::audit(&self.out, &self.commands, self.p.chip()?)?;
+            super::policy::audit(&self.out, &self.commands, &self.p.chip()?)?;
         }
         let image = ss_verify::inspect(&self.dir, &self.out, self.sim)
             .map_err(|e| format!("SS430 image verification failed: {e}"))?;
         write_json(&self.out.join("image.json"), &image)?;
         let report = json!({"elf":text(&self.destination.join("firmware.elf")),"size":size,
-            "flash_programmed":image["flash"]["programmed_bytes"],"ram_reserved":image["ram"]["loaded_or_reserved"],"image":image["outcome"],
+            "flash_programmed":image["flash"]["programmed_bytes"],"ram_reserved":image["ram"]["all_banks_bytes"],"image":image["outcome"],
             "mode":self.p.system.mode,"status":if self.p.system.mode==Mode::Protected{"PROTECTED"}else{"STANDARD"},"simulation":self.sim,"lean_theorems":proof.as_ref().map(|v|&v["theorems"])});
         Ok(report)
     }

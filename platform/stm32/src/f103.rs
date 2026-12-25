@@ -1,49 +1,97 @@
 //! STM32F103C8 reference. Reset HSI and undivided APB1/2.
 //! GPIO uses CRL/CRH, not the MODER/AFR layout of newer STM32 parts.
-use super::selected;
 use super::{bus_v1, ip, Device, Kind, Pin, Registers};
+use super::{selected, silicon::f103 as chip};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
-const HSI: u32 = 8_000_000;
-const APB1: u32 = 0x4002_101c;
-const APB2: u32 = 0x4002_1018;
-const GPIO: u32 = 0x4001_0800;
-const UART: u32 = 0x4000_4400;
-const UART1: u32 = 0x4001_3800;
-const SPI: u32 = 0x4001_3000;
-const I2C: u32 = 0x4000_5400;
-const I2C2: u32 = 0x4000_5800;
-pub(super) const ADC: u32 = 0x4001_2400;
-const TIM: u32 = 0x4000_0000;
+const HSI: u32 = chip::HSI;
+const APB1: u32 = chip::USART2.enable;
+const APB2: u32 = chip::USART1.enable;
+const GPIO: u32 = chip::GPIOA;
+const UART: u32 = chip::USART2.base;
+const UART1: u32 = chip::USART1.base;
+const SPI: u32 = chip::SPI1.base;
+const I2C: u32 = chip::I2C1.base;
+const I2C2: u32 = chip::I2C2.base;
+pub(super) const ADC: u32 = chip::ADC1.base;
+const TIM: u32 = chip::TIM2.base;
 
 pub struct F103<'a, R: Registers> {
     pub io: R,
     pub devices: &'a [Device],
 }
 impl<R: Registers> F103<'_, R> {
+    const RATES: [u32; 4] = match R::BUS_HZ {
+        Some(v) => v,
+        None => [HSI; 4],
+    };
+    /// Install the reviewed MAPR projection before switching the GPIO pins.
+    /// SWJ_CFG is write-only. Use the no-change encoding rather than feeding
+    /// a readback of the debug field back to the peripheral.
+    pub fn remap(&mut self, bits: u32) -> Ss {
+        const MAPR: u32 = chip::AFIO + 4;
+        const ROUTES: u32 = 0x7fff;
+        const SWJ_KEEP: u32 = 7 << 24;
+        if bits == 0
+            || bits & !0x5efe != 0
+            || bits & 0x30 == 0x20
+            || bits & 0xc0 == 0x80
+            || bits & 0xc00 == 0x400
+        {
+            return Err(SsResult::Invalid);
+        }
+        ip::clock(&mut self.io, APB2, 0);
+        let prior = self.io.read(MAPR);
+        self.io.write(MAPR, prior & !ROUTES | SWJ_KEEP | bits);
+        self.io.fence();
+        if self.io.read(MAPR) & ROUTES != bits {
+            return Err(SsResult::Fault);
+        }
+        Ok(())
+    }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
+        self.configure_bonded_pin(p, &[0x1fff, 0xffe3, 0x2000])
+    }
+
+    /// Startup supplies the selected package, while the original entry
+    /// retains the small C8 pin set. Keep SWJ, BOOT1 and clocks untouched.
+    pub fn configure_bonded_pin(&mut self, p: Pin, pads: &[u16]) -> Ss {
         if p.index >= 16
-            || p.bank > 2
+            || p.bank > 4
             || p.af != 0
-            || [0x1fffu16, 0xffe3, 0x2000][p.bank as usize] & (1 << p.index) == 0
+            || p.pull > 2
+            || p.speed > 2
+            || (p.pull != 0 && p.mode != 0)
+            || [0x1fffu16, 0xffe3, 0x3fff, 0xfffc, 0xffff][p.bank as usize] & (1 << p.index) == 0
+            || pads.get(p.bank as usize).copied().unwrap_or(0) & (1 << p.index) == 0
         {
             return Err(SsResult::Invalid);
         }
         let bits = match (p.mode, p.bank, p.index, p.open_drain) {
+            (4, _, _, true) => 0b1110, // routed single-wire USART TX
+            (4, _, _, false) => 0b1010, // validated AF push-pull output
+            (0, _, _, false) if p.pull != 0 => 0b1000,
             (0, _, _, false) | (2, 0, 3 | 6 | 10, false) => 0b0100, // RX and MISO
-            (1, _, _, false) => 0b0010,                             // push-pull 2 MHz
-            (2, 0, 0 | 2 | 5 | 7 | 9, false) => 0b1010,
-            (2, 1, 6 | 7 | 10 | 11, true) => 0b1110, // AF open drain
-            (3, 0, 0..=7, false) | (3, 1, 0..=1, false) => 0, // analog
+            (1, _, _, drain) => [2, 1, 3][p.speed as usize] | (u32::from(drain) << 2),
+            (2, 0, 0 | 2 | 5 | 7 | 9, false)
+            | (2, 0, 4, false)
+            | (2, 1, 10 | 12 | 13 | 15, false) => 0b1010,
+            (2, 1, 11 | 14, false) => 0b0100,
+            (2, 1, 6..=11, true) => 0b1110, // AF open drain
+            (3, 0, 0..=7, false) | (3, 1, 0..=1, false) | (3, 2, 0..=5, false) => 0, // analog
             _ => return Err(SsResult::Invalid),
         };
         let base = GPIO + 0x400 * u32::from(p.bank);
         ip::clock(&mut self.io, APB2, p.bank + 2);
-        if p.mode == 1 {
+        if p.mode == 1 || p.pull != 0 {
             self.io.write(
                 base + 0x10,
-                1 << (if p.high { p.index } else { p.index + 16 }),
+                1 << (if p.high || p.pull == 1 {
+                    p.index
+                } else {
+                    p.index + 16
+                }),
             );
         }
         let shift = (p.index % 8) * 4;
@@ -68,7 +116,7 @@ impl<R: Registers> F103<'_, R> {
             return Err(SsResult::Invalid);
         }
         ip::clock(&mut self.io, APB2, 9);
-        // RM0008, regular sequence of one conversion, 4 MHz ADC clock.
+        // RM0008, regular sequence of one conversion. ADCPRE is set by the startup plan.
         // Allow the longest acquisition window (239.5 ADC clocks).
         self.io.write(ADC + 4, 0);
         self.io
@@ -133,7 +181,7 @@ impl<R: Registers> F103<'_, R> {
         self.io.write(cfg, mode);
         self.io.write(bsrr, (odr & mask) | ((!odr & mask) << 16));
         self.io.write(base, 1 << 15);
-        bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
+        bus_v1::i2c_init(&mut self.io, base, Self::RATES[0] / 1_000_000);
         result
     }
 
@@ -145,10 +193,10 @@ impl<R: Registers> F103<'_, R> {
             return Err(SsResult::Unsupported);
         }
         match d.kind {
-            Kind::Gpio(b) if selected::GPIO && b <= 2 => ip::clock(&mut self.io, APB2, b + 2),
+            Kind::Gpio(b) if selected::GPIO && b <= 4 => ip::clock(&mut self.io, APB2, b + 2),
             Kind::Usart1 if selected::UART => {
                 ip::clock(&mut self.io, APB2, 14);
-                ip::uart_v1_init(&mut self.io, UART1, HSI, d.parameter)?;
+                ip::uart_v1_init(&mut self.io, UART1, Self::RATES[1], d.parameter)?;
             }
             Kind::Spi1 if selected::SPI => {
                 if d.parameter > 3 {
@@ -167,16 +215,16 @@ impl<R: Registers> F103<'_, R> {
                     (I2C2, 22)
                 };
                 ip::clock(&mut self.io, APB1, gate);
-                bus_v1::i2c_init(&mut self.io, base, HSI / 1_000_000);
+                bus_v1::i2c_init(&mut self.io, base, Self::RATES[0] / 1_000_000);
             }
             Kind::Adc1 if selected::ADC => self.adc_init(d.parameter)?,
             Kind::Usart2 if selected::UART => {
                 ip::clock(&mut self.io, APB1, 17);
-                ip::uart_v1_init(&mut self.io, UART, HSI, d.parameter)?;
+                ip::uart_v1_init(&mut self.io, UART, Self::RATES[0], d.parameter)?;
             }
             Kind::Tim2 if selected::TIMER && (1..=65535).contains(&d.parameter) => {
                 ip::clock(&mut self.io, APB1, 0);
-                ip::timer_init(&mut self.io, TIM, HSI, d, false)?;
+                ip::timer_init(&mut self.io, TIM, Self::RATES[2], d, false)?;
             }
             Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
@@ -201,7 +249,7 @@ impl<R: Registers> Backend for F103<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 2 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 4 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 8, 0x10, d, r)
             }
             (Kind::Usart1, UartTx | UartRx) if selected::UART => {
@@ -250,9 +298,7 @@ impl<R: Registers> Backend for F103<'_, R> {
                 Ok(0)
             }
             (Kind::Flash, FlashRead)
-                if selected::FLASH
-                    && (0x0800_0000..=0x0800_fffc).contains(&r.endpoint)
-                    && r.endpoint & 3 == 0 =>
+                if selected::FLASH && ip::flash_word(r.endpoint, d.parameter, 128 * 1024) =>
             {
                 Ok(self.io.read(r.endpoint))
             }
@@ -272,7 +318,80 @@ mod tests {
         af: 0,
         open_drain: false,
         high: false,
+        pull: 0,
+        speed: 0,
     };
+    #[test]
+    fn afio_group_projection_keeps_debug_and_reports_mismatched_readback() {
+        let mut board = F103 {
+            io: Model::default(),
+            devices: &[],
+        };
+        const MAPR: u32 = chip::AFIO + 4;
+        for bad in [0, 1, 0x20, 0x80, 0x100, 0x400, 0x2000, 0x8000, 0x0200_0000] {
+            assert_eq!(board.remap(bad), Err(SsResult::Invalid));
+        }
+        assert_eq!(board.io.writes, 0);
+        for selection in [
+            2, 4, 8, 16, 48, 64, 192, 512, 2048, 3072, 4096, 16384, 0x5efe,
+        ] {
+            let prior = 1 << 17 | 2 << 24;
+            board
+                .io
+                .sequence
+                .insert(MAPR, [prior, (1 << 17) | selection].into());
+            board.remap(selection).unwrap();
+            assert_eq!(board.io.map[&MAPR], 1 << 17 | 7 << 24 | selection);
+            assert_ne!(board.io.map[&APB2] & 1, 0);
+        }
+        board.io.sequence.insert(MAPR, [0, 0].into());
+        assert_eq!(board.remap(4), Err(SsResult::Fault));
+    }
+    #[test]
+    fn extra_analog_and_remapped_open_drain_require_bonded_pads() {
+        let mut board = F103 {
+            io: Model::default(),
+            devices: &[],
+        };
+        let banks = [0x1fff, 0xffe3, 0x3fff, 4, 0];
+        for index in 0..6 {
+            let pad = Pin {
+                bank: 2,
+                index,
+                mode: 3,
+                ..PIN
+            };
+            assert_eq!(board.configure_pin(pad), Err(SsResult::Invalid));
+            board.configure_bonded_pin(pad, &banks).unwrap();
+        }
+        assert_eq!(
+            board.configure_bonded_pin(
+                Pin {
+                    bank: 2,
+                    index: 6,
+                    mode: 3,
+                    ..PIN
+                },
+                &banks
+            ),
+            Err(SsResult::Invalid)
+        );
+        for index in [8, 9] {
+            board
+                .configure_bonded_pin(
+                    Pin {
+                        bank: 1,
+                        index,
+                        mode: 2,
+                        open_drain: true,
+                        ..PIN
+                    },
+                    &banks,
+                )
+                .unwrap();
+        }
+        assert_eq!(board.io.map[&(GPIO + 0x404)] & 255, 0xee);
+    }
     #[test]
     fn gpio_nibbles_default_mux_and_reserved_pads() {
         let d = Device {
@@ -359,6 +478,7 @@ mod tests {
             io: Model::default(),
             devices: &[Device {
                 kind: Kind::Flash,
+                parameter: 64 * 1024,
                 ..D
             }],
         };

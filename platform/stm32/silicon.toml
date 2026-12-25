@@ -1,0 +1,288 @@
+# SSRTOS reviewed silicon facts. Only the listed drivers, banks and routes are candidates.
+# Physical addresses in bytes. A route is [base, RCC bank, bit, primary IRQ].
+# A bus is [enable register offset, reset register offset, clock-domain index].
+# Clock indices 0/1 select PCLK1/2. 2 is PCLK4. No special clock mux is inferred.
+schema = 1
+
+[f103]
+reference = "RM0008"
+cpu = "cortex-m3"
+startup = "f103"
+family = ["STM32F103C8", "STM32F103CB"]
+hsi = 8000000
+vectors = 43
+mpu = false
+fpu = false
+cache_line = 0
+domains = [
+  { name="Main", address=0x20000000, size=20480, dma12=true, link=true, tcm=false }
+]
+bases = { RCC=0x40021000, GPIOA=0x40010800, AFIO=0x40010000, DMA1=0x40020000, EXTI=0x40010400 }
+bus = { p1=[0x1c,0x10,0], p2=[0x18,0x0c,1] }
+ip = { adc="adc_f1", uart="uart1", spi="spi1", i2c="i2c1", gpio="gpio1", timer="tim", can="bxcan" }
+[f103.instances]
+CAN1=[0x40006400,"p1",25,20]
+ADC1=[0x40012400,"p2",9,18]
+ADC2=[0x40012800,"p2",10,18]
+TIM1=[0x40012c00,"p2",11,25]
+TIM2=[0x40000000,"p1",0,28]
+USART1=[0x40013800,"p2",14,37]
+USART2=[0x40004400,"p1",17,38]
+USART3=[0x40004800,"p1",18,39]
+SPI1=[0x40013000,"p2",12,35]
+SPI2=[0x40003800,"p1",14,36]
+I2C1=[0x40005400,"p1",21,31]
+I2C2=[0x40005800,"p1",22,33]
+TIM3=[0x40000400,"p1",1,29]
+TIM4=[0x40000800,"p1",2,30]
+
+[f407]
+reference = "RM0090"
+cpu = "cortex-m4"
+startup = "f407"
+family = ["STM32F405", "STM32F407", "STM32F415", "STM32F417"]
+hsi = 16000000
+vectors = 82
+mpu = true
+fpu = true
+cache_line = 0
+domains = [
+  { name="Main", address=0x20000000, size=131072, dma12=true, link=true, tcm=false },
+  { name="CCM", address=0x10000000, size=65536, dma12=false, link=false, tcm=true }
+]
+bases = { RCC=0x40023800, GPIOA=0x40020000, SYSCFG=0x40013800, EXTI=0x40013c00, SDIO=0x40012c00, DMA1=0x40026000, DMA2=0x40026400 }
+bus = { p1=[0x40,0x20,0], p2=[0x44,0x24,1] }
+ip = { adc="adc_f4", dac="dac_f4", uart="uart1", spi="spi1", i2c="i2c1", gpio="gpio2", timer="tim", can="bxcan" }
+# Additional compatible IP, only advertised by a checked variant record.
+[f407.extra]
+SPI4=[0x40013400,"p2",13,84]
+SPI5=[0x40015000,"p2",20,85]
+
+[f407.instances]
+TIM5=[0x40000c00,"p1",3,50]
+TIM6=[0x40001000,"p1",4,54]
+TIM7=[0x40001400,"p1",5,55]
+TIM9=[0x40014000,"p2",16,24]
+TIM10=[0x40014400,"p2",17,25]
+TIM11=[0x40014800,"p2",18,26]
+TIM12=[0x40001800,"p1",6,43]
+TIM13=[0x40001c00,"p1",7,44]
+TIM14=[0x40002000,"p1",8,45]
+DAC=[0x40007400,"p1",29,54]
+ADC1=[0x40012000,"p2",8,18]
+ADC2=[0x40012100,"p2",9,18]
+ADC3=[0x40012200,"p2",10,18]
+TIM1=[0x40010000,"p2",0,25]
+TIM2=[0x40000000,"p1",0,28]
+TIM8=[0x40010400,"p2",1,44]
+USART1=[0x40011000,"p2",4,37]
+USART2=[0x40004400,"p1",17,38]
+USART3=[0x40004800,"p1",18,39]
+UART4=[0x40004c00,"p1",19,52]
+UART5=[0x40005000,"p1",20,53]
+USART6=[0x40011400,"p2",5,71]
+SPI1=[0x40013000,"p2",12,35]
+SPI2=[0x40003800,"p1",14,36]
+SPI3=[0x40003c00,"p1",15,51]
+I2C1=[0x40005400,"p1",21,31]
+I2C2=[0x40005800,"p1",22,33]
+I2C3=[0x40005c00,"p1",23,72]
+CAN2=[0x40006800,"p1",26,64]
+CAN1=[0x40006400,"p1",25,20]
+TIM3=[0x40000400,"p1",1,29]
+TIM4=[0x40000800,"p1",2,30]
+
+[g474]
+reference = "RM0440"
+cpu = "cortex-m4"
+startup = "g474"
+family = ["STM32G474"]
+hsi = 16000000
+vectors = 102
+mpu = true
+fpu = true
+cache_line = 0
+domains = [
+  { name="Main", address=0x20000000, size=98304, dma12=true, link=true, tcm=false },
+  { name="CCM", address=0x10000000, size=32768, dma12=false, link=false, tcm=true }
+]
+bases = { RCC=0x40021000, GPIOA=0x48000000, SYSCFG=0x40010000, EXTI=0x40010400, DMA1=0x40020000, DMA2=0x40020400, DMAMUX1=0x40020800, SRAMCAN=0x4000a400, QUADSPI=0xa0001000 }
+quad = { fifo=16, irq=95, reset=0x30, gate=0x50, bit=8, mux=0x9c, shift=20 }
+bus = { p1=[0x58,0x38,0], p2=[0x60,0x40,1], p1b=[0x5c,0x3c,0], a2=[0x4c,0x2c,3] }
+ip = { adc="adc_g4", dac="dac_g4", lptim="lptim", uart="uart2", spi="spi2", i2c="i2c2", gpio="gpio2", timer="tim", can="fdcan_fixed" }
+[g474.instances]
+LPTIM1=[0x40007c00,"p1",31,49]
+LPUART1=[0x40008000,"p1b",0,91]
+TIM5=[0x40000c00,"p1",3,50]
+TIM6=[0x40001000,"p1",4,54]
+TIM7=[0x40001400,"p1",5,55]
+TIM15=[0x40014000,"p2",16,24]
+TIM16=[0x40014400,"p2",17,25]
+TIM17=[0x40014800,"p2",18,26]
+TIM20=[0x40015000,"p2",20,78]
+DAC1=[0x50000800,"a2",16,54]
+DAC2=[0x50000c00,"a2",17,55]
+DAC3=[0x50001000,"a2",18,54]
+DAC4=[0x50001400,"a2",19,55]
+ADC1=[0x50000000,"a2",13,18]
+ADC2=[0x50000100,"a2",13,18]
+ADC3=[0x50000400,"a2",14,47]
+ADC4=[0x50000500,"a2",14,61]
+ADC5=[0x50000600,"a2",14,62]
+TIM1=[0x40012c00,"p2",11,25]
+TIM8=[0x40013400,"p2",13,44]
+USART1=[0x40013800,"p2",14,37]
+USART2=[0x40004400,"p1",17,38]
+USART3=[0x40004800,"p1",18,39]
+UART4=[0x40004c00,"p1",19,52]
+UART5=[0x40005000,"p1",20,53]
+SPI1=[0x40013000,"p2",12,35]
+SPI2=[0x40003800,"p1",14,36]
+SPI3=[0x40003c00,"p1",15,51]
+SPI4=[0x40013c00,"p2",15,84]
+I2C1=[0x40005400,"p1",21,31]
+I2C2=[0x40005800,"p1",22,33]
+I2C3=[0x40007800,"p1",30,92]
+I2C4=[0x40008400,"p1b",1,82]
+FDCAN1=[0x40006400,"p1",25,21]
+FDCAN2=[0x40006800,"p1",25,86]
+FDCAN3=[0x40006c00,"p1",25,88]
+TIM2=[0x40000000,"p1",0,28]
+TIM3=[0x40000400,"p1",1,29]
+TIM4=[0x40000800,"p1",2,30]
+
+[h743]
+reference = "RM0433"
+cpu = "cortex-m7"
+startup = "h743"
+family = ["STM32H743"]
+hsi = 64000000
+vectors = 150
+mpu = true
+fpu = true
+cache_line = 32
+domains = [
+  { name="Main", address=0x24000000, size=524288, dma12=true, link=true, tcm=false },
+  { name="DTCM", address=0x20000000, size=131072, dma12=false, link=false, tcm=true },
+  { name="ITCM", address=0x00000000, size=65536, dma12=false, link=false, tcm=true },
+  { name="SRAM1", address=0x30000000, size=131072, dma12=true, link=false, tcm=false },
+  { name="SRAM2", address=0x30020000, size=131072, dma12=true, link=false, tcm=false },
+  { name="SRAM3", address=0x30040000, size=32768, dma12=true, link=false, tcm=false },
+  { name="SRAM4", address=0x38000000, size=65536, dma12=true, link=false, tcm=false }
+]
+bases = { RCC=0x58024400, GPIOA=0x58020000, SYSCFG=0x58000400, EXTI=0x58000000, DMA1=0x40020000, DMA2=0x40020400, DMAMUX1=0x40020800, BDMA=0x58025400, DMAMUX2=0x58025800, QUADSPI=0x52005000, DMA2D=0x52001000, SDMMC1=0x52007000, SDMMC2=0x48022400, SRAMCAN=0x4000ac00 }
+sdmmc = { SDMMC1={ irq=49, reset=0x7c, gate=0xd4, bit=16 }, SDMMC2={ irq=124, reset=0x84, gate=0xdc, bit=9 } }
+quad = { fifo=32, irq=92, reset=0x7c, gate=0xd4, bit=14, mux=0x4c, shift=4 }
+bus = { p1=[0xe8,0x90,0], p2=[0xf0,0x98,1], p1h=[0xec,0x94,0], p4=[0xf4,0x9c,2], a1=[0xd8,0x80,3], a4=[0xe0,0x88,3] }
+ip = { adc="adc_h7", dac="dac_h7", lptim="lptim", uart="uart2", spi="spi3", i2c="i2c2", gpio="gpio2", timer="tim", can="fdcan_ram" }
+[h743.instances]
+LPTIM1=[0x40002400,"p1",9,93]
+LPUART1=[0x58000c00,"p4",3,142]
+LPTIM2=[0x58002400,"p4",9,138]
+LPTIM3=[0x58002800,"p4",10,139]
+LPTIM4=[0x58002c00,"p4",11,140]
+LPTIM5=[0x58003000,"p4",12,141]
+TIM5=[0x40000c00,"p1",3,50]
+TIM6=[0x40001000,"p1",4,54]
+TIM7=[0x40001400,"p1",5,55]
+TIM12=[0x40001800,"p1",6,43]
+TIM13=[0x40001c00,"p1",7,44]
+TIM14=[0x40002000,"p1",8,45]
+TIM15=[0x40014000,"p2",16,116]
+TIM16=[0x40014400,"p2",17,117]
+TIM17=[0x40014800,"p2",18,118]
+DAC1=[0x40007400,"p1",29,54]
+ADC1=[0x40022000,"a1",5,18]
+ADC2=[0x40022100,"a1",5,18]
+ADC3=[0x58026000,"a4",24,127]
+TIM1=[0x40010000,"p2",0,25]
+TIM8=[0x40010400,"p2",1,44]
+USART1=[0x40011000,"p2",4,37]
+USART2=[0x40004400,"p1",17,38]
+USART3=[0x40004800,"p1",18,39]
+UART4=[0x40004c00,"p1",19,52]
+UART5=[0x40005000,"p1",20,53]
+USART6=[0x40011400,"p2",5,71]
+UART7=[0x40007800,"p1",30,82]
+UART8=[0x40007c00,"p1",31,83]
+SPI1=[0x40013000,"p2",12,35]
+SPI2=[0x40003800,"p1",14,36]
+SPI3=[0x40003c00,"p1",15,51]
+SPI4=[0x40013400,"p2",13,84]
+SPI5=[0x40015000,"p2",20,85]
+SPI6=[0x58001400,"p4",5,86]
+I2C1=[0x40005400,"p1",21,31]
+I2C2=[0x40005800,"p1",22,33]
+I2C3=[0x40005c00,"p1",23,72]
+I2C4=[0x58001c00,"p4",7,95]
+FDCAN1=[0x4000a000,"p1h",8,19]
+FDCAN2=[0x4000a400,"p1h",8,20]
+TIM2=[0x40000000,"p1",0,28]
+TIM3=[0x40000400,"p1",1,29]
+TIM4=[0x40000800,"p1",2,30]
+
+# Shared STM32C0 and G0 register blocks (RM0490, RM0444). One PCLK,
+# two APBENR registers. Shared I2C events/errors use one vector.
+[c031]
+backup_dbp = false
+vref_channel = 10
+dma_channels = 3
+reference = "RM0490"
+cpu = "cortex-m0plus"
+startup = "c031"
+family = ["STM32C031"]
+hsi = 12000000
+vectors = 32
+mpu = true
+fpu = false
+cache_line = 0
+domains = [{ name="Main", address=0x20000000, size=12288, dma12=true, link=true, tcm=false }]
+bases = { RCC=0x40021000, GPIOA=0x50000000, SYSCFG=0x40010000, EXTI=0x40021800, DMA1=0x40020000, DMAMUX1=0x40020800, RTC=0x40002800, IWDG=0x40003000, WWDG=0x40002c00, PWR=0x40007000 }
+bus = { p1=[0x3c,0x2c,0], p2=[0x40,0x30,1] }
+ip = { adc="adc_cg", uart="uart2", spi="spi2", i2c="i2c2", gpio="gpio2", timer="tim" }
+[c031.instances]
+ADC1=[0x40012400,"p2",20,12]
+USART1=[0x40013800,"p2",14,27]
+USART2=[0x40004400,"p1",17,28]
+SPI1=[0x40013000,"p2",12,25]
+I2C1=[0x40005400,"p1",21,23]
+TIM1=[0x40012c00,"p2",11,14]
+TIM3=[0x40000400,"p1",1,16]
+TIM14=[0x40002000,"p2",15,19]
+TIM16=[0x40014400,"p2",17,21]
+TIM17=[0x40014800,"p2",18,22]
+
+[c071]
+usb_drd = { base=0x40005c00, pma=0x40009800, bytes=2048, crs=0x40006c00, irq=8 }
+vref_channel = 10
+dma_channels = 5
+extends = "c031"
+family = ["STM32C071"]
+startup = "c071"
+domains = [{ name="Main", address=0x20000000, size=24576, dma12=true, link=true, tcm=false }]
+[c071.instances]
+SPI2=[0x40003800,"p1",14,26]
+I2C2=[0x40005800,"p1",22,24]
+TIM2=[0x40000000,"p1",0,15]
+
+[g071]
+backup_dbp = true
+vref_channel = 13
+dma_channels = 7
+extends = "c071"
+reference = "RM0444"
+family = ["STM32G071"]
+startup = "g071"
+hsi = 16000000
+domains = [{ name="Main", address=0x20000000, size=36864, dma12=true, link=true, tcm=false }]
+ip = { adc="adc_cg", dac="dac_h7", lptim="lptim", uart="uart2", spi="spi2", i2c="i2c2", gpio="gpio2", timer="tim" }
+[g071.instances]
+DAC1=[0x40007400,"p1",29,17]
+LPTIM1=[0x40007c00,"p1",31,17]
+LPTIM2=[0x40009400,"p1",30,18]
+USART3=[0x40004800,"p1",18,29]
+USART4=[0x40004c00,"p1",19,29]
+LPUART1=[0x40008000,"p1",20,29]
+TIM6=[0x40001000,"p1",4,17]
+TIM7=[0x40001400,"p1",5,18]
+TIM15=[0x40014000,"p2",16,20]

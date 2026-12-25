@@ -50,6 +50,11 @@ fn labels(record: &Manifest, name: &str, source: &str, raw: &str) -> Fallible<Na
         let label = if let Some(relative) = path.strip_prefix(prefix) {
             if let Some(file) = relative.strip_prefix(pending) {
                 format!("generated/{file}")
+            } else if let Some(file) = relative
+                .strip_prefix("ssrtos/")
+                .filter(|_| record.inputs.sdk.contains_key("project-sdk.json"))
+            {
+                format!("sdk/{file}")
             } else {
                 format!("project/{relative}")
             }
@@ -74,6 +79,24 @@ fn depfiles(out: &Path, record: &Manifest) -> Fallible<()> {
             }
             let raw = fs::read_to_string(inputs::local(out, &key)?)?;
             found.extend(labels(record, &app.name, source, &raw)?);
+        }
+        if let Some(v) = record.project.vendor(&app.name) {
+            if !v.bridges(&record.project)?.is_empty() {
+                let key = format!("user_{i}_bridge.d");
+                if record.simulation
+                    || !record.files.contains_key(&key)
+                    || !record.dependencies[&app.name].contains_key("generated/ss_vendor_bridge.c")
+                {
+                    return Err("SS452 missing vendor bridge compiler inputs".into());
+                }
+                let raw = fs::read_to_string(inputs::local(out, &key)?)?;
+                found.extend(labels(
+                    record,
+                    &app.name,
+                    ".ss/build.pending/ss_vendor_bridge.c",
+                    &raw,
+                )?);
+            }
         }
         if found.iter().ne(record.dependencies[&app.name].keys()) {
             return Err(

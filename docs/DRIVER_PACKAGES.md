@@ -14,23 +14,21 @@
 ## 先试现成的工程
 
 ```powershell
-ss new temperature driver
-ss driver list temperature
-ss validate temperature
-ss build temperature
-ss verify temperature
+ss new loopback driver
+ss driver list loopback
+ss validate loopback
+ss build loopback
+ss verify loopback
 ```
 
-[传感器线程](../examples/driver/sensor.c) 的 MAX6675 包已经注册到 Standard + MPU 工程。它要求 F407 的 SPI1 同步接口 `spi_transfer_word`，不能直接切到分步控制器或 Protected。`Max6675_WaitConversion` 在应用线程里等待 250 个 1 kHz 节拍，用于第一次采样前及相邻两次读数之间。[主机解码测试](../tests/host/max6675.c)枚举全部 65,536 种输入。QEMU 只检查示例启动，未测真实温度。
-
-需要分步接口时，参见 [TMP102 独立工程](../community/tmp102/README.md)。F407VE 示例仅向 sensor 授予 I²C1 的七位地址 `0x48`，使用 `i2c_start` 发起组合事务。它使用 Standard + MPU，能示范分步 API、授权和撤销。移植到 Protected 仍要按目标重新配置分区、预算、窗口、构建策略并核对最终制品。
+[SPI 回环](../examples/driver/README.md)的 echo 包在 Standard + MPU 工程中使用 F407VG 的 SPI1 同步接口。线程先调用 `ss_driver_package_init()` 初始化图样自检，再发送带反码的序号。只能连接独立回环夹具。分步接口见[异步设备示例](../examples/stepped_io/README.md)。移植到 Protected 需要依照实际支持方式重新配置控制器、分区、预算和窗口，复核最终制品。
 
 ## 给已有应用装入驱动
 
-以名为 `control` 的现有项目、其中名为 `sensor` 的应用为例。将示例的 `driver.toml`、`max6675.c`、`conversion.c`、`max6675.h` 放入 `control/drivers/thermo`。先在硬件配置中启用 SPI1，设置模式 1，分配接线，核对[示例配置](../examples/driver/hardware.toml)。包不能代替开发者选择引脚。`[kernel]` 启用 `mpu` 和 `enforce_permissions`，`[build]` 设置 `lto = false`，为应用设置对齐的 Flash、RAM 和栈。示例节拍为 1000 Hz。
+以名为 `control` 的现有项目、其中名为 `sensor` 的应用为例。将示例的 `driver.toml`、`echo.c`、`pattern.c`、`echo.h` 放入 `control/drivers/echo`。先在硬件配置中启用 SPI1，设置模式 1，分配接线，核对[示例配置](../examples/driver/hardware.toml)。包不能代替开发者选择引脚。`[kernel]` 启用 `mpu` 和 `enforce_permissions`，`[build]` 设置 `lto = false`，为应用设置对齐的 Flash、RAM 和栈。示例节拍为 1000 Hz。
 
 ```powershell
-$path = 'drivers/thermo/driver.toml'
+$path = 'drivers/echo/driver.toml'
 $review = ss driver add control $path --app sensor --grant --json | ConvertFrom-Json
 if (!$review.ok) { throw $review.message }
 $review.data.package
@@ -80,9 +78,8 @@ C 应用包含生成的 `ss_drivers.h` 并调用 `ss_driver_package_init()`。Ru
 
 ```powershell
 python tests/host/packages.py --matrix
-python tests/host/tmp102.py --elf
 ```
 
 [包管理回归](../tests/host/packages.py)把三项依赖逆序保存。平坦配置在校验、构建和仿真时均应被拒绝，MPU 配置分别构建和复核目标与仿真镜像。C 首次调用在第二项收到超时，第三项应跳过。Rust 重试后应顺序完成。另用同名数据符号确认链接器和独立复核器的拒绝路径，复核失败后保留上一次成功的构建。
 
-[TMP102 回归](../tests/host/tmp102.py)检查主机解码、错误与撤销、配置计划和授权。`--elf` 还比较注册后、移除包但保留控制器、完全移除控制器三种配置的实际制品。
+[回环测试](../tests/host/pattern.c)穷举所有 16 位回环字、相邻序号不匹配与超范围接收值。

@@ -1,6 +1,6 @@
 import * as vscode from 'vscode'
 import { spawn, ChildProcessWithoutNullStreams } from 'node:child_process'
-import { existsSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import * as path from 'node:path'
 
 export type Data = Record<string, any>
@@ -15,10 +15,19 @@ export type Result = {
 export function requireTrust() {
   if (!vscode.workspace.isTrusted) throw new Error('当前工作区处于受限模式，SSRTOS 不会启动本地工具。')
 }
+function installedKit(): string {
+  const base = process.env.LOCALAPPDATA
+  if (!base || !path.isAbsolute(base)) return ''
+  try {
+    return readFileSync(path.join(base, 'SSRTOS', 'active-sdk.txt'), 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
 function settings() {
   const config = vscode.workspace.getConfiguration('ssrtos')
   const win = process.platform === 'win32'
-  const sdk = config.get<string>('sdkPath') || process.env.SSRTOS_SDK || (win ? 'D:\\SSRTOS' : '')
+  const sdk = config.get<string>('sdkPath') || process.env.SSRTOS_SDK || (win ? installedKit() : '')
   if (!path.isAbsolute(sdk) || !existsSync(path.join(sdk, 'arch', 'arm', 'entry.S')))
     throw new Error('请在用户设置 ssrtos.sdkPath 中指定 SDK 根目录。')
   const root = realpathSync(sdk)
@@ -28,24 +37,9 @@ function settings() {
     .find((filename) => existsSync(filename))
   if (!cli) throw new Error('未找到 ss CLI。请在 SDK 根目录执行 cargo build --locked -p ss-cli。')
   const env = { ...process.env, SSRTOS_SDK: root } as NodeJS.ProcessEnv
-  const tools =
-    config.get<string>('toolRoot') || process.env.SS_TOOLS || (win ? 'D:\\Tools\\Environment' : '')
+  const tools = config.get<string>('toolRoot') || process.env.SS_TOOLS
   if (tools && path.isAbsolute(tools)) {
-    const bins = [
-      'Rust/cargo/bin',
-      'Lean/4.19.0/bin',
-      'ArmGNU/14.3-rel1/bin',
-      'OpenOCD/20250710-0.12.0/bin',
-      'ZephyrSDK/zephyr-sdk-1.0.1/hosttools/qemu',
-    ]
-      .map((d) => path.join(tools, d))
-      .filter((p) => existsSync(p))
-    const key = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH'
-    env[key] = [...bins, env[key]].join(path.delimiter)
-    if (existsSync(path.join(tools, 'Rust/rustup'))) {
-      env.RUSTUP_HOME = path.join(tools, 'Rust/rustup')
-      env.CARGO_HOME = path.join(tools, 'Rust/cargo')
-    }
+    env.SS_TOOLS = tools
     const tmp = path.join(tools, 'SSRTOS-Cache/tmp')
     if (existsSync(tmp)) env.TMP = env.TEMP = tmp
   }
@@ -109,8 +103,7 @@ export class Runner implements vscode.Disposable {
         }
         try {
           const reply = JSON.parse(out.join('')) as Result
-          if (typeof reply.ok !== 'boolean' || (code !== 0 && reply.ok))
-            throw new Error('invalid CLI status')
+          if (typeof reply.ok !== 'boolean' || (code !== 0 && reply.ok)) throw new Error('invalid CLI status')
           resolve(reply)
         } catch {
           reject(new Error(stderr.join('') || `ss 已结束，退出码 ${code ?? 'cancel'}`))

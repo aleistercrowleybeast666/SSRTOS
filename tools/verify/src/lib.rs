@@ -66,7 +66,8 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let flash_base = map.flash;
     let flash_end = flash_base + hw.flash_bytes;
     let ram_base = map.ram;
-    let ram_end = ram_base + hw.ram_bytes;
+    let capacity = chip.ram_limit(sim, hw.ram_bytes);
+    let ram_end = ram_base + capacity;
     let parts = p.partitions_for(sim)?;
     let msp = if s.kernel.mpu {
         16384
@@ -78,9 +79,17 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let kernel_limit = parts.last().map_or(ram_end, |x| x.ram);
     let code_limit = parts.last().map_or(flash_end, |x| x.flash);
     let bytes = fs::read(out.join("firmware.elf"))?;
-    let main = Image::read(&bytes, flash_base..flash_end, ram_base..kernel_limit - msp)?;
+    let bdma_slots=p.bdma_slots()?;
+    let main_slots=p.burst_slots()? - bdma_slots;
+    let frame_plan=p.frame_plan()?;
+    let bdma_bytes=bdma_slots as u32*64+frame_plan.d3_bytes;
+    check(frame_plan.d3_bytes<=bdma_slots as u32*4096,"invalid D3 frame reservation")?;
+    check(bdma_slots==0 || (!sim && chip.driver=="h743" && bdma_slots<=8),
+        "SRAM4 staging requires physical H743 configuration")?;
+    let main = Image::layout(&bytes,flash_base..flash_end,ram_base..kernel_limit-msp,
+        object::Architecture::Arm,bdma_bytes)?;
     main.check_abi(chip.fpu.is_some())?;
-    attributes::verify(main.section(".ARM.attributes")?, chip)?;
+    attributes::verify(main.section(".ARM.attributes")?, &chip)?;
     main.check_entry(main.entry)?;
     check(
         main.symbol("Reset_Handler")? | 1 == main.entry,
@@ -102,7 +111,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let clocks = p.rates()?;
     let plan = p.clock_plan()?;
     check(
-        !sim || hw.clock.is_none(),
+        !sim || (hw.clock.is_none() && hw.sleep_clocks.is_none()),
         "custom clock plans require physical targets",
     )?;
     for (name, expected) in [
@@ -267,6 +276,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         None
     };
+    let axi_end=chip.ram.checked_add(chip.ram_bytes).ok_or("RAM extent overflow")?;
     let dma = if hw.devices.iter().any(|d| d.dma.is_some()) {
         let (addr, span) = main.allocation("ss_dma_staging")?;
         check(
@@ -274,11 +284,134 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 && addr.is_multiple_of(32)
                 && addr >= ram_base
                 && addr <= kernel_limit - msp - span
-                && (chip.driver != "h743" || (0x2400_0000..=0x2407_ffc0).contains(&addr)),
+                && (chip.driver != "h743" || (chip.ram..=axi_end - 64).contains(&addr)),
             "DMA location or cache-line overlap",
         )?;
         Some(json!({"address":addr,"bytes":span,"alignment":32,"coherency_required":hw.dcache}))
     } else {
+        None
+    };
+    let bdma = if bdma_slots>0 {
+        let routes=p.dma_plan()?;
+        for row in &routes {
+            for (lane,stage) in [(row[2],row[6]),(row[4],row[7])] {
+                if lane>0 {
+                    check((lane>16)==(usize::from(stage)>=main_slots) && usize::from(stage)<main_slots+bdma_slots,
+                        "DMA staging assigned to the wrong memory bank")?;
+                }
+            }
+        }
+        Some(json!({"address":0x3800_0000u32,"bytes":bdma_bytes,"first_slot":main_slots,
+            "alignment":32,"coherency_required":hw.dcache,"routes":routes,"hardware":"UNKNOWN"}))
+    } else {None};
+    let burst = if main_slots>0 {
+        let (addr, span) = main.allocation("ss_burst_staging")?;
+        let end = addr.checked_add(span).ok_or("DMA extent overflow")?;
+        check(
+            span == 64 * main_slots as u32
+                && addr.is_multiple_of(32)
+                && addr >= ram_base
+                && end <= kernel_limit - msp
+                && (chip.driver != "h743" || (addr >= 0x2400_0000 && end <= axi_end)),
+            "DMA burst staging outside reachable, aligned kernel memory",
+        )?;
+        if dma.is_some() {
+            let (other, bytes) = main.allocation("ss_dma_staging")?;
+            check(
+                other >= end || addr >= other + bytes,
+                "DMA staging allocations alias",
+            )?;
+        }
+        Some(
+            json!({"address":addr,"bytes":span,"alignment":32,"coherency_required":hw.dcache,"routes":p.dma_plan()?}),
+        )
+    } else {
+        check(
+            main.symbol("ss_burst_staging").is_err(),
+            "unexpected burst staging",
+        )?;
+        None
+    };
+    let card_window = |second: bool, symbol: &str| -> Result<Option<Value>> {
+        if !p.card_idma(second) {
+            check(main.symbol(symbol).is_err(), "unexpected SDMMC staging")?;
+            return Ok(None);
+        }
+        let (addr, span) = main.allocation(symbol)?;
+        let end = addr.checked_add(span).ok_or("SDMMC window overflow")?;
+        check(
+            p.named_card(second)
+                && !sim
+                && chip.driver == "h743"
+                && span == p.card_blocks(second) * 512
+                && addr.is_multiple_of(32)
+                && addr >= ram_base
+                && addr >= 0x2400_0000
+                && end <= axi_end
+                && end <= kernel_limit - msp,
+            "SDMMC IDMA staging size, alignment or AXI reachability",
+        )?;
+        for (active, name) in [
+            (dma.is_some(), "ss_dma_staging"),
+            (burst.is_some(), "ss_burst_staging"),
+            (second && p.card_idma(false), "ss_card_staging"),
+        ] {
+            if active {
+                let (other, bytes) = main.allocation(name)?;
+                check(
+                    other >= end || other.checked_add(bytes).is_some_and(|limit| limit <= addr),
+                    "SDMMC staging aliases another DMA allocation",
+                )?;
+            }
+        }
+        Ok(Some(
+            json!({"address":addr,"bytes":span,"alignment":32,"coherency_required":hw.dcache,"hardware":"UNKNOWN"}),
+        ))
+    };
+    let card_idma = card_window(false, "ss_card_staging")?;
+    let card2_idma = card_window(true, "ss_card2_staging")?;
+    let frame_pool=if frame_plan.main_bytes!=0 {
+        let (addr,span)=main.allocation("ss_frame_staging")?;
+        let end=addr.checked_add(span).ok_or("frame allocation wraps")?;
+        check(!sim && span==frame_plan.main_bytes && addr.is_multiple_of(32) &&
+            addr>=ram_base && end<=kernel_limit-msp &&
+            !(chip.driver=="h743" && main_slots>0 && (addr<0x2400_0000 || end>axi_end)),
+            "invalid frame allocation, alignment or DMA reachability")?;
+        for (active,name) in [
+            (dma.is_some(),"ss_dma_staging"),(burst.is_some(),"ss_burst_staging"),
+            (card_idma.is_some(),"ss_card_staging"),(card2_idma.is_some(),"ss_card2_staging"),(p.has_dma2d(),"ss_raster_surface")
+        ] {
+            if active{
+                let (other,n)=main.allocation(name)?;
+                check(other>=end||other.checked_add(n).is_some_and(|e|e<=addr),"frame buffers overlap DMA storage")?;
+            }
+        }
+        Some(json!({"address":addr,"bytes":span,"alignment":32}))
+    }else{
+        check(main.symbol("ss_frame_staging").is_err(),"unexpected frame staging")?;
+        None
+    };
+    let raster = if p.has_dma2d() {
+        let (addr,span)=main.allocation("ss_raster_surface")?;
+        let end=addr.checked_add(span).ok_or("DMA2D surface overflow")?;
+        check(!sim && chip.driver=="h743" && Some(span)==p.raster_bytes()
+            && addr.is_multiple_of(32) && addr>=ram_base && addr>=0x2400_0000
+            && end<=axi_end && end<=kernel_limit-msp,
+            "DMA2D surface size, alignment or AXI reachability")?;
+        for (active,name) in [
+            (dma.is_some(),"ss_dma_staging"),
+            (burst.is_some(),"ss_burst_staging"),
+            (card_idma.is_some(),"ss_card_staging"),(card2_idma.is_some(),"ss_card2_staging"),
+        ] {
+            if active {
+                let (other,bytes)=main.allocation(name)?;
+                check(other>=end || other.checked_add(bytes).is_some_and(|limit|limit<=addr),
+                    "DMA2D surface aliases DMA staging")?;
+            }
+        }
+        Some(json!({"address":addr,"bytes":span,"alignment":32,"format":"RGB565","coherency_required":hw.dcache,"hardware":"UNKNOWN"}))
+    } else {
+        check(main.symbol("ss_raster_surface").is_err(),"unexpected DMA2D surface")?;
         None
     };
     let config = main.section(".ss_config")?;
@@ -378,7 +511,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
                 "application binary not embedded at assigned location",
             )?;
             unit.check_abi(chip.fpu.is_some())?;
-            attributes::verify(unit.section(".ARM.attributes")?, chip)?;
+            attributes::verify(unit.section(".ARM.attributes")?, &chip)?;
             tables::abi(&p, sim, &unit)?;
             check(
                 unit.section(".ss_abi")? == main.section(".ss_abi")?
@@ -470,6 +603,41 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
     }
     tables::verify(&p, &main, &entries, sim)?;
+    if hw.vendor.is_some() {
+        check(
+            !protected && !s.kernel.mpu,
+            "HAL/LL vendor backend is forbidden in Protected or MPU images",
+        )?;
+        for forbidden in [
+            "SystemInit",
+            "SystemClock_Config",
+            "SystemCoreClockUpdate",
+            "PeriphCommonClock_Config",
+            "HAL_Init",
+            "HAL_DeInit",
+            "HAL_IncTick",
+            "HAL_InitTick",
+            "HAL_SetTickFreq",
+            "HAL_SuspendTick",
+            "HAL_ResumeTick",
+            "HAL_MspInit",
+            "HAL_MspDeInit",
+            "HAL_RCC_ClockConfig",
+            "HAL_RCC_OscConfig",
+            "HAL_RCC_DeInit",
+            "LL_RCC_DeInit",
+            "HAL_NVIC_SetPriority",
+            "HAL_NVIC_EnableIRQ",
+            "HAL_SYSTICK_Config",
+            "g_pfnVectors",
+            "__Vectors",
+        ] {
+            check(
+                main.symbol(forbidden).is_err(),
+                "vendor backend defined a forbidden system-owned symbol in final ELF",
+            )?;
+        }
+    }
     check(
         main.symbol("__stacks_end")?
             .checked_sub(main.symbol("__stacks_start")?)
@@ -493,7 +661,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     )?;
     let allocated = main.ram + msp + total_app_ram;
     check(
-        allocated <= hw.ram_bytes && private_ram <= main.ram,
+        allocated <= capacity && private_ram <= main.ram,
         "total physical memory",
     )?;
     let timing = if protected && !sim {
@@ -521,13 +689,14 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "bin_gap_bytes":bin.len()-main.load_bytes,
             "kernel_and_unpartitioned":occupied-total_app_flash,"kernel_limit":code_limit,"partition_span":flash_end-code_limit,
             "padding_bytes":bin.len()-occupied,"headroom_before_partitions":code_limit-flash_base-(main.present[..((code_limit-flash_base) as usize).min(main.present.len())].iter().rposition(|b|*b).map_or(0,|i|i as u32+1))},
-        "ram":{"base":ram_base,"capacity":hw.ram_bytes,"loaded_or_reserved":allocated,
+        "ram":{"base":ram_base,"capacity":capacity,"loaded_or_reserved":allocated,
+            "dedicated_sram4_bytes":bdma_bytes,"all_banks_bytes":allocated+bdma_bytes,
             "kernel_and_unpartitioned_segments":main.ram,"msp":msp, "compact_stack_requested":s.kernel.compact_stack, "compact_stack_active":msp == 1536,
             "thread_stacks":all_stacks,"idle_stack":256,
             "application_partitions":total_app_ram,"partition_alignment_loss":ram_end-kernel_limit-total_app_ram,
             "known_unpartitioned_private":private_ram,"kernel_headroom":kernel_limit-msp-main.symbol("__stacks_end")?,
             "compiler_layout":sizes,"proven_stack_upper_bound":null,"measured_peak":null},
-        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,
+        "debug_snapshot":inspection,"job_trace":jobs,"schedule_trace":trace,"cycle_trace":cycles,"dma_staging":dma,"burst_staging":burst,"bdma_staging":bdma,"frame_staging":frame_pool,"frame_layout":frame_plan,"card_idma":card_idma,"card2_idma":card2_idma,"raster":raster,"ram_bank":hw.ram_bank,"sdram":hw.sdram_plan()?,"internal_data":p.flash_partition()?,
         "cache":{"instruction_requested":hw.icache,"data_requested":hw.dcache,"compiled":!sim && (hw.icache||hw.dcache),"hardware_status":"UNKNOWN"},
         "simulation":sim,"mode":s.mode
     }))

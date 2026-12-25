@@ -1,0 +1,16 @@
+version = 1
+mcu = "STM32G474RET6"
+package = "LQFP64"
+board = "USB-FS-HSI48"
+cpu_hz = 16000000
+flash_bytes = 524288
+ram_bytes = 98304
+
+[pins]
+PA11="USB_DM"
+PA12="USB_DP"
+
+[[devices]]
+name="USB"
+pins=["PA11","PA12"]
+settings={init=1}

@@ -1,0 +1,36 @@
+version = 1
+name = "protected_app"
+mode = "Protected"
+
+[kernel]
+tick_hz = 1000
+frame_ticks = 50
+mpu = true
+enforce_permissions = true
+recovery = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[[apps]]
+name = "client"
+sources = ["client.c"]
+flash_bytes = 16384
+ram_bytes = 16384
+budget_ticks = 30
+replenish_ticks = 50
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Client_Run", priority = 2, stack_bytes = 8192, budget_ticks = 20, replenish_ticks = 50, period_ticks = 50, deadline_ticks = 50 }
+]
+
+[[windows]]
+app = "client"
+start_ticks = 0
+length_ticks = 50

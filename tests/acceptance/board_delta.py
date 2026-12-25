@@ -265,7 +265,23 @@ def check(builds, live, *, blocks=None):
     require(set(builds["tools"]) == {r["source"]["toolchain"] for r in builds["runs"].values()},
             "incomplete toolchain index")
     view = {**builds, "runs": {k: builds["runs"][k] for k in keys}}
-    prior = baseline.check(view, records)
+    import revision
+    if identity(view["sdk"]) == revision.CURRENT:
+        # Check both original immutable indices. The second is the Alpha
+        # campaign before the SD PIO and CAN clock fixes. Its manifest is
+        # pinned and the current descendants must still match on disk.
+        import alpha_delta as delta
+        require(view["sdk"] == revision.device_sdk(), "unrecognized archive inputs")
+        reference = delta.refresh.reference()
+        require(identity(reference) == delta.REFERENCE and view["revision"] == reference["revision"]
+                and view["runs"] == {k: reference["runs"][k] for k in keys},
+                "modified archived board input")
+        archived, _ = delta.load()
+        require(archived["sdk"] == delta.lineage.campaign(), "changed Alpha replay inputs")
+        baseline.check_records(dict(archived, runs={k: archived["runs"][k] for k in keys}), records)
+        prior = baseline.classify(view, records)
+    else:
+        prior = baseline.check(view, records)
     result = {}
     for k, row in builds["runs"].items():
         extra = builds["extra"][k]

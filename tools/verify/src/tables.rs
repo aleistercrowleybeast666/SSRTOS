@@ -53,25 +53,16 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
             p.hardware
                 .devices
                 .iter()
-                .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1)),
+                .any(|d| ss_config::can::fd(&d.name) && d.settings.get("init") == Some(&1)),
             98,
             99,
         ),
+        (p.hardware.devices.iter().any(|d| p.uses_bus(d)), 150, 153),
         (
             p.hardware.devices.iter().any(|d| {
-                matches!(d.name.as_str(), "SPI1" | "I2C1" | "I2C2")
+                ss_config::routing::uart(&d.name)
                     && d.settings.get("init") == Some(&1)
-                    && (s.mode == ss_config::Mode::Protected
-                        || d.settings.get("stepped") == Some(&1))
-            }),
-            150,
-            153,
-        ),
-        (
-            p.hardware.devices.iter().any(|d| {
-                matches!(d.name.as_str(), "USART1" | "USART2")
-                    && d.settings.get("init") == Some(&1)
-                    && d.settings.get("rx_irq") == Some(&1)
+                    && (d.settings.get("rx_irq") == Some(&1)||d.uart_ring())
             }),
             154,
             154,
@@ -84,34 +75,61 @@ pub(super) fn abi(p: &Project, sim: bool, image: &Image<'_>) -> Result<()> {
         (!v.parameters.is_empty(), 114, 115),
         (!s.commands.is_empty(), 116, 119),
         (
-            p.hardware
-                .devices
-                .iter()
-                .any(|d| d.name == "QUADSPI" && d.settings.get("init") == Some(&1)),
+            p.hardware.devices.iter().any(|d| {
+                d.name == "QUADSPI" && d.settings.get("init") == Some(&1) && !p.native_nor()
+            }),
             120,
             120,
         ),
         (v.debug_snapshot, 121, 121),
         (
             p.hardware.devices.iter().any(|d| {
-                matches!(d.name.as_str(), "TIM1" | "TIM2")
-                    && d.settings.get("init") == Some(&1)
-                    && d.settings.get("internal_pwm") == Some(&1)
+                p.has_timer_routes()
+                    || matches!(d.name.as_str(), "TIM1" | "TIM2")
+                        && d.settings.get("init") == Some(&1)
+                        && d.settings.get("internal_pwm") == Some(&1)
             }),
             122,
             125,
         ),
         (
             p.hardware.devices.iter().any(|d| {
-                matches!(d.name.as_str(), "SDIO" | "SDMMC1")
+                matches!(d.name.as_str(), "SDIO" | "SDMMC1" | "SDMMC2")
                     && d.settings.get("init") == Some(&1)
                     && d.settings.get("read_blocks") == Some(&1)
+                    && !p.native_card()
             }),
             126,
             126,
         ),
         (has_records(p), 140, 141),
+        (
+            p.hardware
+                .devices
+                .iter()
+                .any(ss_config::Device::ticketed_can),
+            156,
+            161,
+        ),
+        (p.exti_enabled(), 162, 162),
+        (p.has_capture(), 163, 163),
+        (p.burst_uart(), 164, 164),
+        (p.has_scan(), 165, 165),
+        (p.bus_recovery(), 166, 166),
+        (p.watchdogs(),167,168),
+        (p.rtc_enabled(),169,171),
+        (p.dac_pair(),172,172),
+        (p.has_lin(),173,174),
+        (p.uart_line(),175,175),
+        (p.usb_enabled(),176,178),
+        (p.hardware.fmc_enabled(),179,179),
+        (p.hardware.flash_writable(),180,184),
+        (p.has_lptim(),185,188),
+        (p.uart_events(),189,189),
+        (p.has_dma2d(),190,190),
+        (p.has_frames(),191,193),
         (sim, 250, 250),
+        (p.native_storage(), 155, 155),
     ] {
         if active {
             calls.extend(lo..=hi);
@@ -508,6 +526,68 @@ fn verify_links(p: &Project, image: &Image<'_>) -> Result<()> {
     check(expected.is_empty(), "missing event route")
 }
 
+mod timer;
+fn verify_ip_routes(
+    p: &Project,
+    devices: &[ss_config::hardware::ResolvedDevice],
+    image: &Image<'_>,
+) -> Result<()> {
+    let routes = devices
+        .iter()
+        .filter_map(|d| d.route.as_ref())
+        .chain(devices.iter().flat_map(|d| &d.selects))
+        .collect::<Vec<_>>();
+    let raw = image.table("IP_ROUTES", routes.len() * 40)?;
+    for (row, route) in raw.chunks_exact(40).zip(routes) {
+        let hw = route.hw;
+        check(
+            word(row, 0) == hw.base
+                && word(row, 4) == hw.enable
+                && word(row, 8) == hw.reset
+                && row[12..16] == [hw.bit, hw.irq, hw.clock, hw.ip as u8],
+            "native instance route mismatch",
+        )?;
+        for (i, v) in route.words.iter().enumerate() {
+            check(
+                word(row, 16 + i * 4) == *v,
+                "native instance parameters mismatch",
+            )?;
+        }
+        if ss_config::routing::timer(&route.name) {
+            timer::verify(p,&route.name,row)?;
+        }
+    }
+    let ids = p
+        .hardware
+        .devices
+        .iter()
+        .enumerate()
+        .filter_map(|(i, d)| d.uart_rx_irq().then_some(i))
+        .collect::<Vec<_>>();
+    let wake=p.lp_vectors();
+    let vectors=image.table("LP_VECTORS",wake.len()*3)?;
+    for(row, binding) in vectors.chunks_exact(3).zip(wake){
+        check(row==binding,"LPTIM wake vector mismatch")?;
+    }
+    let events = p.bus_irqs();
+    let bytes = image.table("BUS_VECTORS", events.len() * 4)?;
+    for (row, binding) in bytes.chunks_exact(4).zip(events) {
+        check(row == binding, "SPI/I2C event vector mismatch")?;
+    }
+    let streaming=p.hardware.devices.iter().enumerate().filter_map(|(i,d)|d.uart_ring().then_some(i)).collect::<Vec<_>>();
+    let rings=image.table("RING_IDS",streaming.len()*2)?;
+    for (i,id) in streaming.iter().enumerate(){
+        check(half(rings,i*2) as usize==*id,"UART circular DMA index mismatch")?;
+    }
+    let raw = image.table("RX_IDS", ids.len() * 2)?;
+    for (i, id) in ids.iter().enumerate() {
+        check(
+            half(raw, i * 2) as usize == *id,
+            "UART receiver index mismatch",
+        )?;
+    }
+    Ok(())
+}
 fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
     if !p.system.kernel.mpu && !driver(p) {
         return Ok(());
@@ -546,6 +626,35 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
     }
     if driver(p) {
         let devices = p.resolve_devices()?;
+        verify_ip_routes(p, &devices, image)?;
+        let plans = devices
+            .iter()
+            .filter_map(|d| d.can.as_ref())
+            .collect::<Vec<_>>();
+        check(plans.len() <= 3, "too many CAN controllers")?;
+        let can = image.table("CAN_PLAN", plans.len() * 64)?;
+        for (row, plan) in plans.iter().enumerate() {
+            for (i, v) in plan.words.iter().enumerate() {
+                check(
+                    word(can, row * 64 + i * 4) == *v,
+                    "CAN controller policy or timing mismatch",
+                )?;
+            }
+        }
+        let region=p.flash_partition()?;
+        let data=image.table("FLASH_REGION",if region.is_some(){28}else{0})?;
+        if let Some(plan)=region{
+            for (i,expected) in plan.words().into_iter().enumerate(){
+                check(word(data,i*4)==expected,"internal FLASH data region mismatch")?;
+            }
+        }
+        let fmc=p.hardware.fmc_words()?;
+        let data=image.table("FMC_PLAN",if fmc.is_some(){76}else{0})?;
+        if let Some(plan)=fmc{
+            for (i,expected) in plan.into_iter().enumerate(){
+                check(word(data,i*4)==expected,"FMC SDRAM startup table mismatch")?;
+            }
+        }
         let rows = image.table("DEVICES", devices.len() * 16)?;
         let pads = devices
             .iter()
@@ -555,12 +664,12 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
         for (r, d) in rows.chunks_exact(16).zip(&devices) {
             let kind = [
                 "Gpio", "Usart2", "Spi1", "I2c1", "Can1", "Tim2", "Adc1", "Dac", "Flash", "Sdio",
-                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3",
+                "Tim1", "Fdcan1", "Sdmmc1", "I2c2", "QuadSpi", "Usart1", "Adc3", "Usb", "Route", "Iwdg","Wwdg","Rtc","Fmc","Dma2d","Sdmmc2",
             ]
             .get(r[0] as usize)
             .ok_or("invalid device kind")?;
-            let name = if r[0] == 0 {
-                format!("Gpio({})", r[1])
+            let name = if matches!(r[0], 0 | 18) {
+                format!("{kind}({})", r[1])
             } else {
                 kind.to_string()
             };
@@ -574,8 +683,33 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                 "device table mismatch",
             )?;
         }
-        let rows = image.table("PINS", pads.len() * 6)?;
-        for (row, pin) in rows.chunks_exact(6).zip(pads) {
+        let bursts = p.dma_plan()?;
+        let plan = image.table("BURST_PLAN", bursts.len() * 8)?;
+        for (row, binding) in plan.chunks_exact(8).zip(bursts) {
+            check(
+                row == binding,
+                "DMA owner, slot, request or staging mismatch",
+            )?;
+        }
+        let frames=p.frame_plan()?;
+        let raw=image.table("FRAME_PLAN",frames.windows.len()*16)?;
+        for (r,plan) in raw.chunks_exact(16).zip(frames.windows) {
+            for (i,n) in plan.into_iter().enumerate(){
+                check(word(r,i*4)==n,"frame allocation table mismatch")?;
+            }
+        }
+        let remap = p.afio_map()?;
+        let afio = image.table("AFIO_PLAN", if remap == 0 { 0 } else { 4 })?;
+        if remap != 0 {
+            check(word(afio, 0) == remap, "AFIO selection mismatch")?;
+        }
+        let edges = p.exti_routes()?;
+        let edge = image.table("EDGE_PLAN", edges.len() * 6)?;
+        for (row, plan) in edge.chunks_exact(6).zip(&edges) {
+            check(row == plan, "EXTI route mismatch")?;
+        }
+        let rows = image.table("PINS", pads.len() * 8)?;
+        for (row, pin) in rows.chunks_exact(8).zip(pads) {
             check(
                 row == [
                     pin.bank,
@@ -584,6 +718,8 @@ fn verify_devices(p: &Project, image: &Image<'_>) -> Result<()> {
                     pin.af,
                     pin.open_drain as u8,
                     pin.high as u8,
+                    pin.pull,
+                    pin.speed,
                 ],
                 "pad table mismatch",
             )?;

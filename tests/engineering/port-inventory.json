@@ -1,0 +1,2829 @@
+{
+  "cubemx": {
+    "count": 2674,
+    "families": {
+      "STM32C0": 93,
+      "STM32F0": 111,
+      "STM32F1": 125,
+      "STM32F2": 47,
+      "STM32F3": 93,
+      "STM32F4": 211,
+      "STM32F7": 123,
+      "STM32G0": 188,
+      "STM32G4": 182,
+      "STM32H5": 75,
+      "STM32H7": 200,
+      "STM32L0": 179,
+      "STM32L1": 132,
+      "STM32L4": 260,
+      "STM32L5": 38,
+      "STM32MP": 232,
+      "STM32N6": 24,
+      "STM32U0": 48,
+      "STM32U3": 48,
+      "STM32U5": 162,
+      "STM32WB": 68,
+      "STM32WL": 35
+    },
+    "format": 1,
+    "packages": 2016,
+    "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+    "source": "local STM32CubeMX db/mcu/families.xml",
+    "terms": "local vendor data, redistribution excluded",
+    "version": "DB.6.0.150"
+  },
+  "drivers": {
+    "C031": {
+      "header_set": "73d795007893150260c2be75cdccbb12d1be5c1b1e183fd2d32bae932eb49863",
+      "headers": {
+        "stm32c0xx_hal.h": "ffac624026ba84a6abfea2e288871c080cb7d27ebcd51bc8226d9a83e105d2b6",
+        "stm32c0xx_hal_adc.h": "07e082080e85ce691e1373ce866604a990904e2292c1c726ab0e4344a77bc4ef",
+        "stm32c0xx_hal_adc_ex.h": "808c6f9ac30ffd064f6373dc804badf724a9f43c18e8795292e0e177300bd98f",
+        "stm32c0xx_hal_cortex.h": "8feba8aaf81914eed2a73bd21a756829fcace5148a45c499cdabfce00d18f3f6",
+        "stm32c0xx_hal_crc.h": "1e6ab2d90676d8c44b810259a1593ec8c3529fbc5fea55973d2be2da80d50832",
+        "stm32c0xx_hal_crc_ex.h": "e274cc75e128fc9724b60ea2c56c9da55bd44be88c8b98acc92b12d93db94a16",
+        "stm32c0xx_hal_def.h": "68944a3701ed47c9cde8a06af3b299d0b8989fbe3d0befc0356b98bde9d856f7",
+        "stm32c0xx_hal_dma.h": "c26150e12f1dd54552b5ae0dd7e4486510630ee39988c52f9be2ac643c259dfa",
+        "stm32c0xx_hal_dma_ex.h": "ab77f8eaa4c68d4b65cedc2b5292094a57bc098be51b8f657f265ad3bd0cdcdd",
+        "stm32c0xx_hal_exti.h": "38505cf5f79f7fe95d4e1e1c82afd457380eaf3aedbbfa56a726031f808f4960",
+        "stm32c0xx_hal_fdcan.h": "f09a00aa0fe6987185b1caf9ebf68eb6a63f76e14d736ad9f6b5893aacca8bce",
+        "stm32c0xx_hal_flash.h": "ea52c7b55ece5d01df542895e13ee7439b8e9d67064dafe1d614ed8ccba9477c",
+        "stm32c0xx_hal_flash_ex.h": "5fc85ccfb69d8a757eb573690b5476e791747653c15fc8db698158b801982342",
+        "stm32c0xx_hal_gpio.h": "2049a93e31c6b18fc8dd5418a2b9f5688d92ceb36f1a8d56ea1c5c6b919fbb69",
+        "stm32c0xx_hal_gpio_ex.h": "831cae14c3da5174159602ce044b15e8cbd7d112cf26da6542b0b5003b66e88c",
+        "stm32c0xx_hal_hcd.h": "f82d3b599fb03798e44dfaac6168917282873e11d6cf7981b0537b710a7ed07c",
+        "stm32c0xx_hal_i2c.h": "cf9d358030cd65d76471f8c13d3059a7e7cb412db5bc3d2f6e85bbdd241fef3b",
+        "stm32c0xx_hal_i2c_ex.h": "6d238eea559edda4f58f2302cf79443937fbdd5d0b0cecf61086c47cf06248b2",
+        "stm32c0xx_hal_i2s.h": "8649f005ff5161ca0846ed00bbee260a0c294e76dccef27f5f1e6e33f132262a",
+        "stm32c0xx_hal_irda.h": "158b337f620d990e8b36eff18c1f23df424154131f3ec2c3056f63073b545a9d",
+        "stm32c0xx_hal_irda_ex.h": "0b4daa45eb1469d9611a9f38f2e4bde6a51786cd37dcb064e8e350d28c79406d",
+        "stm32c0xx_hal_iwdg.h": "6e955a7f367557f8581a9ed54fe60477f98768d9e42663932cdbade112714331",
+        "stm32c0xx_hal_pcd.h": "372c24b8fc6c0cae0fcacb57abd46cf2bea6a6ad701ad6c26f55cd3920666980",
+        "stm32c0xx_hal_pcd_ex.h": "df2928811e529c0046089c4e09c64e5ce5758bf12e3334734a1f27222cc140a6",
+        "stm32c0xx_hal_pwr.h": "4831c2ed238e71e81de9fbac4d9c95cfb866f21984c5779be2287fdb8ec85f40",
+        "stm32c0xx_hal_pwr_ex.h": "e2546f04b4e589cbe294af3a56d24954ec694c80f9eb7fd8592cc0941e9b260c",
+        "stm32c0xx_hal_rcc.h": "92408ae6b8bc4c98ef0034a5e7370f6b31139b45dc719050049a8a94b8853166",
+        "stm32c0xx_hal_rcc_ex.h": "febd6ce1d1916a6e9087f24118a789d1c7ed8529e92efe4f3c5cf8f9835aa125",
+        "stm32c0xx_hal_rtc.h": "3ddf841c402f06dc1a93931b946704a77fc171b7f42868b7bc6e8707a2345bce",
+        "stm32c0xx_hal_rtc_ex.h": "16b3752568aabd6fce6ab14dcb2def9af5b9c99c1e1bbae2f7b7f6f0cbf511e1",
+        "stm32c0xx_hal_smartcard.h": "db4c99f8cbb7ce330a0d81f28201347af792ff7f93c7fdc74c27b17e7752ad80",
+        "stm32c0xx_hal_smartcard_ex.h": "62c7fe3e020934aa026eca95e7b0a24966b1eda88ae2398d253c2e668a9e72f1",
+        "stm32c0xx_hal_smbus.h": "044a10d9ffb51a3e3866db300e3b65ed597ec6de95ffbf1ef063cf697b90d6cc",
+        "stm32c0xx_hal_smbus_ex.h": "f2726a536507916727223beb46fb955777f41f063f5a0b849f9e510294e1d5b1",
+        "stm32c0xx_hal_spi.h": "e75386fcd7249e9688024cde6ab964c1e05fd88d0be71ac58f42a8b29a91d4d2",
+        "stm32c0xx_hal_spi_ex.h": "ee6ba178826faad0a43763be65e8bc5b6dc08f3b14cd9bb102d3d539ec3622ce",
+        "stm32c0xx_hal_tim.h": "f7e825dc535509b7897e1e0b2d9f1acda4093263832b2c91100ad22eb92f8165",
+        "stm32c0xx_hal_tim_ex.h": "4cf67d771b46ca56a8de393c846924420d00d7bf118cee37b3886a65b59667fb",
+        "stm32c0xx_hal_uart.h": "3c04acc58a0f6f4ab2f3bdbc2986f7ef1e440a1b4c218a81e8162cefd0421b34",
+        "stm32c0xx_hal_uart_ex.h": "5bc00d22fb6284866654d880672c094c6590e836a10b23685052e136ea826eeb",
+        "stm32c0xx_hal_usart.h": "96f9a4fca546d22d2aca7bf594190f3d2062b13112ea7b218dd62edeeb8422fc",
+        "stm32c0xx_hal_usart_ex.h": "e9be94065824854ee8ec2ed668619c68e9a657bbf0d262d73ff0104c6f7cf16b",
+        "stm32c0xx_hal_wwdg.h": "38592aa5a06228ae2795be05fbb0d7a2d1f291f43352bd7b5873382ecf42d93d",
+        "stm32c0xx_ll_adc.h": "dac5ca61e359b3b0b043daeab686ab09d15f48d445c5de70312c8596ff71d605",
+        "stm32c0xx_ll_bus.h": "93f2ef70394929c7c44ed63ff9b59015ff93619d7924cd253a0d10e1a17fb4bd",
+        "stm32c0xx_ll_cortex.h": "4692c2fd2b735ef9cfa5a2905f5c4d613870d7e8df85b1fdef7affe6c1a8c095",
+        "stm32c0xx_ll_crc.h": "496f4319ba612963f56a59455169227143bd8bdc7fef55dc3516e514d00bbb6a",
+        "stm32c0xx_ll_crs.h": "1dea4489d76482e748506bce47c1152de60e63d2cda08ec0173a2fc5adf99dcc",
+        "stm32c0xx_ll_dma.h": "ae67195963663869fc102371891df4e43db7c74fbdc73881a2a7989fa6a6ae32",
+        "stm32c0xx_ll_dmamux.h": "4e15c7634ae2720a69a4416e5497108afc81598df33e1f52ad24da0960234cff",
+        "stm32c0xx_ll_exti.h": "353cf4e4c073b0175e135bd808b2dd91f65b8d7cc43db39b66b08cad2c2f215f",
+        "stm32c0xx_ll_gpio.h": "ecc4f6b31a93d9f80f679b2037069abeb7d7c23b749538536fe81214e885cb3b",
+        "stm32c0xx_ll_i2c.h": "21bf0651c74dca1bef892f4318adbde0599543faa059e8d1398fa32914ee1f27",
+        "stm32c0xx_ll_iwdg.h": "a0ce458bacb0fcd6ffed8602e64ccfb648ba1e44e73270f9a232d5a13363c2d1",
+        "stm32c0xx_ll_pwr.h": "8e236863a33c6d3c628b430433a42715ae1fc7b86a0136cda8439b86b6315f23",
+        "stm32c0xx_ll_rcc.h": "b44ed35b2e8dfe24fe7735069c874a086cd4fa4981d5422c628742d383f2de15",
+        "stm32c0xx_ll_rtc.h": "7b32ee22c42c797942f66ad67c6a7330745e009913592598168751083b57b9c3",
+        "stm32c0xx_ll_spi.h": "02c24ff390ec4135adcd4efca01dc29482bbf60e461c9eb9c58476e753b85c67",
+        "stm32c0xx_ll_system.h": "93bead01fcfbf189816be2aa40fe1dc5bd2fcd8a97dbdf83f0ff1f3f35eabd86",
+        "stm32c0xx_ll_tim.h": "c3c6cfbae2e3ec6dbad948b19a123f0a4e43070c9a018af246b9f19d237613b6",
+        "stm32c0xx_ll_usart.h": "9fefc4c1ae2617884a5893ea540af362e38a637713ddcd674fe0929e924d39bf",
+        "stm32c0xx_ll_usb.h": "19670e2823c0c5b6933ccd6a5d323d36cbaa8b9966a8c79cf715062179c158cb",
+        "stm32c0xx_ll_utils.h": "104f41af5c49a4df796f8c462b15d61fb76d5ecf0877bef0685dcf1b3eb7487b",
+        "stm32c0xx_ll_wwdg.h": "5db139f2d6c5d8b3b2702c9de82fec4d2bcc4f1d71cae195746fbd63d5a2282a"
+      },
+      "license": {
+        "notice": "LICENSE.txt",
+        "redistribute": false,
+        "sha256": "bdc7b0f98db4846279336431024c49a01d578a2ea1d19ec68797bbe33e718d2d",
+        "terms": "STM32Cube package terms (see upstream package)"
+      },
+      "modules": {
+        "ADC": {
+          "hal": {
+            "declarations": 34,
+            "macros": 226,
+            "structures": 6
+          },
+          "ll": {
+            "declarations": 136,
+            "macros": 339,
+            "structures": 3
+          }
+        },
+        "BUS": {
+          "ll": {
+            "declarations": 28,
+            "macros": 54,
+            "structures": 0
+          }
+        },
+        "COMMON": {
+          "hal": {
+            "declarations": 27,
+            "macros": 243,
+            "structures": 1
+          }
+        },
+        "CORTEX": {
+          "hal": {
+            "declarations": 17,
+            "macros": 72,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 23,
+            "macros": 58,
+            "structures": 0
+          }
+        },
+        "CRC": {
+          "hal": {
+            "declarations": 10,
+            "macros": 40,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 21,
+            "macros": 15,
+            "structures": 0
+          }
+        },
+        "CRS": {
+          "ll": {
+            "declarations": 46,
+            "macros": 33,
+            "structures": 0
+          }
+        },
+        "DEF": {
+          "hal": {
+            "declarations": 0,
+            "macros": 13,
+            "structures": 2
+          }
+        },
+        "DMA": {
+          "hal": {
+            "declarations": 17,
+            "macros": 189,
+            "structures": 7
+          },
+          "ll": {
+            "declarations": 99,
+            "macros": 92,
+            "structures": 1
+          }
+        },
+        "DMAMUX": {
+          "ll": {
+            "declarations": 47,
+            "macros": 136,
+            "structures": 0
+          }
+        },
+        "EXTI": {
+          "hal": {
+            "declarations": 9,
+            "macros": 71,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 43,
+            "macros": 57,
+            "structures": 1
+          }
+        },
+        "FDCAN": {
+          "hal": {
+            "declarations": 74,
+            "macros": 247,
+            "structures": 12
+          }
+        },
+        "FLASH": {
+          "hal": {
+            "declarations": 20,
+            "macros": 158,
+            "structures": 3
+          }
+        },
+        "GPIO": {
+          "hal": {
+            "declarations": 10,
+            "macros": 150,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 26,
+            "macros": 53,
+            "structures": 1
+          }
+        },
+        "HCD": {
+          "hal": {
+            "declarations": 39,
+            "macros": 53,
+            "structures": 4
+          }
+        },
+        "I2C": {
+          "hal": {
+            "declarations": 59,
+            "macros": 119,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 137,
+            "macros": 84,
+            "structures": 1
+          }
+        },
+        "I2S": {
+          "hal": {
+            "declarations": 23,
+            "macros": 65,
+            "structures": 4
+          }
+        },
+        "IRDA": {
+          "hal": {
+            "declarations": 32,
+            "macros": 120,
+            "structures": 4
+          }
+        },
+        "IWDG": {
+          "hal": {
+            "declarations": 2,
+            "macros": 20,
+            "structures": 2
+          },
+          "ll": {
+            "declarations": 14,
+            "macros": 17,
+            "structures": 0
+          }
+        },
+        "PCD": {
+          "hal": {
+            "declarations": 55,
+            "macros": 57,
+            "structures": 6
+          }
+        },
+        "PWR": {
+          "hal": {
+            "declarations": 26,
+            "macros": 110,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 53,
+            "macros": 55,
+            "structures": 0
+          }
+        },
+        "RCC": {
+          "hal": {
+            "declarations": 29,
+            "macros": 647,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 117,
+            "macros": 161,
+            "structures": 1
+          }
+        },
+        "RTC": {
+          "hal": {
+            "declarations": 34,
+            "macros": 173,
+            "structures": 7
+          },
+          "ll": {
+            "declarations": 134,
+            "macros": 89,
+            "structures": 4
+          }
+        },
+        "SMARTCARD": {
+          "hal": {
+            "declarations": 37,
+            "macros": 194,
+            "structures": 5
+          }
+        },
+        "SMBUS": {
+          "hal": {
+            "declarations": 35,
+            "macros": 134,
+            "structures": 3
+          }
+        },
+        "SPI": {
+          "hal": {
+            "declarations": 32,
+            "macros": 112,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 128,
+            "macros": 107,
+            "structures": 2
+          }
+        },
+        "SYSTEM": {
+          "ll": {
+            "declarations": 86,
+            "macros": 148,
+            "structures": 0
+          }
+        },
+        "TIM": {
+          "hal": {
+            "declarations": 140,
+            "macros": 433,
+            "structures": 17
+          },
+          "ll": {
+            "declarations": 219,
+            "macros": 325,
+            "structures": 6
+          }
+        },
+        "UART": {
+          "hal": {
+            "declarations": 63,
+            "macros": 264,
+            "structures": 6
+          }
+        },
+        "USART": {
+          "hal": {
+            "declarations": 39,
+            "macros": 152,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 254,
+            "macros": 148,
+            "structures": 2
+          }
+        },
+        "USB": {
+          "ll": {
+            "declarations": 0,
+            "macros": 78,
+            "structures": 6
+          }
+        },
+        "UTILS": {
+          "ll": {
+            "declarations": 10,
+            "macros": 30,
+            "structures": 0
+          }
+        },
+        "WWDG": {
+          "hal": {
+            "declarations": 7,
+            "macros": 24,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 12,
+            "macros": 12,
+            "structures": 0
+          }
+        }
+      },
+      "scope": "lexical inventory before preprocessing, no claim of chip or backend support",
+      "version": "1.4.1"
+    },
+    "F103": {
+      "header_set": "423c7e4b709fb72d94e82494db51c8fa8f025f24539c097ccf5265af7cb46bbf",
+      "headers": {
+        "stm32f1xx_hal.h": "cc3851d46bc92478fe355f8b1fedd013deaa70da5e8e4136ce5cbb2536519803",
+        "stm32f1xx_hal_adc.h": "2d9b47cc8d9700a82289829e6f7aebb882924e424820fb8f3f50fac54c640f06",
+        "stm32f1xx_hal_adc_ex.h": "fa07219917a8e7a10c921e90778598e84cd884855dce3bff865354e9c0acdc22",
+        "stm32f1xx_hal_can.h": "b414b24743ba4cd95c44a02056534ed57e54e56410619625c94dce205e13f84a",
+        "stm32f1xx_hal_cec.h": "6755ea6b81c85ecac52bbbad1424a07886769e5afd237d60a80a4297f734d8cf",
+        "stm32f1xx_hal_cortex.h": "11ef612e231958eb9f3d4f825cda6bed35bd482996ecbf51f34b5ee7d84371f7",
+        "stm32f1xx_hal_crc.h": "e2af098d3c779777dbe668b6cf51ae0d130e6fd49872b926d4767c8587c86337",
+        "stm32f1xx_hal_dac.h": "575a732ea7c27e44743af921bd2c63449df1eae510cb6bef67259000586e308c",
+        "stm32f1xx_hal_dac_ex.h": "870d3f0e38e2ef8b3c539273501627ad95fb98860c95197dccdd17c693869dc3",
+        "stm32f1xx_hal_def.h": "377e7fc68715cfb6d09715e9d77bd5cee09e79f00479f502d3191016c3c388dd",
+        "stm32f1xx_hal_dma.h": "22cbcbf02ef1867f0d9bbf28c600c9aeb71a7d221608449ae64cb48339687928",
+        "stm32f1xx_hal_dma_ex.h": "1b09d5229c87587ab894fc3237182a7027b1672a20433b9659433fb978e459f3",
+        "stm32f1xx_hal_eth.h": "f9a3ae442f95e93ea0a9631de54ef4ebc0b1a3fb06873fd7cf7a228eb636292e",
+        "stm32f1xx_hal_exti.h": "745bd5b830259f613d116286a445d18c26677a72170117f2b35b7e0607fd563c",
+        "stm32f1xx_hal_flash.h": "fc9d0c2df0c277cbcb37a5baca8e0b6f112e4c7e879dc753b62aa9095732fff5",
+        "stm32f1xx_hal_flash_ex.h": "6bdda70eea1f54de098cf7033091c1d367e40043e3e0759ec08700718d38ab35",
+        "stm32f1xx_hal_gpio.h": "3ae8ac366a2a55952fc4bada166e88f6d15fb884492048191f267f79ffa73d44",
+        "stm32f1xx_hal_gpio_ex.h": "769eb507539209ec99906cb586e60c760c96ffcede2754e5c43717404e3f18de",
+        "stm32f1xx_hal_hcd.h": "61050636eee90df55f8b4accfd8aae5f85dca72a41482fe01826f82eed61a0fc",
+        "stm32f1xx_hal_i2c.h": "ffc3f56f746113bab72283e016999760da95384d815e5e7dd8899cb551c0c84a",
+        "stm32f1xx_hal_i2s.h": "b8968e8b497e1cfcffcb60f059756285cc9295a9b9ad2ce79a3a41ce9417aafa",
+        "stm32f1xx_hal_irda.h": "426eb355a63f73eef03fd3f546789b33e66a760bbd96cb1918189d495049a657",
+        "stm32f1xx_hal_iwdg.h": "883be5c6a54c902ec982659bfe91641c6d7e92a61526046c8da2c355c1189015",
+        "stm32f1xx_hal_mmc.h": "4869685c021f5de1c9ea8109ad9e614f9a407194abffb79e33db965d2b13b0d2",
+        "stm32f1xx_hal_nand.h": "9137f0f54f75c2a16973665a4502cad7d1b19048cba87bc3a803aae0c947a6f9",
+        "stm32f1xx_hal_nor.h": "95556598255baa0c6a1f500d71a6129bb54a1872c2c406d1819cb05ed24e7eb1",
+        "stm32f1xx_hal_pccard.h": "90cefcab079945175d9df6666f174968a976635688704a80bbb775dd18483b7a",
+        "stm32f1xx_hal_pcd.h": "8f59dc170ba07d1466471742e39bde67b03db84bfb968a7e1152df5ac0b4ab72",
+        "stm32f1xx_hal_pcd_ex.h": "5d1c4892ffd05dff9ec40eb36dc528b9e4f6967c5abd8679348b9a930a30b0b0",
+        "stm32f1xx_hal_pwr.h": "1353dc09e32e7e6ec686b725b80981a9286c7e8b5383f8f4259f672470d481c3",
+        "stm32f1xx_hal_rcc.h": "8bf099bedb0c4fa035df81520f99e289464293b27e71d7e8759c8d5160ce8ac1",
+        "stm32f1xx_hal_rcc_ex.h": "ed9ac1b6349ed0989367a1daa82819390dcefec0f6cef6fa432e09b2c9ea0adc",
+        "stm32f1xx_hal_rtc.h": "d40036081e7da3f8279cbd8a3350de5c38d9f76460bf64237feb89fac095b138",
+        "stm32f1xx_hal_rtc_ex.h": "b76fe83e190fe429c14cdb1f8f736e9f5e59bcff8eba3c563a552982a80a12c4",
+        "stm32f1xx_hal_sd.h": "8cc0886f1070d1836e1d235422c3390fe7a59c674e5af568a185d1981d178d8d",
+        "stm32f1xx_hal_smartcard.h": "aeaa088f9ae6e0213f936d1bffea2e589a66d3c600cc4f094aba423a3da3af6a",
+        "stm32f1xx_hal_spi.h": "261464a3f9e9ad0c8c6390eeec680f1bbf87cf5c72c80008ada16928070446e9",
+        "stm32f1xx_hal_sram.h": "a5cad3ab0018028d7152b5e982a41a3d031ecc06d83081f34bb9c5e1e6d82f0b",
+        "stm32f1xx_hal_tim.h": "7a3dac99a810297b21b785846927dea4b1a43f854b2bd19e0f6b3af767e4eda9",
+        "stm32f1xx_hal_tim_ex.h": "21f24eb4e1b8eaeeb50240dbb0c177619f55cd4b12e366ddf4105c269ff628ac",
+        "stm32f1xx_hal_uart.h": "949edfcd2021d8c73c5eb36d5cc1fb995b6f7a19fc084121b340c7502d33c135",
+        "stm32f1xx_hal_usart.h": "c1d22f67bae13e079d2b241ab70a3e78fc7e930d9309adfde224604921e20dc4",
+        "stm32f1xx_hal_wwdg.h": "500573bd8972657040c6647e7eb89cdb3e4f7d2628396a9124c54dde91e1b99f",
+        "stm32f1xx_ll_adc.h": "fe109e162ec888be59a63f8a0e424c53d98f18ea0066ab55cb6851b7005fa9ee",
+        "stm32f1xx_ll_bus.h": "6680693a685a8ed0d09d9c6901328ac23bb207ecc9d68e9521b66cf09c8f75a8",
+        "stm32f1xx_ll_cortex.h": "e46032e4e08ce856c204f91f28018dc4ac59f4b8ea24e3bf0f5a609a4ba7bb32",
+        "stm32f1xx_ll_crc.h": "b18138e2d95e4a1b475f803e1101c5c8a8f7695daa238a457e8cc67a9dbc18f2",
+        "stm32f1xx_ll_dac.h": "4694dd5e6161e3141d73add1c1038e5ed17f8d080c3efd7d646ecfd88addc27c",
+        "stm32f1xx_ll_dma.h": "1a0eba87b8820b996098d1be8d09ab3df996845cf1c1fa5b536cbf6bce8fe16d",
+        "stm32f1xx_ll_exti.h": "9f816072941e79763cbc048fe03bf803fd81bf0a0ade876d74a49be8620bfde5",
+        "stm32f1xx_ll_fsmc.h": "0a808446ca60b01993b95944bd4ce442ecdf32d35bb8f6b74e5e606906cb52fb",
+        "stm32f1xx_ll_gpio.h": "d2fe5810dc0640bfc6f10be30162425d6b0004444bc40cb5d62257b6f21338fe",
+        "stm32f1xx_ll_i2c.h": "c9badccf9c259342e7032d3935ca7dc286bbb401a5d37ad8b20f570d6e41e09d",
+        "stm32f1xx_ll_iwdg.h": "f147c46c3a7394c84a90792b6552de08de130dce4087d2e9b810f593f2b8d881",
+        "stm32f1xx_ll_pwr.h": "4e706bc7ad93abf9e67433d7c46abf777e74d9036fa03a16380348c118b8c998",
+        "stm32f1xx_ll_rcc.h": "8f9653c499ac50a5d874c2606091b1a2fbed71aae7d25e70d9d518337d7922ed",
+        "stm32f1xx_ll_rtc.h": "fb1fba2c068cedc93b5cd33a76a9e2a072b86c39cdcd88894f4d3649a51c05a2",
+        "stm32f1xx_ll_sdmmc.h": "a9b150c9e496fe646d7987ff1fdcfe541037e45e788bfc27dcb7f8276f4e6d12",
+        "stm32f1xx_ll_spi.h": "aa8d53561d7617de21e1caf4de8a8ad8502b9a9a74e37b5366a81e984dffdf0f",
+        "stm32f1xx_ll_system.h": "5506acce915aad3a1d0a93f17a07eb2c26c731808dc77c28014eef081c3824bb",
+        "stm32f1xx_ll_tim.h": "3400329643cad2343f8c357788d5689e8b8db861bd0b1ef953537b45a0e56875",
+        "stm32f1xx_ll_usart.h": "8684e487827c318256ba7ae36841bd2c7fa2438c0cc5c8aa36b555f607873e77",
+        "stm32f1xx_ll_usb.h": "2bd0a33a370a330a7187e71393097660c74093d29ae7a7389d9bab7cbcaaba8c",
+        "stm32f1xx_ll_utils.h": "decb7156d26dc56db7ed76c06c71533ca579905b80824b178749a03a2f224a1b",
+        "stm32f1xx_ll_wwdg.h": "ef04923836a8f0549c904d2bdca3b0cc975f34302aff440a5732f04a7cd8c6c2"
+      },
+      "license": {
+        "notice": "LICENSE.txt",
+        "redistribute": false,
+        "sha256": "d5a162f3eaf2b7b6762f00700017cae5695ebbdce7932fead8316448baafd9c1",
+        "terms": "STM32Cube package terms (see upstream package)"
+      },
+      "modules": {
+        "ADC": {
+          "hal": {
+            "declarations": 37,
+            "macros": 248,
+            "structures": 7
+          },
+          "ll": {
+            "declarations": 88,
+            "macros": 334,
+            "structures": 4
+          }
+        },
+        "BUS": {
+          "ll": {
+            "declarations": 15,
+            "macros": 62,
+            "structures": 0
+          }
+        },
+        "CAN": {
+          "hal": {
+            "declarations": 38,
+            "macros": 149,
+            "structures": 7
+          }
+        },
+        "CEC": {
+          "hal": {
+            "declarations": 18,
+            "macros": 60,
+            "structures": 4
+          }
+        },
+        "COMMON": {
+          "hal": {
+            "declarations": 25,
+            "macros": 48,
+            "structures": 1
+          }
+        },
+        "CORTEX": {
+          "hal": {
+            "declarations": 20,
+            "macros": 82,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 25,
+            "macros": 64,
+            "structures": 0
+          }
+        },
+        "CRC": {
+          "hal": {
+            "declarations": 7,
+            "macros": 5,
+            "structures": 2
+          },
+          "ll": {
+            "declarations": 6,
+            "macros": 3,
+            "structures": 0
+          }
+        },
+        "DAC": {
+          "hal": {
+            "declarations": 30,
+            "macros": 71,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 41,
+            "macros": 90,
+            "structures": 1
+          }
+        },
+        "DEF": {
+          "hal": {
+            "declarations": 0,
+            "macros": 13,
+            "structures": 2
+          }
+        },
+        "DMA": {
+          "hal": {
+            "declarations": 12,
+            "macros": 78,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 97,
+            "macros": 92,
+            "structures": 1
+          }
+        },
+        "ETH": {
+          "hal": {
+            "declarations": 22,
+            "macros": 452,
+            "structures": 7
+          }
+        },
+        "EXTI": {
+          "hal": {
+            "declarations": 9,
+            "macros": 50,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 19,
+            "macros": 45,
+            "structures": 1
+          }
+        },
+        "FLASH": {
+          "hal": {
+            "declarations": 17,
+            "macros": 161,
+            "structures": 4
+          }
+        },
+        "FSMC": {
+          "ll": {
+            "declarations": 0,
+            "macros": 127,
+            "structures": 5
+          }
+        },
+        "GPIO": {
+          "hal": {
+            "declarations": 11,
+            "macros": 159,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 136,
+            "macros": 81,
+            "structures": 1
+          }
+        },
+        "HCD": {
+          "hal": {
+            "declarations": 30,
+            "macros": 20,
+            "structures": 3
+          }
+        },
+        "I2C": {
+          "hal": {
+            "declarations": 53,
+            "macros": 93,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 106,
+            "macros": 52,
+            "structures": 1
+          }
+        },
+        "I2S": {
+          "hal": {
+            "declarations": 23,
+            "macros": 65,
+            "structures": 4
+          }
+        },
+        "IRDA": {
+          "hal": {
+            "declarations": 32,
+            "macros": 61,
+            "structures": 4
+          }
+        },
+        "IWDG": {
+          "hal": {
+            "declarations": 2,
+            "macros": 18,
+            "structures": 2
+          },
+          "ll": {
+            "declarations": 11,
+            "macros": 16,
+            "structures": 0
+          }
+        },
+        "MMC": {
+          "hal": {
+            "declarations": 29,
+            "macros": 74,
+            "structures": 6
+          }
+        },
+        "NAND": {
+          "hal": {
+            "declarations": 26,
+            "macros": 33,
+            "structures": 6
+          }
+        },
+        "NOR": {
+          "hal": {
+            "declarations": 20,
+            "macros": 19,
+            "structures": 6
+          }
+        },
+        "PCCARD": {
+          "hal": {
+            "declarations": 16,
+            "macros": 55,
+            "structures": 4
+          }
+        },
+        "PCD": {
+          "hal": {
+            "declarations": 50,
+            "macros": 101,
+            "structures": 6
+          }
+        },
+        "PWR": {
+          "hal": {
+            "declarations": 17,
+            "macros": 48,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 21,
+            "macros": 23,
+            "structures": 0
+          }
+        },
+        "RCC": {
+          "hal": {
+            "declarations": 21,
+            "macros": 633,
+            "structures": 6
+          },
+          "ll": {
+            "declarations": 110,
+            "macros": 199,
+            "structures": 1
+          }
+        },
+        "RTC": {
+          "hal": {
+            "declarations": 33,
+            "macros": 139,
+            "structures": 8
+          },
+          "ll": {
+            "declarations": 55,
+            "macros": 55,
+            "structures": 3
+          }
+        },
+        "SD": {
+          "hal": {
+            "declarations": 30,
+            "macros": 70,
+            "structures": 7
+          }
+        },
+        "SDMMC": {
+          "ll": {
+            "declarations": 0,
+            "macros": 307,
+            "structures": 3
+          }
+        },
+        "SMARTCARD": {
+          "hal": {
+            "declarations": 28,
+            "macros": 103,
+            "structures": 4
+          }
+        },
+        "SPI": {
+          "hal": {
+            "declarations": 31,
+            "macros": 77,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 108,
+            "macros": 80,
+            "structures": 2
+          }
+        },
+        "SRAM": {
+          "hal": {
+            "declarations": 20,
+            "macros": 2,
+            "structures": 3
+          }
+        },
+        "SYSTEM": {
+          "ll": {
+            "declarations": 22,
+            "macros": 32,
+            "structures": 0
+          }
+        },
+        "TIM": {
+          "hal": {
+            "declarations": 134,
+            "macros": 327,
+            "structures": 16
+          },
+          "ll": {
+            "declarations": 190,
+            "macros": 201,
+            "structures": 6
+          }
+        },
+        "UART": {
+          "hal": {
+            "declarations": 47,
+            "macros": 98,
+            "structures": 4
+          }
+        },
+        "USART": {
+          "hal": {
+            "declarations": 30,
+            "macros": 77,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 139,
+            "macros": 63,
+            "structures": 2
+          }
+        },
+        "USB": {
+          "ll": {
+            "declarations": 0,
+            "macros": 80,
+            "structures": 6
+          }
+        },
+        "UTILS": {
+          "ll": {
+            "declarations": 12,
+            "macros": 6,
+            "structures": 2
+          }
+        },
+        "WWDG": {
+          "hal": {
+            "declarations": 7,
+            "macros": 20,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 12,
+            "macros": 8,
+            "structures": 0
+          }
+        }
+      },
+      "scope": "lexical inventory before preprocessing, no claim of chip or backend support",
+      "version": "1.1.10"
+    },
+    "F407": {
+      "header_set": "fdef1ee0c8eb242c0f9dd0418fc4196fe4d19b488b4933a3698ca805ae748626",
+      "headers": {
+        "stm32f4xx_hal.h": "78f46c52267d3bb7a68349fbf02ecd9f6e2e375e3feb80ac0829a870bddcd514",
+        "stm32f4xx_hal_adc.h": "5a9cd8e4b06ea0bda4a6f0568cf581a214461ef0fa8f15f39fa8599aa0399ff2",
+        "stm32f4xx_hal_adc_ex.h": "10d9c6114a3c455342ad6e897a26adc29c03ec1c08165b4d640dc165ae4cfb24",
+        "stm32f4xx_hal_can.h": "156a053140eee5068cb468d86438930558761e12a44c14af1bb86e03f3dffb6a",
+        "stm32f4xx_hal_cec.h": "3063a79b9df5f46b0a894058ad79bf8bb2915954052c22e9b140c3fd7472638e",
+        "stm32f4xx_hal_cortex.h": "9a63853adf125773901e75451eac8431680a4a31f9e0bf53f1f2b6a878215255",
+        "stm32f4xx_hal_crc.h": "eff2b1b7b7c895555685c382c84ccafbfe24de57a5df175dd2865b5684b3a942",
+        "stm32f4xx_hal_cryp.h": "0f76ab5c5bb0515ec2c5e7e69ca17ea16e05fefb1c2dab0aa4fb34e410f270aa",
+        "stm32f4xx_hal_cryp_ex.h": "1a403b383046f2a49fc38c560552679db46d47569c51e701afb2617fe90ec570",
+        "stm32f4xx_hal_dac.h": "b84d5632295630a4958a3862e19ffc48da63b4f95e020a75e2f3ee2c0b69963e",
+        "stm32f4xx_hal_dac_ex.h": "e7e8ff596898730076578d05b9c007d6aa423aec2a485002a6159a845f2416d2",
+        "stm32f4xx_hal_dcmi.h": "dc14d2b7f0e1dfd1d9a74a06bbb8b4cf85a517ffc80dcdbce352edf1ad448e4c",
+        "stm32f4xx_hal_dcmi_ex.h": "3d6661d3458f01163bb5c6ecc761bb7cc6958580c52c82b56d7cfe170c92ac7d",
+        "stm32f4xx_hal_def.h": "c6f30eaa09b8a72e7f503c757f312745ec10c317d37d568500dccab9587c1a6b",
+        "stm32f4xx_hal_dfsdm.h": "593045c817900ac60be772eb6c3df079ffe53f8c79d42434c6b419d49615e726",
+        "stm32f4xx_hal_dma.h": "4dc4d29c8930a5ec06b6f4b13480bed13c238d2674b3afac47e6f71b2ae25b98",
+        "stm32f4xx_hal_dma2d.h": "ba23817105830b1ed31a125f231a85acb28612dfecf008d85d8085eaddc7d982",
+        "stm32f4xx_hal_dma_ex.h": "8aa0a347b502d924077675ad9bb446cf40b3a6dab47cf8a6b5a9f9e21dbfcf20",
+        "stm32f4xx_hal_dsi.h": "1d741148e24470c41eda7cf33d243f47110384ff801276871ac3a3b21b857d89",
+        "stm32f4xx_hal_eth.h": "3583266b5646b70884bfd7d9337c6c88de7eeed5d390c5c0cdf4c05dfe21f011",
+        "stm32f4xx_hal_exti.h": "e786fc8c276267ec0650ab0fc5853b2ca63697131947321a4e7e7175554c3b04",
+        "stm32f4xx_hal_flash.h": "b0d68b1b3ef9172687986cbaab80e0bad907e08993ef1766eb5599035131a173",
+        "stm32f4xx_hal_flash_ex.h": "378a5935985e09b5c3b396b482a9c3e725e2b2075aa297c8c85bdb352fd938d7",
+        "stm32f4xx_hal_fmpi2c.h": "697b99dfac67b75ec1b8db1fd3e94cc7fb796f7ad792d7de81997c4fb40d3e37",
+        "stm32f4xx_hal_fmpi2c_ex.h": "b3e73a258dabb5eee4d4b1ac0f7cf0e31b649f834087fd003a439a5f603a6140",
+        "stm32f4xx_hal_fmpsmbus.h": "2998aea5d8e974640567ceb9fa03218937ed1a64c4ac4dfa414a83391a4e4827",
+        "stm32f4xx_hal_fmpsmbus_ex.h": "a066c64f67ef4cd20a46525659b6bccfcb0a2793cd1aaa22db30683ec4f1ca13",
+        "stm32f4xx_hal_gpio.h": "5829d91f2e060d30f5798dc71e4fef5d7ffa7d99da21e751ee03d527d664307f",
+        "stm32f4xx_hal_gpio_ex.h": "d1c0d56f693489b4e4e25708e1c4877d483883887fb6db6a7eed500132fe4394",
+        "stm32f4xx_hal_hash.h": "615df74aa600e4ae1b47e29879ead3170779a247468ba58da0562eefe772360e",
+        "stm32f4xx_hal_hash_ex.h": "c240e8c02725bd0ad72d76ceba95c5e7eadd2baf7b180b99923645b65edfcbf9",
+        "stm32f4xx_hal_hcd.h": "69875946cd9e334b756adb8a24aba20a2e6536465212deb14c9cf8f1c604e728",
+        "stm32f4xx_hal_i2c.h": "80d2996918dc151f7d0c17a025f13571cb60916ac560996471872dc3dfa58342",
+        "stm32f4xx_hal_i2c_ex.h": "d46fb65afdc6181b0cea8f80db433d102099734183b1dbcffee4c0682f4ee112",
+        "stm32f4xx_hal_i2s.h": "622d40b1c6b81f3e337c5a4344d22f4b87e1fea06506c2046e911a831fbe9db7",
+        "stm32f4xx_hal_i2s_ex.h": "079b95ee1435ae1c7ef79ff141a923902f5e06f7d6c6c6cd2947d21f8000df20",
+        "stm32f4xx_hal_irda.h": "705b5bcd6df7724b7bf72073c2182c43ca11335aaf1c0882548e0a9644a79ca7",
+        "stm32f4xx_hal_iwdg.h": "737303d56608ec998baf5261a3127af25ac0e0b428044ea0a0039ef85c8020ab",
+        "stm32f4xx_hal_lptim.h": "acd50684144d64a15225089c71cbc5145cef7cd27f667cc7eed67c45beae3ed7",
+        "stm32f4xx_hal_ltdc.h": "0552ce4a73251df3c9c0c68ce39182cb314de0ecb68f410159adffc74411f51d",
+        "stm32f4xx_hal_ltdc_ex.h": "8aade2c9387af97470972a4847cb44389ed8f36470f9bf28c1150ed3e049a9e8",
+        "stm32f4xx_hal_mmc.h": "76382525a4025df1c598f5b2ffb85bd10186e180731ee6bdce9c0522dd090292",
+        "stm32f4xx_hal_nand.h": "d37812ba20cd600b30c4661cd5bab668f3bd1ea7704192b8459233bb38bf28a0",
+        "stm32f4xx_hal_nor.h": "c919f20851071da70fb4c0cd741c7d86d2ccb727b521f8bb88401d0b42eab33c",
+        "stm32f4xx_hal_pccard.h": "fad7528d1b70fca961d44d5ed98ab1a8d6f16f7c66c0ce25d81790662cc6960d",
+        "stm32f4xx_hal_pcd.h": "bad5a9296217fe57caf6b089f5d61c040bcadb7efc5f97ca1b2bd7d0173e5a5f",
+        "stm32f4xx_hal_pcd_ex.h": "cd936f63a9bb1adc50f0d0576ceb22601c96a6e2aef249496b88d353c72f9347",
+        "stm32f4xx_hal_pwr.h": "2a8a5905165b97971b44b5f0768e55ed30f28659d0bdf40dfc3e0eb9b1a34e1e",
+        "stm32f4xx_hal_pwr_ex.h": "3f0cac843abd6c0ae3ef9a4edc6353b6f96052f8d297bf8a474f23bdd9a1576b",
+        "stm32f4xx_hal_qspi.h": "b2223edb674febbdaee664a49718393feab5a7ea0f5ae1aff83723ca710fd13d",
+        "stm32f4xx_hal_rcc.h": "5d271e215214b0d83307e4ca3c85a90c3b36d101cd75e26b6f4b3b98a37c59ee",
+        "stm32f4xx_hal_rcc_ex.h": "35780221cccec55b0954cd47725c415304eec98a80626589ef15737e650684a9",
+        "stm32f4xx_hal_rng.h": "c73b03784ca1a0b7863e5d398081532f65bb59628c66938cd661d8cea67b05f9",
+        "stm32f4xx_hal_rtc.h": "35308fa04edace45700a0f3763d6f33603bec77350f8e062314281a1bda87bbd",
+        "stm32f4xx_hal_rtc_ex.h": "6bfea1d293bc1808af901ce23bedc2085acd1fd153a0f9e14b510b1d6c0db78d",
+        "stm32f4xx_hal_sai.h": "3009a283068d53cd188d9a39dc2ee8381b4b85c24f04ef0cda03fa191a81c022",
+        "stm32f4xx_hal_sai_ex.h": "0e56fde228c7837e9a012c1e5e5f7f7f7ab7910ee511d632b016e2148c159262",
+        "stm32f4xx_hal_sd.h": "139c6829c09f67f0921bba0d6235c77a51c836b964d74d2fc0ea133fd749eee0",
+        "stm32f4xx_hal_sdram.h": "d3360a288a893fe3e08609a7d5dc5847697fd72b218b2df46b0d36d7e4459a4d",
+        "stm32f4xx_hal_smartcard.h": "8a3f1f86e6c92228984ff962079f11ca1363825809dd62242a78168c5557759d",
+        "stm32f4xx_hal_smbus.h": "3b52fa33258b788209af04f734eb69ada3ed5dc4c5feec5b0cc146d8754e5a76",
+        "stm32f4xx_hal_spdifrx.h": "d62b51a8fe382355b8a17444ab4b9b47a61ec415c1cbd273338a0bc5ccab33ae",
+        "stm32f4xx_hal_spi.h": "e730add583cea97e8259568f325f3a13147ffe05331120373cacf86acfba6676",
+        "stm32f4xx_hal_sram.h": "9823a21a4e0dc598980bf4f2cd207f229472e34fb5b380a0f70fe1f0f2dc2f02",
+        "stm32f4xx_hal_tim.h": "2c9657141076a59146e3830f8b23b7bc730236c7b618dcee00ce2919d6d11cc9",
+        "stm32f4xx_hal_tim_ex.h": "caba7038fd35f65d7369e2e2262ccad59b59e7f66729a322966e2824fca902b9",
+        "stm32f4xx_hal_uart.h": "5d79bf1566c0767f1985fcd106412d6cd4bdecad978aa8a5b2995320191c8040",
+        "stm32f4xx_hal_usart.h": "91c9cd7cfa65ecc90ffba6b22fea54594d10ed537eeb59b800c8be50d86e95d3",
+        "stm32f4xx_hal_wwdg.h": "107147b0e83cdd112c10af34fdd5264aaf388cf5304b33a2e5cbbbe3b48b0a9a",
+        "stm32f4xx_ll_adc.h": "3d52c9dfe3ecd03b1f66003d0c8f20b850b5885b1d365f27de34978517342d9b",
+        "stm32f4xx_ll_bus.h": "dd633fe4127649dd610dd9d9841599ed554a145fdde20ae4ea085cfd5210c9e5",
+        "stm32f4xx_ll_cortex.h": "b7c6d00b91d1df94ee68104735ad09e1e19c5dc5d526f1b74025c831353a9815",
+        "stm32f4xx_ll_crc.h": "ee184aaba900f62c41870c96e1bae9419b84128b90209f337faf8d05b8966089",
+        "stm32f4xx_ll_dac.h": "5cddda6e96625e84de5de5ed4518871849b49742792b1476554610f1c559634f",
+        "stm32f4xx_ll_dma.h": "94f66c2401fc2753a1832fb1dd96f2cfa7ba665879ba4d6b85de5cf8e444a6a3",
+        "stm32f4xx_ll_dma2d.h": "b85067c8cfd4d95a9df4e58a8ddbbcb45b8020840d6256a3d547d71a08212175",
+        "stm32f4xx_ll_exti.h": "96329e1fc07ea1d7db3a7970af4d97a5172e29cf9be5e7a45b7a011c960a33b9",
+        "stm32f4xx_ll_fmc.h": "507cc63950c058ec8e3ec272eb51c66a621159dd37b06c73cd81a9978488b1e8",
+        "stm32f4xx_ll_fmpi2c.h": "dcf846fb2ccb8c74d1c6fe95d9107753230a06a5aefe9cd290c747f88584f8cc",
+        "stm32f4xx_ll_fsmc.h": "895ca7787763d4b72432664e46217031925af391c5ee3485551ac7b898141724",
+        "stm32f4xx_ll_gpio.h": "b874a353f6075b18a7b352f8eac77497c32eff162ec0005be4c75346fdff3908",
+        "stm32f4xx_ll_i2c.h": "3e2af1eab1a3e6f4c59f24b3c880b8de8b5deb03086bad482417230551c97a34",
+        "stm32f4xx_ll_iwdg.h": "dcd3378833cb6346e93061ac688925f8b6ed41a2247a1f908df3ac94f86b54f5",
+        "stm32f4xx_ll_lptim.h": "ad0f72f62f6b470f92ce916e2c83351b253407b8e864b65fc25133ae714d7417",
+        "stm32f4xx_ll_pwr.h": "187dec9842b95cf7f2a448bbb7a2c1b98ac8c8d0ea69d68cbcd5b05c4eaeb6b9",
+        "stm32f4xx_ll_rcc.h": "e7f35b31956cc376aacf5406aceefd897ae8bc9fc9bbf164411ed30627d2c0ef",
+        "stm32f4xx_ll_rng.h": "1e3f65f113b72eafbfd2438a35e0e2db809b88a0820007d4843fac28e51315b0",
+        "stm32f4xx_ll_rtc.h": "fa0bbdaab1abb305241ac7607d463658e7cead18142e0e9c0cf13adfc709d9c2",
+        "stm32f4xx_ll_sdmmc.h": "b4c523dba66ad3205b6ff89c745d7122ef5fe982d263f51d9785b216f825c7b8",
+        "stm32f4xx_ll_spi.h": "2740a4a9299de7e5bc68be9fd7d2ce446d30af052fe2fe4db0980bd973b9a3d2",
+        "stm32f4xx_ll_system.h": "fef5ea5a5bfb7f2c4059fb2c1262d884f0f25b379a3a982ddefd81c50ed5cd89",
+        "stm32f4xx_ll_tim.h": "1d50f33852c44954412eb5d570445dd6b9d059c6b0a2c5c585d4aa090b819446",
+        "stm32f4xx_ll_usart.h": "7c20ff842f7840d8d5b177d1283a5cff886e3de9cf0296e188ee196e3259506d",
+        "stm32f4xx_ll_usb.h": "489d98fb9acf732f434bce6f38a7e2d7235e0600f0a690ed4ab5a0d384dfed55",
+        "stm32f4xx_ll_utils.h": "e73cef80b9ae23f121d3a51f1206eff50b92842f81740b038ed4f78680df64f7",
+        "stm32f4xx_ll_wwdg.h": "1cfc146dbb83c3f4609cc1aff0e1bab0159cb3fb5a3c51342f3d28ff71f4f2ab"
+      },
+      "license": {
+        "notice": "LICENSE.md",
+        "redistribute": false,
+        "sha256": "1870fa4284e5f2efd73438bce1eb7b169f7574b509fb958a69219df98ff2c642",
+        "terms": "BSD-3-Clause"
+      },
+      "modules": {
+        "ADC": {
+          "hal": {
+            "declarations": 36,
+            "macros": 221,
+            "structures": 7
+          },
+          "ll": {
+            "declarations": 115,
+            "macros": 420,
+            "structures": 4
+          }
+        },
+        "BUS": {
+          "ll": {
+            "declarations": 35,
+            "macros": 100,
+            "structures": 0
+          }
+        },
+        "CAN": {
+          "hal": {
+            "declarations": 38,
+            "macros": 149,
+            "structures": 7
+          }
+        },
+        "CEC": {
+          "hal": {
+            "declarations": 18,
+            "macros": 113,
+            "structures": 3
+          }
+        },
+        "COMMON": {
+          "hal": {
+            "declarations": 29,
+            "macros": 54,
+            "structures": 1
+          }
+        },
+        "CORTEX": {
+          "hal": {
+            "declarations": 21,
+            "macros": 82,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 26,
+            "macros": 64,
+            "structures": 0
+          }
+        },
+        "CRC": {
+          "hal": {
+            "declarations": 7,
+            "macros": 5,
+            "structures": 2
+          },
+          "ll": {
+            "declarations": 6,
+            "macros": 3,
+            "structures": 0
+          }
+        },
+        "CRYP": {
+          "hal": {
+            "declarations": 24,
+            "macros": 67,
+            "structures": 4
+          }
+        },
+        "DAC": {
+          "hal": {
+            "declarations": 30,
+            "macros": 69,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 41,
+            "macros": 88,
+            "structures": 1
+          }
+        },
+        "DCMI": {
+          "hal": {
+            "declarations": 23,
+            "macros": 86,
+            "structures": 6
+          }
+        },
+        "DEF": {
+          "hal": {
+            "declarations": 0,
+            "macros": 13,
+            "structures": 2
+          }
+        },
+        "DFSDM": {
+          "hal": {
+            "declarations": 77,
+            "macros": 180,
+            "structures": 17
+          }
+        },
+        "DMA": {
+          "hal": {
+            "declarations": 16,
+            "macros": 114,
+            "structures": 6
+          },
+          "ll": {
+            "declarations": 147,
+            "macros": 77,
+            "structures": 1
+          }
+        },
+        "DMA2D": {
+          "hal": {
+            "declarations": 33,
+            "macros": 75,
+            "structures": 6
+          },
+          "ll": {
+            "declarations": 120,
+            "macros": 40,
+            "structures": 3
+          }
+        },
+        "DSI": {
+          "hal": {
+            "declarations": 44,
+            "macros": 256,
+            "structures": 10
+          }
+        },
+        "ETH": {
+          "hal": {
+            "declarations": 62,
+            "macros": 425,
+            "structures": 17
+          }
+        },
+        "EXTI": {
+          "hal": {
+            "declarations": 9,
+            "macros": 59,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 19,
+            "macros": 45,
+            "structures": 1
+          }
+        },
+        "FLASH": {
+          "hal": {
+            "declarations": 20,
+            "macros": 206,
+            "structures": 5
+          }
+        },
+        "FMC": {
+          "ll": {
+            "declarations": 0,
+            "macros": 203,
+            "structures": 8
+          }
+        },
+        "FMPI2C": {
+          "hal": {
+            "declarations": 57,
+            "macros": 111,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 134,
+            "macros": 84,
+            "structures": 1
+          }
+        },
+        "FMPSMBUS": {
+          "hal": {
+            "declarations": 33,
+            "macros": 128,
+            "structures": 3
+          }
+        },
+        "FSMC": {
+          "ll": {
+            "declarations": 0,
+            "macros": 192,
+            "structures": 5
+          }
+        },
+        "GPIO": {
+          "hal": {
+            "declarations": 8,
+            "macros": 161,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 26,
+            "macros": 49,
+            "structures": 1
+          }
+        },
+        "HASH": {
+          "hal": {
+            "declarations": 73,
+            "macros": 43,
+            "structures": 6
+          }
+        },
+        "HCD": {
+          "hal": {
+            "declarations": 31,
+            "macros": 27,
+            "structures": 3
+          }
+        },
+        "I2C": {
+          "hal": {
+            "declarations": 55,
+            "macros": 98,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 112,
+            "macros": 54,
+            "structures": 1
+          }
+        },
+        "I2S": {
+          "hal": {
+            "declarations": 29,
+            "macros": 84,
+            "structures": 4
+          }
+        },
+        "IRDA": {
+          "hal": {
+            "declarations": 32,
+            "macros": 63,
+            "structures": 4
+          }
+        },
+        "IWDG": {
+          "hal": {
+            "declarations": 2,
+            "macros": 18,
+            "structures": 2
+          },
+          "ll": {
+            "declarations": 11,
+            "macros": 16,
+            "structures": 0
+          }
+        },
+        "LPTIM": {
+          "hal": {
+            "declarations": 42,
+            "macros": 97,
+            "structures": 7
+          },
+          "ll": {
+            "declarations": 77,
+            "macros": 70,
+            "structures": 1
+          }
+        },
+        "LTDC": {
+          "hal": {
+            "declarations": 43,
+            "macros": 90,
+            "structures": 6
+          }
+        },
+        "MMC": {
+          "hal": {
+            "declarations": 29,
+            "macros": 74,
+            "structures": 6
+          }
+        },
+        "NAND": {
+          "hal": {
+            "declarations": 26,
+            "macros": 34,
+            "structures": 6
+          }
+        },
+        "NOR": {
+          "hal": {
+            "declarations": 20,
+            "macros": 19,
+            "structures": 6
+          }
+        },
+        "PCCARD": {
+          "hal": {
+            "declarations": 16,
+            "macros": 55,
+            "structures": 4
+          }
+        },
+        "PCD": {
+          "hal": {
+            "declarations": 58,
+            "macros": 36,
+            "structures": 6
+          }
+        },
+        "PWR": {
+          "hal": {
+            "declarations": 30,
+            "macros": 99,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 62,
+            "macros": 35,
+            "structures": 0
+          }
+        },
+        "QSPI": {
+          "hal": {
+            "declarations": 36,
+            "macros": 104,
+            "structures": 7
+          }
+        },
+        "RCC": {
+          "hal": {
+            "declarations": 22,
+            "macros": 1125,
+            "structures": 6
+          },
+          "ll": {
+            "declarations": 182,
+            "macros": 610,
+            "structures": 1
+          }
+        },
+        "RNG": {
+          "hal": {
+            "declarations": 18,
+            "macros": 24,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 15,
+            "macros": 9,
+            "structures": 0
+          }
+        },
+        "RTC": {
+          "hal": {
+            "declarations": 59,
+            "macros": 304,
+            "structures": 8
+          },
+          "ll": {
+            "declarations": 202,
+            "macros": 161,
+            "structures": 4
+          }
+        },
+        "SAI": {
+          "hal": {
+            "declarations": 29,
+            "macros": 165,
+            "structures": 6
+          }
+        },
+        "SD": {
+          "hal": {
+            "declarations": 30,
+            "macros": 70,
+            "structures": 7
+          }
+        },
+        "SDMMC": {
+          "ll": {
+            "declarations": 0,
+            "macros": 307,
+            "structures": 3
+          }
+        },
+        "SDRAM": {
+          "hal": {
+            "declarations": 26,
+            "macros": 2,
+            "structures": 3
+          }
+        },
+        "SMARTCARD": {
+          "hal": {
+            "declarations": 28,
+            "macros": 105,
+            "structures": 4
+          }
+        },
+        "SMBUS": {
+          "hal": {
+            "declarations": 33,
+            "macros": 91,
+            "structures": 5
+          }
+        },
+        "SPDIFRX": {
+          "hal": {
+            "declarations": 22,
+            "macros": 71,
+            "structures": 5
+          }
+        },
+        "SPI": {
+          "hal": {
+            "declarations": 31,
+            "macros": 79,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 116,
+            "macros": 82,
+            "structures": 2
+          }
+        },
+        "SRAM": {
+          "hal": {
+            "declarations": 20,
+            "macros": 2,
+            "structures": 3
+          }
+        },
+        "SYSTEM": {
+          "ll": {
+            "declarations": 82,
+            "macros": 128,
+            "structures": 0
+          }
+        },
+        "TIM": {
+          "hal": {
+            "declarations": 134,
+            "macros": 346,
+            "structures": 16
+          },
+          "ll": {
+            "declarations": 191,
+            "macros": 227,
+            "structures": 6
+          }
+        },
+        "UART": {
+          "hal": {
+            "declarations": 47,
+            "macros": 98,
+            "structures": 4
+          }
+        },
+        "USART": {
+          "hal": {
+            "declarations": 30,
+            "macros": 77,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 139,
+            "macros": 63,
+            "structures": 2
+          }
+        },
+        "USB": {
+          "ll": {
+            "declarations": 0,
+            "macros": 101,
+            "structures": 6
+          }
+        },
+        "UTILS": {
+          "ll": {
+            "declarations": 12,
+            "macros": 14,
+            "structures": 2
+          }
+        },
+        "WWDG": {
+          "hal": {
+            "declarations": 7,
+            "macros": 20,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 12,
+            "macros": 8,
+            "structures": 0
+          }
+        }
+      },
+      "scope": "lexical inventory before preprocessing, no claim of chip or backend support",
+      "version": "1.8.6"
+    },
+    "G474": {
+      "header_set": "5044c752a24449a3d3ddf2a4ebc1581c4b1f503b7554f2d5db4dc292235790c1",
+      "headers": {
+        "stm32g4xx_hal.h": "e9c236731bbd4e6095c3468ed41578965c9c7cfd7cdfebacce74493b8666bb01",
+        "stm32g4xx_hal_adc.h": "c2d04701e7289873d3ef635cc01bfef219e417f98b626faab2c72295bb49b16c",
+        "stm32g4xx_hal_adc_ex.h": "89bc6f7724bb55890bc1bc3e1f37b13997e4926a3656ab1b8e0b255a78eb2e71",
+        "stm32g4xx_hal_comp.h": "c10822b6113f71fb1a8e00ec0158b8f65ab56238ddcb77c270369ef17ffbc288",
+        "stm32g4xx_hal_cordic.h": "c7e6054eeac3cccfc6b10c8ff68f5632f6cac239177116c288b1bbb8b5ec7108",
+        "stm32g4xx_hal_cortex.h": "49a4f194ac0ae566e9c8f4c13660ba308872774bf4f55d188002e319ed602168",
+        "stm32g4xx_hal_crc.h": "155ca333ffc2f1cb59059855cf9b968610759305889d90c08c046080f9af89bd",
+        "stm32g4xx_hal_crc_ex.h": "7b86455e8de7b53043b31739f79709783c9c1f7f9f8efbb0ca7b0fb755241def",
+        "stm32g4xx_hal_cryp.h": "069834bd6cc981c0b6ee0e806cd5d9a634d30b6b50943e3358cdc371e3586eaa",
+        "stm32g4xx_hal_cryp_ex.h": "ebc28368a8f51bf1fec7e66e5cd7da0a380a5065a46f81fc7fb11ff7de305c4e",
+        "stm32g4xx_hal_dac.h": "2afed61489bcd29005d2bba9dafa8bb6233527a6a5c7e87c391d6570c9b8cf96",
+        "stm32g4xx_hal_dac_ex.h": "21936051c00bc5bf15f9272fcb22e00b75499754f7162b2c69b62f8af138406b",
+        "stm32g4xx_hal_def.h": "adcb12d4eeb391241481a75f738f81dc7c186abe0ded173da3a1191803658eb7",
+        "stm32g4xx_hal_dma.h": "3f98e441401e895e70367809b7b2b2ec54d644abfc78d405bf8fb962bb7c9bd1",
+        "stm32g4xx_hal_dma_ex.h": "38693d56aba90b7bb6facad83fd186eabd82a765be59877771f8444fbfb00520",
+        "stm32g4xx_hal_exti.h": "67098386fcdc433f65831a0c70ac996d4e74c56ae1bc05393485b9d499239c09",
+        "stm32g4xx_hal_fdcan.h": "085076ee896219babd0801c0f8c3a97b65e5ae2cb88c78f6b43124925deb1c56",
+        "stm32g4xx_hal_flash.h": "7bcce9a12e02de94e23343e696919874d5b7288fbb33e8e837b193626e49d14d",
+        "stm32g4xx_hal_flash_ex.h": "6857115967b5b929054fd9416f2f65237559201d9ed2d4dad63088b5aa72fe9f",
+        "stm32g4xx_hal_fmac.h": "23398c5aefbb27cdf77e406b5f8b08eb9858d7ff4d5e81784c87d050de318899",
+        "stm32g4xx_hal_gpio.h": "21a4b96fcf61957c5c651698af760ec4c6ff8388b420b54260018216f01d5a79",
+        "stm32g4xx_hal_gpio_ex.h": "d790a2918fd3919af7442edf8a5b4bc28f0410bf6197bfd879266b8c554da9c2",
+        "stm32g4xx_hal_hrtim.h": "855d943a9c5d47fe97d1b67a18b003da712b6167ecbeab5c2c7f698b30baddd2",
+        "stm32g4xx_hal_i2c.h": "fb95e136cf9f456e72090f781889431176264ab1cbc3561ac73844db3dba13ad",
+        "stm32g4xx_hal_i2c_ex.h": "961a176e70ee642e0fb8407f4f08eeba7cb558489daa8182e32a050c96e043ae",
+        "stm32g4xx_hal_i2s.h": "5855c4f970831d1ea125e94f43755e142c43f81b41b1cf9e761ef30dd4ac86a1",
+        "stm32g4xx_hal_irda.h": "f2e605ccc8b2800f6b7a0a13d91ab829b65df59d67f6cfc0bdbc02005263d81a",
+        "stm32g4xx_hal_irda_ex.h": "e635e6a329530ef7599f0c1810f2bf5bdd111181f1403c18d251fc4aa3b55546",
+        "stm32g4xx_hal_iwdg.h": "d526be1de1c8142a86b3d041f17ab59e287f226578c377851c15d9c54601a9d3",
+        "stm32g4xx_hal_lptim.h": "14d153518f5d9195cec355537c5316beecd676cbe6579aba337d41669b94e8c8",
+        "stm32g4xx_hal_nand.h": "6068dce3b5a31df6ff71846dca951b86bdcfd853d1bbec6e808ab085194a5354",
+        "stm32g4xx_hal_nor.h": "25319048c8edd9b9e71df8534cfa817e1cdd521ac0e81c7e0389ee953fa6dd01",
+        "stm32g4xx_hal_opamp.h": "db58fb0771710a30087010eca8ddebe88c94c0d9765a3cc7d7771701a9f87258",
+        "stm32g4xx_hal_opamp_ex.h": "2b4af8f7f7307b26a025d809e5d8c3ba9918fed67a328e0d43908eabb95b7309",
+        "stm32g4xx_hal_pcd.h": "85336b7867d902c7f7c7fb368fb14eddfb5768250fcc2f826aa39b35f77b3f7a",
+        "stm32g4xx_hal_pcd_ex.h": "64a21e32be578fc1cd8e05c1c18ca505a3a9ccfd56fd704fc808b53f43d79beb",
+        "stm32g4xx_hal_pwr.h": "132bdfc03c4360438e12b32b45672ebb4e0c7675a2074c06bbd0a121a7efd2b9",
+        "stm32g4xx_hal_pwr_ex.h": "1e6a579fea6e1673a799b3c6103661db842dcd1126e5e74834e2d62181bde518",
+        "stm32g4xx_hal_qspi.h": "3d68ff5066c9f2ca4a30140af83e083bd7585574b2daf66224d4084a05b6b386",
+        "stm32g4xx_hal_rcc.h": "e1e829e43ff629948890c920268592b47a7a9e06cceb86b6c6e9f6e49fd469a2",
+        "stm32g4xx_hal_rcc_ex.h": "9056e7522c2600b29e985e7d6ef1814d5408fffb700803a11096bbba97ad3a5d",
+        "stm32g4xx_hal_rng.h": "499f37a5d5a1f8d1ee247473f4cacd4986fb41e1485092ab829aafc9915f8ca1",
+        "stm32g4xx_hal_rtc.h": "d40627c2bae5a8ceb154f3f9af6c8fcdf0d7922380ec6877735189d1962acea8",
+        "stm32g4xx_hal_rtc_ex.h": "77fc8c428c0df0b84f130d9a756ecc465cc3b520ad3755fa3b5e40a97056cfe9",
+        "stm32g4xx_hal_sai.h": "59cae59d028d5855f971e3dc318890c91567e896abc6b4520728abf8696e5584",
+        "stm32g4xx_hal_sai_ex.h": "04d5bfc3f1709a7e2f12f175ae4468a451a8281693fac58c9a8d3ebe84d222de",
+        "stm32g4xx_hal_smartcard.h": "c5b344ea802e32696c7a9d4db335554dd5e5deecd0c9cd565217204971ba6748",
+        "stm32g4xx_hal_smartcard_ex.h": "d2e5e3ee9b29464869ee5a59acaf1bf5f08bc848ef513478bb9fa20dd6918e78",
+        "stm32g4xx_hal_smbus.h": "4daaa41d64742989a80cfc874cf8b01c93156205cba94f218824683a83929e99",
+        "stm32g4xx_hal_smbus_ex.h": "b5ac87139f7a2988e1230998777a5684ceddf3007843f3692e0da5cf9222337e",
+        "stm32g4xx_hal_spi.h": "e7f52f9bdc33e7614c9f48281138beb5acaf4c8bb83bbe7e322fd6657ce0c00b",
+        "stm32g4xx_hal_spi_ex.h": "7509f9a297edf7ad4ab68b62c22da34b64df0e77c45fb55759919d115955d2f8",
+        "stm32g4xx_hal_sram.h": "f14c2e3deb193104b8633b693f22883201cd10db479ab2ed77baabd840cdf668",
+        "stm32g4xx_hal_tim.h": "fd2a61a3701d578da81cfe9c9f326f27d1741f1b6977d1c6b126d641e88dd6b8",
+        "stm32g4xx_hal_tim_ex.h": "f30be8e9ae998f1c6557bca620d6403d456c16b86499b7bdb58b724836649f96",
+        "stm32g4xx_hal_uart.h": "09a0c7e9f65376a43b58c6d3b5a023cf8829549f960070acaedb2d8dfb6216ac",
+        "stm32g4xx_hal_uart_ex.h": "4243de07fb90395212f436ec747bd7d91198e47437bd8d8c117a7d9e14061a85",
+        "stm32g4xx_hal_usart.h": "f50e5be7f1771381e66fef2d47efab41549bcd3411e7db674ece943100c78517",
+        "stm32g4xx_hal_usart_ex.h": "c06b49f49313d90c83153b029eab9708547604c0126c71fbac0bca5cfc53eea8",
+        "stm32g4xx_hal_wwdg.h": "bbfffe454fc24acb021ff09a2d455cce70f1f068e0a163e62caf5a3cf93c9846",
+        "stm32g4xx_ll_adc.h": "c76242a6b0786d4f4f9f8c1b534350702cbf98b154f654d4b53d0684e92493a9",
+        "stm32g4xx_ll_bus.h": "44afb6ca13072671e1e4389800d28b3a8be922825e78481b911cbb3702f0c231",
+        "stm32g4xx_ll_comp.h": "560db704bf961cc79b154f751297647374f97e53b4b6a902af6d9b6520dbcc37",
+        "stm32g4xx_ll_cordic.h": "a2332ecf4afe62aaf1f240e608b948dcbeb66a3026713c809aa65bc22c093fb6",
+        "stm32g4xx_ll_cortex.h": "0d8090fd47c74ef211b3ddb553f634a8b382af8873ccaa5faf4801e713e4b984",
+        "stm32g4xx_ll_crc.h": "8c014aad1bab565cd5a499365c8099f95ab85217d666c28f527802c5d2e48b0f",
+        "stm32g4xx_ll_crs.h": "c2b17ded704016f571465838bee2a618c6a097b8935a367a7b75f8c84eea071e",
+        "stm32g4xx_ll_dac.h": "ed09525c5095c91bd73fc1a00c4edd2812cb1721178cacf6cfe83afbe3d95090",
+        "stm32g4xx_ll_dma.h": "6b798aaf2e014bfb74da4837ecdf0a4a6f47b43f270e8cf4b0e93a8129dd1c50",
+        "stm32g4xx_ll_dmamux.h": "ae7fa0016736254d0bef8527893ac93bbe5ff6a740aae7438431ac65dc6a0d0c",
+        "stm32g4xx_ll_exti.h": "466423accc1c07a5fd3612b9ccb9b159184829b3af8a027a5f4aaaa174346f01",
+        "stm32g4xx_ll_fmac.h": "d4fcab8d5aa80db6bda8cd84e3606bf7372770a2b8b943727ebd28ac89921274",
+        "stm32g4xx_ll_fmc.h": "2562cbd036cd9fe5988f48a559fea7ca6851e0a4a8432ec3790052ffbb234483",
+        "stm32g4xx_ll_gpio.h": "1d47edaacaa6f45101ae9eb1f3403f03c3daa9c14fc79db9d751d0e3caa45b2d",
+        "stm32g4xx_ll_hrtim.h": "b232809e6fe56c2d6535d7470716a5802e3a6da86a11f53db30f4dc77393c73c",
+        "stm32g4xx_ll_i2c.h": "2aa8e23ca87d7a2b6773d4f092565d62b85a14254be45cd86640882594a8f534",
+        "stm32g4xx_ll_iwdg.h": "e5777b243eb956748225cd8cf6abefffbe1a25bb92591168befbca9245398c60",
+        "stm32g4xx_ll_lptim.h": "b8354e5cc8b09b7e178f58496df000b0c84842177a18693399432bb0f50ad8db",
+        "stm32g4xx_ll_lpuart.h": "60eb7f42119e2d6271540e454bc8976be8643b112b121e6d25f03b83c63e81c7",
+        "stm32g4xx_ll_opamp.h": "4dadca6a46ecc94f74c98f7629a430127aceba102cc1172a4b5989f8195f0dab",
+        "stm32g4xx_ll_pwr.h": "ba6ff92d9cdaa69303abd8439b06dc32468c188bcfc65499a2a8dc702a291982",
+        "stm32g4xx_ll_rcc.h": "bd54a7974fe8497de2138ae290b913d2b0c6e138d3272263622bc7a3f25febe6",
+        "stm32g4xx_ll_rng.h": "a8ab0231ce90b6a41f8d71c4c9368fe29b5b7df2498c630ca4ef25b5c0190714",
+        "stm32g4xx_ll_rtc.h": "395481e49258a8d7cb161b569ca362d7623d7432c982b4d5306c4a0294fbb102",
+        "stm32g4xx_ll_spi.h": "67eeec20db9db316f4a97aee9b8aafefb783a704840e67d95aff4a82a4728726",
+        "stm32g4xx_ll_system.h": "a0ca093590e36ea19b9ef168cff1ed4973eccdc4a76661d8903264a3cace3bb5",
+        "stm32g4xx_ll_tim.h": "92e7e243ffcf9c5d6a36658b6dcb5d072b8b8ea4fc122aa5d2643bd57ed11c97",
+        "stm32g4xx_ll_ucpd.h": "ddefb9d6b1e88ca321985cb1141d540b5977cfbe0ca7e2612e0d5c743c8993e2",
+        "stm32g4xx_ll_usart.h": "e684b5a51acc84370d27ff54909022512b4b5dbb8d8f7554558c5c7d834880ad",
+        "stm32g4xx_ll_usb.h": "9cbdbb2762ad92a2bcb8f41333157f4a4350591b8526b35cba2d196efe1b1cbd",
+        "stm32g4xx_ll_utils.h": "1983eb94d3edcb11aee1d416a0ee823f7f8b52c3a6888408b52acd4a32435df6",
+        "stm32g4xx_ll_wwdg.h": "99cfe82f08399e712a03425f79200276bce66d91d9ecaef61613277057e26b2e"
+      },
+      "license": {
+        "notice": "LICENSE.md",
+        "redistribute": false,
+        "sha256": "376c82bcef0be563bf59b93d05cfdd4b6295e4660b55b31dd8a883bf1d6637f7",
+        "terms": "BSD-3-Clause"
+      },
+      "modules": {
+        "ADC": {
+          "hal": {
+            "declarations": 53,
+            "macros": 394,
+            "structures": 10
+          },
+          "ll": {
+            "declarations": 207,
+            "macros": 629,
+            "structures": 4
+          }
+        },
+        "BUS": {
+          "ll": {
+            "declarations": 42,
+            "macros": 71,
+            "structures": 0
+          }
+        },
+        "COMMON": {
+          "hal": {
+            "declarations": 38,
+            "macros": 129,
+            "structures": 0
+          }
+        },
+        "COMP": {
+          "hal": {
+            "declarations": 14,
+            "macros": 190,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 20,
+            "macros": 67,
+            "structures": 1
+          }
+        },
+        "CORDIC": {
+          "hal": {
+            "declarations": 16,
+            "macros": 72,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 29,
+            "macros": 48,
+            "structures": 0
+          }
+        },
+        "CORTEX": {
+          "hal": {
+            "declarations": 20,
+            "macros": 83,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 25,
+            "macros": 64,
+            "structures": 0
+          }
+        },
+        "CRC": {
+          "hal": {
+            "declarations": 10,
+            "macros": 40,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 21,
+            "macros": 15,
+            "structures": 0
+          }
+        },
+        "CRS": {
+          "ll": {
+            "declarations": 46,
+            "macros": 33,
+            "structures": 0
+          }
+        },
+        "CRYP": {
+          "hal": {
+            "declarations": 27,
+            "macros": 54,
+            "structures": 5
+          }
+        },
+        "DAC": {
+          "hal": {
+            "declarations": 38,
+            "macros": 116,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 83,
+            "macros": 141,
+            "structures": 1
+          }
+        },
+        "DEF": {
+          "hal": {
+            "declarations": 0,
+            "macros": 13,
+            "structures": 2
+          }
+        },
+        "DMA": {
+          "hal": {
+            "declarations": 17,
+            "macros": 259,
+            "structures": 7
+          },
+          "ll": {
+            "declarations": 107,
+            "macros": 103,
+            "structures": 1
+          }
+        },
+        "DMAMUX": {
+          "ll": {
+            "declarations": 69,
+            "macros": 234,
+            "structures": 0
+          }
+        },
+        "EXTI": {
+          "hal": {
+            "declarations": 9,
+            "macros": 81,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 35,
+            "macros": 57,
+            "structures": 1
+          }
+        },
+        "FDCAN": {
+          "hal": {
+            "declarations": 74,
+            "macros": 247,
+            "structures": 12
+          }
+        },
+        "FLASH": {
+          "hal": {
+            "declarations": 18,
+            "macros": 204,
+            "structures": 5
+          }
+        },
+        "FMAC": {
+          "hal": {
+            "declarations": 25,
+            "macros": 62,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 66,
+            "macros": 24,
+            "structures": 0
+          }
+        },
+        "FMC": {
+          "ll": {
+            "declarations": 0,
+            "macros": 122,
+            "structures": 4
+          }
+        },
+        "GPIO": {
+          "hal": {
+            "declarations": 8,
+            "macros": 192,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 26,
+            "macros": 53,
+            "structures": 1
+          }
+        },
+        "HRTIM": {
+          "hal": {
+            "declarations": 127,
+            "macros": 1194,
+            "structures": 25
+          },
+          "ll": {
+            "declarations": 409,
+            "macros": 914,
+            "structures": 0
+          }
+        },
+        "I2C": {
+          "hal": {
+            "declarations": 59,
+            "macros": 118,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 137,
+            "macros": 84,
+            "structures": 1
+          }
+        },
+        "I2S": {
+          "hal": {
+            "declarations": 23,
+            "macros": 65,
+            "structures": 4
+          }
+        },
+        "IRDA": {
+          "hal": {
+            "declarations": 32,
+            "macros": 120,
+            "structures": 4
+          }
+        },
+        "IWDG": {
+          "hal": {
+            "declarations": 2,
+            "macros": 20,
+            "structures": 2
+          },
+          "ll": {
+            "declarations": 14,
+            "macros": 17,
+            "structures": 0
+          }
+        },
+        "LPTIM": {
+          "hal": {
+            "declarations": 42,
+            "macros": 103,
+            "structures": 7
+          },
+          "ll": {
+            "declarations": 82,
+            "macros": 82,
+            "structures": 1
+          }
+        },
+        "LPUART": {
+          "ll": {
+            "declarations": 162,
+            "macros": 113,
+            "structures": 1
+          }
+        },
+        "NAND": {
+          "hal": {
+            "declarations": 26,
+            "macros": 32,
+            "structures": 6
+          }
+        },
+        "NOR": {
+          "hal": {
+            "declarations": 20,
+            "macros": 19,
+            "structures": 6
+          }
+        },
+        "OPAMP": {
+          "hal": {
+            "declarations": 14,
+            "macros": 63,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 37,
+            "macros": 57,
+            "structures": 1
+          }
+        },
+        "PCD": {
+          "hal": {
+            "declarations": 55,
+            "macros": 83,
+            "structures": 6
+          }
+        },
+        "PWR": {
+          "hal": {
+            "declarations": 53,
+            "macros": 187,
+            "structures": 2
+          },
+          "ll": {
+            "declarations": 84,
+            "macros": 84,
+            "structures": 0
+          }
+        },
+        "QSPI": {
+          "hal": {
+            "declarations": 36,
+            "macros": 104,
+            "structures": 7
+          }
+        },
+        "RCC": {
+          "hal": {
+            "declarations": 34,
+            "macros": 1075,
+            "structures": 6
+          },
+          "ll": {
+            "declarations": 156,
+            "macros": 237,
+            "structures": 1
+          }
+        },
+        "RNG": {
+          "hal": {
+            "declarations": 16,
+            "macros": 27,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 20,
+            "macros": 11,
+            "structures": 1
+          }
+        },
+        "RTC": {
+          "hal": {
+            "declarations": 71,
+            "macros": 381,
+            "structures": 9
+          },
+          "ll": {
+            "declarations": 346,
+            "macros": 201,
+            "structures": 4
+          }
+        },
+        "SAI": {
+          "hal": {
+            "declarations": 30,
+            "macros": 165,
+            "structures": 8
+          }
+        },
+        "SMARTCARD": {
+          "hal": {
+            "declarations": 37,
+            "macros": 194,
+            "structures": 5
+          }
+        },
+        "SMBUS": {
+          "hal": {
+            "declarations": 35,
+            "macros": 135,
+            "structures": 3
+          }
+        },
+        "SPI": {
+          "hal": {
+            "declarations": 32,
+            "macros": 111,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 128,
+            "macros": 107,
+            "structures": 2
+          }
+        },
+        "SRAM": {
+          "hal": {
+            "declarations": 20,
+            "macros": 2,
+            "structures": 3
+          }
+        },
+        "SYSTEM": {
+          "ll": {
+            "declarations": 79,
+            "macros": 123,
+            "structures": 0
+          }
+        },
+        "TIM": {
+          "hal": {
+            "declarations": 161,
+            "macros": 701,
+            "structures": 18
+          },
+          "ll": {
+            "declarations": 273,
+            "macros": 577,
+            "structures": 6
+          }
+        },
+        "UART": {
+          "hal": {
+            "declarations": 63,
+            "macros": 267,
+            "structures": 6
+          }
+        },
+        "UCPD": {
+          "ll": {
+            "declarations": 128,
+            "macros": 102,
+            "structures": 1
+          }
+        },
+        "USART": {
+          "hal": {
+            "declarations": 39,
+            "macros": 152,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 254,
+            "macros": 148,
+            "structures": 2
+          }
+        },
+        "USB": {
+          "ll": {
+            "declarations": 0,
+            "macros": 16,
+            "structures": 3
+          }
+        },
+        "UTILS": {
+          "ll": {
+            "declarations": 12,
+            "macros": 24,
+            "structures": 2
+          }
+        },
+        "WWDG": {
+          "hal": {
+            "declarations": 7,
+            "macros": 24,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 12,
+            "macros": 12,
+            "structures": 0
+          }
+        }
+      },
+      "scope": "lexical inventory before preprocessing, no claim of chip or backend support",
+      "version": "1.2.6"
+    },
+    "H743": {
+      "header_set": "65ff7cb78d759439db66ca2bd9f79e934bae1a962f400658669ef398b4957c62",
+      "headers": {
+        "stm32h7xx_hal.h": "97aeb9e9e0c3acde0c91d025e89c7972b9ad13ab3cb735d40ad852dc395f6980",
+        "stm32h7xx_hal_adc.h": "7a67f8a941d0d6e1803a2d59e3f4134c1e863f62142a2ff42b35a1761b1b42b0",
+        "stm32h7xx_hal_adc_ex.h": "5f54fbf0716a5aabe1fab44acaa65553bbc96538038bdb629e7a203cffad6332",
+        "stm32h7xx_hal_cec.h": "d52cb1a778fbf8d794383f607a1679aa07e508f1024849afdff69825fe3e0cbb",
+        "stm32h7xx_hal_comp.h": "37f211ffda843c29bf8428d2317c7310ed574efcb6bc2af2e538b177e7e3f504",
+        "stm32h7xx_hal_cordic.h": "1882081dc2973efec765b21fb888c415c4a60b6c399a78ca7fdcdf8093890a06",
+        "stm32h7xx_hal_cortex.h": "8b61853cb8eb65dabf5181e9f4a2effb3be70974800f6ddc38ae62f0310e78ae",
+        "stm32h7xx_hal_crc.h": "c3a1453e889a69283cb1c552a3a128ce444c841fc712d5181e1bf8562342521b",
+        "stm32h7xx_hal_crc_ex.h": "323d7e0714db795ab4dc04aacb0db36ab30158b9f75800ae3d3d1b19fd418205",
+        "stm32h7xx_hal_cryp.h": "42e114b62c86d688c2b0a67a96f07f5c0b68c805f181b4e20c43845064398cf7",
+        "stm32h7xx_hal_cryp_ex.h": "b9bfc4087d50ed6f40610b93c60d919c57b1f133c75c0a4c1489470f2a5ab58c",
+        "stm32h7xx_hal_dac.h": "2440c30b119be1a39f869c3c347034162b51a8fdce1f0ea126e0ec4cf0227670",
+        "stm32h7xx_hal_dac_ex.h": "e5c1d6f24a98406f2762eaf9d30fc80c82a4e83ca5d0b730241f6b5eafed51d3",
+        "stm32h7xx_hal_dcmi.h": "99906552f4055a5f82e8e429b581118fe7efa7eedbebdf450d2c6937868d0157",
+        "stm32h7xx_hal_def.h": "f7e6ad2cff1b770393ad76961fbb220bef0a52593e9035746e7961137061ebfc",
+        "stm32h7xx_hal_dfsdm.h": "d2a91299fda3ef87546e7370833957a54dd6c5f53c8e612896b7660d6d71019b",
+        "stm32h7xx_hal_dfsdm_ex.h": "707a46a0130eb40aeb140526f815612790fd68c7e1c8c16cd2e6928200318b54",
+        "stm32h7xx_hal_dma.h": "564d6d26015155743f4990a354d26124d5d434673813c75df5da9572e4ac2eae",
+        "stm32h7xx_hal_dma2d.h": "fc14976cf957e33c5f47b21c9666c491aff833fc4e46dc6e0c50e12bb3075311",
+        "stm32h7xx_hal_dma_ex.h": "bc906d5cf9ed149185aa77a80a793e50aa4b2c7e0606f88df1a4b8900a8a26fa",
+        "stm32h7xx_hal_dsi.h": "94f3c09a08d57d8253b0b681f1d47c4b2b403b4b744e453c1e0d1c72361a866f",
+        "stm32h7xx_hal_dts.h": "29ba726f6f6199574c2812e66d05e716b18be69013d2284b32563ef4ac2224a5",
+        "stm32h7xx_hal_eth.h": "069499c7c3e56e4e23b728269c1433569c71b144b3407c7ff010aa2a3c4147cb",
+        "stm32h7xx_hal_eth_ex.h": "b8e1e779a4ae5dc61a25c38c8f8ff969f7d6bf2d44ebbacdc15a0091c1dd517d",
+        "stm32h7xx_hal_exti.h": "24a13bdf1e9010068e8bb123c28421f4e009c86ab949ca5df86a7065a96f0498",
+        "stm32h7xx_hal_fdcan.h": "a50c2a825716267483c905d8689bf387f8314f37e56999dee05ea7b77f3d02c4",
+        "stm32h7xx_hal_flash.h": "96340bb9572f6c53554323795b3aa8c86962d14b0596dab550322f34dfccba7c",
+        "stm32h7xx_hal_flash_ex.h": "a5634068e887b72f39c9f18816d5ca4534b1c0103c9847db5067dd866fa42ba6",
+        "stm32h7xx_hal_fmac.h": "a37f9c42038545898f39a680040e9f7d3f8e6628c0f63f6068d6e58e451c2dac",
+        "stm32h7xx_hal_gfxmmu.h": "f1348d68428313841694fc670b8b869550fa4b866641ff994b6e12d6ab2876da",
+        "stm32h7xx_hal_gpio.h": "75c7e634ec0b5fa2ad6ef90b9b010a4dbac1cdd9876daf80cab2253774c092bb",
+        "stm32h7xx_hal_gpio_ex.h": "81b441ab0ef72718230fc3b259a120c57e253018863d9aa9e50f4f6456c866f3",
+        "stm32h7xx_hal_hash.h": "53963c99bb67a8446044e5a4b2a937d96f969b16987ae775a7ef31332295bece",
+        "stm32h7xx_hal_hash_ex.h": "e79386f45b6fb41eaa3febc976bacbaf3ca3e765aebc62255160014daf587b28",
+        "stm32h7xx_hal_hcd.h": "43c2f8af017d9f73ed05332c95b5febec6c36bfc349be51464daf38e5bbfcffb",
+        "stm32h7xx_hal_hrtim.h": "9ca6b5df2e31613c807d6153b21fe6ffbbab619c5bf344dca1b23ab3edf62196",
+        "stm32h7xx_hal_hsem.h": "9375fc3023cde3f3ccf0a77a21d571d63acbe47f23149c2f226972cecdffdc6f",
+        "stm32h7xx_hal_i2c.h": "6741b4870c9e870e3293996b968419b7edbd2c3477183e44663086ec6f069398",
+        "stm32h7xx_hal_i2c_ex.h": "445dcca6512f91fa60903605c52f19c2792e3d00e6eba9db3a234901a9dd8c40",
+        "stm32h7xx_hal_i2s.h": "1ad9732556fb59c937bf517efd927935f0a576aba173f68224f0cc01b03d7ffa",
+        "stm32h7xx_hal_i2s_ex.h": "ed0355cb7a45f27d154edc3786ca443da44aaf87ef2a558c34e3eb7403a1c88b",
+        "stm32h7xx_hal_irda.h": "e385f949662ca727b494e98ca5ca8825b1b4795ed4505ac5b1f9c931a6cda83a",
+        "stm32h7xx_hal_irda_ex.h": "85df7d5e68946cc506f50462bb51cb4c0e29e74aa89cb7e22802d2d0e579d0ac",
+        "stm32h7xx_hal_iwdg.h": "ae8490b6c1243af8f35707c591f304337d0bf626fc0eabf912e411c16ba91f3a",
+        "stm32h7xx_hal_jpeg.h": "557515d80f7e5279f94d33867306c9c5da72eca2442fbacfaa6d607f1e0c6c55",
+        "stm32h7xx_hal_lptim.h": "18cf625e20a14181356fda3f25de883b6fea48a7ddeb382bdf932e7eb2cc5da3",
+        "stm32h7xx_hal_ltdc.h": "6c1a411e473f0be96e13dba7452b00b58216a677396c2f8479ea5008540d88a6",
+        "stm32h7xx_hal_ltdc_ex.h": "6bc066b9f844ef1b34e5dd8bd990d40c67f48540bd23fcd2b6604e9dd8f173d9",
+        "stm32h7xx_hal_mdios.h": "d6e274d6c6ab098f043ccdd7a77790a3f4e970a1498eb8423d22c1b9676594ad",
+        "stm32h7xx_hal_mdma.h": "580b7f7d97482fe435f5c3c4086f017a090ba186201db2af7c68567094e868e8",
+        "stm32h7xx_hal_mmc.h": "c1a42ebc248a35d1226c7315d81fdc4799a8ecec275c41a335367ed86f9d7e29",
+        "stm32h7xx_hal_mmc_ex.h": "282581181319dc8b279726964d67d54d5a8bd263e11080d9c2808745e8ef6a31",
+        "stm32h7xx_hal_nand.h": "979c78372ea7352846ca837d38fc9cfbcf2b0cdaffc612bc1f326f29fd5b2637",
+        "stm32h7xx_hal_nor.h": "1b87f8a6670e13934ad35f86beb0f8d42c3f742185ebd36c6172f40710c99721",
+        "stm32h7xx_hal_opamp.h": "0be07eca579e38cc2d25f52715206625c84edf3828fc7f9e5dd205693759a25f",
+        "stm32h7xx_hal_opamp_ex.h": "0c1752c6bf195f15e9859ef92dbcfae8f8300f44fa81aa914cf5eed9cdb5f7e7",
+        "stm32h7xx_hal_ospi.h": "78dd9724ec8aeb7c2ba8cda49452970617551d4289f7a65005441dd2f285260d",
+        "stm32h7xx_hal_otfdec.h": "44c616996c8f2bbdf5a6c0e83667cd3c6419a9e342b0c43f2f19b5dfe4aa16ce",
+        "stm32h7xx_hal_pcd.h": "70f865192e52b3d001a4ea32e0e95dd06fc449ac393fe8ab2a51b730a64c3824",
+        "stm32h7xx_hal_pcd_ex.h": "b063cfb05de32e8c0b573edd1231eae3f27e6e7cd5e57508346ee7b4c0763726",
+        "stm32h7xx_hal_pssi.h": "2e69ee80f7755bb54712e6b7a6adb5f7fe09965d18f453e08b83efd83eb1975a",
+        "stm32h7xx_hal_pwr.h": "65a883328691a724d5163403e5e7db38d5a1e8ec11f7bdcf5620329bf779cdfa",
+        "stm32h7xx_hal_pwr_ex.h": "76ec9d62421667db5a499309f50c8145d086d76b5529a7ece37331fe5de05842",
+        "stm32h7xx_hal_qspi.h": "abb4b879b017c3d5dad4373349aa7569b41c49c0b2ed9e4737abf1e6b0851f00",
+        "stm32h7xx_hal_ramecc.h": "c5101ba7471d61a9113b6755f160a35b02b73a0e0ca996c0c8373215e5b4b50d",
+        "stm32h7xx_hal_rcc.h": "27c198869e9a02d059427189d0897130172c10d64a8c993cb57ee9231ebd44cf",
+        "stm32h7xx_hal_rcc_ex.h": "cbebc9c87db8acada7da2fd06994a998528d447960ec62737fd65cace4fd34bf",
+        "stm32h7xx_hal_rng.h": "c654e6f78fd00005c31850394ca5e54f599fcd13c305b9f2c245da715b2ffc0a",
+        "stm32h7xx_hal_rng_ex.h": "f18e0447462136f618f876b6879848360e71f48d35bc5895198382b5eef4709b",
+        "stm32h7xx_hal_rtc.h": "f8b426491500fcce0f598278f386a609fe60e1ce259e273daca986acee4eb50a",
+        "stm32h7xx_hal_rtc_ex.h": "93d19c4b601eb35dfe3a54028d9564517d0989af87c447f6b82a98235764224b",
+        "stm32h7xx_hal_sai.h": "94a9b1caac7f8b8ec5e61569ecface0b5ed023968db307f121b46816b5945dc2",
+        "stm32h7xx_hal_sai_ex.h": "2bd44f51ba6dff79f62d71c48a6a0414a93bbf3c9e9d26b8f67ece498e1432b9",
+        "stm32h7xx_hal_sd.h": "281216df932d67a3598b067479d3a4dedf478ccfc54914e1d0af9cfd38405784",
+        "stm32h7xx_hal_sd_ex.h": "cb3118ec6cdeea6892a49f60a552ac88ed02dad465215503ca5d569d0c4bee92",
+        "stm32h7xx_hal_sdio.h": "e3054b885a20e004af17da16a4293187643956d2492ed13b0e01eb37a1445ef8",
+        "stm32h7xx_hal_sdram.h": "7f4bd8c16fe9c0f0cccd96b9abd752226e53b7a3cfd5c843ceebc2da8a67086d",
+        "stm32h7xx_hal_smartcard.h": "adabf5b992a75e27a24bd7d7985af7219dbffc52958beaf40fd9208fbd134b44",
+        "stm32h7xx_hal_smartcard_ex.h": "aece05ecab5740f09cd4b30cf258a164f8b6142445140189ae06d5a447e1550a",
+        "stm32h7xx_hal_smbus.h": "05dee75273774c513fa94842cf63ea93f06fe030fce7728d8f5761f6b22c5a40",
+        "stm32h7xx_hal_smbus_ex.h": "ff173250edb731a711960d5019c51b7cdc744c1740a86bc95528796787699063",
+        "stm32h7xx_hal_spdifrx.h": "6a45307aa2c3f321072a9c078155067b8b04dc68d9ceaf0cd1713811bca325a3",
+        "stm32h7xx_hal_spi.h": "9ea983fd0e3148a3291b2aa56b1d01709374a3a3845d6b592b3d3356b71f6cb5",
+        "stm32h7xx_hal_spi_ex.h": "44d854991d118840677da5ce86d88b1e555fe811808354522ad2f198ac4fa66c",
+        "stm32h7xx_hal_sram.h": "104336b36fe77bd174025311a3e56d0e86c2be97617190259f4a2ef2d06728bb",
+        "stm32h7xx_hal_swpmi.h": "02fe1364f35fe40c7f71d5eceacafb417db2cd5b93fc5ecfb683bfb9d16fdb41",
+        "stm32h7xx_hal_tim.h": "90eaea9d79e3e69afa3d1ef8758a07ef8809eab28e6502e46d15201f8ffa7c38",
+        "stm32h7xx_hal_tim_ex.h": "c6e76b135cc6bff07ad4b84a76d7eedb3a63ddba472131595c4655ac37ed7196",
+        "stm32h7xx_hal_uart.h": "4065a1e1b21da22b6ee74e6549d573ea4c0930e744ce923a776cfc3f35383bd7",
+        "stm32h7xx_hal_uart_ex.h": "99756f731f50013b1344f8ea0d1a0259ccacd5e085fb7477080c215dcf343841",
+        "stm32h7xx_hal_usart.h": "1b1a9d7feaab8338308383dfd7546cc9d32c52d6cf7d0a8e5d86649c089a983e",
+        "stm32h7xx_hal_usart_ex.h": "ac9b36ce42317dc06ee1b45c3010bc326f3e4081516b222e31c6eff18d9b4cd1",
+        "stm32h7xx_hal_wwdg.h": "9bbc6c7d99a56974b31cb92d638b126701a2edc2cc0d76e8cceff6cf0b667684",
+        "stm32h7xx_ll_adc.h": "cb252eef4c35038adc1ed634b7acdb7067e4984ef7f399eb6432916756481920",
+        "stm32h7xx_ll_bdma.h": "29744d62b96f2e3bc721d034214feeda2132556c559cbdeafb6cd7b14cf6a7f8",
+        "stm32h7xx_ll_bus.h": "0eb42ffbba51192ec0efd6463759a5fda060637ff4d694274df16b4763c882a5",
+        "stm32h7xx_ll_comp.h": "077a80baf69590d25195f04c07af3d7bdb6983d7e95541661c1b11253bab5850",
+        "stm32h7xx_ll_cordic.h": "c14e0a66652d2618eea6de289f5a6a67c3dce425848ba6df4a3b56f4a081d1f9",
+        "stm32h7xx_ll_cortex.h": "e6781bfcc812a315006a5ea9ed0f0eb7db19beb095bce5136c345e0af4caed1c",
+        "stm32h7xx_ll_crc.h": "10a384076129075299ffd121ca15d0a7e8bbc16bda47b4841dffca3dfc21e810",
+        "stm32h7xx_ll_crs.h": "cb7133e48358f5cd50119c8b88c4a59634dad521f489448e04602c9efd9d2972",
+        "stm32h7xx_ll_dac.h": "66765de3bf4a05abe52bbc7b6961180dc94cdeb7ef2435ef15d2db3171566652",
+        "stm32h7xx_ll_delayblock.h": "af9cfe4b9f1f2b55a27f59b8a965e967adbb7ababba38a2f85e897698575d8f9",
+        "stm32h7xx_ll_dma.h": "3cf0adf0da04435eb89743523a7f9e6a23a18fd6133afed7c808acef9ee0aa76",
+        "stm32h7xx_ll_dma2d.h": "147da3bc1a563eb6d6c23fe2661a7c8dc6738a92f59b5acaef3be2bec1d84bf5",
+        "stm32h7xx_ll_dmamux.h": "74cdd7b811aa394274ba645d05ae410d417f0e3836d91194e58156960d68a2ea",
+        "stm32h7xx_ll_exti.h": "6eee9e7ba6b688c5c848e8f318b7adc293347a4697a888cfaadc9a2cd654cc5b",
+        "stm32h7xx_ll_fmac.h": "33e0e3e83c974dca568be3f2e1b00b9986f3f6f585a0760edacd6893598915e0",
+        "stm32h7xx_ll_fmc.h": "ebefe6988dbe215e2c5a8c8f69ba15550e60d2118211eb3711eb32c3f9852df5",
+        "stm32h7xx_ll_gpio.h": "3a84cb663d59954ce2a057ee58793890579b4ef15af37c8f043190b0a82c9093",
+        "stm32h7xx_ll_hrtim.h": "2b5ea541cb4cc286a51b0854fba29e9b4d93772ca997e26662719817c35cae9c",
+        "stm32h7xx_ll_hsem.h": "7e2cc95c8dcd6b326801026d0398a46b903c94e4c3befd650a227e9a351606c2",
+        "stm32h7xx_ll_i2c.h": "2703dc6fcbc59f324cc5e1c39dbf68774c9d68665649fbf1ed92cea72ee1270a",
+        "stm32h7xx_ll_iwdg.h": "dd5c8116767550492595983a08f870d9db95181c31ec7d149e3923d274dd6768",
+        "stm32h7xx_ll_lptim.h": "822c27c1547d429e3abdadc087ddd8a0ef8a8a9492b276119fc450eefdd6aca0",
+        "stm32h7xx_ll_lpuart.h": "272862ad6036ead74e88306b08ed0870c44f866617328beabb505038be9af6ba",
+        "stm32h7xx_ll_mdma.h": "a51bbcd08f9474c670271b05effa2b071822f32b6a656dfc057ba666a155eb2c",
+        "stm32h7xx_ll_opamp.h": "0aab2102c2d5be6ac3157537b4e035bd03b664435ec8d1fe31dbfb3a681c0a5d",
+        "stm32h7xx_ll_pwr.h": "fd20ad8efbceb8ad7169e92a365385759fc1331157a94399d9e8328e32c8a564",
+        "stm32h7xx_ll_rcc.h": "811ac8f472d426f2d7542d1e5987f1771035637bbdf69d9197f02cd52bb9f2e9",
+        "stm32h7xx_ll_rng.h": "8a105759dc1118fd0d38c1b011f4a2ea019b2ac70604d86585faed6ae21bf41b",
+        "stm32h7xx_ll_rtc.h": "c75e2be7ae19fe1026175adfe02a00cf33e7cb0c75c7e11f15e78952b7c7d19d",
+        "stm32h7xx_ll_sdmmc.h": "3998613e1fa2b12c5eaae2089f0ea4538b6b47838d59c3f9b331116ab311f04a",
+        "stm32h7xx_ll_spi.h": "637d0822e248429fd87182786f1e727860dc52645440405642e08f5df13bf565",
+        "stm32h7xx_ll_swpmi.h": "cca5b3a6abc20915eee1df22b9823ee9b0317322f9655915ca905c52bed3cb92",
+        "stm32h7xx_ll_system.h": "b8fa6b6b051d961eea8b74d62b1f70849ab029b112d99c3d4955400392d78462",
+        "stm32h7xx_ll_tim.h": "c4547de1d0e4825dc91d40bd4e9af5cc4d5eff16357c1601fc9127c8aea3f7c3",
+        "stm32h7xx_ll_usart.h": "137553753bb69d630d93751f895b3951be03c7a30862a31ac60e94355ce81bde",
+        "stm32h7xx_ll_usb.h": "1214fcc2d4046842942f3e74c0219d24be038184a2a5c395519d30f11da4e97d",
+        "stm32h7xx_ll_utils.h": "02f36cc8124209b5045c10a4063a7e5f4f92fb1eeb1d29f1104d94cffcbde2a5",
+        "stm32h7xx_ll_wwdg.h": "54aefe6a85103f2a008dac0e476d364b8e11f3bba908b1b58fb9b1b37310d0da"
+      },
+      "license": {
+        "notice": "LICENSE.txt",
+        "redistribute": false,
+        "sha256": "d5a162f3eaf2b7b6762f00700017cae5695ebbdce7932fead8316448baafd9c1",
+        "terms": "STM32Cube package terms (see upstream package)"
+      },
+      "modules": {
+        "ADC": {
+          "hal": {
+            "declarations": 54,
+            "macros": 427,
+            "structures": 10
+          },
+          "ll": {
+            "declarations": 216,
+            "macros": 649,
+            "structures": 4
+          }
+        },
+        "BDMA": {
+          "ll": {
+            "declarations": 114,
+            "macros": 102,
+            "structures": 1
+          }
+        },
+        "BUS": {
+          "ll": {
+            "declarations": 157,
+            "macros": 180,
+            "structures": 0
+          }
+        },
+        "CEC": {
+          "hal": {
+            "declarations": 18,
+            "macros": 113,
+            "structures": 3
+          }
+        },
+        "COMMON": {
+          "hal": {
+            "declarations": 68,
+            "macros": 303,
+            "structures": 1
+          }
+        },
+        "COMP": {
+          "hal": {
+            "declarations": 16,
+            "macros": 123,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 31,
+            "macros": 51,
+            "structures": 1
+          }
+        },
+        "CORDIC": {
+          "hal": {
+            "declarations": 16,
+            "macros": 72,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 29,
+            "macros": 48,
+            "structures": 0
+          }
+        },
+        "CORTEX": {
+          "hal": {
+            "declarations": 21,
+            "macros": 92,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 25,
+            "macros": 72,
+            "structures": 0
+          }
+        },
+        "CRC": {
+          "hal": {
+            "declarations": 10,
+            "macros": 40,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 21,
+            "macros": 15,
+            "structures": 0
+          }
+        },
+        "CRS": {
+          "ll": {
+            "declarations": 46,
+            "macros": 33,
+            "structures": 0
+          }
+        },
+        "CRYP": {
+          "hal": {
+            "declarations": 22,
+            "macros": 54,
+            "structures": 4
+          }
+        },
+        "DAC": {
+          "hal": {
+            "declarations": 35,
+            "macros": 93,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 60,
+            "macros": 123,
+            "structures": 1
+          }
+        },
+        "DCMI": {
+          "hal": {
+            "declarations": 21,
+            "macros": 80,
+            "structures": 6
+          }
+        },
+        "DEF": {
+          "hal": {
+            "declarations": 0,
+            "macros": 14,
+            "structures": 2
+          }
+        },
+        "DELAYBLOCK": {
+          "ll": {
+            "declarations": 0,
+            "macros": 3,
+            "structures": 0
+          }
+        },
+        "DFSDM": {
+          "hal": {
+            "declarations": 67,
+            "macros": 110,
+            "structures": 16
+          }
+        },
+        "DMA": {
+          "hal": {
+            "declarations": 20,
+            "macros": 382,
+            "structures": 8
+          },
+          "ll": {
+            "declarations": 150,
+            "macros": 62,
+            "structures": 1
+          }
+        },
+        "DMA2D": {
+          "hal": {
+            "declarations": 33,
+            "macros": 94,
+            "structures": 6
+          },
+          "ll": {
+            "declarations": 138,
+            "macros": 54,
+            "structures": 3
+          }
+        },
+        "DMAMUX": {
+          "ll": {
+            "declarations": 77,
+            "macros": 310,
+            "structures": 0
+          }
+        },
+        "DSI": {
+          "hal": {
+            "declarations": 44,
+            "macros": 256,
+            "structures": 10
+          }
+        },
+        "DTS": {
+          "hal": {
+            "declarations": 19,
+            "macros": 59,
+            "structures": 4
+          }
+        },
+        "ETH": {
+          "hal": {
+            "declarations": 83,
+            "macros": 432,
+            "structures": 21
+          }
+        },
+        "EXTI": {
+          "hal": {
+            "declarations": 9,
+            "macros": 158,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 92,
+            "macros": 116,
+            "structures": 1
+          }
+        },
+        "FDCAN": {
+          "hal": {
+            "declarations": 122,
+            "macros": 522,
+            "structures": 16
+          }
+        },
+        "FLASH": {
+          "hal": {
+            "declarations": 36,
+            "macros": 511,
+            "structures": 6
+          }
+        },
+        "FMAC": {
+          "hal": {
+            "declarations": 25,
+            "macros": 62,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 66,
+            "macros": 24,
+            "structures": 0
+          }
+        },
+        "FMC": {
+          "ll": {
+            "declarations": 0,
+            "macros": 191,
+            "structures": 7
+          }
+        },
+        "GFXMMU": {
+          "hal": {
+            "declarations": 16,
+            "macros": 49,
+            "structures": 8
+          }
+        },
+        "GPIO": {
+          "hal": {
+            "declarations": 8,
+            "macros": 241,
+            "structures": 1
+          },
+          "ll": {
+            "declarations": 26,
+            "macros": 53,
+            "structures": 1
+          }
+        },
+        "HASH": {
+          "hal": {
+            "declarations": 73,
+            "macros": 43,
+            "structures": 6
+          }
+        },
+        "HCD": {
+          "hal": {
+            "declarations": 29,
+            "macros": 24,
+            "structures": 3
+          }
+        },
+        "HRTIM": {
+          "hal": {
+            "declarations": 106,
+            "macros": 805,
+            "structures": 21
+          },
+          "ll": {
+            "declarations": 337,
+            "macros": 583,
+            "structures": 0
+          }
+        },
+        "HSEM": {
+          "hal": {
+            "declarations": 11,
+            "macros": 11,
+            "structures": 0
+          },
+          "ll": {
+            "declarations": 23,
+            "macros": 40,
+            "structures": 0
+          }
+        },
+        "I2C": {
+          "hal": {
+            "declarations": 59,
+            "macros": 119,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 137,
+            "macros": 84,
+            "structures": 1
+          }
+        },
+        "I2S": {
+          "hal": {
+            "declarations": 31,
+            "macros": 87,
+            "structures": 4
+          }
+        },
+        "IRDA": {
+          "hal": {
+            "declarations": 32,
+            "macros": 120,
+            "structures": 4
+          }
+        },
+        "IWDG": {
+          "hal": {
+            "declarations": 2,
+            "macros": 20,
+            "structures": 2
+          },
+          "ll": {
+            "declarations": 14,
+            "macros": 17,
+            "structures": 0
+          }
+        },
+        "JPEG": {
+          "hal": {
+            "declarations": 37,
+            "macros": 45,
+            "structures": 4
+          }
+        },
+        "LPTIM": {
+          "hal": {
+            "declarations": 42,
+            "macros": 93,
+            "structures": 7
+          },
+          "ll": {
+            "declarations": 82,
+            "macros": 87,
+            "structures": 1
+          }
+        },
+        "LPUART": {
+          "ll": {
+            "declarations": 162,
+            "macros": 113,
+            "structures": 1
+          }
+        },
+        "LTDC": {
+          "hal": {
+            "declarations": 43,
+            "macros": 90,
+            "structures": 6
+          }
+        },
+        "MDIOS": {
+          "hal": {
+            "declarations": 20,
+            "macros": 104,
+            "structures": 4
+          }
+        },
+        "MDMA": {
+          "hal": {
+            "declarations": 19,
+            "macros": 142,
+            "structures": 7
+          },
+          "ll": {
+            "declarations": 116,
+            "macros": 130,
+            "structures": 2
+          }
+        },
+        "MMC": {
+          "hal": {
+            "declarations": 54,
+            "macros": 101,
+            "structures": 7
+          }
+        },
+        "NAND": {
+          "hal": {
+            "declarations": 26,
+            "macros": 32,
+            "structures": 6
+          }
+        },
+        "NOR": {
+          "hal": {
+            "declarations": 20,
+            "macros": 19,
+            "structures": 6
+          }
+        },
+        "OPAMP": {
+          "hal": {
+            "declarations": 14,
+            "macros": 42,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 25,
+            "macros": 41,
+            "structures": 1
+          }
+        },
+        "OSPI": {
+          "hal": {
+            "declarations": 38,
+            "macros": 188,
+            "structures": 9
+          }
+        },
+        "OTFDEC": {
+          "hal": {
+            "declarations": 18,
+            "macros": 35,
+            "structures": 4
+          }
+        },
+        "PCD": {
+          "hal": {
+            "declarations": 57,
+            "macros": 29,
+            "structures": 6
+          }
+        },
+        "PSSI": {
+          "hal": {
+            "declarations": 18,
+            "macros": 57,
+            "structures": 4
+          }
+        },
+        "PWR": {
+          "hal": {
+            "declarations": 66,
+            "macros": 209,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 149,
+            "macros": 103,
+            "structures": 0
+          }
+        },
+        "QSPI": {
+          "hal": {
+            "declarations": 34,
+            "macros": 104,
+            "structures": 7
+          }
+        },
+        "RAMECC": {
+          "hal": {
+            "declarations": 19,
+            "macros": 38,
+            "structures": 2
+          }
+        },
+        "RCC": {
+          "hal": {
+            "declarations": 41,
+            "macros": 3226,
+            "structures": 11
+          },
+          "ll": {
+            "declarations": 350,
+            "macros": 411,
+            "structures": 2
+          }
+        },
+        "RNG": {
+          "hal": {
+            "declarations": 20,
+            "macros": 52,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 38,
+            "macros": 30,
+            "structures": 1
+          }
+        },
+        "RTC": {
+          "hal": {
+            "declarations": 72,
+            "macros": 432,
+            "structures": 11
+          },
+          "ll": {
+            "declarations": 249,
+            "macros": 212,
+            "structures": 4
+          }
+        },
+        "SAI": {
+          "hal": {
+            "declarations": 30,
+            "macros": 171,
+            "structures": 8
+          }
+        },
+        "SD": {
+          "hal": {
+            "declarations": 41,
+            "macros": 70,
+            "structures": 8
+          }
+        },
+        "SDIO": {
+          "hal": {
+            "declarations": 39,
+            "macros": 59,
+            "structures": 6
+          }
+        },
+        "SDMMC": {
+          "ll": {
+            "declarations": 0,
+            "macros": 367,
+            "structures": 3
+          }
+        },
+        "SDRAM": {
+          "hal": {
+            "declarations": 26,
+            "macros": 2,
+            "structures": 3
+          }
+        },
+        "SMARTCARD": {
+          "hal": {
+            "declarations": 37,
+            "macros": 194,
+            "structures": 5
+          }
+        },
+        "SMBUS": {
+          "hal": {
+            "declarations": 35,
+            "macros": 136,
+            "structures": 3
+          }
+        },
+        "SPDIFRX": {
+          "hal": {
+            "declarations": 22,
+            "macros": 72,
+            "structures": 5
+          }
+        },
+        "SPI": {
+          "hal": {
+            "declarations": 38,
+            "macros": 244,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 224,
+            "macros": 226,
+            "structures": 2
+          }
+        },
+        "SRAM": {
+          "hal": {
+            "declarations": 20,
+            "macros": 2,
+            "structures": 3
+          }
+        },
+        "SWPMI": {
+          "hal": {
+            "declarations": 23,
+            "macros": 55,
+            "structures": 4
+          },
+          "ll": {
+            "declarations": 82,
+            "macros": 39,
+            "structures": 1
+          }
+        },
+        "SYSTEM": {
+          "ll": {
+            "declarations": 138,
+            "macros": 151,
+            "structures": 0
+          }
+        },
+        "TIM": {
+          "hal": {
+            "declarations": 140,
+            "macros": 507,
+            "structures": 17
+          },
+          "ll": {
+            "declarations": 218,
+            "macros": 391,
+            "structures": 6
+          }
+        },
+        "UART": {
+          "hal": {
+            "declarations": 63,
+            "macros": 267,
+            "structures": 6
+          }
+        },
+        "USART": {
+          "hal": {
+            "declarations": 39,
+            "macros": 152,
+            "structures": 5
+          },
+          "ll": {
+            "declarations": 254,
+            "macros": 148,
+            "structures": 2
+          }
+        },
+        "USB": {
+          "ll": {
+            "declarations": 0,
+            "macros": 94,
+            "structures": 6
+          }
+        },
+        "UTILS": {
+          "ll": {
+            "declarations": 13,
+            "macros": 33,
+            "structures": 2
+          }
+        },
+        "WWDG": {
+          "hal": {
+            "declarations": 7,
+            "macros": 24,
+            "structures": 3
+          },
+          "ll": {
+            "declarations": 12,
+            "macros": 12,
+            "structures": 0
+          }
+        }
+      },
+      "scope": "lexical inventory before preprocessing, no claim of chip or backend support",
+      "version": "1.11.5"
+    }
+  }
+}

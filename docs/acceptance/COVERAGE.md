@@ -1,6 +1,6 @@
 # 主机条件与分支覆盖
 
-[验收导航](README.md) · [源码边界](SOURCE.md) · [P44](PROTECTION.md#p44) · [编译与测试](../../tests/acceptance/coverage_c.py) · [输入、完整计数与遗漏位置](../../tests/acceptance/validation/coverage_c.json)
+[验收导航](README.md) · [源码边界](SOURCE.md) · [P44](PROTECTION.md#p44) · [编译与测试](../../tests/acceptance/coverage_c.py) · [输入、完整计数与遗漏位置](../../tests/engineering/coverage.json)
 
 ## C 源文件
 
@@ -10,13 +10,22 @@
 
 | 测试程序 | 受测文件 | 分支 | MC/DC | 行 | 函数 | 缺少条件对的行、列 |
 | --- | --- | --- | --- | --- | --- | --- |
+| [storage](../../tests/host/service_io.c) | [ss_storage.c](../../sdk/c/src/ss_storage.c) | 182/254 | 43/53 | 216/346 | 12/18 | [262,9](../../sdk/c/src/ss_storage.c#L262) · [262,27](../../sdk/c/src/ss_storage.c#L262) · [321,9](../../sdk/c/src/ss_storage.c#L321) · [321,23](../../sdk/c/src/ss_storage.c#L321) · [327,16](../../sdk/c/src/ss_storage.c#L327) · [327,49](../../sdk/c/src/ss_storage.c#L327) · [328,16](../../sdk/c/src/ss_storage.c#L328) · [364,9](../../sdk/c/src/ss_storage.c#L364) · [364,27](../../sdk/c/src/ss_storage.c#L364) · [364,43](../../sdk/c/src/ss_storage.c#L364) |
+| [diagnostics](../../tests/host/service_io.c) | [ss_diagnostics.c](../../sdk/c/src/ss_diagnostics.c) | 42/42 | 13/13 | 63/63 | 4/4 | — |
 | [shell_1](../../tests/host/shell_bounds.c) | [ss_shell.c](../../sdk/c/src/ss_shell.c) | 304/319 | 92/93 | 531/563 | 18/18 | [255,41](../../sdk/c/src/ss_shell.c#L255) |
 | [shell_2](../../tests/host/shell_bounds.c) | [ss_shell.c](../../sdk/c/src/ss_shell.c) | 305/319 | 93/93 | 531/563 | 18/18 | — |
 | [console](../../tests/host/console_rx.c) | [console.c](../../examples/shell/console.c) | 36/50 | 7/11 | 75/83 | 2/2 | [15,18](../../examples/shell/console.c#L15) · [15,46](../../examples/shell/console.c#L15) · [50,33](../../examples/shell/console.c#L50) · [84,63](../../examples/shell/console.c#L84) |
 | [console_tx](../../tests/host/console_scenarios.c) | [console.c](../../examples/shell/console.c) | 50/50 | 11/11 | 83/83 | 2/2 | — |
 | [memory](../../tests/host/memory.c) | [ss_memory.c](../../sdk/c/src/ss_memory.c) | 14/14 | N/A | 46/46 | 4/4 | — |
-| [max6675](../../tests/host/max6675.c) | [max6675.c](../../examples/driver/max6675.c) | 10/10 | 2/2 | 21/21 | 1/1 | — |
-| [tmp102](../../tests/host/tmp102.c) | [tmp102.c](../../community/tmp102/drivers/tmp102/tmp102.c) | 36/36 | 8/8 | 81/81 | 5/5 | — |
+| [pattern](../../tests/host/pattern.c) | [pattern.c](../../examples/driver/pattern.c) | 7/8 | 2/2 | 12/12 | 3/3 | — |
+| [multi_worker](../../tests/alpha/storage.c) | [ss_storage.c](../../sdk/c/src/ss_storage.c) | 254/254 | 53/53 | 346/346 | 18/18 | — |
+| [multi_routes](../../tests/alpha/storage.c) | [ss_store.c](../../sdk/c/src/ss_store.c) | 68/68 | 10/10 | 148/148 | 9/9 | — |
+| [media_SDIO_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 98/105 | 20/23 | 108/109 | 7/7 | [35,10](../../sdk/c/src/ss_media.c#L35) · [88,30](../../sdk/c/src/ss_media.c#L88) · [181,48](../../sdk/c/src/ss_media.c#L181) |
+| [media_SDIO_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 127/127 | 23/23 | 138/140 | 7/7 | — |
+| [media_SDMMC1_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 98/105 | 20/23 | 108/109 | 7/7 | [35,10](../../sdk/c/src/ss_media.c#L35) · [88,30](../../sdk/c/src/ss_media.c#L88) · [181,48](../../sdk/c/src/ss_media.c#L181) |
+| [media_SDMMC1_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 127/127 | 23/23 | 138/140 | 7/7 | — |
+| [media_QUADSPI_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 95/101 | 19/21 | 104/105 | 7/7 | [35,10](../../sdk/c/src/ss_media.c#L35) · [88,30](../../sdk/c/src/ss_media.c#L88) |
+| [media_QUADSPI_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 123/123 | 21/21 | 134/136 | 7/7 | — |
 
 ### 如何复核缺口
 
@@ -26,7 +35,7 @@
 
 - console 保留原有断流、编辑、重同步用例。console_tx 新增计数回绕、发送阻塞至第 49 个节拍成功、第 50 个节拍停止重试、拒绝高位字节和超长行、各命令返回码，逐字节核对提示与输出。两个测试使用同一份真实 [console.c](../../examples/shell/console.c)，测试驱动不同。
 
-- MAX6675 和 TMP102 为示例或社区代码。这里仅覆盖所列运算和接口调用，不能保证线路、传感器或社区包可靠。主机的分支统计不能迁移到编译器输出的 ARM 代码。
+- SPI 回环示例仅核对主机模型下的测试字和结果判断。物理接线和设备应答须另验。主机的分支统计不能迁移到编译器输出的 ARM 代码。
 
 ## 复查 C 条件覆盖
 

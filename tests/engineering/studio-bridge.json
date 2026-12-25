@@ -1,0 +1,12 @@
+{
+  "c_entries": 138,
+  "cli": "35a5c1295d4ef78eab8795699e244db6c74ec19619e420a7d55cefff005f5e5f",
+  "cli_calls": 32,
+  "database_parts": 2674,
+  "entries": 280,
+  "ioc_protected_configuration": "PASS",
+  "physical": "UNKNOWN",
+  "schema": 1,
+  "scope": "host commands; no live board actions",
+  "status": "PASS"
+}

@@ -96,10 +96,37 @@
       "format": "uint32",
       "minimum": 0.0
     },
+    "remap": {
+      "description": "Logical PA9/PA10 routed to PA11/PA12 on packages with SYSCFG remap.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "sdram": {
       "anyOf": [
         {
           "$ref": "#/definitions/Sdram"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sleep_clocks": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/SleepClocks"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/TargetProfile"
         },
         {
           "type": "null"
@@ -124,6 +151,50 @@
   },
   "additionalProperties": false,
   "definitions": {
+    "AuxPll": {
+      "type": "object",
+      "required": [
+        "m",
+        "n"
+      ],
+      "properties": {
+        "m": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "n": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "p": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "q": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "r": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
     "Clock": {
       "type": "object",
       "required": [
@@ -166,6 +237,9 @@
           ],
           "format": "uint32",
           "minimum": 0.0
+        },
+        "options": {
+          "$ref": "#/definitions/Options"
         },
         "pll": {
           "anyOf": [
@@ -232,6 +306,143 @@
       },
       "additionalProperties": false
     },
+    "Options": {
+      "type": "object",
+      "properties": {
+        "adc_div": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "aux_bypass": {
+          "type": "boolean"
+        },
+        "aux_hse_hz": {
+          "description": "Extra oscillator for peripherals when the main clock is independent.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "confirm_ldo": {
+          "description": "Explicit LDO board declaration. H743 only.",
+          "type": "boolean"
+        },
+        "enable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hsi_div": {
+          "description": "HSI system prescaler (C0/G0, direct HSI only).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "hsiker_div": {
+          "description": "C0 independent HSI kernel prescaler.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "i2s": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AuxPll"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kernels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "lse_bypass": {
+          "type": "boolean"
+        },
+        "lse_hz": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "outputs": {
+          "description": "Secondary PLL1 outputs, e.g. PLL1Q=7 means divide by seven.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0.0
+          }
+        },
+        "pll2": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AuxPll"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pll3": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AuxPll"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sys_div": {
+          "description": "C071 system clock prescaler before HPRE.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "tolerance_ppm": {
+          "description": "Total assumed tolerance for the CPU, including source and synthesis.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "vdd_min_mv": {
+          "description": "Guaranteed board supply floor, not a measurement. STM32F4 only.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
     "Pll": {
       "type": "object",
       "required": [
@@ -241,7 +452,7 @@
       ],
       "properties": {
         "div": {
-          "description": "PLLP on F4/H7, PLLR on G4. PLLQ is not a selectable device source.",
+          "description": "PLLP on F4/H7, PLLR on G4, constant 1 on F103.",
           "type": "integer",
           "format": "uint32",
           "minimum": 0.0
@@ -320,6 +531,18 @@
           "format": "uint32",
           "minimum": 0.0
         },
+        "read_burst": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "read_pipe": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0.0
+        },
         "refresh_cycles": {
           "type": "integer",
           "format": "uint16",
@@ -343,6 +566,13 @@
         "tmrd_clocks": {
           "type": "integer",
           "format": "uint8",
+          "minimum": 0.0
+        },
+        "tolerance_ppm": {
+          "description": "Bound both the source and CPU clocks even without an explicit tree.",
+          "default": 0,
+          "type": "integer",
+          "format": "uint32",
           "minimum": 0.0
         },
         "tras_ns": {
@@ -388,14 +618,123 @@
       },
       "additionalProperties": false
     },
+    "SleepClocks": {
+      "type": "object",
+      "properties": {
+        "gate": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gate_unused": {
+          "default": false,
+          "type": "boolean"
+        },
+        "keep": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "Source": {
       "type": "string",
       "enum": [
         "HSI",
         "HSE",
         "PLL_HSI",
-        "PLL_HSE"
+        "PLL_HSE",
+        "CSI",
+        "PLL_CSI"
       ]
+    },
+    "TargetProfile": {
+      "description": "Host-generated target geometry for CubeMX Cortex-M STM32 parts outside the compiled native family table. Standard mode only; never authorizes Protected.",
+      "type": "object",
+      "required": [
+        "cmsis_define",
+        "cpu",
+        "family",
+        "flash_base",
+        "flash_max_bytes",
+        "irq_count",
+        "ram_base",
+        "ram_max_bytes",
+        "reset_clock_hz",
+        "series",
+        "source"
+      ],
+      "properties": {
+        "cmsis_define": {
+          "type": "string"
+        },
+        "cpu": {
+          "type": "string"
+        },
+        "db_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "db_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "family": {
+          "type": "string"
+        },
+        "flash_base": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "flash_max_bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "fpu": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "irq_count": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        },
+        "ram_base": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "ram_max_bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "reset_clock_hz": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "series": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     },
     "Vendor": {
       "type": "object",
@@ -408,6 +747,13 @@
       "properties": {
         "api": {
           "$ref": "#/definitions/VendorApi"
+        },
+        "backends": {
+          "description": "Empty retains the legacy direct extension. Explicit maps are keyed by physical instance, independent of the logical binding used by an app.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/VendorApi"
+          }
         },
         "devices": {
           "type": "array",

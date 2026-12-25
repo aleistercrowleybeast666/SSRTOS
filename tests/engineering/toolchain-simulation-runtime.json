@@ -1,0 +1,43 @@
+{
+  "STM32F103C8T6": {
+    "components": {
+      "arm": "FOUND",
+      "lean": "FOUND",
+      "openocd": "FOUND",
+      "python": "FOUND",
+      "qemu": "FOUND",
+      "rust": "FOUND"
+    },
+    "protected_tools": false,
+    "target": "thumbv7m-none-eabi"
+  },
+  "STM32F407VET6": {
+    "components": {
+      "arm": "FOUND",
+      "lean": "FOUND",
+      "openocd": "FOUND",
+      "python": "FOUND",
+      "qemu": "FOUND",
+      "rust": "FOUND"
+    },
+    "protected_tools": true,
+    "target": "thumbv7em-none-eabihf"
+  },
+  "bad_digest_rejection": "PASS",
+  "cli": "04d9027348c75d1d70ca766e3c9b882e3550449b4cbae06df80f405015f78eb0",
+  "occupied_preserved": "PASS",
+  "qemu_runtime": "Rust 1.90.0 GNU bin via RUSTUP_HOME",
+  "review_rejection": "PASS",
+  "schema": 1,
+  "scope": "host only, no connected devices",
+  "tested": {
+    "qemu": {
+      "sha256": "b5aca806f7d3de696317db1c3902003421d366a083cb8d68f276c60f655ceaf0",
+      "source": "local",
+      "status": "PASS",
+      "version": "QEMU emulator version 10.0.2"
+    }
+  },
+  "unavailable_empty_path": "PASS",
+  "without_rust_or_path": "MISSING"
+}

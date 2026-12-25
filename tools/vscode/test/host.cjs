@@ -155,6 +155,7 @@ async function suite() {
       'fn heap() { let _ = ss::dynamic::Allocation::allocate(4); }',
       'fn grant() { let _ = HANDLE_USART2.check(1, 0, 0); }',
       'fn inspect() { let _ = ss::driver::Device::timer_query; }',
+      'fn storage() { let _ = ss::storage::Client::cancel_try; let _ = ss::storage::advance_media_try; }',
       'fn clock() { let _ = ss::app::Sample::timestamp; }',
       'fn meter() { let _ = ss::meter; }',
       'fn sent() { let _ = ss::app::RecordInfo::timestamp; }',
@@ -186,11 +187,23 @@ async function suite() {
       .replaceAll('&nbsp;', ' ')
       .replaceAll('\u00a0', ' ')
   }
+  assert(
+    (await docsAt(rust, 'ss::storage::Client::cancel_try', 15)).includes(
+      'ss_service_storage_cancel_try',
+    ),
+  )
+  assert(
+    (await docsAt(rust, 'ss::storage::advance_media_try', 15)).includes(
+      'ss_service_store_advance_try',
+    ),
+  )
   assert((await docsAt(rust, 'ss::app::write_bytes', 11)).includes('ss_app_port_write_bytes'))
   assert((await docsAt(rust, 'ss::app::read_bytes', 11)).includes('ss_app_port_read_bytes_try'))
   const timerDoc = await docsAt(rust, 'HANDLE_TIM1.timer_run', 16)
   assert(
-    timerDoc.includes('pub fn timer_run') && timerDoc.includes('独占') && timerDoc.includes('manage'),
+    timerDoc.includes('pub fn timer_run') &&
+      timerDoc.includes('独占') &&
+      timerDoc.includes('manage'),
     timerDoc,
   )
   const blockDoc = await docsAt(rust, 'ss::comm::Block::acquire', 19)
@@ -232,9 +245,15 @@ async function suite() {
   assert.equal(rust.getText(runItem.range.replacing ?? runItem.range), 'timer_')
   const serial = await suggestions('HANDLE_USART2.')
   assert(
-    ['send_byte', 'transmit_async', 'uart_read_try', 'check'].every((name) =>
-      serial.some((i) => i.label === name),
-    ) && !serial.some((i) => i.label.startsWith('timer') || i.label.startsWith('bus_')),
+    ['send_byte', 'transmit_async', 'uart_read_try', 'bus_poll_try', 'bus_cancel', 'check'].every(
+      (name) => serial.some((i) => i.label === name),
+    ) &&
+      !serial.some(
+        (i) =>
+          i.label.startsWith('timer') ||
+          i.label.startsWith('spi_') ||
+          i.label.startsWith('i2c_'),
+      ),
     JSON.stringify(serial),
   )
   assert(
@@ -245,6 +264,7 @@ async function suite() {
   fs.writeFileSync(
     file('drivers.c').fsPath,
     'ss_driver_i2c_write(d, addr, reg, value);\nss_service_fs_read(x);\n' +
+      'ss_driver_media_try(d, op, a, p);\nss_service_store_buffer();\n' +
       'ss_service_storage_collect_try(c, r);\nss_service_diagnostics_submit_try(l, p, 1, d, n);',
   )
   const drivers = await vscode.workspace.openTextDocument(file('drivers.c'))
@@ -252,7 +272,11 @@ async function suite() {
   assert(i2c.includes('7 位') && i2c.includes('有界同步'), i2c)
   assert((await docsAt(drivers, 'ss_service_fs_read')).includes('只读'))
   const storage = await docsAt(drivers, 'ss_service_storage_collect_try')
-  assert(storage.includes('可选 C 应用库') && storage.includes('STALE'), storage)
+  assert(storage.includes('SsStorageResult') && storage.includes('STALE'), storage)
+  for (const name of ['ss_driver_media_try', 'ss_service_store_buffer']) {
+    const help = await docsAt(drivers, name)
+    assert(help.includes('仅 C 直接入口'), help)
+  }
   const diagnostics = await docsAt(drivers, 'ss_service_diagnostics_submit_try')
   assert(diagnostics.includes('dropped_full') && diagnostics.includes('48'), diagnostics)
   log('PASS optional storage and diagnostic C service contracts')
@@ -278,7 +302,10 @@ async function suite() {
   assert(await doc.save())
   log('PASS live unsaved diagnostic and repair at exact column')
   await call('open')
-  await waitFor(() => api.views().some((v) => v.page === 'hardware' && v.ready), 'configuration webview')
+  await waitFor(
+    () => api.views().some((v) => v.page === 'hardware' && v.ready),
+    'configuration webview',
+  )
   await call('connections')
   await waitFor(
     () => api.views().some((v) => v.page === 'connections' && v.ready),
@@ -335,7 +362,11 @@ async function suite() {
         .views()
         .some(
           (v) =>
-            v.page === 'verify' && v.ready && v.review === revised.review && !v.verified && !v.image,
+            v.page === 'verify' &&
+            v.ready &&
+            v.review === revised.review &&
+            !v.verified &&
+            !v.image,
         ),
     'impact without stale report',
   )

@@ -1,0 +1,307 @@
+# SSRTOS adapter groups. Public datasheet facts and the subset exposed by
+# the port. No vendor database files are copied into a distribution.
+# Package masks intentionally exclude clock, debug and unadapted pads.
+[flash_kib]
+"4"=16
+"6"=32
+"8"=64
+B=128
+C=256
+D=384
+E=512
+G=1024
+I=2048
+
+[f103]
+header="stm32f103xb.h"
+adapter="f103"
+reference="STM32F103C8T6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f103v8.pdf"
+packages={ C="LQFP48",R="LQFP64",V="LQFP100" }
+densities="8B"
+gpio=[0x1fff,0xffe3,0x2000,0,0,0,0]
+# Preserve SWJ, PB2/BOOT1 and both oscillator pairs. Larger packages expose
+# PC0..12 and PD2, with additional PD and PE lines on the V package.
+mask.R=[0x1fff,0xffe3,0x3fff,0x0004,0,0,0]
+mask.V=[0x1fff,0xffe3,0x3fff,0xfffc,0xffff,0,0]
+fixed=["C8"]
+
+[f407]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f407ze.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176" }
+densities="EG"
+gpio=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff]
+mask={ V=[0x9fff,0xffff,0xffff,0xffff,0xffff,0,0], I=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff,0xfffc,0x0fff] }
+fixed=["VE","VG","ZE"]
+
+[f405]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f405zg.pdf"
+packages={ R="LQFP64",V="LQFP100",Z="LQFP144" }
+densities="G"
+gpio=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff]
+mask={ R=[0x9fff,0xffff,0xffff,0x0004,0,0,0], V=[0x9fff,0xffff,0xffff,0xffff,0xffff,0,0] }
+header="stm32f405xx.h"
+
+[f415]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f415zg.pdf"
+packages={ R="LQFP64",V="LQFP100",Z="LQFP144" }
+densities="G"
+gpio=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff]
+mask={ R=[0x9fff,0xffff,0xffff,0x0004,0,0,0], V=[0x9fff,0xffff,0xffff,0xffff,0xffff,0,0] }
+header="stm32f415xx.h"
+
+[f417]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f417vg.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176" }
+densities="EG"
+gpio=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff]
+mask={ V=[0x9fff,0xffff,0xffff,0xffff,0xffff,0,0], I=[0x9fff,0xffff,0xffff,0xffff,0xffff,0xffff,0xffff,0xfffc,0x0fff] }
+header="stm32f417xx.h"
+
+[f401]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+packages={ CU="UFQFPN48",R="LQFP64",V="LQFP100" }
+gpio=[0x9fff,0xf7ff,0xffff,0xffff,0xffff,0,0]
+omit.CU=["SDIO","SPI4"]
+omit.R=["SPI4"]
+mask={ R=[0x9fff,0xf7ff,0xffff,0x0004,0,0,0], CU=[0x9fff,0xf7ff,0x2000,0,0,0,0] }
+absent=["ADC2","ADC3","CAN1","CAN2","DAC","TIM6","TIM7","TIM8","TIM12","TIM13","TIM14","UART4","UART5","USART3"]
+clock="f401"
+catalog="STM32F401VET6"
+extra=["SPI4"]
+densities="BCDE"
+header="stm32f401xe.h"
+headers={ B="stm32f401xc.h", C="stm32f401xc.h" }
+ram_kib={ B=64,C=64,D=96,E=96 }
+irq_count=85
+frequency=84
+ip={ GPIO="STM32F401_gpio_v1_0", DMA="STM32F401_dma_v2_0" }
+
+[f411]
+adapter="f407"
+reference="STM32F407VET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32f411re.pdf"
+packages={ CU="UFQFPN48",R="LQFP64",V="LQFP100" }
+gpio=[0x9fff,0xf7ff,0xffff,0xffff,0xffff,0,0]
+omit.CU=["SDIO"]
+mask={ R=[0x9fff,0xf7ff,0xffff,0x0004,0,0,0], CU=[0x9fff,0xf7ff,0x2000,0,0,0,0] }
+absent=["ADC2","ADC3","CAN1","CAN2","DAC","TIM6","TIM7","TIM8","TIM12","TIM13","TIM14","UART4","UART5","USART3"]
+clock="f411"
+catalog="STM32F411VET6"
+extra=["SPI4","SPI5"]
+densities="CE"
+header="stm32f411xe.h"
+ram_kib={ C=128,E=128 }
+irq_count=86
+frequency=100
+ip={ GPIO="STM32F411_gpio_v1_0", DMA="STM32F411_dma_v2_0", RCC="STM32F411-rcc_v1_0" }
+
+[g474]
+adapter="g474"
+reference="STM32G474RET6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g474re.pdf"
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="BCE"
+# PG10 is the reset pad. No option byte or debug remap is required.
+gpio=[0x9fff,0xffff,0x3fff,0xffff,0xffff,0xfffc,0x03ff]
+fixed=["RC","RE"]
+mask.CU=[0x9fff,0xffff,0x2000,0,0,0,0]
+mask.C=[0x9fff,0xffff,0x2000,0,0,0,0]
+mask.R=[0x9fff,0xffff,0x3fff,0x0004,0,0,0]
+mask.M=[0x9fff,0xffff,0x3fff,0x0707,0xff80,0,0]
+mask.V=[0x9fff,0xffff,0x3fff,0xffff,0xffff,0x0604,0]
+omit.CU=["UART4","UART5","SPI4"]
+omit.C=["UART4","UART5","SPI4"]
+omit.R=["SPI4"]
+
+[h743]
+adapter="h743"
+reference="STM32H743ZIT6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32h743zg.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176",B="LQFP208" }
+densities="GI"
+gpio=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0xffff]
+mask.V=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0,0]
+mask.I=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0xffff,0xfffc,0x0fff]
+mask.B=[0x9fff,0xffff,0x3ff3,0xffff,0xffff,0xffff,0xffff,0xfffc,0xffff,0xffff,0x00ff]
+omit.V=["SPI5","FMC"]
+fixed=["ZI"]
+
+# Compatible dies reuse only the prototype's pin and IP restrictions.
+# Every ordering code must declare its own datasheet, packages and sizes.
+[g473]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g473re.pdf"
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="BCE"
+absent=["HRTIM1"]
+
+[g483]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g483re.pdf"
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="E"
+absent=["HRTIM1"]
+
+[g484]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g484re.pdf"
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="E"
+
+[g471]
+extends="g474"
+compare="TIM2"
+# Family locator. Verification is against RM0440, ES0430, local CMSIS and CubeMX.
+datasheet="https://www.st.com/resource/en/datasheet/stm32g471re.pdf"
+packages={ CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100",Q="LQFP128" }
+densities="CE"
+absent=["ADC4","ADC5","DAC2","DAC4","FDCAN3","TIM5","HRTIM1","FMC"]
+
+[g431]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g431rb.pdf"
+packages={ K="LQFP32",KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
+densities="68B"
+g4_category=2
+compare="TIM2"
+ccm_alias=0x20005800
+banks_kib={ Main=22,CCM=10 }
+total_kib=32
+irq_count=102
+ip={ GPIO="STM32G43x_gpio_v1_0",RCC="STM32G454_rcc_v1_0" }
+absent=["ADC3","FDCAN2","TIM20","UART5","QUADSPI","QUADSPI1","ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
+mask.K=[0x9fff,0x01f9,0,0,0,0,0]
+omit.K=["UART4","USART3"]
+mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
+omit.KU=["UART4","USART3"]
+omit.C=["UART4"]
+omit.CU=["UART4"]
+
+[g441]
+extends="g474"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g441kb.pdf"
+packages={ K="LQFP32",KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
+densities="B"
+g4_category=2
+compare="TIM2"
+ccm_alias=0x20005800
+banks_kib={ Main=22,CCM=10 }
+total_kib=32
+irq_count=102
+ip={ GPIO="STM32G43x_gpio_v1_0",RCC="STM32G454_rcc_v1_0" }
+absent=["ADC3","FDCAN2","TIM20","UART5","QUADSPI","QUADSPI1","ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
+mask.K=[0x9fff,0x01f9,0,0,0,0,0]
+omit.K=["UART4","USART3"]
+mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
+omit.KU=["UART4","USART3"]
+omit.C=["UART4"]
+omit.CU=["UART4"]
+
+[g491]
+extends="g474"
+compare="TIM2"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g491re.pdf"
+packages={ KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
+densities="CE"
+g4_category=4
+banks_kib={ Main=96,CCM=16 }
+total_kib=112
+irq_count=102
+ip={ RCC="STM32G4-479_rcc_v1_0",GPIO="STM32G49x_gpio_v1_0",DMA="STM32G491_dma1_v1_3" }
+absent=["ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
+mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
+omit.KU=["UART4","UART5","USART3","QUADSPI","QUADSPI1"]
+omit.C=["UART4","UART5"]
+omit.CU=["UART4","UART5"]
+
+[g4a1]
+extends="g474"
+compare="TIM2"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g4a1re.pdf"
+packages={ KU="UFQFPN32",CU="UFQFPN48",C="LQFP48",R="LQFP64",M="LQFP80",V="LQFP100" }
+densities="E"
+g4_category=4
+banks_kib={ Main=96,CCM=16 }
+total_kib=112
+irq_count=102
+ip={ RCC="STM32G4-479_rcc_v1_0",GPIO="STM32G49x_gpio_v1_0",DMA="STM32G491_dma1_v1_3" }
+absent=["ADC4","ADC5","DAC2","DAC4","FDCAN3","I2C4","SPI4","TIM5","HRTIM1","FMC"]
+mask.KU=[0x9fff,0x01f9,0,0,0,0,0]
+omit.KU=["UART4","UART5","USART3","QUADSPI","QUADSPI1"]
+omit.C=["UART4","UART5"]
+omit.CU=["UART4","UART5"]
+
+[h742]
+extends="h743"
+datasheet="https://www.st.com/resource/en/datasheet/stm32h742zi.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176",B="LQFP208" }
+densities="GI"
+absent=["LTDC","JPEG"]
+# DS12110 Table 7, excluding backup from the allocatable domains.
+banks_kib={ Main=384, SRAM1=32, SRAM2=16, SRAM3=0 }
+irq_count=150
+total_kib=692
+
+[h750]
+extends="h743"
+datasheet="https://www.st.com/resource/en/datasheet/stm32h750vb.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176" }
+densities="B"
+
+[h753]
+extends="h743"
+datasheet="https://www.st.com/resource/en/datasheet/stm32h753zi.pdf"
+packages={ V="LQFP100",Z="LQFP144",I="LQFP176",B="LQFP208" }
+densities="I"
+
+[c031]
+adapter="c031"
+reference="STM32C031C6T6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32c031c6.pdf"
+packages={ C="LQFP48",CU="UFQFPN48",GU="UFQFPN28",K="LQFP32",KU="UFQFPN32",FP="TSSOP20" }
+densities="46"
+gpio=[0x9fff,0xffff,0x20c0,0x000f,0,0,0]
+mask.GU=[0x9fff,0x01fb,0x0040,0,0,0,0]
+mask.K=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.KU=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.FP=[0x1fff,0x00c0,0,0,0,0,0]
+fixed=["C6"]
+
+[c071]
+adapter="c071"
+reference="STM32C071RBT6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32c071rb.pdf"
+packages={ C="LQFP48_GP",CU="UFQFPN48_GP",GU="UFQFPN28_GP",K="LQFP32_GP",KU="UFQFPN32_GP",R="LQFP64_GP",FP="TSSOP20_GP" }
+densities="8B"
+gpio=[0x9fff,0xffff,0x20c0,0x000f,0,0,0]
+mask.GU=[0x9fff,0x01fb,0x0040,0,0,0,0]
+mask.K=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.KU=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.R=[0x9fff,0xffff,0x3fff,0x037f,0,0,0]
+mask.FP=[0x1fff,0x01f8,0,0,0,0,0]
+tied.FP=[["PB3","PB4","PB5","PB6"],["PB7","PB8"]]
+fixed=["RB"]
+
+[g071]
+adapter="g071"
+reference="STM32G071RBT6"
+datasheet="https://www.st.com/resource/en/datasheet/stm32g071rb.pdf"
+packages={ C="LQFP48",CU="UFQFPN48",GU="UFQFPN28",K="LQFP32",KU="UFQFPN32",R="LQFP64" }
+densities="68B"
+gpio=[0x9fff,0xffff,0x20c0,0x000f,0,0,0]
+mask.GU=[0x9fff,0x01fb,0x0040,0,0,0,0]
+mask.K=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.KU=[0x9fff,0x03ff,0x0040,0,0,0,0]
+mask.R=[0x9fff,0xffff,0x3fff,0x037f,0,0,0]
+fixed=["RB"]

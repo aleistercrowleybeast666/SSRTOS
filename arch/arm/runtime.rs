@@ -22,6 +22,7 @@ mod dynamic;
 mod inspection;
 #[cfg(any(
     ss_clock_plan,
+    ss_vendor_gates,
     ss_driver,
     ss_cycle_budget,
     ss_cache,
@@ -475,7 +476,7 @@ impl Runtime {
                     .unwrap_or(0))
             }
             7 => {
-                #[cfg(any(ss_dma, ss_sd_read, ss_bus, ss_uart_rx, ss_adc_step))]
+                #[cfg(any(ss_dma, ss_sd_read, ss_media, ss_bus, ss_uart_rx, ss_adc_step, ss_lptim, ss_iflash, ss_usb, ss_rtc, ss_can_tx))]
                 self.cancel_transfers(THREADS[id].app, Some(id as u8))?;
                 #[cfg(ss_mutex)]
                 self.ipc.abandon(&mut self.core, id as u8)?;
@@ -495,14 +496,50 @@ impl Runtime {
             100..=119 => return self.service_call(frame, op, a, b),
             #[cfg(ss_driver)]
             80..=99 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_can_tx)]
+            156..=161 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_exti)]
+            162 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_capture)]
+            163 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_uart_burst)]
+            164 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_adc_scan)]
+            165 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_bus_recover)]
+            166 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_hw_watchdog)]
+            167..=168 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_rtc)]
+            169..=171 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_dac_pair)]
+            172 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_lin)]
+            173..=174 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_line)]
+            175 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_usb)]
+            176..=178 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_fmc)]
+            179 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_iflash)]
+            180..=184 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_lptim)]
+            185..=188 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_uart_events)]
+            189 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_dma2d)]
+            190 => return self.driver_call(frame, op, a, b),
+            #[cfg(ss_frame)]
+            191..=193 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_bus)]
             150..=153 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_uart_rx)]
             154 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_timer_control)]
             122..=125 => return self.driver_call(frame, op, a, b),
-            #[cfg(ss_sd_read)]
-            126 => return self.driver_call(frame, op, a, b),
+            #[cfg(any(ss_sd_read, ss_media))]
+            126 | 155 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_qspi)]
             120 => return self.driver_call(frame, op, a, b),
             #[cfg(ss_time)]
@@ -535,7 +572,7 @@ impl Runtime {
 
 #[no_mangle]
 extern "C" fn ss_arch_init() {
-    #[cfg(ss_clock_plan)]
+    #[cfg(any(ss_clock_plan,ss_vendor_gates))]
     if let Err(code) = ss_stm32::clock::start(&mut io::Io, &CLOCK_STEPS, &CLOCK_CHECKS) {
         fatal(code);
     }
@@ -545,6 +582,10 @@ extern "C" fn ss_arch_init() {
     dispatch_trace::init();
     #[cfg(ss_job_trace)]
     job_trace::init();
+    #[cfg(ss_bdma)]
+    if io::init_bdma().is_err() {
+        fatal(0x851);
+    }
     #[cfg(ss_cache)]
     if ss_arm::cache::start(&mut io::Io, cfg!(ss_icache), cfg!(ss_dcache)).is_err() {
         fatal(0x850);
@@ -567,7 +608,9 @@ extern "C" fn ss_arch_init() {
     }
     #[cfg(ss_cycle_budget)]
     quota::init();
-    #[cfg(ss_uart_rx)]
+    #[cfg(ss_uart_ring)]
+    if rt.driver.start_ring(None).is_err(){fatal(0x80b)}
+    #[cfg(ss_rx_irq)]
     if rt.driver.start_rx().is_err() {
         fatal(0x804);
     }
@@ -604,6 +647,8 @@ extern "C" fn ss_arch_init() {
         }
     }
     rt.saved[IDLE].init(stack_start + STACK_BYTES, IDLE_BYTES, ss_arch_idle);
+    #[cfg(ss_hw_watchdog)]
+    if driver::watchdog::arm().is_err(){fatal(0x809)}
     barriers();
 }
 
@@ -733,12 +778,22 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         }
         #[cfg(ss_dma)]
         rt.dma_tick();
-        #[cfg(ss_sd_read)]
-        rt.sd_tick();
+        #[cfg(any(ss_sd_read, ss_media))]
+        rt.storage_tick();
         #[cfg(ss_bus)]
         rt.bus_tick();
         #[cfg(ss_adc_step)]
         rt.adc_tick();
+        #[cfg(ss_can_tx)]
+        rt.can_tick();
+        #[cfg(ss_lptim)]
+        if rt.lptim_tick().is_err(){fatal(0x317);}
+        #[cfg(ss_iflash)]
+        rt.iflash_tick();
+        #[cfg(ss_rtc)]
+        rt.rtc_tick();
+        #[cfg(ss_hw_watchdog)]
+        driver::watchdog::supervise();
     }
     #[cfg(not(ss_cycle_budget))]
     {
@@ -774,12 +829,22 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
         }
         #[cfg(ss_dma)]
         rt.dma_tick();
-        #[cfg(ss_sd_read)]
-        rt.sd_tick();
+        #[cfg(any(ss_sd_read, ss_media))]
+        rt.storage_tick();
         #[cfg(ss_bus)]
         rt.bus_tick();
         #[cfg(ss_adc_step)]
         rt.adc_tick();
+        #[cfg(ss_can_tx)]
+        rt.can_tick();
+        #[cfg(ss_lptim)]
+        if rt.lptim_tick().is_err(){fatal(0x317);}
+        #[cfg(ss_iflash)]
+        rt.iflash_tick();
+        #[cfg(ss_rtc)]
+        rt.rtc_tick();
+        #[cfg(ss_hw_watchdog)]
+        driver::watchdog::supervise();
     }
     #[cfg(all(ss_cycles, ss_time))]
     if rt.time.exhausted.is_some() {
@@ -789,7 +854,7 @@ extern "C" fn ss_arch_tick(#[cfg(ss_direct_tick)] psp: usize, #[cfg(ss_direct_ti
     #[cfg(ss_cycles)]
     profile::tick_return(before);
 }
-#[cfg(not(any(ss_dma, ss_uart_rx)))]
+#[cfg(not(any(ss_dma, ss_rx_irq,ss_exti,ss_bus_irq,ss_lptim)))]
 #[no_mangle]
 extern "C" fn ss_platform_irq(irq: u32) -> ! {
     fatal(0x200 + irq)

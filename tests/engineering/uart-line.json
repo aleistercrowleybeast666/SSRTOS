@@ -1,0 +1,160 @@
+{
+  "cli": "3d0c16da5e192d57065029daacf5663b0af3f038449aabd729eb9a1ddccb98c4",
+  "results": {
+    "f103_standard": {
+      "artifact": "PASS",
+      "binary": "cef2f76bd8410f77f5a42d0e3dde8748600f696a730579aed227c465f0ae2b41",
+      "elf": "01e8aae545434ca17905ba04bb1bb26572e37f147cda631a95e7a93964d0d2e2",
+      "flash": 9636,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "58cc94b22393fd3bf0219fe675ba2748979a24ce9c27fe6151ecbf918c44053d",
+        "serial.c": "b97bd4445fad10d0d58849819e132f77926aca940961020fbff304a369252f03",
+        "system.toml": "e306b98ec10e265620465a3ff04acb927b0cdccedc6256d1c2f529ba2dc0a25c"
+      },
+      "mcu": "STM32F103C8T6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 8664,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "f407_protected": {
+      "artifact": "PASS",
+      "binary": "5b2eebc56b31fe7806ec800cd310532f2ad142f2bd3def5b2e10a0929f12321e",
+      "elf": "961ec0548cd5cd751c6733c7c3f761260bb76a1742e8cb6aa4bab1aff0b38a1b",
+      "flash": 70338,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "560c15751b49573549b4e397ec6fdaeb8491c811fd76a5c5d7d463cbd015814a",
+        "serial.c": "b97bd4445fad10d0d58849819e132f77926aca940961020fbff304a369252f03",
+        "system.toml": "d3e3218aa1c5d233be4153ffa0ae680b124ffd4e5c2435856b6cbc6f45da991c"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 50224,
+      "stale_rejected": false,
+      "theorem_count": 135
+    },
+    "f407_standard": {
+      "artifact": "PASS",
+      "binary": "022979c9b812544a76129c625c2df0f273313004533de64801c6e0ddcd8fd387",
+      "elf": "69b3f69a5f31e1aecbe5a19f68d3d9bb54e9d35c24c138fc18a7641ce4eb2882",
+      "flash": 9632,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "560c15751b49573549b4e397ec6fdaeb8491c811fd76a5c5d7d463cbd015814a",
+        "serial.c": "b97bd4445fad10d0d58849819e132f77926aca940961020fbff304a369252f03",
+        "system.toml": "e306b98ec10e265620465a3ff04acb927b0cdccedc6256d1c2f529ba2dc0a25c"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 8664,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "g474_protected": {
+      "artifact": "PASS",
+      "binary": "edb141a5c66335f75ccda2510f2ef504aed5ad97c01d8c856c4f3593f04439e1",
+      "elf": "6d9f346d076f6e79c7698282eef6e41b5e438241e35790cb410deec442e8a451",
+      "flash": 83842,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "6a17e32b8f6d57f0d5805135d0aa5cc015cf16e1dc7b0f53bf9b1b96604ec13a",
+        "serial.rs": "71565c4569cb44445e844b033e0973d549832d9d09cb524777702b6153fa397c",
+        "system.toml": "58504ea196fd9b9960e964ece248962b5ebf055b6f7ef6e68bfb2fd8f3346a32"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 50312,
+      "stale_rejected": false,
+      "theorem_count": 135
+    },
+    "g474_standard": {
+      "artifact": "PASS",
+      "binary": "402de286818c93ce79fa7faedf5dd0f0a9c67528afb43d7ff087f6c216829d7e",
+      "elf": "e86621256caa848d2caddcb59c7d1b362e89727adcbac771a84dc9886c856881",
+      "flash": 12500,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "6a17e32b8f6d57f0d5805135d0aa5cc015cf16e1dc7b0f53bf9b1b96604ec13a",
+        "serial.rs": "71565c4569cb44445e844b033e0973d549832d9d09cb524777702b6153fa397c",
+        "system.toml": "c9faa31afac88ffc94bb58f97b479dd685ed522c747c2a2b4a4a3047ab7fbfa0"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Standard",
+      "mutations_rejected": 15,
+      "negative": 6,
+      "ram": 8752,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "h743_dma": {
+      "artifact": "PASS",
+      "binary": "89734ef006652a4a57e6cb8b0d149309bfc247afc895324e3a2c8f0bc16d5587",
+      "elf": "208e93c656fc4f7199ca1dd9cb97b25c6b55502e1b810fda96759906c1f3ce6b",
+      "flash": 115202,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "991e80a1e72af9b6240f5d19ed059300a387c89728ad9f06dbb090737729b985",
+        "serial.c": "431459f8e2f34bfff14ad7b68a21c0827f2422ba64d56308b0d79dfa3c9b1ba4",
+        "system.toml": "e8360a068fb8d304fbe9d541390c226818e3666249493559f40f251b8e656d33"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 50552,
+      "stale_rejected": false,
+      "theorem_count": 135
+    },
+    "h743_protected": {
+      "artifact": "PASS",
+      "binary": "7ecb24e6229903af0bd43d86422025b80b8b045225483bf53fa1a5fd9e44817b",
+      "elf": "c847a3825d36860c94257bd71985fecf66a5ec76f0a2bd908613da8b9cbf776c",
+      "flash": 86742,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "78a07d3d18ea9ef0272c80f8ec7d7ee578b7df1b71f7cc2f296927203d7a64da",
+        "serial.c": "b97bd4445fad10d0d58849819e132f77926aca940961020fbff304a369252f03",
+        "system.toml": "d3e3218aa1c5d233be4153ffa0ae680b124ffd4e5c2435856b6cbc6f45da991c"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 50312,
+      "stale_rejected": true,
+      "theorem_count": 135
+    },
+    "h743_standard": {
+      "artifact": "PASS",
+      "binary": "469fad1c64b08720906e20e9175c16cae896512cc4bea6d41e5f619119e5177a",
+      "elf": "129b69a0ed7316a435e95899b0557273c549e6f0bad4626ba38d1af04e87b65b",
+      "flash": 13128,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "hardware.toml": "78a07d3d18ea9ef0272c80f8ec7d7ee578b7df1b71f7cc2f296927203d7a64da",
+        "serial.c": "b97bd4445fad10d0d58849819e132f77926aca940961020fbff304a369252f03",
+        "system.toml": "e306b98ec10e265620465a3ff04acb927b0cdccedc6256d1c2f529ba2dc0a25c"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 8752,
+      "stale_rejected": false,
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "93252bb2c05ba8ca1b4e8739ccef52c0b34a5ae99dd94da4baaa5e4a6aa9bfe1"
+}

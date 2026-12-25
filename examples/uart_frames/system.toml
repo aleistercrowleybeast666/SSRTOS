@@ -1,0 +1,18 @@
+version = 1
+name = "uart_frames"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+
+[build]
+lean = false
+opt = "s"
+lto = false
+
+[[apps]]
+name = "receiver"
+sources = ["receiver.c"]
+threads = [{entry="Receiver_Run",priority=3,stack_bytes=2048}]
+permissions = [{device="USART2",rights=["read","dma"],exclusive=true}]

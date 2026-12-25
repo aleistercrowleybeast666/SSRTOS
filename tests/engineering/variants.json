@@ -1,0 +1,99 @@
+{
+  "db": "DB.6.0.150",
+  "headers": {
+    "f103": {
+      "instances": 13,
+      "name": "stm32f103xb.h",
+      "sha256": "d9c7c613d9fea74220892b4fbc3e80617493acad82a04bafadab2b4a7198399c"
+    },
+    "f405": {
+      "instances": 21,
+      "name": "stm32f405xx.h",
+      "sha256": "5512e540c255b083d29b407cf9725e4dd4348b6383c1ef440cb62941ed8a2e2f"
+    },
+    "f407": {
+      "instances": 21,
+      "name": "stm32f407xx.h",
+      "sha256": "da76909fae5bddecba9cab7c9beaa7d08cebc827d47b1203943db07d51e53ddb"
+    },
+    "g474": {
+      "instances": 24,
+      "name": "stm32g474xx.h",
+      "sha256": "745c18c5c802211b3b54e26b275e15742d219b2844eb0fe13c9cd1726b0820e5"
+    },
+    "h743": {
+      "instances": 26,
+      "name": "stm32h743xx.h",
+      "sha256": "b9463dc0f4316851b411469d08a6f275062fc7324397d3d0a09edfb58cab2df1"
+    }
+  },
+  "index_sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+  "license": "Local semiconductor package and CubeMX checks only. No vendor inputs distributed.",
+  "package_digests": {
+    "STM32F103C(8-B)Tx.xml": "cceb8815f7d2f4f8264a348a4686518f2d37b2bd8de91b9caff9650a8f210a75",
+    "STM32F103R(8-B)Tx.xml": "57c4e6ce02db6b629ef8b9def564bb1cc980f0d6c90d50af54b9e99882563489",
+    "STM32F103V(8-B)Tx.xml": "180e96bd50f9cce884b705dad92578370476c3eb50377e42eeb492c4eee7035b",
+    "STM32F405RGTx.xml": "efaea1467ff1337f5b642e0fdb8344ed0ad6e14596c8dd6c4d614d87545a689e",
+    "STM32F405VGTx.xml": "b40da453985a48dd681711b9673deb205e7d8cd77930cb5eeedd670aabf4d4f4",
+    "STM32F405ZGTx.xml": "7991c10952711fa97690d9e2647dfb357524d8236b9a17f278fd6fa439427594",
+    "STM32F407I(E-G)Tx.xml": "8e465246ca0d897cb321b40eafc4bd955c5f69221b7f79d95b1c1732c2afa026",
+    "STM32F407V(E-G)Tx.xml": "7c91ec18811286d38edeb48005a9f47df7bf89c26466ea77c4921eab4934dd8b",
+    "STM32F407Z(E-G)Tx.xml": "e583105d95be3b54ea9cb9016a9c812860559e799ab2c6cf6068c9d2cebcbd6b",
+    "STM32G474C(B-C-E)Tx.xml": "cf6df4d6526cd8f7085927fc7bc58e0272e5f8fe20e164e9f59b4e9ed5224ea4",
+    "STM32G474M(B-C-E)Tx.xml": "175c548e4d0d11213370fdeacd392cdac6cadbd0c2027207ab05f902f82f1880",
+    "STM32G474Q(B-C-E)Tx.xml": "a0aa8c5f5eabcc53ba18c2d8712f4ccf6646214b496e6fcca17bbfc0ca52ff99",
+    "STM32G474R(B-C-E)Tx.xml": "9e2783de9d23770abae3c1d9b0dd394f23c98f0aa09d323e7ffcefbd96de55f5",
+    "STM32G474V(B-C-E)Tx.xml": "e3d44cb5c284354d32267c604dede71ce0e7bde3118ccd5590c57570c50e05e4",
+    "STM32H743BGTx.xml": "267f1cbbe4aab0ff425c42443b5cb45e29feba5653aa03530620b29e2c0017f9",
+    "STM32H743BITx.xml": "1a9af2c31ca221ebc8ef6c8a64458f4281376ad051da74e6c510082bdf870403",
+    "STM32H743IGTx.xml": "1025b82794682d4de516a1247b0e63bd0fc108191cdf17b9a4c37b2d045a791e",
+    "STM32H743IITx.xml": "2a482c14ca4c763bc4c572191ebbce76a20c2416cb23f3831a674d773517b1eb",
+    "STM32H743VGTx.xml": "c58b8ee13cf92ebd7cf32238ee606c224e6692f40be52c126dd825ee4c4f7fd9",
+    "STM32H743VITx.xml": "c3af08c97a8da1cb121ba5a2a594019dd1aa77c58656cbd67480e87b1b6e2b4d",
+    "STM32H743ZGTx.xml": "241da19a069b1fb6b1a4481d47781d63f08c9bc360955f85ba762d09775e3962",
+    "STM32H743ZITx.xml": "ec85868b184f98854deac2fa7fc287aa4704f80b1d2dc5a33be0412c5f4b8ba8"
+  },
+  "pin_routes": {
+    "STM32F103C8T6": 57,
+    "STM32F103CBT6": 57,
+    "STM32F103R8T6": 57,
+    "STM32F103RBT6": 57,
+    "STM32F103V8T6": 57,
+    "STM32F103VBT6": 57,
+    "STM32F405RGT6": 125,
+    "STM32F405VGT6": 140,
+    "STM32F405ZGT6": 140,
+    "STM32F407IET6": 140,
+    "STM32F407IGT6": 140,
+    "STM32F407VET6": 140,
+    "STM32F407VGT6": 140,
+    "STM32F407ZET6": 140,
+    "STM32F407ZGT6": 140,
+    "STM32G474CBT6": 96,
+    "STM32G474CCT6": 96,
+    "STM32G474CET6": 96,
+    "STM32G474MBT6": 138,
+    "STM32G474MCT6": 138,
+    "STM32G474MET6": 138,
+    "STM32G474QBT6": 138,
+    "STM32G474QCT6": 138,
+    "STM32G474QET6": 138,
+    "STM32G474RBT6": 138,
+    "STM32G474RCT6": 138,
+    "STM32G474RET6": 138,
+    "STM32G474VBT6": 138,
+    "STM32G474VCT6": 138,
+    "STM32G474VET6": 138,
+    "STM32H743BGT6": 170,
+    "STM32H743BIT6": 170,
+    "STM32H743IGT6": 170,
+    "STM32H743IIT6": 170,
+    "STM32H743VGT6": 152,
+    "STM32H743VIT6": 152,
+    "STM32H743ZGT6": 170,
+    "STM32H743ZIT6": 170
+  },
+  "result_sha256": "1e8aa56a770ea10e250fa2f35cf0dc9e8908269fdcc89cae80a037001eb04332",
+  "rules_sha256": "80d0710e59bf4df2dfab56ad9cc0b4cd15bb02df196529cae0f467627eb92c67",
+  "scope": "offline agreement checks without physical or timing evidence"
+}

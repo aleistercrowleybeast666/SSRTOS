@@ -1,0 +1,132 @@
+A01 Startup and timekeeping
+A02 Preemption and context switching
+A03 Ready queues and time slicing
+A04 Sleep and wake-up
+A05 Periods and deadlines
+A06 Application lifecycle
+A07 Static resources
+A08 Bounded dynamic resources in Standard
+A09 Application-local block pools
+A10 Mutexes and priority inheritance
+A11 Semaphores, notifications and queues
+A12 Events and wait sets
+A13 Streams and messages
+A14 Application ports, direct links and bus routes
+A15 Interoperability of fixed-size records
+A16 One writer with multiple readers
+A17 Raw pointers shared between applications
+A18 Authorization and resource derivation
+A19 Community driver packages
+A20 GPIO routing, endpoint grants and synchronous access
+A21 Multi-step SPI and combined I²C interfaces, controllers and errors
+A22a F407 I²C2 display acknowledgement and bus release
+A22b H743 onboard QUADSPI identification and indirect single-line reads
+A22c External devices for general SPI and combined I²C transactions
+A23 On-chip UART completion, receive status and access rights
+A24 USART2 TX DMA
+A25 ADC sampling, timeouts and grants, excluding analog precision
+A26 Timer counts, compare, update and control
+A27 Silent internal bxCAN and FDCAN loopback
+A28 External UART and CAN frame exchanges
+A29 Read-only SD ownership, block ranges, linkage and simulation refusal without a card
+A30 External SD card identification and read-only access
+A31 Optional services
+A32 Shell and debugging
+A33 Application control and grants
+A34 Live observation
+A35 File, network and update subsets
+A36 Product features outside the implementation
+A37 Unified CLI
+A38 SSStudio desktop editor
+A39 VS Code extension
+A40 IOC and SVD
+A41 Developer guides and templates
+A42 Mixed C and Rust
+A43 Feature selection and footprint
+A47 Cortex-M3 adaptation
+A48 Developer porting interface
+A49 Other CPUs and physical boards
+A50 Platform plugins, capabilities and chip diagnostics
+A51 Static clock trees, timer rates and startup readback
+A52 Using the same application sources on three targets
+A53 Async storage requests, capacity, timeouts and sole ownership
+A54 Independent capacity and backpressure for logs, incidents and experiment data
+A55 IOC reimport and conflict resolution
+A56 Explicit HAL and LL components and reserved resources
+A57 Editing real source files and build diagnostics
+A58 Controlled two-sector H743 littlefs creation, remount after reset and cleanup
+B01 Kernel and application separation
+B02 Separation between applications
+B03 Stack floor and exception frames
+B04 SVC checks and access rights
+B05 Register access
+B06 IPC and shared readers
+B08 Trusted computing boundary
+B09 On-chip devices and interrupts
+B10 TX DMA ownership
+B11 Cache line handoff and cleanup in the H743 TX DMA driver
+B12 Stepped transactions
+B13a USART2 TX DMA cancellation, drain, timeout isolation and reuse
+B13b Stepped SPI and I²C cancellation, bus release and reauthorization
+B13c UART transfer, receive interrupts and stale buffer cleanup
+B13d ADC ownership revocation and drain before reuse
+B13e Exclusive internal timer compare shutdown, cleanup and restart with outputs and interrupts disabled
+B13f Synchronous GPIO writes and no implicit latch change on restart
+B13g Exclusive CAN silent loopback shutdown, queue cleanup and restart
+B13h Protected SDIO, SDMMC1 and QUADSPI ownership, ranges, stepped I/O, cancellation and quarantine
+B15 Hardware requirements for budgets
+B16 Separate thread and application accounting
+B17 Budget overrun handling
+B18 Fixed windows and replenishment
+B19 Clock wraparound
+B20 Static clock limits and representable counts
+B21 Scheduling of stepped peripherals
+B22 Waits and capacity
+B23 Algorithm work limits
+B27 Fault attribution and capture
+B28 Resume and reconstruction
+B29 Restart storms
+B30 Fault while holding a lock and subsequent handoff
+B31 In-flight faults and generation changes
+B32 Continued execution of other applications
+B34 Mandatory configuration
+B35 Protected regression, Lean checks, O0, no LTO, impact analysis and image verification
+B37 Independent applications and change impact
+B38 Reuse for identical images
+B39 Port contract
+B40 Protected on STM32F103
+B46 Separate budget and CPU clocks, mismatch refusal and exclusive resources
+B47 Budgets, allocation, grants and fault boundaries across criticality classes
+B48 Exclusive service devices, grants and cross-application requests
+B49 Protected in-flight DMA withdrawal and generation recovery with H743 D-cache enabled
+C01 Observed overshoot from budget depletion to accounting
+C02 Strict numeric execution bound of T + Δ under stated assumptions
+C03 Coverage of eight timing measurements
+C04 Physical timing bounds and guaranteed minimum processor supply for the eight measures
+C05 Conditional timing analysis under declared interference and execution costs
+C06 Sustained progress and the historical H743 counter regression
+C07 Optional G474 physical timing research including buses and interference
+C08 H743 measurements and cache effects
+C09 F407 live ADC observations and historical anomalies
+C10 Footprint and timing under the same workload
+C11 Conditions and results for syscall, interrupt, blocking and scheduling costs
+C12 Checking assumptions and slack for declared deadlines, budgets and service guarantees
+C13 Short continuity with identical images, observation intervals and monotonic progress
+D01 Equivalent builds across directories, commands, tools, resources and ELF
+D02 Shared core and port types, dependencies, assembly and linkage
+D03 Differential checks between models and implementations
+D04 End-to-end refinement from Lean to Rust, assembly and machine code
+D05 Complexity and review scope of shared sources
+D06 Port and SDK functions over the complexity guideline of 15
+D07 Build, type, formatting and static quality checks
+D08 Independent review, MC/DC and tool provenance
+D09 Bidirectional links across requirements, architecture, code, cases and results
+D10 Defect status, impact, root cause, response and retest
+D11 Coverage, gaps and applicability of tests
+D12 Tools, effective inputs, configuration and ELF, HEX and BIN identity
+D13 Reference limitations, change impact and third-party reuse
+E01 Application logic and algorithm correctness
+E02 External effects, pin levels, waveforms, analog precision and board safety
+E03 Third-party privileged extensions and new trust boundaries
+E04 Certification and tool qualification
+E05 Application WCET, system deadlines, environmental suitability and certification

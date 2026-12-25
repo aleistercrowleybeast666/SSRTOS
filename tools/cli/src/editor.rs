@@ -54,9 +54,18 @@ impl Text {
         let mut value = json!({"path":text(dir),"raw":self,"revision":revision});
         match self.project() {
             Ok(project) => {
+                value["memory_limits"] = json!(crate::memory::limits(&project, false));
                 value["partitions"] = json!(project.partitions().unwrap_or_default());
                 value["timing"] = crate::analysis::timing(&project);
                 value["rates"] = json!(project.rates().ok());
+                value["timers"] = crate::clocks::timers(&project).unwrap_or(Value::Null);
+                // Only publish resolved physical slots for a valid configuration.
+                value["dma"] = json!(project.dma_plan().ok().map(|rows| rows.into_iter().map(|r| {
+                    let request = |i:usize| (r[i] != 0).then(|| json!({"slot":r[i],"selector":r[i+1]}));
+                    json!({"device":project.hardware.devices[usize::from(r[0])].name,
+                        "owner":project.system.apps[usize::from(r[1])].name,"tx":request(2),"rx":request(4)})
+                }).collect::<Vec<_>>()));
+                value["internal_data"]=json!(project.flash_partition().ok().flatten());
                 value["sdram"] = json!(project.hardware.sdram_plan().ok().flatten());
                 value["model"] = json!(project);
             }
@@ -88,10 +97,27 @@ pub(super) fn catalog(root: &Path) -> Fallible<Value> {
         }
     }
     templates.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+    // Shared per IP family. Omit repeated copies in each package descriptor.
+    let mut adapters = ss_config::platform::stm32()
+        .family
+        .keys()
+        .map(|driver| {
+            (
+                driver.as_str(),
+                json!({"clock":ss_config::clock::profile(driver),
+                "selectors":ss_config::clock::selectors(driver),
+                "dma":ss_config::flow::catalog(driver)}),
+            )
+        })
+        .collect::<std::collections::BTreeMap<_, _>>();
+    if let Some(profile) = adapters.get_mut("f103") {
+        profile["afio"] = json!(ss_config::hardware::afio_groups());
+    }
+    adapters.insert("g431", json!({"dma":ss_config::flow::catalog("g431")}));
     Ok(
-        json!({"sdk":text(root),"version":env!("CARGO_PKG_VERSION"),"platforms":[ss_config::platform::stm32()],"profiles":ss_config::chip::PROFILES.iter().map(|c| {let mut item=json!(c);item["cores"]=json!(c.cores());item["experimental"]=json!(c.bare());item["cpu_reference"]=json!(c.cpu_reference());item["simulation_only"]=json!(c.driver=="rvvirt");item["proxy_excludes_devices"]=json!(c.proxy_excludes_devices());item}).collect::<Vec<_>>(),
+        json!({"adapters":adapters,"sdk":text(root),"version":env!("CARGO_PKG_VERSION"),"platforms":[ss_config::platform::stm32()],"profiles":ss_config::chip::PROFILES.iter().map(|c| {let mut item=json!(c);item["clock_key"]=json!(c.clock_key());item["dma_key"]=json!(c.dma_key());item["i2c_filter"]=json!(c.i2c_filter_register());item["budget_timer"]=json!(c.budget_timer());item["protected_small_overflow"]=json!(super::project::starter_limit(c,"protected_small").is_some());item["sleep_controllers"]=json!(ss_config::clock::sleep_controllers(c));item["cores"]=json!(c.cores());item["experimental"]=json!(c.bare());item["cpu_reference"]=json!(c.cpu_reference());item["simulation_only"]=json!(c.driver=="rvvirt");item["proxy_excludes_devices"]=json!(c.proxy_excludes_devices());item}).collect::<Vec<_>>(),
         "memory":ss_config::chip::PROFILES.iter().map(|c| (c.mcu,c.banks())).collect::<std::collections::BTreeMap<_,_>>(),
-        "devices":ss_config::chip::PROFILES.iter().map(|c| (c.mcu, ss_config::hardware::database(c.mcu))).collect::<std::collections::BTreeMap<_,_>>(),"templates":templates,
+        "devices":ss_config::chip::PROFILES.iter().map(|c| (c.mcu, ss_config::hardware::installed(c.mcu))).collect::<std::collections::BTreeMap<_,_>>(),"templates":templates,
         "schema":ss_config::schemas()}),
     )
 }

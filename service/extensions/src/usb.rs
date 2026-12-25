@@ -23,7 +23,7 @@ pub trait Transport: Sync {
 struct Bus<T: Transport> {
     io: T,
     allocated: u8,
-    attached: bool,
+    attached: AtomicBool,
     failed: AtomicBool,
 }
 
@@ -59,7 +59,7 @@ impl<T: Transport> Bus<T> {
 
 impl<T: Transport> Drop for Bus<T> {
     fn drop(&mut self) {
-        if self.attached {
+        if self.attached.load(Ordering::Relaxed) {
             let _ = self.io.control(Command::Detach, 0);
         }
     }
@@ -89,12 +89,12 @@ impl<T: Transport> UsbBus for Bus<T> {
     }
 
     fn enable(&mut self) {
-        if self.allocated != 0x75 || self.attached {
+        if self.allocated != 0x75 || self.attached.load(Ordering::Relaxed) {
             self.failed.store(true, Ordering::Relaxed);
             return;
         }
         self.command(Command::Attach, 0);
-        self.attached = self.check().is_ok();
+        self.attached.store(self.check().is_ok(), Ordering::Relaxed);
     }
 
     fn reset(&self) {
@@ -195,7 +195,7 @@ pub fn with_port<T: Transport, R>(
     let allocator = UsbBusAllocator::new(Bus {
         io,
         allocated: 0,
-        attached: false,
+        attached: AtomicBool::new(false),
         failed: AtomicBool::new(false),
     });
     let serial = CdcAcmClass::new(&allocator, 64);
@@ -210,7 +210,13 @@ pub fn with_port<T: Transport, R>(
         serial,
         configured: false,
     };
-    run(&mut port)
+    let result = run(&mut port);
+    // Drop is the fallback for construction errors. Surface a failed disconnect
+    // to the caller even when the application chose to stop successfully.
+    let bus = port.device.bus();
+    bus.io.control(Command::Detach, 0)?;
+    bus.attached.store(false, Ordering::Relaxed);
+    result
 }
 
 impl<T: Transport> Port<'_, T> {
@@ -254,6 +260,96 @@ impl<T: Transport> Port<'_, T> {
             return Err(UsbError::WouldBlock);
         }
         self.serial.write_packet(buf)
+    }
+}
+
+/// One scheduling turn of the optional CDC worker. No buffer survives
+/// a reset or a deconfiguration. The caller may stop even under backpressure.
+#[derive(Default)]
+struct Pump {
+    pending: Option<([u8; 64], usize)>,
+}
+
+pub struct Event<'a> {
+    pub ready: bool,
+    pub tx_ready: bool,
+    pub dtr: bool,
+    pub baud: u32,
+    pub received: Option<&'a [u8]>,
+}
+
+pub enum Action {
+    Continue,
+    Send(usize),
+    Stop,
+}
+
+impl Pump {
+    /// Poll once, service at most one received packet and one queued
+    /// transmission. If send is busy keep the exact old bytes for retry.
+    fn step<T: Transport>(
+        &mut self,
+        port: &mut Port<'_, T>,
+        work: impl FnOnce(Event<'_>, &mut [u8; 64]) -> Result<Action>,
+    ) -> Result<bool> {
+        let ready = port.poll()?;
+        if !port.configured {
+            self.pending = None;
+        }
+        let mut input = [0; 64];
+        let tx_ready = ready && self.pending.is_none();
+        let received = if tx_ready {
+            match port.read(&mut input) {
+                Ok(n) => Some(&input[..n]),
+                Err(UsbError::WouldBlock) => None,
+                Err(e) => return Err(e),
+            }
+        } else {
+            None
+        };
+        let event = Event {
+            ready,
+            tx_ready,
+            dtr: ready && port.dtr(),
+            baud: port.baud_rate(),
+            received,
+        };
+        let mut output = [0; 64];
+        match work(event, &mut output)? {
+            Action::Stop => return Ok(false),
+            Action::Continue => {}
+            Action::Send(n) if n > 64 => return Err(UsbError::BufferOverflow),
+            Action::Send(_) if !tx_ready => return Err(UsbError::WouldBlock),
+            Action::Send(n) => self.pending = Some((output, n)),
+        }
+        if ready {
+            if let Some((ref bytes, n)) = self.pending {
+                match port.write(&bytes[..n]) {
+                    Ok(m) if m == n => self.pending = None,
+                    Ok(_) => return Err(UsbError::InvalidState),
+                    Err(UsbError::WouldBlock) => {}
+                    Err(e) => return Err(e),
+                }
+            }
+        }
+        Ok(true)
+    }
+}
+
+impl<T: Transport> Port<'_, T> {
+    /// Run until the callback stops the thread's session or a transport
+    /// error occurs. The pause callback must actually yield (for example,
+    /// one scheduler tick). Lower-level direct polling remains available.
+    pub fn run(
+        &mut self,
+        mut work: impl FnMut(Event<'_>, &mut [u8; 64]) -> Result<Action>,
+        mut pause: impl FnMut() -> Result<()>,
+    ) -> Result<()> {
+        let mut p = Pump::default();
+        while p.step(self, &mut work)? {
+            pause()?;
+        }
+        Ok(())
     }
 }
 

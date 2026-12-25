@@ -10,6 +10,8 @@ pub(super) const DAC: bool = ALL || cfg!(feature = "ip-dac");
 pub(super) const FLASH: bool = ALL || cfg!(feature = "ip-flash");
 pub(super) const GPIO: bool = ALL || cfg!(feature = "ip-gpio");
 pub(super) const I2C: bool = ALL || cfg!(feature = "ip-i2c");
+pub(super) const QSPI_IDENTIFY: bool = ALL || cfg!(feature="ip-qspi-identify");
+pub(super) const SD_COMMAND: bool = ALL || cfg!(feature="ip-sd-command");
 pub(super) const QSPI: bool = ALL || cfg!(feature = "ip-qspi");
 pub(super) const SCALAR_ADC: bool = ALL || cfg!(feature = "ip-scalar-adc");
 pub(super) const SCALAR_I2C: bool = ALL || cfg!(feature = "ip-scalar-i2c");

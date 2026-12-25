@@ -25,9 +25,27 @@ const MODES: &str = "Set mode in system.toml. Both Standard and Protected use th
 
 // Name, arguments, purpose. Keep the short index and per-command usage together.
 const COMMANDS: &[(&str, &str, &str)] = &[
-    ("new", "<folder> [template] [--mcu <part>]", "Create a project. The default template is minimal. See ss catalog for each template’s starter_mcus. An explicit MCU selects a pin-free HSI profile."),
+    ("new", "<folder> [template] [--mcu <part>] [--shared-sdk | --embed-sdk] [--ioc <board.ioc> [--enable A,B] [--owner app] [--endpoints I2C1=0x3c] [board options]] [--preview | --review <sha256>]", "The default template is minimal. Use protected_app for a single Protected client. See ss catalog for starter_mcus and ss help import-ioc for board options. Creation never enables IOC controllers implicitly. For a named card worker use dual_storage --mcu <part> --fatfs <FatFs/src> --card-first <lba> --card-count <sectors> [--card-sdmmc2] [--card-wide] [--card-idma] [--card-write] [--card-standard]. The default is Protected read-only."),
+    ("sdk list", "", "List installed and explicitly registered SDK directories."),
+    ("sdk register", "<folder>", "Check and remember a local installed SDK. No downloads."),
+    ("sdk remove", "<snapshot>", "Forget an SDK registration. Does not remove SDK files."),
+    ("sdk status", "[project]", "Report the SDK lock, local modifications, evidence reuse and rollback history."),
+    ("sdk upgrade", "[project] [--from <sdk>] [--apply --review <sha256>]", "Preview changed files before switching. Refuses to overwrite local edits."),
+    ("sdk rollback", "[project] [--entry <id>] [--apply --review <sha256>]", "Review or restore a previous pinned SDK from outside that project."),
+    ("vendor", "[project | --mcu <part>] [--select A=HAL,B=LL --owner app [--transfer] [--pack <folder> | --hal <inc> --header <device> --core <inc>] | --remove] [--apply --review <sha256>]", "Review or pin local STM32Cube controllers in flat Standard. Unselected devices stay Native."),
+    ("assess", "[project | file.ioc] [--mcu <part>] [--db <folder>] [--enable A,B] [--endpoints I2C1=0x3c] [board options]", "Compare Standard and Protected eligibility, configuration and verified artifact evidence. Read-only."),
+    ("stm32 list", "[--db <folder>] [--filter <part>]", "Search local CubeMX package references without granting a build profile."),
+    ("stm32 inspect", "[--mcu <part>] [--ioc <file>] [--db <folder> | --no-db] [--header <CMSIS>] [--svd <file>] [--hal <folder>] [--patch <file>] [--select <devices>]", "Merge local evidence, preserving unresolved register behavior."),
+    ("stm32 generate", "--out <folder> [--mcu <part>] [--ioc <file>] [--db <folder> | --no-db] [--header <CMSIS>] [--svd <file>] [--hal <folder>] [--patch <file>] [--select <devices>]", "Generate and retain a versioned local chip description."),
+    ("stm32 select", "--out <folder> --generation <sha256>", "Select a previous unmodified local generation."),
+    ("stm32 headers", "--hal <folder>", "Summarize HAL and LL declarations. No build or hardware claim."),
     ("catalog", "", "List templates and target profiles."),
+    ("clock solve", "--mcu <part> (--stdin | --cpu-hz <Hz> [--source <source>] [--hse-hz <Hz>] [--bypass] [--ahb-hz <Hz>] [--apb1-hz <Hz>] [--apb2-hz <Hz>] [--ldo] [--vdd-min-mv <mV>] [--tolerance-ppm <ppm>])", "Solve an exact static clock tree without writing files. --ldo explicitly confirms H743 LDO board wiring."),
+    ("clock check", "--mcu <part> --stdin", "Check a manual JSON clock object using the installed MCU adapter."),
     ("platform", "[project | --mcu <part>]", "Inspect static platform plugins, MCU capabilities or a project clock plan."),
+    ("studio", "<operation> [--project <folder>] [--ioc <file>] [--asset <folder>] [--parent <folder>] [--apply]", "Desktop and extension JSON transport. Receive typed fields on stdin. Use normal ss commands in scripts."),
+    ("toolchain list", "[--mcu <part>]", "Inspect Windows host tools and target libraries for the requested Cortex-M build."),
+    ("toolchain install", "rust|arm|lean|qemu|openocd|python [--archive <pinned file>] [--apply --review <sha256>]", "Review a pinned Windows component. Apply installs under SS_TOOLS without changing the system PATH. Rustup needs Internet access for the toolchain and targets."),
     ("doctor", "[--strict]", "Check local tools, versions and installed targets."),
     ("version", "", "Show CLI and schema versions."),
     ("help", "[command]", "Show all commands or a command reference."),
@@ -49,7 +67,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("realtime", "[project] [--matrix] [--check] [--strict] [--require-latency]",
      "Check declared task costs. --check replays evidence. --matrix uses separate architecture assumptions. Measured maxima are not WCET bounds."),
     ("clean", "[project]", "Remove generated project output with SSRTOS ownership checks."),
-    ("import-ioc", "<file.ioc> [project] [--mcu <part>] [--enable A,B] [--keep-clock] [--prefer local|ioc] [--out <new.toml> | --apply [--review <review>]]",
+    ("import-ioc", "<file.ioc> [project] [--mcu <part>] [--enable A,B] [--keep-clock] [--pll-source HSI|CSI|HSE] [--hse-hz Hz] [--hse-mode crystal|bypass] [--lse-hz Hz] [--lse-mode crystal|bypass] [--vdd-min-mv mV] [--ldo] [--usb-power external|regulator] [--prefer local|ioc] [--out <new.toml> | --apply [--review <review>]]",
      "Preview supported STM32 settings. Select --out or --apply to write them."),
     ("driver list", "[project]", "Read the local driver inventory."),
     ("driver add", "<project> <relative-path/driver.toml> --app <owner> [--grant] [--apply] [--expect <plan>]",
@@ -97,7 +115,7 @@ pub(super) fn show(words: &[String]) -> Fallible<Value> {
     let mut lines = Vec::new();
     let mut live = false;
     for &(name, args, description) in COMMANDS {
-        if name != key && !matches!(key.as_str(), "port" | "driver") {
+        if name != key && !matches!(key.as_str(), "port" | "driver" | "stm32" | "clock" | "sdk" | "toolchain") {
             continue;
         }
         if name != key && name.split_whitespace().next() != Some(&key) {

@@ -45,9 +45,10 @@ REFERENCES = {
 
 def paths(root: Path):
     yield from ("Cargo.toml", "core/Cargo.toml", "kernel/Cargo.toml",
-                "tools/config/src/chip.rs", "tools/config/src/validate.rs", "tools/cli/src/build.rs",
+                "tools/config/src/chip.rs", "tools/config/src/chip/variants.rs", "tools/config/src/validate.rs",
+                "tools/cli/src/build.rs", "tools/cli/src/gen/selection.rs",
                 "arch/arm/Cargo.toml", "platform/stm32/Cargo.toml", "driver/Cargo.toml",
-                "arch/arm/entry.S", "arch/arm/syscalls.S", "arch/arm/link.ld.in")
+                "arch/arm/entry.S", "arch/arm/syscalls.S", "arch/arm/media.S", "arch/arm/link.ld.in")
     for folder in ("core/src", "kernel/src", "arch/arm", "platform/stm32/src", "driver/src"):
         yield from (p.relative_to(root).as_posix() for p in (root / folder).rglob("*.rs"))
     yield from (p.relative_to(root).as_posix() for p in (root / "sdk/c/include").rglob("*.h"))

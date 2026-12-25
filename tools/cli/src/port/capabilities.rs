@@ -46,18 +46,31 @@ impl Check {
     }
 }
 
-fn arm(c: &chip::Chip) -> bool {
+fn arm(c: &chip::Chip<'_>) -> bool {
     matches!(
         c.driver,
-        "f103" | "f407" | "g474" | "h743" | "v6m" | "v8base" | "v8m" | "v81m"
+        "c031"
+            | "c071"
+            | "g071"
+            | "f103"
+            | "f407"
+            | "g474"
+            | "h743"
+            | "v6m"
+            | "v7m"
+            | "v7em"
+            | "v8base"
+            | "v8m"
+            | "v81m"
     )
 }
 
-fn scope(c: Option<&chip::Chip>) -> &'static str {
+fn scope(c: Option<&chip::Chip<'_>>) -> &'static str {
     match c {
         None => "draft",
         Some(c) if c.bare() => "experimental",
         Some(c) if c.cpu_reference() => "cpu_reference",
+        Some(c) if c.cubemx_standard() => "cubemx_standard",
         Some(c) if arm(c) => "board_plan",
         _ => "unmapped",
     }
@@ -84,8 +97,8 @@ impl Selection<'_> {
 
     fn checks(&self) -> BTreeMap<&'static str, Check> {
         let hw = self.hw;
-        let chip = chip::profile(&hw.mcu);
-        let target = chip.filter(|c| !c.bare());
+        let chip = hw.chip().ok();
+        let target = chip.as_ref().filter(|c| !c.bare());
         let cortex = target.map(arm);
         let core = !chip.is_some_and(|c| c.bare());
         let kernel = self.system.map(|s| &s.kernel);
@@ -180,7 +193,8 @@ pub(super) fn describe(
     svd: Option<&Value>,
     differences: &[String],
 ) -> Value {
-    let chip = chip::profile(&hw.mcu);
+    let chip = hw.chip().ok();
+    let chip_ref = chip.as_ref();
     // Allow inspect to explain a rejected Protected request. Do not treat
     // successfully parsed TOML as a validated project.
     let draft = project
@@ -194,11 +208,11 @@ pub(super) fn describe(
         project,
     };
     let checks = selected.checks();
-    let timer = chip.and_then(chip::Chip::budget_timer);
-    let standard = chip.map(|c| arm(c) || c.bare());
-    let protected = chip.map(|c| arm(c) && c.protected && c.mpu && timer.is_some());
+    let timer = chip_ref.and_then(chip::Chip::budget_timer);
+    let standard = chip_ref.map(|c| arm(c) || c.bare());
+    let protected = chip_ref.map(|c| arm(c) && c.protected && c.mpu && timer.is_some());
     let valid = project.is_some() && differences.is_empty();
-    let status = summary(&checks, valid, !chip.is_some_and(|c| c.bare()));
+    let status = summary(&checks, valid, !chip_ref.is_some_and(|c| c.bare()));
     let active = project
         .and_then(|p| p.resolve_devices().ok())
         .map(|devices| {
@@ -209,23 +223,23 @@ pub(super) fn describe(
                 .map(|(d, _)| d.name.as_str())
                 .collect::<Vec<_>>()
         });
-    let physical = chip.is_some_and(|c| arm(c) && !c.cpu_reference());
+    let physical = chip_ref.is_some_and(|c| arm(c) && !c.cpu_reference());
     let timer_info = timer.map(|(name, irq)| {
         json!({
             "name": name, "irq": irq, "bits": 32, "channel": 1,
-            "clock_hz":chip.and_then(|c| hw.clock_rates(c).ok()).and_then(|r| r.budget_hz), "exclusive":true,
+            "clock_hz":chip_ref.and_then(|c| hw.clock_rates(c).ok()).and_then(|r| r.budget_hz), "exclusive":true,
             "active":checks["budget_compare"].active
         })
     });
     let mut result = json!({
-        "schema":1, "scope":scope(chip), "mcu":hw.mcu, "board":hw.board,
+        "schema":1, "scope":scope(chip_ref), "mcu":hw.mcu, "board":hw.board,
         "mode":system.map(|s| s.mode), "status":status,
         "supports":{"standard":standard, "protected":protected},
         "checks":checks, "active_devices":active, "budget_timer":timer_info,
         "svd_status":if svd.is_none() {"N/A"} else if differences.is_empty() {"PASS"} else {"FAIL"},
-        "hardware_status":if physical || chip.is_none() {"UNKNOWN"} else {"N/A"},
-        "simulation":{"machine":chip.and_then(|c| c.simulation),
-            "scope":chip.map(|c| c.simulation_scope), "hardware_compare":"N/A"},
+        "hardware_status":if physical || chip_ref.is_none() {"UNKNOWN"} else {"N/A"},
+        "simulation":{"machine":chip_ref.and_then(|c| c.simulation),
+            "scope":chip_ref.map(|c| c.simulation_scope), "hardware_compare":"N/A"},
         "assumptions":[
             "Serialize kernel changes against all participating exception paths",
             "Use the declared clock and keep both active time sources running during idle",

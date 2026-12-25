@@ -2,9 +2,118 @@ use super::{Fallible, Project};
 use serde_json::{json, Value};
 use std::{fs, io::Write, path::Path};
 
-// These starter projects use internal clocks and do not claim any pads.
-// Port workspaces and examples that depend on a device keep their own layouts.
-pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'static str] {
+/// The smallest stock O0 Protected image exceeds 32 KiB on the G431.
+/// Keep this scoped to starter selection. The linker checks custom images.
+pub(super) fn starter_limit(part: &ss_config::chip::Chip<'_>, template: &str) -> Option<&'static str> {
+    (part.g4_category() == 2 && part.flash_bytes == 32 * 1024 && template == "protected_small")
+        .then_some("SS015 protected_small overflows 32 KiB Flash with Protected O0. Use a 64 KiB or larger device for this template")
+}
+
+pub(super) fn protected_template(part: &ss_config::chip::Chip<'_>) -> &'static str {
+    if part.g4_category() == 2 { "protected_small" } else { "protected_app" }
+}
+
+pub(crate) fn cubemx_hardware(
+    info: &Value,
+    board: &str,
+    pins: std::collections::BTreeMap<String, String>,
+) -> Fallible<ss_config::Hardware> {
+    if info["supported_mcu"] != true {
+        let reason = info["reason"]
+            .as_str()
+            .unwrap_or("unsupported STM32 target");
+        return Err(format!("SS015 {reason}").into());
+    }
+    let target: ss_config::chip::TargetProfile = serde_json::from_value(info["target"].clone())?;
+    let mcu = info["part"]
+        .as_str()
+        .ok_or("SS620 missing part in CubeMX target")?;
+    let package = info["package"]
+        .as_str()
+        .ok_or("SS620 missing package in CubeMX target")?;
+    Ok(ss_config::Hardware {
+        version: 1,
+        mcu: mcu.to_owned(),
+        package: package.to_owned(),
+        board: board.to_owned(),
+        cpu_hz: target.reset_clock_hz,
+        flash_bytes: target.flash_max_bytes.min(128 * 1024),
+        ram_bytes: target.ram_max_bytes,
+        target: Some(target),
+        platform: None,
+        clock: None,
+        sleep_clocks: None,
+        ram_bank: ss_config::RamBank::Main,
+        icache: false,
+        dcache: false,
+        sdram: None,
+        remap: vec![],
+        pins,
+        devices: vec![],
+        bindings: Default::default(),
+        vendor: None,
+        external: Default::default(),
+    })
+}
+
+pub(crate) fn cubemx_starter(
+    template: &str,
+    project: &Project,
+    hw: ss_config::Hardware,
+) -> Fallible<ss_config::Hardware> {
+    if project.system.mode == ss_config::Mode::Protected {
+        return Err(
+            "SS407 Protected mode requires a reviewed Tier A Native MCU with MPU and hardware budget compare timer"
+                .into(),
+        );
+    }
+    if !pin_free(template, project) {
+        return Err(format!(
+            "SS015 {template} requires compiled native board peripherals; CubeMX Standard targets support pin-free Standard templates"
+        )
+        .into());
+    }
+    let candidate = Project {
+        system: project.system.clone(),
+        hardware: hw,
+    };
+    candidate.validate()?;
+    Ok(candidate.hardware)
+}
+
+pub(crate) fn cubemx_candidate(
+    root: &Path,
+    hw: &ss_config::Hardware,
+    template: &str,
+) -> Value {
+    let check = || -> Fallible<Value> {
+        let mut p = Project::read(&root.join("examples").join(template))?;
+        p.hardware = cubemx_starter(template, &p, hw.clone())?;
+        Ok(json!({
+            "status": "PASS",
+            "template": template,
+            "mode": p.system.mode,
+            "scope": "CubeMX Standard starter configuration only; attach local HAL/LL via ss vendor for peripherals",
+            "grants": p.system.apps.iter().map(|a| (&a.name, &a.permissions)).collect::<std::collections::BTreeMap<_, _>>()
+        }))
+    };
+    check().unwrap_or_else(|e| json!({"status":"FAIL","template":template,"reason":e.to_string()}))
+}
+
+// Only fresh templates with a defined board conversion are portable.
+// Device examples keep their own layouts unless explicitly handled here.
+pub(super) fn starter_mcus(template: &str, project: &Project) -> Vec<&'static str> {
+    if !pin_free(template, project) && !matches!(template,"usb_cdc"|"serial_nor") {
+        return vec![];
+    }
+    ss_config::chip::PROFILES
+        .iter()
+        .filter(|part| starter_board(template, project, part).is_some())
+        .map(|part| part.mcu)
+        .collect()
+}
+
+fn pin_free(template: &str, project: &Project) -> bool {
     let hw = &project.hardware;
     if !hw.pins.is_empty()
         || !hw.devices.is_empty()
@@ -17,112 +126,110 @@ pub(super) fn starter_mcus(template: &str, project: &Project) -> &'static [&'sta
         || hw.sdram.is_some()
         || hw.ram_bank != ss_config::RamBank::Main
     {
-        return &[];
+        return false;
     }
-    match template {
-        "minimal" => &[
-            "STM32F407VET6",
-            "STM32G474RCT6",
-            "STM32H743ZIT6",
-            "STM32F103C8T6",
-            "STM32F407VGT6",
-            "STM32F407ZET6",
-            "STM32G474RET6",
-        ],
-        "components" | "rust_app" | "mixed" | "bus" | "services" | "control_loop"
-        | "protected_records" | "multiboard_demo" => {
-            &["STM32F407VET6", "STM32G474RCT6", "STM32H743ZIT6"]
-        }
-        _ => &[],
-    }
+    matches!(
+        template,
+        "minimal"
+            | "protected_app"
+            | "protected_small"
+            | "components"
+            | "rust_app"
+            | "mixed"
+            | "bus"
+            | "services"
+            | "control_loop"
+            | "protected_records"
+            | "multiboard_demo"
+            | "dual_storage"
+    )
 }
 
-fn starter_hardware(template: &str, project: &Project, target: &str) -> Fallible<String> {
-    let Some(profile) = ss_config::chip::profile(target)
-        .filter(|_| starter_mcus(template, project).contains(&target))
-    else {
-        return Err(format!("SS015 {template} does not offer the requested pin-free MCU. See ss catalog or use ss port new.").into());
-    };
-    let mut hw = profile.reference("SWD-HSI");
-    // Use the common SWD layout and the smaller nominal density on C8.
+fn starter_board(
+    template: &str,
+    project: &Project,
+    part: &ss_config::chip::Chip<'_>,
+) -> Option<ss_config::Hardware> {
+    use ss_config::clock::{Request, Source};
+    ss_config::platform::selection(part)?;
+    if starter_limit(part, template).is_some() {
+        return None;
+    }
+    let mut hw = part.reference("SWD-HSI");
     hw.flash_bytes = hw.flash_bytes.min(128 * 1024);
-    Ok(toml::to_string_pretty(&hw)?)
+    if template == "serial_nor" {
+        // A starter suggests a complete route. The PCB must match before use.
+        if !matches!(part.driver,"g474"|"h743") || part.excludes("QUADSPI"){
+            return None;
+        }
+        let [source] = project.hardware.devices.as_slice() else { return None; };
+        if source.name!="QUADSPI" || source.settings.get("nor_blocks")!=Some(&1)
+            || source.settings.contains_key("write_blocks") { return None; }
+        let spec=ss_config::hardware::database(part.mcu).remove("QUADSPI")?;
+        let mut device=source.clone();
+        device.irq=Some(spec.irq);
+        let pads=match part.driver{
+            "g474"=>["PB11","PB10","PB1","PB0","PA7","PA6"],
+            _ if spec.pins.contains_key("PG6")=>["PG6","PF10","PF8","PF9","PF7","PF6"],
+            _=>["PB6","PB2","PD11","PD12","PE2","PD13"],
+        };
+        device.pins.clear();
+        for pad in pads{
+            hw.pins.insert(pad.into(),spec.pins.get(pad)?.clone());
+            device.pins.push(pad.into());
+        }
+        hw.devices.push(device);
+        hw.board="QUADSPI-Bank1-example".into();
+    } else if template == "usb_cdc" {
+        // OTG targets require explicit clock and board power data from the IOC.
+        if !matches!(part.driver, "g474" | "c071") || !project.usb_enabled() {
+            return None;
+        }
+        hw.board = "USB-FS-HSI48".into();
+        hw.pins = project.hardware.pins.clone();
+        hw.devices = project.hardware.devices.clone();
+        if part.driver == "c071" {
+            let solved = Request {
+                cpu_hz: 48_000_000,
+                source: Source::Hsi,
+                hse_hz: None,
+                bypass: false,
+                options: Default::default(),
+                ahb_hz: None,
+                apb1_hz: None,
+                apb2_hz: None,
+                peripheral_hz: [("USB".into(), 48_000_000)].into(),
+            }
+            .solve(part)
+            .ok()?;
+            hw.clock = Some(solved.clock);
+            hw.cpu_hz = solved.cpu_hz;
+        }
+    } else if !pin_free(template, project) {
+        return None;
+    }
+    let candidate = Project {
+        system: project.system.clone(),
+        hardware: hw,
+    };
+    candidate.validate().ok()?;
+    Some(candidate.hardware)
 }
+
+mod fat;
+mod start;
+pub(crate) use start::{attach as activate, candidate};
+pub(super) use start::run;
 
 pub fn create(root: &Path, dest: &Path, template: &str, mcu: Option<&str>) -> Fallible<Value> {
-    if !ss_config::identifier(template) || !ss_config::portable_component(template) {
-        return Err("SS011 invalid template".into());
+    let mut list = vec![
+        dest.to_str().ok_or("SS014 non Unicode path")?.to_string(),
+        template.into(),
+    ];
+    if let Some(value) = mcu {
+        list.extend(["--mcu".to_string(), value.to_string()])
     }
-    if dest.components().any(|c| {
-        matches!(c,std::path::Component::Normal(s)
-        if !s.to_str().is_some_and(ss_config::portable_component))
-    }) {
-        return Err("SS014 reserved or non-portable project folder name".into());
-    }
-    let source = root.join("examples").join(template);
-    let mut project = Project::read(&source)?;
-    if dest.exists() && dest.read_dir()?.next().is_some() {
-        return Err("SS012 destination must be empty".into());
-    }
-    if let Some(name) = dest
-        .file_name()
-        .and_then(|n| n.to_str())
-        .filter(|s| ss_config::identifier(s))
-    {
-        project.system.name = name.to_owned();
-    }
-    let hardware = mcu
-        .map(|part| starter_hardware(template, &project, part))
-        .transpose()?;
-    if let Some(text) = &hardware {
-        let system = fs::read_to_string(source.join("system.toml"))?;
-        Project::parse(text, &system)?.validate()?;
-    }
-    fs::create_dir_all(dest)?;
-    let mut system = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(dest.join("system.toml"))?;
-    let mut original =
-        fs::read_to_string(source.join("system.toml"))?.parse::<toml_edit::DocumentMut>()?;
-    original["name"] = toml_edit::value(&project.system.name);
-    system.write_all(original.to_string().as_bytes())?;
-    system.sync_all()?;
-    drop(system);
-    // Copy only ordinary project inputs. Never copy the source build directory.
-    for file in fs::read_dir(&source)? {
-        let item = file?;
-        if !item.file_type()?.is_file() || item.file_name() == "system.toml" {
-            continue;
-        }
-        if let Some(text) = hardware
-            .as_ref()
-            .filter(|_| item.file_name() == "hardware.toml")
-        {
-            let mut file = fs::OpenOptions::new()
-                .create_new(true)
-                .write(true)
-                .open(dest.join("hardware.toml"))?;
-            file.write_all(text.as_bytes())?;
-            file.sync_all()?;
-            continue;
-        }
-        let path = item.path();
-        if matches!(
-            path.extension().and_then(|s| s.to_str()),
-            Some("toml" | "c" | "h" | "rs" | "md")
-        ) {
-            fs::copy(&path, dest.join(item.file_name()))?;
-        }
-    }
-    for name in ["apps", "drivers", "include", "tests", "cubemx"] {
-        fs::create_dir(dest.join(name))?;
-    }
-    let created = Project::read(dest)?;
-    Ok(
-        json!({"project":super::build::text(&dest.canonicalize()?),"template":template,
-        "mcu":created.hardware.mcu,"board":created.hardware.board}),
-    )
+    start::run(root, &list)
 }
 
 pub fn clean(dir: &Path) -> Fallible<Value> {

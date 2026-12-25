@@ -1,0 +1,364 @@
+{
+  "cli": "56b7a0d25ed8a98559c37c092c9a108255ee92439775e66f50f2eea619c65570",
+  "results": {
+    "f103_bus": {
+      "artifact": "PASS",
+      "binary": "72c05c9893a8f25ce03d87283ff47ce3e78a831af41c747ce07ecb47d3da4fa1",
+      "config": "PASS",
+      "elf": "e64b97414d0727cc6788a444dd5dc0af09d9b33a3b1a692e45a03d1b4c965162",
+      "flash": 10136,
+      "grants": [
+        {
+          "device": "GPIOA",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write"
+          ]
+        },
+        {
+          "device": "GPIOC",
+          "exclusive": true,
+          "first": 13,
+          "last": 13,
+          "rights": [
+            "read"
+          ]
+        },
+        {
+          "device": "I2C1",
+          "exclusive": true,
+          "first": 60,
+          "last": 60,
+          "rights": [
+            "read",
+            "write"
+          ]
+        },
+        {
+          "device": "USART2",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write"
+          ]
+        }
+      ],
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "9e93fd6cb53944227bf0f3c235b7acd950d04e34ff809060c98013533ee6a45b",
+        "system.toml": "07b7f71880086f4214f97ccd3d3150955ba44fc851c6ee9f08c0052212a33f06"
+      },
+      "mcu": "STM32F103CBT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 5528,
+      "reimport": "PASS",
+      "rejections": 11,
+      "stale_rejected": false,
+      "starter": "minimal",
+      "theorem_count": null
+    },
+    "f405_pwm": {
+      "artifact": "PASS",
+      "binary": "53c98cd316f1337dbb5b4f8386b073691874a9497a1d36c54d75435adf320acf",
+      "config": "PASS",
+      "elf": "2f66401d0d50bea82dfd3a1e75f95ec33951f4e14041cdf6ef32b322b06aa2a6",
+      "flash": 7124,
+      "grants": [
+        {
+          "device": "TIM4",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "manage"
+          ]
+        },
+        {
+          "device": "TIM4",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read"
+          ]
+        },
+        {
+          "device": "TIM4",
+          "exclusive": true,
+          "first": 1,
+          "last": 1,
+          "rights": [
+            "write"
+          ]
+        },
+        {
+          "device": "USART2",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write"
+          ]
+        }
+      ],
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "e6553d0a40bc2829d237b198be7e11a0d73ecbdfc2a47e47babc67f242cac3a8",
+        "system.toml": "92ba7e02a3c27e618352f831ffb767a610010e5ebef2d6ede78f825ab8aaee63"
+      },
+      "mcu": "STM32F405RGT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 5320,
+      "reimport": "PASS",
+      "rejections": 1,
+      "stale_rejected": false,
+      "starter": "minimal",
+      "theorem_count": null
+    },
+    "f407_dma_p": {
+      "artifact": "PASS",
+      "binary": "f2d39dd8a24c419a281f3e767b8497061c62ee738d711074e36137671946461d",
+      "config": "PASS",
+      "elf": "44cfdb2ea45ac49c890b46c9c84e2819ac31f9aaf14b1d34925b49de337235d5",
+      "flash": 108258,
+      "grants": [
+        {
+          "device": "USART2",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write",
+            "dma"
+          ]
+        }
+      ],
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "README.md": "f5b599ae4ba77b1b26df8eb87f8839874c5dbec770b51ebc1d4c06c439c8e950",
+        "client.c": "7382f7ac62371677312fa02cc229d400d7227c7de82b8a36dcb69f69d3bebd5f",
+        "hardware.toml": "20b4b4d40d443f3dd5f4a00db56ef76f532c93243d0f5aa049af21fcdd26c885",
+        "system.toml": "40d98b7f0ddf26dba99175daa79a44fba383bffebbe0d457b049865b4def8c15"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 34168,
+      "reimport": "PASS",
+      "rejections": 1,
+      "stale_rejected": false,
+      "starter": "protected_app",
+      "theorem_count": 135
+    },
+    "f407_scan_p": {
+      "artifact": "PASS",
+      "binary": "3366d29484a6156df2cbc9c02032b61590f4435b93f90a38de3aade2ce2aa127",
+      "config": "PASS",
+      "elf": "34edae0e77a97621004d157bb0ad5e5fdb59eb7ab7ae3bf424dd0980c6a771c2",
+      "flash": 92230,
+      "grants": [
+        {
+          "device": "ADC1",
+          "exclusive": true,
+          "first": 1,
+          "last": 1,
+          "rights": [
+            "read"
+          ]
+        },
+        {
+          "device": "ADC1",
+          "exclusive": true,
+          "first": 10,
+          "last": 10,
+          "rights": [
+            "read"
+          ]
+        },
+        {
+          "device": "USART2",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write"
+          ]
+        }
+      ],
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "README.md": "f5b599ae4ba77b1b26df8eb87f8839874c5dbec770b51ebc1d4c06c439c8e950",
+        "client.c": "7382f7ac62371677312fa02cc229d400d7227c7de82b8a36dcb69f69d3bebd5f",
+        "hardware.toml": "4c738f39166ded7548a1fbb322a19f690f22d2f1081ca3bc2f9312f25b049364",
+        "system.toml": "e0b712c6ce6cb6bf713318058b7ba091cb74fb46175f98ef885b89ed04ab551e"
+      },
+      "mcu": "STM32F407VGT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 33968,
+      "reimport": "PASS",
+      "rejections": 1,
+      "stale_rejected": false,
+      "starter": "protected_app",
+      "theorem_count": 137
+    },
+    "g474_spi_p": {
+      "artifact": "PASS",
+      "binary": "533e0ca7cd527facb2fedfb2c8b68d9edf5474d15ddef25fdfb490d813825cf6",
+      "config": "PASS",
+      "elf": "f8276dd066728a584bd9a1384421473ca5f682e2be3a336ba4216edbf004e9ba",
+      "flash": 89794,
+      "grants": [
+        {
+          "device": "SPI2",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write"
+          ]
+        },
+        {
+          "device": "USART2",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write"
+          ]
+        }
+      ],
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "README.md": "f5b599ae4ba77b1b26df8eb87f8839874c5dbec770b51ebc1d4c06c439c8e950",
+        "client.c": "7382f7ac62371677312fa02cc229d400d7227c7de82b8a36dcb69f69d3bebd5f",
+        "hardware.toml": "5a50e9a2f7062899dcc36c74507cb705a8a031f0ed2d680bb6ce760c72d95867",
+        "system.toml": "e8ab5b31fe955930099210f80a799f4e2e79be572089cb76faaf08d070b92475"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 33968,
+      "reimport": "PASS",
+      "rejections": 1,
+      "stale_rejected": false,
+      "starter": "protected_app",
+      "theorem_count": 135
+    },
+    "h743_basic": {
+      "artifact": "PASS",
+      "binary": "5bda0df6a9901e46899a0736f250b4fedbd2c96cb6fde560eccada0c42c9da53",
+      "config": "PASS",
+      "elf": "10b5d1e88c2f1ffa3b4fe14470c66d02e86c1bbf718f68251ccdb85106f7e0e1",
+      "flash": 5792,
+      "grants": [
+        {
+          "device": "USART2",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write"
+          ]
+        }
+      ],
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "3c087d165ac9a8d3d4fad6a3ac5b506c2e4e7ca7ec0baa18656d69c4555e32e3",
+        "system.toml": "c6925b4d8618a3198aad0576131114dad942c32ce486cda535e4e90c120049dd"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 5296,
+      "reimport": "PASS",
+      "rejections": 1,
+      "stale_rejected": false,
+      "starter": "minimal",
+      "theorem_count": null
+    },
+    "h743_bus_p": {
+      "artifact": "PASS",
+      "binary": "ca6ee84f4978c6aec9c7c674acfa2930a69c45391ef756a77342a0e58f27bedf",
+      "config": "PASS",
+      "elf": "d39463afadafb37d6e1f69546f986157bfde7e7d4f2179b3b429506ceae9c954",
+      "flash": 91578,
+      "grants": [
+        {
+          "device": "GPIOA",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write"
+          ]
+        },
+        {
+          "device": "GPIOC",
+          "exclusive": true,
+          "first": 13,
+          "last": 13,
+          "rights": [
+            "read"
+          ]
+        },
+        {
+          "device": "I2C1",
+          "exclusive": true,
+          "first": 60,
+          "last": 60,
+          "rights": [
+            "read",
+            "write"
+          ]
+        },
+        {
+          "device": "USART2",
+          "exclusive": true,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read",
+            "write"
+          ]
+        }
+      ],
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "README.md": "f5b599ae4ba77b1b26df8eb87f8839874c5dbec770b51ebc1d4c06c439c8e950",
+        "client.c": "7382f7ac62371677312fa02cc229d400d7227c7de82b8a36dcb69f69d3bebd5f",
+        "hardware.toml": "86e5969b5ff2b91cfaf7d22fd5a62ce53dbcb9f33342e03fc0f0164ac10fa974",
+        "system.toml": "66cdaafe5c08a5c8f0d49b0b2f2f2286a613abd0b179b56d00e59e025b59da47"
+      },
+      "mcu": "STM32H743ZGT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 34016,
+      "reimport": "PASS",
+      "rejections": 1,
+      "stale_rejected": false,
+      "starter": "protected_app",
+      "theorem_count": 138
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "d72f2d9f8e917718157fbcd9e8cc93375a131724d8889280df6033e04631ff2f"
+}

@@ -4,6 +4,7 @@ import { tr } from './locale'
 export type Json = Record<string, any>
 export type Raw = { hardware: string; system: string }
 export type Thread = {
+  rt_class?: string | null
   entry: string
   priority: number
   stack_bytes: number
@@ -43,6 +44,7 @@ export type Ipc = {
   overflow: string
 }
 export type App = {
+  rt_class?: string | null
   name: string
   sources: string[]
   threads: Thread[]
@@ -86,11 +88,14 @@ export type Hardware = {
   version: number
   mcu: string
   package: string
+  target?: Json
   board: string
   cpu_hz: number
   clock?: Json
+  sleep_clocks?: { gate_unused: boolean; keep: string[]; gate: string[] }
   platform?: string
   bindings?: Record<string, string>
+  remap?: string[]
   vendor?: Json
   flash_bytes: number
   ram_bytes: number
@@ -127,8 +132,12 @@ export type Snapshot = {
   diagnostic?: Json
   timing?: Json
   partitions?: Json[]
+  memory_limits?: Json | null
   sdram?: Json | null
+  internal_data?: Json | null
   rates?: Json | null
+  timers?: Json | null
+  dma?: Json[] | null
 }
 export type Packet = {
   id: number
@@ -136,6 +145,7 @@ export type Packet = {
   action?: string
   sim?: boolean
   apply?: boolean
+  choose?: boolean
   execute?: boolean
   data?: Json
 }

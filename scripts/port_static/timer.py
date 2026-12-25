@@ -3,17 +3,28 @@ from . import require
 from .source import attrs, compact, field, item, number, require_sequence, single, text, walk
 
 
-def constants(timer):
-    values = {"u32::MAX": 0xffffffff}
-    for node in timer.named_children:
-        if node.type == "const_item":
-            values[text(field(node, "name"))] = number(field(node, "value"), values)
-    expected = {"BASE": 0x40000c00, "CR1": 0x40000c00, "DIER": 0x40000c0c,
-                "SR": 0x40000c10, "CNT": 0x40000c24, "CCR1": 0x40000c34,
-                "TIM5": 8, "CC1": 2, "ISER": 0xe000e104, "ISPR": 0xe000e204,
-                "ICPR": 0xe000e284, "IPR": 0xe000e432, "IRQ": 1 << 18}
-    for name, want in expected.items():
-        require(values.get(name) == want, f"TIM5 {name}: expected {want:#x}")
+def constants(timer, alt):
+    values={"u32::MAX":0xffffffff}
+    blocks=[n for n in timer.named_children if n.type=="mod_item" and text(field(n,"name"))=="wiring"]
+    require([attrs(n) for n in blocks]==[['#[cfg(not(feature="budget-tim2"))]'],['#[cfg(feature="budget-tim2")]']],
+            "invalid budget wiring choice")
+    require("usewiring::*;" in compact(timer),"missing budget wiring")
+    for scope in (field(blocks[int(alt)],"body"),timer):
+        for node in scope.named_children:
+            if node.type=="const_item":
+                name=text(field(node,"name"))
+                require(name not in values and not attrs(node),"unexpected timer constant")
+                values[name]=number(field(node,"value"),values)
+    target="TIM2" if alt else "TIM5"
+    base=0x40000000 if alt else 0x40000c00
+    expected={"BASE":base,"CR1":base,"DIER":base+0xc,"SR":base+0x10,
+              "CNT":base+0x24,"CCR1":base+0x34,"CC1":2}
+    if alt:
+        expected.update(GATE=1,ISER=0xe000e100,ISPR=0xe000e200,ICPR=0xe000e280,IPR=0xe000e41c,IRQ=1<<28)
+    else:
+        expected.update(GATE=8,ISER=0xe000e104,ISPR=0xe000e204,ICPR=0xe000e284,IPR=0xe000e432,IRQ=1<<18)
+    for name,want in expected.items():
+        require(values.get(name)==want,f"{target} {name}: expected {want:#x}")
     return values
 
 
@@ -26,8 +37,15 @@ def clocks(tree, timer):
             "Cortex-M clock selector mismatch")
     addresses = {}
     for driver in names:
-        rcc = item(tree(f"platform/stm32/src/{driver}.rs"), "RCC", "const_item")
-        addresses[f"{driver}::RCC"] = number(field(rcc, "value"))
+        source = tree(f"platform/stm32/src/{driver}.rs")
+        rcc = item(source, "RCC", "const_item")
+        require(compact(field(rcc, "value")) == "chip::RCC", "RCC must use reviewed silicon descriptor")
+        alias = single((n for n in walk(source, "use_as_clause")
+                        if compact(field(n, "alias")) == "chip"), "silicon alias")
+        require(compact(field(alias, "path")) == f"silicon::{driver}", "wrong silicon module")
+        module = item(tree("platform/stm32/src/silicon.rs"), driver, "mod_item")
+        actual = item(module, "RCC", "const_item")
+        addresses[f"{driver}::RCC"] = number(field(actual, "value"))
     banks = {}
     for arm in walk(item(timer, "registers"), "match_arm"):
         key = compact(field(arm, "pattern"))
@@ -47,8 +65,8 @@ def init(timer, values):
     require_sequence(item(timer, "init_configured"), ["super::clock::matches(io,checks)", "self.start_counter(io)"])
     fn = item(timer, "start_counter")
     calls = list(walk(fn, "call_expression"))
-    require_sequence(fn, ["io.update(enable,0,TIM5)", "io.update(reset,0,TIM5)",
-                          "io.update(reset,TIM5,0)", "disarm(io)", "io.write_byte(IPR,0x60)", "io.write(ISER,IRQ)"])
+    require_sequence(fn, ["io.update(enable,0,GATE)", "io.update(reset,0,GATE)",
+                          "io.update(reset,GATE,0)", "disarm(io)", "io.write_byte(IPR,0x60)", "io.write(ISER,IRQ)"])
     writes = []
     for call in calls:
         if compact(field(call, "function")) in ("io.write", "io.write_byte"):
@@ -57,7 +75,7 @@ def init(timer, values):
     expected = [(base + offset, value) for offset, value in [
         (0, 0), (0x0c, 0), (0x20, 0), (0x18, 0), (0x28, 0), (0x2c, 0xffffffff),
         (0x14, 1), (0x34, 32), (0x10, 0), (0, 1)]]
-    expected += [(0xe000e432, 0x60), (0xe000e104, 1 << 18)]
+    expected += [(values["IPR"], 0x60), (values["ISER"], values["IRQ"])]
     require(writes == expected, "TIM5 output, prescaler, width, interrupt priority or enable drift")
     compare = single(walk(fn, "for_expression"), "TIM5 self-test")
     require(compact(field(compare, "value")) == "0..256", "TIM5 self-test bound")
@@ -82,7 +100,8 @@ def edge(timer):
 
 def check(tree):
     timer = tree("platform/stm32/src/budget.rs")
-    init(timer, constants(timer))
+    for alternate in (False,True):
+        init(timer, constants(timer,alternate))
     edge(timer)
     clocks(tree, timer)
     rt = tree("arch/arm/runtime.rs")
@@ -90,5 +109,5 @@ def check(tree):
                                                "write(0xe000_ed20,0x80ff_0000)", "quota::init()"])
     require_sequence(item(rt, "ss_arch_switch"), ["rt.end_interval(quota::End::Switch)", "rt.choose()"])
     require_sequence(item(rt, "ss_arch_tick"), ["rt.end_interval(quota::End::Tick)", "rt.periods_due()"])
-    return {"irq": 50, "channel": 1, "counter_bits": 32,
+    return {"irq": 50, "alternate_g4_irq":28, "channel": 1, "counter_bits": 32,
             "priority_bytes": {"svc": 64, "budget": 96, "systick": 128, "pendsv": 255}}

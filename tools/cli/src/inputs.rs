@@ -48,7 +48,18 @@ fn walk(base: &Path, dir: &Path, files: &mut Digests) -> Fallible<()> {
             continue;
         }
         if ty.is_dir() {
-            if base == dir && e.file_name().eq_ignore_ascii_case("cubemx") {
+            // Immutable snapshots outside the selected revision are
+            // deliberately excluded. Active roots and sources are hashed below.
+            if base == dir
+                && (e.file_name().eq_ignore_ascii_case("cubemx")
+                    || e.file_name().eq_ignore_ascii_case("ssrtos")
+                        && path.join("project-sdk.json").is_file())
+                || dir.parent() == Some(base)
+                    && dir
+                        .file_name()
+                        .is_some_and(|n| n.eq_ignore_ascii_case("drivers"))
+                    && e.file_name().eq_ignore_ascii_case("stm32")
+            {
                 continue;
             }
             if matches!(
@@ -72,24 +83,26 @@ fn walk(base: &Path, dir: &Path, files: &mut Digests) -> Fallible<()> {
             }
             walk(base, &path, files)?;
         } else if ty.is_file()
-            && matches!(
-                path.extension().and_then(|v| v.to_str()),
-                Some(
-                    "rs" | "c"
-                        | "h"
-                        | "S"
-                        | "s"
-                        | "ld"
-                        | "in"
-                        | "inc"
-                        | "toml"
-                        | "lean"
-                        | "lock"
-                        | "cxx"
-                        | "cpp"
-                        | "hpp"
-                )
-            )
+            && (path.extension().is_some_and(|ext| ext == "py")
+                && path.starts_with(base.join("tools/stm32"))
+                || matches!(
+                    path.extension().and_then(|v| v.to_str()),
+                    Some(
+                        "rs" | "c"
+                            | "h"
+                            | "S"
+                            | "s"
+                            | "ld"
+                            | "in"
+                            | "inc"
+                            | "toml"
+                            | "lean"
+                            | "lock"
+                            | "cxx"
+                            | "cpp"
+                            | "hpp"
+                    )
+                ))
         {
             files.insert(relative(base, &path)?, sha(&path)?);
         }
@@ -121,6 +134,7 @@ pub(super) fn capture(
         "tools/config",
         "tools/profiles",
         "tools/port",
+        "tools/stm32",
         "proof",
     ] {
         walk(root, &root.join(path), &mut sdk)?;
@@ -135,6 +149,24 @@ pub(super) fn capture(
         "proof/lake-manifest.json",
     ] {
         sdk.insert(name.into(), sha(&root.join(name))?);
+    }
+    if root.join("project-sdk.json").is_file() {
+        for name in ["project-sdk.json", ".cargo/config.toml"] {
+            sdk.insert(name.into(), sha(&local(root, name)?)?);
+        }
+        if p.system.apps.iter().any(|a| !a.libraries.is_empty()) {
+            let info: serde_json::Value =
+                serde_json::from_slice(&fs::read(root.join("project-sdk.json"))?)?;
+            for (name, expected) in info["files"].as_object().ok_or("SS641 SDK registry")? {
+                if name.starts_with("registry/") {
+                    let actual = sha(&local(root, name)?)?;
+                    if expected != &actual {
+                        return Err(format!("SS643 locked package changed: {name}").into());
+                    }
+                    sdk.insert(name.clone(), actual);
+                }
+            }
+        }
     }
     let mut project = Digests::new();
     walk(dir, dir, &mut project)?;
@@ -193,8 +225,19 @@ pub(super) fn includes(
     let mut deps = BTreeMap::new();
     for (ai, app) in builder.p.system.apps.iter().enumerate() {
         let mut items = Digests::new();
-        for (i, src) in builder.p.build_sources(app).enumerate() {
-            let dep = fs::read_to_string(builder.out.join(format!("user_{ai}_{i}.d")))?;
+        let mut source_units = builder
+            .p
+            .build_sources(app)
+            .enumerate()
+            .map(|(i, src)| (format!("user_{ai}_{i}.d"), src.as_str()))
+            .collect::<Vec<_>>();
+        if let Some(v) = builder.p.vendor(&app.name) {
+            if !v.bridges(&builder.p)?.is_empty() {
+                source_units.push((format!("user_{ai}_bridge.d"), "ss_vendor_bridge.c"));
+            }
+        }
+        for (file, src) in source_units {
+            let dep = fs::read_to_string(builder.out.join(file))?;
             if builder.p.system.mode == ss_config::Mode::Protected
                 && dep.lines().any(|line| {
                     line.starts_with("# env-dep:") && !line.starts_with("# env-dep:SS_APP_CONFIG=")
@@ -212,7 +255,9 @@ pub(super) fn includes(
                     .map_err(|e| format!("SS451 dependency {raw}: {e}"))?;
                 let label = if path.starts_with(&builder.out) {
                     format!("generated/{}", relative(&builder.out, &path)?)
-                } else if path.starts_with(&builder.dir) {
+                } else if path.starts_with(&builder.dir)
+                    && !(builder.root.starts_with(&builder.dir) && path.starts_with(&builder.root))
+                {
                     let name = relative(&builder.dir, &path)?;
                     if name.starts_with(".ss/") {
                         return Err("SS451 project depends on another build output".into());

@@ -12,13 +12,12 @@ import tempfile
 import baseline
 
 ROOT = baseline.ROOT
-SAVED = baseline.DEFAULT.with_name("coverage-current.json")
+SAVED = ROOT / "tests/engineering/coverage.json"
 sys.path[:0] = [str(ROOT / "tests/assurance"), str(ROOT / "tests/host")]
 import c_coverage
 from common import fingerprints, require, run, sha
 from console_rx import check_reader
 
-TMP102 = "community/tmp102/drivers/tmp102"
 BUILDS = {
     "storage": ("sdk/c/src/ss_storage.c", "tests/host/service_io.c", []),
     "diagnostics": ("sdk/c/src/ss_diagnostics.c", "tests/host/service_io.c", []),
@@ -27,9 +26,15 @@ BUILDS = {
     "console": ("examples/shell/console.c", "tests/host/console_rx.c", []),
     "console_tx": ("examples/shell/console.c", "tests/host/console_scenarios.c", []),
     "memory": ("sdk/c/src/ss_memory.c", "tests/host/memory.c", c_coverage.MEMORY),
-    "max6675": ("examples/driver/max6675.c", "tests/host/max6675.c", ["-Iexamples/driver"]),
-    "tmp102": (TMP102 + "/tmp102.c", "tests/host/tmp102.c", ["-I" + TMP102]),
+    "pattern": ("examples/driver/pattern.c", "tests/host/pattern.c", ["-Iexamples/driver"]),
 }
+SERVICES = ["sdk/c/src/ss_storage.c", "sdk/c/src/ss_store.c", "sdk/c/src/ss_diagnostics.c"]
+MULTI = {"multi_worker": SERVICES[0], "multi_routes": SERVICES[1]}
+MEDIA = {f"media_{bus}_{write}": (bus, write) for bus in ("SDIO", "SDMMC1", "QUADSPI") for write in (0, 1)}
+for name, source in MULTI.items():
+    BUILDS[name] = (source, "tests/alpha/storage.c", [])
+for name in MEDIA:
+    BUILDS[name] = ("sdk/c/src/ss_media.c", "tests/alpha/media_adapter.c", [])
 # Only the measured service gets mapping instrumentation. Link its peer
 # normally so the identical harness exercises both module contracts.
 COMPANION = {"storage": "sdk/c/src/ss_diagnostics.c", "diagnostics": "sdk/c/src/ss_storage.c"}
@@ -37,10 +42,29 @@ SCHEMA = "ssrtos-llvm-host-v2"
 TOOLS = ("clang", "llvm-profdata", "llvm-cov")
 
 
+def companions(name):
+    if name in MULTI:
+        return [path for path in SERVICES if path != MULTI[name]]
+    return [COMPANION[name]] if name in COMPANION else []
+
+
+def bindings(name):
+    if name in MULTI:
+        import ast
+        text = (ROOT / "tests/alpha/storage.py").read_text("utf8")
+        literal, = [n.value for n in ast.parse(text).body if isinstance(n, ast.Assign)
+                    and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "HOST_BINDINGS"]
+        return ast.literal_eval(literal).encode("ascii")
+    bus, enabled = MEDIA[name]
+    return ('#include "ss_media.h"\n#include "ss_store.h"\n#define SS_STORAGE_DEVICE 9u\n'
+            f'#define SS_STORAGE_CONTROLLER_{bus} 1\n#define SS_STORAGE_WRITABLE {enabled}u\n'
+            + ('#define SS_STORAGE_CARD_MAX_BLOCKS 4u\n' if bus == 'SDMMC1' else '')).encode("ascii")
+
+
 def inputs():
-    paths = ["tests/acceptance/coverage_c.py", "tests/assurance/c_coverage.py", "tests/assurance/common.py",
+    paths = ["tests/alpha/storage.py", "tests/acceptance/coverage_c.py", "tests/assurance/c_coverage.py", "tests/assurance/common.py",
              "tests/host/console_rx.py", "tests/host/editor.py", "tests/host/stepped_build.py",
-             "examples/driver/max6675.h", TMP102 + "/tmp102.h", "examples/shell/hardware.toml",
+             "examples/driver/echo.h", "examples/shell/hardware.toml",
              "examples/shell/system.toml", *sorted((ROOT / "sdk/c/include").glob("*.h"))]
     for source, harness, _ in BUILDS.values():
         paths.extend([source, harness])
@@ -49,6 +73,11 @@ def inputs():
 
 def fixture(work, name):
     folder = work / name
+    if name in MULTI or name in MEDIA:
+        folder.mkdir()
+        raw = bindings(name)
+        (folder / "ss_services.h").write_bytes(raw)
+        return folder, {"header": sha(raw)}
     if name.startswith("console"):
         folder.mkdir()
         header = b"#define SS_DEVICE_USART2 0u\n"
@@ -91,13 +120,13 @@ def instrument(work, name, tools, env):
     obj, exe, raw, merged = [work / (name + ext) for ext in (".o", ".exe", ".profraw", ".profdata")]
     params = {}
     includes = [flag for flag in flags if flag.startswith("-I")]
-    if name.startswith(("shell_", "console")):
+    if name.startswith(("shell_", "console")) or name in MULTI or name in MEDIA:
         inc, params = fixture(work, name)
         includes.append("-I" + str(inc))
     cc = tools["clang"]
     base = c_coverage.FLAGS
     run(cc, *base, *[f for f in flags if f not in includes], *includes, "-c", src, "-o", obj, env=env)
-    other = [COMPANION[name]] if name in COMPANION else []
+    other = companions(name)
     run(cc, *base[:6], "-Isdk/c/include", *includes, test, *other, obj, "-fprofile-instr-generate", "-o", exe,
         env=env)
     if name == "console":
@@ -106,7 +135,25 @@ def instrument(work, name, tools, env):
     else:
         run(exe, env=dict(env, LLVM_PROFILE_FILE=str(raw)))
     require(raw.stat().st_size > 0, name + " profile missing")
-    run(tools["llvm-profdata"], "merge", "-sparse", raw, "-o", merged, env=env)
+    profiles = [raw]
+    if name in MULTI:
+        for case in ("clients", "counters"):
+            extra = work / (name + "-" + case + ".profraw")
+            run(exe, case, env=dict(env, LLVM_PROFILE_FILE=str(extra)))
+            require(extra.stat().st_size > 0, "missing storage scenario")
+            profiles.append(extra)
+    if name == "multi_worker":
+        # Both harnesses link this exact object, with no mapping in either harness.
+        # Do not merge any profiles from other media or compiler configurations.
+        second = work / "worker-v1.exe"
+        profile = work / "worker-v1.profraw"
+        run(cc, *base[:6], "-Isdk/c/include", *includes, BUILDS["storage"][1],
+            COMPANION["storage"], obj, "-fprofile-instr-generate", "-o", second, env=env)
+        run(second, env=dict(env, LLVM_PROFILE_FILE=str(profile)))
+        require(profile.stat().st_size > 0, "missing second worker profile")
+        profiles.append(profile)
+        params.update(second_harness=BUILDS["storage"][1], second_peer=COMPANION["storage"])
+    run(tools["llvm-profdata"], "merge", "-sparse", *profiles, "-o", merged, env=env)
     args = [exe, "-instr-profile=" + str(merged), src]
     export = json.loads(run(tools["llvm-cov"], "export", *args, env=env))
     match = [row for row in export["data"][0]["files"] if Path(row["filename"]).resolve() == ROOT / src]
@@ -148,7 +195,7 @@ def validate(data):
     require(set(data["runs"]) == set(BUILDS), "missing test group")
     for name, r in data["runs"].items():
         require((r["source"], r["harness"], r["extra"]) == BUILDS[name], "wrong fixture")
-        require(r["linked"] == ([COMPANION[name]] if name in COMPANION else []), "wrong service peer")
+        require(r["linked"] == companions(name), "wrong service peer")
         values = r["counts"]
         for topic in ("lines", "regions", "branches", "functions", "mcdc"):
             done, total = values[topic]
@@ -158,6 +205,11 @@ def validate(data):
         for k, detailed in (("mcdc", "missed_pairs"), ("branches", "missed_branches")):
             done, total = values[k]
             require(total - done == len(r[detailed]), f"{name} {k} totals do not match missing locations")
+        if name in MULTI or name in MEDIA:
+            expected = {"header": sha(bindings(name))}
+            if name == "multi_worker":
+                expected.update(second_harness=BUILDS["storage"][1], second_peer=COMPANION["storage"])
+            require(r["config"] == expected, "unexpected storage bindings")
         if name.startswith("shell_"):
             cfg = r["config"]
             require(cfg["routes"] == int(name[-1]) and all(re.fullmatch("[0-9a-f]{64}", cfg[k])
@@ -180,7 +232,7 @@ def generate(work, directory):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    default = Path(os.environ.get("SS_TOOLS", r"D:\Tools\Environment")) / "llvm-mingw-20261215-ucrt-x86_64/bin"
+    default = Path(os.environ.get("SS_TOOLS", "tools")) / "llvm-mingw-20261215-ucrt-x86_64/bin"
     parser.add_argument("--llvm-bin", type=Path, default=default)
     parser.add_argument("--check", action="store_true", help="check metadata, without compiling or running")
     parser.add_argument("--save", type=Path, help="save a new result, do not replace existing evidence")

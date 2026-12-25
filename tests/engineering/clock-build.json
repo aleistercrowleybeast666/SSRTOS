@@ -1,0 +1,395 @@
+{
+  "cli": "83802a2f2ad2ba53a78b31eee6d3f959e5f07af619c580266075e2d7b4b8d4c3",
+  "results": {
+    "f103_standard": {
+      "artifact": "PASS",
+      "binary": "1f904d247f44e091f116099824c18eba2d090f96c08506032a3372058081b8ad",
+      "clock": {
+        "ahb_div": 1,
+        "apb1_div": 2,
+        "apb2_div": 1,
+        "bypass": false,
+        "flash_wait_states": 2,
+        "hse_hz": 8000000,
+        "pll": {
+          "div": 1,
+          "m": 1,
+          "n": 9
+        },
+        "source": "PLL_HSE",
+        "voltage_scale": 1
+      },
+      "elf": "013315dba8c7bb9412ddac5dfd450b9017723500bf907f7a218384764a8df2d6",
+      "flash": 5916,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+        "hardware.toml": "bb00b42e2e80ad4ce4b3b5397e1f76823e2e2339b8bb8c53252d901a8d6515f1",
+        "system.toml": "87f64ac4e8e6833adb7b6894da0f469ffa7dc948aa279a2bd8d1f4d48ff305e4"
+      },
+      "mcu": "STM32F103C8T6",
+      "mode": "Standard",
+      "mutations_rejected": 5,
+      "ram": 8584,
+      "rates": {
+        "ahb_hz": 72000000,
+        "apb1_hz": 36000000,
+        "apb2_hz": 72000000,
+        "assumed_cpu_hz": null,
+        "budget_hz": null,
+        "cpu_hz": 72000000,
+        "flash_wait_states": 2,
+        "input_hz": 8000000,
+        "operating_point": "medium_density",
+        "peripheral_hz": {},
+        "pll_vco_hz": 72000000,
+        "source": "PLL_HSE",
+        "sys_hz": 72000000,
+        "systick_hz": 72000000,
+        "tim_apb1_hz": 72000000,
+        "tim_apb2_hz": 72000000,
+        "voltage_scale": 1
+      },
+      "stale_rejected": true,
+      "steps": 12,
+      "theorem_count": null
+    },
+    "f407_protected": {
+      "artifact": "PASS",
+      "binary": "c6f050667d2d27bc4f07a76dee96e97c2bc6487cf58510901b791c040fe74f4e",
+      "clock": {
+        "ahb_div": 1,
+        "apb1_div": 4,
+        "apb2_div": 2,
+        "bypass": false,
+        "flash_wait_states": 5,
+        "hse_hz": 25000000,
+        "options": {
+          "tolerance_ppm": 25,
+          "vdd_min_mv": 2700
+        },
+        "pll": {
+          "div": 2,
+          "m": 25,
+          "n": 336
+        },
+        "source": "PLL_HSE",
+        "voltage_scale": 1
+      },
+      "elf": "839dc37276d7579f8d34bba15681f25d6f9ed21e8ec5b2ec5406f6b84ff641f0",
+      "flash": 55054,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+        "hardware.toml": "8ffa48eadd6d1892fe01cf747e3919ec3d98c1f46a9ba263e505adccbb9ff09c",
+        "system.toml": "2a0c4d58d6b835d60be6218b44af409f946341373183eaf6e17e6295b4641fce"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 50152,
+      "rates": {
+        "ahb_hz": 168000000,
+        "apb1_hz": 42000000,
+        "apb2_hz": 84000000,
+        "assumed_cpu_hz": [
+          167995800,
+          168004200
+        ],
+        "budget_hz": 84000000,
+        "cpu_hz": 168000000,
+        "flash_wait_states": 5,
+        "input_hz": 25000000,
+        "operating_point": "vdd_2v7",
+        "peripheral_hz": {},
+        "pll_vco_hz": 336000000,
+        "source": "PLL_HSE",
+        "sys_hz": 168000000,
+        "systick_hz": 168000000,
+        "tim_apb1_hz": 84000000,
+        "tim_apb2_hz": 168000000,
+        "voltage_scale": 1
+      },
+      "stale_rejected": false,
+      "steps": 14,
+      "theorem_count": 132
+    },
+    "f407_standard": {
+      "artifact": "PASS",
+      "binary": "7cf1be60a74265395a02f1e9971c928060687f0198ebf3d85636df3162bf04fe",
+      "clock": {
+        "ahb_div": 1,
+        "apb1_div": 4,
+        "apb2_div": 2,
+        "bypass": false,
+        "flash_wait_states": 5,
+        "hse_hz": 25000000,
+        "options": {
+          "tolerance_ppm": 25,
+          "vdd_min_mv": 2700
+        },
+        "pll": {
+          "div": 2,
+          "m": 25,
+          "n": 336
+        },
+        "source": "PLL_HSE",
+        "voltage_scale": 1
+      },
+      "elf": "c021f1614272d4f263d58a81dd7afd2e7bc0887df0c189f36222ac51fd3ade6c",
+      "flash": 6236,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+        "hardware.toml": "8ffa48eadd6d1892fe01cf747e3919ec3d98c1f46a9ba263e505adccbb9ff09c",
+        "system.toml": "87f64ac4e8e6833adb7b6894da0f469ffa7dc948aa279a2bd8d1f4d48ff305e4"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Standard",
+      "mutations_rejected": 5,
+      "ram": 8584,
+      "rates": {
+        "ahb_hz": 168000000,
+        "apb1_hz": 42000000,
+        "apb2_hz": 84000000,
+        "assumed_cpu_hz": [
+          167995800,
+          168004200
+        ],
+        "budget_hz": 84000000,
+        "cpu_hz": 168000000,
+        "flash_wait_states": 5,
+        "input_hz": 25000000,
+        "operating_point": "vdd_2v7",
+        "peripheral_hz": {},
+        "pll_vco_hz": 336000000,
+        "source": "PLL_HSE",
+        "sys_hz": 168000000,
+        "systick_hz": 168000000,
+        "tim_apb1_hz": 84000000,
+        "tim_apb2_hz": 168000000,
+        "voltage_scale": 1
+      },
+      "stale_rejected": true,
+      "steps": 14,
+      "theorem_count": null
+    },
+    "g474_protected": {
+      "artifact": "PASS",
+      "binary": "badaa122140f50767d3e6e9a7792044c169c2af4c78ef79a567b09f99c0a5eaf",
+      "clock": {
+        "ahb_div": 1,
+        "apb1_div": 1,
+        "apb2_div": 1,
+        "bypass": false,
+        "flash_wait_states": 4,
+        "pll": {
+          "div": 2,
+          "m": 4,
+          "n": 85
+        },
+        "source": "PLL_HSI",
+        "voltage_scale": 1
+      },
+      "elf": "4d9a6783a8d717dc45927319f66b919b674dbdb062436c7fd256cfac1de81c11",
+      "flash": 55506,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+        "hardware.toml": "4487b1a1420d828b6734cb453288dfb7b126c474f1d25053c5c1d76289546d15",
+        "system.toml": "2a0c4d58d6b835d60be6218b44af409f946341373183eaf6e17e6295b4641fce"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 50152,
+      "rates": {
+        "ahb_hz": 170000000,
+        "apb1_hz": 170000000,
+        "apb2_hz": 170000000,
+        "assumed_cpu_hz": null,
+        "budget_hz": 170000000,
+        "cpu_hz": 170000000,
+        "flash_wait_states": 4,
+        "input_hz": 16000000,
+        "operating_point": "range1_boost",
+        "peripheral_hz": {},
+        "pll_vco_hz": 340000000,
+        "source": "PLL_HSI",
+        "sys_hz": 170000000,
+        "systick_hz": 170000000,
+        "tim_apb1_hz": 170000000,
+        "tim_apb2_hz": 170000000,
+        "voltage_scale": 1
+      },
+      "stale_rejected": false,
+      "steps": 32,
+      "theorem_count": 132
+    },
+    "g474_standard": {
+      "artifact": "PASS",
+      "binary": "98d9f481e18f43d18d7401bb90b0909f55ea7a554dc79f4a3642c92888dbede1",
+      "clock": {
+        "ahb_div": 1,
+        "apb1_div": 1,
+        "apb2_div": 1,
+        "bypass": false,
+        "flash_wait_states": 4,
+        "pll": {
+          "div": 2,
+          "m": 4,
+          "n": 85
+        },
+        "source": "PLL_HSI",
+        "voltage_scale": 1
+      },
+      "elf": "cb496f5d60983d155cbb6b44c47be9f25aab8fb4c457e2d46048e5f085821e5e",
+      "flash": 6688,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+        "hardware.toml": "4487b1a1420d828b6734cb453288dfb7b126c474f1d25053c5c1d76289546d15",
+        "system.toml": "87f64ac4e8e6833adb7b6894da0f469ffa7dc948aa279a2bd8d1f4d48ff305e4"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Standard",
+      "mutations_rejected": 5,
+      "ram": 8584,
+      "rates": {
+        "ahb_hz": 170000000,
+        "apb1_hz": 170000000,
+        "apb2_hz": 170000000,
+        "assumed_cpu_hz": null,
+        "budget_hz": 170000000,
+        "cpu_hz": 170000000,
+        "flash_wait_states": 4,
+        "input_hz": 16000000,
+        "operating_point": "range1_boost",
+        "peripheral_hz": {},
+        "pll_vco_hz": 340000000,
+        "source": "PLL_HSI",
+        "sys_hz": 170000000,
+        "systick_hz": 170000000,
+        "tim_apb1_hz": 170000000,
+        "tim_apb2_hz": 170000000,
+        "voltage_scale": 1
+      },
+      "stale_rejected": true,
+      "steps": 32,
+      "theorem_count": null
+    },
+    "h743_protected": {
+      "artifact": "PASS",
+      "binary": "63cd6b9f75407eb30d6c4b269bd16170b826f5728c0ec2ec2ac0b35e05b6f4e5",
+      "clock": {
+        "ahb_div": 2,
+        "apb1_div": 2,
+        "apb2_div": 2,
+        "bypass": false,
+        "flash_wait_states": 2,
+        "options": {
+          "confirm_ldo": true
+        },
+        "pll": {
+          "div": 2,
+          "m": 1,
+          "n": 200
+        },
+        "source": "PLL_CSI",
+        "voltage_scale": 1
+      },
+      "elf": "181c56a8f262f09fa033268c72469edb99bdf9c81baa3dedc300be392f168b2d",
+      "flash": 57594,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+        "hardware.toml": "b4828d26dbcdb83e905d0985aecff7e8e762f37e84d8b2b9a87378f1fdb7c272",
+        "system.toml": "2a0c4d58d6b835d60be6218b44af409f946341373183eaf6e17e6295b4641fce"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 50152,
+      "rates": {
+        "ahb_hz": 200000000,
+        "apb1_hz": 100000000,
+        "apb2_hz": 100000000,
+        "assumed_cpu_hz": null,
+        "budget_hz": 200000000,
+        "cpu_hz": 400000000,
+        "flash_wait_states": 2,
+        "input_hz": 4000000,
+        "operating_point": "ldo_vos1",
+        "peripheral_hz": {},
+        "pll_vco_hz": 800000000,
+        "source": "PLL_CSI",
+        "sys_hz": 400000000,
+        "systick_hz": 400000000,
+        "tim_apb1_hz": 200000000,
+        "tim_apb2_hz": 200000000,
+        "voltage_scale": 1
+      },
+      "stale_rejected": false,
+      "steps": 24,
+      "theorem_count": 132
+    },
+    "h743_standard": {
+      "artifact": "PASS",
+      "binary": "453ad594ffe22f6051d4b076f2de58f3af177e2624d5cb6986bbad7e9c2abe1f",
+      "clock": {
+        "ahb_div": 2,
+        "apb1_div": 2,
+        "apb2_div": 2,
+        "bypass": false,
+        "flash_wait_states": 2,
+        "options": {
+          "confirm_ldo": true
+        },
+        "pll": {
+          "div": 2,
+          "m": 1,
+          "n": 200
+        },
+        "source": "PLL_CSI",
+        "voltage_scale": 1
+      },
+      "elf": "fbde51687fc197b577a600b7c90d24cfc9a82d76248a80c9c7865a11edb504f0",
+      "flash": 7068,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "44b930364cfd5e0e0c84a0c6ddbba9a2759f238088d50a7fddcb88e4dfca64d1",
+        "hardware.toml": "b4828d26dbcdb83e905d0985aecff7e8e762f37e84d8b2b9a87378f1fdb7c272",
+        "system.toml": "87f64ac4e8e6833adb7b6894da0f469ffa7dc948aa279a2bd8d1f4d48ff305e4"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "mutations_rejected": 5,
+      "ram": 8584,
+      "rates": {
+        "ahb_hz": 200000000,
+        "apb1_hz": 100000000,
+        "apb2_hz": 100000000,
+        "assumed_cpu_hz": null,
+        "budget_hz": 200000000,
+        "cpu_hz": 400000000,
+        "flash_wait_states": 2,
+        "input_hz": 4000000,
+        "operating_point": "ldo_vos1",
+        "peripheral_hz": {},
+        "pll_vco_hz": 800000000,
+        "source": "PLL_CSI",
+        "sys_hz": 400000000,
+        "systick_hz": 400000000,
+        "tim_apb1_hz": 200000000,
+        "tim_apb2_hz": 200000000,
+        "voltage_scale": 1
+      },
+      "stale_rejected": true,
+      "steps": 24,
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "40d6dc5989407ded38f9a95982675b874e5f7a43aa62b8940386fcbc194eff77"
+}

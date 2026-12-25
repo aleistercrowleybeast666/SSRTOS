@@ -1,4 +1,10 @@
 # STM32G474RET6. Deliberately narrow LQFP64 routing choices.
+# QUADSPI Bank 1. The part's physical pad mask filters the choices.
+[QUADSPI]
+irq = 95
+pins = { PA2 = "QUADSPI_BK1_NCS", PB11 = "QUADSPI_BK1_NCS", PE11 = "QUADSPI_BK1_NCS", PA3 = "QUADSPI_CLK", PB10 = "QUADSPI_CLK", PE10 = "QUADSPI_CLK", PF10 = "QUADSPI_CLK", PB1 = "QUADSPI_BK1_IO0", PE12 = "QUADSPI_BK1_IO0", PF8 = "QUADSPI_BK1_IO0", PB0 = "QUADSPI_BK1_IO1", PE13 = "QUADSPI_BK1_IO1", PF9 = "QUADSPI_BK1_IO1", PA7 = "QUADSPI_BK1_IO2", PE14 = "QUADSPI_BK1_IO2", PF7 = "QUADSPI_BK1_IO2", PA6 = "QUADSPI_BK1_IO3", PE15 = "QUADSPI_BK1_IO3", PF6 = "QUADSPI_BK1_IO3" }
+af = 10
+
 [USART2]
 irq = 38
 pins = { PA2 = "USART2_TX", PA3 = "USART2_RX" }
@@ -22,3 +28,7 @@ af = 9
 [FLASH]
 irq = 4
 pins = {}
+
+[USB]
+irq = 20
+pins = { PA11 = "USB_DM", PA12 = "USB_DP" }

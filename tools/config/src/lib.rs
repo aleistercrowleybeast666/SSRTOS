@@ -7,8 +7,14 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 mod bare;
+pub mod can;
+pub mod dac;
 pub mod chip;
 pub mod clock;
+pub mod watchdog;
+pub mod iflash;
+pub mod lptim;
+mod rtc;
 mod diagnostics;
 mod events;
 mod packages;
@@ -19,10 +25,18 @@ pub mod vendor;
 pub use events::{EventHop, EventLinkError};
 pub use packages::{driver_path, portable_source, DriverInterface, DriverPackage, DriverUse};
 pub use records::{RecordLane, RecordPlan};
+mod gpio;
 pub mod hardware;
+pub mod scan;
+pub mod flow;
+pub mod frames;
+mod instances;
 pub mod ioc;
 mod lanes;
+pub mod routing;
+mod storage;
 pub use lanes::{DiagnosticStream, RtClass, Storage, StorageBackend, StorageClient, StreamKind};
+pub use storage::{FileSystem, StorageInstance, StorageRoute};
 mod sdram;
 mod services;
 pub use sdram::Sdram;
@@ -55,9 +69,13 @@ pub struct Hardware {
     pub board: String,
     pub cpu_hz: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<chip::TargetProfile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platform: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clock: Option<clock::Clock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sleep_clocks: Option<clock::SleepClocks>,
     pub flash_bytes: u32,
     pub ram_bytes: u32,
     #[serde(default)]
@@ -68,6 +86,9 @@ pub struct Hardware {
     pub dcache: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sdram: Option<Sdram>,
+    /// Logical PA9/PA10 routed to PA11/PA12 on packages with SYSCFG remap.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remap: Vec<String>,
     #[serde(default)]
     pub pins: BTreeMap<String, String>,
     #[serde(default)]
@@ -206,6 +227,8 @@ pub struct Services {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub storage: Option<Storage>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub storage_instances: Vec<StorageInstance>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub diagnostic_streams: Vec<DiagnosticStream>,
     pub shell: Option<String>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -297,6 +320,7 @@ pub struct Application {
 pub enum Library {
     Fat,
     Udp,
+    Usb,
     Update,
 }
 impl Library {
@@ -304,6 +328,7 @@ impl Library {
         match self {
             Self::Fat => "fat",
             Self::Udp => "udp",
+            Self::Usb => "usb",
             Self::Update => "update",
         }
     }

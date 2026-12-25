@@ -1,0 +1,1458 @@
+{
+  "flags": [
+    "-std=c11",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-O0",
+    "-g",
+    "-fprofile-instr-generate",
+    "-fcoverage-mapping",
+    "-fcoverage-mcdc",
+    "-Isdk/c/include"
+  ],
+  "inputs": {
+    "examples/driver/echo.h": "0849ffeef9513bd4769165c633560c579911917e2ad65c557ddd5435353b1852",
+    "examples/driver/pattern.c": "f8e03e3004446982afdbea3331eb5a72736c6965e9a74c0f69ecad67eadb1041",
+    "examples/shell/console.c": "c01072be951a282d576fec62377dac4dba248baa942e4cdc729c1bb032e7dc59",
+    "examples/shell/hardware.toml": "9ad3c78538f0ce50bdc4a459e5fa8e5eecd126f9f11a2db1a37abbe4af12965f",
+    "examples/shell/system.toml": "0c01c157448b0ef13304749b83a474698e7cbae4b8c9a1b3b45d31b93fa0d3cd",
+    "sdk/c/include/ss_app.h": "e0ca37ba96f8da0588d466f2db38c93c4a8d9d1b56a0da8cc5a0f5e959ea7ca1",
+    "sdk/c/include/ss_comm.h": "2b2385fac2649c114860d33442d5e99fd384ae03ba931af59507ceadd9772350",
+    "sdk/c/include/ss_core.h": "cb9bce0381c6602fe976a33da42246ce38930f6807f73fee951ff51dfa7f0b17",
+    "sdk/c/include/ss_diagnostics.h": "3a41fdc1d3c6b9873a770d625cb6577e722c895cb13b0f7fb8da0c39cc4021bf",
+    "sdk/c/include/ss_driver.h": "6b287ddc1af43f6070d3e103dbb3d8a44746b75f3a015c6303fdcdd140a934ab",
+    "sdk/c/include/ss_dynamic.h": "42c2c787b56d94de4baf49c5f4ae3ff67314a709f50fef9ceebb43b38e567f38",
+    "sdk/c/include/ss_kernel.h": "f32c1c086ecb0327761aa6c7212642271f5d79cb09d9ec8e9df931235fd7c928",
+    "sdk/c/include/ss_media.h": "eff676449e94066c0307cd56e447321282bb22dae8d15b61eaaaa15e216f7ca2",
+    "sdk/c/include/ss_protection.h": "a0ee8a93de48587bce2bbf6de4b6391779011969e8031e336be348d9d4093f48",
+    "sdk/c/include/ss_service.h": "721334477e132b3752c343e6ad4eaef74042ef9dbae652a23eee8389d121fed2",
+    "sdk/c/include/ss_storage.h": "156c085491b3f64c525d9a877455c91c4735d2e9e00448935c60877fcbca2d75",
+    "sdk/c/include/ss_store.h": "649b5951180022ca792f37f565d18314b894e181a61c2fc0f6e7dc4439abccc5",
+    "sdk/c/include/ss_test.h": "c19232062c81d4160f3df2f236db6177f079641fe0a29e0a32e7657327865f8e",
+    "sdk/c/src/ss_diagnostics.c": "9d80ece5f088f61ee2e034283c23c508dc6cebb2649c924b9c87be7ec3bb1272",
+    "sdk/c/src/ss_media.c": "87ce72a37951647a2090c55035c9ebcbc4a6b3deeb0b62c0ed729a25b29d80e1",
+    "sdk/c/src/ss_memory.c": "54a1f25050374322327b61754050b842e52e898ad4bb6ade7e71e26423761d57",
+    "sdk/c/src/ss_shell.c": "df4b3ba91671f1c1034235ae5aae004c07bc3c1144e28dbeff093b8a0ae673ff",
+    "sdk/c/src/ss_storage.c": "8967e42b0f6f69c7bc035359f3989dcef6a42f70d685c64b32cdea62a81849b0",
+    "sdk/c/src/ss_store.c": "9e439f51eaacf0b86cd2462f90629711e847de52a06074562bd2249c6a9bef95",
+    "tests/acceptance/coverage_c.py": "efd3ac83fa2c325ba8db698d90e0ef84eef8093e4e8651b0c7c2e9b770df2aa7",
+    "tests/alpha/media_adapter.c": "5de400432f122bcc51ae961b3031c070d5c1f095c557105a2bcc079c0085db71",
+    "tests/alpha/storage.c": "68124fc81798f4515af00a084366a250dc3e080d961281398927a6f1394000a4",
+    "tests/alpha/storage.py": "5d4cbf0e3ee0811ad8e7ae16f4a5e2a10a4bf9f30489a5c324eeb0363aee6fca",
+    "tests/assurance/c_coverage.py": "f2f7778fdfce74b93f1ee1e0b9a894dab3f5651cb90fe3d483bf4f5db0c298f2",
+    "tests/assurance/common.py": "1c0cc432c7ad39313dfb7368af30b9e8e89ba44b714b8e25f2fc7626daa81c13",
+    "tests/host/console_rx.c": "c32d6c3097f6c34497de6e2ac809c0ae82de4d8186cfffe46b6c3e2cee68db2d",
+    "tests/host/console_rx.py": "8627abdba51685a1af055a43d5560fd1b8aaaa56fc21a6a602354e94685db883",
+    "tests/host/console_scenarios.c": "d299427292b723fc67437b73b35e56d5e62693bf10bd778f3efd00e1bd8924a2",
+    "tests/host/editor.py": "a2348f4c0f37d4b21c42d0eba679b404297e0d38fe6bf25276dfeb01cec882fa",
+    "tests/host/memory.c": "e7387d511bc3f21cbc73c7f70afa8ef9a0674f66d8018e766fc22c1da1969043",
+    "tests/host/pattern.c": "0df405825b9994c8f078d3305c36783f101cad09013f0c5912a56d3ba4716568",
+    "tests/host/service_io.c": "b570cc07cd6a696ab2399063d54223593b4f2c9b32fb06d80f37ca2d0fa08986",
+    "tests/host/shell_bounds.c": "4cc0ee6642e9e45b286ba188ab37728738b0254453a44dd8cc2a93d027b2cd53",
+    "tests/host/stepped_build.py": "1788ad0fb4f61e3a5633947c8afa9f21f4f55c7b956d35d0bfd1a5b023b22bde"
+  },
+  "runs": {
+    "console": {
+      "config": {
+        "header": "4e703c70db6efc4325f83f8f8634fd731215b2fba05306ff15f043d2490cefc9"
+      },
+      "counts": {
+        "branches": [
+          36,
+          50
+        ],
+        "functions": [
+          2,
+          2
+        ],
+        "lines": [
+          75,
+          83
+        ],
+        "mcdc": [
+          7,
+          11
+        ],
+        "regions": [
+          52,
+          60
+        ]
+      },
+      "extra": [],
+      "folded": [],
+      "harness": "tests/host/console_rx.c",
+      "linked": [],
+      "missed_branches": [
+        [
+          50,
+          33,
+          "false"
+        ],
+        [
+          61,
+          36,
+          "true"
+        ],
+        [
+          67,
+          21,
+          "true"
+        ],
+        [
+          68,
+          21,
+          "true"
+        ],
+        [
+          69,
+          21,
+          "true"
+        ],
+        [
+          70,
+          21,
+          "false"
+        ],
+        [
+          71,
+          21,
+          "true"
+        ],
+        [
+          72,
+          21,
+          "true"
+        ],
+        [
+          79,
+          17,
+          "false"
+        ],
+        [
+          84,
+          63,
+          "false"
+        ],
+        [
+          15,
+          18,
+          "true"
+        ],
+        [
+          15,
+          46,
+          "true"
+        ],
+        [
+          15,
+          46,
+          "false"
+        ],
+        [
+          16,
+          13,
+          "true"
+        ]
+      ],
+      "missed_pairs": [
+        [
+          15,
+          18
+        ],
+        [
+          15,
+          46
+        ],
+        [
+          50,
+          33
+        ],
+        [
+          84,
+          63
+        ]
+      ],
+      "source": "examples/shell/console.c"
+    },
+    "console_tx": {
+      "config": {
+        "header": "4e703c70db6efc4325f83f8f8634fd731215b2fba05306ff15f043d2490cefc9"
+      },
+      "counts": {
+        "branches": [
+          50,
+          50
+        ],
+        "functions": [
+          2,
+          2
+        ],
+        "lines": [
+          83,
+          83
+        ],
+        "mcdc": [
+          11,
+          11
+        ],
+        "regions": [
+          60,
+          60
+        ]
+      },
+      "extra": [],
+      "folded": [],
+      "harness": "tests/host/console_scenarios.c",
+      "linked": [],
+      "missed_branches": [],
+      "missed_pairs": [],
+      "source": "examples/shell/console.c"
+    },
+    "diagnostics": {
+      "config": {},
+      "counts": {
+        "branches": [
+          42,
+          42
+        ],
+        "functions": [
+          4,
+          4
+        ],
+        "lines": [
+          63,
+          63
+        ],
+        "mcdc": [
+          13,
+          13
+        ],
+        "regions": [
+          71,
+          71
+        ]
+      },
+      "extra": [],
+      "folded": [],
+      "harness": "tests/host/service_io.c",
+      "linked": [
+        "sdk/c/src/ss_storage.c"
+      ],
+      "missed_branches": [],
+      "missed_pairs": [],
+      "source": "sdk/c/src/ss_diagnostics.c"
+    },
+    "media_QUADSPI_0": {
+      "config": {
+        "header": "77a7dc9137febb0aafd213d32d89dde88cfc1e61421c45d3c830713ef4451a86"
+      },
+      "counts": {
+        "branches": [
+          95,
+          101
+        ],
+        "functions": [
+          7,
+          7
+        ],
+        "lines": [
+          104,
+          105
+        ],
+        "mcdc": [
+          19,
+          21
+        ],
+        "regions": [
+          170,
+          175
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          35,
+          44,
+          "false"
+        ]
+      ],
+      "harness": "tests/alpha/media_adapter.c",
+      "linked": [],
+      "missed_branches": [
+        [
+          87,
+          9,
+          "true"
+        ],
+        [
+          88,
+          30,
+          "true"
+        ],
+        [
+          89,
+          27,
+          "true"
+        ],
+        [
+          93,
+          9,
+          "true"
+        ],
+        [
+          141,
+          9,
+          "true"
+        ],
+        [
+          111,
+          9,
+          "false"
+        ]
+      ],
+      "missed_pairs": [
+        [
+          35,
+          10
+        ],
+        [
+          88,
+          30
+        ]
+      ],
+      "source": "sdk/c/src/ss_media.c"
+    },
+    "media_QUADSPI_1": {
+      "config": {
+        "header": "b43f84f3127a7b4db8aecdf1ed219c2e6847bc9b5b70d6242d5226f6571a67f8"
+      },
+      "counts": {
+        "branches": [
+          123,
+          123
+        ],
+        "functions": [
+          7,
+          7
+        ],
+        "lines": [
+          134,
+          136
+        ],
+        "mcdc": [
+          21,
+          21
+        ],
+        "regions": [
+          220,
+          220
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          35,
+          44,
+          "true"
+        ]
+      ],
+      "harness": "tests/alpha/media_adapter.c",
+      "linked": [],
+      "missed_branches": [],
+      "missed_pairs": [],
+      "source": "sdk/c/src/ss_media.c"
+    },
+    "media_SDIO_0": {
+      "config": {
+        "header": "fb91f53e7f15fcb4ba0f767ad457f4adac90017d70afacbe6734d33b2d9ceca5"
+      },
+      "counts": {
+        "branches": [
+          98,
+          105
+        ],
+        "functions": [
+          7,
+          7
+        ],
+        "lines": [
+          108,
+          109
+        ],
+        "mcdc": [
+          20,
+          23
+        ],
+        "regions": [
+          171,
+          176
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          35,
+          44,
+          "false"
+        ]
+      ],
+      "harness": "tests/alpha/media_adapter.c",
+      "linked": [],
+      "missed_branches": [
+        [
+          181,
+          48,
+          "true"
+        ],
+        [
+          87,
+          9,
+          "true"
+        ],
+        [
+          88,
+          30,
+          "true"
+        ],
+        [
+          89,
+          27,
+          "true"
+        ],
+        [
+          93,
+          9,
+          "true"
+        ],
+        [
+          141,
+          9,
+          "true"
+        ],
+        [
+          111,
+          9,
+          "false"
+        ]
+      ],
+      "missed_pairs": [
+        [
+          35,
+          10
+        ],
+        [
+          88,
+          30
+        ],
+        [
+          181,
+          48
+        ]
+      ],
+      "source": "sdk/c/src/ss_media.c"
+    },
+    "media_SDIO_1": {
+      "config": {
+        "header": "46e81e66d6628832f916e2ae7509144de5888bb5abecfd008de25df249de2aef"
+      },
+      "counts": {
+        "branches": [
+          127,
+          127
+        ],
+        "functions": [
+          7,
+          7
+        ],
+        "lines": [
+          138,
+          140
+        ],
+        "mcdc": [
+          23,
+          23
+        ],
+        "regions": [
+          221,
+          221
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          35,
+          44,
+          "true"
+        ]
+      ],
+      "harness": "tests/alpha/media_adapter.c",
+      "linked": [],
+      "missed_branches": [],
+      "missed_pairs": [],
+      "source": "sdk/c/src/ss_media.c"
+    },
+    "media_SDMMC1_0": {
+      "config": {
+        "header": "a2aeb332f87b8be37b2c1ed48e0dbcb6ccf143399ce70bc05ed65a18c2f2b7ac"
+      },
+      "counts": {
+        "branches": [
+          98,
+          105
+        ],
+        "functions": [
+          7,
+          7
+        ],
+        "lines": [
+          108,
+          109
+        ],
+        "mcdc": [
+          20,
+          23
+        ],
+        "regions": [
+          171,
+          176
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          35,
+          44,
+          "false"
+        ]
+      ],
+      "harness": "tests/alpha/media_adapter.c",
+      "linked": [],
+      "missed_branches": [
+        [
+          181,
+          48,
+          "true"
+        ],
+        [
+          87,
+          9,
+          "true"
+        ],
+        [
+          88,
+          30,
+          "true"
+        ],
+        [
+          89,
+          27,
+          "true"
+        ],
+        [
+          93,
+          9,
+          "true"
+        ],
+        [
+          141,
+          9,
+          "true"
+        ],
+        [
+          111,
+          9,
+          "false"
+        ]
+      ],
+      "missed_pairs": [
+        [
+          35,
+          10
+        ],
+        [
+          88,
+          30
+        ],
+        [
+          181,
+          48
+        ]
+      ],
+      "source": "sdk/c/src/ss_media.c"
+    },
+    "media_SDMMC1_1": {
+      "config": {
+        "header": "1f30e0948ff35bbd0a4c3a9fd421f1469bd4a6552d8be810483a463e78c57139"
+      },
+      "counts": {
+        "branches": [
+          127,
+          127
+        ],
+        "functions": [
+          7,
+          7
+        ],
+        "lines": [
+          138,
+          140
+        ],
+        "mcdc": [
+          23,
+          23
+        ],
+        "regions": [
+          221,
+          221
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          35,
+          44,
+          "true"
+        ]
+      ],
+      "harness": "tests/alpha/media_adapter.c",
+      "linked": [],
+      "missed_branches": [],
+      "missed_pairs": [],
+      "source": "sdk/c/src/ss_media.c"
+    },
+    "memory": {
+      "config": {},
+      "counts": {
+        "branches": [
+          14,
+          14
+        ],
+        "functions": [
+          4,
+          4
+        ],
+        "lines": [
+          46,
+          46
+        ],
+        "mcdc": [
+          0,
+          0
+        ],
+        "regions": [
+          24,
+          24
+        ]
+      },
+      "extra": [
+        "-ffreestanding",
+        "-fno-builtin",
+        "-Dmemset=Memory_Fill",
+        "-Dmemcpy=Memory_Copy",
+        "-Dmemmove=Memory_Move",
+        "-Dmemcmp=Memory_Compare"
+      ],
+      "folded": [],
+      "harness": "tests/host/memory.c",
+      "linked": [],
+      "missed_branches": [],
+      "missed_pairs": [],
+      "source": "sdk/c/src/ss_memory.c"
+    },
+    "multi_routes": {
+      "config": {
+        "header": "c3ce1c30fcb10f392192e2933c5a013d4465d324a90d639eeffeb79dc1e85f61"
+      },
+      "counts": {
+        "branches": [
+          68,
+          68
+        ],
+        "functions": [
+          9,
+          9
+        ],
+        "lines": [
+          148,
+          148
+        ],
+        "mcdc": [
+          10,
+          10
+        ],
+        "regions": [
+          113,
+          113
+        ]
+      },
+      "extra": [],
+      "folded": [],
+      "harness": "tests/alpha/storage.c",
+      "linked": [
+        "sdk/c/src/ss_storage.c",
+        "sdk/c/src/ss_diagnostics.c"
+      ],
+      "missed_branches": [],
+      "missed_pairs": [],
+      "source": "sdk/c/src/ss_store.c"
+    },
+    "multi_worker": {
+      "config": {
+        "header": "c3ce1c30fcb10f392192e2933c5a013d4465d324a90d639eeffeb79dc1e85f61",
+        "second_harness": "tests/host/service_io.c",
+        "second_peer": "sdk/c/src/ss_diagnostics.c"
+      },
+      "counts": {
+        "branches": [
+          254,
+          254
+        ],
+        "functions": [
+          18,
+          18
+        ],
+        "lines": [
+          346,
+          346
+        ],
+        "mcdc": [
+          53,
+          53
+        ],
+        "regions": [
+          379,
+          379
+        ]
+      },
+      "extra": [],
+      "folded": [],
+      "harness": "tests/alpha/storage.c",
+      "linked": [
+        "sdk/c/src/ss_store.c",
+        "sdk/c/src/ss_diagnostics.c"
+      ],
+      "missed_branches": [],
+      "missed_pairs": [],
+      "source": "sdk/c/src/ss_storage.c"
+    },
+    "pattern": {
+      "config": {},
+      "counts": {
+        "branches": [
+          7,
+          8
+        ],
+        "functions": [
+          3,
+          3
+        ],
+        "lines": [
+          12,
+          12
+        ],
+        "mcdc": [
+          2,
+          2
+        ],
+        "regions": [
+          24,
+          25
+        ]
+      },
+      "extra": [
+        "-Iexamples/driver"
+      ],
+      "folded": [],
+      "harness": "tests/host/pattern.c",
+      "linked": [],
+      "missed_branches": [
+        [
+          16,
+          9,
+          "true"
+        ]
+      ],
+      "missed_pairs": [],
+      "source": "examples/driver/pattern.c"
+    },
+    "shell_1": {
+      "config": {
+        "header": "3f42136bf287c46afa65a9b89e2f81173ce307d1065ec37786edf1f3ae3a0a22",
+        "routes": 1,
+        "system": "0c01c157448b0ef13304749b83a474698e7cbae4b8c9a1b3b45d31b93fa0d3cd"
+      },
+      "counts": {
+        "branches": [
+          304,
+          319
+        ],
+        "functions": [
+          18,
+          18
+        ],
+        "lines": [
+          531,
+          563
+        ],
+        "mcdc": [
+          92,
+          93
+        ],
+        "regions": [
+          442,
+          457
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          251,
+          9,
+          "true"
+        ]
+      ],
+      "harness": "tests/host/shell_bounds.c",
+      "linked": [],
+      "missed_branches": [
+        [
+          519,
+          16,
+          "false"
+        ],
+        [
+          524,
+          13,
+          "true"
+        ],
+        [
+          556,
+          13,
+          "true"
+        ],
+        [
+          602,
+          13,
+          "true"
+        ],
+        [
+          71,
+          9,
+          "true"
+        ],
+        [
+          182,
+          28,
+          "true"
+        ],
+        [
+          185,
+          28,
+          "false"
+        ],
+        [
+          215,
+          17,
+          "false"
+        ],
+        [
+          223,
+          17,
+          "false"
+        ],
+        [
+          239,
+          32,
+          "true"
+        ],
+        [
+          239,
+          59,
+          "true"
+        ],
+        [
+          255,
+          41,
+          "false"
+        ],
+        [
+          131,
+          9,
+          "true"
+        ],
+        [
+          384,
+          13,
+          "true"
+        ],
+        [
+          403,
+          17,
+          "true"
+        ]
+      ],
+      "missed_pairs": [
+        [
+          255,
+          41
+        ]
+      ],
+      "source": "sdk/c/src/ss_shell.c"
+    },
+    "shell_2": {
+      "config": {
+        "header": "220b55d46e25c67554966f45fa97bf253f60afa01b729f8eb35027bb77c58ee0",
+        "routes": 2,
+        "system": "336d8163cd970267ddd1dcadeac6977619962a24c0e677df8c3cd7dc42702c3d"
+      },
+      "counts": {
+        "branches": [
+          305,
+          319
+        ],
+        "functions": [
+          18,
+          18
+        ],
+        "lines": [
+          531,
+          563
+        ],
+        "mcdc": [
+          93,
+          93
+        ],
+        "regions": [
+          442,
+          457
+        ]
+      },
+      "extra": [],
+      "folded": [
+        [
+          251,
+          9,
+          "true"
+        ]
+      ],
+      "harness": "tests/host/shell_bounds.c",
+      "linked": [],
+      "missed_branches": [
+        [
+          519,
+          16,
+          "false"
+        ],
+        [
+          524,
+          13,
+          "true"
+        ],
+        [
+          556,
+          13,
+          "true"
+        ],
+        [
+          602,
+          13,
+          "true"
+        ],
+        [
+          71,
+          9,
+          "true"
+        ],
+        [
+          182,
+          28,
+          "true"
+        ],
+        [
+          185,
+          28,
+          "false"
+        ],
+        [
+          215,
+          17,
+          "false"
+        ],
+        [
+          223,
+          17,
+          "false"
+        ],
+        [
+          239,
+          32,
+          "true"
+        ],
+        [
+          239,
+          59,
+          "true"
+        ],
+        [
+          131,
+          9,
+          "true"
+        ],
+        [
+          384,
+          13,
+          "true"
+        ],
+        [
+          403,
+          17,
+          "true"
+        ]
+      ],
+      "missed_pairs": [],
+      "source": "sdk/c/src/ss_shell.c"
+    },
+    "storage": {
+      "config": {},
+      "counts": {
+        "branches": [
+          182,
+          254
+        ],
+        "functions": [
+          12,
+          18
+        ],
+        "lines": [
+          216,
+          346
+        ],
+        "mcdc": [
+          43,
+          53
+        ],
+        "regions": [
+          266,
+          379
+        ]
+      },
+      "extra": [],
+      "folded": [],
+      "harness": "tests/host/service_io.c",
+      "linked": [
+        "sdk/c/src/ss_diagnostics.c"
+      ],
+      "missed_branches": [
+        [
+          262,
+          9,
+          "true"
+        ],
+        [
+          262,
+          9,
+          "false"
+        ],
+        [
+          262,
+          27,
+          "true"
+        ],
+        [
+          262,
+          27,
+          "false"
+        ],
+        [
+          266,
+          9,
+          "true"
+        ],
+        [
+          266,
+          9,
+          "false"
+        ],
+        [
+          267,
+          9,
+          "true"
+        ],
+        [
+          267,
+          9,
+          "false"
+        ],
+        [
+          278,
+          9,
+          "true"
+        ],
+        [
+          278,
+          9,
+          "false"
+        ],
+        [
+          364,
+          9,
+          "true"
+        ],
+        [
+          364,
+          9,
+          "false"
+        ],
+        [
+          364,
+          27,
+          "true"
+        ],
+        [
+          364,
+          27,
+          "false"
+        ],
+        [
+          364,
+          43,
+          "true"
+        ],
+        [
+          364,
+          43,
+          "false"
+        ],
+        [
+          368,
+          9,
+          "true"
+        ],
+        [
+          368,
+          9,
+          "false"
+        ],
+        [
+          371,
+          9,
+          "true"
+        ],
+        [
+          371,
+          9,
+          "false"
+        ],
+        [
+          374,
+          13,
+          "true"
+        ],
+        [
+          374,
+          13,
+          "false"
+        ],
+        [
+          376,
+          13,
+          "true"
+        ],
+        [
+          376,
+          13,
+          "false"
+        ],
+        [
+          377,
+          13,
+          "true"
+        ],
+        [
+          377,
+          13,
+          "false"
+        ],
+        [
+          385,
+          13,
+          "true"
+        ],
+        [
+          385,
+          13,
+          "false"
+        ],
+        [
+          389,
+          13,
+          "true"
+        ],
+        [
+          389,
+          13,
+          "false"
+        ],
+        [
+          393,
+          18,
+          "true"
+        ],
+        [
+          393,
+          18,
+          "false"
+        ],
+        [
+          404,
+          9,
+          "true"
+        ],
+        [
+          404,
+          9,
+          "false"
+        ],
+        [
+          56,
+          9,
+          "true"
+        ],
+        [
+          57,
+          9,
+          "true"
+        ],
+        [
+          58,
+          9,
+          "true"
+        ],
+        [
+          59,
+          9,
+          "true"
+        ],
+        [
+          286,
+          9,
+          "true"
+        ],
+        [
+          286,
+          9,
+          "false"
+        ],
+        [
+          298,
+          13,
+          "true"
+        ],
+        [
+          298,
+          13,
+          "false"
+        ],
+        [
+          301,
+          9,
+          "true"
+        ],
+        [
+          301,
+          9,
+          "false"
+        ],
+        [
+          303,
+          9,
+          "true"
+        ],
+        [
+          303,
+          9,
+          "false"
+        ],
+        [
+          316,
+          9,
+          "true"
+        ],
+        [
+          316,
+          9,
+          "false"
+        ],
+        [
+          321,
+          9,
+          "true"
+        ],
+        [
+          321,
+          9,
+          "false"
+        ],
+        [
+          321,
+          23,
+          "true"
+        ],
+        [
+          321,
+          23,
+          "false"
+        ],
+        [
+          325,
+          9,
+          "true"
+        ],
+        [
+          325,
+          9,
+          "false"
+        ],
+        [
+          327,
+          16,
+          "true"
+        ],
+        [
+          327,
+          16,
+          "false"
+        ],
+        [
+          327,
+          49,
+          "true"
+        ],
+        [
+          327,
+          49,
+          "false"
+        ],
+        [
+          328,
+          16,
+          "true"
+        ],
+        [
+          328,
+          16,
+          "false"
+        ],
+        [
+          334,
+          12,
+          "true"
+        ],
+        [
+          334,
+          12,
+          "false"
+        ],
+        [
+          340,
+          9,
+          "true"
+        ],
+        [
+          340,
+          9,
+          "false"
+        ],
+        [
+          345,
+          9,
+          "true"
+        ],
+        [
+          345,
+          9,
+          "false"
+        ],
+        [
+          349,
+          9,
+          "true"
+        ],
+        [
+          349,
+          9,
+          "false"
+        ],
+        [
+          352,
+          13,
+          "true"
+        ],
+        [
+          352,
+          13,
+          "false"
+        ],
+        [
+          354,
+          35,
+          "true"
+        ],
+        [
+          354,
+          35,
+          "false"
+        ]
+      ],
+      "missed_pairs": [
+        [
+          262,
+          9
+        ],
+        [
+          262,
+          27
+        ],
+        [
+          321,
+          9
+        ],
+        [
+          321,
+          23
+        ],
+        [
+          327,
+          16
+        ],
+        [
+          327,
+          49
+        ],
+        [
+          328,
+          16
+        ],
+        [
+          364,
+          9
+        ],
+        [
+          364,
+          27
+        ],
+        [
+          364,
+          43
+        ]
+      ],
+      "source": "sdk/c/src/ss_storage.c"
+    }
+  },
+  "schema": "ssrtos-llvm-host-v2",
+  "tools": {
+    "clang": "23.1.8",
+    "llvm-cov": "23.1.8",
+    "llvm-profdata": "23.1.8"
+  }
+}

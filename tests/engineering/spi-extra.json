@@ -1,0 +1,103 @@
+{
+  "cli": "694eaf376bb9e2cb1ccb97d809be4f9e9bdbef1997890f395e9acd42b0da6ff7",
+  "results": {
+    "G474ME_dma_c": {
+      "artifact": "PASS",
+      "binary": "a0193ab7647a196313298e55f9553fd7bb7adeca0cb2b8809c470dd1df33a19c",
+      "elf": "e77a0bdfb6ad1365abbfd6fcb365c29164253520a7c11e5d1e9078d6bdba4302",
+      "flash": 18204,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "b191098276ff4588a94e4ee2e8d029280af010167d2929720c96ec706277e05a",
+        "hardware.toml": "5e339b83e86c9faee18a095d6f70549ec02c3bd6d6fa43373dc6a97f2c02a591",
+        "system.toml": "a7c88733d3869d5a7af023f989c7dbb6ff7b5a5464577e73eae885adce849cc6"
+      },
+      "mcu": "STM32G474MET6",
+      "mode": "Standard",
+      "mutations_rejected": 4,
+      "negative": 3,
+      "ram": 8940,
+      "stale_rejected": true,
+      "theorem_count": null
+    },
+    "G474QE_irq_rs": {
+      "artifact": "PASS",
+      "binary": "31c35d114ea0581aa6de3585536ff48a70cc78c8779402f0c34789b797ff26c7",
+      "elf": "5acde43926d72ca71a699e69e4f5985749adf716ed89f709286b6ad532c5df0d",
+      "flash": 99142,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "8f7a3acc2a8832bc7e9a5903d593928d44c4c38f2c842c7eba5440b45c71e76b",
+        "hardware.toml": "4c381e7f7bf683362b2ac4119e958fe72a03112db501065cea472528fa877903",
+        "system.toml": "a98b168a68c2cee019bd4bdc5a3588242afe976b62e35bb22a00bc85d2b00702"
+      },
+      "mcu": "STM32G474QET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 50336,
+      "stale_rejected": false,
+      "theorem_count": 134
+    },
+    "G474VE_dma_rs": {
+      "artifact": "PASS",
+      "binary": "8278fe542d34bc3b8b94e7229a53ca8f50f477d66819ea7a893f19c3519e2c92",
+      "elf": "9db988da4ab9757afc9b6f2aab05f8ae3bb848a7cb8a72f109a56730b54d18bc",
+      "flash": 109226,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "8f7a3acc2a8832bc7e9a5903d593928d44c4c38f2c842c7eba5440b45c71e76b",
+        "hardware.toml": "429b1c68a774d5dd97872519b5503b9114c2304ca5df5cbb79dc7cdf690960f1",
+        "system.toml": "907c2746bbe31bf0c4e05e15a9a187a63fad63efaf7646814bcaaf7713e40b6e"
+      },
+      "mcu": "STM32G474VET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 50496,
+      "stale_rejected": false,
+      "theorem_count": 135
+    },
+    "H743VI_step_c": {
+      "artifact": "PASS",
+      "binary": "ecd27b6ea7f0d7b0b36edc6df39a83849f6772861ffa0e0f42c4e7ba3a271e49",
+      "elf": "4d2bf5c1940f79195861cb864413d0228f36ba97dc3cbc532e501b6d53853a1d",
+      "flash": 15076,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "4538cbb2231d262a8f242225643dc21cf25d3a5fc06735935f71fd68fd25fcc2",
+        "hardware.toml": "5246a1e72eee77ddc89521667a0637deb3f195dde73bee6d2fa88f582ffa4502",
+        "system.toml": "c83cf5a339b127baf94041d6435a1d0e9ea74a18a3058048c55b58fc1fa08e33"
+      },
+      "mcu": "STM32H743VIT6",
+      "mode": "Standard",
+      "mutations_rejected": 7,
+      "negative": 2,
+      "ram": 8776,
+      "stale_rejected": true,
+      "theorem_count": null
+    },
+    "H743ZI_irq_rs": {
+      "artifact": "PASS",
+      "binary": "7b61a6319fbda4ffc009f88df718bcad41e0d6711e94af773aab1bb77e82f24f",
+      "elf": "d2237c33dad8f100a3855b5fd84d845d9f82b13c82fa1c77a1df0ccb4f7c9235",
+      "flash": 103310,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "8f7a3acc2a8832bc7e9a5903d593928d44c4c38f2c842c7eba5440b45c71e76b",
+        "hardware.toml": "ebbca68ec2e566605423389f8f461f712f977bb5513cf759eb355d49cf87cc76",
+        "system.toml": "c59760eef665cbebf18b07682dd1bfe427d777f3cb45325cca94aaa9dd7c397b"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "negative": 0,
+      "ram": 50336,
+      "stale_rejected": false,
+      "theorem_count": 134
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "3daf9b23e8cc074e936dd6131a547632633d0d37b79a8ed4f686e0d2e9d5c68f"
+}

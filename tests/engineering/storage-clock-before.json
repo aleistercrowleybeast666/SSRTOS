@@ -1,0 +1,20 @@
+{
+  "revision": "ae2e356d1851075bdf21097beab8cbf68ae37c55",
+  "inputs": {
+    "audit.c": "0d0736c3a85d5b879e8c52b0c235b9b6bb82f2b94658d2bff94e87c8c0332db4",
+    "card.c": "3bee51060d7304a1d13051201a28bcaf34a58a89834f71c913b0d862125574ec",
+    "control.c": "0dcedbb32cec76aeacae0a82eb83cc3a99088050205a5a6f40618f7f450ddd14",
+    "hardware.toml": "d2c01139eace1e71b93101598ba2e640eab9842d5447707ec06abad15fe49140",
+    "README.md": "c31e0586bd3c14e49001b776195c03ff2a6d0bea1f263101f4a58bb41f31fbe0",
+    "system.toml": "de0a53f31c723e6115a784d2b415e648fe2e51d23af377d94d7d5455b4bc9a15"
+  },
+  "cli": "b339c935443cc400ccc69cfa4a3d3f7633c208cb1a6c3efe996640161e7d2365",
+  "hardware": "UNKNOWN",
+  "status": "FAIL",
+  "diagnostic": "SS503",
+  "details": [
+    "section .app2 LMA [0801b000,0801be0b] overlaps section .text LMA [08000648,0801b047]",
+    "section .ARM.exidx LMA [0801b048,0801b04f] overlaps section .app2 LMA [0801b000,0801be0b]"
+  ],
+  "scope": "H743 Protected default 128 KiB dual_media cross-build with storage sectors 8 and 7, no execution"
+}

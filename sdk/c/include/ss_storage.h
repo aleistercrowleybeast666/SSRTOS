@@ -19,7 +19,11 @@ typedef enum
     SS_STORAGE_NOT_FOUND = 7,
     SS_STORAGE_IO = 8,
     SS_STORAGE_STATE = 9,
-    SS_STORAGE_STALE = 10
+    SS_STORAGE_STALE = 10,
+    SS_STORAGE_CANCELLED = 11,
+    SS_STORAGE_OFFLINE = 12,
+    SS_STORAGE_NO_SPACE = 13,
+    SS_STORAGE_QUARANTINED = 14
 } SsStorageResult;
 
 /* Initialize from the participant's generated ss_services.h. Each side
@@ -103,6 +107,32 @@ typedef struct
     uint32_t count;
 } SsStorageVolume;
 
+/* A step may return WAIT only after copying any needed inputs. No borrowed
+ * pointer survives a call. Abort returns OK only after confirmed withdrawal.
+ * Other abort results latch quarantine. A late cancellation can lose a race
+ * with completion and never implies rollback of previously written bytes. */
+typedef enum
+{
+    SS_STORAGE_BEGIN = 0,
+    SS_STORAGE_POLL = 1,
+    SS_STORAGE_ABORT = 2
+} SsStoragePhase;
+
+typedef SsStorageResult (*SsStorageStep)(void *context, SsStoragePhase phase,
+    const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES]);
+
+typedef struct
+{
+    SsStorageServer server;
+    SsStorageOp operation;
+    uint32_t active;
+    uint32_t quarantined;
+    uint32_t deferred;
+    SsStorageRequest next;
+    uint32_t next_tick;
+    uint32_t next_generation;
+} SsStorageWorker;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -111,6 +141,13 @@ extern "C" {
 SsStorageResult ss_service_storage_open(SsStorageClient *client, SsStorageLink link);
 SsStorageResult ss_service_storage_submit_try(SsStorageClient *client, const SsStorageOp *op);
 SsStorageResult ss_service_storage_collect_try(SsStorageClient *client, SsStorageReply *reply);
+/* The cancellation requires the stepped worker. Keep collecting until a
+ * result or timeout. A timeout means outcome unknown, never retry blindly. */
+SsStorageResult ss_service_storage_cancel_try(SsStorageClient *client);
+SsStorageResult ss_service_storage_advance_try(SsStorageWorker *worker, SsStorageStep step,
+                                               void *context);
+SsStorageResult ss_service_storage_memory_step(void *context, SsStoragePhase phase,
+    const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES]);
 SsStorageResult ss_service_storage_serve_try(SsStorageServer *server, SsStorageTransfer transfer,
                                             void *context);
 SsStorageResult ss_service_storage_memory(void *context, const SsStorageOp *op,

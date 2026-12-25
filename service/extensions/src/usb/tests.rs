@@ -207,3 +207,76 @@ fn control_errors_fail_closed_and_drop_disconnects() {
     ));
     assert!(!other.seen(Command::Detach, 0));
 }
+
+#[test]
+fn worker_preserves_backpressured_packet_and_can_stop() {
+    let h = Host::default();
+    with_port(&h, 0x1209, 1, |p| {
+        h.step(p, wire::RESET, None);
+        h.configure(p);
+        {
+            let mut s = h.0.lock().unwrap();
+            s.input = Some((0x82, std::vec![1]));
+            s.event = 4;
+            s.out = Some((2, std::vec![5, 6, 7]));
+        }
+        let mut worker = Pump::default();
+        assert!(worker.step(p, |e, out| {
+            assert!(e.ready && e.tx_ready);
+            let data = e.received.unwrap();
+            out[..data.len()].copy_from_slice(data);
+            Ok(Action::Send(data.len()))
+        })?);
+        assert!(worker.pending.is_some());
+        assert_eq!(h.queued(0x82), [1]);
+        assert!(worker.step(p, |e, _| {
+            assert!(!e.tx_ready && e.received.is_none());
+            Ok(Action::Continue)
+        })?);
+        assert_eq!(h.queued(0x82), [5, 6, 7]);
+        let mut iterations = 0;
+        let mut pauses = 0;
+        p.run(
+            |e, _| {
+                assert!(e.ready);
+                iterations += 1;
+                Ok(if iterations == 1 {
+                    Action::Send(0)
+                } else {
+                    Action::Stop
+                })
+            },
+            || {
+                pauses += 1;
+                Ok(())
+            },
+        )?;
+        assert_eq!(iterations, 2);
+        assert_eq!(pauses, 1);
+        assert!(h.queued(0x82).is_empty());
+        Ok(())
+    })
+    .unwrap();
+}
+
+#[test]
+fn reset_discards_pending_in_and_reports_detach_failure() {
+    let h = Host::default();
+    let result = with_port(&h, 0x1209, 1, |p| {
+        h.step(p, wire::RESET, None);
+        h.configure(p);
+        let mut worker = Pump::default();
+        assert!(worker.step(p, |_, _| Ok(Action::Send(1)))?);
+        assert!(worker.step(p, |_, _| Ok(Action::Send(64)))?);
+        assert!(worker.pending.is_some());
+        h.0.lock().unwrap().event = wire::RESET;
+        assert!(worker.step(p, |e, _| {
+            assert!(!e.ready && !e.tx_ready);
+            Ok(Action::Continue)
+        })?);
+        assert!(worker.pending.is_none());
+        h.0.lock().unwrap().failed = Some(Command::Detach);
+        Ok(())
+    });
+    assert!(matches!(result, Err(UsbError::InvalidState)));
+}

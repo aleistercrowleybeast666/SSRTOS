@@ -18,7 +18,7 @@ const TEMPLATE: &str = include_str!("../../port/minimal.rs.in");
 fn read_svd(root: &Path, path: &str) -> Fallible<Value> {
     let source = Path::new(path).canonicalize()?;
     let result = Command::new("python")
-        .args(["-I", "-X", "utf8"])
+        .args(["-I", "-B", "-X", "utf8"])
         .arg(root.join("tools/port/svd.py"))
         .arg(&source)
         .output()?;
@@ -55,7 +55,7 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
         .get("port.level")
         .map(String::as_str)
         .unwrap_or("pcb");
-    let chip = chip::profile(&hw.mcu);
+    let chip = hw.chip().ok();
     let db = hardware::database(&hw.mcu);
     let parsed = raw.project();
     let mut missing = Vec::<String>::new();
@@ -82,6 +82,10 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
             missing.push(
                 "CPU reference only. No board peripheral bindings or live programming.".into(),
             );
+        } else if c.cubemx_standard() {
+            candidates.push("arch/arm");
+            missing.push("No compiled native STM32 peripheral drivers (attach local HAL/LL via ss vendor in flat Standard)".into());
+            missing.push("No compiled native clock tree adapter (uses reset clock)".into());
         } else {
             candidates.push("arch/arm");
             candidates.push("platform/stm32");
@@ -124,7 +128,11 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
     }
     let sdram = hw.sdram_plan().ok().flatten();
     if hw.sdram.is_some() {
-        missing.push("SDRAM requires a reviewed PCB pinout, FMC controller adapter, memory attributes and physical refresh test".into());
+        if hw.fmc_enabled() {
+            missing.push("Check actual SDRAM part, PCB wiring, bank access and refresh on the target".into());
+        }else{
+            missing.push("SDRAM planning only. Select a reviewed FMC pad set and an exclusive Standard owner before use".into());
+        }
     }
     let mut differences = vec![];
     let description = svd.map(|s| read_svd(root, s)).transpose()?;
@@ -136,7 +144,7 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
             .as_ref()
             .is_ok_and(|p| p.system.mode == ss_config::Mode::Protected)
         {
-            if let Some((name, irq)) = chip.and_then(chip::Chip::budget_timer) {
+            if let Some((name, irq)) = chip.as_ref().and_then(chip::Chip::budget_timer) {
                 compare_irq(data, name, Some(irq), &mut differences);
             }
         }
@@ -206,7 +214,10 @@ fn generate(dir: &Path, report: &Value) -> Fallible<Value> {
     }
     if !report["sdram"].is_null() {
         let ext = &report["sdram"];
-        md += &format!("\n## SDRAM 规划\n\n{} B，SDCLK 下取整 {} Hz，刷新计数 {}。时序及掩码见 sdram.json。未校验板级引脚，未启动，计入链接 0 B。\n",
+        let status=if ext["startup_enabled"]==true {
+            "已选择 FMC 启动配置，需单独检查制品、接线及实物"
+        }else{"未启用 FMC"};
+        md += &format!("\n## SDRAM 规划\n\n{} B，SDCLK 下取整 {} Hz，刷新计数 {}。时序及掩码见 sdram.json。{status}，计入链接 0 B。\n",
             ext["bytes"],ext["sdclk_floor_hz"],ext["sdrtr_count"]);
         write_json(&pending.join("sdram.json"), ext)?;
     }
@@ -239,14 +250,17 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
             package: "UNSPECIFIED".into(),
             board: "Port-draft".into(),
             cpu_hz: 0,
+            target: None,
             platform: None,
             clock: None,
+            sleep_clocks: None,
             flash_bytes: 0,
             ram_bytes: 0,
             ram_bank: Default::default(),
             icache: false,
             dcache: false,
             sdram: None,
+            remap: vec![],
             pins: Default::default(),
             devices: vec![],
             bindings: Default::default(),

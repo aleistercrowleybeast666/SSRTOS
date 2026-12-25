@@ -1,0 +1,21 @@
+# Internal regular ADC inputs. The unnamed fields are intentionally unavailable.
+# Keys match the installed profile, including F411's shared temperature / VBAT mux.
+[f103]
+ADC1={temperature=16,vref=17}
+[f407]
+ADC1={temperature=16,vbat=18,vref=17}
+[f411]
+ADC1={temperature=18,vbat=18,vref=17,shared=true}
+[g474]
+ADC1={temperature=16,vbat=17,vref=18}
+ADC3={vbat=17,vref=18}
+ADC4={vref=18}
+ADC5={temperature=4,vbat=17,vref=18}
+[h743]
+ADC3={temperature=18,vbat=17,vref=19}
+[c031]
+ADC1={temperature=9,vref=10}
+[c071]
+ADC1={temperature=9,vref=10}
+[g071]
+ADC1={temperature=12,vbat=14,vref=13}

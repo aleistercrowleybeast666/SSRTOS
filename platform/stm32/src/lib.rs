@@ -8,19 +8,38 @@ pub mod budget;
 #[cfg(any(test, feature = "stepped-bus"))]
 pub mod bus;
 mod bus_v1;
+pub mod can;
 pub mod clock;
+pub mod compact;
+#[cfg(any(test,feature="ip-dac"))]
+mod dac;
 mod dma;
+pub mod exti;
 pub mod f103;
 pub mod f407;
 mod fdcan;
 pub mod g474;
 pub mod h743;
 pub mod h7_memory;
+#[cfg(any(test,feature="flash-write"))]
+pub mod iflash;
 mod ip;
+mod quad;
+pub mod media_clock;
+pub mod native;
+#[cfg(any(test, feature="ip-lptim"))]
+pub mod lptim;
+pub mod wave;
+pub mod watchdog;
+#[cfg(any(test,feature="ip-rtc"))]
+pub mod rtc;
+#[cfg(any(test, feature = "nor-media"))]
+pub mod nor;
 #[cfg(any(test, feature = "sd-read"))]
 pub mod sd;
 pub mod sdram;
 mod selected;
+pub mod silicon;
 #[cfg(any(test, feature = "timer-control"))]
 mod timer;
 #[cfg(any(test, feature = "uart-rx"))]
@@ -54,6 +73,13 @@ pub enum Kind {
     Usart1,
     Adc3,
     Usb,
+    Route(u8),
+    Iwdg,
+    Wwdg,
+    Rtc,
+    Fmc,
+    Dma2d,
+    Sdmmc2,
 }
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]
@@ -74,4 +100,6 @@ pub struct Pin {
     pub af: u8,
     pub open_drain: bool,
     pub high: bool,
+    pub pull:u8,
+    pub speed:u8,
 }

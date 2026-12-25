@@ -1,0 +1,154 @@
+version = 1
+name = "dual_storage"
+mode = "Protected"
+
+[kernel]
+tick_hz = 500
+frame_ticks = 60
+mpu = true
+enforce_permissions = true
+recovery = true
+irq_bound_ticks = 1
+overhead_ticks = 2
+
+[build]
+opt = "0"
+lto = false
+impact = true
+lean = true
+
+[self_test]
+expected_faults = 0
+
+[[services.storage_instances]]
+name = "samples"
+owner = "card"
+backend = "Ram"
+filesystem = "Raw"
+buffer_bytes = 1024
+timeout_ticks = 180
+clients = [
+    { app = "control", request = "control.request", response = "card.response", write = true }
+]
+
+[[services.storage_instances]]
+name = "journal"
+owner = "audit"
+backend = "Ram"
+filesystem = "Raw"
+buffer_bytes = 1536
+timeout_ticks = 240
+routes = [
+    { source = "control.log", kind = "Log", file = 0, slots = 16, priority = 5 },
+    { source = "control.fault", kind = "Fault", file = 1, slots = 8, priority = 0 }
+]
+
+[[apps]]
+name = "control"
+sources = ["control.c"]
+rt_class = "HardRt"
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Control_Run", priority = 3, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+supervises = ["card", "audit"]
+ports = [
+    { name = "request", direction = "Output", data_type = "StorageRequest", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "response", direction = "Input", data_type = "StorageResponse", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "log", direction = "Output", data_type = "LogRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "fault", direction = "Output", data_type = "FaultRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "count", direction = "Input", data_type = "u32", accepts = ["State"] }
+]
+
+[[apps]]
+name = "card"
+sources = ["card.c"]
+rt_class = "SoftRt"
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 14
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Card_Run", priority = 7, stack_bytes = 8192, budget_ticks = 11, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+ports = [
+    { name = "request", direction = "Input", data_type = "StorageRequest", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "response", direction = "Output", data_type = "StorageResponse", message_bytes = 64, schema_version = 1, accepts = ["Queue"] }
+]
+
+[[apps]]
+name = "audit"
+sources = ["audit.c"]
+rt_class = "SoftRt"
+flash_bytes = 8192
+ram_bytes = 16384
+budget_ticks = 15
+replenish_ticks = 60
+max_block_ticks = 0
+recovery = "stop_app"
+threads = [
+    { entry = "Audit_Run", priority = 8, stack_bytes = 8192, budget_ticks = 12, replenish_ticks = 60, deadline_ticks = 60, period_ticks = 60 }
+]
+ports = [
+    { name = "log", direction = "Input", data_type = "LogRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "fault", direction = "Input", data_type = "FaultRecord", message_bytes = 64, schema_version = 1, accepts = ["Queue"] },
+    { name = "count", direction = "Output", data_type = "u32", accepts = ["State"] }
+]
+
+[[connections]]
+from = "control.request"
+to = "card.request"
+channel = "Queue"
+capacity = 2
+max_age_ticks = 180
+
+[[connections]]
+from = "card.response"
+to = "control.response"
+channel = "Queue"
+capacity = 1
+max_age_ticks = 180
+
+[[connections]]
+from = "control.log"
+to = "audit.log"
+channel = "Queue"
+capacity = 2
+max_age_ticks = 240
+overflow = "drop_oldest"
+
+[[connections]]
+from = "control.fault"
+to = "audit.fault"
+channel = "Queue"
+capacity = 2
+max_age_ticks = 240
+
+[[connections]]
+from = "audit.count"
+to = "control.count"
+channel = "State"
+capacity = 1
+max_age_ticks = 180
+
+[[windows]]
+app = "control"
+start_ticks = 0
+length_ticks = 20
+
+[[windows]]
+app = "card"
+start_ticks = 20
+length_ticks = 20
+
+[[windows]]
+app = "audit"
+start_ticks = 40
+length_ticks = 20

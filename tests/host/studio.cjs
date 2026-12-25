@@ -12,6 +12,8 @@ const evidence = path.join(process.env.TEMP, 'ss-studio-views')
 fs.mkdirSync(evidence, { recursive: true })
 const workspace = fs.mkdtempSync(path.join(process.env.TEMP, 'ss-editor-'))
 const primary = path.join(workspace, 'test_console')
+const fatCardTest=process.argv.includes('--fat-card')
+const vendorTest=process.argv.includes('--vendor')
 const cortexOnly = process.argv.includes('--cortex-m')
 let project = primary
 let emptyWindow = false
@@ -51,21 +53,41 @@ async function message(p) {
     })
   if (p.op === 'new') {
     const dest = path.join(workspace, p.data.name)
-    const r = await command(['new', dest, p.data.template, ...(p.data.mcu ? ['--mcu', p.data.mcu] : [])])
+    const r = await command(['new', dest, p.data.template, '--shared-sdk', ...(p.data.mcu ? ['--mcu', p.data.mcu] : [])])
     if (r.ok) project = dest
     return { id: p.id, ...r }
   }
+  if (p.op === 'studio') {
+    const args = ['studio', p.action]
+    if (['assess-ioc','create'].includes(p.action)) args.push('--ioc',path.resolve(root,process.argv.includes('--quad')?'tests/host/fixtures/g474-quad.ioc':process.argv.includes('--g431')?'tests/host/fixtures/g431-small.ioc':process.argv.includes('--drd')?'tests/host/fixtures/c071-usb.ioc':process.argv.includes('--otg')?'tests/host/fixtures/h743-usb.ioc':'tests/host/fixtures/reference.ioc'))
+    if (p.action === 'create') args.push('--parent',workspace)
+    if (p.action==='create-card'){
+      assert(fatCardTest && process.env.SS_TEST_FATFS)
+      args.push('--asset',process.env.SS_TEST_FATFS,'--parent',workspace)
+    }
+    if (['assess-project','sdk-status','vendor','vendor-clear','sdk-upgrade','sdk-rollback'].includes(p.action)) args.push('--project',project)
+    if (p.action==='vendor') {
+      assert(vendorTest && process.env.SS_TEST_PACK)
+      args.push('--asset',process.env.SS_TEST_PACK)
+    }
+    if (p.apply) {
+      assert(p.action==='create'||(p.action==='create-card'&&fatCardTest)||(vendorTest && ['vendor','vendor-clear'].includes(p.action)&&project===primary), 'Only allow creation and explicit test project previews to write')
+      args.push('--apply')
+    }
+    const reply=await command(args,p.data)
+    if (['create','create-card'].includes(p.action) && reply.ok && reply.data?.created) project=reply.data.project
+    return {id:p.id,...reply}
+  }
+  const importFile=path.join(root,'tests/host/fixtures',process.argv.includes('--reimport')?'h743-upper.ioc':'reference.ioc')
   if (p.op === 'ioc')
     return {
       id: p.id,
-      ...(await command(['import-ioc', 'tests/host/fixtures/reference.ioc', project])),
+      ...(await command(['import-ioc', importFile, project])),
     }
   if (['ioc-review','ioc-apply'].includes(p.op)) {
-    const args = ['import-ioc','tests/host/fixtures/reference.ioc',project]
-    if (p.data.keep) args.push('--keep-clock')
-    if (p.data.prefer) args.push('--prefer',p.data.prefer)
-    if (p.op === 'ioc-apply') args.push('--apply','--review',p.data.review)
-    return {id:p.id,...(await command(args))}
+    const args=['studio','reimport','--ioc',importFile,'--project',project]
+    if(p.op==='ioc-apply') args.push('--apply')
+    return {id:p.id,...(await command(args,p.data))}
   }
   if (p.op === 'bench') {
     assert(!p.execute)
@@ -129,10 +151,29 @@ async function message(p) {
   return { id: p.id, ...reply }
 }
 async function main() {
-  const template = process.argv.includes('--impact')
+  if (vendorTest) assert(process.env.SS_TEST_PACK, '--vendor needs SS_TEST_PACK pointing to an STM32CubeH7 package')
+  const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
-  const created = await command(['new', primary, template])
+  const profiles = {
+    '--afio': ['minimal','--ioc',path.join(root,'tests/host/fixtures/f103-afio.ioc'),
+      '--enable','USART1,USART2,USART3,TIM1,TIM2,TIM3,TIM4,I2C1','--endpoints','I2C1=0x52'],
+    '--alternate': ['minimal','--ioc',path.join(root,'tests/host/fixtures/c071-af.ioc'),
+      '--enable','SPI1,I2C1,USART1,TIM3','--endpoints','I2C1=0x52'],
+    '--reimport': ['minimal','--mcu','STM32H743BIT6'],
+    '--upper-ports': ['minimal','--mcu','STM32H743BIT6'],
+    '--g431': ['components', '--mcu', 'STM32G431RBT6'],
+    '--bdma': ['minimal', '--ioc', path.join(root,'tests/host/fixtures/h743-bdma.ioc'), '--ldo',
+      '--enable', 'SPI6,I2C4,LPUART1,USART2', '--endpoints', 'I2C4=0x52'],
+    '--f411-spi': ['components','--mcu','STM32F411CEU6'],
+    '--compact-m0': ['minimal','--mcu','STM32C071FBP6'],
+    '--compact-chip': ['minimal','--mcu','STM32F401CCU6'],
+    '--vendor': ['minimal','--mcu','STM32H743ZGT6'],
+  }
+  for(const opt of ['--fmc','--internal-data','--lptim','--sleep','--raster','--single-spi','--multics'])
+    profiles[opt] = ['components','--mcu','STM32H743ZIT6']
+  const flags = Object.keys(profiles).find(k=>process.argv.includes(k))
+  const created = await command(['new', primary, ...(profiles[flags] ?? [template]), '--shared-sdk'])
   assert(created.ok, JSON.stringify(created))
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -175,7 +216,7 @@ async function main() {
     const idle = async () => page.locator('#busy').waitFor({ state: 'hidden', timeout: 90000 })
     const go = async (pageName) => {
       await idle()
-      const group = {kernel:'apps',connections:'apps',services:'apps',timing:'apps',permissions:'apps',pcb:'hardware',analysis:'build',verify:'build',toml:'code'}[pageName]
+      const group = {kernel:'apps',connections:'apps',services:'apps',timing:'apps',permissions:'apps',pcb:'hardware',migration:'hardware',clock:'hardware',environment:'build',analysis:'build',verify:'build',toml:'code'}[pageName]
       if (group) {
         if (!(await page.locator('[data-subpage="'+pageName+'"]').count())) {
           await page.locator('[data-page="'+group+'"]').click()
@@ -207,6 +248,232 @@ async function main() {
       screenshot,
       validate,
       editor: () => command(['editor', project]),
+    }
+    if(process.argv.includes('--f411-spi')){
+      await require('./studio_f411.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--compact-m0')){
+      await require('./studio_m0.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--compact-chip')){
+      await require('./studio_compact.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--drd')){
+      await require('./studio_drd.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--otg')){
+      await require('./studio_usb.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--internal-data')){
+      await require('./studio_iflash.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--multics')){
+      await require('./studio_multics.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--afio')){
+      await go('pcb')
+      const serial=page.locator('.device-card').filter({has:page.getByRole('heading',{name:'USART2',exact:true})})
+      const pin=name=>serial.locator('button').filter({hasText:new RegExp('^'+name+'$')})
+      assert.match(await serial.innerText(),/可用 AFIO 组合.*PD5/)
+      assert(await pin('PA2').isDisabled())
+      await pin('PD6').click()
+      assert(await pin('PA3').isDisabled())
+      await pin('PD5').click()
+      assert(await pin('PA3').isEnabled())
+      await pin('PA3').click()
+      assert(await pin('PD5').isDisabled())
+      await pin('PA2').click()
+      await validate()
+      await trigger('[data-id=save]')
+      const hw=(await form.editor()).data.model.hardware
+      assert.equal(hw.pins.PA3,'USART2_RX')
+      assert.equal(hw.pins.PA2,'USART2_TX')
+      assert.equal(hw.pins.PD5,undefined)
+      assert.deepEqual(errors,[])
+      console.log('PASS F103 AFIO groups, no split pair and reviewed reassignment')
+      return
+    }
+    if(process.argv.includes('--alternate')){
+      await go('pcb')
+      const card=name=>page.locator('.device-card').filter({has:page.getByRole('heading',{name,exact:true})})
+      const spi=card('SPI1')
+      const select=spi.locator('select[data-key=PB6]')
+      assert.equal(await select.inputValue(),'SPI1_MISO')
+      for(const [signal,af] of [['SCK',10],['MISO',9],['MOSI',8]]) {
+        const option=select.locator('option[value=SPI1_'+signal+']')
+        assert.equal(await option.textContent(),signal+' · AF'+af)
+      }
+      assert.equal(await card('I2C1').locator('select[data-key=PB7]').inputValue(),'I2C1_SCL')
+      assert.equal(await card('TIM3').locator('select[data-key=PA8]').inputValue(),'TIM3_CH4')
+      assert(await card('I2C1').getByRole('button',{name:/PB6.*其他实例已占用/}).isDisabled())
+      await spi.getByRole('button',{name:'PA5',exact:true}).click()
+      await select.selectOption('SPI1_SCK')
+      await spi.getByRole('button',{name:'PA6',exact:true}).click()
+      await validate()
+      await trigger('[data-id=save]')
+      const hw=(await form.editor()).data.model.hardware
+      assert.equal(hw.pins.PB6,'SPI1_SCK')
+      assert.equal(hw.pins.PA6,'SPI1_MISO')
+      assert.equal(hw.pins.PA5,undefined)
+      assert.deepEqual(errors,[])
+      console.log('PASS C071 same-pad AF change, I2C/TIM round-trip and controller ownership')
+      return
+    }
+    if(process.argv.includes('--reimport')){
+      await go('pcb')
+      const pick = async () => {
+        await page.locator('[data-id=import-ioc]').click()
+        await page.locator('[data-id=ioc-review]').waitFor()
+        await idle()
+      }
+      const ldo = page.locator('[data-id=reimport-board] [data-key=ldo]')
+      const apply = page.locator('[data-id=ioc-apply]')
+      await pick()
+      assert.match(await page.locator('#workspace').innerText(),/45000000/)
+      assert(await apply.isDisabled())
+      await ldo.check()
+      assert(await apply.isDisabled())
+      await trigger('[data-id=ioc-review]')
+      assert(await apply.isEnabled())
+      await page.getByRole('button',{name:'取消',exact:true}).click()
+      assert.equal((await form.editor()).data.model.hardware.pins?.PJ8,undefined)
+      await pick()
+      assert(!await ldo.isChecked())
+      await ldo.check()
+      await trigger('[data-id=ioc-review]')
+      await page.locator('[data-key=keep_clock]').check()
+      assert(await apply.isDisabled())
+      await page.locator('[data-key=keep_clock]').uncheck()
+      await apply.click()
+      await page.locator('#confirm button[value=yes]').click()
+      await idle()
+      const written=(await form.editor()).data.model.hardware
+      assert.equal(written.clock.options.confirm_ldo,true)
+      assert.equal(written.pins.PJ8,'UART8_TX')
+      assert.deepEqual(errors,[])
+      console.log('PASS H743 repeated import, LDO, stale choices, cancellation and reviewed write')
+      return
+    }
+    if(process.argv.includes('--upper-ports')){
+      await require('./studio_upper.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--quad')){
+      await require('./studio_quad.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--g431')){
+      await require('./studio_g431.cjs')({...form,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--v1-dma')){
+      await go('pcb')
+      const i=page.locator('.device-card').filter({has:page.getByRole('heading',{name:'I2C1',exact:true})})
+      await i.locator('details[data-id=dma-I2C1] summary').click()
+      const k = name => i.locator('[data-key='+name+']')
+      await k('dma_tx').check()
+      await k('dma_rx').check()
+      await go('permissions')
+      await page.locator('.inner-card').filter({hasText:'I2C1'}).locator('.checks').getByLabel('dma',{exact:true}).check()
+      await validate()
+      await go('pcb')
+      await k('dma_rx_slot').selectOption('1')
+      await k('dma_tx_slot').selectOption('7')
+      await page.locator('#issue.error').filter({hasText:'DMA'}).waitFor()
+      await k('dma_tx_slot').selectOption('8')
+      await validate()
+      assert.match(await page.locator('#dma-plan').innerText(), /TX #8 · DMA1 S7 \/ Ch1/)
+      assert.match(await page.locator('#dma-plan').innerText(), /RX #1 · DMA1 S0 \/ Ch1/)
+      await trigger('[data-id=save]')
+      const dev=(await form.editor()).data.model.hardware.devices.find(d=>d.name==='I2C1')
+      assert.equal(dev.settings.dma_rx_slot,1)
+      assert.equal(dev.settings.dma_tx_slot,8)
+      assert.deepEqual(errors,[])
+      console.log('PASS F407 legacy I2C DMA, reserved USART2 stream, explicit route and grants')
+      return
+    }
+    if(process.argv.includes('--bdma')){
+      await require('./studio_bdma.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--single-spi')){
+      await require('./studio_single.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--raster')){
+      await require('./studio_raster.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--sleep')){
+      await go('hardware')
+      const opt = k => page.locator('[data-key="'+k+'"]')
+      assert.equal(await opt('manage_sleep').isChecked(),false)
+      await opt('manage_sleep').check()
+      assert(await opt('gate_unused').isChecked())
+      await opt('keep').fill('SPI6, UART8')
+      await opt('gate').fill('TIM5')
+      await page.locator('#issue.error').filter({hasText:'TIM5'}).waitFor()
+      await opt('gate').fill('TIM12')
+      await validate()
+      await trigger('[data-id=save]')
+      assert.deepEqual((await form.editor()).data.model.hardware.sleep_clocks,
+        {gate_unused:true,keep:['SPI6','UART8'],gate:['TIM12']})
+      await opt('manage_sleep').uncheck()
+      await trigger('[data-id=save]')
+      assert.equal((await form.editor()).data.model.hardware.sleep_clocks,undefined)
+      assert.deepEqual(errors,[])
+      console.log("PASS H743 sleep clocks, reserved timer guard, save, reload and opt-out")
+      return
+    }
+    if(process.argv.includes('--lptim')){
+      await require('./studio_lptim.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(process.argv.includes('--fmc')){
+      await require('./studio_fmc.cjs')(form)
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(fatCardTest){
+      await require('./studio_fat_card.cjs')({...form,command,idle,current:()=>project})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if(vendorTest) {
+      await require('./studio_vendor.cjs')({...form,primary,idle})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if (process.argv.includes('--workbench')) {
+      await require('./studio_workbench.cjs')({...form,command,idle,current:()=>project})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if (process.argv.includes('--storage')) {
+      await require('./studio_storage.cjs')({...form, project, command, idle})
+      assert.deepEqual(errors,[])
+      return
     }
     if (process.argv.includes('--code')) {
       await require('./studio_source.cjs')({...form, project,command,idle})
@@ -322,6 +589,9 @@ async function main() {
     const screens = [
       'hardware',
       'pcb',
+      'clock',
+      'migration',
+      'environment',
       'kernel',
       'apps',
       'connections',
@@ -603,6 +873,7 @@ async function main() {
     await internalPwm.check()
     assert(await ch1.isDisabled())
     assert((await ch1.getAttribute('aria-label')).includes('内部比较模式'))
+    await tim.locator('details[data-id^=parameters-] summary').click()
     await tim.locator('[data-key=period_us]').fill('65536')
     await page.locator('#issue.error').waitFor()
     await tim.locator('[data-key=period_us]').fill('60000')
@@ -623,7 +894,7 @@ async function main() {
     await go('pcb')
     const sectors = page.locator('[data-key=readBlocks]')
     assert(await sectors.isChecked())
-    assert((await page.locator('#workspace').innerText()).includes('独占读权限'))
+    assert((await page.locator('#workspace').innerText()).includes('独占扇区范围'))
     await sectors.uncheck()
     await page.locator('#issue.error').waitFor()
     await sectors.check()
@@ -640,7 +911,7 @@ async function main() {
     await go('apps')
     await page.getByRole('button', { name: '驱动包', exact: true }).click()
     const packages = page.locator('#workspace')
-    assert((await packages.innerText()).includes('Max6675_WaitConversion'))
+    assert((await packages.innerText()).includes('Echo_CheckPattern'))
     await trigger('[data-id=driver-preview]')
     await page.locator('#issue.error').waitFor()
     const driverDir = path.join(project, 'drivers')
@@ -655,12 +926,12 @@ async function main() {
         'format=1',
         'name="readout"',
         'version="1.1.0"',
-        'license="NOASSERTION"',
+        'license="MIT"',
         'sources=["readout.c"]',
         'targets=["STM32F407VGT6"]',
         'init="Readout_Init"',
         'conditions=["<b>single owner</b>"]',
-        'dependencies={max6675="0.1.0"}',
+        'dependencies={echo="0.1.0"}',
         'requires=[]',
       ].join('\n'),
     )
@@ -668,7 +939,7 @@ async function main() {
     await trigger('[data-id=driver-preview]')
     await page.locator('[data-id=driver-stage]').waitFor()
     const planText = await packages.innerText()
-    assert(planText.includes('Max6675_WaitConversion → Readout_Init'))
+    assert(planText.includes('Echo_CheckPattern → Readout_Init'))
     assert(planText.includes('<b>single owner</b>'))
     assert((await packages.evaluate((e) => e.scrollWidth - e.clientWidth)) < 3)
     await screenshot('driver-preview')
@@ -683,7 +954,7 @@ async function main() {
     assert.equal(fs.readFileSync(path.join(project, 'system.toml'), 'utf8'), oldSys)
     await trigger('[data-id=save]')
     const sequence = (await command(['driver', 'list', project])).data.applications[0].initialization
-    assert.deepEqual(sequence, ['Max6675_WaitConversion', 'Readout_Init'])
+    assert.deepEqual(sequence, ['Echo_CheckPattern', 'Readout_Init'])
     await page.getByRole('button', { name: '线程', exact: true }).click()
     await go('hardware')
     console.log(

@@ -1,45 +1,79 @@
 """Build the editor's API index from the public SDK and its reference tables."""
 import re
+import tomllib
 from pathlib import Path
 
 SDK = Path(__file__).resolve().parents[2]
-HEADER = re.compile(r"(?m)^((?:_Noreturn\s+)?[A-Za-z_]\w*\s*\*?)\s+(ss_\w+)\s*\(([^;{}]*)\);")
+HEADER = re.compile(r"(?m)^((?:_Noreturn\s+)?[A-Za-z_]\w*(?:[ \t]*\*)?)(?:(?<=\*)[ \t]*|[ \t]+)(ss_\w+)\s*\(([^;{}]*)\);")
 RUST = re.compile(r"(?m)^( *)(?:(?:pub )?(?:mod|impl) (\w+) \{|pub fn (\w+)([^{}]*)\{|(}))")
-# Optional application-local C helpers have no Rust link dependency. Keep
-# this list exact: adding another entry or losing an ABI wrapper must fail.
+# Entry points without a one-to-one Rust wrapper. advance_media_try passes
+# the C media adapter as a callback, rather than calling a raw block driver.
 C_APP_LIBRARIES = {
     **{"ss_service_storage_" + name: "sdk/c/include/ss_storage.h"
-       for name in ("open", "submit_try", "collect_try", "serve_try", "memory")},
-    **{"ss_service_diagnostics_" + name: "sdk/c/include/ss_diagnostics.h"
-       for name in ("submit_try", "take_try")},
+       for name in ("advance_try", "memory_step", "serve_try", "memory")},
+    "ss_service_diagnostics_take_try": "sdk/c/include/ss_diagnostics.h",
+    "ss_service_store_buffer": "sdk/c/include/ss_store.h",
+    "ss_service_media_step": "sdk/c/include/ss_media.h",
+    "ss_service_usb_cdc_run": "sdk/c/include/ss_usb_cdc.h",
+    "ss_driver_media_try": "sdk/c/include/ss_media.h",
 }
 INDIRECT = {
+    "ss::driver::Device::i2c_start": "ss_driver_i2c_start",
+    "ss::driver::Device::spi_start": "ss_driver_spi_start",
     "ss::comm::Block::acquire": "ss_comm_pool_acquire_try",
     "ss::comm::Block::receive": "ss_comm_pool_receive_try",
 }
 LOCAL = {
+    "ss::driver::CanFrame::new": "复制至多 64 字节至本地帧。提交时另行检查 ID、DLC、标志及权限。",
+    "ss::driver::CanFrame::bytes": "借用帧的有效数据前缀，不访问总线。",
+    "ss::driver::CanTxState::terminal": "判断是否已离开发送、撤销或重试状态。终态也可能是超时或失败。",
+    "ss::storage::Client::active": "查询本地客户端是否仍有请求在途。不读取介质或消息队列。",
     "ss::dynamic::Allocation::bytes_mut": "独占借用已分配的应用私有字节区。释放后返回 STALE，不暴露对齐填充。",
     "ss::app::Sample::timestamp": "将样本的两个 32 位时间字段拼成 64 位 tick，仅读本地数据，不触发调度。",
     "ss::app::RecordInfo::timestamp": "把定长消息元数据的高低两个 32 位时间字段拼成 64 位 tick，不读取队列。",
+    "ss::driver::BusFrameReply::bytes": "借用已完成长帧中当前分段的有效数据，每段最多 64 字节。",
+    "ss::driver::BusFrameReply::is_last": "检查当前分段是否已到实际接收末尾。纯发送的空回复也标记为末段。",
     "ss::driver::DriverPacket::bytes": "借用本次接收包的有效字节，不读取设备，返回切片长度最多 64 B。",
 }
 
 
+# Generate instance families from the host adapter. A completion is a name
+# hint only; the CLI still checks package, mode, driver and actual grants.
+with (SDK / "platform/stm32/silicon.toml").open("rb") as source:
+    parts = tomllib.load(source)
+INSTANCES = {k for v in parts.values() if isinstance(v, dict) for k in v["instances"]}
+
+
+def instances(*families):
+    return sorted(k for k in INSTANCES if k.startswith(families))
+
+
 DEVICE_METHODS = {
-    ("set_pin", "pin"): ["GPIO" + name for name in "ABCDEFG"],
-    ("send_byte", "receive_byte", "uart_read_try"): ["USART1", "USART2"],
+    ("set_pin", "pin", "gpio_edge_try"): ["GPIO" + name for name in "ABCDEFG"],
+    ("send_byte", "receive_byte", "uart_read_try", "uart_send_word", "uart_receive_word",
+     "uart_dma_start","uart_irq_start","uart_tx_complete_try"): instances("USART", "UART", "LPUART"),
+    ("lin_send_break_try","lin_take_break_try"): instances("USART", "UART"),
     ("transmit_async", "completion_try"): ["USART2"],
-    ("flash_read",): ["FLASH"],
-    ("sdio_command", "sd_read_try"): ["SDIO", "SDMMC1"],
-    ("spi_byte", "spi_word", "spi_start"): ["SPI1"],
-    ("read_register", "write_register", "i2c_start"): ["I2C1", "I2C2"],
-    ("bus_poll_try", "bus_cancel"): ["SPI1", "I2C1", "I2C2"],
-    ("can_send", "can_receive"): ["CAN1", "FDCAN1"],
-    ("fdcan_send", "fdcan_receive"): ["FDCAN1"],
-    ("qspi_identify",): ["QUADSPI"],
-    ("adc",): ["ADC1", "ADC3"],
-    ("dac",): ["DAC"],
-    ("timer", "pwm", "timer_configure", "timer_run", "timer_reset", "timer_query"): ["TIM1", "TIM2"],
+    ("dma2d_start",): ["DMA2D"],
+    ("sdram_window","sdram_read_word","sdram_write_word"): ["FMC"],
+    ("flash_read","flash_layout","flash_data_read","flash_erase_start","flash_program_start","flash_complete_try"): ["FLASH"],
+    ("sdio_command", "sd_read_try", "card_try"): ["SDIO", "SDMMC1", "SDMMC2"],
+    ("spi_byte", "spi_word", "spi_start", "spi_exchange_start"): instances("SPI"),
+    ("read_register", "write_register", "i2c_start", "i2c_start_at", "i2c_recover_start"): instances("I2C"),
+    ("bus_frame_start", "bus_frame_write", "bus_frame_read_try"): instances("SPI", "I2C", "USART", "UART", "LPUART"),
+    ("bus_poll_try", "bus_cancel"): instances("SPI", "I2C", "USART", "UART", "LPUART", "ADC"),
+    ("can_send", "can_receive", "can_submit_try", "can_status", "can_cancel", "can_read_try",
+     "can_diagnostics", "can_recover"): instances("CAN", "FDCAN"),
+    ("fdcan_send", "fdcan_receive"): instances("FDCAN"),
+    ("qspi_identify","nor_try"): ["QUADSPI"],
+    ("adc", "adc_scan_start"): instances("ADC"),
+    ("rtc_read_try", "rtc_set_start", "rtc_set_status"): ["RTC"],
+    ("lptim_start","lptim_sample","lptim_take","lptim_cancel"): instances("LPTIM"),
+    ("watchdog_refresh_try", "watchdog_status"): ["IWDG", "WWDG"],
+    ("usb_control","usb_write_try","usb_read_try"): ["USB"],
+    ("dac","dac_pair"): instances("DAC"),
+    ("timer", "pwm", "timer_configure", "timer_run", "timer_reset", "timer_query",
+     "timer_capture_try"): instances("TIM"),
 }
 
 
@@ -87,7 +121,7 @@ def c_api():
                 raise ValueError(f"duplicate C declaration for {name}")
             if not hints.get(name):
                 raise ValueError(f"missing docs/API.md entry for {name}")
-            signature = " ".join((result.strip() + " " + name + "(" + args + ");").split())
+            signature = " ".join((result.strip() + ("" if result.endswith("*") else " ") + name + "(" + args + ");").split())
             entries[name] = dict(file=filename.relative_to(SDK).as_posix(),
                                  signature=signature, summary=hints[name])
             names.remove(name)
@@ -162,7 +196,7 @@ def index():
     if {k: entries[k]["file"] for k in missing} != C_APP_LIBRARIES:
         raise ValueError(f"unexpected Rust coverage or C-only library: {sorted(missing)}")
     for name in C_APP_LIBRARIES:
-        entries[name]["summary"] = "可选 C 应用库 · " + entries[name]["summary"]
+        entries[name]["summary"] = "仅 C 直接入口 · " + entries[name]["summary"]
     entries.update(wrappers)
     prefix = "ss::driver::Device::"
     entries[prefix + "check"]["devices"] = sorted({name for devices in DEVICE_METHODS.values() for name in devices})
@@ -187,7 +221,7 @@ def render(api):
     lines = ["# C 与 Rust 接口索引", "",
              f"SDK 头文件有 {len(c)} 个 C 入口，Rust 提供 {len(rust)} 个公开函数或方法，"
              f"对应其中 {covered} 个 C 入口。具体镜像按配置裁剪。生成的项目专属入口另计。",
-             f"其中 {len(C_APP_LIBRARIES)} 个可选存储和诊断库入口仅提供 C 封装。Rust 参与方使用定长记录端口。",
+             f"其中 {len(C_APP_LIBRARIES)} 个入口没有直接 Rust 包装器。具名存储可使用 [Rust 客户端和工作线程接口](STORAGE.md)。",
              "", "索引直接读取声明和 Rust 包装器。方法使用完整限定名，通常可在句点后调用。"
              "参数、配额、权限、超时和错误语义见[接口说明](API.md)。"
              "名称对应关系不能证明 ABI 或函数行为等价。", ""]
@@ -197,7 +231,7 @@ def render(api):
         for key in c:
             if api[key]["file"] == header:
                 aliases = "<br>".join(f"[`{name}`](../{api[name]['file']})" for name in reverse.get(key, []))
-                lines.append(f"|`{api[key]['signature']}`|{aliases or '仅 C 应用库'}|")
+                lines.append(f"|`{api[key]['signature']}`|{aliases or '仅 C 直接入口'}|")
         lines.append("")
     if None in reverse:
         lines += ["## Rust 辅助方法", ""]

@@ -62,7 +62,7 @@ RULES = {
         ("B13e", "独占内部比较器的停用、事件清理与应用重启，禁用中断和输出"),
         ("B13f", "同步 GPIO 写、停止时取消调度资格，换代不隐式改写锁存"),
         ("B13g", "独占 bxCAN 和 FDCAN 静默回环的停用、队列清理及换代"),
-        ("B13h", "SDIO、SDMMC1 与 QUADSPI 当前无 Protected 授权路径，启用时拒绝 SD 和 QSPI 后端"),
+        ("B13h", "Protected 原生 SDIO、SDMMC1 与 QUADSPI 的所有者、范围、分步 I/O、撤销、隔离及故障恢复（历史 P13 禁用策略见 STORAGE.md）"),
         ("E02", "未知外设、外部不可逆副作用、引脚电平、波形、模拟精度与板级安全状态")],
     "P14": [("E03", "第三方特权扩展及新增可信边界")],
     "P20": [("B20", "静态时钟限制与计数可表示性")],
@@ -107,7 +107,8 @@ NEW = {
 }
 # Stable cross-references, outside all engineering acceptance totals.
 EXTENSIONS = {"C02", "C04", "C07", "D04"}
-NA = {"A17", "A36", "A49", "B40", "B13h"}  # Known unsupported capabilities; never counted as successful.
+REVIEWED_SCOPE = frozenset("A17 A36 A49 B40 E01 E02 E03 E04 E05".split())
+APPLICABILITY = HERE / "applicability.json"
 FROZEN = ("core/", "kernel/", "comm/", "proof/", "arch/arm/entry.S", "arch/arm/entry_v6m.S",
           "arch/arm/mpu.rs", "arch/arm/frame.rs", "arch/arm/ipc.rs", "arch/arm/blocks.rs",
           "arch/arm/syscalls.S")
@@ -198,6 +199,28 @@ def tree_id(base, roots, files=None):
     return relocate.identity(record)
 
 
+def exclusions(policy):
+    """N/A is conditional. New claims and unreviewed changes reopen a row without granting credit."""
+    require(set(policy) == REVIEWED_SCOPE, "review all scope exceptions")
+    excluded, cached = set(), {}
+    for key, rule in policy.items():
+        require(set(rule) == {"watch", "reviewed", "basis", "declared"} and type(rule["declared"]) is bool
+                and re.fullmatch("[a-f0-9]{64}", rule["reviewed"]) and rule["watch"]
+                and rule["basis"] in {"unavailable", "denied", "integrator"}
+                and (rule["basis"] == "integrator") == key.startswith("E"), "invalid exception " + key)
+        if rule["declared"]:
+            continue
+        try:
+            if tree_id(ROOT, rule["watch"], cached) == rule["reviewed"]:
+                excluded.add(key)
+        except (OSError, ValueError):
+            pass  # Missing input is not evidence for retaining N/A.
+    return frozenset(excluded)
+
+
+NA = exclusions(json.loads(APPLICABILITY.read_bytes()))
+
+
 def evaluate(rows, data, selected=None):
     """Full audit is strict. A scoped decision only consumes evidence used by its claims."""
     require(data["base"] == PIN and data["schema"] == 1, "wrong starting point")
@@ -231,13 +254,13 @@ def evaluate(rows, data, selected=None):
                 raise
             status = "UNKNOWN"
         for claim in test["claims"]:
-            require(claim in rows and claim not in NA and not claim.startswith("E"), "out of scope " + claim)
+            require(claim in rows and claim not in NA, "out of scope " + claim)
             results[claim].append((ident, status))
     return results
 
 
 def outcome(key, results):
-    if key[0] == "E" or key in NA:
+    if key in NA:
         return "N/A"
     return group_status([value for _, value in results.get(key, ())] or ["UNKNOWN"])
 
@@ -259,11 +282,12 @@ PERIPHERALS = {
     "A22c": "B12 B13b B21", "A23": "B13c",
     "A24": "B10 B11 B13a", "A25": "B13d B21", "A26": "B13e",
     "A27": "B13g", "A28": "B13c B13g",
+    "A29": "B13h B48 A53", "A30": "A29 B13h B48 A53", "B13h": "B48 A53",
     "A52": "A53 A54 B48", "A53": "B48", "A54": "B48", "B49": "A24 B10 B11 B13a",
 }
-# Direct HAL, board-specific Standard demos and Standard-only storage must
+# Direct HAL, board-specific Standard demos and the historical littlefs run must
 # never be presented as Protected features through an A-row selection.
-STANDARD_ONLY = {"A08", "A22a", "A22b", "A29", "A30", "A47", "A56", "A58", "C08", "C10", "C13"}
+STANDARD_ONLY = {"A08", "A22a", "A22b", "A47", "A56", "A58", "C08", "C10", "C13"}
 PROTECTED_ONLY = {"A52", "C01"}
 
 
@@ -273,7 +297,7 @@ def selection(mode, extra, rows):
     if mode == "Protected":
         selected.update(PROTECTION)
     for k in extra:
-        require(k in rows and k not in NA and k[0] != "E", "unavailable requirement " + k)
+        require(k in rows and k not in NA, "unavailable requirement " + k)
         require(k not in EXTENSIONS, "research is tracked separately " + k)
         require(mode == "Protected" or (k[0] != "B" and k not in PROTECTED_ONLY), "requires Protected " + k)
         require(mode == "Standard" or k not in STANDARD_ONLY, "Standard reference only " + k)
@@ -322,8 +346,9 @@ def exercise(rows):
                 test = {**passed, key: [("sample", value)]}
                 decision = assess(mode, ["C12", "A24", "D12"], rows, test)
                 require(decision["result"] == value and decision["unresolved"] == [key], "lost " + key)
-    for mode, key in (("Protected", "A22b"), ("Protected", "B13h"), ("Standard", "B35"),
-                      ("Standard", "C04"), ("Standard", "A52"), ("Protected", "A47"), ("Protected", "E05"), ("Standard", "A00")):
+    for mode, key in (("Protected", "A22b"), ("Standard", "B13h"), ("Standard", "B35"),
+                      ("Standard", "C04"), ("Standard", "A52"), ("Protected", "A47"), ("Standard", "A00"),
+                      *(("Protected", k) for k in NA)):
         try:
             assess(mode, [key], rows, passed)
         except ValueError:
@@ -335,7 +360,8 @@ def exercise(rows):
         require(assess(mode, [], rows, missing)["result"] == "PASS" and
                 assess(mode, [external], rows, missing)["unresolved"] == [external],
                 "external claim must be explicit " + external)
-    for feature, contract in (("A20", "B13f"), ("A26", "B13e"), ("A27", "B13g")):
+    for feature, contract in (("A20", "B13f"), ("A26", "B13e"), ("A27", "B13g"),
+                              ("A29", "B13h"), ("A30", "B13h")):
         for failure in ("UNKNOWN", "FAIL"):
             missing = {**passed, contract: [("controller", failure)]}
             require(assess("Protected", [feature], rows, missing)["result"] == failure and
@@ -384,6 +410,7 @@ def render(*, evaluated=None):
     lines.extend(["", "常规版本满足所声明的 A 项，Protected 还必须满足相应的 B 项。对所选范围，任何 FAIL 均失败，必要项 UNKNOWN 不能通过。N/A 不计为通过，不按总分放行。",
                   "", "严格数学证明和完整处理器建模只列在[研究附录](#research)，不进入 A–E 的计数或普通版本判定。具体承诺的时限和隔离条件仍须核对，缺少足以支撑该承诺的证据时不能宣称通过。现有 Lean 配置回归属于 B35。",
                   "", "F44 的原始命令逐字节等同比较退役。D01 沿用 F45 的根目录替换，保留参数与链接顺序、输入与制品摘要。P13 逐设备列出义务。P24、P25 的机制见 B15–B23，测量见 C，严格证明另列。P33、P41、P43 与独立签审不作为普通构建条件。P44 的基础检查、独立审核和认证分列。",
+                  "", "[N/A 复核与拒绝测试](ALPHA_BOUNDARY.md)按九项责任逐项留档。声明新增支持或受监控输入改变时，对应项重新进入评估，无有效证据记 UNKNOWN。",
                   "", "### 明确声明的检查范围", "",
                   "用 `scope.py --assess Standard` 核对本页所列的公共参考功能，Protected 在此基础上增加保护项。"
                   "只核对列出的证据，不能代替审核具体产品配置。附加能力和承诺用 `--include` 逐项列出，"
@@ -391,6 +418,7 @@ def render(*, evaluated=None):
                   "片内接口按[外设功能和恢复契约](DEVICE_RECOVERY.md)验收。引脚电平、波形、模拟精度和外部负载安全归 E02。"
                   "A22c、A28、A30 仅用于额外声明实物通信或真实介质，不能用回环、寄存器模型或其他实例代替。"
                   "不声明这些链路时无需接设备。", "",
+                  "Protected 原生卡和 NOR 必须选择 B13h。A29/A30 会自动带入 B13h、B48、A53。历史禁用记录只适用于旧版本。参见 [存储边界](../STORAGE.md)。",
                   "A24 的 Protected 实板证据以 D-cache 关闭为限。H743 启用 D-cache 后还须声明 B49，不能从共用驱动的 B11 直接推导。",
                   "", "- 公共参考功能 " + " ".join(sorted(COMMON)),
                   "- Protected 追加 " + " ".join(sorted(PROTECTION)),

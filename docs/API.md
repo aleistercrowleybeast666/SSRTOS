@@ -126,26 +126,67 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 |接口后缀（均以 ss_driver_ 开头）|参数和语义|权限与时序|
 |---|---|---|
 |gpio_read / gpio_write|端口内序号，输出电平指针或写入 0/1|读或写，立即|
-|uart_send_try / uart_receive_try|字节或接收指针。启用 rx_irq 时从同一接收队列读一个字节|写或读，未就绪 WOULD_BLOCK|
-|uart_read_try|设备、当前线程栈上的 SsDriverPacket，取连续接收队列的可用前缀，最多 64 字节|rx_irq=1，独占读，空返回 WOULD_BLOCK，丢字节后报告 OVERFLOW 或 IO|
-|spi_start|设备、片选 0、栈上 SsBusRequest、超时 tick。全双工等长 1..64 字节，成功填写 generation|分步 SPI1，读写，单次片选|
-|i2c_start|设备、未移位 7 位地址、栈上 SsBusRequest、超时 tick。写、读或重复 START 组合，每方向 0..64 字节，至少一字节|分步 I2C1/2，按方向授权，组合要求同条读写授权|
+|gpio_edge_try|端口、引脚、当前电平输出。取走该引脚的一次 EXTI 事件，多个边沿可能合并|已配置中断且授权读，无事件 WOULD_BLOCK|
+|uart_send_try / uart_receive_try|按配置使用 7、8 或 9 位整数，接收使用指针。启用 rx_irq 时从同一接收队列读一个字节|写或读，未就绪 WOULD_BLOCK|
+|uart_read_try|设备、当前线程栈上的 SsDriverPacket，取连续接收队列的可用前缀，最多 64 字节。环形 DMA 每次最多 32 字节，idle=1 可提前取短尾包。9 位按小端双字节返回完整数据字|rx_irq=1 或 dma_circular=1，独占读，空返回 WOULD_BLOCK，丢字节后报告 OVERFLOW 或 IO|
+|uart_dma_start|端点 0、栈上 SsBusRequest、超时 tick。发送、接收或同时收发，IDLE 可提前完成非空前缀。环形接收时仅提交发送。9 位载荷用小端双字节，长度按字节且须为偶数|DMA 及对应方向。成功取 generation 后通过 bus_poll_try 或 bus_cancel 完成|
+|adc_scan_start|设备、超时、输出 generation。按静态顺序采集，可混排片内温度、VBAT、参考和外部输入，bus_poll_try 获取小端 16 位码值|静态通道、触发和 DMA 配置，按通道授权|
+|sdram_window|设备、权限位 1 读 2 写、栈上 SsRegion。输入相对偏移和长度，成功将偏移换成映射地址|Standard 平坦内存独占授权，非空并按整字对齐，检查控制器和权限|
+|sdram_read_word / sdram_write_word|设备、相对字节偏移、读取结果指针或写入值。每次一个 32 位字|应用线程访问，非 DMA。硬件总线错误可能触发异常|
+|usb_control|设备、命令、参数、栈上返回值。连接、轮询事件、复位、地址、配置、暂停、恢复、端点 STALL 和断开|独占读写 0，由连接线程维护会话|
+|usb_write_try|设备、IN 地址、栈上 SsDriverPacket。提交一包，允许零长度，通知端点最多 8 字节|未就绪 WOULD_BLOCK，提交不代表主机收到|
+|usb_read_try|设备、OUT 地址、容量 0..64、栈上 SsDriverPacket。成功取走一包|容量不足 OVERFLOW 保留包，无包 WOULD_BLOCK|
+|rtc_read_try|输出 2000..2099 UTC 的 Unix 秒值|端点 0 读，日历未稳定时重试|
+|rtc_set_start|提交设置 Unix 秒值。提交成功后等待 rtc_set_status|端点 0 独占写并显式允许设置，异步|
+|rtc_set_status|发起线程查询并取走设置结果|端点 0 独占写，未完成时重试|
+|watchdog_status|输出 IWDG_SR 低 3 位或 WWDG_CR 低 8 位|端点 0 读，立即|
+|watchdog_refresh_try|请求刷新硬件看门狗，窗口不合适时不得强刷|仅 Standard 的手动刷新，端点 0 独占写|
+|spi_start|已配置的软件片选 0..7 或硬件 NSS 0、栈上 SsBusRequest、超时 tick。全双工等长或按半双工方向设置，最多 64 字节，帧按宽度小端存放，成功填写 generation|按当前实例配置及方向授权，单次事务|
+|i2c_recover_start|超时、generation 输出。单主机开漏恢复，最多 9 个时钟，按 tick 调用 bus_poll_try 推进|显式启用，端点 0 独占 manage|
+|i2c_start|设备、未移位地址。默认 7 位，address_bits=10 使用 0..1023。Rust 的 i2c_start_at 接收 u16。栈上 SsBusRequest、超时 tick。写、读或重复 START 组合，每方向 0..64 字节，至少一字节|分步 I²C，按方向授权，组合要求同条读写授权|
 |bus_poll_try|设备、generation、栈上 SsDriverPacket。每次至多推进一个事件，成功返回完整接收前缀|发起线程，未完成 WOULD_BLOCK，超时 TIMEOUT，陈旧代次 STALE|
 |bus_cancel|设备、generation。撤销在途事务，已发送字节不可撤回|发起线程，停机未确认返回 BUSY 并隔离|
+|bus_frame_start|设备、端点、栈上 SsBusFrameRequest、总超时。返回 generation，只收立即启动|启用 frame_bytes 的 SPI、I²C、UART，按方向及 DMA 校验|
+|bus_frame_write|设备、generation、栈上 SsBusFrameWrite。offset 从零连续递增，最后一段启动硬件|发起线程，每次提交 1 到 64 字节|
+|bus_frame_read_try|设备、generation、栈上 SsBusFrameReply。WOULD_BLOCK 未完成，OK 后按 offset 和 length 取出，累计至 total 释放|发起线程，纯发送完成返回空段，取消用 bus_cancel|
 |spi_transfer / spi_transfer_word|片选号，发送数据，接收指针，单次片选下交换 8/16 位|读写，轮询|
 |i2c_read / i2c_write|7 位从机地址，8 位寄存器，读出指针或写入值|按读写方向授权，有界同步|
-|can_send / can_receive_try|11 位 ID 和数据或指针|写或读，邮箱占用或未匹配 WOULD_BLOCK|
+|can_submit_try|栈上 SsCanFrame、超时 tick 和 ticket 输出。0 选择配置上限，扩展 ID 置位 31，FD 和 BRS 需控制器支持|写，复制 0..64 字节，成功表示提交|
+|can_status|ticket 和栈上 SsCanTxStatus 输出。区分发送中、重试、撤销中和终态，终态只消费一次|提交线程，非阻塞|
+|can_cancel|按 ticket 请求撤销。发送可能已完成，继续查询终态|提交线程，不等待硬件停机|
+|can_read_try|FIFO 号和栈上 SsCanFrame 输出。按实际 ID、帧格式和过滤器读取|读，无帧 WOULD_BLOCK|
+|can_diagnostics|栈上 SsCanDiagnostics 输出，含控制器错误、邮箱及隔离状态|当前设备所有者，立即|
+|can_recover|按配置尝试重启控制器，不能确认安全时保留隔离|端点 0 reset，仅限所有者|
+|can_send / can_receive_try|11 位 ID 和四字节数据或指针|写或读，邮箱占用或未匹配 WOULD_BLOCK|
 |timer_configure|设备 ID、周期微秒数，2 到配置上限。仅内部比较，运行中 BUSY|独占 configure，端点 0，更新时有界轮询|
 |timer_run|设备 ID、0 停止或 1 重新开始。重复相同状态不重计。超出 0 和 1 返回 INVALID|独占 manage，端点 0，启动时有界轮询|
 |timer_reset|设备 ID，停表并恢复配置周期、清零脉宽和状态|独占 reset，端点 0，有界轮询|
 |timer_query|设备 ID、SsTimerField、u32 输出。读取周期、脉宽、运行、比较或回绕标志|内部比较，read 端点 0，立即|
+|timer_capture_try|通道 1..4 和锁存计数指针，按计时器配置采集|对应通道读，无新捕获时返回 WOULD_BLOCK|
 |timer_read / pwm_write|计数指针或通道和脉宽（µs）|读或写，立即|
+|dac_write_pair|同一 DAC 的通道 1、2，两个 12 位原始值。双通道保持寄存器单次写入|需同时启用并授权两个通道。模拟建立时间取决于器件与负载|
+|uart_lin_send_break_try / uart_lin_take_break_try|启用 LIN 的 USART，发出间隔或领取检测标志|按方向授权，无空位或无事件返回 WOULD_BLOCK|
+|dma2d_start|H743 专用 RGB565 缓冲区。栈上 SsDma2dRequest，首次完整填充，支持无交叠复制、单行上传 1..24 像素或读取 1..32 像素|端点 0 独占读写和 DMA，通过 bus_poll_try 或 bus_cancel 完成。取消及重新授权后必须重新完整填充|
+|uart_irq_start|独占串口 event_irq=1，端点 0，TX 与最大 RX 合计 1..64 字节，9 位用小端双字节|按方向读写授权，完成需发完最后一帧且收齐请求或在 idle=1 时收到非空前缀及 IDLE。通过 bus_poll 和 bus_cancel 管理票据|
+|uart_tx_complete_try|查询发送器 TC，适用于 RS485 等需要区分数据写入和帧结束的模式|write。未完成返回 WOULD_BLOCK，完成不代表对端收到|
 |adc_read / dac_write|通道，读出或写入原始 12 位值|Protected 或 stepped=1 时 ADC 首次及未就绪返回 WOULD_BLOCK，同线程同通道重试。其余 ADC 同步，DAC 写立即|
+|lptim_start|设备、分频后周期数 2..65536（0 使用配置值）、标志位和有限租期 tick|独占读写。位 0 周期，位 1 使用线程通知。每设备每 tick 至多一次启动|
+|lptim_sample|设备、栈上 SsLptimSample，含输入频率、分频、最短周期、默认计数和状态|不消费事件。异步计数连续采样不一致时返回 WOULD_BLOCK|
+|lptim_take|设备、栈上事件数，读取并清空本线程累计到期事件|无事件返回 WOULD_BLOCK，到期或失败返回终态，周期模式成功后继续|
+|lptim_cancel|发起线程的设备|仅停止对应 LPTIM，撤销待取事件。通知位只是提示，可能已经置位|
+|flash_layout|栈上 SsFlashLayout，返回绝对首址、字节数、擦除与编程单位、是否分 Bank|Standard 片内数据区独占读写，返回静态规划，执行操作时另查硬件状态|
+|flash_data_read|绝对地址、栈上输出字，4 字节对齐|限定数据区，事务期间返回 BUSY|
+|flash_erase_start|对齐的绝对起始地址，提交一个完整擦除单元|明确划分的数据区。成功提交后必须轮询完成|
+|flash_program_start|绝对地址、调用栈上的字数组、32 位字数。F1 用一个零扩展半字，F4 一个字，G4 两个字，H7 八个字|只提交一个擦后编程单元。拒绝未擦除或全 1 数据|
+|flash_complete_try|原线程领取。控制器未完成或擦除回读尚未结束时返回 WOULD_BLOCK|成功表示命令结束且回读匹配。超时、读回不一致或在途撤销后隔离，不保证回滚|
 |flash_read|物理字节地址，值指针，4 字节整体须在授权范围内|读，立即|
-|qspi_identify|索引 0 返回 JEDEC ID，1 到 64 读 SFDP 小端字。只允许 H743 QUADSPI，输出为对齐 u32|read，按索引授权，有界轮询|
+|qspi_identify|索引 0 返回 JEDEC ID，1 到 64 读 SFDP 小端字。适用于有完整 Bank 1 引脚的 G4/H7 Standard QUADSPI，输出为对齐 u32|read，按索引授权，有界轮询|
 |fdcan_send_try|11 位 ID、当前栈数据指针与合法 FD 长度。提交到发送队列，满时 WOULD_BLOCK|write，立即，复制至多 64 B|
 |fdcan_receive_try|11 位 ID、栈上 SsCanFdPayload 输出，必须匹配 rx_id。无匹配帧 WOULD_BLOCK|read，立即，复制至多 64 B|
 |sdio_command|命令号，参数，短响应指针|仅识别模式，读写，轮询|
+|nor_try|具名 QUADSPI 所有者按字节地址推进 READ、PROGRAM 或 ERASE。数据地址 32 字节对齐，擦除 4 KiB 对齐。Rust 使用 Device::nor_try 和 NorAction|PROGRAM 启动和 READ 轮询提供栈上 32 字节，其他阶段传 NULL 和 0。不自动擦除。G4 两段传输完成后才确认，设备隔离后无法再次提交|
+|card_try|仅具名 SD 所有者。起始扇区、块数 1 到 max_blocks，最大 4。READ 或 PROGRAM 配合 POLL、CANCEL。Rust 使用 Device::card_try 和 CardAction|编程起始和读轮询提供栈上 512 × 块数字节，其余传 NULL。每步匹配原请求，WOULD_BLOCK 需推进，超时或无法确认停止时可能隔离|
+|media_try|仅具名介质所有者，READ、PROGRAM 或 ERASE，轮询加 POLL，撤销加 CANCEL。SD 按 512 字节扇区号，NOR 按 32 字节对齐的字节地址，擦除按 4 KiB 对齐|独占授权和范围，默认分步 PIO，H743 具名卡可选内部 DMA。编程起始及读轮询仅接受有效栈块，其他步骤传 NULL。WOULD_BLOCK 后必须推进或撤销，隔离后拒绝再用|
 |sd_read_try|设备、扇区号、当前线程栈内 512 字节输出。WOULD_BLOCK 时用原扇区继续，只有成功才写回整个块|read_blocks=1，独占只读，2 秒节拍超时|
 |uart_transmit_async|当前栈的字节数组、长度 1..64、有限超时 tick|DMA + 写，复制后返回，完成或超时可触发调度|
 |uart_completion_try|先复核设备写和 DMA 授权，未授权 DENIED。取走本线程本设备最近一次异步结果，未完成 BUSY，无结果 EMPTY|仅发起者，立即|
@@ -190,23 +231,31 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 
 ### 异步文件与诊断库
 
-[文件请求](../sdk/c/include/ss_storage.h)和[诊断流](../sdk/c/include/ss_diagnostics.h)是参与应用内的可选 C 库。它们在调用线程中使用已授权的定长端口，复用原有 IPC。仅为在配置中参与相应服务且有 C 源文件的应用链接。Rust 可通过记录端口发送相同版本的字节记录，尚无这七个高层函数的 Rust 包装器。配置、记录布局和所有者约束见[服务指南](SERVICE_GUIDE.md)。
+[文件请求](../sdk/c/include/ss_storage.h)和[诊断流](../sdk/c/include/ss_diagnostics.h)是参与应用内的可选 C 库。它们在调用线程中使用已授权的定长端口，复用原有 IPC。按应用和服务配置链接。[Rust 存储客户端](../sdk/rust/src/storage.rs)提供提交、撤销、收取、工作线程推进、统计、原生介质适配及诊断提交。兼容单实例和具名实例使用不同的生成配置，见[存储指南](STORAGE.md)及[服务指南](SERVICE_GUIDE.md)。
 
 |ss_service_ 后缀|参数、行为与权限|工作量和主要结果|
 |---|---|---|
 |storage_open|每客户端一个 SsStorageClient，按生成的 SsStorageLink 在启动或重置时初始化。等待下个 tick 后再提交|O(1)，端口冲突、超时范围或权限字段错误返回 INVALID|
 |storage_submit_try|按文件号和偏移提交一次，长度 1–32 字节，每客户端只允许一笔在途。写入按链路授权|最多一次队列发送。WAIT、BUSY、FULL、DENIED 或 INVALID。票据耗尽返回 STATE|
 |storage_collect_try|尝试取一份应答。核对票号、时间、文件、偏移、长度与版本，只有 OK 写回结果。超时不撤销已经发生的写入|最多一次读取。WAIT 或 STALE 保留本次等待，TIMEOUT 结束请求，介质与权限错误原样报告或归为 IO|
+|storage_cancel_try|提交当前票据的撤销请求。只有收到 CANCELLED 才确认服务端已撤销|一次非阻塞发送。已完成的写入无法撤回，队列满需稍后重试|
+|storage_advance_try|检查当前请求、撤销和超时，推进 SsStorageWorker。阶段为 BEGIN、POLL、ABORT。仅由工作线程调用|每次最多一个介质步骤。无法确认静止时隔离。WAIT 后应让出 CPU|
+|storage_memory_step|把 RAM 或只读卷作为分步回调，不能保存传入的指针|无异步硬件引用。最多拷贝 32 字节|
+|store_buffer|具名实例所有者的私有工作缓冲，按配置静态分配|只允许专用线程使用，返回指针而非状态。不能跨应用共享|
+|store_advance_try|在具名实例中处理一个步骤。固定单个后端，保持其状态，禁止重入|客户端轮转、记录按优先级选择。满时不重复介质动作，撤销失败后隔离|
+|store_stats|所有者按路由文件号读取写入、过期、无效、丢失、部分写、错误和序号统计|线性搜索静态路由表。统计只代表本代应用的观察|
+|usb_cdc_run|Standard 独占 USB 的应用库，输入设备、VID、PID、回调、上下文。每个 tick 最多收发各一包，回调在应用线程执行|STOP 后断开。仅 TX_READY 时可返回 SEND，拒绝超过 64 字节，实际轮询间隔含调度等待|
+|media_step|具名所有者的原生文件区间适配。映射表最多 32 项。文件范围不能重叠，操作不跨块|单次一个设备步骤，分步读回校验，不自动擦除 NOR。时间和写入原子性另验|
 |storage_serve_try|存储所有者单线程维护每条链路。核对请求和写权限，最多调用一次 transfer。回调在该线程内完成，需要自行限制耗时|待发回复优先。FULL 只重试应答，避免重复 I/O。返回 OK 表示应答已提交，介质结果在回复内|
 |storage_memory|在 SsStorageVolume 中按编号定位 RAM 或只读 ROM，文件范围内最多 32 字节。读到 output，写从 op 取数据|线性于块长。不存在 NOT_FOUND，跨界 INVALID，写 ROM 返回 DENIED|
 |diagnostics_submit_try|指定日志、二进制或故障通道及每线程独立的饱和计数器。复制 0–48 字节并尝试入队，持久化交给接收端|最多一次发送。FULL 累加 dropped_full，非法或不可用分别返回 INVALID、UNAVAILABLE|
 |diagnostics_take_try|尝试领取一个 SsDiagnosticRecord 和 SsRecordInfo，核对版本、通道及长度。只有 OK 更新输出|最多一次读取。EMPTY、EXPIRED、INVALID 或 UNAVAILABLE|
 
-所有存储函数使用 `SsStorageResult`，诊断函数使用 `SsDiagnosticResult`。表中简写分别加 `SS_STORAGE_` 或 `SS_DIAGNOSTIC_`。记录的排队时间计入超时，后端执行所需时间和对介质的真实影响由所有者约束。合成故障记录不能代替内核异常现场。
+除返回指针的 `store_buffer` 与返回 `SsResult` 的驱动入口外，存储服务函数使用 `SsStorageResult`，诊断函数使用 `SsDiagnosticResult`。表中简写分别加 `SS_STORAGE_` 或 `SS_DIAGNOSTIC_`。记录的排队时间计入超时，后端执行所需时间和对介质的真实影响由所有者约束。合成故障记录不能代替内核异常现场。
 
 ## CAN FD
 
-具备 FDCAN1 且 init 为 1 的工程提供 ss_driver_fdcan_send_try 和 ss_driver_fdcan_receive_try，Rust 对应 Device::fdcan_send 和 Device::fdcan_receive。仅允许线程上下文。11 位标准 ID 同时受应用 read/write 授权区间约束。settings.rx_id 默认为 0x123，硬件使用单个精确 ID 过滤器，默认内部回环。若要外部总线，需显式设置 external = 1 并指定全部引脚。名义速率固定 500 kbit/s，未启用 BRS 或自动重发。
+具备 FDCAN1 且 init 为 1 的工程提供 ss_driver_fdcan_send_try 和 ss_driver_fdcan_receive_try，Rust 对应 Device::fdcan_send 和 Device::fdcan_receive。仅允许线程上下文。11 位标准 ID 同时受应用 read/write 授权区间约束。settings.rx_id 默认为 0x123，硬件使用单个精确 ID 过滤器，默认内部回环。若要外部总线，需显式设置 external = 1 并指定全部引脚。旧工程默认名义速率 500 kbit/s、单次发送。可通过[原生驱动配置](STM32_DRIVERS.md)显式选择位时序、过滤器、硬件自动重发及有界重试。需要 BRS、扩展 ID 或发送终态时请使用 `can_submit_try` 及 `can_status`。
 
 发送数据为当前栈中的连续字节，长度允许 0 至 8、12、16、20、24、32、48 和 64，不自动补长。接收参数为四字节对齐的栈内 SsCanFdPayload，含 u32 长度及 64 个字节。同步复制后不保留调用者指针。发送成功表示已提交硬件队列，不代表远端确认。无匹配待收帧或队列满时返回 SS_WOULD_BLOCK。错误 ID 或帧类型不会取走队首，应用必须按约定接收。传统 can_send 与 can_receive_try 继续处理四字节经典 CAN 帧。仅在固件包含该外设时链接 CAN FD 入口。
 
@@ -218,7 +267,7 @@ ss-comm 还提供 Stream、Messages、Mailbox、WaitSet、Shared、Pool 和 Rpc�
 
 ## Rust 使用边界
 
-Rust SDK 对固定 C ABI 的每个入口提供方法或函数。[索引](API_INDEX.md)从签名和调用关系生成。所用接口、架构和配置仍须匹配，缺少对应功能的镜像可能没有链接符号。工程生成的命令分发助手仍以工程配置为准。
+Rust SDK 包装公共操作，部分仅供 C 适配器或应用库使用的入口没有直接 Rust 方法。[索引](API_INDEX.md)从签名和调用关系生成。所用接口、架构和配置仍须匹配，缺少对应功能的镜像可能没有链接符号。工程生成的命令分发助手仍以工程配置为准。
 
 - [动态资源](../examples/rust_dynamic)使用 `ss::dynamic`。`Allocation::bytes_mut` 只暴露请求的长度，在借用期间不能归还。`release` 成功后再访问会返回 `STALE`。`Drop` 尝试释放，调用 `ss::exit` 前应先离开相关作用域。动态线程和 IPC 票据可复制，`destroy` 使其他副本失效。票据不是资源本身，丢弃票据不会销毁资源。`Object::apply_try` 不等待。
 - [混合控制台](../examples/rust_console)使用 `ss::app` 查询状态并提交生命周期请求。被接受的操作由调度器应用，应核对状态和代数。`service::shell_execute` 以 `CStr` 为输入，返回值借用输出缓冲区。`command_collect_try` 成功只表示已取回响应，处理结果还需检查 `status`。文件读取要求完整范围有效。

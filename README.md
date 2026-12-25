@@ -4,17 +4,19 @@
 
 SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控制和其他嵌入式工程。内核用 Rust `no_std` 实现。一个工程可以同时包含 C 和 Rust 线程，按应用划分资源和故障边界。小工程只启用要用的功能，需要隔离时再为各应用配置 MPU、时间窗和设备权限。
 
-[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [移植](docs/PORTING.md) · [离线验收页](docs/acceptance/CURRENT.html) · [验收矩阵](docs/acceptance/MATRIX.md) · [工程报告](docs/acceptance/ENGINEERING.md) · [双向追踪](docs/acceptance/TRACEABILITY.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
+**[v0.1.0-alpha.1 本地候选版](docs/ALPHA_RELEASE.md)** · [变更记录](CHANGELOG.md) · [三板性能与资源](docs/PERFORMANCE.md) · [已知问题](docs/KNOWN_ISSUES.md)
+
+先用 `components` 跑通 C 与 Rust 通信，或用 [dual_storage](examples/dual_storage/README.md) 试验两个独立的 Protected 记录服务。当前可本地评估，公开分发仍在[核查](docs/LICENSE_REVIEW.md)。原生卡与外置 NOR 部分能力为 Experimental。
+
+[开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [STM32 料号与构建记录](docs/STM32_SUPPORT.md) · [移植](docs/PORTING.md) · [离线验收页](docs/acceptance/CURRENT.html) · [验收矩阵](docs/acceptance/MATRIX.md) · [四板验证与未决项](tests/alpha/CLOSEOUT.md) · [调度分析](docs/acceptance/ALPHA_SUPPLY.md) · [双向追踪](docs/acceptance/TRACEABILITY.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
 
 ## 快速开始
 
-使用[当前工程包](docs/WINDOWS.md)时，解压后先核对 `manifest.json` 中的版本和文件，运行 `python scripts/release.py --check-installed`。如果拿到的是[历史 R1 便携包](docs/WINDOWS.md)，完整解压后打开顶层的 `START.html`，选择板型和工程。页面会列出对应的 RAM、Flash、已运行的实板记录和构建命令。
+首次使用建议选择 [Windows x64 开发包](docs/WINDOWS.md)。完整解压到短路径，进入含 `manifest.json` 的目录。用 Python 3.11 或更新版本运行 `python scripts/release.py --check-installed`。只需查结果时，可以直接打开[离线验收页](docs/acceptance/CURRENT.html)。
 
 Windows x64 用户可以解压整个 SDK，直接打开 `dist\SSStudio.exe`，或在解压根目录使用 PowerShell 7。编译固件还需要 Rust 1.90、目标标准库和 Arm GNU Toolchain 14.3.Rel1。仿真需要 QEMU 和 Arm GDB，Protected 需要 Lean 4.19.0。参考[工具与环境](docs/WINDOWS.md)配置 PATH 或 `SS_TOOLS`。环境脚本仅修改当前会话。
 
-想并排查看三款芯片的资源用量时，加载环境后运行 `python scripts/prepare-examples.py 'D:\Projects\ThreeBoards'`，在新目录打开 `START.html`。可用 `--sources-only` 只创建并校验配置。见[准备参考工程](docs/WINDOWS.md#准备参考工程)。
-
-已经拿到[历史三板示例工程包](docs/WINDOWS.md)时，先在 SSStudio 中打开对应型号下的 `minimal` 或 `pipeline`。后者演示 Protected 下两个 C 应用与一个 Rust 应用按窗口传递和核对样本。另一个 `records` 用于故障验收，正常测试会主动触发一次异常。
+在图形界面中选择「新建工程 → components」，选择目标型号，保存后依次验证、构建和复核。也可以在解压根目录运行下列命令。
 
 ```powershell
 . .\scripts\env.ps1
@@ -27,11 +29,13 @@ ss verify $p
 ss report $p
 ```
 
-从 Git 源码开始时，先加载同一环境脚本，再运行 `rustup target add thumbv7em-none-eabihf` 和 `cargo build --locked -p ss-cli -p ss-verify`。新工程使用尚未存在的目录。上面的步骤生成和检查 `.ss/build/firmware.elf`，不会连接板卡。`.ss/build/report.md` 给出布局、Flash、RAM 与检查结果。可加 `--json` 供编辑器或脚本读取。
+从 Git 或 SDK 源码包开始时，先加载同一环境脚本，再运行 `rustup target add thumbv7em-none-eabihf` 和 `python scripts/build-cli.py`。后者会在 Windows 中文目录下自动分离工具的链接输出，见[从源码包开始](docs/WINDOWS.md#从源码包开始)。新工程使用尚未存在的目录。上面的步骤生成和检查 `.ss/build/firmware.elf`，不会连接板卡。`.ss/build/report.md` 给出布局、Flash、RAM 与检查结果。可加 `--json` 供编辑器或脚本读取。
 
 **先在电脑上跑通。** `ss test $p` 运行模板的 CPU 仿真，`ss verify $p --simulation` 单独核对 `.ss/simulation`。只将实际目标构建的镜像用于烧录。外设依赖不满足的模板可能只支持目标构建。
 
 **添加应用。** 打开 [hardware.toml](examples/components/hardware.toml) 核对芯片、时钟和可用资源，在 [system.toml](examples/components/system.toml) 选择运行模式、线程、通信和权限。模板的 C 采样线程发布数据，Rust 线程读取最新状态。按[应用开发教程](docs/APPLICATION_DEVELOPMENT.md)添加第三个线程并再次构建。
+
+**准备三板工程。** 加载环境后运行 `python scripts/prepare-examples.py 'D:\Projects\ThreeBoards'`，在新目录打开 `START.html`。用 `--sources-only` 可只创建并校验配置。见[准备参考工程](docs/WINDOWS.md#准备参考工程)。
 
 ## 第一次上板
 
@@ -39,10 +43,12 @@ ss report $p
 
 | 型号 | 内核 | 起步配置 | 本轮范围 |
 | --- | --- | --- | --- |
-| STM32F407VET6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [HSI 16、PLL 96 MHz](docs/acceptance/BOARD_CHANGES.md) · [I²C OLED](examples/display_demo) |
-| STM32G474RCT6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [HSI 16、PLL 80 MHz](docs/acceptance/BOARD_CHANGES.md) · [跨板通信](examples/multiboard_demo) |
-| STM32H743ZIT6 | Cortex-M7 | 64 MHz，Flash 前 128 KiB | [HSI 64、PLL 128 MHz](docs/acceptance/BOARD_CHANGES.md) · [外接 NOR](examples/storage_demo) |
+| STM32F407VET6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [HSI 16、PLL 96](docs/acceptance/BOARD_CHANGES.md) / [144 MHz](docs/PERFORMANCE.md) · [I²C OLED](examples/display_demo)、[实卡和双端通信](tests/alpha/FOUR_BOARDS.md) |
+| STM32G474RCT6 | Cortex-M4F | 16 MHz，Flash 前 128 KiB | [HSI 16、PLL 80](docs/acceptance/BOARD_CHANGES.md) / [120 MHz](docs/PERFORMANCE.md) · [跨板通信](examples/multiboard_demo) |
+| STM32H743ZIT6 | Cortex-M7 | 64 MHz，Flash 前 128 KiB | [HSI 64、PLL 128](docs/acceptance/BOARD_CHANGES.md) / [160 MHz](docs/PERFORMANCE.md) · [外接 NOR](examples/storage_demo)、[独立卡与 NOR](tests/alpha/FIELD30.md) |
 | STM32F103C8T6 | Cortex-M3 | 8 MHz，64 KiB，`minimal` | [Standard 交叉构建和 CPU 代理](docs/F103.md)，没有本型号实板结果 |
+
+**核对板卡和启动地址。** G474RC 是构建配置，实测台架为 G474RET6，不能由此声称 RCT6 已单独验证。默认镜像从 `0x08000000` 开始，覆盖已有启动程序。带升级分区的设备先读[布局说明](docs/SAFETY_MANUAL.md#已有启动程序的板卡)。
 
 下面是 F407VE 和 CMSIS-DAP 的例子。先断开功率输出和危险负载，确认已有固件可被覆盖。选择目标探针，检查 `ss identify` 的型号和读回值。SWD 识别不能单独判定芯片封装。板名与型号以自己的 `hardware.toml` 为准。
 
@@ -82,6 +88,7 @@ ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI -
 | 读传感器、收串口或使用 DMA | [分步事务](docs/STEPPED_IO.md) · [设备权限](docs/DEVICE_PERMISSIONS.md) · [第三方驱动包](docs/DRIVER_PACKAGES.md) |
 | 打开日志、命令和 Shell | [服务指南](docs/SERVICE_GUIDE.md) · [服务模板](examples/services) |
 | 支持另一块板或处理器 | [板卡与 CPU 移植](docs/PORTING.md) · [静态检查](docs/PORT_STATIC.md) |
+| 分开记录采样、日志和故障 | [存储服务与介质授权](docs/STORAGE.md) · [双实例示例](examples/dual_storage) |
 | 检查改动影响和剩余风险 | [增量复查](docs/INCREMENTAL.md) · [已知边界](docs/KNOWN_ISSUES.md) · [安全手册](docs/SAFETY_MANUAL.md) |
 
 ## 图形开发工具
@@ -102,6 +109,6 @@ ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI -
 
 ## 参与开发
 
-请先读[贡献约定](CONTRIBUTING.md)和[第三方依赖](docs/DEPENDENCIES.md)。本仓库根许可证待权利人决定。第三方许可证只适用于对应组件。
+请先读[贡献约定](CONTRIBUTING.md)和[第三方依赖](docs/DEPENDENCIES.md)。SSRTOS 自研部分采用 [MIT](LICENSE)，版权行为 `Copyright (c) 2026 SSRTOS Contributors`。允许商用、修改和再分发，请在副本或实质部分保留版权和许可声明。用户自己的应用可自行选择许可，无须公开业务源码。第三方组件保留[各自条款](THIRD_PARTY.md)。修改后请按差异重新验证，原有结论只覆盖记录的版本、配置、制品和条件。见[分发核查表](docs/LICENSE_REVIEW.md)。
 
 [当前进度](docs/STATUS.md) · [维护与历史记录](docs/history/README.md)

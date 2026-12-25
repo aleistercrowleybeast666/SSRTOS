@@ -43,7 +43,7 @@ impl Facts {
             // Grouping only affects Decidable instance search. A fifth route
             // with two membership checks exceeds Lean 4.19's instance size.
             let width = match *name {
-                "Endpoints" | "Grants" => 3,
+                "Endpoints" | "Grants" | "SpiTargets" => 3,
                 "Route" => 4,
                 _ => 8,
             };
@@ -226,11 +226,13 @@ fn endpoint_facts(
     let (lo, hi) = (g.first, g.last);
     let rw = bits % 4;
     let rx = d.parameter;
+    let routed = d.route.is_some();
+    let single_spi=d.dma && d.route.as_ref().is_some_and(|r|r.words[5]&64!=0);
     f.add("Endpoints", format!(
-        "{} = true ∧ {lo} ≤ {hi} ∧ {hi} < 4294967296 ∧ ({bits} / 4 % 8 > 0 → {hi} = 0) ∧ ({bits} ≥ 32 → {} = true ∧ {hi} = 0) ∧ {bits} % 4 = {rw}",
+        "{} = true ∧ {lo} ≤ {hi} ∧ {hi} < 4294967296 ∧ ({bits} / 4 % 8 > 0 → {hi} = 0) ∧ ({bits} ≥ 32 → {} = true ∧ ({routed} = true ∨ {hi} = 0)) ∧ {bits} % 4 = {rw}",
         d.enabled, d.dma
     ));
-    if matches!(g.device.as_str(), "TIM1" | "TIM2") && d.mask != 0 {
+    if d.route.is_none() && matches!(g.device.as_str(), "TIM1" | "TIM2") && d.mask != 0 {
         f.add(
             "Endpoints",
             format!(
@@ -249,25 +251,100 @@ fn endpoint_facts(
         return Ok(());
     }
     let check = match g.device.as_str() {
-        "USART1" | "USART2" => format!("{hi} = 0"),
-        "SPI1" => format!("{hi} = 0 ∧ {rw} = 3"),
-        "I2C1" | "I2C2" => format!("8 ≤ {lo} ∧ {hi} ≤ 119"),
+        name if ss_config::routing::uart(name) => format!("{hi} = 0"),
+        n if ss_config::routing::spi(n) && !d.selects.is_empty() => {
+            let count=d.selects.len();
+            // All selected formats must refer to this physical controller
+            // and each software latch must identify a distinct output.
+            let ports:Vec<_>=d.route.iter().chain(d.selects.iter()).collect();
+            for (i,p) in ports.iter().enumerate(){
+                if single_spi {
+                    f.add("SpiTargets",format!("{} / 64 % 2 = 1",p.words[5]));
+                }
+                let bit=p.words[4].trailing_zeros();
+                f.add("SpiTargets",format!("{} = {} ∧ 0 < {} ∧ {} = 2 ^ {bit} ∧ {bit} < 16",p.hw.base,ports[0].hw.base,p.words[3],p.words[4]));
+                for other in &ports[..i]{
+                    f.add("SpiDistinct",format!("{} ≠ {} ∨ {} ≠ {}",p.words[3],other.words[3],p.words[4],other.words[4]));
+                }
+            }
+            let access=if single_spi {format!("0 < {rw} ∧ {bits} ≥ 32")} else {format!("{rw} = 3")};
+            format!("{access} ∧ {hi} ≤ {count} ∧ {count} ≤ 7 ∧ {rx} % 256 = {count} ∧ 0 < {rx} / 256 ∧ {routed} = true")
+        }
+        n if ss_config::routing::spi(n) && single_spi => {
+            let format=d.route.as_ref().ok_or("SPI DMA requires static route")?.words[5];
+            format!("{hi} = 0 ∧ 0 < {rw} ∧ {bits} ≥ 32 ∧ {format} / 64 % 2 = 1")
+        }
+        n if ss_config::routing::spi(n) => format!("{hi} = 0 ∧ {rw} = 3"),
+        n if ss_config::routing::i2c(n) && d.route.as_ref().is_some_and(|p|p.words[5]&(1<<26)!=0) => {
+            let flags=d.route.as_ref().map_or(0,|p|p.words[5]);
+            format!("{flags} / 67108864 % 2 = 1 ∧ {hi} < 1024 ∧ {} = 1",d.mask)
+        }
+        n if ss_config::routing::i2c(n) => format!("8 ≤ {lo} ∧ {hi} ≤ 119"),
+        n if ss_config::can::instance(n)&&d.can.is_some() => format!(
+            "{} = true ∧ ({hi} < 2048 ∨ (2147483648 ≤ {lo} ∧ {hi} < 2684354560))",
+            g.exclusive
+        ),
         "CAN1" => format!("{hi} < 2048"),
         "FDCAN1" => format!("{hi} < 2048 ∧ ({rw} % 2 = 1 → {lo} = {hi} ∧ {lo} = {rx} / 2)"),
+        n if ss_config::routing::timer(n) && d.route.is_some() => {
+            let mask = if rw == 1 { d.mask } else { d.outputs };
+            let ranges = (1..=4)
+                .map(|i| {
+                    format!(
+                        "({i} < {lo} ∨ {hi} < {i} ∨ {mask} / {} % 2 = 1)",
+                        1 << (i - 1)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(" ∧ ");
+            format!("{} = true ∧ (({rw} = 1 ∧ {hi} = 0) ∨ (({rw} = 1 ∨ {rw} = 2) ∧ 1 ≤ {lo} ∧ {hi} ≤ 4 ∧ {ranges}))",g.exclusive)
+        }
         "TIM1" | "TIM2" => format!(
             "({rw} = 1 ∧ {hi} = 0) ∨ ({rw} = 2 ∧ {lo} = 1 ∧ {hi} = 1 ∧ ({} = 1 ∨ {} = 1))",
             d.outputs, d.mask
         ),
-        "DAC" => format!("{lo} = 1 ∧ {hi} = 1 ∧ {rw} = 2"),
+        n if ss_config::dac::instance(n) => format!(
+            "1 ≤ {lo} ∧ {hi} ≤ 2 ∧ {rw} = 2 ∧ ({lo} = 1 → {} % 2 = 1) ∧ ({hi} = 2 → {} / 2 = 1) ∧ ({} = 1 → {} = true)",
+            d.outputs,d.outputs,d.parameter,g.exclusive
+        ),
+        "FLASH" if d.outputs>0 && rw==3 => format!(
+            "{mpu} = false ∧ {bits} = 3 ∧ {} = true ∧ {lo} = {} + 1024 * {} ∧ {} ≤ {lo} ∧ {hi} + 1 = {lo} + 1024 * {}",
+            g.exclusive,flash.start,d.mask,flash.end,d.outputs
+        ),
         "FLASH" => format!(
             "{mpu} = false ∧ {rw} = 1 ∧ {} ≤ {lo} ∧ {hi} < {} ∧ {lo} % 4 = 0 ∧ {hi} % 4 = 3",
             flash.start, flash.end
         ),
+        "QUADSPI" | "SDIO" | "SDMMC1" | "SDMMC2" if rx != 0 => {
+            let end = if g.device == "QUADSPI" {
+                2048u64
+            } else {
+                1u64 << 32
+            };
+            format!("({rx} = 1 ∨ {rx} = 2) ∧ ({bits} = 1 ∨ ({bits} = 3 ∧ {rx} = 2)) ∧ {} = true ∧ {hi} < {end}", g.exclusive)
+        }
+        "DMA2D"=>{
+            let (width,height)=(rx&0xffff,rx>>16);
+            f.add("Endpoints",format!(
+                "{rx} = {height} * 65536 + {width} ∧ 0 < {width} ∧ {width} ≤ 1024 ∧ 0 < {height} ∧ {height} ≤ 1024 ∧ 2 * {width} * {height} ≤ 262144 ∧ (2 * {width} * {height}) % 32 = 0"
+            ));
+            format!("{lo} = 0 ∧ {hi} = 0 ∧ {bits} = 35 ∧ {} = true ∧ {} = 1 ∧ {} = 0",g.exclusive,d.mask,d.pins.len())
+        }
+        "FMC"=>format!("{mpu} = false ∧ {} = true ∧ {bits} = {rw} ∧ {lo} % 4 = 0 ∧ {hi} % 4 = 3 ∧ {hi} < {rx}",g.exclusive),
+        n if ss_config::lptim::instance(n)=>format!("{hi} = 0 ∧ {bits} = 3 ∧ {} = true ∧ {routed} = true ∧ {rx} > 0",g.exclusive),
+        "USB"=>format!("{hi} = 0 ∧ {bits} = 3 ∧ {} = true",g.exclusive),
+        "RTC"|"WWDG"|"IWDG"=>format!("{hi} = 0 ∧ {bits} = {rw} ∧ ({rw} ≥ 2 → ({} = true ∧ {rx} ≥ 2147483648))",g.exclusive),
         "QUADSPI" => format!("{rw} = 1 ∧ {hi} ≤ 64"),
-        "SDIO" | "SDMMC1" if rx == 1 => format!("{rx} = 1 ∧ {bits} = 1 ∧ {} = true", g.exclusive),
-        "SDIO" | "SDMMC1" => format!(
+        "SDIO" | "SDMMC1" | "SDMMC2" => format!(
             "{rw} = 3 ∧ {lo} = {hi} ∧ ({lo} = 0 ∨ {lo} = 8 ∨ {lo} = 13 ∨ {lo} = 41 ∨ {lo} = 55)"
         ),
+        n if ss_config::scan::adc(n) && d.route.is_some() => {
+            let mask = d.route.as_ref().unwrap().words[1];
+            for ch in lo..=hi.min(19) {
+                f.add("Endpoints", format!("{mask} / (2 ^ {ch}) % 2 = 1"));
+            }
+            format!("{} = true ∧ {rw} = 1 ∧ {hi} < 20", g.exclusive)
+        }
         "ADC1" | "ADC3" if lo >= 17 => {
             format!("{rw} = 1 ∧ {lo} = {hi} ∧ {hi} = {rx} ∧ 17 ≤ {rx} ∧ {rx} ≤ 19")
         }
@@ -445,6 +522,67 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     let mut used = BTreeMap::<usize, (usize, bool)>::new();
     let devices = p.resolve_devices()?;
     let base = p.chip()?.flash;
+    let dma_routes = p.dma_plan()?;
+    if !dma_routes.is_empty() {
+        let mut lines = Vec::new();
+        let mut buffers = Vec::new();
+        let n = p.burst_slots()?;
+        let d3=p.bdma_slots()?;
+        let main=n-d3;
+        if d3!=0 {
+            f.add("Grants",format!("{d3} ≤ 8 ∧ {d3} * 64 ≤ 65536 ∧ {main} + {d3} = {n}"));
+        }
+        if h.devices.iter().any(|dev| dev.dma.is_some()) {
+            lines.push(if p.chip()?.driver == "f407" { 7 } else { 1 });
+        }
+        for &[dev, app, tx, tx_request, rx, rx_request, out, input] in &dma_routes {
+            f.add(
+                "Grants",
+                format!(
+                    "{dev} < {} ∧ {app} < {count} ∧ 0 < {tx} + {rx}",
+                    devices.len()
+                ),
+            );
+            for (line, request, slot) in [(tx, tx_request, out), (rx, rx_request, input)] {
+                if line != 0 {
+                    lines.push(line);
+                    buffers.push(slot);
+                    f.add(
+                        "Grants",
+                        if line>16 {
+                            format!("16 < {line} ∧ {line} ≤ 24 ∧ {main} ≤ {slot} ∧ {slot} < {n} ∧ 9 ≤ {request} ∧ {request} ≤ 14")
+                        } else {
+                            format!("0 < {line} ∧ {line} ≤ 16 ∧ {slot} < {main} ∧ {request} < 128")
+                        },
+                    );
+                } else {
+                    f.add("Grants", format!("{slot} = 255 ∧ {request} = 0"));
+                }
+            }
+        }
+        f.add(
+            "Grants",
+            format!("({lines:?} : List Nat).Nodup ∧ ({buffers:?} : List Nat).Nodup"),
+        );
+    }
+    if p.has_frames(){
+        let layout=p.frame_plan()?;
+        let mut cursor=[0u32;2];
+        for [dev,n,tx,rx] in layout.windows{
+            f.add("Grants",format!("{dev} < {} ∧ 64 < {n} ∧ {n} ≤ 4096",devices.len()));
+            for offset in [tx,rx].into_iter().filter(|v|*v!=ss_config::frames::ABSENT){
+                let bank=(offset>>31) as usize;
+                let pos=offset&0x7fff_ffff;
+                let top=[layout.main_bytes,layout.d3_bytes][bank];
+                let prev=cursor[bank];
+                // Disjoint line-aligned slices. No physical timing or device claims.
+                f.add("Grants",format!("{prev} ≤ {pos} ∧ {pos} % 32 = 0 ∧ {pos} + {n} ≤ {top}"));
+                cursor[bank]=pos+n;
+            }
+        }
+        let d3=p.bdma_slots()?;
+        f.add("Grants",format!("{d3} * 64 + {} ≤ 65536 ∧ {} ≤ {}",layout.d3_bytes,layout.main_bytes,h.ram_bytes));
+    }
     let mut caps = 0usize;
     for (ai, a) in s.apps.iter().enumerate() {
         for grant in &a.permissions {
@@ -455,7 +593,38 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
                 .unwrap();
             let mask = grant.rights.iter().fold(0u8, |mask, r| mask | right_bit(r));
             let exclusive = grant.exclusive;
-            let dma = h.devices[d].dma.is_some();
+            let rule = if let Some(&[_, owner, tx, _, rx, _, _, _]) =
+                dma_routes.iter().find(|r| r[0] as usize == d)
+            {
+                if ss_config::routing::spi(&h.devices[d].name) && h.devices[d].settings.get("half_duplex")==Some(&1) {
+                    let fmt=devices[d].route.as_ref().ok_or("missing single-line SPI route")?.words[5];
+                    let bounded=p.chip()?.driver=="h743";
+                    format!("{fmt} / 64 % 2 = 1 ∧ {mask} ≥ 32 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ ({mask} % 2 = 1 → 0 < {rx} ∧ {bounded} = true) ∧ ({mask} / 2 % 2 = 1 → 0 < {tx})")
+                } else if h.devices[d].split_uart() {
+                    let words=devices[d].route.as_ref().ok_or("missing split serial route")?.words;
+                    let read=(words[5] >> 25) & 1;
+                    let write=(words[5] >> 24) & 1;
+                    let cr=words[1] >> 2 & 3;
+                    // DMA and CPU are mutually exclusive for each direction.
+                    format!("{mask} ≥ 32 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ {cr} = 3 ∧ {read} + {write} = 1 ∧ ({tx} = 0 ↔ {write} = 1) ∧ ({rx} = 0 ↔ {read} = 1) ∧ ({mask} % 2 = 1 → 0 < {rx} + {read}) ∧ ({mask} / 2 % 2 = 1 → 0 < {tx} + {write})")
+                } else if h.devices[d].clearable() && mask == 8 {
+                    format!(
+                        "{mask} = 8 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ {} = 0 ∧ {} = 0",
+                        grant.first, grant.last
+                    )
+                } else {
+                    format!("{mask} ≥ 32 ∧ {exclusive} = true ∧ {owner} = {ai} ∧ ({mask} % 2 = 1 → 0 < {rx}) ∧ ({mask} / 2 % 2 = 1 → 0 < {tx})")
+                }
+            } else if h.devices[d].name=="DMA2D" {
+                let bytes=p.raster_bytes().ok_or("missing DMA2D surface")?;
+                let param=devices[d].parameter;
+                format!("{mask} = 35 ∧ {exclusive} = true ∧ {bytes} = 2 * ({param} % 65536) * ({param} / 65536) ∧ {} = false",h.devices[d].dma.is_some())
+            } else {
+                format!(
+                    "{mask} ≥ 32 → {} = true ∧ {mask} / 2 % 2 = 1",
+                    h.devices[d].dma.is_some()
+                )
+            };
             endpoint_facts(
                 &mut f,
                 &h.bound_permission(grant),
@@ -464,7 +633,7 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
                 base..base + h.flash_bytes,
                 k.mpu,
             )?;
-            f.add("Grants",format!("{ai} < {count} ∧ {d} < {} ∧ {} ≤ {} ∧ 0 < {mask} ∧ {mask} < 64 ∧ ({mask} / 4 % 8 > 0 → {exclusive} = true) ∧ ({mask} ≥ 32 → {dma} = true ∧ {mask} / 2 % 2 = 1)",h.devices.len(),grant.first,grant.last));
+            f.add("Grants",format!("{ai} < {count} ∧ {d} < {} ∧ {} ≤ {} ∧ 0 < {mask} ∧ {mask} < 64 ∧ ({mask} / 4 % 8 > 0 → {exclusive} = true) ∧ ({rule})",h.devices.len(),grant.first,grant.last));
             if let Some((owner, prev)) = used.insert(d, (ai, exclusive)) {
                 f.add(
                     "Grants",

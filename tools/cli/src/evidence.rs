@@ -234,6 +234,10 @@ fn markdown(report: &Value) -> String {
     }
     md += "\n本次结论仅汇总构建制品。实板观测和用户项目的时限另列。\n\n";
     md+=&format!("|资源|字节|\n|---|---:|\n|Flash 编程内容|{}|\n|BIN（包含填充）|{}|\n|RAM 装载与预留|{}|\n|异常栈|{}|\n|应用线程栈合计|{}|\n|运行时结构体|{}|\n|其中系统服务|{}|\n\n",flash["programmed_bytes"],flash["raw_bin_bytes"],ram["loaded_or_reserved"],ram["msp"],ram["thread_stacks"],ram["compiler_layout"]["runtime"],ram["compiler_layout"]["services"]);
+    if let Some(n) = ram["dedicated_sram4_bytes"].as_u64().filter(|&n|n>0) {
+        md = md.replace("|RAM 装载与预留|","|主 RAM 装载与预留|");
+        md += &format!("BDMA 在 SRAM4 独立预留 {n} 字节。含主 RAM 合计 {} 字节。\n\n",ram["all_banks_bytes"]);
+    }
     if let Some(load) = flash["elf_load_bytes"].as_u64() {
         md = md.replace("Flash 编程内容", "Flash 有效内容（HEX）");
         md += &format!(
@@ -300,8 +304,16 @@ fn markdown(report: &Value) -> String {
             dma["bytes"], dma["alignment"], dma["coherency_required"]
         );
     }
+    if let Some(start)=image["internal_data"]["start"].as_u64(){
+        let f=&image["internal_data"];
+        let scope=if f["rww"]==true {"另一个 Bank，待实测并发访问"}else{"维护模式，同 Bank 擦写可能阻塞取指"};
+        md+=&format!("片内数据区 0x{start:08X} 起 {} B，擦除单元 {} B，编程单位 {} B。{scope}。\n\n",f["bytes"],f["erase_bytes"],f["program_bytes"]);
+    }
     if let Some(capacity) = image["sdram"]["bytes"].as_u64() {
-        md += &format!("外部 SDRAM 规划容量 {capacity} B，刷新计数 {}，计入链接 0 B。未初始化，尚需核对器件和 PCB。\n\n",
+        let state=if image["sdram"]["startup_enabled"]==true {
+            "镜像包含 FMC 启动与授权窗口，板上访问和刷新待测"
+        }else{"仅试算，未启用 FMC"};
+        md += &format!("外部 SDRAM 容量 {capacity} B，刷新计数 {}，计入链接 0 B。{state}。\n\n",
             image["sdram"]["sdrtr_count"]);
     }
     md += "|应用|线程预留|独立映像|私有数据及 BSS|\n|---|---:|---:|---:|\n";
@@ -522,6 +534,7 @@ pub(super) fn complete(
 pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallible<Value> {
     let dir = dir.canonicalize()?;
     let _lock = output::inspect(&dir)?;
+    let root=&crate::sdk_link::resolve(root,&dir)?;
     let project = Project::read(&dir)?;
     let protected = project.system.mode == Mode::Protected;
     let out = dir
@@ -590,7 +603,7 @@ pub(super) fn query(root: &Path, dir: &Path, action: &str, sim: bool) -> Fallibl
         crate::gen::selection::audit(&project, sim, &cmds)?;
     }
     if protected {
-        policy::audit(&out, &cmds, project.chip()?)?;
+        policy::audit(&out, &cmds, &project.chip()?)?;
     }
     let image = ss_verify::inspect(&dir, &out, sim)?;
     let image_report = fs::read(out.join("image.json"))?;

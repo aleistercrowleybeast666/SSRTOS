@@ -133,7 +133,7 @@ F407VE、G474RC、H743ZI 都能构建、烧录并运行隔离开发镜像，且�
 | 编号 | 状态 | 要求和可复核结果 | 残余风险与关闭条件 |
 |---|---|---|---|
 | O01 | 部分验证 | [Safety Manual](SAFETY_MANUAL.md)、[贡献说明](../CONTRIBUTING.md)、[复现步骤](../tests/assurance/README.md)划分维护者、应用、集成、独立审查及社区职责 | 已有三份实测镜像的[本地打包与复核流程](../tests/assurance/README.md)，仍缺正式维护承诺、独立版本签署、受控长期二进制与台架归档。Git 摘要只能识别材料 |
-| O02 | 未验证 | 仓库根许可尚未确定。[第三方许可](DEPENDENCIES.md)不能授予 SSRTOS 自有源码的使用权 | 权利人选择适合的许可证后再声明开源授权，核对历史贡献、示例和分发包。可参考 [GitHub 仓库许可说明](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) |
+| O02 | 已验证 | 自研部分使用 [MIT](../LICENSE)，第三方原文及排除清单见[分发核查表](LICENSE_REVIEW.md) | 每次更新组件后复核，历史候选方案留档。权利核对和公开发布决定分别管理。 |
 | O03 | 未验证 | 已准备[长期门槛与数据校验](LONG_VERIFICATION.md)。本轮未运行 24 小时以上试验、大规模重复、环境或辐射试验 | 任务约束、合格环境、仪器、验收限值与审查人确定后执行。历史 [分段观察](SOAK.md)不能拼接为连续达标 |
 | O04 | 不适用 | 本轮不申请汽车、民航、航天或工业认证。参考范围见[报告说明](#参考依据和采用程度)和[使用边界](SAFETY_MANUAL.md) | 未来若选定任务标准，应重新裁剪适用清单、分类、独立性与正式交付要求 |
 

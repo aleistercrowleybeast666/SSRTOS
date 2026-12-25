@@ -1,0 +1,97 @@
+{
+  "cli": "a525d6101f960e2fdb037035ee238e29d4affc0d1209254a057f0cd54d2c9ef4",
+  "results": {
+    "c071": {
+      "artifact": "PASS",
+      "binary": "462e2d4512e6e1e15c497cb5a5fddcabf07c1eda461f9299887008cb8a5ea6ea",
+      "elf": "d855b3ef9c822892a1325f6c1d37d9fa8fcaf9761a46d191343bab874baceaa4",
+      "enabled": [
+        "GPIOA",
+        "GPIOB",
+        "USART2",
+        "SPI1"
+      ],
+      "flash": 11484,
+      "hardware": "UNKNOWN",
+      "hz": 48000000,
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "6521678accbbe99785781a5ab14867be7b6021185bc1e5cf8f6ca07e5fecb984",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "ff9fb96d3751c8652dee2375bd1d102580deddfb14c57de92b53242ca3a6aeb2"
+      },
+      "mcu": "STM32C071FBP6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "protected_enabled": "rejected",
+      "ram": 5536,
+      "reimport": true,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "f407": {
+      "artifact": "PASS",
+      "binary": "fc41e711eeceda660affe72c3229193b3192064f04f6c124554068105745b5eb",
+      "elf": "a61865de94e7d6caddd07d508230d8d79e43c1411abeb1a85aa7a3c9ad84ac52",
+      "enabled": [
+        "SPI1"
+      ],
+      "flash": 9156,
+      "hardware": "UNKNOWN",
+      "hz": 16000000,
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "eee87061ebdf2343227b12b5b72acae145e686e1adfc635bc8b9e2419977db18",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "9e57fd2312c34b4b66d27ea96f620e6d05fd45a369cf73b37a3b2fe55f767072"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "protected_enabled": "rejected",
+      "ram": 5456,
+      "reimport": true,
+      "stale_rejected": false,
+      "theorem_count": null
+    },
+    "g071": {
+      "artifact": "PASS",
+      "binary": "276c73aecfc80b5ea7bdfa9ac61dc9afb31f79812d774988e3d4ddc8b1058252",
+      "elf": "03c5678e0cfdbbe94034ace07166023f843dfbd8655f27e920b70a4e6d5b5824",
+      "enabled": [
+        "SPI1",
+        "I2C1",
+        "USART1",
+        "GPIOB",
+        "TIM2"
+      ],
+      "flash": 15692,
+      "hardware": "UNKNOWN",
+      "hz": 16000000,
+      "inputs": {
+        ".gitattributes": "105d2f24c0f90383a8e6548c12a45f413ade0f96b3e121899d4ecc8f59fe0a61",
+        ".gitignore": "a2521898260f0bf34bcb6cc0b76e9f368d9216fe22580d5baa774061fdd4974e",
+        "blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+        "hardware.toml": "efa100fbd26bee64b96c222e4826d501f6a8b47012969929583c0a7f4ff4d9bb",
+        "ssrtos.lock": "d61b548ba05c47a0079cb32318e86adaef9ac770b743033fbf9990cea9298c39",
+        "system.toml": "f66c918d56b95938e0b9e8c72d6e89a88f82c8f57134ab82f02e67b231460948"
+      },
+      "mcu": "STM32G071KBT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "protected_enabled": "rejected",
+      "ram": 5720,
+      "reimport": true,
+      "remap_collision_rejected": true,
+      "stale_rejected": false,
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "799a8933bae3f9e3607fbc07fac8733844aac69132bfe718ec81e27816dddfa5"
+}

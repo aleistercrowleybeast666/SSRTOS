@@ -10,13 +10,19 @@ import = ["CubeMX IOC", "CMSIS SVD"]
 debug = ["openocd", "arm-none-eabi-gdb"]
 
 [family.f103]
+clock_controls = {peripheral = { RTC=["LSE","LSI"] }}
 series = "STM32F1"
 database = "stm32f103c8"
-clocks = []
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
 reference = []
 scope = "Standard cross-build and CPU proxy"
 
+[family.f103.preset]
+cpu_hz = 64000000
+clock = { source = "PLL_HSI", pll = {m = 2, n = 16, div = 1}, ahb_div = 1, apb1_div = 2, apb2_div = 1, voltage_scale = 1, flash_wait_states = 2 }
+
 [family.f407]
+clock_controls = { vdd_floor = true, outputs = ["PLL1Q"], auxiliary = { i2s = ["r"] }, peripheral = { RTC = ["LSE","LSI"], SDIO = ["PLL1Q"], USB = ["PLL1Q"] } }
 series = "STM32F4"
 database = "stm32f407vg"
 clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
@@ -27,7 +33,32 @@ scope = "F407VE by image, board and clock plan"
 cpu_hz = 96000000
 clock = { source = "PLL_HSI", pll = {m = 8, n = 192, div = 4}, ahb_div = 1, apb1_div = 4, apb2_div = 2, voltage_scale = 1, flash_wait_states = 4 }
 
+[family.f401]
+clock_controls = { vdd_floor = true, outputs = ["PLL1Q"], auxiliary = { i2s = ["r"] }, peripheral = { RTC = ["LSE","LSI"], SDIO = ["PLL1Q"], USB = ["PLL1Q"] } }
+series = "STM32F4"
+database = "stm32f407vg"
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
+reference = []
+scope = "F401 generated map. Board, VDD and oscillator require integration checks"
+
+[family.f401.preset]
+cpu_hz = 84000000
+clock = { source = "PLL_HSI", pll = {m = 8, n = 168, div = 4}, ahb_div = 1, apb1_div = 2, apb2_div = 1, voltage_scale = 2, flash_wait_states = 5 }
+
+[family.f411]
+clock_controls = { vdd_floor = true, outputs = ["PLL1Q"], auxiliary = { i2s = ["r"] }, peripheral = { RTC = ["LSE","LSI"], SDIO = ["PLL1Q"], USB = ["PLL1Q"] } }
+series = "STM32F4"
+database = "stm32f407vg"
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
+reference = []
+scope = "F411 generated map. Board, VDD and oscillator require integration checks"
+
+[family.f411.preset]
+cpu_hz = 96000000
+clock = { source = "PLL_HSI", pll = {m = 8, n = 192, div = 4}, ahb_div = 1, apb1_div = 2, apb2_div = 1, voltage_scale = 1, flash_wait_states = 5 }
+
 [family.g474]
+clock_controls = { outputs = ["PLL1P","PLL1Q"], peripheral = { RTC = ["LSE","LSI"] } }
 series = "STM32G4"
 database = "stm32g474re"
 clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
@@ -39,12 +70,49 @@ cpu_hz = 80000000
 clock = { source = "PLL_HSI", pll = {m = 4, n = 40, div = 2}, ahb_div = 1, apb1_div = 4, apb2_div = 2, voltage_scale = 1, flash_wait_states = 3 }
 
 [family.h743]
+clock_controls = { ldo = true, outputs = ["PLL1Q","PLL1R"], auxiliary = { pll2 = ["p","q","r"], pll3 = ["p","q","r"] }, peripheral = { RTC = ["LSE","LSI"] } }
 series = "STM32H7"
 database = "stm32h743zi"
-clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE"]
+clocks = ["HSI", "HSE", "PLL_HSI", "PLL_HSE", "CSI", "PLL_CSI"]
 reference = ["STM32H743ZIT6"]
 scope = "H743ZI by image, board, cache state and clock plan"
 
 [family.h743.preset]
 cpu_hz = 128000000
 clock = { source = "PLL_HSI", pll = {m = 16, n = 64, div = 2}, ahb_div = 2, apb1_div = 2, apb2_div = 2, voltage_scale = 3, flash_wait_states = 1 }
+
+[family.c031]
+clock_controls = { one_apb = true, prescalers = ["hsi_div","hsiker_div"], peripheral = { RTC = ["LSE","LSI"] } }
+series = "STM32C0"
+database = "stm32c0g0"
+clocks = ["HSI","HSE"]
+reference = []
+scope = "Armv6-M Standard port. Board wiring, program and timing unverified."
+
+[family.c031.preset]
+cpu_hz = 48000000
+clock = { source = "HSI", ahb_div = 1, apb1_div = 1, apb2_div = 1, voltage_scale = 1, flash_wait_states = 1 }
+
+[family.c071]
+clock_controls = { one_apb = true, prescalers = ["hsi_div","hsiker_div", "sys_div"], peripheral = { RTC = ["LSE","LSI"] } }
+series = "STM32C0"
+database = "stm32c0g0"
+clocks = ["HSI","HSE"]
+reference = []
+scope = "Armv6-M Standard port. Board wiring, program and timing unverified."
+
+[family.c071.preset]
+cpu_hz = 48000000
+clock = { source = "HSI", ahb_div = 1, apb1_div = 1, apb2_div = 1, voltage_scale = 1, flash_wait_states = 1 }
+
+[family.g071]
+clock_controls = { one_apb = true, prescalers = ["hsi_div"], outputs = ["PLL1P","PLL1Q"], peripheral = { RTC = ["LSE","LSI"] } }
+series = "STM32G0"
+database = "stm32c0g0"
+clocks = ["HSI","HSE", "PLL_HSI", "PLL_HSE"]
+reference = []
+scope = "Armv6-M Standard port. Board wiring, program and timing unverified."
+
+[family.g071.preset]
+cpu_hz = 64000000
+clock = { source = "PLL_HSI", pll = {m=1,n=8,div=2}, ahb_div = 1, apb1_div = 1, apb2_div = 1, voltage_scale = 1, flash_wait_states = 2 }

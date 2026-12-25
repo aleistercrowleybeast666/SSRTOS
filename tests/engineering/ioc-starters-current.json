@@ -1,0 +1,120 @@
+{
+  "cli": "a525d6101f960e2fdb037035ee238e29d4affc0d1209254a057f0cd54d2c9ef4",
+  "conditional_hypotheses": {
+    "STM32F103C8T6": [
+      "--hse-hz",
+      "8000000"
+    ],
+    "STM32F407VET6": [
+      "--vdd-min-mv",
+      "2700"
+    ],
+    "STM32H743ZGT6": [
+      "--ldo"
+    ]
+  },
+  "files": 29,
+  "rows": [
+    {
+      "adapter": true,
+      "as_supplied_clock": "derived",
+      "conditional_clock": "derived",
+      "files": 2,
+      "identified": true,
+      "mcu": "STM32C071FBP6",
+      "protected_starter": "FAIL",
+      "standard_starter": "PASS",
+      "unmapped_ips": 1
+    },
+    {
+      "adapter": true,
+      "as_supplied_clock": "derived",
+      "conditional_clock": "derived",
+      "files": 3,
+      "identified": true,
+      "mcu": "STM32C071FBP6",
+      "protected_starter": "FAIL",
+      "standard_starter": "PASS",
+      "unmapped_ips": 2
+    },
+    {
+      "adapter": true,
+      "as_supplied_clock": "unsupported",
+      "conditional_clock": "derived",
+      "files": 4,
+      "identified": true,
+      "mcu": "STM32F103C8T6",
+      "protected_starter": "FAIL",
+      "standard_starter": "PASS",
+      "unmapped_ips": 0
+    },
+    {
+      "adapter": true,
+      "as_supplied_clock": "unsupported",
+      "conditional_clock": "derived",
+      "files": 6,
+      "identified": true,
+      "mcu": "STM32F407VET6",
+      "protected_starter": "PASS",
+      "standard_starter": "PASS",
+      "unmapped_ips": 1
+    },
+    {
+      "adapter": true,
+      "as_supplied_clock": "unsupported",
+      "conditional_clock": "derived",
+      "files": 2,
+      "identified": true,
+      "mcu": "STM32F407VET6",
+      "protected_starter": "PASS",
+      "standard_starter": "PASS",
+      "unmapped_ips": 2
+    },
+    {
+      "adapter": true,
+      "as_supplied_clock": "derived",
+      "conditional_clock": "derived",
+      "files": 1,
+      "identified": true,
+      "mcu": "STM32F411RCT6",
+      "protected_starter": "FAIL",
+      "standard_starter": "PASS",
+      "unmapped_ips": 0
+    },
+    {
+      "adapter": true,
+      "as_supplied_clock": "derived",
+      "conditional_clock": "derived",
+      "files": 1,
+      "identified": true,
+      "mcu": "STM32G071KBT6",
+      "protected_starter": "FAIL",
+      "standard_starter": "PASS",
+      "unmapped_ips": 1
+    },
+    {
+      "adapter": true,
+      "as_supplied_clock": "unsupported",
+      "conditional_clock": "derived",
+      "files": 9,
+      "identified": true,
+      "mcu": "STM32H743ZGT6",
+      "protected_starter": "PASS",
+      "standard_starter": "PASS",
+      "unmapped_ips": 0
+    },
+    {
+      "adapter": true,
+      "as_supplied_clock": "incomplete",
+      "conditional_clock": "incomplete",
+      "files": 1,
+      "identified": true,
+      "mcu": "STM32H743ZIT6",
+      "protected_starter": "PASS",
+      "standard_starter": "PASS",
+      "unmapped_ips": 1
+    }
+  ],
+  "schema": 1,
+  "scope": "IOC identity and starter checks only. Controllers inactive. No board, build or user application claims."
+}

@@ -1,0 +1,129 @@
+/* SSRTOS Standard. This code runs in the selected application thread.
+ * The platform initialized pins and the peripheral. No vector, clock,
+ * callback, application pointer retention or interrupt masking here. */
+#include "ss_driver.h"
+#include "ss_kernel.h"
+@INCLUDES@
+
+static SsResult Bridge_CheckOwner(void)
+{
+    uint32_t context = __get_IPSR() | __get_PRIMASK();
+#if !defined(__ARM_ARCH_6M__)
+    context |= __get_BASEPRI() | __get_FAULTMASK();
+#endif
+    if (context != 0u)
+    {
+        return SS_CONTEXT;
+    }
+    return ss_kernel_thread_id() == @THREAD@u ? SS_OK : SS_DENIED;
+}
+
+#if defined(SS_ROUTE_HAL_GPIO) || defined(SS_ROUTE_LL_GPIO)
+static SsResult Bridge_CheckPin(uint32_t pin, uint32_t allowed)
+{
+    if (pin >= 16u || ((allowed >> pin) & 1u) == 0u)
+    {
+        return SS_INVALID;
+    }
+    return Bridge_CheckOwner();
+}
+#endif
+
+#ifdef SS_ROUTE_HAL_UART
+static SsResult Bridge_HalUart(UART_HandleTypeDef *port, uint32_t mask,
+                               uint32_t direction, uint32_t tx, uint32_t *rx)
+{
+    if (rx == NULL)
+    {
+        if ((direction & 1u) == 0u || tx > mask)
+        {
+            return SS_INVALID;
+        }
+        if (!__HAL_UART_GET_FLAG(port, UART_FLAG_TXE))
+        {
+            return SS_WOULD_BLOCK;
+        }
+        /* HAL_UART_Transmit waits for TC even after queuing the byte. The
+         * single-byte try contract uses HAL flag and register macros. */
+#ifdef SS_UART_LEGACY
+        WRITE_REG(port->Instance->DR, tx);
+#else
+        WRITE_REG(port->Instance->TDR, tx);
+#endif
+        return SS_OK;
+    }
+    if ((direction & 2u) == 0u)
+    {
+        return SS_INVALID;
+    }
+    const uint32_t overrun = __HAL_UART_GET_FLAG(port, UART_FLAG_ORE);
+    if (overrun || __HAL_UART_GET_FLAG(port, UART_FLAG_FE)
+        || __HAL_UART_GET_FLAG(port, UART_FLAG_NE) || __HAL_UART_GET_FLAG(port, UART_FLAG_PE))
+    {
+#ifdef SS_UART_LEGACY
+        __HAL_UART_CLEAR_OREFLAG(port);
+#else
+        __HAL_UART_CLEAR_FLAG(port, UART_CLEAR_PEF | UART_CLEAR_FEF | UART_CLEAR_NEF | UART_CLEAR_OREF);
+        __HAL_UART_SEND_REQ(port, UART_RXDATA_FLUSH_REQUEST);
+#endif
+        return overrun ? SS_OVERFLOW : SS_IO;
+    }
+    if (!__HAL_UART_GET_FLAG(port, UART_FLAG_RXNE))
+    {
+        return SS_WOULD_BLOCK;
+    }
+#ifdef SS_UART_LEGACY
+    *rx = READ_REG(port->Instance->DR) & mask;
+#else
+    *rx = READ_REG(port->Instance->RDR) & mask;
+#endif
+    return SS_OK;
+}
+#endif
+
+@LL_UART@
+
+#if (defined(SS_ROUTE_HAL_SPI) && !defined(SS_SPI_V3)) || (defined(SS_ROUTE_HAL_I2C) && !defined(SS_I2C_MACROS))
+static SsResult Bridge_HalResult(HAL_StatusTypeDef status)
+{
+    switch (status)
+    {
+        case HAL_OK:      return SS_OK;
+        case HAL_TIMEOUT: return SS_TIMEOUT;
+        case HAL_BUSY:    return SS_BUSY;
+        default:          return SS_IO;
+    }
+}
+#endif
+
+@SPI@
+
+#ifdef SS_ROUTE_HAL_I2C
+#ifndef SS_I2C_MACROS
+static SsResult Bridge_HalI2c(I2C_HandleTypeDef *bus, uint8_t *failed, uint32_t address,
+                           uint32_t reg, uint32_t tx, uint32_t *rx)
+{
+    if (address < 8u || address > 119u || reg > 255u || tx > 255u)
+    {
+        return SS_INVALID;
+    }
+    if (*failed) { return SS_STATE; }
+    uint8_t data = (uint8_t)tx;
+    const uint16_t device = (uint16_t)(address << 1);
+    const HAL_StatusTypeDef status = rx == NULL
+        ? HAL_I2C_Mem_Write(bus, device, (uint16_t)reg, I2C_MEMADD_SIZE_8BIT, &data, 1u, 5u)
+        : HAL_I2C_Mem_Read(bus, device, (uint16_t)reg, I2C_MEMADD_SIZE_8BIT, &data, 1u, 5u);
+    bus->pBuffPtr = NULL;
+    if (status != HAL_OK)
+    {
+        *failed = 1u;
+        return Bridge_HalResult(status);
+    }
+    if (rx != NULL) { *rx = data; }
+    return SS_OK;
+}
+#endif
+#endif
+
+@I2C@
+@WRAPPERS@

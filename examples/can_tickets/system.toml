@@ -1,0 +1,21 @@
+version = 1
+name = "can_tickets"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+
+[[apps]]
+name = "loopback"
+sources = ["echo.c"]
+threads = [{ entry = "Echo_Run", priority = 2, stack_bytes = 4096 }]
+permissions = [
+    { device = "CAN1", rights = ["read", "write"], first = 0x123, last = 0x123, exclusive = true },
+    { device = "CAN1", rights = ["read", "write"], first = 0x80012345, last = 0x80012345, exclusive = true },
+    { device = "CAN1", rights = ["reset"], first = 0, last = 0, exclusive = true }
+]

@@ -1,0 +1,39 @@
+{
+  "profiles": {
+    "f103": {
+      "cmsis": "d9c7c613d9fea74220892b4fbc3e80617493acad82a04bafadab2b4a7198399c",
+      "encodings": 2,
+      "fields": 1,
+      "hal": "8bf099bedb0c4fa035df81520f99e289464293b27e71d7e8759c8d5160ce8ac1",
+      "hal_ex": "ed9ac1b6349ed0989367a1daa82819390dcefec0f6cef6fa432e09b2c9ea0adc",
+      "status": "PASS"
+    },
+    "f407": {
+      "cmsis": "da76909fae5bddecba9cab7c9beaa7d08cebc827d47b1203943db07d51e53ddb",
+      "encodings": 1,
+      "fields": 1,
+      "hal": "5d271e215214b0d83307e4ca3c85a90c3b36d101cd75e26b6f4b3b98a37c59ee",
+      "hal_ex": "35780221cccec55b0954cd47725c415304eec98a80626589ef15737e650684a9",
+      "status": "PASS"
+    },
+    "g474": {
+      "cmsis": "745c18c5c802211b3b54e26b275e15742d219b2844eb0fe13c9cd1726b0820e5",
+      "encodings": 52,
+      "fields": 16,
+      "hal": "e1e829e43ff629948890c920268592b47a7a9e06cceb86b6c6e9f6e49fd469a2",
+      "hal_ex": "9056e7522c2600b29e985e7d6ef1814d5408fffb700803a11096bbba97ad3a5d",
+      "status": "PASS"
+    },
+    "h743": {
+      "cmsis": "b9463dc0f4316851b411469d08a6f275062fc7324397d3d0a09edfb58cab2df1",
+      "encodings": 78,
+      "fields": 17,
+      "hal": "27c198869e9a02d059427189d0897130172c10d64a8c993cb57ee9231ebd44cf",
+      "hal_ex": "cbebc9c87db8acada7da2fd06994a998528d447960ec62737fd65cace4fd34bf",
+      "status": "PASS"
+    }
+  },
+  "schema": 1,
+  "scope": "compiler checks only",
+  "selector_sha256": "cffcd715543ee04912f7dd70ada26db463f2c8e701dbe6a727e61e7ff358e5d2"
+}

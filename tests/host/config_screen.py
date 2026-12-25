@@ -3,8 +3,8 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "acceptance"))
-import config_complexity as screen
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "alpha"))
+import screen
 from replay import read, require
 
 
@@ -20,7 +20,7 @@ def main():
     data = read(screen.SAVED)
     rows = screen.review(data)
     functions = {screen.name(row): row for row in rows}
-    require(len(set(map(screen.symbol, rows))) == 27, "colliding names")
+    require(len(set(map(screen.symbol, rows))) == 31, "colliding names")
     flags = {"ss_queue", "ss_mpu", 'feature="timer-control"'}
     for expr, expected in [
         ("all(ss_queue,not(ss_dynamic))", True), ("any(ss_queue,ss_event,ss_mutex)", True),
@@ -57,13 +57,13 @@ def main():
         elif action == "score":
             item["scores"]["f407.transfer"] = True
         elif action == "address":
-            item["symbols"]["f407.transfer"][0] = 0x08020000
+            item["symbols"]["f407.transfer"][0][0] = 0x08020000
         elif action == "zero":
-            item["symbols"]["f407.transfer"][1] = 0
+            item["symbols"]["f407.transfer"][0][1] = 0
         else:
             item["symbols"]["h743.transfer"] = item["symbols"]["f407.transfer"]
         blocked(lambda: screen.review(copy))
-    print("PASS 27 unique symbol names, 6 predicates, 5 projected scores, 2 chip exclusions, 18 rejected inputs")
+    print("PASS 31 unique symbol names, 6 predicates, 5 projected scores, 2 chip exclusions, 18 rejected inputs")
 
 
 if __name__ == "__main__":

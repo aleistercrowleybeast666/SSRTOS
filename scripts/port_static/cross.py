@@ -7,9 +7,13 @@ import struct
 import subprocess
 from tempfile import TemporaryDirectory
 
-from . import FLASH, REFERENCES, require
+from . import FLASH, REFERENCES, Reference, require
 from .abi import FEATURES, calls
 
+
+# Reference for the G4 layout using TIM2. Keep derived profiles distinct
+# from the four original board templates in source.profiles.
+DERIVED={"STM32G491RCT6":Reference("g474","cortex-m4",16_000_000,262144,0x20000000,98304,102,"fpv4-sp-d16")}
 
 TOOLS = ("gcc", "objdump", "objcopy", "nm")
 HOOKS = ("ss_arch_init", "ss_arch_first", "ss_arch_check_stack", "ss_arch_switch",
@@ -54,13 +58,13 @@ def prepare(root, work, ref, protected, trace):
     (work / "hooks.S").write_text("\n".join(trap) + "\n", encoding="ascii", newline="\n")
 
 
-def link(work, ref, features, negative=False):
+def link(work, ref, features, irq, negative=False):
     flags = ["-mcpu=" + ref.cpu, "-mthumb", "-O0", "-fno-lto", "-nostdlib", "-save-temps=obj",
              "-Wl,--fatal-warnings,--build-id=none,-T,fixture.ld", f"-DSS_IRQ_COUNT={ref.irq_count}"]
     if ref.fpu:
         flags += ["-mfpu=" + ref.fpu, "-mfloat-abi=hard"]
     if "SS_CYCLE_BUDGET" in features:
-        flags.append("-DSS_BUDGET_IRQ=50")  # independent reference for the three STM32 adapters
+        flags.append(f"-DSS_BUDGET_IRQ={irq}")
     flags.extend("-D" + gate for gate in sorted(features))
     stack = ref.ram_bytes - MSP if negative else 64
     run(work, "gcc", *flags, f"-DPROBE_STACK={stack}", "entry.S", "syscalls.S", "hooks.S",
@@ -81,7 +85,7 @@ def listing(work):
     return run(work, "objdump", "-d", "--no-show-raw-insn", "-M", "reg-names-std", "probe.elf")
 
 
-def check_vectors(work, ref, syms, protected):
+def check_vectors(work, ref, syms, protected, irq):
     raw = section(work, ".vectors")
     require(len(raw) == 4 * (16 + ref.irq_count), "invalid vector length")
     vectors = [value for value, in struct.iter_unpack("<I", raw)]
@@ -90,7 +94,7 @@ def check_vectors(work, ref, syms, protected):
     want = [ref.ram + ref.ram_bytes] + [syms[name + "_Handler"] | 1 if name else 0 for name in core]
     expect = [syms["ss_arch_irq"] | 1] * ref.irq_count
     if protected:
-        expect[50] = syms["ss_budget_irq"] | 1
+        expect[irq] = syms["ss_budget_irq"] | 1
     require(("ss_budget_irq" in syms) == protected, "unwanted or missing compare ISR")
     require(syms["ss_arch_vectors"] == FLASH and vectors == want + expect, "unexpected vector target")
     require(syms["__msp_top"] == want[0] and syms["__msp_floor"] == want[0] - MSP,
@@ -232,7 +236,8 @@ def reset(rows, syms, ref):
 
 
 def fixture(root, mcu, protected=False, trace=False):
-    ref = REFERENCES[mcu]
+    ref = DERIVED.get(mcu) or REFERENCES[mcu]
+    irq = 28 if mcu in DERIVED else 50
     require(not protected or ref.protected, f"{mcu} has no Protected adapter")
     require(not trace or protected, "trace requires physical compare assembly")
     features = {"SS_MPU", "SS_TIME", "SS_LIFECYCLE", "SS_CYCLE_BUDGET"} if protected else {"SS_DIRECT_TICK"}
@@ -241,9 +246,9 @@ def fixture(root, mcu, protected=False, trace=False):
     with TemporaryDirectory(prefix="port-link-") as tmp:
         work = Path(tmp)
         prepare(root, work, ref, protected, trace)
-        link(work, ref, features)
+        link(work, ref, features, irq)
         syms = symbols(work)
-        check_vectors(work, ref, syms, protected)
+        check_vectors(work, ref, syms, protected, irq)
         check_abi(work, syms, features, FLASH + ((ref.irq_count + 16 + 7) // 8) * 32)
         rows = instructions(work, syms)
         reset(rows, syms, ref)
@@ -253,8 +258,8 @@ def fixture(root, mcu, protected=False, trace=False):
             require(offset >= 0 and section(work, ".text")[offset:offset + 128] == bytes(128),
                     "FP register reset data must be zero")
         artifact = sha256((work / "probe.elf").read_bytes()).hexdigest()
-        link(work, ref, features, negative=True)
-    return {"mcu": mcu, "defines": sorted(features), "vector_words": ref.irq_count + 16,
+        link(work, ref, features, irq, negative=True)
+    return {"mcu": mcu, "defines": sorted(features), "compare_irq":irq if protected else None, "vector_words": ref.irq_count + 16,
             "stack_overlap_rejected": True, "fixture_elf_sha256": artifact}
 
 
@@ -266,4 +271,10 @@ def veneers(root):
         run(work, "gcc", "-mcpu=cortex-m3", "-mthumb", "-c", *["-D" + g for g in sorted(FEATURES)],
             "syscalls.S", "-o", "syscalls.o")
         check_abi(work, symbols(work, "syscalls.o"), FEATURES, 0, "syscalls.o")
-    return {"calls": len(calls(FEATURES)), "object_only": True}
+        shutil.copyfile(root / "arch/arm/media.S", work / "media.S")
+        for cpu in ("cortex-m4", "cortex-m7"):
+            run(work, "gcc", "-mcpu=" + cpu, "-mthumb", "-c", "media.S", "-o", "media.o")
+            require(symbols(work, "media.o").get("ss_driver_media_try") == 0
+                    and section(work, ".ss_abi", "media.o") == bytes.fromhex("4ff09b0c01df7047"),
+                    "optional media veneer bytes")
+    return {"calls": len(calls(FEATURES)) + 1, "object_only": True, "optional_media": ["M4", "M7"]}

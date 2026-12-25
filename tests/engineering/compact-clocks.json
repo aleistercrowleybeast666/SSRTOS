@@ -1,0 +1,358 @@
+{
+  "cli": "c6b27169754e4f43a78a8fd7cae51edeb963a482a1f3adb3e212d35a41a06f89",
+  "dedicated_i2s_divider": [
+    1073887364,
+    1879080959,
+    1342189584,
+    1879080959,
+    1342189584
+  ],
+  "hse": {
+    "ahb_div": 1,
+    "apb1_div": 2,
+    "apb2_div": 1,
+    "bypass": false,
+    "flash_wait_states": 3,
+    "hse_hz": 8192000,
+    "options": {
+      "kernels": {
+        "SDIO": "PLL1Q"
+      },
+      "outputs": {
+        "PLL1Q": 8
+      },
+      "vdd_min_mv": 2700
+    },
+    "pll": {
+      "div": 4,
+      "m": 8,
+      "n": 375
+    },
+    "source": "PLL_HSE",
+    "voltage_scale": 1
+  },
+  "primary": [
+    {
+      "checks": [
+        [
+          1073887296,
+          268435456,
+          268435456
+        ],
+        [
+          1073770496,
+          49152,
+          32768
+        ],
+        [
+          1073888256,
+          7,
+          5
+        ],
+        [
+          1073887232,
+          2,
+          2
+        ],
+        [
+          1073887236,
+          256081919,
+          167777544
+        ],
+        [
+          1073887232,
+          16777216,
+          16777216
+        ],
+        [
+          1073887232,
+          33554432,
+          33554432
+        ],
+        [
+          1073770500,
+          16384,
+          16384
+        ],
+        [
+          1073887240,
+          64752,
+          4096
+        ],
+        [
+          1073887240,
+          3,
+          2
+        ],
+        [
+          1073887240,
+          12,
+          8
+        ]
+      ],
+      "clock": {
+        "ahb_div": 1,
+        "apb1_div": 2,
+        "apb2_div": 1,
+        "bypass": false,
+        "flash_wait_states": 5,
+        "options": {
+          "vdd_min_mv": 1800
+        },
+        "pll": {
+          "div": 2,
+          "m": 8,
+          "n": 84
+        },
+        "source": "PLL_HSI",
+        "voltage_scale": 2
+      },
+      "floor_mv": 1800,
+      "mcu": "STM32F401CCU6"
+    },
+    {
+      "checks": [
+        [
+          1073887296,
+          268435456,
+          268435456
+        ],
+        [
+          1073770496,
+          49152,
+          32768
+        ],
+        [
+          1073888256,
+          7,
+          2
+        ],
+        [
+          1073887232,
+          2,
+          2
+        ],
+        [
+          1073887236,
+          256081919,
+          167777544
+        ],
+        [
+          1073887232,
+          16777216,
+          16777216
+        ],
+        [
+          1073887232,
+          33554432,
+          33554432
+        ],
+        [
+          1073770500,
+          16384,
+          16384
+        ],
+        [
+          1073887240,
+          64752,
+          4096
+        ],
+        [
+          1073887240,
+          3,
+          2
+        ],
+        [
+          1073887240,
+          12,
+          8
+        ]
+      ],
+      "clock": {
+        "ahb_div": 1,
+        "apb1_div": 2,
+        "apb2_div": 1,
+        "bypass": false,
+        "flash_wait_states": 2,
+        "options": {
+          "vdd_min_mv": 2700
+        },
+        "pll": {
+          "div": 2,
+          "m": 8,
+          "n": 84
+        },
+        "source": "PLL_HSI",
+        "voltage_scale": 2
+      },
+      "floor_mv": 2700,
+      "mcu": "STM32F401CCU6"
+    },
+    {
+      "checks": [
+        [
+          1073887296,
+          268435456,
+          268435456
+        ],
+        [
+          1073770496,
+          49152,
+          49152
+        ],
+        [
+          1073888256,
+          7,
+          6
+        ],
+        [
+          1073887232,
+          2,
+          2
+        ],
+        [
+          1073887236,
+          256081919,
+          167778568
+        ],
+        [
+          1073887232,
+          16777216,
+          16777216
+        ],
+        [
+          1073887232,
+          33554432,
+          33554432
+        ],
+        [
+          1073770500,
+          16384,
+          16384
+        ],
+        [
+          1073887240,
+          64752,
+          4096
+        ],
+        [
+          1073887240,
+          3,
+          2
+        ],
+        [
+          1073887240,
+          12,
+          8
+        ]
+      ],
+      "clock": {
+        "ahb_div": 1,
+        "apb1_div": 2,
+        "apb2_div": 1,
+        "bypass": false,
+        "flash_wait_states": 6,
+        "options": {
+          "vdd_min_mv": 1800
+        },
+        "pll": {
+          "div": 2,
+          "m": 8,
+          "n": 100
+        },
+        "source": "PLL_HSI",
+        "voltage_scale": 1
+      },
+      "floor_mv": 1800,
+      "mcu": "STM32F411CCU6"
+    },
+    {
+      "checks": [
+        [
+          1073887296,
+          268435456,
+          268435456
+        ],
+        [
+          1073770496,
+          49152,
+          49152
+        ],
+        [
+          1073888256,
+          7,
+          3
+        ],
+        [
+          1073887232,
+          2,
+          2
+        ],
+        [
+          1073887236,
+          256081919,
+          167778568
+        ],
+        [
+          1073887232,
+          16777216,
+          16777216
+        ],
+        [
+          1073887232,
+          33554432,
+          33554432
+        ],
+        [
+          1073770500,
+          16384,
+          16384
+        ],
+        [
+          1073887240,
+          64752,
+          4096
+        ],
+        [
+          1073887240,
+          3,
+          2
+        ],
+        [
+          1073887240,
+          12,
+          8
+        ]
+      ],
+      "clock": {
+        "ahb_div": 1,
+        "apb1_div": 2,
+        "apb2_div": 1,
+        "bypass": false,
+        "flash_wait_states": 3,
+        "options": {
+          "vdd_min_mv": 2700
+        },
+        "pll": {
+          "div": 2,
+          "m": 8,
+          "n": 100
+        },
+        "source": "PLL_HSI",
+        "voltage_scale": 1
+      },
+      "floor_mv": 2700,
+      "mcu": "STM32F411CCU6"
+    }
+  ],
+  "rejected": [
+    "SS221 hardware.toml [clock.source] SYSCLK exceeds selected operating range",
+    "SS221 hardware.toml [clock.peripheral_hz] SDIO needs an installed field and positive Hz",
+    "SS221 hardware.toml [clock.options.outputs] unavailable PLL output, illegal division or frequency",
+    "SS221 hardware.toml [clock.source] SYSCLK exceeds selected operating range",
+    "SS221 hardware.toml [clock.peripheral_hz] SDIO needs an installed field and positive Hz",
+    "SS221 hardware.toml [clock.options.outputs] unavailable PLL output, illegal division or frequency"
+  ],
+  "schema": 1,
+  "scope": "offline register and package checks only"
+}

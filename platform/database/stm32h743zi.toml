@@ -19,16 +19,25 @@ af = 9
 irq = 4
 pins = {}
 
+[DMA2D]
+irq = 90
+pins = {}
+
 [SDMMC1]
 irq = 49
-pins = { PC8 = "SDMMC1_D0", PC12 = "SDMMC1_CK", PD2 = "SDMMC1_CMD" }
+pins = { PC8 = "SDMMC1_D0", PC9 = "SDMMC1_D1", PC10 = "SDMMC1_D2", PC11 = "SDMMC1_D3", PC12 = "SDMMC1_CK", PD2 = "SDMMC1_CMD" }
 af = 12
 
-# QUADSPI Bank 1 on LXB743ZI-P1. Commands limited to JEDEC ID and SFDP.
+[SDMMC2]
+irq = 124
+pins = { PB14 = "SDMMC2_D0", PB15 = "SDMMC2_D1", PB3 = "SDMMC2_D2", PG11 = "SDMMC2_D2", PB4 = "SDMMC2_D3", PC1 = "SDMMC2_CK", PD6 = "SDMMC2_CK", PA0 = "SDMMC2_CMD", PD7 = "SDMMC2_CMD" }
+pin_af = { PB14 = 9, PB15 = 9, PB3 = 9, PG11 = 10, PB4 = 9, PC1 = 9, PD6 = 11, PA0 = 9, PD7 = 11 }
+
+# QUADSPI Bank 1. The part's physical pad mask filters the choices.
 [QUADSPI]
 irq = 92
-pins = { PG6 = "QUADSPI_BK1_NCS", PF10 = "QUADSPI_CLK", PF8 = "QUADSPI_BK1_IO0", PF9 = "QUADSPI_BK1_IO1", PF7 = "QUADSPI_BK1_IO2", PF6 = "QUADSPI_BK1_IO3" }
-pin_af = { PG6 = 10, PF10 = 9, PF8 = 10, PF9 = 10, PF7 = 9, PF6 = 9 }
+pins = { PB6 = "QUADSPI_BK1_NCS", PB10 = "QUADSPI_BK1_NCS", PG6 = "QUADSPI_BK1_NCS", PB2 = "QUADSPI_CLK", PF10 = "QUADSPI_CLK", PC9 = "QUADSPI_BK1_IO0", PD11 = "QUADSPI_BK1_IO0", PF8 = "QUADSPI_BK1_IO0", PC10 = "QUADSPI_BK1_IO1", PD12 = "QUADSPI_BK1_IO1", PF9 = "QUADSPI_BK1_IO1", PE2 = "QUADSPI_BK1_IO2", PF7 = "QUADSPI_BK1_IO2", PA1 = "QUADSPI_BK1_IO3", PD13 = "QUADSPI_BK1_IO3", PF6 = "QUADSPI_BK1_IO3" }
+pin_af = { PB6 = 10, PB10 = 9, PG6 = 10, PB2 = 9, PF10 = 9, PC9 = 9, PD11 = 9, PF8 = 10, PC10 = 9, PD12 = 9, PF9 = 10, PE2 = 9, PF7 = 9, PA1 = 9, PD13 = 9, PF6 = 9 }
 
 [USART1]
 irq = 37
@@ -39,3 +48,56 @@ af = 7
 [ADC3]
 irq = 127
 pins = {}
+
+# H743 FMC SDRAM, common AF12 pads on the Z/I/B LQFP variants.
+[FMC]
+irq = 48
+af = 12
+[FMC.pins]
+PF0 = "FMC_A0"
+PF1 = "FMC_A1"
+PF2 = "FMC_A2"
+PF3 = "FMC_A3"
+PF4 = "FMC_A4"
+PF5 = "FMC_A5"
+PF12 = "FMC_A6"
+PF13 = "FMC_A7"
+PF14 = "FMC_A8"
+PF15 = "FMC_A9"
+PG0 = "FMC_A10"
+PG1 = "FMC_A11"
+PG2 = "FMC_A12"
+PD14 = "FMC_D0"
+PD15 = "FMC_D1"
+PD0 = "FMC_D2"
+PD1 = "FMC_D3"
+PE7 = "FMC_D4"
+PE8 = "FMC_D5"
+PE9 = "FMC_D6"
+PE10 = "FMC_D7"
+PE11 = "FMC_D8"
+PE12 = "FMC_D9"
+PE13 = "FMC_D10"
+PE14 = "FMC_D11"
+PE15 = "FMC_D12"
+PD8 = "FMC_D13"
+PD9 = "FMC_D14"
+PD10 = "FMC_D15"
+PC0 = "FMC_SDNWE"
+PA7 = "FMC_SDNWE"
+PC4 = "FMC_SDNE0"
+PC5 = "FMC_SDCKE0"
+PB6 = "FMC_SDNE1"
+PB5 = "FMC_SDCKE1"
+PF11 = "FMC_SDNRAS"
+PG15 = "FMC_SDNCAS"
+PG8 = "FMC_SDCLK"
+PG4 = "FMC_BA0"
+PG5 = "FMC_BA1"
+PE0 = "FMC_NBL0"
+PE1 = "FMC_NBL1"
+
+[USB]
+irq = 101
+pins = { PA11 = "USB_DM", PA12 = "USB_DP" }
+af = 10

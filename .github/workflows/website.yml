@@ -1,0 +1,49 @@
+name: Release documentation on Cloudflare Pages
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ssrtos-pages-${{ github.event.release.prerelease && 'preview' || 'stable' }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      vars.SSRTOS_PAGES_ENABLED == 'true' &&
+      github.repository == 'aleistercrowleybeast666/SSRTOS' &&
+      github.event.repository.private == false &&
+      github.event.release.draft == false
+    environment: ssrtos-pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify publication review and exact tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 scripts/alpha_rights.py --require-public
+          python3 -c 'import json,os,sys; m=json.load(open("website/release.json")); sys.exit(m["tag"]!=os.environ["TAG"] or m["publication"]!="approved")'
+      - name: Check published files and render release pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/ssrtos-assets" --pattern 'SSRTOS-*.zip' --pattern 'SHA256SUMS.txt' --pattern 'release.json'
+          python3 website/build.py --assets "$RUNNER_TEMP/ssrtos-assets" --event "$GITHUB_EVENT_PATH" --out target/public
+          python3 website/check.py --site target/public
+      - name: Deploy the site only
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.176.2'
+          packageManager: npm
+          command: pages deploy target/public --project-name=ssrtos --branch=${{ github.event.release.prerelease && 'alpha' || 'main' }} --commit-hash=${{ github.sha }}

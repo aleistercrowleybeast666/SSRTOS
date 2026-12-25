@@ -1,0 +1,116 @@
+{
+  "cli": "da5b089ae3ad2a479442c27962d9420649aab14c8c95c40b67531ffc6e3715cf",
+  "results": {
+    "protected_c": {
+      "artifact": "PASS",
+      "binary": "8e75c220a93c6a450ee8772d6f6bed2a2cbd8cd6819c19ce4c4ed779447371fe",
+      "elf": "3107f81946f2611e13a3b8d0b6ff31fbc1307a8bc3202d9939d63d8b4f249f80",
+      "flash": 91526,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "963c5dedb219cc2bb32c5bedd5fbaac57190e653293fbad5bec14c7eee806155",
+        "hardware.toml": "5ee7298e924759fd976e42b2b91130000c487cc0caefc12c1bd8cb90861cf927",
+        "system.toml": "10ffe22074372e346704234af6e3ac1fc7bc974307306b6d9d5b5d97ee2493ad"
+      },
+      "invalid_configs": 10,
+      "mcu": "STM32H743ZIT6",
+      "mode": "Protected",
+      "mutations_rejected": 4,
+      "ram": 203936,
+      "stale_rejected": true,
+      "surface": {
+        "address": 603980704,
+        "alignment": 32,
+        "bytes": 153600,
+        "coherency_required": true,
+        "format": "RGB565",
+        "hardware": "UNKNOWN"
+      },
+      "theorem_count": 134
+    },
+    "protected_cold_rs": {
+      "artifact": "PASS",
+      "binary": "66a52b5d6d175244f9ed91c1465517f71dbcf91ad7115838b53401a98bbfa755",
+      "elf": "421a03526542f719c34c34e11cb9e13480f7005000fb7745fcd57dcc5cd2772f",
+      "flash": 93942,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "a2e786f9343401637d7b00cda71f02d811255b1121d5eaf526c4eb97c01f1bf9",
+        "hardware.toml": "a05483fcd86d926448354e96222d424f9758aadf3297efdab50e5debd9cf6c2e",
+        "system.toml": "637d59edbed20a5d1e853d8e1683cbbbcdb572e5e17c39b3530f235ac61954e1"
+      },
+      "invalid_configs": 0,
+      "mcu": "STM32H743ZIT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 203936,
+      "stale_rejected": false,
+      "surface": {
+        "address": 603980704,
+        "alignment": 32,
+        "bytes": 153600,
+        "coherency_required": false,
+        "format": "RGB565",
+        "hardware": "UNKNOWN"
+      },
+      "theorem_count": 134
+    },
+    "standard_cold_c": {
+      "artifact": "PASS",
+      "binary": "e9ddcf0aa23256eb4b1add3f9dc33ac414a8d322bf457707f734673151ec27c0",
+      "elf": "58344853d895ae4cdf161617ec114aa422294c25a7b4d6f18f8938ef1e8e53a5",
+      "flash": 14204,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "963c5dedb219cc2bb32c5bedd5fbaac57190e653293fbad5bec14c7eee806155",
+        "hardware.toml": "a05483fcd86d926448354e96222d424f9758aadf3297efdab50e5debd9cf6c2e",
+        "system.toml": "c975cb11174b1cdf35a2e62be329c45d7b757a8934ae30fa3ffb8fd0e8a20f96"
+      },
+      "invalid_configs": 0,
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 174664,
+      "stale_rejected": false,
+      "surface": {
+        "address": 603980128,
+        "alignment": 32,
+        "bytes": 153600,
+        "coherency_required": false,
+        "format": "RGB565",
+        "hardware": "UNKNOWN"
+      },
+      "theorem_count": null
+    },
+    "standard_rs": {
+      "artifact": "PASS",
+      "binary": "bd1649d623851b9a54c66d17dfdfeb02007099745ed1044fb9e811ddd5058849",
+      "elf": "05ef5de441266a22d13c3609eb79880bbc9a57b9feadf3efc091c7a31b343734",
+      "flash": 14368,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "a2e786f9343401637d7b00cda71f02d811255b1121d5eaf526c4eb97c01f1bf9",
+        "hardware.toml": "5ee7298e924759fd976e42b2b91130000c487cc0caefc12c1bd8cb90861cf927",
+        "system.toml": "e65029f0afc279f8773e64b1efaf3161545dabd00cdbf5723002299150dca823"
+      },
+      "invalid_configs": 0,
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 174664,
+      "stale_rejected": false,
+      "surface": {
+        "address": 603980128,
+        "alignment": 32,
+        "bytes": 153600,
+        "coherency_required": true,
+        "format": "RGB565",
+        "hardware": "UNKNOWN"
+      },
+      "theorem_count": null
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "4afc43df1c617e1aa535bc725b94d64bda12b23ab09e273ee1f22e1cb3cc90c9"
+}

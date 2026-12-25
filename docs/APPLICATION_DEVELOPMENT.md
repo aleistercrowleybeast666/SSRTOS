@@ -57,7 +57,7 @@ ss verify $p --simulation
 - **写 Rust 线程**　参考 [filter.rs](../examples/components/filter.rs)。使用 `#![no_std]`、`include!(env!("SS_APP_CONFIG"))` 和 `#[no_mangle] pub extern "C" fn`。入口名和 TOML 一致。C 使用 `ss_config.h`，Rust 使用编译时常量，两个语言共用一套资源编号。跨语言数据要明确宽度、布局、字节序和版本。
 - **接入通信**　[Components](../examples/components/system.toml) 中 `sensor.sample` 直达 `filter.reading`。`State` 只保留最新值。要保留历史可改为 `Queue`，同时设 `shared = false` 和明确容量。溢出必须由应用处理。参考 [Bus](../examples/bus/system.toml) 将输出登记为主题并把来源改成 `@主题名`，可增加多个独立消费者。一个输入只允许一个写者。跨语言大消息、时间戳和共享读者见[结构化端口](RECORD_PORTS.md)。
 - **使用片内外设**　先在 `hardware.toml` 核对时钟、引脚复用和设备，再在目标应用 `permissions` 中授予最小权限。参考 [C 与 Rust 分步收发](../examples/stepped_io/README.md) 和[推进、超时与中止](STEPPED_IO.md)。返回 `SS_WOULD_BLOCK` 时保留原事务状态，适时让出 CPU，设置自己的等待限制。不要使用示例引脚直接接通负载。
-- **加入外部芯片驱动**　[驱动包](DRIVER_PACKAGES.md)用 `driver.toml` 登记所需总线与权限。先审查来源和权限差异，再在应用内或独立驱动应用中使用。参考 [TMP102](../community/tmp102)。普通应用源码由集成方管理，不自动成为官方驱动。
+- **加入外部芯片驱动**　[驱动包](DRIVER_PACKAGES.md)用 `driver.toml` 登记所需总线与权限。先审查来源和权限差异，再在应用内或独立驱动应用中使用。参考 [SPI 回环](../examples/driver/README.md)。普通应用源码由集成方管理，不自动成为官方驱动。
 - **接入服务**　先读[服务指南](SERVICE_GUIDE.md)选择日志、命令、Shell、工作队列等组件。业务解析尽量留在应用线程。设备上的调试命令入口须由工程决定如何开放与授权。
 
 ## 从 Standard 转到 Protected

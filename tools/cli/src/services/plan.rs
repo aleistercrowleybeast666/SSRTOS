@@ -3,6 +3,7 @@
 use crate::{build::write_json, Fallible, Project};
 use serde_json::{json, Value};
 use std::{fs, path::Path};
+mod instances;
 
 pub(crate) fn report(p: &Project) -> Value {
     let sys = &p.system;
@@ -53,7 +54,7 @@ pub(crate) fn report(p: &Project) -> Value {
         .iter()
         .map(|d| json!({"kind":d.kind,"route":queue(&d.source)}))
         .collect::<Vec<_>>();
-    json!({
+    let mut report = json!({
         "schema":1, "mode":sys.mode, "mpu":sys.kernel.mpu,
         "class_policy":"intent only, thread overrides application, no change to scheduling or protection",
         "implicit_threads":0, "apps":apps,
@@ -63,12 +64,17 @@ pub(crate) fn report(p: &Project) -> Value {
             "work_per_app":svc.work_queue, "watchdog_ticks":svc.watchdog_ticks,
             "watchdog_apps":svc.watchdog_apps,"parameters":svc.parameters.len()},
         "background":{"storage":storage,"diagnostic_streams":streams}
-    })
+    });
+    if !svc.storage_instances.is_empty() {
+        report["background"]["instances"] = instances::report(p);
+    }
+    report
 }
 
 pub(crate) fn enabled(p: &Project) -> bool {
     let s = &p.system.services;
     s.storage.is_some()
+        || !s.storage_instances.is_empty()
         || !s.diagnostic_streams.is_empty()
         || p.system
             .apps
@@ -126,6 +132,12 @@ pub(crate) fn generate(p: &Project, out: &Path) -> Fallible<()> {
                 }
             }
         }
+        defs += &instances::bindings(p, &a.name);
+        let extra = instances::rust(p, &a.name);
+        if !extra.is_empty() {
+            let file = out.join(format!("app_{index}/config.rs"));
+            fs::write(&file, fs::read_to_string(&file)? + &extra)?;
+        }
         if !defs.is_empty() {
             fs::write(out.join(format!("app_{index}/ss_services.h")),format!(
                 "#ifndef __SS_SERVICES_H\n#define __SS_SERVICES_H\n#include \"ss_config.h\"\n{defs}#endif\n"))?;
@@ -139,6 +151,15 @@ pub(crate) fn generate(p: &Project, out: &Path) -> Fallible<()> {
 pub(crate) fn sources(p: &Project, index: usize) -> Vec<(&'static str, &'static str)> {
     let need = |i: usize, storage: bool| {
         let a = &p.system.apps[i];
+        if p.system.services.storage_instances.iter().any(|s| {
+            if storage {
+                s.participant(&a.name)
+            } else {
+                s.records(&a.name) || s.owner == a.name && !s.routes.is_empty()
+            }
+        }) {
+            return true;
+        }
         a.sources.iter().any(|s| s.ends_with(".c"))
             && if storage {
                 p.system
@@ -159,5 +180,26 @@ pub(crate) fn sources(p: &Project, index: usize) -> Vec<(&'static str, &'static 
         need(index, *storage) && (p.system.kernel.mpu || !(0..index).any(|i| need(i, *storage)))
     })
     .map(|(_, key, path)| (key, path))
+    .chain(
+        p.system
+            .services
+            .storage_instances
+            .iter()
+            .filter(|s| s.owner == p.system.apps[index].name)
+            .map(|_| ("store", "ss_store.c")),
+    )
+    .chain(
+        p.system
+            .services
+            .storage_instances
+            .iter()
+            .filter(|s| {
+                s.owner == p.system.apps[index].name
+                    && s.device
+                        .as_ref()
+                        .is_some_and(|name| p.stepped_media(p.hardware.controller(name)))
+            })
+            .map(|_| ("media", "ss_media.c")),
+    )
     .collect()
 }

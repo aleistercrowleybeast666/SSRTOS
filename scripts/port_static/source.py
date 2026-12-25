@@ -169,7 +169,8 @@ def profiles(tree):
     src = tree("tools/config/src/chip.rs")
     parents = {name: chip_fields(field(item(src, name, "const_item"), "value"), {})
                for name in ("F407_VG", "G474_RE")}
-    array = field(item(src, "PROFILES", "const_item"), "value").named_children[0]
+    require(compact(field(item(src,"PROFILES","const_item"),"value"))=="&assemble()", "expected merged static catalog")
+    array = field(item(src, "BASE_PROFILES", "const_item"), "value").named_children[0]
     require(array.type == "array_expression", "expected static PROFILES")
     for mcu, ref in REFERENCES.items():
         profile = single((p for p in array.named_children if p.type == "struct_expression"
@@ -179,10 +180,32 @@ def profiles(tree):
                     "protected": ref.protected, "mpu": ref.protected}
         for name, value in expected.items():
             require(name in got and got[name] == value, f"{mcu}.{name}: expected {value}, found {got.get(name)}")
+    require("protected:base.protected&&row.budget_timer!=0" in compact(item(src,"assemble")),
+            "derived profile must declare a budget timer")
     timer = item(src, "budget_timer")
     arms = [compact(n).rstrip(",") for n in walk(timer, "match_arm")]
-    require(arms == ['"f407"|"g474"|"h743"ifself.irq_count>50=>Some(("TIM5",50))', '_=>None'],
-            "expected TIM5 exclusively on reviewed driver profiles with IRQ 50")
+    require('match(self.driver,variant(self.mcu)?.budget_timer)' in compact(timer) and arms==[
+        '("f407"|"g474"|"h743",5)ifself.protected&&self.irq_count>50=>Some(("TIM5",50))',
+        '("g474",2)ifself.protected&&self.irq_count>28=>Some(("TIM2",28))','_=>None'],
+        "unexpected TIM5 or TIM2 compare source or vector")
+    # Independent of the CLI and the metadata renderer. Confirm each derived
+    # order code's timer against the reviewed die family, even if idle.
+    table = tree("tools/config/src/chip/variants.rs")
+    rows = list(walk(item(table,"GROUPS","const_item"),"struct_expression"))
+    require(bool(rows), "missing variant timer data")
+    for entry in rows:
+        fields = {text(field(f,"field")):field(f,"value") for f in field(entry,"body").named_children
+                  if f.type=="field_initializer"}
+        code = literal(fields["mcu"])
+        key = code[5:9]
+        timer_id = literal(fields["budget_timer"])
+        expected_id = 2 if key in ("G431","G441","G471","G491","G4A1") else (5 if
+            key in ("F401","F405","F407","F411","F415","F417","G473","G474","G483","G484",
+                    "H742","H743","H750","H753") else 0)
+        require(expected_id==timer_id, code+" wrong budget timer")
+    selector=compact(item(tree("tools/cli/src/gen/selection.rs"),"features"))
+    require('(mode==Mode::Protected&&p.chip()?.budget_timer()==Some(("TIM2",28)),"budget-tim2")' in selector,
+            "TIM2 platform binding not derived from the protected timer")
     admission(tree("tools/config/src/validate.rs"))
     return {mcu: ref.driver for mcu, ref in REFERENCES.items()}
 
@@ -271,7 +294,45 @@ def dispatch(tree):
                 for n in walk(svc, "let_declaration") if n.child_by_field_name("value")}
     require(bindings.get("op") == "read(psp+16)" and bindings.get("arg") == "read(psp)",
             "R12 opcode or R0 argument offset")
+    media_routes(tree)
     return routes(item(rt, "syscall"))
+
+
+def media_routes(tree):
+    # Both optional opcodes share one outer gate, but each leaf is
+    # independently compiled. Neither a card nor NOR grants the legacy API.
+    driver = compact(item(tree("arch/arm/driver.rs"), "driver_call"))
+    require("#[cfg(any(ss_sd_read,ss_media))]126|155=>returnself.storage_call(frame,op,device,b,c,d)" in driver,
+            "storage dispatch or argument routing changed")
+    require("#[cfg(any(ss_sd_read,ss_media))]ifcfg!(ss_media_only){returnself.storage_call(frame,op,device,b,read(frame+8),read(frame+12));}" in driver,
+            "storage-only SVC routing or argument order")
+    media = tree("arch/arm/driver/media.rs")
+    leaf = compact(item(media, "storage_call"))
+    policy = compact(item(media, "CARD_POLICY", "const_item"))
+    for bit in ["(CARD_BYTES/512-1)asu16", "((cfg!(ss_card_idma)asu16)<<8)", "((cfg!(ss_card_wide)asu16)<<9)"]:
+        require(bit in policy, "storage policy bit mismatch: " + bit)
+    require("d.mask==CARD_POLICY" in compact(media), "missing storage policy assertion")
+    require("letcard=card.four_bit();" in compact(item(media,"card_port")), "missing wide card adapter")
+    policy2=compact(item(media,"CARD2_POLICY","const_item"))
+    require(policy2==policy.replace("CARD_","CARD2_").replace("ss_card_","ss_card2_")
+            and "d.mask==CARD2_POLICY" in compact(media)
+            and "letcard=card.four_bit();" in compact(item(media,"card2_port"))
+            and "with_host_window(ss_stm32::sd::Host::H743Second,Io,Window2)" in compact(item(media,"card2_port"))
+            and "Card2::new(ss_stm32::sd::Host::H743Second,Io)" in compact(item(media,"card2_port"))
+            and "staticLINES2:SingleCore<Lines<CARD2_BYTES>>" in compact(media)
+            and "Some(LINES2.0.get()asu32)" in compact(media)
+            and "ifdevice_info.mask!=CARD2_POLICY{returnErr(SsResult::State);}" in leaf
+            and "Kind::Sdmmc2=>io.run(&mutself.driver.storage.card2,m)?" in leaf
+            and "ports.card2.tick(m,now)" in compact(media)
+            and "self.card2.revoke(m,id,thread)" in compact(media),
+            "SDMMC2 policy, host, dispatch or independent lifetime changed")
+    for branch in ("#[cfg(ss_sd_read)]ifop==126{returnself.sd_read(frame,device,code,addrasusize);}",
+                   "#[cfg(ss_media)]ifop==155{", "!device_info.enabled||device_info.dma",
+                   "p<frame+32||p<ctx.user_sp||!ctx.contains(p,bytes)",
+                   "ifdevice_info.mask!=CARD_POLICY{returnErr(SsResult::State);}",
+                   "writable:device_info.parameter==2"):
+        require(branch in leaf, "storage leaf guard changed: " + branch)
+    require(leaf.endswith("Err(SsResult::Unsupported)}"), "missing storage fallback")
 
 
 def destination(gate):
@@ -284,7 +345,7 @@ def destination(gate):
     if gate in ("ss_debug_snapshot", "ss_simulation"):
         return gate, ("self.publish_inspection" if gate == "ss_debug_snapshot" else "ss_arch_test_finish")
     receiver = {"ss_pool": "ipc", "ss_records": "record", "ss_ports": "port", "ss_lifecycle": "control",
-                "ss_bus": "driver", "ss_timer_control": "driver", "ss_uart_rx": "driver",
+                "ss_can_tx": "driver", "ss_exti": "driver", "ss_capture": "driver", "ss_uart_burst": "driver", "ss_adc_scan": "driver", "ss_bus_recover": "driver", "ss_hw_watchdog": "driver", "ss_rtc": "driver", "ss_dac_pair": "driver", "ss_lin": "driver", "ss_line": "driver", "ss_usb": "driver", "ss_fmc": "driver", "ss_iflash": "driver", "ss_lptim": "driver", "ss_uart_events": "driver", "ss_dma2d": "driver", "ss_frame": "driver", "ss_bus": "driver", "ss_timer_control": "driver", "ss_uart_rx": "driver",
                 "ss_sd_read": "driver", "ss_qspi": "driver"}.get(gate, gate[3:])
     return gate, "self." + receiver + "_call"
 
@@ -300,6 +361,7 @@ def check_receiver(arm, target):
 def routes(syscall):
     expected = {op: destination(gate.lower()) for gate, first, names in GROUPS if gate
                 for op in range(first, first + len(names.split())) if op != 66}
+    expected[126] = expected[155] = ("any(ss_sd_read,ss_media)", "self.driver_call")
     arms = [n for n in walk(syscall, "match_arm")
             if compact(field(n.parent.parent, "value")) == "op"]
     require(arms and compact(field(arms[-1], "pattern")) == "_", "missing SVC fallback")
@@ -322,7 +384,7 @@ def routes(syscall):
 
 
 def validate_routes(arms, seen, counts):
-    wanted = {n for n, _ in calls(FEATURES)}
+    wanted = {n for n, _ in calls(FEATURES)} | {155}
     # Dispatcher 100..=119 delegates the unassigned 109 to service_call.
     require(seen == wanted | {109}, f"SVC routing mismatch: {sorted(seen ^ (wanted | {109}))}")
     require({n: v for n, v in counts.items() if v != 1} == {66: 2}, "ambiguous SVC routing")
@@ -376,3 +438,17 @@ def build_flags(tree):
             want += [protected, "super::gen::timed(&self.p)"]
         require(gates == want, f"assembly gate drift: {key}")
     return {"paired_flags": list(keys)}
+
+def transactions(tree):
+    """All stop, restart, exit and risk paths must include every transfer family."""
+    thread = "ss_dma,ss_sd_read,ss_media,ss_bus,ss_uart_rx,ss_adc_step,ss_lptim,ss_iflash,ss_usb,ss_rtc,ss_can_tx"
+    app = thread + ",ss_exti,ss_own_can,ss_own_tim,ss_own_dac,ss_line"
+    for file, keys, count in [("runtime", thread, 1), ("dynamic", thread, 1), ("timing", thread, 2),
+                              ("driver", app, 1), ("apps", app, 2)]:
+        nodes = tree("arch/arm/" + file + ".rs")
+        actual = [compact(n) for n in walk(nodes, "attribute_item") if "ss_adc_step" in text(n) and "ss_sd_read" in text(n)]
+        expected = [f"#[cfg(any({keys}))]"] * count
+        if file == "apps":
+            expected.append(f"#[cfg(not(any({keys})))]")
+        require(sorted(actual) == sorted(expected), f"{file} cancellation gate does not cover all owners")
+    return {"thread": thread.split(","), "application": app.split(",")}

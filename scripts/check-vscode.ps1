@@ -11,6 +11,8 @@ $profile = Join-Path $workspace 'userdata'
 $project = Join-Path $workspace 'firmware'
 $prior = $env:SSRTOS_EXTENSION_TEST
 $priorRestricted = $env:SSRTOS_CHECK_RESTRICTED
+$priorElectron = $env:ELECTRON_RUN_AS_NODE
+Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
 Push-Location $env:SSRTOS_SDK
 try {
     $version=(Get-Content -LiteralPath tools/vscode/package.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
@@ -36,14 +38,16 @@ try {
     # restricted extension first, then an isolated, fully enabled test host.
     $env:SSRTOS_CHECK_RESTRICTED='1'
     $limited=Start-Process -WindowStyle Hidden -FilePath $Code -ArgumentList $arguments -PassThru -RedirectStandardOutput "$workspace\limited.log" -RedirectStandardError "$workspace\limited-error.log"
+    $null = $limited.Handle
     if(-not $limited.WaitForExit(95000)){throw "Restricted test timeout PID $($limited.Id)"}
     if($limited.ExitCode -ne 0 -or -not (Test-Path "$workspace\restricted-pass.json")){
-        Get-Content -LiteralPath "$workspace\checks.log" -Tail 12
+        Get-Content -LiteralPath "$workspace\checks.log" -Tail 12 -ErrorAction SilentlyContinue
         throw "Restricted extension host test failed in $workspace"
     }
     $env:SSRTOS_CHECK_RESTRICTED='0'
     $arguments=@('--disable-workspace-trust') + $arguments
     $testProcess=Start-Process -WindowStyle Hidden -FilePath $Code -ArgumentList $arguments -PassThru -RedirectStandardOutput "$workspace\output.log" -RedirectStandardError "$workspace\error.log"
+    $null = $testProcess.Handle
     if(-not $testProcess.WaitForExit(185000)){throw "Extension test timeout, isolated PID $($testProcess.Id)"}
     if(Test-Path "$workspace\checks.log"){Get-Content -LiteralPath "$workspace\checks.log" -Encoding UTF8}
     if($testProcess.ExitCode -ne 0 -or -not (Test-Path "$workspace\host-pass.json")){
@@ -54,5 +58,6 @@ try {
 } finally {
     $env:SSRTOS_EXTENSION_TEST=$prior
     $env:SSRTOS_CHECK_RESTRICTED=$priorRestricted
+    if ($null -ne $priorElectron) { $env:ELECTRON_RUN_AS_NODE=$priorElectron }
     Pop-Location
 }

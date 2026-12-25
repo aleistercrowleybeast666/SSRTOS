@@ -153,6 +153,14 @@ F103 的 SPI1、I²C、双串口和 ADC1 见 [F103 外设表及测试边界](F10
 * FDCAN1 采用 PCLK1 及时钟默认分频，固定消息 RAM 布局参考 [ST G4 FDCAN 驱动定义](https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Src/stm32g4xx_hal_fdcan.c)。内部回环配置不占引脚。外部模式需要 PA11/PA12、独立收发器和匹配的网络时序。未验证 HSI 作为实车或工业总线时钟的适用性。
 * tests/host/fixtures/g474.ioc 演示从外部 CAN 及 PWM 配置导入，默认全部停用。运行 python tests/host/platforms.py 仅对临时工程应用配置并编译，不连接硬件。
 
+### G4 的双 Bank 地址边界
+
+[RM0440 的 Flash 组织表](https://www2.st.com/resource/en/reference_manual/dm00355726-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=95)中，第 3 类器件启用 DBANK 时，Bank 2 从 0x08040000 开始。标称 128 或 256 KiB 的器件只有前 64 或 128 KiB 一定连续。在 `hardware.toml` 配置更大的镜像上限不能让空洞变为有效地址。按当前板的映射安排连续代码和应用分区，使用外部烧录程序时同样需要核实映射。
+
+* 原生 `ss_driver_flash_read` 仍按工程容量和授权检查完整字。在上述型号上访问第一块以外的连续区前会读 OPTR，在双 Bank 模式返回 UNSUPPORTED。不会改写选项字节。单 Bank 的普通读取不代表其擦写几何已经适配。
+* 打包的下载工具用复核过的 ELF 装载段最高端检查写入范围。普通程序即使预留的空间较大，只要没有写入空洞仍能使用。G474RCT6 的历史台架另外保留前 128 KiB 限制。这里没有增加任何更新选项字节的指令。
+* [下载前检查](../tests/engineering/probe-g4-banks.json)用 Tcl 寄存器模型区分刚好到边界和越界，另有[三种容量的 ARM 构建](../tests/engineering/g474-banks.json)。测试没有接触实物。
+
 ## STM32H743ZIT6 · LQFP144
 
 使用 [ST 数据手册 DS12110 §3.3.2](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf#page=26) 中 H743 的容量与 [H743 CMSIS 定义](https://github.com/STMicroelectronics/cmsis-device-h7/blob/master/Include/stm32h743xx.h)。不能将同一数据手册中 H742 的 SRAM 规格套用到 H743。冷复位 HSI64，参考配置不改 SYSCLK 和 APB 分频。编译目标为 Cortex-M7、fpv5-d16、硬浮点、150 个外部向量槽，向量表按 1024 字节对齐。支持 Standard 和 [Protected](PROTECTED.md)。参考配置不依赖外部晶振。
@@ -168,7 +176,7 @@ F103 的 SPI1、I²C、双串口和 ADC1 见 [F103 外设表及测试边界](F10
 |SRAM4|0x38000000|64 KiB|D3，可达性模型|
 |Backup SRAM|0x38800000|4 KiB|保留，不用于 DMA|
 
-在 hardware.toml 顶级设置 ram_bank 为 "Main" 或 "DTCM"。选 DTCM 时同时把 ram_bytes 限制在 131072 以内。默认不把其它内存域、别名和板外存储器计入主 RAM。ss port inspect 和两个图形宿主提供可达性表。按照 [ST 关于不同 DMA 控制器及数据缓存的说明](https://community.st.com/t5/stm32-mcus/dma-is-not-working-on-stm32h7-devices/ta-p/49498) 处理 DMA1/2、BDMA、MDMA。可达性表只描述芯片总线和 SDK 保留限制，已接入实际事务的是 DMA1 Stream0 的 USART2_TX，使用 [DMAMUX 请求号 44](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_hal_dma.h)。其余控制器未接入传输。
+在 hardware.toml 顶级设置 ram_bank 为 "Main" 或 "DTCM"。选 DTCM 时同时把 ram_bytes 限制在 131072 以内。默认不把其它内存域、别名和板外存储器计入主 RAM。ss port inspect 和两个图形宿主提供可达性表。按照 [ST 关于不同 DMA 控制器及数据缓存的说明](https://community.st.com/t5/stm32-mcus/dma-is-not-working-on-stm32h7-devices/ta-p/49498) 处理 DMA1/2、BDMA、MDMA。可达性表只描述芯片总线和 SDK 保留限制，保留原有 DMA1 Stream0 的 USART2_TX 路由，使用 [DMAMUX 请求号 44](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Inc/stm32h7xx_hal_dma.h)。原生通用总线还可分配 DMA1/2 和 [BDMA](STM32_BUSES.md#h743-的-bdma) 独立缓冲区，SDMMC1 支持可选 IDMA。MDMA 尚未提供通用传输 API。
 
 ### 缓存与地址一致性
 
@@ -182,7 +190,7 @@ tests/hardware/h743 使用串口 DMA、TIM1 计数及 FDCAN1 内部回环。FDCA
 
 [QEMU MPS2-AN500](https://www.qemu.org/docs/master/system/arm/mps2.html) 是独立的 Cortex-M7 代理平台。测试镜像代码和 RAM 分别位于 0x00000000 和 0x20000000，测试构建依据这一映射重算分区、栈和证明输入。独立检查器从命令行选择的构建类别重新推导地址，核对镜像中的仿真标识和 HEX 入口。M7 仿真不开缓存，不模拟 STM32 的 RCC、DMA 或内存时序。硬件入口只接受目标构建类别。
 
-### H743 外接 SDRAM 试算
+### H743 外接 SDRAM 试算和启用
 
 在硬件页添加试算，或把 [测试输入](../tests/host/fixtures/sdram.toml) 中的 `[sdram]` 表加入 H743 工程的 hardware.toml。测试值只用于演示，实际参数须来自所选 SDR SDRAM 及其温度等级、板级时钟范围和布线。保存前 CLI 和两个编辑器共用 SS210 检查。可按下列顺序复核。
 
@@ -193,14 +201,25 @@ ss port generate .
 Get-Content .ss/port/sdram.json
 ```
 
-试算针对默认映射、单颗器件、单个 Bank、64 MHz FMC 输入、分频 2 或 3。第 1 和第 2 个 Bank 的控制器地址分别为 0xC0000000 和 0xD0000000。rows 和 columns 分别是行、列地址位数，width 是数据位宽。容量以字节表示，计算式为 `2^(rows + columns) × internal_banks × width / 8`。计算结果不代表封装已引出足够引脚。控制器地址和共享字段见 [ST RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [ST FMC 配置代码](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_ll_fmc.c)。
+试算针对默认映射、单颗器件、单个 Bank、复位 64 MHz 或显式选择的 FMC 输入、分频 2 或 3。第 1 和第 2 个 Bank 的控制器地址分别为 0xC0000000 和 0xD0000000。rows 和 columns 分别是行、列地址位数，width 是数据位宽。容量以字节表示，计算式为 `2^(rows + columns) × internal_banks × width / 8`。计算结果不代表封装已引出足够引脚。控制器地址和共享字段见 [ST RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [ST FMC 配置代码](https://github.com/STMicroelectronics/stm32h7xx-hal-driver/blob/master/Src/stm32h7xx_ll_fmc.c)。
 
 - max_clock_hz 要满足所选 CAS 与器件速度等级。选取标称频率仅适用于试算，评审时还须覆盖时钟公差。
 - startup_us 为启用时钟后等待时间，tmrd_clocks 为装载模式寄存器后的周期数。其余最短时间用 ns，换算为 SDCLK 时向上取整。cycles 按 tMRD、tXSR、tRAS、tRC、tWR、tRP、tRCD 排列。tRC 覆盖 tRFC 和 tRAS 与 tRP 之和。tWR 还受 [FMC_SDTR 约束](https://community.st.com/ysqtg83639/attachments/ysqtg83639/stm32-mcu-products-forum/58237/1/RM0433.pdf#page=863)。
 - refresh_window_us 和 refresh_cycles 应取自温度范围内最严格的刷新窗口及其刷新次数。使用完整分式向下取整每次刷新间隔，再扣除 20 周期。检查 [FMC_SDRTR 计数下限与冲突值](https://community.st.com/ysqtg83639/attachments/ysqtg83639/stm32-mcu-products-forum/58237/1/RM0433.pdf#page=866)。样例 64 ms、4096 次、32 MHz 对应 COUNT=480。减半窗口得到 230。
 - sdcr_mask_value 和 sdtr_mask_value 每项为掩码和写入值，两项依次对应 Bank 1、2。Bank 2 仍使用 Bank 1 的公共位。sdrtr_count 为未移位计数。命令按时钟启用、上电等待、全部预充电、连续 8 次自动刷新、装载模式寄存器、设置刷新计数的顺序执行。模式为顺序访问、突发长度 1、单次写。一个步骤失败立即终止。
 
-[无堆初始化顺序与控制器接口](../platform/stm32/src/sdram.rs) 可供编写板级适配器时使用。适配器需要实现供电和复位前提、FMC 时钟和引脚、寄存器掩码、带超时的命令完成判断及可靠延时等。完成控制器初始化后还要验证地址线、数据线、刷新保持、高温、缓存属性、DMA 并发和系统复位。SDK 默认不调用板外初始化，不猜测封装布线，不创建 MPU 授权，不分配链接空间。工具输出始终列出 linked_bytes 为 0。试算仅支持一个器件，不能叠加两份独立试算配置双 Bank。
+#### 启用 H743 的原生控制器
+
+仅填写 `[sdram]` 仍只会试算。默认不会驱动任何板外信号。使用 Standard 平坦内存模式，启用设备权限。LQFP144、176 和 208 的 H743 配置共用经核对的 A 至 G 端口 AF12 子集。LQFP100 缺少地址线。支持一颗 8 或 16 位器件，Bank 1 或 2，未启用 32 位布线、双器件、异步 SRAM/NAND、地址重映射、动态自刷新或 DMA。外接容量不加入链接、堆或线程栈，`linked_bytes` 始终为 0。
+
+1. 在 SSStudio 的硬件页添加试算，按器件数据手册填写几何、刷新周期、额定时钟和时序。按所选 Bank 连接 SDNE/SDCKE，核对 SDNWE 候选 PA7 或 PC0。外部上电必须先由板级电路保证。使用 CLI 可在 `ss port generate` 导出的 `sdram.json` 查 `pin_choices`。没有完整映射时该项为空。器件时序不从 IOC 的裸引脚推断。
+2. 选择所有者、起始字节和长度，按需要开启写权限，点“填入 FMC 接线与权限”。只修改草稿。手工配置时将每一个候选信号绑定到恰好一个引脚，列入同一 `[[devices]]` 的 `pins`，指定 `name = "FMC"` 和 `settings = { init = 1 }`。在应用 `permissions` 中填写例如 `{ device="FMC", rights=["read","write"], first=0, last=4095, exclusive=true }`。连续字节区间含首尾，大小为整字倍数，不能跨权限段。
+3. 运行 `ss validate`、`ss build`、`ss verify`。HCLK 是默认内核时钟，也可选择 PLL1Q、PLL2R、PER。规划使用 FMC 输入频率，不把 CPU 主频直接当成 FMC 时钟。时钟树与 SDRAM 的 `tolerance_ppm` 取较大值，未声明时按标称值计算。最短时序使用高端频率，刷新间隔使用低端频率。适配器上限 FMC 200 MHz，SDCLK 100 MHz，具体器件、管脚负载和电源条件可要求更低。可选 `read_pipe` 取 0..2，`read_burst` 取 0 或 1。
+4. 在拥有 FMC 的线程使用 `ss_driver_sdram_read_word`、`ss_driver_sdram_write_word`，或 Rust 的 `Device::sdram_read_word`、`Device::sdram_write_word`。偏移相对 Bank 起点，按 4 字节对齐。批量使用 `ss_driver_sdram_window`，传入权限位、栈上的偏移及长度，成功后取回起始地址。Rust 的 `sdram_window` 有相同约束。实际外部访问在应用上下文中执行，范围检查不会将 Standard 变成硬件隔离。应用应自行串行化共享访问。直接地址的使用期、重启后的旧数据和总线异常由集成方管理。
+
+[启动实现](../platform/stm32/src/sdram/fmc.rs) 在应用运行前检查时钟源、门控和默认映射，禁止重置已接管的控制器。写入控制与时序后检查读回。H743 对应 CMSIS 的 SDSR 提供模式和刷新错误位，命令间按至少 256 个 SDCLK 留出有界等待，覆盖连续 8 次刷新各 16 周期。等待使用核心频率高端和 SDCLK 低端的比值，不依赖 SysTick 或 DWT。命令执行的硬件完成情况仍需目标验证。启动失败沿用板级初始化失败路径。Protected 拒绝直接映射，尚无外部内存分区、缓存属性及总线故障隔离契约。
+
+[ARM 构建](../tests/engineering/fmc-build.json) 核对 C/Rust、两个 Bank、8/16 位、复位与 PLL2R 四种组合，覆盖 19 个初始化字段的制品变异。[M7 仿真](../tests/engineering/fmc-words.json) 用内部数组和测试窗口替身执行 SDK 字读写。实际 PCB 的地址线、数据完整性、刷新保持、复位和温度范围待集成验证。本轮无外接 SDRAM 实物读写。
 
 ## 既有实验平台
 
@@ -296,3 +315,109 @@ python tests/host/target_timing.py QEMU_AN505 QEMU_AN547 ARM_M23_REF
 ```
 
 [上下文测试](../tests/host/cortex_models.py)对每个配置构建普通和仿真固件，在实际模型上执行 256 轮。每次生成的仿真映像还要经过三次属性不一致的拒绝测试。[周期任务测试](../tests/host/target_timing.py)会校验两条时限的条件证明，运行 16 帧，独立复核两个映像。测试均不接触实板。
+
+## 紧凑 STM32F4 的移植边界
+
+同一个 F4 寄存器适配器能搭配多套封装、内存和时钟资料。F415/417 复用 F405/407 的已列驱动。F401/411 使用各自的时钟规则，主 SRAM 容量按订货号确定，不列出 CCM。F401 的 CPU 上限为 84 MHz，F411 为 100 MHz。APB1 上限分别是 42 MHz 与 50 MHz。时钟计划在开启 PLL 前写入双位 VOS，在 PLL 锁定和 VOSRDY 后切换。未提供供电保证时 Flash 等待周期按 16 MHz 档保守取整，明确最低 2700 mV 后用 30 MHz 档。参考 [RM0368](https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [RM0383](https://www.st.com/resource/en/reference_manual/dm00119316-stm32f411xe-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf)。
+
+例如 8.192 MHz HSE 输入可取 M=8、N=375、P=4、Q=8，产生 96 MHz 系统时钟和 48 MHz SDIO 输入。该解适用于已确认外部晶体和供电的 F411RCT6。F411 的 PLLI2SM 可独立设置。F401 仍共享主 PLL 的 M。小封装 用户要按完整订货号导入，不应套用大封装的布线。
+
+```powershell
+ss new lab minimal --mcu STM32F411RCT6
+ss vendor --mcu STM32F411RCT6 --json
+ss assess lab --json
+ss build lab
+ss verify lab
+ss flash lab --adapter cmsis-dap
+```
+
+最后一条是演练。实际下载前还要核对原理图、板卡供电、目标和探针。调试端能识别内核、器件组和容量，不能区分共享器件 ID 的封装和板卡。ST-Link 和 CMSIS-DAP 的烧录命令均在写入前检查身份与保护状态，不改选项字节。脚本按静态配置和额定容量限制 ELF 装载范围。未授权不要执行下载。
+
+F401/411 开放 ADC1、SPI1 至 3、I²C1 至 3、USART1/2/6、TIM1 至 5 和 TIM9 至 11 的已有子集，实际以引脚、实例和所选工作模式为准。无 PB11、CAN、DAC、USART3 或高级定时器 TIM8。48 脚 UFQFPN 不提供此处的 SDIO 接线。主机检查覆盖[资料核对](../tests/engineering/variant-compact-sources.json)、[时钟及上限](../tests/engineering/compact-clocks.json)、[编译与制品](../tests/engineering/variant-compact.json)、[下载脚本模型](../tests/engineering/probe-models.json)。新型号未上板。原 F407 的外设和耗时记录不转移。
+
+另外，F401V 的 SPI4 经 PE 组引出。F411 的 V、R、CU 封装可使用 SPI4 和 SPI5。参见 [F401xD/E 数据手册](https://www.st.com/resource/en/datasheet/stm32f401re.pdf) 和 [F411xC/E 数据手册](https://www.st.com/resource/en/datasheet/stm32f411re.pdf)。工具在 `silicon.toml` 的共享寄存器布局上增加型号专用实例，在 `variants.toml` 指定适用范围，单独核对 `pads.toml`、`streams.toml`。例如 F411 可给 SPI4_RX 选 DMA2 Stream 4 通道 4，F401 没有这个组合。F407 继续只提供 SPI1 至 3。
+
+可使用 [F411 示例 IOC](../tests/host/fixtures/f411-spi.ioc) 测试 `ss assess board.ioc --enable SPI5 --json`。其中的硬件 NSS 绑定 PB1。SSStudio 另测了同一脚的软件 CS 选择。时钟、引脚和配置可行时，仍须检查实际链接布局。初次 F401VET6 的 Rust Protected DMA 工程从 128 KiB 起步，32 KiB 应用分区使系统可用空间只剩 96 KiB，链接报告 kernel flash overlaps application。两份 Protected DMA 样本仅在离线编译中明确分配 256 KiB 后通过，未放宽 MPU 对齐、O0、禁 LTO 或最终制品检查。部署前按实际器件和其他保留区域确定可用范围。
+
+[全型号核对](../tests/engineering/spi-f4-sources.json)、[独立代码生成及 IOC](../tests/engineering/spi-f4-import.json) 和 [六份 ARM 产物复核](../tests/engineering/spi-f4.json) 不包含物理传输测量。
+
+## STM32C031、C071、G071
+
+这三组采用 Armv6-M 的 Standard 入口。型号选项来自[封装表](../platform/stm32/variants.toml)。最小工程保留复位时钟。可按下列方式创建和试算。
+
+```powershell
+ss new small minimal --mcu STM32C071FBP6
+ss assess small
+ss build small
+ss verify small
+ss new demo minimal --ioc board.ioc --enable USART1,I2C1 --endpoints I2C1=0x3c --owner blink --preview
+```
+
+最后一条仅适用于具有匹配引脚的 IOC。确认供电、设备和时钟后，把 `--preview` 换成 `--review <摘要>`。Cube 省略 SYSCLK 源时，只有能交叉核对 HSI 和系统频率的紧凑型号才提出内部时钟假设。检查导入摘要中的遗漏及假设。SysTick、向量、RCC 由 SSRTOS 统一维护。
+
+- 在 SSStudio 的硬件页可用 48 MHz HSI 或 G071 的 64 MHz PLL 预设。C031/C071 复位为 HSI48 ÷ 4。显式 HSI 配置支持 `options.hsi_div`，C0 提供 `hsiker_div`，C071 另有 `sys_div`。两组 APB 字段反映同一个硬件分频器。时钟树按 [RM0490](https://www.st.com/resource/en/reference_manual/dm00781702-.pdf)、[RM0444](https://www.st.com/resource/en/reference_manual/rm0444-stm32g0x1-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [G071 数据手册](https://www.st.com/resource/en/datasheet/stm32g071kb.pdf) 的保守工作范围静态生成。C0 低于 48 脚时 HSE 与 LSE 共用 PC14/15，不得同时用。较大封装的 HSE 方案要求 PF0/1，启动只读检查 HSE_NOT_REMAPPED。G071 的小封装没有这组 HSE 脚。复用 RTC 时不重置备份域。
+- USART、SPI、I²C 和 TIM 沿用共享 IP。GPIO 中断使用分离的上升和下降挂起位。I²C 的事件、错误共用一条向量。多个设备争用同一中断向量时应改用轮询或换实例。仅在明确提供边沿的情况下启用 EXTI。USART1 可在顶层 `remap = ["PA9","PA10"]` 中分别指定重映射到 PA11、PA12。20/28 脚封装的 PA9、PA10 自动走该路径。C071 TSSOP20 的 PB3 至 PB6 共用一个物理脚，PB7 与 PB8 同样互斥。核对板上 UCPD、启动脚和外接上拉。
+- 这里的 MPU 器件描述不能替代受保护异常入口和预算时钟适配。三组仅支持 Standard。QEMU microbit 仅复验 Armv6-M 公共 CPU 路径，最多 16 KiB RAM，不模拟板上 STM32 外设、精度或时延。
+- [44 个订货号](../tests/engineering/variant-m0.json)分别编译了初始化、UART 中断接收与最后一个 Flash 字读取，另有[组合工程](../tests/engineering/compact-import.json)、[资料摘要](../tests/engineering/variant-m0-sources.json)、[生成器](../tests/engineering/port-compact-model.json)和[下载脚本模型](../tests/engineering/probe-compact.json)。型号 ID 参考 [AN2606](https://www.st.com/resource/en/application_note/cd00167594-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf)。实际下载需支持对应芯片的 OpenOCD 和正确板级接线。识别、编译和 Tcl 模型均没有增加实物验证范围。
+- 本轮输入包含 ST 的 [G0 CMSIS 设备头文件](https://github.com/STMicroelectronics/cmsis-device-g0/tree/7c77b7cbcee497dfbb5cc08f9562a80515e78013)和 [G0 LL/HAL 声明](https://github.com/STMicroelectronics/stm32g0xx-hal-driver/tree/289ef6c8ff0922878e99d253f29be76851f8f28e)。分析使用本地副本，SDK 不附带这些包或 CubeMX 数据库。
+
+### 同一驱动原型下的 G4 和 H7 订单型号
+
+| 芯片族 | 原型 | 芯片选择和限制 |
+|---|---|---|
+| [G473](https://www.st.com/resource/en/datasheet/stm32g473re.pdf)、[G483](https://www.st.com/resource/en/datasheet/stm32g483re.pdf)、[G484](https://www.st.com/resource/en/datasheet/stm32g484re.pdf) | G474 | G473 提供 B、C、E 密度，G483 与 G484 仅 E。覆盖 48 脚 LQFP／UFQFPN 及 64、80、100、128 脚 LQFP。前两系列没有 HRTIM1。连续 RAM 上限 96 KiB。小容量双 Bank 的 Flash 边界见上文。 |
+| [H750](https://www.st.com/resource/en/datasheet/stm32h750vb.pdf) | H743 | V、Z、I 封装，严格按 B 密度 128 KiB 片内 Flash。无单独扇区供片内维护写入。不依赖外部存储启动。 |
+| [H753](https://www.st.com/resource/en/datasheet/stm32h753zi.pdf) | H743 | V、Z、I、B 封装，I 密度 2 MiB。两种 H7 的 V 封装均不开放本适配所用的 SPI5、QUADSPI、FMC 引脚组。 |
+
+`variants.toml` 的 `extends` 只复用已审核原型的引脚、IP 和约束，仍需明确可订购的封装和容量。新行有自己的 CMSIS 定义，并核对系列头文件实际选择的设备文件。同一头文件的寄存器检查覆盖不同封装上所需的实例并集。选择本机 CMSIS 目录时，已建模型号用该表精确选头，避免 F103C8 和 F401 等同密度组成员在文件名模式匹配时漏选。
+
+[资料核对](../tests/engineering/variants-9b.json)覆盖 149 个订货型号。两种 128 KiB 型号的 [USART1 构建](../tests/engineering/variants-new-small.json)对照 Standard 与 Protected。另有 [7 个混合 HAL/LL 工程](../tests/engineering/vendor-9b.json)核对实际参与编译的设备头、API 调用和不兼容模式拒绝，以及[离线探针模型](../tests/engineering/probe-9b.json)。这里没有实板结论。实际烧录先确认器件丝印、供电和存储布局，不能仅凭调试端口的器件族 ID 推断板型。
+
+### H742 的非连续 SRAM
+
+[DS12110 表 7](https://www.st.com/resource/en/datasheet/stm32h742zi.pdf#page=54)列明 H742 和 H743 的不同内存图。H742 的 G、I 密度可选 V、Z、I、B 封装，使用 H743 的外设实现。主 RAM 在 0x24000000，容量 384 KiB，结束地址不含 0x24060000。DTCM 仍为 128 KiB。D2 分别在 0x30000000 和 0x30020000 提供 32、16 KiB，两者间有空洞，没有 SRAM3。SRAM4 为 64 KiB。备份 RAM 不参与一般分配。
+
+在 H742ZIT6 上生成工程时使用 `ram_bytes = 393216` 或更小的主 RAM 预算。默认 AXI DMA、DMA2D、SDMMC IDMA 和串口中转都服从较小的范围。BDMA 仍使用 SRAM4。选择模板后可在硬件页检查分区。见[设备输入](../tests/engineering/variants-9c.json)、[对照方法](../tests/engineering/h742_memory.py)、[构建结果](../tests/engineering/h742-memory.json)和[下载前模型](../tests/engineering/probe-9c.json)。本项仅验证生成器、编译、寄存器模型与制品。
+
+### G4 先按芯片类别选择内存和 DMA
+
+[RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+中三类 G4 的外设并不相同。下表只列这次增加的订货号。引脚按订货号与封装过滤，缺少 TIM5 的五个子系列使用 TIM2。用 `ss assess --mcu STM32G431RBT6` 查适配能力、小型模板和限制。当前移植要求经过验证的硬件预算比较通道。单有 MPU 和足够的向量表长度还不够。
+
+| 子系列 | 类别 | 主 SRAM / CCM | DMA1 + DMA2 | 片内 Flash 服务 |
+|---|---|---|---|---|
+| [G431](https://www.st.com/resource/en/datasheet/stm32g431rb.pdf)、[G441](https://www.st.com/resource/en/datasheet/stm32g441kb.pdf) | 2 | 22 / 10 KiB | 6 + 6 | 读 |
+| [G471](https://www.st.com/resource/en/errata_sheet/dm00500968-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf) | 3 | 96 / 32 KiB | 8 + 8 | 双 Bank 限制同 G474 |
+| [G491](https://www.st.com/resource/en/datasheet/stm32g491re.pdf)、[G4A1](https://www.st.com/resource/en/datasheet/stm32g4a1re.pdf) | 4 | 96 / 16 KiB | 8 + 8 | 读 |
+
+例如 USART2 RX 在 G431 上选 `dma_rx_slot=9`，对应 DMA2 Channel1，选择器 26，DMAMUX1 输入通道的寄存器序号为 6。逻辑槽 7、8、15、16 不存在。配置器、IOC 和 SSStudio 使用相同的候选表。DMA 中转区使用连续主 SRAM。第 9d 阶段仅启用 22 KiB，G431K6T6 的 USB CDC 工程使用 25,344 B Flash 和 20,920 B 主 RAM。下节的连续布局扩展到 32 KiB，旧工程按原 `ram_bytes` 继续工作。
+
+见 [215 个订货号的输入核对](../tests/engineering/variants-9d.json)、[USART1 和 Flash 读](../tests/engineering/variants-new-g4.json)、[六份联合 DMA 制品](../tests/engineering/g4-dma.json)与[下载前脚本的模型](../tests/engineering/probe-9d.json)。这些均为离线结果。片内写服务的限制与探针下载应用程序分开处理。
+
+### G4 的第二种预算定时器
+
+对照 [RM0440 的通用定时器与 CCR1](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=1390)、[G491 的 TIM2](https://www.st.com/resource/en/datasheet/stm32g491re.pdf#page=34)和安装的 CMSIS 头文件核对 32 位计数器、比较寄存器、中断、复位与时钟。在 G431、G441、G471、G491、G4A1 上，Protected 选择 TIM2 的通道 1 和外部 IRQ 28。Standard 仍可分配 TIM2。其余已支持的 G4 Protected 工程保留 TIM5。比较中断始终在同一优先级，预算算法、内核和 MPU 实现未变化。
+
+```powershell
+ss assess --mcu STM32G491RCT6
+ss new instrument protected_app --mcu STM32G491RCT6
+ss build instrument
+ss verify instrument
+```
+
+配置文件里即使只是列出 TIM2 或把 IRQ 28 分配给别的设备，也会得到 SS205。请调整设备和引脚，不能只移除 irq 字段后复用该定时器。核查 `image.json` 的 `time_enforcement`、编译选项和向量表。[四份实编对照](../tests/engineering/budget-binding.json)验证了配置冲突、编译选项漂移和中断向量互换会被拒绝。模型证明、交叉编译和链接复核均不涵盖硬件中断延迟、引脚或真实总线负载。实际项目还需复核系统时钟与中断负载。
+
+### G431 和 G441 的连续 RAM 与小型 Protected 示例
+
+[RM0440 第 89 页](https://www.st.com/resource/en/reference_manual/dm00355726.pdf#page=89)给出 CCM 在系统总线上的别名。类别 2 的 SRAM1、SRAM2 共 22 KiB，其后是 10 KiB 的 CCM 映射。SSRTOS 只链接 0x2000_0000 至 0x2000_7fff 这一份，最后 10 KiB 从 0x2000_5800 开始。唯一的内存区域可供 DMA1/2 使用。禁止把 0x1000_0000 当另一块物理内存重复分配或作为 DMA 地址。开启硬件奇偶校验时，集成方需按 RM0440 检查启动期写入与首次读取顺序，重启时不可假定未初始化区有效。
+
+```powershell
+ss new small protected_small --mcu STM32G431K8T6
+ss build small
+ss verify small
+ss assess small
+```
+
+用 [小型 C 模板](../examples/protected_small/system.toml) 从一个 2 KiB 线程栈、4 KiB 应用 RAM 和 4 KiB 应用 Flash 开始。内核侧仍保留完整的异常栈，编译保持 O0 和禁 LTO。默认模板只操作内核 API，不接管任何引脚。增加设备前先核对分区和链接余量。对于 32 KiB Flash 的 G431x6，已有真实 SS503 超量记录，SSStudio 和 CLI 不推荐该模板。仍可在 Standard 下使用，也可独立尝试自定义配置。导入器不会自动更改模式。移植资格、配置可生成、镜像验证和实物状态分开报告。
+
+[ARM 交叉构建和拒绝记录](../tests/engineering/g4-ccm.json)中，G431K8T6 和 G441RBT6 这份小型示例各占用 Flash 54,358 字节、预留 RAM 21,480 字节。G431K6T6 可构建 Standard 控制环和 CDC 示例，对应的 Flash 用量分别为 18,573 和 25,344 字节。结果只针对记录中的二进制和设置，尚未在这些板卡上验证内存访问和外设行为。

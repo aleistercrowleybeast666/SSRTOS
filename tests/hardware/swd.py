@@ -5,6 +5,7 @@ import struct
 import clock_bench
 import time
 import subprocess
+import stm32_targets
 
 
 @dataclass(frozen=True)
@@ -18,26 +19,16 @@ class Device:
     sws_mask: int
     hsi: int
     ram: int
+    main_kib: int = 0
 
     @property
     def id_register(self):
+        if self.part==0xc60:
+            return 0x40015800
         return 0x5c001000 if self.device == 0x450 else 0xe0042000
 
 
-def f407(size):
-    return Device("stm32f4x", 0xc24, 0x413, size, 0x1fff7a22, 0x40023808, 12, 0, 0x20000000)
-
-
-def g474(size):
-    return Device("stm32g4x", 0xc24, 0x469, size, 0x1fff75e0, 0x40021008, 12, 4, 0x20000000)
-
-
-DEVICES = {
-    "STM32F407VGT6": f407(1024), "STM32F407VET6": f407(512), "STM32F407ZET6": f407(512),
-    "STM32G474RET6": g474(512), "STM32G474RCT6": g474(256),
-    "STM32H743ZIT6": Device("stm32h7x_dual_bank", 0xc27, 0x450, 2048,
-                            0x1ff1e880, 0x58024410, 56, 0, 0x24000000),
-}
+DEVICES = stm32_targets.profiles(Device)
 
 
 def interface(serial, speed=500):
@@ -89,14 +80,33 @@ def identity(mcu, writing=False, core_only=False):
         # Live observations only claim core ID, family and the factory density.
         code.append('echo [format "SS_LIVE %08x %08x %u" $part $device $size]')
         return code
-    if d.device == 0x413:
+    if d.target == "stm32f4x":
+        sectors = 4 + 1 + (d.kib - 128) // 128
+        mask = (1 << sectors) - 1
         code.extend(["set opt [ss_read 0x40023c14 32]", "set rdp [expr {($opt >> 8) & 255}]",
-                     "set wp [expr {(($opt >> 16) & 4095) != 4095}]"])
+                     f"set wp [expr {{(($opt >> 16) & {mask}) != {mask}}}]"])
+        if d.device in (0x423,0x433,0x431):
+            code.append(require("($opt & 0x80000000) == 0", "unexpected F4 protection mode"))
+    elif d.device == 0x410:
+        # PM0075 read-only OBR and WRPR. Keep RDPRT as the actual bit, not a synthetic RDP byte.
+        code.extend(["set opt [ss_read 0x4002201c 32]", "set rdp [expr {($opt >> 1) & 1}]",
+                     require("($opt & 1) == 0", "invalid F1 option complement"),
+                     "set wp [expr {([ss_read 0x40022020 32] & 0xffffffff) != 0xffffffff}]"])
     elif d.device == 0x450:
+        wrp = "[ss_read 0x52002038 32]"
+        if d.kib == 2048:
+            wrp += " & [ss_read 0x52002138 32]"
         code.extend(["set opt [ss_read 0x5200201c 32]", "set rdp [expr {($opt >> 8) & 255}]",
-                     "set wp [expr {([ss_read 0x52002038 32] & [ss_read 0x52002138 32] & 255) != 255}]"])
+                     f"set wp [expr {{({wrp} & 255) != 255}}]"])
         if writing:
             code.append(require("($opt & 0x80000000) == 0", "unexpected H7 bank swap"))
+    elif d.device in (0x453,0x493,0x460,0x468,0x479):
+        # One bank only. G4 categories 2 and 4 have 6- and 7-bit WRP fields.
+        mask={0x453:15,0x479:127}.get(d.device,63)
+        code.extend(["set opt [ss_read 0x40022020 32]", "set rdp [expr {$opt & 255}]",
+                     "set wp 0",f"set endmask {mask}",
+                     "foreach a {0x4002202c 0x40022030} {"
+                     "set zone [ss_read $a 32]; if {($zone & $endmask) <= (($zone >> 16) & $endmask)} {set wp 1}}"])
     elif d.device == 0x469:
         code.extend(["set opt [ss_read 0x40022020 32]", "set rdp [expr {$opt & 255}]",
                      "set wp 0",
@@ -105,7 +115,8 @@ def identity(mcu, writing=False, core_only=False):
     else:
         raise ValueError("missing protection-status rule")
     code.append('echo [format "SS_ID %08x %08x %u %02x %u" $part $device $size $rdp $wp]')
-    code.append(require("$rdp == 170 && $wp == 0", "Flash read or write protection active"))
+    clear = 0 if d.device == 0x410 else 170
+    code.append(require(f"$rdp == {clear} && $wp == 0", "Flash read or write protection active"))
     return code
 
 
@@ -168,6 +179,10 @@ def identify(serial, mcu):
     return {"cpuid": cpu, "idcode": device, "flash_kib_observed": int(size)}
 
 
+def main_sram_kib(part):
+    return part.main_kib or {0x410:20,0x413:128,0x423:64,0x433:96,0x431:128,0x450:512,0x469:96,0x453:12,0x493:24,0x460:36}[part.device]
+
+
 def flash_ranges(raw, mcu, declared):
     d = DEVICES[mcu]
     if raw[:6] != b"\x7fELF\x01\x01" or not 4096 <= declared <= d.kib * 1024:
@@ -193,13 +208,29 @@ def flash_ranges(raw, mcu, declared):
     return sorted(ranges)
 
 
-def program_command(serial, mcu):
+def programming_script(mcu, extent=None):
     # Use the reset HSI. Do not request the default reset-init PLL change.
-    code = ["init", *identity(mcu, True), "flash write_image erase firmware.elf",
-            "verify_image firmware.elf", "echo SS_VERIFIED", "reset run", "shutdown"]
+    d = DEVICES[mcu]
+    code = ["init", *identity(mcu, True)]
+    if d.device == 0x469 and d.kib < 512:
+        # RM0440 category 3. Bank 2 starts at +256 KiB even on smaller
+        # densities. An image crossing the first bank needs single-bank mode.
+        if extent is None:
+            extent = d.kib * 1024
+        if not 0 < extent <= d.kib * 1024:
+            raise ValueError("image outside nominal G4 Flash")
+        if extent > d.kib * 512:
+            code.append(require("($opt & 0x00400000) == 0", "G4 image crosses dual-bank Flash gap"))
+    code += ["flash write_image erase firmware.elf", "verify_image firmware.elf",
+             "echo SS_VERIFIED", "reset run", "shutdown"]
+    return "; ".join(code)
+
+
+def program_command(serial, mcu, extent=None):
+    code = programming_script(mcu, extent)
     return interface(serial) + ["-f", "target/" + DEVICES[mcu].target + ".cfg",
                                 "-c", "reset_config none", "-c", "adapter speed 500" if DEVICES[mcu].device == 0x450 else "adapter speed 1000",
-                                "-c", "; ".join(code)]
+                                "-c", code]
 
 def address_of(elf, symbol, length, lo, hi):
     nm = subprocess.check_output(["arm-none-eabi-nm", "-S", elf], text=True, timeout=10)
@@ -318,7 +349,7 @@ def read_status(serial, model, address, words, seconds, ranges, folder, halt_che
     if vtor != 0x08000000 or cfsr != 0:
         raise ValueError(f"unexpected VTOR {vtor:#x} or CFSR {cfsr:#x}")
     info = {"vtor": hex(vtor), "ccr": hex(ccr), "systick_load": reload, "cfsr": cfsr, "rcc_cfgr_raw": hex(cfgr),
-            "hsi_field": None if not halt_check and part.device in (0x413, 0x469) else cfgr & part.sws_mask == part.hsi,
+            "hsi_field": None if not halt_check and part.target in ("stm32f4x","stm32g4x") else cfgr & part.sws_mask == part.hsi,
             "matched_elf": True}
     if log.count("SS_EXAMINE_ALIAS"):
         info["examine_retries"] = log.count("SS_EXAMINE_ALIAS")
@@ -394,7 +425,7 @@ def observe(serial, model, elf, ranges, test, seconds, halt_check=False, image=N
         address = application_symbol(out, elf.parent, image, "control", symbol, words * 4)
     else:
         address = address_of(elf, symbol, words * 4, part.ram,
-                             part.ram + (512 if part.part == 0xc27 else 96 if part.device == 0x469 else 128) * 1024)
+                             part.ram + main_sram_kib(part) * 1024)
     pll = clock_bench.profile(model, image)
     info, groups = read_status(serial, model, address, words, seconds, ranges, elf.parent, halt_check, pll=pll,
                                phase_scan=not halt_check and test in (

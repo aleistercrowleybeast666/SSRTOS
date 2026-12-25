@@ -41,14 +41,17 @@ pub struct DriverUse {
 #[serde(rename_all = "snake_case")]
 pub enum DriverInterface {
     GpioRead,
+    GpioEdgeTry,
     GpioWrite,
     UartSendTry,
     UartReceiveTry,
     UartReadTry,
     UartTransmitAsync,
+    UartDmaStart,
     UartCompletionTry,
     SpiStart,
     I2cStart,
+    I2cRecoverStart,
     SpiTransfer,
     SpiTransferWord,
     I2cRead,
@@ -59,14 +62,36 @@ pub enum DriverInterface {
     FdcanReceiveTry,
     PwmWrite,
     TimerRead,
+    TimerCaptureTry,
     TimerConfigure,
     TimerRun,
     TimerReset,
     TimerQuery,
     AdcRead,
+    AdcScanStart,
     DacWrite,
     FlashRead,
+    FlashLayout,
+    FlashDataRead,
+    FlashEraseStart,
+    FlashProgramStart,
+    FlashCompleteTry,
     QspiIdentify,
+    SdramWindow,
+    SdramReadWord,
+    SdramWriteWord,
+    LptimStart,
+    LptimSample,
+    LptimTake,
+    LptimCancel,
+    UsbControl,
+    UsbWriteTry,
+    UsbReadTry,
+    RtcReadTry,
+    RtcSetStart,
+    RtcSetStatus,
+    WatchdogStatus,
+    WatchdogRefreshTry,
     SdioCommand,
     SdReadTry,
 }
@@ -76,16 +101,20 @@ impl DriverUse {
         use DriverInterface::*;
         use Right::*;
         let rights = match self.interface {
-            GpioRead | UartReceiveTry | UartReadTry | I2cRead | CanReceiveTry | FdcanReceiveTry
-            | TimerRead | TimerQuery | AdcRead | FlashRead | QspiIdentify | SdReadTry => vec![Read],
+            GpioRead | GpioEdgeTry | UartReceiveTry | UartReadTry | I2cRead | CanReceiveTry
+            | FdcanReceiveTry | TimerRead | TimerQuery | TimerCaptureTry | AdcRead
+            | AdcScanStart | FlashRead | SdramReadWord | QspiIdentify | RtcReadTry | WatchdogStatus | SdReadTry => vec![Read],
             TimerConfigure => vec![Configure],
-            TimerRun => vec![Manage],
+            TimerRun | I2cRecoverStart => vec![Manage],
             TimerReset => vec![Reset],
-            GpioWrite | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite => {
+            GpioWrite | SdramWriteWord | UartSendTry | I2cWrite | CanSend | FdcanSendTry | PwmWrite | DacWrite | RtcSetStart | RtcSetStatus | WatchdogRefreshTry => {
                 vec![Write]
             }
-            SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand => vec![Read, Write],
+            LptimStart | LptimSample | LptimTake | LptimCancel |
+            FlashLayout | FlashDataRead | FlashEraseStart | FlashProgramStart | FlashCompleteTry |
+            SpiStart | I2cStart | SpiTransfer | SpiTransferWord | SdioCommand | SdramWindow | UsbControl | UsbWriteTry | UsbReadTry => vec![Read, Write],
             UartTransmitAsync | UartCompletionTry => vec![Write, Dma],
+            UartDmaStart => vec![Read, Write, Dma],
         };
         Permission {
             device: self.device.clone(),
@@ -108,7 +137,7 @@ impl DriverUse {
         (self.exclusive
             || !matches!(
                 self.interface,
-                TimerConfigure | TimerRun | TimerReset | SdReadTry | UartReadTry
+                GpioEdgeTry | TimerConfigure | TimerRun | TimerReset | SdReadTry | UartReadTry
             ))
             && self
                 .interface
@@ -128,31 +157,98 @@ impl DriverInterface {
         }
         let channels = |mask: u16| b < 16 && (a..=b).all(|n| mask & (1 << n) != 0);
         match (self, name) {
+            (GpioEdgeTry, dev) if dev.starts_with("GPIO") => channels(d.parameter as u16),
             (GpioRead, dev) if dev.starts_with("GPIO") => channels(d.mask),
             (GpioWrite, dev) if dev.starts_with("GPIO") => channels(d.outputs),
-            (UartSendTry | UartReceiveTry, "USART1" | "USART2") => b == 0,
-            (UartReadTry, "USART1" | "USART2") => b == 0 && d.mask == 1,
-            (SpiStart, "SPI1") => b == 0 && d.mask == 1,
-            (I2cStart, "I2C1" | "I2C2") => a >= 8 && b <= 119 && d.mask == 1,
-            (UartTransmitAsync | UartCompletionTry, "USART2") => b == 0 && d.dma,
-            (SpiTransfer | SpiTransferWord, "SPI1") => b == 0,
-            (I2cRead | I2cWrite, "I2C1" | "I2C2") => a >= 8 && b <= 119,
-            (CanSend | CanReceiveTry, "CAN1") => b <= 0x7ff,
-            (CanSend | FdcanSendTry, "FDCAN1") => b <= 0x7ff,
+            (UartDmaStart, key) if crate::routing::uart(key) => {
+                b == 0 && d.dma && d.route.is_some()
+            }
+            (UartSendTry | UartReceiveTry, key)
+                if crate::routing::uart(key) =>
+            {
+                b == 0
+                    && d.route.as_ref().is_none_or(|route| {
+                        let tx=self==UartSendTry;
+                        let peer=if tx{ss_stm32::native::CPU_TX}else{ss_stm32::native::CPU_RX};
+                        route.words[1] & if tx { 8 } else { 4 } != 0 && (!d.dma || route.words[5] & peer != 0)
+                    })
+            }
+            (UartReadTry, key) if crate::routing::uart(key) => b==0 && (d.mask&1!=0 && (!d.dma || d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::CPU_RX!=0))
+                || d.dma && d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::CIRCULAR!=0)),
+            (SpiStart, n) if crate::routing::spi(n) => b <= d.selects.len() as u32 && d.mask == 1,
+            (I2cRecoverStart, n) if crate::routing::i2c(n) => {
+                b == 0
+                    && d.route
+                        .as_ref()
+                        .is_some_and(|p| p.words[5] & (1 << 23) != 0)
+            }
+            (I2cStart, n) if crate::routing::i2c(n) => d.mask==1 && if let Some(r)=d.route.as_ref().filter(|r|r.words[4]&ss_stm32::native::I2C_TARGET!=0){
+                a==b && a==(r.words[4]&127)
+            }else if d.route.as_ref().is_some_and(|r|r.words[5]&ss_stm32::native::I2C_TEN!=0){
+                b<=1023
+            }else{a>=8 && b<=119},
+            (UartTransmitAsync | UartCompletionTry, "USART2") => {
+                b == 0 && d.dma && d.route.is_none()
+            }
+            (SpiTransfer | SpiTransferWord, "SPI1") => d.mask == 0 && b == 0,
+            (I2cRead | I2cWrite, "I2C1" | "I2C2") => d.mask == 0 && a >= 8 && b <= 119,
+            (CanReceiveTry | FdcanReceiveTry, n) if crate::can::fd(n)&&d.can.is_some() => {
+                a == b
+                    && b <= 0x7ff
+                    && d.can.as_ref().is_some_and(|can| {
+                        can.words[10] == 0
+                            && can.ranges().next() == Some((a, b))
+                            && (self != FdcanReceiveTry || can.words[2] & ss_stm32::can::FLEX != 0)
+                    })
+            }
+            (FdcanSendTry, n) if crate::can::fd(n)&&d.can.is_some() => {
+                b <= 0x7ff
+                    && d.can
+                        .as_ref()
+                        .is_some_and(|can| can.words[2] & ss_stm32::can::FLEX != 0)
+            }
+            (CanSend | CanReceiveTry, "CAN1"|"CAN2") => b <= 0x7ff,
+            (CanSend | FdcanSendTry, "FDCAN1"|"FDCAN2"|"FDCAN3") => b <= 0x7ff,
             (CanReceiveTry | FdcanReceiveTry, "FDCAN1") => a == b && a == d.parameter >> 1,
-            (TimerRead, "TIM1" | "TIM2") => b == 0,
+            (TimerRead, n) if crate::routing::timer(n) => b == 0,
+            (TimerRun | TimerReset | TimerQuery, n)
+                if crate::routing::timer(n) && d.route.is_some() =>
+            {
+                b == 0
+            }
+            (TimerCaptureTry, n) if crate::routing::timer(n) && d.route.is_some() => {
+                a >= 1 && b <= 4 && (a..=b).all(|ch| d.mask & (1 << (ch - 1)) != 0)
+            }
+            (PwmWrite, n) if crate::routing::timer(n) && d.route.is_some() => {
+                a >= 1 && b <= 4 && (a..=b).all(|ch| d.outputs & (1 << (ch - 1)) != 0)
+            }
             (TimerConfigure | TimerRun | TimerReset | TimerQuery, "TIM1" | "TIM2") => {
                 b == 0 && d.mask == 1 && d.outputs == 0
             }
             (PwmWrite, "TIM1" | "TIM2") => a == 1 && b == 1 && (d.outputs | d.mask) & 1 != 0,
-            (DacWrite, "DAC") => a == 1 && b == 1,
-            (AdcRead, "ADC1" | "ADC3") => {
+            (DacWrite,n) if crate::dac::instance(n)=>a>=1&&a<=b&&b<=2&&(a..=b).all(|ch|d.outputs&(1<<(ch-1))!=0),
+            (AdcScanStart, n) if crate::scan::adc(n) => {
+                b < 23
+                    && d.route
+                        .as_ref()
+                        .is_some_and(|p| (a..=b).all(|n| p.words[1] & (1 << n) != 0))
+            }
+            (AdcRead, "ADC1" | "ADC3") if d.route.is_none() => {
                 channels(d.mask) || (a == b && a >= 17 && a == d.parameter)
             }
-            (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3,
-            (QspiIdentify, "QUADSPI") => b <= 64,
-            (SdReadTry, "SDIO" | "SDMMC1") => d.parameter == 1,
-            (SdioCommand, "SDIO" | "SDMMC1") => {
+            (FlashRead, "FLASH") => a.is_multiple_of(4) && b % 4 == 3 && a>=0x0800_0000 && b<0x0800_0000+d.parameter,
+            (FlashLayout|FlashDataRead|FlashEraseStart|FlashProgramStart|FlashCompleteTry, "FLASH")=>
+                d.outputs>0 && a==0x0800_0000+u32::from(d.mask)*1024 && b==a+u32::from(d.outputs)*1024-1,
+            (SdramWindow|SdramReadWord|SdramWriteWord,"FMC")=>a%4==0&&b%4==3&&b<d.parameter,
+            (LptimStart|LptimSample|LptimTake|LptimCancel,n) if crate::lptim::instance(n)=>a==0&&b==0&&d.route.is_some(),
+            (UsbControl|UsbWriteTry|UsbReadTry,"USB")=>a==0&&b==0,
+            (RtcReadTry,"RTC")=>a==0&&b==0,
+            (RtcSetStart|RtcSetStatus,"RTC")=>a==0&&b==0&&d.parameter>>31==1,
+            (WatchdogStatus,"IWDG"|"WWDG")=>a==0&&b==0,
+            (WatchdogRefreshTry,"IWDG"|"WWDG")=>a==0&&b==0&&d.parameter&ss_stm32::watchdog::APPLICATION!=0,
+            (QspiIdentify, "QUADSPI") => d.parameter == 0 && b <= 64,
+            (SdReadTry, "SDIO" | "SDMMC1" | "SDMMC2") => d.parameter == 1,
+            (SdioCommand, "SDIO" | "SDMMC1" | "SDMMC2") => {
                 d.parameter == 0 && a == b && matches!(a, 0 | 8 | 13 | 41 | 55)
             }
             _ => false,
@@ -317,7 +413,7 @@ impl Application {
 impl Project {
     pub(super) fn validate_drivers(
         &self,
-        chip: &chip::Chip,
+        chip: &chip::Chip<'_>,
         devices: &[ResolvedDevice],
     ) -> Result<(), Diagnostic> {
         let hw = &self.hardware;

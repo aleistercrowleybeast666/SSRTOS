@@ -43,6 +43,24 @@ GROUPS = [
     ("SS_TIMER_CONTROL", 122, "driver_timer_configure driver_timer_run driver_timer_reset driver_timer_query"),
     ("SS_SD_READ", 126, "driver_sd_read_try"),
     ("SS_RECORDS", 140, "app_port_write_bytes app_port_read_bytes_try"),
+    ("SS_CAN_TX", 156, "driver_can_submit_try driver_can_status driver_can_cancel driver_can_read_try driver_can_diagnostics driver_can_recover"),
+    ("SS_EXTI", 162, "driver_gpio_edge_try"),
+    ("SS_CAPTURE", 163, "driver_timer_capture_try"),
+    ("SS_UART_BURST", 164, "driver_uart_dma_start"),
+    ("SS_ADC_SCAN", 165, "driver_adc_scan_start"),
+    ("SS_BUS_RECOVER", 166, "driver_i2c_recover_start"),
+    ("SS_HW_WATCHDOG", 167, "driver_watchdog_status driver_watchdog_refresh_try"),
+    ("SS_RTC", 169, "driver_rtc_read_try driver_rtc_set_start driver_rtc_set_status"),
+    ("SS_DAC_PAIR", 172, "driver_dac_write_pair"),
+    ("SS_LIN", 173, "driver_uart_lin_send_break_try driver_uart_lin_take_break_try"),
+    ("SS_LINE", 175, "driver_uart_tx_complete_try"),
+    ("SS_USB", 176, "driver_usb_control driver_usb_write_try driver_usb_read_try"),
+    ("SS_FMC", 179, "driver_sdram_window"),
+    ("SS_IFLASH", 180, "driver_flash_layout driver_flash_data_read driver_flash_erase_start driver_flash_program_start driver_flash_complete_try"),
+    ("SS_LPTIM", 185, "driver_lptim_start driver_lptim_sample driver_lptim_take driver_lptim_cancel"),
+    ("SS_UART_EVENTS", 189, "driver_uart_irq_start"),
+    ("SS_DMA2D", 190, "driver_dma2d_start"),
+    ("SS_FRAME", 191, "driver_bus_frame_start driver_bus_frame_write driver_bus_frame_read_try"),
     ("SS_SIMULATION", 250, "arch_simulation_end"),
 ]
 FEATURES = {gate for gate, _, _ in GROUPS if gate}
@@ -58,7 +76,12 @@ def without_comments(path):
 
 
 def check(root):
-    documented = calls(FEATURES)
+    documented = calls(FEATURES) + [(155, "ss_driver_media_try")]
+    extra = without_comments(root / "arch/arm/media.S")
+    require(" ".join(extra.split()) == (
+        '.syntax unified .thumb .section .ss_abi,"ax",%progbits .balign 2 .global ss_driver_media_try '
+        '.type ss_driver_media_try,%function .thumb_func ss_driver_media_try: mov.w r12, #155 '
+        'svc #1 bx lr .size ss_driver_media_try, .-ss_driver_media_try'), "optional media veneer")
     for keys in zip(*documented):
         require(len(set(keys)) == len(keys), "duplicate syscall name or number")
     text = without_comments(root / "arch/arm/syscalls.S")

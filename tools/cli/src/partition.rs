@@ -111,8 +111,11 @@ ASSERT(__be <= {lowest}, \"application overlaps stack\")
             "-o".into(),
             format!("{dir}/app.elf"),
             "syscalls.o".into(),
-            "-Wl,--start-group".into(),
         ]);
+        if self.p.native_storage() {
+            args.push("media.o".into());
+        }
+        args.push("-Wl,--start-group".into());
         args.extend(local.iter().cloned());
         args.extend(["-lgcc".into(), "-Wl,--end-group".into()]);
         self.run("arm-none-eabi-gcc", &args)?;

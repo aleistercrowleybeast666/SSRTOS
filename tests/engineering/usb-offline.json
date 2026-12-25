@@ -1,0 +1,23 @@
+{
+  "build": "PASS",
+  "cache": "empty-on-entry",
+  "cargo_network": false,
+  "elf": "681e2b39c678e6a47da04c6117760a4a14c94ec5802239e3532ef0d8484b7bcd",
+  "flash": 15028,
+  "hardware": "UNKNOWN",
+  "lto": true,
+  "mcu": "STM32G474RET6",
+  "mode": "Standard",
+  "name": "usb_cdc",
+  "requires": [
+    "docs/USB.md",
+    "docs/API.md",
+    "LICENSE",
+    "sdk/c/include/ss_usb_cdc.h",
+    "service/extensions/adapter/cdc.rs",
+    "registry",
+    "dist/ss.exe"
+  ],
+  "schema": 1,
+  "verify": "PASS"
+}

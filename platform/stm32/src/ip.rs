@@ -139,7 +139,8 @@ pub fn wait_samples<const LIMIT: usize>(
 }
 
 pub fn pin_v2(io: &mut impl Registers, enable: u32, bank0: u32, p: super::Pin) -> Ss {
-    if p.bank > 8 || p.index >= 16 || p.mode > 3 || p.af >= 16 {
+    let last = if bank0 == super::silicon::h743::GPIOA { 10 } else { 8 };
+    if p.bank > last || p.index >= 16 || p.mode > 3 || p.af >= 16 || p.pull > 2 || p.speed > 3 {
         return Err(SsResult::Invalid);
     }
     let base = bank0 + 0x400 * u32::from(p.bank);
@@ -149,8 +150,8 @@ pub fn pin_v2(io: &mut impl Registers, enable: u32, bank0: u32, p: super::Pin) -
         io.write(base + 0x18, 1 << (if p.high { pin } else { pin + 16 }));
     }
     io.update(base + 4, 1 << pin, u32::from(p.open_drain) << pin);
-    io.update(base + 8, 3 << (pin * 2), 2 << (pin * 2));
-    io.update(base + 12, 3 << (pin * 2), 0);
+    io.update(base + 8, 3 << (pin * 2), u32::from(p.speed) << (pin * 2));
+    io.update(base + 12, 3 << (pin * 2), u32::from(p.pull) << (pin * 2));
     if p.mode == 2 {
         let af = base + 0x20 + u32::from(pin / 8) * 4;
         let shift = (pin % 8) * 4;
@@ -216,4 +217,25 @@ pub fn enable_irq(io: &mut impl Registers, irq: u32) {
     io.write(0xe000_e280 + (irq / 32) * 4, 1 << (irq % 32));
     io.write(0xe000_e100 + (irq / 32) * 4, 1 << (irq % 32));
     io.fence();
+}
+
+#[inline(always)]
+pub(crate) fn flash_word(address: u32, configured: u32, maximum: u32) -> bool {
+    configured <= maximum
+        && configured >= 4
+        && address & 3 == 0
+        && address.wrapping_sub(0x0800_0000) <= configured - 4
+}
+#[cfg(test)]
+#[test]
+fn configured_internal_flash_does_not_extend_to_larger_density() {
+    for bytes in [64, 128, 256, 512, 1024, 2048].map(|n| n * 1024) {
+        let end = 0x0800_0000 + bytes;
+        assert!(flash_word(end - 4, bytes, bytes));
+        for bad in [0x07ff_fffc, end - 3, end, u32::MAX] {
+            assert!(!flash_word(bad, bytes, 2048 * 1024));
+        }
+        assert!(!flash_word(0x0800_0000, bytes, bytes - 1));
+    }
+    assert!(!flash_word(0x0800_0000, 0, 65536));
 }

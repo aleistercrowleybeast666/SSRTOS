@@ -51,13 +51,15 @@ flash_wait_states = 3
 
 `source` 接受 HSI、HSE、PLL_HSI、PLL_HSE。直通源省略 `pll`。外部源必须显式填 `hse_hz`，有源时钟输入才配置 `bypass = true`。外部源占用 G4 的 PF0/PF1 或 F4、H7 的 PH0/PH1。本轮未验证板载外部晶振，先核对板卡电路、晶振范围和供电再启用。内核不提供动态变频。
 
-PLL 输出为输入除以 M、乘 N、再除以 div，F4/H7 选 P，G4 选 R。F4、G4 上 CPU 取 HCLK。H7 上 D1CPRE 固定为 1，CPU 取 SYSCLK，AHB 再分频。SysTick 跟随 CPU，TIMPRE 使用常规规则。APB 分频为 1 时定时器使用 PCLK，否则取两倍 PCLK。TIM5 与 TIM2 取 APB1，TIM1 取 APB2。预算计数单位是 `budget_hz / tick_hz`，SysTick LOAD 是 `systick_hz / tick_hz - 1`，均要求整除。平台声明比较中断，当前三种适配均为 TIM5_CH1、IRQ 50，Protected 不能另行分配。
+PLL 输出为输入除以 M、乘 N、再除以 div，F4/H7 选 P，G4 选 R。F4、G4 上 CPU 取 HCLK。H7 上 D1CPRE 固定为 1，CPU 取 SYSCLK，AHB 再分频。SysTick 跟随 CPU，TIMPRE 使用常规规则。APB 分频为 1 时定时器使用 PCLK，否则取两倍 PCLK。TIM5 与 TIM2 取 APB1，TIM1 取 APB2。预算计数单位是 `budget_hz / tick_hz`，SysTick LOAD 是 `systick_hz / tick_hz - 1`，均要求整除。平台声明比较中断，F4、H7 和带 TIM5 的 G4 端口使用 TIM5_CH1、IRQ 50。G431、G441、G471、G491、G4A1 选 TIM2_CH1、IRQ 28。Protected 不能另行分配对应定时器和中断。
 
 | 参考配置 | M/N/div | CPU / AHB / APB1 / APB2 MHz | TIM5 MHz | 电源档 / 等待周期 | 适用限制 |
 | --- | --- | --- | ---: | --- | --- |
 | F407VE | 8/192/4 | 96 / 96 / 24 / 48 | 48 | 1 / 4 | 保守限制 SYSCLK ≤144 MHz，APB1/2 ≤42/84 MHz。参阅 [RM0090](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [F407VE 数据表](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=83)。 |
 | G474RC | 4/40/2 | 80 / 80 / 20 / 40 | 40 | 1 / 3 | Range 1 正常模式，限制至 120 MHz。参阅 [RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 和 [G474RC 数据表](https://www.st.com/resource/en/datasheet/stm32g474rc.pdf)。 |
 | H743ZI | 16/64/2 | 128 / 64 / 32 / 32 | 64 | 3 / 1 | 保留板卡供电模式，检查 VOSRDY。限制 SYSCLK ≤160 MHz，AHB ≤90 MHz，APB ≤45 MHz。参阅 [RM0433](https://www.st.com/resource/en/reference_manual/rm0433-stm32h743-and-stm32h753-arm-cortex-m7-32bit-mcu.pdf#page=160)。 |
+
+F407 CAN1 的 500 kbit/s 只支持 APB1 为 16 或 24 MHz。驱动按该总线频率设置分频，不能拿 TIM5 输入时钟代替 APB1。配置检查和驱动分别拒绝未实现的分频组合。[外部收发](../tests/alpha/FIELD30.md)和[持续运行](../tests/alpha/MONITOR.md)按各自固件、频率与负载记录。
 
 这些限制针对当前适配器。配置不一致、等待周期不足或设备尚无相应频率适配时，构建报告 SS203、SS220 或 SS221。自定义计划不能用 QEMU 代替物理时钟，返回 SS512。启动按表有界轮询，等待失败停在 `0x900 + 步序`，最终读回不符为 `0x940`。Protected 每次系统节拍复核静态计划，检测到变化进入故障路径。外部时钟停振可能同时停止 CPU，软件检查不能替代外部独立监测。未启用自定义表时仍采用原 HSI 启动路径。
 

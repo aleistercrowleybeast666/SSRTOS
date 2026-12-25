@@ -60,6 +60,24 @@ impl<'a> Image<'a> {
         ram: Range<u32>,
         arch: Architecture,
     ) -> Result<Self> {
+        Self::layout(bytes, flash, ram, arch, 0)
+    }
+    /// The ordinary reader never accepts extra RAM segments. The target
+    /// kernel may opt in to exactly one isolated uninitialized SRAM4 range.
+    pub(super) fn layout(
+        bytes: &'a [u8],
+        flash: Range<u32>,
+        ram: Range<u32>,
+        arch: Architecture,
+        bdma_bytes: u32,
+    ) -> Result<Self> {
+        let d3_base = 0x3800_0000u32;
+        check(
+            bdma_bytes <= 8*(4096+64) && bdma_bytes.is_multiple_of(32),
+            "invalid BDMA area size",
+        )?;
+        let mut d3_segment = false;
+        let mut d3_section = false;
         let elf = ElfFile32::parse(bytes)?;
         check(
             elf.architecture() == arch
@@ -160,7 +178,17 @@ impl<'a> Image<'a> {
                     && flags & (elf::PF_X | elf::PF_W) != (elf::PF_X | elf::PF_W),
                 "invalid ELF permissions",
             )?;
-            if flags & elf::PF_W != 0 {
+            if bdma_bytes != 0 && va == d3_base {
+                check(
+                    !d3_segment
+                        && fs == 0
+                        && ms == bdma_bytes
+                        && pa == va
+                        && flags == (elf::PF_R | elf::PF_W),
+                    "BDMA segment must be the exact nonexecutable, uninitialized SRAM4 pool",
+                )?;
+                d3_segment = true;
+            } else if flags & elf::PF_W != 0 {
                 check(within(&ram, va, ms), "RAM or reserved stack overlap")?;
                 ram_used = ram_used.checked_add(ms).ok_or("RAM size overflow")?;
             } else {
@@ -199,6 +227,23 @@ impl<'a> Image<'a> {
                     && (flags & u64::from(elf::SHF_EXECINSTR) == 0 || perm & elf::PF_X != 0),
                 "section permissions mismatch",
             )?;
+            if sec.name()? == ".ss_bdma" || (bdma_bytes != 0 && va == d3_base) {
+                check(
+                    !d3_section
+                        && bdma_bytes != 0
+                        && va == d3_base
+                        && start == d3_base
+                        && sec.name()? == ".ss_bdma"
+                        && sec.kind() == SectionKind::UninitializedData
+                        && size == bdma_bytes
+                        && sec.align() >= 32
+                        // Rust #[used] may add the linker's retention hint.
+                        && flags & !u64::from(elf::SHF_GNU_RETAIN)
+                            == u64::from(elf::SHF_WRITE | elf::SHF_ALLOC),
+                    "invalid BDMA reservation",
+                )?;
+                d3_section = true;
+            }
             if sec.kind() == SectionKind::UninitializedData {
                 continue;
             }
@@ -228,6 +273,13 @@ impl<'a> Image<'a> {
                 "nonzero bytes outside section map",
             )?;
         }
+        let reservation = symbols.get("ss_bdma_staging").copied();
+        check(
+            d3_segment == (bdma_bytes != 0)
+                && d3_section == d3_segment
+                && reservation == (bdma_bytes != 0).then_some((d3_base, bdma_bytes)),
+            "missing or unexpected BDMA staging symbol or pool",
+        )?;
         // A loader using the ELF must not write past the last byte of the BIN.
         // BSS-only segments have no physical bytes and were omitted above.
         check(

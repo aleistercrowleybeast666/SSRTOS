@@ -1,0 +1,23 @@
+{
+  "base": "bad8383e13a02f99119fa3c6dbece77a8adab20a",
+  "reason": "NOASSERTION or dependent example and tests. Excluded. Do not redistribute.",
+  "files": {
+    "community/tmp102/README.md": "3ef5c66d325b1c49774ca1030a98f447ef1192ed45146b52c3251efc3036e6d2",
+    "community/tmp102/drivers/tmp102/driver.toml": "9951c8dfb03f2da1a2670866dd14b230b2bda15060eeb8d06c6d91be4a1646bb",
+    "community/tmp102/drivers/tmp102/tmp102.c": "5b0df766b35e78493846e7ccc811fd7ed4e23bf6eb25049d5550ca124e782c91",
+    "community/tmp102/drivers/tmp102/tmp102.h": "ea719acb8b08dde0eb201cc5945743dc6c07ef5faa5cd6d661e68a63ea37ceaf",
+    "community/tmp102/hardware.toml": "35a54550bcfc6208808f1789da27203de09e1c5626924e63b82d1fa2e5425879",
+    "community/tmp102/sensor.c": "3827190996a14a459ea5c1560e6e1c89b06f7a7966038253bc449d39c5e559cb",
+    "community/tmp102/system.toml": "1c7ea071e06b51e57ebbf2df6c2ac6396d35eb664937fb959ce7c34a7bb5ce8d",
+    "examples/driver/conversion.c": "b0e4b1d061729ecd2bbb4487a9ad08e22f5ed8ee7df57e1e34cff38ca3024629",
+    "examples/driver/driver.toml": "f0c8bc4b8efd426cdb6ae8daab6d274af4122dfa4802dfc27ba3df9b439f4b9b",
+    "examples/driver/hardware.toml": "579c9b354858828d234a9e0de034826b0fd8a72b085523e3a47b55bbabfda1a7",
+    "examples/driver/max6675.c": "441d22bb548e15cba528d821801ed94a72f52fdd21f5f948b482c23debf5d8ee",
+    "examples/driver/max6675.h": "4fd629511137ee9359e9280b7e383fa7e34c82b468cee5d2539a006a2eb0e00f",
+    "examples/driver/sensor.c": "37d43f7cd89e2f76c968992f2ad010a5480574382454a9d5de6e1a9638aaef4e",
+    "examples/driver/system.toml": "041fad98a36fb476087b611db456fbb5e8cbfffe0db4a563c39caff01591899a",
+    "tests/host/max6675.c": "6eba2a8ad67c545b31d6b7118cd532154d6e193be3e49bdc4c89fa3b31524aa1",
+    "tests/host/tmp102.c": "4ffc7e41e23741b19d35fb42569f366587aac9c813704ce6b8ce5d2f5599280d",
+    "tests/host/tmp102.py": "785fe1f04b18ccdc51abc8c7b05b2e3c1e616268458e1240203cc62f6f819f2f"
+  }
+}

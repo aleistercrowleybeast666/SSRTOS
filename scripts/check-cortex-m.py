@@ -41,7 +41,7 @@ GROUPS = {
     "devices": [
         "tests/host/stepped_stand.py", "tests/host/stepped_io.py",
         "tests/host/adc_window.py", "tests/host/bench_profiles.py",
-        "tests/host/tmp102.py --elf", "tests/host/budget_timer.py --elf",
+        "tests/host/packages.py --matrix", "tests/host/budget_timer.py --elf",
     ],
     "artifacts": [
         "tests/host/scopes.py", "tests/host/incremental.py", "tests/host/loaded_control.py",

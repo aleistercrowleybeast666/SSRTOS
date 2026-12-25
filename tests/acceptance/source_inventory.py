@@ -111,9 +111,9 @@ def quality(summary):
     text = [
         "# 工程覆盖与源码复核",
         "",
-        "[工程验收](MATRIX.md) · [C 覆盖原始统计](../../tests/acceptance/validation/coverage-current.json) · "
+        "[工程验收](MATRIX.md) · [C 覆盖原始统计](../../tests/alpha/results/coverage.json) · "
         "[内核条件方向](../../tests/acceptance/validation/coverage_kernel.json) · "
-        "[函数及审查摘要](../../tests/acceptance/validation/review-device.json)",
+        "[函数及审查摘要](../../tests/alpha/results/review.json)",
         "",
         "## 主机 C 程序",
         "",
@@ -134,6 +134,15 @@ def quality(summary):
         text.append(f"| [{name}](../../{run['harness']}) | [{Path(source).name}](../../{source}) | " +
                     " | ".join(fields) + f" | {missed or '—'} |")
     text += [
+        "",
+        "multi_worker 的两个测试程序链接同一个插桩目标文件，第二个程序为 "
+        "[旧式同步接口回归](../../tests/host/service_io.c)。仅合并该同一目标的原始计数。"
+        "multi_routes 用两个客户端和两个日志通道，另起进程分别注入取消及计数器饱和。"
+        "SDIO、SDMMC1 与 QUADSPI 分列只读和可写配置。只读配置的写入能力是编译常量，无法进入已编程状态。"
+        "第 35、88 行和卡轮询中第 181 行的未配对条件仍保留在各自分母中。"
+        "仅读取时 WAIT 保持当前读状态，状态切换且继续 WAIT 的分支只在可写配置中观察到。"
+        "单独的 storage 行只包含原接口测试，"
+        "新增分步入口在 multi_worker 行重新统计。详见[复核清单](../ALPHA_REVIEW.md)。",
         "",
         "存储和诊断使用单槽替身注入端口错误、过期、无效长度与元数据、返回队列满及计数回绕。"
         "核对拒绝操作不改变文件、部分失败不返回数据、无效应答不覆写调用者输出、满队列只重发应答。"
@@ -223,7 +232,7 @@ def main():
         with opts.save.open("xb") as f:
             f.write(files[SUMMARY])
     elif not opts.write:
-        require((BASE / "review-device.json").read_bytes() == files[SUMMARY], "different source inventory")
+        require((ROOT / "tests/alpha/results/review.json").read_bytes() == files[SUMMARY], "different source inventory")
     for name, record in summary["layers"].items():
         print(name, record["functions"], "functions,", record["above"], "over 15,", record["sites"],
               "manual review sites, peak", record["maximum"], (record["example"] or ["N/A"])[-1])

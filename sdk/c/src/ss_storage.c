@@ -53,6 +53,10 @@ static SsStorageResult Storage_ValidateResult(uint32_t code)
         case SS_STORAGE_NOT_FOUND:
         case SS_STORAGE_BUSY:
         case SS_STORAGE_TIMEOUT:
+        case SS_STORAGE_CANCELLED:
+        case SS_STORAGE_OFFLINE:
+        case SS_STORAGE_NO_SPACE:
+        case SS_STORAGE_QUARANTINED:
         case SS_STORAGE_IO: return (SsStorageResult)code;
         default: return SS_STORAGE_IO;
     }
@@ -249,4 +253,154 @@ SsStorageResult ss_service_storage_memory(void *context, const SsStorageOp *op,
         for (uint32_t i = 0u; i < op->length; ++i) { output[i] = data[op->offset + i]; }
     }
     return SS_STORAGE_OK;
+}
+
+#define SS_STORAGE_CANCEL UINT32_C(3)
+
+SsStorageResult ss_service_storage_cancel_try(SsStorageClient *client)
+{
+    if (client == NULL || Storage_CheckLink(&client->link) != SS_STORAGE_OK)
+    {
+        return SS_STORAGE_INVALID;
+    }
+    if (client->active != 1u) { return SS_STORAGE_STATE; }
+    if (ss_kernel_time_now() - client->issued >= client->link.timeout_ticks)
+    {
+        client->active = 0u;
+        return SS_STORAGE_TIMEOUT;
+    }
+    const SsStorageRequest wire = {
+        .ticket = client->ticket, .issued = client->issued,
+        .timeout_ticks = client->link.timeout_ticks, .op = {.action = SS_STORAGE_CANCEL}
+    };
+    SsDelivery delivery;
+    const SsResult r = ss_app_port_write_bytes(client->link.request, &wire, sizeof(wire), &delivery);
+    if (r == SS_OK) { client->active = 2u; }
+    return Storage_PortResult(r);
+}
+
+static SsStorageResult Storage_Receive(SsStorageWorker *w)
+{
+    SsStorageRequest request;
+    SsRecordInfo info = {0};
+    if (w->deferred != 0u)
+    {
+        request = w->next;
+        info.tick_low = w->next_tick;
+        info.generation = w->next_generation;
+        info.schema_version = 1u;
+        w->deferred = 0u;
+    }
+    else
+    {
+        const SsResult r = ss_app_port_read_bytes_try(w->server.link.request, &request,
+                                                     sizeof(request), &info);
+        if (r != SS_OK) { return Storage_PortResult(r); }
+    }
+    const SsStorageResult accepted = Storage_Accept(&w->server, &request, &info);
+    if (accepted != SS_STORAGE_OK) { return accepted; }
+    /* A late cancel cannot consume or cancel a different request. */
+    if (request.op.action == SS_STORAGE_CANCEL) { return SS_STORAGE_STALE; }
+    w->server.reply = (SsStorageReply){
+        .ticket = request.ticket, .issued = request.issued, .accepted = info.tick_low,
+        .file = request.op.file, .offset = request.op.offset, .generation = info.generation
+    };
+    w->operation = request.op;
+    return SS_STORAGE_OK;
+}
+
+/* Only one look-ahead slot. Stop polling the queue once it is occupied.
+ * A new client generation implicitly withdraws the previous operation. */
+static SsStorageResult Storage_CheckCancel(SsStorageWorker *w)
+{
+    if (w->deferred != 0u) { return SS_STORAGE_OK; }
+    const SsStorageReply *active = &w->server.reply;
+    SsStorageRequest wire;
+    SsRecordInfo info;
+    const SsResult r = ss_app_port_read_bytes_try(w->server.link.request, &wire, sizeof(wire), &info);
+    if (r != SS_OK || Storage_Accept(&w->server, &wire, &info) != SS_STORAGE_OK)
+    {
+        return SS_STORAGE_OK;
+    }
+    if (wire.op.action == SS_STORAGE_CANCEL)
+    {
+        return wire.ticket == active->ticket && wire.issued == active->issued &&
+               active->generation == info.generation ? SS_STORAGE_CANCELLED : SS_STORAGE_OK;
+    }
+    w->next = wire;
+    w->next_tick = info.tick_low;
+    w->next_generation = info.generation;
+    w->deferred = 1u;
+    return active->generation == info.generation ? SS_STORAGE_OK : SS_STORAGE_CANCELLED;
+}
+
+static SsStorageResult Storage_Finish(SsStorageWorker *w, SsStorageResult status,
+                                      const uint8_t *output)
+{
+    if (status == SS_STORAGE_WAIT)
+    {
+        w->active = 1u;
+        return status;
+    }
+    if (status == SS_STORAGE_QUARANTINED) { w->quarantined = 1u; }
+    w->active = 0u;
+    SsStorageReply *reply = &w->server.reply;
+    reply->status = (uint32_t)Storage_ValidateResult((uint32_t)status);
+    if (status == SS_STORAGE_OK)
+    {
+        reply->length = w->operation.length;
+        if (w->operation.action == SS_STORAGE_READ)
+        {
+            for (uint32_t i = 0u; i < reply->length; ++i) { reply->data[i] = output[i]; }
+        }
+    }
+    w->server.pending = 1u;
+    return Storage_SendReply(&w->server);
+}
+
+SsStorageResult ss_service_storage_advance_try(SsStorageWorker *worker, SsStorageStep step,
+                                               void *context)
+{
+    if (worker == NULL || step == NULL || Storage_CheckLink(&worker->server.link) != SS_STORAGE_OK)
+    {
+        return SS_STORAGE_INVALID;
+    }
+    if (worker->server.pending != 0u) { return Storage_SendReply(&worker->server); }
+    uint8_t output[SS_STORAGE_BYTES] = {0};
+    SsStorageResult status;
+    if (worker->active == 0u)
+    {
+        status = Storage_Receive(worker);
+        if (status != SS_STORAGE_OK) { return status; }
+        status = Storage_CheckOp(&worker->operation, worker->server.link.write);
+        if (worker->quarantined != 0u) { status = SS_STORAGE_QUARANTINED; }
+        if (status == SS_STORAGE_OK)
+        {
+            status = step(context, SS_STORAGE_BEGIN, &worker->operation, output);
+        }
+    }
+    else
+    {
+        status = Storage_CheckCancel(worker);
+        if (ss_kernel_time_now() - worker->server.reply.issued >= worker->server.link.timeout_ticks)
+        {
+            status = SS_STORAGE_TIMEOUT;
+        }
+        if (status == SS_STORAGE_OK)
+        {
+            status = step(context, SS_STORAGE_POLL, &worker->operation, output);
+        }
+        else if (step(context, SS_STORAGE_ABORT, &worker->operation, output) != SS_STORAGE_OK)
+        {
+            status = SS_STORAGE_QUARANTINED;
+        }
+    }
+    return Storage_Finish(worker, status, output);
+}
+
+SsStorageResult ss_service_storage_memory_step(void *context, SsStoragePhase phase,
+    const SsStorageOp *op, uint8_t output[SS_STORAGE_BYTES])
+{
+    if (phase != SS_STORAGE_BEGIN) { return SS_STORAGE_STATE; }
+    return ss_service_storage_memory(context, op, output);
 }

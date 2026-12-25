@@ -1,41 +1,47 @@
 //! STM32H743ZI. The default HSI64 path owns PLL1Q for FDCAN and SDMMC.
 //! Explicit clock plans are validated separately before peripheral startup.
-use super::selected;
 use super::{fdcan::Controller, h7_memory, ip, Device, Kind, Pin, Registers};
+use super::{selected, silicon::h743 as chip};
 use ss_arm::cache::{Direction, Transfer};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
-const HSI: u32 = 64_000_000;
-pub(super) const RCC: u32 = 0x5802_4400;
+const HSI: u32 = chip::HSI;
+pub(super) const RCC: u32 = chip::RCC;
+#[cfg(test)]
 const AHB3: u32 = RCC + 0xd4;
 const AHB1: u32 = RCC + 0xd8;
 const AHB4: u32 = RCC + 0xe0;
 const APB1L: u32 = RCC + 0xe8;
 const APB1H: u32 = RCC + 0xec;
 const APB2: u32 = RCC + 0xf0;
-const GPIO: u32 = 0x5802_0000;
-const UART1: u32 = 0x4001_1000;
-const UART: u32 = 0x4000_4400;
-const DMA: u32 = 0x4002_0000;
+const GPIO: u32 = chip::GPIOA;
+const UART1: u32 = chip::USART1.base;
+const UART: u32 = chip::USART2.base;
+const DMA: u32 = chip::DMA1;
 const STREAM: u32 = DMA + 0x10;
 // Memory increment, memory-to-peripheral, TCIE, TEIE and DMEIE. Byte-wide
 // single transfers, normal mode, direct FIFO configuration (FCR=0).
 const TX_CONTROL: u32 = (1 << 10) | (1 << 6) | (1 << 4) | (1 << 2) | (1 << 1);
 const TX_TERMINAL: u32 = (1 << 5) | (1 << 3) | (1 << 2);
-const MUX: u32 = 0x4002_0800;
-const TIM: u32 = 0x4001_0000;
-pub(super) const ADC3: u32 = 0x5802_6000;
+const MUX: u32 = chip::DMAMUX1;
+const TIM: u32 = chip::TIM1.base;
+pub(super) const ADC3: u32 = chip::ADC3.base;
 const DBGMCU_IDCODE: u32 = 0x5C00_1000;
-const QSPI: u32 = 0x5200_5000;
-const Q_SR: u32 = QSPI + 8;
-const Q_FCR: u32 = QSPI + 12;
-const Q_DR: u32 = QSPI + 0x20;
-const Q_BUSY: u32 = 1 << 5;
-const Q_COUNT: u32 = 0x3f << 8;
-pub(super) const SD: u32 = 0x5200_7000;
+#[cfg(test)]
+const QSPI:u32=chip::QUADSPI;
+#[cfg(test)]
+const Q_SR:u32=QSPI+8;
+#[cfg(test)]
+const Q_DR:u32=QSPI+0x20;
+#[cfg(test)]
+const Q_BUSY:u32=1<<5;
+pub(super) const SD: u32 = chip::SDMMC1;
+#[cfg(any(test, feature = "sdmmc2"))]
+pub(super) const SD2: u32 = chip::SDMMC2;
+
 const CAN: Controller = Controller {
-    base: 0x4000_a000,
+    base: chip::FDCAN1.base,
     ram: 0x4000_ac00,
     hz: 32_000_000,
     configurable: true,
@@ -90,6 +96,29 @@ impl<R: Registers> H743<'_, R> {
         }
         Ok(())
     }
+    pub fn serial_source(&mut self, hw: super::silicon::Instance) -> Ss {
+        use super::silicon::Ip;
+        let (offset, mask) = match hw.ip {
+            Ip::Spi3 if hw.base == chip::SPI6.base => (0x58, 7 << 28),
+            Ip::Spi3 if hw.base == chip::SPI4.base || hw.base == chip::SPI5.base => (0x50, 7 << 16),
+            Ip::Spi3 => {
+                self.ensure_pll()?;
+                (0x50, 7 << 12)
+            }
+            Ip::I2C2 if hw.base == chip::I2C4.base => (0x58, 3 << 8),
+            Ip::I2C2 => (0x54, 3 << 12),
+            _ => return Ok(()),
+        };
+        if self.io.read(RCC + offset) & mask != 0 {
+            return Err(SsResult::State);
+        }
+        Ok(())
+    }
+    pub fn can_source(&mut self) -> Ss {
+        self.ensure_pll()?;
+        self.io.update(RCC + 0x50, 3 << 28, 1 << 28);
+        Ok(())
+    }
     fn ensure_pll(&mut self) -> Ss {
         let io = &mut self.io;
         let cr = io.read(RCC);
@@ -122,7 +151,9 @@ impl<R: Registers> H743<'_, R> {
         Err(SsResult::Timeout)
     }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
-        if !matches!((p.bank, p.index), (0..=4, _) | (5, 6..=10) | (6, 6)) {
+        // PINS is filtered by the chip/package mask and checked in the ELF.
+        // The H7 adapter must not narrow that table to a particular board.
+        if p.bank > 10 || (p.bank == 10 && p.index > 7) || (p.bank == 0 && matches!(p.index, 13 | 14)) {
             return Err(SsResult::Invalid);
         }
         ip::pin_v2(&mut self.io, AHB4, GPIO, p)
@@ -141,15 +172,27 @@ impl<R: Registers> H743<'_, R> {
             return Ok(());
         }
         match d.kind {
-            Kind::Gpio(bank) if selected::GPIO && bank <= 6 => ip::clock(&mut self.io, AHB4, bank),
+            Kind::Gpio(bank) if selected::GPIO && bank <= 10 => ip::clock(&mut self.io, AHB4, bank),
             Kind::Usart1 if selected::UART => {
                 ip::clock(&mut self.io, APB2, 4);
-                ip::uart_v2_init(&mut self.io, UART1, Self::RATES[1], d.parameter, false)?;
+                ip::uart_v2_init(
+                    &mut self.io,
+                    UART1,
+                    R::SERIAL_HZ.map_or(Self::RATES[1], |v| v[0]),
+                    d.parameter,
+                    false,
+                )?;
             }
             Kind::Usart2 if selected::UART => {
                 let io = &mut self.io;
                 ip::clock(io, APB1L, 17);
-                ip::uart_v2_init(io, UART, Self::RATES[0], d.parameter, d.mask == 3 && d.dma)?;
+                ip::uart_v2_init(
+                    io,
+                    UART,
+                    R::SERIAL_HZ.map_or(Self::RATES[0], |v| v[1]),
+                    d.parameter,
+                    d.mask == 3 && d.dma,
+                )?;
                 if d.dma {
                     ip::clock(io, AHB1, 0);
                     if io.read(STREAM) & 1 != 0 {
@@ -170,35 +213,37 @@ impl<R: Registers> H743<'_, R> {
                 ip::clock(&mut self.io, APB1H, 8);
                 CAN.init(&mut self.io, d.parameter >> 1, d.parameter & 1 != 0)?;
             }
-            Kind::Sdmmc1 if selected::SD && d.parameter <= 1 => {
-                self.ensure_pll()?;
-                self.io.update(RCC + 0x4c, 1 << 16, 0);
-                ip::clock(&mut self.io, AHB3, 16);
-                self.io.write(SD, 0);
-                self.io.write(SD + 4, 80); // 32MHz/(2*80), 1-bit, 200 kHz.
-                self.io.write(SD, 3);
+            Kind::Sdmmc1 | Kind::Sdmmc2 if selected::SD && d.parameter <= 2 => {
+                use super::media_clock::Fixed;
+                let (base, gate, bit) = match d.kind {
+                    Kind::Sdmmc1 => (SD, chip::SDMMC1_ENABLE, chip::SDMMC1_BIT),
+                    #[cfg(any(test, feature = "sdmmc2"))]
+                    Kind::Sdmmc2 => (SD2, chip::SDMMC2_ENABLE, chip::SDMMC2_BIT),
+                    _ => return Err(SsResult::Unsupported),
+                };
+                let start=if d.parameter==0 {Fixed::<R>::SDMMC_RAW} else {Fixed::<R>::SDMMC.startup};
+                if start==0 {return Err(SsResult::State);}
+                if R::BUS_HZ.is_none() {
+                    self.ensure_pll()?;
+                    self.io.update(RCC + 0x4c, 1 << 16, 0);
+                }
+                ip::clock(&mut self.io, gate, bit as u8);
+                self.io.write(base, 0);
+                self.io.write(base + 4, start);
+                if self.io.read(base+4) != start {return Err(SsResult::Io)}
+                self.io.write(base, 3);
                 // Boot-only guard before commands. Board must supply the card
                 // and its external pull-ups before entering the application.
                 for _ in 0..65536 {
-                    let _ = self.io.read(SD);
+                    let _ = self.io.read(base);
                 }
             }
-            Kind::QuadSpi if selected::QSPI => {
-                let io = &mut self.io;
-                // Source HCLK3. Prescaler 63 selects 1 MHz at reset HSI64.
-                io.update(RCC + 0x4c, 3 << 4, 0);
-                ip::clock(io, AHB3, 14);
-                if io.read(Q_SR) & Q_BUSY != 0 {
-                    return Err(SsResult::Busy);
-                }
-                io.write(QSPI, 63 << 24);
-                io.write(QSPI + 4, (22 << 16) | (7 << 8));
-                io.write(Q_FCR, 0x1b);
-                io.write(QSPI, (63 << 24) | 1);
-            }
+            Kind::QuadSpi if selected::QSPI => super::quad::Block::<false>::init(&mut self.io)?,
             Kind::Adc3 if selected::ADC && d.parameter == 19 && d.mask == 0 => {
                 self.reference_init()?
             }
+            #[cfg(any(test, feature="usb-otg"))]
+            Kind::Usb if selected::USB && !d.dma => super::usb::otg::prepare::<true>(&mut self.io,d.parameter)?,
             Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
         }
@@ -239,71 +284,21 @@ impl<R: Registers> H743<'_, R> {
         io.update(cr, 0, 1);
         ip::wait(io, ADC3, 1, 1)
     }
-    // RM0433 indirect read, single-bit SDR, bank 1. No application-supplied
-    // opcode and no memory-array access. Never read DR with an empty FIFO.
-    fn qspi_identify(&mut self, index: u32) -> Ss<u32> {
-        let (count, ccr) = match index {
-            0 => (3, 0x9f),
-            1..=64 => (4, 0x5a | (1 << 10) | (2 << 12) | (8 << 18)),
-            _ => return Err(SsResult::Invalid),
-        };
-        let io = &mut self.io;
-        if io.read(Q_SR) & (Q_BUSY | Q_COUNT) != 0 {
-            return Err(SsResult::Busy);
-        }
-        io.write(Q_FCR, 0x1b);
-        io.write(QSPI + 0x10, count - 1);
-        io.write(QSPI + 0x14, ccr | (1 << 8) | (1 << 24) | (1 << 26));
-        if index != 0 {
-            io.write(QSPI + 0x18, (index - 1) * 4);
-        }
-        let result = (|| {
-            for _ in 0..2048 {
-                let sr = io.read(Q_SR);
-                if sr & 1 != 0 {
-                    return Err(SsResult::Io);
-                }
-                if sr & 2 == 0 {
-                    continue;
-                }
-                if sr & Q_COUNT != count << 8 {
-                    return Err(SsResult::Io);
-                }
-                let mut data = [0u8; 4];
-                for b in &mut data[..count as usize] {
-                    *b = io.read_byte(Q_DR);
-                }
-                ip::wait(io, Q_SR, Q_BUSY | Q_COUNT, 0)?;
-                return Ok(if index == 0 {
-                    u32::from_be_bytes(data) >> 8
-                } else {
-                    u32::from_le_bytes(data)
-                });
-            }
-            Err(SsResult::Timeout)
-        })();
-        if result.is_err() {
-            io.update(QSPI, 0, 2);
-            ip::wait(io, Q_SR, Q_BUSY | Q_COUNT, 0)?;
-        }
-        io.write(Q_FCR, 0x1b);
-        result
-    }
-    fn sd_command(&mut self, index: u32, arg: u32) -> Ss<u32> {
+    fn sd_command(&mut self, base: u32, index: u32, arg: u32) -> Ss<u32> {
         // Identification/status only. No data path, writes or card lock.
         if !matches!(index, 0 | 8 | 13 | 41 | 55) {
             return Err(SsResult::Unsupported);
         }
         let io = &mut self.io;
-        if io.read(SD + 0x34) & (1 << 13) != 0 {
+        if io.read(base + 0x34) & (1 << 13) != 0 {
             return Err(SsResult::Busy);
         }
-        io.write(SD + 0x38, 0xc5);
-        io.write(SD + 8, arg);
+        io.write(base + 0x38, 0xc5);
+        io.write(base + 8, arg);
         let response = u32::from(index != 0);
-        io.write(SD + 12, (1 << 12) | (response << 8) | index);
+        io.write(base + 12, (1 << 12) | (response << 8) | index);
         for _ in 0..65536 {
-            let status = io.read(SD + 0x34);
+            let status = io.read(base + 0x34);
             if status & 4 != 0 {
                 return Err(SsResult::Timeout);
             }
@@ -314,7 +309,7 @@ impl<R: Registers> H743<'_, R> {
                 return Ok(0);
             }
             if index != 0 && (status & 0x40 != 0 || (index == 41 && status & 1 != 0)) {
-                return Ok(io.read(SD + 0x14));
+                return Ok(io.read(base + 0x14));
             }
         }
         Err(SsResult::Timeout)
@@ -387,7 +382,7 @@ impl<R: Registers> Backend for H743<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 6 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 10 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
             }
             (Kind::Usart1, UartTx | UartRx) if selected::UART => {
@@ -417,7 +412,7 @@ impl<R: Registers> Backend for H743<'_, R> {
                 Ok(u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
             }
             (Kind::Flash, FlashRead)
-                if selected::FLASH && (0x0800_0000..=0x081f_fffc).contains(&x) && x & 3 == 0 =>
+                if selected::FLASH && ip::flash_word(x,d.parameter,2048*1024) =>
             {
                 Ok(self.io.read(x))
             }
@@ -426,8 +421,12 @@ impl<R: Registers> Backend for H743<'_, R> {
             {
                 ip::adc_single(&mut self.io, ADC3, x)
             }
-            (Kind::QuadSpi, QspiIdentify) if selected::QSPI => self.qspi_identify(x),
-            (Kind::Sdmmc1, SdCommand) if selected::SD && d.parameter == 0 => self.sd_command(x, v),
+            (Kind::QuadSpi, QspiIdentify) if selected::QSPI_IDENTIFY && d.parameter == 0 => {
+                super::quad::Block::<false>::identify(&mut self.io, x)
+            }
+            (Kind::Sdmmc1, SdCommand) if selected::SD_COMMAND && d.parameter == 0 => self.sd_command(SD, x, v),
+            #[cfg(any(test, feature = "sdmmc2"))]
+            (Kind::Sdmmc2, SdCommand) if selected::SD_COMMAND && d.parameter == 0 => self.sd_command(SD2, x, v),
             _ => Err(SsResult::Invalid),
         }
     }
@@ -448,6 +447,15 @@ impl<R: Registers> H743<'_, R> {
 mod tests {
     use super::*;
     use crate::model::*;
+    #[test]
+    fn spi6_never_enables_an_unrelated_pll_or_reads_the_spi123_selector() {
+        let mut board=H743{io:Model::default(),devices:&[]};
+        board.io.map.insert(RCC+0x50,7<<12);
+        board.serial_source(chip::SPI6).unwrap();
+        board.io.map.insert(RCC+0x58,1<<28);
+        assert_eq!(board.serial_source(chip::SPI6),Err(SsResult::State));
+        assert_eq!(board.io.writes,0);
+    }
     #[test]
     fn configured_peripherals_recheck_the_selected_tree_before_enabling_clocks() {
         let mut board = H743 {
@@ -562,6 +570,7 @@ mod tests {
     fn qspi_id_sfdp_bounds_busy_and_recovery() {
         let devices = [Device {
             kind: Kind::QuadSpi,
+            parameter: 0,
             ..D
         }];
         let mut b = H743 {
@@ -620,15 +629,15 @@ mod tests {
         }
         assert_eq!(b.io.writes, 0);
         b.io.map.insert(SD + 0x34, 1 << 13);
-        assert_eq!(b.sd_command(8, 0x1aa), Err(SsResult::Busy));
+        assert_eq!(b.sd_command(SD, 8, 0x1aa), Err(SsResult::Busy));
         b.io.map.insert(SD + 0x34, 1);
-        assert_eq!(b.sd_command(8, 0x1aa), Err(SsResult::Io));
+        assert_eq!(b.sd_command(SD, 8, 0x1aa), Err(SsResult::Io));
         b.io.map.insert(SD + 0x14, 0x80ff8000);
-        assert_eq!(b.sd_command(41, 0), Ok(0x80ff8000));
+        assert_eq!(b.sd_command(SD, 41, 0), Ok(0x80ff8000));
         b.io.map.insert(SD + 0x34, 4);
-        assert_eq!(b.sd_command(55, 0), Err(SsResult::Timeout));
+        assert_eq!(b.sd_command(SD, 55, 0), Err(SsResult::Timeout));
         b.io.map.insert(SD + 0x34, 0x80);
-        assert_eq!(b.sd_command(0, 0), Ok(0));
+        assert_eq!(b.sd_command(SD, 0, 0), Ok(0));
         assert_eq!(b.io.map[&(SD + 12)], 1 << 12);
     }
     #[test]

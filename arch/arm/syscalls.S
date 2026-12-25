@@ -624,6 +624,250 @@ ss_app_port_read_bytes_try:
     bx lr
 #endif
 
+#ifdef SS_CAN_TX
+.global ss_driver_can_submit_try
+.thumb_func
+ss_driver_can_submit_try:
+    ss_call 156
+    bx lr
+.global ss_driver_can_status
+.thumb_func
+ss_driver_can_status:
+    ss_call 157
+    bx lr
+.global ss_driver_can_cancel
+.thumb_func
+ss_driver_can_cancel:
+    ss_call 158
+    bx lr
+.global ss_driver_can_read_try
+.thumb_func
+ss_driver_can_read_try:
+    ss_call 159
+    bx lr
+.global ss_driver_can_diagnostics
+.thumb_func
+ss_driver_can_diagnostics:
+    ss_call 160
+    bx lr
+.global ss_driver_can_recover
+.thumb_func
+ss_driver_can_recover:
+    ss_call 161
+    bx lr
+#endif
+
+#ifdef SS_EXTI
+.global ss_driver_gpio_edge_try
+.thumb_func
+ss_driver_gpio_edge_try:
+    ss_call 162
+    bx lr
+#endif
+
+#ifdef SS_CAPTURE
+.global ss_driver_timer_capture_try
+.thumb_func
+ss_driver_timer_capture_try:
+    ss_call 163
+    bx lr
+#endif
+
+#ifdef SS_UART_BURST
+.global ss_driver_uart_dma_start
+.thumb_func
+ss_driver_uart_dma_start:
+    ss_call 164
+    bx lr
+#endif
+
+#ifdef SS_ADC_SCAN
+.global ss_driver_adc_scan_start
+.thumb_func
+ss_driver_adc_scan_start:
+    ss_call 165
+    bx lr
+#endif
+
+#ifdef SS_BUS_RECOVER
+.global ss_driver_i2c_recover_start
+.thumb_func
+ss_driver_i2c_recover_start:
+    ss_call 166
+    bx lr
+#endif
+
+#ifdef SS_HW_WATCHDOG
+.global ss_driver_watchdog_status
+.thumb_func
+ss_driver_watchdog_status:
+    ss_call 167
+    bx lr
+.global ss_driver_watchdog_refresh_try
+.thumb_func
+ss_driver_watchdog_refresh_try:
+    ss_call 168
+    bx lr
+#endif
+
+#ifdef SS_RTC
+.global ss_driver_rtc_read_try
+.thumb_func
+ss_driver_rtc_read_try:
+    ss_call 169
+    bx lr
+.global ss_driver_rtc_set_start
+.thumb_func
+ss_driver_rtc_set_start:
+    ss_call 170
+    bx lr
+.global ss_driver_rtc_set_status
+.thumb_func
+ss_driver_rtc_set_status:
+    ss_call 171
+    bx lr
+#endif
+
+#ifdef SS_DAC_PAIR
+.global ss_driver_dac_write_pair
+.thumb_func
+ss_driver_dac_write_pair:
+    ss_call 172
+    bx lr
+#endif
+
+#ifdef SS_LIN
+.global ss_driver_uart_lin_send_break_try
+.thumb_func
+ss_driver_uart_lin_send_break_try:
+    ss_call 173
+    bx lr
+.global ss_driver_uart_lin_take_break_try
+.thumb_func
+ss_driver_uart_lin_take_break_try:
+    ss_call 174
+    bx lr
+#endif
+
+#ifdef SS_LINE
+.global ss_driver_uart_tx_complete_try
+.thumb_func
+ss_driver_uart_tx_complete_try:
+    ss_call 175
+    bx lr
+#endif
+
+#ifdef SS_USB
+.global ss_driver_usb_control
+.thumb_func
+ss_driver_usb_control:
+    ss_call 176
+    bx lr
+.global ss_driver_usb_write_try
+.thumb_func
+ss_driver_usb_write_try:
+    ss_call 177
+    bx lr
+.global ss_driver_usb_read_try
+.thumb_func
+ss_driver_usb_read_try:
+    ss_call 178
+    bx lr
+#endif
+
+#ifdef SS_FMC
+.global ss_driver_sdram_window
+.thumb_func
+ss_driver_sdram_window:
+    ss_call 179
+    bx lr
+#endif
+
+#ifdef SS_IFLASH
+.global ss_driver_flash_layout
+.thumb_func
+ss_driver_flash_layout:
+    ss_call 180
+    bx lr
+.global ss_driver_flash_data_read
+.thumb_func
+ss_driver_flash_data_read:
+    ss_call 181
+    bx lr
+.global ss_driver_flash_erase_start
+.thumb_func
+ss_driver_flash_erase_start:
+    ss_call 182
+    bx lr
+.global ss_driver_flash_program_start
+.thumb_func
+ss_driver_flash_program_start:
+    ss_call 183
+    bx lr
+.global ss_driver_flash_complete_try
+.thumb_func
+ss_driver_flash_complete_try:
+    ss_call 184
+    bx lr
+#endif
+
+#ifdef SS_LPTIM
+.global ss_driver_lptim_start
+.thumb_func
+ss_driver_lptim_start:
+    ss_call 185
+    bx lr
+.global ss_driver_lptim_sample
+.thumb_func
+ss_driver_lptim_sample:
+    ss_call 186
+    bx lr
+.global ss_driver_lptim_take
+.thumb_func
+ss_driver_lptim_take:
+    ss_call 187
+    bx lr
+.global ss_driver_lptim_cancel
+.thumb_func
+ss_driver_lptim_cancel:
+    ss_call 188
+    bx lr
+#endif
+
+#ifdef SS_UART_EVENTS
+.global ss_driver_uart_irq_start
+.thumb_func
+ss_driver_uart_irq_start:
+    ss_call 189
+    bx lr
+#endif
+
+#ifdef SS_DMA2D
+.global ss_driver_dma2d_start
+.thumb_func
+ss_driver_dma2d_start:
+    ss_call 190
+    bx lr
+#endif
+
+#ifdef SS_FRAME
+.global ss_driver_bus_frame_start
+.thumb_func
+ss_driver_bus_frame_start:
+    ss_call 191
+    bx lr
+.global ss_driver_bus_frame_write
+.thumb_func
+ss_driver_bus_frame_write:
+    ss_call 192
+    bx lr
+.global ss_driver_bus_frame_read_try
+.thumb_func
+ss_driver_bus_frame_read_try:
+    ss_call 193
+    bx lr
+#endif
+
 /* Last so simulation never shifts a real call's offset. */
 #ifdef SS_SIMULATION
 .global ss_arch_simulation_end

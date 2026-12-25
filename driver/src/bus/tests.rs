@@ -20,6 +20,8 @@ const GRANT: Capability = Capability {
 
 #[derive(Default)]
 struct Mock {
+    dma: bool,
+    scan: Option<u32>,
     starts: u8,
     steps: u8,
     aborts: u8,
@@ -29,6 +31,15 @@ struct Mock {
 }
 
 impl Port for Mock {
+    fn scan_channels(&self, _: Id) -> Option<u32> {
+        self.scan
+    }
+    fn dma_for(&self, _: Id) -> bool {
+        self.dma
+    }
+    fn idle_prefix(&self) -> bool {
+        self.dma
+    }
     fn start(&mut self, _: Transfer, _: &[u8]) -> Ss {
         self.starts += 1;
         self.steps = 0;
@@ -56,6 +67,125 @@ impl Port for Mock {
             Ok(())
         }
     }
+}
+
+#[test]
+fn dma_requires_both_data_and_dma_rights_then_allows_short_idle_reply() {
+    let mut s = Service::new(
+        Mock {
+            dma: true,
+            ..Mock::default()
+        },
+        10,
+    );
+    let mut m = Manager::<1>::new();
+    let op = Transfer {
+        bus: Bus::Uart,
+        endpoint: 0,
+        receive: 5,
+        ..OP
+    };
+    let grant = Capability {
+        first: 0,
+        last: 0,
+        rights: READ | WRITE | crate::DMA,
+        ..GRANT
+    };
+    for missing in [READ, WRITE, crate::DMA] {
+        let g = Capability {
+            rights: grant.rights & !missing,
+            ..grant
+        };
+        assert_eq!(s.start(&mut m, &[g], op, &[1], 1), Err(SsResult::Denied));
+    }
+    assert_eq!(s.port.starts, 0);
+    let generation = s.start(&mut m, &[grant], op, &[1], 1).unwrap();
+    let tx = Transaction {
+        owner: 1,
+        thread: 2,
+        device: 0,
+        generation,
+    };
+    assert_eq!(
+        s.poll(&mut m, tx, 2, |_| panic!()),
+        Err(SsResult::WouldBlock)
+    );
+    s.poll(&mut m, tx, 3, |data| assert_eq!(data, [7, 9]))
+        .unwrap();
+    assert_eq!(s.poll(&mut m, tx, 3, |_| panic!()), Err(SsResult::Stale));
+}
+#[test]
+fn partially_started_dma_is_quarantined_on_unconfirmed_stop() {
+    let mut s = Service::new(
+        Mock {
+            dma: true,
+            fail_start: true,
+            stuck: true,
+            ..Mock::default()
+        },
+        10,
+    );
+    let mut m = Manager::<1>::new();
+    let grant = Capability {
+        rights: GRANT.rights | crate::DMA,
+        ..GRANT
+    };
+    assert_eq!(s.start(&mut m, &[grant], OP, &[1], 1), Err(SsResult::Busy));
+    assert!(m.active(1) && s.pending(1, None));
+    assert_eq!(s.start(&mut m, &[grant], OP, &[1], 2), Err(SsResult::Busy));
+    assert_eq!(s.port.starts, 1);
+    s.port.stuck = false;
+    s.revoke(&mut m, 1, None).unwrap();
+    assert!(!m.active(1) && !s.pending(1, None));
+}
+
+#[test]
+fn adc_authorizes_all_ranks_before_start() {
+    let mut s = Service::new(
+        Mock {
+            dma: true,
+            scan: Some(1 << 19 | 1 << 9),
+            ..Mock::default()
+        },
+        10,
+    );
+    let mut m = Manager::<1>::new();
+    let op = Transfer {
+        bus: Bus::Adc,
+        endpoint: 0,
+        receive: 4,
+        ..OP
+    };
+    let g = Capability {
+        first: 9,
+        last: 9,
+        rights: READ | crate::DMA,
+        ..GRANT
+    };
+    let v = Capability {
+        first: 19,
+        last: 19,
+        ..g
+    };
+    for invalid in [
+        g,
+        Capability {
+            exclusive: false,
+            ..v
+        },
+        Capability { rights: READ, ..v },
+    ] {
+        assert_eq!(
+            s.start(&mut m, &[g, invalid], op, &[], 0),
+            Err(SsResult::Denied)
+        );
+    }
+    assert_eq!(
+        s.start(&mut m, &[g, v], Transfer { receive: 2, ..op }, &[], 0),
+        Err(SsResult::Invalid)
+    );
+    assert_eq!(s.port.starts, 0);
+    s.start(&mut m, &[g, v], op, &[], 0).unwrap();
 }
 
 fn submit(s: &mut Service<Mock>, m: &mut Manager<1>, now: u32) -> Transaction {
@@ -216,4 +346,255 @@ fn dirty_stop_retains_ownership_and_failed_starts_never_advance_hardware() {
     s.port.stuck = false;
     s.revoke(&mut m, 1, None).unwrap();
     assert!(!m.active(1));
+}
+
+#[test]
+fn ordinary_bus_rights_or_shared_control_cannot_pulse_clock() {
+    let mut s = Service::new(Mock::default(), 20);
+    let mut m = Manager::<1>::new();
+    let op = Transfer {
+        bus: Bus::Recover,
+        endpoint: 0,
+        receive: 0,
+        ..OP
+    };
+    let admin = Capability {
+        first: 0,
+        last: 0,
+        rights: ss_kernel::protection::MANAGE,
+        ..GRANT
+    };
+    for grant in [
+        Capability {
+            rights: READ | WRITE | crate::DMA,
+            ..admin
+        },
+        Capability {
+            exclusive: false,
+            ..admin
+        },
+    ] {
+        assert_eq!(s.start(&mut m, &[grant], op, &[], 0), Err(SsResult::Denied));
+    }
+    assert_eq!(s.port.starts, 0);
+    let token = s.start(&mut m, &[admin], op, &[], 0).unwrap();
+    s.tick(&mut m, 5);
+    assert_eq!(
+        s.cancel(
+            &mut m,
+            Transaction {
+                owner: 1,
+                device: 0,
+                thread: 2,
+                generation: token
+            }
+        ),
+        Err(SsResult::Timeout)
+    );
+    assert_eq!(s.port.aborts, 1);
+}
+
+#[test]
+fn spi_grants_cover_only_the_selected_endpoint_and_keep_one_controller_ticket() {
+    let mut m = Manager::<1>::new();
+    let mut s = Service::new(Mock::default(), 10);
+    let grant = Capability {
+        first: 1,
+        last: 7,
+        ..GRANT
+    };
+    let mut op = Transfer {
+        bus: Bus::Spi,
+        endpoint: 0,
+        ..OP
+    };
+    assert_eq!(
+        s.start(&mut m, &[grant], op, &[2, 3], 0),
+        Err(SsResult::Denied)
+    );
+    op.endpoint = 8;
+    assert_eq!(
+        s.start(&mut m, &[grant], op, &[2, 3], 0),
+        Err(SsResult::Invalid)
+    );
+    op.endpoint = 7;
+    assert_eq!(s.port.starts, 0);
+    let generation = s.start(&mut m, &[grant], op, &[2, 3], 0).unwrap();
+    let ticket = Transaction {
+        owner: op.owner,
+        thread: op.thread,
+        device: 0,
+        generation,
+    };
+    op.endpoint = 1;
+    assert_eq!(
+        s.start(&mut m, &[grant], op, &[2, 3], 1),
+        Err(SsResult::Busy)
+    );
+    s.tick(&mut m, 5);
+    assert_eq!(s.port.aborts, 1);
+    let next = s.start(&mut m, &[grant], op, &[2, 3], 6).unwrap();
+    assert_ne!(next, generation);
+    assert_eq!(s.cancel(&mut m, ticket), Err(SsResult::Timeout));
+    assert_eq!(s.cancel(&mut m, ticket), Err(SsResult::Stale));
+    assert_eq!(s.port.aborts, 1);
+    s.cancel(
+        &mut m,
+        Transaction {
+            generation: next,
+            ..ticket
+        },
+    )
+    .unwrap();
+}
+
+#[test]
+fn irq_serial_preserves_grants_and_cannot_substitute_for_dma() {
+    let grant = Capability {
+        first: 0,
+        last: 0,
+        ..GRANT
+    };
+    let req = Transfer {
+        bus: Bus::UartIrq,
+        endpoint: 0,
+        ..OP
+    };
+    for rights in [READ, WRITE] {
+        let g = Capability { rights, ..grant };
+        assert_eq!(
+            req.authorize(&[g], 62, 10, false, None, false),
+            Err(SsResult::Denied)
+        );
+    }
+    assert!(req.authorize(&[grant], 62, 10, false, None, false).is_ok());
+    assert_eq!(
+        req.authorize(&[grant], 63, 10, false, None, false),
+        Err(SsResult::Invalid)
+    );
+    assert_eq!(
+        req.authorize(&[grant], 1, 10, true, None, false),
+        Err(SsResult::Invalid)
+    );
+    let dma = Transfer {
+        bus: Bus::Uart,
+        ..req
+    };
+    assert_eq!(
+        dma.authorize(&[grant], 1, 10, false, None, false),
+        Err(SsResult::Invalid)
+    );
+}
+
+#[test]
+fn raster_requires_one_complete_exclusive_grant_and_quarantines_stuck_abort() {
+    let cmd = Transfer {
+        bus: Bus::Raster,
+        endpoint: 0,
+        receive: 0,
+        ..OP
+    };
+    let grant = Capability {
+        first: 0,
+        last: 0,
+        rights: READ | WRITE | crate::DMA,
+        ..GRANT
+    };
+    let mut s = Service::new(
+        Mock {
+            stuck: true,
+            ..Mock::default()
+        },
+        20,
+    );
+    let mut m = Manager::<1>::new();
+    for g in [
+        Capability {
+            rights: READ | WRITE,
+            ..grant
+        },
+        Capability {
+            rights: READ | crate::DMA,
+            ..grant
+        },
+        Capability {
+            rights: WRITE | crate::DMA,
+            ..grant
+        },
+        Capability {
+            exclusive: false,
+            ..grant
+        },
+        Capability { owner: 2, ..grant },
+    ] {
+        assert_eq!(
+            s.start(&mut m, &[g], cmd, &[0; 16], 1),
+            Err(SsResult::Denied)
+        );
+    }
+    assert_eq!(s.port.starts, 0);
+    let generation = s.start(&mut m, &[grant], cmd, &[0; 16], 1).unwrap();
+    let ticket = Transaction {
+        owner: 1,
+        thread: 2,
+        device: 0,
+        generation,
+    };
+    s.tick(&mut m, 6);
+    assert!(s.pending(1, None) && m.active(1));
+    assert_eq!(
+        s.poll(&mut m, ticket, 7, |_| panic!()),
+        Err(SsResult::Fault)
+    );
+    assert_eq!(s.revoke(&mut m, 1, None), Err(SsResult::Busy));
+    assert_eq!(
+        s.start(&mut m, &[grant], cmd, &[0; 16], 8),
+        Err(SsResult::Busy)
+    );
+    s.port.stuck = false;
+    s.revoke(&mut m, 1, None).unwrap();
+    assert_eq!(s.cancel(&mut m, ticket), Err(SsResult::Stale));
+    assert_ne!(
+        s.start(&mut m, &[grant], cmd, &[0; 16], 9).unwrap(),
+        generation
+    );
+}
+
+#[test]
+fn spi_dma_one_wire_rights_are_directional_and_never_combine_grants() {
+    let out = Capability {
+        first: 0,
+        last: 0,
+        rights: WRITE | crate::DMA,
+        ..GRANT
+    };
+    let input = Capability {
+        rights: READ | crate::DMA,
+        ..out
+    };
+    let op = Transfer {
+        bus: Bus::Spi,
+        endpoint: 0,
+        receive: 2,
+        ..OP
+    };
+    assert_eq!(
+        op.authorize(&[out], 0, 10, true, None, false),
+        Err(SsResult::Denied)
+    );
+    assert_eq!(op.authorize(&[input], 0, 10, true, None, false), Ok(()));
+    assert_eq!(
+        op.authorize(&[input, out], 2, 10, true, None, false),
+        Err(SsResult::Denied)
+    );
+    let send = Transfer { receive: 0, ..op };
+    assert_eq!(
+        send.authorize(&[input], 2, 10, true, None, false),
+        Err(SsResult::Denied)
+    );
+    assert_eq!(send.authorize(&[out], 2, 10, true, None, false), Ok(()));
+    assert_eq!(
+        send.authorize(&[out], 2, 10, false, None, false),
+        Err(SsResult::Denied)
+    );
 }

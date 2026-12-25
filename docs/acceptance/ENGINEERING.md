@@ -2,7 +2,22 @@
 
 [分项矩阵](MATRIX.md) · [双向追踪及短测](TRACEABILITY.md) · [三板制品](BOARD_CHANGES.md) · [系统调用、任务和资源](MEASUREMENTS.md) · [保护和故障](PROTECTED_RUNS.md) · [覆盖和复杂度](QUALITY.md) · [安全手册](../SAFETY_MANUAL.md)
 
-本轮以 `7505178dc755` 为变更起点。运行时 SDK 从 [`7ead4a02410e` 的 269 项输入](../../tests/acceptance/validation/reference-builds.json)更新至 [`1a7123b11afa`](../../tests/acceptance/validation/device-revision.json)。17 项输入改变，完整的 SDK 输入散列以差异记录为准。之后的验收、编辑器和文档更改单独追踪。交付包自身以解压后 `manifest.json` 的完整 Git 修订和文件摘要为准。`0.1.0` 或同一文件名不能唯一确定制品。
+## v0.1.0-alpha.1 的适用修订
+
+**本次结论只针对明确列出的操作系统能力。** 当前 SDK 输入为 `7d259cd3d916`，含 282 个受核对的运行时与构建输入。分发包的完整 Git 修订、平台、配置与制品分别核对。先查[当前矩阵](MATRIX.md)、[性能手册](../PERFORMANCE.md)、[差异索引](../../tests/alpha/results/impact.json)及[发布说明](../ALPHA_RELEASE.md)。历史 94 项、重分范围前后的编号、全部原始拒绝和重测分别保留。
+
+| 复用层 | 当前可审核的证据 | 需要重新验证的变化 |
+|---|---|---|
+| 公共内核 | [冻结范围](../../tests/acceptance/scope.py)、[主机重验](../../tests/alpha/results/host-current.json)、[回绕与压力](ALPHA_BOUNDARY.md)。调度、IPC、MPU 强制路径及配置证明延续原要求 | 实现、调用约定、优化、静态资源、锁、异常路径或预算规则改变 |
+| CPU | [指令审查](../../tests/alpha/results/objects.json)、[移植静态检查](../../tests/alpha/results/ports.json)、[八项时序](ALPHA_TIMING.md)。M4/M7 有对应样本 | CPU、异常、浮点上下文、内存屏障、缓存、指令集、编译或链接方式变化。M3 参考构建不能继承 M4 的实测 |
+| MCU 与板 | [重建](../../tests/alpha/results/rebuild.json)涵盖 142 份配置。101 份满足逐项兼容检查，另 41 份有[重新烧写与读回](../../tests/alpha/results/retest.json)。不以同名、同尺寸或同一 Git 分支作替代 | 料号、容量、PLL、等待周期、存储布局、向量或外设路由变化。三板以本轮镜像为准，历史资源表只用于对比 |
+| 官方驱动 | [授权与恢复](DEVICE_RECOVERY.md)、[DMA](../../tests/alpha/results/retest.json)、[异步存储](../STORAGE.md)。只核对实际使用的方向、所有者和设备配置 | 新控制器、缓存策略、DMA 方向、设备协议、释放条件、恢复或时限承诺。第三方后端留在应用分区并单独核查 |
+
+[主机与工具](../../tests/alpha/README.md)按改动范围复用旧批次。最新的 14 条受影响检查、43 个目标模板、38 组仿真及 5 个实物专用拒绝分别核对。安装后桌面两端测试止于 CLI 烧录计划，三板真实烧录和 HSI 读回由同一安装包的 CLI 执行。完整套件的最终摘要以本地 `release.json` 为准。复核方法见 [Alpha 记录](../../tests/alpha/README.md)。
+
+### 变更前的证据链
+
+原批次以 `7505178dc755` 为变更起点。运行时 SDK 从 [`7ead4a02410e` 的 269 项输入](../../tests/acceptance/validation/reference-builds.json)更新至 [`1a7123b11afa`](../../tests/acceptance/validation/device-revision.json)。17 项输入改变，完整的 SDK 输入散列以差异记录为准。之后的验收、编辑器和文档更改单独追踪。交付包自身以解压后 `manifest.json` 的完整 Git 修订和文件摘要为准。`0.1.0` 或同一文件名不能唯一确定制品。
 
 ## 如何决定能否采用
 
@@ -13,6 +28,7 @@
 | Protected 加内部串口、TX DMA、内部 ADC、跨板演示、异步存储与诊断 | PASS | 选 A23 A24 A25 A52 A53 A54 B11 D12 共 66 项。A24 的三板恢复记录关闭 D-cache。开缓存的 H743 另选 B49。存储走独占所有者及定长端口。实际外接介质和线路另验 |
 | H743 开 D-cache，撤销 USART2 TX DMA 并重启 | PASS | [B49](DEVICE_RECOVERY.md)。HSI 64 MHz，DMA1 Stream 0，两应用。故障撤销、暂停恢复、带回执停止、强制重启及第 4 代复用。其他通道及 RX 未测 |
 | Protected 选 A20、A26、A27 | PASS | [B13e、B13f、B13g](DEVICE_RECOVERY.md)。独占内部比较器和静默回环有三板故障复验。GPIO 以主机适配器验证同步写和撤销边界，停止不隐式改写引脚 |
+| Protected 存储 | 部分已验证 | RAM 双所有者、日志、隔离、配置及回压有记录。A29、A30 的 Protected 组合带入 B13h，尚缺各物理介质的完整验证 |
 | 通用 SPI/I²C 组合读写对端、UART/CAN 对端、SD 实卡 | UNKNOWN | 仅声明 A22c、A28 或 A30 才需要相应外部设备。现有屏幕、NOR、内部回环和 RAM 介质不替代这些独立声明 |
 | 示例中 4 ms 作为硬件时限 | UNKNOWN | C12。模型算式成立，实际干扰及最低频率等假设缺证 |
 | 工作区 Rust 格式和静态检查 | PASS | D07。9 项排版或模块顺序差异已修复，当前源码通过格式、全功能 Clippy 和工作区测试 |
@@ -20,7 +36,9 @@
 
 `python tests/acceptance/scope.py --assess Protected` 只检查上述共同参考范围。使用 `--include` 声明额外的能力和约束。命令接受的是需求编号，不会从用户程序自动读取任务时限，也不能认定任意用户工程满足参考条件。判据、拒绝条件和原始 94 项对应关系见[矩阵](MATRIX.md)。选择失败或缺少证据的必要项时退出非零。P24、P25 的实测及预算机制保留，C02、C04、C07 和 D04 作为研究扩展，不计入五类汇总。
 
-## 实板和制品
+## 变更前的实板和制品
+
+下面的数量、样本和问题描述保留原 SDK 条件。Alpha 的变化优先查本文开头与[增量结果](../../tests/alpha/README.md)，下文的“本轮”指历史批次。
 
 本轮对照表固定 137 个工况，含 86 个 Standard 和 51 个 Protected。原 104 个工况中 102 个重测，两个 M4 compact 对比输入、配置、工具、命令及镜像后复用。另有 33 个新工况。补做 H743 缓存对照时，关指令缓存复测已有配置，开指令缓存新增一个配置。主表仍为 137 行，另有 1 个 I-cache 对照和 1 个 [H743 开缓存恢复](DEVICE_RECOVERY.md)配置。加入三份独占控制器恢复测试后共 142 种配置，87 份 Standard、55 份 Protected。每行 PASS 限于该用例定义的检查，不覆盖表外承诺。
 
@@ -43,7 +61,9 @@
 - [H743 普通示例](../../tests/acceptance/validation/storage_demo.json)只读。单扇区台架在 `0x7000` 完成 [16 字节写入、重置、读回与清空](../../tests/acceptance/validation/nor-scratch.json)。随后确认 `0x6000–0x7FFF` 为空，单独的 [littlefs 台架](../../tests/acceptance/validation/nor-littlefs.json)只使用这两个扇区，13 次编程，另换只读镜像挂载和读回 8 字节，按已知内容再次校验后擦除两个扇区，最后确认空白。没有全片擦除、断电注入、磨损及其他型号保证。
 - [三板非停核短测](TRACEABILITY.md)分别跨 1,814、1,811、1,805 秒。每板 6 对读数来自各自稳定不变的 Standard 核心镜像。观察结束后才切换 H743 缓存工况。没有用间隔采样替代连续追踪，没有拼接旧数据。
 
-## 八项时序的工程解释
+## 原记录中八项时序的工程解释
+
+Alpha 补测与条件余量以[新报告](ALPHA_TIMING.md)为准。
 
 按 F407、G474、H743 排列。Standard 的 benchmark 为 HSI、1 kHz、MPU、四应用五线程、优化 s、LTO 关闭，各 32 个值。Protected 为 O0、禁 LTO、独立计费器，汇总 24 组保护实验，15 组带有各 512 段轨迹。两种配置采样点、开销和单位不同。[Standard 原始计数](../../tests/acceptance/validation/cycles.json)和[Protected 分组表](PROTECTED_RUNS.md)分别给出原始条件。
 
@@ -118,6 +138,7 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 | UART | [接收队列](../../driver/src/uart.rs)先关接收再清队列，重启不继承旧数据或错误。空读、溢出、线路错误和发收并存有主机用例 | 片内实测不证明外部连线、对端缓存或最后一位 |
 | ADC 单次转换 | [采样器](../../driver/src/adc.rs)撤销原归属，晚到数据丢弃，排空前不向新请求发放。超时票据按线程区分，重启清理旧代 | 未强制物理转换瞬停。限无 DMA、无外部触发的寄存器式单次转换。F407 的在线观察问题独立跟踪 |
 | 独占 TIM 与 bxCAN/FDCAN | 三板[片内比较和静默回环恢复](DEVICE_RECOVERY.md)。故障现场、暂停保留、停止清理、第 4 代收发、旧帧和旧标志复验 | 限内部模式。共享设备、外部传输、其他通道的中断及必须满足的恢复时限需单独处理 |
+| Protected SDIO、SDMMC1、QUADSPI（Alpha 新增） | 单所有者、明确范围、PIO 分步、旧请求失效、撤销不明隔离。H743 第 7 扇区有[非空接收 FIFO 故障重启](../../tests/alpha/results/nor-revoke.json) | [B13h](../STORAGE.md) 仍 UNKNOWN。不能转用给写、擦除、DMA 或实际 TF 卡 |
 | 同步 GPIO | 同一应用两个线程停用，停止和重启不写寄存器，其他应用无权写入。主机测试使用真实适配器和三种寄存器模型 | 不保证停止时端口的外部状态，不隐式把控制权转给其他应用 |
 | SDIO、SDMMC1、QUADSPI | 当前 Protected 不接受这些后端。H743 的介质示例和擦写台架为 Standard | 未提供通用跨代写入回滚、掉电或物理安全状态保证 |
 
@@ -169,7 +190,7 @@ PLL 读回两次均为 RCC_CFGR `0x250f`、PLLCFGR `0x01002832`、FLASH_ACR `0x4
 - [镜像抽查项](../../tests/acceptance/validation/objects-device.json)覆盖全部 55 个 Protected ELF，核对 155 个独立应用实例、向量、ABI、特权指令位置、O0、禁 LTO 与 Lean 调用。9 组共 315 个离线反例均拒绝。[独立制品检查](../../tools/verify/src)另核段、配置、HEX、BIN、入口及链接表。没有建立所有指令与源语义的端到端等价。
 - [主机与仿真](../../tests/acceptance/validation/engineering-host.json)覆盖 Rust 全工作区测试和 Clippy、移植检查、配置与故障反例、42 个 STM32 模板构建、37 个仿真与 31 个入门组合。设备修复后另对 12 个使用设备的模板及 F103 空设备模板复验，共 21 份构建或仿真制品。各项摘要、资源与原记录一致。其余模板数据保留原条件。日历、DMA、计费和 RAM 模型分别对照 4,992、4,399、3,627、12,674 行。主机反例及 CPU 代理与硅片实验分别统计。
 - [质量表](QUALITY.md)以实际配置为分母。存储 C 的分支方向 178/178、MC/DC 43/43，诊断 C 42/42、13/13。另有 Shell、控制台等未覆盖条件。复用的 Rust 内核条件方向 381/384，三个缺口单独记录。该统计不代表 Rust MC/DC。内核最高复杂度估计 14，ARM 端 12 个和 STM32 端 14 个函数超过 15，安排人工路径审核。unsafe、汇编、工具和依赖仍需独立审核。
-- [第三方清单](../DEPENDENCIES.md)与[锁定依赖](../dependencies.json)覆盖包内工具和组件。FatFs、littlefs 使用[独立来源与引入方法](../../community/storage/README.md)，未把上游库或 Cube 包默认为本项目授权。自有代码根许可证尚未决定。公开再分发前须明确自有代码许可并逐项复查第三方要求。
+- [第三方清单](../DEPENDENCIES.md)与[锁定依赖](../dependencies.json)覆盖包内工具和组件。FatFs、littlefs 使用[独立来源与引入方法](../../community/storage/README.md)，未把上游库或 Cube 包默认为本项目授权。自研代码采用 [MIT](../../LICENSE)。分发前请核对[来源、排除目录与第三方要求](../LICENSE_REVIEW.md)。
 
 ### 交给集成方的复用清单
 

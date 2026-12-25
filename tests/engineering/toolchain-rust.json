@@ -1,0 +1,41 @@
+{
+  "STM32F103C8T6": {
+    "components": {
+      "arm": "FOUND",
+      "lean": "FOUND",
+      "openocd": "FOUND",
+      "python": "FOUND",
+      "qemu": "FOUND",
+      "rust": "FOUND"
+    },
+    "protected_tools": false,
+    "target": "thumbv7m-none-eabi"
+  },
+  "STM32F407VET6": {
+    "components": {
+      "arm": "FOUND",
+      "lean": "FOUND",
+      "openocd": "FOUND",
+      "python": "FOUND",
+      "qemu": "FOUND",
+      "rust": "FOUND"
+    },
+    "protected_tools": true,
+    "target": "thumbv7em-none-eabihf"
+  },
+  "bad_digest_rejection": "PASS",
+  "cli": "92f48d252cd05cfd213e806b01abb64f8d85d4cf24353536398bee16c6ea193d",
+  "occupied_preserved": "PASS",
+  "review_rejection": "PASS",
+  "schema": 1,
+  "scope": "host only, no connected devices",
+  "tested": {
+    "rust": {
+      "sha256": "ccbfd951d8024856043b3a0c3903a59f39937bce8d3074768b0d3da55f21e817",
+      "source": "local",
+      "status": "PASS",
+      "version": "rustc 1.90.0 (1159e78c4 2025-09-14)"
+    }
+  },
+  "unavailable_empty_path": "PASS"
+}

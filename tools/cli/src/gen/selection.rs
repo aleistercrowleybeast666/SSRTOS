@@ -16,9 +16,13 @@ fn family(name: &str) -> Fallible<&'static str> {
         "TIM1" | "TIM2" => Ok("ip-timer"),
         "DAC" => Ok("ip-dac"),
         "FLASH" => Ok("ip-flash"),
-        "SDIO" | "SDMMC1" => Ok("ip-sd"),
+        "SDIO" | "SDMMC1" | "SDMMC2" => Ok("ip-sd"),
         "QUADSPI" => Ok("ip-qspi"),
+        "FMC" => Ok("ip-fmc"),
+        "DMA2D" => Ok("ip-dma2d"),
         "USB" => Ok("ip-usb"),
+        "RTC" => Ok("ip-rtc"),
+        "IWDG" | "WWDG" => Ok("ip-watchdog"),
         s if s.starts_with("GPIO") => Ok("ip-gpio"),
         _ => Err(format!("SS447 no compiled device family for {name}").into()),
     }
@@ -31,13 +35,77 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         if d.settings.get("init") != Some(&1) {
             continue;
         }
+        if d.routed(p.chip()?.driver) {
+            if ss_config::lptim::instance(&d.name) {
+                selected.insert("ip-lptim");
+            }
+            if ss_config::dac::instance(&d.name) {
+                selected.insert("ip-dac");
+            }
+            if ss_config::routing::timer(&d.name) {
+                selected.insert("ip-timer");
+                if d.extended_timer() {
+                    selected.insert("ip-timer-channels");
+                }
+            }
+            if ss_config::routing::spi(&d.name) {
+                selected.insert("ip-step-spi");
+                if d.spi_target() {
+                    selected.insert("ip-spi-target");
+                }
+            }
+            if ss_config::routing::i2c(&d.name) {
+                selected.insert("ip-step-i2c");
+                if d.i2c_target() {
+                    selected.insert("ip-i2c-target");
+                }
+                if d.i2c_filter() {
+                    selected.insert("ip-i2c-filter");
+                }
+                if d.burst() && matches!(p.chip()?.driver, "f103" | "f407") {
+                    selected.insert("ip-i2c1-dma");
+                }
+            }
+            if ss_config::routing::uart(&d.name) {
+                selected.insert("ip-uart");
+                if d.single_wire() {
+                    selected.insert("ip-uart-wire");
+                }
+                if d.uart_signals() {
+                    selected.insert("ip-uart-signals");
+                }
+                if d.burst() && d.settings.get("data_bits") == Some(&9) {
+                    selected.insert("uart-dma9");
+                }
+                if ss_config::routing::prescaled_uart(d)
+                    || p.hardware.clock.as_ref().is_some_and(|clock| {
+                        clock.options.kernels.values().any(|source| source == "LSE")
+                    })
+                {
+                    selected.insert("ip-uart-prescale");
+                }
+            }
+            continue;
+        }
+        if d.ticketed_can() {
+            continue;
+        }
+        if d.name == "SDMMC2" {
+            selected.insert("sdmmc2");
+        }
         let kind = family(&d.name)?;
         selected.insert(kind);
         match kind {
-            "ip-spi" if !d.stepped_bus(mode) => {
+            "ip-sd" if !p.stepped_media(&d.name) => {
+                selected.insert("ip-sd-command");
+            }
+            "ip-qspi" if !p.stepped_media(&d.name) => {
+                selected.insert("ip-qspi-identify");
+            }
+            "ip-spi" if !p.uses_bus(d) => {
                 selected.insert("ip-scalar-spi");
             }
-            "ip-i2c" if !d.stepped_bus(mode) => {
+            "ip-i2c" if !p.uses_bus(d) => {
                 selected.insert("ip-scalar-i2c");
             }
             "ip-spi" => {
@@ -53,11 +121,61 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         }
     }
     for (on, flag) in [
+        (
+            p.hardware.clock.as_ref().is_some_and(|x| {
+                x.options.lse_hz.is_some() || x.options.kernels.contains_key("RTC")
+            }),
+            "backup-clock",
+        ),
         (mode == Mode::Protected, "guarded-control"),
         (stepped_adc(p), "stepped-adc"),
         (stepped_bus(p), "stepped-bus"),
+        (p.chip()?.small_axi(), "axi-384"),
+        (p.chip()?.g4_category() == 2, "g4-32k"),
+        (mode == Mode::Protected && p.chip()?.budget_timer() == Some(("TIM2", 28)), "budget-tim2"),
+        (p.has_burst(), "ip-burst"),
+        (p.has_frames(), "ip-frames"),
+        (p.bdma_slots()? > 0, "ip-bdma"),
+        (p.has_scan(), "ip-scan"),
+        (p.hardware.devices.iter().any(|d| d.scan() && d.settings.get("oversample").is_some_and(|r| *r>1)), "ip-adc-oversample"),
+        (
+            p.hardware.devices.iter().any(|d| {
+                d.scan()
+                    && ["vbat", "temperature"]
+                        .iter()
+                        .any(|k| d.settings.get(*k) == Some(&1))
+            }),
+            "ip-adc-internal",
+        ),
+        (p.has_scan() && p.chip()?.compact_stm32(), "ip-scan-cg"),
+        (p.bus_recovery(), "ip-recover"),
+        (p.multiple_selects(), "ip-multics"),
+        (p.i2c_ten(), "ip-i2c10"),
+        (p.i2c_plus(), "ip-fmp"),
+        (!p.bus_irqs().is_empty(), "ip-events"),
         (uart_rx_irq(p), "uart-rx"),
-        (sd_read(p), "sd-read"),
+        (p.split_uart(), "uart-split"),
+        (p.uart_events(), "uart-events"),
+        (p.uart_event_idle(), "uart-event-idle"),
+        (p.ring_uart(), "uart-ring"),
+        (p.ring_idle(), "uart-ring-idle"),
+        (sd_read(p) || p.native_card(), "sd-read"),
+        (p.hardware.flash_writable(), "flash-write"),
+        (p.usb_enabled(), "usb-fs"),
+        (p.usb_enabled() && p.chip()?.driver == "c071", "usb-drd"),
+        (
+            p.usb_enabled() && matches!(p.chip()?.driver, "f407" | "h743"),
+            "usb-otg",
+        ),
+        (p.native_card(), "sd-media"),
+        (p.card_idma(false) || p.card_idma(true), "sd-idma"),
+        (p.card_wide(false) || p.card_wide(true), "sd-wide"),
+        (p.native_nor(), "nor-media"),
+        (
+            p.writable_media("SDIO") || p.writable_media("SDMMC1") || p.writable_media("SDMMC2"),
+            "sd-write",
+        ),
+        (p.writable_media("QUADSPI"), "nor-write"),
         (timer_control(p), "timer-control"),
     ] {
         if on {
@@ -93,7 +211,10 @@ fn check_flags(command: &[String], expected: &[String], sim: bool) -> Fallible<(
 }
 
 pub(crate) fn needs_platform(p: &Project, sim: bool) -> bool {
-    drivers(p) || p.hardware.clock.is_some() || (!sim && p.system.mode == Mode::Protected)
+    drivers(p)
+        || p.hardware.clock.is_some()
+        || p.supplementary_setup()
+        || (!sim && p.system.mode == Mode::Protected)
 }
 
 pub(crate) fn audit(p: &Project, sim: bool, commands: &[Vec<String>]) -> Fallible<()> {

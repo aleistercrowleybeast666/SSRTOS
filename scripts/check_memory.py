@@ -91,7 +91,7 @@ def c_checks():
     for name, inputs in {
         "memory": [obj],
         "abi": [],
-        "max6675": ["-Iexamples/driver", "examples/driver/max6675.c"],
+        "pattern": ["-Iexamples/driver", "examples/driver/pattern.c"],
         "shell_bounds": ["-Iexamples/shell/.ss/build/app_0", "sdk/c/src/ss_shell.c"],
     }.items():
         binary = OUT / f"{name}-san.exe"

@@ -1,10 +1,12 @@
 mod analysis;
 mod apps;
 mod args;
+mod assess;
 mod bare;
 mod bench;
 mod build;
 mod clock;
+mod clocks;
 mod editor;
 mod esp;
 mod evidence;
@@ -14,6 +16,7 @@ mod impact;
 mod inputs;
 mod ioc;
 mod matrix;
+mod memory;
 mod metadata;
 mod output;
 mod packages;
@@ -24,8 +27,12 @@ mod project;
 mod proof;
 mod realtime;
 mod services;
+mod sdk_link;
 mod smoke;
 mod source;
+mod stm32;
+mod studio;
+mod toolchain;
 mod vendor;
 mod verdict;
 use serde_json::{json, Value};
@@ -194,14 +201,25 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         return help::show(list);
     }
     if matches!(list.last().map(String::as_str), Some("-h" | "--help"))
-        && (list.len() == 1 || (list.len() == 2 && matches!(command, "port" | "driver")))
+        && (list.len() == 1
+            || (list.len() == 2 && matches!(command, "port" | "driver" | "stm32" | "clock" | "sdk" | "toolchain")))
     {
         return help::show(&argv[..argv.len() - 1]);
+    }
+    if list.iter().any(|s| matches!(s.as_str(),"-h"|"--help")) {
+        return Err("SS003 use ss help <command> without other arguments".into());
     }
     let args = match command {
         "version" | "--version" | "-V" => {
             return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"schema":1}))
         }
+        "studio" => return studio::run(&sdk()?,list),
+        "toolchain" => return toolchain::run(list),
+        "clock" => return clocks::run(list),
+        "sdk" => return sdk_link::run(&sdk()?,list),
+        "assess" => return assess::run(&sdk()?, list),
+        "stm32" => return stm32::run(&sdk()?, list),
+        "vendor" => return vendor::setup::run(&sdk()?,list),
         "import-ioc" => return ioc::import(&sdk()?, list),
         "flash" | "monitor" | "debug" | "identify" | "observe" | "cycles" | "inspect" => {
             return bench::run(&sdk()?, command, list, structured)
@@ -211,7 +229,7 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
         "port" => return port::run(&sdk()?, list),
         "realtime" => return realtime::run(&sdk()?, list),
         "doctor" => Args::parse(list, &["--strict"], &[], 0, 0)?,
-        "new" => Args::parse(list, &[], &["--mcu"], 1, 2)?,
+        "new" => return project::run(&sdk()?, list),
         "platform" => Args::parse(list, &[], &["--mcu"], 0, 1)?,
         "catalog" => Args::parse(list, &[], &[], 0, 0)?,
         "generate" | "build" | "test" => Args::parse(list, &[], &[], 0, 1)?,
@@ -226,12 +244,6 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
     };
     let dir = args.dir();
     match command {
-        "new" => project::create(
-            &sdk()?,
-            dir,
-            args.words.get(1).copied().unwrap_or("minimal"),
-            args.value("--mcu"),
-        ),
         "clean" => project::clean(dir),
         "catalog" => editor::catalog(&sdk()?),
         "platform" => {
@@ -246,12 +258,15 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
                 Ok(ss_config::platform::inventory())
             } else {
                 let project = Project::read(dir)?;
-                let mut info = ss_config::platform::describe(project.chip()?)
+                let mut info = ss_config::platform::describe(&project.chip()?)
                     .ok_or("SS220 no installed platform backend for this project")?;
                 info["bindings"] = json!(project.hardware.bindings);
                 info["vendor"] = json!(project.hardware.vendor);
                 info["clocks"] = json!(project.rates()?);
+                info["timers"] = clocks::timers(&project)?;
+                info["watchdogs"]=json!(project.supervision()?);
                 info["initialization"] = json!(project.clock_plan()?);
+                info["sleep_clocks"] = json!(project.sleep_plan()?);
                 Ok(info)
             }
         }
@@ -308,6 +323,7 @@ fn human(command: &str, data: &Value) {
     }
 }
 fn main() -> ExitCode {
+    toolchain::discover();
     let mut args: Vec<String> = env::args().skip(1).collect();
     let structured = args.iter().any(|a| a == "--json");
     args.retain(|a| a != "--json");

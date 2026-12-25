@@ -316,12 +316,22 @@ static POLICIES:[Policy;APP_COUNT]=[{policies}];\n",
     )
 }
 
+// A storage-only build still uses the real permission manager, timeouts
+// and revoke hooks. Its raw and scalar peripheral calls have no targets.
+pub fn media_only(p: &Project) -> bool {
+    (p.native_storage() || sd_read(p))
+        && p.hardware.devices.iter().all(|d| {
+            d.settings.get("init") != Some(&1) || p.stepped_media(&d.name)
+        })
+}
+
 pub fn sd_read(p: &Project) -> bool {
-    p.hardware.devices.iter().any(|d| {
-        matches!(d.name.as_str(), "SDIO" | "SDMMC1")
-            && d.settings.get("read_blocks") == Some(&1)
-            && d.settings.get("init") == Some(&1)
-    })
+    !p.native_card()
+        && p.hardware.devices.iter().any(|d| {
+            matches!(d.name.as_str(), "SDIO" | "SDMMC1" | "SDMMC2")
+                && d.settings.get("read_blocks") == Some(&1)
+                && d.settings.get("init") == Some(&1)
+        })
 }
 
 /// Only an application with exclusive control may lose controller state at
@@ -334,7 +344,9 @@ pub fn owned_controller(p: &Project, kinds: &[&str]) -> bool {
     p.hardware.devices.iter().any(|d| {
         let internal = match d.name.as_str() {
             "TIM1" | "TIM2" => d.settings.get("internal_pwm") == Some(&1),
-            "CAN1" | "FDCAN1" => d.settings.get("external").copied().unwrap_or(0) == 0,
+            "CAN1" | "FDCAN1" => {
+                !d.ticketed_can() && d.settings.get("external").copied().unwrap_or(0) == 0
+            }
             _ => false,
         };
         internal
@@ -349,36 +361,45 @@ pub fn owned_controller(p: &Project, kinds: &[&str]) -> bool {
 }
 
 pub fn timer_control(p: &Project) -> bool {
-    p.hardware.devices.iter().any(|d| {
-        matches!(d.name.as_str(), "TIM1" | "TIM2")
-            && d.settings.get("internal_pwm") == Some(&1)
-            && d.settings.get("init") == Some(&1)
-    })
+    p.has_timer_routes()
+        || p.hardware.devices.iter().any(|d| {
+            matches!(d.name.as_str(), "TIM1" | "TIM2")
+                && d.settings.get("internal_pwm") == Some(&1)
+                && d.settings.get("init") == Some(&1)
+        })
 }
 
 pub fn qspi(p: &Project) -> bool {
+    !p.native_nor()
+        && p.hardware
+            .devices
+            .iter()
+            .any(|d| d.name == "QUADSPI" && d.settings.get("init") == Some(&1))
+}
+pub fn can_tx(p: &Project) -> bool {
     p.hardware
         .devices
         .iter()
-        .any(|d| d.name == "QUADSPI" && d.settings.get("init") == Some(&1))
+        .any(ss_config::Device::ticketed_can)
 }
 pub fn fdcan(p: &Project) -> bool {
     p.hardware
         .devices
         .iter()
-        .any(|d| d.name == "FDCAN1" && d.settings.get("init") == Some(&1))
+        .any(|d| ss_config::can::fd(&d.name) && d.settings.get("init") == Some(&1))
 }
 pub fn stepped_bus(p: &Project) -> bool {
-    p.hardware
-        .devices
-        .iter()
-        .any(|d| d.stepped_bus(p.system.mode))
+    p.hardware.devices.iter().any(|d| p.uses_bus(d))
 }
 pub fn stepped_adc(p: &Project) -> bool {
     p.hardware
         .devices
         .iter()
         .any(|d| d.stepped_adc(p.system.mode))
+}
+pub fn ip_routes(p: &Project) -> bool {
+    p.chip()
+        .is_ok_and(|c| p.hardware.devices.iter().any(|d| d.routed(c.driver)))
 }
 pub fn uart_rx_irq(p: &Project) -> bool {
     p.hardware
@@ -387,8 +408,12 @@ pub fn uart_rx_irq(p: &Project) -> bool {
         .any(ss_config::Device::uart_rx_irq)
 }
 pub(super) fn requires_board(p: &Project) -> Fallible<bool> {
-    Ok(p.hardware.vendor.is_some()
+    Ok(p.has_lptim() || p.hardware.flash_writable() || p.hardware.fmc_enabled() || p.usb_enabled() || p.rtc_enabled() || p.watchdogs() || can_tx(p)
+        || p.exti_enabled()
+        || ip_routes(p)
+        || p.hardware.vendor.is_some()
         || sd_read(p)
+        || p.native_storage()
         || stepped_bus(p)
         || stepped_adc(p)
         || uart_rx_irq(p)
@@ -408,8 +433,22 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if !drivers(p) && !p.system.kernel.mpu {
         return Ok(result);
     }
-    if sd_read(p) {
+    if let Some(bytes)=p.raster_bytes() {
+        result+=&format!("const RASTER_BYTES:usize={bytes};\n");
+    }
+    for (second,name) in [(false,"CARD_BYTES"),(true,"CARD2_BYTES")] {
+        if p.named_card(second) {
+            result+= &format!("const {name}:usize={};\n",p.card_blocks(second)*512);
+        }
+    }
+    if sd_read(p) || p.native_storage() {
         result += &format!("const SD_TICK_HZ:u32={};\n", p.system.kernel.tick_hz);
+    }
+    if let Some(plan)=p.flash_partition()?{
+        result+=&format!("static FLASH_REGION:[u32;7]={:?};\n",plan.words());
+    }
+    if let Some(words)=p.hardware.fmc_words()?{
+        result+=&format!("static FMC_PLAN:[u32;19]={words:?};\n");
     }
     let mut grants = String::new();
     let mut count = 0;
@@ -439,13 +478,20 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
     if !drivers(p) {
         return Ok(result);
     }
+    let plans: Vec<_> = devs.iter().filter_map(|dev| dev.can.as_ref().map(|p|p.words)).collect();
+    if let Some(first)=plans.first() {
+        let count=plans.len();
+        let model=first[1]&255;
+        let kept=if plans.iter().any(|p|p[7]!=0) {3} else {0};
+        result+=&format!("const CAN_COUNT:usize={count};\nstatic CAN_PLAN:[[u32;16];CAN_COUNT]={plans:?};\nconst CAN_MODEL:u8={model};\nconst CAN_KEEP:usize={kept};\n");
+    }
     if stepped_bus(p) {
         let buses: Vec<_> = p
             .hardware
             .devices
             .iter()
             .enumerate()
-            .filter_map(|(index, d)| d.stepped_bus(p.system.mode).then_some(index))
+            .filter_map(|(index, d)| p.uses_bus(d).then_some(index))
             .collect();
         result+=&format!("const BUS_COUNT:usize={};\nconst BUS_IDS:[u16;BUS_COUNT]={buses:?};\nconst BUS_MAX_TICKS:u32={};\n",buses.len(),p.system.kernel.tick_hz);
     }
@@ -459,13 +505,57 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
         let timeout = p.system.kernel.tick_hz.div_ceil(1000) + 1;
         result += &format!("const ADC_DEVICE:u16={id};\nconst ADC_TIMEOUT_TICKS:u32={timeout};\n");
     }
-    if let Some(id) = p
+    let rx: Vec<_> = p
         .hardware
         .devices
         .iter()
-        .position(ss_config::Device::uart_rx_irq)
-    {
-        result += &format!("const RX_DEVICE:u16={id};\n");
+        .enumerate()
+        .filter_map(|(i, d)| d.uart_rx_irq().then_some(i))
+        .collect();
+    if !rx.is_empty() {
+        result += &format!(
+            "const RX_COUNT:usize={};\nstatic RX_IDS:[u16;RX_COUNT]={rx:?};\n",
+            rx.len()
+        );
+    }
+    let ring:Vec<_>=p.hardware.devices.iter().enumerate().filter_map(|(i,d)|d.uart_ring().then_some(i)).collect();
+    if !ring.is_empty(){
+        result+=&format!("const RING_COUNT:usize={};\nstatic RING_IDS:[u16;RING_COUNT]={ring:?};\n",ring.len());
+    }
+    let wake=p.lp_vectors();
+    if !wake.is_empty(){
+        result+=&format!("const LP_COUNT:usize={};\nstatic LP_VECTORS:[[u8;3];LP_COUNT]={wake:?};\n",wake.len());
+    }
+    let events=p.bus_irqs();
+    if !events.is_empty(){
+        result+=&format!("static BUS_VECTORS:[[u8;4];{}]={events:?};\n",events.len());
+    }
+    let mut bindings = String::new();
+    let mut routes = 0;
+    for r in devs.iter().filter_map(|d| d.route.as_ref()).chain(devs.iter().flat_map(|d| &d.selects)) {
+        bindings += &format!(
+            "ss_stm32::native::Route{{hw:ss_stm32::silicon::{}::{},words:{:?}}},\n",
+            r.family, r.name, r.words
+        );
+        routes += 1;
+    }
+    if routes != 0 {
+        result += &format!("static IP_ROUTES:[ss_stm32::native::Route;{routes}]=[{bindings}];\n");
+    }
+    if p.has_frames(){
+        let plan=p.frame_plan()?;
+        result+=&format!("const FRAME_BYTES:usize={};\nconst D3_EXTRA:usize={};\nstatic FRAME_PLAN:[[u32;4];{}]={:?};\n",plan.main_bytes,plan.d3_bytes,plan.windows.len(),plan.windows);
+    }
+    let dma=p.dma_plan()?;
+    if !dma.is_empty(){
+        let bdma=p.bdma_slots()?;
+        let map=if p.chip()?.g4_category()==2 { "g431" } else { p.chip()?.driver };
+        if bdma>0 { result+=&format!("const BDMA_SLOTS:usize={bdma};\n"); }
+        result+=&format!("const DMA_MAP:ss_stm32::bus::burst::Map=ss_stm32::bus::burst::{};\nconst BURST_SLOTS:usize={};\nstatic BURST_PLAN:[ss_stm32::bus::burst::Plan;{}]={dma:?};\n",map.to_uppercase(),p.burst_slots()?-bdma,dma.len());
+    }
+    let edges = p.exti_routes()?;
+    if !edges.is_empty() {
+        result+=&format!("const EXTI_MAP:ss_stm32::exti::Map=ss_stm32::exti::{};\nstatic EDGE_PLAN:[ss_stm32::exti::Plan;{}]={edges:?};\n",p.chip()?.driver.to_uppercase(),edges.len());
     }
     let mut pins = String::new();
     let mut devices = String::new();
@@ -478,13 +568,28 @@ pub fn devices(p: &Project, out: &Path) -> Fallible<String> {
         if dev.enabled {
             for pad in &dev.pins {
                 pins += &format!(
-                    "Pin{{bank:{},index:{},mode:{},af:{},open_drain:{},high:{}}},\n",
-                    pad.bank, pad.index, pad.mode, pad.af, pad.open_drain, pad.high
+                    "Pin{{bank:{},index:{},mode:{},af:{},open_drain:{},high:{},pull:{},speed:{}}},\n",
+                    pad.bank, pad.index, pad.mode, pad.af, pad.open_drain, pad.high,pad.pull,pad.speed
                 );
                 pin_count += 1;
             }
         }
     }
+    let mask=p.chip()?.gpio;
+    if p.chip()?.driver=="f103" {
+        let remap=p.afio_map()?;
+        if remap!=0 {
+            result+=&format!("static AFIO_PLAN:[u32;1]=[{remap}];\n");
+        }
+        result+=&format!("const BONDED_PADS:&[u16]=&{:?};\n",&mask[..5]);
+    }
     result+=&format!("use ss_stm32::{{Device,Kind,Pin}};\nconst DEVICE_COUNT:usize={};\nstatic DEVICES:[Device;DEVICE_COUNT]=[{devices}];\nstatic PINS:[Pin;{pin_count}]=[{pins}];\n",devs.len());
+    // Cross-check emitted startup pins against the selected package. No
+    // runtime catalog or per-call lookup is needed by the v2 GPIO adapters.
+    if pin_count>0 {
+        result+=&format!("const _:()={{let allowed:[u16;{}]={mask:?};let mut i=0;
+        while i<PINS.len(){{let p=PINS[i];assert!(p.index<16&&allowed[p.bank as usize]&(1<<p.index)!=0);i+=1;}}
+        }};\n",mask.len());
+    }
     Ok(result)
 }

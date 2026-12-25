@@ -1,0 +1,8 @@
+# Commit the two configurations, your source, the SDK lock and the IOC merge baseline.
+/.ss/*
+!/.ss/ioc/
+!/.ss/ioc/*.json
+/ssrtos/target/
+/ssrtos/proof/.lake/
+**/__pycache__/
+*.pyc

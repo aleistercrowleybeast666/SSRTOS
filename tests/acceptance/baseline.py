@@ -103,12 +103,17 @@ def file_map(home, files, label):
 
 
 def check(data, records, complete=True):
+    file_map(ROOT, data["sdk"], "sdk")
+    return check_records(data, records, complete)
+
+
+def check_records(data, records, complete=True):
+    """Replay projects and measurements after the caller authenticates the SDK."""
     require(data["schema"] == SCHEMA and re.fullmatch("[0-9a-f]{40}", data["revision"]),
             "expected full Git source revision")
     require(set(data["runs"]) <= set(keys(records)) and data["runs"], "unknown or missing cases")
     if complete:
         require(set(data["runs"]) == set(keys(records)), "incomplete board list")
-    file_map(ROOT, data["sdk"], "sdk")
     for key, row in data["runs"].items():
         board, case = key.split("-", 1)
         hw, system = replay.plan(board, case)

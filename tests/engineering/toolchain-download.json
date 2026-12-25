@@ -1,0 +1,47 @@
+{
+  "STM32F103C8T6": {
+    "components": {
+      "arm": "FOUND",
+      "lean": "FOUND",
+      "openocd": "FOUND",
+      "python": "FOUND",
+      "qemu": "FOUND",
+      "rust": "FOUND"
+    },
+    "protected_tools": false,
+    "target": "thumbv7m-none-eabi"
+  },
+  "STM32F407VET6": {
+    "components": {
+      "arm": "FOUND",
+      "lean": "FOUND",
+      "openocd": "FOUND",
+      "python": "FOUND",
+      "qemu": "FOUND",
+      "rust": "FOUND"
+    },
+    "protected_tools": true,
+    "target": "thumbv7em-none-eabihf"
+  },
+  "bad_digest_rejection": "PASS",
+  "cli": "92f48d252cd05cfd213e806b01abb64f8d85d4cf24353536398bee16c6ea193d",
+  "occupied_preserved": "PASS",
+  "review_rejection": "PASS",
+  "schema": 1,
+  "scope": "host only, no connected devices",
+  "tested": {
+    "openocd": {
+      "sha256": "6bfd3c97135aafef8affc9af1acf34fd0e2b9ca26044506f6abd7f95b7630052",
+      "source": "local",
+      "status": "PASS",
+      "version": "xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:44)"
+    },
+    "python": {
+      "sha256": "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0",
+      "source": "local",
+      "status": "PASS",
+      "version": "Python 3.13.12"
+    }
+  },
+  "unavailable_empty_path": "PASS"
+}

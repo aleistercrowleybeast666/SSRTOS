@@ -1,0 +1,22 @@
+version = 1
+name = "usb_cdc"
+mode = "Standard"
+
+[kernel]
+tick_hz = 1000
+enforce_permissions = true
+
+[build]
+opt = "s"
+lto = false
+lean = false
+impact = false
+
+[[apps]]
+name = "client"
+libraries = ["usb"]
+sources = ["client.c"]
+threads = [{ entry = "Client_Run", priority = 2, stack_bytes = 16384 }]
+permissions = [
+  {device="USB",rights=["read","write"],first=0,last=0,exclusive=true}
+]

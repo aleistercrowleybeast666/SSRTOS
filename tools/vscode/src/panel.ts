@@ -3,7 +3,7 @@ import * as path from 'node:path'
 import { readFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { Data, Runner, requireTrust, fail, Result, toolArguments } from './runner'
-import { Projects, requireSaved, same } from './projects'
+import { Projects, requireSaved, same, folderDialog } from './projects'
 import { Checks } from './language'
 
 function editorHtml(root: vscode.Uri, web: vscode.Webview) {
@@ -25,6 +25,12 @@ export class Editor implements vscode.Disposable {
   private pending: Promise<void> = Promise.resolve()
   private dirty = false
   private selectedIoc?: string
+  private starterIoc?: string
+  private starterParent?: string
+  private fatSource?: string
+  private fatParent?: string
+  private vendorPack?: string
+  private upgradeSdk?: string
   private disposed = false
   private page = ''
   adapter = 'stlink'
@@ -144,6 +150,115 @@ export class Editor implements vscode.Disposable {
     }
     if (packet.id > 0) this.post({ ...reply, id: packet.id })
   }
+  private async workbench(action: string, data: Data, choose: boolean, apply: boolean): Promise<Result> {
+    const args = ['studio', action]
+    const skip: Result = { ok: true, data: null }
+    const writes = [
+      'vendor',
+      'vendor-clear',
+      'install',
+      'create',
+      'create-card',
+      'sdk-upgrade',
+      'sdk-rollback',
+    ]
+    if (apply && !writes.includes(action)) throw new Error('当前操作不支持应用修改。')
+    if (
+      ['sdk-status', 'assess-project', 'vendor', 'vendor-clear', 'sdk-upgrade', 'sdk-rollback'].includes(
+        action,
+      )
+    ) {
+      if (!this.folder || this.dirty) throw new Error('请先打开并保存工程。')
+      requireSaved(this.folder)
+      args.push('--project', this.folder)
+    }
+    switch (action) {
+      case 'assess-ioc':
+        if (choose) {
+          const file = await vscode.window.showOpenDialog({
+            filters: { STM32CubeMX: ['ioc'] },
+            canSelectMany: false,
+          })
+          if (!file || file[0].scheme !== 'file') return skip
+          this.starterIoc = file[0].fsPath
+          this.starterParent = undefined
+        }
+        if (!this.starterIoc) throw new Error('请先选择 IOC。')
+        args.push('--ioc', this.starterIoc)
+        break
+      case 'create':
+        if (!this.starterIoc) throw new Error('请先选择 IOC。')
+        if (!apply) this.starterParent = await folderDialog('选择新工程的上级目录')
+        if (!this.starterParent) return skip
+        args.push('--parent', this.starterParent, '--ioc', this.starterIoc)
+        break
+      case 'create-card':
+        if (!apply) {
+          this.fatParent = undefined
+          this.fatSource = await folderDialog('选择 FatFs R0.12c 的 src 目录')
+          if (this.fatSource) this.fatParent = await folderDialog('选择新工程的上级目录')
+        }
+        if (!this.fatSource || !this.fatParent) return skip
+        args.push('--parent', this.fatParent, '--asset', this.fatSource)
+        break
+      case 'vendor':
+        if (!apply) this.vendorPack = await folderDialog('选择包含 Drivers 的 STM32Cube 固件包或工程目录')
+        if (!this.vendorPack) return skip
+        args.push('--asset', this.vendorPack)
+        break
+      case 'sdk-upgrade':
+        if (!apply) this.upgradeSdk = await folderDialog('选择目标 SDK 根目录')
+        if (!this.upgradeSdk) return skip
+        args.push('--asset', this.upgradeSdk)
+        break
+      case 'sdk-register':
+      case 'chip-generate':
+      case 'chip-select': {
+        const folder = await folderDialog(
+          action === 'sdk-register' ? '选择要注册的 SDK 根目录' : '选择芯片描述的版本库目录',
+        )
+        if (!folder) return skip
+        args.push('--asset', folder)
+        break
+      }
+      case 'tools':
+      case 'install':
+      case 'sdk-list':
+      case 'sdk-status':
+      case 'sdk-rollback':
+      case 'assess-chip':
+      case 'assess-project':
+      case 'vendor-clear':
+      case 'solve':
+      case 'check':
+      case 'chip-list':
+      case 'chip-inspect':
+        break
+      default:
+        throw new Error('未知的 SSRTOS 工作台操作。')
+    }
+    if (apply) args.push('--apply')
+    this.writing = apply
+    try {
+      const result = await this.runner.run(args, data)
+      if (apply && result.ok) {
+        if (action === 'create' || action === 'create-card') {
+          this.projects.current = this.folder = result.data.project
+          this.starterIoc =
+            this.starterParent =
+            this.selectedIoc =
+            this.fatSource =
+            this.fatParent =
+              undefined
+          this.updateTitle()
+        }
+        this.vendorPack = this.upgradeSdk = undefined
+      }
+      return result
+    } finally {
+      this.writing = false
+    }
+  }
   private async handle(p: Data): Promise<Result> {
     const action = String(p.action ?? ''),
       data = p.data ?? {}
@@ -191,11 +306,18 @@ export class Editor implements vscode.Disposable {
       case 'failed':
         this.runner.output.appendLine(String(data.message))
         return ok()
+      case 'studio':
+        return this.workbench(action, data, p.choose === true, p.apply === true)
       case 'new':
       case 'pick': {
         const chosen =
           p.op === 'new'
-            ? await this.projects.create(String(data.name), String(data.template), String(data.mcu ?? ''))
+            ? await this.projects.create(
+                String(data.name),
+                String(data.template),
+                String(data.mcu ?? ''),
+                data.shared === true,
+              )
             : await this.projects.choose(undefined, true)
         if (!chosen) return ok()
         const result = await this.runner.run(['editor', chosen])
@@ -220,17 +342,13 @@ export class Editor implements vscode.Disposable {
       case 'ioc-apply': {
         if (!dir || !this.selectedIoc || this.dirty) throw new Error('请先保存工程并选择 IOC。')
         requireSaved(dir)
-        const args = ['import-ioc', this.selectedIoc, dir]
-        if (['ioc', 'local'].includes(data.prefer)) args.push('--prefer', data.prefer)
-        if (data.keep === true) args.push('--keep-clock')
+        const args = ['studio', 'reimport', '--ioc', this.selectedIoc, '--project', dir]
         if (p.op === 'ioc-apply') {
-          if (typeof data.review !== 'string' || !/^[0-9a-f]{64}$/.test(data.review))
-            throw new Error('请先核对差异。')
-          args.push('--apply', '--review', data.review)
+          args.push('--apply')
           this.writing = true
         }
         try {
-          const result = await this.runner.run(args)
+          const result = await this.runner.run(args, data)
           if (result.ok && p.op === 'ioc-apply') {
             this.selectedIoc = undefined
             this.revision = result.data.saved.revision

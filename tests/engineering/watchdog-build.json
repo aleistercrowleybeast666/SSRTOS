@@ -1,0 +1,309 @@
+{
+  "cli": "1adffe735f53259e06b24cb4318479ecd236cc02de345c3289d457e864c32aa4",
+  "results": {
+    "f103_standard": {
+      "artifact": "PASS",
+      "binary": "583f89a74bb4880e89560a2337fbfadb281f7672d3ff9f527c9bd0bb34f86ab1",
+      "elf": "1c2229df319597fda3ca7502d00d75cfdf243af6bef3e98b7628bf8e58ccd00e",
+      "flash": 7756,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "dd43f079fa15069534afa27fc48354b581ba4b51e39db52f4a44a04f7e9a64e5",
+        "hardware.toml": "7546a091e7e9a8c3a3a708ac536c08c14b28adc76212f4c14bd9cf4847dcd441",
+        "system.toml": "8e355cc28c0f79ea15fdf03bc62096a579995651d64972929bd0f7caa05371a9"
+      },
+      "mcu": "STM32F103C8T6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 8640,
+      "software_monitor": false,
+      "stale_rejected": false,
+      "theorem_count": null,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 40000,
+          "nominal_period_us": 800400,
+          "nominal_window_us": 800400,
+          "parameter": 2147616720,
+          "prescaler": 16,
+          "refresh": "application",
+          "reload": 2000,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 8000000,
+          "nominal_period_us": 262144,
+          "nominal_window_us": 139264,
+          "parameter": 52101247,
+          "prescaler": 8,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    },
+    "f407_protected": {
+      "artifact": "PASS",
+      "binary": "8870d2b44292f0d5fb4e8bde6291b8d54f8547bc179c02c92c5d1df9d7192a0c",
+      "elf": "f08d862f92b54e5d56638e56147cee5e453e3ee21b9ba0edffb7d603911491f5",
+      "flash": 66086,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "15d88a1ac805114090f4d60b01abfe722d21f4355e34fe0dae886d0e8b8e65a0",
+        "hardware.toml": "fe055ad789dfb1bab94cb3b296b22cbb949341c23fce6f0d0251f2f4e99c4cf5",
+        "system.toml": "394751e31cd73719d43b12bd743c83f2604fd8a5da6f54d320faf77ec436aef6"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 50200,
+      "software_monitor": false,
+      "stale_rejected": false,
+      "theorem_count": 135,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 32000,
+          "nominal_period_us": 1000500,
+          "nominal_window_us": 1000500,
+          "parameter": 133072,
+          "prescaler": 16,
+          "refresh": "platform_tick",
+          "reload": 2000,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 16000000,
+          "nominal_period_us": 131072,
+          "nominal_window_us": 69632,
+          "parameter": 52101247,
+          "prescaler": 8,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    },
+    "f407_standard": {
+      "artifact": "PASS",
+      "binary": "90aea0675493afe03d1dd14a6135ae2ad46e56cc3431e5618c8041a0a3bf7dbd",
+      "elf": "1323371482419c094734e700f8e869c340dbffbf7c4b8c955f8fc5b9ee06b100",
+      "flash": 8004,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "dd43f079fa15069534afa27fc48354b581ba4b51e39db52f4a44a04f7e9a64e5",
+        "hardware.toml": "5a5dfc111a7f421a4c284ad44ee267a715901fb43f36550c01917e86ca1e5b11",
+        "system.toml": "8e355cc28c0f79ea15fdf03bc62096a579995651d64972929bd0f7caa05371a9"
+      },
+      "mcu": "STM32F407VET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 8640,
+      "software_monitor": false,
+      "stale_rejected": false,
+      "theorem_count": null,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 32000,
+          "nominal_period_us": 1000500,
+          "nominal_window_us": 1000500,
+          "parameter": 2147616720,
+          "prescaler": 16,
+          "refresh": "application",
+          "reload": 2000,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 16000000,
+          "nominal_period_us": 131072,
+          "nominal_window_us": 69632,
+          "parameter": 52101247,
+          "prescaler": 8,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    },
+    "g474_both": {
+      "artifact": "PASS",
+      "binary": "e068f0123ab43e661bd839b98e738c2039a4cf7de5bb430340d0ee61d463bf2b",
+      "elf": "dd8fca9f453954cc54eb2ab0f2730de4a586a28cb5726c739327451e83b21e90",
+      "flash": 8416,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "dd43f079fa15069534afa27fc48354b581ba4b51e39db52f4a44a04f7e9a64e5",
+        "hardware.toml": "7918c1ace6a4beeb408ac69d055708967cce94240e694c89375d71f10a75fb73",
+        "system.toml": "388fb0d8bccff0e9d2251132656a6a12b003def5cbdf8ccf9c3380e67d7f2a11"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 8672,
+      "software_monitor": true,
+      "stale_rejected": false,
+      "theorem_count": null,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 32000,
+          "nominal_period_us": 1000500,
+          "nominal_window_us": 1000500,
+          "parameter": 2147616720,
+          "prescaler": 16,
+          "refresh": "application",
+          "reload": 2000,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 16000000,
+          "nominal_period_us": 1048576,
+          "nominal_window_us": 557056,
+          "parameter": 52297855,
+          "prescaler": 64,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    },
+    "g474_protected": {
+      "artifact": "PASS",
+      "binary": "4ebc6add10f3f01b9a483a1c3c02224d1d27bef96792b1abe41f3153dfccf0d1",
+      "elf": "60158cbc71161d2ff02d76139492ccc36cde69a3ca8e2b4f71b694fc4e373cb9",
+      "flash": 66218,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "15d88a1ac805114090f4d60b01abfe722d21f4355e34fe0dae886d0e8b8e65a0",
+        "hardware.toml": "00d158cf9185fda1f63c225b827428db7e0bab76598c711d9e080ca7e2027bea",
+        "system.toml": "394751e31cd73719d43b12bd743c83f2604fd8a5da6f54d320faf77ec436aef6"
+      },
+      "mcu": "STM32G474RET6",
+      "mode": "Protected",
+      "mutations_rejected": 7,
+      "ram": 50200,
+      "software_monitor": false,
+      "stale_rejected": true,
+      "theorem_count": 135,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 32000,
+          "nominal_period_us": 1000500,
+          "nominal_window_us": 1000500,
+          "parameter": 133072,
+          "prescaler": 16,
+          "refresh": "platform_tick",
+          "reload": 2000,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 16000000,
+          "nominal_period_us": 1048576,
+          "nominal_window_us": 557056,
+          "parameter": 52297855,
+          "prescaler": 64,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    },
+    "h743_protected": {
+      "artifact": "PASS",
+      "binary": "0126a2fafaed510d0c87f34fa653bf26138f6d62d7afc494f69e8817686e7619",
+      "elf": "de78d8bdcf912aa618aa9f43e1a313d24b44557faf88968cb8eab81ba88a0647",
+      "flash": 68582,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.rs": "15d88a1ac805114090f4d60b01abfe722d21f4355e34fe0dae886d0e8b8e65a0",
+        "hardware.toml": "dd191a323fc21e3c62069c03a3e421cc6924061e1b77214c057d23d2a4033785",
+        "system.toml": "394751e31cd73719d43b12bd743c83f2604fd8a5da6f54d320faf77ec436aef6"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Protected",
+      "mutations_rejected": 0,
+      "ram": 50200,
+      "software_monitor": false,
+      "stale_rejected": false,
+      "theorem_count": 135,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 32000,
+          "nominal_period_us": 1000500,
+          "nominal_window_us": 1000500,
+          "parameter": 133072,
+          "prescaler": 16,
+          "refresh": "platform_tick",
+          "reload": 2000,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 64000000,
+          "nominal_period_us": 262144,
+          "nominal_window_us": 139264,
+          "parameter": 52297855,
+          "prescaler": 64,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    },
+    "h743_standard": {
+      "artifact": "PASS",
+      "binary": "3c90d3244789c52dee4cc7c6d5919f3a55af1c98ad0f97b05e4a9d84e42a043d",
+      "elf": "7f7564c7b1ee42e333c66ea76946c5f621f994411e2fc8b69c13245df999fee0",
+      "flash": 8556,
+      "hardware": "UNKNOWN",
+      "inputs": {
+        "client.c": "dd43f079fa15069534afa27fc48354b581ba4b51e39db52f4a44a04f7e9a64e5",
+        "hardware.toml": "f57bc19479e69c6dc0c8bf115d799a47b772155ed6dcbec165ee945924a60b73",
+        "system.toml": "8e355cc28c0f79ea15fdf03bc62096a579995651d64972929bd0f7caa05371a9"
+      },
+      "mcu": "STM32H743ZIT6",
+      "mode": "Standard",
+      "mutations_rejected": 0,
+      "ram": 8640,
+      "software_monitor": false,
+      "stale_rejected": false,
+      "theorem_count": null,
+      "watchdogs": [
+        {
+          "name": "IWDG",
+          "nominal_clock_hz": 32000,
+          "nominal_period_us": 1000500,
+          "nominal_window_us": 1000500,
+          "parameter": 2147616720,
+          "prescaler": 16,
+          "refresh": "application",
+          "reload": 2000,
+          "window": null
+        },
+        {
+          "name": "WWDG",
+          "nominal_clock_hz": 64000000,
+          "nominal_period_us": 262144,
+          "nominal_window_us": 139264,
+          "parameter": 52297855,
+          "prescaler": 64,
+          "refresh": "platform_tick",
+          "reload": 127,
+          "window": 99
+        }
+      ]
+    }
+  },
+  "schema": 1,
+  "scope": "real ARM cross-build and replay only",
+  "verifier": "dbe9855d93c060530f26354173ab85b0ce44c3e81b7f031e422548f04529e97c"
+}

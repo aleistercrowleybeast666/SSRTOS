@@ -1,0 +1,46 @@
+{
+  "cli": "65a9d7b195c9d5947502af7507e8580fae17aedbf28de3265f5d0ffce4367c20",
+  "dependencies": {
+    "extensions": "all",
+    "frozen": true,
+    "packages": 63,
+    "target": "thumbv7em-none-eabihf"
+  },
+  "git_copy": "PASS",
+  "protected": {
+    "binary": "87b1971d30e4d9e4cd3eb07cb72c5298d4f74bb4c855fcdbe8fc33c0078ba5e8",
+    "checked": "PASS",
+    "elf": "29c21646a169e1101bc7441a22af4381c6d01112107ad149c4dbad278ade1422",
+    "flash": 54566,
+    "flash_action": "not requested",
+    "hardware": "UNKNOWN",
+    "impact_reverification": "PASS",
+    "mode": "Protected",
+    "qemu": "not repeated",
+    "ram": 33768,
+    "theorems": 132
+  },
+  "schema": 1,
+  "scope": "isolated project snapshot, no board or public release",
+  "snapshot": "bd32aec15bdf52be7f6e7d8c6029b783edb4fa09a1233ddc2fd8fea4da49ba37",
+  "standard": {
+    "binary": "d46f9dd945fb0344e37474e9b9604cf5dc2f206bb09c03c5c84749d6ef6fb473",
+    "checked": "PASS",
+    "elf": "bd73c72f1b3f8c58fc293d7f6b4a6b3735d49e07f8eb31abbd95967ea8eeeabe",
+    "flash": 2484,
+    "flash_action": "dry plan only",
+    "hardware": "UNKNOWN",
+    "impact_reverification": "not requested",
+    "mode": "Standard",
+    "qemu": "PASS",
+    "ram": 2704,
+    "theorems": null
+  },
+  "versions": {
+    "edits_preserved": true,
+    "embedded": "PASS",
+    "rollback": "PASS",
+    "shared": "PASS",
+    "update": "private fixture"
+  }
+}

@@ -1,0 +1,509 @@
+{
+  "scope": "Macro expansion, static enables, startup delay and curated instance restrictions. No conversion performed.",
+  "compiler": "arm-none-eabi-gcc (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 14.3.1 20250623",
+  "table": "633e27aea800848895603877cef7f927a89f96b4dd7b39dd8ba18ea862937fba",
+  "audit": "0c98d6248b42fec6b7c95e75f3c2180c8c7108875e0ef60b0151ba7f3131a3c5",
+  "sources": [
+    {
+      "device": "STM32F103xB",
+      "profile": "f103",
+      "controllers": {
+        "ADC1": {
+          "temperature": 16,
+          "vref": 17
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 23
+      },
+      "ll_delay_us": 10,
+      "cmsis": {
+        "file": "stm32f103xb.h",
+        "sha256": "d9c7c613d9fea74220892b4fbc3e80617493acad82a04bafadab2b4a7198399c",
+        "terms": {
+          "terms": "STM32Cube package terms (see upstream package)",
+          "notice": "LICENSE.txt",
+          "sha256": "b616ef9c1ae02a5da902bc4a3efb48a8a3170308b30fc09bfda77ba712f49f95",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32f1xx_ll_adc.h",
+        "sha256": "fe109e162ec888be59a63f8a0e424c53d98f18ea0066ab55cb6851b7005fa9ee",
+        "terms": {
+          "terms": "STM32Cube package terms (see upstream package)",
+          "notice": "LICENSE.txt",
+          "sha256": "d5a162f3eaf2b7b6762f00700017cae5695ebbdce7932fead8316448baafd9c1",
+          "redistribute": false
+        }
+      },
+      "version": "1.1.10"
+    },
+    {
+      "device": "STM32F407xx",
+      "profile": "f407",
+      "controllers": {
+        "ADC1": {
+          "temperature": 16,
+          "vref": 17,
+          "vbat": 18
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 23,
+        "VBAT": 22
+      },
+      "ll_delay_us": 10,
+      "cmsis": {
+        "file": "stm32f407xx.h",
+        "sha256": "da76909fae5bddecba9cab7c9beaa7d08cebc827d47b1203943db07d51e53ddb",
+        "terms": {
+          "terms": "Apache-2.0",
+          "notice": "LICENSE.md",
+          "sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32f4xx_ll_adc.h",
+        "sha256": "3d52c9dfe3ecd03b1f66003d0c8f20b850b5885b1d365f27de34978517342d9b",
+        "terms": {
+          "terms": "BSD-3-Clause",
+          "notice": "LICENSE.md",
+          "sha256": "1870fa4284e5f2efd73438bce1eb7b169f7574b509fb958a69219df98ff2c642",
+          "redistribute": false
+        }
+      },
+      "version": "1.8.6"
+    },
+    {
+      "device": "STM32F401xC",
+      "profile": "f407",
+      "controllers": {
+        "ADC1": {
+          "temperature": 16,
+          "vref": 17,
+          "vbat": 18
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 23,
+        "VBAT": 22
+      },
+      "ll_delay_us": 10,
+      "cmsis": {
+        "file": "stm32f401xc.h",
+        "sha256": "b41d58be94b9024051334a3d37dcc0442f465bc018268bb12869beb1aeeadafc",
+        "terms": {
+          "terms": "Apache-2.0",
+          "notice": "LICENSE.md",
+          "sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32f4xx_ll_adc.h",
+        "sha256": "3d52c9dfe3ecd03b1f66003d0c8f20b850b5885b1d365f27de34978517342d9b",
+        "terms": {
+          "terms": "BSD-3-Clause",
+          "notice": "LICENSE.md",
+          "sha256": "1870fa4284e5f2efd73438bce1eb7b169f7574b509fb958a69219df98ff2c642",
+          "redistribute": false
+        }
+      },
+      "version": "1.8.6"
+    },
+    {
+      "device": "STM32F401xE",
+      "profile": "f407",
+      "controllers": {
+        "ADC1": {
+          "temperature": 16,
+          "vref": 17,
+          "vbat": 18
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 23,
+        "VBAT": 22
+      },
+      "ll_delay_us": 10,
+      "cmsis": {
+        "file": "stm32f401xe.h",
+        "sha256": "5fd32e9167f39094c12f93b2db5d0bb2bad9795665677a1ffacbcf93cf4e65cb",
+        "terms": {
+          "terms": "Apache-2.0",
+          "notice": "LICENSE.md",
+          "sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32f4xx_ll_adc.h",
+        "sha256": "3d52c9dfe3ecd03b1f66003d0c8f20b850b5885b1d365f27de34978517342d9b",
+        "terms": {
+          "terms": "BSD-3-Clause",
+          "notice": "LICENSE.md",
+          "sha256": "1870fa4284e5f2efd73438bce1eb7b169f7574b509fb958a69219df98ff2c642",
+          "redistribute": false
+        }
+      },
+      "version": "1.8.6"
+    },
+    {
+      "device": "STM32F405xx",
+      "profile": "f407",
+      "controllers": {
+        "ADC1": {
+          "temperature": 16,
+          "vref": 17,
+          "vbat": 18
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 23,
+        "VBAT": 22
+      },
+      "ll_delay_us": 10,
+      "cmsis": {
+        "file": "stm32f405xx.h",
+        "sha256": "5512e540c255b083d29b407cf9725e4dd4348b6383c1ef440cb62941ed8a2e2f",
+        "terms": {
+          "terms": "Apache-2.0",
+          "notice": "LICENSE.md",
+          "sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32f4xx_ll_adc.h",
+        "sha256": "3d52c9dfe3ecd03b1f66003d0c8f20b850b5885b1d365f27de34978517342d9b",
+        "terms": {
+          "terms": "BSD-3-Clause",
+          "notice": "LICENSE.md",
+          "sha256": "1870fa4284e5f2efd73438bce1eb7b169f7574b509fb958a69219df98ff2c642",
+          "redistribute": false
+        }
+      },
+      "version": "1.8.6"
+    },
+    {
+      "device": "STM32F411xE",
+      "profile": "f411",
+      "controllers": {
+        "ADC1": {
+          "temperature": 18,
+          "vref": 17,
+          "vbat": 18,
+          "shared": true
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 23,
+        "VBAT": 22
+      },
+      "ll_delay_us": 10,
+      "cmsis": {
+        "file": "stm32f411xe.h",
+        "sha256": "8742a310238634352c629e922719618e4986472a5bd272ca5fe37744901d7c92",
+        "terms": {
+          "terms": "Apache-2.0",
+          "notice": "LICENSE.md",
+          "sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32f4xx_ll_adc.h",
+        "sha256": "3d52c9dfe3ecd03b1f66003d0c8f20b850b5885b1d365f27de34978517342d9b",
+        "terms": {
+          "terms": "BSD-3-Clause",
+          "notice": "LICENSE.md",
+          "sha256": "1870fa4284e5f2efd73438bce1eb7b169f7574b509fb958a69219df98ff2c642",
+          "redistribute": false
+        }
+      },
+      "version": "1.8.6"
+    },
+    {
+      "device": "STM32F415xx",
+      "profile": "f407",
+      "controllers": {
+        "ADC1": {
+          "temperature": 16,
+          "vref": 17,
+          "vbat": 18
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 23,
+        "VBAT": 22
+      },
+      "ll_delay_us": 10,
+      "cmsis": {
+        "file": "stm32f415xx.h",
+        "sha256": "d39913e5545fa3d4677808b986a9d99b0a3426a529081383769e94399ec2a6ce",
+        "terms": {
+          "terms": "Apache-2.0",
+          "notice": "LICENSE.md",
+          "sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32f4xx_ll_adc.h",
+        "sha256": "3d52c9dfe3ecd03b1f66003d0c8f20b850b5885b1d365f27de34978517342d9b",
+        "terms": {
+          "terms": "BSD-3-Clause",
+          "notice": "LICENSE.md",
+          "sha256": "1870fa4284e5f2efd73438bce1eb7b169f7574b509fb958a69219df98ff2c642",
+          "redistribute": false
+        }
+      },
+      "version": "1.8.6"
+    },
+    {
+      "device": "STM32F417xx",
+      "profile": "f407",
+      "controllers": {
+        "ADC1": {
+          "temperature": 16,
+          "vref": 17,
+          "vbat": 18
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 23,
+        "VBAT": 22
+      },
+      "ll_delay_us": 10,
+      "cmsis": {
+        "file": "stm32f417xx.h",
+        "sha256": "9a1a55e098a85c3afff0583b9dadd99d8f67160bae83ad99e0897d125f742c63",
+        "terms": {
+          "terms": "Apache-2.0",
+          "notice": "LICENSE.md",
+          "sha256": "7fa8ba11eddb45316934a83931790dc04401f1f1884dc8c62f5cfb703f175f5d",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32f4xx_ll_adc.h",
+        "sha256": "3d52c9dfe3ecd03b1f66003d0c8f20b850b5885b1d365f27de34978517342d9b",
+        "terms": {
+          "terms": "BSD-3-Clause",
+          "notice": "LICENSE.md",
+          "sha256": "1870fa4284e5f2efd73438bce1eb7b169f7574b509fb958a69219df98ff2c642",
+          "redistribute": false
+        }
+      },
+      "version": "1.8.6"
+    },
+    {
+      "device": "STM32G474xx",
+      "profile": "g474",
+      "controllers": {
+        "ADC1": {
+          "temperature": 16,
+          "vref": 18,
+          "vbat": 17
+        },
+        "ADC3": {
+          "vref": 18,
+          "vbat": 17
+        },
+        "ADC4": {
+          "vref": 18
+        },
+        "ADC5": {
+          "temperature": 4,
+          "vref": 18,
+          "vbat": 17
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 22,
+        "VBAT": 24
+      },
+      "ll_delay_us": 120,
+      "cmsis": {
+        "file": "stm32g474xx.h",
+        "sha256": "745c18c5c802211b3b54e26b275e15742d219b2844eb0fe13c9cd1726b0820e5",
+        "terms": {
+          "terms": "Apache-2.0",
+          "notice": "License.md",
+          "sha256": "44fd163ed2e04fe99f519f1093c2c39b21d9cc9371071de902ff0c2c8c3c57dc",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32g4xx_ll_adc.h",
+        "sha256": "c76242a6b0786d4f4f9f8c1b534350702cbf98b154f654d4b53d0684e92493a9",
+        "terms": {
+          "terms": "BSD-3-Clause",
+          "notice": "LICENSE.md",
+          "sha256": "376c82bcef0be563bf59b93d05cfdd4b6295e4660b55b31dd8a883bf1d6637f7",
+          "redistribute": false
+        }
+      },
+      "version": "1.2.6"
+    },
+    {
+      "device": "STM32H743xx",
+      "profile": "h743",
+      "controllers": {
+        "ADC3": {
+          "temperature": 18,
+          "vref": 19,
+          "vbat": 17
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 22,
+        "VBAT": 24
+      },
+      "ll_delay_us": 26,
+      "cmsis": {
+        "file": "stm32h743xx.h",
+        "sha256": "b9463dc0f4316851b411469d08a6f275062fc7324397d3d0a09edfb58cab2df1",
+        "terms": {
+          "terms": "STM32Cube package terms (see upstream package)",
+          "notice": "LICENSE.txt",
+          "sha256": "135fb2d86e9ecdf6824cc3bba21c72b8e380c07b055fbebb6b995463eb609baf",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32h7xx_ll_adc.h",
+        "sha256": "cb252eef4c35038adc1ed634b7acdb7067e4984ef7f399eb6432916756481920",
+        "terms": {
+          "terms": "STM32Cube package terms (see upstream package)",
+          "notice": "LICENSE.txt",
+          "sha256": "d5a162f3eaf2b7b6762f00700017cae5695ebbdce7932fead8316448baafd9c1",
+          "redistribute": false
+        }
+      },
+      "version": "1.11.5"
+    },
+    {
+      "device": "STM32C031xx",
+      "profile": "c031",
+      "controllers": {
+        "ADC1": {
+          "temperature": 9,
+          "vref": 10
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 22
+      },
+      "ll_delay_us": 120,
+      "cmsis": {
+        "file": "stm32c031xx.h",
+        "sha256": "97c305f4b8301ab6d47c600c5e0bba2755fef867d529aaf46af99e0f4cd012a8",
+        "terms": {
+          "terms": "STM32Cube package terms (see upstream package)",
+          "notice": "LICENSE.txt",
+          "sha256": "135fb2d86e9ecdf6824cc3bba21c72b8e380c07b055fbebb6b995463eb609baf",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32c0xx_ll_adc.h",
+        "sha256": "dac5ca61e359b3b0b043daeab686ab09d15f48d445c5de70312c8596ff71d605",
+        "terms": {
+          "terms": "STM32Cube package terms (see upstream package)",
+          "notice": "LICENSE.txt",
+          "sha256": "bdc7b0f98db4846279336431024c49a01d578a2ea1d19ec68797bbe33e718d2d",
+          "redistribute": false
+        }
+      },
+      "version": "1.4.1"
+    },
+    {
+      "device": "STM32C071xx",
+      "profile": "c071",
+      "controllers": {
+        "ADC1": {
+          "temperature": 9,
+          "vref": 10
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 22
+      },
+      "ll_delay_us": 120,
+      "cmsis": {
+        "file": "stm32c071xx.h",
+        "sha256": "fa5f83d0763b0446aff74182074f52343fc0f2056e54661469e4ed8605484361",
+        "terms": {
+          "terms": "STM32Cube package terms (see upstream package)",
+          "notice": "LICENSE.txt",
+          "sha256": "135fb2d86e9ecdf6824cc3bba21c72b8e380c07b055fbebb6b995463eb609baf",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32c0xx_ll_adc.h",
+        "sha256": "dac5ca61e359b3b0b043daeab686ab09d15f48d445c5de70312c8596ff71d605",
+        "terms": {
+          "terms": "STM32Cube package terms (see upstream package)",
+          "notice": "LICENSE.txt",
+          "sha256": "bdc7b0f98db4846279336431024c49a01d578a2ea1d19ec68797bbe33e718d2d",
+          "redistribute": false
+        }
+      },
+      "version": "1.4.1"
+    },
+    {
+      "device": "STM32G071xx",
+      "profile": "g071",
+      "controllers": {
+        "ADC1": {
+          "temperature": 12,
+          "vref": 13,
+          "vbat": 14
+        }
+      },
+      "enable_bits": {
+        "TEMPSENSOR": 23,
+        "VREFINT": 22,
+        "VBAT": 24
+      },
+      "ll_delay_us": 120,
+      "cmsis": {
+        "file": "stm32g071xx.h",
+        "sha256": "0b19058af668cff72649ae3871f6729b0fa68c6e81794cefbd1b0d63e0943fb3",
+        "terms": {
+          "terms": "Apache-2.0",
+          "notice": "LICENSE.md",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "redistribute": false
+        }
+      },
+      "ll": {
+        "file": "stm32g0xx_ll_adc.h",
+        "sha256": "d1760e7738f6759788e7af09ac8e5ea71ced97d81533e4f5330e659d88db1a85",
+        "terms": {
+          "terms": "BSD-3-Clause",
+          "notice": "LICENSE.md",
+          "sha256": "d336f459db10cd9f14d5ea831caf1248cf32c05b93c4768a4e5b1fc60411ef1c",
+          "redistribute": false
+        }
+      },
+      "version": "1.4.7"
+    }
+  ]
+}

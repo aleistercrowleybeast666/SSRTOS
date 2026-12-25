@@ -1,7 +1,10 @@
 //! One physical SDR SDRAM at a time, FMC default address mapping, no remap.
-//! Pure register plan, no speculative use of board pins or external RAM.
+//! Planning is inert. Only an enabled FMC route links the target initializer.
 //! See docs/PORTING.md for field interpretation and remaining PCB work.
 use ss_core::{Ss, SsResult};
+
+#[cfg(any(test, feature = "ip-fmc"))]
+pub mod fmc;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Geometry {
@@ -55,7 +58,15 @@ pub trait Controller {
 
 impl Geometry {
     pub fn plan(self, source_hz: u32, t: Requirements) -> Ss<Plan> {
-        if !(1..=2).contains(&self.bank)
+        self.plan_range(source_hz, source_hz, t)
+    }
+
+    /// Shortest cycles govern setup, hold and write recovery. The longest
+    /// cycles govern the maximum refresh interval under the same clock contract.
+    pub fn plan_range(self, floor_hz: u32, source_hz: u32, t: Requirements) -> Ss<Plan> {
+        if floor_hz == 0
+            || floor_hz > source_hz
+            || !(1..=2).contains(&self.bank)
             || !(11..=13).contains(&self.rows)
             || !(8..=11).contains(&self.columns)
             || !matches!(self.width, 8 | 16 | 32)
@@ -85,8 +96,8 @@ impl Geometry {
             }
             Ok(n as u32)
         };
-        let interval =
-            u64::from(t.refresh_window_us) * src / (div * u64::from(t.refresh_cycles) * 1_000_000);
+        let interval = u64::from(t.refresh_window_us) * u64::from(floor_hz)
+            / (div * u64::from(t.refresh_cycles) * 1_000_000);
         let refresh = interval.checked_sub(20).ok_or(SsResult::Invalid)?;
         let ras = ticks(t.tras_ns)?;
         let rp = ticks(t.trp_ns)?;
@@ -138,7 +149,7 @@ impl Geometry {
                 0xd000_0000
             },
             bytes,
-            clock_floor_hz: (src / div) as u32,
+            clock_floor_hz: floor_hz / u32::from(self.divider),
             refresh_count: refresh as u32,
             cycles,
             control: split(control, 0x7fff, 0x7c00),
@@ -155,31 +166,82 @@ impl Geometry {
 
     pub fn initialize(self, source_hz: u32, t: Requirements, io: &mut impl Controller) -> Ss<Plan> {
         let plan = self.plan(source_hz, t)?;
-        for (bank, (mask, value)) in plan.control.into_iter().enumerate() {
-            if mask != 0 {
-                io.set_control(bank + 1, mask, value)?;
-            }
-        }
-        for (bank, (mask, value)) in plan.timing.into_iter().enumerate() {
-            if mask != 0 {
-                io.set_timing(bank + 1, mask, value)?;
-            }
-        }
-        io.enable()?;
-        io.command(plan.commands[0])?;
-        io.wait_us(plan.startup_us)?;
-        for &command in &plan.commands[1..] {
-            io.command(command)?;
-        }
-        io.refresh(plan.refresh_count)?;
+        plan.start(io)?;
         Ok(plan)
     }
+}
+
+impl Plan {
+    /// All fields needed at startup, in the same order checked in the ELF.
+    pub fn words(&self, cycles_per_us: u32, command_wait: u32, selector: u32) -> [u32; 19] {
+        let [(cm1, c1), (cm2, c2)] = self.control;
+        let [(tm1, t1), (tm2, t2)] = self.timing;
+        [
+            self.base,
+            self.bytes,
+            self.refresh_count,
+            cycles_per_us,
+            command_wait,
+            selector,
+            self.startup_us,
+            cm1,
+            c1,
+            cm2,
+            c2,
+            tm1,
+            t1,
+            tm2,
+            t2,
+            self.commands[0],
+            self.commands[1],
+            self.commands[2],
+            self.commands[3],
+        ]
+    }
+
+    pub fn start(&self, io: &mut impl Controller) -> Ss {
+        apply(
+            io,
+            self.control,
+            self.timing,
+            self.commands,
+            self.startup_us,
+            self.refresh_count,
+        )
+    }
+}
+
+fn apply(
+    io: &mut impl Controller,
+    control: [(u32, u32); 2],
+    timing: [(u32, u32); 2],
+    commands: [u32; 4],
+    delay: u32,
+    refresh: u32,
+) -> Ss {
+    for (bank, (mask, value)) in control.into_iter().enumerate() {
+        if mask != 0 {
+            io.set_control(bank + 1, mask, value)?;
+        }
+    }
+    for (bank, (mask, value)) in timing.into_iter().enumerate() {
+        if mask != 0 {
+            io.set_timing(bank + 1, mask, value)?;
+        }
+    }
+    io.enable()?;
+    io.command(commands[0])?;
+    io.wait_us(delay)?;
+    for &command in &commands[1..] {
+        io.command(command)?;
+    }
+    io.refresh(refresh)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    const G: Geometry = Geometry {
+    pub(super) const G: Geometry = Geometry {
         bank: 1,
         width: 16,
         rows: 12,
@@ -188,7 +250,7 @@ mod tests {
         cas: 2,
         divider: 2,
     };
-    const T: Requirements = Requirements {
+    pub(super) const T: Requirements = Requirements {
         max_clock_hz: 32_000_000,
         refresh_window_us: 64_000,
         refresh_cycles: 4096,

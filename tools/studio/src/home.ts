@@ -4,6 +4,9 @@ import { state as s } from './state'
 import { action, bind, btn, esc, field, tag, tools } from './widgets'
 import { icon } from './icons'
 
+import { homeTabs, homeContent, resetStarter, openFatCard } from './onboarding'
+import { layoutChoice } from './workbench'
+
 let query = ''
 let filter = 'all'
 
@@ -11,6 +14,7 @@ export function resetHome() {
   query = ''
   filter = 'all'
   s.starterMcu = ''
+  resetStarter()
 }
 
 function search() {
@@ -42,8 +46,8 @@ export function home() {
     ['protected', tr('隔离与恢复')],
   ]
   const descriptions: Record<string, [string, string]> = {
-    components: ['start', tr('C 与 Rust 组件互联')],
     minimal: ['start', tr('单线程心跳')],
+    components: ['start', tr('C 与 Rust 组件互联')],
     minimal_led: ['start', tr('GPIO 指示灯')],
     c_app: ['start', tr('C 编码器应用')],
     rust_app: ['start', tr('Rust 采样滤波')],
@@ -65,7 +69,7 @@ export function home() {
     observer: ['apps', tr('线程与故障快照')],
     sd_fat: ['board', tr('SD 卡 FAT 文件读取')],
     sd_read: ['board', tr('SD 卡只读扇区')],
-    driver: ['board', tr('MAX6675 驱动')],
+    driver: ['board', tr('SPI 回环驱动')],
     stepped_io: ['board', tr('分步总线和串口接收中断')],
     f103: ['board', tr('F103 低资源示例')],
     f103_adc: ['board', tr('F103 内部参考采样')],
@@ -80,6 +84,8 @@ export function home() {
     benchmark: ['timing', tr('调度与通信基准')],
     realtime: ['timing', tr('周期任务与停止延迟')],
     partition: ['timing', tr('时间分区与节拍记录')],
+    protected_app: ['protected', tr('单应用隔离起点')],
+    protected_small: ['protected', tr('小内存应用分区')],
     protected_memory: ['protected', tr('内存隔离')],
     protected_records: ['protected', tr('定长消息与共享快照')],
     protected_timing: ['protected', tr('预算超限与续跑')],
@@ -129,15 +135,23 @@ export function home() {
   const selected = list.get(s.template)
   const hint = tr('查找模板或芯片')
   const targets: string[] = selected?.starter_mcus ?? []
-  if (!targets.includes(s.starterMcu)) s.starterMcu = ''
+  const customStm32 =
+    !!s.starterMcu &&
+    selected?.mode === 'Standard' &&
+    targets.length > 0 &&
+    /^STM32[A-Z0-9]+$/i.test(s.starterMcu) &&
+    !s.starterMcu.toUpperCase().startsWith('STM32MP')
+  if (!targets.includes(s.starterMcu) && !customStm32) s.starterMcu = ''
+  const starterChoices = customStm32 && !targets.includes(s.starterMcu) ? [s.starterMcu, ...targets] : targets
   const starter = targets.length
     ? field(tr('目标芯片'), s, 'starterMcu', {
-        choices: ['', ...targets],
+        choices: ['', ...starterChoices],
         local: true,
         choiceLabels: { '': tr('模板默认') + ' · ' + selected?.mcu },
       })
     : ''
   const create = () => s.command('new')
+  const start = homeContent()
   return `<div class="welcome">
     <div class="welcome-title"><h1>${tr('新建工程')}</h1>${tools(
       s.path
@@ -152,11 +166,15 @@ export function home() {
         : '',
       btn(tr('打开已有工程'), () => s.command('pick'), { icon: 'open', id: 'open' }),
     )}</div>
-    <div class="project-start panel${starter ? ' with-target' : ''}">
+    ${homeTabs()}${
+      start ||
+      `<div class="project-start panel${starter ? ' with-target' : ''}">
       ${field(tr('工程名称'), s, 'newName', { local: true, placeholder: 'my_control' })}
       <div id="chosen-template" class="field"><span>${tr('已选模板')}</span><b>${icon('file', 16)}${esc(s.template)}</b></div>
       ${starter}
       ${btn(tr('选择父目录并创建'), create, { icon: 'new', kind: 'primary', id: 'create', disabled: !selected })}
+      ${layoutChoice()}
+      ${s.template === 'dual_storage' ? btn(tr('改用 SD 卡与 FatFs'), openFatCard, { id: 'fat-card' }) : ''}
       <p>${selected?.requires_board ? tr('此模板需要实板验证外设，QEMU 仅支持 CPU 测试。') : tr('工程名以字母开头，可含数字和下划线。目标目录必须为空。')}</p>
     </div>
     <div class="template-library">
@@ -177,6 +195,7 @@ export function home() {
         },
         { kind: 'quiet' },
       )}</div>
-    </div>
+    </div>`
+    }
   </div>`
 }

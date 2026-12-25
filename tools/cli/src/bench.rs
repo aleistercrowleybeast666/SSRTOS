@@ -44,7 +44,9 @@ pub(super) fn run(root: &Path, action: &str, list: &[String], structured: bool) 
     process
         .env("SSRTOS_CLI", env::current_exe()?)
         .env("SSRTOS_SDK", root)
-        .args(["-X", "utf8", "-I"])
+        // Isolated Python ignores PYTHONDONTWRITEBYTECODE. A dry plan must
+        // leave even an installed read-only SDK unchanged.
+        .args(["-I", "-B", "-X", "utf8"])
         .arg(root.join("tests/hardware/runner.py"))
         .arg(action)
         .arg(text(&dir))

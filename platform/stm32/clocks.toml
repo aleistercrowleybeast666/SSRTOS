@@ -1,0 +1,226 @@
+# Host only. Engineering envelopes in Hz (not measurements).
+# The device adapter determines how to apply each named operating point.
+# m/n/input/vco/main fields are inclusive limits on the integer PLL.
+[f103]
+crystal = [4000000,16000000]
+bypass = [1000000,25000000]
+pads = ["PD0","PD1"]
+m = [1,2]
+n = [2,16]
+input = [1000000,25000000]
+vco = [16000000,72000000]
+main = [16000000,72000000]
+divisors = [1]
+oscillators = { HSI=8000000, LSI=40000, LSE=32768 }
+[[f103.operating]]
+id = "medium_density"
+scale = 1
+sys = 72000000
+ahb = 72000000
+apb = [36000000,72000000]
+flash_step = 24000000
+max_ws = 2
+
+[f407]
+crystal = [4000000,26000000]
+bypass = [1000000,50000000]
+pads = ["PH0","PH1"]
+m = [2,63]
+n = [50,432]
+input = [1000000,2000000]
+vco = [100000000,432000000]
+main = [24000000,168000000]
+divisors = [2,4,6,8]
+oscillators = { HSI=16000000, LSI=32000, LSE=32768 }
+[[f407.operating]]
+id = "conservative"
+scale = 1
+sys = 144000000
+ahb = 144000000
+apb = [42000000,84000000]
+flash_step = 20000000
+max_ws = 7
+[[f407.operating]]
+id = "vdd_2v7"
+scale = 1
+sys = 168000000
+ahb = 168000000
+apb = [42000000,84000000]
+flash_step = 30000000
+max_ws = 7
+
+# RM0368 table 6 and RM0383 table 5. Conservative bins also cover
+# the lowest declared VDD. A larger bin is used only with an explicit floor.
+[f401]
+crystal = [4000000,26000000]
+bypass = [1000000,50000000]
+pads = ["PH0","PH1"]
+m = [2,63]
+n = [50,432]
+input = [1000000,2000000]
+vco = [100000000,432000000]
+main = [24000000,84000000]
+divisors = [2,4,6,8]
+oscillators = { HSI=16000000, LSI=32000, LSE=32768 }
+[[f401.operating]]
+id = "conservative"
+scale = 2
+sys = 84000000
+ahb = 84000000
+apb = [42000000,84000000]
+flash_step = 16000000
+max_ws = 5
+[[f401.operating]]
+id = "vdd_2v7"
+scale = 2
+sys = 84000000
+ahb = 84000000
+apb = [42000000,84000000]
+flash_step = 30000000
+max_ws = 5
+
+[f411]
+crystal = [4000000,26000000]
+bypass = [1000000,50000000]
+pads = ["PH0","PH1"]
+m = [2,63]
+n = [50,432]
+input = [1000000,2000000]
+vco = [100000000,432000000]
+main = [24000000,100000000]
+divisors = [2,4,6,8]
+oscillators = { HSI=16000000, LSI=32000, LSE=32768 }
+[[f411.operating]]
+id = "conservative"
+scale = 1
+sys = 100000000
+ahb = 100000000
+apb = [50000000,100000000]
+flash_step = 16000000
+max_ws = 6
+[[f411.operating]]
+id = "vdd_2v7"
+scale = 1
+sys = 100000000
+ahb = 100000000
+apb = [50000000,100000000]
+flash_step = 30000000
+max_ws = 6
+
+[g474]
+crystal = [4000000,48000000]
+bypass = [4000000,48000000]
+pads = ["PF0","PF1"]
+m = [1,16]
+n = [8,127]
+input = [2660000,16000000]
+vco = [96000000,344000000]
+main = [8000000,170000000]
+divisors = [2,4,6,8]
+oscillators = { HSI=16000000, HSI48=48000000, LSI=32000, LSE=32768 }
+[[g474.operating]]
+id = "range1"
+scale = 1
+sys = 150000000
+ahb = 150000000
+apb = [150000000,150000000]
+flash_step = 30000000
+max_ws = 4
+[[g474.operating]]
+id = "range1_boost"
+scale = 1
+sys = 170000000
+ahb = 170000000
+apb = [170000000,170000000]
+flash_step = 34000000
+max_ws = 4
+
+[h743]
+crystal = [4000000,48000000]
+bypass = [4000000,50000000]
+pads = ["PH0","PH1"]
+m = [1,63]
+n = [4,512]
+input = [2000000,16000000]
+vco = [192000000,800000000]
+main = [1500000,400000000]
+divisors = [2,128]
+oscillators = { HSI=64000000, CSI=4000000, HSI48=48000000, LSI=32000, LSE=32768 }
+[[h743.operating]]
+id = "vos3"
+scale = 3
+sys = 160000000
+ahb = 90000000
+apb = [45000000,45000000]
+flash_step = 45000000
+max_ws = 7
+[[h743.operating]]
+id = "ldo_vos1"
+scale = 1
+sys = 400000000
+ahb = 200000000
+apb = [100000000,100000000]
+flash_step = 70000000
+max_ws = 7
+
+[c031]
+crystal = [4000000,48000000]
+bypass = [1000000,48000000]
+pads = ["PF0","PF1"]
+# No PLL. HSI48/4 is the 12 MHz reset source.
+m = [1,1]
+n = [1,1]
+input = [0,0]
+vco = [0,0]
+main = [0,0]
+divisors = []
+oscillators = { HSI=48000000, LSI=32000, LSE=32768 }
+[[c031.operating]]
+id = "fixed_48"
+scale = 1
+sys = 48000000
+ahb = 48000000
+apb = [48000000,48000000]
+flash_step = 24000000
+max_ws = 1
+
+[c071]
+crystal = [4000000,48000000]
+bypass = [1000000,48000000]
+pads = ["PF0","PF1"]
+# No PLL. HSI48/4 is the 12 MHz reset source.
+m = [1,1]
+n = [1,1]
+input = [0,0]
+vco = [0,0]
+main = [0,0]
+divisors = []
+oscillators = { HSI=48000000, HSIUSB48=48000000, LSI=32000, LSE=32768 }
+[[c071.operating]]
+id = "fixed_48"
+scale = 1
+sys = 48000000
+ahb = 48000000
+apb = [48000000,48000000]
+flash_step = 24000000
+max_ws = 1
+
+[g071]
+crystal = [4000000,48000000]
+bypass = [1000000,48000000]
+pads = ["PF0","PF1"]
+m = [1,8]
+n = [8,86]
+input = [2660000,16000000]
+vco = [96000000,344000000]
+main = [12000000,64000000]
+divisors = [2,3,4,5,6,7,8]
+oscillators = { HSI=16000000, LSI=32000, LSE=32768 }
+[[g071.operating]]
+id = "range1"
+scale = 1
+sys = 64000000
+ahb = 64000000
+apb = [64000000,64000000]
+flash_step = 24000000
+max_ws = 2

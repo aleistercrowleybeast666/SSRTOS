@@ -1,21 +1,18 @@
 format = 1
-name = "max6675"
+name = "echo"
 version = "0.1.0"
-license = "NOASSERTION"
-targets = ["STM32F407VET6", "STM32F407VGT6", "STM32F407ZET6"]
-sources = ["max6675.c", "conversion.c"]
-init = "Max6675_WaitConversion"
+license = "MIT"
+targets = ["STM32F407VGT6"]
+sources = ["echo.c", "pattern.c"]
+init = "Echo_CheckPattern"
 tick_hz = 1000
 dependencies = {}
-conditions = [
-    "Use from one application thread after the SPI chip select is high.",
-    "Keep CS high for 250 ticks before each sample. Use isolated, compatible SPI voltage levels."
-]
+conditions = ["Use SPI1 only on a dedicated loopback fixture. Disconnect other peripherals before linking PA7 to PA6."]
 
 [[requires]]
 device = "SPI1"
-interface = "spi_transfer_word"
 first = 0
 last = 0
 exclusive = true
-settings = {mode = 1}
+interface = "spi_transfer_word"
+settings = { mode = 1 }

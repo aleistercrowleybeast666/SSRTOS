@@ -1,7 +1,14 @@
+import { boardInputs, boardOptions } from './board-options'
+import { dataPartition } from './internal-data'
+import { fmcOwner } from './fmc'
+import { blockOptions } from './storage'
 import { tr } from './locale'
 import { Device, Hardware, Json, request } from './api'
 import { icon } from './icons'
 import { deviceOptions } from './io'
+import { reference } from './io-options'
+import { refreshRanks } from './adc-order'
+import { hasDma } from './io-dma'
 import { portReview } from './checks'
 import { state as s, profile, model, update, protectedMode, bytes, hex, info } from './state'
 import {
@@ -27,10 +34,7 @@ import {
 function packageDrawing(count: number) {
   // Package silhouette only. Do not present arbitrary pads as physical routes.
   const n = Math.min(48, Math.floor(count / 4))
-  const edge = Array.from(
-    { length: n },
-    (_, i) => `<path d="M${48 + (104 * i) / (n - 1)} 26v13" />`,
-  ).join('')
+  const edge = Array.from({ length: n }, (_, i) => `<path d="M${48 + (104 * i) / (n - 1)} 26v13" />`).join('')
   return `<svg class="package" viewBox="0 0 200 200" aria-label="${tr('封装示意')}"><g stroke="#b6d4ff" stroke-width="${76 / n}">${[0, 90, 180, 270].map((d) => `<g transform="rotate(${d} 100 100)">${edge}</g>`).join('')}</g>
     <rect x="36" y="36" width="128" height="128" rx="6" fill="#101d39" stroke="#739bd3"/>
     <rect x="41" y="41" width="118" height="118" rx="4" fill="#1a3154" stroke="#45618b"/>
@@ -45,6 +49,7 @@ function mcuSwap(value: string) {
   const hw = model().hardware
   delete hw.clock
   delete hw.platform
+  delete hw.target
   s.ioc = null
   Object.assign(hw, {
     cpu_hz: chip.clock_hz,
@@ -57,10 +62,49 @@ function mcuSwap(value: string) {
   })
   if (hw.devices.length) s.notice = tr('已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。')
 }
+function sleepPanel(hw: Hardware, c: Json) {
+  const names = c.sleep_controllers as string[] | undefined
+  const policy = hw.sleep_clocks
+  if (!names?.length && !policy) return ''
+  return panel(
+    tr('空闲时钟'),
+    stack(
+      toggle(
+        tr('管理睡眠时钟'),
+        { manage_sleep: !!policy },
+        'manage_sleep',
+        tr('仅控制 WFI 期间的 APB 时钟。保留已分配设备和预算定时器。未启用时沿用复位配置。'),
+        {
+          render: true,
+          onChange: (on) => {
+            if (on) hw.sleep_clocks = { gate_unused: true, keep: [], gate: [] }
+            else delete hw.sleep_clocks
+          },
+        },
+      ),
+      policy
+        ? stack(
+            toggle(
+              tr('关闭未分配的睡眠时钟'),
+              policy,
+              'gate_unused',
+              tr('仅涉及下列控制器。外部代码需要的时钟请手动保留。'),
+              { render: true },
+            ),
+            grid(
+              field(tr('额外保留'), policy, 'keep', { placeholder: 'USART1, SPI2' }),
+              field(tr('明确关闭'), policy, 'gate', { placeholder: 'TIM3' }),
+            ),
+            note(tr('按实例名填写，多个用英文逗号分隔。') + ' ' + (names ?? []).join(' · ')),
+          )
+        : '',
+    ),
+  )
+}
 function clockPanel(hw: Hardware, c: Json) {
-  const plugin = s.catalog.platforms?.find((p: Json) => p.family?.[c.driver])
+  const plugin = s.catalog.platforms?.find((p: Json) => p.family?.[c.clock_key ?? c.driver])
   if (!plugin) return ''
-  const family = plugin.family[c.driver]
+  const family = plugin.family[c.clock_key ?? c.driver]
   const plan = family.preset
   const active = hw.clock
   const choose = (pll: boolean) =>
@@ -101,15 +145,20 @@ function clockPanel(hw: Hardware, c: Json) {
           )
         : '',
       row(
+        btn(tr('打开时钟树'), () => s.navigate('clock'), { id: 'clock-tree', icon: 'time', kind: 'soft' }),
         btn(tr('恢复 HSI'), () => choose(false), {
           id: 'clock-reset',
           disabled: !active && hw.cpu_hz === c.clock_hz,
         }),
         plan
-          ? btn('PLL · ' + plan.cpu_hz / 1000000 + ' MHz', () => choose(true), {
-              id: 'clock-preset',
-              kind: 'soft',
-            })
+          ? btn(
+              (plan.clock.pll ? 'PLL' : plan.clock.source) + ' · ' + plan.cpu_hz / 1000000 + ' MHz',
+              () => choose(true),
+              {
+                id: 'clock-preset',
+                kind: 'soft',
+              },
+            )
           : '',
         btn(
           'hardware.toml',
@@ -123,12 +172,7 @@ function clockPanel(hw: Hardware, c: Json) {
       '<p class="muted">' + tr('以上为配置推算。请在上板前检查供电、时钟源和引脚。') + '</p>',
       hw.vendor
         ? note(
-            'STM32Cube · ' +
-              hw.vendor.api +
-              ' · ' +
-              hw.vendor.owner +
-              ' · ' +
-              hw.vendor.devices.join(', '),
+            'STM32Cube · ' + hw.vendor.api + ' · ' + hw.vendor.owner + ' · ' + hw.vendor.devices.join(', '),
           )
         : '',
     ),
@@ -144,6 +188,9 @@ function sdramPanel(hw: Hardware) {
       add(tr('添加试算'), () =>
         update(() => {
           hw.sdram = {
+            tolerance_ppm: 0,
+            read_pipe: 0,
+            read_burst: 0,
             bank: 1,
             width: 16,
             rows: 12,
@@ -187,9 +234,14 @@ function sdramPanel(hw: Hardware) {
     ['twr_ns', 'tWR ns'],
     ['trp_ns', 'tRP ns'],
     ['trcd_ns', 'tRCD ns'],
+    ['read_pipe', tr('SDRAM 读流水级数')],
+    ['read_burst', tr('突发读（0 或 1）')],
+    ['tolerance_ppm', tr('器件时钟容差 ppm')],
   ]
   return panel(
-    tr('外部 SDRAM · 仅规划'),
+    hw.devices.some((d) => d.name === 'FMC' && d.settings.init === 1)
+      ? tr('外部 SDRAM · 启动配置')
+      : tr('外部 SDRAM · 仅规划'),
     stack(
       note(
         tr(
@@ -197,7 +249,16 @@ function sdramPanel(hw: Hardware) {
         ),
       ),
       '<div id="sdram-summary" class="note" aria-live="polite"></div>',
-      grid(...fields.map(([key, label]) => field(label, plan, key, { type: 'number', min: 1 }))),
+      grid(
+        ...fields.map(([key, label]) =>
+          field(label, plan, key, {
+            type: 'number',
+            min: ['tolerance_ppm', 'read_pipe', 'read_burst'].includes(key) ? 0 : 1,
+          }),
+        ),
+      ),
+      '<div id="fmc-pads" class="note" hidden></div>',
+      fmcOwner(hw),
     ),
     del(
       () =>
@@ -207,6 +268,22 @@ function sdramPanel(hw: Hardware) {
       tr('移除 SDRAM 试算'),
     ),
   )
+}
+
+export function memoryLimits(b: Json) {
+  const summary = [
+    tr('芯片标称 Flash') + ' ' + bytes(b.flash_nominal) + ' · ' + tr('当前上限') + ' ' + bytes(b.flash_limit),
+    tr('MPU 分区后可用于内核的空间') + ' · Flash ' + bytes(b.kernel_flash) + ' · RAM ' + bytes(b.kernel_ram),
+    tr('应用与对齐空隙') +
+      ' · Flash ' +
+      bytes(b.application_flash + b.padding_flash) +
+      ' · RAM ' +
+      bytes(b.application_ram + b.padding_ram),
+    tr('异常栈已预留') + ' ' + bytes(b.exception_stack),
+  ]
+  if (b.frame_ram) summary.push(tr('长帧已计入内核 RAM') + ' ' + bytes(b.frame_ram))
+  if (b.frame_sram4) summary.push('SRAM4 · frame_bytes ' + bytes(b.frame_sram4))
+  return summary.join('　') + '　' + tr('这里显示链接上限，实际占用见构建报告。')
 }
 
 export function hardware() {
@@ -224,12 +301,30 @@ export function hardware() {
   const active = hw.devices.filter((d) => d.settings.init === 1).length
   const virtual = c.simulation_only
   const reference = c.cpu_reference
-  const tiles = `<div class="overview-stats">${stat(virtual || esp ? tr('计时基准') : tr('主频'), hw.cpu_hz / 1e6 + ' MHz', reference ? tr('标称仿真时钟') : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : hw.clock?.source ?? tr('参考复位时钟'))}${stat(virtual || reference ? tr('代码空间') : tr('可用 Flash'), bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? tr('片内 DRAM') : tr('连续 RAM'), bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat(tr('指令 IRAM'), bytes(128 * 1024), '0x40380000') : stat(tr('外设实例'), String(hw.devices.length), `${active} ${tr('个启用 ·')} ${assigned} ${tr('个引脚')}`)}</div>`
+  const tiles = `<div class="overview-stats">${stat(virtual || esp ? tr('计时基准') : tr('主频'), hw.cpu_hz / 1e6 + ' MHz', reference ? tr('标称仿真时钟') : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : (hw.clock?.source ?? tr('参考复位时钟')))}${stat(virtual || reference ? tr('代码空间') : tr('可用 Flash'), bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? tr('片内 DRAM') : tr('连续 RAM'), bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat(tr('指令 IRAM'), bytes(128 * 1024), '0x40380000') : stat(tr('外设实例'), String(hw.devices.length), `${active} ${tr('个启用 ·')} ${assigned} ${tr('个引脚')}`)}</div>`
   return stack(
     `<section class="board-banner"><div class="board-copy"><small>${tr('MCU 型号')}　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
     <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
     <p>${esc(hw.board)}　·　${virtual || reference ? tr('仅限仿真') : tr('板级状态见移植检查')}</p></div><div class="chip-silhouette">${reference ? '<strong>' + esc(cpu) + '</strong>' : virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
     tiles,
+    selected?.ccm_alias
+      ? note(
+          'CCM · ' +
+            hex(selected.ccm_alias) +
+            ' · ' +
+            bytes(selected.ccm_bytes) +
+            ' · ' +
+            tr('连续 RAM 已包含 CCM 别名。请勿把直接地址区重复加入链接脚本。'),
+        )
+      : '',
+    c.protected_small_overflow
+      ? note(
+          tr(
+            '此芯片有 MPU 和预算定时器。32 KiB Flash 装不下当前 Protected 示例，自定义镜像须单独链接和复核。',
+          ),
+          'warn',
+        )
+      : '',
     esp
       ? note(
           tr(
@@ -266,6 +361,7 @@ export function hardware() {
             disabled: c.experimental,
           }),
         ),
+        '<div class="note" id="memory-limits" hidden></div>',
       ),
       tag('hardware.toml'),
     )}
@@ -278,6 +374,9 @@ export function hardware() {
           [tr('外部 IRQ'), c.irq_count],
           [tr('仿真平台'), c.simulation ?? tr('无')],
           ['Protected', c.protected ? tr('可选择') : tr('不支持')],
+          ...(c.budget_timer
+            ? [[tr('预算比较源'), c.budget_timer[0] + ' CH1 · IRQ ' + c.budget_timer[1]]]
+            : []),
         ]
           .map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(value)}</dd>`)
           .join('')}</dl>`,
@@ -319,9 +418,7 @@ export function hardware() {
           : virtual
             ? panel(
                 tr('核间通信'),
-                note(
-                  tr('每个应用静态绑定 CPU 0 或 1，使用直接队列或固定缓冲池。核间通知由 CLINT 触发。'),
-                ),
+                note(tr('每个应用静态绑定 CPU 0 或 1，使用直接队列或固定缓冲池。核间通知由 CLINT 触发。')),
               )
             : panel(
                 tr('硬件连接'),
@@ -338,6 +435,7 @@ export function hardware() {
               ),
     )}</div>`,
     clockPanel(hw, c),
+    sleepPanel(hw, c),
     s.portCheck ? portReview(s.portCheck) : '',
     c.cpu === 'cortex-m7'
       ? panel(
@@ -383,11 +481,10 @@ async function pickIoc() {
   }
   const result = await request<Json | null>('ioc')
   if (!result) return
-  if (s.dirty || s.revision !== result.revision)
-    throw new Error(tr('配置与磁盘版本不同。重新载入后再预览。'))
-  s.iocKeep = false
+  if (s.dirty || s.revision !== result.revision) throw new Error(tr('配置与磁盘版本不同。重新载入后再预览。'))
+  s.iocBoard = boardOptions()
   s.iocPrefer = ''
-  s.iocChoice = JSON.stringify({ keep: false, prefer: '' })
+  s.iocChoice = JSON.stringify({ ...s.iocBoard, prefer: '' })
   s.ioc = result
   await s.navigate('pcb')
 }
@@ -396,9 +493,8 @@ function importPreview(ioc: Json) {
   const messages = [...ioc.conflicts, ...ioc.warnings]
     .map((v: string, i: number) => note(v, i < ioc.conflicts.length ? 'warn' : ''))
     .join('')
-  const stale = s.iocChoice !== JSON.stringify({ keep: s.iocKeep, prefer: s.iocPrefer })
-  const cell = (value: unknown) =>
-    '<code>' + esc(value === null ? '—' : JSON.stringify(value)) + '</code>'
+  const stale = s.iocChoice !== JSON.stringify({ ...s.iocBoard, prefer: s.iocPrefer })
+  const cell = (value: unknown) => '<code>' + esc(value === null ? '—' : JSON.stringify(value)) + '</code>'
   return panel(
     tr('IOC 导入预览'),
     stack(
@@ -432,8 +528,13 @@ function importPreview(ioc: Json) {
           render: true,
           choiceLabels: { '': tr('保留冲突'), local: tr('保留本地值'), ioc: tr('采用文件值') },
         }),
-        toggle(tr('保留本地时钟'), s, 'iocKeep', '', { local: true, render: true }),
+        toggle(tr('保留本地时钟'), s.iocBoard, 'keep_clock', '', { local: true, render: true }),
       ),
+      `<details data-id="reimport-board" class="desk-detail" ${ioc.clock_review.status === 'unsupported' ? 'open' : ''}>
+        <summary>${tr('晶振与供电条件')}</summary>
+        ${grid(...boardInputs(s.iocBoard))}
+        ${note(tr('只填写已核实的板级信息。未声明的信息不会自动当作实测值。'))}
+      </details>`,
       stale ? note(tr('请先重新比较。'), 'warn') : '',
       `<details><summary>${tr('查看建议的 hardware.toml')}</summary><pre>${esc(ioc.hardware_toml)}</pre></details>`,
       `<details><summary>${tr('未映射字段 ·')} ${ioc.unknown.length}</summary>${table(
@@ -518,22 +619,64 @@ function addDevice() {
   const db = s.catalog.devices[hw.mcu]?.[name]
   update(() => {
     const settings: Record<string, number> = { init: 0 }
-    if (name === 'USART1' || name === 'USART2') settings.baud = 115200
-    if (name === 'SPI1') settings.mode = 0
-    if (name === 'ADC3') settings.vrefint = 1
+    if (/^(US?ART|LPUART)\d+$/.test(name)) settings.baud = 115200
+    if (/^SPI\d+$/.test(name)) settings.mode = 0
+    if (name === 'DMA2D') {
+      settings.width = 128
+      settings.height = 64
+    }
+    if (name === 'ADC3' && reference(name)) settings.vrefint = 1
+    if (['DAC3', 'DAC4'].includes(name)) settings.internal_mask = 1
     if (name === 'I2C1' || name === 'I2C2') settings.bus_clear = 0
     if (name === 'TIM1' || name === 'TIM2') settings.period_us = 1000
-    if (name === 'CAN1' || name === 'FDCAN1') settings.external = 0
-    if (name === 'FDCAN1') settings.rx_id = 0x123
-    hw.devices.push({ name, irq: db?.irq ?? null, dma: null, pins: [], settings })
+    if (/^(FD)?CAN\d+$/.test(name)) {
+      settings.external = 0
+      settings.tx_mode = 0
+    }
+    if (/^FDCAN\d+$/.test(name)) settings.rx_id = 0x123
+    hw.devices.push({
+      name,
+      irq:
+        db?.irq < 65535 &&
+        !name.startsWith('DAC') &&
+        !name.startsWith('TIM') &&
+        !['WWDG', 'IWDG', 'RTC', 'FLASH', 'DMA2D'].includes(name)
+          ? db.irq
+          : null,
+      dma: null,
+      pins: [],
+      settings,
+    })
     s.newDevice = ''
   })
+}
+function releasePin(hw: Hardware, pin: string) {
+  delete hw.pins[pin]
+  if (hw.remap) hw.remap = hw.remap.filter((p) => p !== pin)
+  if (!hw.remap?.length) delete hw.remap
+}
+function remapControl(hw: Hardware, pin: string) {
+  if (!['c031', 'c071', 'g071'].includes(profile().driver) || !['PA9', 'PA10'].includes(pin)) return ''
+  const physical = pin === 'PA9' ? 'PA11' : 'PA12'
+  const fixed = /^(TSSOP20|UFQFPN28)/.test(hw.package)
+  const enabled = !!hw.remap?.includes(pin)
+  return fixed
+    ? note(pin + ' → ' + physical + ' · ' + tr('封装固定'))
+    : toggle(pin + ' → ' + physical, { enabled }, 'enabled', tr('复用物理脚位'), {
+        render: true,
+        onChange(checked: boolean) {
+          const rest = (hw.remap ?? []).filter((p) => p !== pin)
+          if (checked) rest.push(pin)
+          if (rest.length) hw.remap = rest.sort()
+          else delete hw.remap
+        },
+      })
 }
 function removeDevice(d: Device) {
   const hw = model().hardware
   update(() => {
     hw.devices.splice(hw.devices.indexOf(d), 1)
-    for (const pad of d.pins) delete hw.pins[pad]
+    for (const pad of d.pins) releasePin(hw, pad)
   })
 }
 function deviceCard(d: Device) {
@@ -541,7 +684,7 @@ function deviceCard(d: Device) {
     db = s.catalog.devices[hw.mcu]?.[d.name]
   const gpio = d.name.startsWith('GPIO')
   const timer = ['TIM1', 'TIM2'].includes(d.name)
-  const sd = ['SDIO', 'SDMMC1'].includes(d.name)
+  const sd = ['SDIO', 'SDMMC1', 'SDMMC2'].includes(d.name)
   const internal = timer && d.settings.internal_pwm === 1
   const available = profile().gpio?.[d.name.charCodeAt(4) - 65] ?? 0
   const choices: Record<string, string> = gpio
@@ -551,30 +694,72 @@ function deviceCard(d: Device) {
         ),
       )
     : (db?.pins ?? {})
+  const groups: [number, string[]][] | undefined =
+    profile().driver === 'f103' ? s.catalog.adapters?.f103?.afio?.[d.name] : undefined
+  const possible = groups?.filter(([, pins]) => d.pins.every((pin) => pins.includes(pin)))
+  const groupList = possible
+    ?.map(([, pins]) => pins.filter((pin) => pin in choices).join(' / '))
+    .filter(Boolean)
   const signals = Object.entries(choices)
     .map(([pin, signal]) => {
       const active = d.pins.includes(pin),
         assigned = Object.hasOwn(hw.pins, pin) && !active
+      const choices = gpio
+        ? ['GPIO_Input', 'GPIO_Output']
+        : [signal, ...Object.keys(db?.alternatives?.[pin] ?? {})]
+      const describe = (role: string) => {
+        const af = db?.alternatives?.[pin]?.[role] ?? db?.pin_af?.[pin] ?? db?.af
+        return Number.isInteger(af) &&
+          profile().driver !== 'f103' &&
+          !(d.name.startsWith('SPI') && role.endsWith('_CS') && d.settings.hw_cs !== 1) &&
+          !d.name.startsWith('ADC') &&
+          !d.name.startsWith('DAC')
+          ? role + ' · AF' + af
+          : role
+      }
+      const labels = Object.fromEntries(
+        choices.map((role) => [role, gpio ? role : describe(role).slice(d.name.length + 1)]),
+      )
+      const desc =
+        choices.length === 1
+          ? describe(signal)
+          : choices.map((role) => role.slice(d.name.length + 1)).join(' / ')
+      const selector =
+        active && choices.length > 1
+          ? input(hw.pins, pin, { choices, choiceLabels: labels, render: true })
+          : ''
+      const excluded = !!possible && !possible.some(([, pins]) => pins.includes(pin))
       const reserved = pin === 'PA13' || pin === 'PA14'
       const switchPad = () =>
         update(() => {
           if (active) {
             d.pins.splice(d.pins.indexOf(pin), 1)
-            delete hw.pins[pin]
+            releasePin(hw, pin)
           } else {
             d.pins.push(pin)
             hw.pins[pin] = signal
           }
+          if (db?.adc) {
+            const ch = signal.match(/_INP?(\d+)$/)?.[1]
+            if (active && ch != null) delete d.settings['sample_ch' + ch]
+            refreshRanks(d, db)
+          }
         })
-      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal) && !active), title: reserved ? tr('SWD 保留') : assigned ? tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : pin })}
-      ${gpio && active ? input(hw.pins, pin, { choices: ['GPIO_Input', 'GPIO_Output'] }) : `<span>${esc(reserved ? 'SWD' : assigned ? hw.pins[pin] : gpio ? 'GPIO' : signal)}</span>`}</div>`
+      return `<div class="pin ${active ? 'selected' : ''}">${btn(pin, switchPad, { kind: 'small mono', disabled: assigned || ((reserved || internal || excluded) && !active), title: reserved ? pin + ' · ' + tr('SWD 保留') : assigned ? pin + ' · ' + tr('其他实例已占用') : internal ? pin + tr('，内部比较模式不连接引脚') : excluded ? pin + ' · ' + tr('与 AFIO 组冲突') : pin })}
+      ${selector || `<span>${esc(reserved ? 'SWD' : assigned || (active && hw.pins[pin] !== signal) ? hw.pins[pin] : gpio ? 'GPIO' : desc)}</span>`}</div>`
     })
     .join('')
   const toggleInit = toggle(tr('启动时初始化'), { enabled: d.settings.init === 1 }, 'enabled', '', {
     onChange: (v: boolean) => {
       d.settings.init = v ? 1 : 0
+      if (v && /^(FD)?CAN\d+$/.test(d.name)) {
+        d.settings.tx_mode ??= 0
+      }
+      if (v && db?.adc?.scan_required) d.settings.scan = 1
       if (!v) {
         d.dma = null
+        for (const k of Object.keys(d.settings))
+          if (k.startsWith('dma_') || ['event_irq', 'idle', 'scan'].includes(k)) delete d.settings[k]
         delete d.settings.rx_irq
         delete d.settings.stepped
       }
@@ -582,8 +767,10 @@ function deviceCard(d: Device) {
     render: true,
   })
   const { special, controls } = deviceOptions(d, db)
+  if (d.name === 'FLASH')
+    for (const k of ['write_start', 'write_bytes', 'vdd_min_mv', 'maintenance']) special.add(k)
   const fields = [
-    field(tr('IRQ 编号'), d, 'irq', { type: 'nullable' }),
+    field(tr('IRQ 编号'), d, 'irq', { type: 'nullable', disabled: d.name === 'DMA2D' }),
     ...Object.keys(d.settings)
       .filter((k) => !special.has(k))
       .map((k) => field(k, d.settings, k)),
@@ -593,31 +780,18 @@ function deviceCard(d: Device) {
       field(tr('DMA 路由'), d, 'dma', {
         type: 'optional',
         choices: ['', db.dma],
-        disabled: d.settings.init !== 1,
+        render: true,
+        disabled: !d.dma && (d.settings.init !== 1 || hasDma(d)),
       }),
     )
   return panel(
     d.name,
     stack(
       grid(...fields),
+      ...d.pins.map((pin) => remapControl(hw, pin)),
       ...controls,
-      sd
-        ? toggle(
-            tr('只读扇区'),
-            { readBlocks: d.settings.read_blocks === 1 },
-            'readBlocks',
-            d.settings.read_blocks === 1
-              ? tr('每次读取 512 字节。请为一个应用分配独占读权限，范围填写扇区号。')
-              : tr('当前仅允许识别命令。读取 SDHC 或 SDXC 需要开启初始化和权限检查。'),
-            {
-              disabled: d.settings.read_blocks !== 1 && d.settings.init !== 1,
-              onChange: (enabled: boolean) => {
-                d.settings.read_blocks = enabled ? 1 : 0
-              },
-              render: true,
-            },
-          )
-        : '',
+      d.name === 'FLASH' ? dataPartition(d) : '',
+      sd || d.name === 'QUADSPI' ? blockOptions(d) : '',
       timer
         ? toggle(
             tr('仅内部 PWM 比较'),
@@ -635,23 +809,27 @@ function deviceCard(d: Device) {
             },
           )
         : '',
-      ['ADC1', 'ADC3'].includes(d.name)
+      reference(d.name)
         ? toggle(
             tr('内部参考电压 VREFINT'),
             { vrefintEnabled: d.settings.vrefint === 1 },
             'vrefintEnabled',
-            tr('无需外部引脚。读取通道') +
-              ' ' +
-              ({ f103: 17, f407: 17, g474: 18, h743: 19 } as Record<string, number>)[profile().driver] +
-              tr('，需在资源权限中授予该通道读权限。'),
+            tr('无需外部引脚。读取通道') + ' ' + db.adc.vref + tr('，需在资源权限中授予该通道读权限。'),
             {
+              disabled: db.adc.shared && d.settings.vbat === 1 && d.settings.vrefint !== 1,
               onChange: (enabled: boolean) => {
                 d.settings.vrefint = enabled ? 1 : 0
+                refreshRanks(d, db)
               },
               render: true,
             },
           )
         : '',
+      groupList && groupList.length > 0
+        ? note(tr('可用 AFIO 组合') + ' · ' + [...new Set(groupList)].join(' | '))
+        : groupList
+          ? note(tr('与 AFIO 组冲突'), 'warn')
+          : '',
       signals ? `<div class="pin-grid">${signals}</div>` : '',
     ),
     tools(
@@ -667,7 +845,9 @@ export function pcb() {
     db = s.catalog.devices[h.mcu] ?? {}
   const names = [
     ...Object.keys(db),
-    ...Array.from('ABCDEFG', (l) => 'GPIO' + l).filter((_, i) => profile().gpio?.[i]),
+    ...(profile().gpio ?? []).flatMap((mask: number, i: number) =>
+      mask ? ['GPIO' + String.fromCharCode(65 + i)] : [],
+    ),
   ].filter((name) => !h.devices.some((d) => d.name === name))
   const pins = Object.entries(h.pins)
   if (profile().cpu_reference && !pins.length && !h.devices.length && !s.ioc)
@@ -686,9 +866,7 @@ export function pcb() {
         note(
           profile().simulation_only
             ? tr('本机型使用模拟机 CLINT 和调试终端。')
-            : tr(
-                '裸机示例只操作系统定时器、中断控制器及仿真诊断串口。板级引脚、复用和无线组件尚未适配。',
-              ),
+            : tr('裸机示例只操作系统定时器、中断控制器及仿真诊断串口。板级引脚、复用和无线组件尚未适配。'),
         ),
         btn(tr('查看目标配置'), () => s.navigate('hardware'), { icon: 'circuit' }),
       ),
@@ -726,6 +904,7 @@ export function pcb() {
         add(tr('添加实例'), addDevice),
       ),
     ),
+    '<div id="dma-plan"></div>',
     bindingPanel(h),
     ...h.devices.map(deviceCard),
     panel(
@@ -759,9 +938,7 @@ export function pcb() {
         ),
       ),
     ),
-    note(
-      tr('PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。'),
-    ),
+    note(tr('PA13 和 PA14 保留给调试口。未启用的设备只保留资源描述。外设初始化和中断所有权须在接板前核实。')),
   )
 }
 
@@ -788,8 +965,10 @@ function defaults() {
       sys.windows = sys.apps.map((a, i) => ({ app: a.name, start_ticks: i * 20, length_ticks: 20 }))
     }
     for (const app of sys.apps) {
-      if (!app.ram_bytes) app.ram_bytes = 16384
-      if (!app.flash_bytes) app.flash_bytes = 65536
+      // Only fill unset values. Never shrink an existing partition or stack.
+      const compact = chip.ram_bytes <= 32768
+      if (!app.ram_bytes) app.ram_bytes = compact ? 4096 : 16384
+      if (!app.flash_bytes) app.flash_bytes = compact ? 4096 : 65536
       if (!app.budget_ticks) {
         app.budget_ticks = 16
         app.replenish_ticks = sys.kernel.frame_ticks
@@ -884,8 +1063,7 @@ function traceSelector(k: Json) {
     k.mpu &&
     !k.tickless
   const supported = physical && !protectedMode()
-  const budget =
-    s.catalog.schema?.system?.definitions?.Kernel?.properties?.budget_trace?.type === 'boolean'
+  const budget = s.catalog.schema?.system?.definitions?.Kernel?.properties?.budget_trace?.type === 'boolean'
   const options = ['off']
   if (physical && protectedMode() && budget) options.push('budget_trace')
   if (supported) {

@@ -87,6 +87,21 @@ def stdout_match(item, lines):
                 for end in ("\r\n", "\n")), "stdout mismatch " + item["command"])
 
 
+EXAMPLE_SCRIPT = "tests/host/all_examples.py"
+OLD_EXAMPLES = "e205ad7b7206998ee338b753cb638b035f3b42c61947fb9950cd57e2e65e0bbc"
+
+
+def historical_runner(path, expected):
+    # Only the original 42-template campaign may use this exact predecessor.
+    # Reconstruct it without changing other predicates or accepting arbitrary edits.
+    if path == EXAMPLE_SCRIPT and expected == OLD_EXAMPLES:
+        new = b'len(names) == 43 and {"multiboard_demo", "display_demo", "storage_demo", "dual_storage"}'
+        old = b'len(names) == 42 and {"multiboard_demo", "display_demo", "storage_demo"}'
+        raw = (ROOT / path).read_bytes()
+        return raw.count(new) == 1 and sha256(raw.replace(new, old)).hexdigest() == expected
+    return sha_file(ROOT / path) == expected
+
+
 def check_checks(sessions, *, commands=COMMANDS):
     """Use last attempt by start time. Never select the last *successful* one."""
     latest = {}
@@ -116,7 +131,7 @@ def check_checks(sessions, *, commands=COMMANDS):
     for name, row in latest.items():
         script = name.split()[0]
         if script.endswith(".py"):
-            require(row["script_sha256"] == sha_file(ROOT / script), "test has changed " + script)
+            require(historical_runner(script, row["script_sha256"]), "test has changed " + script)
         if row["status"] == "PASS" and name.startswith("cargo test "):
             counts = row["rust_tests"]
             require(counts["failed"] == 0 and counts["passed"] > 0, "unexpected Rust results")
@@ -151,8 +166,10 @@ def check_templates(images, item, current=False):
         require(name not in group, "duplicate template " + name)
         group[name] = row
     hardware_only = PHYSICAL | {"storage_demo"} if current else PHYSICAL
-    require(len(builds) == (42 if current else 39) and set(sims) == set(builds) - hardware_only
-            and len(sims) == (37 if current else 35), "template set")
+    counts = (43, 38) if current == "alpha" else ((42, 37) if current else (39, 35))
+    require((len(builds), len(sims)) == counts and set(sims) == set(builds) - hardware_only, "template set")
+    if current == "alpha":
+        require("dual_storage" in sims and builds["dual_storage"]["mode"] == "Protected", "missing dual storage")
     if current:
         require({"multiboard_demo", "display_demo", "storage_demo"} <= set(builds), "missing demonstration")
     lines = []
@@ -281,6 +298,76 @@ DEVICE_COMMANDS = {
 HOST_ORIGINAL = "b6171f091c00027e49be8e582abce5030d5512a2eef1d56087dd69bd7aa553a6"
 
 
+
+ALPHA = ROOT / "tests/alpha/results"
+UPDATED = {
+    "tests/host/cli_help.py", "tests/host/port_static.py --rust --cross",
+    "scripts/check-port-sources.py --rust --cross --json", "tests/acceptance/dma_model.py --glue --json",
+    "tests/acceptance/controller_case.py --negative", "tests/acceptance/dma_cache.py --negative",
+}
+
+
+def attach_alpha(pack, delta):
+    """Bind affected rechecks without replacing any earlier attempt."""
+    batch = replay.read(ALPHA / "host-update.json")
+    require(baseline.identity(delta) == "bd9f8bf7a041c103232e019b663dc0b9b8fbca6e6633dc7469805f848c89dfb2"
+            and baseline.identity(batch) == "570b4a7fe99ecd86c419f9c89ae39b4304f2a5d809ded0826d3b44b4009d5199"
+            and len(batch["checks"]) == len(UPDATED)
+            and {r["command"] for r in batch["checks"]} == UPDATED, "unreviewed host supplement")
+    commands = {**REQUIRED, **DEVICE_COMMANDS}
+    verified = check_checks([batch], commands={k: commands[k] for k in UPDATED})
+    require(all(r["status"] == "PASS" for r in verified.values()), "host supplement failed")
+    coverage = replay.read(ALPHA / "host-coverage.json")
+    refreshed = replay.read(ALPHA / "host-coverage32.json")
+    cmd = "tests/acceptance/coverage_c.py --check"
+    require(baseline.identity(coverage) == "e44947f149536e776215ecdef2ed432401412b77e9d96e502b08374a6fd42cc9"
+            and baseline.identity(refreshed) == "8d4496bdea5600dcfefee7b0e2670277142f8a2c5aaa924db3ad94e8f81e5868"
+            and len(refreshed["checks"]) == 1 and refreshed["checks"][0]["status"] == "PASS"
+            and check_checks([coverage, refreshed], commands={cmd: REQUIRED[cmd]})[cmd] == refreshed["checks"][0],
+            "unreviewed storage coverage")
+    pack["host"]["sessions"].extend([coverage, refreshed])
+    pack["host"]["sessions"].append(dict(batch, checks=[
+        row for row in batch["checks"] if row["command"] in REQUIRED]))
+    ports = replay.read(ALPHA / "host-ports34.json")
+    suite = {cmd: REQUIRED[cmd] for cmd in UPDATED & REQUIRED.keys() if REQUIRED[cmd] == "ports"}
+    require(baseline.identity(ports) == "aed67d0b139c867fc92f974b09165301ef3be498d59776408f785fc9faee2b23"
+            and len(ports["checks"]) == len(suite) == 2
+            and all(row["status"] == "PASS" for row in check_checks([ports], commands=suite).values()),
+            "incomplete port recheck")
+    pack["host"]["sessions"].append(ports)
+    kit = replay.read(ALPHA / "host-kit34.json")
+    cmd = "tests/host/kit.py"
+    require(baseline.identity(kit) == "9514fe2d5d0aeae5b9d6916825d49df13124ce689afb095ee18a6870d3170de6"
+            and check_checks([kit], commands={cmd: REQUIRED[cmd]})[cmd]["status"] == "PASS",
+            "unreviewed package check")
+    pack["host"]["sessions"].append(kit)
+    delta["supplement"] = dict(batch, checks=[
+        row for row in batch["checks"] if row["command"] in DEVICE_COMMANDS])
+    for key, path in (("dma_model", "dma_model"), ("check-port-sources", "ports")):
+        previous, updated = pack[key], replay.read(ALPHA / (path + ".json"))
+        if key == "dma_model":
+            require(dict(previous, sources=updated["sources"]) == updated, "changed DMA model result")
+        else:
+            earlier, updated = updated, replay.read(ALPHA / "ports34.json")
+            require(baseline.identity(updated) == "05394f83c1e7ae2234613a28370395562f108f530270ba9a9b965eee9a8ed394"
+                    and dict(earlier, checks=dict(earlier["checks"], inputs=updated["checks"]["inputs"])) == updated,
+                    "unreviewed change to port results")
+            import sys
+            sys.path.insert(0, str(ROOT / "scripts"))
+            try:
+                checker = runpy.run_path(str(ROOT / "scripts/check-port-sources.py"))
+                checks = updated["checks"]
+                require(dict(previous, checks=checks) == updated
+                        and checks["inputs"]["evidence"] == checker["digest"](ROOT)
+                        and checks["checker"]["evidence"] == checker["checker_id"]()
+                        and {k: v["status"] for k, v in previous["checks"].items()}
+                        == {k: v["status"] for k, v in checks.items()}, "port evidence changed")
+            finally:
+                sys.path.pop(0)
+        pack[key] = updated
+        pack["host"]["artifacts"][key] = baseline.identity(updated)
+
+
 def device_pack():
     """Keep earlier attempts immutable and replace only explicitly rerun attachments."""
     import revision
@@ -301,16 +388,18 @@ def device_pack():
     require([r["command"] for r in recheck["checks"]] == ["tests/acceptance/protection_runs.py --check --negative"],
             "missing replay of renewed traces")
     base["host"]["sessions"].extend([delta["affected"], recheck])
+    attach_alpha(base, delta)
     return base, delta
 
 
 def device_checks(pack, delta):
     import revision
-    sdk = revision.current_sdk()
+    sdk = revision.device_sdk()
     latest = check_pack(pack, current=True)
     for row in delta["affected"]["checks"]:
-        require(latest[row["command"]] == row, "stale supplemental check")
-    extra = check_checks([delta["additional"]], commands=DEVICE_COMMANDS)
+        if row["command"] not in UPDATED | {"tests/acceptance/coverage_c.py --check"}:
+            require(latest[row["command"]] == row, "stale supplemental check")
+    extra = check_checks([delta["additional"], delta["supplement"]], commands=DEVICE_COMMANDS)
     require(len(delta["additional"]["checks"]) == len(extra), "duplicate supplemental commands")
     stdout_match(extra["tests/acceptance/retirement.py"], [
         b + " PASS GPIO generation 4, no implicit writes, 32 TIM polls, CAN checked, restart blocked"
@@ -321,7 +410,9 @@ def device_checks(pack, delta):
     require(delta["inputs"].keys() == {"tests/acceptance/fixtures/retirement.rs", "tests/host/all_examples.py",
             "tests/hardware/swd.py", "tests/hardware/guard.py", "Cargo.toml", "Cargo.lock"},
             "incomplete host input set")
-    baseline.file_map(ROOT, delta["inputs"], "additional test inputs")
+    require(historical_runner(EXAMPLE_SCRIPT, delta["inputs"][EXAMPLE_SCRIPT]), "template runner changed")
+    baseline.file_map(ROOT, {k: v for k, v in delta["inputs"].items() if k != EXAMPLE_SCRIPT},
+                      "additional test inputs")
     check_relocation(sdk, latest, delta["relocation"])
     # Rebuild every shipped template that contains stock hardware devices.
     # No credit for external devices from this host-only exercise.
@@ -370,7 +461,7 @@ def current_report(opts):
     if not opts.collect:
         pack, delta = device_pack()
         latest = device_checks(pack, delta)
-        pack["host"]["sessions"].append(delta["additional"])
+        pack["host"]["sessions"].extend([delta["additional"], delta["supplement"]])
         return pack, latest
     require(not CURRENT.exists(), "will not replace the host baseline")
     pack = collect(opts.collect, opts.examples, opts.starter_log, current=True)

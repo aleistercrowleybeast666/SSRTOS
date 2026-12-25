@@ -152,7 +152,7 @@ GDB 只在本机回环地址连接本次启动的 QEMU，禁用启动脚本和�
 
 `TIM1`、`TIM2` 的 `settings.internal_pwm = 1` 仅限不分配引脚的已启用实例。`period_us` 取值 2 到 65535。配置和启停权限见[定时器说明](TIMER_CONTROL.md)。
 
-`apps.permissions` 需要明确指定硬件中已启用的设备及其权限，范围和方向见[设备授权表](DEVICE_PERMISSIONS.md)。SPI、I²C、ADC 在 Protected 中自动分步处理。Standard 可显式选择 `stepped = 1`。串口中断接收通过 `rx_irq = 1` 单独选择。分步控制器和中断接收需要实际外设，代理运行报 `SS512`。已启用的 SDIO、SDMMC1、QUADSPI 当前限 Standard。见[分平台支持范围](DRIVER_DEVELOPMENT.md)。
+`apps.permissions` 需要明确指定硬件中已启用的设备及其权限，范围和方向见[设备授权表](DEVICE_PERMISSIONS.md)。SPI、I²C、ADC 在 Protected 中自动分步处理。Standard 可显式选择 `stepped = 1`。串口中断接收通过 `rx_irq = 1` 单独选择。分步控制器和中断接收需要实际外设，代理运行报 `SS512`。Protected 中 SDIO、SDMMC1、QUADSPI 须使用[具名的分步存储所有者](STORAGE.md)。原始命令和识别接口保留在 Standard。见[分平台支持范围](DRIVER_DEVELOPMENT.md)。
 
 `[[apps.drivers]]` 保存已展开的驱动包。`ss driver list 工程` 查看，`ss driver add 工程 路径/driver.toml --app 应用名` 预览。只有附加 `--apply` 才会另存原配置并写入结果。`SS336` 检查元数据和编译单元，`SS337` 检查同一应用的精确依赖顺序，`SS338` 检查目标、节拍和接口，`SS339` 检查实际授权。详见[示例及字段](DRIVER_PACKAGES.md)。
 
@@ -205,6 +205,8 @@ if ($proposal.data.can_apply) {
 导入源、原工程、选择项和提案共同决定复核摘要。预览后任何一侧再修改需重新预览，过期写入返回 SS617。变更前保留 `.ss/backups` 下的原始两份配置。读取与编译参考工程相互独立。`ss import-ioc file.ioc --out candidate.toml` 仅向新文件输出提案，禁止覆盖已有文件。
 
 ## 选择 STM32Cube HAL 或 LL
+
+新工程建议用 [按控制器选择的向导和 CLI](STM32_VENDOR.md)，可预览、复核并固定一份本地快照，原生驱动和厂商模块可按实例混用。以下为旧项目直接指定源文件的兼容方式，限制仅适用于未声明 `vendor.backends` 的配置。
 
 `cubemx/` 默认仅供参照。`ss import-ioc` 不会把目录加入编译。Standard 的可信 C 应用可在 `hardware.toml` 中显式选择轮询组件。以 F103C8、应用 `blink` 和未接负载的 PA0 为例，把下面的表合并到同名配置中，删除顶层空的 `devices = []`，路径按实际工程调整。
 

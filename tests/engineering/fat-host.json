@@ -1,0 +1,41 @@
+{
+  "driver": "258bf1bba5bf45b71e5dc03683d4f24f7bdb8ed22c914877cc6bf43cd3d063a3",
+  "fixture": "edf1b3f975c5c41f18c7c5bb18b9021d095aa765278e7a1618b03e1f26491f48",
+  "hardware": "UNKNOWN",
+  "results": {
+    "f407_protected_rw": {
+      "cancel_attempts": 2,
+      "guard_yields": 1,
+      "multiblock": 6,
+      "program_chunks": 104,
+      "read_chunks": 232,
+      "remounted_bytes": 1536
+    },
+    "f407_standard_ro": {
+      "cancel_attempts": 2,
+      "guard_yields": 1,
+      "multiblock": 3,
+      "program_chunks": 0,
+      "read_chunks": 12,
+      "remounted_bytes": 32
+    },
+    "h743_protected_ro": {
+      "cancel_attempts": 2,
+      "guard_yields": 1,
+      "multiblock": 2,
+      "program_chunks": 0,
+      "read_chunks": 10,
+      "remounted_bytes": 32
+    },
+    "h743_standard_rw": {
+      "cancel_attempts": 2,
+      "guard_yields": 1,
+      "multiblock": 4,
+      "program_chunks": 102,
+      "read_chunks": 230,
+      "remounted_bytes": 1536
+    }
+  },
+  "scope": "FatFs R0.12c host RAM fixture only, -O0 and -O2",
+  "upstream": "d63c152f2c6cb10388b7ec8721c6510c5632ef46ceb55e77af3acc737788cf3a"
+}

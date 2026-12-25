@@ -75,6 +75,22 @@ fn maintain(io: &mut impl Registers, register: u32, base: u32, span: u32) {
     }
     io.fence();
 }
+/// Retake up to three dedicated, clean lines after the peripheral is idle.
+/// The caller must ensure private, aligned ownership, no concurrent DMA,
+/// and clean each CPU update back to memory before releasing the lines.
+pub fn refresh_clean_lines(io:&mut impl Registers, start:u32, span:u32)->Ss {
+    if !start.is_multiple_of(LINE) || span==0 || !span.is_multiple_of(LINE)
+        || span>3*LINE || start.checked_add(span).is_none(){
+        return Err(SsResult::Invalid);
+    }
+    if io.read(CCR)&D_ENABLE!=0 {
+        maintain(io, DCIMVAC, start,span);
+    }else{
+        io.fence();
+    }
+    Ok(())
+}
+
 impl Transfer {
     pub fn begin(io: &mut impl Registers, start: u32, span: u32, direction: Direction) -> Ss<Self> {
         if !start.is_multiple_of(LINE)
@@ -97,6 +113,21 @@ impl Transfer {
             span,
             invalidate_after: receive && enabled,
         })
+    }
+    /// Invalidate one receive line, retaining the lease. Caller checks
+    /// the opposite half is active before and after copying or confirms
+    /// the receive lane has stopped before reading a partial line.
+    /// CPU writes are forbidden for the entire duration of circular reception.
+    pub fn refresh_rx_half(&self, io: &mut impl Registers, second: bool) -> Ss {
+        if self.span != 2 * LINE {
+            return Err(SsResult::Invalid);
+        }
+        if self.invalidate_after {
+            maintain(io, DCIMVAC, self.start + u32::from(second) * LINE, LINE);
+        } else {
+            io.fence();
+        }
+        Ok(())
     }
     pub fn complete(self, io: &mut impl Registers) {
         if self.invalidate_after {

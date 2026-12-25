@@ -1,0 +1,63 @@
+{
+  "fat": {
+    "build": "SS503",
+    "case": "fat",
+    "diagnostic": "ss_fat_card.c:22 #error \"Bind this owner to a native SD controller\""
+  },
+  "hardware": "UNKNOWN",
+  "inputs": {
+    "community/storage/ss_fat_card.c": "258bf1bba5bf45b71e5dc03683d4f24f7bdb8ed22c914877cc6bf43cd3d063a3",
+    "platform/stm32/src/h743.rs": "123177b0bc90030930fc5d0103a63d6e3d217c0bfc8f497728481766729b1ff0",
+    "tests/engineering/sdmmc_pair.py": "d675318f27445fbc827c2f7291b52f29c803e3e65cd01b204972482bf935cf71",
+    "tools/config/src/chip/variants.rs": "cda57f2a51f78f934a4e4b8ccd1b4dc7f4a9be3acf5effdf4a89980630e47f87",
+    "tools/config/tests/pin_startup.rs": "52ce6285b50fe46451cdde7892248c70b34ad18597147e5796a6d9a04ab81d6f"
+  },
+  "reason": "Old H743 adapter refused bonded F/G pins. Separate FatFs compile guard did not admit SDMMC2.",
+  "result": "FAIL",
+  "stage": "10f pre-fix",
+  "startup": {
+    "check": "cargo test --frozen -p ss-config --test pin_startup",
+    "functions": [
+      "FMC PF0/FMC_A0",
+      "FMC PF1/FMC_A1",
+      "FMC PF15/FMC_A9",
+      "FMC PF2/FMC_A2",
+      "FMC PG0/FMC_A10",
+      "FMC PG1/FMC_A11",
+      "FMC PG15/FMC_SDNCAS",
+      "FMC PG2/FMC_A12",
+      "FMC PG4/FMC_BA0",
+      "FMC PG5/FMC_BA1",
+      "FMC PG8/FMC_SDCLK",
+      "SDMMC2 PG11/SDMMC2_D2",
+      "USART6 PG12/USART6_RTS",
+      "USART6 PG13/USART6_CTS",
+      "USART6 PG15/USART6_CTS",
+      "USART6 PG8/USART6_RTS"
+    ],
+    "gpio_candidates": 11646,
+    "h7_af_candidates": 6909,
+    "ports": [
+      "h743 PF0",
+      "h743 PF1",
+      "h743 PF15",
+      "h743 PF2",
+      "h743 PG0",
+      "h743 PG1",
+      "h743 PG10",
+      "h743 PG11",
+      "h743 PG12",
+      "h743 PG13",
+      "h743 PG14",
+      "h743 PG15",
+      "h743 PG2",
+      "h743 PG3",
+      "h743 PG4",
+      "h743 PG5",
+      "h743 PG7",
+      "h743 PG8",
+      "h743 PG9"
+    ],
+    "test_result": "0 passed, 2 failed"
+  }
+}

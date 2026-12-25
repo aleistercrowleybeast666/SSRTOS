@@ -463,10 +463,58 @@ pub mod app {
 }
 
 pub mod driver {
-    use super::{checked, Result};
+    use super::{checked, Error, Result};
     #[repr(transparent)]
     #[derive(Clone, Copy, Debug)]
     pub struct Device(pub u16);
+    pub use ss_core::usb::Command as UsbCommand;
+    pub use ss_core::Region as SdramWindow;
+    pub const LPTIM_PERIODIC:u32 = 1;
+    pub const LPTIM_NOTIFY:u32 = 2;
+    pub const LPTIM_NOTE:u32 = 1 << 30;
+    #[repr(C)]
+    #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct LptimSample {
+        pub input_hz:u32,
+        pub prescaler:u32,
+        pub minimum_periodic:u32,
+        pub default_counts:u32,
+        pub state:u32,
+        pub counts:u32,
+        pub counter:u32,
+        pub events:u32,
+    }
+    const _: () = assert!(core::mem::size_of::<LptimSample>() == 32);
+    #[repr(C)]
+    #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct FlashLayout {
+        pub start: u32,
+        pub bytes: u32,
+        pub erase_bytes: u32,
+        pub program_bytes: u32,
+        /// 1 when the data partition is on a separate bank.
+        pub rww: u32,
+    }
+    const _: () = assert!(core::mem::size_of::<FlashLayout>() == 20);
+
+    /// One logical 32-byte NOR payload or a 4 KiB erase sector. Pass a
+    /// byte address and keep it unchanged throughout the transaction.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum NorAction {
+        Read = 1, Program = 2, Erase = 3,
+        PollRead = 257, PollProgram = 258, PollErase = 259,
+        CancelRead = 513, CancelProgram = 514, CancelErase = 515,
+    }
+
+    /// Phases of a bounded, owner-only SD transfer.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum CardAction {
+        Read = 1, Program = 2,
+        PollRead = 257, PollProgram = 258,
+        CancelRead = 513, CancelProgram = 514,
+    }
 
     /// Readable internal timer properties. Values are reported in
     /// microseconds, or as a boolean encoded by 0 and 1.
@@ -487,7 +535,143 @@ pub mod driver {
         pub data: [u8; 64],
     }
 
+    pub const CAN_EXTENDED: u32 = 1 << 31;
+    pub const CAN_FD: u8 = 1;
+    pub const CAN_BRS: u8 = 2;
+    pub const CAN_ESI: u8 = 4;
+    #[derive(Clone, Copy, Debug)]
+    #[repr(C)]
+    pub struct CanFrame {
+        pub id: u32,
+        pub length: u8,
+        pub flags: u8,
+        reserved: u16,
+        pub data: [u8; 64],
+    }
+    impl CanFrame {
+        pub const EMPTY: Self = Self {
+            id: 0,
+            length: 0,
+            flags: 0,
+            reserved: 0,
+            data: [0; 64],
+        };
+        pub fn new(id: u32, flags: u8, data: &[u8]) -> Result<Self> {
+            if data.len() > 64 {
+                return Err(super::Error::INVALID);
+            }
+            let mut value = Self {
+                id,
+                flags,
+                length: data.len() as u8,
+                ..Self::EMPTY
+            };
+            value.data[..data.len()].copy_from_slice(data);
+            Ok(value)
+        }
+        pub fn bytes(&self) -> &[u8] {
+            &self.data[..self.length.min(64) as usize]
+        }
+    }
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+    #[repr(transparent)]
+    pub struct CanTxState(pub u32);
+    impl CanTxState {
+        pub const PENDING: Self = Self(0);
+        pub const SENT: Self = Self(1);
+        pub const ARBITRATION_LOST: Self = Self(2);
+        pub const TX_ERROR: Self = Self(3);
+        pub const CANCELLED: Self = Self(4);
+        pub const TIMEOUT: Self = Self(5);
+        pub const BUS_OFF: Self = Self(6);
+        pub const DISTURBED: Self = Self(7);
+        pub const CANCELLING: Self = Self(8);
+        pub const ISOLATED: Self = Self(9);
+        pub const RETRYING: Self = Self(10);
+        pub fn terminal(self) -> bool {
+            !matches!(self, Self::PENDING | Self::CANCELLING | Self::RETRYING)
+        }
+    }
+    #[derive(Clone, Copy, Debug, Default)]
+    #[repr(C)]
+    pub struct CanTxStatus {
+        pub state: CanTxState,
+        pub submissions: u32,
+        pub mailbox: u32,
+        pub abort_cause: CanTxState,
+    }
+    #[derive(Clone, Copy, Debug, Default)]
+    #[repr(C)]
+    pub struct CanDiagnostics {
+        pub flags: u32,
+        pub pending_mask: u32,
+        pub fifo0: u32,
+        pub fifo1: u32,
+        pub tx_error_count: u32,
+        pub rx_error_count: u32,
+        pub last_error: u32,
+        pub protocol_status: u32,
+    }
     pub const PACKET_BYTES: usize = 64;
+
+    #[repr(u32)]
+    #[derive(Clone, Copy)]
+    pub enum Dma2dCommand {
+        Fill = 0,
+        Copy = 1,
+        Upload = 2,
+        Read = 3,
+    }
+
+    /// RGB565 coordinates and dimensions in pixels. Initialize unused fields to zero.
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    pub struct Dma2dRequest {
+        pub generation: u32,
+        pub x: u16,
+        pub y: u16,
+        pub width: u16,
+        pub height: u16,
+        pub source_x: u16,
+        pub source_y: u16,
+        pub color: u16,
+        pub reserved: u16,
+        pub pixels: [u16; 24],
+    }
+    const _: () = assert!(core::mem::size_of::<Dma2dRequest>() == 68);
+
+    #[repr(C)]
+    struct BusFrameRequest {
+        tx_length: u32,
+        rx_length: u32,
+        generation: u32,
+    }
+    #[repr(C)]
+    struct BusFrameWrite {
+        offset: u32,
+        length: u32,
+        data: [u8; PACKET_BYTES],
+    }
+    /// One completed frame can span several replies. Offset and total count bytes.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct BusFrameReply {
+        pub offset: u32,
+        pub total: u32,
+        length: u32,
+        data: [u8; PACKET_BYTES],
+    }
+    impl BusFrameReply {
+        pub fn bytes(&self) -> &[u8] {
+            &self.data[..self.length as usize]
+        }
+        pub fn is_last(&self) -> bool {
+            self.offset.checked_add(self.length) == Some(self.total)
+        }
+    }
+    const _: () = assert!(core::mem::size_of::<BusFrameRequest>() == 12);
+    const _: () = assert!(core::mem::size_of::<BusFrameWrite>() == 72);
+    const _: () = assert!(core::mem::size_of::<BusFrameReply>() == 76);
 
     #[repr(C)]
     struct BusRequest {
@@ -533,12 +717,34 @@ pub mod driver {
     const _: () = assert!(core::mem::size_of::<DriverPacket>() == 68);
 
     extern "C" {
+        fn ss_driver_nor_try(id:u16, code:u32, address:u32, data:*mut u8, bytes:u32)->i32;
+        fn ss_driver_card_try(id:u16, code:u32, first:u32, blocks:u32, data:*mut u8)->i32;
+        fn ss_driver_sdram_window(id:u16, rights:u32, range:*mut SdramWindow)->i32;
+        fn ss_driver_sdram_read_word(id:u16, offset:u32, value:*mut u32)->i32;
+        fn ss_driver_sdram_write_word(id:u16, offset:u32, value:u32)->i32;
+        fn ss_driver_usb_control(id:u16,cmd:UsbCommand,arg:u32,value:*mut u32)->i32;
+        fn ss_driver_usb_write_try(id:u16,address:u32,packet:*const DriverPacket)->i32;
+        fn ss_driver_usb_read_try(id:u16,address:u32,capacity:u32,packet:*mut DriverPacket)->i32;
+        fn ss_driver_rtc_read_try(id:u16,seconds:*mut u32)->i32;
+        fn ss_driver_rtc_set_start(id:u16,seconds:u32)->i32;
+        fn ss_driver_rtc_set_status(id:u16)->i32;
+        fn ss_driver_watchdog_status(id:u16,status:*mut u32)->i32;
+        fn ss_driver_watchdog_refresh_try(id:u16)->i32;
+        fn ss_driver_i2c_recover_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
+        fn ss_driver_adc_scan_start(id: u16, timeout: u32, generation: *mut u32) -> i32;
+        fn ss_driver_dma2d_start(id: u16, command: u32, request: *mut Dma2dRequest, timeout: u32) -> i32;
+        fn ss_driver_uart_irq_start(id: u16, endpoint: u32, req: *mut BusRequest, timeout: u32) -> i32;
+        fn ss_driver_uart_dma_start(id: u16, endpoint: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_spi_start(id: u16, cs: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_i2c_start(id: u16, address: u32, req: *mut BusRequest, timeout: u32) -> i32;
         fn ss_driver_bus_poll_try(id: u16, generation: u32, packet: *mut DriverPacket) -> i32;
         fn ss_driver_bus_cancel(id: u16, generation: u32) -> i32;
+        fn ss_driver_bus_frame_start(id: u16, endpoint: u32, req: *mut BusFrameRequest, timeout: u32) -> i32;
+        fn ss_driver_bus_frame_write(id: u16, generation: u32, part: *const BusFrameWrite) -> i32;
+        fn ss_driver_bus_frame_read_try(id: u16, generation: u32, part: *mut BusFrameReply) -> i32;
         fn ss_driver_uart_read_try(id: u16, packet: *mut DriverPacket) -> i32;
         fn ss_driver_gpio_write(id: u16, pin: u32, high: u32) -> i32;
+        fn ss_driver_gpio_edge_try(id:u16,pin:u32,level:*mut u32)->i32;
         fn ss_driver_gpio_read(id: u16, pin: u32, level: *mut u32) -> i32;
         fn ss_driver_uart_send_try(id: u16, byte: u32) -> i32;
         fn ss_driver_uart_receive_try(id: u16, byte: *mut u32) -> i32;
@@ -546,14 +752,30 @@ pub mod driver {
         fn ss_driver_spi_transfer_word(id: u16, cs: u32, tx: u32, rx: *mut u32) -> i32;
         fn ss_driver_i2c_read(id: u16, address: u32, reg: u32, value: *mut u32) -> i32;
         fn ss_driver_i2c_write(id: u16, address: u32, reg: u32, value: u32) -> i32;
+        fn ss_driver_can_submit_try(
+            id: u16,
+            frame: *const CanFrame,
+            timeout: u32,
+            ticket: *mut u32,
+        ) -> i32;
+        fn ss_driver_can_status(id: u16, ticket: u32, status: *mut CanTxStatus) -> i32;
+        fn ss_driver_can_cancel(id: u16, ticket: u32) -> i32;
+        fn ss_driver_can_read_try(id: u16, fifo: u32, frame: *mut CanFrame) -> i32;
+        fn ss_driver_can_diagnostics(id: u16, report: *mut CanDiagnostics) -> i32;
+        fn ss_driver_can_recover(id: u16) -> i32;
         fn ss_driver_can_send(id: u16, frame: u32, data: u32) -> i32;
         fn ss_driver_can_receive_try(id: u16, frame: u32, data: *mut u32) -> i32;
         fn ss_driver_fdcan_send_try(id: u16, frame: u32, data: *const u8, len: u32) -> i32;
         fn ss_driver_fdcan_receive_try(id: u16, frame: u32, out: *mut CanFdPayload) -> i32;
         fn ss_driver_adc_read(id: u16, channel: u32, sample: *mut u32) -> i32;
+        fn ss_driver_uart_lin_send_break_try(id: u16) -> i32;
+        fn ss_driver_uart_lin_take_break_try(id: u16) -> i32;
+        fn ss_driver_uart_tx_complete_try(id: u16) -> i32;
         fn ss_driver_dac_write(id: u16, channel: u32, value: u32) -> i32;
+        fn ss_driver_dac_write_pair(id: u16, first: u32, second: u32) -> i32;
         fn ss_driver_pwm_write(id: u16, channel: u32, pulse: u32) -> i32;
         fn ss_driver_qspi_identify(id: u16, index: u32, value: *mut u32) -> i32;
+        fn ss_driver_timer_capture_try(id:u16,channel:u32,value:*mut u32)->i32;
         fn ss_driver_timer_read(id: u16, ticks: *mut u32) -> i32;
         fn ss_driver_timer_configure(id: u16, period_us: u32) -> i32;
         fn ss_driver_timer_run(id: u16, running: u32) -> i32;
@@ -571,6 +793,15 @@ pub mod driver {
 
     extern "C" {
         fn ss_driver_device_check(device: u16, rights: u32, first: u32, last: u32) -> i32;
+        fn ss_driver_lptim_start(id:u16,counts:u32,flags:u32,timeout_ticks:u32)->i32;
+        fn ss_driver_lptim_sample(id:u16,sample:*mut LptimSample)->i32;
+        fn ss_driver_lptim_take(id:u16,events:*mut u32)->i32;
+        fn ss_driver_lptim_cancel(id:u16)->i32;
+        fn ss_driver_flash_layout(id:u16, layout:*mut FlashLayout)->i32;
+        fn ss_driver_flash_data_read(id:u16, address:u32, out:*mut u32)->i32;
+        fn ss_driver_flash_erase_start(id:u16, address:u32)->i32;
+        fn ss_driver_flash_program_start(id:u16, address:u32, data:*const u32, words:u32)->i32;
+        fn ss_driver_flash_complete_try(id:u16)->i32;
         fn ss_driver_flash_read(id: u16, address: u32, out: *mut u32) -> i32;
         fn ss_driver_sd_read_try(id: u16, lba: u32, block: *mut u8) -> i32;
         fn ss_driver_sdio_command(id: u16, index: u32, arg: u32, out: *mut u32) -> i32;
@@ -582,6 +813,77 @@ pub mod driver {
         /// MPU grant query. A query never replaces the check at use.
         pub fn check(self, rights: u32, first: u32, last: u32) -> Result {
             checked(unsafe { ss_driver_device_check(self.0, rights, first, last) })
+        }
+        /// Standard flat mapping only. Rights 1 = read, 2 = write, 3 = both.
+        pub fn sdram_window(self, rights: u32, offset: u32, size: u32) -> Result<SdramWindow> {
+            let mut range = SdramWindow { base: offset, size };
+            // SAFETY: repr(C) region exists for the entire synchronous call.
+            checked(unsafe { ss_driver_sdram_window(self.0, rights, &mut range) })?;
+            Ok(range)
+        }
+        pub fn sdram_read_word(self, offset: u32) -> Result<u32> {
+            let mut value = 0;
+            // SAFETY: aligned word stays live throughout the C adapter.
+            checked(unsafe { ss_driver_sdram_read_word(self.0, offset, &mut value) })?;
+            Ok(value)
+        }
+        pub fn sdram_write_word(self, offset: u32, value: u32) -> Result {
+            // SAFETY: copy-only arguments. The SDK checks the full destination span.
+            checked(unsafe { ss_driver_sdram_write_word(self.0, offset, value) })
+        }
+        /// Use counts=0 to choose the static period. A lease always has an end.
+        pub fn lptim_start(self, counts:u32, flags:u32, timeout_ticks:u32) -> Result {
+            // SAFETY: the SVC checks all scalar arguments and the notification slot.
+            checked(unsafe { ss_driver_lptim_start(self.0, counts, flags, timeout_ticks) })
+        }
+        pub fn lptim_sample(self) -> Result<LptimSample> {
+            let mut sample=LptimSample::default();
+            // SAFETY: the aligned repr(C) sample is live throughout the call.
+            checked(unsafe { ss_driver_lptim_sample(self.0,&mut sample) })?;
+            Ok(sample)
+        }
+        pub fn lptim_take(self) -> Result<u32> {
+            let mut events=0;
+            // SAFETY: the SVC copies one checked word synchronously.
+            checked(unsafe { ss_driver_lptim_take(self.0,&mut events) })?;
+            Ok(events)
+        }
+        pub fn lptim_cancel(self) -> Result {
+            // SAFETY: scalar device id, ownership checked on the target.
+            checked(unsafe { ss_driver_lptim_cancel(self.0) })
+        }
+        /// Geometry of the separately authorized data area.
+        pub fn flash_layout(self) -> Result<FlashLayout> {
+            let mut region = FlashLayout::default();
+            // SAFETY: exclusive, aligned five-word record lives across the call.
+            checked(unsafe { ss_driver_flash_layout(self.0, &mut region) })?;
+            Ok(region)
+        }
+        pub fn flash_data_read(self, address: u32) -> Result<u32> {
+            let mut value = 0;
+            // SAFETY: the checked driver copies one word into a live local.
+            checked(unsafe { ss_driver_flash_data_read(self.0, address, &mut value) })?;
+            Ok(value)
+        }
+        /// Submit exactly one erase unit at an absolute page/sector start.
+        pub fn flash_erase_start(self, address: u32) -> Result {
+            // SAFETY: scalar arguments. The driver checks the entire unit.
+            checked(unsafe { ss_driver_flash_erase_start(self.0, address) })
+        }
+        /// One program unit. Pass one zero-extended halfword for F1.
+        pub fn flash_program_start(self, address: u32, words: &[u32]) -> Result {
+            if !matches!(words.len(), 1|2|8) {
+                return Err(Error::INVALID);
+            }
+            let mut data = [0; 8];
+            data[..words.len()].copy_from_slice(words);
+            // SAFETY: the driver copies the checked stack slice before returning.
+            checked(unsafe { ss_driver_flash_program_start(self.0, address, data.as_ptr(), words.len() as u32) })
+        }
+        /// Collect a terminal result or retry after WOULD_BLOCK.
+        pub fn flash_complete_try(self) -> Result {
+            // SAFETY: device ID only. The issuing thread must match.
+            checked(unsafe { ss_driver_flash_complete_try(self.0) })
         }
         pub fn flash_read(self, address: u32) -> Result<u32> {
             let mut out = 0;
@@ -620,10 +922,26 @@ pub mod driver {
         pub fn set_pin(self, pin: u8, high: bool) -> Result {
             checked(unsafe { ss_driver_gpio_write(self.0, pin.into(), high.into()) })
         }
+        /// Arm or consume an EXTI sample. Edges coalesce until consumption.
+        pub fn gpio_edge_try(self,pin:u8)->Result<bool>{
+            let mut value=0;
+            // SAFETY: only the typed local output is writable during this call.
+            checked(unsafe{ss_driver_gpio_edge_try(self.0,pin.into(),&mut value)})?;
+            Ok(value!=0)
+        }
         pub fn pin(self, pin: u8) -> Result<bool> {
             let mut v = 0;
             checked(unsafe { ss_driver_gpio_read(self.0, pin.into(), &mut v) })?;
             Ok(v != 0)
+        }
+        /// Polling transfer for a configured 7, 8 or 9 data bit UART.
+        pub fn uart_send_word(self, v: u16) -> Result {
+            checked(unsafe { ss_driver_uart_send_try(self.0, v.into()) })
+        }
+        pub fn uart_receive_word(self) -> Result<u16> {
+            let mut v = 0;
+            checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
+            Ok(v as u16)
         }
         pub fn send_byte(self, v: u8) -> Result {
             checked(unsafe { ss_driver_uart_send_try(self.0, v.into()) })
@@ -631,11 +949,134 @@ pub mod driver {
         pub fn receive_byte(self) -> Result<u8> {
             let mut v = 0;
             checked(unsafe { ss_driver_uart_receive_try(self.0, &mut v) })?;
-            Ok(v as u8)
+            u8::try_from(v).map_err(|_| super::Error::OVERFLOW)
+        }
+        /// Advance one owner-only serial NOR phase. Provide a live stack
+        /// block only at Program start or PollRead. No implicit erase.
+        pub fn nor_try(self, action: NorAction, address: u32, data: Option<&mut [u8; 32]>) -> Result {
+            let (ptr, bytes) = match (action, data) {
+                (NorAction::Program | NorAction::PollRead, Some(buf)) => (buf.as_mut_ptr(), 32),
+                (NorAction::Program | NorAction::PollRead, None) | (_, Some(_)) => return Err(Error::INVALID),
+                (_, None) => (core::ptr::null_mut(), 0),
+            };
+            // SAFETY: the C bridge verifies this is the generated NOR
+            // owner's device before dispatch. A 32-byte block must never
+            // reach a card path which would expect a 512-byte sector.
+            // The copy is synchronous and retains no application pointer.
+            checked(unsafe { ss_driver_nor_try(self.0, action as u32, address, ptr, bytes) })
+        }
+
+        /// Supply a stack slice for Program and PollRead only. Match the
+        /// original sector and count on each subsequent poll or cancel.
+        pub fn card_try(self, action: CardAction, first: u32, blocks: u8, data: Option<&mut [u8]>) -> Result {
+            if !(1..=4).contains(&blocks) || first.checked_add(u32::from(blocks)-1).is_none() {
+                return Err(super::Error::INVALID);
+            }
+            let ptr = match (action,data) {
+                (CardAction::Program | CardAction::PollRead,Some(buf)) if buf.len()==usize::from(blocks)*512 => buf.as_mut_ptr(),
+                (CardAction::Read | CardAction::PollProgram | CardAction::CancelRead | CardAction::CancelProgram,None) => core::ptr::null_mut(),
+                _ => return Err(super::Error::INVALID),
+            };
+            // SAFETY: the slice is exclusive and exactly matches the copy
+            // extent. The driver copies synchronously, retaining no pointer.
+            checked(unsafe { ss_driver_card_try(self.0, action as u32, first, blocks.into(), ptr) })
+        }
+        /// Coherent UTC seconds in the range 2000..2099.
+        pub fn usb_control(self, command: UsbCommand, arg: u32) -> Result<u32> {
+            let mut value = 0;
+            // SAFETY: live aligned stack word, synchronous return.
+            checked(unsafe { ss_driver_usb_control(self.0, command, arg, &mut value) })?;
+            Ok(value)
+        }
+        pub fn usb_write_try(self, address: u8, data: &[u8]) -> Result {
+            if data.len() > PACKET_BYTES { return Err(Error::OVERFLOW) }
+            let mut packet = DriverPacket::empty();
+            packet.length = data.len() as u32;
+            packet.data[..data.len()].copy_from_slice(data);
+            // SAFETY: the driver consumes the bounded prefix without retaining a pointer.
+            checked(unsafe { ss_driver_usb_write_try(self.0, address.into(), &packet) })
+        }
+        pub fn usb_read_try(self, address: u8, capacity: u8) -> Result<DriverPacket> {
+            let mut packet = DriverPacket::empty();
+            // SAFETY: fixed output record, driver validates capacity <= 64.
+            checked(unsafe { ss_driver_usb_read_try(self.0, address.into(), capacity.into(), &mut packet) })?;
+            if packet.length > u32::from(capacity) || packet.length > PACKET_BYTES as u32 {return Err(Error::IO)}
+            Ok(packet)
+        }
+        pub fn rtc_read_try(self)->Result<u32>{
+            let mut v=0;
+            // SAFETY: output lives through this synchronous call.
+            checked(unsafe {ss_driver_rtc_read_try(self.0,&mut v)})?;
+            Ok(v)
+        }
+        /// Submit a bounded update. Wait for rtc_set_status before resubmitting.
+        pub fn rtc_set_start(self,seconds:u32)->Result{
+            // SAFETY: scalar arguments are validated by the RTC service.
+            checked(unsafe {ss_driver_rtc_set_start(self.0,seconds)})
+        }
+        /// Consume completion from the submitting thread.
+        pub fn rtc_set_status(self)->Result{
+            // SAFETY: handle, owner and thread are checked by the service.
+            checked(unsafe {ss_driver_rtc_set_status(self.0)})
+        }
+        /// IWDG_SR[2:0] or WWDG_CR[7:0]. IWDG does not expose its live counter.
+        pub fn watchdog_status(self)->Result<u32>{
+            let mut v=0;
+            // SAFETY: writable local word lives throughout the synchronous call.
+            checked(unsafe { ss_driver_watchdog_status(self.0,&mut v) })?;
+            Ok(v)
+        }
+        /// Exclusive application-owned refresh in Standard only.
+        pub fn watchdog_refresh_try(self)->Result{
+            // SAFETY: device handle is a scalar, rechecked against the grant table.
+            checked(unsafe {ss_driver_watchdog_refresh_try(self.0)})
+        }
+        /// Explicit single-master bus recovery, at most one step per kernel tick.
+        pub fn i2c_recover_start(self, timeout: u32) -> Result<u32> {
+            let mut generation = 0;
+            // SAFETY: output is a writable stack word for this call.
+            checked(unsafe { ss_driver_i2c_recover_start(self.0,timeout,&mut generation) })?;
+            Ok(generation)
+        }
+        /// Collect a static ADC sequence. Poll the ticket for little-endian u16 samples.
+        pub fn adc_scan_start(self, timeout: u32) -> Result<u32> {
+            let mut generation = 0;
+            // SAFETY: output is a writable stack word for this call.
+            checked(unsafe { ss_driver_adc_scan_start(self.0,timeout,&mut generation) })?;
+            Ok(generation)
+        }
+        /// Full fill before access. Copy non-overlapping rectangles, upload up to
+        /// 24 pixels or poll for up to 32 little-endian pixels from a single row.
+        pub fn dma2d_start(self, command: Dma2dCommand, mut request: Dma2dRequest, timeout: u32) -> Result<u32> {
+            // SAFETY: writable local copy, checked layout, synchronous copy in SVC.
+            checked(unsafe { ss_driver_dma2d_start(self.0, command as u32, &mut request, timeout) })?;
+            Ok(request.generation)
+        }
+        /// Interrupt UART. TX plus RX limit <= 64 bytes. With idle=1 the receiver
+        /// may return a nonempty prefix. Nine-bit frames use little-endian pairs.
+        /// Completion includes the last stop bit of TX.
+        pub fn uart_irq_start(self, tx: &[u8], receive: usize, timeout: u32) -> Result<u32> {
+            let mut request = BusRequest::new(tx, receive)?;
+            // SAFETY: the kernel copies the request during the call.
+            checked(unsafe { ss_driver_uart_irq_start(self.0,0,&mut request,timeout) })?;
+            Ok(request.generation)
+        }
+        /// UART DMA. The kernel copies TX and can deliver a short IDLE-terminated RX.
+        /// Nine-bit payloads use little-endian pairs and even byte counts.
+        pub fn uart_dma_start(self, tx: &[u8], receive: usize, timeout: u32) -> Result<u32> {
+            let mut request = BusRequest::new(tx, receive)?;
+            // SAFETY: stack storage is borrowed only during the synchronous copy.
+            checked(unsafe { ss_driver_uart_dma_start(self.0,0,&mut request,timeout) })?;
+            Ok(request.generation)
         }
         /// Start 1..=64 full-duplex bytes under one active-low select.
         pub fn spi_start(self, cs: u8, tx: &[u8], timeout: u32) -> Result<u32> {
-            let mut request = BusRequest::new(tx, tx.len())?;
+            self.spi_exchange_start(cs,tx,tx.len(),timeout)
+        }
+        /// Full duplex has equal byte counts. In single-wire mode select
+        /// exactly one direction, with no transmit bytes on reception.
+        pub fn spi_exchange_start(self,cs:u8,tx:&[u8],receive:usize,timeout:u32)->Result<u32>{
+            let mut request = BusRequest::new(tx, receive)?;
             // SAFETY: the service copies only the initialized request prefix.
             checked(unsafe { ss_driver_spi_start(self.0, cs.into(), &mut request, timeout) })?;
             Ok(request.generation)
@@ -648,10 +1089,50 @@ pub mod driver {
             receive: usize,
             timeout: u32,
         ) -> Result<u32> {
+            self.i2c_start_at(address.into(),tx,receive,timeout)
+        }
+        /// Use an unshifted address in the statically configured 7- or 10-bit namespace.
+        pub fn i2c_start_at(self, address:u16, tx:&[u8], receive:usize, timeout:u32)->Result<u32>{
             let mut request = BusRequest::new(tx, receive)?;
             // SAFETY: request storage is borrowed only for this synchronous copy.
             checked(unsafe { ss_driver_i2c_start(self.0, address.into(), &mut request, timeout) })?;
             Ok(request.generation)
+        }
+        /// Reserve one SPI, I2C or UART request up to the configured frame_bytes.
+        /// Endpoint selects CS, an unshifted address or UART endpoint zero.
+        /// Upload, wire activity and draining together share one tick deadline.
+        pub fn bus_frame_start(self, endpoint: u32, tx: usize, rx: usize, timeout: u32) -> Result<u32> {
+            if tx > 4096 || rx > 4096 || tx + rx == 0 {
+                return Err(super::Error::INVALID);
+            }
+            let mut req = BusFrameRequest {tx_length: tx as u32, rx_length: rx as u32, generation: 0};
+            // SAFETY: the selected instance is resolved in the kernel. Only
+            // the stack record is borrowed until the synchronous copy returns.
+            checked(unsafe { ss_driver_bus_frame_start(self.0, endpoint, &mut req, timeout) })?;
+            Ok(req.generation)
+        }
+        /// Append 1..64 bytes at the next offset. The final write starts I/O.
+        pub fn bus_frame_write(self, generation: u32, offset: usize, bytes: &[u8]) -> Result {
+            if bytes.is_empty() || bytes.len() > PACKET_BYTES || offset > 4096 - bytes.len() {
+                return Err(super::Error::INVALID);
+            }
+            let mut part = BusFrameWrite {offset:offset as u32, length:bytes.len() as u32, data:[0;PACKET_BYTES]};
+            part.data[..bytes.len()].copy_from_slice(bytes);
+            // SAFETY: a fully initialized local copy is read before return.
+            checked(unsafe { ss_driver_bus_frame_write(self.0, generation, &part) })
+        }
+        /// Retry WOULD_BLOCK, then collect sequential chunks until is_last().
+        /// A TX-only completion returns one empty reply. Cancel with bus_cancel.
+        pub fn bus_frame_read_try(self, generation: u32) -> Result<BusFrameReply> {
+            let mut part = BusFrameReply {offset:0, total:0, length:0, data:[0;PACKET_BYTES]};
+            // SAFETY: the SVC checks the complete reply and only writes the
+            // declared prefix on success. The reply stays on this stack.
+            checked(unsafe { ss_driver_bus_frame_read_try(self.0, generation, &mut part) })?;
+            if part.length as usize > PACKET_BYTES || part.total>4096
+                || part.offset.checked_add(part.length).is_none_or(|n| n>part.total) {
+                return Err(super::Error::INVALID);
+            }
+            Ok(part)
         }
         /// Advance one event. Retry WOULD_BLOCK with the original generation.
         pub fn bus_poll_try(self, generation: u32) -> Result<DriverPacket> {
@@ -664,7 +1145,8 @@ pub mod driver {
         pub fn bus_cancel(self, generation: u32) -> Result {
             checked(unsafe { ss_driver_bus_cancel(self.0, generation) })
         }
-        /// Read the available FIFO prefix from an interrupt-fed UART.
+        /// Read buffered IRQ bytes or a completed circular DMA half (32 bytes).
+        /// Handle overflow and line errors before continuing the sequence.
         pub fn uart_read_try(self) -> Result<DriverPacket> {
             let mut packet = DriverPacket::empty();
             // SAFETY: the service copies at most PACKET_BYTES and a length.
@@ -688,6 +1170,32 @@ pub mod driver {
         }
         pub fn write_register(self, address: u8, reg: u8, v: u8) -> Result {
             checked(unsafe { ss_driver_i2c_write(self.0, address.into(), reg.into(), v.into()) })
+        }
+        pub fn can_submit_try(self, frame: CanFrame, timeout: u32) -> Result<u32> {
+            let mut token = 0;
+            checked(unsafe { ss_driver_can_submit_try(self.0, &frame, timeout, &mut token) })?;
+            Ok(token)
+        }
+        pub fn can_status(self, ticket: u32) -> Result<CanTxStatus> {
+            let mut result = CanTxStatus::default();
+            checked(unsafe { ss_driver_can_status(self.0, ticket, &mut result) })?;
+            Ok(result)
+        }
+        pub fn can_cancel(self, ticket: u32) -> Result {
+            checked(unsafe { ss_driver_can_cancel(self.0, ticket) })
+        }
+        pub fn can_read_try(self, fifo: u32) -> Result<CanFrame> {
+            let mut frame = CanFrame::EMPTY;
+            checked(unsafe { ss_driver_can_read_try(self.0, fifo, &mut frame) })?;
+            Ok(frame)
+        }
+        pub fn can_diagnostics(self) -> Result<CanDiagnostics> {
+            let mut result = CanDiagnostics::default();
+            checked(unsafe { ss_driver_can_diagnostics(self.0, &mut result) })?;
+            Ok(result)
+        }
+        pub fn can_recover(self) -> Result {
+            checked(unsafe { ss_driver_can_recover(self.0) })
         }
         pub fn can_send(self, id: u16, data: u32) -> Result {
             checked(unsafe { ss_driver_can_send(self.0, id.into(), data) })
@@ -728,6 +1236,18 @@ pub mod driver {
             checked(unsafe { ss_driver_adc_read(self.0, ch.into(), &mut v) })?;
             Ok(v as u16)
         }
+        pub fn lin_send_break_try(self) -> Result {
+            checked(unsafe { ss_driver_uart_lin_send_break_try(self.0) })
+        }
+        pub fn lin_take_break_try(self) -> Result {
+            checked(unsafe { ss_driver_uart_lin_take_break_try(self.0) })
+        }
+        pub fn uart_tx_complete_try(self) -> Result {
+            checked(unsafe { ss_driver_uart_tx_complete_try(self.0) })
+        }
+        pub fn dac_pair(self, first: u16, second: u16) -> Result {
+            checked(unsafe { ss_driver_dac_write_pair(self.0, first.into(), second.into()) })
+        }
         pub fn dac(self, ch: u8, v: u16) -> Result {
             checked(unsafe { ss_driver_dac_write(self.0, ch.into(), v.into()) })
         }
@@ -747,6 +1267,12 @@ pub mod driver {
         }
         pub fn pwm(self, ch: u8, pulse_us: u32) -> Result {
             checked(unsafe { ss_driver_pwm_write(self.0, ch.into(), pulse_us) })
+        }
+        pub fn timer_capture_try(self,ch:u8)->Result<u32>{
+            let mut value=0;
+            // SAFETY: the result is copied only to this stack word during the SVC.
+            checked(unsafe{ss_driver_timer_capture_try(self.0,ch.into(),&mut value)})?;
+            Ok(value)
         }
         pub fn timer(self) -> Result<u32> {
             let mut v = 0;
@@ -955,3 +1481,6 @@ pub mod service {
         checked(unsafe { ss_service_command_reply(request.ticket, status, value) })
     }
 }
+
+/// Optional services for applications with named storage instances.
+pub mod storage;

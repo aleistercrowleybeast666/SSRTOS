@@ -1,0 +1,16 @@
+[
+  {
+    "example": "usb_cdc",
+    "target": "STM32G474RET6",
+    "mode": "Standard",
+    "output": "build",
+    "status": "STANDARD",
+    "consistency": "IMAGE_CONSISTENT",
+    "flash_programmed": 25316,
+    "ram_reserved": 20920,
+    "theorems": null,
+    "elf_sha256": "759897c6e98f32d6a5c57326a88c45bae1c1abd25af4dd090170a080297abd24",
+    "bin_sha256": "402f865382775efa0c0098745d1fcafc7c8f4b7fdb750c73c434c6e1ca387b46",
+    "artifact": "PASS"
+  }
+]

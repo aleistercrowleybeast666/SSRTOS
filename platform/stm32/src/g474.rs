@@ -1,25 +1,25 @@
 //! STM32G474RE, reset HSI16. Only peripherals explicitly selected in the
 //! board description are initialized. DMA1 channel 1 owns DMAMUX1 channel 0.
-use super::selected;
 use super::{fdcan::Controller, ip, Device, Kind, Pin, Registers};
+use super::{selected, silicon::g474 as chip};
 use ss_core::{Ss, SsResult};
 use ss_driver::{Backend, Operation, Request};
 
-const HSI: u32 = 16_000_000;
-pub(super) const RCC: u32 = 0x4002_1000;
+const HSI: u32 = chip::HSI;
+pub(super) const RCC: u32 = chip::RCC;
 const AHB1: u32 = RCC + 0x48;
 const AHB2: u32 = RCC + 0x4c;
 pub(super) const APB1: u32 = RCC + 0x58;
 const APB2: u32 = RCC + 0x60;
-const GPIO: u32 = 0x4800_0000;
-const UART: u32 = 0x4000_4400;
-const DMA: u32 = 0x4002_0000;
+const GPIO: u32 = chip::GPIOA;
+const UART: u32 = chip::USART2.base;
+const DMA: u32 = chip::DMA1;
 const CH1: u32 = DMA + 8;
-const MUX: u32 = 0x4002_0800;
-const TIM: u32 = 0x4001_2c00;
-pub(super) const ADC: u32 = 0x5000_0000;
+const MUX: u32 = chip::DMAMUX1;
+const TIM: u32 = chip::TIM1.base;
+pub(super) const ADC: u32 = chip::ADC1.base;
 const CAN: Controller = Controller {
-    base: 0x4000_6400,
+    base: chip::FDCAN1.base,
     ram: 0x4000_a400,
     hz: HSI,
     configurable: false,
@@ -49,7 +49,7 @@ impl<R: Registers> G474<'_, R> {
         Self::TX.idle(&mut self.io)
     }
     pub fn configure_pin(&mut self, p: Pin) -> Ss {
-        if p.bank > 2 {
+        if p.bank > 6 || (p.bank == 6 && p.index >= 10) {
             return Err(SsResult::Invalid);
         }
         ip::pin_v2(&mut self.io, AHB2, GPIO, p)
@@ -63,16 +63,26 @@ impl<R: Registers> G474<'_, R> {
         }
         super::timer::command(&mut self.io, TIM, d.parameter, true, command)
     }
+    pub fn can_source(&mut self) -> Ss {
+        self.io.update(RCC + 0x88, 3 << 24, 2 << 24);
+        Ok(())
+    }
     pub fn init(&mut self, d: Device) -> Ss {
         if !d.enabled {
             return Ok(());
         }
         let io = &mut self.io;
         match d.kind {
-            Kind::Gpio(bank) if selected::GPIO && bank <= 2 => ip::clock(io, AHB2, bank),
+            Kind::Gpio(bank) if selected::GPIO && bank <= 6 => ip::clock(io, AHB2, bank),
             Kind::Usart2 if selected::UART => {
                 ip::clock(io, APB1, 17);
-                ip::uart_v2_init(io, UART, Self::RATES[0], d.parameter, d.mask == 3 && d.dma)?;
+                ip::uart_v2_init(
+                    io,
+                    UART,
+                    R::SERIAL_HZ.map_or(Self::RATES[0], |v| v[1]),
+                    d.parameter,
+                    d.mask == 3 && d.dma,
+                )?;
                 if d.dma {
                     ip::clock(io, AHB1, 0);
                     ip::clock(io, AHB1, 2);
@@ -123,13 +133,15 @@ impl<R: Registers> G474<'_, R> {
                 io.update(ADC + 8, 0, 1);
                 ip::wait(io, ADC, 1, 1)?;
             }
+            Kind::QuadSpi if selected::QSPI => super::quad::Block::<true>::init(io)?,
             Kind::Flash if selected::FLASH => {}
             _ => return Err(SsResult::Unsupported),
         }
         Ok(())
     }
     pub fn dma_start(&mut self, source: u32, len: u32) -> Ss {
-        if !(1..=64).contains(&len) || source < 0x2000_0000 || source > 0x2001_8000 - len {
+        let end = if cfg!(feature = "g4-32k") { 0x2000_8000 } else { 0x2001_8000 };
+        if !(1..=64).contains(&len) || source < 0x2000_0000 || source > end - len {
             return Err(SsResult::Invalid);
         }
         let io = &mut self.io;
@@ -189,7 +201,7 @@ impl<R: Registers> Backend for G474<'_, R> {
         }
         use Operation::*;
         match (d.kind, r.op) {
-            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 2 => {
+            (Kind::Gpio(b), PinRead | PinWrite) if selected::GPIO && b <= 6 => {
                 ip::gpio(&mut self.io, GPIO + 0x400 * u32::from(b), 0x10, 0x18, d, r)
             }
             (Kind::Usart2, UartTx | UartRx) if selected::UART => ip::uart_v2(&mut self.io, UART, r),
@@ -222,9 +234,20 @@ impl<R: Registers> Backend for G474<'_, R> {
                 }
                 Ok(u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
             }
+            (Kind::QuadSpi,QspiIdentify) if selected::QSPI_IDENTIFY && d.parameter==0 => {
+                super::quad::Block::<true>::identify(&mut self.io, x)
+            }
             (Kind::Flash, FlashRead)
-                if selected::FLASH && (0x0800_0000..=0x0807_fffc).contains(&x) && x & 3 == 0 =>
+                if selected::FLASH && ip::flash_word(x,d.parameter,512*1024) =>
             {
+                // A read-only descriptor can name a range that is contiguous
+                // only in single-bank mode. Never issue a load into the gap.
+                if d.outputs == 0 && d.mask != 0
+                    && x >= 0x0800_0000 + u32::from(d.mask) * 1024
+                    && self.io.read(0x4002_2020) & (1 << 22) != 0
+                {
+                    return Err(SsResult::Unsupported);
+                }
                 Ok(self.io.read(x))
             }
             _ => Err(SsResult::Invalid),
@@ -248,6 +271,30 @@ mod tests {
     use super::*;
     use crate::model::*;
     #[test]
+    fn short_density_dual_bank_gap_is_not_read() {
+        for first in [64u16, 128] {
+            let d = Device {
+                kind: Kind::Flash,
+                parameter: u32::from(first) * 2048,
+                mask: first,
+                outputs: 0,
+                ..D
+            };
+            let end = 0x0800_0000 + u32::from(first) * 1024;
+            let mut b = G474 { io: Model::default(), devices: &[d] };
+            b.io.map.insert(0x4002_2020, 1 << 22);
+            b.io.map.insert(end - 4, 1);
+            b.io.map.insert(end, 2);
+            assert_eq!(b.transfer(req(Operation::FlashRead, end - 4, 0)), Ok(1));
+            let before = b.io.reads;
+            assert_eq!(b.transfer(req(Operation::FlashRead, end, 0)), Err(SsResult::Unsupported));
+            assert_eq!(b.io.reads, before + 1); // OPTR only
+            b.io.map.insert(0x4002_2020, 0);
+            assert_eq!(b.transfer(req(Operation::FlashRead, end, 0)), Ok(2));
+            assert_eq!(b.transfer(req(Operation::FlashRead, 0x0800_0000 + d.parameter, 0)), Err(SsResult::Invalid));
+        }
+    }
+    #[test]
     fn uart_dmamux_route_limits_completion_and_error() {
         let d = Device { dma: true, ..D };
         let mut b = G474 {
@@ -260,15 +307,16 @@ mod tests {
         assert_eq!(b.io.map[&MUX], 27);
         assert_eq!(b.io.map[&(UART + 12)], 139);
         assert_eq!(b.io.map[&0xe000_e100], 1 << 11);
+        let last = if cfg!(feature = "g4-32k") { 0x2000_7fc0 } else { 0x2001_7fc0 };
         for (start, n) in [
             (0x10000000, 4),
-            (0x20017fc1, 64),
+            (last + 1, 64),
             (0x20000000, 0),
             (0x20000000, 65),
         ] {
             assert_eq!(b.dma_start(start, n), Err(SsResult::Invalid))
         }
-        b.dma_start(0x20017fc0, 64).unwrap();
+        b.dma_start(last, 64).unwrap();
         assert_eq!(b.io.map[&(CH1 + 8)], UART + 0x28);
         assert_eq!(b.io.map[&CH1], 0x9b);
         assert_eq!(b.dma_start(0x20000000, 1), Err(SsResult::Busy));

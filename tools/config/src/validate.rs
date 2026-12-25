@@ -53,6 +53,25 @@ fn valid_budget(b: u32, r: u32, required: bool) -> bool {
     (!required && b == 0 && r == 0) || (b > 0 && b <= r && r <= MAX_INTERVAL)
 }
 
+impl Hardware {
+    pub fn chip(&self) -> Result<chip::Chip<'_>, Diagnostic> {
+        if let Some(c) = chip::profile(&self.mcu) {
+            if self.target.is_some() {
+                return Err(error(
+                    "SS203",
+                    "target",
+                    "reviewed built-in MCU profile cannot be overridden by hardware.target",
+                ));
+            }
+            return Ok(*c);
+        }
+        if let Some(target) = &self.target {
+            return target.resolve(&self.mcu, &self.package);
+        }
+        Err(error("SS202", "mcu", "unsupported reference part"))
+    }
+}
+
 impl Project {
     pub fn source<'a>(&'a self, from: &'a str) -> Option<&'a str> {
         match from.strip_prefix('@') {
@@ -70,9 +89,8 @@ impl Project {
         let a = self.system.apps.iter().find(|a| a.name == app)?;
         Some((a, a.ports.iter().find(|p| p.name == port)?))
     }
-    pub fn chip(&self) -> Result<&'static chip::Chip, Diagnostic> {
-        chip::profile(&self.hardware.mcu)
-            .ok_or_else(|| error("SS202", "mcu", "unsupported reference part"))
+    pub fn chip(&self) -> Result<chip::Chip<'_>, Diagnostic> {
+        self.hardware.chip()
     }
     /// Keep the smaller exception stack opt-in and topology dependent.
     /// CPU and application stacks are separate. This selects a reservation,
@@ -140,7 +158,7 @@ impl Project {
             return Err(error("SS301", "version", "expected schema v1"));
         }
         let chip = self.chip()?;
-        let rates = self.validate_clocks(chip)?;
+        let rates = self.validate_clocks(&chip)?;
         if let Some(v) = &h.vendor {
             v.validate(self)?;
         }
@@ -252,7 +270,7 @@ impl Project {
                 "CPU reference models have no board pin or peripheral bindings",
             ));
         }
-        let mpu = chip.mpu;
+        let mpu = chip.supports_mpu();
         if h.ram_bank == RamBank::Dtcm && (chip.driver != "h743" || h.ram_bytes > 128 * 1024) {
             return Err(error(
                 "SS209",
@@ -340,8 +358,10 @@ impl Project {
                     "invalid, duplicate or kernel-reserved peripheral",
                 ));
             }
+            d.check_events().map_err(|e|error("SS205",&field,e))?;
             if d.irq
                 .is_some_and(|n| n >= chip.irq_count || !irqs.insert(n))
+                || !chip.compact_stm32()&&d.event_bus()&&crate::routing::i2c(&d.name)&&d.irq.is_none_or(|n|n+1>=chip.irq_count||!irqs.insert(n+1)||protected&&chip.budget_timer().is_some_and(|(_,line)|line==n+1))
                 || d.dma.as_ref().is_some_and(|d| !dma.insert(d))
             {
                 return Err(error(
@@ -384,7 +404,7 @@ impl Project {
             return Err(error("SS304", "build.opt", "invalid optimization level"));
         }
         if k.mpu && !mpu {
-            return Err(error("SS305", "kernel.mpu", "MPU unavailable"));
+            return Err(error("SS305", "kernel.mpu", "MPU switching unavailable in this port"));
         }
         if protected
             && (!k.mpu
@@ -435,7 +455,7 @@ impl Project {
         let mut count = 0;
         // Check package requirements before any permissions derived from them,
         // so a mismatch points to the manifest interface that must be fixed.
-        self.validate_drivers(chip, &devices)?;
+        self.validate_drivers(&chip, &devices)?;
         let mut used = BTreeMap::new();
         let mut ipc_count = 0;
         let mut event_link_count = 0usize;
@@ -458,17 +478,21 @@ impl Project {
             }
             if !a.libraries.is_empty()
                 && (protected
-                    || !a.sources.iter().any(|x| x.ends_with(".rs"))
+                    || (a.libraries.iter().any(|l| *l != Library::Usb) && !a.sources.iter().any(|x| x.ends_with(".rs")))
                     || a.libraries.iter().collect::<BTreeSet<_>>().len() != a.libraries.len())
             {
-                return Err(error("SS329",format!("{field}.libraries"),"third-party extensions require a Standard Rust application and distinct library names"));
+                return Err(error("SS329",format!("{field}.libraries"),"third-party extensions require Standard and distinct library names. The USB CDC adapter also supports C. Other libraries require Rust"));
+            }
+            if a.libraries.contains(&Library::Usb) && (!self.usb_enabled() ||
+                !a.permissions.iter().any(|p| h.controller(&p.device)=="USB" && p.exclusive)) {
+                return Err(error("SS329",format!("{field}.libraries"),"CDC requires the exclusive USB owner and a configured USB device"));
             }
             if a.sources
                 .iter()
                 .any(|src| crate::vendor::reference_path(src))
             {
                 return Err(error("SS341", format!("{field}.sources"),
-                    "cubemx is a reference tree; select supported STM32 components under hardware.vendor"));
+                    "select CubeMX and drivers/stm32 sources explicitly through hardware.vendor"));
             }
             if a.sources.iter().any(|src| !portable_source(src)) {
                 return Err(error(
@@ -746,7 +770,53 @@ impl Project {
                 }
             }
         }
+        self.check_flash_owner()?;
         for (i, (source, resolved)) in h.devices.iter().zip(&devices).enumerate() {
+            if source.name=="DMA2D" && resolved.enabled && !used.get("DMA2D").is_some_and(|(_,e)| *e){
+                return Err(error("SS208",format!("devices[{i}]"),"enabled DMA2D requires one exclusive surface owner"));
+            }
+            if source.name=="FMC" && resolved.enabled && !used.get("FMC").is_some_and(|(_,e)| *e){
+                return Err(error("SS208",format!("devices[{i}]"),"enabled FMC requires an exclusive SDRAM owner"));
+            }
+            if crate::lptim::instance(&source.name)&&resolved.enabled&&!used.get(source.name.as_str()).is_some_and(|(_,e)|*e){
+                return Err(error("SS208",format!("devices[{i}]"),"LPTIM needs an exclusive read and write owner"));
+            }
+            if source.name == "USB" && resolved.enabled && !used.get("USB").is_some_and(|(_,exclusive)| *exclusive) {
+                return Err(error("SS208",format!("devices[{i}]"),"USB needs one exclusive application owner"));
+            }
+            if let Some(can) = &resolved.can {
+                let issue = |message| error("SS208", format!("devices[{i}]"), message);
+                if !used
+                    .get(source.name.as_str())
+                    .is_some_and(|(_, exclusive)| *exclusive)
+                {
+                    return Err(issue("CAN tickets require an exclusive application owner"));
+                }
+                let mut reads = s
+                    .apps
+                    .iter()
+                    .flat_map(|a| &a.permissions)
+                    .filter(|p| {
+                        h.controller(&p.device) == source.name && p.rights.contains(&Right::Read)
+                    })
+                    .peekable();
+                if reads.peek().is_some() {
+                    for (lo, hi) in can.ranges() {
+                        if !reads.clone().any(|g| g.first <= lo && hi <= g.last) {
+                            return Err(issue("CAN receive grant must cover every accepted filter, including extended ID bit 31"));
+                        }
+                    }
+                }
+            }
+            if source.routed(chip.driver)&&crate::routing::timer(&source.name)
+                && !s.apps.iter().flat_map(|a|&a.permissions).any(|g|h.controller(&g.device)==source.name
+                   &&g.exclusive&&g.rights.contains(&Right::Manage)&&g.first==0&&g.last==0) {
+                return Err(error("SS208",format!("devices[{i}]"),"routed timer needs one exclusive owner with manage on 0 to start"));
+            }
+            if crate::routing::uart(&source.name) && source.event_bus()
+                && !used.get(source.name.as_str()).is_some_and(|(_, exclusive)| *exclusive) {
+                return Err(error("SS208",format!("devices[{i}]"),"event_irq on UART needs an exclusive application owner"));
+            }
             if source.uart_rx_irq()
                 && !s.apps.iter().flat_map(|a| &a.permissions).any(|p| {
                     h.controller(&p.device) == source.name
@@ -760,14 +830,14 @@ impl Project {
                     "rx_irq requires an exclusive application owner with UART read permission",
                 ));
             }
-            if matches!(source.name.as_str(), "SDIO" | "SDMMC1")
-                && resolved.parameter == 1
+            if matches!(source.name.as_str(), "SDIO" | "SDMMC1" | "SDMMC2" | "QUADSPI")
+                && resolved.parameter != 0
                 && !used.contains_key(source.name.as_str())
             {
                 return Err(error(
                     "SS208",
                     format!("devices[{i}]"),
-                    "read_blocks requires a read-only owner",
+                    "block mode requires an exclusive owner",
                 ));
             }
         }
@@ -854,7 +924,7 @@ impl Project {
         self.partitions()?;
         self.validate_services()?;
         if chip.bare() {
-            self.validate_bare(chip)?;
+            self.validate_bare(&chip)?;
         }
         let mut commands = BTreeSet::new();
         for cmd in &s.commands {

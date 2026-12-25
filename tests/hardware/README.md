@@ -1,5 +1,7 @@
 # 授权台架流程
 
+**先检查现有启动布局。** STM32 参考镜像从 `0x08000000` 写入。使用板载升级程序的目标不能直接套用这些烧录步骤。先核对[保留区域](../../docs/SAFETY_MANUAL.md#已有启动程序的板卡)和[实际型号](../../docs/KNOWN_ISSUES.md)。归档名 `g474rc` 指构建配置，当前这块参考板为 RET6。
+
 runner.py 默认只打印计划，绝不自动发现或写入芯片。先目视确认型号、容量、电源、共地、BOOT、NRST、SWD、探针序号、板卡标识和 UART 连线。与用户确认目标和外设后才可加 --execute、--confirm MCU@board 和 --probe 序号。串口监控改用 --port COMn，支持 --seconds 和 --expect。debug 启动本地 OpenOCD 并复位暂停，GDB 客户端命令见预演输出。无安全选项或读保护操作。
 
 ```powershell

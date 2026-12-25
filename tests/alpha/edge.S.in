@@ -1,0 +1,57 @@
+/* Lab only. The exception frame already preserves r0-r3 and r12. No
+ * out-of-line call or stack allocation. There is no application pointer.
+ * The recorded span omits the first load and the final aggregate update.
+ * Slots = SVC, SysTick, PendSV, TIM5 compare, synchronous fault, other IRQ.
+ * The first SVC starts the OS and is classified separately (slot 6). */
+.macro edge_begin slot
+    ldr r12, =0x40000c24
+    ldr r2, [r12]
+    ldr r3, =@BASE@
+    str r2, [r3, #8]
+    movs r0, #\slot
+.if \slot == 0
+    tst lr, #4
+    it eq
+    moveq r0, #6
+.endif
+    str r0, [r3, #12]
+.if \slot == 3
+    ldr r0, [r3, #16]
+    cmp r0, #64
+    bhs .Ledge_full\@
+    add r1, r3, #128
+    add r1, r1, r0, lsl #4
+    str r2, [r1]
+    ldr r2, [r12, #16]      /* CCR1 */
+    str r2, [r1, #4]
+    ldr r2, [r12, #-20]     /* SR */
+    str r2, [r1, #8]
+    ldr r2, [r12, #-24]     /* DIER */
+    str r2, [r1, #12]
+    adds r0, #1
+    dmb
+    str r0, [r3, #16]
+.Ledge_full\@:
+.endif
+.endm
+
+.macro edge_end
+    ldr r3, =@BASE@
+    ldr r0, [r3, #12]
+    add r1, r3, #32
+    cmp r0, #6
+    bhi .Ledge_skip\@
+    add r1, r1, r0, lsl #3
+    ldr r2, [r1]
+    adds r2, #1
+    str r2, [r1]
+    ldr r0, [r1, #4]
+    ldr r2, [r3, #8]
+    ldr r12, =0x40000c24
+    ldr r3, [r12]
+    subs r3, r3, r2
+    cmp r3, r0
+    it hi
+    strhi r3, [r1, #4]
+.Ledge_skip\@:
+.endm

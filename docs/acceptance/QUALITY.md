@@ -1,6 +1,6 @@
 # 工程覆盖与源码复核
 
-[工程验收](MATRIX.md) · [C 覆盖原始统计](../../tests/acceptance/validation/coverage-current.json) · [内核条件方向](../../tests/acceptance/validation/coverage_kernel.json) · [函数及审查摘要](../../tests/acceptance/validation/review-device.json)
+[工程验收](MATRIX.md) · [C 覆盖原始统计](../../tests/alpha/results/coverage.json) · [内核条件方向](../../tests/acceptance/validation/coverage_kernel.json) · [函数及审查摘要](../../tests/alpha/results/review.json)
 
 ## 主机 C 程序
 
@@ -12,11 +12,21 @@ LLVM 23.1.8，O0，分开构建。只对目标文件插桩，主机替身及同�
 | [console_tx](../../tests/host/console_scenarios.c) | [console.c](../../examples/shell/console.c) | 2/2 | 83/83 | 50/50 | 11/11 | — |
 | [diagnostics](../../tests/host/service_io.c) | [ss_diagnostics.c](../../sdk/c/src/ss_diagnostics.c) | 4/4 | 63/63 | 42/42 | 13/13 | — |
 | [max6675](../../tests/host/max6675.c) | [max6675.c](../../examples/driver/max6675.c) | 1/1 | 21/21 | 10/10 | 2/2 | — |
+| [media_QUADSPI_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 104/105 | 95/101 | 19/21 | [35,10](../../sdk/c/src/ss_media.c#L35)、[88,30](../../sdk/c/src/ss_media.c#L88) |
+| [media_QUADSPI_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 134/136 | 123/123 | 21/21 | — |
+| [media_SDIO_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 108/109 | 98/105 | 20/23 | [35,10](../../sdk/c/src/ss_media.c#L35)、[88,30](../../sdk/c/src/ss_media.c#L88)、[181,48](../../sdk/c/src/ss_media.c#L181) |
+| [media_SDIO_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 138/140 | 127/127 | 23/23 | — |
+| [media_SDMMC1_0](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 108/109 | 98/105 | 20/23 | [35,10](../../sdk/c/src/ss_media.c#L35)、[88,30](../../sdk/c/src/ss_media.c#L88)、[181,48](../../sdk/c/src/ss_media.c#L181) |
+| [media_SDMMC1_1](../../tests/alpha/media_adapter.c) | [ss_media.c](../../sdk/c/src/ss_media.c) | 7/7 | 138/140 | 127/127 | 23/23 | — |
 | [memory](../../tests/host/memory.c) | [ss_memory.c](../../sdk/c/src/ss_memory.c) | 4/4 | 46/46 | 14/14 | N/A | — |
+| [multi_routes](../../tests/alpha/storage.c) | [ss_store.c](../../sdk/c/src/ss_store.c) | 9/9 | 148/148 | 68/68 | 10/10 | — |
+| [multi_worker](../../tests/alpha/storage.c) | [ss_storage.c](../../sdk/c/src/ss_storage.c) | 18/18 | 346/346 | 254/254 | 53/53 | — |
 | [shell_1](../../tests/host/shell_bounds.c) | [ss_shell.c](../../sdk/c/src/ss_shell.c) | 18/18 | 531/563 | 304/319 | 92/93 | [255,41](../../sdk/c/src/ss_shell.c#L255) |
 | [shell_2](../../tests/host/shell_bounds.c) | [ss_shell.c](../../sdk/c/src/ss_shell.c) | 18/18 | 531/563 | 305/319 | 93/93 | — |
-| [storage](../../tests/host/service_io.c) | [ss_storage.c](../../sdk/c/src/ss_storage.c) | 12/12 | 212/212 | 178/178 | 43/43 | — |
+| [storage](../../tests/host/service_io.c) | [ss_storage.c](../../sdk/c/src/ss_storage.c) | 12/18 | 216/346 | 182/254 | 43/53 | [262,9](../../sdk/c/src/ss_storage.c#L262)、[262,27](../../sdk/c/src/ss_storage.c#L262)、[321,9](../../sdk/c/src/ss_storage.c#L321)、[321,23](../../sdk/c/src/ss_storage.c#L321)、[327,16](../../sdk/c/src/ss_storage.c#L327)、[327,49](../../sdk/c/src/ss_storage.c#L327)、[328,16](../../sdk/c/src/ss_storage.c#L328)、[364,9](../../sdk/c/src/ss_storage.c#L364)、[364,27](../../sdk/c/src/ss_storage.c#L364)、[364,43](../../sdk/c/src/ss_storage.c#L364) |
 | [tmp102](../../tests/host/tmp102.c) | [tmp102.c](../../community/tmp102/drivers/tmp102/tmp102.c) | 5/5 | 81/81 | 36/36 | 8/8 | — |
+
+multi_worker 的两个测试程序链接同一个插桩目标文件，第二个程序为 [旧式同步接口回归](../../tests/host/service_io.c)。仅合并该同一目标的原始计数。multi_routes 用两个客户端和两个日志通道，另起进程分别注入取消及计数器饱和。SDIO、SDMMC1 与 QUADSPI 分列只读和可写配置。只读配置的写入能力是编译常量，无法进入已编程状态。第 35、88 行和卡轮询中第 181 行的未配对条件仍保留在各自分母中。仅读取时 WAIT 保持当前读状态，状态切换且继续 WAIT 的分支只在可写配置中观察到。单独的 storage 行只包含原接口测试，新增分步入口在 multi_worker 行重新统计。详见[复核清单](../ALPHA_REVIEW.md)。
 
 存储和诊断使用单槽替身注入端口错误、过期、无效长度与元数据、返回队列满及计数回绕。核对拒绝操作不改变文件、部分失败不返回数据、无效应答不覆写调用者输出、满队列只重发应答。这些测试不覆盖真实介质故障或调度器并发。双应用通信另见[三板示例](../../examples/multiboard_demo/system.toml)。
 
@@ -42,23 +52,23 @@ LLVM 23.1.8，O0，分开构建。只对目标文件插桩，主机替身及同�
 | 层 | 文件 | 函数 | 超过 15 | 最高值与例子 | 审查点 |
 | --- | ---: | ---: | ---: | --- | ---: |
 | app | 3 | 40 | 0 | 15 [send](../../app/src/ports.rs#L195) | 0 |
-| arch/arm | 30 | 206 | 12 | 69 [service_call](../../arch/arm/services.rs#L254) | 75 |
+| arch/arm | 32 | 211 | 13 | 69 [service_call](../../arch/arm/services.rs#L254) | 78 |
 | arch/common | 2 | 17 | 2 | 24 [call](../../arch/common/runtime.rs#L104) | 20 |
 | arch/riscv | 3 | 2 | 0 | 2 [idle](../../arch/riscv/frame.rs#L44) | 9 |
 | arch/xtensa | 4 | 2 | 0 | 2 [idle](../../arch/xtensa/frame.rs#L62) | 7 |
 | comm | 7 | 107 | 0 | 12 [new](../../comm/src/events.rs#L25) | 0 |
 | community/storage | 3 | 9 | 1 | 23 [Media_Resolve](../../community/storage/media_internal.h#L7) | 0 |
 | core | 2 | 10 | 0 | 12 [try_from](../../core/src/usb.rs#L25) | 0 |
-| driver | 6 | 60 | 0 | 15 [read](../../driver/src/sector.rs#L99) | 0 |
+| driver | 7 | 71 | 1 | 22 [call](../../driver/src/media.rs#L178) | 0 |
 | dynamic | 1 | 17 | 0 | 12 [reserve](../../dynamic/src/lib.rs#L134) | 0 |
 | kernel | 7 | 92 | 0 | 14 [apply](../../kernel/src/time.rs#L357) | 0 |
 | multicore | 3 | 46 | 0 | 14 [new](../../multicore/src/local.rs#L22) | 0 |
 | platform/esp32 | 6 | 21 | 0 | 4 [print](../../platform/esp32/diagnostic.rs#L4) | 20 |
-| platform/stm32 | 20 | 171 | 14 | 77 [transfer](../../platform/stm32/src/f407.rs#L284) | 0 |
-| sdk | 7 | 157 | 1 | 66 [Shell_Execute](../../sdk/c/src/ss_shell.c#L438) | 120 |
+| platform/stm32 | 21 | 189 | 15 | 77 [transfer](../../platform/stm32/src/f407.rs#L312) | 0 |
+| sdk | 10 | 190 | 2 | 66 [Shell_Execute](../../sdk/c/src/ss_shell.c#L438) | 132 |
 | service | 10 | 76 | 0 | 13 [receive](../../service/extensions/src/udp.rs#L83) | 0 |
-| tools/cli | 40 | 282 | 59 | 110 [compile](../../tools/cli/src/build.rs#L404) | 0 |
-| tools/config | 20 | 128 | 20 | 316 [validate](../../tools/config/src/validate.rs#L131) | 0 |
+| tools/cli | 41 | 285 | 61 | 112 [compile](../../tools/cli/src/build.rs#L407) | 0 |
+| tools/config | 21 | 144 | 23 | 316 [validate](../../tools/config/src/validate.rs#L131) | 0 |
 | tools/verify | 10 | 46 | 15 | 216 [inspect](../../tools/verify/src/lib.rs#L56) | 0 |
 
 范围包括实际 SDK 输入内的 Rust、C、汇编实现及可选文件系统适配器的本地代码。排除显式测试模块、模型文件、一般声明头、外部库、示例、GUI 和生成代码。每条超过 15 的函数记录在摘要的 `over_limit` 中。针对 ARM 的系统调用分发、设备传输和 Shell 分发，按命令逐条复核调用者权限、长度、拒绝后的副作用、锁和清理，结合对应分支测试与最终链接布局。对长配置验证函数优先补拒绝反例。没有单纯为降低数字而改动稳定内核。
