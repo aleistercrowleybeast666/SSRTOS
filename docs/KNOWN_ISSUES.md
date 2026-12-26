@@ -4,6 +4,8 @@
 
 **通用目标只支持 flat Standard**　DB.6.0.150 的 2,442 条 Cortex-M 引用中已有 215 条原生适配。其余 2,227 条包含 22 条 RAM 仅 2 KiB 的 L0 引用，低于当前 4 KiB 配置下限。通过配置检查仍可能在链接时超出容量。[29 个代表型号](../tests/engineering/cubemx-universal.json)和 [7 个 HAL/LL 工程](../tests/engineering/vendor-cubemx-hal-ll.json)只做离线交叉构建与 ELF 核查。通用目标使用复位时钟，没有原生外设和 Protected 适配，实板状态为 `NOT RUN`。
 
+**旧源码包**　`preview-8f9849f` 中的源码 SDK 缺 `_release/manifest.json`，解压后虽能编译 CLI，默认新建独立工程会得到 `SS640`。请使用[新工程预览的分包](WINDOWS.md#当前工程包)。旧版 Windows 便携包有单独的项目 SDK 清单。
+
 **旧通用工程**　使用旧生成器的 F328、U5、H7R/S 工程应复查主 RAM 上限和起址。遇到 `SS203` 时，在新目录按原始型号和驱动包生成配置，逐条比较 `hardware.toml`，保留应用改动。旧快照缺少目标摘要会显示 `UNKNOWN`。串口等设备需要显式绑定。SSRTOS 仅为 HAL 提供只读 `HAL_RCC_Get{SysClock,HCLK,PCLK1,PCLK2}Freq` 桥接。依赖 `HAL_RCCEx_Get*Freq` 的 H7 初始化需另行评估，见[厂商驱动说明](STM32_VENDOR.md)。
 
 **历史 Git 提交中的 MAX6675 / TMP102 溯源限制**　17 个历史 `NOASSERTION` 相关文件（`MAX6675`、`TMP102` 及对应测试）已在 `87d0dd5` 从当前源码树彻底移除，且由 [withheld.json](withheld.json) 摘要表与 `kit_layout.eligible()` 在所有 SDK/发布包打包与核验中硬性拦截，当前工作树与分发制品均不含这些文件。但 `87d0dd5` 之前的 Git 历史提交（`e77ccea..bad8383`，含原远端 `origin/main` `e711c76`）仍保留历史对象；在维护者确认是否重写公开历史前，勿直接将含旧历史的仓库设为公开，详见 [LICENSE_REVIEW.md](LICENSE_REVIEW.md)。

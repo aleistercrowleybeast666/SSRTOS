@@ -1,5 +1,7 @@
 # Windows x64 工程包
 
+当前移植分支请先看[工程预览](#当前工程包)与[交接复核](HANDOFF.md)。历史 Alpha 分包、证据和命令只适用于各自的提交。
+
 ## v0.1.0-alpha.1 选择和核对
 
 首次试用只需要 **windows-x64**。这是含 SDK 的便携开发包。环境要求见[依赖和使用范围](#依赖和使用范围)。解压到短路径。按自己的安装位置设置 `SS_TOOLS`，也可以直接使用 PATH。首次使用可从 [Alpha 的三步示例](ALPHA_RELEASE.md#先运行一个工程)开始。
@@ -44,13 +46,22 @@ ss doctor
 
 ## 当前工程包
 
-在仓库根目录用 PowerShell 7 执行 `./scripts/build-release.ps1 -OutputDirectory dist/reference -VSCode`。该参数让 VSIX、Windows SDK 和摘要保存在单独目录。构建需要干净的 Git 修订、[工具链及第三方依赖](DEPENDENCIES.md)及前端构建依赖。测试使用新临时目录，核对独立 CLI、原生窗口、隔离的扩展宿主和文件清单，不操作台架。
+在仓库根目录用 PowerShell 7 执行以下命令。构建需要干净的 Git 修订、[工具链及第三方依赖](DEPENDENCIES.md)及前端构建依赖。请选用全新目标目录。工程预览将 Windows 便携包、安装器、VSIX、SDK 源码包和示例包写入 `dist/preview-<短提交号>`，不改旧包。已有同名目录时，可用 `python scripts/local_preview.py --archive <新生成的Windows包> --out <另一新目录>` 单独分包。手动检查历史包时使用包的提交号。
+
+```powershell
+./scripts/build-release.ps1 -LocalPreview -VSCode
+$preview = "dist/preview-$(git rev-parse --short=7 HEAD)"
+python scripts/local_preview.py --check $preview
+python tests/engineering/source_preview.py $preview
+```
+
+`-LocalPreview` 核对当前源码、许可与移植证据，保留 `HOLD`。不带此参数的 Alpha 路径仍会核对冻结的历史输入。源码包完整解压后必须保留 `_release/manifest.json` 和本地依赖目录，否则默认复制源码的工程无法生成。源码包测试额外传入 `--db <CubeMX的db/mcu目录>` 可验证通用 L476 工程。
 
 拿到单份 `SSRTOS-0.1.0-windows-x64.zip` 时先核对提供方的 SHA-256 和 Git 版本，完整解压后在含 `manifest.json` 的根目录执行以下命令。套件内的 CLI 与 VSIX 使用相同的平台和配置后端。编译器、QEMU 和 Lean 仍使用独立安装的工具链。
 
 ```powershell
 python scripts/release.py --check-installed
-python tests/acceptance/scope.py --check --negative
+python scripts/stm32_support.py --check
 . ./scripts/env.ps1
 ss doctor
 ```

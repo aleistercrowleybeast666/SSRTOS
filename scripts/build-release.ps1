@@ -1,5 +1,6 @@
 # Local Windows x64 engineering kit. Requires a committed source snapshot.
-param([switch]$Test, [switch]$VSCode, [ValidateNotNullOrEmpty()][string]$OutputDirectory = 'dist')
+param([switch]$Test, [switch]$VSCode, [ValidateNotNullOrEmpty()][string]$OutputDirectory = 'dist',
+      [switch]$LocalPreview)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ui-tools.ps1')
 Push-Location $env:SSRTOS_SDK
@@ -7,9 +8,12 @@ $priorOffline = $env:CARGO_NET_OFFLINE
 $priorInstall = $env:RUSTUP_AUTO_INSTALL
 $priorFlags = $env:CARGO_ENCODED_RUSTFLAGS
 try {
-    $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory, $env:SSRTOS_SDK)
     $before = git rev-parse HEAD
     Assert-SSRTOSCommand 'Git revision'
+    if ($LocalPreview -and -not $PSBoundParameters.ContainsKey('OutputDirectory')) {
+        $OutputDirectory = Join-Path 'target' ('local-preview-' + $before.Substring(0,7))
+    }
+    $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory, $env:SSRTOS_SDK)
     python scripts/release.py --check-sources
     Assert-SSRTOSCommand 'SDK source inventory'
     python scripts/check-review.py --records-only --assurance
@@ -42,8 +46,13 @@ try {
     $checks = @('--records-only')
     if ($Test -or $VSCode) { $checks = @('--desktop') }
     if ($VSCode) { $checks += '--vscode' }
+    if ($LocalPreview) { $checks += '--local-preview' }
     python scripts/check-release.py --archive $archive @checks
     Assert-SSRTOSCommand 'Fresh package validation'
+    if ($LocalPreview) {
+        python scripts/local_preview.py --archive $archive
+        Assert-SSRTOSCommand 'Local engineering preview'
+    }
 } finally {
     $env:CARGO_ENCODED_RUSTFLAGS = $priorFlags
     $env:CARGO_NET_OFFLINE = $priorOffline

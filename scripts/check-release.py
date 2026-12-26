@@ -108,7 +108,7 @@ Write-Output $env:Path
     print("PASS PowerShell tool discovery, missing root and repeat loading", flush=True)
 
 
-def smoke(archive, desktop, extension, records_only=False):
+def smoke(archive, desktop, extension, records_only=False, *, local_preview=False):
     with tempfile.TemporaryDirectory(prefix="ss-rel-") as temp:
         work = Path(temp).resolve()
         sdk = work / "套件 SDK"
@@ -136,7 +136,18 @@ def smoke(archive, desktop, extension, records_only=False):
         invoke(sys.executable, sdk / "scripts/release.py", "--check-installed")
         invoke(sys.executable, sdk / "tools/vscode/sdk_docs.py", "--check", "--vsix", tools / kit.VSIX)
         acceptance = sdk / "tests/acceptance"
-        if "tests/acceptance/scope.py" in info["files"]:
+        if local_preview:
+            # The historical Alpha replay remains pinned to its original sources.
+            import local_preview as preview
+            bound, _ = preview.windows(archive, current=False)
+            ensure(bound == info, "local preview changed after unpack")
+            for check, args in (("scripts/alpha_rights.py", ()),
+                                ("scripts/stm32_support.py", ("--check",)),
+                                ("tests/engineering/support_table.py", ())):
+                invoke(sys.executable, sdk / check, *args)
+            print("PASS local preview source, rights and STM32 evidence. "
+                  "HOLD. No Alpha lineage, hardware or publication claim.", flush=True)
+        elif "tests/acceptance/scope.py" in info["files"]:
             for script, args in (
                 ("board_delta", ("--check", "--negative")),
                 ("protected_elf", ("--current", "--check")), ("host_evidence", ("--current",)),
@@ -205,7 +216,9 @@ if __name__ == "__main__":
     parser.add_argument("--desktop", action="store_true")
     parser.add_argument("--vscode", action="store_true")
     parser.add_argument("--records-only", action="store_true", help="skip Windows binaries and compiler checks")
+    parser.add_argument("--local-preview", action="store_true",
+                        help="check current engineering sources and evidence. No historical Alpha approval")
     args = parser.parse_args()
     if args.records_only and (args.desktop or args.vscode):
         parser.error("--records-only cannot run desktop or VS Code checks")
-    smoke(args.archive.resolve(), args.desktop, args.vscode, args.records_only)
+    smoke(args.archive.resolve(), args.desktop, args.vscode, args.records_only, local_preview=args.local_preview)

@@ -13,6 +13,7 @@
 | IOC 评估、预览与创建 | [14 例中 11 例不一致](../tests/engineering/handoff-ioc-before.json)，含冲突的料号、封装、引脚及无法兑现的启用请求 | `12ce0ac` 统一校验和提示，[14 例符合预期](../tests/engineering/handoff-ioc.json)，包括预期拒绝 |
 | 通用平台数据和厂商包 | [22 例中 17 例偏离预期](../tests/engineering/target-integrity-before.json)，可混用部分目标参数或指定不存在的实例 | `f21fc3b` 绑定生成参数和本机输入，修正部分 RAM 窗口与向量表约束，[22 例符合预期](../tests/engineering/target-integrity.json) |
 | SSStudio | 新通用工程没有原生设备行，无法在 GUI 里创建第一个直调实例 | `3536f07` 增加显式添加和移除，F446 工程已实际预览、应用、交叉构建、复核和撤销。操作见[厂商驱动](STM32_VENDOR.md#在-ssstudio-中接入通用目标) |
+| 独立源码包 | 旧包可离线编译 CLI，但默认 `ss new` 因缺 `_release/manifest.json` 返回 `SS640` | 保留旧包 2,552 份文件逐字节不变，只在临时目录补齐标准分包清单和摘要即可新建。当前预览改用[完整分包流程](WINDOWS.md#当前工程包) |
 | 端口变异测试 | F407 中断数量的替换位置不再唯一，原脚本中途退出 | 限定 F407 上下文，63 个源代码和 14 个汇编、链接错误样本均按预期拒绝 |
 | 支持数量 | 目录数与原生数重叠，系列统计遗漏原始 Family 分组 | 按[原始目录和构建结果](STM32_SUPPORT.md)生成。另以 18 个错误汇总样本复核，拒绝错误证据 |
 
