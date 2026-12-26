@@ -1,0 +1,207 @@
+{
+  "monitor_at_review": "ab2543dcd65a35fc088c6cfd05c4db7edfc75b3a6ead4b7dd9eefee14aae037b",
+  "results": [
+    {
+      "accepted_frames": 42,
+      "clock": null,
+      "delta": {
+        "budgets": 529,
+        "faults": 528,
+        "log_overwrites": 21140,
+        "missed": 0,
+        "pulses": 1057,
+        "restarts": 1057,
+        "rounds": 2114
+      },
+      "elapsed_ms": 147242,
+      "elf": "bfb592e08787ddc10373c2317d5e15fdd4578717a62c63851ec89d6bff2eca40",
+      "endpoints": {
+        "boots": [
+          2,
+          2
+        ],
+        "finish_utc": "2026-12-26T14:20:34+00:00",
+        "rounds": [
+          30,
+          2144
+        ],
+        "software_reset_before_start": true,
+        "start_utc": "2026-12-26T14:17:41+00:00",
+        "unchanged_boot_record": true
+      },
+      "field_review": {
+        "status": "N/A"
+      },
+      "gaps": [],
+      "groups": 5,
+      "inputs": "6f01768ad03792b4446398679a1d5020095ab84553a8c23a471a16d10b1e868e",
+      "journal": "1b7af429de5e1f19958e3ebf69f410d63093b9d695cc1fe22523db25a16efe56",
+      "late": [
+        2,
+        3,
+        4
+      ],
+      "model": "STM32F407VET6",
+      "original": {
+        "reason": "not a whole interval",
+        "status": "UNKNOWN"
+      },
+      "period": 24,
+      "planned": 5,
+      "rejected_frames": 278,
+      "sdk": "088eed6938df1257af52c19c918556dd314716ef88a0e5972bea6fc508264184",
+      "seconds": 120,
+      "since_boot": {
+        "first_recovery": 60,
+        "job_peak": 1,
+        "last_recovery": 60,
+        "max_recovery": 60,
+        "start_late": 0,
+        "supervisor_free": 7956,
+        "syscall_peak": 5900,
+        "worker_free": 8016
+      },
+      "site": "F4-A",
+      "source": "026b09d6ca7cae5947c0a64df083a07783fb06b7db4450a035ccbc4c4ed2ac5c",
+      "toolchain": "bf1e4ef11b4f78d88ee2844ef3d47d296da8f814bb30ff40a7fd6fc06987e89e",
+      "usable": 5
+    },
+    {
+      "accepted_frames": 40,
+      "clock": null,
+      "delta": {
+        "budgets": 506,
+        "faults": 506,
+        "log_overwrites": 20240,
+        "missed": 0,
+        "pulses": 1012,
+        "restarts": 1012,
+        "rounds": 2024
+      },
+      "elapsed_ms": 139161,
+      "elf": "bfb592e08787ddc10373c2317d5e15fdd4578717a62c63851ec89d6bff2eca40",
+      "endpoints": {
+        "boots": [
+          2,
+          2
+        ],
+        "finish_utc": "2026-12-26T14:20:56+00:00",
+        "rounds": [
+          31,
+          2055
+        ],
+        "software_reset_before_start": true,
+        "start_utc": "2026-12-26T14:18:11+00:00",
+        "unchanged_boot_record": true
+      },
+      "field_review": {
+        "status": "N/A"
+      },
+      "gaps": [],
+      "groups": 5,
+      "inputs": "6f01768ad03792b4446398679a1d5020095ab84553a8c23a471a16d10b1e868e",
+      "journal": "f319a3cd25b4edee6481bdab3371aab95c5df344ee29a9020e539679cb8ef885",
+      "late": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "model": "STM32F407VET6",
+      "original": {
+        "reason": "missing or late checkpoint",
+        "status": "UNKNOWN"
+      },
+      "period": 24,
+      "planned": 5,
+      "rejected_frames": 280,
+      "sdk": "088eed6938df1257af52c19c918556dd314716ef88a0e5972bea6fc508264184",
+      "seconds": 120,
+      "since_boot": {
+        "first_recovery": 60,
+        "job_peak": 1,
+        "last_recovery": 60,
+        "max_recovery": 60,
+        "start_late": 0,
+        "supervisor_free": 7956,
+        "syscall_peak": 5900,
+        "worker_free": 8016
+      },
+      "site": "F4-B",
+      "source": "e666aefa7df3a98018dc53dd0b5ffc48733664c92240e4aff924b58cbe715912",
+      "toolchain": "bf1e4ef11b4f78d88ee2844ef3d47d296da8f814bb30ff40a7fd6fc06987e89e",
+      "usable": 5
+    },
+    {
+      "accepted_frames": 0,
+      "clock": null,
+      "delta": {
+        "budgets": 375,
+        "faults": 375,
+        "log_overwrites": 15000,
+        "missed": 0,
+        "pulses": 750,
+        "restarts": 750,
+        "rounds": 1500
+      },
+      "elapsed_ms": 120000,
+      "elf": "bfb592e08787ddc10373c2317d5e15fdd4578717a62c63851ec89d6bff2eca40",
+      "endpoints": {
+        "boots": [
+          2,
+          2
+        ],
+        "finish_utc": "2026-12-26T14:23:32+00:00",
+        "rounds": [
+          54,
+          1554
+        ],
+        "software_reset_before_start": true,
+        "start_utc": "2026-12-26T14:21:14+00:00",
+        "unchanged_boot_record": true
+      },
+      "field_review": {
+        "status": "N/A"
+      },
+      "gaps": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "groups": 5,
+      "inputs": "6f01768ad03792b4446398679a1d5020095ab84553a8c23a471a16d10b1e868e",
+      "journal": "37cbff96e821a33d9a14578b6120e5e30c15d897d71d1f6c061fddd37b240f59",
+      "late": [],
+      "model": "STM32F407VET6",
+      "original": {
+        "reason": "telemetry gap",
+        "status": "UNKNOWN"
+      },
+      "period": 24,
+      "planned": 5,
+      "rejected_frames": 320,
+      "sdk": "088eed6938df1257af52c19c918556dd314716ef88a0e5972bea6fc508264184",
+      "seconds": 120,
+      "since_boot": {
+        "first_recovery": 60,
+        "job_peak": 1,
+        "last_recovery": 46,
+        "max_recovery": 60,
+        "start_late": 0,
+        "supervisor_free": 7956,
+        "syscall_peak": 5900,
+        "worker_free": 8016
+      },
+      "site": "F4-C",
+      "source": "0bc3a588d76cf58d48d32ec2d27599ac0c454362f3c98b18a0a40711175fff75",
+      "toolchain": "bf1e4ef11b4f78d88ee2844ef3d47d296da8f814bb30ff40a7fd6fc06987e89e",
+      "usable": 0
+    }
+  ],
+  "schema": 1,
+  "scope": "Separate physical intervals, no aggregation. Watermarks and peaks include warm-up.",
+  "test": "d549fa6a1a082fa11ed0956f44d3c2a5bd6e620a69c868b77e109fd203c5f963",
+  "version": "5264e282e843230726331f8b5422bb75e3c7f2da74e3bdb47a25d2e7567030a5"
+}

@@ -1,0 +1,97 @@
+{
+  "elf": "bfb592e08787ddc10373c2317d5e15fdd4578717a62c63851ec89d6bff2eca40",
+  "jobs": [
+    {
+      "batches": [
+        {
+          "digest": "808d6515a883c209596d4a345ed7f19546aeae8fd4d4062bcdb01d56ad938a06",
+          "regression": false,
+          "rejected": 55,
+          "rounds": [
+            1643,
+            1667
+          ],
+          "unit_matches": 13,
+          "utc": "2026-12-26T14:23:41+00:00",
+          "valid": 9
+        },
+        {
+          "digest": "0f9838720bff339ed907c134032899b1a533cc39a642f54c67ac72a75d00bb0e",
+          "regression": false,
+          "rejected": 56,
+          "rounds": [
+            1674,
+            1695
+          ],
+          "unit_matches": 14,
+          "utc": "2026-12-26T14:23:44+00:00",
+          "valid": 8
+        },
+        {
+          "digest": "47b79981e6c8ec656596baa6322f1a4619c051e5676ad840f5eaf42978efee1e",
+          "regression": false,
+          "rejected": 56,
+          "rounds": [
+            1702,
+            1723
+          ],
+          "unit_matches": 14,
+          "utc": "2026-12-26T14:23:46+00:00",
+          "valid": 8
+        }
+      ],
+      "instance": "F4-C",
+      "profile": "f407ve",
+      "speed": 1000
+    },
+    {
+      "batches": [
+        {
+          "digest": "f50ee3a7443c8fcd54ef77ad00b078edc2e056f46ae070d7523d999aed843b2f",
+          "regression": false,
+          "rejected": 57,
+          "rounds": [
+            1748,
+            1772
+          ],
+          "unit_matches": 13,
+          "utc": "2026-12-26T14:23:50+00:00",
+          "valid": 7
+        },
+        {
+          "digest": "71adce6645ef0875278868e6f7945f0169e3ebdf3d6d6615ebdeb202a4aae308",
+          "regression": false,
+          "rejected": 59,
+          "rounds": [
+            1779,
+            1798
+          ],
+          "unit_matches": 14,
+          "utc": "2026-12-26T14:23:52+00:00",
+          "valid": 5
+        },
+        {
+          "digest": "5c49e98f6b977e8d49ab7c39beb1066db34610e803a61d93bdda7d4cdeb136c4",
+          "regression": false,
+          "rejected": 58,
+          "rounds": [
+            1811,
+            1835
+          ],
+          "unit_matches": 13,
+          "utc": "2026-12-26T14:23:55+00:00",
+          "valid": 6
+        }
+      ],
+      "instance": "F4-C",
+      "profile": "f407ve",
+      "speed": 500
+    }
+  ],
+  "method": "night.live on the installed diagnostic, three consecutive 64-read groups per speed, no halt or reset. Short samples only.",
+  "model": "STM32F407VET6",
+  "read_only": true,
+  "schema": 1,
+  "site": "F4-C",
+  "units": "kHz"
+}

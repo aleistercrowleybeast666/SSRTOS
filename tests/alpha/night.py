@@ -261,7 +261,7 @@ def validate_stop(board, state):
     return parse(state["job"], hz)
 
 
-def check_interval(board, start, samples, finish, seconds):
+def check_interval(board, start, samples, finish, seconds, *, field_clock=False):
     a, b = validate_stop(board, start), validate_stop(board, finish)
     prior, later = boot(board, start["ledger"]), boot(board, finish["ledger"])
     require(not finish["commanded_reset"] and (start["commanded_reset"] or b["rounds"] > a["rounds"]), "bounds")
@@ -288,8 +288,26 @@ def check_interval(board, start, samples, finish, seconds):
             n, count = r["rounds"], billing
     require(b["rounds"] >= n and b["counts_low"] + (b["counts_high"] << 32) >= count, "final regression")
     base = 0 if start["commanded_reset"] else a["rounds"]
-    require((b["rounds"] - base)*40 >= (seconds - 1)*500, "insufficient progress")
+    if field_clock:
+        # Only the separately reported 12 h port replay uses the dual-ended
+        # HSI screening bands from docs/acceptance/FIELD_REVIEW.md.
+        require(seconds == 43200 and not start["commanded_reset"], "wrong field interval")
+        review_clock(board, (b["rounds"] - base)*80, seconds*1000)
+        first, last = samples[0], samples[-1]
+        review_clock(board, (last["last"][6] - first["last"][6])*80,
+                     last["elapsed_ms"] - first["elapsed_ms"])
+    else:
+        require((b["rounds"] - base)*40 >= (seconds - 1)*500, "insufficient progress")
     return b
+
+
+def review_clock(board, rendered_ms, observed_ms):
+    # Relative deviation at most 1/100 (F407) or 3/640 (H743).
+    require(board in ("f407ve", "h743zi") and observed_ms > 0 and rendered_ms > 0,
+            "unsupported elapsed time")
+    numerator, denominator = (1, 100) if board == "f407ve" else (3, 640)
+    require(abs(rendered_ms - observed_ms)*denominator <= observed_ms*numerator,
+            "outside field comparison band")
 
 
 def write_event(path, event):
@@ -426,10 +444,16 @@ def run_instance(parent, label, item, output, seconds, period, reset, lock, dupl
         return False
 
 
-def run(parent, probes, output, seconds, period, reset, select=None, can_pair=False, receipt=None, ports=False):
+def run(parent, probes, output, seconds, period, reset, select=None, can_pair=False, receipt=None, ports=False,
+        prior_sites=None):
     jobs = select_instances(probes, select)
     require(receipt is None or (len(jobs) == 1 and not reset and not can_pair),
             "monitor one installed CPU diagnostic without commanded reset")
+    if prior_sites is not None:
+        require(ports and not reset and not can_pair and receipt is None
+                and set(prior_sites) == set(jobs) and all(isinstance(prior_sites[k], dict)
+                    and prior_sites[k].get("instance") == k for k in jobs),
+                "missing or mismatched installation for observation")
     external = set()
     if can_pair:
         import duplex_can
@@ -448,7 +472,8 @@ def run(parent, probes, output, seconds, period, reset, select=None, can_pair=Fa
         with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
             tasks = {label: pool.submit(run_instance, parent, label, item, output / label,
                                          seconds, period, reset, locks[item["profile"]],
-                                         label if label in external else None, receipt, ports)
+                                         label if label in external else None,
+                                          prior_sites[label] if prior_sites is not None else receipt, ports)
                      for label, item in jobs.items()}
             passed = {label: task.result() for label, task in tasks.items()}
         require(all(passed.values()), "one or more intervals incomplete, inspect per-board journals")
@@ -457,12 +482,14 @@ def run(parent, probes, output, seconds, period, reset, select=None, can_pair=Fa
             awake(0x80000000)
 
 
-def validate(data):
+def validate(data, *, field_clock=False):
     seconds, period = data["seconds"], data["period"]
     require(type(seconds) is int and type(period) is int and
             30 <= seconds <= 43200 and 5 <= period <= min(300, seconds//2), "invalid interval")
     duplex = data.get("duplex")
     ports = data["schema"] == port_inputs.SCHEMA
+    require(not field_clock or (ports and seconds == 43200 and period == 300),
+            "field review requires the complete port run")
     if ports:
         require(data.get("source") == port_inputs.PIN, "wrong port diagnostic inputs")
     if ports or data["schema"] == "ssrtos-monitor-2":
@@ -498,7 +525,7 @@ def validate(data):
         require(len(points) == n and all(row["index"] == i and
                 0 <= row["elapsed_ms"] - i * period * 1000 < period * 1000
                 for i, row in enumerate(points)), "missing or late checkpoint")
-        check_interval(board, start, points, final, seconds)
+        check_interval(board, start, points, final, seconds, field_clock=field_clock)
         times = [c.replay.utc(item["utc"]) for item in [start, *points, final]]
         require(c.replay.utc(program["observed_utc"]) <= times[0] and
                 all(a < b for a, b in zip(times, times[1:])) and
