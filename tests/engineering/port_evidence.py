@@ -80,6 +80,38 @@ def reference_controls(index, table, direct):
     return n
 
 
+def reset_controls(index, table, built):
+    import stm32_reference as reference
+    import stm32_reset_scope as reset
+    record = json.loads(reset.LEDGER.read_bytes())
+    mapping = reference.plan(index, table)
+    def verify(data):
+        return reset.verify(data, index, mapping, built)
+    parts = verify(record)
+    assert len(parts) == 43 and all(mapping[k]["kind"] == "reset" for k in parts)
+    assert [sum(k.startswith("STM32"+p) for k in parts) for p in ("F407", "G474", "H743")] == [2, 7, 8]
+    g = ("profiles", "STM32G474MEYx")
+    n = negative(verify, record, [
+        (("physical",), "PASS"), (("native_grants",), True), (("profiles",), {}),
+        (("headers", "H743", "vectors"), 164), (("headers", "F407", "reset"), "0"*64),
+        (("headers", "G474", "mask_delta", "CCR1", 1), 0xffff),
+        (g+("anchor",), "STM32G474RCT6"), (g+("db",), "1"*64),
+        (g+("configuration",), parts["STM32H743VIHx"]["configuration"]),
+        (g+("hardware",), "3"*64), (g+("shared",), "5"*64),
+    ])
+    for field, value in (("irq_count", 82), ("native", True), ("secondary_condition", "BOOT"),
+                         ("budget_timer", ["TIM2", 28]), ("clock_hz", 8_000_000)):
+        key = "STM32F407IEHx"
+        copy = {**index, key: {**index[key], field: value}}
+        try:
+            reset.candidates(copy, mapping)
+        except ValueError:
+            n += 1
+        else:
+            raise AssertionError("different reset " + field)
+    return n
+
+
 def driver_controls(index, table):
     import stm32_reference as reference
     import stm32_contracts as contracts
@@ -211,6 +243,7 @@ def main():
         ((0, "built"), previous[1]["built"]),
         *(((0, key), previous[1][key]) for key in ("hardware", "system", "elf", "binary")),
     ])
+    n += reset_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     n += driver_controls(index, table)
     n += reference_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     first_build = builds["results"][0]["built"]

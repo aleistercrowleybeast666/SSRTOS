@@ -4,6 +4,7 @@ import json
 
 import stm32_reference as policy
 import stm32_contracts as contracts
+import stm32_reset_scope as reset_scope
 
 
 def summary(index, table, built):
@@ -12,13 +13,41 @@ def summary(index, table, built):
     matched = policy.verify_images(record, mapping, built)
     drivers = json.loads(contracts.RECEIPT.read_bytes())
     covered = contracts.verify(drivers, mapping, index)
+    reset = reset_scope.verify(json.loads(reset_scope.LEDGER.read_bytes()), index, mapping, built)
     # Keep the selection page small. Do not expose common controller names
     # as a list of measured drivers or a project permission grant.
     data = {}
     for p, r in mapping.items():
         data[p] = [r["reference"], r["kind"], p in matched, r["delta"],
-                   r.get("absent", []), r.get("extra", []), p in covered]
-    return data, render(mapping, matched, built, drivers)
+                   r.get("absent", []), r.get("extra", []), p in covered, p in reset]
+    return data, render(mapping, matched, built, drivers, reset)
+
+
+def reset_section(reset):
+    rows = [
+        "## 同一芯片系列的通用复位适配", "",
+        f"另有 {len(reset)} 个通用条目与同组原生参考共用起步应用源码、MPU 分区、链接布局、任务预算、"
+        "HSI 时钟和 TIM5_CH1 的操作条件。"
+        "只比较相同的起步配置部分。单独审查通用启动声明、目标数据和向量空间，不把两套平台实现当成同一固件。"
+        "这部分未开放原生设备授权。", "",
+        "| 系列 | 原生组 | 同组通用条目 | 对应设备头所需外部向量 | 通用表预留 |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for family, limits in reset_scope.FAMILIES.items():
+        count = sum(k.startswith(family) for k in reset)
+        rows.append(f"| {family[5:]} | {'、'.join(policy.FAMILIES[family][2])} | {count} | "
+                    f"{limits[0]} | {limits[1]} |")
+    return [*rows, "", "F407 的另外 2 个、G474 的 7 个、H743 的 8 个条目属于这一范围。"
+            "向量空间增加不会增加中断源数量。诊断、启动代码、驱动和真实运行仍按各自工程核对。", "",
+            "对照 [原生目录](../tests/engineering/variants.json)与[复位目录](../tools/config/src/chip/reset/parts.rs)"
+            "的 11 对 ST 设备头，逐一核对处理器、MPU、FPU、NVIC、TIM5 时钟门控、复位、调试冻结和中断号。"
+            "另行对照计时器、USART2、DMA1、ADC、RCC、调试模块以及 SPI1 或 DMAMUX1 的选定寄存器定义。"
+            "F4、G4 输入文件存在版本差异。G4 共享计时器类型的 CCR1–6 字段掩码不同，"
+            "其余所选字段及 IRQ 相符。详情见[对照记录](../tests/engineering/reference-reset.json)。", "",
+            "G4 预算使用 TIM5。按 [ST RM0440 第 30.5.18 节](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)，"
+            "该实例 CCR1 位于偏移 0x34，比较值为 32 位。"
+            "[SSRTOS 预算代码](../platform/stm32/src/budget.rs)按 32 位写入并处理回绕，"
+            "不从通用宏推定其他实例或通道位宽。上述差异不能用于批准未经检查的 HAL 配置。", ""]
 
 
 def driver_section(drivers):
@@ -52,7 +81,7 @@ def driver_section(drivers):
             "[逐项配置与生成结果摘要](../tests/engineering/reference-drivers.json)", ""]
 
 
-def render(mapping, matched, built, drivers):
+def render(mapping, matched, built, drivers, reset):
     def line(name, prefix):
         chosen = [p for p in mapping if p.startswith(prefix)]
         counts = Counter(mapping[p]["kind"] for p in chosen)
@@ -98,6 +127,7 @@ def render(mapping, matched, built, drivers):
         "",
         "交集只比对 SSRTOS 原生目录中的控制器名，不能用作驱动可用数量。厂商资料定义芯片功能与引脚选项。SSRTOS 维护平台映射、驱动和权限检查。使用者确认封装、接线、时钟与应用需求。引脚、电气特性、未测试通道、控制器的全部模式及 DMA 请求不随同组复用。", "",
         *driver_section(drivers),
+        *reset_section(reset),
         "## 对照哪些硬件事实", "",
         "- F4 按 [F405/407 数据手册](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=34)、[F415/417 数据手册](https://www.st.com/resource/en/datasheet/stm32f417vg.pdf#page=34)及 [ES0182 勘误](https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf)划分。F401、F411 的向量表不同，即使有 TIM5 也单列。",
         "- G4 对照 [G473](https://www.st.com/resource/en/datasheet/stm32g473re.pdf)、[G474](https://www.st.com/resource/en/datasheet/stm32g474re.pdf)、[G483](https://www.st.com/resource/en/datasheet/stm32g483re.pdf)、[G484](https://www.st.com/resource/en/datasheet/stm32g484re.pdf) 及 [ES0430 勘误](https://www.st.com/resource/en/errata_sheet/es0430-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf)。预算路径使用 TIM5，不将采用 TIM2 的 G431、G441、G471、G491 和 G4A1 并入。",
@@ -106,11 +136,12 @@ def render(mapping, matched, built, drivers):
         "## 需要重新试验的情况", "",
         "更换使用的外设 IP、DMA 路径、预算定时器、向量范围、时钟源、启动布局、第二核心状态、缓存或链接内存时，保留无关的公共内核检查，单独复核变化部分。新驱动或新型号要重新构建、对比，并对新增行为做对应代表试验。具体板的烧录、启动、外部通信、性能数据和故障现场始终属于原工况。", "",
         "原始台架入口为[计费](../tests/acceptance/checkpoints/B3.json)、[历史设备与恢复](../tests/acceptance/checkpoints/D8.json)、[有线诊断](../tests/alpha/PORT_NIGHT.md)和[独立应用通道](../tests/alpha/G474_APPLICATION.md)。硬件资料和模型都不能替代这些记录。", "",
-        "维护者在仓库或完整 SDK 里可复核摘要与选型结果。持有原始制品时，可另执行最后一条做字节比对，目录使用各自的实际位置。", "",
+        "维护者在仓库或完整 SDK 里可复核摘要与选型结果。驱动配置复现需使用记录的 CLI。复位适配对照还需 [ST 本地输入清单](STM32_DRIVERS.md)和原版设备头文件。持有原始制品时，可另执行最后一条做字节比对，目录使用各自的实际位置。", "",
         "```powershell",
         "python scripts/stm32_modes.py --check",
         "python tests/engineering/port_evidence.py --cli $cli",
         "python tests/engineering/reference_drivers.py --cli $cli",
+        "python tests/engineering/reference_reset.py --cli $cli --lab $lab",
         "python tests/engineering/reference_images.py --cli $cli --layouts $layouts --cache $cache",
         "```", "",
     ]

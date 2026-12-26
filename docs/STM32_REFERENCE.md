@@ -12,16 +12,16 @@
 
 | 范围 | 目录 | 可选 Protected | 已独立链接 | 同组候选 | 已比对一致 | 原生有差异 | 通用复位适配 | 仅 Standard |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| F407 | 8 | 8 | 1 | 6 | 1 | 0 | 2 | 0 |
+| F407 | 8 | 8 | 6 | 6 | 6 | 0 | 2 | 0 |
 | G474 | 25 | 25 | 25 | 18 | 18 | 0 | 7 | 0 |
-| H743 | 16 | 16 | 1 | 8 | 1 | 0 | 8 | 0 |
+| H743 | 16 | 16 | 8 | 8 | 8 | 0 | 8 | 0 |
 
 | 范围 | 目录 | 可选 Protected | 已独立链接 | 同组候选 | 已比对一致 | 原生有差异 | 通用复位适配 | 仅 Standard |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| F4 | 211 | 211 | 16 | 18 | 4 | 18 | 175 | 0 |
-| G4 | 182 | 168 | 42 | 48 | 21 | 51 | 69 | 14 |
-| H7 | 200 | 200 | 10 | 15 | 3 | 8 | 177 | 0 |
-| 合计 | 593 | 579 | 68 | 81 | 28 | 77 | 421 | 14 |
+| F4 | 211 | 211 | 27 | 18 | 9 | 18 | 175 | 0 |
+| G4 | 182 | 168 | 48 | 48 | 21 | 51 | 69 | 14 |
+| H7 | 200 | 200 | 23 | 15 | 10 | 8 | 177 | 0 |
+| 合计 | 593 | 579 | 98 | 81 | 40 | 77 | 421 | 14 |
 
 已独立链接含[布局代表](../tests/engineering/protected-layouts.json)和[补充料号](../tests/engineering/protected-orders.json)，每个独立制品只计一次。没有用代表填补尚未构建的部分。
 
@@ -53,6 +53,22 @@
 
 表内轮数只属于原配置。DMA 使用 USART2 内部发送，分步访问还检查空接收及越权拒绝，仅 F4 组另含 SPI1。ADC 使用片内参考通道。引脚映射、外部设备协议和应用接线仍由具体工程检查。[逐项配置与生成结果摘要](../tests/engineering/reference-drivers.json)
 
+## 同一芯片系列的通用复位适配
+
+另有 43 个通用条目与同组原生参考共用起步应用源码、MPU 分区、链接布局、任务预算、HSI 时钟和 TIM5_CH1 的操作条件。只比较相同的起步配置部分。单独审查通用启动声明、目标数据和向量空间，不把两套平台实现当成同一固件。这部分未开放原生设备授权。
+
+| 系列 | 原生组 | 同组通用条目 | 对应设备头所需外部向量 | 通用表预留 |
+|---|---:|---:|---:|---:|
+| F4 | F405、F407、F415、F417 | 7 | 82 | 98 |
+| G4 | G473、G474、G483、G484 | 22 | 102 | 102 |
+| H7 | H743、H750、H753 | 14 | 150 | 164 |
+
+F407 的另外 2 个、G474 的 7 个、H743 的 8 个条目属于这一范围。向量空间增加不会增加中断源数量。诊断、启动代码、驱动和真实运行仍按各自工程核对。
+
+对照 [原生目录](../tests/engineering/variants.json)与[复位目录](../tools/config/src/chip/reset/parts.rs)的 11 对 ST 设备头，逐一核对处理器、MPU、FPU、NVIC、TIM5 时钟门控、复位、调试冻结和中断号。另行对照计时器、USART2、DMA1、ADC、RCC、调试模块以及 SPI1 或 DMAMUX1 的选定寄存器定义。F4、G4 输入文件存在版本差异。G4 共享计时器类型的 CCR1–6 字段掩码不同，其余所选字段及 IRQ 相符。详情见[对照记录](../tests/engineering/reference-reset.json)。
+
+G4 预算使用 TIM5。按 [ST RM0440 第 30.5.18 节](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)，该实例 CCR1 位于偏移 0x34，比较值为 32 位。[SSRTOS 预算代码](../platform/stm32/src/budget.rs)按 32 位写入并处理回绕，不从通用宏推定其他实例或通道位宽。上述差异不能用于批准未经检查的 HAL 配置。
+
 ## 对照哪些硬件事实
 
 - F4 按 [F405/407 数据手册](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=34)、[F415/417 数据手册](https://www.st.com/resource/en/datasheet/stm32f417vg.pdf#page=34)及 [ES0182 勘误](https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf)划分。F401、F411 的向量表不同，即使有 TIM5 也单列。
@@ -67,11 +83,12 @@
 
 原始台架入口为[计费](../tests/acceptance/checkpoints/B3.json)、[历史设备与恢复](../tests/acceptance/checkpoints/D8.json)、[有线诊断](../tests/alpha/PORT_NIGHT.md)和[独立应用通道](../tests/alpha/G474_APPLICATION.md)。硬件资料和模型都不能替代这些记录。
 
-维护者在仓库或完整 SDK 里可复核摘要与选型结果。持有原始制品时，可另执行最后一条做字节比对，目录使用各自的实际位置。
+维护者在仓库或完整 SDK 里可复核摘要与选型结果。驱动配置复现需使用记录的 CLI。复位适配对照还需 [ST 本地输入清单](STM32_DRIVERS.md)和原版设备头文件。持有原始制品时，可另执行最后一条做字节比对，目录使用各自的实际位置。
 
 ```powershell
 python scripts/stm32_modes.py --check
 python tests/engineering/port_evidence.py --cli $cli
 python tests/engineering/reference_drivers.py --cli $cli
+python tests/engineering/reference_reset.py --cli $cli --lab $lab
 python tests/engineering/reference_images.py --cli $cli --layouts $layouts --cache $cache
 ```

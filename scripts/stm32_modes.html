@@ -160,12 +160,13 @@ function scopeMatch(part) {
   if (!r) return false
   if (choice === 'area') return true
   if (choice === 'same') return r[2]
+  if (choice === 'reset_common') return r[7]
   return r[1] === choice
 }
 function scopeDetail(part) {
   const info = data.reuse[part]
   if (!info || info[1] === 'standard') return null
-  const [anchor,kind,checked,delta,missing,extra,drivers] = info
+  const [anchor,kind,checked,delta,missing,extra,drivers,resetCommon] = info
   const wrap = el('aside', '', 'reuseInfo')
   const add = text => wrap.append(el('p',text))
   const title = el('a', T('代表平台','Reference platform') + ' · ' + anchor)
@@ -174,6 +175,8 @@ function scopeDetail(part) {
   if (kind === 'reset') {
     add(T('通用复位路径单独适配。原生平台的驱动授权与台架结论不适用。',
           'Separate reset port. Native driver grants and board results do not apply.'))
+    if (resetCommon) add(T('起步应用、分区与预算配置相符。复位代码和向量空间单独核对。',
+      'Matched starter app, partitions and budget configuration. Reset code and vector allocation checked separately.'))
   } else if (kind === 'native_delta') {
     add(T('原生平台有差异，需单独复核。','Native port with differences. Review separately.'))
   } else if (part === anchor) {
@@ -331,6 +334,7 @@ function translate() {
     new Option(T('同组候选','Reference group'),'common'),
     new Option(T('起步软件已比对','Matched starters'),'same'),
     new Option(T('原生有差异','Different native port'),'native_delta'),
+    new Option(T('通用起步配置相符','Matched reset profiles'),'reset_common'),
     new Option(T('三系列通用适配','Reset-only ports'),'reset'))
   $('reuse').value = scope
   $('scope').textContent = T('代表验证范围','Reference evidence')

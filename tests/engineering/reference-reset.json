@@ -1,0 +1,598 @@
+{
+  "anchors": {
+    "STM32F407VET6": "b6fe17cb702b5d5a93dd9792cb1e9e8ef5bbedf112c70f708199a7cbcccc5163",
+    "STM32G474RET6": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+    "STM32H743ZIT6": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf"
+  },
+  "headers": {
+    "F405": {
+      "mask_delta": {},
+      "native": "5512e540c255b083d29b407cf9725e4dd4348b6383c1ef440cb62941ed8a2e2f",
+      "reset": "818f25a6b69df19448b5a7dd3edaf506eb9456341691ae079ca7d2aa3fe93ce9",
+      "selected_fields": "5c0c1e0607d497a35a22df208fc4567ae99033736980e5482e81502ca16f6578",
+      "vectors": 82
+    },
+    "F407": {
+      "mask_delta": {},
+      "native": "da76909fae5bddecba9cab7c9beaa7d08cebc827d47b1203943db07d51e53ddb",
+      "reset": "bd21220ea8b6858c2d727cca1d2a5f1077f8a81717acdac583a1e9165d858160",
+      "selected_fields": "e04d60bcddaa3ddebaccccb90e4207b6fb52a39d988111139dd783ffc8136d1b",
+      "vectors": 82
+    },
+    "F415": {
+      "mask_delta": {},
+      "native": "d39913e5545fa3d4677808b986a9d99b0a3426a529081383769e94399ec2a6ce",
+      "reset": "80791b2470bf98c22ce4350f4f1c76d1e0a551b522222796b4f48ad740d9c501",
+      "selected_fields": "85f672043c232f6c01ada679a611ed3611141ad0c70308578b116727ce406a77",
+      "vectors": 82
+    },
+    "F417": {
+      "mask_delta": {},
+      "native": "9a1a55e098a85c3afff0583b9dadd99d8f67160bae83ad99e0897d125f742c63",
+      "reset": "059468e08cf18d932f66d83bca1b2390ebc1ce43d70c62135bdd58768a0277e3",
+      "selected_fields": "d37fa6e55b398fbdd17fd765047931db438143336b912f7ba234ce028ed0998a",
+      "vectors": 82
+    },
+    "G473": {
+      "mask_delta": {
+        "CCR1": [
+          65535,
+          4294967295
+        ],
+        "CCR2": [
+          65535,
+          4294967295
+        ],
+        "CCR3": [
+          65535,
+          4294967295
+        ],
+        "CCR4": [
+          65535,
+          4294967295
+        ],
+        "CCR5": [
+          4294967295,
+          1048575
+        ],
+        "CCR6": [
+          65535,
+          1048575
+        ]
+      },
+      "native": "7f338b5857e7d889e2c0d09d47012a38e7d5b19987f7b0c4e6a2d47ea742b902",
+      "reset": "8c5132b503fa12d56c242aa131cbfd1fa367ca2986be0eed41c29ca39e910932",
+      "selected_fields": "fc16c7e62e571d139f2e72243e142e05a9803a547f3ca6b36b1fcc2eefad3093",
+      "vectors": 102
+    },
+    "G474": {
+      "mask_delta": {
+        "CCR1": [
+          65535,
+          4294967295
+        ],
+        "CCR2": [
+          65535,
+          4294967295
+        ],
+        "CCR3": [
+          65535,
+          4294967295
+        ],
+        "CCR4": [
+          65535,
+          4294967295
+        ],
+        "CCR5": [
+          4294967295,
+          1048575
+        ],
+        "CCR6": [
+          65535,
+          1048575
+        ]
+      },
+      "native": "745c18c5c802211b3b54e26b275e15742d219b2844eb0fe13c9cd1726b0820e5",
+      "reset": "e7e5851721452c415c627e233d0a617b72ba891718a4f12a495b20dee25d82b0",
+      "selected_fields": "04b861be4d3d77fa637a5ac5870984ff2067aa370a03efe67468b9b3132776a6",
+      "vectors": 102
+    },
+    "G483": {
+      "mask_delta": {
+        "CCR1": [
+          65535,
+          4294967295
+        ],
+        "CCR2": [
+          65535,
+          4294967295
+        ],
+        "CCR3": [
+          65535,
+          4294967295
+        ],
+        "CCR4": [
+          65535,
+          4294967295
+        ],
+        "CCR5": [
+          4294967295,
+          1048575
+        ],
+        "CCR6": [
+          65535,
+          1048575
+        ]
+      },
+      "native": "e867130b1d51bfd03eff96c6855f864598683bb854119c57f497674bd02fb3a6",
+      "reset": "1a67253d52a306cb4566e8aa1b06c1e25398a236cbe8a66e47715da565d47b34",
+      "selected_fields": "feddd940e442ff6b071eb06ae160de57f435a9a82a651302267181182f7b61cb",
+      "vectors": 102
+    },
+    "G484": {
+      "mask_delta": {
+        "CCR1": [
+          65535,
+          4294967295
+        ],
+        "CCR2": [
+          65535,
+          4294967295
+        ],
+        "CCR3": [
+          65535,
+          4294967295
+        ],
+        "CCR4": [
+          65535,
+          4294967295
+        ],
+        "CCR5": [
+          4294967295,
+          1048575
+        ],
+        "CCR6": [
+          65535,
+          1048575
+        ]
+      },
+      "native": "a4de064eb17be8290321edeced6cf1ba67e0dab9ee661764d53886e0ab807bc9",
+      "reset": "0fe23cf69721da7f880d50dd57ea6bc2046c8a61c1ba68da29bdd440cfea6524",
+      "selected_fields": "45753ebfd5fbca44d3fda9995af87a065932375a5187b3005aec51b094927ed2",
+      "vectors": 102
+    },
+    "H743": {
+      "mask_delta": {},
+      "native": "b9463dc0f4316851b411469d08a6f275062fc7324397d3d0a09edfb58cab2df1",
+      "reset": "b9463dc0f4316851b411469d08a6f275062fc7324397d3d0a09edfb58cab2df1",
+      "selected_fields": "93913a935288bd34acebd8beb099f22cc4707d5c3845ec5c4df89d9bc5bc557f",
+      "vectors": 150
+    },
+    "H750": {
+      "mask_delta": {},
+      "native": "7caed5502c7b277eb53f8f4af40ff7f26ffccfc6b7648e6223dab869382d1a20",
+      "reset": "7caed5502c7b277eb53f8f4af40ff7f26ffccfc6b7648e6223dab869382d1a20",
+      "selected_fields": "d48622f05468c0a26d7e63ca1f1d024b9980f57147bdfca1f898a170535de62c",
+      "vectors": 150
+    },
+    "H753": {
+      "mask_delta": {},
+      "native": "2ecc821785b069e543db6e98bbb1c4b4abbe0647948ee66e53562e878cfddd93",
+      "reset": "2ecc821785b069e543db6e98bbb1c4b4abbe0647948ee66e53562e878cfddd93",
+      "selected_fields": "d48622f05468c0a26d7e63ca1f1d024b9980f57147bdfca1f898a170535de62c",
+      "vectors": 150
+    }
+  },
+  "inputs": {
+    "cli": "4622becc8857c8123366488dfae402fbb28f6ae23ac591f42c79cf7fa2ae7ae0",
+    "platform/stm32/src/budget.rs": "e24654ea46f51348e1fa8da42ff64f5472d839016317087ee2ffb3a5dd791451",
+    "policy": "7898896c74252c379f7baeb90fe9406d4ce43d9d2a3d7591a870a6d454c20461",
+    "scripts/stm32_compare.py": "d778fc1efc5997e720a3141c1e5deea8852bcf0e36918a9702ca743703d8fc66",
+    "scripts/stm32_contracts.py": "27f145ff15f2fd4062fe3330fdd121676ede0c7b1363d7bc08d254ed33e110ec",
+    "scripts/stm32_reset_scope.py": "33e6173ae9f29efef7f07fc3011afde9a949526e14499fadb3e300df59560ff2",
+    "sdk": "088eed6938df1257af52c19c918556dd314716ef88a0e5972bea6fc508264184",
+    "silicon": "bbefb9e9e2d08ea6df762ac1af17c0a3c17c62da01d44663d5042135cd801573",
+    "tests/engineering/reference_drivers.py": "ba74573291f5952a82898ebf8c19f6ce464a324d322fdfa6ea24c118ae03bea5",
+    "tests/engineering/reference_reset.py": "944fa7ca570e0e022ad0eac3df178ee882796392ee167bf5fc6e4f50e4fa8214",
+    "tests/engineering/variants.json": "91da22267dbe646ce8d21aa23d4f316824f60418cb97ba3c924f3f01aeed74f4",
+    "tools/config/src/chip/reset/parts.rs": "992007272af486db76ec2ee5fa7a1db17cd877be3b7faab0faa3686bd210baa1",
+    "tools/config/src/chip/variants.rs": "1494b42ea5a954f6183725e776128cbf4dff634d7d66a8ec8d36db5165d84593",
+    "tools/stm32/cmsis.py": "f2b1c53271ae91f298526f4908167348367e5dc08e19ed91de1e28573b8f3625",
+    "tools/stm32/target.py": "c8f827c1aa758713879fa5c76d9f1e3c857ca3b6ec1ac8abe69a8a30e959b421",
+    "tools/stm32/variants.py": "af75dff8778c658ae177f577456554645397f13a8642f97239278b160ade87aa",
+    "variants": "e9759fafbe5a92e53ecb85c51cdcfd7c36c75597ce1e4f9e40c46b2734434c13"
+  },
+  "native_grants": false,
+  "physical": "NOT RUN",
+  "profiles": {
+    "STM32F405OEYx": {
+      "anchor": "STM32F407VET6",
+      "configuration": "4d668a2178615d1675a2c31a31ce0f3a01b63adf337306fd461b4eb83b2147a8",
+      "db": "809818a6639a863090ef21b06c7410635c65b8e6096edd563dd5ed1c5c69b186",
+      "hardware": "143893d3041f25d648dd4ab38e3581ba4a35ca5537945d565e5cd77b4f343274",
+      "profile": "93cab1010c68079bb5d522df14e0244cc56206b94d83ecdbf68662edfc79f6bd",
+      "shared": "b6fe17cb702b5d5a93dd9792cb1e9e8ef5bbedf112c70f708199a7cbcccc5163",
+      "system": "91e26a805df8d066dbb0bc79a12ada6c32ee8d6fcd2f33870c87cfaa6ba2da89"
+    },
+    "STM32F405OGYx": {
+      "anchor": "STM32F407VET6",
+      "configuration": "7eeca4a262b3679adb6282311cc6ff2e4c848b3f63b7326b04d6c6054563eaab",
+      "db": "809818a6639a863090ef21b06c7410635c65b8e6096edd563dd5ed1c5c69b186",
+      "hardware": "8468986a4af686945407de23f29f5956648af65b963024de95b648d87ee0c359",
+      "profile": "dd1f0963575eb986a488b5ec08702f2af02ee4cbb608feb4c04422fd02c6365a",
+      "shared": "b6fe17cb702b5d5a93dd9792cb1e9e8ef5bbedf112c70f708199a7cbcccc5163",
+      "system": "350d0eb04d6f76467ebbf073bbf2623c5cf46f0a9234ca478064dd6e80d88513"
+    },
+    "STM32F407IEHx": {
+      "anchor": "STM32F407VET6",
+      "configuration": "a4dbaa3e8623754b9fb26618ed586ea284f3ed63afd09591879d84c6d537a6d8",
+      "db": "435cd3a07241327e7e751b2ce3a3c31000cd87afb32d73dda78b11436c9b9c67",
+      "hardware": "9b7e489c671da4a2cc3b0e430abe37d2042f83323a78ffd87760123219d26c75",
+      "profile": "0a2ce19dc8cc09d3cb6e3b334f0440bde84f19ee51d5fade8c7aa5c6e063b22a",
+      "shared": "b6fe17cb702b5d5a93dd9792cb1e9e8ef5bbedf112c70f708199a7cbcccc5163",
+      "system": "e349ebf09b0706363ee8490497881e72aa2720250ccbe907b63e89809f8c93cf"
+    },
+    "STM32F407IGHx": {
+      "anchor": "STM32F407VET6",
+      "configuration": "e764ad961c675309b2efc471780bacf9c98f9f89d8743f0a1e7da0d877daf199",
+      "db": "435cd3a07241327e7e751b2ce3a3c31000cd87afb32d73dda78b11436c9b9c67",
+      "hardware": "3e026529e9c00e58418d43cb8daa68751109fc2de036f3700f9e30965d968424",
+      "profile": "c51b138139a7f608d6586c12df5aeb9936e1785bf7469a7ec7ac501ce90e5a5e",
+      "shared": "b6fe17cb702b5d5a93dd9792cb1e9e8ef5bbedf112c70f708199a7cbcccc5163",
+      "system": "d98a4ad0e9506f91a7ec388cc9e0d3f83cc24499bc8132fd9503efe936578521"
+    },
+    "STM32F415OGYx": {
+      "anchor": "STM32F407VET6",
+      "configuration": "3458c41dd72175060014fafcf9ceec2832b6b7c1e5f269c25fecf24616afc453",
+      "db": "16feb71e79816ba0e67e366a64e23080ded77cc890954f8fe41b7701bd8aa1e8",
+      "hardware": "812065769b69d2b2084d6bf01cd6bfa543d9e2796e1e6a862415076c3c286ad3",
+      "profile": "bb8b1ae05044a43b556f4686ae3fe67e82ec5ceb8de58655420dd61e184ab33d",
+      "shared": "b6fe17cb702b5d5a93dd9792cb1e9e8ef5bbedf112c70f708199a7cbcccc5163",
+      "system": "054d5539ee20e17a815aa600e78311d3bdfa94e8491cff34bd14822248fa1d4f"
+    },
+    "STM32F417IEHx": {
+      "anchor": "STM32F407VET6",
+      "configuration": "54a472a6b59a2bae7225225af627b33f3694ac86775a44e0d3a7938421feac9d",
+      "db": "b357e3543e9256cebade1280a621a9d5c247be46d534c2faf3f0a752214458cb",
+      "hardware": "c963a4fb51d22575be55b34d91def7779691114ddc3131a2345a39a3c5b27553",
+      "profile": "a970a8e15aec3a4438af48f839e077c2dd18f018bf8a62e5ca7020416508227c",
+      "shared": "b6fe17cb702b5d5a93dd9792cb1e9e8ef5bbedf112c70f708199a7cbcccc5163",
+      "system": "ede768b9a4ded507e81885345a18ca519cd51e18c0c1d323ebd02c97a82ce44c"
+    },
+    "STM32F417IGHx": {
+      "anchor": "STM32F407VET6",
+      "configuration": "da7ae763fb5fed348d590a19efcf07e2875a789f34f9a75dcda646c014e324c9",
+      "db": "b357e3543e9256cebade1280a621a9d5c247be46d534c2faf3f0a752214458cb",
+      "hardware": "fcd91a45c0c31bb96dc337d717eeec7652c5ac1f33a0e7fcde9bc001f2196c4c",
+      "profile": "bca0166e6ca65356d50089fa2453b297f4ab20001aec280ea4e6639c6879a0fc",
+      "shared": "b6fe17cb702b5d5a93dd9792cb1e9e8ef5bbedf112c70f708199a7cbcccc5163",
+      "system": "d4fb5375c098e12c9868d6e81f222fbc6e94ae9753fe4a48e7f4be66f87d01e8"
+    },
+    "STM32G473MEYx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "0566e72c98b3f6fdb03de0d0b172b28fbeb731bb201d9f81ac0ca9a13559d2f8",
+      "db": "c163f35292760e93faa391d33ccf51a6ace86d961edf8b4b84095fe7cb816419",
+      "hardware": "e084a0f1773b02116a75d10e115370ed653dd883f2d65e7ddfb006976b2e55bb",
+      "profile": "45c8ce574e8c0419bdf15f03c111b455e2f59eb045a3297036eb599dec8b450a",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "42bd09b269c84dc995b66acd203d287b18c90bca18f2b6052d60e5ebe44e3f78"
+    },
+    "STM32G473PBIx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "c58994dd102630833ce121adfb7a430e125df6eee266b0945bd6564361cde1b7",
+      "db": "9ef9c23cb884f21b5d72ead3c07c2981ad0c24b18b3adfe80ba0de134dc8910c",
+      "hardware": "51dab49a778407a07bdac294f5f12e325823df51565be35e25730a34dcbe0dd5",
+      "profile": "8f6ad4a2ef87c912db7b304bf56c64b2163d6f5b026399720ddffc2c498de130",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "e1bb146931509e5d96faab480129fef97d90c1fd0fb392fe11c97f0cdb5d1835"
+    },
+    "STM32G473PCIx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "703ea0539d72a77a5ce06e68d2174f143bac292d4b64cf5d9fcad7c659b2b851",
+      "db": "9ef9c23cb884f21b5d72ead3c07c2981ad0c24b18b3adfe80ba0de134dc8910c",
+      "hardware": "ffad42b5a365f98aca89573ae405aaa7b3d2b34f9f332d3b5fc0b8934c4550cc",
+      "profile": "226010a89f8ae0d6941aa9de72fb79bbedbc7ad6fadf7a74673859fe39468759",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "3f519f2bf3d05ef0003346bbcf2cc6c1e20b78f8ba20307510cab7daf068112b"
+    },
+    "STM32G473PEIx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "e4dcd810dca345f9f9ea7c72f690fee344e317fc4e168dc5e626ad23083e88d1",
+      "db": "9ef9c23cb884f21b5d72ead3c07c2981ad0c24b18b3adfe80ba0de134dc8910c",
+      "hardware": "27656e190af8c4ce7ae9d6def2a67954a289e2915ce9a25dc75b9d17ecaab311",
+      "profile": "8b6f09a9a4cb50401aa5fe296239fb17f3d135165c39ab6123f47ed91a2c851f",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "1e3878d638836604dd25f74e7b721f7016825f9a1011d87b846c585e3c66e518"
+    },
+    "STM32G473QETxZ": {
+      "anchor": "STM32G474RET6",
+      "configuration": "16a6957995e22a38fc8dad2b0bc9202522e462e536f755bacaf75d7ac94d1430",
+      "db": "195b4cd9da59d7d7f48704de810d4a7bbccdf0ccf99984044ccb81bfac43ef6e",
+      "hardware": "a6a6da09124fbfece9e5833242df9137d1f2aaa43b5c575a87a347e4d3202cb6",
+      "profile": "ca6c73c0e9656601c41033dc02e3efb20d8f2f9a729cf8824ffb61b95df06aea",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "2ea8fdecca8efae42e3289e1bcb6fded58d62e1e390f3e0c37cc04b951afe919"
+    },
+    "STM32G473RETxZ": {
+      "anchor": "STM32G474RET6",
+      "configuration": "28de5ef8c4bba121b474cc1a1dbd7959944ed8ea513a9f21329af0a32c71b564",
+      "db": "0eec3a2df19db032f20b5e10bb128c6722e77719c0b3327e21ee01b2c6a672ad",
+      "hardware": "bd047c2112079db1d35c15a207c34af0ef73ac5cef54865f987f107a376ceee3",
+      "profile": "49755523daa31e1f588f1bc1101b3f404779f6ab14ad699af9f9d75acd6efc5a",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "03898a25e0722464e41c16683a4f3f6d10fef0d11a05d8e98fa3924024088f20"
+    },
+    "STM32G473VBHx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "e9c2e1dc6f6ce1242c53862e6f54bc542a2a6d665a1ce354f1fcb6b74111ddac",
+      "db": "4f124179977a7399a16b0911e91633c420600ed468345986a7fc1b26b378367c",
+      "hardware": "714ae1ade0193b3a12751e7483aa782fd4e124a535df2cf055ef63917d372e49",
+      "profile": "1d7f7a2e349840845e0e27ab47c7cb786cca367cb9efdc7ebb434d69ddde9a8c",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "0bae02c6040750506d8f245c93fb6d49727b561373c2a7a88b196057e8b76103"
+    },
+    "STM32G473VCHx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "85db296e598f5295423400dffdca9dfd0dfd6a6b836d8734d3726399286e199a",
+      "db": "4f124179977a7399a16b0911e91633c420600ed468345986a7fc1b26b378367c",
+      "hardware": "fbd1adf2cb99768862756916d866ab23c4d14fa35d9d4252b3386f37d53192f8",
+      "profile": "52f30d308697027596bbd5d49d03a035bc4389f2ddb54c944fcd042d8a2b62c2",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "48fefa29b649661b7d1db8710e016ba06d5c0f44623f9926ddd990c585d2921e"
+    },
+    "STM32G473VEHx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "5fddba36e210b00b97ba0e6f4a106f15536113c1563b21b918444a55098f37ff",
+      "db": "4f124179977a7399a16b0911e91633c420600ed468345986a7fc1b26b378367c",
+      "hardware": "399672d53a529d30881c40f0ffef5e2ac7a2a455cc98e76647074bcc9f3e2957",
+      "profile": "e3abe3c35d9a136e5e8db908ac4c09069668e2cc3866c4adb08533a0eef34d1d",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "2f4153d363351dbcf1115d681fcc736bb1547d679e6f1c4c51e1d1c00ded0640"
+    },
+    "STM32G474MEYx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "7f60d321667dfb3129146a334389805bc834850019b19cc27f390f0a5b9b969b",
+      "db": "6994cdb1b332619035083556f27d84fb14ed80bc00ca44e5ea374f9cbf1b3f7f",
+      "hardware": "75310cae53e47597ce88b6cdf7a11e7e389845b3aeb02ab145baf776c6b40bf3",
+      "profile": "5c3c44646654f980b6f37d47087220e38187a2671677b1f615858d7019fd37ae",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "97a8da75b4910106e185fc2d60f810017dc021171774d488e5f51fc7079409e0"
+    },
+    "STM32G474PBIx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "a66e791c1b5da35d687b545f0c0ba3e66ef938d189f0b16ea3dda404489870c9",
+      "db": "16cce1f9654fdecca1c668196b3c101473867df23852ace691f9a55959098995",
+      "hardware": "5a6219e30b96a80ef06c9e118263f34bd1fd206f8c14649f422ab77e046185c1",
+      "profile": "b90b2de20878ef250c641e8a79ef100623254c69dd87bfd97bcc5de2cbf15ac3",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "c6f14a6971b05376af8594c67d52731aa2e5159d1902a136830c9504bd3f8953"
+    },
+    "STM32G474PCIx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "a2b690ef07422982a1d9d645c942d3807523a034c4a2960c319daf23fcfd2a2a",
+      "db": "16cce1f9654fdecca1c668196b3c101473867df23852ace691f9a55959098995",
+      "hardware": "7ce74531bb0f6ab7058fa3983c51ccf52013a4b477c78c74b95e3e3bbd5aeb06",
+      "profile": "e6ebc19e00340dfc533c2a458cf5fe0dc03fd86b5855c1689c022274889935b6",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "b7365334fddca76e691edbf470b11b29df4089de27ad08c401e8c5b0e8b85280"
+    },
+    "STM32G474PEIx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "c19dd56a6f5e4d55f692cb8c3659c7d264e86c3587b474e8fdea802521c35f2d",
+      "db": "16cce1f9654fdecca1c668196b3c101473867df23852ace691f9a55959098995",
+      "hardware": "0083e90eb9a018fddc1427f2253e425470ef5f192f2969c69751ba970a6c9ba5",
+      "profile": "7de5e346f95604a358fe08a66f147eba246579cd47c291299774e4fa5ad4419f",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "caefdf71dfeeb735b340a2ca3601dfcb1435abd3e5ed6542627280c310d7ef85"
+    },
+    "STM32G474VBHx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "609dd9c4ee23337d725429d66dc13f8e33f03366b7037da75b54d7d218783579",
+      "db": "0a8687eb4f9ae3de1dc3a5304e253a85ba321e014ba8eeaeee7f5c2318195afc",
+      "hardware": "13df764d7ad7a117baf0e4bc1a4c656e5bac0734bb5c5f4e95b3386cd4163208",
+      "profile": "c30de0c975f9bee06dc6beaae19a4e00ee6b899b2b85868c2923675bb75804f8",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "b2b2900c281199bd89893593bfeaefa5c9fc6e377acfd31a9e8c674d64b6e174"
+    },
+    "STM32G474VCHx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "d1122fb44c84ca0928506fc4dda5046a20e0d56a625ecf1b93dc7cc0b787ae47",
+      "db": "0a8687eb4f9ae3de1dc3a5304e253a85ba321e014ba8eeaeee7f5c2318195afc",
+      "hardware": "df0427e6dd15d0234009da9b8a77c6cb2c1c562f72c3d0d549109732e5ac1deb",
+      "profile": "3e42cf25a3e3fd9b1a630a36d8b027a2c8ef8d9d3285c1119348f2d2fff2519c",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "2daf95e6e4ac944e656df573f7b607abadb74b46885d027ad1757838b6fef59d"
+    },
+    "STM32G474VEHx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "cedb435ac00a05abbbdd5b2ae08b878640e0099c3ae0d4c223a031781f4c6cf0",
+      "db": "0a8687eb4f9ae3de1dc3a5304e253a85ba321e014ba8eeaeee7f5c2318195afc",
+      "hardware": "2a0f54c509fdff7b03388f8e448841306a91ae3de5f9ae1e83363fb78aa3f69a",
+      "profile": "5b03320adbf9917047db0d392115d247d3a11c391fc19c95b09f75d3e481997f",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "bf5628471a515892f295826506e3a1b5026c190999e193aaa171dc88be624aba"
+    },
+    "STM32G483MEYx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "2d7228dc1b432fec98d2d5910c5cfae42d22c9ce8f1e47aada8ba7d761f71e23",
+      "db": "fd829f37df6dbde0b44c17fbe2701f24185fa1f3e1d275951136689818c2a32d",
+      "hardware": "e71ff914d2484d3a2e8b63050d364d3f394c55a90a92633fc0c149e43ec1cbdd",
+      "profile": "31cd18dc5354ceb9c825b944e42766b2ea188aaa033557cc6421ad180a6fd177",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "2e9b6fd759809bbc81c0749e786460f10961e6f59087ce69ca557e97840cdff8"
+    },
+    "STM32G483PEIx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "d40225f89563260e455b769849e41f33df6b3e943fac23487220a855cd5e9259",
+      "db": "cf2ea656d328eedd74d978117591664031ca92eb47ece117d77d7772fed48670",
+      "hardware": "d43dec85ef5366affa92e3fca7e7f693294579feac4a78708352821ac930345b",
+      "profile": "b01a4b1ef61aa3645b9289eda5031f84b7a6eb7f1f852dd99d029b907b569f10",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "e3c7041adf03535e960fc2986e2c390550553e15e5392ef34bf304b21ad59601"
+    },
+    "STM32G483VEHx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "f89b9a213f8405e469923ab194de895ad6a647e7b8e8d4e3ee9d8bad417df812",
+      "db": "b17fea18809e8f90e52e79233669f2f03d24dd7a0c393abf1ae3759fb245c158",
+      "hardware": "221319de36ad9e4b1769b53db196471560941500da5994e728ebf65fdf9a7b95",
+      "profile": "3b57a9699216e9bc7a94b03ce8a11403705c9ee9896dff3dc772e0aab92a7f05",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "3ea597b6945d43b5145f1cc85b60ccd9d8c3dc3bc95838114c3a0879dae3028c"
+    },
+    "STM32G484MEYx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "90a2e426600f6b16cb02e4ef2f1a92003e233987b83055ea2f117855ac90eb37",
+      "db": "ddeea3801fa4d1afac431471acc4be13b3ea2e6fd5ed4fdbcbddab95d4acf331",
+      "hardware": "0559478ad40c3df9a718d4dad60f6d2507d1d82145e7603ad0b02688ef060c2d",
+      "profile": "80c679221eea19a9a3bc815ad1b46ff5538fecce6c6d1bbcec42ed6e7601b9b6",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "6b5a3aeff042fc4c9f946fdbd8c258b48e863cb201df0d0b5adc832c2028784c"
+    },
+    "STM32G484PEIx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "ff5e24395c9d1f081e7ac20dd5ed6bd5a50bbd68639fd27d7c1ef8f5c9076a0b",
+      "db": "f15a3889692edea3c8e37e0293f6541a88d57f51950931acec772fa032fef3c3",
+      "hardware": "8937d5e5d9d163b2b0f1478ea8b705c2b1c94fbfddaf751fe14f934dd71e00b3",
+      "profile": "b2ce2e1682f7812243de037f197e8f911fa00fdd989401c5884664fe6d0fd74e",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "782a4a2eabf3b382096171cb2272694b4bc2bf2856302e6b5ad2f5b0e3857f94"
+    },
+    "STM32G484VEHx": {
+      "anchor": "STM32G474RET6",
+      "configuration": "6ff32628b9553954ee50f444f761454c3caa151ecab95146ee27d5f0c1825806",
+      "db": "6d6324966119f4e648dd4883088062f76441a16baa75d97f17480908f7e197ab",
+      "hardware": "79cf9ae4191deb23fb7d73d776db5692e695aada2cee4ddf978040b3f858b69c",
+      "profile": "6e9e83f6b87cd5f626a91eed82e85d6c3c8833d61c8d79fccef658256ff88679",
+      "shared": "e38e26d62e30d01ecae48a855572671939253790712cd7a54b7e4670c13999c5",
+      "system": "8709e3e00222d232e9e41b6d0853b3a20178d1f04e223957ab98458c349fa625"
+    },
+    "STM32H743AGIx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "400965b674c286e8051a89af27cb4e15c0f638460c78fd90fa1242b59a4e9278",
+      "db": "39f672d127783e333839b1ab4249070fae1f3adccf789b0fb2d69d98d6fb5c21",
+      "hardware": "559bde9e4afa0fbca0d37cbead23f1681347ffb725f3c93385d5757265869b65",
+      "profile": "fea3a5d5b696edf6868033b4b12c8c1d83e48a109a3153f6c50471f09e1af210",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "1779bba30e2ff06373b24fa90ffaa1b8a024083ad20d11014b31917aa4324c73"
+    },
+    "STM32H743AIIx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "7316ddce9a9789f8028ae0a88688a4ad64f7ed9af867ecc227b8a31a6205fa22",
+      "db": "39f672d127783e333839b1ab4249070fae1f3adccf789b0fb2d69d98d6fb5c21",
+      "hardware": "daeef05d6ac6bd829f9d1328c38e907c54736636eac00d014a9ad8c180582c47",
+      "profile": "513269186a7ff53a1511079e5b19aa13f0f9538ba94265e9d6d444bd92e2f771",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "4b1e02fc213323ce2b429f707c89e83f57b99015c17fc559323b992bf165737d"
+    },
+    "STM32H743IGKx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "31a72f522a388375766cb6b4f36ec00372952ec64026cb9f176281ff01e7035d",
+      "db": "400977e6c54c20e524045a531a5c8fbca35bd1c9668cbe591901595685e6a373",
+      "hardware": "5e5b5fde93f41c2ddd95b05000ccd5795b36dade7ace65d624b8dd17cd5d34b4",
+      "profile": "3832f7e595431b35c90ee0784d61b8b7fb8f34e3221866c4feba8e1992303ae6",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "d93d6a9dc92438f5980585ef6e3ee68d3f49dd83091912d676fade6d86afe480"
+    },
+    "STM32H743IIKx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "d01de31e156548d2b58007c86b3a4a398e12522b1ef18c6fbaad727c8e2bc795",
+      "db": "6f6774575ceb1d07a862a17fbe80bb0f9af16441f33a25c1cc3c7e53cad9809a",
+      "hardware": "7b7289554b8898957fa93284135a914edac38fd7f711a2267ed9cc00600ca748",
+      "profile": "e58b7a8aa73ca047d60e7fc956d94ffa1dffefb45d8c279c24da51ea2af29b4e",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "2e057eb7356d4e901eb06898a483236406084d965fb000fb3cab12ccaabf5c4c"
+    },
+    "STM32H743VGHx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "e13d21b7e3c872d9a50fa8dd06995d92327eb26bf6b279f100d759d03697dfcc",
+      "db": "e939a3710c26ad8cf57865306b87c63d798a633171d9ef9c8b4da16a4350aa1f",
+      "hardware": "42e3ca053266a01ed13ad5019cda061e40ddd28cc41bd78124c6202ddd9a3e87",
+      "profile": "a8eba417b5b70139ce13df2a00cb2f03a6977b7235a5b2da01bb7113c87218a3",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "0b9f020d357355c43de17e8f56669e0ec59e065b9aecce2ff48b787289c3d10d"
+    },
+    "STM32H743VIHx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "c572af73215281e1cdb834247ac55c2b143910fc954bd827056b985efe698cc3",
+      "db": "e939a3710c26ad8cf57865306b87c63d798a633171d9ef9c8b4da16a4350aa1f",
+      "hardware": "4ef3b6999bae56e05744deb417d29250346b92da47691f137333fe2490317fe4",
+      "profile": "857cda808e6ecbc29273259e2f0b34211d1699e763709b87fab548040101e390",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "95bf2a8e996ec1ba1b7196e8703def7f0a627b7f5a43465dbc1d04218795bd65"
+    },
+    "STM32H743XGHx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "0273625d742695f3d913d4a47bba97a17036ae3ef718fa7cbe5efe994b1cc66a",
+      "db": "10a2d3fb59a055909a67e33863eca3cd6e8cfd6545ce370b117978bd6e3bee8d",
+      "hardware": "e7e7f218a651a75dcd5a6b4b4754f7c2e4661526984c06869f28cea970b0f4d7",
+      "profile": "418caf8fc6adf892a9db585f1082f908f2c1c48cdd516ec85472046123ca4742",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "7c86b43aa3c2f649d5ac9889ad5fa45d0a4dfb1781ad9694d083fe441bd0313b"
+    },
+    "STM32H743XIHx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "9ca2a2b2df18b417a981533ce28384f460e2c8d33555a533aa513c8f33ba73d4",
+      "db": "7332e0390def3e971e956fb5f68bc13cf15c79e40dc7e0d8c897ad2b63f444b5",
+      "hardware": "04e42be2a910dd8a4555a1d51b9b2b880bdf3c75c326c38228a7627137a74998",
+      "profile": "94d1060588bd3a8fcdf1196b6f3b801057a0af108be087f861d89d9ded285889",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "f700b16472075408c41ac74706779cab13fd536fbb395740ab0d71c80f993231"
+    },
+    "STM32H750IBKx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "fb256d819a193621cd1164e268944139a957cffbec9d359b0a80e7196d7f52c4",
+      "db": "e9f212e9ef71c1bc0acad404588f471d26a6635e504214c0de23c9e6c9513ba2",
+      "hardware": "47a7a3987c709add9c14c8e8312b8d6a0fef1d3d50198d1aa40b1f80399b713a",
+      "profile": "6fb514aa74f8fb429ebcfd2c255b3e19279821bda60d7e031d8ce2215005f8dd",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "3d6da889a9d77d05af34d6bf1c9a73874b50783b9e9db80fdef8c839edfa3a2b"
+    },
+    "STM32H750XBHx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "75da14c28b077985d4e7a2908ec2cf2f478161181a9cc9593875ff5639402ab6",
+      "db": "514344e50cd10eb7bd7f49163da7b964f2645459fbde8ea3e35a65ac1913b16c",
+      "hardware": "5a3b508f6c1d6b5f41ca7a9cc52678efdc9e74f23154a27394c23fa507885185",
+      "profile": "f433e55a61992ad8adfa946832933892b0ab2a23959e0d950aeed57d105b9961",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "5abd859b81492bcab1371c3feaf94c70d80312d9428d17d2b55eea2cd11a3523"
+    },
+    "STM32H753AIIx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "d75da4d4506593e0d2f832bf81f055a0fb4f1e0d190107d5beeb0451aca6da7f",
+      "db": "3dd2d0c7f56f25d7b716c08b1dfd1068931150a16f2782651df1a76af57f90d2",
+      "hardware": "1e3e3bce06365b014f53f36cd049baa0371d5d517be02dd96fae347d2e4ec74f",
+      "profile": "1675ae0d8c7079b27d68c8c8b35c5eb89a8a8159000ab0f1000724c70ffa619b",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "6e62ad6d2bea3549ef865fed6de9f121e9ee584b68e3cb295e8db1d37dcdbb6e"
+    },
+    "STM32H753IIKx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "97752a0e909a853eb688139bd21575d6c18c7b7d7873b02385ce0d0b1e4e8aa1",
+      "db": "6eec60f58dc37f285bd1e8c6e04765984117180ff26c67b5d3d6e3ce32b655e2",
+      "hardware": "a63d06f8b07dbc601d7b752f39d73f09a4a96ca26e67c2a5c6080842aee8b056",
+      "profile": "7c166e575efd2f095ff5d83574d911069a58f670af1cbb7ac8981b6452cc9bde",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "58d804422345e711537546a1c3d80571a41dc3edcb580b062b5d9e8189e1d021"
+    },
+    "STM32H753VIHx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "50ad7461c1b61d1638f11c8e36ac21ca7b00002bdb77e582de58ae6d8103c418",
+      "db": "62138cef05c11319b452ae2dc74a7bbd86770c84f113164347697974fd755fe3",
+      "hardware": "648393dd66dfd49c34671c5f699d1669f98a401a3ab48ae4e56610337f360138",
+      "profile": "300bb14f70cc1b293355e7d3f73f6134d31c73f7b816df35fba2ef567a23cf16",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "08be1e94a4a93785eaa69f499216a222be8053a87e0ef5e56d572b1ee3021d18"
+    },
+    "STM32H753XIHx": {
+      "anchor": "STM32H743ZIT6",
+      "configuration": "b7a7b2a14d3b0707ae2a8d125f59cb76ff9f9b3ade11d3e4d8e183b4772286db",
+      "db": "3ec09ea48b1edc53238c0aed2d390ea5c9e63657434d4ad08065490ac6cdc1dd",
+      "hardware": "2985470325e0ff68b84f755c80a2e8a76bc1ad8ee121e6c11a155cdabadf41e6",
+      "profile": "908844c80afe52406f087e7f13c30d1e5b74cc3f92d825608e84ac489c845eda",
+      "shared": "6462a0c58cf2ee1babd5dd42a2766db38d6de431cd1555ef1271937711ed8baf",
+      "system": "bca70c5118275ef7a61b3668fab79738ae3b151732859bd28894940a4ff80a9b"
+    }
+  },
+  "schema": 1,
+  "status": "PASS"
+}
