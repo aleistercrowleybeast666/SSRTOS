@@ -5,6 +5,7 @@ import json
 import stm32_reference as policy
 import stm32_contracts as contracts
 import stm32_reset_scope as reset_scope
+import stm32_family as family_images
 
 
 def summary(index, table, built):
@@ -14,13 +15,59 @@ def summary(index, table, built):
     drivers = json.loads(contracts.RECEIPT.read_bytes())
     covered = contracts.verify(drivers, mapping, index)
     reset = reset_scope.verify(json.loads(reset_scope.LEDGER.read_bytes()), index, mapping, built)
+    families = json.loads(family_images.RECORD.read_bytes())
+    comparison = family_images.verify(families, index, built, matched, reset)
     # Keep the selection page small. Do not expose common controller names
     # as a list of measured drivers or a project permission grant.
     data = {}
     for p, r in mapping.items():
         data[p] = [r["reference"], r["kind"], p in matched, r["delta"],
-                   r.get("absent", []), r.get("extra", []), p in covered, p in reset]
-    return data, render(mapping, matched, built, drivers, reset)
+                   r.get("absent", []), r.get("extra", []), p in covered, p in reset, comparison.get(p)]
+    return data, render(mapping, matched, built, drivers, reset), family_page(families, built)
+
+
+def family_page(report, built):
+    groups = report["groups"]
+    total = sum(g["total"] for g in groups.values())
+    done = sum(len(g["checked"]) for g in groups.values())
+    clients = sum(len(g["checked"]) for g in groups.values()
+                  if g["shape"]["template"] == "protected_app")
+    notes = [
+        "# F4、G4、H7 的 Protected 起步制品", "",
+        f"当前已核对 **{done}/{total}** 个独立构建的工程，分成 **{len(groups)}** 组。"
+        "表中的“基准料号”是组内文件比对的起点。"
+        "实板记录和原生驱动的适用范围另见[代表平台](STM32_REFERENCE.md)。", "",
+        "每份输入先做型号、封装、CPU、浮点 ABI、内存、时钟、比较器、启动条件和保护设置检查。"
+        "再核对原始硬件与系统配置摘要、ELF、HEX、BIN 和独立镜像报告。"
+        "组内仅在内存中排除已核实的 32 字节配置摘要。可执行内容与常量、向量、应用区、"
+        "初始数据和间隙逐字节比较。报告只排除四个身份摘要与历史检查器中未使用的空字段。", "",
+        "## 怎样阅读", "",
+        f"- {clients} 份 `protected_app` 工程的 176 字节示例应用相同。这只覆盖示例的应用映像。"
+        "小容量 `protected_small` 使用另一份 188 字节映像，各布局分别核查。",
+        "- 全部使用 HSI、1 kHz 节拍、固定 Flash 窗口、关闭缓存、单应用、无外设授权。"
+        "窗口和可用于链接的 RAM 单位为 KiB，实际占用按字节列出。"
+        "起步模板的最小布局不代表用户可用容量或性能。", "",
+        "| 基准料号 | 软件路径 | 已核对/组内 | HSI MHz | 预算/IRQ | 外部向量 | 窗口/RAM KiB | Flash B | RAM B |",
+        "|---|---|---:|---:|---|---:|---:|---:|---:|",
+    ]
+    for item in sorted(groups.values(), key=lambda g: g["base"]):
+        first, shape = item["base"], item["shape"]
+        r = built[first]
+        role = "原生" if shape["native"] else "复位"
+        if shape["template"] == "protected_small":
+            role += " · 小"
+        if shape["secondary_condition"]:
+            role += " · 仅主核"
+        timer, irq = shape["budget_timer"]
+        notes.append(f"| {first} | {role} | {len(item['checked'])}/{item['total']} | "
+                     f"{shape['clock_hz']/1e6:g} | {timer}/{irq} | {shape['irq_count']} | "
+                     f"{shape['flash']//1024}/{shape['ram_bytes']//1024} | {r['flash']} | {r['ram']} |")
+    notes += ["", "[逐组成员及摘要](../tests/engineering/reference-family.json)可结合"
+              "[原始布局](../tests/engineering/protected-layouts.json)与[逐料号记录](../tests/engineering/protected-orders.json)复核。"
+              "更换模板、启用设备、缓存、PLL、改变内存布局或替换应用后，使用该工程重新生成和检查。"
+              "按[移植约束](PROTECTED_PORTS.md)核实复位状态和副核状态。选择具体芯片时，"
+              "查看[离线选型页](STM32_MODES.html)的型号详情。", ""]
+    return "\n".join(notes)
 
 
 def reset_section(reset):
@@ -107,6 +154,7 @@ def render(mapping, matched, built, drivers, reset):
         *table,
         *(line(f[5:], f) for f in policy.FAMILIES), line("合计", ""), "",
         "已独立链接含[布局代表](../tests/engineering/protected-layouts.json)和[补充料号](../tests/engineering/protected-orders.json)，每个独立制品只计一次。没有用代表填补尚未构建的部分。", "",
+        "按[三系列起步制品表](STM32_BINARIES.md)检查每项独立构建。这里的同组候选仅指与三种实板原生平台共用起步软件的条目。其他软件分组同样可进行组内比对，但没有这三种平台的直接硬件参照。", "",
         "## 软件比对方法", "",
         "同组候选的每个工程单独生成、构建、校验和检查。对照[逐项摘要](../tests/engineering/reference-images.json)时，先检查各自的原始硬件配置、系统配置、ELF、BIN 和 HEX，再确认 ELF 的向量长度与只读非执行段 `.ss_config`。其 44 字节中的前 12 字节含格式和保护标志，必须原样一致。后 32 字节是各自已验证的工程摘要。只在主机内存中排除这 32 字节，逐字节对比其余全部 BIN，包括向量、代码、常量、初始数据和间隙。", "",
         "另比对每个独立检查器的完整报告。仅删除四个工件或配置摘要，并处理[已记录的空字段差异](../tests/engineering/port-recheck.json)。装载地址、保护区、内存、应用、时钟及计费字段都参与比较。不同制品仍有独立身份。此结论不等于代表板运行的双应用诊断镜像与起步模板相同。", "",
@@ -136,13 +184,14 @@ def render(mapping, matched, built, drivers, reset):
         "## 需要重新试验的情况", "",
         "更换使用的外设 IP、DMA 路径、预算定时器、向量范围、时钟源、启动布局、第二核心状态、缓存或链接内存时，保留无关的公共内核检查，单独复核变化部分。新驱动或新型号要重新构建、对比，并对新增行为做对应代表试验。具体板的烧录、启动、外部通信、性能数据和故障现场始终属于原工况。", "",
         "原始台架入口为[计费](../tests/acceptance/checkpoints/B3.json)、[历史设备与恢复](../tests/acceptance/checkpoints/D8.json)、[有线诊断](../tests/alpha/PORT_NIGHT.md)和[独立应用通道](../tests/alpha/G474_APPLICATION.md)。硬件资料和模型都不能替代这些记录。", "",
-        "维护者在仓库或完整 SDK 里可复核摘要与选型结果。驱动配置复现需使用记录的 CLI。复位适配对照还需 [ST 本地输入清单](STM32_DRIVERS.md)和原版设备头文件。持有原始制品时，可另执行最后一条做字节比对，目录使用各自的实际位置。", "",
+        "维护者在仓库或完整 SDK 里可复核摘要与选型结果。驱动配置复现需使用记录的 CLI。复位适配对照还需 [ST 本地输入清单](STM32_DRIVERS.md)和原版设备头文件。持有原始制品时，可另执行最后两条做字节比对，目录使用各自的实际位置。", "",
         "```powershell",
         "python scripts/stm32_modes.py --check",
         "python tests/engineering/port_evidence.py --cli $cli",
         "python tests/engineering/reference_drivers.py --cli $cli",
         "python tests/engineering/reference_reset.py --cli $cli --lab $lab",
         "python tests/engineering/reference_images.py --cli $cli --layouts $layouts --cache $cache",
+        "python tests/engineering/reference_family.py --cli $cli --layouts $layouts --cache $cache",
         "```", "",
     ]
     return "\n".join(lines)

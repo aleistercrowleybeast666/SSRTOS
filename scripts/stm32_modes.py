@@ -424,9 +424,10 @@ def check(cli):
           len(guard["results"]), "G474 plans,", rejected, "rejections,",
           proxies, "proxy cases incl. replay,", len(BOARDS), "historical references")
     direct = {r["built"]: r for r in images["results"]}
-    reuse, scope = stm32_reference_view.summary(index, table, {**direct, **additional})
+    reuse, scope, groups = stm32_reference_view.summary(index, table, {**direct, **additional})
     return {DOC: render(stock, index, images["results"], mapping, kit["git"], additional, reuse),
             ROOT / "docs/STM32_REFERENCE.md": scope,
+            ROOT / "docs/STM32_BINARIES.md": groups,
             ROOT / "docs/STM32_STARTERS.md": starter_table(stock, index, images["results"], additional, extra)}
 
 

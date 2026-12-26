@@ -80,6 +80,33 @@ def reference_controls(index, table, direct):
     return n
 
 
+def family_controls(index, table, built):
+    import stm32_family as family
+    import stm32_reference as reference
+    import stm32_reset_scope as reset
+    rows = json.loads(family.RECORD.read_bytes())
+    mapped = reference.plan(index, table)
+    receipts = json.loads((catalog.LAB/"reference-images.json").read_bytes())
+    native = reference.verify_images(receipts, mapped, built)
+    other = reset.verify(json.loads(reset.LEDGER.read_bytes()), index, mapped, built)
+    def verify(data):
+        return family.verify(data, index, built, native, other)
+    result = verify(rows)
+    assert [sum(k.startswith(f) for k in rows["groups"]) for f in reference.FAMILIES] == [13, 12, 8]
+    assert len(result) + len(rows["missing"]) == 579
+    assert result["STM32G474RET6"] == "STM32G474RET6" and result["STM32G474MEYx"] != result["STM32G474RET6"]
+    base = ("groups", "STM32F407VET6")
+    return negative(verify, rows, [
+        (("physical",), "PASS"), (("scope",), "all F4"), (("status",), "FAIL"),
+        (("inputs", "selected"), "f"*64), (("groups",), {}),
+        (base+("checked",), []), (base+("base",), "STM32G474RET6"),
+        (base+("offset",), 8), (base+("shape", "native"), False),
+        (base+("shape", "compare", 1), 0), (base+("report",), "a"*64),
+        (base+("program",), "b"*64), (base+("application",), "d"*64),
+        (base+("application_bytes",), 188),
+    ])
+
+
 def reset_controls(index, table, built):
     import stm32_reference as reference
     import stm32_reset_scope as reset
@@ -243,6 +270,7 @@ def main():
         ((0, "built"), previous[1]["built"]),
         *(((0, key), previous[1][key]) for key in ("hardware", "system", "elf", "binary")),
     ])
+    n += family_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     n += reset_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     n += driver_controls(index, table)
     n += reference_controls(index, table, {**{r["built"]: r for r in previous}, **actual})

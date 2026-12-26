@@ -25,6 +25,8 @@
 
 已独立链接含[布局代表](../tests/engineering/protected-layouts.json)和[补充料号](../tests/engineering/protected-orders.json)，每个独立制品只计一次。没有用代表填补尚未构建的部分。
 
+按[三系列起步制品表](STM32_BINARIES.md)检查每项独立构建。这里的同组候选仅指与三种实板原生平台共用起步软件的条目。其他软件分组同样可进行组内比对，但没有这三种平台的直接硬件参照。
+
 ## 软件比对方法
 
 同组候选的每个工程单独生成、构建、校验和检查。对照[逐项摘要](../tests/engineering/reference-images.json)时，先检查各自的原始硬件配置、系统配置、ELF、BIN 和 HEX，再确认 ELF 的向量长度与只读非执行段 `.ss_config`。其 44 字节中的前 12 字节含格式和保护标志，必须原样一致。后 32 字节是各自已验证的工程摘要。只在主机内存中排除这 32 字节，逐字节对比其余全部 BIN，包括向量、代码、常量、初始数据和间隙。
@@ -83,7 +85,7 @@ G4 预算使用 TIM5。按 [ST RM0440 第 30.5.18 节](https://www.st.com/resour
 
 原始台架入口为[计费](../tests/acceptance/checkpoints/B3.json)、[历史设备与恢复](../tests/acceptance/checkpoints/D8.json)、[有线诊断](../tests/alpha/PORT_NIGHT.md)和[独立应用通道](../tests/alpha/G474_APPLICATION.md)。硬件资料和模型都不能替代这些记录。
 
-维护者在仓库或完整 SDK 里可复核摘要与选型结果。驱动配置复现需使用记录的 CLI。复位适配对照还需 [ST 本地输入清单](STM32_DRIVERS.md)和原版设备头文件。持有原始制品时，可另执行最后一条做字节比对，目录使用各自的实际位置。
+维护者在仓库或完整 SDK 里可复核摘要与选型结果。驱动配置复现需使用记录的 CLI。复位适配对照还需 [ST 本地输入清单](STM32_DRIVERS.md)和原版设备头文件。持有原始制品时，可另执行最后两条做字节比对，目录使用各自的实际位置。
 
 ```powershell
 python scripts/stm32_modes.py --check
@@ -91,4 +93,5 @@ python tests/engineering/port_evidence.py --cli $cli
 python tests/engineering/reference_drivers.py --cli $cli
 python tests/engineering/reference_reset.py --cli $cli --lab $lab
 python tests/engineering/reference_images.py --cli $cli --layouts $layouts --cache $cache
+python tests/engineering/reference_family.py --cli $cli --layouts $layouts --cache $cache
 ```

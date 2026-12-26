@@ -166,7 +166,7 @@ function scopeMatch(part) {
 function scopeDetail(part) {
   const info = data.reuse[part]
   if (!info || info[1] === 'standard') return null
-  const [anchor,kind,checked,delta,missing,extra,drivers,resetCommon] = info
+  const [anchor,kind,checked,delta,missing,extra,drivers,resetCommon,imageBase] = info
   const wrap = el('aside', '', 'reuseInfo')
   const add = text => wrap.append(el('p',text))
   const title = el('a', T('代表平台','Reference platform') + ' · ' + anchor)
@@ -186,6 +186,13 @@ function scopeDetail(part) {
     add(checked ? T('与代表的起步软件比对一致。已核对整个 BIN 和装载布局，单独保留各自的配置摘要。',
       'Matched starter software. Full BIN and load layout compared, except for each verified configuration digest.') :
       T('同组候选。尚无完整的软件比对记录。','Candidate only. Full comparison pending.'))
+  }
+  if (imageBase && kind !== 'common') {
+    add((imageBase === part ? T('本条目为软件比对基准 · ','Software comparison baseline · ') :
+      T('本型号已独立构建，起步镜像与组内基准比对一致 · ',
+        'Built for this part. Starter matches its software group · '))+imageBase)
+    add(T('仅排除各自核实的配置摘要。此组没有代表板实测结论。',
+      'Only the checked configuration digest differs. This group has no board verdict.'))
   }
   if (drivers) {
     const paths = part.startsWith('STM32F4') ? 'TIM2, USART2 TX DMA, SPI1, ADC1' :

@@ -96,6 +96,7 @@ async function exercise(browser,width) {
   assert.match(await $('.reuseInfo').innerText(),/TIM1, USART2 TX DMA, ADC3/)
   assert.match(await open('F411CCU6'),/Vectors/)
   assert.doesNotMatch(await $('.reuseInfo').innerText(),/Four pin-free/)
+  assert.match(await open('G474MEY6'),/software group|Software comparison baseline/)
   assert.match(await open('F407IEH6'),/Separate reset port/)
   assert.match(await $('.reuseInfo').innerText(),/Matched starter app, partitions/)
   assert.doesNotMatch(await $('.reuseInfo').innerText(),/Four pin-free/)
