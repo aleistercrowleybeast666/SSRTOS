@@ -2,6 +2,41 @@
 
 2026-12-26 · 接收点 `8f9849f` · 本轮未连接开发板 · 本地工程预览，公开分发保持 HOLD
 
+## 本地交付及复现
+
+受检源码提交为 `4a97636`。其后的交接文档和[验证记录](../tests/engineering/handoff-preview.json)单独提交，不回写进已测归档。预览组件版本为 0.1.0。工程锁中沿用 `v0.1.0-alpha.1` 作为预期发布标识，请用 `origin` 提交号与摘要核对身份。未打标签、签署安装器或对外发布。
+
+| 从仓库根目录查找 | 用途 |
+|---|---|
+| `dist/preview-4a97636/` | 五件本地预览制品、清单、SHA-256 和便携 ZIP 配套摘要 |
+| `dist/portable-4a97636/dist/SSStudio.exe` | 可直接启动的桌面程序，同目录有 CLI 和独立制品检查器 |
+| `dist/projects-4a97636/F407_First/` | 内置 SDK 的 Standard 工程，F407VE，构建和 QEMU 线程入口、三个 tick 检查 |
+| `dist/projects-4a97636/L476_From_IOC/` | 通用 Standard，IOC 作为参考，构建和 ELF 复核通过，未启用真实外设 |
+
+以上为本机路径，`dist/` 不进 Git。可用 [Windows 本地预览流程](WINDOWS.md#当前工程包)重建。在 SSStudio 中直接打开含 `hardware.toml` 和 `system.toml` 的工程目录。也可从工程目录运行 `./ss.cmd assess`、`./ss.cmd build`、`./ss.cmd verify`。F407 示例还可执行 `./ss.cmd test` 与 `./ss.cmd verify --simulation`。仿真结果只说明代理机上的执行情况。
+
+- 预览 ZIP 清单包含 2,588 个文件。完整独立 SDK 测试覆盖中文和空格目录、Git 复制、移走原安装、63 个锁定包、整体 ARM 扩展编译、两种模式、共享与独立升级、回滚、用户修改保留及 Protected 影响分析。源码包独立测试检查了删除清单、改动第三方声明时的拒绝行为。安装器只在隔离目录静默安装和卸载，未设置系统级关联。安装器未作数字签名。
+- 中间包的支持表命令曾误找开发版 CLI，新包已可直接运行。首次整包流程把主机调试环境变量 `CARGO_PROFILE_DEV_DEBUG` 和 `CARGO_PROFILE_TEST_DEBUG` 带入目标检查，被 `SS441` 拒绝。去掉这两个覆盖项，按相同 ZIP 摘要重新检查通过。另一次手工脚本把最小示例与其他示例的输出标记混用，核查原判据后确认 `THREAD 0` 和 `TICKS 3` 均存在。
+- 包内工具与开发版工具对三个[时钟样本](../tests/engineering/reset-profiles.json)给出相同的 ELF、BIN 和重装值。另按四种板方声明和未声明默认值各构建一份 H723 镜像，读取 `firmware.bin` 首四字节按小端解释，初始 MSP 均等于 AXI 起址加配置长度。未核实任何一块板的选项字节或启动实况。
+- 三份启动样本的 Flash 和 RAM 占用在修复前后均保持一致。H563 为 2,924 和 5,264 字节，U375 为 2,900 和 5,264 字节，H723 为 3,016 和 5,264 字节。样本不能代表完整应用。
+- 三个主机工具的 Clippy 扫描无错误，去重后保留 12 处警告。自 `c63043d` 起的差异中只命中 `tools/config/src/vendor.rs` 的一处可省略生命周期。未为清理风格提示改动运行时代码。
+
+### 在本地核对同一套制品
+
+以下命令从含 Git 历史的仓库根目录运行，未使用发布服务或实板。便携包中的 `scripts/release.py --check-installed` 也可以单独使用。若需要从源码回放，使用上方提交号另建干净工作目录，安装与源码回归使用一次性目录。SSStudio 和 CLI 使用的编译器、Lean、QEMU 等工具仍需在本机安装。此处不要求修改系统注册项。
+
+```powershell
+$set = "dist/preview-4a97636"
+python scripts/local_preview.py --check $set
+python dist/portable-4a97636/scripts/release.py --check-installed
+python tests/engineering/independent_sdk.py --input dist/portable-4a97636
+python tests/engineering/desktop_setup.py "$set/SSRTOS-0.1.0-windows-x64.zip" --setup "$set/SSStudio-Setup-0.1.0-4a97636.exe" --native
+# 如已将 STM32CUBEMX_DB 指向本机 db/mcu
+python tests/engineering/source_preview.py $set --db $env:STM32CUBEMX_DB
+```
+
+版本号只用于选包，实际复核以 Git 修订和各文件摘要为准。安装器未签名，校验和用于检查内容一致性。
+
 ## 从哪里接手
 
 `c63043d..8f9849f` 中的七个开发提交涉及 IOC、通用 Cortex-M、HAL/LL、G071、驱动生命周期、许可资料和 VS Code。合并点的 [状态记录](STATUS.md) 11i 至 12d、[已知问题](KNOWN_ISSUES.md)、[驱动说明](STM32_VENDOR.md) 和本机 `dist/preview-8f9849f/release.json` 是本轮交接依据。未在合并树中找到单列的交接文档。接收时旧目录的五件制品及清单摘要相符，四个 ZIP 格式的归档（含 VSIX）通过 CRC 检查。旧包只对应合并点。

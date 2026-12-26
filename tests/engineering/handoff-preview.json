@@ -1,0 +1,306 @@
+{
+  "approval": "HOLD",
+  "binary_kit": {
+    "abi_signatures": 336,
+    "axi_vectors": [
+      {
+        "binary": "f339929ddb306c6e23cd9c077139462c1245f8c582b629ab2744e25a201f6c5a",
+        "initial_msp": "0x24020000",
+        "tcm_axi_shared": null,
+        "window_kib": 128
+      },
+      {
+        "binary": "abff79d15f37894f610ad332b86e69fcc1fa3e48362330beb45bd1e604bc1bb0",
+        "initial_msp": "0x24050000",
+        "tcm_axi_shared": 0,
+        "window_kib": 320
+      },
+      {
+        "binary": "ac2191763fea76b2530a3e5ce199dc8edae946dee40d14f57c9362b089d2cc98",
+        "initial_msp": "0x24040000",
+        "tcm_axi_shared": 1,
+        "window_kib": 256
+      },
+      {
+        "binary": "87bd770c1e5762b95c2d0b9d5b02103f0206d78758f8d07c97d23ad13369fa8b",
+        "initial_msp": "0x24030000",
+        "tcm_axi_shared": 2,
+        "window_kib": 192
+      },
+      {
+        "binary": "1f22e983f547b9360ebee52b01d657f6ae992577c34268cfaefcb33ecbcae3b9",
+        "initial_msp": "0x24020000",
+        "tcm_axi_shared": 3,
+        "window_kib": 128
+      }
+    ],
+    "cli": "d195036dbce603841e87709a69a83e7c1da4f7da251181d25cec818f91adabd5",
+    "demo": {
+      "F407_First": {
+        "bin": "e82bcddd6a0cc8cd81d5028cb9544fb8e3da373dc129d8f126c18731f45552bc",
+        "elf": "6bca0cd4878a97ea20b46d372dd965175037aed304f26334703e8d706f41547a",
+        "flash": 2484,
+        "layout": "embedded",
+        "mcu": "STM32F407VET6",
+        "mode": "Standard",
+        "ram": 2704,
+        "simulation": "QEMU netduinoplus2 THREAD 0 and TICKS 3",
+        "verify": "PASS"
+      },
+      "L476_From_IOC": {
+        "bin": "649b4719f391878f0c0b05fa1cfaf4b77c70c0a0adbfd3d0915b0e61fbb02428",
+        "elf": "cece1a596361667a4f0f4007459df95f4fd29f6949b0e31056726c660fc12cf1",
+        "flash": 2448,
+        "ioc": "reference only",
+        "layout": "embedded",
+        "mcu": "STM32L476RGT6",
+        "mode": "Standard",
+        "ram": 5264,
+        "verify": "PASS"
+      }
+    },
+    "installed": {
+      "WebView2": {
+        "embedded": true,
+        "runtime": "159.0.4402.78",
+        "status": "PASS",
+        "steps": [
+          "new",
+          "load",
+          "language",
+          "light-dark",
+          "modify",
+          "save",
+          "source-edit",
+          "connections",
+          "doctor",
+          "build",
+          "analysis",
+          "verify",
+          "realtime",
+          "realtime-check",
+          "identify-plan"
+        ]
+      },
+      "cases": [
+        "Unicode path",
+        "spaces",
+        "no SDK environment",
+        "payload equality",
+        "occupied destination",
+        "audit",
+        "modified SDK stops removal",
+        "no host caches in SDK",
+        "added file retained",
+        "portable copy intact"
+      ],
+      "installer": {
+        "archive": "a6dc5e8d1b6d8dfaf48a2a243b20bd8cb190abc327dde04277dbb54161d457f8",
+        "bytes": 23827968,
+        "sha256": "422ff61145937804b5d03df4d80b8fd17c60a3f23f31ce5744ebce8f1790cdf1"
+      },
+      "registered_in_fixture": "NOT_RUN",
+      "schema": 1,
+      "scope": "offline host, no connected devices",
+      "source": "4a97636bfb8c76a46e76555d783164c99a801db0",
+      "status": "PASS",
+      "templates": 55
+    },
+    "lean_timing": "PASS conditional model only",
+    "protected_memory": "PASS target and simulation artifact checks, four QEMU faults",
+    "qemu": {
+      "control_loop": "RESULT 0 FAULTS 0",
+      "firmware_check": "RESULT 0 FAULTS 0",
+      "minimal": "TICKS 3",
+      "services": "RESULT 0 FAULTS 0",
+      "telemetry": "RESULT 0 FAULTS 0"
+    },
+    "standalone": {
+      "cli": "d195036dbce603841e87709a69a83e7c1da4f7da251181d25cec818f91adabd5",
+      "dependencies": {
+        "extensions": "all",
+        "frozen": true,
+        "packages": 63,
+        "target": "thumbv7em-none-eabihf"
+      },
+      "git_copy": "PASS",
+      "protected": {
+        "binary": "86e7d40b78d93a1f3510fb3f7d383fa3fdda6ff0b902a612f8762183946cd8f7",
+        "checked": "PASS",
+        "elf": "71078523e105c6b1252b2a9dbf7cb3a40b6a10b1737a3470d4c8b1e3387dbc5b",
+        "flash": 54762,
+        "flash_action": "not requested",
+        "hardware": "UNKNOWN",
+        "impact_reverification": "PASS",
+        "mode": "Protected",
+        "qemu": "not repeated",
+        "ram": 33768,
+        "theorems": 132
+      },
+      "schema": 1,
+      "scope": "isolated project snapshot, no board or public release",
+      "snapshot": "5fcec018c1fbd6715dfedde2f1aab3e42274c10eae059fdf98b60d8bdc0e8d0b",
+      "standard": {
+        "binary": "d46f9dd945fb0344e37474e9b9604cf5dc2f206bb09c03c5c84749d6ef6fb473",
+        "checked": "PASS",
+        "elf": "bd73c72f1b3f8c58fc293d7f6b4a6b3735d49e07f8eb31abbd95967ea8eeeabe",
+        "flash": 2484,
+        "flash_action": "dry plan only",
+        "hardware": "UNKNOWN",
+        "impact_reverification": "not requested",
+        "mode": "Standard",
+        "qemu": "PASS",
+        "ram": 2704,
+        "theorems": null
+      },
+      "versions": {
+        "edits_preserved": true,
+        "embedded": "PASS",
+        "rollback": "PASS",
+        "shared": "PASS",
+        "update": "private fixture"
+      }
+    },
+    "startup_reference": "tests/engineering/reset-profiles.json",
+    "startup_results_identical": true,
+    "templates": 55,
+    "verifier": "e991deb58442edeb6cd5a873de6548d30722227931fa05097d87f494b1974e82",
+    "vscode": "PASS isolated extension host",
+    "wcet": "UNKNOWN"
+  },
+  "checkout": "4a97636bfb8c76a46e76555d783164c99a801db0",
+  "checksum_manifest": "4ae7526acfc6e8e2619060af0be7c59de99b8c9499b027742086c19e8864e99d",
+  "date": "2026-12-26",
+  "files": 2588,
+  "hardware": "NOT_RUN",
+  "historical_alpha": "NOT_TRANSFERRED",
+  "host": {
+    "catalog": {
+      "all_mcu": 2442,
+      "below_minimum": 22,
+      "catalog_digest": "117218993c181922233d4184a20dbd24082470d318985801b6512087d6c61fff",
+      "cross_builds": 29,
+      "families": 25,
+      "generic": 2227,
+      "ioc_part": "STM32L476RGT6",
+      "mutation_checks": 4,
+      "native": 215,
+      "non_mcu": 232,
+      "physical": "NOT RUN",
+      "standard_config": 2205,
+      "startup_checks": 3,
+      "vendor_builds": 7,
+      "vendor_parts": 6
+    },
+    "cli": "1900d67a52de0eadf21a6a938b8743a724704af02991374b58caef4f81574d61",
+    "clippy": {
+      "errors": 0,
+      "packages": [
+        "ss-config",
+        "ss-verify",
+        "ss-cli"
+      ],
+      "unique_warnings": 12
+    },
+    "port_link_rejections": 14,
+    "port_source_rejections": 63,
+    "rust_failed": 0,
+    "rust_ignored": 0,
+    "rust_tests": 602,
+    "studio": [
+      "tier-b",
+      "tier-b-pack"
+    ],
+    "verifier": "5dbac20584403d4cb1c80dfb24222c89a817f8561ccc8d370d821f327bd9677a"
+  },
+  "inherited": {
+    "assets": 5,
+    "git": "8f9849fd029552e799deb2f75de927be987f4f8c",
+    "hashes": "PASS",
+    "inventory": "41d74d1c20d17a6ee08b81e90a1e3dc441ad460318a004e5952576f65b042142",
+    "missing": "_release/manifest.json",
+    "receipt_control": "PASS",
+    "standalone_source": "SS640",
+    "zip_crc": "PASS"
+  },
+  "observed_issues": [
+    {
+      "code": "SS640",
+      "retest": "packaged receipt, default embedded creation PASS",
+      "scope": "inherited source SDK"
+    },
+    {
+      "code": "FileNotFoundError",
+      "retest": "installed support table uses dist/ss.exe",
+      "scope": "intermediate 1d94a43 package"
+    },
+    {
+      "cause": "CARGO_PROFILE_DEV_DEBUG and CARGO_PROFILE_TEST_DEBUG",
+      "code": "SS441",
+      "retest": "same Windows ZIP, no profile overrides, Protected PASS",
+      "scope": "4a97636 preflight environment"
+    },
+    {
+      "code": "expected different terminal",
+      "retest": "THREAD 0 and TICKS 3 plus simulation verification PASS",
+      "scope": "manual minimal smoke expectation"
+    }
+  ],
+  "packages": {
+    "SSRTOS-0.1.0-examples.zip": {
+      "bytes": 611705,
+      "sha256": "b973725b7f5a91fc01653ad83b854dc9bb1b4d03fab1a387fb52ae56d79991b8"
+    },
+    "SSRTOS-0.1.0-sdk.zip": {
+      "bytes": 14500321,
+      "sha256": "039c7e48adfe2804cae857e8e3cda56644f43c1f4c2b3188e39680ce4739ceaf"
+    },
+    "SSRTOS-0.1.0-windows-x64.zip": {
+      "bytes": 22967535,
+      "sha256": "a6dc5e8d1b6d8dfaf48a2a243b20bd8cb190abc327dde04277dbb54161d457f8"
+    },
+    "SSStudio-Setup-0.1.0-4a97636.exe": {
+      "bytes": 23827968,
+      "sha256": "422ff61145937804b5d03df4d80b8fd17c60a3f23f31ce5744ebce8f1790cdf1"
+    },
+    "ssrtos-0.1.0.vsix": {
+      "bytes": 234568,
+      "sha256": "6692b41e01a0ba87846bac9ee77dbf98bb6cf28149427f1bcf4908d97494a3d9"
+    }
+  },
+  "public": false,
+  "release_manifest": "1c6b713136df909dcfea1ee731a4abd0a3c1d88b6fed27519890a61fd096130d",
+  "schema": 1,
+  "scope": "Local Windows engineering preview and offline regression only. No physical target or publication.",
+  "source_kit": {
+    "hardware": "NOT_RUN",
+    "rejections": [
+      "no_receipt",
+      "changed_notice"
+    ],
+    "revision": "4a97636bfb8c76a46e76555d783164c99a801db0",
+    "sdk": "039c7e48adfe2804cae857e8e3cda56644f43c1f4c2b3188e39680ce4739ceaf",
+    "targets": {
+      "F407": {
+        "elf": "6d41ed203634674cfe3030385ce86030055a6e0df2bfb5cf7d3255bce844172e",
+        "flash": 2484,
+        "ram": 2704,
+        "status": "PASS"
+      },
+      "L476": {
+        "elf": "e389334acc12c62d07f3e1d89743f1cda0344618a7c833a4ef7dfa83d5e2d024",
+        "flash": 2448,
+        "ram": 5264,
+        "status": "PASS"
+      }
+    }
+  },
+  "tools": {
+    "cargo": "cargo 1.90.0 (840b83a10 2025-07-30)",
+    "gcc": "arm-none-eabi-gcc (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 14.3.1 20250623",
+    "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+    "python": "3.14.0",
+    "qemu": "QEMU emulator version 10.0.2",
+    "rust": "rustc 1.90.0 (1159e78c4 2025-09-14)"
+  }
+}
