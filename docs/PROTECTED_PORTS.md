@@ -27,7 +27,7 @@ ss verify demo
 
 - 原生目标具有独立的控制器目录。由 `protected_scope`、应用权限、预算定时器占用、实际引脚和驱动契约共同决定哪些外设可用。原生 C071、G071 在 Protected 下只开放下一条所列范围。
 - `reset_cpu_mpu_compare` 仅提供复位时钟下的单核 CPU、特权切换、静态 MPU、预算比较器及内核服务。沿用 CubeMX 的 `cubemx_standard` 历史标识字段，选模看 `classification`。只允许 IOC 引脚参考和导入基线，禁止设备绑定、时钟重配、外部驱动、重映射、外部 RAM 和缓存。TIM2 或 TIM5 由系统独占。通用 HAL/LL 走 Standard。
-- `no_reviewed_binding` 等原因表示当前移植没有可用组合。F1 缺少已审核的 MPU 与 32 位计时组合。STM32F103C8T6 优先用 Standard。软件定时器或可被应用阻塞的轮询不能替代独立比较中断。N6 的 RAM 引导与 M55 入口、双核的另一核心所有权都须单独审阅。
+- `no_reviewed_binding` 等原因表示当前移植没有可用组合。F1 缺少已审核的 MPU 与 32 位计时组合。STM32F103C8T6 优先用 Standard。软件定时器或可被应用阻塞的轮询不能替代独立比较中断。N6 的 RAM 引导和 M55 入口尚未支持 Protected。
 - 所有 Protected 工程保留静态资源、权限、故障恢复、MPU、时间保护、O0、禁 LTO、Lean、影响分析与最终制品核查。检查实际 RAM、异常栈、应用栈、截止期、阻塞与预算。启动时钟和比较器读回不符时停止启动。禁止默默降级。模板可用不保证项目容量或硬件时限。
 
 ## 平台检查与依据
@@ -37,6 +37,18 @@ ss verify demo
 3. M3/M4/M7 按实装的指令集与浮点 ABI 选择工具链和 MPU 属性。低速复位时钟下，起步模板用较粗的 tick。L1 的 MSI 配置可查 [RM0038](https://www.st.com/resource/en/reference_manual/cd00240193-stm32l100xx-stm32l151xx-stm32l152xx-and-stm32l162xx-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf)。WB 的无线核心需保持未启动，参照 [RM0434](https://www.st.com/resource/en/reference_manual/rm0434-stm32wb-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)。
 4. M33 只支持单域启动。按 [Arm PMSAv8](https://arm-software.github.io/CMSIS_6/main/Core/group__mpu8__functions.html) 分割栈两侧的可写区域并检查 RBAR、RLAR 和 MAIR。带安全扩展的适配只读检查当前选项，不能自动切换安全状态。保留配置或厂商启动代码的工程须先检查平台假设。
 5. [主机制品检查](../tests/engineering/protected_ports.py)只对实际生成的镜像计数。相同分组只共享列明的属性。QEMU 使用代理 CPU、地址重定位与软件时间。M0+ 在 M3 代理上执行 Thumb-1，不能据此确认 M0+ 总线行为。Lean 结果限现有模型和配置。三种证据均不代替真实外设和物理时间验证。
+
+## 冷启动和多核芯片
+
+当前有 52 个订货引用带第二核条件。只允许主核运行，第二核须自冷启动起一直未被释放。集成方负责确认引导历史、没有进行中的共享总线事务、没有其他写入者。运行前的状态检查不能恢复此前发生的行为。SSRTOS 不修改启动选项，不启动协处理器或无线栈，不提供 SMP。
+
+| `secondary_condition` | 适用引用 | 软件读取的条件 |
+|---|---:|---|
+| `cm7_only_bcm4_off` | 29 个双核 H7 | 主核为 M7，BCM7=1，BCM4=0，BOOT_C2=0。见 [RM0399](https://www.st.com/resource/en/reference_manual/rm0399-stm32h745755-and-stm32h747757-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) |
+| `cm4_only_ese_off` | 5 个 WL5 | 主核为 M4，ESE=0，C2BOOT=0，C2BOOTS=0。见 [RM0453](https://www.st.com/resource/en/reference_manual/rm0453-stm32wl5x-advanced-armbased-32bit-mcus-with-subghz-radio-solution-stmicroelectronics.pdf) |
+| `cm4_only_cpu2_held` | 18 个 WB | M4 构建，读 C2BOOT=0，复核 [RM0434](https://www.st.com/resource/en/reference_manual/rm0434-stm32wb-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 与启动顺序 |
+
+硬件条件无法确认时，停止部署并核对[平台实现](../platform/stm32/src/budget.rs)。参见[五组输入和拒绝检查](../tests/engineering/protected-inputs.json)。这些限制不授予外设访问权限。
 
 ## 小容量 Protected
 
@@ -49,6 +61,13 @@ ss verify demo
 | F373CB | 56,554 | 21,480 | 2,048 | 1,808 |
 
 这些值绑定表中镜像。最右列为对用户代码的条件约束，实测栈水位仍为 UNKNOWN。参见 [ST C071 数据手册](https://www.st.com/resource/en/datasheet/stm32c071kb.pdf) 与 [G4 参考手册](https://www.st.com/resource/en/reference_manual/dm00355726.pdf)。
+
+## 如何区分容量、适配和工程结论
+
+- `ss assess` 的 `protected.adapter` 只说明平台代码存在。看 `classification.protected_possible` 确认起步模板是否适用，接着核对实际工程的 `protected.configuration`。链接后检查 `artifact`。运行效果需另看该实板证据。
+- [起步边界复验](../tests/engineering/protected-limits.json)中 716 条仅 Standard 的引用都拒绝两种 Protected 模板。22 条内存不足的引用同时拒绝两种 Protected 模板和 Standard minimal。每个失败都检查没有自动切换模式、没有落下半个工程。
+- G071C6、G431C6 具备平台适配，当前 32 KiB 起步配置由 SS015 提前拒绝。把相同封装的 64 KiB 模板按 32 KiB 型号真实容量重建，静态配置成立，但预留 4 KiB 应用区后只余 28 KiB，链接均因内核代码和应用区重叠返回 SS503。G411C6 缺少适配该容量的起步布局，没有借用这两份链接记录。请按标称容量选型，不得扩大可写范围或关闭保护检查。
+- [CPU 代理](../tests/engineering/protected-proxies.json)覆盖 G0B1、F207、L496、F746 和 H563 的内存、权限、恢复和调度用例。首轮 19 例成功，H563 的计时用例发生主机超时。[保留失败及同制品复验](../tests/engineering/h563-host-wait.json)显示延长主机等待后正常完成。没有从 QEMU 主机耗时推导目标时间上界。
 
 ## 更换开发板时
 

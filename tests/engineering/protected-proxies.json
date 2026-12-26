@@ -1,0 +1,485 @@
+{
+  "boundary": "CPU proxy, synthetic ticks, remapped address space. No target timing or peripheral evidence.",
+  "cli": "c6b2c3adfcdd745508b0373296136ef50b45f1e5b8687762e8d9240372d26d00",
+  "db": {
+    "count": 2674,
+    "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+    "version": "DB.6.0.150"
+  },
+  "incomplete": [
+    [
+      "STM32H563ZIT6",
+      "protected_timing"
+    ]
+  ],
+  "physical": "NOT RUN",
+  "qemu": "QEMU emulator version 10.0.2",
+  "results": [
+    {
+      "binary": "963c2a765b28c546300f859f019370cf55a512859f2fdda5ce998fe6b58e34b8",
+      "elf": "3293aaf46a5ae5ebd1a5017bba030365cd774c1a044be117a8314907ce65e977",
+      "example": "protected_timing",
+      "faults": [],
+      "guard": 256,
+      "hardware": "53a008786294a7f049f565c02388e5f91dbad3be8dc596753b7750751168a7c0",
+      "log": "27fae2e865cec5519390e9b46033f64260da62b778b18d7d83cd2b243b56c2e7",
+      "machine": "mps2-an385",
+      "mcu": "STM32G0B1RET6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        3768,
+        3768,
+        3768,
+        3768,
+        3768,
+        3768
+      ],
+      "status": "PASS",
+      "system": "877a2c37fca0141ac8188d8589301561e49c6dda70636895a88e19b02a74b82b",
+      "threads": 6
+    },
+    {
+      "binary": "a1783536fc1bbc71a04f01053857cc20bbb31533866c1d542ac008ecc4306d23",
+      "elf": "ad317af82e1756589621da5b66ffb4f4585de363b234c432a93a65471529c023",
+      "example": "protected_timing",
+      "faults": [],
+      "guard": 32,
+      "hardware": "ae171b5832556f42aa1575f5a4be4094e1c009b5b087e2b645867ecd67671606",
+      "log": "cf86df9b160d427370b524b761649b49c800aacf96f5b394cd19205fe280cdcb",
+      "machine": "mps2-an385",
+      "mcu": "STM32F207ZGT6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        3992,
+        3992,
+        3992,
+        3992,
+        3992,
+        3992
+      ],
+      "status": "PASS",
+      "system": "877a2c37fca0141ac8188d8589301561e49c6dda70636895a88e19b02a74b82b",
+      "threads": 6
+    },
+    {
+      "binary": "554109a0f1e436f0a7d2bbbfaed0f4adbc20af385dd75471a792dd30d0787a8d",
+      "elf": "d33c4f9ee7eeb0e592744288a92f02b3ded2966b34812ac6be501618cf7bf79a",
+      "example": "protected_timing",
+      "faults": [],
+      "guard": 32,
+      "hardware": "037aaf8236115f2f4aead06b1ae018155f532134d0ba4d37cda92dd2bfe1f44a",
+      "log": "7f53831288b8c091ae59b3bdc99650e71eeedfe10e837ac63c526f856b8d0ac4",
+      "machine": "mps2-an386",
+      "mcu": "STM32L496RGT6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        3856,
+        3856,
+        3856,
+        3856,
+        3856,
+        3856
+      ],
+      "status": "PASS",
+      "system": "877a2c37fca0141ac8188d8589301561e49c6dda70636895a88e19b02a74b82b",
+      "threads": 6
+    },
+    {
+      "binary": "35aa72c8b83b67cd5e17c013c8024b8a2f16a34432041c58900ebd03919c2518",
+      "elf": "1d0475d1811ce8096a07d002c3cdb054e5ca67fe765842b61cf0b8e3544a5d7d",
+      "example": "protected_timing",
+      "faults": [],
+      "guard": 32,
+      "hardware": "6160135c680db006996c2fd9866fec39e23329aef509980ca5635e5e764ebabb",
+      "log": "2eadd2a2f5268f171245e04cabbc82317c64f06c976e80774b09b41d0f7ad873",
+      "machine": "mps2-an500",
+      "mcu": "STM32F746ZGT6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        3856,
+        3856,
+        3856,
+        3856,
+        3856,
+        3856
+      ],
+      "status": "PASS",
+      "system": "877a2c37fca0141ac8188d8589301561e49c6dda70636895a88e19b02a74b82b",
+      "threads": 6
+    },
+    {
+      "binary": "af202469021447c84710c311be11a785823f4b4615e4dd51791cca2bca25e692",
+      "elf": "bd2367079a87579ff792a9dff3c78240ef5f9ba9ca2e1ae15b511b9846e57a3d",
+      "example": "protected_memory",
+      "faults": [
+        4,
+        4,
+        6,
+        6
+      ],
+      "guard": 32,
+      "hardware": "a26529e99aed016af95115478f6963f8713c125eb43ccd164252b3049c08d777",
+      "log": "8c601912cf84798879e9fe0b920f921bb460837850fd4c27c95cacf7ef51df7c",
+      "machine": "mps2-an505",
+      "mcu": "STM32H563ZIT6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        7952,
+        7952,
+        7952,
+        3856,
+        7952,
+        7952
+      ],
+      "status": "PASS",
+      "system": "7398d8a088fcc95c02c28989078b1b3cb1af686fcccb313e79aecd0727e06ff3",
+      "threads": 6
+    },
+    {
+      "binary": "a8931adf0823a4058997eeeadab21280884a9a3c9d37d6e9f52312d6c805044d",
+      "elf": "cb1ee1ddc150f660e94de540ab0c6c03f0a751d11cee28e2717d8cefe2af90de",
+      "example": "protected_memory",
+      "faults": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "guard": 256,
+      "hardware": "53a008786294a7f049f565c02388e5f91dbad3be8dc596753b7750751168a7c0",
+      "log": "b7320316556400fafa307f31ae677fe54f6259c2af73a408242cf3150eb1a9c5",
+      "machine": "mps2-an385",
+      "mcu": "STM32G0B1RET6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        7864,
+        7864,
+        7864,
+        3768,
+        7864,
+        7864
+      ],
+      "status": "PASS",
+      "system": "7398d8a088fcc95c02c28989078b1b3cb1af686fcccb313e79aecd0727e06ff3",
+      "threads": 6
+    },
+    {
+      "binary": "3c0a89b887d7490ab9c9dee041f8cb04e2d961bf817d98beb30be0a0aef14362",
+      "elf": "2afc91595eaa3894cecee9482428965836be2dd747b8a5cf615f706dc1930a3f",
+      "example": "protected_memory",
+      "faults": [
+        4,
+        4,
+        6,
+        4
+      ],
+      "guard": 32,
+      "hardware": "ae171b5832556f42aa1575f5a4be4094e1c009b5b087e2b645867ecd67671606",
+      "log": "1104d12285128a97d2daac0c9ee72f30ad75cf61449de6c29e52437ca2381ff3",
+      "machine": "mps2-an385",
+      "mcu": "STM32F207ZGT6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        8088,
+        8088,
+        8088,
+        3992,
+        8088,
+        8088
+      ],
+      "status": "PASS",
+      "system": "7398d8a088fcc95c02c28989078b1b3cb1af686fcccb313e79aecd0727e06ff3",
+      "threads": 6
+    },
+    {
+      "binary": "5a53c2ccd0436f8683b24769936e08213cdc7f3c8d802fa658ab0cd7aefcaa68",
+      "elf": "db138fe3caac664ad0bde12b74341e7bd7ed55c329b127ac93f4c0a9e4a2a273",
+      "example": "protected_memory",
+      "faults": [
+        4,
+        4,
+        6,
+        4
+      ],
+      "guard": 32,
+      "hardware": "037aaf8236115f2f4aead06b1ae018155f532134d0ba4d37cda92dd2bfe1f44a",
+      "log": "d7d9400e1bf88932dde73c2788efbbd03a23f166f3710404b0c516a15742eb10",
+      "machine": "mps2-an386",
+      "mcu": "STM32L496RGT6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        7952,
+        7952,
+        7952,
+        3856,
+        7952,
+        7952
+      ],
+      "status": "PASS",
+      "system": "7398d8a088fcc95c02c28989078b1b3cb1af686fcccb313e79aecd0727e06ff3",
+      "threads": 6
+    },
+    {
+      "binary": "43366e8d1c25ecf37596ea01a8d3c7855b349a97acbe0e83f95ba60ce0c44e0c",
+      "elf": "bf833dbd3363f2457cf677ded647707b653ad2c2d4377e5b6eea3b17f0271dc3",
+      "example": "protected_memory",
+      "faults": [
+        4,
+        4,
+        6,
+        4
+      ],
+      "guard": 32,
+      "hardware": "6160135c680db006996c2fd9866fec39e23329aef509980ca5635e5e764ebabb",
+      "log": "5daee50d4e625b8961d5c683a15bdc726e74037cff24e7898b0d233fd74a82b0",
+      "machine": "mps2-an500",
+      "mcu": "STM32F746ZGT6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        7952,
+        7952,
+        7952,
+        3856,
+        7952,
+        7952
+      ],
+      "status": "PASS",
+      "system": "7398d8a088fcc95c02c28989078b1b3cb1af686fcccb313e79aecd0727e06ff3",
+      "threads": 6
+    },
+    {
+      "binary": "1abef33c8ee755e7f9470aed7a7581bbc3e028852ac48d425cd92cabbb3d379d",
+      "elf": "7011057282f6b653e950bfb2c7203fc7f06b17114cc335e7188395cc9274a290",
+      "example": "protected_access",
+      "faults": [
+        6
+      ],
+      "guard": 32,
+      "hardware": "a26529e99aed016af95115478f6963f8713c125eb43ccd164252b3049c08d777",
+      "log": "0559c10b76fe19f9e920deaabb0fef23337f3f4666ff59150df4a86f87a0b662",
+      "machine": "mps2-an505",
+      "mcu": "STM32H563ZIT6",
+      "model_checks": 137,
+      "stack_user_capacity": [
+        7952,
+        7952,
+        7952
+      ],
+      "status": "PASS",
+      "system": "c7638868a9a96d657fe887851741d3557f915493ccfb4b1599a75d4af10c173f",
+      "threads": 3
+    },
+    {
+      "binary": "191fa64c2629b27e061194515ba9ef6354e90ffbbba6289d1b32d490e248b199",
+      "elf": "97076232a1e576d0c1a1c6f24401fc9221f672d3c62e431f1d5db3a6ab5e572c",
+      "example": "protected_access",
+      "faults": [
+        3
+      ],
+      "guard": 256,
+      "hardware": "53a008786294a7f049f565c02388e5f91dbad3be8dc596753b7750751168a7c0",
+      "log": "efd4245bc55fa4b00b1dbc5682ae67fd1b55bfee0c227ea084fb8e9c604f6bfd",
+      "machine": "mps2-an385",
+      "mcu": "STM32G0B1RET6",
+      "model_checks": 137,
+      "stack_user_capacity": [
+        7864,
+        7864,
+        7864
+      ],
+      "status": "PASS",
+      "system": "c7638868a9a96d657fe887851741d3557f915493ccfb4b1599a75d4af10c173f",
+      "threads": 3
+    },
+    {
+      "binary": "4866885ae0ec73f4b9f469bc3fca0b036e74b80ae83df786f61f628fac712802",
+      "elf": "71571560be9ac842d72940922e3ae6c36cebf8abdf0f1add8643a248f6bc2e3d",
+      "example": "protected_access",
+      "faults": [
+        6
+      ],
+      "guard": 32,
+      "hardware": "ae171b5832556f42aa1575f5a4be4094e1c009b5b087e2b645867ecd67671606",
+      "log": "c5378bf43b9116fd9aec55015c71dfd1be4b24e97cb6072dee2b029425d341f7",
+      "machine": "mps2-an385",
+      "mcu": "STM32F207ZGT6",
+      "model_checks": 137,
+      "stack_user_capacity": [
+        8088,
+        8088,
+        8088
+      ],
+      "status": "PASS",
+      "system": "c7638868a9a96d657fe887851741d3557f915493ccfb4b1599a75d4af10c173f",
+      "threads": 3
+    },
+    {
+      "binary": "1af769b25ff0cf0cffbd900f2e36c4642bf3e33a8244535ef29abaac95597114",
+      "elf": "b1d0cb1a8a248cfcd143a4f815c897e11896aa43281c3ad0785fa8e13f459ba6",
+      "example": "protected_access",
+      "faults": [
+        6
+      ],
+      "guard": 32,
+      "hardware": "037aaf8236115f2f4aead06b1ae018155f532134d0ba4d37cda92dd2bfe1f44a",
+      "log": "64fc614607ccda633acc2056cba3c3e67f1a4e4bdd1eb9d08270ef7d65e8ead0",
+      "machine": "mps2-an386",
+      "mcu": "STM32L496RGT6",
+      "model_checks": 137,
+      "stack_user_capacity": [
+        7952,
+        7952,
+        7952
+      ],
+      "status": "PASS",
+      "system": "c7638868a9a96d657fe887851741d3557f915493ccfb4b1599a75d4af10c173f",
+      "threads": 3
+    },
+    {
+      "binary": "fa9e6ddae2ecf36ebf7086d912139321be458b26672cf49cbe48021c5f321f37",
+      "elf": "bb9920ae9c9038654a6636b38c7dd2573729f02588db27a3761e1bbbda56382e",
+      "example": "protected_access",
+      "faults": [
+        6
+      ],
+      "guard": 32,
+      "hardware": "6160135c680db006996c2fd9866fec39e23329aef509980ca5635e5e764ebabb",
+      "log": "822dba8130ed859d17ce3a4de493b9f28005411ceefe79c4b460002c7b690d06",
+      "machine": "mps2-an500",
+      "mcu": "STM32F746ZGT6",
+      "model_checks": 137,
+      "stack_user_capacity": [
+        7952,
+        7952,
+        7952
+      ],
+      "status": "PASS",
+      "system": "c7638868a9a96d657fe887851741d3557f915493ccfb4b1599a75d4af10c173f",
+      "threads": 3
+    },
+    {
+      "binary": "5dcb354ea9ef271ad5d2dc45f9e26d73f359e248ba4fe70d51f22ac706e46675",
+      "elf": "582b3477fd0be960a910bdb5b52a2f6e200224c1e8be1f0b2e6731122de65ec0",
+      "example": "protected_recovery",
+      "faults": [
+        6,
+        6,
+        6
+      ],
+      "guard": 32,
+      "hardware": "a26529e99aed016af95115478f6963f8713c125eb43ccd164252b3049c08d777",
+      "log": "1093d1c7188be65864c04f030ee8d0bce73618b2f877727ddb0fe5e1c5208f85",
+      "machine": "mps2-an505",
+      "mcu": "STM32H563ZIT6",
+      "model_checks": 141,
+      "stack_user_capacity": [
+        7952,
+        7952,
+        7952
+      ],
+      "status": "PASS",
+      "system": "c0609298c0d2e6befe0f64976cd17abbfe961ed84bdf3c25f845ccb052550285",
+      "threads": 3
+    },
+    {
+      "binary": "8af461de6e9a759bf574afa100894fd2cdd115a6a7bb84af06a5578854b7d389",
+      "elf": "097b76f87d0ac4c3b7d1da2d993a1677aa233b1f6d91bf0b32d3edd42f252477",
+      "example": "protected_recovery",
+      "faults": [
+        3,
+        3,
+        3
+      ],
+      "guard": 256,
+      "hardware": "53a008786294a7f049f565c02388e5f91dbad3be8dc596753b7750751168a7c0",
+      "log": "fad8a16a4c3e777e2ae67a2b03d0058a79de9f2b463953925a375c4d802b39a2",
+      "machine": "mps2-an385",
+      "mcu": "STM32G0B1RET6",
+      "model_checks": 141,
+      "stack_user_capacity": [
+        7864,
+        7864,
+        7864
+      ],
+      "status": "PASS",
+      "system": "c0609298c0d2e6befe0f64976cd17abbfe961ed84bdf3c25f845ccb052550285",
+      "threads": 3
+    },
+    {
+      "binary": "5bd3bf4e544269cfa234b0fd2b1d2d4e0ba25c93553888d18210065f77593d28",
+      "elf": "d1827a9be47f33aba9833cb3cc1202403039b06cc9f869ddb96d9dc44e7f0609",
+      "example": "protected_recovery",
+      "faults": [
+        6,
+        6,
+        6
+      ],
+      "guard": 32,
+      "hardware": "ae171b5832556f42aa1575f5a4be4094e1c009b5b087e2b645867ecd67671606",
+      "log": "4d13edcdafde6b3b1cf31db83d4dd8b03154dfb60e7589be31076ccd6079ab40",
+      "machine": "mps2-an385",
+      "mcu": "STM32F207ZGT6",
+      "model_checks": 141,
+      "stack_user_capacity": [
+        8088,
+        8088,
+        8088
+      ],
+      "status": "PASS",
+      "system": "c0609298c0d2e6befe0f64976cd17abbfe961ed84bdf3c25f845ccb052550285",
+      "threads": 3
+    },
+    {
+      "binary": "a22213e0d5f5e34fb02cd1e96b2f35cd2f76e2125069515bbd49984d386560be",
+      "elf": "fa987eefe7cb74dd93bd2da308dc8393e899cf5c5d2ea33ced9a9100f9e9e51c",
+      "example": "protected_recovery",
+      "faults": [
+        6,
+        6,
+        6
+      ],
+      "guard": 32,
+      "hardware": "037aaf8236115f2f4aead06b1ae018155f532134d0ba4d37cda92dd2bfe1f44a",
+      "log": "4b67ab11ccf102d3d613690f49beecc1c49bdcc4d9d6ae56d2a4edf12c6170c9",
+      "machine": "mps2-an386",
+      "mcu": "STM32L496RGT6",
+      "model_checks": 141,
+      "stack_user_capacity": [
+        7952,
+        7952,
+        7952
+      ],
+      "status": "PASS",
+      "system": "c0609298c0d2e6befe0f64976cd17abbfe961ed84bdf3c25f845ccb052550285",
+      "threads": 3
+    },
+    {
+      "binary": "4ef099fef286ff3c35e5919e51de364fc2f5147186c31b6215aac897173e4dd0",
+      "elf": "ca8ffeaf48bcb3e79e45bd3267767b7748468d68fb7f7d4f64ed5e48571ae94e",
+      "example": "protected_recovery",
+      "faults": [
+        6,
+        6,
+        6
+      ],
+      "guard": 32,
+      "hardware": "6160135c680db006996c2fd9866fec39e23329aef509980ca5635e5e764ebabb",
+      "log": "d4f198d5972bcd11e3cc7b209fc28aaa158c380be027a5d0532c20df7999a150",
+      "machine": "mps2-an500",
+      "mcu": "STM32F746ZGT6",
+      "model_checks": 141,
+      "stack_user_capacity": [
+        7952,
+        7952,
+        7952
+      ],
+      "status": "PASS",
+      "system": "c0609298c0d2e6befe0f64976cd17abbfe961ed84bdf3c25f845ccb052550285",
+      "threads": 3
+    }
+  ],
+  "schema": 1,
+  "scope": "host metadata, ARM cross-build and ELF checks only",
+  "test": "0157ccce2c1ac8447f7a0faa3b9ea7d978b081cc73d7f13c0ccf4e1d7fac6674",
+  "verifier": "8b2f10412ccc3f6ee37614abb4cfb7efb983e001ccbb0521463d851f4b1d4b77"
+}

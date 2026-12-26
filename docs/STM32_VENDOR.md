@@ -13,7 +13,7 @@ SSRTOS 将系统核心边界与外设驱动清晰分为两层，不在两者间�
    - **原生 Rust 驱动（Tier A 已审阅系列，优先默认）**：运行于内核受控边界，支持有界轮询、中断、DMA、EXTI、故障恢复、按应用粒度授权；**Protected 模式强制仅允许原生 Rust**。
    - **受管 HAL/LL 统一轮询桥（Tier A · flat Standard）**：针对 GPIO、UART/USART/LPUART、SPI、I²C 的单线程轮询场景，由 SSRTOS 完成初始化与引脚配置，应用继续调用统一 `ss_driver_*` / Rust `ss::driver::*` 接口（通过链接 `--wrap` 无感切换），无需改动业务代码。
    - **Standard 厂商直调**适用于符合条件的通用目标和原生适配明确列出的扩展。每个控制器显式选择 HAL 或 LL，一个有 C 编译单元的应用单线程持有这些控制器。使用 `ss vendor` 预览并固化带内容摘要的本地快照。片上声明、封装可用性、板级接线和已实现的驱动功能需分别核对。
-   - **混合 Rust + C HAL/LL 模式（推荐在 Tier B 上使用 Rust 开发时采用）**：用 `mixed` 模板将安全业务逻辑、状态机、IPC 与任务调度写在 Rust（`app.rs`），将板级外设封装写在同应用配套的薄 C 单元（`bsp.c`，导出少量 `extern "C"` 函数给 Rust 调用），直接复用本地 ST HAL/LL 头文件与宏而无需引入 `bindgen`/不稳定宏转译。
+   - **Standard 的混合 Rust 与 C HAL/LL 工程**使用 `mixed` 模板。任务和业务逻辑位于 `app.rs`，同一应用的 `bsp.c` 使用本机厂商头文件和宏，以 `extern "C"` 提供接口。[通用 Protected](PROTECTED_PORTS.md)的起步配置未包含这些直接外设访问。
 
 ## 在 SSStudio 中接入通用目标
 

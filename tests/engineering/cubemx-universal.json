@@ -99,7 +99,7 @@
     },
     "scope": "RefName catalog; native IOC identity or generic minimal ss validate, no per-row link"
   },
-  "cli": "ae73ce5b0c045c0e49b7417563b16624f3bea278958828891a6afa061bad855b",
+  "cli": "93de27edb9318f362306258e02ffb532ae2ce90101b5a1a394ccda8c27b23fb0",
   "db": {
     "count": 2674,
     "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
@@ -534,7 +534,7 @@
       "mode_only_rejected": true,
       "mutation_rejected": false,
       "profile": "568b5bac82ec9f810ae20cb644df9afa45b235ae1c0eda59b69e07e49d3fb380",
-      "protected_adapter": false,
+      "protected_adapter": true,
       "ram": 5264,
       "ram_base": 536870912,
       "ram_limit": 65536,
@@ -622,7 +622,7 @@
       "mode_only_rejected": true,
       "mutation_rejected": false,
       "profile": "c05184925b2f8a6deb9d8a1fea3f137de5a86546d450fe4679cfa0821ef85282",
-      "protected_adapter": false,
+      "protected_adapter": true,
       "ram": 5264,
       "ram_base": 603979776,
       "ram_limit": 524288,
@@ -766,6 +766,6 @@
   ],
   "schema": 1,
   "scope": "host metadata, ARM cross-build and ELF checks only",
-  "test": "34526bd030946419c520d68de1adbbb30e3595d24b9454d620d630707124b353",
-  "verifier": "17c0812ab96b676c02f6bd60d89e8b6232df3bdf12aa1b4674af74db0b2dc6d9"
+  "test": "fc1df3370f5486c9d039e641a4af7c2fc9a84c029c20ac570c8ba1d72ffa42e9",
+  "verifier": "938d12148ba4c4430bd02e505a57c451f733c288866278635478d0bde6235b74"
 }

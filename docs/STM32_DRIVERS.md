@@ -57,6 +57,8 @@
 
 ## 生成和移植预检
 
+用 `ss stm32 modes --filter L476 --json` 查看[起步模板和历史实板记录](PROTECTED_PORTS.md)。`ss assess` 的 `protected.adapter` 表示有该平台适配，`classification.protected_possible` 另核对当前起步容量。`protected_scope` 为 `reset_cpu_mpu_compare` 时不开放外设，即使同型号的 Standard 有对应驱动。IOC 的引脚和设备声明不自动授权。
+
 在 SDK 已加入 PATH 的命令行中运行，Python 3.11 或以上版本用于本机数据库转换。已有平台构建不依赖 CubeMX。在本机有多份数据库时，用 `--db` 指定所需版本的 `db/mcu`。
 
 ```powershell

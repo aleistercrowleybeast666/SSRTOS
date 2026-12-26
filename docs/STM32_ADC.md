@@ -73,6 +73,8 @@ permissions = [
 
 ## C031、C071 和 G071
 
+本节 ADC 适配限 Standard。C071 和部分 G071 的 [Protected 起步配置](PROTECTED_PORTS.md)保留预算比较器，未开放 ADC 外设。
+
 SSStudio 在打开 ADC 初始化时自动选择规则组扫描。添加外部引脚、勾选需要的参考电压，按预览中所列通道逐项授予同一个应用独占读权限。DMA 请求还需 `dma` 权限。一个通道也使用相同的 start / poll / cancel 接口。选择 `sample_code` 或 `sample_chN` 时可直接看到对应的采样周期。三个目标的编码 0 至 7 分别为 1.5、3.5、7.5、12.5、19.5、39.5、79.5、160.5 周期，内部参考固定使用 7。
 
 * 默认用同步 PCLK 除以 2，频率过高时由静态计划选择除以 4。手工选择除以 1 时要求 APB 不分频，板级输入应满足占空比要求。显式选择 `clock.options.kernels.ADC` 后走异步路径，可选 SYSCLK、C0 的 HSIKER、G071 的 HSI 或 PLL1P。用 `adc_div` 指定合法分频。3.5 到 16 MHz 是这版驱动采用的范围，低速模拟模式和更高 ADC 时钟未纳入。

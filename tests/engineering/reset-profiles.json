@@ -1,5 +1,5 @@
 {
-  "cli": "ae73ce5b0c045c0e49b7417563b16624f3bea278958828891a6afa061bad855b",
+  "cli": "93de27edb9318f362306258e02ffb532ae2ce90101b5a1a394ccda8c27b23fb0",
   "db": {
     "count": 2674,
     "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
@@ -87,5 +87,5 @@
   "schema": 1,
   "scope": "host metadata, ARM cross-build and ELF checks only",
   "test": "f2e4c23abebe2463a36a6e6a2a55ee1d0d15921f83a7c24cd27a0df6e2f97c5f",
-  "verifier": "17c0812ab96b676c02f6bd60d89e8b6232df3bdf12aa1b4674af74db0b2dc6d9"
+  "verifier": "938d12148ba4c4430bd02e505a57c451f733c288866278635478d0bde6235b74"
 }

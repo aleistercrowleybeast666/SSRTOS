@@ -12,6 +12,12 @@ To create the [reference projects](WINDOWS.md#准备参考工程), run `python s
 
 Use `python tests/acceptance/scope.py --assess Protected` for the shared reference scope. Add `--include` and the IDs of any additional capabilities or timing commitments. Strict physical timing proofs, complete microarchitecture models and model-to-binary refinement have a separate [research appendix](acceptance/MATRIX.md#research). Mandatory configuration checks still apply.
 
+## Choose an STM32 starter
+
+Use **Installed platforms** in SSStudio or run `ss stm32 modes --filter G474 --json`. The SDK recognizes 2,442 Cortex-M order references from DB.6.0.150. The four choices mean below the minimum, Standard only, Protected capable, and Protected with a historical board record. The last two also support Standard. Use `ss assess --mcu STM32G474RET6 --json` for the recommended template and its limits. For an IOC or an existing project, run `ss assess board.ioc --json` or `ss assess . --json`. Always check the actual image with `ss build .` and `ss verify .`.
+
+The reset-clock Protected port provides a single active CPU, an MPU and a dedicated budget timer. It grants no peripheral access. Use Standard for generic HAL/LL calls. M33 needs a matching single-domain boot. For supported dual-core parts the other core must have stayed stopped since cold reset. Historical G474RE data used an RC-sized link profile. A new board needs a fresh check. See the [port conditions](PROTECTED_PORTS.md) and [support table](STM32_SUPPORT.md).
+
 ## Which package do I need?
 
 * **Windows x64** includes the source SDK, command line tools, SSStudio and a local VSIX. Keep the entire directory together. From the folder containing `manifest.json` run `python scripts/release.py --check-installed`. The base version of the tools is 0.1.0. Check the preview ID, full Git revision and SHA-256 list separately. SSStudio needs .NET Framework 4.8 and the WebView2 Runtime.

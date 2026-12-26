@@ -225,7 +225,8 @@ def test_cross_family_arm_builds(tmp):
                           "STM32F303VET6", "STM32F446RET6", "STM32L476RGT6", "STM32L4R5ZIT6",
                           "STM32WB55RGV6", "STM32F746ZGT6", "STM32F767ZIT6", "STM32H723ZGT6",
                           "STM32C091RCT6", "STM32U083RCT6", "STM32G0B1RET6", "STM32H563ZIT6",
-                          "STM32L552ZET6", "STM32U375CET6", "STM32U575ZIT6", "STM32WBA52CGU6"}
+                          "STM32L552ZET6", "STM32U375CET6", "STM32U575ZIT6", "STM32WBA52CGU6",
+                          "STM32H747XIH6", "STM32WL55JCI6"}
         assert assess["protected"]["adapter"] is approved, (mcu, assess)
         assert assess["target"]["target"]["flash_base"] == exp_flash
         assert assess["target"]["target"]["ram_base"] == exp_ram

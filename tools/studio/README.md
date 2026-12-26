@@ -2,6 +2,8 @@
 
 Windows x64 工程开发工具。SSStudio.exe 通过本机 WebView2 加载打包在 web 目录的 TypeScript 界面，应用的内置 CLI 白名单限于 SDK 工程操作。它不会把任意字符串交给命令解释器。仅打开自己信任的工程。启动时可以传工程目录、system.toml 或 hardware.toml。
 
+选择 STM32 时，在“已安装平台”的“起步能力”中筛选，选择或输入精确料号，点击“评估型号”。界面会显示可用模板、资源限制、启动前提及历史实板依据。选“新建 Protected 工程”会使用建议的普通或小容量模板。若没有该入口，先查看限制原因。也可从 IOC 导入后检查冲突。仅在审核并构建实际工程后检查镜像，实板另行验证。命令行等价流程见[四档选型说明](../../docs/PROTECTED_PORTS.md)。
+
 ```powershell
 . .\scripts\env.ps1
 cargo build --locked -p ss-cli -p ss-verify

@@ -1,0 +1,212 @@
+{
+  "boundary": "Expected failures at starter creation or link. Static configuration alone cannot establish fit.",
+  "cli": "93de27edb9318f362306258e02ffb532ae2ce90101b5a1a394ccda8c27b23fb0",
+  "db": {
+    "count": 2674,
+    "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+    "version": "DB.6.0.150"
+  },
+  "links": [
+    {
+      "build": "FAIL",
+      "code": "SS503",
+      "configuration": "PASS",
+      "field": "flash_bytes",
+      "hardware": "439a5a2dba8a527e80b5b6b7b476725c31100f90698108efdf97175acdbbdc1e",
+      "layout": {
+        "application_flash": 4096,
+        "application_ram": 4096,
+        "exception_stack": 16384,
+        "flash_limit": 32768,
+        "flash_nominal": 32768,
+        "frame_ram": 0,
+        "frame_sram4": 0,
+        "kernel_flash": 28672,
+        "kernel_ram": 16384,
+        "mcu": "STM32G071C6T6",
+        "padding_flash": 0,
+        "padding_ram": 0,
+        "ram_limit": 36864
+      },
+      "mcu": "STM32G071C6T6",
+      "starter_from": "STM32G071C8T6",
+      "system": "1af1a12588270844744d99bd217a5cbb8abb9edf0c4bd0a91bba458125797da8"
+    },
+    {
+      "build": "FAIL",
+      "code": "SS503",
+      "configuration": "PASS",
+      "field": "flash_bytes",
+      "hardware": "941e0f8089486e4384d3f286eea187338c245cda7961a5d3b1df4be89229b0af",
+      "layout": {
+        "application_flash": 4096,
+        "application_ram": 4096,
+        "exception_stack": 16384,
+        "flash_limit": 32768,
+        "flash_nominal": 32768,
+        "frame_ram": 0,
+        "frame_sram4": 0,
+        "kernel_flash": 28672,
+        "kernel_ram": 12288,
+        "mcu": "STM32G431C6T6",
+        "padding_flash": 0,
+        "padding_ram": 0,
+        "ram_limit": 32768
+      },
+      "mcu": "STM32G431C6T6",
+      "starter_from": "STM32G431C8T6",
+      "system": "5ea60c9113cc2799194893f9faba29b9034cfcf3711f87f37c1bd5b8c3d3ed66"
+    }
+  ],
+  "physical": "NOT RUN",
+  "rejected": [
+    {
+      "code": "SS203",
+      "count": 22,
+      "reason": "below_minimum_memory",
+      "template": "minimal"
+    },
+    {
+      "code": "SS203",
+      "count": 22,
+      "reason": "below_minimum_memory",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS203",
+      "count": 22,
+      "reason": "below_minimum_memory",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS015",
+      "count": 6,
+      "reason": "f1_compare",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS407",
+      "count": 119,
+      "reason": "f1_compare",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS015",
+      "count": 6,
+      "reason": "f1_compare",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS407",
+      "count": 119,
+      "reason": "f1_compare",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS407",
+      "count": 24,
+      "reason": "l1_compare",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS407",
+      "count": 24,
+      "reason": "l1_compare",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS407",
+      "count": 7,
+      "reason": "no_tim2",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS407",
+      "count": 7,
+      "reason": "no_tim2",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS407",
+      "count": 24,
+      "reason": "pmsav8_port",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS407",
+      "count": 24,
+      "reason": "pmsav8_port",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS015",
+      "count": 13,
+      "reason": "protected_image_overflow",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS015",
+      "count": 13,
+      "reason": "protected_image_overflow",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS015",
+      "count": 12,
+      "reason": "protected_starter_memory",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS407",
+      "count": 384,
+      "reason": "protected_starter_memory",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS015",
+      "count": 12,
+      "reason": "protected_starter_memory",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS407",
+      "count": 384,
+      "reason": "protected_starter_memory",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS407",
+      "count": 111,
+      "reason": "thumb1_port",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS407",
+      "count": 111,
+      "reason": "thumb1_port",
+      "template": "protected_small"
+    },
+    {
+      "code": "SS407",
+      "count": 16,
+      "reason": "timer_width",
+      "template": "protected_app"
+    },
+    {
+      "code": "SS407",
+      "count": 16,
+      "reason": "timer_width",
+      "template": "protected_small"
+    }
+  ],
+  "schema": 1,
+  "scope": "host metadata, ARM cross-build and ELF checks only",
+  "test": "594bf3e716f19ca4f70d79a8e72af2bf18625ad6e5d6e63a980a56660d63c936",
+  "totals": {
+    "protected_board_verified": 3,
+    "protected_capable": 1701,
+    "standard_only": 716,
+    "unavailable": 22
+  },
+  "verifier": "938d12148ba4c4430bd02e505a57c451f733c288866278635478d0bde6235b74"
+}

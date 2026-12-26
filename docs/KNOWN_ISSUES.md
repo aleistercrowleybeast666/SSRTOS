@@ -2,7 +2,7 @@
 
 ## 当前本地预览的使用限制
 
-**通用目标只支持 flat Standard**　DB.6.0.150 的 2,442 条 Cortex-M 引用中已有 215 条原生适配。其余 2,227 条包含 22 条 RAM 仅 2 KiB 的 L0 引用，低于当前 4 KiB 配置下限。通过配置检查仍可能在链接时超出容量。[29 个代表型号](../tests/engineering/cubemx-universal.json)和 [7 个 HAL/LL 工程](../tests/engineering/vendor-cubemx-hal-ll.json)只做离线交叉构建与 ELF 核查。通用目标使用复位时钟，没有原生外设和 Protected 适配，实板状态为 `NOT RUN`。
+**先核对起步模板和外设范围**　DB.6.0.150 的 2,442 条 Cortex-M 引用中有 215 条原生适配。其余 2,227 条中，22 条 L0 的 RAM 只有 2 KiB，达不到当前 4 KiB 下限。2,205 条可建立 Standard 最小配置，其中 1,520 条可在[复位时钟约束](PROTECTED_PORTS.md)下建立 Protected 配置。通用 Protected 不授权外设。板级时钟、第二核状态、内存布局、工程实际占用需分别核实。[29 个代表型号](../tests/engineering/cubemx-universal.json)和 [7 个 HAL/LL 工程](../tests/engineering/vendor-cubemx-hal-ll.json)均为 Standard 离线交叉构建与 ELF 核查。新目标实板状态为 `NOT RUN`。
 
 **旧源码包**　`preview-8f9849f` 中的源码 SDK 缺 `_release/manifest.json`，解压后虽能编译 CLI，默认新建独立工程会得到 `SS640`。请使用[新工程预览的分包](WINDOWS.md#当前工程包)。旧版 Windows 便携包有单独的项目 SDK 清单。
 
