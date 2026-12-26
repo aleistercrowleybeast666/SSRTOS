@@ -1,0 +1,193 @@
+{
+  "boundary": "Offline guard plans and binaries only. No physical observation or replacement-board identification.",
+  "cli": "6461aa8388b98bf28fa8135cdfb94de31e219fb20b65d514c570091dcb191b1b",
+  "db": {
+    "count": 2674,
+    "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+    "version": "DB.6.0.150"
+  },
+  "physical": "NOT RUN",
+  "relabelled_history_rejected": true,
+  "results": [
+    {
+      "binary": "18c30e8697fdc6dfbc8e8340f279d20a80f4b69333d136a6f07afa69d058b6fd",
+      "case": "quota",
+      "checks": 138,
+      "elf": "5ceebbe6248824ce2ef1a9b1ed09445cfd9486977dd7543eb1c1163ae8f17b9b",
+      "flash": 60934,
+      "hardware": "0d67ba588bbe46f9ef3d45986528d6680a30c38ee4b38b924ee7b770ca382b94",
+      "mcu": "STM32G474RCT6",
+      "negative_controls": 5,
+      "ram": 83496,
+      "status": "PASS",
+      "system": "1d480d173c469605941817c346dadcff512425971e1085bb47ce2cff00622e0a",
+      "timer": {
+        "billing": "dispatch intervals",
+        "forced_compare_vector": true,
+        "hardware_status": "UNKNOWN",
+        "irq": 50,
+        "proven_stop_bound": null,
+        "source": "TIM5_CH1",
+        "unit_counts": 32000
+      }
+    },
+    {
+      "binary": "dc8e87e54c046bc6803ee61eb110b4e21c6b924e9e96703d49cb25990742b05f",
+      "case": "memory",
+      "checks": 144,
+      "elf": "d85d3ca4d8542408b8016b51dfdbf5b9977f263e5fee42bf16558f0a548ec51f",
+      "flash": 73366,
+      "hardware": "897b0e0c2dd617bc784a5dc326d539bf4fc6c6c129fac651dd8e0f2eb8e909cf",
+      "mcu": "STM32G474RET6",
+      "negative_controls": 5,
+      "ram": 67552,
+      "status": "PASS",
+      "system": "476107fb6920c62cb1178f2a471474089150fd780aed460ddc9f421c5d58ff12",
+      "timer": {
+        "billing": "dispatch intervals",
+        "forced_compare_vector": true,
+        "hardware_status": "UNKNOWN",
+        "irq": 50,
+        "proven_stop_bound": null,
+        "source": "TIM5_CH1",
+        "unit_counts": 32000
+      }
+    },
+    {
+      "binary": "37d8df8345fd1f44be74061d8e6e2c0eecdfb4db0a4eed43e2649825f7cb7a65",
+      "case": "timing",
+      "checks": 144,
+      "elf": "152787f2eb2d4c568f8b89dc4950666203ed222ace0b39cb454deb678b888dce",
+      "flash": 70502,
+      "hardware": "897b0e0c2dd617bc784a5dc326d539bf4fc6c6c129fac651dd8e0f2eb8e909cf",
+      "mcu": "STM32G474RET6",
+      "negative_controls": 5,
+      "ram": 67520,
+      "status": "PASS",
+      "system": "019ce8102ad505cd6823a34be9f3f86e335a511b92b63eaecf9ef84bb2986168",
+      "timer": {
+        "billing": "dispatch intervals",
+        "forced_compare_vector": true,
+        "hardware_status": "UNKNOWN",
+        "irq": 50,
+        "proven_stop_bound": null,
+        "source": "TIM5_CH1",
+        "unit_counts": 32000
+      }
+    },
+    {
+      "binary": "8ce19494472cc57985f618e3819251ab0cfbbe82f9a892ef7883f6ec8cb23767",
+      "case": "quota",
+      "checks": 138,
+      "elf": "733241f116fb0e8c9cc1611cefc81feb5c66d75b5e856431401cd2daf5c690c7",
+      "flash": 60934,
+      "hardware": "897b0e0c2dd617bc784a5dc326d539bf4fc6c6c129fac651dd8e0f2eb8e909cf",
+      "mcu": "STM32G474RET6",
+      "negative_controls": 5,
+      "ram": 83496,
+      "status": "PASS",
+      "system": "1d480d173c469605941817c346dadcff512425971e1085bb47ce2cff00622e0a",
+      "timer": {
+        "billing": "dispatch intervals",
+        "forced_compare_vector": true,
+        "hardware_status": "UNKNOWN",
+        "irq": 50,
+        "proven_stop_bound": null,
+        "source": "TIM5_CH1",
+        "unit_counts": 32000
+      }
+    },
+    {
+      "binary": "1a51c91d5b3f5de9a1a8df26e1739d258b8759db099a97553d109f39c875b851",
+      "case": "access",
+      "checks": 137,
+      "elf": "5e8f110f94793192dd89cd61fd3fba638440e855ae2765c16666e47e397724bd",
+      "flash": 69862,
+      "hardware": "897b0e0c2dd617bc784a5dc326d539bf4fc6c6c129fac651dd8e0f2eb8e909cf",
+      "mcu": "STM32G474RET6",
+      "negative_controls": 5,
+      "ram": 67120,
+      "status": "PASS",
+      "system": "5deaab5e71f149fa5431a15073ce5d8d5e18c3924ab9f0d0c7710dcebb49a738",
+      "timer": {
+        "billing": "dispatch intervals",
+        "forced_compare_vector": true,
+        "hardware_status": "UNKNOWN",
+        "irq": 50,
+        "proven_stop_bound": null,
+        "source": "TIM5_CH1",
+        "unit_counts": 32000
+      }
+    },
+    {
+      "binary": "20da9c5bd8524b09605b7bfa6875cdf39abd3e7af14dcfdbbb0f50533e64cef6",
+      "case": "recovery",
+      "checks": 141,
+      "elf": "482b5b7cf19a8b757db860d7940bd0cd67fc2487c4812179748f0b3cf893f6c2",
+      "flash": 79930,
+      "hardware": "897b0e0c2dd617bc784a5dc326d539bf4fc6c6c129fac651dd8e0f2eb8e909cf",
+      "mcu": "STM32G474RET6",
+      "negative_controls": 5,
+      "ram": 67056,
+      "status": "PASS",
+      "system": "62cb2ce26e75aaefdbd097cdf524456583a1374f46c58f4081c3c070228b0573",
+      "timer": {
+        "billing": "dispatch intervals",
+        "forced_compare_vector": true,
+        "hardware_status": "UNKNOWN",
+        "irq": 50,
+        "proven_stop_bound": null,
+        "source": "TIM5_CH1",
+        "unit_counts": 32000
+      }
+    },
+    {
+      "binary": "28b1a578cd82638098170318b58fd4eee4e18633cc88a60803e58a582c0fe126",
+      "case": "lifecycle",
+      "checks": 135,
+      "elf": "d063ba580453628f6555d97d4d184acddc2e8d09cc669f8d114a18125a3b318e",
+      "flash": 69234,
+      "hardware": "897b0e0c2dd617bc784a5dc326d539bf4fc6c6c129fac651dd8e0f2eb8e909cf",
+      "mcu": "STM32G474RET6",
+      "negative_controls": 5,
+      "ram": 50416,
+      "status": "PASS",
+      "system": "c617073542fb2d3b1004997d27f9226348e70314741a2b25e144785299691624",
+      "timer": {
+        "billing": "dispatch intervals",
+        "forced_compare_vector": true,
+        "hardware_status": "UNKNOWN",
+        "irq": 50,
+        "proven_stop_bound": null,
+        "source": "TIM5_CH1",
+        "unit_counts": 32000
+      }
+    },
+    {
+      "binary": "57b42a0f044b089baf75949f65c97c834c55e3e8d3088f3d2fca710370f668ba",
+      "case": "records",
+      "checks": 139,
+      "elf": "4a40a76931ad20669d8791fea026bd92c269cd1f895977a9b69a32f61fe071da",
+      "flash": 83126,
+      "hardware": "897b0e0c2dd617bc784a5dc326d539bf4fc6c6c129fac651dd8e0f2eb8e909cf",
+      "mcu": "STM32G474RET6",
+      "negative_controls": 5,
+      "ram": 67440,
+      "status": "PASS",
+      "system": "caadb599d04473f41fcef545940ad6c1eed4855b0dc455acb704c54f0cee8ff2",
+      "timer": {
+        "billing": "dispatch intervals",
+        "forced_compare_vector": true,
+        "hardware_status": "UNKNOWN",
+        "irq": 50,
+        "proven_stop_bound": null,
+        "source": "TIM5_CH1",
+        "unit_counts": 32000
+      }
+    }
+  ],
+  "schema": 1,
+  "scope": "host metadata, ARM cross-build and ELF checks only",
+  "test": "354caf8caf1abfc7e8fc5e1584d9842283e6ca6287d7e3c1b81dbc65a203443a",
+  "verifier": "5f1eda18544ee320568ac2e39e73b4a19848beb78f44522215a440a8f6c981dc"
+}

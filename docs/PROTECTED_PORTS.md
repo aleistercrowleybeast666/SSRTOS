@@ -74,3 +74,17 @@ ss verify demo
 当前目录含 25 条 G474 引用，其中 18 条原生适配、7 条通用复位时钟适配。全部能选 Protected 起步模板。板卡型号未知时先查 `ss stm32 modes --filter G474 --json`。LQFP64 的 RC 和 RE 分别用 `g474rc` 和 `g474re`。对 RE 已增加[独立台架准备步骤](../tests/hardware/README.md#更换-g474-时的离线准备)。其他封装先核对对应适配，不能套用 RC 和 RE 的台架。
 
 历史实板依据为 [B3](../tests/acceptance/checkpoints/B3.json) 的三个指定镜像。F407VE、H743ZI 按原配置追溯。G474 实物为 RET6，当时固件按 RCT6 限容，不能把它计入 RCT6 实板或 RE 全容量验证。新 G474 重新确认丝印、容量、供电、接线、允许写入范围与探针绑定，设备标识只保存在本地。先用匹配的无外设起步镜像，再按实测时钟、启动诊断、应用抢占和实际故障恢复记录独立证据。不要沿用旧板绑定或无线升级流程。
+
+[RC 与 RE 离线计划](../tests/engineering/g474-guard.json)以 16 MHz HSI、500 Hz 节拍和 TIM5 CH1 为起点。以下为 RE 专用的 Protected 台架镜像。每份均独立执行配置检查、交叉编译、Lean 配置核对、最终 ELF 校验及五种不一致计划的拒绝测试。计费镜像另有 RC 版本，负例还包括沿用旧板结果。所有行的实板状态为 UNKNOWN。
+
+| 场景 | `g474re` 工程 | Flash 编程字节 | RAM 预留字节 | 配置模型检查数 |
+|---|---|---:|---:|---:|
+| 访问边界 | memory | 73,366 | 67,552 | 144 |
+| 调度与时间窗口 | timing | 70,502 | 67,520 | 144 |
+| 预算计费 | quota | 60,934 | 83,496 | 138 |
+| 权限 | access | 69,862 | 67,120 | 137 |
+| 故障恢复 | recovery | 79,930 | 67,056 | 141 |
+| 应用生命周期 | lifecycle | 69,234 | 50,416 | 135 |
+| 故障记录 | records | 83,126 | 67,440 | 139 |
+
+有匹配工具链与本地 CubeMX 索引时，可在仓库根目录用 `python tests/engineering/g474_guard.py --keep target/new-g474-plans` 离线重建。输出目录需不存在。要看普通起步工程，请用 `ss new Demo protected_app --mcu STM32G474RET6` 并替换为实际型号。台架会主动制造异常或超预算，普通工程不包含这些负载。
