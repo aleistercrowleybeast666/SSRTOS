@@ -95,12 +95,7 @@ def collect(options):
         info = dict(identity=dict(part=part, package=(ioc or {}).get("package")), ip={}, pads={}, clock_tree=None)
     else:
         info = cube.details(db_path(options.db), part, options.hal)
-    if ioc:
-        if ioc["part"]:
-            match = ioc["part"].upper()
-            require(len(match) == len(part) and all(a in (b, "X") for a, b in zip(match, part)),
-                    "IOC and requested part disagree")
-        require(not ioc["package"] or ioc["package"] == info["identity"]["package"], "IOC package conflict")
+    cube.validate_ioc(ioc, part, info["identity"], None if options.no_db else info["pads"])
     profile = match_profile(part, info["identity"])
     header = header_for(options, part)
     svd, svd_info = svd_model.parse(options.svd) if options.svd else ({}, None)

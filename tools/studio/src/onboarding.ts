@@ -275,6 +275,11 @@ function activation(info: Json, isolated: boolean) {
 
 function importIoc() {
   const current = fileReport
+  const generic = current?.tier === 'cubemx_standard'
+  const overrides = Object.entries(board).some(
+    ([key, value]) => key !== 'mcu' && key !== 'keep_clock' && !!value,
+  )
+  const nativeControls = !generic || overrides
   const variants = { ...current?.standard?.templates, ...current?.protected?.templates }
   const isolated =
     current?.protected?.starter?.template === 'protected_small' ? 'protected_small' : 'protected_app'
@@ -334,8 +339,8 @@ function importIoc() {
   const boardFields = `<details data-id="board-options" class="desk-detail" ${hasFile && !current ? 'open' : ''}><summary>${tr('晶振、电源和型号修正')}</summary>
     ${grid(
       field(tr('精确料号'), board, 'mcu', { ...local, placeholder: tr('从 IOC 读取') }),
-      ...boardInputs(board),
-      toggle(tr('保留模板时钟'), board, 'keep_clock', '', local),
+      ...(nativeControls ? boardInputs(board) : []),
+      !generic ? toggle(tr('保留模板时钟'), board, 'keep_clock', '', local) : '',
     )}
       ${note(tr('只填写已核实的板级信息。未声明的信息不会自动当作实测值。'))}
     </details>`
@@ -345,7 +350,10 @@ function importIoc() {
       stack(
         hasFile ? boardFields : '',
         inventory ? '<div class="ioc-choices">' + inventory + '</div>' : '',
-        hasFile
+        generic
+          ? `<div data-id="ioc-reference">${note(tr('通用 Standard 工程只保留参考引脚，按复位时钟启动。外设尚未启用，可在建项后显式添加本地 HAL 或 LL。不支持 Protected。'), 'warn')}${row(tag(tr('参考复位时钟') + ' · ' + current?.clock?.hz + ' Hz'), tag(tr('仅供参考') + ' · ' + (current?.reference_only?.instances?.join(', ') || '—')))}</div>`
+          : '',
+        hasFile && nativeControls
           ? grid(
               field(tr('启用设备'), board, 'enable', { ...local, placeholder: 'USART2,I2C1' }),
               field(tr('地址与帧 ID'), board, 'endpoints', { ...local, placeholder: 'I2C1=0x3c,CAN1=0x123' }),
@@ -397,6 +405,7 @@ function importIoc() {
             detail('ioc-pins', tr('引脚、时钟和中断'), {
               pins: current.pins,
               clock: current.clock,
+              reference_only: current.reference_only,
               dma: current.dma_review,
               irq: current.irq_review,
               devices: current.devices,

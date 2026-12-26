@@ -180,9 +180,7 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
                 pair.system = editor::from_model(&original, p)?.system;
             }
             Err(err) if err.starts_with("SS612") => {
-                if args.has("--enable") || args.has("--endpoints") || args.has("--owner") {
-                    return Err("SS622 CubeMX Standard targets have no compiled native peripheral drivers; create the Standard project first and attach local HAL/LL drivers via ss vendor".into());
-                }
+                super::cubemx_ioc_options(args)?;
                 let resolved = crate::stm32::resolve_target(
                     root,
                     args.value("--mcu"),
@@ -191,14 +189,7 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
                     args.value("--header"),
                     args.value("--pack"),
                 )?;
-                let pins = resolved["ioc"]["pins"]
-                    .as_object()
-                    .map(|m| {
-                        m.iter()
-                            .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_owned())))
-                            .collect::<BTreeMap<_, _>>()
-                    })
-                    .unwrap_or_default();
+                let pins = super::cubemx_ioc_pins(&resolved["ioc"], &source)?;
                 let mut hw = super::cubemx_hardware(&resolved, "CubeMX-IOC-Standard", pins)?;
                 hw = super::cubemx_starter(template, &p, hw)?;
                 ioc::seed(&mut hw)?;
@@ -207,6 +198,8 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
                     "sha256": ss_verify::hash(source.as_bytes()),
                     "tier": "cubemx_standard",
                     "warnings": resolved["warnings"],
+                    "reference_only": {"instances":resolved["ioc"]["instances"],"clocks":resolved["ioc"]["clocks"]},
+                    "clock": {"status":"reset_only","hz":p.hardware.cpu_hz},
                     "active": [],
                     "device_count": 0,
                     "grants": p.system.apps.iter().map(|a| (&a.name, &a.permissions)).collect::<BTreeMap<_, _>>()

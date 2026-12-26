@@ -80,7 +80,11 @@ export function audit(info: Json, selected?: string) {
             : '',
         info.cpu ? tag(info.cpu) : '',
         info.package ? tag(info.package) : '',
-        info.mpu != null ? tag(info.mpu ? 'MPU' : tr('无 MPU')) : '',
+        info.tier === 'cubemx_standard'
+          ? tag(tr('MPU 未适配'))
+          : info.mpu != null
+            ? tag(info.mpu ? 'MPU' : tr('无 MPU'))
+            : '',
         info.budget_timer ? tag(tr('预算时钟') + ' · ' + info.budget_timer[0]) : '',
       )}
       <div class="mode-pair">${display('Standard')}${display('Protected')}</div>

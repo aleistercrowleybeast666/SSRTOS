@@ -104,6 +104,21 @@ fn fields(raw: &str) -> Result<Fields, String> {
     Ok(fields)
 }
 
+// CubeMX uses lower-case x for an order-code wildcard. A package code X is literal.
+fn identity_matches(pattern: &str, part: &str) -> bool {
+    let matches = |p: &str| {
+        p.len() == part.len()
+            && p.bytes().zip(part.bytes()).all(|(a, b)| a == b'x' || a == b)
+    };
+    if let Some((prefix, rest)) = pattern.split_once('(') {
+        let Some((codes, suffix)) = rest.split_once(')') else { return false };
+        return codes.split('-').any(|code| {
+            code.len() == 1 && matches(&format!("{prefix}{code}{suffix}"))
+        });
+    }
+    matches(pattern)
+}
+
 fn part(data: &Fields, selected: Option<&str>) -> Result<&'static chip::Chip<'static>, String> {
     let mut chip = selected
         .map(|name| {
@@ -135,10 +150,14 @@ fn part(data: &Fields, selected: Option<&str>) -> Result<&'static chip::Chip<'st
     let chip = chip.ok_or("SS612 no supported unambiguous order code, specify --mcu")?;
     for key in ["Mcu.Name", "Mcu.UserName"] {
         if let Some((_, v)) = data.get(key) {
-            let prefix = v.split(['(', 'x', 'X']).next().unwrap_or_default();
-            if prefix.starts_with("STM32") && !chip.mcu.starts_with(prefix) {
+            if v.starts_with("STM32") && !identity_matches(v, chip.mcu) {
                 return Err(format!("SS613 {key} disagrees with the selected MCU"));
             }
+        }
+    }
+    if let Some((_, family)) = data.get("Mcu.Family") {
+        if chip.mcu.starts_with("STM32") && family != &chip.mcu[..7] {
+            return Err(format!("SS613 family {family} does not match {}", chip.mcu));
         }
     }
     if let Some((_, v)) = data.get("Mcu.Package") {
@@ -946,6 +965,20 @@ mod tests {
             1
         );
     }
+    #[test]
+    fn native_identity_checks_family_and_group_even_with_cpn() {
+        assert!(parse(&format!("{INPUT}Mcu.Family=STM32F4\n"), None, &[]).is_ok());
+        for text in [
+            format!("{INPUT}Mcu.Family=STM32F1\n"),
+            INPUT.replace("(E-G)Tx", "(C-E)Tx"),
+            INPUT.replace("(E-G)Tx", "(E-G)Ux"),
+        ] {
+            assert!(parse(&text, None, &[]).unwrap_err().starts_with("SS613"));
+        }
+        assert!(identity_matches("STM32H747XIHx", "STM32H747XIH6"));
+        assert!(!identity_matches("STM32H747XIHx", "STM32H747VIH6"));
+    }
+
     #[test]
     fn catches_ambiguity_and_resource_conflicts() {
         assert!(parse("Mcu.Name=STM32F407V(E-G)Tx", None, &[]).is_err());

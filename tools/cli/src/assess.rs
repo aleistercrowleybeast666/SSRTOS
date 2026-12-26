@@ -183,16 +183,7 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
                 match stm32::host(root, "inspect", &args) {
                     Ok(info) => {
                         if info["target"]["supported_mcu"] == true {
-                            let pins = info["ioc"]["pins"]
-                                .as_object()
-                                .map(|m| {
-                                    m.iter()
-                                        .filter_map(|(k, v)| {
-                                            v.as_str().map(|s| (k.clone(), s.to_owned()))
-                                        })
-                                        .collect::<std::collections::BTreeMap<_, _>>()
-                                })
-                                .unwrap_or_default();
+                            let pins = crate::project::cubemx_ioc_pins(&info["ioc"], &raw)?;
                             if let Ok(hw) = crate::project::cubemx_hardware(
                                 &info["target"],
                                 "CubeMX-IOC-Standard",
@@ -201,16 +192,22 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
                                 if let Ok(chip) = hw.chip() {
                                     let mut out = describe(&chip, None, &[]);
                                     out["standard"]["starter"] =
-                                        crate::project::cubemx_candidate(root, &hw, "minimal");
+                                        crate::project::cubemx_candidate(root, &hw, "minimal", options);
                                     for template in ["rust_app", "mixed"] {
                                         out["standard"]["templates"][template] =
-                                            crate::project::cubemx_candidate(root, &hw, template);
+                                            crate::project::cubemx_candidate(root, &hw, template, options);
                                     }
                                     out["protected"]["starter"] = json!({
                                         "status": "FAIL",
                                         "template": "protected_app",
                                         "reasons": out["protected"]["reasons"]
                                     });
+                                    out["enabled"] = json!([]);
+                                    out["requested"] = json!(enable);
+                                    out["reference_only"] = json!({
+                                        "instances":info["ioc"]["instances"],"clocks":info["ioc"]["clocks"],
+                                        "source_sha256":info["ioc"]["sha256"]});
+                                    out["clock"] = json!({"status":"reset_only","hz":hw.cpu_hz});
                                     out["identity"] = info["identity"].clone();
                                     out["target"] = info["target"].clone();
                                     out["pins"] = json!(hw.pins);

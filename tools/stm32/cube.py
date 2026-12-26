@@ -9,28 +9,71 @@ from cmsis import Constants
 
 def parse_ioc(path):
     raw = checked_file(path)
+    require(len(raw) <= 4 * 1024 * 1024, "oversized IOC")
     values = {}
     for line in raw.decode("utf-8-sig").splitlines():
-        if not line or line.lstrip().startswith("#") or "=" not in line:
+        if not line.strip() or line.lstrip().startswith("#"):
             continue
+        require("=" in line, "invalid IOC entry, expected key=value")
         key, value = (s.strip() for s in line.split("=", 1))
-        require(key not in values or values[key] == value, "conflicting IOC keys")
+        key = key.replace("\\:", ":").replace("\\#", "#").replace("\\ ", " ")
+        require(key and len(key) <= 256 and len(value) <= 65536 and len(values) <= 32768, "invalid IOC entry")
+        require(key not in values, "duplicate or conflicting IOC keys")
         values[key] = value
     mcu = values.get("Mcu.CPN") or values.get("Mcu.UserName")
     pins, enabled = {}, set()
     for key, value in values.items():
         if re.fullmatch(r"Mcu\.IP[0-9]+", key) and IDENT.fullmatch(value):
             enabled.add(value)
-        pin = re.fullmatch(r"(P[A-Z]\d{1,2})(?:-[^.]*)?\.Signal", key)
-        if pin and IDENT.fullmatch(value):
+        pin = re.fullmatch(r"(P[A-Z]\d{1,2})(?:[- (][^.]*)?\.Signal", key)
+        if pin:
+            require(re.fullmatch(r"[A-Za-z0-9_+/.() -]{1,128}", value), "invalid signal for " + pin[1])
+            require(pin[1] not in pins, "conflicting IOC pin aliases for " + pin[1])
             signal = value.removeprefix("GPIO_")
             pins[pin[1]] = value
-            if "_" in signal:
+            if "_" in signal and IDENT.fullmatch(signal.partition("_")[0]):
                 enabled.add(signal.partition("_")[0])
     return dict(part=mcu, package=values.get("Mcu.Package"), pins=pins, instances=sorted(enabled),
+                family=values.get("Mcu.Family"), model=values.get("Mcu.Name", ""), user_name=values.get("Mcu.UserName", ""),
                 clocks={k: v for k, v in values.items() if k.startswith("RCC.") and
                         re.fullmatch(r"[A-Za-z0-9_.+-]{1,72}", v)},
                 source="user IOC", sha256=digest(raw), license=dict(terms="user-supplied", redistribute=False))
+
+
+def _match_ref(value, requested):
+    """Only a lower-case x in an IOC reference means a wildcard.
+    An upper-case X can be a physical package code, e.g. STM32H747XIH6.
+    """
+    if len(value) != len(requested):
+        return False
+    return all(a == 'x' or a.upper() == b.upper() for a, b in zip(value, requested))
+
+
+def validate_ioc(ioc, requested, identity, pads=None):
+    """Use the same identity and pin checks for inspect, assess, target and new."""
+    if not ioc:
+        return
+    if ioc.get("part"):
+        require(_match_ref(ioc["part"], requested), "IOC and requested part disagree")
+    if ioc.get("package"):
+        require(ioc["package"] == identity["package"], "IOC package conflict")
+    family = identity.get("family")
+    if family and ioc.get("family"):
+        require(ioc["family"] == family or (family == "STM32L4+" and ioc["family"] == "STM32L4"),
+                "IOC family conflict")
+    for field in ("model", "user_name"):
+        value = ioc.get(field, "")
+        if not value.upper().startswith("STM32"):
+            continue
+        if value == identity.get("group") or _match_ref(value, requested):
+            continue
+        # Cube group names can list all possible density codes, e.g. R(C-E-G)Tx.
+        group = re.fullmatch(r"(STM32[A-Za-z0-9]+)\(([A-Z0-9](?:-[A-Z0-9])+)\)([A-Za-z0-9]*)", value)
+        require(group and any(_match_ref(group[1] + n + group[3], requested)
+                              for n in group[2].split("-")), "IOC " + field + " conflicts with target")
+    if pads is not None:
+        missing = sorted(set(ioc["pins"]) - pads.keys())
+        require(not missing, "IOC pins unavailable on this package: " + ", ".join(missing[:16]))
 
 
 def routes(path, constants):

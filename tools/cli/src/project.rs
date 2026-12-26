@@ -13,6 +13,28 @@ pub(super) fn protected_template(part: &ss_config::chip::Chip<'_>) -> &'static s
     if part.g4_category() == 2 { "protected_small" } else { "protected_app" }
 }
 
+/// This path carries pin annotations only. Never accept an explicit request
+/// to activate a peripheral or apply a custom clock and then discard it.
+pub(crate) fn cubemx_ioc_options(args: &crate::args::Args<'_>) -> Fallible<()> {
+    if ["--enable", "--endpoints", "--owner"].iter().any(|k| args.has(k)) {
+        return Err("SS622 CubeMX Standard targets have no compiled native peripheral drivers. Create the Standard project first and attach local HAL/LL drivers via ss vendor".into());
+    }
+    if ["--ldo", "--hse-hz", "--lse-hz", "--hse-mode", "--lse-mode", "--pll-source", "--vdd-min-mv", "--usb-power"]
+        .iter().any(|k| args.has(k))
+    {
+        return Err("SS614 CubeMX Standard uses the reset clock only. Remove explicit clock and power overrides".into());
+    }
+    Ok(())
+}
+
+pub(crate) fn cubemx_ioc_pins(ioc: &Value, raw: &str) -> Fallible<std::collections::BTreeMap<String, String>> {
+    // The Python host reads the same file independently from the CLI.
+    if ioc["sha256"] != ss_verify::hash(raw.as_bytes()) {
+        return Err("SS611 IOC changed during target inspection. Review the file again".into());
+    }
+    Ok(serde_json::from_value(ioc["pins"].clone())?)
+}
+
 pub(crate) fn cubemx_hardware(
     info: &Value,
     board: &str,
@@ -85,8 +107,10 @@ pub(crate) fn cubemx_candidate(
     root: &Path,
     hw: &ss_config::Hardware,
     template: &str,
+    args: &crate::args::Args<'_>,
 ) -> Value {
     let check = || -> Fallible<Value> {
+        cubemx_ioc_options(args)?;
         let mut p = Project::read(&root.join("examples").join(template))?;
         p.hardware = cubemx_starter(template, &p, hw.clone())?;
         Ok(json!({

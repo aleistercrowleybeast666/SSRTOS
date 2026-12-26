@@ -304,7 +304,7 @@ export function hardware() {
   const tiles = `<div class="overview-stats">${stat(virtual || esp ? tr('计时基准') : tr('主频'), hw.cpu_hz / 1e6 + ' MHz', reference ? tr('标称仿真时钟') : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : (hw.clock?.source ?? tr('参考复位时钟')))}${stat(virtual || reference ? tr('代码空间') : tr('可用 Flash'), bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? tr('片内 DRAM') : tr('连续 RAM'), bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat(tr('指令 IRAM'), bytes(128 * 1024), '0x40380000') : stat(tr('外设实例'), String(hw.devices.length), `${active} ${tr('个启用 ·')} ${assigned} ${tr('个引脚')}`)}</div>`
   return stack(
     `<section class="board-banner"><div class="board-copy"><small>${tr('MCU 型号')}　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
-    <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
+    <div class="features">${[cpu, hw.package, c.cubemx_standard ? tr('MPU 未适配') : c.mpu ? 'MPU' : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
     <p>${esc(hw.board)}　·　${virtual || reference ? tr('仅限仿真') : tr('板级状态见移植检查')}</p></div><div class="chip-silhouette">${reference ? '<strong>' + esc(cpu) + '</strong>' : virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
     tiles,
     selected?.ccm_alias
@@ -341,7 +341,7 @@ export function hardware() {
         grid(field(tr('工程标识'), sys, 'name'), field(tr('PCB 名称'), hw, 'board')),
         grid(
           field(tr('MCU 型号'), hw, 'mcu', {
-            choices: s.catalog.profiles.map((p: Json) => p.mcu),
+            choices: [...(c.cubemx_standard ? [hw.mcu] : []), ...s.catalog.profiles.map((p: Json) => p.mcu)],
             render: true,
             onChange: mcuSwap,
           }),
@@ -349,7 +349,7 @@ export function hardware() {
         ),
         field(virtual ? tr('CLINT 频率') : esp ? tr('参考晶振') : tr('CPU 时钟'), hw, 'cpu_hz', {
           unit: 'Hz',
-          disabled: c.experimental,
+          disabled: c.experimental || c.cubemx_standard,
         }),
         grid(
           field(virtual || reference ? tr('代码区上限') : tr('Flash 上限'), hw, 'flash_bytes', {
@@ -369,7 +369,7 @@ export function hardware() {
       panel(
         tr('平台能力'),
         `<dl class="facts">${[
-          [tr('编译目标'), c.target],
+          [tr('编译目标'), c.target ?? tr('见移植检查')],
           [tr('核心数'), c.cores],
           [tr('外部 IRQ'), c.irq_count],
           [tr('仿真平台'), c.simulation ?? tr('无')],

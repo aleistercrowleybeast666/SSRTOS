@@ -1,0 +1,93 @@
+{
+  "cases": {
+    "conflicting_mcu": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": true,
+      "verdict": "FAIL"
+    },
+    "custom_clock": {
+      "assessment_allowed": true,
+      "expected": false,
+      "preview_allowed": true,
+      "verdict": "FAIL"
+    },
+    "custom_pin": {
+      "assessment_allowed": true,
+      "expected": false,
+      "preview_allowed": true,
+      "verdict": "FAIL"
+    },
+    "double_pin": {
+      "assessment_allowed": true,
+      "expected": false,
+      "preview_allowed": true,
+      "verdict": "FAIL"
+    },
+    "endpoint": {
+      "assessment_allowed": true,
+      "expected": false,
+      "preview_allowed": false,
+      "verdict": "FAIL"
+    },
+    "explicit_native": {
+      "assessment_allowed": true,
+      "expected": false,
+      "preview_allowed": false,
+      "verdict": "FAIL"
+    },
+    "family": {
+      "assessment_allowed": true,
+      "expected": false,
+      "preview_allowed": true,
+      "verdict": "FAIL"
+    },
+    "group": {
+      "assessment_allowed": true,
+      "expected": false,
+      "preview_allowed": true,
+      "verdict": "FAIL"
+    },
+    "model": {
+      "assessment_allowed": true,
+      "expected": false,
+      "preview_allowed": true,
+      "verdict": "FAIL"
+    },
+    "native_as_tier_b": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": true,
+      "verdict": "FAIL"
+    },
+    "package": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": true,
+      "verdict": "FAIL"
+    },
+    "plain": {
+      "assessment_allowed": true,
+      "expected": true,
+      "preview_allowed": true,
+      "verdict": "PASS"
+    },
+    "reset_clock": {
+      "assessment_allowed": true,
+      "expected": true,
+      "preview_allowed": true,
+      "verdict": "PASS"
+    },
+    "wildcard": {
+      "assessment_allowed": true,
+      "expected": true,
+      "preview_allowed": true,
+      "verdict": "PASS"
+    }
+  },
+  "cli": "13d86980814796e30ce8feeb8e6750fbf532d15555eb01063f532332f337a4fa",
+  "db": "DB.6.0.150",
+  "phase": "inherited",
+  "schema": 1,
+  "scope": "local host and fresh shared-SDK templates only"
+}

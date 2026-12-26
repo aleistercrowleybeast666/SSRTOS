@@ -34,6 +34,8 @@ def run():
         db = inventory.db_path(options.db)
         res = target_model.resolve(db, part, pack=options.pack, header=options.header)
         if ioc:
+            details = cube.details(db, part)
+            cube.validate_ioc(ioc, part, details["identity"], details["pads"])
             res["ioc"] = ioc
         return res
     if options.operation == "list":

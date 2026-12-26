@@ -1,5 +1,10 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  见移植检查: 'See port check',
+  '通用 Standard 工程只保留参考引脚，按复位时钟启动。外设尚未启用，可在建项后显式添加本地 HAL 或 LL。不支持 Protected。':
+    'Generic Standard projects keep reference pins and use the reset clock. No peripherals are active. Add local HAL or LL drivers explicitly after creation. Protected is unavailable.',
+  'MPU 未适配': 'No MPU adapter',
+  仅供参考: 'Reference only',
   'CubeMX 标准适配': 'CubeMX Standard',
   '非 Cortex-M': 'Non-Cortex-M',
   '尚未启用外设。下方模板结果只检查未启用外设的工程。':
