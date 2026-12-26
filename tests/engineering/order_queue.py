@@ -26,7 +26,9 @@ def free_mib():
 
 def admit(free, committed, busy):
     if busy == 0:
-        return free >= 1024 and committed >= 1800
+        # With over two GiB resident headroom a single build on our host
+        # left over one GiB of commit available throughout the pilot.
+        return (free >= 1024 and committed >= 1800) or (free >= 2048 and committed >= 1472)
     return busy == 1 and free >= 1984 and committed >= 3072
 
 
@@ -47,6 +49,8 @@ def main():
     p.add_argument("--cache", required=True)
     p.add_argument("--reference-first", action="store_true",
                    help="build the native F407, G474, H743 orders, then F4, G4 and H7 before other families")
+    p.add_argument("--reference-only", action="store_true",
+                   help="stop after F4/G4/H7 entries; full archive reports will remain partial")
     args = p.parse_args()
     if os.name != "nt":
         p.error("use the serial protected_orders.py on other hosts")
@@ -56,7 +60,10 @@ def main():
     old = {f.stem for f in root.glob("*.zip")}
     assert old <= refs.keys() and not any(root.glob("*-failure-*.txt"))
     pending = [v for k, v in refs.items() if k not in old]
-    if args.reference_first:
+    if args.reference_only:
+        pending = [r for r in pending if priority(r) < 3]
+    expected = len(old) + len(pending)
+    if args.reference_first or args.reference_only:
         pending.sort(key=priority)
         print("pending by priority", [sum(priority(r) == i for r in pending) for i in range(4)], flush=True)
     pending.reverse()
@@ -101,7 +108,8 @@ def main():
                 print("PASS", orders.stamp(), completed, name, result["flash"], result["ram"],
                       round(time.perf_counter()-started, 2), len(active), free_mib(), flush=True)
     assert orders.inputs() == pin
-    return 1 if failures or completed < len(refs) else 0
+    print("archive count", completed, "of", len(refs), "requested endpoint", expected, flush=True)
+    return 1 if failures or completed < expected else 0
 
 
 if __name__ == "__main__":
