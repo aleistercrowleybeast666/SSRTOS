@@ -1,0 +1,40 @@
+{
+  "boundary": "QEMU software time only. M0+ uses the Cortex-M3 ISA proxy.",
+  "cli": "0affba1284ec76ddc4348f536d9566541a14f543a8b6abe284c0acc0eb9004cc",
+  "db": {
+    "count": 2674,
+    "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+    "version": "DB.6.0.150"
+  },
+  "physical": "NOT RUN",
+  "results": [
+    {
+      "elf": "720eba3ff7dcac54f8d23dbdefa5f505fcec78bdac351b73cd3ddae9b87577d4",
+      "exit_offset": 72,
+      "guard_alignment_rejected": true,
+      "hardware": "e1aa3cf3bdc07414abf2b247b485476d17fdf273b9dc29ffce74319b20014b7e",
+      "log": "5eca01922d8de69320e32b386e2ad0231ad7d634cbeff703afcd92fd2e2556b7",
+      "mcu": "STM32G071C8T6",
+      "model_checks": 134,
+      "source": "11c32ed2f50cd3a8b45e1347a312fc4fdc5ac9bd72695139bfb1b32e5d04df94",
+      "status": "PASS",
+      "system": "711209dc4b03e819294e2909f15e7b626ef894458a86570a9e096fbb1c5f39e3"
+    },
+    {
+      "elf": "56d26ed5955b76b03d2a9c76f54c938cb48aac6d3db8dbb042d4947f3a95ff63",
+      "exit_offset": 48,
+      "guard_alignment_rejected": null,
+      "hardware": "eecb9a7ad3ed9a1f932dbb9f1b0c8a8c87a4cbc13821e00bc8adc03e16c10090",
+      "log": "f677ec4448692a3046aef50d8a7eee95cdf42d5bac61f3414832188b60e0ca91",
+      "mcu": "STM32H563ZIT6",
+      "model_checks": 134,
+      "source": "11c32ed2f50cd3a8b45e1347a312fc4fdc5ac9bd72695139bfb1b32e5d04df94",
+      "status": "PASS",
+      "system": "5ade206a32345d207ac52ee8eb4a60741d66a709bbeeb0e610ca26b8ae803f20"
+    }
+  ],
+  "schema": 1,
+  "scope": "host metadata, ARM cross-build and ELF checks only",
+  "test": "28e0d1593834c9725f5c67a1876edeb2467662f9c247c46dabe153a0d7eded26",
+  "verifier": "e4e72e8b738985024d197e19c92b51939072f8de1cc37f757ad4a5ee1f71facf"
+}

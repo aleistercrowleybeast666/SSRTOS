@@ -38,6 +38,10 @@ fn protected_abi(chip: &ss_config::chip::Chip) -> Fallible<Abi> {
         return Err("SS442 unsupported Protected chip or Rust ABI".into());
     }
     let (key, flags): (_, &'static [&'static str]) = match (chip.cpu, chip.fpu, chip.target) {
+        ("cortex-m0plus", None, "thumbv6m-none-eabi") => (
+            "cortex-m0plus",
+            &["-mthumb", "-mcpu=cortex-m0plus", "-mfloat-abi=soft"],
+        ),
         ("cortex-m3", None, "thumbv7m-none-eabi") => (
             "cortex-m3",
             &["-mthumb", "-mcpu=cortex-m3", "-mfloat-abi=soft"],
@@ -370,6 +374,7 @@ pub(super) fn check_command(
             let cpu = match chip.cpu {
                 "cortex-m7" => Some("-Ctarget-cpu=cortex-m7"),
                 "cortex-m33" => Some("-Ctarget-cpu=cortex-m33"),
+                "cortex-m0plus" => Some("-Ctarget-cpu=cortex-m0plus"),
                 _ => None,
             };
             let feature = (abi.key == "cortex-m7-sp").then_some("-Ctarget-feature=-fp64");
@@ -487,6 +492,7 @@ mod tests {
     fn reset_ports_lock_float_abi_for_both_compilers() {
         use ss_config::chip::reset;
         for (part, expected_key, target) in [
+            ("STM32G0B1RET6", "cortex-m0plus", "thumbv6m-none-eabi"),
             ("STM32F207ZGT6", "cortex-m3", "thumbv7m-none-eabi"),
             ("STM32WLE5CCU6", "cortex-m4-soft", "thumbv7em-none-eabi"),
             ("STM32L476RGT6", "cortex-m4", "thumbv7em-none-eabihf"),
@@ -515,7 +521,7 @@ mod tests {
                 "-Clto=off".into(),
                 format!("--target={target}"),
             ];
-            if matches!(chip.cpu, "cortex-m7" | "cortex-m33") {
+            if matches!(chip.cpu, "cortex-m0plus" | "cortex-m7" | "cortex-m33") {
                 rust.push(format!("-Ctarget-cpu={}", chip.cpu));
             }
             if expected_key == "cortex-m7-sp" {

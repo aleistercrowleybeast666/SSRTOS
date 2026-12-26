@@ -33,7 +33,28 @@ static PMSA8: [[u32; 8]; THREAD_COUNT] = {
     }
     rows
 };
+
+// PMSAv6 uses the complete minimum-size region for each guard.
+#[cfg(ss_v6m)]
+#[used]
+#[export_name = "ss_table_PMSA6"]
+#[link_section = ".ss.table.PMSA6"]
+static PMSA6: [[u32; 6]; THREAD_COUNT] = {
+    let mut rows = [[0; 6]; THREAD_COUNT];
+    let mut i = 0;
+    while i < THREAD_COUNT {
+        let app = REGIONS[THREADS[i].app as usize];
+        rows[i] = match ss_arm::pmsav6::encode(app.code, app.data, STACK_BASE[i] as u32) {
+            Ok(row) => row,
+            Err(_) => panic!("invalid PMSAv6 region"),
+        };
+        i += 1;
+    }
+    rows
+};
+#[cfg(not(ss_v6m))]
 const MMFAR: usize = 0xe000_ed34;
+#[cfg(not(ss_v6m))]
 const BFAR: usize = 0xe000_ed38;
 
 #[derive(Clone, Copy)]
@@ -122,7 +143,15 @@ pub(super) fn activate(next: usize, attrs: &[Attributes; APP_COUNT]) {
     barriers();
     write(CTRL, 0);
     if next != IDLE {
-        #[cfg(not(ss_v8m))]
+        #[cfg(ss_v6m)]
+        {
+            let _ = attrs;
+            let row = &PMSA6[next];
+            region(0, row[0], row[1]);
+            region(1, row[2], row[3]);
+            region(2, row[4], row[5]);
+        }
+        #[cfg(not(any(ss_v8m, ss_v6m)))]
         {
             let app = THREADS[next].app as usize;
             let part = &REGIONS[app];
@@ -145,6 +174,11 @@ pub(super) fn activate(next: usize, attrs: &[Attributes; APP_COUNT]) {
     barriers();
     let privilege = u32::from(next != IDLE);
     unsafe {
+        #[cfg(ss_v6m)]
+        asm!("mrs r1, CONTROL", "movs r2, #1", "bics r1, r2", "orrs r1, r0",
+             "msr CONTROL, r1", "isb", in("r0") privilege, out("r1") _, out("r2") _,
+             options(nostack));
+        #[cfg(not(ss_v6m))]
         asm!("mrs r1, CONTROL","bic r1, r1, #1","orr r1, r1, {bit}",
              "msr CONTROL, r1","isb",bit=in(reg) privilege,out("r1") _,options(nostack));
     }
@@ -224,7 +258,13 @@ impl Runtime {
         job_trace::reject();
         let id = self.actual;
         let app = THREADS[id].app as usize;
+        // Armv6-M has no configurable fault status or stacking validity
+        // flags. Never dereference or attribute a possibly incomplete frame.
+        #[cfg(ss_v6m)]
+        let (status, address, pc) = (0, 0, 0);
+        #[cfg(not(ss_v6m))]
         let status = read(CFSR);
+        #[cfg(not(ss_v6m))]
         let address = if status & 0x80 != 0 {
             read(MMFAR)
         } else if status & 0x8000 != 0 {
@@ -232,7 +272,9 @@ impl Runtime {
         } else {
             0
         };
+        #[cfg(not(ss_v6m))]
         let complete = status & 0x3838 == 0 && sp & 3 == 0 && self.saved[id].contains(sp, 32);
+        #[cfg(not(ss_v6m))]
         let pc = if complete { read(sp + 24) } else { 0 };
         self.faults.push(Fault {
             kind,
@@ -246,6 +288,7 @@ impl Runtime {
             address,
             exception_return: exc,
         });
+        #[cfg(not(ss_v6m))]
         write(CFSR, status);
         barriers();
         // A rejected PendSV stack has no newly saved thread frame. Preserve
@@ -265,6 +308,13 @@ impl Runtime {
 #[no_mangle]
 extern "C" fn ss_arch_fault(sp: usize, exc: u32, kind: u32) -> Restore {
     // No second mutable borrow from faults which interrupted the kernel.
+    // Only a basic frame from Thread mode on PSP is attributable to an
+    // M0+ app. NMI and faults from handlers or the startup stack are fatal.
+    #[cfg(ss_v6m)]
+    if exc != 0xffff_fffd || !matches!(kind, 0 | 3) {
+        fatal(0x300 + kind);
+    }
+    #[cfg(not(ss_v6m))]
     if !matches!(exc, 0xffff_fffd | 0xffff_ffed) || !matches!(kind, 0 | 4..=6) {
         fatal(0x300 + kind);
     }

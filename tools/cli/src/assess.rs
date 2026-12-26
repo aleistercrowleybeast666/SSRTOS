@@ -108,13 +108,16 @@ fn describe(chip: &chip::Chip<'_>, p: Option<&Project>, blocked: &[String]) -> V
         "classification":stm32::modes::classification(chip),
         "tier": if chip.cubemx_standard() { "cubemx_standard" } else { "native_reviewed" },
         "budget_timer":chip.budget_timer(),"reset_source":chip.reset_source(),
-        "protected_scope": if chip.protected {if chip.cubemx_standard() {"reset_cpu_mpu_compare"} else {"native"}} else {"none"},
+        "protected_scope": if chip.protected {if chip.reset_protected() {"reset_cpu_mpu_compare"} else {"native"}} else {"none"},
         "recognized":true,"variant":chip::variant(chip.mcu), "adapter":true,
         "standard":mode_report(chip,p,Mode::Standard,blocked),
         "protected":mode_report(chip,p,Mode::Protected,blocked),
         "protected_starter":if chip.protected {
             let name=crate::project::protected_template(chip);
             json!({"template":name,"restriction":crate::project::starter_limit(chip,name),
+                   "stack_alignment":chip.mpu_guard_bytes(),"mpu_guard_bytes":chip.mpu_guard_bytes(),
+                   "single_domain":chip.driver=="v8m",
+                   "hardfault_only":chip.thumb1(),
                    "tick_hz":if chip.cubemx_standard() {crate::project::reset_starter_tick(chip.clock_hz)} else {1000},
                    "scope":"stock template only, custom images need a link and verify"})
         } else { Value::Null },

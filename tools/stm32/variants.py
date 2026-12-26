@@ -49,7 +49,7 @@ def entries():
                            and "TIM5" not in omit else None)
             if timer:
                 require(timer not in omit and (timer=="TIM5" or
-                        timer=="TIM2" and category in (2,3,4) and "TIM5" in omit),
+                        timer=="TIM2" and ((category in (2,3,4) and "TIM5" in omit) or family=="g071")),
                         "unreviewed budget source")
             package_code=code[1:] or "T"
             require(7<=len(mask)<={"h743":11,"f407":9}.get(spec["adapter"],7) and
@@ -259,6 +259,14 @@ def check_local(rows,lab):
                 require(not control and not reg("I2C_FLTR_DNF"),name+" new FLTR requires review")
             if driver=="f103":
                 pads.verify_f103(hd)
+            if driver=="g071":
+                require(row["timer"]=="TIM2" and hd.irq.get("TIM2")==15
+                        and reg("TIM2_BASE")==0x40000000 and reg("__MPU_PRESENT")==1
+                        and reg("__NVIC_PRIO_BITS")==2 and
+                        all(reg(k)==1 for k in ("RCC_APBENR1_TIM2EN", "RCC_APBRSTR1_TIM2RST",
+                                               "DBG_APB_FZ1_DBG_TIM2_STOP")) and
+                        re.search(rb"(?m)^#define\s+IS_TIM_32B_COUNTER_INSTANCE\(INSTANCE\)[^\n]*==\s*TIM2\b",
+                                  checked_file(header)),name+" incorrect Armv6-M compare binding")
             timer=None if "TIM5" in row["omit"] else 50
             if row["irq_count"]:
                 require(1+max(hd.irq.values())==row["irq_count"] and hd.irq.get("TIM5")==timer,

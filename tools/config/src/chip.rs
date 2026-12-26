@@ -287,7 +287,7 @@ impl TargetProfile {
                 && self.ram_max_bytes <= 4 * 1024 * 1024
             {
                 match cpu {
-                    "cortex-m3" => Some("mps2-an385"),
+                    "cortex-m0plus" | "cortex-m3" => Some("mps2-an385"),
                     "cortex-m4" => Some("mps2-an386"),
                     "cortex-m7" => Some("mps2-an500"),
                     "cortex-m33" => Some("mps2-an505"),
@@ -296,7 +296,9 @@ impl TargetProfile {
             } else {
                 None
             },
-            simulation_scope: if reviewed {
+            simulation_scope: if reviewed && cpu == "cortex-m0plus" {
+                "Armv6-M firmware on Cortex-M3 ISA proxy, single HardFault path, no M0+ silicon, STM32 peripheral or timing evidence"
+            } else if reviewed {
                 "MPS2 CPU/MPU proxy, remapped memory, software ticks, no STM32 peripherals or physical timing"
             } else {
                 "CubeMX reset-clock target; no built-in QEMU peripheral proxy"
@@ -423,7 +425,8 @@ const AN547: Chip<'static> = Chip {
 };
 
 // Armv6-M exception entry is shared with the CPU proxy. An implemented
-// MPU in silicon does not give this port MPU switching or a budget timer.
+// MPU alone does not enable protection. G071 overrides the default only
+// with the separately checked TIM2 route and 256-byte stack guards.
 const STM32_COMPACT: Chip<'static> = Chip {
     cpu:"cortex-m0plus", flash:0x0800_0000, mpu:true, protected:false,
     simulation_scope:"Cortex-M0 ISA proxy only. No peripherals, board or physical timing evidence.",
@@ -497,6 +500,7 @@ const BASE_PROFILES: &[Chip<'static>] = &[
     },
     Chip {
         mcu:"STM32G071RBT6", driver:"g071", package:"LQFP64", clock_hz:16000000,
+        protected:true,
         flash_bytes:128*1024,ram_bytes:36*1024,
         gpio:&[0x9fff,0xffff,0x3fff,0x037f,0,0,0],
         ..STM32_COMPACT
@@ -673,14 +677,20 @@ impl<'a> Chip<'a> {
     pub fn cubemx_standard(&self) -> bool {
         self.mcu.starts_with("STM32") && profile(self.mcu).is_none()
     }
+    /// Native G071 devices are reviewed for flat Standard only. Its
+    /// Protected port deliberately shares the reset-only CPU contract.
+    pub fn reset_protected(&self) -> bool {
+        self.cubemx_standard() || self.driver == "g071"
+    }
     /// A declared, privileged compare source, never a CPU proxy.
     pub fn budget_timer(&self) -> Option<(&'static str, u16)> {
-        if matches!(self.driver, "v7m" | "v7em" | "v8m") {
+        if matches!(self.driver, "v6m" | "v7m" | "v7em" | "v8m") {
             return reset::timer(self);
         }
         match (self.driver, variant(self.mcu)?.budget_timer) {
             ("f407" | "g474" | "h743", 5) if self.protected && self.irq_count > 50 => Some(("TIM5", 50)),
             ("g474", 2) if self.protected && self.irq_count > 28 => Some(("TIM2", 28)),
+            ("g071", 2) if self.protected && self.irq_count > 15 => Some(("TIM2", 15)),
             _ => None,
         }
     }
@@ -696,8 +706,13 @@ impl<'a> Chip<'a> {
     pub fn compact_stm32(&self) -> bool {
         matches!(self.driver,"c031"|"c071"|"g071")
     }
+    /// Portion of each configured thread stack reserved by the MPU.
+    /// It does not include exception frames, saved registers or caller usage.
+    pub fn mpu_guard_bytes(&self) -> u32 {
+        if self.thumb1() { 256 } else { 32 }
+    }
     pub fn supports_mpu(&self) -> bool {
-        self.mpu && !self.thumb1()
+        self.mpu && (!self.thumb1() || (self.cpu == "cortex-m0plus" && self.protected))
     }
     pub fn thumb1(&self) -> bool {
         matches!(
@@ -717,7 +732,7 @@ impl<'a> Chip<'a> {
     }
     /// The Armv6-M CPU-only proxy has 16 KiB, even on larger targets.
     pub fn ram_limit(&self,simulation:bool,configured:u32)->u32{
-        if simulation && self.compact_stm32(){configured.min(NRF51_MODEL.ram_bytes)}else{configured}
+        if simulation && self.compact_stm32() && self.simulation==Some("microbit"){configured.min(NRF51_MODEL.ram_bytes)}else{configured}
     }
     pub fn memory(&self, simulation: bool, bank: crate::RamBank) -> Mapping {
         if simulation && self.compact_stm32() {

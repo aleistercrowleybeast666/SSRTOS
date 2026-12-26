@@ -145,7 +145,7 @@ impl Builder {
                 .ok_or("SS407 missing physical budget rate")?
                 / sys.kernel.tick_hz;
             declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
-            if chip.cubemx_standard() {
+            if chip.reset_protected() {
                 let clock = chip.compare_bank().ok_or("SS407 missing reviewed budget clock")?;
                 declarations += &format!(
                     "const RESET_COMPARE:ss_stm32::budget::Clock=ss_stm32::budget::Clock::{clock:?};\n"
@@ -330,7 +330,8 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             if chip.fpu == Some("fpv5-sp-d16") {
                 flags.push("-Ctarget-feature=-fp64".into());
             }
-        } else if (chip.cpu_reference() || chip.cubemx_standard())
+        } else if (chip.cpu_reference() || chip.cubemx_standard()
+            || (chip.driver == "g071" && self.p.system.mode == Mode::Protected))
             && matches!(
                 chip.cpu,
                 "cortex-m0" | "cortex-m0plus" | "cortex-m1" | "cortex-m23" | "cortex-m33" | "cortex-m35p"

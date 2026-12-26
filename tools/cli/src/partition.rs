@@ -175,7 +175,8 @@ ASSERT(__be <= {lowest}, \"application overlaps stack\")
                 symbols += &format!("__ss_entry_{thread} = {entry:#x};\n");
                 thread += 1;
             }
-            if address("ss_kernel_thread_exit")? != part.flash + 48 {
+            let veneer_bytes = if self.p.chip()?.thumb1() { 12 } else { 8 };
+            if address("ss_kernel_thread_exit")? != part.flash + 6 * veneer_bytes {
                 return Err("SS411 unexpected syscall ABI layout".into());
             }
             let app_binary = self.out.join(format!("app_{i}/app.bin"));

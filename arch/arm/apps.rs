@@ -341,7 +341,7 @@ impl Runtime {
             let base = self.saved[i].low;
             self.saved[i].init(base, t.stack_bytes, t.entry);
             #[cfg(ss_mpu)]
-            write(self.saved[i].sp + 14 * 4, REGIONS[index].code.base + 49);
+            write(self.saved[i].sp + 14 * 4, REGIONS[index].code.base + APP_EXIT_THUMB);
             #[cfg(ss_dynamic)]
             if i >= STATIC_COUNT {
                 continue;

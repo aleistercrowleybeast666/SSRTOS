@@ -26,13 +26,15 @@ mod wiring {
 mod wiring {
     pub(super) const BASE: u32 = 0x4000_0000;
     pub(super) const GATE: u32 = 1 << 0;
+    #[cfg(ss_budget_irq = "15")]
+    const LINE: u32 = 15;
     #[cfg(ss_budget_irq = "27")]
     const LINE: u32 = 27;
     #[cfg(ss_budget_irq = "41")]
     const LINE: u32 = 41;
     #[cfg(ss_budget_irq = "45")]
     const LINE: u32 = 45;
-    #[cfg(not(any(ss_budget_irq = "27", ss_budget_irq = "41", ss_budget_irq = "45")))]
+    #[cfg(not(any(ss_budget_irq = "15", ss_budget_irq = "27", ss_budget_irq = "41", ss_budget_irq = "45")))]
     const LINE: u32 = 28;
     const OFFSET: u32 = (LINE >> 5) << 2;
     pub(super) const ISER: u32 = 0xe000_e100 + OFFSET;
@@ -70,6 +72,9 @@ pub enum Clock {
     U3 = 15,
     Wba = 16,
     Wba50 = 17,
+    C0 = 18,
+    G0 = 19,
+    U0 = 20,
 }
 
 // L4 and WLE choose the reset range in CSR until MSIRGSEL switches
@@ -109,6 +114,12 @@ impl Clock {
         let correct = match self {
             Self::F407 => io.read(f407::RCC + 8) & 0x1cfc == 0,
             Self::G474 => io.read(g474::RCC + 8) & 0x7fc == 4,
+            Self::C0 | Self::G0 => {
+                let divider = if self == Self::C0 { 2 << 11 } else { 0 };
+                io.read(0x4002_1000) & 0x3d00 == divider | 0x500
+                    && io.read(0x4002_1008) & 0x7f3f == 0
+            }
+            Self::U0 => msi4(io, 0x4002_1000, true) && io.read(0x4002_1008) & 0x7f3f == 0,
             Self::F3 => io.read(0x4002_1000) & 3 == 3 && io.read(0x4002_1004) & 0x7fc == 0,
             Self::L1 => {
                 io.read(0x4002_3800) & 0x300 == 0x300
@@ -158,6 +169,8 @@ impl Clock {
             Self::F407 => (f407::RCC + 0x40, f407::RCC + 0x20, 0xe004_2008),
             Self::G474 => (g474::RCC + 0x58, g474::RCC + 0x38, 0xe004_2008),
             Self::H743 => (h743::RCC + 0xe8, h743::RCC + 0x90, 0x5c00_103c),
+            Self::C0 | Self::G0 => (0x4002_103c, 0x4002_102c, 0x4001_5808),
+            Self::U0 => (0x4002_1058, 0x4002_1038, 0x4001_5808),
             Self::F3 => (0x4002_101c, 0x4002_1010, 0xe004_2008),
             Self::L1 => (0x4002_3824, 0x4002_3818, 0xe004_2008),
             Self::L4 => (0x4002_1058, 0x4002_1038, 0xe004_2008),
@@ -228,10 +241,19 @@ impl Clock {
         for _ in 0..256 {
             if io.read(SR) & CC1 != 0 && now(io) >= 32 {
                 disarm(io);
+                // The M0+ NVIC only accepts word accesses. IRQ15 is
+                // byte 3 of IPR3. Preserve the other priority fields.
+                #[cfg(ss_budget_irq = "15")]
+                io.update(IPR & !3, 0xff00_0000, 0x4000_0000);
+                #[cfg(not(ss_budget_irq = "15"))]
                 io.write_byte(IPR, 0x60);
                 io.write(ISER, IRQ);
                 io.fence();
-                if io.read_byte(IPR) == 0x60 && io.read(ISER) & IRQ != 0 {
+                #[cfg(ss_budget_irq = "15")]
+                let priority_ok = io.read(IPR & !3) >> 24 == 0x40;
+                #[cfg(not(ss_budget_irq = "15"))]
+                let priority_ok = io.read_byte(IPR) == 0x60;
+                if priority_ok && io.read(ISER) & IRQ != 0 {
                     return Ok(());
                 }
                 return Err(SsResult::State);
@@ -408,6 +430,21 @@ mod tests {
                 ],
             ),
             (
+                Clock::G0,
+                &[(0x4002_1000, 0x500)],
+                &[(0x4002_1000, 0x400), (0x4002_1000, 0x800), (0x4002_1008, 1), (0x4002_1008, 0x1000)],
+            ),
+            (
+                Clock::C0,
+                &[(0x4002_1000, 0x1500)],
+                &[(0x4002_1000, 0x1000), (0x4002_1008, 8), (0x4002_1008, 0x800)],
+            ),
+            (
+                Clock::U0,
+                &[(0x4002_1000, 3), (0x4002_1094, 0x600)],
+                &[(0x4002_1000, 8), (0x4002_1094, 0x100), (0x4002_1008, 0x4000)],
+            ),
+            (
                 Clock::Wba50,
                 &[(0x4602_0c00, 0x500)],
                 &[(0x4602_0c00, 0x100), (0x4602_0c1c, 4), (0x4602_0c20, 2)],
@@ -445,7 +482,10 @@ mod tests {
     #[test]
     fn selected_gate_and_irq_even_for_large_grants() {
         let mut m = Model::default();
-        let (base, mask, line, other) = if cfg!(ss_budget_irq = "27") {
+        let (base, mask, line, other) = if cfg!(ss_budget_irq = "15") {
+            m.map.insert(0xe000_e40c, 0xc080_4000);
+            (0x4000_0000, 1, 15u32, 0x4000_0c00)
+        } else if cfg!(ss_budget_irq = "27") {
             (0x4000_0000, 1, 27u32, 0x4000_0c00)
         } else if cfg!(ss_budget_irq = "41") {
             (0x4000_0000, 1, 41u32, 0x4000_0c00)
@@ -467,7 +507,12 @@ mod tests {
         assert_eq!(m.map[&(g474::RCC + 0x58)], mask);
         assert_eq!(m.map[&(g474::RCC + 0x38)], 0);
         assert_eq!(m.map[&(0xe000_e100 + 4 * (line / 32))], 1 << (line % 32));
-        assert_eq!(m.read_byte(0xe000_e400 + line), 0x60);
+        if line == 15 {
+            assert_eq!(m.map[&0xe000_e40c], 0x4080_4000);
+            assert!(!m.map.contains_key(&0xe000_e40f));
+        } else {
+            assert_eq!(m.read_byte(0xe000_e400 + line), 0x60);
+        }
         assert_eq!(arm(&mut m, 0x1_1234), 0x8000);
         assert_eq!(m.map[&(base + 0x34)], 0x1_9234);
         disarm(&mut m);

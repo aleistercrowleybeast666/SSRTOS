@@ -18,7 +18,8 @@ from tier_b_lab import CLI, ROOT, run_ss, save, sha
 sys.path.insert(0, str(ROOT/"tests/host"))
 from image_check import alter
 
-CONTROLS = ["STM32F407VET6", "STM32G474RCT6", "STM32G474RET6", "STM32G491RCT6", "STM32H743ZIT6"]
+CONTROLS = ["STM32F407VET6", "STM32G474RCT6", "STM32G474RET6", "STM32G491RCT6", "STM32H743ZIT6",
+            "STM32G071RBT6", "STM32G071C8T6"]
 VERIFIER = CLI.with_name("ss-verify"+CLI.suffix)
 
 
@@ -34,7 +35,7 @@ def groups(scope):
     plan = defaultdict(list)
     for r in records["matches"]:
         c = r["classification"]
-        if not c["protected_possible"] or (r["native"] and r["part"] not in CONTROLS):
+        if not c["protected_possible"] or (scope != "orders" and r["native"] and r["part"] not in CONTROLS):
             continue
         if scope == "native" and not r["native"]:
             continue
@@ -54,7 +55,7 @@ def groups(scope):
     return first + rest
 
 
-def negative_image_checks(path, binding, irq):
+def negative_image_checks(path, binding, irq, words):
     out = path/".ss/build"
     files = {name:(out/name).read_bytes() for name in ("firmware.elf","firmware.bin","firmware.hex")}
     # Rebuild BIN and HEX too, so the dedicated binding and vector checks are exercised.
@@ -68,6 +69,10 @@ def negative_image_checks(path, binding, irq):
                 (out/name).write_bytes(data)
     if binding:
         reject("ss_table_COMPARE", 3*4, b"compare bank, timer or IRQ differs")
+    if words:
+        symbol = f"ss_table_PMSA{words}"
+        for i in range(words):
+            reject(symbol, 4*i, f"PMSAv{words} thread map differs".encode())
     lo, hi = sorted([irq, 28 if irq!=28 else 27])
     reject("ss_arch_vectors", 4*(16+lo), b"unexpected interrupt vector", (4*(hi-lo),4))
     assert sha(out/"firmware.elf") == hashlib.sha256(files["firmware.elf"]).hexdigest()
@@ -105,7 +110,11 @@ def check(items, scratch):
     assert meter["source"]==timer+"_CH1" and meter["irq"]==irq and meter["forced_compare_vector"]
     assert meter["hardware_status"]=="UNKNOWN" and meter["proven_stop_bound"] is None
     assert meter["unit_counts"]==hw["cpu_hz"]//t
-    binding = None if r["native"] else r["compare"]
+    binding = None if r["native"] and r["cpu"]!="cortex-m0plus" else r["compare"]
+    words = {"cortex-m0plus":6, "cortex-m33":8}.get(r["cpu"],0)
+    guard = 256 if words==6 else 32
+    assert all(t["stack_bytes"]>=512 and t["stack_bytes"] % guard==0
+               for a in cfg["apps"] for t in a["threads"])
     assert meter.get("reset_port_binding")==binding
     calls=json.loads((out/"commands.json").read_bytes())
     [platform]=[c for c in calls if c[0]=="rustc" and "ss_stm32" in c]
@@ -113,7 +122,7 @@ def check(items, scratch):
     assert [f for f in platform if f.startswith("ss_budget_irq=")]==(
         [f'ss_budget_irq="{irq}"'] if irq not in (28,50) else [])
     assert any(f"-DSS_BUDGET_IRQ={irq}" in c for c in calls)
-    negative_image_checks(path,binding,irq)
+    negative_image_checks(path,binding,irq,words)
     v = run_ss(["verify", path])
     assert v["verification"]["status"]=="PASS" and v["image"]=="IMAGE_CONSISTENT"
     assert v["lean_theorems"]==lean["theorems"] and v["lean_theorems"]>0
@@ -123,6 +132,7 @@ def check(items, scratch):
     return dict(built=name, members=[s["part"] for s in items], native=r["native"], family=r["family"],
                 layout=list(group_key(r)), tick=t, unit_counts=meter["unit_counts"],
                 template=template, abi=tools["abi_key"], vectors_rejected=True,
+                guard=guard, mpu_words_rejected=words,
                 binding_rejected=True if binding else None, status="PASS",
                 flash=b["flash_programmed"], ram=b["ram_reserved"], cpu_hz=hw["cpu_hz"],
                 hardware=sha(path/"hardware.toml"), system=sha(path/"system.toml"),

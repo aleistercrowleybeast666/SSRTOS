@@ -137,7 +137,7 @@ impl Runtime {
                 let base = self.saved[id].low;
                 self.saved[id].init(base, t.stack_bytes, t.entry);
                 #[cfg(ss_mpu)]
-                write(self.saved[id].sp + 14 * 4, REGIONS[app].code.base + 49);
+                write(self.saved[id].sp + 14 * 4, REGIONS[app].code.base + APP_EXIT_THUMB);
                 if t.notify != NONE {
                     self.notes[t.notify as usize] = Notification::new();
                 }

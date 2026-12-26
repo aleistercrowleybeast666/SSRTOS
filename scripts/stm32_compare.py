@@ -40,8 +40,12 @@ BANKS = {
     "U3": (0x40030c9c, 0x40030c74, 0xe0044008),
     "Wba": (0x46020c9c, 0x46020c74, 0xe0044008),
     "Wba50": (0x46020c9c, 0x46020c74, 0xe0044008),
+    "C0": (0x4002103c, 0x4002102c, 0x40015808),
+    "G0": (0x4002103c, 0x4002102c, 0x40015808),
+    "U0": (0x40021058, 0x40021038, 0x40015808),
 }
 FAMILIES = {
+    "C0": ("C0", 2, 15), "G0": ("G0", 2, 15), "U0": ("U0", 2, 15),
     "F2": ("F407", 5, 50), "F3": ("F3", 2, 28), "F4": ("F407", 5, 50),
     "F7": ("F407", 5, 50), "G4": ("G474", 2, 28), "H7": ("H743", 5, 50),
     "L1": ("L1", 5, 46), "L4": ("L4", 2, 28), "L4+": ("L4", 2, 28),
@@ -54,6 +58,10 @@ FAMILIES = {
 def selection(r):
     mcu, family = r["part"], r["family"][5:]
     if family not in FAMILIES or len(r["cores"]) != 1:
+        return None
+    if family in {"C0", "G0", "U0"} and mcu[5:9] not in {
+        "C091","C092","G071","G081","G0B1","G0C1","U073","U083"
+    }:
         return None
     if mcu.startswith("STM32H503"):
         return "H503", 2, 45
@@ -76,7 +84,7 @@ def selection(r):
 
 def includes(ref, series):
     family = series[5:-2]
-    if family in ("f4", "h7"):
+    if family in ("c0", "f4", "h7"):
         variable = os.environ.get("STM32CUBE_" + family.upper())
         candidates = [Path(variable)] if variable else []
         if not variable:
@@ -143,7 +151,7 @@ def review_m33(h, clock, bank):
 def review(path, clock, instance, irq, cpu, fpu):
     h = cmsis.Header(path)
     target._check_header(h, {"cpu": cpu, "fpu": fpu})
-    require(h.facts["mpu"] == 1 and h.macros.number("__NVIC_PRIO_BITS") == (3 if clock=="L5" else 4), f"{path.name}: MPU or priority")
+    require(h.facts["mpu"] == 1 and h.macros.number("__NVIC_PRIO_BITS") == (2 if cpu=="cortex-m0plus" else 3 if clock=="L5" else 4), f"{path.name}: MPU or priority")
     name = f"TIM{instance}"
     base, bit = (0x40000000, 0) if instance == 2 else (0x40000c00, 3)
     bank = BANKS[clock]
@@ -158,15 +166,30 @@ def review(path, clock, instance, irq, cpu, fpu):
         for op, address in zip(("enable", "reset"), bank):
             actual = [(p["address"], p["bit"]) for p in h.rcc[name][op] if not p["register"].startswith("C2")]
             require(actual == [(address, bit)], f"{path.name}: {name} {op} {actual}")
-    debug = h.macros.number("DBGMCU_BASE")
-    require(any(debug + v["offset"] == bank[2] and "APB1" in reg for reg, v in h.types["DBGMCU"].items())
-            and any(re.search(r"^DBGMCU_APB1\w*_TIM" + str(instance) + r"(_STOP)?_Msk$", k)
-                    and h.macros.number(k) == 1 << bit for k in h.macros.expr), f"{path.name}: debug freeze")
+    if cpu == "cortex-m0plus":
+        dev = "DBGMCU" if clock=="U0" else "DBG"
+        mask = "DBGMCU_APBFZ1_DBG_TIM2_STOP" if clock=="U0" else "DBG_APB_FZ1_DBG_TIM2_STOP"
+        require(h.macros.number(dev+"_BASE") + h.types[dev]["APBFZ1"]["offset"] == bank[2]
+                and h.macros.number(mask) == 1, f"{path.name}: TIM2 debug freeze")
+        gates = {"RCC_CFGR_SW":7, "RCC_CFGR_HPRE":0xf00, "RCC_CFGR_PPRE":0x7000}
+        if clock=="U0":
+            gates.update(RCC_CR_MSION=1, RCC_CR_MSIRDY=2, RCC_CR_MSIRGSEL=8, RCC_CR_MSIRANGE=0xf0,
+                         RCC_CSR_MSISTBYRG=0xf00)
+            require(h.types["RCC"]["CSR"]["offset"]==0x94, f"{path.name}: MSI reset range")
+        else:
+            gates.update(RCC_CR_HSION=0x100,RCC_CR_HSIRDY=0x400,RCC_CR_HSIDIV=0x3800)
+        require(h.macros.number("RCC_BASE")==0x40021000 and h.types["RCC"]["CFGR"]["offset"]==8
+                and all(h.macros.number(k)==v for k,v in gates.items()), f"{path.name}: reset clock")
+    else:
+        debug = h.macros.number("DBGMCU_BASE")
+        require(any(debug + v["offset"] == bank[2] and "APB1" in reg for reg, v in h.types["DBGMCU"].items())
+                and any(re.search(r"^DBGMCU_APB1\w*_TIM" + str(instance) + r"(_STOP)?_Msk$", k)
+                        and h.macros.number(k) == 1 << bit for k in h.macros.expr), f"{path.name}: debug freeze")
     for key, offset in dict(CR1=0, DIER=12, SR=16, EGR=20, CCMR1=24, CCER=32, CNT=36, PSC=40, ARR=44, CCR1=52).items():
         field = h.types["TIM"][key]
         require((field["offset"], field["bits"]) == (offset, 32), f"{path.name}: TIM.{key}")
     sws = "RCC_CFGR1_SWS" if ns and clock!="L5" else "RCC_CFGR_SWS"
-    for reg, mask in [(sws, 0x38 if clock.startswith("H7") else 0x18 if clock.startswith("H5") else 12),
+    for reg, mask in [(sws, 0x38 if clock.startswith("H7") or cpu=="cortex-m0plus" else 0x18 if clock.startswith("H5") else 12),
                       ("TIM_DIER_CC1IE", 2), ("TIM_SR_CC1IF", 2)]:
         require(h.macros.number(reg) == mask, f"{path.name}: {reg} mask")
     if clock in ("Wle", "L4", "Wb"):

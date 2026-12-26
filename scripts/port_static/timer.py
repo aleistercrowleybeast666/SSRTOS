@@ -4,14 +4,14 @@ from .source import attrs, compact, field, item, number, require_sequence, singl
 
 
 def constants(timer, line):
-    alt = line in (27, 28, 41, 45)
+    alt = line in (15, 27, 28, 41, 45)
     values={"u32::MAX":0xffffffff}
     blocks=[n for n in timer.named_children if n.type=="mod_item" and text(field(n,"name"))=="wiring"]
     require([attrs(n) for n in blocks]==[['#[cfg(not(feature="budget-tim2"))]'],['#[cfg(feature="budget-tim2")]']],
             "invalid budget wiring choice")
     require("usewiring::*;" in compact(timer),"missing budget wiring")
-    expected_lines = ([(27,'#[cfg(ss_budget_irq="27")]'), (41,'#[cfg(ss_budget_irq="41")]'), (45,'#[cfg(ss_budget_irq="45")]'),
-        (28,'#[cfg(not(any(ss_budget_irq="27",ss_budget_irq="41",ss_budget_irq="45")))]')] if alt else
+    expected_lines = ([(15,'#[cfg(ss_budget_irq="15")]'), (27,'#[cfg(ss_budget_irq="27")]'), (41,'#[cfg(ss_budget_irq="41")]'), (45,'#[cfg(ss_budget_irq="45")]'),
+        (28,'#[cfg(not(any(ss_budget_irq="15",ss_budget_irq="27",ss_budget_irq="41",ss_budget_irq="45")))]')] if alt else
         [(46,'#[cfg(ss_budget_irq="46")]'), (54,'#[cfg(ss_budget_irq="54")]'),
          (50,'#[cfg(not(any(ss_budget_irq="46",ss_budget_irq="54")))]')])
     found = []
@@ -49,7 +49,7 @@ def clocks(tree, timer):
                 if compact(field(n, "name")) == "CLOCK"]
     names = ("f407", "g474", "h743")
     selectors = [([f"#[cfg(ss_{driver})]"], f"Clock::{driver.upper()}") for driver in names]
-    selectors.append((["#[cfg(any(ss_v7m,ss_v7em,ss_v8m))]"], "super::RESET_COMPARE"))
+    selectors.append((["#[cfg(any(ss_v6m,ss_v7m,ss_v7em,ss_v8m))]"], "super::RESET_COMPARE"))
     require(variants == selectors and "staticCOMPARE:[u32;8]=CLOCK.binding();" in compact(cfg),
             "Cortex-M clock selector mismatch")
     addresses = {}
@@ -70,6 +70,8 @@ def clocks(tree, timer):
     require(banks == {"Self::F407": (0x40023840, 0x40023820, 0xe0042008),
                       "Self::G474": (0x40021058, 0x40021038, 0xe0042008),
                       "Self::H743": (0x580244e8, 0x58024490, 0x5c00103c),
+                      "Self::C0|Self::G0": (0x4002103c, 0x4002102c, 0x40015808),
+                      "Self::U0": (0x40021058, 0x40021038, 0x40015808),
                       "Self::F3": (0x4002101c, 0x40021010, 0xe0042008),
                       "Self::L1": (0x40023824, 0x40023818, 0xe0042008),
                       "Self::L4": (0x40021058, 0x40021038, 0xe0042008),
@@ -97,6 +99,11 @@ def init(timer, values):
                           "io.read(BASE+0x2c)", "io.write(BASE+0x14,1)", "disarm(io)", "io.write_byte(IPR,0x60)", "io.write(ISER,IRQ)"])
     require("ifio.read(BASE+0x2c)!=u32::MAX{returnErr(SsResult::State);}" in compact(fn),
             "a truncated timer must fail before start")
+    require('#[cfg(ss_budget_irq="15")]io.update(IPR&!3,0xff00_0000,0x4000_0000);' in compact(fn)
+            and '#[cfg(not(ss_budget_irq="15"))]io.write_byte(IPR,0x60);' in compact(fn)
+            and 'letpriority_ok=io.read(IPR&!3)>>24==0x40;' in compact(fn)
+            and 'ifpriority_ok&&io.read(ISER)&IRQ!=0' in compact(fn),
+            "word-only NVIC priority and readback")
     writes = []
     for call in calls:
         if compact(field(call, "function")) in ("io.write", "io.write_byte"):
@@ -130,7 +137,7 @@ def edge(timer):
 
 def check(tree):
     timer = tree("platform/stm32/src/budget.rs")
-    for line in (27, 28, 41, 45, 46, 50, 54):
+    for line in (15, 27, 28, 41, 45, 46, 50, 54):
         init(timer, constants(timer, line))
     edge(timer)
     clocks(tree, timer)
@@ -139,5 +146,7 @@ def check(tree):
                                                "write(0xe000_ed20,0x80ff_0000)", "quota::init()"])
     require_sequence(item(rt, "ss_arch_switch"), ["rt.end_interval(quota::End::Switch)", "rt.choose()"])
     require_sequence(item(rt, "ss_arch_tick"), ["rt.end_interval(quota::End::Tick)", "rt.periods_due()"])
-    return {"irq": 50, "alternate_g4_irq":28, "reviewed_irqs":[27,28,41,45,46,50,54], "channel": 1, "counter_bits": 32,
+    require('#[cfg(all(ss_v6m,ss_mpu))]write(0xe000_ed1c,0);' in compact(item(rt, "ss_arch_init")),
+            "Armv6-M SVC priority with MPU")
+    return {"irq": 50, "priority_m0plus": {"svc": 0, "budget": 64, "systick": 128, "pendsv": 192}, "alternate_g4_irq":28, "reviewed_irqs":[15,27,28,41,45,46,50,54], "channel": 1, "counter_bits": 32,
             "priority_bytes": {"svc": 64, "budget": 96, "systick": 128, "pendsv": 255}}

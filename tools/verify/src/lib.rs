@@ -128,7 +128,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
     }
     let budget = chip.budget_timer();
-    let compare_binding = if protected && !sim && chip.cubemx_standard() {
+    let compare_binding = if protected && !sim && chip.reset_protected() {
         let binding = chip.compare_bank()
             .and_then(|bank| bank.binding(budget?))
             .ok_or("missing reviewed reset-clock binding")?;
@@ -470,12 +470,14 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
     let mut kernel_stacks = 256u32;
     let mut private_ram = 0u32;
     let mut pool_offset = 0u32;
+    let guard = if s.kernel.mpu { chip.mpu_guard_bytes() } else { 0 };
     for (i, a) in s.apps.iter().enumerate() {
         let dynamic_stacks = a.dynamic.as_ref().map_or(0, |d| d.stack_bytes);
         let stacks = dynamic_stacks + a.threads.iter().map(|t| t.stack_bytes).sum::<u32>();
         all_stacks += stacks;
         let mut row = json!({"name":a.name,"stack_reservation":stacks,"dynamic_stacks":dynamic_stacks,
-            "threads":a.threads.iter().map(|t|json!({"name":t.entry,"bytes":t.stack_bytes,"peak":null})).collect::<Vec<_>>(),
+            "threads":a.threads.iter().map(|t|json!({"name":t.entry,"bytes":t.stack_bytes,"peak":null,
+                "mpu_guard_bytes":guard,"bytes_after_mpu_guard":t.stack_bytes.saturating_sub(guard)})).collect::<Vec<_>>(),
             "heap":a.dynamic.as_ref().map_or(0,|d|d.heap_bytes),"ipc_byte_payload":a.ipc.iter().filter(|o|matches!(o.kind,ss_config::IpcKind::Stream | ss_config::IpcKind::Message)).map(|o|u32::from(o.capacity)).sum::<u32>(),
             "ipc_wait_sources":a.ipc.iter().map(|o|o.members.len()).sum::<usize>(),"ipc_queue_payload":a.ipc.iter().filter(|o|o.kind==ss_config::IpcKind::Queue).map(|o|u32::from(o.capacity)*4).sum::<u32>(),
             "private_data_bss":null,"flash_image_bytes":null});

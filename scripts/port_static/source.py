@@ -186,7 +186,8 @@ def profiles(tree):
     arms = [compact(n).rstrip(",") for n in walk(timer, "match_arm")]
     require('match(self.driver,variant(self.mcu)?.budget_timer)' in compact(timer) and arms==[
         '("f407"|"g474"|"h743",5)ifself.protected&&self.irq_count>50=>Some(("TIM5",50))',
-        '("g474",2)ifself.protected&&self.irq_count>28=>Some(("TIM2",28))','_=>None'],
+        '("g474",2)ifself.protected&&self.irq_count>28=>Some(("TIM2",28))',
+        '("g071",2)ifself.protected&&self.irq_count>15=>Some(("TIM2",15))','_=>None'],
         "unexpected TIM5 or TIM2 compare source or vector")
     # Independent of the CLI and the metadata renderer. Confirm each derived
     # order code's timer against the reviewed die family, even if idle.
@@ -199,13 +200,13 @@ def profiles(tree):
         code = literal(fields["mcu"])
         key = code[5:9]
         timer_id = literal(fields["budget_timer"])
-        expected_id = 2 if key in ("G431","G441","G471","G491","G4A1") else (5 if
+        expected_id = 2 if key in ("G071","G431","G441","G471","G491","G4A1") else (5 if
             key in ("F401","F405","F407","F411","F415","F417","G473","G474","G483","G484",
                     "H742","H743","H750","H753") else 0)
         require(expected_id==timer_id, code+" wrong budget timer")
     selector=compact(item(tree("tools/cli/src/gen/selection.rs"),"features"))
-    require('(mode==Mode::Protected&&matches!(p.chip()?.budget_timer(),Some(("TIM2",27|28|41|45))),"budget-tim2")' in selector
-            and 'Some(("TIM2",n@(27|41|45))|("TIM5",n@(46|54)))=>flags.push(format!("ss_budget_irq=\\"{n}\\""))' in selector,
+    require('(mode==Mode::Protected&&matches!(p.chip()?.budget_timer(),Some(("TIM2",15|27|28|41|45))),"budget-tim2")' in selector
+            and 'Some(("TIM2",n@(15|27|41|45))|("TIM5",n@(46|54)))=>flags.push(format!("ss_budget_irq=\\"{n}\\""))' in selector,
             "TIM2 or alternate IRQ binding not derived from the protected timer")
     reset = tree("tools/config/src/chip/reset.rs")
     require('returnreset::timer(self);' in compact(timer)

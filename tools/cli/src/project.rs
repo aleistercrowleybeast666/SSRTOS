@@ -2,20 +2,20 @@ use super::{Fallible, Project};
 use serde_json::{json, Value};
 use std::{fs, io::Write, path::Path};
 
-/// The smallest stock O0 Protected image exceeds 32 KiB on the G431.
+/// The smallest stock O0 Protected image exceeds 32 KiB on the G431 and G071.
 /// Keep this scoped to starter selection. The linker checks custom images.
 pub(super) fn starter_limit(part: &ss_config::chip::Chip<'_>, template: &str) -> Option<&'static str> {
-    if part.g4_category() == 2 && part.flash_bytes == 32 * 1024 && matches!(template, "protected_small" | "protected_app") {
+    if (part.g4_category() == 2 || part.driver == "g071") && part.flash_bytes == 32 * 1024 && matches!(template, "protected_small" | "protected_app") {
         return Some("SS015 protected_small overflows 32 KiB Flash with Protected O0. Use a 64 KiB or larger device for this template");
     }
-    if part.cubemx_standard() && part.protected && template == "protected_app" && protected_template(part) == "protected_small" {
+    if part.reset_protected() && part.protected && template == "protected_app" && protected_template(part) == "protected_small" {
         return Some("SS015 use protected_small on this part for the 4 KiB MPU partition and Protected O0 image");
     }
     None
 }
 
 pub(super) fn protected_template(part: &ss_config::chip::Chip<'_>) -> &'static str {
-    if part.g4_category() == 2 || (part.cubemx_standard()
+    if part.g4_category() == 2 || (part.reset_protected()
         && (part.flash_bytes < 128 * 1024 || part.ram_bytes < 48 * 1024)) {
         "protected_small"
     } else {

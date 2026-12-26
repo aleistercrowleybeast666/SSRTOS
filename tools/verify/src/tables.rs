@@ -275,6 +275,12 @@ pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32], sim: bool)
             check(word(rows, i * 4) == mask, "supervisor mask mismatch")?;
         }
     }
+    let pmsav6 = if p.system.kernel.mpu && p.chip()?.thumb1() {
+        Some(image.table("PMSA6", expected * 24)?)
+    } else {
+        check(image.symbol("ss_table_PMSA6").is_err(), "unexpected PMSAv6 map")?;
+        None
+    };
     let pmsav8 = if p.system.kernel.mpu && p.chip()?.driver == "v8m" {
         Some(image.table("PMSA8", expected * 32)?)
     } else {
@@ -296,6 +302,23 @@ pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32], sim: bool)
             )?;
             for addr in &part.stacks {
                 check(word(stacks, j * 4) == *addr, "MPU stack mismatch")?;
+                if let Some(map) = pmsav6 {
+                    // PMSAv6 protects the complete bottom 256 bytes.
+                    // No reserved TEX bits or disabled subregions.
+                    check(addr.is_multiple_of(256), "PMSAv6 guard alignment")?;
+                    let expected = [
+                        part.flash,
+                        0x0602_0001 | ((part.flash_bytes.ilog2() - 1) << 1),
+                        part.ram,
+                        0x1302_0001 | ((part.ram_bytes.ilog2() - 1) << 1),
+                        *addr,
+                        0x1102_000f,
+                    ];
+                    check(
+                        expected.iter().enumerate().all(|(i, x)| word(map, j * 24 + i * 4) == *x),
+                        "PMSAv6 thread map differs from configured code, data or guard",
+                    )?;
+                }
                 if let Some(map) = pmsav8 {
                     // Independently derive four disjoint inclusive ranges from
                     // the configured partitions. RBAR contains AP and XN.

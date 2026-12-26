@@ -23,6 +23,9 @@ pub enum Bank {
     U3,
     Wba,
     Wba50,
+    C0,
+    G0,
+    U0,
 }
 
 impl Bank {
@@ -46,6 +49,9 @@ impl Bank {
             Self::U3 => (15, 0x40030c9c, 0x40030c74, 0xe0044008),
             Self::Wba => (16, 0x46020c9c, 0x46020c74, 0xe0044008),
             Self::Wba50 => (17, 0x46020c9c, 0x46020c74, 0xe0044008),
+            Self::C0 => (18, 0x4002103c, 0x4002102c, 0x40015808),
+            Self::G0 => (19, 0x4002103c, 0x4002102c, 0x40015808),
+            Self::U0 => (20, 0x40021058, 0x40021038, 0x40015808),
         };
         let (base, mask) = match (self, timer) {
             (Self::F407 | Self::G474 | Self::H743 | Self::H7ab, ("TIM5", 50))
@@ -54,6 +60,7 @@ impl Bank {
             (Self::G474 | Self::F3 | Self::L4 | Self::Wb, ("TIM2", 28))
             | (Self::H503 | Self::H5 | Self::L5 | Self::U5 | Self::U3, ("TIM2", 45))
             | (Self::Wba | Self::Wba50, ("TIM2", 41))
+            | (Self::C0 | Self::G0 | Self::U0, ("TIM2", 15))
             | (Self::Wle, ("TIM2", 27)) => (0x40000000, 1),
             _ => return None,
         };
@@ -172,6 +179,10 @@ pub fn canonical_name(mcu: &str) -> Option<&'static str> {
     entry(mcu).map(|r| r.0)
 }
 
+pub fn reviewed_reference(mcu: &str) -> bool {
+    lookup(mcu).is_some()
+}
+
 pub fn multicore(mcu: &str) -> bool {
     entry(mcu).is_some_and(|r| r.header().multicore)
 }
@@ -212,8 +223,9 @@ impl Chip<'_> {
         let bank = match self.driver {
             "f407" => Bank::F407,
             "g474" => Bank::G474,
+            "g071" => Bank::G0,
             "h743" => Bank::H743,
-            "v7m" | "v7em" | "v8m" => lookup(self.mcu)?.header().compare.as_ref()?.clock,
+            "v6m" | "v7m" | "v7em" | "v8m" => lookup(self.mcu)?.header().compare.as_ref()?.clock,
             _ => return None,
         };
         bank.binding(source).map(|_| bank)
@@ -242,7 +254,7 @@ mod tests {
     fn exact_port_contracts_survive_reopening_with_or_without_cmsis() {
         assert!(parts::ORDERS.windows(2).all(|w| w[0].0 < w[1].0));
         assert_eq!(parts::ORDERS.len(), 2227);
-        assert_eq!(references().count(), 1299);
+        assert_eq!(references().count(), 1454);
         for record in parts::ORDERS {
             assert_eq!(entry(record.0).unwrap().0, record.0);
             assert_eq!(canonical_name(&record.0.replace('x', "6")), Some(record.0));

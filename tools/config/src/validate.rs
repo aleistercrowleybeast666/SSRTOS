@@ -90,7 +90,14 @@ impl Project {
         Some((a, a.ports.iter().find(|p| p.name == port)?))
     }
     pub fn chip(&self) -> Result<chip::Chip<'_>, Diagnostic> {
-        self.hardware.chip()
+        let mut c = self.hardware.chip()?;
+        if self.system.kernel.mpu && c.driver == "g071" && c.protected {
+            // microbit has only 16 KiB of RAM and no MPU. Keep it for
+            // non-isolated Standard, run the MPU tests on an ISA proxy.
+            c.simulation = Some("mps2-an385");
+            c.simulation_scope = "Armv6-M firmware on Cortex-M3 ISA proxy, no M0+ silicon or timer evidence";
+        }
+        Ok(c)
     }
     /// Keep the smaller exception stack opt-in and topology dependent.
     /// CPU and application stacks are separate. This selects a reservation,
@@ -339,7 +346,7 @@ impl Project {
                 },
             ));
         }
-        if protected && chip.cubemx_standard() {
+        if protected && chip.reset_protected() {
             if chip.compare_bank().is_none() {
                 return Err(error("SS407", "target", "no reviewed compare bank for this exact part"));
             }
@@ -349,6 +356,7 @@ impl Project {
                 k != "ioc.baseline" || v.len() != 64 || !v.bytes().all(|b| b.is_ascii_hexdigit())
             });
             if !h.devices.is_empty() || !h.bindings.is_empty() || external
+                || h.clock.is_some() || h.sleep_clocks.is_some()
                 || h.vendor.is_some() || h.sdram.is_some() || h.icache || h.dcache || !h.remap.is_empty()
             {
                 return Err(error("SS407", "devices",
@@ -1000,7 +1008,8 @@ impl Project {
                 "isolated application linking does not support LTO",
             ));
         }
-        let map = self.chip()?.memory(simulation, self.hardware.ram_bank);
+        let chip = self.chip()?;
+        let map = chip.memory(simulation, self.hardware.ram_bank);
         let mut flash = map.flash + self.hardware.flash_bytes;
         let mut ram = map.ram + self.hardware.ram_bytes;
         let mut result = Vec::new();
@@ -1026,6 +1035,10 @@ impl Project {
             let mut high = ram + r;
             let mut stacks = Vec::new();
             for t in &app.threads {
+                if chip.thumb1() && !t.stack_bytes.is_multiple_of(chip.mpu_guard_bytes()) {
+                    return Err(error("SS405", format!("apps[{i}].threads"),
+                        "M0+ MPU stack_bytes must be a multiple of 256, including its 256-byte guard"));
+                }
                 if !t.stack_bytes.is_multiple_of(32)
                     || t.stack_bytes < 512
                     || t.stack_bytes > high - ram

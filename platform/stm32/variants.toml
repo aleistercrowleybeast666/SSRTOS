@@ -295,6 +295,7 @@ fixed=["RB"]
 
 [g071]
 adapter="g071"
+compare="TIM2"
 reference="STM32G071RBT6"
 datasheet="https://www.st.com/resource/en/datasheet/stm32g071rb.pdf"
 packages={ C="LQFP48",CU="UFQFPN48",GU="UFQFPN28",K="LQFP32",KU="UFQFPN32",R="LQFP64" }

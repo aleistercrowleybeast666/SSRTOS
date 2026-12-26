@@ -60,13 +60,16 @@ fn blocker(c: &Chip) -> &'static str {
     if c.protected && c.budget_timer().is_some() {
         return "protected_image_overflow";
     }
-    if c.thumb1() {
+    if c.cubemx_standard() && reset::reviewed_reference(c.mcu) {
+        return "port_identity_mismatch";
+    }
+    if c.thumb1() && c.cpu != "cortex-m0plus" {
         return "thumb1_port";
     }
     if reset::multicore(c.mcu) {
         return "second_core";
     }
-    if matches!(c.cpu, "cortex-m33" | "cortex-m55") {
+    if c.cpu == "cortex-m55" {
         return "pmsav8_port";
     }
     if c.mcu.starts_with("STM32F1") {
@@ -74,6 +77,9 @@ fn blocker(c: &Chip) -> &'static str {
     }
     if c.ram_bytes < 28 * 1024 || c.flash_bytes < 64 * 1024 {
         return "protected_starter_memory";
+    }
+    if c.mcu.starts_with("STM32G070") || c.mcu.starts_with("STM32G0B0") {
+        return "no_tim2";
     }
     if c.mcu.starts_with("STM32F3") {
         return "f3_mpu";
@@ -320,7 +326,7 @@ mod tests {
             seen[0] += 1;
             seen[1] += usize::from(protected.is_ok());
         }
-        assert_eq!(seen, [2420, 1457, 22]);
+        assert_eq!(seen, [2420, 1624, 22]);
     }
 
     #[test]
@@ -329,8 +335,8 @@ mod tests {
         assert_eq!(v["count"], 2442);
         assert_eq!(
             v["totals"],
-            json!({"unavailable":22,"standard_only":963,
-            "protected_capable":1454,"protected_board_verified":3})
+            json!({"unavailable":22,"standard_only":796,
+            "protected_capable":1621,"protected_board_verified":3})
         );
         for r in v["matches"].as_array().unwrap() {
             let c = &r["classification"];

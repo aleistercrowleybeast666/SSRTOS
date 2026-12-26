@@ -94,6 +94,11 @@ const CONTEXTS: usize = THREAD_COUNT + 1;
 const IDLE_BYTES: usize = 256;
 const GUARD: u32 = 0xeffe_cace;
 const BOOT_FRAME: usize = 17;
+// The seventh veneer is thread_exit. Thumb-1 needs twelve bytes per
+// stub to put the operation in r12. The low bit marks a Thumb return.
+// Use the same checked offset on initial entry, restart and replenishment.
+#[cfg(ss_mpu)]
+const APP_EXIT_THUMB: u32 = (6 * if cfg!(any(ss_v6m, ss_v8base)) { 12 } else { 8 }) | 1;
 const PENDSVSET: u32 = 1 << 28;
 const ICSR: usize = 0xe000_ed04;
 #[cfg(all(not(any(ss_v6m, ss_v8base)), any(ss_mpu, not(ss_simulation))))]
@@ -200,7 +205,21 @@ impl Context {
         let Some(layout) = ss_arm::frame::Layout::decode(exc) else {
             return false;
         };
-        if !layout.contains(self.low, self.high, psp) || read(self.low) != GUARD {
+        // Layout::contains already reserves 32 bytes. Armv6-M's dedicated
+        // guard reserves 256 in total for each unprivileged stack. The
+        // separate privileged idle stack never receives an MPU guard.
+        #[cfg(ss_v6m)]
+        let floor = if self.high.checked_sub(self.low) == Some(IDLE_BYTES) {
+            self.low
+        } else {
+            let Some(floor) = self.low.checked_add(ss_arm::pmsav6::GUARD_BYTES as usize - 32) else {
+                return false;
+            };
+            floor
+        };
+        #[cfg(not(ss_v6m))]
+        let floor = self.low;
+        if !layout.contains(floor, self.high, psp) || read(self.low) != GUARD {
             return false;
         }
         let padding = ((read(psp + 28) >> 9) & 1) as usize * 4;
@@ -591,6 +610,11 @@ extern "C" fn ss_arch_init() {
         fatal(0x850);
     }
     // SVC above the tick handler. PendSV has lowest urgency.
+    // STM32 M0+ exposes only four urgency levels. Keep the ordering
+    // SVC < compare < SysTick < PendSV at 0x00/0x40/0x80/0xc0.
+    #[cfg(all(ss_v6m, ss_mpu))]
+    write(0xe000_ed1c, 0);
+    #[cfg(not(all(ss_v6m, ss_mpu)))]
     write(0xe000_ed1c, 0x4000_0000);
     write(0xe000_ed20, 0x80ff_0000);
     // Baseline profiles use fixed stack alignment and no configurable faults.
@@ -624,7 +648,7 @@ extern "C" fn ss_arch_init() {
         #[cfg(ss_mpu)]
         write(
             rt.saved[i].sp + 14 * 4,
-            REGIONS[t.app as usize].code.base + 49,
+            REGIONS[t.app as usize].code.base + APP_EXIT_THUMB,
         );
         #[cfg(not(ss_mpu))]
         {

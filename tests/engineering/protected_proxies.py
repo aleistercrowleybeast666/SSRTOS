@@ -11,13 +11,40 @@ import tomllib
 
 from tier_b_lab import ROOT, run_ss, save, sha
 
+BASELINE = "STM32G0B1RET6"
 PROXIES = {
+    BASELINE: "mps2-an385",
     "STM32F207ZGT6": "mps2-an385",
     "STM32L496RGT6": "mps2-an386",
     "STM32F746ZGT6": "mps2-an500",
     "STM32H563ZIT6": "mps2-an505",
 }
 CASES = ("protected_memory", "protected_access", "protected_recovery", "protected_timing")
+
+
+def baseline_faults(folder, name):
+    """M0+ exposes HardFault only. Never infer a CFSR, MMFAR or verified PC."""
+    f = folder/"supervisor.c"
+    src=f.read_text("utf8")
+    if name=="protected_memory":
+        start=src.index("        if (f.app == SS_APP_BOUNDS)")
+        end=src.index("        seen |=", start)
+        src=src[:start]+"""        if (f.kind != 3u || f.status != 0u || f.address != 0u || f.pc != 0u ||
+            (f.app == SS_APP_STACK &&
+             (f.sp < 0x20013100u - 128u || f.sp >= 0x20013100u + 128u)))
+        {
+            ss_arch_simulation_end(21u);
+        }
+"""+src[end:]
+    elif name in ("protected_access", "protected_recovery"):
+        v = "fault" if name=="protected_access" else "f"
+        for old, new in [
+            (f"{v}.kind != 6u",f"{v}.kind != 3u"),
+            (f"({v}.status & (1u << 16)) == 0u",f"{v}.status != 0u || {v}.address != 0u"),
+            (f"{v}.pc == 0u",f"{v}.pc != 0u")]:
+            assert src.count(old)==1, old
+            src=src.replace(old,new)
+    f.write_text(src,"utf8",newline="\n")
 
 
 def prepare(folder, part, name):
@@ -48,6 +75,8 @@ def prepare(folder, part, name):
                 assert data.count(old)==1
                 data=data.replace(old, "f.kind != 6u || (f.status & (1u << 20)) == 0u")
             src.write_text(data,"utf8",newline="\n")
+    if part == BASELINE:
+        baseline_faults(p,name)
     return p
 
 
@@ -64,7 +93,10 @@ def check(folder, pair):
     assert b"ss_table_COMPARE" not in (out/"firmware.elf").read_bytes()
     assert PROXIES[part] in log and "RESULT 0 FAULTS " in log
     faults=list(map(int,re.findall(r"(?m)^FAULT [0-9]+ kind=([0-9]+)",log)))
-    if name=="protected_memory":
+    if part==BASELINE:
+        count = dict(protected_memory=4, protected_recovery=3, protected_access=1, protected_timing=0)
+        assert faults==[3]*count[name],faults
+    elif name=="protected_memory":
         assert faults==[4,4,6,6 if PROXIES[part]=="mps2-an505" else 4],faults
     row=dict(mcu=part, machine=PROXIES[part], example=name, status="PASS", faults=faults,
         threads=len(re.findall(r"(?m)^THREAD ",log)), model_checks=result["lean_theorems"],

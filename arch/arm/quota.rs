@@ -13,12 +13,12 @@ const CLOCK: Clock = Clock::F407;
 const CLOCK: Clock = Clock::G474;
 #[cfg(ss_h743)]
 const CLOCK: Clock = Clock::H743;
-#[cfg(any(ss_v7m, ss_v7em, ss_v8m))]
+#[cfg(any(ss_v6m, ss_v7m, ss_v7em, ss_v8m))]
 const CLOCK: Clock = super::RESET_COMPARE;
 
 // A reset-only port has no native device table to check the peripheral
 // binding against. Keep the actual selected timer/gate/IRQ in its ELF.
-#[cfg(any(ss_v7m, ss_v7em, ss_v8m))]
+#[cfg(any(ss_v6m, ss_v7m, ss_v7em, ss_v8m))]
 #[used]
 #[export_name = "ss_table_COMPARE"]
 #[link_section = ".ss.table.COMPARE"]
