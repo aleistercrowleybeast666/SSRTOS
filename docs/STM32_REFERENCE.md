@@ -39,6 +39,20 @@
 
 交集只比对 SSRTOS 原生目录中的控制器名，不能用作驱动可用数量。厂商资料定义芯片功能与引脚选项。SSRTOS 维护平台映射、驱动和权限检查。使用者确认封装、接线、时钟与应用需求。引脚、电气特性、未测试通道、控制器的全部模式及 DMA 请求不随同组复用。
 
+## 带设备授权的配置能复用到哪里
+
+已对 81 个同组条目各运行四份 `ss assess` 与 `ss generate`，合计 324 份 Protected 配置。起点是 [D8 原始台架](../tests/acceptance/checkpoints/D8.json) 的 12 份配置。另行回放了 [4 次驱动复验](../tests/acceptance/validation/device-reruns.json)，保留不同 ELF 身份。
+
+每个系列使用原来的测试应用和授权。只更换芯片、封装并逐项检查由此变化的配置摘要。其余配置、设备授权、IRQ、DMA、链接脚本、分区、时间表和生成代码必须与同组原配置的本版生成结果一致。这项比对只到生成阶段，不包含驱动镜像编译、重新上板或外部连通性。G4 使用原有 RC 配置作起点，单独为 RE 生成。四例均使用 HSI、500 Hz、TIM5_CH1、关闭缓存，不占外部引脚。
+
+| 原配置 | 分组条目 | 定时器权限 | DMA 事务撤销与恢复 | 分步访问 | ADC 窗口 |
+|---|---:|---|---|---|---|
+| STM32F407VET6 | 18 | TIM2 · 7 | DMA1_Stream6_Channel4 · 32 | DMA1_Stream6_Channel4 + SPI1 · 32，复验 17 | ADC1 + TIM2 · 32，复验 16 |
+| STM32G474RCT6 | 48 | TIM1 · 7 | DMA1_Channel1_DMAMUX1_Request27 · 32 | DMA1_Channel1_DMAMUX1_Request27 · 32 | ADC1 + TIM1 · 32，复验 16 |
+| STM32H743ZIT6 | 15 | TIM1 · 8 | DMA1_Stream0_DMAMUX1_Request44 · 33 | DMA1_Stream0_DMAMUX1_Request44 · 35 | ADC3 + TIM1 · 36，复验 16 |
+
+表内轮数只属于原配置。DMA 使用 USART2 内部发送，分步访问还检查空接收及越权拒绝，仅 F4 组另含 SPI1。ADC 使用片内参考通道。引脚映射、外部设备协议和应用接线仍由具体工程检查。[逐项配置与生成结果摘要](../tests/engineering/reference-drivers.json)
+
 ## 对照哪些硬件事实
 
 - F4 按 [F405/407 数据手册](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=34)、[F415/417 数据手册](https://www.st.com/resource/en/datasheet/stm32f417vg.pdf#page=34)及 [ES0182 勘误](https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf)划分。F401、F411 的向量表不同，即使有 TIM5 也单列。
@@ -58,5 +72,6 @@
 ```powershell
 python scripts/stm32_modes.py --check
 python tests/engineering/port_evidence.py --cli $cli
+python tests/engineering/reference_drivers.py --cli $cli
 python tests/engineering/reference_images.py --cli $cli --layouts $layouts --cache $cache
 ```

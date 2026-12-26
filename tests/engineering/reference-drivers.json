@@ -1,0 +1,4419 @@
+{
+  "schema": 1,
+  "status": "PASS",
+  "physical": "NOT RUN",
+  "compiled": false,
+  "inputs": {
+    "cli": "4622becc8857c8123366488dfae402fbb28f6ae23ac591f42c79cf7fa2ae7ae0",
+    "sdk": "088eed6938df1257af52c19c918556dd314716ef88a0e5972bea6fc508264184",
+    "silicon": "bbefb9e9e2d08ea6df762ac1af17c0a3c17c62da01d44663d5042135cd801573",
+    "variants": "e9759fafbe5a92e53ecb85c51cdcfd7c36c75597ce1e4f9e40c46b2734434c13",
+    "table": "1119d2593f9019d6b1a92527e0ea111f19c6ff730dbe93cc71ca5e3cad2fc5a4",
+    "policy": "7898896c74252c379f7baeb90fe9406d4ce43d9d2a3d7591a870a6d454c20461",
+    "tests/acceptance/checkpoints/D8.json": "730e586fe27c85b43b252709f716c164edd58c4d38b7c402b0d7973c51e44d8d",
+    "tests/acceptance/validation/reference-builds.json": "0b8483da7f816ec4a868001be0dac9f282c8c484c76b59778171cffb788b5f7a",
+    "tests/acceptance/validation/device-reruns.json": "d331484b0bd26362388c39a8610de04faf379ab58236b6936d437feaf0e6d084",
+    "tests/engineering/reference_drivers.py": "ba74573291f5952a82898ebf8c19f6ce464a324d322fdfa6ea24c118ae03bea5",
+    "scripts/stm32_contracts.py": "27f145ff15f2fd4062fe3330fdd121676ede0c7b1363d7bc08d254ed33e110ec",
+    "tests/acceptance/replay.py": "85d67306d98309a8fe6a3410690db305b86eb0c4fdacf3508655a60acbd1beae",
+    "tests/hardware/prepare.py": "f471b5ba609f15786e3b09fe0bdd961912f215fd53686119be81f40fc0e4971a",
+    "tests/hardware/guard.py": "373cb8a83f4155a11a69bb3c0e3d6f4ab249fd507afedd0e6c6f8db3f0bfe9ac",
+    "tests/hardware/stepped.py": "1b7c9792e2a17610e0ba37e8eb53fd2cb5b041fde16542dfa6959749e9a81c7f",
+    "tests/hardware/adc_window.py": "b4f5b8b4ef845b4e6725ba2a4c89b210925ff2a1bcbe11ef9cbe76f8eb51283a"
+  },
+  "fixtures": {
+    "f407ve-adc_window": {
+      "history": {
+        "configuration": "ef75ccff07a4ecf9432c8ce9f924c9bbac5ab7f0d686ce41f6eac2392e21ef75",
+        "original": "c8f0cf6a1a5ab06f6a4636330b8e5eddb510cec291f6864a3cc73910bcf369c4",
+        "rounds": 32,
+        "fixture": "5b80f93ce31d79a317c3be8444382a12522988fd6a26a5c0c7ee2057a81b5d0e",
+        "retest": "852ad94d5564283b91a675eeb22b157031f486cc7d40e990a0e504bb52d9b5a1",
+        "retest_rounds": 16
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32F407VET6",
+          "package": "LQFP100",
+          "board": "SWD-HSI",
+          "cpu_hz": 16000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 131072,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "ADC1",
+              "irq": 18,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "stepped": 1,
+                "vrefint": 1
+              }
+            },
+            {
+              "name": "TIM2",
+              "irq": 28,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "internal_pwm": 1,
+                "period_us": 60000
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_adc_window",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 40,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 0
+          },
+          "apps": [
+            {
+              "name": "worker",
+              "sources": [
+                "worker.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Worker_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "pulse",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "ADC1",
+                  "rights": [
+                    "read"
+                  ],
+                  "first": 17,
+                  "last": 17,
+                  "exclusive": true
+                },
+                {
+                  "device": "TIM2",
+                  "rights": [
+                    "read",
+                    "configure",
+                    "manage",
+                    "reset"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                },
+                {
+                  "device": "TIM2",
+                  "rights": [
+                    "write"
+                  ],
+                  "first": 1,
+                  "last": 1,
+                  "exclusive": true
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "feed",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "worker"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "worker.pulse",
+              "to": "supervisor.feed",
+              "channel": "Queue",
+              "capacity": 6,
+              "overflow": "reject",
+              "max_age_ticks": 0,
+              "shared": false
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "worker",
+              "start_ticks": 0,
+              "length_ticks": 20
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 20,
+              "length_ticks": 20
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "74437cc113238393cab1699c89b20c7234db2f57e908c1c94b3d0a9502d5e378",
+        "app_0/config.rs": "a9f52f937e7b07afa5ccd73f9d104e1df17d9c3145fefc84deb9679fd3e95a0c",
+        "app_0/ss_config.h": "946fb6064e639dd1e4377ed24924b470f1cd9fe9775df26b344d5a72642fad2b",
+        "app_1/app.ld": "3eae33b6e24a2bc9a0875c3ee5197cd3e0bc4a2b46986b4f2d155a5b8a51a3c4",
+        "app_1/config.rs": "381a4cb8fbb286ab16311e31ac2bc9b9009e1da3abfe962b6fd83c92c09312da",
+        "app_1/ss_config.h": "bed7a621e444ca7cf0640872aaaf07349a05c26914b636c9a43353a083304df9",
+        "bindings.rs": "0dad14007b16fcff8ced46005a4422ff4e264e4977705db94389649dd223d8f0",
+        "devices.json": "a761b7c0949cf20f103d59f048cd7197b13368443bb1c2b55d967094dbad292c",
+        "link.ld": "76802bcb6c825cb5a13a658c6fc011b22f26f6f703425840f2ed1291dfea2cf9",
+        "partitions.json": "d12748a97fb4d0ebba6a1f35484578fdb5cb3571a6f27e352187970b49fa1e60",
+        "resolved.json": "ef75ccff07a4ecf9432c8ce9f924c9bbac5ab7f0d686ce41f6eac2392e21ef75",
+        "services.json": "a9b4bf074362a4395ae9bc2795fe62e64a88832fb509c37e980925a9885c6cbb",
+        "timing.json": "6793a483538246eeaa837a2cab5efe39996996e1b5477bf27dda53f0a04715ad"
+      }
+    },
+    "f407ve-device": {
+      "history": {
+        "configuration": "48f46c4735be8c34171bfb2436ddab19cce2c01d8230f2218f6cd789cd6f850a",
+        "original": "1c82750564b6ded098663a3da4c4bce31f0b88f9c88e337664152b53d1fae994",
+        "rounds": 7,
+        "fixture": "feecf9e8b4a9f4a7317d65e177e35000406332721bfb32206e86768b2acb2c25"
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32F407VET6",
+          "package": "LQFP100",
+          "board": "SWD-HSI",
+          "cpu_hz": 16000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 131072,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "TIM2",
+              "irq": 28,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "period_us": 1000
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_device",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 180,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 1
+          },
+          "apps": [
+            {
+              "name": "untrusted",
+              "sources": [
+                "untrusted.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Client_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 180,
+                  "budget_ticks": 40,
+                  "replenish_ticks": 180,
+                  "deadline_ticks": 180,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 45,
+              "replenish_ticks": 180,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "heartbeat",
+              "sources": [
+                "heartbeat.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Heartbeat_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 180,
+                  "budget_ticks": 40,
+                  "replenish_ticks": 180,
+                  "deadline_ticks": 180,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "live",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "State"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "TIM2",
+                  "rights": [
+                    "read"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": false
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 45,
+              "replenish_ticks": 180,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 180,
+                  "budget_ticks": 40,
+                  "replenish_ticks": 180,
+                  "deadline_ticks": 180,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "beat",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "State"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 45,
+              "replenish_ticks": 180,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "untrusted"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "heartbeat.live",
+              "to": "supervisor.beat",
+              "channel": "State",
+              "capacity": 1,
+              "overflow": "reject",
+              "max_age_ticks": 150,
+              "shared": true
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "untrusted",
+              "start_ticks": 0,
+              "length_ticks": 60
+            },
+            {
+              "app": "heartbeat",
+              "start_ticks": 60,
+              "length_ticks": 60
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 120,
+              "length_ticks": 60
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "1f41d667c760fc314be18489b0df678dc3493db254227ba98c57655a6d78b608",
+        "app_0/config.rs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "app_0/ss_config.h": "c83db38ffb035bf94f557b2e54b2681cd4a271e9c200df495293465fc83ad384",
+        "app_1/app.ld": "8e63d8391d9c23a9c58d0e51ce18f8bec4606d04a1e00a51a46b7612ba43a54c",
+        "app_1/config.rs": "aa1478dda1286d13f7991c3e0f8f3e590877f47666b69894add7d1117dab04ba",
+        "app_1/ss_config.h": "c2077be13ffbb1da3b730333756dc9727517df912f948068fdd51a8fa18a5dfd",
+        "app_2/app.ld": "3447261169af4cb45653877c8969d2a0a154e2907f9adb2f93aa798dc89f83ca",
+        "app_2/config.rs": "4c075cbcc67da892b69b98688551f020e0c78f6d1f6861324ce3feaa2d74ce0c",
+        "app_2/ss_config.h": "fbf8f90c90518f3ef21ec43f25b891e0076bbbcb34a06dafbea749b7c5d2ac8c",
+        "bindings.rs": "59927645828190e78b7c6082fd9d69fefac0fbd6b7bf8f0f85ff13fe67a9c0b6",
+        "devices.json": "afa19a29e3ecb519e076fe5752dd42e66dc35ed3d7fff951090a099752711642",
+        "link.ld": "2b6eb6b50ca837e0e53ffd6d16d6a1681792f460f31ef308cc51779f20959c8b",
+        "partitions.json": "86d494362c2bfb07569226a4fd57aa249887cc82ea9465c77e6612298b0adadb",
+        "resolved.json": "48f46c4735be8c34171bfb2436ddab19cce2c01d8230f2218f6cd789cd6f850a",
+        "services.json": "8876cc92e86b53b6036b03fd9c6a9596ee4be486578167780ca6ddd25a5dfca6",
+        "timing.json": "3ed52b7153fb7d6151398037230536b65753b2819d4f1744f9f6ae61c7f76a0c"
+      }
+    },
+    "f407ve-dma_recovery": {
+      "history": {
+        "configuration": "2fa589af91fc43e11ddd3b3310c102e51bd4418363f69cbd7bbfaf383448f6d5",
+        "original": "bad4079f9f7df5811a5df88b8fae3fabd30cdaed7020c31e184cdad9e4e17550",
+        "rounds": 32,
+        "fixture": "ee491dd73e73df6d349a637470d2bd725c65accc71b77cfab9a24eda21b9bd9b"
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32F407VET6",
+          "package": "LQFP100",
+          "board": "SWD-HSI",
+          "cpu_hz": 16000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 131072,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "USART2",
+              "irq": 38,
+              "dma": "DMA1_Stream6_Channel4",
+              "pins": [],
+              "settings": {
+                "baud": 4800,
+                "init": 1,
+                "internal_test": 1
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_dma_recovery",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 40,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 1
+          },
+          "apps": [
+            {
+              "name": "worker",
+              "sources": [
+                "dma_worker.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Worker_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": true,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "pulse",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "USART2",
+                  "rights": [
+                    "write",
+                    "dma"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "feed",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "worker"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "worker.pulse",
+              "to": "supervisor.feed",
+              "channel": "Queue",
+              "capacity": 1,
+              "overflow": "reject",
+              "max_age_ticks": 0,
+              "shared": false
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "worker",
+              "start_ticks": 0,
+              "length_ticks": 20
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 20,
+              "length_ticks": 20
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "74437cc113238393cab1699c89b20c7234db2f57e908c1c94b3d0a9502d5e378",
+        "app_0/config.rs": "d2d5896c9727760b3eeb6c1a0acc16947b68f5ddaea689536a57805c424348b4",
+        "app_0/ss_config.h": "57baba4391586d33f30be7675031f2637ea61e7aa40ddad09c82d767ff7ef064",
+        "app_1/app.ld": "3eae33b6e24a2bc9a0875c3ee5197cd3e0bc4a2b46986b4f2d155a5b8a51a3c4",
+        "app_1/config.rs": "381a4cb8fbb286ab16311e31ac2bc9b9009e1da3abfe962b6fd83c92c09312da",
+        "app_1/ss_config.h": "bed7a621e444ca7cf0640872aaaf07349a05c26914b636c9a43353a083304df9",
+        "bindings.rs": "1c2ff74938b11aaa272f55996193bd0626598070ab82f0479390a23378860635",
+        "devices.json": "ae0fd661c32f40e7f68a2eed3d5e3fcc50e1eb05cf9f9f9fb3b54de4feecf81b",
+        "link.ld": "76802bcb6c825cb5a13a658c6fc011b22f26f6f703425840f2ed1291dfea2cf9",
+        "partitions.json": "d12748a97fb4d0ebba6a1f35484578fdb5cb3571a6f27e352187970b49fa1e60",
+        "resolved.json": "2fa589af91fc43e11ddd3b3310c102e51bd4418363f69cbd7bbfaf383448f6d5",
+        "services.json": "a9b4bf074362a4395ae9bc2795fe62e64a88832fb509c37e980925a9885c6cbb",
+        "timing.json": "6793a483538246eeaa837a2cab5efe39996996e1b5477bf27dda53f0a04715ad"
+      }
+    },
+    "f407ve-stepped": {
+      "history": {
+        "configuration": "5f3d15647526872d8f10d477409abb6fbf76c1e385777cb3d0b70f592eef1557",
+        "original": "028d3e7fc8b8b417b28d230fd3bd75edfc511a99109341f9d11a3def4fcf7644",
+        "rounds": 32,
+        "fixture": "0b12cb22ea1fdac0b0eaaf2dbf8e669d8c8681eb4511f9df188762df835ee86d",
+        "retest": "59fcff18658e7c890c7a1728f0d68ba4d0d61a038f3754d075915c8a90a1fc91",
+        "retest_rounds": 17
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32F407VET6",
+          "package": "LQFP100",
+          "board": "SWD-HSI",
+          "cpu_hz": 16000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 131072,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "USART2",
+              "irq": 38,
+              "dma": "DMA1_Stream6_Channel4",
+              "pins": [],
+              "settings": {
+                "baud": 115200,
+                "init": 1,
+                "internal_test": 1,
+                "rx_irq": 1
+              }
+            },
+            {
+              "name": "SPI1",
+              "irq": null,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "internal_test": 1,
+                "stepped": 1
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_stepped",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 40,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 0
+          },
+          "apps": [
+            {
+              "name": "worker",
+              "sources": [
+                "worker.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Worker_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": true,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "pulse",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "USART2",
+                  "rights": [
+                    "read",
+                    "write",
+                    "dma"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                },
+                {
+                  "device": "SPI1",
+                  "rights": [
+                    "read",
+                    "write"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "feed",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "worker"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "worker.pulse",
+              "to": "supervisor.feed",
+              "channel": "Queue",
+              "capacity": 4,
+              "overflow": "reject",
+              "max_age_ticks": 0,
+              "shared": false
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "worker",
+              "start_ticks": 0,
+              "length_ticks": 20
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 20,
+              "length_ticks": 20
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "74437cc113238393cab1699c89b20c7234db2f57e908c1c94b3d0a9502d5e378",
+        "app_0/config.rs": "cce8be0aa2d666a9c5fa0b97a401c0648f7ed0a76533738e4de114c2713aecb6",
+        "app_0/ss_config.h": "8a17d1f95523bdb1f5627cf20ee088bcecfd07524aa3fab95ab2b155ab2ec8f3",
+        "app_1/app.ld": "3eae33b6e24a2bc9a0875c3ee5197cd3e0bc4a2b46986b4f2d155a5b8a51a3c4",
+        "app_1/config.rs": "381a4cb8fbb286ab16311e31ac2bc9b9009e1da3abfe962b6fd83c92c09312da",
+        "app_1/ss_config.h": "bed7a621e444ca7cf0640872aaaf07349a05c26914b636c9a43353a083304df9",
+        "bindings.rs": "b6012063e810eac1a68afa575116e6716bfc1ea65d6aed827cb83c68e2c8be9a",
+        "devices.json": "0ffb8301f9e02ef8493d7967113cc0eda9c3a5f7df3cbe9cfb6b6b89b45731ce",
+        "link.ld": "76802bcb6c825cb5a13a658c6fc011b22f26f6f703425840f2ed1291dfea2cf9",
+        "partitions.json": "d12748a97fb4d0ebba6a1f35484578fdb5cb3571a6f27e352187970b49fa1e60",
+        "resolved.json": "5f3d15647526872d8f10d477409abb6fbf76c1e385777cb3d0b70f592eef1557",
+        "services.json": "a9b4bf074362a4395ae9bc2795fe62e64a88832fb509c37e980925a9885c6cbb",
+        "timing.json": "6793a483538246eeaa837a2cab5efe39996996e1b5477bf27dda53f0a04715ad"
+      }
+    },
+    "g474rc-adc_window": {
+      "history": {
+        "configuration": "fbbcb94ae23949ae35e63fe9249d2058f8f9c1b2d3e6158f419b68955b923d91",
+        "original": "e046114d726749dfe3d3a330eb80ed95e2f2401b8e8f2d388ef223341ee7960a",
+        "rounds": 32,
+        "fixture": "f54cc45c68eb5c1af09714d4488d29f3a0effb0dedbc6115fbb1b1f44b10fc94",
+        "retest": "db5875d669e165ece4463482e5781d270712c515a461e42302e492bd6916391f",
+        "retest_rounds": 16
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32G474RCT6",
+          "package": "LQFP64",
+          "board": "SWD-HSI",
+          "cpu_hz": 16000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 98304,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "ADC1",
+              "irq": 18,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "stepped": 1,
+                "vrefint": 1
+              }
+            },
+            {
+              "name": "TIM1",
+              "irq": 25,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "internal_pwm": 1,
+                "period_us": 60000
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_adc_window",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 40,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 0
+          },
+          "apps": [
+            {
+              "name": "worker",
+              "sources": [
+                "worker.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Worker_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "pulse",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "ADC1",
+                  "rights": [
+                    "read"
+                  ],
+                  "first": 18,
+                  "last": 18,
+                  "exclusive": true
+                },
+                {
+                  "device": "TIM1",
+                  "rights": [
+                    "read",
+                    "configure",
+                    "manage",
+                    "reset"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                },
+                {
+                  "device": "TIM1",
+                  "rights": [
+                    "write"
+                  ],
+                  "first": 1,
+                  "last": 1,
+                  "exclusive": true
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "feed",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "worker"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "worker.pulse",
+              "to": "supervisor.feed",
+              "channel": "Queue",
+              "capacity": 6,
+              "overflow": "reject",
+              "max_age_ticks": 0,
+              "shared": false
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "worker",
+              "start_ticks": 0,
+              "length_ticks": 20
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 20,
+              "length_ticks": 20
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "de46a4abf4b8d734ca7fbc3d3e7c97be3bf2576493150cda7a31a3ff9a342ba3",
+        "app_0/config.rs": "c8f384ab18220bbf6e163fb4bf7a81e690a1e3e30a812b2352f3579dfeecee4a",
+        "app_0/ss_config.h": "c536876ca4739587014e6c04a5a5edf30fb49f8e210e31af84be6691b2e8d411",
+        "app_1/app.ld": "47b4bffb1579c4eeae5e2c5e0cf5c790df84124ed2b12d66f9edd8d1e52a67a3",
+        "app_1/config.rs": "381a4cb8fbb286ab16311e31ac2bc9b9009e1da3abfe962b6fd83c92c09312da",
+        "app_1/ss_config.h": "bed7a621e444ca7cf0640872aaaf07349a05c26914b636c9a43353a083304df9",
+        "bindings.rs": "905d9528c1c9c44332522919ca5b9da07506c9a9341de016d8902c28f7b49a39",
+        "devices.json": "e0c0b2a74a17ebfab238e42930872994a682e0dceaee2240ba4c240e3a7e8d70",
+        "link.ld": "df4e911c5e8e6fb59f7290bab90966b3eeab2694026d3e7873eabc03bbe60b92",
+        "partitions.json": "864802c67e246ead05e358da3b046cf0f7e60500da2b7a5369c11634ab1df24c",
+        "resolved.json": "fbbcb94ae23949ae35e63fe9249d2058f8f9c1b2d3e6158f419b68955b923d91",
+        "services.json": "a9b4bf074362a4395ae9bc2795fe62e64a88832fb509c37e980925a9885c6cbb",
+        "timing.json": "6793a483538246eeaa837a2cab5efe39996996e1b5477bf27dda53f0a04715ad"
+      }
+    },
+    "g474rc-device": {
+      "history": {
+        "configuration": "29ced157fed347c9a3e11e9e11140104c6fd57b12744548e8b2f9c84c7aab697",
+        "original": "99e8844364b5316f7eca5013d338a72009a5c3d64a5feacff2d3e2d29e7ccf0a",
+        "rounds": 7,
+        "fixture": "a7440cee348dfc61f27b7e899b8dfa753761758304bb24604917e448759da488"
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32G474RCT6",
+          "package": "LQFP64",
+          "board": "SWD-HSI",
+          "cpu_hz": 16000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 98304,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "TIM1",
+              "irq": 25,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "period_us": 1000
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_device",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 180,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 1
+          },
+          "apps": [
+            {
+              "name": "untrusted",
+              "sources": [
+                "untrusted.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Client_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 180,
+                  "budget_ticks": 40,
+                  "replenish_ticks": 180,
+                  "deadline_ticks": 180,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 45,
+              "replenish_ticks": 180,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "heartbeat",
+              "sources": [
+                "heartbeat.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Heartbeat_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 180,
+                  "budget_ticks": 40,
+                  "replenish_ticks": 180,
+                  "deadline_ticks": 180,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "live",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "State"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "TIM1",
+                  "rights": [
+                    "read"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": false
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 45,
+              "replenish_ticks": 180,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 180,
+                  "budget_ticks": 40,
+                  "replenish_ticks": 180,
+                  "deadline_ticks": 180,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "beat",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "State"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 45,
+              "replenish_ticks": 180,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "untrusted"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "heartbeat.live",
+              "to": "supervisor.beat",
+              "channel": "State",
+              "capacity": 1,
+              "overflow": "reject",
+              "max_age_ticks": 150,
+              "shared": true
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "untrusted",
+              "start_ticks": 0,
+              "length_ticks": 60
+            },
+            {
+              "app": "heartbeat",
+              "start_ticks": 60,
+              "length_ticks": 60
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 120,
+              "length_ticks": 60
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "4d60f67f2c0b5854105255bad2019994760569cf1a8c983a09c4cab9714c62a2",
+        "app_0/config.rs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "app_0/ss_config.h": "c83db38ffb035bf94f557b2e54b2681cd4a271e9c200df495293465fc83ad384",
+        "app_1/app.ld": "cb4089a9ed3c53b49da32acb354d325b3bcd0f6431d474c0b108587d6e1c148a",
+        "app_1/config.rs": "4a3cbf199b360c59d9572cbbf8c5f73bd93fb7f7e479e1ea222fe31f6864868a",
+        "app_1/ss_config.h": "22820adc930f6563e58474de39cae2ecbaa111579ed519d0c157bd6d60b81139",
+        "app_2/app.ld": "e2978dbb4bef2adcb6e8f1eeb6571226b83eb7af3ce462f83c7731ff4c4fc44c",
+        "app_2/config.rs": "4c075cbcc67da892b69b98688551f020e0c78f6d1f6861324ce3feaa2d74ce0c",
+        "app_2/ss_config.h": "fbf8f90c90518f3ef21ec43f25b891e0076bbbcb34a06dafbea749b7c5d2ac8c",
+        "bindings.rs": "f93104d764d737514817b83378341faa0083e7233cf8833011368353d5a9f756",
+        "devices.json": "7161a3acbc8f21c24f4b550209d84c06a34b5981d737aa7aae105c6835456796",
+        "link.ld": "fa90b6d2852d70d244abcc7428c0919e8fdba93538bca921f03cc69835557f0c",
+        "partitions.json": "e378ea8430aade99648395b33624d2388bfe4c2ae57484f473ab6fcdd901a567",
+        "resolved.json": "29ced157fed347c9a3e11e9e11140104c6fd57b12744548e8b2f9c84c7aab697",
+        "services.json": "8876cc92e86b53b6036b03fd9c6a9596ee4be486578167780ca6ddd25a5dfca6",
+        "timing.json": "3ed52b7153fb7d6151398037230536b65753b2819d4f1744f9f6ae61c7f76a0c"
+      }
+    },
+    "g474rc-dma_recovery": {
+      "history": {
+        "configuration": "98440b34c741038ae62fbb9842a32931abcb36873f5922fbcfad733f293e7882",
+        "original": "d24d632294cb307384381dedda5c6bd60813c9c238da7db674179ba2d4687098",
+        "rounds": 32,
+        "fixture": "1ae9200e3c9f7de9179d1890a83ebc24f38a3df4628fa13751074193987bb838"
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32G474RCT6",
+          "package": "LQFP64",
+          "board": "SWD-HSI",
+          "cpu_hz": 16000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 98304,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "USART2",
+              "irq": 38,
+              "dma": "DMA1_Channel1_DMAMUX1_Request27",
+              "pins": [],
+              "settings": {
+                "baud": 4800,
+                "init": 1,
+                "internal_test": 1
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_dma_recovery",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 40,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 1
+          },
+          "apps": [
+            {
+              "name": "worker",
+              "sources": [
+                "dma_worker.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Worker_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": true,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "pulse",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "USART2",
+                  "rights": [
+                    "write",
+                    "dma"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "feed",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "worker"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "worker.pulse",
+              "to": "supervisor.feed",
+              "channel": "Queue",
+              "capacity": 1,
+              "overflow": "reject",
+              "max_age_ticks": 0,
+              "shared": false
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "worker",
+              "start_ticks": 0,
+              "length_ticks": 20
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 20,
+              "length_ticks": 20
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "de46a4abf4b8d734ca7fbc3d3e7c97be3bf2576493150cda7a31a3ff9a342ba3",
+        "app_0/config.rs": "d2d5896c9727760b3eeb6c1a0acc16947b68f5ddaea689536a57805c424348b4",
+        "app_0/ss_config.h": "57baba4391586d33f30be7675031f2637ea61e7aa40ddad09c82d767ff7ef064",
+        "app_1/app.ld": "47b4bffb1579c4eeae5e2c5e0cf5c790df84124ed2b12d66f9edd8d1e52a67a3",
+        "app_1/config.rs": "381a4cb8fbb286ab16311e31ac2bc9b9009e1da3abfe962b6fd83c92c09312da",
+        "app_1/ss_config.h": "bed7a621e444ca7cf0640872aaaf07349a05c26914b636c9a43353a083304df9",
+        "bindings.rs": "ba6f576461db6d5762bf9bc1613373e2abc25928dfb8be71fb8027bc9d740b4e",
+        "devices.json": "ae0fd661c32f40e7f68a2eed3d5e3fcc50e1eb05cf9f9f9fb3b54de4feecf81b",
+        "link.ld": "df4e911c5e8e6fb59f7290bab90966b3eeab2694026d3e7873eabc03bbe60b92",
+        "partitions.json": "864802c67e246ead05e358da3b046cf0f7e60500da2b7a5369c11634ab1df24c",
+        "resolved.json": "98440b34c741038ae62fbb9842a32931abcb36873f5922fbcfad733f293e7882",
+        "services.json": "a9b4bf074362a4395ae9bc2795fe62e64a88832fb509c37e980925a9885c6cbb",
+        "timing.json": "6793a483538246eeaa837a2cab5efe39996996e1b5477bf27dda53f0a04715ad"
+      }
+    },
+    "g474rc-stepped": {
+      "history": {
+        "configuration": "38f88b1f342bf4aae4dfb036497bb42cb5b6ebc130832ed2c462f028aa473fa5",
+        "original": "505097c310c1ec2e435521c261af1d794fbd55556829e73ca8703ee026068d6a",
+        "rounds": 32,
+        "fixture": "e55daecc1d72c77c2e8eb025ecd48f0398f403df5e9826ef96a5dbea88e74d5e"
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32G474RCT6",
+          "package": "LQFP64",
+          "board": "SWD-HSI",
+          "cpu_hz": 16000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 98304,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "USART2",
+              "irq": 38,
+              "dma": "DMA1_Channel1_DMAMUX1_Request27",
+              "pins": [],
+              "settings": {
+                "baud": 115200,
+                "init": 1,
+                "internal_test": 1,
+                "rx_irq": 1
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_stepped",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 40,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 0
+          },
+          "apps": [
+            {
+              "name": "worker",
+              "sources": [
+                "worker.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Worker_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": true,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "pulse",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "USART2",
+                  "rights": [
+                    "read",
+                    "write",
+                    "dma"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "feed",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "worker"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "worker.pulse",
+              "to": "supervisor.feed",
+              "channel": "Queue",
+              "capacity": 4,
+              "overflow": "reject",
+              "max_age_ticks": 0,
+              "shared": false
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "worker",
+              "start_ticks": 0,
+              "length_ticks": 20
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 20,
+              "length_ticks": 20
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "de46a4abf4b8d734ca7fbc3d3e7c97be3bf2576493150cda7a31a3ff9a342ba3",
+        "app_0/config.rs": "d2d5896c9727760b3eeb6c1a0acc16947b68f5ddaea689536a57805c424348b4",
+        "app_0/ss_config.h": "57baba4391586d33f30be7675031f2637ea61e7aa40ddad09c82d767ff7ef064",
+        "app_1/app.ld": "47b4bffb1579c4eeae5e2c5e0cf5c790df84124ed2b12d66f9edd8d1e52a67a3",
+        "app_1/config.rs": "381a4cb8fbb286ab16311e31ac2bc9b9009e1da3abfe962b6fd83c92c09312da",
+        "app_1/ss_config.h": "bed7a621e444ca7cf0640872aaaf07349a05c26914b636c9a43353a083304df9",
+        "bindings.rs": "73dec368c856024e469206fa66833c06f0d2512bd4dc89ea30fb9e74617169cc",
+        "devices.json": "48d3c4dd4b58c61a86d2ab4826d7c69cf04e4abe4f419e84eef021ad3254d832",
+        "link.ld": "df4e911c5e8e6fb59f7290bab90966b3eeab2694026d3e7873eabc03bbe60b92",
+        "partitions.json": "864802c67e246ead05e358da3b046cf0f7e60500da2b7a5369c11634ab1df24c",
+        "resolved.json": "38f88b1f342bf4aae4dfb036497bb42cb5b6ebc130832ed2c462f028aa473fa5",
+        "services.json": "a9b4bf074362a4395ae9bc2795fe62e64a88832fb509c37e980925a9885c6cbb",
+        "timing.json": "6793a483538246eeaa837a2cab5efe39996996e1b5477bf27dda53f0a04715ad"
+      }
+    },
+    "h743zi-adc_window": {
+      "history": {
+        "configuration": "8a5602aaa66f4232569bd3dc3eb0029caa22592c2c9e046f8e4806f138f6a414",
+        "original": "c23591c370138eb72bf3540940f22a76eb369de36fc3f11137d725a5b186823a",
+        "rounds": 36,
+        "fixture": "0485d507d707b076eaf4a644eb7753266af8f1e32930116fdd9c9e113060ab0e",
+        "retest": "88f93f3cb2abd4077aa8948a2c36dbd322d4a9a04a5f7d678c42c1bb7d62b496",
+        "retest_rounds": 16
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32H743ZIT6",
+          "package": "LQFP144",
+          "board": "SWD-HSI",
+          "cpu_hz": 64000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 524288,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "ADC3",
+              "irq": 127,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "stepped": 1,
+                "vrefint": 1
+              }
+            },
+            {
+              "name": "TIM1",
+              "irq": 25,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "internal_pwm": 1,
+                "period_us": 60000
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_adc_window",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 40,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 0
+          },
+          "apps": [
+            {
+              "name": "worker",
+              "sources": [
+                "worker.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Worker_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "pulse",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "ADC3",
+                  "rights": [
+                    "read"
+                  ],
+                  "first": 19,
+                  "last": 19,
+                  "exclusive": true
+                },
+                {
+                  "device": "TIM1",
+                  "rights": [
+                    "read",
+                    "configure",
+                    "manage",
+                    "reset"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                },
+                {
+                  "device": "TIM1",
+                  "rights": [
+                    "write"
+                  ],
+                  "first": 1,
+                  "last": 1,
+                  "exclusive": true
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "feed",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "worker"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "worker.pulse",
+              "to": "supervisor.feed",
+              "channel": "Queue",
+              "capacity": 6,
+              "overflow": "reject",
+              "max_age_ticks": 0,
+              "shared": false
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "worker",
+              "start_ticks": 0,
+              "length_ticks": 20
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 20,
+              "length_ticks": 20
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "3c3618500a0a3055518b66ea2f478e4c0c2ce068298a7db0fff1a228c38d17f3",
+        "app_0/config.rs": "6a1e4a19a727f5046bd8514f403b3e2488e92d9848b35d5f966b5ffa050003d9",
+        "app_0/ss_config.h": "7c902cc8574cff97638de64c8f33283721437bc53dc2adff8e09e7c689f5ac0d",
+        "app_1/app.ld": "6eb8756ddd33aebc1329e7c0ed1351e514e4c6933520ca492edd1f9debe7c8a8",
+        "app_1/config.rs": "381a4cb8fbb286ab16311e31ac2bc9b9009e1da3abfe962b6fd83c92c09312da",
+        "app_1/ss_config.h": "bed7a621e444ca7cf0640872aaaf07349a05c26914b636c9a43353a083304df9",
+        "bindings.rs": "ddd47b8af90da108527676739b523e94a18c6cc379c0981d3ac2dfcc8c2d111d",
+        "devices.json": "5a2e22dbe83242063b69364ebe1c99f72fcd7614e747f83f3029eba13787aa1f",
+        "link.ld": "2524398053369bfae1a5b6679583139a8f6e0cf3216059444b5d4c2a0612e3dc",
+        "partitions.json": "d10b8b3a92e60537e91602622d9b5296d1f82fc9684fa1126f6f1624afc7b9ca",
+        "resolved.json": "8a5602aaa66f4232569bd3dc3eb0029caa22592c2c9e046f8e4806f138f6a414",
+        "services.json": "a9b4bf074362a4395ae9bc2795fe62e64a88832fb509c37e980925a9885c6cbb",
+        "timing.json": "6793a483538246eeaa837a2cab5efe39996996e1b5477bf27dda53f0a04715ad"
+      }
+    },
+    "h743zi-device": {
+      "history": {
+        "configuration": "7c74e536782e593e128f38aea49224d3ec4dbe120ffa079f46b609836b26c7a6",
+        "original": "103a6b3525782718d60b3fac0e83eb9b4e20fb1ad0679ad680f2f6f30a43b9c4",
+        "rounds": 8,
+        "fixture": "5c1bba78d6c45051aaae994fd73fd162b0436fc1498d710b059fc41970c9b627"
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32H743ZIT6",
+          "package": "LQFP144",
+          "board": "SWD-HSI",
+          "cpu_hz": 64000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 524288,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "TIM1",
+              "irq": 25,
+              "dma": null,
+              "pins": [],
+              "settings": {
+                "init": 1,
+                "period_us": 1000
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_device",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 180,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 1
+          },
+          "apps": [
+            {
+              "name": "untrusted",
+              "sources": [
+                "untrusted.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Client_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 180,
+                  "budget_ticks": 40,
+                  "replenish_ticks": 180,
+                  "deadline_ticks": 180,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 45,
+              "replenish_ticks": 180,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "heartbeat",
+              "sources": [
+                "heartbeat.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Heartbeat_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 180,
+                  "budget_ticks": 40,
+                  "replenish_ticks": 180,
+                  "deadline_ticks": 180,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "live",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "State"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "TIM1",
+                  "rights": [
+                    "read"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": false
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 45,
+              "replenish_ticks": 180,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 180,
+                  "budget_ticks": 40,
+                  "replenish_ticks": 180,
+                  "deadline_ticks": 180,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "beat",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "State"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 45,
+              "replenish_ticks": 180,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "untrusted"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "heartbeat.live",
+              "to": "supervisor.beat",
+              "channel": "State",
+              "capacity": 1,
+              "overflow": "reject",
+              "max_age_ticks": 150,
+              "shared": true
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "untrusted",
+              "start_ticks": 0,
+              "length_ticks": 60
+            },
+            {
+              "app": "heartbeat",
+              "start_ticks": 60,
+              "length_ticks": 60
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 120,
+              "length_ticks": 60
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "5fcd530d00dddf252fb20172e74d223fd9f7eecad0e8223f7b884221a0f32b01",
+        "app_0/config.rs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "app_0/ss_config.h": "c83db38ffb035bf94f557b2e54b2681cd4a271e9c200df495293465fc83ad384",
+        "app_1/app.ld": "705e6ba2e08689f7b4b8f65edae0d775f88e9ffc8d104842ddd764744b8bac5d",
+        "app_1/config.rs": "4a3cbf199b360c59d9572cbbf8c5f73bd93fb7f7e479e1ea222fe31f6864868a",
+        "app_1/ss_config.h": "22820adc930f6563e58474de39cae2ecbaa111579ed519d0c157bd6d60b81139",
+        "app_2/app.ld": "eb28965b808b496daadb49169667fb1d10540f77b25cfe9b3ec52e82162dfa01",
+        "app_2/config.rs": "4c075cbcc67da892b69b98688551f020e0c78f6d1f6861324ce3feaa2d74ce0c",
+        "app_2/ss_config.h": "fbf8f90c90518f3ef21ec43f25b891e0076bbbcb34a06dafbea749b7c5d2ac8c",
+        "bindings.rs": "e672201d6ac666f9b6a7ee4b570dad2ded27ec1b1dd6ab23f7dc234904d76a05",
+        "devices.json": "7161a3acbc8f21c24f4b550209d84c06a34b5981d737aa7aae105c6835456796",
+        "link.ld": "b7a155aa49f53df133c46d0f86505c3d2e3100e0d13c11d1e72bde00591fa1c7",
+        "partitions.json": "3e2e964aa1b1be0da9d8187871ef7833c10a3c149662012413fcd653743ea86f",
+        "resolved.json": "7c74e536782e593e128f38aea49224d3ec4dbe120ffa079f46b609836b26c7a6",
+        "services.json": "8876cc92e86b53b6036b03fd9c6a9596ee4be486578167780ca6ddd25a5dfca6",
+        "timing.json": "3ed52b7153fb7d6151398037230536b65753b2819d4f1744f9f6ae61c7f76a0c"
+      }
+    },
+    "h743zi-dma_recovery": {
+      "history": {
+        "configuration": "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+        "original": "88def93ce2e6791256778f5ee3049d7225e943fbad90721ab9755968db5a683f",
+        "rounds": 33,
+        "fixture": "66a844d9b3201c8fd8e9a24acd453a49209796742f6018c74a1114e9f4ecedf0"
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32H743ZIT6",
+          "package": "LQFP144",
+          "board": "SWD-HSI",
+          "cpu_hz": 64000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 524288,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "USART2",
+              "irq": 38,
+              "dma": "DMA1_Stream0_DMAMUX1_Request44",
+              "pins": [],
+              "settings": {
+                "baud": 4800,
+                "init": 1,
+                "internal_test": 1
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_dma_recovery",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 40,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 1
+          },
+          "apps": [
+            {
+              "name": "worker",
+              "sources": [
+                "dma_worker.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Worker_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": true,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "pulse",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "USART2",
+                  "rights": [
+                    "write",
+                    "dma"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "feed",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "worker"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "worker.pulse",
+              "to": "supervisor.feed",
+              "channel": "Queue",
+              "capacity": 1,
+              "overflow": "reject",
+              "max_age_ticks": 0,
+              "shared": false
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "worker",
+              "start_ticks": 0,
+              "length_ticks": 20
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 20,
+              "length_ticks": 20
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "3c3618500a0a3055518b66ea2f478e4c0c2ce068298a7db0fff1a228c38d17f3",
+        "app_0/config.rs": "d2d5896c9727760b3eeb6c1a0acc16947b68f5ddaea689536a57805c424348b4",
+        "app_0/ss_config.h": "57baba4391586d33f30be7675031f2637ea61e7aa40ddad09c82d767ff7ef064",
+        "app_1/app.ld": "6eb8756ddd33aebc1329e7c0ed1351e514e4c6933520ca492edd1f9debe7c8a8",
+        "app_1/config.rs": "381a4cb8fbb286ab16311e31ac2bc9b9009e1da3abfe962b6fd83c92c09312da",
+        "app_1/ss_config.h": "bed7a621e444ca7cf0640872aaaf07349a05c26914b636c9a43353a083304df9",
+        "bindings.rs": "58d4acdea04132df4e2e82d0f30ef41b1038dff12dbde242019311bd6ecbda99",
+        "devices.json": "ae0fd661c32f40e7f68a2eed3d5e3fcc50e1eb05cf9f9f9fb3b54de4feecf81b",
+        "link.ld": "2524398053369bfae1a5b6679583139a8f6e0cf3216059444b5d4c2a0612e3dc",
+        "partitions.json": "d10b8b3a92e60537e91602622d9b5296d1f82fc9684fa1126f6f1624afc7b9ca",
+        "resolved.json": "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+        "services.json": "a9b4bf074362a4395ae9bc2795fe62e64a88832fb509c37e980925a9885c6cbb",
+        "timing.json": "6793a483538246eeaa837a2cab5efe39996996e1b5477bf27dda53f0a04715ad"
+      }
+    },
+    "h743zi-stepped": {
+      "history": {
+        "configuration": "856320e765b46decc2abc00c10e2810990f56a325ec9da90e72f8ae7b98b1811",
+        "original": "a654573db30128e9b01a4fc083534b16feb2936dae9304a07d21e0fe701e76e3",
+        "rounds": 35,
+        "fixture": "08166df3bd3cb4266f844adfcf39257e0b925cb867a18c41831be0161331f7fe"
+      },
+      "resolved": {
+        "hardware": {
+          "version": 1,
+          "mcu": "STM32H743ZIT6",
+          "package": "LQFP144",
+          "board": "SWD-HSI",
+          "cpu_hz": 64000000,
+          "flash_bytes": 131072,
+          "ram_bytes": 524288,
+          "ram_bank": "Main",
+          "icache": false,
+          "dcache": false,
+          "pins": {},
+          "devices": [
+            {
+              "name": "USART2",
+              "irq": 38,
+              "dma": "DMA1_Stream0_DMAMUX1_Request44",
+              "pins": [],
+              "settings": {
+                "baud": 115200,
+                "init": 1,
+                "internal_test": 1,
+                "rx_irq": 1
+              }
+            }
+          ],
+          "external": {}
+        },
+        "system": {
+          "version": 1,
+          "name": "bench_stepped",
+          "mode": "Protected",
+          "kernel": {
+            "tick_hz": 500,
+            "quantum_ticks": 0,
+            "frame_ticks": 40,
+            "tickless": false,
+            "cycle_trace": false,
+            "mpu": true,
+            "enforce_permissions": true,
+            "recovery": true,
+            "irq_bound_ticks": 1,
+            "overhead_ticks": 2
+          },
+          "build": {
+            "opt": "0",
+            "lto": false,
+            "lean": true,
+            "impact": true
+          },
+          "self_test": {
+            "expected_faults": 0
+          },
+          "apps": [
+            {
+              "name": "worker",
+              "sources": [
+                "worker.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Worker_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": true,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "pulse",
+                  "direction": "Output",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [
+                {
+                  "device": "USART2",
+                  "rights": [
+                    "read",
+                    "write",
+                    "dma"
+                  ],
+                  "first": 0,
+                  "last": 0,
+                  "exclusive": true
+                }
+              ],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            },
+            {
+              "name": "supervisor",
+              "sources": [
+                "supervisor.c"
+              ],
+              "libraries": [],
+              "cpu": 0,
+              "threads": [
+                {
+                  "entry": "Supervisor_Run",
+                  "priority": 3,
+                  "stack_bytes": 8192,
+                  "threshold": null,
+                  "period_ticks": 40,
+                  "budget_ticks": 12,
+                  "replenish_ticks": 40,
+                  "deadline_ticks": 40,
+                  "notify": false,
+                  "wcet_ticks": null
+                }
+              ],
+              "ports": [
+                {
+                  "name": "feed",
+                  "direction": "Input",
+                  "data_type": "u32",
+                  "accepts": [
+                    "Queue"
+                  ]
+                }
+              ],
+              "ipc": [],
+              "permissions": [],
+              "dynamic": null,
+              "budget_ticks": 15,
+              "replenish_ticks": 40,
+              "flash_bytes": 8192,
+              "ram_bytes": 16384,
+              "max_block_ticks": 0,
+              "recovery": "stop_app",
+              "shell_control": false,
+              "supervises": [
+                "worker"
+              ],
+              "inputs_require": "",
+              "outputs_ensure": "",
+              "restart_safe": false
+            }
+          ],
+          "connections": [
+            {
+              "from": "worker.pulse",
+              "to": "supervisor.feed",
+              "channel": "Queue",
+              "capacity": 4,
+              "overflow": "reject",
+              "max_age_ticks": 0,
+              "shared": false
+            }
+          ],
+          "topics": [],
+          "windows": [
+            {
+              "app": "worker",
+              "start_ticks": 0,
+              "length_ticks": 20
+            },
+            {
+              "app": "supervisor",
+              "start_ticks": 20,
+              "length_ticks": 20
+            }
+          ],
+          "services": {
+            "shell": null,
+            "log": false,
+            "work_queue": 0,
+            "filesystem": false,
+            "watchdog_ticks": 0,
+            "trace": false,
+            "shell_admin": false,
+            "watchdog_apps": [],
+            "parameters": [],
+            "files": {}
+          },
+          "commands": []
+        }
+      },
+      "files": {
+        ".generated": "6b2e85efa696c134731cfda69e73af34d15e8f1fe787da659c868f6ef24e81a7",
+        "app_0/app.ld": "3c3618500a0a3055518b66ea2f478e4c0c2ce068298a7db0fff1a228c38d17f3",
+        "app_0/config.rs": "d2d5896c9727760b3eeb6c1a0acc16947b68f5ddaea689536a57805c424348b4",
+        "app_0/ss_config.h": "57baba4391586d33f30be7675031f2637ea61e7aa40ddad09c82d767ff7ef064",
+        "app_1/app.ld": "6eb8756ddd33aebc1329e7c0ed1351e514e4c6933520ca492edd1f9debe7c8a8",
+        "app_1/config.rs": "381a4cb8fbb286ab16311e31ac2bc9b9009e1da3abfe962b6fd83c92c09312da",
+        "app_1/ss_config.h": "bed7a621e444ca7cf0640872aaaf07349a05c26914b636c9a43353a083304df9",
+        "bindings.rs": "4298cfaf22f22fadde4769d723518f324097566b650abb53de966f38d30ad507",
+        "devices.json": "48d3c4dd4b58c61a86d2ab4826d7c69cf04e4abe4f419e84eef021ad3254d832",
+        "link.ld": "2524398053369bfae1a5b6679583139a8f6e0cf3216059444b5d4c2a0612e3dc",
+        "partitions.json": "d10b8b3a92e60537e91602622d9b5296d1f82fc9684fa1126f6f1624afc7b9ca",
+        "resolved.json": "856320e765b46decc2abc00c10e2810990f56a325ec9da90e72f8ae7b98b1811",
+        "services.json": "a9b4bf074362a4395ae9bc2795fe62e64a88832fb509c37e980925a9885c6cbb",
+        "timing.json": "6793a483538246eeaa837a2cab5efe39996996e1b5477bf27dda53f0a04715ad"
+      }
+    }
+  },
+  "parts": {
+    "STM32F405RGT6": {
+      "device": [
+        "00cf03d1443bb51dbdd9b4827e1a838ab7717e47f3531b6a2731028c8a935065",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "f6ddae746f1a98bc6a6464a50283030a395399b45ccb16eaf9737fc6f9bc16d3",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "9c67356e6c811f9fea3a2cbb7e96bafd9e7a84870344291ae86ac33e79550ddf",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "10faa9b3426185bf4bb8cf0f84f834755483177d7cd1b02817a9f755588fabea",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F405VGT6": {
+      "device": [
+        "998916cacc7a982c61a7591e58af9f37ce9aa4fe00586839b69368eb2fd38595",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "c81c4ce0fb632ba4665031030bf81238bbe3ea7412eb04fdd5bf7f3b54b47896",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "57335e1fed68e10984bd05f76b9509196bc35dc0ece308be5f364f361ffc7268",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "e0dea12c59bd03199bc951abcd28130c11ed37f98c1bb75e655698ee158dd50c",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F405ZGT6": {
+      "device": [
+        "e4d6f48b305123496cd1935d0a9b5ed94d1ad864844261b6021df58599e4f1e3",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "fc5625da0349373da84fbb534c862fe92e4cfd8c31c0c8b6e01b800cc0e84ecc",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "a61364a0b3daa90cf0e6279ebd19c1426c3326127cd771cb5990f4343822b2e0",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "882aa5a89deafa2c6b4f91e60cd49395e5ca75d0b5fd0fe65b3e177510865649",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F407IET6": {
+      "device": [
+        "f32c2e6c9bcb644049fa8f56d088a1de36595052b1796df894c86242c3716979",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "3c802a40b99bc4ccac94c5d230e01b96ffb270469d39b36cee61239b35910070",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "29b0e31cd376fea1fa9f5578a1f9f1b3c6b51025c30ab4340714abe44e62696b",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "dad51370cd0cd25100dd8e184a3bea9218aa0fdb16d3bcd3299c2180191d0e71",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F407IGT6": {
+      "device": [
+        "66d3a191e319150481e324903cadba1420369206cc9c3279de1f47acb8aad0a8",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "3ffaa6551862d89dd6cb4eff7787f8a120766e9d0467570f30c3bc3c69373df9",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "c238c47fd1ece78cb6e2861d114d2a6f8977d5964a55cc5298f5b99c3a679a88",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "80734390b353d343cb924ccda60b2a481829bb4b723c7daec6304adaaf9e35a4",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F407VET6": {
+      "device": [
+        "48f46c4735be8c34171bfb2436ddab19cce2c01d8230f2218f6cd789cd6f850a",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "2fa589af91fc43e11ddd3b3310c102e51bd4418363f69cbd7bbfaf383448f6d5",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "5f3d15647526872d8f10d477409abb6fbf76c1e385777cb3d0b70f592eef1557",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "ef75ccff07a4ecf9432c8ce9f924c9bbac5ab7f0d686ce41f6eac2392e21ef75",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F407VGT6": {
+      "device": [
+        "57eafc98288e55c438cd62612da1b6b854762c5673c355625c09fb5fa1d9824b",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "cec01e6d20de2412f9d67b6c909f429ff3a2442b3bbd11924390b6b08fe551bf",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "b489695f866742698d9c2db00fc088dcf36f53eb4e192b38404cbd6ce2fc10d0",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "177c1fbd056ef2d7a0a941d094424652a9a1f14fe97b426ea896222019fd8e4b",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F407ZET6": {
+      "device": [
+        "68b799610a6a5c61895fe2f1151e62e9c4e725f1226bfa2ac0cd1947a056dc01",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "428cb8c043e23d3ff2b9b8abc63c01e66cf0a4695f17c4cb7d69b6c1e7aecf81",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "4eacda4d3a44ffc236d655899426ff308719adef5d0b6c98353e7de971de7e4c",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "4e93ca12f978df97e7018e9d3421ac514b9316137080610a1e8ca6867d2732f7",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F407ZGT6": {
+      "device": [
+        "200cfc144d54b0bb13209dc3bfd19b049c4e858810340bb5499b926fec500db8",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "1e1d81368bb32a52cc634aa65d83a75ec98bb76ae81428dd76c862d7e8fb93e2",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "e77a44ed84e16fee0abd900292c291a636b4c818aa68bd075a0c44c77ab2068b",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "22bb38cb4139222cf07a574a30af7df8e4d52012d9552fba402f3b8628a39f02",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F415RGT6": {
+      "device": [
+        "fbdf7e2cc7c66073449f9ba3a4b7b72a96aea2ec8e236a11ec80213bd2003ff0",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "61784df51c8fb46cac7fd5ad54841f81d649d2110502dc9ac85f9703b92724ba",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "02aba3d900c3614721f43926178c06831013e5617384ff9aafeb6ac2a15590a3",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "1b8bada96399bc4fcf8fb9425b66efbceddd7319f45451dc08d45a4ac24869ac",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F415VGT6": {
+      "device": [
+        "d07e37be45023db5764da7a61e2bcc80693c5335f0799f306a9ee676a8a90636",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "f9cb532859646b610fa6a9b0b1521d724fc5362a121e20ca0ddb679220f8e4c7",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "f5d1f520bfd98093237491e6f1c6d494eb183e51db237f7b8e2095d9baf389b3",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "aaddda5459e4f013bf340d8375444eee12eea901898feb78ab187f9daecc922b",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F415ZGT6": {
+      "device": [
+        "d83853863fbda6c6365a25df1b2bb2fff33e74b6f07be6577f034d2196499600",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "e82edbb9c98c7f82892e6bd6f8b0124eec7fe5e93b6e3cceb72c3a1843449185",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "f7f7a111eb78bee865043876ffe9412d422a65d67995a6690a93184f69b48478",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "0c42b9d212e396ae930c99c619694f378b6ddfea5790c9125462b9167250c91b",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F417IET6": {
+      "device": [
+        "68898a1d02546bebc93e16aaef0400516458d66ee3309cb781798794f1150c21",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "8ccff46bbedf50516ad01260b0254c86b898d1f4d624ea10bf7ffbc5519859a8",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "d06218c658a30413e6588546daebc2eb169ab2965bea353f863d74ff24fb1f58",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "ebc9557bfe4d871146ed4a32fb8751f0c689a2132a3ea244807f2bb6e8c30e93",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F417IGT6": {
+      "device": [
+        "36596213e4edd2c88da3e972b4ff38eac154bebf16e4a80ba99e5eda0151eb0b",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "b49f7a591ffe0eb3ee195ae3fc30649015c953025be76bd5423b4545c096bded",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "1b7ddeb110d9290f826909b14c9c37d45d266c7b6450a9dde48117dfa968f2c1",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "fb4a11010456dacadc6ff45b5a52ee8c7b163a1282521de5d28f2f0efea67537",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F417VET6": {
+      "device": [
+        "b9169b3c7014d9e2d1ca18bf3aa9b2855b6d70d1388da7170127163e3d7d56b6",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "551f4508c6c98a0bd6f4bfe4994b3c4ef0bad1bbcffb5125f479e0f83022aff0",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "c82042dad6e98eb0da748948f939b8a3d25211242c0cb6ac025570f3f8575df2",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "76acaef6af2249e4d0d1115364bcbbad2cbf6bfc77a3373c203827f7a46ed7ed",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F417VGT6": {
+      "device": [
+        "e3d36523c85700ebf4a2a15ca7128f6c59db8db26efc38c865f3c437e9e1ad89",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "03c07d89adc09fb401d9fe6ec6f2fe45838201b71cd099fcd97294a038019aac",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "bf6e1a87546024318c988e52c1d007772a3d89d4c91cbbca34ddf88ba21afdd7",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "115da568b706e30df7b293f5f50d6a461d41027c25c96f02d6b9b0d25838bbdd",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F417ZET6": {
+      "device": [
+        "f7abf606421dbf7cf7321c20e419d63258b80f791a12d7ed4e3f6b029568212b",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "4d9e17f06826d7874865b0ad982b8e30993bbd6fa5f92ced74eebb843776d0ca",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "9afbda368ad1b1ea25d55274812c8a564e025ff5f639a0c110e77fe27e726d14",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "65c84a0598061b6bd621091a5d84013adf020160884690e617e929bbd813e2cf",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32F417ZGT6": {
+      "device": [
+        "14c67f8aacc7a2dd5cc8be0a770edf4025c42935d4d8dcf886974c3e3d7b86fd",
+        "36cd8e875992bb4cbc2a2d162297cbaa4c2a9b8022d2b094ad57d967afdd4239"
+      ],
+      "dma_recovery": [
+        "d44d9bed8774b6256df21346527f6602f2db774fe2b3d65dd134de079f685ebb",
+        "89795f5c99dec2ca4a741e1590d572042d8caba603d0d6625622b66b317a26ad"
+      ],
+      "stepped": [
+        "d5c5e83688394e81899e1bed9d03d0514ea226165f3954945d3375c67034c89e",
+        "3f982a14c2f111e5bfdc7b4f2197ed1301bf123e2097643ab07e0aa36333f1cb"
+      ],
+      "adc_window": [
+        "17243c8609bf16b2bf39bcdb8d9dc77de0e15053bbc1d3ce603f92d8644ff5a9",
+        "210a0ddd681d5d1628e27bfbdeaf06b2d000e95c34e68cdc886fb37a217050c2"
+      ]
+    },
+    "STM32G473CBT6": {
+      "device": [
+        "30cff47025478578d48a90bc84c59dddd18306fb7e8ff1a5493df1a26c931f61",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "e0013187caf4b1545248c2ad66b5ad3bce31c395069ef9eec59fd8dda096c953",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "c40ca297003cb4af02b9c0372538e75db070e584a7ded457b5bfceffea27053d",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "7ede5dd2ade6329dbb9777ab296e0664145e565faa6b03a56a8a20104e9d828b",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473CBU6": {
+      "device": [
+        "f132e49f90158516f12069db3a40f4bd5efd7088a71aeb282397c304bc54ffb4",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "6c4ce6aa1f2f399d52b1b4313c0c3329df75113519e0d742be037c136922c423",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "5fa6051d0e6e7909f922a2fdfe68a301720b4af2a0fb3fa00c9d4ab4f3643a28",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "b523b0cfa9cec1cae9f56f865880705ace822a88721bdda2ddd753a1597eb4ba",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473CCT6": {
+      "device": [
+        "cf6c2fbf7faa67f0f407e1b3b700c86f6f7a39aaa02fb8fc6737add33f5eac64",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "f989410b7d79bf5da6f2e569f3f19014d3df2ba4ea96b29086c40ab6eafd12e8",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "59a65fbbe7491d2e5c67a16716bec9e70f6a17985c0c9eee60c9c5f9f6f1998e",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "bb2a3c126327934e56c787e05df738bcf0435a8ffb60f00730c2d4d33100523f",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473CCU6": {
+      "device": [
+        "de9c377db6aa0bb2136af31ed08214d78adb1b0af6597645e04950bd94f66a7f",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "af0f181b8f2275f60afc20cf4af12b6f9c168828455e781903d25baada7fffc0",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "4a7059b2ef1e06fc9dd7d9c180b0344568ae84032049ab4a09f1dd882b44977d",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "0e0429c94029f4fac4fd4e7ec2a022a19d0504ca9944653439e4e2bba79914b2",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473CET6": {
+      "device": [
+        "cec61edd81bf574a38502ed7d4fd4921655ae678f3f54be6abe8ad1e418e54a3",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "abe7e9c9063bf1877f924f68ca614dbd0e583d8d0e069dcdc0ad5091252339a4",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "1b816768bfbde70bfc5daeb90116784f65016d952ce7ee5b4c11f37f63c6f3f1",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "87131a05f0dd0f8d28177451c6772badb251c4b32e6c4d0e546e4d9faaa6e49e",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473CEU6": {
+      "device": [
+        "c6e130e39a8be38c2b0be404885eb5978b943bde1d47c121514014fb7981266b",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "5c438f2e4a7da533f365e3ac9fb431e1191aa11cfa7505bbfa062a10ff41818c",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "617c866f740bfba3beeda790dfcc4965c10bc25eeb78f11978142323bc4d825e",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "3d5baaa93d82cdde887ef0f52bad18aed9cf1fa25118f7be8055f848edc122b1",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473MBT6": {
+      "device": [
+        "59b91e1c145283d65b8a45b2159a68f56e0998b464ff130facae15fdcff6562d",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "aefd29c00f20fd6c12bf9722bba5b0e64ec573ca7cc715ef496f268ce327f49f",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "eb714a280692ba9bfedde736a39f780414475913b8ac845879e570b2052edb4a",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "7c198f7c7584d7554745c4b7e5097645fc05b3ea82c599a0afbd746182577085",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473MCT6": {
+      "device": [
+        "aa3487c41847b831f02e94a1d6d0de4f5cca29f2ce31f98ae1b659a916bf3497",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "0f7adaff026bf1bd754eb5424dfa75a515f6a9bfe07f02cdb2cb92aa52112170",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "89a2b9241ff5f1702eac0619151b731f9a98140f40747b3432b485684c75ffb3",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "7a3cf7b66eb7fb393a89d71ce99e3bb4e613ee87af8da85751aa79453e1ca840",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473MET6": {
+      "device": [
+        "b69954efb7dc20eff04ae5b53fd7b29320961d51bfece0e153b17110e20db9c9",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "876aae078d664b290efa05f006400fb0eb9fdca61a909b4722dadbdf3e1c048a",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "b454c8ff25b7961cb7dea5f4ef65b4c1520073e2312f4da01ea463aa842df5f4",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "49f799e6d5307905eaf21f54881aaf81a3cc0288f1b70507f129f48e620541c8",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473QBT6": {
+      "device": [
+        "f66a0a560bc747f4ab97fc911c654a193925e80880acda36cf5f00fc48fc0714",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "357b4e1baf3e8bae7610912bae77a41cf71935b9db3fbfa35a151338067dedea",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "ff6047fd0fe50ec7b28dfae30463f630800aebd23dfc8307fcd10df333b8bde1",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "72ad136ed74925a2f3df896c690d43954c0ae297af043aac98ef0720a6d2de63",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473QCT6": {
+      "device": [
+        "171dbaf557fea9213804db347e1ef41a31591a75a7b8e57471b09c0787b698a1",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "79afa4d89cbf5f9f284fe05f04ccd3aa981f6ddca260081784cb51e87bf355d7",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "07de6409f8683cac7f43a1d7deb923f212cf8800940915c00ad8259e8c8c0636",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "f6f39d61ad7133877ed34c375f89a8daf93cb85ba535ceb3cdeb984b077d5bfb",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473QET6": {
+      "device": [
+        "c677283c6c31cc1eedac19f3ed8d6b664e495967106c06f0cc6607728b6109af",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "31745c2a5ea79901e4022052e9435a4efcad871896cd52c0bf50c0d5640c6aa1",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "c27e3ab8aadf1f1d98f8dc40cc15ccc19863edb7f5ca049c61bd7e55de89dc45",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "53879cc6d0ac4c8cb06dd7576a71e8d800e874bb5eb5a73a84113447edf37384",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473RBT6": {
+      "device": [
+        "522c35b3b99daefdaabda84f1e784ddfe754fc3d3ce837355fc12b6e0f7b78a4",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "031a99a7758ecb4b6daeb36e3b796342e69f9ed3ed99a21c6edac974d199e910",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "028c39894ad830ccf33ec2bdb06ba63ac43c454c941fda8d32f3308844373596",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "74f2a150c500a69453ee094ab92cc47cdb09d4b64ac617f6d6856de6ea817719",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473RCT6": {
+      "device": [
+        "86f56c975f300d68017f7e5b885381b4dcf5a4e9350a2d6479b06be1ac2df4e6",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "1053fd7924b59a714b208a09ec23f1f05080899eabec5a3baa744f0465be070f",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "94f683261bd44cdd936718f0d3d94615f8d223e6cdf72986464b29d832af19c1",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "9b9cbd6570e50ab15199599791783f44fa4ff1d8fd8c19cea9a80ae9c8847fda",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473RET6": {
+      "device": [
+        "f3fc4fca279a4ddbb4a232fe2e05b2fd30f71589f0ba0ab248c0941da513a218",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "ea277c654ec651e244bffd592a14917bc2cf7f92ef4ea1b5d8944831dd967114",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "345af769efe280104bf077b6e49334ae32592006086e1cdda52dd745f432e3d0",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "c28d8cb18ec68ada2b76064ac45a4374fa955e72a95f28a9e6c49dd19d40ae6c",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473VBT6": {
+      "device": [
+        "521edeffecf753cd7e0174214be53f812729ae896bd2f43675c47354e962f2ee",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "7d4fc29314c3acd57d470d44e4d16fc5cda40082943c070d7dde9d61a758d676",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "4a3c884dcaa5cd9065146223305adfeef669a4c44df710589a23cea4320563a7",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "700d9126fec06d55320694779e51f740aa0b6e0ea3843418775571d0c252ed58",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473VCT6": {
+      "device": [
+        "41695ffdae4c4d948559250209197506424fc5ee27cb6c93b942bb07313d1b72",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "60998ebfd3c102a1930b14fb2918e0ada767dd19e37a9eb87c991078aa971a77",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "be0f2e9a30bba2f3540735c3fdfea106b326785a9fa70c8dc71d29ab71d849ee",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "9f2c7fd4b9a41c15e30e0c351225b3150a290d314637d368d6d3af901af7c821",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G473VET6": {
+      "device": [
+        "70ab1f9ef776d5b7469f92607ca55fbf1057b096ccd839651be3e7f0e82f3119",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "80242736911e0cb52022c9bee9a24ba794eff494ca758275a73cef8f277b7bf8",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "e5e5c47bf223599996d14729ea10e6ddc35c07b1a091e4e84c6c029bc2caf438",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "8f933aa1c7ba863398a90a9f9a02a1a685b6f492edc7287c654ace710837e342",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474CBT6": {
+      "device": [
+        "17b443eca857d982a17905812155667fffe60bff3694130b69d5beed5e34d610",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "8de9230c0ad31b1e621075b471b5d3b952dfe86d5cc3ad6d186b2034f26c4550",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "06b28bee667158d5cbd3ed38b2d0d3380f06deeef71c6fe016ace3f558a2b082",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "8ed92d0d1581b50499f6622c1387501d8eb2245555ee3c413cb74d029818264e",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474CBU6": {
+      "device": [
+        "32c2f668271a4a05010123cbb85cfc5692f3edf772e62d56ccef750779d3eca0",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "97fe5eac6a95890ed8d2019526b469ef69013e4ed3892471bfb2e431495fa86f",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "5c86acddbf1256cfac53363bd0cc4b36e528f1f92a10efa9da5c585b403a4ce7",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "e82a0643b84248fa740236d306c5f0856562c5c9376a9fe7a28eaf60089126aa",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474CCT6": {
+      "device": [
+        "0b1b2df9e849805ae85328932c13ed42db72cd2db2316e16393cd6f60ebca8ac",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "eac6e5517fb419f4aa04d759ccf84a0d6da4388e28cd408ccd4c03dcc7f21372",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "c2635e8b2347ac585ed5811f8024cd076a15852f8786e65879b8d8fa125401dc",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "dccacaed9dc2490ea8e2005632d17c703ddef540ce8c41d4501f77db7706957a",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474CCU6": {
+      "device": [
+        "0dfe0e550883a7df711495f081b3e7c71f19b0c0f9b4d63f8eb5fea86b40f715",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "6bca975a0670b1aa5863ab9809cc7816f2e378cca42fdb39139314f3e4240c7e",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "27491262acc53e0cc8a5d071a75d59eaa59862e73f2cbd7bef2bc899f30b92b3",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "c9b8e88103ddfcb2359e3cff338876392bfc1ebc6414856f37abf7ade189fab8",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474CET6": {
+      "device": [
+        "93e74f0a7db8119e9827fd59c52dfcbc8848004f797b33957a6df2c09570db97",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "3d13038bf4c93ddf3aba8bf57349e2f2eaad22db23a8ffc57ff7a72bbc34435b",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "24f37b017f08fd6054a1590ade8bff06e628d09bcde4d85eb2c65879b1b80b03",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "87203478ad964a1d34fa0938e1c8c125a819d2367cfcc80fb01c384edba785fe",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474CEU6": {
+      "device": [
+        "c7f9f6d813c237003a40b61244d246e9e2cc517b7334f9a29f35a0ada98d993b",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "e50292f5db35c2566a8600bb0a4a96616a2af1c87bcd2c66660094b921295d83",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "5f7cfd24e11596b0edbfed3dc5e0c24b368efe4ab6dde10a6ab84550a68991f3",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "11f37efbca2549bc0ae8a0e5df55e9ddbd4de0364c14789466b603fca61b9083",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474MBT6": {
+      "device": [
+        "92598c75521d118aba1039a9be4e7d5ec7068c22e66c42066793becc95927f3b",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "f89734a79c8a2cff0e37bebe078a6fb67c0cc01771e33f311c502efd795eb890",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "d873a7063b3d6b6a4c6b0ba911e98b65f096b44c66b346e510fb09a88afd0c27",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "3303818dac24799e6a9d30951de3911556dc0af444cfe4fea422d28c39f92781",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474MCT6": {
+      "device": [
+        "97008c1155a480ee9c8ec1b1fb08a8eb9ae359a227d05bd60d8af4b2974dba52",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "a4110b69f91b5c1dcfe7050f208392ecd5eb9a5b9d712fba5e6dc968391139e9",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "8be5544a7c1634fa25def2b93a738554be2da07626695f11231a43f624af59d5",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "e702ab6605f2c7d383d98ad8c4d2edf188cd005ed9429120a0cc5a5cce47e621",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474MET6": {
+      "device": [
+        "2b43c1d2bb42bc19a0d7e83374512ffce961264730ece5ca5e89a8fe6871cd31",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "8740f238e1d461bde34d4af7113bd20fdf5443b4940737d7189948b896ef0d49",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "a1f040ebaae6babbc11f393a2ee2f40bcf2ddc7e86c507e03533b1cfa5628e53",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "d08bf8ea972e12981524fb88d9ccbc22ffbc88e91408f3aaaef6954e7ef34062",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474QBT6": {
+      "device": [
+        "453349cc67be1907aecc87fcd251c3265a918408ac0082b2ef243035da5bfb0b",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "d8d287cef902bdc4db320d87783f1930e664dd15c9d514a37c03acad2d125c0a",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "580c74dd4bdac62f4ec97faa405876d1d10fabf77504ce3820eef8ec5bd44331",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "b4cdb72f47f0104f4ac1a51f22315be4bd4dab7ad8a52e6d20c65c8fcad5e657",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474QCT6": {
+      "device": [
+        "e1f4b10c82af04dff99abe13daefe580c0e64a7b807cfd0f7bf693fef7b7860f",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "344e905d25fbc72b643640fd5ff9bfcd0abc1875226bfd1a97520170c16dac93",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "56687ac3b6db77fdc1da50684df401908b7a9a0044e9e5b4a31bb9bf60fc6204",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "1458f50667f52b80e1988fbf97a606b12765c4a4a7da4bd989e5d631990f0805",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474QET6": {
+      "device": [
+        "2587d7e62c284345ea1c17dba7984a8e3d3874166127ad38cb11d2383a6a04d0",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "d07489dad712a0fb5b1a3b51fe14c3c94759072ae24d2d23e8e30c9f0deabc3e",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "c329b847e47f3247eb399011a7d49e7d39063e8a61dbd21157ff8c8d3c2c1f05",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "d8f23fc9ccca4af768e99c869a67668f25e12e61f7daf95560e3b2aa0b71781e",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474RBT6": {
+      "device": [
+        "bdf03d9001bcb70e72a142e188bfc8ca25362564927cb2fd8e13abbc1c5fdd5d",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "b164ea726ea6bcdf4c46e6b535ad2c4c212db3b9f9a0846d04ff552e3e20e5fb",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "72aa9ba3d2db93de8e3f8d6308031326ce301a6f44bcdfb8fb09df7c6a6fa1ba",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "5afd850a735dc71fb2606ddc14be3d83f6994d9687a1b724be3a7572f5e3bcda",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474RCT6": {
+      "device": [
+        "29ced157fed347c9a3e11e9e11140104c6fd57b12744548e8b2f9c84c7aab697",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "98440b34c741038ae62fbb9842a32931abcb36873f5922fbcfad733f293e7882",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "38f88b1f342bf4aae4dfb036497bb42cb5b6ebc130832ed2c462f028aa473fa5",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "fbbcb94ae23949ae35e63fe9249d2058f8f9c1b2d3e6158f419b68955b923d91",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474RET6": {
+      "device": [
+        "8cdfc0da6fba16b3bfcb89deffef71b7a354510135e6a19b9134f3ba967b1dcd",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "bc400ee06bd146ff40ea71fa035bc41300eed781fc3ff26dcf3f05b83a8fb64e",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "3cfe77609a277c92363b9d476a2158403545d3b1de3687930bb4fbbac619ebc7",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "cbf22ce02591009decb2f8c3238dd745c8fefb83d59a9d0635db303067dee68d",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474VBT6": {
+      "device": [
+        "a885acb9a7c8d5dc807882b0218b8d51b69c9affb4a85ecab08faf194fb01e98",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "7fbcc4ac9cd96df9b062ab726ef2ab65a5f073e5b62638bb952f36ee77ddf2cb",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "21586d4ee45acc0faf1f2a59f3af95011c9a6b66b1035bcf70df94db7890189e",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "28e4610aff4e63e85189797d21434afbd34188bc7a9a56fe8f378e4900190dd3",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474VCT6": {
+      "device": [
+        "2cda00cd1059a69e93d610c215317e7df6d4a75115f2405eba7897f6187d01b7",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "92233022f8eedc9067e7a0bf12193f7e5effbc0c2469d058b869f1d66f131ebe",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "8788f089c4cf1d446e06896c7e0ec360acb57cfd6409a672fb3eca760703ab5c",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "d1c4609a14c999c1bdf1c70d7480228caac3292556971eb2dd38d4298a13ca63",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G474VET6": {
+      "device": [
+        "4212213ff9b36a54a95133ff3bfcd54fef1676bc62d8e3bd88ebe695b26d87de",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "2b31e45f2b1232deeaf07f393c82c61bd9f1569778cd10a7b4ae5772f08ed7b0",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "d265e8a468b33e1750b29bbae7319dceb01b9b09265a6357fed0f11413ddb705",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "fd7c6d44a8b9c97b21ffd1644ab087dd52717a6bf775bd2afe7d26aa15e8d3d8",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G483CET6": {
+      "device": [
+        "ec8f0e83984609710a9e08d639a4646435aec176145c70d532a3dcc4b2cd76f3",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "a85cb169e41002654bedd4d7a405ef9c0579c85d553cbe8aefd0ec95bddd9be4",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "53f57ff8b187e94594c28a945742ea045b0e40b06610b6d2df622458189d88de",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "fd3650425e5f6202260ad55a67b386897bc8752a72b8cbf1cbbc66a724ddc93c",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G483CEU6": {
+      "device": [
+        "e0f77156de631dd7809d9d9ee25f118e344c4c5c669c9f736f1808c2f42d9888",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "b30c59914b64f02caba4715bc30a10e757eba48e1e7d0a980616a8c175dadf21",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "6be0fa42ce64e316280d26d662266e13fde2e69d031ce5e271d65768b9d2c7e8",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "13b0a05e70f0f0861c9edbd674f5b28e29e4ee8bcc0074ebb147f95ea29351ac",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G483MET6": {
+      "device": [
+        "e21cf9234bb5982887b1ac504fb11ffdf190d3484c1b4457312751e85e28dd5c",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "2d7aaa1e1f5b5fdbaa4d7be0f398920fa8f49199920237ff34f65491a8187d22",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "a87dd04c884fa86425d0b6ae7dc970c09ee49bbf1276e798bb4e3a44c3655075",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "6c7d82909cd4439660e5e38a01cc6ca1cf5947cddf10307d2cf15572ab9151eb",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G483QET6": {
+      "device": [
+        "ff78cd48e8241719fef1d1a9f5e4517849294852296dbfa0a2332547098f46ca",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "db826830551e3582012cc8f5ddc6404fef293b31baddbe8001848e0d8b9fbd9a",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "2f07cedf1619aab2025178276bc1da3f32790318bfe07f0295f19578e4829a1a",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "d7135157b101c1872051db654fda1be04f4f04d89e9c4593470004a465eaacb6",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G483RET6": {
+      "device": [
+        "c07f11f086f2aaf71a8c5f09ed7498d29aa759b6fd013282670cdbec7ea8eab1",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "23174ecabc3733b204bd026ce16c76696aa91260d00182048010695217d929a4",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "f7f8ab5020bf70051f0577d0c681874fe347d3c94d1773d6115b5dadfd5c6ba8",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "ac82a9475acfc1fdded89d5a13bbbd7fa8930678e4ceacbbef223932388b9018",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G483VET6": {
+      "device": [
+        "09389f07f09dcfa6fe2e2a7ae14d71226634ced8057b4538536fc050a875eff6",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "4f5b334f01c4f18829f1f3d96183d243105e83b49b26fb94b1bd26709ac443a4",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "4ca5c495b475d2d2f581a9e1744df32bb3839c50c7e8a7012954eb6f0f195d24",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "3063b72412a1554046203060b69fe075d46ced636268b6913dd4e3b66978abf9",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G484CET6": {
+      "device": [
+        "fa06c5f2472e9d2e9a990da295fee83d38d299fc977f5c6df54f7b7cd137d0ec",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "eadb2587472753998ccb20b2a9d000503dbd2b254cd965ecd5e94f5ae06a2a01",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "014edd03ed25e74aa62debb5ce68bdab9487b0673e58bf2b6f5b34678a4c85da",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "82fd693c3ad54df4986cddfdf36d7a11430b4c07612d005a0cc1c62caf3cc1a0",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G484CEU6": {
+      "device": [
+        "68b3c7fc5225b0e046eda95ffbc628ba98bd5d02f643a793e381f4d9b4fad240",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "d448a7804206168cecb0d76b941c63a8651c475b9ef80fe57186a008971653c9",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "b830bd4a6c8a32f9f09b961617a3445e6c0265438dd9b2a7a72286375a2f4ba9",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "6c3e5300e7835dafd172889b6974c9f6ccc8c14ae32f5ff2d331901ba6217ec0",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G484MET6": {
+      "device": [
+        "611a198742150e4809fbbdbebf5e2b087ef820a13b1e19c03a6e1776ee6bed1e",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "925b80c8083ff23e7c64a29ecf54efe75c8b568ebbca47276d5018a9da8b0e6b",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "15a4772da40411b9b14ec93d6ea951e84c75ddec02516e63ff42ef7e7ad6a1df",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "5b293ef7150faf4af4dd239c51e81e235773a8dda2dd2fc335620d58e0260957",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G484QET6": {
+      "device": [
+        "291a37f0b5ee6be0915a77915bd3ba88ad0ae9cf3bbc98bc70a37210588346b6",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "6832967050c2b96c631e283891ed97b30385ddd78633594a9a2769c2952fb697",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "0dafa12b22972b8572f593c45e2e62136f622df99c820a7e6a3d76003c0479e7",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "98a9dc9ea32778892ac61092b2eb2987cbc74536e5718c8b5057b04293eb6e90",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G484RET6": {
+      "device": [
+        "5648702780af675b511f0d06b7fea4cde014995a5fe26bb7eb0e4ab2e7196f8f",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "4667f0981bc1c239f01e9afed0f2d7e29f43b662a636f9d8861996258cc09775",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "6b51ddb371137b8f35b1c2cc1bad5fd8f5abfe4d03012f00e4c7512c3b484ec3",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "9b26a314cab7624848909ee58ae10387273a11ca15be01f5b1816035f2a58556",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32G484VET6": {
+      "device": [
+        "418d9e73586dfdd28dddb00e3b5febe3ce39cae358546169f8c5d6e71faa3f17",
+        "eea4e77c69f402cc26338bc36db8f7875eec9e202cf2de41cadf2e8e796fc4c8"
+      ],
+      "dma_recovery": [
+        "32c0a19de09eac265d1d6c20f5bddb12d8b707ef88c666571d3b7474ad2bb893",
+        "630f6f29325c8d9888a58fa29986853ea08c2b2488e4a9b865b79894ee047bb2"
+      ],
+      "stepped": [
+        "32985b6d8e84d4d8b6cb1d31a0a187d6d41cf946a19888e194c619cb5e112aa1",
+        "2d6521123579dd9d92cbeed1095601c8156696580539a8e65778d671a19af4b9"
+      ],
+      "adc_window": [
+        "08da0bc8398a6dc339ee7d418e71ad0e2e18f7c30ce7087cb3d6a302a9515413",
+        "7d9f36b37c4b30d2ccc3cc22058bdce20d668ed68c6cd163e291effa9f5154af"
+      ]
+    },
+    "STM32H743BGT6": {
+      "device": [
+        "5939ecceb677ab2718f999b57ccda589d179e4bdf7c3da1b879da3e2a5912cd1",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "df8bc80987cb6d5d360625fc8ce0205c5cd7145e5aa473111bda2cbecb624df6",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "e163656011b5f8c2d3767155afa530e1a90e337ab5d03334d4d516f22aad50c7",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "c07620f019aa6d5e7ce2407556e28661f27e822baebcb00d92b542f7d3d798d7",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H743BIT6": {
+      "device": [
+        "a0acb7dd8cd373d5f5259a4da09bcea8b7bf26ef21ff00a0e5a8ba5604fef2f2",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "73c9802e32c20e7f950d61a1f8bcb87a8a7d59554c81e63e2a3352a60089f8ba",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "a9501960bf943df0e6bb420c3839ee121fd7c5010b2486b4d2d933c08e764619",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "90ac6378502b3210baa907d3f41ea8684ae62d1729a667a8832ffcbccb824d8a",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H743IGT6": {
+      "device": [
+        "eed8ccb6bcb3c14d136b13fc9b9635614099c8a23691b27912b602734a82a555",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "5b8ff661499e849ccc6070f9b873c523fda61434209f29aa921be8b3571d2144",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "568022a868f6bdf377cbf1f77fe9f695c6371dbd94018d7c96066c78934c1783",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "55210753cccd4a7dfc71927b59ef720acd05b22ce77b5121364c89cfb4b89b6d",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H743IIT6": {
+      "device": [
+        "764ab3657ca3d2cbdd02aaaed79f8afb01374028a1539716115ea741a5016848",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "4e816c640ca67fae3f1faf1b01721074e6b401b7ade9e2aecc934a5c535913be",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "533346238700af5ad7828df8a6e1da726ad1e475425bb64e4681c31bde3e99c5",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "b05633737fd60262d6d8cb0eb6e490a80a09d70ef41c5a43b408c9d929ca068c",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H743VGT6": {
+      "device": [
+        "e644d050f9082818af69246a24ea9b4e0c08cbbb78c82232e8fa8439c826e0ee",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "57bc76ac4d597535471789f95bbf3d927a1f17dca1e59a233e4ddafbc8dd8e9a",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "546be0d577ac512e246112aafa051490ba0d4dce149e7e286dbf490b726764bc",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "5880f4ccb0bfb110f253bf9f70a4147f07b4ddc88aeda6e3b5f6bc5eab88d41c",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H743VIT6": {
+      "device": [
+        "53c23695bd6a4f3ca3c69f792c9bc5912dbe7d007644a45ed77fc0eea8a435bd",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "f22c31cb37c012b0b367bf4912fefc6a164ba1a5aa371a3f30383d0cea32dc65",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "b4731315be760d2428589eba2ce7e279379af35628298967bd3ff2796ec50963",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "7ae68ad04f83700b39797f804150997a8f16a091835f1d8f904cd06846f85cd5",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H743ZGT6": {
+      "device": [
+        "66704bb6037b0045ff1a6477fb55d495e3813876abd7a833568343d5874a4a98",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "2f4d40d4cd7d9067b7844398ce0d7c36d7d84d2e3460e6752824e62028661595",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "8d6d4b41e2d6f24718e87963c455e7da05fb2e5ea83a27778e6a989cc64de2ce",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "29a1d3adcae9014febe48a55e0f75f65dd111e3af0f3234d9884716ff1e72bcf",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H743ZIT6": {
+      "device": [
+        "7c74e536782e593e128f38aea49224d3ec4dbe120ffa079f46b609836b26c7a6",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "856320e765b46decc2abc00c10e2810990f56a325ec9da90e72f8ae7b98b1811",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "8a5602aaa66f4232569bd3dc3eb0029caa22592c2c9e046f8e4806f138f6a414",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H750IBT6": {
+      "device": [
+        "2dbc3e8388dcf022fb8369fae396003f8cfb479654243fd58d6cd602f8e9d931",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "79a699021feb4dc6dd57fafe9ceab9f2242cf0670bf3b648b19fd0f66c387315",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "cc214f01ea0f5e5c5e3240d1e10e16ce3c3cb9a0e6bfcd23d1e7549d036cb8f8",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "c5bc2700dffb5d7faa0cb28440d8707fa11e30d400f3594e54df3aa09a5bef74",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H750VBT6": {
+      "device": [
+        "da573e32692fbe2241af6f99b70eda73fadf4e795db66ab7d4637f2e3c5ef807",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "3e1660303cb596431e4716cd7d85426599b50ac1bc27a2204a335e855a216b05",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "437c1edffd6c27b2ba371ce3a0925074781224d771bba845e231df866b5c3abe",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "e23bc2df7445ed41d3decdecf1654b9bb7a308077f01da902cd3c4d52b792d76",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H750ZBT6": {
+      "device": [
+        "38837ff2362ac984d914ec269fbf32206535f521f68cb96b674e2f4ac96672c8",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "c4f586737b83aa6529908304f3b8014f39f2909af3149601915c36dc60c16797",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "c7bb1eacdd8dbb9fb7f284048e674694012e5efe215c7840006049453746862f",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "40d570fe3d6624f9042f6e25c3199ffad009dabb1fa7f170824fdba0f44b7092",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H753BIT6": {
+      "device": [
+        "65f8163e6334669ab7df1389d53f7f1841a76e46020160f3a01e08efe678642e",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "9060980f2a490f9122768e147a51b22683f6baf90c8b71314407c29d50217a90",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "2ca915cb2986e5a27b7176c49c91833dedb05474604d0e5ecce0c34bbc792461",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "ab57ff211b1c264d6c2f9a43f7437b12f1c2a5742b1be40ef5a39c6e46379798",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H753IIT6": {
+      "device": [
+        "12a46235d947868fe33d5a531a6bf65925f8163aeeb8a751000eee4ac1dbed74",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "93208cb58ca7d3f5bb922710fa420804f359742d1e624b318e1e908722f2b061",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "c35f7a06a2aadecf2f7d97db88be68b5f8379c8bc728155884017b57f4d293bd",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "04426018c6172739f2967d84bbad9a65d8c97c035573d48a92c51993e2595277",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H753VIT6": {
+      "device": [
+        "2cc96fe5a9c7a863723951aca0cd9d75f8f5bf17fb9b67d325ee4e941aa88d26",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "5ab3dad47f3fe3a32ee571e0706b1149869a9fe5a0f3ed412e2d5da5ac2b808a",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "729fbbd082488e6d6dc9e06932dafe375337d9f66fd84289bfc07f2ebb124ae0",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "4523281234ad55340dbe0832c1aede330e5d07b92c9d094bbc2b55536e06a175",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    },
+    "STM32H753ZIT6": {
+      "device": [
+        "795fdbd238f12fbed9799510e5ed897256ff2e0ffe5df160e3711d46e62579bc",
+        "f2a27ed135d6e66bd5c50bb30e75f0c738acd4164c61a4b3a6b0cb2bf22d109a"
+      ],
+      "dma_recovery": [
+        "480523d6d34b9c246421749f22092141c4a3e7de6b5f5c78691e1133eb662734",
+        "7d84912593a5b0cf4828faef4f971f106e3f46f69f232273fd80b4f91cbc8cda"
+      ],
+      "stepped": [
+        "139381b7b5b504a8269be46092ffaa55b346ccc01c1f86fc85abc638c00a84f0",
+        "df093de246a32b0968b60f5d9280dbbd41349ea79c2a544223d7a390e1acd613"
+      ],
+      "adc_window": [
+        "6c8fe1b5b9b15944ee567eecfc5752dd69ebb1749d7899c560d38a5666700ae9",
+        "23b2c9e6287b4e7957dbc54ee85e0b430b487a52eb352cece84106234c047ca0"
+      ]
+    }
+  }
+}

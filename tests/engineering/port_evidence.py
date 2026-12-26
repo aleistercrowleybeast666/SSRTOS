@@ -80,6 +80,35 @@ def reference_controls(index, table, direct):
     return n
 
 
+def driver_controls(index, table):
+    import stm32_reference as reference
+    import stm32_contracts as contracts
+    data = json.loads(contracts.RECEIPT.read_bytes())
+    mapping = reference.plan(index, table)
+    assert len(data["parts"]) == 81 and len(data["fixtures"]) == 12
+    def verify(record):
+        return contracts.verify(record, mapping, index)
+    case = ("fixtures", "g474rc-dma_recovery", "resolved")
+    hw = case+("hardware",)
+    timer = ("fixtures", "f407ve-device")
+    old = ("fixtures", "h743zi-adc_window", "history")
+    peer = ("parts", "STM32G474CET6", "stepped")
+    return negative(verify, data, [
+        (("physical",), "PASS"), (("status",), "UNKNOWN"), (("compiled",), True),
+        (("inputs", "sdk"), "0"*64),
+        (hw+("devices", 0, "dma"), "DMA1_Channel2_DMAMUX1_Request27"),
+        (hw+("devices", 0, "irq"), 39), (hw+("devices", 0, "pins"), ["PA2"]),
+        (hw+("ram_bytes",), 8192), (hw+("package",), "LQFP100"),
+        (case+("system", "kernel", "enforce_permissions"), False),
+        (case+("system", "build", "lean"), False),
+        (timer+("files", "app_2/app.ld"), "0"*64), (old+("rounds",), 0),
+        (old+("retest",), data["fixtures"]["h743zi-adc_window"]["history"]["original"]),
+        (peer+(0,), data["parts"]["STM32G474RET6"]["stepped"][0]),
+        (peer+(1,), data["parts"]["STM32F407VET6"]["stepped"][1]),
+        (("parts", "STM32G474CET6"), {}), (("parts",), {}),
+    ])
+
+
 def main():
     if not __debug__:
         raise SystemExit("enable assertions")
@@ -182,6 +211,7 @@ def main():
         ((0, "built"), previous[1]["built"]),
         *(((0, key), previous[1][key]) for key in ("hardware", "system", "elf", "binary")),
     ])
+    n += driver_controls(index, table)
     n += reference_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     first_build = builds["results"][0]["built"]
     other = order_record["results"][1]

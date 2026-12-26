@@ -165,7 +165,7 @@ function scopeMatch(part) {
 function scopeDetail(part) {
   const info = data.reuse[part]
   if (!info || info[1] === 'standard') return null
-  const [anchor,kind,checked,delta,missing,extra] = info
+  const [anchor,kind,checked,delta,missing,extra,drivers] = info
   const wrap = el('aside', '', 'reuseInfo')
   const add = text => wrap.append(el('p',text))
   const title = el('a', T('代表平台','Reference platform') + ' · ' + anchor)
@@ -183,6 +183,12 @@ function scopeDetail(part) {
     add(checked ? T('与代表的起步软件比对一致。已核对整个 BIN 和装载布局，单独保留各自的配置摘要。',
       'Matched starter software. Full BIN and load layout compared, except for each verified configuration digest.') :
       T('同组候选。尚无完整的软件比对记录。','Candidate only. Full comparison pending.'))
+  }
+  if (drivers) {
+    const paths = part.startsWith('STM32F4') ? 'TIM2, USART2 TX DMA, SPI1, ADC1' :
+      part.startsWith('STM32H7') ? 'TIM1, USART2 TX DMA, ADC3' : 'TIM1, USART2 TX DMA, ADC1'
+    add(T('四份片内设备配置生成一致 · ','Four pin-free configurations matched · ')+paths)
+    add(T('仅比对授权与生成内容。外设实测仍限原台架。','Checked grants and generated files. Device observations remain specific to the original bench.'))
   }
   const labels = {
     cpu:'CPU', fpu:'FPU', rust_target:'ABI', reset_source:T('复位源','Reset source'),

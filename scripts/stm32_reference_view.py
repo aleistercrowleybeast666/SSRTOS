@@ -3,22 +3,56 @@ from collections import Counter
 import json
 
 import stm32_reference as policy
+import stm32_contracts as contracts
 
 
 def summary(index, table, built):
     mapping = policy.plan(index, table)
     record = json.loads((policy.LAB/"reference-images.json").read_bytes())
     matched = policy.verify_images(record, mapping, built)
+    drivers = json.loads(contracts.RECEIPT.read_bytes())
+    covered = contracts.verify(drivers, mapping, index)
     # Keep the selection page small. Do not expose common controller names
     # as a list of measured drivers or a project permission grant.
     data = {}
     for p, r in mapping.items():
         data[p] = [r["reference"], r["kind"], p in matched, r["delta"],
-                   r.get("absent", []), r.get("extra", [])]
-    return data, render(mapping, matched, built)
+                   r.get("absent", []), r.get("extra", []), p in covered]
+    return data, render(mapping, matched, built, drivers)
 
 
-def render(mapping, matched, built):
+def driver_section(drivers):
+    count = len(drivers["parts"])
+    checks = sum(len(c) for c in drivers["parts"].values())
+    notes = [
+        "## 带设备授权的配置能复用到哪里", "",
+        f"已对 {count} 个同组条目各运行四份 `ss assess` 与 `ss generate`，合计 {checks} 份 Protected 配置。"
+        "起点是 [D8 原始台架](../tests/acceptance/checkpoints/D8.json) 的 12 份配置。另行回放了"
+        " [4 次驱动复验](../tests/acceptance/validation/device-reruns.json)，保留不同 ELF 身份。", "",
+        "每个系列使用原来的测试应用和授权。只更换芯片、封装并逐项检查由此变化的配置摘要。"
+        "其余配置、设备授权、IRQ、DMA、链接脚本、分区、时间表和生成代码必须与同组原配置的本版生成结果一致。"
+        "这项比对只到生成阶段，不包含驱动镜像编译、重新上板或外部连通性。"
+        "G4 使用原有 RC 配置作起点，单独为 RE 生成。四例均使用 HSI、500 Hz、TIM5_CH1、关闭缓存，不占外部引脚。", "",
+        "| 原配置 | 分组条目 | 定时器权限 | DMA 事务撤销与恢复 | 分步访问 | ADC 窗口 |",
+        "|---|---:|---|---|---|---|",
+    ]
+    for family, board in contracts.BOARDS.items():
+        cases = [drivers["fixtures"][board+"-"+c] for c in contracts.CASES]
+        def cell(case):
+            hw = case["resolved"]["hardware"]
+            info = case["history"]
+            devices = " + ".join(d["dma"] or d["name"] for d in hw["devices"])
+            retry = f"，复验 {info['retest_rounds']}" if "retest" in info else ""
+            return f"{devices} · {info['rounds']}{retry}"
+        size = sum(k.startswith(family) for k in drivers["parts"])
+        chip = cases[0]["resolved"]["hardware"]["mcu"]
+        notes.append(f"| {chip} | {size} | " + " | ".join(map(cell, cases)) + " |")
+    return [*notes, "", "表内轮数只属于原配置。DMA 使用 USART2 内部发送，分步访问还检查空接收及越权拒绝，"
+            "仅 F4 组另含 SPI1。ADC 使用片内参考通道。引脚映射、外部设备协议和应用接线仍由具体工程检查。"
+            "[逐项配置与生成结果摘要](../tests/engineering/reference-drivers.json)", ""]
+
+
+def render(mapping, matched, built, drivers):
     def line(name, prefix):
         chosen = [p for p in mapping if p.startswith(prefix)]
         counts = Counter(mapping[p]["kind"] for p in chosen)
@@ -63,6 +97,7 @@ def render(mapping, matched, built):
     lines += [
         "",
         "交集只比对 SSRTOS 原生目录中的控制器名，不能用作驱动可用数量。厂商资料定义芯片功能与引脚选项。SSRTOS 维护平台映射、驱动和权限检查。使用者确认封装、接线、时钟与应用需求。引脚、电气特性、未测试通道、控制器的全部模式及 DMA 请求不随同组复用。", "",
+        *driver_section(drivers),
         "## 对照哪些硬件事实", "",
         "- F4 按 [F405/407 数据手册](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=34)、[F415/417 数据手册](https://www.st.com/resource/en/datasheet/stm32f417vg.pdf#page=34)及 [ES0182 勘误](https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf)划分。F401、F411 的向量表不同，即使有 TIM5 也单列。",
         "- G4 对照 [G473](https://www.st.com/resource/en/datasheet/stm32g473re.pdf)、[G474](https://www.st.com/resource/en/datasheet/stm32g474re.pdf)、[G483](https://www.st.com/resource/en/datasheet/stm32g483re.pdf)、[G484](https://www.st.com/resource/en/datasheet/stm32g484re.pdf) 及 [ES0430 勘误](https://www.st.com/resource/en/errata_sheet/es0430-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf)。预算路径使用 TIM5，不将采用 TIM2 的 G431、G441、G471、G491 和 G4A1 并入。",
@@ -75,6 +110,7 @@ def render(mapping, matched, built):
         "```powershell",
         "python scripts/stm32_modes.py --check",
         "python tests/engineering/port_evidence.py --cli $cli",
+        "python tests/engineering/reference_drivers.py --cli $cli",
         "python tests/engineering/reference_images.py --cli $cli --layouts $layouts --cache $cache",
         "```", "",
     ]
