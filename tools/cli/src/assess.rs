@@ -105,6 +105,7 @@ fn record(root: &Path, dir: &Path, mode: Mode) -> Value {
 
 fn describe(chip: &chip::Chip<'_>, p: Option<&Project>, blocked: &[String]) -> Value {
     json!({"part":chip.mcu, "package":chip.package, "cpu":chip.cpu, "mpu":chip.mpu, "driver":chip.driver,
+        "classification":stm32::modes::classification(chip),
         "tier": if chip.cubemx_standard() { "cubemx_standard" } else { "native_reviewed" },
         "budget_timer":chip.budget_timer(),"reset_source":chip.reset_source(),
         "protected_scope": if chip.protected {if chip.cubemx_standard() {"reset_cpu_mpu_compare"} else {"native"}} else {"none"},
@@ -180,7 +181,7 @@ fn from_project(root: &Path, path: &Path) -> Fallible<Value> {
 
 fn unknown(part: &str, reason: &str) -> Value {
     let unresolved = json!({"adapter":false, "configuration":"UNKNOWN","reasons":[reason]});
-    json!({"part":part,"recognized":false,"adapter":false,"standard":unresolved,"protected":unresolved,
+    json!({"part":part,"classification":Value::Null,"recognized":false,"adapter":false,"standard":unresolved,"protected":unresolved,
         "protected_evidence":{"status":"UNKNOWN"},"artifact":{"status":"UNKNOWN"},
         "physical":{"status":"UNKNOWN"},"automatic_fallback":false})
 }
@@ -251,6 +252,7 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
                                 }
                             }
                         }
+                        result["classification"] = json!(stm32::target_class(&info["target"]));
                         result["recognized"] = json!(true);
                         result["part"] = info["part"].clone();
                         result["identity"] = info["identity"].clone();
@@ -385,7 +387,7 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
                 filters.extend([key, value]);
             }
         }
-        match stm32::host(root, "inspect", &filters) {
+        match stm32::assess_mcu(root, &filters) {
             Ok(catalog) => {
                 if catalog["target"]["supported_mcu"] == true {
                     if let Ok(hw) = crate::project::cubemx_hardware(
@@ -403,6 +405,7 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
                         }
                     }
                 }
+                info["classification"] = json!(stm32::target_class(&catalog["target"]));
                 info["recognized"] = json!(true);
                 info["identity"] = catalog["identity"].clone();
                 info["generation"] = catalog["status"].clone();

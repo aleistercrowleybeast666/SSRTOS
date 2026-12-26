@@ -29,7 +29,7 @@ pub(crate) fn requested_part(name: &str) -> &str {
         return name;
     }
     let mut matches = ss_config::chip::PROFILES.iter().filter(|c| {
-        c.mcu.eq_ignore_ascii_case(name) || name.strip_suffix('x').is_some_and(|prefix| {
+        c.mcu.eq_ignore_ascii_case(name) || name.strip_suffix(['x','X']).is_some_and(|prefix| {
             c.mcu.len() == name.len() && c.mcu[..prefix.len()].eq_ignore_ascii_case(prefix)
         })
     });
@@ -222,7 +222,7 @@ fn pin_free(template: &str, project: &Project) -> bool {
     )
 }
 
-fn starter_board(
+pub(super) fn starter_board(
     template: &str,
     project: &Project,
     part: &ss_config::chip::Chip<'_>,

@@ -52,12 +52,18 @@ struct Header {
     define: &'static str,
     cpu: &'static str,
     fpu: Option<&'static str>,
+    hz: u32,
+    flash: u32,
+    ram: u32,
+    vectors: u16,
+    multicore: bool,
+    compare: Option<Compare>,
+}
+
+struct Compare {
     clock: Bank,
     timer: u8,
     irq: u16,
-    hz: u32,
-    ram: u32,
-    vectors: u16,
     cmsis_vectors: u16,
     hash: &'static str,
 }
@@ -65,7 +71,7 @@ struct Header {
 // CubeMX reference, package, CMSIS index, Flash KiB, contiguous RAM KiB, XML identity.
 struct Order(&'static str, &'static str, usize, u32, u32, &'static str);
 
-fn lookup(name: &str) -> Option<&'static Order> {
+fn entry(name: &str) -> Option<&'static Order> {
     if !(13..=14).contains(&name.len()) || !name.bytes().all(|b| b.is_ascii_alphanumeric()) {
         return None;
     }
@@ -74,14 +80,19 @@ fn lookup(name: &str) -> Option<&'static Order> {
     let mut key = [0u8; 14];
     key[..name.len()].copy_from_slice(name.as_bytes());
     key.make_ascii_uppercase();
-    if !key[12].is_ascii_digit() && key[12] != b'X' {
+    let grade = if key.starts_with(b"STM32WBA") { 13 } else { 12 };
+    if !key[grade].is_ascii_digit() && key[grade] != b'X' {
         return None;
     }
-    key[12] = b'x';
+    key[grade] = b'x';
     let pos = parts::ORDERS
         .binary_search_by(|o| o.0.as_bytes().cmp(&key[..name.len()]))
         .ok()?;
     parts::ORDERS.get(pos)
+}
+
+fn lookup(name: &str) -> Option<&'static Order> {
+    entry(name).filter(|r| r.header().compare.is_some())
 }
 
 impl Order {
@@ -91,23 +102,29 @@ impl Order {
 
     fn descriptor(&self, mcu: &str, cmsis: bool) -> TargetProfile {
         let h = self.header();
+        let cmsis_header = h.compare.as_ref().filter(|_| cmsis);
         let mut t = TargetProfile {
-            source: if cmsis { "cubemx+cmsis" } else { "cubemx" }.into(),
+            source: if cmsis_header.is_some() {
+                "cubemx+cmsis"
+            } else {
+                "cubemx"
+            }
+            .into(),
             family: h.family.into(),
             series: h.series.into(),
             cmsis_define: h.define.into(),
             cpu: h.cpu.into(),
             fpu: h.fpu.map(str::to_owned),
-            flash_base: 0x0800_0000,
+            flash_base: h.flash,
             flash_max_bytes: self.3 * 1024,
             ram_base: h.ram,
             ram_max_bytes: self.4 * 1024,
-            irq_count: if cmsis { h.cmsis_vectors } else { h.vectors },
+            irq_count: cmsis_header.map_or(h.vectors, |c| c.cmsis_vectors),
             reset_clock_hz: h.hz,
             tcm_axi_shared: None,
             db_version: Some(parts::VERSION.into()),
             db_sha256: Some(self.5.into()),
-            header_sha256: cmsis.then(|| h.hash.to_owned()),
+            header_sha256: cmsis_header.map(|c| c.hash.to_owned()),
             profile_sha256: None,
         };
         t.profile_sha256 = Some(t.identity(mcu, self.1));
@@ -118,12 +135,36 @@ impl Order {
 /// Available without CubeMX, Python or a vendor pack. No synthetic order
 /// suffix is ever written to a board configuration.
 pub fn reference(mcu: &str) -> Option<(&'static str, TargetProfile)> {
-    let row = lookup(mcu)?;
+    let row = entry(mcu)?;
     Some((row.1, row.descriptor(mcu, false)))
 }
 
+/// Reset-clock baseline inventory. Some devices are below the minimum.
+pub fn catalog() -> impl Iterator<Item = (&'static str, &'static str, &'static str, u32, u32, bool)>
+{
+    parts::ORDERS.iter().map(|r| {
+        let h = r.header();
+        (r.0, h.cpu, h.family, r.3, r.4, h.multicore)
+    })
+}
+
+pub fn version() -> &'static str {
+    parts::VERSION
+}
+
+pub fn canonical_name(mcu: &str) -> Option<&'static str> {
+    entry(mcu).map(|r| r.0)
+}
+
+pub fn multicore(mcu: &str) -> bool {
+    entry(mcu).is_some_and(|r| r.header().multicore)
+}
+
 pub fn references() -> impl Iterator<Item = &'static str> {
-    parts::ORDERS.iter().map(|r| r.0)
+    parts::ORDERS
+        .iter()
+        .filter(|r| r.header().compare.is_some())
+        .map(|r| r.0)
 }
 
 pub(super) fn approved(t: &TargetProfile, mcu: &str, package: &str) -> bool {
@@ -138,7 +179,7 @@ pub(super) fn approved(t: &TargetProfile, mcu: &str, package: &str) -> bool {
 }
 
 pub(super) fn timer(c: &Chip<'_>) -> Option<(&'static str, u16)> {
-    let h = lookup(c.mcu)?.header();
+    let h = lookup(c.mcu)?.header().compare.as_ref()?;
     let name = match h.timer {
         2 => "TIM2",
         5 => "TIM5",
@@ -156,7 +197,7 @@ impl Chip<'_> {
             "f407" => Bank::F407,
             "g474" => Bank::G474,
             "h743" => Bank::H743,
-            "v7m" | "v7em" => lookup(self.mcu)?.header().clock,
+            "v7m" | "v7em" => lookup(self.mcu)?.header().compare.as_ref()?.clock,
             _ => return None,
         };
         bank.binding(source).map(|_| bank)
@@ -164,7 +205,9 @@ impl Chip<'_> {
 
     pub fn reset_source(&self) -> &'static str {
         match self.mcu.get(..7) {
-            Some("STM32L1" | "STM32L4") => "MSI",
+            Some(
+                "STM32L0" | "STM32L1" | "STM32L4" | "STM32L5" | "STM32U0" | "STM32U3" | "STM32U5",
+            ) => "MSI",
             Some("STM32WB")
                 if !self.mcu.starts_with("STM32WB0") && !self.mcu.starts_with("STM32WBA") =>
             {
@@ -182,8 +225,29 @@ mod tests {
     #[test]
     fn exact_port_contracts_survive_reopening_with_or_without_cmsis() {
         assert!(parts::ORDERS.windows(2).all(|w| w[0].0 < w[1].0));
-        assert_eq!(parts::ORDERS.len(), 941);
-        for row in parts::ORDERS {
+        assert_eq!(parts::ORDERS.len(), 2227);
+        assert_eq!(references().count(), 941);
+        for record in parts::ORDERS {
+            assert_eq!(entry(record.0).unwrap().0, record.0);
+            assert_eq!(canonical_name(&record.0.replace('x', "6")), Some(record.0));
+            let (package, t) = reference(record.0).unwrap();
+            if record.4 < 4 {
+                assert!(t.resolve(record.0, package).is_err());
+                continue;
+            }
+            let c = t.resolve(record.0, package).unwrap();
+            assert_eq!(
+                c.protected,
+                record.header().compare.is_some(),
+                "{}",
+                record.0
+            );
+            assert_eq!(c.budget_timer().is_some(), c.protected);
+        }
+        for row in parts::ORDERS
+            .iter()
+            .filter(|r| r.header().compare.is_some())
+        {
             assert!(super::super::profile(&row.0.replace('x', "6")).is_none());
             for cmsis in [false, true] {
                 let mcu = row.0.replace('x', "6");

@@ -267,7 +267,7 @@ fn list(args: &Args) -> Fallible<Value> {
     let (target, protected_port) = match args.value("--mcu") {
         None => ("thumbv7em-none-eabihf", true),
         Some(name) => {
-            let mcu = name.to_ascii_uppercase();
+            let mcu = crate::project::requested_part(name).to_ascii_uppercase();
             let identity = |c: &ss_config::chip::Chip| {
                 (c.target, c.protected && c.budget_timer().is_some())
             };
