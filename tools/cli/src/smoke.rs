@@ -317,12 +317,13 @@ pub(super) fn run(b: &Builder) -> Fallible<String> {
             b.out.join("debugger-stderr.log"),
         )?))
         .spawn()?;
-    // The AN500 256-round SysTick workload can take over 30 seconds under
-    // icount. This deadline is for the host debugger only. Target time,
-    // entry/exit checks, fault limits and the trace size limit stay unchanged.
+    // The AN500 256-round SysTick workload and AN505 timed self-tests can
+    // exceed 20 host seconds under icount. This deadline is for the host
+    // debugger only. Target time, trace and fault checks stay unchanged.
     let extended = b.p.system.kernel.schedule_trace
         || b.p.system.services.debug_snapshot
-        || (machine == "mps2-an500" && expected.is_some());
+        || (machine == "mps2-an500" && expected.is_some())
+        || (machine == "mps2-an505" && traced.is_some());
     let timeout = Duration::from_secs(if extended { 60 } else { 20 });
     let clock = Instant::now();
     while gdb.try_wait()?.is_none() {

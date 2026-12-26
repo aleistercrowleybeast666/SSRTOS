@@ -1,6 +1,6 @@
 {
   "boundary": "QEMU software time only. M0+ uses the Cortex-M3 ISA proxy.",
-  "cli": "0affba1284ec76ddc4348f536d9566541a14f543a8b6abe284c0acc0eb9004cc",
+  "cli": "ab249fd37288732bdb5476b4eed176d5ad0c9ff419f269d074b64cf15c887ba5",
   "db": {
     "count": 2674,
     "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
@@ -36,5 +36,5 @@
   "schema": 1,
   "scope": "host metadata, ARM cross-build and ELF checks only",
   "test": "28e0d1593834c9725f5c67a1876edeb2467662f9c247c46dabe153a0d7eded26",
-  "verifier": "e4e72e8b738985024d197e19c92b51939072f8de1cc37f757ad4a5ee1f71facf"
+  "verifier": "fd88024ad6019271e5840b1266b04959805d74e435805e284a330c8651dcb1af"
 }

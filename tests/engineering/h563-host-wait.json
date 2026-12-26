@@ -1,0 +1,68 @@
+{
+  "boundary": "CPU proxy, synthetic ticks, remapped address space. No target timing or peripheral evidence.",
+  "cli": "ab249fd37288732bdb5476b4eed176d5ad0c9ff419f269d074b64cf15c887ba5",
+  "db": {
+    "count": 2674,
+    "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+    "version": "DB.6.0.150"
+  },
+  "diagnostic_replay": {
+    "faults": 0,
+    "host_s": 22.51,
+    "result": 0,
+    "scope": "QEMU + GDB replay using the same ELF and smoke script. Host time only"
+  },
+  "host_wait_s": 60,
+  "incomplete": [],
+  "physical": "NOT RUN",
+  "previous": [
+    {
+      "code": "SS507",
+      "elf": "d20406d102f8034551bb47f98664b8d02932270b9ed1ad1d2001b55a9db6703e",
+      "first_observed": true,
+      "host_wait_s": 20,
+      "script": "c658573968c57a310cd1402062a2a2f831d181ceb2658f8d912b94bc3db107d3",
+      "status": "FAIL",
+      "terminal_observed": false
+    },
+    {
+      "code": "SS507",
+      "elf": "d20406d102f8034551bb47f98664b8d02932270b9ed1ad1d2001b55a9db6703e",
+      "first_observed": true,
+      "host_wait_s": 20,
+      "script": "c658573968c57a310cd1402062a2a2f831d181ceb2658f8d912b94bc3db107d3",
+      "status": "FAIL",
+      "terminal_observed": false
+    }
+  ],
+  "qemu": "QEMU emulator version 10.0.2",
+  "results": [
+    {
+      "binary": "b1e3e2b8c23db426635c7fa06a6dadcd2d317aaeef4ea5ba2bd454c21faa7cb8",
+      "elf": "d20406d102f8034551bb47f98664b8d02932270b9ed1ad1d2001b55a9db6703e",
+      "example": "protected_timing",
+      "faults": [],
+      "guard": 32,
+      "hardware": "a26529e99aed016af95115478f6963f8713c125eb43ccd164252b3049c08d777",
+      "log": "9cb69bf0ee295431eec49506641310849b8164f4c1f1251f6c7445311155d190",
+      "machine": "mps2-an505",
+      "mcu": "STM32H563ZIT6",
+      "model_checks": 144,
+      "stack_user_capacity": [
+        3856,
+        3856,
+        3856,
+        3856,
+        3856,
+        3856
+      ],
+      "status": "PASS",
+      "system": "877a2c37fca0141ac8188d8589301561e49c6dda70636895a88e19b02a74b82b",
+      "threads": 6
+    }
+  ],
+  "schema": 1,
+  "scope": "host metadata, ARM cross-build and ELF checks only",
+  "test": "0157ccce2c1ac8447f7a0faa3b9ea7d978b081cc73d7f13c0ccf4e1d7fac6674",
+  "verifier": "fd88024ad6019271e5840b1266b04959805d74e435805e284a330c8651dcb1af"
+}
