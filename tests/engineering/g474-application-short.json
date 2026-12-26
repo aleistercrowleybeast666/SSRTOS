@@ -1,0 +1,36 @@
+{"application":{"start": "2026-12-26T14:47:38+00:00", "source_binary": "ff79fe2fa9f040e4e0d14918e7095441102cc962d1c4651bc50d48778f173b28", "updater": "acknowledged", "completed": "2026-12-26T14:47:56+00:00"},
+"observation":{
+  "schema": 1,
+  "profile": "short",
+  "scope": "Application status only. The local bridge checked a published report. No SWD identity, byte readback, hard timing bound or general platform verdict.",
+  "expected_groups": 5,
+  "observed_groups": 5,
+  "paired_groups": 5,
+  "missed_queries": 0,
+  "issues": [],
+  "failures": [],
+  "first": 23,
+  "last": 1548,
+  "elapsed_ms": 122054,
+  "observed_rate_delta_percent": -0.044243,
+  "from_validated_rounds": {
+    "rounds": 1525,
+    "restarts": 763,
+    "faults": 381,
+    "budget_stops": 382,
+    "log_overwrites": 15250
+  },
+  "status": "PASS",
+  "event_sha256": "58cd38395dcaad86bf37dfd19f035d4c3a53c20d6c1e0991e8996175c90814b6",
+  "start_utc": "2026-12-26T14:48:06+00:00",
+  "end_utc": "2026-12-26T14:50:09+00:00",
+  "firmware": "ff79fe2fa9f040e4e0d14918e7095441102cc962d1c4651bc50d48778f173b28",
+  "script": "1e21e3e708c2357db9eaaefc73164793be74f6482ef861f6e668fd74b6252d5f"
+},
+"samples":[
+{"slot":0,"samples":[{"at_ms":102,"tag":3657433111,"same_session":true,"fresh":true},{"at_ms":2138,"tag":3657433136,"same_session":true,"fresh":true}],"misses":0},
+{"slot":1,"samples":[{"at_ms":30201,"tag":3657433486,"same_session":true,"fresh":true},{"at_ms":32142,"tag":3657433511,"same_session":true,"fresh":true}],"misses":0},
+{"slot":2,"samples":[{"at_ms":60199,"tag":3657433861,"same_session":true,"fresh":true},{"at_ms":62154,"tag":3657433886,"same_session":true,"fresh":true}],"misses":0},
+{"slot":3,"samples":[{"at_ms":90202,"tag":3657434236,"same_session":true,"fresh":true},{"at_ms":92160,"tag":3657434261,"same_session":true,"fresh":true}],"misses":0},
+{"slot":4,"samples":[{"at_ms":120207,"tag":3657434611,"same_session":true,"fresh":true},{"at_ms":122156,"tag":3657434636,"same_session":true,"fresh":true}],"misses":0}
+]}

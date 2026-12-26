@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "mcu": "STM32G474RET6",
+  "mode": "Protected",
+  "application_start": 134250496,
+  "slot_end": 134479872,
+  "programmed": 97046,
+  "payload": 123876,
+  "ram": 51232,
+  "model_theorems": 165,
+  "elf": "ea08b7d812f70efef8502435211f0dfeff70bb1b494e1ae8cc6749c3586fc345",
+  "binary": "ff79fe2fa9f040e4e0d14918e7095441102cc962d1c4651bc50d48778f173b28",
+  "offline": "PASS",
+  "physical": "NOT RUN",
+  "rejected_mutations": 6,
+  "bench_source": "3bd1ed6a1847f79636cc14915d0b218a35f6bb148c6c8f3428a92bc274f5a329",
+  "guard": "1dc1e67c4cc5bdbaa15d1edf0296519a577b7017e34e05b3fdb8632e18d64642",
+  "models": {
+    "host": {
+      "replies": 1721,
+      "rejections": 748,
+      "report_mutations": 33,
+      "request_mutations": 27,
+      "simulated_commit": 1
+    },
+    "thumb": {
+      "emulator": "Unicorn 2.1.4",
+      "startup": "reset to first SVC under modelled registers",
+      "rejected_commands": 13,
+      "staged_bytes": 123876,
+      "staged_and_pending_program_bytes": 123896,
+      "simulated_page_operations": 63
+    }
+  },
+  "scope": "Private application fixture with an extra privileged USART2 handler and a shifted application address. Host and modeled register checks only. No hardware, loader, or general RF guarantee."
+}
